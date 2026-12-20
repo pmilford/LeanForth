@@ -88,7 +88,8 @@ create val-shapes 1 c, 1 c,  4 c, 1 c,  3 c, 0 c,  3 c, 1 c,  1 c, 1 c,  6 c, 3 
   5 c, 1 c,  7 c, 2 c,
 : val-objs ( kind -- n ) 2* val-shapes + c@ ;
 : val-bytes ( kind -- n ) 2* 1+ val-shapes + c@ ;
-: byte-most ( kind -- u ) case kind-defn of 2 endof info-quot of 3 endof drop 1 0 endcase ;
+: byte-most ( kind -- u )
+  case kind-defn of 2 endof info-quot of 3 endof drop 1 0 endcase ;
 \ The scalar byte i of a Val of kind.
 : val-byte ( val kind i -- u ) swap val-objs cells + ctor-get-uint8 ;
 : bytes-ok? ( val kind -- flag ) {: v k :}

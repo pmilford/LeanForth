@@ -148,7 +148,8 @@ lf-bridge set-current
   n name-last t 1 = if string-shaped? else nat-shaped? then ;
 \ n is a Name: links down to anonymous (box 0).
 : name-shaped? ( n -- flag )
-  begin dup object? while dup name-link? 0= if drop false exit then name-pre repeat 0 box = ;
+  begin dup object? while dup name-link? 0= if drop false exit then name-pre repeat
+  0 box = ;
 \ l's own node of a Level: zero (box 0), or succ, max, imax, param or mvar with its data
 \ (its children are not looked at).
 create level-objs 0 c, 1 c, 2 c, 2 c, 1 c, 1 c,
@@ -162,11 +163,13 @@ create level-objs 0 c, 1 c, 2 c, 2 c, 1 c, 1 c,
 \ A List whose every element x passes xt ( x -- flag ): list-of? ( l xt -- flag ).
 : list-of? ( l xt -- flag ) {: xt :}
   dup list-shaped? 0= if drop false exit then
-  begin dup object? while dup hd xt execute 0= if drop false exit then tl repeat drop true ;
+  begin dup object? while dup hd xt execute 0= if drop false exit then tl repeat
+  drop true ;
 : array-shaped? ( a -- flag ) dup object? if ptr-tag tag-array = else drop false then ;
 \ A Literal: natVal (tag 0) of a Nat or strVal (tag 1) of a String.
 : lit-shaped? ( lit -- flag )
-  dup object? 0= if drop false exit then dup obj-tag dup 2 u< 0= if 2drop false exit then
+  dup object? 0= if drop false exit then
+  dup obj-tag dup 2 u< 0= if 2drop false exit then
   {: l t :} l t 1 0 shaped? 0= if false exit then
   l 0 ctor-get t if string-shaped? else nat-shaped? then ;
 lf-bridge-private set-current
@@ -174,25 +177,26 @@ lf-bridge-private set-current
 create expr-objs 1 c, 1 c, 1 c, 1 c, 2 c, 2 c, 3 c, 3 c, 4 c, 1 c, 2 c, 3 c,
 : expr-objs@ ( k -- n ) expr-objs + c@ ;
 : expr-bytes ( k -- u ) k-lam k-let 1+ within 1 and 8 + ;
-\ The fields an Expr walk descends into (replace.fs) are objects: so it may read their kinds.
+\ The fields an Expr walk descends into (replace.fs) are objects: so it may read their
+\ kinds.
 : child? ( e i -- flag ) ctor-get object? ;
+\ Fields i and i+1 of e are objects.
+: two? ( e i -- flag ) {: e i :} e i child? e i 1+ child? and ;
 : children? ( e k -- flag ) case
-    k-app of dup 0 child? swap 1 child? and endof
-    k-lam of dup 1 child? swap 2 child? and endof
-    k-pi of dup 1 child? swap 2 child? and endof
-    k-let of dup 1 child? over 2 child? and swap 3 child? and endof
-    k-mdata of 1 child? endof   k-proj of 2 child? endof   nip true swap endcase ;
+    k-app of 0 two? endof  k-lam of 1 two? endof  k-pi of 1 two? endof
+    k-let of dup 1 two? swap 3 child? and endof
+    k-mdata of 1 child? endof  k-proj of 2 child? endof  nip true swap endcase ;
 : info-ok? ( e k -- flag )
   dup k-lam = swap k-pi = or if binding-info 4 u< else drop true then ;
 : level-field? ( l -- flag ) dup scalar? if 0 box = else drop true then ;
 \ The fields a reader of e itself reads: a const's name and levels, a sort's level, a
 \ bvar's index, a lit's value, a proj's structure name and index.
+: const-ok? ( e -- flag ) dup const-name name-shaped? swap const-levels list-shaped? and ;
+: proj-ok? ( e -- flag ) dup proj-sname name-shaped? swap proj-idx nat-shaped? and ;
 : leaf-ok? ( e k -- flag ) case
-    k-const of dup const-name name-shaped? swap const-levels list-shaped? and endof
-    k-sort of sort-level level-field? endof   k-bvar of bvar-idx nat-shaped? endof
-    k-lit of lit-value lit-shaped? endof
-    k-proj of dup proj-sname name-shaped? swap proj-idx nat-shaped? and endof
-    nip true swap endcase ;
+    k-const of const-ok? endof  k-sort of sort-level level-field? endof
+    k-bvar of bvar-idx nat-shaped? endof  k-lit of lit-value lit-shaped? endof
+    k-proj of proj-ok? endof  nip true swap endcase ;
 lf-bridge set-current
 \ e is an Expr node: a kind's constructor, its Expr children objects, a binder's info a
 \ BinderInfo (below 4), and the fields leaf-ok? names well formed. A binder's or let's

@@ -1,7 +1,8 @@
 \ Expression equality as Lean 4.35.0's C++ decides it (kernel/expr_eq_fn.cpp;
 \ literal, kvmap and data value equality of expr.cpp 42-49, util/kvmap.cpp
-\ 23-26, runtime/list_ref.h 52-66, and the derived BEq of DataValue): expr-eqv (lean_expr_eqv, binder names
-\ and infos ignored) and expr-equal (lean_expr_equal, compared). Untrusted.
+\ 23-26, runtime/list_ref.h 52-66, and the derived BEq of DataValue): expr-eqv
+\ (lean_expr_eqv, binder names and infos ignored) and expr-equal (lean_expr_equal,
+\ compared). Untrusted.
 \
 \ The order of the C++'s tests: the same object; the hashes; the kinds; a
 \ bvar, literal, mvar, fvar or sort by its field; then, below the root, a
@@ -40,17 +41,17 @@ lf-bridge set-current
 : literal= ( l1 l2 -- flag )
   2dup ['] ptr-tag 2each <> if 2drop false exit then
   over ptr-tag >r ['] hd 2each r> if string-eq else nat-eq then ;
-\ Data values: the same object; then Lean's derived BEq of DataValue (Lean/Data/KVMap.lean)
-\ for its kinds of a String, Bool, Name, Nat or Int (tags 0 to 4): one kind, equal
-\ fields; a Syntax (5) by Lean's own beq (both counted once more).
+\ Data values: the same object; then Lean's derived BEq of DataValue
+\ (Lean/Data/KVMap.lean) for its kinds of a String, Bool, Name, Nat or Int (tags 0
+\ to 4): one kind, equal fields; a Syntax (5) by Lean's own beq (both counted once
+\ more).
 lf-bridge-private set-current
-: value-field= ( v1 v2 tag -- flag ) case
-    0 of ['] hd 2each string-eq endof
-    1 of 0 ctor-get-uint8 swap 0 ctor-get-uint8 = endof
-    2 of ['] hd 2each name-eq 0<> endof
-    3 of ['] hd 2each nat-eq endof
-    4 of ['] hd 2each int-eq endof
-    drop over inc dup inc data-value-beq 0<> 0 endcase ;
+: bool-byte ( v -- u ) 0 ctor-get-uint8 ;
+: value-field= ( v1 v2 tag -- flag )
+  dup 1 = if drop ['] bool-byte 2each = exit then
+  dup 4 > if drop over inc dup inc data-value-beq 0<> exit then
+  -rot ['] hd 2each rot case 0 of string-eq endof 2 of name-eq 0<> endof 3 of nat-eq endof
+    drop int-eq 0 endcase ;
 lf-bridge set-current
 : data-value= ( v1 v2 -- flag )
   2dup = if 2drop true exit then

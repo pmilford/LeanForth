@@ -106,8 +106,9 @@ end-structure
 : names-free ( -- )
   mx mx-nat held-go mx mx-char held-go mx mx-string held-go mx mx-eq held-go
   4 0 do mx mx-quots i cells + held-go loop ;
+: region-free ( region -- ) dup inc compacted-region-free dec ;
 : regions-free ( list -- )
-  dup begin dup object? while dup hd dup inc compacted-region-free dec tl repeat drop dec ;
+  dup begin dup object? while dup hd region-free tl repeat drop dec ;
 lf-bridge set-current
 : mx-free ( -- )
   maps-free names-free mx mx-names held-go mx mx-datas held-go mx mx-deps held-go
@@ -129,11 +130,13 @@ lf-bridge-private set-current
   s" the constant " about s"  could not be written" msg+ mx mx-why ! ;
 
 \ ---- Names: from a dotted text, Lean's Name of its parts.
-: dotted ( c-addr u -- n )
-  0 box -rot begin dup while
-    2dup dotted-rest 2swap dotted-first mk-string >r rot r> name-mk-str -rot repeat 2drop ;
+\ The name n with the first part of the text appended; the rest of the text.
+: part+ ( n c-addr u -- n' c-addr' u' )
+  2dup dotted-rest 2swap dotted-first mk-string >r rot r> name-mk-str -rot ;
+: dotted ( c-addr u -- n ) 0 box -rot begin dup while part+ repeat 2drop ;
 : plain? ( n -- flag )
-  begin dup object? while dup obj-tag 1 <> if drop false exit then name-pre repeat 0 box = ;
+  begin dup object? while dup obj-tag 1 <> if drop false exit then name-pre repeat
+  0 box = ;
 : made ( c-addr u a-addr -- ) >r dotted r> ! ;
 texts-begin texts+ Quot Quot.mk Quot.lift Quot.ind
 texts-end constant quot-texts
@@ -147,9 +150,11 @@ texts-end constant quot-texts
 \ entries; isModule a byte).
 : md-shaped? ( md -- flag ) 0 5 1 shaped? ;
 : md-imports ( md -- a ) 0 ctor-get ;        : md-names ( md -- a ) 1 ctor-get ;
-: md-constants ( md -- a ) 2 ctor-get ;      : module? ( md -- flag ) 5 cells ctor-get-uint8 0<> ;
+: md-constants ( md -- a ) 2 ctor-get ;
+: module? ( md -- flag ) 5 cells ctor-get-uint8 0<> ;
 \ dir/A/B.ext of the module A.B (modToFilePath).
-: file ( mod c-addr u -- s ) 2>r mx mx-dir 2@ msg-new s" /" msg+ swap s" /" msg-parts+ 2r> msg+ ;
+: file ( mod c-addr u -- s )
+  2>r mx mx-dir 2@ msg-new s" /" msg+ swap s" /" msg-parts+ 2r> msg+ ;
 : there? ( s -- flag ) dup string-cstr swap string-size 1- file-status nip 0= ;
 : region+ ( region -- ) mx mx-regions @ ?dup 0= if 0 box then list-cons mx mx-regions ! ;
 : deps+ ( -- ) mx mx-deps @ mx mx-regions @ hd dup inc array-push mx mx-deps ! ;
@@ -160,7 +165,8 @@ texts-end constant quot-texts
 : unread ( r mod -- 0 )
   over io-result-get-error error-string ?dup if nip else
   s" failed to read module " msg-new swap msg-name+ then invalid dec 0 ;
-: taken ( r -- root ) io-result-take-value dup 1 ctor-get dup inc region+ dup 0 ctor-get swap dec ;
+: taken ( r -- root )
+  io-result-take-value dup 1 ctor-get dup inc region+ dup 0 ctor-get swap dec ;
 \ A part's root, its region kept, read with the parts before it as its dependencies; 0
 \ when refused.
 : read-part ( mod c-addr u -- root | 0 )
@@ -169,16 +175,17 @@ texts-end constant quot-texts
 : no-file ( mod s -- 0 )
   s" object file '" msg-new over string-append s" ' of module " msg+ rot msg-name+
   s"  does not exist" msg+ invalid dec 0 ;
+: of-module ( mod c-addr u -- ) msg-new swap msg-name+ invalid ;
 : shaped-data ( mod md -- md | 0 )
-  dup md-shaped? if nip exit then drop s" malformed module data of " msg-new swap msg-name+
-  invalid 0 ;
+  dup md-shaped? if nip exit then drop s" malformed module data of " of-module 0 ;
 \ readModuleDataPartsOfMod: the main part, then for a module its server and private parts;
 \ the module's data (the last part's), or 0 when refused.
-: main-part ( mod -- md | 0 )
-  mk-empty-array mx mx-deps ! dup s" .olean" read-part ?dup if shaped-data else drop 0 then ;
+: data-part ( mod c-addr u -- md | 0 )
+  2>r dup 2r> read-part ?dup if shaped-data else drop 0 then ;
+: main-part ( mod -- md | 0 ) mk-empty-array mx mx-deps ! s" .olean" data-part ;
 : private-part ( mod -- md | 0 )
   deps+ dup s" .olean.server" read-part 0= if drop 0 exit then
-  deps+ dup s" .olean.private" read-part ?dup if shaped-data else drop 0 then ;
+  deps+ s" .olean.private" data-part ;
 : module-data ( mod -- md | 0 )
   dup s" .olean" file dup there? 0= if no-file exit then dec
   dup main-part dup 0= if nip exit then dup module? if drop private-part else nip then ;
@@ -195,15 +202,16 @@ texts-end constant quot-texts
   dup inc mx mx-names @ swap array-push mx mx-names ! ;
 defer read-module ( mod -- )
 : import ( import -- )
-  dup import-of ?dup if nip read-module exit then drop s" malformed import" msg-new invalid ;
+  import-of ?dup if read-module else s" malformed import" msg-new invalid then ;
 : imported ( mod md -- )
-  dup md-imports array-shaped? 0= if drop s" malformed imports of " msg-new swap msg-name+
-    invalid exit then
+  dup md-imports array-shaped? 0= if drop s" malformed imports of " of-module exit then
   dup md-imports ['] import array-each module+ ;
-: ill-formed ( mod -- ) s" ill-formed import " msg-new swap msg-name+ invalid ;
-: cycle ( mod -- ) s" import cycle through " msg-new swap msg-name+ invalid ;
+: ill-formed ( mod -- ) s" ill-formed import " of-module ;
+: cycle ( mod -- ) s" import cycle through " of-module ;
+\ A module met again: a cycle while its imports are read (state 1), else read before.
+: met-again ( mod state -- ) 1 = if cycle else drop then ;
 : (read-module) ( mod -- )
-  dup plain? 0= if ill-formed exit then dup state ?dup if 1 = if cycle else drop then exit then
+  dup plain? 0= if ill-formed exit then dup state ?dup if met-again exit then
   1 over state! dup module-data mx mx-deps held-go ?dup if over swap imported then
   2 swap state! ;
 ' (read-module) is read-module
@@ -216,8 +224,8 @@ defer read-module ( mod -- )
   dup cinfo-partial? if drop 1 mx mx-partials +! exit then
   dup cinfo-unsafe? if cinfo-kind cells mx mx-unsafes + 1 swap +! else drop then ;
 : names? ( list -- flag ) ['] name-shaped? list-of? ;
-: listed ( list -- list | 0 ) dup names? if exit then drop s" malformed list of names" msg-new
-  invalid 0 ;
+: listed ( list -- list | 0 )
+  dup names? if exit then drop s" malformed list of names" msg-new invalid 0 ;
 : rec+ ( rec-name ind-name -- )
   dup mx mx-recs nmap@ if dup inc else 0 box then rot dup inc swap list-cons swap
   mx mx-recs nmap! ;
@@ -238,13 +246,16 @@ defer read-module ( mod -- )
 \ the later of two of one name whose types are equal (Expr's ==, expr-eqv), and their
 \ universe parameters and "all" lists. Both types are walked for their shape first; a
 \ free variable, a metavariable or an mdata value of a Syntax is not compared here.
-: level-sound? ( l -- flag )
+defer level-sound? ( l -- flag )
+: sides-sound? ( l -- flag ) dup level-arg level-sound? swap level-rhs level-sound? and ;
+: kind-sound? ( l k -- flag ) case
+    l-succ of level-arg level-sound? endof  l-max of sides-sound? endof
+    l-imax of sides-sound? endof  l-param of level-id name-shaped? endof
+    nip false swap endcase ;
+: (level-sound?) ( l -- flag )
   dup level-shaped? 0= if drop false exit then dup scalar? if drop true exit then
-  dup level-kind case
-    l-succ of level-arg recurse endof
-    l-max of dup level-arg recurse swap level-rhs recurse and endof
-    l-imax of dup level-arg recurse swap level-rhs recurse and endof
-    l-param of level-id name-shaped? endof nip false swap endcase ;
+  dup level-kind kind-sound? ;
+' (level-sound?) is level-sound?
 \ An MData's KVMap: pairs of a Name and a DataValue of a String, Bool, Name, Nat or Int
 \ (eq.fs's data-value= compares those; a Syntax is not compared here).
 : value-sound? ( v -- flag )
@@ -253,26 +264,32 @@ defer read-module ( mod -- )
   v t 1 0 shaped? 0= if false exit then v hd
   t case 0 of string-shaped? endof 2 of name-shaped? endof nat-shaped? swap endcase ;
 : entry-sound? ( p -- flag )
-  dup 0 2 0 shaped? 0= if drop false exit then dup hd name-shaped? swap tl value-sound? and ;
-: node-sound? ( e k -- flag ) case
+  dup 0 2 0 shaped? 0= if drop false exit then
+  dup hd name-shaped? swap tl value-sound? and ;
+: free-node? ( k -- flag ) dup k-fvar = swap k-mvar = or ;
+: node-sound? ( e k -- flag ) dup free-node? if 2drop false exit then case
     k-const of const-levels ['] level-sound? list-of? endof
     k-sort of sort-level level-sound? endof
-    k-mdata of mdata-data ['] entry-sound? list-of? endof
-    k-fvar of drop false endof  k-mvar of drop false endof
-    nip true swap endcase ;
+    k-mdata of mdata-data ['] entry-sound? list-of? endof nip true swap endcase ;
+: sound-node? ( e -- flag )
+  dup expr-shaped? if dup expr-kind node-sound? else drop false then ;
+\ A walk's step: walk-n set when a node is not sound, and the walk stopped.
 : sound-step ( e w -- flag ) {: e w :}
-  w walk-n @ if false exit then
-  e expr-shaped? if e dup expr-kind node-sound? if true exit then then true w walk-n ! false ;
+  w walk-n @ if false exit then e sound-node? if true exit then true w walk-n ! false ;
 : sound? ( e -- flag )
   dup object? 0= if drop false exit then
   ['] sound-step walk-new walk-nodes walk-partial walk-each 0= ;
 : thm? ( cinfo -- flag ) cinfo-kind kind-thm = ;
-: name-lists= ( l1 l2 -- flag ) 2dup ['] names? 2each and if ['] name-eq lists= else 2drop false then ;
+: name-lists= ( l1 l2 -- flag )
+  2dup ['] names? 2each and if ['] name-eq lists= else 2drop false then ;
+: thm-all ( val -- list ) kind-thm val-all ;
+\ Two theorems' Vals of equal universe parameters and "all" lists, their types walkable.
+: alike? ( v1 v2 -- flag ) {: v1 v2 :}
+  v1 val-params v2 val-params name-lists= v1 thm-all v2 thm-all name-lists= and
+  v1 val-type sound? and v2 val-type sound? and ;
 : same-theorem? ( c1 c2 -- flag )
-  2dup ['] thm? 2each and 0= if 2drop false exit then ['] cinfo-val 2each {: v1 v2 :}
-  v1 val-params v2 val-params name-lists= v1 kind-thm val-all v2 kind-thm val-all name-lists= and
-  v1 val-type sound? and v2 val-type sound? and 0= if false exit then
-  v1 val-type v2 val-type expr-eqv 0<> ;
+  2dup ['] thm? 2each and 0= if 2drop false exit then ['] cinfo-val 2each
+  2dup alike? if ['] val-type 2each expr-eqv 0<> else 2drop false then ;
 \ The constants are the caller's (a module's data): the maps count each once more.
 : const! ( cinfo name -- ) over inc mx mx-consts nmap! ;
 \ A constant of a name met before: the later kept when the two are one theorem.
@@ -281,11 +298,14 @@ defer read-module ( mod -- )
 : index-one ( cinfo name -- )
   2dup well-named? 0= if 2drop exit then dup const@ if again exit then
   1 mx mx-total +! over count-left over recs+ const! ;
-: index-module ( md -- )
-  dup md-names swap md-constants 2dup array-size swap array-size <>
-  if 2drop s" a module's constants and their names differ in number" msg-new invalid exit then
+: uneven ( names consts -- )
+  2drop s" a module's constants and their names differ in number" msg-new invalid ;
+: index-pairs ( names consts -- )
   dup array-size 0 ?do bx-ok? 0= ?leave
     dup i array-uget-borrowed 2 pick i array-uget-borrowed index-one loop 2drop ;
+: index-module ( md -- )
+  dup md-names swap md-constants 2dup ['] array-size 2each <>
+  if uneven else index-pairs then ;
 : arrays? ( md -- flag ) dup md-names array-shaped? swap md-constants array-shaped? and ;
 : data? ( md -- flag ) dup md-shaped? if arrays? else drop false then ;
 : index-data ( md -- )
@@ -300,7 +320,8 @@ defer read-module ( mod -- )
 
 \ ---- dumpDeps: the constants an expression uses, in getUsedConstants' order, and the
 \ literals' constants (dumpNatDeps, dumpStrDeps) where they are met.
-: dep+ ( name w -- ) over mark if 2drop exit then dup walk-n @ rot dup inc array-push swap walk-n ! ;
+: dep+ ( name w -- )
+  over mark if 2drop exit then dup walk-n @ rot dup inc array-push swap walk-n ! ;
 : known+ ( name w -- ) over const@ if drop dep+ else 2drop then ;
 : lit-deps ( e w -- )
   swap lit-value obj-tag if mx mx-char @ over known+ mx mx-string @ swap known+
@@ -314,43 +335,44 @@ defer read-module ( mod -- )
   ['] dep-step walk-new walk-nodes walk-partial mk-empty-array over walk-n ! walk-each ;
 defer dump ( name -- )
 : deps ( e -- )
-  dup object? 0= if drop outcome-invalid bx-refuse exit then used dup ['] dump array-each dec ;
+  dup object? 0= if drop outcome-invalid bx-refuse exit then
+  used dup ['] dump array-each dec ;
 
 \ ---- dumpConstant, kind by kind (c a ConstantInfo).
 : simple-info ( c -- )
   dup cinfo-val dup val-type deps over cinfo-kind val-value ?dup if deps then
   bx-ok? if dup bx-cinfo bx-ok? if dup info-name done! then then drop ;
+: unfit ( name -- )
+  s" the constant " s"  is not of the kind or safety its block needs" said ;
 : of-kind ( name kind -- cinfo | 0 ) {: kind :}
   dup const@ 0= if unknown 0 exit then
-  dup cinfo-kind kind <> over cinfo-unsafe? or
-  if drop s" the constant " s"  is not of the kind or safety its block needs" said 0 exit then
-  nip ;
+  dup cinfo-kind kind <> over cinfo-unsafe? or if drop unfit 0 else nip then ;
 : quot-one ( name -- )
   dup info-quot of-kind ?dup 0= if drop exit then
   over visited cinfo-val bx-quot bx-ok? if done! else drop then ;
 : quot ( c -- ) drop mx mx-eq @ dump 4 0 do bx-ok? 0= ?leave i quot-name quot-one loop ;
-: each-of ( list xt -- ) {: xt :} begin dup object? bx-ok? and while dup hd xt execute tl repeat
-  drop ;
+: more? ( list -- list flag ) dup object? bx-ok? and ;
+: each-of ( list xt -- ) {: xt :} begin more? while dup hd xt execute tl repeat drop ;
 : ctor ( c -- )
-  cinfo-val ctorv-induct dup name-shaped? if dump else drop s" malformed constructor" msg-new
-  invalid then ;
+  cinfo-val ctorv-induct dup name-shaped? if dump exit then
+  drop s" malformed constructor" msg-new invalid ;
 : rec ( c -- ) cinfo-val recv-all listed ?dup if ['] dump each-of then ;
 \ An inductive block: lean4export's types, constructors and recursors, as Lean Arrays.
 : member ( name kind -- val | 0 ) of-kind dup if cinfo-val dup inc then ;
 : pushed ( a x|0 -- a' ) ?dup if array-push then ;
+\ The Val of the list's head, of kind, pushed on a (when found).
+: member+ ( a list kind -- a' list ) >r dup hd r> member rot swap pushed swap ;
 : ctors+ ( ctors val -- ctors' )
   ind-ctors listed ?dup 0= if exit then
-  begin dup object? bx-ok? and while dup hd info-ctor member rot swap pushed swap tl repeat
-  drop ;
+  begin more? while info-ctor member+ tl repeat drop ;
 : type+ ( types ctors name -- types' ctors' )
   dup info-induct member ?dup 0= if drop exit then {: name val :}
   swap val array-push swap val ctors+ name visited val val-type deps ;
 : types+ ( list -- types ctors )
   mk-empty-array mk-empty-array rot
-  begin dup object? bx-ok? and while dup hd swap >r type+ r> tl repeat drop ;
+  begin more? while dup hd swap >r type+ r> tl repeat drop ;
 : rec-vals ( list -- recs )
-  mk-empty-array swap begin dup object? bx-ok? and while
-    dup hd info-rec member rot swap pushed swap tl repeat drop ;
+  mk-empty-array swap begin more? while info-rec member+ tl repeat drop ;
 : recs-for ( ctors name -- recs | 0 )
   dup mx mx-recs nmap@ if nip nip rec-vals exit then
   swap array-size if s" the inductive type " s"  has constructors and no recursor" said 0
@@ -360,17 +382,19 @@ defer dump ( name -- )
 : hash-at ( recs i -- u ) array-uget-borrowed val-name name-hash ;
 : tie? ( recs -- flag )
   false over array-size 1 ?do over i 1- hash-at 2 pick i hash-at = or loop nip ;
+: tied ( -- )
+  s" two recursors of a block have one hash" msg-new outcome-unsupported refuse ;
 : unsorted ( outcome -- ) s" no room to order a block's recursors" msg-new swap refuse ;
 : sorted ( recs -- )
   dup array-size 2 < if drop exit then
   dup dup array-cptr swap array-size mx mx-sorter sort-records dup ok?
   if drop else unsorted drop exit then
-  tie? if s" two recursors of a block have one hash" msg-new outcome-unsupported refuse then ;
+  tie? if tied then ;
 : member-deps ( val -- ) dup val-name visited val-type deps ;
 : rules-deps ( val -- )
   recv-rules dup ['] rule-shaped? list-of? 0= if drop s" malformed recursor rules" msg-new
     invalid exit then
-  begin dup object? bx-ok? and while dup hd rule-rhs deps tl repeat drop ;
+  begin more? while dup hd rule-rhs deps tl repeat drop ;
 : val-written ( val -- ) val-name done! ;
 : all-written ( a -- ) dup ['] val-written array-each dec ;
 : block-out ( types ctors recs -- )
@@ -380,7 +404,8 @@ defer dump ( name -- )
   types+ rot over swap recs-for ?dup 0= if dec dec exit then
   dup sorted over ['] member-deps array-each dup ['] member-deps array-each
   dup ['] rules-deps array-each block-out ;
-create kinds ' simple-info , ' simple-info , ' simple-info , ' simple-info , ' quot , ' induct , ' ctor , ' rec ,
+create kinds ' simple-info , ' simple-info , ' simple-info , ' simple-info ,
+  ' quot , ' induct , ' ctor , ' rec ,
 : dump-info ( cinfo -- )
   dup left-out? if drop exit then dup info-name dup mark if 2drop exit then
   dup visited swap dup cinfo-kind cells kinds + @ execute at-constant ;
@@ -403,18 +428,21 @@ create kinds ' simple-info , ' simple-info , ' simple-info , ' simple-info , ' q
   bx-ok? 0= mx mx-done @ left = or if exit then
   first-unwritten ?dup if s" the constant " s"  was not written" said
   else s" constants left unwritten" msg-new invalid then ;
+: arrays-new ( -- ) mk-empty-array mx mx-names ! mk-empty-array mx mx-datas ! ;
 : reset ( dir-addr dir-u -- )
-  mx-free mx /mx erase mx mx-dir 2! mk-empty-array mx mx-names ! mk-empty-array mx mx-datas !
-  names-made 1 cells ['] sort-unsigned mx mx-sorter sorter-init drop
+  mx-free mx /mx erase mx mx-dir 2! arrays-new names-made
+  1 cells ['] sort-unsigned mx mx-sorter sorter-init drop
   ['] rec-hash mx mx-sorter sorter-key! ;
 : root ( c-addr u -- )
-  2dup dotted-gap? if 2drop s" ill-formed import" msg-new invalid exit then dotted dup read-module
-  dec mx mx-names @ array-size mx mx-read# ! ;
-: datas! ( datas -- ) mx mx-datas held-go dup inc dup mx mx-datas ! array-size mx mx-read# ! ;
+  2dup dotted-gap? if 2drop s" ill-formed import" msg-new invalid exit then
+  dotted dup read-module dec mx mx-names @ array-size mx mx-read# ! ;
+: datas! ( datas -- )
+  mx mx-datas held-go dup inc dup mx mx-datas ! array-size mx mx-read# ! ;
 : export-all ( -- )
   bx-ok? if index then bx-ok? if mx mx-datas @ ['] export-data array-each then complete ;
 lf-bridge set-current
-: mx-run ( c-addr u dir-addr dir-u sink -- outcome ) bx-start reset root export-all bx-end ;
+: mx-run ( c-addr u dir-addr dir-u sink -- outcome )
+  bx-start reset root export-all bx-end ;
 : mx-write ( datas sink -- outcome ) bx-start 0 0 reset datas! export-all bx-end ;
 : mx-reason ( -- s | 0 ) mx mx-why @ ;
 : mx-modules ( -- n ) mx mx-read# @ ;

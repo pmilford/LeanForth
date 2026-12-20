@@ -1165,15 +1165,15 @@ create ck-manifest-path manifest-name-room 16 + allot
 : ck-manifest-read ( -- outcome )
   ck-manifest-name text-file-whole >r ck-manifest-text 2! r> ;
 : ck-manifest-sha ( -- ) ck-manifest-text 2@ ck-text-sha ;
-: ck-identity-manifest ( -- outcome )
-  ck-identity ck-text-sha ck-digest ck-out snap-manifest-sha! ck-identity ck-out snap-manifest!
-  outcome-ok ;
+\ The snapshot's manifest: the text c-addr u and its SHA-256.
+: ck-manifest! ( c-addr u -- )
+  2dup ck-text-sha ck-digest ck-out snap-manifest-sha! ck-out snap-manifest! ;
+: ck-identity-manifest ( -- outcome ) ck-identity ck-manifest! outcome-ok ;
 : ck-snap-manifest ( -- outcome )
   ck-identified? if ck-identity-manifest exit then
   ck-state ck-checked-read @ 0= if outcome-ok exit then
-  ck-manifest-read dup ok? 0= if exit then drop ck-manifest-sha
-  ck-digest ck-out snap-manifest-sha! ck-manifest-text 2@ ck-out snap-manifest!
-  outcome-ok ;
+  ck-manifest-read dup ok? 0= if exit then
+  drop ck-manifest-text 2@ ck-manifest! outcome-ok ;
 : ck-manifest-free ( -- )
   ck-manifest-text 2@ drop ?dup if free drop then 0 0 ck-manifest-text 2! ;
 \ A declaration's facts for the snapshot: its fuel used and kept step.

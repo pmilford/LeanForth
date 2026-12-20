@@ -52,14 +52,22 @@ bridge-open forth-wordlist set-current
 : (olean-read.) ( -- )
   ." module files: " mx-modules .decimal ."  modules from " cli-lean-path type ." : "
   mx-constants .decimal ."  constants, " mx-written .decimal ."  written for the kernel, "
-  mx-duplicates .decimal ."  theorems in two modules (the later kept, as Lean's import)" cr ;
+  mx-duplicates .decimal
+  ."  theorems in two modules (the later kept, as Lean's import)" cr ;
 : olean-unsafe ( -- n ) 0 8 0 do i mx-unsafe + loop ;
+: olean-left ( -- n ) olean-unsafe mx-partial + ;
+: olean-others ( -- n ) olean-unsafe 1 mx-unsafe - 3 mx-unsafe - 0 mx-unsafe - ;
+: olean-n. ( n c-addr u -- ) rot .decimal type ;
+: (olean-safety.) ( -- )
+  mx-partial s"  partial definitions, " olean-n.
+  1 mx-unsafe s"  unsafe definitions, " olean-n. ;
+: (olean-unsafe.) ( -- )
+  3 mx-unsafe s"  unsafe opaque constants, " olean-n.
+  0 mx-unsafe s"  unsafe axioms, " olean-n.
+  olean-others s"  unsafe of the other kinds" olean-n. cr ;
 : (olean-left.) ( -- )
-  ." left out: " olean-unsafe mx-partial + .decimal ."  unsafe or partial constants, not "
-  ." checked: " mx-partial .decimal ."  partial definitions, " 1 mx-unsafe .decimal
-  ."  unsafe definitions, " 3 mx-unsafe .decimal ."  unsafe opaque constants, "
-  0 mx-unsafe .decimal ."  unsafe axioms, " olean-unsafe 1 mx-unsafe - 3 mx-unsafe -
-  0 mx-unsafe - .decimal ."  unsafe of the other kinds" cr ;
+  ." left out: " olean-left s"  unsafe or partial constants, not checked: " olean-n.
+  (olean-safety.) (olean-unsafe.) ;
 : olean-read. ( -- ) ['] (olean-read.) olean-err ;
 : olean-left. ( -- ) ['] (olean-left.) olean-err ;
 \ The records made, the regions let go, the check as cli-library-run's.

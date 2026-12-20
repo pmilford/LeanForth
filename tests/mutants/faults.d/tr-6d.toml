@@ -1,0 +1,349 @@
+# Planted faults of translation-route slice 6d (check --olean: the constants of Lean's
+# module files written as lean4export's records for the kernel; docs/development/
+# MODULE_FILES.md "Constants written for the kernel"): every field of the writers of the
+# inductive block and the quotient (bridge/export.fs, decl.fs, import/lean-records.fs), the
+# rules of bridge/module-export.fs (what is left out and counted, the theorems of two
+# modules, lean4export's order, the refusals, the reading of the parts and imports) and the
+# command's store identity and misuse (cli/olean.fs, cli/leanforth.fs). Each is caught by
+# tests/bridge/module-export.fs, tests/bridge/add-decl.fs or tests/cli/test_olean.py.
+
+# ---- The block's and the quotient's fields (export.fs, decl.fs, lean-records.fs)
+[[fault]]
+id = "tr6d-ctor-cidx-is-fields"
+file = "src/bridge/export.fs"
+old = '''  lrw-open dup ctorv-cidx s" cidx" count, dup ctorv-induct name# s" induct" lrw-member'''
+new = '''  lrw-open dup ctorv-fields# s" cidx" count, dup ctorv-induct name# s" induct" lrw-member'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "a constructor's cidx written as its number of fields"
+
+[[fault]]
+id = "tr6d-ctor-params-is-fields"
+file = "src/bridge/export.fs"
+old = '''  dup ctorv-params# s" numParams" count, m-type lrw-close ;'''
+new = '''  dup ctorv-fields# s" numParams" count, m-type lrw-close ;'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "a constructor's numParams written as its number of fields"
+
+[[fault]]
+id = "tr6d-ctor-induct-is-own-name"
+file = "src/bridge/export.fs"
+old = '''dup ctorv-induct name# s" induct" lrw-member'''
+new = '''dup val-name name# s" induct" lrw-member'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "a constructor's induct written as its own name"
+
+[[fault]]
+id = "tr6d-ctor-unsafe-always"
+file = "src/bridge/export.fs"
+old = '''  dup ctorv-unsafe? lrw-unsafe dup m-head dup ctorv-fields# s" numFields" count,'''
+new = '''  true lrw-unsafe dup m-head dup ctorv-fields# s" numFields" count,'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "every constructor written unsafe"
+
+[[fault]]
+id = "tr6d-rule-nfields-one"
+file = "src/bridge/export.fs"
+old = '''  lrw-open dup rule-ctor name# s" ctor" lrw-member dup rule-fields# s" nfields" count,'''
+new = '''  lrw-open dup rule-ctor name# s" ctor" lrw-member 1 box s" nfields" count,'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "a recursor rule's nfields written as 1"
+
+[[fault]]
+id = "tr6d-rule-rhs-zero"
+file = "src/bridge/export.fs"
+old = '''  rule-rhs expr# s" rhs" lrw-member lrw-close ;'''
+new = '''  drop 0 s" rhs" lrw-member lrw-close ;'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "a recursor rule's right-hand side written as expression 0"
+
+[[fault]]
+id = "tr6d-rec-motives-is-minors"
+file = "src/bridge/export.fs"
+old = '''  dup recv-motives# s" numMotives" count, recv-params# s" numParams" count, ;'''
+new = '''  dup recv-minors# s" numMotives" count, recv-params# s" numParams" count, ;'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "a recursor's numMotives written as its number of minor premises"
+
+[[fault]]
+id = "tr6d-rec-indices-is-params"
+file = "src/bridge/export.fs"
+old = '''  dup recv-indices# s" numIndices" count, dup recv-minors# s" numMinors" count,'''
+new = '''  dup recv-params# s" numIndices" count, dup recv-minors# s" numMinors" count,'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "a recursor's numIndices written as its number of parameters"
+
+[[fault]]
+id = "tr6d-rec-k-false"
+file = "src/bridge/export.fs"
+old = '''  dup recv-k? s" k" lrw-flag dup m-head dup rec-counts'''
+new = '''  false s" k" lrw-flag dup m-head dup rec-counts'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "a recursor's k flag lost (K-like reduction of Eq-like types)"
+
+[[fault]]
+id = "tr6d-type-rec-reflexive-swapped"
+file = "src/bridge/export.fs"
+old = '''  dup ind-rec? s" isRec" lrw-flag dup ind-reflexive? s" isReflexive" lrw-flag'''
+new = '''  dup ind-reflexive? s" isRec" lrw-flag dup ind-rec? s" isReflexive" lrw-flag'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "an inductive type's isRec and isReflexive swapped"
+
+[[fault]]
+id = "tr6d-type-nested-is-indices"
+file = "src/bridge/export.fs"
+old = '''dup ind-nested# s" numNested" count,'''
+new = '''dup ind-indices# s" numNested" count,'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "an inductive type's numNested written as its number of indices"
+
+[[fault]]
+id = "tr6d-type-params-is-indices"
+file = "src/bridge/export.fs"
+old = '''  dup ind-params# s" numParams" count, m-type lrw-close ;'''
+new = '''  dup ind-indices# s" numParams" count, m-type lrw-close ;'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "an inductive type's numParams written as its number of indices"
+
+[[fault]]
+id = "tr6d-type-ctors-is-all"
+file = "src/bridge/export.fs"
+old = '''dup ind-ctors s" ctors" m-names'''
+new = '''dup ind-all s" ctors" m-names'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "an inductive type's constructors written as its block's types"
+
+[[fault]]
+id = "tr6d-block-recs-first"
+file = "src/bridge/export.fs"
+old = '''  rot info-induct ['] type-parts shaped-each swap info-ctor ['] ctor-parts shaped-each
+  info-rec ['] rec-parts shaped-each ;'''
+new = '''  info-rec ['] rec-parts shaped-each info-ctor ['] ctor-parts shaped-each
+  info-induct ['] type-parts shaped-each ;'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "a block's names and expressions written recursors first, not in lean4export's order"
+
+[[fault]]
+id = "tr6d-quot-ctor-lift-swapped"
+file = "src/import/lean-records.fs"
+old = '''  case 0 of s" type" endof 1 of s" ctor" endof 2 of s" lift" endof 3 of s" ind" endof'''
+new = '''  case 0 of s" type" endof 1 of s" lift" endof 2 of s" ctor" endof 3 of s" ind" endof'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "the quotient's ctor and lift kinds swapped"
+
+[[fault]]
+id = "tr6d-let-nondep-kept"
+file = "src/bridge/export.fs"
+old = '''  false e let-name name# e let-type expr# e let-value expr# e let-body expr#'''
+new = '''  e let-nondep 0<> e let-name name# e let-type expr# e let-value expr# e let-body expr#'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a let's nondep flag written as the object holds it, not false as lean4export writes it"
+
+[[fault]]
+id = "tr6d-reflexive-is-rec"
+file = "src/bridge/decl.fs"
+old = ''': ind-reflexive? ( val -- flag ) info-induct 2 val-byte 0<> ;'''
+new = ''': ind-reflexive? ( val -- flag ) info-induct 0 val-byte 0<> ;'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "InductiveVal's isReflexive read from the isRec byte"
+
+[[fault]]
+id = "tr6d-minors-field-shifted"
+file = "src/bridge/decl.fs"
+old = ''': recv-minors# ( val -- nat ) 5 ctor-get ;'''
+new = ''': recv-minors# ( val -- nat ) 4 ctor-get ;'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "RecursorVal's numMinors read from the numMotives field"
+
+[[fault]]
+id = "tr6d-ctor-never-unsafe"
+file = "src/bridge/decl.fs"
+old = '''    info-ctor of cinfo-val ctorv-unsafe? endof'''
+new = '''    info-ctor of drop false endof'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "an unsafe constructor taken as safe (written into a safe block)"
+
+[[fault]]
+id = "tr6d-partial-is-three"
+file = "src/bridge/decl.fs"
+old = '''  dup cinfo-kind kind-defn = if cinfo-val defn-safety 2 = else drop false then ;'''
+new = '''  dup cinfo-kind kind-defn = if cinfo-val defn-safety 3 = else drop false then ;'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "a partial definition not taken as partial (written for the kernel)"
+
+# ---- The writer's rules (module-export.fs)
+[[fault]]
+id = "tr6d-nothing-left-out"
+file = "src/bridge/module-export.fs"
+old = ''': left-out? ( cinfo -- flag ) dup cinfo-unsafe? swap cinfo-partial? or ;'''
+new = ''': left-out? ( cinfo -- flag ) drop false ;'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "unsafe and partial constants written for the kernel"
+
+[[fault]]
+id = "tr6d-partial-kept"
+file = "src/bridge/module-export.fs"
+old = ''': left-out? ( cinfo -- flag ) dup cinfo-unsafe? swap cinfo-partial? or ;'''
+new = ''': left-out? ( cinfo -- flag ) cinfo-unsafe? ;'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "partial definitions written for the kernel"
+
+[[fault]]
+id = "tr6d-partial-counted-unsafe"
+file = "src/bridge/module-export.fs"
+old = '''  dup cinfo-partial? if drop 1 mx mx-partials +! exit then'''
+new = '''  dup cinfo-partial? if cinfo-kind cells mx mx-unsafes + 1 swap +! exit then'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "a partial definition counted as an unsafe one"
+
+[[fault]]
+id = "tr6d-twins-refused"
+file = "src/bridge/module-export.fs"
+old = '''  2 pick swap same-theorem? if 1 mx mx-twins +! const! else nip twice then ;'''
+new = '''  2 pick swap 2drop false if 1 mx mx-twins +! const! else nip twice then ;'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "a theorem of two modules refused though Lean's import keeps the later"
+
+[[fault]]
+id = "tr6d-twins-any-kind"
+file = "src/bridge/module-export.fs"
+old = '''  2 pick swap same-theorem? if 1 mx mx-twins +! const! else nip twice then ;'''
+new = '''  2 pick swap 2drop true if 1 mx mx-twins +! const! else nip twice then ;'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "any two constants of one name taken as one (the later silently kept)"
+
+[[fault]]
+id = "tr6d-twin-types-unchecked"
+file = "src/bridge/module-export.fs"
+old = '''  2dup alike? if ['] val-type 2each expr-eqv 0<> else 2drop false then ;'''
+new = '''  2dup alike? nip nip ;'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "two theorems of one name and different types taken as one"
+
+[[fault]]
+id = "tr6d-quot-before-eq"
+file = "src/bridge/module-export.fs"
+old = ''': quot ( c -- ) drop mx mx-eq @ dump 4 0 do'''
+new = ''': quot ( c -- ) drop 4 0 do'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "the quotient written before Eq, which its types use"
+
+[[fault]]
+id = "tr6d-nat-literal-deps"
+file = "src/bridge/module-export.fs"
+old = '''  else mx mx-nat @ swap known+ then ;'''
+new = '''  else drop then ;'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "a number literal's Nat not written before it"
+
+[[fault]]
+id = "tr6d-string-literal-deps"
+file = "src/bridge/module-export.fs"
+old = '''  swap lit-value obj-tag if mx mx-char @ over known+ mx mx-string @ swap known+'''
+new = '''  swap lit-value obj-tag if drop'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "a string literal's Char.ofNat and String.ofList not written before it"
+
+[[fault]]
+id = "tr6d-recs-signed"
+file = "src/bridge/module-export.fs"
+old = '''  1 cells ['] sort-unsigned mx mx-sorter sorter-init drop'''
+new = '''  1 cells ['] sort-signed mx mx-sorter sorter-init drop'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "a block's recursors ordered by signed hashes, not Name.quickCmp's unsigned ones"
+
+[[fault]]
+id = "tr6d-hash-tie-unchecked"
+file = "src/bridge/module-export.fs"
+old = '''  tie? if tied then ;'''
+new = '''  drop ;'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "two recursors of one hash written in an order Lean's NameSet may not have"
+
+[[fault]]
+id = "tr6d-unwritten-unchecked"
+file = "src/bridge/module-export.fs"
+old = '''  bx-ok? 0= mx mx-done @ left = or if exit then'''
+new = '''  true if exit then'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "a constant never written (a block whose all lists go round) not refused"
+
+[[fault]]
+id = "tr6d-member-kind-unchecked"
+file = "src/bridge/module-export.fs"
+old = '''  dup cinfo-kind kind <> over cinfo-unsafe? or'''
+new = '''  false over cinfo-unsafe? or'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "a block member or quotient constant of another kind taken"
+
+[[fault]]
+id = "tr6d-member-safety-unchecked"
+file = "src/bridge/module-export.fs"
+old = '''  dup cinfo-kind kind <> over cinfo-unsafe? or'''
+new = '''  dup cinfo-kind kind <>'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "an unsafe constructor written into a safe block"
+
+[[fault]]
+id = "tr6d-recursor-missing-ok"
+file = "src/bridge/module-export.fs"
+old = '''  swap array-size if s" the inductive type " s"  has constructors and no recursor" said 0'''
+new = '''  swap array-size 0 and if s" the inductive type " s"  has constructors and no recursor" said 0'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "a block with constructors and no recursor written without one"
+
+[[fault]]
+id = "tr6d-names-unchecked"
+file = "src/bridge/module-export.fs"
+old = '''  2dup named? if 2drop true else nip malformed-in false then ;'''
+new = '''  2drop true ;'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "a constant under another name than constNames gives taken"
+
+[[fault]]
+id = "tr6d-cycle-unchecked"
+file = "src/bridge/module-export.fs"
+old = ''': met-again ( mod state -- ) 1 = if cycle else drop then ;'''
+new = ''': met-again ( mod state -- ) 2drop ;'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "an import cycle not refused (Lean's import would not end)"
+
+[[fault]]
+id = "tr6d-number-part-taken"
+file = "src/bridge/module-export.fs"
+old = '''  begin dup object? while dup obj-tag 1 <> if drop false exit then name-pre repeat'''
+new = '''  begin dup object? while dup obj-tag 3 = if drop false exit then name-pre repeat'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "a module name with a number part read as a file"
+
+[[fault]]
+id = "tr6d-private-part-unread"
+file = "src/bridge/module-export.fs"
+old = '''  dup main-part dup 0= if nip exit then dup module? if drop private-part else nip then ;'''
+new = '''  dup main-part dup 0= if nip exit then nip ;'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "a module's main part used, not its private part's data as Lean's import uses"
+
+[[fault]]
+id = "tr6d-imports-unread"
+file = "src/bridge/module-export.fs"
+old = '''  dup md-imports ['] import array-each module+ ;'''
+new = '''  module+ ;'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "a module's imports not read"
+
+# ---- The command (olean.fs, leanforth.fs)
+[[fault]]
+id = "tr6d-identity-size-lost"
+file = "src/cli/olean.fs"
+old = ''': olean-sized ( s -- s' ) ck-file ckf-bytes 2@ d>s msg-u+ s"  " msg+ olean-sha+ ;'''
+new = ''': olean-sized ( s -- s' ) olean-sha+ ;'''
+test = "LEAN=$LEAN GFORTH=$GFORTH python3 tests/cli/test_olean.py"
+reason = "the store identity without each module's size"
+
+[[fault]]
+id = "tr6d-lean-path-alone"
+file = "src/cli/leanforth.fs"
+old = '''  cli-lean-path? if s" --lean-path goes with --olean" else 0 0 then ;'''
+new = '''  0 0 ;'''
+test = "LEAN=$LEAN GFORTH=$GFORTH python3 tests/cli/test_olean.py"
+reason = "--lean-path without --olean not said to be a misuse"

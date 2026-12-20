@@ -36,7 +36,7 @@ create lines room allot  variable lines#  variable sent  variable refuse-at
 : keep ( c-addr u -- outcome )
   1 sent +! sent @ refuse-at @ = over lines# @ + 1+ room > or if 2drop outcome-full exit then
   line-kept outcome-ok ;
-: line-counted ( c-addr u -- outcome ) 2drop 1 sent +! outcome-ok ;
+: line-tallied ( c-addr u -- outcome ) 2drop 1 sent +! outcome-ok ;
 : output ( -- c-addr u ) lines lines# @ ;
 : holds? ( c-addr u -- flag ) output 2swap search nip nip ;
 : reason ( -- c-addr u ) mx-reason ?dup if string-text else s" (none)" then ;
@@ -215,7 +215,7 @@ T{ ' heap-run ' ok-or-full? rt-internal-panic heap-throw-sweep nip -> 0 }T
 
 \ ---- The module files: pinned Lean's Init.Prelude, counted.
 : lean-lib ( -- c-addr u ) s" LF_LEAN_LIB" getenv dup 0= if 2drop s" (LF_LEAN_LIB unset)" then ;
-: read-run ( c-addr u dir u' -- outcome ) 0 sent ! ['] line-counted mx-run ;
+: read-run ( c-addr u dir u' -- outcome ) 0 sent ! ['] line-tallied mx-run ;
 T{ s" Init.Prelude" lean-lib read-run sent @ -> outcome-ok 70712 }T
 T{ mx-modules mx-constants mx-written mx-partial mx-duplicates -> 1 2340 2287 32 0 }T
 T{ 0 mx-unsafe 1 mx-unsafe 3 mx-unsafe -> 8 11 2 }T
@@ -243,7 +243,7 @@ T{ s" RegionFixture" scratch-folder read-run s" (none)" says? 0= -> outcome-inva
 \ A cycle (the module met again while its imports are read) and a number part, through
 \ the private words.
 : imports-run ( n state -- outcome ) {: n st :}
-  ['] line-counted bx-start [ lf-bridge-private >order ] s" d" reset st if st n state! then
+  ['] line-tallied bx-start [ lf-bridge-private >order ] s" d" reset st if st n state! then
   n read-module n dec [ previous ] bx-end ;
 T{ s" A" nm 1 imports-run s" import cycle through A" says? -> outcome-invalid true }T
 T{ s" A" nm 3 nm# 0 imports-run s" ill-formed import A.3" says? -> outcome-invalid true }T

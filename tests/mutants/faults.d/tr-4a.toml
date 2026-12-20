@@ -52,8 +52,8 @@ reason = "a binder's body written as its domain (forall x : A, B as forall x : A
 [[fault]]
 id = "tr4a-writer-let-nondep-true"
 file = "src/bridge/export.fs"
-old = '''  e let-nondep 0<> e let-name name# e let-type expr# e let-value expr# e let-body expr#'''
-new = '''  false e let-name name# e let-type expr# e let-value expr# e let-body expr#'''
+old = '''  false e let-name name# e let-type expr# e let-value expr# e let-body expr#'''
+new = '''  true e let-name name# e let-type expr# e let-value expr# e let-body expr#'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a let written nondep true (Lean's kernel then may not unfold it)"
 
@@ -252,8 +252,8 @@ reason = "every THROW (the runtime's out-of-memory panic too) reported as deep r
 [[fault]]
 id = "tr4a-kexc-parts-reversed"
 file = "src/bridge/kexc.fs"
-old = '''  dup >r name-pre dup scalar? if drop else recurse s" ." msg+ then r> name-part+ ;'''
-new = '''  dup >r r> name-part+ swap name-pre dup scalar? if drop else recurse then ;'''
+old = '''  dup >r name-pre dup scalar? if drop else sep u recurse sep u msg+ then r> name-part+ ;'''
+new = '''  dup >r r> name-part+ swap name-pre dup scalar? if drop else sep u recurse then ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a name's parts printed in the wrong order or not all (a.b.3 as 3)"
 
@@ -262,7 +262,7 @@ reason = "a name's parts printed in the wrong order or not all (a.b.3 as 3)"
 [[fault]]
 id = "tr4a-decl-safety-offset"
 file = "src/bridge/decl.fs"
-old = ''': defn-safety ( val -- code ) 4 cells ctor-get-uint8 ;'''
+old = ''': defn-safety ( val -- code ) kind-defn 0 val-byte ;'''
 new = ''': defn-safety ( val -- code ) 3 cells ctor-get-uint8 ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a definition's safety read from the wrong byte (every definition safe)"
@@ -312,8 +312,8 @@ reason = "F2 of the review: a constant's universe levels written in another orde
 [[fault]]
 id = "tr4a-writer-params-rotated"
 file = "src/bridge/export.fs"
-old = '''  dup val-params s" levelParams" lrw-list ['] name, list-each lrw-list-end'''
-new = '''  dup val-params s" levelParams" lrw-list dup scalar? 0= if dup tl ['] name, list-each hd name, else drop then lrw-list-end'''
+old = '''  dup val-params s" levelParams" m-names val-name name# s" name" lrw-member ;'''
+new = '''  dup val-params s" levelParams" lrw-list dup scalar? 0= if dup tl names, hd name, else drop then lrw-list-end val-name name# s" name" lrw-member ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "F4 of the review: a declaration's universe parameters written in another order"
 
@@ -456,7 +456,7 @@ reason = "an mdata node numbered as itself, its expression never written"
 [[fault]]
 id = "tr4a-writer-all-empty"
 file = "src/bridge/export.fs"
-old = ''': m-all ( val kind -- ) val-all s" all" lrw-list ['] name, list-each lrw-list-end ;'''
+old = ''': m-all ( val kind -- ) val-all s" all" m-names ;'''
 new = ''': m-all ( val kind -- ) val-all drop s" all" lrw-list lrw-list-end ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a declaration's all list written empty"
@@ -464,8 +464,8 @@ reason = "a declaration's all list written empty"
 [[fault]]
 id = "tr4a-writer-decl-name-off"
 file = "src/bridge/export.fs"
-old = '''  val-name name# s" name" lrw-member ;'''
-new = '''  val-name name# 1+ s" name" lrw-member ;'''
+old = '''m-names val-name name# s" name" lrw-member ;'''
+new = '''m-names val-name name# 1+ s" name" lrw-member ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a declaration's name written as the next name record"
 
@@ -488,8 +488,8 @@ reason = "an unsafe axiom or opaque written safe"
 [[fault]]
 id = "tr4a-writer-hints-opaque"
 file = "src/bridge/export.fs"
-old = '''  s" def" lrw-decl-open dup kind-defn m-all dup kind-defn val-hints lrw-hints dup m-head'''
-new = '''  s" def" lrw-decl-open dup kind-defn m-all dup kind-defn val-hints 2drop 0 0 lrw-hints dup m-head'''
+old = '''  s" def" lrw-decl-open dup kind-defn m-all dup hints lrw-hints dup m-head'''
+new = '''  s" def" lrw-decl-open dup kind-defn m-all dup hints 2drop 0 0 lrw-hints dup m-head'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "every definition's hints written opaque"
 

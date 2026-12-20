@@ -5,13 +5,15 @@ check --olean MODULE --lean-path DIR reads MODULE's module files and their impor
 (src/bridge/module-export.fs), writes their constants as lean4export's records and checks
 them. Here, on Init.Prelude of pinned Lean's lib/lean (lean --print-prefix): every
 declaration written accepted, the left-out count printed, the snapshot saved and read back
-(with --any-lean-version: its records were written by LeanForth, githash "none"), the JSON
+(with --any-lean-version: its records were written by LeanForth, githash "none") with the
+module set as its store identity (each module's name, main part's size and SHA-256), the JSON
 report's counts with the lines of its own on standard error; a missing module and an
 ill-formed name refused (exit 4) with the reason; every misuse of --olean and --lean-path
 refused before anything is read.
 
 GFORTH and LEAN name the engine and pinned Lean, as the Makefile passes them. Exit 0 when
 all pass."""
+import hashlib
 import json
 import os
 import pathlib
@@ -67,6 +69,18 @@ class Olean(unittest.TestCase):
         self.assertIn("2287 results taken from it", r.stdout)
         refused = check("--snapshot", self.snapshot)
         self.assertNotEqual(refused.returncode, 0)
+
+    def test_identity(self):
+        """The snapshot's store identity is the module set: its text's SHA-256 and size."""
+        main = (pathlib.Path(LIB) / "Init" / "Prelude.olean").read_bytes()
+        githash = subprocess.run([toolchain.lean(), "--githash"], capture_output=True,
+                                 text=True, check=True).stdout.strip()
+        text = (f"leanforth module files 1\ngithash {githash}\nmodule Init.Prelude "
+                f"{len(main)} {hashlib.sha256(main).hexdigest()}\n").encode()
+        r = check("--snapshot", self.snapshot, "--any-lean-version", "--json")
+        export = json.loads(r.stdout)["snapshot"]["export"]
+        self.assertEqual((export["sha256"], export["bytes"]),
+                         (hashlib.sha256(text).hexdigest(), len(text)))
 
     def test_json(self):
         r = check("--olean", "Init.Prelude", "--lean-path", LIB, "--json")

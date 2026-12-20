@@ -271,7 +271,8 @@ lf-bridge set-current
 : bx-refuse ( outcome -- ) lrw-refuse ;
 : bx-cinfo ( cinfo -- ) cinfo, ;
 : bx-quot ( val -- )
-  dup info-quot val-shaped? if dup head-parts quot-line counted-line else drop malformed then ;
+  dup info-quot val-shaped? if dup head-parts quot-line counted-line exit then
+  drop malformed ;
 : bx-block ( types ctors recs -- ) 3dup block-parts block-line counted-line ;
 : bx-export ( cinfos decl sink -- outcome ) bx-start swap cinfos, decl, bx-end ;
 : bx-records ( -- n ) bx bx-decls @ ;
