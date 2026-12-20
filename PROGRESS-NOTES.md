@@ -57,6 +57,13 @@ it; under coverage tests/bridge/module-export.fs failed (coverage runs the file 
 LF_LEAN_LIB, no -r 16M, so the Init.Prelude case fails and every later case never runs) and
 tests/core/contexts-main.fs failed (it passes when run alone with gforth; cause not read).
 
+## Bug found by the coverage tests (fixed, committed)
+
+value-sound? (module-export.fs) read a Nat or Int mdata value's tag as an object: two
+theorems of one name whose type held such a value crashed the run (Invalid memory address).
+Fixed; tests of every level kind and mdata value kind, hostile shapes refused; faults
+tr6d-value-unchecked and tr6d-level-kind-any caught.
+
 ## Next steps, in order
 
 1. module-export.fs: run the Init.Prelude case only when LF_LEAN_LIB is set; rerun

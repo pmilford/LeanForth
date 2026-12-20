@@ -262,7 +262,7 @@ defer level-sound? ( l -- flag )
   dup object? 0= if drop false exit then dup ptr-tag {: v t :}
   t 1 = if v 1 0 1 shaped? exit then t 5 u< 0= if false exit then
   v t 1 0 shaped? 0= if false exit then v hd
-  t case 0 of string-shaped? endof 2 of name-shaped? endof nat-shaped? swap endcase ;
+  t case 0 of string-shaped? endof 2 of name-shaped? endof drop nat-shaped? 0 endcase ;
 : entry-sound? ( p -- flag )
   dup 0 2 0 shaped? 0= if drop false exit then
   dup hd name-shaped? swap tl value-sound? and ;

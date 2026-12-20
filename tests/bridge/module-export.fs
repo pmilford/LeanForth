@@ -169,6 +169,37 @@ T{ twin-axioms s" the constant 'a' is in two modules" refused -> outcome-unsuppo
 : twin-theorems ( -- datas )
   other-t 1 module s" t" nm zero sort type1 thm 1 module 2 datas ;
 T{ twin-theorems s" the constant 't' is in two modules" refused -> outcome-unsupported true }T
+\ Twin theorems whose type has every kind of level and an mdata value of each kind but a
+\ Syntax: walked, equal, kept once. Of a hostile shape: in two modules (unsupported).
+: dv ( x tag -- v ) ctor-1 ;
+: kv ( v -- pair ) s" k" nm swap 0 2 0 alloc-ctor 1 field! 0 field! ;
+: kv1 ( v -- m ) kv none list-cons ;
+: kvs ( -- m ) s" s" mk-string 0 dv kv  1 0 1 alloc-ctor 0 1 byte kv  s" n" nm 2 dv kv
+  3 box 3 dv kv  4 box 4 dv kv  none list-cons list-cons list-cons list-cons list-cons ;
+: lvl ( -- l ) s" u" param zero succ level-mk-imax zero level-mk-max ;
+: sound-t ( -- e ) kvs s" a" lvl cst-u expr-mk-mdata lvl sort all ;
+: thm-of ( e -- cinfo ) s" t" nm swap type1 thm ;
+: twins ( xt -- datas ) {: xt :}
+  s" a" ax xt execute thm-of 2 module xt execute thm-of 1 module 2 datas ;
+T{ ' sound-t twins run mx-duplicates -> outcome-ok 1 }T
+: twin-refused ( xt -- outcome flag )
+  twins s" the constant 't' is in two modules" refused ;
+: syntax-t ( -- e ) 0 box 5 dv kv1 type1 expr-mk-mdata ;
+: unboxed-t ( -- e ) 3 box kv1 type1 expr-mk-mdata ;
+: not-pair-t ( -- e ) 3 box none list-cons type1 expr-mk-mdata ;
+: empty-string-t ( -- e ) 0 0 0 alloc-ctor kv1 type1 expr-mk-mdata ;
+: scalar-t ( -- e ) 3 box ;
+: lmvar-t ( -- e ) s" v" lmvar sort ;
+T{ ' syntax-t twin-refused -> outcome-unsupported true }T
+T{ ' unboxed-t twin-refused -> outcome-unsupported true }T
+T{ ' not-pair-t twin-refused -> outcome-unsupported true }T
+T{ ' empty-string-t twin-refused -> outcome-unsupported true }T
+: string-nat-t ( -- e ) s" s" mk-string 3 dv kv1 type1 expr-mk-mdata ;
+T{ ' string-nat-t twin-refused -> outcome-unsupported true }T
+T{ ' scalar-t twin-refused -> outcome-unsupported true }T
+T{ ' lmvar-t twin-refused -> outcome-unsupported true }T
+: free-t ( -- e ) s" x" fv ;
+T{ ' free-t twin-refused -> outcome-unsupported true }T
 \ A's "all" is [B] and B's [A]: A is never written.
 : round-all ( -- datas )
   s" A" nm s" B" nm names1 none 0 induct s" B" nm s" A" nm names1 none 0 induct 2 module

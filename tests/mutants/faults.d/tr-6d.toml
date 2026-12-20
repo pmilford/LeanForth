@@ -347,3 +347,19 @@ old = '''  cli-lean-path? if s" --lean-path goes with --olean" else 0 0 then ;''
 new = '''  0 0 ;'''
 test = "LEAN=$LEAN GFORTH=$GFORTH python3 tests/cli/test_olean.py"
 reason = "--lean-path without --olean not said to be a misuse"
+
+[[fault]]
+id = "tr6d-value-unchecked"
+file = "src/bridge/module-export.fs"
+old = '''  t case 0 of string-shaped? endof 2 of name-shaped? endof drop nat-shaped? 0 endcase ;'''
+new = '''  t case 0 of string-shaped? endof 2 of name-shaped? endof drop drop true 0 endcase ;'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "an mdata Nat or Int value of another shape taken as sound in a twin theorem's type"
+
+[[fault]]
+id = "tr6d-level-kind-any"
+file = "src/bridge/module-export.fs"
+old = '''    nip false swap endcase ;'''
+new = '''    nip true swap endcase ;'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "a level metavariable in a twin theorem's type taken as sound"
