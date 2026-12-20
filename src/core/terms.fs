@@ -231,7 +231,8 @@ begin-structure /lf-tview
   field: lf-tview-split          \ the first session node; the base without one
   field: lf-tview-live           \ the input nodes in use: below it
   field: lf-tview-session        \ the session's expressions, or 0 (lf-term-session)
-  field: lf-tview-finder         \ where candidates are sought: the probe or the session
+  field: lf-tview-finder         \ where candidates are sought: 0, the probe, or the session's
+                                 \ (no address into the record: a copied record stays right)
 end-structure
 /lf-tview context-record: lf-term-view
 \ The view's base, records address and split, each read with one fetch of
@@ -706,7 +707,7 @@ defer lf-term-view-hook ( -- outcome )
   /lf-tleaf dup slab-limit-max lf-term-view lf-tview-leaves slab-init ;
 : lf-tview-place ( exprs -- )
   lf-term-view >r dup cons-numbers 2* dup r@ lf-tview-base ! dup r@ lf-tview-split !
-  r@ lf-tview-live ! r@ lf-tview-probe r@ lf-tview-finder !
+  r@ lf-tview-live ! 0 r@ lf-tview-finder !
   0 swap cons-at r> lf-tview-records ! ;
 : lf-tview-make ( tier -- outcome )
   dup lf-term-view lf-tview-tier ! tier-exprs
@@ -986,8 +987,10 @@ defer lf-term-reusable? ( n -- flag )
 \ not read, and every node above one, into the store). A found leaf is
 \ given again only while its stamps hold (lf-term-reusable?).
 : lf-tin-record? ( index -- flag ) dup 1 and 0<> swap lf-term-input? and ;
+: lf-tin-finder ( -- cons )
+  lf-term-view dup lf-tview-finder @ ?dup if nip else lf-tview-probe then ;
 : lf-tin-probe ( head a b -- n true | false )
-  lf-term-view lf-tview-finder @ >r 1 0 r@ cons-room ok? 0=
+  lf-tin-finder >r 1 0 r@ cons-room ok? 0=
   if 2drop drop r> drop false exit then
   r@ cand! r@ cons-top expr-hash true r> cons-find
   if lf-tin-child dup lf-tin-live? dup 0= if nip then else drop false then ;

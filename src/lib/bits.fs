@@ -35,7 +35,7 @@
 \   6 0 5 ' below? lower-bound nip .        \ 3: the first above 6
 \   \ prints: 10 -1 -1 0 2 3
 \
-\ Interface: cell-bits log2-ceiling bits>cells bit@ bit-on lower-bound u-order.
+\ Interface: cell-bits log2-ceiling bits>cells bit@ bit-on bit-off lower-bound u-order.
 \ State: none (cell-bits is a constant). Requires
 \ portability.fs and module.fs; helpers private in lf-lib-private (ADR
 \ 0010). Loads in decimal whatever BASE is, then restores it.

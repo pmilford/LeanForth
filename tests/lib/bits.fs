@@ -18,9 +18,13 @@ T{ base-after-load -> 16 }T
 
 \ ---- The interface (ADR 0010).
 T{ [defined] cell-bits [defined] log2-ceiling [defined] bits>cells [defined] bit@
-   [defined] bit-on [defined] lower-bound -> true true true true true true }T
+   [defined] bit-on [defined] bit-off [defined] lower-bound -> true true true true true true true }T
 T{ [defined] count-cell-bits [defined] bit-cell [defined] lb-mid [defined] lb-half
-   [defined] bit-off -> false false false false false }T
+   -> false false false false }T
+\ bit-off clears one bit, the others kept (import/feed.fs gives a step's bits back).
+create cleared 2 cells allot  cleared 2 cells erase
+T{ 5 cleared bit-on 70 cleared bit-on 5 cleared bit-off
+   5 cleared bit@ 70 cleared bit@ -> false true }T
 
 \ ---- cell-bits: a cell's bits, whatever an address unit holds.
 T{ 1 cell-bits 1- lshift 0< 1 cell-bits 1- lshift 2* -> true 0 }T
