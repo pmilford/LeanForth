@@ -296,6 +296,13 @@ T{ world run drop world sent @ sink-sweep -> 0 }T
 : heap-run ( -- outcome ) [ lf-bridge-private >order ] bx-free [ previous ] world run ;
 : ok-or-full? ( outcome -- flag ) dup ok? swap outcome-full = or ;
 T{ ' heap-run ' ok-or-full? rt-internal-panic heap-throw-sweep nip -> 0 }T
+\ A block of 33 recursors: above the sort's cut-over, its scratch refused in the sweep.
+: rec-n ( i -- cinfo ) s" T" nm swap nm# s" T" nm names1 none 0 recursor ;
+: many-recs ( -- datas )
+  s" T" nm dup names1 none 0 induct 33 0 do i rec-n loop 34 module 1 datas ;
+T{ many-recs run mx-written -> outcome-ok 34 }T
+: recs-run ( -- outcome ) [ lf-bridge-private >order ] bx-free [ previous ] many-recs run ;
+T{ ' recs-run ' ok-or-full? rt-internal-panic heap-throw-sweep nip -> 0 }T
 
 \ ---- The module files: pinned Lean's Init.Prelude, counted.
 : lean-lib ( -- c-addr u ) s" LF_LEAN_LIB" getenv dup 0= if 2drop s" (LF_LEAN_LIB unset)" then ;
@@ -323,6 +330,9 @@ T{ s" RegionFixture" s" tests/rt/fixtures" read-run
    -> outcome-invalid true }T
 \ The module read so far (its imports refused): one.
 T{ 0 ' count-module mx-each-module -> 1 }T
+\ A module file that is not a module (its main part alone), importing nothing.
+T{ s" PlainModule" s" tests/bridge/fixtures" read-run sent @ -> outcome-ok 5 }T
+T{ mx-modules mx-constants mx-written -> 1 1 1 }T
 s" Bad.olean" scratch-file 2constant bad-file
 s" not a module file" bad-file put-file
 T{ s" Bad" scratch-folder read-run s" (none)" says? 0= -> outcome-invalid true }T
