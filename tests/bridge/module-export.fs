@@ -1,0 +1,251 @@
+\ Unit tests of the module files' writer (src/bridge/module-export.fs; translation route
+\ slice 6d) and of the writers it adds to src/bridge/export.fs (the quotient's and the
+\ inductive block's lines), with decl.fs's fields of the other ConstantInfo kinds and
+\ expr.fs's shapes. A small world of ConstantInfos built here is written by mx-write and
+\ pinned line for line (tests/bridge/fixtures/module-export.expected; every count field
+\ of every record form a distinct number), in lean4export's order: a constant after the
+\ ones it uses, Eq before the quotient's four, Nat before a number, Char.ofNat and
+\ String.ofList before a string, a block's types, constructors and recursors on one
+\ line, its recursors by their names' hashes (unsigned); the unsafe and partial
+\ constants counted and left out, two equal theorems kept once. Every refusal with its
+\ outcome and reason: a ConstantInfo of another tag, a short one, a misnamed one, names
+\ and constants of other numbers, module data of another shape, two constants of one
+\ name, a block whose "all" lists go round, a recursor of a missing type, a block
+\ member of another kind or unsafe, a block without its recursor or a constructor, two
+\ recursors of one hash, a malformed expression, a missing or ill-kinded quotient
+\ constant; the sink refusing each line in turn, the heap each allocation. The module
+\ files read (rt/region.fs): Init.Prelude of pinned Lean (LF_LEAN_LIB names its
+\ lib/lean), a missing file, a refused region, a module whose imports are missing, a
+\ missing private part, an ill-formed import, an import cycle and a number part.
+\ Run through scripts/with-scratch.sh (tests/support/scratch.fs); a world written
+\ otherwise than pinned is put in module-export.out there.
+include ../support/scratch.fs
+include ../support/heap-watch.fs
+include support.fs
+require ../../src/bridge/module-export.fs
+lf-rt-hooks order+
+: user-error ( s -- e ) 18 ctor-1 ;   \ IO.Error.userError, as src/cli/olean.fs links it
+' user-error is mk-io-user-error
+: put-file ( c-addr u name u' -- ) w/o create-file throw >r r@ write-file throw r> close-file throw ;
+
+\ ---- The sink: every line kept, the refuse-at-th refused (full).
+1048576 constant room
+create lines room allot  variable lines#  variable sent  variable refuse-at
+: line-kept ( c-addr u -- ) tuck lines lines# @ + swap move lines# +! 10 lines lines# @ + c!
+  1 lines# +! ;
+: keep ( c-addr u -- outcome )
+  1 sent +! sent @ refuse-at @ = over lines# @ + 1+ room > or if 2drop outcome-full exit then
+  line-kept outcome-ok ;
+: line-counted ( c-addr u -- outcome ) 2drop 1 sent +! outcome-ok ;
+: output ( -- c-addr u ) lines lines# @ ;
+: holds? ( c-addr u -- flag ) output 2swap search nip nip ;
+: reason ( -- c-addr u ) mx-reason ?dup if string-text else s" (none)" then ;
+: says? ( c-addr u -- flag ) reason compare 0= ;
+: says-part? ( c-addr u -- flag ) reason 2swap search nip nip ;
+: run ( datas -- outcome ) 0 lines# ! 0 sent ! ['] keep mx-write ;
+
+\ ---- Objects: ConstantInfos and their Vals, as a module file holds them.
+: byte ( o off u -- o ) >r over swap r> ctor-set-uint8 ;
+: cval ( name params type -- cval ) 0 3 0 alloc-ctor 2 field! 1 field! 0 field! ;
+: info ( val tag -- cinfo ) ctor-1 ;
+: none ( -- list ) 0 box ;
+: names1 ( name -- list ) dup inc none list-cons ;
+: type1 ( -- e ) zero succ sort ;
+: ax-val ( name type unsafe -- val ) >r none swap cval 0 1 1 alloc-ctor 0 field! 1 cells r>
+  byte ;
+: axiom ( name type unsafe -- cinfo ) ax-val 0 info ;
+: ax ( c-addr u -- cinfo ) nm type1 0 axiom ;
+: regular ( h -- hints ) >r 2 0 4 alloc-ctor dup 0 r> ctor-set-uint32 ;
+: defn ( name type value safety -- cinfo ) {: n t v sf :}
+  n none t cval v 3 regular n names1 0 4 1 alloc-ctor 3 field! 2 field! 1 field! 0 field!
+  4 cells sf byte 1 info ;
+: thm ( name type value -- cinfo ) {: n t v :}
+  n none t cval v n names1 0 3 0 alloc-ctor 2 field! 1 field! 0 field! 2 info ;
+: quot ( name kind -- cinfo ) >r none type1 cval 0 1 1 alloc-ctor 0 field! 1 cells r>
+  byte 4 info ;
+\ An inductive type: numParams 2, numIndices 3, numNested 4, isRec, not reflexive.
+: induct ( name all ctors unsafe -- cinfo ) {: n a c f :}
+  n none type1 cval 2 box 3 box a c 4 box 0 6 3 alloc-ctor 5 field! 4 field! 3 field!
+  2 field! 1 field! 0 field! 6 cells 1 byte 6 cells 1+ f byte 6 cells 2 + 0 byte 5 info ;
+\ A constructor: cidx 5, numParams 6, numFields 7.
+: ctor ( name type induct unsafe -- cinfo ) {: n t i f :}
+  n none t cval i 5 box 6 box 7 box 0 5 1 alloc-ctor 4 field! 3 field! 2 field! 1 field!
+  0 field! 5 cells f byte 6 info ;
+: rule ( ctor rhs -- rule ) >r 12 box r> 0 3 0 alloc-ctor 2 field! 1 field! 0 field! ;
+\ A recursor: numParams 8, numIndices 9, numMotives 10, numMinors 11, k.
+: recursor ( name all rules unsafe -- cinfo ) {: n a r f :}
+  n none type1 cval a 8 box 9 box 10 box 11 box r 0 7 2 alloc-ctor 6 field! 5 field!
+  4 field! 3 field! 2 field! 1 field! 0 field! 7 cells 1 byte 7 cells 1+ f byte 7 info ;
+\ A module's data: ModuleData's five arrays (imports, constNames, constants,
+\ extraConstNames, entries) and isModule; module names the constants by their own names.
+: data-of ( names consts -- md )
+  >r >r mk-empty-array r> r> mk-empty-array mk-empty-array
+  0 5 1 alloc-ctor 4 field! 3 field! 2 field! 1 field! 0 field! 5 cells 1 byte ;
+: cinfo-name-of ( cinfo -- name ) 0 ctor-get 0 ctor-get 0 ctor-get dup inc ;
+: const-names ( consts -- names )
+  dup array-size box mk-empty-array-with-capacity swap dup array-size 0 ?do
+    dup i array-uget-borrowed cinfo-name-of rot swap array-push swap loop drop ;
+: module ( c1 .. cn n -- md ) exprs dup const-names swap data-of ;
+: datas ( md1 .. mdn n -- a ) exprs ;
+\ A name whose stored hash is u (Name's computed field), as a hostile file may hold.
+: hashed ( n u -- n ) >r dup 16 r> ctor-set-uint64 ;
+
+\ ---- The world: M1 holds t : T := T.mk (before the block it uses), Quot.lift (before
+\ Eq and the other three), the block of T, T.mk and T.rec, Eq, n : Sort 1 := 5 (before
+\ Nat), s : Sort 1 := "a" (before Char.ofNat and String.ofList), Nat, Char.ofNat,
+\ String.ofList, an unsafe axiom u and a partial definition p; M2 the theorem t again
+\ and Quot, Quot.mk, Quot.ind.
+: T.mk ( -- n ) s" T" nm s" mk" nm. ;
+: thm-t ( -- cinfo ) s" t" nm s" T" cst T.mk 0 box expr-mk-const thm ;
+: quot-of ( c-addr u kind -- cinfo ) >r s" Quot" nm over if -rot nm. else nip nip then r> quot ;
+: block-T ( -- cinfo ) s" T" nm dup names1 T.mk names1 0 induct ;
+: ctor-T ( -- cinfo ) T.mk s" T" cst s" T" nm 0 ctor ;
+: rec-T ( -- cinfo )
+  s" T" nm s" rec" nm. s" T" nm names1 T.mk 0 bv rule none list-cons 0 recursor ;
+: def-n ( -- cinfo ) s" n" nm type1 5 nat-lit 1 defn ;
+: def-s ( -- cinfo ) s" s" nm type1 s" a" str-lit 1 defn ;
+: m1 ( -- md )
+  thm-t s" lift" 2 quot-of block-T ctor-T rec-T s" Eq" ax def-n def-s s" Nat" ax
+  s" Char" nm s" ofNat" nm. type1 0 axiom s" String" nm s" ofList" nm. type1 0 axiom
+  s" u" nm type1 1 axiom s" p" nm type1 type1 2 defn 13 module ;
+: m2 ( -- md ) thm-t 0 0 0 quot-of s" mk" 1 quot-of s" ind" 3 quot-of 4 module ;
+m1 m2 2 datas constant world
+s" tests/bridge/fixtures/module-export.expected" slurp-file 2constant expected
+: as-pinned ( -- n )
+  output expected compare dup if output s" module-export.out" scratch-file put-file then ;
+
+T{ world run as-pinned -> outcome-ok 0 }T
+T{ reason s" (none)" compare mx-modules -> 0 2 }T
+T{ mx-constants mx-written mx-partial mx-duplicates -> 16 14 1 1 }T
+T{ 0 mx-unsafe 1 mx-unsafe 2 mx-unsafe 3 mx-unsafe 4 mx-unsafe 5 mx-unsafe 6 mx-unsafe
+   7 mx-unsafe -> 1 0 0 0 0 0 0 0 }T
+\ The block's line: every field of its three record forms, in lean4export's key order.
+T{ s\" {\"inductive\":{\"ctors\":[{\"cidx\":5,\"induct\":" holds? -> true }T
+T{ s\" \"isUnsafe\":false,\"levelParams\":[],\"name\":" holds? -> true }T
+T{ s\" \"numFields\":7,\"numParams\":6,\"type\":" holds? -> true }T
+T{ s\" \"isUnsafe\":false,\"k\":true,\"levelParams\":[],\"name\":" holds? -> true }T
+T{ s\" \"numIndices\":9,\"numMinors\":11,\"numMotives\":10,\"numParams\":8,\"rules\":[{\"ctor\":"
+   holds? -> true }T
+T{ s\" \"nfields\":12,\"rhs\":" holds? s\" \"isRec\":true,\"isReflexive\":false,\"isUnsafe\":false,"
+   holds? -> true true }T
+T{ s\" \"numIndices\":3,\"numNested\":4,\"numParams\":2,\"type\":" holds? -> true }T
+T{ s\" {\"quot\":{\"kind\":\"type\"," holds? s\" {\"quot\":{\"kind\":\"ctor\"," holds? -> true true }T
+T{ s\" {\"quot\":{\"kind\":\"lift\"," holds? s\" {\"quot\":{\"kind\":\"ind\"," holds? -> true true }T
+\ Left out: no name of u or p written; the same run again writes the same lines.
+T{ s\" \"str\":\"u\"" holds? s\" \"str\":\"p\"" holds? -> false false }T
+T{ world run as-pinned -> outcome-ok 0 }T
+
+\ ---- A block's recursors by their names' hashes, unsigned: rec1's hash 2^64-1 after
+\ rec0's 1, though the module lists rec1 first; two of one hash refused.
+: U ( -- n ) s" U" nm ;
+: U.mk ( -- n ) U s" mk" nm. ;
+: rec-U ( c-addr u hash -- cinfo )
+  >r U -rot nm. r> hashed U names1 U.mk 0 bv rule none list-cons 0 recursor ;
+: block-U ( h1 h0 -- datas ) {: h1 h0 :}
+  U dup names1 U.mk names1 0 induct U.mk s" U" cst U 0 ctor s" rec1" h1 rec-U
+  s" rec0" h0 rec-U 4 module 1 datas ;
+: at ( c-addr u -- u' ) output 2swap search drop nip ;
+: rec0-first? ( -- flag ) s\" \"str\":\"rec0\"" at s\" \"str\":\"rec1\"" at > ;
+T{ -1 1 block-U run rec0-first? -> outcome-ok true }T
+T{ 7 7 block-U run s" two recursors of a block have one hash" says? -> outcome-unsupported true }T
+
+\ ---- Refusals of hostile or malformed constants (each run's objects leaked: tests).
+: one ( cinfo -- datas ) 1 module 1 datas ;
+: refused ( datas c-addr u -- outcome flag ) rot run -rot says? ;
+: tag8 ( -- datas ) s" a" nm type1 0 ax-val 8 info one ;
+T{ tag8 s" the constant 'a' is malformed" refused -> outcome-invalid true }T
+: short ( -- datas ) s" a" nm 1 exprs 0 0 0 alloc-ctor 0 info 1 exprs data-of 1 datas ;
+T{ short s" the constant 'a' is malformed" refused -> outcome-invalid true }T
+: misnamed ( -- datas ) s" b" nm 1 exprs s" a" ax 1 exprs data-of 1 datas ;
+T{ misnamed s" the constant 'b' is malformed" refused -> outcome-invalid true }T
+: uneven ( -- datas ) s" a" nm s" b" nm 2 exprs s" a" ax 1 exprs data-of 1 datas ;
+T{ uneven s" a module's constants and their names differ in number" refused
+   -> outcome-invalid true }T
+: no-data ( -- datas ) mk-empty-array 1 datas ;
+T{ no-data s" malformed module data" refused -> outcome-invalid true }T
+: twin-axioms ( -- datas ) s" a" ax 1 module s" a" ax 1 module 2 datas ;
+T{ twin-axioms s" the constant 'a' is in two modules" refused -> outcome-unsupported true }T
+: other-t ( -- cinfo ) s" t" nm type1 type1 thm ;
+: twin-theorems ( -- datas )
+  other-t 1 module s" t" nm zero sort type1 thm 1 module 2 datas ;
+T{ twin-theorems s" the constant 't' is in two modules" refused -> outcome-unsupported true }T
+\ A's "all" is [B] and B's [A]: A is never written.
+: round-all ( -- datas )
+  s" A" nm s" B" nm names1 none 0 induct s" B" nm s" A" nm names1 none 0 induct 2 module
+  1 datas ;
+T{ round-all s" the constant 'A' was not written" refused -> outcome-invalid true }T
+: rec-of-none ( -- datas ) s" R" nm s" X" nm names1 none 0 recursor one ;
+T{ rec-of-none s" unknown constant 'X'" refused -> outcome-invalid true }T
+: odd-member ( -- datas )
+  s" T" nm dup s" Eq" nm names1 list-cons none 0 induct s" Eq" ax 2 module 1 datas ;
+T{ odd-member s" the constant 'Eq' is not of the kind or safety its block needs" refused
+   -> outcome-invalid true }T
+: unsafe-ctor ( -- datas ) block-T T.mk s" T" cst s" T" nm 1 ctor rec-T 3 module 1 datas ;
+T{ unsafe-ctor s" the constant 'T.mk' is not of the kind or safety its block needs" refused
+   -> outcome-invalid true }T
+: no-rec ( -- datas ) block-T ctor-T 2 module 1 datas ;
+T{ no-rec s" the inductive type 'T' has constructors and no recursor" refused
+   -> outcome-invalid true }T
+: no-ctors ( -- datas ) s" E" nm dup names1 none 0 induct one ;
+T{ no-ctors run s\" \"recs\":[]," holds? -> outcome-ok true }T
+: no-ctor ( -- datas ) block-T rec-T 2 module 1 datas ;
+T{ no-ctor s" unknown constant 'T.mk'" refused -> outcome-invalid true }T
+: bad-type ( -- datas ) s" a" nm 3 box 0 axiom one ;
+T{ bad-type run -> outcome-invalid }T
+: bad-value ( -- datas ) s" a" nm type1 12 0 0 alloc-ctor 1 defn one ;
+T{ bad-value s" the constant 'a' could not be written" refused -> outcome-invalid true }T
+: no-eq ( -- datas ) s" lift" 2 quot-of one ;
+T{ no-eq s" unknown constant 'Eq'" refused -> outcome-invalid true }T
+: no-quot ( -- datas ) s" lift" 2 quot-of s" Eq" ax 2 module 1 datas ;
+T{ no-quot s" unknown constant 'Quot'" refused -> outcome-invalid true }T
+: axiom-quot ( -- datas ) s" lift" 2 quot-of s" Eq" ax s" Quot" ax 3 module 1 datas ;
+T{ axiom-quot s" the constant 'Quot' is not of the kind or safety its block needs" refused
+   -> outcome-invalid true }T
+
+\ ---- The sink refusing its k-th line, for every k: each run refused, as full.
+variable bad
+: sink-sweep ( datas n -- bad )
+  0 bad ! 1+ 1 ?do i refuse-at ! dup run outcome-full <> bad +! loop drop 0 refuse-at !
+  bad @ ;
+T{ world run drop world sent @ sink-sweep -> 0 }T
+\ The heap refusing each allocation in turn: a run full or written, never another answer.
+: heap-run ( -- outcome ) [ lf-bridge-private >order ] bx-free [ previous ] world run ;
+: ok-or-full? ( outcome -- flag ) dup ok? swap outcome-full = or ;
+T{ ' heap-run ' ok-or-full? rt-internal-panic heap-throw-sweep nip -> 0 }T
+
+\ ---- The module files: pinned Lean's Init.Prelude, counted.
+: lean-lib ( -- c-addr u ) s" LF_LEAN_LIB" getenv dup 0= if 2drop s" (LF_LEAN_LIB unset)" then ;
+: read-run ( c-addr u dir u' -- outcome ) 0 sent ! ['] line-counted mx-run ;
+T{ s" Init.Prelude" lean-lib read-run sent @ -> outcome-ok 70712 }T
+T{ mx-modules mx-constants mx-written mx-partial mx-duplicates -> 1 2340 2287 32 0 }T
+T{ 0 mx-unsafe 1 mx-unsafe 3 mx-unsafe -> 8 11 2 }T
+: prelude-file ( -- s ) s" Init.Prelude" [ lf-bridge-private >order ] dotted [ previous ]
+  dup mx-main-file swap dec ;
+T{ prelude-file dup string-text s" /Init/Prelude.olean" search nip nip swap dec -> true }T
+: count-module ( n name -- n' ) drop 1+ ;
+T{ 0 ' count-module mx-each-module -> 1 }T
+T{ s" No.Such" lean-lib read-run s" No/Such.olean' of module No.Such does not exist" says-part?
+   -> outcome-invalid true }T
+T{ s" A..B" lean-lib read-run s" ill-formed import" says? -> outcome-invalid true }T
+\ A module file of the pinned toolchain whose imports are not in the folder; a region refused.
+T{ s" RegionFixture" s" tests/rt/fixtures" read-run
+   s" object file 'tests/rt/fixtures/Init.olean' of module Init does not exist" says?
+   -> outcome-invalid true }T
+s" Bad.olean" scratch-file 2constant bad-file
+s" not a module file" bad-file put-file
+T{ s" Bad" scratch-folder read-run s" (none)" says? 0= -> outcome-invalid true }T
+\ RegionFixture's main and server parts without its private part.
+s" tests/rt/fixtures/RegionFixture.olean" slurp-file s" RegionFixture.olean" scratch-file put-file
+s" tests/rt/fixtures/RegionFixture.olean.server" slurp-file
+s" RegionFixture.olean.server" scratch-file put-file
+s" RegionFixture.olean.private" scratch-file delete-file drop
+T{ s" RegionFixture" scratch-folder read-run s" (none)" says? 0= -> outcome-invalid true }T
+\ A cycle (the module met again while its imports are read) and a number part, through
+\ the private words.
+: imports-run ( n state -- outcome ) {: n st :}
+  ['] line-counted bx-start [ lf-bridge-private >order ] s" d" reset st if st n state! then
+  n read-module n dec [ previous ] bx-end ;
+T{ s" A" nm 1 imports-run s" import cycle through A" says? -> outcome-invalid true }T
+T{ s" A" nm 3 nm# 0 imports-run s" ill-formed import A.3" says? -> outcome-invalid true }T
+mx-free
+bye

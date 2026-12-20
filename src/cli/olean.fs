@@ -64,12 +64,15 @@ bridge-open forth-wordlist set-current
 : olean-left. ( -- ) ['] (olean-left.) olean-err ;
 \ The records made, the regions let go, the check as cli-library-run's.
 : olean-made ( -- outcome s|0 )
-  ['] olean-produce ck-produce dup ok? if olean-read. olean-identity else olean-why 0 then
-  mx-free ;
-: olean-checked ( outcome -- ) ok? if cli-streaming ck-check cli-snapshot-save then ;
+  ['] olean-produce ck-produce dup ok?
+  if olean-read. olean-identity else ['] olean-why olean-err 0 then mx-free ;
+\ The records checked and reported; refused, only the code (and the JSON report).
+: olean-checked ( outcome -- ) cli-streaming ck-check cli-snapshot-save
+  cli-fed-tally cli-fed-report olean-left. ;
+: olean-refused ( outcome -- ) drop cli-fed-tally cli-json? if cli-fed-report then ;
 : olean-run ( -- )
-  olean-made >r r@ ?dup if string-text ck-identity! then olean-checked
-  cli-fed-tally cli-fed-report olean-left. r> ?dup if dec then ;
+  olean-made >r r@ ?dup if string-text ck-identity! then
+  dup ok? if olean-checked else olean-refused then r> ?dup if dec then ;
 :noname ( -- code ) cli-no-manifest ['] olean-run cli-fed-run ; is cli-olean-run
 bridge-close
 base !

@@ -145,7 +145,7 @@ defer expr# ( e -- ie )
   s" body" lrw-member 2>r s" name" lrw-member s" nondep" lrw-flag
   2r> swap s" type" lrw-member s" value" lrw-member ;
 : let-line ( e -- ie ) {: e :}
-  e let-nondep 0<> e let-name name# e let-type expr# e let-value expr# e let-body expr#
+  false e let-name name# e let-type expr# e let-value expr# e let-body expr#
   e expr-new {: ie :} ie s" letE" lrw-expr-open let-members lrw-expr-close ie ;
 \ A literal: Literal.natVal 0 (a Nat) or strVal 1 (a String).
 : lit-text ( lit -- c-addr u )
@@ -254,9 +254,10 @@ is expr#
   s" inductive" lrw-decl-open info-rec ['] rec-element 2>r swap info-ctor
   ['] ctor-element s" ctors" elements 2r> s" recs" elements
   info-induct ['] type-element s" types" elements lrw-decl-close ;
+\ In lean4export's order: the types, the constructors, the recursors.
 : block-parts ( types ctors recs -- )
-  info-rec ['] rec-parts shaped-each info-ctor ['] ctor-parts shaped-each
-  info-induct ['] type-parts shaped-each ;
+  rot info-induct ['] type-parts shaped-each swap info-ctor ['] ctor-parts shaped-each
+  info-rec ['] rec-parts shaped-each ;
 : defn, ( val -- ) kind-defn bx-val ;
 : decl, ( decl -- )
   dup decl-kind dup simple-kind? if swap decl-val swap bx-val exit then

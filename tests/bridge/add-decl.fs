@@ -196,7 +196,8 @@ T{ mk-empty-array lits2 written s\" {\"ie\":6,\"natVal\":\"118059162071741130342
 T{ s\" {\"ie\":8,\"strVal\":\"a\\\"b\\nc\\\\d\\u0000e \xc3\xa9\"}" holds? s\" {\"bvar\":1,\"ie\":3}" holds?
    -> true true }T
 \ Two universe parameters, a constant at two levels, a succ of a succ, binder infos,
-\ a let whose nondep flag is set, a projection's index 1:
+\ a let whose nondep flag is set (written false, as lean4export's removeMData writes
+\ it), a projection's index 1:
 \ def k.{u v} : Sort 2 := let y : Sort 1 := Q.{0, 1}; fun {{x : y}} => (x).1.
 : two-params ( -- list ) s" u" nm s" v" nm 0 box list-cons list-cons ;
 : two-levels ( -- list ) zero zero succ 0 box list-cons list-cons ;
@@ -212,7 +213,7 @@ T{ s\" {\"const\":{\"name\":5,\"us\":[0,4]},\"ie\":2}" holds? s\" {\"il\":2,\"su
 T{ s\" {\"ie\":5,\"proj\":{\"idx\":1,\"struct\":4,\"typeName\":7}}" holds? -> true }T
 T{ s\" {\"ie\":6,\"lam\":{\"binderInfo\":\"instImplicit\",\"body\":5,\"name\":6,\"type\":3}}" holds?
    -> true }T
-T{ s\" {\"ie\":7,\"letE\":{\"body\":6,\"name\":4,\"nondep\":true,\"type\":1,\"value\":2}}" holds?
+T{ s\" {\"ie\":7,\"letE\":{\"body\":6,\"name\":4,\"nondep\":false,\"type\":1,\"value\":2}}" holds?
    -> true }T
 \ Names that print alike: a.b (two parts) and «a.b» (one); X.1 and X.«1».
 : alike ( -- decl ) s" w" prop

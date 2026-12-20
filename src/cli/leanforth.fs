@@ -2022,7 +2022,7 @@ takes-snapshot or takes-no-manifest or takes-fuel or cli-command, convert
 \ --snapshot's is read; --olean's is refused when it runs).
 : cli-files-wanted? ( entry -- flag )
   cli-entry-first @ cli-files @ 2dup = if 2drop true exit then
-  swap 1- = cli-snapshot? cli-olean? or and ;
+  swap 1- = cli-snapshot? cli-olean? or cli-lean-path nip 0<> or and ;
 : cli-file-count ( entry -- entry )
   dup cli-files-wanted? if exit then
   s" " c" a wrong number of file names" cli-wrong ;

@@ -44,6 +44,10 @@
 \ recursors of a block have the same hash. mx-reason ( -- s | 0 ) is why,
 \ a Lean String (borrowed), 0 after an ok run.
 \
+\ mx-write ( datas sink -- outcome ) writes the constants of the ModuleData of the Lean
+\ Array datas (borrowed), in its order, as mx-run writes those it read (no file is read;
+\ the modules are not named): a caller that has the modules' data, and the tests.
+\
 \ After a run: mx-modules ( -- n ) the modules read, mx-constants ( -- n )
 \ the constants of all of them, mx-written ( -- n ) those written,
 \ mx-partial ( -- n ) the partial definitions left out and mx-unsafe
@@ -118,7 +122,7 @@ lf-bridge-private set-current
 : about ( name c-addr u -- s ) msg-new s" '" msg+ swap msg-name+ s" '" msg+ ;
 : said ( name c-addr1 u1 c-addr2 u2 -- ) 2>r about 2r> msg+ invalid ;
 : unknown ( name -- ) s" unknown constant " about invalid ;
-: malformed-in ( name -- ) s" malformed " s"  module data or constant" said ;
+: malformed-in ( name -- ) s" the constant " s"  is malformed" said ;
 \ The writer refused (an object of the wrong shape, a big number): say where.
 : at-constant ( name -- )
   bx-ok? mx mx-why @ or if drop exit then
@@ -205,7 +209,7 @@ defer read-module ( mod -- )
 ' (read-module) is read-module
 
 \ ---- The constants: every module's, by name; the recursors naming each inductive type.
-: cinfo-name ( cinfo -- name ) cinfo-val val-name ;
+: info-name ( cinfo -- name ) cinfo-val val-name ;
 : const@ ( name -- cinfo true | false ) mx mx-consts nmap@ ;
 : left-out? ( cinfo -- flag ) dup cinfo-unsafe? swap cinfo-partial? or ;
 : count-left ( cinfo -- )
@@ -215,15 +219,16 @@ defer read-module ( mod -- )
 : listed ( list -- list | 0 ) dup names? if exit then drop s" malformed list of names" msg-new
   invalid 0 ;
 : rec+ ( rec-name ind-name -- )
-  dup mx mx-recs nmap@ if dup inc else 0 box then rot swap list-cons swap mx mx-recs nmap! ;
+  dup mx mx-recs nmap@ if dup inc else 0 box then rot dup inc swap list-cons swap
+  mx mx-recs nmap! ;
 : recs+ ( cinfo -- )
   dup cinfo-kind info-rec <> if drop exit then
   dup cinfo-val recv-all listed ?dup 0= if drop exit then
-  swap cinfo-name swap begin dup object? while 2dup hd rec+ tl repeat 2drop ;
+  swap info-name swap begin dup object? while 2dup hd rec+ tl repeat 2drop ;
 : twice ( name -- )
   s" the constant " about s"  is in two modules" msg+ outcome-unsupported refuse ;
 : named? ( cinfo name -- flag )
-  dup name-shaped? 0= if 2drop false exit then over cinfo-name dup name-shaped?
+  dup name-shaped? 0= if 2drop false exit then over info-name dup name-shaped?
   if name-eq 0<> nip else 2drop drop false then ;
 : well-named? ( cinfo name -- flag )
   over cinfo-shaped? 0= if nip malformed-in false exit then
@@ -268,20 +273,23 @@ defer read-module ( mod -- )
   v1 val-params v2 val-params name-lists= v1 kind-thm val-all v2 kind-thm val-all name-lists= and
   v1 val-type sound? and v2 val-type sound? and 0= if false exit then
   v1 val-type v2 val-type expr-eqv 0<> ;
+\ The constants are the caller's (a module's data): the maps count each once more.
+: const! ( cinfo name -- ) over inc mx mx-consts nmap! ;
 \ A constant of a name met before: the later kept when the two are one theorem.
 : again ( cinfo name prev -- )
-  2 pick swap same-theorem? if 1 mx mx-twins +! mx mx-consts nmap! else nip twice then ;
+  2 pick swap same-theorem? if 1 mx mx-twins +! const! else nip twice then ;
 : index-one ( cinfo name -- )
   2dup well-named? 0= if 2drop exit then dup const@ if again exit then
-  1 mx mx-total +! over count-left over recs+ mx mx-consts nmap! ;
+  1 mx mx-total +! over count-left over recs+ const! ;
 : index-module ( md -- )
   dup md-names swap md-constants 2dup array-size swap array-size <>
   if 2drop s" a module's constants and their names differ in number" msg-new invalid exit then
   dup array-size 0 ?do bx-ok? 0= ?leave
     dup i array-uget-borrowed 2 pick i array-uget-borrowed index-one loop 2drop ;
 : arrays? ( md -- flag ) dup md-names array-shaped? swap md-constants array-shaped? and ;
+: data? ( md -- flag ) dup md-shaped? if arrays? else drop false then ;
 : index-data ( md -- )
-  dup arrays? if index-module else drop s" malformed module data" msg-new invalid then ;
+  dup data? if index-module else drop s" malformed module data" msg-new invalid then ;
 : index ( -- ) mx mx-datas @ ['] index-data array-each ;
 
 \ ---- Marks: visited (1) and written (2).
@@ -309,9 +317,9 @@ defer dump ( name -- )
   dup object? 0= if drop outcome-invalid bx-refuse exit then used dup ['] dump array-each dec ;
 
 \ ---- dumpConstant, kind by kind (c a ConstantInfo).
-: simple ( c -- )
+: simple-info ( c -- )
   dup cinfo-val dup val-type deps over cinfo-kind val-value ?dup if deps then
-  bx-ok? if dup bx-cinfo bx-ok? if dup cinfo-name done! then then drop ;
+  bx-ok? if dup bx-cinfo bx-ok? if dup info-name done! then then drop ;
 : of-kind ( name kind -- cinfo | 0 ) {: kind :}
   dup const@ 0= if unknown 0 exit then
   dup cinfo-kind kind <> over cinfo-unsafe? or
@@ -328,7 +336,7 @@ defer dump ( name -- )
   invalid then ;
 : rec ( c -- ) cinfo-val recv-all listed ?dup if ['] dump each-of then ;
 \ An inductive block: lean4export's types, constructors and recursors, as Lean Arrays.
-: member ( name kind -- val | 0 ) of-kind dup if cinfo-val then ;
+: member ( name kind -- val | 0 ) of-kind dup if cinfo-val dup inc then ;
 : pushed ( a x|0 -- a' ) ?dup if array-push then ;
 : ctors+ ( ctors val -- ctors' )
   ind-ctors listed ?dup 0= if exit then
@@ -368,13 +376,13 @@ defer dump ( name -- )
 : block-out ( types ctors recs -- )
   bx-ok? if 3dup bx-block then all-written all-written all-written ;
 : induct ( c -- )
-  dup cinfo-name swap cinfo-val ind-all listed ?dup 0= if drop exit then
+  dup info-name swap cinfo-val ind-all listed ?dup 0= if drop exit then
   types+ rot over swap recs-for ?dup 0= if dec dec exit then
   dup sorted over ['] member-deps array-each dup ['] member-deps array-each
   dup ['] rules-deps array-each block-out ;
-create kinds ' simple , ' simple , ' simple , ' simple , ' quot , ' induct , ' ctor , ' rec ,
+create kinds ' simple-info , ' simple-info , ' simple-info , ' simple-info , ' quot , ' induct , ' ctor , ' rec ,
 : dump-info ( cinfo -- )
-  dup left-out? if drop exit then dup cinfo-name dup mark if 2drop exit then
+  dup left-out? if drop exit then dup info-name dup mark if 2drop exit then
   dup visited swap dup cinfo-kind cells kinds + @ execute at-constant ;
 : (dump) ( name -- ) dup const@ if nip dump-info else unknown then ;
 ' (dump) is dump
@@ -402,10 +410,12 @@ create kinds ' simple , ' simple , ' simple , ' simple , ' quot , ' induct , ' c
 : root ( c-addr u -- )
   2dup dotted-gap? if 2drop s" ill-formed import" msg-new invalid exit then dotted dup read-module
   dec mx mx-names @ array-size mx mx-read# ! ;
+: datas! ( datas -- ) mx mx-datas held-go dup inc dup mx mx-datas ! array-size mx mx-read# ! ;
+: export-all ( -- )
+  bx-ok? if index then bx-ok? if mx mx-datas @ ['] export-data array-each then complete ;
 lf-bridge set-current
-: mx-run ( c-addr u dir-addr dir-u sink -- outcome )
-  bx-start reset root bx-ok? if index then bx-ok? if mx mx-datas @ ['] export-data
-  array-each then complete bx-end ;
+: mx-run ( c-addr u dir-addr dir-u sink -- outcome ) bx-start reset root export-all bx-end ;
+: mx-write ( datas sink -- outcome ) bx-start 0 0 reset datas! export-all bx-end ;
 : mx-reason ( -- s | 0 ) mx mx-why @ ;
 : mx-modules ( -- n ) mx mx-read# @ ;
 : mx-constants ( -- n ) mx mx-total @ ;

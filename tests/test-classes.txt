@@ -79,6 +79,8 @@ test-bigint                        unit
 test-rt                            unit    tests/rt/*.fs: the Lean runtime's word groups, checking variant, inline forms
 test-bridge                        unit    tests/bridge/*.fs: the kernel bridge's words on the runtime
 test-bridge-e2e                    e2e     bin/leanforth run of tests/bridge/fixtures/bridge.seed against pinned Lean's output
+test-module-export                 unit    tests/bridge/module-export.fs: the module files' writer, its refusals, Init.Prelude counted
+test-olean                         e2e     bin/leanforth check --olean on pinned Lean's Init.Prelude: checked, saved, refused, misused
 test-rt-exit                       e2e     tests/rt/exit.fs: io-exit's process exit status 3
 reference-rt                       e2e     lean_values.py and externs_values.py --check: pinned Lean's values of the runtime's words made again; region_fixture.py --check: pinned Lean's answers on malformed module files and the fixture parts made again
 test-sha256                        unit
