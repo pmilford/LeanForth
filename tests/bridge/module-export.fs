@@ -200,6 +200,24 @@ T{ ' scalar-t twin-refused -> outcome-unsupported true }T
 T{ ' lmvar-t twin-refused -> outcome-unsupported true }T
 : free-t ( -- e ) s" x" fv ;
 T{ ' free-t twin-refused -> outcome-unsupported true }T
+\ The walk goes on past a node that is not sound, and stops at the next.
+: free2-t ( -- e ) s" x" fv s" y" fv app ;
+T{ ' free2-t twin-refused -> outcome-unsupported true }T
+\ A level of another shape (a Name), universe parameters that are not names.
+: name-level-t ( -- e ) s" a" s" q" nm cst-u ;
+T{ ' name-level-t twin-refused -> outcome-unsupported true }T
+: thm-p ( params -- cinfo ) {: p :}
+  s" t" nm p type1 cval type1 s" t" nm names1 0 3 0 alloc-ctor 2 field! 1 field! 0 field!
+  2 info ;
+: odd-params ( -- datas )
+  3 box none list-cons thm-p 1 module 3 box none list-cons thm-p 1 module 2 datas ;
+T{ odd-params s" the constant 't' is in two modules" refused -> outcome-unsupported true }T
+\ A recursor's "all" that is not a list of names; a name of another shape.
+: odd-all ( -- datas ) s" R" nm 3 box none 0 recursor one ;
+T{ odd-all s" malformed list of names" refused -> outcome-invalid true }T
+: string-name ( -- datas ) s" a" nm 1 exprs s" a" mk-string type1 0 axiom 1 exprs data-of
+  1 datas ;
+T{ string-name s" the constant 'a' is malformed" refused -> outcome-invalid true }T
 \ A's "all" is [B] and B's [A]: A is never written.
 : round-all ( -- datas )
   s" A" nm s" B" nm names1 none 0 induct s" B" nm s" A" nm names1 none 0 induct 2 module
@@ -284,5 +302,35 @@ T{ s" RegionFixture" scratch-folder read-run s" (none)" says? 0= -> outcome-inva
   n read-module n dec [ previous ] bx-end ;
 T{ s" A" nm 1 imports-run s" import cycle through A" says? -> outcome-invalid true }T
 T{ s" A" nm 3 nm# 0 imports-run s" ill-formed import A.3" says? -> outcome-invalid true }T
+\ A module read before is not read again.
+T{ s" A" nm 2 imports-run -> outcome-ok }T
+\ Module data of a hostile shape, given to the private words.
+: md ( imports -- md )
+  mk-empty-array mk-empty-array mk-empty-array mk-empty-array
+  0 5 1 alloc-ctor 4 field! 3 field! 2 field! 1 field! 0 field! 5 cells 0 byte ;
+: private-run ( x xt -- outcome ) {: xt :}
+  ['] line-tallied bx-start [ lf-bridge-private >order ] s" d" reset [ previous ]
+  xt execute bx-end ;
+: m-imported ( md -- ) s" M" nm swap [ lf-bridge-private >order ] imported [ previous ] ;
+: m-shaped ( md -- ) s" M" nm swap [ lf-bridge-private >order ] shaped-data [ previous ] drop ;
+T{ 3 box md ' m-imported private-run s" malformed imports of M" says? -> outcome-invalid true }T
+T{ 3 box 1 exprs md ' m-imported private-run s" malformed import" says?
+   -> outcome-invalid true }T
+: string-import ( -- import ) s" x" mk-string 0 1 0 alloc-ctor 0 field! ;
+T{ string-import 1 exprs md ' m-imported private-run s" malformed import" says?
+   -> outcome-invalid true }T
+T{ mk-empty-array ' m-shaped private-run s" malformed module data of M" says?
+   -> outcome-invalid true }T
+\ An IO error without a text: the module named.
+: m-unread ( e -- ) io-result-mk-error s" M" nm [ lf-bridge-private >order ] unread
+  [ previous ] drop ;
+T{ 3 box ' m-unread private-run s" failed to read module M" says? -> outcome-invalid true }T
+T{ 0 0 0 alloc-ctor ' m-unread private-run s" failed to read module M" says?
+   -> outcome-invalid true }T
+T{ 3 box 7 ctor-1 ' m-unread private-run s" failed to read module M" says?
+   -> outcome-invalid true }T
+\ RegionFixture's main part alone: its server part is missing.
+s" RegionFixture.olean.server" scratch-file delete-file drop
+T{ s" RegionFixture" scratch-folder read-run s" (none)" says? 0= -> outcome-invalid true }T
 mx-free
 bye
