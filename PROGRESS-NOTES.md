@@ -25,15 +25,15 @@
 - M4 set of all session slots: 0.69 ms (100), 7.2 ms (1000).
 
 ## Half done / open
-- pre-tier.sh failures still to fix: duplicates (kss-add-ok?, session-ok?, lf-input-step-print
-  group), small copies (step-read = stage-produce; kss-all-final? = lf-env-all-final?), style
+- pre-tier.sh failures still to fix: 7 shape-duplicate findings of check-duplicates.py (lf-input-step-print,
+  kss-slot-rules?, feed-context-step/feed-levels-step, stage.fs record-resolve, 3 new groups), style
   ratchet growth (shuffles/rstack in input, feed, stage, env-session, environment, blocks; feed
-  globals 7>6), export list (bad.ndjson listed in NOT_EXPORTS, test rerun pending).
+  globals 7>6). Fixed: small copies, export list, blocks.fs example, ADR approval lines.
 - No logged Forth review yet (reviewer's job).
 - CLI demo (check --snapshot init.lfsn F.lf stepwise per `end NAME`) NOT started.
 - Not run: make cover-changed BASE=da1fb97d, Init comparison targets, make test.
 - FORTH_LIBRARY.md profile for block-grow0 / bit-off, docs/README index: not done.
 
 ## Exact next step
-Fix the two small copies and the two duplicate shapes, rerun scripts/pre-tier.sh with
-GFORTH=/home/peter/code/LeanForth/.tools/gforth/bin/gforth, then make cover-changed BASE=da1fb97d.
+Run make cover-changed BASE=da1fb97d, then the duplicate groups (python3 scripts/check-duplicates.py --explain KEY), rerun scripts/pre-tier.sh with
+GFORTH=/home/peter/code/LeanForth/.tools/gforth/bin/gforth.

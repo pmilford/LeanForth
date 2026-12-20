@@ -430,7 +430,7 @@ binder-reaches
 : session-start ( stage -- outcome )
   dup stage-base @ stage-tier over stage-tier tier-extend dup ok? 0= if nip exit then
   drop slabs-start ;
-: session-ok? ( base -- flag ) dup stage-sealed? swap stage-session? 0= and ;
+: session-ok? ( base -- flag ) dup stage-session? if drop false else stage-sealed? then ;
 : stage-session ( base stage -- outcome )
   over session-ok? 0= if 2drop outcome-invalid exit then
   dup /stage erase tuck stage-base ! dup session-start ['] tier-marked ok-with
@@ -477,9 +477,8 @@ binder-reaches
   dup names-covered dup ok? 0= if nip exit then drop
   dup stage-step-exprs @ over ['] step-resolve exprs-walk-from
   dup ok? if staging-sealed stage-state! else nip then ;
-: step-read ( xt stage -- outcome ) 0 swap ['] produced stage-reading ;
 : step-staged ( xt stage -- outcome )
-  dup >r ['] step-read catch ?dup if nip nip r> step-back drop throw then
+  dup >r ['] stage-produce catch ?dup if nip nip r> step-back drop throw then
   dup ok? if drop r@ step-seal then
   dup ok? 0= if r@ step-back drop then r> drop ;
 : stage-step ( xt stage -- outcome )

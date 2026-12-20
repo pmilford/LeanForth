@@ -113,10 +113,9 @@ end-structure
   kss-open? if drop outcome-invalid exit then
   dup stage-sealed? 0= if drop outcome-invalid exit then
   dup kss kss-base ! kss-made dup ok? 0= if kss-close then ;
-: kss-all-final? ( -- flag ) lf-input-count ['] lf-env-final? all? ;
 : kss-ready ( xt -- outcome )
   kss-open? lf-env-current dup if nip then and 0= if drop outcome-invalid exit then
-  lf-env-view ok? kss-all-final? and lf-env-clear 0= if drop outcome-invalid exit then
+  lf-env-view ok? lf-env-all-final? and lf-env-clear 0= if drop outcome-invalid exit then
   kss kss-check ! lf-input-count kss kss-base-count ! outcome-ok ;
 
 \ ---- Visible sets. A set's bits cover the slots from the base to the
@@ -232,7 +231,7 @@ end-structure
   loop ;
 : kss-checks ( set first n -- )
   bounds ?do kss-ready? 0= if leave then i kss-checked loop drop ;
-: kss-add-ok? ( set -- flag ) kss-ready? if kss-set-ok? else drop false then ;
+: kss-add-ok? ( set -- flag ) kss-set-ok? kss-ready? and ;
 : kss-span ( set first -- first n )
   lf-input-count over - rot 2 pick 2 pick kss-checks ;
 : kss-span-outcome ( first n -- first n outcome )
