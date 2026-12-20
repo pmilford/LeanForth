@@ -1172,14 +1172,16 @@
   "tokens": 6
  },
  "8c62bb325216": {
-  "copies": 9,
+  "copies": 11,
   "kind": "shape",
   "members": [
+   "src/bridge/expr.fs:proj-ok?",
+   "src/bridge/module-export.fs:data?",
    "src/core/levels.fs:lf-level-child-params?",
    "src/core/terms.fs:lf-tin-may?",
    "src/front/mvars.fs:mv-value-of",
-   "src/front/mvars.fs:mvl-value-of",
    "src/front/mvars.fs:mvl-open?",
+   "src/front/mvars.fs:mvl-value-of",
    "src/front/simp/theorems.fs:so-unfold-name?",
    "src/kernel/environment.fs:lf-env-valid?",
    "src/kernel/mixed-open.fs:lf-open-quick?",

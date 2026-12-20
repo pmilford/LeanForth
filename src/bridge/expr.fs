@@ -152,10 +152,10 @@ lf-bridge set-current
   0 box = ;
 \ l's own node of a Level: zero (box 0), or succ, max, imax, param or mvar with its data
 \ (its children are not looked at).
-create level-objs 0 c, 1 c, 2 c, 2 c, 1 c, 1 c,
+create level-objs 0 , 1 , 2 , 2 , 1 , 1 ,
 : level-shaped? ( l -- flag )
   dup scalar? if 0 box = exit then dup obj-tag dup 1 6 within 0= if 2drop false exit then
-  dup level-objs + c@ 8 shaped? ;
+  dup cells level-objs + @ 8 shaped? ;
 \ l is a List: cons cells (tag 1, two fields) ending in nil (box 0); the elements are
 \ checked where they are read.
 : list-shaped? ( l -- flag )
@@ -174,8 +174,8 @@ create level-objs 0 c, 1 c, 2 c, 2 c, 1 c, 1 c,
   l 0 ctor-get t if string-shaped? else nat-shaped? then ;
 lf-bridge-private set-current
 \ Each Expr kind's object fields; lam, forallE and letE end in a byte after the data.
-create expr-objs 1 c, 1 c, 1 c, 1 c, 2 c, 2 c, 3 c, 3 c, 4 c, 1 c, 2 c, 3 c,
-: expr-objs@ ( k -- n ) expr-objs + c@ ;
+create expr-objs 1 , 1 , 1 , 1 , 2 , 2 , 3 , 3 , 4 , 1 , 2 , 3 ,
+: expr-objs@ ( k -- n ) cells expr-objs + @ ;
 : expr-bytes ( k -- u ) k-lam k-let 1+ within 1 and 8 + ;
 \ The fields an Expr walk descends into (replace.fs) are objects: so it may read their
 \ kinds.
@@ -191,8 +191,13 @@ create expr-objs 1 c, 1 c, 1 c, 1 c, 2 c, 2 c, 3 c, 3 c, 4 c, 1 c, 2 c, 3 c,
 : level-field? ( l -- flag ) dup scalar? if 0 box = else drop true then ;
 \ The fields a reader of e itself reads: a const's name and levels, a sort's level, a
 \ bvar's index, a lit's value, a proj's structure name and index.
-: const-ok? ( e -- flag ) dup const-name name-shaped? swap const-levels list-shaped? and ;
-: proj-ok? ( e -- flag ) dup proj-sname name-shaped? swap proj-idx nat-shaped? and ;
+\ e's name field (read by xt-name) a Name, and xt-rest true of e.
+: named-and? ( e xt-name xt-rest -- flag ) {: xn xr :}
+  dup xn execute name-shaped? swap xr execute and ;
+: levels-ok? ( e -- flag ) const-levels list-shaped? ;
+: idx-ok? ( e -- flag ) proj-idx nat-shaped? ;
+: const-ok? ( e -- flag ) ['] const-name ['] levels-ok? named-and? ;
+: proj-ok? ( e -- flag ) ['] proj-sname ['] idx-ok? named-and? ;
 : leaf-ok? ( e k -- flag ) case
     k-const of const-ok? endof  k-sort of sort-level level-field? endof
     k-bvar of bvar-idx nat-shaped? endof  k-lit of lit-value lit-shaped? endof

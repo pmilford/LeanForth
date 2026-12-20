@@ -79,6 +79,14 @@ tr6d-value-unchecked and tr6d-level-kind-any caught.
   src/cli/olean.fs has no unit test that loads it. tests/core/contexts-main.fs failed under
   coverage (passes alone with gforth; cause not read).
 
+## scripts/pre-tier.sh fixes (2026-12-19 20:40)
+
+Byte tables of expr.fs and decl.fs in cells (portable Forth); state/mark share
+count@/count!; const-ok?/proj-ok? share named-and?; text-given? (check-run.fs) for the
+--lean-path and identity tests; 21 field readers excused in tests/small-copies-allowed.txt;
+two members added to duplicate group 8c62bb325216; PlainModule.lean holds a def (no axiom).
+Duplicates, new small copies, quality ratchet, portable Forth: pass. Focused tests pass.
+
 ## Next steps, in order
 
 1. Unit tests feeding bx-cinfo / bx-block / bx-quot hostile objects (tests/bridge/

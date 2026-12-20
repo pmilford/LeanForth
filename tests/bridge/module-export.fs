@@ -331,7 +331,7 @@ T{ s" RegionFixture" s" tests/rt/fixtures" read-run
 \ The module read so far (its imports refused): one.
 T{ 0 ' count-module mx-each-module -> 1 }T
 \ A module file that is not a module (its main part alone), importing nothing.
-T{ s" PlainModule" s" tests/bridge/fixtures" read-run sent @ -> outcome-ok 5 }T
+T{ s" PlainModule" s" tests/bridge/fixtures" read-run sent @ -> outcome-ok 6 }T
 T{ mx-modules mx-constants mx-written -> 1 1 1 }T
 s" Bad.olean" scratch-file 2constant bad-file
 s" not a module file" bad-file put-file

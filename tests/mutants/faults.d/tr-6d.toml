@@ -343,7 +343,7 @@ reason = "the store identity without each module's size"
 [[fault]]
 id = "tr6d-lean-path-alone"
 file = "src/cli/leanforth.fs"
-old = '''  cli-lean-path? if s" --lean-path goes with --olean" else 0 0 then ;'''
+old = '''  cli-lean-path text-given? if s" --lean-path goes with --olean" else 0 0 then ;'''
 new = '''  0 0 ;'''
 test = "LEAN=$LEAN GFORTH=$GFORTH python3 tests/cli/test_olean.py"
 reason = "--lean-path without --olean not said to be a misuse"

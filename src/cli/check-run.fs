@@ -1140,15 +1140,16 @@ create ck-file /ck-file allot
 \ length stand for the export's, and it is the snapshot's manifest.
 : ck-identity! ( c-addr u -- ) ck-state ck-id-text 2! ;
 : ck-identity ( -- c-addr u ) ck-state ck-id-text 2@ ;
-: ck-identified? ( -- flag ) ck-identity nip 0<> ;
+\ A text given: not empty (an option's value, the store identity).
+: text-given? ( c-addr u -- flag ) nip 0<> ;
 : ck-identity-sha ( -- addr bytes outcome )
   ck-identity ck-text-sha ck-digest ck-identity nip outcome-ok ;
 : ck-export-sha ( -- addr bytes outcome )
-  ck-identified? if ck-identity-sha exit then
+  ck-identity text-given? if ck-identity-sha exit then
   ck-state ck-checked-read @ if ck-checked-digest outcome-ok exit then
   ck-state ck-export 2@ ck-sha-file ck-digest ck-file ckf-bytes 2@ d>s rot ;
 : ck-snap-flags ( -- u )
-  ck-state ck-checked-read @ snap-enforced and ck-any-version? ck-identified? or
+  ck-state ck-checked-read @ snap-enforced and ck-any-version? ck-identity text-given? or
   snap-any-lean and or
   ck-other-lean? snap-other and or ;
 : ck-export-lines ( -- n ) ck-stage stage-export export-at @ ;
@@ -1170,7 +1171,7 @@ create ck-manifest-path manifest-name-room 16 + allot
   2dup ck-text-sha ck-digest ck-out snap-manifest-sha! ck-out snap-manifest! ;
 : ck-identity-manifest ( -- outcome ) ck-identity ck-manifest! outcome-ok ;
 : ck-snap-manifest ( -- outcome )
-  ck-identified? if ck-identity-manifest exit then
+  ck-identity text-given? if ck-identity-manifest exit then
   ck-state ck-checked-read @ 0= if outcome-ok exit then
   ck-manifest-read dup ok? 0= if exit then
   drop ck-manifest-text 2@ ck-manifest! outcome-ok ;

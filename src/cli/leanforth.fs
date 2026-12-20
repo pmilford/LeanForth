@@ -327,7 +327,6 @@ manifest: cli-manifest
 : cli-olean? ( -- flag ) cli-state opt-olean @ 0<> ;
 : cli-olean ( -- c-addr u ) cli-state opt-olean 2@ ;
 : cli-lean-path ( -- c-addr u ) cli-state opt-lean-path 2@ ;
-: cli-lean-path? ( -- flag ) cli-lean-path nip 0<> ;
 \ The fuel a snapshot run asks for: --fuel's, or -1 for the snapshot's.
 : cli-asked-fuel ( -- n ) cli-state opt-fuel-given @ if cli-fuel @ else -1 then ;
 
@@ -1126,11 +1125,11 @@ here cli-plain-chars - 2 cells / constant cli-plain-chars#
 \ --lean-path names their folder, and goes only with --olean.
 : cli-olean-alone? ( -- flag ) cli-files @ cli-snapshot? or cli-record? or 0= ;
 : cli-lean-path-alone ( -- c-addr u | 0 0 )
-  cli-lean-path? if s" --lean-path goes with --olean" else 0 0 then ;
+  cli-lean-path text-given? if s" --lean-path goes with --olean" else 0 0 then ;
 \ What is wrong with --olean and --lean-path as given, or 0 0.
 : cli-olean-mistake ( -- c-addr u | 0 0 )
   cli-olean? 0= if cli-lean-path-alone exit then
-  cli-lean-path? 0= if s" --olean needs --lean-path DIR" exit then
+  cli-lean-path text-given? 0= if s" --olean needs --lean-path DIR" exit then
   cli-olean-alone? if 0 0 exit then
   s" --olean reads module files: no EXPORT, --snapshot or --record" ;
 : cli-olean-misuse ( -- code|0 )
@@ -2027,7 +2026,7 @@ takes-snapshot or takes-no-manifest or takes-fuel or cli-command, convert
 \ --snapshot's is read; --olean's is refused when it runs).
 : cli-files-wanted? ( entry -- flag )
   cli-entry-first @ cli-files @ 2dup = if 2drop true exit then
-  swap 1- = cli-snapshot? cli-olean? or cli-lean-path? or and ;
+  swap 1- = cli-snapshot? cli-olean? or cli-lean-path text-given? or and ;
 : cli-file-count ( entry -- entry )
   dup cli-files-wanted? if exit then
   s" " c" a wrong number of file names" cli-wrong ;

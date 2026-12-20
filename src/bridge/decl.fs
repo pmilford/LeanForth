@@ -84,10 +84,9 @@ lf-bridge set-current
 lf-bridge-private set-current
 \ Each kind's Val: its object fields and scalar bytes, axiom 0 to rec 7, and the most a
 \ scalar byte may hold (a flag 1, a definition's safety 2, a quotient's kind 3).
-create val-shapes 1 c, 1 c,  4 c, 1 c,  3 c, 0 c,  3 c, 1 c,  1 c, 1 c,  6 c, 3 c,
-  5 c, 1 c,  7 c, 2 c,
-: val-objs ( kind -- n ) 2* val-shapes + c@ ;
-: val-bytes ( kind -- n ) 2* 1+ val-shapes + c@ ;
+create val-shapes 1 , 1 ,  4 , 1 ,  3 , 0 ,  3 , 1 ,  1 , 1 ,  6 , 3 ,  5 , 1 ,  7 , 2 ,
+: val-objs ( kind -- n ) 2* cells val-shapes + @ ;
+: val-bytes ( kind -- n ) 2* 1+ cells val-shapes + @ ;
 : byte-most ( kind -- u )
   case kind-defn of 2 endof info-quot of 3 endof drop 1 0 endcase ;
 \ The scalar byte i of a Val of kind.

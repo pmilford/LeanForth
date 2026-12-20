@@ -191,8 +191,11 @@ texts-end constant quot-texts
   dup main-part dup 0= if nip exit then dup module? if drop private-part else nip then ;
 
 \ The modules, depth first: each import before the module (Lean's goRec, then the push).
-: state ( mod -- u ) mx mx-mods nmap@ if unbox else 0 then ;
-: state! ( u mod -- ) >r box r> mx mx-mods nmap! ;
+\ A map's count of a name (state, mark), 0 when it holds none; set.
+: count@ ( name map -- u ) nmap@ if unbox else 0 then ;
+: count! ( u name map -- ) {: name map :} box name map nmap! ;
+: state ( mod -- u ) mx mx-mods count@ ;
+: state! ( u mod -- ) mx mx-mods count! ;
 : import-of ( import -- name | 0 )
   dup 0 1 0 shaped? if 0 ctor-get dup name-shaped? if exit then then drop 0 ;
 : array-each ( a xt -- ) {: xt :}
@@ -313,8 +316,8 @@ defer level-sound? ( l -- flag )
 : index ( -- ) mx mx-datas @ ['] index-data array-each ;
 
 \ ---- Marks: visited (1) and written (2).
-: mark ( name -- u ) mx mx-marks nmap@ if unbox else 0 then ;
-: mark! ( u name -- ) >r box r> mx mx-marks nmap! ;
+: mark ( name -- u ) mx mx-marks count@ ;
+: mark! ( u name -- ) mx mx-marks count! ;
 : visited ( name -- ) 1 swap mark! ;
 : done! ( name -- ) dup mark 2 = if drop exit then 2 swap mark! 1 mx mx-done +! ;
 
