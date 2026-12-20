@@ -543,13 +543,19 @@ create lf-input-slabs ' lf-lit-limbs , ' lf-str-bytes ,
 : lf-input-old ( -- addr ) lf-input-state lf-inrec-old-marks ;
 : lf-input-old-mark ( k -- mark ) /store-mark * lf-input-old + ;
 : lf-input-marks-size ( -- u ) 0 lf-inrec-session 0 lf-inrec-marks - ;
+: lf-input-marks-saved ( st -- st )
+  dup lf-inrec-marks over lf-inrec-old-marks lf-input-marks-size move
+  lf-input-tier-mark over lf-inrec-old-tier-mark /tier-mark move ;
+: lf-input-ends-saved ( st -- st )
+  lf-input-fingerprint over lf-inrec-old-print !
+  lf-input-bytes @ over lf-inrec-old-bytes ! lf-more-count over lf-inrec-old-more ! ;
+: lf-input-counts-saved ( st -- st )
+  lf-input-ends-saved lf-name-numbers over lf-inrec-old-names !
+  lf-cref-input-pairs nip over lf-inrec-old-pairs !
+  lf-term-live over lf-inrec-old-live ! ;
 : lf-input-saved ( -- )
-  lf-input-state >r r@ lf-inrec-marks r@ lf-inrec-old-marks lf-input-marks-size move
-  lf-input-tier-mark r@ lf-inrec-old-tier-mark /tier-mark move
-  lf-input-fingerprint r@ lf-inrec-old-print ! lf-input-bytes @ r@ lf-inrec-old-bytes !
-  lf-more-count r@ lf-inrec-old-more ! lf-name-numbers r@ lf-inrec-old-names !
-  lf-cref-input-pairs nip r@ lf-inrec-old-pairs ! lf-term-live r@ lf-inrec-old-live !
-  true r> lf-inrec-undoable ! ;
+  lf-input-state lf-input-marks-saved lf-input-counts-saved
+  true swap lf-inrec-undoable ! ;
 : lf-input-open-ok? ( -- flag )
   lf-input-session 0<> lf-input-intact? and lf-input-stepping? 0= and
   lf-input-borrowed? 0= and ;
@@ -566,7 +572,8 @@ create lf-input-slabs ' lf-lit-limbs , ' lf-str-bytes ,
   >r over - rot r@ lf-fp-state 2 pick 2 pick r@ lf-fp-span-records
   -rot r> lf-fp-span-ids ;
 : lf-fp-store-step ( h k -- h' )
-  dup lf-input-old-mark mark-count @ swap lf-input-store dup store-count @ swap lf-fp-span ;
+  dup lf-input-old-mark mark-count @ swap lf-input-store dup store-count @ swap
+  lf-fp-span ;
 : lf-fp-stores-step ( h -- h' ) lf-input-stores# 0 ?do i lf-fp-store-step loop ;
 : lf-fp-names-step ( h -- h' )
   lf-name-used @ tuck fnv-step swap lf-input-state lf-inrec-old-bytes @ tuck -
@@ -612,19 +619,23 @@ create lf-input-slabs ' lf-lit-limbs , ' lf-str-bytes ,
   true lf-input-stores# 0 ?do i lf-old-store-back and loop
   lf-input-slabs# 0 ?do i lf-old-slab-back and loop
   lf-input-state lf-inrec-old-tier-mark lf-input-session tier-rollback ok? and ;
+: lf-input-marks-restored ( st -- st )
+  dup lf-inrec-old-marks over lf-inrec-marks lf-input-marks-size move
+  dup lf-inrec-old-tier-mark lf-input-tier-mark /tier-mark move ;
+: lf-input-counts-restored ( st -- st )
+  dup lf-inrec-old-print @ over lf-inrec-fingerprint !
+  dup lf-inrec-old-bytes @ dup lf-input-bytes ! lf-name-used !
+  dup lf-inrec-old-more @ lf-input-more slab-cut ;
 : lf-input-restored ( -- )
-  lf-input-state >r r@ lf-inrec-old-marks r@ lf-inrec-marks lf-input-marks-size move
-  r@ lf-inrec-old-tier-mark lf-input-tier-mark /tier-mark move
-  r@ lf-inrec-old-print @ r@ lf-inrec-fingerprint ! r@ lf-inrec-old-bytes @ dup lf-input-bytes !
-  lf-name-used ! r@ lf-inrec-old-more @ lf-input-more slab-cut
-  true r@ lf-inrec-sealed ! r@ lf-inrec-stepping off r> lf-inrec-undoable off ;
+  lf-input-state lf-input-marks-restored lf-input-counts-restored
+  true over lf-inrec-sealed ! dup lf-inrec-stepping off lf-inrec-undoable off ;
 : lf-input-unstep-ok? ( -- flag )
   lf-input-session 0<> lf-input-state lf-inrec-undoable @ and ;
+: lf-input-broken ( -- outcome ) true lf-input-state lf-inrec-stepping ! outcome-invalid ;
 : lf-input-unstep ( -- outcome )
   lf-input-unstep-ok? 0= if outcome-invalid exit then
   lf-input-unlinked false lf-input-state lf-inrec-sealed !
-  lf-input-all-back? 0= if true lf-input-state lf-inrec-stepping ! outcome-invalid exit then
-  lf-input-restored outcome-ok ;
+  lf-input-all-back? if lf-input-restored outcome-ok else lf-input-broken then ;
 
 \ Start loading a new input in this context: forget every declaration and
 \ end the sealed state. Every environment made over the old input then

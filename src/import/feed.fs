@@ -799,13 +799,16 @@ here feed-shared-steps - 1 cells / feed-steps# <>
 : feed-decls-step ( feed -- outcome )
   dup feed-sstage @ stage-decls over feed-decls-done @ - ['] feed-decl-step ok-each nip ;
 : feed-renew ( feed -- outcome ) drop lf-ssession-renew flag>outcome ;
-: feed-step-end ( feed -- outcome ) feed-members @ if outcome-invalid else lf-input-step then ;
+: feed-step-end ( feed -- outcome ) feed-members @ if outcome-invalid else
+  lf-input-step then ;
 \ The step's marks, taken before the input opens.
 : feed-step-marks ( feed -- outcome )
-  dup feed-copies# @ over feed-copies-before ! lf-lscope-context-count @ over feed-lscope-before !
+  dup feed-copies# @ over feed-copies-before ! lf-lscope-context-count @ over
+  feed-lscope-before !
   dup feed-exprs-done @ over feed-exprs-before ! feed-view-mark lf-term-view-mark ;
 : feed-step-ok? ( feed -- flag )
-  dup feed-sstage @ dup if stage-sealed? then swap feed-source @ 0= and lf-term-session? and ;
+  dup feed-sstage @ dup if stage-sealed? then swap feed-source @ 0= and
+  lf-term-session? and ;
 : feed-step-open ( feed -- outcome )
   dup feed-step-ok? 0= if drop outcome-invalid exit then
   dup feed-sstage @ over feed-stage ! feed-step-marks dup ok? 0= if exit then
@@ -821,10 +824,13 @@ here feed-step-steps - 1 cells / constant feed-step-steps#
 \ back to the mark the step took, above the input's), and the input last
 \ (lf-input-unstep, to the input's old marks).
 : feed-bits-back ( feed -- )
-  dup feed-exprs-before @ over feed-exprs# swap ?do i over feed-dirty @ bit-off loop drop ;
+  dup feed-exprs-before @ over feed-exprs# swap ?do i over feed-dirty @ bit-off loop
+  drop ;
 : feed-lscope-back ( feed -- )
-  feed-lscope-before @ lf-lscope-context-count ! lf-lscope-advance lf-ssession-renew drop ;
-: feed-unstaged ( feed -- outcome ) feed-sstage @ ?dup if stage-unstep else outcome-invalid then ;
+  feed-lscope-before @ lf-lscope-context-count ! lf-lscope-advance lf-ssession-renew
+  drop ;
+: feed-unstaged ( feed -- outcome ) feed-sstage @ ?dup if stage-unstep else
+  outcome-invalid then ;
 : feed-step-back ( feed -- outcome )
   dup feed-view-mark lf-term-view-back >r dup feed-bits-back
   dup feed-copies-before @ over feed-copies# ! dup feed-lscope-back

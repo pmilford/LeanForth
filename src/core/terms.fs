@@ -314,10 +314,12 @@ lf-tin-lets
 \ lf-tin-record gives the record's address with its code, so that a
 \ reader of one of its fields finds the record once. A session's record
 \ (lf-term-session) is read through its set, whose slab may move.
-: lf-tin-base-at ( index -- addr ) 1 rshift /quad * lf-context @ lf-tview-records-at + @ + ;
+: lf-tin-base-at ( index -- addr )
+  1 rshift /quad * lf-context @ lf-tview-records-at + @ + ;
 : lf-tin-session-at ( index -- addr ) 1 rshift lf-term-view lf-tview-session @ cons-at ;
 : lf-tin-at ( index -- addr )
-  dup lf-context @ lf-tview-split-at + @ u< if lf-tin-base-at exit then lf-tin-session-at ;
+  dup lf-context @ lf-tview-split-at + @ u< if lf-tin-base-at exit then
+  lf-tin-session-at ;
 : lf-tin-record ( index -- addr x )
   dup lf-tin-at tuck quad-head u32@ head-tag swap 1 and lf-tin-entry @ ;
 : lf-tin-code ( index -- x ) lf-tin-record nip ;
@@ -842,7 +844,8 @@ defer lf-term-view-hook ( -- outcome )
 \ detached).
 : lf-term-session? ( -- flag ) lf-term-view lf-tview-session @ 0<> ;
 : lf-term-live ( -- n ) lf-term-view lf-tview-live @ ;
-: lf-tsession-over? ( session -- flag ) tier-exprs cons-under @ lf-term-tier tier-exprs = ;
+: lf-tsession-over? ( session -- flag ) tier-exprs cons-under @ lf-term-tier tier-exprs
+  = ;
 : lf-tsession-room? ( room -- flag )
   dup 0< if drop false exit then 2* lf-term-base + u32-mask 2/ u< ;
 : lf-tsession-ok? ( session room -- flag )
@@ -862,7 +865,8 @@ defer lf-term-view-hook ( -- outcome )
   dup lf-term-view lf-tview-split @ lf-term-base 1+ within
   swap lf-term-view lf-tview-session @ cons-numbers 2* upto? and ;
 : lf-term-live! ( n -- outcome )
-  dup lf-tlive-ok? if lf-term-view lf-tview-live ! outcome-ok else drop outcome-invalid then ;
+  dup lf-tlive-ok? if lf-term-view lf-tview-live ! outcome-ok else drop outcome-invalid
+  then ;
 \ A step's mark of the view: the leaves' slab (a mark of lib/slab.fs's)
 \ and the live end. lf-term-view-mark: ok, or the slab's refusal.
 begin-structure /lf-tview-mark
@@ -870,7 +874,8 @@ begin-structure /lf-tview-mark
   field: lf-tvmark-live
 end-structure
 : lf-term-view-mark ( mark -- outcome )
-  lf-term-live over lf-tvmark-live ! lf-tvmark-leaves lf-term-view lf-tview-leaves slab-mark ;
+  lf-term-live over lf-tvmark-live ! lf-tvmark-leaves lf-term-view lf-tview-leaves
+  slab-mark ;
 \ Back to a mark: the binder entries of the nodes from its live end on and
 \ the leaf entries made since it are taken out of their tables, the
 \ leaves' slab rolled back, and the live end lowered: ok; invalid, nothing
@@ -893,7 +898,8 @@ end-structure
   swap lf-tvmark-leaves lf-term-view lf-tview-leaves slab-mark-valid? and ;
 : lf-term-view-back ( mark -- outcome )
   dup lf-tview-back-ok? 0= if drop outcome-invalid exit then
-  dup lf-tview-unbind dup lf-tview-unlist dup lf-tvmark-live @ lf-term-view lf-tview-live !
+  dup lf-tview-unbind dup lf-tview-unlist dup lf-tvmark-live @ lf-term-view
+  lf-tview-live !
   lf-tvmark-leaves lf-term-view lf-tview-leaves slab-rollback ;
 
 \ ---------------------------------------------------------------------------
@@ -912,7 +918,8 @@ end-structure
   lf-terms dup store-filled? 0= swap store-capacity @ lf-term-covered @ = and ;
 : lf-term-room? ( -- flag )
   lf-term-steady? if true exit then
-  lf-terms store-ready ok? if lf-term-covered lf-term-columns columns-ready else false then ;
+  lf-terms store-ready ok? if lf-term-covered lf-term-columns columns-ready else false
+  then ;
 : lf-term-u32? ( x -- flag ) u32-mask u> 0= ;
 : lf-term-fits? ( first second -- flag ) lf-term-u32? swap lf-term-u32? and ;
 \ A field beyond 32 bits is full, the value and the largest field noted.

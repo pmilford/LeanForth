@@ -791,3 +791,69 @@ shows the commit above). SHA-256 of the files not listed in ADR 0011:
 No LeanForth test exercises this design yet; the Lean-side evidence for
 the first checker is `make reference-first-checker` and
 `make reference-binder-domains`.
+
+## Amendment 3 (2026-12-19): the input grows a step at a time; visible sets (slice 6a1, plan 8.2.1g)
+
+Approved to build by the owner on 2026-12-19 (`docs/project/OWNER_DECISIONS.md`, "The kernel's
+input may grow during a run"); the merge still needs the owner's sight of the evidence below and an
+independent review of the exact change (the gate of `AGENTS.md`).
+
+**What changes.**
+
+- **E1 (storage).** The input may be a *session*: a sealed base (Init's snapshot, or any staged and
+  sealed export) and one open tier of names, levels and expressions over it (import/stage.fs's
+  `stage-session`), as Lean's `SMap` keeps `map₁` (imported) and `map₂` (local)
+  (`src/Lean/Data/SMap.lean:36-41`). A step adds one declaration, or one inductive block whole (Lean's
+  `addDecl` of a block, `src/kernel/environment.cpp:225-269`), above the input's marks
+  (core/input.fs's `lf-input-open`, `lf-input-step`, `lf-input-unstep`); a LIFO mark on the session
+  tier moves up at each step, and each check's scratch above it is rolled back after the check, as
+  every check's scratch is now. Records below the mark never change. The input's fingerprint is chained:
+  the old one mixed with the step's records, so two contexts that took the same steps from the same base
+  have the same one.
+- **E3 (snapshots).** The environment grows by the step's slots (`lf-env-grow`): a new block, the
+  record copied, made current in one cell, the old freed; identity, slots and pools kept, the input's
+  new fingerprint bound. A check may carry a *visible set* (`/lf-vset`, `lf-env-begin-in`): every base
+  slot and a bit for each session slot; a slot outside it is no read (`lf-env-readable`) and no match of
+  a name query (`lf-env-passes?`, `lf-env-match?`). The set 0 is every slot: every run outside a session
+  is unchanged.
+- **E4 (publishing).** Unchanged rules; `lf-env-step-in` is `lf-env-step` with a set, and a dependency
+  outside the set is not readable, so the publisher's re-check refuses it.
+- **E5 (finding a constant).** Within a set only. The kernel admits a set (kernel/env-session.fs's
+  `kss-set`) only if (i) it holds at most one declaration per name, (ii) it holds every imported
+  declaration, (iii) no session declaration has an imported name, and (iv) every name lookup recorded
+  when a session declaration was checked gives the same answer in the set (ADR 0020's I1.3, the test for
+  reusing a verdict, asked again with `lf-env-replay` at the slot's limit, at its block's first for a
+  member). An inductive block counts as one declaration: all its slots or none. Only accepted slots join
+  a set; rejected and abandoned slots stay final in the log, outside every later set.
+
+**Lean.** Lean never meets the cases the rules refuse: one constant per name (`SMap.insert`), a
+declared name refused (`containsOnBranch`, `src/Lean/AddDecl.lean:135`), and branches that meet only
+by checking a declaration again (`replayKernel` calls `addDeclCore`,
+`src/Lean/Environment.lean:2594-2615`). So a set that breaks a rule is refused, never repaired.
+Differences from Lean's `Kernel.Environment`: the session keeps every slot (Lean drops a failed
+branch's environment; here its slots stay, outside later sets, measured below); `replayKernel` checks
+with no fuel limit (`addDeclCore 0 0`), here every check has the run's fuel.
+
+**Measurements (2026-12-19, gforth-fast, this machine).**
+- M1: the design's shape fits with no third tier: the session tier serves as the name view's tier and
+  the term view's second source (core/names.fs `lf-name-session`, core/terms.fs `lf-term-session`,
+  2^22 expression numbers reserved above the base so the store's own records keep theirs).
+- M5: `check --resources --snapshot init-eqns.lfsn tests/author/07-add-comm.lf`: 14.7 s wall, 663 MB
+  peak (the snapshot alone 12.2 s, 656 MB); 78,996 declarations, 13.2 M term nodes, 345,314 names.
+- Cost on whole runs: `check --jobs 1` of whnf-slice.ndjson (400 declarations), interleaved, check
+  seconds old 0.458 (mean of 4), new 0.474: about 3 %, inside the run-to-run spread.
+- M3, time per add over a 6-declaration base: 146, 140 and 149 µs per add at 10, 100 and 1,000 session
+  declarations (flat); memory about 1.3-1.7 kB per kept slot (peak RSS 22.5, 23.8, 25.5 MB at 0, 1,000,
+  2,000 adds).
+- M4, a set of every session slot: 0.69 ms for 100, 7.2 ms for 1,000 (linear in the set's slots times
+  their lookups).
+
+**Rejected alternatives.** A third tier for a check's probes (the session tier serves); dependencies as
+the admission test (aside queries record none: only the lookup list says what a verdict read);
+repairing a set (Lean never builds one, so the kernel only refuses); deleting rejected slots (a new
+rollback rule; their memory is measured instead).
+
+**Evidence.** `tests/core/env-session.fs` (in `make test-environment`): every outcome of an add
+(accepted, rejected, exhausted, invalid, full), the session as before after a refused add, each rule,
+the design review's attacks (Q1 a-f), stepwise verdicts equal to the whole run's on the dependent
+fixture, and a heap refusal sweep; planted faults in `tests/mutants/faults.d/session-6a1.toml`.

@@ -438,7 +438,8 @@ binder-reaches
 : stage-step-first ( stage -- d e ) dup stage-step-decls @ swap stage-step-exprs @ ;
 \ The step's counts, kept to give it back.
 : step-counts! ( stage -- )
-  dup stage-decls over stage-step-decls ! dup stage-lines slab-count over stage-step-lines !
+  dup stage-decls over stage-step-decls ! dup stage-lines slab-count over
+  stage-step-lines !
   dup stage-by-name slab-count over stage-step-names !
   dup input-exprs swap stage-step-exprs ! ;
 : step-open ( stage -- outcome )
@@ -447,7 +448,8 @@ binder-reaches
 \ Giving the step back: the name chains, newest declaration first, then
 \ the slabs cut to the step's counts and the tier rolled back.
 : unchain ( d stage -- )
-  2dup staged-prev@ -rot tuck staged-name@ ?dup if swap stage-by-name fields! else 2drop then ;
+  2dup staged-prev@ -rot tuck staged-name@ ?dup if swap stage-by-name fields! else
+  2drop then ;
 : unchained ( stage -- )
   dup stage-step-decls @ over stage-decls 2dup < if
     1- do i over unchain -1 +loop
@@ -483,7 +485,8 @@ binder-reaches
 : stage-step ( xt stage -- outcome )
   dup step-open ok-then? 0= if nip exit then step-staged ;
 : stage-unstep ( stage -- outcome )
-  dup stage-session? over stage-sealed? and 0= if drop outcome-invalid exit then step-back ;
+  dup stage-session? over stage-sealed? and 0= if drop outcome-invalid exit then
+  step-back ;
 
 \ ---- Finding declarations (after sealing; unchecked numbers as above).
 \ The newest declaration of name n; the one staged before d of the same

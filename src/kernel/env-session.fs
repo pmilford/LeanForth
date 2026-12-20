@@ -123,11 +123,14 @@ end-structure
 \ environment's length when it was made.
 : kss-set-free ( set -- ) ?dup if dup lf-vset-bits heap-release free drop then ;
 : kss-session-slot? ( d -- flag ) kss-base# lf-input-count within ;
+: kss-set-fields ( set -- set )
+  lf-env-id over lf-vset-env ! kss-base# over lf-vset-base !
+  lf-input-count over lf-vset-length ! ;
+: kss-set-bits ( set -- set outcome )
+  lf-input-count kss-base# - bits>cells cells over lf-vset-bits block-zeroed ;
 : kss-set-new ( -- set outcome )
   /lf-vset allocate0 if drop 0 outcome-full exit then
-  lf-env-id over lf-vset-env ! kss-base# over lf-vset-base ! lf-input-count over lf-vset-length !
-  lf-input-count kss-base# - bits>cells cells over lf-vset-bits block-zeroed
-  dup ok? 0= if swap free drop 0 swap then ;
+  kss-set-fields kss-set-bits dup ok? 0= if swap free drop 0 swap then ;
 : kss-bit ( d set -- i addr ) tuck lf-vset-base @ - swap lf-vset-bits @ ;
 \ A slot may join a set once: a session slot, final and accepted.
 : kss-slot-ok? ( d -- flag )
@@ -165,11 +168,15 @@ end-structure
   lf-look-place 2dup lf-look-has? 0= if 2drop r> drop false exit then
   nip lf-look-at cell+ @ r> = ;
 : kss-looked ( slot -- n ) lf-slot-looked @ ;
-: kss-replayed? ( slot -- flag )
+: kss-all-asked? ( slot -- flag )
   dup kss-looked 0 ?do i over kss-asked? 0= if drop false unloop exit then loop
-  lf-env-early? if drop false exit then
-  dup kss-looked lf-cand-looked@ = 0= if drop false exit then
-  dup kss-looked 0 ?do i over kss-answer? 0= if drop false unloop exit then loop drop true ;
+  drop lf-env-early? 0= ;
+: kss-all-same? ( slot -- flag )
+  dup kss-looked 0 ?do i over kss-answer? 0= if drop false unloop exit then loop
+  drop true ;
+: kss-replayed? ( slot -- flag )
+  dup kss-all-asked? 0= if drop false exit then
+  dup kss-looked lf-cand-looked@ = if kss-all-same? else drop false then ;
 \ A block's members after its first were published with the first's
 \ lookups, recorded at its check: they are asked again at the first.
 : kss-same? ( d set -- flag )
@@ -177,7 +184,8 @@ end-structure
   lf-env lf-env-slot kss-replayed? lf-env-clear lf-input-rollback ok? and ;
 \ An inductive block was added as one declaration (Lean's addDecl,
 \ environment.cpp:225-269): a set holds its slots all or none.
-: kss-member? ( first e -- flag ) dup lf-input-count u< if lf-env-first-of = else 2drop false then ;
+: kss-member? ( first e -- flag ) dup lf-input-count u< if lf-env-first-of = else 2drop
+  false then ;
 : kss-block-in? ( d set -- flag )
   swap lf-env-first-of dup begin 2dup kss-member? while
     dup 3 pick lf-vset-has? 0= if drop 2drop false exit then 1+
@@ -224,9 +232,12 @@ end-structure
   loop ;
 : kss-checks ( set first n -- )
   bounds ?do kss-ready? 0= if leave then i kss-checked loop drop ;
-: kss-add ( xt set -- first n outcome )
-  kss-ready? 0= if 2drop -1 0 outcome-invalid exit then
-  dup kss-set-ok? 0= if 2drop -1 0 outcome-invalid exit then
-  lf-input-count >r swap kss-stepped dup ok? 0= if nip r> 0 rot exit then drop
-  r> lf-input-count over - rot 2 pick 2 pick kss-checks
+: kss-add-ok? ( set -- flag ) kss-ready? if kss-set-ok? else drop false then ;
+: kss-span ( set first -- first n )
+  lf-input-count over - rot 2 pick 2 pick kss-checks ;
+: kss-span-outcome ( first n -- first n outcome )
   kss kss-broken @ if outcome-invalid else 2dup kss-first-other then ;
+: kss-add ( xt set -- first n outcome )
+  dup kss-add-ok? 0= if 2drop -1 0 outcome-invalid exit then
+  lf-input-count >r swap kss-stepped dup ok? 0= if nip r> 0 rot exit then
+  drop r> kss-span kss-span-outcome ;
