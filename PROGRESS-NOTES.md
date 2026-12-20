@@ -87,6 +87,14 @@ count@/count!; const-ok?/proj-ok? share named-and?; text-given? (check-run.fs) f
 two members added to duplicate group 8c62bb325216; PlainModule.lean holds a def (no axiom).
 Duplicates, new small copies, quality ratchet, portable Forth: pass. Focused tests pass.
 
+## State at hand-back (2026-12-19 20:50, head after this commit)
+
+scripts/pre-tier.sh passes (21 checks, exit 0, on 12c3a21a). 51 planted faults (44 of
+tr-6d.toml, 7 of tr-4a.toml) all caught. make test-module-export test-olean test-cli-forth
+pass; add-decl.fs, data.fs, terms.fs pass. make cover-changed BASE=tr-4a NOT passing: the
+gaps listed above (export.fs 16, expr.fs up to 7, decl.fs 3, eq.fs 1, check-run.fs and
+leanforth.fs not re-measured, olean.fs without a unit test, contexts-main.fs under coverage).
+
 ## Next steps, in order
 
 1. Unit tests feeding bx-cinfo / bx-block / bx-quot hostile objects (tests/bridge/
