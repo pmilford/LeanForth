@@ -1,6 +1,6 @@
 \ Expression equality as Lean 4.35.0's C++ decides it (kernel/expr_eq_fn.cpp;
 \ literal, kvmap and data value equality of expr.cpp 42-49, util/kvmap.cpp
-\ 23-26, runtime/list_ref.h 52-66): expr-eqv (lean_expr_eqv, binder names
+\ 23-26, runtime/list_ref.h 52-66, and the derived BEq of DataValue): expr-eqv (lean_expr_eqv, binder names
 \ and infos ignored) and expr-equal (lean_expr_equal, compared). Untrusted.
 \
 \ The order of the C++'s tests: the same object; the hashes; the kinds; a
@@ -40,9 +40,21 @@ lf-bridge set-current
 : literal= ( l1 l2 -- flag )
   2dup ['] ptr-tag 2each <> if 2drop false exit then
   over ptr-tag >r ['] hd 2each r> if string-eq else nat-eq then ;
-\ Data values: the same object, or Lean's beq (both counted once more).
+\ Data values: the same object; then Lean's derived BEq of DataValue (Lean/Data/KVMap.lean)
+\ for its kinds of a String, Bool, Name, Nat or Int (tags 0 to 4): one kind, equal
+\ fields; a Syntax (5) by Lean's own beq (both counted once more).
+lf-bridge-private set-current
+: value-field= ( v1 v2 tag -- flag ) case
+    0 of ['] hd 2each string-eq endof
+    1 of 0 ctor-get-uint8 swap 0 ctor-get-uint8 = endof
+    2 of ['] hd 2each name-eq 0<> endof
+    3 of ['] hd 2each nat-eq endof
+    4 of ['] hd 2each int-eq endof
+    drop over inc dup inc data-value-beq 0<> 0 endcase ;
+lf-bridge set-current
 : data-value= ( v1 v2 -- flag )
-  2dup = if 2drop true exit then over inc dup inc data-value-beq 0<> ;
+  2dup = if 2drop true exit then
+  2dup ['] ptr-tag 2each <> if 2drop false exit then over ptr-tag value-field= ;
 lf-bridge-private set-current
 : entry= ( p1 p2 -- flag )
   2dup ['] hd 2each name= if ['] tl 2each data-value= else 2drop false then ;
@@ -55,10 +67,7 @@ lf-bridge set-current
     ['] tl 2each
   repeat scalar? swap scalar? and ;
 \ Lists of levels: of one length, level= pair by pair.
-: levels= ( ls1 ls2 -- flag )
-  begin both-cons? while
-    2dup ['] hd 2each level= 0= if 2drop false exit then ['] tl 2each
-  repeat scalar? swap scalar? and ;
+: levels= ( ls1 ls2 -- flag ) ['] level= lists= ;
 lf-bridge-private set-current
 
 \ ---- the nodes

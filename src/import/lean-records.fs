@@ -36,7 +36,8 @@
 \   lrw-nat ( ie c-addr u -- ) a natVal's digits
 \   lrw-str ( ie c-addr u -- ) a strVal's bytes
 \   lrw-decl-open ( c-addr u -- ) ... lrw-decl-close ( -- )
-\       a declaration {"KIND":{...}}, KIND "axiom", "def", "opaque", "thm"
+\       a declaration {"KIND":{...}}, KIND "axiom", "def", "opaque", "thm",
+\       "quot" or "inductive" (its lists' elements opened with lrw-open)
 \ Members, in the record being written: lrw-member ( u c-addr u -- ),
 \ lrw-text ( c-addr u key-addr key-u -- ), lrw-flag ( flag c-addr u -- ),
 \ lrw-inner ( c-addr u -- ) an object member (lrw-close ends it),
@@ -46,8 +47,9 @@
 \ any other code default, as the authoring writer always wrote), lrw-hints
 \ ( code height -- ) (ReducibilityHints: 0 opaque, 1 abbrev, 2 regular of
 \ height), lrw-safety ( code -- ) (DefinitionSafety: 0 unsafe, 1 safe,
-\ 2 partial) and lrw-unsafe ( flag -- ) ("isUnsafe"). A hints or safety
-\ code out of range is refused (invalid), never written as another.
+\ 2 partial), lrw-unsafe ( flag -- ) ("isUnsafe") and lrw-quot-kind
+\ ( code -- ) (QuotKind: 0 type, 1 ctor, 2 lift, 3 ind). A hints, safety or
+\ quotient code out of range is refused (invalid), never written as another.
 \ Example, with a sink that types:
 \   : show ( c-addr u -- outcome ) type cr 0 ;
 \   ' show lrw-start  1 0 s" p" lrw-name-str  0 0 lrw-sort  lrw-outcome .
@@ -60,9 +62,10 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
 require ../lib/lib.fs
 require ../lib/json-write.fs
 
-4096 constant lrw-line-capacity
-4 constant lrw-depth       \ objects and arrays open at once: {"thm":{"all":[...]}}
-64 constant lrw-key-room   \ the open objects' last keys, for the sorted mode
+65536 constant lrw-line-capacity
+\ Objects and arrays open at once: {"inductive":{"recs":[{"rules":[{...}]}]}}.
+6 constant lrw-depth
+128 constant lrw-key-room  \ the open objects' last keys, for the sorted mode
 
 begin-structure /lrw
   field: lrw-sink            \ xt ( c-addr u -- outcome )
@@ -173,6 +176,11 @@ end-structure
 : lrw-hints ( code height -- )
   s" hints" lrw-key over 2 = if nip lrw-regular else drop lrw-hint-word lrw-string then ;
 : lrw-unsafe ( flag -- ) s" isUnsafe" lrw-flag ;
+\ "kind": a quotient's QuotKind (0 type, 1 ctor, 2 lift, 3 ind).
+: lrw-quot-word ( code -- c-addr u )
+  case 0 of s" type" endof 1 of s" ctor" endof 2 of s" lift" endof 3 of s" ind" endof
+    drop lrw-invalid 0 endcase ;
+: lrw-quot-kind ( code -- ) lrw-quot-word s" kind" lrw-text ;
 
 \ ---- Declarations: {"KIND":{members in key order}}.
 : lrw-decl-open ( c-addr u -- ) lrw-begin lrw-open lrw-inner ;

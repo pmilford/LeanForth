@@ -175,6 +175,8 @@ begin-structure /cli-run
   field: opt-layers             \ the layers on it (--snapshot again): (c-addr u) each
   field: opt-layers#            \ how many
   field: opt-stale              \ true: a snapshot of an older verdict version may load
+  2 cells +field opt-olean      \ the module whose files are read (--olean), or 0 0
+  2 cells +field opt-lean-path  \ the folder of the module files (--lean-path), or 0 0
   4 cells +field arg-files      \ the file names given, in order (two c-addr u)
   field: arg-count              \ how many were given
   field: arg-set                \ the options the command takes, as bits
@@ -246,6 +248,7 @@ manifest: cli-manifest
 4194304 constant takes-elab
 8388608 constant takes-syntax
 16777216 constant takes-convert
+33554432 constant takes-olean
 
 \ Options. cli-options also forgets the file names, any mistake and an
 \ earlier command's memory limit per check (cli-fed-run sets this one's).
@@ -317,6 +320,12 @@ manifest: cli-manifest
 \ amendment 3): a snapshot of an older verdict version loads, its results
 \ reported as stale, never as this build's verdicts.
 : cli-stale? ( -- flag ) cli-state opt-stale @ ;
+\ check --olean MODULE --lean-path DIR (translation route slice 6d; docs/user/CHECK.md,
+\ "Module files"): the constants of MODULE's module files and of every module it
+\ imports, from DIR, written for the kernel and checked, instead of an export.
+: cli-olean? ( -- flag ) cli-state opt-olean @ 0<> ;
+: cli-olean ( -- c-addr u ) cli-state opt-olean 2@ ;
+: cli-lean-path ( -- c-addr u ) cli-state opt-lean-path 2@ ;
 \ The fuel a snapshot run asks for: --fuel's, or -1 for the snapshot's.
 : cli-asked-fuel ( -- n ) cli-state opt-fuel-given @ if cli-fuel @ else -1 then ;
 
@@ -1111,6 +1120,22 @@ here cli-plain-chars - 2 cells / constant cli-plain-chars#
   cli-save? cli-state opt-layers# @ 0<> and
   if s" --save-snapshot writes a layer on one snapshot only" cli-misuse-snap exit then
   cli-stale-misuse ;
+\ --olean reads module files instead of an export: no EXPORT, --snapshot or --record;
+\ --lean-path names their folder, and goes only with --olean.
+: cli-olean-misuse ( -- code|0 )
+  cli-lean-path nip 0<> cli-olean? 0= and
+  if s" --lean-path goes with --olean" cli-misuse-snap exit then
+  cli-olean? 0= if 0 exit then
+  cli-lean-path nip 0= if s" --olean needs --lean-path DIR" cli-misuse-snap exit then
+  cli-files @ cli-snapshot? or cli-record? or
+  if s" --olean reads module files: no EXPORT, --snapshot or --record" cli-misuse-snap
+    exit then 0 ;
+\ check --olean: cli/olean.fs's, loaded by bin/leanforth's entry for it, src/load/olean.fs
+\ (the runtime's module file reader and the kernel bridge's writer); elsewhere exit 4.
+defer cli-olean-run ( -- code )
+:noname ( -- code )
+  ." error: check --olean runs on bin/leanforth (src/load/olean.fs)" cr exit-malformed ;
+is cli-olean-run
 : cli-wrong ( c-addr u why -- )
   cli-state arg-mistake @ if drop 2drop exit then
   cli-state arg-mistake ! cli-state arg-culprit 2! ;
@@ -1420,7 +1445,8 @@ end-structure
   cli-jobs-misused? if cli-misuse-jobs exit then
   cli-per-check-misused? if cli-misuse-per-check exit then
   cli-progress-misused? if cli-misuse-progress exit then
-  cli-snap-misuse ?dup if exit then
+  cli-snap-misuse ?dup if exit then cli-olean-misuse ?dup if exit then
+  cli-olean? if cli-olean-run exit then
   cli-snapshot? if cli-snapshot-check exit then
   cli-opens? 0= if cli-not-opened exit then
   cli-record? if cli-checks else cli-library then ;
@@ -1680,6 +1706,11 @@ defer cli-convert-run ( -- code )
   ."       --any-lean-version (check, print) reads an export of another Lean or" cr
   ."       exporter version in format 3.1.0, its verdicts still Lean 4.35.0's;" cr
   ."       --save-snapshot FILE writes the checked environment to FILE" cr
+  ."   check --olean MODULE --lean-path DIR [--jobs N] [--json] [--resources]" cr
+  ."         [--save-snapshot FILE] [...]" cr
+  ."       the same for the constants of MODULE's module files (.olean) and those" cr
+  ."       of every module it imports, from DIR, written as an export's records;" cr
+  ."       unsafe and partial constants are left out and counted" cr
   ."   check --snapshot FILE [--fuel N] [--resources] [--json] [--fast]" cr
   ."         [--no-manifest] [--jobs N] [--snapshot LAYER]... [--snapshot-stale-ok]" cr
   ."         [EXPORT]" cr
@@ -1828,6 +1859,8 @@ end-structure
 : cli-syntax-option ( c-addr u -- ) cli-state opt-syntax cli-text! ;
 : cli-all-option ( c-addr u -- ) 2drop true cli-state opt-all ! ;
 : cli-out-option ( c-addr u -- ) cli-state opt-out cli-text! ;
+: cli-olean-option ( c-addr u -- ) cli-state opt-olean cli-text! ;
+: cli-lean-path-option ( c-addr u -- ) cli-state opt-lean-path cli-text! ;
 : cli-decl-option ( c-addr u -- ) cli-state opt-decl cli-text! ;
 \ --elab-fuel N (plan S1, S1_INTERFACE.md 8): the front end's steps per
 \ declaration (elaboration, synthesis, unification, whnf, tactic steps),
@@ -1934,6 +1967,8 @@ name-table: cli-option-table
 ' cli-syntax-option takes-syntax cli-option, --syntax
 ' cli-all-option takes-syntax cli-option, --all
 ' cli-out-option takes-convert cli-option, -o
+' cli-olean-option takes-olean cli-option, --olean
+' cli-lean-path-option takes-olean cli-option, --lean-path
 ' cli-decl-option takes-convert cli-option, --decl
 : cli-takes? ( entry -- flag ) cli-entry-first @ cli-state arg-set @ and 0<> ;
 : cli-taken ( c-addr u entry -- )
@@ -1958,7 +1993,7 @@ name-table: cli-option-table
 takes-no-manifest takes-fuel or takes-fast or takes-checked or constant checking-set
 checking-set takes-record or takes-resources or takes-json or takes-strict or
 takes-any-lean or takes-jobs or takes-save or takes-snapshot or takes-progress or takes-stale or
-takes-memory or takes-env or takes-elab or constant check-set
+takes-memory or takes-env or takes-elab or takes-olean or constant check-set
 checking-set constant replay-set
 checking-set takes-detail or takes-name or takes-latex or takes-statement or
 takes-lf or takes-any-lean or takes-kernel or constant print-set
@@ -1983,11 +2018,11 @@ takes-snapshot or takes-no-manifest or takes-fuel or cli-command, convert
 : cli-misuse ( -- code )
   ." error: " cli-state arg-mistake @ count type cli-state arg-culprit 2@ dup
   if ." : " type else 2drop then cr ." try: leanforth help" cr exit-malformed ;
-\ check --snapshot takes no export (with one, step SN4's, it is refused
-\ when it runs).
+\ check --snapshot and check --olean take no export (with one, step SN4's,
+\ --snapshot's is read; --olean's is refused when it runs).
 : cli-files-wanted? ( entry -- flag )
   cli-entry-first @ cli-files @ 2dup = if 2drop true exit then
-  swap 1- = cli-snapshot? and ;
+  swap 1- = cli-snapshot? cli-olean? or and ;
 : cli-file-count ( entry -- entry )
   dup cli-files-wanted? if exit then
   s" " c" a wrong number of file names" cli-wrong ;

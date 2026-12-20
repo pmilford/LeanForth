@@ -169,6 +169,18 @@ fi
 # Gforth's start-up options (scripts/gforth-options: the stack sizes, which
 # src/front/ac-lt.fs's depth guard follows), the same for every engine.
 lf_gforth_options "$root/scripts"
+# check --olean (translation route slice 6d; docs/user/CHECK.md, "Module files"): the
+# constants of module files written for the kernel need the runtime and the kernel
+# bridge, bin/leanforth's own entry for it (src/load/olean.fs), and deeper return and
+# locals stacks for the writer's recursion (a constant's dependencies before it, as
+# lean4export recurses); bin/leanforth-checker refuses it (exit 4).
+if [ "${1:-}" = check ] && [ "$lf_entry" = "$root/src/main.fs" ]; then
+  for lf_arg in "$@"; do
+    if [ "$lf_arg" = --olean ]; then
+      lf_entry=$root/src/load/olean.fs lf_options="$lf_options -r 64M -l 16M"
+    fi
+  done
+fi
 # shellcheck disable=SC2086  # the options are words
 "$GFORTH" $lf_options "$lf_entry" -e cli-main "$@" </dev/null
 status=$?

@@ -226,6 +226,7 @@ begin-structure /ck
   field: ck-budget               \ fuel each check starts with
   field: ck-failed               \ the phase that failed, or -1
   field: ck-loaded               \ ck-load's outcome; invalid before it
+  2 cells +field ck-id-text      \ a producer's identity text (ck-identity!), or 0 0
   field: ck-run                  \ the run's outcome; invalid before ck-check
   field: ck-facts-made           \ true once the facts had room
   field: ck-checked              \ true once ck-check made its environment
@@ -1131,11 +1132,24 @@ create ck-file /ck-file allot
   ck-file-buffered ck-file ckf-fid @ close-file drop ck-digest ck-hash sha256-final ;
 : ck-checked-digest ( -- addr bytes )
   ck-stage stage-manifest dup manifest-digest swap manifest-count 2@ d>s ;
+: ck-text-sha ( c-addr u -- ) ck-hash sha256-init ck-hash sha256-update ck-digest ck-hash
+  sha256-final ;
+\ Records a producer made (ck-produce) name what it read by a text instead of a file
+\ (check --olean: the module files, cli/olean.fs): ck-identity! ( c-addr u -- ), after
+\ ck-start, the text kept by the caller until the snapshot is written; its SHA-256 and
+\ length stand for the export's, and it is the snapshot's manifest.
+: ck-identity! ( c-addr u -- ) ck-state ck-id-text 2! ;
+: ck-identity ( -- c-addr u ) ck-state ck-id-text 2@ ;
+: ck-identified? ( -- flag ) ck-identity nip 0<> ;
+: ck-identity-sha ( -- addr bytes outcome )
+  ck-identity ck-text-sha ck-digest ck-identity nip outcome-ok ;
 : ck-export-sha ( -- addr bytes outcome )
+  ck-identified? if ck-identity-sha exit then
   ck-state ck-checked-read @ if ck-checked-digest outcome-ok exit then
   ck-state ck-export 2@ ck-sha-file ck-digest ck-file ckf-bytes 2@ d>s rot ;
 : ck-snap-flags ( -- u )
-  ck-state ck-checked-read @ snap-enforced and ck-any-version? snap-any-lean and or
+  ck-state ck-checked-read @ snap-enforced and ck-any-version? ck-identified? or
+  snap-any-lean and or
   ck-other-lean? snap-other and or ;
 : ck-export-lines ( -- n ) ck-stage stage-export export-at @ ;
 : ck-snap-export ( -- outcome )
@@ -1150,10 +1164,12 @@ create ck-manifest-path manifest-name-room 16 + allot
   s" .manifest.json" 2r@ + swap move 2r> 14 + ;
 : ck-manifest-read ( -- outcome )
   ck-manifest-name text-file-whole >r ck-manifest-text 2! r> ;
-: ck-manifest-sha ( -- )
-  ck-hash sha256-init ck-manifest-text 2@ ck-hash sha256-update ck-digest ck-hash
-  sha256-final ;
+: ck-manifest-sha ( -- ) ck-manifest-text 2@ ck-text-sha ;
+: ck-identity-manifest ( -- outcome )
+  ck-identity ck-text-sha ck-digest ck-out snap-manifest-sha! ck-identity ck-out snap-manifest!
+  outcome-ok ;
 : ck-snap-manifest ( -- outcome )
+  ck-identified? if ck-identity-manifest exit then
   ck-state ck-checked-read @ 0= if outcome-ok exit then
   ck-manifest-read dup ok? 0= if exit then drop ck-manifest-sha
   ck-digest ck-out snap-manifest-sha! ck-manifest-text 2@ ck-out snap-manifest!

@@ -12,7 +12,7 @@ hex require ../../src/import/lean-records.fs base @ decimal constant base-after-
 
 T{ base-after-load -> 16 }T
 \ The sink keeps the last line and counts the lines; refusing? refuses.
-create last 4096 allot  variable last#  variable sent  variable refusing?
+create last lrw-line-capacity allot  variable last#  variable sent  variable refusing?
 : keep ( c-addr u -- outcome )
   refusing? @ if 2drop outcome-full exit then
   dup last# ! last swap move 1 sent +! outcome-ok ;
@@ -94,8 +94,23 @@ T{ go lrw-meta
 T{ go true refusing? ! 0 0 lrw-sort lrw-outcome -> outcome-full }T
 T{ false refusing? ! 1 0 lrw-sort lrw-outcome sent @ -> outcome-full 0 }T
 \ A line past the writer's limit: full, nothing sent.
-create long 5000 allot  long 5000 char a fill
-T{ go 0 long 5000 lrw-str lrw-outcome sent @ -> outcome-full 0 }T
+lrw-line-capacity 8 + constant long#
+create long long# allot  long long# char a fill
+T{ go 0 long long# lrw-str lrw-outcome sent @ -> outcome-full 0 }T
+\ A line just inside it (the braces, keys, index and quotes take 20 bytes); one more is full.
+T{ go 0 long lrw-line-capacity 20 - lrw-str lrw-outcome sent @ last# @ -> outcome-ok 1 lrw-line-capacity }T
+T{ go 0 long lrw-line-capacity 19 - lrw-str lrw-outcome sent @ -> outcome-full 0 }T
+\ A quotient's kinds, and one out of range refused (invalid), nothing sent.
+: quot ( code -- ) s" quot" lrw-decl-open lrw-quot-kind 3 s" name" lrw-member lrw-decl-close ;
+T{ go 0 quot s\" {\"quot\":{\"kind\":\"type\",\"name\":3}}" is? -> true }T
+T{ go 1 quot s\" {\"quot\":{\"kind\":\"ctor\",\"name\":3}}" is? -> true }T
+T{ go 2 quot s\" {\"quot\":{\"kind\":\"lift\",\"name\":3}}" is? -> true }T
+T{ go 3 quot s\" {\"quot\":{\"kind\":\"ind\",\"name\":3}}" is? -> true }T
+T{ go 4 quot lrw-outcome sent @ -> outcome-invalid 0 }T
+\ An inductive block's deepest nesting: a recursor's rule, six containers open.
+: rule-line ( -- ) s" inductive" lrw-decl-open s" recs" lrw-list lrw-open s" rules" lrw-list
+  lrw-open 5 s" ctor" lrw-member lrw-close lrw-list-end lrw-close lrw-list-end lrw-decl-close ;
+T{ go rule-line s\" {\"inductive\":{\"recs\":[{\"rules\":[{\"ctor\":5}]}]}}" is? -> true }T
 \ Bytes that are not UTF-8: invalid.
 T{ go 1 0 s\" \xff" lrw-name-str lrw-outcome sent @ -> outcome-invalid 0 }T
 \ The first refusal stays; a new run starts clean.
