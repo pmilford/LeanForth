@@ -2252,3 +2252,25 @@ design in ways that make the implementation work todo it easier."
   byte for byte) and 9.4.9e (Init, Std and Lean built from source by LeanForth; then the downloaded module
   files and the one-time seed are dropped). The reader keeps the format's facts in one place for both
   directions.
+
+## The kernel's input may grow during a run; Lean's relaxed mode for unsafe and partial (2026-12-19)
+
+Question asked: "Do you approve building the grow-only kernel input with the four visible-set rules
+(slice 6a1), and the direction of checking `unsafe`/`partial` declarations in Lean's relaxed mode under its
+own ADR?" Owner: "yes approve the grow only kernel input as suggetsed and leans relaxed mode."
+
+- **Approved to build (slice 6a1; amends ADR 0012 E1/E3/E4/E5 and ADR 0016 C3).** The imported
+  declarations stay a sealed tier; a session's declarations go into one open tier above it, with a mark
+  moved at each accepted step and each check's scratch rolled back to it (Lean's own shape: one map for
+  imported constants, one for local ones). Lean's elaborator names the session declarations a check may
+  see; the kernel admits such a visible set only if (i) it holds at most one declaration per name, (ii) it
+  holds every imported declaration, (iii) no session declaration has an imported name, and (iv) every name
+  lookup recorded when a session declaration was checked gives the same answer in the set (ADR 0020's
+  test for reusing a verdict). The evidence owed before the merge is in the design's gate summary: Init
+  and the test exports unchanged (verdicts, fuel, lookup lists, input digest), fixtures equal step by step
+  and whole, tests reaching every outcome with refusal sweeps, planted faults for each rule, the mark and
+  the rollback, flat time per add, and an independent review of the exact change. The owner sees that
+  evidence before the merge.
+- **Approved in direction (slice 6b, its own ADR and gate summary before its merge).** `unsafe` and
+  `partial` declarations are checked as Lean's kernel checks them (types checked, termination not), never
+  admitted unchecked; until then a file that needs one ends as unsupported.
