@@ -24,7 +24,7 @@ bin/leanforth run ... frontend 0 prelude
 | Call | Pinned Lean | LeanForth (gforth-fast, about 15-20 s and 2.05 GiB each) |
 |---|---|---|
 | `mkEmptyEnvironment` | `Nat false, trust 0, modules 0` | the same |
-| `importModules #[Init]` (search path: the toolchain's `lib/lean`) | `Nat.add true, modules 653` | stops: runtime word not yet written `compacted-region-read` |
+| `importModules #[Init]` (search path: the toolchain's `lib/lean`) | `Nat.add true, modules 653` | stopped at `compacted-region-read`; since slice 5a the same, and the counts of `make test-il-import` agree ([MODULE_FILES.md](MODULE_FILES.md)) |
 | `runFrontend "prelude\n#check Type"` | prints `Type : Type 1`, an environment of 0 own constants | stops: internal panic, a task waited for before its promise is resolved |
 
 The first stop of `importModules` was `profileit` (`Lean.profileit`, `time_task.cpp`), which

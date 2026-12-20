@@ -17,3 +17,5 @@ require ../rt/ir.fs
 require ../rt/externs.fs
 require ../rt/facts.fs
 require ../rt/sync.fs
+require ../rt/region.fs
+require ../rt/interp.fs

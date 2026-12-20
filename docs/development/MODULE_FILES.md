@@ -1,0 +1,198 @@
+# Module files (`.olean`) read by the runtime
+
+Slice 5a of the translation route ([TRANSLATION_ROUTE.md](../design/TRANSLATION_ROUTE.md)).
+Lean's own `importModules`, translated to Forth words from the seeds ([SEED.md](SEED.md)),
+reads the module files of pinned Lean 4.35.0 through two runtime words of
+`src/rt/region.fs`: `compacted-region-read` and `compacted-region-free` (Lean's
+`lean_compacted_region_read` and `_free`). With them, Lean's front end, run as Forth words,
+processes a file that says `import Init`.
+
+Module files feed only the elaborator: they hold the environment's declarations and the
+extensions' entries that elaboration reads. Nothing read from them is marked as checked by
+the kernel or written to the kernel's store. Today the module files are pinned Lean's own,
+from the toolchain's `lib/lean`; they are read only until LeanForth builds Init from source
+and writes them itself (owner, 2026-12-19). The writer and that rebuild are the next steps
+(see [What the writer will need](#what-the-writer-will-need)).
+
+## Running it
+
+```
+$ bin/leanforth run --lean-path TOOLCHAIN/lib/lean --seed DIR/init.seed --seed DIR/std.seed \
+    --seed DIR/lean.seed --seed tests/il/fixtures/import.seed importCounts 0 false
+"modules 653 constants 65972 Nat.add true entries 407664 extensions 114
+Lean.Compiler.CSimp.ext 61
+..."
+```
+
+`--lean-path DIR` (the launcher's own option, `scripts/leanforth-run.sh`) puts DIR first in
+`LEAN_PATH`, where Lean's `addSearchPathFromEnv` finds the module files. There is no default
+folder: without the option, `LEAN_PATH` as set in the environment is used. `TOOLCHAIN` is
+what `lean --print-prefix` prints. The seeds are made by [SEED.md](SEED.md)'s process; the
+fixture seeds are committed. `make test-il-import SEED=DIR` and `make test-il-frontend
+SEED=DIR` run these against pinned Lean.
+
+## The format as read
+
+A module of the module system has three parts, each a file read on its own: `M.olean` (the
+part every importer reads), `M.olean.server` and `M.olean.private` (read by
+`readModuleDataParts` only when asked). Each file is a compacted region, version 2:
+
+| Bytes | Field (`olean-header`) | Checked |
+| --- | --- | --- |
+| 0-4 | `hdr-marker`, the text `olean` | yes: else "invalid header" |
+| 5 | `hdr-version`, 2 | 2 or 3, else "incompatible header"; 3 refused after the read |
+| 6 | `hdr-flags`, bit 0: GMP's big numbers | must be 1, else "incompatible header" |
+| 7-39 | `hdr-lean-version`, Lean's version text | no (Lean does not check it either) |
+| 40-79 | `hdr-githash`, the build's commit | must equal `lean-githash`, else "incompatible header" |
+| 80-87 | `hdr-base`, the address the region was saved for | used for relocation |
+| 88-95 | the saved address of the root object | must be an object of the file |
+| 96- | the objects, each 8-aligned, every child before its parents | see below |
+
+The base address of a module (`region-base`) is Lean's rule in `saveModuleData`: the hash of
+the module's name modulo `0x7f0000000000`, rounded down to 64 KiB. The second and third parts
+follow at the next 64 KiB after the part before (`part-base`), so the three are one range of
+the compactor's buffer. A pointer in an object is a saved address: inside the file's own
+range, or inside a dependency's (the server part points into the main part, the private part
+into both). Scalars (odd values) are not pointers.
+
+Each object's kind is its header's tag. `region-head` gives the bytes of its fixed part,
+`region-span` its size, `region-fields` its pointer fields: constructors (their object
+fields), arrays (their elements), scalar arrays and strings (none), big numbers (none), thunks,
+tasks and references (their value). Closures, external objects and struct arrays are refused:
+a version 2 module file holds none. One walk, `region-walk` on a `/walk` record, runs a
+caller's two actions on each object in file order: one on each pointer field's cell, one on
+the object after its fields. The reader's actions relocate each pointer to the object's
+address in memory and check and mark each object.
+
+Big numbers are stored in GMP's layout (header, int32 alloc, int32 signed size, the saved
+address of the limbs, the limbs). The reader rewrites each in place to the runtime's layout
+(sign cell, count cell, limbs: `mpz-from-gmp`); `mpz-to-gmp` turns it back, given the limbs'
+saved address, and the round trip is byte-equal on every big number of the test fixture's
+private part.
+
+The region object Lean gets is `CompactedRegion`: constructor 0 with fields `filePath` and
+the root, then the usize slots size, base address and buffer offset, and the uint8
+`isMemoryMapped` (0: always read, never mapped). Its buffer holds the file's bytes, then an
+object map (a bit for each cell, set where an object starts), which a later file's read uses
+when this region is its dependency.
+
+## Checks
+
+Every malformed file gives Lean's IO error or a clear refusal, never a crash or a wrong
+object. The IO errors are Lean's own texts:
+
+| Case | Text |
+| --- | --- |
+| no such file | `failed to open file 'F': No such file or directory` |
+| a folder | `failed to read file 'F': Is a directory` |
+| shorter than the header | `failed to read file 'F', invalid header` |
+| wrong marker | `failed to read file 'F', invalid header` |
+| version not 2 or 3, flags not 1, another githash | `failed to read file 'F', incompatible header` |
+| a short read | `failed to read file 'F'` |
+
+The errno texts are C's `strerror` (glibc's), as Lean prints them, from a table in `io.fs`
+(`strerror`); an errno not in it reads as libuv's name of it.
+
+Lean trusts the rest of the file: a pointer outside the region is `lean_unreachable`
+(undefined behaviour) in Lean's reader. LeanForth checks every object and refuses a
+malformed one with a userError `failed to read 'F': malformed region: ...`:
+
+- an object that runs past the end of the file, or whose element count is 2^48 or more;
+- a pointer to no object's start in the file (one past the end, into an object, forward to
+  an object not read yet) or in a dependency's part;
+- an object of a kind no module file holds (closure, external, struct array);
+- a size that does not hold the fields (a capacity below the size, a constructor whose
+  size is below its object fields, a scalar array of element size 0, a string without its
+  terminating NUL);
+- a thunk or task with code;
+- a big number not in GMP's layout (size 0, limbs elsewhere, a top limb of 0);
+- no root object, or a root that is a scalar;
+- dependencies whose ranges overlap, or the own range overlapping a dependency's (Lean's
+  texts: `region_reader: dep regions have overlapping 'base_addr' ranges` and `own region
+  overlaps a dep region's ...`);
+- version 3 (`version 3 (closures) is not supported by the LeanForth runtime`).
+
+`tests/rt/region.fs` reaches each of these, on made regions and on the fixture's three real
+parts (`tests/rt/fixtures/RegionFixture.olean*`, compiled by pinned Lean, 4,872, 1,776 and
+5,192 bytes). Its 28 header cases (truncation at every header field, bad marker, version 0,
+1, 4 and 255, flags 0 and 3, githash, Lean-version text, missing file, folder, the three
+parts together) agree with pinned Lean's answers in `tests/rt/region-lean.fs`, which
+`tests/rt/region_fixture.py` makes and `--check`s (`make reference-rt`). An allocation sweep
+refuses each allocation of a read in turn: each is an internal panic (out of memory), as in
+Lean. Pinned Lean itself crashes (segmentation fault) on a version 2 file marked version 3,
+so that case has no Lean answer.
+
+## Limits
+
+- Every file is read whole with plain file reads (no `mmap`) and relocated; a module's
+  memory is its three files' bytes plus a bit for each 8 bytes.
+- The dependency search for each pointer is linear in the dependencies: two at most for a
+  module's parts (the server part's one, the private part's two), as `importModules` reads
+  them. A caller that passes many regions as dependencies (Lean's `readModuleDataParts`
+  takes any array) pays that search for every pointer, and the overlap check of the
+  regions with each other (`deps-clash?`) is quadratic in them: Lean sorts its regions'
+  ranges once for 9000 and more; LeanForth does not yet, as no caller passes more than two.
+- An object with a reference count other than 0 is refused: Lean's compactor writes every
+  object persistent, and a counted one, released, would be freed inside the file's buffer.
+- Version 3 (closures as code) is refused.
+
+## Measured (2026-12-19, WSL2, 10 cores, other work running)
+
+`importModules` run by `bin/leanforth run` on gforth-fast, Init's, Std's and Lean's seeds,
+with pinned Lean's module files, against a native program of the same Lean code compiled by
+pinned Lean (`leanc -rdynamic`, so that the extensions find their code). The counts agree:
+
+| Root | Modules | Constants | Extension entries | LeanForth: import, whole run, peak | Native: import, whole run, peak |
+| --- | ---: | ---: | ---: | --- | --- |
+| Init, no extensions | 653 | 65,972 | 407,664 | 1.48 s, 18.0 s, 2.52 GB | 0.11 s, 0.18 s, 415 MB |
+| Init, extensions | 653 | 65,972 | 407,664 | 1.64 s, 18.1 s, 2.54 GB | 0.15 s, 0.22 s, 471 MB |
+| Std, extensions | 1,012 | 112,803 | 687,917 | 2.67 s, 19.2 s, 2.84 GB | 0.23 s, 0.33 s, 715 MB |
+| Lean, extensions | 2,374 | 207,958 | 1,809,912 | 8.48 s, 26.2 s, 4.20 GB | 0.67 s, 0.90 s, 1.59 GB |
+
+The import is the `IO.monoMsNow` difference around `importModules` (`importMs` of
+`tests/il/fixtures/Import.lean`); the whole run includes loading and compiling the seeds
+(about 15 s and 2.4 GB of the LeanForth figure) and is wall time by `/usr/bin/time`. Read
+alone, Init's 1,959 parts take 1.07 s on gforth-fast. `lean --run` of the same file is no fair
+comparison: it elaborates the file first (about 1.3 s and 2 GB more).
+
+## Differences from Lean
+
+- Lean maps a file at its saved base address when it can and relocates only otherwise;
+  LeanForth always reads and relocates. The objects are the same; `isMemoryMapped` is 0.
+- Lean trusts the objects; LeanForth refuses a malformed one (above) where Lean's behaviour
+  is undefined.
+- Lean crashes on a version 2 file marked version 3; LeanForth refuses version 3.
+- An errno that glibc's table in `io.fs` lacks reads as libuv's name of it, where Lean
+  prints `strerror`'s text.
+
+## What the writer will need
+
+The writer (`compacted-region-save`, Lean's `lean_compacted_region_save`, compact.cpp's
+`object_compactor`) is not written. The reader keeps the format's facts in one place so that
+the writer is "the same walk, other action": the header structure `olean-header` with its
+accessors and constants, `region-base` and `part-base`, the per-kind words `region-head`,
+`region-span` and `region-fields`, and `region-walk` with its two actions. Compact.cpp's
+write-side rules noticed while reading:
+
+- Objects are written in post-order (every child before its parent; the children of one
+  object kept on an explicit stack, `m_tmp`, not the C stack), each 8-aligned with zero
+  padding (`alloc` rounds up and clears); the root's saved address follows the header.
+- Two tables keep objects single: one by the object's address in memory (`m_obj_table`), so
+  an object reached twice is written once, and the max-sharing table by content (the bytes
+  just written, hashed): a copy equal to one already written is dropped and the earlier one
+  used. References (`ST.Ref`) are never max-shared.
+- Every object is written with count 0 (persistent, `lean_set_non_heap_header`); big objects
+  (arrays, scalar arrays, strings) with their capacity equal to their size and `cs_sz` 1,
+  so that their size is read from the capacity.
+- The parts of one module are one compactor run: the second part starts at the next 64 KiB
+  after the first (`part-base`), at the base `region-base` gives the module's name.
+- Big numbers are written in GMP's layout: `mpz-to-gmp` makes it, with alloc equal to the
+  limb count (capacity equal to size). A writer computes a read big number's span from the
+  runtime's layout (`mpz-count`): `region-span` reads GMP's layout, so walking a buffer the
+  reader has rewritten fails at its first big number.
+- The header: marker, version 2, flags 1, the Lean version text and githash of the build,
+  the base address.
+
+A first test of the writer: read each part of `RegionFixture` (and of Init) and write it
+again, byte for byte equal to pinned Lean's file. The big-number round trip of
+`tests/rt/region.fs` is a first piece of it.

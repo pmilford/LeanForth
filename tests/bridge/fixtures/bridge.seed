@@ -1,5 +1,8 @@
 lfseed 2 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc tests/bridge/fixtures/BridgeTest.lean
 M Init.Prelude 0
+P runtime_initialize_Init_Prelude
+P meta_initialize_Init_Prelude
+P initialize_Init_Prelude
 L System.Platform.numBits._closed_0
 L UInt64.size._closed_0
 L Char.ofNat._closed_0
@@ -201,6 +204,9 @@ V 6 tobj proj 0 1
 V 7 u8 fap Lean.Name.hasMacroScopes 1 6
 R 7
 M Init.Control.Id 0
+P runtime_initialize_Init_Control_Id
+P meta_initialize_Init_Control_Id
+P initialize_Init_Control_Id
 F Id.instMonad._lam_4 tobj 4 1 0 erased 2 0 erased 3 1 tobj 4 1 tobj
 I 3 1 1 0
 R 3
@@ -244,6 +250,9 @@ V 5 tobj fap Id.instMonad._lam_5 4 1 2 3 4
 D 3 1 1 0
 R 5
 M Init.Data.Int.Basic 0
+P runtime_initialize_Init_Data_Int_Basic
+P meta_initialize_Init_Data_Int_Basic
+P initialize_Init_Data_Int_Basic
 L Int.instInhabited._closed_0
 E Int.ofNat tobj 1 1 0 tobj 1 standard all lean_nat_to_int
 Y Int.ofNat 1 Nat Int
@@ -269,6 +278,9 @@ A Bool.true 1 0 0 0
 R 2
 Y Int.toNat 1 Int Nat
 M Init.Data.List.Basic 0
+P runtime_initialize_Init_Data_List_Basic
+P meta_initialize_Init_Data_List_Basic
+P initialize_Init_Data_List_Basic
 F List.head?._redArg tobj 1 1 1 tobj
 C tobj 1 tobj 2
 A List.nil 0 0 0 0
@@ -364,8 +376,14 @@ V 3 tobj fap List.range.loop 2 1 2
 R 3
 Y List.range 1 Nat List Nat
 M Init.Data.Nat.Bitwise.Basic 0
+P runtime_initialize_Init_Data_Nat_Bitwise_Basic
+P meta_initialize_Init_Data_Nat_Bitwise_Basic
+P initialize_Init_Data_Nat_Bitwise_Basic
 E Nat.shiftRight tobj 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_shiftr
 M Init.Data.UInt.BasicAux 0
+P runtime_initialize_Init_Data_UInt_BasicAux
+P meta_initialize_Init_Data_UInt_BasicAux
+P initialize_Init_Data_UInt_BasicAux
 E UInt32.toUInt8 u8 1 1 0 u32 1 standard all lean_uint32_to_uint8
 Y UInt32.toUInt8 1 UInt32 UInt8
 E UInt8.toUInt32 u32 1 1 0 u8 1 standard all lean_uint8_to_uint32
@@ -391,6 +409,9 @@ Y USize.sub 2 USize USize USize
 E USize.decLt u8 2 1 0 usize 2 0 usize 1 standard all lean_usize_dec_lt
 E USize.decLe u8 2 1 0 usize 2 0 usize 1 standard all lean_usize_dec_le
 M Init.Data.String.Bootstrap 0
+P runtime_initialize_Init_Data_String_Bootstrap
+P meta_initialize_Init_Data_String_Bootstrap
+P initialize_Init_Data_String_Bootstrap
 E String.push obj 2 1 0 obj 2 0 u32 1 standard all lean_string_push
 Y String.push 2 String Char String
 E String.Internal.posOf tobj 2 1 0 obj 2 0 u32 1 standard all lean_string_posof
@@ -408,6 +429,9 @@ E String.Internal.contains u8 2 1 0 obj 2 0 u32 1 standard all lean_string_conta
 Y String.Internal.contains 2 String Char Bool
 E Substring.Raw.Internal.beq u8 2 1 0 obj 2 0 obj 1 standard all lean_substring_beq
 M Init.Control.State 0
+P runtime_initialize_Init_Control_State
+P meta_initialize_Init_Control_State
+P initialize_Init_Control_State
 F StateT.pure tobj 6 1 0 erased 2 0 erased 3 0 obj 4 0 erased 5 0 tobj 6 0 tobj
 V 7 obj proj 0 3
 J 8 2 9 0 tobj 10 0 u8
@@ -635,6 +659,9 @@ V 11 obj pap StateT.instMonad._redArg._lam_0 2 4 9
 V 12 tobj ap 8 4 _ _ 10 11
 R 12
 M Init.Data.Format.Basic 0
+P runtime_initialize_Init_Data_Format_Basic
+P meta_initialize_Init_Data_Format_Basic
+P initialize_Init_Data_Format_Basic
 L Std.Format.instInhabitedSpaceResult.default._closed_0
 L Std.Format.isEmpty._closed_0
 L _private.Init.Data.Format.Basic.0.Std.Format.spaceUptoLine._closed_0
@@ -1968,6 +1995,9 @@ I 9 1 0 0
 D 8 1 1 0
 R 9
 M Init.Data.Repr 0
+P runtime_initialize_Init_Data_Repr
+P meta_initialize_Init_Data_Repr
+P initialize_Init_Data_Repr
 L Repr.addAppParen._closed_0
 L Repr.addAppParen._closed_2
 L Repr.addAppParen._closed_3
@@ -2432,6 +2462,9 @@ I 7 1 0 1
 R 7
 Y String.quote 1 String String
 M Init.Util 0
+P runtime_initialize_Init_Util
+P meta_initialize_Init_Util
+P initialize_Init_Util
 L mkPanicMessage._closed_2
 L mkPanicMessage._closed_0
 L mkPanicMessage._closed_1
@@ -2471,8 +2504,14 @@ R 20
 Y mkPanicMessageWithDecl 5 String String Nat Nat String String
 E ptrAddrUnsafe usize 2 1 0 erased 2 1 tobj 1 standard all lean_ptr_addr
 M Init.Data.Array.Set 0
+P runtime_initialize_Init_Data_Array_Set
+P meta_initialize_Init_Data_Array_Set
+P initialize_Init_Data_Array_Set
 E Array.set obj 5 1 0 erased 2 0 obj 3 1 tobj 4 0 tobj 5 0 erased 1 standard all lean_array_fset
 M Init.Data.Array.Basic 0
+P runtime_initialize_Init_Data_Array_Basic
+P meta_initialize_Init_Data_Array_Basic
+P initialize_Init_Data_Array_Basic
 L Array.range._closed_0
 E Array.usize usize 2 1 0 erased 2 1 obj 1 standard all lean_array_size
 E Array.uget tobj 4 1 0 erased 2 1 obj 3 0 usize 4 0 erased 1 standard all lean_array_uget
@@ -2559,6 +2598,9 @@ V 11 usize fap USize.ofNat 1 4
 V 12 obj fap _private.Init.Data.Array.Basic.0.Array.foldlMUnsafe.fold._at_.Array.append.spec_0._redArg 4 2 10 11 1
 R 12
 M Init.Meta.Defs 0
+P runtime_initialize_Init_Meta_Defs
+P meta_initialize_Init_Meta_Defs
+P initialize_Init_Meta_Defs
 L Lean.Name.isInaccessibleUserName._closed_0
 Q Array.isEqvAux._at_.Lean.Syntax.structEq.spec_0._redArg 3
 F Lean.isLetterLike u8 1 1 0 u32
@@ -2987,10 +3029,16 @@ A Bool.true 1 0 0 0
 V 11 u8 fap Array.isEqvAux._at_.Lean.Syntax.structEq.spec_0._redArg 3 1 2 7
 R 11
 M Init.System.ST 0
+P runtime_initialize_Init_System_ST
+P meta_initialize_Init_System_ST
+P initialize_Init_System_ST
 E ST.Prim.mkRef tobj 4 1 0 erased 2 0 erased 3 0 tobj 4 0 void 1 standard all lean_st_mk_ref
 E ST.Prim.Ref.get tobj 4 1 0 erased 2 0 erased 3 1 tobj 4 0 void 1 standard all lean_st_ref_get
 E ST.Prim.Ref.swap tobj 5 1 0 erased 2 0 erased 3 1 tobj 4 0 tobj 5 0 void 1 standard all lean_st_ref_swap
 M Init.Data.UInt.Basic 0
+P runtime_initialize_Init_Data_UInt_Basic
+P meta_initialize_Init_Data_UInt_Basic
+P initialize_Init_Data_UInt_Basic
 E UInt64.land u64 2 1 0 u64 2 0 u64 1 standard all lean_uint64_land
 Y UInt64.land 2 UInt64 UInt64 UInt64
 E UInt64.shiftRight u64 2 1 0 u64 2 0 u64 1 standard all lean_uint64_shift_right
@@ -3005,8 +3053,14 @@ Y USize.shiftRight 2 USize USize USize
 E UInt64.toUSize usize 1 1 0 u64 1 standard all lean_uint64_to_usize
 Y UInt64.toUSize 1 UInt64 USize
 M Init.Data.String.PosRaw 0
+P runtime_initialize_Init_Data_String_PosRaw
+P meta_initialize_Init_Data_String_PosRaw
+P initialize_Init_Data_String_PosRaw
 E String.getUTF8Byte u8 3 1 1 obj 2 0 tobj 3 0 erased 1 standard all lean_string_get_byte_fast
 M Init.Data.String.Defs 0
+P runtime_initialize_Init_Data_String_Defs
+P meta_initialize_Init_Data_String_Defs
+P initialize_Init_Data_String_Defs
 L String.join._closed_0
 L String.instInhabitedSlice._closed_0
 F _private.Init.Data.Nat.Basic.0.Nat.repeatTR.loop._at_.String.Internal.pushnImpl.spec_0 obj 3 1 0 u32 2 0 tobj 3 0 obj
@@ -3083,6 +3137,9 @@ V 1 obj fap String.instInhabitedSlice._closed_0 0
 I 1 1 0 1
 R 1
 M Init.Data.String.Basic 0
+P runtime_initialize_Init_Data_String_Basic
+P meta_initialize_Init_Data_String_Basic
+P initialize_Init_Data_String_Basic
 E String.toList tobj 1 1 0 obj 1 standard all lean_string_data
 Y String.toList 1 String List Char
 E String.Pos.Raw.isValid u8 2 1 1 obj 2 1 tobj 1 standard all lean_string_is_valid_pos
@@ -3191,10 +3248,19 @@ V 12 u8 fap _private.Init.Data.String.Basic.0.String.Pos.Raw.substrEq.loop 5 1 3
 D 6 1 1 0
 R 12
 M Init.Data.String.Length 0
+P runtime_initialize_Init_Data_String_Length
+P meta_initialize_Init_Data_String_Length
+P initialize_Init_Data_String_Length
 E String.length tagged 1 1 1 obj 1 standard all lean_string_length
 M Init.Data.String.Pattern.Basic 0
+P runtime_initialize_Init_Data_String_Pattern_Basic
+P meta_initialize_Init_Data_String_Pattern_Basic
+P initialize_Init_Data_String_Pattern_Basic
 E String.Slice.Pattern.Internal.memcmpStr u8 7 1 1 obj 2 1 obj 3 1 tobj 4 1 tobj 5 1 tobj 6 0 erased 7 0 erased 1 standard all lean_string_memcmp
 M Init.Data.String.Iterate 0
+P runtime_initialize_Init_Data_String_Iterate
+P meta_initialize_Init_Data_String_Iterate
+P initialize_Init_Data_String_Iterate
 F WellFounded.opaqueFix₃._at_.String.Internal.foldlImpl.spec_0._redArg obj 5 1 0 obj 2 1 tobj 3 1 obj 4 0 tobj 5 0 obj
 V 6 u8 fap Nat.decEq 2 4 2
 C UInt8 6 u8 2
@@ -3219,6 +3285,9 @@ D 3 1 0 0
 R 6
 X String.Internal.foldlImpl lean_string_foldl
 M Init.Data.String.Slice 0
+P runtime_initialize_Init_Data_String_Slice
+P meta_initialize_Init_Data_String_Slice
+P initialize_Init_Data_String_Slice
 L String.Slice.isNat._closed_0
 L String.Slice.toNat!._closed_2
 L String.Slice.toNat!._closed_1
@@ -3407,6 +3476,9 @@ V 5 tagged num 0
 V 6 tobj fap WellFounded.opaqueFix₃._at_.String.Slice.toNat?.spec_0._redArg 3 1 5 5
 R 6
 M Init.Data.String.Search 0
+P runtime_initialize_Init_Data_String_Search
+P meta_initialize_Init_Data_String_Search
+P initialize_Init_Data_String_Search
 F WellFounded.opaqueFix₃._at_.String.Internal.posOfImpl.spec_0._redArg tobj 5 1 1 tobj 2 1 obj 3 0 u32 4 0 tobj 5 1 tobj
 V 6 u8 fap Nat.decEq 2 4 1
 C UInt8 6 u8 2
@@ -3494,8 +3566,14 @@ V 4 u8 fap String.Internal.containsImpl 2 1 3
 V 5 tagged box u8 4
 R 5
 M Init.Data.String.Modify 0
+P runtime_initialize_Init_Data_String_Modify
+P meta_initialize_Init_Data_String_Modify
+P initialize_Init_Data_String_Modify
 E String.Pos.Raw.set obj 3 1 0 obj 2 1 tobj 3 0 u32 1 standard all lean_string_utf8_set
 M Init.Data.String.Substring 0
+P runtime_initialize_Init_Data_String_Substring
+P meta_initialize_Init_Data_String_Substring
+P initialize_Init_Data_String_Substring
 F Substring.Raw.nextn tobj 3 1 1 obj 2 0 tobj 3 0 tobj
 V 4 tagged num 0
 V 5 u8 fap Nat.decEq 2 2 4
@@ -3620,6 +3698,9 @@ V 3 u8 fap Substring.Raw.beq 2 1 2
 R 3
 X Substring.Raw.Internal.beqImpl lean_substring_beq
 M Init.Data.String.Legacy 0
+P runtime_initialize_Init_Data_String_Legacy
+P meta_initialize_Init_Data_String_Legacy
+P initialize_Init_Data_String_Legacy
 F String.splitOnAux tobj 6 1 1 obj 2 1 obj 3 0 tobj 4 0 tobj 5 0 tobj 6 0 tobj
 V 7 u8 fap String.Pos.Raw.atEnd 2 1 4
 C UInt8 7 u8 2
@@ -3667,8 +3748,14 @@ V 25 obj ctor List.cons 1 2 0 0 2 24 6
 V 26 tobj fap List.reverse._redArg 1 25
 R 26
 M Init.Data.Ord.String 0
+P runtime_initialize_Init_Data_Ord_String
+P meta_initialize_Init_Data_Ord_String
+P initialize_Init_Data_Ord_String
 E String.compare u8 2 1 1 obj 2 1 obj 1 standard all lean_string_compare
 M Init.System.IOError 0
+P runtime_initialize_Init_System_IOError
+P meta_initialize_Init_System_IOError
+P initialize_Init_System_IOError
 L IO.Error.fopenErrorToString._closed_2
 L IO.Error.fopenErrorToString._closed_0
 L IO.Error.fopenErrorToString._closed_1
@@ -4198,8 +4285,14 @@ D 1 1 0 0
 R 157
 X IO.Error.toString lean_io_error_to_string
 M Init.System.IO 0
+P runtime_initialize_Init_System_IO
+P meta_initialize_Init_System_IO
+P initialize_Init_System_IO
 E IO.initializing u8 1 1 0 void 1 standard all lean_io_initializing
 M Init.Data.ToString.Name 0
+P runtime_initialize_Init_Data_ToString_Name
+P meta_initialize_Init_Data_ToString_Name
+P initialize_Init_Data_ToString_Name
 L _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_2
 L _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_3
 L _private.Init.Data.ToString.Name.0.Lean.Name.needsNoEscapeAsciiRest._closed_9
@@ -4884,6 +4977,9 @@ V 11 u8 num 0
 V 12 obj fap Lean.Name.toStringWithSep._at_.Lean.Name.toStringWithToken._at_.Lean.Name.toString.spec_0.spec_0 3 3 11 1
 R 12
 M Lean.ImportingFlag 0
+P runtime_initialize_Lean_ImportingFlag
+P meta_initialize_Lean_ImportingFlag
+P initialize_Lean_ImportingFlag
 F _private.Lean.ImportingFlag.0.Lean.initFn._@.Lean.ImportingFlag.1124607303._hygCtx._hyg.2 obj 1 1 0 void
 V 2 u8 num 0
 V 3 tobj box u8 2
@@ -4905,6 +5001,9 @@ A Bool.true 1 0 0 0
 R 2
 N builtin _private.Lean.ImportingFlag.0.Lean.importingRef _private.Lean.ImportingFlag.0.Lean.initFn._@.Lean.ImportingFlag.1124607303._hygCtx._hyg.2
 M Lean.Data.KVMap 0
+P runtime_initialize_Lean_Data_KVMap
+P meta_initialize_Lean_Data_KVMap
+P initialize_Lean_Data_KVMap
 F Lean.instBEqDataValue.beq u8 2 1 1 obj 2 1 obj
 C obj 1 obj 6
 A Lean.DataValue.ofString 0 1 0 0
@@ -5048,6 +5147,9 @@ I 6 1 1 0
 D 1 1 1 0
 G 8 2 _ 29
 M Lean.Data.PersistentHashMap 0
+P runtime_initialize_Lean_Data_PersistentHashMap
+P meta_initialize_Lean_Data_PersistentHashMap
+P initialize_Lean_Data_PersistentHashMap
 L Lean.PersistentHashMap.mkEmptyEntriesArray._redArg._closed_0
 L Lean.PersistentHashMap.mkEmptyEntriesArray._closed_0
 L Lean.PersistentHashMap.empty._redArg._closed_0
@@ -5087,6 +5189,9 @@ V 10 obj fap Array.push 3 _ 9 4
 V 11 obj ctor Lean.PersistentHashMap.Node.collision 1 2 0 0 2 8 10
 R 11
 M Lean.Data.Name 0
+P runtime_initialize_Lean_Data_Name
+P meta_initialize_Lean_Data_Name
+P initialize_Lean_Data_Name
 F Lean.Name.quickCmpAux u8 2 1 1 tobj 2 1 tobj
 C tobj 1 tobj 3
 A Lean.Name.anonymous._impl 0 0 0 0
@@ -5181,6 +5286,9 @@ A Bool.true 1 0 0 0
 V 20 u8 num 1
 R 20
 M Lean.Data.NameMap.Basic 0
+P runtime_initialize_Lean_Data_NameMap_Basic
+P meta_initialize_Lean_Data_NameMap_Basic
+P initialize_Lean_Data_NameMap_Basic
 F Std.DTreeMap.Internal.Impl.contains._at_.Lean.NameMap.contains.spec_0._redArg u8 2 1 1 tobj 2 1 tobj
 C tobj 2 tobj 2
 A Std.DTreeMap.Internal.Impl.inner 0 5 0 0
@@ -5964,6 +6072,9 @@ V 289 tagged num 1
 V 290 obj ctor Std.DTreeMap.Internal.Impl.inner 0 5 0 0 5 289 1 2 3 3
 R 290
 M Lean.Data.Options 0
+P runtime_initialize_Lean_Data_Options
+P meta_initialize_Lean_Data_Options
+P initialize_Lean_Data_Options
 L Lean.Options.empty._closed_0
 L Lean.registerOption._closed_0
 L Lean.registerOption._closed_1
@@ -6043,6 +6154,9 @@ R 20
 X Lean.registerOption lean_register_option
 N builtin _private.Lean.Data.Options.0.Lean.optionDeclsRef _private.Lean.Data.Options.0.Lean.initFn._@.Lean.Data.Options.2861175937._hygCtx._hyg.2
 M Lean.Level 0
+P runtime_initialize_Lean_Level
+P meta_initialize_Lean_Level
+P initialize_Lean_Level
 L Lean.instHashableLevelMVarId.hash._closed_0
 L Lean.Level.data._override._closed_0
 F Lean.Level.Data.hash u64 1 1 0 u64
@@ -6253,6 +6367,9 @@ V 2 u64 fap Lean.Level.data._override 1 1
 V 3 u8 fap Lean.Level.Data.hasParam 1 2
 R 3
 M Lean.Expr 0
+P runtime_initialize_Lean_Expr
+P meta_initialize_Lean_Expr
+P initialize_Lean_Expr
 L Lean.instReprLiteral.repr._closed_3
 L Lean.instReprLiteral.repr._closed_4
 L Lean.instReprBinderInfo.repr._closed_0
@@ -7033,9 +7150,15 @@ E Lean.Expr.instantiateRevRange obj 4 1 1 obj 2 1 tobj 3 1 tobj 4 1 obj 1 standa
 E Lean.Expr.abstract obj 2 1 1 obj 2 1 obj 1 standard all lean_expr_abstract
 E Lean.Expr.abstractRange obj 3 1 1 obj 2 1 tobj 3 1 obj 1 standard all lean_expr_abstract_range
 M Lean.Util.FindExpr 0
+P runtime_initialize_Lean_Util_FindExpr
+P meta_initialize_Lean_Util_FindExpr
+P initialize_Lean_Util_FindExpr
 E Lean.Expr.findImpl? tobj 2 1 1 obj 2 1 obj 1 standard all lean_find_expr
 E Lean.Expr.findExtImpl? tobj 2 1 1 obj 2 1 obj 1 standard all lean_find_ext_expr
 M Lean.Util.Profile 0
+P runtime_initialize_Lean_Util_Profile
+P meta_initialize_Lean_Util_Profile
+P initialize_Lean_Util_Profile
 F _private.Lean.Util.Profile.0.Lean.initFn._closed_0._@.Lean.Util.Profile.2256275618._hygCtx._hyg.4 obj 0
 V 1 obj str profiler
 R 1
@@ -7160,8 +7283,14 @@ R 3
 X _private.Lean.Util.Profile.0.Lean.get_profiler lean_get_profiler
 N builtin Lean.profiler _private.Lean.Util.Profile.0.Lean.initFn._@.Lean.Util.Profile.2256275618._hygCtx._hyg.4
 M Lean.Util.ReplaceExpr 0
+P runtime_initialize_Lean_Util_ReplaceExpr
+P meta_initialize_Lean_Util_ReplaceExpr
+P initialize_Lean_Util_ReplaceExpr
 E Lean.Expr.replaceImpl obj 2 1 1 obj 2 1 obj 1 standard all lean_replace_expr
 M Lean.MetavarContext 0
+P runtime_initialize_Lean_MetavarContext
+P meta_initialize_Lean_MetavarContext
+P initialize_Lean_MetavarContext
 L Lean.PersistentHashMap.insertAux._at_.Lean.PersistentHashMap.insert._at_.Lean.assignLevelMVarExp.spec_0.spec_0._redArg._closed_0
 Q Lean.PersistentHashMap.insertAux._at_.Lean.PersistentHashMap.insert._at_.Lean.assignExp.spec_0.spec_0._redArg 5
 Q Lean.PersistentHashMap.insertAux._at_.Lean.PersistentHashMap.insert._at_.Lean.assignLevelMVarExp.spec_0.spec_0._redArg 5
@@ -7910,6 +8039,9 @@ X Lean.assignExp lean_assign_mvar
 E Lean.instantiateLevelMVarsImp obj 2 1 0 obj 2 0 tobj 1 standard all lean_instantiate_level_mvars
 E Lean.instantiateExprMVarsImp obj 2 1 0 obj 2 0 obj 1 standard all lean_instantiate_expr_mvars
 M Lean.Meta.DecLevel 0
+P runtime_initialize_Lean_Meta_DecLevel
+P meta_initialize_Lean_Meta_DecLevel
+P initialize_Lean_Meta_DecLevel
 F Lean.PersistentHashMap.findAtAux._at_.Lean.PersistentHashMap.findAux._at_.Lean.PersistentHashMap.find?._at_._private.Lean.Meta.DecLevel.0.Lean.Meta.decAux?.spec_0.spec_0.spec_2._redArg tobj 4 1 1 obj 2 1 obj 3 0 tobj 4 1 tobj
 V 5 tagged fap Array.size 2 _ 1
 V 6 u8 fap Nat.decLt 2 3 5
@@ -7978,6 +8110,9 @@ V 4 usize fap UInt64.toUSize 1 3
 V 5 tobj fap Lean.PersistentHashMap.findAux._at_.Lean.PersistentHashMap.find?._at_._private.Lean.Meta.DecLevel.0.Lean.Meta.decAux?.spec_0.spec_0._redArg 3 1 4 2
 R 5
 M Lean.Elab.App 0
+P runtime_initialize_Lean_Elab_App
+P meta_initialize_Lean_Elab_App
+P initialize_Lean_Elab_App
 F List.foldl._at_.Lean.Elab.Term.ElabElim.revertArgs.spec_4 obj 2 1 0 obj 2 0 tobj
 C tobj 2 tobj 2
 A List.nil 0 0 0 0
@@ -7992,6 +8127,9 @@ V 5 obj fap Lean.Expr.app._override 2 1 3
 V 6 obj fap List.foldl._at_.Lean.Elab.Term.ElabElim.revertArgs.spec_4 2 5 4
 R 6
 M Std.Time.Zoned.Database.PosixTz 0
+P runtime_initialize_Std_Time_Zoned_Database_PosixTz
+P meta_initialize_Std_Time_Zoned_Database_PosixTz
+P initialize_Std_Time_Zoned_Database_PosixTz
 F Option.instBEq.beq._at_._private.Std.Time.Zoned.Database.PosixTz.0.Std.Time.TimeZone.posixParseName.spec_0 u8 2 1 1 tobj 2 1 tobj
 C tobj 1 tobj 2
 A Option.none 0 0 0 0
@@ -8015,6 +8153,9 @@ V 9 u32 unbox 7
 V 10 u8 fap UInt32.decEq 2 8 9
 R 10
 M Lean.Elab.Tactic.AutoTry 0
+P runtime_initialize_Lean_Elab_Tactic_AutoTry
+P meta_initialize_Lean_Elab_Tactic_AutoTry
+P initialize_Lean_Elab_Tactic_AutoTry
 F Lean.PersistentHashMap.findAtAux._at_.Lean.PersistentHashMap.findAux._at_.Lean.PersistentHashMap.find?._at_._private.Lean.Elab.Tactic.AutoTry.0.Lean.Elab.Tactic.AutoTry.collectSuggestionsForGoal.spec_0.spec_0.spec_2._redArg tobj 4 1 1 obj 2 1 obj 3 0 tobj 4 1 tobj
 V 5 tagged fap Array.size 2 _ 1
 V 6 u8 fap Nat.decLt 2 3 5
@@ -8083,6 +8224,9 @@ V 4 usize fap UInt64.toUSize 1 3
 V 5 tobj fap Lean.PersistentHashMap.findAux._at_.Lean.PersistentHashMap.find?._at_._private.Lean.Elab.Tactic.AutoTry.0.Lean.Elab.Tactic.AutoTry.collectSuggestionsForGoal.spec_0.spec_0._redArg 3 1 4 2
 R 5
 M Lean.Elab.BuiltinCommand 0
+P runtime_initialize_Lean_Elab_BuiltinCommand
+P meta_initialize_Lean_Elab_BuiltinCommand
+P initialize_Lean_Elab_BuiltinCommand
 F List.foldl._at_.Lean.Elab.Command.elabVersion.spec_0 obj 2 1 0 obj 2 1 tobj
 C tobj 2 tobj 2
 A List.nil 0 0 0 0
@@ -8094,6 +8238,9 @@ V 5 obj fap String.append 2 1 3
 V 6 obj fap List.foldl._at_.Lean.Elab.Command.elabVersion.spec_0 2 5 4
 R 6
 M Lean.Meta.LevelDefEq 0
+P runtime_initialize_Lean_Meta_LevelDefEq
+P meta_initialize_Lean_Meta_LevelDefEq
+P initialize_Lean_Meta_LevelDefEq
 L Lean.PersistentHashMap.insertAux._at_.Lean.PersistentHashMap.insert._at_.Lean.assignLevelMVar._at_._private.Lean.Meta.LevelDefEq.0.Lean.Meta.solveSelfMax.spec_1.spec_1.spec_2._redArg._closed_0
 Q Lean.PersistentHashMap.insertAux._at_.Lean.PersistentHashMap.insert._at_.Lean.assignLevelMVar._at_._private.Lean.Meta.LevelDefEq.0.Lean.Meta.solveSelfMax.spec_1.spec_1.spec_2._redArg 5
 F Lean.PersistentHashMap.insertAtCollisionNodeAux._at_.Lean.PersistentHashMap.insertAtCollisionNode._at_.Lean.PersistentHashMap.insertAux._at_.Lean.PersistentHashMap.insert._at_.Lean.assignLevelMVar._at_._private.Lean.Meta.LevelDefEq.0.Lean.Meta.solveSelfMax.spec_1.spec_1.spec_2.spec_5.spec_6._redArg obj 4 1 0 obj 2 0 tobj 3 0 tobj 4 0 tobj
@@ -8347,6 +8494,9 @@ V 6 usize num 1
 V 7 obj fap Lean.PersistentHashMap.insertAux._at_.Lean.PersistentHashMap.insert._at_.Lean.assignLevelMVar._at_._private.Lean.Meta.LevelDefEq.0.Lean.Meta.solveSelfMax.spec_1.spec_1.spec_2._redArg 5 1 5 6 2 3
 R 7
 M Lean.Meta.ExprDefEq 0
+P runtime_initialize_Lean_Meta_ExprDefEq
+P meta_initialize_Lean_Meta_ExprDefEq
+P initialize_Lean_Meta_ExprDefEq
 L Lean.PersistentHashMap.insertAux._at_.Lean.PersistentHashMap.insert._at_.Lean.MVarId.assign._at_._private.Lean.Meta.ExprDefEq.0.Lean.Meta.checkTypesAndAssign.spec_0.spec_0.spec_2._redArg._closed_0
 Q Lean.PersistentHashMap.insertAux._at_.Lean.PersistentHashMap.insert._at_.Lean.MVarId.assign._at_._private.Lean.Meta.ExprDefEq.0.Lean.Meta.checkTypesAndAssign.spec_0.spec_0.spec_2._redArg 5
 F Lean.PersistentHashMap.insertAtCollisionNodeAux._at_.Lean.PersistentHashMap.insertAtCollisionNode._at_.Lean.PersistentHashMap.insertAux._at_.Lean.PersistentHashMap.insert._at_.Lean.MVarId.assign._at_._private.Lean.Meta.ExprDefEq.0.Lean.Meta.checkTypesAndAssign.spec_0.spec_0.spec_2.spec_7.spec_9._redArg obj 4 1 0 obj 2 0 tobj 3 0 tobj 4 0 tobj

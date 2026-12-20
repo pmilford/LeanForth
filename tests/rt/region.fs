@@ -1,0 +1,289 @@
+\ Unit tests of src/rt/region.fs (group 10 of the runtime): module files read as Lean reads them.
+\ Pinned Lean's answers to an empty file, a cut header and a wrong marker, version, flags or
+\ githash (tests/rt/region-lean.fs, made by tests/rt/region_fixture.py), its three parts of
+\ tests/rt/fixtures/RegionFixture.lean read whole (the module's base address and the parts'
+\ spacing checked, a big number turned back to GMP's layout byte for byte), and LeanForth's own
+\ refusals where Lean's reader has undefined behaviour: made regions of every kind, each
+\ malformed in one way. Run through scripts/with-scratch.sh (tests/support/scratch.fs).
+include ../support/tester.fs
+include ../support/checks.fs
+\ Test ALLOCATE and FILE-SIZE: the k-th allocation refused (refuse-at), memory handed back
+\ as an earlier use left it (dirty: every byte $FF), a stat refused or larger than the file.
+variable allocs  variable refuse-at  variable dirty
+: soiled ( u addr ior -- addr ior ) dup 0= dirty @ and if >r tuck swap $ff fill r> exit then
+  rot drop ;
+: allocate ( u -- addr ior ) 1 allocs +! allocs @ refuse-at @ = if drop 0 -1 exit then
+  dup allocate soiled ;
+variable stat-refused  variable stat-more
+: file-size ( fid -- ud ior ) stat-refused @ if drop 0 0 -514 exit then file-size
+  rot stat-more @ + -rot ;
+require ../../src/rt/region.fs
+include ../support/scratch.fs
+lf-rt order+ lf-rt-private order+ lf-rt-hooks order+
+
+\ IO.userError (constructor 18 of IO.Error), as a seed's export sets the hook.
+: user-error ( s -- e ) 18 ctor-1 ;
+' user-error is mk-io-user-error
+
+\ ---- Files: a scratch file written, the path read, the answer as Lean's text
+s" rt-region.olean" scratch-file 2constant scratch-a
+s" rt-region-none.olean" scratch-file 2constant scratch-none
+2variable path
+: put-file ( c-addr u name u' -- ) w/o create-file throw >r r@ write-file throw r> close-file throw ;
+: put ( c-addr u -- ) scratch-a put-file scratch-a path 2! ;
+: read-with ( c-addr u deps -- r ) >r mk-string dup r> compacted-region-read swap dec ;
+: read-alone ( c-addr u -- r ) mk-empty-array dup >r read-with r> dec ;
+\ The text of an error's userError; "ok" for a result read (its region freed).
+: region-done ( r -- ) io-result-take-value dup 1 ctor-get dup inc swap dec
+  compacted-region-free drop ;
+create pat 512 allot  variable pat#  create said 1024 allot  variable said#
+: pattern ( c-addr u -- ) [char] ' pat c! tuck pat 1+ swap move 1+ [char] ' over pat + c!
+  1+ pat# ! ;
+: said+ ( c-addr u -- ) tuck said said# @ + swap move said# +! ;
+\ The file's path in a text written F, as region-lean.fs writes Lean's.
+: with-f ( c-addr u -- c-addr' u' ) 0 said# ! 2dup pat pat# @ search 0= if 2drop exit then
+  2swap drop 2 pick over - said+ s" 'F'" said+ pat# @ /string said+ said said# @ ;
+: answer ( r -- c-addr u ) dup io-result-is-ok if region-done s" ok" exit then
+  io-result-get-error 0 ctor-get string-text with-f ;
+variable reader   \ ( -- r ) the read of the variant made
+: path-read ( -- r ) path 2@ read-alone ;
+' path-read reader !
+: lean-says ( c-addr u -- ) path 2@ pattern reader @ execute answer 2swap 2over compare
+  if type s" : LeanForth's answer, not pinned Lean's: " lf-test-fail then 2drop
+  ['] path-read reader ! ;
+
+\ ---- The variants of tests/rt/region-lean.fs, made of the fixture's main part
+s" tests/rt/fixtures/RegionFixture.olean" slurp-file 2constant main-part
+s" tests/rt/fixtures/RegionFixture.olean.server" slurp-file 2constant server-part
+s" tests/rt/fixtures/RegionFixture.olean.private" slurp-file 2constant private-part
+create copy 8192 allot
+: truncated ( n -- ) main-part drop swap put ;
+: patched ( off byte -- ) main-part copy swap move swap copy + c! copy main-part nip put ;
+: missing ( -- ) scratch-none 2dup delete-file drop path 2! ;
+: folder ( -- ) scratch-folder path 2! ;
+\ The three parts as readModuleDataPartsOfMod reads them: each with the earlier ones as its
+\ dependencies; the private part's result.
+s" tests/rt/fixtures/RegionFixture.olean" 2constant main-path
+s" tests/rt/fixtures/RegionFixture.olean.server" 2constant server-path
+s" tests/rt/fixtures/RegionFixture.olean.private" 2constant private-path
+: region-of ( r -- region ) io-result-get-value 1 ctor-get ;
+: deps+ ( deps r -- deps' ) region-of dup inc array-push ;
+: read-whole ( -- r ) main-path read-alone mk-empty-array swap deps+
+  server-path 2 pick read-with deps+ private-path rot read-with ;
+: whole ( -- ) main-path path 2! ['] read-whole reader ! ;
+include ./region-lean.fs
+
+\ ---- The real parts: the module's base address, the parts' spacing, the root
+: header-base ( c-addr u -- base ) drop hdr-base @ ;
+T{ 0 box s" RegionFixture" mk-string name-mk-str name-hash region-base main-part header-base = -> true }T
+T{ main-part header-base main-part nip part-base server-part header-base = -> true }T
+T{ server-part header-base server-part nip part-base private-part header-base = -> true }T
+T{ main-part header-base region-align 1- and -> 0 }T
+\ The main part read: a pair of its root and the region (constructor 0, five fields' worth).
+: main-read ( -- r ) main-path read-alone ;
+T{ main-read dup io-result-is-ok swap io-result-get-value dup ptr-tag swap 0 ctor-get ptr-tag
+   -> true 0 0 }T
+T{ main-read region-of dup 2 ctor-get-usize swap 3 ctor-get-usize -> main-part nip main-part
+   header-base }T
+\ bufferOffset: the root's offset in the file (its saved address less the base).
+T{ main-read region-of 4 ctor-get-usize main-part drop olean-header + @ main-part header-base -
+   = -> true }T
+T{ main-read region-of 5 cells ctor-get-uint8 -> 0 }T
+\ The server part alone: its root is in the main part, a dependency it was not given.
+T{ server-path read-alone answer 1 refusals texts-at search nip nip -> true }T
+\ The whole module read, then freed: the region's root made a scalar.
+T{ read-whole io-result-is-ok -> true }T
+
+\ ---- The walk with another action: each object counted; over the private part's bytes, as
+\ the file holds them, each big number turned to the runtime's layout and back to GMP's, and
+\ compared with the file's bytes (the private part holds the definitions' values, the big
+\ literal among them).
+create a-walk /walk allot
+variable objects  variable bigs  variable bigs-same  variable walk-buffer  2variable walk-file
+: count-field ( w addr -- w ) drop ;
+: file-bytes ( o -- c-addr ) walk-buffer @ - walk-file 2@ drop + ;
+: saved-limbs ( o -- p ) walk-buffer @ - walk-file 2@ header-base + /mpz + ;
+: gmp-same ( o -- ) dup mpz-from-gmp dup saved-limbs over mpz-to-gmp dup dup region-span
+  over file-bytes over compare 0= 1 and bigs-same +! drop ;
+: count-object ( w o -- w ) 1 objects +! dup ptr-tag tag-mpz = if 1 bigs +! gmp-same else drop
+  then ;
+: walk-prepare ( buffer -- ) dup walk-buffer ! a-walk /walk erase
+  dup objects-start + a-walk walk-next ! walk-file 2@ nip + a-walk walk-end !
+  ['] count-field a-walk walk-field-xt ! ['] count-object a-walk walk-object-xt !
+  0 objects ! 0 bigs ! 0 bigs-same ! ;
+: walked-to-end? ( w -- flag ) dup walk-next @ swap walk-end @ = ;
+\ The main part read (its pointers relocated), walked.
+T{ main-part walk-file 2! main-read region-of region-buffer walk-prepare a-walk region-walk
+   walked-to-end? objects @ 50 > bigs @ -> true true 0 }T
+\ The private part's bytes, as the file holds them, walked in a copy.
+T{ private-part copy swap move private-part walk-file 2! copy walk-prepare a-walk region-walk
+   walked-to-end? bigs @ 0> bigs @ bigs-same @ = -> true true true }T
+
+\ ---- Made regions: a header, the root's slot, then objects, each at a saved address
+$3c8b3000000 constant img-base
+create img 4096 allot  variable img#
+: img-reset ( -- ) img 4096 erase objects-start img# ! s" olean" img swap move
+  olean-version img hdr-version c! olean-flags img hdr-flags c!
+  lean-githash img hdr-githash swap move img-base img hdr-base ! ;
+: saved ( -- p ) img hdr-base @ img# @ + ;
+: cell, ( x -- ) img img# @ + ! cell img# +! ;
+: root! ( p -- ) img olean-header + ! ;
+: hdr ( tag other cs -- x ) 32 lshift swap 48 lshift or swap 56 lshift or ;
+: obj ( tag other cs -- p ) saved >r hdr cell, r> ;
+: raw, ( c-addr u extra -- ) >r tuck img img# @ + swap move r> + img# +!
+  img# @ aligned img# ! ;
+: leaf, ( -- p ) 0 0 8 obj ;
+: ctor-start ( tag n -- p ) dup cells cell+ obj ;
+: str-obj, ( c-addr u -- p ) tag-string 0 1 obj >r dup 1+ dup cell, cell, dup cell, 1 raw, r> ;
+: sbytes, ( c-addr u -- p ) tag-sarray 1 1 obj >r dup cell, dup cell, 0 raw, r> ;
+: array, ( p1 p2 -- p ) tag-array 0 1 obj >r 2 cell, 2 cell, swap cell, cell, r> ;
+: gmp-cell ( alloc size -- x ) $ffffffff and 32 lshift swap $ffffffff and or ;
+: big, ( l0 l1 size -- p ) tag-mpz 0 1 obj >r 2 swap gmp-cell cell, r@ /mpz + cell,
+  swap cell, cell, r> ;
+: one-field, ( p tag -- p' ) 0 1 obj >r cell, r> ;
+: thunk, ( p -- p' ) tag-thunk 0 1 obj >r cell, 0 cell, r> ;
+: task, ( p -- p' ) tag-task 0 1 obj >r cell, 0 cell, r> ;
+: img-read ( -- r ) img img# @ put path-read ;
+\ A made region's root: the read's value's field 0.
+: img-root ( -- o ) img-read io-result-get-value 0 ctor-get ;
+\ LeanForth's refusal k: the answer is "failed to read 'F': " and refusal k's text.
+create want 512 allot  variable want#
+: want+ ( c-addr u -- ) tuck want want# @ + swap move want# +! ;
+: refused-with ( k -- c-addr u ) 0 want# ! s" failed to read 'F': " want+ refusals texts-at
+  want+ want want# @ ;
+: answer-refused? ( r k -- flag ) >r answer r> refused-with compare 0= ;
+: refused? ( k -- flag ) img-read swap answer-refused? ;
+scratch-a pattern
+
+\ Every kind a version 2 file holds, relocated: a root of nine fields.
+0 value s1  0 value b1  0 value n1  0 value n2  0 value t1  0 value task1  0 value r1  0 value p1
+0 value a1
+: all-kinds ( -- ) img-reset s" hi" str-obj, to s1  s" abc" sbytes, to b1  5 7 2 big, to n1
+  9 1 -2 big, to n2  leaf, thunk, to t1  leaf, task, to task1  leaf, tag-ref one-field, to r1
+  leaf, tag-promise one-field, to p1  s1 b1 array, to a1
+  3 9 ctor-start root!  s1 cell, b1 cell, n1 cell, n2 cell, t1 cell, task1 cell, r1 cell, p1 cell,
+  a1 cell, ;
+: field# ( i -- x ) img-root swap ctor-get ;
+T{ all-kinds img-root dup ptr-tag swap ctor-num-objs -> 3 9 }T
+T{ all-kinds 0 field# string-text s" hi" compare -> 0 }T
+T{ all-kinds 1 field# dup sarray-elem-size swap sarray-cptr 3 s" abc" compare -> 1 0 }T
+T{ all-kinds 2 field# dup mpz-sign @ over mpz-count @ rot /mpz + 2@ -> 1 2 7 5 }T
+T{ all-kinds 3 field# dup mpz-sign @ swap mpz-count @ -> -1 2 }T
+T{ all-kinds 4 field# dup thunk-m-value @ ptr-tag swap thunk-m-closure @ -> 0 0 }T
+T{ all-kinds 5 field# task-m-value @ ptr-tag -> 0 }T
+T{ all-kinds 6 field# ref-m-value @ ptr-tag -> 0 }T
+T{ all-kinds 7 field# promise-m-result @ ptr-tag -> 0 }T
+T{ all-kinds 8 field# dup array-size swap 0 array-get-core string-text s" hi" compare -> 2 0 }T
+\ The pointers are the objects' addresses in the buffer read; the region's offsets saved.
+: read-pair ( -- pair region ) img-read io-result-get-value dup 1 ctor-get ;
+T{ all-kinds read-pair region-buffer swap 0 ctor-get 0 ctor-get swap - s1 img-base - = -> true }T
+T{ all-kinds img-read region-of 2 ctor-get-usize -> img# @ }T
+
+\ Kinds no module file holds, and code: refused.
+\ An object of a refused kind, with room for its fixed part: the kind is what is refused.
+: lone ( tag other cs -- ) img-reset obj root! 0 cell, 0 cell, 0 cell, 0 cell, ;
+T{ tag-closure 0 1 lone 4 refused? -> true }T
+T{ tag-external 0 1 lone 2 refused? -> true }T
+T{ tag-struct-array 0 1 lone 2 refused? -> true }T
+T{ tag-reserved 0 1 lone 2 refused? -> true }T
+T{ img-reset tag-thunk 0 1 obj root! 1 cell, 8 cell, 4 refused? -> true }T
+T{ img-reset tag-task 0 1 obj root! 1 cell, 8 cell, 4 refused? -> true }T
+\ Sizes that do not hold their fields.
+T{ img-reset 0 2 8 obj root! 3 refused? -> true }T
+T{ img-reset tag-array 0 1 obj root! 3 cell, 2 cell, 1 cell, 1 cell, 3 refused? -> true }T
+T{ img-reset tag-sarray 0 1 obj root! 1 cell, 1 cell, 0 cell, 3 refused? -> true }T
+T{ img-reset tag-string 0 1 obj root! 2 cell, 2 cell, 2 cell, s" hi" 0 raw, 3 refused? -> true }T
+T{ img-reset tag-string 0 1 obj root! 0 cell, 0 cell, 0 cell, 3 refused? -> true }T
+\ Big numbers not in GMP's layout: no limbs, the limbs elsewhere, a top limb 0.
+T{ img-reset 5 7 0 big, root! 5 refused? -> true }T
+T{ img-reset tag-mpz 0 1 obj root! 1 1 gmp-cell cell, img-base cell, 5 cell, 5 refused? -> true }T
+T{ img-reset 5 0 2 big, root! 5 refused? -> true }T
+\ Pointers out of place: forward, into an object, not aligned, one past the end, outside.
+: points ( p -- ) 0 1 ctor-start root! cell, ;
+T{ img-reset saved 16 + points leaf, drop 1 refused? -> true }T
+T{ img-reset s" hi" str-obj, 8 + points 1 refused? -> true }T
+T{ img-reset leaf, 4 + points 1 refused? -> true }T
+T{ img-reset saved 16 + points 1 refused? -> true }T
+T{ img-reset img-base 8 - points 1 refused? -> true }T
+\ The root: a scalar, or not at an object; a file that ends after the root's slot.
+T{ img-reset 1 root! leaf, drop 6 refused? -> true }T
+T{ img-reset leaf, 8 + root! 1 refused? -> true }T
+T{ img-reset olean-header 2 + img# ! 6 refused? -> true }T
+\ An object cut by the file's end: its header, its fields; a count past every file.
+T{ img-reset 0 0 64 obj root! 0 refused? -> true }T
+T{ img-reset 4 img# +! 0 refused? -> true }T
+T{ img-reset tag-array 0 1 obj root! 1 cell, 1 48 lshift cell, 0 refused? -> true }T
+\ Capacities whose bytes wrap a cell (2^61 cells, 2^64-1 bytes, 2^61 8-byte elements):
+\ refused before the product is formed, never read as a small object (review tr-5a M1).
+T{ img-reset tag-array 0 1 obj root! 0 cell, 1 61 lshift cell, 0 refused? -> true }T
+T{ img-reset tag-array 0 1 obj root! 0 cell, 1 61 lshift 1+ cell, 0 refused? -> true }T
+T{ img-reset tag-string 0 1 obj root! 1 cell, -1 cell, 1 cell, 0 refused? -> true }T
+T{ img-reset tag-sarray 8 1 obj root! 0 cell, 1 61 lshift cell, 0 refused? -> true }T
+T{ img-reset tag-sarray 127 1 obj root! 0 cell, 1 48 lshift 1- cell, 0 refused? -> true }T
+\ m_other 128: the linear mark's bit alone (externs.fs), an element size of 0.
+T{ img-reset tag-sarray 128 1 obj root! 1 cell, 1 cell, 3 refused? -> true }T
+\ The review's other probes: a scalar array's size above its capacity, constructor sizes
+\ below their fields, a big number of size -2^31 and one whose limb is 0, a string whose
+\ NUL the file's end cuts, a thunk of the pointer 0.
+T{ img-reset tag-sarray 1 1 obj root! 2 cell, 1 cell, 0 cell, 3 refused? -> true }T
+T{ img-reset 0 1 4 obj root! 0 cell, 3 refused? -> true }T
+T{ img-reset 0 1 9 obj root! 0 cell, 3 refused? -> true }T
+T{ img-reset 0 255 8 obj root! 3 refused? -> true }T
+T{ img-reset 1 1 -2147483648 big, root! 0 refused? -> true }T
+T{ img-reset 0 0 -1 big, root! 5 refused? -> true }T
+T{ img-reset s" hi" str-obj, root! img# @ 6 - img# ! 0 refused? -> true }T
+T{ img-reset 0 thunk, root! 1 refused? -> true }T
+\ Pointers to the header (offsets 0 and 80), to the root's slot, and to the object itself
+\ (a cycle: its fields are relocated before it is marked).
+T{ img-reset img-base points 1 refused? -> true }T
+T{ img-reset img-base 80 + points 1 refused? -> true }T
+T{ img-reset img-base olean-header + points 1 refused? -> true }T
+T{ img-reset 0 1 ctor-start dup root! cell, 1 refused? -> true }T
+\ A reference count (review tr-5a H1): Lean's compactor writes every object persistent
+\ (count 0); a counted one, read, would be freed inside the buffer when released.
+: counted ( p rc -- p ) over img hdr-base @ - img + +! ;
+T{ img-reset leaf, 1 counted root! 10 refused? -> true }T
+T{ img-reset leaf, $ffffffff counted root! 10 refused? -> true }T
+T{ img-reset leaf, 1 counted points 10 refused? -> true }T
+T{ img-reset s" hi" str-obj, 2 counted root! 10 refused? -> true }T
+\ Memory handed back dirty (review tr-5a M2): the object map is cleared before the walk, so a
+\ pointer into an object is still refused, and a well-formed region still reads.
+T{ true dirty ! img-reset s" hi" str-obj, 8 + points 1 refused? false dirty ! -> true }T
+T{ true dirty ! all-kinds img-root ptr-tag false dirty ! -> 3 }T
+\ Version 3 (closures as code addresses): refused, as LeanForth's runtime holds no code pointer.
+T{ img-reset leaf, root! 3 img hdr-version c! 9 refused? -> true }T
+\ The fixture with another base address (64 KiB on): every pointer outside its range.
+T{ 82 main-part drop 82 + c@ 1+ patched path-read 1 answer-refused? -> true }T
+
+\ ---- Dependencies: a second part pointing into the first, as a server part does
+s" rt-region-b.olean" scratch-file 2constant scratch-b
+0 value leaf-a
+: part-a ( -- r ) img-reset leaf, dup to leaf-a root! img img# @ scratch-b put-file
+  scratch-b read-alone ;
+: part-b ( img-base -- ) img-reset img hdr-base ! ;
+: read-b ( r-a -- r ) mk-empty-array swap deps+ img img# @ put path 2@ rot read-with ;
+T{ part-a img-base img# @ part-base part-b leaf-a points read-b dup io-result-is-ok swap
+   io-result-get-value 0 ctor-get 0 ctor-get ptr-tag -> true 0 }T
+T{ part-a img-base img# @ part-base part-b leaf-a 8 + points read-b 1 answer-refused? -> true }T
+\ A part whose range is its dependency's: Lean's two overlap texts.
+T{ part-a img-base part-b leaf-a points read-b 8 answer-refused? -> true }T
+: two-a ( -- deps ) part-a part-a mk-empty-array swap deps+ swap deps+ ;
+T{ two-a img-reset img-base 2 * img hdr-base ! leaf, root! img img# @ put path 2@ rot read-with
+   7 answer-refused? -> true }T
+
+\ ---- The file's system errors: a stat refused; an allocation refused, each in turn.
+T{ main-path pattern true stat-refused ! main-path read-alone answer false stat-refused !
+   s" failed to stat file 'F': No such file or directory" compare -> 0 }T
+\ A file that is shorter than its stat said when read (it shrank): Lean's short read.
+T{ main-path pattern 8 stat-more ! main-path read-alone answer 0 stat-more !
+   s" failed to read file 'F'" compare -> 0 }T
+: sweep-read ( k -- code ) 0 allocs ! refuse-at ! ['] main-read catch dup 0= if nip then
+  0 refuse-at ! ;
+variable sweep-bad
+\ The first allocation that may go ahead; each refused before it ended in Lean's panic.
+: sweep ( -- k ) 0 sweep-bad ! 0 begin 1+ dup sweep-read ?dup while
+  rt-internal-panic <> 1 and sweep-bad +! repeat ;
+.( the INTERNAL PANIC lines that follow on stderr are expected) cr
+T{ sweep 3 > sweep-bad @ -> true 0 }T
+cr .( src/rt/region.fs: all tests passed) cr
+bye

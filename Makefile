@@ -791,18 +791,26 @@ test-il-lean:
 # seed of tests/il/fixtures dumped again by pinned Lean into a scratch folder, compared byte for byte.
 test-il-seed-fresh:
 	$(RUN) python3 tests/il/seed-fresh.py $(LEAN) run init-fail init-error sync options tasks init-imports \
-	  frontend
+	  frontend import
 
 # Lean's front end (tests/il/fixtures/Frontend.lean: Lean.Elab.runFrontend on `prelude` and
 # `#check Type`, part P3c) on the seeds of Init, Std and Lean in SEED=DIR, its own seed on top,
 # against `lean --run` of the file: each case one run of about 20 s and 2.1 GiB, two at a time.
 test-il-frontend:
 	@if [ -z "$(SEED)" ]; then echo "test-il-frontend: skipped: no SEED=DIR, the folder of init.seed, std.seed and lean.seed (docs/development/SEED.md)"; \
-	else GFORTH=$(GFORTH) $(RUN) python3 tests/il/run-fixtures.py --expected tests/il/fixtures/frontend.expected --seed-dir $(SEED) --jobs 2; fi
+	else GFORTH=$(GFORTH) $(RUN) python3 tests/il/run-fixtures.py --expected tests/il/fixtures/frontend.expected --seed-dir $(SEED) --lean-path "$$($(LEAN) --print-prefix)/lib/lean" --jobs 2; fi
 
-.PHONY: test-il test-il-run-e2e test-il-init test-il-lean test-il-frontend test-il-seed-fresh
+# Slice 5a: Lean's importModules of Init, with and without its extensions, and of Std, run on the
+# seeds; the module files are pinned Lean's own (--lean-path, the toolchain's lib/lean), the counts
+# (modules, constants, each extension's entries) against lean --run's (tests/il/fixtures/Import.lean).
+# About 20-30 s and 2.6-2.9 GB a case on gforth-fast (docs/development/MODULE_FILES.md).
+test-il-import:
+	@if [ -z "$(SEED)" ]; then echo "test-il-import: skipped: no SEED=DIR, the folder of init.seed, std.seed and lean.seed (docs/development/SEED.md)"; \
+	else GFORTH=$(GFORTH) $(RUN) python3 tests/il/run-fixtures.py --expected tests/il/fixtures/import.expected --seed-dir $(SEED) --lean-path "$$($(LEAN) --print-prefix)/lib/lean" --jobs 2; fi
+
+.PHONY: test-il test-il-run-e2e test-il-init test-il-lean test-il-frontend test-il-import test-il-seed-fresh
 test: test-il test-il-run-e2e
-test-differential: test-il-init test-il-lean test-il-frontend test-il-seed-fresh
+test-differential: test-il-init test-il-lean test-il-frontend test-il-import test-il-seed-fresh
 
 # Program track, phase 2 (docs/programming/PROGRAM_IR.md and PROGRAM_RECEIPTS.md):
 # the receipt schema and its examples, the IR reader, and the copies of the
@@ -1116,6 +1124,8 @@ test-rt:
 	$(RUN) $(GFORTH) tests/rt/facts.fs
 	$(RUN) $(GFORTH) tests/rt/sync.fs
 	$(RUN) $(GFORTH) tests/rt/tasks.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/rt/region.fs
+	$(RUN) $(GFORTH) tests/rt/interp.fs
 
 # io-exit's process exit status (lean_io_exit): Gforth ends with 3. End to end, as the run of a
 # whole process, so that make cover does not count its status 3 as a failed unit test.
@@ -1129,6 +1139,7 @@ reference-rt:
 	$(RUN) python3 tests/rt/lean_values.py --check $(LEAN)
 	$(RUN) python3 tests/rt/externs_values.py --check $(LEAN)
 	$(RUN) python3 tests/rt/facts_values.py --check $(LEAN)
+	$(RUN) python3 tests/rt/region_fixture.py --check $(LEAN)
 
 .PHONY: test-rt test-rt-exit reference-rt
 test-differential: reference-rt

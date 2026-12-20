@@ -52,6 +52,11 @@ T{ 2 1 fb' >= execute 1 2 fb' >= execute 1 2 fb' <= execute 2 1 fb' <= execute
 T{ 0 fb' 0<= execute 1 fb' 0<= execute -1 fb' 0>= execute 0 fb' 0>= execute
    -> true false false true }T
 T{ 1 2 3 fb' -rot execute -> 3 1 2 }T
+\ toupper: the letters a to z made capitals, every other character kept (region.fs's errno text)
+T{ char a fb' toupper execute char z fb' toupper execute char A fb' toupper execute
+   -> char a toupper char z toupper char A toupper }T
+T{ char ` fb' toupper execute char { fb' toupper execute char : fb' toupper execute
+   -> char ` char { char : }T
 T{ 1 2 3 4 3 fb' ndrop execute 5 0 fb' ndrop execute -> 1 5 }T
 T{ 1 2 fb' noop execute -> 1 2 }T
 T{ fb' max-n execute fb' cell execute -> max-n cell }T
@@ -1450,6 +1455,10 @@ T{ $04030201 le-a u32-le! le-a c@ le-a 1 chars + c@ le-a 2 chars + c@ le-a 3 cha
    -> 1 2 3 4 }T
 T{ le-a u32-le@ -> $04030201 }T
 T{ $FFFFFFFF le-a u32-le! le-a u32-le@ -> u32-mask }T
+\ s32-le@: the sign bit read as the sign (a module file's int32), at both ends and 0
+T{ le-a s32-le@ -> -1 }T
+T{ $80000000 le-a u32-le! le-a s32-le@ $7FFFFFFF le-a u32-le! le-a s32-le@ -> -2147483648 2147483647 }T
+T{ 0 le-a u32-le! le-a s32-le@ 1 le-a u32-le! le-a s32-le@ -> 0 1 }T
 T{ le-src le-a 8 u32s>le  le-src le-b 8 u32s>le-fields  le-a 32 le-b 32 compare -> 0 }T
 T{ le-a le-back 8 le>u32s  le-back 8 u32s le-src 8 u32s compare -> 0 }T
 T{ le-b le-back 8 le>u32s-fields  le-back 8 u32s le-src 8 u32s compare -> 0 }T

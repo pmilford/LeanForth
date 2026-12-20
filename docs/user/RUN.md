@@ -32,9 +32,22 @@ $ bin/leanforth run --seed tests/il/fixtures/run.seed splitSum '(3, 4)'
 ## Usage
 
 ```
-bin/leanforth run [--seed FILE]... [--no-init] [--stats] [--missing] [--verbose] [--keep-going] [--trace-stop]
-    [NAME ARG...]
+bin/leanforth run [--lean-path DIR] [--seed FILE]... [--no-init] [--stats] [--missing] [--verbose]
+    [--keep-going] [--trace-stop] [NAME ARG...]
 ```
+
+- `--lean-path DIR` (slice 5a) puts DIR first in `LEAN_PATH`, where Lean's own
+  `importModules`, run as Forth words, finds the module files (`.olean`) of an `import`:
+  for `import Init`, pinned Lean's own, the folder `lib/lean` of the toolchain (`lean
+  --print-prefix` prints the toolchain's folder). There is no default folder; without the
+  option, `LEAN_PATH` as set is used. A `--lean-path` without DIR is a malformed command
+  line (status 4). The launcher handles it among the leading options
+  ([MODULE_FILES.md](../development/MODULE_FILES.md)). An import needs seeds that record
+  every module initialiser the program holds (the library seeds do); a seed dumped with
+  `--reached` keeps only some of them and marks the module as cut, so the import of such a
+  module's file stops with status 5 and `leanforth: the seed cut the initialisers of
+  SYMBOL (a --reached seed); a module file's import needs them` on standard error, rather
+  than skip or repeat that module's `[init]` declarations.
 
 - `--seed FILE` loads a seed file; several are loaded in the order given (the seeds of
   Init, Std and Lean: `--seed init.seed --seed std.seed --seed lean.seed`). Every
@@ -124,6 +137,19 @@ no later initialiser runs; a constant that failed holds no value, so nothing may
   initialisation. Without SEED it says it skipped: the seeds are made, not committed
   (`docs/development/SEED.md`). On 2026-12-19: 458 of 458 agree, in 158 s at three runs
   at a time.
+- `make test-il-import SEED=DIR` (slice 5a) runs Lean's `importModules` of Init (without
+  and with its extensions) and of Std on the seeds, with pinned Lean's module files
+  (`--lean-path`), and compares the counts (modules, constants, each extension's entries)
+  with `lean --run`'s: on 2026-12-19, 3 of 3 agree (Init: 653 modules, 65,972 constants,
+  407,664 entries of 114 extensions), in 60 s at two runs at a time.
+- `make test-il-frontend SEED=DIR` runs Lean's front end (`Lean.Elab.runFrontend`) on 15
+  inputs against `lean --run`: four with `prelude`, and eleven that `import Init`. On
+  2026-12-19, 11 agree (`#check Type`, `#check Nat`, `#check Nat.add_comm`, `#check (by simp
+  : 2 + 2 = 4)`, `#check` of a lambda and of a proposition, `#print Nat.add`, `#reduce 2 +
+  2`, ...); 4 stop, exit 5, at the kernel's `add-decl` (`runtime word not yet written:
+  elab-add-decl`): `#eval 2 + 2`, `example : 2 + 2 = 4 := by decide`, `theorem two : 2 + 2
+  = 4 := rfl` and a `def` with `#eval`. Those four do not work yet: every declaration and
+  every `#eval` goes through `add-decl`, the kernel's work of another slice.
 
 ## Sizes and speed
 
@@ -148,7 +174,7 @@ had run before their registration), the build's facts (`src/rt/facts.fs`), the l
 promises of one thread (`src/rt/sync.fs`) and the option overrides
 (`src/bridge/options.fs`) were what the earlier stops needed. 204 runtime words are still
 not written (`--missing`); no initialiser calls them: LLVM's and libuv's functions, the
-kernel's and the elaborator's C++, the compacted regions and the like
+kernel's and the elaborator's C++ and the like
 ([RUNTIME.md](../development/RUNTIME.md#not-here-yet)).
 
 The programs of `tests/il/bench/Bench.lean`, timed by `python3 scripts/il_bench.py
@@ -208,9 +234,10 @@ Forth, 7 to 14 times the native time.
   `String.toList`) cannot be NAME: `run` stops with "the declaration did not compile"
   (exit 5). It works when a compiled function calls it (`UInt64.pow` does).
 - With `lean.seed`, a function that reaches Lean's kernel or elaborator in C++
-  (`kernel-check`, `add-decl`, `eval-const`, ...), the compacted regions of `.olean`
-  files or LLVM stops with "runtime word not yet written" (exit 5); its initialisation
-  itself completes.
+  (`kernel-check`, `add-decl`, ...) or LLVM stops with "runtime word not yet written"
+  (exit 5); its initialisation itself completes. Code that `eval-const` would hand to
+  Lean's IR interpreter (a constant the seeds did not compile) stops too: LeanForth has
+  no IR interpreter. `.olean` files are read (slice 5a, `--lean-path`).
 - The runtime has one thread: a lock it holds, a condition variable's wait, a promise
   never resolved and `IO.Promise.new` in an initialiser are internal panics (exit 5),
   where Lean's threads would wait or Lean refuses ([RUNTIME.md](../development/RUNTIME.md)).
@@ -260,12 +287,10 @@ Forth, 7 to 14 times the native time.
     reached from `Lean.Elab.runFrontend` through `SnapshotTree.runAndReport`, the task of
     `Lean.Core.wrapAsyncAsSnapshot`, `Lean.addDeclCore`'s `doAdd` and
     `Lean.Environment.addDeclAux`;
-  - a file that imports (`#check Nat`, which needs `import Init`) stops at
-    `compacted-region-read` (reading an `.olean`, Lean's compacted regions), reached from
-    `Lean.Elab.runFrontend` through `SnapshotTree.runAndReport`, the header task of
-    `Lean.Language.Lean.process`, `Lean.Elab.processHeaderCore`, `Lean.importModules` and
-    `importModulesCore` to `readModuleDataPartsOfMod` (`frontendImports 2`, with
-    `LEAN_PATH` the toolchain's `lib/lean`).
+  - a file that imports (`#check Nat`, which needs `import Init`) stopped at
+    `compacted-region-read` (reading an `.olean`) until slice 5a, then at
+    `run-mod-init-core` and `eval-const`; all three are written now, and such files run
+    with `--lean-path` (above: 7 of 11 inputs agree, 4 stop at `elab-add-decl`).
 - Results print on one line; Lean breaks values longer than 120 columns over lines.
 - A String inside a list may not contain a comma or a bracket; escapes in quoted Strings
   are not read.

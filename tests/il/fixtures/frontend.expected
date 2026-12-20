@@ -10,3 +10,36 @@ want "fun α a => a : (α : Type) → α → α\n\"ok\""
 case frontend	6
 seeds init std lean tests/il/fixtures/frontend.seed
 want "Type 3 → Prop : Type 4\n\"ok\""
+case frontendImports	2
+seeds init std lean tests/il/fixtures/frontend.seed
+want "Nat : Type\n\"ok\""
+case frontendImports	7
+seeds init std lean tests/il/fixtures/frontend.seed
+want "Nat.add_comm (n m : Nat) : n + m = m + n\n\"ok\""
+case frontendImports	8
+seeds init std lean tests/il/fixtures/frontend.seed
+want "4\n\"ok\""
+case frontendImports	9
+seeds init std lean tests/il/fixtures/frontend.seed
+want "of_eq_true (eq_self 4) : 4 = 4\n\"ok\""
+case frontendImports	10
+seeds init std lean tests/il/fixtures/frontend.seed
+want "\"ok\""
+case frontendImports	11
+seeds init std lean tests/il/fixtures/frontend.seed
+want "\"ok\""
+case frontendImports	12
+seeds init std lean tests/il/fixtures/frontend.seed
+want "3\n\"ok\""
+case frontendImports	13
+seeds init std lean tests/il/fixtures/frontend.seed
+want "fun x => x + 1 : Nat → Nat\n\"ok\""
+case frontendImports	14
+seeds init std lean tests/il/fixtures/frontend.seed
+want "@[instance_reducible] protected def Nat.add : Nat → Nat → Nat :=\nfun x x_1 => Nat.brecOn (motive := fun x => Nat → Nat) x_1 Nat.add._f x\n\"ok\""
+case frontendImports	15
+seeds init std lean tests/il/fixtures/frontend.seed
+want "4\n\"ok\""
+case frontendImports	16
+seeds init std lean tests/il/fixtures/frontend.seed
+want "∀ (n : Nat), n + 0 = n : Prop\n\"ok\""

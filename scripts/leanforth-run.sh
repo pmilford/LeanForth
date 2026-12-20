@@ -136,11 +136,25 @@ export LEANFORTH_COMMIT=$commit LEANFORTH_MODIFIED=$modified
 # and data, return and locals stacks for deep recursion (the frames are on the
 # locals stack; the bridge's walks recurse natively, as Lean's C++ does, to about
 # 2-3 million levels with these, docs/development/BRIDGE.md "Recursion").
-# Its status is the CLI's: 0, 2 to 5.
+# Its status is the CLI's: 0, 2 to 5. Among the leading options, --lean-path DIR (slice
+# 5a; docs/user/RUN.md) is the launcher's own: DIR goes first in LEAN_PATH, where Lean's
+# importModules, run as Forth words, finds module files (.olean); there is no default
+# folder. A --lean-path without DIR is a malformed command line (status 4).
 if [ "${1:-}" = run ]; then
   shift
+  lf_args=()
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --lean-path)
+        [ $# -ge 2 ] || { printf 'leanforth run: --lean-path needs a folder\n' >&2; exit 4; }
+        LEAN_PATH=$2${LEAN_PATH:+:$LEAN_PATH}; export LEAN_PATH; shift 2 ;;
+      --seed) lf_args+=("$1"); shift; [ $# -gt 0 ] && { lf_args+=("$1"); shift; } ;;
+      --*) lf_args+=("$1"); shift ;;
+      *) break ;;
+    esac
+  done
   "$GFORTH" -m 1G -d 64M -r 128M -l 64M "$root/src/load/run.fs" \
-    -e "il-run 100 + (bye)" "$@" </dev/null
+    -e "il-run 100 + (bye)" "${lf_args[@]}" "$@" </dev/null
   status=$?
   case $status in
     10[0-5]) exit $((status - 100)) ;;

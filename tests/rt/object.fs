@@ -38,6 +38,9 @@ T{ tag-sarray 4 /sarray 12 + alloc-object 3 over sarray-m-capacity ! object-byte
 T{ tag-string 0 /string-object 9 + alloc-object 9 over string-m-capacity ! object-byte-size
    -> /string-object 9 + }T
 T{ tag-thunk 0 /thunk alloc-small object-byte-size -> /thunk }T
+\ An object of no size-by-kind kind whose m_cs_sz is 0 (allocated big): by its kind too.
+T{ tag-mpz 0 /mpz 3 cells + alloc-object 3 over mpz-count ! dup cs-sz swap object-byte-size
+   -> 0 /mpz 3 cells + }T
 \ inc and dec: scalars are left alone, persistent objects are never counted.
 T{ 5 box inc 5 box dec 5 box 3 inc-n -> }T
 T{ 0 0 ctor dup inc dup inc dup rc@ swap dup dec dup dec dec -> 3 }T
