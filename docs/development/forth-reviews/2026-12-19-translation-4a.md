@@ -221,8 +221,8 @@ An AI review does not replace the human review gate.
 
 ## Fix round (implementer, 2026-12-19; the fix commits read by the coordinator, not re-reviewed)
 
-Commit `ee41c3a5` (source, unit tests, faults) and the commit after it (KernelCalls, documentation,
-this record):
+Commits `ee41c3a5` (source, unit tests, faults), `53dedf0a` (a test of L2's own-slot case) and
+`616a6d7f` (KernelCalls, documentation, this record):
 - H1: tests/bridge/add-decl.fs pins every field the object writer gives with a value a wrong field
   changes (a natVal of 1180591620717411303424; a strVal with `"`, `\n`, `\\`, `\u0000` and UTF-8
   text; `"levelParams":[2,3]`; `"us":[0,4]`; `"succ":1`; `"bvar":1`; `instImplicit`; a let with
