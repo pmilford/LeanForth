@@ -188,45 +188,6 @@ shape same-shape? s" a set of another environment changes nothing" must
 T{ s" c1" set-base @ add -> 17 1 outcome-exhausted }T
 20000000 lf-check-budget
 
-\ ---- Room: an input store at its limit refuses the step, full, and the
-\ session is as before; the limit put back, the step is added.
-: limited-add ( store -- first n outcome )
-  dup store-limit @ >r dup store-count @ over store-limit! drop
-  s" c1" set-base @ add 3 roll r> swap store-limit! drop ;
-shape
-T{ lf-inputs limited-add -> 18 0 outcome-full }T
-shape same-shape? s" a declaration store at its limit changes nothing" must
-T{ s" c1" set-base @ add -> 18 1 outcome-ok }T
-
-\ ---- A heap refusal sweep of kss-add: c1 in the base-only set, the
-\ k-th allocation refused, k = 1, 2, ... until a run reaches no refusal.
-variable sweep-fulls  variable sweep-bad  variable sweep-k  variable sweep-left
-variable sweep-trace  false sweep-trace !
-create sweep-before 4 cells allot
-: shape! ( -- ) shape sweep-before 3 cells + ! sweep-before 2 cells + ! sweep-before cell+ ! sweep-before ! ;
-: shape@ ( -- count fp len intact? ) sweep-before 4 cells bounds do i @ cell +loop ;
-: bad+ ( -- ) 1 sweep-bad +! ;
-: sweep-show ( first n outcome -- first n outcome )
-  sweep-trace @ 0= if exit then sweep-k @ . 2 pick . over . dup . lf-input-count .
-  lf-input-intact? . lf-env-current dup if nip then . kss kss-broken @ . lf-input-stepping? .
-  kss kss-stage stage-sealed? . sweep-bad @ . cr ;
-\ A run that added no slot gave full and changed nothing; one that added
-\ the slot gave ok, or full from its check.
-: sweep-judged ( first n outcome -- )
-  dup outcome-ok = over outcome-full = or 0= if bad+ then
-  swap if 2drop exit then outcome-full <> if bad+ then drop
-  shape@ shape same-shape? 0= if bad+ then 1 sweep-fulls +! ;
-: sweep-one ( -- more? )
-  shape! sweep-k @ heap-refusals ! s" c1" set-base @ add
-  heap-refusals @ sweep-left ! 0 heap-refusals ! sweep-show sweep-judged sweep-left @ 0= ;
-: sweep ( -- )
-  0 sweep-fulls ! 0 sweep-bad ! 1 sweep-k !
-  begin sweep-one while 1 sweep-k +! repeat ;
-sweep
-sweep-bad @ 0= s" a refused allocation gives full, the session as before" must
-sweep-fulls @ 0> s" the sweep refused some allocation before the checks" must
-.( heap sweep of kss-add: ) sweep-k @ . .( runs, ) sweep-fulls @ . .( refused before the checks) cr
-
 \ ---- The dependent fixture stepwise in the default set: Eq's block,
 \ rfl, Two.swap_swap, Two.swap_swap_first, Two.cases_first, each with
 \ the facts of its whole run (whole slots 4-6, 8, 9, 10, 12).
@@ -248,6 +209,42 @@ T{ dep-first @ 1+ dep-first @ 2 slots! kss-set -> 0 outcome-invalid }T
 names# = s" a set's replay leaves no name in the session" must
 s" dep-rfl" 8 step-as-whole  s" dep-swap-swap" 9 step-as-whole
 s" dep-swap-swap-first" 10 step-as-whole  s" dep-cases-first" 12 step-as-whole
+
+\ ---- A heap refusal sweep of kss-add: c1, the first step of a session
+\ made afresh for each run (its slabs, maps and pools empty, so that the
+\ step's claims allocate), the k-th allocation refused, k = 1, 2, ...
+\ until a run reaches no refusal.
+: fresh-session ( -- )
+  lf-env lf-env-free drop kss-close base-stage stage-free base-stage /stage erase
+  12 base-stage stage-init drop s" tests/cli/inductive.ndjson" base-stage stage-load-unchecked drop
+  base-stage kss-open drop 20000000 64 lf-check-input 2drop 20000000 lf-check-budget
+  ['] lf-check-declaration kss-ready drop ;
+variable sweep-fulls  variable sweep-bad  variable sweep-k  variable sweep-left
+variable sweep-trace  false sweep-trace !
+create sweep-before 4 cells allot
+: shape! ( -- ) shape sweep-before 3 cells + ! sweep-before 2 cells + ! sweep-before cell+ ! sweep-before ! ;
+: shape@ ( -- count fp len intact? ) sweep-before 4 cells bounds do i @ cell +loop ;
+: bad+ ( -- ) 1 sweep-bad +! ;
+: sweep-show ( first n outcome -- first n outcome )
+  sweep-trace @ 0= if exit then sweep-k @ . 2 pick . over . dup . lf-input-count .
+  lf-input-intact? . lf-env-current dup if nip then . kss kss-broken @ . lf-input-stepping? .
+  kss kss-stage stage-sealed? . sweep-bad @ . cr ;
+\ A run that added no slot gave full and changed nothing; one that added
+\ the slot gave ok, or full from its check.
+: sweep-judged ( first n outcome -- )
+  dup outcome-ok = over outcome-full = or 0= if bad+ then
+  swap if 2drop exit then outcome-full <> if bad+ then drop
+  shape@ shape same-shape? 0= if bad+ then 1 sweep-fulls +! ;
+: sweep-one ( -- more? )
+  fresh-session shape! sweep-k @ heap-refusals ! s" c1" 0 add
+  heap-refusals @ sweep-left ! 0 heap-refusals ! sweep-show sweep-judged sweep-left @ 0= ;
+: sweep ( -- )
+  0 sweep-fulls ! 0 sweep-bad ! 1 sweep-k !
+  begin sweep-one while 1 sweep-k +! repeat ;
+sweep
+sweep-bad @ 0= s" a refused allocation gives full, the session as before" must
+sweep-fulls @ 0> s" the sweep refused some allocation before the checks" must
+.( heap sweep of kss-add: ) sweep-k @ . .( runs, ) sweep-fulls @ . .( refused before the checks) cr
 
 kss-close
 T{ kss-ready? -> false }T

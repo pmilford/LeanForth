@@ -152,7 +152,9 @@ end-structure
 : feed-numbers ( feed xt -- n ) swap feed-tier swap execute cons-numbers ;
 : feed-exprs# ( feed -- n ) ['] tier-exprs feed-numbers ;
 : feed-levels# ( feed -- n ) ['] tier-levels feed-numbers ;
-: feed-decls# ( feed -- n ) feed-stage @ stage-decls ;
+\ A session stage's declarations follow its base's (stage.fs's stage-session).
+: feed-decls# ( feed -- n )
+  feed-stage @ dup stage-decls swap stage-base @ ?dup if stage-decls + then ;
 begin-structure /feed-setting
   field: setting-records   \ xt ( feed -- n )
   field: setting-room      \ xt ( -- n )
