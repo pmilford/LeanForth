@@ -64,10 +64,26 @@ theorems of one name whose type held such a value crashed the run (Invalid memor
 Fixed; tests of every level kind and mdata value kind, hostile shapes refused; faults
 tr6d-value-unchecked and tr6d-level-kind-any caught.
 
+## Coverage after the new tests (make cover FILE=..., unit tests only, 2026-12-19 20:15)
+
+- src/bridge/module-export.fs: 608 blocks, 3 never run, recorded "unreachable:" in
+  tests/coverage-baseline.json (lines 420, 426, 430: count checks kept to fail closed).
+  New fixture tests/bridge/fixtures/PlainModule.{lean,olean} (a plain module file).
+- Still never run, all on lines this branch wrote (commit 936206a6, the writers' shape
+  refusals for hostile objects):
+  export.fs 16 (malformed, malformed-0, zero#, name#, names-each, hints, bx-val, cinfo,,
+  shaped-each, rule., rules-each, bx-quot's malformed), expr.fs 7 (name-link?,
+  level-shaped?, list-shaped?, lit-shaped? x3, expr-shaped?), decl.fs 3 (bytes-ok?,
+  val-shaped?, cinfo-shaped?), eq.fs 1 (value-field= of a tag above 4).
+  Not yet measured again: check-run.fs (7 at the first run), leanforth.fs (20), and
+  src/cli/olean.fs has no unit test that loads it. tests/core/contexts-main.fs failed under
+  coverage (passes alone with gforth; cause not read).
+
 ## Next steps, in order
 
-1. module-export.fs: run the Init.Prelude case only when LF_LEAN_LIB is set; rerun
-   `make cover FILE=src/bridge/module-export.fs` and write tests for what is left.
-2. The other files' blocks (`make cover FILE=...`); a unit test that loads src/cli/olean.fs;
-   find why contexts-main.fs fails under coverage.
-3. scripts/pre-tier.sh; commit; final report to the coordinator.
+1. Unit tests feeding bx-cinfo / bx-block / bx-quot hostile objects (tests/bridge/
+   add-decl.fs or module-export.fs) for the export.fs/expr.fs/decl.fs/eq.fs blocks above.
+2. A unit test that loads src/cli/olean.fs (cli-olean-misuse's messages, olean-n.,
+   (olean-left.)), and the check-run.fs/leanforth.fs blocks (`make cover FILE=...`).
+3. Why contexts-main.fs fails under coverage; then make cover-changed BASE=<branch point>.
+4. Rebase on tr-4a's new head (805ecbd6; it moved after this branch started).
