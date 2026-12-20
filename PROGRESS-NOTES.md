@@ -49,7 +49,18 @@ started.
 - Measures complete: olean --jobs 1 930.6 s (862 MB), export --jobs 1 787.1 s (651 MB),
   leanchecker --fresh Init 38.2 s (529 MB), same day, one at a time.
 
+## make cover-changed BASE=tr-4a: FAILED (2026-12-19 19:58, 446 s)
+
+231 never-run blocks on changed lines: module-export.fs 169, leanforth.fs 20, export.fs 16,
+expr.fs 15, check-run.fs 7, decl.fs 3, eq.fs 1; src/cli/olean.fs has no unit test that loads
+it; under coverage tests/bridge/module-export.fs failed (coverage runs the file bare: no
+LF_LEAN_LIB, no -r 16M, so the Init.Prelude case fails and every later case never runs) and
+tests/core/contexts-main.fs failed (it passes when run alone with gforth; cause not read).
+
 ## Next steps, in order
 
-1. scripts/pre-tier.sh, make cover-changed BASE=tr-4a (GFORTH=, LEAN= absolute); fix gaps.
-2. Commit; final report to the coordinator.
+1. module-export.fs: run the Init.Prelude case only when LF_LEAN_LIB is set; rerun
+   `make cover FILE=src/bridge/module-export.fs` and write tests for what is left.
+2. The other files' blocks (`make cover FILE=...`); a unit test that loads src/cli/olean.fs;
+   find why contexts-main.fs fails under coverage.
+3. scripts/pre-tier.sh; commit; final report to the coordinator.
