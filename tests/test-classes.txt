@@ -59,7 +59,7 @@ test-il-seed-fresh                 e2e     the fixture seeds of tests/il/fixture
 test-il-init                       e2e     Init's and Std's functions run on the seeds (SEED=DIR) against pinned Lean's #eval
 test-il-lean                       e2e     Lean's own functions run on the seeds of Init, Std and Lean (SEED=DIR) against pinned Lean's #eval
 test-il-frontend                   e2e     Lean.Elab.runFrontend (prelude: #check, axioms, definitions, theorems, opaque, examples) on the seeds of Init, Std and Lean (SEED=DIR) against lean --run
-test-kernel-calls                  e2e     81 hand-built declarations through lean_elab_add_decl on the seeds (SEED=DIR) against lean --run (scripts/kernel_calls.py)
+test-kernel-calls                  e2e     122 hand-built declarations through lean_elab_add_decl and lean_add_decl on the seeds (SEED=DIR) against lean --run (scripts/kernel_calls.py)
 test-kernel-calls-unit             unit    tests/scripts/test_kernel_calls.py: the comparison of scripts/kernel_calls.py
 test-program-verify                unit
 test-program-ir-run                unit

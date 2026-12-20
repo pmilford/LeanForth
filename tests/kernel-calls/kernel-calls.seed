@@ -590,10 +590,366 @@ L cases._closed_505
 L cases._closed_506
 L verdict._closed_0
 L verdict._closed_1
+L «termKadd%25»._closed_0
+L «termKadd%25»._closed_1
+L «termKadd%25»._closed_2
+L «termKadd%25»._closed_3
+L «termKadd%25»._closed_4
+L «_aux_Main___elabRules_termKadd%25_1»._redArg._closed_0
+L «_aux_Main___elabRules_termKadd%25_1»._redArg._closed_1
+L «_aux_Main___elabRules_termKadd%25_1»._redArg._closed_2
+L «_aux_Main___elabRules_termKadd%25_1»._redArg._closed_3
+L «_aux_Main___elabRules_termKadd%25_1»._redArg._closed_4
+L «_aux_Main___elabRules_termKadd%25_1»._redArg._closed_5
+L «_aux_Main___elabRules_termKadd%25_1»._redArg._closed_6
+L «_aux_Main___elabRules_termKadd%25_1»._redArg._closed_7
+L «_aux_Main___elabRules_termKadd%25_1»._redArg._closed_8
+L «_aux_Main___elabRules_termKadd%25_1»._redArg._closed_9
+L natBase._closed_0
+L natBase._closed_1
+L natBase._closed_2
+L natBase._closed_3
+L natBase._closed_4
+L natBase._closed_5
+L natBase._closed_6
+L natBase._closed_7
+L natBase._closed_8
+L natBase._closed_9
+L natBase._closed_10
+L s1._closed_0
+L s2._closed_0
+L strBase._closed_0
+L strBase._closed_1
+L strBase._closed_2
+L strBase._closed_3
+L strBase._closed_4
+L strBase._closed_5
+L strBase._closed_6
+L strBase._closed_7
+L strBase._closed_8
+L strBase._closed_9
+L strBase._closed_10
+L strBase._closed_11
+L strBase._closed_12
+L strBase._closed_13
+L strBase._closed_14
+L strBase._closed_15
+L strBase._closed_16
+L strBase._closed_17
+L strBase._closed_18
+L strBase._closed_19
+L ab1._closed_0
+L ab1._closed_1
+L ab2._closed_0
+L ab2._closed_1
+L ab2._closed_2
+L x1s._closed_0
+L x1s._closed_1
+L q1._closed_0
+L q1._closed_1
+L q2._closed_0
+L q2._closed_1
+L mv._closed_0
+L mv._closed_1
+L mv._closed_2
+L axFoo._closed_0
+L axFoo._closed_1
+L dD._closed_0
+L dD._closed_1
+L dD._closed_2
+L cases2._closed_0
+L cases2._closed_1
+L cases2._closed_2
+L cases2._closed_3
+L cases2._closed_4
+L cases2._closed_5
+L cases2._closed_6
+L cases2._closed_7
+L cases2._closed_8
+L cases2._closed_9
+L cases2._closed_10
+L cases2._closed_11
+L cases2._closed_12
+L cases2._closed_13
+L cases2._closed_14
+L cases2._closed_15
+L cases2._closed_16
+L cases2._closed_17
+L cases2._closed_18
+L cases2._closed_19
+L cases2._closed_20
+L cases2._closed_21
+L cases2._closed_22
+L cases2._closed_23
+L cases2._closed_24
+L cases2._closed_25
+L cases2._closed_26
+L cases2._closed_27
+L cases2._closed_28
+L cases2._closed_29
+L cases2._closed_30
+L cases2._closed_31
+L cases2._closed_32
+L cases2._closed_33
+L cases2._closed_34
+L cases2._closed_35
+L cases2._closed_36
+L cases2._closed_37
+L cases2._closed_38
+L cases2._closed_39
+L cases2._closed_40
+L cases2._closed_41
+L cases2._closed_42
+L cases2._closed_43
+L cases2._closed_44
+L cases2._closed_45
+L cases2._closed_46
+L cases2._closed_47
+L cases2._closed_48
+L cases2._closed_49
+L cases2._closed_50
+L cases2._closed_51
+L cases2._closed_52
+L cases2._closed_53
+L cases2._closed_54
+L cases2._closed_55
+L cases2._closed_56
+L cases2._closed_57
+L cases2._closed_58
+L cases2._closed_59
+L cases2._closed_60
+L cases2._closed_61
+L cases2._closed_62
+L cases2._closed_63
+L cases2._closed_64
+L cases2._closed_65
+L cases2._closed_66
+L cases2._closed_67
+L cases2._closed_68
+L cases2._closed_69
+L cases2._closed_70
+L cases2._closed_71
+L cases2._closed_72
+L cases2._closed_73
+L cases2._closed_74
+L cases2._closed_75
+L cases2._closed_76
+L cases2._closed_77
+L cases2._closed_78
+L cases2._closed_79
+L cases2._closed_80
+L cases2._closed_81
+L cases2._closed_82
+L cases2._closed_83
+L cases2._closed_84
+L cases2._closed_85
+L cases2._closed_86
+L cases2._closed_87
+L cases2._closed_88
+L cases2._closed_89
+L cases2._closed_90
+L cases2._closed_91
+L cases2._closed_92
+L cases2._closed_93
+L cases2._closed_94
+L cases2._closed_95
+L cases2._closed_96
+L cases2._closed_97
+L cases2._closed_98
+L cases2._closed_99
+L cases2._closed_100
+L cases2._closed_101
+L cases2._closed_102
+L cases2._closed_103
+L cases2._closed_104
+L cases2._closed_105
+L cases2._closed_106
+L cases2._closed_107
+L cases2._closed_108
+L cases2._closed_109
+L cases2._closed_110
+L cases2._closed_111
+L cases2._closed_112
+L cases2._closed_113
+L cases2._closed_114
+L cases2._closed_115
+L cases2._closed_116
+L cases2._closed_117
+L cases2._closed_118
+L cases2._closed_119
+L cases2._closed_120
+L cases2._closed_121
+L cases2._closed_122
+L cases2._closed_123
+L cases2._closed_124
+L cases2._closed_125
+L cases2._closed_126
+L cases2._closed_127
+L cases2._closed_128
+L cases2._closed_129
+L cases2._closed_130
+L cases2._closed_131
+L cases2._closed_132
+L cases2._closed_133
+L cases2._closed_134
+L cases2._closed_135
+L cases2._closed_136
+L cases2._closed_137
+L cases2._closed_138
+L cases2._closed_139
+L cases2._closed_140
+L cases2._closed_141
+L cases2._closed_142
+L cases2._closed_143
+L cases2._closed_144
+L cases2._closed_145
+L cases2._closed_146
+L cases2._closed_147
+L cases2._closed_148
+L cases2._closed_149
+L cases2._closed_150
+L cases2._closed_151
+L cases2._closed_152
+L cases2._closed_153
+L cases2._closed_154
+L cases2._closed_155
+L cases2._closed_156
+L cases2._closed_157
+L cases2._closed_158
+L cases2._closed_159
+L cases2._closed_160
+L cases2._closed_161
+L cases2._closed_162
+L cases2._closed_163
+L cases2._closed_164
+L cases2._closed_165
+L cases2._closed_166
+L cases2._closed_167
+L cases2._closed_168
+L cases2._closed_169
+L cases2._closed_170
+L cases2._closed_171
+L cases2._closed_172
+L cases2._closed_173
+L cases2._closed_174
+L cases2._closed_175
+L cases2._closed_176
+L cases2._closed_177
+L cases2._closed_178
+L cases2._closed_179
+L cases2._closed_180
+L cases2._closed_181
+L cases2._closed_182
+L cases2._closed_183
+L cases2._closed_184
+L cases2._closed_185
+L cases2._closed_186
+L cases2._closed_187
+L cases2._closed_188
+L cases2._closed_189
+L cases2._closed_190
+L cases2._closed_191
+L cases2._closed_192
+L cases2._closed_193
+L cases2._closed_194
+L cases2._closed_195
+L cases2._closed_196
+L cases2._closed_197
+L cases2._closed_198
+L cases2._closed_199
+L cases2._closed_200
+L cases2._closed_201
+L cases2._closed_202
+L cases2._closed_203
+L cases2._closed_204
+L cases2._closed_205
+L cases2._closed_206
+L cases2._closed_207
+L cases2._closed_208
+L cases2._closed_209
+L cases2._closed_210
+L cases2._closed_211
+L cases2._closed_212
+L cases2._closed_213
+L cases2._closed_214
+L cases2._closed_215
+L cases2._closed_216
+L cases2._closed_217
+L cases2._closed_218
+L cases2._closed_219
+L cases2._closed_220
+L cases2._closed_221
+L cases2._closed_222
+L cases2._closed_223
+L cases2._closed_224
+L cases2._closed_225
+L cases2._closed_226
+L cases2._closed_227
+L cases2._closed_228
+L cases2._closed_229
+L cases2._closed_230
+L cases2._closed_231
+L cases2._closed_232
+L cases2._closed_233
+L cases2._closed_234
+L cases2._closed_235
+L cases2._closed_236
+L cases2._closed_237
+L cases2._closed_238
+L cases2._closed_239
+L cases2._closed_240
+L cases2._closed_241
+L cases2._closed_242
+L cases2._closed_243
+L cases2._closed_244
+L cases2._closed_245
+L cases2._closed_246
+L cases2._closed_247
+L cases2._closed_248
+L cases2._closed_249
+L cases2._closed_250
+L cases2._closed_251
+L cases2._closed_252
+L cases2._closed_253
+L cases2._closed_254
+L cases2._closed_255
+L cases2._closed_256
+L cases2._closed_257
+L cases2._closed_258
+L cases2._closed_259
+L cases2._closed_260
+L cases2._closed_261
+L cases2._closed_262
+L cases2._closed_263
+L cases2._closed_264
+L cases2._closed_265
+L cases2._closed_266
+L cases2._closed_267
+L cases2._closed_268
+L cases2._closed_269
+L cases2._closed_270
+L cases2._closed_271
+L cases2._closed_272
+L cases2._closed_273
+L cases2._closed_274
+L cases2._closed_275
+L cases2._closed_276
+L cases2._closed_277
+L cases2._closed_278
+L cases2._closed_279
+L List.forIn'.loop._at_.runCase.spec_0._redArg._closed_0
+L List.forIn'.loop._at_.runCase.spec_0._redArg._closed_1
+L List.forIn'.loop._at_.runCase.spec_0._redArg._closed_2
+L runCase._closed_0
+L runCase._closed_1
+L runCase._closed_2
+L runCase._closed_3
+L List.forIn'.loop._at_.kernelCalls.spec_2._redArg._closed_0
 L List.foldlM._at_.kernelCalls.spec_0._closed_0
 L kernelCalls._lam_0._closed_0
 L kernelCalls._lam_0._closed_1
 L kernelCalls._lam_0._closed_2
+L kernelCalls._lam_0._closed_3
 L kernelCalls._closed_0
 F exName._closed_0 obj 0
 V 1 obj str unknownConstant
@@ -4460,6 +4816,3107 @@ F verdict._boxed obj 3 1 0 obj 2 0 obj 3 0 tobj
 V 4 obj fap verdict 3 1 2 3
 D 3 1 1 0
 R 4
+F «termKadd%25»._closed_0 obj 0
+V 1 obj str termKadd%25
+R 1
+F «termKadd%25»._closed_1 tobj 0
+V 1 obj fap «termKadd%25»._closed_0 0
+I 1 1 0 1
+V 2 tobj fap Lean.Name.mkStr1 1 1
+R 2
+F «termKadd%25»._closed_2 obj 0
+V 1 obj str kadd%25
+R 1
+F «termKadd%25»._closed_3 obj 0
+V 1 obj fap «termKadd%25»._closed_2 0
+I 1 1 0 1
+V 2 obj ctor Lean.ParserDescr.symbol 5 1 0 0 1 1
+R 2
+F «termKadd%25»._closed_4 obj 0
+V 1 obj fap «termKadd%25»._closed_3 0
+V 2 tagged num 1024
+V 3 tobj fap «termKadd%25»._closed_1 0
+I 1 1 0 1
+I 3 1 1 1
+V 4 obj ctor Lean.ParserDescr.node 3 3 0 0 3 3 2 1
+R 4
+F «termKadd%25» obj 0
+V 1 obj fap «termKadd%25»._closed_4 0
+I 1 1 0 1
+R 1
+F «_aux_Main___elabRules_termKadd%25_1»._redArg._closed_0 obj 0
+V 1 obj str _private
+R 1
+F «_aux_Main___elabRules_termKadd%25_1»._redArg._closed_1 obj 0
+V 1 obj str Lean
+R 1
+F «_aux_Main___elabRules_termKadd%25_1»._redArg._closed_2 obj 0
+V 1 obj str Environment
+R 1
+F «_aux_Main___elabRules_termKadd%25_1»._redArg._closed_3 tobj 0
+V 1 obj fap «_aux_Main___elabRules_termKadd%25_1»._redArg._closed_2 0
+V 2 obj fap «_aux_Main___elabRules_termKadd%25_1»._redArg._closed_1 0
+V 3 obj fap «_aux_Main___elabRules_termKadd%25_1»._redArg._closed_0 0
+I 1 1 0 1
+I 2 1 0 1
+I 3 1 0 1
+V 4 tobj fap Lean.Name.mkStr3 3 3 2 1
+R 4
+F «_aux_Main___elabRules_termKadd%25_1»._redArg._closed_4 tobj 0
+V 1 tagged num 0
+V 2 tobj fap «_aux_Main___elabRules_termKadd%25_1»._redArg._closed_3 0
+I 2 1 1 1
+V 3 tobj fap Lean.Name.num._override 2 2 1
+R 3
+F «_aux_Main___elabRules_termKadd%25_1»._redArg._closed_5 obj 0
+V 1 obj str Kernel
+R 1
+F «_aux_Main___elabRules_termKadd%25_1»._redArg._closed_6 obj 0
+V 1 obj str add
+R 1
+F «_aux_Main___elabRules_termKadd%25_1»._redArg._closed_7 tobj 0
+V 1 obj fap «_aux_Main___elabRules_termKadd%25_1»._redArg._closed_6 0
+V 2 obj fap «_aux_Main___elabRules_termKadd%25_1»._redArg._closed_2 0
+V 3 obj fap «_aux_Main___elabRules_termKadd%25_1»._redArg._closed_5 0
+V 4 obj fap «_aux_Main___elabRules_termKadd%25_1»._redArg._closed_1 0
+I 1 1 0 1
+I 2 1 0 1
+I 3 1 0 1
+I 4 1 0 1
+V 5 tobj fap Lean.Name.mkStr4 4 4 3 2 1
+R 5
+F «_aux_Main___elabRules_termKadd%25_1»._redArg._closed_8 tobj 0
+V 1 tobj fap «_aux_Main___elabRules_termKadd%25_1»._redArg._closed_7 0
+V 2 tobj fap «_aux_Main___elabRules_termKadd%25_1»._redArg._closed_4 0
+I 1 1 1 1
+I 2 1 1 1
+V 3 tobj fap Lean.Name.append 2 2 1
+R 3
+F «_aux_Main___elabRules_termKadd%25_1»._redArg._closed_9 obj 0
+V 1 tagged ctor List.nil 0 0 0 0 0
+V 2 tobj fap «_aux_Main___elabRules_termKadd%25_1»._redArg._closed_8 0
+I 2 1 1 1
+V 3 obj fap Lean.Expr.const._override 2 2 1
+R 3
+F «_aux_Main___elabRules_termKadd%25_1»._redArg obj 2 1 0 tobj 2 0 void
+V 3 tobj fap «termKadd%25»._closed_1 0
+V 4 u8 fap Lean.Syntax.isOfKind 2 1 3
+C UInt8 4 u8 2
+A Bool.false 0 0 0 0
+V 5 obj fap Lean.Elab.throwUnsupportedSyntax._at_.Lean.Widget.elabWidgetInstanceSpec.spec_0._redArg 1 _
+R 5
+A Bool.true 1 0 0 0
+V 6 obj fap «_aux_Main___elabRules_termKadd%25_1»._redArg._closed_9 0
+I 6 1 0 1
+V 7 obj ctor EST.Out.ok 0 1 0 0 1 6
+R 7
+F «_aux_Main___elabRules_termKadd%25_1»._redArg._boxed obj 2 1 0 tobj 2 0 tagged
+V 3 obj fap «_aux_Main___elabRules_termKadd%25_1»._redArg 2 1 2
+R 3
+F «_aux_Main___elabRules_termKadd%25_1» obj 9 1 0 tobj 2 1 tobj 3 1 obj 4 1 tobj 5 1 obj 6 1 tobj 7 1 obj 8 1 tobj 9 0 void
+V 10 obj fap «_aux_Main___elabRules_termKadd%25_1»._redArg 2 1 _
+R 10
+F «_aux_Main___elabRules_termKadd%25_1»._boxed obj 9 1 0 tobj 2 0 tobj 3 0 obj 4 0 tobj 5 0 obj 6 0 tobj 7 0 obj 8 0 tobj 9 0 tagged
+V 10 obj fap «_aux_Main___elabRules_termKadd%25_1» 9 1 2 3 4 5 6 7 8 9
+D 8 1 1 0
+D 7 1 0 0
+D 6 1 1 0
+D 5 1 0 0
+D 4 1 1 0
+D 3 1 0 0
+D 2 1 1 0
+R 10
+F insK obj 2 1 0 obj 2 0 obj
+V 3 obj fap _private.Lean.Environment.0.Lean.Kernel.Environment.add 2 1 2
+R 3
+F Step.ctorIdx tobj 1 1 1 obj
+C obj 1 obj 4
+A Step.add 0 1 0 0
+V 2 tagged num 0
+R 2
+A Step.side 1 1 0 0
+V 3 tagged num 1
+R 3
+A Step.ins 2 1 0 0
+V 4 tagged num 2
+R 4
+A Step.move 3 1 0 0
+V 5 tagged num 3
+R 5
+F Step.ctorIdx._boxed tobj 1 1 0 obj
+V 2 tobj fap Step.ctorIdx 1 1
+D 1 1 0 0
+R 2
+F Step.ctorElim._redArg tobj 2 1 0 obj 2 0 tobj
+C obj 1 obj 2
+A Step.ins 2 1 0 0
+V 3 obj proj 0 1
+I 3 1 0 0
+D 1 1 0 0
+V 4 tobj ap 2 1 3
+R 4
+O
+V 5 tobj proj 0 1
+I 5 1 1 0
+D 1 1 0 0
+V 6 tobj ap 2 1 5
+R 6
+F Step.ctorElim tobj 5 1 0 erased 2 1 tobj 3 0 obj 4 0 erased 5 0 tobj
+V 6 tobj fap Step.ctorElim._redArg 2 3 5
+R 6
+F Step.ctorElim._boxed tobj 5 1 0 tobj 2 0 tobj 3 0 obj 4 0 tobj 5 0 tobj
+V 6 tobj fap Step.ctorElim 5 1 2 3 4 5
+D 2 1 1 0
+R 6
+F Step.add.elim._redArg tobj 2 1 0 obj 2 0 tobj
+V 3 tobj fap Step.ctorElim._redArg 2 1 2
+R 3
+F Step.add.elim tobj 4 1 0 erased 2 0 obj 3 0 erased 4 0 tobj
+V 5 tobj fap Step.ctorElim._redArg 2 2 4
+R 5
+F Step.side.elim._redArg tobj 2 1 0 obj 2 0 tobj
+V 3 tobj fap Step.ctorElim._redArg 2 1 2
+R 3
+F Step.side.elim tobj 4 1 0 erased 2 0 obj 3 0 erased 4 0 tobj
+V 5 tobj fap Step.ctorElim._redArg 2 2 4
+R 5
+F Step.ins.elim._redArg tobj 2 1 0 obj 2 0 tobj
+V 3 tobj fap Step.ctorElim._redArg 2 1 2
+R 3
+F Step.ins.elim tobj 4 1 0 erased 2 0 obj 3 0 erased 4 0 tobj
+V 5 tobj fap Step.ctorElim._redArg 2 2 4
+R 5
+F Step.move.elim._redArg tobj 2 1 0 obj 2 0 tobj
+V 3 tobj fap Step.ctorElim._redArg 2 1 2
+R 3
+F Step.move.elim tobj 4 1 0 erased 2 0 obj 3 0 erased 4 0 tobj
+V 5 tobj fap Step.ctorElim._redArg 2 2 4
+R 5
+F lit obj 1 1 0 tobj
+V 2 obj ctor Lean.Literal.natVal 0 1 0 0 1 1
+V 3 obj fap Lean.Expr.lit._override 1 2
+R 3
+F slit obj 1 1 0 obj
+V 2 obj ctor Lean.Literal.strVal 1 1 0 0 1 1
+V 3 obj fap Lean.Expr.lit._override 1 2
+R 3
+F natBase._closed_0 obj 0
+V 1 obj str Nat
+R 1
+F natBase._closed_1 tobj 0
+V 1 obj fap natBase._closed_0 0
+I 1 1 0 1
+V 2 tobj fap nm 1 1
+R 2
+F natBase._closed_2 tobj 0
+V 1 u8 num 0
+V 2 obj fap type0 0
+V 3 tagged ctor List.nil 0 0 0 0 0
+V 4 tobj fap natBase._closed_1 0
+I 2 1 0 1
+I 4 1 1 1
+V 5 tobj fap ax 4 4 3 2 1
+R 5
+F natBase._closed_3 obj 0
+V 1 tobj fap natBase._closed_2 0
+I 1 1 1 1
+V 2 obj ctor Step.add 0 1 0 0 1 1
+R 2
+F natBase._closed_4 obj 0
+V 1 obj str PN
+R 1
+F natBase._closed_5 tobj 0
+V 1 obj fap natBase._closed_4 0
+I 1 1 0 1
+V 2 tobj fap nm 1 1
+R 2
+F natBase._closed_6 obj 0
+V 1 obj fap natBase._closed_0 0
+I 1 1 0 1
+V 2 obj fap c 1 1
+R 2
+F natBase._closed_7 obj 0
+V 1 obj fap prop 0
+V 2 obj fap natBase._closed_6 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj fap pi 2 2 1
+R 3
+F natBase._closed_8 tobj 0
+V 1 u8 num 0
+V 2 obj fap natBase._closed_7 0
+V 3 tagged ctor List.nil 0 0 0 0 0
+V 4 tobj fap natBase._closed_5 0
+I 2 1 0 1
+I 4 1 1 1
+V 5 tobj fap ax 4 4 3 2 1
+R 5
+F natBase._closed_9 obj 0
+V 1 tobj fap natBase._closed_8 0
+I 1 1 1 1
+V 2 obj ctor Step.add 0 1 0 0 1 1
+R 2
+F natBase._closed_10 obj 0
+V 1 obj fap natBase._closed_4 0
+I 1 1 0 1
+V 2 obj fap c 1 1
+R 2
+F natBase tobj 1 1 0 tobj
+V 2 tagged ctor List.nil 0 0 0 0 0
+V 3 u8 num 0
+V 4 obj fap natBase._closed_3 0
+V 5 obj fap natBase._closed_9 0
+V 6 tobj fap cases._closed_37 0
+V 7 obj fap natBase._closed_10 0
+V 8 obj fap lit 1 1
+I 7 1 0 1
+V 9 obj fap Lean.Expr.app._override 2 7 8
+I 6 1 1 1
+V 10 tobj fap ax 4 6 2 9 3
+V 11 obj ctor Step.add 0 1 0 0 1 10
+V 12 obj ctor List.cons 1 2 0 0 2 11 2
+I 5 1 0 1
+V 13 obj ctor List.cons 1 2 0 0 2 5 12
+I 4 1 0 1
+V 14 obj ctor List.cons 1 2 0 0 2 4 13
+R 14
+F s1._closed_0 obj 0
+V 1 obj str a"b%0Ac\d%00e%20é∀
+R 1
+F s1 obj 0
+V 1 obj fap s1._closed_0 0
+I 1 1 0 1
+R 1
+Y s1 0 String
+F s2._closed_0 obj 0
+V 1 obj str a"b%0Ac\d%00e%20é∃
+R 1
+F s2 obj 0
+V 1 obj fap s2._closed_0 0
+I 1 1 0 1
+R 1
+Y s2 0 String
+F strBase._closed_0 obj 0
+V 1 obj str String
+R 1
+F strBase._closed_1 tobj 0
+V 1 obj fap strBase._closed_0 0
+I 1 1 0 1
+V 2 tobj fap nm 1 1
+R 2
+F strBase._closed_2 tobj 0
+V 1 u8 num 0
+V 2 obj fap type0 0
+V 3 tagged ctor List.nil 0 0 0 0 0
+V 4 tobj fap strBase._closed_1 0
+I 2 1 0 1
+I 4 1 1 1
+V 5 tobj fap ax 4 4 3 2 1
+R 5
+F strBase._closed_3 obj 0
+V 1 tobj fap strBase._closed_2 0
+I 1 1 1 1
+V 2 obj ctor Step.add 0 1 0 0 1 1
+R 2
+F strBase._closed_4 obj 0
+V 1 obj str PS
+R 1
+F strBase._closed_5 tobj 0
+V 1 obj fap strBase._closed_4 0
+I 1 1 0 1
+V 2 tobj fap nm 1 1
+R 2
+F strBase._closed_6 obj 0
+V 1 obj fap strBase._closed_0 0
+I 1 1 0 1
+V 2 obj fap c 1 1
+R 2
+F strBase._closed_7 obj 0
+V 1 obj fap prop 0
+V 2 obj fap strBase._closed_6 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj fap pi 2 2 1
+R 3
+F strBase._closed_8 tobj 0
+V 1 u8 num 0
+V 2 obj fap strBase._closed_7 0
+V 3 tagged ctor List.nil 0 0 0 0 0
+V 4 tobj fap strBase._closed_5 0
+I 2 1 0 1
+I 4 1 1 1
+V 5 tobj fap ax 4 4 3 2 1
+R 5
+F strBase._closed_9 obj 0
+V 1 tobj fap strBase._closed_8 0
+I 1 1 1 1
+V 2 obj ctor Step.add 0 1 0 0 1 1
+R 2
+F strBase._closed_10 obj 0
+V 1 obj str hs
+R 1
+F strBase._closed_11 tobj 0
+V 1 obj fap strBase._closed_10 0
+I 1 1 0 1
+V 2 tobj fap nm 1 1
+R 2
+F strBase._closed_12 obj 0
+V 1 obj fap strBase._closed_4 0
+I 1 1 0 1
+V 2 obj fap c 1 1
+R 2
+F strBase._closed_13 obj 0
+V 1 obj fap s1._closed_0 0
+I 1 1 0 1
+V 2 obj fap slit 1 1
+R 2
+F strBase._closed_14 obj 0
+V 1 obj fap strBase._closed_13 0
+V 2 obj fap strBase._closed_12 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj fap Lean.Expr.app._override 2 2 1
+R 3
+F strBase._closed_15 tobj 0
+V 1 u8 num 0
+V 2 obj fap strBase._closed_14 0
+V 3 tagged ctor List.nil 0 0 0 0 0
+V 4 tobj fap strBase._closed_11 0
+I 2 1 0 1
+I 4 1 1 1
+V 5 tobj fap ax 4 4 3 2 1
+R 5
+F strBase._closed_16 obj 0
+V 1 tobj fap strBase._closed_15 0
+I 1 1 1 1
+V 2 obj ctor Step.add 0 1 0 0 1 1
+R 2
+F strBase._closed_17 tobj 0
+V 1 tagged ctor List.nil 0 0 0 0 0
+V 2 obj fap strBase._closed_16 0
+I 2 1 0 1
+V 3 obj ctor List.cons 1 2 0 0 2 2 1
+R 3
+F strBase._closed_18 tobj 0
+V 1 tobj fap strBase._closed_17 0
+V 2 obj fap strBase._closed_9 0
+I 1 1 1 1
+I 2 1 0 1
+V 3 obj ctor List.cons 1 2 0 0 2 2 1
+R 3
+F strBase._closed_19 tobj 0
+V 1 tobj fap strBase._closed_18 0
+V 2 obj fap strBase._closed_3 0
+I 1 1 1 1
+I 2 1 0 1
+V 3 obj ctor List.cons 1 2 0 0 2 2 1
+R 3
+F strBase tobj 0
+V 1 tobj fap strBase._closed_19 0
+I 1 1 1 1
+R 1
+F ab1._closed_0 obj 0
+V 1 obj str a.b
+R 1
+F ab1._closed_1 tobj 0
+V 1 obj fap ab1._closed_0 0
+V 2 tagged ctor Lean.Name.anonymous._impl 0 0 0 0 0
+I 1 1 0 1
+V 3 tobj fap Lean.Name.str._override 2 2 1
+R 3
+F ab1 tobj 0
+V 1 tobj fap ab1._closed_1 0
+I 1 1 1 1
+R 1
+F ab2._closed_0 tobj 0
+V 1 obj fap base._closed_5 0
+V 2 tagged ctor Lean.Name.anonymous._impl 0 0 0 0 0
+I 1 1 0 1
+V 3 tobj fap Lean.Name.str._override 2 2 1
+R 3
+F ab2._closed_1 obj 0
+V 1 obj str b
+R 1
+F ab2._closed_2 tobj 0
+V 1 obj fap ab2._closed_1 0
+V 2 tobj fap ab2._closed_0 0
+I 1 1 0 1
+I 2 1 1 1
+V 3 tobj fap Lean.Name.str._override 2 2 1
+R 3
+F ab2 tobj 0
+V 1 tobj fap ab2._closed_2 0
+I 1 1 1 1
+R 1
+F x1s._closed_0 obj 0
+V 1 obj str 1
+R 1
+F x1s._closed_1 tobj 0
+V 1 obj fap x1s._closed_0 0
+V 2 tobj fap cases._closed_417 0
+I 1 1 0 1
+I 2 1 1 1
+V 3 tobj fap Lean.Name.str._override 2 2 1
+R 3
+F x1s tobj 0
+V 1 tobj fap x1s._closed_1 0
+I 1 1 1 1
+R 1
+F x1n tobj 0
+V 1 tobj fap cases._closed_474 0
+I 1 1 1 1
+R 1
+F q1._closed_0 obj 0
+V 1 obj str x"y%0Az
+R 1
+F q1._closed_1 tobj 0
+V 1 obj fap q1._closed_0 0
+V 2 tagged ctor Lean.Name.anonymous._impl 0 0 0 0 0
+I 1 1 0 1
+V 3 tobj fap Lean.Name.str._override 2 2 1
+R 3
+F q1 tobj 0
+V 1 tobj fap q1._closed_1 0
+I 1 1 1 1
+R 1
+F q2._closed_0 obj 0
+V 1 obj str x"y%0Aw
+R 1
+F q2._closed_1 tobj 0
+V 1 obj fap q2._closed_0 0
+V 2 tagged ctor Lean.Name.anonymous._impl 0 0 0 0 0
+I 1 1 0 1
+V 3 tobj fap Lean.Name.str._override 2 2 1
+R 3
+F q2 tobj 0
+V 1 tobj fap q2._closed_1 0
+I 1 1 1 1
+R 1
+F idThm tobj 2 1 0 tobj 2 0 tobj
+V 3 tagged ctor List.nil 0 0 0 0 0
+V 4 obj fap Lean.Expr.const._override 2 2 3
+I 4 2 0 0
+V 5 obj fap pi 2 4 4
+V 6 obj fap cases._closed_47 0
+I 6 1 0 1
+V 7 obj fap lam 2 4 6
+V 8 tobj fap th 4 1 3 5 7
+R 8
+F succs tobj 1 1 1 tobj
+V 2 tagged num 0
+V 3 u8 fap Nat.decEq 2 1 2
+C UInt8 3 u8 2
+A Bool.true 1 0 0 0
+V 4 tagged ctor Lean.Level.zero._impl 0 0 0 0 0
+R 4
+A Bool.false 0 0 0 0
+V 5 tagged num 1
+V 6 tobj fap Nat.sub 2 1 5
+V 7 tobj fap succs 1 6
+D 6 1 1 0
+V 8 tobj fap Lean.Level.succ._override 1 7
+R 8
+F succs._boxed tobj 1 1 0 tobj
+V 2 tobj fap succs 1 1
+D 1 1 1 0
+R 2
+F mv._closed_0 obj 0
+V 1 obj str um
+R 1
+F mv._closed_1 tobj 0
+V 1 obj fap mv._closed_0 0
+I 1 1 0 1
+V 2 tobj fap nm 1 1
+R 2
+F mv._closed_2 tobj 0
+V 1 tobj fap mv._closed_1 0
+I 1 1 1 1
+V 2 tobj fap Lean.Level.mvar._override 1 1
+R 2
+F mv tobj 0
+V 1 tobj fap mv._closed_2 0
+I 1 1 1 1
+R 1
+F axFoo._closed_0 obj 0
+V 1 obj str foo
+R 1
+F axFoo._closed_1 tobj 0
+V 1 obj fap axFoo._closed_0 0
+I 1 1 0 1
+V 2 tobj fap nm 1 1
+R 2
+F axFoo tobj 1 1 0 obj
+V 2 tobj fap axFoo._closed_1 0
+V 3 tagged ctor List.nil 0 0 0 0 0
+V 4 u8 num 0
+I 2 1 1 1
+V 5 tobj fap ax 4 2 3 1 4
+R 5
+F axInfo obj 2 1 0 tobj 2 0 obj
+V 3 tagged ctor List.nil 0 0 0 0 0
+V 4 obj ctor Lean.ConstantVal.mk 0 3 0 0 3 1 3 2
+V 5 u8 num 0
+V 6 obj ctor Lean.AxiomVal.mk 0 1 0 1 1 4
+W 6 1 0 5 u8
+V 7 obj ctor Lean.ConstantInfo.axiomInfo 0 1 0 0 1 6
+R 7
+F dD._closed_0 obj 0
+V 1 obj str D
+R 1
+F dD._closed_1 tobj 0
+V 1 obj fap dD._closed_0 0
+I 1 1 0 1
+V 2 tobj fap nm 1 1
+R 2
+F dD._closed_2 tobj 0
+V 1 u8 num 1
+V 2 tobj fap base._closed_36 0
+V 3 obj fap cases._closed_242 0
+V 4 obj fap cases._closed_241 0
+V 5 tobj fap cases._closed_501 0
+V 6 tobj fap dD._closed_1 0
+I 2 1 1 1
+I 3 1 0 1
+I 4 1 0 1
+I 5 1 1 1
+I 6 1 1 1
+V 7 tobj fap df 6 6 5 4 3 2 1
+R 7
+F dD tobj 0
+V 1 tobj fap dD._closed_2 0
+I 1 1 1 1
+R 1
+F dvAll tobj 2 1 0 tobj 2 0 tobj
+V 3 tagged ctor List.nil 0 0 0 0 0
+V 4 obj fap T 0
+I 4 1 0 1
+V 5 obj ctor Lean.ConstantVal.mk 0 3 0 0 3 1 3 4
+V 6 obj fap base._closed_35 0
+V 7 tobj fap base._closed_36 0
+V 8 u8 num 1
+I 7 1 1 1
+I 6 1 0 1
+V 9 obj ctor Lean.DefinitionVal.mk 0 4 0 1 4 5 6 7 2
+W 9 4 0 8 u8
+V 10 obj ctor Lean.Declaration.defnDecl 1 1 0 0 1 9
+R 10
+F cases2._closed_0 obj 0
+V 1 obj str unchecked-insert
+R 1
+F cases2._closed_1 obj 0
+V 1 obj str zz
+R 1
+F cases2._closed_2 tobj 0
+V 1 obj fap cases2._closed_1 0
+I 1 1 0 1
+V 2 tobj fap nm 1 1
+R 2
+F cases2._closed_3 obj 0
+V 1 obj fap A 0
+V 2 tobj fap cases2._closed_2 0
+I 1 1 0 1
+I 2 1 1 1
+V 3 obj fap axInfo 2 2 1
+R 3
+F cases2._closed_4 obj 0
+V 1 obj fap cases2._closed_3 0
+I 1 1 0 1
+V 2 obj ctor Step.ins 2 1 0 0 1 1
+R 2
+F cases2._closed_5 tobj 0
+V 1 tagged ctor List.nil 0 0 0 0 0
+V 2 obj fap cases2._closed_4 0
+I 2 1 0 1
+V 3 obj ctor List.cons 1 2 0 0 2 2 1
+R 3
+F cases2._closed_6 obj 0
+V 1 obj str g
+R 1
+F cases2._closed_7 tobj 0
+V 1 obj fap cases2._closed_6 0
+I 1 1 0 1
+V 2 tobj fap nm 1 1
+R 2
+F cases2._closed_8 obj 0
+V 1 obj fap cases2._closed_1 0
+I 1 1 0 1
+V 2 obj fap c 1 1
+R 2
+F cases2._closed_9 tobj 0
+V 1 obj fap cases2._closed_8 0
+V 2 obj fap A 0
+V 3 tagged ctor List.nil 0 0 0 0 0
+V 4 tobj fap cases2._closed_7 0
+I 1 1 0 1
+I 2 1 0 1
+I 4 1 1 1
+V 5 tobj fap th 4 4 3 2 1
+R 5
+F cases2._closed_10 obj 0
+V 1 tobj fap cases2._closed_9 0
+V 2 tobj fap cases2._closed_5 0
+I 1 1 1 1
+I 2 1 1 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_11 obj 0
+V 1 obj fap cases2._closed_10 0
+V 2 obj fap cases2._closed_0 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_12 obj 0
+V 1 obj str unchecked-replace
+R 1
+F cases2._closed_13 tobj 0
+V 1 obj fap A 0
+I 1 1 0 1
+V 2 tobj fap axFoo 1 1
+R 2
+F cases2._closed_14 obj 0
+V 1 tobj fap cases2._closed_13 0
+I 1 1 1 1
+V 2 obj ctor Step.add 0 1 0 0 1 1
+R 2
+F cases2._closed_15 obj 0
+V 1 obj fap cases._closed_171 0
+V 2 tobj fap axFoo._closed_1 0
+I 1 1 0 1
+I 2 1 1 1
+V 3 obj fap axInfo 2 2 1
+R 3
+F cases2._closed_16 obj 0
+V 1 obj fap cases2._closed_15 0
+I 1 1 0 1
+V 2 obj ctor Step.ins 2 1 0 0 1 1
+R 2
+F cases2._closed_17 tobj 0
+V 1 tagged ctor List.nil 0 0 0 0 0
+V 2 obj fap cases2._closed_16 0
+I 2 1 0 1
+V 3 obj ctor List.cons 1 2 0 0 2 2 1
+R 3
+F cases2._closed_18 tobj 0
+V 1 tobj fap cases2._closed_17 0
+V 2 obj fap cases2._closed_14 0
+I 1 1 1 1
+I 2 1 0 1
+V 3 obj ctor List.cons 1 2 0 0 2 2 1
+R 3
+F cases2._closed_19 obj 0
+V 1 obj fap axFoo._closed_0 0
+I 1 1 0 1
+V 2 obj fap c 1 1
+R 2
+F cases2._closed_20 tobj 0
+V 1 obj fap cases2._closed_19 0
+V 2 obj fap cases._closed_171 0
+V 3 tagged ctor List.nil 0 0 0 0 0
+V 4 tobj fap cases2._closed_7 0
+I 1 1 0 1
+I 2 1 0 1
+I 4 1 1 1
+V 5 tobj fap th 4 4 3 2 1
+R 5
+F cases2._closed_21 obj 0
+V 1 tobj fap cases2._closed_20 0
+V 2 tobj fap cases2._closed_18 0
+I 1 1 1 1
+I 2 1 1 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_22 obj 0
+V 1 obj fap cases2._closed_21 0
+V 2 obj fap cases2._closed_12 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_23 obj 0
+V 1 obj str unchecked-replace-old-type
+R 1
+F cases2._closed_24 tobj 0
+V 1 obj fap cases2._closed_19 0
+V 2 obj fap A 0
+V 3 tagged ctor List.nil 0 0 0 0 0
+V 4 tobj fap cases2._closed_7 0
+I 1 1 0 1
+I 2 1 0 1
+I 4 1 1 1
+V 5 tobj fap th 4 4 3 2 1
+R 5
+F cases2._closed_25 obj 0
+V 1 tobj fap cases2._closed_24 0
+V 2 tobj fap cases2._closed_18 0
+I 1 1 1 1
+I 2 1 1 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_26 obj 0
+V 1 obj fap cases2._closed_25 0
+V 2 obj fap cases2._closed_23 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_27 obj 0
+V 1 obj str unchecked-dep-of-visible
+R 1
+F cases2._closed_28 obj 0
+V 1 obj str bar
+R 1
+F cases2._closed_29 tobj 0
+V 1 obj fap cases2._closed_28 0
+I 1 1 0 1
+V 2 tobj fap nm 1 1
+R 2
+F cases2._closed_30 tobj 0
+V 1 u8 num 1
+V 2 tobj fap base._closed_36 0
+V 3 obj fap cases2._closed_19 0
+V 4 obj fap A 0
+V 5 tagged ctor List.nil 0 0 0 0 0
+V 6 tobj fap cases2._closed_29 0
+I 2 1 1 1
+I 3 1 0 1
+I 4 1 0 1
+I 6 1 1 1
+V 7 tobj fap df 6 6 5 4 3 2 1
+R 7
+F cases2._closed_31 obj 0
+V 1 tobj fap cases2._closed_30 0
+I 1 1 1 1
+V 2 obj ctor Step.add 0 1 0 0 1 1
+R 2
+F cases2._closed_32 tobj 0
+V 1 tobj fap cases2._closed_17 0
+V 2 obj fap cases2._closed_31 0
+I 1 1 1 1
+I 2 1 0 1
+V 3 obj ctor List.cons 1 2 0 0 2 2 1
+R 3
+F cases2._closed_33 tobj 0
+V 1 tobj fap cases2._closed_32 0
+V 2 obj fap cases2._closed_14 0
+I 1 1 1 1
+I 2 1 0 1
+V 3 obj ctor List.cons 1 2 0 0 2 2 1
+R 3
+F cases2._closed_34 obj 0
+V 1 obj str q
+R 1
+F cases2._closed_35 tobj 0
+V 1 obj fap cases2._closed_34 0
+I 1 1 0 1
+V 2 tobj fap nm 1 1
+R 2
+F cases2._closed_36 obj 0
+V 1 obj fap cases2._closed_28 0
+I 1 1 0 1
+V 2 obj fap c 1 1
+R 2
+F cases2._closed_37 tobj 0
+V 1 obj fap cases2._closed_36 0
+V 2 obj fap A 0
+V 3 tagged ctor List.nil 0 0 0 0 0
+V 4 tobj fap cases2._closed_35 0
+I 1 1 0 1
+I 2 1 0 1
+I 4 1 1 1
+V 5 tobj fap th 4 4 3 2 1
+R 5
+F cases2._closed_38 obj 0
+V 1 tobj fap cases2._closed_37 0
+V 2 tobj fap cases2._closed_33 0
+I 1 1 1 1
+I 2 1 1 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_39 obj 0
+V 1 obj fap cases2._closed_38 0
+V 2 obj fap cases2._closed_27 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_40 obj 0
+V 1 obj str checked-object-moved
+R 1
+F cases2._closed_41 obj 0
+V 1 tobj fap cases2._closed_13 0
+I 1 1 1 1
+V 2 obj ctor Step.side 1 1 0 0 1 1
+R 2
+F cases2._closed_42 obj 0
+V 1 tobj fap axFoo._closed_1 0
+I 1 1 1 1
+V 2 obj ctor Step.move 3 1 0 0 1 1
+R 2
+F cases2._closed_43 tobj 0
+V 1 tagged ctor List.nil 0 0 0 0 0
+V 2 obj fap cases2._closed_42 0
+I 2 1 0 1
+V 3 obj ctor List.cons 1 2 0 0 2 2 1
+R 3
+F cases2._closed_44 tobj 0
+V 1 tobj fap cases2._closed_43 0
+V 2 obj fap cases2._closed_41 0
+I 1 1 1 1
+I 2 1 0 1
+V 3 obj ctor List.cons 1 2 0 0 2 2 1
+R 3
+F cases2._closed_45 obj 0
+V 1 tobj fap cases2._closed_24 0
+V 2 tobj fap cases2._closed_44 0
+I 1 1 1 1
+I 2 1 1 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_46 obj 0
+V 1 obj fap cases2._closed_45 0
+V 2 obj fap cases2._closed_40 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_47 obj 0
+V 1 obj str checked-object-moved-bad
+R 1
+F cases2._closed_48 tobj 0
+V 1 obj fap cases._closed_171 0
+I 1 1 0 1
+V 2 tobj fap axFoo 1 1
+R 2
+F cases2._closed_49 obj 0
+V 1 tobj fap cases2._closed_48 0
+I 1 1 1 1
+V 2 obj ctor Step.side 1 1 0 0 1 1
+R 2
+F cases2._closed_50 tobj 0
+V 1 tobj fap cases2._closed_43 0
+V 2 obj fap cases2._closed_49 0
+I 1 1 1 1
+I 2 1 0 1
+V 3 obj ctor List.cons 1 2 0 0 2 2 1
+R 3
+F cases2._closed_51 obj 0
+V 1 tobj fap cases2._closed_24 0
+V 2 tobj fap cases2._closed_50 0
+I 1 1 1 1
+I 2 1 1 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_52 obj 0
+V 1 obj fap cases2._closed_51 0
+V 2 obj fap cases2._closed_47 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_53 obj 0
+V 1 obj str declared-and-dup
+R 1
+F cases2._closed_54 tobj 0
+V 1 tagged ctor List.nil 0 0 0 0 0
+V 2 obj fap u._closed_0 0
+I 2 1 0 1
+V 3 obj ctor List.cons 1 2 0 0 2 2 1
+R 3
+F cases2._closed_55 tobj 0
+V 1 tobj fap cases2._closed_54 0
+V 2 obj fap u._closed_0 0
+I 1 1 1 1
+I 2 1 0 1
+V 3 obj ctor List.cons 1 2 0 0 2 2 1
+R 3
+F cases2._closed_56 tobj 0
+V 1 u8 num 0
+V 2 obj fap prop 0
+V 3 tobj fap cases2._closed_55 0
+V 4 tobj fap base._closed_0 0
+I 2 1 0 1
+I 3 1 1 1
+I 4 1 1 1
+V 5 tobj fap ax 4 4 3 2 1
+R 5
+F cases2._closed_57 obj 0
+V 1 tobj fap cases2._closed_56 0
+V 2 tagged ctor List.nil 0 0 0 0 0
+I 1 1 1 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_58 obj 0
+V 1 obj fap cases2._closed_57 0
+V 2 obj fap cases2._closed_53 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_59 obj 0
+V 1 obj str dup-and-mvar
+R 1
+F cases2._closed_60 obj 0
+V 1 obj str W
+R 1
+F cases2._closed_61 tobj 0
+V 1 obj fap cases2._closed_60 0
+I 1 1 0 1
+V 2 tobj fap nm 1 1
+R 2
+F cases2._closed_62 tobj 0
+V 1 u8 num 0
+V 2 obj fap cases._closed_106 0
+V 3 tobj fap cases2._closed_55 0
+V 4 tobj fap cases2._closed_61 0
+I 2 1 0 1
+I 3 1 1 1
+I 4 1 1 1
+V 5 tobj fap ax 4 4 3 2 1
+R 5
+F cases2._closed_63 obj 0
+V 1 tobj fap cases2._closed_62 0
+V 2 tagged ctor List.nil 0 0 0 0 0
+I 1 1 1 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_64 obj 0
+V 1 obj fap cases2._closed_63 0
+V 2 obj fap cases2._closed_59 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_65 obj 0
+V 1 obj str count-then-unknown
+R 1
+F cases2._closed_66 tobj 0
+V 1 tagged ctor List.nil 0 0 0 0 0
+V 2 tagged ctor Lean.Level.zero._impl 0 0 0 0 0
+V 3 obj ctor List.cons 1 2 0 0 2 2 1
+R 3
+F cases2._closed_67 obj 0
+V 1 tobj fap cases2._closed_66 0
+V 2 obj fap A._closed_0 0
+I 1 1 1 1
+I 2 1 0 1
+V 3 obj fap cu 2 2 1
+R 3
+F cases2._closed_68 obj 0
+V 1 obj fap cases._closed_205 0
+V 2 obj fap cases2._closed_67 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj fap pi 2 2 1
+R 3
+F cases2._closed_69 tobj 0
+V 1 u8 num 0
+V 2 obj fap cases2._closed_68 0
+V 3 tagged ctor List.nil 0 0 0 0 0
+V 4 tobj fap cases2._closed_61 0
+I 2 1 0 1
+I 4 1 1 1
+V 5 tobj fap ax 4 4 3 2 1
+R 5
+F cases2._closed_70 obj 0
+V 1 tobj fap cases2._closed_69 0
+V 2 tagged ctor List.nil 0 0 0 0 0
+I 1 1 1 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_71 obj 0
+V 1 obj fap cases2._closed_70 0
+V 2 obj fap cases2._closed_65 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_72 obj 0
+V 1 obj str fork-replaced
+R 1
+F cases2._closed_73 obj 0
+V 1 tobj fap cases2._closed_48 0
+I 1 1 1 1
+V 2 obj ctor Step.add 0 1 0 0 1 1
+R 2
+F cases2._closed_74 tobj 0
+V 1 tagged ctor List.nil 0 0 0 0 0
+V 2 obj fap cases2._closed_73 0
+I 2 1 0 1
+V 3 obj ctor List.cons 1 2 0 0 2 2 1
+R 3
+F cases2._closed_75 tobj 0
+V 1 tobj fap cases2._closed_74 0
+V 2 obj fap cases2._closed_41 0
+I 1 1 1 1
+I 2 1 0 1
+V 3 obj ctor List.cons 1 2 0 0 2 2 1
+R 3
+F cases2._closed_76 obj 0
+V 1 tobj fap cases2._closed_24 0
+V 2 tobj fap cases2._closed_75 0
+I 1 1 1 1
+I 2 1 1 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_77 obj 0
+V 1 obj fap cases2._closed_76 0
+V 2 obj fap cases2._closed_72 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_78 obj 0
+V 1 obj str fork-kept
+R 1
+F cases2._closed_79 tobj 0
+V 1 tagged ctor List.nil 0 0 0 0 0
+V 2 obj fap cases2._closed_14 0
+I 2 1 0 1
+V 3 obj ctor List.cons 1 2 0 0 2 2 1
+R 3
+F cases2._closed_80 tobj 0
+V 1 tobj fap cases2._closed_79 0
+V 2 obj fap cases2._closed_49 0
+I 1 1 1 1
+I 2 1 0 1
+V 3 obj ctor List.cons 1 2 0 0 2 2 1
+R 3
+F cases2._closed_81 obj 0
+V 1 tobj fap cases2._closed_24 0
+V 2 tobj fap cases2._closed_80 0
+I 1 1 1 1
+I 2 1 1 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_82 obj 0
+V 1 obj fap cases2._closed_81 0
+V 2 obj fap cases2._closed_78 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_83 obj 0
+V 1 obj str def-all-other
+R 1
+F cases2._closed_84 tobj 0
+V 1 obj fap cases._closed_204 0
+I 1 1 0 1
+V 2 tobj fap nm 1 1
+R 2
+F cases2._closed_85 tobj 0
+V 1 tagged ctor List.nil 0 0 0 0 0
+V 2 tobj fap cases2._closed_84 0
+I 2 1 1 1
+V 3 obj ctor List.cons 1 2 0 0 2 2 1
+R 3
+F cases2._closed_86 tobj 0
+V 1 tobj fap cases2._closed_85 0
+V 2 tobj fap cases2._closed_61 0
+I 1 1 1 1
+I 2 1 1 1
+V 3 tobj fap dvAll 2 2 1
+R 3
+F cases2._closed_87 obj 0
+V 1 tobj fap cases2._closed_86 0
+V 2 tagged ctor List.nil 0 0 0 0 0
+I 1 1 1 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_88 obj 0
+V 1 obj fap cases2._closed_87 0
+V 2 obj fap cases2._closed_83 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_89 obj 0
+V 1 obj str def-hints-max
+R 1
+F cases2._closed_90 tobj 0
+V 1 u32 num 4294967295
+V 2 obj ctor Lean.ReducibilityHints.regular 2 0 0 4 0
+W 2 0 0 1 u32
+R 2
+F cases2._closed_91 tobj 0
+V 1 u8 num 1
+V 2 tobj fap cases2._closed_90 0
+V 3 obj fap base._closed_35 0
+V 4 obj fap T 0
+V 5 tagged ctor List.nil 0 0 0 0 0
+V 6 tobj fap cases2._closed_61 0
+I 2 1 1 1
+I 3 1 0 1
+I 4 1 0 1
+I 6 1 1 1
+V 7 tobj fap df 6 6 5 4 3 2 1
+R 7
+F cases2._closed_92 obj 0
+V 1 tobj fap cases2._closed_91 0
+V 2 tagged ctor List.nil 0 0 0 0 0
+I 1 1 1 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_93 obj 0
+V 1 obj fap cases2._closed_92 0
+V 2 obj fap cases2._closed_89 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_94 obj 0
+V 1 obj str binder-infos
+R 1
+F cases2._closed_95 obj 0
+V 1 u8 num 3
+V 2 obj fap A 0
+V 3 tobj fap pi._closed_1 0
+I 2 2 0 1
+I 3 1 1 1
+V 4 obj fap Lean.Expr.forallE._override 4 3 2 2 1
+R 4
+F cases2._closed_96 obj 0
+V 1 u8 num 2
+V 2 obj fap cases._closed_47 0
+V 3 obj fap A 0
+V 4 tobj fap cases._closed_137 0
+I 2 1 0 1
+I 3 1 0 1
+I 4 1 1 1
+V 5 obj fap Lean.Expr.lam._override 4 4 3 2 1
+R 5
+F cases2._closed_97 tobj 0
+V 1 obj fap cases2._closed_96 0
+V 2 obj fap cases2._closed_95 0
+V 3 tagged ctor List.nil 0 0 0 0 0
+V 4 tobj fap cases2._closed_61 0
+I 1 1 0 1
+I 2 1 0 1
+I 4 1 1 1
+V 5 tobj fap th 4 4 3 2 1
+R 5
+F cases2._closed_98 obj 0
+V 1 tobj fap cases2._closed_97 0
+V 2 tagged ctor List.nil 0 0 0 0 0
+I 1 1 1 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_99 obj 0
+V 1 obj fap cases2._closed_98 0
+V 2 obj fap cases2._closed_94 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_100 obj 0
+V 1 obj str mdata-nested
+R 1
+F cases2._closed_101 obj 0
+V 1 obj fap A 0
+V 2 tagged ctor List.nil 0 0 0 0 0
+I 1 1 0 1
+V 3 obj fap Lean.Expr.mdata._override 2 2 1
+R 3
+F cases2._closed_102 obj 0
+V 1 obj fap cases._closed_75 0
+V 2 tagged ctor List.nil 0 0 0 0 0
+I 1 1 0 1
+V 3 obj fap Lean.Expr.mdata._override 2 2 1
+R 3
+F cases2._closed_103 obj 0
+V 1 obj fap cases2._closed_102 0
+V 2 tagged ctor List.nil 0 0 0 0 0
+I 1 1 0 1
+V 3 obj fap Lean.Expr.mdata._override 2 2 1
+R 3
+F cases2._closed_104 tobj 0
+V 1 obj fap cases2._closed_103 0
+V 2 obj fap cases2._closed_101 0
+V 3 tagged ctor List.nil 0 0 0 0 0
+V 4 tobj fap cases2._closed_61 0
+I 1 1 0 1
+I 2 1 0 1
+I 4 1 1 1
+V 5 tobj fap th 4 4 3 2 1
+R 5
+F cases2._closed_105 obj 0
+V 1 tobj fap cases2._closed_104 0
+V 2 tagged ctor List.nil 0 0 0 0 0
+I 1 1 1 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_106 obj 0
+V 1 obj fap cases2._closed_105 0
+V 2 obj fap cases2._closed_100 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_107 obj 0
+V 1 obj str thm-notprop-mvar-value
+R 1
+F cases2._closed_108 tobj 0
+V 1 obj fap cases._closed_106 0
+V 2 obj fap prop 0
+V 3 tagged ctor List.nil 0 0 0 0 0
+V 4 tobj fap cases2._closed_61 0
+I 1 1 0 1
+I 2 1 0 1
+I 4 1 1 1
+V 5 tobj fap th 4 4 3 2 1
+R 5
+F cases2._closed_109 obj 0
+V 1 tobj fap cases2._closed_108 0
+V 2 tagged ctor List.nil 0 0 0 0 0
+I 1 1 1 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_110 obj 0
+V 1 obj fap cases2._closed_109 0
+V 2 obj fap cases2._closed_107 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_111 obj 0
+V 1 obj str level-succ-2000
+R 1
+F cases2._closed_112 tobj 0
+V 1 tagged num 2000
+V 2 tobj fap succs 1 1
+R 2
+F cases2._closed_113 obj 0
+V 1 tobj fap cases2._closed_112 0
+I 1 1 1 1
+V 2 obj fap Lean.Expr.sort._override 1 1
+R 2
+F cases2._closed_114 tobj 0
+V 1 u8 num 0
+V 2 obj fap cases2._closed_113 0
+V 3 tagged ctor List.nil 0 0 0 0 0
+V 4 tobj fap cases2._closed_61 0
+I 2 1 0 1
+I 4 1 1 1
+V 5 tobj fap ax 4 4 3 2 1
+R 5
+F cases2._closed_115 obj 0
+V 1 tobj fap cases2._closed_114 0
+V 2 tagged ctor List.nil 0 0 0 0 0
+I 1 1 1 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_116 obj 0
+V 1 obj fap cases2._closed_115 0
+V 2 obj fap cases2._closed_111 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_117 obj 0
+V 1 obj str level-order-ok
+R 1
+F cases2._closed_118 obj 0
+V 1 tobj fap dD 0
+I 1 1 1 1
+V 2 obj ctor Step.add 0 1 0 0 1 1
+R 2
+F cases2._closed_119 tobj 0
+V 1 tagged ctor List.nil 0 0 0 0 0
+V 2 obj fap cases2._closed_118 0
+I 2 1 0 1
+V 3 obj ctor List.cons 1 2 0 0 2 2 1
+R 3
+F cases2._closed_120 obj 0
+V 1 obj str E
+R 1
+F cases2._closed_121 tobj 0
+V 1 obj fap cases2._closed_120 0
+I 1 1 0 1
+V 2 tobj fap nm 1 1
+R 2
+F cases2._closed_122 tobj 0
+V 1 tagged num 2
+V 2 tobj fap succs 1 1
+R 2
+F cases2._closed_123 obj 0
+V 1 tobj fap cases2._closed_122 0
+I 1 1 1 1
+V 2 obj fap Lean.Expr.sort._override 1 1
+R 2
+F cases2._closed_124 tobj 0
+V 1 tagged num 5
+V 2 tobj fap succs 1 1
+R 2
+F cases2._closed_125 tobj 0
+V 1 tagged ctor List.nil 0 0 0 0 0
+V 2 tobj fap cases2._closed_124 0
+I 2 1 1 1
+V 3 obj ctor List.cons 1 2 0 0 2 2 1
+R 3
+F cases2._closed_126 tobj 0
+V 1 tobj fap cases2._closed_125 0
+V 2 tagged ctor Lean.Level.zero._impl 0 0 0 0 0
+I 1 1 1 1
+V 3 obj ctor List.cons 1 2 0 0 2 2 1
+R 3
+F cases2._closed_127 obj 0
+V 1 tobj fap cases2._closed_126 0
+V 2 obj fap dD._closed_0 0
+I 1 1 1 1
+I 2 1 0 1
+V 3 obj fap cu 2 2 1
+R 3
+F cases2._closed_128 tobj 0
+V 1 u8 num 1
+V 2 tobj fap base._closed_36 0
+V 3 obj fap cases2._closed_127 0
+V 4 obj fap cases2._closed_123 0
+V 5 tagged ctor List.nil 0 0 0 0 0
+V 6 tobj fap cases2._closed_121 0
+I 2 1 1 1
+I 3 1 0 1
+I 4 1 0 1
+I 6 1 1 1
+V 7 tobj fap df 6 6 5 4 3 2 1
+R 7
+F cases2._closed_129 obj 0
+V 1 tobj fap cases2._closed_128 0
+V 2 tobj fap cases2._closed_119 0
+I 1 1 1 1
+I 2 1 1 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_130 obj 0
+V 1 obj fap cases2._closed_129 0
+V 2 obj fap cases2._closed_117 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_131 obj 0
+V 1 obj str level-order-bad
+R 1
+F cases2._closed_132 tobj 0
+V 1 tobj fap cases2._closed_66 0
+V 2 tobj fap cases2._closed_124 0
+I 1 1 1 1
+I 2 1 1 1
+V 3 obj ctor List.cons 1 2 0 0 2 2 1
+R 3
+F cases2._closed_133 obj 0
+V 1 tobj fap cases2._closed_132 0
+V 2 obj fap dD._closed_0 0
+I 1 1 1 1
+I 2 1 0 1
+V 3 obj fap cu 2 2 1
+R 3
+F cases2._closed_134 tobj 0
+V 1 u8 num 1
+V 2 tobj fap base._closed_36 0
+V 3 obj fap cases2._closed_133 0
+V 4 obj fap cases2._closed_123 0
+V 5 tagged ctor List.nil 0 0 0 0 0
+V 6 tobj fap cases2._closed_121 0
+I 2 1 1 1
+I 3 1 0 1
+I 4 1 0 1
+I 6 1 1 1
+V 7 tobj fap df 6 6 5 4 3 2 1
+R 7
+F cases2._closed_135 obj 0
+V 1 tobj fap cases2._closed_134 0
+V 2 tobj fap cases2._closed_119 0
+I 1 1 1 1
+I 2 1 1 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_136 obj 0
+V 1 obj fap cases2._closed_135 0
+V 2 obj fap cases2._closed_131 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_137 obj 0
+V 1 obj str let-nondep-true
+R 1
+F cases2._closed_138 obj 0
+V 1 u8 num 1
+V 2 obj fap cases._closed_47 0
+V 3 obj fap base._closed_35 0
+V 4 obj fap T 0
+V 5 tobj fap cases._closed_137 0
+I 2 1 0 1
+I 3 1 0 1
+I 4 1 0 1
+I 5 1 1 1
+V 6 obj fap Lean.Expr.letE._override 5 5 4 3 2 1
+R 6
+F cases2._closed_139 tobj 0
+V 1 u8 num 1
+V 2 tobj fap base._closed_36 0
+V 3 obj fap cases2._closed_138 0
+V 4 obj fap T 0
+V 5 tagged ctor List.nil 0 0 0 0 0
+V 6 tobj fap cases2._closed_61 0
+I 2 1 1 1
+I 3 1 0 1
+I 4 1 0 1
+I 6 1 1 1
+V 7 tobj fap df 6 6 5 4 3 2 1
+R 7
+F cases2._closed_140 obj 0
+V 1 tobj fap cases2._closed_139 0
+V 2 tagged ctor List.nil 0 0 0 0 0
+I 1 1 1 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_141 obj 0
+V 1 obj fap cases2._closed_140 0
+V 2 obj fap cases2._closed_137 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_142 obj 0
+V 1 obj str def-all-empty
+R 1
+F cases2._closed_143 tobj 0
+V 1 tagged ctor List.nil 0 0 0 0 0
+V 2 tobj fap cases2._closed_61 0
+I 2 1 1 1
+V 3 tobj fap dvAll 2 2 1
+R 3
+F cases2._closed_144 obj 0
+V 1 tobj fap cases2._closed_143 0
+V 2 tagged ctor List.nil 0 0 0 0 0
+I 1 1 1 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_145 obj 0
+V 1 obj fap cases2._closed_144 0
+V 2 obj fap cases2._closed_142 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_146 obj 0
+V 1 obj str name-quote-ok
+R 1
+F cases2._closed_147 tobj 0
+V 1 u8 num 0
+V 2 obj fap prop 0
+V 3 tagged ctor List.nil 0 0 0 0 0
+V 4 tobj fap q1 0
+I 2 1 0 1
+I 4 1 1 1
+V 5 tobj fap ax 4 4 3 2 1
+R 5
+F cases2._closed_148 obj 0
+V 1 tobj fap cases2._closed_147 0
+I 1 1 1 1
+V 2 obj ctor Step.add 0 1 0 0 1 1
+R 2
+F cases2._closed_149 tobj 0
+V 1 u8 num 0
+V 2 obj fap type0 0
+V 3 tagged ctor List.nil 0 0 0 0 0
+V 4 tobj fap q2 0
+I 2 1 0 1
+I 4 1 1 1
+V 5 tobj fap ax 4 4 3 2 1
+R 5
+F cases2._closed_150 obj 0
+V 1 tobj fap cases2._closed_149 0
+I 1 1 1 1
+V 2 obj ctor Step.add 0 1 0 0 1 1
+R 2
+F cases2._closed_151 tobj 0
+V 1 tagged ctor List.nil 0 0 0 0 0
+V 2 obj fap cases2._closed_150 0
+I 2 1 0 1
+V 3 obj ctor List.cons 1 2 0 0 2 2 1
+R 3
+F cases2._closed_152 tobj 0
+V 1 tobj fap cases2._closed_151 0
+V 2 obj fap cases2._closed_148 0
+I 1 1 1 1
+I 2 1 0 1
+V 3 obj ctor List.cons 1 2 0 0 2 2 1
+R 3
+F cases2._closed_153 tobj 0
+V 1 tobj fap q1 0
+V 2 tobj fap cases2._closed_7 0
+I 1 1 1 1
+I 2 1 1 1
+V 3 tobj fap idThm 2 2 1
+R 3
+F cases2._closed_154 obj 0
+V 1 tobj fap cases2._closed_153 0
+V 2 tobj fap cases2._closed_152 0
+I 1 1 1 1
+I 2 1 1 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_155 obj 0
+V 1 obj fap cases2._closed_154 0
+V 2 obj fap cases2._closed_146 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_156 obj 0
+V 1 obj str name-quote-bad
+R 1
+F cases2._closed_157 tobj 0
+V 1 tobj fap q2 0
+V 2 tobj fap cases2._closed_7 0
+I 1 1 1 1
+I 2 1 1 1
+V 3 tobj fap idThm 2 2 1
+R 3
+F cases2._closed_158 obj 0
+V 1 tobj fap cases2._closed_157 0
+V 2 tobj fap cases2._closed_152 0
+I 1 1 1 1
+I 2 1 1 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_159 obj 0
+V 1 obj fap cases2._closed_158 0
+V 2 obj fap cases2._closed_156 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_160 obj 0
+V 1 obj str name-anonymous
+R 1
+F cases2._closed_161 tobj 0
+V 1 u8 num 0
+V 2 obj fap prop 0
+V 3 tagged ctor List.nil 0 0 0 0 0
+V 4 tagged ctor Lean.Name.anonymous._impl 0 0 0 0 0
+I 2 1 0 1
+V 5 tobj fap ax 4 4 3 2 1
+R 5
+F cases2._closed_162 obj 0
+V 1 tobj fap cases2._closed_161 0
+V 2 tagged ctor List.nil 0 0 0 0 0
+I 1 1 1 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_163 obj 0
+V 1 obj fap cases2._closed_162 0
+V 2 obj fap cases2._closed_160 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_164 obj 0
+V 1 obj str level-mvar
+R 1
+F cases2._closed_165 obj 0
+V 1 tobj fap mv 0
+I 1 1 1 1
+V 2 obj fap Lean.Expr.sort._override 1 1
+R 2
+F cases2._closed_166 tobj 0
+V 1 u8 num 0
+V 2 obj fap cases2._closed_165 0
+V 3 tagged ctor List.nil 0 0 0 0 0
+V 4 tobj fap cases2._closed_61 0
+I 2 1 0 1
+I 4 1 1 1
+V 5 tobj fap ax 4 4 3 2 1
+R 5
+F cases2._closed_167 obj 0
+V 1 tobj fap cases2._closed_166 0
+V 2 tagged ctor List.nil 0 0 0 0 0
+I 1 1 1 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_168 obj 0
+V 1 obj fap cases2._closed_167 0
+V 2 obj fap cases2._closed_164 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_169 obj 0
+V 1 obj str level-mvar-const
+R 1
+F cases2._closed_170 tobj 0
+V 1 tagged ctor List.nil 0 0 0 0 0
+V 2 tobj fap mv 0
+I 2 1 1 1
+V 3 obj ctor List.cons 1 2 0 0 2 2 1
+R 3
+F cases2._closed_171 obj 0
+V 1 tobj fap cases2._closed_170 0
+V 2 obj fap base._closed_28 0
+I 1 1 1 1
+I 2 1 0 1
+V 3 obj fap cu 2 2 1
+R 3
+F cases2._closed_172 tobj 0
+V 1 u8 num 0
+V 2 obj fap cases2._closed_171 0
+V 3 tagged ctor List.nil 0 0 0 0 0
+V 4 tobj fap cases2._closed_61 0
+I 2 1 0 1
+I 4 1 1 1
+V 5 tobj fap ax 4 4 3 2 1
+R 5
+F cases2._closed_173 obj 0
+V 1 tobj fap cases2._closed_172 0
+V 2 tagged ctor List.nil 0 0 0 0 0
+I 1 1 1 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_174 obj 0
+V 1 obj fap cases2._closed_173 0
+V 2 obj fap cases2._closed_169 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_175 obj 0
+V 1 obj str name-dot-bad
+R 1
+F cases2._closed_176 tobj 0
+V 1 u8 num 0
+V 2 obj fap prop 0
+V 3 tagged ctor List.nil 0 0 0 0 0
+V 4 tobj fap ab1 0
+I 2 1 0 1
+I 4 1 1 1
+V 5 tobj fap ax 4 4 3 2 1
+R 5
+F cases2._closed_177 obj 0
+V 1 tobj fap cases2._closed_176 0
+I 1 1 1 1
+V 2 obj ctor Step.add 0 1 0 0 1 1
+R 2
+F cases2._closed_178 tobj 0
+V 1 u8 num 0
+V 2 obj fap type0 0
+V 3 tagged ctor List.nil 0 0 0 0 0
+V 4 tobj fap ab2 0
+I 2 1 0 1
+I 4 1 1 1
+V 5 tobj fap ax 4 4 3 2 1
+R 5
+F cases2._closed_179 obj 0
+V 1 tobj fap cases2._closed_178 0
+I 1 1 1 1
+V 2 obj ctor Step.add 0 1 0 0 1 1
+R 2
+F cases2._closed_180 tobj 0
+V 1 tagged ctor List.nil 0 0 0 0 0
+V 2 obj fap cases2._closed_179 0
+I 2 1 0 1
+V 3 obj ctor List.cons 1 2 0 0 2 2 1
+R 3
+F cases2._closed_181 tobj 0
+V 1 tobj fap cases2._closed_180 0
+V 2 obj fap cases2._closed_177 0
+I 1 1 1 1
+I 2 1 0 1
+V 3 obj ctor List.cons 1 2 0 0 2 2 1
+R 3
+F cases2._closed_182 tobj 0
+V 1 tobj fap ab2 0
+V 2 tobj fap cases2._closed_7 0
+I 1 1 1 1
+I 2 1 1 1
+V 3 tobj fap idThm 2 2 1
+R 3
+F cases2._closed_183 obj 0
+V 1 tobj fap cases2._closed_182 0
+V 2 tobj fap cases2._closed_181 0
+I 1 1 1 1
+I 2 1 1 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_184 obj 0
+V 1 obj fap cases2._closed_183 0
+V 2 obj fap cases2._closed_175 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_185 obj 0
+V 1 obj str name-dot-bad-rev
+R 1
+F cases2._closed_186 tobj 0
+V 1 u8 num 0
+V 2 obj fap prop 0
+V 3 tagged ctor List.nil 0 0 0 0 0
+V 4 tobj fap ab2 0
+I 2 1 0 1
+I 4 1 1 1
+V 5 tobj fap ax 4 4 3 2 1
+R 5
+F cases2._closed_187 obj 0
+V 1 tobj fap cases2._closed_186 0
+I 1 1 1 1
+V 2 obj ctor Step.add 0 1 0 0 1 1
+R 2
+F cases2._closed_188 tobj 0
+V 1 u8 num 0
+V 2 obj fap type0 0
+V 3 tagged ctor List.nil 0 0 0 0 0
+V 4 tobj fap ab1 0
+I 2 1 0 1
+I 4 1 1 1
+V 5 tobj fap ax 4 4 3 2 1
+R 5
+F cases2._closed_189 obj 0
+V 1 tobj fap cases2._closed_188 0
+I 1 1 1 1
+V 2 obj ctor Step.add 0 1 0 0 1 1
+R 2
+F cases2._closed_190 tobj 0
+V 1 tagged ctor List.nil 0 0 0 0 0
+V 2 obj fap cases2._closed_189 0
+I 2 1 0 1
+V 3 obj ctor List.cons 1 2 0 0 2 2 1
+R 3
+F cases2._closed_191 tobj 0
+V 1 tobj fap cases2._closed_190 0
+V 2 obj fap cases2._closed_187 0
+I 1 1 1 1
+I 2 1 0 1
+V 3 obj ctor List.cons 1 2 0 0 2 2 1
+R 3
+F cases2._closed_192 tobj 0
+V 1 tobj fap ab1 0
+V 2 tobj fap cases2._closed_7 0
+I 1 1 1 1
+I 2 1 1 1
+V 3 tobj fap idThm 2 2 1
+R 3
+F cases2._closed_193 obj 0
+V 1 tobj fap cases2._closed_192 0
+V 2 tobj fap cases2._closed_191 0
+I 1 1 1 1
+I 2 1 1 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_194 obj 0
+V 1 obj fap cases2._closed_193 0
+V 2 obj fap cases2._closed_185 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_195 obj 0
+V 1 obj str name-num-ok
+R 1
+F cases2._closed_196 tobj 0
+V 1 u8 num 0
+V 2 obj fap prop 0
+V 3 tagged ctor List.nil 0 0 0 0 0
+V 4 tobj fap x1s 0
+I 2 1 0 1
+I 4 1 1 1
+V 5 tobj fap ax 4 4 3 2 1
+R 5
+F cases2._closed_197 obj 0
+V 1 tobj fap cases2._closed_196 0
+I 1 1 1 1
+V 2 obj ctor Step.add 0 1 0 0 1 1
+R 2
+F cases2._closed_198 tobj 0
+V 1 u8 num 0
+V 2 obj fap type0 0
+V 3 tagged ctor List.nil 0 0 0 0 0
+V 4 tobj fap x1n 0
+I 2 1 0 1
+I 4 1 1 1
+V 5 tobj fap ax 4 4 3 2 1
+R 5
+F cases2._closed_199 obj 0
+V 1 tobj fap cases2._closed_198 0
+I 1 1 1 1
+V 2 obj ctor Step.add 0 1 0 0 1 1
+R 2
+F cases2._closed_200 tobj 0
+V 1 tagged ctor List.nil 0 0 0 0 0
+V 2 obj fap cases2._closed_199 0
+I 2 1 0 1
+V 3 obj ctor List.cons 1 2 0 0 2 2 1
+R 3
+F cases2._closed_201 tobj 0
+V 1 tobj fap cases2._closed_200 0
+V 2 obj fap cases2._closed_197 0
+I 1 1 1 1
+I 2 1 0 1
+V 3 obj ctor List.cons 1 2 0 0 2 2 1
+R 3
+F cases2._closed_202 tobj 0
+V 1 tobj fap x1s 0
+V 2 tobj fap cases2._closed_7 0
+I 1 1 1 1
+I 2 1 1 1
+V 3 tobj fap idThm 2 2 1
+R 3
+F cases2._closed_203 obj 0
+V 1 tobj fap cases2._closed_202 0
+V 2 tobj fap cases2._closed_201 0
+I 1 1 1 1
+I 2 1 1 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_204 obj 0
+V 1 obj fap cases2._closed_203 0
+V 2 obj fap cases2._closed_195 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_205 obj 0
+V 1 obj str name-num-bad
+R 1
+F cases2._closed_206 tobj 0
+V 1 tobj fap x1n 0
+V 2 tobj fap cases2._closed_7 0
+I 1 1 1 1
+I 2 1 1 1
+V 3 tobj fap idThm 2 2 1
+R 3
+F cases2._closed_207 obj 0
+V 1 tobj fap cases2._closed_206 0
+V 2 tobj fap cases2._closed_201 0
+I 1 1 1 1
+I 2 1 1 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_208 obj 0
+V 1 obj fap cases2._closed_207 0
+V 2 obj fap cases2._closed_205 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_209 obj 0
+V 1 obj str name-empty-part
+R 1
+F cases2._closed_210 obj 0
+V 1 obj str %
+R 1
+F cases2._closed_211 tobj 0
+V 1 obj fap cases2._closed_210 0
+V 2 tagged ctor Lean.Name.anonymous._impl 0 0 0 0 0
+I 1 1 0 1
+V 3 tobj fap Lean.Name.str._override 2 2 1
+R 3
+F cases2._closed_212 tobj 0
+V 1 u8 num 0
+V 2 obj fap prop 0
+V 3 tagged ctor List.nil 0 0 0 0 0
+V 4 tobj fap cases2._closed_211 0
+I 2 1 0 1
+I 4 1 1 1
+V 5 tobj fap ax 4 4 3 2 1
+R 5
+F cases2._closed_213 obj 0
+V 1 tobj fap cases2._closed_212 0
+I 1 1 1 1
+V 2 obj ctor Step.add 0 1 0 0 1 1
+R 2
+F cases2._closed_214 tobj 0
+V 1 tagged ctor List.nil 0 0 0 0 0
+V 2 obj fap cases2._closed_213 0
+I 2 1 0 1
+V 3 obj ctor List.cons 1 2 0 0 2 2 1
+R 3
+F cases2._closed_215 tobj 0
+V 1 tobj fap cases2._closed_211 0
+V 2 tobj fap cases2._closed_7 0
+I 1 1 1 1
+I 2 1 1 1
+V 3 tobj fap idThm 2 2 1
+R 3
+F cases2._closed_216 obj 0
+V 1 tobj fap cases2._closed_215 0
+V 2 tobj fap cases2._closed_214 0
+I 1 1 1 1
+I 2 1 1 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_217 obj 0
+V 1 obj fap cases2._closed_216 0
+V 2 obj fap cases2._closed_209 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_218 obj 0
+V 1 obj str nat-small-ok
+R 1
+F cases2._closed_219 tobj 0
+V 1 tagged num 7
+V 2 tobj fap natBase 1 1
+R 2
+F cases2._closed_220 obj 0
+V 1 tagged num 7
+V 2 obj fap lit 1 1
+R 2
+F cases2._closed_221 obj 0
+V 1 obj fap cases2._closed_220 0
+V 2 obj fap natBase._closed_10 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj fap Lean.Expr.app._override 2 2 1
+R 3
+F cases2._closed_222 obj 0
+V 1 obj fap cases._closed_36 0
+I 1 1 0 1
+V 2 obj fap c 1 1
+R 2
+F cases2._closed_223 tobj 0
+V 1 obj fap cases2._closed_222 0
+V 2 obj fap cases2._closed_221 0
+V 3 tagged ctor List.nil 0 0 0 0 0
+V 4 tobj fap cases2._closed_7 0
+I 1 1 0 1
+I 2 1 0 1
+I 4 1 1 1
+V 5 tobj fap th 4 4 3 2 1
+R 5
+F cases2._closed_224 obj 0
+V 1 tobj fap cases2._closed_223 0
+V 2 tobj fap cases2._closed_219 0
+I 1 1 1 1
+I 2 1 1 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_225 obj 0
+V 1 obj fap cases2._closed_224 0
+V 2 obj fap cases2._closed_218 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_226 obj 0
+V 1 obj str str-ok
+R 1
+F cases2._closed_227 obj 0
+V 1 obj fap strBase._closed_10 0
+I 1 1 0 1
+V 2 obj fap c 1 1
+R 2
+F cases2._closed_228 tobj 0
+V 1 obj fap cases2._closed_227 0
+V 2 obj fap strBase._closed_14 0
+V 3 tagged ctor List.nil 0 0 0 0 0
+V 4 tobj fap cases2._closed_7 0
+I 1 1 0 1
+I 2 1 0 1
+I 4 1 1 1
+V 5 tobj fap th 4 4 3 2 1
+R 5
+F cases2._closed_229 obj 0
+V 1 tobj fap cases2._closed_228 0
+V 2 tobj fap strBase 0
+I 1 1 1 1
+I 2 1 1 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_230 obj 0
+V 1 obj fap cases2._closed_229 0
+V 2 obj fap cases2._closed_226 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_231 obj 0
+V 1 obj str str-diff-last
+R 1
+F cases2._closed_232 obj 0
+V 1 obj fap s2._closed_0 0
+I 1 1 0 1
+V 2 obj fap slit 1 1
+R 2
+F cases2._closed_233 obj 0
+V 1 obj fap cases2._closed_232 0
+V 2 obj fap strBase._closed_12 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj fap Lean.Expr.app._override 2 2 1
+R 3
+F cases2._closed_234 tobj 0
+V 1 obj fap cases2._closed_227 0
+V 2 obj fap cases2._closed_233 0
+V 3 tagged ctor List.nil 0 0 0 0 0
+V 4 tobj fap cases2._closed_7 0
+I 1 1 0 1
+I 2 1 0 1
+I 4 1 1 1
+V 5 tobj fap th 4 4 3 2 1
+R 5
+F cases2._closed_235 obj 0
+V 1 tobj fap cases2._closed_234 0
+V 2 tobj fap strBase 0
+I 1 1 1 1
+I 2 1 1 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_236 obj 0
+V 1 obj fap cases2._closed_235 0
+V 2 obj fap cases2._closed_231 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_237 obj 0
+V 1 obj str str-nul-cut
+R 1
+F cases2._closed_238 obj 0
+V 1 obj str a"b%0Ac\d
+R 1
+F cases2._closed_239 obj 0
+V 1 obj fap cases2._closed_238 0
+I 1 1 0 1
+V 2 obj fap slit 1 1
+R 2
+F cases2._closed_240 obj 0
+V 1 obj fap cases2._closed_239 0
+V 2 obj fap strBase._closed_12 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj fap Lean.Expr.app._override 2 2 1
+R 3
+F cases2._closed_241 tobj 0
+V 1 obj fap cases2._closed_227 0
+V 2 obj fap cases2._closed_240 0
+V 3 tagged ctor List.nil 0 0 0 0 0
+V 4 tobj fap cases2._closed_7 0
+I 1 1 0 1
+I 2 1 0 1
+I 4 1 1 1
+V 5 tobj fap th 4 4 3 2 1
+R 5
+F cases2._closed_242 obj 0
+V 1 tobj fap cases2._closed_241 0
+V 2 tobj fap strBase 0
+I 1 1 1 1
+I 2 1 1 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_243 obj 0
+V 1 obj fap cases2._closed_242 0
+V 2 obj fap cases2._closed_237 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_244 obj 0
+V 1 obj str name-dot-ok
+R 1
+F cases2._closed_245 obj 0
+V 1 tobj fap cases2._closed_192 0
+V 2 tobj fap cases2._closed_181 0
+I 1 1 1 1
+I 2 1 1 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_246 obj 0
+V 1 obj fap cases2._closed_245 0
+V 2 obj fap cases2._closed_244 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_247 obj 0
+V 1 obj str nat-big-ok
+R 1
+F cases2._closed_248 tobj 0
+V 1 tobj num 1180591620717411303424
+R 1
+F cases2._closed_249 tobj 0
+V 1 tobj fap cases2._closed_248 0
+I 1 1 1 1
+V 2 tobj fap natBase 1 1
+R 2
+F cases2._closed_250 obj 0
+V 1 tobj fap cases2._closed_248 0
+I 1 1 1 1
+V 2 obj fap lit 1 1
+R 2
+F cases2._closed_251 obj 0
+V 1 obj fap cases2._closed_250 0
+V 2 obj fap natBase._closed_10 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj fap Lean.Expr.app._override 2 2 1
+R 3
+F cases2._closed_252 tobj 0
+V 1 obj fap cases2._closed_222 0
+V 2 obj fap cases2._closed_251 0
+V 3 tagged ctor List.nil 0 0 0 0 0
+V 4 tobj fap cases2._closed_7 0
+I 1 1 0 1
+I 2 1 0 1
+I 4 1 1 1
+V 5 tobj fap th 4 4 3 2 1
+R 5
+F cases2._closed_253 obj 0
+V 1 tobj fap cases2._closed_252 0
+V 2 tobj fap cases2._closed_249 0
+I 1 1 1 1
+I 2 1 1 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_254 obj 0
+V 1 obj fap cases2._closed_253 0
+V 2 obj fap cases2._closed_247 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_255 obj 0
+V 1 obj str nat-big-off1
+R 1
+F cases2._closed_256 tobj 0
+V 1 tobj num 1180591620717411303425
+R 1
+F cases2._closed_257 obj 0
+V 1 tobj fap cases2._closed_256 0
+I 1 1 1 1
+V 2 obj fap lit 1 1
+R 2
+F cases2._closed_258 obj 0
+V 1 obj fap cases2._closed_257 0
+V 2 obj fap natBase._closed_10 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj fap Lean.Expr.app._override 2 2 1
+R 3
+F cases2._closed_259 tobj 0
+V 1 obj fap cases2._closed_222 0
+V 2 obj fap cases2._closed_258 0
+V 3 tagged ctor List.nil 0 0 0 0 0
+V 4 tobj fap cases2._closed_7 0
+I 1 1 0 1
+I 2 1 0 1
+I 4 1 1 1
+V 5 tobj fap th 4 4 3 2 1
+R 5
+F cases2._closed_260 obj 0
+V 1 tobj fap cases2._closed_259 0
+V 2 tobj fap cases2._closed_249 0
+I 1 1 1 1
+I 2 1 1 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_261 obj 0
+V 1 obj fap cases2._closed_260 0
+V 2 obj fap cases2._closed_255 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_262 obj 0
+V 1 obj str nat-big-mod64
+R 1
+F cases2._closed_263 obj 0
+V 1 tagged num 0
+V 2 obj fap lit 1 1
+R 2
+F cases2._closed_264 obj 0
+V 1 obj fap cases2._closed_263 0
+V 2 obj fap natBase._closed_10 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj fap Lean.Expr.app._override 2 2 1
+R 3
+F cases2._closed_265 tobj 0
+V 1 obj fap cases2._closed_222 0
+V 2 obj fap cases2._closed_264 0
+V 3 tagged ctor List.nil 0 0 0 0 0
+V 4 tobj fap cases2._closed_7 0
+I 1 1 0 1
+I 2 1 0 1
+I 4 1 1 1
+V 5 tobj fap th 4 4 3 2 1
+R 5
+F cases2._closed_266 obj 0
+V 1 tobj fap cases2._closed_265 0
+V 2 tobj fap cases2._closed_249 0
+I 1 1 1 1
+I 2 1 1 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_267 obj 0
+V 1 obj fap cases2._closed_266 0
+V 2 obj fap cases2._closed_262 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_268 obj 0
+V 1 obj str nat-2pow64-vs-0
+R 1
+F cases2._closed_269 tobj 0
+V 1 tobj num 18446744073709551616
+R 1
+F cases2._closed_270 tobj 0
+V 1 tobj fap cases2._closed_269 0
+I 1 1 1 1
+V 2 tobj fap natBase 1 1
+R 2
+F cases2._closed_271 obj 0
+V 1 tobj fap cases2._closed_265 0
+V 2 tobj fap cases2._closed_270 0
+I 1 1 1 1
+I 2 1 1 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_272 obj 0
+V 1 obj fap cases2._closed_271 0
+V 2 obj fap cases2._closed_268 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_273 obj 0
+V 1 obj str nat-2pow64-ok
+R 1
+F cases2._closed_274 obj 0
+V 1 tobj fap cases2._closed_269 0
+I 1 1 1 1
+V 2 obj fap lit 1 1
+R 2
+F cases2._closed_275 obj 0
+V 1 obj fap cases2._closed_274 0
+V 2 obj fap natBase._closed_10 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj fap Lean.Expr.app._override 2 2 1
+R 3
+F cases2._closed_276 tobj 0
+V 1 obj fap cases2._closed_222 0
+V 2 obj fap cases2._closed_275 0
+V 3 tagged ctor List.nil 0 0 0 0 0
+V 4 tobj fap cases2._closed_7 0
+I 1 1 0 1
+I 2 1 0 1
+I 4 1 1 1
+V 5 tobj fap th 4 4 3 2 1
+R 5
+F cases2._closed_277 obj 0
+V 1 tobj fap cases2._closed_276 0
+V 2 tobj fap cases2._closed_270 0
+I 1 1 1 1
+I 2 1 1 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_278 obj 0
+V 1 obj fap cases2._closed_277 0
+V 2 obj fap cases2._closed_273 0
+I 1 1 0 1
+I 2 1 0 1
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F cases2._closed_279 obj 0
+V 1 obj fap cases2._closed_52 0
+V 2 obj fap cases2._closed_46 0
+V 3 obj fap cases2._closed_39 0
+V 4 obj fap cases2._closed_26 0
+V 5 obj fap cases2._closed_22 0
+V 6 obj fap cases2._closed_11 0
+V 7 obj fap cases2._closed_82 0
+V 8 obj fap cases2._closed_77 0
+V 9 obj fap cases2._closed_71 0
+V 10 obj fap cases2._closed_64 0
+V 11 obj fap cases2._closed_58 0
+V 12 obj fap cases2._closed_110 0
+V 13 obj fap cases2._closed_106 0
+V 14 obj fap cases2._closed_99 0
+V 15 obj fap cases2._closed_93 0
+V 16 obj fap cases2._closed_88 0
+V 17 obj fap cases2._closed_145 0
+V 18 obj fap cases2._closed_141 0
+V 19 obj fap cases2._closed_136 0
+V 20 obj fap cases2._closed_130 0
+V 21 obj fap cases2._closed_116 0
+V 22 obj fap cases2._closed_174 0
+V 23 obj fap cases2._closed_168 0
+V 24 obj fap cases2._closed_163 0
+V 25 obj fap cases2._closed_159 0
+V 26 obj fap cases2._closed_155 0
+V 27 obj fap cases2._closed_217 0
+V 28 obj fap cases2._closed_208 0
+V 29 obj fap cases2._closed_204 0
+V 30 obj fap cases2._closed_194 0
+V 31 obj fap cases2._closed_184 0
+V 32 obj fap cases2._closed_246 0
+V 33 obj fap cases2._closed_243 0
+V 34 obj fap cases2._closed_236 0
+V 35 obj fap cases2._closed_230 0
+V 36 obj fap cases2._closed_225 0
+V 37 obj fap cases2._closed_278 0
+V 38 obj fap cases2._closed_272 0
+V 39 obj fap cases2._closed_267 0
+V 40 obj fap cases2._closed_261 0
+V 41 obj fap cases2._closed_254 0
+V 42 tagged num 41
+V 43 obj fap Array.mkEmpty 2 _ 42
+I 41 1 0 1
+V 44 obj fap Array.push 3 _ 43 41
+I 40 1 0 1
+V 45 obj fap Array.push 3 _ 44 40
+I 39 1 0 1
+V 46 obj fap Array.push 3 _ 45 39
+I 38 1 0 1
+V 47 obj fap Array.push 3 _ 46 38
+I 37 1 0 1
+V 48 obj fap Array.push 3 _ 47 37
+I 36 1 0 1
+V 49 obj fap Array.push 3 _ 48 36
+I 35 1 0 1
+V 50 obj fap Array.push 3 _ 49 35
+I 34 1 0 1
+V 51 obj fap Array.push 3 _ 50 34
+I 33 1 0 1
+V 52 obj fap Array.push 3 _ 51 33
+I 32 1 0 1
+V 53 obj fap Array.push 3 _ 52 32
+I 31 1 0 1
+V 54 obj fap Array.push 3 _ 53 31
+I 30 1 0 1
+V 55 obj fap Array.push 3 _ 54 30
+I 29 1 0 1
+V 56 obj fap Array.push 3 _ 55 29
+I 28 1 0 1
+V 57 obj fap Array.push 3 _ 56 28
+I 27 1 0 1
+V 58 obj fap Array.push 3 _ 57 27
+I 26 1 0 1
+V 59 obj fap Array.push 3 _ 58 26
+I 25 1 0 1
+V 60 obj fap Array.push 3 _ 59 25
+I 24 1 0 1
+V 61 obj fap Array.push 3 _ 60 24
+I 23 1 0 1
+V 62 obj fap Array.push 3 _ 61 23
+I 22 1 0 1
+V 63 obj fap Array.push 3 _ 62 22
+I 21 1 0 1
+V 64 obj fap Array.push 3 _ 63 21
+I 20 1 0 1
+V 65 obj fap Array.push 3 _ 64 20
+I 19 1 0 1
+V 66 obj fap Array.push 3 _ 65 19
+I 18 1 0 1
+V 67 obj fap Array.push 3 _ 66 18
+I 17 1 0 1
+V 68 obj fap Array.push 3 _ 67 17
+I 16 1 0 1
+V 69 obj fap Array.push 3 _ 68 16
+I 15 1 0 1
+V 70 obj fap Array.push 3 _ 69 15
+I 14 1 0 1
+V 71 obj fap Array.push 3 _ 70 14
+I 13 1 0 1
+V 72 obj fap Array.push 3 _ 71 13
+I 12 1 0 1
+V 73 obj fap Array.push 3 _ 72 12
+I 11 1 0 1
+V 74 obj fap Array.push 3 _ 73 11
+I 10 1 0 1
+V 75 obj fap Array.push 3 _ 74 10
+I 9 1 0 1
+V 76 obj fap Array.push 3 _ 75 9
+I 8 1 0 1
+V 77 obj fap Array.push 3 _ 76 8
+I 7 1 0 1
+V 78 obj fap Array.push 3 _ 77 7
+I 6 1 0 1
+V 79 obj fap Array.push 3 _ 78 6
+I 5 1 0 1
+V 80 obj fap Array.push 3 _ 79 5
+I 4 1 0 1
+V 81 obj fap Array.push 3 _ 80 4
+I 3 1 0 1
+V 82 obj fap Array.push 3 _ 81 3
+I 2 1 0 1
+V 83 obj fap Array.push 3 _ 82 2
+I 1 1 0 1
+V 84 obj fap Array.push 3 _ 83 1
+R 84
+F cases2 obj 0
+V 1 obj fap cases2._closed_279 0
+I 1 1 0 1
+R 1
+F kexc obj 1 1 1 tobj
+V 2 obj fap exName 1 1
+R 2
+F kexc._boxed obj 1 1 0 tobj
+V 2 obj fap kexc 1 1
+D 1 1 1 0
+R 2
+F List.forIn'.loop._at_.runCase.spec_0._redArg._closed_0 obj 0
+V 1 obj str step%20
+R 1
+F List.forIn'.loop._at_.runCase.spec_0._redArg._closed_1 obj 0
+V 1 obj str %20nothing%20to%20move
+R 1
+F List.forIn'.loop._at_.runCase.spec_0._redArg._closed_2 obj 0
+V 1 obj str %20refused%20
+R 1
+F List.forIn'.loop._at_.runCase.spec_0._redArg obj 2 1 1 tobj 2 0 obj
+C tobj 1 tobj 2
+A List.nil 0 0 0 0
+R 2
+A List.cons 1 2 0 0
+V 3 tobj proj 1 2
+J 4 2 5 0 tobj 6 0 u8
+V 7 tobj proj 1 3
+I 7 1 1 0
+V 8 tobj proj 0 1
+V 9 tobj proj 1 1
+V 10 tobj proj 0 3
+J 11 2 12 0 tobj 13 0 u8
+V 14 tobj proj 0 7
+V 15 tobj proj 1 7
+J 16 2 17 0 tobj 18 0 u8
+J 19 0
+V 20 obj fap List.forIn'.loop._at_.runCase.spec_0._redArg._closed_0 0
+I 15 1 1 0
+V 21 obj fap Nat.reprFast 1 15
+I 20 1 0 1
+V 22 obj fap String.append 2 20 21
+D 21 1 0 0
+V 23 obj fap List.forIn'.loop._at_.runCase.spec_0._redArg._closed_1 0
+V 24 obj fap String.append 2 22 23
+V 25 obj ctor Option.some 1 1 0 0 1 24
+J 26 1 27 0 obj
+J 28 1 29 0 obj
+J 30 1 31 0 obj
+R 31
+C UInt8 6 u8 2
+A Bool.false 0 0 0 0
+S 5 1 29
+S 5 0 25
+G 30 1 5
+A Bool.true 1 0 0 0
+V 32 obj ctor Prod.mk 0 2 0 0 2 25 29
+G 30 1 32
+C UInt8 13 u8 2
+A Bool.false 0 0 0 0
+S 12 1 27
+G 28 1 12
+A Bool.true 1 0 0 0
+V 33 obj ctor Prod.mk 0 2 0 0 2 10 27
+G 28 1 33
+C UInt8 18 u8 2
+A Bool.false 0 0 0 0
+G 26 1 17
+A Bool.true 1 0 0 0
+V 34 obj ctor Prod.mk 0 2 0 0 2 14 15
+G 26 1 34
+V 35 tagged ctor Option.none 0 0 0 0 0
+J 36 2 37 0 obj 38 0 tobj
+V 39 tagged num 1
+V 40 tobj fap Nat.add 2 15 39
+D 15 1 1 0
+V 41 obj ctor Prod.mk 0 2 0 0 2 38 40
+V 42 obj ctor Prod.mk 0 2 0 0 2 37 41
+V 43 obj ctor Prod.mk 0 2 0 0 2 35 42
+V 44 obj fap List.forIn'.loop._at_.runCase.spec_0._redArg 2 9 43
+R 44
+J 45 1 46 0 obj
+V 47 obj fap _private.Lean.Environment.0.Lean.Kernel.Environment.add 2 10 46
+G 36 2 47 14
+C obj 8 obj 4
+A Step.add 0 1 0 0
+X 17
+X 12
+X 5
+V 48 tobj proj 0 8
+V 49 usize num 0
+V 50 usize num 512
+I 10 1 1 0
+V 51 obj fap Lean.Kernel.Environment.addDeclCore 5 10 49 50 48 35
+C obj 51 obj 2
+A Except.error 0 1 0 0
+V 52 tobj proj 0 51
+J 53 2 54 0 tobj 55 0 u8
+V 56 obj fap List.forIn'.loop._at_.runCase.spec_0._redArg._closed_0 0
+I 15 1 1 0
+V 57 obj fap Nat.reprFast 1 15
+I 56 1 0 1
+V 58 obj fap String.append 2 56 57
+D 57 1 0 0
+V 59 obj fap List.forIn'.loop._at_.runCase.spec_0._redArg._closed_2 0
+V 60 obj fap String.append 2 58 59
+V 61 obj fap exName 1 52
+D 52 1 1 0
+V 62 obj fap String.append 2 60 61
+D 61 1 0 0
+J 63 1 64 0 obj
+V 65 obj ctor Prod.mk 0 2 0 0 2 14 15
+V 66 obj ctor Prod.mk 0 2 0 0 2 10 65
+V 67 obj ctor Prod.mk 0 2 0 0 2 64 66
+R 67
+C UInt8 55 u8 2
+A Bool.false 0 0 0 0
+T 54 1
+S 54 0 62
+G 63 1 54
+A Bool.true 1 0 0 0
+V 68 obj ctor Option.some 1 1 0 0 1 62
+G 63 1 68
+V 69 u8 isShared 51
+C UInt8 69 u8 2
+A Bool.false 0 0 0 0
+G 53 2 51 69
+A Bool.true 1 0 0 0
+I 52 1 1 0
+D 51 1 1 0
+G 53 2 _ 69
+A Except.ok 1 1 0 0
+D 10 1 1 0
+V 70 tobj proj 0 51
+I 70 1 1 0
+D 51 1 0 0
+G 36 2 70 14
+A Step.side 1 1 0 0
+X 17
+X 12
+X 5
+V 71 tobj proj 0 8
+V 72 usize num 0
+V 73 usize num 512
+I 10 1 1 0
+V 74 obj fap Lean.Kernel.Environment.addDeclCore 5 10 72 73 71 35
+C obj 74 obj 2
+A Except.error 0 1 0 0
+V 75 tobj proj 0 74
+J 76 2 77 0 tobj 78 0 u8
+V 79 obj fap List.forIn'.loop._at_.runCase.spec_0._redArg._closed_0 0
+I 15 1 1 0
+V 80 obj fap Nat.reprFast 1 15
+I 79 1 0 1
+V 81 obj fap String.append 2 79 80
+D 80 1 0 0
+V 82 obj fap List.forIn'.loop._at_.runCase.spec_0._redArg._closed_2 0
+V 83 obj fap String.append 2 81 82
+V 84 obj fap exName 1 75
+D 75 1 1 0
+V 85 obj fap String.append 2 83 84
+D 84 1 0 0
+J 86 1 87 0 obj
+V 88 obj ctor Prod.mk 0 2 0 0 2 14 15
+V 89 obj ctor Prod.mk 0 2 0 0 2 10 88
+V 90 obj ctor Prod.mk 0 2 0 0 2 87 89
+R 90
+C UInt8 78 u8 2
+A Bool.false 0 0 0 0
+T 77 1
+S 77 0 85
+G 86 1 77
+A Bool.true 1 0 0 0
+V 91 obj ctor Option.some 1 1 0 0 1 85
+G 86 1 91
+V 92 u8 isShared 74
+C UInt8 92 u8 2
+A Bool.false 0 0 0 0
+G 76 2 74 92
+A Bool.true 1 0 0 0
+I 75 1 1 0
+D 74 1 1 0
+G 76 2 _ 92
+A Except.ok 1 1 0 0
+D 14 1 1 0
+V 93 tobj proj 0 74
+J 94 2 95 0 tobj 96 0 u8
+J 97 1 98 0 obj
+G 36 2 10 98
+C UInt8 96 u8 2
+A Bool.false 0 0 0 0
+G 97 1 95
+A Bool.true 1 0 0 0
+V 99 obj ctor Option.some 1 1 0 0 1 93
+G 97 1 99
+V 100 u8 isShared 74
+C UInt8 100 u8 2
+A Bool.false 0 0 0 0
+G 94 2 74 100
+A Bool.true 1 0 0 0
+I 93 1 1 0
+D 74 1 1 0
+G 94 2 _ 100
+A Step.ins 2 1 0 0
+X 17
+X 12
+X 5
+V 101 obj proj 0 8
+I 101 1 0 0
+G 45 1 101
+A Step.move 3 1 0 0
+C tobj 14 tobj 2
+A Option.none 0 0 0 0
+G 19 0
+A Option.some 1 1 0 0
+V 102 tobj proj 0 8
+V 103 tobj proj 0 14
+I 102 1 1 0
+I 103 1 1 0
+V 104 tobj fap Lean.Kernel.Environment.find? 2 103 102
+C tobj 104 tobj 2
+A Option.none 0 0 0 0
+G 19 0
+A Option.some 1 1 0 0
+X 17
+X 12
+X 5
+V 105 tobj proj 0 104
+I 105 1 1 0
+D 104 1 0 0
+G 45 1 105
+V 106 u8 isShared 7
+C UInt8 106 u8 2
+A Bool.false 0 0 0 0
+G 16 2 7 106
+A Bool.true 1 0 0 0
+I 15 1 1 0
+I 14 1 1 0
+D 7 1 1 0
+G 16 2 _ 106
+V 107 u8 isShared 3
+C UInt8 107 u8 2
+A Bool.false 0 0 0 0
+V 108 tobj proj 1 3
+D 108 1 1 0
+G 11 2 3 107
+A Bool.true 1 0 0 0
+I 10 1 1 0
+D 3 1 1 0
+G 11 2 _ 107
+V 109 u8 isShared 2
+C UInt8 109 u8 2
+A Bool.false 0 0 0 0
+V 110 tobj proj 0 2
+D 110 1 1 0
+G 4 2 2 109
+A Bool.true 1 0 0 0
+I 3 1 1 0
+D 2 1 1 0
+G 4 2 _ 109
+F List.forIn'.loop._at_.runCase.spec_0._redArg._boxed obj 2 1 0 tobj 2 0 obj
+V 3 obj fap List.forIn'.loop._at_.runCase.spec_0._redArg 2 1 2
+D 1 1 1 0
+R 3
+F runCase._closed_0 obj 0
+V 1 obj str accepted%20false
+R 1
+F runCase._closed_1 obj 0
+V 1 obj str accepted%20true
+R 1
+F runCase._closed_2 obj 0
+V 1 tagged num 0
+V 2 tagged ctor Option.none 0 0 0 0 0
+V 3 obj ctor Prod.mk 0 2 0 0 2 2 1
+R 3
+F runCase._closed_3 obj 0
+V 1 obj str refused%20
+R 1
+F runCase obj 3 1 0 obj 2 1 tobj 3 0 tobj
+J 4 1 5 0 u8
+C UInt8 5 u8 2
+A Bool.false 0 0 0 0
+V 6 obj fap runCase._closed_0 0
+I 6 1 0 1
+R 6
+A Bool.true 1 0 0 0
+V 7 obj fap runCase._closed_1 0
+I 7 1 0 1
+R 7
+V 8 tagged ctor Option.none 0 0 0 0 0
+V 9 obj fap runCase._closed_2 0
+I 9 1 0 1
+V 10 obj ctor Prod.mk 0 2 0 0 2 1 9
+V 11 obj ctor Prod.mk 0 2 0 0 2 8 10
+V 12 obj fap List.forIn'.loop._at_.runCase.spec_0._redArg 2 2 11
+V 13 tobj proj 0 12
+I 13 1 1 0
+C tobj 13 tobj 2
+A Option.none 0 0 0 0
+V 14 tobj proj 1 12
+I 14 1 1 0
+D 12 1 0 0
+V 15 tobj proj 0 14
+I 15 1 1 0
+D 14 1 1 0
+V 16 usize num 0
+V 17 usize num 512
+V 18 obj fap Lean.Kernel.Environment.addDeclCore 5 15 16 17 3 8
+C obj 18 obj 2
+A Except.error 0 1 0 0
+D 3 1 1 0
+V 19 tobj proj 0 18
+I 19 1 1 0
+D 18 1 0 0
+V 20 obj fap runCase._closed_3 0
+V 21 obj fap exName 1 19
+D 19 1 1 0
+I 20 1 0 1
+V 22 obj fap String.append 2 20 21
+D 21 1 0 0
+R 22
+A Except.ok 1 1 0 0
+C tobj 3 tobj 4
+A Lean.Declaration.thmDecl 2 1 0 0
+V 23 tobj proj 0 18
+I 23 1 1 0
+D 18 1 0 0
+V 24 obj proj 0 3
+I 24 1 0 0
+V 25 tobj fap Lean.Declaration.getNames 1 3
+C tobj 25 tobj 2
+A List.cons 1 2 0 0
+V 26 tobj proj 1 25
+I 26 1 1 0
+C tobj 26 tobj 2
+A List.nil 0 0 0 0
+V 27 tobj proj 0 25
+I 27 1 1 0
+D 25 1 0 0
+V 28 tobj fap Lean.Kernel.Environment.find? 2 23 27
+C tobj 28 tobj 2
+A Option.some 1 1 0 0
+V 29 tobj proj 0 28
+I 29 1 1 0
+D 28 1 0 0
+C obj 29 obj 2
+A Lean.ConstantInfo.thmInfo 2 1 0 0
+V 30 obj proj 0 29
+I 30 1 0 0
+D 29 1 0 0
+V 31 obj proj 0 30
+I 31 1 0 0
+V 32 obj proj 0 24
+I 32 1 0 0
+V 33 obj proj 1 30
+I 33 1 0 0
+D 30 1 0 0
+V 34 tobj proj 1 31
+I 34 1 1 0
+V 35 obj proj 2 31
+I 35 1 0 0
+D 31 1 0 0
+V 36 obj proj 1 24
+I 36 1 0 0
+D 24 1 0 0
+V 37 tobj proj 1 32
+I 37 1 1 0
+V 38 obj proj 2 32
+I 38 1 0 0
+D 32 1 0 0
+J 39 1 40 0 u8
+C UInt8 40 u8 2
+A Bool.false 0 0 0 0
+D 37 1 1 0
+D 34 1 1 0
+V 41 obj fap runCase._closed_0 0
+I 41 1 0 1
+R 41
+A Bool.true 1 0 0 0
+V 42 u8 fap List.beq._at_._private.Lean.Replay.0.Lean.Kernel.Environment.Replay.replayConstant.spec_4 2 34 37
+D 37 1 1 0
+D 34 1 1 0
+G 4 1 42
+V 43 u8 fap Lean.Expr.eqv 2 35 38
+D 38 1 0 0
+D 35 1 0 0
+C UInt8 43 u8 2
+A Bool.false 0 0 0 0
+D 36 1 0 0
+D 33 1 0 0
+G 39 1 43
+A Bool.true 1 0 0 0
+V 44 u8 fap Lean.Expr.eqv 2 33 36
+D 36 1 0 0
+D 33 1 0 0
+G 39 1 44
+O
+D 29 1 1 0
+D 24 1 0 0
+V 45 obj fap runCase._closed_0 0
+I 45 1 0 1
+R 45
+O
+D 28 1 1 0
+D 24 1 0 0
+V 46 obj fap runCase._closed_0 0
+I 46 1 0 1
+R 46
+O
+D 25 1 0 0
+D 26 1 1 0
+D 24 1 0 0
+D 23 1 1 0
+V 47 obj fap runCase._closed_0 0
+I 47 1 0 1
+R 47
+O
+D 25 1 1 0
+D 24 1 0 0
+D 23 1 1 0
+V 48 obj fap runCase._closed_0 0
+I 48 1 0 1
+R 48
+A Lean.Declaration.defnDecl 1 1 0 0
+V 49 tobj proj 0 18
+I 49 1 1 0
+D 18 1 0 0
+V 50 obj proj 0 3
+I 50 1 0 0
+V 51 tobj fap Lean.Declaration.getNames 1 3
+C tobj 51 tobj 2
+A List.cons 1 2 0 0
+V 52 tobj proj 1 51
+I 52 1 1 0
+C tobj 52 tobj 2
+A List.nil 0 0 0 0
+V 53 tobj proj 0 51
+I 53 1 1 0
+D 51 1 0 0
+V 54 tobj fap Lean.Kernel.Environment.find? 2 49 53
+C tobj 54 tobj 2
+A Option.some 1 1 0 0
+V 55 tobj proj 0 54
+I 55 1 1 0
+D 54 1 0 0
+C obj 55 obj 2
+A Lean.ConstantInfo.defnInfo 1 1 0 0
+V 56 obj proj 0 55
+I 56 1 0 0
+D 55 1 0 0
+V 57 obj proj 0 56
+I 57 1 0 0
+V 58 obj proj 1 56
+I 58 1 0 0
+V 59 tobj proj 3 56
+I 59 1 1 0
+D 56 1 0 0
+V 60 obj proj 2 57
+I 60 1 0 0
+D 57 1 0 0
+V 61 obj proj 0 50
+I 61 1 0 0
+V 62 obj proj 1 50
+I 62 1 0 0
+V 63 tobj proj 3 50
+I 63 1 1 0
+D 50 1 0 0
+J 64 1 65 0 u8
+C UInt8 65 u8 2
+A Bool.false 0 0 0 0
+D 63 1 1 0
+D 59 1 1 0
+V 66 obj fap runCase._closed_0 0
+I 66 1 0 1
+R 66
+A Bool.true 1 0 0 0
+V 67 u8 fap List.beq._at_._private.Lean.Replay.0.Lean.Kernel.Environment.Replay.replayConstant.spec_4 2 59 63
+D 63 1 1 0
+D 59 1 1 0
+G 4 1 67
+V 68 obj proj 2 61
+I 68 1 0 0
+D 61 1 0 0
+V 69 u8 fap Lean.Expr.eqv 2 60 68
+D 68 1 0 0
+D 60 1 0 0
+C UInt8 69 u8 2
+A Bool.false 0 0 0 0
+D 62 1 0 0
+D 58 1 0 0
+G 64 1 69
+A Bool.true 1 0 0 0
+V 70 u8 fap Lean.Expr.eqv 2 58 62
+D 62 1 0 0
+D 58 1 0 0
+G 64 1 70
+O
+D 55 1 1 0
+D 50 1 0 0
+V 71 obj fap runCase._closed_0 0
+I 71 1 0 1
+R 71
+O
+D 54 1 1 0
+D 50 1 0 0
+V 72 obj fap runCase._closed_0 0
+I 72 1 0 1
+R 72
+O
+D 52 1 1 0
+D 51 1 0 0
+D 50 1 0 0
+D 49 1 1 0
+V 73 obj fap runCase._closed_0 0
+I 73 1 0 1
+R 73
+O
+D 51 1 1 0
+D 50 1 0 0
+D 49 1 1 0
+V 74 obj fap runCase._closed_0 0
+I 74 1 0 1
+R 74
+A Lean.Declaration.axiomDecl 0 1 0 0
+V 75 tobj proj 0 18
+I 75 1 1 0
+D 18 1 0 0
+V 76 obj proj 0 3
+I 76 1 0 0
+V 77 tobj fap Lean.Declaration.getNames 1 3
+C tobj 77 tobj 2
+A List.cons 1 2 0 0
+V 78 tobj proj 1 77
+I 78 1 1 0
+C tobj 78 tobj 2
+A List.nil 0 0 0 0
+V 79 tobj proj 0 77
+I 79 1 1 0
+D 77 1 0 0
+V 80 tobj fap Lean.Kernel.Environment.find? 2 75 79
+C tobj 80 tobj 2
+A Option.some 1 1 0 0
+V 81 tobj proj 0 80
+I 81 1 1 0
+D 80 1 0 0
+C obj 81 obj 2
+A Lean.ConstantInfo.axiomInfo 0 1 0 0
+V 82 obj proj 0 81
+I 82 1 0 0
+D 81 1 0 0
+V 83 obj proj 0 82
+I 83 1 0 0
+D 82 1 0 0
+V 84 obj proj 0 76
+I 84 1 0 0
+D 76 1 0 0
+V 85 tobj proj 1 83
+I 85 1 1 0
+V 86 obj proj 2 83
+I 86 1 0 0
+D 83 1 0 0
+V 87 tobj proj 1 84
+I 87 1 1 0
+V 88 obj proj 2 84
+I 88 1 0 0
+D 84 1 0 0
+V 89 u8 fap Lean.Expr.eqv 2 86 88
+D 88 1 0 0
+D 86 1 0 0
+C UInt8 89 u8 2
+A Bool.false 0 0 0 0
+D 87 1 1 0
+D 85 1 1 0
+G 4 1 89
+A Bool.true 1 0 0 0
+V 90 u8 fap List.beq._at_._private.Lean.Replay.0.Lean.Kernel.Environment.Replay.replayConstant.spec_4 2 85 87
+D 87 1 1 0
+D 85 1 1 0
+G 4 1 90
+O
+D 81 1 1 0
+D 76 1 0 0
+V 91 obj fap runCase._closed_0 0
+I 91 1 0 1
+R 91
+O
+D 80 1 1 0
+D 76 1 0 0
+V 92 obj fap runCase._closed_0 0
+I 92 1 0 1
+R 92
+O
+D 78 1 1 0
+D 77 1 0 0
+D 76 1 0 0
+D 75 1 1 0
+V 93 obj fap runCase._closed_0 0
+I 93 1 0 1
+R 93
+O
+D 77 1 1 0
+D 76 1 0 0
+D 75 1 1 0
+V 94 obj fap runCase._closed_0 0
+I 94 1 0 1
+R 94
+O
+D 18 1 0 0
+D 3 1 1 0
+V 95 obj fap runCase._closed_0 0
+I 95 1 0 1
+R 95
+A Option.some 1 1 0 0
+D 12 1 0 0
+D 3 1 1 0
+V 96 tobj proj 0 13
+I 96 1 1 0
+D 13 1 0 0
+R 96
+F runCase._boxed obj 3 1 0 obj 2 0 tobj 3 0 tobj
+V 4 obj fap runCase 3 1 2 3
+D 2 1 1 0
+R 4
+F List.forIn'.loop._at_.runCase.spec_0 obj 4 1 1 tobj 2 1 tobj 3 0 obj 4 0 erased
+V 5 obj fap List.forIn'.loop._at_.runCase.spec_0._redArg 2 2 3
+R 5
+F List.forIn'.loop._at_.runCase.spec_0._boxed obj 4 1 0 tobj 2 0 tobj 3 0 obj 4 0 tobj
+V 5 obj fap List.forIn'.loop._at_.runCase.spec_0 4 1 2 3 4
+D 2 1 1 0
+D 1 1 1 0
+R 5
+F List.forIn'.loop._at_.kernelCalls.spec_2._redArg._closed_0 obj 0
+V 1 obj str :%20
+R 1
+F List.forIn'.loop._at_.kernelCalls.spec_2._redArg obj 4 1 0 obj 2 1 tobj 3 0 tagged 4 0 void
+C tobj 2 tobj 2
+A List.nil 0 0 0 0
+D 1 1 0 0
+V 5 obj ctor EST.Out.ok 0 1 0 0 1 3
+R 5
+A List.cons 1 2 0 0
+V 6 tobj proj 0 2
+V 7 tobj proj 1 6
+V 8 tobj proj 1 2
+V 9 tobj proj 0 6
+V 10 tobj proj 0 7
+V 11 tobj proj 1 7
+V 12 tagged ctor PUnit.unit 0 0 0 0 0
+V 13 obj fap List.forIn'.loop._at_.kernelCalls.spec_2._redArg._closed_0 0
+I 9 1 1 0
+V 14 obj fap String.append 2 9 13
+I 11 1 1 0
+I 1 1 0 0
+V 15 obj fap runCase 3 1 10 11
+V 16 obj fap String.append 2 14 15
+D 15 1 0 0
+V 17 obj fap IO.println._at_._private.Lean.Shell.0.Lean.ShellOptions.process.spec_3 2 16 _
+C obj 17 obj 2
+A EST.Out.ok 0 1 0 0
+D 17 1 0 0
+V 18 obj fap List.forIn'.loop._at_.kernelCalls.spec_2._redArg 4 1 8 12 _
+R 18
+A EST.Out.error 1 1 0 0
+D 1 1 0 0
+R 17
+F List.forIn'.loop._at_.kernelCalls.spec_2._redArg._boxed obj 4 1 0 obj 2 0 tobj 3 0 tagged 4 0 tagged
+V 5 obj fap List.forIn'.loop._at_.kernelCalls.spec_2._redArg 4 1 2 3 4
+D 2 1 1 0
+R 5
 F List.foldlM._at_.kernelCalls.spec_0._closed_0 obj 0
 V 1 obj str base%20refused:%20
 R 1
@@ -4548,11 +8005,16 @@ V 1 obj fap cases 0
 I 1 1 0 1
 V 2 tobj fap Array.toList 2 _ 1
 R 2
-F kernelCalls._lam_0._closed_1 obj 0
+F kernelCalls._lam_0._closed_1 tobj 0
+V 1 obj fap cases2 0
+I 1 1 0 1
+V 2 tobj fap Array.toList 2 _ 1
+R 2
+F kernelCalls._lam_0._closed_2 obj 0
 V 1 obj str done
 R 1
-F kernelCalls._lam_0._closed_2 obj 0
-V 1 obj fap kernelCalls._lam_0._closed_1 0
+F kernelCalls._lam_0._closed_3 obj 0
+V 1 obj fap kernelCalls._lam_0._closed_2 0
 I 1 1 0 1
 V 2 obj ctor Except.ok 1 1 0 0 1 1
 R 2
@@ -4573,7 +8035,7 @@ V 11 obj fap List.foldlM._at_.kernelCalls.spec_0 3 9 10 _
 C obj 11 obj 2
 A EST.Out.ok 0 1 0 0
 V 12 tobj proj 0 11
-I 12 1 1 0
+I 12 2 1 0
 D 11 1 0 0
 V 13 tobj fap kernelCalls._lam_0._closed_0 0
 V 14 tobj fap List.drop._redArg 2 1 13
@@ -4583,26 +8045,38 @@ D 14 1 1 0
 C obj 16 obj 2
 A EST.Out.ok 0 1 0 0
 D 16 1 0 0
-V 17 obj fap kernelCalls._lam_0._closed_2 0
-I 17 1 0 1
-R 17
+V 17 obj fap Lean.Environment.toKernelEnv 1 12
+V 18 tobj fap kernelCalls._lam_0._closed_1 0
+V 19 obj fap List.forIn'.loop._at_.kernelCalls.spec_2._redArg 4 17 18 15 _
+C obj 19 obj 2
+A EST.Out.ok 0 1 0 0
+D 19 1 0 0
+V 20 obj fap kernelCalls._lam_0._closed_3 0
+I 20 1 0 1
+R 20
 A EST.Out.error 1 1 0 0
-V 18 tobj proj 0 16
-I 18 1 1 0
+V 21 tobj proj 0 19
+I 21 1 1 0
+D 19 1 0 0
+G 3 1 21
+A EST.Out.error 1 1 0 0
+D 12 1 1 0
+V 22 tobj proj 0 16
+I 22 1 1 0
 D 16 1 0 0
-G 3 1 18
+G 3 1 22
 A EST.Out.error 1 1 0 0
 D 1 1 1 0
-V 19 tobj proj 0 11
-I 19 1 1 0
+V 23 tobj proj 0 11
+I 23 1 1 0
 D 11 1 0 0
-G 3 1 19
+G 3 1 23
 A EST.Out.error 1 1 0 0
 D 1 1 1 0
-V 20 tobj proj 0 8
-I 20 1 1 0
+V 24 tobj proj 0 8
+I 24 1 1 0
 D 8 1 0 0
-G 3 1 20
+G 3 1 24
 F kernelCalls._lam_0._boxed obj 2 1 0 tobj 2 0 tagged
 V 3 obj fap kernelCalls._lam_0 2 1 2
 R 3
@@ -4637,4 +8111,12 @@ V 7 obj fap List.forIn'.loop._at_.kernelCalls.spec_1 6 1 2 3 4 5 6
 D 3 1 1 0
 D 2 1 1 0
 R 7
-end 1 632 0
+F List.forIn'.loop._at_.kernelCalls.spec_2 obj 6 1 0 obj 2 1 tobj 3 1 tobj 4 0 tagged 5 0 erased 6 0 void
+V 7 obj fap List.forIn'.loop._at_.kernelCalls.spec_2._redArg 4 1 3 4 _
+R 7
+F List.forIn'.loop._at_.kernelCalls.spec_2._boxed obj 6 1 0 obj 2 0 tobj 3 0 tobj 4 0 tagged 5 0 tobj 6 0 tagged
+V 7 obj fap List.forIn'.loop._at_.kernelCalls.spec_2 6 1 2 3 4 5 6
+D 3 1 1 0
+D 2 1 1 0
+R 7
+end 1 1040 0

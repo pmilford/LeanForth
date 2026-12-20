@@ -79,3 +79,44 @@ unsupported-partial-def: accepted
 unsupported-unsafe-opaque: accepted
 unsupported-mutual-unsafe: accepted
 unsupported-quot: refused unknownConstant
+nat-big-ok: accepted true
+nat-big-off1: refused declTypeMismatch
+nat-big-mod64: refused declTypeMismatch
+nat-2pow64-vs-0: refused declTypeMismatch
+nat-2pow64-ok: accepted true
+nat-small-ok: accepted true
+str-ok: accepted true
+str-diff-last: refused declTypeMismatch
+str-nul-cut: refused declTypeMismatch
+name-dot-ok: accepted true
+name-dot-bad: refused thmTypeIsNotProp
+name-dot-bad-rev: refused thmTypeIsNotProp
+name-num-ok: accepted true
+name-num-bad: refused thmTypeIsNotProp
+name-empty-part: accepted true
+name-quote-ok: accepted true
+name-quote-bad: refused thmTypeIsNotProp
+name-anonymous: accepted true
+level-mvar: refused declHasMVars
+level-mvar-const: refused declHasMVars
+level-succ-2000: accepted true
+level-order-ok: accepted true
+level-order-bad: refused declTypeMismatch
+let-nondep-true: accepted true
+def-all-empty: accepted true
+def-all-other: accepted true
+def-hints-max: accepted true
+binder-infos: accepted true
+mdata-nested: accepted true
+thm-notprop-mvar-value: refused thmTypeIsNotProp
+declared-and-dup: refused alreadyDeclared
+dup-and-mvar: refused other: failed to add declaration to environment, duplicate universe level parameter: 'u'
+count-then-unknown: refused other: incorrect number of universe levels parameters for 'A', #0 expected, #1 provided
+fork-replaced: refused declTypeMismatch
+fork-kept: accepted true
+unchecked-insert: accepted true
+unchecked-replace: accepted true
+unchecked-replace-old-type: refused declTypeMismatch
+unchecked-dep-of-visible: accepted true
+checked-object-moved: accepted true
+checked-object-moved-bad: refused declTypeMismatch

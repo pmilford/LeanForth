@@ -111,9 +111,14 @@ The add path, for a declaration `d` on the environment `env`:
    imported from an `.olean` file, or added without a check) refuses `d` with
    `other "LeanForth: the constant 'c' was not checked by LeanForth's kernel"`. A constant
    the elaborator backtracked away is not in `env` and so not visible; one replaced under
-   the same name is found as a different object and so is not visible either.
+   the same name is found as a different object and so is not visible either. A visible
+   constant that names a constant no longer visible fails its re-check, which refuses `d`
+   with `other "LeanForth: the kernel's re-check of the visible constant 'c' failed:
+   invalid; 'd' is not added"` (the failed slot's constant, or, when the importer refuses
+   the records before their slots, the first visible constant that names one out of view).
 3. **The records** (`export.fs`): the visible ConstantInfos and `d` are written as lean4export
-   3.1.0 lines (`src/import/lean-records.fs`, the layer `src/author/export.fs` shares) into
+   3.1.0 lines (`src/import/lean-records.fs`, the layer `src/author/export.fs` shares; every
+   field Lean's exporter writes, a let's `nondep` and a literal's full text included) into
    the importer, which checks them with the command line's own run (`src/cli/check-run.fs`,
    `ck-produce`). Only the checked declarations' own verdicts count: every visible constant
    must be accepted again, and `d` must be accepted.
@@ -158,14 +163,26 @@ it gives no terms"`, never a term or a yes.
 - A name part or a number too large for a cell ends the run without a verdict
   (`other "LeanForth: the kernel's run of 'n' ended without a verdict: unsupported"`).
 - Unsafe, partial and quotient declarations are refused (above), where Lean accepts them.
+- A declaration named `Name.anonymous` is refused, failing closed
+  (`other "LeanForth: the kernel's run of '[anonymous]' ended without a verdict: invalid"`),
+  where Lean accepts it: the importer reads name 0 as no name, and the importer is outside
+  this slice (no front end gives such a name).
+- A constant Lean code inserted without a kernel check (`Kernel.Environment.add`, a replaced
+  object) is not visible, so a declaration that names it, or a visible constant that does,
+  is refused where Lean accepts it (the visible-set rule above).
 
 ## Tests
 
-- **Kernel calls:** `make test-kernel-calls SEED=DIR` runs 81 hand-built declarations
-  (`tests/kernel-calls/KernelCalls.lean`: 45 accepted, 30 wrong, 6 not supported) through
-  `addDeclCore` in pinned Lean and in `bin/leanforth run`; `scripts/kernel_calls.py` compares
-  each verdict and exception constructor. On 2026-12-19: 65 equal, 16 known differences
-  (`differences.txt`, the list above), 0 failing. `python3 scripts/kernel_calls.py --make
+- **Kernel calls:** `make test-kernel-calls SEED=DIR` runs 122 hand-built declarations
+  (`tests/kernel-calls/KernelCalls.lean`) in pinned Lean and in `bin/leanforth run`;
+  `scripts/kernel_calls.py` compares each verdict and exception constructor. The first 81
+  (45 accepted, 30 wrong, 6 not supported) go through `Environment.addDeclCore`; the 41 of
+  the review of slice 4a go through `Kernel.Environment.addDeclCore` after steps (adds, side
+  adds, inserts no kernel checked, a checked object moved): big Nat and string literals with
+  a quote, newline, backslash, NUL and UTF-8 text, universe order, names that print alike,
+  level metavariables, the visible-set rule on Lean's own objects and audit order, each
+  acceptance checked to insert the declaration's own object. On 2026-12-19: 92 equal, 30
+  known differences (`differences.txt`, the list above), 0 failing. `python3 scripts/kernel_calls.py --make
   [LEAN]` remakes the seed and `lean.expected`.
 - **Front end:** `make test-il-frontend SEED=DIR` runs `Lean.Elab.runFrontend` on the 28
   inputs of `tests/il/fixtures/Frontend.lean`, 24 of them `prelude` inputs of axioms,
@@ -217,9 +234,10 @@ it gives no terms"`, never a term or a yes.
 - **Planted faults:** `tests/mutants/faults.d/bridge.toml` plants 61 faults, one or more in
   each function (56 in the bridge, 4 in `lib/memo.fs`'s `memo-each` and `lib/bounds.fs`'s
   `finally`, 1 in `run`'s stack sizes), and `il.toml` two in `src/il`'s `il-find`, which binds
-  the imports. All were caught on 2026-12-19. `tr-4a.toml` plants 34 in the add path's
-  trust boundary (the object writer, the verdict reading, the visible-set rule, the insert
-  of the very objects written, the audits and the record layer), all caught on 2026-12-19.
+  the imports. All were caught on 2026-12-19. `tr-4a.toml` plants 63 in the add path's
+  trust boundary (the object writer, one or more for every field it writes, the verdict
+  reading, the visible-set rule, the insert of the very objects written, the audits and the
+  record layer), all caught on 2026-12-19.
 
 ## Limits and not yet
 

@@ -804,7 +804,7 @@ test-il-frontend:
 test: test-il test-il-run-e2e
 test-differential: test-il-init test-il-lean test-il-frontend test-il-seed-fresh
 
-# Translation route slice 4a (docs/development/BRIDGE.md, "Adding declarations"): 81
+# Translation route slice 4a (docs/development/BRIDGE.md, "Adding declarations"): 122
 # hand-built declarations through lean_elab_add_decl, pinned Lean's verdicts and exceptions
 # (tests/kernel-calls/lean.expected, made by scripts/kernel_calls.py --make) against bin/leanforth
 # run on the seeds of Init, Std and Lean (SEED=DIR), the known differences listed with their

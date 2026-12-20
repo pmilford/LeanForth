@@ -167,8 +167,139 @@ def verdict (env : Environment) (name : String) (d : Declaration) : String :=
   | .ok _ => name ++ ": accepted"
   | .error e => name ++ ": refused " ++ exName e
 
-/-- The base added (every declaration must be accepted), then the line of each case from k on,
-printed. -/
+-- Lean's private Kernel.Environment.add, reached by its name: an insert no kernel checked.
+open Lean Elab Term in
+elab "kadd%" : term =>
+  return mkConst (Name.append (Name.num `_private.Lean.Environment 0) `Lean.Kernel.Environment.add)
+def insK : Kernel.Environment → ConstantInfo → Kernel.Environment := kadd%
+
+inductive Step where
+  | add (d : Declaration)
+  | side (d : Declaration)
+  | ins (ci : ConstantInfo)
+  | move (n : Name)  -- the object a side add left under n, inserted unchecked here
+
+def lit (n : Nat) : Expr := .lit (.natVal n)
+def slit (s : String) : Expr := .lit (.strVal s)
+def natBase (h : Nat) : List Step :=
+  [.add (ax (nm "Nat") [] type0), .add (ax (nm "PN") [] (pi (c "Nat") prop)),
+   .add (ax (nm "h") [] (app (c "PN") (lit h)))]
+def s1 : String := "a\"b\nc\\d\u0000e é∀"
+def s2 : String := "a\"b\nc\\d\u0000e é∃"
+def strBase : List Step :=
+  [.add (ax (nm "String") [] type0), .add (ax (nm "PS") [] (pi (c "String") prop)),
+   .add (ax (nm "hs") [] (app (c "PS") (slit s1)))]
+def ab1 : Name := .str .anonymous "a.b"
+def ab2 : Name := .str (.str .anonymous "a") "b"
+def x1s : Name := .str (nm "X") "1"
+def x1n : Name := .num (nm "X") 1
+def q1 : Name := .str .anonymous "x\"y\nz"
+def q2 : Name := .str .anonymous "x\"y\nw"
+def idThm (n : Name) (ty : Name) : Declaration :=
+  th n [] (pi (.const ty []) (.const ty [])) (lam (.const ty []) (.bvar 0))
+def succs : Nat → Level
+  | 0 => .zero
+  | n + 1 => .succ (succs n)
+def mv : Level := .mvar ⟨nm "um"⟩
+def axFoo (t : Expr) : Declaration := ax (nm "foo") [] t
+def axInfo (n : Name) (t : Expr) : ConstantInfo :=
+  .axiomInfo { name := n, levelParams := [], type := t, isUnsafe := false }
+def dD : Declaration := df (nm "D") ["u", "v"] (.sort (.succ (.succ u))) (.sort (.succ u))
+def dvAll (n : Name) (all : List Name) : Declaration :=
+  .defnDecl { name := n, levelParams := [], type := T, value := c "t", hints := .regular 1,
+              safety := .safe, all }
+
+/-- The cases of the review of slice 4a (2026-12-19), on Lean's kernel entry point
+Lean.Kernel.Environment.addDeclCore (lean_add_decl): steps first (an add, a side add whose
+environment is dropped, an insert through Lean's own Kernel.Environment.add that no kernel
+checked, or the move of an object a side add checked), then the case. Literals, universe
+order, names that print alike, level metavariables, the visible-set rule on real Lean objects
+and audit order; an acceptance prints whether the object inserted is the declaration's. -/
+def cases2 : Array (String × List Step × Declaration) := #[
+  ("nat-big-ok", natBase (2^70), th (nm "g") [] (app (c "PN") (lit (2^70))) (c "h")),
+  ("nat-big-off1", natBase (2^70), th (nm "g") [] (app (c "PN") (lit (2^70 + 1))) (c "h")),
+  ("nat-big-mod64", natBase (2^70), th (nm "g") [] (app (c "PN") (lit 0)) (c "h")),
+  ("nat-2pow64-vs-0", natBase (2^64), th (nm "g") [] (app (c "PN") (lit 0)) (c "h")),
+  ("nat-2pow64-ok", natBase (2^64), th (nm "g") [] (app (c "PN") (lit (2^64))) (c "h")),
+  ("nat-small-ok", natBase 7, th (nm "g") [] (app (c "PN") (lit 7)) (c "h")),
+  ("str-ok", strBase, th (nm "g") [] (app (c "PS") (slit s1)) (c "hs")),
+  ("str-diff-last", strBase, th (nm "g") [] (app (c "PS") (slit s2)) (c "hs")),
+  ("str-nul-cut", strBase, th (nm "g") [] (app (c "PS") (slit "a\"b\nc\\d")) (c "hs")),
+  ("name-dot-ok", [.add (ax ab1 [] prop), .add (ax ab2 [] type0)], idThm (nm "g") ab1),
+  ("name-dot-bad", [.add (ax ab1 [] prop), .add (ax ab2 [] type0)], idThm (nm "g") ab2),
+  ("name-dot-bad-rev", [.add (ax ab2 [] prop), .add (ax ab1 [] type0)], idThm (nm "g") ab1),
+  ("name-num-ok", [.add (ax x1s [] prop), .add (ax x1n [] type0)], idThm (nm "g") x1s),
+  ("name-num-bad", [.add (ax x1s [] prop), .add (ax x1n [] type0)], idThm (nm "g") x1n),
+  ("name-empty-part", [.add (ax (.str .anonymous "") [] prop)], idThm (nm "g") (.str .anonymous "")),
+  ("name-quote-ok", [.add (ax q1 [] prop), .add (ax q2 [] type0)], idThm (nm "g") q1),
+  ("name-quote-bad", [.add (ax q1 [] prop), .add (ax q2 [] type0)], idThm (nm "g") q2),
+  ("name-anonymous", [], ax .anonymous [] prop),
+  ("level-mvar", [], ax (nm "W") [] (.sort mv)),
+  ("level-mvar-const", [], ax (nm "W") [] (cu "P" [mv])),
+  ("level-succ-2000", [], ax (nm "W") [] (.sort (succs 2000))),
+  ("level-order-ok", [.add dD], df (nm "E") [] (.sort (succs 2)) (cu "D" [.zero, succs 5])),
+  ("level-order-bad", [.add dD], df (nm "E") [] (.sort (succs 2)) (cu "D" [succs 5, .zero])),
+  ("let-nondep-true", [], df (nm "W") [] T (.letE (nm "y") T (c "t") (.bvar 0) true)),
+  ("def-all-empty", [], dvAll (nm "W") []),
+  ("def-all-other", [], dvAll (nm "W") [nm "Zzz"]),
+  ("def-hints-max", [], df (nm "W") [] T (c "t") (.regular 4294967295)),
+  ("binder-infos", [], th (nm "W") [] (.forallE (nm "x") A A .instImplicit)
+     (.lam (nm "y") A (.bvar 0) .strictImplicit)),
+  ("mdata-nested", [], th (nm "W") [] (.mdata {} A) (.mdata {} (.mdata {} (c "a")))),
+  ("thm-notprop-mvar-value", [], th (nm "W") [] prop (.mvar ⟨nm "m"⟩)),
+  ("declared-and-dup", [], ax (nm "A") ["u", "u"] prop),
+  ("dup-and-mvar", [], ax (nm "W") ["u", "u"] (.mvar ⟨nm "m"⟩)),
+  ("count-then-unknown", [], ax (nm "W") [] (pi (cu "A" [.zero]) (c "Zzz"))),
+  ("fork-replaced", [.side (axFoo A), .add (axFoo (c "B"))], th (nm "g") [] A (c "foo")),
+  ("fork-kept", [.side (axFoo (c "B")), .add (axFoo A)], th (nm "g") [] A (c "foo")),
+  ("unchecked-insert", [.ins (axInfo (nm "zz") A)], th (nm "g") [] A (c "zz")),
+  ("unchecked-replace", [.add (axFoo A), .ins (axInfo (nm "foo") (c "B"))],
+     th (nm "g") [] (c "B") (c "foo")),
+  ("unchecked-replace-old-type", [.add (axFoo A), .ins (axInfo (nm "foo") (c "B"))],
+     th (nm "g") [] A (c "foo")),
+  ("unchecked-dep-of-visible", [.add (axFoo A), .add (df (nm "bar") [] A (c "foo")),
+     .ins (axInfo (nm "foo") (c "B"))], th (nm "q") [] A (c "bar")),
+  ("checked-object-moved", [.side (axFoo A), .move (nm "foo")], th (nm "g") [] A (c "foo")),
+  ("checked-object-moved-bad", [.side (axFoo (c "B")), .move (nm "foo")], th (nm "g") [] A (c "foo"))]
+
+def kexc (e : Kernel.Exception) : String := exName e
+
+/-- The line of a case of cases2: its steps, then its verdict on the kernel environment. -/
+def runCase (k0 : Kernel.Environment) (steps : List Step) (d : Declaration) : String := Id.run do
+  let mut k := k0
+  let mut last : Option Kernel.Environment := none
+  let mut i := 0
+  for s in steps do
+    match s with
+    | .add x => match k.addDeclCore 0 512 x none with
+      | .ok k' => k := k'
+      | .error e => return s!"step {i} refused {kexc e}"
+    | .side x => match k.addDeclCore 0 512 x none with
+      | .ok k' => last := some k'
+      | .error e => return s!"step {i} refused {kexc e}"
+    | .ins ci => k := insK k ci
+    | .move n => match last.bind (·.find? n) with
+      | some ci => k := insK k ci
+      | none => return s!"step {i} nothing to move"
+    i := i + 1
+  match k.addDeclCore 0 512 d none with
+  | .ok k' =>
+    let same := match d, d.getNames with
+      | .thmDecl v, [n] => match k'.find? n with
+        | some (.thmInfo w) => w.type == v.type && w.value == v.value && w.levelParams == v.levelParams
+        | _ => false
+      | .defnDecl v, [n] => match k'.find? n with
+        | some (.defnInfo w) => w.type == v.type && w.value == v.value && w.all == v.all
+        | _ => false
+      | .axiomDecl v, [n] => match k'.find? n with
+        | some (.axiomInfo w) => w.type == v.type && w.levelParams == v.levelParams
+        | _ => false
+      | _, _ => false
+    "accepted " ++ toString same
+  | .error e => "refused " ++ kexc e
+
+/-- The base added (every declaration must be accepted), then the line of each case of cases
+from k on, then of each case of cases2 (on the base's kernel environment), printed. -/
 unsafe def kernelCalls (k : Nat) : String :=
   match unsafeIO (do
     enableInitializersExecution
@@ -178,6 +309,9 @@ unsafe def kernelCalls (k : Nat) : String :=
       | .error e => throw (IO.userError ("base refused: " ++ exName e))) env
     for (name, d) in cases.toList.drop k do
       IO.println (verdict env name d)
+    let k0 := env.toKernelEnv
+    for (name, steps, d) in cases2.toList do
+      IO.println (name ++ ": " ++ runCase k0 steps d)
     return "done") with
   | .ok s => s
   | .error e => "error: " ++ toString e
