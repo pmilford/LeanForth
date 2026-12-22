@@ -623,6 +623,8 @@ T{ ' own-axiom s\" \nA: not proved: an axiom with the name of a declaration the 
 : sorry-axiom ( c-addr u -- cinfo ) sorry-of >r s" g" r> 0 ax ci ;
 T{ ' good status-of s" true" sorry-axiom stand-in? -> 0 false }T
 T{ ' wrong status-of s" true" sorry-axiom stand-in? s" false" sorry-axiom stand-in? -> 1 true false }T
+T{ s" true" sorry-axiom stand-in-text
+   s" an axiom that Lean put in place of a declaration the kernel refused" compare -> 0 }T
 T{ s" g" s" sorryAx" cst 0 ax ci stand-in?  s" g" prop 0 ax ci stand-in?
    s" g" s" true" sorry-of prop thm ci stand-in? -> false false false }T
 T{ s" g" A 0 bv app 0 bv app 0 ax ci stand-in?  s" g" A 0 bv app A app 0 ax ci stand-in?

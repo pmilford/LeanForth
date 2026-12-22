@@ -210,6 +210,8 @@ T{ 0 rests-on-changed -> outcome-ok false false }T
   world{ P main-P a-info ref hidA h s" hidT" A s" hid2" cst thm ci 4 md-part module+
   s" t" by-hidT adds  c put  ends drop  final @ false settle
   s" t" nm slot-of changed-under 0< 0= ;
+\ A name that no module has is another constant's: refused, not taken.
+T{ s" nowhere" nm hidA other-there? -> true }T
 T{ s" hid2" A s" hidA" cst thm ci proof-hidden  s" hid2" prop A 1 def ci proof-hidden -> false true }T
 
 \ ---- Two constants of one name.
