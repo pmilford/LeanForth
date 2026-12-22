@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "leanforth-elab-report 0.1: one line of bin/leanforth elab --json (docs/user/ELAB.md)",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["declaration", "verdict", "proved", "axioms", "importedConstants"],
+      "properties": {
+        "declaration": {"type": "string"},
+        "verdict": {"const": "accepted"},
+        "proved": {"type": "boolean"},
+        "axioms": {"type": "array", "items": {"type": "string"}},
+        "importedConstants": {"type": "integer", "minimum": 0}
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["declaration", "verdict", "reason"],
+      "properties": {
+        "declaration": {"type": "string"},
+        "verdict": {"enum": ["rejected", "not supported yet by LeanForth", "not checked"]},
+        "reason": {"type": "string"}
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["format", "version", "leanErrors", "accepted", "acceptedAuxiliary", "refused", "status"],
+      "properties": {
+        "format": {"const": "leanforth-elab-report"},
+        "version": {"const": "0.1"},
+        "leanErrors": {"type": "boolean"},
+        "accepted": {"type": "integer", "minimum": 0},
+        "acceptedAuxiliary": {"type": "integer", "minimum": 0},
+        "refused": {"type": "integer", "minimum": 0},
+        "importedNotChecked": {"type": "integer", "minimum": 0},
+        "importedChecked": {"type": "integer", "minimum": 0},
+        "status": {"type": "integer", "minimum": 0, "maximum": 6}
+      }
+    }
+  ]
+}

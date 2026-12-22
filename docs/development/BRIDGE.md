@@ -104,33 +104,24 @@ The add path, for a declaration `d` on the environment `env`:
    universe parameter, no metavariable (`declHasMVars`) and no free variable (`declHasFVars`)
    in the type, then in the value, each constant known (`unknownConstant`) with the number
    of universe levels it declares, each universe parameter declared.
-2. **The visible set** (`session.fs`): the constants of `env` that LeanForth's kernel has
-   checked in this context. A constant is visible when `env`'s kernel map finds the very
-   ConstantInfo object the session inserted (`Lean.Kernel.Environment.find?` gives that
-   pointer). A constant `d` names that is in `env` but was not inserted by the session (one
-   imported from an `.olean` file, or added without a check) refuses `d` with
-   `other "LeanForth: the constant 'c' was not checked by LeanForth's kernel"`. A constant
-   the elaborator backtracked away is not in `env` and so not visible; one replaced under
-   the same name is found as a different object and so is not visible either. A visible
-   constant that names a constant no longer visible fails its re-check, which refuses `d`
-   with `other "LeanForth: the kernel's re-check of the visible constant 'c' failed:
-   invalid; 'd' is not added"` (the failed slot's constant, or, when the importer refuses
-   the records before their slots, the first visible constant that names one out of view).
-3. **The records** (`export.fs`): the visible ConstantInfos and `d` are written as lean4export
-   3.1.0 lines (`src/import/lean-records.fs`, the layer `src/author/export.fs` shares; every
-   field Lean's exporter writes, a let's `nondep` and a literal's full text included) into
-   the importer, which checks them with the command line's own run (`src/cli/check-run.fs`,
-   `ck-produce`). Only the checked declarations' own verdicts count: every visible constant
-   must be accepted again, and `d` must be accepted.
+2. **The imported constants it needs** (`session.fs`'s `ks-need`, `closure.fs`): each constant
+   `d`'s type and value name that the kernel's session does not hold, wherever it came from, is
+   read from `env` itself, written with all it needs first, and checked as one step of the
+   session, a constant or a whole inductive block. A constant that fails is remembered, and
+   every declaration that needs it is refused by name
+   (`LeanForth: 'd' is not checked: it uses the imported 'c', which LeanForth's kernel rejected`).
+   The session's base is `Eq` and the quotient, written from `env`.
+3. **The step** (`export.fs`, `kernel/env-session.fs`): `d` is written as lean4export 3.1.0
+   lines and checked over a set the kernel admitted (`kss-set`): the library slots and the user
+   slots visible to `d`, those whose very ConstantInfo object `env`'s kernel map finds. A library
+   constant is checked over the library slots alone. Nothing is checked again.
 4. **The insert:** on acceptance the very objects written are inserted
    (`Lean.Kernel.Environment.add` of the ConstantInfo made from `d`'s Val), and the session
    remembers each pointer. `elab-add-decl` then calls `updateBaseAfterKernelAdd`, as
    `addDeclCore` does.
 
-Each add re-checks its visible set (Q1, measured on 2026-12-19 with gforth-fast on this
-machine: about 0.3-2.6 ms per add with 1 visible declaration, 0.8-1.5 ms with 10, 5-8 ms
-with 100, 69-75 ms with 1000; the kernel, importer and runtime take about 26 MiB, with the
-seeds of Init, Std and Lean about 2 GiB).
+Measured on 2026-12-21 (gforth-fast, load about 10): the closure of one `omega` theorem, 1,495
+slots in 1,328 steps, 7.7 CPU s without the sets, against 6.6 s as one export.
 
 **Refused, not supported yet**, with `other`: unsafe and partial declarations
 (`"LeanForth: unsafe declarations are not supported yet: 'n'"`, partial likewise; Init.Prelude
@@ -167,9 +158,8 @@ it gives no terms"`, never a term or a yes.
   (`other "LeanForth: the kernel's run of '[anonymous]' ended without a verdict: invalid"`),
   where Lean accepts it: the importer reads name 0 as no name, and the importer is outside
   this slice (no front end gives such a name).
-- A constant Lean code inserted without a kernel check (`Kernel.Environment.add`, a replaced
-  object) is not visible, so a declaration that names it, or a visible constant that does,
-  is refused where Lean accepts it (the visible-set rule above).
+- A constant Lean code inserted without a kernel check is checked when a declaration needs it,
+  and refused if it is wrong, where Lean accepts it; `elab` reports each one left unchecked.
 
 ## Tests
 

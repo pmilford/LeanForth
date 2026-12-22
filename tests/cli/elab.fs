@@ -174,5 +174,5 @@ T{ arguments{ s" --seeds" arg+ s" /nonexistent" arg+ s" a.lean" arg+ ' elab-run 
 T{ s" No.Such" ' elab-constant catch nip nip 0<> -> true }T
 \ Three seeds without a declaration, then the file.
 T{ arguments{ s" --seeds" arg+ s" tests/cli/elab-seeds" arg+ s" a.lean" arg+ ' good is file
-   0 box env ! ks-close ' elab-run elab-status-of -> 0 }T
+   0 box env ! ks-close refusals-free ' elab-run elab-status-of -> 0 }T
 ." elab: done" cr bye

@@ -1200,6 +1200,16 @@ test-cli-olean:
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/olean.fs
 test-olean:
 	GFORTH=$(GFORTH) LEAN=$(LEAN_BINARY) $(RUN) python3 tests/cli/test_olean.py
+# bin/leanforth elab (src/cli/elab.fs, docs/user/ELAB.md): its words over a double of Lean's
+# front end, and with SEED=DIR the corpus of tests/elab against pinned Lean.
+test-cli-elab:
+	$(RUN) $(GFORTH) tests/cli/elab.fs
+test-elab:
+	@if [ -z "$(SEED)" ]; then echo "test-elab: skipped: no SEED=DIR, the folder of init.seed, std.seed and lean.seed (docs/development/SEED.md)"; \
+	else $(RUN) python3 tests/elab/elab_corpus.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH); fi
+.PHONY: test-cli-elab test-elab
+test: test-cli-elab
+test-differential: test-elab
 .PHONY: test-module-export test-cli-olean test-olean
 test: test-module-export test-cli-olean test-olean
 test: test-bridge test-bridge-e2e

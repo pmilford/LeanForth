@@ -523,6 +523,11 @@ Options:
   instead of the outline; `--name NAME` (`print` only) prints only the
   declaration named NAME.
 
+### Lean files (`elab`)
+
+`bin/leanforth elab [--lean-path DIR]... [--seeds DIR] [--json] FILE.lean` elaborates a Lean file
+with Lean's own code and checks its declarations with LeanForth's kernel: [ELAB.md](ELAB.md).
+
 ### The engine
 
 `check`, `replay` and `print` run on `gforth-fast` by default (owner's

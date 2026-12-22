@@ -1,0 +1,88 @@
+# Planted faults of translation-route slice 6a2 (bin/leanforth elab; docs/user/ELAB.md): the exit
+# status, the end audit, the axioms, and the session's checks on demand. Each is caught by
+# tests/cli/elab.fs or tests/bridge/add-decl.fs.
+
+[[fault]]
+id = "tr6a2-lean-errors-exit-0"
+file = "src/cli/elab.fs"
+old = '''  exit-rejected el el-refused @ 0= if code+ else drop then'''
+new = '''  exit-accepted el el-refused @ 0= if code+ else drop then'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "Lean's errors give status 0"
+
+[[fault]]
+id = "tr6a2-refusal-exit-0"
+file = "src/cli/elab.fs"
+old = '''  1 el el-refused +!  dup refusal-code @ code+'''
+new = '''  1 el el-refused +!'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a refused declaration does not change the status"
+
+[[fault]]
+id = "tr6a2-audit-skipped"
+file = "src/cli/elab.fs"
+old = '''  constants 1 ctor-get node-each
+'''
+new = '''  el el-found @ el el-audited !
+'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the final environment's own map is not read"
+
+[[fault]]
+id = "tr6a2-audit-status"
+file = "src/cli/elab.fs"
+old = '''  1 el el-refused +! exit-undecided code+'''
+new = '''  1 el el-refused +!'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a constant no kernel accepted leaves status 0"
+
+[[fault]]
+id = "tr6a2-stage1-read"
+file = "src/cli/elab.fs"
+old = '''  constants 2 cells ctor-get-uint8 if unreadable then
+'''
+new = ''''''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an environment still in stage 1 is read as if its file had no constants"
+
+[[fault]]
+id = "tr6a2-not-proved-exit-0"
+file = "src/cli/elab.fs"
+old = '''  over proved? 0= if exit-not-proved code+ then'''
+new = ''''''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an unlisted axiom does not change the status"
+
+[[fault]]
+id = "tr6a2-ended-ok"
+file = "src/cli/elab.fs"
+old = '''nothing of it is reported"
+  exit-undecided fail ;'''
+new = '''nothing of it is reported"
+  exit-accepted fail ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a file that ends the process gives another status"
+
+[[fault]]
+id = "tr6a2-backtracked-reported"
+file = "src/cli/elab.fs"
+old = '''  over info-name example? or if accepted-one'''
+new = '''  over info-name example? or 0= 0= drop true if accepted-one'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a declaration Lean took back is reported as accepted"
+
+[[fault]]
+id = "tr6a2-user-slot-in-library"
+file = "src/bridge/session.fs"
+old = ''': ks-library? ( d -- flag ) owner@ library-bit and 0<> ;'''
+new = ''': ks-library? ( d -- flag ) owner@ 0<> ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a user's slot is taken for a library slot"
+
+[[fault]]
+id = "tr6a2-every-user-slot-visible"
+file = "src/bridge/session.fs"
+old = '''  ks-owner dup if ks ks-kenv @ swap ks-finds? then ;'''
+new = '''  ks-owner 0<> ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a slot of another branch is visible"
