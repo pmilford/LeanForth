@@ -332,7 +332,8 @@ lf-bridge-private set-current
   2dup named? if 2drop true else nip malformed-in false then ;
 : place! ( name k number -- ) place-of swap mp mp-places nmap! ;
 : again ( cinfo name k number prev -- ) {: c name k m prev :}
-  c prev same-theorem? if 1 mp mp-again +! mp mp-first? @ 0= if name k m place! then
+  c prev same-theorem? if 1 mp mp-again +!
+    mp mp-first? @ 0= if name k m place! then
   else name m mp mp-clash @ execute then ;
 : index-new ( cinfo name k number -- )
   2over mp mp-met @ execute place! drop ;

@@ -196,11 +196,13 @@ lf-bridge-private set-current
   ks ks-library-set @ -rot kss-set-grow
   ok? 0= if kss-set-free 0 then ks ks-library-set ! ;
 : library-set+ ( first n -- ) ['] (library-set+) step-set step-in ;
+: unit-kept ( first n -- outcome )
+  2dup unit-verdict dup ok? if -rot library-set+ else nip nip then ;
 : library-step ( i*x n xt -- outcome )
   dup ['] bx-quot = if 2drop drop no-quot exit then
   ks ks-xt ! args! library-fuel lf-check-budget lf-diag-clear
   ['] unit-lines ['] library-set stepped one-line
-  dup ok? if drop 2dup unit-verdict dup ok? if -rot library-set+ else nip nip then else nip nip with-reason then ;
+  dup ok? if drop unit-kept else nip nip with-reason then ;
 
 \ ---- The closure's other hooks, over the Environment of the call.
 : kenv-finds ( name -- cinfo | 0 )

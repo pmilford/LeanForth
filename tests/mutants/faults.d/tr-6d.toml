@@ -198,16 +198,16 @@ reason = "a partial definition counted as an unsafe one"
 [[fault]]
 id = "tr6d-twins-refused"
 file = "src/bridge/module-parts.fs"
-old = '''  c prev same-theorem? if 1 mp mp-again +! name k m place!'''
-new = '''  c prev 2drop false if 1 mp mp-again +! name k m place!'''
+old = '''  c prev same-theorem? if 1 mp mp-again +!'''
+new = '''  c prev 2drop false if 1 mp mp-again +!'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
 reason = "a theorem of two modules refused though Lean's import keeps the later"
 
 [[fault]]
 id = "tr6d-twins-any-kind"
 file = "src/bridge/module-parts.fs"
-old = '''  c prev same-theorem? if 1 mp mp-again +! name k m place!'''
-new = '''  c prev 2drop true if 1 mp mp-again +! name k m place!'''
+old = '''  c prev same-theorem? if 1 mp mp-again +!'''
+new = '''  c prev 2drop true if 1 mp mp-again +!'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
 reason = "any two constants of one name taken as one (the later silently kept)"
 
@@ -318,8 +318,8 @@ reason = "a module's main part used, not its private part's data as Lean's impor
 [[fault]]
 id = "tr6d-imports-unread"
 file = "src/bridge/module-parts.fs"
-old = ''': imported ( mod md -- ) 2dup imports-read cl-ok?'''
-new = ''': imported ( mod md -- ) cl-ok?'''
+old = '''  2dup imports-read cl-ok? if datum+ after-read'''
+new = '''  cl-ok? if datum+ after-read'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
 reason = "a module's imports not read"
 
@@ -343,8 +343,8 @@ reason = "--lean-path without --olean not said to be a misuse"
 [[fault]]
 id = "tr6d-value-unchecked"
 file = "src/bridge/module-parts.fs"
-old = '''  t case 0 of string-shaped? endof 2 of name-shaped? endof drop nat-shaped? 0 endcase ;'''
-new = '''  t case 0 of string-shaped? endof 2 of name-shaped? endof drop drop true 0 endcase ;'''
+old = '''    drop nat-shaped? 0 endcase ;'''
+new = '''    drop drop true 0 endcase ;'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
 reason = "an mdata Nat or Int value of another shape taken as sound in a twin theorem's type"
 
@@ -426,8 +426,8 @@ reason = "two theorems of one name whose 'all' lists differ taken as one"
 [[fault]]
 id = "tr6d-earlier-twin-kept"
 file = "src/bridge/module-parts.fs"
-old = '''1 mp mp-again +! name k m place!'''
-new = '''1 mp mp-again +!'''
+old = '''mp mp-first? @ 0= if name k m place! then'''
+new = '''mp mp-first? @ if name k m place! then'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
 reason = "of two equal theorems the earlier module's kept, not the later's"
 

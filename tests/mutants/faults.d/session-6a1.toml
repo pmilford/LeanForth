@@ -248,8 +248,8 @@ reason = "a step whose own word frees its set is fed all the same"
 [[fault]]
 id = "session-numbers-reused"
 file = "src/kernel/env-session.fs"
-old = '''  1 kss-set-last +! kss-set-last @ over'''
-new = '''  1 over'''
+old = '''( vset -- ) 1 kss-set-last +! kss-set-last @ swap'''
+new = '''( vset -- ) 1 swap'''
 test = "$GFORTH tests/core/session-sets.fs"
 reason = "every set gets one number: a freed one is taken for another"
 
@@ -516,8 +516,8 @@ reason = "a directory that did not grow keeps the pages of the last check"
 [[fault]]
 id = "session-room-reason-lost"
 file = "src/bridge/session.fs"
-old = '''  dup ok? if drop unit-verdict else nip nip with-reason then ;'''
-new = '''  dup ok? if drop unit-verdict else nip nip then ;'''
+old = '''  dup ok? if drop unit-kept else nip nip with-reason then ;'''
+new = '''  dup ok? if drop unit-kept else nip nip then ;'''
 test = "$GFORTH tests/bridge/session.fs"
 reason = "an import refused for want of expression numbers is said to have run out of memory"
 
