@@ -200,3 +200,22 @@ that came from main. docs/development/forth-reviews/LOG.md needs a row for this 
 - G3 fixed: LOCALS-TYPES alone is asked, with `0= [if] ... [else] drop [then]` (the form proposed left a 0 on the
   stack); tests/lib/lib.fs has a `|` of its own. G4 fixed.
 - Quotations: slice 4b-1 brought `[: ;]` into src/bridge, so src/lib/portability.fs now has them for 0.7.3 too.
+
+## Last section: the small fixes (`5032140a..5443bd1e`, src/ only)
+
+**Accept. No message found that is now wrong about what happened.**
+
+- `[: ;]` on 0.7.3: 14 probes with the same results on 1.0 and 0.7.3: locals declared before, between and after
+  quotations; LEAVE before and after one, in nested loops and inside one; three nested levels with locals; CASE; DOES>; EXIT; 100,000
+  rounds; an undefined word inside a quotation inside a loop, then new definitions with locals and LEAVE. An outer local named inside a
+  quotation is "Undefined word" on both.
+- The `|` test asks `locals-types` only, and stands inside `[undefined] {:`, so Gforth 1.0 never runs it.
+- Diagnostic 99: Lean's sentence (inductive.cpp 1009, 1059) fits the binder case. The "failed to restore" sites
+  (inductive-nested.fs:540) need an auxiliary type applied to too few arguments, which only a reserved `_nested` name could write (by
+  reading). A nested type with a wrong number of levels does not reach 99: the bridge answers first.
+- `culprit!` in `nested-type+`: right; `bc+` names each constructor again before reading it.
+- **B1** (low, outside this range): for that wrong number of levels the bridge says "incorrect number of universe levels parameters for
+  'L', #0 expected, #1 provided"; pinned Lean 4.35.0 says "(kernel) invalid return type for '_nested.L0_1.nil'". Both refuse.
+- **B2** (low): the fallback's faults were planted by hand only (gforth073.toml says so); no automatic run repeats them.
+- Exit 0: tests/bridge/inductive.fs, tests/lib/lib.fs (1.0 and 0.7.3). Metrics of the 3 files: 294 words, none over 5 lines;
+  duplicates: none new. Not run: tests/kernel-calls, the rest of tests/bridge, any tier.
