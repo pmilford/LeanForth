@@ -548,6 +548,21 @@ T{ 1 box s" Cr.g" il-find execute s" Cr.bad" info-find ' constant-value catch ni
    -> 3 box decl-failed-throw }T
 T{ :noname s" Cr.x" cr-call drop ; said
    s\" call of a declaration that did not compile: Cr.bad\n" compare -> 0 }T
+\ A constant that reads a later one, and two that read each other: read before they are
+\ initialised, a THROW and never 0 (the re-check's R1). Nothing of theirs is written.
+: ci-seed ( -- c-addr u ) seed{ s" M Ci.A 0" l+ s" Q Ci.b 0" l+
+  s" F Ci.a tobj 0" l+ s" V 1 tobj fap Ci.b 0" l+ s" R 1" l+
+  s" F Ci.b tobj 0" l+ s" V 1 tobj num 5" l+ s" R 1" l+
+  s" Q Ci.d 0" l+ s" F Ci.c tobj 0" l+ s" V 1 tobj fap Ci.d 0" l+ s" R 1" l+
+  s" F Ci.d tobj 0" l+ s" V 1 tobj fap Ci.c 0" l+ s" R 1" l+ s" end 1 4 0" l+ }seed ;
+1000000 load-new drop constant cil
+: ci-read ( c-addr u -- code ) info-find ['] constant-value catch nip ;
+T{ ci-seed false cil load-seed s" Ci.a" ci-read s" Ci.b" ci-read s" Ci.c" ci-read
+   -> outcome-ok decl-failed-throw decl-failed-throw decl-failed-throw }T
+T{ s" Ci.a" ci-read s" Ci.b" ci-read -> decl-failed-throw decl-failed-throw }T   \ and again
+T{ :noname s" Ci.d" ci-read drop ; said
+   s\" constant read before it is initialised: Ci.d\n" compare -> 0 }T
+cil load-free
 \ A constant that a Q record announces and nothing declares.
 T{ seed{ s" M Cr.C 0" l+ s" Q Cr.gone 0" l+ s" F Cr.y tobj 1 1 1 tobj" l+
    s" V 2 tobj fap Cr.gone 0" l+ s" R 2" l+ s" end 1 1 0" l+ }seed false crl load-seed

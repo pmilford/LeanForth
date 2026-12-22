@@ -300,10 +300,20 @@ rt-needs mark-persistent
   over info-cell @ ! lazy-read swap info-lazy ! ;
 : lazy@ ( info -- v ) dup info-lazy @ lazy-unread = if dup once then info-cell @ @ ;
 lf-il set-current
-\ A constant's value, whoever asks and whenever: its body is compiled first when it is not
-\ yet; one that does not compile THROWs, as a call of it does.
+lf-il-private set-current
+\ A constant is made just before its cell is written (load.fs, init-one), so one that a
+\ read still had to make was never written (Lean's order of declarations rules that out):
+\ it is info-failed from then on, for later reads and bodies too.
+: ?written ( info unmade -- info )
+  0= if exit then  info-failed over info-kind !
+  ." constant read before it is initialised: " info-name@ type cr
+  decl-failed-throw throw ;
+lf-il set-current
+\ A constant's value, whoever asks and whenever: one that does not compile, or whose
+\ initialisation has not come yet, THROWs.
 : constant-value ( info -- v )
-  dup info-lazy @ if lazy@ exit then made-usable info-cell @ @ ;
+  dup info-lazy @ if lazy@ exit then
+  dup info-maker @ swap made-usable swap ?written info-cell @ @ ;
 lf-il-private set-current
 \ A constant's read compiled: of its cell when its body is compiled, else by its record.
 : const, ( info -- )

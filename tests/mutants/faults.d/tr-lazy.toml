@@ -145,8 +145,8 @@ quick = true
 [[fault]]
 id = "lazy-constant-value-unmade"
 file = "src/il/emit.fs"
-old = '''if lazy@ exit then made-usable info-cell @ @ ;'''
-new = '''if lazy@ exit then dup cell-ready info-cell @ @ ;'''
+old = '''  dup info-maker @ swap made-usable swap ?written info-cell @ @ ;'''
+new = '''  dup cell-ready info-cell @ @ ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "review A1: constant-value gives the cell of a constant that does not compile"
 quick = true
@@ -224,4 +224,22 @@ old = '''7 and 8 swap - 3 lshift rshift ;'''
 new = '''7 and 7 swap - 3 lshift rshift ;'''
 test = "$GFORTH tests/lib/hash64.fs"
 reason = "the last bytes of a text of 8 or more are taken one place off"
+quick = true
+
+[[fault]]
+id = "lazy-constant-value-early"
+file = "src/il/emit.fs"
+old = ''' made-usable swap ?written info-cell @ @ ;'''
+new = ''' made-usable nip info-cell @ @ ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "re-check R1: a constant that reads one declared later gives 0"
+quick = true
+
+[[fault]]
+id = "lazy-constant-early-once"
+file = "src/il/emit.fs"
+old = '''0= if exit then  info-failed over info-kind !'''
+new = '''0= if exit then'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "re-check R1: the second read of a constant that is not initialised yet gives 0"
 quick = true

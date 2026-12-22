@@ -115,3 +115,66 @@ the author's 31.9 s -> 10.9 s and 2.15 GB -> 464 MB, a seed over 2 GB, a stub fi
 - **A3**: a pipe is refused before it is read, with that reason (status 4). **A4**: the record is written last (by reading; a full
   dictionary could not be tested reliably). **A5**: the three tests. **A6**, **A7**: texts. **A8**: the reason is printed on
   standard error, and a full dictionary is "no room". **A9**: a note in RUNTIME.md.
+
+# Re-check (2026-12-21): range `9e1cb968..c85b20bd` (branch int-next, 3 commits, from `git archive`)
+
+Findings: 0 high, 2 medium, 2 low. **Verdict: A1 as reported, A2 and A3 are fixed. Remove R2 (one file) and fix R1 before the merge;
+R1 is a rest of A1 that only a malformed seed reaches.**
+
+## R1 (medium, demonstrated): a constant that reads a later one still gives 0 with status 0
+
+`src/il/emit.fs:305` `constant-value`. `F P.a` = `fap P.b`, then `F P.b` = `num 5`, and `P.f` reads P.a: the version before lazy
+bodies stops with status 5; this one prints 0, status 0. The same for two constants that read each other. P.b's body compiles, so
+`made-usable` is content, but its cell is not written yet. The dumper would announce such a name by a Q record with 0 parameters:
+none of the 1,917 Q records of Init, Std and Lean has 0 parameters, so today's seeds do not reach it.
+Fix, run on a copy (both seeds stop with status 5; il.fs, program.fs, run-cli.fs, bridge-calls.fs pass; Init and Std initialise). It
+works because `init-one` makes a constant before it writes the cell, so one still to be made was never initialised:
+
+    : constant-value ( info -- v )
+      dup info-lazy @ if lazy@ exit then
+      dup info-maker @ >r made-usable r> if failed-call then info-cell @ @ ;
+
+It needs its own message ("read before it is initialised") instead of `failed-call`'s, a test and a planted fault.
+
+## R2 (medium): a stray file `o` (5,685 lines, a dumped seed of tests/il/fixtures/Run.lean) is committed at the root
+
+Added by d827f689. Remove it by name.
+
+## R3 (low, demonstrated): a body whose second read is interrupted is lost for good, and the seed file is blamed
+
+`src/il/load.fs` `body-read`. (a) A return-stack overflow inside `seed-record` is caught there and becomes `body-lost`: "its text in
+the seed file is not the one that was loaded" (seen at one depth of 100); later calls fail too, with room. (b) `field-decode`
+decodes in the reader's buffer, so a record with a %XX escape read twice from the buffer has another hash (probe: true, then
+false; without an escape true, true). Fix: pass on a THROW that is not the reader's own, and have the seek of a body empty the buffer.
+
+## R4 (low): a constant announced by Q and then declared by an E record
+
+A function compiled between the two reads it through `constant-value`, and the run stops with THROW -9 without a name (before: 0, status 0).
+No seed has a Q name declared by E. Fix with R1: refuse a record that has no cell.
+
+## The questions
+
+1. **A1**: closed for an X function, an initialiser, a closure, and a function compiled before the constant's failure (seeds c, cobj, init,
+   clo: status 5 with the constant's name and reason). A boxed twin is a function like any other, and an import's constant is a closed
+   term of its own (`constant-stub`): by reading, and program.fs passes. Not closed for a cycle or a later constant: R1.
+2. **A2**: closed. Load and second read use the same word (`record`), from the record's first line to its last, line feeds left out but
+   each length mixed in. An edit elsewhere that keeps the offset leaves the same text, so the same body; one that moves it gives
+   another text, refused. The live-seed run that printed 8 now stops with status 5 and the reason. What is left is a 64-bit collision.
+3. **hash64**: 6,600 comparisons on each of gforth, gforth-fast and 0.7.3 (lengths 0 to 64 at offsets 0 to 7 with three seeds, long
+   texts, random bytes, bytes over 127, all 255): 0 differences. No fetch past either end: texts of 0 to 199 bytes that end at, or start
+   at, a page that cannot be read, no fault (gforth 1.0; the guard page was shown to trap). Callers: `string-hash`, `slice-hash`
+   (rt/string.fs), `byte-array-hash` (rt/array.fs), and now `line-mix` (il/seed-read.fs), whose values live only during a run. The first
+   three must equal Lean's, since Lean's own data holds them. `mix-hash` (front/std-hashmap.fs, rt/externs.fs) is unchanged.
+4. **A3** closed (status 4, "a seed must be a file: a pipe cannot be read again"). **A4** closed by reading (the record is written last). **A5**: the
+   faults sources-not-closed and image-not-made are now caught, and a function E after Q has its test (a constant: R4). **A6, A7** closed. **A8** closed (name and reason printed; -8 is "no room").
+   A Q constant never declared: no correct seed reaches the THROW. All 1,917 Q names of the three seeds are declared later, by an F
+   record. An import reads no Q records.
+
+Planted faults, all caught: const-by-cell, hash-not-reset, sources-not-closed, image-not-made.
+Exit 0 on gforth 1.0: il.fs, program.fs, run-cli.fs, bridge-calls.fs, lib/hash64.fs, lib/bytes.fs; il.fs on 0.7.3 too.
+Reuse: duplicates none new, lib callers clean. Style: 776 words in 13 files, none over 5 lines; no new global but the load-time constant `unaligned?`.
+Not run: the Lean seed in a run (its Q records were only read by a script), front-end, import and Mathlib cases, tiers, coverage, speed, ARM64.
+
+**After this re-check (2026-12-21):** R1 fixed, and one step further: the proposed code still gave 0 at the *second* read of
+such a constant, so it is now marked as failed (`?written` in src/il/emit.fs; tests in tests/il/il.fs, two planted faults). R2: the
+branch was rebuilt without the file (`int-next2`). R3 and R4 are plan row 9.4.9q.
