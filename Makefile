@@ -987,6 +987,8 @@ test-environment:
 	$(RUN) $(SCRATCH) $(GFORTH) tests/core/env-snapshot.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/core/env-import.fs
 	$(RUN) $(GFORTH) tests/core/env-session.fs
+	$(RUN) $(GFORTH) tests/core/session-refusals.fs
+	$(RUN) $(GFORTH) tests/core/context-move.fs
 	$(RUN) $(GFORTH) tests/core/check-declaration.fs
 	$(RUN) $(GFORTH) tests/core/check-declaration-ndjson.fs
 	$(RUN) $(GFORTH) tests/core/failure-paths.fs

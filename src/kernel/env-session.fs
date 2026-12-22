@@ -165,11 +165,14 @@ end-structure
 \ Rule (iv): d's recorded lookups asked again in the set, below d (below
 \ its block's first, for a member after it). A key
 \ of a name beyond the base's names (the environment's own tier,
-\ environment.fs's seal) names the same name in this context first; a
+\ environment.fs's seal) names the same name in this context first
+\ (lf-look-outside, whose name was not kept, stays: no replay knows it); a
 \ name the session's tier does not hold is made above its mark, and
 \ given back with the replay's scratch.
+: kss-key-named? ( key -- flag )   \ a key of a name the base has not
+  dup lf-look-outside <> swap lf-look-name lf-look-input# u< 0= and ;
 : kss-key ( key -- key' outcome )
-  dup lf-look-name dup lf-look-input# u< if drop outcome-ok exit then
+  dup kss-key-named? 0= if outcome-ok exit then dup lf-look-name
   lf-env-outer ?dup 0= if 2drop lf-look-outside outcome-ok exit then
   lf-name-tier name-copy ok-then? 0= if exit then lf-look-renumber outcome-ok ;
 : kss-asked? ( k slot -- flag )

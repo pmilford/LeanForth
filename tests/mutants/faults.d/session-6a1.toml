@@ -66,7 +66,6 @@ old = '''  lf-env lf-env-slot kss-replayed? lf-env-clear lf-input-rollback ok? a
 new = '''  lf-env lf-env-slot kss-replayed? lf-env-clear ;'''
 test = "$GFORTH tests/core/env-session.fs"
 reason = "a set's replay leaves its names in the session's tier"
-gap = "no lookup the fixtures record names a name the session's tier lacks (every key's name was staged), so no replay of them makes one; the rollback guards a key of a name only a check made"
 
 [[fault]]
 id = "session-store-mark-kept"

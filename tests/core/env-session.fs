@@ -190,6 +190,14 @@ T{ dep-first @ 2 + dep-first @ 1+ dep-first @ 3 slots! kss-set nip -> outcome-ok
 T{ dep-first @ 1+ 1 slots! kss-set -> 0 outcome-invalid }T
 T{ dep-first @ 1+ dep-first @ 2 slots! kss-set -> 0 outcome-invalid }T
 names# = s" a set's replay leaves no name in the session" must
+\ One's block leaves its recursor out (Lean's add_inductive makes it): only
+\ the check looks for the name One.rec, so the replay makes it, and gives
+\ it back.
+variable one-first
+T{ s" one" 0 add rot one-first ! names# -> 2 outcome-ok names# }T
+names#
+T{ one-first @ 1+ one-first @ 2 slots! kss-set nip -> outcome-ok }T
+names# = s" a name only a replay makes is given back" must
 s" dep-rfl" 8 step-as-whole  s" dep-swap-swap" 9 step-as-whole
 s" dep-swap-swap-first" 10 step-as-whole  s" dep-cases-first" 12 step-as-whole
 
