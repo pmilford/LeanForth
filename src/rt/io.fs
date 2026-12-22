@@ -282,7 +282,9 @@ lf-rt set-current
 : io-getenv ( name -- o )
   string-text getenv dup if mk-string option-some else 2drop 0 box then ;
 \ lean_io_exit and lean_io_force_exit: the process ends with code (standard out flushed).
-: io-exit ( u8 -- ) stdout flush-file drop (bye) ;
+\ (A command whose exit status says something of its own, elab, sets another way out.)
+defer process-exit ( u8 -- )  ' (bye) is process-exit
+: io-exit ( u8 -- ) stdout flush-file drop process-exit ;
 : io-force-exit ( u8 -- ) io-exit ;
 
 \ ---- Stubs: Lean's IO error unsupportedOperation (tag 4), the arguments dropped.
