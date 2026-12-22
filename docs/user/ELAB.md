@@ -48,8 +48,9 @@ start a line of its own. A tool should read `--json`, which has no such line.
   ([SEED.md](../development/SEED.md)); without it, the environment variable `LEANFORTH_SEEDS`.
 - `--lean-path DIR`: where imports are found; `A:B` or the option again gives several folders, searched in
   that order, before `LEAN_PATH`. There is no default.
-- `-D NAME=VALUE` (or `-DNAME=VALUE`): sets a Lean option, as `lean` has it; several may be given. A name Lean does
-  not know, or a wrong value, ends with status 4 and Lean's message.
+- `-D NAME=VALUE` (or `-DNAME=VALUE`): sets a Lean option, as `lean` has it; several may be given. A wrong
+  value (`-D maxRecDepth=abc`) or a missing `=` ends with status 4 and Lean's message, before the file is read. A name
+  no import defines (`-D bogus=1`) is an error Lean reports in the file, as `lean` does: status 1.
 - `--strict-axioms`: as for `check`, status 6 instead of Lean's 0 when something accepted is NOT PROVED.
 - `--json`: Lean's messages as `lean --json` prints them, then one JSON object a declaration and a
   last one with the counts and the status
