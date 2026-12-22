@@ -104,7 +104,12 @@ first, so until part P6 adds the lock and a heap that outlives contexts (or comp
 closed term before the first `context-new`), one task alone runs compiled code. The program
 image is the process's too, one program for every context: the words of `lean-code`, the
 loader's info records and the hooks of `lf-rt-hooks` are written while seeds load, before
-`lean-code-seal`, and only read after it (`rt-bind` refuses once sealed; review tr-p3c I1).
+`lean-code-seal`, after which no declaration is added (`rt-bind` refuses once sealed; review
+tr-p3c I1). A body is compiled at its first use, during a run too (`src/il/stubs.fs`,
+2026-12-21): that writes the dictionary, the function's info record and its stub without a
+lock, so two tasks must not reach a stub at once. The same rule excludes it: one task alone
+runs compiled code (`tasks.fs` runs every task on one thread) until part P6, which must give
+the compiler the heap's lock or compile every body before the first second thread (`load-all`).
 Nothing else is written after loading: the tables,
 the inline table and the generator's buffers are load-time only, and Float bit patterns move
 through the data stack's own top cell (`sp@`), not a scratch cell. Each field word (`classes`,

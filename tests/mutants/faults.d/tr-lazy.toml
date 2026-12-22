@@ -1,0 +1,131 @@
+# Planted faults of the seed bodies compiled at their first use (2026-12-21): src/il/stubs.fs,
+# load.fs, emit.fs, run.fs and src/lib/bytes.fs's reader-seek; read with faults.toml as one
+# list (scripts/mutants.py).
+
+[[fault]]
+id = "lazy-maker-kept"
+file = "src/il/stubs.fs"
+old = '''execute 0 over info-maker ! then ;'''
+new = '''execute then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "a body is compiled again at every use"
+quick = true
+
+[[fault]]
+id = "lazy-maker-dropped-on-throw"
+file = "src/il/stubs.fs"
+old = '''if over swap execute 0 over info-maker ! then ;'''
+new = '''if over 0 over info-maker ! swap execute then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "a maker that THROWs is forgotten: the next call runs a stub that has no body"
+quick = true
+
+[[fault]]
+id = "lazy-failed-body-silent"
+file = "src/il/stubs.fs"
+old = '''dup info-kind @ info-failed = if failed-call then ;'''
+new = '''dup info-kind @ info-failed = if decl-failed-throw throw then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "the call of a body that did not compile no longer says which one"
+quick = true
+
+[[fault]]
+id = "lazy-forward-no-maker"
+file = "src/il/emit.fs"
+old = '''['] failed-call over info-maker ! function-stub'''
+new = '''function-stub'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "a forward declaration without a body: its stub calls itself for ever or says nothing"
+quick = true
+
+[[fault]]
+id = "lazy-callee-not-ready"
+file = "src/il/emit.fs"
+old = '''info 0<> info em em-info @ <> and if info callee-ready then ;'''
+new = '''info drop em drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "no stub is made for a callee not compiled yet: xt 0 is compiled"
+quick = true
+
+[[fault]]
+id = "lazy-once-uncompiled"
+file = "src/il/emit.fs"
+old = ''': once ( info -- ) made-usable dup'''
+new = ''': once ( info -- ) dup'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "a closed term is read before its body is compiled"
+quick = true
+
+[[fault]]
+id = "lazy-other-body"
+file = "src/il/load.fs"
+old = '''  info src same-decl? if src'''
+new = '''  true if src'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "a seed file written over: another declaration's body is compiled under this name"
+quick = true
+
+[[fault]]
+id = "lazy-constant-uncompiled"
+file = "src/il/load.fs"
+old = '''  made info-kind @ info-constant = ;'''
+new = '''  info-kind @ info-constant = ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "a constant is initialised by a word not compiled"
+quick = true
+
+[[fault]]
+id = "lazy-freed-source"
+file = "src/il/load.fs"
+old = '''dup load-all dup sources-free'''
+new = '''dup sources-free'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "load-free leaves stubs that read a freed seed"
+quick = true
+
+[[fault]]
+id = "lazy-verbose-later"
+file = "src/il/load.fs"
+old = '''dup ld-verbose @ if decl-now else decl-later then'''
+new = '''decl-later'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "--verbose no longer lists the bodies that do not compile"
+quick = true
+
+[[fault]]
+id = "lazy-export-uncompiled"
+file = "src/il/load.fs"
+old = '''declared made dup c-callable?'''
+new = '''declared dup c-callable?'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "an export binds xt 0"
+quick = true
+
+[[fault]]
+id = "lazy-stats-partial"
+file = "src/il/run.fs"
+old = '''if dup rn-ld @ load-all then'''
+new = '''if then'''
+test = "scripts/with-scratch.sh $GFORTH -l 1M tests/il/run-cli.fs"
+reason = "--stats counts only the bodies compiled so far"
+quick = true
+
+[[fault]]
+id = "reader-seek-far-as-near"
+file = "src/lib/bytes.fs"
+old = '''  3dup reader-near? if reader-start! outcome-ok exit then
+'''
+new = '''  true if reader-start! outcome-ok exit then
+'''
+test = "$GFORTH tests/lib/bytes.fs"
+reason = "a line outside the buffer is read from whatever the buffer holds"
+quick = true
+
+[[fault]]
+id = "reader-seek-lines-kept"
+file = "src/lib/bytes.fs"
+old = '''reader-start !  0 r reader-lines ! ;'''
+new = '''reader-start ! ;'''
+test = "$GFORTH tests/lib/bytes.fs"
+reason = "the lines after a seek are counted on from the old place"
+quick = true

@@ -24,7 +24,8 @@
 \ every environment that holds a Decl holds the same Decls of its callees, and two
 \ environments with different code under one name hold different Decls and get different
 \ words. The table counts each key, so its address is never used again. A stub is a
-\ deferred word: at the first call it reads the Decl, compiles it, is set to the new word
+\ deferred word (stubs.fs, as a seed's body has): at the first call it reads the Decl,
+\ compiles it, is set to the new word
 \ and runs it; a callee met while reading gets its own record and stub. A record counts
 \ the environment it was found in until it is compiled, and its callees are found there.
 \ A Name's record is remembered by the Name object's address for one environment, the last
@@ -64,6 +65,7 @@ require ../lib/bytes.fs
 require ../lib/decimal.fs
 require ./il.fs
 require ./decls.fs
+require ./stubs.fs
 require ./emit.fs
 require ./image.fs
 require ./ir-object.fs
@@ -152,8 +154,6 @@ defer name-record ( env n -- info )
   usable [rt] heartbeats@ ['] compile-uncounted ['] beats-back finally ;
 
 \ ---- stubs
-\ A function's first call: its word made, then run on the arguments.
-: run-function ( i*x info -- x ) dup compile-record info-xt @ execute ;
 \ The value that run-init kept under info's name for another Decl object of it.
 : init-named ( info -- v true | false )
   info-name @ program prog-inits slab-data cells bounds ?do
@@ -166,11 +166,7 @@ defer name-record ( env n -- info )
 \ A constant's first read (emit.fs's lazy@ keeps the value).
 : run-constant ( info -- v ) dup init-constant? if init-read exit then
   dup info-decl @ extern-decl? if no-ir then dup compile-record info-thunk @ execute ;
-\ A word that runs xt on info (locals: a definition being made keeps cells on the stack).
-: stub-word ( info xt -- xt' ) {: info xt :}
-  :noname info postpone literal xt compile, postpone ; ;
-: function-stub ( info -- ) noname defer latestxt over info-xt !
-  info-function over info-kind ! dup ['] run-function stub-word swap info-xt @ defer! ;
+: own-stub ( info -- ) ['] compile-record over info-maker ! function-stub ;
 : constant-stub ( info -- ) dup cell-make dup lazy-mark
   info-constant over info-kind ! dup ['] run-constant stub-word swap info-thunk ! ;
 
@@ -182,7 +178,7 @@ defer name-record ( env n -- info )
   env [rt] inc env info info-env ! d info info-decl !
   d ['] decl-shape catch ?dup if nip info swap refuse-read then
   obj-type? info info-obj ! [rt] array-size info info-arity ! drop
-  info dup info-arity @ if function-stub else constant-stub then info ;
+  info dup info-arity @ if own-stub else constant-stub then info ;
 : record-counted ( info -- info ) 1 program prog-records +! ;
 : code-at ( d -- a-addr | 0 ) 0 program prog-codes memo-at ;
 \ Keep info as d's record; the table counts d.
@@ -217,9 +213,12 @@ defer name-record ( env n -- info )
   2dup new-record rot names-of tuck swap 0 program prog-names memo! ?room ; is name-record
 
 \ ---- the hooks of src/rt/interp.fs
+\ An image's record whose body is compiled now (its kind is asked next).
+: image-made ( info -- info ) dup info-source @ if made then ;
 \ n's record in env, by a Name that may not outlive the call, or Lean's error.
 : record-of ( env n -- info ) tables-ready
-  2dup find-decl ?dup if found-record usable exit then nip [rt] unknown-text [rt] raise ;
+  2dup find-decl ?dup if found-record image-made usable exit then
+  nip [rt] unknown-text [rt] raise ;
 : no-native-of ( env n -- ) [rt] no-native-text [rt] raise ;
 : constant? ( info -- flag ) info-kind @ info-constant = ;
 \ The image's function, its boxed form first (cpp 851-862).

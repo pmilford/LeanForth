@@ -784,8 +784,8 @@ test-il-init:
 	else GFORTH=$(GFORTH) $(RUN) python3 tests/il/run-fixtures.py --expected tests/il/fixtures/init-eval.expected --seed-dir $(SEED) --jobs 3; fi
 
 # Lean's own functions (tests/il/LeanCalls.lean, 364 calls in 13 groups) on the seeds of Init, Std
-# and Lean in SEED=DIR, the program's own seed on top (part P3a): each group one run of about 20 s
-# and 2.1 GiB, two at a time.
+# and Lean in SEED=DIR, the program's own seed on top (part P3a): each group one run of about 9 s
+# and 0.5 GB, two at a time.
 test-il-lean:
 	@if [ -z "$(SEED)" ]; then echo "test-il-lean: skipped: no SEED=DIR, the folder of init.seed, std.seed and lean.seed (docs/development/SEED.md)"; \
 	else GFORTH=$(GFORTH) $(RUN) python3 tests/il/lean-calls.py --seed-dir $(SEED) --jobs 2; fi
@@ -798,7 +798,7 @@ test-il-seed-fresh:
 
 # Lean's front end (tests/il/fixtures/Frontend.lean: Lean.Elab.runFrontend on `prelude` and
 # `#check Type`, part P3c) on the seeds of Init, Std and Lean in SEED=DIR, its own seed on top,
-# against `lean --run` of the file: each case one run of about 20 s and 2.1 GiB, two at a time.
+# against `lean --run` of the file: each case one run of about 8 s and 0.5 GB, two at a time.
 test-il-frontend:
 	@if [ -z "$(SEED)" ]; then echo "test-il-frontend: skipped: no SEED=DIR, the folder of init.seed, std.seed and lean.seed (docs/development/SEED.md)"; \
 	else GFORTH=$(GFORTH) $(RUN) python3 tests/il/run-fixtures.py --expected tests/il/fixtures/frontend.expected --seed-dir $(SEED) --lean-path "$$($(LEAN) --print-prefix)/lib/lean" --jobs 2; fi

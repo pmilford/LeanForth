@@ -78,8 +78,10 @@ quick = true
 [[fault]]
 id = "p3c-closed-term-not-persistent"
 file = "src/il/emit.fs"
-old = ''': once ( info -- ) dup info-thunk @ execute over swap persistent over info-cell @ !'''
-new = ''': once ( info -- ) dup info-thunk @ execute over info-cell @ !'''
+old = '''dup info-thunk @ execute over swap persistent
+  over info-cell @ !'''
+new = '''dup info-thunk @ execute
+  over info-cell @ !'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "P3c (review tr-p3b L6): a closed term's value is kept without being marked persistent, so a later dec frees what the cell still holds"
 quick = true
