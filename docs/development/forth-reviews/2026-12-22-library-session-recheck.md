@@ -165,3 +165,7 @@ By the agent that made the fixes (Opus 5.6), 2026-12-22, on tr-lib1 after c36d92
 - **W5** fixed: a test that proved constants have no line, fault `trlib1-proved-named`.
 - **W6** not changed: it fails closed, and Lean's kernel cannot make such a module. The closure cannot tell the cycle from a constructor that names its own type, which is met and not yet written too.
 - **L2** is plan row 9.4.9v, due before slice 2 of ADR 0025.
+- **`tests/bridge/add-decl.fs:321`** passes through the Makefile (`make test-bridge`, which gives it the default stacks; status 0), and in pre-tier on all three Gforths. With `-d 16M -r 16M` set by hand it failed for me too; I did not look for the reason.
+- **Commits:** b696c63d (K2), 6b2ddc2e (T2, T3, R4, W1, W3 to W5), 44653160 (a branch of the report that only refused slots reached), 03cf4991 (the reviews, plan row 9.4.9v).
+- **Run on 44653160:** `scripts/pre-tier.sh` with BASE=tr-kmem, all checks passed; `cover-changed`, every block on a changed line ran; `test_olean.py`, 11 tests; 48 of 48 planted faults caught, 0 stale.
+  On 6b2ddc2e: the first 26,000 constants of Mathlib's import order, the same counts as before and the balance holds, status 0, 426 s of processor time. The tier was not run.
