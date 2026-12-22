@@ -172,9 +172,19 @@ it gives no terms"`, never a term or a yes.
 - Unsafe, partial and quotient declarations are refused (above), where Lean accepts them.
 - An inductive block whose header or field shows its binders, or the type it ends in, only after
   a match or a projection is reduced is refused where Lean accepts it (`other "LeanForth: the
-  recursors of 'W' were not built: a binder or the target of 'W.mk' shows only after reducing a
+  recursors of 'W' were not built: 'W.mk' shows a binder or its target only after reducing a
   match or a projection"`; cases `gap-ind-field-proj` and `gap-ind-header-proj`). None of the
   4,503 safe blocks of Mathlib outside Lean's own library needs it (a Lean probe of the same algorithm).
+- An inductive block with an mdata node (Lean's `@&` makes one) where Lean's kernel reads the
+  block as written is refused (`.. 'R.mk' has metadata (@& makes some) where Lean reads it: not
+  supported yet`; 17 cases `mdata-ind-*`, front-end input 46). Lean refuses 13 of the 17 with its
+  own rule and accepts 4. LeanForth's kernel sees no mdata, so it cannot tell; plan 9.4.9n. The
+  places are listed under "Building recursors"; mdata anywhere else is accepted.
+- A structure in `Sort (imax u 1)` with a field of type `α : Sort u` is refused, where Lean accepts
+  it: LeanForth's kernel gives no verdict on the levels (diagnostic 36; case `gap-ind-imax`, plan 9.4.9o).
+- A field that is ill typed and grows at each reduction is refused with Lean's heading only
+  (`other "function expected in declaration 'W'"`, where Lean gives `funExpected` with the terms;
+  case `bad-ind-field-grows`).
 - Some refusals of an inductive block name less than Lean's, because LeanForth's kernel does
   not give the part back: which field's universe is too big, the auxiliary constructor of a
   nested type, the type applied to wrong parameters in a mutual block, the nested type whose
@@ -192,15 +202,37 @@ it gives no terms"`, never a term or a yes.
 Lean's kernel gives back the recursors it generates; LeanForth's compares given ones and gives
 no terms. So `inductive.fs` builds them on Lean's objects, as `kernel/inductive.cpp` does,
 binder names and binder kinds included, and the kernel judges the result. The builder is
-untrusted: a wrong recursor is refused, except in what the kernel does not compare, the names
-and kinds of binders, which the comparisons with pinned Lean below cover.
+untrusted: a wrong recursor is refused, except in what the kernel does not compare: the names
+and kinds of binders, which the comparisons with pinned Lean below cover, and mdata nodes.
+
+The kernel never sees an mdata node (`export.fs` writes the term under it), but `inductive.cpp`
+reads parts of a block as written, where one counts. The build stops at one in these places
+(lines of `inductive.cpp`), and only there:
+
+| Lines | What Lean reads as written | Effect of an mdata node in Lean |
+|---|---|---|
+| 1141 | the binders of the parameters in the first header and each constructor | refused |
+| 473 to 600, 606, 757 | a constructor's binders | refused |
+| 383 | a constructor's target: its head and parameters | refused |
+| 146 | an occurrence of the block in a constructor: its head and parameters | refused |
+| 1059 | the parameters' binders of a nested type and its constructors | (no case built) |
+| 1025 | the head of a nested occurrence | not taken as nested |
+| 1087 | two nested occurrences compared | two types, not one |
+| 344 | a field's type a function (`isReflexive`) | `isReflexive` false |
+| 573 | a field of a proposition among the indices | eliminates into `Prop` only |
+
+For 573 the build also stops when the marked field is itself a proof, where it makes no difference.
+
+A nested type's names `T.rec_1`, `T.rec_2` are looked up in Lean's environment after the kernel's
+run and before anything is added, as Lean looks them up last; `T.rec` is looked up before.
 
 1. **Types and nested types.** The block's types are applied to the parameters. Each nested
    occurrence `J Ds` (a type declared earlier, with the block inside `Ds`) adds `J`'s block as
    further types, in the C++ order; their recursors are `T.rec_1`, `T.rec_2` and so on.
 2. **Telescopes** (`lctx.fs`): a type's indices and major premise, a constructor's fields, a
    recursive field's arguments. Headers and fields are reduced by beta, let, mdata and the
-   unfolding of definitions, at most 100,000 steps a block; past that, or where only a match or
+   unfolding of definitions, at most 100,000 steps a block (after 1,000 the kernel first checks the
+   types and constructors, since an ill-typed term may grow at each step); past that, or where only a match or
    a projection would show the binder, the build stops and the kernel is asked for its own error.
 3. **The motives' universe.** Computed from the block, but for a possibly propositional type
    of one constructor with fields: that needs typing, so the kernel checks the types and
@@ -219,14 +251,17 @@ the rebuilding, about 3 minutes with the reading of `Init`. `make test` runs the
 In this measure the answer to step 3's question is read from the file's recursor, not asked.
 
 Costs: a rule repeats the motives and minor premises, as Lean's does, so a block of `c`
-constructors costs `c` closings over `c` minor premises.
+constructors costs `c` closings over `c` minor premises. Measured by the reviewer (2026-12-21, unit
+test with the environment's double, busy machine): 100, 200 and 400 constructors 0.9, 3.7 and
+16.2 s; a field with 1,000 and 3,000 nested binders 1.1 and 7.3 s; one with 100,000 did not finish
+in 150 s.
 
 ## Tests
 
 - **Inductive blocks:** `tests/bridge/inductive.fs` (each sentence of a refusal, recursors
   spoiled after the build, each allocation refused in turn), `tests/bridge/lctx.fs`, and
   `make test-recursors-bulk`; faults in `tests/mutants/faults.d/tr-4b1.toml`.
-- **Kernel calls:** `make test-kernel-calls SEED=DIR` runs 204 hand-built declarations
+- **Kernel calls:** `make test-kernel-calls SEED=DIR` runs 232 hand-built declarations
   (`tests/kernel-calls/KernelCalls.lean`) in pinned Lean and in `bin/leanforth run`;
   `scripts/kernel_calls.py` compares each verdict and exception constructor. The first 81
   (45 accepted, 30 wrong, 6 not supported) go through `Environment.addDeclCore`; the 41 of
@@ -234,11 +269,12 @@ constructors costs `c` closings over `c` minor premises.
   adds, inserts no kernel checked, a checked object moved): big Nat and string literals with
   a quote, newline, backslash, NUL and UTF-8 text, universe order, names that print alike,
   level metavariables, the visible-set rule on Lean's own objects and audit order, each
-  acceptance checked to insert the declaration's own object. The last 82 are of slice 4b-1:
+  acceptance checked to insert the declaration's own object. The last 110 are of slice 4b-1:
   inductive blocks (enumerations, indexed families, mutual, reflexive and nested ones,
   propositions of each elimination) with every field of each ConstantInfo compared, definitions by
   their recursors, and 38 `bad-ind-*` cases, 36 of them
-  refused by Lean and by LeanForth and 2 accepted by both (a type or a constructor named `_nested`). On 2026-12-21: 160 equal, 44 known differences
+  refused by Lean and by LeanForth and 2 accepted by both (a type or a constructor named `_nested`), and the 28 of its review (mdata in each
+  place above, a name `T.rec_1` taken, a field that grows). On 2026-12-21: 169 equal, 63 known differences
   (`differences.txt`, the list above), 0 failing. `python3 scripts/kernel_calls.py --make
   [LEAN]` remakes the seed and `lean.expected`.
 - **Front end:** `make test-il-frontend SEED=DIR` runs `Lean.Elab.runFrontend` on the 28

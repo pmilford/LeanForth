@@ -142,14 +142,96 @@ T{ e0 s" P" cst prop all P add s" non positive" says? -> true }T
   >r s" Pr" nm 0 box r> expr-mk-proj ;
 e0 Pr-block add took constant env-p
 T{ env-p ref W first-of w-of add dup exc# swap
-   s" LeanForth: the recursors of 'W' were not built: a binder or the target of 'W.mk' shows"
+   s" LeanForth: the recursors of 'W' were not built: 'W.mk' shows a binder"
    says? -> 12 true }T
 \ A header read only by a projection, with an index: R : (Pr.mk (Prop -> Prop)).1.
 T{ env-p ref prop prop all first-of s" R" none types1 none 0 rot 0 block-of add
-   s" the target of 'R' shows only after" says? -> true }T
+   s" 'R' shows a binder or its target only after" says? -> true }T
+\ The same as a parameter's binder: the second type of a block, its header a projection.
+T{ env-p ref none 1 s" Y" nm prop prop all none ind-type
+   s" Z" nm prop prop all first-of none ind-type list2 0 block-of add
+   s" 'Z' shows a binder or its target only after" says? -> true }T
 \ Too many reductions: a field that beta reduces for ever is a gap, never a loop.
 : omega ( -- e ) type0 0 bv 0 bv app lam dup dup inc app ;
-T{ e0 omega W app w-of add obj-tag -> 0 }T
+\ After 1000 reductions the kernel is asked, which names the rule (fun z => z z z grows).
+T{ e0 omega W app w-of add s" function expected in declaration 'W'" says? -> true }T
+: grows ( -- e ) type0 0 bv 0 bv app 0 bv app lam dup dup inc app ;
+T{ e0 grows W app w-of add s" function expected in declaration 'W'" says? -> true }T
+
+\ ---- Metadata where Lean's kernel reads a block as written: the build stops, whatever the
+\ kernel, which sees no mdata, would say; elsewhere it is accepted (KernelCalls.lean holds
+\ Lean's own answers).
+: mark ( e -- e' ) none swap expr-mk-mdata ;
+: marks? ( r -- flag )   \ false for an environment
+  dup obj-tag if drop false exit then
+  s" has metadata (@& makes some) where Lean reads it" says? 0<> ;
+: marked? ( decl -- flag ) e0 swap add marks? ;
+: marked-l? ( decl -- flag ) env-l ref swap add marks? ;
+: Yb ( e -- e' ) s" Y" cst swap app ;
+: Yt ( e -- e' ) >r s" A" type0 r> 0 bind ;
+: Y-block ( header ctor-type -- decl )
+  >r >r none 1 s" Y" nm r> s" Y" nm s" mk" nm. r> ctor list1 ind-type list1 0 block-of ;
+: Y1h ( -- header ) type0 Yt ;
+: Y-field ( field -- decl ) >r Y1h s" f" r> 1 bv Yb 0 bind Yt Y-block ;
+\ The constructor's binders, the header's; the target, its head and its parameter.
+T{ Y1h 0 bv Yb Yt mark Y-block marked?  Y1h mark 0 bv Yb Yt Y-block marked? -> true true }T
+T{ type0 s" W" s" x" prop W 0 bind mark one-ctor marked?  type0 s" W" W mark one-ctor marked?
+   -> true true }T
+T{ Y1h 0 bv Yb mark Yt Y-block marked?  Y1h s" Y" cst mark 0 bv app Yt Y-block marked?
+   Y1h 0 bv mark Yb Yt Y-block marked? -> true true true }T
+\ An occurrence in a field: its head, its parameter, one a reduction erases; whole, fine.
+T{ s" Y" cst mark 0 bv app Y-field marked?  0 bv mark Yb Y-field marked?
+   type0 prop lam 0 bv mark Yb app Y-field marked?  0 bv Yb mark Y-field marked?
+   -> true true true false }T
+\ With no parameters the marked head is read as the type, and a marked function reduces.
+: added ( decl -- tag ) e0 swap add obj-tag ;   \ 1 when it was added
+: no ( -- e ) prop 0 bv all ;   \ the false proposition
+T{ s" x" prop type0 0 bind s" W" s" f" W mark no app s" W" cst no app 0 bind one-ctor added
+   type0 0 bv lam mark W app w-of added -> 1 1 }T
+\ A function into the block under mdata is not reflexive for Lean, unless another is.
+T{ s" i" prop W 0 bind mark w-of marked? -> true }T
+T{ type0 s" W" s" f" s" i" prop W 0 bind mark s" g" s" i" prop W 0 bind W 0 bind 0 bind one-ctor
+   e0 swap add took 2 val ind-reflexive? -> true }T
+\ Nested: equal but for mdata, the head marked; one occurrence with mdata is one type.
+T{ type0 s" W" s" f" W lst s" g" W mark lst W 0 bind 0 bind one-ctor marked-l?
+   s" L" cst mark W app w-of marked-l?  W mark lst w-of marked-l? -> true true false }T
+T{ s" L" cst mark prop app w-of marked-l? -> false }T
+\ A proposition's index that is a field: large elimination for the kernel, not for Lean. The
+\ same in Type, and an index that is no field, are fine.
+: R-of ( sort index -- decl )
+  >r >r none 0 s" x" prop r> 0 bind s" R" s" R" nm s" mk" nm.
+  s" n" prop s" R" cst r> app 0 bind ctor list1 types1 0 block-of ;
+: Rt-of ( sort index -- decl )
+  >r >r none 0 s" x" type0 r> 0 bind s" R" s" R" nm s" mk" nm.
+  s" n" type0 s" R" cst r> app 0 bind ctor list1 types1 0 block-of ;
+T{ prop 0 bv mark Rt-of marked?  prop 0 bv Rt-of e0 swap add obj-tag
+   zero succ succ sort 0 bv mark Rt-of marked?  prop prop mark Rt-of marked? -> true 1 false false }T
+
+\ ---- Names looked up last: a nested type's recursor in Lean's environment, unknown to
+\ LeanForth's kernel (inserted by Lean code) or checked by it. T.rec is looked up first.
+: prop-axiom ( name -- cinfo ) none type0 0 ctor-3 0 1 1 ctor-n 0 swap 1 cells u8-field! 0 ctor-1 ;
+: rec1 ( -- name ) s" W" nm s" rec_1" nm. ;
+T{ env-l ref rec1 prop-axiom swap list-cons W lst w-of add exc# -> 1 }T
+T{ env-l ref rec1 prop-axiom add took W lst w-of add exc# -> 1 }T
+T{ e0 s" W" nm s" rec" nm. prop-axiom swap list-cons W w-of add exc# -> 1 }T
+\ It is found before a constructor's unknown constant is.
+T{ e0 s" W" nm s" rec" nm. prop-axiom swap list-cons s" Zz" cst w-of add exc# -> 1 }T
+
+\ ---- A nested occurrence of one of two mutual types brings both; a universe parameter of
+\ the nested type is instantiated.
+: M1b ( e -- e' ) s" M1" cst swap app ;
+: M2b ( e -- e' ) s" M2" cst swap app ;
+: pair-block ( -- decl )
+  none 1 s" M1" nm Y1h s" M1" nm s" mk" nm. s" l" 0 bv M2b 1 bv M1b 0 bind Yt ctor list1 ind-type
+  s" M2" nm Y1h s" M2" nm s" mk" nm. 0 bv M2b Yt ctor list1 ind-type list2 0 block-of ;
+T{ e0 pair-block add took W M2b w-of add took dup 0 val val-name s" W" nm s" rec_2" nm. name-eq
+   swap 0 val dup recv-motives# unbox swap recv-minors# unbox -> 1 3 3 }T
+: vs ( -- e ) s" v" param succ sort ;
+: ULb ( l e -- e' ) >r >r s" UL" r> cst-u r> app ;
+: UL-block ( -- decl )
+  s" v" nm list1 1 s" A" vs vs 0 bind s" UL" s" UL" nm s" mk" nm.
+  s" A" vs s" a" 0 bv s" v" param 1 bv ULb 0 bind 0 bind ctor list1 types1 0 block-of ;
+T{ e0 UL-block add took zero W ULb w-of add took 0 val recv-motives# unbox -> 2 }T
 
 \ ---- Each sentence of a block's refusal (add-decl.fs), the kernel's code its key.
 : refused? ( decl c-addr u -- flag ) 2>r e0 swap add 2r> says? ;
@@ -226,6 +308,9 @@ lf-bridge-private >order
 T{ W lst w-of dup ' look-double ' no-ask ib-build swap ' types-only ' no-ask ib-build
    ib-at s" L" nm name-eq -> true false 1 }T
 T{ huge-block ' look-double ' no-ask ib-build -> false }T
+\ Were the kernel to accept the block so far, the build still ends, and says why.
+T{ omega W app w-of ' look-double ' no-ask ib-build ib-stopped execute s" too many" search
+   nip nip -> false true }T
 T{ enum ' nothing spoiled added? -> true }T
 \ A name the kernel calls declared that no two members share has no name to give.
 T{ enum begun true block-run ok? lf-diag-already-declared block-exc release -> true 0 }T

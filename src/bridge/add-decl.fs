@@ -382,17 +382,28 @@ lf-diag-non-valid 1+ ' no-exc xt-table: named-rules
   2drop false block-run dup ok? if drop ks-large? exit then
   kd kd-asked ! ask-refused throw ;
 : gap-exc ( -- exc )
-  s" LeanForth: the recursors of '" named
-  s"  were not built: a binder or the target of '" msg+ ib-at msg-name+
-  s" ' shows only after reducing a match or a projection" msg+ text-exc ;
+  s" LeanForth: the recursors of '" named s"  were not built: '" msg+
+  ib-at msg-name+ s" ' " msg+
+  ib-stopped execute msg+ text-exc ;
 \ A block the builder stopped at: refused by the kernel, or a gap of LeanForth's.
-: unbuilt ( outcome -- r flag ) dup ok? if drop gap-exc else outcome-exc then failed ;
+\ (with mdata among a constructor's binders the kernel counts more fields than Lean).
+: gap? ( outcome -- flag )
+  ok? ks-code lf-diag-invalid-constructor = ib-stopped why-marked = and or ;
+: unbuilt ( outcome -- r flag )
+  dup gap? if drop gap-exc else outcome-exc then failed ;
 : warned-exc ( -- exc )
   s" LeanForth: the counts or flags of '" named
   s"  differ from those LeanForth's kernel computed" msg+ text-exc ;
+\ The recursors' names, looked up in Lean's environment last, as Lean does: a nested
+\ type's (T.rec_1) are known only now (T.rec is audited before). Asked when the kernel
+\ accepts, or finds a name declared: it sees only the visible constants.
+: recs-taken ( -- exc | 0 ) ib-recs [: ( val -- exc | 0 ) val-name taken ;] array-first ;
+: names-last? ( outcome -- flag ) ok? ks-code lf-diag-already-declared = or ;
 : built ( built? -- r flag )
   0= if false block-run unbuilt exit then
-  true block-run dup ok? if ks-warned? if drop warned-exc failed exit then then judged ;
+  true block-run
+  dup names-last? if recs-taken ?dup if nip failed exit then then
+  dup ok? if ks-warned? if drop warned-exc failed exit then then judged ;
 : block ( decl -- r flag )
   dup block-audit ?dup if nip failed exit then  first-type named!
   ['] find+ ['] asked-large ['] ib-build catch

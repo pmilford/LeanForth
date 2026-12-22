@@ -100,6 +100,9 @@ want "@Ev.rec : {motive_1 : Ev → Sort u_1} →\n  {motive_2 : Od → Sort u_1}
 case frontend	45
 seeds init std lean tests/il/fixtures/frontend.seed
 want "<input>:2:0: error: (kernel) arg #1 of 'Bad.mk' has a non positive occurrence of the datatypes being declared\n<input>:4:7: error(lean.unknownIdentifier): Unknown identifier `Bad`\n\"failed\""
+case frontend	46
+seeds init std lean tests/il/fixtures/frontend.seed
+want "<input>:7:30: error: Type mismatch\n  N\nhas type\n  Type\nof sort `Type 1` but is expected to have type\n  Prop\nof sort `Type`\n@R.rec : ∀ {motive : (a : N) → R a → Prop}, (∀ (n : N), motive n ⋯) → ∀ {a : N} (t : R a), motive a t\n<input>:9:8: error(lean.unknownIdentifier): Unknown identifier `toN`\n\"failed\""
 case frontendImports	2
 seeds init std lean tests/il/fixtures/frontend.seed
 want "Nat : Type\n\"ok\""

@@ -18,7 +18,7 @@ theorem, #eval, simp and decide, a theorem and a definition (which reach the ker
 add-decl), #print, #reduce, a proposition; 41 a theorem whose value names Nat, which LeanForth's kernel refuses while Init is not checked, and then takes as an
 axiom (Lean's addDecl falls back to addAsAxiom), as a later theorem shows; then (42 on, slice
 4b-1) a nested type, an indexed family with a theorem by its recursor, a mutual block, and a type
-only the kernel refuses (not positive). The inputs that
+only the kernel refuses (not positive); 46 a proposition with `@&` in an index. The inputs that
 LeanForth runs differently are listed, with the reason, in frontend.differences. -/
 def inputs : Array String := #["prelude\n#check Type", "prelude\n#check Prop", "#check Nat",
   "prelude\n#check fun (α : Type) (a : α) => a", "prelude\ndef T : Type 1 := Type\n#check T",
@@ -55,7 +55,8 @@ def inputs : Array String := #["prelude\n#check Type", "prelude\n#check Prop", "
   "prelude\nuniverse u\ninductive Ls (α : Type u) : Type u where\n  | nil : Ls α\n  | cons (a : α) (l : Ls α) : Ls α\ninductive Tr : Type where\n  | mk (ts : Ls Tr) : Tr\n#check @Tr.rec",
   "prelude\nuniverse u\ninductive Eqq {α : Sort u} (a : α) : α → Prop where\n  | refl : Eqq a a\ntheorem sy {α : Sort u} {a b : α} (h : Eqq a b) : Eqq b a :=\n  Eqq.rec (motive := fun x _ => Eqq x a) Eqq.refl h\n#check @sy",
   "prelude\nmutual\ninductive Ev : Type where\n  | z : Ev\n  | s (o : Od) : Ev\ninductive Od : Type where\n  | s (e : Ev) : Od\nend\n#check @Ev.rec",
-  "prelude\ninductive Bad : Type where\n  | mk (f : Bad → Prop) : Bad\n#check Bad"]
+  "prelude\ninductive Bad : Type where\n  | mk (f : Bad → Prop) : Bad\n#check Bad",
+  "prelude\ninductive N : Type where\n  | z : N\ninductive R : N → Prop where\n  | mk (n : N) : R (@& n)\nnoncomputable def toN (m : N) (h : R m) : N :=\n  R.rec (motive := fun _ _ => N) (fun n => n) h\n#check @R.rec\n#check @toN"]
 
 /-- runFrontend on input k, the search path first set from LEAN_PATH when `path`. -/
 unsafe def frontendOf (path : Bool) (k : Nat) : String :=
@@ -105,6 +106,7 @@ unsafe def frontendImports (k : Nat) : String := frontendOf true k
 -- run: frontend 43
 -- run: frontend 44
 -- run: frontend 45
+-- run: frontend 46
 -- run: frontendImports 2
 -- run: frontendImports 31
 -- run: frontendImports 32

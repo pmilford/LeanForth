@@ -332,6 +332,11 @@ def roseSize (t : Expr) : Expr :=
     lam (list0 (c "Rose")) (lam N (succE (.bvar 0))), zeroE,
     lam (c "Rose") (lam (list0 (c "Rose")) (lam N (lam N (succE (.bvar 0))))), t]
 def leafR : Expr := app (cn "Rose" "mk") (app (cn "List" "nil" [.zero]) (c "Rose"))
+/-- A type of one constructor of the type given; Y : Type → Type; metadata around e. -/
+def simpleC (n : String) (t : Expr) : Declaration := ind [] 0 [(n, type0, [("mk", t)])]
+def Yt (cs : List (String × Expr)) := ("Y", P "α" type0 fun _ => type0, cs)
+def y (α : Expr) : Expr := app (c "Y") α
+def mk (e : Expr) : Expr := .mdata {} e
 
 def cases3 : Array (String × List Step × Declaration) := #[
   ("ind-enum", [], enum3),
@@ -453,6 +458,39 @@ def cases3 : Array (String × List Step × Declaration) := #[
   ("bad-ind-app-type", [.add dList], simple "W" type0 [("x", list0 (c "t"))]),
   ("bad-ind-nested-local", [.add dProd], simple "W" type0
     [("f", P "α" type0 fun α => ap (cu "Prod" [.zero, .zero]) [W, app (lamT type0 (c "T")) α])]),
+  -- Metadata (review of slice 4b-1, H1): refused by LeanForth where Lean reads the syntax.
+  ("mdata-ind-ctor-type", [], ind [] 1 [Yt [("mk", mk (P "α" type0 fun α => y α))]]),
+  ("mdata-ind-ctor-type-0", [.add dNat], simpleC "W" (mk (P "x" N fun _ => W))),
+  ("mdata-ind-ctor-inner", [.add dNat], simpleC "W" (P "x" N fun _ => mk (P "y" N fun _ => W))),
+  ("mdata-ind-header", [], ind [] 1 [("Y", mk (P "α" type0 fun _ => type0), [])]),
+  ("mdata-ind-header-ctor", [], ind [] 1 [("Y", mk (P "α" type0 fun _ => type0), [("mk", P "α" type0 fun α => y α)])]),
+  ("mdata-ind-field-head", [], ind [] 1 [Yt [("mk", P "α" type0 fun α => P "f" (app (mk (c "Y")) α) fun _ => y α)]]),
+  ("mdata-ind-field-param", [], ind [] 1 [Yt [("mk", P "α" type0 fun α => P "f" (app (c "Y") (mk α)) fun _ => y α)]]),
+  ("mdata-ind-field-erased", [.add dNat], ind [] 1 [Yt [("mk", P "α" type0 fun α => P "f" (app (lamT type0 N) (app (mk (c "Y")) α)) fun _ => y α)]]),
+  ("mdata-ind-reflexive", [.add dNat], simple "W" type0 [("f", mk (pi N W))]),
+  ("mdata-ind-reflexive-both", [.add dNat], simple "W" type0 [("f", mk (pi N W)), ("g", pi N W)]),
+  ("mdata-ind-twins", [.add dList], simple "W" type0 [("a", list0 W), ("b", list0 (mk W))]),
+  ("mdata-ind-nested-one", [.add dList], simple "W" type0 [("b", list0 (mk W))]),
+  ("mdata-ind-nested-head", [.add dList], simple "W" type0 [("b", app (mk (cu "List" [.zero])) W)]),
+  ("mdata-ind-nested-erased", [.add dNat, .add dList], simple "W" type0 [("b", app (lamT type0 N) (app (mk (cu "List" [.zero])) W))]),
+  ("mdata-ind-target", [], simpleC "W" (mk W)),
+  ("mdata-ind-target-app", [], ind [] 1 [Yt [("mk", P "α" type0 fun α => mk (y α))]]),
+  ("mdata-ind-target-head", [], ind [] 1 [Yt [("mk", P "α" type0 fun α => app (mk (c "Y")) α)]]),
+  ("mdata-ind-target-param", [], ind [] 1 [Yt [("mk", P "α" type0 fun α => app (c "Y") (mk α))]]),
+  ("mdata-ind-index-prop", [.add dNat], ind [] 0 [("R", P "n" N fun _ => prop, [("mk", P "n" N fun n => app (c "R") (mk n))])]),
+  ("mdata-ind-index-type", [.add dNat], ind [] 0 [("R", P "n" N fun _ => type0, [("mk", P "n" N fun n => app (c "R") (mk n))])]),
+  ("mdata-ind-field-app", [], ind [] 1 [Yt [("mk", P "α" type0 fun α => P "f" (mk (y α)) fun _ => y α)]]),
+  ("mdata-ind-field-over", [.add dNat], ind [] 1 [("Y", P "α" type0 fun _ => pi N type0, [("mk", P "α" type0 fun α => P "n" N fun n =>
+    P "f" (app (mk (y α)) n) fun _ => app (y α) n)])]),
+  ("mdata-ind-header-second", [], ind [] 1 [Yt [], ("Yz", mk (P "α" type0 fun _ => type0), [])]),
+  ("ind-header-definition-param", [.add (df (nm "Ar") [] (.sort (.succ (.succ .zero))) (pi type0 type0))], ind [] 1 [("Y", c "Ar", [])]),
+  -- H2: a nested type's recursor names, looked up last.
+  ("ind-rec1-unchecked", [.add dList, .ins (axInfo (dot "W" "rec_1") prop)], simple "W" type0 [("b", list0 W)]),
+  ("ind-rec1-checked", [.add dList, .add (ax (dot "W" "rec_1") [] prop)], simple "W" type0 [("b", list0 W)]),
+  -- M1: an ill-typed field that grows at each reduction; M2: a structure in Sort (imax u 1).
+  ("bad-ind-field-grows", [], simple "W" type0 [("f", app (app (lamT type0 (ap (.bvar 0) [.bvar 0, .bvar 0])) (lamT type0 (ap (.bvar 0) [.bvar 0, .bvar 0]))) W)]),
+  ("gap-ind-imax", [], ind ["u"] 1 [("Y", P "α" (.sort u) fun _ => .sort (.imax u (.succ .zero)),
+    [("mk", P "α" (.sort u) fun α => P "x" α fun _ => app (cu "Y" [u]) α)])]),
   -- Accepted by Lean, not yet by LeanForth (differences.txt).
   ("gap-ind-field-proj", [.add dNat, .add dProd], simple "W" type0 [("x", .proj (nm "Prod") 0 (mkTT W N))]),
   ("gap-ind-header-proj", [.add dNat, .add dProd], ind [] 0 [("R",
