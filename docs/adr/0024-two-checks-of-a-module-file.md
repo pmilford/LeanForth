@@ -1,6 +1,6 @@
 # ADR 0024: A file with a `module` header is checked twice
 
-Approval status: proposed 2026-12-22 (slice K3, plan 9.4.9s, branch tr-k3); gate: import (which constants of the imports a verdict rests on). The questions for the owner are in [OWNER_DECISIONS.md](../project/OWNER_DECISIONS.md), section "Files with a `module` header: two questions for the owner (2026-12-22, not answered)"
+Approval status: proposed 2026-12-22, both rules approved by the owner the same day (slice K3, plan 9.4.9s, branch tr-k3; the merge into `main` waits for the full tests and the done check); gate: import (which constants of the imports a verdict rests on). The questions and the answers are in [OWNER_DECISIONS.md](../project/OWNER_DECISIONS.md), section "Files with a `module` header: two questions for the owner (2026-12-22, both approved)"
 
 It was written after the code, which its design review (2026-12-22) and two code reviews had read; the rule asks for an ADR
 first. No kernel rule and no file of `src/kernel` or `src/import` changes. The words are described in

@@ -85,7 +85,7 @@ make check   # make test plus every pinned-Lean comparison (about 11 min at JOBS
 
 `make check` compares the front end on a slice of Mathlib only where a Mathlib export is present (it is 6 GB and not in the repository); without one it prints `check_mathlib_slice: SKIPPED, NOT RUN` and goes on. Installing took 97 s for Gforth and 13 s for Lean on a fresh clone (2026-11-20); `.tools/` then holds 3 GB.
 
-**Check a Lean export:** `bin/leanforth check FILE.ndjson` prints each declaration's verdict and a summary; see [the command line](docs/user/COMMAND_LINE.md) for options, exit statuses and how to export Init or Mathlib. `bin/leanforth help` lists the commands, except the newest, [`elab`](docs/user/ELAB.md), which checks a Lean source file.
+**Check a Lean export:** `bin/leanforth check FILE.ndjson` prints each declaration's verdict and a summary; see [the command line](docs/user/COMMAND_LINE.md) for options, exit statuses and how to export Init or Mathlib. `bin/leanforth help` lists the commands. The newest, [`elab`](docs/user/ELAB.md), checks a Lean source file, Mathlib's own among them.
 
 **Check a LeanForth file** on the small library slices in the repository. S1, 0 + 0 = 0 by `by-rfl` (run on 2026-11-15: exit 0, `t: accepted; axioms: none`, ending `548 declarations: 548 accepted`):
 

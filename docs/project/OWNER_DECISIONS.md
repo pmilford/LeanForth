@@ -2358,9 +2358,9 @@ be flagged for an improvement or different operation flag item?"
 - The default is Lean's behaviour. Improvements are rows BI-24 and BI-25 of [BEYOND_LEAN.md](BEYOND_LEAN.md), behind
   switches, not started.
 
-## Files with a `module` header: two questions for the owner (2026-12-22, not answered)
+## Files with a `module` header: two questions for the owner (2026-12-22, both approved)
 
-Gate summary of slice K3 ([ADR 0024](../adr/0024-two-checks-of-a-module-file.md), proposed; plan 9.4.9s; branch tr-k3).
+Gate summary of slice K3 ([ADR 0024](../adr/0024-two-checks-of-a-module-file.md); plan 9.4.9s; branch tr-k3).
 
 **What it does.** Nearly all of Mathlib's own source files start with the word `module`. Lean hides from such a file the proofs of
 what it imports: an imported theorem looks like an assumption. `bin/leanforth elab` now takes these files. It checks every

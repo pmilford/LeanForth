@@ -940,7 +940,7 @@ default. Three more the caller must know (the re-check of 2026-12-21, R2-R4):
   branch, a set of `Eq` and `Quot.lift` without it is admitted: any one quotient record holds all four names, as Lean's
   one `quotDecl` does, so a user's own `Quot` is rejected there.)
 
-No command opens a session yet: `leanforth elab` (slice 6a2) is to be the first caller.
+The first caller is `leanforth elab` (slice 6a2, 2026-12-22).
 
 **Evidence.** In `make test-environment`: `tests/core/env-session.fs` (outcomes of an add, the session as
 before after a refused one, each rule, the design review's attacks Q1 a-f, a heap refusal sweep);
