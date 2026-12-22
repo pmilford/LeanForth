@@ -57,8 +57,8 @@ session-scratch-kept included, and the 6 older ones whose text moved.
 block), 0.52 ms to 100, 0.36 ms to 1,000; not growing. M2, mark and rollback: 6.7 us a check, 6.3 us after
 1,000 adds. Step staged, fed and given back: 0.25 and 0.19 ms. Peak 664 MB. The add is one small definition.
 Memory per kept slot, 1.3-1.7 kB, is the first round's figure, before the environment kept room to spare.
-**Checks:** `make cover-changed BASE=main JOBS=2` passes (193 test files, no block unrun) on a31e53c8, the last
-commit that changes code or tests; style ratchet holds; no new duplicate; `scripts/pre-tier.sh` exits 0 on this head.
+**Checks:** `make cover-changed BASE=main JOBS=2` passes (193 test files, no block unrun) on a31e53c8; later
+commits change one fixture, one test list and this file; style ratchet holds; no new duplicate; `scripts/pre-tier.sh` exits 0 on dac0e595 (only this file changed since).
 
 ## 3. Gated and behaviour-preserving
 **Gated (new power, or what the checker reads).**
