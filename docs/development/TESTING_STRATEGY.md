@@ -687,6 +687,14 @@ each other).
   and a review fix to a test needs only that test's targets, faults and
   coverage. Without this, every push after a merge's documentation commit
   would have re-run the whole suite.
+- **Data outside git** (2026-12-22). The targets that run Lean's own code
+  (`test-elab-1` to `-3`, `test-elab-modules`, `test-il-init`, `-lean`,
+  `-frontend`, `-import`, `-mathlib`, `test-kernel-calls`) need the seeds
+  (`SEED=DIR`), and `test-il-mathlib` a built Mathlib too (`MATHLIB=DIR`); both
+  default to the main checkout's folders. Without them a user's run says
+  "SKIPPED, NOT RUN" and exits 0; a recorded run fails. Until that day these
+  targets were skipped in every tier and push and recorded as passed; their
+  runs were made by hand. Together they take about 45 minutes of one core.
 - **Per-target reuse** (owner, 2026-11-17). A record also keeps, for each
   target, fault and coverage item it stands for, a digest of what that item
   read (`scripts/test-tier.py`'s `Inputs`): the recipe as `make -n` prints it
