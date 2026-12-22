@@ -412,13 +412,19 @@ def departures(state, pristine):
     return changed, sorted(set(state) - set(pristine))
 
 
+CLOCK = 5
+
+
 def run_test(command, cwd, env, timeout):
-    """(exit status or None on timeout, output) of command run with bash."""
-    process = subprocess.Popen(["bash", "-c", command], cwd=cwd, env=env,
+    """(exit status or None on timeout, output) of command run with bash. The limit is of
+    processor time for each process, so that a busy machine neither fails a control nor counts a
+    surviving fault as caught; CLOCK times as much by the clock ends a test that only waits."""
+    limited = f"ulimit -t {max(1, int(timeout))}; {command}"
+    process = subprocess.Popen(["bash", "-c", limited], cwd=cwd, env=env,
                                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                stderr=subprocess.STDOUT, start_new_session=True)
     try:
-        output, _ = process.communicate(timeout=timeout)
+        output, _ = process.communicate(timeout=CLOCK * timeout)
         return process.returncode, output
     except subprocess.TimeoutExpired:
         for sig, grace in ((signal.SIGTERM, 5), (signal.SIGKILL, None)):
