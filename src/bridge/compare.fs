@@ -134,7 +134,11 @@ create val-fields
 \ ---- The two sets.
 : by-name! ( cinfo memo -- ) >r dup counted swap info-name r> nmap! ;
 : own-known ( cinfo -- ) cp cp-own by-name! ;
-: lean-known ( cinfo name k -- ) 2drop cp cp-lean by-name! ;
+: twice ( name -- )
+  s" the module file has two constants '" msg-new swap msg-name+ s" '" msg+ invalid ;
+: lean-known ( cinfo name k -- )
+  drop 2dup well-named? 0= if 2drop exit then
+  dup cp cp-lean nmap@ if drop twice drop else drop cp cp-lean by-name! then ;
 : readable? ( md -- flag ) ['] lean-known md-each cl-ok? ;
 lf-bridge set-current
 : compare-data ( cinfos md -- flag )

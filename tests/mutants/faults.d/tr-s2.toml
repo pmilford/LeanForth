@@ -210,3 +210,19 @@ old = '''  2dup same-theorem? if ['] cinfo-val 2each heads-same? else 2drop fals
 new = '''  same-theorem? ;'''
 test = "$GFORTH tests/bridge/compare.fs"
 reason = "a theorem of other binders and another proof said to be one statement with another proof"
+
+[[fault]]
+id = "s2-lean-name-unchecked"
+file = "src/bridge/compare.fs"
+old = '''  drop 2dup well-named? 0= if 2drop exit then'''
+new = '''  drop'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "a constant of a malformed name, or of another than the file lists, compared all the same"
+
+[[fault]]
+id = "s2-lean-name-twice"
+file = "src/bridge/compare.fs"
+old = '''if drop twice drop else drop cp cp-lean by-name! then ;'''
+new = '''if drop then drop cp cp-lean by-name! ;'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "of two constants of one name in a module file one goes unsaid"

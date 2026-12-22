@@ -130,6 +130,18 @@ T{ 5 many 5 many beside compared-same? -> true true }T   \ nothing is left of th
 ' mp-find ' none-pass ' cl-at-once cl-start
 : why? ( c-addr u -- flag ) compare-why dup if string-text 2swap search nip nip else nip nip then ;
 T{ 0 set 0 box compare-data s" malformed module data" why? -> false true }T
+T{ cl-again 0 set  s" t" A A thm decl-val 9 ctor-1 1 set beside s" is malformed" why? -> false true }T
+\ A constant whose name is no Name or not the one the file gives; two of one name; names
+\ and constants that differ in number.
+: data-with ( names consts -- md )
+  mk-empty-array -rot mk-empty-array mk-empty-array 0 5 1 ctor-n 1 swap 5 cells u8-field! ;
+: beside-named ( names consts -- flag ) cl-again data-with 0 set swap compare-data ;
+: d1 ( -- cinfo ) s" d" prop d-of ;
+T{ 3 box 1 set d1 1 set beside-named s" the constant" why? -> false true }T
+T{ s" e" nm 1 set d1 1 set beside-named s" 'e' is malformed" why? -> false true }T
+T{ 0 set d1 1 set beside-named s" differ in number" why? -> false true }T
+T{ s" d" nm s" d" nm 2 set d1 d1 2 set beside-named s" two constants 'd'" why? -> false true }T
+T{ s" d" nm 1 set d1 1 set beside-named -> true }T
 : file ( c-addr u -- flag ) msg-new >r 0 set s" M" nm r> compare-with ;
 T{ s" tests/bridge/fixtures/none.olean" file s" does not exist" why? -> false true }T
 : plain ( -- c-addr u ) s" tests/bridge/fixtures/PlainModule.olean" ;
