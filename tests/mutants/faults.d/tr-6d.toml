@@ -412,3 +412,11 @@ old = '''  bx-ok? 0= mx mx-done @ left = or if exit then'''
 new = '''  bx-ok? 0= mx mx-done @ left 1- > or if exit then'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
 reason = "more constants counted as written than the modules hold, and the run accepted"
+
+[[fault]]
+id = "tr6d-text-given-by-address"
+file = "src/lib/text-run.fs"
+old = ''': text-given? ( c-addr u -- flag ) nip 0<> ;'''
+new = ''': text-given? ( c-addr u -- flag ) drop 0<> ;'''
+test = "$GFORTH tests/lib/text-run.fs"
+reason = "an empty text at an address taken as given"

@@ -132,6 +132,7 @@ require ../lib/bytes.fs
 require ../lib/decimal.fs
 require ../lib/bits.fs
 require ../lib/sha256.fs
+require ../lib/text-run.fs
 require ../lib/xt-table.fs
 require ../lib/name-table.fs
 require ../lib/find.fs
@@ -1140,8 +1141,6 @@ create ck-file /ck-file allot
 \ length stand for the export's, and it is the snapshot's manifest.
 : ck-identity! ( c-addr u -- ) ck-state ck-id-text 2! ;
 : ck-identity ( -- c-addr u ) ck-state ck-id-text 2@ ;
-\ A text given: not empty (an option's value, the store identity).
-: text-given? ( c-addr u -- flag ) nip 0<> ;
 : ck-identity-sha ( -- addr bytes outcome )
   ck-identity ck-text-sha ck-digest ck-identity nip outcome-ok ;
 : ck-export-sha ( -- addr bytes outcome )
