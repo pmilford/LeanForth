@@ -44,9 +44,11 @@
 \       map takes it, but it proves nothing, and a caller that asks no further reports a
 \       refusal. Any other ends with the set's, the stage's, the feed's or the check's
 \       outcome, never ok. ks-code ( -- code ) and ks-numbers ( -- n1 n2 ) are
-\       then the check's diagnostic (core/diagnostics.fs), 0 when none ran; ks-slot ( --
-\       d ) the first slot, -1 for none. After an ok run ks-warned? ( -- flag ) tells
-\       whether the kernel set a warning on one of the slots, and ks-large? ( -- flag )
+\       then the check's diagnostic (core/diagnostics.fs), 0 when none ran;
+\       ks-roomless ( -- s | 0 ) is the reason (consumed by the caller) when the step
+\       passed the session's room for expressions, else 0. ks-slot ( -- d ) the first
+\       slot, -1 for none. After an ok run ks-warned? ( -- flag ) tells whether the
+\       kernel set a warning on one of the slots, and ks-large? ( -- flag )
 \       whether the last block's recursors eliminate into every universe
 \       (kernel/inductive-block.fs). A step that ks-insert does not follow is a branch
 \       no later set names.
@@ -129,6 +131,14 @@ lf-bridge set-current
 
 \ ---- A step: the set picked, admitted and kept as the last of its kind, the step added.
 : ks-over! ( find visible mine -- ) ks-over 2 cells + ! swap ks-over 2! ;
+: ks-code ( -- code ) lf-diag-code@ ;
+: ks-numbers ( -- n1 n2 ) lf-diagnostic dup lf-diag-first @ swap lf-diag-second @ ;
+\ A step refused because the session's expression numbers are used up says so: it is no
+\ lack of memory.
+: ks-roomless ( -- s | 0 )
+  ks-code lf-diag-session-room <> if 0 exit then
+  ks-numbers swap s" with it this run would hold " msg-new swap msg-u+
+  s"  expressions, and LeanForth's kernel numbers at most " msg+ swap msg-u+ ;
 lf-bridge-private set-current
 : visible? ( d -- flag )
   ks-over cell+ @ ?dup if execute exit then
@@ -172,11 +182,12 @@ lf-bridge-private set-current
 \ as in the base (slot-accepted?). Else its slots get their owner.
 : unit-verdict ( first n -- outcome )
   2dup unwarned? 0= if 2drop outcome-rejected exit then unit-owner owned outcome-ok ;
+: with-reason ( outcome -- outcome ) ks-roomless ?dup if over cl-refuse then ;
 : library-step ( i*x n xt -- outcome )
   dup ['] bx-quot = if 2drop drop no-quot exit then
-  ks ks-xt ! args! library-fuel lf-check-budget
+  ks ks-xt ! args! library-fuel lf-check-budget lf-diag-clear
   ['] unit-lines ['] ks-library? ks ks-library-set stepped one-line
-  dup ok? if drop unit-verdict else nip nip then ;
+  dup ok? if drop unit-verdict else nip nip with-reason then ;
 
 \ ---- The closure's other hooks, over the Environment of the call.
 : kenv-finds ( name -- cinfo | 0 )
@@ -258,7 +269,7 @@ lf-bridge set-current
 lf-bridge-private set-current
 \ The session opened on kenv, with ks-no-quot as given.
 : opened-on ( kenv outcome -- outcome' )
-  ks-close ks-made ks ks-no-quot ! ks ks-kenv ! opened-once ;
+  lf-diag-clear ks-close ks-made ks ks-no-quot ! ks ks-kenv ! opened-once ;
 \ A base the kernel does not accept (an import's false Eq or quotient) is not used: the
 \ small one is, and a declaration that reaches such a constant is refused by its name.
 : wrong-base? ( outcome -- flag )
@@ -319,8 +330,6 @@ lf-bridge set-current
 : ks-run ( cinfos fuel -- outcome ) false run ;
 : ks-run-mutual ( cinfos fuel -- outcome ) true run ;
 : ks-slot ( -- d ) ks ks-last @ ;
-: ks-code ( -- code ) lf-diag-code@ ;
-: ks-numbers ( -- n1 n2 ) lf-diagnostic dup lf-diag-first @ swap lf-diag-second @ ;
 : ks-large? ( -- flag ) lf-ind-state lf-ind-large @ 0<> ;
 : ks-warned? ( -- flag ) ks-slot cinfos# unwarned? 0= ;
 

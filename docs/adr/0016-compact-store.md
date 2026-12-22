@@ -1477,6 +1477,7 @@ it (`tier-extend`), which takes the scratch tier's place for the name view (core
 names go above the session tier's mark and are rolled back after the check (core/input.fs's
 `lf-input-rollback`); a name the kernel publishes beyond the base's names is copied into the
 environment's own tier as before (environment.fs's seal), and a set's replay copies it back above the
-mark (kernel/env-session.fs's `kss-key`). The term numbering reserves 2^22 expressions above the base
-(`feed-session-room`), so the store's own records keep their numbers. Outside a session every tier is
+mark (kernel/env-session.fs's `kss-key`). The term numbering reserves 2^28 expressions above the base
+(`feed-session-room`; 2^22 until 2026-12-22, which a run needing about 40,000 of Mathlib's constants
+passed), so the store's own records keep their numbers. Outside a session every tier is
 as in C3.

@@ -63,7 +63,7 @@ start a line of its own. A tool should read `--json`, which has no such line.
   reads them, so its rules hold: a wrong value (`-DautoImplicit=3`) or a missing `=` ends with status 4 and Lean's message, before
   the file is read; a name that
   neither Lean nor an import of the file knows is an error of Lean's in the file (status 1), unless it is
-  written `-Dweak.NAME=VALUE`, which then does nothing. `maxMemory` and `timeout`, limits of the program `lean`, have no effect.
+  written `-Dweak.NAME=VALUE`, which then does nothing. `max_memory` and `timeout`, limits of the program `lean`, have no effect.
 - `--strict-axioms`: as for `check`, status 6 instead of Lean's 0 when something accepted is NOT PROVED.
 - `--times`: at the end, where the [time](#where-the-time-goes) went.
 - `--compare FILE.olean`: whether the file's constants [are those Lean made of it](#the-same-constants-as-leans).
@@ -202,7 +202,7 @@ something, keeps LeanForth running where `lean` ends. Stop such a run yourself; 
 
 A known gap in the fourth rule; nothing false is accepted through it. When the file's own code catches the error of
 an operation LeanForth lacks (`try IO.Process.output ... catch`), the status is 0 and the report does not say so
-(plan 9.4.9v).
+(plan 9.4.9x).
 
 LeanForth ignores the option `debug.skipKernelTC` and always checks. Lean sets it itself for the lemmas that
 `simp [d]`, `rw [d]` and `split` make about a definition; a file that sets it has a wrong theorem refused here,
@@ -289,6 +289,19 @@ Lean's: 437 of 437 (`Mathlib/Order/Basic.lean`), and 25 of 25 and both unsafe on
 
 `Order/Basic` also reports four `wrong as written` attempts: `@[to_dual]` first tries a translation that the kernel
 may refuse, and then makes another.
+
+Two files of analysis, whose proofs rest on far more of Mathlib, on 2026-12-22 (load about 20), with the same options: every
+declaration is accepted and every constant is Lean's.
+
+| File under `Mathlib/Analysis/` | Constants | Imported constants checked (second check) | CPU, wall | Memory |
+|---|---|---|---|---|
+| `SpecialFunctions/Integrability/PosLog.lean` | 5 | 44,049 | 1,243 s, 1,482 s | 4.8 GB |
+| `Calculus/BumpFunction/SmoothApprox.lean` | 7 | 47,304 | 1,673 s, 2,209 s | 4.9 GB |
+
+One run numbers at most 2^28 (268 million) expressions of imported and own constants; all of Mathlib has 106 million.
+A declaration, imported or the file's own, that would pass it is `not checked`, and the reason gives both numbers.
+Lean's kernel has no such count: only the memory of the whole process limits it, and only when `lean -M` (`max_memory`) sets a limit,
+which it does not by default.
 
 Most of the time is loading: a file with no theorem at all takes 22 to 27 s. Only the imported constants a
 declaration rests on are checked (396 to 7,148 of about 145,000 to 250,000 here).

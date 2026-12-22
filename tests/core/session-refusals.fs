@@ -147,7 +147,19 @@ T{ a-mark /lf-tview-mark erase a-mark lf-term-view-back unchanged? -> outcome-in
 : roomless ( -- outcome )
   tview lf-tview-base @ >r lf-term-live tview lf-tview-base !
   s" rich" staged drop fed r> tview lf-tview-base ! ;
+lf-diag-clear
 T{ roomless unchanged? -> outcome-full true }T
+: room-told? ( -- flag )   \ the numbers: more expressions than there may be
+  lf-diag@ lf-diag-session-room = nip >r 2dup > swap 0> and nip r> and ;
+T{ room-told? -> true }T
+\ The room is exact: a step that needs all of it is fed, and with one
+\ expression less it is full; the step is then given back.
+: fed-in ( less -- outcome )   \ rich fed in the room it needs, less that many
+  s" rich" staged drop  tview lf-tview-base @ >r
+  kss kss-feed feed-exprs# swap - 2* tview lf-tview-base !
+  fed  r> tview lf-tview-base ! ;
+T{ 1 fed-in unchanged? -> outcome-full true }T
+T{ 0 fed-in unfed unchanged? -> outcome-ok outcome-ok true }T
 \ A constant nobody declares is refused when the step is sealed: invalid,
 \ no slot (one a step of another branch declared is the check's to miss:
 \ rejected, tests/core/env-session.fs's u in {c'}).

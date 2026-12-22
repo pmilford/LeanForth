@@ -167,8 +167,8 @@ reason = "giving a fed step back twice, or with none, is not refused"
 [[fault]]
 id = "session-room-ignored"
 file = "src/import/feed-session.fs"
-old = '''  feed-exprs# 2* dup lf-term-base >
-  if drop outcome-full else lf-term-live! then ;'''
+old = '''  feed-exprs# dup lf-term-input-records >
+  if feed-roomless else 2* lf-term-live! then ;'''
 new = '''  feed-exprs# 2* lf-term-live! ;'''
 test = "$GFORTH tests/core/session-refusals.fs"
 reason = "a step past the session's room is called invalid, not full"
@@ -486,3 +486,85 @@ old = '''  if true kss kss-broken ! then ;'''
 new = '''  drop ;'''
 test = "$GFORTH tests/core/session-sets.fs"
 reason = "a check that could not end, its set freed under it, leaves the session ready"
+
+# The session's room for expressions (2026-12-22; tests/core/session-room.fs).
+[[fault]]
+id = "session-room-as-before"
+file = "src/import/feed.fs"
+old = '''1 28 lshift constant feed-session-room'''
+new = '''1 22 lshift constant feed-session-room'''
+test = "$GFORTH tests/core/session-room.fs"
+reason = "the room of before 2026-12-22, which a file of Mathlib's passed"
+
+[[fault]]
+id = "session-room-directory-dirty"
+file = "src/core/constant-term-boundary.fs"
+old = '''  lf-mark-pages slab-hold dup ok?
+  if 0 lf-mark-page lf-mark-pages slab-capacity cells erase then ;'''
+new = '''  lf-mark-pages slab-hold ;'''
+test = "$GFORTH tests/core/session-room.fs"
+reason = "a page directory that grew keeps what its block held: cells that are no pages"
+
+[[fault]]
+id = "session-room-directory-kept"
+file = "src/core/constant-term-boundary.fs"
+old = '''  lf-marks-release lf-mark-pages# dup lf-mark-pages slab-capacity >'''
+new = '''  lf-mark-pages# dup lf-mark-pages slab-capacity >'''
+test = "$GFORTH tests/core/session-room.fs"
+reason = "a directory that did not grow keeps the pages of the last check"
+
+[[fault]]
+id = "session-room-reason-lost"
+file = "src/bridge/session.fs"
+old = '''  dup ok? if drop unit-verdict else nip nip with-reason then ;'''
+new = '''  dup ok? if drop unit-verdict else nip nip then ;'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "an import refused for want of expression numbers is said to have run out of memory"
+
+[[fault]]
+id = "session-room-page-14-bits"
+file = "src/core/constant-term-boundary.fs"
+old = '''  dup lf-mark-page-bits rshift dup lf-mark-pages slab-capacity u<'''
+new = '''  dup lf-mark-page-bits rshift 16383 and dup lf-mark-pages slab-capacity u<'''
+test = "$GFORTH tests/core/session-room.fs"
+reason = "two input nodes share one audit mark, so that a marking walk skips one unread"
+
+[[fault]]
+id = "session-room-page-20-bits"
+file = "src/core/constant-term-boundary.fs"
+old = '''  dup lf-mark-page-bits rshift dup lf-mark-pages slab-capacity u<'''
+new = '''  dup lf-mark-page-bits rshift 1048575 and dup lf-mark-pages slab-capacity u<'''
+test = "$GFORTH tests/core/session-room.fs"
+reason = "two input nodes share one audit mark, so that a marking walk skips one unread"
+
+[[fault]]
+id = "session-room-page-short"
+file = "src/core/constant-term-boundary.fs"
+old = '''  lf-term-input-units lf-mark-page-mask + lf-mark-page-bits rshift ;'''
+new = '''  lf-term-input-units lf-mark-page-bits rshift ;'''
+test = "$GFORTH tests/core/session-room.fs"
+reason = "the last input nodes have no page, only the spare unit: visited again each time"
+
+[[fault]]
+id = "session-room-one-less"
+file = "src/import/feed-session.fs"
+old = '''  feed-exprs# dup lf-term-input-records >'''
+new = '''  feed-exprs# dup lf-term-input-records 1- >'''
+test = "$GFORTH tests/core/session-refusals.fs"
+reason = "a step that fits the room exactly is refused"
+
+[[fault]]
+id = "session-room-stale-reason"
+file = "src/bridge/session.fs"
+old = '''  ks ks-xt ! args! library-fuel lf-check-budget lf-diag-clear'''
+new = '''  ks ks-xt ! args! library-fuel lf-check-budget'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "a unit refused for another cause is given the reason of an earlier refusal"
+
+[[fault]]
+id = "session-room-own-memory"
+file = "src/bridge/add-decl.fs"
+old = '''  ks-roomless ?dup if exit-limit unchecked-exc else kexc-memory then ;'''
+new = '''  kexc-memory ;'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "a file's own declaration past the room is said to have run out of memory"

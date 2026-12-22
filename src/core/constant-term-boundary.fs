@@ -155,9 +155,15 @@ end-structure
 ' lf-marks-release context-teardown
 : lf-mark-pages# ( -- n )
   lf-term-input-units lf-mark-page-mask + lf-mark-page-bits rshift ;
-: lf-input-marks-ready ( -- outcome )
-  lf-marks-release lf-mark-pages# lf-mark-pages slab-hold dup ok?
+\ The pages given back, every cell of the directory is 0, so only one that
+\ has just grown is erased: a session's step runs this too (feed.fs's
+\ lf-term-view-grown), and its directory is 8 MB, 16 once it grew.
+: lf-mark-pages-grown ( n -- outcome )
+  lf-mark-pages slab-hold dup ok?
   if 0 lf-mark-page lf-mark-pages slab-capacity cells erase then ;
+: lf-input-marks-ready ( -- outcome )
+  lf-marks-release lf-mark-pages# dup lf-mark-pages slab-capacity >
+  if lf-mark-pages-grown else drop outcome-ok then ;
 ' lf-input-marks-ready is lf-term-view-hook
 : lf-mark-spared ( -- unit ) lf-mark-spare dup /lf-unit erase ;
 \ Page p made: listed first, so that the release finds it whatever

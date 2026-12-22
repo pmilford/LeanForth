@@ -1,0 +1,159 @@
+# Review: room for 2^28 expressions in a kernel session (branch tr-kmem)
+
+Range: `36912551..d301c279` (752b08d7 the fix, d301c279 a page). Reviewer: forth-reviewer (Opus 5.6), 2026-12-22, Forth and kernel.
+Findings: 0 blocking, 0 high, 1 medium (tests), 6 low, 1 question of procedure (the owner's gate).
+
+## In plain language
+
+**Verdict: not yet, for two small things; the code itself may merge as it is.** I found no way to make a malformed or
+unread term pass, and no place where an expression number between 2^22 and 2^28 is cut short. Before the merge:
+
+1. add the test of M1: today nothing fails if two expressions come to share one audit mark, and that is the mistake that
+   could let an unread term through;
+2. get the owner's yes to a short summary (G1): declarations that were "not checked" are now accepted.
+
+The low findings can go in the same commit or become plan rows.
+
+## Findings
+
+### M1, medium (test gap, trust): no test notices two input nodes sharing a mark
+`src/core/constant-term-boundary.fs`, `lf-input-mark-at`. A marking walk skips a node whose unit holds its run and a depth
+no greater (`lf-mark-held?`): the unit keeps no node number there. So two nodes with one unit would mean one of them is
+skipped unread. The code is right today, but the branch makes the page number 64 times larger, and nothing pins it.
+- Reproduction: plant `dup lf-mark-page-bits rshift 16383 and dup lf-mark-pages ...` (the old room's pages), or
+  `1048575 and` (2^20). Both pass `core/session-room.fs`, `session-refusals.fs`, `env-session.fs`, `session-sets.fs` and
+  `bridge/session.fs`. (I ran those five, not the whole suite.)
+- Fix, tried: it passes on the branch (gforth) and catches both faults (gforth-fast). In `tests/core/session-room.fs`:
+
+```forth
+\ No two input nodes share a unit of the marks: the last one's, and one 2^k numbers below.
+: apart? ( node node' -- flag ) lf-input-mark-at swap lf-input-mark-at <> ;
+: far-apart? ( -- flag )
+  true 30 9 do lf-term-base 1- dup 1 i lshift - apart? and loop ;
+T{ far-apart? lf-marks-release -> true }T
+T{ lf-term-base 1- lf-input-mark-at lf-mark-spare = lf-marks-release -> false }T
+```
+  Plant both masks as faults. The last line (the last node has a page, not the spare unit) passes on the branch and catches a
+  directory one page short (`lf-mark-pages#` without `lf-mark-page-mask +`), both run in a file of its own. That fault
+  passes `session-room.fs` and `session-refusals.fs` today, because `directory-covers?` asks `lf-mark-pages#` itself; it
+  costs time only, never a verdict.
+
+### L1, low: a declaration of the file's own that passes the room still says "out of memory"
+`src/bridge/session.fs` `run`, `src/bridge/add-decl.fs:517` `limit-exc`. Only `library-step` has the new reason.
+- Reproduction: `feed-session-room` set to 200, `elab` on a theorem of 150 conjuncts: Lean's message is
+  `(kernel) excessive memory consumption detected`, the report's `big: not checked: out of memory`. Status 3, so it fails closed.
+- `DIAGNOSTICS.md` says so honestly ("when an imported constant meets it"); `ELAB.md` speaks of "own constants" in the
+  limit and then only of an import.
+- Fix: in `limit-exc`, when `ks-code` is `lf-diag-session-room`, give the same reason (`unchecked-exc` with
+  `exit-limit`), or say it in `ELAB.md` and add a plan row.
+
+### L2, low (test gap): the cleared diagnostic is not pinned
+`src/bridge/session.fs:185`. Without the new `lf-diag-clear` in `library-step`, `tests/bridge/session.fs` still passes. A
+unit refused for another cause before its check starts could then be given the reason of an earlier refusal.
+Fix: after `roomless-need`, a unit refused otherwise whose reason is not the room's; plant the fault.
+
+### L3, low (test gap): the exact limit is not pinned
+`src/import/feed-session.fs` `feed-live`. `lf-term-input-records 1- >` passes both session tests. Fix: in
+`session-refusals.fs`, set the base to exactly the step's need (ok), and to one expression less (full).
+
+### L4, low (wording): "the imported constants need N expressions"
+`src/bridge/session.fs` `roomless-reason`. N is `feed-exprs#`: all the session holds with this step, the file's own
+declarations included; and a smaller import may still be checked after it (seen with a room of 200: refused at 311, then
+at 299, limit 289). Suggested: "with it this run would hold N expressions, and LeanForth's kernel numbers at most M".
+
+### L5, low (reuse): `ks-code` and `ks-numbers` exist
+`roomless-reason` and `with-reason` read the diagnostic's fields again; `src/bridge/session.fs` has both words further
+down. Move the two up and use them:
+
+```forth
+: roomless-reason ( -- s )
+  ks-numbers swap s" the imported constants need " msg-new swap msg-u+
+  s"  expressions, more than the " msg+ swap msg-u+
+  s"  LeanForth's kernel numbers in one run" msg+ ;
+: with-reason ( outcome -- outcome )
+  ks-code lf-diag-session-room = if roomless-reason over cl-refuse then ;
+```
+(`tests/bridge/session.fs` passes with it.)
+
+### L6, low (comments): the directory is 8 MB, then 16 MB
+`constant-term-boundary.fs` and `feed.fs` say 8 MB. It is 1,048,577 cells at the opening; the first growth, after at most
+256 more leaf entries (projections, lets), doubles it to 2,097,154 cells, 16 MB (measured). It is erased then, once.
+
+### G1, procedure: does this need the owner's gate?
+No rule of the kernel changes, and no verdict: a limit on resources moves. But by the letter ("a change to what the
+checker accepts") a declaration that was "not checked" is now accepted, and `WORKING_RULES.md` names kernel integrity
+and declaration import. I read it as a small change under the gate: point 1 holds (no rule; ADR 0016 is amended), point 2
+has the author's two Mathlib files (5 of 5 and 7 of 7 constants equal to Lean's) and the session tests' rejected and
+invalid steps, point 3 is this review once M1 is closed, and point 4 is open. The default fuel of
+100,000,000 was the owner's decision too (`src/kernel/verdict-version.fs`, version 3). Unless a standing approval covers
+it, ask with three lines: what it does, the evidence, "recommended: yes, no rule changes".
+
+## The questions
+
+1. **Trust.** Not erasing is safe exactly when every cell of the directory that is not 0 is named in `lf-mark-made`.
+   - `lf-mark-listed` pushes the page before it makes it, and the release empties each named cell. No other word of `src/`
+     writes a cell. A refused allocation leaves the cell 0 and the page listed; it may be listed twice, and the release
+     then finds 0 the second time.
+   - Growth comes after the release and is erased whole. When it is refused, the old block stays, all 0, and the step
+     is given back. A node past the directory gets the spare unit, which is never held.
+   - Every new view, session, step and check releases the pages first, as before. Directory, list and pages belong
+     to one context and are freed with it.
+   - Tried: the 600 random steps of `session-random.fs` (wrong, false and unknown steps, little fuel, refused
+     allocations) after 2^22 and after 2^25 other expressions, in a directory 17 earlier sessions had used. Each judged
+     step gave what it gives alone in a new session, and after no step was there a set cell the list does not name.
+2. **Numbers cut short.** None found in `src/core`, `src/kernel`, `src/import`, `src/bridge/session.fs` and the library
+   tables they use. The highest term number, 2 x (2^28 + base) plus the store's, stays below 2^31 plus the store's
+   records, and `lf-term-numbered?` stops the store at 2^32 - 2.
+   - Term fields and table slots are 32 bits. Hashes only choose a slot; the full key is compared. Memo keys are whole cells.
+   - The 27-bit payloads hold names, and the lookup keys names and slots, never expressions.
+   - Tables sized by `lf-term-base` (`reach.fs`, `dag-walk.fs`, `assign-check.fs`, `env-schedule.fs`: up to 2 GB
+     there) are used by the front end, the author's export and `check`'s workers; I found no use of them over a session.
+   - A room of 2^30 is refused when the session opens. Snapshots are not written from sessions; no new verdict version is needed.
+3. **Failing closed.** At the limit: full, diagnostic 109, step given back, status 3. With little memory
+   (`ulimit -v` 60 to 150 MB on a step of 2^22 expressions): full, session ready and intact, the next small step
+   accepted; no diagnostic there, so `elab` keeps saying "ran out of memory", which is then true. If Linux itself ends
+   the process, there is no report; that is as before.
+4. **Cost.** `elab` on two small declarations, two runs each, before and after in turn: 985 MB before, 993 MB after.
+   Processor time 11.2 and 11.0 s before, 10.7 and 12.3 s after: no difference beyond the noise (load about 17).
+5. **Style.** See below.
+6. **Documents.** ADR 0016 and `DIAGNOSTICS.md` are true. `ELAB.md`: both rows agree with the logs (44,049 and 47,304
+   constants; 1,243 and 1,673 s); its last sentence is incomplete (L1).
+
+## Forth style and reuse
+
+`forth-metrics.py` on the 5 files: 464 words; 1-2 lines 312 (67%), 3-5 lines 147, 6-10 lines 4, over 10 lines 1; no word
+without a stack comment. No changed word is over 5 lines. No new module-level state. The two lines over 90 characters
+were there before.
+- `lf-mark-pages-grown` is called only when the directory is too small, then asks again through `slab-hold`:
+  `slab-reserve` is enough. A note, not a finding.
+- **Reuse searched:** `check-duplicates.py` (none new or grown), `check-lib-callers.py` (fine), `src/lib/slab.fs` by name
+  and shape (`slab-zeroed` erases once and wants a count, so it does not fit), and `src/bridge` for the diagnostic's readers (L5).
+
+## Planted faults
+
+The author's five (four new, one changed): all caught, run again. Mine:
+
+| Fault | Result |
+|---|---|
+| the release leaves the cell set | caught (room, refusals, env-session) |
+| a page made and not listed | caught (room) |
+| only half of a grown directory erased | caught (room) |
+| a session record's number cut to 22 bits | caught (room) |
+| room 2^30 | caught (room) |
+| the two numbers of diagnostic 109 swapped | caught (refusals) |
+| page number cut to 14 bits; to 20 bits | **not caught** (M1) |
+| directory one page short | **not caught** (M1; time only) |
+| limit one too low | **not caught** (L3) |
+| diagnostic not cleared before a library step | **not caught** (L2) |
+| room 2^29 | not caught; harmless, a larger valid room |
+
+## What I ran, and what I did not
+
+Ran, on gforth-fast unless said, in a copy of `d301c279`: the four changed test files; the faults above against one to five
+test files each; the two crowded random sessions; the memory limits; `elab` before, after and with a room of 200; M1's
+`far-apart?` test on gforth. Scratch files: `/tmp/claude-1000/s/332615979086/scratchpad/kmem-review/`.
+
+Not done: PosLog and SmoothApprox (the author's logs read only); any session past about 2^25 expressions, so 2^25 to
+2^28 rests on reading and on the mark probe at the last node; no suites, no Gforth 0.7.3 (the author's log says passed);
+no comparison with pinned Lean of my own; parallel sessions. `pre-tier` in the author's log ends FAILED: the
+diagnostics catalogue (fixed since: I ran that check, and it passes) and what his report calls earlier faults of tr-s2.

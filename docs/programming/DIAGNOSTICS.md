@@ -165,6 +165,7 @@ what was used and the limit.
 | 106 | rejected: mutual definitions of different safety | rejected | the declaration | 0 | `check-declaration lf-check-declaration` (`kernel/check-mutual.fs`, ADR 0023): a member is marked otherwise than the group's first (`add_mutual`, `environment.cpp` 239-240) |
 | 107 | rejected: mutual definitions of different universe parameters | rejected | the declaration | 0 | `check-declaration lf-check-declaration` (`kernel/check-mutual.fs`, ADR 0023): a member's universe parameters are not those of the group's first, in the same order (`add_mutual`, `environment.cpp` 241-242) |
 | 108 | rejected: a name given twice in a mutual definition | rejected | the declaration | 0 | `check-declaration lf-check-declaration` (`kernel/check-mutual.fs`, ADR 0023): a member has the name of an earlier member of its group (`add_mutual`, `environment.cpp` 243-248) |
+| 109 | session's expression numbers used up | full | the expressions the session would hold, its base's included | the most it may | `feed-session feed-live`: a session (`leanforth elab`) numbers at most 2^28 expressions above its base (`import/feed.fs`'s `feed-session-room`; all of Mathlib has 106.1 million), and the step needed more; the step is not checked and changes nothing. No lack of memory: `elab` says so, with both numbers, of an imported constant and of a declaration of the file's own |
 
 Codes 1–16 explain *exhausted* (more fuel would help) and *full* (more
 memory or a larger limit would help); 20–29 explain *invalid* input or

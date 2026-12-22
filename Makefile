@@ -1016,7 +1016,7 @@ test-differential: reference-program-verify-clamp reference-program-verify-refut
 # export (tests/core/env-snapshot.fs, plan step SN3); the import pass of a
 # dependent export, in the I2 build, and a layer (tests/core/env-import.fs,
 # step SN4); the kernel's session, its steps and visible sets
-# (tests/core/env-session.fs, session-sets.fs, session-refusals.fs,
+# (tests/core/env-session.fs, session-sets.fs, session-refusals.fs, session-room.fs,
 # session-random.fs and context-move.fs, plan 8.2.1g). Gforth and
 # Python 3 only.
 test-environment:
@@ -1029,6 +1029,7 @@ test-environment:
 	$(RUN) $(GFORTH) tests/core/env-session.fs
 	$(RUN) $(GFORTH) tests/core/session-sets.fs
 	$(RUN) $(GFORTH) tests/core/session-refusals.fs
+	$(RUN) $(GFORTH) tests/core/session-room.fs
 	$(RUN) $(GFORTH) tests/core/session-relaxed.fs
 	$(RUN) $(GFORTH) tests/core/session-random.fs
 	$(RUN) python3 tests/core/session_steps.py --check
