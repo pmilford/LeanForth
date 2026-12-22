@@ -576,7 +576,7 @@ class DataOutsideGit(unittest.TestCase):
     says that it did not run; a recorded run (REQUIRE_INIT_SNAPSHOT=1) fails, so that no pass is
     recorded for it."""
     NEED = {"test-il-init": "SEED", "test-il-lean": "SEED", "test-il-frontend": "SEED", "test-il-import": "SEED",
-            "test-kernel-calls": "SEED", "test-elab-1": "SEED", "test-elab-2": "SEED", "test-elab-3": "SEED",
+            "test-kernel-calls": "SEED", **{f"test-elab-{part}": "SEED" for part in range(1, 6)},
             "test-elab-modules": "SEED", "test-il-mathlib": "MATHLIB", "reference-mathlib-imports": "MATHLIB"}
 
     def make(self, target, missing, required):
@@ -593,7 +593,7 @@ class DataOutsideGit(unittest.TestCase):
                 target = line.split(":")[0]
             elif "$(needs-seed)" in line:
                 rules.add(target)
-        self.assertEqual(rules | {"test-elab-2", "test-elab-3"}, set(self.NEED))
+        self.assertEqual(rules | {f"test-elab-{part}" for part in range(2, 6)}, set(self.NEED))
 
     def test_missing_data_is_said_and_fails_a_recorded_run(self):
         for target, missing in self.NEED.items():

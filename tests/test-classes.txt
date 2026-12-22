@@ -87,9 +87,12 @@ test-bridge-e2e                    e2e     bin/leanforth run of tests/bridge/fix
 test-module-export                 unit    tests/bridge/module-export.fs: the module files' writer, its refusals, Init.Prelude counted
 test-cli-olean                     unit    tests/cli/olean.fs: check --olean's words in one process: its lines, store identity, refusals, misuse
 test-cli-elab                      unit    tests/cli/elab.fs: elab's exit status, report, end audit and command line over a double of Lean's front end
-test-elab-1                        e2e     a third of tests/elab/corpus.txt: Lean files, wrong twins and false imports through elab's words on the seeds (SEED=DIR) against pinned Lean, #print axioms and leanexport's closures
+test-elab-1                        e2e     a fifth of tests/elab/corpus.txt: Lean files, wrong twins and false imports through elab's words on the seeds (SEED=DIR) against pinned Lean, #print axioms and leanexport's closures
 test-elab-2                        e2e     the same, the second part of its files
 test-elab-3                        e2e     the same, the third part of its files
+test-elab-4                        e2e     the same, the fourth part of its files
+test-elab-5                        e2e     the same, the fifth part of its files
+test-fork-server                   unit    tests/elab/test_fork_server.py: the server of test-elab without its seeds: each run's status, no ended process left, the time limit
 test-elab-modules                  e2e     tests/elab/modules.txt: files with a `module` header through elab's words (SEED=DIR) against pinned Lean, over modules of its own and modules whose private part was altered; bin/leanforth elab --compare beside Lean's module files and altered ones (tests/elab/elab_compare.py)
 test-olean                         e2e     bin/leanforth check --olean on pinned Lean's Init.Prelude: checked, saved, refused, misused
 test-rt-exit                       e2e     tests/rt/exit.fs: io-exit's process exit status 3
@@ -261,3 +264,5 @@ tests/support/tier-both-ways.fs    manual  a driver for comparisons on all of In
 tests/front/dt-bench.fs            manual  report-only benchmark of the discrimination tree
 tests/front/inst-time.fs           manual  report-only timing of the instance checks on all of Init
 tests/elab/elab-server.fs          manual  the server of make test-elab (tests/elab/elab_corpus.py), which starts it itself
+tests/elab/fork-server.fs          manual  its loop, a process of its own for each line; test-fork-server runs it through the double
+tests/elab/fork-server-double.fs   manual  the double of elab-server.fs that test-fork-server starts itself

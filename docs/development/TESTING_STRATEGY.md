@@ -688,7 +688,7 @@ each other).
   coverage. Without this, every push after a merge's documentation commit
   would have re-run the whole suite.
 - **Data outside git** (2026-12-22). The targets that run Lean's own code
-  (`test-elab-1` to `-3`, `test-elab-modules`, `test-il-init`, `-lean`,
+  (`test-elab-1` to `-5`, `test-elab-modules`, `test-il-init`, `-lean`,
   `-frontend`, `-import`, `-mathlib`, `test-kernel-calls`) need the seeds
   (`SEED=DIR`), and `test-il-mathlib` a built Mathlib too (`MATHLIB=DIR`); both
   default to the main checkout's folders. Without them a user's run says

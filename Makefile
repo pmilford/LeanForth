@@ -1279,18 +1279,23 @@ test-olean:
 # front end, and with SEED=DIR the corpus of tests/elab against pinned Lean.
 test-cli-elab:
 	$(RUN) $(GFORTH) tests/cli/elab.fs
-# The corpus takes about 25 minutes of one core and 1.5 GB: three parts, side by side.
-ELAB_PARTS := test-elab-1 test-elab-2 test-elab-3
+# The corpus takes about 25 minutes of one core and 1.5 GB: five parts, side by side (on a
+# busy machine, on plain gforth, a third of it took more than half an hour).
+ELAB_PARTS := test-elab-1 test-elab-2 test-elab-3 test-elab-4 test-elab-5
+$(ELAB_PARTS) test-elab-modules: RUN := timeout 3600
 test-elab: $(ELAB_PARTS)
 $(ELAB_PARTS):
-	@$(needs-seed) $(RUN) python3 tests/elab/elab_corpus.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --part $(@:test-elab-%=%)/3
+	@$(needs-seed) $(RUN) python3 tests/elab/elab_corpus.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --part $(@:test-elab-%=%)/5
+# The parts' server without the seeds: statuses, ended processes, the time limit.
+test-fork-server:
+	GFORTH=$(GFORTH) $(RUN) python3 tests/elab/test_fork_server.py
 # Files with a `module` header, over modules compiled here and altered ones (tests/elab/modules.txt);
 # --compare through bin/leanforth, beside module files of pinned Lean and altered ones.
 test-elab-modules:
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_modules.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) && \
 	  $(RUN) python3 tests/elab/elab_compare.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
-.PHONY: test-cli-elab test-elab $(ELAB_PARTS) test-elab-modules
-test: test-cli-elab
+.PHONY: test-cli-elab test-elab $(ELAB_PARTS) test-elab-modules test-fork-server
+test: test-cli-elab test-fork-server
 test-differential: $(ELAB_PARTS) test-elab-modules
 .PHONY: test-module-export test-cli-olean test-olean
 test: test-module-export test-cli-olean test-olean

@@ -4,13 +4,10 @@
 \ path (--strict-axioms), or "names " and
 \ a path (then the names of the imported constants checked, a line each), each after any
 \ number of "-DNAME=VALUE "; the reply is all the
-\ run prints, on standard output, and its exit status, that of an orphan the caller (a child
-\ subreaper) reaps: the child between forks once more and ends at once. The caller starts the
-\ server with SIGCHLD ignored, so that the system collects that child.
-require unix/libc.fs
+\ run prints, on standard output, and its exit status plus 100 (fork-server.fs).
+require ./fork-server.fs
 require ../../src/load/elab.fs
 lf-bridge-private order+
-create line 4096 chars allot
 : json-line ( c-addr u -- c-addr' u' )
   2dup s" json " string-prefix? if 5 /string true el el-json ! then ;
 \ A name's parts joined by dots, as they are.
@@ -29,9 +26,6 @@ create line 4096 chars allot
   cli-start defines json-line strict-line names-line >r el el-file 2! ['] elab-file catch ?dup if stopped else 0 then 100 +
   r> if .checked then
   stdout flush-file drop (bye) ;
-: elab-forked ( c-addr u -- )
-  fork() 0= if fork() 0= if elab-one then 0 (bye) then 2drop ;
 : serve ( -- )
-  s" LEANFORTH_SEEDS" getenv el el-seeds 2! seeds-loaded ." ready" cr stdout flush-file drop
-  begin line 4096 stdin read-line throw while line swap elab-forked repeat drop ;
+  s" LEANFORTH_SEEDS" getenv el el-seeds 2! seeds-loaded  ['] elab-one serve-lines ;
 serve bye

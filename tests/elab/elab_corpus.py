@@ -11,7 +11,8 @@ that three runs side by side cover the corpus. A failure is any of:
   - for a file with "same-output", LeanForth prints before its report other text than Lean;
   - LeanForth's status is not the file's, or a twin's is 0;
   - a file with `sorry` or an axiom does not give 6 with --strict-axioms;
-  - no line of its report starts as a "says" line of the file asks;
+  - no line of its report starts as a "says" line of the file asks, or the report has the text of a
+    "never" line;
   - a declaration's axioms differ from Lean's `#print axioms`;
   - for the files of CLOSURES, the imported constants checked are not those pinned leanexport
     writes for the file's theorems, name by name.
@@ -25,10 +26,12 @@ ROOT = HERE.parent.parent
 CLOSURES = ["term", "definition", "kernel-decide", "decide", "induction", "omega", "simp-lists",
             "grind", "classical", "arithmetic"]
 BEGIN = "\n---- LeanForth's report ----\n"
+RUN_LIMIT = 2400  # seconds for one file: the longest took 945 on a busy machine (2026-12-22)
+OVER_LIMIT = -1
 CHILD_SUBREAPER = 36  # prctl: orphans of the server's runs are this process's to reap
 
 
-Case = collections.namedtuple("Case", "name status cause lean options same_output said text twin")
+Case = collections.namedtuple("Case", "name status cause lean options same_output said never text twin")
 
 
 def corpus(path):
@@ -36,7 +39,7 @@ def corpus(path):
     files = []
     for part in re.split(r"(?m)^=== ", path.read_text())[1:]:
         name, body = part.split("\n", 1)
-        status, cause, lean, twin, options, said, lines = 0, None, 0, None, [], [], []
+        status, cause, lean, twin, options, said, never, lines = 0, None, 0, None, [], [], [], []
         same_output = False
         for line in body.splitlines():
             if line.startswith("status "):
@@ -49,6 +52,8 @@ def corpus(path):
                 same_output = True
             elif line.startswith("says "):
                 said.append(line[5:])
+            elif line.startswith("never "):
+                never.append(line[6:])
             elif line.startswith("twin "):
                 twin = line[5:].split(" => ")
             else:
@@ -56,35 +61,37 @@ def corpus(path):
         text = "\n".join(lines) + "\n"
         if twin and (len(twin) != 2 or text.count(twin[0]) != 1):
             raise SystemExit(f"{name}: a twin line replaces one text found once")
-        files.append(Case(name, status, cause, lean, options, same_output, said, text,
+        files.append(Case(name, status, cause, lean, options, same_output, said, never, text,
                           twin and text.replace(*twin)))
     return files
 
 
-def collect_children():
-    """Run in the server's process before it starts: the system then collects its ended children, whose
-    status nobody wants, and none stays a zombie. (exec and fork both keep an ignored signal ignored.)"""
-    signal.signal(signal.SIGCHLD, signal.SIG_IGN)
+def children(pid):
+    """The process ids of pid's children (Linux's /proc)."""
+    return [int(child) for child in pathlib.Path(f"/proc/{pid}/task/{pid}/children").read_text().split()]
 
 
 def ended_children(pid):
-    """The children of process pid that have ended and that it has not collected (Linux's /proc)."""
+    """The children of process pid that have ended and that it has not collected."""
     def state(child):
         return pathlib.Path(f"/proc/{child}/stat").read_text().rsplit(")", 1)[1].split()[0]
-    children = pathlib.Path(f"/proc/{pid}/task/{pid}/children").read_text().split()
-    return [child for child in children if state(child) == "Z"]
+    return [child for child in children(pid) if state(child) == "Z"]
 
 
 class Server:
-    """elab-server.fs: one file elaborated at a time, each in a process of its own."""
+    """elab-server.fs: one file elaborated at a time, each in a process of its own, which is ended
+    after LIMIT seconds."""
 
-    def __init__(self, gforth, folder, cwd=ROOT):
+    def __init__(self, gforth, folder, cwd=ROOT, script=HERE / "elab-server.fs", limit=RUN_LIMIT):
+        self.limit = limit
+        compiled = folder / "libcc"  # the server's C function; Gforth wants the slash at the end
+        compiled.mkdir()
         ctypes.CDLL(None).prctl(CHILD_SUBREAPER, 1, 0, 0, 0)
         self.out = open(folder / "server.out", "ab+")
         self.process = subprocess.Popen(
-            [gforth, *"-m 1G -d 64M -r 128M -l 64M".split(), str(HERE / "elab-server.fs")],
+            [gforth, *"-m 1G -d 64M -r 128M -l 64M".split(), str(script)],
             stdin=subprocess.PIPE, stdout=self.out, stderr=self.out, cwd=cwd,
-            preexec_fn=collect_children)
+            env=dict(os.environ, libccnameddir=f"{compiled}/"))
         while "ready\n" not in self.since(0):
             if self.process.poll() is not None:
                 raise SystemExit("the server ended: " + self.since(0))
@@ -95,19 +102,35 @@ class Server:
         return self.out.read().decode(errors="replace")
 
     def run(self, line):
-        """(status, text) of one file; the statuses are the command's own, 0 to 6."""
+        """(status, text) of one file; the statuses are the command's own, 0 to 7, and OVER_LIMIT for a run
+        that did not end in time, which its text says."""
         offset = self.out.seek(0, os.SEEK_END)
         self.process.stdin.write(f"{line}\n".encode())
         self.process.stdin.flush()
-        pid, status = os.waitpid(-1, 0)
-        if pid == self.process.pid:
+        deadline = time.monotonic() + self.limit
+        while not (ended := os.waitpid(-1, os.WNOHANG))[0]:
+            if time.monotonic() > deadline:
+                return OVER_LIMIT, self.since(offset) + self.stopped()
+            time.sleep(0.02)
+        code = os.waitstatus_to_exitcode(ended[1])
+        if ended[0] == self.process.pid:
+            self.process.returncode = code
             raise SystemExit("the server ended: " + self.since(offset))
-        return os.waitstatus_to_exitcode(status) - 100, self.since(offset)
+        return code - 100, self.since(offset)
+
+    def stopped(self):
+        """The run ended by force; what is said of it."""
+        runs = [pid for pid in children(os.getpid()) if pid != self.process.pid]
+        for pid in runs:
+            os.kill(pid, signal.SIGKILL)
+            os.waitpid(pid, 0)
+        return f"\nthe run did not end in {self.limit} s: {len(runs)} process(es) stopped\n"
 
     def close(self):
         left = ended_children(self.process.pid)
         self.process.stdin.close()
         self.process.wait()
+        self.out.close()
         if left:
             raise SystemExit(f"the server left {len(left)} ended processes uncollected")
 
@@ -234,6 +257,7 @@ def main():
                     lines = report.split(BEGIN)[-1].splitlines()
                     bad += [f"no line of the report starts with: {start}" for start in case.said
                             if not any(line.startswith(start) for line in lines)]
+                    bad += [f"the report has: {text}" for text in case.never if text in "\n".join(lines)]
                     verdicts[cause or "accepted as Lean"] += 1
                 if kind == "file" and cause in ("sorry", "axiom"):
                     strict, _ = server.run(f"{defines}strict {path}")
