@@ -90,7 +90,9 @@ previous
 bridge-open
 import: read-file IO.FS.readBinFile
 import: io-error-text IO.Error.toString
-import: header-of Lean.parseImports'
+import: input-context Lean.Parser.mkInputContext._redArg
+import: header-read Lean.Parser.parseHeader
+import: module-syntax? Lean.Elab.HeaderSyntax.isModule
 import: option-set _private.Lean.Shell.0.Lean.setConfigOption
 import: path-from-env Lean.addSearchPathFromEnv
 import: initializers-on Lean.enableInitializersExecution
@@ -179,10 +181,11 @@ texts-end constant seed-files
   over io-result-is-ok if drop io-result-take-value else io-failed then ;
 : file-text ( -- s )
   file-name io-mk-world read-file exit-malformed io-value decode-lossy-utf8 ;
-\ Lean.ModuleHeader's isModule; a header Lean cannot read is left to the front end.
+\ Whether the header has the word `module`, by the parser and the text that the front end
+\ reads it with: the two cannot differ. (It says what is wrong with a header, and stops.)
 : module-header? ( s -- flag )
-  counted file-name io-mk-world header-of dup io-result-is-ok
-  if 0 ctor-get 1 cells ctor-get-uint8 0<> else drop false then ;
+  counted file-name 1 2 pick string-text nip box input-context
+  io-mk-world header-read exit-fault io-value 0 ctor-get module-syntax? 0<> ;
 \ The options `lean` starts with: the command line's (runFrontend adds Lean's defaults).
 : defined ( o s -- o' ) counted io-mk-world option-set exit-malformed io-value ;
 : options ( -- o )

@@ -114,8 +114,24 @@ T{ limit-said? -> 2 true }T
 with-e1  s" R" nm 1 main-P listed+
 T{ kenv' by-e1 add obj-tag limit-said? -> 0 2 true }T
 \ Another file sees no more than its Environment.
-with-e1 false exported-pass
+with-e1 full-view' false exported-pass
 T{ kenv' by-e1 add obj-tag s" t" s" unknown constant 'hid2'" why? -> 0 true }T
+
+\ Such a file is checked over whole imports alone: an Environment that shows them without
+\ their hidden parts is refused before the kernel is asked, by either sign of it, and
+\ no slot is made.
+: refused-view? ( -- tag code flag slot )
+  false exported-pass  kenv' s" t" by-hidT add obj-tag  s" t" verdict
+  s" t" s" its imports were read without their hidden parts" why?  s" hidT" nm slot-of ;
+real-hidT as-hidT
+T{ refused-view? -> 0 2 true -1 }T
+real-hidT as-hidT  0 flagged' !                                \ imported by its own code
+T{ refused-view? -> 0 2 true -1 }T
+real-hidT as-hidT  true whole' !
+T{ refused-view? -> 0 2 true -1 }T
+real-hidT as-hidT  full-view' false exported-pass
+T{ kenv' s" t" by-hidT add obj-tag  s" t" verdict -> 1 0 }T
+T{ 0 box kenv-header  s" x" nm kenv-header -> 0 0 }T
 
 \ A private theorem that the file sees with its proof (backward.privateInPublic), which needs
 \ the hidden body of hid: an axiom in pass 1. A public one keeps its proof; and a private

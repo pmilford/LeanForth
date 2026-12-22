@@ -164,7 +164,7 @@ lf-bridge-private set-current
 
 \ ---- The modules Lean has read, paired with its regions by their order: the parts of
 \ each module that has data (Environment.lean 2372), three for a `module`, else one.
-: header ( -- header ) rv rv-kenv @ 5 ctor-get ;
+: header ( -- header ) rv rv-kenv @ kenv-header ;
 : regions ( -- a ) header 2 ctor-get ;
 : modules ( -- a ) header 3 ctor-get ;
 : module-datas ( -- a ) header 6 ctor-get ;
@@ -183,9 +183,8 @@ lf-bridge-private set-current
   modules k array-uget-borrowed dup has-data? 0= if drop 0 0 mp-known true exit then
   swap module-datas k array-uget-borrowed last-part
   dup if rot module-name swap mp-known true else nip then ;
-: header? ( -- flag ) rv rv-kenv @ dup scalar? if drop false else ctor-num-objs 6 = then ;
 : paired ( -- outcome )
-  header? 0= if outcome-invalid exit then
+  header 0= if outcome-invalid exit then
   0 modules array-size 0 ?do i pair 0= if unloop outcome-invalid exit then loop
   drop outcome-ok ;
 

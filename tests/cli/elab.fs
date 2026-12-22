@@ -15,6 +15,7 @@ wordlist dup order+ set-current
 \ ---- The double of the front end.
 variable final   defer file ( -- )   \ env is module-double.fs's
 variable header   variable strict?
+variable parsed-to   variable parsed-crlf   \ how the header was to be read
 variable main   variable opts   \ what runFrontend was given
 \ A private name is _private.NAME here.
 : private? ( name -- flag )
@@ -23,9 +24,12 @@ get-current lean-code set-current
 : IO.FS.readBinFile ( name w -- r )
   drop string-text s" gone.lean" compare 0=
   if s" no such file" mk-string 18 ctor-1 1 ctor-1 else 1 0 0 alloc-sarray 0 ctor-1 then ;
-: Lean.parseImports' ( s name w -- r )
-  drop 2drop header @ dup 1 > if drop 0 box 1 ctor-1 exit then
-  >r 0 1 1 alloc-ctor dup 0 mk-empty-array ctor-set dup 8 r> ctor-set-uint8 0 ctor-1 ;
+\ (The input is its text and the header's answer, a syntax boxed: `header` says whether it
+\ has the word `module`.)
+: Lean.Parser.mkInputContext._redArg ( s name crlf? end -- ctx )
+  parsed-to ! parsed-crlf ! drop ;
+: Lean.Parser.parseHeader ( ctx w -- r ) 2drop header @ box 0 box 0 ctor-2 0 ctor-1 ;
+: Lean.Elab.HeaderSyntax.isModule ( stx -- u8 ) unbox ;
 : _private.Lean.Shell.0.Lean.setConfigOption ( o s w -- r )   \ the texts, newest first
   drop dup string-text s" bad" compare 0=
   if nip 18 ctor-1 1 ctor-1 else swap list-cons 0 ctor-1 then ;
@@ -342,7 +346,7 @@ T{ ' raises s\" \n---- LeanForth's report ----\nerror: uncaught exception" says 
 T{ ' ends-itself s\" \n---- LeanForth's report ----\nerror: the file ended" says -> 2 true }T
 : faults ( -- ) -9 throw ;
 T{ ' faults s" internal fault" says -> 5 true }T
-T{ 2 header ! ' good status-of 0 header ! -> 0 }T
+T{ ' good status-of parsed-to @ unbox parsed-crlf @ -> 0 0 1 }T   \ the whole text, as Lean does
 
 \ ---- A file with a `module` header: its declarations are checked over what the private parts
 \ hold (bridge/recheck.fs, tests/bridge/recheck.fs), and the report is that check's alone.
@@ -358,8 +362,14 @@ T{ ' good-module s" t: accepted; NOT PROVED: depends on A, hidA; uses 3 imported
    -> 6 true }T
 T{ ' good-module s" 3 reached and checked in this run, 1 of them hidden from this file; the other 898 were"
    as-module -> 6 true }T
-\ Without the second check the verdict would rest on hidT, which only looks like an axiom.
-T{ ' good-module s" depends on A, hidT" says -> 6 true }T
+\ Without the second check the verdict would rest on hidT, which only looks like an axiom: a
+\ file without the header that adds to such an Environment is refused.
+: other-view ( -- )
+  s" hidA" hid-thm with-P false exported-view!  0 box env @ ref 1 environment
+  0 0 s" t" A s" hidT" cst thm 0 box add-decl drop  0 box env !  0 ends ;
+T{ ' other-view s" t: not supported yet by LeanForth: its imports were read without" says
+   -> 2 true }T
+T{ ' other-view s" accepted: 0 declarations; refused: 1" says -> 2 true }T
 : module-json ( xt c-addr u -- n flag ) 1 header ! by-json 0 header ! ;
 T{ ' good-module s\" \"importedChecked\":3,\"importedHidden\":1," module-json -> 6 true }T
 : false-module ( -- ) s" A" hid-thm with-P by-hidT 1 ends-with ;
