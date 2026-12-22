@@ -117,9 +117,32 @@ T{ ' made s" lost" says -> 0 false }T
   s" u" type0 s" imp" nm 0 box expr-mk-const 1 def add only-newest 0 ends ;
 T{ ' imports s" u: accepted; axioms: none; uses 1 imported constants" says -> 0 true }T
 T{ ' imports s" imported constants: 1 reached and checked in this run; the other 899" says -> 0 true }T
+\ Two of them, one resting on the other: each counted once.
+: def-of ( c-addr u value -- decl ) >r type0 r> 1 def ;
+: imports2 ( -- )
+  s" i1" prop def-of decl-val 1 cinfo-new
+  s" i2" s" i1" cst def-of decl-val 1 cinfo-new 0 box list-cons list-cons env !
+  s" u" s" i1" cst s" i2" cst all def-of add only-newest 0 ends ;
+T{ ' imports2 s" u: accepted; axioms: none; uses 2 imported constants" says -> 0 true }T
+\ Two axioms: both named, in the order met.
+: by-two ( -- )
+  ax-A add s" B" prop 0 ax add s" ab" prop A s" B" cst all 1 def add 0 ends ;
+T{ ' by-two s" but NOT PROVED: it depends on A, B; uses " says -> 6 true }T
+\ A constant twice in the final map: the audit's counts disagree, nothing is said for it.
+: twice ( -- ) truth add env @ hd dup inc env @ list-cons env ! 0 ends ;
+T{ ' twice s" is not one this command can check" says -> 5 true }T
 \ An empty file.
 : empty ( -- ) 0 ends ;
 T{ ' empty s" accepted: 0 declarations; refused: 0" says -> 0 true }T
+
+\ ---- What no file gives: an axiom of the allowlist among the unlisted ones is not named; a
+\ slot with no axioms to read, or no constant, is a fault; the other verdict; a map's size
+\ past a cell; a report line that is no JSON object.
+T{ ' good status-of [: kss-base# .unlisted ;] >string-execute nip -> 0 0 }T
+T{ 999 ' drop ' axioms-each catch nip nip 0 ' slot-name catch nip -> axioms-unread axioms-unread }T
+T{ exit-limit verdict-text s" not checked" compare -> 0 }T
+T{ -1 cell-to-nat 0 box 0 ctor-2 0 ctor-1 map-size -> 0 }T
+T{ 0 el el-code ! [: j-open s" k" jw jw-key j-close ;] >string-execute 2drop el el-code @ -> exit-fault }T
 
 \ ---- As JSON: one object a line.
 : by-json ( xt c-addr u -- n flag )

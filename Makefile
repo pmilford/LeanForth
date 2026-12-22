@@ -1186,6 +1186,7 @@ test-bridge:
 	$(RUN) $(GFORTH) tests/bridge/inner.fs
 	$(RUN) $(GFORTH) tests/bridge/deep.fs
 	$(RUN) $(GFORTH) -d 16M tests/bridge/deep.fs
+	$(RUN) $(GFORTH) tests/bridge/session.fs
 	$(RUN) $(GFORTH) tests/bridge/add-decl.fs
 
 test-bridge-e2e:

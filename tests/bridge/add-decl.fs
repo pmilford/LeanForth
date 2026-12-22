@@ -220,6 +220,14 @@ T{ k-bad ref s" ub2" uses-bad add s" it uses the imported 'bad', which" says? lf
    -> true 9 }T
 \ What did not need it goes on.
 T{ k-bad ref s" uc" cB cB all cB 0 bv lam thm add obj-tag -> 1 }T
+\ One refused before the kernel, by its reason, and again with the same words.
+s" bad2" s" Z" cst 0 ax decl-val 0 cinfo-new k-foreign ref list-cons constant k-bad2
+: says-Z? ( decl -- flag )
+  k-bad2 ref swap add
+  s" it uses the imported 'Z': unknown constant 'Z'" says?
+  refusals 1- refusal@ refusal-code @ exit-undecided = and ;
+: uses-bad2 ( c-addr u -- decl ) prop s" bad2" cst 1 def ;
+T{ s" uz" uses-bad2 says-Z? s" uz2" uses-bad2 says-Z? lf-input-count -> true true 10 }T
 \ Backtracked: env1 does not have t, which env2 added.
 T{ env1 ref s" w" s" t" cst prop thm add exc# -> 0 }T
 \ Universe levels: A.{0} for a constant of none; an undeclared parameter; one twice.
@@ -256,6 +264,13 @@ T{ env1 ref s" a1" 0 dv s" a2" 2 dv 0 box list-cons list-cons mutual-of add
 T{ env1 ref mutual add s" is not checked: unsafe and partial mutual" says? -> true }T
 T{ e0 @ 4 box add s" quotient and inductive" says? -> true }T
 T{ e0 @ 6 3 1 alloc-ctor add s" quotient and inductive" says? -> true }T
+\ An inductive declaration is reported by its first type's name; one of no type by none.
+: induct-of ( types -- decl ) none 1 box rot 6 3 1 alloc-ctor 2 field! 1 field! 0 field! ;
+: type-named ( c-addr u -- ind ) nm prop none 0 3 0 alloc-ctor 2 field! 1 field! 0 field! ;
+: refused-name ( -- name ) refusals 1- refusal@ refusal-name @ ;
+T{ e0 @ s" In" type-named none list-cons induct-of add exc# refused-name s" In" nm name-eq
+   -> 12 1 }T
+T{ e0 @ none induct-of add exc# refused-name -> 12 0 box }T
 \ Universe parameters declared and used: k.{u v} : Sort (imax (succ u) (max u v)), and
 \ constants of it with levels: k.{0, u} and k.{0, w} for w undeclared.
 : lv ( c-addr u -- l ) param ;
@@ -343,6 +358,23 @@ T{ d-t decl-val outcome-invalid outcome-exc 0 ctor-get string-text
 T{ d-t decl-val outcome-unknown outcome-exc 0 ctor-get string-text
    s" LeanForth: 't' is not checked: LeanForth's kernel gave no verdict" compare
    kd kd-code @ -> 0 exit-undecided }T
+\ What an imported constant's failure says, by its outcome; its code.
+: need-says? ( outcome c-addr u -- flag )
+  2>r refused need-text string-text 2r> search nip nip need-code swap cl-again ;
+T{ outcome-invalid s" which LeanForth's kernel refused as malformed" need-says?
+   -> exit-malformed true }T
+T{ outcome-exhausted s" whose check ran out of fuel" need-says? -> exit-limit true }T
+T{ outcome-full s" whose check ran out of memory" need-says? -> exit-limit true }T
+T{ outcome-unsupported s" which LeanForth cannot check yet" need-says?
+   -> exit-undecided true }T
+\ An exception of a kind the add path does not make: refused, no more said.
+T{ 8 box exc-reason string-text s" refused" compare -> 0 }T
+\ Nothing refused: cl-again keeps nothing; once something is, no constant is met.
+T{ cl-again cl-ok? cl cl-failures slab-count dup cl-again cl cl-failures slab-count = nip
+   -> true true }T
+T{ cl-done outcome-invalid refused s" B" nm cl-dump cl-outcome cl-again cl-done rot =
+   -> outcome-invalid true }T
+T{ env1 ks-enter s" nowhere" nm held? ks-leave -> outcome-ok false }T
 \ The first universe parameter not declared: none for a level metavariable (an add
 \ refuses it first, as a metavariable).
 s" u" one kd kd-params !
@@ -388,6 +420,10 @@ T{ c2 context-free -> 0 }T
 T{ env1 hd ks-inserted? -> true }T
 \ The kernel's environment is one a process: another context's session stopped this one's,
 \ which takes nothing more (status 5), until it is closed and opened anew.
+lf-bridge-private order+
+T{ d-t decl-val outcome-invalid outcome-exc 0 ctor-get string-text
+   s" the kernel session has stopped" search nip nip -> true }T
+previous
 T{ ks-broken? env1 ref d-t add s" kernel session has stopped" says?
    refusals 1- refusal@ dup refusal-code @ swap refusal-checked @ -> true true exit-fault false }T
 ks-close

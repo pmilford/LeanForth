@@ -182,8 +182,14 @@ texts-end constant own-base
   base-log2 ks ks-base stage-init dup ok? 0= if exit then drop
   true ks ks-base stage-any-version!  ['] base-lines ks ks-base stage-produce
   dup ok? if drop ks ks-base stage-seal then ;
+\ Every slot of the base accepted: the run is ok with a rejected one in it.
+: slot-accepted? ( d -- flag ) lf-env-accepted nip ok? ;
+: slots-accepted? ( -- flag ) lf-input-count ['] slot-accepted? all? ;
+: base-accepted ( -- outcome )
+  lf-env-view dup ok? if drop slots-accepted? if outcome-ok else outcome-rejected then then
+  lf-env-clear ;
 : base-checked ( -- outcome )
-  library-fuel 64 lf-check-input nip
+  library-fuel 64 lf-check-input nip  dup ok? if drop base-accepted then
   dup ok? if drop ['] lf-check-declaration kss-ready then ;
 : opened ( -- outcome )
   ['] kenv-find ['] block-recs ['] cl-at-once cl-start
