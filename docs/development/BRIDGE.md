@@ -90,8 +90,8 @@ pins these stacks: `BridgeTest.deepCheck 1000000` runs a term a million levels d
 
 ## Adding declarations
 
-Slice 4a of the translation route. Lean's elaborator hands each `axiom`, `def`, `theorem`,
-`opaque` and `example` to the kernel through `lean_elab_add_decl` (`Lean.Environment.addDeclCore`)
+Slices 4a and 4b-1 of the translation route. Lean's elaborator hands each `axiom`, `def`,
+`theorem`, `opaque`, `example`, `inductive` and `structure` to the kernel through `lean_elab_add_decl` (`Lean.Environment.addDeclCore`)
 or `lean_add_decl` (`Lean.Kernel.Environment.addDeclCore`). Both are `lf-rt` words of
 `add-decl.fs`, `elab-add-decl` and `add-decl`; LeanForth's kernel (`src/kernel`, unchanged)
 decides, and the word gives back Lean's `Except Kernel.Exception Environment`.
@@ -127,6 +127,13 @@ The add path, for a declaration `d` on the environment `env`:
    remembers each pointer. `elab-add-decl` then calls `updateBaseAfterKernelAdd`, as
    `addDeclCore` does.
 
+An `inductive` or `structure` block goes the same way, with one step more. Its types and
+constructors are audited, `inductive.fs` builds its recursors ("Building recursors", below),
+and one run checks the types, constructors and recursors together: the kernel builds its own
+recursors and refuses the block when the given ones differ (step 13 of
+`src/kernel/check-block.fs`). Every member is then inserted, or none. A count or flag of the
+block's own members that the kernel only warns of (`isRec`, `numIndices`) refuses the block too.
+
 Each add re-checks its visible set (Q1, measured on 2026-12-19 with gforth-fast on this
 machine: about 0.3-2.6 ms per add with 1 visible declaration, 0.8-1.5 ms with 10, 5-8 ms
 with 100, 69-75 ms with 1000; the kernel, importer and runtime take about 26 MiB, with the
@@ -135,7 +142,7 @@ seeds of Init, Std and Lean about 2 GiB).
 **Refused, not supported yet**, with `other`: unsafe and partial declarations
 (`"LeanForth: unsafe declarations are not supported yet: 'n'"`, partial likewise; Init.Prelude
 has 15 `unsafe` and 3 `partial` declarations, Init 61 and 48, by a grep of the sources);
-unsafe and partial mutual blocks; quotient and inductive declarations. A mutual block of safe
+unsafe and partial mutual blocks; unsafe inductive blocks; quotient declarations. A mutual block of safe
 definitions, an empty one and a mixed one get Lean's own messages. Every limit of LeanForth's
 kernel is an exception, never an acceptance: fuel run out (from `maxHeartbeats`, 0 meaning
 100000000) gives `deterministicTimeout`, a full store `excessiveMemory`, a stack overflow
@@ -163,6 +170,15 @@ it gives no terms"`, never a term or a yes.
 - A name part or a number too large for a cell ends the run without a verdict
   (`other "LeanForth: the kernel's run of 'n' ended without a verdict: unsupported"`).
 - Unsafe, partial and quotient declarations are refused (above), where Lean accepts them.
+- An inductive block whose header or field shows its binders, or the type it ends in, only after
+  a match or a projection is reduced is refused where Lean accepts it (`other "LeanForth: the
+  recursors of 'W' were not built: a binder or the target of 'W.mk' shows only after reducing a
+  match or a projection"`; cases `gap-ind-field-proj` and `gap-ind-header-proj`). None of the
+  4,503 safe blocks of Mathlib outside Lean's own library needs it (a Lean probe of the same algorithm).
+- Some refusals of an inductive block name less than Lean's, because LeanForth's kernel does
+  not give the part back: which field's universe is too big, the auxiliary constructor of a
+  nested type, the type applied to wrong parameters in a mutual block, the nested type whose
+  parameters hold a local variable. These texts begin `LeanForth:`.
 - A declaration named `Name.anonymous` is refused, failing closed
   (`other "LeanForth: the kernel's run of '[anonymous]' ended without a verdict: invalid"`),
   where Lean accepts it: the importer reads name 0 as no name, and the importer is outside
@@ -171,9 +187,46 @@ it gives no terms"`, never a term or a yes.
   object) is not visible, so a declaration that names it, or a visible constant that does,
   is refused where Lean accepts it (the visible-set rule above).
 
+## Building recursors
+
+Lean's kernel gives back the recursors it generates; LeanForth's compares given ones and gives
+no terms. So `inductive.fs` builds them on Lean's objects, as `kernel/inductive.cpp` does,
+binder names and binder kinds included, and the kernel judges the result. The builder is
+untrusted: a wrong recursor is refused, except in what the kernel does not compare, the names
+and kinds of binders, which the comparisons with pinned Lean below cover.
+
+1. **Types and nested types.** The block's types are applied to the parameters. Each nested
+   occurrence `J Ds` (a type declared earlier, with the block inside `Ds`) adds `J`'s block as
+   further types, in the C++ order; their recursors are `T.rec_1`, `T.rec_2` and so on.
+2. **Telescopes** (`lctx.fs`): a type's indices and major premise, a constructor's fields, a
+   recursive field's arguments. Headers and fields are reduced by beta, let, mdata and the
+   unfolding of definitions, at most 100,000 steps a block; past that, or where only a match or
+   a projection would show the binder, the build stops and the kernel is asked for its own error.
+3. **The motives' universe.** Computed from the block, but for a possibly propositional type
+   of one constructor with fields: that needs typing, so the kernel checks the types and
+   constructors first and its flag (`lf-ind-large`) is read. 138 of Init's 605 blocks ask.
+4. **Motives, minor premises, recursor types and rules**, closed over the telescopes.
+
+Example: for `inductive N : Type | z : N | s : N → N` the builder gives, as `#check @N.rec` prints,
+`{motive : N → Sort u_1} → motive N.z → ((a : N) → motive a → motive a.s) → (t : N) → motive t`.
+
+**Measured** (2026-12-21, Gforth 1.0): `make test-recursors-bulk MODULE=Init` rebuilds the 605 safe
+inductive blocks of `Init` from their types and constructors alone: 605 equal to the module
+files' `InductiveVal`s, `ConstructorVal`s and `RecursorVal`s in every field (terms by
+`Expr.equal`: names and kinds too), 1 block nested, 607 recursors, 830 rules, about 1 s for
+the rebuilding, about 3 minutes with the reading of `Init`. `make test` runs the 127 blocks of
+`Init.Prelude`.
+In this measure the answer to step 3's question is read from the file's recursor, not asked.
+
+Costs: a rule repeats the motives and minor premises, as Lean's does, so a block of `c`
+constructors costs `c` closings over `c` minor premises.
+
 ## Tests
 
-- **Kernel calls:** `make test-kernel-calls SEED=DIR` runs 122 hand-built declarations
+- **Inductive blocks:** `tests/bridge/inductive.fs` (each sentence of a refusal, recursors
+  spoiled after the build, each allocation refused in turn), `tests/bridge/lctx.fs`, and
+  `make test-recursors-bulk`; faults in `tests/mutants/faults.d/tr-4b1.toml`.
+- **Kernel calls:** `make test-kernel-calls SEED=DIR` runs 204 hand-built declarations
   (`tests/kernel-calls/KernelCalls.lean`) in pinned Lean and in `bin/leanforth run`;
   `scripts/kernel_calls.py` compares each verdict and exception constructor. The first 81
   (45 accepted, 30 wrong, 6 not supported) go through `Environment.addDeclCore`; the 41 of
@@ -181,8 +234,12 @@ it gives no terms"`, never a term or a yes.
   adds, inserts no kernel checked, a checked object moved): big Nat and string literals with
   a quote, newline, backslash, NUL and UTF-8 text, universe order, names that print alike,
   level metavariables, the visible-set rule on Lean's own objects and audit order, each
-  acceptance checked to insert the declaration's own object. On 2026-12-19: 92 equal, 30
-  known differences (`differences.txt`, the list above), 0 failing. `python3 scripts/kernel_calls.py --make
+  acceptance checked to insert the declaration's own object. The last 82 are of slice 4b-1:
+  inductive blocks (enumerations, indexed families, mutual, reflexive and nested ones,
+  propositions of each elimination) with every field of each ConstantInfo compared, definitions by
+  their recursors, and 38 `bad-ind-*` cases, 36 of them
+  refused by Lean and by LeanForth and 2 accepted by both (a type or a constructor named `_nested`). On 2026-12-21: 160 equal, 44 known differences
+  (`differences.txt`, the list above), 0 failing. `python3 scripts/kernel_calls.py --make
   [LEAN]` remakes the seed and `lean.expected`.
 - **Front end:** `make test-il-frontend SEED=DIR` runs `Lean.Elab.runFrontend` on the 28
   `prelude` inputs of `tests/il/fixtures/Frontend.lean` (and on 12 that import Init, slice 5a:
@@ -190,8 +247,10 @@ it gives no terms"`, never a term or a yes.
   definitions, theorems, opaque constants and examples (several in one input, 10 with errors:
   type mismatches, a redeclaration, too many universe levels, the code generator's), and
   compares the messages and results with pinned Lean's. On 2026-12-19: 28 of 28 agree, in
-  6 min 13 s at `--jobs 2`. Every accepted declaration went through LeanForth's kernel; none
-  of these inputs is refused by the kernel alone (the elaborator finds each error first).
+  6 min 13 s at `--jobs 2`. On 2026-12-21 the 6 inputs of inductive types (29, 30 and 42 to 45: a
+  type, a structure, a nested type, an indexed family with a theorem by its recursor, a mutual
+  block, and a type that is not positive) agreed, 6 of 6. Every accepted declaration went through LeanForth's kernel; only
+  input 45 is refused by the kernel alone (elsewhere the elaborator finds the error first).
 - **Differential test:** `make test-bridge-e2e`, or by hand
   `GFORTH=... python3 tests/bridge/run-bridge.py`. `bin/leanforth run` of
   `BridgeTest.report` on `tests/bridge/fixtures/bridge.seed` must print pinned Lean's lines,
@@ -246,11 +305,7 @@ it gives no terms"`, never a term or a yes.
   slice 4a. They stay counted as missing runtime words (`bin/leanforth run --missing`).
   `add-decl`, `elab-add-decl`, their without-checking twins and the three kernel-debug words
   are written (slice 4a, above).
-- Inductive types and structures do not reach the kernel yet (2026-12-19, `bin/leanforth run
-  --seed ... --seed tests/il/fixtures/frontend.seed --trace-stop` with `frontend 29` and
-  `frontend 30`, about 24 s each): they are refused, failing closed, with `(kernel)
-  LeanForth: quotient and inductive declarations are not supported yet`, and the later
-  `#check` finds no constant.
+- Quotient declarations and unsafe inductive types are refused.
 - With `import Init` (slice 5a reads pinned Lean's module files), the imported constants are in
   Lean's environment but were not inserted by LeanForth's kernel, so a declaration whose terms
   name one is refused, failing closed (`the constant 'Eq' was not checked by LeanForth's

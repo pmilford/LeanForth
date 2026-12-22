@@ -77,14 +77,14 @@ macro: ctor-set-uint64 ( o offset u -- ) -rot ?ck 8 ?ck ck-scalar /ctor + + ! ;m
 : field! ( x o i -- o ) over >r rot ctor-set r> ;
 : u32-field! ( u o offset -- o ) over >r rot ctor-set-uint32 r> ;
 : u64-field! ( u o offset -- o ) over >r rot ctor-set-uint64 r> ;
-: u8-field! ( u o offset -- o ) over >r rot ctor-set-uint8 r> ;
+: u8-field! ( u o offset -- o ) {: u o off :} o off u ctor-set-uint8 o ;
 \ A constructor of tag with one or two object fields and no scalar area (consumes the x).
 : ctor-1 ( x tag -- o ) 1 0 alloc-ctor 0 field! ;
 : ctor-2 ( x0 x1 tag -- o ) 2 0 alloc-ctor 1 field! 0 field! ;
 \ A constructor of tag of n object fields x0 .. xn-1 (consumed) and u scalar bytes, which
 \ the caller sets.
 : ctor-n ( x0 .. xn-1 tag n u -- o )
-  over >r alloc-ctor r> begin dup while 1- dup >r field! r> repeat drop ;
+  over {: n :} alloc-ctor n 0 ?do n 1- i - field! loop ;
 : ctor-3 ( x0 x1 x2 tag -- o ) 3 0 ctor-n ;
 : box-uint32 ( u -- x ) box ;
 : unbox-uint32 ( x -- u ) unbox ;

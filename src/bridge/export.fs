@@ -70,7 +70,7 @@ begin-structure /bx
 end-structure
 /bx context-record: bx
 : members ( -- end start ) bx bx-members 3 cells bounds ;
-: members-free ( -- ) members ?do i held-go cell +loop ;
+: members-free ( -- ) members held-all-go ;
 : bx-free ( -- )
   members-free bx bx-names memo-free bx bx-levels memo-free bx bx-exprs memo-free ;
 ' bx-free context-teardown
@@ -266,7 +266,7 @@ is expr#
 \ ---- ConstantInfos one after another: a simple kind's Val is its line (a ConstantInfo of
 \ tag 0 .. 3 holds the Val of the declaration kind of that tag); a block's members are
 \ gathered by kind, and its line written when another block or kind begins.
-: members-new ( -- ) members-free members ?do mk-empty-array i ! cell +loop ;
+: members-new ( -- ) members held-all-new ;
 : member-array ( kind -- a-addr ) info-induct - cells bx bx-members + ;
 : gathered ( kind -- n ) member-array @ array-size ;
 : gathered, ( -- )

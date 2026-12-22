@@ -128,9 +128,11 @@ T{ e0 type0 s" W" prop one-ctor add s" invalid return type for 'W.mk'" says? -> 
 T{ e0 none 0 type0 s" W" none types1 1 block-of add
    s" LeanForth: unsafe declarations are not supported yet: 'W'" says? -> true }T
 T{ e0 none 0 none 0 block-of add s" must contain at least one inductive type." says? -> true }T
-T{ e0 none 1 70 lshift cell-to-nat drop none 1 35 lshift cell-to-nat dup nat-mul
-   type0 s" W" none types1 0 >r kind-induct 3 1 ctor-n r> swap 3 cells u8-field! add
-   s" number of parameters is too big" says? nip -> true }T
+\ A parameter count past a cell, 2^70.
+: huge ( -- nat ) 1 35 lshift cell-to-nat dup nat-mul ;
+: huge-block ( -- decl )
+  none huge type0 s" W" none types1 kind-induct 3 1 ctor-n 0 swap 3 cells u8-field! ;
+T{ e0 huge-block add s" number of parameters is too big" says? -> true }T
 \ Refused in the run ib-build asks for (a possibly propositional type).
 T{ e0 s" P" cst prop all P add s" non positive" says? -> true }T
 \ A gap: the field f : (Pr.mk W).1 shows its target only after a projection.
@@ -223,8 +225,7 @@ lf-bridge-private >order
 \ as is a parameter count past a cell.
 T{ W lst w-of dup ' look-double ' no-ask ib-build swap ' types-only ' no-ask ib-build
    ib-at s" L" nm name-eq -> true false 1 }T
-T{ none 1 35 lshift cell-to-nat dup nat-mul type0 s" W" none types1 0 >r kind-induct 3 1 ctor-n
-   r> swap 3 cells u8-field! ' look-double ' no-ask ib-build -> false }T
+T{ huge-block ' look-double ' no-ask ib-build -> false }T
 T{ enum ' nothing spoiled added? -> true }T
 \ A name the kernel calls declared that no two members share has no name to give.
 T{ enum begun true block-run ok? lf-diag-already-declared block-exc release -> true 0 }T

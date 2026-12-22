@@ -154,8 +154,8 @@ lf-bridge-private set-current
 : pi? ( e -- flag ) expr-kind k-pi = ;
 : redex? ( e -- flag ) dup app? swap get-app-fn expr-kind k-lam = and ;
 \ Lean's headBeta is one pass, which may leave another redex.
-: beta ( e -- e' ) begin spent counted head-beta lx-keep dup redex? while repeat ;
-: reduced ( e -- e' ) begin beta dup get-app-fn head-step ?dup while re-head repeat ;
+: beta-out ( e -- e' ) begin spent counted head-beta lx-keep dup redex? while repeat ;
+: reduced ( e -- e' ) begin beta-out dup get-app-fn head-step ?dup while re-head repeat ;
 : open-all ( e -- e' ) begin reduced dup pi? while open-pi repeat ;
 \ e's Pi, e's own or shown by reduction.
 : pi-of ( e -- pi ) reduced dup pi? 0= if gap then ;
@@ -308,8 +308,10 @@ lf-bridge-private set-current
 : under-pi ( e a -- e' ) ['] expr-mk-forall closed ;
 : under-lam ( e a -- e' ) ['] expr-mk-lambda closed ;
 : at-run ( f a -- e ) 2@ ap-locals ;
-: motive ( k -- fvar ) ib ib-motives 2@ drop + local ;
-: minor ( j -- fvar ) ib ib-minors 2@ drop + local ;
+\ Local k of the telescope at a; the motive of type k, the minor premise of rule j.
+: nth-local ( k a -- fvar ) 2@ drop + local ;
+: motive ( k -- fvar ) ib ib-motives nth-local ;
+: minor ( j -- fvar ) ib ib-minors nth-local ;
 : motive-name ( i -- n ) s" motive" name1 swap one-type? if drop else 1+ numbered then ;
 : elim-sort ( -- e ) ib ib-elim @ counted expr-mk-sort lx-keep ;
 : motives! ( -- )

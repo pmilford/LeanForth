@@ -150,6 +150,12 @@ T{ mk-empty-array 1 arr dup ' is-exclusive array-each swap is-exclusive -> 1 1 }
 variable held-cell  mk-empty-array held-cell !
 T{ leaf dup inc dup held-cell held+ 4 box held-cell held+ held-cell @ array-size swap dup rc@
    held-cell held-go swap rc@ held-cell @ held-cell held-go -> 2 2 1 0 }T
+\ held-all-new and held-all-go: every cell of a range, the objects before let go; no cell.
+create held-cells 0 , 0 ,
+T{ leaf dup inc dup held-cells cell+ ! held-cells 2 cells bounds held-all-new rc@
+   held-cells @ array-size held-cells cell+ @ array-size -> 1 0 0 }T
+T{ held-cells 2 cells bounds held-all-go held-cells 2@ -> 0 0 }T
+T{ held-cells dup held-all-new held-cells @ -> 0 }T
 \ Interfaces: the return stack stays balanced.
 T{ mk-empty-array 1 box ' array-push rs-checked array-size -> 1 }T
 \ ---- Branch coverage round (S1c): the size of a ByteArray and the data address of a FloatArray.

@@ -360,7 +360,7 @@ reason = "a level metavariable in a twin theorem's type taken as sound"
 [[fault]]
 id = "tr6d-block-line-after-refusal"
 file = "src/bridge/export.fs"
-old = '''  3dup block-parts bx-ok? if block-line counted-line else 2drop drop then ;'''
+old = '''  3dup block-parts lrw-ok? if block-line counted-line else 2drop drop then ;'''
 new = '''  3dup block-parts block-line counted-line ;'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
 reason = "a refused block's line still written: a recursor rule of another shape read, and the run stops with a memory fault"

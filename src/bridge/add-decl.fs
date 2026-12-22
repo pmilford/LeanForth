@@ -30,10 +30,13 @@
 \ for a constant (other), a universe parameter not declared (other). Then
 \ LeanForth's own refusals, each an `other` whose text starts "LeanForth:":
 \ an unsafe or partial declaration, a constant LeanForth's kernel did not
-\ check (one the environment has but the session did not insert), quotient
-\ and inductive declarations, and every mutual block (Lean's own messages
-\ for an empty one, a safe one and mixed safety; unsafe and partial ones
-\ are not supported). Then the kernel's run: a theorem whose type is not a
+\ check (one the environment has but the session did not insert), a quotient
+\ declaration, and every mutual block (Lean's own messages for an empty one,
+\ a safe one and mixed safety; unsafe and partial ones are not supported).
+\ An inductive block's types, then its constructors, are audited in the same
+\ way; inductive.fs then builds its recursors, and the run checks the types,
+\ constructors and recursors together: all of them are inserted, in that
+\ order, or none. Then the kernel's run: a theorem whose type is not a
 \ proposition is thmTypeIsNotProp; fuel out is deterministicTimeout; a store
 \ full is excessiveMemory; a THROW of stack overflow (-3, -5) is
 \ deepRecursion; a cancel token set before the run is interrupted; any
@@ -44,8 +47,8 @@
 \ Example (the seeds of Lean loaded and bound): the elaborator's own call,
 \   env 0 0 decl 0 box elab-add-decl   \ Except.ok env' or Except.error x
 \
-\ State: one context record, kd (the call's Kernel.Environment, visible
-\ ConstantInfos, and the declaration's name and universe parameters, which
+\ State: one context record, kd (the call's Kernel.Environment, the visible
+\ ConstantInfos, the run's, and the declaration's name and parameters, which
 \ the audit's walk callbacks read there rather than in the walk record:
 \ walk-new's record has no room for them); one call at a time in a context.
 \ The kernel's run is not per context: ks-run drives check-run.fs's
@@ -53,7 +56,8 @@
 \ ck-worker-feed, ck-snap, ck-out, ck-import and ck-line), which every add
 \ writes, so adds run one at a time in the process (session.fs; a plan row
 \ moves them into a context record before tasks or workers add).
-\ rules is a table laid down while loading, read only after.
+\ rules, block-rules and named-rules are tables laid down while loading, read
+\ only after.
 
 base @ decimal
 require ./replace.fs
@@ -142,7 +146,7 @@ end-structure
 \ ---- A declaration of one Val.
 : named! ( name -- ) kd kd-name ! ;
 : declared-exc ( name -- exc ) kenv+ swap counted kexc-declared ;
-: taken ( name -- exc | 0 ) dup find+ if declared-exc else drop 0 then ;
+: taken ( name -- exc | 0 ) dup find+ 0= if drop 0 exit then declared-exc ;
 : declared ( -- exc | 0 ) kd kd-name @ taken ;
 : params-audit ( -- exc | 0 ) kd kd-params @ repeated dup if repeated-exc then ;
 : unsafe-exc ( code -- exc )
@@ -334,7 +338,7 @@ lf-diag-non-valid 1+ ' no-exc xt-table: named-rules
   swap msg-name+ s" ' failed: " msg+ swap outcome-text msg+ ;
 : seen-exc ( outcome cinfo -- exc )
   seen-text s" ; '" msg+ kd kd-name @ msg-name+ s" ' is not added" msg+ text-exc ;
-: unowned ( outcome -- exc ) culprit ?dup if seen-exc else no-verdict then ;
+: unowned ( outcome -- exc ) culprit ?dup 0= if no-verdict exit then seen-exc ;
 : undecided-exc ( -- exc )
   s" LeanForth: LeanForth's kernel gave no verdict on '" named text-exc ;
 : limit-exc ( outcome -- exc | 0 )
@@ -403,7 +407,7 @@ lf-diag-non-valid 1+ ' no-exc xt-table: named-rules
   dup decl-kind simple-kind? if simple exit then
   dup decl-kind kind-induct = if block else kind-exc failed then ;
 : kadd ( kenv decl fuel cancel -- r flag )
-  >r started r> cancelled? if kexc-interrupted failed exit then
+  {: cancel :} started  cancel cancelled? if kexc-interrupted failed exit then
   kd kd-kenv @ ks-visible kd kd-visible !  kd kd-decl @ by-kind ;
 \ The add, a THROW of the stacks' overflow (the audit's walks and the kernel recurse;
 \ kd holds what is owned until ks-insert, which does not recurse) as deepRecursion.

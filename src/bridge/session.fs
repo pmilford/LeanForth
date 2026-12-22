@@ -120,7 +120,7 @@ lf-bridge-private set-current
   2dup part= 0= if 2drop false exit then swap name-pre swap ck-tier name-prefix@ recurse ;
 \ Each slot holds its ConstantInfo's name.
 : slot-named ( flag d cinfo -- flag' d' )
-  cinfo-name over lf-input-name same-name? rot and swap 1+ ;
+  {: flag d cinfo :} cinfo cinfo-name d lf-input-name same-name? flag and  d 1+ ;
 : named? ( -- flag ) true 0 ks ks-cinfos @ ['] slot-named array-each drop ;
 \ The run checked what was written: as many slots as ConstantInfos.
 : slots? ( -- flag ) lf-input-count ks ks-cinfos @ array-size = ;

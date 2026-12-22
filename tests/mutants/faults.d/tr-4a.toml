@@ -76,7 +76,7 @@ reason = "a declaration's value written as its type (a theorem checked against a
 [[fault]]
 id = "tr4a-writer-visible-skipped"
 file = "src/bridge/export.fs"
-old = ''': cinfos, ( array -- ) ['] cinfo, array-each ;'''
+old = ''': cinfos, ( array -- ) members-new ['] cinfo, array-each gathered, members-free ;'''
 new = ''': cinfos, ( array -- ) drop ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "the visible ConstantInfos not written: the kernel checks the declaration without them"
@@ -110,8 +110,8 @@ reason = "the slots' verdicts not read: a refused declaration reported accepted 
 [[fault]]
 id = "tr4a-verdict-count-unchecked"
 file = "src/bridge/session.fs"
-old = '''  lf-input-count bx-records = ck-stage stage-decls bx-records = and ;'''
-new = '''  true ;'''
+old = ''': slots? ( -- flag ) lf-input-count ks ks-cinfos @ array-size = ;'''
+new = ''': slots? ( -- flag ) true ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a run that checked fewer declarations than were written taken as a verdict"
 
@@ -134,8 +134,8 @@ reason = "name parts of equal tag taken as equal (A and t)"
 [[fault]]
 id = "tr4a-verdict-own-slot"
 file = "src/bridge/session.fs"
-old = '''  dup lf-input-count 1- = ks ks-bad-own ! lf-env-outcome outcome-invalid outcome-and ;'''
-new = '''  true ks ks-bad-own ! lf-env-outcome outcome-invalid outcome-and ;'''
+old = '''  dup own-slot < 0= ks ks-bad-own ! lf-env-outcome'''
+new = '''  true ks ks-bad-own ! lf-env-outcome'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "any slot's refusal taken as the declaration's own"
 
@@ -158,8 +158,8 @@ reason = "every inserted ConstantInfo visible, also one Lean backtracked over"
 [[fault]]
 id = "tr4a-insert-not-the-kept"
 file = "src/bridge/session.fs"
-old = ''': ks-insert ( kenv val kind -- kenv' ) cinfo-new dup inc dup kept! environment-add ;'''
-new = ''': ks-insert ( kenv val kind -- kenv' ) 2dup cinfo-new kept! cinfo-new environment-add ;'''
+old = ''': ks-insert ( kenv cinfo -- kenv' ) counted dup inc dup kept! environment-add ;'''
+new = ''': ks-insert ( kenv cinfo -- kenv' ) dup cinfo-val counted over cinfo-kind cinfo-new kept! counted environment-add ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "Lean's map given another ConstantInfo than the one the session keeps as checked"
 
@@ -186,8 +186,8 @@ reason = "a constant LeanForth's kernel never checked (from an .olean or added w
 [[fault]]
 id = "tr4a-add-declared-ignored"
 file = "src/bridge/add-decl.fs"
-old = '''  kd kd-name @ find+ if kenv+ kd kd-name @ counted kexc-declared else 0 then ;'''
-new = '''  0 ;'''
+old = ''': taken ( name -- exc | 0 ) dup find+ 0= if drop 0 exit then declared-exc ;'''
+new = ''': taken ( name -- exc | 0 ) drop 0 ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a name already declared added again"
 
@@ -226,8 +226,8 @@ reason = "a cancelled elaboration's declaration checked and added"
 [[fault]]
 id = "tr4a-add-refused-inserted"
 file = "src/bridge/add-decl.fs"
-old = '''  over swap kd kd-visible @ -rot ks-run dup ok? if drop accepted exit then refusal ;'''
-new = '''  over swap kd kd-visible @ -rot ks-run drop accepted ;'''
+old = ''': judged ( outcome -- r flag ) dup ok? if drop accepted else outcome-exc failed then ;'''
+new = ''': judged ( outcome -- r flag ) drop accepted ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a declaration the kernel refused inserted into Lean's map"
 
@@ -242,8 +242,8 @@ reason = "a declaration added without LeanForth's kernel check"
 [[fault]]
 id = "tr4a-add-deep-swallowed"
 file = "src/bridge/add-decl.fs"
-old = '''  dup deep? 0= if throw then drop give-back kexc-deep false ;'''
-new = '''  drop give-back kexc-deep false ;'''
+old = '''  dup deep? 0= if throw then drop kexc-deep failed ;'''
+new = '''  drop kexc-deep failed ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "every THROW (the runtime's out-of-memory panic too) reported as deep recursion"
 
@@ -496,23 +496,23 @@ reason = "every definition's hints written opaque"
 [[fault]]
 id = "tr4a-writer-mutual-skipped"
 file = "src/bridge/export.fs"
-old = '''  kind-mutual = if decl-defs ['] defn, list-each else drop no-record drop then ;'''
-new = '''  kind-mutual = if drop else drop no-record drop then ;'''
-test = "$GFORTH tests/bridge/add-decl.fs"
-reason = "a mutual block's definitions not written"
+old = '''  dup info-induct info-rec 1+ within if member, else other, then ;'''
+new = '''  dup info-induct info-rec 1+ within if 2drop else other, then ;'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "an inductive block's members not written"
 
 [[fault]]
 id = "tr4a-writer-cinfo-as-axiom"
 file = "src/bridge/export.fs"
-old = '''  dup obj-tag dup simple-kind? if swap 0 ctor-get swap bx-val exit then'''
-new = '''  dup obj-tag dup simple-kind? if swap 0 ctor-get swap drop kind-axiom bx-val exit then'''
+old = '''  dup simple-kind? if bx-val else xt execute then ;'''
+new = '''  dup simple-kind? if drop kind-axiom bx-val else xt execute then ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "every visible ConstantInfo written as an axiom"
 
 [[fault]]
 id = "tr4a-verdict-culprit-unnamed"
 file = "src/bridge/add-decl.fs"
-old = ''': unowned ( outcome -- exc ) culprit dup 0< if drop no-verdict else seen-exc then ;'''
+old = ''': unowned ( outcome -- exc ) culprit ?dup 0= if no-verdict exit then seen-exc ;'''
 new = ''': unowned ( outcome -- exc ) no-verdict ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "L2: a visible constant's failed re-check not named"
@@ -520,8 +520,8 @@ reason = "L2: a visible constant's failed re-check not named"
 [[fault]]
 id = "tr4a-verdict-stale-unsought"
 file = "src/bridge/add-decl.fs"
-old = '''  dup array-size ks-slot tuck u> if nip exit then drop ['] out-of-view? array-index ;'''
-new = '''  dup array-size ks-slot tuck u> if nip exit then 2drop -1 ;'''
+old = '''  kd kd-visible @ ['] out-of-view? array-index dup 0< if drop 0 else run@ then ;'''
+new = '''  0 ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "L2: a stage refused before its slots: the constant out of view not sought"
 

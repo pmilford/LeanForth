@@ -111,7 +111,10 @@ lf-rt set-current
 \ A cell of a record that holds an object, 0 for none: its object let go; x pushed on the
 \ Array it holds (x consumed).
 : held-go ( a-addr -- ) dup @ ?dup if dec then 0 swap ! ;
-: held+ ( x a-addr -- ) dup >r @ swap array-push r> ! ;
+: held+ ( x a-addr -- ) {: a :} a @ swap array-push a ! ;
+\ Every cell of a range (BOUNDS' order): its object let go; a new empty Array put there.
+: held-all-go ( end start -- ) ?do i held-go cell +loop ;
+: held-all-new ( end start -- ) 2dup held-all-go ?do mk-empty-array i ! cell +loop ;
 \ lean_array_pop: the last element counted down; an empty array unchanged.
 : array-pop ( a -- r )
   ensure-exclusive-array dup array-size if -1 over array-m-size +!

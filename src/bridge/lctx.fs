@@ -18,7 +18,7 @@
 \
 \ Words (lf-bridge):
 \   lx-start lx-free ( -- )         a new build; everything kept let go
-\   lx-keep ( x -- x )                 x (owned) kept, now borrowed
+\   lx-keep ( x -- x )              x (owned) kept, now borrowed
 \   locals# ( -- i )                locals so far: the next one's number
 \   local ( i -- fvar )   local-name local-type ( i -- x )   local-info ( i -- u8 )
 \   local+ ( name type info -- )    a new local
@@ -52,8 +52,8 @@ end-structure
 /lx context-record: lx
 : lx-cells ( -- end start ) lx /lx bounds ;
 lf-bridge set-current
-: lx-free ( -- ) lx-cells ?do i held-go cell +loop ;
-: lx-start ( -- ) lx-free lx-cells ?do mk-empty-array i ! cell +loop ;
+: lx-free ( -- ) lx-cells held-all-go ;
+: lx-start ( -- ) lx-cells held-all-new ;
 ' lx-free context-teardown
 : lx-keep ( x -- x ) dup lx lx-kept held+ ;
 : locals# ( -- i ) lx lx-fvars @ array-size ;
