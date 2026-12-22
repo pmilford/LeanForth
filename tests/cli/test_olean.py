@@ -213,7 +213,7 @@ class Olean(unittest.TestCase):
         self.assertEqual(r.returncode, 4, r.stdout + r.stderr)
         self.assertEqual([line.split(": ")[1] for line in r.stdout.splitlines()
                           if line.startswith("refused: ")],
-                         ["strayCtor", "strayRec", "noBlock", "noType", "useStray", "lost"])
+                         ["useStray", "strayCtor", "strayRec", "noBlock", "noType", "lost"])
         self.assertIn("\n5 constants of 1 modules accepted in one session, 6 refused; ", r.stdout)
 
     def test_session_of_made_modules(self):

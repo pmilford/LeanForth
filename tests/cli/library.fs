@@ -35,7 +35,7 @@ T{ s" SmallBoth" small s" refused: bad: rejected (" out? s\" (it rests on bad)\n
    s" 6 constants of 2 modules accepted in one session, 2 refused; 6 NOT PROVED" out?
    s" ; 1 theorems in two modules" out? -> 1 true true true true }T
 \ A constant that its type's block does not have was never given to the kernel: refused, as
-\ without --session; so is what rests on it. What the kernel accepted is counted, no more.
+\ without --session; so is what rests on it, though it is met first. What the kernel accepted is counted, no more.
 T{ s" SmallStray" small
    s" refused: strayCtor: the constant 'strayCtor' was not written" out?
    s" refused: strayRec: the constant 'strayRec' was not written" out?
@@ -121,20 +121,21 @@ variable trick-told
 T{ false trick-told ! s" SmallUnsafe" s" tests/bridge/fixtures" ' trick-watch lib-run trick-told @
    lib-free -> outcome-ok false }T
 \ A constant whose mark says it was met, though it was never given to the kernel (no module
-\ does this): refused, not told as accepted. One whose mark says it was written (as cl-hold
-\ says it of a caller's own): told so, but not counted, and the command says so and fails.
-: n-marked ( mark -- ) s" n" dotted tuck library-finds mark! dec ;
-: spoiling ( name flag mark -- ) >r note r> told @ 3 = if n-marked else drop then ;
-: met-n ( name flag -- ) 1 spoiling ;
-: held-n ( name flag -- ) 2 spoiling ;
+\ does this): refused, not told as accepted. One whose mark says it was written (the
+\ closure's own mark and count): told so, but not counted, and the command says so and fails.
+: on-n ( xt -- ) s" n" dotted tuck library-finds swap execute dec ;   \ xt ( cinfo -- )
+: spoiling ( name flag xt -- ) >r note r> told @ 3 = if on-n else drop then ;
+: met-n ( name flag -- ) ['] met! spoiling ;
+: held-n ( name flag -- ) ['] written! spoiling ;
 T{ ' met-n run-with told @ refused# @ ks-accepted# lib-unchecked# lib-free
    -> outcome-ok 4 1 4 0 }T
 T{ ' held-n run-with told @ refused# @ ks-accepted# lib-unchecked# lib-free
    -> outcome-ok 5 0 4 1 }T
 : held-run ( -- ) ls-begun ['] held-n run-with ls-ended lib-free ;
 T{ 0 cli-worst ! ' held-run >string-execute printed 2! cli-worst @
+   s\" \n4 constants of 1 modules accepted" out?
    s" PARTIAL: ended early; not checked: 1 constants of the modules read" out?
-   -> exit-undecided true }T
+   -> exit-undecided true true }T
 \ Each request for memory refused in turn: a run that ends told as many accepted as the
 \ kernel accepted, and accounts for all five; ok only when none was left unchecked. (The
 \ runtime's own refusals throw, as Lean's do.) A session that does not open refuses no

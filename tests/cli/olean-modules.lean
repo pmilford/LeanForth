@@ -67,8 +67,8 @@ def small (dir : System.FilePath) : IO Unit := do
     name := `lost, levelParams := [], type := prop, numParams := 0, numIndices := 0,
     all := [``True], ctors := [], numNested := 0, isRec := false, isUnsafe := false,
     isReflexive := false }
-  save `SmallStray (block ++ #[ax `P prop, ctor `strayCtor ``True, recursor `strayRec [``True],
-    recursor `noBlock [], ctor `noType `Missing, thm `useStray `P `strayCtor,
+  save `SmallStray (block ++ #[ax `P prop, thm `useStray `P `strayCtor, ctor `strayCtor ``True,
+    recursor `strayRec [``True], recursor `noBlock [], ctor `noType `Missing,
     thm `right ``True ``True.intro, lost]) #[]
 
 def main (args : List String) : IO Unit := do
