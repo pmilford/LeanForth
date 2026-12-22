@@ -44,6 +44,7 @@
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ../lib/lib.fs
+require ../lib/bits.fs
 require ../lib/decimal.fs
 require ../lib/slab.fs
 require ../lib/texts.fs
@@ -485,7 +486,7 @@ defer cv-named-call ( head -- )
   [char] { cv-marked? if cv-bound-op true exit then false ;
 : cv-op ( stx c-addr u -- stx )
   over c@ decimal-digit? if cv-child-op exit then cv-marked-op 0= if cv-word then ;
-: cv-written? ( i -- flag ) cv cv-seen @ swap rshift 1 and ;
+: cv-written? ( i -- flag ) cv cv-seen @ swap mask-bit? ;
 : cv-left ( child -- ) \ a child no text named: a token, or absent
   dup cv-atom? over cv-absent? or
   if drop else c" a part the row does not write" cv-stop then ;

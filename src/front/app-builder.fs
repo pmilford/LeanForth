@@ -166,6 +166,7 @@
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ../lib/lib.fs
+require ../lib/bits.fs
 require ../lib/slab.fs
 require ../lib/runs.fs
 require ../lib/bounds.fs
@@ -423,7 +424,7 @@ end-structure
 : abm-kind ( pi -- kind ) abm abm-d lf-walk-kind ;
 \ mkAppOptMAux (370): some x, which plain isDefEq must fit; none, a new
 \ metavariable, synthetic for an instance binder.
-: abo-some? ( -- flag ) abm abm-mask @ abm abm-i @ rshift 1 and ;
+: abo-some? ( -- flag ) abm abm-mask @ abm abm-i @ mask-bit? ;
 : abo-some ( pi -- )
   dup lf-term-first@ abm-x lf-infer! lf-defeq! 0= if lf-reject then abm-x abm-enter ;
 : abo-entry ( pi -- )

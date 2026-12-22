@@ -97,7 +97,7 @@ reason = "S3a C1: synthInstance's none taken for an instance (-1), never Lean's 
 [[fault]]
 id = "s3a-opt-m-some-ignored"
 file = "src/front/app-builder.fs"
-old = ''': abo-some? ( -- flag ) abm abm-mask @ abm abm-i @ rshift 1 and ;'''
+old = ''': abo-some? ( -- flag ) abm abm-mask @ abm abm-i @ mask-bit? ;'''
 new = ''': abo-some? ( -- flag ) false ;'''
 test = "$GFORTH tests/front/tactic-lib.fs"
 reason = "S3a C1: mkAppOptM takes every entry for none, so its given arguments are new metavariables"

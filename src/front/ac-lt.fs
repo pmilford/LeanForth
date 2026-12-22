@@ -148,14 +148,13 @@ defer al-lt ( a b -- flag )
   over lf-closed! 0= if 2drop 0 exit then
   2dup al-masks memo@ if nip nip else al-kept then ;
 : al-spine-mask ( a -- a mask n ) dup lf-meta-head-args 2dup 2>r al-instances 2r> nip ;
-: al-skip? ( mask i -- flag ) mask-bit? ;
 : al-masked ( a b -- a b mask n ) swap al-spine-mask 2>r swap 2r> ;
 
 \ ---- ltApp: heads, the number of arguments, then each argument pair.
 : al-arg-at ( a b i -- a b n )
   >r 2dup r@ lf-meta-app-arg swap r> lf-meta-app-arg swap al-cmp ;
 : al-arg ( a b mask i -- a b mask n )
-  2dup al-skip? if drop 0 exit then swap >r al-arg-at r> swap ;
+  2dup mask-bit? if drop 0 exit then swap >r al-arg-at r> swap ;
 : al-args ( a b mask n -- flag )
   0 ?do i al-arg ?dup if nip nip nip 0> unloop exit then loop drop 2drop false ;
 : al-heads ( a b -- n ) lf-meta-head swap lf-meta-head swap al-cmp ;
@@ -219,7 +218,7 @@ constant al-weights
 \ ---- allChildrenLt: every child of a below b, instance arguments skipped.
 : al-under ( a b i -- a b flag ) >r 2dup swap r> lf-meta-app-arg swap al-lt ;
 : al-below? ( a b mask i -- a b mask flag )
-  2dup al-skip? if drop true exit then swap >r al-under r> swap ;
+  2dup mask-bit? if drop true exit then swap >r al-under r> swap ;
 : al-args-below ( a b mask n -- flag )
   0 ?do i al-below? 0= if drop 2drop false unloop exit then loop drop 2drop true ;
 : al-app-below ( a b -- flag ) al-masked al-args-below ;

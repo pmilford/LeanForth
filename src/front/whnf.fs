@@ -129,6 +129,7 @@
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ../lib/lib.fs
+require ../lib/bits.fs
 require ../lib/find.fs
 require ../core/terms.fs
 require ../core/local-context.fs
@@ -468,7 +469,7 @@ wc-smatch-kind 1+ constant wc-srec-kind
 \ all, default and none: whnfMatcher's plain whnf (a bit per mode).
 1 lf-tr-all lshift 1 lf-tr-default lshift or
 1 lf-tr-none lshift or constant wc-plain-modes
-: wc-plain-mode? ( -- flag ) 1 lf-defeq-mode lshift wc-plain-modes and 0<> ;
+: wc-plain-mode? ( -- flag ) wc-plain-modes lf-defeq-mode mask-bit? ;
 \ whnfMatcher's predicate for the part just framed (wc-frame keeps the
 \ flags it gives back).
 : wc-at-matcher ( -- )

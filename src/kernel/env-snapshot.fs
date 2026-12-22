@@ -186,7 +186,7 @@ variable snap-stale-allowed  false snap-stale-allowed !
   2dup ['] snap-sizes snap-cell >r ['] snap-blocks snap-cell r> rot swap ! ! ;
 : snap-own ( i snap -- ) swap tier-sections# - 1 swap lshift swap snap-owned dup @ rot or
   swap ! ;
-: snap-owns? ( k snap -- flag ) snap-owned @ 1 rot lshift and 0<> ;
+: snap-owns? ( k snap -- flag ) snap-owned @ swap mask-bit? ;
 \ A refusal's reason, the first only (the tier's own, when it refused).
 : snap-note ( c-addr d snap -- ) dup snap-why @ if drop 2drop exit then tuck snap-at !
   snap-why ! ;

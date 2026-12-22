@@ -59,6 +59,7 @@
 \ Printing state is log-view.fs's.
 
 require ../lib/bounds.fs
+require ../lib/bits.fs
 require ./log-view.fs
 require ./log-check.fs
 require ./statement-forms.fs
@@ -572,7 +573,7 @@ lf-walk-room context-walk: lf-ol-premises
 
 \ The footer: what is checked and what is template.
 : lf-ol-templates ( -- )
-  true lf-tpl-count 0 ?do 1 i lshift 0 lf-olr-templates lf-ol-field @ and
+  true lf-tpl-count 0 ?do 0 lf-olr-templates lf-ol-field @ i mask-bit?
     if dup 0= if s" , " lf-lv-put then drop false i lf-tpl-name lf-lv-put then loop drop ;
 \ In LaTeX style the table ends and the footer is a small paragraph.
 : lf-ol-table-end ( -- ) s\" \\end{tabular}}\n" lf-lv-out ;

@@ -12,8 +12,8 @@ reason = "ltPair (ACLt.lean): the second pair by le, not lt, so two binders whos
 [[fault]]
 id = "p4-instance-kept"
 file = "src/front/ac-lt.fs"
-old = ''': al-skip? ( mask i -- flag ) mask-bit? ;'''
-new = ''': al-skip? ( mask i -- flag ) 2drop false ;'''
+old = '''  2dup mask-bit? if drop 0 exit then'''
+new = '''  false if drop 0 exit then'''
 test = "$GFORTH tests/front/ac-lt.fs"
 reason = "ltApp and allChildrenLt (ACLt.lean): an instance-implicit argument compared (issue #972), so sums differing only in their instance are ordered"
 
