@@ -256,8 +256,45 @@ sweep-bad @ 0= s" a refused allocation gives full, the session as before" must
 sweep-fulls @ 0> s" the sweep refused some allocation before the checks" must
 .( heap sweep of kss-add: ) sweep-k @ . .( runs, ) sweep-fulls @ . .( refused before the checks) cr
 
+\ ---- A set grown by the last step (kss-set-grow): slots 6 c, 7 t, 8 u, 9 wrong.
+fresh-session
+0 value g   0 value h
+T{ 0 0 0 kss-set swap to g -> outcome-ok }T
+T{ s" c1" g add -> 6 1 outcome-ok }T
+\ No slot, one more than there are, one of the base, one past the last: the set as it was.
+T{ g 6 0 kss-set-grow -> g outcome-invalid }T
+T{ g 6 2 kss-set-grow -> g outcome-invalid }T
+T{ g 5 1 kss-set-grow -> g outcome-invalid }T
+T{ g 7 1 kss-set-grow g -1 2 kss-set-grow -> g outcome-invalid g outcome-invalid }T
+T{ g 6 1 kss-set-grow swap to h -> outcome-ok }T
+T{ h g <> g kss-admitted 6 h kss-admitted lf-vset-has? -> true 0 true }T
+\ Its old number, 0 and one never given: no set.
+T{ g 6 1 kss-set-grow 0 6 1 kss-set-grow -> g outcome-invalid 0 outcome-invalid }T
+T{ s" t" h add h 7 1 kss-set-grow swap to h -> 7 1 outcome-ok outcome-ok }T
+T{ s" u" h add -> 8 1 outcome-ok }T
+\ A slot below one the set was made over: refused, though it would pass the rules.
+T{ 6 1 slots! 0 kss-set swap to g -> outcome-ok }T
+T{ g 7 1 kss-set-grow -> g outcome-invalid }T
+T{ 7 6 2 slots! 0 kss-set nip -> outcome-ok }T
+\ Rule (iv): u without t. The set was over 8 slots before u; now it is made so again.
+8 g kss-admitted lf-vset-length !
+T{ g 8 1 kss-set-grow g kss-admitted dup lf-vset-length @ 8 rot lf-vset-has?
+   -> g outcome-invalid 8 false }T
+T{ h 8 1 kss-set-grow swap to h -> outcome-ok }T
+T{ s" wrong" h add h 9 1 kss-set-grow -> 9 1 outcome-rejected h outcome-invalid }T
+\ Rule (i): a second c, right on its own branch.
+T{ s" c2" 0 0 0 kss-set drop add nip nip h 10 1 kss-set-grow -> outcome-ok h outcome-invalid }T
+\ The bits move to a larger block and stay; refused by the heap, the set is as it was.
+: bits@ ( set -- x ) kss-admitted lf-vset-bits @ @ ;
+0 h kss-admitted kss-set-room !
+T{ h bits@ 1 heap-refusals ! h 10 1 kss-set-grow 0 heap-refusals ! h bits@ 3 pick =
+   -> h bits@ h outcome-full true }T
+: roomy ( set -- x ) kss-admitted dup 5 kss-widened drop kss-set-room @ ;
+T{ h bits@ 1 h kss-admitted kss-set-room ! h roomy h bits@ 2 pick = -> h bits@ 5 true }T
+
 kss-close
 T{ kss-ready? -> false }T
+T{ 1 6 1 kss-set-grow -> 1 outcome-invalid }T
 base-stage stage-free
 
 failures @ 0= [if] ." env-session: all passed" cr [else] ." env-session: FAILURES" cr 1 (bye) [then]

@@ -520,3 +520,55 @@ old = '''  dup ok? if drop unit-verdict else nip nip with-reason then ;'''
 new = '''  dup ok? if drop unit-verdict else nip nip then ;'''
 test = "$GFORTH tests/bridge/session.fs"
 reason = "an import refused for want of expression numbers is said to have run out of memory"
+
+# ---- ADR 0025's kss-set-grow.
+
+[[fault]]
+id = "trlib1-grow-in-the-middle"
+file = "src/kernel/env-session.fs"
+old = '''  f v lf-vset-length @ u< if false exit then
+'''
+new = ''''''
+test = "$GFORTH tests/core/env-session.fs"
+reason = "a set takes a slot below others it has, whose lookups are not asked again"
+
+[[fault]]
+id = "trlib1-grow-without-the-rules"
+file = "src/kernel/env-session.fs"
+old = '''if v f kss-rules else outcome-invalid then ;'''
+new = '''if outcome-ok else outcome-invalid then ;'''
+test = "$GFORTH tests/core/session-sets.fs"
+reason = "a grown set is not asked the rules: two slots of one name (B1)"
+
+[[fault]]
+id = "trlib1-grow-asks-one-slot-less"
+file = "src/kernel/env-session.fs"
+old = '''if v f kss-rules else'''
+new = '''if v f 1+ kss-rules else'''
+test = "$GFORTH tests/core/env-session.fs"
+reason = "the first of the new slots is not asked the rules"
+
+[[fault]]
+id = "trlib1-grow-keeps-a-refused-slot"
+file = "src/kernel/env-session.fs"
+old = '''dup ok? if nip v kss-numbered else swap v swap kss-shortened then ;'''
+new = '''dup ok? if nip v kss-numbered else nip then ;'''
+test = "$GFORTH tests/core/env-session.fs"
+reason = "a refused slot stays in the set"
+
+[[fault]]
+id = "trlib1-grow-keeps-its-number"
+file = "src/kernel/env-session.fs"
+old = '''dup ok? if nip v kss-numbered else'''
+new = '''dup ok? if nip else'''
+test = "$GFORTH tests/core/env-session.fs"
+reason = "the number of the set before it grew still names it"
+
+[[fault]]
+id = "trlib1-grow-loses-bits"
+file = "src/kernel/env-session.fs"
+old = '''  v lf-vset-bits @ v kss-set-wider @ v kss-set-room @ cells move
+'''
+new = ''''''
+test = "$GFORTH tests/core/env-session.fs"
+reason = "the slots of a set are lost when its bits move"

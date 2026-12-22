@@ -146,11 +146,11 @@ lf-bridge-private set-current
 : picked-set ( pick last -- set outcome )
   {: last :} pick-each ks ks-picked slab-data last @ kss-set
   dup ok? if last @ kss-set-free over last ! then ;
-\ The step whose lines xt ( -- outcome ) writes, checked over the slots pick is true of;
-\ last: the cell of the last such set.
-: (stepped) ( xt pick last -- first n outcome )
-  ['] picked-set step-set step-in ok-then? if kss-add else nip -1 0 rot then ;
-: stepped ( xt pick last -- first n outcome )
+\ The step whose lines xt ( -- outcome ) writes, checked over a set:
+\ made ( -- set outcome ) makes that set.
+: (stepped) ( xt made -- first n outcome )
+  step-set step-in ok-then? if kss-add else nip -1 0 rot then ;
+: stepped ( xt made -- first n outcome )
   1 ks ks-steps +!  ['] (stepped) step-write step-in ;
 : step-line ( c-addr u -- outcome ) kss-session-stage stage-line ;
 : step-start ( -- )
@@ -187,11 +187,20 @@ lf-bridge-private set-current
   s"  LeanForth's kernel numbers in one run" msg+ ;
 : with-reason ( outcome -- outcome )
   lf-diag-code@ lf-diag-session-room = if roomless-reason over cl-refuse then ;
+\ The library's set holds every library slot: made once, then grown by each step whose
+\ slots got an owner. One that cannot grow is let go, and the next step makes it anew.
+: library-set ( -- set outcome )
+  ks ks-library-set @ ?dup if outcome-ok exit then
+  ['] ks-library? ks ks-library-set picked-set ;
+: (library-set+) ( first n -- )
+  ks ks-library-set @ -rot kss-set-grow
+  ok? 0= if kss-set-free 0 then ks ks-library-set ! ;
+: library-set+ ( first n -- ) ['] (library-set+) step-set step-in ;
 : library-step ( i*x n xt -- outcome )
   dup ['] bx-quot = if 2drop drop no-quot exit then
   ks ks-xt ! args! library-fuel lf-check-budget lf-diag-clear
-  ['] unit-lines ['] ks-library? ks ks-library-set stepped one-line
-  dup ok? if drop unit-verdict else nip nip with-reason then ;
+  ['] unit-lines ['] library-set stepped one-line
+  dup ok? if drop 2dup unit-verdict dup ok? if -rot library-set+ else nip nip then else nip nip with-reason then ;
 
 \ ---- The closure's other hooks, over the Environment of the call.
 : kenv-finds ( name -- cinfo | 0 )
@@ -329,9 +338,10 @@ lf-bridge-private set-current
   {: first n outcome :} n if first else -1 then ks ks-last !
   first n outcome passed? 0= if outcome exit then
   n as-written? if outcome exit then ks-unjudged outcome-invalid ;
+: user-set ( -- set outcome ) ['] visible? ks ks-user-set picked-set ;
 : run ( cinfos fuel mutual? -- outcome )
   ks ks-mutual ! lf-check-budget ks ks-cinfos ! -1 ks ks-last ! ks-unjudged
-  lf-diag-clear ['] cinfo-lines ['] visible? ks ks-user-set stepped own-verdict ;
+  lf-diag-clear ['] cinfo-lines ['] user-set stepped own-verdict ;
 lf-bridge set-current
 : ks-run ( cinfos fuel -- outcome ) false run ;
 : ks-run-mutual ( cinfos fuel -- outcome ) true run ;
