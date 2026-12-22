@@ -328,6 +328,72 @@ T{ snap-file -1 hs snap-open hs firsts-placed -> outcome-ok outcome-ok }T  hs-do
 T{ snap-file -1 hs-sha hs-firsts hs snap-layer-open s" base snapshot of the layer" why?
    -> outcome-invalid true }T  hs-done
 T{ s" /nonexistent/leanforth.lfsnap" -1 hs snap-open -> outcome-invalid }T  hs snap-free
+
+\ ---- Snapshots made by hand of relaxed declarations (ADR 0023 R13). A file
+\ has no place for a mark or a group, so an honest one of them holds
+\ skipped slots; these are saved from a run whose input was changed after
+\ it was read, so that the file says accepted of what its own declarations
+\ say is unsafe or partial. Each load is refused, nothing is accepted.
+: nth-last ( k -- d ) lf-input-count swap - ;
+: slot-out ( d -- outcome ) lf-env-outcome ;
+: file-read ( c-addr u -- ) 20000000 ck-start false ck-load ok? s" hostile load" must ;
+\ The input's group records gone, and the stage's marks, which the reader
+\ of a file refuses (below).
+: unmarked ( d -- )
+  ck-stage staged-at staged-head dup u32@ 3 group-shift lshift invert and swap u32! ;
+: input-ungrouped ( -- )
+  lf-input-count 0 ?do i lf-input-decl dup lf-idecl-group if 0 over lf-idecl-block ! then drop loop ;
+: ungrouped ( -- ) ck-stage stage-decls 0 ?do i unmarked loop input-ungrouped ;
+: made-safe ( d -- ) lf-safety-safe swap lf-input-decl lf-idecl-safety ! ;
+: made-axiom ( d -- )
+  dup made-safe lf-input-decl lf-kind-axiom over lf-idecl-kind ! -1 swap lf-idecl-value ! ;
+: hostile-saved ( -- )
+  ck-check snap-file s" {}" ck-snapshot-save ok? s" hostile save" must ck-release ;
+\ Load it, its slots changed by xt, and publish them.
+: hostile-run ( xt -- )
+  20000000 ck-start snap-file -1 ck-snapshot-load ok? s" hostile snapshot load" must
+  execute ck-check lf-env-view drop ;
+: slot-says ( outcome marks d -- )
+  ck-snap snap-slot tuck sl-marks swap fld! sl-outcome swap fld! ;
+: as-saved ( -- ) ;
+: none-accepted? ( n -- flag ) true swap 1+ 1 ?do i nth-last slot-out ok? 0= and loop ;
+\ unsafe-chain's own five: u, v and w unsafe, two theorems that rest on them.
+: chain-saved ( -- )
+  s" tests/core/relaxed/unsafe-chain.ndjson" file-read ungrouped
+  5 nth-last made-axiom 4 nth-last made-safe 3 nth-last made-safe hostile-saved ;
+\ A file whose declarations still carry the group mark is not read.
+: marks-kept ( -- outcome )
+  s" tests/core/relaxed/unsafe-chain.ndjson" file-read input-ungrouped hostile-saved
+  20000000 ck-start snap-file -1 ck-snapshot-load ck-release ;
+T{ marks-kept -> outcome-invalid }T
+chain-saved
+' as-saved hostile-run
+T{ ck-outcome ok? 5 none-accepted? ck-snap snap-at @ lf-input-count - -> false true -5 }T
+T{ 5 nth-last lf-env-relaxed 5 nth-last lf-input-decl lf-idecl-safety @ -> 0 lf-safety-unsafe }T
+ck-release
+\ The unsafe ones skipped, as an honest file says; the theorems accepted.
+: slot-bare ( d -- )   \ no dependency, no axiom, as a skipped slot keeps
+  ck-snap snap-slot 0 sl-deps 2 pick fld! 0 sl-axioms rot fld! ;
+: chain-skipped ( -- )
+  6 3 do outcome-rejected mark-skipped i nth-last slot-says i nth-last slot-bare loop ;
+\ The slot, counted from the last, the load was refused at.
+: refused-at ( -- k ) lf-input-count ck-snap snap-at @ - ;
+' chain-skipped hostile-run
+T{ ck-outcome ok? 5 none-accepted? refused-at -> false true 2 }T
+ck-release
+\ partial-two's own: even and odd, a group. Honest first: all skipped.
+s" tests/core/relaxed/partial-two.ndjson" file-read ungrouped hostile-saved
+' as-saved hostile-run
+T{ ck-outcome 4 none-accepted? 4 nth-last lf-env-skipped? -> outcome-ok true true }T
+ck-release
+: half-accepted ( -- ) outcome-ok 0 4 nth-last slot-says ;
+: both-accepted ( -- ) half-accepted outcome-ok mark-with 3 nth-last slot-says ;
+' half-accepted hostile-run
+T{ ck-outcome ok? 4 none-accepted? refused-at -> false true 4 }T
+ck-release
+' both-accepted hostile-run
+T{ ck-outcome ok? 4 none-accepted? refused-at -> false true 4 }T
+ck-release
 T{ depth -> 0 }T
 snap-file delete-file drop
 \ The writer's site texts (review of cleanup-families-2, M2): a site seen

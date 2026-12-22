@@ -32,6 +32,7 @@ variable env
 create path-buf 128 allot
 : file! ( c-addr u -- ) path-buf swap 2dup path 2! move ;
 : must ( flag -- ) 0= abort" check-mutual: refused" ;
+: must-ok ( outcome -- ) ok? must ;
 : loaded ( -- outcome ) 12 cs stage-init ok? must path 2@ cs stage-load-unchecked ;
 : fed ( -- outcome ) loaded dup ok? if drop cs cf lf-feed then ;
 : unread ( -- ) lf-name-detach cs stage-free ;
@@ -127,6 +128,14 @@ T{ ' loose-claim t by part -> outcome-invalid 0 lf-diag-recheck 6 }T
   lf-safety-unsafe forced u lf-input-name lf-env-lookup-pass 2drop lf-safety-safe forced claim ;
 T{ ' aside t 1+ by part -> outcome-invalid 0 lf-diag-recheck 6 }T
 closed
+\ The same through the other lookup that answers aside (lf-env-find).
+: aside-find ( -- )
+  lf-safety-unsafe forced u lf-input-name lf-env-limit lf-env-find 2drop
+  lf-safety-safe forced claim ;
+s" tests/core/relaxed/unsafe-chain.ndjson" opened
+t check-to
+T{ ' aside-find t by part -> outcome-invalid 0 lf-diag-recheck 6 }T
+closed
 \ A declaration whose dependency is relaxed: refused as no usable one.
 s" tests/core/relaxed/unsafe-chain.ndjson" opened
 t check-to
@@ -163,6 +172,41 @@ T{ -1 ' lf-idecl-value lied -> true }T
 : twin ( -- flag )   \ the second member of the first's name (review L4)
   two even lf-input-name odd lf-idecl-name ! ['] both even by drop closed outcome-invalid = ;
 T{ twin -> true }T
+
+\ Both safe: a group of safe ones, however alike, has no mark to get and
+\ must not be accepted (review M1).
+: all-safe ( -- outcome class class )
+  two lf-safety-safe even lf-input-decl lf-idecl-safety !
+  lf-safety-safe odd lf-idecl-safety !  ['] both even by 1 own class closed ;
+T{ all-safe -> outcome-invalid 0 0 }T
+\ Claimed from its second member, the record saying one.
+: from-second ( -- outcome class code part )
+  two 1 even lf-input-decl lf-idecl-header lf-grp-members cells + !
+  ['] one-of 1 own by part closed ;
+T{ from-second -> outcome-invalid 0 lf-diag-recheck 5 }T
+\ Members with other universe parameters, which the check would refuse.
+: levels-lied ( -- outcome class code part )
+  s" tests/core/relaxed/group-params.ndjson" opened even check-to
+  ['] both even by part closed ;
+T{ levels-lied -> outcome-invalid 0 lf-diag-recheck 5 }T
+\ A group said to be rejected by B3 alone, which only a block can be.
+: added ( -- ) 2 lf-env-span! true lf-env-added! outcome-rejected lf-env-finish ;
+: group-added ( -- outcome class code part ) two ['] added even by part closed ;
+T{ group-added -> outcome-invalid 0 lf-diag-recheck 5 }T
+\ A block's member marked unsafe: no block is relaxed (R1); as it is, the
+\ same claim passes.
+: block-as ( safety -- outcome class )
+  s" tests/core/relaxed/unsafe-self.ndjson" opened
+  0 lf-input-decl lf-idecl-safety ! ['] both 0 by closed ;
+T{ lf-safety-safe block-as lf-safety-unsafe block-as -> outcome-ok 0 outcome-invalid 0 }T
+
+\ The check's own four rules, each with Lean's reason (the publisher after
+\ it would only call the claim invalid).
+: ruled ( c-addr u -- outcome class code ) opened 0 own check-to 0 own checked lf-diag-code@ closed ;
+T{ s" tests/core/relaxed/group-safe.ndjson" ruled -> outcome-rejected 0 lf-diag-group-safe }T
+T{ s" tests/core/relaxed/group-mixed.ndjson" ruled -> outcome-rejected 0 lf-diag-group-mixed }T
+T{ s" tests/core/relaxed/group-params.ndjson" ruled -> outcome-rejected 0 lf-diag-group-params }T
+T{ s" tests/core/relaxed/group-twice.ndjson" ruled -> outcome-rejected 0 lf-diag-group-twice }T
 
 \ ---- Records that are no group: invalid by the check itself, nothing marked.
 : group-head ( -- addr ) even lf-input-decl lf-idecl-header ;
@@ -217,6 +261,16 @@ T{ by-memory passed @ wrong @ stopped @ 5 > -> 1 0 true }T
   tally0 0 begin two dup lf-check-budget marked-check ['] is-spent? tally closed
     1+ passed @ until drop ;
 T{ by-fuel passed @ wrong @ stopped @ 20 > -> 1 0 true }T
+\ The members share one budget: what the first's type left is what the
+\ second begins with, and less than was given.
+variable fuel-given  variable fuel-left
+: heads ( -- )
+  lf-check-restart must-ok 2 lf-env-span! lf-check-left @ fuel-given !
+  0 lf-mut-head must-ok lf-check-left @ fuel-left !
+  lf-minfer-fuel @ fuel-left @ = fuel-left @ fuel-given @ < and
+  if outcome-ok else outcome-invalid then lf-env-finish ;
+: shared ( -- outcome class ) two ['] heads even by closed ;
+T{ shared -> outcome-rejected lf-safety-partial }T
 \ The slabs a check of a group grows, given back before each run: a warm
 \ context allocates nothing.
 : anew ( slab -- )
