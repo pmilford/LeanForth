@@ -186,6 +186,10 @@ T{ 'hidT'-other other-meant? -> outcome-ok 2 true 0 }T
 real-hidT as-hidT  s" t" by-hidT adds  env @ ks ks-kenv !
 T{ s" gone" nm met-mine?  s" gone" nm meant nmap@  s" A" nm met-mine?  ends  s" A" nm as-met?
    s" hidA" nm as-met? -> false false false outcome-ok true false }T
+\ The constant noted is held, so that no address comes to mean another; recheck-free lets go.
+: met-held ( -- u1 u2 )   \ whether the test alone holds it: while noted, and let go of
+  hidA {: c :}  c s" held" nm met+  c is-exclusive  recheck-free  c is-exclusive  c dec ;
+T{ met-held -> 0 1 }T
 \ A name that Lean went back over and the file then gave to another constant is the file's.
 real-hidT as-hidT  env @ ref  s" h" type0 prop 1 def adds  s" v" type0 s" h" cst 1 def adds
 env !  s" h" by-hidT adds  s" t" A s" h" cst thm adds

@@ -405,3 +405,11 @@ old = '''if swap seen = else drop false then ;'''
 new = '''if swap seen = else drop true then ;'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "a name that pass 1 never met taken for one that kept its meaning"
+
+[[fault]]
+id = "k3-meaning-not-held"
+file = "src/bridge/recheck.fs"
+old = '''1 box else c counted then'''
+new = '''1 box else c then'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "the address of a constant that a name meant in pass 1 comes to be another constant's"
