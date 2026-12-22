@@ -2352,5 +2352,37 @@ from real Lean text, and the full tests pass?" Owner: "do the relaxed mode as yo
 be flagged for an improvement or different operation flag item?"
 
 - Slice 6b (ADR 0023) merges only when all four conditions hold; if one fails, it stays on its branch and is reported.
+- 2026-12-22, all four met: the re-check has no open finding ([review](../development/forth-reviews/2026-12-22-relaxed-mode-6b-recheck-2.md); its last one, a missing test line, is
+  fixed); all of `Init` and 706 stored exports give equal reports and equal snapshots before and after; recursive definitions
+  from real Lean text are accepted (`tests/elab/corpus.txt`, 89 files, no failure); the full tests pass.
 - The default is Lean's behaviour. Improvements are rows BI-24 and BI-25 of [BEYOND_LEAN.md](BEYOND_LEAN.md), behind
   switches, not started.
+
+## Files with a `module` header: two questions for the owner (2026-12-22, not answered)
+
+Gate summary of slice K3 ([ADR 0024](../adr/0024-two-checks-of-a-module-file.md), proposed; plan 9.4.9s; branch tr-k3).
+
+**What it does.** Nearly all of Mathlib's own source files start with the word `module`. Lean hides from such a file the proofs of
+what it imports: an imported theorem looks like an assumption. `bin/leanforth elab` now takes these files. It checks every
+declaration twice: once while Lean's code runs, over what the file sees, and once more at the end over the real, hidden proofs.
+
+**The two questions.** The recommendation is yes to both.
+
+1. *Every declaration of such a file is checked twice, and only the second check counts. Yes?* The first answers Lean's code, which
+   must see what Lean would show it. The second finds a false hidden proof, which Lean trusts. Cost: time.
+2. *A module whose exported part and private part disagree is refused, status 4, where Lean accepts it. Yes?* It happens when the files
+   of a module come from two builds, or were changed. Building the module again repairs it. This is the default, not a
+   switch, and so an exception to "exactly Lean by default": the other answer would be "accepted" for a theorem that
+   says something else than the one that was checked (BI-27 in [BEYOND_LEAN.md](BEYOND_LEAN.md)).
+
+**Evidence.** `Mathlib/Order/Basic.lean` (287 declarations) and nine small files of Mathlib end with status 0, all declarations accepted; the
+reviewer ran `Order/Lattice` and `Algebra/Group/Basic` too, status 0. The 32 cases of `tests/elab/modules.txt` compare with pinned Lean, false
+and altered modules among them. An AI review found one serious way to get a report of the first check; it is closed, and
+the [re-check](../development/forth-reviews/2026-12-22-translation-k3.md) found nothing that blocks. The kernel is unchanged. Still to come: the review of one
+later fix, the full tests and the done check.
+
+**Risk.** The most delicate part is which constant a name means when two modules use the same name; anything unclear is refused, not
+accepted. Files that Lean accepts can so be refused. It is slow: `Order/Basic` takes 282 s, Lean 5.4 s. About
+a dozen files of Mathlib's thousands were tried.
+
+**Recommendation.** Merge when that review, the full tests and the done check are clean and both answers are yes.

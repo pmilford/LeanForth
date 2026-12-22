@@ -143,6 +143,16 @@ T{ ' again-else s" accepted: 0 declarations; refused: 1; wrong attempts Lean wen
   s" bad" prop s" B" cst thm decl-val 2 cinfo-new swap list-cons env !
   s" u" prop s" bad" cst 1 def add 0 box env ! 0 ends ;
 T{ ' again-unlike s" accepted: 0 declarations; refused: 2" says -> 1 true }T
+\ The same with one status for both: the reason alone tells the second from a repeat.
+: again-reason ( -- )
+  s" u" prop A 1 def add  s" B" prop 0 ax decl-val 0 cinfo-new 0 box list-cons
+  s" bad" prop s" B" cst thm decl-val 2 cinfo-new swap list-cons env !
+  s" u" prop s" bad" cst 1 def add 0 box env ! 0 ends ;
+T{ ' again-reason s" accepted: 0 declarations; refused: 1; wrong attempts Lean went on without: 1" says
+   -> 1 true }T
+\ Both refused by Lean's rules, each for its own reason: two notes.
+: again-by-lean ( -- ) s" u" prop A 1 def add  s" u" type0 prop thm add  0 ends ;
+T{ ' again-by-lean s" refused: 0; wrong attempts Lean went on without: 2" says -> 0 true }T
 : examples-wrong ( -- ) 2 0 do s" _example" prop prop thm add loop 0 ends ;
 T{ ' examples-wrong s" accepted: 0 declarations; refused: 2" says -> 1 true }T
 : errors-only ( -- ) failed ;

@@ -404,3 +404,27 @@ old = '''if swap seen = else drop false then ;'''
 new = '''if swap seen = else drop true then ;'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "a name that pass 1 never met taken for one that kept its meaning"
+
+[[fault]]
+id = "k3-meaning-not-held"
+file = "src/bridge/recheck.fs"
+old = '''1 box else c counted then'''
+new = '''1 box else c then'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "the address of a constant that a name meant in pass 1 comes to be another constant's"
+
+[[fault]]
+id = "k3-regions-before-session"
+file = "src/bridge/recheck.fs"
+old = '''ks-close pass-free meant nmap-free mp-free ;'''
+new = '''mp-free ks-close pass-free meant nmap-free ;'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "the session counts down constants in memory that was already let go"
+
+[[fault]]
+id = "k3-regions-before-first-session"
+file = "src/bridge/recheck.fs"
+old = '''rv rv-why held-go  rv /rv erase ;'''
+new = '''rv rv-why held-go  mp-free  rv /rv erase ;'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "a module read in the first check is let go while that check's session still holds its constants"

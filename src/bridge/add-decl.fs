@@ -658,10 +658,12 @@ lf-bridge-private set-current
 : hidden-exc ( -- exc )
   s" its imports were read without their hidden parts, in a file without the header"
   msg-new s"  `module`" msg+ exit-undecided unchecked-exc ;
-\ No slot made over such a view is ever reported. Every slot of the add path comes of
-\ entered, which refuses the view unless exported-view is on. Only pass 1 of a file with
-\ a `module` header turns that on, and cli/elab.fs reports such a file when recheck.fs
-\ has closed pass 1's session, or not at all.
+\ No slot made over a view whose header says so is ever reported. Every slot of the add
+\ path comes of entered, which refuses the view unless exported-view is on. Only pass 1
+\ of a file with a `module` header turns that on, and cli/elab.fs reports such a file
+\ when recheck.fs has closed pass 1's session, or not at all. (File code that reaches
+\ Lean's private parts can forge the header. A hidden theorem is then an axiom like one
+\ the file declares: what rests on it is reported NOT PROVED, by its name.)
 : entered ( decl -- r flag )
   kd kd-kenv @ parts-hidden? exported-view @ 0= and
   if drop hidden-exc failed exit then

@@ -118,9 +118,9 @@ bridge-open forth-wordlist set-current
 : spoilt ( -- outcome ) 1 lines-left ! s" PlainModule" fixtures ['] spoiling mx-run ;
 T{ ' spoilt refused-run s" error: module files: the constant '" out-starts?
    s\" ' could not be written: invalid\nerror: invalid: " out? -> 4 true true }T
-\ After a refusal nothing of the files read stays.
-: file+ ( n file -- n' ) drop 1+ ;
-T{ 0 ' file+ mx-each-file -> 0 }T
+\ After a refusal nothing of the files read stays. (Not file+: the writer has a private one.)
+: one-more ( n file -- n' ) drop 1+ ;
+T{ 0 ' one-more mx-each-file -> 0 }T
 \ A file that cannot be hashed: the run refused, nothing checked, no snapshot; the reason
 \ printed, with --json the report not-run.
 : unhashed ( -- outcome )

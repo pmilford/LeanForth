@@ -94,6 +94,19 @@ elab "in_exported! " n:ident c:command : command => do
   setEnv (← exportedOf n.getId)
   elabCommand c
   setEnv env
+=== module F
+module
+public meta import Lean
+meta import all Lean.Environment
+open Lean Elab Command
+public meta section
+elab "forged! " n:ident : command => do
+  let kenv := (← importModules #[{ module := `Init }, { module := n.getId }] {} 0 (level := .exported)).toKernelEnv
+  let kenv := { kenv with header := { kenv.header with isModule := false, importAllModules := kenv.header.modules } }
+  match kenv.addDeclCore 0 0 (.thmDecl { name := `_example, levelParams := [], type := mkConst ``False, value := mkConst `bad }) none with
+  | .ok _ => logInfo "taken"
+  | .error _ => logInfo "refused"
+end
 === case hidden-theorem
 says t1: accepted; axioms: none; uses
 says t2: accepted; NOT PROVED: depends on realAx; uses
@@ -144,6 +157,11 @@ says example: not supported yet by LeanForth: its imports were read without thei
 import E
 in_exported! Bad example : False := bad
 theorem fine : True := trivial
+=== case forged-header
+says example: accepted; NOT PROVED: depends on bad; uses
+never axioms: none
+import F
+forged! Bad
 === case false-hidden-proof-example
 status 1
 says example: rejected: it uses the imported 'bad'

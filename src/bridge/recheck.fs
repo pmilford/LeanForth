@@ -41,7 +41,7 @@
 \       (refusal@), never as one of Lean's; the slots are the session's (ks-each).
 \   recheck-refused? ( cinfo -- flag )  pass 2 refused this constant of the file
 \   recheck-hidden# ( -- n )  the constants of the imports checked, hidden from the file
-\   recheck-free ( -- )
+\   recheck-free ( -- )  the session closed, then all that the check holds let go
 \   example? ( name -- flag )  the name of an `example`: _example, in a namespace after it
 \
 \ Example (cli/elab.fs):  env kenv recheck ok? if ... then
@@ -97,11 +97,12 @@ end-structure
 : stores-free ( -- )
   units-free  rv rv-homes memo-free  rv rv-real nmap-free  rv rv-clashes nmap-free
   rv rv-reached slab-free  rv rv-over slab-free ;
-: pass-free ( -- )   \ all but what the names meant in pass 1
+: pass-free ( -- )   \ all but what the names meant in pass 1, and the modules read
   0 0 0 ks-over!  stores-free  rv rv-hidden held-go
-  rv rv-unread held-go  rv rv-why held-go  mp-free  rv /rv erase ;
+  rv rv-unread held-go  rv rv-why held-go  rv /rv erase ;
 lf-bridge set-current
-: recheck-free ( -- ) pass-free meant nmap-free ;
+\ (The modules' memory last: the session counts down the constants it holds as it closes.)
+: recheck-free ( -- ) ks-close pass-free meant nmap-free mp-free ;
 ' recheck-free context-teardown
 : recheck-why ( -- s | 0 ) rv rv-why @ ;
 
@@ -391,7 +392,8 @@ lf-bridge-private set-current
   units# 0 ?do ks-broken? ?leave i unit@ unit-wanted @ if i now! check-now then loop ;
 
 \ ---- The check.
-\ The index over the parts Lean read; its refusals are a closure's, so one is begun.
+\ The index over the parts Lean read; its refusals are a closure's, so one is begun. It lets
+\ go of the modules that pass 1 read (mp-start), so pass 1's session is closed before it.
 : index-made ( -- outcome )
   ['] mp-find ['] none-pass ['] cl-at-once cl-start
   index-filled cl-outcome ;
