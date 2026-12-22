@@ -228,7 +228,10 @@ rows; `/usr/bin/time` and the log's clock say 357.3 s and 270.3 s, the figures a
 2026-12-21 the same, 995.2 s said for 560.5 s), on an export too, so not this command's
 doing; the cause is not found yet. Peak is the report's `peakResidentBytes` (Lean's:
 `/usr/bin/time -v`). The runs were one at a time, in this order, between 19:09 and 19:50, on a
-copy of commit 936206a6, before the writer fixes below.
+copy of commit 936206a6, before the writer fixes below. On the final writer (commit
+447b3cdb, 2026-12-21, machine shared) `check --olean Init --jobs 4` again accepted all
+65,371 written and left out 601: 350.5 s by `/usr/bin/time`, 1.54 GB; the comparison below
+was repeated on its records: 59,349 of 59,349 equal, no name missing.
 
 Init has 653 modules and 65,972 constants; 601 are left out (522 partial definitions, 62
 unsafe definitions, 9 unsafe opaques, 8 unsafe axioms) and 128 theorems are in two modules.

@@ -125,3 +125,10 @@ leanforth.fs not re-measured, olean.fs without a unit test, contexts-main.fs und
 Found, not fixed (also on main, not this slice's): with --jobs N above 1 the JSON report's
 wall times of the check and the total are too large (995.2 s said, 560.5 s real; check --olean
 Init.Prelude --jobs 4: 7.0 s said, 5.0 s real); with --jobs 1 they agree. Cause not found.
+
+Final writer (447b3cdb; src/bridge unchanged since): Init 65,972 constants, 65,371 written,
+65,371 accepted, 601 left out, exit 0, 350.5 s real, 1.54 GB; every declaration's verdict,
+axiom bits and fuel the same as the first run's; compare.py (eqv) against init.ndjson: shared
+59,349, equal 59,349, only theirs 0. pre-tier.sh and make cover-changed BASE=main exit 0; 59
+planted faults (51 of tr-6d.toml, 8 of tr-4a.toml) caught. Not run: make tier, the Forth
+review, the done check.
