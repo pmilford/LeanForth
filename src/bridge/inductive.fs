@@ -153,7 +153,8 @@ lf-bridge-private set-current
 : spent ( -- ) 1 ib ib-steps +!  ib ib-steps @ ib-step-most > if gap then ;
 : pi? ( e -- flag ) expr-kind k-pi = ;
 : reduced ( e -- e' )
-  begin spent counted head-beta lx-keep dup get-app-fn head-step ?dup while re-head repeat ;
+  begin spent counted head-beta lx-keep dup get-app-fn head-step ?dup while
+  re-head repeat ;
 : open-all ( e -- e' ) begin reduced dup pi? while open-pi repeat ;
 \ e's Pi, e's own or shown by reduction.
 : pi-of ( e -- pi ) reduced dup pi? 0= if gap then ;
@@ -166,8 +167,10 @@ lf-bridge-private set-current
 \ ---- What mentions the block; e as an application of the first n arguments.
 : mention-step ( e w -- flag )
   dup walk-n @ if 2drop false exit then
-  over expr-kind k-const = if swap const-name own? swap walk-n ! false exit then 2drop true ;
-: mentions? ( e -- flag ) ['] mention-step walk-new walk-nodes walk-partial walk-each 0<> ;
+  over expr-kind k-const <> if 2drop true exit then
+  swap const-name own? swap walk-n ! false ;
+: walked ( e step -- x ) walk-new walk-nodes walk-partial walk-each ;
+: mentions? ( e -- flag ) ['] mention-step walked 0<> ;
 : first-args ( e n -- e' | 0 )
   over app-args# swap - dup 0< if 2drop 0 exit then 0 ?do app-fn loop ;
 : app-of? ( e app -- flag )
@@ -181,8 +184,8 @@ lf-bridge-private set-current
 \ ---- The records: a constructor of the newest type; a type, its constructors to come.
 : claimed ( slab -- a ) slab-claim-one ?room ;
 : bc+ ( name type -- )
-  over at types# 1- {: c raw t :}
-  raw t bt bt-app @ pi-under  t bt bt-app @ dup get-app-fn const-levels c swap const re-head
+  over at types# 1- dup bt bt-app @ {: c raw t app :}
+  raw app pi-under  app dup get-app-fn const-levels c swap const re-head
   bcs claimed >r r@ bc-app ! r@ bc-type ! t r@ bc-owner ! c r> bc-name !
   1 t bt bt-ctors +! ;
 : bt+ ( name type rec app -- )
@@ -217,7 +220,7 @@ lf-bridge-private set-current
   info-induct looked ?dup 0= if drop 0 exit then
   ind-params# unbox first-args dup if dup mentions? 0= if drop 0 then then ;
 : nested-step ( e w -- flag ) drop nested-key ?dup if nested+ false else true then ;
-: nested-in ( e -- ) ['] nested-step walk-new walk-nodes walk-partial walk-each drop ;
+: nested-in ( e -- ) ['] nested-step walked drop ;
 \ Every type's constructors, the types this adds too.
 : all-nested ( -- )
   0 begin dup types# < while
@@ -247,10 +250,11 @@ lf-bridge-private set-current
 : telescopes ( -- )
   types# 0 ?do i indices! loop  ctors# 0 ?do i bc fields! loop ;
 
-\ ---- The Vals of the types and constructors, from the declaration's own objects. A type's
-\ index count and flags are read from the records: 0 and false until those are made.
+\ ---- The Vals of the types and constructors, from the declaration's own objects. A
+\ type's index count and flags are read from the records: 0 and false until they are made.
 : count-of ( a -- n ) 2@ nip ;
-: cval-of ( ind-type|ctor -- cval ) name-type >r counted params counted r> counted cval-new ;
+: cval-of ( ind-type|ctor -- cval )
+  name-type counted swap counted swap params counted swap cval-new ;
 : indices# ( t -- n ) bt-indices count-of 1- ;
 : type-val ( i ind-type -- val )
   {: i x :} x cval-of block-params#  i types# < if i bt indices# else 0 then
@@ -374,7 +378,7 @@ lf-bridge-private set-current
   ib ib-ask ! ib ib-look ! ib ib-decl !
   mk-empty-array ib ib-ctor-vals ! mk-empty-array ib ib-rec-vals !  0 box at
   ind-types names-of lx-keep ib ib-names ! params levels-of ib ib-levels ! ;
-: built ( decl look ask -- )
+: build ( decl look ask -- )
   ib-start type-vals ctor-vals
   params! ind-types ['] own-type+ list-each all-nested telescopes type-vals recursors ;
 lf-bridge set-current
@@ -385,7 +389,7 @@ lf-bridge set-current
 : ib-free ( -- ) vals-free lx-free ;
 ' vals-free context-teardown
 : ib-build ( decl look ask -- built? )
-  ['] built catch dup if nip nip nip then lx-free
+  ['] build catch dup if nip nip nip then lx-free
   dup ib-gap = if drop false exit then throw true ;
 bridge-close
 base !

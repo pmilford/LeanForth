@@ -10,23 +10,7 @@
 include ../support/heap-watch.fs
 include support.fs
 
-\ ---- The Environment double: find? scans the List, add conses.
-: cinfo-nm ( cinfo -- n ) 0 ctor-get 0 ctor-get 0 ctor-get ;
-: scan-env ( env n -- cinfo | 0 )
-  swap begin dup scalar? 0= while 2dup hd cinfo-nm name-eq if nip hd exit then tl repeat
-  2drop 0 ;
-: find-double ( env n -- opt )
-  2dup scan-env dup if dup inc option-some else drop 0 box then >r dec dec r> ;
-get-current lean-code set-current
-: Lean.Kernel.Environment.find? ( env n -- opt ) find-double ;
-: _private.Lean.Environment.0.Lean.Kernel.Environment.add ( env c -- env' ) swap list-cons ;
-: Lean.Environment.toKernelEnv ( env -- kenv ) ;
-\ (A token here is a boxed Bool; the IO world is the compiled word's last argument.)
-: IO.CancelToken.isSet ( tk w -- u8 ) drop unbox ;
-: _private.Lean.Environment.0.Lean.Environment.updateBaseAfterKernelAdd ( env k d -- env' )
-  dec swap dec ;
-set-current
-bridge-bind
+include env-double.fs
 
 \ ---- Objects: names, values, declarations.
 : prop ( -- e ) zero sort ;
@@ -228,11 +212,6 @@ T{ s\" {\"in\":4,\"str\":{\"pre\":0,\"str\":\"a.b\"}}" holds? s\" {\"in\":6,\"nu
 
 \ ---- add-decl.fs over the double: accepted, in Lean's order of refusals.
 variable e0  0 box e0 !
-: add ( kenv decl -- r ) >r 0 0 r> 0 box add-decl ;
-: took ( r -- kenv ) dup obj-tag 1 <> abort" the add was refused" 0 ctor-get ;
-: exc# ( r -- tag ) dup obj-tag 0= if 0 ctor-get obj-tag else drop -1 then ;
-: says? ( r c-addr u -- flag ) rot 0 ctor-get 0 ctor-get string-text 2swap search nip nip ;
-: ref ( x -- x ) dup inc ;
 e0 @ ax-A add took constant env1
 T{ env1 list-length env1 hd ks-inserted? env1 env1 hd ks-finds? -> 1 true true }T
 thm-t constant d-t

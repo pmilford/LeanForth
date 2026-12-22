@@ -241,7 +241,8 @@ defer read-module ( mod -- )
 : recs+ ( cinfo -- )
   dup cinfo-kind info-rec <> if drop exit then
   dup cinfo-val recv-all listed ?dup 0= if drop exit then
-  swap info-name swap [: ( rec-name ind-name -- rec-name ) over swap rec+ ;] list-each drop ;
+  swap info-name swap
+  [: ( rec-name ind-name -- rec-name ) over swap rec+ ;] list-each drop ;
 : twice ( name -- )
   s" the constant " about s"  is in two modules" msg+ outcome-unsupported refuse ;
 : named? ( cinfo name -- flag )

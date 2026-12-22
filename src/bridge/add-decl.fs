@@ -68,7 +68,7 @@ import: update-base _private.Lean.Environment.0.Lean.Environment.updateBaseAfter
 \ token owned. The Lean function takes ( tk world -- u8 ), the token borrowed.
 import: token-set? IO.CancelToken.isSet
 lf-bridge-private set-current
--4137 constant ask-refused   \ THROW code: the kernel refused the block ib-build asked it of
+-4137 constant ask-refused   \ THROW code: the kernel refused the block ib-build asked of
 begin-structure /kd
   field: kd-kenv            \ the call's Kernel.Environment (owned while it runs)
   field: kd-visible         \ its visible ConstantInfos, an Array (owned while it runs)
@@ -76,7 +76,7 @@ begin-structure /kd
   field: kd-decl            \ the declaration (borrowed)
   field: kd-fuel            \ each check's fuel
   field: kd-params          \ the declaration's universe parameters (borrowed)
-  field: kd-name            \ the declaration's name, or its member's being read (borrowed)
+  field: kd-name            \ the declaration's name, or a member's (borrowed)
   field: kd-types           \ a block's types, known to its constructors, a List of names
   field: kd-asked           \ the outcome of the run ib-build asked for
 end-structure
@@ -177,13 +177,14 @@ end-structure
   dup 3 cells ctor-get-uint8 if drop 0 unsafe-exc exit then
   1 ctor-get scalar? if params-audit else too-many kexc-text then ;
 : first-type ( -- name ) ind-decl-types hd 0 ctor-get ;
-: block-audit ( decl -- exc | 0 )
-  dup 0 ctor-get kd kd-params !
-  ind-decl-types scalar? if drop empty-exc exit then
-  first-type named!  form-audit ?dup if exit then
+: members-audit ( -- exc | 0 )
   ind-decl-types ['] type-audit list-first ?dup if exit then
   ind-decl-types names-of kd kd-types !
   ind-decl-types ['] ctors-audit list-first ;
+: block-audit ( decl -- exc | 0 )
+  dup 0 ctor-get kd kd-params !
+  ind-decl-types scalar? if drop empty-exc exit then
+  first-type named!  form-audit ?dup 0= if members-audit then ;
 
 \ ---- Mutual blocks and quotients (never to the kernel in this slice).
 : other-safety? ( code list -- flag )
@@ -242,7 +243,8 @@ create rules
 \ Sentences without a part; the last, lf-diag-none, has no text.
 create block-rules
   lf-diag-param-binders
-  s" invalid inductive datatype declaration, incorrect number of parameters" lf-diag-entry,
+  s" invalid inductive datatype declaration, incorrect number of parameters"
+  lf-diag-entry,
   lf-diag-param-count
   s" number of parameters mismatch in inductive datatype declaration" lf-diag-entry,
   lf-diag-mutual-params
@@ -250,7 +252,8 @@ create block-rules
   lf-diag-universe-mismatch
   s" mutually inductive types must live in the same universe" lf-diag-entry,
   lf-diag-ctor-param
-  s" LeanForth: a constructor does not match inductive datatypes parameters'" lf-diag-entry,
+  s" LeanForth: a constructor does not match inductive datatypes parameters'"
+  lf-diag-entry,
   lf-diag-nested-local
   s" LeanForth: nested inductive datatypes parameters cannot contain local variables"
   lf-diag-entry,
@@ -270,27 +273,34 @@ create block-rules
   nested? if s" a nested occurrence's constructor" msg+ exit then
   s" '" msg+ k own-name msg-name+ s" '" msg+ ;
 : arg-of ( c-addr u -- exc ) noted-arg -rot msg+ text-exc ;
-: uniform-text ( -- c-addr u )
-  s" being declared: it must be applied to the parameters and universe levels of the mutual declaration" ;
+: non-positive-exc ( -- exc )
+  s"  has a non positive occurrence of the datatypes being declared" arg-of ;
+: non-valid-exc ( -- exc )
+  s"  contains a non valid occurrence of the datatypes being declared" arg-of ;
 \ The kernel gives the occurrence's node, not its name: known when the block has one type.
 : nonuniform-exc ( -- exc )
   own-types# 1 = if s" invalid occurrence of datatype '" named s"  " msg+
   else s" LeanForth: invalid occurrence of a datatype " msg-new then
-  uniform-text msg+ text-exc ;
-: named-rule ( code -- exc | 0 ) case
-    lf-diag-non-positive of
-      s"  has a non positive occurrence of the datatypes being declared" arg-of endof
-    lf-diag-non-valid of
-      s"  contains a non valid occurrence of the datatypes being declared" arg-of endof
-    lf-diag-nonuniform of nonuniform-exc endof
-    lf-diag-return-type of s" invalid return type for '" of-member text-exc endof
-    lf-diag-duplicate-ctor of s" duplicate constructor name '" of-member text-exc endof
-    lf-diag-universe-too-big of
-      s" LeanForth: the universe level of a field is too big for the corresponding inductive datatype, constructor '"
-      of-member text-exc endof
-    lf-diag-reserved-prefix of s" invalid declaration '" named
-      s" , it uses the reserved prefix '_nested'" msg+ text-exc endof
-    0 swap endcase ;
+  s" being declared: it must be applied to the parameters and universe levels " msg+
+  s" of the mutual declaration" msg+ text-exc ;
+: return-exc ( -- exc ) s" invalid return type for '" of-member text-exc ;
+: duplicate-exc ( -- exc ) s" duplicate constructor name '" of-member text-exc ;
+: too-big-exc ( -- exc )
+  s" LeanForth: the universe level of a field of '" of-member
+  s"  is too big for the corresponding inductive datatype" msg+ text-exc ;
+: reserved-exc ( -- exc )
+  s" invalid declaration '" named s" , it uses the reserved prefix '_nested'" msg+
+  text-exc ;
+\ The words of the codes whose sentence names a part, by the code.
+: no-exc ( -- 0 ) 0 ;
+lf-diag-non-valid 1+ ' no-exc xt-table: named-rules
+' non-positive-exc lf-diag-non-positive named-rules xt-table!
+' non-valid-exc lf-diag-non-valid named-rules xt-table!
+' nonuniform-exc lf-diag-nonuniform named-rules xt-table!
+' return-exc lf-diag-return-type named-rules xt-table!
+' duplicate-exc lf-diag-duplicate-ctor named-rules xt-table!
+' too-big-exc lf-diag-universe-too-big named-rules xt-table!
+' reserved-exc lf-diag-reserved-prefix named-rules xt-table!
 \ The first name two of the declaration's own members share.
 : shared-name ( -- name | 0 )
   kd kd-run @ array-size visible# ?do i run@ cinfo-name
@@ -299,7 +309,7 @@ create block-rules
 : block-exc ( code -- exc | 0 )
   dup lf-diag-already-declared = over lf-diag-block-shape = or
   if drop shared-name dup if declared-exc then exit then
-  dup named-rule ?dup if nip exit then
+  dup named-rules xt-table@ execute ?dup if nip exit then
   block-rules lf-diag-entry-in lf-diag-entry-name dup if kexc-text else 2drop 0 then ;
 
 : refused-exc ( -- exc )
@@ -332,7 +342,8 @@ create block-rules
   outcome-full = if kexc-memory else 0 then ;
 : outcome-exc ( outcome -- exc )
   dup limit-exc ?dup if nip exit then ks-own? 0= if unowned exit then
-  dup outcome-rejected = swap outcome-invalid = or if refused-exc else undecided-exc then ;
+  dup outcome-rejected = swap outcome-invalid = or
+  if refused-exc else undecided-exc then ;
 \ A THROW of the data or return stack's overflow is Lean's deep recursion.
 : deep? ( code -- flag ) dup -3 = swap -5 = or ;
 
@@ -385,13 +396,15 @@ create block-rules
   dup ask-refused = if 2drop 2drop kd kd-asked @ outcome-exc failed exit then
   throw built ;
 
-: kadd ( kenv decl fuel cancel -- r flag )
-  {: cancel :} kd kd-fuel ! kd kd-decl ! kd kd-kenv !
-  0 kd kd-visible ! 0 kd kd-run ! 0 box kd kd-types !
-  cancel cancelled? if kexc-interrupted failed exit then
-  kd kd-kenv @ ks-visible kd kd-visible !  kd kd-decl @
+: started ( kenv decl fuel -- )
+  kd kd-fuel ! kd kd-decl ! kd kd-kenv !
+  0 kd kd-visible ! 0 kd kd-run ! 0 box kd kd-types ! ;
+: by-kind ( decl -- r flag )
   dup decl-kind simple-kind? if simple exit then
   dup decl-kind kind-induct = if block else kind-exc failed then ;
+: kadd ( kenv decl fuel cancel -- r flag )
+  >r started r> cancelled? if kexc-interrupted failed exit then
+  kd kd-kenv @ ks-visible kd kd-visible !  kd kd-decl @ by-kind ;
 \ The add, a THROW of the stacks' overflow (the audit's walks and the kernel recurse;
 \ kd holds what is owned until ks-insert, which does not recurse) as deepRecursion.
 : thrown ( code -- exc false )
