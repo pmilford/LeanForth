@@ -583,13 +583,15 @@ def both (a : Array Nat) : Nat × Nat := ((dbgTraceIfShared "three" a).size, a.s
 #eval dbgSleep 1 fun _ => (4 : Nat)
 theorem t : 1 = 1 := rfl
 === refused-then-stopped
+lean 1
 status 2 word
 says w: rejected: declaration type mismatch
 says w: not proved: an axiom that Lean put in place of a declaration the kernel refused
 says t: accepted; axioms: none;
 says Lean's own messages were not printed: its errors, if any, are not known
+says accepted: 2 declarations; relaxed (they prove nothing): 2; refused: 1
 never w: accepted
-never refused: 0
+never wrong as written
 import Lean.AddDecl
 def bad : Lean.Declaration := .thmDecl { name := `w, levelParams := [], type := .const `False [], value := .const `True.intro [] }
 #eval show Lean.CoreM Unit from do try Lean.addDecl bad catch _ => pure ()
@@ -600,7 +602,7 @@ status 2 ends the process itself
 says bad: NOT PROVED: depends on sorryAx;
 says good: accepted; axioms: none;
 says Lean's own messages were not printed: its errors, if any, are not known
-says accepted: 1 declarations; NOT PROVED: 1; refused: 0
+says accepted: 1 declarations; NOT PROVED: 1; relaxed (they prove nothing): 1; refused: 0
 never bad: accepted
 theorem bad : 1 = 2 := rfl
 theorem good : 1 = 1 := rfl
