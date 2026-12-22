@@ -146,7 +146,9 @@ unsafe declaration 'u'`; `..., safe declaration must not contain partial declara
 not see its own name, from a mutual one of one definition, which does. A declaration in Lean's
 relaxed mode that uses an *imported* unsafe or partial constant is refused as not supported: the
 kernel checks imports only as safe declarations (`unsafe def c : Nat := unsafeCast (3 : Nat)`,
-case `unsafe-cast` of `tests/elab/corpus.txt`).
+case `unsafe-cast` of `tests/elab/corpus.txt`). That holds for a constant the declaration names
+itself. When it uses a *safe* imported constant that rests on an unsafe one, the import is wrong, and
+the refusal says so with exit code 4, as for a safe declaration (case `false-import-by-unsafe`).
 
 **Refused, not supported yet**, with `other`: unsafe inductive blocks (`"LeanForth: 'W' is not
 checked: unsafe inductive types are not supported yet"`), quotient declarations, and a relaxed

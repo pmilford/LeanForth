@@ -162,6 +162,11 @@ status 1 false import
 import FalseImport
 attribute [instance] instBad
 theorem t : False := (default : False)
+=== false-import-by-unsafe
+status 4 false import
+says w: not checked: it uses the imported 'iu': the constant 'iu' is unsafe or partial, and a safe constant uses it
+import LieImport
+unsafe def w : 1 = 2 := lie.elim
 === wrong-recursor
 status 1 false import
 import BadRecursor

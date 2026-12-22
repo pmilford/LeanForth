@@ -237,6 +237,19 @@ T{ 0 k-left ref s" ul" prop s" lo" cst 0 def add
    s" it uses the imported 'lo', which is unsafe or partial: not supported yet" says? -> true }T
 T{ 0 k-left ref s" ul2" prop s" lo" cst 0 def add exc# -> 12 }T
 T{ 0 k-left ref s" sl" prop s" lo" cst 1 def add s" it uses unsafe declaration 'lo'" says? -> true }T
+\ A safe imported theorem that rests on lo: a wrong import, malformed, also for an unsafe
+\ declaration that uses the theorem and does not name lo; named in the type alone it is lo again.
+: k-lie ( -- kenv )
+  s" lie" prop s" lo" cst thm decl-val 2 cinfo-new 0 k-left list-cons ;
+: refused-as? ( decl c-addr u code -- flag ) {: code :}
+  2>r k-lie swap add 2r> says? refusals 1- refusal@ refusal-code @ code = and ;
+: wrong-import ( -- c-addr u )
+  s" uses the imported 'lo': the constant 'lo' is unsafe or partial, and a safe constant uses it" ;
+: unsupported ( -- c-addr u ) s" uses the imported 'lo', which is unsafe or partial: not supported yet" ;
+T{ s" sw" prop s" lie" cst 1 def wrong-import exit-malformed refused-as? -> true }T
+T{ s" uw" prop s" lie" cst 0 def wrong-import exit-malformed refused-as? -> true }T
+T{ s" uv" prop s" lo" cst 0 def unsupported exit-undecided refused-as? -> true }T
+T{ s" ut" s" lo" cst s" lie" cst 0 def unsupported exit-undecided refused-as? -> true }T
 \ Backtracked: env1 does not have t, which env2 added.
 T{ env1 ref s" w" s" t" cst prop thm add exc# -> 0 }T
 \ Universe levels: A.{0} for a constant of none; an undeclared parameter; one twice.

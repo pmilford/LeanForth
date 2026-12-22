@@ -109,7 +109,7 @@ itself drops (`#guard_msgs (drop error) in`), never reaches the kernel and leave
 | 1 | a declaration rejected, a false import reached by one, or an error reported by Lean |
 | 2 | a part not supported yet, or a constant that Lean code added without the kernel |
 | 3 | a resource limit |
-| 4 | a malformed command line, no seeds, a file that cannot be read, or a malformed import reached by a declaration (theorems that rest on each other, an inductive type without all its constructors, a name that is not its constant's) |
+| 4 | a malformed command line, no seeds, a file that cannot be read, or a malformed import reached by a declaration (theorems that rest on each other, an inductive type without all its constructors, a name that is not its constant's, a safe constant that uses an `unsafe` or `partial` one) |
 | 5 | an internal fault |
 | 6 | with `--strict-axioms`: accepted, but something is NOT PROVED |
 
