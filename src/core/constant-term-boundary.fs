@@ -157,7 +157,7 @@ end-structure
   lf-term-input-units lf-mark-page-mask + lf-mark-page-bits rshift ;
 \ The pages given back, every cell of the directory is 0, so only one that
 \ has just grown is erased: a session's step runs this too (feed.fs's
-\ lf-term-view-grown), and its directory is 8 MB.
+\ lf-term-view-grown), and its directory is 8 MB, 16 once it grew.
 : lf-mark-pages-grown ( n -- outcome )
   lf-mark-pages slab-hold dup ok?
   if 0 lf-mark-page lf-mark-pages slab-capacity cells erase then ;

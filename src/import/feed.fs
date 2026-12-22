@@ -677,7 +677,7 @@ here feed-kinds - 1 cells / constant feed-kinds#
 \ Room for a session's expressions above the base's (core/terms.fs's
 \ lf-term-session): 2^28, about 268 million, two and a half times all of
 \ Mathlib's (106.1 million, ADR 0020), so that memory ends first. It is only
-\ numbers set aside, 2^29 of the 2^32, and 8 MB of the audit's page
+\ numbers set aside, 2^29 of the 2^32, and 8 to 16 MB of the audit's page
 \ directory (core/constant-term-boundary.fs). (Until 2026-12-22 2^22, which a
 \ file of Mathlib's that needs about 40,000 constants passed.)
 1 28 lshift constant feed-session-room
