@@ -143,7 +143,8 @@ T{ f1.5 box-float f-2.25 box-float 2 arr float-array-mk dup 0 float-array-uget s
    float-array-data dup array-size swap 1 array-get-core unbox-float -> f-2.25 2 f1.5 }T
 \ array-each: every element in order, over the caller's own stack items, borrowed (no count
 \ changed); no element of an empty array; the return stack balanced.
-T{ 100 3 box 2 box 1 box 3 arr [: unbox swap 10 * + ;] array-each -> 100123 }T
+: digit+ ( n x -- n' ) unbox swap 10 * + ;
+T{ 100 3 box 2 box 1 box 3 arr ' digit+ array-each -> 100123 }T
 T{ 7 mk-empty-array ' drop array-each -> 7 }T
 T{ mk-empty-array 1 arr dup ' is-exclusive array-each swap is-exclusive -> 1 1 }T
 \ Interfaces: the return stack stays balanced.

@@ -12,6 +12,7 @@
 \ scripts/with-scratch.sh. Gforth 1.0 (>string-execute).
 include ../support/tester.fs
 include ../support/checks.fs
+require ../support/capture.fs
 include ../support/scratch.fs
 require ../../src/load/olean.fs
 include ../support/args.fs
@@ -49,8 +50,9 @@ T{ plain+ s" --json" arg+ ran s" {" out-starts? s" left out" out? s\" \"accepted
   s\" leanforth module files 2\ngithash eb6cafb7290e8bd5f2937522d8d804f58f02bafc\nfile PlainModule.olean 2704 e8007163c6845f4291e04d923cb9e59b99657a79d8b5e04bc5f442eba938b089\n" ;
 \ Of the module c-addr u in the folder dir as the run leaves it, whatever its outcome.
 bridge-open forth-wordlist set-current
+: dropped-ok ( x1 x2 -- outcome-ok ) 2drop outcome-ok ;
 : identity ( c-addr u dir-addr dir-u -- s | 0 )
-  2dup cli-state opt-lean-path 2! [: 2drop outcome-ok ;] mx-run drop olean-identity ;
+  2dup cli-state opt-lean-path 2! ['] dropped-ok mx-run drop olean-identity ;
 : identity-is? ( -- flag )
   s" PlainModule" fixtures identity dup string-text identity-text compare 0= swap dec ;
 \ RegionFixture's three parts copied, its imports missing: a line each.
@@ -77,8 +79,9 @@ T{ after-gone -> 0 }T
 \ outcome with no reason of anyone's.
 bridge-open forth-wordlist set-current
 defer producer ( -- outcome )
+: produced ( -- ) ['] producer olean-run-on ;
 : (producer-run) ( -- code )
-  mx-free 0 cli-worst ! cli-no-manifest [: ['] producer olean-run-on ;] cli-fed-run ;
+  mx-free 0 cli-worst ! cli-no-manifest ['] produced cli-fed-run ;
 bridge-close
 variable json?
 : refused-run ( xt -- code ) is producer cli-options json? @ if cli-json then

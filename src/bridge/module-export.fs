@@ -208,8 +208,8 @@ texts-end constant quot-texts
 : import-of ( import -- name | 0 )
   dup 0 1 0 shaped? if 0 ctor-get dup name-shaped? if exit then then drop 0 ;
 \ xt ( x -- ) on each element, while nothing was refused.
-: ok-each ( a xt -- )
-  swap [: ( xt x -- xt ) bx-ok? if over execute else drop then ;] array-each drop ;
+: while-ok ( xt x -- xt ) bx-ok? if over execute else drop then ;
+: ok-each ( a xt -- ) swap ['] while-ok array-each drop ;
 : module+ ( md -- ) mx mx-datas held+ ;
 defer read-module ( mod -- )
 : import ( import -- )
