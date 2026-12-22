@@ -492,7 +492,15 @@ end-structure
 \ current; the old blocks are freed with the environment. So a check in a
 \ job that reads the pool's header while the publisher grows it
 \ (lf-env-live?) reads a whole, sealed store: the current one or an
-\ older one, which no longer changes. Unchecked: a live environment.
+\ older one, which no longer changes. Once a session step has grown the
+\ environment (lf-envh-grown) no other context can read it: a session's
+\ input is lent to none (core/input.fs's lf-input-pristine?), and growing
+\ frees the environment's own old block at once too (lf-env-relocated). So
+\ the publisher then frees the old blocks as soon as the new one is
+\ current. No address in a pool is kept from one publication to the next:
+\ a slot holds places, and lf-env-pool and lf-env-looks give the store
+\ afresh; the marks (lf-envh-pub-mark, lf-envh-look-mark) only compare one,
+\ and are made anew before each use. Unchecked: a live environment.
 : lf-env-pool ( env -- store ) lf-envh-pool @ cell+ ;
 \ The lookup pool ("Lookups") is a second pool, kept the same way: each
 \ lookup two records, its key, then its answer.
@@ -588,13 +596,13 @@ end-structure
 \ new one is made with room for a quarter more, so that a step's cost does
 \ not grow with the base's slots; the record is copied into it and made
 \ current in one cell, the old one freed: ok; invalid,
-\ nothing changed, inside a job, without a live current environment
-\ bound to old, for an input that is not intact or has fewer
+\ nothing changed, inside a job, without a session, without a live
+\ current environment bound to old, for an input that is not intact or has fewer
 \ declarations than it has slots; full when the heap has no room.
 : lf-env-grow-ok? ( old -- flag )
   lf-env dup lf-env-live? 0= if 2drop false exit then
-  tuck lf-envh-input @ = lf-input-intact? and swap lf-env-length lf-input-count upto? and
-  context-in-job? 0= and ;
+  tuck lf-envh-input @ = lf-input-intact? and lf-input-session 0<> and
+  swap lf-env-length lf-input-count upto? and  context-in-job? 0= and ;
 : lf-env-copied ( env new -- new ) 2dup over lf-env-length lf-env-bytes move nip ;
 : lf-env-unpublished-from ( new -- new )
   lf-input-count over lf-env-length ?do i over lf-env-slot lf-slot-invalid! loop ;

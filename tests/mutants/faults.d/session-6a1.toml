@@ -248,8 +248,8 @@ reason = "a step whose own word frees its set is fed all the same"
 [[fault]]
 id = "session-numbers-reused"
 file = "src/kernel/env-session.fs"
-old = '''  1 kss-set-last +! kss-set-last @ over'''
-new = '''  1 over'''
+old = '''( vset -- ) 1 kss-set-last +! kss-set-last @ swap'''
+new = '''( vset -- ) 1 swap'''
 test = "$GFORTH tests/core/session-sets.fs"
 reason = "every set gets one number: a freed one is taken for another"
 
@@ -365,8 +365,8 @@ reason = "a slot past a set's length is read from what lies after its bits"
 [[fault]]
 id = "session-grow-in-step"
 file = "src/kernel/environment.fs"
-old = '''  tuck lf-envh-input @ = lf-input-intact? and swap'''
-new = '''  tuck lf-envh-input @ = swap'''
+old = '''  tuck lf-envh-input @ = lf-input-intact? and lf-input-session'''
+new = '''  tuck lf-envh-input @ = lf-input-session'''
 test = "$GFORTH tests/core/session-refusals.fs"
 reason = "an environment grows while a step is open"
 
@@ -516,8 +516,8 @@ reason = "a directory that did not grow keeps the pages of the last check"
 [[fault]]
 id = "session-room-reason-lost"
 file = "src/bridge/session.fs"
-old = '''  dup ok? if drop unit-verdict else nip nip with-reason then ;'''
-new = '''  dup ok? if drop unit-verdict else nip nip then ;'''
+old = '''  dup ok? if drop unit-kept else nip nip with-reason then ;'''
+new = '''  dup ok? if drop unit-kept else nip nip then ;'''
 test = "$GFORTH tests/bridge/session.fs"
 reason = "an import refused for want of expression numbers is said to have run out of memory"
 
@@ -592,3 +592,95 @@ old = ''': lf-mark-in-page ( u addr -- unit ) swap lf-mark-page-mask and /lf-uni
 new = ''': lf-mark-in-page ( u addr -- unit ) swap lf-mark-page-mask 2/ and /lf-unit * + ;'''
 test = "$GFORTH tests/core/session-room.fs"
 reason = "two input nodes of one page share a mark, so that a marking walk skips one unread"
+# ---- ADR 0025's kss-set-grow.
+
+[[fault]]
+id = "trlib1-grow-in-the-middle"
+file = "src/kernel/env-session.fs"
+old = '''0> if swap lf-vset-length @ u< 0= else'''
+new = '''0> if 2drop true else'''
+test = "$GFORTH tests/core/env-session.fs"
+reason = "a set takes a slot below others it has, whose lookups are not asked again"
+
+[[fault]]
+id = "trlib1-grow-without-the-rules"
+file = "src/kernel/env-session.fs"
+old = '''kss-joins if kss-rules else 2drop outcome-invalid then ;'''
+new = '''kss-joins if 2drop outcome-ok else 2drop outcome-invalid then ;'''
+test = "$GFORTH tests/core/session-sets.fs"
+reason = "a grown set is not asked the rules: two slots of one name (B1)"
+
+[[fault]]
+id = "trlib1-grow-asks-one-slot-less"
+file = "src/kernel/env-session.fs"
+old = '''kss-joins if kss-rules else'''
+new = '''kss-joins if 1+ kss-rules else'''
+test = "$GFORTH tests/core/env-session.fs"
+reason = "the first of the new slots is not asked the rules"
+
+[[fault]]
+id = "trlib1-grow-keeps-a-refused-slot"
+file = "src/kernel/env-session.fs"
+old = '''dup ok? if nip swap kss-numbered else >r kss-shortened r> then ;'''
+new = '''dup ok? if nip swap kss-numbered else nip nip then ;'''
+test = "$GFORTH tests/core/env-session.fs"
+reason = "a refused slot stays in the set"
+
+[[fault]]
+id = "trlib1-grow-keeps-its-number"
+file = "src/kernel/env-session.fs"
+old = '''dup ok? if nip swap kss-numbered else'''
+new = '''dup ok? if nip nip else'''
+test = "$GFORTH tests/core/env-session.fs"
+reason = "the number of the set before it grew still names it"
+
+[[fault]]
+id = "trlib1-grow-loses-bits"
+file = "src/kernel/env-session.fs"
+old = '''2dup cells swap lf-vset-bits block-resize'''
+new = '''2dup cells swap lf-vset-bits block-zeroed'''
+test = "$GFORTH tests/core/env-session.fs"
+reason = "the slots of a set are lost when its bits move"
+
+[[fault]]
+id = "trlib1-grow-refused-bits-stay"
+file = "src/kernel/env-session.fs"
+old = '''?do over i swap kss-bit bit-off loop swap lf-vset-length ! ;'''
+new = '''?do loop swap lf-vset-length ! ;'''
+test = "$GFORTH tests/core/env-session.fs"
+reason = "a refused slot's bit stays on above the set's length: the next growth takes it in, asked no rule (review K1)"
+
+[[fault]]
+id = "trlib1-grow-new-room-dirty"
+file = "src/kernel/env-session.fs"
+old = '''swap lf-vset-bits @ + r> erase'''
+new = '''swap lf-vset-bits @ + r> 2drop'''
+test = "$GFORTH tests/core/env-session.fs"
+reason = "the new room of a set's bits holds what the heap had there: slots in the set that no rule was asked of"
+
+# A session's environment pools: the old blocks freed at once (env-publish.fs's lf-pool-alone).
+
+[[fault]]
+id = "trlib1-pool-old-block-kept"
+file = "src/kernel/env-publish.fs"
+old = '''r> lf-pool-install lf-pool-alone ;'''
+new = '''r> lf-pool-install ;'''
+test = "$GFORTH tests/core/env-session.fs"
+reason = "a session keeps every old block of its pools: as much memory again as they have"
+
+[[fault]]
+id = "trlib1-pool-read-after-free"
+file = "src/kernel/env-publish.fs"
+old = '''  tuck cell+ lf-pool-copy r> lf-pool-install lf-pool-alone ;'''
+new = '''  dup r> lf-pool-install lf-pool-alone cell+ lf-pool-copy ;'''
+test = "$GFORTH tests/core/env-session.fs"
+reason = "a pointer into the old block is read after it was freed"
+
+[[fault]]
+id = "trlib1-pool-freed-under-jobs"
+file = "src/kernel/env-publish.fs"
+old = '''  lf-env lf-envh-grown @ 0= if exit then
+'''
+new = ''''''
+test = "$GFORTH tests/core/environment.fs"
+reason = "an environment that parallel checks may read frees its pool's old block under them"

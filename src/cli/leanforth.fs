@@ -176,7 +176,9 @@ begin-structure /cli-run
   field: opt-layers#            \ how many
   field: opt-stale              \ true: a snapshot of an older verdict version may load
   2 cells +field opt-olean      \ the module whose files are read (--olean), or 0 0
-  2 cells +field opt-lean-path  \ the folder of the module files (--lean-path), or 0 0
+  2 cells +field opt-lean-path  \ the folders of the module files (--lean-path), or 0 0
+  field: opt-session            \ true: --session, the library in one kernel session
+  field: opt-constants          \ how many constants of it (--constants), or 0: all
   4 cells +field arg-files      \ the file names given, in order (two c-addr u)
   field: arg-count              \ how many were given
   field: arg-set                \ the options the command takes, as bits
@@ -327,6 +329,8 @@ manifest: cli-manifest
 : cli-olean? ( -- flag ) cli-state opt-olean @ 0<> ;
 : cli-olean ( -- c-addr u ) cli-state opt-olean 2@ ;
 : cli-lean-path ( -- c-addr u ) cli-state opt-lean-path 2@ ;
+: cli-session? ( -- flag ) cli-state opt-session @ ;
+: cli-constants ( -- n ) cli-state opt-constants @ ;
 \ The fuel a snapshot run asks for: --fuel's, or -1 for the snapshot's.
 : cli-asked-fuel ( -- n ) cli-state opt-fuel-given @ if cli-fuel @ else -1 then ;
 
@@ -1119,6 +1123,20 @@ here cli-plain-chars - 2 cells / constant cli-plain-chars#
 : cli-olean-alone? ( -- flag ) cli-files @ cli-snapshot? or cli-record? or 0= ;
 : cli-lean-path-alone ( -- c-addr u | 0 0 )
   cli-lean-path text-given? if s" --lean-path goes with --olean" else 0 0 then ;
+\ --session prints a table of its own and keeps nothing: no --json, --save-snapshot,
+\ --jobs, --resources or --fuel; --constants goes with it.
+: cli-session-unfit? ( -- flag )
+  cli-json? cli-save? or cli-jobs 1 > or cli-resources? or
+  cli-state opt-fuel-given @ or ;
+: cli-constants-alone ( -- c-addr u | 0 0 )
+  cli-constants if s" --constants goes with --session" else 0 0 then ;
+: cli-session-clash ( -- c-addr u | 0 0 )
+  cli-session-unfit? 0= if 0 0 exit then
+  s" --session goes without --json, --save-snapshot, --jobs, --resources and --fuel" ;
+: cli-session-mistake ( -- c-addr u | 0 0 )
+  cli-session? 0= if cli-constants-alone exit then
+  cli-olean? 0= if s" --session goes with --olean" exit then
+  cli-session-clash ;
 \ What is wrong with --olean and --lean-path as given, or 0 0.
 : cli-olean-mistake ( -- c-addr u | 0 0 )
   cli-olean? 0= if cli-lean-path-alone exit then
@@ -1126,7 +1144,8 @@ here cli-plain-chars - 2 cells / constant cli-plain-chars#
   cli-olean-alone? if 0 0 exit then
   s" --olean reads module files: no EXPORT, --snapshot or --record" ;
 : cli-olean-misuse ( -- code|0 )
-  cli-olean-mistake dup if cli-misuse-snap else 2drop 0 then ;
+  cli-session-mistake dup 0= if 2drop cli-olean-mistake then
+  dup if cli-misuse-snap else 2drop 0 then ;
 \ check --olean: cli/olean.fs's, loaded by bin/leanforth's entry for it, src/load/olean.fs
 \ (the runtime's module file reader and the kernel bridge's writer); elsewhere exit 4.
 defer cli-olean-run ( -- code )
@@ -1716,6 +1735,9 @@ defer cli-convert-run ( -- code )
   ."       the same for the constants of MODULE's module files (.olean) and those" cr
   ."       of every module it imports, from DIR, written as an export's records;" cr
   ."       unsafe and partial constants are left out and counted" cr
+  ."   check --olean MODULE --lean-path DIR --session [--constants N]" cr
+  ."       the same constants (the first N) one after another in one session of" cr
+  ."       the kernel, with the time and memory at every 10,000" cr
   ."   check --snapshot FILE [--fuel N] [--resources] [--json] [--fast]" cr
   ."         [--no-manifest] [--jobs N] [--snapshot LAYER]... [--snapshot-stale-ok]" cr
   ."         [EXPORT]" cr
@@ -1871,6 +1893,11 @@ end-structure
 : cli-out-option ( c-addr u -- ) cli-state opt-out cli-text! ;
 : cli-olean-option ( c-addr u -- ) cli-state opt-olean cli-text! ;
 : cli-lean-path-option ( c-addr u -- ) cli-state opt-lean-path cli-text! ;
+: cli-session-option ( c-addr u -- ) 2drop true cli-state opt-session ! ;
+: cli-constants-option ( c-addr u -- )
+  cli-value 0= if exit then 2dup cli-decimal if dup 0<> else 0 false then
+  if cli-state opt-constants ! 2drop
+  else drop c" not a number of constants" cli-wrong then ;
 : cli-decl-option ( c-addr u -- ) cli-state opt-decl cli-text! ;
 \ --elab-fuel N (plan S1, S1_INTERFACE.md 8): the front end's steps per
 \ declaration (elaboration, synthesis, unification, whnf, tactic steps),
@@ -1979,6 +2006,8 @@ name-table: cli-option-table
 ' cli-out-option takes-convert cli-option, -o
 ' cli-olean-option takes-olean cli-option, --olean
 ' cli-lean-path-option takes-olean cli-option, --lean-path
+' cli-session-option takes-olean cli-option, --session
+' cli-constants-option takes-olean cli-option, --constants
 ' cli-decl-option takes-convert cli-option, --decl
 : cli-takes? ( entry -- flag ) cli-entry-first @ cli-state arg-set @ and 0<> ;
 : cli-taken ( c-addr u entry -- )

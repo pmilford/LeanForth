@@ -12,10 +12,16 @@
 \   times-second ( -- )  the second check begins (bridge/recheck.fs's)
 \   times-lap ( -- )  the time up to now charged; times-part ( part -- cpu wall )
 \       microseconds charged so far; times? ( -- flag )
+\ A second stopwatch divides the steps of the kernel's session (bridge/session.fs), for
+\ bridge/library-session.fs's caller:
+\   steps-on ( -- )  its clock started, in step-rest; without it step-in only runs its xt
+\   step-in ( i*x xt part -- j*x )  xt run in a part: step-write (a step's records written
+\       and fed), step-set (its visible set), step-check (the kernel's check)
+\   step-time ( part -- cpu )  microseconds of processor time so far
 \ A part's time leaves out what runs in another part inside it: Lean's code calls the
 \ kernel, whose check of a declaration first asks for the imported constants.
 \
-\ State: one context record, tm. Example:
+\ State: two context records, tm and ts. Example:
 \   times-on  ' seeds-loaded part-seeds during  times-lap  part-seeds times-part
 
 base @ decimal
@@ -36,9 +42,11 @@ begin-structure /tm
   #times-parts /stopwatch +field tm-watch
 end-structure
 /tm context-record: tm
+: clocks-on ( tm -- )   \ from 0, in the first part (the rest)
+  dup /tm erase  true over tm-on !  part-rest swap tm-watch sw-start ;
 lf-bridge set-current
 : times? ( -- flag ) tm tm-on @ ;
-: times-on ( -- ) tm /tm erase  true tm tm-on !  part-rest tm tm-watch sw-start ;
+: times-on ( -- ) tm clocks-on ;
 : during ( i*x xt part -- j*x ) times? if tm tm-watch sw-in else drop execute then ;
 : during-check ( i*x xt part -- j*x ) tm tm-check @ + during ;
 : during-imported ( i*x xt -- j*x ) part-imported during-check ;
@@ -46,5 +54,13 @@ lf-bridge set-current
 : times-second ( -- ) 2 tm tm-check ! ;
 : times-lap ( -- ) tm tm-watch sw-lap ;
 : times-part ( part -- cpu wall ) tm tm-watch sw-time ;
+0 constant step-rest   1 constant step-write   2 constant step-set   3 constant step-check
+lf-bridge-private set-current
+/tm context-record: ts      \ the second watch: its parts are a step's
+lf-bridge set-current
+: steps-on ( -- ) ts clocks-on ;
+: step-in ( i*x xt part -- j*x )
+  ts tm-on @ if ts tm-watch sw-in else drop execute then ;
+: step-time ( part -- cpu ) ts tm-watch dup sw-lap sw-time drop ;
 bridge-close
 base !

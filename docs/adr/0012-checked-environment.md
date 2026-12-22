@@ -874,6 +874,15 @@ answer; the kernel remembers no line of its own (a difference in form from the r
 it remember the last set of two lines). `tests/core/session-sets.fs` admits every subset with every admitted
 set as `like` and with 0, and the answers are equal.
 
+**Growing a set and freeing the pools' old blocks (proposed 2026-12-22, with [ADR 0025](0025-library-checked-once.md) D11; not
+part of the approval above).** `kss-set-grow ( set first n -- set' outcome )` adds the slots of the last step to an admitted set, for a
+caller whose set takes every step in turn. `first` may not lie below the length the set covers, so the points above hold with
+`from` = `first`: nothing below changes, and only the new slots are asked (i)-(iv). A refused growth takes the new slots' bits out
+again, as they would lie below the next `first`, where no rule is asked. And once a session step has grown the environment, a pool
+that grows (`lf-pool-grow`) frees its old blocks at once instead of with the environment: they were kept for parallel checks, and a
+session's input is lent to no other context; growing already frees the environment's own old block. Every reader takes a pool's
+address anew (`lf-env-pool`, `lf-env-looks`), and a slot holds places, not addresses. Neither changes what is accepted.
+
 **Lean.** Lean never meets the cases the rules refuse: one constant per name (`SMap.insert`), a
 declared name refused (`containsOnBranch`, `src/Lean/AddDecl.lean:135`), and branches that meet only
 by checking a declaration again (`replayKernel` calls `addDeclCore`,

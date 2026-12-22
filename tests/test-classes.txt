@@ -85,6 +85,7 @@ test-bridge                        unit    tests/bridge/*.fs: the kernel bridge'
 test-recursors-bulk                e2e     tests/bridge/recursors-bulk.fs: the recursors of every inductive block of Init.Prelude rebuilt and equal to those of pinned Lean
 test-bridge-e2e                    e2e     bin/leanforth run of tests/bridge/fixtures/bridge.seed against pinned Lean's output
 test-module-export                 unit    tests/bridge/module-export.fs: the module files' writer, its refusals, Init.Prelude counted
+test-cli-library                   unit    tests/cli/library.fs: check --olean --session's words: the table, a stop, a session broken by a throw
 test-cli-olean                     unit    tests/cli/olean.fs: check --olean's words in one process: its lines, store identity, refusals, misuse
 test-cli-elab                      unit    tests/cli/elab.fs: elab's exit status, report, end audit and command line over a double of Lean's front end
 test-elab-1                        e2e     a fifth of tests/elab/corpus.txt: Lean files, wrong twins and false imports through elab's words on the seeds (SEED=DIR) against pinned Lean, #print axioms and leanexport's closures

@@ -130,7 +130,6 @@ manifest: counted-manifest
 : round-half-even ( rem q n -- u ) over >r swap round-up? r> swap - ;
 \ Ten times bytes per record, rounded half to even.
 : tenths ( ud n -- u ) >r 10 1 m*/ r@ um/mod r> round-half-even ;
-: .tenths ( u width -- ) >r 0 <# # [char] . hold #s #> r> type-right ;
 : .average ( ud count -- ) ."  B  " tenths 6 .tenths ."  B/rec" ;
 : .category ( n -- )
   dup category-name 20 type-left space dup count-of @ dup >r 0 grouped 12 type-right

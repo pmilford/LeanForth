@@ -944,9 +944,10 @@ by `/lib/lean` for pinned Lean's), and those of every module it imports, writes 
 constant as the record `lean4export` writes for it, and checks the records as it checks an
 export. The other options of `check` go with it (`--jobs`, `--json`, `--resources`,
 `--save-snapshot`, `--fuel`, `--strict-axioms`); an EXPORT, `--snapshot` and `--record` do
-not, and `--lean-path` goes only with `--olean` (status 4, said so). DIR is one folder (a
-second `--lean-path` replaces the first), so a module of your own is checked from a folder
-that also holds everything it imports. The kernel checks what the files say: a file changed
+not, and `--lean-path` goes only with `--olean` (status 4, said so). DIR is one folder or several
+parted by colons, as in Lean's `LEAN_PATH`: each module comes from the first that has its
+file (a second `--lean-path` replaces the first), so a module of your own is checked from its
+folder and those of everything it imports. The kernel checks what the files say: a file changed
 into another well-formed, well-typed set of constants is accepted for what it then says, as
 nothing compares the files with a source or a published hash.
 
@@ -988,6 +989,49 @@ left out: 53 unsafe or partial constants, not checked: 32 partial definitions, 1
   `not-run`.
 - With `--json`, the two lines of its own (`module files:` and `left out:`) go to standard
   error. Time and memory for Init: [MODULE_FILES.md](../development/MODULE_FILES.md#constants-written-for-the-kernel).
+
+#### A library in one session (`--session`)
+
+`check --olean MODULE --lean-path DIR --session [--constants N]` checks the same constants another way: one after
+another, module by module in import order, in one session of the kernel, as `elab` checks the imported constants a
+file needs. It shows what a whole library costs in one process, and keeps nothing. With `--constants N` it stops once
+N constants are accepted (a few more when the last one needed others).
+
+```text
+$ bin/leanforth check --olean Init.Prelude --lean-path "$(lean --print-prefix)/lib/lean" --session
+ constants     steps  memory MB  ms a step: written       set     check
+      2287      1997         55                     1.8       0.1       4.0
+largest growth of memory at one constant: 13 MB, at HXor.recOn
+sorryAx; NOT PROVED: depends on sorryAx
+2287 constants of 1 modules accepted in one session, 0 refused; 1 NOT PROVED (an axiom outside the allowlist); 0 theorems in two modules (the first checked)
+left out: 53 unsafe or partial constants, not checked: 32 partial definitions, 11 unsafe definitions, 2 unsafe opaque constants, 8 unsafe axioms, 0 unsafe of the other kinds
+```
+
+- A line comes at every 10,000 constants and at the end. A step is one constant or one inductive block; the three
+  times are processor time a step since the line before: its records written and fed to the kernel, the set of
+  constants it may see, and the kernel's check. The memory is the process's, the module files read so far included.
+- A constant that is not accepted is named (`refused: NAME: why`), and so is one that rests on it; the others go on, and
+  the exit code is `check`'s. That includes a constructor or a recursor that the block of its type does not have: it is
+  never given to the kernel, so it is refused (`the constant 'NAME' was not written`, status 4), as without `--session`.
+- Of two equal theorems in two modules the first is checked (without `--session`, the later) and stands for both: when
+  its proof is wrong the theorem is refused though the second may be right, and a wrong second proof is not seen. Two
+  other constants of one name end the run (status 2).
+- "Accepted" is counted from the kernel's own verdicts. A constant that rests on an axiom outside the allowlist is named
+  with that axiom (`NAME; NOT PROVED: depends on AXIOM`), as `check` names it; the one in Lean's own library is `sorryAx`
+  itself. Unsafe and partial constants are left out and counted by kind.
+- When not everything was checked, the last line says so:
+  `PARTIAL: stopped at --constants 100; not checked: 2187 constants of the modules read`, with
+  `, and all that come after them, not read or not counted` when the run ended before the last module. (How many those
+  are is not known, as their files are not read.) The status of a run stopped by `--constants` is that of what it checked.
+- An inductive type that the kernel accepts with a warning only (flags or counts in its module, such as "is
+  recursive", differ from those the kernel computes) is refused here, with its constructors, its recursors and what rests on them (`the kernel accepts it with a warning only`,
+  status 1): `elab` does so too, as Lean would go by what the module says. Without `--session` it is accepted.
+- The first module of a library should hold `Eq` and the quotient or come from Lean's own library, whose first module
+  does: when a `prelude` module that imports nothing is read before `Init`, the quotient is refused later (status 2),
+  with what rests on it.
+- The run compares its counts: accepted, refused, left out and not checked must add up to the constants it met. When they
+  do not, it gives no totals but `error: internal fault: the counts do not add up: ...`, and status 5.
+- It goes without `--json`, `--save-snapshot`, `--jobs`, `--resources` and `--fuel`.
 
 ### Parallel checking (`--jobs`)
 
