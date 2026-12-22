@@ -97,3 +97,19 @@ old = ''': .error ( -- ) .begin ." error: " ;'''
 new = ''': .error ( -- ) ." error: " ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "R3: a run that stops prints no report line, so a forged one is the last"
+
+[[fault]]
+id = "ie-cases-always-safe"
+file = "src/bridge/cases-on.fs"
+old = '''unsafe if 0 else 1 then defn-new'''
+new = '''unsafe if 1 else 1 then defn-new'''
+test = "$GFORTH tests/bridge/cases-on.fs"
+reason = "L2 of the review of int-elab: the casesOn of an unsafe type called safe"
+
+[[fault]]
+id = "ie-name-child-drops-parent"
+file = "src/bridge/expr.fs"
+old = '''name' ) swap counted swap name-mk-str ;'''
+new = '''name' ) nip 0 box swap name-mk-str ;'''
+test = "$GFORTH tests/bridge/cases-on.fs"
+reason = "the shared word for a name with one more part forgets the name"

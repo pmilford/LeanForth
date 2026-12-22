@@ -243,7 +243,7 @@ lf-bridge-private set-current
 : ind-decl-types ( -- list ) kd kd-decl @ 2 ctor-get ;
 : member-audit ( name type -- exc | 0 )
   swap named! declared ?dup if nip exit then expr-audit ;
-: rec-taken ( name -- exc | 0 ) counted s" rec" msg-new name-mk-str dup taken swap dec ;
+: rec-taken ( name -- exc | 0 ) s" rec" name-dot dup taken swap dec ;
 : type-audit ( ind-type -- exc | 0 )
   dup 0 ctor-get swap 1 ctor-get over swap member-audit ?dup if nip else rec-taken then ;
 : ctor-audit ( ctor -- exc | 0 ) dup 0 ctor-get swap 1 ctor-get member-audit ;

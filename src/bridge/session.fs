@@ -179,10 +179,9 @@ lf-bridge-private set-current
   dup kenv-has if swap sound else drop false then ;
 \ The recursors of an inductive block (IndPredBelow.lean:227): T.rec for each of its
 \ types, First.rec_1 to rec_n for its n nested ones.
-: child ( name s -- name' ) swap counted swap name-mk-str ;
-: rec+ ( list name -- list' ) s" rec" mk-string child swap list-cons ;
+: rec+ ( list name -- list' ) s" rec" name-dot swap list-cons ;
 : nested-recs+ ( list first n -- list' )
-  0 ?do tuck s" rec_" msg-new i 1+ msg-u+ child swap list-cons swap
+  0 ?do tuck s" rec_" msg-new i 1+ msg-u+ name-child swap list-cons swap
   loop drop ;
 : nested ( val -- first n )
   dup ind-all hd swap ind-nested# dup scalar? if unbox else drop 0 then ;

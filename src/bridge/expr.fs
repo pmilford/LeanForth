@@ -70,6 +70,9 @@ import: level-mk-param   Lean.Level.param._override    ( n -- l )
 lf-bridge set-current
 \ A borrowed object as one more reference to it.
 : counted ( x -- x ) dup inc ;
+\ The name with one more part, a Lean String (taken) or a text: T and s" rec" give T.rec.
+: name-child ( name s -- name' ) swap counted swap name-mk-str ;
+: name-dot ( name c-addr u -- name' ) mk-string name-child ;
 \ ---- kinds
 0 constant k-bvar   1 constant k-fvar   2 constant k-mvar   3 constant k-sort
 4 constant k-const  5 constant k-app    6 constant k-lam    7 constant k-pi

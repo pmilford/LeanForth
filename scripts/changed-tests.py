@@ -96,8 +96,9 @@ def leaf_targets(aggregate, prerequisites=None):
     return list(dict.fromkeys(targets))
 
 
-def recipe(target):
-    return subprocess.run(["make", "-n", "--no-print-directory", "-j1", target],
+def recipe(target, *variables):
+    """What make -n prints for TARGET, VARIABLES ("NAME=value") given on its command line."""
+    return subprocess.run(["make", "-n", "--no-print-directory", "-j1", *variables, target],
                           capture_output=True, text=True, env=make_env()).stdout
 
 

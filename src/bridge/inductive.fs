@@ -259,7 +259,7 @@ lf-bridge-private set-current
   bts claimed {: t :}  t bt-type !  ctors# 0 t bt-ctors 2!  app t bt-app !
   r t bt-rec !  n t bt-name ! ;
 : own-app ( name -- e ) ib ib-levels @ const ib ib-params 2@ ap-locals ;
-: rec-name ( name -- n ) counted s" rec" msg-new name-mk-str lx-keep ;
+: rec-name ( name -- n ) s" rec" name-dot lx-keep ;
 : own-ctor+ ( ctor -- )
   name-type over culprit! dup ['] own-step walked if why-marked stop then bc+ ;
 : own-type+ ( ind-type -- )

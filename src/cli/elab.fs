@@ -183,7 +183,7 @@ texts-end constant seed-files
 : without-ending ( c-addr u -- c-addr u' )
   2dup [: ( c-addr k -- c-addr flag ) over + c@ [char] . = ;] find-last-index
   if nip then ;
-: named-part ( c-addr u name -- name' ) {: name :} mk-string name swap name-mk-str ;
+: named-part ( c-addr u name -- name' ) {: a u name :} name a u name-dot name dec ;
 : path-name ( c-addr u -- name | 0 )
   0 box {: name :}
   begin next-part 2dup no-part? if 2drop 2drop name dec 0 exit then

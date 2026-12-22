@@ -89,7 +89,7 @@ class Repo:
         self.top = tempfile.mkdtemp(prefix="lf-cover-changed-")
         self.path = Path(self.top)
         self.env = tier_fixture.make_env(HOME=self.top)
-        tracked = subprocess.run(["git", "ls-files", "scripts"], cwd=ROOT, capture_output=True, text=True,
+        tracked = subprocess.run(["git", "ls-files", "scripts", "tests/support/parallel_runs.py"], cwd=ROOT, capture_output=True, text=True,
                                  check=True).stdout.split()
         for name in tracked:
             (self.path / name).parent.mkdir(parents=True, exist_ok=True)
