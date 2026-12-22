@@ -9,8 +9,8 @@
 \ records below the old marks stay as they were and the new ones join
 \ them. The fingerprint is chained: the old one mixed with the step's
 \ records (each store's from its old mark to its new count, the names,
-\ the references' universe arguments, the name bytes, the inductive data
-\ and the term view's live end), so that two contexts that took the same
+\ the references' universe arguments, the literals' limbs and bytes, the
+\ inductive data and the term view's nodes to its live end), so that two contexts that took the same
 \ steps from the same start have the same one. lf-input-unstep gives the
 \ step back, whether it ended or not, before the next lf-input-open:
 \ every store, slab and the session tier rolled back to the old marks,
@@ -41,17 +41,14 @@ require ./names.fs
 require ./terms.fs
 
 : lf-input-stepping? ( -- flag ) lf-input-state lf-inrec-stepping @ ;
-: lf-input-old ( -- addr ) lf-input-state lf-inrec-old-marks ;
-: lf-input-old-mark ( k -- mark ) /store-mark * lf-input-old + ;
-: lf-input-old-slab-mark ( k -- mark )
-  /slab-mark * lf-input-state lf-inrec-old-slab-marks + ;
-: lf-input-marks-size ( -- u ) 0 lf-inrec-session 0 lf-inrec-marks - ;
+: lf-input-old ( -- marks ) lf-input-state lf-inrec-old-marks ;
+: lf-input-old-mark ( k -- mark ) /store-mark * lf-input-old lf-marks-stores + ;
+: lf-input-old-slab-mark ( k -- mark ) /slab-mark * lf-input-old lf-marks-slabs + ;
 : lf-input-marks-saved ( st -- st )
-  dup lf-inrec-marks over lf-inrec-old-marks lf-input-marks-size move
-  lf-input-tier-mark over lf-inrec-old-tier-mark /tier-mark move ;
+  dup lf-inrec-marks over lf-inrec-old-marks /lf-input-marks move ;
 : lf-input-ends-saved ( st -- st )
   lf-input-fingerprint over lf-inrec-old-print !
-  lf-input-bytes @ over lf-inrec-old-bytes ! lf-more-count over lf-inrec-old-more ! ;
+  lf-more-count over lf-inrec-old-more ! ;
 \ The names under the view at the session mark: a step's own are staged
 \ before the input opens (import/stage-session.fs), so not lf-name-numbers.
 : lf-input-names# ( -- n )
@@ -64,8 +61,7 @@ require ./terms.fs
   lf-input-state lf-input-marks-saved lf-input-counts-saved
   true swap lf-inrec-undoable ! ;
 : lf-input-open-ok? ( -- flag )
-  lf-input-session 0<> lf-input-intact? and lf-input-stepping? 0= and
-  lf-input-borrowed? 0= and ;
+  lf-input-session 0<> lf-input-intact? and lf-input-stepping? 0= and ;
 : lf-input-open ( -- outcome )
   lf-input-open-ok? 0= if outcome-invalid exit then
   lf-input-saved lf-input-state true over lf-inrec-stepping ! lf-inrec-sealed off
@@ -74,7 +70,8 @@ require ./terms.fs
 \ mark, with its count and generation, as lf-fp-store mixes them from 0.
 \ The records read in place are mixed too, which for the base its tier's
 \ address stands for (lf-fp-terms): the names' hashes, the expressions and
-\ the literals' limbs and bytes. Two steps that differ in no more than a
+\ the literals' limbs and bytes. (A session's names are all in its tier:
+\ the context's own name bytes hold none of a step's.) Two steps that differ in no more than a
 \ name's spelling differ in the names alone.
 : lf-fp-span-records ( h from n store -- h' )
   >r r@ lf-fp-width * swap r> store-slot swap lf-fp-cells ;
@@ -85,9 +82,6 @@ require ./terms.fs
 : lf-fp-store-step ( h k -- h' )
   dup lf-input-old-mark mark-count @ swap lf-input-store dup store-count @ swap
   lf-fp-span ;
-: lf-fp-names-step ( h -- h' )
-  lf-name-used @ tuck fnv-step swap lf-input-state lf-inrec-old-bytes @ tuck -
-  swap lf-name-bytes + swap bytes-mix ;
 : lf-fp-pool-step ( h -- h' )
   lf-cref-input-pairs lf-input-state lf-inrec-old-pairs @ tuck - >r 2* cells + r>
   2* lf-fp-cells ;
@@ -107,7 +101,7 @@ require ./terms.fs
 : lf-input-step-print ( -- h )
   lf-input-fingerprint lf-input-stores# 0 ?do i lf-fp-store-step loop
   lf-input-slabs# 0 ?do i lf-fp-slab-step loop
-  lf-fp-names-step lf-fp-pool-step lf-fp-view-step lf-fp-nodes-step lf-fp-more-step ;
+  lf-fp-pool-step lf-fp-view-step lf-fp-nodes-step lf-fp-more-step ;
 \ The new marks: the slabs' and the session tier's, which can be full,
 \ then the stores', which cannot fail for valid stores. The old ones are
 \ kept apart (lf-input-saved), so a failure leaves the step to give back.
@@ -119,7 +113,7 @@ require ./terms.fs
 : lf-input-step ( -- outcome )
   lf-input-step-ok? 0= if outcome-invalid exit then
   lf-input-step-print lf-input-remarked? 0= if drop outcome-full exit then
-  lf-input-state tuck lf-inrec-fingerprint ! lf-name-used @ lf-input-bytes !
+  lf-input-state tuck lf-inrec-fingerprint !
   true over lf-inrec-sealed ! lf-inrec-stepping off outcome-ok ;
 \ Giving the step back. The name index first, newest declaration first,
 \ while the declarations are there; then the stores, slabs and tier to
@@ -127,21 +121,19 @@ require ./terms.fs
 : lf-input-unlink ( i -- )
   dup lf-input-decl lf-idecl-prev @ swap lf-input-name lf-input-newest-cell ! ;
 : lf-input-unlinked ( -- )
-  4 lf-input-old-mark mark-count @ lf-input-count
-  2dup < if 1- do i lf-input-unlink -1 +loop else 2drop then ;
+  lf-input-count lf-input-decls-k lf-input-old-mark mark-count @
+  ['] lf-input-unlink each-down ;
 : lf-old-store-back ( k -- flag ) dup lf-input-old-mark swap lf-input-store lf-mark-back ;
 : lf-old-slab-back ( k -- flag )
   dup lf-input-old-slab-mark swap lf-input-slab lf-slab-back? ;
 : lf-input-all-back? ( -- flag )
   true lf-input-stores# 0 ?do i lf-old-store-back and loop
   lf-input-slabs# 0 ?do i lf-old-slab-back and loop
-  lf-input-state lf-inrec-old-tier-mark lf-input-session tier-rollback ok? and ;
+  lf-input-old lf-marks-tier lf-input-session tier-rollback ok? and ;
 : lf-input-marks-restored ( st -- st )
-  dup lf-inrec-old-marks over lf-inrec-marks lf-input-marks-size move
-  dup lf-inrec-old-tier-mark lf-input-tier-mark /tier-mark move ;
+  dup lf-inrec-old-marks over lf-inrec-marks /lf-input-marks move ;
 : lf-input-counts-restored ( st -- st )
   dup lf-inrec-old-print @ over lf-inrec-fingerprint !
-  dup lf-inrec-old-bytes @ dup lf-input-bytes ! lf-name-used !
   dup lf-inrec-old-more @ lf-input-more slab-cut ;
 : lf-input-restored ( -- )
   lf-input-state lf-input-marks-restored lf-input-counts-restored

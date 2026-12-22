@@ -1,0 +1,192 @@
+"""Writes the hand-made steps of the kernel session's tests: tests/core/session/*.ndjson.
+
+    python3 tests/core/session_steps.py          write the files of this list
+    python3 tests/core/session_steps.py --check  fail when one differs
+
+Each file is one step of tests/core/env-session.fs's session over
+tests/cli/inductive.ndjson (Two, its constructors and recursor): one
+declaration, or one inductive block, as an export of its own. They are the
+attacks of the kernel review of 2026-12-21 and their variants: proofs that
+are right on their own branch and prove False together. Test-only.
+"""
+import json
+import pathlib
+import sys
+
+FOLDER = pathlib.Path(__file__).parent / "session"
+META = json.loads((FOLDER / "one.ndjson").read_text().splitlines()[0])
+
+
+class Step:
+    """An export being written: names, levels and expressions numbered as used."""
+
+    def __init__(self):
+        self.lines, self.names, self.levels, self.exprs = [META], {"": 0}, {0: 0}, {}
+
+    def put(self, table, key, record, index):
+        table[key] = len(table)
+        self.lines.append({index: table[key], **record})
+        return table[key]
+
+    def name(self, text):
+        if text in self.names:
+            return self.names[text]
+        prefix, _, last = text.rpartition(".")
+        return self.put(self.names, text, {"str": {"pre": self.name(prefix), "str": last}}, "in")
+
+    def level(self, level):
+        if level in self.levels:
+            return self.levels[level]
+        record = {"succ": self.level(level - 1)} if isinstance(level, int) else {"param": self.name(level)}
+        return self.put(self.levels, level, record, "il")
+
+    def expr(self, e):
+        if e in self.exprs:
+            return self.exprs[e]
+        kind = e[0]
+        if kind == "bvar":
+            record = {"bvar": e[1]}
+        elif kind == "sort":
+            record = {"sort": self.level(e[1])}
+        elif kind == "const":
+            record = {"const": {"name": self.name(e[1]), "us": [self.level(u) for u in e[2]]}}
+        elif kind == "app":
+            fn, arg = self.expr(e[1]), self.expr(e[2])
+            record = {"app": {"arg": arg, "fn": fn}}
+        elif kind == "mdata":
+            record = {"mdata": {"data": {"note": "Lean.DataValue.ofBool true"}, "expr": self.expr(e[1])}}
+        else:
+            domain, body = self.expr(e[1]), self.expr(e[2])
+            record = {kind: {"binderInfo": "default", "body": body, "name": self.name("x"), "type": domain}}
+        return self.put(self.exprs, e, record, "ie")
+
+    def value(self, kind, name, type_, value, params=()):
+        n, t, v = self.name(name), self.expr(type_), self.expr(value)
+        body = {"all": [n], "levelParams": [self.name(p) for p in params], "name": n, "type": t, "value": v}
+        if kind == "def":
+            body |= {"hints": {"regular": 1}, "safety": "safe"}
+        self.lines.append({kind: body})
+
+    def block(self, name, sort, constructors, unsafe=False):
+        """An inductive type without its recursor; constructors have no fields."""
+        n, t = self.name(name), self.expr(sort)
+        ctors = [{"cidx": i, "induct": n, "isUnsafe": unsafe, "levelParams": [], "name": self.name(c),
+                  "numFields": 0, "numParams": 0, "type": self.expr(const(name))}
+                 for i, c in enumerate(constructors)]
+        type_ = {"all": [n], "ctors": [c["name"] for c in ctors], "isRec": False, "isReflexive": False,
+                 "isUnsafe": False, "levelParams": [], "name": n, "numIndices": 0, "numNested": 0,
+                 "numParams": 0, "type": t}
+        self.lines.append({"inductive": {"ctors": ctors, "recs": [], "types": [type_]}})
+
+    def text(self):
+        return "".join(json.dumps(line, separators=(",", ":")) + "\n" for line in self.lines)
+
+
+def const(name, *levels):
+    return ("const", name, levels)
+
+
+def app(fn, *args):
+    for arg in args:
+        fn = ("app", fn, arg)
+    return fn
+
+
+def lam(domain, body):
+    return ("lam", domain, body)
+
+
+def pi(domain, body):
+    return ("forallE", domain, body)
+
+
+def bvar(i):
+    return ("bvar", i)
+
+
+PROP, TYPE = ("sort", 0), ("sort", 1)
+FALSE = pi(PROP, bvar(0))                  # forall p : Prop, p
+TRUE = pi(PROP, pi(bvar(0), bvar(1)))      # forall p : Prop, p -> p
+TWO, FIRST, SECOND = const("Two"), const("Two.first"), const("Two.second")
+STEPS = {}
+
+
+def one(file, *declaration):
+    step = Step()
+    step.value(*declaration)
+    STEPS[file] = step.text()
+
+
+def block(file, *declaration, **options):
+    step = Step()
+    step.block(*declaration, **options)
+    STEPS[file] = step.text()
+
+
+# A: P is True of Two.first and False of Two.second; c is the one on a branch, the other on another.
+def clash(prefix, c):
+    at_c = app(const("P"), const(c))
+    one(prefix + "true", "thm", "d1", at_c, lam(PROP, lam(bvar(0), bvar(0))))
+    one(prefix + "false", "thm", "d2", pi(at_c, FALSE), lam(at_c, bvar(0)))
+    one(prefix + "same", "thm", "d3", pi(at_c, at_c), lam(at_c, bvar(0)))
+
+
+one("P", "def", "P", pi(TWO, PROP),
+    lam(TWO, app(const("Two.rec", 1), lam(TWO, PROP), TRUE, FALSE, bvar(0))))
+clash("c-", "c")
+one("k1", "def", "Two.k", TWO, FIRST)          # the clash in a name under a base name
+one("k2", "def", "Two.k", TWO, SECOND)
+clash("k-", "Two.k")
+one("false", "thm", "bad", FALSE, app(const("d2"), const("d1")))
+one("false3", "thm", "bad3", FALSE, app(const("d2"), app(const("d3"), const("d1"))))
+one("use-false", "thm", "anything", pi(TWO, FALSE), lam(TWO, const("bad")))
+one("only-true", "thm", "good", app(const("P"), const("c")), const("d1"))   # the right twin
+
+# A': the clash behind a definition: the proofs never name c.
+one("Q", "def", "Q", PROP, app(const("P"), const("c")))
+one("q-true", "thm", "d1", const("Q"), lam(PROP, lam(bvar(0), bvar(0))))
+one("q-false", "thm", "d2", pi(const("Q"), FALSE), lam(const("Q"), bvar(0)))
+
+# B: the clash in an inductive block: E has no constructor on one branch, E.e on another.
+block("E0", "E", TYPE, [])
+block("E1", "E", TYPE, ["E.e"])
+one("e-none", "thm", "d2", pi(const("E"), FALSE),
+    lam(const("E"), app(const("E.rec", 0), lam(const("E"), FALSE), bvar(0))))
+one("e-some", "def", "d1", const("E"), const("E.e"))
+one("e-def", "def", "E.e", TWO, FIRST)         # a constructor's name taken by a definition
+one("e-rec", "def", "E.rec", TWO, FIRST)       # the generated recursor's
+
+# Outcomes: a type found only by whnf has no recipe for its recursor (unknown); a safe type with
+# an unsafe constructor is unsupported.
+one("S", "def", "S", ("sort", 2), TYPE)
+block("W", "W", const("S"), ["W.mk"])
+one("use-W", "def", "useW", TWO,
+    app(const("W.rec", 1), lam(const("W"), TWO), FIRST, const("W.mk")))
+one("false-W", "thm", "badW", FALSE,
+    app(const("W.rec", 0), lam(const("W"), FALSE), lam(PROP, bvar(0)), const("W.mk")))
+block("mixed", "Mx", TYPE, ["Mx.mk"], unsafe=True)
+one("use-mixed", "def", "useMx", const("Mx"), const("Mx.mk"))
+
+# A step with a universe parameter no step had, and terms copied above an mdata record.
+SORT_W = ("sort", "w")
+one("mdata-app", "def", "ma", pi(SORT_W, SORT_W),
+    lam(SORT_W, app(lam(SORT_W, bvar(0)), ("mdata", bvar(0)))), ["w"])
+one("mdata-binder", "def", "mb", pi(SORT_W, SORT_W), lam(SORT_W, ("mdata", bvar(0))), ["w"])
+one("mdata-wrong", "def", "mw", pi(SORT_W, SORT_W), lam(SORT_W, ("mdata", TWO)), ["w"])
+
+
+def main(arguments):
+    stale = []
+    for name, text in STEPS.items():
+        path = FOLDER / (name + ".ndjson")
+        if arguments == ["--check"]:
+            if not path.exists() or path.read_text() != text:
+                stale.append(path.name)
+        else:
+            path.write_text(text)
+    if stale:
+        sys.exit("session_steps.py: write again: " + " ".join(stale))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

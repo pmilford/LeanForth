@@ -80,6 +80,7 @@
 require ../lib/bytes.fs
 require ../lib/bits.fs
 require ../lib/slab.fs
+require ../lib/blocks.fs
 require ../lib/store-columns.fs
 require ../core/compact.fs
 require ../core/input.fs
@@ -128,6 +129,7 @@ begin-structure /feed
   field: feed-copies-before  \ a step: the copies, the level context's
   field: feed-lscope-before  \ parameters, and the expressions fed, before it
   field: feed-exprs-before
+  field: feed-step-nth          \ the stage's step it fed (its stage-steps)
   /lf-tview-mark +field feed-view-mark   \ and the term view's mark
 end-structure
 

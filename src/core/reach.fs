@@ -107,10 +107,9 @@ end-structure
 : lr-level-visit ( level -- ) dup lf-level-reached? if lr-level-parts else drop then ;
 
 \ The sweeps, newest node first (n nodes; none when n is 0).
-: lr-down ( n xt -- ) swap ?dup if 1- 0 swap do i over execute -1 +loop then drop ;
 : lf-reach-sweep ( -- )
-  lf-reach lf-reach-term# @ ['] lr-visit lr-down
-  lf-reach lf-reach-level# @ ['] lr-level-visit lr-down ;
+  lf-reach lf-reach-term# @ 0 ['] lr-visit each-down
+  lf-reach lf-reach-level# @ 0 ['] lr-level-visit each-down ;
 
 \ A reached metavariable, term or level.
 : lr-term-hole? ( term -- flag ) dup lf-reached? swap lf-mvar? and ;

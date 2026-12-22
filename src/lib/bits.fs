@@ -35,7 +35,8 @@
 \   6 0 5 ' below? lower-bound nip .        \ 3: the first above 6
 \   \ prints: 10 -1 -1 0 2 3
 \
-\ Interface: cell-bits log2-ceiling bits>cells bit@ bit-on bit-off lower-bound u-order.
+\ Interface: cell-bits log2-ceiling bits>cells bit@ bit-on bit-off bits-agree
+\ lower-bound u-order.
 \ State: none (cell-bits is a constant). Requires
 \ portability.fs and module.fs; helpers private in lf-lib-private (ADR
 \ 0010). Loads in decimal whatever BASE is, then restores it.
@@ -63,6 +64,18 @@ lf-lib set-current
 : bit@ ( i a-addr -- flag ) bit-cell swap @ and 0<> ;
 : bit-on ( i a-addr -- ) bit-cell over @ or swap ! ;
 : bit-off ( i a-addr -- ) bit-cell invert over @ and swap ! ;
+lf-lib-private set-current
+\ The lowest set bit of u, which is not 0.
+: low-bit ( u -- k ) 0 swap begin dup 1 and 0= while 1 rshift swap 1+ swap repeat drop ;
+\ Cell k of two sets: the bits in which they differ.
+: cells-differ ( a1 a2 k -- u ) cells tuck + @ -rot + @ xor ;
+lf-lib set-current
+\ How far two sets of n bits agree: the first bit in which they differ,
+\ or n. A cell a step. Example: `now then 1000 bits-agree`.
+: bits-agree ( a1 a2 n -- i )
+  dup bits>cells 0 ?do 2 pick 2 pick i cells-differ
+    ?dup if low-bit i cell-bits * + min leave then
+  loop nip nip ;
 lf-lib-private set-current
 
 \ One halving of lo..hi at mid: above mid when element mid is below.

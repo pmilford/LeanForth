@@ -129,6 +129,7 @@ begin-structure /stage
   field: stage-step-lines            \ the lines,
   field: stage-step-names            \ the name array's entries,
   field: stage-step-exprs            \ and the first expression number of the step
+  field: stage-steps                 \ the steps opened so far, given back or not
 end-structure
 : export>stage ( export -- stage ) 0 stage-export - ;
 : record>stage ( record -- stage ) record-export @ export>stage ;
