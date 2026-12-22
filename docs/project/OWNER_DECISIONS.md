@@ -2343,3 +2343,14 @@ compile in leanforth rather than using the output of lean."
 - **After that:** LeanForth makes itself what it takes from Lean's build today: the seeds (Lean's own code, compiled by
   Lean to its small intermediate language) and the module files (`.olean`, `.ir`) of Init, Std and Mathlib. (The owner's
   words are "the output of lean"; that this means both is the orchestrator's reading.)
+
+## The relaxed mode may merge when its checks are clean (2026-12-21)
+
+Asked, with a summary of what it does, the evidence and the risk: "Do you approve merging relaxed mode into `main` and
+pushing it tonight, provided the re-check has no open finding, Init's results are unchanged, recursive definitions work
+from real Lean text, and the full tests pass?" Owner: "do the relaxed mode as you recommend and as lean does. it might
+be flagged for an improvement or different operation flag item?"
+
+- Slice 6b (ADR 0023) merges only when all four conditions hold; if one fails, it stays on its branch and is reported.
+- The default is Lean's behaviour. Improvements are rows BI-24 and BI-25 of [BEYOND_LEAN.md](BEYOND_LEAN.md), behind
+  switches, not started.
