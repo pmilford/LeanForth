@@ -114,7 +114,8 @@ The most severe wins, as for [`check`](COMMAND_LINE.md#exit-status), and each ha
 
 A small file takes about 10 s and 1 GB in all, one with several inductive types about 14 s (2026-12-21,
 gforth-fast). Pinned Lean takes 0.35 s for the file above. `make test-elab SEED=DIR`
-compares files, wrong twins and false imports with pinned Lean (`tests/elab/corpus.txt`). 
+compares files, wrong twins and false imports with pinned Lean (`tests/elab/corpus.txt`).
+
 ### Files that import Mathlib
 
 Give the folders of Mathlib's module files and of its packages' with `--lean-path`. Tried on 2026-12-21, each a
@@ -125,7 +126,7 @@ file of its own beside pinned Lean, whose messages were the same but in the file
 | one theorem by `exact` (`le_antisymm`), `simp` (a group), `omega`, `ring` | accepted; 18, 20, 25, 28 s; 1.9 to 2.7 GB | 1.0 to 1.7 s |
 | one theorem by `linarith`, `norm_num`, `positivity`, `nlinarith` | accepted; 57, 27, 35, 40 s; 2.8 GB | 1.8 to 2.0 s |
 | one theorem about a finite sum (`Finset.sum_range_succ`, `ring`), one about `ℝ` (`linarith`) | accepted; 52 and 117 s; 2.9 GB | 1.7 to 1.8 s |
-| a structure over a group with `@[ext]`, an instance and three theorems; a theorem with `@[to_additive]` | accepted; 24 and 22 s; 2.1 GB | 1.1 to 1.2 s |
+| a structure over a group with `@[ext]`, an instance and two theorems; a theorem with `@[to_additive]` | accepted; 24 and 22 s; 2.1 GB | 1.1 to 1.2 s |
 | a recursive `def` and a theorem about it | not supported yet, status 2 | accepted |
 
 Most of the time is loading: a file with no theorem at all takes 22 to 27 s. Only the imported constants a
