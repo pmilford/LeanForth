@@ -178,6 +178,7 @@ reexport-depth reexport-key-room emit-w jw-init load-check
 create binder-texts  4 ,
   s" default" counted,  s" implicit" counted,  s" strictImplicit" counted,
   s" instImplicit" counted,
+create group-texts  4 ,  s" none" counted,  s" alone" counted,  s" more" counted,  s" last" counted,
 create safety-texts  3 ,  s" safe" counted,  s" unsafe" counted,  s" partial" counted,
 create quot-texts  4 ,
   s" type" counted,  s" ctor" counted,  s" lift" counted,  s" ind" counted,
@@ -270,16 +271,21 @@ reexporter reexport-scratch data-most cells emit-sorter sorter-buffer!
   dup decl-hints @ regular-hints <> if decl-hints @ hint-texts emit-enum exit then
   emit-open decl-height s" regular" u-member emit-close ;
 : hints-member ( record -- record ) s" hints" emit-key dup hints-json ;
+\ LeanForth's own mark (ADR 0023), written only where the file has it.
+: group-member ( record -- record )
+  dup decl-group @ if dup decl-group group-texts s" group" enum-member then ;
 : safety-member ( record -- record ) dup decl-safety safety-texts s" safety" enum-member ;
 : axiom-json ( record -- )
-  emit-open unsafe-member params-name type-member drop emit-close ;
+  emit-open group-member unsafe-member params-name type-member drop emit-close ;
 : def-json ( record -- )
-  emit-open all-member hints-member params-name safety-member type-member value-member
+  emit-open all-member group-member hints-member params-name safety-member
+  type-member value-member
   drop emit-close ;
 : thm-json ( record -- )
   emit-open all-member params-name type-member value-member drop emit-close ;
 : opaque-json ( record -- )
-  emit-open all-member unsafe-member params-name type-member value-member
+  emit-open all-member group-member unsafe-member params-name
+  type-member value-member
   drop emit-close ;
 : quot-json ( record -- )
   emit-open dup decl-quot-kind quot-texts s" kind" enum-member params-name type-member

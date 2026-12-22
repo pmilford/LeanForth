@@ -339,3 +339,19 @@ old = ''': own-shown? ( kind -- flag ) kind-defn = mode 0= and ;'''
 new = ''': own-shown? ( kind -- flag ) kind-defn = ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a definition checked as safe is audited as if its own name were known"
+
+[[fault]]
+id = "relaxed-reexport-drops-group"
+file = "src/import/ndjson-emit.fs"
+old = '''  dup decl-group @ if dup decl-group group-texts'''
+new = '''  false if dup decl-group group-texts'''
+test = "python3 tests/core/test_ndjson_emit.py Exports.test_every_export_comes_back_byte_for_byte_and_reads_back"
+reason = "reexport drops the mark of a relaxed declaration without a word"
+
+[[fault]]
+id = "relaxed-reexport-group-swapped"
+file = "src/import/ndjson-emit.fs"
+old = '''s" more" counted,  s" last" counted,'''
+new = '''s" last" counted,  s" more" counted,'''
+test = "python3 tests/core/test_ndjson_emit.py Exports.test_every_export_comes_back_byte_for_byte_and_reads_back"
+reason = "reexport writes a group's end as a member with more to come"
