@@ -10,6 +10,8 @@
 \ system calls an entry and two an exit (about 1 microsecond in all); no memory but the
 \ record.
 \
+\ Interface: /stopwatch sw-start sw-in sw-lap sw-time. Requires portability.fs, bounds.fs
+\ and module.fs.
 \   /stopwatch ( parts -- bytes )     the record's size for parts numbered 0 .. parts-1
 \   sw-start ( part sw -- )           begin in a part (the record zeroed by the caller)
 \   sw-in ( i*x xt part sw -- j*x )   run xt in a part, then go on in the one before, also
@@ -24,9 +26,8 @@
 \   : inner ( -- ) 10 ms ;   ' inner 1 sw sw-in   sw sw-lap
 \   1 sw sw-time nip 9999 > .   \ prints: -1
 \
-\ State: none of its own. Requires portability.fs, bounds.fs and module.fs; helpers are
-\ private in lf-lib-private (ADR 0010). Forth-2012 but for Gforth's cputime and utime
-\ (0.7.3 has both).
+\ State: none of its own; helpers are private in lf-lib-private (ADR 0010). Forth-2012 but
+\ for Gforth's cputime and utime (0.7.3 has both).
 
 base @ decimal
 require ./portability.fs

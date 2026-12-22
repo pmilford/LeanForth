@@ -2003,7 +2003,7 @@ on by position; which option takes a value is known only to the Forth
 side's option table.
 
 When the declarations end differently, the most severe status wins, in
-the order 5, 4, 1, 3, 2, 6, 0: an internal fault or a malformed export puts
+the order 5, 4, 1, 3, 2, 6, 7, 0: an internal fault or a malformed export puts
 every verdict in doubt; a rejection is Lean's definite "no"; a limit or a
 missing feature leaves a declaration undecided; a NOT PROVED declaration
 is Lean's "yes" resting on an axiom. By the owner's decision of

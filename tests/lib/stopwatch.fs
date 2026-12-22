@@ -37,6 +37,6 @@ T{ fresh 5 ' deep 1 sw sw-in sw sw-part @ -> 0 }T
 \ xt finds the caller's stack and leaves its own; a THROW is passed on, the part left.
 T{ fresh 3 4 ' + 1 sw sw-in -> 7 }T
 : fails ( -- ) waits -77 throw ;
-T{ fresh ' fails 1 sw ' sw-in catch >r 2drop drop r> sw sw-part @ 1 wall 20000 at-least?
-   -> -77 0 true }T
+: caught ( -- code ) ['] fails 1 sw ['] sw-in catch >r 2drop drop r> ;
+T{ fresh caught sw sw-part @ 1 wall 20000 at-least? -> -77 0 true }T
 cr .( src/lib/stopwatch.fs: all tests passed) cr bye
