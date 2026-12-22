@@ -311,8 +311,8 @@ variable imp-current
   loop drop true ;
 \ Every saved lookup of d asked again, recorded in the candidate; the
 \ lookup words take the first one's index j and k.
-: replay-one ( j k -- j flag ) over + snap@ look-key lf-env-replay ;
-: replay-all ( d -- flag ) saved-looks ['] replay-one all? nip ;
+: lookup-asked ( j k -- j flag ) over + snap@ look-key lf-env-replay ;
+: replay-all ( d -- flag ) saved-looks ['] lookup-asked all? nip ;
 \ An answer of this run in S's terms: the slot it gives, taken from S's
 \ (or, I3, checked here with the answer fields of S's).
 : s-of ( k imp -- d+1|0 ) dup imp-from @ swap imp-same-from @ ua@-or ;
