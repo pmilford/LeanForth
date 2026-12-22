@@ -312,3 +312,11 @@ old = '''same-theorem? 0= else drop true then'''
 new = '''same-theorem? 0= else drop false then'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "trust: a hidden constant that no module has counts as the finished file's"
+
+[[fault]]
+id = "join-demand-finished"
+file = "src/rt/tasks.fs"
+old = '''while nip dup finished? if drop 0 exit then repeat'''
+new = '''while nip repeat'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "review C1: a sync task that looks at a task woken after it follows it to a finished task, whose imp is 0"

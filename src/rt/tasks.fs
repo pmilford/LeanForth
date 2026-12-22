@@ -191,9 +191,10 @@ defer run-task ( t -- )
 \ ---- Waiting
 \ The task to run first for work toward t, not finished: t when queued, else the one it
 \ waits for, followed; 0 when the chain ends at a task only other work can finish (one
-\ running, or a promise's). A task waited for is never finished (it is woken first).
+\ running, or a promise's) or at a finished one, whose waiters are being woken (a sync one
+\ runs while those after it in the list still name the finished task).
 : demand ( t -- t' | 0 ) begin dup imp dup imp-closure @ 0= if 2drop 0 exit then
-  imp-dep @ ?dup while nip repeat ;
+  imp-dep @ ?dup while nip dup finished? if drop 0 exit then repeat ;
 \ The first woken task at the highest level that has one, taken out; 0 for none, without a
 \ look at the queues when none is queued.
 : dequeue-woken ( -- t | 0 ) woken-queued @ 0<> #task-levels and 0 ?do

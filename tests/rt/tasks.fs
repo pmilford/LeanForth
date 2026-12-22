@@ -223,6 +223,13 @@ T{ 0 sync-seen ! 1 0 spawned ' sync-probe c1 swap 0 box 1 task-map task-get-own
 T{ false set-panic-messages 1 0 spawned ' get-inside c1 swap 0 box 1 task-map task-get-own
    true set-panic-messages -> 5 box }T
 
+\ ---- A sync task looks at one after it in the list of a finished task, not woken yet: no
+\ task to run toward it (IO.hasFinished in Lean, over and over, ran one).
+: demand-inside ( v -- v' ) drop ta demand 0= 1 and box ;
+T{ promised-task to tb  tb dup inc  ' add1 c1 swap 0 box 0 task-map to ta
+   tb dup inc  ' demand-inside c1 swap 0 box 1 task-map to other
+   4 box tb task-resolve  other task-get-own ta task-get-own  tb dec -> 1 box 5 box }T
+
 \ ---- Heartbeats: a task run by a waiter counts from 0, the waiter's count kept.
 variable seen-beats
 : beats-of ( w -- v ) drop heartbeats@ seen-beats ! 0 box ;

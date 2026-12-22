@@ -629,6 +629,18 @@ partial def poll (flag : IO.Ref Bool) (p : IO.Promise Unit) : BaseIO Unit := do
     IO.wait p.result!
   discard <| IO.ofExcept (← IO.wait t)
   IO.println "done"
+=== sync-task-looks
+same-output
+#eval show IO Unit from do
+  let p ← IO.Promise.new (α := Unit)
+  let late ← IO.mapTask (fun _ => pure ()) p.result!
+  let early ← IO.mapTask (sync := true) (fun _ => do
+    for _ in [0:20] do discard <| IO.hasFinished late) p.result!
+  p.resolve ()
+  discard <| IO.wait early
+  discard <| IO.wait late
+  IO.println "done"
+theorem t : 1 = 1 := rfl
 === task-deadlock
 status 2 deadlock
 says error: not supported yet by LeanForth: a task waits for what only a task waiting below
