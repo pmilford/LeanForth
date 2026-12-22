@@ -43,6 +43,8 @@ require ./terms.fs
 : lf-input-stepping? ( -- flag ) lf-input-state lf-inrec-stepping @ ;
 : lf-input-old ( -- addr ) lf-input-state lf-inrec-old-marks ;
 : lf-input-old-mark ( k -- mark ) /store-mark * lf-input-old + ;
+: lf-input-old-slab-mark ( k -- mark )
+  /slab-mark * lf-input-state lf-inrec-old-slab-marks + ;
 : lf-input-marks-size ( -- u ) 0 lf-inrec-session 0 lf-inrec-marks - ;
 : lf-input-marks-saved ( st -- st )
   dup lf-inrec-marks over lf-inrec-old-marks lf-input-marks-size move
@@ -50,8 +52,12 @@ require ./terms.fs
 : lf-input-ends-saved ( st -- st )
   lf-input-fingerprint over lf-inrec-old-print !
   lf-input-bytes @ over lf-inrec-old-bytes ! lf-more-count over lf-inrec-old-more ! ;
+\ The names under the view at the session mark: a step's own are staged
+\ before the input opens (import/stage-session.fs), so not lf-name-numbers.
+: lf-input-names# ( -- n )
+  0 lf-input-tier-mark tier-mark-part lf-input-session tier-names cons-mark-numbers ;
 : lf-input-counts-saved ( st -- st )
-  lf-input-ends-saved lf-name-numbers over lf-inrec-old-names !
+  lf-input-ends-saved lf-input-names# over lf-inrec-old-names !
   lf-cref-input-pairs nip over lf-inrec-old-pairs !
   lf-term-live over lf-inrec-old-live ! ;
 : lf-input-saved ( -- )
@@ -66,6 +72,10 @@ require ./terms.fs
   outcome-ok ;
 \ The step's records in the fingerprint: each store's span from its old
 \ mark, with its count and generation, as lf-fp-store mixes them from 0.
+\ The records read in place are mixed too, which for the base its tier's
+\ address stands for (lf-fp-terms): the names' hashes, the expressions and
+\ the literals' limbs and bytes. Two steps that differ in no more than a
+\ name's spelling differ in the names alone.
 : lf-fp-span-records ( h from n store -- h' )
   >r r@ lf-fp-width * swap r> store-slot swap lf-fp-cells ;
 : lf-fp-span-ids ( h from n store -- h' ) >r swap r> store-identity swap lf-fp-cells ;
@@ -83,13 +93,21 @@ require ./terms.fs
   2* lf-fp-cells ;
 : lf-fp-view-step ( h -- h' )
   lf-name-numbers dup >r fnv-step lf-input-state lf-inrec-old-names @ r> swap
-  ?do i lf-name-hash fnv-step loop lf-term-live fnv-step ;
+  ?do i lf-name-hash fnv-step loop ;
+\ The step's nodes, two to a record of two cells.
+: lf-fp-nodes-step ( h -- h' )
+  lf-term-live tuck fnv-step swap lf-input-state lf-inrec-old-live @ tuck -
+  ?dup if swap lf-tin-session-at swap lf-fp-cells else drop then ;
+: lf-fp-slab-step ( h k -- h' )
+  dup lf-input-old-slab-mark slab-mark-count @ swap lf-input-slab
+  2dup slab-count swap - over slab-unit * >r slab-at r> bytes-mix ;
 : lf-fp-more-step ( h -- h' )
   lf-more-count tuck fnv-step swap lf-input-state lf-inrec-old-more @ tuck -
   ?dup if swap lf-more-cell swap lf-fp-cells else drop then ;
 : lf-input-step-print ( -- h )
   lf-input-fingerprint lf-input-stores# 0 ?do i lf-fp-store-step loop
-  lf-fp-names-step lf-fp-pool-step lf-fp-view-step lf-fp-more-step ;
+  lf-input-slabs# 0 ?do i lf-fp-slab-step loop
+  lf-fp-names-step lf-fp-pool-step lf-fp-view-step lf-fp-nodes-step lf-fp-more-step ;
 \ The new marks: the slabs' and the session tier's, which can be full,
 \ then the stores', which cannot fail for valid stores. The old ones are
 \ kept apart (lf-input-saved), so a failure leaves the step to give back.
@@ -113,8 +131,7 @@ require ./terms.fs
   2dup < if 1- do i lf-input-unlink -1 +loop else 2drop then ;
 : lf-old-store-back ( k -- flag ) dup lf-input-old-mark swap lf-input-store lf-mark-back ;
 : lf-old-slab-back ( k -- flag )
-  dup /slab-mark * lf-input-state lf-inrec-old-slab-marks + swap lf-input-slab
-  lf-slab-back? ;
+  dup lf-input-old-slab-mark swap lf-input-slab lf-slab-back? ;
 : lf-input-all-back? ( -- flag )
   true lf-input-stores# 0 ?do i lf-old-store-back and loop
   lf-input-slabs# 0 ?do i lf-old-slab-back and loop

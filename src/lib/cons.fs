@@ -343,6 +343,10 @@ lf-lib set-current
   dup cons-open? 0= if drop /cons-mark erase outcome-invalid exit then
   2dup cons-mark-records? slab-mark ok-then2? 0= if exit then
   cons-mark-bytes? slab-mark ;
+\ The numbers in use when an open set was marked: a record numbered from
+\ there on was made since. Unchecked: a mark of the set, taken with ok.
+: cons-mark-numbers ( mark cons -- n )
+  cons-first @ swap cons-mark-records slab-mark-count @ + ;
 : cons-mark-valid? ( mark cons -- flag )
   dup cons-open? 0= if 2drop false exit then
   2dup cons-mark-records? slab-mark-valid? >r cons-mark-bytes? slab-mark-valid? r> and ;

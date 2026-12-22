@@ -14,6 +14,7 @@
 \ Test-only.
 require ../../src/load/checker.fs
 include ../support/tester.fs
+include ../support/session-steps.fs
 include ../support/context-move.fs
 decimal
 create two-stage /stage allot  two-stage /stage erase
@@ -35,29 +36,22 @@ T{ lf-input-intact? -> false }T
 lf-name-detach plain-feed feed-free
 
 \ ---- A session.
-create line-buffer 4096 allot
-: step-lines ( fileid -- outcome )
-  begin line-buffer 4096 2 pick read-line throw while
-    line-buffer swap kss-session-stage stage-line dup ok? 0= if nip exit then drop
-  repeat 2drop outcome-ok ;
-: step ( -- outcome )
-  s" tests/core/session/c1.ndjson" r/o open-file throw dup step-lines swap close-file throw ;
 : session ( -- outcome )
   two-stage kss-open 20000000 64 lf-check-input nip outcome-and
   20000000 lf-check-budget ['] lf-check-declaration kss-ready outcome-and ;
 T{ base-read session -> outcome-ok outcome-ok }T
 T{ self-addresses lf-name-sessioned? -> 0 true }T
 0 0 kss-set drop constant base-set
-T{ ' step base-set kss-add self-addresses -> 6 1 outcome-ok 0 }T
+T{ s" c1" base-set add self-addresses -> 6 1 outcome-ok 0 }T
 context-moved
 T{ self-addresses lf-input-intact? kss-open? kss-ready? -> 0 false true false }T
-T{ ' step 0 kss-add lf-input-count -> -1 0 outcome-invalid 7 }T
+T{ s" c1" 0 add lf-input-count -> -1 0 outcome-invalid 7 }T
 T{ 0 0 kss-set -> 0 outcome-invalid }T
 base-set kss-set-free
 kss-close
 T{ kss-open? kss-base# lf-name-viewed? -> false 0 false }T
 T{ base-read session -> outcome-ok outcome-ok }T
-T{ ' step 0 kss-add -> 6 1 outcome-ok }T
+T{ s" c1" 0 add -> 6 1 outcome-ok }T
 kss-close two-stage stage-free
 .( context-move: all passed) cr
 bye

@@ -22,28 +22,11 @@
 include ../support/heap-watch.fs
 require ../../src/load/checker.fs
 include ../support/tester.fs
+include ../support/session-steps.fs
 decimal
 
 variable failures  0 failures !
 : must ( flag c-addr u -- ) rot if 2drop else ." failed: " type cr 1 failures +! then ;
-
-\ ---- A step's lines from a file, handed to the session stage.
-2variable step-path
-create step-line 4096 allot
-: step-file ( -- fileid ) step-path 2@ r/o open-file throw ;
-: step-get ( fileid -- u more? ) step-line 4096 rot read-line throw ;
-: step-lines ( fileid -- outcome )
-  begin dup step-get while
-    step-line swap kss-session-stage stage-line dup ok? 0= if nip exit then drop
-  repeat drop drop outcome-ok ;
-: step-produce ( -- outcome ) step-file dup step-lines swap close-file throw ;
-create step-name 128 allot  variable step-len
-: step+ ( c-addr u -- ) tuck step-name step-len @ + swap move step-len +! ;
-: step! ( c-addr u -- )
-  0 step-len ! s" tests/core/session/" step+ step+ s" .ndjson" step+
-  step-name step-len @ step-path 2! ;
-\ Add the step named c-addr u in set: ( first n outcome ).
-: add ( c-addr u set -- first n outcome ) >r step! ['] step-produce r> kss-add ;
 
 \ The session's shape, to show a refused add changed nothing.
 : shape ( -- count fp len intact? )

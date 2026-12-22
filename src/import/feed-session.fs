@@ -41,7 +41,9 @@ require ./stage-session.fs
   over feed-levels-done @ + 2dup swap feed-tier feed-level-param
   ok-then? if over feed-level then ;
 : feed-levels-step ( feed -- outcome ) feed-new-levels ['] feed-level-step ok-each nip ;
-: feed-live ( feed -- outcome ) feed-exprs# 2* lf-term-live! ;
+\ (full when the step passes the session's room, feed.fs's feed-session-room)
+: feed-live ( feed -- outcome )
+  feed-exprs# 2* dup lf-term-base > if drop outcome-full else lf-term-live! then ;
 : feed-exprs-step ( feed -- outcome )
   dup feed-exprs-done @ over feed-from ! dup feed-live ok-then? 0= if exit then
   feed-exprs-all ;

@@ -732,7 +732,7 @@ here feed-shared-steps - 1 cells / feed-steps# <>
 \ with the counts fed so far.
 : feed-done ( feed -- )
   dup feed-levels# over feed-levels-done ! dup feed-exprs# over feed-exprs-done !
-  dup feed-sstage @ ?dup if stage-decls else 0 then swap feed-decls-done ! ;
+  dup feed-sstage @ stage-decls swap feed-decls-done ! ;
 : feed-ended ( outcome feed -- outcome )
   over ok? over feed-sstage @ 0<> and if feed-done else feed-free then ;
 : feed-go ( feed -- outcome )

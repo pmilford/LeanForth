@@ -37,9 +37,11 @@ T{ 1 sc cons-entry? 3 sc cons-entry? 4 sc cons-entry? -> true true false }T
 T{ inp cons-numbers inp cons-table htab-count -> 3 3 }T
 \ Marks: a rollback gives the records back and takes their entries out.
 T{ m0 sc cons-mark -> outcome-ok }T
+T{ m0 sc cons-mark-numbers -> 4 }T
 : two-more ( -- ) s" A" sc text-intern 2drop s" B" sc text-intern 2drop ;
 two-more
 T{ sc cons-numbers sc cons-table htab-count sc cons-bytes slab-count -> 6 3 6 }T
+T{ m0 sc cons-mark-numbers -> 4 }T
 T{ m0 sc cons-rollback sc cons-numbers sc cons-table htab-count sc cons-bytes slab-count -> outcome-ok 4 1 4 }T
 T{ s" B" sc text-intern s" A" sc text-intern s" Real" sc text-intern -> 4 0 5 0 3 0 }T
 \ Marks of another set, from before a reset; a reset empties the set.
