@@ -119,13 +119,13 @@ The last line then says how many of the imported constants checked are hidden fr
 
 ```
 times, processor and wall:
-  the seeds: 7.6 s, 10.1 s
-  the imports: 2.8 s, 3.5 s
-  Lean's code: 1.3 s, 1.7 s
-  imported constants checked: 7.6 s, 9.6 s (1434 constants)
-  the file's own checked: 0.2 s, 0.5 s (3 constants)
-  the rest: 0.0 s, 0.0 s
-  in all: 19.5 s, 25.3 s
+  the seeds: 7.276 s, 7.470 s
+  the imports: 2.780 s, 2.912 s
+  Lean's code: 1.366 s, 1.398 s
+  imported constants checked: 6.971 s, 7.259 s (1434 constants)
+  the file's own checked: 0.184 s, 0.190 s (3 constants)
+  the rest: 0.010 s, 0.010 s
+  in all: 18.590 s, 19.242 s
 ```
 
 Each moment belongs to one part. "Imported constants checked" holds finding them, writing them for the kernel and the
