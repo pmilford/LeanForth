@@ -25,7 +25,8 @@ kept in OUT/lean and reused while the source, the options and Lean are the same.
 
 The verdict of a file comes from the process's status and the report at the END of the JSON
 output only (never from what the file prints): `equal` (status 0, everything accepted, the
-constants Lean's), `differs` (accepted, other constants), or `stopped` with the first cause
+constants Lean's), `differs` (accepted, other constants, or the same but for
+binders or hints: the cause names the groups), or `stopped` with the first cause
 (message-differs, lean-refuses, not-supported, no-code, panic, deadlock, limit, import-refused,
 rejected, not-checked, not-compared, malformed, exception, died). A limit named `time` or
 `memory` is this script's, of the whole run; one named `kernel ...` is LeanForth's own. The text lines of a stopped run
@@ -531,6 +532,10 @@ def stopped_cause(status, stdout, stderr):
     return cause("died", mask(f"status {status}: {said}" if said else f"status {status}"), said)
 
 
+# The groups of --compare's report whose constants are not Lean's (elab-report-0.1.schema.json).
+OTHER_WAYS = ("otherBinders", "otherProof", "different", "onlyHere", "onlyInLean")
+
+
 def classify(status, limit, stdout, stderr, lean=None):
     """The verdict of one run of elab: status its exit status, limit the limit that ended it
     ("time", "memory" or None), lean pinned Lean's answer {"status", "messages"} or None."""
@@ -576,7 +581,7 @@ def classify(status, limit, stdout, stderr, lean=None):
         found["verdict"] = "equal"
         return found
     if status == 7 and comparison and comparison.get("same") is False:
-        groups = [f"{group}" for group in ("otherProof", "different", "onlyHere", "onlyInLean")
+        groups = [f"{group}" for group in OTHER_WAYS
                   if any(comparison[part][group]["constants"] for part in ("checked", "unsafeOrPartial"))]
         first_names = [n for part in ("checked", "unsafeOrPartial") for g in groups
                        for n in comparison[part][g]["first"]]

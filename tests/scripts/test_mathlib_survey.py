@@ -49,7 +49,8 @@ def group(n=0, *names):
     return {"constants": n, "first": list(names)}
 
 def hows(**given):
-    return {k: given.get(k, group()) for k in ("equal", "otherProof", "different", "onlyHere", "onlyInLean")}
+    return {k: given.get(k, group()) for k in
+            ("equal", "otherBinders", "otherProof", "different", "onlyHere", "onlyInLean")}
 
 def report(status, refused=(), same=True, lean_errors=False, checked=None, not_compared=None):
     for who, verdict, reason in refused:
@@ -84,6 +85,8 @@ elif kind == "equal-other-warning":
     report(0)
 elif kind == "differ":
     report(7, same=False, checked=hows(different=group(1, "Foo.bar"), onlyHere=group(2, "x", "y")))
+elif kind == "binders":
+    report(7, same=False, checked=hows(equal=group(1, "a"), otherBinders=group(1, "Foo.imp")))
 elif kind == "message":
     message("unknown identifier 'foo12'", "error")
     report(1, lean_errors=True)
@@ -170,6 +173,7 @@ CASES = {
     "Warning": ("warning", ["warning unused variable 'x'"], "equal", None),
     "OtherWarning": ("equal-other-warning", [], "equal", None),
     "Differ": ("differ", [], "differs", ("constants-differ", "different+onlyHere")),
+    "Binders": ("binders", [], "differs", ("constants-differ", "otherBinders")),
     "Message": ("message", [], "stopped", ("message-differs", "ours only: error: unknown identifier _")),
     "LeanToo": ("lean-too", ["error boom"], "stopped", ("lean-refuses", "boom")),
     "Unsupported": ("unsupported", [], "stopped",
@@ -373,10 +377,14 @@ class Verdicts(unittest.TestCase):
         self.assertEqual(data["equalWithOtherMessages"], ["Mathlib/Cases/OtherWarning.lean"])
         self.assertIn("Lean's messages differ: 1", self.said)
 
+    def test_the_groups_are_the_schemas(self):
+        schema = json.loads((ROOT / "schemas" / "elab-report-0.1.schema.json").read_text())
+        self.assertEqual(["equal", *ms.OTHER_WAYS], schema["$defs"]["comparison"]["required"])
+
     def test_the_report(self):
         data = self.world.data()
         self.assertEqual((data["format"], data["version"]), (ms.FORMAT, ms.FORMAT_VERSION))
-        self.assertEqual(data["verdicts"], {"equal": 3, "differs": 1, "stopped": len(CASES) - 4 + 1})
+        self.assertEqual(data["verdicts"], {"equal": 3, "differs": 2, "stopped": len(CASES) - 5 + 1})
         self.assertEqual((data["ran"], data["notRun"]), (len(CASES) + 1, []))
         self.assertEqual(data["parts"]["seeds"]["cpu"]["median"], 1.0)
         self.assertEqual(data["parts"]["all"]["wall"]["median"], 6.0)
@@ -387,7 +395,7 @@ class Verdicts(unittest.TestCase):
         self.assertEqual((whole["set"], whole["basis"], whole["files"]), ("size", "all runs", len(CASES)))
         self.assertAlmostEqual(whole["cpuHours"], whole["meanCpuSeconds"] * 100 / 3600, delta=0.1)
         text = next(self.world.out.glob("*/report.txt")).read_text()
-        self.assertIn("equal to Lean's: 3; accepted, constants differ: 1", text)
+        self.assertIn("equal to Lean's: 3; accepted, constants differ: 2", text)
         self.assertIn("no-code: Lean.Foo.bar", text)
         self.assertIn("not run:", text)
 
