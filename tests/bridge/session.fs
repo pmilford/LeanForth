@@ -100,7 +100,8 @@ T{ full ks-enter unit ks-need cl-ok? ks-leave -> outcome-ok true }T
 : detail-has? ( c-addr u -- flag )
   refusals 1- refusal@ refusal-text @ string-text 2swap search nip nip ;
 : thm-id ( -- decl ) s" i" unit unit all unit 0 bv lam thm ;   \ i : U -> U
-T{ [: full thm-id added? drop ;] with-room refusals 1- refusal@ refusal-code @
+: roomless-own ( -- ) [: full thm-id added? drop ;] with-room ;
+T{ roomless-own refusals 1- refusal@ refusal-code @
    s" with it this run would hold " detail-has? -> exit-limit true }T
 T{ full thm-id added? -> true }T
 ks-close
