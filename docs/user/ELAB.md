@@ -6,10 +6,19 @@ is checked, every imported constant it rests on is checked too, in the same run.
 proof and is not trusted; LeanForth's kernel decides. **Not supported yet**:
 an `unsafe` declaration that uses an imported `unsafe` or `partial` constant (`unsafeCast`), an
 `unsafe inductive`, and two rare forms of inductive type (the table below); a file with one of these ends with status 2,
-but a file with the word `prelude` in which an inductive type is refused ends with 1. A file works only when all its
+but a file with the word `prelude` in which an inductive type is refused ends with 1. Code that
+`#eval` or a macro runs cannot start another process (`IO.Process.output`: an error, status 1) and lacks some of
+Lean's runtime functions (`dbgTrace`: the run stops, status 5, nothing reported). A file works only when all its
 declarations are accepted (status 0) and none is marked NOT PROVED (which keeps status 0, as in Lean, unless
 `--strict-axioms` is given); with one refused, the file as a whole is not checked, whatever the
 lines for the others say.
+
+**The file's own code runs in the same process as the kernel.** A Lean file can run code while it is elaborated
+(`#eval`, macros, `initialize`). Code that sets out to do so can write into this process's memory, LeanForth's kernel
+included, and then what `elab` prints means nothing. Pinned Lean has the same weakness. So `elab` guards against
+mistakes, in the file, in Lean's code and in ours, not against a file written to deceive it. For a file you do not trust,
+build it with Lean in a separate account or container, and check the module file it leaves with
+[`bin/leanforth check --olean`](COMMAND_LINE.md), which runs none of the file's code; read the statements and axioms it reports.
 
 ## Example
 
@@ -46,7 +55,8 @@ start a line of its own. A tool should read `--json`, which has no such line.
 ## Usage
 
 - `--seeds DIR`: the folder of `init.seed`, `std.seed` and `lean.seed`
-  ([SEED.md](../development/SEED.md)); without it, the environment variable `LEANFORTH_SEEDS`.
+  ([SEED.md](../development/SEED.md), step 3 of "A new Lean version", has the command that makes them, about 5 minutes
+  with pinned Lean); without it, the environment variable `LEANFORTH_SEEDS`.
 - `--lean-path DIR`: where imports are found; `A:B` or the option again gives several folders, searched in
   that order, before `LEAN_PATH`. There is no default.
 - `-D NAME=VALUE` (or `-DNAME=VALUE`): sets a Lean option, as `lean` has it; several may be given. Lean's own code
@@ -59,7 +69,8 @@ start a line of its own. A tool should read `--json`, which has no such line.
 - `--compare FILE.olean`: whether the file's constants [are those Lean made of it](#the-same-constants-as-leans).
 - `--json`: Lean's messages as `lean --json` prints them, then one JSON object a declaration and a
   last one with the counts and the status
-  ([schema](../../schemas/elab-report-0.1.schema.json)).
+  ([schema](../../schemas/elab-report-0.1.schema.json)). A run that stops early (`IO.Process.exit` in the file, a
+  missing runtime function) prints its `error:` lines as plain text and no such object: go by the process's status.
 
 ## What each kind of line gives (2026-12-21)
 
@@ -73,7 +84,7 @@ start a line of its own. A tool should read `--json`, which has no such line.
 | a recursive `def`, structural or well-founded, alone or in a `mutual` block | checked: accepted, like any `def`. Lean also adds a helper for its compiler (`f._unsafe_rec`), which only passes the relaxed check below and is counted, not listed |
 | `partial def f` | `f: accepted`: for Lean's logic `f` is an unknown function of its type (`opaque`), so no theorem can use what it computes; its code is a helper as above |
 | `unsafe def`, `unsafe axiom` | `relaxed (unsafe); proves nothing`: checked by Lean's looser rules for such declarations, under which even `unsafe def bad : False := bad` passes. Never `accepted`; the status stays 0, as in Lean. A theorem or `def` that uses one is `rejected`, status 1, as by Lean |
-| `#eval` | runs, and prints what Lean prints. Lean makes an `unsafe` helper for it and drops it again, so the report does not name it; what `#eval` prints proves nothing. One that runs in `CoreM` costs minutes: with `import Lean.AddDecl`, `#eval show Lean.CoreM Unit from pure ()` took 180 CPU seconds and the file without it 12, since the 5,872 imported constants the helper reaches are checked |
+| `#eval` | runs, and prints what Lean prints where LeanForth has the runtime functions it needs (the exceptions are named at the top). Lean makes an `unsafe` helper for it and drops it again, so the report does not name it; what `#eval` prints proves nothing. One that runs in `CoreM` costs minutes: with `import Lean.AddDecl`, `#eval show Lean.CoreM Unit from pure ()` took 180 CPU seconds and the file without it 12, since the 5,872 imported constants the helper reaches are checked |
 | an `unsafe` declaration that uses an imported `unsafe` or `partial` constant (`unsafeCast`), `unsafe inductive` | not supported yet, status 2 |
 | an inductive type with `@&` where Lean's kernel reads the type as written, or whose header or field shows its form only after a recursor, `match` or projection is reduced | not supported yet, status 2; Lean accepts it |
 | any of these inductive types in a `prelude` file | the same refusal, but status 1: Lean's code goes on and adds declarations about the missing type, which are `rejected: it uses an unknown constant` (plan 9.4.9u) |
@@ -189,6 +200,10 @@ does not wait for when the file ends: a task that never ends, or that only waits
 something, keeps LeanForth running where `lean` ends. Stop such a run yourself; it has reported nothing.
 `set_option Elab.async false in` works, and so does `-DElab.async=false`.
 
+A known gap in the fourth rule; nothing false is accepted through it. When the file's own code catches the error of
+an operation LeanForth lacks (`try IO.Process.output ... catch`), the status is 0 and the report does not say so
+(plan 9.4.9v).
+
 LeanForth ignores the option `debug.skipKernelTC` and always checks. Lean sets it itself for the lemmas that
 `simp [d]`, `rw [d]` and `split` make about a definition; a file that sets it has a wrong theorem refused here,
 with status 1, where Lean accepts it.
@@ -198,8 +213,9 @@ on without it and reports no error: `first | decide +kernel | rfl` tries one pro
 such an attempt (`t._proof_1_1: wrong as written: ...`) and counts it apart. An
 `example` refused is never only noted.
 
-**Status 0 speaks of what is in the final environment.** A declaration that does not elaborate, whose error the file
-itself drops (`#guard_msgs (drop error) in`), never reaches the kernel and leaves no trace, as in Lean.
+**Status 0 speaks of what is in the final environment.** A theorem whose proof does not elaborate, and whose error
+the file itself drops (`#guard_msgs (drop error) in`), is added by Lean with `sorry` in place of the proof: the report lists it
+as `accepted; NOT PROVED: depends on sorryAx`, status 0, and 6 with `--strict-axioms`.
 
 | Status | Meaning |
 |---|---|
@@ -216,7 +232,9 @@ The most severe wins, as for [`check`](COMMAND_LINE.md#exit-status), and each ha
 ## Limits and measurements
 
 A small file takes about 10 s and 1 GB in all, one with several inductive types about 14 s (2026-12-21,
-gforth-fast). Pinned Lean takes 0.35 s for the file above. `make test-elab SEED=DIR`
+gforth-fast). What a file's proofs and `#eval` lines reach counts more than its length, since every imported constant
+reached is checked: on a busy machine (2026-12-22) a file with one `#eval` line took 101 to 155 s, and one with three
+`simp` theorems over Std 177 s. Pinned Lean takes 0.35 s for the file above. `make test-elab SEED=DIR`
 compares files, wrong twins and false imports with pinned Lean (`tests/elab/corpus.txt`).
 
 ### Files that import Mathlib

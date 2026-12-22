@@ -1771,7 +1771,8 @@ test-differential: reference-author
 # LEAN is the pinned binary itself (LEAN_BINARY), never the cache wrapper:
 # the runner's controls include the Lean cache's own tests. FAULTS=ID,...
 # runs only those faults (make tier; mutants.py --only); MUTANT_TEST_TIMEOUT is
-# the seconds one test may take (a fault that times out counts as caught).
+# the seconds of processor time each process of a test may take (a fault that times out counts as
+# caught), and five times as many by the clock.
 MUTANTS_TIMEOUT ?= 3600
 MUTANT_TEST_TIMEOUT ?= 120
 # Faults run side by side, each in a copy of the tree (scripts/mutants.py --jobs): JOBS, at most 4

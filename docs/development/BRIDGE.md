@@ -5,6 +5,9 @@ Lean 4.35.0 implements some functions on `Expr`, `Level` and `Name` in C++ with 
 body. Translated Lean code calls them as `@[extern]` functions. The bridge is a Forth port of
 that C++, on the runtime of `src/rt` ([RUNTIME.md](RUNTIME.md)) and the libraries of
 `src/lib`. It is untrusted: it is not the kernel and confers no validity on anything.
+It shares a process with the kernel, and so does the code a Lean file runs while it is elaborated: such code can write into
+the kernel's memory if it sets out to ([ELAB.md](../user/ELAB.md) says what that means for a user; ADR 0025, proposed, checks
+in a process that never ran the file's code).
 `bin/leanforth run` ([RUN.md](../user/RUN.md)) loads it through `src/load/run.fs`.
 
 ## What it provides

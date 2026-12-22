@@ -785,8 +785,9 @@ def check_texts():
 # Large statements under a time budget (review reuse-front-a finding 1):
 # with no limit on a declaration's values, the search for a node to share
 # was a scan of the whole term store per node, and P -> ... -> P of 500
-# arrows took minutes. ARROW_BUDGET seconds are generous for a loaded
-# machine (600 arrows: about 1.5 s; the scan took minutes). 2,000 arrows
+# arrows took minutes. ARROW_BUDGET counts seconds of processor time, which a
+# loaded machine does not use up (600 arrows: about 1.5 s; the scan took minutes);
+# ten times as much by the clock ends a run that waits forever. 2,000 arrows
 # are full (exit 3) at once: with the return stack of scripts/gforth-options
 # (-r 1M, batch 9) the shift of a statement's variables (author/build.fs,
 # lfa-shift) goes deep enough, and the proof's 2,000 names run out of the
@@ -811,18 +812,19 @@ def check_arrows():
         for n, want, line in ARROW_CASES:
             path = pathlib.Path(workdir) / f"arrows-{n}.lf"
             path.write_text(arrows(n), encoding="utf-8")
-            command = ["bin/leanforth", "check", str(path)]
+            command = ["sh", "-c", f'ulimit -t {ARROW_BUDGET}; exec "$@"', "sh",
+                       "bin/leanforth", "check", str(path)]
             try:
                 run = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True,
-                                     timeout=ARROW_BUDGET)
+                                     timeout=10 * ARROW_BUDGET)
             except subprocess.TimeoutExpired:
-                raise Failure(f"check of {n} arrows: over {ARROW_BUDGET} s") from None
+                raise Failure(f"check of {n} arrows: over {10 * ARROW_BUDGET} s by the clock") from None
             out = run.stdout.decode("utf-8", "replace") + run.stderr.decode()
             if run.returncode != want or line not in out:
                 raise Failure(f"check of {n} arrows: exit {run.returncode}, want {want} "
                               f"and {line!r}:\n{out[-600:]}")
     print(f"large statements: {', '.join(str(n) for n, _, _ in ARROW_CASES)} arrows "
-          f"within {ARROW_BUDGET} s")
+          f"within {ARROW_BUDGET} s of processor time")
 
 
 # A constant of the Init slice whose name has a numeric part (lfc-part's
