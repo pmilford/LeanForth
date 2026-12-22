@@ -6,7 +6,8 @@ is checked, every imported constant it rests on is checked too, in the same run.
 proof and is not trusted; LeanForth's kernel decides. **Not supported yet**: a
 recursive `def`, `#eval`, `inductive` and `structure`, `mutual`, notation and macros the file defines and
 uses, and a file with a `module` header; such a file ends with status 2. A file works only when all its
-declarations are accepted (status 0); with one refused, the file as a whole is not checked, whatever the
+declarations are accepted (status 0) and none is marked NOT PROVED (which keeps status 0, as in Lean, unless
+`--strict-axioms` is given); with one refused, the file as a whole is not checked, whatever the
 lines for the others say.
 
 ## Example
