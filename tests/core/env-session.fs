@@ -224,11 +224,12 @@ s" dep-swap-swap-first" 10 step-as-whole  s" dep-cases-first" 12 step-as-whole
 \ made afresh for each run (its slabs, maps and pools empty, so that the
 \ step's claims allocate), the k-th allocation refused, k = 1, 2, ...
 \ until a run reaches no refusal.
-: fresh-session ( -- )
+: session-with ( room -- )   \ the room its base's pools begin with
   lf-env lf-env-free drop kss-close base-stage stage-free base-stage /stage erase
   12 base-stage stage-init drop s" tests/cli/inductive.ndjson" base-stage stage-load-unchecked drop
-  base-stage kss-open drop 20000000 64 lf-check-input 2drop 20000000 lf-check-budget
+  base-stage kss-open drop 20000000 swap lf-check-input 2drop 20000000 lf-check-budget
   ['] lf-check-declaration kss-ready drop ;
+: fresh-session ( -- ) 64 session-with ;
 variable sweep-fulls  variable sweep-bad  variable sweep-k  variable sweep-left
 variable sweep-trace  false sweep-trace !  variable sweep-set
 create sweep-before 4 cells allot
@@ -255,6 +256,31 @@ sweep
 sweep-bad @ 0= s" a refused allocation gives full, the session as before" must
 sweep-fulls @ 0> s" the sweep refused some allocation before the checks" must
 .( heap sweep of kss-add: ) sweep-k @ . .( runs, ) sweep-fulls @ . .( refused before the checks) cr
+
+\ ---- The environment's two pools in a session: when one grows, its old blocks are freed at
+\ once, and nothing reads them afterwards. The current block is watched (heap-spoil: its
+\ cells are overwritten when it is freed) while c1 is added to the base until the pool has
+\ another: the old one was freed, nothing wrote to it, the new one links none, and every
+\ slot has the dependencies and lookups it had.
+variable read-sum
+: summed ( x -- ) read-sum @ 31 * + read-sum ! ;
+: slot-summed ( d -- )
+  lf-env lf-env-slot dup lf-slot-count @ 0 ?do i over lf-dep-at summed loop
+  dup lf-slot-looked @ 0 ?do i over lf-slot-look summed summed loop drop ;
+: slots-sum ( n -- x ) 0 read-sum ! 0 ?do i slot-summed loop read-sum @ ;
+: block-now ( field -- block ) lf-env swap execute @ ;
+: watched ( block -- ) dup cell+ store-capacity @ lf-pool-size heap-spoil ;
+: c1-again ( -- ) s" c1" 0 0 0 kss-set drop dup >r add 3drop r> kss-set-free ;
+: until-grown ( field -- same? written link )
+  {: field :} field block-now {: old :} lf-input-count dup slots-sum {: n sum :} old watched
+  begin field block-now old = while c1-again repeat
+  n slots-sum sum = heap-spoiled field block-now @ ;
+1 session-with
+T{ ' lf-envh-pool until-grown ' lf-envh-looks until-grown -> true 0 0 true 0 0 }T
+\ And again, a block of the session's own growth; and the recorded lookups still
+\ answer (rule (iv) asked of the first c1).
+T{ ' lf-envh-pool until-grown ' lf-envh-looks until-grown -> true 0 0 true 0 0 }T
+T{ 6 1 slots! 0 kss-set nip -> outcome-ok }T
 
 \ ---- A set grown by the last step (kss-set-grow): slots 6 c, 7 t, 8 u, 9 wrong.
 fresh-session
@@ -291,6 +317,20 @@ T{ h bits@ 1 heap-refusals ! h 10 1 kss-set-grow 0 heap-refusals ! h bits@ 3 pic
    -> h bits@ h outcome-full true }T
 : roomy ( set -- x ) kss-admitted dup 5 kss-widened drop kss-set-room @ ;
 T{ h bits@ 1 h kss-admitted kss-set-room ! h roomy h bits@ 2 pick = -> h bits@ 5 true }T
+\ A refused slot stays out when the set grows past it: the second c, slot 10, was refused
+\ above by rule (i), and no rule is asked of it at the next growth, as it lies below. (Two
+\ slots of one name in a set gave a proof of False once: ADR 0012 Amendment 3, B1.)
+T{ s" one" h add -> 11 2 outcome-ok }T
+T{ h 11 2 kss-set-grow swap to h 10 h kss-admitted lf-vset-has? 12 h kss-admitted lf-vset-has?
+   -> outcome-ok false true }T
+\ A first slot that is not there, and more slots than there are: the set as it was.
+T{ s" example" h add nip nip h 5000 1 kss-set-grow h 13 max-n kss-set-grow
+   13 h kss-admitted lf-vset-has? -> outcome-ok h outcome-invalid h outcome-invalid false }T
+\ The new room is zeroed whatever the block holds there; the old room is left alone.
+: dirty ( vset -- ) lf-vset-bits @ 5 cells bounds do -1 i ! 1 cells +loop ;
+: cells-now ( vset -- x0 .. x4 ) lf-vset-bits @ 5 cells bounds do i @ 1 cells +loop ;
+T{ h kss-admitted dup dirty 2 over kss-set-room ! dup 5 kss-cleared cells-now
+   -> -1 -1 0 0 0 }T
 
 kss-close
 T{ kss-ready? -> false }T

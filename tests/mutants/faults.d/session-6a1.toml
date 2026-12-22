@@ -526,49 +526,90 @@ reason = "an import refused for want of expression numbers is said to have run o
 [[fault]]
 id = "trlib1-grow-in-the-middle"
 file = "src/kernel/env-session.fs"
-old = '''  f v lf-vset-length @ u< if false exit then
-'''
-new = ''''''
+old = '''0> if swap lf-vset-length @ u< 0= else'''
+new = '''0> if 2drop true else'''
 test = "$GFORTH tests/core/env-session.fs"
 reason = "a set takes a slot below others it has, whose lookups are not asked again"
 
 [[fault]]
 id = "trlib1-grow-without-the-rules"
 file = "src/kernel/env-session.fs"
-old = '''if v f kss-rules else outcome-invalid then ;'''
-new = '''if outcome-ok else outcome-invalid then ;'''
+old = '''kss-joins if kss-rules else 2drop outcome-invalid then ;'''
+new = '''kss-joins if 2drop outcome-ok else 2drop outcome-invalid then ;'''
 test = "$GFORTH tests/core/session-sets.fs"
 reason = "a grown set is not asked the rules: two slots of one name (B1)"
 
 [[fault]]
 id = "trlib1-grow-asks-one-slot-less"
 file = "src/kernel/env-session.fs"
-old = '''if v f kss-rules else'''
-new = '''if v f 1+ kss-rules else'''
+old = '''kss-joins if kss-rules else'''
+new = '''kss-joins if 1+ kss-rules else'''
 test = "$GFORTH tests/core/env-session.fs"
 reason = "the first of the new slots is not asked the rules"
 
 [[fault]]
 id = "trlib1-grow-keeps-a-refused-slot"
 file = "src/kernel/env-session.fs"
-old = '''dup ok? if nip v kss-numbered else swap v swap kss-shortened then ;'''
-new = '''dup ok? if nip v kss-numbered else nip then ;'''
+old = '''dup ok? if nip swap kss-numbered else >r kss-shortened r> then ;'''
+new = '''dup ok? if nip swap kss-numbered else nip nip then ;'''
 test = "$GFORTH tests/core/env-session.fs"
 reason = "a refused slot stays in the set"
 
 [[fault]]
 id = "trlib1-grow-keeps-its-number"
 file = "src/kernel/env-session.fs"
-old = '''dup ok? if nip v kss-numbered else'''
-new = '''dup ok? if nip else'''
+old = '''dup ok? if nip swap kss-numbered else'''
+new = '''dup ok? if nip nip else'''
 test = "$GFORTH tests/core/env-session.fs"
 reason = "the number of the set before it grew still names it"
 
 [[fault]]
 id = "trlib1-grow-loses-bits"
 file = "src/kernel/env-session.fs"
-old = '''  v lf-vset-bits @ v kss-set-wider @ v kss-set-room @ cells move
-'''
-new = ''''''
+old = '''2dup cells swap lf-vset-bits block-resize'''
+new = '''2dup cells swap lf-vset-bits block-zeroed'''
 test = "$GFORTH tests/core/env-session.fs"
 reason = "the slots of a set are lost when its bits move"
+
+[[fault]]
+id = "trlib1-grow-refused-bits-stay"
+file = "src/kernel/env-session.fs"
+old = '''?do over i swap kss-bit bit-off loop swap lf-vset-length ! ;'''
+new = '''?do loop swap lf-vset-length ! ;'''
+test = "$GFORTH tests/core/env-session.fs"
+reason = "a refused slot's bit stays on above the set's length: the next growth takes it in, asked no rule (review K1)"
+
+[[fault]]
+id = "trlib1-grow-new-room-dirty"
+file = "src/kernel/env-session.fs"
+old = '''swap lf-vset-bits @ + r> erase'''
+new = '''swap lf-vset-bits @ + r> 2drop'''
+test = "$GFORTH tests/core/env-session.fs"
+reason = "the new room of a set's bits holds what the heap had there: slots in the set that no rule was asked of"
+
+# A session's environment pools: the old blocks freed at once (env-publish.fs's lf-pool-alone).
+
+[[fault]]
+id = "trlib1-pool-old-block-kept"
+file = "src/kernel/env-publish.fs"
+old = '''r> lf-pool-install lf-pool-alone ;'''
+new = '''r> lf-pool-install ;'''
+test = "$GFORTH tests/core/env-session.fs"
+reason = "a session keeps every old block of its pools: as much memory again as they have"
+
+[[fault]]
+id = "trlib1-pool-read-after-free"
+file = "src/kernel/env-publish.fs"
+old = '''  tuck cell+ lf-pool-copy r> lf-pool-install lf-pool-alone ;'''
+new = '''  dup r> lf-pool-install lf-pool-alone cell+ lf-pool-copy ;'''
+test = "$GFORTH tests/core/env-session.fs"
+reason = "a pointer into the old block is read after it was freed"
+
+[[fault]]
+id = "trlib1-pool-freed-under-jobs"
+file = "src/kernel/env-publish.fs"
+old = '''  lf-env lf-envh-grown @ 0= if exit then
+'''
+new = ''''''
+test = "$GFORTH tests/core/environment.fs"
+reason = "an environment that parallel checks may read frees its pool's old block under them"

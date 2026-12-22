@@ -492,7 +492,15 @@ end-structure
 \ current; the old blocks are freed with the environment. So a check in a
 \ job that reads the pool's header while the publisher grows it
 \ (lf-env-live?) reads a whole, sealed store: the current one or an
-\ older one, which no longer changes. Unchecked: a live environment.
+\ older one, which no longer changes. Once a session step has grown the
+\ environment (lf-envh-grown) no other context can read it: a session's
+\ input is lent to none (core/input.fs's lf-input-pristine?), and growing
+\ frees the environment's own old block at once too (lf-env-relocated). So
+\ the publisher then frees the old blocks as soon as the new one is
+\ current. No address in a pool is kept from one publication to the next:
+\ a slot holds places, and lf-env-pool and lf-env-looks give the store
+\ afresh; the marks (lf-envh-pub-mark, lf-envh-look-mark) only compare one,
+\ and are made anew before each use. Unchecked: a live environment.
 : lf-env-pool ( env -- store ) lf-envh-pool @ cell+ ;
 \ The lookup pool ("Lookups") is a second pool, kept the same way: each
 \ lookup two records, its key, then its answer.
