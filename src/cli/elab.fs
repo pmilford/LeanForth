@@ -533,8 +533,8 @@ texts-end constant times-texts
 : t-line ( k -- )
   ."   " dup times-texts texts-at type ." : "  line-part dup times-part .pair
   part-checked# dup 0< if drop else ."  (" .decimal ."  constants)" then cr ;
-: pair+ ( n1 n2 m1 m2 -- n1+m1 n2+m2 ) {: m1 m2 :} m2 + swap m1 + swap ;
-: total ( -- cpu wall ) 0 0 #times-parts 0 do i times-part pair+ loop ;
+: both+ ( n1 n2 m1 m2 -- n1+m1 n2+m2 ) {: m1 m2 :} m2 + swap m1 + swap ;
+: total ( -- cpu wall ) 0 0 #times-parts 0 do i times-part both+ loop ;
 : t-times ( -- )
   ." times, processor and wall:" cr
   #times-parts 0 do i line? if i t-line then loop ."   in all: " total .pair cr ;
