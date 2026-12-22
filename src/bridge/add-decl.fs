@@ -84,6 +84,10 @@ begin-structure /refusal
   field: refusal-text       \ why, a String (held)
   field: refusal-checked    \ true: refused by Lean's rules; false: not checked
 end-structure
+\ Lean's own kernel refuses it too: the declaration is wrong. Else the reason is LeanForth's
+\ own (not supported, a limit, an import refused): the run may no longer be Lean's.
+: refusal-lean? ( a-addr -- flag )
+  dup refusal-checked @ 0<> swap refusal-code @ exit-rejected = and ;
 lf-bridge-private set-current
 /kd context-record: kd
 : refusal-free ( a-addr -- ) dup refusal-name held-go refusal-text held-go ;
@@ -189,7 +193,7 @@ texts-end constant failures-how
   s" it uses the imported '" msg-new cl-culprit ?dup 0= if 0 box then msg-name+
   cl-reason ?dup if swap s" ': " msg+ swap string-text msg+ exit then
   cl-outcome failed-how msg+ ;
-: need-code ( -- code ) cl-reason if exit-undecided else cl-outcome outcome>code then ;
+: need-code ( -- code ) cl-outcome outcome>code ;
 : needs-exc ( val kind -- exc | 0 )
   over val-type ks-need val-value ?dup if ks-need then
   cl-ok? if 0 exit then need-text need-code unchecked-exc cl-again ;
@@ -246,8 +250,13 @@ create rules
   lf-diag-duplicate-param s" duplicate universe level parameter" lf-diag-entry,
   lf-diag-none 0 0 lf-diag-entry,
 : rule-msg ( code -- s )
-  dup rules lf-diag-entry-in lf-diag-entry-name ?dup if msg-new nip exit then drop
-  s" LeanForth: LeanForth's kernel refused it, diagnostic " msg-new swap msg-u+ ;
+  rules lf-diag-entry-in lf-diag-entry-name msg-new ;
+: ruled? ( code -- flag ) rules lf-diag-entry-in lf-diag-entry-code lf-diag-none <> ;
+\ A code that is no rule of Lean's here (an unknown constant, after the audit found each one
+\ in Lean's map): a refusal of LeanForth's own.
+: own-exc ( -- exc )
+  s" LeanForth's kernel refused it (" msg-new ks-code lf-diag-name msg+ s" )" msg+
+  exit-rejected unchecked-exc ;
 : loose-exc ( -- exc )
   s" type checker does not support loose bound variables, " msg-new
   s" replace them with free variables before invoking it" msg+ text-exc ;
@@ -256,6 +265,7 @@ create rules
 : refused-exc ( val -- exc )
   ks-code lf-diag-not-proposition = if not-prop-exc exit then drop
   ks-code lf-diag-out-of-scope = if loose-exc exit then
+  ks-code ruled? 0= if own-exc exit then
   ks-code rule-msg s"  in declaration '" msg+ kd kd-name @ msg-name+ s" '" msg+ text-exc ;
 : no-verdict ( outcome -- exc )
   s" the kernel's step ended without a verdict: " msg-new over outcome-text msg+

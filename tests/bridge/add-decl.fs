@@ -225,7 +225,7 @@ s" bad2" s" Z" cst 0 ax decl-val 0 cinfo-new k-foreign ref list-cons constant k-
 : says-Z? ( decl -- flag )
   k-bad2 ref swap add
   s" it uses the imported 'Z': unknown constant 'Z'" says?
-  refusals 1- refusal@ refusal-code @ exit-undecided = and ;
+  refusals 1- refusal@ refusal-code @ exit-malformed = and ;
 : uses-bad2 ( c-addr u -- decl ) prop s" bad2" cst 1 def ;
 T{ s" uz" uses-bad2 says-Z? s" uz2" uses-bad2 says-Z? lf-input-count -> true true 10 }T
 \ Backtracked: env1 does not have t, which env2 added.
@@ -297,6 +297,11 @@ T{ env1 ref huge-name add s" ended without a verdict: unsupported" says? -> true
 \ An expression deeper than the stacks: deepRecursion, the call's objects given back.
 : deep ( n -- e ) A swap 0 ?do A swap app loop ;
 T{ env1 ref s" dr" A 300000 deep thm add exc# -> 15 }T
+\ An imported constant that deep: the walk stopped in it, it counts as not checked, and the
+\ next declaration that uses it is refused by its name.
+s" kd" prop 300000 deep 1 def decl-val 1 cinfo-new env1 ref list-cons constant k-deep
+: uses-deep ( c-addr u -- r ) prop s" kd" cst 1 def k-deep ref swap add ;
+T{ s" ud1" uses-deep exc# s" ud2" uses-deep s" it uses the imported 'kd'" says? -> 15 true }T
 \ Fuel out: deterministicTimeout; a cancel token set: interrupted.
 : add-with ( kenv decl hb cancel -- r ) {: d hb c :} hb 0 d c add-decl ;
 T{ env1 ref d-t 1 0 box add-with exc# -> 13 }T
@@ -345,7 +350,11 @@ T{ lf-diag-already-declared s" already declared" heading?
    lf-diag-not-defeq s" type mismatch" heading? -> true true true }T
 T{ lf-diag-undeclared-param s" invalid reference to undefined universe level parameter" heading?
    lf-diag-duplicate-param s" duplicate universe level parameter" heading? -> true true }T
-T{ lf-diag-quot-eq s" LeanForth: LeanForth's kernel refused it, diagnostic 95" heading? -> true }T
+\ A code that is no rule here: LeanForth's own refusal, in the catalogue's words.
+T{ lf-diag-quot-eq ruled? lf-diag-not-defeq ruled? -> false true }T
+s" u" nm kd kd-name !
+T{ own-exc 0 ctor-get string-text s" 'u' is not checked: LeanForth's kernel refused it (" search
+   nip nip kd kd-code @ -> true exit-rejected }T
 \ The run's outcome as Lean's exception: the limits; no verdict; the kernel undecided.
 d-t decl-val val-name kd kd-name !  env1 kd kd-kenv !
 T{ d-t decl-val outcome-exhausted outcome-exc d-t decl-val outcome-full outcome-exc

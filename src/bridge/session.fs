@@ -82,6 +82,7 @@ begin-structure /ks
   field: ks-xt  field: ks-n  cl-args-most cells +field ks-args   \ the unit being written
   field: ks-decl            \ the declaration being written
   field: ks-last            \ the last step's slot, or -1
+  field: ks-no-quot         \ 0, or why the Environment's own base was refused: its outcome
 end-structure
 /ks context-record: ks
 : hold-cinfo ( cinfo -- ) counted ks ks-held held+ ;
@@ -134,9 +135,11 @@ lf-bridge-private set-current
 \ The owner of a unit's slots: its ConstantInfo, or none for a block.
 : unit-owner ( -- x )
   ks ks-xt @ ['] bx-cinfo = if 0 unit-arg@ else 0 then library-bit or ;
-\ (The quotient is only ever in the base: a session takes no quotient record.)
+\ The quotient is only ever in the base, as a session takes no quotient record: met later, it
+\ gets the base's outcome when that was refused.
+: no-quot ( -- outcome ) ks ks-no-quot @ ?dup 0= if outcome-unsupported then ;
 : library-step ( i*x n xt -- outcome )
-  dup ['] bx-quot = if 2drop drop outcome-unsupported exit then
+  dup ['] bx-quot = if 2drop drop no-quot exit then
   ks ks-xt ! args! library-fuel lf-check-budget
   ['] unit-lines ['] ks-library? ks ks-library-set stepped one-line
   {: first n outcome :} outcome ok? if unit-owner first n owned then outcome ;
@@ -175,15 +178,18 @@ texts-end constant own-base
   outcome-ok 5 0 do i own-base texts-at base-line outcome-and loop ;
 \ The quotient's constants and Eq, or that definition.
 : base-body ( name -- outcome )
-  dup kenv-find if drop cl-dump cl-outcome else drop own-lines then ;
+  dup kenv-find dup if nip ks ks-no-quot @ 0= and then
+  if cl-dump cl-outcome else drop own-lines then ;
 : base-lines ( -- outcome )
   ['] base-line bx-start s" Quot" dotted dup base-body swap dec bx-end outcome-and ;
 : base-staged ( -- outcome )
   base-log2 ks ks-base stage-init dup ok? 0= if exit then drop
   true ks ks-base stage-any-version!  ['] base-lines ks ks-base stage-produce
   dup ok? if drop ks ks-base stage-seal then ;
-\ Every slot of the base accepted: the run is ok with a rejected one in it.
-: slot-accepted? ( d -- flag ) lf-env-accepted nip ok? ;
+\ Every slot of the base accepted, as the Environment has it: the run is ok with a rejected
+\ one in it, and the kernel takes a quotient record of another type with a warning only (it
+\ then goes by Lean's own type).
+: slot-accepted? ( d -- flag ) lf-env-warnings ok? swap 0= and ;
 : slots-accepted? ( -- flag ) lf-input-count ['] slot-accepted? all? ;
 : base-accepted ( -- outcome )
   lf-env-view ok? slots-accepted? and lf-env-clear
@@ -191,7 +197,7 @@ texts-end constant own-base
 : base-checked ( -- outcome )
   library-fuel 64 lf-check-input nip  dup ok? if drop base-accepted then
   dup ok? if drop ['] lf-check-declaration kss-ready then ;
-: opened ( -- outcome )
+: opened-once ( -- outcome )
   ['] kenv-find ['] block-recs ['] cl-at-once cl-start
   base-staged dup ok? if drop ks ks-base kss-open then
   dup ok? if drop base-checked then  ['] library-step cl-emit! ;
@@ -209,9 +215,20 @@ lf-bridge-private set-current
   2dup ks ks-owners slab-init ?room ks ks-picked slab-init ?room ;
 lf-bridge set-current
 : ks-leave ( -- ) 0 ks ks-kenv ! ;
+lf-bridge-private set-current
+\ The session opened on kenv, with ks-no-quot as given.
+: opened-on ( kenv outcome -- outcome' )
+  ks-close ks-made ks ks-no-quot ! ks ks-kenv ! opened-once ;
+\ A base the kernel does not accept (an import's false Eq or quotient) is not used: the small
+\ one is, and a declaration that reaches such a constant is refused by its name.
+: wrong-base? ( outcome -- flag )
+  dup ok? over outcome-exhausted = or swap outcome-full = or 0= ;
+: opened ( kenv -- outcome )
+  dup 0 opened-on dup wrong-base? if opened-on else nip then ;
+lf-bridge set-current
 : ks-enter ( kenv -- outcome )
   kss-open? if ks ks-kenv ! ks-broken? 0= flag>outcome exit then
-  ks-close ks-made ks ks-kenv ! opened dup ok? 0= if ks-close then ;
+  opened dup ok? 0= if ks-close then ;
 : ks-need ( e -- ) cl-deps ;
 
 \ ---- A user's declaration.

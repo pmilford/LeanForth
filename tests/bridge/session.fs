@@ -142,14 +142,29 @@ ks-close
 \ checked: unsupported, never ok.
 T{ none ax-A added? kss-base# -> true 1 }T
 T{ full s" q" unit s" mk" Quot. zero cst1 thm added? -> false }T
-T{ refusals 1- refusal@ refusal-code @ -> exit-undecided }T
+T{ refusals 1- refusal@ dup refusal-code @ swap refusal-lean? -> exit-undecided false }T
 ks-close
 
-\ ---- An Environment whose Eq is not Lean's (its recursor without the K rule): the base is
-\ not accepted, no session opens, and nothing is added.
+\ ---- An Environment whose Eq is not Lean's (its recursor without the K rule): its base is
+\ not used, the small one is; a declaration that reaches the Eq or the quotient is refused by
+\ that name, as rejected, no refusal of Lean's; another goes on.
 : odd-rec ( -- cinfo ) eq-rec dup 0 ctor-get 7 cells 0 ctor-set-uint8 ;
 none eq-ind with eq-refl with odd-rec with
 quot-type with quot-mk with quot-lift with quot-ind with constant odd
-T{ odd ks-enter kss-open? -> outcome-rejected false }T
-T{ odd ax-A added? -> false }T
+: refused-for ( c-addr u -- code lean? flag )
+  refusals 1- refusal@ {: r :} r refusal-text @ string-text 2swap search nip nip >r
+  r refusal-code @ r refusal-lean? r> ;
+T{ odd ks-enter kss-base# ks-leave -> outcome-ok 1 }T
+T{ odd ax-A added? -> true }T
+T{ odd s" e" prop s" Eq" nm zero cst1 thm added? s" it uses the imported 'Eq'" refused-for
+   -> false exit-rejected false true }T
+T{ odd s" q" prop s" mk" Quot. zero cst1 thm added? s" it uses the imported 'Eq'" refused-for
+   -> false exit-rejected false true }T
+ks-close
+\ The true Eq, and a Quot.mk that is a proof of anything.
+none eq-ind with eq-refl with eq-rec with quot-type with
+s" mk" Quot. s" u" one prop 0 bv all 1 quot with quot-lift with quot-ind with constant forged
+T{ forged ax-A added? kss-base# -> true 1 }T
+T{ forged s" f" prop 0 bv all s" mk" Quot. zero cst1 thm added? s" it uses the imported 'Quot.mk'"
+   refused-for -> false exit-rejected false true }T
 ." session: done" cr bye

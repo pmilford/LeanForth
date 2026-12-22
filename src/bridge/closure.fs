@@ -242,7 +242,7 @@ lf-bridge-private set-current
   cl-ok? if drop else info-name blame then ;
 : dump-info ( cinfo -- )
   dup mark ?dup 0= if dump-kind exit then
-  nip 3 - dup 0< if drop else failed-again then ;
+  3 - dup 0< if 2drop else failed-again info-name blame then ;
 : (dump) ( name -- )
   cl-ok? 0= if drop exit then
   dup const@ 0= if unknown exit then
