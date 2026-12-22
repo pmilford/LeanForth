@@ -210,15 +210,20 @@ runtime (`src/rt/string.fs`: `String.hash`, `Substring`'s hash, `Name.hash` thro
   1 to 7 bytes, the final avalanche; `mix-hash` is `lean_uint64_mix_hash` (note its `k ^= m`
   where Murmur has `k *= m`). Chosen because Lean's hash tables, `HashMap` orders and
   `Name` hashes are defined by it: any other hash gives other values.
-- **Genericity.** Any bytes at any address, any seed. A block is read with `@` when the host
-  is little-endian and the block cell-aligned (Lean's string and byte-array data always are),
-  else byte by byte; both give the same value (the test checks offsets 0-7, lengths 0-24).
+- **Genericity.** Any bytes at any address, any seed. A block is read with `@` on a host
+  that fetches 8 bytes from any address (x86-64, ARM64; `any-fetch?` tries it while loading,
+  2026-12-21), or when the host is little-endian and the block cell-aligned (Lean's string and
+  byte-array data always are), else byte by byte; each gives the same value (the test checks
+  offsets 0-7, lengths 0-24, and the portable fetch against the host's).
   Needs 64-bit cells: it refuses to load elsewhere.
 - **Cost.** Linear in the bytes: one multiply-xor round per 8 bytes, no memory, no
   recursion, no state.
 - **Measured** (2026-12-18, this machine, gforth / gforth-fast): 10 bytes 52 / 14 ns a
   hash; 1 MiB 1.5 / 0.46 ms (about 700 MB/s / 2.3 GB/s); `mix-hash` 5 / 1 ns.
-- **Callers.** `src/rt/string.fs` (`string-hash`, `slice-hash`, `name-mk-str`,
+- **Callers.** Since 2026-12-21 `src/il/seed-read.fs`'s `line-mix` (each line of a seed, 27
+  bytes on average at any address, 8.5 million of them in `lean.seed`: 0.2 s, against 0.56 s
+  when an unaligned block and the tail were read byte by byte and 0.45 s by `bytes-mix`);
+  `src/rt/string.fs` (`string-hash`, `slice-hash`, `name-mk-str`,
   `name-mk-num`) and `src/rt/array.fs` (`byte-array-hash`, 40 ByteArrays of 0 to 17 bytes
   in the fixture), and since 2026-12-19 (runtime review H2) `src/front/std-hashmap.fs`'s
   `lean-list-hash` (Lean's `HashMap` order of by-omega's maps: `mix-hash` once per integer

@@ -32,8 +32,9 @@ quick = true
 [[fault]]
 id = "lazy-forward-no-maker"
 file = "src/il/emit.fs"
-old = '''['] failed-call over info-maker ! function-stub'''
-new = '''function-stub'''
+old = '''  ['] undeclared over info-maker !
+'''
+new = ''''''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "a forward declaration without a body: its stub calls itself for ever or says nothing"
 quick = true
@@ -59,10 +60,10 @@ quick = true
 [[fault]]
 id = "lazy-other-body"
 file = "src/il/load.fs"
-old = '''  info src same-decl? if src'''
+old = '''  info src same-text? if src'''
 new = '''  true if src'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
-reason = "a seed file written over: another declaration's body is compiled under this name"
+reason = "a seed file written over: another body is compiled under this name"
 quick = true
 
 [[fault]]
@@ -128,4 +129,99 @@ old = '''reader-start !  0 r reader-lines ! ;'''
 new = '''reader-start ! ;'''
 test = "$GFORTH tests/lib/bytes.fs"
 reason = "the lines after a seek are counted on from the old place"
+quick = true
+
+[[fault]]
+id = "lazy-constant-read-as-cell"
+file = "src/il/emit.fs"
+old = '''  dup info-maker @ if literal, postpone constant-value exit then
+'''
+new = '''  dup cell-ready
+'''
+test = "scripts/with-scratch.sh $GFORTH -l 1M tests/il/run-cli.fs"
+reason = "review A1: a constant whose body is not compiled yet is read as its cell, 0 for ever when it does not compile"
+quick = true
+
+[[fault]]
+id = "lazy-constant-value-unmade"
+file = "src/il/emit.fs"
+old = '''if lazy@ exit then made-usable info-cell @ @ ;'''
+new = '''if lazy@ exit then dup cell-ready info-cell @ @ ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "review A1: constant-value gives the cell of a constant that does not compile"
+quick = true
+
+[[fault]]
+id = "lazy-text-not-hashed"
+file = "src/il/seed-read.fs"
+old = '''  line! line-mix 1 over'''
+new = '''  line! 1 over'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "review A2: a body changed in the seed file during a run is compiled"
+quick = true
+
+[[fault]]
+id = "lazy-pipe-read-once"
+file = "src/il/load.fs"
+old = '''  2dup placeable? 0= if 2drop outcome-unsupported exit then
+'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "review A3: a pipe is taken as a seed and blamed as malformed"
+quick = true
+
+[[fault]]
+id = "lazy-extern-maker-kept"
+file = "src/il/emit.fs"
+old = '''info-make 0 over info-maker ! emit-code ;'''
+new = '''info-make emit-code ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "review A5: an extern announced by a Q record stays undeclared"
+quick = true
+
+[[fault]]
+id = "lazy-sources-open"
+file = "src/il/load.fs"
+old = '''dup src-seed seed-close free drop repeat ;'''
+new = '''free drop repeat ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "review A5: load-free leaves the seeds' files open"
+quick = true
+
+[[fault]]
+id = "lazy-image-unmade"
+file = "src/il/program.fs"
+old = '''dup info-source @ if made then ;'''
+new = ''';'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/program.fs"
+reason = "review A5: an image function that does not compile is reported as one without native code"
+quick = true
+
+[[fault]]
+id = "lazy-full-as-malformed"
+file = "src/il/emit.fs"
+old = '''dup -8 = if drop why-room exit then
+'''
+new = '''
+'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "review A8: a full dictionary is reported as a malformed body"
+quick = true
+
+[[fault]]
+id = "hash64-fetch-untried"
+file = "src/lib/hash64.fs"
+old = '''if 2drop false else swap 8 le-bytes@ = then ;'''
+new = '''if 2drop true else swap 8 le-bytes@ = then ;'''
+test = "$GFORTH tests/lib/hash64.fs"
+reason = "a host that traps on an odd address is taken as one that fetches there"
+quick = true
+
+[[fault]]
+id = "hash64-tail-shift"
+file = "src/lib/hash64.fs"
+old = '''7 and 8 swap - 3 lshift rshift ;'''
+new = '''7 and 7 swap - 3 lshift rshift ;'''
+test = "$GFORTH tests/lib/hash64.fs"
+reason = "the last bytes of a text of 8 or more are taken one place off"
 quick = true

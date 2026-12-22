@@ -142,7 +142,8 @@ one in Init (`IO.stdGenRef`), none in Std.
 reads and checks every record when it loads a seed, and a run on the three seeds compiles
 about 70,600 of the 381,548 bodies to initialise the modules and 2,000 to 7,500 more for a
 `#check`, an import of Init or an `omega` proof. The seed files stay open during the run and
-must not be written over meanwhile. `--stats`, `--missing`, `--no-init` and `--trace-stop`
+must not be written over meanwhile (a body whose text changed is refused: a hash of each `F`
+record is kept), and cannot be pipes. `--stats`, `--missing`, `--no-init` and `--trace-stop`
 compile every body.
 
 Compiling them all (the capacity test of the design's amendment 1, gforth-fast of Gforth

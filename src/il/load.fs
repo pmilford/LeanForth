@@ -22,11 +22,12 @@
 \ whose record is not the same text again (its hash is kept; the file was written over
 \ meanwhile) is said on standard error, as is any body that does not compile when a run
 \ needs it, and a call of it THROWs. A pipe cannot be read again: refused, unsupported.
-\ load-all ( loader -- ) compiles every body left, in the seeds' order, for a report on all of them (run.fs's
-\ --stats, --missing, --trace-stop and --no-init); load-verbose compiles each as it is
-\ read; load-free compiles what is left first, since a stub could not read it later.
-\ Whether a body calls a name with no declaration is asked when it is compiled: a name
-\ declared later in the seeds is then known (not to an exported function, compiled at its
+\ load-all ( loader -- ) compiles every body left, in the seeds' order, for a report on
+\ all of them (run.fs's --stats, --missing, --trace-stop and --no-init); load-verbose
+\ compiles each as it is read; load-free compiles what is left first, since a stub could
+\ not read it later. Whether a body calls a name with no declaration is asked when it is
+\ compiled: a name declared later in the seeds is then known (not to an exported
+\ function, compiled at its
 \ X record: the dumper writes a Q record for such a name).
 \
 \ Records: M starts a module; L marks a closed term, computed at its first
@@ -223,8 +224,9 @@ rt-needs obj-tag ctor-get take-field inc dec string-text
   info src same-text? if src src-seed seed-decl @ true exit then false ;
 \ On standard error: info did not compile during the run, and why (its caller THROWs).
 : .not-compiled ( info c-addr u -- )
-  rot info-name@ s" leanforth: a function or constant does not compile: " err-labelled
-  s" leanforth: the reason: " err-labelled ;
+  {: info a u :}
+  info info-name@ s" leanforth: a function or constant does not compile: " err-labelled
+  a u s" leanforth: the reason: " err-labelled ;
 : body-lost ( info -- ) info-failed over info-kind !
   s" its text in the seed file is not the one that was loaded" .not-compiled ;
 \ The maker of a seed's body: compiled into info, or info made info-failed.

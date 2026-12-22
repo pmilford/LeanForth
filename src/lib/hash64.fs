@@ -66,10 +66,16 @@ unaligned? [if]
 : mix-block ( k -- k' ) murmur-m * shift-mix murmur-m * ;
 : murmur-block ( h addr -- h' ) le64@ mix-block xor murmur-m * ;
 : murmur-blocks ( h addr n -- h' ) bounds ?do i murmur-block 8 +loop ;
-: murmur-tail ( h addr n -- h' ) ?dup if le-bytes@ xor murmur-m * else drop then ;
 : whole ( addr u -- addr n ) -8 and ;
 : rest ( addr u -- addr' n ) dup -8 and /string ;
-: murmur-body ( h addr u -- h' ) 2dup 2>r whole murmur-blocks 2r> rest murmur-tail ;
+\ The bytes after the last whole block (1 to 7 of them) as a number: the 8 bytes that end
+\ the text shifted down, where the host fetches them and the text has 8.
+: tail-shifted ( addr u -- x ) tuck + 8 - @ swap 7 and 8 swap - 3 lshift rshift ;
+: tail-bytes ( addr u -- x )
+  dup 7 > unaligned? and if tail-shifted else rest le-bytes@ then ;
+: murmur-tail ( h addr u -- h' )
+  dup 7 and if tail-bytes xor murmur-m * else 2drop then ;
+: murmur-body ( h addr u -- h' ) 2dup 2>r whole murmur-blocks 2r> murmur-tail ;
 
 lf-lib set-current
 \ MurmurHash64A of the u bytes at addr with seed: hash.cpp's MurmurHash64A.

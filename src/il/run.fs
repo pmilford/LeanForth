@@ -232,10 +232,12 @@ end-structure
 \ declaration it uses, so it is loaded alone (Lean's environment holds a name once).
 : .twice ( info -- ) ." leanforth run: " info-name@ type ."  is declared twice: a seed"
   ."  of a file holds the declarations it uses and loads alone (docs/user/RUN.md)" cr ;
-: seed-failed ( outcome rn -- )
-  swap dup outcome-full = if s" no room for the seed" 3 run-fail then
-  outcome-unsupported = if
-    s" a seed must be a file: a pipe cannot be read again" 4 run-fail then
+\ The outcomes that blame no line of the seed.
+: seed-refused ( outcome -- )
+  dup outcome-full = if s" no room for the seed" 3 run-fail then
+  outcome-unsupported <> if exit then
+  s" a seed must be a file: a pipe cannot be read again" 4 run-fail ;
+: seed-failed ( outcome rn -- ) swap seed-refused
   rn-ld @ dup load-twice ?dup if .twice then
   ." leanforth run: a seed file that cannot be read or is malformed, line "
   load-line .u cr 4 stop ;

@@ -168,11 +168,12 @@ defer deeper ( sr -- sr )
   dup expr-kind @ expr-readers xt-table@ execute ;
 
 \ ---- statements: one reader per letter, ( sr node -- sr node )
-\ A line mixed into the record's hash, before its fields are decoded in place (murmur64a
-\ mixes its length too).
-: line-mix ( sr c-addr u -- sr ) 2 pick seed-hash dup >r @ murmur64a r> ! ;
+\ The line just read mixed into the record's hash, before its fields are decoded in
+\ place (murmur64a mixes its length too).
+: line-mix ( sr -- sr )
+  dup seed-hash {: h :} dup seed-line 2@ h @ murmur64a h ! ;
 : read-line ( sr -- sr ) dup seed-reader reader-line dup ok? 0= if seed-fail then drop
-  2>r 2r@ line-mix 2r> line! 1 over seed-lines +! ;
+  line! line-mix 1 over seed-lines +! ;
 defer body ( sr -- sr node )
 :noname ( sr -- sr )
   1 over seed-depth +! dup seed-depth @ seed-depth-limit >
