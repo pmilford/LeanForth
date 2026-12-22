@@ -202,7 +202,7 @@ reason = "the reports call a relaxed declaration rejected"
 
 [[fault]]
 id = "relaxed-text-relaxed-accepted"
-file = "src/kernel/check-declaration.fs"
+file = "src/core/input.fs"
 old = '''s" relaxed (partial); proves nothing" ;'''
 new = '''s" relaxed (partial)" ;'''
 test = "python3 tests/core/relaxed.py --reports"
@@ -374,7 +374,7 @@ reason = "members of different universe parameters lose Lean's reason"
 
 [[fault]]
 id = "relaxed-printed-accepted"
-file = "src/kernel/check-declaration.fs"
+file = "src/core/input.fs"
 old = '''s" relaxed (unsafe); proves nothing" exit then'''
 new = '''s" accepted (unsafe); proves nothing" exit then'''
 test = "$GFORTH tests/core/check-mutual.fs"

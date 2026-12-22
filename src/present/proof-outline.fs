@@ -63,7 +63,7 @@ require ./log-view.fs
 require ./log-check.fs
 require ./statement-forms.fs
 require ../core/axiom-allowlist.fs
-require ../kernel/check-declaration.fs
+require ../core/input.fs
 require ../core/diagnostics.fs
 require ../core/tagged-sort-boundary.fs
 

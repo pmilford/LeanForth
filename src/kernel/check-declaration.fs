@@ -454,10 +454,6 @@ defer lf-check-group ( -- outcome )
 : lf-check-accepted. ( d -- )
   ." accepted; "
   lf-env-axioms ok? if lf-check-axioms. else drop ." axioms: ?" then ;
-\ One that passed Lean's relaxed check (ADR 0023 R12): never "accepted".
-: lf-relaxed-text ( class -- c-addr u )
-  lf-safety-unsafe = if s" relaxed (unsafe); proves nothing" exit then
-  s" relaxed (partial); proves nothing" ;
 \ Any other: "skipped" for one Lean's replay skips (lf-env-skipped?), else
 \ its outcome's name.
 : lf-check-failed. ( d outcome -- )

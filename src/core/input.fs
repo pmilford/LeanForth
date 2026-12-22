@@ -96,6 +96,11 @@ require ./constant-references.fs
 0 constant lf-safety-safe
 1 constant lf-safety-unsafe
 2 constant lf-safety-partial
+\ What is printed of a declaration that passed Lean's relaxed check as
+\ class, unsafe or partial (ADR 0023 R12): never "accepted".
+: lf-relaxed-text ( class -- c-addr u )
+  lf-safety-unsafe = if s" relaxed (unsafe); proves nothing" exit then
+  s" relaxed (partial); proves nothing" ;
 0 constant lf-hint-opaque
 1 constant lf-hint-abbrev
 2 constant lf-hint-regular
