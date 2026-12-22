@@ -365,8 +365,8 @@ reason = "a slot past a set's length is read from what lies after its bits"
 [[fault]]
 id = "session-grow-in-step"
 file = "src/kernel/environment.fs"
-old = '''  tuck lf-envh-input @ = lf-input-intact? and swap'''
-new = '''  tuck lf-envh-input @ = swap'''
+old = '''  tuck lf-envh-input @ = lf-input-intact? and lf-input-session'''
+new = '''  tuck lf-envh-input @ = lf-input-session'''
 test = "$GFORTH tests/core/session-refusals.fs"
 reason = "an environment grows while a step is open"
 

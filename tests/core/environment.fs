@@ -196,6 +196,9 @@ T{ env-a env-unpublished? -> true }T
 create not-env 64 cells allot  not-env 64 cells erase
 T{ 0 lf-env-use not-env lf-env-use not-env lf-env-free 0 lf-env-free -> outcome-invalid outcome-invalid outcome-invalid outcome-invalid }T
 T{ env-a ' lf-env-use rs-checked lf-env env-a = -> outcome-ok true }T
+\ Only a session's environment grows: here the input may be lent to parallel checks, which
+\ may read a pool's block that a grown environment would free (lf-pool-alone).
+T{ lf-input-session lf-input-fingerprint lf-env-grow env-a lf-envh-grown @ -> 0 outcome-invalid 0 }T
 \ A record with identity 0, as lf-env-free leaves one, is not live (E3):
 \ use and free refuse it and change nothing. A test cannot read freed
 \ memory, so it copies env-a and clears the copy's identity; with env-a's

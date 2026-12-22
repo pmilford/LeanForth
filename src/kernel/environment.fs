@@ -596,13 +596,13 @@ end-structure
 \ new one is made with room for a quarter more, so that a step's cost does
 \ not grow with the base's slots; the record is copied into it and made
 \ current in one cell, the old one freed: ok; invalid,
-\ nothing changed, inside a job, without a live current environment
-\ bound to old, for an input that is not intact or has fewer
+\ nothing changed, inside a job, without a session, without a live
+\ current environment bound to old, for an input that is not intact or has fewer
 \ declarations than it has slots; full when the heap has no room.
 : lf-env-grow-ok? ( old -- flag )
   lf-env dup lf-env-live? 0= if 2drop false exit then
-  tuck lf-envh-input @ = lf-input-intact? and swap lf-env-length lf-input-count upto? and
-  context-in-job? 0= and ;
+  tuck lf-envh-input @ = lf-input-intact? and lf-input-session 0<> and
+  swap lf-env-length lf-input-count upto? and  context-in-job? 0= and ;
 : lf-env-copied ( env new -- new ) 2dup over lf-env-length lf-env-bytes move nip ;
 : lf-env-unpublished-from ( new -- new )
   lf-input-count over lf-env-length ?do i over lf-env-slot lf-slot-invalid! loop ;
