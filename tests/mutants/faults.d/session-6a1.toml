@@ -520,3 +520,27 @@ old = '''  dup ok? if drop unit-verdict else nip nip with-reason then ;'''
 new = '''  dup ok? if drop unit-verdict else nip nip then ;'''
 test = "$GFORTH tests/bridge/session.fs"
 reason = "an import refused for want of expression numbers is said to have run out of memory"
+
+[[fault]]
+id = "session-room-page-14-bits"
+file = "src/core/constant-term-boundary.fs"
+old = '''  dup lf-mark-page-bits rshift dup lf-mark-pages slab-capacity u<'''
+new = '''  dup lf-mark-page-bits rshift 16383 and dup lf-mark-pages slab-capacity u<'''
+test = "$GFORTH tests/core/session-room.fs"
+reason = "two input nodes share one audit mark, so that a marking walk skips one unread"
+
+[[fault]]
+id = "session-room-page-20-bits"
+file = "src/core/constant-term-boundary.fs"
+old = '''  dup lf-mark-page-bits rshift dup lf-mark-pages slab-capacity u<'''
+new = '''  dup lf-mark-page-bits rshift 1048575 and dup lf-mark-pages slab-capacity u<'''
+test = "$GFORTH tests/core/session-room.fs"
+reason = "two input nodes share one audit mark, so that a marking walk skips one unread"
+
+[[fault]]
+id = "session-room-page-short"
+file = "src/core/constant-term-boundary.fs"
+old = '''  lf-term-input-units lf-mark-page-mask + lf-mark-page-bits rshift ;'''
+new = '''  lf-term-input-units lf-mark-page-bits rshift ;'''
+test = "$GFORTH tests/core/session-room.fs"
+reason = "the last input nodes have no page, only the spare unit: visited again each time"
