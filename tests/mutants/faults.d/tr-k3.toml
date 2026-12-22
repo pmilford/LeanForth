@@ -365,3 +365,35 @@ old = '''  n m mp-find-in 0= if'''
 new = '''  n mp-find 0= if'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "a theorem the file sees taken from another module that has an equal one"
+
+[[fault]]
+id = "k3-twins-found-once"
+file = "src/bridge/recheck.fs"
+old = '''  dup ok? if needs-met drop then ;'''
+new = '''  ;'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "a name of the file's in a module read late is not found"
+
+[[fault]]
+id = "k3-over-twin-alone"
+file = "src/bridge/recheck.fs"
+old = '''  lf-input-count 0 ?do i ks-owner twin = i rests-over? or i over-twin ! loop ;'''
+new = '''  lf-input-count 0 ?do i ks-owner twin = i over-twin ! loop ;'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "what rests on an import's twin shown to the file's check of its own"
+
+[[fault]]
+id = "k3-broken-goes-on"
+file = "src/bridge/recheck.fs"
+old = '''ks-broken? ?leave i unit@'''
+new = '''i unit@'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "units checked in a session that was stopped"
+
+[[fault]]
+id = "k3-all-lists-unlooked"
+file = "src/bridge/module-parts.fs"
+old = '''  2dup ['] thm-all 2each name-lists= if same-type? else 2drop false then ;'''
+new = '''  same-type? ;'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "theorems declared together with others taken for equal ones"

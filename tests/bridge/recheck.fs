@@ -201,6 +201,18 @@ T{ ends s" hidA" verdict s" hidA" clash-text why? s" t" verdict s" fine" verdict
 twins
 T{ ends s" hid2" verdict s" t" verdict s" t" axioms# -> outcome-ok 0 0 2 }T
 : Q ( -- mod ) s" Q" nm ;
+\ What rests on the import's one is no part of the file's check, before or after it.
+: hid3 ( -- cinfo ) s" hid3" A s" hid2" cst thm ci ;
+: on-twin ( -- )
+  hidA {: h :} world{  P a-info ref h s" hid3" A 0 ax ci 3 md-part
+  a-info ref h ref hid2 hid3 4 md-part module+
+  s" w" A s" hid3" cst thm adds  s" hid2" A s" hidA" cst thm adds ;
+on-twin
+T{ ends s" w" verdict s" hid2" verdict s" hid2" axioms# -> outcome-ok 0 0 2 }T
+\ Equal: one type and one list of the theorems declared together.
+: thm-with ( all -- cinfo ) >r s" hidT" nm none A cval s" hidA" cst r> thm-val 2 cinfo-new ;
+T{ s" hidT" one thm-with s" hidT" one thm-with same-theorem?
+   s" hidT" one thm-with s" hidA" one thm-with same-theorem? -> true false }T
 \ Two equal theorems in two modules, one of them with a false proof: the name is that of the
 \ module where the file sees it.
 real-hidT as-hidT  Q 0 md-part s" hidT" A prop thm ci 1 md-part module+  s" t" by-hidT adds
@@ -240,6 +252,11 @@ T{ ends s" e" verdict s" e" s" two constants named 'A', in P and Plain" why?
 \ That module read, and no name of two: what was checked stands.
 none quotient hidD over-Plain  s" e" type0 s" hidD" cst 1 def adds
 T{ ends s" e" verdict recheck-hidden# mp-modules -> outcome-ok 0 1 2 }T
+\ A constant of the file's that only that module has too (A): found, though the module was
+\ read after the file's names were first looked up.
+none quotient hidD over-Plain  s" A" type0 0 ax adds  s" e" type0 s" hidD" cst 1 def adds
+T{ ends s" A" verdict s" A" s" two constants named 'A', in this file and in Plain" why?
+   -> outcome-ok 2 true }T
 \ A name looked up in one module: another's than its first; one without it; one without data.
 real-hidT as-hidT  Q 0 md-part hidA 1 md-part module+  s" NoData" nm 0 0 box listed+
 s" t" by-hidT adds
@@ -331,6 +348,17 @@ T{ ends s" t" verdict recheck-hidden# -> outcome-ok 0 0 }T
 \ Module data whose names and constants are not of one number: nothing is checked.
 real-hidT as-hidT  Q 0 md-part main-P dup 1 mk-empty-array ctor-set module+  s" t" by-hidT adds
 T{ ends s" t" verdict recheck-why 0<> -> outcome-invalid -1 true }T
+
+\ ---- The session stopped by another context's while the units are checked: no verdict of any.
+: other-session ( -- )
+  context-new throw {: c :} c context-use  0 box fine 0 0 rot 0 box add-decl drop
+  context-main context-use c context-free drop ;
+: stopped-check ( -- broken? refusals verdict )
+  real-hidT as-hidT  s" t" by-hidT adds  kenv' final !
+  pass-free final @ rv rv-kenv !  final @ rv rv-env !  mk-empty-array rv rv-hidden !
+  started drop imports-checked drop  other-session units-checked
+  ks-broken? refusals s" t" nm refused-as ;
+T{ stopped-check -> true 0 0 }T
 
 \ ---- Names of examples: by the last part, never the anonymous one or a number.
 T{ 0 box example? s" _example" nm 1 nm# example? s" N" nm s" _example" nm. example?
