@@ -17,11 +17,7 @@ include ../support/tester.fs
 include ../support/session-steps.fs
 include ../support/context-move.fs
 decimal
-create two-stage /stage allot  two-stage /stage erase
 create plain-feed /feed allot  plain-feed /feed erase
-: base-read ( -- outcome )
-  two-stage stage-free two-stage /stage erase 12 two-stage stage-init drop
-  s" tests/cli/inductive.ndjson" two-stage stage-load-unchecked ;
 
 \ ---- A plain input.
 : two ( -- name ) 0 s" Two" lf-name-str drop ;
@@ -36,9 +32,6 @@ T{ lf-input-intact? -> false }T
 lf-name-detach plain-feed feed-free
 
 \ ---- A session.
-: session ( -- outcome )
-  two-stage kss-open 20000000 64 lf-check-input nip outcome-and
-  20000000 lf-check-budget ['] lf-check-declaration kss-ready outcome-and ;
 T{ base-read session -> outcome-ok outcome-ok }T
 T{ self-addresses lf-name-sessioned? -> 0 true }T
 0 0 kss-set drop constant base-set

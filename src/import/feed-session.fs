@@ -20,8 +20,8 @@
 \ as before it; feed-at then gives where it stopped. lf-feed-unstep
 \ ( feed -- outcome ) gives back the last step, in the stage too, after
 \ it ended, while no other came after it (env-session.fs, when a later
-\ layer refused the step): ok, or the first refusal of stage-unstep and
-\ lf-input-unstep.
+\ layer refused the step): ok; invalid, nothing changed, when there is
+\ none; or the first refusal of stage-unstep and lf-input-unstep.
 \ State: none of its own; every field is in the feed (feed.fs).
 
 require ../lib/lib.fs
@@ -100,8 +100,14 @@ require ./stage-session.fs
 : feed-undone ( feed -- )
   dup feed-levels# over feed-levels-done ! dup feed-exprs# over feed-exprs-done !
   dup feed-sstage @ stage-step-first drop swap feed-decls-done ! ;
+\ There is a fed step to give back, and it is the stage's last (no later
+\ one was staged, given back or not).
+: feed-undoable? ( feed -- flag )
+  dup feed-exprs-before @ swap feed-sstage @ stage-step-first nip =
+  lf-input-unstep-ok? and ;
 : lf-feed-unstep ( feed -- outcome )
   dup feed-step-ok? 0= if drop outcome-invalid exit then
+  dup feed-undoable? 0= if drop outcome-invalid exit then
   dup feed-step-back dup ok? if drop feed-undone outcome-ok else nip then ;
 
 \ The base feed of a session: the session stage must be over the stage.
