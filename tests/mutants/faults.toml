@@ -3528,9 +3528,9 @@ reason = "the review's H1: under a name view the name order audits the entry sto
 [[fault]]
 id = "names-unview-keeps-generation"
 file = "src/core/names.fs"
-old = '''  lf-name-scratch tier-free lf-name-view dup lf-nview-input off lf-nview-tier off
+old = '''  lf-name-scratch tier-free lf-name-view dup lf-nview-input off lf-nview-session off
   lf-name-reset ;'''
-new = '''  lf-name-scratch tier-free lf-name-view dup lf-nview-input off lf-nview-tier off ;'''
+new = '''  lf-name-scratch tier-free lf-name-view dup lf-nview-input off lf-nview-session off ;'''
 test = "$GFORTH tests/core/check-declaration-ndjson.fs"
 reason = "the review's L1: a failed attach keeps the generation, so the input fed before still looks intact"
 
@@ -9543,16 +9543,16 @@ reason = "SN2: a family's first record in the file (the anonymous name, level ze
 [[fault]]
 id = "sn2-continue-refuses-none"
 file = "src/import/stage.fs"
-old = '''  dup stage-continued @ if noted? 0= else 2drop false then ;'''
-new = '''  dup stage-continued @ if 2drop true else 2drop false then ;'''
+old = '''  dup stage-continued @ if noted? 0= exit then'''
+new = '''  dup stage-continued @ if 2drop true exit then'''
 test = "GFORTH=$GFORTH python3 tests/core/test_stage.py"
 reason = "SN2: after a continued read, an unknown constant of that read is not refused"
 
 [[fault]]
 id = "sn2-continue-refuses-earlier"
 file = "src/import/stage.fs"
-old = '''  dup stage-continued @ if noted? 0= else 2drop false then ;'''
-new = '''  2drop false ;'''
+old = '''  dup stage-continued @ if noted? 0= exit then'''
+new = '''  dup stage-continued @ if 2drop false exit then'''
 test = "GFORTH=$GFORTH python3 tests/core/test_stage.py"
 reason = "SN2: after a continued read, a constant only an earlier read contained is refused as unknown"
 

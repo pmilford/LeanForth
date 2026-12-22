@@ -15,6 +15,7 @@ include ../support/session-steps.fs
 decimal
 
 variable failures  0 failures !
+: ctoggle ( mask c-addr -- ) tuck c@ xor swap c! ;
 : must ( flag c-addr u -- ) rot if 2drop else ." failed: " type cr 1 failures +! then ;
 
 \ ---- Everything a step may change, as counts.
@@ -102,6 +103,19 @@ T{ lf-input-unstep lf-input-unstep unchanged? -> outcome-ok outcome-invalid true
 s" rich" step-and-back? s" rich given back" must
 s" lits" step-and-back? s" lits given back" must
 s" dep-eq" step-and-back? s" dep-eq given back" must
+\ The step's fingerprint reads what the step added: one bit changed in a
+\ literal's limb or byte, in an expression or in a name's record gives
+\ another one. (Its stores' own cells: tests/core/env-session.fs.)
+fresh
+T{ s" lits" staged fed -> outcome-ok outcome-ok }T
+: told-apart? ( addr -- flag )
+  lf-input-step-print >r 1 over ctoggle lf-input-step-print swap 1 swap ctoggle
+  r@ <> lf-input-step-print r> = and ;
+: last-name ( -- addr ) lf-name-numbers 1- lf-name-tier name-record quad-data ;
+T{ lf-lit-limbs slab-top 1- told-apart? lf-str-bytes slab-top 1- told-apart? -> true true }T
+T{ lf-term-live 2 - lf-tin-session-at told-apart? last-name told-apart? -> true true }T
+T{ unfed -> outcome-ok }T
+fresh whole-shape
 \ Staged but not fed, its nodes are not in use: a bound variable of the
 \ step is not found in the tier, nor are its nodes read.
 : unlive ( -- node ) lf-term-live 1+ ;
