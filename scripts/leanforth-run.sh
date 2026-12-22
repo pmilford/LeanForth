@@ -154,7 +154,7 @@ if [ "${1:-}" = run ] || [ "${1:-}" = elab ]; then
       --lean-path)
         [ $# -ge 2 ] || { printf 'leanforth %s: --lean-path needs a folder\n' "$lf_command" >&2; exit 4; }
         lf_path=$lf_path${lf_path:+:}$2; shift 2 ;;
-      --seed | --seeds) lf_args+=("$1"); shift; [ $# -gt 0 ] && { lf_args+=("$1"); shift; } ;;
+      --seed | --seeds | --compare) lf_args+=("$1"); shift; [ $# -gt 0 ] && { lf_args+=("$1"); shift; } ;;
       -D) lf_args+=("$1"); shift; [ $# -gt 0 ] && { lf_args+=("$1"); shift; } ;;
       --* | -D*) lf_args+=("$1"); shift ;;
       *) break ;;
