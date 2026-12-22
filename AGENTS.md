@@ -34,7 +34,8 @@ paragraph you need. A rule change goes into both.
 - **Design before code:** an architect step lists the words needed, those that exist and those that belong in a library;
   slices end in a command a user can run; an independent review of the design; kernel designs also need an ADR.
 - **Test by what a change reaches, and never re-test an identical tree.** While working: the focused tests
-  (`make test-changed`). Before handing back: `scripts/pre-tier.sh` and `make cover-changed`. Once per branch, on its
+  (`make test-changed`). Before handing back: `scripts/pre-tier.sh` (it ends with `make test-hosts`: the reached unit
+  tests on gforth, gforth-fast and 0.7.3) and `make cover-changed`. Once per branch, on its
   final head: `make tier` (it picks the suite by what the branch touches and reuses recorded passes). `make daily` runs
   by itself, once a night and before a tag. Every run is under `ulimit -u 1200`. A worktree has no `.tools`: pass
   absolute `GFORTH=` and `LEAN=`, never create or link one. Details: `docs/development/TESTING_STRATEGY.md`.

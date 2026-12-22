@@ -520,13 +520,15 @@ class UnitTests:
     Forth files under tests/ that the recipes of make test's unit targets name (make -n;
     tests/test-classes.txt classes the targets), each with its require closure through
     src/main.fs or any other chain (scripts/test-tier.py's forth_closure), in the working tree.
-    Built from the repository's root, in about a second."""
+    Built from the repository's root, in about a second. VARIABLES ("NAME=value") are make's for
+    the recipes it keeps in self.recipes (scripts/test-hosts.py runs their lines)."""
 
-    def __init__(self, tier):
+    def __init__(self, tier, variables=()):
         e2e = tier.end_to_end()
         targets = [u for u in tier.units(tier.make_database("check")[0])[1] if u not in e2e]
         with ThreadPoolExecutor(max_workers=8) as pool:
-            texts = list(pool.map(tier.changed_tests.recipe, targets))
+            texts = list(pool.map(lambda target: tier.changed_tests.recipe(target, *variables), targets))
+        self.recipes = texts
         self.files = sorted({name for text in texts for name in tier.changed_tests.named_files(text)
                              if name.startswith("tests/") and name.endswith(".fs")})
         loads = {}

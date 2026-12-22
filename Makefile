@@ -1816,6 +1816,7 @@ test-coverage:
 	GFORTH=$(GFORTH) $(RUN) python3 tests/support/test_coverage.py
 	GFORTH=$(GFORTH) $(RUN) python3 tests/scripts/test_coverage_debt.py
 	GFORTH=$(GFORTH) $(RUN) python3 tests/scripts/test_cover_changed.py
+	GFORTH=$(GFORTH) $(RUN) python3 tests/scripts/test_test_hosts.py
 
 # The ratchet for COVERAGE_FILES alone, over the targets COVERAGE_TARGETS only (name every
 # target of make test that loads the files, so that their counts are those of the whole make
@@ -1824,6 +1825,16 @@ coverage-focus:
 	$(if $(COVERAGE_FILES),,$(error coverage-focus needs COVERAGE_FILES and COVERAGE_TARGETS))
 	$(RUN) python3 scripts/coverage.py --gforth $(COVERAGE_GFORTH) --check \
 	$(addprefix --only ,$(COVERAGE_FILES)) -- make $(COVERAGE_TARGETS) JOBS=$(JOBS)
+
+# A change's unit tests on every Gforth, before the full tests (owner, 2026-12-21): make test-hosts
+# [BASE=main] [JOBS=4] runs the unit test files that cover-changed's finder says load a changed
+# Forth file, on gforth, gforth-fast and Gforth 0.7.3 (LF_GFORTH073), each file with the options
+# its recipe line here has, and stops after the first host with a failure. scripts/pre-tier.sh
+# runs it. Each file has its own time limit, so the target has none ($(RUN) is not used).
+test-hosts:
+	python3 scripts/test-hosts.py --base $(BASE) --jobs $(if $(filter file,$(origin JOBS)),4,$(JOBS)) \
+	--gforth $(LEANFORTH_GFORTH) --fast $(GFORTH_FAST) --lean $(LEAN_BINARY)
+.PHONY: test-hosts
 
 .PHONY: mutants mutants-quick mutants-check test-mutants coverage coverage-check test-coverage cover cover-debt \
 	coverage-focus cover-changed
