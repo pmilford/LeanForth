@@ -130,6 +130,10 @@ T{ ' wrong-example s" example: rejected: " says -> 1 true }T
 \ Lean's code repeats an add: said once.
 : again ( -- ) 2 0 do s" u" gap+ loop s" v" gap+ 0 ends ;
 T{ ' again s" accepted: 0 declarations; refused: 2" says -> 2 true }T
+\ Refused with Lean's check, then without it: the second is no refusal of Lean's.
+: again-unasked ( -- ) s" y" prop prop 1 def dup dup inc add unasked-add 0 ends ;
+T{ ' again-unasked s" y: rejected: " says -> 1 true }T
+T{ ' again-unasked s" refused: 1; wrong attempts Lean went on without: 1" says -> 1 true }T
 \ Refused again for another reason, or two examples refused for one: each said.
 : again-else ( -- )
   s" u" gap+ s" u" prop A 1 def add 0 ends ;

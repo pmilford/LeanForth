@@ -348,3 +348,12 @@ old = '''  ks-over 2 cells + @ ?dup if cl-mine! then
 new = ''''''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "the names a declaration uses are looked up by their text alone"
+
+[[fault]]
+id = "k3-unasked-refusal-as-repeat"
+file = "src/cli/elab.fs"
+old = '''  r1 refusal-checked @ r2 refusal-checked @ = and
+'''
+new = ''''''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a false declaration added without Lean's check passes for the repeat of a wrong attempt"

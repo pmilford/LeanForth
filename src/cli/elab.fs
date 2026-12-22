@@ -332,9 +332,11 @@ texts-end constant seed-files
 : noted-one ( refusal -- )
   1 el el-noted +!  s" wrong as written" refused-line ;
 \ Lean's code repeats an add that was refused: said once (but for the examples, which all
-\ have one name).
+\ have one name). One with Lean's check and one without it are two: only the first is
+\ Lean's own refusal.
 : same-refusal? ( refusal1 refusal2 -- flag ) {: r1 r2 :}
   r1 refusal-code @ r2 refusal-code @ =  r1 refusal-name @ example? 0= and
+  r1 refusal-checked @ r2 refusal-checked @ = and
   r1 refusal-name @ r2 refusal-name @ name-eq 0<> and
   r1 refusal-text @ string-text r2 refusal-text @ string-text compare 0= and ;
 : repeated? ( k -- flag ) {: k :}
