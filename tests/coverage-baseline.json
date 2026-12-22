@@ -100,7 +100,7 @@
   "src/cli/leanforth.fs": {
    "blocks": 1714,
    "never_run": 104,
-   "reason": "unreachable: leanforth.fs:713 cli-times.'s line for a host without utime and cputime (host-clocks? false), which no Gforth is. The other blocks: measured 2026-11-12 at 3ac0558, not yet reviewed; S2's debt paid by branch s2-debt (2026-11-19), measured over every target of make test that loads the file (tests/cli/leanforth.fs and tests/front/tactic-run.fs: the step log's refusals, a file that cannot be written, a pipe, the cut back to the last whole line, a text that cannot be opened, print --lf with --detail): never run are an axiom name nt-name refuses in the step log (1126-1127), --json with a text (1186, refused earlier as a misuse), the heap refusing the argument and path blocks (cli-seen-full, cli-path+'s -59), and the command line's other fault and refusal paths (fix-batch-4, 2026-11-18)"
+   "reason": "unreachable: leanforth.fs:714 cli-times.'s line for a host without utime and cputime (host-clocks? false), which no Gforth is. The other blocks: measured 2026-11-12 at 3ac0558, not yet reviewed; S2's debt paid by branch s2-debt (2026-11-19), measured over every target of make test that loads the file (tests/cli/leanforth.fs and tests/front/tactic-run.fs: the step log's refusals, a file that cannot be written, a pipe, the cut back to the last whole line, a text that cannot be opened, print --lf with --detail): never run are an axiom name nt-name refuses in the step log (1126-1127), --json with a text (1186, refused earlier as a misuse), the heap refusing the argument and path blocks (cli-seen-full, cli-path+'s -59), and the command line's other fault and refusal paths (fix-batch-4, 2026-11-18)"
   },
   "src/cli/print-lf.fs": {
    "blocks": 153,
