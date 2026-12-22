@@ -174,3 +174,61 @@ faults against the kernel calls, two contexts at once.
 - **M2:** both listed; plan 9.4.9n and 9.4.9o. **M3:** a unit case and a recorded fault each.
 - **L1** with H1. **L2:** the builder gives the reason. **L3, L4:** BRIDGE.md and the header of `inductive.fs`.
   **L5:** `culprit!`, `stop`, `cons-kept`, `locals-since`.
+
+## Re-check (2026-12-21): the fix round, 83355a46..7ba2c2b3, the branch's own commits
+
+**Verdict: may merge.** H1, H2 and M1 to M3 are fixed. No case of mine is accepted that Lean refuses. New findings: 0
+critical, 0 high, 0 medium, 4 low. Of L1 to L5: L1, L2, L4 and L5 are fixed, L3 is documented.
+
+### The questions
+
+1. **H1.** The text with `toN` is refused (front-end input 46), as are the hand-built cases. I ran 61 cases: my earlier
+   mdata cases, the name cases, and 38 new ones. Among them line 1059: a mutual `V1`, `V2` whose second header is marked
+   (Lean accepts that block), then `V1 W` or `V2 W` in a new type. Lean: "invalid nested inductive datatype,
+   ill-formed declaration"; LeanForth refuses both. So the "(no case built)" row of BRIDGE.md can have its case.
+   Refused though Lean accepts (closed, a listed kind of gap): 11 of the 61, all with mdata. Two of
+   them the rule refuses without need, since both kernels read them alike: `<Vec W> n`, and a field that is an index twice, once
+   marked (`R n <n>`).
+   Is something common refused? No. In Mathlib and all it imports (7,095 inductive types visible to `import Mathlib`),
+   3 constructors have any mdata node and none has one in a header, on the constructor's binders, in its target or in a
+   field that mentions the block. This was a Lean scan, not a LeanForth run.
+2. **H2.** Nothing can slip in: between the lookup (`recs-taken`) and the inserts no elaborator code runs. No partial
+   insert: every recursor name is looked up before the first insert, types, constructors and `T.rec` in the audit.
+   `rec_1` and, in a mutual block, `V1.rec_2`, checked or not by the session: `alreadyDeclared` as Lean. A block that is
+   wrong and whose `rec_1` is taken gives Lean's first error, the positivity one.
+3. **M1.** `(fun z => z z z) ..`: "function expected" after 0.6 s, peak 50 MB for the whole process. With 51 copies of
+   `z`: 22 s, 0.8 GB (L6). A valid heavy block is not refused: the early question runs the same types and constructors
+   that the final run checks, so it can only refuse what the final run would. Accepted and equal to Lean: 1,500
+   reductions in one field, 60 fields of 30, 1,200 in a field of a proposition (where the answer is reused for the
+   elimination), and a field whose type doubles 40 times. The cost is one more kernel run past 1,000 reductions.
+4. **New code.** Live heap blocks unchanged after refusals (target, reflexive field, whole constructor type marked; the
+   growing field). The new THROWs all pass `ib-build`'s catch, which frees the locals. Reuse: searched `src/rt`,
+   `src/bridge`, `src/lib` for a word that strips or finds mdata (none), `check-duplicates.py` none new,
+   `check-lib-callers.py` clean. Metrics: `inductive.fs` 145 words, none over five lines, deep shuffles 10 to 9, no new
+   global; `ib` has three more fields.
+
+### Findings (low)
+
+- **L6.** `src/bridge/inductive.fs`, `ib-step-ask`: memory before the kernel is asked still grows with the width of the
+  term (0.8 GB at 51 copies; 200 copies did not finish within my two-minute limit). Only a metaprogram can send this. Lowering
+  the number to 100 would cost a second run only for blocks with more than 100 reductions.
+- **L7.** `nested-type+` reads the header before `culprit!`, so the text names the constructor read before
+  (`'V1.a' has metadata`, where it is `V2`'s header). Fix: `n culprit!` before `val-at`.
+- **L8.** For a nested type the text can name a library constructor the user did not write (`'List.cons' has
+  metadata`, for `List W` beside `List <W>`). Naming the user's constructor as well would help.
+- **L9.** A nested type whose second header is a definition (`V2 : Fam`): refused by both, LeanForth as "diagnostic 99"
+  instead of Lean's "ill-formed declaration". Add the sentence to `block-rules`.
+
+### Run and not run
+
+Run: 61 cases in pinned Lean 4.35.0 and in `bin/leanforth run` (Gforth 1.0.0): 30 equal, 31 differ, each refused by
+LeanForth (20 refused by Lean too, with other words; 11 accepted by Lean); front-end input 46; unit probes for
+memory, time and leaks; the Mathlib scan; metrics, duplicates, library callers. Scratch: mk3.py, out3.txt, M4.lean and
+s/tests/bridge/probe3.fs in the folder named above.
+Not run: the tier, recorded faults (I read their list only), cover-changed, Init's 605 blocks, the branch's own 232 kernel
+calls, gforth-fast. The merge of main was not reviewed.
+
+### Outcome (2026-12-21, branch int-small-fixes; the fix commits are not re-reviewed)
+
+L7 and L9 fixed, each with a test in tests/bridge/inductive.fs and a fault (`tr4b1-nested-header-culprit`,
+`tr4b1-ill-formed-number`); L6 and L8 are plan 9.4.9p.
