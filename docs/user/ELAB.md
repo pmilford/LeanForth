@@ -89,6 +89,10 @@ Constants that Lean code put into the environment without the kernel are listed 
 4. nothing was refused for a reason of LeanForth's own: not supported yet, a limit reached, a false import, or a
    wrong declaration for which Lean asked no check. After such a refusal the run may no longer be Lean's.
 
+One known gap in the fourth rule (plan 9.4.9t): when a file's code adds the same wrong declaration twice, first with the
+check and then asking for none, the second refusal counts as a repeat of the first. The report names the declaration as
+`wrong as written`, and nothing false is accepted, but the status is 0 where the rule says 1.
+
 LeanForth elaborates in one task, as `lean -DElab.async=false` does. Lean's default gives some helpers another name
 (the axiom of `native_decide` above ends in `ax_1_1` there).
 

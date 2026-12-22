@@ -1,9 +1,9 @@
 # ADR 0023: Lean's relaxed mode for `unsafe` and `partial` declarations
 
-Approval status: proposed (approved to build 2026-12-19, [OWNER_DECISIONS.md](../project/OWNER_DECISIONS.md) section "The kernel's input may grow during a run; Lean's relaxed mode for unsafe and partial (2026-12-19)"; the merge gate is open), gate: kernel (what is checked and what is reported) and format (a group mark in LeanForth's own export lines)
+Approval status: accepted 2026-12-21, gate: kernel (what is checked and what is reported) and format (a group mark in LeanForth's own export lines), [OWNER_DECISIONS.md](../project/OWNER_DECISIONS.md) section "The relaxed mode may merge when its checks are clean (2026-12-21)": the owner approved the merge on four conditions, all met on 2026-12-22 (that section lists the evidence)
 
 The owner approved the direction on 2026-12-19: "yes approve the grow only kernel input as suggetsed and leans relaxed
-mode." The gate summary and its evidence are owed before the merge. This record amends
+mode." The gate summary was given and answered on 2026-12-21. This record amends
 [ADR 0012](0012-checked-environment.md) (slots, lookup, publishing, the session) and plan task 5.2.7 (declarations
 Lean's replay skips). Its rules carry the changes of the design review of 2026-12-21.
 

@@ -2352,5 +2352,8 @@ from real Lean text, and the full tests pass?" Owner: "do the relaxed mode as yo
 be flagged for an improvement or different operation flag item?"
 
 - Slice 6b (ADR 0023) merges only when all four conditions hold; if one fails, it stays on its branch and is reported.
+- 2026-12-22, all four met: the re-check has no open finding ([review](../development/forth-reviews/2026-12-22-relaxed-mode-6b-recheck-2.md); its last one, a missing test line, is
+  fixed); all of `Init` and 706 stored exports give equal reports and equal snapshots before and after; recursive definitions
+  from real Lean text are accepted (`tests/elab/corpus.txt`, 89 files, no failure); the full tests pass.
 - The default is Lean's behaviour. Improvements are rows BI-24 and BI-25 of [BEYOND_LEAN.md](BEYOND_LEAN.md), behind
   switches, not started.
