@@ -273,6 +273,10 @@ room for about 170 (`src/il/frame.fs`).
    end on `prelude` and `#check`, `tests/il/fixtures/Frontend.lean`) and `make
    test-il-mathlib SEED=DIR MATHLIB=DIR` (files that import Mathlib) do. Then run `make check` once.
 
+   `SEED` and `MATHLIB` default to the main checkout's `.claude/work/seed-format2` and
+   `.tools/mathlib/mathlib4` when these are there. Without them such a target says SKIPPED,
+   NOT RUN and exits 0; in a recorded run (a tier, a push, `make daily`) it fails.
+
 A file's own module alone. `scripts/dump_ir.lean OUT --file FILE.lean --own` writes only
 the file's module `Main` (its declarations and `N` records, none of its imports'), to load
 after the seeds of the modules it imports: `bin/leanforth run --seed init.seed --seed
