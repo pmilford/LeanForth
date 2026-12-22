@@ -1197,7 +1197,7 @@ is cli-olean-run
 \ is cut and says so); only a log that cannot be written is an error
 \ (exit 3).
 : cli-steps ( -- c-addr u ) cli-state opt-steps 2@ ;
-: cli-steps? ( -- flag ) cli-steps text-given? ;
+: cli-steps? ( -- flag ) cli-steps nip 0<> ;
 : cli-steps-fail ( -- ) true cli-state run-steps-bad ! ;
 : cli-steps-bad ( outcome -- outcome' )
   cli-state run-steps-bad @ if drop outcome-full then ;
@@ -1271,7 +1271,7 @@ is cli-text-run
   r/o bin open-file if drop false else close-file drop true then ;
 \ --elab-data needs a library, and not a layered snapshot yet: the hash
 \ checked would be the base's, the names the layers' too (review fe1d L1).
-: cli-elab? ( -- flag ) cli-elab-file text-given? ;
+: cli-elab? ( -- flag ) cli-elab-file nip 0<> ;
 : cli-elab-alone? ( -- flag ) cli-elab? cli-library-file nip 0= cli-snapshot? 0= and and ;
 : cli-elab-alone ( -- code )
   s" --elab-data needs --env or --snapshot, the library it describes" cli-misuse-snap ;

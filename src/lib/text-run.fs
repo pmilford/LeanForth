@@ -125,7 +125,7 @@ lf-lib set-current
 : text-given? ( c-addr u -- flag ) nip 0<> ;
 \ Whether xt ( char -- flag ) is true for any character of c-addr u
 \ (false for an empty text); text-any? 0= says it is true for none.
-: text-any? ( c-addr u xt -- flag ) text-from text-given? ;
+: text-any? ( c-addr u xt -- flag ) text-from nip 0<> ;
 
 lf-lib-private set-current
 : text-filled? ( char -- flag ) bl <> ;
