@@ -713,3 +713,91 @@ old = '''  lf-safety-unsafe = if s" unsafe"'''
 new = '''  lf-safety-unsafe <> if s" unsafe"'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "--json gives the other class"
+
+[[fault]]
+id = "relaxed-mode-block"
+file = "src/kernel/environment.fs"
+old = ''': lf-decl-mode ( decl -- mode )
+'''
+new = ''': lf-decl-mode ( decl -- mode )
+  dup lf-idecl-kind @ lf-kind-in-block? if drop lf-safety-unsafe exit then
+'''
+test = "python3 tests/core/relaxed.py"
+reason = "a safe inductive type over an unsafe or partial declaration accepted (review N1)"
+
+[[fault]]
+id = "relaxed-mode-block-session"
+file = "src/kernel/environment.fs"
+old = ''': lf-decl-mode ( decl -- mode )
+'''
+new = ''': lf-decl-mode ( decl -- mode )
+  dup lf-idecl-kind @ lf-kind-in-block? if drop lf-safety-unsafe exit then
+'''
+test = "$GFORTH tests/core/session-relaxed.fs"
+reason = "the same in the growing session (review N1)"
+
+[[fault]]
+id = "relaxed-mode-constructor"
+file = "src/kernel/environment.fs"
+old = ''': lf-decl-mode ( decl -- mode )
+'''
+new = ''': lf-decl-mode ( decl -- mode )
+  dup lf-idecl-kind @ lf-kind-constructor = if drop lf-safety-unsafe exit then
+'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "a block's constructor by itself given the unsafe mode"
+
+[[fault]]
+id = "relaxed-mode-recursor"
+file = "src/kernel/environment.fs"
+old = ''': lf-decl-mode ( decl -- mode )
+'''
+new = ''': lf-decl-mode ( decl -- mode )
+  dup lf-idecl-kind @ lf-kind-recursor = if drop lf-safety-unsafe exit then
+'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "a block's recursor by itself given the unsafe mode"
+
+[[fault]]
+id = "relaxed-mode-quotient"
+file = "src/kernel/environment.fs"
+old = ''': lf-decl-mode ( decl -- mode )
+'''
+new = ''': lf-decl-mode ( decl -- mode )
+  dup lf-idecl-kind @ lf-kind-quotient = if drop lf-safety-unsafe exit then
+'''
+test = "python3 tests/core/relaxed.py"
+reason = "the quotient's constants checked in the unsafe mode"
+
+[[fault]]
+id = "relaxed-mode-theorem"
+file = "src/kernel/environment.fs"
+old = ''': lf-decl-mode ( decl -- mode )
+'''
+new = ''': lf-decl-mode ( decl -- mode )
+  dup lf-idecl-kind @ lf-kind-theorem = if drop lf-safety-unsafe exit then
+'''
+test = "python3 tests/core/relaxed.py"
+reason = "a theorem over an unsafe declaration accepted"
+
+[[fault]]
+id = "relaxed-mode-opaque"
+file = "src/kernel/environment.fs"
+old = ''': lf-decl-mode ( decl -- mode )
+'''
+new = ''': lf-decl-mode ( decl -- mode )
+  dup lf-idecl-kind @ lf-kind-opaque = if drop lf-safety-unsafe exit then
+'''
+test = "python3 tests/core/relaxed.py"
+reason = "an opaque constant over an unsafe declaration accepted"
+
+[[fault]]
+id = "relaxed-mode-opaque-session"
+file = "src/kernel/environment.fs"
+old = ''': lf-decl-mode ( decl -- mode )
+'''
+new = ''': lf-decl-mode ( decl -- mode )
+  dup lf-idecl-kind @ lf-kind-opaque = if drop lf-safety-unsafe exit then
+'''
+test = "$GFORTH tests/core/session-relaxed.fs"
+reason = "the same in the growing session"

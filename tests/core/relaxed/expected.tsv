@@ -111,6 +111,21 @@ mode-back	r	ok
 mode-back	s	ok
 mode-back	t	ok
 mode-back	x	ok
+block-uses	u	ok
+block-uses	g	ok
+block-uses	i	ok
+block-uses	p	ok
+block-uses	pt	ok
+block-uses	A A.mk	no	(kernel) invalid declaration, it uses unsafe declaration 'u'
+block-uses	A2 A2.mk	no	(kernel) invalid declaration, safe declaration must not contain partial declaration 'pt'
+block-uses	B B.mk	no	(kernel) invalid declaration, it uses unsafe declaration 'g'
+block-uses	C C.mk	no	(kernel) invalid declaration, it uses unsafe declaration 'g'
+block-uses	C2 C2.mk	no	(kernel) invalid declaration, it uses unsafe declaration 'i'
+block-uses	D D.mk	no	(kernel) invalid declaration, safe declaration must not contain partial declaration 'p'
+block-uses	D2 D2.mk	no	(kernel) invalid declaration, it uses unsafe declaration 'g'
+block-uses	E E.mk	ok
+quot-eq	Eq	ok
+quot-eq	Quot Quot.mk Quot.lift Quot.ind	no	(kernel) failed to initialize quot module, environment does not have 'Eq' type
 builtin-name	Nat	ok
 builtin-name	x	no	(kernel) invalid declaration, it uses unsafe declaration 'Nat'
 builtin-name	y	ok

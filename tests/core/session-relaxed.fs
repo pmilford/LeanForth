@@ -75,5 +75,17 @@ T{ 0 0 kss-relaxed? 6 2 kss-relaxed? 7 2 kss-relaxed? -> false true false }T
 : none-accepted? ( -- flag )
   true lf-input-count 0 ?do i class if i slot-accepted? 0= and then loop ;
 T{ none-accepted? kss-ready? -> true true }T
+\ Safe declarations of the other kinds that rest on a relaxed one: refused for its class
+\ (review N1); the same inductive type over a safe definition of that name is accepted.
+: verdict ( c-addr u set -- outcome relaxed? ) step 2swap 2drop ;
+T{ s" sa-opaque" with-u verdict lf-diag-code@ -> outcome-rejected false lf-diag-uses-unsafe }T
+T{ s" un-sort" base-set verdict -> outcome-rejected true }T
+lf-input-count 1- constant un-sort
+T{ s" sa-block-un" un-sort 1 set! verdict lf-diag-code@ -> outcome-rejected false lf-diag-uses-unsafe }T
+T{ s" pa-sort" base-set verdict -> outcome-rejected true }T
+lf-input-count 1- constant pa-sort
+T{ s" sa-block-pa" pa-sort 1 set! verdict lf-diag-code@ -> outcome-rejected false lf-diag-uses-partial }T
+T{ s" sa-sort" base-set verdict -> outcome-ok false }T
+T{ s" sa-block-un" lf-input-count 1- 1 set! verdict -> outcome-ok false }T
 T{ depth -> 0 }T
 bye

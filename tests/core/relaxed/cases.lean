@@ -39,6 +39,10 @@ private def ax (s : String) (t : Expr) (un : Bool) : Declaration :=
 private def K : Declaration :=
   .inductDecl [] 0 [{ name := `K, type := .sort 1, ctors := [{ name := `K.mk, type := c "K" }] }] false
 
+/-- A safe inductive type of one constructor `mk`, no parameters; its recursor left out of the file. -/
+private def I1 (s : String) (t ct : Expr) : Declaration :=
+  .inductDecl [] 0 [{ name := nm s, type := t, ctors := [{ name := nm s ++ `mk, type := ct }] }] false
+
 private def u1 : Level := .succ .zero
 private def lu : Level := .param `u
 private def pair : Expr := ap (c "Prod" [.zero, .zero]) [N, N]
@@ -100,6 +104,17 @@ private def cases : List (String × List Declaration) := [
   ("generated-free", [K, U "K.rec" N (lit 0), D "s" (.sort 1) (c "K")]),
   ("mode-back", [U "u" N (c "u"), M [P "p" N (c "p")], U "r" N (.app (lam N (c "p")) (c "u")), D "s" N (lit 0),
     thm "t" (eqs N (c "s") (lit 0)) (refl N (lit 0)), U "x" N (.app (lam (eqs N (c "s") (lit 0)) (c "u")) (c "t"))]),
+  -- A safe inductive type that rests on a relaxed declaration: by its own type, an index's type
+  -- and value, a field, a constructor's index; E is right.
+  ("block-uses", [U "u" (.sort 2) (.sort 1), U "g" (.sort 1) N, U "i" N (lit 0), M [P "p" (.sort 1) (c "p")],
+    M [P "pt" (.sort 2) (.sort 1)],
+    I1 "A" (c "u") (c "A"), I1 "A2" (c "pt") (c "A2"), I1 "B" (pi (c "g") (.sort 1)) (.app (c "B") (lit 0)),
+    I1 "C" (pi N (.sort 1)) (.app (c "C") (.app (lam (c "g") (v 0)) (lit 0))),
+    I1 "C2" (pi N (.sort 1)) (.app (c "C2") (c "i")),
+    I1 "D" (.sort 1) (pi (c "p") (c "D")), I1 "D2" (.sort 1) (pi (c "g") (c "D2")),
+    I1 "E" (.sort 1) (pi N (c "E"))]),
+  -- An empty environment whose Eq is unsafe: Lean's quotients need the inductive type.
+  ("quot-eq", [U "Eq" (.sort 1) (.sort .zero), .quotDecl]),
   -- An empty environment: Nat is the case's own, unsafe; literals are of that name.
   ("builtin-name", [U "Nat" (.sort 1) (.sort .zero), D "x" N (lit 0), U "y" N (lit 0),
     U "Nat.add" (pi N (pi N N)) (lam N (lam N (v 0))), U "z" N (ap (c "Nat.add") [lit 1, lit 2]),
@@ -109,7 +124,7 @@ private def cases : List (String × List Declaration) := [
     D "p" N (lit 0)])
 ]
 
-private def emptyBase : List String := ["builtin-name"]
+private def emptyBase : List String := ["builtin-name", "quot-eq"]
 private def unasked : List String := ["endless"]
 
 private def one (msg : String) : String := ((msg.splitOn "\n").headD "")
@@ -145,7 +160,7 @@ private unsafe def writeDefn (d : DefinitionVal) (group : Option String) : LeanE
 
 private def alone (un : Bool) : List (String × Json) := if un then [("group", "alone")] else []
 
-private unsafe def write : Declaration → LeanExport.M Unit
+private unsafe def write (full : Environment) : Declaration → LeanExport.M Unit
   | .defnDecl d => writeDefn d (if d.safety == .safe then none else some "alone")
   | .mutualDefnDecl l => do
     for (d, i) in l.zipIdx do writeDefn d (some (if i + 1 == l.length then "last" else "more"))
@@ -157,17 +172,22 @@ private unsafe def write : Declaration → LeanExport.M Unit
     writeVal "opaque" d.name d.levelParams d.type ([("value", toJson e), ("isUnsafe", d.isUnsafe),
       ("all", ← nameIdxs [d.name])] ++ alone d.isUnsafe)
   | .axiomDecl d => writeVal "axiom" d.name d.levelParams d.type ([("isUnsafe", .bool d.isUnsafe)] ++ alone d.isUnsafe)
-  | .inductDecl .. => do
-    let k ← nameIdx `K
-    let mk ← nameIdx `K.mk
-    let s ← LeanExport.dumpExpr (.sort 1)
-    let t ← LeanExport.dumpExpr (c "K")
+  | .inductDecl _ _ [{ name, type, ctors := [ctor] }] _ => do
+    let k ← nameIdx name
+    let mk ← nameIdx ctor.name
+    let s ← LeanExport.dumpExpr type
+    let t ← LeanExport.dumpExpr ctor.type
     IO.println (Json.mkObj [("inductive", .mkObj [("types", .arr #[.mkObj [("name", toJson k), ("levelParams", .arr #[]),
-      ("type", toJson s), ("numParams", 0), ("numIndices", 0), ("all", toJson [k]), ("ctors", toJson [mk]),
-      ("numNested", 0), ("isRec", false), ("isUnsafe", false), ("isReflexive", false)]]),
+      ("type", toJson s), ("numParams", 0), ("numIndices", toJson type.getForallBinderNames.length), ("all", toJson [k]),
+      ("ctors", toJson [mk]), ("numNested", 0), ("isRec", false), ("isUnsafe", false), ("isReflexive", false)]]),
       ("ctors", .arr #[.mkObj [("name", toJson mk), ("levelParams", .arr #[]), ("type", toJson t),
-        ("induct", toJson k), ("cidx", 0), ("numParams", 0), ("numFields", 0), ("isUnsafe", false)]]),
+        ("induct", toJson k), ("cidx", 0), ("numParams", 0),
+        ("numFields", toJson ctor.type.getForallBinderNames.length), ("isUnsafe", false)]]),
       ("recs", .arr #[])])]).compress
+  | .quotDecl => do
+    for (n, kind) in [(`Quot, "type"), (`Quot.mk, "ctor"), (`Quot.lift, "lift"), (`Quot.ind, "ind")] do
+      if let some q := full.find? n then
+        writeVal "quot" n q.levelParams q.type [("kind", kind)]
   | _ => throw (IO.userError "no writer for this declaration")
 
 private def exprs : Declaration → List Expr
@@ -176,6 +196,7 @@ private def exprs : Declaration → List Expr
   | .thmDecl d => [d.type, d.value]
   | .opaqueDecl d => [d.type, d.value]
   | .axiomDecl d => [d.type]
+  | .inductDecl _ _ ts _ => ts.flatMap fun t => t.type :: t.ctors.map (·.type)
   | _ => []
 
 private def names : Declaration → List Name
@@ -184,6 +205,7 @@ private def names : Declaration → List Name
   | d => d.getNames
 
 run_meta do
+  let full ← getEnv
   for (id, ds) in cases do
     let base ← if emptyBase.contains id then mkEmptyEnvironment else getEnv
     IO.println s!"case\t{id}"
@@ -197,7 +219,7 @@ run_meta do
             if !own.contains n then LeanExport.dumpConstant n
       if ds.any fun d => (exprs d).any fun e => (e.find? (·.isLit)).isSome then
         if !own.contains ``Nat then LeanExport.dumpConstant ``Nat
-      for d in ds do unsafe write d
+      for d in ds do unsafe write full d
     LeanExport.M.run base act
     let mut env := base.toKernelEnv
     for d in ds do

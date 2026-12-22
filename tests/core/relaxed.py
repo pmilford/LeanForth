@@ -42,6 +42,9 @@ REASONS = [("it uses unsafe declaration", {103}),
            ("undefined universe level parameter", {53}),
            ("declaration type mismatch", {60}),
            ("application type mismatch", {59}),
+           # Lean seeks an inductive Eq; LeanForth's lookup stops before, at the unsafe one (in
+           # the wrong mode it would pass that and be refused by its shape, 95).
+           ("failed to initialize quot module", {103}),
            ("type expected", {55, 56, 61}),
            ("function expected", {58}),
            ("invalid projection", {91})]
@@ -106,7 +109,7 @@ def is_safe(case, wanted):
     """Per own name, in file order, whether the case's file marks it with a group."""
     marked = []
     for line in open(os.path.join(FOLDER, case + ".ndjson"), encoding="utf-8"):
-        if line.startswith(('{"def"', '{"axiom"', '{"opaque"', '{"thm"')):
+        if line.startswith(('{"def"', '{"axiom"', '{"opaque"', '{"thm"', '{"quot"')):
             marked.append('"group":' not in line)
         elif line.startswith('{"inductive"'):
             marked += [True] * (line.count('"type":'))

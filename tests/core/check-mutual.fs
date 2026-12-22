@@ -70,6 +70,31 @@ s" tests/core/relaxed/partial-two.ndjson" opened
 T{ lf-kind-definition lf-safety-unsafe mode-of lf-kind-definition lf-safety-partial mode-of
    -> lf-safety-unsafe lf-safety-partial }T
 closed
+\ Every kind without a group record is checked as a safe declaration, whatever its safety
+\ field says; a block's members too, each by its own record (review N1).
+: kind-modes ( -- modes )   \ or-ed over the kinds, the safeties and the file's declarations
+  0 lf-kind-block 1+ lf-kind-definition do
+    lf-safety-partial 1+ 0 do j i mode-of or loop loop ;
+\ The same of the file's blocks: the members' modes, or-ed, and how many of kind.
+: member-modes ( -- modes )
+  0 lf-input-count 0 do
+    i lf-input-decl dup lf-ind-member? if lf-decl-mode or else drop then loop ;
+: members# ( kind -- n )
+  0 lf-input-count 0 do over i lf-input-decl lf-idecl-kind @ = - loop nip ;
+s" tests/core/relaxed/block-uses.ndjson" opened
+T{ member-modes lf-kind-inductive members# 0> lf-kind-constructor members# 0>
+   lf-kind-recursor members# 0> -> 0 true true true }T
+closed
+s" tests/core/relaxed/unsafe-self.ndjson" opened
+0 0 own lf-input-decl lf-idecl-block !
+T{ kind-modes -> 0 }T
+closed
+\ In a relaxed group alone: a theorem, a quotient and a block's kinds stay safe.
+s" tests/core/relaxed/unsafe-self.ndjson" opened
+T{ lf-kind-theorem lf-safety-unsafe mode-of lf-kind-quotient lf-safety-unsafe mode-of -> 0 0 }T
+T{ lf-kind-inductive lf-safety-unsafe mode-of lf-kind-constructor lf-safety-unsafe mode-of
+   lf-kind-recursor lf-safety-unsafe mode-of -> 0 0 0 }T
+closed
 
 \ ---- What a relaxed slot keeps (review H1): unsafe-chain's own are u, v :=
 \ u, w := fun _ => v, then two theorems that use w and v.

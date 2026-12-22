@@ -111,9 +111,9 @@ TWO, FIRST, SECOND = const("Two"), const("Two.first"), const("Two.second")
 STEPS = {}
 
 
-def one(file, *declaration):
+def one(file, *declaration, **fields):
     step = Step()
-    step.value(*declaration)
+    step.value(*declaration, **fields)
     STEPS[file] = step.text()
 
 
@@ -203,6 +203,13 @@ one("sa-two", "def", "w", TWO, const("u"))
 one("sa-false-u", "thm", "bad", FALSE, const("u"))
 one("sa-false-q", "thm", "bad", FALSE, const("q"))
 one("sa-hidden", "def", "bad", TWO, app(lam(FALSE, FIRST), const("u")))
+one("sa-opaque", "opaque", "bad", FALSE, const("u"), isUnsafe=False)
+# An inductive type whose own type is a relaxed definition, unsafe or partial.
+relaxed("un-sort", "unsafe", ("us", ("sort", 2), TYPE), alone=True)
+relaxed("pa-sort", "partial", ("ps", ("sort", 2), TYPE))
+one("sa-sort", "def", "us", ("sort", 2), TYPE)
+block("sa-block-un", "A", const("us"), ["A.a"])
+block("sa-block-pa", "A", const("ps"), ["A.a"])
 
 
 def main(arguments):
