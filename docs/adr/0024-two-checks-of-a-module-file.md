@@ -1,0 +1,59 @@
+# ADR 0024: A file with a `module` header is checked twice
+
+Approval status: proposed 2026-12-22 (slice K3, plan 9.4.9s, branch tr-k3); gate: import (which constants of the imports a verdict rests on). The questions for the owner are in [OWNER_DECISIONS.md](../project/OWNER_DECISIONS.md), section "Files with a `module` header: two questions for the owner (2026-12-22, not answered)"
+
+It was written after the code, which its design review (2026-12-22) and two code reviews had read; the rule asks for an ADR
+first. No kernel rule and no file of `src/kernel` or `src/import` changes. The words are described in
+[BRIDGE.md](../development/BRIDGE.md#a-file-with-a-module-header).
+
+## Context
+
+Lean is 4.35.0; the lines are of `src/Lean/Environment.lean`.
+
+- Nearly all of Mathlib's own files start with the word `module`. Lean gives such a file its imports without their proofs and
+  without the bodies they do not expose (`importModules` at level `.exported`, 2439). An imported theorem is then an axiom
+  to Lean's kernel.
+- The hidden parts are in the third file of each module (`.olean.private`), which Lean maps too (`readModuleDataPartsOfMod`).
+- Lean does not compare the exported with the private part of a module.
+- A verdict over the exported view would rest on theorems nobody checked in this run. `elab` promises the opposite: accepted
+  only over constants that LeanForth's kernel accepted in the same run.
+- Lean's own code must see the exported view, or elaboration takes another course than Lean's.
+
+## Decision
+
+- **R1 Two passes.** While Lean's code runs, the kernel answers it over the exported view (pass 1). When the file is done, that
+  session is closed and every declaration of the finished environment, every `example` and what those rest on is checked
+  once more in a new session over the real constants of the imports (pass 2).
+- **R2 Only pass 2 gives "accepted"**, the axioms and the counts. No slot of pass 1 is reported. A refusal in pass 1 of an
+  imported constant is LeanForth's limit (status 2), never the import's fault.
+- **R3 The exported view needs pass 2.** Whether the file has the header is read with the front end's own parser. In any other file
+  the add path refuses an environment whose own header says that its imports were read without their hidden parts.
+- **R4 Which constant a name means** goes by who uses it. In an imported constant: an import's. In a declaration of the file: the
+  file's own when pass 1 rested on that object, else the import's in the private part of the module that Lean's environment names.
+- **R5 The same constant in both passes.** The final environment must have, for each name a declaration uses, the very object that it had
+  when the declaration was elaborated. Else the declaration is refused as not supported.
+- **R6 The parts must agree.** What the file saw of an import is the same object as in the private part, or a theorem or a hidden
+  body shown as an axiom of equal type and universe parameters. Else the module's files are not of one build: refused as
+  malformed, status 4.
+- **R7 Two constants of one name** are one only as equal theorems (Lean's `subsumesInfo`). Any other two are refused as not
+  supported, both modules named.
+- **R8 Relaxed declarations** ([ADR 0023](0023-relaxed-mode.md)) are checked in the relaxed mode in both passes and never accepted.
+
+## Consequences
+
+- Mathlib's own files can be checked, down to the hidden proofs they use.
+- Differences from Lean, all on the refusing side: a module whose parts differ (R6), a name that a hidden import has too (R7), a
+  false hidden proof, a constant that file code adds or swaps for one declaration (R5).
+- A file is checked twice and the hidden proofs are read, so it takes longer: `Mathlib/Order/Basic.lean` 282 s, pinned Lean 5.4 s.
+- File code that reaches Lean's private parts can forge the header of R3. An imported theorem then counts as an axiom, like one that the
+  file declares; what rests on it is NOT PROVED and names it (case `forged-header`).
+
+## Rejected alternatives
+
+- **Report the check over the exported view, as Lean does.** Fast, but a declaration over a false hidden proof would be accepted.
+- **Give Lean's code the real constants from the start.** One pass, but proofs could then unfold what Lean hides, and files that Lean
+  refuses would pass.
+- **Take the real constants in pass 1 behind Lean's back.** One pass, but Lean's code would get answers over constants it cannot see, and
+  a file's own name may be a hidden import's too.
+- **Take the module's word for its parts and warn.** Lean's answer to R6; the file's text would then speak of another theorem than the one
+  that was checked.
