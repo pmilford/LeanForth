@@ -101,13 +101,16 @@ end-structure
 begin-structure /lf-nview
   field: lf-nview-input            \ the sealed input tier, or 0 for none
   /tier +field lf-nview-scratch    \ this context's scratch tier over it
-  field: lf-nview-tier             \ where names are made: the scratch or a session
+  field: lf-nview-session          \ a session tier names are made in, or 0: the
+                                   \ scratch (never its address: a declaration
+                                   \ moves the main context, lib/context.fs)
 end-structure
 /lf-nview context-record: lf-name-view
 : lf-name-scratch ( -- tier ) lf-name-view lf-nview-scratch ;
 :noname ( -- ) lf-name-scratch tier-free ; context-teardown
 : lf-name-viewed? ( -- flag ) lf-name-view lf-nview-input @ 0<> ;
-: lf-name-tier ( -- tier ) lf-name-view lf-nview-tier @ ;
+: lf-name-sessioned? ( -- flag ) lf-name-view lf-nview-session @ 0<> ;
+: lf-name-tier ( -- tier ) lf-name-view lf-nview-session @ ?dup 0= if lf-name-scratch then ;
 
 \ The store's fields under their established names (tests corrupt them).
 : lf-name-count ( -- addr ) lf-names store-count ;
@@ -507,9 +510,9 @@ create lf-name-viewed-ops /lf-nops allot
 \ reset all the same, so every earlier ID is stale). Detach: back to the
 \ entry store, reset.
 : lf-name-viewing ( input -- )
-  lf-name-view tuck lf-nview-input ! lf-name-scratch swap lf-nview-tier ! lf-name-reset ;
+  lf-name-view tuck lf-nview-input ! lf-nview-session off lf-name-reset ;
 : lf-name-unview ( -- )
-  lf-name-scratch tier-free lf-name-view dup lf-nview-input off lf-nview-tier off
+  lf-name-scratch tier-free lf-name-view dup lf-nview-input off lf-nview-session off
   lf-name-reset ;
 : lf-name-attach ( input -- outcome )
   lf-name-unview dup lf-name-scratch tier-extend dup ok?
@@ -522,7 +525,8 @@ create lf-name-viewed-ops /lf-nops allot
 \ session's, given back after each check (core/input.fs's session mark).
 \ The scratch tier stays empty; lf-name-reset empties only it, never the
 \ session (whose owner rolls it back), and the session tier must outlive
-\ the view: lf-name-detach first. lf-name-session: ok; invalid, nothing
+\ the view (and be no part of a context, which may move): lf-name-detach
+\ first. lf-name-session: ok; invalid, nothing
 \ changed, without a view or for a tier whose names are not an open set
 \ over the input tier's.
 : lf-name-over-input? ( tier -- flag )
@@ -531,8 +535,7 @@ create lf-name-viewed-ops /lf-nops allot
 : lf-name-session ( tier -- outcome )
   lf-name-viewed? 0= if drop outcome-invalid exit then
   dup lf-name-over-input? 0= if drop outcome-invalid exit then
-  lf-name-view lf-nview-tier ! outcome-ok ;
-: lf-name-sessioned? ( -- flag ) lf-name-viewed? lf-name-tier lf-name-scratch <> and ;
+  lf-name-view lf-nview-session ! outcome-ok ;
 \ Detaching also runs lf-name-detach-hook ( -- ), which import/feed.fs
 \ sets while loading to end a term view of the same stage (core/terms.fs,
 \ compact-store plan step S5), so that a caller that detaches the names

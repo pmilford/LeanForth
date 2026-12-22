@@ -72,7 +72,13 @@
 \     stage freed; the caller frees the base stage afterwards.
 \ Serial only: a session is never read by workers (the borrow words
 \ refuse a session input, core/input.fs's lf-input-open-ok?).
-\ State: one context record, kss.
+\ State: one context cell, kss-at, the session's heap block, freed by
+\ kss-close and with the context. The block is not a context member: the
+\ name and term views, the input and the feed keep the addresses of the
+\ session stage's tier and sets, and a declaration may move the main
+\ context (lib/context.fs). After such a move the input's marks no longer
+\ hold (core/input.fs), so the session is no longer ready and every add
+\ is invalid; kss-close, then kss-open, start afresh.
 
 require ../lib/lib.fs
 require ../lib/bits.fs
@@ -89,30 +95,35 @@ require ./env-publish.fs
 begin-structure /kss
   /stage +field kss-stage      \ the session stage over the base
   /feed +field kss-feed        \ its feed, whose maps the steps grow
-  field: kss-base              \ the base stage (the caller's); 0: no session
   field: kss-base-count        \ the base's declarations; 0 until kss-ready
   field: kss-check             \ xt ( -- ) of one check
   field: kss-broken            \ true once a check threw
 end-structure
-/kss context-record: kss
-: kss-open? ( -- flag ) kss kss-base @ 0<> ;
+1 cells context-record: kss-at
+: kss ( -- kss|0 ) kss-at @ ;
+: kss-open? ( -- flag ) kss 0<> ;
+: kss-base# ( -- n ) kss dup if kss-base-count @ then ;
 : kss-ready? ( -- flag )
-  kss kss-base-count @ 0<> kss kss-broken @ 0= and lf-env-current dup if nip then and ;
-: kss-base# ( -- n ) kss kss-base-count @ ;
-\ The session stage (for a caller's report: its declarations' names).
+  kss-base# 0= if false exit then
+  kss kss-broken @ 0= lf-env-current dup if nip then and ;
+\ The session stage, of an open session (for a caller's report: its
+\ declarations' names).
 : kss-session-stage ( -- stage ) kss kss-stage ;
 
 \ ---- Opening and closing.
 : kss-close ( -- )
   kss-open? 0= if exit then
-  lf-name-detach kss kss-feed feed-free kss kss-stage stage-free kss /kss erase ;
+  lf-name-detach kss kss-feed feed-free kss kss-stage stage-free
+  kss-at heap-release ;
+' kss-close context-teardown
 : kss-made ( base -- outcome )
   dup kss kss-stage stage-session dup ok? 0= if nip exit then drop
   kss kss-stage kss kss-feed lf-feed-session ;
 : kss-open ( base -- outcome )
   kss-open? if drop outcome-invalid exit then
   dup stage-sealed? 0= if drop outcome-invalid exit then
-  dup kss kss-base ! kss-made dup ok? 0= if kss-close then ;
+  /kss kss-at block-zeroed ok-then? 0= if exit then
+  kss-made dup ok? 0= if kss-close then ;
 : kss-ready ( xt -- outcome )
   kss-open? lf-env-current dup if nip then and 0= if drop outcome-invalid exit then
   lf-env-view ok? lf-env-all-final? and lf-env-clear 0= if drop outcome-invalid exit then
