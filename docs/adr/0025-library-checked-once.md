@@ -48,7 +48,7 @@ Lean is 4.35.0. M = measured on 2026-12-22 for this record unless another source
    objects of module files stay shared.
 5. **Rule (iv) of the visible sets asked again** (each recorded lookup of a slot, ADR 0012 Amendment 3): 58 µs a slot for 2,117 slots, 97 µs for
    15,762, 165 µs for 44,042 (M). All three sets were admitted.
-6. **The session's room** is 2^22 expressions (`feed-session-room`, src/import/feed.fs). Two files of the trial stopped there ("kernel memory") at 40,024 and 41,953 constants.
+6. **The session's room** was 2^22 expressions when this was measured (`feed-session-room`, src/import/feed.fs); on tr-lib1 it is 2^28. Two files of the trial stopped there ("kernel memory") at 40,024 and 41,953 constants.
    With room for 2^25 one of them, `Integrability/PosLog`, ends with status 0 (M): 44,049 imported constants, its 3 declarations and 2 helpers accepted,
    4.8 GB (`--compare` not run). So a session that lasts for the whole library needs the larger room, and those two files need it now.
 7. Lean's module files of Mathlib and all it imports are 7.6 GB: `.olean` 2.23, `.olean.server` 0.14, `.olean.private` 5.23 (M). Our reader reads
@@ -91,6 +91,20 @@ Lean is 4.35.0. M = measured on 2026-12-22 for this record unless another source
   (src/kernel/environment.fs), the pool in which the environment keeps each slot's dependencies or recorded lookups. When it is full, a block twice as large is made and wholly written, and the old block stays until the environment is freed, since a parallel check might still read it. It is not one heavy check: the same constant checked with its own module only
   shows no such jump. The review's 240 MB were not run again; one or two such doublings explain them (E). For the whole library this is E 1-2 GB at one constant, and as much again in old blocks. A session has no parallel checks, so the old block can be freed at once: built on tr-lib1 after its review (`lf-pool-alone`, 5 lines, kernel; ADR 0012 Amendment 3). A doubling after a copy was made is paid again in that copy: D8 already asks for the room beforehand, and this pool
   belongs to its list. The other tables (the expressions' records, their hash table) double too, 33 MB at most so far, and free the old block.
+
+**After the review's fixes** (M, 2026-12-22, one run each, one after the other, `gforth-fast`, load 27 to 37, `--constants 26000`): tr-lib1 at 3d4348ed beside its former head b1cc2b61.
+
+| | Former head | With the fixes |
+|---|---|---|
+| Accepted, refused, modules, in two modules | 26,000, 0, 180, 39 | the same |
+| Not proved | 1, no name | 1, `sorryAx` |
+| Left out, not checked | not said | 356 unsafe or partial |
+| Memory at 10,000 / 20,000 / 26,000, MB | 133 / 314 / 491 | 128 / 289 / 467 |
+| Largest memory of the process, MB | 480 | 456 |
+| Kernel's check, ms a step (the three lines) | 2.6 / 12.6 / 37.2 | 2.9 / 12.5 / 35.4 |
+| Processor time; by the clock | 441 s; 7 min 50 s | 432 s; 7 min 50 s |
+
+The two times differ by no more than such runs may under this load. The memory is less as a pool's old blocks are freed. A script on pinned Lean that reads the same files in the same order also finds 26,000 safe constants and 356 others in the first 180 modules; the 26,000th is the last of its module, so the report's "0 constants of the modules read" not checked is right.
 
 **Where the 23 ms go** (M, 55,000 samples over the first 45,000 constants). Putting values in for bound variables 31% (beta steps 17, type inference 14); **putting universe levels into a constant's type or value 19%** (recursor rules 9, types 5, unfolding 4); writing, feeding and the set 14%; the rest is spread over inference, conversion and their caches.
 The largest part is needed: it is the reduction itself. Much of the second is not: of 642,750 such substitutions for recursor rules and unfolding in the first 26,000 constants, 95.5% had been made before with the same term and the same levels, 71% in the same step (M; calls, not weighted by their size). *Proposal, not built:* a table from (term, levels) to the
