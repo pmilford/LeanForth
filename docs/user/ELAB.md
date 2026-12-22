@@ -172,7 +172,7 @@ with status 1, where Lean accepts it.
 
 A declaration that is wrong, so that Lean's kernel refuses it too, does not change the status when Lean's code goes
 on without it and reports no error: `first | decide +kernel | rfl` tries one proof after another. The report names
-such an attempt (`t._proof_1: wrong as written: ...`) and counts it apart. An
+such an attempt (`t._proof_1_1: wrong as written: ...`) and counts it apart. An
 `example` refused is never only noted.
 
 **Status 0 speaks of what is in the final environment.** A declaration that does not elaborate, whose error the file

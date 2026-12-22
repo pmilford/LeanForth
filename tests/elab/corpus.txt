@@ -301,13 +301,13 @@ status 0 sorry
 says T.eq_1: accepted; NOT PROVED: depends on sorryAx;
 theorem T.eq_1 : 1 = 2 := sorry
 === first-wrong
-says t._proof_1: wrong as written: 
+says t._proof_1_1: wrong as written: 
 says t: accepted; axioms: none;
 says accepted: 1 declarations; refused: 0; wrong attempts Lean went on without: 1
 theorem t : 1 = 1 := by first | exact absurd rfl (by decide +kernel : ¬ 2 = 2) | rfl
 === error-expected
 status 0 sorry
-says w._proof_1: wrong as written: 
+says w._proof_1_1: wrong as written: 
 says w: accepted; NOT PROVED: depends on sorryAx;
 #guard_msgs (drop error) in
 theorem w : 1 = 2 := by decide +kernel
@@ -317,7 +317,7 @@ set_option debug.skipKernelTC true in
 def y : Nat := 3
 === skip-check-wrong
 status 1 no kernel check asked for
-says w._proof_1: rejected: 
+says w._proof_1_1: rejected: 
 set_option debug.skipKernelTC true in
 theorem w : 1 = 2 := by decide +kernel
 === recursion-dropped
