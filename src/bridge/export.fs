@@ -31,8 +31,8 @@
 \ invalid for an object without the shape of what its field holds (expr.fs's
 \ and decl.fs's shapes: a module file's objects may be any objects), never
 \ written as another record. bx-ok? ( -- flag ) is true while nothing was
-\ refused; bx-refuse ( outcome -- ) refuses the run (a caller's reason). As
-\ lean4export writes them by default, an mdata node is written as the
+\ refused.
+\ As lean4export writes them by default, an mdata node is written as the
 \ expression it holds, and a letE's nondep flag as false (Lean's kernel
 \ types both lets one way: type_checker.cpp's infer_let reads no flag).
 \ bx-records ( -- n ) the declaration lines the last run wrote.
@@ -270,7 +270,6 @@ lf-bridge set-current
 : bx-start ( sink -- ) lrw-start bx-ready lrw-meta ;
 : bx-end ( -- outcome ) bx-empty lrw-outcome ;
 : bx-ok? ( -- flag ) lrw-ok? ;
-: bx-refuse ( outcome -- ) lrw-refuse ;
 : bx-cinfo ( cinfo -- ) cinfo, ;
 : bx-quot ( val -- )
   dup info-quot val-shaped? if dup head-parts quot-line counted-line exit then

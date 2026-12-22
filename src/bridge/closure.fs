@@ -1,0 +1,273 @@
+\ The closure writer of the kernel bridge: a constant of Lean 4.35.0 after
+\ every constant it depends on, each given once, as lean4export's
+\ dumpConstant orders them (LeanExport/Basic.lean 252-424): the constants of
+\ its type and value first (getUsedConstants: a node's children in the order
+\ domain, body, function, argument), Nat before a number literal and
+\ Char.ofNat and String.ofList before a string literal; Eq before the
+\ quotient's four constants, written in the order Quot, Quot.mk, Quot.lift,
+\ Quot.ind; an inductive type's whole block as one unit (each type of its
+\ "all" list with its constructors, then the block's recursors in Lean's
+\ NameSet order, by the name's hash; the constants of each type, constructor
+\ and recursor, then those of the recursors' rules, before it); a constructor
+\ or a recursor by its block. Values are always followed. Untrusted: it
+\ decides what is written and in which order, never a verdict. Its two callers
+\ are the module files' writer (bridge/module-export.fs, slice 6d: one export of a
+\ whole library) and elab's session (bridge/session.fs, slice 6a2: one step of the
+\ kernel's session for each unit).
+\
+\ The caller gives three hooks, cl-start ( find recs emit -- ), which starts a
+\ closure with nothing written:
+\   find ( name -- cinfo true | false )  the constant of a name, borrowed; the
+\       object must live as long as the closure (it is known by its address);
+\   recs ( name -- list | 0 )            the names of the recursors of the
+\       inductive type name's block, a Lean List (the closure lets it go), or 0;
+\   emit ( i*x n xt -- outcome )         one unit: xt ( i*x -- ) writes it with
+\       bridge/export.fs's words (bx-cinfo, bx-quot or bx-block) from its n
+\       arguments (objects, borrowed), at most cl-args-most.
+\ Words (lf-bridge):
+\   cl-dump ( name -- )   the constant and what it needs, whatever is not
+\                         written yet; nothing once the closure is refused
+\   cl-deps ( e -- )      the same for each constant the expression e uses
+\   cl-known? ( cinfo -- flag )  this object was met before
+\   cl-ok? ( -- flag )  cl-outcome ( -- outcome )  the first refusal stays;
+\       cl-refuse ( s outcome -- ) refuses (s consumed), cl-reason ( -- s | 0 )
+\       is the first refusal's reason (0 when emit refused), cl-culprit
+\       ( -- name | 0 ) the constant it is about, both borrowed
+\   cl-hold ( cinfo -- )  this object counts as written: the caller has it already
+\   cl-again ( -- )       after a refusal, the closure is ok again: the constants met and
+\       not written have failed, and a cl-dump that reaches one of them refuses with the
+\       same outcome, reason and culprit, writing nothing (a caller that goes on)
+\   cl-emit! ( emit -- )  another emit hook from now on; cl-done ( -- n ) the constants
+\       written; cl-free ( -- ) every name and mark let go.
+\ Refused as invalid: a name find does not know; a constant that is unsafe or
+\ partial (Lean's kernel refuses a safe constant using one); a block member of
+\ another kind or unsafe; a type without recursors; a malformed list, rule or
+\ expression. Unsupported: two recursors of a block with the same hash.
+\
+\ Example (bridge/module-export.fs, one export of every module):
+\   ' const@ ' recs-of ' written cl-start   name cl-dump   cl-outcome
+\
+\ State: one context record, cl, so that each context writes its own closure; one at a
+\ time in a context. Recursion: a constant's dump runs that of each constant it uses before
+\ it is written, on the return stack, as lean4export recurses (the longest chain of
+\ dependencies in all of Init is 134, in the closures measured of Mathlib 149); an
+\ expression is walked by bridge/replace.fs's walk-each.
+
+base @ decimal
+require ../lib/sort.fs
+require ../lib/bytes.fs
+require ../lib/texts.fs
+require ../lib/xt-table.fs
+require ../lib/slab.fs
+require ./names.fs
+require ./kexc.fs
+require ./export.fs
+
+bridge-open
+lf-bridge set-current
+3 constant cl-args-most
+lf-bridge-private set-current
+begin-structure /cl
+  field: cl-find-xt  field: cl-recs-xt  field: cl-emit-xt     \ the caller's hooks
+  field: cl-status          \ ok, or the first refusal
+  field: cl-why             \ its reason, a Lean String, or 0
+  field: cl-about           \ the constant it is about, a Name, or 0
+  /memo +field cl-marks     \ a ConstantInfo's address -> met (1), written (2) or
+                            \ failed (3 and more: with failure mark - 3)
+  /slab +field cl-failures  \ the refusals gone on after (cl-again): /failure each
+  /sorter +field cl-sorter  \ a block's recursors, by their names' hashes
+  field: cl-written         \ the constants written
+  field: cl-nat  field: cl-char  field: cl-string  field: cl-eq
+  4 cells +field cl-quots   \ Names made for the closure
+end-structure
+begin-structure /failure
+  field: failure-status  field: failure-why  field: failure-about
+end-structure
+/cl context-record: cl
+
+\ ---- Refusals: the first one's outcome, reason and constant are kept.
+lf-bridge set-current
+: cl-outcome ( -- outcome ) cl cl-status @ ;
+: cl-ok? ( -- flag ) cl-outcome ok? ;
+: cl-reason ( -- s | 0 ) cl cl-why @ ;
+: cl-culprit ( -- name | 0 ) cl cl-about @ ;
+: cl-refuse ( s outcome -- )
+  cl-ok? if cl cl-status ! cl cl-why ! else drop dec then ;
+lf-bridge-private set-current
+: invalid ( s -- ) outcome-invalid cl-refuse ;
+: blame ( name -- ) cl-culprit if drop else counted cl cl-about ! then ;
+: about ( name c-addr u -- s ) msg-new s" '" msg+ swap msg-name+ s" '" msg+ ;
+: said ( name c-addr1 u1 c-addr2 u2 -- ) 2>r 2 pick blame about 2r> msg+ invalid ;
+\ An outcome without a reason (the caller's emit): the constant is the reason.
+: refused ( outcome -- ) cl cl-status outcome-first! ;
+
+\ ---- Names: from a dotted text, Lean's Name of its parts.
+\ The name n with the first part of the text appended; the rest of the text.
+: part+ ( n c-addr u -- n' c-addr' u' )
+  2dup dotted-rest 2swap dotted-first mk-string >r rot r> name-mk-str -rot ;
+: dotted ( c-addr u -- n ) 0 box -rot begin dup while part+ repeat 2drop ;
+: made ( c-addr u a-addr -- ) >r dotted r> ! ;
+texts-begin texts+ Quot Quot.mk Quot.lift Quot.ind
+texts-end constant quot-texts
+: quot-name ( i -- name ) cells cl cl-quots + @ ;
+: names-made ( -- )
+  s" Nat" cl cl-nat made  s" Char.ofNat" cl cl-char made
+  s" String.ofList" cl cl-string made  s" Eq" cl cl-eq made
+  4 0 do i quot-texts texts-at cl cl-quots i cells + made loop ;
+: names-free ( -- )
+  cl cl-nat held-go cl cl-char held-go cl cl-string held-go cl cl-eq held-go
+  4 0 do cl cl-quots i cells + held-go loop ;
+
+\ ---- xt ( x -- ) on each element of an Array, or of a List, while nothing was refused.
+: while-ok ( xt x -- xt ) cl-ok? if over execute else drop then ;
+: ok-each ( a xt -- ) swap ['] while-ok array-each drop ;
+: each-of ( list xt -- ) swap ['] while-ok list-each drop ;
+
+\ ---- The constants, and their marks: met (1), written (2), failed (3 and more).
+: const@ ( name -- cinfo true | false ) cl cl-find-xt @ execute ;
+: info-name ( cinfo -- name ) cinfo-val val-name ;
+: left-out? ( cinfo -- flag ) dup cinfo-unsafe? swap cinfo-partial? or ;
+: mark ( cinfo -- u ) 0 cl cl-marks memo@ 0= if 0 then ;
+: mark! ( u cinfo -- ) 0 cl cl-marks memo! ?room ;
+: met ( cinfo -- ) 1 swap mark! ;
+\ Failure k is the closure's refusal again.
+: failed-again ( k -- )
+  cl cl-failures slab-at dup failure-status @ cl cl-status !
+  dup failure-why @ dup if counted then cl cl-why !  failure-about @ counted cl cl-about ! ;
+: written! ( cinfo -- ) dup mark 2 = if drop exit then 2 swap mark! 1 cl cl-written +! ;
+: held? ( name -- flag ) const@ if mark 1 3 within else false then ;
+: names? ( list -- flag ) ['] name-shaped? list-of? ;
+: listed ( list -- list | 0 )
+  dup names? if exit then drop s" malformed list of names" msg-new invalid 0 ;
+
+\ ---- dumpDeps: the constants an expression uses, in getUsedConstants' order, and the
+\ literals' constants (dumpNatDeps, dumpStrDeps) where they are met.
+: dep+ ( name w -- )
+  over held? if 2drop exit then dup walk-n @ rot dup inc array-push swap walk-n ! ;
+: known+ ( name w -- ) over const@ if drop dep+ else 2drop then ;
+: lit-deps ( e w -- )
+  swap lit-value obj-tag if cl cl-char @ over known+ cl cl-string @ swap known+
+  else cl cl-nat @ swap known+ then ;
+: dep-step ( e w -- flag )
+  cl-ok? 0= if 2drop false exit then
+  over expr-shaped? 0= if 2drop outcome-invalid refused false exit then
+  over expr-kind case k-const of swap const-name swap dep+ false endof
+    k-lit of lit-deps false endof nip nip true swap endcase ;
+: used ( e -- names )
+  ['] dep-step walk-new walk-nodes walk-partial mk-empty-array over walk-n ! walk-each ;
+lf-bridge set-current
+defer cl-dump ( name -- )
+: cl-deps ( e -- )
+  dup object? 0= if drop outcome-invalid refused exit then
+  used dup ['] cl-dump ok-each dec ;
+lf-bridge-private set-current
+
+\ ---- dumpConstant, kind by kind (c a ConstantInfo).
+: emit ( i*x n xt -- ) cl cl-emit-xt @ execute refused ;
+: simple-info ( c -- )
+  dup cinfo-val dup val-type cl-deps over cinfo-kind val-value ?dup if cl-deps then
+  cl-ok? if dup 1 ['] bx-cinfo emit cl-ok? if dup written! then then drop ;
+: unknown ( name -- ) s" unknown constant " s" " said ;
+\ A constant left out that a safe one uses: Lean's kernel refuses the user.
+: withheld ( name -- )
+  s" the constant " s"  is unsafe or partial, and a safe constant uses it" said ;
+: unfit ( name -- )
+  s" the constant " s"  is not of the kind or safety its block needs" said ;
+: of-kind ( name kind -- cinfo | 0 ) {: kind :}
+  dup const@ 0= if unknown 0 exit then
+  dup cinfo-kind kind <> over cinfo-unsafe? or if drop unfit 0 else nip then ;
+: quot-one ( name -- )
+  info-quot of-kind ?dup 0= if exit then
+  dup met dup cinfo-val 1 ['] bx-quot emit cl-ok? if written! else drop then ;
+: quot ( c -- ) drop cl cl-eq @ cl-dump 4 0 do cl-ok? 0= ?leave i quot-name quot-one loop ;
+: ctor ( c -- )
+  cinfo-val ctorv-induct dup name-shaped? if cl-dump exit then
+  drop s" malformed constructor" msg-new invalid ;
+: rec ( c -- ) cinfo-val recv-all listed ?dup if ['] cl-dump each-of then ;
+\ An inductive block: lean4export's types, constructors and recursors, as Lean Arrays.
+: member ( name kind -- val | 0 ) of-kind dup if dup met cinfo-val dup inc then ;
+: pushed ( a x|0 -- a' ) ?dup if array-push then ;
+\ The Val of a name of a list, of its kind, pushed on a (when found).
+: ctor+ ( a name -- a' ) info-ctor member pushed ;
+: rec-val+ ( a name -- a' ) info-rec member pushed ;
+: ctors+ ( ctors val -- ctors' ) ind-ctors listed ?dup if ['] ctor+ list-each then ;
+: type+ ( types ctors name -- types' ctors' )
+  info-induct member ?dup 0= if exit then {: val :}
+  swap val array-push swap val ctors+ val val-type cl-deps ;
+: types+ ( list -- types ctors ) mk-empty-array mk-empty-array rot ['] type+ list-each ;
+: rec-vals ( list -- recs ) mk-empty-array over ['] rec-val+ list-each swap dec ;
+: recs-for ( name -- recs | 0 )
+  dup cl cl-recs-xt @ execute ?dup if nip rec-vals exit then
+  s" the inductive type " s"  has no recursor" said 0 ;
+\ Lean's NameSet order: by Name.hash; two of one hash are not ordered here.
+: rec-hash ( a-addr -- u ) @ val-name name-hash ;
+: hash-at ( recs i -- u ) array-uget-borrowed val-name name-hash ;
+: tie? ( recs -- flag )
+  false over array-size 1 ?do over i 1- hash-at 2 pick i hash-at = or loop nip ;
+: tied ( -- )
+  s" two recursors of a block have one hash" msg-new outcome-unsupported cl-refuse ;
+: unsorted ( outcome -- )
+  s" no room to order a block's recursors" msg-new swap cl-refuse ;
+: sorted ( recs -- )
+  dup array-size 2 < if drop exit then
+  dup dup array-cptr swap array-size cl cl-sorter sort-records dup ok?
+  if drop else unsorted drop exit then
+  tie? if tied then ;
+: member-deps ( val -- ) val-type cl-deps ;
+: rules-deps ( val -- )
+  recv-rules dup ['] rule-shaped? list-of? 0= if drop s" malformed recursor rules" msg-new
+    invalid exit then
+  [: ( rule -- ) rule-rhs cl-deps ;] each-of ;
+: val-written ( val -- ) val-name const@ if written! then ;
+: all-written ( a -- ) dup ['] val-written ok-each dec ;
+: block-out ( types ctors recs -- )
+  cl-ok? if 3dup 3 ['] bx-block emit then all-written all-written all-written ;
+: induct ( c -- )
+  dup info-name swap cinfo-val ind-all listed ?dup 0= if drop exit then
+  types+ rot recs-for ?dup 0= if dec dec exit then
+  dup sorted over ['] member-deps ok-each dup ['] member-deps ok-each
+  dup ['] rules-deps ok-each block-out ;
+8 ' simple-info xt-table: by-kind
+' quot info-quot by-kind xt-table!   ' induct info-induct by-kind xt-table!
+' ctor info-ctor by-kind xt-table!   ' rec info-rec by-kind xt-table!
+: dump-kind ( cinfo -- )
+  dup met dup dup cinfo-kind by-kind xt-table@ execute
+  cl-ok? if drop else info-name blame then ;
+: dump-info ( cinfo -- )
+  dup mark ?dup 0= if dump-kind exit then
+  nip 3 - dup 0< if drop else failed-again then ;
+: (dump) ( name -- )
+  cl-ok? 0= if drop exit then
+  dup const@ 0= if unknown exit then
+  dup left-out? if drop withheld else nip dump-info then ;
+' (dump) is cl-dump
+
+\ ---- A closure's life.
+: failure-free ( a-addr -- ) dup failure-why held-go failure-about held-go ;
+: failures-free ( -- )
+  cl cl-failures dup slab-count 0 ?do i over slab-at failure-free loop slab-free ;
+\ The first refusal kept as the newest failure: its number.
+: failure+ ( -- k )
+  1 cl cl-failures slab-claim ?room dup cl cl-failures slab-at
+  cl-outcome over failure-status !  cl-reason over failure-why !
+  cl-culprit swap failure-about !  0 cl cl-why !  0 cl cl-about ! ;
+: failed-mark ( mark a-addr -- mark ) dup @ 1 = if over swap ! else drop then ;
+lf-bridge set-current
+: cl-known? ( cinfo -- flag ) mark 0<> ;
+: cl-hold ( cinfo -- ) 2 swap mark! ;
+: cl-done ( -- n ) cl cl-written @ ;
+: cl-emit! ( emit -- ) cl cl-emit-xt ! ;
+: cl-again ( -- )
+  cl-ok? if exit then
+  failure+ 3 + ['] failed-mark cl cl-marks memo-each drop outcome-ok cl cl-status ! ;
+: cl-free ( -- )
+  cl cl-why held-go cl cl-about held-go names-free failures-free cl cl-marks memo-free ;
+' cl-free context-teardown
+: cl-start ( find recs emit -- )
+  cl-free cl /cl erase cl-emit! cl cl-recs-xt ! cl cl-find-xt !
+  1 1 cl cl-marks memo-init ?room names-made
+  /failure dup slab-limit-max cl cl-failures slab-init ?room
+  1 cells ['] sort-unsigned cl cl-sorter sorter-init drop
+  ['] rec-hash cl cl-sorter sorter-key! ;
+bridge-close
+base !

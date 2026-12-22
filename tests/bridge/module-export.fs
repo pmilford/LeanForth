@@ -289,7 +289,7 @@ T{ round-after s" the constant 'A' was not written" refused -> outcome-invalid t
 \ it): refused though no constant is found unwritten; a name of no constant is not
 \ unwritten.
 : miscounted ( -- outcome ) world run drop
-  [ lf-bridge-private >order ] 1 mx mx-done +! complete [ previous ] bx-end ;
+  [ lf-bridge-private >order ] 1 cl cl-written +! complete ended [ previous ] ;
 T{ miscounted s" constants left unwritten" says? -> outcome-invalid true }T
 : unwritten-name? ( n -- flag ) [ lf-bridge-private >order ] unwritten? [ previous ] ;
 T{ s" No" nm unwritten-name? -> false }T
@@ -423,7 +423,7 @@ T{ s" RegionFixture" scratch-folder read-run s" (none)" says? 0= -> outcome-inva
 \ the private words.
 : imports-run ( n state -- outcome ) {: n st :}
   ['] line-tallied bx-start [ lf-bridge-private >order ] s" d" reset st if st n state! then
-  n read-module n dec [ previous ] bx-end ;
+  n read-module n dec ended [ previous ] ;
 T{ s" A" nm 1 imports-run s" import cycle through A" says? -> outcome-invalid true }T
 T{ s" A" nm 3 nm# 0 imports-run s" ill-formed import A.3" says? -> outcome-invalid true }T
 \ A module read before is not read again.
@@ -434,7 +434,7 @@ T{ s" A" nm 2 imports-run -> outcome-ok }T
   0 5 1 alloc-ctor 4 field! 3 field! 2 field! 1 field! 0 field! 5 cells 0 byte ;
 : private-run ( x xt -- outcome ) {: xt :}
   ['] line-tallied bx-start [ lf-bridge-private >order ] s" d" reset [ previous ]
-  xt execute bx-end ;
+  xt execute [ lf-bridge-private >order ] ended [ previous ] ;
 : m-imported ( md -- ) s" M" nm swap [ lf-bridge-private >order ] imported [ previous ] ;
 : m-shaped ( md -- ) s" M" nm swap [ lf-bridge-private >order ] shaped-data [ previous ] drop ;
 T{ 3 box md ' m-imported private-run s" malformed imports of M" says? -> outcome-invalid true }T
