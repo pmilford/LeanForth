@@ -1251,7 +1251,7 @@ class Behaviour(unittest.TestCase):
                                (ROOT / "src/lib/exit-code.fs").read_text() + tally, re.M)}
         self.assertEqual(codes, {"exit-accepted": 0, "exit-rejected": 1, "exit-undecided": 2,
                                  "exit-limit": 3, "exit-malformed": 4, "exit-fault": 5,
-                                 "exit-not-proved": 6})
+                                 "exit-not-proved": 6, "exit-not-leans": 7})
         table = re.search(r"^create cli-severity((?:\s+\d+ ,)+)", tally, re.M).group(1)
         ranks = [int(rank) for rank in table.replace(",", " ").split()]
         order = sorted(range(len(ranks)), key=lambda code: -ranks[code])
@@ -1260,7 +1260,8 @@ class Behaviour(unittest.TestCase):
         self.assertIn(f"the most severe of {worst} wins", text)
         for meaning in ("0 all accepted", "1 something rejected", "2 unsupported or unknown",
                         "3 a resource limit", "4 malformed input or command line",
-                        "5 an internal fault", "6 all accepted but some NOT PROVED"):
+                        "5 an internal fault", "6 all accepted but some NOT PROVED",
+                        "7 accepted but not all as in Lean's module file"):
             self.assertIn(meaning, text)
 
 
