@@ -1228,13 +1228,14 @@ class Behaviour(unittest.TestCase):
         self.assertIn("needs Python 3 and the\n      pinned Lean 4.35.0 (V1 only)", out)
 
     def help_codes_match_tally(self, out):
-        """help's exit codes and their order of severity are tally.fs's (FRP review
-        C2: user text that restates the codes must not go stale)."""
+        """help's exit codes are src/lib/exit-code.fs's and tally.fs's, their order of severity
+        tally.fs's (FRP review C2: user text that restates the codes must not go stale)."""
         # That the manual gives the same order is checked by the documentation-facts
         # test (make test-doc-facts), apart from this slow target.
         tally = (ROOT / "src/cli/tally.fs").read_text()
         codes = {name: int(code) for code, name
-                 in re.findall(r"^(\d+) constant (exit-[a-z-]+)", tally, re.M)}
+                 in re.findall(r"^(\d+) constant (exit-[a-z-]+)",
+                               (ROOT / "src/lib/exit-code.fs").read_text() + tally, re.M)}
         self.assertEqual(codes, {"exit-accepted": 0, "exit-rejected": 1, "exit-undecided": 2,
                                  "exit-limit": 3, "exit-malformed": 4, "exit-fault": 5,
                                  "exit-not-proved": 6})
