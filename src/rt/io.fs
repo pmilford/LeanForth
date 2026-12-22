@@ -25,8 +25,8 @@
 \ always false; lock and unlock do nothing; metadata gives the size (a folder's as 0), the
 \ type file or dir, one link and time 0 (Gforth has no stat); the monotonic clocks are the
 \ wall clock (Gforth's ntime); getenv's empty value reads as unset. Processes, folder
-\ listings, symbolic links and the network are stubs that give unsupportedOperation
-\ (tag 4, details "not supported by the LeanForth runtime").
+\ listings and symbolic links give unsupportedOperation (tag 4, details "not supported by
+\ the LeanForth runtime") and are noted; the network has no words.
 \
 \ State: the three standard handles (persistent) and the errno table, made while
 \ loading; the panic switches, the streams and a one-byte read buffer are fields of the
@@ -226,6 +226,20 @@ export-hook stream-of-handle ( h -- stream )   \ IO.FS.Stream.ofHandle's export
 \ (region.fs) are userErrors, as Lean's C++ io_result_mk_error makes them.
 export-hook mk-io-user-error ( s -- e )
 ' hook-unlinked is mk-io-user-error
+\ ---- Init/Util.lean's debugging aids (object.cpp 2876-2892). A line goes to Lean's own
+\ standard error, which a file may have redirected (as #eval does): IO.eprintln's export.
+export-hook io-eprintln ( s -- r )
+' hook-unlinked is io-eprintln
+lf-rt-private set-current
+: err-line ( s -- ) io-eprintln dec ;
+: on-unit ( fn -- x ) 0 box swap apply-1 ;
+lf-rt set-current
+: dbg-trace ( s fn -- x ) swap err-line on-unit ;
+: dbg-sleep ( ms fn -- x ) swap ms on-unit ;
+\ (An object of the seeds counts as shared, as Lean's persistent ones do. s is borrowed.)
+: dbg-trace-if-shared ( s a -- a )
+  dup scalar? if nip exit then  dup is-exclusive if nip exit then
+  swap s" shared RC " mk-string swap string-append err-line ;
 lf-rt-private set-current
 \ streams (heap.fs): stdin, stdout, stderr, made at the first get.
 : stream ( handle i -- stream )
@@ -290,7 +304,10 @@ lf-rt set-current
 \ A command whose exit status says something of its own, elab, sets another way out for
 \ its context: io-exit! ( xt -- ), xt ( u8 -- ); 0 for the process's own.
 lf-rt-private set-current
-begin-structure /io-state  field: io-way-out  end-structure
+begin-structure /io-state
+  field: io-way-out         \ the command's own way out, or 0
+  field: io-refused         \ the operations refused, a bit for each
+end-structure
 /io-state context-record: io-state
 lf-rt set-current
 : io-exit! ( xt | 0 -- ) io-state io-way-out ! ;
@@ -298,31 +315,50 @@ lf-rt set-current
   stdout flush-file drop io-state io-way-out @ ?dup if execute else (bye) then ;
 : io-force-exit ( u8 -- ) io-exit ;
 
-\ ---- Stubs: Lean's IO error unsupportedOperation (tag 4), the arguments dropped.
+\ ---- Operations this runtime does not have: Lean's IO error unsupportedOperation (tag 4),
+\ the arguments dropped. Lean code can catch that error and go on, so each operation refused
+\ is noted in its context: io-refused-each ( xt -- ) runs xt ( c-addr u -- ) on the Lean
+\ names of those refused since io-refused-clear ( -- ), each once.
 lf-rt-private set-current
-: unsupported ( -- r )
+begin-structure /refuser   \ a word made by refuses: its fields, then the name, counted
+  field: refuser-link  field: refuser-bit  field: refuser-args
+end-structure
+variable refusers  0 refusers !   \ the newest; written while loading only
+: next-bit ( -- u ) refusers @ ?dup if refuser-bit @ 2* else 1 then ;
+: args-dropped ( i*x refuser -- refuser ) dup refuser-args @ 0 ?do nip loop ;
+: op-refused ( refuser -- r )
+  refuser-bit @ io-state io-refused dup @ rot or swap !
   0 s" not supported by the LeanForth runtime" mk-string 4 code-error io-result-mk-error ;
+\ n refuses NAME LEAN-NAME: a word of n arguments.
+: refuses ( n "name" "lean-name" -- )
+  create next-bit dup 0= abort" io.fs: more refused operations than bits of a cell"
+  here refusers @ , refusers ! , , parse-name counted,
+  does> ( i*x -- r ) args-dropped op-refused ;
+: op-noted ( xt refuser -- )
+  dup refuser-bit @ io-state io-refused @ and
+  if /refuser + count rot execute else 2drop then ;
 lf-rt set-current
-: stub-0 ( -- r ) unsupported ;
-: stub-1 ( x -- r ) drop unsupported ;
-: stub-2 ( x y -- r ) 2drop unsupported ;
-lf-rt-private set-current
-texts-begin
-  s" io-process-spawn 1" text,  s" io-process-child-wait 2" text,
-  s" io-process-child-try-wait 2" text,  s" io-process-child-kill 2" text,
-  s" io-process-child-take-stdin 2" text,  s" io-process-child-pid 1" text,
-  s" io-process-get-current-dir 0" text,
-  s" io-process-set-current-dir 1" text,  s" io-read-dir 1" text,
-  s" io-create-dir 1" text,
-  s" io-remove-dir 1" text,  s" io-hard-link 2" text,  s" io-symlink-metadata 1" text,
-  s" io-realpath 1" text,  s" io-current-dir 0" text,  s" io-app-path 0" text,
-  s" io-create-tempfile 0" text,  s" io-create-tempdir 0" text,
-texts-end constant stubs
-\ "NAME n" defines NAME as stub-n.
-: stub-one ( x addr u -- false )
-  2dup 2 - 2swap + 1- 1 gen-names s" : ~ ( args -- r ) stub-^ ;" gen drop false ;
-lf-rt set-current
-0 ' stub-one stubs texts-find drop
+: io-refused-clear ( -- ) 0 io-state io-refused ! ;
+: io-refused-each ( xt -- )
+  refusers @ begin ?dup while 2dup op-noted refuser-link @ repeat drop ;
+0 refuses io-create-tempdir IO.FS.createTempDir
+0 refuses io-create-tempfile IO.FS.createTempFile
+0 refuses io-app-path IO.appPath
+0 refuses io-current-dir IO.currentDir
+1 refuses io-realpath IO.FS.realPath
+1 refuses io-symlink-metadata System.FilePath.symlinkMetadata
+2 refuses io-hard-link IO.FS.hardLink
+1 refuses io-remove-dir IO.FS.removeDir
+1 refuses io-create-dir IO.FS.createDir
+1 refuses io-read-dir System.FilePath.readDir
+1 refuses io-process-set-current-dir IO.Process.setCurrentDir
+0 refuses io-process-get-current-dir IO.Process.getCurrentDir
+2 refuses io-process-child-take-stdin IO.Process.Child.takeStdin
+2 refuses io-process-child-kill IO.Process.Child.kill
+2 refuses io-process-child-try-wait IO.Process.Child.tryWait
+2 refuses io-process-child-wait IO.Process.Child.wait
+1 refuses io-process-spawn IO.Process.spawn
+\ (IO.Process.Child.pid has no word: it gives a number, no IO result to refuse it with.)
 
 rt-close
 base !

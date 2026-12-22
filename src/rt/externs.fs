@@ -7,7 +7,8 @@
 \ ( a i -- x ) and array-get-borrowed ( def a i -- x ), the reads that leave the
 \ element's count alone; an index out of bounds panics as array-get does (def counted
 \ up, Lean's message). sarray-dec-eq ( a1 a2 -- u8 ): two scalar arrays of one element
-\ size with the same bytes (lean.h 1271-1275; both borrowed).
+\ size with the same bytes (lean.h 1271-1275; both borrowed). byteslice-beq
+\ ( slice1 slice2 -- u8 ): the bytes of two ByteSlices (byteslice.cpp; both borrowed).
 \
 \ Linear marks (lean.h 775-790, 1130-1139, 1259-1268, 1445-1455): the top bit of the
 \ header's m_other byte of an array, a scalar array or a string (sarray-elem-size masks it
@@ -71,6 +72,13 @@ lf-rt set-current
   in-array? if rot drop array-fget-borrowed exit then array-get ;
 : sarray-dec-eq ( a1 a2 -- u8 ) 2dup = if 2drop 1 exit then
   sarray-span rot sarray-span compare 0= 1 and ;
+\ ByteSlice.beq (byteslice.cpp): a slice is a ByteArray, its start and its stop.
+lf-rt-private set-current
+: slice-bound ( slice i -- u ) ctor-get unbox ;
+: slice-text ( slice -- c-addr u ) {: s :}
+  s 0 ctor-get sarray-cptr s 1 slice-bound +  s 2 slice-bound s 1 slice-bound - ;
+lf-rt set-current
+: byteslice-beq ( slice1 slice2 -- u8 ) slice-text rot slice-text compare 0= 1 and ;
 
 \ ---- linear marks
 lf-rt-private set-current
