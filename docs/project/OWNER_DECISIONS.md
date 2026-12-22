@@ -2386,3 +2386,26 @@ accepted. Files that Lean accepts can so be refused. It is slow: `Order/Basic` t
 a dozen files of Mathlib's thousands were tried.
 
 **Recommendation.** Merge when that review, the full tests and the done check are clean and both answers are yes.
+
+## Room for all of Mathlib in one `elab` run: one question for the owner (2026-12-22, not answered)
+
+Gate summary of branch tr-kmem ([ADR 0016](../adr/0016-compact-store.md), amended; [review](../development/forth-reviews/2026-12-22-session-room.md)).
+
+**What it does.** During one run of `bin/leanforth elab` the kernel numbers every expression it is given. We had set aside numbers for
+4 million. A file of Mathlib's whose proofs rest on more than about 40,000 imported constants needs more, and was stopped with
+"out of memory" though memory was free. Now there are numbers for 268 million; all of Mathlib has 106 million. Past that,
+the declaration is still not accepted, and the message names the real cause.
+
+**The question.** *May this merge?* No rule of the kernel changes and nothing it rejected is accepted now; but declarations that were
+"not checked" are now checked and can be accepted, so by the letter of the review gates it is yours to approve.
+
+**Evidence.** Two files that stopped before, `Integrability/PosLog.lean` and `BumpFunction/SmoothApprox.lean` (44,049 and 47,304 imported
+constants checked), end with status 0, and all their constants, 5 of 5 and 7 of 7, are equal to Lean's. Tests go past the old limit,
+meet the new one exactly, and refuse one expression more. An independent AI review found no error in what the kernel accepts; the tests
+and messages it asked for are added, and its re-check is still to come.
+
+**Risk.** Small. The part to be careful with is the record of which expressions a check has read, now addressed with larger
+numbers: two expressions sharing one place would let one go unread. A test now covers it. No run has gone past about 34 million
+expressions (2^25, the reviewer's), so beyond that it rests on reading and on tests of the numbers alone. Memory: 8 to 16 MB more.
+
+**Recommendation.** Yes, once the re-check and the full tests are clean: no rule changes, and it still refuses when the limit is reached.
