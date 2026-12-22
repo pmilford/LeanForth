@@ -426,7 +426,14 @@ T{ ' ends-late s\" \np: accepted" says  ' deadlocks-late s\" \np: accepted" says
    ' raises-late s\" p: accepted" says -> 2 true 2 true 2 true 5 false 5 false }T
 \ Before anything was added there is no session to read.
 T{ ' ends-itself s" accepted" says -> 2 false }T
-
+\ A fault in that report itself (the newest constant without its name): said, and 5, never 2.
+: value-cell ( -- addr ) env @ hd ctor-obj-cptr ;
+variable spoiled
+: spoils ( -- ) truth add  value-cell @ spoiled !  8 value-cell !  no-word execute ;
+: mended ( -- ) spoiled @ value-cell ! ;
+T{ ' spoils s\" \nerror: internal fault; nothing of the file is reported\n" says mended -> 5 true }T
+T{ ' spoils s" p: accepted" says mended -> 5 false }T
+T{ ' spoils s\" \"stopped\":\"internal fault; nothing of the file is reported\"" by-json mended -> 5 true }T
 
 \ With --json the summary object is always the last line, with the reason and the status.
 T{ ' ends-late s\" {\"format\":\"leanforth-elab-report\",\"version\":\"0.1\",\"stopped\":\"the file ended the process itself\",\"accepted\":1," by-json -> 2 true }T
@@ -570,6 +577,9 @@ T{ arguments{ s" gone.lean" el el-file 2! ' file-code >string-execute 2drop
 T{ 0 0 el el-seeds 2! ' seeds-code >string-execute 2drop -> 4 }T
 T{ arguments{ s" --seeds" arg+ s" /nonexistent" arg+ s" a.lean" arg+ ' elab-run elab-status-of
    -> 4 }T
+T{ arguments{ s" --json" arg+ s" --seeds" arg+ s" /nonexistent" arg+ s" a.lean" arg+
+   ' elab-run >string-execute s\" \"stopped\":\"the seeds could not be loaded\",\"accepted\":0," holds
+   -> 104 true }T
 T{ s" No.Such" ' elab-constant catch nip nip 0<> -> true }T
 \ Three seeds without a declaration, then the file.
 T{ arguments{ s" --seeds" arg+ s" tests/cli/elab-seeds" arg+ s" a.lean" arg+ ' good is file

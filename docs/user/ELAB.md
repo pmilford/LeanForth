@@ -148,7 +148,8 @@ for code that LeanForth cannot compile, for a deadlock and for a file that ends 
 status 2. `accepted` means there what it always does, but the list can hold an attempt that Lean would have dropped, and what Lean's code put
 into the environment without the kernel is not looked for. A file with a `module` header has no accepted lines then, as its second
 check did not run. Lean's own messages of the file are not printed: Lean prints them when it is done. After an internal fault
-or an exception of Lean's that nothing caught (status 5) no declaration is reported.
+or an exception of Lean's that nothing caught (status 5) no declaration is reported; when the fault is in the report itself,
+the lines printed before it do not count.
 
 ### Where the time goes
 
