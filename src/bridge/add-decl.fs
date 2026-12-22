@@ -85,9 +85,6 @@ end-structure
 : quoting ( name c-addr u -- s ) msg-new swap msg-name+ s" '" msg+ ;
 
 \ ---- Universe parameters.
-: member? ( name list -- flag )
-  begin dup scalar? 0= while 2dup hd name-eq if 2drop true exit then tl repeat
-  2drop false ;
 : repeated ( list -- name | 0 )
   begin dup scalar? 0= while dup hd over tl member? if hd exit then tl repeat drop 0 ;
 : repeated-exc ( name -- exc )
