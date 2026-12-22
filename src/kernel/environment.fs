@@ -172,6 +172,9 @@ begin-structure /lf-slot
   field: lf-slot-looked     \ its number of lookups, on every slot published
   field: lf-slot-saved      \ true: published from a snapshot, not checked here
   field: lf-slot-member     \ its place in the span it was published with (0: first)
+  field: lf-slot-relaxed    \ a rejected slot whose declaration passed Lean's
+                            \ relaxed check (ADR 0023): its safety, unsafe or
+                            \ partial; else 0. Written by the publisher only.
 end-structure
 \ The recipe bits (ADR 0015 decision 12): the recursor LeanForth generated
 \ for the block can be built again from its input (generated-recursor.fs);
@@ -220,10 +223,42 @@ begin-structure /lf-cand
   field: lf-cand-saved      \ true: the snapshot's loader fills it (lf-env-saved!)
   field: lf-cand-set        \ the visible set the check sees, or 0: every slot
                             \ (never in an environment that has grown)
+  field: lf-cand-mode       \ the check's mode (lf-decl-mode; ADR 0023 R2): 0 safe
+  field: lf-cand-member     \ the member of a relaxed group being checked, from 0
+  field: lf-cand-shown      \ members of the group whose own names the check sees
   field: lf-cand-held       \ the stamp: the environment the check began on, its
                             \ full check passed (lf-env-held?); 0 for none. Last.
 end-structure
 /lf-cand context-record: lf-env-cand
+\ Lean's relaxed mode (ADR 0023; type_checker.cpp's m_definition_safety).
+\ The mode a declaration is checked in, one of the lf-safety codes, by its
+\ kind, safety and group record alone (R2): a mutual group's is its
+\ safety; an unsafe definition or axiom given alone is unsafe; anything
+\ else safe, a partial definition given alone and an unsafe opaque
+\ declaration too (environment.cpp 156, 163-190, 211-223, 236). The one
+\ statement of it: a check and a replay set it (lf-env-mode-of!), and the
+\ publisher computes it again.
+: lf-lone-mode ( decl -- mode )
+  dup lf-idecl-kind @ lf-kind-definition lf-kind-axiom one-of2?
+  swap lf-idecl-safety @ lf-safety-unsafe = and lf-safety-unsafe and ;
+: lf-decl-mode ( decl -- mode )
+  dup lf-idecl-group ?dup 0= if drop lf-safety-safe exit then
+  lf-grp-mutual lf-more-field if lf-idecl-safety @ else lf-lone-mode then ;
+: lf-env-mode@ ( -- mode ) lf-env-cand lf-cand-mode @ ;
+: lf-env-mode-of! ( d -- ) lf-input-decl lf-decl-mode lf-env-cand lf-cand-mode ! ;
+\ infer_constant's bar (type_checker.cpp 109-117): a check in mode may use
+\ a declaration of class, unsafe or partial.
+: lf-mode-sees? ( class mode -- flag )
+  dup lf-safety-unsafe = if 2drop true else = then ;
+\ The input declaration whose name, universe parameters and value are
+\ being checked: the one the check is of, or a later member of its group
+\ (R7). What the check may see stays below lf-env-limit.
+: lf-env-member ( -- d ) lf-env-cand dup lf-cand-decl @ swap lf-cand-member @ + ;
+: lf-env-member! ( k -- ) lf-env-cand lf-cand-member ! ;
+\ The members, from the first, that the check sees by their own names (R6);
+\ 0 from every begin, view and replay on (lf-env-clear).
+: lf-env-shown ( -- n ) lf-env-cand lf-cand-shown @ ;
+: lf-env-shown! ( n -- ) lf-env-cand lf-cand-shown ! ;
 \ Visible sets (ADR 0012 E3 and E5 as amended 2026-12-19; plan 8.2.1g;
 \ kernel/env-session.fs, which admits them). A check may carry a set of
 \ the slots it may see (lf-env-begin-in), as Lean's elaborator hands its
@@ -632,10 +667,18 @@ end-structure
   dup lf-slot-final? swap lf-slot-undecided? and ;
 : lf-slot-final-unsupported? ( slot -- flag )
   dup lf-slot-final? swap lf-slot-unsupported? and ;
+\ A rejected slot whose field ( slot -- addr ) marks it; a mark on any
+\ other slot says nothing.
+: lf-slot-marked? ( slot field -- flag )
+  over lf-slot-rejected? if execute @ 0<> else 2drop false then ;
 \ A rejected slot whose name Lean's kernel holds (lf-env-added!).
-: lf-slot-added? ( slot -- flag ) dup lf-slot-rejected? swap lf-slot-added @ 0<> and ;
+: lf-slot-added? ( slot -- flag ) ['] lf-slot-added lf-slot-marked? ;
 \ A rejected slot of a declaration Lean's replay skips (lf-env-skipped!).
-: lf-slot-skipped? ( slot -- flag ) dup lf-slot-rejected? swap lf-slot-skipped @ 0<> and ;
+: lf-slot-skipped? ( slot -- flag ) ['] lf-slot-skipped lf-slot-marked? ;
+\ A rejected slot that passed Lean's relaxed check (ADR 0023 R1): it
+\ proves nothing, and only a check whose mode allows its class may use it.
+: lf-slot-relaxed? ( slot -- flag ) ['] lf-slot-relaxed lf-slot-marked? ;
+: lf-slot-allowed? ( slot mode -- flag ) swap lf-slot-relaxed @ swap lf-mode-sees? ;
 \ A slot later declarations may use: accepted, or added by Lean's kernel
 \ (its own verdict stays rejected; ADR 0015 decision 11).
 \ An added slot is usable once the publisher wrote its record (its
@@ -643,6 +686,7 @@ end-structure
 : lf-slot-recorded? ( slot -- flag ) lf-slot-decl lf-idecl-name @ 0<> ;
 : lf-slot-usable? ( slot -- flag )
   dup lf-slot-accepted? if drop true exit then
+  dup lf-slot-relaxed? if lf-env-mode@ lf-slot-allowed? exit then
   dup lf-slot-added? swap lf-slot-recorded? and ;
 
 \ Snapshots. lf-env-snapshot gives the current environment and this
@@ -695,7 +739,7 @@ end-structure
 : lf-env-spent ( i -- outcome )
   0 c" environment lf-env-begin" lf-diag-publisher-fault lf-diag-note outcome-invalid ;
 \ Snap the check of i and hold env, whose full check has passed.
-: lf-env-stamp ( i env -- ) dup lf-env-hold lf-env-snap! ;
+: lf-env-stamp ( i env -- ) over lf-env-mode-of! dup lf-env-hold lf-env-snap! ;
 : lf-env-start ( i -- outcome )
   lf-env-current 0= if lf-env-unseen 2drop outcome-invalid exit then
   2dup lf-env-open? if lf-env-stamp outcome-ok else drop lf-env-bad-start then ;
@@ -726,7 +770,7 @@ end-structure
   lf-vset-ours? swap lf-env lf-env-in? and ;
 : lf-env-replaying ( d set -- outcome )
   lf-env-clear 2dup lf-env-replay-ok? 0= if 2drop outcome-invalid exit then
-  lf-env-cand lf-cand-set ! lf-env lf-env-snap! outcome-ok ;
+  lf-env-cand lf-cand-set ! dup lf-env-mode-of! lf-env lf-env-snap! outcome-ok ;
 \ A snapshot of every slot, for queries once a run has ended: ok, or
 \ invalid without a valid current environment. It is not a check.
 : lf-env-view ( -- outcome )
@@ -1030,9 +1074,19 @@ here lf-env-quot-holders - 2 cells / constant lf-env-quot-holders#
 : lf-env-quot-absent ( name limit -- -1 outcome )
   2dup lf-env-quot-holding dup ok? if drop nip lf-env-generated no-result exit then
   dup outcome-full = if 2swap 2drop exit then lf-env-absent-as ;
+\ A relaxed slot of the name (ADR 0023), whatever the check's mode: the
+\ question "is the name taken" (R4), and, for a lookup that found no
+\ usable declaration, why: infer_constant's two refusals.
+: lf-env-hidden ( name limit -- d|-1 ) ['] lf-slot-relaxed? swap lf-env-earliest ;
+: lf-env-bar ( d -- code )
+  lf-env lf-env-slot lf-slot-relaxed @ lf-safety-unsafe =
+  if lf-diag-uses-unsafe else lf-diag-uses-partial then ;
+: lf-env-barred ( name d -- -1 outcome )
+  dup lf-env-bar >r c" environment lf-env-lookup" r> lf-diag-note -1 outcome-rejected ;
 : lf-env-n1 ( name limit outcome -- -1 outcome )
   dup outcome-rejected = 0= if nip nip no-result exit then
-  drop 2dup lf-env-reserving dup outcome-rejected =
+  drop 2dup lf-env-hidden dup 0< 0= if nip lf-env-barred exit then drop
+  2dup lf-env-reserving dup outcome-rejected =
   if 2drop lf-env-quot-absent else lf-env-absent-as then ;
 \ Find the constant named name for the check in this context: (d ok) for
 \ the usable earlier declaration of that name (accepted, or added with a
@@ -1070,7 +1124,7 @@ here lf-env-quot-holders - 2 cells / constant lf-env-quot-holders#
 \ undecided or unsupported (K5, unknown first); invalid as for
 \ lf-env-lookup.
 : lf-env-declared ( d -- outcome )
-  lf-env-limit lf-input-name swap c" environment lf-env-own-name"
+  lf-env-member lf-input-name swap c" environment lf-env-own-name"
   lf-diag-already-declared lf-diag-note outcome-rejected ;
 \ N2 from the lookup's (d outcome): accepted is a conflict, rejected none;
 \ any other outcome stands.
@@ -1108,7 +1162,10 @@ here lf-env-quot-holders - 2 cells / constant lf-env-quot-holders#
 : lf-env-unskipped ( name limit -- outcome )
   ['] lf-slot-skipped? swap lf-env-earliest
   dup 0< if drop outcome-ok else lf-env-declared then ;
+: lf-env-unhidden ( name limit -- outcome )   \ R4: in every mode
+  lf-env-hidden dup 0< if drop outcome-ok else lf-env-declared then ;
 : lf-env-unused ( name limit -- outcome )
+  2dup lf-env-unhidden ok-then2? 0= if exit then
   2dup lf-env-seek lf-env-n2 dup ok? 0= if nip nip exit then drop
   lf-env-reserving lf-env-n2-held ;
 : lf-env-unheld-pass ( name limit -- outcome )
@@ -1124,7 +1181,7 @@ here lf-env-quot-holders - 2 cells / constant lf-env-quot-holders#
 : lf-env-own-name-pass ( -- outcome )
   lf-env-checking 0= if outcome-invalid exit then nip
   lf-name-storage-valid? 0= if drop outcome-invalid exit then
-  dup lf-input-name swap lf-env-fresh ;
+  lf-env-member lf-input-name swap lf-env-fresh ;
 \ The derivation log (ADR 0013) records N2 as a fresh-name step, L1 as a
 \ universe-arity step, L2 as a universe-parameter step and L3 as a
 \ distinct-parameters step; a and b as the catalogue gives them (the
@@ -1298,6 +1355,26 @@ create lf-replays   \ by kind; 0 for lf-look-other
 : lf-param-repeated? ( params k -- flag ) 2dup lf-param@ -rot lf-params-has? ;
 : lf-param-new? ( params k -- params flag ) over swap lf-param-repeated? 0= ;
 : lf-params-distinct? ( params n -- flag ) ['] lf-param-new? all? nip ;
+\ Whether two lists of names, n each, are the same, in order.
+: lf-names-at? ( names names' k -- names names' flag )
+  2dup-under tuck lf-param@ >r lf-param@ r> lf-name-same? ;
+: lf-names-same? ( names n names' n' -- flag )
+  rot over <> if drop 2drop false exit then ['] lf-names-at? all? nip nip ;
+\ Member k (from 0) of the declarations checked together: a group's, or
+\ an inductive block's, from the check's own declaration on.
+: lf-span-decl ( k -- decl ) lf-env-limit + lf-input-decl ;
+\ The rules of a mutual group (environment.cpp 231-250), member k of the
+\ group checked against its first member (same safety, the same universe
+\ parameters) and against those before it (a name given twice). The check
+\ asks them in Lean's order (check-mutual.fs), the publisher again.
+: lf-grp-safety? ( k -- flag )
+  lf-span-decl lf-idecl-safety @ 0 lf-span-decl lf-idecl-safety @ = ;
+: lf-grp-params? ( k -- flag )
+  lf-span-decl lf-idecl-params@ 0 lf-span-decl lf-idecl-params@ lf-names-same? ;
+: lf-grp-named? ( name j -- name flag )
+  over swap lf-span-decl lf-idecl-name @ lf-name-same? ;
+: lf-grp-new? ( k -- flag )
+  dup lf-span-decl lf-idecl-name @ swap ['] lf-grp-named? any? nip 0= ;
 \ The parameters of accepted slot d, readable in this context's snapshot:
 \ (params n ok), else (0 0 invalid). The address is the slot's own.
 : lf-env-params ( d -- params n outcome )
@@ -1322,7 +1399,7 @@ create lf-replays   \ by kind; 0 for lf-look-other
 : lf-env-param-pass ( name -- outcome )
   lf-env-checking 0= if drop outcome-invalid exit then nip
   over lf-env-name-ok? 0= if 2drop outcome-invalid exit then
-  over swap lf-input-params lf-params-has?
+  drop dup lf-env-member lf-input-params lf-params-has?
   if drop outcome-ok else lf-env-undeclared then ;
 : lf-env-param? ( name -- outcome )
   lf-log? 0= if lf-env-param-pass exit then
@@ -1335,7 +1412,8 @@ create lf-replays   \ by kind; 0 for lf-look-other
 : lf-env-own-params-pass ( -- outcome )
   lf-env-checking 0= if outcome-invalid exit then nip
   lf-name-storage-valid? 0= if drop outcome-invalid exit then
-  dup lf-input-params lf-params-distinct? if drop outcome-ok else lf-env-repeated then ;
+  drop lf-env-member dup lf-input-params lf-params-distinct?
+  if drop outcome-ok else lf-env-repeated then ;
 : lf-env-own-params ( -- outcome )
   lf-log? 0= if lf-env-own-params-pass exit then
   lf-env-limit lf-log-none lf-rule-distinct-parameters ['] lf-env-own-params-pass
@@ -1363,6 +1441,13 @@ create lf-replays   \ by kind; 0 for lf-look-other
 \ Whether declaration d is one Lean's replay skips (lf-env-skipped!): its
 \ outcome rejected, which reports call skipped; false when unreadable.
 : lf-env-skipped? ( d -- flag ) lf-env-readable if lf-slot-skipped? else false then ;
+\ The class of declaration d, unsafe or partial, when it passed Lean's
+\ relaxed check (ADR 0023); 0 for any other, an unreadable one too. Its
+\ outcome is rejected; reports say what it is: checked in the relaxed
+\ mode, proving nothing.
+: lf-env-relaxed ( d -- class )
+  lf-env-readable if dup lf-slot-relaxed? if lf-slot-relaxed @ exit then drop then
+  lf-safety-safe ;
 \ A cell of accepted slot d, field ( slot -- a-addr ): (x ok); else (0
 \ invalid), nothing recorded.
 : lf-env-accepted@ ( d field -- x outcome )

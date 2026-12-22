@@ -97,7 +97,9 @@ require ./whnf.fs
 : lf-iproj-named? ( leaf const -- flag )
   lf-const-name swap lf-proj-name lf-name-same? ;
 \ Lean's env().get (259): no such constant is unknownConstant, the
-\ lookup's rejection (N1); one the check declares itself stays absent.
+\ lookup's rejection (N1); one the check declares itself stays absent
+\ (a relaxed group's definition too: whnf unfolded it, so it is no head
+\ here unless whnf had no fuel to).
 : lf-iproj-get ( const -- d outcome )
   lf-const-name dup lf-envsig-local
   if 2drop lf-whnf-absent outcome-ok else lf-env-lookup-pass then ;

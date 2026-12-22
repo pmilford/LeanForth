@@ -1640,7 +1640,7 @@
   "words": 58
  },
  "src/import/ndjson-emit.fs": {
-  "globals": 33,
+  "globals": 34,
   "long lines": 0,
   "long words": 0,
   "rstack": 12,
@@ -1648,7 +1648,7 @@
   "words": 153
  },
  "src/import/ndjson.fs": {
-  "globals": 79,
+  "globals": 81,
   "long lines": 0,
   "long words": 0,
   "rstack": 244,
@@ -1692,7 +1692,7 @@
   "long lines": 0,
   "long words": 4,
   "rstack": 136,
-  "shuffles": 37,
+  "shuffles": 38,
   "words": 142
  },
  "src/import/stage.fs": {
@@ -1755,8 +1755,8 @@
   "globals": 1,
   "long lines": 1,
   "long words": 0,
-  "rstack": 46,
-  "shuffles": 8,
+  "rstack": 48,
+  "shuffles": 9,
   "words": 146
  },
  "src/kernel/env-schedule.fs": {
@@ -1780,15 +1780,15 @@
   "long lines": 0,
   "long words": 2,
   "rstack": 184,
-  "shuffles": 101,
+  "shuffles": 102,
   "words": 250
  },
  "src/kernel/environment.fs": {
   "globals": 5,
   "long lines": 0,
   "long words": 3,
-  "rstack": 85,
-  "shuffles": 25,
+  "rstack": 87,
+  "shuffles": 26,
   "words": 331
  },
  "src/kernel/generated-recursor.fs": {
@@ -2500,7 +2500,7 @@
   "long lines": 2,
   "long words": 9,
   "rstack": 35,
-  "shuffles": 11,
+  "shuffles": 12,
   "words": 172
  },
  "src/present/statement-forms.fs": {

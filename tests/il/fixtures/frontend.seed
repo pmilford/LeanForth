@@ -48,6 +48,11 @@ L inputs._closed_44
 L inputs._closed_45
 L inputs._closed_46
 L inputs._closed_47
+L inputs._closed_48
+L inputs._closed_49
+L inputs._closed_50
+L inputs._closed_51
+L inputs._closed_52
 L frontendOf._lam_0._closed_0
 L frontendOf._lam_0._closed_1
 L frontendOf._lam_0._closed_2
@@ -57,82 +62,82 @@ L frontendOf._lam_0._closed_5
 L frontendOf._closed_0
 L frontendOf._closed_1
 F inputs._closed_0 obj 0
-V 1 obj str axiom%20P%20:%20Prop%0Aaxiom%20p%20:%20P%0Atheorem%20t%20:%20P%20:=%20(fun%20(_%20:%20Nat)%20=>%20p)%200%0Atheorem%20u%20:%20P%20:=%20t%0A#check%20u
-R 1
-F inputs._closed_1 obj 0
-V 1 obj str prelude%0Auniverse%20u%0Ainductive%20Ls%20(α%20:%20Type%20u)%20:%20Type%20u%20where%0A%20%20|%20nil%20:%20Ls%20α%0A%20%20|%20cons%20(a%20:%20α)%20(l%20:%20Ls%20α)%20:%20Ls%20α%0Ainductive%20Tr%20:%20Type%20where%0A%20%20|%20mk%20(ts%20:%20Ls%20Tr)%20:%20Tr%0A#check%20@Tr.rec
-R 1
-F inputs._closed_2 obj 0
-V 1 obj str prelude%0Auniverse%20u%0Ainductive%20Eqq%20{α%20:%20Sort%20u}%20(a%20:%20α)%20:%20α%20→%20Prop%20where%0A%20%20|%20refl%20:%20Eqq%20a%20a%0Atheorem%20sy%20{α%20:%20Sort%20u}%20{a%20b%20:%20α}%20(h%20:%20Eqq%20a%20b)%20:%20Eqq%20b%20a%20:=%0A%20%20Eqq.rec%20(motive%20:=%20fun%20x%20_%20=>%20Eqq%20x%20a)%20Eqq.refl%20h%0A#check%20@sy
-R 1
-F inputs._closed_3 obj 0
-V 1 obj str prelude%0Amutual%0Ainductive%20Ev%20:%20Type%20where%0A%20%20|%20z%20:%20Ev%0A%20%20|%20s%20(o%20:%20Od)%20:%20Ev%0Ainductive%20Od%20:%20Type%20where%0A%20%20|%20s%20(e%20:%20Ev)%20:%20Od%0Aend%0A#check%20@Ev.rec
-R 1
-F inputs._closed_4 obj 0
 V 1 obj str prelude%0Ainductive%20Bad%20:%20Type%20where%0A%20%20|%20mk%20(f%20:%20Bad%20→%20Prop)%20:%20Bad%0A#check%20Bad
 R 1
-F inputs._closed_5 obj 0
+F inputs._closed_1 obj 0
 V 1 obj str prelude%0Ainductive%20N%20:%20Type%20where%0A%20%20|%20z%20:%20N%0Ainductive%20R%20:%20N%20→%20Prop%20where%0A%20%20|%20mk%20(n%20:%20N)%20:%20R%20(@&%20n)%0Anoncomputable%20def%20toN%20(m%20:%20N)%20(h%20:%20R%20m)%20:%20N%20:=%0A%20%20R.rec%20(motive%20:=%20fun%20_%20_%20=>%20N)%20(fun%20n%20=>%20n)%20h%0A#check%20@R.rec%0A#check%20@toN
 R 1
+F inputs._closed_2 obj 0
+V 1 obj str prelude%0Aaxiom%20P%20:%20Prop%0Aunsafe%20def%20u%20:%20P%20:=%20u%0Aunsafe%20def%20v%20:%20P%20:=%20u%0Aaxiom%20p%20:%20P%0Atheorem%20t%20:%20P%20:=%20p%0A#check%20v%0A#check%20t
+R 1
+F inputs._closed_3 obj 0
+V 1 obj str prelude%0Aaxiom%20P%20:%20Prop%0Amutual%0Aunsafe%20def%20a%20:%20P%20:=%20b%0Aunsafe%20def%20b%20:%20P%20:=%20a%0Aend%0A#check%20a%0A#check%20b
+R 1
+F inputs._closed_4 obj 0
+V 1 obj str prelude%0Aaxiom%20P%20:%20Prop%0Aunsafe%20def%20u%20:%20P%20:=%20u%0Atheorem%20t%20:%20P%20:=%20u%0A#check%20t
+R 1
+F inputs._closed_5 obj 0
+V 1 obj str prelude%0Aaxiom%20P%20:%20Prop%0Aunsafe%20def%20u%20:%20P%20:=%20u%0Adef%20d%20:%20P%20:=%20u%0A#check%20d
+R 1
 F inputs._closed_6 obj 0
-V 1 obj str theorem%20two%20:%202%20+%202%20=%204%20:=%20rfl
+V 1 obj str prelude%0Aaxiom%20P%20:%20Prop%0Aunsafe%20axiom%20ua%20:%20P%0Aopaque%20o%20:%20P%20:=%20ua%0A#check%20o
 R 1
 F inputs._closed_7 obj 0
-V 1 obj str def%20f%20(n%20:%20Nat)%20:%20Nat%20:=%20n%20+%201%0A#eval%20f%202
-R 1
-F inputs._closed_8 obj 0
-V 1 obj str #check%20(fun%20x%20=>%20x%20+%201%20:%20Nat%20→%20Nat)
-R 1
-F inputs._closed_9 obj 0
-V 1 obj str #print%20Nat.add
-R 1
-F inputs._closed_10 obj 0
 V 1 obj str #reduce%202%20+%202
 R 1
-F inputs._closed_11 obj 0
+F inputs._closed_8 obj 0
 V 1 obj str #check%20∀%20n%20:%20Nat,%20n%20+%200%20=%20n
 R 1
+F inputs._closed_9 obj 0
+V 1 obj str axiom%20P%20:%20Prop%0Aaxiom%20p%20:%20P%0Atheorem%20t%20:%20P%20:=%20(fun%20(_%20:%20Nat)%20=>%20p)%200%0Atheorem%20u%20:%20P%20:=%20t%0A#check%20u
+R 1
+F inputs._closed_10 obj 0
+V 1 obj str prelude%0Auniverse%20u%0Ainductive%20Ls%20(α%20:%20Type%20u)%20:%20Type%20u%20where%0A%20%20|%20nil%20:%20Ls%20α%0A%20%20|%20cons%20(a%20:%20α)%20(l%20:%20Ls%20α)%20:%20Ls%20α%0Ainductive%20Tr%20:%20Type%20where%0A%20%20|%20mk%20(ts%20:%20Ls%20Tr)%20:%20Tr%0A#check%20@Tr.rec
+R 1
+F inputs._closed_11 obj 0
+V 1 obj str prelude%0Auniverse%20u%0Ainductive%20Eqq%20{α%20:%20Sort%20u}%20(a%20:%20α)%20:%20α%20→%20Prop%20where%0A%20%20|%20refl%20:%20Eqq%20a%20a%0Atheorem%20sy%20{α%20:%20Sort%20u}%20{a%20b%20:%20α}%20(h%20:%20Eqq%20a%20b)%20:%20Eqq%20b%20a%20:=%0A%20%20Eqq.rec%20(motive%20:=%20fun%20x%20_%20=>%20Eqq%20x%20a)%20Eqq.refl%20h%0A#check%20@sy
+R 1
 F inputs._closed_12 obj 0
-V 1 obj str prelude%0Ainductive%20N%20:%20Type%20where%0A%20%20|%20z%20:%20N%0A%20%20|%20s%20:%20N%20→%20N%0A#check%20N.s
+V 1 obj str prelude%0Amutual%0Ainductive%20Ev%20:%20Type%20where%0A%20%20|%20z%20:%20Ev%0A%20%20|%20s%20(o%20:%20Od)%20:%20Ev%0Ainductive%20Od%20:%20Type%20where%0A%20%20|%20s%20(e%20:%20Ev)%20:%20Od%0Aend%0A#check%20@Ev.rec
 R 1
 F inputs._closed_13 obj 0
-V 1 obj str prelude%0Astructure%20Pt%20:%20Type%20where%0A%20%20x%20:%20Prop%0A%20%20y%20:%20Prop%0A#check%20Pt.x
-R 1
-F inputs._closed_14 obj 0
-V 1 obj str #check%20Nat.add_comm
-R 1
-F inputs._closed_15 obj 0
 V 1 obj str #eval%202%20+%202
 R 1
-F inputs._closed_16 obj 0
+F inputs._closed_14 obj 0
 V 1 obj str #check%20(by%20simp%20:%202%20+%202%20=%204)
 R 1
-F inputs._closed_17 obj 0
+F inputs._closed_15 obj 0
 V 1 obj str example%20:%202%20+%202%20=%204%20:=%20by%20decide
 R 1
+F inputs._closed_16 obj 0
+V 1 obj str theorem%20two%20:%202%20+%202%20=%204%20:=%20rfl
+R 1
+F inputs._closed_17 obj 0
+V 1 obj str def%20f%20(n%20:%20Nat)%20:%20Nat%20:=%20n%20+%201%0A#eval%20f%202
+R 1
 F inputs._closed_18 obj 0
-V 1 obj str prelude%0Atheorem%20th2%20(P%20:%20Prop)%20(h%20:%20P)%20:%20P%20:=%20h%0A#check%20@th2
+V 1 obj str #check%20(fun%20x%20=>%20x%20+%201%20:%20Nat%20→%20Nat)
 R 1
 F inputs._closed_19 obj 0
-V 1 obj str prelude%0Aaxiom%20Ax.{w}%20:%20Sort%20w%0A#check%20Ax.{0}
+V 1 obj str #print%20Nat.add
 R 1
 F inputs._closed_20 obj 0
-V 1 obj str prelude%0Aaxiom%20Bx%20:%20Prop%0A#check%20Bx.{0}
-R 1
-F inputs._closed_21 obj 0
 V 1 obj str prelude%0Aaxiom%20C%20:%20Type%0Aaxiom%20c%20:%20C%0Aopaque%20oc%20:%20C%20:=%20c%0Atheorem%20tc%20(P%20:%20Prop)%20(p%20:%20P)%20:%20P%20:=%20p%0A#check%20oc%0A#check%20tc
 R 1
-F inputs._closed_22 obj 0
+F inputs._closed_21 obj 0
 V 1 obj str prelude%0Adef%20d1%20:%20Type%20:=%20Prop%0Adef%20d2%20:%20Type%20:=%20d1%0Adef%20d3%20(x%20:%20d2)%20:%20d1%20:=%20x%0A#check%20d3
 R 1
-F inputs._closed_23 obj 0
+F inputs._closed_22 obj 0
 V 1 obj str prelude%0Aaxiom%20F%20:%20Prop%20→%20Prop%0Aaxiom%20fp%20:%20(p%20:%20Prop)%20→%20F%20p%0Atheorem%20tf%20:%20F%20Prop%20:=%20fp%20Prop
 R 1
+F inputs._closed_23 obj 0
+V 1 obj str prelude%0Ainductive%20N%20:%20Type%20where%0A%20%20|%20z%20:%20N%0A%20%20|%20s%20:%20N%20→%20N%0A#check%20N.s
+R 1
 F inputs._closed_24 obj 0
-V 1 obj str prelude%0Auniverse%20u%20v%0Adef%20arr%20(α%20:%20Sort%20u)%20(β%20:%20Sort%20v)%20:%20Sort%20(imax%20u%20v)%20:=%20α%20→%20β%0A#check%20@arr
+V 1 obj str prelude%0Astructure%20Pt%20:%20Type%20where%0A%20%20x%20:%20Prop%0A%20%20y%20:%20Prop%0A#check%20Pt.x
 R 1
 F inputs._closed_25 obj 0
-V 1 obj str prelude%0Adef%20twice%20(f%20:%20Prop%20→%20Prop)%20(p%20:%20Prop)%20:%20Prop%20:=%20f%20(f%20p)%0A#check%20twice
+V 1 obj str #check%20Nat.add_comm
 R 1
 F inputs._closed_26 obj 0
 V 1 obj str prelude%0Anoncomputable%20def%20nc%20:%20Type%20:=%20Prop%0A#check%20nc
@@ -147,203 +152,233 @@ F inputs._closed_29 obj 0
 V 1 obj str prelude%0Aabbrev%20AB%20:%20Type%20:=%20Prop%0A#check%20AB
 R 1
 F inputs._closed_30 obj 0
-V 1 obj str prelude%0Aaxiom%20P%20:%20Prop%0Aaxiom%20Q%20:%20Prop%0Atheorem%20tq%20(h%20:%20P)%20:%20Q%20:=%20h
+V 1 obj str prelude%0Atheorem%20th2%20(P%20:%20Prop)%20(h%20:%20P)%20:%20P%20:=%20h%0A#check%20@th2
 R 1
 F inputs._closed_31 obj 0
-V 1 obj str prelude%0Aopaque%20O%20:%20Type%20:=%20Prop%0A#check%20O
+V 1 obj str prelude%0Aaxiom%20Ax.{w}%20:%20Sort%20w%0A#check%20Ax.{0}
 R 1
 F inputs._closed_32 obj 0
-V 1 obj str prelude%0Atheorem%20t1%20:%20Prop%20:=%20Prop
+V 1 obj str prelude%0Aaxiom%20Bx%20:%20Prop%0A#check%20Bx.{0}
 R 1
 F inputs._closed_33 obj 0
-V 1 obj str prelude%0Aaxiom%20A%20:%20Prop%0Aaxiom%20A%20:%20Prop
+V 1 obj str prelude%0Atheorem%20t1%20:%20Prop%20:=%20Prop
 R 1
 F inputs._closed_34 obj 0
-V 1 obj str prelude%0Aexample%20:%20Type%20:=%20Prop
+V 1 obj str prelude%0Aaxiom%20A%20:%20Prop%0Aaxiom%20A%20:%20Prop
 R 1
 F inputs._closed_35 obj 0
-V 1 obj str prelude%0Aexample%20:%20Prop%20:=%20Type
+V 1 obj str prelude%0Aexample%20:%20Type%20:=%20Prop
 R 1
 F inputs._closed_36 obj 0
-V 1 obj str prelude%0Aaxiom%20A%20:%20Prop%0A#check%20A
+V 1 obj str prelude%0Aexample%20:%20Prop%20:=%20Type
 R 1
 F inputs._closed_37 obj 0
-V 1 obj str prelude%0A#check%20Type%203%20→%20Prop
+V 1 obj str prelude%0Auniverse%20u%20v%0Adef%20arr%20(α%20:%20Sort%20u)%20(β%20:%20Sort%20v)%20:%20Sort%20(imax%20u%20v)%20:=%20α%20→%20β%0A#check%20@arr
 R 1
 F inputs._closed_38 obj 0
-V 1 obj str prelude%0Aaxiom%20B%20:%20Prop%0Aaxiom%20b%20:%20B%0A#check%20b
+V 1 obj str prelude%0Adef%20twice%20(f%20:%20Prop%20→%20Prop)%20(p%20:%20Prop)%20:%20Prop%20:=%20f%20(f%20p)%0A#check%20twice
 R 1
 F inputs._closed_39 obj 0
-V 1 obj str prelude%0Auniverse%20u%0Adef%20id1%20(α%20:%20Sort%20u)%20(a%20:%20α)%20:%20α%20:=%20a%0A#check%20@id1
+V 1 obj str prelude%0A#check%20Type%203%20→%20Prop
 R 1
 F inputs._closed_40 obj 0
-V 1 obj str prelude%0Auniverse%20u%20v%0Adef%20K%20(α%20:%20Sort%20u)%20(β%20:%20Sort%20v)%20(a%20:%20α)%20(b%20:%20β)%20:%20α%20:=%20a%0A#check%20@K
+V 1 obj str prelude%0Aaxiom%20B%20:%20Prop%0Aaxiom%20b%20:%20B%0A#check%20b
 R 1
 F inputs._closed_41 obj 0
-V 1 obj str prelude%0Aaxiom%20P%20:%20Prop%0Atheorem%20tp%20(h%20:%20P)%20:%20P%20:=%20h%0A#check%20tp
+V 1 obj str prelude%0Auniverse%20u%0Adef%20id1%20(α%20:%20Sort%20u)%20(a%20:%20α)%20:%20α%20:=%20a%0A#check%20@id1
 R 1
 F inputs._closed_42 obj 0
-V 1 obj str prelude%0A#check%20Type
+V 1 obj str prelude%0Auniverse%20u%20v%0Adef%20K%20(α%20:%20Sort%20u)%20(β%20:%20Sort%20v)%20(a%20:%20α)%20(b%20:%20β)%20:%20α%20:=%20a%0A#check%20@K
 R 1
 F inputs._closed_43 obj 0
-V 1 obj str prelude%0A#check%20Prop
+V 1 obj str prelude%0Aaxiom%20P%20:%20Prop%0Atheorem%20tp%20(h%20:%20P)%20:%20P%20:=%20h%0A#check%20tp
 R 1
 F inputs._closed_44 obj 0
-V 1 obj str #check%20Nat
+V 1 obj str prelude%0Aaxiom%20P%20:%20Prop%0Aaxiom%20Q%20:%20Prop%0Atheorem%20tq%20(h%20:%20P)%20:%20Q%20:=%20h
 R 1
 F inputs._closed_45 obj 0
-V 1 obj str prelude%0A#check%20fun%20(α%20:%20Type)%20(a%20:%20α)%20=>%20a
+V 1 obj str prelude%0Aopaque%20O%20:%20Type%20:=%20Prop%0A#check%20O
 R 1
 F inputs._closed_46 obj 0
-V 1 obj str prelude%0Adef%20T%20:%20Type%201%20:=%20Type%0A#check%20T
+V 1 obj str prelude%0A#check%20Type
 R 1
 F inputs._closed_47 obj 0
-V 1 obj fap inputs._closed_5 0
-V 2 obj fap inputs._closed_4 0
-V 3 obj fap inputs._closed_3 0
-V 4 obj fap inputs._closed_2 0
-V 5 obj fap inputs._closed_1 0
-V 6 obj fap inputs._closed_0 0
-V 7 obj fap inputs._closed_11 0
-V 8 obj fap inputs._closed_10 0
-V 9 obj fap inputs._closed_9 0
-V 10 obj fap inputs._closed_8 0
-V 11 obj fap inputs._closed_7 0
-V 12 obj fap inputs._closed_6 0
-V 13 obj fap inputs._closed_17 0
-V 14 obj fap inputs._closed_16 0
-V 15 obj fap inputs._closed_15 0
-V 16 obj fap inputs._closed_14 0
-V 17 obj fap inputs._closed_13 0
-V 18 obj fap inputs._closed_12 0
-V 19 obj fap inputs._closed_23 0
-V 20 obj fap inputs._closed_22 0
-V 21 obj fap inputs._closed_21 0
-V 22 obj fap inputs._closed_20 0
-V 23 obj fap inputs._closed_19 0
-V 24 obj fap inputs._closed_18 0
-V 25 obj fap inputs._closed_29 0
-V 26 obj fap inputs._closed_28 0
-V 27 obj fap inputs._closed_27 0
-V 28 obj fap inputs._closed_26 0
-V 29 obj fap inputs._closed_25 0
-V 30 obj fap inputs._closed_24 0
-V 31 obj fap inputs._closed_35 0
-V 32 obj fap inputs._closed_34 0
-V 33 obj fap inputs._closed_33 0
-V 34 obj fap inputs._closed_32 0
-V 35 obj fap inputs._closed_31 0
-V 36 obj fap inputs._closed_30 0
-V 37 obj fap inputs._closed_41 0
-V 38 obj fap inputs._closed_40 0
-V 39 obj fap inputs._closed_39 0
-V 40 obj fap inputs._closed_38 0
-V 41 obj fap inputs._closed_37 0
-V 42 obj fap inputs._closed_36 0
-V 43 obj fap inputs._closed_46 0
-V 44 obj fap inputs._closed_45 0
-V 45 obj fap inputs._closed_44 0
-V 46 obj fap inputs._closed_43 0
-V 47 obj fap inputs._closed_42 0
-V 48 tagged num 47
-V 49 obj fap Array.mkEmpty 2 _ 48
+V 1 obj str prelude%0A#check%20Prop
+R 1
+F inputs._closed_48 obj 0
+V 1 obj str #check%20Nat
+R 1
+F inputs._closed_49 obj 0
+V 1 obj str prelude%0A#check%20fun%20(α%20:%20Type)%20(a%20:%20α)%20=>%20a
+R 1
+F inputs._closed_50 obj 0
+V 1 obj str prelude%0Adef%20T%20:%20Type%201%20:=%20Type%0A#check%20T
+R 1
+F inputs._closed_51 obj 0
+V 1 obj str prelude%0Aaxiom%20A%20:%20Prop%0A#check%20A
+R 1
+F inputs._closed_52 obj 0
+V 1 obj fap inputs._closed_6 0
+V 2 obj fap inputs._closed_5 0
+V 3 obj fap inputs._closed_4 0
+V 4 obj fap inputs._closed_3 0
+V 5 obj fap inputs._closed_2 0
+V 6 obj fap inputs._closed_1 0
+V 7 obj fap inputs._closed_0 0
+V 8 obj fap inputs._closed_12 0
+V 9 obj fap inputs._closed_11 0
+V 10 obj fap inputs._closed_10 0
+V 11 obj fap inputs._closed_9 0
+V 12 obj fap inputs._closed_8 0
+V 13 obj fap inputs._closed_7 0
+V 14 obj fap inputs._closed_19 0
+V 15 obj fap inputs._closed_18 0
+V 16 obj fap inputs._closed_17 0
+V 17 obj fap inputs._closed_16 0
+V 18 obj fap inputs._closed_15 0
+V 19 obj fap inputs._closed_14 0
+V 20 obj fap inputs._closed_13 0
+V 21 obj fap inputs._closed_25 0
+V 22 obj fap inputs._closed_24 0
+V 23 obj fap inputs._closed_23 0
+V 24 obj fap inputs._closed_22 0
+V 25 obj fap inputs._closed_21 0
+V 26 obj fap inputs._closed_20 0
+V 27 obj fap inputs._closed_32 0
+V 28 obj fap inputs._closed_31 0
+V 29 obj fap inputs._closed_30 0
+V 30 obj fap inputs._closed_29 0
+V 31 obj fap inputs._closed_28 0
+V 32 obj fap inputs._closed_27 0
+V 33 obj fap inputs._closed_26 0
+V 34 obj fap inputs._closed_38 0
+V 35 obj fap inputs._closed_37 0
+V 36 obj fap inputs._closed_36 0
+V 37 obj fap inputs._closed_35 0
+V 38 obj fap inputs._closed_34 0
+V 39 obj fap inputs._closed_33 0
+V 40 obj fap inputs._closed_45 0
+V 41 obj fap inputs._closed_44 0
+V 42 obj fap inputs._closed_43 0
+V 43 obj fap inputs._closed_42 0
+V 44 obj fap inputs._closed_41 0
+V 45 obj fap inputs._closed_40 0
+V 46 obj fap inputs._closed_39 0
+V 47 obj fap inputs._closed_51 0
+V 48 obj fap inputs._closed_50 0
+V 49 obj fap inputs._closed_49 0
+V 50 obj fap inputs._closed_48 0
+V 51 obj fap inputs._closed_47 0
+V 52 obj fap inputs._closed_46 0
+V 53 tagged num 52
+V 54 obj fap Array.mkEmpty 2 _ 53
+I 52 1 0 1
+V 55 obj fap Array.push 3 _ 54 52
+I 51 1 0 1
+V 56 obj fap Array.push 3 _ 55 51
+I 50 1 0 1
+V 57 obj fap Array.push 3 _ 56 50
+I 49 1 0 1
+V 58 obj fap Array.push 3 _ 57 49
+I 48 1 0 1
+V 59 obj fap Array.push 3 _ 58 48
 I 47 1 0 1
-V 50 obj fap Array.push 3 _ 49 47
+V 60 obj fap Array.push 3 _ 59 47
 I 46 1 0 1
-V 51 obj fap Array.push 3 _ 50 46
+V 61 obj fap Array.push 3 _ 60 46
 I 45 1 0 1
-V 52 obj fap Array.push 3 _ 51 45
+V 62 obj fap Array.push 3 _ 61 45
 I 44 1 0 1
-V 53 obj fap Array.push 3 _ 52 44
+V 63 obj fap Array.push 3 _ 62 44
 I 43 1 0 1
-V 54 obj fap Array.push 3 _ 53 43
+V 64 obj fap Array.push 3 _ 63 43
 I 42 1 0 1
-V 55 obj fap Array.push 3 _ 54 42
+V 65 obj fap Array.push 3 _ 64 42
 I 41 1 0 1
-V 56 obj fap Array.push 3 _ 55 41
+V 66 obj fap Array.push 3 _ 65 41
 I 40 1 0 1
-V 57 obj fap Array.push 3 _ 56 40
+V 67 obj fap Array.push 3 _ 66 40
 I 39 1 0 1
-V 58 obj fap Array.push 3 _ 57 39
+V 68 obj fap Array.push 3 _ 67 39
 I 38 1 0 1
-V 59 obj fap Array.push 3 _ 58 38
+V 69 obj fap Array.push 3 _ 68 38
 I 37 1 0 1
-V 60 obj fap Array.push 3 _ 59 37
+V 70 obj fap Array.push 3 _ 69 37
 I 36 1 0 1
-V 61 obj fap Array.push 3 _ 60 36
+V 71 obj fap Array.push 3 _ 70 36
 I 35 1 0 1
-V 62 obj fap Array.push 3 _ 61 35
+V 72 obj fap Array.push 3 _ 71 35
 I 34 1 0 1
-V 63 obj fap Array.push 3 _ 62 34
+V 73 obj fap Array.push 3 _ 72 34
 I 33 1 0 1
-V 64 obj fap Array.push 3 _ 63 33
+V 74 obj fap Array.push 3 _ 73 33
 I 32 1 0 1
-V 65 obj fap Array.push 3 _ 64 32
+V 75 obj fap Array.push 3 _ 74 32
 I 31 1 0 1
-V 66 obj fap Array.push 3 _ 65 31
+V 76 obj fap Array.push 3 _ 75 31
 I 30 1 0 1
-V 67 obj fap Array.push 3 _ 66 30
+V 77 obj fap Array.push 3 _ 76 30
 I 29 1 0 1
-V 68 obj fap Array.push 3 _ 67 29
+V 78 obj fap Array.push 3 _ 77 29
 I 28 1 0 1
-V 69 obj fap Array.push 3 _ 68 28
+V 79 obj fap Array.push 3 _ 78 28
 I 27 1 0 1
-V 70 obj fap Array.push 3 _ 69 27
+V 80 obj fap Array.push 3 _ 79 27
 I 26 1 0 1
-V 71 obj fap Array.push 3 _ 70 26
+V 81 obj fap Array.push 3 _ 80 26
 I 25 1 0 1
-V 72 obj fap Array.push 3 _ 71 25
+V 82 obj fap Array.push 3 _ 81 25
 I 24 1 0 1
-V 73 obj fap Array.push 3 _ 72 24
+V 83 obj fap Array.push 3 _ 82 24
 I 23 1 0 1
-V 74 obj fap Array.push 3 _ 73 23
+V 84 obj fap Array.push 3 _ 83 23
 I 22 1 0 1
-V 75 obj fap Array.push 3 _ 74 22
+V 85 obj fap Array.push 3 _ 84 22
 I 21 1 0 1
-V 76 obj fap Array.push 3 _ 75 21
+V 86 obj fap Array.push 3 _ 85 21
 I 20 1 0 1
-V 77 obj fap Array.push 3 _ 76 20
+V 87 obj fap Array.push 3 _ 86 20
 I 19 1 0 1
-V 78 obj fap Array.push 3 _ 77 19
+V 88 obj fap Array.push 3 _ 87 19
 I 18 1 0 1
-V 79 obj fap Array.push 3 _ 78 18
+V 89 obj fap Array.push 3 _ 88 18
 I 17 1 0 1
-V 80 obj fap Array.push 3 _ 79 17
+V 90 obj fap Array.push 3 _ 89 17
 I 16 1 0 1
-V 81 obj fap Array.push 3 _ 80 16
+V 91 obj fap Array.push 3 _ 90 16
 I 15 1 0 1
-V 82 obj fap Array.push 3 _ 81 15
+V 92 obj fap Array.push 3 _ 91 15
 I 14 1 0 1
-V 83 obj fap Array.push 3 _ 82 14
+V 93 obj fap Array.push 3 _ 92 14
 I 13 1 0 1
-V 84 obj fap Array.push 3 _ 83 13
+V 94 obj fap Array.push 3 _ 93 13
 I 12 1 0 1
-V 85 obj fap Array.push 3 _ 84 12
+V 95 obj fap Array.push 3 _ 94 12
 I 11 1 0 1
-V 86 obj fap Array.push 3 _ 85 11
+V 96 obj fap Array.push 3 _ 95 11
 I 10 1 0 1
-V 87 obj fap Array.push 3 _ 86 10
+V 97 obj fap Array.push 3 _ 96 10
 I 9 1 0 1
-V 88 obj fap Array.push 3 _ 87 9
+V 98 obj fap Array.push 3 _ 97 9
 I 8 1 0 1
-V 89 obj fap Array.push 3 _ 88 8
+V 99 obj fap Array.push 3 _ 98 8
 I 7 1 0 1
-V 90 obj fap Array.push 3 _ 89 7
+V 100 obj fap Array.push 3 _ 99 7
 I 6 1 0 1
-V 91 obj fap Array.push 3 _ 90 6
+V 101 obj fap Array.push 3 _ 100 6
 I 5 1 0 1
-V 92 obj fap Array.push 3 _ 91 5
+V 102 obj fap Array.push 3 _ 101 5
 I 4 1 0 1
-V 93 obj fap Array.push 3 _ 92 4
+V 103 obj fap Array.push 3 _ 102 4
 I 3 1 0 1
-V 94 obj fap Array.push 3 _ 93 3
+V 104 obj fap Array.push 3 _ 103 3
 I 2 1 0 1
-V 95 obj fap Array.push 3 _ 94 2
+V 105 obj fap Array.push 3 _ 104 2
 I 1 1 0 1
-V 96 obj fap Array.push 3 _ 95 1
-R 96
+V 106 obj fap Array.push 3 _ 105 1
+R 106
 F inputs obj 0
-V 1 obj fap inputs._closed_47 0
+V 1 obj fap inputs._closed_52 0
 I 1 1 0 1
 R 1
 Y inputs 0 Array String
@@ -480,4 +515,4 @@ V 2 u8 num 1
 V 3 obj fap frontendOf 2 2 1
 R 3
 Y frontendImports 1 Nat String
-end 1 63 0
+end 1 68 0

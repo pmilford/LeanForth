@@ -707,6 +707,18 @@ composition: skipped
 exit status 0
 ```
 
+Files that LeanForth itself writes can mark such a declaration for Lean's
+*relaxed* check (the member `"group"`, `alone`, `more` or `last`;
+[ADR 0023](../adr/0023-relaxed-mode.md), proposed, not approved yet; no
+command adds one today, `reexport` keeps those it reads). One that passes is shown as `relaxed (unsafe);
+proves nothing` or `relaxed (partial); proves nothing`, counted apart
+(`"relaxed"` in the JSON report, only when there are some) and with exit
+status 0, as in Lean. It is never accepted: `unsafe def u : False := u`
+passes this check. A safe declaration that uses one is rejected. A
+snapshot or a run record of such a file is refused as unsupported.
+`print` shows its type and that line, each member of a mutual group by
+itself, without an outline or steps (also with `--detail`).
+
 An inductive block whose members are all unsafe is skipped the same way;
 one with both safe and unsafe members, which Lean never writes, is still
 *unsupported* (task 5.2.7, part b). `print` shows a skipped declaration's

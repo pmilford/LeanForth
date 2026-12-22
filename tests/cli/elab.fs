@@ -83,7 +83,13 @@ T{ ' wrong-hidden s" w: wrong as written: " says -> 6 true }T
 : wrong-only ( -- ) s" w" prop prop thm add 0 ends ;
 T{ ' wrong-only s" accepted: 0 declarations; refused: 0; wrong attempts Lean went on without: 1" says
    -> 0 true }T
-: dropped ( -- ) s" u" prop prop 0 def add 0 ends ;            \ LeanForth's own: unsafe
+\ A declaration LeanForth's own kernel does not take: an unsafe inductive type.
+: type-of ( name -- ind ) prop 0 box 0 3 0 alloc-ctor 2 field! 1 field! 0 field! ;
+: gap ( name -- decl )
+  0 box swap 0 box swap type-of 0 box list-cons
+  6 3 1 alloc-ctor 2 field! 1 field! 0 field! 1 swap 3 cells u8-field! ;
+: gap+ ( c-addr u -- ) nm gap add ;
+: dropped ( -- ) s" u" gap+ 0 ends ;
 T{ ' dropped s" u: not supported yet by LeanForth: " says -> 2 true }T
 \ An add for which Lean's code asks for no check (debug.skipKernelTC) is checked like any
 \ other; what is refused then keeps its code, in a file without an error of Lean's too.
@@ -100,31 +106,49 @@ T{ ' unasked-wrong s" y: rejected: " says -> 1 true }T
   s" ub" prop s" bad" cst 1 def add 0 box env ! 0 ends ;
 T{ ' by-import s" ub: rejected: it uses the imported 'bad'" says -> 1 true }T
 \ A helper refused as not supported, the declaration itself accepted.
-: helper ( -- ) s" p" nm s" match_1" nm. {: n :}
-  n n one-of type0 cval prop 1 regular n one-of 0 defn-val 1 decl add truth add 0 ends ;
+: helper ( -- ) s" p" nm s" match_1" nm. gap add truth add 0 ends ;
 T{ ' helper s" p.match_1: not supported yet by LeanForth: " says -> 2 true }T
 \ A wrong example is never only a note.
 : wrong-example ( -- ) s" _example" prop prop thm add 0 ends ;
 T{ ' wrong-example s" example: rejected: " says -> 1 true }T
 \ Lean's code repeats an add: said once.
-: again ( -- ) 2 0 do s" u" prop prop 0 def add loop s" v" prop prop 0 def add 0 ends ;
+: again ( -- ) 2 0 do s" u" gap+ loop s" v" gap+ 0 ends ;
 T{ ' again s" accepted: 0 declarations; refused: 2" says -> 2 true }T
 \ Refused again for another reason, or two examples refused for one: each said.
 : again-else ( -- )
-  s" u" prop prop 0 def add s" u" prop A 1 def add 0 ends ;
+  s" u" gap+ s" u" prop A 1 def add 0 ends ;
 T{ ' again-else s" accepted: 0 declarations; refused: 1; wrong attempts Lean went on without: 1" says
    -> 2 true }T
-: again-unlike ( -- ) s" u" prop prop 0 def add s" u" prop prop 2 def add 0 ends ;
-T{ ' again-unlike s" accepted: 0 declarations; refused: 2" says -> 2 true }T
+: again-unlike ( -- )
+  s" u" gap+  s" B" prop 0 ax decl-val 0 cinfo-new 0 box list-cons
+  s" bad" prop s" B" cst thm decl-val 2 cinfo-new swap list-cons env !
+  s" u" prop s" bad" cst 1 def add 0 box env ! 0 ends ;
+T{ ' again-unlike s" accepted: 0 declarations; refused: 2" says -> 1 true }T
 : examples-wrong ( -- ) 2 0 do s" _example" prop prop thm add loop 0 ends ;
 T{ ' examples-wrong s" accepted: 0 declarations; refused: 2" says -> 1 true }T
 : errors-only ( -- ) failed ;
 T{ ' errors-only s" not accepted: Lean reported errors" says -> 1 true }T
-: unsupported ( -- ) s" u" prop prop 0 def add failed ;
-T{ ' unsupported s" u: not supported yet by LeanForth: unsafe declarations" says -> 2 true }T
+: unsupported ( -- ) s" u" gap+ failed ;
+T{ ' unsupported s" u: not supported yet by LeanForth: unsafe inductive types" says -> 2 true }T
 T{ ' unsupported s" LeanForth does not support part of this file yet" says -> 2 true }T
+\ Unsafe and partial declarations that pass Lean's relaxed check (ADR 0023): said so, never
+\ accepted, and no reason for another status than Lean's; the elaborator's helpers counted.
+: relaxed-two ( -- ) s" U" prop 1 ax add s" u" prop s" U" cst 0 def add truth add 0 ends ;
+T{ ' relaxed-two s\" \nU: relaxed (unsafe); proves nothing\n" says -> 0 true }T
+T{ ' relaxed-two s\" \nu: relaxed (unsafe); proves nothing\n" says -> 0 true }T
+T{ ' relaxed-two s" accepted: 1 declarations; relaxed (they prove nothing): 2; refused: 0" says -> 0 true }T
+T{ ' relaxed-two s" u: accepted" says -> 0 false }T
+: relaxed-partial ( -- ) s" q" type0 prop 2 def add 0 ends ;
+T{ ' relaxed-partial s\" \nq: relaxed (partial); proves nothing\n" says -> 0 true }T
+: relaxed-helper ( -- ) s" p" nm s" match_1" nm. {: n :}
+  n n one-of type0 cval prop 1 regular n one-of 2 defn-val 1 decl add truth add 0 ends ;
+T{ ' relaxed-helper s" match_1" says -> 0 false }T
+T{ ' relaxed-helper s" accepted: 1 declarations; relaxed (they prove nothing): 1; refused: 0" says -> 0 true }T
+\ A theorem that uses one is wrong for Lean too.
+: relaxed-used ( -- ) ax-A add s" U" A 1 ax add s" bad" A s" U" cst thm add failed ;
+T{ ' relaxed-used s" bad: rejected: " says -> 1 true }T
 \ Two refusals: the more severe status.
-: two ( -- ) s" u" prop prop 0 def add s" w" prop prop thm add failed ;
+: two ( -- ) s" u" gap+ s" w" prop prop thm add failed ;
 T{ ' two s" w: rejected" says -> 1 true }T
 \ An axiom outside the allowlist: not proved, status 6; the axiom itself too.
 : by-axiom ( -- ) ax-A add thm-t add 0 ends ;
@@ -226,11 +250,14 @@ T{ ' by-axiom s" note: " says -> 6 false }T
   2>r fresh true el el-json ! ['] ran >string-execute 2r> holds ;
 T{ ' good s\" {\"declaration\":\"p\",\"verdict\":\"accepted\",\"proved\":true,\"axioms\":[],\"importedConstants\":0}" by-json
    -> 0 true }T
+T{ ' relaxed-two s\" {\"declaration\":\"u\",\"verdict\":\"relaxed\",\"class\":\"unsafe\"}" by-json -> 0 true }T
+T{ ' relaxed-partial s\" {\"declaration\":\"q\",\"verdict\":\"relaxed\",\"class\":\"partial\"}" by-json -> 0 true }T
+T{ ' relaxed-two s\" \"accepted\":1,\"acceptedAuxiliary\":0,\"notProved\":0,\"relaxed\":2,\"refused\":0" by-json -> 0 true }T
 T{ ' by-axiom s\" \"proved\":false,\"axioms\":[\"A\"]" by-json -> 6 true }T
 T{ ' wrong s\" {\"declaration\":\"w\",\"verdict\":\"rejected\",\"reason\":" by-json -> 1 true }T
-T{ ' good s\" \"accepted\":3,\"acceptedAuxiliary\":0,\"notProved\":0,\"refused\":0,\"wrongAttempts\":0,\"importedNotChecked\":900,\"importedChecked\":0,\"status\":0}" by-json
+T{ ' good s\" \"accepted\":3,\"acceptedAuxiliary\":0,\"notProved\":0,\"relaxed\":0,\"refused\":0,\"wrongAttempts\":0,\"importedNotChecked\":900,\"importedChecked\":0,\"status\":0}" by-json
    -> 0 true }T
-T{ ' errors-only s\" \"version\":\"0.1\",\"leanErrors\":true,\"accepted\":0,\"acceptedAuxiliary\":0,\"notProved\":0,\"refused\":0,\"wrongAttempts\":0,\"status\":1}" by-json -> 1 true }T
+T{ ' errors-only s\" \"version\":\"0.1\",\"leanErrors\":true,\"accepted\":0,\"acceptedAuxiliary\":0,\"notProved\":0,\"relaxed\":0,\"refused\":0,\"wrongAttempts\":0,\"status\":1}" by-json -> 1 true }T
 
 \ ---- Files that end otherwise: the report's first line stands before the error too, so that
 \ one the file printed itself is never the last.

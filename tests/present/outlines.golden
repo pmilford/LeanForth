@@ -916,6 +916,202 @@ Steps.
   s41    declaration         depth 0   ∀ {A B C : Prop}, (A → B) → (B → C) → A → C := fun {A B C} f g value ↦ g value  ← s1, s2, s20, s40  [rejected]
   s42    publish             depth 0   d0, 0 dependencies  ← s41  [rejected]
 
+== partial-two
+Declaration Nat
+  accepted; axioms: none
+  Type in Lean:             Type
+  Type in math text:        Type
+  Type in mathematics:      $\mathrm{Type}$
+  Type in LeanForth (as an axiom declaration; the checker did not assume it, running it would):
+    axiom Nat
+      0 Type
+    end Nat
+  Input:     tests/core/relaxed/partial-two.ndjson line 51
+  Checker log: 14 steps, complete.
+
+No outline template covers this proof; its steps follow.
+
+Steps.
+  s1     sort                depth 0   Type : Type 1
+  s2     instantiate-levels  depth 0   Type with levels: 0 ⟶ Type
+  s3     constant            depth 0   Nat : Type  ← s2
+  s4     instantiate-levels  depth 0   Type with levels: 0 ⟶ Type
+  s5     constant            depth 0   Nat : Type  ← s4
+  s6     instantiate-levels  depth 1   Type with levels: 0 ⟶ Type
+  s7     constant            depth 1   Nat : Type  ← s6
+  s8     pi                  depth 0   Nat → Nat : Type  ← s5, s7
+  s9     instantiate-levels  depth 0   Type with levels: 0 ⟶ Type
+  s10    constant            depth 0   Nat : Type  ← s9
+  s11    shift               depth 0   Nat shifted by 2 ⟶ Nat
+  s12    shift               depth 0   Nat shifted by 3 ⟶ Nat
+  s13    inductive-block     depth 0   declaration Nat  ← s1, s3, s8, s10, s11, s12
+  s14    publish             depth 0   d0, 0 dependencies  ← s13
+
+Definition even
+  relaxed (partial); proves nothing
+  Type in Lean:             Nat → Nat
+  Type in math text:        Nat → Nat
+  Type in mathematics:      $\mathsf{Nat} \to \mathsf{Nat}$
+  Type in LeanForth (as an axiom declaration; the checker did not assume it, running it would):
+    axiom even
+      Nat explicit: n
+      Nat
+    end even
+  Input:     tests/core/relaxed/partial-two.ndjson line 58
+
+No proof outline: a relaxed declaration proves nothing.
+
+Definition odd
+  relaxed (partial); proves nothing
+  Type in Lean:             Nat → Nat
+  Type in math text:        Nat → Nat
+  Type in mathematics:      $\mathsf{Nat} \to \mathsf{Nat}$
+  Type in LeanForth (as an axiom declaration; the checker did not assume it, running it would):
+    axiom odd
+      Nat explicit: n
+      Nat
+    end odd
+  Input:     tests/core/relaxed/partial-two.ndjson line 62
+
+No proof outline: a relaxed declaration proves nothing.
+
+Definition third
+  relaxed (partial); proves nothing
+  Type in Lean:             Nat
+  Type in math text:        Nat
+  Type in mathematics:      $\mathsf{Nat}$
+  Type in LeanForth (as an axiom declaration; the checker did not assume it, running it would):
+    axiom third
+      Nat
+    end third
+  Input:     tests/core/relaxed/partial-two.ndjson line 66
+
+No proof outline: a relaxed declaration proves nothing.
+
+Definition s
+  rejected
+  Diagnostic: rejected: a safe declaration uses a partial one (13, 5)
+  Type in Lean:             Nat
+  Type in math text:        Nat
+  Type in mathematics:      $\mathsf{Nat}$
+  Type in LeanForth (as an axiom declaration; the checker did not assume it, running it would):
+    axiom s
+      Nat
+    end s
+  Input:     tests/core/relaxed/partial-two.ndjson line 69
+  Checker log: 12 steps, complete. The type is a type: s7 (from s3).
+
+No proof outline: the declaration was not accepted.
+
+== unsafe-self --detail
+Declaration False
+  accepted; axioms: none
+  Type in Lean:             Prop
+  Type in math text:        Prop
+  Type in mathematics:      $\mathrm{Prop}$
+  Type in LeanForth (as an axiom declaration; the checker did not assume it, running it would):
+    axiom False
+      Prop
+    end False
+  Input:     tests/core/relaxed/unsafe-self.ndjson line 17
+  Checker log: 3 steps, complete.
+
+Steps.
+  s1     sort                depth 0   Prop : Type
+  s2     inductive-block     depth 0   declaration False  ← s1
+  s3     publish             depth 0   d0, 0 dependencies  ← s2
+
+Definition u
+  relaxed (unsafe); proves nothing
+  Type in Lean:             False
+  Type in math text:        False
+  Type in mathematics:      $\mathsf{False}$
+  Type in LeanForth (as an axiom declaration; the checker did not assume it, running it would):
+    axiom u
+      False
+    end u
+  Input:     tests/core/relaxed/unsafe-self.ndjson line 19
+
+No proof outline: a relaxed declaration proves nothing.
+
+Theorem t
+  rejected
+  Diagnostic: rejected: uses an unsafe declaration, but is not unsafe (3, 2)
+  Statement in Lean:        False
+  Statement in math text:   False
+  Statement in mathematics: $\mathsf{False}$
+  Statement in LeanForth (as an axiom declaration; the checker did not assume it, running it would):
+    axiom t
+      False
+    end t
+  Input:     tests/core/relaxed/unsafe-self.ndjson line 20
+  Checker log: 11 steps, complete. The statement is a proposition: s7 (from s3).
+
+Steps.
+  s1     fresh-name          depth 0   declaration t
+  s2     distinct-parameters depth 0   declaration t
+  s3     resolve             depth 0   False ↦ d0
+  s4     universe-arity      depth 0   0 levels for d0
+  s5     instantiate-levels  depth 0   Prop with levels: 0 ⟶ Prop
+  s6     constant            depth 0   False : Prop  ← s3, s4, s5
+  s7     proposition         depth 0   False : Sort 0  ← s6
+  s8     resolve             depth 0   u ↦ generated  [rejected]
+  s9     constant            depth 0   u  ← s8  [rejected]
+  s10    declaration         depth 0   False := u  ← s1, s2, s7, s9  [rejected]
+  s11    publish             depth 0   d3, 1 dependencies  ← s10  [rejected]
+
+Definition s
+  rejected
+  Diagnostic: rejected: uses an unsafe declaration, but is not unsafe (3, 2)
+  Type in Lean:             False
+  Type in math text:        False
+  Type in mathematics:      $\mathsf{False}$
+  Type in LeanForth (as an axiom declaration; the checker did not assume it, running it would):
+    axiom s
+      False
+    end s
+  Input:     tests/core/relaxed/unsafe-self.ndjson line 22
+  Checker log: 11 steps, complete. The type is a type: s7 (from s3).
+
+Steps.
+  s1     fresh-name          depth 0   declaration s
+  s2     distinct-parameters depth 0   declaration s
+  s3     resolve             depth 0   False ↦ d0
+  s4     universe-arity      depth 0   0 levels for d0
+  s5     instantiate-levels  depth 0   Prop with levels: 0 ⟶ Prop
+  s6     constant            depth 0   False : Prop  ← s3, s4, s5
+  s7     type                depth 0   False : Sort 0  ← s6
+  s8     resolve             depth 0   u ↦ generated  [rejected]
+  s9     constant            depth 0   u  ← s8  [rejected]
+  s10    declaration         depth 0   False := u  ← s1, s2, s7, s9  [rejected]
+  s11    publish             depth 0   d4, 1 dependencies  ← s10  [rejected]
+
+Opaque o
+  rejected
+  Diagnostic: rejected: uses an unsafe declaration, but is not unsafe (3, 2)
+  Type in Lean:             False
+  Type in math text:        False
+  Type in mathematics:      $\mathsf{False}$
+  Type in LeanForth (as an axiom declaration; the checker did not assume it, running it would):
+    axiom o
+      False
+    end o
+  Input:     tests/core/relaxed/unsafe-self.ndjson line 24
+  Checker log: 11 steps, complete. The type is a type: s7 (from s3).
+
+Steps.
+  s1     fresh-name          depth 0   declaration o
+  s2     distinct-parameters depth 0   declaration o
+  s3     resolve             depth 0   False ↦ d0
+  s4     universe-arity      depth 0   0 levels for d0
+  s5     instantiate-levels  depth 0   Prop with levels: 0 ⟶ Prop
+  s6     constant            depth 0   False : Prop  ← s3, s4, s5
+  s7     type                depth 0   False : Sort 0  ← s6
+  s8     resolve             depth 0   u ↦ generated  [rejected]
+  s9     constant            depth 0   u  ← s8  [rejected]
+  s10    declaration         depth 0   False := u  ← s1, s2, s7, s9  [rejected]
+  s11    publish             depth 0   d5, 1 dependencies  ← s10  [rejected]
+
 == a rejected declaration's log, given as accepted
 No outline: the checker's log does not belong to this declaration's published verdict, or the input changed since the check.
 

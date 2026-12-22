@@ -132,7 +132,7 @@ T{ env-l ref s" i" type0 type0 W lam 0 bv app lst 0 bind w-of add
 T{ e0 W prop all w-of add s" arg #1 of 'W.mk' has a non positive occurrence" says? -> true }T
 T{ e0 type0 s" W" prop one-ctor add s" invalid return type for 'W.mk'" says? -> true }T
 T{ e0 none 0 type0 s" W" none types1 1 block-of add
-   s" LeanForth: 'W' is not checked: unsafe declarations are not supported yet" says? -> true }T
+   s" LeanForth: 'W' is not checked: unsafe inductive types are not supported yet" says? -> true }T
 T{ e0 none 0 none 0 block-of add s" must contain at least one inductive type." says? -> true }T
 \ A parameter count past a cell, 2^70.
 : huge ( -- nat ) 1 35 lshift cell-to-nat dup nat-mul ;

@@ -362,6 +362,32 @@ nothing is recorded and L2 is skipped. A job started with `lf-minfer-start`
 | `lf-env-signature`, `lf-env-level-scope` | `( name pairs count fuel deciding -- root identity fuel' 0 \| status )`, `( level fuel -- fuel' outcome )` | the environment's answers to inference, above |
 | `lf-hterm-unsupported` | `( form -- index identity true \| false )` | for importers: a leaf for an unsupported form (`lf-form-let`, `-nat`, `-string`, `-mdata`, `-proj`) |
 
+### Unsafe and partial declarations (ADR 0023)
+
+A declaration that LeanForth's own writers marked for Lean's relaxed check
+has a group record (`lf-idecl-group`; `src/core/input.fs`): the group's first
+member, its count, and whether it was given as mutual definitions. The check
+of the first member is `src/kernel/check-mutual.fs`'s, for the whole group; it
+runs the same steps as any declaration, for mutual definitions and an unsafe
+definition in two phases: the types with the own names unknown, then the
+values with them shown (`lf-env-shown!`).
+
+- **Mode.** `lf-decl-mode ( decl -- mode )` is the one word from a
+  declaration to the check's mode (safe, partial, unsafe). Every begin, set
+  replay and publication computes it from the input. A lookup answers with a
+  relaxed slot only when the mode allows its class (`lf-mode-sees?`);
+  otherwise it is rejected with Lean's reason (`lf-diag-uses-unsafe`,
+  `-uses-partial`). Whether a name is *taken* does not depend on the mode.
+- **Mark.** The check ends *ok*; only the publisher writes the slot, from the
+  input's safety: outcome *rejected*, with `lf-slot-relaxed` unsafe or
+  partial. So a reader that knows nothing of it under-reports.
+  `lf-env-relaxed ( d -- class )` asks.
+- **Re-check part 6** computes the mode again and refuses a safe claim whose
+  dependencies, or whose recorded lookups, name a relaxed slot.
+
+Tests: `tests/core/relaxed.py` (26 case files, pinned Lean's verdicts and
+reasons), `tests/core/check-mutual.fs` and `tests/core/session-relaxed.fs`.
+
 ### Inductive blocks (plan task 5.2.1a)
 
 A member of an inductive block is checked with its whole block by

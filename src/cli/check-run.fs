@@ -141,6 +141,7 @@ require ../core/diagnostics.fs
 require ../kernel/environment.fs
 require ../kernel/env-publish.fs
 require ../kernel/check-declaration.fs
+require ../kernel/check-mutual.fs
 require ../kernel/env-schedule.fs
 require ../import/stage.fs
 require ../import/feed.fs

@@ -59,8 +59,8 @@ reason = "a set's replay accepts a lookup answer other than the recorded one"
 [[fault]]
 id = "session-refused-slot-admitted"
 file = "src/kernel/env-session.fs"
-old = '''if lf-env lf-env-slot lf-slot-accepted? else drop false then ;'''
-new = '''if lf-env lf-env-slot lf-slot-final? else drop false then ;'''
+old = '''  lf-env lf-env-slot dup lf-slot-accepted? swap lf-slot-relaxed? or ;'''
+new = '''  lf-env lf-env-slot lf-slot-final? ;'''
 test = "$GFORTH tests/core/env-session.fs"
 reason = "a rejected session slot may join a set"
 

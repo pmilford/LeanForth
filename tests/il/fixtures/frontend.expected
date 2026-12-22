@@ -103,6 +103,21 @@ want "<input>:2:0: error: (kernel) arg #1 of 'Bad.mk' has a non positive occurre
 case frontend	46
 seeds init std lean tests/il/fixtures/frontend.seed
 want "<input>:7:30: error: Type mismatch\n  N\nhas type\n  Type\nof sort `Type 1` but is expected to have type\n  Prop\nof sort `Type`\n@R.rec : ∀ {motive : (a : N) → R a → Prop}, (∀ (n : N), motive n ⋯) → ∀ {a : N} (t : R a), motive a t\n<input>:9:8: error(lean.unknownIdentifier): Unknown identifier `toN`\n\"failed\""
+case frontend	47
+seeds init std lean tests/il/fixtures/frontend.seed
+want "<input>:3:0: warning: Definition `u` is a proposition; use `theorem` instead of `def`\n\nNote: This linter can be disabled with `set_option linter.defProp false`\n<input>:4:0: warning: Definition `v` is a proposition; use `theorem` instead of `def`\n\nNote: This linter can be disabled with `set_option linter.defProp false`\nv : P\nt : P\n\"ok\""
+case frontend	48
+seeds init std lean tests/il/fixtures/frontend.seed
+want "<input>:3:0: warning: Definition `a` is a proposition; use `theorem` instead of `def`\n\nNote: This linter can be disabled with `set_option linter.defProp false`\n<input>:3:0: warning: Definition `b` is a proposition; use `theorem` instead of `def`\n\nNote: This linter can be disabled with `set_option linter.defProp false`\na : P\nb : P\n\"ok\""
+case frontend	49
+seeds init std lean tests/il/fixtures/frontend.seed
+want "<input>:3:0: warning: Definition `u` is a proposition; use `theorem` instead of `def`\n\nNote: This linter can be disabled with `set_option linter.defProp false`\n<input>:4:8: error: (kernel) invalid declaration, it uses unsafe declaration 'u'\nt : P\n\"failed\""
+case frontend	50
+seeds init std lean tests/il/fixtures/frontend.seed
+want "<input>:3:0: warning: Definition `u` is a proposition; use `theorem` instead of `def`\n\nNote: This linter can be disabled with `set_option linter.defProp false`\n<input>:4:4: error: (kernel) invalid declaration, it uses unsafe declaration 'u'\nd : P\n\"failed\""
+case frontend	51
+seeds init std lean tests/il/fixtures/frontend.seed
+want "<input>:4:7: error: (kernel) invalid declaration, it uses unsafe declaration 'ua'\no : P\n\"failed\""
 case frontendImports	2
 seeds init std lean tests/il/fixtures/frontend.seed
 want "Nat : Type\n\"ok\""

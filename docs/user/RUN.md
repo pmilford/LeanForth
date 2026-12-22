@@ -152,30 +152,14 @@ standard error: `uncaught exception: (interpreter) IR of declaration 'NAME' not 
   (`--lean-path`), and compares the counts (modules, constants, each extension's entries)
   with `lean --run`'s: on 2026-12-19, 3 of 3 agree (Init: 653 modules, 65,972 constants,
   407,664 entries of 114 extensions), in 60 s at two runs at a time.
-- `make test-il-frontend SEED=DIR` runs Lean's front end (`Lean.Elab.runFrontend`) on 40
-  inputs against `lean --run`: 28 with `prelude` (axioms, definitions, theorems, opaque
-  constants and examples, each checked by LeanForth's kernel, slice 4a), and 12 that
-  `import Init`. On 2026-12-19, 35 agree (the 28, and `#check Type`, `#check Nat`, `#check
-  Nat.add_comm`, `#check (by simp : 2 + 2 = 4)`, `#check` of a lambda and of a proposition,
-  `#print Nat.add`, `#reduce 2 + 2`); 5 differ from Lean's output as
-  `tests/il/fixtures/frontend.differences` lists, never counted as agreeing. With `import
-  Init`, a declaration whose terms name an imported constant is refused by LeanForth's kernel,
-  failing closed: the imported constants are read from pinned Lean's module files, and `run`
-  does not hold them as checked (`check --olean` checks them, separately). So `theorem two : 2 + 2 = 4 := rfl`
-  prints `<input>:1:8: error: (kernel) LeanForth: the constant 'Eq' was not checked by
-  LeanForth's kernel` where Lean prints nothing, and `example : 2 + 2 = 4 := by decide` the
-  same at 1:0; `#eval 2 + 2` prints `<input>:1:0: error: (kernel) LeanForth: unsafe
-  declarations are not supported yet: '_private.Frontend.0._eval'` where Lean prints `4`
-  (`#eval` adds an unsafe definition, which LeanForth's kernel does not take yet), and a
-  `def f` with `#eval f 2` both errors where Lean prints `3`, so `#eval` of a session
-  definition stops at the kernel, before its compilation. When the kernel refuses a theorem
-  or a definition, Lean's `addDecl` adds it again as an axiom of the same type
-  (`addAsAxiom`), and when that fails too as one of type `sorryAx Prop true`: LeanForth's kernel checks
-  each such axiom like any declaration, so it refuses both when their types name an imported
-  constant, and takes the first when its type is in view (input 41: `theorem t : P := (fun (_
-  : Nat) => p) 0` is refused for `Nat`, then `t : P` is taken as an axiom and `theorem u : P
-  := t` is checked against it, as Lean's code does). Each run still exits 0 and prints
-  `"failed"`, Lean's `runFrontend` answer for a file with errors.
+- `make test-il-frontend SEED=DIR` runs Lean's front end (`Lean.Elab.runFrontend`) on 52
+  inputs against `lean --run`: 40 with `prelude` (axioms, definitions, theorems, opaque
+  constants, examples, inductive types, `unsafe` definitions, and wrong ones), and 12 that `import Init`
+  (`#check`, `#eval`, `#print`, `#reduce`, `simp`, `decide`, a theorem, a definition). Each declaration is
+  checked by LeanForth's kernel, with the imported constants it uses. What differs from Lean
+  is listed in `tests/il/fixtures/frontend.differences` and never counted as agreeing: input 46,
+  an inductive type with `@&` in an index, is refused here and accepted by Lean. An input with errors
+  prints `"failed"`, Lean's `runFrontend` answer, and exits 0.
 
 ## Files that import Mathlib
 

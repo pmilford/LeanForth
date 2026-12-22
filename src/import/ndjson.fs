@@ -188,6 +188,7 @@ dup constant /decl-head
   field: decl-height               \ def with regular hints: the height
   field: decl-safety               \ def: 0 safe, 1 unsafe, 2 partial
   field: decl-quot-kind            \ quot: 0 type, 1 ctor, 2 lift, 3 ind
+  field: decl-group                \ def, axiom, opaque: 0 none, 1 alone, 2 more, 3 last
 layout-fits
 /record-head                       \ inductive block: three lists of objects
   field: block-types field: block-ctors field: block-recursors
@@ -518,12 +519,18 @@ end-shape
   0 nd-choice type  1 nd-choice ctor  2 nd-choice lift  3 nd-choice ind
 end-shape
 0 0 shape: hint-words  0 nd-choice opaque  1 nd-choice abbrev  end-shape
+\ LeanForth's own writers only (ADR 0023 R11; lean4export has no such key):
+\ the declaration asks for Lean's relaxed check, given alone, or as a
+\ member of a mutual group with more to come or its last.
+0 0 shape: groups  1 nd-choice alone  2 nd-choice more  3 nd-choice last  end-shape
 : binder-of ( value export -- code outcome ) binder-infos choice-of ;
 : safety-of ( value export -- code outcome ) safeties choice-of ;
 : quot-kind-of ( value export -- code outcome ) quot-kinds choice-of ;
 : hint-of ( value export -- code outcome ) hint-words choice-of ;
+: group-of ( value export -- code outcome ) groups choice-of ;
 ' binder-of slot-check: v-binder  ' safety-of slot-check: v-safety
 ' quot-kind-of slot-check: v-quot-kind  ' hint-of slot-check: v-hint-word
+' group-of slot-check: v-group
 \ Two level references into slot and the cell after it.
 : pair? ( value export -- flag )
   export-json json-array swap json-items-of if 2 = else false then ;
@@ -693,6 +700,7 @@ end-shape
   0 decl-params ' v-names nd-member levelParams
   0 decl-type ' v-expr nd-member type
   0 decl-unsafe ' v-bool nd-member isUnsafe
+  0 decl-group ' v-group nd-default group
 end-shape
 0 export-record 0 shape: def-shape
   0 decl-name ' v-name+ nd-member name
@@ -701,6 +709,7 @@ end-shape
   0 decl-value ' v-expr nd-member value
   0 decl-hints ' v-hints nd-member hints
   0 decl-safety ' v-safety nd-member safety
+  0 decl-group ' v-group nd-default group
   0 decl-all ' v-names nd-member all
 end-shape
 0 export-record 0 shape: thm-shape
@@ -716,6 +725,7 @@ end-shape
   0 decl-type ' v-expr nd-member type
   0 decl-value ' v-expr nd-member value
   0 decl-unsafe ' v-bool nd-default isUnsafe   \ older exporters omit it (Parse.lean:300)
+  0 decl-group ' v-group nd-default group
   0 decl-all ' v-names nd-member all
 end-shape
 0 export-record 0 shape: quot-shape

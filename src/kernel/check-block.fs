@@ -150,7 +150,7 @@ end-structure
     dup i lf-ind-name-at lf-name-same? if drop i lf-ind-member true unloop exit then
   loop drop false ;
 : lf-blk-local ( name -- decl true | false )
-  lf-blk-own? 0= if drop false exit then
+  lf-blk-own? 0= if lf-env-own exit then
   dup lf-ind-which-name dup 0< 0= if nip lf-ind-type-at true exit then drop
   lf-blk-keys? if lf-blk-member-named else drop false then ;
 ' lf-blk-local is lf-envsig-local
@@ -549,9 +549,8 @@ end-structure
   ['] lf-blk-aux-fresh ok-and ['] lf-blk-keys ok-and ;
 
 \ ---------------------------------------------------------------------------
-\ Step 13, B3. Name lists equal name by name.
-: lf-blk-names= ( items n items' n' -- flag ) lf-ind-names= ;
-: lf-blk-params= ( decl -- flag ) lf-idecl-params@ lf-ind-lparams lf-blk-names= ;
+\ Step 13, B3.
+: lf-blk-params= ( decl -- flag ) lf-idecl-params@ lf-ind-lparams lf-names-same? ;
 \ B3's comparisons of numbers and names: tables of tests ( x -- differs? ),
 \ each with the number of the field it compares (its place in Lean's
 \ structure, as the diagnostic gives it), run in order; the first field
@@ -594,14 +593,14 @@ here lf-b3-ctor - 2 cells / constant lf-b3-ctor#
 \ lf-blk-type@ meanwhile.
 : lf-blk-rec-lparams= ( decl -- flag )
   lf-idecl-params@ lf-ind-state lf-ind-elim-name @ ?dup 0=
-  if lf-ind-lparams lf-blk-names= exit then
+  if lf-ind-lparams lf-names-same? exit then
   >r dup 0= if 2drop r> drop false exit then
   over @ r> lf-name-same? 0= if 2drop false exit then
-  1- swap cell+ swap lf-ind-lparams lf-blk-names= ;
+  1- swap cell+ swap lf-ind-lparams lf-names-same? ;
 \ A recursor's fields 4 all (the block's types), 5 numParams, 6
 \ numIndices, 7 numMotives (one per type) and 8 numMinors (one per
 \ constructor of the block) (its data).
-: lf-b3-all? ( data -- flag ) lf-irc-all@ lf-ind-all lf-blk-names= 0= ;
+: lf-b3-all? ( data -- flag ) lf-irc-all@ lf-ind-all lf-names-same? 0= ;
 : lf-b3-rec-params? ( data -- flag ) lf-irc-params lf-more-field lf-ind-nparams <> ;
 : lf-b3-indices? ( data -- flag )
   lf-irc-indices lf-more-field lf-blk-type@ lf-ind-n <> ;

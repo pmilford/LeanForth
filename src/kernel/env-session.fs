@@ -41,9 +41,15 @@
 \ refused cases -- one constant per name (SMap.lean:36-41), a declared
 \ name refused (containsOnBranch, AddDecl.lean:135), branches meeting
 \ only by a re-check (replayKernel, Environment.lean:2594-2615) -- so a
-\ set is refused, never repaired. A set admits only accepted slots;
-\ rejected and abandoned slots stay in the log, final, outside every
-\ later set.
+\ set is refused, never repaired. A set admits only accepted slots and
+\ relaxed ones (below); rejected and abandoned slots stay in the log,
+\ final, outside every later set.
+\
+\ Relaxed slots (ADR 0023): an unsafe or partial declaration that passed
+\ Lean's relaxed check may be in a set, its group whole (rule (i)-(iii) as
+\ for any slot, a group counting as one like a block; rule (iv) asked in
+\ the group's own mode, lf-env-replaying). Its outcome stays rejected, and
+\ a safe check that names it is refused by the environment's lookup.
 \
 \ Asking only what is new. kss-set is given an admitted set the new one
 \ grew from (the last library set for the next, the last set of the
@@ -94,12 +100,17 @@
 \     leaves the session exactly
 \     as before, n 0; a check that threw breaks the session at once: its
 \     slot is invalid, and so is every later step and set.
+\     A step that passed Lean's relaxed check ends rejected here, never ok:
+\     a caller that asks no further reports a refusal, not an acceptance.
 \     A name no step or base ever declared refuses the step (invalid, no
 \     slot: stage.fs's unknown constant); one a step of another branch
 \     declared is seen as missing by the check: rejected, a slot.
+\   kss-relaxed? ( first n -- flag ) whether the n slots of a step,
+\     one at least, all passed the relaxed check. They prove nothing;
+\     what later steps may name them is their set's and their mode's rule.
 \ What a caller must know (ADR 0012 Amendment 3, Limits):
-\   - Rejected is not always "wrong". A set holds accepted slots only, so
-\     a step that uses a declaration found unsupported or unknown misses
+\   - Rejected is not always "wrong". A set holds accepted and relaxed slots
+\     only, so a step that uses a declaration found unsupported or unknown misses
 \     it and is rejected, where a run of the whole file answers
 \     unsupported or unknown. The caller remembers which of its
 \     declarations were not accepted, and reports a step that uses one
@@ -225,9 +236,11 @@ end-structure
   /kss-set allocate0 if drop 0 outcome-full exit then
   kss-set-fields kss-set-bits dup ok? 0= if swap free drop 0 swap then ;
 : kss-bit ( d vset -- i addr ) tuck lf-vset-base @ - swap lf-vset-bits @ ;
-\ A slot may join a set once: a session slot, accepted.
+\ A slot may join a set once: a session slot, accepted or relaxed (ADR
+\ 0023 R10: what a check of the set may use of it, its mode says).
 : kss-slot-ok? ( d -- flag )
-  dup kss-session-slot? if lf-env lf-env-slot lf-slot-accepted? else drop false then ;
+  dup kss-session-slot? 0= if drop false exit then
+  lf-env lf-env-slot dup lf-slot-accepted? swap lf-slot-relaxed? or ;
 : kss-join ( d vset -- flag )
   over kss-slot-ok? 0= if 2drop false exit then
   kss-bit 2dup bit@ if 2drop false exit then bit-on true ;
@@ -348,3 +361,7 @@ end-structure
   dup kss-add-ok? 0= if 2drop -1 0 outcome-invalid exit then
   lf-input-count >r swap kss-stepped ok-then? 0= if r> 0 rot exit then
   r> kss-span kss-span-outcome ;
+\ Whether every one of the n slots from first is relaxed.
+: kss-nth-relaxed? ( first k -- first flag ) over + lf-env lf-env-slot lf-slot-relaxed? ;
+: kss-relaxed? ( first n -- flag )
+  dup 0= if nip exit then ['] kss-nth-relaxed? all? nip ;

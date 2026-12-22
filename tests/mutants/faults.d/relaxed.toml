@@ -1,0 +1,811 @@
+# Planted faults of Lean's relaxed mode for unsafe and partial declarations (ADR 0023; plan 8.2.1h):
+# the mode table, the names a relaxed declaration holds, the publisher's own tests, the mark,
+# the two phases of a group's check, the group record, and what the reports say.
+
+[[fault]]
+id = "relaxed-mode-safe-sees-partial"
+file = "src/kernel/environment.fs"
+old = '''if 2drop true else = then ;'''
+new = '''if 2drop true else over lf-safety-partial = -rot = or then ;'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "the mode table lets a safe check use a partial declaration"
+
+[[fault]]
+id = "relaxed-mode-safe-sees-unsafe"
+file = "src/kernel/environment.fs"
+old = '''  dup lf-safety-unsafe = if 2drop true else = then ;'''
+new = '''  dup lf-safety-unsafe = over lf-safety-safe = or if 2drop true else = then ;'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "the mode table lets a safe check use every relaxed declaration"
+
+[[fault]]
+id = "relaxed-mode-lone-partial"
+file = "src/kernel/environment.fs"
+old = '''if lf-idecl-safety @ else lf-lone-mode then ;'''
+new = '''if lf-idecl-safety @ else lf-idecl-safety @ then ;'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "a partial definition, opaque or axiom given alone is checked in its class's mode"
+
+[[fault]]
+id = "relaxed-name-taken-relaxed-free"
+file = "src/kernel/environment.fs"
+old = '''  2dup lf-env-unhidden ok-then2? 0= if exit then
+'''
+new = ''''''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "a relaxed declaration does not hold its name"
+
+[[fault]]
+id = "relaxed-publisher-mode-off"
+file = "src/kernel/env-publish.fs"
+old = '''  lf-cand-looked@ ['] lf-look-allowed? all? and ;'''
+new = '''  lf-cand-looked@ ['] lf-look-allowed? all? and drop true ;'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "the publisher does not ask the mode again"
+
+[[fault]]
+id = "relaxed-publisher-lookups-unread"
+file = "src/kernel/env-publish.fs"
+old = '''  lf-cand-looked@ ['] lf-look-allowed? all? and ;'''
+new = '''  ;'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "a relaxed slot reached by a lookup alone passes the publisher"
+
+[[fault]]
+id = "relaxed-publisher-relaxed-name-free"
+file = "src/kernel/env-publish.fs"
+old = '''  over lf-slot-relaxed? or
+'''
+new = ''''''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "the publisher takes a relaxed holder of a name for a rejected one"
+
+[[fault]]
+id = "relaxed-publisher-half-group"
+file = "src/kernel/env-publish.fs"
+old = '''  swap lf-grp-members lf-more-field lf-cand-span@ = and ;'''
+new = '''  swap drop ;'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "half a group is published"
+
+[[fault]]
+id = "relaxed-publisher-twin-members"
+file = "src/kernel/env-publish.fs"
+old = '''over lf-grp-params? and swap lf-grp-new? and ;'''
+new = '''over lf-grp-params? and nip ;'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "a group with one name twice is published"
+
+[[fault]]
+id = "relaxed-publisher-group-kind"
+file = "src/kernel/env-publish.fs"
+old = '''  swap lf-idecl-kind @ dup lf-kind-definition = if 2drop true exit then
+'''
+new = '''  2drop true exit
+'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "a theorem in a group is published"
+
+[[fault]]
+id = "relaxed-accepted"
+file = "src/kernel/env-publish.fs"
+old = ''': lf-class-outcome ( outcome class -- outcome' ) if drop outcome-rejected then ;'''
+new = ''': lf-class-outcome ( outcome class -- outcome' ) drop ;'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "a relaxed declaration's slot is stored accepted"
+
+[[fault]]
+id = "relaxed-mark-first-only"
+file = "src/kernel/env-publish.fs"
+old = '''    dup dup i lf-member-class 3 pick'''
+new = '''    dup dup 0 lf-member-class i 0= and 3 pick'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "only the first member is marked relaxed; the others are rejected unmarked"
+
+[[fault]]
+id = "relaxed-mark-on-failure"
+file = "src/kernel/env-publish.fs"
+old = '''  swap ok? if lf-span-decl'''
+new = '''  swap drop true if lf-span-decl'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "a check that failed or was stopped is marked relaxed"
+
+[[fault]]
+id = "relaxed-own-names-early"
+file = "src/kernel/check-mutual.fs"
+old = '''  lf-mut# ['] lf-mut-head ok-each dup ok?'''
+new = '''  lf-mut# lf-env-shown! lf-mut# ['] lf-mut-head ok-each dup ok?'''
+test = "python3 tests/core/relaxed.py"
+reason = "a member's type sees the group's names"
+
+[[fault]]
+id = "relaxed-own-names-never"
+file = "src/kernel/check-mutual.fs"
+old = '''  lf-mut# lf-env-shown! lf-mut# ['] lf-mut-body'''
+new = '''  lf-mut# ['] lf-mut-body'''
+test = "python3 tests/core/relaxed.py"
+reason = "a value does not see the group's names"
+
+[[fault]]
+id = "relaxed-lone-partial-two-phase"
+file = "src/kernel/check-mutual.fs"
+old = '''  swap lf-idecl-safety @ lf-safety-unsafe = and or ;'''
+new = '''  swap lf-idecl-safety @ lf-safety-safe <> and or ;'''
+test = "python3 tests/core/relaxed.py"
+reason = "a partial definition given alone sees its own name"
+
+[[fault]]
+id = "relaxed-value-unchecked"
+file = "src/kernel/check-mutual.fs"
+old = '''  lf-mut-member lf-check-steps# lf-mut-value-step - [']'''
+new = '''  lf-mut-member lf-check-steps# lf-mut-value-step - 1- [']'''
+test = "python3 tests/core/relaxed.py"
+reason = "a relaxed value's type is not compared with the declared one"
+
+[[fault]]
+id = "relaxed-rules-off"
+file = "src/kernel/check-mutual.fs"
+old = '''  dup lf-mut-member lf-mut-mutual? if lf-mut-ruled else drop outcome-ok then'''
+new = '''  dup lf-mut-member drop outcome-ok'''
+test = "python3 tests/core/relaxed.py"
+reason = "add_mutual's rules are not asked"
+
+[[fault]]
+id = "relaxed-group-unsound"
+file = "src/kernel/check-mutual.fs"
+old = '''  lf-mut-spans? 0= if false exit then'''
+new = ''''''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "a group reaching past the input is not refused at once"
+
+[[fault]]
+id = "relaxed-own-delta-off"
+file = "src/kernel/whnf.fs"
+old = '''  dup lf-const-name lf-envsig-local-def if lf-whnf-decl-delta exit then
+'''
+new = ''''''
+test = "python3 tests/core/relaxed.py"
+reason = "a group's member does not unfold in the values"
+
+[[fault]]
+id = "relaxed-slot-mode-any"
+file = "src/kernel/environment.fs"
+old = '''  dup lf-slot-relaxed? if lf-env-mode@ lf-slot-allowed? exit then'''
+new = '''  dup lf-slot-relaxed? if drop true exit then'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "a slot is usable in every mode"
+
+[[fault]]
+id = "relaxed-bar-unnamed"
+file = "src/kernel/environment.fs"
+old = '''  drop 2dup lf-env-hidden dup 0< 0= if nip lf-env-barred exit then drop'''
+new = '''  drop'''
+test = "python3 tests/core/relaxed.py"
+reason = "a barred declaration is called an unknown constant, not Lean's reason"
+
+[[fault]]
+id = "relaxed-group-broken-off"
+file = "src/import/feed.fs"
+old = '''group-last = if nip swap - 1+ else 2drop drop 0 then ;'''
+new = '''group-last drop if nip swap - 1+ else 2drop drop 0 then ;'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "a group broken off is read as whole"
+
+[[fault]]
+id = "relaxed-tally-relaxed"
+file = "src/cli/tally.fs"
+old = '''  dup lf-env-relaxed if drop relaxed exit then
+'''
+new = ''''''
+test = "python3 tests/core/relaxed.py --reports"
+reason = "the reports call a relaxed declaration rejected"
+
+[[fault]]
+id = "relaxed-text-relaxed-accepted"
+file = "src/core/input.fs"
+old = '''s" relaxed (partial); proves nothing" ;'''
+new = '''s" relaxed (partial)" ;'''
+test = "python3 tests/core/relaxed.py --reports"
+reason = "the text does not say that a relaxed declaration proves nothing"
+
+[[fault]]
+id = "relaxed-snapshot-takes-group"
+file = "src/kernel/env-snapshot.fs"
+old = '''lf-input-decl lf-idecl-group 0= ;'''
+new = '''lf-input-decl drop true ;'''
+test = "python3 tests/core/relaxed.py --reports"
+reason = "a snapshot is written of a relaxed group"
+
+[[fault]]
+id = "relaxed-record-takes-group"
+file = "src/import/checker-input.fs"
+old = '''dup decl-group @ if cin-relaxed else cin-add then ;'''
+new = '''cin-add ;'''
+test = "python3 tests/core/relaxed.py --reports"
+reason = "a run record's reader drops the group mark"
+[[fault]]
+id = "relaxed-session-set-refuses"
+file = "src/kernel/env-session.fs"
+old = '''lf-slot-accepted? swap lf-slot-relaxed? or ;'''
+new = '''lf-slot-accepted? nip ;'''
+test = "$GFORTH tests/core/session-relaxed.fs"
+reason = "a session's set never holds a relaxed slot"
+
+[[fault]]
+id = "relaxed-session-half-group"
+file = "src/kernel/env-session.fs"
+old = '''  2dup kss-block-in? if kss-same else'''
+new = '''  2dup 2drop true if kss-same else'''
+test = "$GFORTH tests/core/session-relaxed.fs"
+reason = "a set may hold half a group"
+
+[[fault]]
+id = "relaxed-session-rejected-relaxed"
+file = "src/kernel/env-session.fs"
+old = '''  dup 0= if nip exit then ['] kss-nth-relaxed? all? nip ;'''
+new = '''  2drop true ;'''
+test = "$GFORTH tests/core/session-relaxed.fs"
+reason = "every step that is not accepted is called relaxed"
+
+[[fault]]
+id = "relaxed-session-ok"
+file = "src/kernel/env-session.fs"
+old = '''  r> kss-span kss-span-outcome ;'''
+new = '''  r> kss-span kss-span-outcome >r 2dup dup if ['] kss-nth-outcome drop over lf-env lf-env-slot lf-slot-relaxed? else false then nip nip if r> drop outcome-ok else r> then ;'''
+test = "$GFORTH tests/core/session-relaxed.fs"
+reason = "a relaxed step ends ok"
+
+[[fault]]
+id = "relaxed-replay-safe-mode"
+file = "src/kernel/environment.fs"
+old = '''  lf-env-cand lf-cand-set ! dup lf-env-mode-of! lf-env'''
+new = '''  lf-env-cand lf-cand-set ! lf-env'''
+test = "$GFORTH tests/core/session-relaxed.fs"
+reason = "a set's rule (iv) asks a relaxed slot's lookups again as a safe check's"
+
+[[fault]]
+id = "relaxed-first-of-group"
+file = "src/kernel/env-publish.fs"
+old = '''  dup lf-input-decl lf-idecl-header ?dup if nip lf-hdr-first lf-more-field then ;'''
+new = '''  dup lf-input-decl lf-idecl-group if exit then dup lf-input-decl lf-idecl-header ?dup if nip lf-hdr-first lf-more-field then ;'''
+test = "$GFORTH tests/core/session-relaxed.fs"
+reason = "a group's members are each their own first, so that a set may hold half a group"
+
+[[fault]]
+id = "relaxed-bridge-relaxed-ok"
+file = "src/bridge/session.fs"
+old = '''  n as-written? if outcome exit then'''
+new = '''  n as-written? if outcome-ok exit then'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "the bridge's run calls a relaxed declaration accepted"
+
+[[fault]]
+id = "relaxed-bridge-relaxed-unsaid"
+file = "src/bridge/session.fs"
+old = '''if kss-relaxed? dup ks ks-relaxed ! else'''
+new = '''if kss-relaxed? else'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a relaxed declaration is refused though it passed"
+
+[[fault]]
+id = "relaxed-bridge-mark-forgotten"
+file = "src/bridge/session.fs"
+old = '''['] ks-mark bx-marks! '''
+new = ''''''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a declaration is written without its group mark"
+
+[[fault]]
+id = "relaxed-bridge-stale-relaxed"
+file = "src/bridge/add-decl.fs"
+old = '''( kenv decl fuel -- )
+  ks-unjudged'''
+new = '''( kenv decl fuel -- )'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "after a refusal ks-relaxed? answers for the declaration before"
+
+[[fault]]
+id = "relaxed-bridge-group-unmarked"
+file = "src/bridge/export.fs"
+old = ''': member-mark ( last? -- mark ) if 3 else 2 then ;'''
+new = ''': member-mark ( last? -- mark ) drop 1 ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "mutual definitions are written as if each were given alone"
+
+[[fault]]
+id = "relaxed-bridge-own-early"
+file = "src/bridge/add-decl.fs"
+old = '''  dup member-heads ?dup if nip exit then
+  dup vals-names own-names!'''
+new = '''  dup vals-names own-names! dup member-heads ?dup if nip exit then
+ '''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a type may name a definition of its own mutual declaration"
+
+[[fault]]
+id = "relaxed-bridge-bar-off"
+file = "src/bridge/add-decl.fs"
+old = '''  over swap bar-exc ?dup if nip exit then given-exc ;'''
+new = '''  drop given-exc ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a constant the mode bars is not refused with Lean's reason"
+
+[[fault]]
+id = "relaxed-bridge-lone-partial-own"
+file = "src/bridge/add-decl.fs"
+old = ''': own-shown? ( kind -- flag ) kind-defn = mode 0= and ;'''
+new = ''': own-shown? ( kind -- flag ) kind-defn = ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a definition checked as safe is audited as if its own name were known"
+
+[[fault]]
+id = "relaxed-reexport-drops-group"
+file = "src/import/ndjson-emit.fs"
+old = '''  dup decl-group @ if dup decl-group group-texts'''
+new = '''  false if dup decl-group group-texts'''
+test = "python3 tests/core/test_ndjson_emit.py Exports.test_every_export_comes_back_byte_for_byte_and_reads_back"
+reason = "reexport drops the mark of a relaxed declaration without a word"
+
+[[fault]]
+id = "relaxed-reexport-group-swapped"
+file = "src/import/ndjson-emit.fs"
+old = '''s" more" counted,  s" last" counted,'''
+new = '''s" last" counted,  s" more" counted,'''
+test = "python3 tests/core/test_ndjson_emit.py Exports.test_every_export_comes_back_byte_for_byte_and_reads_back"
+reason = "reexport writes a group's end as a member with more to come"
+
+[[fault]]
+id = "relaxed-names-any-order"
+file = "src/bridge/session.fs"
+old = '''if drop cinfos# ['] own-name? all? then ;'''
+new = '''if drop true then ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a step that staged other names than the declaration's is taken as its verdict"
+
+[[fault]]
+id = "relaxed-params-unread"
+file = "src/bridge/add-decl.fs"
+old = '''  val-params swap hd val-params same-names? if 0 else'''
+new = '''  val-params swap hd val-params same-names? drop true if 0 else'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "members of different universe parameters lose Lean's reason"
+
+[[fault]]
+id = "relaxed-printed-accepted"
+file = "src/core/input.fs"
+old = '''s" relaxed (unsafe); proves nothing" exit then'''
+new = '''s" accepted (unsafe); proves nothing" exit then'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "the printed line calls a relaxed declaration accepted"
+
+[[fault]]
+id = "relaxed-cin-takes-group"
+file = "src/import/checker-input.fs"
+old = '''dup decl-group @ if cin-relaxed else cin-add then ;'''
+new = '''cin-add ;'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "the input that has no place for groups takes a member as a plain declaration"
+
+[[fault]]
+id = "relaxed-group-in-block"
+file = "src/import/feed.fs"
+old = '''2dup feed-group-size over feed-members @ if drop 0 then'''
+new = '''2dup feed-group-size'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "a group may begin inside an inductive block"
+
+[[fault]]
+id = "relaxed-publisher-safe-group"
+file = "src/kernel/env-publish.fs"
+old = '''over lf-idecl-safety @ lf-safety-safe <> and
+'''
+new = ''''''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "a group of safe declarations is accepted by the publisher (review M1)"
+
+[[fault]]
+id = "relaxed-publisher-other-block"
+file = "src/kernel/env-publish.fs"
+old = '''dup lf-idecl-block @ 0 lf-span-decl lf-idecl-block @ =
+  over lf-idecl-safety @ lf-safety-safe <> and'''
+new = '''dup lf-idecl-safety @ lf-safety-safe <>'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "a member of another group, or of none, is published with this one"
+
+[[fault]]
+id = "relaxed-publisher-group-valueless"
+file = "src/kernel/env-publish.fs"
+old = '''over lf-group-mutual lf-group-kind? and swap lf-recheck-value? and ;'''
+new = '''over lf-group-mutual lf-group-kind? and nip ;'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "a group's member without a value is published"
+
+[[fault]]
+id = "relaxed-publisher-group-first"
+file = "src/kernel/env-publish.fs"
+old = '''dup lf-hdr-first lf-more-field lf-env-limit =
+  swap lf-grp-members lf-more-field lf-cand-span@ = and ;'''
+new = '''lf-grp-members lf-more-field lf-cand-span@ = ;'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "a group is published from a member that is not its first"
+
+[[fault]]
+id = "relaxed-publisher-group-mixed"
+file = "src/kernel/env-publish.fs"
+old = '''dup lf-grp-safety? over lf-grp-params? and swap lf-grp-new? and ;'''
+new = '''dup lf-grp-params? swap lf-grp-new? and ;'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "unsafe and partial members are published as one group"
+
+[[fault]]
+id = "relaxed-publisher-group-params"
+file = "src/kernel/env-publish.fs"
+old = '''dup lf-grp-safety? over lf-grp-params? and swap lf-grp-new? and ;'''
+new = '''dup lf-grp-safety? swap lf-grp-new? and ;'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "members of other universe parameters are published as one group"
+
+[[fault]]
+id = "relaxed-publisher-group-added"
+file = "src/kernel/env-publish.fs"
+old = '''nip lf-recheck-group? lf-cand-added? 0= and exit then'''
+new = '''nip lf-recheck-group? exit then'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "a group is recorded that its check said was rejected by B3"
+
+[[fault]]
+id = "relaxed-publisher-lone-unsafe"
+file = "src/kernel/env-publish.fs"
+old = '''over lf-idecl-safety @ lf-safety-safe = and swap lf-recheck-value? and ;'''
+new = '''swap lf-recheck-value? and ;'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "an unsafe declaration without a group record is published"
+
+[[fault]]
+id = "relaxed-publisher-block-unsafe"
+file = "src/kernel/env-publish.fs"
+old = '''dup lf-idecl-kind @ lf-block-kind? over lf-idecl-safety @ lf-safety-safe = and'''
+new = '''dup lf-idecl-kind @ lf-block-kind?'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "an unsafe inductive type is published"
+
+[[fault]]
+id = "relaxed-publisher-mode-unequal"
+file = "src/kernel/env-publish.fs"
+old = '''lf-env-limit lf-input-decl lf-decl-mode lf-env-mode@ =
+'''
+new = '''true
+'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "the mode the check ran in is not compared with the input's"
+
+[[fault]]
+id = "relaxed-publisher-aside-find"
+file = "src/kernel/env-publish.fs"
+old = '''lf-look-kind dup lf-look-find = swap lf-look-seek = or ;'''
+new = '''lf-look-kind lf-look-find = ;'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "what lf-env-find answered with is not read again (review L1)"
+
+[[fault]]
+id = "relaxed-publisher-aside-lookup"
+file = "src/kernel/env-publish.fs"
+old = '''lf-look-kind dup lf-look-find = swap lf-look-seek = or ;'''
+new = '''lf-look-kind lf-look-seek = ;'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "what the check's main lookup answered with is not read again"
+
+[[fault]]
+id = "relaxed-publisher-group-off"
+file = "src/kernel/env-publish.fs"
+old = '''dup lf-idecl-group ?dup if nip lf-recheck-group? lf-cand-added? 0= and exit then'''
+new = '''dup lf-idecl-group if drop true exit then'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "nothing of a group is tested by the publisher"
+
+[[fault]]
+id = "relaxed-publisher-returned-ok"
+file = "src/kernel/env-publish.fs"
+old = '''dup 0 lf-member-class lf-class-outcome ;'''
+new = ''';'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "the publisher's answer for a relaxed declaration is ok, though its slot is not"
+
+[[fault]]
+id = "relaxed-group-other-block"
+file = "src/kernel/check-mutual.fs"
+old = '''lf-mut# ['] lf-mut-here? all? lf-mut#'''
+new = '''lf-mut#'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "the check takes declarations of another group as members"
+
+[[fault]]
+id = "relaxed-group-kind-any"
+file = "src/kernel/check-mutual.fs"
+old = '''lf-mut# ['] lf-mut-kind? all? and
+'''
+new = '''
+'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "the check takes members of a kind no group has"
+
+[[fault]]
+id = "relaxed-group-first-any"
+file = "src/kernel/check-mutual.fs"
+old = '''lf-mut-header lf-hdr-first lf-more-field lf-env-limit =
+'''
+new = '''true
+'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "the check begins at a member that is not the group's first"
+
+[[fault]]
+id = "relaxed-group-lone-many"
+file = "src/kernel/check-mutual.fs"
+old = '''lf-mut# 1 = 0 lf-span-decl lf-idecl-safety @ lf-safety-safe <> and ;'''
+new = '''0 lf-span-decl lf-idecl-safety @ lf-safety-safe <> ;'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "several declarations given alone are checked as one"
+
+[[fault]]
+id = "relaxed-group-lone-safe"
+file = "src/kernel/check-mutual.fs"
+old = '''lf-mut# 1 = 0 lf-span-decl lf-idecl-safety @ lf-safety-safe <> and ;'''
+new = '''lf-mut# 1 = ;'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "a safe declaration with a group record is checked as a relaxed one"
+
+[[fault]]
+id = "relaxed-group-safe-rule"
+file = "src/kernel/check-mutual.fs"
+old = '''lf-mut-marked? 0= if drop lf-diag-group-safe exit then
+'''
+new = ''''''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "a mutual group of safe definitions is not refused as Lean refuses it"
+
+[[fault]]
+id = "relaxed-group-mixed-rule"
+file = "src/kernel/check-mutual.fs"
+old = '''dup lf-grp-safety? 0= if drop lf-diag-group-mixed exit then
+'''
+new = ''''''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "a group of unsafe and partial members is not refused as Lean refuses it"
+
+[[fault]]
+id = "relaxed-group-params-rule"
+file = "src/kernel/check-mutual.fs"
+old = '''dup lf-grp-params? 0= if drop lf-diag-group-params exit then
+'''
+new = ''''''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "a group of different universe parameters is not refused as Lean refuses it"
+
+[[fault]]
+id = "relaxed-group-twice-rule"
+file = "src/kernel/check-mutual.fs"
+old = '''lf-grp-new? if 0 else lf-diag-group-twice then ;'''
+new = '''drop 0 ;'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "a name given twice in a group is not refused as Lean refuses it"
+
+[[fault]]
+id = "relaxed-group-fuel-each"
+file = "src/kernel/check-mutual.fs"
+old = '''dup ok? if lf-minfer-fuel @ lf-check-left ! drop lf-check-restart then ;'''
+new = '''dup ok? if drop lf-check-restart then ;'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "each type of a group gets the whole budget (review L2)"
+
+[[fault]]
+id = "relaxed-own-names-one"
+file = "src/kernel/check-mutual.fs"
+old = '''lf-mut# lf-env-shown! lf-mut# ['] lf-mut-body'''
+new = '''1 lf-env-shown! lf-mut# ['] lf-mut-body'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "only the first of a group's names is shown to the values"
+
+[[fault]]
+id = "relaxed-bar-swapped"
+file = "src/kernel/environment.fs"
+old = '''if lf-diag-uses-unsafe else lf-diag-uses-partial then ;'''
+new = '''if lf-diag-uses-partial else lf-diag-uses-unsafe then ;'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "a use of an unsafe declaration is reported as one of a partial one"
+
+[[fault]]
+id = "relaxed-mode-mutual-lone"
+file = "src/kernel/environment.fs"
+old = '''lf-grp-mutual lf-more-field if lf-idecl-safety @ else lf-lone-mode then ;'''
+new = '''drop lf-lone-mode ;'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "a mutual partial group is checked in the safe mode"
+
+[[fault]]
+id = "relaxed-mode-lone-opaque"
+file = "src/kernel/environment.fs"
+old = '''dup lf-idecl-kind @ lf-kind-definition lf-kind-axiom one-of2?
+  swap lf-idecl-safety @ lf-safety-unsafe = and lf-safety-unsafe and ;'''
+new = '''lf-idecl-safety @ lf-safety-unsafe = lf-safety-unsafe and ;'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "an unsafe opaque declaration is checked in the unsafe mode"
+
+[[fault]]
+id = "relaxed-mode-without-record"
+file = "src/kernel/environment.fs"
+old = '''dup lf-idecl-group ?dup 0= if drop lf-safety-safe exit then
+'''
+new = '''dup lf-idecl-group ?dup 0= if lf-lone-mode exit then
+'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "an unsafe declaration without a group record gets the unsafe mode"
+
+[[fault]]
+id = "relaxed-print-first-only"
+file = "src/cli/print.fs"
+old = '''if pr-relaxed 0<> else drop true then ;'''
+new = '''if drop false else drop true then ;'''
+test = "python3 tests/core/relaxed.py --reports"
+reason = "print shows only the first member of a relaxed group"
+
+[[fault]]
+id = "relaxed-print-as-rejected"
+file = "src/cli/print.fs"
+old = '''over pr-relaxed ?dup if nip lf-outline-relaxed relaxed else pr-outline then ;'''
+new = '''pr-outline ;'''
+test = "python3 tests/core/relaxed.py --reports"
+reason = "print calls a relaxed declaration rejected (review M3)"
+
+[[fault]]
+id = "relaxed-snapshot-mark-read"
+file = "src/import/snapshot-tier.fs"
+old = '''kind-axiom - cells kind-flags + @ head-tag-mask or invert and 0= ;'''
+new = '''2drop true ;'''
+test = "$GFORTH tests/core/env-snapshot.fs"
+reason = "a snapshot whose declarations carry a group mark is read"
+
+[[fault]]
+id = "relaxed-bridge-import-as-refused"
+file = "src/bridge/add-decl.fs"
+old = '''  left-out-need? if left-out-exc else'''
+new = '''  false if left-out-exc else'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "an imported unsafe constant said to be refused, where it is not supported yet"
+
+[[fault]]
+id = "relaxed-bridge-lines-unread"
+file = "src/bridge/session.fs"
+old = '''own-slots? bx-records lines# = and ;'''
+new = '''own-slots? ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "more or fewer lines than the declaration's taken as its verdict"
+
+[[fault]]
+id = "relaxed-elab-accepted"
+file = "src/cli/elab.fs"
+old = '''  over lf-env-relaxed ?dup if swap relaxed-one else accepted-one then ;'''
+new = '''  accepted-one ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "elab calls a declaration of the relaxed check accepted"
+
+[[fault]]
+id = "relaxed-elab-uncounted"
+file = "src/cli/elab.fs"
+old = '''  1 el el-relaxed +!
+'''
+new = ''''''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the summary leaves out what only passed the relaxed check"
+
+[[fault]]
+id = "relaxed-elab-helper-shown"
+file = "src/cli/elab.fs"
+old = '''  info-name made? if 2drop else swap ['] j-relaxed'''
+new = '''  info-name drop false if 2drop else swap ['] j-relaxed'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the elaborator's own helpers reported one by one"
+
+[[fault]]
+id = "relaxed-elab-class"
+file = "src/cli/elab.fs"
+old = '''  lf-safety-unsafe = if s" unsafe"'''
+new = '''  lf-safety-unsafe <> if s" unsafe"'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "--json gives the other class"
+
+[[fault]]
+id = "relaxed-mode-block"
+file = "src/kernel/environment.fs"
+old = ''': lf-decl-mode ( decl -- mode )
+'''
+new = ''': lf-decl-mode ( decl -- mode )
+  dup lf-idecl-kind @ lf-kind-in-block? if drop lf-safety-unsafe exit then
+'''
+test = "python3 tests/core/relaxed.py"
+reason = "a safe inductive type over an unsafe or partial declaration accepted (review N1)"
+
+[[fault]]
+id = "relaxed-mode-block-session"
+file = "src/kernel/environment.fs"
+old = ''': lf-decl-mode ( decl -- mode )
+'''
+new = ''': lf-decl-mode ( decl -- mode )
+  dup lf-idecl-kind @ lf-kind-in-block? if drop lf-safety-unsafe exit then
+'''
+test = "$GFORTH tests/core/session-relaxed.fs"
+reason = "the same in the growing session (review N1)"
+
+[[fault]]
+id = "relaxed-mode-constructor"
+file = "src/kernel/environment.fs"
+old = ''': lf-decl-mode ( decl -- mode )
+'''
+new = ''': lf-decl-mode ( decl -- mode )
+  dup lf-idecl-kind @ lf-kind-constructor = if drop lf-safety-unsafe exit then
+'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "a block's constructor by itself given the unsafe mode"
+
+[[fault]]
+id = "relaxed-mode-recursor"
+file = "src/kernel/environment.fs"
+old = ''': lf-decl-mode ( decl -- mode )
+'''
+new = ''': lf-decl-mode ( decl -- mode )
+  dup lf-idecl-kind @ lf-kind-recursor = if drop lf-safety-unsafe exit then
+'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "a block's recursor by itself given the unsafe mode"
+
+[[fault]]
+id = "relaxed-mode-quotient"
+file = "src/kernel/environment.fs"
+old = ''': lf-decl-mode ( decl -- mode )
+'''
+new = ''': lf-decl-mode ( decl -- mode )
+  dup lf-idecl-kind @ lf-kind-quotient = if drop lf-safety-unsafe exit then
+'''
+test = "python3 tests/core/relaxed.py"
+reason = "the quotient's constants checked in the unsafe mode"
+
+[[fault]]
+id = "relaxed-mode-theorem"
+file = "src/kernel/environment.fs"
+old = ''': lf-decl-mode ( decl -- mode )
+'''
+new = ''': lf-decl-mode ( decl -- mode )
+  dup lf-idecl-kind @ lf-kind-theorem = if drop lf-safety-unsafe exit then
+'''
+test = "python3 tests/core/relaxed.py"
+reason = "a theorem over an unsafe declaration accepted"
+
+[[fault]]
+id = "relaxed-mode-opaque"
+file = "src/kernel/environment.fs"
+old = ''': lf-decl-mode ( decl -- mode )
+'''
+new = ''': lf-decl-mode ( decl -- mode )
+  dup lf-idecl-kind @ lf-kind-opaque = if drop lf-safety-unsafe exit then
+'''
+test = "python3 tests/core/relaxed.py"
+reason = "an opaque constant over an unsafe declaration accepted"
+
+[[fault]]
+id = "relaxed-mode-opaque-session"
+file = "src/kernel/environment.fs"
+old = ''': lf-decl-mode ( decl -- mode )
+'''
+new = ''': lf-decl-mode ( decl -- mode )
+  dup lf-idecl-kind @ lf-kind-opaque = if drop lf-safety-unsafe exit then
+'''
+test = "$GFORTH tests/core/session-relaxed.fs"
+reason = "the same in the growing session"
+
+[[fault]]
+id = "relaxed-print-view-always"
+file = "src/cli/print.fs"
+old = '''  dup lf-env-published? if pr-relaxed 0<> else drop true then ;'''
+new = '''  dup lf-env-published? 0= swap pr-relaxed or 0<> ;'''
+test = "$GFORTH tests/present/outline-block.fs"
+reason = "print takes a view of the environment for each declaration before its check (re-check N2)"

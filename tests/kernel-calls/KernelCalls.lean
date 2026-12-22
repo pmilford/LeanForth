@@ -50,6 +50,8 @@ def ax (n : Name) (ps : List String) (t : Expr) (unsafe? := false) : Declaration
 def dval (n : Name) (ps : List String) (t e : Expr) (hints := ReducibilityHints.regular 1)
     (safety := DefinitionSafety.safe) : DefinitionVal :=
   { name := n, levelParams := ps.map nm, type := t, value := e, hints, safety, all := [n] }
+/-- A partial definition of type T, for mutual ones. -/
+def pval (n : String) (e : Expr) : DefinitionVal := dval (nm n) [] T e (safety := .partial)
 def df (n : Name) (ps : List String) (t e : Expr) (hints := ReducibilityHints.regular 1)
     (safety := DefinitionSafety.safe) : Declaration :=
   .defnDecl (dval n ps t e hints safety)
@@ -152,13 +154,30 @@ def cases : Array (String × Declaration) := #[
   ("mutual-safe", .mutualDefnDecl [dval (nm "M1") [] T (c "t")]),
   ("mutual-mixed", .mutualDefnDecl [dval (nm "M2") [] T (c "t") (safety := .unsafe),
     dval (nm "M3") [] T (c "t") (safety := .partial)]),
-  -- Accepted by Lean, not supported by LeanForth's kernel yet (differences.txt).
-  ("unsupported-unsafe-ax", ax (nm "U1") [] prop (unsafe? := true)),
-  ("unsupported-unsafe-def", df (nm "U2") [] T (c "t") (safety := .unsafe)),
-  ("unsupported-partial-def", df (nm "U3") [] T (c "t") (safety := .partial)),
-  ("unsupported-unsafe-opaque", op (nm "U4") [] T (c "t") (unsafe? := true)),
-  ("unsupported-mutual-unsafe", .mutualDefnDecl [dval (nm "M4") [] T (c "t") (safety := .unsafe),
+  -- Lean's relaxed mode (ADR 0023): accepted into Lean's map, proving nothing.
+  ("relaxed-unsafe-ax", ax (nm "U1") [] prop (unsafe? := true)),
+  ("relaxed-unsafe-def", df (nm "U2") [] T (c "t") (safety := .unsafe)),
+  ("relaxed-partial-def", df (nm "U3") [] T (c "t") (safety := .partial)),
+  ("relaxed-unsafe-opaque", op (nm "U4") [] T (c "t") (unsafe? := true)),
+  ("relaxed-mutual-unsafe", .mutualDefnDecl [dval (nm "M4") [] T (c "t") (safety := .unsafe),
     dval (nm "M5") [] T (c "t") (safety := .unsafe)]),
+  ("relaxed-unsafe-self", df (nm "U5") [] T (c "U5") (safety := .unsafe)),
+  ("relaxed-partial-self", df (nm "U6") [] T (c "U6") (safety := .partial)),
+  ("relaxed-opaque-self", op (nm "U7") [] T (c "U7") (unsafe? := true)),
+  ("relaxed-unsafe-wrong", df (nm "U8") [] T (c "a") (safety := .unsafe)),
+  ("relaxed-mutual-partial", .mutualDefnDecl [pval "M6" (c "M7"), pval "M7" (c "M6")]),
+  ("relaxed-mutual-one", .mutualDefnDecl [pval "M8" (c "M8")]),
+  ("relaxed-mutual-wrong", .mutualDefnDecl [pval "M9" (c "M10"), pval "M10" (c "a")]),
+  ("relaxed-mutual-twice", .mutualDefnDecl [pval "M11" (c "t"), pval "M11" (c "t")]),
+  ("relaxed-mutual-params", .mutualDefnDecl [pval "M12" (c "t"),
+    dval (nm "M13") ["u"] T (c "t") (safety := .partial)]),
+  ("relaxed-mutual-params-ok", .mutualDefnDecl [
+    dval (nm "M14") ["u"] T (cu "M15" [u]) (safety := .partial),
+    dval (nm "M15") ["u"] T (cu "M14" [.zero]) (safety := .partial)]),
+  ("relaxed-mutual-count", .mutualDefnDecl [pval "M16" (cu "M16" [.zero])]),
+  ("relaxed-mutual-type-names-own", .mutualDefnDecl [pval "M17" (c "t"),
+    dval (nm "M18") [] (c "M17") (c "t") (safety := .partial)]),
+  ("relaxed-mutual-declared", .mutualDefnDecl [pval "M19" (c "t"), pval "A" (c "t")]),
   ("unsupported-quot", .quotDecl)]
 
 /-- The line of a case: its verdict on env. -/
@@ -205,6 +224,11 @@ def axFoo (t : Expr) : Declaration := ax (nm "foo") [] t
 def axInfo (n : Name) (t : Expr) : ConstantInfo :=
   .axiomInfo { name := n, levelParams := [], type := t, isUnsafe := false }
 def dD : Declaration := df (nm "D") ["u", "v"] (.sort (.succ (.succ u))) (.sort (.succ u))
+/-- An unsafe proof of A by itself, an unsafe name for A, and two partial proofs of A by each other. -/
+def uF : Declaration := df (nm "uF") [] A (c "uF") (safety := .unsafe)
+def uP : Declaration := df (nm "uP") [] prop A (safety := .unsafe)
+def pG : Declaration := .mutualDefnDecl [dval (nm "pG") [] A (c "pH") (safety := .partial),
+  dval (nm "pH") [] A (c "pG") (safety := .partial)]
 def dvAll (n : Name) (all : List Name) : Declaration :=
   .defnDecl { name := n, levelParams := [], type := T, value := c "t", hints := .regular 1,
               safety := .safe, all }
@@ -250,6 +274,19 @@ def cases2 : Array (String × List Step × Declaration) := #[
   ("declared-and-dup", [], ax (nm "A") ["u", "u"] prop),
   ("dup-and-mvar", [], ax (nm "W") ["u", "u"] (.mvar ⟨nm "m"⟩)),
   ("count-then-unknown", [], ax (nm "W") [] (pi (cu "A" [.zero]) (c "Zzz"))),
+  ("relaxed-then-safe", [.add uF], th (nm "g") [] A (c "uF")),
+  ("relaxed-then-safe-type", [.add uP], ax (nm "g") [] (c "uP")),
+  ("relaxed-then-unsafe", [.add uF], df (nm "g") [] A (c "uF") (safety := .unsafe)),
+  ("relaxed-then-partial", [.add uF], df (nm "g") [] A (c "uF") (safety := .partial)),
+  ("relaxed-then-opaque", [.add uF], op (nm "g") [] A (c "uF") (unsafe? := true)),
+  ("relaxed-then-same-name", [.add uF], th (nm "uF") [] A (c "a")),
+  ("partial-then-safe", [.add pG], th (nm "g") [] A (c "pG")),
+  ("partial-then-partial-lone", [.add pG], df (nm "g") [] A (c "pH") (safety := .partial)),
+  ("partial-then-partial-group", [.add pG],
+     .mutualDefnDecl [dval (nm "g") [] A (c "pH") (safety := .partial)]),
+  ("partial-then-unsafe", [.add pG], df (nm "g") [] A (c "pH") (safety := .unsafe)),
+  ("partial-then-unrelated", [.add pG, .add uF], th (nm "g") [] A (c "a")),
+  ("relaxed-backtracked", [.side uF, .add (th (nm "uF") [] A (c "a"))], th (nm "g") [] A (c "uF")),
   ("fork-replaced", [.side (axFoo A), .add (axFoo (c "B"))], th (nm "g") [] A (c "foo")),
   ("fork-kept", [.side (axFoo (c "B")), .add (axFoo A)], th (nm "g") [] A (c "foo")),
   ("unchecked-insert", [.ins (axInfo (nm "zz") A)], th (nm "g") [] A (c "zz")),

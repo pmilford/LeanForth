@@ -115,20 +115,22 @@ lf-walk-room context-walk: lf-check-walker
 \ axiom or opaque declaration marked unsafe; a theorem or quotient record
 \ never is) is skipped as Lean's replay skips it, nothing of it checked
 \ (Replay.lean 180-183; environment.fs lf-env-skip): rejected, reported
-\ skipped, or rejected as a name given twice (plan task 5.2.7).
+\ skipped, or rejected as a name given twice (plan task 5.2.7); one with a
+\ group record, from LeanForth's own writers, is checked (ADR 0023).
 : lf-check-kind? ( kind -- flag ) dup lf-kind-valued? swap lf-kind-bare? or ;
 : lf-check-out-of-scope ( decl -- outcome )
   dup lf-idecl-kind @ swap lf-idecl-safety @ lf-check-site lf-diag-unsupported-kind
   lf-diag-note outcome-unsupported ;
 : lf-check-bad-value ( decl -- outcome )
-  lf-idecl-value @ lf-env-limit lf-check-site lf-diag-bad-argument lf-diag-note
+  lf-idecl-value @ lf-env-member lf-check-site lf-diag-bad-argument lf-diag-note
   outcome-invalid ;
 : lf-check-value? ( decl -- flag )
   dup lf-idecl-value @ 0< 0= swap lf-idecl-kind @ lf-kind-valued? = ;
 : lf-check-skip ( decl -- outcome )
   dup lf-idecl-kind @ swap lf-idecl-safety @ 1 lf-env-skip ;
 : lf-check-safety ( decl -- outcome )
-  dup lf-idecl-safety @ lf-safety-safe = if drop outcome-ok else lf-check-skip then ;
+  dup lf-idecl-safety @ lf-safety-safe = over lf-idecl-group or
+  if drop outcome-ok else lf-check-skip then ;
 : lf-check-u1 ( -- outcome )
   lf-check-decl dup lf-idecl-kind @ lf-check-kind? 0= if lf-check-out-of-scope exit then
   dup lf-check-value? if lf-check-safety else lf-check-bad-value then ;
@@ -300,6 +302,14 @@ lf-check-steps# 1+ constant lf-step-done
 : lf-check-steps-run ( -- outcome )
   lf-check-table dup @ ['] lf-check-do-at ok-each nip
   dup ok? if lf-step-done lf-check-step! then ;
+\ The steps of a declaration with a group record (ADR 0023), all members
+\ at once: check-mutual.fs's, which runs the steps above; without that
+\ file such a declaration is not supported.
+defer lf-check-group ( -- outcome )
+: lf-check-no-group ( -- outcome ) lf-check-decl lf-check-out-of-scope ;
+' lf-check-no-group is lf-check-group
+: lf-check-each ( -- outcome )
+  lf-check-decl lf-idecl-group if lf-check-group else lf-check-steps-run then ;
 \ The derivation log (ADR 0013): with it on, the steps are one declaration
 \ step of the claim and the value (none for an axiom or a quotient),
 \ closed with the check's outcome (and any rule left open by a step that
@@ -308,9 +318,9 @@ lf-check-steps# 1+ constant lf-step-done
   lf-check-valued? if lf-check-value-root else lf-log-none then ;
 : lf-check-logged ( -- outcome )
   lf-check-claim lf-check-logged-value lf-rule-declaration lf-log-open
-  lf-check-steps-run lf-log-close-all ;
+  lf-check-each lf-log-close-all ;
 : lf-check-run ( -- outcome )
-  lf-log? if lf-check-logged else lf-check-steps-run then ;
+  lf-log? if lf-check-logged else lf-check-each then ;
 
 \ The structural audit's memo (core/constant-term-boundary.fs) is on in a
 \ check of the checked environment, where the caches are (whnf.fs's
@@ -447,6 +457,7 @@ lf-check-steps# 1+ constant lf-step-done
 \ Any other: "skipped" for one Lean's replay skips (lf-env-skipped?), else
 \ its outcome's name.
 : lf-check-failed. ( d outcome -- )
+  over lf-env-relaxed ?dup if nip nip lf-relaxed-text type exit then
   swap lf-env-skipped? if drop ." skipped" else outcome-text type then ;
 : lf-check-verdict. ( d -- )
   dup lf-env-outcome dup ok? if drop lf-check-accepted. else lf-check-failed. then ;

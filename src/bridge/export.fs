@@ -66,6 +66,8 @@ begin-structure /bx
   field: bx-level#          \ the next level's number
   field: bx-expr#           \ the next expression's number
   field: bx-decls           \ the declaration lines written
+  field: bx-mark            \ the group mark of the line being written
+  field: bx-marks           \ xt ( cinfo -- mark ), or 0: every mark 0
   3 cells +field bx-members \ the block being gathered: its types', constructors' and
                             \ recursors' Vals, Lean Arrays (owned)
 end-structure
@@ -90,7 +92,8 @@ end-structure
   dup memo-live? if drop else >r 1 1 r> memo-init memo-ok then ;
 : bx-ready ( -- )
   bx bx-names emptied bx bx-levels emptied bx bx-exprs emptied
-  1 bx bx-name# ! 1 bx bx-level# ! 0 bx bx-expr# ! 0 bx bx-decls ! ;
+  1 bx bx-name# ! 1 bx bx-level# ! 0 bx bx-expr# ! 0 bx bx-decls !
+  0 bx bx-mark ! ;
 : bx-empty ( -- ) bx bx-names memo-empty bx bx-levels memo-empty bx bx-exprs memo-empty ;
 \ The number of o in memo, if it has one.
 : known ( o memo -- n true | false ) 0 swap memo@ ;
@@ -193,18 +196,21 @@ is expr#
 : m-type ( val -- ) val-type expr# s" type" lrw-member ;
 : m-value ( val kind -- ) val-value expr# s" value" lrw-member ;
 : m-unsafe ( val kind -- ) val-safety 0= lrw-unsafe ;
+: m-group ( -- ) bx bx-mark @ lrw-group ;
 : axiom-line ( val -- )
-  s" axiom" lrw-decl-open dup kind-axiom m-unsafe dup m-head m-type lrw-decl-close ;
+  s" axiom" lrw-decl-open m-group dup kind-axiom m-unsafe
+  dup m-head m-type lrw-decl-close ;
 : hints ( val -- code height )
   dup 2 ctor-get hints-shaped? if kind-defn val-hints else drop malformed 0 0 then ;
 : defn-line ( val -- )
-  s" def" lrw-decl-open dup kind-defn m-all dup hints lrw-hints dup m-head
+  s" def" lrw-decl-open dup kind-defn m-all m-group dup hints lrw-hints dup m-head
   dup kind-defn val-safety lrw-safety dup m-type kind-defn m-value lrw-decl-close ;
 : thm-line ( val -- )
   s" thm" lrw-decl-open dup kind-thm m-all dup m-head dup m-type kind-thm m-value
   lrw-decl-close ;
 : opaque-line ( val -- )
-  s" opaque" lrw-decl-open dup kind-opaque m-all dup kind-opaque m-unsafe dup m-head
+  s" opaque" lrw-decl-open dup kind-opaque m-all m-group
+  dup kind-opaque m-unsafe dup m-head
   dup m-type kind-opaque m-value lrw-decl-close ;
 \ The line of a Val of a simple kind (0 .. 3: the callers ask simple-kind?).
 : val-line ( val kind -- )
@@ -278,21 +284,31 @@ is expr#
   dup info-rec <> info-rec gathered 0<> and if gathered, then
   swap counted swap member-array held+ ;
 : info? ( cinfo -- flag ) dup obj-tag 1 0 shaped? ;
+: cinfo-mark ( cinfo -- mark ) bx bx-marks @ ?dup if execute else drop 0 then ;
 : other, ( val kind -- ) 2drop no-record drop ;
 \ A ConstantInfo's line; one of no simple kind is xt's ( val kind -- ).
 : cinfo-with ( cinfo xt -- ) {: xt :}
-  dup info? 0= if drop malformed exit then  dup cinfo-val swap cinfo-kind
-  dup simple-kind? if bx-val else xt execute then ;
+  dup info? 0= if drop malformed exit then
+  dup cinfo-val over cinfo-kind dup simple-kind? 0= if xt execute drop exit then
+  rot cinfo-mark bx bx-mark ! bx-val ;
 : gather ( val kind -- )
   dup info-induct info-rec 1+ within if member, else other, then ;
 : cinfo, ( cinfo -- )
   dup obj-tag simple-kind? if gathered, then ['] gather cinfo-with ;
 : cinfos, ( array -- ) members-new ['] cinfo, array-each gathered, members-free ;
+\ The marks of a declaration for Lean's relaxed check (ADR 0023 R11): an unsafe or partial
+\ one given alone has 1, a safe one none; of a mutual declaration, a definition has 2 when
+\ more follow, the last has 3.
 lf-bridge set-current
+: alone-mark ( val kind -- mark ) val-safety 1 <> 1 and ;
+: member-mark ( last? -- mark ) if 3 else 2 then ;
+\ The marks of the ConstantInfos the next run writes: xt ( cinfo -- mark ),
+\ until bx-end; without one they have none (a module file's never do).
+: bx-marks! ( xt -- ) bx bx-marks ! ;
 \ A run of the writer: started on a sink (the metadata written), then lines, then ended
 \ with its outcome (bx-export is one such run).
 : bx-start ( sink -- ) lrw-start bx-ready lrw-meta ;
-: bx-end ( -- outcome ) bx-empty lrw-outcome ;
+: bx-end ( -- outcome ) bx-empty 0 bx-marks! lrw-outcome ;
 : bx-ok? ( -- flag ) lrw-ok? ;
 : bx-cinfo ( cinfo -- ) ['] other, cinfo-with ;
 : bx-quot ( val -- )

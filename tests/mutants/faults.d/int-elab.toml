@@ -45,8 +45,8 @@ reason = "R1: a wrong declaration that Lean's code asked no check for is only no
 [[fault]]
 id = "ie-unsafe-use-unasked"
 file = "src/bridge/add-decl.fs"
-old = '''  over const-name swap barred-exc ?dup if nip exit then const-levels levels-exc ;'''
-new = '''  drop const-levels levels-exc ;'''
+old = '''  over swap bar-exc ?dup if nip exit then given-exc ;'''
+new = '''  drop given-exc ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "R4: a safe declaration that uses an unsafe one refused as a malformed import"
 
