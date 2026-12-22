@@ -70,6 +70,19 @@ T{ 3 0 box const-eval 0 ctor-get ptr-tag -> 0 }T
 T{ 2 9 box const-eval 0 ctor-get ptr-tag -> 0 }T
 T{ 9 box 12 box const-eval 0 ctor-get -> 9 box }T
 T{ 1 0 0 alloc-ctor 2 const-eval except-text s" not implemented yet" compare -> true 0 }T
+\ Every scalar type of the tables, boxed by eval-const as its own words box it and unboxed again
+\ by run-init: Float UInt8 UInt16 UInt32 UInt64 USize and Float32, each at its largest value.
+create scalar-types  0 , -1 , ' box-float , ' unbox-float ,  1 , 255 , ' box , ' unbox ,
+  2 , 65535 , ' box , ' unbox ,  3 , 4294967295 , ' box-uint32 , ' unbox-uint32 ,
+  4 , -1 , ' box-uint64 , ' unbox-uint64 ,  5 , -1 , ' box-usize , ' unbox-usize ,
+  9 , 4294967295 , ' box-float32 , ' unbox-float32 ,
+7 constant /scalar-types
+: scalar-row ( i -- xt-unbox xt-box v t )
+  4 * cells scalar-types + dup 2 cells + 2@ rot 2@ ;
+: scalar-boxed? ( i -- flag ) scalar-row {: un bx v t :}
+  v t box const-eval 0 ctor-get dup scalar? v bx execute scalar? = swap un execute v = and ;
+: all-scalars ( xt -- n ) 0 /scalar-types 0 ?do over i swap execute - loop nip ;
+T{ ' scalar-boxed? all-scalars -> /scalar-types }T
 \ A function of two parameters: a closure of its code taking both.
 : two ( a b -- c ) drop ;
 T{ no-sorry 2 7 box decl some decl-answer ! ' two function-answer ! eval dup obj-tag swap
@@ -98,6 +111,10 @@ T{ ' give-leaf 7 box action! init io-result-is-ok init-value @ rc@ init-name @ 1
    string-text s" d" compare -> true 0 0 }T
 T{ ' give-9 1 box action! init io-result-take-value init-value @ -> 0 box 9 }T
 T{ ' give-9 7 box action! init io-result-is-ok init-value @ -> true 9 box }T
+variable given   : give-given ( w -- r ) drop given @ io-result-mk-ok ;
+: scalar-kept? ( i -- flag ) scalar-row {: un bx v t :}  v bx execute given ! 0 init-value !
+  ['] give-given t box action! init io-result-is-ok init-value @ v = and ;
+T{ ' scalar-kept? all-scalars -> /scalar-types }T
 T{ 0 init-value ! ' give-error 7 box action! init io-text s" no luck" compare init-value @ -> 0 0 }T
 \ A value of a struct type cannot be kept; an unknown action; both userErrors of the text.
 T{ ' give-9 2 action! init io-text s" not implemented yet" compare -> 0 }T

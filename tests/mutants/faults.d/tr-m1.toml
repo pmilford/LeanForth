@@ -232,3 +232,66 @@ new = '''  over swap il-allot {: a u t :} u t !'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "M1: a text's room is taken without its count cell, so the next record overwrites its end"
 quick = true
+
+[[fault]]
+id = "tr-m1-self-by-record"
+file = "src/il/emit.fs"
+old = '''if nip swap em-info @ = exit then'''
+new = '''if nip nip drop false exit then'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/program.fs"
+reason = "M1: a function of a run that calls itself in tail position nests a call each time, and a long loop ends in a stack overflow"
+quick = true
+
+[[fault]]
+id = "tr-m1-pap-missing"
+file = "src/il/emit.fs"
+old = '''drop dup callee dup unusable? if failed,'''
+new = '''drop dup callee dup info-kind @ info-failed = if failed,'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/program.fs"
+reason = "M1: a closure of an undeclared function is refused as malformed instead of raising Lean's error"
+quick = true
+
+[[fault]]
+id = "tr-m1-unbox-uint32"
+file = "src/rt/interp.fs"
+old = '''' unbox , ' unbox , ' unbox-uint32 , ' unbox-uint64 ,'''
+new = '''' unbox , ' unbox , ' unbox-uint64 , ' unbox-uint64 ,'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/interp.fs"
+reason = "M1: an [init] constant of type UInt32 is unboxed as a UInt64: a small number read as an object"
+quick = true
+
+[[fault]]
+id = "tr-m1-box-float32"
+file = "src/rt/interp.fs"
+old = '''' box-none , ' box-none , ' box-none , ' box-float32 ,'''
+new = '''' box-none , ' box-none , ' box-none , ' box ,'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/interp.fs"
+reason = "M1: a Float32 constant is boxed as a small number, which its reader takes for an object"
+quick = true
+
+[[fault]]
+id = "tr-m1-env-kept"
+file = "src/il/program.fs"
+old = '''info-env cell-take ?dup if [rt] dec then ;'''
+new = '''info-env cell-take drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/program.fs"
+reason = "M1: an environment is never given back after its declarations are compiled"
+quick = true
+
+[[fault]]
+id = "tr-m1-emitter-kept"
+file = "src/il/program.fs"
+old = '''dup @ if drop free-emitter else ! then ;'''
+new = '''dup @ if 2drop else ! then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/program.fs"
+reason = "M1: the second emitter of a nested compile, 64 MB, is never freed"
+quick = true
+
+[[fault]]
+id = "tr-m1-folder-open"
+file = "src/rt/io.fs"
+old = '''close-dir drop true then ;'''
+new = '''drop true then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/io.fs"
+reason = "M1: each folder asked about stays open until the process has no file left"
+quick = true

@@ -10,6 +10,7 @@
 include ../support/tester.fs
 include ../support/checks.fs
 include ../support/scratch.fs
+include ../support/heap-watch.fs
 s" il-program.err" scratch-file 2constant err-name
 err-name w/o create-file throw constant err-fid
 : stderr ( -- fid ) err-fid ;
@@ -86,6 +87,19 @@ T{ 0 box e3 s" One" run1 program-counts -> 41 box 4 4 }T
 s" Rec" s" Rec" call1 fun 1 env1 constant e4
 T{ e4 s" Rec" nm code-boxed-of drop program-counts -> 5 4 }T
 
+\ A call of itself in tail position is a jump, though its callee is known by its record and not
+\ by a name: Walk goes down a List of 1,000,000 cells without nesting a call for each.
+: walk-body ( -- b ) s" L" nm 1 8
+  s" nil" nm 0 0 0 0 ci 1 a-var b-ret alt-ctor
+  s" cons" nm 1 2 0 0 ci 2 8 1 1 e-proj 3 7 s" Walk" nm 2 a-var 1 arr e-fap 3 a-var b-ret
+  b-vdecl b-vdecl alt-ctor 2 arr b-case ;
+s" Walk" nm 1 1 8 par 1 arr 7 walk-body d-fdecl 1 env1 constant e4b
+: cells-list ( n -- l ) 0 box swap 0 ?do 7 box swap list-cons loop ;
+T{ 3 cells-list e4b s" Walk" run1 1000000 cells-list e4b s" Walk" run1 -> 0 box 0 box }T
+\ The environment is counted by a stub until its body is compiled, then given back.
+s" Ev" 6 ret-num fun 1 env1 constant e4c
+T{ e4c s" Ev" nm code-boxed-of e4c rc@ 5 box rot execute e4c rc@ -> 2 6 box 1 }T
+
 \ ---- the image's code by the symbol stem, the environment's otherwise
 s" k" 7 0 box e-num const s" g" 1 ret-num fun s" h" 1 ret-num fun s" G" 6 ret-num fun
 s" none" 8 ret-num fun  s" gg" s" g" call1 fun  6 env1 constant e5
@@ -138,6 +152,9 @@ T{ e1 s" Nil" nm ' code-boxed-of catch nip nip
 s" Un2" s" Nil" call1 fun  s" Un3" s" Ext" call1 fun
 s" Ext" nm p1 7 d-extern 3 env1 constant e11
 T{ 5 box e11 s" Un2" run-code s" (interpreter) unknown declaration 'Nil'" thrown-text -> true }T
+\ A closure made of it (a pap): the caller compiles, and making the closure raises the error.
+s" Pu" 2 7 s" Nil" nm 1 a-var 1 arr e-pap 2 a-var b-ret b-vdecl fun 1 env1 constant e11a
+T{ 5 box e11a s" Pu" run-code s" (interpreter) unknown declaration 'Nil'" thrown-text -> true }T
 \ An extern the image lacks: Lean's error at the call.
 T{ 5 box e11 s" Un3" run-code caught-text string-text
    s" Could not find native implementation of external declaration 'Ext' (symbols 'lp_pkg_x___boxed' or 'lp_pkg_x')."
@@ -212,7 +229,10 @@ e15 s" Nc" nm code-boxed-of constant nc   variable nested
 : nest ( env n -- opt ) nested @ if false nested ! 5 box nc execute nested ! then find-export ;
 ' nest is ir-find-env-decl
 e15 s" Na" nm code-boxed-of constant na   true nested !
+live-blocks @ constant blocks-before
 T{ 5 box na execute nested @ -> 2 box 5 box }T
+\ The second emitter that the nested compile took is given back: one is kept, as before.
+T{ live-blocks @ blocks-before - -> 0 }T
 ' find-export is ir-find-env-decl
 
 \ ---- the memo of names is of one environment: a Name object asked in e1, then in e2
