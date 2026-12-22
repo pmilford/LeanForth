@@ -65,6 +65,7 @@ require ../lib/texts.fs
 require ../lib/xt-table.fs
 require ../lib/slab.fs
 require ./names.fs
+require ./level.fs   \ member?
 require ./kexc.fs
 require ./export.fs
 
