@@ -5,7 +5,8 @@
 arguments from the command line. It prints the result as Lean's `#eval` does. This is
 the first stage of the translation route (`docs/design/TRANSLATION_ROUTE.md`): Lean code
 running on Forth. A run is a program run: it proves nothing, and nothing it prints is
-checked by LeanForth's kernel.
+checked by LeanForth's kernel. One function is different: `checkFile` (below) gives the declarations of a
+Lean file to that kernel. To check a file, use [`elab`](ELAB.md), which reports on each declaration.
 
 ## Example
 
@@ -164,9 +165,10 @@ standard error: `uncaught exception: (interpreter) IR of declaration 'NAME' not 
 ## Files that import Mathlib
 
 In a file that imports Mathlib, LeanForth answers the `#check`, `#print` and `#reduce`
-lines, with what `lean FILE` prints for them (slice M1). **A `theorem` or a `def` in such a
-file is refused**, until the command `elab` exists, which will check the imported constants
-that a declaration uses. Three things come together: LeanForth's `run`
+lines, with what `lean FILE` prints for them (slice M1). A `theorem`, `def` or `example` in such a
+file is given to LeanForth's kernel, which first checks the imported constants it uses; a refusal is
+an error, and the result is `"failed"`. `run` prints no report of what was accepted or of axioms: use
+[`elab`](ELAB.md) for that. Three things come together: LeanForth's `run`
 loads the seeds of Init, Std and Lean (Lean's own front end, compiled); Lean's
 `importModules` reads the module files (`.olean`, `.ir`) of a Mathlib that Lean built, as
 they are; and the Lean code that arrives with those files (Mathlib's notations, attributes,
@@ -191,18 +193,14 @@ fun a b => a ≤ b : ℕ → ℕ → Prop
 "ok"
 ```
 
-`"ok"` is Lean's exit status 0, `"failed"` its 1. Nothing here is checked by LeanForth's
-kernel: `#check` prints a statement that Mathlib's files hold. A `theorem`, `def`,
-`notation` or `macro` after such an import is refused (`(kernel) LeanForth: the constant
-'Nat' was not checked by LeanForth's kernel`), failing closed, because the imported
-constants are not checked yet. A `#print axioms NAME` after a refused theorem NAME still
-prints `'NAME' does not depend on any axioms`: such a line about a refused name is no
-evidence of anything (the refusal is printed, and the file ends `"failed"`).
+`"ok"` is Lean's exit status 0, `"failed"` its 1; `"ok"` does not say that anything was proved (a file
+with `sorry` or an axiom gives it too, as in Lean). `#check` and `#print` show statements as Mathlib's
+files hold them; showing one does not check it.
 
 `make test-il-mathlib SEED=DIR MATHLIB=DIR` runs 13 such files (`make
 reference-mathlib-imports`, part of `make daily`, all 34 of `tests/il/mathlib/cases.lean`)
-and compares each with `lean FILE`, byte for byte; both folders are only read. On 2026-12-21, 31
-of the 34 print what Lean prints and 3 are refused as listed (two declarations, and a
+and compares each with `lean FILE`, byte for byte; both folders are only read. On 2026-12-22, 33
+of the 34 print what Lean prints, two of them with a theorem and a definition, and one is refused as listed (a
 truncated module file on which pinned Lean itself crashes). LeanForth is slow here: with
 nothing else running beside it `Mathlib.Order.Basic` took 28-30 s and 3.5 GB on gforth-fast,
 native Lean 0.8 s and 1.1 GB; four at a time on a busy machine, 50-91 s and 2.5-4.4 GB a
@@ -365,8 +363,8 @@ Forth, 7 to 14 times the native time.
   - a file that imports (`#check Nat`, which needs `import Init`) stopped at
     `compacted-region-read` (reading an `.olean`) until slice 5a, then at
     `run-mod-init-core` and `eval-const`; all three are written now, and such files answer
-    `#check` with `--lean-path` (above: a declaration that names an imported constant is refused by
-    the kernel, as the imports are not checked yet).
+    `#check` with `--lean-path`, and a declaration that names an imported constant has that constant
+    checked first.
 - Results print on one line; Lean breaks values longer than 120 columns over lines.
 - A String inside a list may not contain a comma or a bracket; escapes in quoted Strings
   are not read.
