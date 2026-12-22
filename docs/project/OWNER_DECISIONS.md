@@ -2252,3 +2252,37 @@ design in ways that make the implementation work todo it easier."
   byte for byte) and 9.4.9e (Init, Std and Lean built from source by LeanForth; then the downloaded module
   files and the one-time seed are dropped). The reader keeps the format's facts in one place for both
   directions.
+
+## The kernel's input may grow during a run; Lean's relaxed mode for unsafe and partial (2026-12-19)
+
+Question asked: "Do you approve building the grow-only kernel input with the four visible-set rules
+(slice 6a1), and the direction of checking `unsafe`/`partial` declarations in Lean's relaxed mode under its
+own ADR?" Owner: "yes approve the grow only kernel input as suggetsed and leans relaxed mode."
+
+- **Approved to build (slice 6a1; amends ADR 0012 E1/E3/E4/E5 and ADR 0016 C3).** The imported
+  declarations stay a sealed tier; a session's declarations go into one open tier above it, with a mark
+  moved at each accepted step and each check's scratch rolled back to it (Lean's own shape: one map for
+  imported constants, one for local ones). Lean's elaborator names the session declarations a check may
+  see; the kernel admits such a visible set only if (i) it holds at most one declaration per name, (ii) it
+  holds every imported declaration, (iii) no session declaration has an imported name, and (iv) every name
+  lookup recorded when a session declaration was checked gives the same answer in the set (ADR 0020's
+  test for reusing a verdict). The evidence owed before the merge is in the design's gate summary: Init
+  and the test exports unchanged (verdicts, fuel, lookup lists, input digest), fixtures equal step by step
+  and whole, tests reaching every outcome with refusal sweeps, planted faults for each rule, the mark and
+  the rollback, flat time per add, and an independent review of the exact change. The owner sees that
+  evidence before the merge.
+- **Approved in direction (slice 6b, its own ADR and gate summary before its merge).** `unsafe` and
+  `partial` declarations are checked as Lean's kernel checks them (types checked, termination not), never
+  admitted unchecked; until then a file that needs one ends as unsupported.
+
+## Exactly Lean by default, better than Lean with switches (2026-12-21)
+
+Owner: "add to the longer term todo: (and as a general guideline): leanforth should be 100% compatible with lean,
+but with switches it should be better. what ways can it be better? faster? run bigger problems? solve problems
+that lean has trouble with by doing? (better tree matching?) have a better intermediate language? match terms that
+should match more robustly than lean? come up with a list of 10-20 items that are real based on our work and
+continue to add to it as we find issues or come across possibile improvements"
+
+- The list is [BEYOND_LEAN.md](BEYOND_LEAN.md): 20 entries (BI-1 to BI-20) beside the kernel ledger (BL-1 to BL-9).
+- Agents and reviewers add a row the day they meet a limit of Lean or a possible improvement (`AGENTS.md`).
+- An entry that changes the kernel keeps the whole review gate. This decision approves no single entry.
