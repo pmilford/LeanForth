@@ -75,6 +75,19 @@ T{ odd-unit thm-unit added? odd-unit thm-unit added? cl-done lf-input-count
    -> false false 7 10 }T
 ks-close
 
+\ An import that needs more expressions than the session has numbers for says that, with
+\ both numbers, not that memory ran out; it is remembered, and nothing of it was checked.
+: roomless-need ( -- )
+  full ks-enter drop  lf-term-view lf-tview-base dup @ >r  lf-term-live over !
+  unit ks-need  r> swap !  ks-leave ;
+: reason-has? ( c-addr u -- flag )
+  cl-reason ?dup if string-text 2swap search nip nip else 2drop false then ;
+T{ roomless-need cl-outcome s" the imported constants need " reason-has?
+   s"  LeanForth's kernel numbers in one run" reason-has? -> outcome-full true true }T
+T{ need nip cl-again -> exit-limit }T
+T{ full thm-unit added? lf-input-count kss-base# = -> false true }T
+ks-close
+
 \ ---- An Environment without the quotient: the small base. The quotient met later is not
 \ checked: unsupported, never ok.
 T{ none ax-A added? kss-base# -> true 1 }T

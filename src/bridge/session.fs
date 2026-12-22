@@ -172,11 +172,19 @@ lf-bridge-private set-current
 \ as in the base (slot-accepted?). Else its slots get their owner.
 : unit-verdict ( first n -- outcome )
   2dup unwarned? 0= if 2drop outcome-rejected exit then unit-owner owned outcome-ok ;
+\ A step refused because the session's expression numbers are used up says so: it is no
+\ lack of memory.
+: roomless-reason ( -- s )
+  s" the imported constants need " msg-new lf-diagnostic lf-diag-first @ msg-u+
+  s"  expressions, more than the " msg+ lf-diagnostic lf-diag-second @ msg-u+
+  s"  LeanForth's kernel numbers in one run" msg+ ;
+: with-reason ( outcome -- outcome )
+  lf-diag-code@ lf-diag-session-room = if roomless-reason over cl-refuse then ;
 : library-step ( i*x n xt -- outcome )
   dup ['] bx-quot = if 2drop drop no-quot exit then
-  ks ks-xt ! args! library-fuel lf-check-budget
+  ks ks-xt ! args! library-fuel lf-check-budget lf-diag-clear
   ['] unit-lines ['] ks-library? ks ks-library-set stepped one-line
-  dup ok? if drop unit-verdict else nip nip then ;
+  dup ok? if drop unit-verdict else nip nip with-reason then ;
 
 \ ---- The closure's other hooks, over the Environment of the call.
 : kenv-finds ( name -- cinfo | 0 )
