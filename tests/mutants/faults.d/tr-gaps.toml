@@ -161,8 +161,8 @@ reason = "B1: in a run cut short a refused name is listed as accepted too"
 [[fault]]
 id = "gaps-refusal-only-noted"
 file = "src/cli/elab.fs"
-old = '''wrong-for-lean? el el-env @ 0<> and ;'''
-new = '''wrong-for-lean? el el-env @ el el-why @ or 0<> and ;'''
+old = '''( refusal -- flag ) el el-env @ if wrong-for-lean?'''
+new = '''( refusal -- flag ) el el-env @ el el-why @ or if wrong-for-lean?'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "B1: a run cut short counts a refusal as one Lean went on without, which nobody knows"
 

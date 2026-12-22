@@ -394,7 +394,7 @@ texts-end constant seed-files
 \ that of the stop.
 : wrong-for-lean? ( refusal -- flag )
   dup refusal-lean? swap refusal-name @ example? 0= and ;
-: noted? ( refusal -- flag ) wrong-for-lean? el el-env @ 0<> and ;
+: noted? ( refusal -- flag ) el el-env @ if wrong-for-lean? else drop false then ;
 : refused-one ( refusal -- )
   1 el el-refused +!  dup refusal-code @
   over wrong-for-lean? cut-short? and 0= if dup cli-code! then verdict-text refused-line ;
