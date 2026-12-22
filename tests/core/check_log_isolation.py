@@ -15,7 +15,8 @@ runs text (EVALUATE, FIND, INCLUDED and the like), but the lookups
 LAYER_LOOKUPS gives a layer (src/il/: SEARCH-WORDLIST alone, in its own
 word lists), and an INCLUDED or REQUIRED counted as a load of the string
 before it (the S1 fix-round review, L1: the kernel's bridge, src/bridge/,
-gets no exemption before its design review):
+gets no exemption before its design review), and one block of a library that only
+a host without the locals notation compiles (HOST_FALLBACK):
 1. In src/kernel/, a file names no log word but the protocol: the hot test
    lf-log?, the open and close words, lf-log-begin and lf-log-publish, the
    reference lf-log-none and the rule codes lf-rule-*; and it loads nothing
@@ -101,6 +102,10 @@ LAYER_LOOKUPS = {"il": {"search-wordlist"}}
 # The one library file that defines a text-running word, evaluate-in, for those
 # layers: the word is itself in NAME_LOOKUP, so no other layer may name it.
 DEFINES_TEXT_WORD = {pathlib.Path("src/lib/module.fs"): {"evaluate", "evaluate-in"}}
+# The one block that is compiled only on a host without the locals notation (Gforth
+# 0.7.3), whose stand-in reads the names it is given: from this guard to its own [then]
+# no lookup is counted. The rest of the file follows the rule of every library.
+HOST_FALLBACK = {pathlib.Path("src/lib/portability.fs"): ["[undefined]", "{:", "[if]"]}
 FIELD = re.compile(r"(logrec|logmark|logcref)-|lf-logs-|lf-logp-|lf-logopt-")
 LOG_WORD = re.compile(r"lf-log|lf-rule-|lf-bound-|lf-kind-(a|b|out)$|(logrec|logmark|logcref)-|"
                       r"lf-logs-|lf-logp-|lf-logopt-")
@@ -328,6 +333,20 @@ def layer_problems(path, tokens, named):
     return [f"{path}: names log words: {sorted(named)}"] if named else []
 
 
+def without_fallback(path, tokens):
+    """The tokens but for the one block HOST_FALLBACK names; all of them unless it is
+    there exactly once and ends."""
+    guard = HOST_FALLBACK.get(path)
+    starts = [i for i in range(len(tokens)) if guard and tokens[i:i + len(guard)] == guard]
+    if len(starts) != 1:
+        return tokens
+    depth, end = 1, starts[0] + len(guard)
+    while depth and end < len(tokens):
+        depth += {"[if]": 1, "[then]": -1}.get(tokens[end], 0)
+        end += 1
+    return tokens if depth else tokens[:starts[0]] + tokens[end:]
+
+
 def main():
     problems = []
     for path in sorted(pathlib.Path("src").rglob("*.fs")):
@@ -336,7 +355,7 @@ def main():
         tokens = words(path)
         problems += layer_problems(path, tokens, log_words(tokens))
         allowed = DEFINES_TEXT_WORD.get(path, set()) | LAYER_LOOKUPS.get(path.parts[1], set())
-        lookups = sorted((NAME_LOOKUP & set(tokens)) - allowed)
+        lookups = sorted((NAME_LOOKUP & set(without_fallback(path, tokens))) - allowed)
         if lookups and path.parts[1] not in RUNS_TEXT:
             problems.append(f"{path}: looks names up or runs text: {lookups}")
         stores = field_stores(tokens)
