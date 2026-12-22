@@ -39,6 +39,7 @@
         "wrongAttempts": {"type": "integer", "minimum": 0},
         "importedNotChecked": {"type": "integer", "minimum": 0},
         "importedChecked": {"type": "integer", "minimum": 0},
+        "importedHidden": {"type": "integer", "minimum": 0},
         "status": {"type": "integer", "minimum": 0, "maximum": 6}
       }
     }

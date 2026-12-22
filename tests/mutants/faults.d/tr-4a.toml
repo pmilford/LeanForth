@@ -159,8 +159,8 @@ reason = "every inserted ConstantInfo visible, also one Lean backtracked over"
 [[fault]]
 id = "tr4a-insert-not-the-kept"
 file = "src/bridge/session.fs"
-old = '''i own@ dup ks-slot i + inserted! counted environment-add loop ;'''
-new = '''i own@ dup ks-slot i + inserted! dup cinfo-val swap cinfo-kind cinfo-new environment-add loop ;'''
+old = '''cinfos# 0 ?do i own@ counted environment-add loop ;'''
+new = '''cinfos# 0 ?do i own@ dup cinfo-val swap cinfo-kind cinfo-new environment-add loop ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "Lean's map given another ConstantInfo than the one the session keeps as checked"
 

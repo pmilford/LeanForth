@@ -328,6 +328,21 @@ T{ s3 ' slab-forget underflow? s1 s3 ' slab-restore catch nip nip s3 slab-count
    s1 slab-count -> true slab-underflow 0 2 }T
 s1 slab-free s2 slab-free s3 slab-free
 
+\ slab-each: each unit's address once, in order, over the caller's stack; a unit the xt adds
+\ is not visited, and an empty slab runs nothing.
+/slab buffer: each-slab
+1 cells 10 each-slab slab-init drop
+T{ 7 ' noop each-slab slab-each -> 7 }T
+3 each-slab slab-push drop  4 each-slab slab-push drop
+: digit+ ( n a-addr -- n' ) @ swap 10 * + ;
+T{ 5 ' digit+ each-slab slab-each -> 534 }T
+: again+ ( n a-addr -- n' ) @ dup each-slab slab-push drop + ;
+T{ 0 ' again+ each-slab slab-each each-slab slab-count -> 7 4 }T
+\ slab-free-each: the xt on each unit, then the slab gone.
+variable let-go
+: go+ ( a-addr -- ) @ let-go +! ;
+T{ 0 let-go ! ' go+ each-slab slab-free-each let-go @ each-slab slab-live? -> 14 false }T
+
 \ Worklists: slab-all? pops a value and tests it, the test pushing more,
 \ until the slab is empty (true ok), a test says false (false ok) or one
 \ fails (false and its outcome), the values not yet tested left; the

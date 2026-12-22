@@ -50,12 +50,12 @@ def corpus(path):
 class Server:
     """elab-server.fs: one file elaborated at a time, each in a process of its own."""
 
-    def __init__(self, gforth, folder):
+    def __init__(self, gforth, folder, cwd=ROOT):
         ctypes.CDLL(None).prctl(CHILD_SUBREAPER, 1, 0, 0, 0)
         self.out = open(folder / "server.out", "ab+")
         self.process = subprocess.Popen(
             [gforth, *"-m 1G -d 64M -r 128M -l 64M".split(), str(HERE / "elab-server.fs")],
-            stdin=subprocess.PIPE, stdout=self.out, stderr=self.out, cwd=ROOT)
+            stdin=subprocess.PIPE, stdout=self.out, stderr=self.out, cwd=cwd)
         while "ready\n" not in self.since(0):
             if self.process.poll() is not None:
                 raise SystemExit("the server ended: " + self.since(0))
@@ -88,6 +88,11 @@ def lean_run(lean, path, *options):
 ACCEPTED = re.compile(r"^(\S+): accepted(?:; axioms: |; NOT PROVED: depends on )([^;]*);", re.M)
 
 
+def unprefixed(name):
+    """A private name as a report has it: every declaration of a `module` file not `public` is one."""
+    return re.sub(r"^_private\.\w+\.0\.", "", name)
+
+
 def axiom_failures(lean, path, text, report):
     """The declarations whose axioms Lean's #print axioms gives otherwise."""
     listed = [(n, set() if a == "none" else set(a.split(", ")))
@@ -97,9 +102,9 @@ def axiom_failures(lean, path, text, report):
     _, output = lean_run(lean, path, "-DElab.async=false")
     lean_axioms = {}
     for name, body in re.findall(r"'(\S+)' depends on axioms: \[([^\]]*)\]", output):
-        lean_axioms[name] = {a.strip() for a in body.split(",")}
+        lean_axioms[unprefixed(name)] = {a.strip() for a in body.split(",")}
     for name in re.findall(r"'(\S+)' does not depend on any axioms", output):
-        lean_axioms[name] = set()
+        lean_axioms[unprefixed(name)] = set()
     # A NOT PROVED line names only the axioms outside the allowlist.
     allowed = {"propext", "Classical.choice", "Quot.sound"}
     return [f"axioms of {n}: LeanForth {sorted(a)}, Lean {sorted(lean_axioms.get(n, {'?'}))}"

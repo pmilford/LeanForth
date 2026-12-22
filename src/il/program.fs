@@ -33,7 +33,7 @@
 \
 \ Constants (cpp 881-932) are computed at their first read and kept as long as the record
 \ (Lean: as long as one interpreter; seen only by a constant's side effects). An [init]
-\ constant has the value run-init kept for it, looked up by its name (g_init_globals), else
+\ constant has the value that run-init kept for it, by its name (g_init_globals), else
 \ its read raises Lean's error.
 \ Errors come when the code runs: a callee that is not declared, or an extern that the
 \ image lacks, compiles to a call that raises Lean's text (interp.fs's raise).

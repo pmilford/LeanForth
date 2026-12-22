@@ -1,0 +1,51 @@
+\ A world of modules for the tests of the second check of a file with a `module` header
+\ (recheck.fs, ../cli/elab.fs): module data, the regions they lie in and Lean's header of a
+\ final environment, built here; doubles of the Lean functions that bridge/recheck.fs asks
+\ for a constant's module and a module's file; env-double.fs's Environment. Included after
+\ support.fs and the module under test.
+\ ---- The doubles: Lean's Environment is the one its kernel has, an object with the fields that
+\ recheck reads (1 the constants, as env-double.fs wants it; 5 the header).
+variable homes      \ a List of pairs, a name and the number of the first module that shows it
+variable missing    \ true: Lean.findOLean finds nothing
+: homed ( n pair -- n opt | n 0 )
+  tuck 0 ctor-get over name-eq if swap 1 ctor-get option-some else nip 0 then ;
+: field-of ( n -- opt ) homes @ ['] homed list-first nip ?dup 0= if 0 box then ;
+get-current lean-code set-current
+: IO.Error.toString ( e -- s ) dup 0 ctor-get dup inc swap dec ;
+: Lean.Environment.getModuleIdxFor? ( env n -- opt ) nip field-of ;
+: Lean.findOLean ( mod w -- r )
+  2drop missing @ if s" no such module" mk-string 18 ctor-1 1 ctor-1 else
+    s" tests/bridge/fixtures/PlainModule.olean" mk-string 0 ctor-1 then ;
+set-current
+include env-double.fs
+
+\ ---- A world: its modules, what the file sees of them (env), then the file's own.
+variable env
+variable regions'   variable modules'   variable datas'
+: ci ( decl -- cinfo ) dup obj-tag swap decl-val swap cinfo-new ;
+: names-of ( consts -- names )
+  mk-empty-array swap [: ( a cinfo -- a' ) cinfo-nm dup inc array-push ;] array-each ;
+: md-of ( imports consts module? -- md ) {: i c m :}
+  i c names-of c mk-empty-array mk-empty-array 0 5 1 alloc-ctor
+  4 field! 3 field! 2 field! 1 field! 0 field! 5 cells m flag-at ;
+: md-part ( c1 .. cn n -- md ) exprs mk-empty-array swap 1 md-of ;   \ a part of a `module`
+: import-of ( mod -- import ) 0 1 3 alloc-ctor 0 field! ;
+: held, ( x a-addr -- ) dup >r @ swap array-push r> ! ;
+: region+ ( md -- ) s" r" mk-string swap 0 2 0 alloc-ctor 1 field! 0 field! regions' held, ;
+: listed+ ( mod data? data -- )
+  datas' held, >r import-of 0 1 2 alloc-ctor 0 field! 1 cells 1+ r> flag-at modules' held, ;
+: number ( -- n ) modules' @ array-size 1- ;
+: home+ ( name -- )
+  dup field-of scalar? 0= if drop exit then
+  dup inc number box 0 ctor-2 homes @ list-cons homes ! ;
+: sees ( cinfo -- ) dup inc dup cinfo-nm home+ env @ list-cons env ! ;
+: world{ ( -- )
+  0 box env !  0 box homes !  missing off
+  mk-empty-array regions' !  mk-empty-array modules' !  mk-empty-array datas' ! ;
+\ A module, by its main and its private part; the file sees what the main part has.
+: module+ ( mod main private -- ) {: m main p :}
+  main ref region+  mk-empty-array mk-empty-array 1 md-of region+  p region+
+  m 1 main listed+  main md-constants ['] sees array-each ;
+: header' ( -- header )
+  0 box 0 box regions' @ modules' @ 0 box 0 box datas' @ 0 7 0 alloc-ctor
+  6 field! 5 field! 4 field! 3 field! 2 field! 1 field! 0 field! ;

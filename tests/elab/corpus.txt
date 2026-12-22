@@ -255,8 +255,9 @@ mutual
 def ev : Nat → Bool | 0 => true | n + 1 => od n
 def od : Nat → Bool | 0 => false | n + 1 => ev n
 end
-=== module-header
-status 2 module header
+=== module-header-elsewhere
+status 4 a module file outside its package's folder
+says error: run a file with a `module` header from its package's folder
 module
 theorem t : 1 = 1 := rfl
 === namespace-examples

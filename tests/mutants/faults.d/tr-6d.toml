@@ -197,25 +197,25 @@ reason = "a partial definition counted as an unsafe one"
 
 [[fault]]
 id = "tr6d-twins-refused"
-file = "src/bridge/module-export.fs"
-old = '''  2 pick swap same-theorem? if 1 mx mx-twins +! const! else nip twice then ;'''
-new = '''  2 pick swap 2drop false if 1 mx mx-twins +! const! else nip twice then ;'''
+file = "src/bridge/module-parts.fs"
+old = '''  c prev same-theorem? if 1 mp mp-again +! name k m place!'''
+new = '''  c prev 2drop false if 1 mp mp-again +! name k m place!'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
 reason = "a theorem of two modules refused though Lean's import keeps the later"
 
 [[fault]]
 id = "tr6d-twins-any-kind"
-file = "src/bridge/module-export.fs"
-old = '''  2 pick swap same-theorem? if 1 mx mx-twins +! const! else nip twice then ;'''
-new = '''  2 pick swap 2drop true if 1 mx mx-twins +! const! else nip twice then ;'''
+file = "src/bridge/module-parts.fs"
+old = '''  c prev same-theorem? if 1 mp mp-again +! name k m place!'''
+new = '''  c prev 2drop true if 1 mp mp-again +! name k m place!'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
 reason = "any two constants of one name taken as one (the later silently kept)"
 
 [[fault]]
 id = "tr6d-twin-types-unchecked"
-file = "src/bridge/module-export.fs"
-old = '''  2dup alike? if ['] val-type 2each expr-eqv 0<> else 2drop false then ;'''
-new = '''  2dup alike? nip nip ;'''
+file = "src/bridge/module-parts.fs"
+old = '''  if v1 val-type v2 val-type expr-eqv 0<> else false then ;'''
+new = '''  ;'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
 reason = "two theorems of one name and different types taken as one"
 
@@ -285,7 +285,7 @@ reason = "an unsafe constructor written into a safe block"
 
 [[fault]]
 id = "tr6d-names-unchecked"
-file = "src/bridge/module-export.fs"
+file = "src/bridge/module-parts.fs"
 old = '''  2dup named? if 2drop true else nip malformed-in false then ;'''
 new = '''  2drop true ;'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
@@ -293,15 +293,15 @@ reason = "a constant under another name than constNames gives taken"
 
 [[fault]]
 id = "tr6d-cycle-unchecked"
-file = "src/bridge/module-export.fs"
-old = ''': met-again ( mod state -- ) 1 = if cycle else drop then ;'''
-new = ''': met-again ( mod state -- ) 2drop ;'''
+file = "src/bridge/module-parts.fs"
+old = '''  1 = if s" import cycle through " of-module else drop then ;'''
+new = '''  2drop ;'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
 reason = "an import cycle not refused (Lean's import would not end)"
 
 [[fault]]
 id = "tr6d-number-part-taken"
-file = "src/bridge/module-export.fs"
+file = "src/bridge/module-parts.fs"
 old = '''  begin dup object? while dup obj-tag 1 <> if drop false exit then name-pre repeat'''
 new = '''  begin dup object? while dup obj-tag 3 = if drop false exit then name-pre repeat'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
@@ -309,17 +309,17 @@ reason = "a module name with a number part read as a file"
 
 [[fault]]
 id = "tr6d-private-part-unread"
-file = "src/bridge/module-export.fs"
-old = '''  dup main-part dup 0= if nip exit then dup module? if drop private-part else nip then ;'''
-new = '''  dup main-part dup 0= if nip exit then nip ;'''
+file = "src/bridge/module-parts.fs"
+old = '''  dup if dup module? if drop mod s private-part then then  mp mp-deps held-go ;'''
+new = '''  mp mp-deps held-go ;'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
 reason = "a module's main part used, not its private part's data as Lean's import uses"
 
 [[fault]]
 id = "tr6d-imports-unread"
-file = "src/bridge/module-export.fs"
-old = '''  nip dup md-imports ['] import ok-each module+ ;'''
-new = '''  nip module+ ;'''
+file = "src/bridge/module-parts.fs"
+old = ''': imported ( mod md -- ) 2dup imports-read cl-ok?'''
+new = ''': imported ( mod md -- ) cl-ok?'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
 reason = "a module's imports not read"
 
@@ -342,7 +342,7 @@ reason = "--lean-path without --olean not said to be a misuse"
 
 [[fault]]
 id = "tr6d-value-unchecked"
-file = "src/bridge/module-export.fs"
+file = "src/bridge/module-parts.fs"
 old = '''  t case 0 of string-shaped? endof 2 of name-shaped? endof drop nat-shaped? 0 endcase ;'''
 new = '''  t case 0 of string-shaped? endof 2 of name-shaped? endof drop drop true 0 endcase ;'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
@@ -350,7 +350,7 @@ reason = "an mdata Nat or Int value of another shape taken as sound in a twin th
 
 [[fault]]
 id = "tr6d-level-kind-any"
-file = "src/bridge/module-export.fs"
+file = "src/bridge/module-parts.fs"
 old = '''    nip false swap endcase ;'''
 new = '''    nip true swap endcase ;'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
@@ -417,17 +417,17 @@ reason = "an empty text at an address taken as given"
 # 2026-12-21-translation-6d.md)
 [[fault]]
 id = "tr6d-twins-all-unread"
-file = "src/bridge/module-export.fs"
-old = '''  v1 val-params v2 val-params name-lists= v1 thm-all v2 thm-all name-lists= and'''
-new = '''  v1 val-params v2 val-params name-lists='''
+file = "src/bridge/module-parts.fs"
+old = '''  2dup ['] thm-all 2each name-lists= if same-type? else 2drop false then ;'''
+new = '''  same-type? ;'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
 reason = "two theorems of one name whose 'all' lists differ taken as one"
 
 [[fault]]
 id = "tr6d-earlier-twin-kept"
-file = "src/bridge/module-export.fs"
-old = '''1 mx mx-twins +! const! else nip twice then ;'''
-new = '''1 mx mx-twins +! 2drop else nip twice then ;'''
+file = "src/bridge/module-parts.fs"
+old = '''1 mp mp-again +! name k m place!'''
+new = '''1 mp mp-again +!'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
 reason = "of two equal theorems the earlier module's kept, not the later's"
 
@@ -481,17 +481,17 @@ reason = "an inductive type that no recursor names written"
 
 [[fault]]
 id = "tr6d-part-file-unkept"
-file = "src/bridge/module-export.fs"
-old = '''  dup io-result-is-ok if swap file+ nip taken'''
-new = '''  dup io-result-is-ok if swap dec nip taken'''
+file = "src/bridge/module-parts.fs"
+old = '''  dup io-result-is-ok if swap mp mp-files held+ nip taken-root'''
+new = '''  dup io-result-is-ok if swap dec nip taken-root'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
 reason = "the files read not kept for the store identity"
 
 [[fault]]
 id = "tr6d-identity-private-lost"
-file = "src/bridge/module-export.fs"
-old = ''': file+ ( s -- ) mx'''
-new = ''': file+ ( s -- ) dup string-text s" .private" search nip nip if dec exit then mx'''
+file = "src/bridge/module-parts.fs"
+old = '''if swap mp mp-files held+ nip'''
+new = '''if swap dup string-text s" .private" search nip nip if dec else mp mp-files held+ then nip'''
 test = "LEAN=$LEAN GFORTH=$GFORTH python3 tests/cli/test_olean.py Olean.test_identity"
 reason = "the store identity without the private part, where a module's constants come from"
 

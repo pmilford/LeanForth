@@ -423,7 +423,7 @@ T{ s" RegionFixture" scratch-folder read-run s" (none)" says? 0= -> outcome-inva
 \ the private words.
 : imports-run ( n state -- outcome ) {: n st :}
   ['] line-tallied bx-start [ lf-bridge-private >order ] s" d" reset st if st n state! then
-  n read-module n dec ended [ previous ] ;
+  n mp-read n dec ended [ previous ] ;
 T{ s" A" nm 1 imports-run s" import cycle through A" says? -> outcome-invalid true }T
 T{ s" A" nm 3 nm# 0 imports-run s" ill-formed import A.3" says? -> outcome-invalid true }T
 \ A module read before is not read again.

@@ -7,13 +7,15 @@
 include ../support/heap-watch.fs
 include ../bridge/support.fs
 require ../../src/cli/elab.fs
-include ../bridge/env-double.fs
 
 lf-bridge-private order+  lf-il order+
-wordlist dup order+ set-current   \ the test's own names first
+wordlist dup order+ set-current   \ the doubles' names, then the test's own first
+include ../bridge/module-double.fs
+wordlist dup order+ set-current
 \ ---- The double of the front end.
-variable env   variable final   defer file ( -- )
-variable header   variable name-ok   variable strict?
+variable final   defer file ( -- )   \ env is module-double.fs's
+variable header   variable strict?
+variable main   variable opts   \ what runFrontend was given
 \ A private name is _private.NAME here.
 : private? ( name -- flag )
   name-pre dup scalar? if drop false else name-last string-text s" _private" compare 0= then ;
@@ -24,12 +26,14 @@ get-current lean-code set-current
 : Lean.parseImports' ( s name w -- r )
   drop 2drop header @ dup 1 > if drop 0 box 1 ctor-1 exit then
   >r 0 1 1 alloc-ctor dup 0 mk-empty-array ctor-set dup 8 r> ctor-set-uint8 0 ctor-1 ;
-: Lean.moduleNameOfFileName ( name root w -- r )
-  drop 2drop name-ok @ if s" T" nm 0 ctor-1 else 0 box 1 ctor-1 then ;
+: _private.Lean.Shell.0.Lean.setConfigOption ( o s w -- r )   \ the texts, newest first
+  drop dup string-text s" bad" compare 0=
+  if nip 18 ctor-1 1 ctor-1 else swap list-cons 0 ctor-1 then ;
 : Lean.addSearchPathFromEnv ( sp w -- r ) drop 0 ctor-1 ;
 : Lean.enableInitializersExecution ( w -- u ) ;
 : Lean.Option.setIfNotSet._at_.Lean.Elab.runFrontend.spec_0 ( o opt v -- o ) 2drop ;
-: Lean.Elab.runFrontend ( 16 args -- r ) 16 0 do drop loop file final @ 0 ctor-1 ;
+: Lean.Elab.runFrontend ( 16 args -- r )
+  12 0 do drop loop  main ! drop opts ! drop  file final @ 0 ctor-1 ;
 : Lean.privateToUserName ( name -- name )
   dup private? if name-last string-text nm then ;
 : Lean.Name.isInternalDetail ( name -- u8 )
@@ -61,18 +65,26 @@ set-order
 : smap ( list stage1 -- smap )
   >r map2 900 some-size swap 0 2 1 alloc-ctor {: m1 m2 o :}
   o 0 m1 ctor-set o 1 m2 ctor-set o 16 r> ctor-set-uint8 o ;
-: environment ( list stage1 -- kenv )
-  over >r smap r> 2 ctor-2 ;
-: ends ( stage1 -- ) env @ swap environment option-some final ! ;
+: environment ( own list stage1 -- kenv )   \ own: the file's own; list: all that find gives
+  swap >r smap r> 0 box 0 box 0 box header' 2 6 0 alloc-ctor
+  5 field! 4 field! 3 field! 2 field! 1 field! 0 field! ;
+: ended ( own stage1 -- ) env @ swap environment option-some final ! ;
+: ends ( stage1 -- ) env @ swap ended ;
+: newest-of ( list n -- list' )
+  dup 0= if 2drop 0 box exit then
+  over tl swap 1- recurse swap hd dup inc swap list-cons ;
+: ends-with ( n -- ) env @ swap newest-of 0 ended ;   \ n of them the file's own
 : failed ( -- ) 0 box final ! ;
-: fresh ( xt -- ) is file ks-close refusals-free 0 box env ! el /el erase cli-start s" f.lean" el el-file 2! strict? @ cli-strict-axioms! ;
+: fresh ( xt -- )
+  is file world{ recheck-free ks-close refusals-free el /el erase cli-start
+  s" f.lean" el el-file 2! strict? @ cli-strict-axioms! ;
 : ran ( -- n ) ['] elab-file catch ?dup if stopped else 0 then ;
 : elab-of ( xt -- n c-addr u ) fresh ['] ran >string-execute ;   \ the status, what is printed
 : holds ( c-addr u c-addr2 u2 -- flag ) search nip nip ;
 : status-of ( xt -- n ) elab-of 2drop ;
 \ The status of a file, and whether its report holds a text.
 : says ( xt c-addr u -- n flag ) 2>r elab-of 2r> holds ;
-name-ok on  strict? on
+strict? on
 
 \ ---- The exit status, the refusals first. A wrong attempt in a file without an error of
 \ Lean's is a note; any refusal of LeanForth's own keeps its code, whatever Lean went on to.
@@ -246,15 +258,62 @@ T{ ' raises s\" \n---- LeanForth's report ----\nerror: uncaught exception" says 
 T{ ' ends-itself s\" \n---- LeanForth's report ----\nerror: the file ended" says -> 2 true }T
 : faults ( -- ) -9 throw ;
 T{ ' faults s" internal fault" says -> 5 true }T
-T{ 1 header ! ' good s" `module` header" says -> 2 true }T
 T{ 2 header ! ' good status-of 0 header ! -> 0 }T
-T{ name-ok off ' good status-of name-ok on -> 0 }T
-\ The session stopped by another context's: 5, whatever was accepted.
+
+\ ---- A file with a `module` header: its declarations are checked over what the private parts
+\ hold (bridge/recheck.fs, tests/bridge/recheck.fs), and the report is that check's alone.
+\ The module P: A : Prop and hidT : A, seen as axioms; hidT is proved by its own axiom hidA.
+: hid-thm ( value-addr value-u -- cinfo ) cst >r s" hidT" A r> thm ci ;
+: with-P ( hidT -- )
+  >r world{ true exported-view!
+  s" P" nm ax-A ci s" hidT" A 0 ax ci 2 md-part ax-A ci s" hidA" A 0 ax ci r> 3 md-part module+ ;
+: by-hidT ( -- ) s" t" A s" hidT" cst thm add ;
+: good-module ( -- ) s" hidA" hid-thm with-P by-hidT 1 ends-with ;
+: as-module ( xt c-addr u -- n flag ) 1 header ! says 0 header ! ;
+T{ ' good-module s" t: accepted; NOT PROVED: depends on A, hidA; uses 3 imported constants" as-module
+   -> 6 true }T
+T{ ' good-module s" 3 reached and checked in this run, 1 of them hidden from this file; the other 898 were"
+   as-module -> 6 true }T
+\ Without the second check the verdict would rest on hidT, which only looks like an axiom.
+T{ ' good-module s" depends on A, hidT" says -> 6 true }T
+: false-module ( -- ) s" A" hid-thm with-P by-hidT 1 ends-with ;
+T{ ' false-module s" t: rejected: it uses the imported 'hidT'" as-module -> 1 true }T
+T{ ' false-module s" accepted: 0 declarations; refused: 1" as-module -> 1 true }T
+: gone-module ( -- ) s" gone" hid-thm with-P by-hidT 1 ends-with ;
+T{ ' gone-module s" t: not checked: it uses the imported 'gone': unknown constant" as-module
+   -> 4 true }T
+\ The second check that cannot begin; a file with an error of Lean's, which has none.
+: unpaired-module ( -- ) good-module  s" Q" nm 1 0 box listed+  1 ends-with ;
+T{ ' unpaired-module s" error: the modules of the final environment and their files do not pair"
+   as-module -> 4 true }T
+T{ ' errors-only s" not accepted: Lean reported errors" as-module -> 1 true }T
+T{ ' empty s" accepted: 0 declarations; refused: 0" as-module -> 0 true }T
+
+\ The main module's name, from the file's path below the current folder.
+: main-of ( c-addr u -- name ) el el-file 2! main-module ;
+T{ s" f.lean" main-of s" f" nm name-eq 0<> -> true }T
+T{ s" ./a/B.c/f.x.lean" main-of s" a" nm s" B.c" nm. s" f.x" nm. name-eq 0<> -> true }T
+T{ s" f" main-of s" f" nm name-eq 0<> -> true }T
+: absolute ( c-addr u -- c-addr' u' ) here-path -rot msg+ string-text ;
+T{ s" a/f.lean" absolute main-of s" a" nm s" f" nm. name-eq 0<> -> true }T
+: stdin? ( c-addr u -- flag ) main-of s" _stdin" nm name-eq 0<> ;
+T{ s" /elsewhere/f.lean" stdin? s" ../f.lean" stdin? s" a/./f.lean" stdin? s" a//f.lean" stdin?
+   -> true true true true }T
+T{ ' good status-of main @ s" f" nm name-eq 0<> -> 0 true }T
+\ A `module` file whose name would be _stdin: refused before anything is elaborated.
+: outside ( -- ) s" /elsewhere/f.lean" el el-file 2! ;
+T{ ' good fresh 1 header ! outside ' ran >string-execute 0 header !
+   s" from its package's folder" holds -> 4 true }T
+T{ ' good fresh outside ' ran >string-execute 2drop main @ s" _stdin" nm name-eq 0<>
+   -> 0 true }T
+
+\ The session stopped by another context's: 5, whatever was accepted; not checked again.
 : stopped-session ( -- )
   truth add context-new throw {: c :} c context-use
   0 box 0 0 s" z" type0 prop 1 def 0 box add-decl drop
   context-main context-use c context-free drop 0 ends ;
 T{ ' stopped-session s" the kernel's session stopped" says -> 5 true }T
+T{ ' stopped-session s" the kernel's session stopped" as-module -> 5 true }T
 
 \ ---- The command line: next-arg's arguments replaced.
 create args 8 cells allot
@@ -271,6 +330,14 @@ T{ arguments{ s" --strict-axioms" arg+ s" a.lean" arg+ parsed-code cli-strict-ax
 T{ arguments{ s" a.lean" arg+ parsed-code cli-strict-axioms? -> 0 false }T
 T{ arguments{ parsed-code -> 4 }T
 T{ arguments{ s" --seeds" arg+ parsed-code -> 4 }T
+\ -D: the text in the same argument or the next, each given to Lean's options in order.
+: defines# ( -- n ) el el-defines @ ?dup if array-size else 0 then ;
+T{ arguments{ s" -D" arg+ s" a=1" arg+ s" -Db=2" arg+ s" a.lean" arg+ parsed-code defines#
+   -> 0 2 }T
+T{ options dup hd string-text s" b=2" compare swap tl hd string-text s" a=1" compare -> 0 0 }T
+T{ arguments{ s" a.lean" arg+ s" -D" arg+ parsed-code -> 4 }T
+: bad-option ( -- n ) [: ['] options catch stopped ;] >string-execute 2drop ;
+T{ arguments{ s" -Dbad" arg+ s" a.lean" arg+ parsed-code bad-option -> 0 4 }T
 T{ arguments{ s" --bad" arg+ s" a.lean" arg+ parsed-code -> 4 }T
 T{ arguments{ s" a.lean" arg+ s" b.lean" arg+ parsed-code -> 4 }T
 

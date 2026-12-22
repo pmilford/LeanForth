@@ -52,8 +52,14 @@
 \   ks-broken? ( -- flag )  the session is open and takes no more (a check threw)
 \   ks-owner ( d -- cinfo | 0 )  a slot's ConstantInfo: 0 for a member of a block, a base
 \       slot or one not accepted; ks-library? ( d -- flag ) a base or library slot
+\   ks-deps ( i*x d xt -- j*x )  xt ( i*x d2 -- j*x ) on each slot d2 that slot d uses
 \   ks-each ( xt -- )  xt ( d cinfo -- ) on each user slot, in the order added
 \   ks-close ( -- )  the session closed, everything it holds let go
+\   ks-over! ( find visible -- )  the sessions opened from now on take an import's
+\       constant from find ( name -- cinfo | 0 ), borrowed, not from the call's
+\       Environment, and check a declaration over the slots visible ( d -- flag ) is true
+\       of; 0 0 for the rules above again (bridge/recheck.fs's check of a finished file);
+\   ks-keep ( -- )  ks-insert without an Environment: the ConstantInfos are inserted
 \
 \ Example (the seeds of Lean loaded and bound):
 \   kenv ks-enter  decl decl-val val-type ks-need  cl-ok?
@@ -91,6 +97,7 @@ begin-structure /ks
   field: ks-no-quot         \ 0, or the outcome the Environment's own base had
 end-structure
 /ks context-record: ks
+2 cells context-record: ks-over   \ the hooks of ks-over!, find and visible, or 0 0
 : hold-cinfo ( cinfo -- ) counted ks ks-held held+ ;
 
 \ ---- The slots' owners.
@@ -110,8 +117,10 @@ lf-bridge set-current
 : ks-broken? ( -- flag ) kss-open? kss-ready? 0= and ;
 
 \ ---- A step: the set picked, admitted and kept as the last of its kind, the step added.
+: ks-over! ( find visible -- ) swap ks-over 2! ;
 lf-bridge-private set-current
 : visible? ( d -- flag )
+  ks-over cell+ @ ?dup if execute exit then
   dup ks-library? if drop true exit then
   ks-owner dup if ks ks-kenv @ swap ks-finds? then ;
 : pick-each ( xt -- )   \ xt ( d -- flag ): the slots it is true of, in slot order
@@ -159,8 +168,10 @@ lf-bridge-private set-current
   dup ok? if drop unit-verdict else nip nip then ;
 
 \ ---- The closure's other hooks, over the Environment of the call.
+: kenv-finds ( name -- cinfo | 0 )
+  counted ks ks-kenv @ counted swap environment-find option-held ;
 : kenv-has ( name -- cinfo true | false )
-  counted ks ks-kenv @ counted swap environment-find option-held
+  ks-over @ ?dup if execute else kenv-finds then
   dup 0= if exit then dup cl-known? 0= if dup hold-cinfo then true ;
 : sound ( cinfo name -- cinfo true | false )
   over cinfo-shaped? if over swap named? dup 0= if nip then else 2drop false then ;
@@ -242,9 +253,10 @@ lf-bridge-private set-current
 : opened ( kenv -- outcome )
   dup 0 opened-on dup wrong-base? if opened-on else nip then ;
 lf-bridge set-current
+\ (A constant of the base that find refused is no refusal of the declaration's.)
 : ks-enter ( kenv -- outcome )
   kss-open? if ks ks-kenv ! ks-broken? 0= flag>outcome exit then
-  opened dup ok? 0= if ks-close then ;
+  opened dup ok? 0= if ks-close exit then cl-again ;
 : ks-need ( e -- ) cl-deps ;
 
 \ ---- A user's declaration.
@@ -289,8 +301,11 @@ lf-bridge-private set-current
   over hold-cinfo over cl-hold over swap owner!
   1 0 ks ks-set memo-once ?room 0 ks ks-set memo-claim ?room drop ;
 lf-bridge set-current
-: ks-insert ( kenv -- kenv' )
-  cinfos# 0 ?do i own@ dup ks-slot i + inserted! counted environment-add loop ;
+: ks-keep ( -- ) cinfos# 0 ?do i own@ ks-slot i + inserted! loop ;
+: ks-insert ( kenv -- kenv' ) ks-keep cinfos# 0 ?do i own@ counted environment-add loop ;
+: ks-deps ( i*x d xt -- j*x )
+  swap lf-env lf-env-slot {: xt s :}
+  s lf-slot-count @ 0 ?do i s lf-dep-at xt execute loop ;
 : ks-each ( xt -- ) {: xt :}
   lf-input-count kss-base# ?do
     i ks-library? 0= if i ks-owner ?dup if i swap xt execute then then loop ;

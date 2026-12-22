@@ -1,0 +1,232 @@
+# Files with a `module` header for bin/leanforth elab (tests/elab/elab_modules.py). "=== module
+# NAME" is an import, compiled by pinned Lean in this order; "=== case NAME" is a file elaborated
+# by both. In a case: "lean N" is pinned Lean's status when it is not 0, "status N" LeanForth's
+# when it is not 0; "says TEXT" asks for a line of LeanForth's report that starts so, "never
+# TEXT" for a report without the text; "variant V" gives module A as AlteredParts.lean's V has
+# it (its private part changed, its main part as it was).
+=== module A
+module
+public section
+def hid : Nat := 3
+theorem hidT : hid = 3 := by rfl
+axiom realAx : hid = 3
+@[expose] def shown : Nat := 4
+=== module Bad
+module
+public meta import Lean
+open Lean Elab Command
+set_option debug.skipKernelTC true in
+run_cmd liftCoreM <| addDecl <| .thmDecl { name := `bad, levelParams := [], type := mkConst ``False, value := mkConst ``True.intro }
+=== module B
+module
+@[expose] public def f (n : Nat) : Nat := match n with | 0 => 1 | n+1 => n
+@[expose] public def rcf (n : Nat) : Nat := match n with | 0 => 1 | n+1 => rcf n + 2
+public def hidf (n : Nat) : Nat := match n with | 0 => 1 | n+1 => n
+public theorem fz : f 0 = 1 := by simp [f]
+public theorem hz : hidf 0 = 1 := by simp [hidf]
+=== module CA
+module
+@[expose] public def g (n : Nat) (h : 0 < n) (b : Bool) [Decidable (n = 3)] : Nat := if n = 3 then n else 2
+=== module CB
+module
+public import CA
+public theorem b1 (a b : Nat) (e : a = b) (h : 0 < a) (h' : 0 < b) : g a h true = g b h' true := by simp only [e]
+=== module CE
+module
+public import CA
+import CB
+public theorem e1 (a b : Nat) (e : a = b) (h : 0 < a) (h' : 0 < b) : g a h true = g b h' true := b1 a b e h h'
+=== module D
+module
+public def hid (n : Nat) : Nat := n + 1
+set_option backward.privateInPublic true in
+private theorem h1 : hid 0 = 1 := rfl
+set_option backward.privateInPublic true in
+set_option backward.privateInPublic.warn false in
+@[expose] public def pk : { n : Nat // n = 1 } := ⟨hid 0, h1⟩
+=== module GA
+module
+@[expose] public def X : Nat := 0
+=== module GB
+module
+@[expose] public def X : Nat := 1
+public theorem x1 : X = 1 := rfl
+=== module GM
+module
+import GB
+public theorem m1 : ∃ n : Nat, n = 1 := ⟨X, x1⟩
+=== case hidden-theorem
+says t1: accepted; axioms: none; uses
+says t2: accepted; NOT PROVED: depends on realAx; uses
+says t3: accepted; axioms: none; uses
+never hidT
+module
+import A
+theorem t1 : hid = 3 := hidT
+theorem t2 : hid = 3 := realAx
+theorem t3 : shown = 4 := by decide +kernel
+=== case decide-through-hidden-body
+lean 1
+status 1
+module
+import A
+theorem t : hid = 3 := by decide +kernel
+=== case decide-import-all
+says t: accepted; axioms: none; uses
+module
+import all A
+theorem t : hid = 3 := by decide +kernel
+=== case false-hidden-proof
+status 1
+says u: rejected: it uses the imported 'bad'
+module
+import Bad
+theorem u : (1:Nat) = 2 := False.elim bad
+=== case false-hidden-proof-example
+status 1
+says example: rejected: it uses the imported 'bad'
+module
+import Bad
+example : (1:Nat) = 2 := False.elim bad
+theorem fine : True := trivial
+=== case refused-dependent
+status 1
+says u: rejected: it uses the imported 'bad'
+says v: rejected: it uses '_private.Test.0.u', which was refused
+says w: accepted; axioms: none; uses
+module
+import Bad
+theorem u : (1:Nat) = 2 := False.elim bad
+theorem v : (2:Nat) = 1 := u.symm
+theorem w : (1:Nat) = 1 := rfl
+=== case realized
+says u1: accepted; axioms: propext; uses
+says u2: accepted; axioms: none; uses
+says u4: accepted; axioms: propext; uses
+says u5: accepted; axioms: propext; uses
+module
+import B
+theorem u1 : f 0 = 1 := by simp [f]
+theorem u2 (n) : f (n+1) = n := by rw [f]
+theorem u3 (n) (h : f n = 3) : f n ≠ 4 := by unfold f at h ⊢; split at h <;> simp_all
+theorem u4 : rcf 1 = 3 := by simp [rcf]
+theorem u5 : f 0 = 1 ∧ f 1 = 0 := ⟨fz, by rw [f]⟩
+=== case rewrite-hidden-body
+lean 1
+status 1
+module
+import B
+theorem u : hidf 0 = 1 := by rw [hidf]
+=== case realized-twice
+says f1: accepted; axioms:
+says f2: accepted; axioms:
+says f3: accepted; axioms:
+module
+import CE
+theorem f2 (a b : Nat) (e : a = b) (h : 0 < a) (h' : 0 < b) : g a h true = g b h' true := e1 a b e h h'
+theorem f1 (a b : Nat) (e : a = b) (h : 0 < a) (h' : 0 < b) : g a h true = g b h' true := by simp only [e]
+theorem f3 (a b : Nat) (e : a = b) (h : 0 < a) (h' : 0 < b) : g a h true = g b h' true ∧ g a h true = g b h' true := ⟨f1 a b e h h', f2 a b e h h'⟩
+=== case private-in-public
+says q: accepted; axioms: none; uses
+module
+import D
+theorem q : pk.val = pk.val := rfl
+=== case two-definitions
+status 2
+says u: not supported yet by LeanForth: it uses the imported 'm1': two constants named 'X', in GA and GB
+module
+import GA
+import GM
+theorem u : X = 0 ∧ ∃ n : Nat, n = 1 := ⟨rfl, m1⟩
+=== case name-of-unseen
+status 2
+says X: not supported yet by LeanForth: two constants named 'X', in this file and in GB
+module
+import GM
+public def X : Nat := 2
+theorem u : X = 2 ∧ ∃ n : Nat, n = 1 := ⟨rfl, m1⟩
+=== case smuggled
+status 2
+says u: not supported yet by LeanForth: it uses 'X', which Lean code put into the environment
+module
+import GM
+meta import all Lean.Environment
+public meta import Lean
+open Lean Elab Command
+elab "smuggle" : command => modifyEnv fun env => env.setCheckedSync (env.toKernelEnv.add (.defnInfo { name := `X, levelParams := [], type := mkConst ``Nat, value := mkConst ``Nat.zero, hints := .abbrev, safety := .safe }))
+smuggle
+theorem u : X = X ∧ ∃ n : Nat, n = 1 := ⟨rfl, m1⟩
+=== case examples
+says example: accepted; axioms: none; uses
+module
+import A
+example : hid = 3 := hidT
+example (n : Nat) : n = n ∧ shown = 4 := ⟨by cases n <;> rfl, by simp [shown]⟩
+theorem last : shown = 4 := rfl
+=== case inductive
+says T: accepted; axioms: none; uses
+says T.size: accepted; axioms: none; uses
+module
+import A
+public inductive T where
+  | leaf
+  | node (l r : T)
+public structure P where
+  x : Nat
+  h : x = hid
+public def T.size : T → Nat := fun t => T.rec 1 (fun _ _ a b => a + b + shown) t
+theorem s : T.size .leaf = 1 := rfl
+=== case retyped
+variant retyped
+status 4
+says t: not checked: it uses the imported 'hidT': the exported and the private part of 'hidT' (module A) differ
+module
+import A
+theorem t : hid = 3 := hidT
+=== case lacking
+variant lacking
+status 4
+says t: not checked: it uses the imported 'hidT': the private part of its module A lacks hidT
+module
+import A
+theorem t : hid = 3 := hidT
+=== case other-parameters
+variant other-parameters
+status 4
+says t: not checked: it uses the imported 'hidT': the exported and the private part of 'hidT' (module A) differ
+module
+import A
+theorem t : hid = 3 := hidT
+=== case other-value
+variant other-value
+status 1
+says t: rejected: it uses the imported 'hidT'
+module
+import A
+theorem t : hid = 3 := hidT
+=== case other-exposed-value
+variant other-exposed-value
+status 4
+says t: not checked: it uses the imported 'shown': the exported and the private part of 'shown' (module A) differ
+module
+import A
+theorem t : shown = 4 := rfl
+=== case axiom-behind
+variant axiom-behind
+says t: accepted; NOT PROVED: depends on hidT; uses
+module
+import A
+theorem t : hid = 3 := hidT
+=== case no-private-part
+variant no-private-part
+lean 1
+status 1
+module
+import A
+theorem t : shown = 4 := rfl
+=== case other-build
+variant other-build
+status 1
+module
+import A
+theorem t : shown = 4 := rfl

@@ -107,12 +107,14 @@ end-structure
   dup refusal-checked @ 0<> swap refusal-code @ exit-rejected = and ;
 lf-bridge-private set-current
 /kd context-record: kd
+1 cells context-record: exported-view   \ true: the file sees its imports without their
+                                        \ hidden parts (bridge/recheck.fs's pass 1)
 : refusal-free ( a-addr -- ) dup refusal-name held-go refusal-text held-go ;
 lf-bridge set-current
 : refusals ( -- n ) kd kd-refused slab-count ;
 : refusal@ ( k -- a-addr ) kd kd-refused slab-at ;
 : refusals-free ( -- )
-  refusals 0 ?do i refusal@ refusal-free loop kd kd-refused slab-free ;
+  ['] refusal-free kd kd-refused slab-free-each ;
 ' refusals-free context-teardown
 lf-bridge-private set-current
 100000000 constant default-fuel
@@ -215,13 +217,24 @@ texts-begin
   s" ', whose check ran out of memory" text,
 texts-end constant failures-how
 : failed-how ( outcome -- c-addr u ) failures-how texts-at ;
+: uses-import ( -- s )
+  s" it uses the imported '" msg-new cl-culprit ?dup 0= if 0 box then msg-name+ ;
+\ (Lean checks no imported constant over the view of a `module` file: a refusal there is a
+\ limit of LeanForth's, not the import's fault.)
+: exported-text ( -- s )
+  uses-import
+  s" ', which LeanForth cannot check without the hidden parts of the imports" msg+ ;
 : need-text ( -- s )
-  s" it uses the imported '" msg-new cl-culprit ?dup 0= if 0 box then msg-name+
+  uses-import
   cl-reason ?dup if swap s" ': " msg+ swap string-text msg+ exit then
   cl-outcome failed-how msg+ ;
-: need-code ( -- code ) cl-outcome outcome>code ;
-: unmet ( -- exc | 0 )
-  cl-ok? if 0 exit then need-text need-code unchecked-exc cl-again ;
+: need ( -- s code )
+  exported-view @ if exported-text exit-undecided
+  else need-text cl-outcome outcome>code then ;
+: unmet ( -- exc | 0 ) cl-ok? if 0 exit then need unchecked-exc cl-again ;
+lf-bridge set-current
+: exported-view! ( flag -- ) exported-view ! ;
+lf-bridge-private set-current
 : needs-exc ( val kind -- exc | 0 )
   over val-type ks-need val-value ?dup if ks-need then unmet ;
 

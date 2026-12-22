@@ -1216,6 +1216,7 @@ test-bridge:
 	$(RUN) $(GFORTH) -d 16M tests/bridge/deep.fs
 	$(RUN) $(GFORTH) tests/bridge/session.fs
 	$(RUN) $(GFORTH) tests/bridge/add-decl.fs
+	$(RUN) $(GFORTH) tests/bridge/recheck.fs
 	$(RUN) $(GFORTH) tests/bridge/lctx.fs
 	$(RUN) $(GFORTH) tests/bridge/inductive.fs
 	$(RUN) $(GFORTH) tests/bridge/cases-on.fs
@@ -1252,9 +1253,13 @@ test-cli-elab:
 test-elab:
 	@if [ -z "$(SEED)" ]; then echo "test-elab: skipped: no SEED=DIR, the folder of init.seed, std.seed and lean.seed (docs/development/SEED.md)"; \
 	else $(RUN) python3 tests/elab/elab_corpus.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH); fi
-.PHONY: test-cli-elab test-elab
+# Files with a `module` header, over modules compiled here and altered ones (tests/elab/modules.txt).
+test-elab-modules:
+	@if [ -z "$(SEED)" ]; then echo "test-elab-modules: skipped: no SEED=DIR (see test-elab)"; \
+	else $(RUN) python3 tests/elab/elab_modules.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH); fi
+.PHONY: test-cli-elab test-elab test-elab-modules
 test: test-cli-elab
-test-differential: test-elab
+test-differential: test-elab test-elab-modules
 .PHONY: test-module-export test-cli-olean test-olean
 test: test-module-export test-cli-olean test-olean
 test: test-bridge test-bridge-e2e

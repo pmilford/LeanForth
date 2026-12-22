@@ -1,0 +1,218 @@
+\ Unit tests of the second check of a file with a `module` header (src/bridge/recheck.fs, slice
+\ K3) and of module-parts.fs's words that only it calls (mp-known, mp-find-in, mp-home). Small
+\ worlds of modules are built here, each with a main and a private part; pass 1 is the real add
+\ path over the doubles of env-double.fs, on what the main parts show; recheck then gives its
+\ verdicts over the private parts. Asked of each world: every outcome of a declaration
+\ (accepted, rejected, not supported, malformed), why, and that nothing is accepted over what
+\ the file saw instead of what the module holds. The real files are tests/elab/elab_modules.py's.
+include ../support/heap-watch.fs
+include support.fs
+require ../../src/bridge/recheck.fs
+
+lf-bridge-private order+
+wordlist dup order+ set-current   \ the test's own names first
+include module-double.fs
+include base-double.fs
+
+\ ---- A file over the world of module-double.fs.
+variable final
+: world{ ( -- ) recheck-free ks-close refusals-free world{ true exported-pass ;
+: kenv' ( -- kenv )
+  0 box env @ 0 box 0 box 0 box header' 2 6 0 alloc-ctor
+  5 field! 4 field! 3 field! 2 field! 1 field! 0 field! ;
+: adds ( decl -- )
+  env @ ref swap add dup obj-tag if took env ! else drop then ;
+: ends ( -- outcome ) kenv' final ! final @ dup recheck ;
+
+\ ---- What it says of a name: 0 accepted, the code of its refusal, -1 nothing (lf-env-view:
+\ the kernel's reports read the slots of the last snapshot).
+variable found
+: refused-as ( name -- a-addr | 0 )
+  0 swap refusals 0 ?do i refusal@ refusal-name @ over name-eq if nip i refusal@ swap then
+  loop drop ;
+: slot-of ( name -- d | -1 )
+  -1 found ! [: ( name d cinfo -- name ) cinfo-nm 2 pick name-eq if found ! else drop then ;]
+  ks-each drop found @ ;
+: verdict ( c-addr u -- code )
+  nm dup refused-as ?dup if nip refusal-code @ exit then
+  lf-env-view drop slot-of dup 0< if exit then lf-env-accepted nip ;
+: why? ( c-addr u c-addr2 u2 -- flag )
+  2>r nm refused-as dup if refusal-text @ string-text 2r> search nip nip else 2r> 2drop then ;
+: axioms# ( c-addr u -- n )
+  lf-env-view drop  nm slot-of  0 found !  [: ( d -- ) drop 1 found +! ;] lf-env-axiom-deps drop  found @ ;
+
+\ ---- The module P: an axiom A, hidA : A, hidT : A := hidA; the file sees A, and hidT as an
+\ axiom. as-hidT: hidT otherwise in the private part.
+: P ( -- mod ) s" P" nm ;
+ax-A ci constant a-info
+: seen-hidT ( -- cinfo ) s" hidT" A 0 ax ci ;
+: hidA ( -- cinfo ) s" hidA" A 0 ax ci ;
+: main-P ( -- md ) a-info ref seen-hidT 2 md-part ;
+: as-hidT ( cinfo -- ) >r world{ P main-P a-info ref hidA r> 3 md-part module+ ;
+: real-hidT ( -- cinfo ) s" hidT" A s" hidA" cst thm ci ;
+: by-hidT ( c-addr u -- decl ) A s" hidT" cst thm ;
+: fine ( -- decl ) s" fine" type0 prop 1 def ;
+
+\ Accepted over the hidden proof: the axioms are the real ones, A and hidA, not hidT.
+real-hidT as-hidT s" t" by-hidT adds
+T{ s" t" verdict s" t" axioms# -> 0 2 }T                      \ pass 1: over hidT, an axiom
+T{ ends recheck-why s" t" verdict s" t" axioms# recheck-hidden# -> outcome-ok 0 0 2 1 }T
+T{ s" hidT" nm slot-of s" fine" verdict -> -1 -1 }T
+T{ recheck-free recheck-hidden# recheck-why -> 0 0 }T
+\ An example, which the final environment lacks, and what it rests on; a declaration that
+\ Lean went back over is not checked again.
+real-hidT as-hidT  env @ ref s" lost" by-hidT adds env !
+env @ ref  s" h" by-hidT adds  s" _example" A s" h" cst thm adds  env !
+T{ ends s" lost" verdict s" h" verdict s" _example" verdict -> outcome-ok -1 0 0 }T
+\ Each refused, and what uses it; the rest goes on.
+: with-user ( -- outcome )
+  s" t" by-hidT adds  s" u" A s" t" cst thm adds  fine adds  ends ;
+: refused-with ( c-addr u -- outcome code flag code flag code )
+  2>r with-user s" t" verdict s" t" 2r> why?
+  s" u" verdict s" u" s" it uses 't', which was refused" why?  s" fine" verdict ;
+s" hidT" A prop thm ci as-hidT                                 \ a false proof
+T{ s" it uses the imported 'hidT'" refused-with -> outcome-ok 1 true 1 true 0 }T
+s" hidT" A s" gone" cst thm ci as-hidT                         \ of a constant that is nowhere
+T{ s" t" by-hidT adds ends s" t" verdict 0> -> outcome-ok true }T
+: differ ( -- c-addr u ) s" the exported and the private part of 'hidT' (module P) differ" ;
+s" hidT" prop A thm ci as-hidT                                 \ of another type
+T{ differ refused-with -> outcome-ok 4 true 4 true 0 }T
+: with-param ( -- cinfo )
+  s" hidT" nm s" u" one A cval s" hidA" cst none thm-val 2 cinfo-new ;
+with-param as-hidT                                             \ of other universe parameters
+T{ differ refused-with -> outcome-ok 4 true 4 true 0 }T
+hidA as-hidT                                                   \ not there
+T{ s" the private part of its module P lacks hidT; rebuild the module" refused-with
+   -> outcome-ok 4 true 4 true 0 }T
+s" hidT" A 0 ax ci as-hidT                                     \ an axiom there too
+T{ with-user s" t" verdict s" t" axioms# -> outcome-ok 0 2 }T
+\ What the file sees with its body must be that very object.
+: exposed ( -- cinfo ) s" d" prop A 1 def ci ;
+: with-d ( real -- )
+  >r world{ P a-info ref exposed 2 md-part a-info ref r> 2 md-part module+  s" e" prop s" d" cst 1 def adds ;
+exposed with-d
+T{ ends s" e" verdict s" e" s" part of 'd' (module P) differ" why? -> outcome-ok 4 true }T
+\ A part that was imported whole (`import all`) is its own private part.
+world{ P a-info ref real-hidT hidA 3 md-part dup inc dup module+  s" t" by-hidT adds
+T{ ends s" t" verdict recheck-hidden# -> outcome-ok 0 0 }T
+
+\ A body the file sees that uses a constant it does not see: an axiom in pass 1, the real one
+\ in pass 2. adds-seeing gives the add the Environment with its header, as Lean does; without
+\ one, or with parts that do not pair, pass 1 refuses it as a limit of LeanForth's.
+: adds-seeing ( decl -- ) kenv' swap add took hd dup inc env @ list-cons env ! ;
+: with-e1 ( -- )
+  s" e1" A s" hid2" cst 1 def ci s" hid2" A s" hidA" cst thm ci {: e h :}
+  world{ P a-info ref e 2 md-part a-info ref e ref h hidA 4 md-part module+ ;
+: by-e1 ( -- decl ) s" t" A s" e1" cst thm ;
+with-e1 by-e1 adds-seeing
+T{ s" t" verdict s" t" axioms# ends s" t" verdict s" t" axioms# recheck-hidden#
+   -> 0 2 outcome-ok 0 2 2 }T
+with-e1 by-e1 adds
+: limit-said? ( -- code flag )
+  s" t" verdict s" t" s" cannot check without the hidden parts of the imports" why? ;
+T{ limit-said? -> 2 true }T
+with-e1  s" R" nm 1 main-P listed+
+T{ kenv' by-e1 add obj-tag limit-said? -> 0 2 true }T
+\ Another file sees no more than its Environment.
+with-e1 false exported-pass
+T{ kenv' by-e1 add obj-tag s" t" s" unknown constant 'hid2'" why? -> 0 true }T
+
+\ The kernel's own refusal in pass 2: the proof is changed after pass 1 accepted it.
+: changed ( -- ) env @ hd 0 ctor-get dup 1 ctor-get dec 1 prop ctor-set ;
+real-hidT as-hidT  s" t" by-hidT adds changed  s" u" A s" t" cst thm adds
+T{ ends s" t" verdict s" t" s" LeanForth's kernel refused it over the real constants" why?
+   s" u" verdict -> outcome-ok 1 true 1 }T
+
+\ ---- A constant that Lean code put into the environment: never an import's, though a hidden
+\ one has its name.
+: put ( cinfo -- ) env @ list-cons env ! ;
+real-hidT as-hidT  hidA put  s" t" A s" hidA" cst thm adds
+T{ ends s" t" verdict s" t" s" 'hidA', which Lean code put into the environment" why?
+   -> outcome-ok 2 true }T
+
+\ ---- Two constants of one name.
+: clash-text ( -- c-addr u ) s" two constants named 'hidA', in this file and in P" ;
+real-hidT as-hidT  s" hidA" prop A 1 def adds  s" t" by-hidT adds  fine adds
+T{ ends s" hidA" verdict s" hidA" clash-text why? s" t" verdict s" fine" verdict
+   -> outcome-ok 2 true 0 0 }T
+\ Equal theorems: the file's is checked, and what uses the name in the file rests on it or on
+\ the import's.
+: hid2 ( -- cinfo ) s" hid2" A s" hidA" cst thm ci ;
+: twins ( -- )   \ the file sees hidA, not P's hid2
+  hidA {: h :} world{  P a-info ref h 2 md-part a-info ref h ref hid2 3 md-part module+
+  s" hid2" A s" hidA" cst thm adds  s" t" A s" hid2" cst thm adds ;
+twins
+T{ ends s" hid2" verdict s" t" verdict s" t" axioms# -> outcome-ok 0 0 2 }T
+: Q ( -- mod ) s" Q" nm ;
+\ In two modules the file does not see: refused where the name is used, both named.
+real-hidT as-hidT  Q 0 md-part s" hidA" prop A 1 def ci 1 md-part module+  s" t" by-hidT adds  fine adds
+T{ ends s" t" verdict s" t" s" two constants named 'hidA', in P and Q" why? s" fine" verdict
+   -> outcome-ok 2 true 0 }T
+
+\ ---- A module that Lean left out: read when a hidden constant is in none of the others.
+: hidD ( -- cinfo ) s" hidD" type0 s" A" cst 1 def ci ;
+: left-out ( -- )
+  world{ P s" hidD" type0 0 ax ci 1 md-part
+  s" Plain" nm import-of 1 exprs hidD 1 exprs 1 md-of module+
+  s" e" type0 s" hidD" cst 1 def adds  fine adds ;
+left-out
+T{ ends s" e" verdict s" e" axioms# recheck-hidden# mp-modules -> outcome-ok 0 0 1 2 }T
+left-out  missing on
+T{ ends s" e" verdict s" e" s" no such module" why? s" fine" verdict -> outcome-ok 4 true 0 }T
+
+\ A name that proves to be two constants' only when that module is read, for another one:
+\ what was checked over the first is checked again, and refused. (The session's base is there:
+\ without Eq the left-out modules are read as the session opens.)
+: consts ( list -- a ) mk-empty-array swap [: ( a cinfo -- a' ) dup inc array-push ;] list-each ;
+: P-with-A ( -- )
+  none quotient s" A" type0 0 ax ci with {: shared :}
+  world{ P mk-empty-array shared ref s" hidD" type0 0 ax ci with consts 1 md-of
+  s" Plain" nm import-of 1 exprs
+  shared s" hidD" type0 s" gone" cst 1 def ci with consts 1 md-of module+ ;
+P-with-A  s" e" type0 s" A" cst 1 def adds
+T{ ends s" e" verdict recheck-hidden# -> outcome-ok 0 0 }T
+P-with-A  s" e" type0 s" A" cst 1 def adds  s" e2" type0 s" hidD" cst 1 def adds  fine adds
+T{ ends s" e" verdict s" e" s" two constants named 'A', in P and Plain" why?
+   s" e2" verdict s" e2" s" unknown constant 'gone'" why? s" fine" verdict
+   -> outcome-ok 2 true 4 true 0 }T
+
+\ ---- The modules and their regions: a module without data has none; anything else that does
+\ not pair is refused, whole.
+real-hidT as-hidT  s" NoData" nm 0 0 box listed+  s" t" by-hidT adds
+T{ ends s" t" verdict -> outcome-ok 0 }T
+: unpaired ( -- outcome flag n )
+  s" t" by-hidT adds ends recheck-why ?dup if string-text s" do not pair" search nip nip
+  else false then s" t" verdict ;
+real-hidT as-hidT  s" NoFile" nm 1 main-P listed+
+T{ unpaired -> outcome-invalid true -1 }T
+real-hidT as-hidT  s" R" nm 1 main-P listed+  main-P region+
+T{ unpaired -> outcome-invalid true -1 }T
+real-hidT as-hidT  s" R" nm 1 main-P listed+  7 box region+
+T{ unpaired -> outcome-invalid true -1 }T
+\ A file that is not a `module`: one part, all of it seen.
+: plain-md ( consts n -- md ) exprs mk-empty-array swap 0 md-of ;
+: plain+ ( md -- ) dup inc dup region+ s" L" nm 1 rot listed+ ;
+world{ a-info ref hidA real-hidT 3 plain-md dup md-constants swap plain+ ' sees array-each
+s" t" by-hidT adds
+T{ ends s" t" verdict recheck-hidden# -> outcome-ok 0 0 }T
+\ Module data whose names and constants are not of one number: nothing is checked.
+real-hidT as-hidT  Q 0 md-part main-P dup 1 mk-empty-array ctor-set module+  s" t" by-hidT adds
+T{ ends s" t" verdict recheck-why 0<> -> outcome-invalid -1 true }T
+
+\ ---- Names of examples: by the last part, never the anonymous one or a number.
+T{ 0 box example? s" _example" nm 1 nm# example? s" N" nm s" _example" nm. example?
+   -> false false true }T
+\ ---- The heap: all that a check holds is let go; and each allocation refused in turn, where
+\ a refusal is never a verdict of the kernel's: accepted, not checked, nothing said, or the
+\ runtime's panic, but not rejected.
+: held-by ( xt -- n )   \ xt ( -- ): the blocks it leaves, the session closed after it
+  real-hidT as-hidT  s" t" by-hidT adds  kenv' final !
+  live-blocks @ >r execute recheck-free ks-close live-blocks @ r> - ;
+: checked-again ( -- ) final @ dup recheck drop ;
+T{ ' noop held-by drop  ' noop held-by  ' checked-again held-by - -> 0 }T
+: swept ( -- code )
+  real-hidT as-hidT  s" t" by-hidT adds  ends drop  s" t" verdict ;
+: not-rejected? ( code -- flag ) exit-rejected <> ;
+T{ ' swept ' not-rejected? rt-internal-panic heap-throw-sweep nip -> 0 }T
+world{
+." bridge/recheck: done" cr bye

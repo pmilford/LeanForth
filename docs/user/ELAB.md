@@ -4,8 +4,8 @@
 Forth words, [RUN.md](RUN.md)) and gives every declaration to LeanForth's kernel. Before a declaration
 is checked, every imported constant it rests on is checked too, in the same run. Lean's code finds the
 proof and is not trusted; LeanForth's kernel decides. **Not supported yet**: a
-recursive `def` (alone or in a `mutual` block), `#eval`, `unsafe` and `partial` declarations, and a file
-with a `module` header; such a file ends with status 2. A file works only when all its
+recursive `def` (alone or in a `mutual` block), `#eval`, `unsafe` and `partial` declarations; a file with
+one ends with status 2. A file works only when all its
 declarations are accepted (status 0) and none is marked NOT PROVED (which keeps status 0, as in Lean, unless
 `--strict-axioms` is given); with one refused, the file as a whole is not checked, whatever the
 lines for the others say.
@@ -48,6 +48,8 @@ start a line of its own. A tool should read `--json`, which has no such line.
   ([SEED.md](../development/SEED.md)); without it, the environment variable `LEANFORTH_SEEDS`.
 - `--lean-path DIR`: where imports are found; `A:B` or the option again gives several folders, searched in
   that order, before `LEAN_PATH`. There is no default.
+- `-D NAME=VALUE` (or `-DNAME=VALUE`): sets a Lean option, as `lean` has it; several may be given. A name Lean does
+  not know, or a wrong value, ends with status 4 and Lean's message.
 - `--strict-axioms`: as for `check`, status 6 instead of Lean's 0 when something accepted is NOT PROVED.
 - `--json`: Lean's messages as `lean --json` prints them, then one JSON object a declaration and a
   last one with the counts and the status
@@ -63,13 +65,34 @@ start a line of its own. A tool should read `--json`, which has no such line.
 | `notation`, `macro`, `elab` | run as Lean code, compiled when it is first used; what they produce is checked |
 | `native_decide` | `accepted; NOT PROVED`: it rests on an axiom Lean adds (`t._native.native_decide.ax_1`) |
 | a recursive `def`, `#eval` | not supported yet: Lean adds an `unsafe` helper, which LeanForth refuses; status 2 |
-| a file with a `module` header | not supported yet, status 2 |
+| a file with a `module` header, as all of Mathlib's | the same as above, each declaration checked twice ([below](#files-with-a-module-header)) |
 
 A declaration is `accepted` only when LeanForth's kernel accepted it in this run, over constants it
 accepted in this run. A false theorem in an imported module is found when a declaration needs it
 (`not checked: it uses the imported 'bad', which LeanForth's kernel rejected`), where Lean trusts the
 import. Imported constants no declaration reaches are not checked, and the last line says how many.
 Constants that Lean code put into the environment without the kernel are listed and give status 2.
+
+### Files with a module header
+
+A file that starts with `module` sees its imports without their proofs and without the definitions they keep to
+themselves: to Lean's code there, an imported theorem looks like an axiom. `elab` therefore checks such a file twice.
+While Lean's code runs, the kernel answers over what the file sees. When Lean is done, every declaration of the
+finished file, and every `example`, is checked again in a new session over the real constants, read from the private
+part of the module files (`.olean.private`). **Only the second check is reported**: its verdicts, axioms and counts.
+The last line then says how many of the imported constants checked are hidden from the file.
+
+- Run the file from its package's folder and name it by its path below it (`Mathlib/Order/Nat.lean`): the names
+  of its private declarations hold its module's name. A path elsewhere is refused, status 4. Symbolic links are not followed.
+- Give the options the package builds with. For Mathlib: `-D autoImplicit=false -D maxSynthPendingDepth=3`.
+- `the exported and the private part of 'x' (module M) differ`, `the private part of its module M lacks x`: the module's
+  files are not of one build. Status 4; build it again. Lean does not compare them.
+- `two constants named 'x', in this file and in M`: the file cannot see that an import has the name already. Two equal
+  theorems are taken as one, as Lean does; anything else gives status 2, where Lean accepts the file until something
+  imports both.
+- `it uses the imported 'x', which LeanForth cannot check without the hidden parts of the imports`: during the first
+  check an imported constant could not be checked without a definition it hides. A limit of LeanForth's, status 2;
+  it says nothing against the import.
 
 ## Exit status
 
@@ -128,6 +151,28 @@ file of its own beside pinned Lean, whose messages were the same but in the file
 | one theorem about a finite sum (`Finset.sum_range_succ`, `ring`), one about `ℝ` (`linarith`) | accepted; 52 and 117 s; 2.9 GB | 1.7 to 1.8 s |
 | a structure over a group with `@[ext]`, an instance and two theorems; a theorem with `@[to_additive]` | accepted; 24 and 22 s; 2.1 GB | 1.1 to 1.2 s |
 | a recursive `def` and a theorem about it | not supported yet, status 2 | accepted |
+
+Mathlib's own source files run too, from Mathlib's folder, checked twice as [above](#files-with-a-module-header):
+
+```
+$ cd mathlib4
+$ bin/leanforth elab -D autoImplicit=false -D maxSynthPendingDepth=3 --lean-path A:B Mathlib/Order/Nat.lean
+```
+
+Tried on 2026-12-22 on a machine shared with other work (load about 40 on 10 cores), so CPU seconds are given beside
+the wall time. Every declaration of these nine files is accepted, and none is NOT PROVED:
+
+| File under `Mathlib/` | Declarations, and helpers the elaborator made | Imported constants checked | Wall, CPU | Memory |
+|---|---|---|---|---|
+| `Logic/Function/ULift.lean` | 4 + 4 | 27 | 76 s, 15 s | 1.6 GB |
+| `Data/Nat/Cast/Pi.lean` | 4 + 1 | 31 | 66 s, 16 s | 1.6 GB |
+| `Algebra/PEmptyInstances.lean` | 2 + 4 | 35 | 58 s, 16 s | 1.7 GB |
+| `Data/Int/Cast/Pi.lean` | 4 + 1 | 35 | 64 s, 16 s | 1.6 GB |
+| `Algebra/Order/Sum.lean` | 4 | 57 | 68 s, 17 s | 1.7 GB |
+| `Algebra/Ring/Centralizer.lean` | 2 + 2 | 86 | 64 s, 18 s | 1.9 GB |
+| `Dynamics/FixedPoints/Defs.lean` | 7 + 2 | 83 | 56 s, 16 s | 1.7 GB |
+| `Order/Nat.lean` | 5 | 225 | 71 s, 18 s | 1.9 GB |
+| `Data/Bool/Set.lean` | 3 + 3 | 281 | 77 s, 19 s | 2.0 GB |
 
 Most of the time is loading: a file with no theorem at all takes 22 to 27 s. Only the imported constants a
 declaration rests on are checked (396 to 7,148 of about 145,000 to 250,000 here).
