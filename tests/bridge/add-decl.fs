@@ -558,6 +558,16 @@ T{ ks-broken? env1 ref d-t add s" kernel session has stopped" says?
    refusals 1- refusal@ dup refusal-code @ swap refusal-checked @ -> true true exit-fault false }T
 ks-close
 T{ ks-broken? env1 ref d-t add obj-tag -> false 1 }T
+\ An imported constant's step gives one declaration. One that writes two the kernel accepts, or
+\ none, is no verdict on the constant asked for.
+lf-bridge-private order+
+: one-of-two ( cinfo1 cinfo2 -- ) bx-cinfo bx-cinfo ;
+: step-of ( cinfo1..n n xt -- outcome ) env1 ks-enter drop library-step ks-leave ;
+: new-axiom ( c-addr u -- cinfo ) prop 0 ax info-of ;
+T{ s" S1" new-axiom s" S2" new-axiom 2 ' one-of-two step-of -> outcome-invalid }T
+T{ s" S3" new-axiom 1 ' drop step-of -> outcome-invalid }T
+T{ s" S4" new-axiom 1 ' bx-cinfo step-of -> outcome-ok }T
+previous
 
 \ ---- Each allocation refused in turn: Lean's answer or excessiveMemory, never another
 \ answer, or the runtime's out-of-memory panic (heap-throw-sweep).
