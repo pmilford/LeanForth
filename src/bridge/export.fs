@@ -210,16 +210,16 @@ is expr#
   dup info? 0= if drop malformed exit then
   dup obj-tag dup simple-kind? if swap 0 ctor-get swap bx-val exit then
   2drop no-record drop ;
-: cinfos, ( array -- ) dup array-size 0 ?do dup i array-uget-borrowed cinfo, loop drop ;
+: cinfos, ( array -- ) ['] cinfo, array-each ;
 
 \ ---- The quotient's four constants, a line each.
 : quot-line ( val -- )
   s" quot" lrw-decl-open dup quot-kind lrw-quot-kind dup m-head m-type lrw-decl-close ;
 \ ---- An inductive block: its types, constructors and recursors (Lean Arrays of their
 \ Vals), their names and expressions first, then one line of three lists in key order.
-: shaped-each ( array kind xt -- ) {: kind xt :}
-  dup array-size 0 ?do dup i array-uget-borrowed dup kind val-shaped?
-    if xt execute else drop malformed then loop drop ;
+: shaped ( kind xt val -- kind xt )
+  dup 3 pick val-shaped? if over execute else drop malformed then ;
+: shaped-each ( array kind xt -- ) rot ['] shaped array-each 2drop ;
 : rule. ( rule -- )
   dup rule-shaped? if dup rule-ctor name. rule-rhs expr# drop else drop malformed then ;
 : rules-each ( val xt -- ) swap recv-rules dup list-shaped? if swap list-each else

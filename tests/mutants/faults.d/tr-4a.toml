@@ -76,7 +76,7 @@ reason = "a declaration's value written as its type (a theorem checked against a
 [[fault]]
 id = "tr4a-writer-visible-skipped"
 file = "src/bridge/export.fs"
-old = ''': cinfos, ( array -- ) dup array-size 0 ?do dup i array-uget-borrowed cinfo, loop drop ;'''
+old = ''': cinfos, ( array -- ) ['] cinfo, array-each ;'''
 new = ''': cinfos, ( array -- ) drop ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "the visible ConstantInfos not written: the kernel checks the declaration without them"

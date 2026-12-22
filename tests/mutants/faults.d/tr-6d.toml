@@ -326,7 +326,7 @@ reason = "a module's main part used, not its private part's data as Lean's impor
 [[fault]]
 id = "tr6d-imports-unread"
 file = "src/bridge/module-export.fs"
-old = '''  dup md-imports ['] import array-each module+ ;'''
+old = '''  dup md-imports ['] import ok-each module+ ;'''
 new = '''  module+ ;'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
 reason = "a module's imports not read"

@@ -198,8 +198,9 @@ texts-end constant quot-texts
 : state! ( u mod -- ) mx mx-mods count! ;
 : import-of ( import -- name | 0 )
   dup 0 1 0 shaped? if 0 ctor-get dup name-shaped? if exit then then drop 0 ;
-: array-each ( a xt -- ) {: xt :}
-  dup array-size 0 ?do bx-ok? 0= ?leave dup i array-uget-borrowed xt execute loop drop ;
+\ xt ( x -- ) on each element, while nothing was refused.
+: ok-each ( a xt -- )
+  swap [: ( xt x -- xt ) bx-ok? if over execute else drop then ;] array-each drop ;
 : module+ ( mod md -- )
   mx mx-datas @ swap array-push mx mx-datas !
   dup inc mx mx-names @ swap array-push mx mx-names ! ;
@@ -208,7 +209,7 @@ defer read-module ( mod -- )
   import-of ?dup if read-module else s" malformed import" msg-new invalid then ;
 : imported ( mod md -- )
   dup md-imports array-shaped? 0= if drop s" malformed imports of " of-module exit then
-  dup md-imports ['] import array-each module+ ;
+  dup md-imports ['] import ok-each module+ ;
 : ill-formed ( mod -- ) s" ill-formed import " of-module ;
 : cycle ( mod -- ) s" import cycle through " of-module ;
 \ A module met again: a cycle while its imports are read (state 1), else read before.
@@ -313,7 +314,7 @@ defer level-sound? ( l -- flag )
 : data? ( md -- flag ) dup md-shaped? if arrays? else drop false then ;
 : index-data ( md -- )
   dup data? if index-module else drop s" malformed module data" msg-new invalid then ;
-: index ( -- ) mx mx-datas @ ['] index-data array-each ;
+: index ( -- ) mx mx-datas @ ['] index-data ok-each ;
 
 \ ---- Marks: visited (1) and written (2).
 : mark ( name -- u ) mx mx-marks count@ ;
@@ -339,7 +340,7 @@ defer level-sound? ( l -- flag )
 defer dump ( name -- )
 : deps ( e -- )
   dup object? 0= if drop outcome-invalid bx-refuse exit then
-  used dup ['] dump array-each dec ;
+  used dup ['] dump ok-each dec ;
 
 \ ---- dumpConstant, kind by kind (c a ConstantInfo).
 : simple-info ( c -- )
@@ -399,14 +400,14 @@ defer dump ( name -- )
     invalid exit then
   begin more? while dup hd rule-rhs deps tl repeat drop ;
 : val-written ( val -- ) val-name done! ;
-: all-written ( a -- ) dup ['] val-written array-each dec ;
+: all-written ( a -- ) dup ['] val-written ok-each dec ;
 : block-out ( types ctors recs -- )
   bx-ok? if 3dup bx-block then all-written all-written all-written ;
 : induct ( c -- )
   dup info-name swap cinfo-val ind-all listed ?dup 0= if drop exit then
   types+ rot over swap recs-for ?dup 0= if dec dec exit then
-  dup sorted over ['] member-deps array-each dup ['] member-deps array-each
-  dup ['] rules-deps array-each block-out ;
+  dup sorted over ['] member-deps ok-each dup ['] member-deps ok-each
+  dup ['] rules-deps ok-each block-out ;
 create kinds ' simple-info , ' simple-info , ' simple-info , ' simple-info ,
   ' quot , ' induct , ' ctor , ' rec ,
 : dump-info ( cinfo -- )
@@ -416,7 +417,7 @@ create kinds ' simple-info , ' simple-info , ' simple-info , ' simple-info ,
 ' (dump) is dump
 
 \ ---- The run.
-: export-data ( md -- ) md-names ['] dump array-each ;
+: export-data ( md -- ) md-names ['] dump ok-each ;
 : left ( -- n )
   mx mx-total @ mx mx-partials @ - 8 0 do mx mx-unsafes i cells + @ - loop ;
 : unwritten? ( name -- flag )
@@ -442,7 +443,7 @@ create kinds ' simple-info , ' simple-info , ' simple-info , ' simple-info ,
 : datas! ( datas -- )
   mx mx-datas held-go dup inc dup mx mx-datas ! array-size mx mx-read# ! ;
 : export-all ( -- )
-  bx-ok? if index then bx-ok? if mx mx-datas @ ['] export-data array-each then complete ;
+  bx-ok? if index then bx-ok? if mx mx-datas @ ['] export-data ok-each then complete ;
 lf-bridge set-current
 : mx-run ( c-addr u dir-addr dir-u sink -- outcome )
   bx-start reset root export-all bx-end ;
