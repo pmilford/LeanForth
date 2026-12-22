@@ -193,8 +193,9 @@ lf-bridge-private set-current
 
 \ ---- Pass 1: a body that the file sees may use a constant it does not see. Lean's kernel
 \ never asks for that one; LeanForth's checks the body, so it gets it as an axiom, as the
-\ file sees every hidden proof. So it gets the one kind of proof the file does see, a private
-\ theorem's (backward.privateInPublic): the proof may need a definition's hidden body.
+\ file sees every hidden proof. The one kind of proof that the file does see, a private
+\ theorem's (backward.privateInPublic), may need a hidden body: that theorem is an axiom
+\ here too.
 : index-filled ( -- )
   ['] file-of ['] 2drop ['] clash! mp-start
   paired ok? if mp-index else

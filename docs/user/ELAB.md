@@ -177,5 +177,9 @@ the wall time. Every declaration of these nine files is accepted, and none is NO
 | `Order/Nat.lean` | 5 | 225 | 71 s, 18 s | 1.9 GB |
 | `Data/Bool/Set.lean` | 3 + 3 | 281 | 77 s, 19 s | 2.0 GB |
 
+A large one too: all 287 declarations of `Mathlib/Order/Basic.lean`, and 142 helpers, are accepted, over 8,092 imported
+constants, 1,539 of them hidden from the file; 961 s, 283 s of CPU (48 s for the first check with Lean's code, 235 s
+for the second), 2.1 GB. Pinned Lean takes 5.4 s for the file; it does not check the imports.
+
 Most of the time is loading: a file with no theorem at all takes 22 to 27 s. Only the imported constants a
 declaration rests on are checked (396 to 7,148 of about 145,000 to 250,000 here).
