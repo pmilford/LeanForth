@@ -30,7 +30,8 @@ begin-structure /ls
   field: ls-jump-name               \ and its Name (borrowed from its module), or 0
 end-structure
 /ls context-record: ls
-: ls-resident@ ( -- u ) ck-resident 0= if 0 then ;
+: ls-or0 ( u true | false -- u | 0 ) 0= if 0 then ;
+: ls-resident@ ( -- u ) ck-resident ls-or0 ;
 : ls-name. ( name -- ) s" " msg-new swap msg-name+ dup string-text type dec ;
 
 \ ---- The lines: numbers in columns; a part's milliseconds a step, with one decimal.

@@ -69,13 +69,12 @@ lf-bridge-private set-current
 : module-checked ( -- )
   mp-index cl-ok? 0= if exit then
   mp-modules 1- md@ md-names ['] checked-one ok-each ;
-: none-mine ( name -- flag ) drop false ;
 : reader-set ( -- )
   ['] in-library ['] 2drop ['] met-twice mp-start
   ['] module-checked mp-each-read! mp-first-kept ;
 : begun ( path-addr path-u each -- )
   lib-free lib lib-each ! lib lib-path 2!
-  ['] library-finds ['] ks-library? ['] none-mine ks-over!
+  ['] library-finds ['] ks-library? 0 ks-over!
   reader-set  ['] mp-find ['] none-pass ['] cl-at-once cl-start ;
 lf-bridge set-current
 : lib-run ( c-addr u path-addr path-u each -- outcome )

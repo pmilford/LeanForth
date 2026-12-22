@@ -56,9 +56,13 @@ T{ s" check --olean A --lean-path x --constants 5" s" --constants goes with --se
 T{ 0 ls-tenths s" 0.0" compare  123 ls-tenths s" 12.3" compare -> 0 0 }T
 variable last-seen
 T{ 5 last-seen !  12 last-seen ls-since last-seen @ -> 7 12 }T
+\ Memory that the host does not tell is 0.
+T{ 5 true ls-or0 false ls-or0 -> 5 0 }T
 
 bridge-open
 lf-bridge-private order+
+\ A refusal without a culprit names no other constant.
+T{ lib-free s" a" dotted dup ' ls-over. >string-execute nip swap dec -> 0 }T
 T{ ls-begun s" a" dotted 0 ls ls-resident ! dup ls-grown ls ls-jump-name @ over = swap dec
    ls ls-jump @ 0> 0 ls ls-jump-name ! -> true true }T
 T{ ls-begun 0 ls ls-next ! ' ls-due >string-execute nip 0> ls ls-next @ -> true ls-every }T
