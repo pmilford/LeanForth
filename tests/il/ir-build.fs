@@ -7,7 +7,7 @@
   begin n while n 1- to n o n rot ctor-set repeat o ;
 : nm ( c-addr u -- n ) mk-string 0 box swap name-mk-str ;
 : arr ( x0 .. xn-1 n -- a ) dup 0 swap alloc-array {: n a :} n a array-m-size !
-  begin n while n 1- to n a n slot ! repeat a ;
+  begin n while n 1- to n a array-cptr n cells + ! repeat a ;
 : a-var ( x -- arg ) box 0 1 0 ob ;
 : a-erased ( -- arg ) 1 box ;
 : par ( x borrow ty -- p ) box rot box swap 0 2 1 ob dup rot 16 swap ctor-set-uint8 ;

@@ -68,7 +68,7 @@ lf-il-private module-open
 rt-needs inc dec scalar? ctor-get array-size string-text out-of-memory heartbeats@
 rt-needs heartbeats! ir-find-env-decl ir-find-env-decl-boxed get-symbol-stem
 rt-needs get-regular-init-fn-name-for raise unknown-text
-rt-needs init-read-text no-native-text err-type
+rt-needs init-read-text no-native-text
 begin-structure /il-program
   /memo +field prog-codes     \ a Decl object -> its record
   /memo +field prog-names     \ a Name object -> its record in prog-env
@@ -105,9 +105,8 @@ end-structure
 : decl-name-of ( d -- n ) 0 [rt] ctor-get ;   \ borrowed
 
 \ ---- refusals
-: refuse ( info c-addr u -- ) s" leanforth: the IR of " [rt] err-type
-  rot info-name@ [rt] err-type s"  is refused: " [rt] err-type [rt] err-type
-  s\" \n" [rt] err-type ir-refused-throw throw ;
+: refuse ( info c-addr u -- ) rot info-name@ s" leanforth: refused: the IR of " err-labelled
+  s" leanforth: the reason: " err-labelled ir-refused-throw throw ;
 \ The outcome of a THROW of the reader: malformed, or no room.
 : refuse-read ( info code -- ) seed-caught outcome-full =
   if s" no room" else s" it is not a well-formed Lean.IR.Decl" then refuse ;
@@ -129,8 +128,9 @@ defer name-record ( env n -- info )
 \ An extern has no code to compile: Lean's error (cpp 966-973).
 : no-native ( info -- )
   dup info-env @ swap info-decl @ decl-name-of [rt] no-native-text [rt] raise ;
-: compile-record ( info -- ) dup info-kind @ info-failed = if decl-failed-throw throw then
-  dup info-decl @ extern-decl? if no-native then
+\ A record whose IR was refused stays refused.
+: usable ( info -- info ) dup info-kind @ info-failed = if decl-failed-throw throw then ;
+: compile-record ( info -- ) usable dup info-decl @ extern-decl? if no-native then
   [rt] heartbeats@ ['] compile-uncounted ['] beats-back finally ;
 
 \ ---- stubs
@@ -198,7 +198,7 @@ defer name-record ( env n -- info )
 
 \ ---- the hooks of src/rt/interp.fs
 \ n's record in env, by a Name that may not outlive the call, or Lean's error.
-: record-of ( env n -- info ) tables-ready 2dup find-decl ?dup if found-record exit then
+: record-of ( env n -- info ) tables-ready 2dup find-decl ?dup if found-record usable exit then
   nip [rt] unknown-text [rt] raise ;
 : no-native-of ( env n -- ) [rt] no-native-text [rt] raise ;
 : constant? ( info -- flag ) info-kind @ info-constant = ;

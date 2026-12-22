@@ -337,9 +337,11 @@ rt-needs mark-persistent
   dup max-apply > if literal, drop s" apply-m" rt, exit then apply-word rt, ;
 \ The arguments, then the closure (src/rt puts the function last: a1 .. an f).
 : ap, ( em e ty -- ) drop 2dup expr-ys @ args, 2dup expr-x @ var, expr-ys @ items apply, ;
-: box, ( em e ty -- ) drop 2dup expr-x @ var, expr-ty @ dup boxed-own?
+\ A struct or a union has no boxed form (box_t: "not implemented yet").
+: boxable ( ty -- ty ) dup ty-struct ty-union 1+ within if why-type emit-fail then ;
+: box, ( em e ty -- ) drop 2dup expr-x @ var, expr-ty @ boxable dup boxed-own?
   if >r s" box-" r> typed-rt, else 2drop s" box" rt, then ;
-: unbox, ( em e ty -- ) >r 2dup expr-x @ var, drop r>
+: unbox, ( em e ty -- ) boxable >r 2dup expr-x @ var, drop r>
   dup boxed-own? if >r s" unbox-" r> typed-rt, else 2drop s" unbox" rt, then ;
 : big-nat, ( c-addr u -- ) postpone sliteral s" cstr-to-nat" rt, ;
 \ A Nat literal (EmitC's emitNumLit): an object type's boxed when it fits
