@@ -12,6 +12,13 @@ declarations are accepted (status 0) and none is marked NOT PROVED (which keeps 
 `--strict-axioms` is given); with one refused, the file as a whole is not checked, whatever the
 lines for the others say.
 
+**The file's own code runs in the same process as the kernel.** A Lean file can run code while it is elaborated
+(`#eval`, macros, `initialize`). Code that sets out to do so can write into this process's memory, LeanForth's kernel
+included, and then what `elab` prints means nothing. Pinned Lean has the same weakness. So `elab` guards against
+mistakes, in the file, in Lean's code and in ours, not against a file written to deceive it. For a file you do not trust,
+build it with Lean in a separate account or container, and check the module file it leaves with
+[`bin/leanforth check --olean`](COMMAND_LINE.md), which runs none of the file's code; read the statements and axioms it reports.
+
 ## Example
 
 The double of a number is twice the number:
@@ -47,14 +54,15 @@ start a line of its own. A tool should read `--json`, which has no such line.
 ## Usage
 
 - `--seeds DIR`: the folder of `init.seed`, `std.seed` and `lean.seed`
-  ([SEED.md](../development/SEED.md)); without it, the environment variable `LEANFORTH_SEEDS`.
+  ([SEED.md](../development/SEED.md), step 3 of "A new Lean version", has the command that makes them, about 5 minutes
+  with pinned Lean); without it, the environment variable `LEANFORTH_SEEDS`.
 - `--lean-path DIR`: where imports are found; `A:B` or the option again gives several folders, searched in
   that order, before `LEAN_PATH`. There is no default.
 - `-D NAME=VALUE` (or `-DNAME=VALUE`): sets a Lean option, as `lean` has it; several may be given. Lean's own code
   reads them, so its rules hold: a wrong value (`-DautoImplicit=3`) or a missing `=` ends with status 4 and Lean's message, before
   the file is read; a name that
   neither Lean nor an import of the file knows is an error of Lean's in the file (status 1), unless it is
-  written `-Dweak.NAME=VALUE`, which then does nothing. `maxMemory` and `timeout`, limits of the program `lean`, have no effect.
+  written `-Dweak.NAME=VALUE`, which then does nothing. `max_memory` and `timeout`, limits of the program `lean`, have no effect.
 - `--strict-axioms`: as for `check`, status 6 instead of Lean's 0 when something accepted is NOT PROVED.
 - `--times`: at the end, where the [time](#where-the-time-goes) went.
 - `--compare FILE.olean`: whether the file's constants [are those Lean made of it](#the-same-constants-as-leans).
@@ -256,7 +264,9 @@ The most severe wins, as for [`check`](COMMAND_LINE.md#exit-status), and each ha
 ## Limits and measurements
 
 A small file takes about 10 s and 1 GB in all, one with several inductive types about 14 s (2026-12-21,
-gforth-fast). Pinned Lean takes 0.35 s for the file above. `make test-elab SEED=DIR`
+gforth-fast). What a file's proofs and `#eval` lines reach counts more than its length, since every imported constant
+reached is checked: on a busy machine (2026-12-22) a file with one `#eval` line took 101 to 155 s, and one with three
+`simp` theorems over Std 177 s. Pinned Lean takes 0.35 s for the file above. `make test-elab SEED=DIR`
 compares files, wrong twins and false imports with pinned Lean (`tests/elab/corpus.txt`).
 
 ### Files that import Mathlib
@@ -311,6 +321,19 @@ Lean's: 437 of 437 (`Mathlib/Order/Basic.lean`), and 25 of 25 and both unsafe on
 
 `Order/Basic` also reports four `wrong as written` attempts: `@[to_dual]` first tries a translation that the kernel
 may refuse, and then makes another.
+
+Two files of analysis, whose proofs rest on far more of Mathlib, on 2026-12-22 (load about 20), with the same options: every
+declaration is accepted and every constant is Lean's.
+
+| File under `Mathlib/Analysis/` | Constants | Imported constants checked (second check) | CPU, wall | Memory |
+|---|---|---|---|---|
+| `SpecialFunctions/Integrability/PosLog.lean` | 5 | 44,049 | 1,243 s, 1,482 s | 4.8 GB |
+| `Calculus/BumpFunction/SmoothApprox.lean` | 7 | 47,304 | 1,673 s, 2,209 s | 4.9 GB |
+
+One run numbers at most 2^28 (268 million) expressions of imported and own constants; all of Mathlib has 106 million.
+A declaration, imported or the file's own, that would pass it is `not checked`, and the reason gives both numbers.
+Lean's kernel has no such count: only the memory of the whole process limits it, and only when `lean -M` (`max_memory`) sets a limit,
+which it does not by default.
 
 Most of the time is loading: a file with no theorem at all takes 22 to 27 s. Only the imported constants a
 declaration rests on are checked (396 to 7,148 of about 145,000 to 250,000 here).

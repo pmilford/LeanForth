@@ -8,7 +8,9 @@ reducing and running; the daily full run; push.sh's dry run, its refusals, a pus
 fake remote and its record of what ran and what was reused, its choice of JOBS. PerTarget:
 a target's pass reused while the files it reads are unchanged (owner, 2026-11-17), and never
 when a file it loads through two requires, a data or golden file it reads, its Makefile rule,
-an exported variable or the engine changed, or when what it reads cannot be known."""
+an exported variable or the engine changed, or when what it reads cannot be known.
+DataOutsideGit: a recorded run without the seeds or Mathlib fails."""
+import argparse
 import json
 import os
 import pathlib
@@ -567,6 +569,53 @@ class PerTarget(Base):
         self.repo.git("checkout", "-q", "main")
         self.change({"scripts/check.py": "print(5)\n"})
         self.lookup("test-lib", code=1)
+
+
+class DataOutsideGit(unittest.TestCase):
+    """The project's own Makefile: a target whose seeds or Mathlib are missing (SEED=, MATHLIB=)
+    says that it did not run; a recorded run (REQUIRE_INIT_SNAPSHOT=1) fails, so that no pass is
+    recorded for it."""
+    NEED = {"test-il-init": "SEED", "test-il-lean": "SEED", "test-il-frontend": "SEED", "test-il-import": "SEED",
+            "test-kernel-calls": "SEED", "test-elab-1": "SEED", "test-elab-2": "SEED", "test-elab-3": "SEED",
+            "test-elab-modules": "SEED", "test-il-mathlib": "MATHLIB", "reference-mathlib-imports": "MATHLIB"}
+
+    def make(self, target, missing, required):
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("MAKE", "MFLAGS", "REQUIRE_"))}
+        env.update({"REQUIRE_INIT_SNAPSHOT": "1"} if required else {})
+        folders = {"SEED": "/nonexistent", "MATHLIB": "/nonexistent", missing: ""}
+        return subprocess.run(["make", "-s", target, *(f"{k}={v}" for k, v in folders.items())],
+                              cwd=ROOT, env=env, capture_output=True, text=True, timeout=60)
+
+    def test_every_target_that_needs_data_is_listed(self):
+        rules, target = set(), None
+        for line in (ROOT / "Makefile").read_text().replace("$(ELAB_PARTS):", "test-elab-1:").splitlines():
+            if not line.startswith("\t"):
+                target = line.split(":")[0]
+            elif "$(needs-seed)" in line:
+                rules.add(target)
+        self.assertEqual(rules | {"test-elab-2", "test-elab-3"}, set(self.NEED))
+
+    def test_missing_data_is_said_and_fails_a_recorded_run(self):
+        for target, missing in self.NEED.items():
+            with self.subTest(target=target):
+                run = self.make(target, missing, False)
+                self.assertEqual((run.returncode, run.stderr), (0, ""))
+                self.assertTrue(run.stdout.startswith(f"{target}: SKIPPED, NOT RUN: no {missing}=DIR"), run.stdout)
+                self.assertEqual(run.stdout.count("\n"), 1, run.stdout)
+                run = self.make(target, missing, True)
+                self.assertNotEqual(run.returncode, 0, run.stdout)
+                self.assertIn(f"{target}: SKIPPED, NOT RUN", run.stdout)
+
+    def test_the_parts_of_the_elab_corpus_are_all_of_it(self):
+        sys.path.insert(0, str(ROOT / "tests/elab"))
+        import elab_corpus
+        cases = [case.name for case in elab_corpus.corpus(ROOT / "tests/elab/corpus.txt")]
+        parts = [cases[elab_corpus.part(f"{i}/3")] for i in (1, 2, 3)]
+        self.assertEqual(sorted(sum(parts, [])), sorted(cases))
+        self.assertTrue(all(parts))
+        for text in ("0/3", "4/3", "3", "a/3", "1/"):
+            with self.subTest(text=text), self.assertRaises(argparse.ArgumentTypeError):
+                elab_corpus.part(text)
 
 
 class Push(Base):

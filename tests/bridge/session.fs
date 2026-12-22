@@ -75,6 +75,46 @@ T{ odd-unit thm-unit added? odd-unit thm-unit added? cl-done lf-input-count
    -> false false 7 10 }T
 ks-close
 
+\ An import that needs more expressions than the session has numbers for says that, with
+\ both numbers, not that memory ran out; it is remembered, and nothing of it was checked.
+: with-room ( xt -- )   \ xt ( -- ) run while no expression more has a number
+  lf-term-view lf-tview-base dup @ >r  lf-term-live over !  >r execute r> r> swap ! ;
+: roomless-need ( -- ) full ks-enter drop  [: unit ks-need ;] with-room  ks-leave ;
+: reason-has? ( c-addr u -- flag )
+  cl-reason ?dup if string-text 2swap search nip nip else 2drop false then ;
+T{ roomless-need cl-outcome s" with it this run would hold " reason-has?
+   s"  expressions, and LeanForth's kernel numbers at most " reason-has?
+   -> outcome-full true true }T
+: at-most ( -- c-addr u ) s"  at most " msg-new ks-numbers nip msg-u+ string-text ;
+T{ ks-numbers u> at-most reason-has? -> true true }T   \ the room is the smaller, and named last
+T{ need nip cl-again -> exit-limit }T
+T{ full thm-unit added? lf-input-count kss-base# = -> false true }T
+\ A unit refused before its check for another cause, here a constant nobody declares, is
+\ not given that reason, though it was the last diagnostic.
+: stray ( -- cinfo ) s" S" s" Nowhere" cst 0 ax decl-val counted 0 ctor-1 ;
+: strayed ( -- outcome ) full ks-enter drop stray 1 ['] bx-cinfo library-step ks-leave ;
+T{ ks-code lf-diag-session-room = strayed ks-code ks-roomless cl-reason
+   -> true outcome-invalid 0 0 0 }T
+ks-close
+\ A declaration of the file's own past the room says the same; status 3, and it can be
+\ added when there is room.
+T{ full ks-enter unit ks-need cl-ok? ks-leave -> outcome-ok true }T
+: detail-has? ( c-addr u -- flag )
+  refusals 1- refusal@ refusal-text @ string-text 2swap search nip nip ;
+: thm-id ( -- decl ) s" i" unit unit all unit 0 bv lam thm ;   \ i : U -> U
+: roomless-own ( -- ) [: full thm-id added? drop ;] with-room ;
+T{ roomless-own refusals 1- refusal@ refusal-code @
+   s" with it this run would hold " detail-has? -> exit-limit true }T
+T{ full thm-id added? -> true }T
+ks-close
+\ The next session starts without that reason, also one whose base is refused before its
+\ check: here a Quot whose type names a constant nobody declares.
+: stray-quot ( -- cinfo ) s" Quot" s" Nowhere" cst 0 ax decl-val counted 0 ctor-1 ;
+none stray-quot with constant quotless
+T{ roomless-need ks-code lf-diag-session-room = quotless 0 opened-on ok? ks-code
+   -> true false 0 }T
+ks-close
+
 \ ---- An Environment without the quotient: the small base. The quotient met later is not
 \ checked: unsupported, never ok.
 T{ none ax-A added? kss-base# -> true 1 }T

@@ -1,0 +1,340 @@
+# Planted faults of scripts/mathlib-survey.py and tests/support/bounded_run.py (slice S1's review, M7, and its re-check, R1 to R4).
+
+[[fault]]
+id = "survey-equal-without-same"
+file = "scripts/mathlib-survey.py"
+old = '''if status == 7 or groups or comparison.get("same") is not True:'''
+new = '''if status == 7 or groups:'''
+test = "python3 tests/scripts/test_mathlib_survey.py Verdicts.test_every_ending_has_its_verdict_and_cause"
+reason = "status 0 with same false is called equal"
+
+[[fault]]
+id = "survey-equal-without-the-groups"
+file = "scripts/mathlib-survey.py"
+old = '''if status == 7 or groups or comparison.get("same") is not True:'''
+new = '''if status == 7 or comparison.get("same") is not True:'''
+test = "python3 tests/scripts/test_mathlib_survey.py Verdicts.test_every_ending_has_its_verdict_and_cause"
+reason = "same true with different constants is called equal"
+
+[[fault]]
+id = "survey-equal-with-a-refusal"
+file = "scripts/mathlib-survey.py"
+old = '''if summary.get("refused") != 0:'''
+new = '''if False:'''
+test = "python3 tests/scripts/test_mathlib_survey.py Verdicts.test_every_ending_has_its_verdict_and_cause"
+reason = "a report that counts a refusal and names none is called equal"
+
+[[fault]]
+id = "survey-equal-with-another-status"
+file = "scripts/mathlib-survey.py"
+old = '''if summary and summary.get("status") != status:'''
+new = '''if False:'''
+test = "python3 tests/scripts/test_mathlib_survey.py Verdicts.test_every_ending_has_its_verdict_and_cause"
+reason = "a report of status 3 from a process of status 0 is called equal"
+
+[[fault]]
+id = "survey-equal-where-lean-refuses"
+file = "scripts/mathlib-survey.py"
+old = '''if answer and (errors or answer["status"] != 0):'''
+new = '''if False:'''
+test = "python3 tests/scripts/test_mathlib_survey.py Verdicts.test_every_ending_has_its_verdict_and_cause"
+reason = "what pinned Lean refuses and LeanForth accepts is not told from a warning"
+
+[[fault]]
+id = "survey-version-without-seeds"
+file = "scripts/mathlib-survey.py"
+old = '''parts += [seed.name, file_digest(seed)]'''
+new = '''parts += []'''
+test = "python3 tests/scripts/test_mathlib_survey.py Settings.test_the_code_version_holds_the_seeds_and_gforth"
+reason = "results of other seeds are counted"
+
+[[fault]]
+id = "survey-version-without-gforth"
+file = "scripts/mathlib-survey.py"
+old = '''parts = [said.stdout + said.stderr, os.path.basename(gforth)]'''
+new = '''parts = [os.path.basename(gforth)]'''
+test = "python3 tests/scripts/test_mathlib_survey.py Settings.test_the_code_version_holds_the_seeds_and_gforth"
+reason = "results of another Gforth are counted"
+
+[[fault]]
+id = "survey-stale-record-counted"
+file = "scripts/mathlib-survey.py"
+old = '''if record.get("depends") != self.depends(path):'''
+new = '''if False:'''
+test = "python3 tests/scripts/test_mathlib_survey.py Stale.test_a_changed_source"
+reason = "the report counts a result of another source"
+
+[[fault]]
+id = "survey-older-result-counted-without-resume"
+file = "scripts/mathlib-survey.py"
+old = '''if self.args.resume and self.kept(path):'''
+new = '''if self.kept(path):'''
+test = "python3 tests/scripts/test_mathlib_survey.py Stale.test_without_resume_a_survey_that_is_cut_counts_no_older_result"
+reason = "a new survey is filled from an older one"
+
+[[fault]]
+id = "survey-options-not-depended-on"
+file = "scripts/mathlib-survey.py"
+old = '''"code": self.version, "options": self.options,'''
+new = '''"code": self.version,'''
+test = "python3 tests/scripts/test_mathlib_survey.py Stale.test_changed_options"
+reason = "--resume keeps a result of other options"
+
+[[fault]]
+id = "survey-machine-failure-kept"
+file = "scripts/mathlib-survey.py"
+old = '''if found["verdict"] == "machine" or why and why["kind"] == "unclear":'''
+new = '''if why and why["kind"] == "unclear":'''
+test = "python3 tests/scripts/test_mathlib_survey.py Failures.test_a_machine_or_unclear_failure_is_run_again_by_resume"
+reason = "--resume never runs again a file the machine stopped"
+
+[[fault]]
+id = "survey-machine-failure-in-the-shares"
+file = "scripts/mathlib-survey.py"
+old = '''(machine if result["verdict"] == "machine" else counted).append(result)'''
+new = '''counted.append(result)'''
+test = "python3 tests/scripts/test_mathlib_survey.py Verdicts.test_the_shares_leave_out_the_machine_and_what_was_not_run"
+reason = "the machine's failures count as LeanForth's"
+
+[[fault]]
+id = "survey-memory-limit-judged-by-time"
+file = "scripts/mathlib-survey.py"
+old = '''record["limits"][why["name"]] >= self.limits[why["name"]]'''
+new = '''record["limits"]["cpu"] >= self.limits["cpu"]'''
+test = "python3 tests/scripts/test_mathlib_survey.py Limits.test_the_memory_limit_counts_the_runs_children"
+reason = "a larger memory limit does not run the file again"
+
+[[fault]]
+id = "survey-lean-answer-of-other-options"
+file = "scripts/mathlib-survey.py"
+old = '''for k in ("options", "source", "mathlib", "olean", "lean")'''
+new = '''for k in ("source", "mathlib", "olean", "lean")'''
+test = "python3 tests/scripts/test_mathlib_survey.py Stale.test_changed_options"
+reason = "pinned Lean's answer for other options is compared with"
+
+[[fault]]
+id = "survey-killed-lean-is-an-answer"
+file = "scripts/mathlib-survey.py"
+old = '''if run.returncode not in (0, 1) or MACHINE_LINES.search(run.stderr) or \
+                any(text in run.stderr for text in UNCLEAR_TEXTS):'''
+new = '''if False:'''
+test = "python3 tests/scripts/test_mathlib_survey.py Failures.test_a_lean_run_that_gave_no_answer_is_said_and_tried_again"
+reason = "a killed Lean run is stored as its answer"
+
+[[fault]]
+id = "survey-code-change-not-seen"
+file = "scripts/mathlib-survey.py"
+old = '''"LeanForth's code" if self.version_now() != self.version else'''
+new = '''"LeanForth's code" if False else'''
+test = "python3 tests/scripts/test_mathlib_survey.py Stale.test_code_that_changes_during_the_survey_stops_it"
+reason = "results of new code are stored under the old version"
+
+[[fault]]
+id = "survey-cut-set-estimated"
+file = "scripts/mathlib-survey.py"
+old = '''if not ran or any(p not in by_file and p not in no_module for p in paths):'''
+new = '''if not ran:'''
+test = "python3 tests/scripts/test_mathlib_survey.py Numbers.test_the_estimate_is_of_processor_time_over_a_complete_set_only"
+reason = "a part of a set is extrapolated to all of Mathlib"
+
+[[fault]]
+id = "survey-estimate-from-wall-time"
+file = "scripts/mathlib-survey.py"
+old = '''mean_interval([r["cpu"] for r in ran])'''
+new = '''mean_interval([r["wall"] for r in ran])'''
+test = "python3 tests/scripts/test_mathlib_survey.py Numbers.test_the_estimate_is_of_processor_time_over_a_complete_set_only"
+reason = "the load of the machine is in the estimate"
+
+[[fault]]
+id = "survey-smallest-files-first"
+file = "scripts/mathlib-survey.py"
+old = '''for name in names for p in spread_order(sets[name])))'''
+new = '''for name in names for p in sets[name]))'''
+test = "python3 tests/scripts/test_mathlib_survey.py Sample.test_the_sample_is_made_again_the_same_and_read_back"
+reason = "a cut survey holds the smallest files only"
+
+[[fault]]
+id = "survey-not-proved-not-said"
+file = "scripts/mathlib-survey.py"
+old = '''if r["verdict"] == "equal" and r["counts"]["notProved"]],'''
+new = '''if False],'''
+test = "python3 tests/scripts/test_mathlib_survey.py Verdicts.test_the_shares_leave_out_the_machine_and_what_was_not_run"
+reason = "a NOT PROVED file is only counted equal"
+
+[[fault]]
+id = "survey-usage-of-the-leader-only"
+file = "tests/support/bounded_run.py"
+old = '''if int(fields[2]) == group:'''
+new = '''if int(stat.parent.name) == group:'''
+test = "python3 tests/scripts/test_mathlib_survey.py Failures.test_a_process_name_that_is_no_text"
+reason = "the processor time and memory of Gforth below the launcher are not seen"
+
+[[fault]]
+id = "survey-leftovers-not-ended"
+file = "tests/support/bounded_run.py"
+old = '''
+        finally:
+            kill_group(process.pid)
+'''
+new = '''
+        finally:
+'''
+test = "python3 tests/scripts/test_mathlib_survey.py Limits.test_what_a_run_leaves_behind_is_ended"
+reason = "what a run started goes on without limits"
+
+[[fault]]
+id = "survey-no-wait-for-memory"
+file = "tests/support/bounded_run.py"
+old = '''if not free_mb or room_for_one_more('''
+new = '''if True or room_for_one_more('''
+test = "python3 tests/scripts/test_mathlib_survey.py Limits.test_a_run_waits_for_free_memory"
+reason = "runs are started on a full machine"
+
+[[fault]]
+id = "survey-launcher-refusal-unknown"
+file = "tests/support/bounded_run.py"
+old = '''
+"a process could not be started",
+'''
+new = '''
+
+'''
+test = "python3 tests/scripts/test_mathlib_survey.py Limits.test_every_refusal_of_a_start_is_known"
+reason = "a start the system refused is stored as a result"
+
+[[fault]]
+id = "survey-machine-over-a-full-report"
+file = "scripts/mathlib-survey.py"
+old = '''outside = None if summary and status >= 0 else \
+        machine_cause'''
+new = '''outside = machine_cause'''
+test = "python3 tests/scripts/test_mathlib_survey.py Verdicts.test_every_ending_has_its_verdict_and_cause"
+reason = "a whole report is overridden by a text on standard error"
+
+[[fault]]
+id = "survey-machine-files-not-named"
+file = "scripts/mathlib-survey.py"
+old = '''lines += [f"  {m['file']}: {m['name']}" for m in data["machine"]]'''
+new = '''lines += []'''
+test = "python3 tests/scripts/test_mathlib_survey.py Verdicts.test_the_shares_leave_out_the_machine_and_what_was_not_run"
+reason = "the report hides which files it leaves out"
+
+[[fault]]
+id = "survey-unsafe-group-not-read"
+file = "scripts/mathlib-survey.py"
+old = '''for part in ("checked", "unsafeOrPartial"):'''
+new = '''for part in ("checked",):'''
+test = "python3 tests/scripts/test_mathlib_survey.py Verdicts.test_every_ending_has_its_verdict_and_cause"
+reason = "unsafe or partial constants that differ are called equal"
+
+[[fault]]
+id = "survey-lean-status-without-message"
+file = "scripts/mathlib-survey.py"
+old = '''if answer and (errors or answer["status"] != 0):'''
+new = '''if answer and errors:'''
+test = "python3 tests/scripts/test_mathlib_survey.py Verdicts.test_every_ending_has_its_verdict_and_cause"
+reason = "a run of Lean that fails without a message is called equal"
+
+[[fault]]
+id = "survey-lean-answer-of-another-source"
+file = "scripts/mathlib-survey.py"
+old = '''("options", "source", "mathlib", "olean", "lean")'''
+new = '''("options", "mathlib", "olean", "lean")'''
+test = "python3 tests/scripts/test_mathlib_survey.py Stale.test_a_changed_source"
+reason = "Lean's answer for an older text is compared with"
+
+[[fault]]
+id = "survey-lean-answer-of-another-mathlib"
+file = "scripts/mathlib-survey.py"
+old = '''("options", "source", "mathlib", "olean", "lean")'''
+new = '''("options", "source", "olean", "lean")'''
+test = "python3 tests/scripts/test_mathlib_survey.py Stale.test_another_mathlib_commit"
+reason = "Lean's answer of another commit is compared with"
+
+[[fault]]
+id = "survey-launcher-exec-line-unknown"
+file = "scripts/mathlib-survey.py"
+old = '''could not start Gforth: exec failed \(status'''
+new = '''could not start Gforth: nothing \(status'''
+test = "python3 tests/scripts/test_mathlib_survey.py Verdicts.test_every_ending_has_its_verdict_and_cause"
+reason = "a Gforth that was never started counts against LeanForth"
+
+[[fault]]
+id = "survey-exec-failed-text-unknown"
+file = "scripts/mathlib-survey.py"
+old = '''"exec failed")'''
+new = '''"Disk quota exceeded")'''
+test = "python3 tests/scripts/test_mathlib_survey.py Verdicts.test_every_ending_has_its_verdict_and_cause"
+reason = "a run that says exec failed is not marked unclear"
+
+[[fault]]
+id = "survey-ulimit-unknown"
+file = "scripts/mathlib-survey.py"
+old = '''survey: line \d+: ulimit: .*'''
+new = '''survey: line \d+: nothing: .*'''
+test = "python3 tests/scripts/test_mathlib_survey.py Failures.test_a_ulimit_that_fails_is_the_machines_for_both_runs"
+reason = "a ulimit that fails counts against LeanForth"
+
+[[fault]]
+id = "survey-lean-run-under-failed-ulimit"
+file = "scripts/mathlib-survey.py"
+old = '''MACHINE_LINES.search(run.stderr) or \'''
+new = '''False or \'''
+test = "python3 tests/scripts/test_mathlib_survey.py Failures.test_a_ulimit_that_fails_is_the_machines_for_both_runs"
+reason = "a Lean that was never started is stored as its answer"
+
+[[fault]]
+id = "survey-t-above-thirty"
+file = "scripts/mathlib-survey.py"
+old = '''else 1.96 + 2.4 / df'''
+new = '''else 1.96'''
+test = "python3 tests/scripts/test_mathlib_survey.py Numbers.test_the_intervals"
+reason = "the interval of 100 files is the normal one"
+
+[[fault]]
+id = "survey-set-share-over-all-files"
+file = "scripts/mathlib-survey.py"
+old = '''for r in by_set[name]), len(by_set[name]))}'''
+new = '''for r in by_set[name]), len(of))}'''
+test = "python3 tests/scripts/test_mathlib_survey.py Verdicts.test_the_shares_leave_out_the_machine_and_what_was_not_run"
+reason = "a set's share counts files without a result as not equal"
+
+[[fault]]
+id = "survey-unclear-kept-by-resume"
+file = "scripts/mathlib-survey.py"
+old = '''if found["verdict"] == "machine" or why and why["kind"] == "unclear":'''
+new = '''if found["verdict"] == "machine":'''
+test = "python3 tests/scripts/test_mathlib_survey.py Failures.test_a_machine_or_unclear_failure_is_run_again_by_resume"
+reason = "a failure that may have been the machine's is never tried again"
+
+[[fault]]
+id = "survey-waiting-run-is-the-machines"
+file = "scripts/mathlib-survey.py"
+old = '''if limit == "wall" and idle:'''
+new = '''if False:'''
+test = "python3 tests/scripts/test_mathlib_survey.py Limits.test_waiting_is_not_processor_time_and_a_run_that_only_waited_is_unclear"
+reason = "a task of ours that waits for ever is left out of the shares"
+
+[[fault]]
+id = "survey-bound-without-machine-files"
+file = "scripts/mathlib-survey.py"
+old = '''done + len(machine))'''
+new = '''done)'''
+test = "python3 tests/scripts/test_mathlib_survey.py Verdicts.test_the_shares_leave_out_the_machine_and_what_was_not_run"
+reason = "the share with the machine's files as not equal leaves them out"
+
+[[fault]]
+id = "survey-mathlib-commit-not-read-again"
+file = "scripts/mathlib-survey.py"
+old = '''"Mathlib's commit" if mathlib_commit(self.mathlib) != self.mathlib_commit else None'''
+new = '''None'''
+test = "python3 tests/scripts/test_mathlib_survey.py Stale.test_a_mathlib_commit_that_moves_during_the_survey_stops_it"
+reason = "results of two commits are counted as one"
+
+[[fault]]
+id = "survey-cases-signals-not-installed"
+file = "tests/il/mathlib-cases.py"
+old = '''with bounded_run.ended_by_signals(), tempfile'''
+new = '''with tempfile'''
+test = "python3 tests/scripts/test_mathlib_cases.py Signals"
+reason = "Ctrl-C leaves the runs under way"

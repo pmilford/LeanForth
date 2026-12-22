@@ -687,6 +687,14 @@ each other).
   and a review fix to a test needs only that test's targets, faults and
   coverage. Without this, every push after a merge's documentation commit
   would have re-run the whole suite.
+- **Data outside git** (2026-12-22). The targets that run Lean's own code
+  (`test-elab-1` to `-3`, `test-elab-modules`, `test-il-init`, `-lean`,
+  `-frontend`, `-import`, `-mathlib`, `test-kernel-calls`) need the seeds
+  (`SEED=DIR`), and `test-il-mathlib` a built Mathlib too (`MATHLIB=DIR`); both
+  default to the main checkout's folders. Without them a user's run says
+  "SKIPPED, NOT RUN" and exits 0; a recorded run fails. Until that day these
+  targets were skipped in every tier and push and recorded as passed; their
+  runs were made by hand. Together they take about 45 minutes of one core.
 - **Per-target reuse** (owner, 2026-11-17). A record also keeps, for each
   target, fault and coverage item it stands for, a digest of what that item
   read (`scripts/test-tier.py`'s `Inputs`): the recipe as `make -n` prints it
@@ -1318,6 +1326,15 @@ kinds of test hold it:
   a bug of the script, the information section taken as kind 16; with 17, the
   comparison of the saved outputs found no difference). About 50 minutes
   in all.
+
+## The survey of Mathlib's source files (`scripts/mathlib-survey.py`)
+
+A developer's measurement, not a test: a fixed sample of Mathlib's files (`tests/elab/mathlib-sample.txt`, 100 by size
+and 300 by folder) through `bin/leanforth elab`, beside pinned Lean and Mathlib's built module files, and a report of
+what stops the files that are not equal to Lean's, most frequent first. It takes hours. The command, the verdicts,
+what a stored result depends on, `--resume` and the exit statuses are in the script's own text. Its unit target is
+`test-mathlib-survey-unit` and its planted faults are `tests/mutants/faults.d/tr-s1-survey.toml`; both run without
+Lean, Gforth or Mathlib.
 
 ## Failure paths and allocation-failure injection (plan tasks 2.2.4, 1.4.6)
 

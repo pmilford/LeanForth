@@ -514,7 +514,8 @@ lf-diag-non-valid 1+ ' no-exc xt-table: named-rules
   exit-fault unchecked-exc ;
 : limit-exc ( outcome -- exc | 0 )
   dup outcome-exhausted = if drop kexc-timeout exit then
-  outcome-full = if kexc-memory else 0 then ;
+  outcome-full <> if 0 exit then
+  ks-roomless ?dup if exit-limit unchecked-exc else kexc-memory then ;
 : limited ( outcome -- exc | 0 ) limit-exc dup if exit-limit kd kd-code ! then ;
 : verdict-exc ( outcome -- exc )
   ks-slot 0< if no-verdict exit then

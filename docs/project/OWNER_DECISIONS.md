@@ -2387,8 +2387,54 @@ imported theorem count as an assumption; what rests on it is marked NOT PROVED, 
 `--strict-axioms`). A file must be named by its path below its package's folder, else status 4. It is slow: `Order/Basic` takes 282 s, Lean 5.4 s. About
 a dozen files of Mathlib's thousands were tried.
 
-**Open before question 2 is asked.** On 2026-12-22 one of ten sampled files of Mathlib (`AlgebraicGeometry/Morphisms/QuasiCompact`) was refused by
-this rule with an ordinary build of Mathlib, over `IsLocalization.mk'_surjective`. Whether the two parts really disagree there, or our comparison
-is at fault (finding M1 of the review of slice S2), is being looked at.
+**Settled before question 2 was asked.** On 2026-12-22 one of ten sampled files of Mathlib (`AlgebraicGeometry/Morphisms/QuasiCompact`)
+was refused by this rule with an ordinary build of Mathlib, over `IsLocalization.mk'_surjective`. The fault was ours: the comparison read notes
+on source positions inside the proof too strictly (finding M1 of the review of slice S2). With the fix the whole file ends with status 0: 39
+declarations accepted, all 56 constants equal to Lean's, 23,533 imported constants checked. So no file tried is refused by this rule now.
 
 **Recommendation.** Merge when the full tests and the done check are clean and both answers are yes.
+
+**Asked and answered** (2026-12-22, about 10:45). Asked: "Do you approve both rules, and merging this support for `module` files into
+`main` and pushing it once the full tests and the independent done check are clean?" Owner: "approve both rules - are they potential
+speed improvements by adding a flag to do the more unsafe one?"
+
+- Both rules are approved. The merge and the push wait for the two conditions of the question.
+- *A flag for speed?* Yes for rule 1: a switch that skips the second check and trusts the imports' hidden proofs, as Lean does. In
+  `QuasiCompact` it would leave about 160 of 1,365 CPU seconds. Off by default, and the report must say that the imports were not
+  checked. Not built; plan row 9.4.9y, with a gate of its own. For rule 2 a switch would save no time worth naming, so none is planned.
+
+## Room for all of Mathlib in one `elab` run: the higher limit may merge (2026-12-22, approved with two conditions)
+
+Gate summary of branch tr-kmem ([ADR 0016](../adr/0016-compact-store.md), amended; [review](../development/forth-reviews/2026-12-22-session-room.md)).
+
+**What it does.** During one run of `bin/leanforth elab` the kernel numbers every expression it is given. We had set aside numbers for
+4 million. A file of Mathlib's whose proofs rest on more than about 40,000 imported constants needs more, and was stopped with
+"out of memory" though memory was free. Now there are numbers for 268 million; all of Mathlib has 106 million. Past that,
+the declaration is still not accepted, and the message names the real cause.
+
+**Why it was asked.** No rule of the kernel changes and nothing it rejected is accepted now; but declarations that were "not checked"
+are now checked and can be accepted, so by the letter of the review gates it is the owner's to approve.
+
+**Asked and answered** (2026-12-22, about 09:50). Asked: "Do you approve merging the higher limit into `main` and pushing it, once the
+test the review asked for is added and the full tests pass?" Owner: "merge the higher limit - is that the same limit that lean has?
+(effectively) should it be a run time setting?"
+
+- Approved, on both conditions: (1) the test the review asked for (M1) is added: done in 77e30f94; (2) the full tests pass: open.
+- *The same limit as Lean's?* No: Lean's kernel counts no expressions. What can stop it for size is the memory of the whole process
+  (`check_memory`, `src/runtime/memory.cpp` 145-159, asked from `type_checker.cpp` 330, 470 and 1134), and only when the user sets a
+  limit with `lean -M` (the option `max_memory`; pinned Lean's default is 0, none). Ours is a count, 268 million, set so high that memory
+  should end first.
+- *A run time setting?* Recommended: not for the count, which no user needs to know, but for memory, as Lean has it. That is plan row
+  9.4.9x, not part of this branch.
+
+**Evidence.** Two files that stopped before, `Integrability/PosLog.lean` and `BumpFunction/SmoothApprox.lean` (44,049 and 47,304 imported
+constants checked), end with status 0, and all their constants, 5 of 5 and 7 of 7, are equal to Lean's. Tests go past the old limit,
+meet the new one exactly, and refuse one expression more. An independent AI review found no error in what the kernel accepts; the tests
+and messages it asked for are added, and its re-check found nothing that blocks.
+
+**Risk.** Small. The part to be careful with is the record of which expressions a check has read, now addressed with larger
+numbers: two expressions sharing one place would let one go unread. A test now covers it. No run has gone past about 34 million
+expressions (2^25, the reviewer's), so beyond that it rests on reading and on tests of the numbers alone. Memory: 8 to 16 MB more.
+
+**Recommendation given.** Yes, once the re-check and the full tests are clean: no rule changes, and it still refuses when the limit is
+reached.

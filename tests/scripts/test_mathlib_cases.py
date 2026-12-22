@@ -1,10 +1,16 @@
 #!/usr/bin/env python3
 """Unit tests of tests/il/mathlib-cases.py (no Lean, no Gforth, no Mathlib): the cases of a text,
 their flags and wanted lines, the routine and the daily choice; the module folders of a checkout; a
-damaged copy that leaves the original alone; and the verdict on every kind of run."""
+damaged copy that leaves the original alone; the verdict on every kind of run; and a signal to the
+script ending its runs."""
 import importlib.util
+import os
 import pathlib
+import signal
+import subprocess
+import sys
 import tempfile
+import time
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -48,6 +54,57 @@ class Folders(unittest.TestCase):
                      for k in ("garbage", "truncated")]
             self.assertEqual(sizes, [7, 1000])
             self.assertEqual((qq / "Qq/Typ.ir").stat().st_size, 3000)
+
+
+# The script with each case one run that only sleeps, below a shell that notes its number.
+SLEEPER = """
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("mathlib_cases", sys.argv[1])
+mc = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mc)
+def run_case(case, args, scratch):
+    ours = mc.measured(["bash", "-c", 'sleep 60 & echo $! >"$0"; wait', sys.argv[2]], None)
+    return case[0], "stopped", None, ours, ours
+mc.run_case = run_case
+sys.exit(mc.main(["lean", "--seed-dir", sys.argv[3], "--mathlib", sys.argv[3], "--jobs", "1"]))
+"""
+
+
+def running(pid):
+    try:
+        return pathlib.Path(f"/proc/{pid}/stat").read_bytes().rsplit(b")", 1)[1].split()[0] != b"Z"
+    except OSError:
+        return False
+
+
+class Signals(unittest.TestCase):
+    def test_a_signal_to_the_script_ends_its_runs_at_once(self):
+        for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+            with self.subTest(number=number), tempfile.TemporaryDirectory() as tmp:
+                root = pathlib.Path(tmp)
+                for lake in (root / ".lake", root / ".lake/packages/Qq/.lake"):
+                    (lake / "build/lib/lean").mkdir(parents=True)
+                (root / "lean.seed").write_bytes(b"")
+                note = root / "child"
+                script = subprocess.Popen([sys.executable, "-c", SLEEPER, str(ROOT / "tests/il/mathlib-cases.py"),
+                                           str(note), tmp], stdout=subprocess.PIPE, text=True)
+                self.addCleanup(script.kill)
+                deadline = time.monotonic() + 30
+                while time.monotonic() < deadline and not (note.exists() and note.read_text().strip()):
+                    time.sleep(0.05)
+                child = int(note.read_text())
+                script.send_signal(number)
+                try:
+                    said = script.communicate(timeout=20)[0]
+                    for _ in range(100):
+                        if not running(child):
+                            break
+                        time.sleep(0.05)
+                    self.assertEqual((script.returncode, running(child)), (130, False), said)
+                    self.assertEqual(said, "mathlib-cases: interrupted\n")
+                finally:
+                    if running(child):
+                        os.kill(child, signal.SIGKILL)
 
 
 class Verdicts(unittest.TestCase):

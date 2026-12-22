@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """The corpus of bin/leanforth elab against pinned Lean (make test-elab SEED=DIR).
 
-  python3 tests/elab/elab_corpus.py --seeds DIR --lean LEAN --gforth GFORTH [--only NAME]...
+  python3 tests/elab/elab_corpus.py --seeds DIR --lean LEAN --gforth GFORTH [--only NAME]... [--part I/N]
 
 Each file of corpus.txt is run by `lean` and by LeanForth (elab-server.fs: the command's own words,
-the seeds loaded once), and so is its wrong twin. A failure is any of:
+the seeds loaded once), and so is its wrong twin. --part 2/3 takes the second of every three files, so
+that three runs side by side cover the corpus. A failure is any of:
   - pinned Lean does not end the file with 0 (or the N of its "lean N" line), or accepts the twin
     (the corpus itself is wrong);
   - for a file with "same-output", LeanForth prints before its report other text than Lean;
@@ -184,11 +185,20 @@ def closure_failures(lean, folder, path, report):
             (("in leanexport's closure, not checked", missing), ("checked, not in it", extra)) if names]
 
 
+def part(text):
+    """The slice of the files that part I of N takes: every N-th from the I-th on."""
+    which, _, parts = text.partition("/")
+    if not (which.isdigit() and parts.isdigit() and 1 <= int(which) <= int(parts)):
+        raise argparse.ArgumentTypeError(f"{text}: I/N, with I from 1 to N")
+    return slice(int(which) - 1, None, int(parts))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for option in ("--seeds", "--lean", "--gforth"):
         parser.add_argument(option, required=True)
     parser.add_argument("--only", action="append")
+    parser.add_argument("--part", type=part, default=slice(None), metavar="I/N")
     options = parser.parse_args()
     lean_path = toolchain(options.lean) / "lib" / "lean"
     os.environ.update(LEANFORTH_SEEDS=options.seeds, LEAN_PATH=str(lean_path))
@@ -198,7 +208,7 @@ def main():
         os.environ["LEAN_PATH"] = f"{folder}:{lean_path}"
         subprocess.run([options.lean, "--run", HERE / "BadModules.lean", folder], check=True)
         server = Server(options.gforth, folder)
-        for case in corpus(HERE / "corpus.txt"):
+        for case in corpus(HERE / "corpus.txt")[options.part]:
             name, status, cause, text = case.name, case.status, case.cause, case.text
             if options.only and name not in options.only:
                 continue

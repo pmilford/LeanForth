@@ -12,7 +12,8 @@ again for a new Lean version, and which parts of LeanForth depend on that versio
 - It is **development input and a test oracle**: the bodies LeanForth compiles to
   Forth words (`src/il/`) and the reference that LeanForth's own translation must
   reproduce later.
-- It is **never shipped**. Users install neither Lean nor Python (owner, 2026-12-15);
+- It is **never shipped**. Users are to install neither Lean nor Python (owner, 2026-12-15); that is the goal,
+  not yet the present: `elab` needs these seeds and the module files of a Lean toolchain;
   the seed files of Std and Lean are large (15 MB and 192 MB) and are not committed.
   Only the dumper (`scripts/dump_ir.lean`), a small fixture made by it
   (`tests/il/fixtures/`) and this page are in the repository.
@@ -271,6 +272,10 @@ room for about 170 (`src/il/frame.fs`).
    with `--own`, on top of the three) and `make test-il-frontend SEED=DIR` (Lean's front
    end on `prelude` and `#check`, `tests/il/fixtures/Frontend.lean`) and `make
    test-il-mathlib SEED=DIR MATHLIB=DIR` (files that import Mathlib) do. Then run `make check` once.
+
+   `SEED` and `MATHLIB` default to the main checkout's `.claude/work/seed-format2` and
+   `.tools/mathlib/mathlib4` when these are there. Without them such a target says SKIPPED,
+   NOT RUN and exits 0; in a recorded run (a tier, a push, `make daily`) it fails.
 
 A file's own module alone. `scripts/dump_ir.lean OUT --file FILE.lean --own` writes only
 the file's module `Main` (its declarations and `N` records, none of its imports'), to load

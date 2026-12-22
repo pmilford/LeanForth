@@ -27,6 +27,7 @@ import os
 import re
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -305,6 +306,15 @@ class RunnerTest(unittest.TestCase):
         status, output = self.run_list(entry("hangs", "alpha", "gamma", test="sh slow.sh"))
         self.assertEqual(status, 0, output)
         self.assertRegex(output, r"(?m)^caught +hangs +timeout")
+
+    def test_the_limit_is_of_processor_time(self):
+        # One second allowed: a loop is ended for the second it used, a test that waits longer is not.
+        start = time.monotonic()
+        status, _ = mutants.run_test("while :; do :; done", self.root, os.environ, 1)
+        self.assertNotIn(status, (0, None))
+        self.assertEqual(mutants.run_test("sleep 2; echo end", self.root, os.environ, 1), (0, b"end\n"))
+        self.assertEqual(mutants.run_test("sleep 60", self.root, os.environ, 1)[0], None)
+        self.assertLess(time.monotonic() - start, 50)
 
     def test_change_that_does_not_load_fails(self):
         (self.root / "src/mod.py").write_text("x = 1\n")

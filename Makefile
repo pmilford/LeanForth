@@ -777,20 +777,30 @@ test-il:
 test-il-run-e2e:
 	GFORTH=$(GFORTH) $(RUN) python3 tests/il/run-fixtures.py
 
+# Data outside git that some tests need: SEED=DIR, the folder of init.seed, std.seed and lean.seed
+# (docs/development/SEED.md), and MATHLIB=DIR, a built Mathlib checkout, only read. Both default to
+# the main checkout's when they are there. Without them a user's run says SKIPPED, NOT RUN and exits
+# 0; a recorded run (scripts/tested-tree.py: a tier, a push, make daily) fails, as for Init's snapshot.
+SEED ?= $(patsubst %/lean.seed,%,$(wildcard $(DECIDE_CHECKOUT)/.claude/work/seed-format2/lean.seed))
+MATHLIB ?= $(patsubst %/.lake/build/lib/lean/Mathlib.olean,%,$(wildcard $(DECIDE_CHECKOUT)/.tools/mathlib/mathlib4/.lake/build/lib/lean/Mathlib.olean))
+not-run = { echo "$@: SKIPPED, NOT RUN: $(1)"; [ "$$REQUIRE_INIT_SNAPSHOT" != 1 ]; exit; }
+NO_SEED = no SEED=DIR with init.seed, std.seed and lean.seed (docs/development/SEED.md)
+NO_MATHLIB = no MATHLIB=DIR, a built Mathlib checkout (docs/development/SEED.md)
+needs-seed = [ -n "$(SEED)" ] || $(call not-run,$(NO_SEED));
+needs-mathlib = [ -n "$(MATHLIB)" ] || $(call not-run,$(NO_MATHLIB));
+
 # Slice S1: Init's and Std's own functions (466 calls with printable types) run by bin/leanforth
 # run on the seeds against pinned Lean's #eval (tests/il/fixtures/init-eval.expected, made by
 # scripts/il_init_cases.py). The seeds are not committed: SEED=DIR names the folder of init.seed
-# and std.seed (docs/development/SEED.md, step 3); without it the target says so and passes.
+# and std.seed (docs/development/SEED.md, step 3).
 test-il-init:
-	@if [ -z "$(SEED)" ]; then echo "test-il-init: skipped: no SEED=DIR, the folder of init.seed and std.seed (docs/development/SEED.md, step 3)"; \
-	else GFORTH=$(GFORTH) $(RUN) python3 tests/il/run-fixtures.py --expected tests/il/fixtures/init-eval.expected --seed-dir $(SEED) --jobs 3; fi
+	@$(needs-seed) GFORTH=$(GFORTH) $(RUN) python3 tests/il/run-fixtures.py --expected tests/il/fixtures/init-eval.expected --seed-dir $(SEED) --jobs 3
 
 # Lean's own functions (tests/il/LeanCalls.lean, 364 calls in 13 groups) on the seeds of Init, Std
 # and Lean in SEED=DIR, the program's own seed on top (part P3a): each group one run of about 9 s
 # and 0.5 GB, two at a time.
 test-il-lean:
-	@if [ -z "$(SEED)" ]; then echo "test-il-lean: skipped: no SEED=DIR, the folder of init.seed, std.seed and lean.seed (docs/development/SEED.md)"; \
-	else GFORTH=$(GFORTH) $(RUN) python3 tests/il/lean-calls.py --seed-dir $(SEED) --jobs 2; fi
+	@$(needs-seed) GFORTH=$(GFORTH) $(RUN) python3 tests/il/lean-calls.py --seed-dir $(SEED) --jobs 2
 
 # The fixture seeds as the dumper makes them today (part P3b, review tr-p3a M4): each committed
 # seed of tests/il/fixtures dumped again by pinned Lean into a scratch folder, compared byte for byte.
@@ -802,34 +812,29 @@ test-il-seed-fresh:
 # `#check Type`, part P3c) on the seeds of Init, Std and Lean in SEED=DIR, its own seed on top,
 # against `lean --run` of the file: each case one run of about 8 s and 0.5 GB, two at a time.
 test-il-frontend:
-	@if [ -z "$(SEED)" ]; then echo "test-il-frontend: skipped: no SEED=DIR, the folder of init.seed, std.seed and lean.seed (docs/development/SEED.md)"; \
-	else GFORTH=$(GFORTH) $(RUN) python3 tests/il/run-fixtures.py --expected tests/il/fixtures/frontend.expected --seed-dir $(SEED) --lean-path "$$($(LEAN) --print-prefix)/lib/lean" --jobs 2; fi
+	@$(needs-seed) GFORTH=$(GFORTH) $(RUN) python3 tests/il/run-fixtures.py --expected tests/il/fixtures/frontend.expected --seed-dir $(SEED) --lean-path "$$($(LEAN) --print-prefix)/lib/lean" --jobs 2
 
 # Slice 5a: Lean's importModules of Init, with and without its extensions, and of Std, run on the
 # seeds; the module files are pinned Lean's own (--lean-path, the toolchain's lib/lean), the counts
 # (modules, constants, each extension's entries) against lean --run's (tests/il/fixtures/Import.lean).
 # About 20-30 s and 2.6-2.9 GB a case on gforth-fast (docs/development/MODULE_FILES.md).
 test-il-import:
-	@if [ -z "$(SEED)" ]; then echo "test-il-import: skipped: no SEED=DIR, the folder of init.seed, std.seed and lean.seed (docs/development/SEED.md)"; \
-	else GFORTH=$(GFORTH) $(RUN) python3 tests/il/run-fixtures.py --expected tests/il/fixtures/import.expected --seed-dir $(SEED) --lean-path "$$($(LEAN) --print-prefix)/lib/lean" --jobs 2; fi
+	@$(needs-seed) GFORTH=$(GFORTH) $(RUN) python3 tests/il/run-fixtures.py --expected tests/il/fixtures/import.expected --seed-dir $(SEED) --lean-path "$$($(LEAN) --print-prefix)/lib/lean" --jobs 1
 
 # Slice M1: Lean's front end (tests/il/fixtures/CheckFile.lean) on files that import Mathlib
 # (tests/il/mathlib/cases.lean: #check, #print, #reduce, errors, a missing import, a damaged module
 # file, two declarations refused) on the seeds of SEED=DIR, against `lean FILE`: byte for byte the
 # same output. MATHLIB=DIR is a built Mathlib checkout with its packages, only read. Each case is a
-# run of 30-70 s and 2.5-4.3 GB, four at a time (MATHLIB_JOBS); 13 cases here, all 34 in
+# run of 30-70 s and 2.5-4.3 GB, two at a time (MATHLIB_JOBS); 13 cases here, all 34 in
 # reference-mathlib-imports (make daily), whose folders default to the main checkout's.
-MATHLIB_JOBS ?= 4
+MATHLIB_JOBS ?= 2
 MATHLIB_CASES = GFORTH=$(GFORTH) $(RUN) python3 tests/il/mathlib-cases.py $(LEAN) --jobs $(MATHLIB_JOBS)
 test-il-mathlib: RUN := timeout 3600
 test-il-mathlib:
-	@if [ -z "$(SEED)" ] || [ -z "$(MATHLIB)" ]; then echo "test-il-mathlib: skipped: no SEED=DIR, the folder of init.seed, std.seed and lean.seed, or no MATHLIB=DIR, a built Mathlib checkout (docs/development/SEED.md)"; \
-	else $(MATHLIB_CASES) --seed-dir $(SEED) --mathlib $(MATHLIB); fi
-MATHLIB_SEED_DIR = $(or $(SEED),$(DECIDE_CHECKOUT)/.claude/work/seed-format2)
-MATHLIB_DIR = $(or $(MATHLIB),$(DECIDE_CHECKOUT)/.tools/mathlib/mathlib4)
+	@$(needs-seed) $(needs-mathlib) $(MATHLIB_CASES) --seed-dir $(SEED) --mathlib $(MATHLIB)
 reference-mathlib-imports: RUN := timeout 7200
 reference-mathlib-imports:
-	$(MATHLIB_CASES) --daily --seed-dir $(MATHLIB_SEED_DIR) --mathlib $(MATHLIB_DIR)
+	@$(needs-seed) $(needs-mathlib) $(MATHLIB_CASES) --daily --seed-dir $(SEED) --mathlib $(MATHLIB)
 test-mathlib-cases-unit:
 	$(RUN) python3 tests/scripts/test_mathlib_cases.py
 .PHONY: test-il-mathlib reference-mathlib-imports test-mathlib-cases-unit
@@ -852,12 +857,18 @@ test-differential: test-il-init test-il-lean test-il-frontend test-il-import tes
 # run on the seeds of Init, Std and Lean (SEED=DIR), the known differences listed with their
 # reasons (tests/kernel-calls/differences.txt); and the comparison's own unit tests.
 test-kernel-calls:
-	@if [ -z "$(SEED)" ]; then echo "test-kernel-calls: skipped: no SEED=DIR, the folder of init.seed, std.seed and lean.seed (docs/development/SEED.md)"; \
-	else GFORTH=$(GFORTH) $(RUN) python3 scripts/kernel_calls.py --seed-dir $(SEED); fi
+	@$(needs-seed) GFORTH=$(GFORTH) $(RUN) python3 scripts/kernel_calls.py --seed-dir $(SEED)
 test-kernel-calls-unit:
 	$(RUN) python3 tests/scripts/test_kernel_calls.py
 .PHONY: test-kernel-calls test-kernel-calls-unit
 test: test-kernel-calls-unit
+
+# The survey of Mathlib's source files through elab (scripts/mathlib-survey.py, a developer's
+# tool): its sample, verdicts, limits and report over a fake elab, without Lean, Gforth or Mathlib.
+test-mathlib-survey-unit:
+	$(RUN) python3 tests/scripts/test_mathlib_survey.py
+.PHONY: test-mathlib-survey-unit
+test: test-mathlib-survey-unit
 test-differential: test-kernel-calls
 
 # Program track, phase 2 (docs/programming/PROGRAM_IR.md and PROGRAM_RECEIPTS.md):
@@ -1005,7 +1016,7 @@ test-differential: reference-program-verify-clamp reference-program-verify-refut
 # export (tests/core/env-snapshot.fs, plan step SN3); the import pass of a
 # dependent export, in the I2 build, and a layer (tests/core/env-import.fs,
 # step SN4); the kernel's session, its steps and visible sets
-# (tests/core/env-session.fs, session-sets.fs, session-refusals.fs,
+# (tests/core/env-session.fs, session-sets.fs, session-refusals.fs, session-room.fs,
 # session-random.fs and context-move.fs, plan 8.2.1g). Gforth and
 # Python 3 only.
 test-environment:
@@ -1018,6 +1029,7 @@ test-environment:
 	$(RUN) $(GFORTH) tests/core/env-session.fs
 	$(RUN) $(GFORTH) tests/core/session-sets.fs
 	$(RUN) $(GFORTH) tests/core/session-refusals.fs
+	$(RUN) $(GFORTH) tests/core/session-room.fs
 	$(RUN) $(GFORTH) tests/core/session-relaxed.fs
 	$(RUN) $(GFORTH) tests/core/session-random.fs
 	$(RUN) python3 tests/core/session_steps.py --check
@@ -1267,18 +1279,19 @@ test-olean:
 # front end, and with SEED=DIR the corpus of tests/elab against pinned Lean.
 test-cli-elab:
 	$(RUN) $(GFORTH) tests/cli/elab.fs
-test-elab:
-	@if [ -z "$(SEED)" ]; then echo "test-elab: skipped: no SEED=DIR, the folder of init.seed, std.seed and lean.seed (docs/development/SEED.md)"; \
-	else $(RUN) python3 tests/elab/elab_corpus.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH); fi
+# The corpus takes about 25 minutes of one core and 1.5 GB: three parts, side by side.
+ELAB_PARTS := test-elab-1 test-elab-2 test-elab-3
+test-elab: $(ELAB_PARTS)
+$(ELAB_PARTS):
+	@$(needs-seed) $(RUN) python3 tests/elab/elab_corpus.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --part $(@:test-elab-%=%)/3
 # Files with a `module` header, over modules compiled here and altered ones (tests/elab/modules.txt);
 # --compare through bin/leanforth, beside module files of pinned Lean and altered ones.
 test-elab-modules:
-	@if [ -z "$(SEED)" ]; then echo "test-elab-modules: skipped: no SEED=DIR (see test-elab)"; \
-	else $(RUN) python3 tests/elab/elab_modules.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) && \
-	  $(RUN) python3 tests/elab/elab_compare.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH); fi
-.PHONY: test-cli-elab test-elab test-elab-modules
+	@$(needs-seed) $(RUN) python3 tests/elab/elab_modules.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) && \
+	  $(RUN) python3 tests/elab/elab_compare.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
+.PHONY: test-cli-elab test-elab $(ELAB_PARTS) test-elab-modules
 test: test-cli-elab
-test-differential: test-elab test-elab-modules
+test-differential: $(ELAB_PARTS) test-elab-modules
 .PHONY: test-module-export test-cli-olean test-olean
 test: test-module-export test-cli-olean test-olean
 test: test-bridge test-bridge-e2e
@@ -1771,7 +1784,8 @@ test-differential: reference-author
 # LEAN is the pinned binary itself (LEAN_BINARY), never the cache wrapper:
 # the runner's controls include the Lean cache's own tests. FAULTS=ID,...
 # runs only those faults (make tier; mutants.py --only); MUTANT_TEST_TIMEOUT is
-# the seconds one test may take (a fault that times out counts as caught).
+# the seconds of processor time each process of a test may take (a fault that times out counts as
+# caught), and five times as many by the clock.
 MUTANTS_TIMEOUT ?= 3600
 MUTANT_TEST_TIMEOUT ?= 120
 # Faults run side by side, each in a copy of the tree (scripts/mutants.py --jobs): JOBS, at most 4

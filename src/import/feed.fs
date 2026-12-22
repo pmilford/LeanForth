@@ -675,9 +675,12 @@ here feed-kinds - 1 cells / constant feed-kinds#
 \ view (core/terms.fs) after its names.
 : feed-unview ( -- ) lf-term-viewed? if lf-term-detach drop then ;
 \ Room for a session's expressions above the base's (core/terms.fs's
-\ lf-term-session): 2^22, about 4 million, so that 2 x (Init's
-\ 6.6 million expressions plus it) stays far below 2^31.
-4194304 constant feed-session-room
+\ lf-term-session): 2^28, about 268 million, two and a half times all of
+\ Mathlib's (106.1 million, ADR 0020), so that memory ends first. It is only
+\ numbers set aside, 2^29 of the 2^32, and 8 to 16 MB of the audit's page
+\ directory (core/constant-term-boundary.fs). (Until 2026-12-22 2^22, which a
+\ file of Mathlib's that needs about 40,000 constants passed.)
+1 28 lshift constant feed-session-room
 : feed-sessioned ( feed -- outcome )
   feed-sstage @ ?dup 0= if outcome-ok exit then
   stage-tier dup lf-name-session ok-then? 0= if exit then

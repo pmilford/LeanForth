@@ -4517,6 +4517,22 @@ new = '''LEAN_CACHE ?= 1'''
 test = "python3 tests/lean-cache/test_lean_cache.py"
 reason = "CI (the CI variable set) replays cached Lean runs"
 
+[[fault]]
+id = "seedless-run-passes"
+file = "Makefile"
+old = '''[ "$$REQUIRE_INIT_SNAPSHOT" != 1 ]; exit; }'''
+new = '''[ "$$REQUIRE_INIT_SNAPSHOT" != never ]; exit; }'''
+test = "python3 tests/scripts/test_tested_tree.py DataOutsideGit"
+reason = "a tier or a push without the seeds records test-elab, test-il-* and test-kernel-calls as passed unrun, as it did until 2026-12-22"
+
+[[fault]]
+id = "elab-corpus-part-short"
+file = "tests/elab/elab_corpus.py"
+old = '''    return slice(int(which) - 1, None, int(parts))'''
+new = '''    return slice(int(which), None, int(parts))'''
+test = "python3 tests/scripts/test_tested_tree.py DataOutsideGit"
+reason = "the first file of the elab corpus runs in none of its three parts"
+
 # --- the test runner itself ---------------------------------------------
 
 [[fault]]

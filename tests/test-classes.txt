@@ -66,6 +66,7 @@ test-mathlib-cases-unit            unit    tests/scripts/test_mathlib_cases.py: 
 test-run-fixtures-unit             unit    tests/scripts/test_run_fixtures.py: the listed differences of tests/il/run-fixtures.py
 test-kernel-calls                  e2e     232 hand-built declarations through lean_elab_add_decl and lean_add_decl on the seeds (SEED=DIR) against lean --run (scripts/kernel_calls.py)
 test-kernel-calls-unit             unit    tests/scripts/test_kernel_calls.py: the comparison of scripts/kernel_calls.py
+test-mathlib-survey-unit           unit    tests/scripts/test_mathlib_survey.py: the sample, verdicts, limits and report of scripts/mathlib-survey.py over a fake elab
 test-program-verify                unit
 test-program-ir-run                unit
 test-program-verify-driver         unit    the verify driver with stand-ins for Lean, the exporter and the checker
@@ -86,7 +87,9 @@ test-bridge-e2e                    e2e     bin/leanforth run of tests/bridge/fix
 test-module-export                 unit    tests/bridge/module-export.fs: the module files' writer, its refusals, Init.Prelude counted
 test-cli-olean                     unit    tests/cli/olean.fs: check --olean's words in one process: its lines, store identity, refusals, misuse
 test-cli-elab                      unit    tests/cli/elab.fs: elab's exit status, report, end audit and command line over a double of Lean's front end
-test-elab                          e2e     tests/elab/corpus.txt: Lean files, wrong twins and false imports through elab's words on the seeds (SEED=DIR) against pinned Lean, #print axioms and leanexport's closures
+test-elab-1                        e2e     a third of tests/elab/corpus.txt: Lean files, wrong twins and false imports through elab's words on the seeds (SEED=DIR) against pinned Lean, #print axioms and leanexport's closures
+test-elab-2                        e2e     the same, the second part of its files
+test-elab-3                        e2e     the same, the third part of its files
 test-elab-modules                  e2e     tests/elab/modules.txt: files with a `module` header through elab's words (SEED=DIR) against pinned Lean, over modules of its own and modules whose private part was altered; bin/leanforth elab --compare beside Lean's module files and altered ones (tests/elab/elab_compare.py)
 test-olean                         e2e     bin/leanforth check --olean on pinned Lean's Init.Prelude: checked, saved, refused, misused
 test-rt-exit                       e2e     tests/rt/exit.fs: io-exit's process exit status 3
