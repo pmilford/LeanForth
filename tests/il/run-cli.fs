@@ -128,9 +128,11 @@ s" M Cli.L 0" l+ s" F Cli.l1 u64 0" l+ s" V 1 u64 fap Cli.gone 0" l+ s" R 1" l+
 s" end 1 1 0" l+ cli-seed7 written
 T{ line{ s" --keep-going" arg+ s" --seed" arg+ cli-seed7 arg+ }line -> 5 }T
 \ A pipe as a seed: refused with the reason (status 4).
-: pipe-seed ( -- code ) s" mkfifo $LF_TEST_SCRATCH/il-fifo2" system
-  s" (timeout 10 cp tests/il/fixtures/run.seed $LF_TEST_SCRATCH/il-fifo2 2>/dev/null &)" system
-  line{ s" --seed" arg+ s" il-fifo2" scratch-file arg+ }line ;
+s" il-fifo2" scratch-file 2constant cli-fifo
+: fifo-make ( -- ) pad 0 s" mkfifo " bytes-append cli-fifo bytes-append
+  s"  2>/dev/null; (timeout 10 cp tests/il/fixtures/run.seed " bytes-append
+  cli-fifo bytes-append s"  2>/dev/null &)" bytes-append system ;
+: pipe-seed ( -- code ) fifo-make line{ s" --seed" arg+ cli-fifo arg+ }line ;
 T{ ' pipe-seed >string-execute s" a seed must be a file: a pipe cannot be read again"
    search nip nip -> 4 true }T
 \ A body is compiled at its first use (src/il/stubs.fs), but --stats, --missing, --no-init

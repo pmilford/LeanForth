@@ -568,7 +568,7 @@ T{ -8 why-of -9 why-of emit-throw-base why-type - why-of -> why-room why-other w
 T{ s" tests/il/fixtures/run.seed" placeable? s" /nonexistent/x" placeable? -> true true }T
 : fifo ( -- c-addr u ) s" il-fifo" scratch-file ;
 : fifo-make ( -- ) 0 s# ! s" mkfifo " text+ fifo text+
-  s"  && (timeout 10 cp tests/il/fixtures/run.seed " text+ fifo text+
+  s"  2>/dev/null; (timeout 10 cp tests/il/fixtures/run.seed " text+ fifo text+
   s"  2>/dev/null &)" text+ sbuf s# @ system ;
 1000000 load-new drop constant pl
 T{ fifo-make fifo false pl load-seed pl bodies -> outcome-unsupported 0 }T
