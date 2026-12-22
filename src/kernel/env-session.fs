@@ -352,8 +352,8 @@ end-structure
   f lf-input-count u< 0= if false exit then
   n 1 lf-input-count f - 1+ within ;
 : kss-lengthened ( vset -- outcome )
-  dup lf-input-count over lf-vset-base @ - bits>cells kss-widened
-  dup ok? if lf-input-count rot lf-vset-length ! else nip then ;
+  {: v :} v lf-input-count v lf-vset-base @ - bits>cells kss-widened
+  dup ok? if lf-input-count v lf-vset-length ! then ;
 : kss-shortened ( vset length -- ) {: v n :}   \ the slots from n on out again
   v lf-vset-length @ n ?do i v kss-bit bit-off loop  n v lf-vset-length ! ;
 : kss-joins ( vset first n -- flag ) {: v f n :}
@@ -366,11 +366,10 @@ end-structure
   v lf-env-set = if lf-env-clear then
   v lf-vset-length @ v f n kss-grown-by
   dup ok? if nip v kss-numbered else swap v swap kss-shortened then ;
-: kss-set-grow ( set first n -- set' outcome )
-  kss-ready? 0= if 2drop outcome-invalid exit then
-  2 pick kss-admitted ?dup 0= if 2drop outcome-invalid exit then
-  dup >r -rot kss-grows r> over ok?
-  if kss-set-number @ swap rot drop else drop then ;
+: kss-set-grow ( set first n -- set' outcome ) {: s f n :}
+  kss-ready? if s kss-admitted else 0 then ?dup 0= if s outcome-invalid exit then
+  dup f n kss-grows
+  dup ok? if swap kss-set-number @ swap else nip s swap then ;
 
 \ ---- Adding a step.
 \ (The feed gives the stage's step back with its own, env-session.fs's

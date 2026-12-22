@@ -1,8 +1,8 @@
 \ A library checked in one session of the kernel (ADR 0025, slice 1): the constants of
-\ Lean 4.35.0's module files, module by module in import order, each checked once by the add
-\ path's session (bridge/session.fs) as an imported constant is, over the library slots
-\ before it. A module is read when its turn comes, after every module it imports. On the
-\ trust boundary as session.fs is: a constant is accepted only by the kernel. No code of a
+\ Lean 4.35.0's module files, module by module in import order, each checked once by the
+\ add path's session (bridge/session.fs) as an imported constant is, over the library
+\ slots before it. A module is read when its turn comes, after every module it imports. On
+\ the trust boundary as session.fs is: a constant is accepted only by the kernel. No code of a
 \ module is run.
 \
 \ A constant is found by its name among the modules read so far. Of two equal theorems of
@@ -16,8 +16,8 @@
 \       name) and all it imports, from the folders of the path (mp-in-path's; the texts
 \       borrowed during the run). each ( name flag -- ) runs after each constant that is
 \       not left out: true, accepted (now or with an earlier one), or false: cl-outcome,
-\       cl-culprit and cl-reason say why not, and the run goes on. Ok when every module was
-\       gone through or lib-stop was called; else why it ended (lib-why).
+\       cl-culprit and cl-reason say why not, and the run goes on. Ok when every module
+\       was gone through or lib-stop was called; else why it ended (lib-why).
 \   lib-stop ( -- )  from each: no further constant
 \   lib-why ( -- s | 0 )  why the run ended early, a String (borrowed until lib-free)
 \   lib-broken? ( -- flag )  a check threw: the session took no more, and that ended it
@@ -60,7 +60,7 @@ lf-bridge-private set-current
 \ A constant refused is told and the closure goes on, unless the session takes no more.
 : refused-one ( name -- )
   false tell  lib lib-stopped @ ks-broken? or 0= if cl-again then ;
-\ (Opened at the first constant, over Eq and the quotient when the modules read have them.)
+\ (Opened at the first constant, over Eq and the quotient when the modules have them.)
 : session-begun ( -- ) kss-open? 0= if 0 ks-enter refused then ;
 : checked-one ( name -- )
   dup library-finds left-out? if drop exit then
@@ -70,17 +70,15 @@ lf-bridge-private set-current
   mp-index cl-ok? 0= if exit then
   mp-modules 1- md@ dup md-shaped? if md-names ['] checked-one ok-each else drop then ;
 : none-mine ( name -- flag ) drop false ;
+: reader-set ( -- )
+  ['] in-library ['] 2drop ['] met-twice mp-start
+  ['] module-checked mp-each-read! mp-first-kept ;
 : begun ( path-addr path-u each -- )
   lib-free lib lib-each ! lib lib-path 2!
   ['] library-finds ['] ks-library? ['] none-mine ks-over!
-  ['] in-library ['] 2drop ['] met-twice mp-start
-  ['] module-checked mp-each-read! mp-first-kept
-  ['] mp-find ['] none-pass ['] cl-at-once cl-start ;
-: read-all ( c-addr u -- )
-  2dup dotted-gap? if 2drop s" ill-formed import" msg-new invalid exit then
-  dotted dup mp-read dec ;
+  reader-set  ['] mp-find ['] none-pass ['] cl-at-once cl-start ;
 lf-bridge set-current
 : lib-run ( c-addr u path-addr path-u each -- outcome )
-  begun read-all lib lib-stopped @ if outcome-ok else cl-outcome then ;
+  begun mp-read-named lib lib-stopped @ if outcome-ok else cl-outcome then ;
 bridge-close
 base !

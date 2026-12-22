@@ -192,12 +192,12 @@ lf-bridge-private set-current
 : library-set ( -- set outcome )
   ks ks-library-set @ ?dup if outcome-ok exit then
   ['] ks-library? ks ks-library-set picked-set ;
-: (library-set+) ( first n -- )
-  ks ks-library-set @ -rot kss-set-grow
+: (library-set+) ( first n -- ) {: f n :}
+  ks ks-library-set @ f n kss-set-grow
   ok? 0= if kss-set-free 0 then ks ks-library-set ! ;
 : library-set+ ( first n -- ) ['] (library-set+) step-set step-in ;
 : unit-kept ( first n -- outcome )
-  2dup unit-verdict dup ok? if -rot library-set+ else nip nip then ;
+  2dup unit-verdict dup ok? if drop library-set+ outcome-ok else nip nip then ;
 : library-step ( i*x n xt -- outcome )
   dup ['] bx-quot = if 2drop drop no-quot exit then
   ks ks-xt ! args! library-fuel lf-check-budget lf-diag-clear

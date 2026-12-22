@@ -3,13 +3,13 @@
 \ files and of all it imports, checked one after another in one session of the kernel
 \ (bridge/library-session.fs), with what it costs as the session grows. It prints
 \   - a line at every 10,000 constants and at the end: the constants accepted, the steps,
-\     the process's memory now, and for the steps since the line before the milliseconds of
-\     processor time a step: its records written and fed, its visible set, the kernel's
+\     the process's memory now, and for the steps since the line before the milliseconds
+\     of processor time a step: its records written and fed, its visible set, the kernel's
 \     check;
 \   - "refused: NAME: why" for each constant not accepted, and why the run ended early;
 \   - the largest growth of the memory during one constant, and which;
-\   - the totals. A constant that rests on an axiom outside the allowlist is counted as NOT
-\     PROVED (status 6 with --strict-axioms).
+\   - the totals. A constant that rests on an axiom outside the allowlist is counted as
+\     NOT PROVED (status 6 with --strict-axioms).
 \ Exit codes are check's; a check that throws ends the session, and the run, with 5.
 \
 \ State: one context record, ls. Loaded after cli/olean.fs, whose command it answers for
@@ -82,11 +82,15 @@ end-structure
   ."  modules accepted in one session, " ls ls-refused @ .decimal ."  refused; "
   cli-not-proved @ .decimal ."  NOT PROVED (an axiom outside the allowlist); "
   mp-twins .decimal ."  theorems in two modules (the first checked)" cr ;
+: ls-broken. ( -- )
+  exit-fault cli-code!  ." error: a check failed inside; the session ended" cr ;
 : ls-ended ( outcome -- )
-  ls-line. ls-jump. ls-axioms ls-totals.
-  lib-broken? if drop exit-fault cli-code! ." error: a check failed inside; the session ended" cr exit then
-  dup ok? if drop exit then  outcome>code cli-code!  ." error: module files: " ls-why. cr ;
-: ls-begun ( -- ) ls /ls erase  ls-every ls ls-next !  ls-resident@ ls ls-resident !  steps-on ;
+  ks-steps# ls ls-steps @ <> if ls-line. then  ls-jump. ls-axioms ls-totals.
+  lib-broken? if drop ls-broken. exit then
+  dup ok? if drop exit then
+  outcome>code cli-code!  ." error: module files: " ls-why. cr ;
+: ls-begun ( -- )
+  ls /ls erase  ls-every ls ls-next !  ls-resident@ ls ls-resident !  steps-on ;
 : ls-run ( -- code )
   ls-begun ls-heads.  cli-olean cli-lean-path ['] ls-each lib-run ls-ended  lib-free
   cli-worst @ ;

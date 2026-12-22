@@ -389,8 +389,9 @@ lf-bridge-private set-current
   units# 0 ?do ks-broken? ?leave i unit@ unit-wanted @ if i now! check-now then loop ;
 
 \ ---- The check.
-\ The index over the parts Lean read; its refusals are a closure's, so one is begun. It lets
-\ go of the modules that pass 1 read (mp-start), so pass 1's session is closed before it.
+\ The index over the parts Lean read; its refusals are a closure's, so one is begun. It
+\ lets go of the modules that pass 1 read (mp-start), so pass 1's session is
+\ closed before it.
 : index-made ( -- outcome )
   ['] mp-find ['] none-pass ['] cl-at-once cl-start
   index-filled cl-outcome ;

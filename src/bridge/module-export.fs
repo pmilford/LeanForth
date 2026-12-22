@@ -135,9 +135,6 @@ lf-bridge-private set-current
   mx-free mx /mx erase mx mx-dir 2!
   ['] in-dir ['] counted-in ['] twice mp-start
   ['] mp-find ['] recs-of ['] cl-at-once cl-start lrw-outcome refused ;
-: root ( c-addr u -- )
-  2dup dotted-gap? if 2drop s" ill-formed import" msg-new invalid exit then
-  dotted dup mp-read dec ;
 : datas! ( datas -- ) [: ( md -- ) 0 swap mp-known ;] array-each ;
 \ A line the writer or its sink refused (an object of the wrong shape, a big number): the
 \ reason says where, and the outcome.
@@ -151,7 +148,7 @@ lf-bridge-private set-current
   cl-ok? if mp-index then cl-ok? if ['] export-data mp-each then complete ;
 lf-bridge set-current
 : mx-run ( c-addr u dir-addr dir-u sink -- outcome )
-  bx-start reset root export-all ended ;
+  bx-start reset mp-read-named export-all ended ;
 : mx-write ( datas sink -- outcome ) bx-start 0 0 reset datas! export-all ended ;
 : mx-reason ( -- s | 0 ) cl-reason ;
 : mx-modules ( -- n ) mx mx-read# @ ;

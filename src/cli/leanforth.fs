@@ -1126,26 +1126,28 @@ here cli-plain-chars - 2 cells / constant cli-plain-chars#
 : cli-olean-alone? ( -- flag ) cli-files @ cli-snapshot? or cli-record? or 0= ;
 : cli-lean-path-alone ( -- c-addr u | 0 0 )
   cli-lean-path text-given? if s" --lean-path goes with --olean" else 0 0 then ;
-\ --session prints a table of its own and keeps nothing: no --json, --save-snapshot, --jobs
-\ or --fuel; --constants goes with it.
+\ --session prints a table of its own and keeps nothing: no --json, --save-snapshot,
+\ --jobs or --fuel; --constants goes with it.
 : cli-session-unfit? ( -- flag )
   cli-json? cli-save? or cli-jobs 1 > or cli-state opt-fuel-given @ or ;
 : cli-constants-alone ( -- c-addr u | 0 0 )
   cli-constants if s" --constants goes with --session" else 0 0 then ;
+: cli-session-clash ( -- c-addr u | 0 0 )
+  cli-session-unfit?
+  if s" --session goes without --json, --save-snapshot, --jobs and --fuel" else 0 0 then ;
 : cli-session-mistake ( -- c-addr u | 0 0 )
   cli-session? 0= if cli-constants-alone exit then
   cli-olean? 0= if s" --session goes with --olean" exit then
-  cli-session-unfit?
-  if s" --session goes without --json, --save-snapshot, --jobs and --fuel" else 0 0 then ;
-\ What is wrong with --olean, --lean-path and --session as given, or 0 0.
+  cli-session-clash ;
+\ What is wrong with --olean and --lean-path as given, or 0 0.
 : cli-olean-mistake ( -- c-addr u | 0 0 )
-  cli-session-mistake dup if exit then 2drop
   cli-olean? 0= if cli-lean-path-alone exit then
   cli-lean-path text-given? 0= if s" --olean needs --lean-path DIR" exit then
   cli-olean-alone? if 0 0 exit then
   s" --olean reads module files: no EXPORT, --snapshot or --record" ;
 : cli-olean-misuse ( -- code|0 )
-  cli-olean-mistake dup if cli-misuse-snap else 2drop 0 then ;
+  cli-session-mistake dup 0= if 2drop cli-olean-mistake then
+  dup if cli-misuse-snap else 2drop 0 then ;
 \ check --olean: cli/olean.fs's, loaded by bin/leanforth's entry for it, src/load/olean.fs
 \ (the runtime's module file reader and the kernel bridge's writer); elsewhere exit 4.
 defer cli-olean-run ( -- code )
@@ -1884,7 +1886,8 @@ end-structure
 : cli-session-option ( c-addr u -- ) 2drop true cli-state opt-session ! ;
 : cli-constants-option ( c-addr u -- )
   cli-value 0= if exit then 2dup cli-decimal if dup 0<> else 0 false then
-  if cli-state opt-constants ! 2drop else drop c" not a number of constants" cli-wrong then ;
+  if cli-state opt-constants ! 2drop
+  else drop c" not a number of constants" cli-wrong then ;
 : cli-decl-option ( c-addr u -- ) cli-state opt-decl cli-text! ;
 \ --elab-fuel N (plan S1, S1_INTERFACE.md 8): the front end's steps per
 \ declaration (elaboration, synthesis, unification, whnf, tactic steps),

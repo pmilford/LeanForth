@@ -54,11 +54,10 @@ bridge-open forth-wordlist set-current
 : olean-under? ( c-addr u dir dir-u -- flag ) {: a u dir n :}
   u n > if a n dir n compare 0=  a n + 1 s" /" compare 0= and else false then ;
 : olean-in-folder ( c-addr u -- c-addr' u' )
-  cli-lean-path begin
-    2over 2over [char] : before-char 2dup 2>r olean-under?
-    if 2drop 2r> nip 1+ /string exit then
-    2r> 2drop [char] : after-char
-  dup 0= until 2drop ;
+  {: a u :} cli-lean-path begin
+    2dup [char] : before-char a u 2over olean-under?
+    if nip nip nip a u rot 1+ /string exit then
+  2drop [char] : after-char dup 0= until 2drop a u ;
 \ The identity: a line per file read, its path in DIR, size and SHA-256.
 : olean-nl ( s -- s' ) s\" \n" msg+ ;
 : olean-sha+ ( s -- s' ) ck-digest cli-hex sha256-hex cli-hex 64 msg+ ;

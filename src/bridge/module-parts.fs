@@ -17,6 +17,7 @@
 \       met ( cinfo name -- )  a constant put in the index, its name met first;
 \       clash ( name number -- )  a constant of a name met before, in the module of that
 \           number, when the two are not one theorem;
+\   mp-read-named ( c-addr u -- )  the module of a dotted name, by mp-read
 \   mp-read ( mod -- )  the module mod, after every module it imports, by any kind of
 \       import, that is not known yet: its files read as Lean's readModuleDataPartsOfMod
 \       reads them (Environment.lean 2079-2097);
@@ -203,6 +204,10 @@ lf-bridge-private set-current
   1 over state! dup module-data ?dup if over swap imported then 2 swap state! ;
 is mp-read
 lf-bridge set-current
+\ The module c-addr u, a dotted name from the command line, and all it imports.
+: mp-read-named ( c-addr u -- )
+  2dup dotted-gap? if 2drop s" ill-formed import" msg-new invalid exit then
+  dotted dup mp-read dec ;
 : mp-known ( mod|0 md|0 -- )
   over if 2 2 pick state! then  swap ?dup 0= if 0 box then swap ?dup 0= if 0 box then
   datum+ ;
@@ -271,7 +276,8 @@ defer syntax-sound? ( s -- flag )
   dup hd name-shaped? swap tl ['] string-shaped? list-of? and ;
 : syntaxes-sound? ( a -- flag )
   dup array-shaped? if [: syntax-sound? 0= ;] array-first 0= else drop false then ;
-: node-syntax? ( s -- flag ) dup 1 ctor-get name-shaped? swap 2 ctor-get syntaxes-sound? and ;
+: node-syntax? ( s -- flag )
+  dup 1 ctor-get name-shaped? swap 2 ctor-get syntaxes-sound? and ;
 : ident-syntax? ( s -- flag )
   dup 1 ctor-get substring-sound? over 2 ctor-get name-shaped? and
   swap 3 ctor-get ['] preresolved-sound? list-of? and ;
