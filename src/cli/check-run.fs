@@ -1164,7 +1164,6 @@ create ck-manifest-path manifest-name-room 16 + allot
   s" .manifest.json" 2r@ + swap move 2r> 14 + ;
 : ck-manifest-read ( -- outcome )
   ck-manifest-name text-file-whole >r ck-manifest-text 2! r> ;
-: ck-manifest-sha ( -- ) ck-manifest-text 2@ ck-text-sha ;
 \ The snapshot's manifest: the text c-addr u and its SHA-256.
 : ck-manifest! ( c-addr u -- )
   2dup ck-text-sha ck-digest ck-out snap-manifest-sha! ck-out snap-manifest! ;

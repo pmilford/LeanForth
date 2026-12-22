@@ -215,17 +215,20 @@ SHA-256 and size stand for the export's in the snapshot, and it is the snapshot'
 
 | Run | Declarations | Accepted | Wall | Stage | Check | Peak |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `check --olean Init --jobs 4` | 65,371 | 65,371 | 605.7 s | 68.8 s | 516.5 s | 1.52 GB |
-| `check init.ndjson --jobs 4` (lean4export's) | 59,349 | 59,349 | 506.1 s | 15.6 s | 484.4 s | 0.95 GB |
+| `check --olean Init --jobs 4` | 65,371 | 65,371 | 357.3 s | 68.8 s | (note) | 1.52 GB |
+| `check init.ndjson --jobs 4` (lean4export's) | 59,349 | 59,349 | 270.3 s | 15.6 s | (note) | 0.95 GB |
 | `check --olean Init --jobs 1` | 65,371 | 65,371 | 930.6 s | 67.4 s | 858.1 s | 862 MB |
 | `check init.ndjson --jobs 1` (lean4export's) | 59,349 | 59,349 | 787.1 s | 14.2 s | 770.7 s | 651 MB |
 | Lean: `leanchecker --fresh Init` (1 thread) | 65,972 imported | exit 0 | 38.2 s | | | 529 MB |
 
-Wall, stage and check are the JSON report's `measured` microseconds; peak is its
-`peakResidentBytes` (Lean's: `/usr/bin/time -v`). The runs were one at a time, in this
-order, between 19:09 and 19:50, on a copy of commit 936206a6, before the two writer fixes
-below; after them Init.Prelude was checked again (2,287 of 2,287 accepted, make
-test-olean), all of Init not.
+The rows of one thread: wall, stage and check are the JSON report's `measured`
+microseconds, which agree with `/usr/bin/time -v`. Note: with `--jobs 4` the report's wall
+times of the check and of the total are too large (it said 605.7 s and 506.1 s for these two
+rows; `/usr/bin/time` and the log's clock say 357.3 s and 270.3 s, the figures above; a run of
+2026-12-21 the same, 995.2 s said for 560.5 s), on an export too, so not this command's
+doing; the cause is not found yet. Peak is the report's `peakResidentBytes` (Lean's:
+`/usr/bin/time -v`). The runs were one at a time, in this order, between 19:09 and 19:50, on a
+copy of commit 936206a6, before the writer fixes below.
 
 Init has 653 modules and 65,972 constants; 601 are left out (522 partial definitions, 62
 unsafe definitions, 9 unsafe opaques, 8 unsafe axioms) and 128 theorems are in two modules.

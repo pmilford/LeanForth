@@ -72,6 +72,8 @@ T{ s" check --olean A --lean-path x tests/cli/chain.ndjson" run$ not-with out-st
    -> 4 true }T
 T{ s" check --olean A --lean-path x --snapshot y" run$ not-with out-starts? -> 4 true }T
 T{ s" check --olean A --lean-path x --record y" run$ not-with out-starts? -> 4 true }T
+T{ s" check --olean A --lean-path x --save-snapshot z --record y" run$
+   s" error: --snapshot and --save-snapshot do not go with --record" out-starts? -> 4 true }T
 T{ s" print --olean A tests/cli/chain.ndjson" run$
    s" error: an option this command does not take: --olean" out-starts? -> 4 true }T
 T{ s" check --olean" run$ -> 4 }T

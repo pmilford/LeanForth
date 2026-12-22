@@ -34,8 +34,9 @@ started.
   (scratch compare.py). Binder names differ in 19,065 and binder infos in 1,019: lean4export's
   memo (visitedExprs : HashMap Expr Nat, LeanExport/Basic.lean 55) is keyed by Expr's BEq
   (eqv), so it writes the first alpha-equivalent copy's names.
-- check --olean Init --jobs 4: 605.7 s wall (stage 68.8 s, check 516.5 s), peak 1.52 GB.
-  check init.ndjson --jobs 4 (same day): 506.1 s (stage 15.6 s, check 484.4 s), 0.95 GB.
+- check --olean Init --jobs 4: 357.3 s wall (/usr/bin/time; the report's own 605.7 s is wrong,
+  see the finishing round below), stage 68.8 s, peak 1.52 GB.
+  check init.ndjson --jobs 4 (same day): 270.3 s (the report said 506.1 s), 0.95 GB.
 - check --olean Init --jobs 1: 15:30.85 wall, peak 842 MB. export --jobs 1 and leanchecker
   were still running when these notes were written (scratch measure/log).
 
@@ -103,3 +104,24 @@ leanforth.fs not re-measured, olean.fs without a unit test, contexts-main.fs und
    (olean-left.)), and the check-run.fs/leanforth.fs blocks (`make cover FILE=...`).
 3. Why contexts-main.fs fails under coverage; then make cover-changed BASE=<branch point>.
 4. Rebase on tr-4a's new head (805ecbd6; it moved after this branch started).
+
+# Finishing round (branch tr-6d-fin, from tr-6d 56119e39, 2026-12-21)
+
+1. main (69976204) merged without a conflict.
+2. All of Init on ad09ad87's writer: 65,972 constants, 65,371 written, 65,371 accepted, 601
+   left out, exit 0; 560.5 s real (another project loaded the machine), peak 1.42 GB. The
+   writer changed after it (bx-block below), so a second run and the comparison with the
+   export are on the final writer: result at the end of this file when finished.
+3. Hostile-object tests (tests/bridge/module-export.fs) and tests/cli/olean.fs (make
+   test-cli-olean, unit) cover every block of the bridge files and cli/olean.fs. Defects they
+   found, fixed: bx-block wrote the line of a block it had refused and read a rule of another
+   shape (a memory fault; mx-run refuses such rules earlier, so the command never did);
+   olean-checked left its outcome on the stack; ck-manifest-sha had no caller. The
+   "unreachable:" baseline entry of module-export.fs is gone: its three blocks are tested.
+4. contexts-main.fs under coverage: Gforth's 8 MB dictionary overflowed by the counters;
+   scripts/coverage-gforth.sh gives 32 MB.
+5. text-given? is in src/lib/text-run.fs.
+6. Seven faults added to tr-6d.toml.
+Found, not fixed (also on main, not this slice's): with --jobs N above 1 the JSON report's
+wall times of the check and the total are too large (995.2 s said, 560.5 s real; check --olean
+Init.Prelude --jobs 4: 7.0 s said, 5.0 s real); with --jobs 1 they agree. Cause not found.
