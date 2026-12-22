@@ -527,6 +527,8 @@ Options:
 
 `bin/leanforth elab [--lean-path DIR]... [--seeds DIR] [--json] FILE.lean` elaborates a Lean file
 with Lean's own code and checks its declarations with LeanForth's kernel: [ELAB.md](ELAB.md).
+Recursive definitions, `#eval`, inductive types, notation the file defines and `module` headers are not
+supported yet (status 2); a file is accepted only when all its declarations are (status 0).
 
 ### The engine
 

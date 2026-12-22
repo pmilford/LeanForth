@@ -3,7 +3,11 @@
 `elab` reads a Lean file, elaborates it with Lean 4.35.0's own front end (compiled Lean code run as
 Forth words, [RUN.md](RUN.md)) and gives every declaration to LeanForth's kernel. Before a declaration
 is checked, every imported constant it rests on is checked too, in the same run. Lean's code finds the
-proof and is not trusted; LeanForth's kernel decides.
+proof and is not trusted; LeanForth's kernel decides. **Not supported yet**: a
+recursive `def`, `#eval`, `inductive` and `structure`, `mutual`, notation and macros the file defines and
+uses, and a file with a `module` header; such a file ends with status 2. A file works only when all its
+declarations are accepted (status 0): one declaration refused, and the file as a whole is not checked,
+whatever the lines for the others say.
 
 ## Example
 
