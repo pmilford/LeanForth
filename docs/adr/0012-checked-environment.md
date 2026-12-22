@@ -823,8 +823,9 @@ independent review of the exact change (the gate of `AGENTS.md`).
   current in one cell, the old freed; identity, slots and pools kept, the input's
   new fingerprint bound. A check may carry a *visible set* (`/lf-vset`, `lf-env-begin-in`): every base
   slot and a bit for each session slot; a slot outside it is no read (`lf-env-readable`) and no match of
-  a name query (`lf-env-passes?`, `lf-env-match?`). The set 0 is every slot: every run outside a session
-  is unchanged.
+  a name query (`lf-env-passes?`, `lf-env-match?`). A check with no set (0) reads every slot, which only
+  an environment no session step has grown allows: every run outside a session is unchanged, and once a
+  step has grown the environment (`lf-envh-grown`) every way to begin a check without a set is invalid.
 - **E4 (publishing).** Unchanged rules; `lf-env-step-in` is `lf-env-step` with a set, and a dependency
   outside the set is not readable, so the publisher's re-check refuses it.
 - **E5 (finding a constant).** Within a set only. The kernel admits a set (kernel/env-session.fs's
@@ -833,7 +834,45 @@ independent review of the exact change (the gate of `AGENTS.md`).
   when a session declaration was checked gives the same answer in the set (ADR 0020's I1.3, the test for
   reusing a verdict, asked again with `lf-env-replay` at the slot's limit, at its block's first for a
   member). An inductive block counts as one declaration: all its slots or none. Only accepted slots join
-  a set; rejected and abandoned slots stay final in the log, outside every later set.
+  a set; rejected and abandoned slots stay final in the log, outside every later set. A set is a number,
+  never given twice; `kss-add` takes only the number of a set that passed the rules and was not freed.
+
+**B1: the first version was unsound (2026-12-21).** It had a set 0, "every slot", which `kss-add` took
+without asking the rules. The kernel review proved `forall p : Prop, p` with it, no axiom used:
+`P : Two -> Prop`, true at `Two.first` and false at `Two.second`; in one branch `c := Two.first` and
+`d1 : P c`, in another `c := Two.second` and `d2 : P c -> forall p, p`; then `bad := d2 d1` with the set 0.
+Each of the five steps is right in its own set. In `d2 d1` the two types are the one stored term `P c`, so
+the kernel compares them without looking `c` up and never meets the two declarations of that name. The
+design had said that two slots of one name "make every lookup invalid: never a wrong acceptance"; that is
+false, since a type can mention a name its user never looks up. No command used a session, so no verdict
+reported by LeanForth was affected. The repair is not a guard on that case: there is no longer a set that did
+not pass (i)-(iv). In an admitted set `d1` and `d2` cannot both be: only one `c` may be there (i), and
+the other's proof recorded the lookup of `c`, which then gives another slot or none (iv). The attack is
+`tests/core/session-sets.fs`, with the clash in a definition, in an inductive block, in a name under a base
+name, between two and among three branches, and with a right twin that must be accepted. For each it tries
+every subset of the steps as a set, and for each admitted one compares every step's verdict with a fresh
+session that adds only that set's steps, one after another.
+
+**Asking only what is new.** `kss-set ( addr n like -- set outcome )` is handed an admitted set `like` of the
+caller's choice: the last set of the line the new one grew from (the library's, or the user's branch). The
+rules are asked only of the slots from `from` on, the first slot where the new set B and `like` = A
+differ, taken back to its inductive block's first slot. Below `from` they need no asking:
+
+1. A and B hold the same slots below `from`; a slot is final when it joins and is never changed.
+2. A block's slots lie side by side and `from` is a block's first slot, or the environment's length. So a
+   block with a slot below `from` lies below it whole; A holds it all or not at all, and so does B.
+3. (i), (iii): two slots of one name, or a slot with a base slot's name, both below `from`, would be in A too,
+   which was admitted. A pair with one slot at `from` or above is asked from that slot's side: its name's
+   whole chain is walked, older and newer slots.
+4. (iv): the lookups of a slot d below `from` are asked with the slots below d (below its block's first)
+   that the set holds. By 1 these are the same in A and in B, so the answers are A's: the recorded ones.
+5. Each slot joins once and only if accepted: asked for every slot of B, every time.
+6. By induction A itself passed the rules as if asked in full.
+
+`like` = 0, or a set since freed, asks everything. So a wrong or missing `like` costs time and never changes the
+answer; the kernel remembers no line of its own (a difference in form from the review's proposal, which had
+it remember the last set of two lines). `tests/core/session-sets.fs` admits every subset with every admitted
+set as `like` and with 0, and the answers are equal.
 
 **Lean.** Lean never meets the cases the rules refuse: one constant per name (`SMap.insert`), a
 declared name refused (`containsOnBranch`, `src/Lean/AddDecl.lean:135`), and branches that meet only
@@ -859,15 +898,41 @@ with no fuel limit (`addDeclCore 0 0`), here every check has the run's fuel.
   given back in 0.25 ms, after 1,000 adds 0.19 ms; an add 0.52 ms (11th to 100th) and 0.36 ms (101st to
   1,000th), the first ten 5.1 ms each on average, one of them moving the environment's 78,995 slots to a
   block with room to spare (copying at every step had cost 19-29 ms an add); peak memory 664 MB.
-- M4, a set of every session slot: 0.69 ms for 100, 7.2 ms for 1,000 (linear in the set's slots times
-  their lookups).
+- M4 (2026-12-21, gforth-fast, small definitions with two or three constants, other work on the machine; two
+  lines alternating, three library steps to one user step, each step with a new set; one run of the table,
+  another gave 0.063, 0.264 and 0.835 ms):
+
+| session slots | a new set, given its line's last | the same set with every rule asked | the add itself |
+|---:|---:|---:|---:|
+| 1,100 | 0.07 ms | 15 ms | 0.28 ms |
+| 8,100 | 0.36 ms | 99 ms | 0.27 ms |
+| 25,100 | 1.1 ms | 518 ms | 0.51 ms |
+
+  What still grows with the session is point 5 (a bit read and set for each slot listed) and the comparison of
+  the bits, 64 slots a step. 1,328 library steps, each with a new set: 0.06-0.09 s for all the sets, against
+  0.27-0.40 s for the adds (three runs). A branch that drops an early slot pays for every slot after it.
+- Not incremental: rule (i) walks every slot of the asked slot's name, so a set that holds one of
+  thousands of `example`s walks them all once (0.74 ms at 5,000, measured by the review of 2026-12-21).
 
 **Rejected alternatives.** A third tier for a check's probes (the session tier serves); dependencies as
 the admission test (aside queries record none: only the lookup list says what a verdict read);
 repairing a set (Lean never builds one, so the kernel only refuses); deleting rejected slots (a new
-rollback rule; their memory is measured instead).
+rollback rule; their memory is measured instead); a set 0 that joins every accepted slot under the rules
+(once two branches exist it can only be refused, and it would hide the choice from the caller).
 
-**Evidence.** `tests/core/env-session.fs` (in `make test-environment`): every outcome of an add
-(accepted, rejected, exhausted, invalid, full), the session as before after a refused add, each rule,
-the design review's attacks (Q1 a-f), stepwise verdicts equal to the whole run's on the dependent
-fixture, and a heap refusal sweep; planted faults in `tests/mutants/faults.d/session-6a1.toml`.
+**Limits.** A session is serial: `lf-input-pristine?` refuses to lend a session's input to another context
+(workers read the context's tier only), so `--jobs` does not apply to it. A name nobody declared makes a step
+invalid with no slot; one that only another branch declared is found missing by the check: rejected, with a
+slot. So those two outcomes depend on branches since left, an acceptance never. A step with an
+`mdata` record that a check reaches is unsupported, as in a whole run; exports leave `mdata` out by
+default. No command opens a session yet: `leanforth elab` (slice 6a2) is to be the first caller.
+
+**Evidence.** In `make test-environment`: `tests/core/env-session.fs` (outcomes of an add, the session as
+before after a refused one, each rule, the design review's attacks Q1 a-f, a heap refusal sweep);
+`session-sets.fs` (B1 and its variants, above; unknown and unsupported adds; sets freed, blocks);
+`session-refusals.fs` (each guard refusing, each part of a step's fingerprint, heap refusals of steps, sets and
+openings); `session-random.fs` (600 steps in one session, a part of them starved of heap or fuel, each other
+one equal in outcome, lookups, dependencies, axioms and fuel to a session of its own); `context-move.fs` (no
+address in the context). `tests/author/test_stepwise.py`: library files' declarations one at a time against
+the whole run. Planted faults: `tests/mutants/faults.d/session-6a1.toml`, one for each rule, for each step of
+the shorter asking and for each guard.

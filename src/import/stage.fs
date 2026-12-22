@@ -252,7 +252,8 @@ create pinned-meta
 : generated-name? ( n stage -- flag )
   2dup stage-tier name-tag@ tag-name-str <> if 2drop false exit then
   2dup stage-tier name-text@ generated-text? 0= if 2drop false exit then
-  tuck stage-tier name-prefix@ swap 2dup type-named? >r base-type? r> or ;
+  tuck stage-tier name-prefix@ swap
+  2dup type-named? if 2drop true else base-type? then ;
 : resolved ( u e stage -- outcome ) stage-tier expr-resolve! outcome-ok ;
 \ After a read that continues a tier (stage-continue), a constant of an
 \ earlier read whose name this read never contained is no unknown

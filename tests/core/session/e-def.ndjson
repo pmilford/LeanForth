@@ -2,7 +2,7 @@
 {"in":1,"str":{"pre":0,"str":"E"}}
 {"in":2,"str":{"pre":1,"str":"e"}}
 {"in":3,"str":{"pre":0,"str":"Two"}}
-{"ie":0,"const":{"name":3,"us":[]}}
+{"const":{"name":3,"us":[]},"ie":0}
 {"in":4,"str":{"pre":3,"str":"first"}}
-{"ie":1,"const":{"name":4,"us":[]}}
-{"def":{"all":[2],"levelParams":[],"name":2,"type":0,"value":1,"hints":{"regular":1},"safety":"safe"}}
+{"const":{"name":4,"us":[]},"ie":1}
+{"def":{"all":[2],"hints":{"regular":1},"levelParams":[],"name":2,"safety":"safe","type":0,"value":1}}

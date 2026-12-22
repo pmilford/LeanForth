@@ -4,4 +4,4 @@
 {"il":2,"succ":1}
 {"ie":0,"sort":2}
 {"ie":1,"sort":1}
-{"def":{"all":[1],"levelParams":[],"name":1,"type":0,"value":1,"hints":{"regular":1},"safety":"safe"}}
+{"def":{"all":[1],"hints":{"regular":1},"levelParams":[],"name":1,"safety":"safe","type":0,"value":1}}

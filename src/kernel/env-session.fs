@@ -104,9 +104,10 @@
 \ lf-input-pristine? refuses to lend a session's input).
 \ State: two context cells: kss-at, the session's heap block, freed by
 \ kss-close and with the context, and kss-set-last, the last set's
-\ number. The block is not a context member: the name and term views, the input and the feed keep the addresses of the
-\ session stage's tier and sets, and a declaration may move the main
-\ context (lib/context.fs). After such a move the input's marks no longer
+\ number. The block is not a context member: the name and term views, the
+\ input and the feed keep the addresses of the session stage's tier and
+\ sets, and a declaration may move the main context (lib/context.fs).
+\ After such a move the input's marks no longer
 \ hold (core/input.fs), so the session is no longer ready and every add
 \ is invalid; kss-close, then kss-open, start afresh.
 
@@ -271,10 +272,10 @@ end-structure
   over lf-env-first-of swap lf-env-replaying ok-then? 0= if exit then
   lf-env lf-env-slot kss-replayed lf-env-clear lf-input-rollback outcome-and ;
 \ Every rule, of slot d when the set holds it.
-: kss-fits? ( d vset -- flag ) 2dup kss-alone? >r kss-block-in? r> and ;
 : kss-rules-of ( d vset -- outcome )
   2dup kss-bit bit@ 0= if 2drop outcome-ok exit then
-  2dup kss-fits? if kss-same else 2drop outcome-invalid then ;
+  2dup kss-alone? 0= if 2drop outcome-invalid exit then
+  2dup kss-block-in? if kss-same else 2drop outcome-invalid then ;
 
 \ ---- Admitting. The rules are asked in slot order from the first slot
 \ in which the set differs from an admitted one, back to its block's
@@ -303,7 +304,8 @@ end-structure
 \ The step's lines came from the caller's word, which may have freed the
 \ set: the set is asked for after it.
 : kss-held ( set -- outcome )
-  kss-admitted if outcome-ok else kss-session-stage stage-unstep drop outcome-invalid then ;
+  kss-admitted if outcome-ok exit then
+  kss-session-stage stage-unstep drop outcome-invalid ;
 : kss-fed ( set -- outcome ) drop kss kss-feed lf-feed-step ;
 : kss-grown ( old -- outcome )
   lf-env-grow dup ok? 0= if kss kss-feed lf-feed-unstep drop then ;

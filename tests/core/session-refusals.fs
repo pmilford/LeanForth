@@ -384,8 +384,10 @@ T{ ' same-in-job in-job -> outcome-invalid }T
 \ nor called invalid, nothing kept.
 \ The set of One's block, whose replay makes a name (One.rec).
 fresh s" one" every add 2drop drop  6 slots ! 7 slots cell+ !
-: set-refused ( k -- set outcome fired? )
-  heap-refusals ! slots 2 0 kss-set heap-refusals @ 0= 0 heap-refusals ! ;
+: looks-empty ( -- )
+  lf-cand-looks slab-free 2 cells dup slab-limit-max lf-cand-looks slab-init drop ;
+: set-refused ( k -- set outcome fired? )   \ (the candidate's list of lookups empty)
+  looks-empty heap-refusals ! slots 2 0 kss-set heap-refusals @ 0= 0 heap-refusals ! ;
 : set-judged ( set outcome -- )
   unchanged? 0= if bad+ then
   dup ok? if drop kss-set-free exit then

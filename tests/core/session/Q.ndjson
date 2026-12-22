@@ -2,8 +2,8 @@
 {"in":1,"str":{"pre":0,"str":"Q"}}
 {"ie":0,"sort":0}
 {"in":2,"str":{"pre":0,"str":"P"}}
-{"ie":1,"const":{"name":2,"us":[]}}
+{"const":{"name":2,"us":[]},"ie":1}
 {"in":3,"str":{"pre":0,"str":"c"}}
-{"ie":2,"const":{"name":3,"us":[]}}
-{"ie":3,"app":{"arg":2,"fn":1}}
-{"def":{"all":[1],"levelParams":[],"name":1,"type":0,"value":3,"hints":{"regular":1},"safety":"safe"}}
+{"const":{"name":3,"us":[]},"ie":2}
+{"app":{"arg":2,"fn":1},"ie":3}
+{"def":{"all":[1],"hints":{"regular":1},"levelParams":[],"name":1,"safety":"safe","type":0,"value":3}}

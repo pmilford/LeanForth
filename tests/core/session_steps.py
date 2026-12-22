@@ -79,7 +79,7 @@ class Step:
         self.lines.append({"inductive": {"ctors": ctors, "recs": [], "types": [type_]}})
 
     def text(self):
-        return "".join(json.dumps(line, separators=(",", ":")) + "\n" for line in self.lines)
+        return "".join(json.dumps(line, separators=(",", ":"), sort_keys=True) + "\n" for line in self.lines)
 
 
 def const(name, *levels):
@@ -139,7 +139,6 @@ one("k2", "def", "Two.k", TWO, SECOND)
 clash("k-", "Two.k")
 one("false", "thm", "bad", FALSE, app(const("d2"), const("d1")))
 one("false3", "thm", "bad3", FALSE, app(const("d2"), app(const("d3"), const("d1"))))
-one("use-false", "thm", "anything", pi(TWO, FALSE), lam(TWO, const("bad")))
 one("only-true", "thm", "good", app(const("P"), const("c")), const("d1"))   # the right twin
 
 # A': the clash behind a definition: the proofs never name c.
@@ -165,7 +164,11 @@ one("use-W", "def", "useW", TWO,
 one("false-W", "thm", "badW", FALSE,
     app(const("W.rec", 0), lam(const("W"), FALSE), lam(PROP, bvar(0)), const("W.mk")))
 block("mixed", "Mx", TYPE, ["Mx.mk"], unsafe=True)
-one("use-mixed", "def", "useMx", const("Mx"), const("Mx.mk"))
+
+# Over the base one.ndjson, whose type One leaves its recursor out: Lean's kernel made One.rec.
+one("use-One-rec", "def", "r", const("One"),
+    app(const("One.rec", 1), lam(const("One"), const("One")), const("One.mk"), const("One.mk")))
+one("no-One-rec", "def", "r", const("One"), const("One.recs"))
 
 # A step with a universe parameter no step had, and terms copied above an mdata record.
 SORT_W = ("sort", "w")
