@@ -48,10 +48,11 @@
 [undefined] [: [defined] lastcfa and [if]
 : [: ( compilation: -- outer orig xt colon-sys )
   locals-wordlist last @ lastcfa @ postpone ahead finish-code
-  leave-sp @ locals-dp @ 2>r :noname 2r> locals-dp ! leave-sp ! ; immediate restrict
+  leave-sp @ locals-dp @ {: leaves names :}
+  :noname leaves leave-sp ! names locals-dp ! ; immediate restrict
 : ;] ( compilation: outer orig xt colon-sys -- ; run-time: -- xt )
-  postpone ; ] >r postpone then lastcfa ! last ! to locals-wordlist
-  r> postpone literal ; immediate restrict
+  postpone ; ] {: xt :} postpone then lastcfa ! last ! to locals-wordlist
+  xt postpone literal ; immediate restrict
 [then]
 
 \ Comparisons and stack words that Gforth provides as extensions.
