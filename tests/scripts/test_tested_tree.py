@@ -14,6 +14,7 @@ import argparse
 import json
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -610,7 +611,9 @@ class DataOutsideGit(unittest.TestCase):
         sys.path.insert(0, str(ROOT / "tests/elab"))
         import elab_corpus
         cases = [case.name for case in elab_corpus.corpus(ROOT / "tests/elab/corpus.txt")]
-        parts = [cases[elab_corpus.part(f"{i}/3")] for i in (1, 2, 3)]
+        made = re.search(r"^ELAB_PARTS := (.*)$", (ROOT / "Makefile").read_text(), re.M)[1].split()
+        self.assertEqual(made, [f"test-elab-{i + 1}" for i in range(len(made))])
+        parts = [cases[elab_corpus.part(f"{i + 1}/{len(made)}")] for i in range(len(made))]
         self.assertEqual(sorted(sum(parts, [])), sorted(cases))
         self.assertTrue(all(parts))
         for text in ("0/3", "4/3", "3", "a/3", "1/"):

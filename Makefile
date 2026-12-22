@@ -1285,7 +1285,7 @@ ELAB_PARTS := test-elab-1 test-elab-2 test-elab-3 test-elab-4 test-elab-5
 $(ELAB_PARTS) test-elab-modules: RUN := timeout 3600
 test-elab: $(ELAB_PARTS)
 $(ELAB_PARTS):
-	@$(needs-seed) $(RUN) python3 tests/elab/elab_corpus.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --part $(@:test-elab-%=%)/5
+	@$(needs-seed) $(RUN) python3 tests/elab/elab_corpus.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --part $(@:test-elab-%=%)/$(words $(ELAB_PARTS))
 # The parts' server without the seeds: statuses, ended processes, the time limit.
 test-fork-server:
 	GFORTH=$(GFORTH) $(RUN) python3 tests/elab/test_fork_server.py
