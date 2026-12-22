@@ -269,7 +269,7 @@ declaration is accepted and every constant is Lean's.
 | `Calculus/BumpFunction/SmoothApprox.lean` | 7 | 47,304 | 1,673 s, 2,209 s | 4.9 GB |
 
 One run numbers at most 2^28 (268 million) expressions of imported and own constants; all of Mathlib has 106 million.
-An import past that is `not checked`, and the reason says so.
+A declaration, imported or the file's own, that would pass it is `not checked`, and the reason gives both numbers.
 
 Most of the time is loading: a file with no theorem at all takes 22 to 27 s. Only the imported constants a
 declaration rests on are checked (396 to 7,148 of about 145,000 to 250,000 here).

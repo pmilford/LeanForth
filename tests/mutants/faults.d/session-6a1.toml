@@ -544,3 +544,19 @@ old = '''  lf-term-input-units lf-mark-page-mask + lf-mark-page-bits rshift ;'''
 new = '''  lf-term-input-units lf-mark-page-bits rshift ;'''
 test = "$GFORTH tests/core/session-room.fs"
 reason = "the last input nodes have no page, only the spare unit: visited again each time"
+
+[[fault]]
+id = "session-room-stale-reason"
+file = "src/bridge/session.fs"
+old = '''  ks ks-xt ! args! library-fuel lf-check-budget lf-diag-clear'''
+new = '''  ks ks-xt ! args! library-fuel lf-check-budget'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "a unit refused for another cause is given the reason of an earlier refusal"
+
+[[fault]]
+id = "session-room-own-memory"
+file = "src/bridge/add-decl.fs"
+old = '''  ks-roomless ?dup if exit-limit unchecked-exc else kexc-memory then ;'''
+new = '''  kexc-memory ;'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "a file's own declaration past the room is said to have run out of memory"
