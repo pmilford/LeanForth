@@ -1327,9 +1327,11 @@ test-author:
 	@out=$$($(RUN) $(GFORTH) src/author/runner.fs -e bye 2>&1) || { printf '%s\n' "$$out" >&2; exit 1; }; \
 	if [ -n "$$out" ]; then printf 'src/author/runner.fs printed while loading:\n%s\n' "$$out" >&2; exit 1; fi
 	$(RUN) $(GFORTH) tests/author/author.fs
-# The example files and round trips, also through bin/leanforth check and print.
+# The example files and round trips, also through bin/leanforth check and print,
+# and their declarations one at a time in the kernel's session (kernel/env-session.fs).
 test-author-e2e:
 	GFORTH=$(GFORTH) $(RUN) python3 tests/author/check_author.py
+	GFORTH=$(GFORTH) $(RUN) python3 tests/author/test_stepwise.py
 
 # The example files' declarations against pinned Lean's, term for term
 # (Lean's own, by a metaprogram, and the pinned exporter's) and as #print

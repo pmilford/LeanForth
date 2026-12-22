@@ -95,8 +95,9 @@ reason = "a name query of a check in a set finds a slot outside it"
 [[fault]]
 id = "session-grow-unbound"
 file = "src/kernel/environment.fs"
-old = '''  lf-input-fingerprint over lf-envh-input ! lf-env free drop lf-envs lf-envs-current ! ;'''
-new = '''  lf-env free drop lf-envs lf-envs-current ! ;'''
+old = '''  lf-env-unpublished-from lf-input-count over lf-envh-length !
+  lf-input-fingerprint swap lf-envh-input ! ;'''
+new = '''  lf-env-unpublished-from lf-input-count swap lf-envh-length ! ;'''
 test = "$GFORTH tests/core/env-session.fs"
 reason = "a grown environment keeps the old input's fingerprint"
 
@@ -174,3 +175,11 @@ old = '''  dup lf-look-outside <> swap lf-look-name lf-look-input# u< 0= and ;''
 new = '''  lf-look-name lf-look-input# u< 0= ;'''
 test = "$GFORTH tests/core/session-refusals.fs"
 reason = "a stored lookup whose name was not kept is read as a name"
+
+[[fault]]
+id = "session-grow-past-room"
+file = "src/kernel/environment.fs"
+old = '''  lf-env-roomy? if outcome-ok else lf-env-widen then'''
+new = '''  outcome-ok'''
+test = "$GFORTH tests/core/session-refusals.fs"
+reason = "an environment gets slots past its block's end"

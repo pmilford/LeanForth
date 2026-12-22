@@ -249,7 +249,7 @@ T{ 0 0 lf-env-begin-in lf-env-clear 0 forged lf-env-begin-in lf-env-checking
 
 \ ---- The environment's words with a set, and outside a check.
 fresh forge
-0 0 kss-set drop constant base-set
+0 0 kss-set drop value base-set
 variable checks  : counting ( -- ) 1 checks +! ;
 T{ 0 forged lf-env-begin-in 99 0 lf-env-begin-in 0 forged lf-env-replaying
    99 0 lf-env-replaying -> outcome-invalid outcome-invalid outcome-invalid outcome-invalid }T
@@ -263,6 +263,20 @@ T{ ' step-in-job in-job ' replay-in-job in-job ' grow-in-job in-job checks @
 \ Growing: the environment must be bound to the fingerprint given.
 T{ lf-input-fingerprint 1+ lf-env-grow lf-input-fingerprint lf-env-grow
    -> outcome-invalid outcome-ok }T
+\ Its block moves only when it has no room for the step's slots, and then
+\ has room to spare; every new slot starts open and invalid.
+: fits? ( -- flag ) lf-env lf-env-length lf-env lf-envh-room @ upto? ;
+: one-more ( -- moved? ok? )   \ a step with a declaration, grown but not checked
+  s" c1" staged fed outcome-and lf-env lf-envh-input @ lf-env >r
+  lf-env-grow outcome-and lf-env r> <> swap ok? ;
+fresh
+T{ lf-env lf-env-length lf-env lf-envh-room @ one-more fits? 6 lf-env-final?
+   -> 6 6 true true true false }T
+T{ lf-env lf-envh-room @ 6 lf-env lf-env-slot lf-slot-outcome @ -> 8 outcome-invalid }T
+T{ s" t" staged fed lf-env lf-envh-input @ lf-env swap lf-env-grow swap lf-env = fits?
+   -> outcome-ok outcome-ok outcome-ok true true }T
+fresh forge
+0 0 kss-set drop to base-set
 \ A slot outside the set is not read, nor found by a scan or its chain.
 T{ s" c1" 0 add -> 6 1 outcome-ok }T
 T{ s" t" 0 add -> 7 1 outcome-ok }T

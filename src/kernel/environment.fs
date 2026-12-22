@@ -133,6 +133,7 @@ begin-structure /lf-env
   field: lf-envh-identity   \ never repeats; 0 once freed
   field: lf-envh-input      \ the input's fingerprint when made
   field: lf-envh-length     \ number of slots: the input's declarations
+  field: lf-envh-room       \ slots its block has room for (lf-env-grow)
   field: lf-envh-allowed    \ axiom bits that count as proved (core/axiom-allowlist.fs;
                             \ a test may set others on a synthetic environment)
   field: lf-envh-version    \ allowlist version
@@ -497,7 +498,7 @@ end-structure
 \ one too large for a store (lf-pool-plan?); (0 full) when the
 \ identities are spent or memory cannot be allocated.
 : lf-env-fields ( env -- env )
-  lf-env-may-write lf-input-count over lf-envh-length !
+  lf-env-may-write lf-input-count over 2dup lf-envh-length ! lf-envh-room !
   lf-input-fingerprint over lf-envh-input ! lf-mode-final over lf-envh-mode ! ;
 : lf-env-identity+ ( env -- env )
   lf-env-may-write 1 lf-env-serial +! lf-env-serial @ over lf-envh-identity ! ;
@@ -541,8 +542,10 @@ end-structure
 \ environment, made over this context's input with fingerprint old
 \ before the step (core/input-session.fs's lf-input-step), gets a slot for each
 \ new declaration, not final, and the input's new fingerprint; its
-\ identity, slots and pools stay. A new block is made, the record copied
-\ into it and made current in one cell, the old one freed: ok; invalid,
+\ identity, slots and pools stay. When its block has no room for them, a
+\ new one is made with room for a quarter more, so that a step's cost does
+\ not grow with the base's slots; the record is copied into it and made
+\ current in one cell, the old one freed: ok; invalid,
 \ nothing changed, inside a job, without a live current environment
 \ bound to old, for an input that is not intact or has fewer
 \ declarations than it has slots; full when the heap has no room.
@@ -553,13 +556,18 @@ end-structure
 : lf-env-copied ( env new -- new ) 2dup over lf-env-length lf-env-bytes move nip ;
 : lf-env-unpublished-from ( new -- new )
   lf-input-count over lf-env-length ?do i over lf-env-slot lf-slot-invalid! loop ;
-: lf-env-grown ( new -- )
+: lf-env-extended ( env -- )
   lf-env-unpublished-from lf-input-count over lf-envh-length !
-  lf-input-fingerprint over lf-envh-input ! lf-env free drop lf-envs lf-envs-current ! ;
+  lf-input-fingerprint swap lf-envh-input ! ;
+: lf-env-relocated ( new -- ) lf-env free drop lf-envs lf-envs-current ! ;
+: lf-env-widen ( -- outcome )
+  lf-input-count dup 2/ 2/ + dup lf-env-bytes allocate0 if 2drop outcome-full exit then
+  lf-env swap lf-env-copied tuck lf-envh-room ! lf-env-relocated outcome-ok ;
+: lf-env-roomy? ( -- flag ) lf-input-count lf-env lf-envh-room @ upto? ;
 : lf-env-grow ( old -- outcome )
   lf-env-grow-ok? 0= if outcome-invalid exit then
-  lf-input-count lf-env-bytes allocate0 if drop outcome-full exit then
-  lf-env swap lf-env-copied lf-env-grown outcome-ok ;
+  lf-env-roomy? if outcome-ok else lf-env-widen then
+  dup ok? if lf-env lf-env-extended then ;
 \ Free a live environment and its pool's blocks: ok, or invalid when it
 \ is not live or inside a job (nothing is freed) or FREE fails on its
 \ record. Its identity is cleared first and it stops being current.
