@@ -1,7 +1,7 @@
 # Our own build: LeanForth without anything Lean has built
 
-Design for plan rows 9.4.9d (write module files) and 9.4.9e (build Init, Std and Lean, then Mathlib, from source). 2026-12-22; no code, not
-reviewed yet. It comes after all of Mathlib runs; it is written now so that nothing built meanwhile stands in its way.
+Design for plan rows 9.4.9d (write module files) and 9.4.9e (build Init, Std and Lean, then Mathlib, from source). 2026-12-22; no code. Reviewed the
+same day ([review and answers](../development/design-reviews/2026-12-22-own-build.md)) and corrected here. It comes after all of Mathlib runs; it is written now so that nothing built meanwhile stands in its way.
 **M** = measured by a run, **R** = read in the source, **E** = estimated. Paths and commands: [How the numbers were measured](#how-the-numbers-were-measured).
 
 ## For the owner, in plain words
@@ -20,20 +20,20 @@ that source, so LeanForth already has it: when `elab` meets a `def`, Lean's comp
 3. A run that goes through many files in order, each file using those written before it.
 4. Speed: a start that is not paid 2,374 times, and imports checked once (ADR 0025, proposed, on branch `tr-lib1`).
 
-**We can demand equality to the byte.** Pinned Lean, run again on 58 library files, wrote exactly the files that Lean's makers ship, every byte (M).
+**We can demand equality to the byte.** Pinned Lean, run again on 60 of Lean's own 2,374 library files with the settings of Lean's own build, wrote exactly the files that Lean's makers ship, every byte (M; the other files are still to be run).
 So the test is `cmp`. That is a much stronger test than any we have of `elab`: one wrong word anywhere in our runtime would very likely show.
 
-**What a user gets at the end:** Gforth, LeanForth, the source of Lean's libraries and of Mathlib, and one command that builds and checks them.
-Lean's own files are then needed only by us, for comparing; a list of their SHA-256 values does the same job.
+**What a user gets at the end:** Gforth, LeanForth, the *seeds* (17 MB packed, 231 MB unpacked, M), the source of Lean's libraries and of Mathlib, and one command that builds
+and checks them. The seeds stay for ever, as a metacompiled Forth always needs some first kernel image: nothing starts without them. But they are then ours: anyone can make them again from the source with
+LeanForth itself and get the same SHA-256. Lean has the same need: its source tree carries 2,544 compiled C files to start from (M).
 
-**What it does not give.** Being equal to Lean does not show that Lean is right: our kernel is what checks theorems, before and after. And
-the seeds cannot come out of nothing: Lean's own source tree carries 2,544 compiled C files to start from (M). We start from one dump, show that the
-result does not depend on it, and may then say that the present seeds could be thrown away and made again.
+**What our kernel protects, and what it does not.** No false theorem is accepted, whatever the seeds or module files are. But the kernel does not read Lean text. A bad seed can turn the line `theorem T : A` into
+a *true theorem about something else than A*. Against that stand the printed statement, and the bytes being equal to Lean's: that is what byte equality is really worth.
 
-**Cost.** One round over Init, Std and Lean: E 5 to 20 processor hours, once ADR 0025 is built (without it, E 40 to 230). Mathlib: no run of its
-own, as the full check of Mathlib writes the files while it checks (E 140 to 195 hours, ADR 0025's figures).
+**Cost.** One build of Init, Std and Lean: E 5 to 25 processor hours with ADR 0025's slice 2 (without it, E 40 to 230). Mathlib needs no second full run only if its full run already writes our files and *every* one
+equals Lean's; what imports a file that differs runs again, at worst everything, E 140 to 195 hours.
 
-**The first step is small:** `elab FILE.lean -o FILE.olean`, about 330 lines of Forth, tested by `cmp` against Lean. Four questions are [at the end](#questions-for-the-owner).
+**The first step is small:** `elab FILE.lean -o FILE.olean`, about 330 lines of Forth, tested by `cmp` against Lean. Five questions are [at the end](#questions-for-the-owner).
 
 ## 1. What a module's files hold
 
@@ -83,67 +83,80 @@ When our module files have the bytes of Lean's, the dump of ours is the dump of 
 
 | Lean's C++ | Lines | Ours |
 |---|---|---|
-| `runtime/`: objects, big numbers, strings, tasks, IO, hashes | 10,836 | `src/rt/`; **missing: the writer half of `compact.cpp` (688), `sharecommon.cpp` (478)** |
-| `runtime/uv/`: network, timers, signals | 3,587 | not wanted: no library file runs it while it is built (E; slice 4 shows it) |
-| `kernel/`: the checker | 5,753 | `src/kernel/`, `src/bridge/` |
+| `lean.h` (3,590 lines): what compiled code calls for every object | | `src/rt/` |
+| `runtime/`: objects, big numbers, strings, tasks, IO, hashes (and `uv/`, network and timers, 3,587, not wanted: E, no library file runs it while it is built) | 10,836 | `src/rt/`; **missing: the writer half of `compact.cpp` (688), `sharecommon.cpp` (478)** |
+| `kernel/`: the checker; `util/`: the driver `lean`, options | 5,753; 1,577 | `src/kernel/`, `src/bridge/`; `src/cli/elab.fs` |
 | `library/`: `ir_interpreter.cpp`, `instantiate_mvars.cpp`, `module.cpp`, `mk_cases_on`, order of expressions | 6,911 | `src/il/program.fs`, `src/bridge/`, `src/rt/region.fs` |
-| `util/`: the driver `lean`, options | 1,577 | `src/cli/elab.fs` |
 
-Facts of the build are constants in `src/rt/facts.fs`: version text, git hash, limits. LLVM (82 functions) is not needed.
+Not needed: LLVM (82 functions); the SAT solver `cadical`, a program that `bv_decide` starts (no library file nor Mathlib uses it; a user's file that does is refused, status 2). Facts of the build (version text, git hash, limits)
+are constants in `src/rt/facts.fs`. **This table is the lasting dependence on Lean's developers:** for each new version its changes are read and ported by hand (`SEED.md`, steps 2 and 5).
 
 **What stops the libraries today.** M: `elab` on `Init/Prelude.lean` stops with status 1 at `init_quot` (line 450: "quotient declarations are not supported yet"); the other
 12 messages look like consequences (`Quot` is unknown; not tested). `Init/Core.lean`, `Lean/Compiler/LCNF/PullFunDecls.lean` and `Std/Sat/AIG/RefVecOperator/Zip.lean` end with status 0, and all their constants
 (1,141, 53 and 59) equal Lean's. `Init/Data/Option/Attach.lean` ends with status 2 at the second gap below. These four are the only files of the libraries that were tried, besides `Prelude`.
 
-| Gap | Extent | Needs |
+| Gap | Extent | Decision |
 |---|---|---|
-| `init_quot` (`src/bridge/add-decl.fs:378`) | 1 use, in the first file of all | the kernel has the rule (`src/kernel/quot.fs`); the bridge must call it, for a file that declares its own `Eq` |
-| an `unsafe` constant that uses an imported `unsafe` or `partial` one | 382 constants in 127 files: 12 of Init, 4 of Std, 111 of Lean (M). `elab` then stops in `Init/Data/Option/Attach.lean`, and so in all that imports it | the relaxed check for imports; proves nothing, and must not |
-| `unsafe inductive`, two rare inductive forms (rows 9.4.9n, o, u) | the first: 4 files (`Lean/Util/FoldConsts.lean:18`, `NumApps`, `NumObjs`, `Lean/LibrarySuggestions/Basic.lean:71`) (R) | the inductive rules in relaxed mode |
-| `native_decide` | 2 uses, `Lean/Data/Lsp/LanguageFeatures.lean:472, 503` (R) | nothing: both are `example`s, which no module file holds and nothing rests on; reported as NOT PROVED |
-| `sharecommon.cpp`: our `sharecommon-quick` gives its argument back, the state form is missing | the first runs before each definition (`Lean/Elab/PreDefinition/Basic.lean:330`), the second in `bv_decide` alone (R) | stops no file; can change bytes (section 3) |
+| `init_quot` (`src/bridge/add-decl.fs:378`) | 1 use, in the first file of all | its own ADR; quotient records as steps of the session, below; E 90 lines (200) |
+| an `unsafe` constant that uses an imported `unsafe` or `partial` one | 394 constants in 127 files (12 of Init, 4 of Std, 111 of Lean) (M): 382 by their value, and 12 by their type alone, which belong to the four `unsafe` structures of the next row | amends ADR 0023: of the imported one only the *type* is checked, and it gets a relaxed slot; E 150 |
+| `unsafe inductive`; two rare inductive forms (rows 9.4.9n, o, u) | the first: 4 files (`Lean/Util/FoldConsts.lean:18`, `NumApps`, `NumObjs`, `Lean/LibrarySuggestions/Basic.lean:71`) (R) | the inductive rules in relaxed mode; E 150 |
+| `interpreter.prefer_native=false` refused, and `@[export]` functions run from a module file (`src/rt/interp.fs:178`, `?exported` in `src/il/program.fs`) | the option is stored in 20 files of the libraries (section 3); 224 `export` lines | row 9.4.9k, before slice 3b |
+| `native_decide` | 2 `example`s, `Lean/Data/Lsp/LanguageFeatures.lean:472, 503` (R) | nothing: no module file holds them; reported NOT PROVED |
 | heartbeat counts that differ (row 9.4.9z) | files near a limit | the counts of Lean |
 
-The first three change what the checker accepts, so each needs the review gates (Lean's rule read, comparison with Lean, independent review, owner's summary).
+**The quotient (M, R).** The kernel needs no new rule. `kss-add` was given a small unrelated base, then `Eq` as a step, the four quotient records as four steps, and a theorem that holds only by `Quot.lift`'s reduction: all accepted.
+Rule (iv) covers the names, as a lookup records whether the quotient is there (`lf-look-quot`). What refuses today is our bridge alone, whose comment "a session takes no quotient record" (`src/bridge/session.fs:9, 184`) is wrong. So of the review's two ways we take
+steps in the session, and not a second session with another base. The bridge builds the four constants as `add_quot` does (quot.cpp 47-104), gives them to `kss-add`, and refuses one accepted with a warning (`unwarned?`: a type other than Lean's). In our own build the library process starts from
+the base without `Eq` that `prelude` files have today (`own-base`), and `Eq` and the quotient are library slots like others; ADR 0025's "the base's five constants" (D2, D3) are then none. The ADR says this for both.
+
+**`unsafe` over imports: only the type.** Lean looks at an imported constant's type and never again at its value (R). To check the values too would need the mutual groups, which module files do not record. It is safe because a safe check never sees a relaxed slot (ADR 0023 R3); a planted fault tests that.
+
+These three changes go through the review gates (Lean's rule read, comparison with Lean, independent review, owner's summary), in one round: slice 3a.
 
 ## 3. Rounds, and what "equal" means
 
-**Equal to the byte is the right goal (M).** Pinned Lean 4.35.0 built 47 files of Init, Std and Lean again (15 of each, spread by size, and `Init/Prelude` and `Init/Core`) and 11 of Mathlib: **all six files of each
-equal the shipped ones**, with one thread or many. It also read and saved again all 653 modules of Init: 3,265 files, none differs. The shipped files are no accident of a machine.
+**Equal to the byte is the right goal (M).** Pinned Lean 4.35.0 is to build all 2,374 files of Init, Std and Lean again, with the options of Lean's own build (last section). **Done so far: 60, and all six files of each equal the shipped ones; none differs.**
+They are 41 in a random order and the 20 files that store their options (table below; one is in both). The 47 built before without those options were equal too. At 1.6 s of processor time a file the whole takes about an hour of it; it is slice 0 until it is finished.
+The 11 files of Mathlib tried are equal too, and Init's 3,265 files read and saved again.
 
 What did change the bytes, or could:
 
 | Cause | Seen or read | What we do |
 |---|---|---|
 | the package name | M: without `"package": "mathlib"` four of the six files differ; for Init, Std and Lean any name makes them differ | `--package NAME` |
+| the options of the build | M: a check that documentation defers stores *all options in effect* (`Lean/DocString/DeferredCheck.lean:55`): 79 entries in 20 files (16 Init, 3 Std, 1 Lean). `Init/Control/MonadAttach` differs without the options of Lean's own build and is equal with them | the exact settings of each package (section 6) |
+| the path given for the source file | R: a lint message stores it (`Lean/Linter/PersistentLintLog.lean:83`); no shipped file has one | run from the package's folder, path below it |
 | `Elab.async` false | M: the three `.olean` parts differ | keep Lean's default (on) |
 | addresses | R: none is stored. The base address is a hash of the module's name (`module.cpp`), so all pointers are the same on every machine | `region-base` has it |
 | order of objects | R: children before parents, by an explicit stack (`compact.cpp`) | the same walk |
-| sharing | R: two objects of equal content are written once, *except* big numbers (2^63 and above), references, and what holds them: those are single only when they are one object in memory (`insert_mpz` calls `save`, not `save_max_sharing`) | the same rule. It makes *memory* sharing visible, and our `sharecommon-quick` gives its argument back unchanged, so this can differ: slice 2 looks |
+| sharing | R: two objects of equal content are written once, *except* big numbers (2^63 and above), references, and what holds them: those are single only when they are one object in memory (`insert_mpz` calls `save`, not `save_max_sharing`) | the same rule. It makes *memory* sharing visible, and our `sharecommon-quick` gives its argument back unchanged, though Lean calls it for every definition (`Lean/Elab/PreDefinition/Basic.lean:330`) and for metavariables (`Lean/MetavarContext.lean:675`): the likeliest difference. Ported (E 200 lines) in slice 2 when it shows |
 | hash tables' order | R: Lean's hashes, which `src/lib/hash64.fs` computes bit for bit | nothing |
 | tables keyed by address | R: 15 files of `Lean/` name `ptrAddrUnsafe`, many of them for `grind` | if a proof term ever depends on it, a named exception |
 | order in which tasks run | R: could move numbers of helper names; M: not with 1 thread against many | nothing, watch |
-| version text and git hash in the header | R: Lean refuses a file with another hash (`module.cpp:492`) | keep Lean's; see question 2 |
+| version text and git hash in the header | R: Lean refuses a file with another hash (`module.cpp:492`) | keep Lean's |
 
-**So "equal" is:** the same bytes, for `.olean`, `.olean.server`, `.olean.private`, `.ir.sig`, `.ir`, and for the seeds. When bytes differ, a second tool says *what* differs (which extension, which constant, only sharing or contents).
-A difference is a defect until it is explained; an explained one goes on a list with its reason, and then "equal in content" is asked of that file.
-C files are not made: `EmitC` is for a machine without Forth.
+**So "equal" is:** the same bytes, for `.olean`, `.olean.server`, `.olean.private`, `.ir.sig`, `.ir`, and for the seeds. When bytes differ, a second tool says *what* differs (which extension, which constant, only sharing or contents). A difference is a defect until it is explained; an explained one goes on a list with its reason, and then "equal in content" is asked of that file. C files are not made: `EmitC` is for a machine without Forth.
+
+**File by file is already round 1.** If a file, elaborated by us over *Lean's* files, gives Lean's bytes, then over our own files it gives them too, as those are the same bytes. By induction along the imports, a build from our own files gives Lean's files, once each file alone does. So the files
+can be tested in any order, side by side, before any build driver exists, and the Mathlib survey tests them at no cost. It holds because `elab` gives the same output for the same input, options and paths; slice 2 tests that by running files twice, in one process and in two.
 
 **The rounds.** B(n) = the module files of round n, S(n) = the seeds; S0 = today's seeds.
 
 | Round | Runs on | Gives | Shows |
 |---|---|---|---|
-| 1 | S0, imports only from its own B1 | B1, then S1 dumped from B1 by LeanForth | with B1 = Lean's files: S1 = S0, by SHA-256 |
-| 2 | S1, in a folder tree where no file of Lean's build exists | B2, S2 | B2 = B1, S2 = S1: the *fixpoint*; the list of opened files has nothing of Lean's |
-| 3 | a **different** seed: S' = the same source compiled by LeanForth with `compiler.extract_closed`, `compiler.reuse` off and another `compiler.small` (`Lean/Compiler/LCNF/ConfigOptions.lean:53-83`) | B3 with normal options | B3 = B1: the result does not come from the *form* of the code that made it |
+| 1 | S0, each file over Lean's files, then in order over B1 only | B1, then S1 dumped from B1 by LeanForth | B1 = Lean's files; S1 = S0, by SHA-256 |
+| 2 | S1, where no file of Lean's build can be opened | B2, S2 | the fixpoint, B2 = B1 and S2 = S1; the list of opened files has nothing of Lean's |
+| 3, a *test of the compiler*, no proof of independence | S' = the same source compiled with `compiler.extract_closed`, `compiler.reuse` off and another `compiler.small` (`Lean/Compiler/LCNF/ConfigOptions.lean:53-83`) | B3 with normal options | B3 = B1: the result does not hang on the *form* of the code that made it |
+| origin, development only | the C of stage 0 in Lean's source archive, built with a C compiler, which builds the libraries; our dumper over those | S0' | S0' = S0: today's seeds come from published source and C text, not from a downloaded program. What it needs installed is asked first |
 
-Two things to be honest about. If S1 = S0 then round 2 repeats round 1 with equal input: it adds the evidence that nothing else of Lean's was read, not a new computation.
-And a fixpoint cannot show the absence of a fault that copies itself through the compiler (Thompson's compiler with a trap door). Round 3 makes that harder, not impossible, as S' has the same
-ancestors. The stronger form is a compiler of another origin, which nobody has for Lean. **Neither touches theorems:** a wrong elaborator gives wrong or no proof terms, and the kernel, which is ours and not in the seeds, refuses them.
+**A seed that is not the fixpoint of the same source needs `interpreter.prefer_native=false`** (round 3, a changed compiler, the first build of a new version). Else code found *by name* in the seeds replaces the code in the module file (`image-record`, `src/il/program.fs`), and one name can then have another
+number or ownership of arguments: a crash, or silently wrong code. Lean's own build sets the option for this reason (`src/CMakeLists.txt:127-130`). In rounds 1 and 2 both codes are the same. So round 3 needs row 9.4.9k, with the `@[export]` functions.
 
-**A new version of Lean is not built from the old one.** Lean's own page says so (R, `doc/dev/bootstrap.md` of the source archive): its source is built by a *stage 0*, compiled C kept in the repository and
-renewed whenever the source begins to use its own new features. So seeds of 4.35.0 may fail on the source of 4.36. The way for each version: one dump with the
-official Lean (`SEED.md`, as today), then rounds 1 to 3, after which that dump is not needed by anyone. Question 4 asks if that is independent enough.
+**What a bad seed can still do, and what shows it.** It cannot get a false theorem accepted: the kernel is hand-written and not in the seeds. It can (a) fail; (b) make a true theorem about another statement than the one written, or a definition that is not the text's; (c) print a wrong statement, where Lean's printer prints it. While Lean's
+files are at hand, or the SHA-256 list of them, (b) shows as a file whose bytes differ (rounds 1 and 2). A fault that Lean's own published build has too shows in no round, as we would equal it; one that copies itself through the compiler (Thompson) not even in "origin", as stage 0 is its descendant. Against (c) our own printer from the kernel's
+terms stays. A user's own file has no Lean file beside it: there the reader relies on the seeds being those that built the libraries equal to Lean's.
+
+**A new version of Lean** is not built from the old one: its source is built by a *stage 0*, compiled C renewed whenever the source uses its own new features (R, `doc/dev/bootstrap.md`). For each version: one dump with the official Lean, the table of section 2 read again and ported, then rounds 1 and 2; question 4.
 
 ## 4. Trust
 
@@ -155,9 +168,9 @@ What a written file is believed for when it is read back:
 | Content | Believed for |
 |---|---|
 | constants | nothing. The kernel checks each one, in this run, before anything rests on it |
-| entries (instances, simp sets, parsers), IR | nothing about truth: they steer the elaborator, whose output is checked. Wrong ones cost a proof or a build, never soundness |
+| entries (instances, simp sets, parsers), IR | nothing about truth: they steer the elaborator, whose output is checked. No false theorem is accepted; but a wrong notation or instance can change *what a later text means* (section 3, b) |
 | the imports | not alone: they must be those of the source's header (ADR 0025 D14), else a file could leave one out |
-| "this file was accepted" | not stored in it, and not believed if it were (ADR 0025 D13) |
+| "this file was accepted" (the record beside it) | not believed: checked again in each run (ADR 0025 D13). A run with `--trust-imports` (ADR 0026, proposed) writes no module file |
 
 **With ADR 0025 ("checked once in a run").** There, one *library process*, in which no code of any file runs, checks constants; for each file it makes an *elaborating copy* and then a *checking copy*, which gets the declarations through a pipe. For our own build
 the module file can be that message:
@@ -175,7 +188,7 @@ the file made and dropped. An `example` stays checked in the elaborating copy on
 
 ## 5. Cost
 
-**Pinned Lean, processor seconds a file (M):** Init 0.82, Std 1.25, Lean 0.88 (means of 15 each, spread by size; largest 10.1). E for the three libraries: 0.6 hours.
+**Pinned Lean, processor seconds a file (M):** Init 0.82, Std 1.25, Lean 0.88 (means of 15 each, spread by size; largest 10.1). E for the three libraries: 0.6 hours; 0.9 by the 1.4 s a file of the full run so far.
 
 **LeanForth, whole runs with today's program (M):**
 
@@ -189,22 +202,21 @@ the file made and dropped. An `example` stays checked in the elaborating copy on
 
 **One round over the 2,374 files (E), processor hours:**
 
-| Part | Today, a process a file | After ADR 0025 | From |
+| Part | Today, a process a file | After ADR 0025 slice 2 | From |
 |---|---|---|---|
 | seeds loaded | 5.3 | 0 | 8 s a file (M) |
 | imports read | 1 to 4 | 1 to 3 | 0.04 s (Init) to 8.5 s (`import Lean`) (M) |
-| Lean's code | 3 to 10 | 3 to 10 | 7 to 13 times pinned Lean's time (M, the five files), and 30% for the sample |
-| imported constants checked | 33 to 200 | 0 | 50 to 300 s a file; M: 5 to 221 above, 3 to 1,630 for Mathlib's files |
-| own constants checked, twice today | 0.6 to 5 | 0.5 to 5 | 208,149 at 4 to 40 ms; M: 4 to 115 above, 7 on the mean |
+| Lean's code | 3 to 12 | 3 to 12 | 7 to 13 times pinned Lean's time (M, the five files), of 0.6 to 0.9 hours |
+| imported constants checked | 33 to 200 | 0.7 to 3.5 for the first check (ADR 0024); 0 after ADR 0025 slice **3** | 50 to 300 s a file; M: 5 to 221 above, 3 to 1,630 for Mathlib's files |
+| own constants checked, twice today | 0.6 to 5 | 0.5 to 5 | 208,149 at 4 to 40 ms; M: 7 in the first check of the five files, 23 over ADR 0025's first 100,000 |
 | files written, 2.0 GB | 0.1 to 0.5 | 0.1 to 0.5 | Lean reads and writes Init's 385 MB in 7 s (M); 10 to 20 times that |
-| **sum** | **43 to 225** | **5 to 19; say 5 to 20** | |
+| **sum** | **43 to 227** | **5 to 24; say 5 to 25** | |
 
-The wall time is bounded by the longest chain of imports, 180 files (M), so 4 processes at a time are used well. Rounds 1 to 3 with the extra compile: four times the sum, E 20 to 80 hours; each only once for a Lean version.
-**Mathlib** (8,624 files of its own, 586,173 constants; 406 in the packages it needs): ADR 0025 has E 175 to 195 hours after its slice 2, 140 to 155 after slice 3. Its own build is that run with `-o`: plus E 1 to 2 hours for writing 6 GB.
+The wall time is bounded by the longest chain of imports, 180 files (M), so 4 processes at a time are used well. Rounds 1 to 3 with the extra compile: four times the sum, E 20 to 100 hours; each only once for a Lean version. Not in any measured run: collecting and sorting the entries of a file (`computeExtEntries`), as `elab` writes nothing yet.
+**Mathlib** (8,624 files of its own, 586,173 constants; 406 in the packages it needs): ADR 0025 has E 175 to 195 hours after its slice 2, 140 to 155 after slice 3. With `-o` it takes E 1 to 2 hours more for 6 GB. If every file is equal, that run *is* our own build, by the induction of section 3. Else the files behind each one that differs run again, at worst all. The longest chain is 349 files (the review).
 M, from the `import` lines: Mathlib needs 653 files of Init, 494 of Std, 792 of Lean's 1,227 and 6 of Lake's 165 (`Lake.Util.Casing`, ...), so 1,945 files come before it. Not all of its input is Lean source: 22 files (20 in the package `ProofWidgets`) include JavaScript or drawing text by `include_str`.
 
-**What must become faster first, in this order:** (1) imported constants checked once and (2) one loaded process that is copied, both ADR 0025 slice 2, without which a round costs days; (3) Lean's code as Forth words (row 9.4.9q and after), which is then half of everything;
-(4) nothing else: writing, dumping and comparing are small.
+**What must become faster first, in this order:** (1) imported constants checked once and (2) one loaded process that is copied, both ADR 0025 slice 2, without which a round costs days; (3) Lean's code as Forth words (row 9.4.9q and after), which is then half of everything. Writing, dumping and comparing are small.
 
 ## 6. Slices
 
@@ -212,32 +224,42 @@ Each has a Forth review, and tests in every class that applies. Lines are E.
 
 | Slice | Command | Lines (tests) | Done when |
 |---|---|---|---|
-| **1 Write a module file** (9.4.9d) | `bin/leanforth elab FILE.lean -o FILE.olean [--package NAME]` | 330 (450) | Init's 3,265 files read and saved again are the same bytes; a small file written by us is imported by pinned Lean and by `elab`; `cmp` with `lean -o` |
-| **2 The same bytes** | `bin/leanforth elab FILE.lean -o OUT.olean --compare LEAN.olean` | 200 (300) | the survey's 10 Mathlib files and 15 of Init: every byte equal, or the first difference named by part, extension and entry |
-| **3 Init from source** (9.4.9e) | `bin/leanforth elab --all Init -o DIR --jobs 4` | 450 (700), and E 150 for `unsafe` over imports; ADR 0025 slice 2 built | all 653 files accepted, no import from outside `DIR`, bytes equal |
-| **4 Std and Lean, and our seeds** | the same with `Std Lean`; then `bin/leanforth seeds --from DIR --out SEEDS` | 250 (300), and E 150 for `unsafe inductive` | S1 = S0 by SHA-256; `elab --seeds SEEDS` works |
-| **5 Rounds 2 and 3** | `scripts/own-build.sh 2` with Lean's files out of reach | 100 script | the table of section 3 filled in; the list of opened files |
-| **6 Mathlib** | `elab --all Mathlib -o DIR` | 50 | the full run of 9.4.9 with imports from our files only; the downloads are no longer a requirement in the manual |
+| **0 What native Lean does** | `T/bin/lean` on each file and `cmp` (last section) | none | all 2,374 files compared, 60 so far, each that differs named; today's `elab` over the 45 sampled files, each stop named: slice 3 is sized after it |
+| **1 Write a module file** (9.4.9d) | `bin/leanforth elab FILE.lean -o FILE.olean [--package NAME]` | 330 (450) | Init's 3,265 files read and saved again are the same bytes; pinned Lean and `elab` import a file we wrote; `cmp` with `lean -o` |
+| **2 The same bytes** | `bin/leanforth elab FILE.lean -o OUT.olean --compare LEAN.olean` | 200 (300) | the survey's 10 files of Mathlib and 15 of Init: equal, or the first difference named by part, extension and entry. `-o` and the comparison then go into the survey script: each Mathlib trial tests the bytes |
+| **3a What the kernel side refuses** | `bin/leanforth elab Init/Prelude.lean -o DIR/Init/Prelude.olean` | 390 (600) | the quotient, `unsafe` over imports, `unsafe inductive`; one review round and one summary for the owner; status 0 for the files of section 2's table |
+| **3b The build driver, and Init** (9.4.9e) | `bin/leanforth build Init -o DIR --jobs 4` | 450 (700); needs ADR 0025 slice 2, row 9.4.9k | 653 files accepted, nothing imported from outside `DIR`, bytes equal |
+| **4 Std, Lean, 6 files of Lake; our seeds** | `bin/leanforth build Std Lean Lake.Util.Casing ... -o DIR`; `bin/leanforth seeds --from DIR --out SEEDS` | 250 (300) | S1 = S0 by SHA-256; `elab --seeds SEEDS` works |
+| **5 The rounds** | `scripts/own-build.sh 2`, `3`, `origin` | 150 script | the table of section 3 filled in |
+| **6 Mathlib and its packages** | `bin/leanforth build Mathlib -o DIR` | 100 (150) | the packages' settings; every file accepted, imports from our files only |
+
+**The build driver (3b).** It is ADR 0025's `elab --all` with an order, settings and records; not a second scheduler.
+- *Settings:* `packages.json`, versioned, with a JSON Schema: for each package its name (none for Init, Std, Lean), source folder, root modules, and *every* option its Lake file sets, for Init, Std and Lean the four of Lean's own build (last section), and all 10 of Mathlib's. Written by hand, as Lake files are programs; a test compares it with the text of the pinned Lake files.
+- *Order:* from the headers of the *sources*, read by Lean's header parser in a copy, from the roots down. A file that is missing or a cycle stops the build before it starts. A file is ready when all its imports have records; of the ready ones the one with the longest chain behind it goes first.
+- *A module is complete* when its record exists. The elaborating copy writes the parts into `DIR/.new/MODULE/`; the library process checks (section 4), renames the parts into place, and writes `MODULE.json` *last*, itself by a rename. A module without a record, or whose parts have another SHA-256, does not exist: it is built again.
+- *The record* (versioned, JSON Schema): LeanForth's version, "Lean 4.35.0 format", the seeds' SHA-256, the source's, the options, the package, each import's record, the parts' SHA-256, the counts and axioms, the times. It alone says who made a file, as the header carries Lean's text.
+- *A second run* leaves out the elaboration of a module whose record has the same inputs, never its check: the kernel checks every constant again in each run (ADR 0025 D13).
+- *Two builds in one folder:* the driver makes the folder `DIR/.lock` first; when it exists, status 4, with the process number written in it. It is never removed for the user.
+- *A file that fails:* what imports it is "not built", the rest goes on, and the status is the worst one. Folders are made by the driver with Gforth's `mkdir-parents`; the file's own code still gets no such word.
+- *Words that exist:* `mp-read`, `ks-*`, ADR 0025's copies and channels, `json.fs`, `json-write.fs`, `sha256.fs`, `pqueue.fs`, `memo.fs`. *To factor out first:* "write FILE.partial, flush, rename" of `src/lib/sections.fs` (`sec-finish`) as a library word, which slice 1, the record and `sections.fs` then share.
 
 **Slice 1 in detail.** New file `src/rt/region-write.fs` beside `region.fs`.
 - *Words that exist:* the format in one place, `olean-header`, `region-base`, `part-base`, `region-head`, `region-span`, `region-fields`, `mpz-to-gmp` (`src/rt/region.fs`; `MODULE_FILES.md`, "What the writer will need"); `slab.fs` (the growing output and the work stack), `memo.fs` (address to
   place, one cell to one cell), `htab.fs` with its two hooks (content to place: the entry is a place in the output, its hash made from the bytes there; the hash is never visible in the file), `hash64.fs` (`murmur64a`), `io-rename`. Constructors' unused bytes are cleared already (`alloc-ctor`, `pad-zero`), as Lean does so that equal objects have equal bytes.
-- *Words to write:* `compacted-region-save` and the object that keeps a writer between the parts of one module; `place-of` (address table), `shared-place` (content table), one `put-` word a kind of object in a dispatch table (constructor, array, scalar array, string, big number, thunk, task, reference; a closure is Lean's error), the header, the errors with Lean's texts.
-  In `elab.fs`: `-o`, `--package` (a `ModuleSetup` for `runFrontend`), the renaming. The other actions of `region-walk` are not reused as they walk a file and not memory; the kinds' words are.
+- *Words to write:* `compacted-region-save` and the object that keeps a writer between the parts of one module; `place-of` (address table), `shared-place` (content table), one `put-` word a kind of object in a dispatch table (constructor, array, scalar array, string, big number, thunk, task, promise, reference; a closure and an external object are Lean's errors), the header, the errors with Lean's texts.
+  In `elab.fs`: `-o`, `--package` (a `ModuleSetup` for `runFrontend`), a new temporary folder that holds the parts under their own names (Lean makes the other names from the first, `Environment.lean:1914-1916`), the renaming, and a status for a failed write: 3 with the system's text, where today an IO error of `runFrontend` is an internal fault, status 5. `region-walk` itself walks a file, not memory; only its words for the kinds are used.
+  Writing a thunk or a task *runs* it (`lean_thunk_get`, `lean_task_get`): Lean code runs inside the word, so the writer's tables live in its own record and may grow meanwhile. Lean's writer recurses in C; ours keeps its own stack, so that a list of a million elements passes. `.ilean`, for editors, is not written.
 - *Tests.* Pass: re-save Init; an own fixture with every kind of object, big numbers and shared ones included. Fail: closure, folder missing, disk full, no write permission, error in the source (no file), status 2 (no file). Malformed: the file we wrote, cut at each 8 bytes, is refused by our reader. Interface: pinned Lean imports it; `elab` imports it; `--json`. Resources:
-  memory refused at each growth. State: two files in one process, the second equal to one written alone; an old output stays when the run fails. Planted faults: content sharing for big numbers, children in the wrong order, capacity not cut, second part's start, temporary file left.
+  memory refused at each growth. State: two files in one process, the second equal to one written alone; an old output stays when the run fails; a thunk whose code writes a file itself; a very long list. `--trust-imports` with `-o`: status 4. Planted faults: content sharing for big numbers, children in the wrong order, capacity not cut, second part's start, temporary file left.
 
-**What each slice decides.** 1: whether the runtime's objects are faithful at all; if re-saving differs, the reader or the runtime is wrong, and that is found before any elaborator is suspected. 2: whether Lean's code in Forth *does* the same as native, to the byte; the kinds of difference found set the list of section 3 and decide if
-`ShareCommon` is ported before slice 3. 3: whether the file can be the message (section 4), and the true hours: if Init takes more than 3 processor hours, speed comes before slice 4. 4: whether anything of Lean's compiler depends on its machine. 5: whether we may write "needs no Lean". 6: only cost.
+**What each slice decides.** 0: that every later difference is ours. 1: whether the runtime's objects are faithful at all, before any elaborator is suspected. 2: whether Lean's code in Forth does the same as native, to the byte, and so whether `ShareCommon` is ported. 3a: whether anything in Lean's
+own files is still refused. 3b: whether the file can be the message (section 4), and the true hours: if Init takes more than 3 processor hours, speed comes before slice 4. 4 and 5: whether we may write "needs no Lean". 6: only cost.
 
-**Review gates.** Slices 1, 2 and 5 change nothing that is accepted. Slice 3 needs them for `init_quot`, for `unsafe` constants over imported ones and for the message (amendment of ADR 0025); slice 4 for `unsafe inductive`.
+**Review gates.** Slices 0, 1, 2 and 5 change nothing that is accepted. 3a needs an ADR for the quotient and amendments of ADR 0023; 3b the amendment of ADR 0025 for the message.
 
 ## 7. What the present work should do or avoid
 
-*K3 (ADR 0024):*
-1. Keep the final environment to the end of the run, and Lean's `Elab.async` at its default. (Both so today.)
-2. `--compare` stays an option: without it no file of Lean's for the module itself is read, and no verdict on a declaration depends on it. (So today; it only adds a condition for status 0.)
-3. Module files are found by one word (`in-folder`, Lean's search path); a new reader must use it, so that "our folder first, and no other" is one change.
+*K3 (ADR 0024):* Keep the final environment to the end of the run, Lean's `Elab.async` at its default, and `--compare` an option on which no declaration's verdict depends (all so today). Module files are found by one word (`in-folder`, Lean's search path); a new reader must use it, so that "our folder first, and no other" is one change.
 
 *ADR 0025, slice 2:*
 1. D10 hashes all module files before the first file's code runs. Word it as "a module's bytes are read once, by the library process, and hashed in memory"; files made during the run then fit.
@@ -245,29 +267,33 @@ Each has a Forth review, and tests in every class that applies. Lines are E.
 3. D14: put the message behind two words, one that sends and one that reads, so that a module file can take its place. Do not let the checking copy's code know the form.
 4. The order of files comes from the headers of the *sources*, not from the import lists in module files.
 5. A module gets its number in the library process when it is read, also in the middle of a run: no table sized once from a list of files that exist at the start (D6's bits, D8's "sized for the whole library" need the *source* list).
-6. Carry a package name and options for each file of `--all`, even if nothing uses the first yet.
+6. Carry a package name and options for each file of `--all`, even if nothing uses the first yet; and let the base be empty of `Eq` and the quotient (section 2).
 
 *Everybody:* no new use of a fact that only the *text* seeds have; when a runtime word knowingly gives other sharing, order or numbers than Lean's, say so in `RUNTIME.md` with the word "bytes", as slice 2 will search for it.
 
 ## Risks
 
-1. **One difference of order or sharing that shows in thousands of files and is hard to find** (the biggest). Slice 2 meets it with 25 files, before Init is built; its tool names the first differing entry.
+1. **One difference of order or sharing that shows in thousands of files and is hard to find** (the biggest). Slice 2 meets it with 25 files, and the survey with each file after them, before Init is built; its tool names the first differing entry.
 2. **Lean's code in Forth is not fast enough.** Then rounds are nightly runs, still possible; Mathlib's cost does not change.
 3. **Files near Lean's limits** (heartbeats, recursion depth) fail with us alone. Row 9.4.9z; how many files are near a limit is not measured.
-4. **Untested forms in Lean's 1,227 files**, which no one has run through `elab`; section 2's table comes from counting, not from running all of them. A trial of the 45 sampled files, one by one with today's `elab`, belongs before slice 3 is sized.
+4. **Untested forms in Lean's 1,227 files**; section 2's table comes from counting. Slice 0 tries 45 files.
+
+**Decided here, without a question:** every byte equal is "done", and an exception must be explained *and* shown to change no file that imports it, else those run again; our files carry Lean's version text and git hash, without which Lean refuses them and no byte test works, and the record says who made them;
+only the type of an imported `unsafe` constant is checked; the quotient goes into the session.
 
 ## Questions for the owner
 
-1. **Is "every byte equal to Lean's file" the definition of done, with a written list of explained exceptions?** Recommendation: yes. Lean itself reaches it, the test is `cmp`, and nothing weaker finds small faults in our runtime.
-2. **May our files carry Lean's version text and git hash in their header?** Recommendation: yes. Without them pinned Lean refuses to read our files, and the bytes cannot be equal. Who made a file is written in a separate build record.
-3. **May slice 1 (the writer) be built before all of Mathlib runs?** Recommendation: yes, when a Forth agent is free. It is small, changes nothing that is accepted, and with slice 2 gives an exact test of the runtime that also helps the Mathlib work. Slices 3 to 6 wait, as you decided.
-4. **For each new Lean version, is one dump by the official Lean, then thrown away after the rounds, independent enough?** Recommendation: yes. The other way, following each of Lean's own stage 0 steps between versions, is much more work for each version (not estimated) and would end at the same bytes.
+1. **May we give out the seeds as a download (17 MB packed, with a SHA-256)?** They are Lean's own published program in another form (Apache licence), and nothing starts without them. *Recommendation: yes.* It changes the rule "never shipped" in `SEED.md`; users still install neither Lean nor Python.
+2. **Should users build the library files themselves, or download those that we built?** Building takes E 5 to 25 processor hours for Lean's libraries and 140 to 195 for Mathlib. *Recommendation: offer both.* A download is checked by the kernel on the user's own machine like any other file, so no proof is taken on trust.
+3. **Is it enough that for each new Lean version we run the official Lean once, to make the first seeds?** Afterwards our own build makes the same seeds again. The larger price is that we read what changed in Lean's C and C++ and port it by hand. *Recommendation: yes.* Bringing our old seeds step by step to the new source is much more work and ends at the same bytes.
+4. **May 20 small files of the package ProofWidgets use its ready-made JavaScript?** It draws pictures in an editor; no proof rests on it. It was made from another language by the tool `npm`, which we would else need. *Recommendation: yes,* and the manual says so.
+5. **May the first two slices be built before all of Mathlib runs?** You decided that our own build comes after Mathlib. These two are small, change nothing that is accepted, and then every Mathlib run also tests that we write exactly Lean's bytes. *Recommendation: yes;* the rest waits as you decided.
 
 ## How the numbers were measured
 
 2026-12-22, one process at a time under `nice`, machine load about 30, so only processor times are used. T = the pinned toolchain's folder, `leanprover--lean4---v4.35.0`.
-- *Rebuilding with pinned Lean:* in `T/src/lean`, `LEAN_PATH=T/lib/lean T/bin/lean M.lean -o .. -i .. -c .. --setup S.json`, S = `{"name": M, "isModule": true, "options": {}}`, then `cmp` of the six files with `T/lib/lean`. For Mathlib the setup also has the package's name and its options (`pp.unicode.fun`, `autoImplicit` false, `maxSynthPendingDepth` 3).
-- *Reading and saving again:* a Lean program that calls `readModuleDataParts` and `saveModuleDataParts` for each module of Init, then `cmp`.
-- *Counts:* a Lean program over `importModules` with `Init`, `Std` and `Lean` as roots. C++ lines: `wc -l` of the source archive.
+- *Rebuilding with pinned Lean:* in `T/src/lean`, `LEAN_PATH=T/lib/lean T/bin/lean -Dinterpreter.prefer_native=false -Dpp.rawOnError=true -Dinternal.parseQuotWithCurrentStage=true -s40000 M.lean -o .. -i .. --setup S.json`,
+  S = `{"name": M, "isModule": true, "options": {"linter.coreInternal": true}}`, then `cmp` of the six files with `T/lib/lean`. The first 58 had none of these options; Mathlib's 11 had the package's name, `pp.unicode.fun`, `autoImplicit` false and `maxSynthPendingDepth` 3.
+- *Reading and saving again; counts:* Lean programs with `readModuleDataParts`, `saveModuleDataParts` and `importModules`. *C++ lines:* `wc -l` of the source archive. *The longest chain:* a script over the `import` lines. *Packed seeds:* `zstd -10`.
 - *LeanForth:* in `T/src/lean`, `bin/leanforth elab --lean-path T/lib/lean --compare T/lib/lean/M.olean --times M.lean`, branch `tr-gaps` at 7daffa10. The times of Mathlib's files are from the survey of ADR 0025.
-- *The longest chain:* a script over the `import` lines of the sources.
+- *The quotient as steps:* `tests/core/check-block-cases/quot.lift-on-mk.ndjson` cut into a file a declaration, each given to `kss-add` with `tests/support/session-steps.fs` over the base `tests/cli/inductive.ndjson`: seven steps, seven times `ok`.
