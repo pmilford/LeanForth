@@ -1,0 +1,98 @@
+# Planted faults of the re-check of slice M1 (docs/development/forth-reviews/
+# 2026-12-21-translation-m1-recheck.md, R1 to R3); read with faults.toml as one list
+# (scripts/mutants.py).
+
+[[fault]]
+id = "tr-m1r-uncaught-number"
+file = "src/il/run.fs"
+old = '''  dup [rt] rt-exception = if [rt] caught-text show-uncaught 5 exit then
+'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH -l 1M tests/il/run-cli.fs"
+reason = "M1 re-check R1: an exception of Lean's interpreter that nothing catches is told by its THROW's number alone"
+quick = true
+
+[[fault]]
+id = "tr-m1r-extern-before-init"
+file = "src/il/program.fs"
+old = ''': run-constant ( info -- v ) dup init-constant? if init-read exit then
+  dup info-decl @ extern-decl? if no-ir then dup compile-record info-thunk @ execute ;'''
+new = ''': run-constant ( info -- v ) dup info-decl @ extern-decl? if no-ir then
+  dup init-constant? if init-read exit then dup compile-record info-thunk @ execute ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/program.fs"
+reason = "M1 re-check R2: an [init] extern gives the text of a missing IR, or ignores the value run-init kept"
+quick = true
+
+[[fault]]
+id = "tr-m1r-extern-before-export"
+file = "src/il/program.fs"
+old = '''  ?exported dup info-decl @ extern-decl? if no-native then compile-one ;'''
+new = '''  dup info-decl @ extern-decl? if no-native then ?exported compile-one ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/program.fs"
+reason = "M1 re-check R2: a called extern with an export name is no native function, where Lean may run one"
+quick = true
+
+[[fault]]
+id = "tr-m1r-export-before-value"
+file = "src/il/program.fs"
+old = ''': init-read ( info -- v ) dup init-named if nip exit then
+  ?exported info-decl'''
+new = ''': init-read ( info -- v ) ?exported dup init-named if nip exit then
+  info-decl'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/program.fs"
+reason = "M1 re-check R2: an exported [init] constant whose value run-init kept is refused"
+quick = true
+
+[[fault]]
+id = "tr-m1r-some-leaks"
+file = "src/il/program.fs"
+old = ''': some? ( opt -- flag ) [rt] option-take dup if [rt] dec true then ;'''
+new = ''': some? ( opt -- flag ) [rt] option-take dup if drop true then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/program.fs"
+reason = "M1 re-check R2: the Name of every [init] and export lookup is never given back"
+quick = true
+
+[[fault]]
+id = "tr-m1r-sorry-leaks"
+file = "src/rt/interp.fs"
+old = '''?dup if dup sorry-text swap dec raise then ;'''
+new = '''?dup if sorry-text raise then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/interp.fs"
+reason = "M1 re-check R2: the Name of a declaration that uses sorry is never given back"
+quick = true
+
+[[fault]]
+id = "tr-m1r-take-field-leaks"
+file = "src/rt/ctor.fs"
+old = ''': take-field ( o i -- x ) over swap ctor-get dup inc swap dec ;'''
+new = ''': take-field ( o i -- x ) over swap ctor-get dup inc nip ;'''
+test = "$GFORTH tests/rt/ctor.fs"
+reason = "M1 re-check R3: the object whose field is taken is never given back"
+quick = true
+
+[[fault]]
+id = "tr-m1r-note-delayed-leaks"
+file = "src/bridge/mvars.fs"
+old = '''if exit then  1 take-field {: p :}'''
+new = '''if exit then  1 ctor-get dup inc {: p :}'''
+test = "$GFORTH tests/bridge/inner.fs"
+reason = "M1 re-check G2: the delayed assignment that was read is never given back"
+quick = true
+
+[[fault]]
+id = "tr-m1r-pop-entry-leaks"
+file = "src/bridge/scope.fs"
+old = ''': pop-entry ( list -- list' ) 1 take-field ;'''
+new = ''': pop-entry ( list -- list' ) 1 ctor-get dup inc ;'''
+test = "$GFORTH tests/bridge/maps.fs"
+reason = "M1 re-check G2: an entry dropped from a scope's list is never given back"
+quick = true
+
+[[fault]]
+id = "tr-m1r-scope-pop-leaks"
+file = "src/bridge/scope.fs"
+old = '''dup sc-gens @ 0 take-field swap sc-gens ! ;'''
+new = '''dup sc-gens @ 0 ctor-get dup inc swap sc-gens ! ;'''
+test = "$GFORTH tests/bridge/maps.fs"
+reason = "M1 re-check G2: the generation of a scope left is never given back"
+quick = true

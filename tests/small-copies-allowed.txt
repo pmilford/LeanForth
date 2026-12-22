@@ -134,3 +134,4 @@ src/bridge/module-export.fs:md-imports  a field of Lean's ModuleData, read as a 
 src/bridge/module-export.fs:md-names  a field of Lean's ModuleData, read as a module file holds it (slice 6d), each field its own named reader
 src/bridge/closure.fs:cl-ok?  the closure's own first refusal (cl-outcome), not the checker's, the line writer's or a recursor check's: each reads its own record
 src/bridge/expr.fs:counted  one more reference to a borrowed object; rt/object.fs's sharecommon-quick is Lean's function of that name, which happens to do the same here
+src/rt/interp.fs:decl-type  the result type of a Lean.IR.Decl (its field 2), not a kernel declaration's type or an expression's part: a coincidence of field numbers

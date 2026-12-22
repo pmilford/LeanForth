@@ -51,7 +51,11 @@ create lines 16384 allot  variable lines#  variable lines-n
   dup 1+ lines# @ + 16384 > if 2drop outcome-full exit then
   tuck lines lines# @ + swap move lines# +! 10 lines lines# @ + c! 1 lines# +!
   1 lines-n +! outcome-ok ;
-: written ( array decl -- outcome ) 0 lines# ! 0 lines-n ! ['] keep bx-export ;
+\ A declaration of one Val as its ConstantInfo; an array, then it.
+: info-of ( decl -- cinfo ) dup 0 ctor-get swap obj-tag cinfo-new ;
+: with-own ( array decl -- array' ) info-of array-push ;
+: infos-written ( array -- outcome ) 0 lines# ! 0 lines-n ! ['] keep bx-export ;
+: written ( array decl -- outcome ) with-own infos-written ;
 : holds? ( c-addr u -- flag ) lines lines# @ 2swap search nip nip ;
 T{ mk-empty-array ax-A written lines-n @ bx-records -> outcome-ok 4 1 }T
 T{ s\" {\"in\":1,\"str\":{\"pre\":0,\"str\":\"A\"}}" holds? -> true }T
@@ -117,16 +121,14 @@ T{ s\" \"hints\":\"abbrev\"" holds? -> true }T
 T{ mk-empty-array s" f" fv with written lines-n @ -> outcome-unsupported 2 }T
 T{ mk-empty-array s" m" mv with written -> outcome-unsupported }T
 T{ mk-empty-array s" l" lmvar sort with written -> outcome-unsupported }T
-T{ mk-empty-array 4 box written lines-n @ -> outcome-unsupported 1 }T
-T{ mk-empty-array 6 3 1 alloc-ctor written -> outcome-unsupported }T
-T{ ax-A decl-val 5 ctor-1 1 exprs ax-A written -> outcome-unsupported }T
+T{ ax-A decl-val 4 ctor-1 1 exprs ax-A written lines-n @ -> outcome-unsupported 1 }T
 : refusing ( c-addr u -- outcome ) 2drop outcome-invalid ;
-T{ mk-empty-array ax-A ' refusing bx-export -> outcome-invalid }T
-\ A mutual mutual-of: each definition's line.
+T{ mk-empty-array ax-A with-own ' refusing bx-export -> outcome-invalid }T
+\ A definition's safety, unsafe.
 : mutual ( -- decl )
   s" d" prop A 0 def decl-val dup inc s" e" prop A 0 def decl-val 0 box list-cons list-cons
   5 ctor-1 ;
-T{ mk-empty-array mutual written bx-records -> outcome-ok 2 }T
+T{ mk-empty-array s" d" prop A 0 def written -> outcome-ok }T
 T{ s\" \"safety\":\"unsafe\"" holds? -> true }T
 \ An application and a constant's universe levels: def c : Prop := P.{1} A.
 : app-def ( -- decl ) s" c" prop s" P" zero succ cst-u A app 1 def ;
@@ -177,11 +179,6 @@ T{ s\" {\"in\":4,\"str\":{\"pre\":0,\"str\":\"a.b\"}}" holds? s\" {\"in\":6,\"nu
 
 \ ---- add-decl.fs over the double: accepted, in Lean's order of refusals.
 variable e0  0 box e0 !
-: add ( kenv decl -- r ) >r 0 0 r> 0 box add-decl ;
-: took ( r -- kenv ) dup obj-tag 1 <> abort" the add was refused" 0 ctor-get ;
-: exc# ( r -- tag ) dup obj-tag 0= if 0 ctor-get obj-tag else drop -1 then ;
-: says? ( r c-addr u -- flag ) rot 0 ctor-get 0 ctor-get string-text 2swap search nip nip ;
-: ref ( x -- x ) dup inc ;
 \ The user slots a declaration added to kenv would be checked over (kenv borrowed).
 lf-bridge-private order+
 : visible# ( kenv -- n )
@@ -262,8 +259,7 @@ T{ env1 ref s" a1" 0 dv s" a2" 2 dv 0 box list-cons list-cons mutual-of add
    s" invalid mutual definition, declarations must have the same safety annotation" says?
    -> true }T
 T{ env1 ref mutual add s" is not checked: unsafe and partial mutual" says? -> true }T
-T{ e0 @ 4 box add s" quotient and inductive" says? -> true }T
-T{ e0 @ 6 3 1 alloc-ctor add s" quotient and inductive" says? -> true }T
+T{ e0 @ 4 box add s" is not checked: quotient declarations" says? -> true }T
 \ An inductive declaration is reported by its first type's name; one of no type by none.
 : induct-of ( types -- decl ) none 1 box rot 6 3 1 alloc-ctor 2 field! 1 field! 0 field! ;
 : type-named ( c-addr u -- ind ) nm prop none 0 3 0 alloc-ctor 2 field! 1 field! 0 field! ;
@@ -333,11 +329,12 @@ T{ s" X" nm s" x1" mk-string name-mk-str newest-name same-name? -> false }T
 T{ e0 @ num-ax add obj-tag -> 1 }T
 T{ s" k" nm 3 nm# newest-name same-name? s" k" nm 4 nm# newest-name same-name? -> true false }T
 \ Another name than the declaration's: invalid, never ok; so are two slots, or none.
-ax-A ks ks-decl !
-T{ 7 1 outcome-ok own-verdict ks-slot 1 bx bx-decls ! -> outcome-invalid 7 }T
+1 bx bx-decls !  mk-empty-array ax-A with-own ks ks-cinfos !
+T{ 7 1 outcome-ok own-verdict ks-slot -> outcome-invalid 7 }T
 T{ 7 1 outcome-rejected own-verdict 7 0 outcome-ok own-verdict -> outcome-rejected outcome-invalid }T
-2 bx bx-decls !  num-ax ks ks-decl !
+mk-empty-array num-ax with-own ks ks-cinfos !
 T{ 7 2 outcome-ok own-verdict -> outcome-invalid }T
+2 bx bx-decls !  T{ 7 1 outcome-ok own-verdict -> outcome-invalid }T
 \ Each rule's heading (the codes of core/diagnostics.fs); another code's number.
 : heading? ( code c-addr u -- flag ) rot rule-msg string-text compare 0= ;
 T{ lf-diag-type-expected s" type expected" heading? lf-diag-domain-type s" type expected" heading?
@@ -356,24 +353,24 @@ T{ lf-diag-undeclared-param s" invalid reference to undefined universe level par
 T{ lf-diag-quot-eq ruled? lf-diag-not-defeq ruled? -> false true }T
 s" u" nm kd kd-name !
 : site ( -- c-addr ) c" test" ;
-T{ 0 0 site lf-diag-unknown-constant lf-diag-note d-t decl-val refused-exc obj-tag -> 12 }T
+T{ 0 0 site lf-diag-unknown-constant lf-diag-note refused-exc obj-tag -> 12 }T
 \ A session that did not open, for no limit: no verdict.
-T{ env1 d-t call-start d-t 0 outcome-rejected unopened swap 0 ctor-get string-text
+T{ env1 d-t 0 call-start outcome-rejected unopened swap 0 ctor-get string-text
    s" 't' is not checked: the kernel's step ended without a verdict: rejected" search nip nip
    -> false true }T
 s" u" nm kd kd-name !
 T{ own-exc 0 ctor-get string-text s" 'u' is not checked: LeanForth's kernel refused it (" search
    nip nip kd kd-code @ -> true exit-rejected }T
 \ The run's outcome as Lean's exception: the limits; no verdict; the kernel undecided.
-d-t decl-val val-name kd kd-name !  env1 kd kd-kenv !
-T{ d-t decl-val outcome-exhausted outcome-exc d-t decl-val outcome-full outcome-exc
+d-t decl-val val-name kd kd-name !  env1 kd kd-kenv !  d-t kd kd-decl !
+T{ outcome-exhausted outcome-exc outcome-full outcome-exc
    -> kexc-timeout kexc-memory }T
 -1 ks ks-last !
-T{ d-t decl-val outcome-invalid outcome-exc 0 ctor-get string-text
+T{ outcome-invalid outcome-exc 0 ctor-get string-text
    s" LeanForth: 't' is not checked: the kernel's step ended without a verdict: invalid" compare
    -> 0 }T
 7 ks ks-last !
-T{ d-t decl-val outcome-unknown outcome-exc 0 ctor-get string-text
+T{ outcome-unknown outcome-exc 0 ctor-get string-text
    s" LeanForth: 't' is not checked: LeanForth's kernel gave no verdict" compare
    kd kd-code @ -> 0 exit-undecided }T
 \ What an imported constant's failure says, by its outcome; its code.
@@ -439,7 +436,7 @@ T{ env1 hd ks-inserted? -> true }T
 \ The kernel's environment is one a process: another context's session stopped this one's,
 \ which takes nothing more (status 5), until it is closed and opened anew.
 lf-bridge-private order+
-T{ d-t decl-val outcome-invalid outcome-exc 0 ctor-get string-text
+T{ outcome-invalid outcome-exc 0 ctor-get string-text
    s" the kernel session has stopped" search nip nip -> true }T
 previous
 T{ ks-broken? env1 ref d-t add s" kernel session has stopped" says?

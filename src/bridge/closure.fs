@@ -34,6 +34,9 @@
 \       is the first refusal's reason (0 when emit refused), cl-culprit
 \       ( -- name | 0 ) the constant it is about, both borrowed
 \   cl-hold ( cinfo -- )  this object counts as written: the caller has it already
+\   cl-own-names! ( names -- )  the names of a block being added, a List (borrowed
+\       until the next call; none is box 0): cl-deps passes them by, though
+\       find does not know them
 \   cl-again ( -- )       after a refusal, the closure is ok again: the constants met and
 \       not written have failed, and a cl-dump that reaches one of them refuses with the
 \       same outcome, reason and culprit, writing nothing (a caller that goes on)
@@ -78,6 +81,7 @@ begin-structure /cl
                             \ failed (3 and more: with failure mark - 3)
   /slab +field cl-failures  \ the refusals gone on after (cl-again): /failure each
   /sorter +field cl-sorter  \ a block's recursors, by their names' hashes
+  field: cl-own             \ the names of the block being added, a List (borrowed)
   field: cl-written         \ the constants written
   field: cl-nat  field: cl-char  field: cl-string  field: cl-eq
   4 cells +field cl-quots   \ Names made for the closure: eight cells, from cl-nat
@@ -134,7 +138,7 @@ texts-end constant quot-texts
 : left-out? ( cinfo -- flag ) dup cinfo-unsafe? swap cinfo-partial? or ;
 : mark ( cinfo -- u ) 0 cl cl-marks memo@ 0= if 0 then ;
 : mark! ( u cinfo -- ) 0 cl cl-marks memo! ?room ;
-: met ( cinfo -- ) 1 swap mark! ;
+: met! ( cinfo -- ) 1 swap mark! ;
 \ Failure k is the closure's refusal again.
 : failed-again ( k -- )
   cl cl-failures slab-at dup failure-status @ cl cl-status !
@@ -149,6 +153,7 @@ texts-end constant quot-texts
 \ ---- dumpDeps: the constants an expression uses, in getUsedConstants' order, and the
 \ literals' constants (dumpNatDeps, dumpStrDeps) where they are met.
 : dep+ ( name w -- )
+  over cl cl-own @ member? if 2drop exit then
   over held? if 2drop exit then dup walk-n @ rot dup inc array-push swap walk-n ! ;
 : known+ ( name w -- ) over const@ if drop dep+ else 2drop then ;
 : lit-deps ( e w -- )
@@ -184,7 +189,7 @@ lf-bridge-private set-current
   dup cinfo-kind kind <> over cinfo-unsafe? or if drop unfit 0 else nip then ;
 : quot-one ( name -- )
   info-quot of-kind ?dup 0= if exit then
-  dup met dup cinfo-val 1 ['] bx-quot emit cl-ok? if written! else drop then ;
+  dup met! dup cinfo-val 1 ['] bx-quot emit cl-ok? if written! else drop then ;
 : quot ( c -- )
   drop cl cl-eq @ cl-dump 4 0 do cl-ok? 0= ?leave i quot-name quot-one loop ;
 : ctor ( c -- )
@@ -192,7 +197,7 @@ lf-bridge-private set-current
   drop s" constructor" bad-shape ;
 : rec ( c -- ) cinfo-val recv-all listed ?dup if ['] cl-dump each-of then ;
 \ An inductive block: lean4export's types, constructors and recursors, as Lean Arrays.
-: member ( name kind -- val | 0 ) of-kind dup if dup met cinfo-val dup inc then ;
+: member ( name kind -- val | 0 ) of-kind dup if dup met! cinfo-val dup inc then ;
 : pushed ( a x|0 -- a' ) ?dup if array-push then ;
 \ The Val of a name of a list, of its kind, pushed on a (when found).
 : ctor+ ( a name -- a' ) info-ctor member pushed ;
@@ -238,7 +243,7 @@ lf-bridge-private set-current
 ' quot info-quot by-kind xt-table!   ' induct info-induct by-kind xt-table!
 ' ctor info-ctor by-kind xt-table!   ' rec info-rec by-kind xt-table!
 : dump-kind ( cinfo -- )
-  dup met dup dup cinfo-kind by-kind xt-table@ execute
+  dup met! dup dup cinfo-kind by-kind xt-table@ execute
   cl-ok? if drop else info-name blame then ;
 : dump-info ( cinfo -- )
   dup mark ?dup 0= if dump-kind exit then
@@ -270,6 +275,7 @@ lf-bridge set-current
 : cl-hold ( cinfo -- ) 2 swap mark! ;
 : cl-done ( -- n ) cl cl-written @ ;
 : cl-emit! ( emit -- ) cl cl-emit-xt ! ;
+: cl-own-names! ( names -- ) cl cl-own ! ;
 : cl-again ( -- )
   cl-ok? if exit then
   failure+ ['] failed-mark cl cl-marks memo-each outcome-ok cl cl-status ! ;
@@ -284,6 +290,7 @@ lf-bridge set-current
   cl cl-why held-go cl cl-about held-go names-free failures-free cl cl-marks memo-free ;
 ' cl-free context-teardown
 : cl-start ( find recs emit -- )
-  cl-free cl /cl erase cl-emit! cl cl-recs-xt ! cl cl-find-xt ! names-made stores-made ;
+  cl-free cl /cl erase cl-emit! cl cl-recs-xt ! cl cl-find-xt !
+  0 box cl-own-names! names-made stores-made ;
 bridge-close
 base !

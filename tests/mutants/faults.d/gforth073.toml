@@ -1,0 +1,23 @@
+# Planted faults of src/lib/portability.fs's fallbacks for Gforth 0.7.3 (2026-12-21), which
+# tests/lib/lib.fs runs on Gforth 1.0 too; read with faults.toml as one list (scripts/mutants.py).
+# The fallbacks of | and of [: ;] are compiled on 0.7.3 only, so no fault here can plant in them:
+# tests/lib/lib.fs there (scripts/pre-tier.sh) catches a lost restore of the last word, the locals
+# or the LEAVEs, and | asked of the whole search order (planted by hand, 2026-12-21).
+
+[[fault]]
+id = "p073-traverse-one"
+file = "src/lib/portability.fs"
+old = '''  begin nt while nt xt execute 0= if exit then nt @ to nt repeat ; [then]'''
+new = '''  begin nt while nt xt execute drop nt @ to nt repeat ; [then]'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "0.7.3: traverse-wordlist goes on after the word it runs said stop"
+quick = true
+
+[[fault]]
+id = "p073-locals-end"
+file = "src/lib/portability.fs"
+old = '''if s" --" compare 0= else 2drop true then ;'''
+new = '''if 2drop false else 2drop true then ;'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "0.7.3: the comment after -- is read as names of locals after |"
+quick = true

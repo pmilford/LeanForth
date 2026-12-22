@@ -559,6 +559,7 @@ def daily_needs():
         "make reference-parse-init": lambda r: r["suite"] == "reference-parse-init",
         "make reference-convert-init": lambda r: r["suite"] == "reference-convert-init",
         "make reference-omega-init": lambda r: r["suite"] == "reference-omega-init",
+        "make reference-mathlib-imports": lambda r: r["suite"] == "reference-mathlib-imports",
     }, chain["lean"]
 
 
@@ -633,7 +634,8 @@ def run_daily(args):
                "reference-hand-init": "make reference-hand-init",
                "reference-parse-init": "make reference-parse-init",
                "reference-convert-init": "make reference-convert-init",
-               "reference-omega-init": "make reference-omega-init"}
+               "reference-omega-init": "make reference-omega-init",
+               "reference-mathlib-imports": "make reference-mathlib-imports"}
     for suite in test_tier.DAILY_SUITES:
         need = need_of[suite["label"]]
         argv = suite_argv(suite, args.make, args.jobs, "0")
@@ -747,7 +749,7 @@ def run_tier(args):
                  "make test-unit on Gforth 0.7.3, make parallel-init, make reference-decide-init, "
                  "make reference-simp-init, make reference-eqn-moves, make reference-hand-init, "
                  "make reference-parse-init, make reference-convert-init, "
-                 "make reference-omega-init")
+                 "make reference-omega-init, make reference-mathlib-imports")
     if not result["coverage"]:
         lines.append("branch coverage check (make cover-changed): not needed, no Forth file of src/ "
                      "added or modified")

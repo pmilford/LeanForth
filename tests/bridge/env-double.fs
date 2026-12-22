@@ -55,3 +55,9 @@ s" A" nm constant nA
   a u nm own {: n all :} n none t cval v all f opaque-val 3 decl ;
 : opq-o ( -- decl ) s" o" prop A 0 opq ;
 
+\ ---- An add, and its answer: the new environment, the exception (its tag, its text).
+: add ( kenv decl -- r ) >r 0 0 r> 0 box add-decl ;
+: took ( r -- kenv ) dup obj-tag 1 <> abort" the add was refused" 0 ctor-get ;
+: exc# ( r -- tag ) dup obj-tag 0= if 0 ctor-get obj-tag else drop -1 then ;
+: says? ( r c-addr u -- flag ) rot 0 ctor-get 0 ctor-get string-text 2swap search nip nip ;
+: ref ( x -- x ) dup inc ;

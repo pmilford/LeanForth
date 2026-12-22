@@ -52,6 +52,7 @@ require ../rt/interp.fs
 require ./tally.fs
 require ../bridge/add-decl.fs
 require ../il/run.fs
+require ../il/program.fs
 
 \ ---- The words of `run` this command shares: the seeds loaded and initialised, the stop.
 lf-il-private order+
@@ -61,10 +62,14 @@ lf-il-private order+
 : elab-stop ( n -- ) stop ;
 : elab-code? ( code -- n true | code false )   \ a status that elab-stop threw
   run-throw-base over - dup 1 7 within if nip true else drop false then ;
+: uncompiled? ( code -- flag )   \ the THROW of Lean code that has no words
+  dup ir-refused-throw = swap [rt] rt-no-interpreter = or ;
 \ The value (borrowed) of a compiled constant, which a word of the bridge's imports is
 \ not.
+: constant-info? ( info | 0 -- flag ) dup if info-kind @ info-constant = then ;
 : elab-constant ( c-addr u -- x )
-  constant-text 0= if s" the seeds lack a constant" exit-malformed run-fail then ;
+  info-text dup constant-info? 0= if
+    s" the seeds lack a constant" exit-malformed run-fail then constant-value ;
 previous
 
 bridge-open
@@ -161,9 +166,9 @@ texts-end constant seed-files
   front-end exit-fault io-value finalize-task-manager final-kenv el el-env ! ;
 
 \ ---- What a declaration rests on: the library slots its slot reaches, blocks whole.
-: marked? ( d -- flag ) el el-marks slab-at @ ;
+: reached? ( d -- flag ) el el-marks slab-at @ ;
 : reach-one ( d -- )
-  dup marked? if drop exit then
+  dup reached? if drop exit then
   true over el el-marks slab-at ! el el-todo slab-push ?room ;
 : same-block? ( first d -- flag )
   dup lf-input-count < if lf-env-first-of = else 2drop false then ;
@@ -181,7 +186,7 @@ texts-end constant seed-files
     i ks-library? if i 2 pick execute if 1+ then then loop nip ;
 : imported# ( d -- n )
   marks-new reach begin el el-todo slab-count while el el-todo slab-pop reach-deps repeat
-  ['] marked? library# ;
+  ['] reached? library# ;
 : any-slot ( d -- true ) drop true ;
 
 \ ---- The axioms of a slot, each xt ( d -- ) once; an accepted slot's are always
@@ -359,16 +364,20 @@ is node-each
 : elab-cli ( -- )
   s" LEANFORTH_SEEDS" getenv el el-seeds 2! cli-start command-line
   seeds-loaded elab-file ;
-\ A THROW that is no status: code the file defines and Lean would interpret, or a fault.
+\ A THROW that is no status: Lean code of the file or of an import that LeanForth cannot
+\ compile, an exception of Lean's that nothing caught, or a fault.
 : interprets ( -- n )
-  ." error: not supported yet by LeanForth: the file needs Lean code run that is not in"
-  ."  the seeds (a notation or macro it defines, native_decide); nothing of it is"
-  ."  reported" cr
+  ." error: not supported yet by LeanForth: the file runs Lean code that LeanForth cannot"
+  ."  compile; nothing of it is reported" cr
   exit-undecided ;
+: uncaught ( code -- n )
+  ." error: uncaught exception: " caught-text string-text type
+  ." ; nothing of the file is reported" cr exit-fault ;
 : faulted ( -- n )
   ." error: internal fault; nothing of the file is reported" cr exit-fault ;
 : stopped ( code -- n )
-  elab-code? if exit then rt-no-interpreter = if interprets else faulted then ;
+  elab-code? if exit then dup uncompiled? if drop interprets exit then
+  dup rt-exception = if uncaught else drop faulted then ;
 lf-bridge set-current
 : elab-run ( -- n ) ['] elab-cli catch ?dup if stopped else 0 then 100 + ;
 bridge-close

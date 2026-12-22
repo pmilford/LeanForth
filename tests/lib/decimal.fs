@@ -12,6 +12,7 @@
 \ it. T{ }T checks results and data-stack depth.
 include ../support/tester.fs
 include ../support/checks.fs
+require ../support/capture.fs
 hex require ../../src/lib/decimal.fs base @ decimal constant base-after-load
 
 T{ base-after-load -> 16 }T
@@ -80,10 +81,7 @@ T{ -1 u>hex keep -1 host-hex text= -1 u>hex nip max-n host-hex nip = -> true tru
 T{ max-n 1+ u>hex drop c@ char 8 = 3054 ' u>hex rs-checked s" BEE" text= -> true true }T
 
 \ ---- .decimal prints n>decimal's text, no space after it.
-create printed 64 allot  variable printed#
-: catch-type ( c-addr u -- ) tuck printed printed# @ + swap move printed# +! ;
-: printing ( n -- c-addr u )
-  0 printed# !  action-of type >r ['] catch-type is type .decimal r> is type printed printed# @ ;
+: printing ( n -- c-addr u ) ['] .decimal >string-execute ;
 T{ hex -1f printing decimal s" -31" text= 0 printing s" 0" text= -> true true }T
 
 \ ---- decimal>number: >NUMBER from zero in decimal, whatever BASE is;
@@ -133,16 +131,13 @@ create hexed 4 allot
 T{ 0 hex-into s" 00" hexed? 255 hex-into s" ff" hexed? -> true true }T
 T{ 171 2 base ! hex-into decimal s" ab" hexed? 16 hex-into s" 10" hexed? -> true true }T
 \ type-right and type-left: padded to the width on the left, or on the
-\ right, never cut (the printed text captured where the host can: Gforth
-\ 1.0's >string-execute).
-[defined] >string-execute [if]
+\ right, never cut.
 : right-text ( c-addr u width -- c-addr' u' ) ['] type-right >string-execute ;
 T{ s" 42" 5 right-text s"    42" text= s" 12345" 3 right-text s" 12345" text= -> true true }T
 T{ s" " 2 right-text s"   " text= s" ab" 0 right-text s" ab" text= -> true true }T
 : left-text ( c-addr u width -- c-addr' u' ) ['] type-left >string-execute ;
 T{ s" 42" 5 left-text s" 42   " text= s" 12345" 3 left-text s" 12345" text= -> true true }T
 T{ s" " 2 left-text s"   " text= s" ab" 0 left-text s" ab" text= -> true true }T
-[then]
 T{ 9 hexed ' hex-byte! rs-checked s" 09" hexed? -> true }T
 \ Leading zeros change nothing however many there are (review reuse-out
 \ L2): more zeros than cell-digits before 1, before max-n, before the

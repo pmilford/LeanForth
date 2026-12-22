@@ -221,7 +221,11 @@ T{ ' errors-only s\" \"version\":\"0.1\",\"leanErrors\":true,\"accepted\":0,\"ac
 : ends-itself ( -- ) 0 io-exit ;
 T{ ' ends-itself s" the file ended the process itself" says -> 2 true }T
 : interprets ( -- ) rt-no-interpreter throw ;
-T{ ' interprets s" not supported yet by LeanForth: the file needs Lean code run" says -> 2 true }T
+T{ ' interprets s" not supported yet by LeanForth: the file runs Lean code" says -> 2 true }T
+: refuses-ir ( -- ) [ lf-il >order ] ir-refused-throw [ previous ] throw ;
+T{ ' refuses-ir status-of -> 2 }T
+: raises ( -- ) s" the interpreter stopped" msg-new raise ;
+T{ ' raises s" uncaught exception: the interpreter stopped; nothing" says -> 5 true }T
 : faults ( -- ) -9 throw ;
 T{ ' faults s" internal fault" says -> 5 true }T
 T{ 1 header ! ' good s" `module` header" says -> 2 true }T

@@ -37,7 +37,8 @@
 \ il-arena-new ( size -- arena outcome ) makes an arena of size bytes;
 \ il-arena-free; il-empty ( arena -- ) empties it; il-allot ( n arena --
 \ addr ) gives n zeroed bytes, aligned, or THROWs (seed-fail
-\ with outcome full) when the arena is full. seed-fail ( outcome -- )
+\ with outcome full) when the arena is full; il-text ( c-addr u arena -- text ) copies
+\ a text into it as such a record. seed-fail ( outcome -- )
 \ and seed-caught ( code -- outcome ) carry an outcome through a THROW for
 \ the reader and the emitter; any other THROW passes on.
 \
@@ -102,6 +103,7 @@ begin-structure /il-expr
   field: expr-updt   \ reuse: updtHeader
   field: expr-ys     \ ctor reuse fap pap ap: the arguments
   field: expr-name   \ fap pap: the callee (text)
+  field: expr-callee \ fap pap: the callee's record (decls.fs), or 0: found by expr-name
   field: expr-ty     \ box: x's type
   field: expr-lit    \ num: the value, or its digits (a text) when big; str: the text
   field: expr-big    \ num: true when the value is kept as its decimal digits
@@ -129,6 +131,8 @@ begin-structure /il-alt  field: alt-cidx  field: alt-info  field: alt-body  end-
 \ below il-count-limit: a seed's larger one is malformed, and the emitter's
 \ maps of a body are never sized past it.
 16777216 constant il-count-limit
+\ Whether an IR type is a struct or a union: compound, with types of its own.
+: struct-type? ( ty -- flag ) ty-struct ty-union 1+ within ;
 
 \ ---- the arena and the outcome carried by a THROW
 \ The IL's THROW codes are -4400 .. -4449, apart from the runtime's (src/rt,
@@ -138,6 +142,8 @@ begin-structure /il-alt  field: alt-cidx  field: alt-info  field: alt-body  end-
 : seed-fail ( outcome -- ) seed-throw-base swap - throw ;
 : seed-caught ( code -- outcome )
   dup seed-throw-base swap - dup outcome? if nip exit then drop throw ;
+\ The malformed-input outcome thrown when flag is true (the readers' check).
+: ?bad ( flag -- ) if outcome-invalid seed-fail then ;
 begin-structure /il-arena
   field: arena-base  field: arena-size  field: arena-used
 end-structure
@@ -158,5 +164,8 @@ lf-il-private set-current
 lf-il set-current
 \ n zeroed, aligned bytes of the arena, or a THROW of outcome full.
 : il-allot ( n arena -- addr ) 2dup arena-claim swap arena-base @ + tuck swap erase ;
+\ The characters c-addr u as a text record (cell-counted) in the arena.
+: il-text ( c-addr u arena -- text )
+  over cell+ swap il-allot {: a u t :} u t ! a t cell+ u move t ;
 module-close
 base !   \ the BASE this file was loaded with

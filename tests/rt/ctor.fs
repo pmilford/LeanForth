@@ -55,6 +55,16 @@ T{ 1 box 2 box 3 ctor-2 fields 4 box 5 ctor-1 dup 0 ctor-get swap ptr-tag
    -> 1 box 2 box 3 4 box 5 }T
 T{ 1 box 0 box list-cons fields 6 box option-some dup 0 ctor-get swap ptr-tag
    -> 1 box 0 box 1 6 box 1 }T
+\ take-field: field i with a count of its own, the object gone, or kept when shared; a scalar.
+T{ 1 box 2 box 5 ctor-2 dup 7 box swap 0 ctor-2 1 take-field tuck = swap rc@ -> true 1 }T
+T{ 1 box 2 box 5 ctor-2 9 box 0 ctor-2 dup inc dup 0 take-field rc@ swap rc@ -> 2 1 }T
+T{ 8 box 9 box 0 ctor-2 dup inc dup 1 take-field swap 0 take-field -> 9 box 8 box }T
+T{ 8 box 9 box 0 ctor-2 1 ' take-field rs-checked -> 9 box }T
+\ option-take: the value with a count of its own, the Option gone; an Option shared is kept,
+\ its value counted once more; a scalar value; 0 for none.
+T{ 1 0 5 ctor-2 dup option-some option-take tuck = swap rc@ -> true 1 }T
+T{ 1 0 5 ctor-2 option-some dup inc dup option-take rc@ swap rc@ -> 2 1 }T
+T{ 6 box option-some option-take 0 box option-take -> 6 box 0 }T
 \ Except (moved here from rt/interp.fs and bridge/kexc.fs): error tag 0, ok tag 1, one field.
 T{ 7 box except-error dup 0 ctor-get over ptr-tag rot ctor-num-objs -> 7 box 0 1 }T
 T{ 8 box except-ok dup 0 ctor-get over ptr-tag rot ctor-num-objs -> 8 box 1 1 }T
@@ -64,14 +74,20 @@ T{ 8 box except-ok dup 0 ctor-get over ptr-tag rot ctor-num-objs -> 8 box 1 1 }T
 : l3 ( -- l ) 3 box 5 box 9 box 0 box list-cons list-cons list-cons ;
 T{ l3 dup ' over4 list-first swap dup rc@ swap dec -> 5 1 }T
 T{ 0 box ' over4 list-first -> 0 }T
+\ What lies below the list is xt's to read, and stays: the bound 8, then 9; nil.
+: over? ( n x -- n y | n 0 ) unbox 2dup < and ;
+l3 constant l3'
+T{ 7 8 l3' ' over? list-first -> 7 8 9 }T
+T{ 7 9 l3' ' over? list-first -> 7 9 0 }T
+T{ 7 0 box ' over? list-first -> 7 0 }T
 \ list-each: each element from the head on, the list borrowed; nil runs nothing.
 variable total
 : sum+ ( x -- ) unbox total +! ;
 T{ 0 total ! l3 dup ' sum+ list-each dup rc@ swap dec total @ -> 1 17 }T
 T{ 7 total ! 0 box ' sum+ list-each total @ -> 7 }T
 \ What lies below the list is xt's own (an accumulator).
-: digits ( n list -- n' ) dup >r [: unbox swap 10 * + ;] list-each r> dec ;
-T{ 1 l3 digits -> 1359 }T
+: digit+ ( n x -- n' ) unbox swap 10 * + ;
+T{ 1 l3' ' digit+ list-each l3' dec -> 1359 }T
 \ ctor-n: n fields in order and scalar bytes, set with u8-field!; no field at all.
 T{ 3 box 4 box 5 box 6 box 7 4 2 ctor-n 9 swap 4 cells u8-field! 8 swap 4 cells 1+ u8-field!
    dup obj-tag over ctor-num-objs 2 pick 0 ctor-get 3 pick 3 ctor-get 4 pick 4 cells ctor-get-uint8

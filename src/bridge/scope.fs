@@ -55,7 +55,7 @@ level-at 8 + constant rs-at
 : e-rs ( e -- n ) rs-at ctor-get-uint64 ;
 : e-level! ( n e -- ) level-at rot ctor-set-uint64 ;
 : e-gens! ( n e -- ) dup e-gens dec 1 rot ctor-set ;   \ n counted
-: pop-entry ( list -- list' ) dup tl dup inc swap dec ;
+: pop-entry ( list -- list' ) 1 take-field ;   \ its tl
 : same-gen? ( n1 n2 -- flag ) gen@ swap gen@ = ;
 \ ---- rewind
 : stale? ( e sc -- flag ) sc-level @ swap e-rs < ;
@@ -97,7 +97,7 @@ lf-bridge set-current
 : scope-push ( sc -- )
   1 over sc-level +! 1 over sc-gen +! dup sc-gen @ over sc-gens @ node swap sc-gens ! ;
 : scope-pop ( sc -- )
-  -1 over sc-level +! dup sc-gens @ dup up dup inc swap dec swap sc-gens ! ;
+  -1 over sc-level +! dup sc-gens @ 0 take-field swap sc-gens ! ;   \ its up
 : scope-lookup ( k1 k2 rs sc -- rs' r true | rs false ) {: rs sc :}
   sc stack-at ?dup 0= if rs false exit then
   sc fresh dup scalar? if drop rs false exit then

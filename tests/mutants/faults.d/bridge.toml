@@ -103,9 +103,9 @@ reason = "abstract: xs[i] made bvar i, not n-1-i"
 id = "bridge-abstract-range-all"
 file = "src/bridge/bvars.fs"
 old = '''  over scalar? if swap unbox over array-size min else nip dup array-size then
-  swap abstract-core ;'''
+  swap array-cptr abstract-cells ;'''
 new = '''  nip dup array-size
-  swap abstract-core ;'''
+  swap array-cptr abstract-cells ;'''
 test = "$GFORTH tests/bridge/terms.fs"
 reason = "abstractRange: all of xs abstracted, not the first n"
 

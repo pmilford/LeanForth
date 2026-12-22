@@ -76,7 +76,7 @@ reason = "a declaration's value written as its type (a theorem checked against a
 [[fault]]
 id = "tr4a-writer-visible-skipped"
 file = "src/bridge/export.fs"
-old = ''': cinfos, ( array -- ) ['] cinfo, array-each ;'''
+old = ''': cinfos, ( array -- ) members-new ['] cinfo, array-each gathered, members-free ;'''
 new = ''': cinfos, ( array -- ) drop ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "the visible ConstantInfos not written: the kernel checks the declaration without them"
@@ -135,7 +135,7 @@ reason = "name parts of equal tag taken as equal (A and t)"
 [[fault]]
 id = "tr4a-verdict-own-slot"
 file = "src/bridge/session.fs"
-old = '''  outcome dup ok? if drop own-name? flag>outcome then ;'''
+old = '''  outcome dup ok? if drop n own-slots? flag>outcome then ;'''
 new = '''  outcome ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "the slot of a step taken as the declaration's without its name read"
@@ -159,8 +159,8 @@ reason = "every inserted ConstantInfo visible, also one Lean backtracked over"
 [[fault]]
 id = "tr4a-insert-not-the-kept"
 file = "src/bridge/session.fs"
-old = '''  cinfo-new dup inserted! environment-add ;'''
-new = '''  2dup cinfo-new inserted! cinfo-new environment-add ;'''
+old = '''i own@ dup ks-slot i + inserted! counted environment-add loop ;'''
+new = '''i own@ dup ks-slot i + inserted! dup cinfo-val swap cinfo-kind cinfo-new environment-add loop ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "Lean's map given another ConstantInfo than the one the session keeps as checked"
 
@@ -179,16 +179,16 @@ reason = "every ConstantInfo inserted as an axiom (a definition's value lost)"
 [[fault]]
 id = "tr4a-add-unchecked-constant"
 file = "src/bridge/add-decl.fs"
-old = '''  over decl-vk needs-exc ?dup if nip nip give-back false exit then checked ;'''
-new = '''  checked ;'''
+old = '''  dup decl-vk needs-exc ?dup if nip failed exit then run-new decl-vk own+ ran judged ;'''
+new = '''  run-new decl-vk own+ ran judged ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a constant LeanForth's kernel never checked (from an .olean or added without it) used as checked"
 
 [[fault]]
 id = "tr4a-add-declared-ignored"
 file = "src/bridge/add-decl.fs"
-old = '''  kd kd-name @ find+ if kenv+ kd kd-name @ counted kexc-declared else 0 then ;'''
-new = '''  0 ;'''
+old = ''': taken ( name -- exc | 0 ) dup find+ 0= if drop 0 exit then declared-exc ;'''
+new = ''': taken ( name -- exc | 0 ) drop 0 ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a name already declared added again"
 
@@ -227,8 +227,8 @@ reason = "a cancelled elaboration's declaration checked and added"
 [[fault]]
 id = "tr4a-add-refused-inserted"
 file = "src/bridge/add-decl.fs"
-old = '''  over swap ks-run dup ok? if drop accepted exit then refusal ;'''
-new = '''  over swap ks-run drop accepted ;'''
+old = ''': judged ( outcome -- r flag ) dup ok? if drop accepted else outcome-exc failed then ;'''
+new = ''': judged ( outcome -- r flag ) drop accepted ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a declaration the kernel refused inserted into Lean's map"
 
@@ -243,8 +243,8 @@ reason = "a declaration added without LeanForth's kernel check"
 [[fault]]
 id = "tr4a-add-deep-swallowed"
 file = "src/bridge/add-decl.fs"
-old = '''  dup deep? 0= if throw then drop closure-stopped give-back'''
-new = '''  drop closure-stopped give-back'''
+old = '''  dup deep? 0= if throw then drop closure-stopped'''
+new = '''  drop closure-stopped'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "every THROW (the runtime's out-of-memory panic too) reported as deep recursion"
 
@@ -497,16 +497,16 @@ reason = "every definition's hints written opaque"
 [[fault]]
 id = "tr4a-writer-mutual-skipped"
 file = "src/bridge/export.fs"
-old = '''  kind-mutual = if decl-defs ['] defn, list-each else drop no-record drop then ;'''
-new = '''  kind-mutual = if drop else drop no-record drop then ;'''
-test = "$GFORTH tests/bridge/add-decl.fs"
-reason = "a mutual block's definitions not written"
+old = '''  dup info-induct info-rec 1+ within if member, else other, then ;'''
+new = '''  dup info-induct info-rec 1+ within if 2drop else other, then ;'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "an inductive block's members not written"
 
 [[fault]]
 id = "tr4a-writer-cinfo-as-axiom"
 file = "src/bridge/export.fs"
-old = '''  dup obj-tag dup simple-kind? if swap 0 ctor-get swap bx-val exit then'''
-new = '''  dup obj-tag dup simple-kind? if swap 0 ctor-get swap drop kind-axiom bx-val exit then'''
+old = '''  dup simple-kind? if bx-val else xt execute then ;'''
+new = '''  dup simple-kind? if drop kind-axiom bx-val else xt execute then ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "every visible ConstantInfo written as an axiom"
 

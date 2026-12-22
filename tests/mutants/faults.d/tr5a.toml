@@ -99,8 +99,8 @@ quick = true
 [[fault]]
 id = "tr5a-eval-const-sorry"
 file = "src/rt/interp.fs"
-old = ''': eval-const ( env opts c -- r ) nip 2dup sorry-dep dup scalar? 0='''
-new = ''': eval-const ( env opts c -- r ) nip 2dup sorry-dep dup drop false'''
+old = ''': run-boxed ( env n -- x ) 2dup sorry-check call-boxed ;'''
+new = ''': run-boxed ( env n -- x ) call-boxed ;'''
 test = "$GFORTH tests/rt/interp.fs"
 reason = "5a: evalConst of a declaration that uses sorry runs it instead of Lean's error"
 quick = true

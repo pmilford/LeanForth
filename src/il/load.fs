@@ -101,20 +101,22 @@ end-structure
   rest-field field-number 0= if outcome-invalid seed-fail then ;
 
 \ ---- initialising a module (IO results as lean.h's: ctor 0 ok, 1 error, field 0)
-rt-needs obj-tag ctor-get inc dec string-text
-\ An error result's IO.Error printed as Lean's lean_io_result_show_error prints it
-\ ("uncaught exception: TEXT" on standard error), by IO.Error.toString, which a seed
-\ exports as lean_io_error_to_string (its X record binds the runtime word's name, found
-\ when an error comes): nothing printed without it, or when it THROWs.
-: to-string-xt ( -- xt | 0 ) s" io-error-to-string" il-find ;
-: error-text ( r xt -- ) swap 0 [rt] ctor-get dup [rt] inc swap execute
+rt-needs obj-tag ctor-get take-field inc dec string-text
+\ Lean's line for an error nothing caught, on standard error; the String s given back.
+: show-uncaught ( s -- )
   dup [rt] string-text s" uncaught exception: " err-labelled [rt] dec ;
+\ An error result's IO.Error printed as Lean's lean_io_result_show_error prints it, by
+\ IO.Error.toString, which a seed exports as lean_io_error_to_string (its X record binds
+\ the runtime word's name, found when an error comes): nothing printed without it, or when
+\ it THROWs.
+: to-string-xt ( -- xt | 0 ) s" io-error-to-string" il-find ;
+: error-text ( r xt -- ) swap 0 [rt] ctor-get dup [rt] inc swap execute show-uncaught ;
 \ By IO.Error.toString's xt, or nothing printed by 0; a THROW of it leaves r as it was.
 : show-error-by ( r xt|0 -- ) ?dup if ['] error-text catch if 2drop then exit then drop ;
 : show-error ( r -- ) to-string-xt show-error-by ;
 \ The value of an ok result (taken: counted once more, the result let go).
 : io-value ( r -- v ) dup [rt] obj-tag if show-error decl-failed-throw throw then
-  dup 0 [rt] ctor-get dup [rt] inc swap [rt] dec ;
+  0 [rt] take-field ;
 \ The function of a record, or a THROW when it did not compile.
 : callable ( info -- xt )
   dup info-kind @ info-function <> if decl-failed-throw throw then info-xt @ ;
@@ -150,12 +152,9 @@ rt-needs obj-tag ctor-get inc dec string-text
   ?do i @ init-try go-on? 0= if leave then cell +loop drop ;
 
 \ ---- the records
-create why-names s" a call of a name with no usable declaration" counted,
-  s" a form without runtime words" counted, s" no room" counted,
-  s" a malformed body" counted, 0 c, align
 : failed-report ( ld -- ) dup ld-verbose @ 0= if drop exit then
   ." not compiled: " dup ld-seed seed-decl @ decl-name @ cell-count type ."  ("
-  why-names swap ld-em @ emit-why 1- counted-nth count type ." )" cr ;
+  ld-em @ emit-why why-text type ." )" cr ;
 \ A declaration that is no constant: an extern, or an F record of parameters.
 : no-constant? ( decl -- flag ) dup decl-kind @ il-extern = swap decl-xs @ items 0<> or ;
 \ The F or E record of a name an L record marked: refused unless a constant, by the record

@@ -65,7 +65,6 @@ lf-il-private set-current
 256 constant seed-depth-limit   \ the deepest of 4.35.0's seeds is 100
 il-count-limit constant seed-count-limit
 : bad ( -- ) outcome-invalid seed-fail ;
-: ?bad ( flag -- ) if bad then ;
 \ The current line's unread fields made c-addr u; its next field; one that must be there.
 : line! ( sr c-addr u -- sr ) 2 pick seed-line 2! ;
 : next-field ( sr -- sr c-addr u ) dup seed-line 2@ field-next 2>r line! 2r> ;
@@ -79,8 +78,7 @@ il-count-limit constant seed-count-limit
 : arena ( sr n -- sr addr ) over seed-arena @ il-allot ;
 \ A field decoded into a text record in the arena.
 : decoded ( c-addr u -- c-addr u' ) field-decode ok? 0= ?bad ;
-: >text ( sr c-addr u -- sr text )
-  decoded rot over cell+ arena >r -rot dup r@ ! r@ cell+ swap move r> ;
+: >text ( sr c-addr u -- sr text ) decoded 2 pick seed-arena @ il-text ;
 : text ( sr -- sr text ) need >text ;
 
 create type-names
@@ -110,10 +108,9 @@ create lean-types s" Nat" counted, s" Int" counted, s" Bool" counted,
 : ty-arity ( k -- n ) dup t-prod = if drop 2 exit then t-list t-io 1+ within 1 and ;
 
 \ A type; a struct's or union's name and members are read and dropped.
-: compound? ( code -- flag ) ty-struct ty-union 1+ within ;
 defer deeper ( sr -- sr )
 : shallower ( sr -- sr ) -1 over seed-depth +! ;
-: ty ( sr -- sr code ) type-names named dup compound? if
+: ty ( sr -- sr code ) type-names named dup struct-type? if
   >r next-field 2drop deeper amount 0 ?do recurse drop loop shallower r> then ;
 : arg ( sr -- sr a )
   need 2dup s" _" compare 0= if 2drop -1 else field-number 0= ?bad

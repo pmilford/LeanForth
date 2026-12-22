@@ -166,10 +166,9 @@ create level-objs 0 , 1 , 2 , 2 , 1 , 1 ,
 : list-shaped? ( l -- flag )
   begin dup object? while dup 1 2 0 shaped? 0= if drop false exit then tl repeat 0 box = ;
 \ A List whose every element x passes xt ( x -- flag ): list-of? ( l xt -- flag ).
-: list-of? ( l xt -- flag ) {: xt :}
-  dup list-shaped? 0= if drop false exit then
-  begin dup object? while dup hd xt execute 0= if drop false exit then tl repeat
-  drop true ;
+: list-of? ( l xt -- flag )
+  over list-shaped? 0= if 2drop false exit then
+  swap [: ( xt x -- xt flag ) over execute 0= ;] list-first nip 0= ;
 : array-shaped? ( a -- flag ) dup object? if ptr-tag tag-array = else drop false then ;
 \ A Literal: natVal (tag 0) of a Nat or strVal (tag 1) of a String.
 : lit-shaped? ( lit -- flag )

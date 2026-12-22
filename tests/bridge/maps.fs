@@ -73,6 +73,11 @@ v dec
 : held? ( -- flag ) 7 at-key >r nip dec r> ;   \ the result let go, the flag kept
 T{ held? -> true }T
 T{ sc scope-free v rc@ -> 1 }T
+\ An entry dropped gives its result back, a scope left its generation's node.
+T{ sc scope-init sc scope-push v dup inc 7 1 store dec v rc@ -> 2 }T
+T{ sc scope-pop sc sc-gens @ rc@ -> 2 }T   \ the scope's and the entry's node's
+T{ 7 at-key v rc@ sc sc-gens @ rc@ -> 0 false 1 1 }T
+sc scope-free
 T{ live-blocks @ sc scope-init 40 box 8 0 store drop sc scope-free live-blocks @ - -> 0 }T
 
 \ ---- each allocation refused in turn (heap-throw-sweep): the answer or the out-of-memory

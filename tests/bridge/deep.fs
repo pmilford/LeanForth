@@ -1,6 +1,6 @@
 \ Unit test of the bridge's recursion past the stacks (review M5: native recursion, as the
 \ C++'s): a term deeper than the stacks hold ends each walk with Gforth's stack overflow
-\ THROW (-3 the data stack, -5 the return stack, -2058 the locals stack, whichever fills
+\ THROW (-3 the data stack, -5 the return stack, locals-full the locals stack, whichever fills
 \ first: the Makefile runs this file with Gforth's default data stack and again with
 \ -d 16M, where the return stack of scripts/gforth-options, 1 MiB, or the default locals
 \ stack fills first), and every record the walk allocated (the
@@ -14,7 +14,12 @@ lean' BridgeTest.ctx constant 'ctx
 100000 constant levels
 0 bv levels deep constant in-1   0 bv levels deep constant in-2   s" x" fv constant in-x
 s" a" mv levels deep constant in-m   1 box 'ctx execute constant ctx1
-: overflow? ( code -- flag ) dup -3 = over -5 = or swap -2058 = or ;
+\ The host's code for a full locals stack, asked of it: -2058 on Gforth 1.0, -9 on 0.7.3.
+: sink ( a b c d -- ) {: a b c d :} a b c d recurse a b c d 2drop 2drop ;
+: sunk ( -- code ) 1 2 3 4 ['] sink catch >r 2drop 2drop r> ;
+sunk constant locals-full
+T{ locals-full -2058 = locals-full -9 = or -> true }T
+: overflow? ( code -- flag ) dup -3 = over -5 = or swap locals-full = or ;
 \ The THROW code of xt and the blocks it left allocated.
 : deep-run ( xt -- code blocks ) live-blocks @ >r catch live-blocks @ r> - ;
 : inst ( -- ) in-1 in-x expr-instantiate1 dec ;
@@ -32,6 +37,6 @@ T{ ' mvars deep-run swap overflow? -> 0 true }T
 \ their arguments in locals).
 : big-data? ( -- flag ) s" STACK-CELLS" env-cells 1000000 > ;
 : codes ( -- c1 c2 )
-  big-data? 0= if -5 -2058 exit then ['] inst deep-run drop ['] mvars deep-run drop ;
-T{ codes -> -5 -2058 }T
+  big-data? 0= if -5 locals-full exit then ['] inst deep-run drop ['] mvars deep-run drop ;
+T{ codes -> -5 locals-full }T
 bye

@@ -27,20 +27,27 @@
 \   ks-enter ( kenv -- outcome )  the calls that follow are on kenv (borrowed until
 \       ks-leave); the session opened when it is not yet
 \   ks-leave ( -- )
+\   ks-own-names! ( names -- )  the names of the block being added, a List (borrowed until
+\       ks-leave): ks-need passes them by
 \   ks-need ( e -- )  every constant the expression e uses, and what each needs, checked
 \       as library slots, one step a constant or inductive block (bridge/closure.fs's
 \       cl-deps, whose cl-outcome, cl-culprit and cl-reason then say what refused; the
 \       caller goes on with cl-again, which remembers it: no constant is checked twice)
-\   ks-run ( decl fuel -- outcome )  decl (of a simple kind, borrowed) written as one step
-\       and checked with fuel. Ok only when the step is ok, its one slot is accepted and
-\       names decl; else the set's, the stage's, the feed's or the check's outcome, never
-\       ok. ks-code ( -- code ) is then the check's diagnostic code
-\       (core/diagnostics.fs), 0 when none ran; ks-slot ( -- d ) the slot, -1 for none.
-\   ks-insert ( kenv val kind -- kenv' )  the ConstantInfo of val (decl.fs's cinfo-new:
-\   the
-\       Val itself inside it) added to kenv (consumed) by Lean's own
-\       lean_environment_add, and kept as the last slot's owner: called only after ks-run
-\       ok on a declaration holding val
+\   ks-run ( cinfos fuel -- outcome )  one declaration written as one step and checked
+\       with fuel: a Lean Array (borrowed until ks-insert) of its one ConstantInfo, or of
+\       an inductive block's, the types, the constructors, then the recursors. Ok only
+\       when the step is ok and wrote one line, and it has a slot for each ConstantInfo,
+\       all accepted, each of its name; else the set's, the stage's, the feed's or the
+\       check's outcome, never ok. ks-code ( -- code ) and ks-numbers ( -- n1 n2 ) are
+\       then the check's diagnostic (core/diagnostics.fs), 0 when none ran; ks-slot ( --
+\       d ) the first slot, -1 for none. After an ok run ks-warned? ( -- flag ) tells
+\       whether the kernel set a warning on one of the slots, and ks-large? ( -- flag )
+\       whether the last block's recursors eliminate into every universe
+\       (kernel/inductive-block.fs). A step that ks-insert does not follow is a branch
+\       no later set names.
+\   ks-insert ( kenv -- kenv' )  the very ConstantInfos of the last ks-run, which was ok,
+\       added to kenv (consumed) in their order by Lean's own lean_environment_add, each
+\       kept as its slot's owner
 \   ks-inserted? ( cinfo -- flag )  the session inserted this very object
 \   ks-finds? ( kenv cinfo -- flag )  kenv finds that object under its name
 \   ks-broken? ( -- flag )  the session is open and takes no more (a check threw)
@@ -51,7 +58,7 @@
 \
 \ Example (the seeds of Lean loaded and bound):
 \   kenv ks-enter  decl decl-val val-type ks-need  cl-ok?
-\   if decl 100000000 ks-run ok? if kenv val kind ks-insert then then ks-leave
+\   if cinfos 100000000 ks-run ok? if kenv ks-insert then then ks-leave
 \
 \ State: one context record, ks, and the kernel's session, both per context and freed with
 \ it; one call at a time in a context, never one inside another's step.
@@ -80,8 +87,8 @@ begin-structure /ks
   field: ks-library-set     \ the last set of library slots alone, 0 before
   field: ks-user-set        \ the last set a declaration was checked over, 0 before
   field: ks-xt  field: ks-n  cl-args-most cells +field ks-args   \ the unit being written
-  field: ks-decl            \ the declaration being written
-  field: ks-last            \ the last step's slot, or -1
+  field: ks-cinfos          \ the ConstantInfos of the declaration being added (borrowed)
+  field: ks-last            \ the last step's first slot, or -1
   field: ks-no-quot         \ 0, or the outcome the Environment's own base had
 end-structure
 /ks context-record: ks
@@ -156,7 +163,7 @@ lf-bridge-private set-current
 \ types, First.rec_1 to rec_n for its n nested ones.
 : child ( name s -- name' ) swap counted swap name-mk-str ;
 : rec+ ( list name -- list' ) s" rec" mk-string child swap list-cons ;
-: nested+ ( list first n -- list' )
+: nested-recs+ ( list first n -- list' )
   0 ?do tuck s" rec_" msg-new i 1+ msg-u+ child swap list-cons swap
   loop drop ;
 : nested ( val -- first n )
@@ -164,7 +171,7 @@ lf-bridge-private set-current
 : block-recs ( name -- list | 0 )
   kenv-find 0= if 0 exit then dup cinfo-kind info-induct <> if drop 0 exit then
   cinfo-val dup ind-all listed ?dup 0= if drop 0 exit then
-  0 box swap ['] rec+ list-each swap nested nested+ ;
+  0 box swap ['] rec+ list-each swap nested nested-recs+ ;
 
 \ ---- The base, and the session over it.
 : base-line ( c-addr u -- outcome ) ks ks-base stage-line ;
@@ -214,7 +221,8 @@ lf-bridge-private set-current
   1 cells dup slab-limit-max
   2dup ks ks-owners slab-init ?room ks ks-picked slab-init ?room ;
 lf-bridge set-current
-: ks-leave ( -- ) 0 ks ks-kenv ! ;
+: ks-own-names! ( names -- ) cl-own-names! ;
+: ks-leave ( -- ) 0 ks ks-kenv ! 0 box ks-own-names! ;
 lf-bridge-private set-current
 \ The session opened on kenv, with ks-no-quot as given.
 : opened-on ( kenv outcome -- outcome' )
@@ -244,29 +252,40 @@ lf-bridge-private set-current
   over scalar? if nip 0= exit then dup 0= if 2drop false exit then
   2dup part= 0= if 2drop false exit then
   swap name-pre swap step-tier name-prefix@ recurse ;
-\ The newest declaration of the session's stage has decl's name.
-: own-name? ( -- flag )
-  ks ks-decl @ decl-val val-name
-  kss-session-stage dup stage-decls 1- swap staged-name@ same-name? ;
-: decl-lines ( -- outcome ) step-start ks ks-decl @ decl, bx-end ;
+\ The k-th of the declaration's n names, the last of the session's stage, is its k-th
+\ ConstantInfo's.
+: cinfos# ( -- n ) ks ks-cinfos @ array-size ;
+: own@ ( k -- cinfo ) ks ks-cinfos @ swap array-uget-borrowed ;
+\ The name the session's stage has for its k-th.
+: own-staged ( k -- id )
+  kss-session-stage stage-decls cinfos# - + kss-session-stage staged-name@ ;
+: own-name? ( k -- flag ) dup own@ info-name swap own-staged same-name? ;
+: cinfo-lines ( -- outcome ) step-start ks ks-cinfos @ bx-cinfos bx-end ;
+: own-slots? ( n -- flag ) cinfos# = dup if drop cinfos# ['] own-name? all? then ;
 : own-verdict ( first n outcome -- outcome' )
   one-line {: first n outcome :} n if first else -1 then ks ks-last !
-  outcome dup ok? if drop own-name? flag>outcome then ;
+  outcome dup ok? if drop n own-slots? flag>outcome then ;
 lf-bridge set-current
-: ks-run ( decl fuel -- outcome )
-  lf-check-budget ks ks-decl ! -1 ks ks-last ! lf-diag-clear
-  ['] decl-lines ['] visible? ks ks-user-set stepped own-verdict ;
+: ks-run ( cinfos fuel -- outcome )
+  lf-check-budget ks ks-cinfos ! -1 ks ks-last ! lf-diag-clear
+  ['] cinfo-lines ['] visible? ks ks-user-set stepped own-verdict ;
 : ks-slot ( -- d ) ks ks-last @ ;
 : ks-code ( -- code ) lf-diag-code@ ;
-
-\ ---- The insert: Lean's own map holds the ConstantInfo of the Val checked.
+: ks-numbers ( -- n1 n2 ) lf-diagnostic dup lf-diag-first @ swap lf-diag-second @ ;
+: ks-large? ( -- flag ) lf-ind-state lf-ind-large @ 0<> ;
 lf-bridge-private set-current
-: inserted! ( cinfo -- )
-  dup hold-cinfo dup cl-hold dup ks-slot owner!
+: unwarned? ( k -- flag ) ks-slot + lf-env lf-env-slot lf-slot-warnings @ 0= ;
+lf-bridge set-current
+: ks-warned? ( -- flag ) cinfos# ['] unwarned? all? 0= ;
+
+\ ---- The insert: Lean's own map holds the ConstantInfos checked.
+lf-bridge-private set-current
+: inserted! ( cinfo d -- )
+  over hold-cinfo over cl-hold over swap owner!
   1 0 ks ks-set memo-once ?room 0 ks ks-set memo-claim ?room drop ;
 lf-bridge set-current
-: ks-insert ( kenv val kind -- kenv' )
-  cinfo-new dup inserted! environment-add ;
+: ks-insert ( kenv -- kenv' )
+  cinfos# 0 ?do i own@ dup ks-slot i + inserted! counted environment-add loop ;
 : ks-each ( xt -- ) {: xt :}
   lf-input-count kss-base# ?do
     i ks-library? 0= if i ks-owner ?dup if i swap xt execute then then loop ;

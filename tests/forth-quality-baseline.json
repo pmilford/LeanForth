@@ -112,12 +112,12 @@
   "words": 52
  },
  "src/bridge/add-decl.fs": {
-  "globals": 4,
+  "globals": 6,
   "long lines": 0,
   "long words": 0,
   "rstack": 2,
-  "shuffles": 6,
-  "words": 68
+  "shuffles": 4,
+  "words": 116
  },
  "src/bridge/closure.fs": {
   "globals": 1,
@@ -158,6 +158,22 @@
   "rstack": 2,
   "shuffles": 1,
   "words": 95
+ },
+ "src/bridge/inductive.fs": {
+  "globals": 6,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 20,
+  "shuffles": 10,
+  "words": 119
+ },
+ "src/bridge/lctx.fs": {
+  "globals": 1,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 4,
+  "shuffles": 2,
+  "words": 20
  },
  "src/bridge/level.fs": {
   "globals": 1,
@@ -1512,12 +1528,12 @@
   "words": 23
  },
  "src/il/emit.fs": {
-  "globals": 6,
+  "globals": 7,
   "long lines": 0,
   "long words": 0,
-  "rstack": 58,
+  "rstack": 55,
   "shuffles": 7,
-  "words": 124
+  "words": 164
  },
  "src/il/frame.fs": {
   "globals": 0,
@@ -1543,13 +1559,29 @@
   "shuffles": 1,
   "words": 10
  },
+ "src/il/ir-object.fs": {
+  "globals": 28,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 4,
+  "shuffles": 4,
+  "words": 40
+ },
  "src/il/load.fs": {
-  "globals": 3,
+  "globals": 2,
   "long lines": 0,
   "long words": 0,
   "rstack": 24,
   "shuffles": 5,
   "words": 35
+ },
+ "src/il/program.fs": {
+  "globals": 5,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 10,
+  "shuffles": 4,
+  "words": 58
  },
  "src/il/run.fs": {
   "globals": 8,
@@ -2616,12 +2648,12 @@
   "words": 2
  },
  "src/rt/interp.fs": {
-  "globals": 1,
+  "globals": 2,
   "long lines": 0,
   "long words": 0,
-  "rstack": 4,
-  "shuffles": 1,
-  "words": 25
+  "rstack": 7,
+  "shuffles": 4,
+  "words": 36
  },
  "src/rt/io.fs": {
   "globals": 7,

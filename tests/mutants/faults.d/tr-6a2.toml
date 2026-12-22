@@ -173,8 +173,10 @@ reason = "M2: a false Eq in the base refuses every declaration, by no name"
 [[fault]]
 id = "tr6a2-deep-walk-forgotten"
 file = "src/bridge/add-decl.fs"
-old = '''then drop closure-stopped give-back'''
-new = '''then drop give-back'''
+old = '''then drop closure-stopped
+'''
+new = '''then drop
+'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "L6: an imported constant whose walk ran out of stack counts as checked"
 

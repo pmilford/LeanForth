@@ -61,13 +61,7 @@ T{ s" : f 1 ;" lf-ir-feed lf-ir-finish lf-ir-reason lf-ir-where
 \ No word of the host's search order reads as a literal the reader
 \ accepts: Gforth would find such a word before it read the number, as
 \ the reader finds a definition of the file first (Gforth 1.0 runs its
-\ name recognizer first, 0.7.3 its dictionary search). Gforth 0.7.3 lacks
-\ TRAVERSE-WORDLIST; there a word list is a chain of names from
-\ WORDLIST-ID, each name's first cell pointing to the one before.
-[undefined] traverse-wordlist [if]
-: traverse-wordlist ( xt wid -- )
-  wordlist-id @ begin dup while 2dup swap execute 0= if 2drop exit then @ repeat 2drop ;
-[then]
+\ name recognizer first, 0.7.3 its dictionary search).
 variable host-names        \ names seen
 variable literal-names     \ names that read as a literal
 : literal-name? ( nt -- true )

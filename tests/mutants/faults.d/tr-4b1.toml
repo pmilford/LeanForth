@@ -1,0 +1,342 @@
+# Planted faults of translation-route slice 4b-1 (inductive blocks reach LeanForth's kernel;
+# docs/development/BRIDGE.md "Building recursors"): the recursors built on Lean's objects
+# (bridge/inductive.fs, lctx.fs, decl.fs's makers), and the add path of a block, its run
+# and its texts (add-decl.fs, session.fs, export.fs); read with faults.toml as one list
+# (scripts/mutants.py). What the kernel does not compare (names, binder kinds) is caught by
+# the comparison with pinned Lean's module files.
+
+[[fault]]
+id = "tr4b1-elim-inverted"
+file = "src/bridge/inductive.fs"
+old = '''  large? if free-universe {: ls u :}'''
+new = '''  large? 0= if free-universe {: ls u :}'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "the elimination flag inverted: Type eliminates into Prop only, a Prop into every universe"
+
+[[fault]]
+id = "tr4b1-minors-swapped"
+file = "src/bridge/inductive.fs"
+old = ''': minor ( j -- fvar ) ib ib-minors nth-local ;'''
+new = ''': minor ( j -- fvar ) ib ib-minors 2@ rot - 1- + local ;'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "rule j uses the minor premise of the constructor as far from the end"
+
+[[fault]]
+id = "tr4b1-hypotheses-first"
+file = "src/bridge/inductive.fs"
+old = '''  dup 0< if c bc-end @ stop-at then motive-at
+  hs n ['] expr-mk-forall close c bc-fields under-pi ;'''
+new = '''  dup 0< if c bc-end @ stop-at then motive-at
+  c bc-fields under-pi hs n ['] expr-mk-forall close ;'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "the _ih binders put outside the fields they speak of"
+
+[[fault]]
+id = "tr4b1-ih-name"
+file = "src/bridge/inductive.fs"
+old = '''s" _ih" msg-new suffixed'''
+new = '''s" ih" msg-new suffixed'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean LF_BULK_MODULE=Init.Prelude $GFORTH -r 64M -d 32M -l 32M tests/bridge/recursors-bulk.fs"
+reason = "an induction hypothesis's name without its underscore (the kernel compares no names)"
+
+[[fault]]
+id = "tr4b1-motive-implicit"
+file = "src/bridge/inductive.fs"
+old = '''  counted max-n 2/ box false infer-implicit lx-keep ;'''
+new = '''  counted 0 box false infer-implicit lx-keep ;'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean LF_BULK_MODULE=Init.Prelude $GFORTH -r 64M -d 32M -l 32M tests/bridge/recursors-bulk.fs"
+reason = "the motive an explicit binder of the recursor (the kernel compares no binder kinds)"
+
+[[fault]]
+id = "tr4b1-minor-kind"
+file = "src/bridge/inductive.fs"
+old = '''locals# ctors# 0 ?do i bc minor-name i bc bc-type @ 0 local+ loop'''
+new = '''locals# ctors# 0 ?do i bc minor-name i bc bc-type @ 1 local+ loop'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean LF_BULK_MODULE=Init.Prelude $GFORTH -r 64M -d 32M -l 32M tests/bridge/recursors-bulk.fs"
+reason = "the minor premises implicit binders"
+
+[[fault]]
+id = "tr4b1-nested-numbered-from-0"
+file = "src/bridge/inductive.fs"
+old = '''0 bt bt-rec @ types# own# - 1+ numbered'''
+new = '''0 bt bt-rec @ types# own# - numbered'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "a nested type's recursor named rec_0, not rec_1"
+
+[[fault]]
+id = "tr4b1-nested-known"
+file = "src/bridge/inductive.fs"
+old = '''  dup known? if drop exit then  dup twin?'''
+new = '''  dup twin?'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "the same nested occurrence made a type twice"
+
+[[fault]]
+id = "tr4b1-ask-ignored"
+file = "src/bridge/inductive.fs"
+old = '''asked dup if ?marked-index then ;'''
+new = '''true ;'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "a proposition of one constructor with a field eliminated into every universe without asking the kernel"
+
+[[fault]]
+id = "tr4b1-two-ctors-large"
+file = "src/bridge/inductive.fs"
+old = '''  types# 1 > ctors# 1 > or if false exit then
+'''
+new = '''  types# 1 > ctors# 1 > or if true exit then
+'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "a proposition of two constructors eliminated into every universe"
+
+[[fault]]
+id = "tr4b1-k-of-type"
+file = "src/bridge/inductive.fs"
+old = '''dup if drop ib ib-result @ zero-level? then ;'''
+new = ''';'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "K given to a type that is no proposition"
+
+[[fault]]
+id = "tr4b1-universe-taken"
+file = "src/bridge/inductive.fs"
+old = '''  s" u" name1 dup taken? 0= if exit then'''
+new = '''  s" u" name1 exit'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "the motives' universe u though the block has a parameter u"
+
+[[fault]]
+id = "tr4b1-reflexive-any"
+file = "src/bridge/inductive.fs"
+old = '''  ib ib-rec? on  dup pi? if ib ib-reflexive? on then
+'''
+new = '''  ib ib-rec? on  ib ib-reflexive? on
+'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "every recursive type marked reflexive"
+
+[[fault]]
+id = "tr4b1-steps-unlimited"
+file = "src/bridge/inductive.fs"
+old = '''  ib-step-most > if why-steps stop then ;'''
+new = '''  drop ;'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "a field that beta reduces for ever: the build does not end"
+
+[[fault]]
+id = "tr4b1-insert-before-verdict"
+file = "src/bridge/add-decl.fs"
+old = '''  true block-run
+  dup names-last?'''
+new = '''  kd kd-kenv @ ib-types 0 array-uget-borrowed counted info-induct cinfo-new dup >r ks-insert
+  r> dec kd kd-kenv ! true block-run
+  dup names-last?'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "the type inserted into Lean's map before the kernel's verdict"
+
+[[fault]]
+id = "tr4b1-warning-ignored"
+file = "src/bridge/add-decl.fs"
+old = '''if ks-warned? if drop warned-exc failed exit then then judged ;'''
+new = '''if then judged ;'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "a block whose flags the kernel only warns of added"
+
+[[fault]]
+id = "tr4b1-gap-accepted"
+file = "src/bridge/add-decl.fs"
+old = '''  dup gap? if drop gap-exc else outcome-exc then failed ;'''
+new = '''  judged ;'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "a block added without its recursors when the builder stops"
+
+[[fault]]
+id = "tr4b1-own-slots-not-warned"
+file = "src/bridge/session.fs"
+old = ''': ks-warned? ( -- flag ) cinfos# ['] unwarned? all? 0= ;'''
+new = ''': ks-warned? ( -- flag ) false ;'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "the kernel's warnings on the declaration's own slots not read"
+
+[[fault]]
+id = "tr4b1-arg-from-0"
+file = "src/bridge/add-decl.fs"
+old = '''  ks-numbers 1+ swap dup own-types#'''
+new = '''  ks-numbers swap dup own-types#'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "an argument numbered from 0 in the refusal, where Lean numbers from 1"
+
+[[fault]]
+id = "tr4b1-binder-type-open"
+file = "src/bridge/lctx.fs"
+old = '''  i local-name counted  i local-type first k abstracted  b'''
+new = '''  i local-name counted  i local-type counted  b'''
+test = "$GFORTH tests/bridge/lctx.fs"
+reason = "a binder's type left with the free variables of the binders before it"
+
+[[fault]]
+id = "tr4b1-close-order"
+file = "src/bridge/lctx.fs"
+old = '''  n begin dup while 1- tuck first swap xt binder swap repeat drop
+'''
+new = '''  0 begin dup n < while tuck first swap xt binder swap 1+ repeat drop
+'''
+test = "$GFORTH tests/bridge/lctx.fs"
+reason = "a telescope's binders closed from the first, not the last"
+
+[[fault]]
+id = "tr4b1-block-unsafe-byte"
+file = "src/bridge/decl.fs"
+old = '''  false info-induct 1 flagged  refl?'''
+new = '''  true info-induct 1 flagged  refl?'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "every built inductive type marked unsafe"
+
+[[fault]]
+id = "tr4b1-ctor-cidx-dropped"
+file = "src/bridge/decl.fs"
+old = '''  {: cidx ps fields :} cidx box ps box'''
+new = '''  {: cidx ps fields :} 0 box ps box'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "every constructor numbered 0"
+
+[[fault]]
+id = "tr4b1-block-split"
+file = "src/bridge/export.fs"
+old = '''  dup info-rec <> info-rec gathered 0<> and if gathered, then
+'''
+new = ''''''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "two blocks one after another written as one"
+
+[[fault]]
+id = "tr4b1-list-first-no-exit"
+file = "src/rt/ctor.fs"
+old = '''  l 0 ctor-get xt execute ?dup if exit then  l 1 ctor-get to l repeat 0 ;'''
+new = '''  l 0 ctor-get xt execute drop  l 1 ctor-get to l repeat 0 ;'''
+test = "$GFORTH tests/rt/ctor.fs"
+reason = "a List's search walks past the element that answers"
+
+[[fault]]
+id = "tr4b1-array-first-no-exit"
+file = "src/rt/array.fs"
+old = '''  a i array-get-core xt execute ?dup if unloop exit then loop 0 ;'''
+new = '''  a i array-get-core xt execute drop loop 0 ;'''
+test = "$GFORTH tests/rt/array.fs"
+reason = "an Array's search walks past the element that answers"
+
+[[fault]]
+id = "tr4b1-steps-not-asked"
+file = "src/bridge/inductive.fs"
+old = '''dup ib-step-ask = if asked drop then'''
+new = ''''''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "an ill-typed field reduced to the limit before the kernel sees it (review M1)"
+
+[[fault]]
+id = "tr4b1-rec1-not-looked-up"
+file = "src/bridge/add-decl.fs"
+old = ''': recs-taken ( -- exc | 0 ) ib-recs [: ( val -- exc | 0 ) val-name taken ;] array-first ;'''
+new = ''': recs-taken ( -- exc | 0 ) 0 ;'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "a nested type's recursor replaces a constant of Lean's environment (review H2)"
+
+[[fault]]
+id = "tr4b1-one-of-mutual-nested"
+file = "src/bridge/inductive.fs"
+old = '''  dup get-app-fn const-name info-induct looked ind-all ['] nested-type+ list-each drop ;'''
+new = '''  dup get-app-fn const-name nested-type+ drop ;'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "only the named one of two mutual types added for a nested occurrence (review M3)"
+
+[[fault]]
+id = "tr4b1-nested-levels-dropped"
+file = "src/bridge/inductive.fs"
+old = '''  v val-params counted ls counted with-levels lx-keep ;'''
+new = '''  counted lx-keep ;'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "a nested type's universe parameters left in its copy (review M3)"
+
+[[fault]]
+id = "tr4b1-mdata-occurrence"
+file = "src/bridge/inductive.fs"
+old = '''dup ['] own-step walked if why-marked stop then bc+ ;'''
+new = '''bc+ ;'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "the block's own type under mdata taken as the type (inductive.cpp 146)"
+
+[[fault]]
+id = "tr4b1-mdata-header"
+file = "src/bridge/inductive.fs"
+old = '''  block-params# 0 ?do as-written open-pi loop drop'''
+new = '''  block-params# 0 ?do pi-of open-pi loop drop'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "a header's parameters read through mdata (inductive.cpp 1141)"
+
+[[fault]]
+id = "tr4b1-mdata-twins"
+file = "src/bridge/inductive.fs"
+old = '''  dup twin? if why-marked stop then
+'''
+new = '''
+'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "two nested occurrences equal but for mdata: the kernel's own refusal, not the gap"
+
+[[fault]]
+id = "tr4b1-mdata-nested-head"
+file = "src/bridge/inductive.fs"
+old = '''dup marked-nested? if why-marked stop then then'''
+new = '''drop then'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "a nested occurrence whose head is under mdata: the kernel's count, not the gap (inductive.cpp 1025)"
+
+[[fault]]
+id = "tr4b1-mdata-reflexive"
+file = "src/bridge/inductive.fs"
+old = '''ib ib-culprit @ ib ib-marked ! then ;'''
+new = '''then ;'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "a function under mdata: isReflexive left to the kernel's warning (inductive.cpp 344)"
+
+[[fault]]
+id = "tr4b1-mdata-index"
+file = "src/bridge/inductive.fs"
+old = '''asked dup if ?marked-index then ;'''
+new = '''asked ;'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "a field under mdata in a proposition's index: a stronger recursor than Lean's (inductive.cpp 573; review H1)"
+
+[[fault]]
+id = "tr4b1-mdata-fields-diagnostic"
+file = "src/bridge/add-decl.fs"
+old = '''  ok? ks-code lf-diag-invalid-constructor = ib-stopped why-marked = and or ;'''
+new = '''  ok? ;'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "mdata among a constructor's binders refused by a bare diagnostic number (review L1)"
+
+[[fault]]
+id = "tr4b1-rec-name-unaudited"
+file = "src/bridge/add-decl.fs"
+old = '''member-audit ?dup if nip else rec-taken then ;'''
+new = '''member-audit nip ;'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "T.rec looked up only after the constructors are read (review M3)"
+
+[[fault]]
+id = "tr4b1-nested-header-culprit"
+file = "src/bridge/inductive.fs"
+old = '''  n culprit!  n n info-induct ls val-at'''
+new = '''  n n info-induct ls val-at'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "a nested type's marked header named by the constructor read before it (re-check L7)"
+
+[[fault]]
+id = "tr4b1-ill-formed-number"
+file = "src/bridge/add-decl.fs"
+old = '''  lf-diag-nested-shape
+  s" invalid nested'''
+new = '''  lf-diag-none
+  s" invalid nested'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "a nested type whose header is a definition refused by a bare diagnostic number (re-check L9)"
