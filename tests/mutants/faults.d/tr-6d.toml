@@ -221,33 +221,33 @@ reason = "two theorems of one name and different types taken as one"
 
 [[fault]]
 id = "tr6d-quot-before-eq"
-file = "src/bridge/module-export.fs"
-old = ''': quot ( c -- ) drop mx mx-eq @ dump 4 0 do'''
-new = ''': quot ( c -- ) drop 4 0 do'''
+file = "src/bridge/closure.fs"
+old = '''  drop cl cl-eq @ cl-dump 4 0 do'''
+new = '''  drop 4 0 do'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
 reason = "the quotient written before Eq, which its types use"
 
 [[fault]]
 id = "tr6d-nat-literal-deps"
-file = "src/bridge/module-export.fs"
-old = '''  else mx mx-nat @ swap known+ then ;'''
+file = "src/bridge/closure.fs"
+old = '''  else cl cl-nat @ swap known+ then ;'''
 new = '''  else drop then ;'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
 reason = "a number literal's Nat not written before it"
 
 [[fault]]
 id = "tr6d-string-literal-deps"
-file = "src/bridge/module-export.fs"
-old = '''  swap lit-value obj-tag if mx mx-char @ over known+ mx mx-string @ swap known+'''
+file = "src/bridge/closure.fs"
+old = '''  swap lit-value obj-tag if cl cl-char @ over known+ cl cl-string @ swap known+'''
 new = '''  swap lit-value obj-tag if drop'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
 reason = "a string literal's Char.ofNat and String.ofList not written before it"
 
 [[fault]]
 id = "tr6d-recs-signed"
-file = "src/bridge/module-export.fs"
-old = '''  1 cells ['] sort-unsigned mx mx-sorter sorter-init drop'''
-new = '''  1 cells ['] sort-signed mx mx-sorter sorter-init drop'''
+file = "src/bridge/closure.fs"
+old = '''  1 cells ['] sort-unsigned cl cl-sorter sorter-init drop'''
+new = '''  1 cells ['] sort-signed cl cl-sorter sorter-init drop'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
 reason = "a block's recursors ordered by signed hashes, not Name.quickCmp's unsigned ones"
 
@@ -262,7 +262,7 @@ reason = "two recursors of one hash written in an order Lean's NameSet may not h
 [[fault]]
 id = "tr6d-unwritten-unchecked"
 file = "src/bridge/module-export.fs"
-old = '''  bx-ok? 0= mx mx-done @ left = or if exit then'''
+old = '''  cl-ok? 0= cl-done left = or if exit then'''
 new = '''  true if exit then'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
 reason = "a constant never written (a block whose all lists go round) not refused"
@@ -400,8 +400,8 @@ reason = "a recursor's rule of another shape read"
 [[fault]]
 id = "tr6d-count-unchecked"
 file = "src/bridge/module-export.fs"
-old = '''  bx-ok? 0= mx mx-done @ left = or if exit then'''
-new = '''  bx-ok? 0= mx mx-done @ left 1- > or if exit then'''
+old = '''  cl-ok? 0= cl-done left = or if exit then'''
+new = '''  cl-ok? 0= cl-done left 1- > or if exit then'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
 reason = "more constants counted as written than the modules hold, and the run accepted"
 
@@ -530,8 +530,8 @@ reason = "a term 20,000 deep overflows the data stack"
 [[fault]]
 id = "tr6d-line-refusal-dropped"
 file = "src/import/lean-records.fs"
-old = '''  else lrw-refuse 2drop then ;'''
-new = '''  else drop 2drop then ;'''
+old = '''  dup lrw-room dup ok? 0= if lrw-refuse 2drop exit then drop'''
+new = '''  dup lrw-room dup ok? 0= if drop 2drop exit then drop'''
 test = "$GFORTH tests/core/lean-records.fs"
 reason = "a line that finds no room sent cut short"
 

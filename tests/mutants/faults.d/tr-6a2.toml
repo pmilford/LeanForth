@@ -5,15 +5,15 @@
 [[fault]]
 id = "tr6a2-lean-errors-exit-0"
 file = "src/cli/elab.fs"
-old = '''  exit-rejected el el-refused @ 0= if code+ else drop then'''
-new = '''  exit-accepted el el-refused @ 0= if code+ else drop then'''
+old = '''  el el-refused @ 0= if exit-rejected code+ then ['] j-errors'''
+new = '''  ['] j-errors'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "Lean's errors give status 0"
 
 [[fault]]
 id = "tr6a2-refusal-exit-0"
 file = "src/cli/elab.fs"
-old = '''  1 el el-refused +!  dup refusal-code @ code+'''
+old = '''  1 el el-refused +!  r refusal-code @ code+'''
 new = '''  1 el el-refused +!'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a refused declaration does not change the status"
@@ -86,3 +86,11 @@ old = '''  ks-owner dup if ks ks-kenv @ swap ks-finds? then ;'''
 new = '''  ks-owner 0<> ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a slot of another branch is visible"
+
+[[fault]]
+id = "tr6a2-quotient-in-a-session"
+file = "src/bridge/session.fs"
+old = '''  dup ['] bx-quot = if 2drop drop outcome-unsupported exit then'''
+new = ''''''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "a quotient constant met after the small base opened is written to the session"
