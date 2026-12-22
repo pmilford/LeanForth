@@ -559,6 +559,11 @@ create snap-outers /outers allot  snap-outers /outers erase
 \ declaration, in the feed's order), every slot final.
 : snap-ready? ( stage -- flag )
   stage-sealed? lf-env-current if lf-slots-final? else false then and ;
+\ No declaration has a group record (ADR 0023 R13): the file has no place
+\ for one yet, nor for a slot's relaxed mark, so what a snapshot of one
+\ said could not be told from a refusal. Writing it is refused.
+: snap-groupless? ( -- flag )
+  lf-input-count 0 ?do i lf-input-decl lf-idecl-group if false unloop exit then loop true ;
 \ Every slot of the environment written, unless the caller chose a layer's.
 : snap-every ( snap -- )
   dup snap-which @ if drop else lf-env lf-env-length swap snap-wn ! then ;
@@ -572,6 +577,8 @@ create snap-outers /outers allot  snap-outers /outers erase
   ['] snap-adds ok-with nip ;
 : snap-build ( fuel stage snap -- outcome )
   over snap-ready? 0= if drop 2drop outcome-invalid exit then
+  snap-groupless? 0= if
+    outcome-unsupported c" a declaration checked in a relaxed group" rot snap-refuse nip nip exit then
   dup snap-every tuck snap-tiered dup ok? 0= if nip nip exit then drop
   tuck snap-head! snap-written ;
 \ Write the snapshot of the current environment over the sealed stage
@@ -579,7 +586,8 @@ create snap-outers /outers allot  snap-outers /outers erase
 \ snap-export!, snap-manifest-sha!, snap-manifest!, snap-info! and
 \ snap-facts!: ok, invalid when a slot is not final, the stage is not
 \ the environment's or a lookup's name beyond the input is none of the
-\ environment's tier (canon-copy), full for no heap, or the container's
+\ environment's tier (canon-copy), unsupported when a declaration has a
+\ group record (snap-groupless?), full for no heap, or the container's
 \ outcome; the file is untouched unless ok. snap-free frees the record's
 \ blocks.
 : snap-save ( c-addr u fuel stage snap -- outcome )

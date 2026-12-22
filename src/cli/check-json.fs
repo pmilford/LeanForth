@@ -172,7 +172,11 @@ require ./check-run.fs
 \ verdict could be read.
 : cj-count-key ( verdict -- c-addr u )
   dup not-checked = if drop s" notChecked" else verdict-name then ;
-: cj-count ( verdict -- ) dup cj-count-key cj-key cli-count-of @ cj-n ;
+\ The relaxed ones are written when there are some (ADR 0023): only
+\ LeanForth's own files can have them.
+: cj-count ( verdict -- )
+  dup relaxed = over cli-count-of @ 0= and if drop exit then
+  dup cj-count-key cj-key cli-count-of @ cj-n ;
 : cj-tallies ( -- ) verdict-kinds 0 do i verdict-kind cj-count loop ;
 : cj-counts ( -- )
   s" counts" cj-key ck-verdicts? 0= if cj-null exit then

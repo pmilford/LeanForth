@@ -10,16 +10,23 @@ message; an unasked case is for tests/core/check-mutual.fs alone).
                        accepted (safe) or relaxed (unsafe, partial), never the other way
                        round; every one Lean refuses is rejected, by the diagnostic that
                        stands for Lean's message (REASONS)
+  relaxed.py --reports the command line on some of them: relaxed is said, counted apart and
+                       proves nothing, in the text, the JSON report and the run record, the
+                       same with 1 and 8 workers; no snapshot is written
   relaxed.py --lean    pinned Lean again: the committed files are what it prints now
   relaxed.py --write   write them
 
-Needs GFORTH, or LEAN for the last two. Test-only."""
+Needs GFORTH (--reports: GFORTH and SCRATCH_DIR), or LEAN for the last two. Test-only."""
+import json
 import os
 import subprocess
 import sys
+import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 FOLDER = os.path.join(ROOT, "tests/core/relaxed")
+sys.path.insert(0, os.path.join(ROOT, "tests/support"))
+from schema_subset import Validator, validate_file  # noqa: E402
 # Lean's message, by a part of it, and LeanForth's diagnostic codes for it (core/diagnostics.fs).
 REASONS = [("it uses unsafe declaration", {103}),
            ("must not contain partial declaration", {104}),
@@ -127,7 +134,68 @@ def differences(case, rows, decls, codes):
     return out
 
 
+def command(case, *options):
+    return subprocess.run([os.path.join(ROOT, "bin/leanforth"), "check", "--no-manifest", *options,
+                           os.path.join(FOLDER, case + ".ndjson")],
+                          stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=600)
+
+
+def schema_errors(name, text, folder):
+    path = os.path.join(folder, "report.json")
+    with open(path, "w", encoding="utf-8") as out:
+        out.write(text)
+    with open(os.path.join(ROOT, "schemas", name), encoding="utf-8") as schema:
+        return validate_file(Validator(json.load(schema)), path)
+
+
+def reports():
+    """What the command line says of relaxed declarations; the differences found."""
+    bad = []
+
+    def must(flag, text):
+        if not flag:
+            bad.append("reports: " + text)
+    relaxed = {"mode-back": (["u", "p", "r", "x"], 0), "partial-two": (["even", "odd", "third"], 1)}
+    with tempfile.TemporaryDirectory() as folder:
+        for case, (names, code) in relaxed.items():
+            text = command(case)
+            lines = text.stdout.splitlines()
+            said = [line.split(":")[0] for line in lines if line.endswith("; proves nothing")]
+            must(said == names, f"{case}: {said} said to prove nothing")
+            must(not any(line.startswith(n + ": accepted") for n in names for line in lines),
+                 f"{case}: a relaxed one called accepted")
+            must(any(f" {len(names)} relaxed" in line for line in lines), f"{case}: the summary")
+            must(text.returncode == code, f"{case}: exit {text.returncode}")
+            for jobs in ("1", "8"):
+                must(command(case, "--jobs", jobs).stdout == text.stdout, f"{case}: {jobs} workers differ")
+            report = command(case, "--json").stdout
+            must(not schema_errors("check-report-0.4.schema.json", report, folder), f"{case}: report schema")
+            verdicts = json.loads(report)
+            must([d["name"] for d in verdicts["declarations"] if d["verdict"] == "relaxed"] == names
+                 and verdicts["counts"]["relaxed"] == len(names)
+                 and verdicts["counts"]["accepted"] + len(names) + code == verdicts["counts"]["declarations"],
+                 f"{case}: the JSON counts")
+            snapshot = os.path.join(folder, "snapshot")
+            saved = command(case, "--save-snapshot", snapshot)
+            must("the snapshot was not written: unsupported" in saved.stderr and saved.returncode != 0
+                 and not os.path.exists(snapshot), f"{case}: a snapshot written")
+        record = os.path.join(folder, "record.json")
+        command("builtin-name", "--record", record)
+        with open(record, encoding="utf-8") as made:
+            text = made.read()
+        must(not schema_errors("run-record-0.3.schema.json", text, folder), "the run record's schema")
+        must([d["verdict"] for d in json.loads(text)["declarations"]]
+             == ["relaxed", "rejected", "relaxed", "relaxed", "relaxed", "accepted"], "the run record")
+    return bad
+
+
 def main():
+    if sys.argv[1:] == ["--reports"]:
+        bad = reports()
+        if bad:
+            sys.exit("\n".join(bad))
+        print("relaxed: the reports say relaxed, count it apart and write no snapshot")
+        return
     if sys.argv[1:] in (["--write"], ["--lean"]):
         now = lean_run()
         if sys.argv[1] == "--write":

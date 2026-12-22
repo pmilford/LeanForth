@@ -224,8 +224,8 @@
           "allOf": [{"$ref": "#/$defs/shown"}, {"pattern": "^.{1,1024}$"}]
         },
         "verdict": {
-          "description": "accepted only for a slot made final with outcome ok; skipped for a rejected slot of an unsafe or partial declaration, which Lean's replay skips unchecked and nothing can use (plan task 5.2.7); invalid also for a slot whose check began but did not end final; not-checked for a slot the run never reached.",
-          "enum": ["accepted", "skipped", "rejected", "unknown", "unsupported", "invalid",
+          "description": "accepted only for a slot made final with outcome ok; skipped for a rejected slot of an unsafe or partial declaration, which Lean's replay skips unchecked and nothing can use (plan task 5.2.7); relaxed for a rejected slot of an unsafe or partial declaration that passed Lean's relaxed check, which proves nothing (ADR 0023; only LeanForth's own files can have one); invalid also for a slot whose check began but did not end final; not-checked for a slot the run never reached.",
+          "enum": ["accepted", "relaxed", "skipped", "rejected", "unknown", "unsupported", "invalid",
             "exhausted", "full", "not-checked"]
         },
         "axioms": {

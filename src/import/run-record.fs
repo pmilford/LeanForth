@@ -590,8 +590,9 @@ rr-power 2constant rr-exact
   s" diagnostic" rr-key
   dup kept-code @ lf-diag-none = if drop rr-null else rr-reason-out then ;
 \ A rejected declaration that Lean's replay skips (lf-env-skipped?) is
-\ written skipped.
+\ written skipped, one that passed Lean's relaxed check relaxed.
 : rr-failed-verdict ( d outcome -- d )
+  over lf-env-relaxed if drop s" relaxed" rr-string exit then
   over lf-env-skipped? if drop s" skipped" rr-string else rr-outcome then ;
 : rr-failed-out ( d outcome -- )
   s" verdict" rr-key rr-failed-verdict rr-step-of rr-diagnostic-out ;
