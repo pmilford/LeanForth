@@ -163,8 +163,8 @@ reason = "with workers, a THROW in the last declaration's check is not a stopped
 [[fault]]
 id = "jd-workers-unasked"
 file = "src/cli/check-run.fs"
-old = ''': ck-spent? ( -- flag ) ck-jobs-run? ck-timed? and ck-resources? and ;'''
-new = ''': ck-spent? ( -- flag ) ck-jobs-run? ck-timed? and ;'''
+old = ''': ck-spent? ( -- flag ) ck-jobs-run? host-clocks? and ck-resources? and ;'''
+new = ''': ck-spent? ( -- flag ) ck-jobs-run? host-clocks? and ;'''
 test = "$GFORTH tests/cli/leanforth.fs"
 reason = "every check --json report of a run with workers gains measured.workers, without --resources: a report main's schema refuses"
 

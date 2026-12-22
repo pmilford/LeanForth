@@ -14,9 +14,10 @@
     "comparison": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["equal", "otherProof", "different", "onlyHere", "onlyInLean"],
+      "required": ["equal", "otherBinders", "otherProof", "different", "onlyHere", "onlyInLean"],
       "properties": {
         "equal": {"$ref": "#/$defs/group"},
+        "otherBinders": {"$ref": "#/$defs/group"},
         "otherProof": {"$ref": "#/$defs/group"},
         "different": {"$ref": "#/$defs/group"},
         "onlyHere": {"$ref": "#/$defs/group"},

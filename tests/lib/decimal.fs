@@ -84,6 +84,11 @@ T{ max-n 1+ u>hex drop c@ char 8 = 3054 ' u>hex rs-checked s" BEE" text= -> true
 : printing ( n -- c-addr u ) ['] .decimal >string-execute ;
 T{ hex -1f printing decimal s" -31" text= 0 printing s" 0" text= -> true true }T
 
+\ ---- us>seconds: three decimals, cut off; a time past 32 bits; whatever BASE is.
+T{ 1949999 0 us>seconds s" 1.949" text= 0 0 us>seconds s" 0.000" text= -> true true }T
+T{ 12000 0 us>seconds s" 0.012" text= hex 99c4b2c90 0 us>seconds decimal s" 41276.877" text=
+   -> true true }T
+
 \ ---- decimal>number: >NUMBER from zero in decimal, whatever BASE is;
 \ decimal-digits?: nonempty, decimal digits only.
 T{ s" 123" decimal>number nip -> 123 0 0 }T

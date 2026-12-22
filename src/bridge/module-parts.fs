@@ -36,7 +36,11 @@
 \   same-theorem? ( cinfo1 cinfo2 -- flag )  Lean's subsumesInfo of two theorems: one
 \       type, one list of universe parameters and one "all" list;
 \   same-type? ( val1 val2 -- flag )  its first two parts;
-\   same-expr? ( e1 e2 -- flag )  Lean's == of two expressions that can be walked;
+\   same-by? ( e1 e2 xt -- flag )  two expressions that can be walked, equal as eq.fs's
+\       xt ( e1 e2 -- u8 ) says, expr-eqv (Lean's ==) or expr-equal;
+\   md-each ( i*x md xt -- i*x )  xt ( i*x cinfo name k -- i*x ) on constant k of a
+\       module's data while nothing is refused; data of another shape is;
+\   well-named? ( cinfo name -- flag )  a ConstantInfo of that name; else refused;
 \   theorems? ( cinfo1 cinfo2 -- flag )  both are theorems;
 \   mp-each ( xt -- )  xt ( md -- ) on each module's data in order while nothing is
 \       refused; mp-first ( xt -- x | 0 )  xt ( md -- x | 0 ): the first x not 0;
@@ -242,7 +246,8 @@ defer syntax-sound? ( s -- flag )
   dup hd name-shaped? swap tl ['] string-shaped? list-of? and ;
 : syntaxes-sound? ( a -- flag )
   dup array-shaped? if [: syntax-sound? 0= ;] array-first 0= else drop false then ;
-: node-syntax? ( s -- flag ) dup 1 ctor-get name-shaped? swap 2 ctor-get syntaxes-sound? and ;
+: node-syntax? ( s -- flag )
+  dup 1 ctor-get name-shaped? swap 2 ctor-get syntaxes-sound? and ;
 : ident-syntax? ( s -- flag )
   dup 1 ctor-get substring-sound? over 2 ctor-get name-shaped? and
   swap 3 ctor-get ['] preresolved-sound? list-of? and ;
@@ -285,12 +290,12 @@ is syntax-sound?
 : thm-all ( val -- list ) kind-thm val-all ;
 lf-bridge set-current
 \ Two expressions equal, both walkable.
-: same-expr? ( e1 e2 -- flag )
-  2dup sound? swap sound? and if expr-eqv 0<> else 2drop false then ;
+: same-by? ( e1 e2 xt -- flag )
+  >r 2dup sound? swap sound? and if r> execute 0<> else r> 3drop false then ;
 \ Two Vals of equal universe parameters and equal types.
 : same-type? ( v1 v2 -- flag )
   2dup ['] val-params 2each name-lists= 0= if 2drop false exit then
-  ['] val-type 2each same-expr? ;
+  ['] val-type 2each ['] expr-eqv same-by? ;
 : theorems? ( c1 c2 -- flag ) ['] thm? 2each and ;
 : same-theorem? ( c1 c2 -- flag )
   2dup theorems? 0= if 2drop false exit then ['] cinfo-val 2each
@@ -298,9 +303,11 @@ lf-bridge set-current
 lf-bridge-private set-current
 
 \ ---- The index made: each module's constants, a met-again theorem's place the later.
+lf-bridge set-current
 : well-named? ( cinfo name -- flag )
   over cinfo-shaped? 0= if nip malformed-in false exit then
   2dup named? if 2drop true else nip malformed-in false then ;
+lf-bridge-private set-current
 : place! ( name k number -- ) place-of swap mp mp-places nmap! ;
 : again ( cinfo name k number prev -- ) {: c name k m prev :}
   c prev same-theorem? if 1 mp mp-again +! name k m place!
@@ -310,18 +317,23 @@ lf-bridge-private set-current
 : index-one ( cinfo name k number -- )
   2over well-named? 0= if 2drop 2drop exit then
   2 pick mp-find if again else index-new then ;
-: index-pairs ( names consts number -- ) {: names consts m :}
-  names array-size 0 ?do cl-ok? 0= ?leave
-    consts i array-uget-borrowed names i array-uget-borrowed i m index-one loop ;
 : uneven ( -- )
   s" a module's constants and their names differ in number" msg-new invalid ;
 : arrays? ( md -- flag ) dup md-names array-shaped? swap md-constants array-shaped? and ;
 : data? ( md -- flag ) dup md-shaped? if arrays? else drop false then ;
 : even? ( names consts -- flag ) ['] array-size 2each = ;
-: index-module ( number -- ) {: m :}
-  m md@ dup scalar? if drop exit then
-  dup data? 0= if drop s" module data" bad-shape exit then
-  dup md-names swap md-constants 2dup even? if m index-pairs else 2drop uneven then ;
+: pairs-each ( i*x names consts xt -- i*x ) {: names consts xt :}
+  names array-size 0 ?do cl-ok? 0= ?leave
+    consts i array-uget-borrowed names i array-uget-borrowed i xt execute loop ;
+lf-bridge set-current
+: md-each ( i*x md xt -- i*x )
+  over data? 0= if 2drop s" module data" bad-shape exit then
+  >r dup md-names swap md-constants 2dup even?
+  if r> pairs-each else r> 3drop uneven then ;
+lf-bridge-private set-current
+: index-module ( number -- )
+  dup md@ dup scalar? if 2drop exit then
+  [: ( m cinfo name k -- m ) 3 pick index-one ;] md-each drop ;
 lf-bridge set-current
 : mp-index ( -- )
   begin mp mp-indexed @ mp-modules < cl-ok? and while

@@ -20,6 +20,7 @@
 \ decimal-digit? tests one character; hex-byte! writes the two
 \ lower-case hexadecimal digits of a byte, for
 \ fixed-width hexadecimal (JSON escapes, digests), with no pictured output.
+\ us>seconds gives a time in microseconds as seconds.
 \ type-right and type-left pad text to a column's width, for tables.
 \
 \ Genericity. Any cell or double cell, signed or unsigned; any word under
@@ -37,7 +38,7 @@
 \   \ prints: 255-16FF7 -1 42 -1 1234 0 256x42 -1
 \
 \ Interface: in-base in-decimal u>decimal n>decimal ud>decimal d>decimal
-\ .decimal type-right type-left u>hex decimal>number decimal-digits?
+\ .decimal us>seconds type-right type-left u>hex decimal>number decimal-digits?
 \ decimal-digit? hex-byte! skip-zeros digits>u decimal>u
 \ cell-digits. State:
 \ none. Requires portability.fs, bounds.fs (cell-with) and module.fs;
@@ -71,6 +72,12 @@ lf-lib set-current
 : n>decimal ( n -- c-addr u ) s>d d>decimal ;
 \ Print n in decimal, with no space after it.
 : .decimal ( n -- ) n>decimal type ;
+\ Microseconds as seconds with three decimals, cut off, not rounded: 1949999 is
+\ 1.949.
+lf-lib-private set-current
+: thousandths>text ( ud -- c-addr u ) <# # # # [char] . hold #s #> ;
+lf-lib set-current
+: us>seconds ( ud -- c-addr u ) 1000 um/mod nip 0 ['] thousandths>text in-decimal ;
 \ Columns: text right-aligned, or left-aligned, in width characters
 \ (text longer than width is printed whole), for tables.
 : type-right ( c-addr u width -- ) over - 0 max spaces type ;

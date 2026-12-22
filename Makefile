@@ -1271,10 +1271,12 @@ test-cli-elab:
 test-elab:
 	@if [ -z "$(SEED)" ]; then echo "test-elab: skipped: no SEED=DIR, the folder of init.seed, std.seed and lean.seed (docs/development/SEED.md)"; \
 	else $(RUN) python3 tests/elab/elab_corpus.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH); fi
-# Files with a `module` header, over modules compiled here and altered ones (tests/elab/modules.txt).
+# Files with a `module` header, over modules compiled here and altered ones (tests/elab/modules.txt);
+# --compare through bin/leanforth, beside module files of pinned Lean and altered ones.
 test-elab-modules:
 	@if [ -z "$(SEED)" ]; then echo "test-elab-modules: skipped: no SEED=DIR (see test-elab)"; \
-	else $(RUN) python3 tests/elab/elab_modules.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH); fi
+	else $(RUN) python3 tests/elab/elab_modules.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) && \
+	  $(RUN) python3 tests/elab/elab_compare.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH); fi
 .PHONY: test-cli-elab test-elab test-elab-modules
 test: test-cli-elab
 test-differential: test-elab test-elab-modules

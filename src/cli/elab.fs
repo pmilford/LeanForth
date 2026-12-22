@@ -403,10 +403,11 @@ is node-each
 
 \ ---- --compare: how the file's constants compare with those of Lean's module file.
 texts-begin
-texts+ equal otherProof different onlyHere onlyInLean
+texts+ equal otherBinders otherProof different onlyHere onlyInLean
 texts-end constant cmp-keys
 texts-begin
-s" equal" text, s" same statement, other proof" text, s" different" text,
+s" equal" text, s" equal but for binders or hints" text,
+s" same statement, other proof" text, s" different" text,
 s" only here" text, s" only in Lean's" text,
 texts-end constant cmp-texts
 : j-name ( name -- ) spelled jw jw-string ;
@@ -531,10 +532,7 @@ texts-end constant times-texts
 : j-times ( -- )
   j-open s" times" jw jw-key jw jw-open-array
   #times-parts 0 do i line? if i j-line then loop  jw jw-close-array j-close ;
-\ Microseconds as seconds with one decimal.
-: .seconds ( us -- )
-  50000 + 100000 / 10 /mod .decimal ." ." .decimal ;
-: .pair ( cpu wall -- ) swap .seconds ."  s, " .seconds ."  s" ;
+: .pair ( cpu wall -- ) swap 0 us>seconds type ."  s, " 0 us>seconds type ."  s" ;
 : t-line ( k -- )
   ."   " dup times-texts texts-at type ." : "  line-part dup times-part .pair
   part-checked# dup 0< if drop else ."  (" .decimal ."  constants)" then cr ;
@@ -543,7 +541,7 @@ texts-end constant times-texts
 : t-times ( -- )
   ." times, processor and wall:" cr
   #times-parts 0 do i line? if i t-line then loop ."   in all: " total .pair cr ;
-: ?times ( -- ) times? if ['] j-times ['] t-times reported then ;
+: ?times ( -- ) times? 0= if exit then  times-lap ['] j-times ['] t-times reported ;
 
 \ A file that ends the process itself says nothing about its declarations.
 : ended ( u8 -- )

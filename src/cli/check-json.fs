@@ -215,7 +215,7 @@ require ./check-run.fs
 \ The save ("save", an optional member added within versions 0.4 and 0.5
 \ on 2026-11-24) only when a snapshot was to be written, with --resources.
 : cj-times ( -- )
-  s" microseconds" cj-key ck-timed? 0= if cj-null exit then
+  s" microseconds" cj-key host-clocks? 0= if cj-null exit then
   ck-finish cj-object ['] cj-phase ck-shown-phases cj-end-object ;
 : cj-peak ( -- ) s" peakResidentBytes" cj-key ck-peak if cj-n else cj-null then ;
 : cj-stage-bytes ( -- )
@@ -249,7 +249,7 @@ require ./check-run.fs
 \ host with clocks, beside the declarations ("declarationMicroseconds",
 \ an optional member added within versions 0.4 and 0.5 on 2026-11-25, so
 \ a report without --resources is as before).
-: cj-took? ( -- flag ) ck-resources? ck-timed? and ck-verdicts? and ;
+: cj-took? ( -- flag ) ck-resources? host-clocks? and ck-verdicts? and ;
 : cj-took-each ( -- ) lf-input-count 0 ?do i ck-us-of cj-ud loop ;
 : cj-took ( -- )
   cj-took? if s" declarationMicroseconds" cj-key cj-array cj-took-each cj-end-array then ;

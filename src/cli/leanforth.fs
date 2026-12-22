@@ -700,11 +700,8 @@ create cli-fed-ops
 \ and the fuel used in all and by the declarations that used the most.
 \ Times and memory differ from run to run; the rest does not.
 \ Text right-aligned in a column of width characters.
-\ Milliseconds as seconds with three decimals; microseconds in a column.
-: do-seconds ( ms -- c-addr u ) 0 <# # # # [char] . hold #s #> ;
-: cli-seconds ( ms -- c-addr u ) ['] do-seconds in-decimal ;
-: cli-us>s ( d-us -- c-addr u ) 1000 um/mod nip cli-seconds ;
-: cli-second. ( d-us -- ) cli-us>s 9 type-right ;
+\ Microseconds as seconds, in a column.
+: cli-second. ( d-us -- ) us>seconds 9 type-right ;
 \ A row's last column (each value is read as it is printed: no swaps).
 : cli-row-end ( d-us -- ) cli-second. cr ;
 \ Phase k's row: its name, then its wall and CPU times.
@@ -713,7 +710,7 @@ create cli-fed-ops
   dup ck-phase-wall cli-second. ck-phase-cpu cli-row-end ;
 \ The save's row only when a snapshot was to be written (ck-shown-phases).
 : cli-times. ( -- )
-  ck-timed? 0= if ."   time: not measured on this host" cr exit then
+  host-clocks? 0= if ."   time: not measured on this host" cr exit then
   ck-finish ."   time (s)     wall      cpu" cr ['] cli-row ck-shown-phases ;
 \ Bytes in kB (10^3 bytes) below a MB, else in MB (10^6) with one decimal.
 : cli-mb. ( bytes -- ) 100000 / 10 /mod .decimal ." ." .decimal ."  MB" ;
@@ -794,7 +791,7 @@ create cli-fed-ops
 \ run's wall seconds, then the seconds each task was busy and waiting in
 \ that run: the driving task (busy handing out, publishing, rolling back),
 \ each worker (busy checking) and all workers together.
-: cli-sec. ( d-us -- ) cli-us>s type ."  s" ;
+: cli-sec. ( d-us -- ) us>seconds type ."  s" ;
 : cli-plan. ( -- )
   ."     plan " ck-plan-clock clock-wall 2@ cli-sec.
   ." , jobs' run " ck-run-wall cli-sec. cr ;

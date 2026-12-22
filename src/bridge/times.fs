@@ -10,12 +10,13 @@
 \   during-imported ( i*x xt -- j*x )  xt run in part-imported, of the check going on
 \   during-own ( i*x xt -- j*x )  and in part-own
 \   times-second ( -- )  the second check begins (bridge/recheck.fs's)
-\   times-part ( part -- cpu wall )  microseconds so far; times? ( -- flag )
+\   times-lap ( -- )  the time up to now charged; times-part ( part -- cpu wall )
+\       microseconds charged so far; times? ( -- flag )
 \ A part's time leaves out what runs in another part inside it: Lean's code calls the
 \ kernel, whose check of a declaration first asks for the imported constants.
 \
 \ State: one context record, tm. Example:
-\   times-on  ' seeds-loaded part-seeds during  part-seeds times-part
+\   times-on  ' seeds-loaded part-seeds during  times-lap  part-seeds times-part
 
 base @ decimal
 require ../lib/context.fs
@@ -43,6 +44,7 @@ lf-bridge set-current
 : during-imported ( i*x xt -- j*x ) part-imported during-check ;
 : during-own ( i*x xt -- j*x ) part-own during-check ;
 : times-second ( -- ) 2 tm tm-check ! ;
-: times-part ( part -- cpu wall ) tm tm-watch dup sw-lap sw-time ;
+: times-lap ( -- ) tm tm-watch sw-lap ;
+: times-part ( part -- cpu wall ) tm tm-watch sw-time ;
 bridge-close
 base !

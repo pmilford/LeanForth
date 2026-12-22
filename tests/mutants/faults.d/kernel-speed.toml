@@ -57,8 +57,8 @@ reason = "a block's later members repeat their first member's time, so the times
 [[fault]]
 id = "ks-json-unasked"
 file = "src/cli/check-json.fs"
-old = ''': cj-took? ( -- flag ) ck-resources? ck-timed? and ck-verdicts? and ;'''
-new = ''': cj-took? ( -- flag ) ck-timed? ck-verdicts? and ;'''
+old = ''': cj-took? ( -- flag ) ck-resources? host-clocks? and ck-verdicts? and ;'''
+new = ''': cj-took? ( -- flag ) host-clocks? ck-verdicts? and ;'''
 test = "$GFORTH tests/cli/leanforth.fs"
 reason = "every check --json report gains measured.declarationMicroseconds without --resources: a report the schemas as they were refuse"
 

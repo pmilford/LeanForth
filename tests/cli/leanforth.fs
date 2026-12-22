@@ -1233,7 +1233,7 @@ T{ between -> 100 0 30 0 130 0 }T
   fresh >r faked ck-wall-now 500 own+ -800 own+ 10 own+ ck-release r> back ;
 T{ own-reads -> 1000000 0 1000500 0 1000500 0 1000510 0 }T
 : next-clock ( -- xt ) fresh >r faked 20000000 ck-start ck-clock-word ck-release r> back ;
-T{ next-clock ' ck-host-wall = -> true }T
+T{ next-clock ' wall-clock = -> true }T
 \ The flush and progress marks are on the run's clock: a step back after
 \ them leaves the next mark where the clock stood, never behind it.
 : since-start ( addr -- d ) 2@ ck-state ck-run-mark clock-wall 2@ d- ;

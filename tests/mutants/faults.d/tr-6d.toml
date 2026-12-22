@@ -214,8 +214,8 @@ reason = "any two constants of one name taken as one (the later silently kept)"
 [[fault]]
 id = "tr6d-twin-types-unchecked"
 file = "src/bridge/module-parts.fs"
-old = '''and if expr-eqv 0<> else 2drop false then ;'''
-new = '''and if 2drop true else 2drop false then ;'''
+old = '''and if r> execute 0<> else r> 3drop false then ;'''
+new = '''and if r> 3drop true else r> 3drop false then ;'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
 reason = "two theorems of one name and different types taken as one"
 
@@ -343,8 +343,10 @@ reason = "--lean-path without --olean not said to be a misuse"
 [[fault]]
 id = "tr6d-value-unchecked"
 file = "src/bridge/module-parts.fs"
-old = '''  t case 0 of string-shaped? endof 2 of name-shaped? endof drop nat-shaped? 0 endcase ;'''
-new = '''  t case 0 of string-shaped? endof 2 of name-shaped? endof drop drop true 0 endcase ;'''
+old = '''    drop nat-shaped? 0 endcase ;
+: value-sound?'''
+new = '''    drop drop true 0 endcase ;
+: value-sound?'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
 reason = "an mdata Nat or Int value of another shape taken as sound in a twin theorem's type"
 

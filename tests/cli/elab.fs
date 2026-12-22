@@ -293,25 +293,38 @@ T{ ' errors-only s\" \"version\":\"0.1\",\"leanErrors\":true,\"accepted\":0,\"ac
 : plain-olean ( -- c-addr u ) s" tests/bridge/fixtures/PlainModule.olean" ;
 : beside ( xt -- n c-addr u ) fresh plain-olean el el-olean 2! ['] ran >string-execute ;
 : compared-says ( xt c-addr u -- n flag ) 2>r beside 2r> holds ;
-T{ ' good s\" compared with tests/bridge/fixtures/PlainModule.olean: the file's constants are not all Lean's\n  equal: 0; same statement, other proof: 0; different: 0; only here: 2 (" compared-says
+T{ ' good s\" compared with tests/bridge/fixtures/PlainModule.olean: the file's constants are not all Lean's\n  equal: 0; equal but for binders or hints: 0; same statement, other proof: 0; different: 0; only here: 2 (" compared-says
    -> 7 true }T
 T{ ' good s" p: accepted; axioms: none" compared-says -> 7 true }T
 T{ ' good s\" \naccepted: 3 declarations; refused: 0" compared-says -> 7 true }T
 T{ ' good s" ; only in Lean's: " compared-says -> 7 true }T
+\ Lean's own file (def A : Type := Prop) made again: all equal and status 0; made as an abbrev,
+\ not. Whatever else gives a status keeps it.
+: plain ( -- ) s" A" type0 prop 1 def add 0 ends ;
+: plain-abbrev ( -- )
+  s" A" nm none type0 cval prop 1 box s" A" nm 0 box list-cons 1 defn-val 1 decl add  0 ends ;
+T{ ' plain s\" \ncompared with tests/bridge/fixtures/PlainModule.olean: the file's constants are all Lean's\n  equal: 1; equal but for binders or hints: 0; same statement, other proof: 0; different: 0; only here: 0; only in Lean's: 0\naccepted: 1 declarations" compared-says
+   -> 0 true }T
+T{ ' plain-abbrev s" not all Lean's" compared-says
+   ' plain-abbrev s" equal: 0; equal but for binders or hints: 1 (A); same" compared-says
+   -> 7 true 7 true }T
 \ Of more names than are kept, "..." says so.
 : some-names ( n -- c-addr u )
   mk-empty-array s" p" nm array-push s" q" nm array-push
   dup >r ['] .names >string-execute r> dec ;
 T{ 2 some-names s"  (p, q)" compare 3 some-names s"  (p, q, ...)" compare -> 0 0 }T
 T{ ' by-axiom beside 2drop ' wrong-example beside 2drop ' dropped beside 2drop -> 6 1 2 }T
-T{ ' relaxed-two s\" \n  unsafe and partial, apart: equal: 0; same statement, other proof: 0; different: 0; only here: 2 (u, U); only in Lean's: 0\n" compared-says -> 7 true }T
+T{ ' relaxed-two s\" \n  unsafe and partial, apart: equal: 0; equal but for binders or hints: 0; same statement, other proof: 0; different: 0; only here: 2 (u, U); only in Lean's: 0\n" compared-says -> 7 true }T
 T{ ' good s" unsafe and partial, apart" compared-says -> 7 false }T
 T{ ' errors-only s" not compared with tests/bridge/fixtures/PlainModule.olean: Lean reported errors"
    compared-says -> 1 true }T
 T{ ' good s" compared with" says -> 0 false }T
 : json-beside ( xt c-addr u -- n flag )
   2>r fresh plain-olean el el-olean 2! true el el-json ! ['] ran >string-execute 2r> holds ;
-T{ ' good s\" {\"comparedWith\":\"tests/bridge/fixtures/PlainModule.olean\",\"same\":false,\"checked\":{\"equal\":{\"constants\":0,\"first\":[]},\"otherProof\":" json-beside -> 7 true }T
+T{ ' plain s\" {\"comparedWith\":\"tests/bridge/fixtures/PlainModule.olean\",\"same\":true,\"checked\":{\"equal\":{\"constants\":1,\"first\":[\"A\"]},\"otherBinders\":{\"constants\":0,\"first\":[]},\"otherProof\":{\"constants\":0,\"first\":[]},\"different\":{\"constants\":0,\"first\":[]},\"onlyHere\":{\"constants\":0,\"first\":[]},\"onlyInLean\":{\"constants\":0,\"first\":[]}},\"unsafeOrPartial\":{\"equal\":{\"constants\":0,\"first\":[]},\"otherBinders\":{\"constants\":0,\"first\":[]},\"otherProof\":{\"constants\":0,\"first\":[]},\"different\":{\"constants\":0,\"first\":[]},\"onlyHere\":{\"constants\":0,\"first\":[]},\"onlyInLean\":{\"constants\":0,\"first\":[]}}}\n" json-beside
+   ' plain s\" \"status\":0}" json-beside ' plain-abbrev s\" \"same\":false," json-beside
+   -> 0 true 0 true 7 true }T
+T{ ' good s\" {\"comparedWith\":\"tests/bridge/fixtures/PlainModule.olean\",\"same\":false,\"checked\":{\"equal\":{\"constants\":0,\"first\":[]},\"otherBinders\":{\"constants\":0,\"first\":[]},\"otherProof\":" json-beside -> 7 true }T
 T{ ' good s\" \"onlyHere\":{\"constants\":2,\"first\":[\"q\",\"p\"]},\"onlyInLean\":{\"constants\":" json-beside -> 7 true }T
 T{ ' good s\" \"unsafeOrPartial\":{\"equal\":{\"constants\":0," json-beside -> 7 true }T
 T{ ' good s\" \"status\":7}" json-beside -> 7 true }T
@@ -327,7 +340,7 @@ T{ ' good beside-text s" p: accepted" holds -> 4 true }T
 \ verdict or status changes; the second check's parts only for a file with one.
 : with-times ( -- n ) times-on ['] elab-file catch ?dup if stopped else 0 then ?times ;
 : timed ( xt -- n c-addr u ) fresh ['] with-times >string-execute  0 to-times-off ;
-T{ ' good timed s\" \ntimes, processor and wall:\n  the seeds: 0.0 s, 0.0 s\n  the imports: 0.0 s, 0.0 s\n  Lean's code: " holds -> 0 true }T
+T{ ' good timed s\" \ntimes, processor and wall:\n  the seeds: 0.000 s, 0.000 s\n  the imports: 0.000 s, 0.000 s\n  Lean's code: " holds -> 0 true }T
 T{ ' imports timed s"  s (1 constants)" holds -> 0 true }T
 T{ ' good timed s" the file's own checked: " holds -> 0 true }T
 T{ ' good timed s"  s (3 constants)" holds -> 0 true }T
@@ -335,14 +348,39 @@ T{ ' good timed s" second check" holds -> 0 false }T
 T{ ' wrong timed s"   in all: " holds -> 1 true }T
 T{ ' ends-itself timed s"   in all: " holds -> 2 true }T
 T{ ' good s" times" says -> 0 false }T
+\ Every line, its times, counts and the sum, from values set by hand: processor 1.0 and wall
+\ 2.0 s for part 0, 1.1 and 2.1 for the next, and so on; the checks' constants 5, 6 and 7, 8;
+\ the second check's lines only with one.
+: part! ( k -- ) >r r@ 100000 * dup 1000000 + swap 2000000 +
+  r> tm tm-watch [ lf-lib-private >order ] sw-charge [ previous ] cell-pair! ;
+: counts! ( -- ) 4 0 do i 5 + i cells el el-checked + ! loop ;
+: hand-times ( module? -- c-addr u )
+  el el-module !  counts!  tm /tm erase  #times-parts 0 do i part! loop
+  ['] t-times >string-execute  tm /tm erase  el /el erase ;
+: first-lines ( -- )
+  ." times, processor and wall:" cr
+  ."   the seeds: 1.100 s, 2.100 s" cr ."   the imports: 1.200 s, 2.200 s" cr
+  ."   Lean's code: 1.300 s, 2.300 s" cr
+  ."   imported constants checked: 1.400 s, 2.400 s (5 constants)" cr
+  ."   the file's own checked: 1.500 s, 2.500 s (6 constants)" cr ;
+: second-lines ( -- )
+  ."   imported constants, second check: 1.600 s, 2.600 s (7 constants)" cr
+  ."   the file's own, second check: 1.700 s, 2.700 s (8 constants)" cr ;
+: last-lines ( -- )
+  ."   the rest: 1.000 s, 2.000 s" cr ."   in all: 10.800 s, 18.800 s" cr ;
+: hand-lines ( module? -- c-addr u )
+  [: first-lines if second-lines then last-lines ;] >string-execute ;
+T{ true hand-times true hand-lines compare  false hand-times false hand-lines compare -> 0 0 }T
+\ Lean's code runs in its part.
+variable ran-in
+: notes-part ( -- ) tm tm-watch [ lf-lib-private >order ] sw-part [ previous ] @ ran-in !  0 ends ;
+T{ ' notes-part timed 2drop ran-in @ part-lean = -> 0 true }T
 : json-times ( -- n ) true el el-json ! with-times ;
 : timed-json ( xt -- n c-addr u ) fresh ['] json-times >string-execute  0 to-times-off ;
 T{ ' imports timed-json s\" {\"times\":[{\"part\":\"seeds\",\"cpuMs\":0,\"wallMs\":0},{\"part\":\"imports\"," holds -> 0 true }T
 T{ ' imports timed-json s\" {\"part\":\"importedConstants\",\"cpuMs\":" holds -> 0 true }T
 T{ ' imports timed-json s\" ,\"constants\":1},{\"part\":\"ownConstants\"," holds -> 0 true }T
 T{ ' imports timed-json s" ownConstantsAgain" holds -> 0 false }T
-\ Microseconds as seconds.
-T{ [: 1949999 .seconds 1950000 .seconds 0 .seconds ;] >string-execute s" 1.92.00.0" compare -> 0 }T
 
 \ ---- Files that end otherwise: the report's first line stands before the error too, so that
 \ one the file printed itself is never the last.
@@ -392,6 +430,7 @@ T{ 1 header ! ' good-module timed 0 header !
    2dup s" imported constants, second check: " holds -rot s"  s (3 constants)" holds -> 6 true true }T
 T{ 1 header ! ' good-module timed-json 0 header !
    s\" {\"part\":\"importedConstantsAgain\",\"cpuMs\":" holds -> 6 true }T
+T{ 1 header ! ' good-module timed 0 header ! 2drop tm tm-check @ -> 6 2 }T
 T{ ' false-module s" t: rejected: it uses the imported 'hidT'" as-module -> 1 true }T
 T{ ' false-module s" accepted: 0 declarations; refused: 1" as-module -> 1 true }T
 : gone-module ( -- ) s" gone" hid-thm with-P by-hidT 1 ends-with ;

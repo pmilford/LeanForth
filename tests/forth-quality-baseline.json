@@ -127,6 +127,14 @@
   "shuffles": 9,
   "words": 85
  },
+ "src/bridge/compare.fs": {
+  "globals": 1,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 9,
+  "shuffles": 1,
+  "words": 34
+ },
  "src/bridge/data.fs": {
   "globals": 0,
   "long lines": 0,
