@@ -107,8 +107,11 @@ The last line then says how many of the imported constants checked are hidden fr
 4. nothing was refused for a reason of LeanForth's own: not supported yet, a limit reached, a false import, or a
    wrong declaration for which Lean asked no check. After such a refusal the run may no longer be Lean's.
 
-LeanForth elaborates in one task, as `lean -DElab.async=false` does. Lean's default gives some helpers another name
-(the axiom of `native_decide` above ends in `ax_1_1` there); nothing else was seen to differ.
+LeanForth elaborates in one task, as `lean -DElab.async=false` does, and that is not quite Lean's default. Some
+declarations the elaborator makes get other names (the axiom of `native_decide` above ends in `ax_1_1` by default; in
+25 of Mathlib's files, 1,289 of 1,672 constants have the names in Lean's module files, where the default gives all),
+and a file can fail that passes by default: pinned Lean itself refuses `Mathlib/Algebra/Polynomial/Identities.lean`
+with that option. Compare with `lean -DElab.async=false`.
 
 LeanForth ignores the option `debug.skipKernelTC` and always checks. Lean sets it itself for the lemmas that
 `simp [d]`, `rw [d]` and `split` make about a definition; a file that sets it has a wrong theorem refused here,
