@@ -1,5 +1,5 @@
-\ bin/leanforth elab [--lean-path DIR]... [--seeds DIR] [--strict-axioms] [--json] FILE:
-\ a Lean file elaborated by Lean 4.35.0's own front end, run as Forth words (src/il, from the seeds),
+\ bin/leanforth elab [--lean-path DIR]... [--seeds DIR] [--strict-axioms] [--json]
+\ FILE.lean: a Lean file elaborated by Lean 4.35.0's own front end, run as Forth words (src/il, from the seeds),
 \ its declarations checked by LeanForth's kernel as Lean's code adds them
 \ (bridge/add-decl.fs), each with every imported constant it needs, and the report
 \ (docs/user/ELAB.md). The front end is untrusted. A declaration is reported as accepted
