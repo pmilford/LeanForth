@@ -7,13 +7,16 @@
 include ../support/heap-watch.fs
 include ../bridge/support.fs
 require ../../src/load/elab.fs   \ the command as bin/leanforth loads it
-include ../bridge/env-double.fs
 
 lf-bridge-private order+  lf-il order+
-wordlist dup order+ set-current   \ the test's own names first
+wordlist dup order+ set-current   \ the doubles' names, then the test's own first
+include ../bridge/module-double.fs
+wordlist dup order+ set-current
 \ ---- The double of the front end.
-variable env   variable final   defer file ( -- )
-variable header   variable name-ok   variable strict?
+variable final   defer file ( -- )   \ env is module-double.fs's
+variable header   variable strict?
+variable parsed-to   variable parsed-crlf   \ how the header was to be read
+variable main   variable opts   \ what runFrontend was given
 \ A private name is _private.NAME here.
 : private? ( name -- flag )
   name-pre dup scalar? if drop false else name-last string-text s" _private" compare 0= then ;
@@ -21,15 +24,19 @@ get-current lean-code set-current
 : IO.FS.readBinFile ( name w -- r )
   drop string-text s" gone.lean" compare 0=
   if s" no such file" mk-string 18 ctor-1 1 ctor-1 else 1 0 0 alloc-sarray 0 ctor-1 then ;
-: Lean.parseImports' ( s name w -- r )
-  drop 2drop header @ dup 1 > if drop 0 box 1 ctor-1 exit then
-  >r 0 1 1 alloc-ctor dup 0 mk-empty-array ctor-set dup 8 r> ctor-set-uint8 0 ctor-1 ;
-: Lean.moduleNameOfFileName ( name root w -- r )
-  drop 2drop name-ok @ if s" T" nm 0 ctor-1 else 0 box 1 ctor-1 then ;
+\ (The input is its text and the header's answer, a syntax boxed: `header` says whether it
+\ has the word `module`.)
+: Lean.Parser.mkInputContext._redArg ( s name crlf? end -- ctx )
+  parsed-to ! parsed-crlf ! drop ;
+: Lean.Parser.parseHeader ( ctx w -- r ) 2drop header @ box 0 box 0 ctor-2 0 ctor-1 ;
+: Lean.Elab.HeaderSyntax.isModule ( stx -- u8 ) unbox ;
+: _private.Lean.Shell.0.Lean.setConfigOption ( o s w -- r )   \ the texts, newest first
+  drop dup string-text s" bad" compare 0=
+  if nip 18 ctor-1 1 ctor-1 else swap list-cons 0 ctor-1 then ;
 : Lean.addSearchPathFromEnv ( sp w -- r ) drop 0 ctor-1 ;
 : Lean.enableInitializersExecution ( w -- u ) ;
-: Lean.Option.setIfNotSet._at_.Lean.Elab.runFrontend.spec_0 ( o opt v -- o ) 2drop ;
-: Lean.Elab.runFrontend ( 16 args -- r ) 16 0 do drop loop file final @ 0 ctor-1 ;
+: Lean.Elab.runFrontend ( 16 args -- r )
+  12 0 do drop loop  main ! drop opts ! drop  file final @ 0 ctor-1 ;
 : Lean.privateToUserName ( name -- name )
   dup private? if name-last string-text nm then ;
 : Lean.Name.isInternalDetail ( name -- u8 )
@@ -39,7 +46,7 @@ bridge-bind
 get-order  lf-il-private order+
 : constant! ( x c-addr u -- )
   info-make {: x info :} info cell-make x info info-cell @ ! info-constant info info-kind ! ;
-0 box s" Lean.Options.empty" constant!  0 box s" Lean.Elab.async" constant!
+0 box s" Lean.Options.empty" constant!
 0 box st-mk-ref s" Lean.searchPathRef" constant!
 set-order
 
@@ -61,18 +68,26 @@ set-order
 : smap ( list stage1 -- smap )
   >r map2 900 some-size swap 0 2 1 alloc-ctor {: m1 m2 o :}
   o 0 m1 ctor-set o 1 m2 ctor-set o 16 r> ctor-set-uint8 o ;
-: environment ( list stage1 -- kenv )
-  over >r smap r> 2 ctor-2 ;
-: ends ( stage1 -- ) env @ swap environment option-some final ! ;
+: environment ( own list stage1 -- kenv )   \ own: the file's own; list: all that find gives
+  swap >r smap r> 0 box 0 box 0 box header' 2 6 0 alloc-ctor
+  5 field! 4 field! 3 field! 2 field! 1 field! 0 field! ;
+: ended ( own stage1 -- ) env @ swap environment option-some final ! ;
+: ends ( stage1 -- ) env @ swap ended ;
+: newest-of ( list n -- list' )
+  dup 0= if 2drop 0 box exit then
+  over tl swap 1- recurse swap hd dup inc swap list-cons ;
+: ends-with ( n -- ) env @ swap newest-of 0 ended ;   \ n of them the file's own
 : failed ( -- ) 0 box final ! ;
-: fresh ( xt -- ) is file ks-close refusals-free 0 box env ! el /el erase cli-start s" f.lean" el el-file 2! strict? @ cli-strict-axioms! ;
+: fresh ( xt -- )
+  is file world{ compare-free ks-close recheck-free refusals-free el /el erase cli-start
+  s" f.lean" el el-file 2! strict? @ cli-strict-axioms! ;
 : ran ( -- n ) ['] elab-file catch ?dup if stopped else 0 then ;
 : elab-of ( xt -- n c-addr u ) fresh ['] ran >string-execute ;   \ the status, what is printed
 : holds ( c-addr u c-addr2 u2 -- flag ) search nip nip ;
 : status-of ( xt -- n ) elab-of 2drop ;
 \ The status of a file, and whether its report holds a text.
 : says ( xt c-addr u -- n flag ) 2>r elab-of 2r> holds ;
-name-ok on  strict? on
+strict? on
 
 \ ---- The exit status, the refusals first. A wrong attempt in a file without an error of
 \ Lean's is a note; any refusal of LeanForth's own keeps its code, whatever Lean went on to.
@@ -114,6 +129,10 @@ T{ ' wrong-example s" example: rejected: " says -> 1 true }T
 \ Lean's code repeats an add: said once.
 : again ( -- ) 2 0 do s" u" gap+ loop s" v" gap+ 0 ends ;
 T{ ' again s" accepted: 0 declarations; refused: 2" says -> 2 true }T
+\ Refused with Lean's check, then without it: the second is no refusal of Lean's.
+: again-unasked ( -- ) s" y" prop prop 1 def dup dup inc add unasked-add 0 ends ;
+T{ ' again-unasked s" y: rejected: " says -> 1 true }T
+T{ ' again-unasked s" refused: 1; wrong attempts Lean went on without: 1" says -> 1 true }T
 \ Refused again for another reason, or two examples refused for one: each said.
 : again-else ( -- )
   s" u" gap+ s" u" prop A 1 def add 0 ends ;
@@ -131,6 +150,9 @@ T{ ' again-unlike s" accepted: 0 declarations; refused: 2" says -> 1 true }T
   s" u" prop s" bad" cst 1 def add 0 box env ! 0 ends ;
 T{ ' again-reason s" accepted: 0 declarations; refused: 1; wrong attempts Lean went on without: 1" says
    -> 1 true }T
+\ Both refused by Lean's rules, each for its own reason: two notes.
+: again-by-lean ( -- ) s" u" prop A 1 def add  s" u" type0 prop thm add  0 ends ;
+T{ ' again-by-lean s" refused: 0; wrong attempts Lean went on without: 2" says -> 0 true }T
 : examples-wrong ( -- ) 2 0 do s" _example" prop prop thm add loop 0 ends ;
 T{ ' examples-wrong s" accepted: 0 declarations; refused: 2" says -> 1 true }T
 : errors-only ( -- ) failed ;
@@ -266,29 +288,186 @@ T{ ' good s\" \"accepted\":3,\"acceptedAuxiliary\":0,\"notProved\":0,\"relaxed\"
    -> 0 true }T
 T{ ' errors-only s\" \"version\":\"0.1\",\"leanErrors\":true,\"accepted\":0,\"acceptedAuxiliary\":0,\"notProved\":0,\"relaxed\":0,\"refused\":0,\"wrongAttempts\":0,\"status\":1}" by-json -> 1 true }T
 
+\ ---- --compare: beside a module file that Lean made of another file. After the verdicts,
+\ before the summary; 7 only when nothing else gives a status; no verdict changes.
+: plain-olean ( -- c-addr u ) s" tests/bridge/fixtures/PlainModule.olean" ;
+: beside ( xt -- n c-addr u ) fresh plain-olean el el-olean 2! ['] ran >string-execute ;
+: compared-says ( xt c-addr u -- n flag ) 2>r beside 2r> holds ;
+T{ ' good s\" compared with tests/bridge/fixtures/PlainModule.olean: the file's constants are not all Lean's\n  equal: 0; equal but for binders or hints: 0; same statement, other proof: 0; different: 0; only here: 2 (" compared-says
+   -> 7 true }T
+T{ ' good s" p: accepted; axioms: none" compared-says -> 7 true }T
+T{ ' good s\" \naccepted: 3 declarations; refused: 0" compared-says -> 7 true }T
+T{ ' good s" ; only in Lean's: " compared-says -> 7 true }T
+\ Lean's own file (def A : Type := Prop) made again: all equal and status 0; made as an abbrev,
+\ not. Whatever else gives a status keeps it.
+: plain ( -- ) s" A" type0 prop 1 def add 0 ends ;
+: plain-abbrev ( -- )
+  s" A" nm none type0 cval prop 1 box s" A" nm 0 box list-cons 1 defn-val 1 decl add  0 ends ;
+T{ ' plain s\" \ncompared with tests/bridge/fixtures/PlainModule.olean: the file's constants are all Lean's\n  equal: 1; equal but for binders or hints: 0; same statement, other proof: 0; different: 0; only here: 0; only in Lean's: 0\naccepted: 1 declarations" compared-says
+   -> 0 true }T
+T{ ' plain-abbrev s" not all Lean's" compared-says
+   ' plain-abbrev s" equal: 0; equal but for binders or hints: 1 (A); same" compared-says
+   -> 7 true 7 true }T
+\ Of more names than are kept, "..." says so.
+: some-names ( n -- c-addr u )
+  mk-empty-array s" p" nm array-push s" q" nm array-push
+  dup >r ['] .names >string-execute r> dec ;
+T{ 2 some-names s"  (p, q)" compare 3 some-names s"  (p, q, ...)" compare -> 0 0 }T
+T{ ' by-axiom beside 2drop ' wrong-example beside 2drop ' dropped beside 2drop -> 6 1 2 }T
+T{ ' relaxed-two s\" \n  unsafe and partial, apart: equal: 0; equal but for binders or hints: 0; same statement, other proof: 0; different: 0; only here: 2 (u, U); only in Lean's: 0\n" compared-says -> 7 true }T
+T{ ' good s" unsafe and partial, apart" compared-says -> 7 false }T
+T{ ' errors-only s" not compared with tests/bridge/fixtures/PlainModule.olean: Lean reported errors"
+   compared-says -> 1 true }T
+T{ ' good s" compared with" says -> 0 false }T
+: json-beside ( xt c-addr u -- n flag )
+  2>r fresh plain-olean el el-olean 2! true el el-json ! ['] ran >string-execute 2r> holds ;
+T{ ' plain s\" {\"comparedWith\":\"tests/bridge/fixtures/PlainModule.olean\",\"same\":true,\"checked\":{\"equal\":{\"constants\":1,\"first\":[\"A\"]},\"otherBinders\":{\"constants\":0,\"first\":[]},\"otherProof\":{\"constants\":0,\"first\":[]},\"different\":{\"constants\":0,\"first\":[]},\"onlyHere\":{\"constants\":0,\"first\":[]},\"onlyInLean\":{\"constants\":0,\"first\":[]}},\"unsafeOrPartial\":{\"equal\":{\"constants\":0,\"first\":[]},\"otherBinders\":{\"constants\":0,\"first\":[]},\"otherProof\":{\"constants\":0,\"first\":[]},\"different\":{\"constants\":0,\"first\":[]},\"onlyHere\":{\"constants\":0,\"first\":[]},\"onlyInLean\":{\"constants\":0,\"first\":[]}}}\n" json-beside
+   ' plain s\" \"status\":0}" json-beside ' plain-abbrev s\" \"same\":false," json-beside
+   -> 0 true 0 true 7 true }T
+T{ ' good s\" {\"comparedWith\":\"tests/bridge/fixtures/PlainModule.olean\",\"same\":false,\"checked\":{\"equal\":{\"constants\":0,\"first\":[]},\"otherBinders\":{\"constants\":0,\"first\":[]},\"otherProof\":" json-beside -> 7 true }T
+T{ ' good s\" \"onlyHere\":{\"constants\":2,\"first\":[\"q\",\"p\"]},\"onlyInLean\":{\"constants\":" json-beside -> 7 true }T
+T{ ' good s\" \"unsafeOrPartial\":{\"equal\":{\"constants\":0," json-beside -> 7 true }T
+T{ ' good s\" \"status\":7}" json-beside -> 7 true }T
+T{ ' errors-only s\" \"notCompared\":\"Lean reported errors\"}" json-beside -> 1 true }T
+\ A file that is no module file: 4, the verdicts said all the same.
+: beside-text ( xt -- n c-addr u ) fresh s" tests/cli/elab.fs" el el-olean 2! ['] ran >string-execute ;
+T{ ' good beside-text s" not compared with tests/cli/elab.fs: " holds -> 4 true }T
+T{ ' good beside-text s" p: accepted" holds -> 4 true }T
+
+: ends-itself ( -- ) 0 io-exit ;
+: to-times-off ( x -- ) tm tm-on ! ;
+\ ---- --times: a line for each part, after all else and whatever became of the file; no
+\ verdict or status changes; the second check's parts only for a file with one.
+: with-times ( -- n ) times-on ['] elab-file catch ?dup if stopped else 0 then ?times ;
+: timed ( xt -- n c-addr u ) fresh ['] with-times >string-execute  0 to-times-off ;
+T{ ' good timed s\" \ntimes, processor and wall:\n  the seeds: 0.000 s, 0.000 s\n  the imports: 0.000 s, 0.000 s\n  Lean's code: " holds -> 0 true }T
+T{ ' imports timed s"  s (1 constants)" holds -> 0 true }T
+T{ ' good timed s" the file's own checked: " holds -> 0 true }T
+T{ ' good timed s"  s (3 constants)" holds -> 0 true }T
+T{ ' good timed s" second check" holds -> 0 false }T
+T{ ' wrong timed s"   in all: " holds -> 1 true }T
+T{ ' ends-itself timed s"   in all: " holds -> 2 true }T
+T{ ' good s" times" says -> 0 false }T
+\ Every line, its times, counts and the sum, from values set by hand: processor 1.0 and wall
+\ 2.0 s for part 0, 1.1 and 2.1 for the next, and so on; the checks' constants 5, 6 and 7, 8;
+\ the second check's lines only with one.
+: part! ( k -- ) >r r@ 100000 * dup 1000000 + swap 2000000 +
+  r> tm tm-watch [ lf-lib-private >order ] sw-charge [ previous ] cell-pair! ;
+: counts! ( -- ) 4 0 do i 5 + i cells el el-checked + ! loop ;
+: hand-times ( module? -- c-addr u )
+  el el-module !  counts!  tm /tm erase  #times-parts 0 do i part! loop
+  ['] t-times >string-execute  tm /tm erase  el /el erase ;
+: first-lines ( -- )
+  ." times, processor and wall:" cr
+  ."   the seeds: 1.100 s, 2.100 s" cr ."   the imports: 1.200 s, 2.200 s" cr
+  ."   Lean's code: 1.300 s, 2.300 s" cr
+  ."   imported constants checked: 1.400 s, 2.400 s (5 constants)" cr
+  ."   the file's own checked: 1.500 s, 2.500 s (6 constants)" cr ;
+: second-lines ( -- )
+  ."   imported constants, second check: 1.600 s, 2.600 s (7 constants)" cr
+  ."   the file's own, second check: 1.700 s, 2.700 s (8 constants)" cr ;
+: last-lines ( -- )
+  ."   the rest: 1.000 s, 2.000 s" cr ."   in all: 10.800 s, 18.800 s" cr ;
+: hand-lines ( module? -- c-addr u )
+  [: first-lines if second-lines then last-lines ;] >string-execute ;
+T{ true hand-times true hand-lines compare  false hand-times false hand-lines compare -> 0 0 }T
+\ Lean's code runs in its part.
+variable ran-in
+: notes-part ( -- ) tm tm-watch [ lf-lib-private >order ] sw-part [ previous ] @ ran-in !  0 ends ;
+T{ ' notes-part timed 2drop ran-in @ part-lean = -> 0 true }T
+: json-times ( -- n ) true el el-json ! with-times ;
+: timed-json ( xt -- n c-addr u ) fresh ['] json-times >string-execute  0 to-times-off ;
+T{ ' imports timed-json s\" {\"times\":[{\"part\":\"seeds\",\"cpuMs\":0,\"wallMs\":0},{\"part\":\"imports\"," holds -> 0 true }T
+T{ ' imports timed-json s\" {\"part\":\"importedConstants\",\"cpuMs\":" holds -> 0 true }T
+T{ ' imports timed-json s\" ,\"constants\":1},{\"part\":\"ownConstants\"," holds -> 0 true }T
+T{ ' imports timed-json s" ownConstantsAgain" holds -> 0 false }T
+
 \ ---- Files that end otherwise: the report's first line stands before the error too, so that
 \ one the file printed itself is never the last.
-: ends-itself ( -- ) 0 io-exit ;
 T{ ' ends-itself s" the file ended the process itself" says -> 2 true }T
 : interprets ( -- ) rt-no-interpreter throw ;
 T{ ' interprets s" not supported yet by LeanForth: the file runs Lean code" says -> 2 true }T
 : refuses-ir ( -- ) [ lf-il >order ] ir-refused-throw [ previous ] throw ;
 T{ ' refuses-ir status-of -> 2 }T
+: deadlocks ( -- ) [ lf-rt >order ] rt-deadlock [ previous ] throw ;
+T{ ' deadlocks s" error: not supported yet by LeanForth: a task waits for what only a task waiting below it can" says -> 2 true }T
+T{ ' deadlocks s" nothing of the file is reported" says -> 2 true }T
 : raises ( -- ) s" the interpreter stopped" msg-new raise ;
 T{ ' raises s" uncaught exception: the interpreter stopped; nothing" says -> 5 true }T
 T{ ' raises s\" \n---- LeanForth's report ----\nerror: uncaught exception" says -> 5 true }T
 T{ ' ends-itself s\" \n---- LeanForth's report ----\nerror: the file ended" says -> 2 true }T
 : faults ( -- ) -9 throw ;
 T{ ' faults s" internal fault" says -> 5 true }T
-T{ 1 header ! ' good s" `module` header" says -> 2 true }T
-T{ 2 header ! ' good status-of 0 header ! -> 0 }T
-T{ name-ok off ' good status-of name-ok on -> 0 }T
-\ The session stopped by another context's: 5, whatever was accepted.
+T{ ' good status-of parsed-to @ unbox parsed-crlf @ -> 0 0 1 }T   \ the whole text, as Lean does
+
+\ ---- A file with a `module` header: its declarations are checked over what the private parts
+\ hold (bridge/recheck.fs, tests/bridge/recheck.fs), and the report is that check's alone.
+\ The module P: A : Prop and hidT : A, seen as axioms; hidT is proved by its own axiom hidA.
+: hid-thm ( value-addr value-u -- cinfo ) cst >r s" hidT" A r> thm ci ;
+: with-P ( hidT -- )
+  >r world{ true exported-view!
+  s" P" nm ax-A ci s" hidT" A 0 ax ci 2 md-part ax-A ci s" hidA" A 0 ax ci r> 3 md-part module+ ;
+: by-hidT ( -- ) s" t" A s" hidT" cst thm add ;
+: good-module ( -- ) s" hidA" hid-thm with-P by-hidT 1 ends-with ;
+: as-module ( xt c-addr u -- n flag ) 1 header ! says 0 header ! ;
+T{ ' good-module s" t: accepted; NOT PROVED: depends on A, hidA; uses 3 imported constants" as-module
+   -> 6 true }T
+T{ ' good-module s" 3 reached and checked in this run, 1 of them hidden from this file; the other 898 were"
+   as-module -> 6 true }T
+\ Without the second check the verdict would rest on hidT, which only looks like an axiom: a
+\ file without the header that adds to such an Environment is refused.
+: other-view ( -- )
+  s" hidA" hid-thm with-P false exported-view!  0 box env @ ref 1 environment
+  0 0 s" t" A s" hidT" cst thm 0 box add-decl drop  0 box env !  0 ends ;
+T{ ' other-view s" t: not supported yet by LeanForth: its imports were read without" says
+   -> 2 true }T
+T{ ' other-view s" accepted: 0 declarations; refused: 1" says -> 2 true }T
+: module-json ( xt c-addr u -- n flag ) 1 header ! by-json 0 header ! ;
+T{ ' good-module s\" \"importedChecked\":3,\"importedHidden\":1," module-json -> 6 true }T
+: false-module ( -- ) s" A" hid-thm with-P by-hidT 1 ends-with ;
+\ --times: the second check's parts and their constants, apart from the first's.
+T{ 1 header ! ' good-module timed 0 header !
+   2dup s" imported constants, second check: " holds -rot s"  s (3 constants)" holds -> 6 true true }T
+T{ 1 header ! ' good-module timed-json 0 header !
+   s\" {\"part\":\"importedConstantsAgain\",\"cpuMs\":" holds -> 6 true }T
+T{ 1 header ! ' good-module timed 0 header ! 2drop tm tm-check @ -> 6 2 }T
+T{ ' false-module s" t: rejected: it uses the imported 'hidT'" as-module -> 1 true }T
+T{ ' false-module s" accepted: 0 declarations; refused: 1" as-module -> 1 true }T
+: gone-module ( -- ) s" gone" hid-thm with-P by-hidT 1 ends-with ;
+T{ ' gone-module s" t: not checked: it uses the imported 'gone': unknown constant" as-module
+   -> 4 true }T
+\ The second check that cannot begin; a file with an error of Lean's, which has none.
+: unpaired-module ( -- ) good-module  s" Q" nm 1 0 box listed+  1 ends-with ;
+T{ ' unpaired-module s" error: the modules of the final environment and their files do not pair"
+   as-module -> 4 true }T
+T{ ' errors-only s" not accepted: Lean reported errors" as-module -> 1 true }T
+T{ ' empty s" accepted: 0 declarations; refused: 0" as-module -> 0 true }T
+
+\ The main module's name, from the file's path below the current folder.
+: main-of ( c-addr u -- name ) el el-file 2! main-module ;
+T{ s" f.lean" main-of s" f" nm name-eq 0<> -> true }T
+T{ s" ./a/B.c/f.x.lean" main-of s" a" nm s" B.c" nm. s" f.x" nm. name-eq 0<> -> true }T
+T{ s" f" main-of s" f" nm name-eq 0<> -> true }T
+: absolute ( c-addr u -- c-addr' u' ) here-path -rot msg+ string-text ;
+T{ s" a/f.lean" absolute main-of s" a" nm s" f" nm. name-eq 0<> -> true }T
+: stdin? ( c-addr u -- flag ) main-of s" _stdin" nm name-eq 0<> ;
+T{ s" /elsewhere/f.lean" stdin? s" ../f.lean" stdin? s" a/./f.lean" stdin? s" a//f.lean" stdin?
+   -> true true true true }T
+T{ ' good status-of main @ s" f" nm name-eq 0<> -> 0 true }T
+\ A `module` file whose name would be _stdin: refused before anything is elaborated.
+: outside ( -- ) s" /elsewhere/f.lean" el el-file 2! ;
+T{ ' good fresh 1 header ! outside ' ran >string-execute 0 header !
+   s" from its package's folder" holds -> 4 true }T
+T{ ' good fresh outside ' ran >string-execute 2drop main @ s" _stdin" nm name-eq 0<>
+   -> 0 true }T
+
+\ The session stopped by another context's: 5, whatever was accepted; not checked again.
 : stopped-session ( -- )
   truth add context-new throw {: c :} c context-use
   0 box 0 0 s" z" type0 prop 1 def 0 box add-decl drop
   context-main context-use c context-free drop 0 ends ;
 T{ ' stopped-session s" the kernel's session stopped" says -> 5 true }T
+T{ ' stopped-session s" the kernel's session stopped" as-module -> 5 true }T
 
 \ ---- The command line: next-arg's arguments replaced.
 create args 8 cells allot
@@ -300,11 +479,29 @@ create args 8 cells allot
 T{ arguments{ s" a.lean" arg+ parsed-code el el-file 2@ s" a.lean" compare json? -> 0 0 false }T
 T{ arguments{ s" --json" arg+ s" --seeds" arg+ s" d" arg+ s" a.lean" arg+ parsed-code
    el el-seeds 2@ s" d" compare json? -> 0 0 true }T
+T{ arguments{ s" --compare" arg+ s" M.olean" arg+ s" a.lean" arg+ parsed-code compare?
+   el el-olean 2@ s" M.olean" compare -> 0 true 0 }T
+T{ arguments{ s" a.lean" arg+ s" --compare" arg+ parsed-code -> 4 }T
+T{ arguments{ s" a.lean" arg+ parsed-code compare? times? -> 0 false false }T
+T{ arguments{ s" --times" arg+ s" a.lean" arg+ parsed-code times? 0 to-times-off -> 0 true }T
+\ A file to compare with that is not there: before the seeds are loaded.
+T{ arguments{ s" --compare" arg+ s" none.olean" arg+ s" a.lean" arg+ ' elab-run
+   >string-execute s" there is no file none.olean" holds -> 104 true }T
+T{ arguments{ s" --compare" arg+ plain-olean arg+ s" a.lean" arg+ parsed-code
+   ' ?olean catch -> 0 0 }T
 T{ arguments{ s" --strict-axioms" arg+ s" a.lean" arg+ parsed-code cli-strict-axioms?
    -> 0 true }T
 T{ arguments{ s" a.lean" arg+ parsed-code cli-strict-axioms? -> 0 false }T
 T{ arguments{ parsed-code -> 4 }T
 T{ arguments{ s" --seeds" arg+ parsed-code -> 4 }T
+\ -D: the text in the same argument or the next, each given to Lean's options in order.
+: defines# ( -- n ) el el-defines @ ?dup if array-size else 0 then ;
+T{ arguments{ s" -D" arg+ s" a=1" arg+ s" -Db=2" arg+ s" a.lean" arg+ parsed-code defines#
+   -> 0 2 }T
+T{ options dup hd string-text s" b=2" compare swap tl hd string-text s" a=1" compare -> 0 0 }T
+T{ arguments{ s" a.lean" arg+ s" -D" arg+ parsed-code -> 4 }T
+: bad-option ( -- n ) [: ['] options catch stopped ;] >string-execute 2drop ;
+T{ arguments{ s" -Dbad" arg+ s" a.lean" arg+ parsed-code bad-option -> 0 4 }T
 T{ arguments{ s" --bad" arg+ s" a.lean" arg+ parsed-code -> 4 }T
 T{ arguments{ s" a.lean" arg+ s" b.lean" arg+ parsed-code -> 4 }T
 

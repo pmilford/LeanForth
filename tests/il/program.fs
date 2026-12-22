@@ -146,6 +146,11 @@ s" i1" 7 1 box e-num const 1 env1 constant e10
 T{ e10 s" i1" nm code-value-of -> 21 box }T
 s" i2" 4 1 box e-num const 1 env1 constant e10b
 T{ e10b s" i2" nm code-value-of -> 99 }T
+\ Also when the environment does not say that the constant is [init] (a file with a
+\ `module` header does not see the attribute on an import's constant).
+s" m1" 7 0 box e-num const 1 env1 constant e10c
+s" m1" 7 1 box e-num const 1 env1 constant e10d
+T{ 22 box e10c s" m1" nm init-value! e10d s" m1" nm code-value-of -> 22 box }T
 \ A function has no value to set.
 T{ 0 e9 s" Ri" nm ' init-value! catch nip nip nip caught-text string-text nip 0> -> true }T
 

@@ -63,6 +63,8 @@
 \ walk-new's record has no room for them); one call at a time in a context.
 \ The refusals are kept there too, for a report: refusals ( -- n ),
 \ refusal@ ( k -- a-addr ) a /refusal record, refusals-free ( -- ).
+\ An Environment that shows its imports without their hidden parts is refused, unless
+\ exported-view! ( flag -- ) said that the file is one with a `module` header.
 \ The kernel's environment is one a process, so a session of another
 \ context stops this one's (session.fs's ks-broken?).
 \ rules, block-rules and named-rules are tables laid down while loading, read
@@ -116,12 +118,14 @@ end-structure
   dup refusal-checked @ 0<> swap refusal-code @ exit-rejected = and ;
 lf-bridge-private set-current
 /kd context-record: kd
+1 cells context-record: exported-view   \ true: the file sees its imports without their
+                                        \ hidden parts (bridge/recheck.fs's pass 1)
 : refusal-free ( a-addr -- ) dup refusal-name held-go refusal-text held-go ;
 lf-bridge set-current
 : refusals ( -- n ) kd kd-refused slab-count ;
 : refusal@ ( k -- a-addr ) kd kd-refused slab-at ;
 : refusals-free ( -- )
-  refusals 0 ?do i refusal@ refusal-free loop kd kd-refused slab-free ;
+  ['] refusal-free kd kd-refused slab-free-each ;
 ' refusals-free context-teardown
 lf-bridge-private set-current
 100000000 constant default-fuel
@@ -250,11 +254,23 @@ texts-begin
   s" ', whose check ran out of memory" text,
 texts-end constant failures-how
 : failed-how ( outcome -- c-addr u ) failures-how texts-at ;
+: uses-import ( -- s )
+  s" it uses the imported '" msg-new cl-culprit ?dup 0= if 0 box then msg-name+ ;
+\ (Lean checks no imported constant over the view of a `module` file: a refusal there is a
+\ limit of LeanForth's, not the import's fault.)
+: exported-text ( -- s )
+  uses-import
+  s" ', which LeanForth cannot check without the hidden parts of the imports" msg+ ;
 : need-text ( -- s )
-  s" it uses the imported '" msg-new cl-culprit ?dup 0= if 0 box then msg-name+
+  uses-import
   cl-reason ?dup if swap s" ': " msg+ swap string-text msg+ exit then
   cl-outcome failed-how msg+ ;
-: need-code ( -- code ) cl-outcome outcome>code ;
+: need ( -- s code )
+  exported-view @ if exported-text exit-undecided
+  else need-text cl-outcome outcome>code then ;
+lf-bridge set-current
+: exported-view! ( flag -- ) exported-view ! ;
+lf-bridge-private set-current
 \ An imported constant that is unsafe or partial, which only a declaration of such a
 \ mode gets past the audit with: Lean's module files do not say how its group was given.
 \ One the declaration does not name itself is used by a safe constant of the import,
@@ -273,7 +289,7 @@ texts-end constant failures-how
   s" ', which is unsafe or partial: not supported yet" msg+ exit-undecided unchecked-exc ;
 : unmet ( left-out? -- exc | 0 )
   cl-ok? if drop 0 exit then
-  if left-out-exc else need-text need-code unchecked-exc then cl-again ;
+  if left-out-exc else need unchecked-exc then cl-again ;
 : needs-exc ( val kind -- exc | 0 )
   over val-type ks-need 2dup val-value ?dup if ks-need then left-out-need? unmet ;
 
@@ -625,7 +641,32 @@ texts-end constant exc-reasons
   dup decl-kind simple-kind? if simple exit then
   dup decl-kind kind-mutual = if decl-defs mutual exit then
   decl-kind kind-induct = if kd kd-decl @ block else kind-exc failed then ;
+\ ---- Which view of its imports an Environment shows: told by its header, that is by what
+\ was imported for it, not by the file's text.
+lf-bridge set-current
+\ Lean.EnvironmentHeader, or 0 for an object that is no Kernel.Environment.
+: kenv-header ( kenv -- header | 0 )
+  dup scalar? if drop 0 exit then  dup ctor-num-objs 6 = if 5 ctor-get else drop 0 then ;
+lf-bridge-private set-current
+7 cells 4 + constant is-module   \ EnvironmentHeader.isModule, after the trust level
+\ (importAllModules, field 5, is all of modules, field 3, when every import was read
+\ whole; Lean code that imports the parts itself can leave isModule false.)
+: parts-hidden? ( kenv -- flag )
+  kenv-header dup 0= if exit then
+  dup is-module ctor-get-uint8 0<>
+  over 5 ctor-get array-size rot 3 ctor-get array-size < or ;
+: hidden-exc ( -- exc )
+  s" its imports were read without their hidden parts, in a file without the header"
+  msg-new s"  `module`" msg+ exit-undecided unchecked-exc ;
+\ No slot made over a view whose header says so is ever reported. Every slot of the add
+\ path comes of entered, which refuses the view unless exported-view is on. Only pass 1
+\ of a file with a `module` header turns that on, and cli/elab.fs reports such a file
+\ when recheck.fs has closed pass 1's session, or not at all. (File code that reaches
+\ Lean's private parts can forge the header. A hidden theorem is then an axiom like one
+\ the file declares: what rests on it is reported NOT PROVED, by its name.)
 : entered ( decl -- r flag )
+  kd kd-kenv @ parts-hidden? exported-view @ 0= and
+  if drop hidden-exc failed exit then
   kd kd-kenv @ ks-enter dup ok? if drop added else nip unopened then ;
 : sessioned? ( decl -- flag )
   decl-kind dup simple-kind? over kind-induct = or swap kind-mutual = or ;
@@ -642,7 +683,7 @@ texts-end constant exc-reasons
   dup deep? 0= if throw then drop closure-stopped
   exit-limit kd kd-code ! kexc-deep failed ;
 : guarded ( kenv decl fuel cancel lean-checks? -- r flag )
-  kd kd-lean-checks !  ['] kadd catch ?dup if nip nip nip nip thrown then
+  kd kd-lean-checks !  [: ['] kadd during-own ;] catch ?dup if nip nip nip nip thrown then
   dup 0= if swap kept-refusal swap then ;
 : as-except ( r flag -- except ) if except-ok else except-error then ;
 \ The add on an Environment, by its kernel environment.

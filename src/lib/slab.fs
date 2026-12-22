@@ -78,7 +78,7 @@
 \ slab-clear slabs-clear slab-bytes slab-used-bytes slab-limit-max slab-offset
 \ slab-push slab-pop slab-2push slab-2pop slab-last slab-drop
 \ slab-keep slab-restore slab-forget slab-kept
-\ slab-underflow slab-all? slab-2all?
+\ slab-underflow slab-each slab-free-each slab-all? slab-2all?
 \ slab-generation /slab-mark slab-mark slab-mark-valid? slab-rollback, and
 \ the mark's fields slab-mark-slab slab-mark-epoch slab-mark-entry
 \ slab-mark-count (with the serial after it, a pair for 2@). State: none
@@ -348,6 +348,14 @@ lf-lib-private set-current
 : slab-drained ( slab xt step -- flag outcome )
   >r begin slab-more? while r@ execute ok-true? 0= if r> drop slab-stop exit then
   repeat r> drop 2drop true outcome-ok ;
+lf-lib set-current
+\ xt ( i*x a-addr -- j*x ) on the address of each unit, the first unit first; units that
+\ xt adds are not visited, and none may be removed.
+: slab-each ( i*x xt slab -- j*x )
+  {: xt slab :} slab slab-count 0 ?do i slab slab-at xt execute loop ;
+\ xt ( a-addr -- ) lets go what each unit holds; then the slab's own blocks go.
+: slab-free-each ( xt slab -- ) tuck slab-each slab-free ;
+lf-lib-private set-current
 \ A slab that is not live: no step run.
 : slab-dead ( slab xt -- false outcome ) 2drop false outcome-invalid ;
 

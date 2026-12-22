@@ -5,9 +5,8 @@
 # A file of cause "sorry" or "axiom" is accepted, marked NOT PROVED, with 0 as Lean, and runs again with
 # --strict-axioms, which must give 6.
 # "says TEXT" asks for a line of LeanForth's report that starts so.
-# "one-task N": plain `lean` ends the file with N, and `lean -DElab.async=false` with 0, as LeanForth,
-# which elaborates in one task. Once LeanForth runs with Elab.async on, as Lean does by default, it must
-# end with N, and this line fails as stale.
+# "lean N" gives pinned Lean's status of the file when it is not 0. "options -DNAME=VALUE ..." runs both with
+# these options. "same-output": what LeanForth prints before its report is what Lean prints.
 # "import MODULE" names a module of BadModules.lean, whose constants no kernel checked.
 === term
 theorem two_add (n : Nat) : 2 + n = n + 2 := Nat.add_comm 2 n
@@ -266,8 +265,9 @@ mutual
 def ev : Nat → Bool | 0 => true | n + 1 => od n
 def od : Nat → Bool | 0 => false | n + 1 => ev n
 end
-=== module-header
-status 2 module header
+=== module-header-elsewhere
+status 4 a module file outside its package's folder
+says error: run a file with a `module` header from its package's folder
 module
 theorem t : 1 = 1 := rfl
 === namespace-examples
@@ -301,13 +301,13 @@ status 0 sorry
 says T.eq_1: accepted; NOT PROVED: depends on sorryAx;
 theorem T.eq_1 : 1 = 2 := sorry
 === first-wrong
-says t._proof_1: wrong as written: 
+says t._proof_1_1: wrong as written: 
 says t: accepted; axioms: none;
 says accepted: 1 declarations; refused: 0; wrong attempts Lean went on without: 1
 theorem t : 1 = 1 := by first | exact absurd rfl (by decide +kernel : ¬ 2 = 2) | rfl
 === error-expected
 status 0 sorry
-says w._proof_1: wrong as written: 
+says w._proof_1_1: wrong as written: 
 says w: accepted; NOT PROVED: depends on sorryAx;
 #guard_msgs (drop error) in
 theorem w : 1 = 2 := by decide +kernel
@@ -317,7 +317,7 @@ set_option debug.skipKernelTC true in
 def y : Nat := 3
 === skip-check-wrong
 status 1 no kernel check asked for
-says w._proof_1: rejected: 
+says w._proof_1_1: rejected: 
 set_option debug.skipKernelTC true in
 theorem w : 1 = 2 := by decide +kernel
 === recursion-dropped
@@ -464,13 +464,89 @@ status 2 imported unsafe constant
 says c: not supported yet by LeanForth: 
 unsafe def c : Nat := unsafeCast (3 : Nat)
 === refusal-caught
-status 0 axiom
-one-task 1
-says t: wrong as written: 
-says t: accepted; NOT PROVED: depends on t;
-says u: accepted; axioms: none;
+lean 1
+status 1 error
+says t: rejected: declaration type mismatch
+says not accepted: Lean reported errors
 import Lean.AddDecl
 #eval show Lean.CoreM Unit from do
   try Lean.addDecl (.thmDecl { name := `t, levelParams := [], type := .const `False [], value := .const `True.intro [] })
   catch _ => return
 theorem u : 1 = 1 := rfl
+=== refusal-in-task
+lean 1
+status 1 error
+says not accepted: Lean reported errors
+import Lean.Elab.Tactic
+theorem before : 1 = 1 := rfl
+theorem wrong : 1 = 2 := by run_tac do (← Lean.Elab.Tactic.getMainGoal).assign (.const ``True.intro [])
+theorem after : 2 = 2 := rfl
+#check after
+=== message-order
+lean 1
+status 1 error
+same-output
+theorem a : 1 = 1 := by have h : 2 = 2 := rfl; rfl
+theorem b : 1 = 2 := by omega
+#check a
+theorem c (p : Prop) (h : p) : p := by first | contradiction | exact h
+theorem d : 3 = 3 := sorry
+#eval 1 + 1
+theorem e : 4 = 5 := by decide
+#print axioms d
+=== one-task-in
+same-output
+says t: accepted; axioms: none;
+says u: accepted; axioms: propext;
+set_option Elab.async false in
+theorem t : 1 + 1 = 2 := by decide
+theorem u (n : Nat) : n + 0 = n := by simp
+#check t
+=== task-streams
+same-output
+#eval show IO Unit from do
+  let t ← IO.asTask (IO.println "from the task")
+  IO.println "before"
+  let _ ← IO.wait t
+  IO.println "after"
+theorem t : 1 = 1 := rfl
+=== task-deadlock
+status 2 deadlock
+says error: not supported yet by LeanForth: a task waits for what only a task waiting below
+#eval show IO Unit from do
+  let p : IO.Promise Nat ← IO.Promise.new
+  let q : IO.Promise Nat ← IO.Promise.new
+  let b ← IO.asTask do return (← IO.wait p.result?)
+  let _ ← IO.asTask (q.resolve 1)
+  let _ ← IO.wait q.result?
+  p.resolve 2
+  let _ ← IO.wait b
+theorem t : 1 = 1 := rfl
+=== option-implicit
+lean 1
+status 1 error
+options -DautoImplicit=false
+same-output
+def t (h : p) : p := h
+=== option-depth
+options -DmaxSynthPendingDepth=3 -Dpp.unicode.fun=true -DautoImplicit=true
+same-output
+import Lean.Elab.Command
+def t (h : p) : p := h
+#print t
+run_cmd Lean.logInfo m!"{(← Lean.getOptions).get? `maxSynthPendingDepth (α := Nat)}"
+=== option-weak
+options -Dweak.no.such.option=1 -Dweak.autoImplicit=true
+same-output
+def t (h : p) : p := h
+=== option-unknown
+lean 1
+status 1 error
+options -Dno.such.option=1
+same-output
+theorem t : 1 = 1 := rfl
+=== option-value
+lean 1
+status 4 command-line
+options -DautoImplicit=3
+theorem t : 1 = 1 := rfl

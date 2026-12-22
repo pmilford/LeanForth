@@ -391,6 +391,7 @@ test-lib:
 	$(RUN) $(GFORTH) tests/lib/ucell.fs
 	$(RUN) $(GFORTH) tests/lib/memo.fs
 	$(RUN) $(GFORTH) tests/lib/fifo.fs
+	$(RUN) $(GFORTH) tests/lib/stopwatch.fs
 	$(RUN) $(GFORTH) tests/lib/pqueue.fs
 	$(RUN) $(GFORTH) tests/lib/decimal.fs
 	$(RUN) $(GFORTH) tests/lib/fields.fs
@@ -857,6 +858,13 @@ test-kernel-calls-unit:
 	$(RUN) python3 tests/scripts/test_kernel_calls.py
 .PHONY: test-kernel-calls test-kernel-calls-unit
 test: test-kernel-calls-unit
+
+# The survey of Mathlib's source files through elab (scripts/mathlib-survey.py, a developer's
+# tool): its sample, verdicts, limits and report over a fake elab, without Lean, Gforth or Mathlib.
+test-mathlib-survey-unit:
+	$(RUN) python3 tests/scripts/test_mathlib_survey.py
+.PHONY: test-mathlib-survey-unit
+test: test-mathlib-survey-unit
 test-differential: test-kernel-calls
 
 # Program track, phase 2 (docs/programming/PROGRAM_IR.md and PROGRAM_RECEIPTS.md):
@@ -1231,6 +1239,8 @@ test-bridge:
 	$(RUN) $(GFORTH) -d 16M tests/bridge/deep.fs
 	$(RUN) $(GFORTH) tests/bridge/session.fs
 	$(RUN) $(GFORTH) tests/bridge/add-decl.fs
+	$(RUN) $(GFORTH) tests/bridge/recheck.fs
+	$(RUN) $(GFORTH) tests/bridge/compare.fs
 	$(RUN) $(GFORTH) tests/bridge/lctx.fs
 	$(RUN) $(GFORTH) tests/bridge/inductive.fs
 	$(RUN) $(GFORTH) tests/bridge/cases-on.fs
@@ -1267,9 +1277,15 @@ test-cli-elab:
 test-elab:
 	@if [ -z "$(SEED)" ]; then echo "test-elab: skipped: no SEED=DIR, the folder of init.seed, std.seed and lean.seed (docs/development/SEED.md)"; \
 	else $(RUN) python3 tests/elab/elab_corpus.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH); fi
-.PHONY: test-cli-elab test-elab
+# Files with a `module` header, over modules compiled here and altered ones (tests/elab/modules.txt);
+# --compare through bin/leanforth, beside module files of pinned Lean and altered ones.
+test-elab-modules:
+	@if [ -z "$(SEED)" ]; then echo "test-elab-modules: skipped: no SEED=DIR (see test-elab)"; \
+	else $(RUN) python3 tests/elab/elab_modules.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) && \
+	  $(RUN) python3 tests/elab/elab_compare.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH); fi
+.PHONY: test-cli-elab test-elab test-elab-modules
 test: test-cli-elab
-test-differential: test-elab
+test-differential: test-elab test-elab-modules
 .PHONY: test-module-export test-cli-olean test-olean
 test: test-module-export test-cli-olean test-olean
 test: test-bridge test-bridge-e2e

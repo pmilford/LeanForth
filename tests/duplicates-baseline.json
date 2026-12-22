@@ -1175,7 +1175,7 @@
   "copies": 9,
   "kind": "shape",
   "members": [
-   "src/bridge/module-export.fs:data?",
+   "src/bridge/module-parts.fs:data?",
    "src/core/terms.fs:lf-tin-may?",
    "src/front/mvars.fs:mv-value-of",
    "src/front/mvars.fs:mvl-open?",

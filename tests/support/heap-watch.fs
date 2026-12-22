@@ -20,6 +20,10 @@
 \ record where a freed one was cannot rely on the host's allocator, whose
 \ reuse depends on the heap's layout (it did not reuse it under coverage
 \ at some checkout paths, 2026-12-02).
+\ A block used after it was let go: heap-spoil ( addr u -- ) makes the next FREE of addr, a
+\ block of u bytes, overwrite its cells and keep it from the host, and heap-spoiled ( -- n )
+\ says how many of them were written since (-1: it was not freed) and gives the block to
+\ the host. A cell holds 7, to the runtime a scalar, or the header of an object with 7 users.
 \ A refusal sweep for code that THROWs when the heap refuses:
 \ heap-throw-sweep ( xt check code -- fulls bad ) runs xt ( -- x ) with the
 \ k-th allocation refused, for k = 1, 2, ... until a run makes fewer than
@@ -57,17 +61,30 @@ variable heap-again                \ the kept block the next ALLOCATE gives; 0 n
 : heap-fits? ( u -- flag ) heap-kept-size @ = heap-again @ 0<> and ;
 : heap-given ( u -- u addr true | u false )
   dup heap-fits? if heap-again @ 0 heap-again ! true else false then ;
+7 constant heap-gone               \ what a spoilt cell holds
+2variable heap-spoil-block         \ the block whose FREE spoils it; 0 0 none
+variable heap-spoilt               \ true: it was freed
+: heap-spoil ( addr u -- ) heap-spoil-block 2! false heap-spoilt ! ;
+0 0 heap-spoil
+: heap-spoil-cells ( -- end start ) heap-spoil-block 2@ 1 cells / cells over + swap ;
+: heap-spoils? ( addr -- flag )
+  heap-spoil-block 2@ drop <> heap-spoilt @ or if false exit then
+  heap-spoil-cells ?do heap-gone i ! 1 cells +loop  true dup heap-spoilt ! ;
 wordlist constant heap-watch
 get-current heap-watch set-current
 : allocate ( u -- addr ior )
   heap-refused? if drop 0 -59 exit then heap-given if nip 0 exit then
   allocate dup 0= if 1 live-blocks +! then ;
 : free ( addr -- ior )
-  heap-watch-free dup last-freed ! dup heap-keeps? if drop 0 exit then
+  heap-watch-free dup last-freed ! dup heap-keeps? over heap-spoils? or if drop 0 exit then
   free dup 0= if -1 live-blocks +! then ;
 : resize ( addr u -- addr' ior ) heap-refused? if drop -59 exit then resize ;
 set-current
 get-order heap-watch swap 1+ set-order
+: heap-spoiled ( -- n )
+  heap-spoilt @ 0= if -1 exit then
+  0 heap-spoil-cells ?do i @ heap-gone <> if 1+ then 1 cells +loop
+  heap-spoil-block 2@ drop free throw  0 0 heap-spoil ;
 variable sweep-full#  variable sweep-bad#  variable sweep-check
 \ One run's CATCH results counted: a THROW of code full; a wrong answer or another THROW bad.
 : sweep-counted ( x 0 code | thrown code -- )

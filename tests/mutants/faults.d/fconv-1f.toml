@@ -125,8 +125,8 @@ reason = "converter 1f (M3): dotted-last gives the rest after the first dot, not
 [[fault]]
 id = "dotted-rest-keeps-dot"
 file = "src/lib/bytes.fs"
-old = ''': dotted-rest ( addr u -- addr' u' ) [char] . byte-scan dup if 1 /string then ;'''
-new = ''': dotted-rest ( addr u -- addr' u' ) [char] . byte-scan ;'''
+old = ''': after-char ( addr u char -- addr' u' ) byte-scan dup if 1 /string then ;'''
+new = ''': after-char ( addr u char -- addr' u' ) byte-scan ;'''
 test = "$GFORTH tests/lib/bytes.fs"
 reason = "converter 1f (M3): dotted-rest keeps the dot before the rest"
 

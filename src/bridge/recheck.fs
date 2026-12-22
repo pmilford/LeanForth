@@ -1,0 +1,417 @@
+\ The second check of a file with a `module` header (translation route slice K3;
+\ docs/development/BRIDGE.md, "A file with a module header"). Lean gives such a file its
+\ imports without their proofs and hidden bodies: a theorem looks like an axiom. While the
+\ file is elaborated the kernel checks over that view (bridge/add-decl.fs: pass 1), for
+\ Lean's code only. When it is done, this module closes that session and has every
+\ declaration of the finished file checked once more in a fresh one, over the real
+\ constants of the imports (pass 2). Only pass 2's slots are verdicts, and no slot of
+\ pass 1 lives on. On the trust boundary in one point: which constant a name means.
+\
+\ A name, by who owns it.
+\   - In a declaration of the file: a constant of the file when the slot of pass 1 rested
+\     on that very object (then its slot of pass 2, which must be accepted); a constant
+\     that Lean code put into the file's map without the kernel is refused; any other name
+\     is an import's. It must mean what it meant in pass 1: the final Environment has the
+\     very object that the Environment of that moment had. (File code can add a
+\     constant, or take another Environment, for one declaration, and go back.)
+\   - In an import's constant, always an import's: never the file's.
+\   - An import's constant that the file sees is the one in the private part of exactly
+\     the module that Lean's environment names (const2ModIdx). It must be what the file
+\     saw: the same object, or a theorem or a hidden body shown as an axiom, of equal type
+\     and universe parameters; else the parts differ, and it is refused as malformed.
+\   - One that the file does not see is found by its name in all the private parts: those
+\     Lean has read, then, when it is in none of them, those of every module they import
+\     that Lean left out, read once.
+\ Two constants of one name: two equal theorems (module-parts.fs's same-theorem?) are one.
+\ When the file has one that an import it does not see has too, the file's is checked
+\ apart from the import's and what rests on it, and the import's stands for the name in
+\ the rest of the file. Any other two are refused as not supported, both modules named.
+\ An unsafe or partial declaration of the file is checked in Lean's relaxed mode in both
+\ passes and never accepted; no import that is one gets a slot.
+\
+\ Words (lf-bridge):
+\   exported-pass ( flag -- )  true: pass 1 begins, for a file with a `module` header:
+\       a refusal of an import is LeanForth's limit (exported-view!), and a constant that
+\       only an import's body names is an axiom. False: another file, or pass 1 is over.
+\   recheck ( env kenv -- outcome )  pass 2 for the final Environment env and its
+\       Kernel.Environment kenv (borrowed until recheck-free): each declaration of the
+\       file that kenv holds and each `example`, in the order pass 1 accepted them, a
+\       block whole, with what an example rests on. Not ok when it could not begin:
+\       recheck-why ( -- s | 0 ) says why. Each refusal is one of add-decl.fs's
+\       (refusal@), never as one of Lean's; the slots are the session's (ks-each).
+\   recheck-refused? ( cinfo -- flag )  pass 2 refused this constant of the file
+\   recheck-hidden# ( -- n )  the constants of the imports checked, hidden from the file
+\   recheck-free ( -- )  the session closed, then all that the check holds let go
+\   example? ( name -- flag )  the name of an `example`: _example, in a namespace after it
+\
+\ Example (cli/elab.fs):  env kenv recheck ok? if ... then
+\
+\ State: one context record, rv, module-parts.fs's index and the session's; one check at a
+\ time in a context.
+
+base @ decimal
+require ../lib/slab.fs
+require ../lib/find.fs
+require ./module-parts.fs
+require ./add-decl.fs
+
+bridge-open
+import: module-index Lean.Environment.getModuleIdxFor?
+import: module-file Lean.findOLean
+import: error-text IO.Error.toString
+lf-bridge-private set-current
+\ A unit: the ConstantInfos of one step of pass 1.
+begin-structure /unit
+  field: unit-cinfos        \ a Lean Array (owned): one, or a block's in their order
+  field: unit-uses          \ the numbers of the units it names, a List of them, boxed
+  field: unit-mutual        \ true: a mutual declaration's definitions
+  field: unit-wanted        \ true: it is checked again
+  field: unit-outcome       \ -1 not checked yet, ok, or how it was refused
+  field: unit-twin          \ 0, or an import has its name too: twin-stands, twin-other
+end-structure
+1 constant twin-stands     \ an equal theorem, which stands for the name in the file
+2 constant twin-other      \ another constant: not supported
+begin-structure /rv
+  field: rv-env  field: rv-kenv   \ the final environments (borrowed)
+  /slab +field rv-units
+  /memo +field rv-homes     \ a ConstantInfo of the file -> its unit's number
+  /memo +field rv-real      \ an import's name -> its real ConstantInfo
+  /memo +field rv-clashes   \ a name of two modules' -> the second module's number, boxed
+  field: rv-clashed         \ how many names rv-clashes has
+  field: rv-hidden          \ the constants found that the file cannot see, an Array
+  field: rv-now             \ the number of the unit being checked
+  field: rv-rest            \ true: the modules Lean left out were read
+  field: rv-unread          \ why one of them could not be, a String, or 0
+  field: rv-why             \ why the check could not begin, a String, or 0
+  /slab +field rv-reached   \ by unit: true when the unit being checked rests on it
+  /slab +field rv-over      \ by slot: true when it rests on the twin of the unit
+end-structure
+/rv context-record: rv
+/memo context-record: meant \ a name that a declaration of the file uses -> the constant
+                            \ that pass 1's Environment had; for two of them, a scalar
+: units# ( -- n ) rv rv-units slab-count ;
+: unit@ ( k -- a-addr ) rv rv-units slab-at ;
+: now ( -- a-addr ) rv rv-now @ unit@ ;
+: unit-free ( a-addr -- ) dup unit-cinfos held-go unit-uses held-go ;
+: units-free ( -- ) ['] unit-free rv rv-units slab-free-each ;
+: stores-free ( -- )
+  units-free  rv rv-homes memo-free  rv rv-real nmap-free  rv rv-clashes nmap-free
+  rv rv-reached slab-free  rv rv-over slab-free ;
+: pass-free ( -- )   \ all but what the names meant in pass 1, and the modules read
+  0 0 0 ks-over!  stores-free  rv rv-hidden held-go
+  rv rv-unread held-go  rv rv-why held-go  rv /rv erase ;
+lf-bridge set-current
+\ (The modules' memory last: the session counts down the constants it holds as it closes.)
+: recheck-free ( -- ) ks-close pass-free meant nmap-free mp-free ;
+' recheck-free context-teardown
+: recheck-why ( -- s | 0 ) rv rv-why @ ;
+
+\ ---- Names.
+: last-part? ( name c-addr u -- flag ) {: name a u :}
+  name scalar? if false exit then
+  name name-str? if name name-last string-text a u compare 0= else false then ;
+: example? ( name -- flag ) s" _example" last-part? ;
+lf-bridge-private set-current
+: first-part ( name -- name' )
+  begin dup scalar? if exit then dup name-pre dup scalar? 0= while nip repeat drop ;
+: private? ( name -- flag ) first-part s" _private" last-part? ;
+\ The module of an import's constant that Lean's environment names, or -1.
+: home ( name -- number | -1 )
+  rv rv-env @ swap module-index option-held ?dup if unbox else -1 then ;
+\ The constant the file sees under a name, its own or an import's.
+: seen ( name -- cinfo | 0 )
+  counted rv rv-kenv @ counted swap environment-find option-held ;
+
+\ ---- Refusals of a name (closure.fs's; the closure names the constant).
+: malformed-parts ( s -- 0 ) s" ; rebuild the module" msg+ invalid 0 ;
+: with-module ( s number -- s' ) mp-name@ msg-name+ ;
+: parts-differ ( name number -- 0 )
+  >r s" the exported and the private part of " about s"  (module " msg+
+  r> with-module s" ) differ" msg+ malformed-parts ;
+: part-missing ( name number -- 0 )
+  >r s" the private part of its module " msg-new r> with-module s"  lacks " msg+
+  swap msg-name+ malformed-parts ;
+: two-of ( name -- s ) s" two constants named " about s" , in " msg+ ;
+: clashing ( name -- 0 )
+  dup two-of over mp-home with-module s"  and " msg+
+  swap rv rv-clashes nmap@ drop unbox with-module outcome-unsupported cl-refuse 0 ;
+: clash! ( name number -- ) box swap rv rv-clashes nmap!  1 rv rv-clashed +! ;
+
+\ ---- An import's constant, by its name.
+\ What the file saw of it is the real one: the same object, or of the same type a
+\ theorem's twin or a hidden body.
+: axiom? ( cinfo -- flag ) cinfo-kind kind-axiom = ;
+: agrees? ( seen real -- flag )
+  2dup = if 2drop true exit then
+  over axiom? >r 2dup theorems? r> or 0= if 2drop false exit then
+  ['] cinfo-val 2each same-type? ;
+: seen-one ( name number -- cinfo | 0 ) {: n m :}
+  n m mp-find-in 0= if n m part-missing exit then
+  n seen over agrees? if exit then drop n m parts-differ ;
+: hidden+ ( cinfo -- cinfo ) dup counted rv rv-hidden held+ ;
+: rest-read ( -- )   \ once
+  rv rv-rest @ if exit then true rv rv-rest !  mp-rest mp-index
+  cl-ok? 0= if cl-reason ?dup if counted rv rv-unread ! then then ;
+\ In no module: when one could not be read, that is why.
+: nowhere ( -- 0 ) rv rv-unread @ ?dup if counted invalid then 0 ;
+: hidden-one ( name -- cinfo | 0 )
+  dup mp-find if nip hidden+ exit then
+  rest-read mp-find if hidden+ else nowhere then ;
+: sees? ( name number -- flag ) 0< if drop false else seen 0<> then ;
+: found-real ( name -- cinfo | 0 )
+  dup home {: n m :} n m sees? if n m seen-one else n hidden-one then ;
+\ (hidden-one may read the module of a second constant of the name: asked last.)
+: real-new ( name -- cinfo | 0 )
+  dup found-real over rv rv-clashes nmap@ if 2drop clashing exit then
+  dup if tuck counted swap rv rv-real nmap! else nip then ;
+\ (A name found before the left-out modules were read may be one of two only since then:
+\ reopened lets all of them go.)
+: real ( name -- cinfo | 0 ) dup rv rv-real nmap@ if nip else real-new then ;
+
+\ ---- The modules Lean has read, paired with its regions by their order: the parts of
+\ each module that has data (Environment.lean 2372), three for a `module`, else one.
+: header ( -- header ) rv rv-kenv @ kenv-header ;
+: regions ( -- a ) header 2 ctor-get ;
+: modules ( -- a ) header 3 ctor-get ;
+: module-datas ( -- a ) header 6 ctor-get ;
+: root-at ( k -- md | 0 )
+  regions array-size over u> if regions swap array-uget-borrowed 1 ctor-get
+    dup md-shaped? if exit then then drop 0 ;
+: has-data? ( module -- flag ) 1 cells 1+ ctor-get-uint8 0<> ;
+: module-name ( module -- name ) 0 ctor-get 0 ctor-get ;
+\ The private part of a module whose main part is region r, and the region after its
+\ parts; 0 when Lean's own data of the module are of neither.
+: last-part ( r data -- r' md | 0 ) {: r data :}
+  r root-at dup 0= if exit then {: main :}
+  main module? if r 2 + else r then dup root-at {: md :}
+  data main = data md = or md 0<> and if 1+ md else drop 0 then ;
+: pair ( r k -- r' true | false ) {: k :}
+  modules k array-uget-borrowed dup has-data? 0= if drop 0 0 mp-known true exit then
+  swap module-datas k array-uget-borrowed last-part
+  dup if rot module-name swap mp-known true else nip then ;
+: paired ( -- outcome )
+  header 0= if outcome-invalid exit then
+  0 modules array-size 0 ?do i pair 0= if unloop outcome-invalid exit then loop
+  drop outcome-ok ;
+
+\ ---- An import's file, when Lean left the module out.
+: file-of ( mod -- s | 0 )
+  counted 0 box module-file dup io-result-is-ok if io-result-take-value exit then
+  io-result-get-error counted error-text invalid 0 ;
+
+\ ---- Pass 1: a body that the file sees may use a constant it does not see. Lean's kernel
+\ never asks for that one; LeanForth's checks the body, so it gets it as an axiom, as the
+\ file sees every hidden proof. The one kind of proof that the file does see, a private
+\ theorem's (backward.privateInPublic), may need a hidden body: that theorem is an axiom
+\ here too.
+: index-filled ( -- )
+  ['] file-of ['] 2drop ['] clash! mp-start
+  paired ok? if mp-index else
+    s" the modules of the final environment and their files do not pair" msg-new invalid
+  then ;
+: parts-ready ( -- )   \ once: the parts of the Environment being added to
+  rv rv-hidden @ if exit then
+  mk-empty-array rv rv-hidden !  ks ks-kenv @ rv rv-kenv !  index-filled ;
+: as-axiom ( cinfo -- cinfo' )
+  cinfo-val val-cval counted axiom-new dup kind-axiom cinfo-new swap dec ;
+: shown-axiom ( name cinfo -- cinfo' ) as-axiom tuck swap rv rv-real nmap! ;
+: shown-hidden ( name -- cinfo | 0 )
+  parts-ready dup hidden-one dup if shown-axiom else nip then ;
+\ (A theorem of the file itself is known: it was checked as it was added.)
+: private-proof? ( name cinfo -- flag )
+  dup thm? swap cl-known? 0= and if private? else drop false then ;
+: shown-seen ( name cinfo -- cinfo' )
+  2dup private-proof? if shown-axiom else nip then ;
+: shown-finds ( name -- cinfo | 0 )
+  dup rv rv-real nmap@ if nip exit then
+  dup kenv-finds ?dup if shown-seen else shown-hidden then ;
+\ What each name of a declaration of the file means, noted while it is checked.
+: met+ ( cinfo name -- ) {: c n :}
+  n meant nmap@ if c = if exit then 1 box else c counted then n meant nmap! ;
+: met-mine? ( name -- flag )
+  dup listed-own? if drop true exit then
+  dup kenv-finds ?dup if swap met+ else drop then false ;
+lf-bridge set-current
+: exported-pass ( flag -- )
+  dup exported-view!
+  if ['] shown-finds 0 ['] met-mine? else 0 0 0 then ks-over! ;
+lf-bridge-private set-current
+
+\ ---- The names of the unit being checked that are the file's own.
+: has-name? ( name unit -- flag ) unit-cinfos @ ['] named-one array-first nip 0<> ;
+: used-one ( name box -- name unit | name 0 )
+  unbox unit@ 2dup has-name? 0= if drop 0 then ;
+: own-unit ( name -- unit | 0 )
+  dup now has-name? if drop now exit then
+  now unit-uses @ ['] used-one list-first nip ;
+: refused? ( unit -- flag ) unit-outcome @ dup -1 <> swap ok? 0= and ;
+: uses-refused ( name unit -- )
+  >r s" it uses " about s" , which was refused" msg+ r> unit-outcome @ cl-refuse ;
+\ (A twin's name is passed on to the imports, where its constant is.)
+: own-passed ( name unit -- flag )
+  dup unit-twin @ twin-stands = if 2drop false exit then
+  dup refused? if uses-refused else 2drop then true ;
+: smuggled ( name -- )
+  s" it uses " about s" , which Lean code put into the environment without the kernel"
+  msg+ outcome-unsupported cl-refuse ;
+: other-meant ( name -- )
+  s" it uses " about s" , which was another constant when it was elaborated" msg+
+  outcome-unsupported cl-refuse ;
+\ (Every name asked for here was met in pass 1: one that was not is refused.)
+: as-met? ( name -- flag ) dup meant nmap@ if swap seen = else drop false then ;
+: mine? ( name -- flag )
+  dup own-unit ?dup if own-passed exit then
+  dup home 0< over seen 0<> and if smuggled true exit then
+  dup as-met? if drop false else other-meant true then ;
+
+\ ---- The units, from the slots of pass 1: a step's ConstantInfos, the units they use.
+: number-of ( cinfo -- k | -1 ) 0 rv rv-homes memo@ 0= if -1 then ;
+\ Whether slot d is a definition of a mutual declaration (ADR 0023 R9).
+: mutual? ( d -- flag )
+  lf-input-decl lf-idecl-group ?dup if lf-grp-mutual lf-more-field 0<> else false then ;
+: unit-new ( mutual? -- )
+  rv rv-units slab-claim-one ?room {: u :}
+  u unit-mutual !  mk-empty-array u unit-cinfos !  0 box u unit-uses !
+  false u unit-wanted !  -1 u unit-outcome !  0 u unit-twin ! ;
+: newest ( -- unit ) units# 1- unit@ ;
+: uses? ( k -- flag )
+  box newest unit-uses @ [: ( x y -- x flag ) over = ;] list-first nip 0<> ;
+: use+ ( k -- )
+  dup units# 1- = over uses? or if drop exit then
+  box newest unit-uses dup >r @ list-cons r> ! ;
+: slot-use ( d -- )
+  ks-owner ?dup if number-of dup 0< if drop else use+ then then ;
+: unit+ ( d cinfo -- )
+  over lf-env-first-of 2 pick = if over mutual? unit-new then
+  dup counted newest unit-cinfos held+
+  units# 1- swap 0 rv rv-homes memo! ?room  ['] slot-use ks-deps ;
+
+\ Wanted: the units the final environment holds, the examples, and what those use.
+: kept? ( unit -- flag )
+  unit-cinfos @ 0 array-uget-borrowed
+  rv rv-kenv @ over ks-finds? swap info-name example? or ;
+: want ( box -- ) true swap unbox unit@ unit-wanted ! ;
+: want-uses ( unit -- )
+  dup kept? if true over unit-wanted ! then
+  dup unit-wanted @ if unit-uses @ ['] want list-each else drop then ;
+: units-made ( -- )
+  /unit dup slab-limit-max rv rv-units slab-init ?room
+  1 1 rv rv-homes memo-init ?room
+  lf-env-view drop ['] unit+ ks-each
+  units# 0 ?do units# 1- i - unit@ want-uses loop ;
+
+\ ---- The twins: a name of the file's that an import it cannot see has too.
+: twin-of ( cinfo -- u )
+  dup info-name mp-find 0= if drop 0 exit then
+  same-theorem? if twin-stands else twin-other then ;
+: twin! ( unit -- )
+  0 over unit-cinfos @ [: ( u cinfo -- u' ) twin-of max ;] array-each swap unit-twin ! ;
+: twins-found ( -- ) ['] twin! rv rv-units slab-each ;
+
+\ ---- The imports' constants the units need, all of them before the first unit is
+\ checked: the modules Lean left out are then read, and every twin found.
+: term-needs ( cinfo -- )
+  dup cinfo-kind info-rec = if drop exit then
+  dup cinfo-val dup val-type ks-need swap cinfo-kind val-value ?dup if ks-need then ;
+: now! ( k -- ) rv rv-now ! ;
+: now-needs ( -- ) now unit-cinfos @ ['] term-needs array-each ;
+: library-needs ( -- )
+  units# 0 ?do i unit@ unit-wanted @ if i now! now-needs cl-again then loop ;
+\ What was checked before a name proved to be two constants' may rest on the wrong one: a
+\ session of its own for what comes after.
+: session-opened ( -- outcome ) rv rv-kenv @ ks-enter ;
+: reopened ( -- outcome )
+  ks-close  rv rv-real nmap-free
+  rv rv-hidden held-go mk-empty-array rv rv-hidden !  session-opened ;
+: needs-met ( -- flag )   \ true: the modules Lean left out were read for them
+  rv rv-rest @ twins-found library-needs rv rv-rest @ <> ;
+: imports-checked ( -- outcome )
+  rv rv-clashed @ needs-met 0= if drop outcome-ok exit then
+  rv rv-clashed @ <> if reopened else outcome-ok then
+  dup ok? if needs-met drop then ;
+
+\ ---- The slots a unit is checked over: every library slot, and those of the units it
+\ rests on (one still without an owner is the unit's own). For a unit with a twin, the
+\ library slots that do not rest on the twin.
+: cells-zeroed ( n slab -- )
+  dup slab-free 1 cells dup slab-limit-max 2 pick slab-init ?room slab-zeroed ?room ;
+: reached ( k -- a-addr ) rv rv-reached slab-at ;
+: reach-uses ( k -- )
+  unit@ unit-uses @ [: ( box -- ) true swap unbox reached ! ;] list-each ;
+: stands? ( unit -- flag ) unit-twin @ twin-stands = ;
+: reach-from ( k -- )
+  dup reached @ 0= if drop exit then
+  dup unit@ stands? if false swap reached ! else reach-uses then ;
+: reach-now ( -- )
+  units# rv rv-reached cells-zeroed  rv rv-now @ dup reach-uses
+  0 swap ?do i reach-from -1 +loop ;
+: over-twin ( d -- a-addr ) rv rv-over slab-at ;
+: rests-over? ( d -- flag )
+  false swap [: ( flag d -- flag' ) over-twin @ or ;] ks-deps ;
+: mark-over ( cinfo -- ) {: twin :}
+  lf-input-count rv rv-over cells-zeroed
+  lf-input-count 0 ?do i ks-owner twin = i rests-over? or i over-twin ! loop ;
+: unit-reached? ( cinfo -- flag ) number-of dup 0< if drop false else reached @ then ;
+: visible-now? ( d -- flag )
+  dup ks-library? if now stands? if over-twin @ 0= else drop true then exit then
+  ks-owner unit-reached? ;
+
+\ ---- A unit's check.
+: now-cinfo ( -- cinfo ) now unit-cinfos @ 0 array-uget-borrowed ;
+: now-name ( -- name ) now-cinfo info-name ;
+\ Refused, for the reason s (consumed): never a refusal of Lean's.
+: refuse-now ( s outcome -- )
+  dup now unit-outcome !  refusal+ {: r :}
+  outcome>code r refusal-code !  r refusal-text !  false r refusal-checked !
+  now-name counted r refusal-name ! ;
+: twin-text ( -- s )
+  now-name dup two-of s" this file and in " msg+ swap mp-home with-module ;
+: needs-text ( -- s ) cl-culprit if need-text else cl-reason counted then ;
+: kernel-text ( outcome -- s )
+  >r s" LeanForth's kernel refused it over the real constants of its imports (" msg-new
+  r> ks-code ?dup if nip lf-diag-name else outcome-text then msg+ s" )" msg+ ;
+: run-now ( -- outcome )
+  now unit-cinfos @ default-fuel now unit-mutual @ if ks-run-mutual else ks-run then ;
+\ The kernel's flags of an inductive block must be Lean's (add-decl.fs's built).
+: block-warned? ( -- flag )
+  now-cinfo cinfo-kind info-induct = if ks-warned? else false then ;
+\ (One that passed Lean's relaxed check, ADR 0023, stays in the file as it did in pass 1:
+\ its slot says that it is relaxed, and the kernel lets no safe declaration use it.)
+: kernel-asked ( -- outcome )
+  run-now ks-relaxed? if drop outcome-ok exit then
+  dup ok? if block-warned? if drop outcome-rejected then then ;
+: verdict-now ( -- )
+  kernel-asked dup ok? if now unit-outcome ! ks-keep
+  else dup kernel-text swap refuse-now then ;
+: check-now ( -- )
+  now unit-twin @ twin-other = if twin-text outcome-unsupported refuse-now exit then
+  now-needs cl-ok? 0= if needs-text cl-outcome refuse-now cl-again exit then
+  reach-now  now stands? if now-name mp-find drop mark-over then
+  ['] verdict-now during-own ;
+: units-checked ( -- )
+  units# 0 ?do ks-broken? ?leave i unit@ unit-wanted @ if i now! check-now then loop ;
+
+\ ---- The check.
+\ The index over the parts Lean read; its refusals are a closure's, so one is begun. It
+\ lets go of the modules pass 1 read (mp-start): pass 1's session is closed before it.
+: index-made ( -- outcome )
+  ['] mp-find ['] none-pass ['] cl-at-once cl-start
+  index-filled cl-outcome ;
+: started ( -- outcome )
+  units-made ks-close index-made dup ok? 0= if exit then drop
+  ['] real ['] visible-now? ['] mine? ks-over!  session-opened ;
+: stopped-why ( -- )
+  cl-reason ?dup if counted else
+    s" the kernel's session for the imports' real constants did not open" msg-new then
+  rv rv-why ! ;
+lf-bridge set-current
+: recheck ( env kenv -- outcome )
+  pass-free rv rv-kenv ! rv rv-env ! mk-empty-array rv rv-hidden !
+  started dup ok? if drop imports-checked then
+  dup ok? 0= if stopped-why exit then  units-checked ks-leave ;
+: recheck-refused? ( cinfo -- flag )
+  number-of dup 0< if drop false else unit@ refused? then ;
+: recheck-hidden# ( -- n )
+  0 rv rv-hidden @ ?dup if [: ( n cinfo -- n' ) mark 2 = if 1+ then ;] array-each then ;
+bridge-close
+base !

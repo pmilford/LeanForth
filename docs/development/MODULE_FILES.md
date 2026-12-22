@@ -185,6 +185,12 @@ and recursors on one line) into the same stage an export's lines go to; the unch
 kernel checks them. The writer is untrusted: a record it gets wrong is refused or rejected
 by the record reader and the kernel, and it decides no verdict.
 
+**The real constants**: `src/bridge/module-parts.fs` reads a module's parts and keeps the index
+from a name to its constant in the private part (`mp-read`, `mp-index`, `mp-find`). This writer
+fills it from files; the second check of a file with a `module` header
+([BRIDGE.md](BRIDGE.md#a-file-with-a-module-header)) from the parts Lean has mapped already
+(`mp-known`), and from files for the modules Lean left out (`mp-rest`).
+
 **Order**, as lean4export's `dumpConstant` (the toolchain's `src/lean/LeanExport/Basic.lean`,
 lines 252-424): the constants by module, each module's in `constNames` order; a constant is
 marked when met and written after the constants its type and value use (in

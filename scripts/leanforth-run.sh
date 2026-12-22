@@ -143,7 +143,7 @@ export LEANFORTH_COMMIT=$commit LEANFORTH_MODIFIED=$modified
 # folder. A --lean-path without DIR is a malformed command line (status 4).
 # elab (slice 6a2; docs/user/ELAB.md): a Lean file elaborated by those same compiled words,
 # its declarations checked by LeanForth's kernel; run's engine, sizes and --lean-path, its
-# own entry, src/load/elab.fs. Status 0 to 6 as check's.
+# own entry, src/load/elab.fs. Status 0 to 6 as check's, and 7 (--compare).
 if [ "${1:-}" = run ] || [ "${1:-}" = elab ]; then
   lf_command=$1 lf_entry_word="il-run 100 +"
   if [ "$1" = elab ]; then lf_entry_word=elab-run; fi
@@ -154,8 +154,9 @@ if [ "${1:-}" = run ] || [ "${1:-}" = elab ]; then
       --lean-path)
         [ $# -ge 2 ] || { printf 'leanforth %s: --lean-path needs a folder\n' "$lf_command" >&2; exit 4; }
         lf_path=$lf_path${lf_path:+:}$2; shift 2 ;;
-      --seed | --seeds) lf_args+=("$1"); shift; [ $# -gt 0 ] && { lf_args+=("$1"); shift; } ;;
-      --*) lf_args+=("$1"); shift ;;
+      --seed | --seeds | --compare) lf_args+=("$1"); shift; [ $# -gt 0 ] && { lf_args+=("$1"); shift; } ;;
+      -D) lf_args+=("$1"); shift; [ $# -gt 0 ] && { lf_args+=("$1"); shift; } ;;
+      --* | -D*) lf_args+=("$1"); shift ;;
       *) break ;;
     esac
   done
@@ -166,7 +167,7 @@ if [ "${1:-}" = run ] || [ "${1:-}" = elab ]; then
     -e "$lf_entry_word (bye)" "${lf_args[@]}" "$@" </dev/null
   status=$?
   case $status in
-    10[0-6]) exit $((status - 100)) ;;
+    10[0-7]) exit $((status - 100)) ;;
     *)
       lf_start_report "leanforth: internal fault" "$status" ||
         printf 'leanforth: internal fault: Gforth ended with status %s\n' "$status" >&2

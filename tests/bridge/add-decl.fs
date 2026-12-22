@@ -490,13 +490,19 @@ T{ outcome-unknown outcome-exc 0 ctor-get string-text
    kd kd-code @ -> 0 exit-undecided }T
 \ What an imported constant's failure says, by its outcome; its code.
 : need-says? ( outcome c-addr u -- flag )
-  2>r refused need-text string-text 2r> search nip nip need-code swap cl-again ;
+  2>r refused need swap string-text 2r> search nip nip cl-again ;
 T{ outcome-invalid s" which LeanForth's kernel refused as malformed" need-says?
    -> exit-malformed true }T
 T{ outcome-exhausted s" whose check ran out of fuel" need-says? -> exit-limit true }T
 T{ outcome-full s" whose check ran out of memory" need-says? -> exit-limit true }T
 T{ outcome-unsupported s" which LeanForth cannot check yet" need-says?
    -> exit-undecided true }T
+\ Over the view of a `module` file no refusal is the import's fault, whatever its outcome.
+true exported-view!
+T{ outcome-rejected s" cannot check without the hidden parts of the imports" need-says?
+   outcome-invalid s" cannot check without the hidden parts of the imports" need-says?
+   -> exit-undecided true exit-undecided true }T
+false exported-view!
 \ An exception of a kind the add path does not make: refused, no more said.
 T{ 8 box exc-reason string-text s" refused" compare -> 0 }T
 \ Nothing refused: cl-again keeps nothing; once something is, no constant is met.

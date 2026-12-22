@@ -1,6 +1,30 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "leanforth-elab-report 0.1: one line of bin/leanforth elab --json (docs/user/ELAB.md)",
+  "$defs": {
+    "group": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["constants", "first"],
+      "properties": {
+        "constants": {"type": "integer", "minimum": 0},
+        "first": {"type": "array", "maxItems": 5, "items": {"type": "string"}}
+      }
+    },
+    "comparison": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["equal", "otherBinders", "otherProof", "different", "onlyHere", "onlyInLean"],
+      "properties": {
+        "equal": {"$ref": "#/$defs/group"},
+        "otherBinders": {"$ref": "#/$defs/group"},
+        "otherProof": {"$ref": "#/$defs/group"},
+        "different": {"$ref": "#/$defs/group"},
+        "onlyHere": {"$ref": "#/$defs/group"},
+        "onlyInLean": {"$ref": "#/$defs/group"}
+      }
+    }
+  },
   "oneOf": [
     {
       "type": "object",
@@ -50,7 +74,46 @@
         "wrongAttempts": {"type": "integer", "minimum": 0},
         "importedNotChecked": {"type": "integer", "minimum": 0},
         "importedChecked": {"type": "integer", "minimum": 0},
-        "status": {"type": "integer", "minimum": 0, "maximum": 6}
+        "importedHidden": {"type": "integer", "minimum": 0},
+        "status": {"type": "integer", "minimum": 0, "maximum": 7}
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["comparedWith", "same", "checked", "unsafeOrPartial"],
+      "properties": {
+        "comparedWith": {"type": "string"},
+        "same": {"type": "boolean"},
+        "checked": {"$ref": "#/$defs/comparison"},
+        "unsafeOrPartial": {"$ref": "#/$defs/comparison"}
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["comparedWith", "notCompared"],
+      "properties": {"comparedWith": {"type": "string"}, "notCompared": {"type": "string"}}
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["times"],
+      "properties": {
+        "times": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["part", "cpuMs", "wallMs"],
+            "properties": {
+              "part": {"enum": ["seeds", "imports", "leanCode", "importedConstants", "ownConstants", "importedConstantsAgain", "ownConstantsAgain", "rest"]},
+              "cpuMs": {"type": "integer"},
+              "wallMs": {"type": "integer"},
+              "constants": {"type": "integer", "minimum": 0}
+            }
+          }
+        }
       }
     }
   ]

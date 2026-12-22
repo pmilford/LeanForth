@@ -1,0 +1,308 @@
+# Slice S2 of "Mathlib at scale": elab with Lean's default Elab.async, --times and --compare.
+
+[[fault]]
+id = "s2-streams-shared"
+file = "src/rt/tasks.fs"
+old = '''{: in out err :}  0 0 0 streams cell-triple!'''
+new = '''{: in out err :}  in out err streams cell-triple!'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "a task run inside a wait prints into the waiter's redirected output"
+
+[[fault]]
+id = "s2-streams-not-restored"
+file = "src/rt/tasks.fs"
+old = '''streams-go in out err streams cell-triple!  throw ;'''
+new = '''throw  streams-go in out err streams cell-triple! ;'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "the waiter's streams lost when the task throws"
+
+[[fault]]
+id = "s2-deadlock-as-panic"
+file = "src/rt/object.fs"
+old = ''': deadlocked ( addr u -- ) panic-said rt-deadlock throw ;'''
+new = ''': deadlocked ( addr u -- ) panic-said rt-internal-panic throw ;'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "a deadlock of the one thread reported as an internal fault"
+
+[[fault]]
+id = "s2-deadlock-unsaid"
+file = "src/cli/elab.fs"
+old = '''  dup deadlocked? if drop deadlock exit then
+'''
+new = ''''''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "elab gives a deadlock no message of its own"
+
+[[fault]]
+id = "s2-watch-stays"
+file = "src/lib/stopwatch.fs"
+old = '''sw-to catch  2r> sw-to throw ;'''
+new = '''sw-to catch  2r> 2drop throw ;'''
+test = "$GFORTH tests/lib/stopwatch.fs"
+reason = "after an inner part the outer part's time is charged to the inner"
+
+[[fault]]
+id = "s2-watch-swapped"
+file = "src/lib/stopwatch.fs"
+old = '''cpu cpu0 - over +!  wall wall0 - swap cell+ +! ;'''
+new = '''wall wall0 - over +!  cpu cpu0 - swap cell+ +! ;'''
+test = "$GFORTH tests/lib/stopwatch.fs"
+reason = "wall time given as processor time"
+
+[[fault]]
+id = "s2-second-check-in-first"
+file = "src/bridge/times.fs"
+old = ''': times-second ( -- ) 2 tm tm-check ! ;'''
+new = ''': times-second ( -- ) ;'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "the second check's time charged to the first"
+
+[[fault]]
+id = "s2-own-uncharged"
+file = "src/bridge/recheck.fs"
+old = '''  ['] verdict-now during-own ;'''
+new = '''  verdict-now ;'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "the file's own declarations of the second check counted as its imports"
+
+[[fault]]
+id = "s2-imports-uncharged"
+file = "src/bridge/session.fs"
+old = ''': ks-need ( e -- ) ['] cl-deps during-imported ;'''
+new = ''': ks-need ( e -- ) cl-deps ;'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "the check of the imported constants counted as the file's own"
+
+[[fault]]
+id = "s2-import-uncharged"
+file = "src/bridge/profile.fs"
+old = '''  swap import? if ['] run-fn part-imports during else run-fn then ;'''
+new = '''  nip run-fn ;'''
+test = "$GFORTH tests/il/bridge-calls.fs"
+reason = "reading the imports counted as Lean's code"
+
+[[fault]]
+id = "s2-compare-type-ignored"
+file = "src/bridge/compare.fs"
+old = '''  ['] val-type 2each same-e? ;'''
+new = '''  2drop true ;'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "a constant of another type or other universe parameters called Lean's"
+
+[[fault]]
+id = "s2-compare-kind-ignored"
+file = "src/bridge/compare.fs"
+old = '''  2dup ['] cinfo-kind 2each <> if 2drop false exit then
+'''
+new = ''''''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "an axiom where Lean has a theorem called Lean's"
+
+[[fault]]
+id = "s2-compare-class-ignored"
+file = "src/bridge/compare.fs"
+old = '''v k i val-byte w k i val-byte = and loop ;'''
+new = '''v k i val-byte w k i val-byte 2drop loop ;'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "an unsafe definition where Lean has a safe one, or another flag of a recursor, called Lean's"
+
+[[fault]]
+id = "s2-compare-value-ignored"
+file = "src/bridge/compare.fs"
+old = '''  1+ {: v w xt f :} xt 0= if'''
+new = '''  1+ {: v w xt f :} true if'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "another definition, or another recursor's rule, called equal"
+
+[[fault]]
+id = "s2-compare-def-as-proof"
+file = "src/bridge/compare.fs"
+old = '''  other-proof? if cmp-proof else cmp-different then ;'''
+new = '''  2drop cmp-proof ;'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "a definition of another value counted as one statement with another proof"
+
+[[fault]]
+id = "s2-compare-missing"
+file = "src/bridge/compare.fs"
+old = '''if 2drop else cmp-lean tally+ then ;'''
+new = '''if 2drop else drop then ;'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "a constant that only Lean's module has goes unsaid"
+
+[[fault]]
+id = "s2-compare-loose-forgotten"
+file = "src/bridge/compare.fs"
+old = '''drop 0= and  i true compared drop 0= and loop ;'''
+new = '''drop 0= and loop ;'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "a missing unsafe constant leaves the sets called the same"
+
+[[fault]]
+id = "s2-compare-no-status"
+file = "src/cli/elab.fs"
+old = '''  compared-same? 0= if exit-not-leans cli-code! then
+'''
+new = ''''''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "elab --compare ends with 0 when the constants are not Lean's"
+
+[[fault]]
+id = "s2-compare-unread-ok"
+file = "src/cli/elab.fs"
+old = '''    exit-malformed cli-code!  compare-why'''
+new = '''    compare-why'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a module file that cannot be read leaves status 0"
+
+[[fault]]
+id = "s2-differs-over-refused"
+file = "src/cli/tally.fs"
+old = '''create cli-severity  0 , 5 , 3 , 4 , 6 , 7 , 2 , 1 ,'''
+new = '''create cli-severity  0 , 5 , 3 , 4 , 6 , 7 , 2 , 8 ,'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "status 7 hides a refusal"
+
+[[fault]]
+id = "s2-syntax-never-equal"
+file = "src/bridge/module-parts.fs"
+old = '''    5 of syntax-sound? ['] data-value-beq import-bound? and endof'''
+new = '''    5 of drop false endof'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "constants whose metadata holds source text called different from Lean's (141 of Mathlib's files)"
+
+[[fault]]
+id = "s2-syntax-unchecked"
+file = "src/bridge/module-parts.fs"
+old = '''    5 of syntax-sound? ['] data-value-beq import-bound? and endof'''
+new = '''    5 of drop ['] data-value-beq import-bound? endof'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "Lean's == reads a malformed Syntax of a module file"
+
+[[fault]]
+id = "s2-syntax-unbound-called"
+file = "src/bridge/module-parts.fs"
+old = '''    5 of syntax-sound? ['] data-value-beq import-bound? and endof'''
+new = '''    5 of syntax-sound? endof'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "the reader of module files, which has none of Lean's code, stops with an internal fault"
+
+[[fault]]
+id = "s2-binders-ignored"
+file = "src/bridge/compare.fs"
+old = '''  2dup ['] expr-equal same? if 2drop cmp-equal exit then'''
+new = '''  2dup ['] expr-eqv same? if 2drop cmp-equal exit then'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "an argument (a) where Lean has {a}, or an abbrev for a def, called Lean's"
+
+[[fault]]
+id = "s2-hints-ignored"
+file = "src/bridge/compare.fs"
+old = '''  exactly? if hints= else 2drop true then ;'''
+new = '''  2drop true ;'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "an abbrev for a def called Lean's"
+
+[[fault]]
+id = "s2-proof-other-binders"
+file = "src/bridge/compare.fs"
+old = '''  2dup same-theorem? if ['] cinfo-val 2each heads-same? else 2drop false then ;'''
+new = '''  same-theorem? ;'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "a theorem of other binders and another proof said to be one statement with another proof"
+
+[[fault]]
+id = "s2-lean-name-unchecked"
+file = "src/bridge/compare.fs"
+old = '''  drop 2dup well-named? 0= if 2drop exit then'''
+new = '''  drop'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "a constant of a malformed name, or of another than the file lists, compared all the same"
+
+[[fault]]
+id = "s2-lean-name-twice"
+file = "src/bridge/compare.fs"
+old = '''if drop twice drop else drop cp cp-lean by-name! then ;'''
+new = '''if drop then drop cp cp-lean by-name! ;'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "of two constants of one name in a module file one goes unsaid"
+
+[[fault]]
+id = "s2-compare-always-7"
+file = "src/cli/elab.fs"
+old = '''  compared-same? 0= if exit-not-leans cli-code! then'''
+new = '''  exit-not-leans cli-code!'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a file whose constants are all Lean's ends with status 7"
+
+[[fault]]
+id = "s2-compare-text-not"
+file = "src/cli/elab.fs"
+old = '''." : the file's constants are " compared-same? 0= if ." not " then'''
+new = '''." : the file's constants are not "'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the text says 'not all Lean's' of equal constants"
+
+[[fault]]
+id = "s2-compare-json-same"
+file = "src/cli/elab.fs"
+old = '''jw jw-key compared-same? jw jw-bool'''
+new = '''jw jw-key false jw jw-bool'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the JSON says same false of equal constants"
+
+[[fault]]
+id = "s2-times-pair-swapped"
+file = "src/cli/elab.fs"
+old = ''': .pair ( cpu wall -- ) swap 0'''
+new = ''': .pair ( cpu wall -- ) 0'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "processor and wall time swapped in --times"
+
+[[fault]]
+id = "s2-times-sum-swapped"
+file = "src/cli/elab.fs"
+old = '''m2 + swap m1 + swap ;'''
+new = '''m1 + swap m2 + swap ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the sum adds processor to wall time"
+
+[[fault]]
+id = "s2-times-rest-not-summed"
+file = "src/cli/elab.fs"
+old = ''': total ( -- cpu wall ) 0 0 #times-parts 0 do'''
+new = ''': total ( -- cpu wall ) 0 0 #times-parts 1 do'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the sum of --times leaves out the rest"
+
+[[fault]]
+id = "s2-times-second-as-first"
+file = "src/cli/elab.fs"
+old = '''  false exported-pass  times-second'''
+new = '''  false exported-pass'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the second check's time charged to the first"
+
+[[fault]]
+id = "s2-times-lean-uncharged"
+file = "src/cli/elab.fs"
+old = '''['] elaborated part-lean during'''
+new = '''elaborated'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the elaboration's time counted as the rest"
+
+[[fault]]
+id = "s2-watch-unsteady"
+file = "src/lib/stopwatch.fs"
+old = '''wall-clock r> sw-steady steady drop'''
+new = '''wall-clock r> drop drop'''
+test = "$GFORTH tests/lib/stopwatch.fs"
+reason = "a clock set back during a run gives a part negative time"
+
+[[fault]]
+id = "s2-seconds-digits"
+file = "src/lib/decimal.fs"
+old = '''<# # # # [char] . hold #s #> ;'''
+new = '''<# # # [char] . hold #s #> ;'''
+test = "$GFORTH tests/lib/decimal.fs"
+reason = "a time printed ten times too long"

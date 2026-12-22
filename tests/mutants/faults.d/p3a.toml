@@ -111,8 +111,10 @@ reason = "P3a: the option overrides given as the Unit argument instead of Lean's
 [[fault]]
 id = "p3a-profileit-profiler-ignored"
 file = "src/bridge/profile.fs"
-old = '''  dec swap profiler? if unsupported then nip 0 box swap apply-1 ;'''
-new = '''  dec nip nip 0 box swap apply-1 ;'''
+old = '''  dec swap profiler? if unsupported then
+'''
+new = '''  dec nip
+'''
 test = "GFORTH=$GFORTH python3 tests/il/run-fixtures.py"
 reason = "P3a: profileit with the profiler on runs without Lean's report of the time instead of stopping"
 

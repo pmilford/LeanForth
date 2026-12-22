@@ -252,8 +252,10 @@ modules, then calls `lean_init_task_manager`, runs `main`, then
 - **Waiting** (`Task.get`, `IO.wait`, `IO.waitAny`) runs queued tasks until the task waited
   for has finished: the task itself when it is queued, else the one it waits for
   (followed), else the next of the queues. Each runs as a pool worker would: its heartbeat
-  count from 0 and the waiter's kept, `IO.checkCanceled` reading its flag. With nothing
-  left to run and the task not finished, the program is deadlocked: an internal panic.
+  count from 0 and on standard streams of its own (Lean's are per thread), the waiter's
+  kept, `IO.checkCanceled` reading its flag. With nothing left to run and the task not
+  finished, the program is deadlocked: a message and the THROW `rt-deadlock`, which
+  `elab` reports with status 2.
   `IO.waitAny` gives the first task of the list that has finished, as `wait_any_check`.
 - **`IO.getTaskState`** (and `IO.hasFinished`, `IO.Promise.isResolved`) only reads the
   state, as Lean's `lean_io_get_task_state` does. In Lean the tasks progress because its
@@ -264,7 +266,7 @@ modules, then calls `lean_init_task_manager`, runs `main`, then
   task waits for reads what Lean reads. This is an **approximation** of Lean's workers,
   forced by one thread without suspendable tasks, and it can still differ: a task stepped
   at the 16th look that then waits for what only the poller would make after it is a
-  deadlock, an internal panic (status 5), where Lean finishes; and a task that runs until
+  deadlock (status 5 of `run`, 2 of `elab`), where Lean finishes; and a task that runs until
   it is canceled, stepped by a look, runs for ever where Lean's poller goes on. The real
   cure is suspendable tasks (a stack of their own for each task, so that a task waiting
   gives the thread back). Lean's front end looks once and then waits or goes another way

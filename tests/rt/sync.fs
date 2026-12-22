@@ -22,7 +22,7 @@ T{ io-basemutex-new dup ' io-basemutex-try-lock rs-checked over state@ rot
    ' io-basemutex-try-lock rs-checked -> 1 1 0 }T
 T{ io-basemutex-new dup io-basemutex-lock swap state@ -> 0 box 1 }T
 T{ io-basemutex-new dup io-basemutex-lock drop ' io-basemutex-lock refused
-   -> rt-internal-panic }T
+   -> rt-deadlock }T
 T{ io-basemutex-new dup io-basemutex-lock drop dup io-basemutex-unlock swap
    io-basemutex-try-lock -> 0 box 1 }T
 T{ io-basemutex-new dup io-basemutex-unlock swap state@ -> 0 box 0 }T  \ unlocked twice: free
@@ -42,11 +42,11 @@ T{ io-baserecmutex-new ' io-baserecmutex-try-lock rs-checked -> 1 }T
 T{ io-basesharedmutex-new dup io-basesharedmutex-read drop dup io-basesharedmutex-read
    drop dup state@ swap io-basesharedmutex-try-write -> 2 0 }T
 T{ io-basesharedmutex-new dup io-basesharedmutex-read drop
-   ' io-basesharedmutex-write refused -> rt-internal-panic }T
+   ' io-basesharedmutex-write refused -> rt-deadlock }T
 T{ io-basesharedmutex-new dup io-basesharedmutex-write drop dup state@ swap
    io-basesharedmutex-try-read -> -1 0 }T
 T{ io-basesharedmutex-new dup io-basesharedmutex-write drop
-   ' io-basesharedmutex-read refused -> rt-internal-panic }T
+   ' io-basesharedmutex-read refused -> rt-deadlock }T
 T{ io-basesharedmutex-new dup io-basesharedmutex-try-write drop dup
    io-basesharedmutex-unlock-write drop dup io-basesharedmutex-try-read swap state@ -> 1 1 }T
 T{ io-basesharedmutex-new dup io-basesharedmutex-try-read drop dup
@@ -58,7 +58,7 @@ T{ io-basesharedmutex-new ' io-basesharedmutex-try-write rs-checked
 \ ---- condition variables: notify does nothing, wait is a deadlock
 T{ io-condvar-new dup io-condvar-notify-one over io-condvar-notify-all rot rc@
    -> 0 box 0 box 1 }T
-T{ io-condvar-new io-basemutex-new ' io-condvar-wait refused -> rt-internal-panic }T
+T{ io-condvar-new io-basemutex-new ' io-condvar-wait refused -> rt-deadlock }T
 
 \ ---- promises: refused while there is no task manager, as Lean's (the initialisers
 \ run before init-task-manager)
@@ -72,7 +72,7 @@ init-task-manager
 : resolved ( t -- v ) task-m-value @ ;
 T{ io-promise-new dup ptr-tag swap task-of dup rc@ swap resolved -> tag-promise 2 0 }T
 \ never resolved, nothing queued to resolve it: a deadlock
-T{ io-promise-new task-of ' task-get refused -> rt-internal-panic }T
+T{ io-promise-new task-of ' task-get refused -> rt-deadlock }T
 \ A promise's task is promised (1) until it is resolved, then finished (2), as
 \ lean_io_get_task_state answers (review tr-p3a H1).
 T{ io-promise-new dup task-of io-get-task-state 5 box rot tuck io-promise-resolve drop
@@ -96,7 +96,7 @@ T{ 6 box 1 ctor-1 option-get-or-block -> 6 box }T
 : taken ( -- same? freed? rc )
   leaf dup 1 ctor-1 dup >r option-get-or-block tuck = r> dead? rot rc@ ;
 T{ taken -> true true 1 }T
-T{ 0 box ' option-get-or-block refused -> rt-internal-panic }T
+T{ 0 box ' option-get-or-block refused -> rt-deadlock }T
 
 \ The header's example.
 T{ io-basemutex-new dup io-basemutex-try-lock over io-basemutex-try-lock rot

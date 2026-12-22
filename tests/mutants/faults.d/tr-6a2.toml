@@ -5,7 +5,8 @@
 [[fault]]
 id = "tr6a2-lean-errors-exit-0"
 file = "src/cli/elab.fs"
-old = '''  el el-refused @ 0= if exit-rejected cli-code! then ['] j-errors'''
+old = '''  el el-refused @ 0= if exit-rejected cli-code! then
+  ?no-comparison  ['] j-errors'''
 new = '''  ['] j-errors'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "Lean's errors give status 0"
@@ -21,7 +22,7 @@ reason = "a refused declaration does not change the status"
 [[fault]]
 id = "tr6a2-audit-skipped"
 file = "src/cli/elab.fs"
-old = '''  constants 1 ctor-get node-each
+old = '''  ['] audited own-each
 '''
 new = '''  el el-found @ el el-audited !
 '''
@@ -98,9 +99,9 @@ reason = "a quotient constant met after the small base opened is written to the 
 
 [[fault]]
 id = "tr6a2-example-in-namespace"
-file = "src/cli/elab.fs"
-old = '''  dup name-str? if name-last string-text s" _example" compare 0= else drop false then ;'''
-new = '''  spelled s" _example" compare 0= ;'''
+file = "src/bridge/recheck.fs"
+old = ''': example? ( name -- flag ) s" _example" last-part? ;'''
+new = ''': example? ( name -- flag ) s" _example" dotted tuck name-eq 0<> swap dec ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "H1: an example in a namespace drops out of the report and the status"
 
@@ -191,8 +192,8 @@ reason = "M4: a file that exits with 0 gives status 0"
 [[fault]]
 id = "tr6a2-malformed-unsupported"
 file = "src/bridge/add-decl.fs"
-old = ''': need-code ( -- code ) cl-outcome outcome>code ;'''
-new = ''': need-code ( -- code ) exit-undecided ;'''
+old = '''  else need-text cl-outcome outcome>code then ;'''
+new = '''  else need-text exit-undecided then ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "L3: a malformed import reported as not supported"
 
@@ -215,7 +216,7 @@ reason = "a file with sorry gives 6 without --strict-axioms, where Lean and chec
 [[fault]]
 id = "tr6a2-strict-unread"
 file = "src/cli/elab.fs"
-old = '''if 2drop true cli-strict-axioms! exit then'''
-new = '''if 2drop exit then'''
+old = '''if 2drop true cli-strict-axioms! true exit then'''
+new = '''if 2drop true exit then'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "--strict-axioms taken and not obeyed: a file with sorry gives 0"

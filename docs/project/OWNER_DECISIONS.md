@@ -2357,3 +2357,38 @@ be flagged for an improvement or different operation flag item?"
   from real Lean text are accepted (`tests/elab/corpus.txt`, 89 files, no failure); the full tests pass.
 - The default is Lean's behaviour. Improvements are rows BI-24 and BI-25 of [BEYOND_LEAN.md](BEYOND_LEAN.md), behind
   switches, not started.
+
+## Files with a `module` header: two questions for the owner (2026-12-22, not answered)
+
+Gate summary of slice K3 ([ADR 0024](../adr/0024-two-checks-of-a-module-file.md), proposed; plan 9.4.9s; branch tr-k3).
+
+**What it does.** Nearly all of Mathlib's own source files start with the word `module`. Lean hides from such a file the proofs of
+what it imports: an imported theorem looks like an assumption. `bin/leanforth elab` now takes these files. It checks every
+declaration twice: once while Lean's code runs, over what the file sees, and once more at the end over the real, hidden proofs.
+
+**The two questions.** The recommendation is yes to both.
+
+1. *Every declaration of such a file is checked twice, and only the second check counts. Yes?* The first answers Lean's code, which
+   must see what Lean would show it. The second finds a false hidden proof, which Lean trusts. Cost: time.
+2. *A module whose exported part and private part disagree is refused, status 4, where Lean accepts it. Yes?* It happens when the files
+   of a module come from two builds, or were changed. Building the module again repairs it. This is the default, not a
+   switch, and so an exception to "exactly Lean by default": the other answer would be "accepted" for a theorem that
+   says something else than the one that was checked (BI-27 in [BEYOND_LEAN.md](BEYOND_LEAN.md)).
+
+**Evidence.** `Mathlib/Order/Basic.lean` (287 declarations) and nine small files of Mathlib end with status 0, all declarations accepted; the
+reviewer ran `Order/Lattice` and `Algebra/Group/Basic` too, status 0. The 32 cases of `tests/elab/modules.txt` compare with pinned Lean, false
+and altered modules among them. An AI review found one serious way to get a report of the first check; it is closed, and
+the [re-checks](../development/forth-reviews/2026-12-22-translation-k3.md) found nothing that blocks. The kernel is unchanged. Still to come: the full tests and
+the done check.
+
+**Risk.** The most delicate part is which constant a name means when two modules use the same name; anything unclear is refused, not
+accepted. Files that Lean accepts can so be refused. A file whose code reaches into Lean's private parts can still make an
+imported theorem count as an assumption; what rests on it is marked NOT PROVED, with its name, and the status is 0 (6 with
+`--strict-axioms`). A file must be named by its path below its package's folder, else status 4. It is slow: `Order/Basic` takes 282 s, Lean 5.4 s. About
+a dozen files of Mathlib's thousands were tried.
+
+**Open before question 2 is asked.** On 2026-12-22 one of ten sampled files of Mathlib (`AlgebraicGeometry/Morphisms/QuasiCompact`) was refused by
+this rule with an ordinary build of Mathlib, over `IsLocalization.mk'_surjective`. Whether the two parts really disagree there, or our comparison
+is at fault (finding M1 of the review of slice S2), is being looked at.
+
+**Recommendation.** Merge when the full tests and the done check are clean and both answers are yes.

@@ -1,10 +1,12 @@
-\ bin/leanforth elab [--lean-path DIR]... [--seeds DIR] [--strict-axioms] [--json]
-\ FILE.lean: a Lean file elaborated by Lean 4.35.0's own front end, run as Forth words
-\ (src/il, from the seeds), its declarations checked by LeanForth's kernel as Lean's code
-\ adds them (bridge/add-decl.fs), each with every imported constant it needs, and the
-\ report (docs/user/ELAB.md). The front end is untrusted. A declaration is reported as
-\ accepted only when the kernel's own slot of it is accepted in this run; its axioms and
-\ the imported constants it rests on are read from the kernel's slots.
+\ bin/leanforth elab [--lean-path DIR]... [--seeds DIR] [-D NAME=VALUE]...
+\ [--strict-axioms] [--json] [--times] [--compare FILE.olean] FILE.lean:
+\ a Lean file elaborated by Lean 4.35.0's own front
+\ end, run as Forth words (src/il, from the seeds), its declarations checked by
+\ LeanForth's kernel as Lean's code adds them (bridge/add-decl.fs), each with every
+\ imported constant it needs, and the report (docs/user/ELAB.md). The front end is
+\ untrusted. A declaration is reported as accepted only when the kernel's own slot of it
+\ is accepted in this run; its axioms and the imported constants it rests on are read
+\ from the kernel's slots.
 \
 \ What is reported, after Lean's own messages:
 \   - every declaration the kernel accepted that the file's final environment holds, and
@@ -29,14 +31,19 @@
 \ every example is accepted (and with --strict-axioms rests on no such axiom) or is unsafe
 \ or partial and `relaxed`, and nothing was refused for a reason of LeanForth's own. Each
 \ thing that makes the status not 0 has a line that names it.
-\ A file with a `module` header is refused (2): Lean gives it imports without their
-\ proofs. A file that ends the process itself (IO.Process.exit) gives 2, never its own
-\ status.
+\ A file with a `module` header is checked twice, as Lean gives it imports without their
+\ proofs: while it is elaborated, for Lean's code, and then once more over the imports'
+\ real constants (bridge/recheck.fs). All that is reported is read from the second check.
+\ A file that ends the process itself (IO.Process.exit) gives 2, never its own status.
 \
 \ Options: --seeds DIR is the folder of init.seed, std.seed and lean.seed
 \ (docs/development/SEED.md; LEANFORTH_SEEDS without it); --lean-path DIR, the folder of
 \ the module files an import reads, is the launcher's (scripts/leanforth-run.sh);
-\ --strict-axioms gives 6 when something is not proved; --json
+\ -D sets an option of Lean's, as `lean` has it; --strict-axioms gives 6 when something is
+\ not proved; --times adds where the time went, after all else, and --compare whether the
+\ file's constants are those of the module file that Lean made of it (bridge/compare.fs),
+\ before the summary: 7 when they are not and nothing else gives a status. Neither has a
+\ part in a verdict. --json
 \ prints Lean's messages as `lean --json` does and the report as one JSON object a line
 \ (schemas/elab-report-0.1.schema.json).
 \
@@ -46,6 +53,7 @@
 base @ decimal
 require ../lib/slab.fs
 require ../lib/bytes.fs    \ minus?: an option
+require ../lib/find.fs
 require ../lib/decimal.fs
 require ../lib/json-write.fs
 require ../lib/module.fs
@@ -55,6 +63,9 @@ require ../rt/tasks.fs
 require ../rt/interp.fs
 require ./tally.fs
 require ../bridge/add-decl.fs
+require ../bridge/recheck.fs
+require ../bridge/compare.fs
+require ../bridge/times.fs
 require ../il/run.fs
 require ../il/program.fs
 
@@ -65,7 +76,7 @@ lf-il-private order+
 : elab-ready ( rn -- ) ready lean-code-seal ;
 : elab-stop ( n -- ) stop ;
 : elab-code? ( code -- n true | code false )   \ a status that elab-stop threw
-  run-throw-base over - dup 1 7 within if nip true else drop false then ;
+  run-throw-base over - dup 1 8 within if nip true else drop false then ;
 : uncompiled? ( code -- flag )   \ the THROW of Lean code that has no words
   dup ir-refused-throw = swap [rt] rt-no-interpreter = or ;
 \ The value (borrowed) of a compiled constant, which a word of the bridge's imports is
@@ -79,20 +90,27 @@ previous
 bridge-open
 import: read-file IO.FS.readBinFile
 import: io-error-text IO.Error.toString
-import: header-of Lean.parseImports'
-import: module-of-file Lean.moduleNameOfFileName
+import: input-context Lean.Parser.mkInputContext._redArg
+import: header-read Lean.Parser.parseHeader
+import: module-syntax? Lean.Elab.HeaderSyntax.isModule
+import: option-set _private.Lean.Shell.0.Lean.setConfigOption
 import: path-from-env Lean.addSearchPathFromEnv
 import: initializers-on Lean.enableInitializersExecution
-import: option-or Lean.Option.setIfNotSet._at_.Lean.Elab.runFrontend.spec_0
 import: run-frontend Lean.Elab.runFrontend
 import: user-name Lean.privateToUserName
 import: internal-name? Lean.Name.isInternalDetail
 lf-bridge-private set-current
 begin-structure /el
   field: el-json            \ true: --json
+  field: el-defines         \ the -D options' texts, an Array of Strings, or 0
   2 cells +field el-seeds   \ the seeds' folder
   2 cells +field el-file    \ FILE.lean
-  field: el-env             \ the final Environment's kernel environment, or 0
+  field: el-own             \ --compare: the final environment's own constants, an Array
+  2 cells +field el-olean   \ --compare's module file, or nothing
+  2 2* cells +field el-checked   \ of each check: imported constants, the file's own
+  field: el-final           \ the final Environment, or 0
+  field: el-env             \ its kernel environment, or 0
+  field: el-module          \ true: the file has a `module` header
   field: el-shown           \ accepted declarations reported
   field: el-made            \ accepted ones the elaborator made, counted only
   field: el-relaxed         \ unsafe and partial ones that passed Lean's relaxed check
@@ -118,17 +136,33 @@ end-structure
 
 \ ---- The command line.
 : usage ( -- )
-  s" usage: elab [--lean-path DIR] [--seeds DIR] [--strict-axioms] [--json] FILE.lean"
-  exit-malformed fail ;
+  s" usage: elab [--lean-path DIR] [--seeds DIR] [-D NAME=VALUE]" msg-new
+  s"  [--strict-axioms] [--json] [--times] [--compare FILE.olean] FILE.lean" msg+
+  string-text exit-malformed fail ;
 : value-arg ( -- c-addr u ) next-arg dup 0= if usage then ;
+\ The text after -D, in the same argument or the next, as `lean` takes it.
+: define-arg ( c-addr u -- )
+  2 /string dup 0= if 2drop value-arg then
+  el el-defines @ 0= if mk-empty-array el el-defines ! then msg-new el el-defines held+ ;
+\ An option without a value, done.
+: flag-option ( c-addr u -- true | c-addr u false )
+  2dup s" --json" compare 0= if 2drop true el el-json ! true exit then
+  2dup s" --strict-axioms" compare 0= if 2drop true cli-strict-axioms! true exit then
+  2dup s" --times" compare 0= if 2drop times-on true exit then false ;
 : one-option ( c-addr u -- )
-  2dup s" --json" compare 0= if 2drop true el el-json ! exit then
-  2dup s" --strict-axioms" compare 0= if 2drop true cli-strict-axioms! exit then
+  2dup s" -D" string-prefix? if define-arg exit then  flag-option ?exit
+  2dup s" --compare" compare 0= if 2drop value-arg el el-olean 2! exit then
   s" --seeds" compare if usage then value-arg el el-seeds 2! ;
 : file-arg ( c-addr u -- ) el el-file 2@ nip if usage then el el-file 2! ;
 : command-line ( -- )
   begin next-arg dup while 2dup minus? if one-option else file-arg then repeat 2drop
   el el-file 2@ nip 0= if usage then ;
+: compare? ( -- flag ) el el-olean 2@ nip 0<> ;
+\ Said before the file is elaborated, not minutes after.
+: ?olean ( -- )
+  compare? 0= if exit then  el el-olean 2@ file-status nip 0= if exit then
+  s" --compare: there is no file " msg-new el el-olean 2@ msg+ string-text
+  exit-malformed fail ;
 
 \ ---- The seeds.
 texts-begin texts+ /init.seed /std.seed /lean.seed
@@ -147,21 +181,40 @@ texts-end constant seed-files
   over io-result-is-ok if drop io-result-take-value else io-failed then ;
 : file-text ( -- s )
   file-name io-mk-world read-file exit-malformed io-value decode-lossy-utf8 ;
-\ Lean.ModuleHeader's isModule; a header Lean cannot read is left to the front end.
-: module-header? ( s -- flag )
-  counted file-name io-mk-world header-of dup io-result-is-ok
-  if 0 ctor-get 1 cells ctor-get-uint8 0<> else drop false then ;
-: ?module ( s -- s )
-  dup module-header? if
-    s" LeanForth does not support a file with a `module` header yet"
-    exit-undecided fail then ;
-\ The options `lean` starts with, but every declaration added in the command's own task.
+\ Whether the header has the word `module`, by the parser and the text that the front end
+\ reads it with: the two cannot differ. (It says what is wrong with a header, and stops.)
+: module-header? ( s -- flag ) {: s :}
+  s counted file-name 1 s string-text nip box input-context
+  io-mk-world header-read exit-fault io-value 0 ctor-get module-syntax? 0<> ;
+\ The options `lean` starts with: the command line's (runFrontend adds Lean's defaults).
+: defined ( o s -- o' ) counted io-mk-world option-set exit-malformed io-value ;
 : options ( -- o )
   s" Lean.Options.empty" elab-constant counted
-  s" Lean.Elab.async" elab-constant counted 0 option-or ;
-: main-module ( -- name )
-  file-name 0 box io-mk-world module-of-file dup io-result-is-ok
-  if io-result-take-value else drop s" _stdin" dotted then ;
+  el el-defines @ ?dup if ['] defined array-each then ;
+\ The main module's name, as Lean.moduleNameOfFileName makes it from the file's path below
+\ the current folder: its folders and its name without the ending. _stdin, as `lean` says,
+\ for a file elsewhere, and (unlike it) for a path with a part . or .. inside; a symbolic
+\ link is not followed (Gforth cannot read one).
+: here-path ( -- s )
+  {: | folder[ 4096 ] :} folder[ 4096 get-dir msg-new s" /" msg+ ;
+: below ( c-addr u folder-addr folder-u -- c-addr' u' )
+  {: f n :} 2dup f n string-prefix? if n /string then ;
+: below-here ( c-addr u -- c-addr' u' )
+  begin 2dup s" ./" string-prefix? while 2 /string repeat  here-path string-text below ;
+: next-part ( c-addr u -- rest-addr rest-u part-addr part-u )
+  {: a u :} a u [char] / after-char  a u [char] / before-char ;
+: no-part? ( c-addr u -- flag )
+  {: a u :} u 0=  a u s" ." compare 0= or  a u s" .." compare 0= or ;
+: without-ending ( c-addr u -- c-addr u' )
+  2dup dotted-parent nip ?dup if nip then ;
+: named-part ( c-addr u name -- name' ) {: a u name :} name a u name-dot name dec ;
+: path-name ( c-addr u -- name | 0 )
+  0 box {: name :}
+  begin next-part 2dup no-part? if 2drop 2drop name dec 0 exit then
+    2over nip while name named-part to name repeat
+  without-ending name named-part nip nip ;
+: main-name ( -- name | 0 ) el el-file 2@ below-here path-name ;
+: main-module ( -- name ) main-name ?dup 0= if s" _stdin" dotted then ;
 : search-path ( -- )
   0 box io-mk-world path-from-env exit-malformed io-value
   s" Lean.searchPathRef" elab-constant swap st-ref-put drop ;
@@ -171,11 +224,37 @@ texts-end constant seed-files
   options file-name main-module trust-level 0 box 0 box json? 1 and
   mk-empty-array mk-empty-array 0 0 box 0 box 0 box 0 box io-mk-world run-frontend ;
 \ (option-held would not do: nothing else holds the environment.)
-: final-kenv ( opt -- kenv | 0 )
-  dup scalar? if drop 0 else 0 ctor-get counted to-kernel-env then ;
+: final! ( opt -- )
+  dup scalar? if drop exit then
+  0 ctor-get counted dup el el-final ! counted to-kernel-env el el-env ! ;
+\ A `module` file's private names hold its module's name: _stdin would not be Lean's.
+: ?main-name ( -- )
+  el el-module @ 0= if exit then  main-name ?dup if dec exit then
+  s" run a file with a `module` header from its package's folder, by its path below it"
+  exit-malformed fail ;
 : elaborated ( -- )
-  file-text ?module io-mk-world initializers-on drop search-path  true el el-elaborating !
-  front-end exit-fault io-value finalize-task-manager final-kenv el el-env ! ;
+  file-text dup module-header? dup el el-module ! exported-pass ?main-name
+  io-mk-world initializers-on drop search-path  true el el-elaborating !
+  front-end exit-fault io-value finalize-task-manager final! ;
+\ How many constants a check had: kept, as the second check closes the first's session.
+: library# ( xt -- n )   \ xt ( d -- flag ): the imported constants' slots it is true of
+  {: xt :} 0 lf-input-count 0 ?do
+    i ks-library? if i xt execute if 1+ then then loop ;
+: any-slot ( d -- true ) drop true ;
+: checked# ( -- imported own )
+  kss-open? 0= if 0 0 exit then
+  ['] any-slot library#  0 [: ( n d cinfo -- n' ) 2drop 1+ ;] ks-each ;
+: checked! ( check -- ) {: k :} checked# k 2* cells el el-checked + cell-pair! ;
+\ A file with a `module` header, checked once more over its imports' real constants
+\ (bridge/recheck.fs); only that check's slots are reported.
+: twice? ( -- flag )
+  el el-module @ el el-final @ 0<> and kss-open? and ks-broken? 0= and ;
+: second-check ( -- outcome )
+  false exported-pass  times-second
+  el el-final @ el el-env @ ['] recheck during-imported  1 checked! ;
+: ?rechecked ( -- )
+  twice? 0= if exit then  second-check dup ok? if drop exit then
+  outcome>code {: code :} recheck-why string-text code fail ;
 
 \ ---- What a declaration rests on: the library slots its slot reaches, blocks whole.
 : reached? ( d -- flag ) el el-marks slab-at @ ;
@@ -186,20 +265,11 @@ texts-end constant seed-files
   dup lf-input-count < if lf-env-first-of = else 2drop false then ;
 : reach ( d -- )
   lf-env-first-of dup begin 2dup same-block? while dup reach-one 1+ repeat 2drop ;
-: reach-deps ( d -- )
-  lf-env lf-env-slot dup lf-slot-count @ 0 ?do i over lf-dep-at reach loop drop ;
-: fresh-slab ( unit slab -- ) over slab-limit-max swap slab-init ?room ;
-: marks-new ( -- )
-  el el-marks slab-free 1 cells el el-marks fresh-slab
-  el el-todo slab-free 1 cells el el-todo fresh-slab
-  lf-input-count el el-marks slab-zeroed ?room ;
-: library# ( xt -- n )   \ xt ( d -- flag ): the imported constants' slots it is true of
-  0 lf-input-count 0 ?do
-    i ks-library? if i 2 pick execute if 1+ then then loop nip ;
+: marks-new ( -- ) lf-input-count el el-marks cells-zeroed 0 el el-todo cells-zeroed ;
 : imported# ( d -- n )
-  marks-new reach begin el el-todo slab-count while el el-todo slab-pop reach-deps repeat
+  marks-new reach
+  begin el el-todo slab-count while el el-todo slab-pop ['] reach ks-deps repeat
   ['] reached? library# ;
-: any-slot ( d -- true ) drop true ;
 
 \ ---- The axioms of a slot, each xt ( d -- ) once; an accepted slot's are always
 \ readable.
@@ -210,10 +280,6 @@ texts-end constant seed-files
 \ ---- Names.
 \ A name's text: an example's, and a private name without its module.
 : spelled ( name -- c-addr u ) s" " msg-new swap msg-name+ string-text ;
-\ An example's name: _example, in a namespace after its name.
-: example? ( name -- flag )
-  dup scalar? if drop false exit then
-  dup name-str? if name-last string-text s" _example" compare 0= else drop false then ;
 \ Lean's own names for helpers (foo.match_1); a private name is the user's.
 : made? ( name -- flag )
   dup example? if drop false else counted user-name internal-name? 0<> then ;
@@ -223,7 +289,7 @@ texts-end constant seed-files
   ks-owner dup 0= if axioms-unread throw then info-name shown ;
 
 \ ---- The report: a line for each declaration, as text or as a JSON object.
-2 0 json-writer: jw
+4 0 json-writer: jw
 \ A text of the file's in a text line, escaped as in JSON: no name can start a line.
 : .text ( c-addr u -- ) ['] type jw jw-start jw jw-escaped ;
 : j-open ( -- ) ['] type jw jw-start jw jw-open-object ;
@@ -291,9 +357,11 @@ texts-end constant seed-files
 : noted-one ( refusal -- )
   1 el el-noted +!  s" wrong as written" refused-line ;
 \ Lean's code repeats an add that was refused: said once (but for the examples, which all
-\ have one name).
+\ have one name). One with Lean's check and one without it are two: only the first is
+\ Lean's own refusal.
 : same-refusal? ( refusal1 refusal2 -- flag ) {: r1 r2 :}
   r1 refusal-code @ r2 refusal-code @ =  r1 refusal-name @ example? 0= and
+  r1 refusal-checked @ r2 refusal-checked @ = and
   r1 refusal-name @ r2 refusal-name @ name-eq 0<> and
   r1 refusal-text @ string-text r2 refusal-text @ string-text compare 0= and ;
 : repeated? ( k -- flag ) {: k :}
@@ -311,29 +379,86 @@ texts-end constant seed-files
   >r s" Lean code put it into the environment without LeanForth's kernel" s" not checked"
   r> info-name shown .refused ;
 : audited ( cinfo -- )
-  dup ks-inserted? if drop 1 el el-audited +! else unchecked-one then ;
+  dup ks-inserted? if drop 1 el el-audited +! exit then
+  dup recheck-refused? if drop else unchecked-one then ;
 \ A node: an array of entries (tag 0), each a key and value (tag 0), a node (tag 1) or
 \ empty (a scalar), or the keys and the values of one hash (tag 1).
-defer node-each ( node -- )
-: entry-each ( entry -- )
+defer node-each ( xt node -- xt )   \ xt ( cinfo -- )
+: entry-each ( xt entry -- xt )
   dup scalar? if drop exit then
-  dup obj-tag if 0 ctor-get node-each else 1 ctor-get audited then ;
-:noname ( node -- )
-  dup obj-tag if 1 ctor-get ['] audited else 0 ctor-get ['] entry-each then array-each ;
+  dup obj-tag if 0 ctor-get node-each else 1 ctor-get over execute then ;
+:noname ( xt node -- xt )
+  dup obj-tag if 1 ctor-get [: ( xt cinfo -- xt ) over execute ;]
+  else 0 ctor-get ['] entry-each then array-each ;
 is node-each
 : map-size ( SMap -- n ) 0 ctor-get 0 ctor-get dup scalar? if unbox else drop 0 then ;
 : constants ( -- SMap ) el el-env @ 0 ctor-get ;
+: own-each ( xt -- ) constants 1 ctor-get node-each drop ;   \ the file's own constants
 : unreadable ( -- )
   s" the file's final environment is not one this command can check" exit-fault fail ;
 : audit-all ( -- )
   constants 2 cells ctor-get-uint8 if unreadable then
-  constants 1 ctor-get node-each
+  ['] audited own-each
   el el-audited @ el el-found @ <> if unreadable then ;
 
+\ ---- --compare: how the file's constants compare with those of Lean's module file.
+texts-begin
+texts+ equal otherBinders otherProof different onlyHere onlyInLean
+texts-end constant cmp-keys
+texts-begin
+s" equal" text, s" equal but for binders or hints" text,
+s" same statement, other proof" text, s" different" text,
+s" only here" text, s" only in Lean's" text,
+texts-end constant cmp-texts
+: j-name ( name -- ) spelled jw jw-string ;
+: j-how ( how loose? -- )
+  over cmp-keys texts-at jw jw-key  compared  jw jw-open-object
+  swap s" constants" j-n  s" first" jw jw-key jw jw-open-array
+  ['] j-name array-each  jw jw-close-array jw jw-close-object ;
+: j-hows ( loose? key-addr key-u -- ) {: loose? a u :}
+  a u jw jw-key jw jw-open-object  #cmp 0 do i loose? j-how loop  jw jw-close-object ;
+: j-comparison ( -- ) j-open el el-olean 2@ s" comparedWith" j-text ;
+: j-compared ( -- )
+  j-comparison  s" same" jw jw-key compared-same? jw jw-bool
+  false s" checked" j-hows  true s" unsafeOrPartial" j-hows  j-close ;
+: j-uncompared ( c-addr u -- ) j-comparison s" notCompared" j-text j-close ;
+: .comparison ( -- ) ." compared with " el el-olean 2@ .text ;
+: .cmp-name ( k name -- k' )   \ the first is number 0
+  over if ." , " then spelled .text 1+ ;
+\ Names, of n (past names-most only the first are kept).
+: .names ( n names -- )
+  ."  (" 0 over ['] .cmp-name array-each nip  over < if ." , ..." then drop ." )" ;
+: .how ( how loose? -- )
+  {: how loose? :} how cmp-texts texts-at type ." : "
+  how loose? compared over .decimal
+  over 0= how cmp-equal = or if 2drop else .names then ;
+: .hows ( loose? -- ) {: loose? :}
+  #cmp 0 do i if ." ; " then i loose? .how loop cr ;
+: loose# ( -- n ) 0 #cmp 0 do i true compared drop + loop ;
+: t-compared ( -- )
+  .comparison ." : the file's constants are " compared-same? 0= if ." not " then
+  ." all Lean's" cr  ."   " false .hows
+  loose# if ."   unsafe and partial, apart: " true .hows then ;
+: t-uncompared ( c-addr u -- ) ." not " .comparison ." : " .text cr ;
+: uncompared ( c-addr u -- ) ['] j-uncompared ['] t-uncompared reported ;
+: own-list ( -- cinfos )
+  mk-empty-array el el-own !  [: ( cinfo -- ) counted el el-own held+ ;] own-each
+  el el-own @ ;
+: compared-all ( -- )
+  own-list main-module el el-olean 2@ msg-new compare-with 0= if
+    exit-malformed cli-code!  compare-why string-text uncompared exit then
+  compared-same? 0= if exit-not-leans cli-code! then
+  ['] j-compared ['] t-compared reported ;
+: ?compared ( -- ) compare? if compared-all then ;
+: ?no-comparison ( -- )
+  compare? if s" Lean reported errors" uncompared then ;
 \ ---- The summary and the status.
 : counts ( -- checked all ) ['] any-slot library# constants map-size ;
+\ (A constant checked that the file cannot see is none of those it could reach.)
+: unreached ( -- n ) counts swap - recheck-hidden# + ;
 : j-counts ( -- )
-  counts over - s" importedNotChecked" j-n s" importedChecked" j-n ;
+  unreached s" importedNotChecked" j-n  counts drop s" importedChecked" j-n
+  el el-module @ if recheck-hidden# s" importedHidden" j-n then ;
 : j-totals ( -- )
   el el-shown @ s" accepted" j-n  el el-made @ s" acceptedAuxiliary" j-n
   cli-not-proved @ s" notProved" j-n  el el-relaxed @ s" relaxed" j-n
@@ -353,8 +478,10 @@ is node-each
   ." ; refused: " el el-refused @ .decimal
   el el-noted @ ?dup if ." ; wrong attempts Lean went on without: " .decimal then cr ;
 : t-counts ( -- )
-  ." imported constants: " counts over .decimal ."  reached and checked in this run; the"
-  ."  other " swap - .decimal ."  were not reached and not checked" cr ;
+  ." imported constants: " counts drop .decimal ."  reached and checked in this run"
+  el el-module @ if
+    ." , " recheck-hidden# .decimal ."  of them hidden from this file" then
+  ." ; the other " unreached .decimal ."  were not reached and not checked" cr ;
 : t-summary ( -- ) t-declared t-counts cli-not-proved-noted ;
 : j-ended ( -- ) false j-summary ;
 : summary ( -- ) ['] j-ended ['] t-summary reported ;
@@ -366,32 +493,82 @@ is node-each
   then ;
 : j-errors ( -- ) true j-summary ;
 : errors ( -- )
-  el el-refused @ 0= if exit-rejected cli-code! then ['] j-errors ['] t-errors reported ;
+  el el-refused @ 0= if exit-rejected cli-code! then
+  ?no-comparison  ['] j-errors ['] t-errors reported ;
 : ?broken ( -- )
   ks-broken? if
     s" the kernel's session stopped: nothing counts as accepted" exit-fault fail then ;
 \ (Without the view no slot can be read: axioms-each then throws, never says accepted.)
 : accepted-all ( -- )
-  kss-open? if lf-env-view drop then  ['] final-one ks-each audit-all summary ;
+  kss-open? if lf-env-view drop then  ['] final-one ks-each audit-all ?compared summary ;
 : report ( -- )
   .begin refused-all ?broken  el el-env @ if accepted-all else errors then ;
 
 \ ---- The command.
+\ --times: a line for each part, whatever became of the file, after all else.
+texts-begin
+texts+ seeds imports leanCode importedConstants ownConstants
+texts+ importedConstantsAgain ownConstantsAgain rest
+texts-end constant times-keys
+texts-begin
+s" the seeds" text, s" the imports" text, s" Lean's code" text,
+s" imported constants checked" text, s" the file's own checked" text,
+s" imported constants, second check" text, s" the file's own, second check" text,
+s" the rest" text,
+texts-end constant times-texts
+\ The k-th line's part: the rest last. How many constants it checked, or -1.
+: line-part ( k -- part ) 1+ #times-parts mod ;
+: part-checked# ( part -- n )
+  dup part-imported < if drop -1 else part-imported - cells el el-checked + @ then ;
+\ The second check's parts only for a file with one.
+: line? ( k -- flag )
+  line-part part-own > if el el-module @ else true then ;
+: ms ( us -- n ) 500 + 1000 / ;
+: j-line ( k -- )
+  dup line-part jw jw-open-object
+  swap times-keys texts-at s" part" j-text
+  dup times-part swap ms s" cpuMs" j-n ms s" wallMs" j-n
+  part-checked# dup 0< if drop else s" constants" j-n then  jw jw-close-object ;
+: j-times ( -- )
+  j-open s" times" jw jw-key jw jw-open-array
+  #times-parts 0 do i line? if i j-line then loop  jw jw-close-array j-close ;
+: .pair ( cpu wall -- ) swap 0 us>seconds type ."  s, " 0 us>seconds type ."  s" ;
+: t-line ( k -- )
+  ."   " dup times-texts texts-at type ." : "  line-part dup times-part .pair
+  part-checked# dup 0< if drop else ."  (" .decimal ."  constants)" then cr ;
+: both+ ( n1 n2 m1 m2 -- n1+m1 n2+m2 ) {: m1 m2 :} m2 + swap m1 + swap ;
+: total ( -- cpu wall ) 0 0 #times-parts 0 do i times-part both+ loop ;
+: t-times ( -- )
+  ." times, processor and wall:" cr
+  #times-parts 0 do i line? if i t-line then loop ."   in all: " total .pair cr ;
+: ?times ( -- ) times? 0= if exit then  times-lap ['] j-times ['] t-times reported ;
+
 \ A file that ends the process itself says nothing about its declarations.
 : ended ( u8 -- )
   drop s" the file ended the process itself; nothing of it is reported"
   exit-undecided fail ;
+\ (The constants are counted for --times also when the elaboration stopped.)
+: first-check ( -- )
+  [: ['] elaborated part-lean during ;] catch  0 checked!  throw ;
 \ The file of el elaborated, checked and reported; a status that is not 0 is thrown.
 : elab-file ( -- )
-  ['] ended io-exit! elaborated 0 io-exit! report cli-worst @ ?dup if elab-stop then ;
+  ['] ended io-exit!  first-check
+  ?rechecked  0 io-exit!  report  cli-worst @ ?dup if elab-stop then ;
 : elab-cli ( -- )
   s" LEANFORTH_SEEDS" getenv el el-seeds 2! cli-start command-line
-  seeds-loaded elab-file ;
+  ?olean ['] seeds-loaded part-seeds during elab-file ;
 \ A THROW that is no status: Lean code of the file or of an import that LeanForth cannot
-\ compile, an exception of Lean's that nothing caught, or a fault.
+\ compile, a wait that one thread cannot end, an exception of Lean's that nothing caught,
+\ or a fault.
 : interprets ( -- n )
   .error ." not supported yet by LeanForth: the file runs Lean code that LeanForth cannot"
   ."  compile; nothing of it is reported" cr
+  exit-undecided ;
+: deadlocked? ( code -- flag ) [rt] rt-deadlock = ;
+: deadlock ( -- n )
+  .error ." not supported yet by LeanForth: a task waits for what only a task"
+  ."  waiting below it can finish (a deadlock on LeanForth's one thread, where Lean"
+  ."  uses several); nothing of the file is reported" cr
   exit-undecided ;
 : uncaught ( code -- n )
   .error ." uncaught exception: " caught-text string-text type
@@ -400,8 +577,9 @@ is node-each
   .error ." internal fault; nothing of the file is reported" cr exit-fault ;
 : stopped ( code -- n )
   elab-code? if exit then dup uncompiled? if drop interprets exit then
+  dup deadlocked? if drop deadlock exit then
   dup rt-exception = if uncaught else drop faulted then ;
 lf-bridge set-current
-: elab-run ( -- n ) ['] elab-cli catch ?dup if stopped else 0 then 100 + ;
+: elab-run ( -- n ) ['] elab-cli catch ?dup if stopped else 0 then ?times 100 + ;
 bridge-close
 base !

@@ -96,7 +96,7 @@
 \ task-unbalanced task-overflow task-refused task-queue-full
 \ task-no-worker task-stacks-small. The pool's records, queue, host words
 \ and workers are private (lf-lib-private, ADR 0010). Requires
-\ portability.fs, blocks.fs, context.fs and module.fs.
+\ portability.fs, blocks.fs, bounds.fs, bytes.fs, context.fs and module.fs.
 \
 \ State: the pool record task-pool and the ring task-queue (shared; on
 \ Gforth 1.0 guarded by task-lock), and one ALLOCATEd job record per

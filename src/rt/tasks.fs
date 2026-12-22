@@ -16,8 +16,9 @@
 \   of a finished task run at once;
 \ - Task.get, IO.wait and IO.waitAny run queued tasks until theirs has finished: first
 \   the task waited for itself (or the one it waits for, followed), else the queue's
-\   next, each as a pool worker runs it (its heartbeat count from 0, the waiter's kept);
-\   with nothing left to run and the task not finished, a deadlock: an internal panic;
+\   next, each as a pool worker runs it (its heartbeat count from 0, on standard streams
+\   of its own, io.cpp's being per thread; the waiter's kept); with nothing left to run
+\   and the task not finished, a deadlock: a message and the THROW rt-deadlock;
 \ - IO.getTaskState (IO.hasFinished, Promise.isResolved) only reads, as Lean's does, but
 \   after look-patience looks at unfinished tasks, of any task, with no task run since, a
 \   look runs one such step: Lean's workers run between looks, so a loop polling tasks
@@ -31,8 +32,8 @@
 \   task still queued, then there is no manager again.
 \ A THROW out of a task's closure (a runtime word not written yet, an internal panic) ends
 \ the run in Lean's terms: the task stays running for ever, its closure gone; the task
-\ that was current and the waiter's heartbeat count are restored, so a caller that
-\ catches it goes on in a consistent scheduler.
+\ that was current, the waiter's heartbeat count and its streams are restored, so a caller
+\ that catches it goes on in a consistent scheduler.
 \ A multi-threaded Lean may legitimately differ where a result depends on timing (the
 \ order of two tasks' effects, a state read while a task runs, an order only a Lean with
 \ as many workers as tasks queued would give), and one thread stops with a deadlock
@@ -155,10 +156,15 @@ defer run-task ( t -- )
 : (run-task) ( t -- ) dup deleted? if free-task exit then 1 task-runs +!
   dup run-closure swap kept-alive finish ;
 ' (run-task) is run-task
-\ t run as one of Lean's pool workers runs it: on its own heartbeat count, the waiter's
-\ given back after it (a THROW too).
+\ t run as one of Lean's pool workers runs it: on its own heartbeat count and its own
+\ standard streams, the waiter's given back after it (a THROW too).
 : run-from ( t beats -- ) drop run-task ;
-: run-worker ( t -- ) heartbeats@ ['] run-from ['] heartbeats! finally ;
+: on-own-beats ( t -- ) heartbeats@ ['] run-from ['] heartbeats! finally ;
+: streams-go ( -- )   \ those the task got or set, let go
+  3 0 do streams i cells + cell-take ?dup if dec then loop ;
+: run-worker ( t -- )
+  streams cell-triple@ {: in out err :}  0 0 0 streams cell-triple!
+  ['] on-own-beats catch  streams-go in out err streams cell-triple!  throw ;
 
 \ ---- Freeing (kind-del!: object.fs's del of a task)
 \ The tasks waiting for a deactivated one, all deleted (each held it), freed.
@@ -194,7 +200,7 @@ defer run-task ( t -- )
   1 idle-looks +! idle-looks @ ;
 : poll ( t -- ) idle-looks+ look-patience < if drop exit then step drop ;
 : task-deadlock ( -- ) s" deadlock: no task left to run can finish the task waited for"
-  internal-panic ;
+  deadlocked ;
 \ Lean's panic for a wait inside a sync task (task_manager::wait_for), which then waits.
 : in-sync? ( -- flag ) current-task @ dup if imp imp-prio @ sync-prio = then ;
 : sync-get ( -- ) 0 s" `Task.get` called from a `(sync := true)` task" panic-text drop

@@ -35,8 +35,10 @@
 \       ( -- name | 0 ) the constant it is about, both borrowed
 \   cl-hold ( cinfo -- )  this object counts as written: the caller has it already
 \   cl-own-names! ( names -- )  the names of a block being added, a List (borrowed
-\       until the next call; none is box 0): cl-deps passes them by, though
-\       find does not know them
+\       until the next call; none is box 0): cl-deps passes them by in e itself, though
+\       find does not know them; a constant that e needs may not use them
+\   cl-mine! ( xt -- )   another test of the names to pass by, xt ( name -- flag ), which
+\       may refuse (cl-refuse); cl-start gives the test of cl-own-names!'s List back
 \   cl-again ( -- )       after a refusal, the closure is ok again: the constants met and
 \       not written have failed, and a cl-dump that reaches one of them refuses with the
 \       same outcome, reason and culprit, writing nothing (a caller that goes on)
@@ -83,6 +85,8 @@ begin-structure /cl
   /slab +field cl-failures  \ the refusals gone on after (cl-again): /failure each
   /sorter +field cl-sorter  \ a block's recursors, by their names' hashes
   field: cl-own             \ the names of the block being added, a List (borrowed)
+  field: cl-mine-xt         \ the test of the names cl-deps passes by
+  field: cl-pass-xt         \ the one in use: that, or none inside a constant
   field: cl-written         \ the constants written
   field: cl-nat  field: cl-char  field: cl-string  field: cl-eq
   4 cells +field cl-quots   \ Names made for the closure: eight cells, from cl-nat
@@ -154,7 +158,7 @@ texts-end constant quot-texts
 \ ---- dumpDeps: the constants an expression uses, in getUsedConstants' order, and the
 \ literals' constants (dumpNatDeps, dumpStrDeps) where they are met.
 : dep+ ( name w -- )
-  over cl cl-own @ member? if 2drop exit then
+  over cl cl-pass-xt @ execute if 2drop exit then
   over held? if 2drop exit then dup walk-n @ rot dup inc array-push swap walk-n ! ;
 : known+ ( name w -- ) over const@ if drop dep+ else 2drop then ;
 : lit-deps ( e w -- )
@@ -169,15 +173,23 @@ texts-end constant quot-texts
   ['] dep-step walk-new walk-nodes walk-partial mk-empty-array over walk-n ! walk-each ;
 lf-bridge set-current
 defer cl-dump ( name -- )
-: cl-deps ( e -- )
-  dup object? 0= if drop outcome-invalid refused exit then
+lf-bridge-private set-current
+\ The constants e uses, but for the names pass ( name -- flag ) is true of, dumped.
+: dumped-but ( e pass -- )
+  cl cl-pass-xt ! dup object? 0= if drop outcome-invalid refused exit then
   used dup ['] cl-dump ok-each dec ;
+: none-pass ( name -- false ) drop false ;
+: deps ( e -- ) ['] none-pass dumped-but ;
+: listed-own? ( name -- flag ) cl cl-own @ member? ;
+lf-bridge set-current
+: cl-deps ( e -- ) cl cl-mine-xt @ dumped-but ;
+: cl-mine! ( xt -- ) cl cl-mine-xt ! ;
 lf-bridge-private set-current
 
 \ ---- dumpConstant, kind by kind (c a ConstantInfo).
 : emit ( i*x n xt -- ) cl cl-emit-xt @ execute refused ;
 : simple-info ( c -- )
-  dup cinfo-val dup val-type cl-deps over cinfo-kind val-value ?dup if cl-deps then
+  dup cinfo-val dup val-type deps over cinfo-kind val-value ?dup if deps then
   cl-ok? if dup 1 ['] bx-cinfo emit cl-ok? if dup written! then then drop ;
 : unknown ( name -- ) s" unknown constant " s" " said ;
 \ A constant left out that a safe one uses: Lean's kernel refuses the user.
@@ -206,7 +218,7 @@ lf-bridge-private set-current
 : ctors+ ( ctors val -- ctors' ) ind-ctors listed ?dup if ['] ctor+ list-each then ;
 : type+ ( types ctors name -- types' ctors' )
   info-induct member ?dup 0= if exit then {: val :}
-  swap val array-push swap val ctors+ val val-type cl-deps ;
+  swap val array-push swap val ctors+ val val-type deps ;
 : types+ ( list -- types ctors ) mk-empty-array mk-empty-array rot ['] type+ list-each ;
 : rec-vals ( list -- recs ) mk-empty-array over ['] rec-val+ list-each swap dec ;
 : recs-for ( name -- recs | 0 )
@@ -226,11 +238,11 @@ lf-bridge-private set-current
   dup dup array-cptr swap array-size cl cl-sorter sort-records dup ok?
   if drop else unsorted drop exit then
   tie? if tied then ;
-: member-deps ( val -- ) val-type cl-deps ;
+: member-deps ( val -- ) val-type deps ;
 : rules-deps ( val -- )
   recv-rules dup ['] rule-shaped? list-of? 0= if
     drop s" recursor rules" bad-shape exit then
-  [: ( rule -- ) rule-rhs cl-deps ;] each-of ;
+  [: ( rule -- ) rule-rhs deps ;] each-of ;
 : val-written ( val -- ) val-name const@ if written! then ;
 : all-written ( a -- ) dup ['] val-written ok-each dec ;
 : block-out ( types ctors recs -- )
@@ -262,7 +274,7 @@ lf-bridge set-current
 lf-bridge-private set-current
 : failure-free ( a-addr -- ) dup failure-why held-go failure-about held-go ;
 : failures-free ( -- )
-  cl cl-failures dup slab-count 0 ?do i over slab-at failure-free loop slab-free ;
+  ['] failure-free cl cl-failures slab-free-each ;
 \ The first refusal kept as the newest failure.
 : failure+ ( -- )
   cl cl-failures slab-claim-one ?room
@@ -292,6 +304,6 @@ lf-bridge set-current
 ' cl-free context-teardown
 : cl-start ( find recs emit -- )
   cl-free cl /cl erase cl-emit! cl cl-recs-xt ! cl cl-find-xt !
-  0 box cl-own-names! names-made stores-made ;
+  0 box cl-own-names! ['] listed-own? cl-mine! names-made stores-made ;
 bridge-close
 base !

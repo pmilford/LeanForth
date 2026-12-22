@@ -5,9 +5,9 @@
 
 Each file of corpus.txt is run by `lean` and by LeanForth (elab-server.fs: the command's own words,
 the seeds loaded once), and so is its wrong twin. A failure is any of:
-  - pinned Lean does not accept the file, or accepts the twin (the corpus itself is wrong); for a
-    file with a line "one-task N", pinned Lean does not end with N, or not with 0 when it has the
-    option Elab.async=false that LeanForth sets; or LeanForth ends with N too: the line is stale;
+  - pinned Lean does not end the file with 0 (or the N of its "lean N" line), or accepts the twin
+    (the corpus itself is wrong);
+  - for a file with "same-output", LeanForth prints before its report other text than Lean;
   - LeanForth's status is not the file's, or a twin's is 0;
   - a file with `sorry` or an axiom does not give 6 with --strict-axioms;
   - no line of its report starts as a "says" line of the file asks;
@@ -27,17 +27,25 @@ BEGIN = "\n---- LeanForth's report ----\n"
 CHILD_SUBREAPER = 36  # prctl: orphans of the server's runs are this process's to reap
 
 
+Case = collections.namedtuple("Case", "name status cause lean options same_output said text twin")
+
+
 def corpus(path):
-    """[(name, status, cause, one-task status or 0, texts said, text, twin text or None)] of a corpus file."""
+    """The files of a corpus: each a Case, its twin a text or None."""
     files = []
     for part in re.split(r"(?m)^=== ", path.read_text())[1:]:
         name, body = part.split("\n", 1)
-        status, cause, one_task, twin, said, lines = 0, None, 0, None, [], []
+        status, cause, lean, twin, options, said, lines = 0, None, 0, None, [], [], []
+        same_output = False
         for line in body.splitlines():
             if line.startswith("status "):
                 status, cause = int(line[7]), line[9:]
-            elif line.startswith("one-task "):
-                one_task = int(line[9:])
+            elif line.startswith("lean "):
+                lean = int(line[5:])
+            elif line.startswith("options "):
+                options = line[8:].split()
+            elif line == "same-output":
+                same_output = True
             elif line.startswith("says "):
                 said.append(line[5:])
             elif line.startswith("twin "):
@@ -47,19 +55,20 @@ def corpus(path):
         text = "\n".join(lines) + "\n"
         if twin and (len(twin) != 2 or text.count(twin[0]) != 1):
             raise SystemExit(f"{name}: a twin line replaces one text found once")
-        files.append((name, status, cause, one_task, said, text, twin and text.replace(*twin)))
+        files.append(Case(name, status, cause, lean, options, same_output, said, text,
+                          twin and text.replace(*twin)))
     return files
 
 
 class Server:
     """elab-server.fs: one file elaborated at a time, each in a process of its own."""
 
-    def __init__(self, gforth, folder):
+    def __init__(self, gforth, folder, cwd=ROOT):
         ctypes.CDLL(None).prctl(CHILD_SUBREAPER, 1, 0, 0, 0)
         self.out = open(folder / "server.out", "ab+")
         self.process = subprocess.Popen(
             [gforth, *"-m 1G -d 64M -r 128M -l 64M".split(), str(HERE / "elab-server.fs")],
-            stdin=subprocess.PIPE, stdout=self.out, stderr=self.out, cwd=ROOT)
+            stdin=subprocess.PIPE, stdout=self.out, stderr=self.out, cwd=cwd)
         while "ready\n" not in self.since(0):
             if self.process.poll() is not None:
                 raise SystemExit("the server ended: " + self.since(0))
@@ -92,36 +101,27 @@ def lean_run(lean, path, *options):
 ACCEPTED = re.compile(r"^(\S+): accepted(?:; axioms: |; NOT PROVED: depends on )([^;]*);", re.M)
 
 
-def axiom_failures(lean, path, text, report):
+def unprefixed(name):
+    """A private name as a report has it: every declaration of a `module` file not `public` is one."""
+    return re.sub(r"^_private\.\w+\.0\.", "", name)
+
+
+def axiom_failures(lean, path, text, report, options=()):
     """The declarations whose axioms Lean's #print axioms gives otherwise."""
     listed = [(n, set() if a == "none" else set(a.split(", ")))
               for n, a in ACCEPTED.findall(report) if n != "example" and "private" not in text]
     path.write_text(text + "".join(f"#print axioms {n}\n" for n, _ in listed))
-    # One task, as LeanForth elaborates: else Lean names a helper's axiom t...ax_1_1, not ax_1.
-    _, output = lean_run(lean, path, "-DElab.async=false")
+    _, output = lean_run(lean, path, *options)
     lean_axioms = {}
     for name, body in re.findall(r"'(\S+)' depends on axioms: \[([^\]]*)\]", output):
-        lean_axioms[name] = {a.strip() for a in body.split(",")}
+        lean_axioms[unprefixed(name)] = {a.strip() for a in body.split(",")}
     for name in re.findall(r"'(\S+)' does not depend on any axioms", output):
-        lean_axioms[name] = set()
+        lean_axioms[unprefixed(name)] = set()
     # A NOT PROVED line names only the axioms outside the allowlist.
     allowed = {"propext", "Classical.choice", "Quot.sound"}
     return [f"axioms of {n}: LeanForth {sorted(a)}, Lean {sorted(lean_axioms.get(n, {'?'}))}"
             for n, a in listed
             if a != lean_axioms.get(n) and a != lean_axioms.get(n, set()) - allowed]
-
-
-def one_task_failures(lean, path, wanted, lean_status, got):
-    """A file whose status depends on Elab.async, which LeanForth switches off."""
-    bad = [] if lean_status == wanted else [f"pinned Lean's status is {lean_status}, not {wanted}"]
-    status, _ = lean_run(lean, path, "-DElab.async=false")
-    if status != 0:
-        bad.append(f"pinned Lean's status with -DElab.async=false is {status}, not 0")
-    if got == wanted:
-        bad.append(f"STALE: LeanForth ends with {got} as plain `lean` does (Elab.async on?): the difference is "
-                   "gone; make the case a wrong twin, and take the difference out of docs/user/ELAB.md and "
-                   "docs/development/BRIDGE.md")
-    return bad
 
 
 def toolchain(lean):
@@ -180,40 +180,42 @@ def main():
         os.environ["LEAN_PATH"] = f"{folder}:{lean_path}"
         subprocess.run([options.lean, "--run", HERE / "BadModules.lean", folder], check=True)
         server = Server(options.gforth, folder)
-        for name, status, cause, one_task, said, text, twin in corpus(HERE / "corpus.txt"):
+        for case in corpus(HERE / "corpus.txt"):
+            name, status, cause, text = case.name, case.status, case.cause, case.text
             if options.only and name not in options.only:
                 continue
-            for kind, content in (("file", text), ("twin", twin)):
+            defines = "".join(f"{option} " for option in case.options)
+            for kind, content in (("file", text), ("twin", case.twin)):
                 if content is None:
                     continue
                 path = folder / "Test.lean"
                 path.write_text(content)
-                lean_status, lean_text = lean_run(options.lean, path)
+                lean_status, lean_text = lean_run(options.lean, path, *case.options)
                 started = time.time()
                 names = kind == "file" and name in CLOSURES
-                got, report = server.run(f"names {path}" if names else path)
+                got, report = server.run(defines + ("names " if names else "") + str(path))
                 runs += 1
                 bad = []
-                if one_task and kind == "file":
-                    bad += one_task_failures(options.lean, path, one_task, lean_status, got)
-                elif (lean_status == 0) != (kind == "file"):
+                if lean_status != case.lean if kind == "file" else lean_status == 0:
                     bad.append(f"pinned Lean's status is {lean_status}: {lean_text}")
+                if case.same_output and kind == "file" and report.split(BEGIN)[0] != lean_text:
+                    bad.append(f"Lean prints otherwise: {lean_text}")
                 if got != status if kind == "file" else got not in (1, 2):
                     bad.append(f"LeanForth's status is {got}")
                 if kind == "file":
                     lines = report.split(BEGIN)[-1].splitlines()
-                    bad += [f"no line of the report starts with: {start}" for start in said
+                    bad += [f"no line of the report starts with: {start}" for start in case.said
                             if not any(line.startswith(start) for line in lines)]
                     verdicts[cause or "accepted as Lean"] += 1
                 if kind == "file" and cause in ("sorry", "axiom"):
-                    strict, _ = server.run(f"strict {path}")
+                    strict, _ = server.run(f"{defines}strict {path}")
                     runs += 1
                     if strict != 6 or "NOT PROVED" not in report:
                         bad.append(f"with --strict-axioms the status is {strict}, not 6")
                 if names and got == 0:
                     bad += closure_failures(options.lean, folder, path, report)
                 if kind == "file" and got == 0:
-                    bad += axiom_failures(options.lean, path, text, report)
+                    bad += axiom_failures(options.lean, path, text, report, case.options)
                 print(f"{name} {kind}: status {got}, {time.time() - started:.1f} s"
                       + (": FAILED" if bad else ""), flush=True)
                 if bad:

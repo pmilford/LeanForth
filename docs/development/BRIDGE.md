@@ -216,10 +216,52 @@ it gives no terms"`, never a term or a yes.
   this slice (no front end gives such a name).
 - A constant Lean code inserted without a kernel check is checked when a declaration needs it,
   and refused if it is wrong, where Lean accepts it; `elab` reports each one left unchecked.
-- `elab` switches Lean's option `Elab.async` off, so a declaration is checked while the code that
-  adds it waits. A file whose own code catches the kernel's refusal (`#eval try addDecl d catch _ => ...`)
-  then ends with status 0, here and under `lean -DElab.async=false`. Plain `lean` ends with 1: it checks in a
-  task of its own, and the error reaches the log before the exception is caught (case `refusal-caught`).
+
+### A file with a module header
+
+Slice K3. Lean gives a file that starts with `module` the exported view of its imports: a theorem is an axiom there,
+a body that is not exposed is missing. The real constants are in the private parts, which Lean has mapped too
+(`header.regions`). `elab` makes two passes.
+
+- **Pass 1** is the add path above, over the Environment Lean gives it. Its answers serve Lean's code only. A refusal
+  of an imported constant there is LeanForth's limit (`exported-pass`), never the import's fault. A body the file
+  sees may name a constant it does not see (`IO.Promise` names a private one); LeanForth's kernel checks the body,
+  so it gets that constant as an axiom, of the type in the private part. So does a private theorem that
+  the file sees with its proof (`backward.privateInPublic`): the proof may need a hidden body.
+  No slot of this pass is ever reported. The add path refuses the exported view (`parts-hidden?`, told by the
+  Environment's own header) in every file but one whose `module` the front end's parser reads, and that file is
+  reported after pass 2 or not at all. File code that reaches Lean's private parts (`import all Lean.Environment`) can
+  forge that header. An imported theorem then counts as an axiom, as if the file had declared it: what rests on it is
+  `accepted; NOT PROVED: depends on` its name, status 0, or 6 with `--strict-axioms` (case `forged-header`).
+- **Pass 2** is `recheck` (`recheck.fs`), after `runFrontend`. It turns the slots of pass 1 into units (one
+  declaration, or a block whole), closes the session, and checks in a new one each unit that the final environment
+  holds, each `example`, and what those rest on, in the order of pass 1. For such a file
+  `cli/elab.fs` takes every accepted declaration, its axioms and the counts from this pass's slots alone; it lists
+  the refusals of both passes.
+  An unsafe or partial declaration is checked again in Lean's relaxed mode, a `mutual` one whole, and stays `relaxed`,
+  never accepted. A safe constant of an import whose private part rests on an unsafe or partial one is refused, and so
+  is what uses it.
+
+Which constant a name means depends on who uses it. In a declaration of the file it is the file's own when pass 1
+rested on that very object, and an import's otherwise; a constant that Lean code put into the file's map without the
+kernel is refused, whether it is still there at the end or not. For the second case pass 1 notes the object that its Environment had for each name a
+declaration uses, and pass 2 asks that the final Environment has the same: file code can add a constant, or take
+another Environment, for one declaration and go back.
+In an imported constant it is always an import's. An import's constant that the file sees comes from the private part
+of exactly the module that `const2ModIdx` names, and must be what the file saw: the same object, or an axiom or
+a theorem of equal type and universe parameters. One that the file does not see is found by name in all the private
+parts, then in those of the modules Lean left out. Two constants of one name are one only as equal theorems
+(`subsumesInfo`); any other two are refused where they are used, both modules named.
+
+`module-parts.fs` reads the parts and holds the index; the writer of `check --olean` uses it too. The session takes
+pass 2's lookup, its rule of visible slots and its test of the names a declaration uses by `ks-over!`.
+
+### Times and the comparison
+
+`times.fs` is `elab --times`: a stopwatch (`lib/stopwatch.fs`) whose parts are entered at five places: the seeds, `profileit` of
+Lean's category `import`, `ks-need` and the opening of a session (imported constants), `guarded` and `verdict-now` (the file's own).
+Nothing reads it but the report. `compare.fs` is `elab --compare`: the final environment's own constants beside those of
+the module file's private part, read by `module-parts.fs`'s `mp-file`, field by field, expressions by `same-by?`: first with binder names, kinds and hints, then without.
 
 ## Building recursors
 
@@ -370,7 +412,11 @@ that Lean builds from projections instead, or none).
     `updateBaseAfterKernelAdd` and `IO.CancelToken.isSet` as Lean code): each record line the
     writer gives, each refusal and its exception, the visible set (backtracking, a replaced
     name, a second context), every verdict code's heading, fuel, cancel and stack limits, and
-    every allocation refused in turn in the add, the refusal and the writer.
+    every allocation refused in turn in the add, the refusal and the writer;
+  - `compare.fs` (`elab --compare`): each way two constants of one name can compare, those only one side has, the unsafe
+    and partial apart, malformed module data;
+  - `recheck.fs`: pass 2 on worlds of modules built in the test (`module-double.fs`), each outcome of a declaration
+    and why; `tests/elab/elab_modules.py` has the real module files, altered ones among them.
 - **Planted faults:** `tests/mutants/faults.d/bridge.toml` plants 61 faults, one or more in
   each function (56 in the bridge, 4 in `lib/memo.fs`'s `memo-each` and `lib/bounds.fs`'s
   `finally`, 1 in `run`'s stack sizes), and `il.toml` two in `src/il`'s `il-find`, which binds
