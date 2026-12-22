@@ -99,6 +99,13 @@ elif kind == "import":
     report(1, refused=[("t", "rejected", "it uses the imported 'Nat.bad', which LeanForth's kernel rejected")])
 elif kind == "fuel":
     report(3, refused=[("t", "not checked", "out of fuel")])
+elif kind == "import-memory":
+    report(3, refused=[("t", "not checked", "it uses the imported 'Big.one', whose check ran out of memory")])
+elif kind == "parts-differ":
+    report(4, refused=[("t", "not checked", "it uses the imported 'A.exists_mk'_eq': the exported and the "
+                        "private part of 'A.mk'_surjective' (module M.Defs) differ; rebuild the module")])
+elif kind == "import-reason":
+    report(1, refused=[("t", "rejected", "it uses the imported 'A.mk'': application type mismatch in 'x'")])
 elif kind == "uncompiled":
     stops(2, "not supported yet by LeanForth: the file runs Lean code that LeanForth cannot compile; "
              "nothing of it is reported",
@@ -169,7 +176,12 @@ CASES = {
                     ("not-supported", "unsafe inductive types are not supported yet")),
     "Rejected": ("rejected", [], "stopped", ("rejected", "application type mismatch in declaration _")),
     "Import": ("import", [], "stopped", ("import-refused", "Nat.bad: which LeanForth's kernel rejected")),
-    "Fuel": ("fuel", [], "stopped", ("limit", "fuel")),
+    "Fuel": ("fuel", [], "stopped", ("limit", "kernel fuel")),
+    "ImportMemory": ("import-memory", [], "stopped",
+                     ("limit", "kernel memory, checking the imported Big.one")),
+    "PartsDiffer": ("parts-differ", [], "stopped",
+                    ("malformed", "the exported and private part of A.mk'_surjective (module M.Defs) differ")),
+    "ImportReason": ("import-reason", [], "stopped", ("import-refused", "A.mk': application type mismatch in _")),
     "Uncompiled": ("uncompiled", [], "stopped", ("no-code", "Lean.Foo.bar")),
     "Panic": ("panic", [], "stopped", ("panic", "unreachable code has been reached")),
     "Deadlock": ("deadlock", [], "stopped", ("deadlock", "a task waits below what it needs")),
@@ -369,6 +381,8 @@ class Verdicts(unittest.TestCase):
         self.assertEqual(data["parts"]["seeds"]["cpu"]["median"], 1.0)
         self.assertEqual(data["parts"]["all"]["wall"]["median"], 6.0)
         self.assertLessEqual(len(data["slowest"]), 10)
+        self.assertEqual(list(data["perSet"]), ["size"])   # only the set that was chosen
+        self.assertEqual({e["set"] for e in data["estimate"]}, {"size"})
         whole = data["estimate"][0]
         self.assertEqual((whole["set"], whole["basis"], whole["files"]), ("size", "all runs", len(CASES)))
         self.assertAlmostEqual(whole["cpuHours"], whole["meanCpuSeconds"] * 100 / 3600, delta=0.1)
@@ -389,6 +403,7 @@ class Causes(unittest.TestCase):
     def test_names_and_numbers_are_masked_so_equal_causes_group(self):
         self.assertEqual(ms.mask("no field 'a.b' in `C` at 12"), "no field _ in _ at N")
         self.assertEqual(ms.mask("the kernel's step of u64"), "the kernel's step of u64")
+        self.assertEqual(ms.mask("no 'A.mk'_of' in mk' of 'b''"), "no _ in mk' of _")
 
     def test_messages(self):
         warn, error = ("warning", 1, 0, 1, 2, "w"), ("error", 4, 0, 4, 1, "bad 'x'\nmore")

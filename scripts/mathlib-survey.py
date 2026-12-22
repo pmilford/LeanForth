@@ -27,7 +27,8 @@ The verdict of a file comes from the process's status and the report at the END 
 output only (never from what the file prints): `equal` (status 0, everything accepted, the
 constants Lean's), `differs` (accepted, other constants), or `stopped` with the first cause
 (message-differs, lean-refuses, not-supported, no-code, panic, deadlock, limit, import-refused,
-rejected, not-checked, not-compared, malformed, exception, died). The text lines of a stopped run
+rejected, not-checked, not-compared, malformed, exception, died). A limit named `time` or
+`memory` is this script's, of the whole run; one named `kernel ...` is LeanForth's own. The text lines of a stopped run
 and its standard error only NAME a cause.
 
 Results are kept in OUT/VERSION/ as they come (files/*.json, logs/), VERSION naming LeanForth's
@@ -420,7 +421,8 @@ def report_of(stdout):
 def mask(text, length=160):
     """text with what differs between files (names, numbers) replaced, so that equal causes group."""
     text = " ".join(text.split())
-    text = re.sub(r"'[^']*'(?![\w])|`[^`]*`|‘[^’]*’", "_", text)
+    # a quote after a letter or a quote is a prime of a name (mk'), not an opening one
+    text = re.sub(r"(?<![\w'])'.+?'(?![\w'])|`[^`]*`|‘[^’]*’", "_", text)
     text = re.sub(r"(?<![\w.])\d+(?![\w])", "N", text)
     return text[:length]
 
@@ -446,7 +448,9 @@ def message_difference(ours, lean):
             f"{side}, line {first[1]}: {(first[5] or '')[:400]}")
 
 
-IMPORTED = re.compile(r"it uses the imported '(.*?)', which (.*)", re.S)
+# "it uses the imported 'X', which ..." or "...'X': why"; a name may end in primes.
+IMPORTED = re.compile(r"it uses the imported '(.*?)'(?:, (?=wh(?:ich|ose) )|: )(.*)", re.S)
+PARTS_DIFFER = re.compile(r"the exported and the private part of '(.*?)' \(module (\S+)\) differ")
 NO_CODE = (re.compile(r"leanforth: refused: the IR of (\S+)"),
            re.compile(r"leanforth: the image has no compiled (\S+)"),
            re.compile(r"leanforth: a function or constant does not compile: (\S+)"),
@@ -466,10 +470,15 @@ def refusal_cause(line):
     for limit, words in (("fuel", "out of fuel"), ("memory", "out of memory"),
                          ("recursion", "too deep a recursion")):
         if words in reason:
-            return cause("limit", limit, detail)
+            where = f", checking the imported {imported[1]}" if imported else ""
+            return cause("limit", f"kernel {limit}{where}", detail)
+    differ = PARTS_DIFFER.search(reason)
+    if differ:
+        return cause("malformed", f"the exported and private part of {differ[1]} (module {differ[2]}) differ",
+                     detail)
     if imported:
-        how = mask(imported[2].split(":")[0])
-        return cause("import-refused", f"{imported[1]}: which {how}", detail)
+        how = mask(imported[2].split(": ")[0])
+        return cause("import-refused", f"{imported[1]}: {how}", detail)
     if verdict == "rejected":
         return cause("rejected", mask(reason), detail)
     if verdict == "not supported yet by LeanForth":
@@ -748,11 +757,12 @@ def causes(records):
 
 
 def estimate(records, sets, totals, jobs):
-    """Hours for all files of Mathlib with a declaration, from each set's records: the mean
-    processor seconds of a run (all runs, a stopped one costing what it cost) times the files."""
+    """Hours for all files of Mathlib with a declaration, from the records of each of sets: the
+    mean processor seconds of a run (all runs, a stopped one costing what it cost) times the
+    files."""
     by_file = {r["file"]: r for r in records}
     found = []
-    for name in SETS:
+    for name in sets:
         ran = [by_file[p] for p in sets[name] if p in by_file and by_file[p].get("status") is not None]
         for basis, part in (("all runs", ran), ("runs equal to Lean's", [r for r in ran if r["verdict"] == "equal"])):
             if not part:
@@ -766,6 +776,7 @@ def estimate(records, sets, totals, jobs):
 
 
 def report(records, paths, sets, totals, meta):
+    """The report's data; sets holds the sets that were chosen, no other."""
     ran = {r["file"] for r in records}
     verdicts = {v: sum(r["verdict"] == v for r in records) for v in ("equal", "differs", "stopped")}
     lean_known = [r for r in records if r.get("leanStatus") is not None]
@@ -776,7 +787,7 @@ def report(records, paths, sets, totals, meta):
         "verdicts": verdicts,
         "perSet": {name: {"of": len(sets[name]), "ran": sum(p in ran for p in sets[name]),
                           "equal": sum(r["verdict"] == "equal" and r["file"] in set(sets[name]) for r in records)}
-                   for name in SETS},
+                   for name in sets},
         "equalWithOtherMessages": [r["file"] for r in records if r["verdict"] == "equal" and r["messagesDiffer"]],
         "equalNotProved": [r["file"] for r in records
                            if r["verdict"] == "equal" and r["counts"]["notProved"]],
@@ -912,7 +923,8 @@ def main(argv=None):
         finally:
             for number, handler in before.items():
                 signal.signal(number, handler)
-    print(write_report(survey, paths, sets, totals, selection), end="")
+    names = SETS if args.set == "all" else (args.set,)
+    print(write_report(survey, paths, {n: sets[n] for n in names}, totals, selection), end="")
     print(f"report: {survey.folder}/report.txt and report.json")
     return 130 if STOP.is_set() else 0
 
