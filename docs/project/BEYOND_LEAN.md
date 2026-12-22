@@ -1,31 +1,96 @@
-# Beyond Lean: limitations noticed, for a later improved mode
+# Better than Lean: the improvement list
 
-**Purpose.** LeanForth's checker gives exactly Lean 4.35.0's verdicts
-(owner's rule, 2026-11-03; [decisions](OWNER_DECISIONS.md#gate-answers-and-working-guidelines-2026-11-03)).
-While matching Lean, the project keeps finding places where Lean's kernel
-rejects, or cannot decide, something that is true. The owner asked that each
-be noted carefully: "we need 100% compatibility with lean, but, also, if we
-can have an improved solver mode, that would be great!"
+**The guideline (owner, 2026-12-21): "leanforth should be 100% compatible with lean, but with switches it
+should be better."** This page is the running list of ways to be better. It has two parts: the
+[improvement list](#the-improvement-list) (speed, size, matching, solving, ease of use) and the
+[kernel ledger](#ledger) (places where Lean's kernel rejects, or cannot decide, something true).
+Nothing on it is started before LeanForth processes Mathlib files, unless an entry says so.
 
 **Rules.**
 
-1. **Compatibility mode is the only mode for now.** No entry here changes
-   what LeanForth answers; every entry is a candidate for a separate,
-   later *improved mode*.
-2. **An improved mode would be opt-in and labelled.** A declaration it
-   accepts that Lean rejects is marked as such
-   (for example *accepted in improved mode — Lean 4.35.0 rejects this*), so
-   that it is never mistaken for a Lean-compatible result, and a library
-   that depends on it is marked too.
-3. **Soundness first.** Each entry records why accepting more would be
-   sound (for example, a semantic argument in the standard model); every
-   rule of the improved mode goes through the same gate as the checker
-   (an ADR citing the argument, Lean comparisons, an independent review
-   and the owner's approval).
-4. **Everyone records.** Any agent or person who finds such a case adds a
-   row with a Lean-checked reproducer; it is not fixed silently.
+1. **Without a switch, LeanForth answers exactly as pinned Lean does.** No entry here changes that.
+2. **Lean's way first, the improved way only when Lean's fails.** A better matcher or solver runs as a second
+   attempt. So whatever works in Lean gives Lean's own proof term, with or without the switch.
+3. **A switch names what it turns on, and the result says so.** One family of options,
+   `--beyond-lean=NAME[,NAME]`, off by default. A theorem that needed one is labelled (for example *accepted
+   in improved mode; Lean 4.35.0 rejects this*), and so is everything that depends on it.
+4. **An improvement that changes no answer needs no switch**: more speed, less memory, more threads.
+5. **Trust.** A better tactic, matcher or solver only finds a proof; the unchanged kernel still checks it. An
+   entry that changes the kernel itself (K in the list) needs a soundness argument and the full gate: an ADR,
+   comparisons with Lean, an independent review and the owner's approval.
+6. **Everyone records.** Any agent or person who meets a limit of Lean, or a possible improvement, adds a row
+   the same day, with what was run to see it. A row without evidence says "idea".
+
+## The improvement list
+
+"Seen" means run on pinned Lean 4.35.0 on 2026-12-21; the inputs are [below](#the-lean-inputs-behind-the-list).
+"Recorded" means measured earlier, in the document named.
+
+| ID | Better at | What Lean 4.35.0 does today | What LeanForth could do | Where LeanForth stands |
+| --- | --- | --- | --- | --- |
+| BI-1 | speed | Its checker, `leanchecker`, runs on one thread: `Init` in 31.0 s (recorded, [KERNEL_SPEED.md](../development/KERNEL_SPEED.md) section 0) | Check theorems side by side | **Works**: `check --jobs N`. But LeanForth is about 20 times slower a thread, so 10 threads took 129 s. The gain is real only once that gap closes |
+| BI-2 | speed | Interprets the tactics that come with Mathlib, and code written in the file itself | Compile each to a Forth word at its first call | Small programs ran 4 to 26 times faster than in Lean's interpreter (recorded, [TRANSLATION_ROUTE.md](../design/TRANSLATION_ROUTE.md)). It helps only that part: at most 14% of Lean's time on the two Mathlib files measured. Prototype only |
+| BI-3 | speed | Compiles each module on its own | A better intermediate language: join a compare with its branch, keep single-use values on the stack, inline small runtime words, then inline across modules, since all code is loaded together | The first three gave 1.8 to 2.8 times in the experiment (recorded); none is in the compiler yet. Inlining across modules: idea |
+| BI-4 (K) | speed | Its kernel runs heavy computations by unfolding. In `Init`, `omega` proofs are 6% of the declarations and 58% of the kernel's time (recorded, [SCALE_ASSESSMENT.md](SCALE_ASSESSMENT.md)). `native_decide` avoids that by trusting the compiler, as an axiom of its own (seen) | Run closed computations as compiled Forth words, without a new axiom, if the compiled word can be shown to match the definition | Idea. The largest possible gain in checking, and the hardest to justify |
+| BI-5 | size | Needs the whole library in memory; one 61.6 GB export is estimated at 150 GB for Lean's kernel (recorded, [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md), Later) | Check a library larger than memory, as a stream with the checked part on disk | Not started; on the Later list |
+| BI-6 | size | Reuses work a file at a time: one changed line re-elaborates its file | Re-check only the declarations that changed and those that depend on them; load the library once for many files | Reusing a verdict is designed ([ADR 0020](../adr/0020-checked-snapshot.md)); the rest is plan rows PD10 and PD21 |
+| BI-7 | size | Stops at a counted depth: `by decide` fails on the sum of 0 to 199, "maximum recursion depth" (seen; `decide +kernel` succeeds) | Go on until memory or fuel runs out | The kernel already does (BL-9). The elaborator will have Lean's limit, so it needs a switch |
+| BI-8 | matching | `rw [h]` with `h : a + b = c` does not find `a + (x + b)`; nor does `simp only [h]` (seen) | Match up to reordering and regrouping of `+`, `*` and other operations known to allow it | Idea |
+| BI-9 | matching | Two ways of deciding the same proposition do not match. A hypothesis about `if p then 1 else 0` fails with `exact`, `rw` and `simp` when only the hidden decision procedure differs (seen) | Treat them as equal and insert the proof: all decisions of one proposition are equal | Idea; small, and a well-known nuisance for Lean users |
+| BI-10 | matching | `rw` and `simp only` do not see `n + n` inside `dbl n` when `dbl n := n + n`, though `exact` accepts the same goal (seen) | On failure, look again through definitions, within a budget, and say which one was opened | Idea |
+| BI-11 | matching | Rewriting something that a later type depends on stops with "motive is not type correct" (seen, two goals) | Rewrite the dependent parts too, inserting the conversions | Idea |
+| BI-12 | matching | `congrArg _ h` does not prove `a + a = b + b` from `h : a = b`: Lean guesses one function for the hole and does not try another (failure seen; the reason is our reading) | Try the other candidates, within a budget | Idea |
+| BI-13 | solving | `omega` leaves out part of its method and fails on true statements, such as Pugh's example (seen) | Add the missing steps, the "dark" and "grey" shadows | Approved behind a switch (owner, 2026-11-12); not started |
+| BI-14 | solving | `simp` runs one way until it succeeds, fails or loops: with `a = b` and `b = a` it ends in an error (seen) | Notice the loop, name the two lemmas, and go on without one of them | Idea |
+| BI-15 | solving | Tries tactics one after another | Run several (`simp`, `omega`, `ring`, `linarith`, `grind`) at once on separate threads and keep the first proof | Plan row PD11; needs the job pool, which exists |
+| BI-16 (K) | deciding | Its kernel rejects some statements that are true by definition: equal universe levels, pairs of trivial values and others | Decide them completely | Seven entries, BL-1 and BL-3 to BL-8, [below](#ledger) |
+| BI-17 | safety | When the kernel refuses a theorem, Lean reports the error and also tries to add the statement as an axiom, so later theorems can build on it (recorded, [BRIDGE.md](../development/BRIDGE.md)) | A strict switch: stop there, or mark everything that depends on it | Idea; small |
+| BI-18 | ease of use | Says that a tactic failed, rarely why a lemma did not apply | On request, name the lemma that nearly matched and the exact place where it differed | Begun in the older front end, for `rfl` only. Also what BI-8 to BI-12 need to report what they did |
+| BI-19 | ease of use | Prints proof terms, not explanations | Explain each proof line in English, warn about contradictory or unused hypotheses, search small counterexamples | Plan rows 8.6.12, PD5 and PD6 |
+| BI-20 | reach | Proves things about Lean programs | Proves things about Forth programs that then run as they are | The project's second product; parked while the Mathlib route is built |
+
+**What is worth doing first, once Mathlib files run.** BI-2 comes with the Mathlib work itself. After it: BI-3
+(measured gain, no switch needed), BI-9 and BI-13 (small, sound, and users meet them), then BI-8 and BI-10.
+BI-4 has the largest possible gain and deserves a study of its own.
+
+### The Lean inputs behind the list
+
+Each `example` fails on pinned Lean 4.35.0 (run 2026-12-21), except where a comment says otherwise.
+
+```lean
+-- BI-7: maximum recursion depth. `decide +kernel` succeeds.
+example : (List.range 200).foldl (· + ·) 0 = 19900 := by decide
+-- BI-8
+example (a b c x : Nat) (h : a + b = c) : a + (x + b) = x + c := by rw [h]
+-- BI-9: `rw [h]` and `simp [h]` fail too
+example (p : Prop) [Decidable p] (h : @ite Nat p (Classical.propDecidable p) 1 0 = 7) :
+    (if p then 1 else 0) = 7 := by exact h
+-- BI-10: `simp only [h]` fails too; `exact h` succeeds
+def dbl (n : Nat) : Nat := n + n
+example (f : Nat → Nat) (n : Nat) (h : f (n + n) = 0) : f (dbl n) = 0 := by rw [h]
+-- BI-11: motive is not type correct
+example (n m : Nat) (h : n = m) (v : Fin n) (P : (k : Nat) → Fin k → Prop) (hp : P n v) :
+    P m (h ▸ v) := by rw [← h]; exact hp
+-- BI-12
+example (a b : Nat) (h : a = b) : a + a = b + b := congrArg _ h
+-- BI-13: Pugh's example
+example (x y : Int) (h1 : 27 ≤ 11*x + 13*y) (h2 : 11*x + 13*y ≤ 45)
+    (h3 : -10 ≤ 7*x - 9*y) (h4 : 7*x - 9*y ≤ 4) : False := by omega
+-- BI-14
+example (a b : Nat) (P : Nat → Prop) (h : a = b) (h' : b = a) (hp : P a) : P b := by
+  simp [h, h']; exact hp
+-- BI-4: succeeds; `#print axioms t` lists t._native.native_decide.ax_1_1
+theorem t : (List.range 100000).foldl (· + ·) 0 = 4999950000 := by native_decide
+```
+
+When an entry is designed, its input becomes a pinned reference test with a wrong twin.
 
 ## Ledger
+
+Kernel cases (BL). The purpose, in the owner's words of 2026-11-03: "we need 100% compatibility with lean, but,
+also, if we can have an improved solver mode, that would be great!"
+([decisions](OWNER_DECISIONS.md#gate-answers-and-working-guidelines-2026-11-03)). Each entry records a
+Lean-checked reproducer and why accepting more would be sound.
 
 | ID | Found | What Lean 4.35.0 does | What could be decided instead | Why it would be sound | Evidence | Status |
 | --- | --- | --- | --- | --- | --- | --- |

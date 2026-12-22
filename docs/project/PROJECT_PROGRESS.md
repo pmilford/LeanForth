@@ -21,7 +21,7 @@ speed before parallelism adds more.
 
 **What LeanForth is and is not (2026-11-12).** LeanForth today is only the checking half of Lean (the kernel): it re-checks proof terms that Lean produced and exported (NDJSON), including all of Lean's `Init`. It has none of Lean's front end, the larger half: no elaborator (implicit arguments, numerals, unification), no type classes or coercions, no tactics, no pattern matching or recursion compilation, no evaluation. So it cannot yet turn a written theorem into a proof; Lean does all of that before the export. LeanForth text is checked by the kernel since 2026-11-12 (plan 8.2.1a, c, d); there is no program verifier: for the clamp word LeanForth re-checks the proofs Lean wrote (plan 5.5.1, branch `program-551`). The front end is plan phase 8 ([PLAN_DRAFT.md](PLAN_DRAFT.md)), being re-planned from 2026-11-12.
 
-## Now, next, later (updated 2026-12-19)
+## Now, next, later (updated 2026-12-21)
 
 The single list of what is being worked on (owner, 2026-11-12; replaces the near-term queue of
 [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md), stale since 2026-11-03). `scripts/push.sh` refuses to push plan
@@ -383,6 +383,10 @@ status changes when this date is older than them. Stages are those of the
   check is owed.
 
 **Later**
+- **Better than Lean, behind switches (owner, 2026-12-21; long term, and a general guideline).** Without a switch
+  LeanForth answers exactly as Lean; with one it may be faster, reach further or match and solve more. The running
+  list, 20 entries with what was run to see each, is [BEYOND_LEAN.md](BEYOND_LEAN.md); everyone adds to it when
+  they meet a limit of Lean or a possible improvement. Starts once Mathlib files run.
 - **Other Lean libraries (owner, 2026-12-18; not started).** Once Mathlib runs by the translation route, check what other common Lean libraries need, PhysLib included: their Lean and Mathlib versions against the pinned ones, their own dependencies, tactics and syntax extensions, any native code or external programs they call, and the size of their export and seed data.
 - Move the pins (owner, 2026-11-22; long term, not started): bring LeanForth's compatibility up to Lean 4.37 or the
   version then current, with the matching Mathlib, and measure the port effort (kernel and import against the new
