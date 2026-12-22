@@ -3,7 +3,7 @@
 \ nothing was refused, the final environment holds nothing the kernel did not accept, and
 \ nothing rests on an axiom outside the allowlist. Lean's front end is replaced by a double
 \ that adds the declarations of `file` through the real add path (bridge/add-decl.fs) and gives
-\ `final` back; the real one is tests/elab/elab_corpus.py's.
+\ `final` back; the real one is tests/elab/elab_corpus.py's. Gforth 1.0 (>string-execute).
 include ../support/heap-watch.fs
 include ../bridge/support.fs
 require ../../src/cli/elab.fs
