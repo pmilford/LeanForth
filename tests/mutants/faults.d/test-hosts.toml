@@ -1,0 +1,22 @@
+# Planted faults of scripts/test-hosts.py (make test-hosts, 2026-12-21); read with faults.toml
+# as one list (scripts/mutants.py).
+
+[[fault]]
+id = "hosts-failure-passes"
+file = "scripts/test-hosts.py"
+old = '''            if failed:
+                report_failures(failed)'''
+new = '''            if not files:
+                report_failures(failed)'''
+test = "python3 tests/scripts/test_test_hosts.py"
+reason = "a failing unit test on a host no longer fails the run"
+quick = false
+
+[[fault]]
+id = "hosts-unstarted-passes"
+file = "scripts/test-hosts.py"
+old = '''        return "not started", str(why)'''
+new = '''        return 0, str(why)'''
+test = "python3 tests/scripts/test_test_hosts.py"
+reason = "a test that could not be started counts as passed"
+quick = false

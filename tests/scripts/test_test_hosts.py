@@ -7,7 +7,6 @@ own: the three hosts are stubs that log their arguments and fail or sleep on dem
 runs. In process: the waves of a wide change and the table of files a host cannot run."""
 import importlib.util
 import shutil
-import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -62,12 +61,9 @@ PROGRAMS = {"gforth10": ".tools/gforth/bin/gforth", "gforthfast": ".tools/gforth
 class Hosts(unittest.TestCase):
     def setUp(self):
         self.repo = tier_fixture.Repo(FILES)
-        tracked = subprocess.run(["git", "ls-files", "scripts"], cwd=ROOT, capture_output=True, text=True,
-                                 check=True).stdout.split()
-        # A script this branch adds may not be tracked yet.
-        for name in {*tracked, "scripts/test-hosts.py"}:
-            (self.repo.path / name).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(ROOT / name, self.repo.path / name)
+        # Not git's list: make mutants' copy of the tree is no repository.
+        shutil.copytree(ROOT / "scripts", self.repo.path / "scripts", dirs_exist_ok=True,
+                        ignore=shutil.ignore_patterns("__pycache__"))
         for name, path in PROGRAMS.items():
             self.repo.stub(path, STUB % {"name": name})
         self.repo.commit("scripts")
