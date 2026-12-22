@@ -183,9 +183,8 @@ end-structure
   2dup lfa-note? if 2drop true exit then s\" s\"" lfa-token= ;
 : lfa-closer ( c-addr u -- char|0 )
   2dup lfa-quote? if 2drop [char] " exit then s" (" lfa-token= [char] ) and ;
-: lfa-past ( c-addr u char -- c-addr' u' ) byte-scan dup if 1 /string then ;
 : lfa-read-text ( c-addr u token-addr token-u -- c-addr' u' )
-  lfa-closer ?dup if lfa-past then ;
+  lfa-closer ?dup if after-char then ;
 : lfa-look-ahead ( c-addr u -- )
   begin lfa-next-token dup while 2dup lfa-comment? if 2drop 2drop exit then
     2dup lfa-group-ahead lfa-read-text repeat 2drop 2drop ;

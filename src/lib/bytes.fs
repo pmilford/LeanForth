@@ -47,7 +47,8 @@
 \ Interface: /reader reader: reader-init reader-rules! reader-text
 \ reader-strict reader-final-lf reader-keep-cr reader-keep-bom reader-free
 \ reader-attach reader-open reader-seek reader-close reader-line reader-more?
-\ reader-position reader-line# byte-scan byte-index minus? dotted-parent dotted-last
+\ reader-position reader-line# byte-scan byte-index before-char after-char
+\ minus? dotted-parent dotted-last
 \ dotted-first dotted-rest dotted-gap? dotted-suffix-of? text-among? text-framed
 \ utf8-length utf8-valid?
 \ utf8-count utf8-decode utf8-size utf8-put counted, bytes-put bytes-append
@@ -172,6 +173,10 @@ s" gforth" environment? [if] 2drop
 \ is none: a token's length up to its delimiter (a name's first part,
 \ a word up to a space, a text up to its closing quote).
 : byte-index ( addr u char -- n ) >r tuck r> byte-scan nip - ;
+\ A text's part before the first byte char (all of it when there is none),
+\ and the rest after that byte (empty when there is none).
+: before-char ( addr u char -- addr u1 ) >r 2dup r> byte-index nip ;
+: after-char ( addr u char -- addr' u' ) byte-scan dup if 1 /string then ;
 \ Whether a text starts with a minus sign (a number's, or an option's).
 : minus? ( addr u -- flag ) 1 min s" -" compare 0= ;
 \ A dotted text's parent: addr u up to its last ".", left out; u' is 0
@@ -190,8 +195,8 @@ lf-lib set-current
 \ Its first part, before the first "." (all of it when there is none),
 \ and the rest after that "." (empty when there is none): A and B.c of
 \ A.B.c, Nat and the empty text at its end of Nat.
-: dotted-first ( addr u -- addr u1 ) 2dup [char] . byte-index nip ;
-: dotted-rest ( addr u -- addr' u' ) [char] . byte-scan dup if 1 /string then ;
+: dotted-first ( addr u -- addr u1 ) [char] . before-char ;
+: dotted-rest ( addr u -- addr' u' ) [char] . after-char ;
 \ Whether s-addr s-u is the dotted text addr u's last whole parts, as
 \ Lean's Name.isSuffixOf: c, B.c and A.B.c of A.B.c, not b.c (part of
 \ xb.c), .c or a longer text; the empty text, as Lean's anonymous name,

@@ -116,6 +116,11 @@ T{ s" Nat.reduceAdd" char . byte-index s" Nat" char . byte-index -> 3 3 }T
 T{ s" .x" char . byte-index s" " char . byte-index -> 0 0 }T
 \ minus?: a leading minus sign, none in an empty text.
 T{ s" -5" minus? s" --json" minus? s" 5-" minus? s" " minus? -> true true false false }T
+\ before-char: up to the first char (all without one); after-char: after it.
+T{ s" a/b/c" char / before-char s" a" compare s" a/b/c" char / after-char s" b/c" compare -> 0 0 }T
+T{ s" ab" char / before-char s" ab" compare s" ab" char / after-char nip -> 0 0 }T
+T{ s" /x" char / before-char nip s" x/" char / after-char nip s" " char / before-char nip
+   s" " char / after-char nip -> 0 0 0 0 }T
 \ dotted-parent: up to the last dot, none without one or at the start.
 T{ s" A.B.c" dotted-parent s" A.B" compare -> 0 }T
 T{ s" Nat" dotted-parent nip s" .x" dotted-parent nip -> 0 0 }T

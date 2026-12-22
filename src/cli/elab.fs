@@ -185,7 +185,7 @@ texts-end constant seed-files
 : below-here ( c-addr u -- c-addr' u' )
   begin 2dup s" ./" string-prefix? while 2 /string repeat  here-path string-text below ;
 : next-part ( c-addr u -- rest-addr rest-u part-addr part-u )
-  2dup [char] / byte-index {: a u n :} a u n 1+ u min /string a n ;
+  2dup [char] / after-char 2swap [char] / before-char ;
 : no-part? ( c-addr u -- flag )
   {: a u :} u 0=  a u s" ." compare 0= or  a u s" .." compare 0= or ;
 : without-ending ( c-addr u -- c-addr u' )

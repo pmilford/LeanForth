@@ -237,9 +237,7 @@ lf-bridge set-current
 lf-bridge-private set-current
 
 \ ---- The names of the unit being checked that are the file's own.
-: named-in ( name cinfo -- name cinfo | name 0 )
-  dup info-name 2 pick name= 0= if drop 0 then ;
-: has-name? ( name unit -- flag ) unit-cinfos @ ['] named-in array-first nip 0<> ;
+: has-name? ( name unit -- flag ) unit-cinfos @ ['] named-one array-first nip 0<> ;
 : used-one ( name box -- name unit | name 0 )
   unbox unit@ 2dup has-name? 0= if drop 0 then ;
 : own-unit ( name -- unit | 0 )
