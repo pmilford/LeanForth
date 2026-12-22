@@ -191,10 +191,10 @@ class Waves(unittest.TestCase):
         self.assertEqual(tool.waves(set(), [], lambda name: 0), [])
 
     def test_a_wide_change_runs_the_changed_files_and_one_of_each_folder_first(self):
-        files = {f"tests/lib/{n:02}.fs" for n in range(tool.WIDE)} | {"tests/il/x.fs", "tests/il/y.fs"}
+        files = {f"tests/lib/{n:02}.fs" for n in range(tool.WIDE)} | {"tests/il/x.fs", "tests/il/sub/y.fs"}
         first, rest = tool.waves(files, ["tests/lib/07.fs", "src/lib/used.fs"],
                                  lambda name: name.endswith(("y.fs", "30.fs")))
-        self.assertEqual(first, ["tests/il/y.fs", "tests/lib/07.fs", "tests/lib/30.fs"])
+        self.assertEqual(first, ["tests/il/sub/y.fs", "tests/lib/07.fs", "tests/lib/30.fs"])
         self.assertEqual(sorted(first + rest), sorted(files))
 
 

@@ -12,7 +12,7 @@ recipes (make -n), so with the stack options and variables make test gives it, o
 gforth-fast, then Gforth 0.7.3 (tested-tree.py's: $LF_GFORTH073), N files at once (4), each
 line stopped after SECONDS (600). The first host with a failure ends the run; all of that
 host's failing files are listed. When the change reaches more than 60 files, the changed test
-files and one file of each test folder run first, on every host, and the rest afterwards.
+files and one file of each folder of tests/ run first, on every host, and the rest afterwards.
 tests/hosts-excluded.txt names the files a host cannot run, each with its reason; they are said,
 never dropped silently. A host whose program is missing is said and left out. Exit 0: every file
 passed on every host that is there; 1: a failure; 2: the check could not be made."""
@@ -73,13 +73,13 @@ def lines_of(recipes, named):
 
 def waves(chosen, changed, weight):
     """CHOSEN (unit test files) as the lists to run one after the other: all of them, or, above
-    WIDE, first the CHANGED ones and the one file of each folder that WEIGHT puts highest, then
-    the rest."""
+    WIDE, first the CHANGED ones and the one file of each folder of tests/ (tests/front with
+    everything below it: each tactic has a folder) that WEIGHT puts highest, then the rest."""
     if len(chosen) <= WIDE:
         return [sorted(chosen)] if chosen else []
     best = {}
     for name in sorted(chosen):
-        folder = os.path.dirname(name)
+        folder = "/".join(name.split("/")[:2])
         if folder not in best or weight(name) > weight(best[folder]):
             best[folder] = name
     first = sorted(set(best.values()) | (set(chosen) & set(changed)))
