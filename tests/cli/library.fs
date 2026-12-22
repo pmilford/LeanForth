@@ -189,6 +189,16 @@ variable at-break
   note told @ 3 = refused# @ 0= and if true kss kss-broken ! cl-done at-break ! then ;
 T{ ' break-at-three run-with ok? lib-broken? refused# @ cl-done at-break @ - lib-free
    -> false true 1 0 }T
+\ Stopped at a refused constant: one met with it (strayCtor) is still told as refused, not
+\ counted as not checked. Broken inside a block: its constants the kernel accepted are not
+\ counted as not checked either.
+: fixture-run ( c-addr u each -- outcome )
+  0 told ! 0 refused# ! >r s" tests/bridge/fixtures" r> lib-run ;
+: stop-at-refused ( name flag -- ) dup 0= if lib-stop then note ;
+T{ s" SmallStray" ' stop-at-refused fixture-run refused# @ ks-accepted# lib-unchecked# lib-balanced?
+   lib-free -> outcome-ok 2 4 5 true }T
+T{ s" SmallMid" ' break-at-three fixture-run ok? refused# @ ks-accepted# lib-unchecked# lib-balanced?
+   lib-free -> false 1 5 4 true }T
 \ The command says so, with the code of a fault.
 : broken-run ( -- ) ls-begun ['] break-at-three run-with ls-ended lib-free ;
 T{ 0 cli-worst ! ' broken-run >string-execute printed 2! cli-worst @

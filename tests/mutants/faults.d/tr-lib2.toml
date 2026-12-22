@@ -82,3 +82,19 @@ old = '''  dup 0< over 127 and or if drop false else 8 rshift 255 and true then 
 new = '''  dup 0< if drop false else 8 rshift 255 and true then ;'''
 test = "$GFORTH tests/lib/process.fs"
 reason = "a process ended by a signal is told as ended with status 0"
+
+[[fault]]
+id = "trlib2-stopped-forgets-the-met"
+file = "src/bridge/library-session.fs"
+old = '''  cl-ok? if cl-known? lib-stopped? 0= or else drop false then ;'''
+new = '''  cl-ok? if drop lib-stopped? 0= else drop false then ;'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "after a stop a constant refused earlier for its user counts as not checked (re-check N2)"
+
+[[fault]]
+id = "trlib2-written-not-checked"
+file = "src/bridge/library-session.fs"
+old = ''': not-asked ( cinfo -- ) cl-written? 0= if 1 skipped+ then ;'''
+new = ''': not-asked ( cinfo -- ) drop 1 skipped+ ;'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "after an early end a constant the kernel accepted counts as not checked too (re-check N2)"

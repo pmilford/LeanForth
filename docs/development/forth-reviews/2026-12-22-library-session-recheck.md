@@ -163,9 +163,75 @@ By the agent that made the fixes (Opus 5.6), 2026-12-22, on tr-lib1 after c36d92
 - **W1** not changed, documented in the header of `library-session.fs` and in `COMMAND_LINE.md`: it fails closed, and Lean's library and Mathlib start with `Init.Prelude`.
 - **W2** not changed: it fails closed with status 5, and `bin/leanforth`'s own stacks take the module.
 - **W5** fixed: a test that proved constants have no line, fault `trlib1-proved-named`.
-- **W6** not changed: it fails closed, and Lean's kernel cannot make such a module. The closure cannot tell the cycle from a constructor that names its own type, which is met and not yet written too.
+- **W6** not changed: it fails closed, and Lean's kernel cannot make such a module. What is missing is only the text of the reason. (Corrected after the second re-check: a type, a constructor or a recursor can rightly be met and not yet written when it is named again; for a theorem or a definition that always is a cycle, so the closure could tell by the kind.)
 - **L2** is plan row 9.4.9za (9.4.9v before the join with tr-gaps), due before slice 2 of ADR 0025.
 - **`tests/bridge/add-decl.fs:321`** passes through the Makefile (`make test-bridge`, which gives it the default stacks; status 0), and in pre-tier on all three Gforths. With `-d 16M -r 16M` set by hand it failed for me too; I did not look for the reason.
 - **Commits:** b696c63d (K2), 6b2ddc2e (T2, T3, R4, W1, W3 to W5), 44653160 (a branch of the report that only refused slots reached), 03cf4991 (the reviews, that plan row).
 - **Run on 44653160:** `scripts/pre-tier.sh` with BASE=tr-kmem, all checks passed; `cover-changed`, every block on a changed line ran; `test_olean.py`, 11 tests; 48 of 48 planted faults caught, 0 stale.
   On 6b2ddc2e: the first 26,000 constants of Mathlib's import order, the same counts as before and the balance holds, status 0, 426 s of processor time. The tier was not run.
+
+## Second re-check: the answers' code
+
+- Range: `c36d921e..44653160` (b696c63d, 6b2ddc2e, 44653160; the notes of 03cf4991 and 0e1e19fc read too). Same reviewer (independent AI review, Opus 5.6), 2026-12-22, tree of 0e1e19fc.
+- Findings: 0 high, 0 blocking, 0 medium, 5 low.
+
+### Verdicts
+
+1. **Kernel code: SOUND, no open finding.** K2 is closed. The owner's yes is still needed.
+2. **The rest: YES, it may be merged.** T2, T3, R4, W3, W4 and W5 are closed. The low findings are test gaps and wording: fix them or give them a plan row. Before `main`, LOG.md needs a row for these commits (N5).
+
+### T2 again
+
+- 20 modules made with Lean: a bad block of five kinds before False's block, between it and True's, between `True` and `True.intro`, and last. The kinds: `all` = `[True]`; `all` = `[lost, True]`; `[True, lost]`;
+  a type that lists `True.intro`; a stray constructor and recursor. Each whole and cut at 1 to 8: 180 runs.
+- In all 180: accepted + refused + not checked = constants met; the constants told as accepted are as many as the kernel accepted; the wrong theorem is refused or counted as not checked, never left unsaid.
+- A check that throws after `True`, and a refusal that ends the run there: 5 + 1 + 4 and 5 + 0 + 5 of 10, status 5 and 4.
+
+**Can two errors cancel out? Yes, but not so that a constant is wrongly reported as accepted.** I set two marks back on accepted constants and marked two unchecked ones as written, by hand in the hook. The counts balance (5 accepted, 5 refused, of 10), and
+nothing says that two were never checked; the status is 4.
+- "Accepted" is the kernel's own count, so it stays right.
+- An error that hides a constant lowers the sum by one. To cancel it, another must raise the sum: an accepted constant told as refused (the status is then never 0) or counted as not checked (the PARTIAL line then appears).
+- So status 0 without a PARTIAL line still means that the kernel accepted every constant met, but for those left out. I know of no module that causes either error now.
+
+### K2
+
+- Outside a session, with an input that may be lent: refused as invalid, the same environment, all 6,416 bytes of its record unchanged.
+- Today's one caller, `kss-grown`, comes after a step, and a step cannot open without a session (`lf-input-open-ok?` asks for the same field). So the new condition is always true there.
+- `tests/core/{environment,env-session,session-refusals}.fs` and `tests/bridge/session.fs` pass.
+
+### The reasons for W1, W2 and W6
+
+- **W1 holds.** I read the imports of all 11,595 module files of Lean 4.35.0, Mathlib and its packages, and followed the first import down: 11,594 begin with `Init.Prelude`. The other is `Init.Grind.ToInt`, which imports nothing;
+  alone it is accepted (5 constants, status 0). See N3 for the wording.
+- **W2 holds.** It ends with status 5 and claims nothing.
+- **W6: leaving it is right, the reason is not exact.** Only a type, constructor or recursor can rightly be met and not yet written when it is named again; for a theorem or definition that always is a cycle, so its kind would tell. It fails closed, and only the text of the reason is missing.
+
+### Low
+
+- **N1.** A right block is refused when a bad block that claims it comes first: with `lost` (`all` = `[lost, True]`) before `True`, `True` and all that rests on it are refused (3 accepted instead of 8, status 4). The kernel saw True only inside
+  the bad block. It fails closed and names `lost`; with `lost` later the same `True` is accepted. Say in the header that the answer depends on the order here.
+- **N2.** Two faults of mine survive `tests/cli/library.fs`: after a stop, the constants met before are no longer asked for (a refused one is then counted as not checked); and after an early end, a written constant is counted as not checked too
+  (the run would then end with the false alarm of status 5). One assertion each: a cut before a constant that was refused earlier for its user, and a session that breaks inside a block.
+- **N3.** `COMMAND_LINE.md` says Lean's own library's first module has `Eq` and the quotient. That is true of `Init`, not of a module that imports `Init.Grind.ToInt` first. No module of Lean or Mathlib does.
+- **N4.** The header of `library-session.fs` could say what the self-check cannot see (above), so that slice 2 does not lean on it alone.
+- **N5.** LOG.md, below.
+
+### The two LOG rows
+
+- Both say what was reviewed and found: ranges, files, counts (1, 4, 5, 7 and 1, 1, 2, 6) and what stays open agree with the reports.
+- To change: the second row still says that the fixes after c36d921e are not re-reviewed. Add a row for `c36d921e..0e1e19fc` with this section, and copy the section into the saved report.
+
+### Style and reuse
+
+- `forth-metrics.py` on the 8 changed source files: no new or changed word over 5 lines (two older ones in environment.fs have 6), no new global; the new count is a field of the context record `lib`. `check-duplicates.py`: none new. Searched for `count-index`, `left-kind`, `place@`: each now has one definition and is used by its callers.
+
+### What was run
+
+- One process at a time: the 180 runs in one Gforth process, the two spoiled runs, four runs of `bin/leanforth check --olean ... --session`, four test files, 5 planted faults (3 caught, 2 under N2), one Lean script over the module files' imports.
+- Not run: the tier, `test_olean.py`, the 48 planted faults, Mathlib's constants (the author's runs are recorded above).
+
+### Answers (branch tr-lib2)
+
+- **N1** and **N4**: said in the header of `library-session.fs`. **N3**: corrected in `COMMAND_LINE.md`. **W6**: the reason above is corrected.
+- **N2** fixed: two tests in `tests/cli/library.fs`, faults `trlib2-stopped-forgets-the-met` and `trlib2-written-not-checked`.
+- **N5** done.

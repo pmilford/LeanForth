@@ -15,10 +15,13 @@
 \ What is counted as accepted is what the kernel says (ks-accepted#). The others are
 \ counted one by one as the run comes to them: left out, refused, or not checked; so the
 \ counts can be compared with the number of constants met (lib-balanced?), and a caller
-\ must do so before it reports them.
+\ must do so before it reports them. The sum finds one error of the closure's marks, not
+\ two that cancel out (an accepted constant told as refused, another never told); what is
+\ counted as accepted is right even then, being the kernel's own count.
 \
 \ The session opens at the first constant, over Eq and the quotient if the modules read by
-\ then have them. In a library whose first module has none of them (a prelude module that
+\ then have them. The order counts: a right type is refused when a block that wrongly names
+\ it as its own comes before it, and is accepted when that block comes later. In a library whose first module has none of them (a prelude module that
 \ imports nothing, read before Init) the quotient is refused later, with what rests on it.
 \
 \ Words (lf-bridge):
