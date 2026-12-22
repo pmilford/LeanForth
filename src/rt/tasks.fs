@@ -14,11 +14,14 @@
 \   first, as lean_task_imp's m_head_dep); when t finishes it is queued, or with sync
 \   run at once by the thread that finished t (LEAN_SYNC_PRIO); map and bind with sync
 \   of a finished task run at once;
-\ - Task.get, IO.wait and IO.waitAny run queued tasks until theirs has finished: first
-\   the task waited for itself (or the one it waits for, followed), else the queue's
-\   next, each as a pool worker runs it (its heartbeat count from 0, on standard streams
-\   of its own, io.cpp's being per thread; the waiter's kept); with nothing left to run
-\   and the task not finished, a deadlock: a message and the THROW rt-deadlock;
+\ - Task.get, IO.wait and IO.waitAny run queued tasks until theirs has finished:
+\   first the task waited for itself (or the one it waits for, followed), else the
+\   queue's next (inside a task, first one whose dependency has finished: what the
+\   waiter needs is more likely in it than in a task just spawned, which may itself
+\   wait for the suspended waiter), each as a pool worker runs it (its heartbeat
+\   count from 0, on standard streams of its own, io.cpp's being per thread; the
+\   waiter's kept); with nothing left to run and the task not finished, a deadlock:
+\   a message and the THROW rt-deadlock;
 \ - IO.getTaskState (IO.hasFinished, Promise.isResolved) only reads, as Lean's does, but
 \   after look-patience looks at unfinished tasks, of any task, with no task run since, a
 \   look runs one such step: Lean's workers run between looks, so a loop polling tasks
@@ -75,6 +78,7 @@ begin-structure /imp   \ lean_task_imp: what a task not finished needs
   field: imp-canceled
   field: imp-keep-alive  \ the task holds a count of itself until it has run
   field: imp-deleted     \ its last count went before it finished
+  field: imp-woken       \ true: queued because the task it waited for had finished
 end-structure
 -1 constant sync-prio   \ LEAN_SYNC_PRIO: run by the thread that finishes the dependency
 9 constant dedicated    \ Task.Priority.dedicated, and any level above LEAN_MAX_PRIO (8)
@@ -119,8 +123,10 @@ end-structure
 defer run-task ( t -- )
 \ t queued, or run at once for sync (lean's enqueue_core).
 : enqueue ( t -- ) dup imp imp-prio @ sync-prio = if run-task exit then queued+ ;
+\ t queued as one whose dependency has finished.
+: woken ( t -- ) true over imp imp-woken ! enqueue ;
 \ t2 to run once t1 has finished (lean's add_dep): queued now when t1 has.
-: add-dep ( t1 t2 -- ) over finished? if nip enqueue exit then
+: add-dep ( t1 t2 -- ) over finished? if nip woken exit then
   2dup imp imp-dep ! over imp imp-head-dep @ over imp imp-next-dep !
   swap imp imp-head-dep ! ;
 \ The list of the tasks waiting for imp's task, taken from it, and xt ( x t -- x ) run
@@ -133,7 +139,7 @@ defer run-task ( t -- )
 : inherit ( canceled t -- canceled t ) over if true over imp imp-canceled ! then ;
 : unlinked ( t -- t ) dup imp 0 over imp-next-dep ! 0 swap imp-dep ! ;
 : wake ( canceled t -- canceled ) inherit unlinked dup deleted? if free-task exit then
-  enqueue ;
+  woken ;
 : handle-finished ( imp -- ) dup imp-canceled @ swap deps-taken ['] wake deps-each drop ;
 \ t finished with v (lean's resolve_core): its waiters woken, its imp given back.
 : resolve-core ( v t -- ) tuck task-m-value ! dup imp 0 rot task-m-imp !
@@ -184,8 +190,17 @@ defer run-task ( t -- )
 \ running, or a promise's). A task waited for is never finished (it is woken first).
 : demand ( t -- t' | 0 ) begin dup imp dup imp-closure @ 0= if 2drop 0 exit then
   imp-dep @ ?dup while nip repeat ;
+\ The first woken task at the highest level that has one, taken out; 0 for none.
+: woken? ( t -- flag ) imp imp-woken @ ;
+: dequeue-woken ( -- t | 0 ) 0 #task-levels 1- do
+  i queue-at ['] woken? fifo-first ?dup if dup unqueue unloop exit then -1 +loop 0 ;
 \ The next task to run for work toward a demand, taken out of its queue; 0 for none.
-: work ( t|0 -- t'|0 ) ?dup if dup unqueue exit then dequeue ;
+\ A wait inside a task takes a woken one first: a spawned one run there, above the
+\ suspended waiter, may come to wait for that waiter, a deadlock on the one thread
+\ (three theorems by `decide +kernel` in one file, 2026-12-22). Outside, first in first
+\ out.
+: work ( t|0 -- t'|0 ) ?dup if dup unqueue exit then
+  current-task @ if dequeue-woken ?dup if exit then then dequeue ;
 \ One task run, the one demanded or the queue's next: false when there is none.
 : ran? ( t|0 -- flag ) work dup if run-worker true then ;
 : step ( t -- flag ) demand ran? ;

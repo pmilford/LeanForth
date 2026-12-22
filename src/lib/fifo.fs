@@ -30,7 +30,7 @@
 \   q fifo-free                       \ prints: -1 7 5 0
 \
 \ Interface: /fifo fifo-init fifo-free fifo-count fifo-push fifo-pop
-\ fifo-remove fifo-clear. State: none of its own; every word takes a queue
+\ fifo-remove fifo-first fifo-clear. State: none of its own; every word takes a queue
 \ record made by the caller (in the dictionary or inside a larger record),
 \ which owns its heap block until fifo-free. One queue is single-threaded;
 \ separate queues are independent. Requires portability.fs, slab.fs and
@@ -84,6 +84,10 @@ lf-lib set-current
 : fifo-remove ( x fifo -- flag ) tuck fifo-find dup 0< if 2drop false exit then
   over fifo-head @ over = if drop fifo-take drop true exit then
   swap fifo-cells slab-remove true ;
+\ The oldest cell x, not 0, that the test xt ( x -- flag ) is true of, left in the
+\ queue; 0 when it is true of none. Linear in the queue's length.
+: fifo-first ( fifo xt -- x | 0 ) {: xt :}
+  fifo-live cells bounds ?do i @ xt execute if i @ unloop exit then cell +loop 0 ;
 : fifo-clear ( fifo -- ) 0 over fifo-head ! fifo-cells slab-clear ;
 
 module-close

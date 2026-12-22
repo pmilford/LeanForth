@@ -261,6 +261,22 @@ T{ ' throws c1 0 box task-spawn to ta 77 heartbeats! ta ' task-get refused curre
 T{ ' throws-inside c1 0 box task-spawn to tb 5 heartbeats! tb ' task-get refused current-task @
    heartbeats@ -> 123 0 5 }T
 
+\ ---- A wait inside a task runs what has been woken before what was spawned: ta waits for a
+\ promise that a task mapped from the finished other keeps, and tb, spawned before that one is
+\ woken, waits for ta. In the order they were queued tb would run above ta: a deadlock.
+0 value tp
+: waits-promise ( w -- v ) drop tp task-get add1 ;
+: waits-ta ( w -- v ) drop ta task-get add1 ;
+: keeps ( x w -- v ) drop drop 6 box tp task-resolve 0 box ;
+T{ promised-task to tp  ' add1 c1 0 box task-spawn to other
+   ' keeps c2 other 0 box 0 io-map-task dec
+   ' waits-promise c1 0 box task-spawn to ta  ' waits-ta c1 0 box task-spawn to tb
+   ta ' task-get refused drop ta finished? -> true }T
+T{ ta task-get tb task-get 0 queued# -> 7 box 8 box 0 }T
+\ Outside a task the order stays first in, first out; none woken: the oldest.
+T{ log-clear 1 0 spawned drop 2 0 spawned drop 3 mark 7 box task-pure 0 box 0 task-map drop
+   0 work run-worker 0 work run-worker 0 work run-worker log@ 0 work -> 1 2 3 0 }T
+
 \ ---- The shutdown runs every task still queued, those it queues too, with canceled
 \ set; then there is no manager.
 : spawn-more ( w -- v ) drop 2 mark 0 box io-as-task dec 0 box ;

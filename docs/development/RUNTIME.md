@@ -253,7 +253,11 @@ modules, then calls `lean_init_task_manager`, runs `main`, then
   they run at once.
 - **Waiting** (`Task.get`, `IO.wait`, `IO.waitAny`) runs queued tasks until the task waited
   for has finished: the task itself when it is queued, else the one it waits for
-  (followed), else the next of the queues. Each runs as a pool worker would: its heartbeat
+  (followed), else the next of the queues; for a wait inside a task the first one whose dependency has finished comes
+  before those just spawned. Lean's threads give no order between the two. A spawned one, run above the suspended waiter,
+  can come to wait for that waiter, a deadlock: with `Elab.async` on, Lean's default, two theorems by `decide +kernel` after
+  any other declaration did that in `elab` until 2026-12-22, each proof waiting for the kernel's Environment
+  after the one before it. Each runs as a pool worker would: its heartbeat
   count from 0 and on standard streams of its own (Lean's are per thread), the waiter's
   kept, `IO.checkCanceled` reading its flag. With nothing left to run and the task not
   finished, the program is deadlocked: a message and the THROW `rt-deadlock`, which
@@ -294,7 +298,8 @@ in which two tasks' effects happen (two tasks printing), a state read while a ta
 (`IO.getTaskState` gives running only for the task being run, never for a queued one a
 worker has started), and how far a canceled task got before it checked. And one thread
 stops where Lean's finishes: a task run inside a wait that itself waits for what only the
-suspended waiter below it would make (Lean's waiter is another thread and goes on).
+suspended waiter below it would make (Lean's waiter is another thread and goes on). Woken tasks first makes that rarer
+and does not end it: what the waiter needs may itself be a task just spawned, queued behind another that waits for the waiter.
 Demand-first waiting (the task waited for run out of turn) gives an order that some Lean run
 can give, but only a Lean with at least as many workers as tasks queued ahead of it; Lean's
 default is the hardware's concurrency, so a program may print what its usual run does not

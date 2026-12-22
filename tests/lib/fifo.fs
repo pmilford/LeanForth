@@ -108,6 +108,13 @@ variable bad
 \ Three pushes in five steps, so that the queue grows (and compacts) as it goes.
 : one-step ( -- ) 5 rand-below dup 3 < if drop one-push exit then 4 < if one-pop exit then
   one-remove ;
+\ The oldest cell a test is true of, left where it is; the dead units are not looked at.
+: over5? ( x -- flag ) 5 > ;
+T{ 100 q fifo-init q ' over5? fifo-first -> outcome-ok 0 }T
+T{ 9 q fifo-push 3 q fifo-push 8 q fifo-push 7 q fifo-push 4 q fifo-push q fifo-pop
+   q ' over5? fifo-first q fifo-count -> 0 0 0 0 0 9 8 4 }T
+T{ 8 q fifo-remove 7 q fifo-remove q ' over5? fifo-first q fifo-count -> true true 0 2 }T
+q fifo-free
 1000000 q fifo-init drop  0 m# !  0 bad !
 : steps ( n -- ) 0 ?do one-step q fifo-count m# @ = agree loop ;
 T{ 5000 steps bad @ -> 0 }T
