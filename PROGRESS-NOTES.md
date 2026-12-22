@@ -45,7 +45,9 @@ declarations of the 23 example texts that run, 56 accepted and 4 rejected, the s
 time as whole. The other 6 texts (10a-10d, 13, 17) stop with an error either way. Only tests/author is covered,
 not the front end's .lf cases.
 **3. Outcomes and refusals:** tests/core/env-session.fs, session-refusals.fs, context-move.fs pass on Gforth
-1.0 and gforth-fast: accepted, rejected, unsupported or not accepted, invalid, full; each heap request
+1.0 and gforth-fast: accepted, rejected, exhausted, invalid and full. **Unsupported and unknown are not reached
+by any test of an add**: of 400 small test exports each added as one step in a probe (216 accepted, 176
+rejected, 6 unknown, 1 invalid, 1 full) none gives unsupported. Each heap request
 refused in turn for four kinds of step (17, 19, 22, 29 runs), the opening (39) and a set (3). A step refused
 before its checks changes no count the test reads, and gives the fresh verdict when added again.
 **4. Planted faults:** `scripts/mutants.py --only ...`: all 22 of faults.d/session-6a1.toml caught,
@@ -92,6 +94,7 @@ command uses it until the next slice.
   the text whole. The authoring words and the checker use the same stores of one context, so checking while
   the text runs needs the session in a second context (design: about 60 new and 80 changed lines in cli). I
   stopped at the token limit for new scope. tests/author/stepwise.fs checks step by step after the text ran.
+- No test reaches *unsupported* or *unknown* on an add; a probe reached unknown (evidence 3).
 - M2 was measured after 1,000 adds, not at 10^4-10^6 session records.
 - Sessions refuse worker contexts (--jobs); as designed for 6a.
 - No Forth review, kernel review, tier, `make test`, or pinned-Lean comparison was run on this branch.
