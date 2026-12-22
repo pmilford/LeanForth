@@ -9,7 +9,8 @@
 \ checked. Every object is checked before it is used (the constructor's index, its counts
 \ of object fields and of scalar bytes, each field's kind, a Bool's byte): one that is not
 \ a well-formed Decl THROWs seed-fail of outcome invalid (outcome full: the arena is
-\ full), so nothing of it is compiled. The objects are borrowed.
+\ full, or join points and case arms nest deeper than nest-limit), so nothing of it is
+\ compiled. The objects are borrowed.
 \
 \ Layout. A Lean constructor object holds its object fields in order, then its scalar
 \ fields: here only Bools, a byte each after the object fields (checkRef and persistent of
@@ -37,7 +38,12 @@ begin-structure /ir-reader
   field: ir-arena
   field: ir-resolve   \ xt ( n x -- info ) of a callee's Name
   field: ir-x
+  field: ir-depth     \ the bodies being read, one inside another
 end-structure
+\ The deepest nesting read (the deepest of the seeds is 100): 65536 at run's stacks, 85 at
+\ Gforth's default ones. A body takes up to 32 cells of the stack of locals, whose size
+\ cannot be asked; by default and in run it has at least the cells of the data stack.
+s" stack-cells" environment? 0= [if] 4096 [then] 48 / 65536 min constant nest-limit
 
 \ ---- checked parts of an object
 : ctor? ( x -- flag )
@@ -116,7 +122,8 @@ create expr-rows ctor-row , il-ctor ,  field-row , il-reset ,  reuse-row , il-re
 \ LitVal.num: its value, or past a boxed scalar its decimal digits; LitVal.str.
 : num! ( v rd e -- ) il-num over expr-kind ! {: rd e :}
   dup [rt] scalar? if [rt] unbox e expr-lit ! exit then
-  [rt] tag-mpz kind-of [rt] nat>decimal rd ir-arena @ il-text e expr-lit ! true e expr-big ! ;
+  [rt] tag-mpz kind-of [rt] nat>decimal rd ir-arena @ il-text e expr-lit !
+  true e expr-big ! ;
 : str! ( v rd e -- ) il-str over expr-kind ! {: rd e :}
   [rt] tag-string kind-of [rt] string-text rd ir-arena @ il-text e expr-lit ! ;
 : lit! ( v rd e -- ) {: v rd e :} v 1 ctor-of 0 [rt] ctor-get rd e
@@ -163,9 +170,12 @@ create stmt-rows vdecl-row , jdecl-row , set-row , settag-row , uset-row , sset-
   x [rt] scalar? if x small il-unreachable <> ?bad il-unreachable rd new-node exit then
   x ctor? 0= ?bad x [rt] ptr-tag dup il-unreachable u< 0= ?bad
   dup rd new-node swap cells stmt-rows + @ {: node row :} x rd node row read-row node ;
+: into-body ( rd -- ) 1 over ir-depth +! ir-depth @ nest-limit >
+  if outcome-full seed-fail then ;
 \ A body: its statements one after another; only an arm's or a join point's nests.
-:noname ( x rd -- node ) {: rd :} rd >node dup
-  begin dup node-next @ ?dup while rd >node tuck swap node-next ! repeat drop ; is >body
+:noname ( x rd -- node ) {: rd :} rd into-body rd >node dup
+  begin dup node-next @ ?dup while rd >node tuck swap node-next ! repeat drop
+  -1 rd ir-depth +! ; is >body
 
 \ ---- declarations
 create fdecl-row 5 , ' >name , 0 decl-name , ' >params , 0 decl-xs , ' >type , 0 decl-ty ,

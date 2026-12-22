@@ -40,8 +40,10 @@
 \ a message on standard error and a THROW of ir-refused-throw, nothing compiled of it.
 \
 \ Heartbeats. Reading and compiling run Lean's own code (findInterpDecl, getSymbolStem),
-\ which allocates; native Lean does not compile, so the heartbeat count is put back after
-\ it (else a tactic near maxHeartbeats would differ).
+\ which allocates; the heartbeat count is put back after it (else a tactic near
+\ maxHeartbeats would differ). Native Lean does not compile, but it runs those lookups
+\ too, once a name for each interpreter (lookup_symbol, get_decl), and counts them:
+\ LeanForth may count fewer. Not measured (slice M2).
 \
 \ State: one program record in the task's context (lib/context.fs); the compiled words and
 \ records stay in the dictionary until the process ends. Compiling writes the dictionary,
@@ -59,6 +61,7 @@ require ../lib/slab.fs
 require ../lib/context.fs
 require ../lib/bounds.fs
 require ../lib/bytes.fs
+require ../lib/decimal.fs
 require ./il.fs
 require ./decls.fs
 require ./emit.fs
@@ -99,20 +102,22 @@ end-structure
 \ A module without a package: its symbols are l_NAME (mkPackageSymbolPrefix).
 : l-stem? ( env n -- flag ) [rt] owned2 [rt] get-symbol-stem
   dup [rt] string-text s" l_" string-prefix? swap [rt] dec ;
-: init-fn? ( env n -- flag ) [rt] owned2 [rt] get-regular-init-fn-name-for [rt] option-take
-  dup if [rt] dec true then ;
+: some? ( opt -- flag ) [rt] option-take dup if [rt] dec true then ;
+: init-fn? ( env n -- flag ) [rt] owned2 [rt] get-regular-init-fn-name-for some? ;
 : decl-name-of ( d -- n ) 0 [rt] ctor-get ;   \ borrowed
 
-: export-name? ( env n -- flag ) [rt] owned2 [rt] get-export-name-for [rt] option-take
-  dup if [rt] dec true then ;
+: export-name? ( env n -- flag ) [rt] owned2 [rt] get-export-name-for some? ;
 
 \ ---- refusals
 : refuse ( info c-addr u -- )
   rot info-name@ s" leanforth: refused: the IR of " err-labelled
   s" leanforth: the reason: " err-labelled ir-refused-throw throw ;
+: refuse-full ( info -- )
+  nest-limit u>decimal s" leanforth: the deepest nesting of a body: " err-labelled
+  s" no room for its IL, or its join points and case arms nest deeper than that" refuse ;
 \ The outcome of a THROW of the reader: malformed, or no room.
 : refuse-read ( info code -- ) seed-caught outcome-full =
-  if s" no room" else s" it is not a well-formed Lean.IR.Decl" then refuse ;
+  if refuse-full else s" it is not a well-formed Lean.IR.Decl" refuse then ;
 
 \ ---- compiling a record's Decl
 defer name-record ( env n -- info )
@@ -142,7 +147,8 @@ defer name-record ( env n -- info )
   ?exported dup info-decl @ extern-decl? if no-native then compile-one ;
 : compile-uncounted ( info beats -- ) drop compile-own ;
 : beats-back ( beats -- ) [rt] heartbeats! ;
-: compile-record ( info -- ) usable [rt] heartbeats@ ['] compile-uncounted ['] beats-back finally ;
+: compile-record ( info -- )
+  usable [rt] heartbeats@ ['] compile-uncounted ['] beats-back finally ;
 
 \ ---- stubs
 \ A function's first call: its word made, then run on the arguments.

@@ -209,7 +209,7 @@ quick = true
 [[fault]]
 id = "tr-m1-prefer-native-init"
 file = "src/rt/interp.fs"
-old = ''': run-init ( env opts n init -- r ) 2 pick ?native rot drop'''
+old = ''': run-init ( env opts n init -- r ) rot ?native'''
 new = ''': run-init ( env opts n init -- r ) rot drop'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/interp.fs"
 reason = "M1: an [init] declaration is run although the options ask for the interpreter alone"
@@ -294,4 +294,14 @@ old = '''close-dir drop true then ;'''
 new = '''drop true then ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/io.fs"
 reason = "M1: each folder asked about stays open until the process has no file left"
+quick = true
+
+[[fault]]
+id = "tr-m1-nesting"
+file = "src/il/ir-object.fs"
+old = '''ir-depth @ nest-limit >
+  if outcome-full seed-fail then ;'''
+new = '''ir-depth @ drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/ir-object.fs"
+reason = "M1: a deeply nested body ends in a stack overflow that names no declaration"
 quick = true

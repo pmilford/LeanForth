@@ -211,6 +211,7 @@ T{ s" refused: the IR of G!" said? s" its @[export] name" said? -> true true }T
 : full-code ( -- code ) e13 s" St" nm name-record seed-throw-base outcome-full -
   ['] refuse-read catch nip nip ;
 T{ full-code -> ir-refused-throw }T
+T{ s" join points and case arms nest deeper" said? nest-limit u>decimal said? -> true true }T
 T{ outcome-ok ?room outcome-full ' ?room catch nip 0<> -> true }T
 
 \ ---- heartbeats: the compiles above and Lean's own code of a lookup leave the count as it was
@@ -242,7 +243,7 @@ T{ e1 one-name name-record e2 one-name name-record e1 one-name name-record
 \ Asked again of the same environment, no lookup.
 T{ e1 one-name name-record drop 0 lookups ! e1 one-name name-record drop lookups @ -> 0 }T
 T{ e1 1 env1 drop e1 rc@ e1 one-name name-record drop e1 rc@ = -> true }T
-\ An environment freed and another made at its address is not taken for it: the memo program-counts
+\ An environment freed and another made at its address is not taken for it: the memo counts
 \ the environment it is of.
 T{ program prog-env @ e1 = e1 rc@ 1 > -> true true }T
 

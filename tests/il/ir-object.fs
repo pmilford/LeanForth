@@ -187,5 +187,14 @@ T{ 1 ret1 b-del dup 1 0 ctor-set bad? -> true }T
 : sweep ( n -- others ) 0 swap 0 ?do i 8 * small-read
   dup outcome-full = swap outcome-ok = or 0= - loop ;
 T{ 100 sweep 0 small-read 4000 small-read -> 0 outcome-full outcome-ok }T
+\ Bodies nested to the limit are read; one more is outcome full, not a stack overflow, in a case
+\ arm and in a join point; bodies side by side do not add up.
+: arms ( n -- b ) ret1 swap 1 ?do alt-default 1 arr >r s" T" nm 1 7 r> b-case loop ;
+: joins ( n -- b ) ret1 swap 1 ?do >r 3 0 arr r> ret1 b-jdecl loop ;
+: beside ( n -- b ) ret1 swap 0 ?do >r 3 0 arr ret1 r> b-jdecl loop ;
+T{ nest-limit arms fn ir-outcome nest-limit joins fn ir-outcome -> outcome-ok outcome-ok }T
+T{ nest-limit 1+ arms fn ir-outcome nest-limit 1+ joins fn ir-outcome
+   -> outcome-full outcome-full }T
+T{ nest-limit 2* beside fn ir-outcome -> outcome-ok }T
 cr .( src/il/ir-object.fs: all tests passed) cr
 bye

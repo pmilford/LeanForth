@@ -24,7 +24,7 @@
 \ runInit, all borrowed): the IO action init run on the world; an ok result's value marked
 \ persistent and kept as decl's (code-init!), an IO error given back as it is, a C++
 \ exception as an IO userError of its text. No sorry check here, as in Lean.
-\ Lean's option interpreter.prefer_native (default true, cpp 54-55 and 1050) at false makes
+\ Lean's option interpreter.prefer_native (default true, cpp 54-55, 1050) at false makes
 \ Lean interpret what its executable holds too; LeanForth has only the image's code, so
 \ eval-const and run-init refuse it (rt-not-native, the option named on standard error).
 \
@@ -117,7 +117,8 @@ lf-rt set-current
   s" cannot evaluate `[init]` declaration '" mk-string swap name+
   s" ' in the same module" push-chars ;
 : no-ir-text ( n -- s ) s" (interpreter) IR of declaration '" mk-string swap name+
-  s" ' not available; this may point to a missing `meta` check in a metaprogram" push-chars ;
+  s" ' not available; this may point to a missing `meta` check in a metaprogram"
+  push-chars ;
 \ Both counted: the hooks take their arguments owned; env and n stay the caller's.
 : owned2 ( env n -- env n ) over inc dup inc ;
 lf-rt-private set-current
@@ -179,11 +180,12 @@ create type-unboxes   \ and unbox_t
 : prefer-native? ( opts -- flag )
   heartbeats@ swap dup inc prefer-native-name 1 options-get-bool swap heartbeats! ;
 : ?native ( opts -- ) prefer-native? if exit then s" interpreter.prefer_native=false"
-  s" leanforth: refused: not supported yet: the option " err-labelled rt-not-native throw ;
+  s" leanforth: refused: not supported yet: the option " err-labelled
+  rt-not-native throw ;
 lf-rt set-current
 : eval-const ( env opts c -- r ) over ?native nip ['] run-boxed catch ?dup
   if nip nip caught-text except-error else except-ok then ;
-: run-init ( env opts n init -- r ) 2 pick ?native rot drop ['] init-run catch ?dup
+: run-init ( env opts n init -- r ) rot ?native ['] init-run catch ?dup
   if >r 2drop drop r> caught-text mk-io-user-error io-result-mk-error then ;
 lf-rt-private set-current
 rt-close

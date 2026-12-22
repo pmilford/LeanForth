@@ -1520,7 +1520,7 @@
   "words": 40
  },
  "src/il/load.fs": {
-  "globals": 3,
+  "globals": 2,
   "long lines": 0,
   "long words": 0,
   "rstack": 24,
