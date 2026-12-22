@@ -23,8 +23,8 @@
 \ InductiveVals and ConstructorVals. True: ib-types, ib-ctors and ib-recs ( --
 \ array ) give the Vals, borrowed, in the block's order (the nested types'
 \ recursors last), until the next build or ib-free ( -- ). False: stopped, at the type
-\ or constructor ib-at ( -- name ), for the reason ib-stopped ( -- xt ), xt ( -- c-addr u )
-\ its text; ib-types and ib-ctors then hold enough for the
+\ or constructor ib-at ( -- name ), for the reason ib-stopped ( -- xt ), its text when
+\ executed ( -- c-addr u ); ib-types and ib-ctors then hold enough for the
 \ kernel to judge the block without its recursors (the counts and flags it only warns
 \ of may be missing). A THROW of look, ask or the heap passes on.
 \
