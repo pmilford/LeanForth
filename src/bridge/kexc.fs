@@ -27,8 +27,10 @@
 \ msg+ ( s c-addr u -- s' ), msg-name+ ( s name -- s' ) the name as C++'s
 \ operator<< on a name writes it (kernel/../util/name.cpp: its parts joined
 \ by ".", numbers in decimal, no escaping; "[anonymous]" for the anonymous
-\ name), msg-u+ ( s u -- s' ) a number in decimal; s consumed, name
-\ borrowed. kexc-text ( c-addr u -- x ) is kexc-other of a fixed text.
+\ name), msg-parts+ ( s name c-addr u -- s' ) the same with the parts joined
+\ by the text c-addr u (a module's file path joins them by "/"), msg-u+
+\ ( s u -- s' ) a number in decimal; s consumed, name borrowed.
+\ kexc-text ( c-addr u -- x ) is kexc-other of a fixed text.
 \
 \ Example: Lean's "(kernel) unknown constant 'n'" is made by Lean's own
 \ printer from  env name kexc-unknown except-error.
@@ -62,10 +64,12 @@ lf-bridge set-current
 lf-bridge-private set-current
 : name-part+ ( s name -- s' )
   dup name-str? if name-last string-text else name-last nat>decimal then msg+ ;
-: parts+ ( s name -- s' )
-  dup >r name-pre dup scalar? if drop else recurse s" ." msg+ then r> name-part+ ;
+: parts+ ( s name c-addr u -- s' ) {: sep u :}
+  dup >r name-pre dup scalar? if drop else sep u recurse sep u msg+ then r> name-part+ ;
 lf-bridge set-current
-: msg-name+ ( s name -- s' ) dup scalar? if drop s" [anonymous]" msg+ else parts+ then ;
+: msg-parts+ ( s name c-addr u -- s' )
+  2>r dup scalar? if drop s" [anonymous]" msg+ 2r> 2drop else 2r> parts+ then ;
+: msg-name+ ( s name -- s' ) s" ." msg-parts+ ;
 : kexc-text ( c-addr u -- x ) msg-new kexc-other ;
 bridge-close
 base !

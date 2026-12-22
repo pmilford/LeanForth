@@ -45,6 +45,8 @@ ENTRIES = {
     "src/load/present.fs": {"lib", "core", "present"},
     "src/load/front.fs": {"lib", "core", "present", "author", "import", "front"},
     "src/load/cli-checker.fs": {"lib", "core", "kernel", "import", "present", "cli"},
+    # check --olean (slice 6d): the checker's command line, the runtime and the bridge's writer
+    "src/load/olean.fs": {"lib", "core", "kernel", "import", "present", "cli", "rt", "bridge"},
     "src/load/syntax.fs": {"lib", "core", "import", "front", "syntax"},
     "src/load/convert.fs": {"lib", "core", "import", "present", "front", "syntax", "convert"},
     "src/load/cli.fs": {"lib", "core", "kernel", "import", "present", "author", "front", "syntax",

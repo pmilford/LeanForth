@@ -24,7 +24,7 @@
 # nothing but standard output.
 set -u
 cd "$(dirname "$0")/.." || exit 1
-ulimit -u 500
+ulimit -u 1200
 library=${SHOWCASE_LIBRARY:-"--env tests/front/s2-slice.ndjson --elab-data tests/front/s2-slice.elab.ndjson"}
 if [ $# -eq 0 ]; then
   set -- tests/front/s1-rfl.lf tests/front/03-zero-add-exact.lf tests/front/01-zero-add-rw.lf \

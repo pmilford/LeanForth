@@ -2286,3 +2286,16 @@ continue to add to it as we find issues or come across possibile improvements"
 - The list is [BEYOND_LEAN.md](BEYOND_LEAN.md): 20 entries (BI-1 to BI-20) beside the kernel ledger (BL-1 to BL-9).
 - Agents and reviewers add a row the day they meet a limit of Lean or a possible improvement (`AGENTS.md`).
 - An entry that changes the kernel keeps the whole review gate. This decision approves no single entry.
+
+## The process limit is 1,200, and Mathlib's built files may be read (2026-12-21)
+
+Asked: "May I raise the process limit for LeanForth's test runs from 500 to 1,200?" and "May LeanForth read
+Mathlib's downloaded built files, as it does Init's, until it can build Mathlib from source itself?" Owner: "yes
+raise it to 1200, and yes to reading mathlib's built files."
+
+- **Process limit.** `ulimit -u` counts every thread of the account, other projects' included; about 650 were in use
+  and no run could start. The runs of `scripts/push.sh`, the Makefile and the agents use `ulimit -u 1200`. It still
+  stops a runaway start of processes. Records of earlier runs keep the 500 they were made with.
+- **Mathlib's built files** (`.olean` and `.ir`, with its packages) are read as they are, from the user's own
+  Mathlib download; LeanForth ships none. The kernel still checks every proof. As for Init, this lasts until
+  LeanForth builds the library from source (plan 9.4.9e).

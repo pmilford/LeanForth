@@ -141,6 +141,11 @@ T{ 0 box mk-empty-float-array f1.5 float-array-push dup inc dup 0 box f-2.25 flo
    0 float-array-uget swap 0 float-array-uget -> f-2.25 f1.5 }T          \ shared: copied
 T{ f1.5 box-float f-2.25 box-float 2 arr float-array-mk dup 0 float-array-uget swap
    float-array-data dup array-size swap 1 array-get-core unbox-float -> f-2.25 2 f1.5 }T
+\ array-each: every element in order, over the caller's own stack items, borrowed (no count
+\ changed); no element of an empty array; the return stack balanced.
+T{ 100 3 box 2 box 1 box 3 arr [: unbox swap 10 * + ;] array-each -> 100123 }T
+T{ 7 mk-empty-array ' drop array-each -> 7 }T
+T{ mk-empty-array 1 arr dup ' is-exclusive array-each swap is-exclusive -> 1 1 }T
 \ Interfaces: the return stack stays balanced.
 T{ mk-empty-array 1 box ' array-push rs-checked array-size -> 1 }T
 \ ---- Branch coverage round (S1c): the size of a ByteArray and the data address of a FloatArray.

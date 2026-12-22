@@ -7,11 +7,13 @@ reads the module files of pinned Lean 4.35.0 through two runtime words of
 `lean_compacted_region_read` and `_free`). With them, Lean's front end, run as Forth words,
 processes a file that says `import Init`.
 
-Module files feed only the elaborator: they hold the environment's declarations and the
-extensions' entries that elaboration reads. Nothing read from them is marked as checked by
-the kernel or written to the kernel's store: a declaration of the file that names an imported
-constant is refused by LeanForth's kernel ("the constant 'Eq' was not checked by LeanForth's
-kernel", [BRIDGE.md](BRIDGE.md)) until the imports are checked. Today the module files are pinned Lean's own,
+Module files feed the elaborator: they hold the environment's declarations and the
+extensions' entries that elaboration reads. Nothing the elaborator reads from them is marked
+as checked by the kernel: a declaration of the file that names an imported constant is
+refused by LeanForth's kernel ("the constant 'Eq' was not checked by LeanForth's kernel",
+[BRIDGE.md](BRIDGE.md)) until the imports are checked. Their constants reach the kernel
+another way, slice 6d's `check --olean`: written as an export's records and checked like
+any export ([below](#constants-written-for-the-kernel)). Today the module files are pinned Lean's own,
 from the toolchain's `lib/lean`; they are read only until LeanForth builds Init from source
 and writes them itself (owner, 2026-12-19). The writer and that rebuild are the next steps
 (see [What the writer will need](#what-the-writer-will-need)).
@@ -166,6 +168,101 @@ comparison: it elaborates the file first (about 1.3 s and 2 GB more).
 - Lean crashes on a version 2 file marked version 3; LeanForth refuses version 3.
 - An errno that glibc's table in `io.fs` lacks reads as libuv's name of it, where Lean
   prints `strerror`'s text.
+
+## Constants written for the kernel
+
+Slice 6d: `bin/leanforth check --olean MODULE --lean-path DIR` (user page:
+[COMMAND_LINE.md](../user/COMMAND_LINE.md#leans-module-files---olean)). The launcher runs
+`src/load/olean.fs`: the checker's command line, the runtime and the bridge's writer, no
+seed and no start-up of Lean's runtime. `src/bridge/module-export.fs` reads MODULE's parts
+with `compacted-region-read` (the main part; for a `module` file the server and private
+parts too, the private part's data used, as `readModuleDataPartsOfMod`), then its imports,
+depth first (each import before the module, as `importModules`; a cycle is refused, where
+Lean's import would not end). It writes each constant as the records lean4export 3.1.0
+writes (`src/bridge/export.fs`: one writer per form, `bx-cinfo` for axioms, definitions,
+theorems and opaques, `bx-quot`, `bx-block` for an inductive block's types, constructors
+and recursors on one line) into the same stage an export's lines go to; the unchanged
+kernel checks them. The writer is untrusted: a record it gets wrong is refused or rejected
+by the record reader and the kernel, and it decides no verdict.
+
+**Order**, as lean4export's `dumpConstant` (the toolchain's `src/lean/LeanExport/Basic.lean`,
+lines 252-424): the constants by module, each module's in `constNames` order; a constant is
+marked when met and written after the constants its type and value use (in
+`getUsedConstants`' order), a number's `Nat` and a string's `Char.ofNat` and
+`String.ofList` before it; the quotient as `Eq`, `Quot`, `Quot.mk`, `Quot.lift`,
+`Quot.ind`; an inductive block from its `all` list, with the constructors of each type and
+the recursors naming its first type, ordered by their names' hashes (Lean's `NameSet`,
+`Name.quickCmp`, unsigned; two of one hash are refused).
+
+**Left out and counted**: unsafe constants of every kind (the compiler's `lc` axioms among
+them) and partial definitions. A theorem in two modules with equal types (`Expr ==`),
+universe parameters and `all` lists is kept once, the later, as `finalizeImport`'s
+`subsumesInfo`; any other two of one name are refused (unsupported).
+
+**Refused** (invalid unless said): a missing file, a part the region reader refuses,
+module data or a constant of another shape (wrong tag, short object, a name other than its
+`constNames` entry, names and constants of other numbers), an ill-formed name or one with a
+number part, an import cycle, a block member of another kind or unsafe, a type that no
+recursor names (Lean makes one for every type), a recursor or constructor naming a missing
+constant, a safe constant using one left out (which is named), a constant never written (a
+block whose `all` lists go round), a malformed expression, a missing or ill-kinded `Eq` or
+quotient constant. Every refusal prints a reason: the writer's, with the constant's name,
+and the record reader's own error when it refused a record. A record's line has no limit of
+its own, and an expression may be 20,000 levels deep and more (tested; the launcher gives
+the writer 64 MiB each of data and return stack).
+
+**Store identity**: the text `leanforth module files 2`, `githash` and pinned Lean's
+githash, then a line `file PATH SIZE SHA256` for each file read, in the order read (PATH in
+the folder; a module's `.olean`, `.olean.server` and `.olean.private`: its constants come
+from the last). A file that cannot be hashed refuses the run. The files are read a second
+time for it, so a file changed between the two readings is not noticed. The text's SHA-256
+and size stand for the export's in the snapshot, and it is the snapshot's manifest.
+
+### Measured (2026-12-19, gforth-fast, 10 cores shared with other work, load 4.5-9)
+
+| Run | Declarations | Accepted | Wall | Stage | Check | Peak |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `check --olean Init --jobs 4` | 65,371 | 65,371 | 357.3 s | 68.8 s | (note) | 1.52 GB |
+| `check init.ndjson --jobs 4` (lean4export's) | 59,349 | 59,349 | 270.3 s | 15.6 s | (note) | 0.95 GB |
+| `check --olean Init --jobs 1` | 65,371 | 65,371 | 930.6 s | 67.4 s | 858.1 s | 862 MB |
+| `check init.ndjson --jobs 1` (lean4export's) | 59,349 | 59,349 | 787.1 s | 14.2 s | 770.7 s | 651 MB |
+| Lean: `leanchecker --fresh Init` (1 thread) | 65,972 imported | exit 0 | 38.2 s | | | 529 MB |
+
+The rows of one thread: wall, stage and check are the JSON report's `measured`
+microseconds, which agree with `/usr/bin/time -v`. Note: with `--jobs 4` the report's wall
+times of the check and of the total are too large (it said 605.7 s and 506.1 s for these two
+rows; `/usr/bin/time` and the log's clock say 357.3 s and 270.3 s, the figures above; a run of
+2026-12-21 the same, 995.2 s said for 560.5 s), on an export too, so not this command's
+doing; the cause is not found yet. Peak is the report's `peakResidentBytes` (Lean's:
+`/usr/bin/time -v`). The runs were one at a time, in this order, between 19:09 and 19:50, on a
+copy of commit 936206a6, before the writer fixes below. On the final writer (commit
+447b3cdb, 2026-12-21, machine shared) `check --olean Init --jobs 4` again accepted all
+65,371 written and left out 601: 350.5 s by `/usr/bin/time`, 1.54 GB; the comparison below
+was repeated on its records: 59,349 of 59,349 equal, no name missing.
+
+Init has 653 modules and 65,972 constants; 601 are left out (522 partial definitions, 62
+unsafe definitions, 9 unsafe opaques, 8 unsafe axioms) and 128 theorems are in two modules.
+Writing alone (no check) took 44 s and 602 MB. The machine was shared (CPU mode day), so the
+times are not comparable with KERNEL_SPEED.md's quiet-machine rows.
+
+**Against lean4export's export of Init** (`.claude/work/IM/init.ndjson`, 59,349
+declarations): every one of its names is written here, and for all 59,349 the type and the
+value are equal under Lean's `Expr ==` (`Expr.eqv`: binder names and infos ignored),
+compared by a structural digest of each type and value tree over both files' records.
+Binder names differ in 19,065 and binder infos in 1,019: lean4export memoises expressions
+in `visitedExprs : HashMap Expr Nat` (Basic.lean line 55), whose keys compare by `Expr.eqv`,
+so it writes the first alpha-equivalent copy's binder names; LeanForth writes each
+expression's own. The kernel's verdicts do not depend on them. The comparison found two
+writer differences, fixed: a let's `nondep` flag is written `false` and a block's types are
+numbered before its constructors, as lean4export does.
+
+### Differences from Lean
+
+- Lean's kernel checks partial definitions (and adds unsafe ones unchecked); `check --olean`
+  leaves both out and says how many.
+- lean4export's export of Init has 59,349 of its 65,972 constants: 6,623 left out, 6,022
+  more than the 601 here; its rule for them was not read in its source.
+- A cycle of imports is refused; Lean's import would not end.
 
 ## What the writer will need
 

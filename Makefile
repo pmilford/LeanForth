@@ -1185,6 +1185,19 @@ test-bridge-e2e:
 	GFORTH=$(GFORTH) $(RUN) python3 tests/bridge/run-bridge.py --deep
 
 .PHONY: test-bridge test-bridge-e2e
+# The module files' writer (src/bridge/module-export.fs, slice 6d): a world of objects
+# written as lean4export's records and pinned, every refusal, and pinned Lean's
+# Init.Prelude read and counted (LF_LEAN_LIB, its lib/lean); then bin/leanforth check
+# --olean on Init.Prelude end to end (tests/cli/test_olean.py).
+test-module-export:
+	LF_LEAN_LIB="$$($(LEAN_BINARY) --print-prefix)/lib/lean" $(RUN) $(SCRATCH) $(GFORTH) -r 16M tests/bridge/module-export.fs
+# The command's words in one process (src/cli/olean.fs, tests/cli/olean.fs): no Lean.
+test-cli-olean:
+	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/olean.fs
+test-olean:
+	GFORTH=$(GFORTH) LEAN=$(LEAN_BINARY) $(RUN) python3 tests/cli/test_olean.py
+.PHONY: test-module-export test-cli-olean test-olean
+test: test-module-export test-cli-olean test-olean
 test: test-bridge test-bridge-e2e
 
 # SHA-256 (src/lib/sha256.fs, a standalone library; docs/development/FORTH_LIBRARY.md):
@@ -1677,7 +1690,7 @@ test-differential: reference-author
 MUTANTS_TIMEOUT ?= 3600
 MUTANT_TEST_TIMEOUT ?= 120
 # Faults run side by side, each in a copy of the tree (scripts/mutants.py --jobs): JOBS, at most 4
-# (the runs go under ulimit -u 500); MUTANT_JOBS=N overrides.
+# (the runs go under ulimit -u 1200); MUTANT_JOBS=N overrides.
 MUTANT_JOBS ?= $(shell python3 -c 'print(max(1, min(4, int("$(JOBS)" or 1))))')
 mutants:
 	LEAN=$(LEAN_BINARY) timeout $(MUTANTS_TIMEOUT) python3 scripts/mutants.py --gforth $(GFORTH) \
@@ -1954,8 +1967,8 @@ engine-gate:
 # not a pass). About 50 minutes (four runs of Init, two serial). Part of make daily only, never of make check.
 parallel-init: RUN := timeout 14400
 parallel-init:
-	ulimit -u 500; STRESS_REPEATS=20 GFORTH=$(GFORTH) $(RUN) python3 tests/cli/test_parallel_stress.py
-	ulimit -u 500; GFORTH_FAST=$(GFORTH_FAST) $(RUN) python3 scripts/parallel-init.py \
+	ulimit -u 1200; STRESS_REPEATS=20 GFORTH=$(GFORTH) $(RUN) python3 tests/cli/test_parallel_stress.py
+	ulimit -u 1200; GFORTH_FAST=$(GFORTH_FAST) $(RUN) python3 scripts/parallel-init.py \
 	$(if $(PARALLEL_INIT),--init $(PARALLEL_INIT))
 
 .PHONY: parallel-init

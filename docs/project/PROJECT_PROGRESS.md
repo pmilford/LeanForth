@@ -1198,7 +1198,7 @@ and the checker under development — are 3,882 + 6,558 = 10,440 lines.
 
 **Since 2026-11-11 GitHub CI is off** at the owner's request (its runs
 failed for billing, before any test ran). Before every push its two jobs run
-locally under `ulimit -u 500`: `make check` with pinned Gforth 1.0.0 and Lean
+locally under `ulimit -u 1200`: `make check` with pinned Gforth 1.0.0 and Lean
 4.35.0 (Lean cache on for merges; `LEAN_CACHE=0` once a day: exit 0 in 170 s
 on 2026-11-11) and `make test` with Gforth 0.7.3 (exit 0 in 125 s). Pinned
 Lean's outputs are replayed from the Lean cache (`scripts/lean-cache.py`,
