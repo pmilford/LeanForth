@@ -169,8 +169,10 @@ no later initialiser runs; a constant that failed holds no value, so nothing may
 
 ## Files that import Mathlib
 
-A file that imports Mathlib runs in LeanForth as `lean FILE` runs it (slice M1), for its
-`#check`, `#print` and `#reduce` lines. Three things come together: LeanForth's `run`
+In a file that imports Mathlib, LeanForth answers the `#check`, `#print` and `#reduce`
+lines, with what `lean FILE` prints for them (slice M1). **A `theorem` or a `def` in such a
+file is refused**, until the command `elab` exists, which will check the imported constants
+that a declaration uses. Three things come together: LeanForth's `run`
 loads the seeds of Init, Std and Lean (Lean's own front end, compiled); Lean's
 `importModules` reads the module files (`.olean`, `.ir`) of a Mathlib that Lean built, as
 they are; and the Lean code that arrives with those files (Mathlib's notations, attributes,
@@ -199,7 +201,10 @@ fun a b => a ≤ b : ℕ → ℕ → Prop
 kernel: `#check` prints a statement that Mathlib's files hold. A `theorem`, `def`,
 `notation` or `macro` after such an import is refused (`(kernel) LeanForth: the constant
 'Nat' was not checked by LeanForth's kernel`), failing closed, because the imported
-constants are not checked yet.
+constants are not checked yet. A `#print axioms NAME` after a refused theorem NAME still
+prints `'NAME' does not depend on any axioms`, as in Lean after an error: such a line about a
+refused name is no evidence of anything (the refusal is printed, and the file ends
+`"failed"`).
 
 `make test-il-mathlib SEED=DIR MATHLIB=DIR` runs 13 such files (`make
 reference-mathlib-imports`, part of `make daily`, all 34 of `tests/il/mathlib/cases.lean`)
@@ -298,8 +303,13 @@ Forth, 7 to 14 times the native time.
   interpreter (declarations the seeds did not compile) is compiled from the environment's
   IR when first called (above, "Files that import Mathlib"); a declaration whose IR is not
   well formed, or that boxes a struct, is refused by name (`leanforth: refused: the IR of
-  NAME`, exit 5), never compiled in part. The option `interpreter.prefer_native=false`,
-  `#eval` of a `main` and folder listings are not written yet.
+  NAME`, then `the reason: ...`, exit 5), never compiled in part. So are a declaration
+  whose join points and case arms nest deeper than 65,536 (the refusal prints the limit;
+  the deepest body of Lean's own library nests 100), and one with an `@[export NAME]`
+  attribute: Lean runs the function that its executable has under that C name, if any, and
+  LeanForth cannot tell. With the option `interpreter.prefer_native=false` the run stops
+  with `leanforth: refused: not supported yet: the option interpreter.prefer_native=false`
+  (exit 5). `#eval` of a `main` and folder listings are not written yet.
 - The runtime has one thread: a lock it holds, a condition variable's wait, a promise
   never resolved and `IO.Promise.new` in an initialiser are internal panics (exit 5),
   where Lean's threads would wait or Lean refuses ([RUNTIME.md](../development/RUNTIME.md)).
@@ -349,8 +359,8 @@ Forth, 7 to 14 times the native time.
     until slice 4a wrote it on LeanForth's kernel ([BRIDGE.md](../development/BRIDGE.md));
   - a file that imports (`#check Nat`, which needs `import Init`) stopped at
     `compacted-region-read` (reading an `.olean`) until slice 5a, then at
-    `run-mod-init-core` and `eval-const`; all three are written now, and such files run
-    with `--lean-path` (above: a declaration that names an imported constant is refused by
+    `run-mod-init-core` and `eval-const`; all three are written now, and such files answer
+    `#check` with `--lean-path` (above: a declaration that names an imported constant is refused by
     the kernel, as the imports are not checked yet).
 - Results print on one line; Lean breaks values longer than 120 columns over lines.
 - A String inside a list may not contain a comma or a bracket; escapes in quoted Strings
