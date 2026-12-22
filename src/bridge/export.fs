@@ -64,6 +64,8 @@ begin-structure /bx
   field: bx-level#          \ the next level's number
   field: bx-expr#           \ the next expression's number
   field: bx-decls           \ the declaration lines written
+  field: bx-mark            \ the group mark of the line being written
+  field: bx-marks           \ xt ( cinfo -- mark ), or 0: every mark 0
 end-structure
 /bx context-record: bx
 : bx-free ( -- ) bx bx-names memo-free bx bx-levels memo-free bx bx-exprs memo-free ;
@@ -83,7 +85,8 @@ end-structure
   dup memo-live? if drop else >r 1 1 r> memo-init memo-ok then ;
 : bx-ready ( -- )
   bx bx-names emptied bx bx-levels emptied bx bx-exprs emptied
-  1 bx bx-name# ! 1 bx bx-level# ! 0 bx bx-expr# ! 0 bx bx-decls ! ;
+  1 bx bx-name# ! 1 bx bx-level# ! 0 bx bx-expr# ! 0 bx bx-decls !
+  0 bx bx-mark ! ;
 : bx-empty ( -- ) bx bx-names memo-empty bx bx-levels memo-empty bx bx-exprs memo-empty ;
 \ The number of o in memo, if it has one.
 : known ( o memo -- n true | false ) 0 swap memo@ ;
@@ -186,18 +189,19 @@ is expr#
 : m-type ( val -- ) val-type expr# s" type" lrw-member ;
 : m-value ( val kind -- ) val-value expr# s" value" lrw-member ;
 : m-unsafe ( val kind -- ) val-safety 0= lrw-unsafe ;
+: m-group ( -- ) bx bx-mark @ lrw-group ;
 : axiom-line ( val -- )
-  s" axiom" lrw-decl-open dup kind-axiom m-unsafe dup m-head m-type lrw-decl-close ;
+  s" axiom" lrw-decl-open m-group dup kind-axiom m-unsafe dup m-head m-type lrw-decl-close ;
 : hints ( val -- code height )
   dup 2 ctor-get hints-shaped? if kind-defn val-hints else drop malformed 0 0 then ;
 : defn-line ( val -- )
-  s" def" lrw-decl-open dup kind-defn m-all dup hints lrw-hints dup m-head
+  s" def" lrw-decl-open dup kind-defn m-all m-group dup hints lrw-hints dup m-head
   dup kind-defn val-safety lrw-safety dup m-type kind-defn m-value lrw-decl-close ;
 : thm-line ( val -- )
   s" thm" lrw-decl-open dup kind-thm m-all dup m-head dup m-type kind-thm m-value
   lrw-decl-close ;
 : opaque-line ( val -- )
-  s" opaque" lrw-decl-open dup kind-opaque m-all dup kind-opaque m-unsafe dup m-head
+  s" opaque" lrw-decl-open dup kind-opaque m-all m-group dup kind-opaque m-unsafe dup m-head
   dup m-type kind-opaque m-value lrw-decl-close ;
 \ The line of a Val of a simple kind (0 .. 3: the callers ask simple-kind?).
 : val-line ( val kind -- )
@@ -208,9 +212,11 @@ is expr#
   2dup val-shaped? if 2dup val-parts val-line counted-line else 2drop malformed then ;
 \ A ConstantInfo of tag 0 .. 3 holds the Val of the declaration kind of that tag.
 : info? ( cinfo -- flag ) dup obj-tag 1 0 shaped? ;
+: cinfo-mark ( cinfo -- mark ) bx bx-marks @ ?dup if execute else drop 0 then ;
 : cinfo, ( cinfo -- )
   dup info? 0= if drop malformed exit then
-  dup obj-tag dup simple-kind? if swap 0 ctor-get swap bx-val exit then
+  dup obj-tag dup simple-kind?
+  if over cinfo-mark bx bx-mark ! swap 0 ctor-get swap bx-val exit then
   2drop no-record drop ;
 : cinfos, ( array -- ) ['] cinfo, array-each ;
 
@@ -260,15 +266,29 @@ is expr#
 : block-parts ( types ctors recs -- )
   rot info-induct ['] type-parts shaped-each swap info-ctor ['] ctor-parts shaped-each
   info-rec ['] rec-parts shaped-each ;
-: defn, ( val -- ) kind-defn bx-val ;
-: decl, ( decl -- )
-  dup decl-kind dup simple-kind? if swap decl-val swap bx-val exit then
-  kind-mutual = if decl-defs ['] defn, list-each else drop no-record drop then ;
+\ The mark of a declaration for Lean's relaxed check (ADR 0023 R11): an
+\ unsafe or partial one given alone (1; a safe one has none), and the
+\ first definition of the rest of a mutual declaration's list (2 more
+\ follow, 3 the last).
 lf-bridge set-current
+: alone-mark ( val kind -- mark ) val-safety 1 <> 1 and ;
+: member-mark ( list -- mark ) tl scalar? if 3 else 2 then ;
+lf-bridge-private set-current
+: marked, ( val kind mark -- ) bx bx-mark ! bx-val ;
+: defns, ( list -- )
+  begin dup scalar? 0= while dup hd kind-defn 2 pick member-mark marked, tl repeat drop ;
+: decl, ( decl -- )
+  dup decl-kind dup simple-kind?
+  if swap decl-val swap 2dup alone-mark marked, exit then
+  kind-mutual = if decl-defs defns, else drop no-record drop then ;
+lf-bridge set-current
+\ The marks of the ConstantInfos the next run writes: xt ( cinfo -- mark ),
+\ until bx-end; without one they have none (a module file's never do).
+: bx-marks! ( xt -- ) bx bx-marks ! ;
 \ A run of the writer: started on a sink (the metadata written), then lines, then ended
 \ with its outcome (bx-export is one such run).
 : bx-start ( sink -- ) lrw-start bx-ready lrw-meta ;
-: bx-end ( -- outcome ) bx-empty lrw-outcome ;
+: bx-end ( -- outcome ) bx-empty 0 bx-marks! lrw-outcome ;
 : bx-ok? ( -- flag ) lrw-ok? ;
 : bx-refuse ( outcome -- ) lrw-refuse ;
 : bx-cinfo ( cinfo -- ) cinfo, ;

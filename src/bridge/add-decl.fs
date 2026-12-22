@@ -29,11 +29,15 @@
 \ environment lacks (unknownConstant), the wrong number of universe levels
 \ for a constant (other), a universe parameter not declared (other). Then
 \ LeanForth's own refusals, each an `other` whose text starts "LeanForth:":
-\ an unsafe or partial declaration, a constant LeanForth's kernel did not
-\ check (one the environment has but the session did not insert), quotient
-\ and inductive declarations, and every mutual block (Lean's own messages
-\ for an empty one, a safe one and mixed safety; unsafe and partial ones
-\ are not supported). Then the kernel's run: a theorem whose type is not a
+\ a constant LeanForth's kernel did not check (one the environment has but
+\ the session did not insert), quotient and inductive declarations. Unsafe
+\ and partial declarations (ADR 0023) are checked in Lean's relaxed mode:
+\ a constant of a class the declaration's mode does not allow is refused
+\ (type_checker.cpp 109-117); a mutual one by add_mutual's rules and in
+\ its two phases (environment.cpp 225-269), its own names known only to
+\ the values, as an unsafe definition's is (163-179). What passes goes
+\ into Lean's map as Lean's own would, and proves nothing (ks-relaxed?).
+\ Then the kernel's run: a theorem whose type is not a
 \ proposition is thmTypeIsNotProp; fuel out is deterministicTimeout; a store
 \ full is excessiveMemory; a THROW of stack overflow (-3, -5) is
 \ deepRecursion; a cancel token set before the run is interrupted; any
@@ -72,6 +76,9 @@ begin-structure /kd
   field: kd-visible         \ its visible ConstantInfos, an Array (owned while it runs)
   field: kd-params          \ the declaration's universe parameters (borrowed)
   field: kd-name            \ the declaration's name (borrowed)
+  field: kd-mode            \ the check's DefinitionSafety: 0 unsafe, 1 safe, 2 partial
+  field: kd-own             \ the declaration whose own names the audit knows, or 0
+  field: kd-at              \ definitions of a mutual one already begun
 end-structure
 /kd context-record: kd
 100000000 constant default-fuel
@@ -109,20 +116,40 @@ end-structure
 
 \ ---- Constants (infer_constant's order: unknown, the count, each level).
 : params# ( cinfo -- u ) 0 ctor-get val-params list-length ;
-: count-exc ( e cinfo -- exc )
+: count-exc ( e params# -- exc )
   over const-name s" incorrect number of universe levels parameters for '" msg-new
   swap msg-name+
-  s" ', #" msg+ swap params# msg-u+ s"  expected, #" msg+
+  s" ', #" msg+ swap msg-u+ s"  expected, #" msg+
   swap const-levels list-length msg-u+ s"  provided" msg+ text-exc ;
 : unchecked-exc ( name -- exc )
   s" LeanForth: the constant '" msg-new swap msg-name+
   s" ' was not checked by LeanForth's kernel" msg+ text-exc ;
-: counts? ( e cinfo -- flag ) params# swap const-levels list-length = ;
+: counts? ( e params# -- flag ) swap const-levels list-length = ;
+: given-exc ( e -- exc | 0 ) const-levels levels-exc ;
+\ The declaration's own constant of that name, in the values (kd-own).
+: own-of ( name val -- val | 0 ) tuck val-name name-eq 0= if drop 0 then ;
+: own-in ( name list -- val | 0 )
+  begin dup scalar? 0= while 2dup hd own-of ?dup if nip nip exit then tl repeat 2drop 0 ;
+: own-val ( name -- val | 0 )
+  kd kd-own @ ?dup 0= if drop 0 exit then
+  dup decl-kind kind-mutual = if decl-defs own-in else decl-val own-of then ;
+: own-exc ( e val -- exc | 0 )
+  val-params list-length 2dup counts? if drop given-exc else count-exc then ;
+\ infer_constant's bar: the mode's use of an unsafe or a partial constant.
+: mode ( -- code ) kd kd-mode @ ;
+: uses-unsafe ( -- c-addr u ) s" invalid declaration, it uses unsafe declaration '" ;
+: uses-partial ( -- c-addr u )
+  s" invalid declaration, safe declaration must not contain partial declaration '" ;
+: bar-exc ( e cinfo -- exc | 0 )
+  dup cinfo-unsafe? mode 0<> and if drop const-name uses-unsafe quoting text-exc exit then
+  cinfo-partial? mode 1 = and if const-name uses-partial quoting text-exc else drop 0 then ;
 : unknown-exc ( e -- exc ) const-name kenv+ swap counted kexc-unknown ;
 : const-exc ( e -- exc | 0 )
+  dup const-name own-val ?dup if own-exc exit then
   dup const-name find+ ?dup 0= if unknown-exc exit then
   dup ks-inserted? 0= if drop const-name unchecked-exc exit then
-  2dup counts? 0= if count-exc exit then drop const-levels levels-exc ;
+  2dup params# counts? 0= if params# count-exc exit then
+  over swap bar-exc ?dup if nip exit then given-exc ;
 
 \ ---- The walk of an expression: the first refusal, kept in walk-n.
 : scan-step ( e w -- flag ) {: e w :}
@@ -138,38 +165,67 @@ end-structure
 \ ---- A declaration of one Val.
 : declared ( -- exc | 0 )
   kd kd-name @ find+ if kenv+ kd kd-name @ counted kexc-declared else 0 then ;
-: unsafe-exc ( code -- exc )
-  if s" LeanForth: partial declarations are not supported yet: '"
-  else s" LeanForth: unsafe declarations are not supported yet: '" then named text-exc ;
-: ?unsafe ( code -- exc | 0 ) dup 1 = if drop 0 else unsafe-exc then ;
-: terms-audit ( val kind -- exc | 0 )
-  over val-type expr-audit ?dup if nip nip exit then
+: val-begun ( val -- ) dup val-name kd kd-name ! val-params kd kd-params ! ;
+: value-audit ( val kind -- exc | 0 )
   val-value ?dup if expr-audit else 0 then ;
-: audit ( val kind -- exc | 0 ) {: v k :}
-  v val-name kd kd-name ! v val-params kd kd-params ! declared ?dup if exit then
-  v val-params repeated ?dup if repeated-exc exit then
-  v k val-safety ?unsafe ?dup if exit then v k terms-audit ;
+: terms-audit ( val kind -- exc | 0 )
+  over val-type expr-audit ?dup if nip nip exit then value-audit ;
+\ check_constant_val: the name, the universe parameters, the type.
+: head-audit ( val -- exc | 0 )
+  dup val-begun declared ?dup if nip exit then
+  dup val-params repeated ?dup if nip repeated-exc exit then val-type expr-audit ;
+\ A declaration given alone: checked as unsafe only when it is an unsafe
+\ definition or axiom (environment.cpp 152-190, 211-223: an opaque and a
+\ partial definition are checked as safe ones); an unsafe definition's
+\ value may name the definition.
+: lone-mode ( val kind -- code )
+  dup kind-axiom = over kind-defn = or >r val-safety 0= r> and if 0 else 1 then ;
+: own-shown? ( kind -- flag ) kind-defn = mode 0= and ;
+: lone-audit ( decl -- exc | 0 )
+  dup decl-val over decl-kind {: decl v k :}
+  v k lone-mode kd kd-mode ! v head-audit ?dup if exit then
+  k own-shown? if decl kd kd-own ! then v k value-audit ;
 
-\ ---- Mutual blocks, quotients and inductive types (never to the kernel in this slice).
-: other-safety? ( code list -- flag )
-  begin dup scalar? 0= while 2dup hd kind-defn val-safety <> if 2drop true exit then
-  tl repeat 2drop false ;
+\ ---- Mutual definitions (add_mutual), quotients and inductive types.
 : safety-of ( list -- code ) hd kind-defn val-safety ;
 : empty-text ( -- c-addr u ) s" invalid empty mutual definition" ;
 : safe-text ( -- c-addr u )
   s" invalid mutual definition, declaration is not tagged as unsafe/partial" ;
 : mixed-text ( -- c-addr u )
   s" invalid mutual definition, declarations must have the same safety annotation" ;
-: unsafe-mutual ( -- c-addr u )
-  s" LeanForth: unsafe and partial mutual definitions are not supported yet" ;
-: mutual-text ( list -- c-addr u )
-  dup scalar? if drop empty-text exit then dup safety-of 1 = if drop safe-text exit then
-  dup safety-of swap other-safety? if mixed-text else unsafe-mutual then ;
+: params-text ( -- c-addr u )
+  s" invalid mutual definition, declarations must have the same universe level parameters" ;
+: twice-text ( -- c-addr u ) s" invalid mutual definition, duplicate declaration name '" ;
+: same-names? ( list list' -- flag )
+  begin over scalar? over scalar? or 0= while
+    over hd over hd name-eq 0= if 2drop false exit then tl swap tl swap repeat
+  scalar? swap scalar? and ;
+\ Whether one of the first n definitions of a list has val's name.
+: named-before? ( val list n -- flag )
+  0 ?do 2dup hd val-name swap val-name name-eq if 2drop true unloop exit then tl loop 2drop false ;
+\ The definitions' own rules and headers, one after another; then, their
+\ names known, the values.
+: member-head ( list val -- exc | 0 )
+  dup kind-defn val-safety mode <> if 2drop mixed-text kexc-text exit then
+  over hd val-params over val-params same-names? 0= if 2drop params-text kexc-text exit then
+  dup rot kd kd-at @ named-before? if val-name twice-text quoting text-exc exit then
+  1 kd kd-at +! head-audit ;
+: member-heads ( list -- exc | 0 )
+  dup begin dup scalar? 0= while 2dup hd member-head ?dup if nip nip exit then tl repeat 2drop 0 ;
+: member-value ( val -- exc | 0 ) dup val-begun kind-defn value-audit ;
+: mutual-audit ( decl -- exc | 0 )
+  dup decl-defs dup scalar? if 2drop empty-text kexc-text exit then
+  dup safety-of dup kd kd-mode ! 1 = if 2drop safe-text kexc-text exit then
+  dup member-heads ?dup if nip nip exit then
+  swap kd kd-own ! ['] member-value list-first ;
+: mutual? ( decl -- flag ) decl-kind kind-mutual = ;
+: audit ( decl -- exc | 0 )
+  0 kd kd-own ! 0 kd kd-at ! dup mutual? if mutual-audit else lone-audit then ;
+\ The definition or other Val that stands for a declaration in a refusal.
+: decl-first ( decl -- val ) dup mutual? if decl-defs hd else decl-val then ;
 : other-kind ( -- c-addr u )
   s" LeanForth: quotient and inductive declarations are not supported yet" ;
-: kind-exc ( decl -- exc )
-  dup decl-kind kind-mutual = if decl-defs mutual-text else drop other-kind then
-  kexc-text ;
+: kind-exc ( decl -- exc ) drop other-kind kexc-text ;
 
 \ ---- The kernel's verdict as Lean's exception.
 \ Lean's heading of the rule each diagnostic code reports (type_checker.cpp's
@@ -214,7 +270,8 @@ create rules
 : out-of-view? ( cinfo -- flag )
   dup obj-tag swap 0 ctor-get dup val-params kd kd-params ! swap terms-audit
   dup if dec true then ;
-: culprit ( -- slot | -1 ) visible ?dup 0= if -1 exit then
+: culprit ( -- slot | -1 )
+  0 kd kd-mode ! 0 kd kd-own ! visible ?dup 0= if -1 exit then
   dup array-size ks-slot tuck u> if nip exit then drop ['] out-of-view? array-index ;
 : seen-text ( outcome slot -- s )
   visible swap array-uget-borrowed cinfo-name
@@ -240,19 +297,27 @@ create rules
   dup scalar? if drop false exit then 0 ctor-get 0 box token-set? 0<> ;
 : release ( -- ) kd kd-visible @ ?dup if dec then 0 kd kd-visible ! ;
 : give-back ( -- ) release kd kd-kenv @ dec ;
-: decl-vk ( decl -- val kind ) dup decl-val swap decl-kind ;
 : refusal ( decl outcome -- exc false )
-  swap decl-val swap outcome-exc release kd kd-kenv @ dec false ;
-: accepted ( decl -- kenv' true ) release kd kd-kenv @ swap decl-vk ks-insert true ;
+  swap decl-first dup val-begun swap outcome-exc release kd kd-kenv @ dec false ;
+\ What Lean's own add puts into its map: the declaration, or every
+\ definition of a mutual one in order, accepted or relaxed.
+: defs-inserted ( kenv list -- kenv' )
+  begin dup scalar? 0= while
+    tuck dup hd kind-defn rot member-mark ks-insert swap tl repeat drop ;
+: lone-inserted ( kenv decl -- kenv' )
+  dup decl-val swap decl-kind 2dup alone-mark ks-insert ;
+: all-inserted ( decl -- kenv' true )
+  release kd kd-kenv @ swap dup mutual? if decl-defs defs-inserted else lone-inserted then true ;
 : checked ( decl fuel -- r flag )
-  over swap kd kd-visible @ -rot ks-run dup ok? if drop accepted exit then refusal ;
-: simple ( decl fuel -- r flag )
-  over decl-vk audit ?dup if nip nip give-back false exit then checked ;
+  over swap kd kd-visible @ -rot ks-run
+  dup ok? ks-relaxed? or if drop all-inserted exit then refusal ;
+: audited ( decl fuel -- r flag )
+  over audit ?dup if nip nip give-back false exit then checked ;
 : kadd ( kenv decl fuel cancel -- r flag ) {: kenv decl fuel cancel :}
-  kenv kd kd-kenv ! 0 kd kd-visible !
+  kenv kd kd-kenv ! 0 kd kd-visible ! ks-unjudged
   cancel cancelled? if kenv dec kexc-interrupted false exit then
-  decl decl-kind simple-kind? 0= if decl kind-exc kenv dec false exit then
-  kenv ks-visible kd kd-visible ! decl fuel simple ;
+  decl decl-kind dup simple-kind? swap kind-mutual = or 0= if decl kind-exc kenv dec false exit then
+  kenv ks-visible kd kd-visible ! decl fuel audited ;
 \ The add, a THROW of the stacks' overflow (the audit's walks and the kernel recurse;
 \ kd holds what is owned until ks-insert, which does not recurse) as deepRecursion.
 : thrown ( code -- exc false )

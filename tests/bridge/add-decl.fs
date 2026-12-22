@@ -287,11 +287,6 @@ T{ env1 ref s" g" s" x" fv s" ?m" mv thm add exc# -> 4 }T
 T{ env1 ref s" p" prop A thm add dup exc# swap 0 ctor-get 2 ctor-get expr-kind -> 11 k-sort }T
 T{ env1 ref s" q" A A thm add s" in declaration 'q'" says? -> true }T
 T{ env1 ref s" r" A A all A thm add s" type mismatch in declaration 'r'" says? -> true }T
-\ Unsafe and partial: not supported yet.
-T{ e0 @ s" U" prop 1 ax add s" LeanForth: unsafe declarations" says? -> true }T
-T{ env1 ref s" pd" prop A 2 def add s" LeanForth: partial declarations" says? -> true }T
-T{ env1 ref s" ud" prop A 0 def add s" LeanForth: unsafe declarations" says? -> true }T
-T{ env1 ref s" uo" prop A 1 opq add s" LeanForth: unsafe declarations" says? -> true }T
 \ Mutual blocks (Lean's own messages), quotients and inductive types.
 : mutual-of ( list -- decl ) 5 ctor-1 ;
 : dv ( c-addr u safety -- val ) >r prop A r> def decl-val dup inc ;
@@ -301,7 +296,57 @@ T{ env1 ref s" a1" 1 dv s" a2" 1 dv 0 box list-cons list-cons mutual-of add
 T{ env1 ref s" a1" 0 dv s" a2" 2 dv 0 box list-cons list-cons mutual-of add
    s" invalid mutual definition, declarations must have the same safety annotation" says?
    -> true }T
-T{ env1 ref mutual add s" LeanForth: unsafe and partial mutual" says? -> true }T
+\ Lean's relaxed mode (ADR 0023): what passes is in Lean's map, as Lean's
+\ own add puts it there, and is relaxed, never accepted; a later add checks
+\ it again with its mark. The verdicts beside pinned Lean's are
+\ tests/kernel-calls's.
+: in? ( kenv c-addr u -- flag ) nm environment-find option-held 0<> ;
+: relaxed ( except -- kenv ) ks-relaxed? 0= abort" not relaxed" took ;
+: self ( c-addr u safety -- decl ) >r 2dup cst A swap r> def ;
+T{ e0 @ s" U" prop 1 ax add relaxed s" U" in? -> true }T
+T{ env1 ref s" uo" prop A 1 opq add relaxed s" uo" in? -> true }T
+T{ env1 ref s" pd" prop A 2 def add relaxed s" pd" in? -> true }T
+T{ env1 ref s" sd" prop A 1 def add drop ks-relaxed? -> false }T
+env1 ref s" uf" 0 self add relaxed constant env-uf
+T{ env-uf ref s" uf" in? -> true }T
+\ A lone partial definition and an unsafe opaque do not know their own name.
+T{ env1 ref s" pf" 2 self add exc# ks-relaxed? -> 0 false }T
+T{ env1 ref s" of" A s" of" cst 1 opq add exc# -> 0 }T
+\ Safe declarations name neither class; unsafe ones do.
+T{ env-uf ref s" bad" A s" uf" cst thm add
+   s" invalid declaration, it uses unsafe declaration 'uf'" says? -> true }T
+T{ env-uf ref s" ug" A s" uf" cst 0 def add relaxed s" ug" in? -> true }T
+T{ env-uf ref s" up" A s" uf" cst 2 def add
+   s" invalid declaration, it uses unsafe declaration 'uf'" says? -> true }T
+T{ env-uf ref s" ok" prop A 1 def add obj-tag ks-relaxed? -> 1 false }T
+\ Mutual definitions p := q, q := p : A, of a safety each.
+: member ( name u value vu safety -- val ) {: n# nu v# vu f :}
+  n# nu A v# vu cst f def decl-val dup inc ;
+: two-of ( val val' -- decl ) 0 box list-cons list-cons mutual-of ;
+: p-q ( safety -- decl ) {: f :} s" p" s" q" f member s" q" s" p" f member two-of ;
+env1 ref 2 p-q add relaxed constant env-pq
+T{ env-pq ref s" p" in? env-pq ref s" q" in? -> true true }T
+T{ env1 ref 0 p-q add relaxed s" q" in? -> true }T
+T{ env-pq ref s" bad" A s" q" cst thm add
+   s" invalid declaration, safe declaration must not contain partial declaration 'q'" says?
+   -> true }T
+T{ env-pq ref s" r" s" q" 2 member 0 box list-cons mutual-of add relaxed s" r" in? -> true }T
+T{ env-pq ref s" ok" prop A 1 def add obj-tag -> 1 }T
+\ The rules of add_mutual, and a wrong value: nothing is added.
+T{ env1 ref s" p" s" q" 2 member s" p" s" p" 2 member two-of add
+   s" invalid mutual definition, duplicate declaration name 'p'" says? -> true }T
+: poly ( -- val ) s" q" nm own {: n all :} n s" u" one A cval A 1 regular all 2 defn-val ;
+T{ env1 ref s" p" s" q" 2 member poly two-of add
+   s" invalid mutual definition, declarations must have the same universe level parameters"
+   says? -> true }T
+T{ env1 ref s" p" s" q" 2 member s" q" A prop 2 def decl-val dup inc two-of add
+   s" type mismatch in declaration 'p'" says? ks-relaxed? -> true false }T
+T{ env1 ref s" p" A s" z" cst 2 def decl-val dup inc s" q" s" p" 2 member two-of add exc# -> 0 }T
+\ The run itself says rejected and relaxed, never ok; of a refused one, only rejected.
+T{ mk-empty-array s" U" prop 1 ax 100000 ks-run ks-relaxed? -> outcome-rejected true }T
+T{ mk-empty-array s" U" prop type0 0 def 100000 ks-run ks-relaxed? -> outcome-rejected false }T
+\ A name of the group in a type is unknown.
+T{ env1 ref s" p" s" q" 2 member s" q" s" p" cst A 2 def decl-val dup inc two-of add exc# -> 0 }T
 T{ e0 @ 4 box add s" quotient and inductive" says? -> true }T
 T{ e0 @ 6 3 1 alloc-ctor add s" quotient and inductive" says? -> true }T
 \ Universe parameters declared and used: k.{u v} : Sort (imax (succ u) (max u v)), and
@@ -422,6 +467,8 @@ T{ env1 hd ks-inserted? -> true }T
 : ok-or-memory? ( r -- flag ) dup obj-tag 1 = if drop true exit then 0 ctor-get kexc-memory = ;
 : add-run ( -- r ) env1 ref d-t add ;
 T{ ' add-run ' ok-or-memory? rt-internal-panic heap-throw-sweep nip -> 0 }T
+: group-run ( -- r ) env1 ref 2 p-q add ;
+T{ ' group-run ' ok-or-memory? rt-internal-panic heap-throw-sweep nip -> 0 }T
 : refused-run ( -- r ) env1 ref s" q" A A thm add ;
 : refused-or-memory? ( r -- flag )
   dup obj-tag 0= if 0 ctor-get dup kexc-memory = swap obj-tag 12 = or else drop false then ;

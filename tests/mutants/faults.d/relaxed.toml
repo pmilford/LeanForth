@@ -270,3 +270,72 @@ old = '''  dup lf-input-decl lf-idecl-header ?dup if nip lf-hdr-first lf-more-fi
 new = '''  dup lf-input-decl lf-idecl-group if exit then dup lf-input-decl lf-idecl-header ?dup if nip lf-hdr-first lf-more-field then ;'''
 test = "$GFORTH tests/core/session-relaxed.fs"
 reason = "a group's members are each their own first, so that a set may hold half a group"
+
+[[fault]]
+id = "relaxed-bridge-relaxed-ok"
+file = "src/bridge/session.fs"
+old = '''  if outcome-rejected else outcome-ok then ;'''
+new = '''  if outcome-ok else outcome-ok then ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "the bridge's run calls a relaxed declaration accepted"
+
+[[fault]]
+id = "relaxed-bridge-relaxed-unsaid"
+file = "src/bridge/session.fs"
+old = '''dup ks ks-relaxed !
+'''
+new = '''
+
+'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a relaxed declaration is refused though it passed"
+
+[[fault]]
+id = "relaxed-bridge-mark-forgotten"
+file = "src/bridge/session.fs"
+old = '''memo@ 0= if 0 then ;'''
+new = '''memo@ if drop then 0 ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a relaxed constant is checked again without its mark"
+
+[[fault]]
+id = "relaxed-bridge-stale-relaxed"
+file = "src/bridge/add-decl.fs"
+old = '''0 kd kd-visible ! ks-unjudged'''
+new = '''0 kd kd-visible !'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "after a refusal ks-relaxed? answers for the declaration before"
+
+[[fault]]
+id = "relaxed-bridge-group-unmarked"
+file = "src/bridge/export.fs"
+old = ''': member-mark ( list -- mark ) tl scalar? if 3 else 2 then ;'''
+new = ''': member-mark ( list -- mark ) drop 1 ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "mutual definitions are written as if each were given alone"
+
+[[fault]]
+id = "relaxed-bridge-own-early"
+file = "src/bridge/add-decl.fs"
+old = '''  dup member-heads ?dup if nip nip exit then
+  swap kd kd-own !'''
+new = '''  over kd kd-own ! dup member-heads ?dup if nip nip exit then
+  swap drop'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a type may name a definition of its own mutual declaration"
+
+[[fault]]
+id = "relaxed-bridge-bar-off"
+file = "src/bridge/add-decl.fs"
+old = '''  over swap bar-exc ?dup if nip exit then given-exc ;'''
+new = '''  drop given-exc ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a constant the mode bars is not refused with Lean's reason"
+
+[[fault]]
+id = "relaxed-bridge-lone-partial-own"
+file = "src/bridge/add-decl.fs"
+old = ''': own-shown? ( kind -- flag ) kind-defn = mode 0= and ;'''
+new = ''': own-shown? ( kind -- flag ) kind-defn = ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a definition checked as safe is audited as if its own name were known"
