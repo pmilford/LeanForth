@@ -132,10 +132,10 @@ lf-bridge-private set-current
   own-same? if state-same else state-changed then ;
 : unit-state ( unit -- state )
   state-same swap unit-cinfos @ [: ( u cinfo -- u' ) state-of max ;] array-each ;
-: unit-final? ( unit -- flag )
+: unit-in-file? ( unit -- flag )
   rv rv-kenv @ swap unit-cinfos @ 0 array-uget-borrowed ks-finds? ;
 : unit-line ( unit -- )
-  s" u" put  dup unit-mutual @ flag+  dup unit-final? flag+  dup unit-state number+
+  s" u" put  dup unit-mutual @ flag+  dup unit-in-file? flag+  dup unit-state number+
   unit-uses @ [: unbox un un-numbers slab-at @ number+ ;] list-each line. ;
 : export-line ( c-addr u -- outcome ) s" l " put put line. outcome-ok ;
 : unit-written ( unit -- )

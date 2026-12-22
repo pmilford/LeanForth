@@ -36,6 +36,8 @@
 \   exported-pass ( flag -- )  true: pass 1 begins, for a file with a `module` header:
 \       a refusal of an import is LeanForth's limit (exported-view!), and a constant that
 \       only an import's body names is an axiom. False: another file, or pass 1 is over.
+\   named-pass ( -- )  pass 1 of a file without that header, when what its names meant is
+\       asked for later (units.fs)
 \   recheck ( env kenv -- outcome )  pass 2 for the final Environment env and its
 \       Kernel.Environment kenv (borrowed until recheck-free): each declaration of the
 \       file that kenv holds and each `example`, in the order pass 1 accepted them, a
@@ -250,6 +252,7 @@ lf-bridge-private set-current
   dup listed-own? if drop true exit then
   dup kenv-finds ?dup if swap met+ else drop then false ;
 lf-bridge set-current
+: named-pass ( -- ) 0 0 ['] met-mine? ks-over! ;
 : exported-pass ( flag -- )
   dup exported-view!
   if ['] shown-finds 0 ['] met-mine? else 0 0 0 then ks-over! ;

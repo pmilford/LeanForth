@@ -246,8 +246,12 @@ defer run-task ( t -- )
 \ Every task still queued run, the last that runs queueing more included (a pool's drain).
 : drain ( -- ) begin dequeue ?dup while run-worker repeat ;
 
-\ ---- Lean's task words (lean.h 1547-1584, object.cpp 1184-1303, io.cpp 1545-1600)
 lf-rt set-current
+\ No task runs and none waits to run: what a copy of the process needs.
+: tasks-idle? ( -- flag )
+  current-task @ 0=  #task-levels 0 do i queue-at fifo-count 0= and loop ;
+
+\ ---- Lean's task words (lean.h 1547-1584, object.cpp 1184-1303, io.cpp 1545-1600)
 \ lean_init_task_manager and lean_finalize_task_manager (the second runs every task
 \ still queued, the manager shutting down, then leaves none).
 : init-task-manager ( -- ) tm-running task-manager ! ;
