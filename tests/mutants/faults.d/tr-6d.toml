@@ -284,14 +284,6 @@ test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge
 reason = "an unsafe constructor written into a safe block"
 
 [[fault]]
-id = "tr6d-recursor-missing-ok"
-file = "src/bridge/module-export.fs"
-old = '''  swap array-size if s" the inductive type " s"  has constructors and no recursor" said 0'''
-new = '''  swap array-size 0 and if s" the inductive type " s"  has constructors and no recursor" said 0'''
-test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
-reason = "a block with constructors and no recursor written without one"
-
-[[fault]]
 id = "tr6d-names-unchecked"
 file = "src/bridge/module-export.fs"
 old = '''  2dup named? if 2drop true else nip malformed-in false then ;'''
@@ -326,8 +318,8 @@ reason = "a module's main part used, not its private part's data as Lean's impor
 [[fault]]
 id = "tr6d-imports-unread"
 file = "src/bridge/module-export.fs"
-old = '''  dup md-imports ['] import ok-each module+ ;'''
-new = '''  module+ ;'''
+old = '''  nip dup md-imports ['] import ok-each module+ ;'''
+new = '''  nip module+ ;'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
 reason = "a module's imports not read"
 
@@ -420,3 +412,173 @@ old = ''': text-given? ( c-addr u -- flag ) nip 0<> ;'''
 new = ''': text-given? ( c-addr u -- flag ) drop 0<> ;'''
 test = "$GFORTH tests/lib/text-run.fs"
 reason = "an empty text at an address taken as given"
+
+# ---- The fix round of the Forth review of 6d (docs/development/forth-reviews/
+# 2026-12-21-translation-6d.md)
+[[fault]]
+id = "tr6d-twins-all-unread"
+file = "src/bridge/module-export.fs"
+old = '''  v1 val-params v2 val-params name-lists= v1 thm-all v2 thm-all name-lists= and'''
+new = '''  v1 val-params v2 val-params name-lists='''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "two theorems of one name whose 'all' lists differ taken as one"
+
+[[fault]]
+id = "tr6d-earlier-twin-kept"
+file = "src/bridge/module-export.fs"
+old = '''1 mx mx-twins +! const! else nip twice then ;'''
+new = '''1 mx mx-twins +! 2drop else nip twice then ;'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "of two equal theorems the earlier module's kept, not the later's"
+
+[[fault]]
+id = "tr6d-unsafe-type-safe"
+file = "src/bridge/decl.fs"
+old = '''info-induct of cinfo-val ind-unsafe? endof'''
+new = '''info-induct of drop false endof'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "an unsafe inductive type taken as safe"
+
+[[fault]]
+id = "tr6d-unsafe-recursor-safe"
+file = "src/bridge/decl.fs"
+old = '''drop cinfo-val recv-unsafe? 0 endcase ;'''
+new = '''2drop false 0 endcase ;'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "an unsafe recursor taken as safe"
+
+[[fault]]
+id = "tr6d-bools-equal"
+file = "src/bridge/eq.fs"
+old = '''if drop ['] bool-byte 2each = exit then'''
+new = '''if drop 2drop true exit then'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "two Bools of an mdata always equal"
+
+[[fault]]
+id = "tr6d-ints-equal"
+file = "src/bridge/eq.fs"
+old = '''    drop int-eq 0 endcase ;'''
+new = '''    drop 2drop true 0 endcase ;'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "two Ints of an mdata always equal"
+
+[[fault]]
+id = "tr6d-left-out-use-unnamed"
+file = "src/bridge/module-export.fs"
+old = '''  dup left-out? if drop withheld else nip dump-info then ;'''
+new = '''  dup left-out? if 2drop else nip dump-info then ;'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "a left-out constant that a safe one uses passed over in silence"
+
+[[fault]]
+id = "tr6d-recursor-missing-ok"
+file = "src/bridge/module-export.fs"
+old = '''  s" the inductive type " s"  has no recursor" said 0 ;'''
+new = '''  drop mk-empty-array ;'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "an inductive type that no recursor names written"
+
+[[fault]]
+id = "tr6d-part-file-unkept"
+file = "src/bridge/module-export.fs"
+old = '''  dup io-result-is-ok if swap file+ nip taken'''
+new = '''  dup io-result-is-ok if swap dec nip taken'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "the files read not kept for the store identity"
+
+[[fault]]
+id = "tr6d-identity-private-lost"
+file = "src/bridge/module-export.fs"
+old = ''': file+ ( s -- ) mx'''
+new = ''': file+ ( s -- ) dup string-text s" .private" search nip nip if dec exit then mx'''
+test = "LEAN=$LEAN GFORTH=$GFORTH python3 tests/cli/test_olean.py Olean.test_identity"
+reason = "the store identity without the private part, where a module's constants come from"
+
+[[fault]]
+id = "tr6d-unhashed-passed"
+file = "src/cli/olean.fs"
+old = '''  ['] (olean-unhashed) olean-err dec 0 ;'''
+new = '''  2drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/olean.fs"
+reason = "a file that cannot be hashed left out of the store identity and the run gone on"
+
+[[fault]]
+id = "tr6d-reader-error-silent"
+file = "src/cli/olean.fs"
+old = '''  olean-writer-why olean-reader-error? if ck-read-outcome cli-fed-unread then ;'''
+new = '''  olean-writer-why ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/olean.fs"
+reason = "a refusal by the reader of the records not said"
+
+[[fault]]
+id = "tr6d-unsaid-outcome-silent"
+file = "src/cli/olean.fs"
+old = '''  olean-reader-error? 0= if s"'''
+new = '''  false if s"'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/olean.fs"
+reason = "a refusal with no reason of the writer's or the reader's silent"
+
+[[fault]]
+id = "tr6d-data-stack-default"
+file = "scripts/leanforth-run.sh"
+old = '''-d 64M -r 64M -l 16M"'''
+new = '''-r 64M -l 16M"'''
+test = "LEAN=$LEAN GFORTH=$GFORTH python3 tests/cli/test_olean.py Olean.test_made_modules"
+reason = "a term 20,000 deep overflows the data stack"
+
+[[fault]]
+id = "tr6d-line-refusal-dropped"
+file = "src/import/lean-records.fs"
+old = '''  else lrw-refuse 2drop then ;'''
+new = '''  else drop 2drop then ;'''
+test = "$GFORTH tests/core/lean-records.fs"
+reason = "a line that finds no room sent cut short"
+
+[[fault]]
+id = "tr6d-line-not-cleared"
+file = "src/import/lean-records.fs"
+old = ''': lrw-begin ( -- ) lrw lrw-line slab-clear'''
+new = ''': lrw-begin ( -- )'''
+test = "$GFORTH tests/core/lean-records.fs"
+reason = "a line sent with the lines before it"
+
+[[fault]]
+id = "tr6d-array-each-short"
+file = "src/rt/array.fs"
+old = '''  a array-size 0 ?do a i array-get-core xt execute loop ;'''
+new = '''  a array-size 1- 0 max 0 ?do a i array-get-core xt execute loop ;'''
+test = "$GFORTH tests/rt/array.fs"
+reason = "array-each leaves the last element out"
+
+[[fault]]
+id = "tr6d-binder-info-any"
+file = "src/bridge/expr.fs"
+old = '''binding-info 4 u< else drop true then ;'''
+new = '''drop true else drop true then ;'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "a binder info past instImplicit written as default"
+
+[[fault]]
+id = "tr6d-const-levels-any"
+file = "src/bridge/expr.fs"
+old = ''': levels-ok? ( e -- flag ) const-levels list-shaped? ;'''
+new = ''': levels-ok? ( e -- flag ) drop true ;'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "a constant's levels of another shape read"
+
+[[fault]]
+id = "tr6d-proj-index-any"
+file = "src/bridge/expr.fs"
+old = ''': idx-ok? ( e -- flag ) proj-idx nat-shaped? ;'''
+new = ''': idx-ok? ( e -- flag ) drop true ;'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "a projection's index of another shape read"
+
+[[fault]]
+id = "tr6d-child-scalar"
+file = "src/bridge/expr.fs"
+old = ''': child? ( e i -- flag ) ctor-get object? ;'''
+new = ''': child? ( e i -- flag ) 2drop true ;'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "an expression whose child is a scalar walked"

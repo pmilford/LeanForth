@@ -202,14 +202,21 @@ universe parameters and `all` lists is kept once, the later, as `finalizeImport`
 **Refused** (invalid unless said): a missing file, a part the region reader refuses,
 module data or a constant of another shape (wrong tag, short object, a name other than its
 `constNames` entry, names and constants of other numbers), an ill-formed name or one with a
-number part, an import cycle, a block member of another kind or unsafe, a block with
-constructors and no recursor, a recursor or constructor naming a missing constant, a
-constant never written (a block whose `all` lists go round), a malformed expression, a
-missing or ill-kinded `Eq` or quotient constant.
+number part, an import cycle, a block member of another kind or unsafe, a type that no
+recursor names (Lean makes one for every type), a recursor or constructor naming a missing
+constant, a safe constant using one left out (which is named), a constant never written (a
+block whose `all` lists go round), a malformed expression, a missing or ill-kinded `Eq` or
+quotient constant. Every refusal prints a reason: the writer's, with the constant's name,
+and the record reader's own error when it refused a record. A record's line has no limit of
+its own, and an expression may be 20,000 levels deep and more (tested; the launcher gives
+the writer 64 MiB each of data and return stack).
 
-**Store identity**: the text `leanforth module files 1`, `githash` and pinned Lean's
-githash, then a line `module NAME SIZE SHA256` for each module read (its main part). Its
-SHA-256 and size stand for the export's in the snapshot, and it is the snapshot's manifest.
+**Store identity**: the text `leanforth module files 2`, `githash` and pinned Lean's
+githash, then a line `file PATH SIZE SHA256` for each file read, in the order read (PATH in
+the folder; a module's `.olean`, `.olean.server` and `.olean.private`: its constants come
+from the last). A file that cannot be hashed refuses the run. The files are read a second
+time for it, so a file changed between the two readings is not noticed. The text's SHA-256
+and size stand for the export's in the snapshot, and it is the snapshot's manifest.
 
 ### Measured (2026-12-19, gforth-fast, 10 cores shared with other work, load 4.5-9)
 

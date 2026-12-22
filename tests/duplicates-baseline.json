@@ -1172,12 +1172,10 @@
   "tokens": 6
  },
  "8c62bb325216": {
-  "copies": 11,
+  "copies": 9,
   "kind": "shape",
   "members": [
-   "src/bridge/expr.fs:proj-ok?",
    "src/bridge/module-export.fs:data?",
-   "src/core/levels.fs:lf-level-child-params?",
    "src/core/terms.fs:lf-tin-may?",
    "src/front/mvars.fs:mv-value-of",
    "src/front/mvars.fs:mvl-open?",
@@ -1187,7 +1185,7 @@
    "src/kernel/mixed-open.fs:lf-open-quick?",
    "src/present/print-forth.fs:lf-pf-declarable?"
   ],
-  "reason": "false positive: the guarded test `dup a? if b else drop false then` of two different words each time (as group 0268), eight members in six files; a word taking two xts would be no shorter (cleanup-families-2; lf-open-quick? in the form the kernel-speed-3 Forth review's finding 8 wrote)",
+  "reason": "false positive: the guarded test `dup a? if b else drop false then` of two different words each time (as group 0268), nine members in seven files; a word taking two xts would be no shorter (cleanup-families-2; lf-open-quick? in the form the kernel-speed-3 Forth review's finding 8 wrote)",
   "tokens": 8
  },
  "8cf291e5b543": {

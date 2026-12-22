@@ -928,7 +928,7 @@ not, and `--lean-path` goes only with `--olean` (status 4, said so).
 ```text
 $ bin/leanforth check --olean Init.Prelude --lean-path "$(lean --print-prefix)/lib/lean" \
     --save-snapshot prelude.lfsn
-module files: 1 modules from .../lib/lean: 2340 constants, 2287 written for the kernel, 0 theorems in two modules (the later kept, as Lean's import)
+module files: 1 modules from .../lib/lean: 2340 constants, 2287 written for the kernel, 0 theorems in two modules (the later checked, the earlier's proof not)
 note: export made by Lean 4.35.0 (githash none), written by leanforth 0.1.0-dev; verdicts are Lean 4.35.0's
 ...
 2287 declarations: 2287 accepted
@@ -944,16 +944,23 @@ left out: 53 unsafe or partial constants, not checked: 32 partial definitions, 1
   opaque constants, 8 unsafe axioms). Lean's own kernel checks the partial ones too.
 - **A theorem in two modules** (Init has 128, such as `dite.congr_simp`) is kept once, the
   later, when the two have equal types, universe parameters and `all` lists, as Lean's
-  import keeps it; any other two constants of one name are refused (status 2).
-- **The snapshot's identity is the module set**: a text of each module's name, its main
-  file's size and SHA-256, and pinned Lean's githash. Its records were written by LeanForth
-  (githash "none"), so it is read back with `--any-lean-version`:
+  import keeps it. The later one is checked; the earlier one's proof is not, and the first
+  line counts these theorems and says so. Any other two constants of one name are refused
+  (status 2).
+- **The snapshot's identity is the files read**: a text of pinned Lean's githash and each
+  file's path, size and SHA-256 (a module has up to three files, `.olean`, `.olean.server`
+  and `.olean.private`; the constants come from the last). The run is refused when one of
+  them cannot be hashed. Its records were written by LeanForth (githash "none"), so it is
+  read back with `--any-lean-version`:
   `bin/leanforth check --snapshot prelude.lfsn --any-lean-version`.
 - **Refusals**: a missing file (`error: module files: object file 'DIR/No/Such.olean' of
   module No.Such does not exist`), a file the region reader refuses, an ill-formed name, an
-  import cycle, or a malformed or inconsistent constant stop the run before anything is
-  checked (status 4, the reason on one line; `--json` also prints the report, its `run`
-  `not-run`).
+  import cycle, a safe constant that uses an unsafe or partial one, or a malformed or
+  inconsistent constant stop the run before anything is checked (status 4; 2 for something
+  not supported, 3 when memory runs out). The reason is always printed, with the constant's
+  name when there is one; when the reader of the records refused one, its own error follows
+  on a second line. `--json` prints the reason on standard error, and the report, its `run`
+  `not-run`.
 - With `--json`, the two lines of its own (`module files:` and `left out:`) go to standard
   error. Time and memory for Init: [MODULE_FILES.md](../development/MODULE_FILES.md#constants-written-for-the-kernel).
 

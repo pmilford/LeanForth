@@ -475,6 +475,14 @@ T{ 3 box ax-params cinfo-run text ax-params cinfo-run -> outcome-invalid outcome
 T{ 3 box ax-of cinfo-run text ax-of cinfo-run -> outcome-invalid outcome-invalid }T
 : raw1 ( x kind -- e ) 1 8 alloc-ctor 0 field! ;  \ an Expr of one field, its data not computed
 T{ text k-sort raw1 ax-of cinfo-run 3 box k-sort raw1 ax-of cinfo-run -> outcome-invalid outcome-invalid }T
+\ A binder info past instImplicit; a constant's levels that are no list; a projection's
+\ index that is no Nat; an application whose argument is a scalar, walked by mx-write too.
+: field-of ( v e i -- cinfo ) field! ax-of ;
+T{ s" A" cst 0 bv lam 3 cells 8 + 4 byte ax-of cinfo-run -> outcome-invalid }T
+T{ 3 box s" A" cst 1 field-of cinfo-run -> outcome-invalid }T
+T{ text s" S" nm 1 box 0 bv expr-mk-proj 1 field-of cinfo-run -> outcome-invalid }T
+T{ 3 box s" A" cst s" A" cst app 1 field-of dup cinfo-run swap one run
+   -> outcome-invalid outcome-invalid }T
 \ A literal that is a scalar, of a third constructor, without its field, of another value.
 : lit-of ( x -- cinfo ) k-lit raw1 ax-of ;
 T{ 3 box lit-of cinfo-run -> outcome-invalid }T

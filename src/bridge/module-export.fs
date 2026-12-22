@@ -105,6 +105,8 @@ begin-structure /mx
 end-structure
 /mx context-record: mx
 : held-go ( a-addr -- ) dup @ ?dup if dec then 0 swap ! ;
+\ x pushed on the Lean Array the cell at a-addr holds (x consumed).
+: held+ ( x a-addr -- ) dup >r @ swap array-push r> ! ;
 : maps-free ( -- )
   mx mx-mods nmap-free mx mx-consts nmap-free mx mx-marks nmap-free mx mx-recs nmap-free ;
 : names-free ( -- )
@@ -163,7 +165,7 @@ texts-end constant quot-texts
   2>r mx mx-dir 2@ msg-new s" /" msg+ swap s" /" msg-parts+ 2r> msg+ ;
 : there? ( s -- flag ) dup string-cstr swap string-size 1- file-status nip 0= ;
 : region+ ( region -- ) mx mx-regions @ ?dup 0= if 0 box then list-cons mx mx-regions ! ;
-: deps+ ( -- ) mx mx-deps @ mx mx-regions @ hd dup inc array-push mx mx-deps ! ;
+: deps+ ( -- ) mx mx-regions @ hd dup inc mx mx-deps held+ ;
 \ The text of an IO error that holds one (IO.userError: its String), or 0.
 : error-string ( e -- s | 0 )
   dup object? if dup ctor-num-objs if 0 ctor-get dup string-shaped? if dup inc exit then
@@ -173,7 +175,7 @@ texts-end constant quot-texts
   s" failed to read module " msg-new swap msg-name+ then invalid dec 0 ;
 : taken ( r -- root )
   io-result-take-value dup 1 ctor-get dup inc region+ dup 0 ctor-get swap dec ;
-: file+ ( s -- ) mx mx-files @ swap array-push mx mx-files ! ;
+: file+ ( s -- ) mx mx-files held+ ;
 \ A part's root, its region and its file's path kept, read with the parts before it as its
 \ dependencies; 0 when refused.
 : read-part ( mod c-addr u -- root | 0 )
@@ -208,7 +210,7 @@ texts-end constant quot-texts
 \ xt ( x -- ) on each element, while nothing was refused.
 : ok-each ( a xt -- )
   swap [: ( xt x -- xt ) bx-ok? if over execute else drop then ;] array-each drop ;
-: module+ ( md -- ) mx mx-datas @ swap array-push mx mx-datas ! ;
+: module+ ( md -- ) mx mx-datas held+ ;
 defer read-module ( mod -- )
 : import ( import -- )
   import-of ?dup if read-module else s" malformed import" msg-new invalid then ;
