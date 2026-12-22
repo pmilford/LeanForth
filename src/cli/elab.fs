@@ -26,8 +26,8 @@
 \ without it. A refusal of LeanForth's own (not supported, a limit, a false import) always
 \ keeps its code, since the run may then no longer be Lean's; so does an example's. So 0
 \ is given only when Lean reported no error, every constant of the final environment and
-\ every example is accepted (and with --strict-axioms rests on no such axiom), and nothing
-\ was refused for a reason of LeanForth's own. Each thing that makes the status not 0 has
+\ every example is accepted (and with --strict-axioms rests on no such axiom) or is unsafe
+\ or partial and `relaxed`, and nothing was refused for a reason of LeanForth's own. Each thing that makes the status not 0 has
 \ a line that names it.
 \ A file with a `module` header is refused (2): Lean gives it imports without their
 \ proofs. A file that ends the process itself (IO.Process.exit) gives 2, never its own

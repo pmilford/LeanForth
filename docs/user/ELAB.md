@@ -3,9 +3,9 @@
 `elab` reads a Lean file, elaborates it with Lean 4.35.0's own front end (compiled Lean code run as
 Forth words, [RUN.md](RUN.md)) and gives every declaration to LeanForth's kernel. Before a declaration
 is checked, every imported constant it rests on is checked too, in the same run. Lean's code finds the
-proof and is not trusted; LeanForth's kernel decides. **Not supported yet**: a
-recursive `def` (alone or in a `mutual` block), `#eval`, `unsafe` and `partial` declarations, and a file
-with a `module` header; such a file ends with status 2. A file works only when all its
+proof and is not trusted; LeanForth's kernel decides. **Not supported yet**:
+`#eval`, an `unsafe` declaration that uses an imported `unsafe` or `partial` constant (`unsafeCast`), an
+`unsafe inductive`, and a file with a `module` header; such a file ends with status 2. A file works only when all its
 declarations are accepted (status 0) and none is marked NOT PROVED (which keeps status 0, as in Lean, unless
 `--strict-axioms` is given); with one refused, the file as a whole is not checked, whatever the
 lines for the others say.
@@ -62,7 +62,10 @@ start a line of its own. A tool should read `--json`, which has no such line.
 | `inductive`, `structure`, `class`, a `mutual` block of inductive types, `deriving DecidableEq` | checked: the types, constructors and recursors together, then each definition and theorem Lean makes about them, one line each |
 | `notation`, `macro`, `elab` | run as Lean code, compiled when it is first used; what they produce is checked |
 | `native_decide` | `accepted; NOT PROVED`: it rests on an axiom Lean adds (`t._native.native_decide.ax_1`) |
-| a recursive `def`, `#eval` | not supported yet: Lean adds an `unsafe` helper, which LeanForth refuses; status 2 |
+| a recursive `def`, structural or well-founded, alone or in a `mutual` block | checked: accepted, like any `def`. Lean also adds a helper for its compiler (`f._unsafe_rec`), which only passes the relaxed check below and is counted, not listed |
+| `partial def f` | `f: accepted`: for Lean's logic `f` is an unknown function of its type (`opaque`), so no theorem can use what it computes; its code is a helper as above |
+| `unsafe def`, `unsafe axiom` | `relaxed (unsafe); proves nothing`: checked by Lean's looser rules for such declarations, under which even `unsafe def bad : False := bad` passes. Never `accepted`; the status stays 0, as in Lean. A theorem or `def` that uses one is `rejected`, status 1, as by Lean |
+| `#eval` | not supported yet: Lean adds an `unsafe` helper that uses imported `unsafe` constants; status 2 |
 | a file with a `module` header | not supported yet, status 2 |
 
 A declaration is `accepted` only when LeanForth's kernel accepted it in this run, over constants it
@@ -77,7 +80,8 @@ Constants that Lean code put into the environment without the kernel are listed 
 
 1. Lean reports no error;
 2. LeanForth's kernel accepted, in this run, every constant of the file in the final environment, and every
-   `example`;
+   `example`; or the constant is `unsafe` or `partial` and passed Lean's relaxed check (the report says
+   `relaxed`, and the summary counts these apart: they prove nothing);
 3. with `--strict-axioms` only: none of them rests on an axiom other than `propext`, `Classical.choice` and
    `Quot.sound`, nor on `sorry` (without the option each such line says NOT PROVED, the summary counts them, and the
    status stays Lean's 0, as for `check`);
