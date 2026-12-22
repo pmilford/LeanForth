@@ -244,7 +244,10 @@ end-structure
 \ then load-bind alone), then the end of initialisation marked, as Lean's main
 \ does before running (load-init refuses only a sealed program, which loads no
 \ seed: nothing is pending then).
-: initialise ( rn -- )
+\ A report on every body, or their names on a return path: all compiled first.
+: all-bodies? ( rn -- flag ) dup rn-stats @
+  over rn-missing @ or over rn-trace @ or swap rn-init @ 0= or ;
+: initialise ( rn -- )  dup all-bodies? if dup rn-ld @ load-all then
   dup rn-init @ if dup rn-ld @ load-init drop else load-bind then drop
   [rt] io-mark-end-initialization ;
 \ A failed initialiser stops the run before NAME (status 5), as Lean's main stops
@@ -285,7 +288,7 @@ end-structure
   ." leanforth run: no declaration " type cr 4 stop ;
 : sig-of ( info -- sig-addr sig-u ) info-sig @ dup 0= if
   drop s" the declaration has no signature run reads" 2 run-fail then cell-count ty-arg ;
-: callable? ( info -- xt ) dup info-kind @ info-function = if info-xt @ exit then
+: callable? ( info -- xt ) made dup info-kind @ info-function = if info-xt @ exit then
   dup info-kind @ info-constant = if drop 0 exit then
   drop s" the declaration did not compile" 5 run-fail ;
 \ An argument of a type from the command line: none for an erased type.

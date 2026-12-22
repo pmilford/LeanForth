@@ -46,7 +46,7 @@
 \
 \ Interface: /reader reader: reader-init reader-rules! reader-text
 \ reader-strict reader-final-lf reader-keep-cr reader-keep-bom reader-free
-\ reader-attach reader-open reader-close reader-line reader-more?
+\ reader-attach reader-open reader-seek reader-close reader-line reader-more?
 \ reader-position reader-line# byte-scan byte-index dotted-parent dotted-last
 \ dotted-first dotted-rest dotted-gap? dotted-suffix-of? text-among? text-framed
 \ utf8-length utf8-valid?
@@ -123,8 +123,29 @@ lf-lib set-current
 \ the caller closes the file first.
 : reader-free ( reader -- ) dup reader-release /reader erase ;
 
+lf-lib-private set-current
+\ Whether the byte at file offset ud is in the buffer.
+: reader-near? ( ud reader -- flag ) {: r :}
+  r reader-base 2@ d- 0= swap r reader-end @ u< and ;
+\ Read on from that byte, or from the file's offset ud with the buffer emptied.
+: reader-start! ( ud reader -- ) {: r :}
+  r reader-base 2@ d- drop r reader-start !  0 r reader-lines ! ;
+: reader-restart ( ud reader -- )
+  dup reader-start /reader-progress erase reader-base 2! ;
+\ Its file at offset ud: false when there is none, or it refuses.
+: reader-reposition ( ud reader -- flag )
+  reader-fid @ dup if reposition-file 0= else nip nip then ;
+lf-lib set-current
+
 \ Start reading an open file from its current position.
 : reader-attach ( fid reader -- ) tuck reader-fid ! reader-start /reader-progress erase ;
+\ Read on from the file offset ud, a line's start: the next line counts as line 1. An
+\ offset in the buffer reads nothing again. Invalid, the reader as it was, when the file
+\ cannot be positioned there.
+: reader-seek ( ud reader -- outcome )
+  3dup reader-near? if reader-start! outcome-ok exit then
+  3dup reader-reposition 0= if 2drop drop outcome-invalid exit then
+  reader-restart outcome-ok ;
 \ Open a file by name for reading; invalid when it cannot be opened.
 : reader-open ( c-addr u reader -- outcome )
   >r r/o bin open-file r> swap

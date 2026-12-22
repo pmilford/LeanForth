@@ -58,6 +58,7 @@ begin-structure /seed
   field: seed-decl
   field: seed-depth           \ nesting of the body being read
   field: seed-lines           \ the lines read, kept after the file is closed
+  2 cells +field seed-at      \ the file offset of the current record, a double
   field: seed-modules  field: seed-fdecls  field: seed-externs
 end-structure
 lf-il-private set-current
@@ -281,8 +282,11 @@ create init-kinds s" init" counted, s" builtin" counted, 0 c, align
 : keep-fields ( sr -- sr ) dup seed-line over seed-fields 2 cells move ;
 : check-shape ( sr c -- sr ) shapes xt-table@ swap keep-fields swap execute line-done ;
 : end? ( c-addr u -- flag ) s" end" compare 0= ;
-: record ( sr -- tag ) dup seed-reader reader-more? 0= ?bad read-line need 2dup end? if
-  2drop end-line 0 exit then letter dup [char] F = if drop f-decl drop [char] F exit then
+: at! ( sr -- sr ) dup seed-reader reader-position drop 2 pick seed-at 2! ;
+: record ( sr -- tag )
+  dup seed-reader reader-more? 0= ?bad read-line at! need
+  2dup end? if 2drop end-line 0 exit then letter
+  dup [char] F = if drop f-decl drop [char] F exit then
   dup [char] E = if drop e-decl drop [char] E exit then tuck check-shape drop ;
 
 lf-il set-current
@@ -302,6 +306,9 @@ lf-il set-current
 : seed-record ( seed -- tag outcome )
   dup seed-arena @ il-empty 0 over seed-depth ! ['] record catch
   ?dup if seed-caught nip 0 swap else outcome-ok then ;
+\ The file offset of the record read last, and the next one read from such an offset.
+: seed-offset ( seed -- ud ) seed-at 2@ ;
+: seed-seek ( ud seed -- outcome ) seed-reader reader-seek ;
 : seed-rest ( seed -- c-addr u ) seed-fields 2@ ;
 : seed-line# ( seed -- n ) seed-lines @ ;
 : seed-totals ( seed -- modules fdecls externs )

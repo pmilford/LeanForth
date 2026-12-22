@@ -112,7 +112,7 @@ T{ line{ s" --keep-going" arg+ s" --stats" arg+ s" --seed" arg+ cli-seed6 arg+
    s" Cli.useK2" arg+ s" 5" arg+ }line s" Cli.k2" info-find info-cell @ @ -> 5 5 }T   \ 2, boxed
 \ A malformed record the loader reads (the done check of the bridge, 2026-12-19): an X of a
 \ name never declared, and one with a field too many, refused at their line (status 4).
-s" il-run8.seed" scratch-file 2constant cli-seed8
+s" il-run8.seed" scratch-file 2constant cli-seed8  s" il-run9.seed" scratch-file 2constant cli-seed9
 : x-head ( -- ) 0 s# ! s" lfseed 2 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc cli" l+ ;
 : x-seed ( c-addr u -- ) l+ s" end 1 1 0" l+ cli-seed8 written ;
 x-head s" M Cli.X 0" l+ s" F Cli.x tobj 0" l+ s" V 1 tobj num 1" l+ s" R 1" l+
@@ -120,13 +120,26 @@ s" X No.Such.Decl lean_il_no_such" x-seed
 T{ line{ s" --seed" arg+ cli-seed8 arg+ }line -> 4 }T
 x-head s" M Cli.X2 0" l+ s" X Cli.x lean_il_cli_x extra" x-seed
 T{ line{ s" --seed" arg+ cli-seed8 arg+ }line -> 4 }T
-x-head s" M Cli.X3 0" l+ s" X Cli.x lean_il_cli_x" l+ s" end 1 0 0" l+ cli-seed8 written
-T{ line{ s" --seed" arg+ cli-seed8 arg+ }line -> 0 }T   \ well formed: loaded
+x-head s" M Cli.X3 0" l+ s" X Cli.x lean_il_cli_x" l+ s" end 1 0 0" l+ cli-seed9 written
+T{ line{ s" --seed" arg+ cli-seed9 arg+ }line -> 0 }T   \ well formed: loaded
 s" il-run7.seed" scratch-file 2constant cli-seed7
 0 s# ! s" lfseed 2 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc cli" l+
 s" M Cli.L 0" l+ s" F Cli.l1 u64 0" l+ s" V 1 u64 fap Cli.gone 0" l+ s" R 1" l+
 s" end 1 1 0" l+ cli-seed7 written
 T{ line{ s" --keep-going" arg+ s" --seed" arg+ cli-seed7 arg+ }line -> 5 }T
+\ A body is compiled at its first use (src/il/stubs.fs), but --stats, --missing, --no-init
+\ and --trace-stop are of all of them: each compiles the seed's two functions, which nothing
+\ calls; a run without them compiles none.
+: f-line ( n -- c-addr u ) >r s" F Cli.u" pad swap move r> 0 <# #s #> pad 7 + swap move
+  pad 8 s"  tobj 1 1 1 tobj" bytes-append ;
+: unused-seed ( n -- ) {: n :} x-head s" M Cli.U 0" l+ n f-line l+ s" R 1" l+
+  n 5 + f-line l+ s" R 1" l+ s" end 1 2 0" l+ cli-seed8 written ;
+\ Whether the function of number n (0 to 4) is still not compiled after a run of options.
+: unused ( c-addr u n -- flag ) dup >r unused-seed
+  line{ s" --seed" arg+ cli-seed8 arg+ words+ }line drop
+  r> f-line drop 2 + 6 info-find info-maker @ 0<> ;
+T{ s" " 0 unused s" --stats" 1 unused s" --missing" 2 unused s" --no-init" 3 unused
+   s" --trace-stop" 4 unused -> true false false false false }T
 
 
 \ ---- every fixture case: NAME and its arguments, separated by tabs; but

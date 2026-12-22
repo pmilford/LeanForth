@@ -52,11 +52,13 @@
 \ decl -- outcome ) compiles a declaration: ok, or unsupported with the
 \ reason kept (emit-why ( em -- why ): why-callee, why-type, why-room,
 \ why-other); the declaration's record (decls.fs) is then info-failed and
-\ a call of it THROWs decl-failed-throw. emit-count ( em why -- n ) how
-\ many failed for a reason; emit-stats ( em -- bodies statements slots
-\ cf ) the bodies compiled, their statements, the largest frame and the
-\ deepest control-flow stack. emit-code ( em decl info -- outcome ) compiles into
-\ a record of the caller's (a run's program, program.fs), the image sealed or not:
+\ a call of it THROWs decl-failed-throw. emit-later ( decl -- info | 0 ) declares a
+\ seed's F declaration without compiling it (0: its name is declared before); its maker,
+\ which the caller sets, compiles it at its first use by emit-code (stubs.fs).
+\ emit-count ( em why -- n ) how many failed for a reason; emit-stats ( em -- bodies
+\ statements slots cf ) the bodies compiled, their statements, the largest frame and the
+\ deepest control-flow stack. emit-code ( em decl info -- outcome ) compiles into a
+\ record of the caller's (a run's program, program.fs), the image sealed or not:
 \ a nameless word, no name looked up or made. lazy-mark ( info -- ) makes a constant a
 \ closed term (before its uses are compiled); constant-value ( info -- v ) reads a
 \ constant, a closed term computed first when unread.
@@ -67,10 +69,10 @@
 \
 \ State: an emitter record per caller; the word lists of decls.fs, which
 \ the declarations compiled add to. One exception to the sealed image being
-\ read-only (review tr-p3b M3, step 4a): a closed term's cell and its info-lazy
-\ are written at its first read, during a run, without a lock, and its value
-\ is allocated in the heap of the context that reads it first. That is
-\ Lean's process global of lean_obj_once, but Lean takes the once token's
+\ read-only (review tr-p3b M3, step 4a; the other is stubs.fs's): a closed term's cell
+\ and its info-lazy are written at its first read, during a run, without a lock, and its
+\ value is allocated in the heap of the context that reads it first. That is Lean's
+\ process global of lean_obj_once, but Lean takes the once token's
 \ lock (lean_obj_once_cold) and its heap outlives every thread; until part
 \ P6 gives it a lock and a heap that outlives contexts (or computes every
 \ closed term before the first context-new), only one task may run compiled
@@ -87,6 +89,7 @@ require ../lib/bits.fs
 require ./il.fs
 require ./frame.fs
 require ./decls.fs
+require ./stubs.fs
 
 lf-il-private module-open
 lf-il set-current
@@ -183,7 +186,16 @@ is walk
   dup node-next @ over node-x @ ret-of? 0= if 2drop false exit then node-e @ self-call? ;
 : note-join ( em node -- ) 2dup node-j @ in-range cells swap em-joins @ + ! drop ;
 : count-stmt ( em node -- em node ) over 1 swap em-stmts +! ;
-: note-vdecl ( em node -- em )
+\ A callee's record found once, kept in the call's node, and what the call compiles of it
+\ made when its body is not compiled yet (the call itself reports an unusable one).
+: callee-found ( e -- info | 0 ) dup expr-callee @ ?dup if nip exit then
+  expr-name @ cell-count info-find dup if dup info-kind @ 0= if drop 0 then then ;
+: call? ( e -- flag ) expr-kind @ dup il-fap = swap il-pap = or ;
+: callee-noted ( em e -- ) dup callee-found tuck swap expr-callee ! {: em info :}
+  info 0<> info em em-info @ <> and if info callee-ready then ;
+: note-callee ( em node -- em node )
+  2dup node-e @ dup call? if callee-noted else 2drop then ;
+: note-vdecl ( em node -- em ) note-callee
   2dup tail-call? if over true swap em-tail ! then node-x @ over swap assign ;
 : note-jdecl ( em node -- em ) 2dup note-join node-xs @ over swap assign-params ;
 : note-node ( em node -- em )
@@ -283,8 +295,8 @@ rt-needs mark-persistent
 1 constant lazy-unread  2 constant lazy-read
 \ A closed term's value computed by its word, kept in its cell, marked persistent and
 \ read from then on (lean_obj_once_cold); a THROW leaves it unread.
-: once ( info -- ) dup info-thunk @ execute over swap persistent over info-cell @ !
-  lazy-read swap info-lazy ! ;
+: once ( info -- ) made-usable dup info-thunk @ execute over swap persistent
+  over info-cell @ ! lazy-read swap info-lazy ! ;
 : lazy@ ( info -- v ) dup info-lazy @ lazy-unread = if dup once then info-cell @ @ ;
 \ A constant's read: its cell, or for a closed term lazy@ of its record.
 : const, ( info -- ) dup info-lazy @ if literal, postpone lazy@ exit then
@@ -295,12 +307,6 @@ rt-needs mark-persistent
 : callee ( e -- info ) dup expr-callee @ ?dup if nip exit then
   expr-name @ cell-count info-find no-callee
   dup info-kind @ info-none = if why-callee emit-fail then ;
-: missing? ( info -- flag ) info-kind @ info-missing = ;
-\ What compiled code calls in place of a declaration that did not compile, or that the
-\ run's program does not have (its info-thunk THROWs Lean's error).
-: failed-call ( info -- ) dup missing? if dup info-thunk @ execute then
-  ." call of a declaration that did not compile: " info-name@ type cr
-  decl-failed-throw throw ;
 : failed, ( info -- ) literal, postpone failed-call ;
 : unusable? ( info -- flag ) dup missing? swap info-kind @ info-failed = or ;
 \ A usable record: callee refused info-none.
@@ -468,18 +474,14 @@ create inc-names s" inc" counted, s" inc-n" counted, s" inc-ref" counted,
   info-function r@ info-kind ! latestxt r> info-xt ! ;
 : start-word ( em -- )
   dup nameless? if drop :noname exit then
-  dup em-decl @ export-voids over em-info @ info-voids ! em-info @ named-word ;
+  em-info @ named-word ;
 : body-word, ( em -- ) {: em :} em em-decl @ {: decl :}
   decl decl-xs @ items em em-nslots @ frame-enter,
   em em-tail @ if postpone begin em cf-dest 0 cf-push then em decl decl-body @ body,
   em em-tail @ if postpone again then postpone ; ;
-\ A constant's cell: of its name in the image, nameless in a run's program.
-: cell-make ( info -- )
-  dup info-decl @ if align else dup info-name@ lean-code ['] create named-in then
-  here 0 , swap info-cell ! ;
 \ A constant's record: its cell (made once) and the word that computes it.
 : constant-done ( xt info -- )
-  dup info-cell @ 0= if dup cell-make then info-constant over info-kind ! info-thunk ! ;
+  dup cell-ready info-constant over info-kind ! info-thunk ! ;
 \ A finished nameless word in its record.
 : nameless-done ( xt em -- )
   dup em-info @ swap em-decl @ decl-xs @ items if info-xt ! else constant-done then ;
@@ -509,12 +511,10 @@ create inc-names s" inc" counted, s" inc-n" counted, s" inc-ref" counted,
 : why-of ( code -- why )
   emit-throw-base over - dup 1 /whys within if nip exit then drop
   seed-throw-base swap - outcome-full = if why-room else why-other then ;
-: forward-failed ( -- ) decl-failed-throw throw ;
 \ After a THROW in the middle of a word: back to interpreting, the reason kept.
 : abandon ( em code -- ) {: em code :}
   postpone [ [defined] clear-litstack [if] clear-litstack [then]
   code why-of dup em em-why ! cells em em-failed + 1 swap +!
-  em em-fwd @ ?dup if ['] forward-failed swap defer! then
   info-failed em em-info @ info-kind ! ;
 \ Each runtime word named by a prefix and a type of mask (typed-rt,'s names).
 : typed-need ( em c-addr u mask -- ) {: em a u mask :}
@@ -536,13 +536,13 @@ lf-il set-current
 : emit-forward ( em c-addr u n -- )
   lean-code-sealed? if outcome-invalid seed-fail then
   >r info-make r@ over info-arity ! nip dup info-kind @ info-none <> if r> 2drop exit then
-  r> if noname defer latestxt over info-xt ! info-function swap info-kind ! exit then
+  r> if ['] failed-call over info-maker ! function-stub exit then
   dup cell-make info-constant swap info-kind ! ;
 : lazy-mark ( info -- ) lazy-unread swap info-lazy ! ;
 : constant-value ( info -- v ) dup info-lazy @ if lazy@ exit then info-cell @ @ ;
 lf-il-private set-current
-\ A declaration's arity and whether it gives an object, in its record.
-: decl-info ( decl info -- )
+\ A declaration's arity, its trailing voids and whether it gives an object, in its record.
+: decl-info ( decl info -- ) over export-voids over info-voids !
   over decl-xs @ items over info-arity ! swap decl-ty @ obj-type? swap info-obj ! ;
 \ The name declared before (Lean's environment holds each name once: a second
 \ F or E record of it, as when a module is loaded twice, is a malformed seed).
@@ -557,13 +557,18 @@ lf-il-private set-current
 lf-il set-current
 \ The arena its maps are in, which the caller empties and reads each declaration into.
 : emit-arena ( em -- arena ) em-arena @ ;
+\ A seed's F declaration declared, its body to compile at its first use: its record, or 0
+\ for a name declared before.
+: emit-later ( decl -- info | 0 ) dup declared-before? if drop 0 exit then
+  dup decl-name @ cell-count info-make 2dup decl-info
+  swap decl-xs @ items if info-function else info-constant then over info-kind ! ;
 \ Compile a declaration into the record info: ok, or unsupported with the reason kept.
 : emit-code ( em decl info -- outcome ) {: em decl info :}
   info em em-info ! 0 em em-fwd ! decl info decl-info em decl dup decl-xt decl-try ;
 : emit-decl ( em decl -- outcome )
   lean-code-sealed? if 2drop outcome-invalid exit then
   dup declared-before? if 2drop outcome-invalid exit then
-  dup decl-name @ cell-count info-make emit-code ;
+  dup decl-name @ cell-count info-make 0 over info-maker ! emit-code ;
 : emit-why ( em -- why ) em-why @ ;
 \ A reason in words.
 create why-names s" a call of a name with no usable declaration" counted,
