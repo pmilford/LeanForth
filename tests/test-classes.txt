@@ -250,3 +250,4 @@ tests/support/translate-tier-v2.py manual  run once by hand (ADR 0022 D4): the f
 tests/support/tier-both-ways.fs    manual  a driver for comparisons on all of Init, run by hand
 tests/front/dt-bench.fs            manual  report-only benchmark of the discrimination tree
 tests/front/inst-time.fs           manual  report-only timing of the instance checks on all of Init
+tests/elab/elab-server.fs          manual  the server of make test-elab (tests/elab/elab_corpus.py), which starts it itself

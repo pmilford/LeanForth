@@ -314,8 +314,8 @@ reason = "scope_cache: the node's result scope overwritten by the outer one inst
 [[fault]]
 id = "bridge-run-stacks-small"
 file = "scripts/leanforth-run.sh"
-old = '''  "$GFORTH" -m 1G -d 64M -r 128M -l 64M "$root/src/load/run.fs"'''
-new = '''  "$GFORTH" -m 1G -d 16M -r 16M -l 64M "$root/src/load/run.fs"'''
+old = '''  "$GFORTH" -m 1G -d 64M -r 128M -l 64M "$root/src/load/$lf_command.fs"'''
+new = '''  "$GFORTH" -m 1G -d 16M -r 16M -l 64M "$root/src/load/$lf_command.fs"'''
 test = "GFORTH=$GFORTH python3 tests/bridge/run-bridge.py --deep"
 reason = "bin/leanforth run with the stacks before the review's M5 (the re-check's L1): a term a million levels deep overflows instantiate1's or eqv's native recursion"
 

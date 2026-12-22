@@ -38,6 +38,9 @@ require ../lib/decimal.fs
 require ../lib/json-write.fs
 require ../lib/module.fs
 require ../core/axiom-allowlist.fs
+require ../rt/io.fs
+require ../rt/tasks.fs
+require ../rt/interp.fs
 require ./tally.fs
 require ../bridge/add-decl.fs
 require ../il/run.fs

@@ -173,7 +173,7 @@ reason = "a partial definition not taken as partial (written for the kernel)"
 # ---- The writer's rules (module-export.fs)
 [[fault]]
 id = "tr6d-nothing-left-out"
-file = "src/bridge/module-export.fs"
+file = "src/bridge/closure.fs"
 old = ''': left-out? ( cinfo -- flag ) dup cinfo-unsafe? swap cinfo-partial? or ;'''
 new = ''': left-out? ( cinfo -- flag ) drop false ;'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
@@ -181,7 +181,7 @@ reason = "unsafe and partial constants written for the kernel"
 
 [[fault]]
 id = "tr6d-partial-kept"
-file = "src/bridge/module-export.fs"
+file = "src/bridge/closure.fs"
 old = ''': left-out? ( cinfo -- flag ) dup cinfo-unsafe? swap cinfo-partial? or ;'''
 new = ''': left-out? ( cinfo -- flag ) cinfo-unsafe? ;'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
@@ -253,7 +253,7 @@ reason = "a block's recursors ordered by signed hashes, not Name.quickCmp's unsi
 
 [[fault]]
 id = "tr6d-hash-tie-unchecked"
-file = "src/bridge/module-export.fs"
+file = "src/bridge/closure.fs"
 old = '''  tie? if tied then ;'''
 new = '''  drop ;'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
@@ -269,7 +269,7 @@ reason = "a constant never written (a block whose all lists go round) not refuse
 
 [[fault]]
 id = "tr6d-member-kind-unchecked"
-file = "src/bridge/module-export.fs"
+file = "src/bridge/closure.fs"
 old = '''  dup cinfo-kind kind <> over cinfo-unsafe? or'''
 new = '''  false over cinfo-unsafe? or'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
@@ -277,7 +277,7 @@ reason = "a block member or quotient constant of another kind taken"
 
 [[fault]]
 id = "tr6d-member-safety-unchecked"
-file = "src/bridge/module-export.fs"
+file = "src/bridge/closure.fs"
 old = '''  dup cinfo-kind kind <> over cinfo-unsafe? or'''
 new = '''  dup cinfo-kind kind <>'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
@@ -465,7 +465,7 @@ reason = "two Ints of an mdata always equal"
 
 [[fault]]
 id = "tr6d-left-out-use-unnamed"
-file = "src/bridge/module-export.fs"
+file = "src/bridge/closure.fs"
 old = '''  dup left-out? if drop withheld else nip dump-info then ;'''
 new = '''  dup left-out? if 2drop else nip dump-info then ;'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
@@ -473,7 +473,7 @@ reason = "a left-out constant that a safe one uses passed over in silence"
 
 [[fault]]
 id = "tr6d-recursor-missing-ok"
-file = "src/bridge/module-export.fs"
+file = "src/bridge/closure.fs"
 old = '''  s" the inductive type " s"  has no recursor" said 0 ;'''
 new = '''  drop mk-empty-array ;'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
