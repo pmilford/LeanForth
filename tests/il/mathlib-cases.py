@@ -12,7 +12,8 @@ standard outputs must be equal byte for byte, and checkFile's result "ok" when l
 0 and "failed" when it is 1. A case with a `-- want: TEXT` line (what LeanForth refuses by design)
 must print TEXT and give "failed". Prints for each case its verdict, the seconds and the peak
 memory (GB) of both runs, then the counts. GFORTH names the engine of bin/leanforth.
-Exit 0 when every case is as it should be, 1 otherwise, 4 for a folder without what it must hold.
+Exit 0 when every case is as it should be, 1 otherwise, 4 for a folder without what it must hold,
+130 when interrupted (Ctrl-C, TERM or HUP, which end the runs under way).
 """
 import argparse
 import concurrent.futures
@@ -24,9 +25,11 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
+sys.path.insert(0, str(ROOT / "tests/support"))
+import bounded_run  # noqa: E402  (bounded: a run measured, its whole process group ended)
+
 CASES = ROOT / "tests/il/mathlib/cases.lean"
 CHECK_FILE = "tests/il/fixtures/check-file.seed"
 CASE = re.compile(r"^-- case (\S+)(.*)\n((?:(?!-- case ).*\n)*)", re.M)
@@ -63,17 +66,8 @@ def damaged(kind, mathlib, scratch):
 
 def measured(command, env):
     """A command's exit status, standard output, standard error, seconds and peak memory in GB."""
-    with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
-        start = time.monotonic()
-        process = subprocess.Popen(command, stdout=out, stderr=err, env=env, cwd=ROOT,
-                                   stdin=subprocess.DEVNULL)
-        _, status, usage = os.wait4(process.pid, 0)
-        process.returncode = os.waitstatus_to_exitcode(status)
-        seconds = time.monotonic() - start
-        out.seek(0)
-        err.seek(0)
-        texts = (out.read().decode(errors="replace"), err.read().decode(errors="replace"))
-    return process.returncode, *texts, seconds, usage.ru_maxrss / 1e6
+    run = bounded_run.bounded(command, cwd=ROOT, env=env, poll=0.1)
+    return run.returncode, run.stdout, run.stderr, run.wall, run.peak / 1e3
 
 
 def verdict(ours, lean, want):
@@ -123,16 +117,21 @@ def main(argv):
         return 4
     chosen = cases(CASES.read_text(encoding="utf-8"), args.daily, args.only)
     failed = refused = 0
-    with tempfile.TemporaryDirectory() as tmp, \
+    with bounded_run.ended_by_signals(), tempfile.TemporaryDirectory() as tmp, \
             concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
         for name, wrong, want, ours, lean in pool.map(
                 lambda c: run_case(c, args, pathlib.Path(tmp)), chosen):
+            if bounded_run.STOP.is_set():
+                break
             print(f"{name}: {'WRONG' if wrong else 'refused as pinned' if want else 'same'}  leanforth"
                   f" {ours[3]:.1f} s {ours[4]:.2f} GB  lean {lean[3]:.1f} s {lean[4]:.2f} GB", flush=True)
             if wrong:
                 print(wrong)
             failed += bool(wrong)
             refused += want is not None and not wrong
+    if bounded_run.STOP.is_set():
+        print("mathlib-cases: interrupted", flush=True)
+        return 130
     print(f"mathlib-cases: {len(chosen) - failed - refused} same as pinned Lean, {refused} refused as"
           f" pinned, {failed} wrong, of {len(chosen)}")
     return 1 if failed or not chosen else 0
