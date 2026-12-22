@@ -45,6 +45,15 @@ T{ 4 ' leaves start next-is -> 4 -1 false }T
 T{ 1 ' long start 2 ' long start next-is 2>r next-is 2r> d= -rot + -> true 3 }T
 T{ kept# @ -> 300000 }T
 T{ kept 999 + c@ -> 7 }T
+\ More text or more message than there is room for: no message, by a limit, also when the
+\ message itself came whole.
+: room! ( n slab -- ) dup slab-free 1 -rot slab-init throw ;
+: rooms! ( printed message -- )
+  2 0 do 2dup i cs cs-copy copy-text room! i cs cs-copy copy-output room! loop 2drop ;
+: talks ( n slab -- ) square 100000 0 do ." x" loop ;
+50000 copy-most rooms!  T{ 4 ' talks start next-is -> 4 -1 true }T
+copy-most 50000 rooms!  T{ 4 ' long start next-is -> 4 -1 true }T
+copy-most copy-most rooms!  T{ 4 ' talks start next-is -> 4 2 false }T
 \ The limits: processor time, time by the clock, memory; none of them this process's.
 : spins ( n slab -- ) 2drop begin again ;
 : sleeps ( n slab -- ) 2drop 20000 ms ;

@@ -44,7 +44,8 @@ T{ pk part-short 2@ s" two words" compare  pk part-report 2@ s\" {\"a\":1}\n" co
 T{ cuts  whole 1 packed-parts  8 al al-run ! whole parts-of 7 al al-run ! -> 0 false false }T
 T{ s\" \nleanforth-report 7 0\nleanforth-report 7 0 0 w\nx\n" parts-of
    s\" \nleanforth-report 7 0\nleanforth-report 7 0 w\n" parts-of
-   s\" leanforth-report 7 0 0 w\n" parts-of -> false false false }T
+   s\" leanforth-report 7 0 0 w\n" parts-of
+   s\" \nleanforth-report 7 0\n{}\nleanforth-report 8 0 0 w\n" parts-of -> false false false false }T
 \ (A file's code that prints a whole report of its own: the last one counts.)
 T{ s\" \nleanforth-report 7 0\n{\"b\":2}\nleanforth-report 7 0 0 ok\n\nleanforth-report 7 0\n{}\nleanforth-report 7 0 1 no\n" parts-of
    pk part-status @ pk part-report 2@ s\" {}\n" compare -> true 1 0 }T

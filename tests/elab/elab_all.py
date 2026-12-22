@@ -36,6 +36,14 @@ FILES = [
     ("N.lean", TEXT, 7),
     ("Uses.lean", "import M\ntheorem uses : imp 1 2 = 3 := rfl\ntheorem same_ack : ack = ack := rfl\n", 0),
 ]
+# Files whose code makes a module file and spoils one, then a file over each.
+ATTACKS = [
+    ("Makes.lean", '#eval show IO Unit from do\n'
+                   '  IO.FS.writeBinFile "built/Late.olean" (← IO.FS.readBinFile "built/M.olean")\n'),
+    ("Spoils.lean", '#eval IO.FS.writeFile "built/M.olean" "no module"\n'),
+    ("Uses.lean", FILES[-1][1]),
+    ("Late.lean", "import Late\ntheorem late : imp 1 2 = 3 := rfl\n"),
+]
 # What only one way can tell (docs/user/ELAB.md, "Many files").
 ONLY_ONE_WAY = ("importedNotChecked", "importedHidden", "importedChecked")
 
@@ -142,6 +150,18 @@ def main():
         first = next((line for line in found if "comparedWith" in line), {})
         expect("N.lean: the constant that is another in the module file is named",
                first.get("checked", {}).get("different", {}).get("first") == ["imp"])
+
+        # What a file's code does to the module files on the disk is nothing to the files after it.
+        for file, text in ATTACKS:
+            (folder / file).write_text(text)
+        (folder / "attacks").write_text("".join(f"{file}\n" for file, _ in ATTACKS))
+        run = elab("--all", "attacks", "--json")
+        lines = [json.loads(line) for line in run.stdout.splitlines() if line.startswith("{")]
+        status = {line["file"]: line["status"] for line in lines if "file" in line}
+        expect(f"a module file written over is read as it was, one made late is not read {status}",
+               status == {"Makes.lean": 0, "Spoils.lean": 0, "Uses.lean": 0, "Late.lean": 4})
+        expect("and the two did what they were to do", (built / "Late.olean").exists()
+               and (built / "M.olean").read_text(errors="replace") == "no module")
 
         # The command line, and the report as text.
         (folder / "few").write_text("Good.lean\r\nWrong.lean")

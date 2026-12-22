@@ -160,19 +160,21 @@ lf-lib-private set-current
   pipe-open 0= if false exit then
   pipe-open if true exit then fd-close fd-close false ;
 : one-thread? ( -- flag ) s" Threads:" proc-status if 1 = else false then ;
+\ The record of the copy to be made, for that item; r1 and r2 stay here, w1 and w2 are its.
+: copy-given ( r1 w1 r2 w2 item copies -- w1 w2 copy )
+  {: r1 w1 r2 w2 item cs :}  cs free-copy {: c :}
+  r1 c copy-fds !  r2 c copy-fds cell+ !  item c copy-item-cell !  false c copy-long !
+  1 cs cs-serial +!  cs cs-serial @ c copy-serial !  w1 w2 c ;
+: copy-made ( w1 w2 xt copy -- outcome )
+  {: w1 w2 xt c :}  flushed process-fork {: pid :}
+  pid 0= if xt c w1 w2 in-copy then  w1 fd-close w2 fd-close
+  pid 0< if c copy-shut outcome-full else pid c copy-pid ! outcome-ok then ;
 lf-lib set-current
 : copy-start ( item xt copies -- outcome )
-  {: item xt cs | c w1 w2 pid :}
+  {: item xt cs :}
   one-thread? 0= if outcome-invalid exit then
   two-pipes 0= if outcome-full exit then
-  cs free-copy to c  to w2 c copy-fds cell+ ! to w1 c copy-fds !
-  item c copy-item-cell !  1 cs cs-serial +!  cs cs-serial @ c copy-serial !
-  false c copy-long !  flushed
-  process-fork to pid
-  pid 0= if xt c w1 w2 in-copy then
-  w1 fd-close w2 fd-close
-  pid 0< if c copy-shut outcome-full exit then
-  pid c copy-pid !  outcome-ok ;
+  item cs copy-given  xt swap copy-made ;
 lf-lib-private set-current
 create piece copy-piece allot
 \ A piece of what has come, if any: false at the end of the pipe.
