@@ -46,7 +46,7 @@
 \
 \ Interface: /reader reader: reader-init reader-rules! reader-text
 \ reader-strict reader-final-lf reader-keep-cr reader-keep-bom reader-free
-\ reader-attach reader-open reader-seek reader-close reader-line reader-more?
+\ reader-attach reader-open reader-seek reader-again reader-close reader-line reader-more?
 \ reader-position reader-line# byte-scan byte-index before-char after-char
 \ minus? dotted-parent dotted-last
 \ dotted-first dotted-rest dotted-gap? dotted-suffix-of? text-among? text-framed
@@ -152,6 +152,11 @@ lf-lib set-current
 : reader-open ( c-addr u reader -- outcome )
   >r r/o bin open-file r> swap
   if 2drop outcome-invalid else reader-attach outcome-ok then ;
+\ The open file exchanged for the one that xt ( fid -- fid' ior ) makes of it, the reader's
+\ place kept (a reader-seek must follow); invalid, as it was, when ior is not 0.
+: reader-again ( reader xt -- outcome )
+  over reader-fid @ dup 0= if 2drop drop outcome-ok exit then
+  swap execute if 2drop outcome-invalid else swap reader-fid ! outcome-ok then ;
 \ Close the file; invalid when the host reports an error.
 : reader-close ( reader -- outcome )
   dup reader-fid @ swap 0 swap reader-fid ! ?dup 0= if outcome-ok exit then

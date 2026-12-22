@@ -1,0 +1,94 @@
+\ Unit tests of src/lib/copies.fs: items done by copies, several at once: the messages and
+\ the printed texts of those that end well, throw, die, loop, sleep, take memory or say too
+\ much; that a copy holds no pipe of another's; what each process sees of the others. Every
+\ copy ends within seconds, by its limits or with this process.
+include ../support/tester.fs
+require ../../src/lib/copies.fs
+lf-lib order+ lf-lib-private order+
+decimal
+
+create cs /copies allot
+process-copies? [if]
+T{ 2 9 cs copies-init  process-dumpable?  cs copies-room?  cs copies-running  cs copies-next
+   -> outcome-ok false true 0 0 }T
+: start ( item xt -- ) cs copy-start throw ;
+\ What is told of the next copy that ends: its item, its message's length or -1, whether a
+\ limit ended it.
+create kept 1000 allot   variable kept#
+: next-is ( -- item u over? )
+  cs copies-next {: c :} c copy-item
+  c copy-message if dup kept# ! 2dup kept swap 1000 min move nip else -1 then
+  c copy-over? c copy-done ;
+: kept$ ( -- c-addr u ) kept kept# @ ;
+: square ( n slab -- ) >r dup * u>decimal r> slab-append throw ;
+T{ 7 ' square start next-is kept$ s" 49" compare -> 7 2 false 0 }T
+\ Two at once, no third; each ends in its own time.
+: slow-square ( n slab -- ) 300 ms square ;
+T{ 11 ' slow-square start 5 ' square start cs copies-room? cs copies-running
+   next-is next-is cs copies-next -> false 2 5 2 false 11 3 false 0 }T
+\ What is printed comes apart, on both channels, also from one that dies.
+: prints ( n slab -- ) s" x" rot slab-append throw  ." said " . stdout flush-file throw s" , and" stderr write-file throw ;
+: printed-is ( c-addr u -- flag ) cs copies-next dup >r copy-printed 2swap compare 0= r> copy-done ;
+T{ 3 ' prints start  s" said 3 , and" printed-is -> true }T
+: dies-saying ( n slab -- ) 2drop ." so far" -1 throw ;
+T{ 3 ' dies-saying start  s" so far" printed-is -> true }T
+\ No message: a THROW, a signal, an end of its own with 0, each also after it had one.
+: throws ( n slab -- ) square 5 throw ;
+T{ 4 ' throws start next-is -> 4 -1 false }T
+: crashes ( n slab -- )   \ this copy's own number, and a signal to itself
+  square 0 39 call-1 11 62 call-2 drop 1000 ms ;
+T{ 4 ' crashes start next-is -> 4 -1 false }T
+: leaves ( n slab -- ) square 0 process-end ;
+T{ 4 ' leaves start next-is -> 4 -1 false }T
+\ A long message, whole, while another's is read; one longer than there is room for.
+: long ( n slab -- ) nip >r here 300000 7 fill here 300000 r> slab-append throw ;
+T{ 1 ' long start 2 ' long start next-is 2>r next-is 2r> d= -rot + -> true 3 }T
+T{ kept# @ -> 300000 }T
+T{ kept 999 + c@ -> 7 }T
+\ The limits: processor time, time by the clock, memory; none of them this process's.
+: spins ( n slab -- ) 2drop begin again ;
+: sleeps ( n slab -- ) 2drop 20000 ms ;
+: grows ( n slab -- ) 2drop 200000000 allocate throw drop 1 process-end ;
+: fits ( n slab -- ) 1000000 allocate throw drop square ;
+50000000 1 0 cs copies-limits!
+T{ 1 ' spins start next-is -> 1 -1 true }T
+T{ 1 ' grows start cs copies-next dup copy-status status-code rot copy-done -> 99 true }T
+T{ 1 ' fits start next-is -> 1 1 false }T
+0 0 1 cs copies-limits!
+T{ 1 ' sleeps start 2 ' square start next-is next-is -> 2 1 false 1 -1 true }T
+0 0 2 cs copies-limits!
+\ A copy is closed to the others and holds none of their pipes: its own two, the three every
+\ process has, and no more; it is the first that the system ends when memory is short.
+: next-fd ( -- fd ) pipe-open drop dup fd-close over fd-close drop ;
+: tells ( n slab -- )
+  nip >r process-dumpable? 1 and u>decimal r@ slab-append throw
+  next-fd [char] a + here c! here 1 r> slab-append throw ;
+: told ( -- c-addr u ) next-is 2drop drop kept$ ;
+T{ 1 ' tells start told here place  2 ' sleeps start 3 ' tells start told here count compare -> 0 }T
+T{ kept c@ -> char 0 }T
+T{ next-is cs copies-next -> 2 -1 true 0 }T
+\ The set-up: done in the copy before its memory is closed, and there alone.
+variable set-up  0 set-up !
+:noname ( -- ) process-dumpable? if 6 set-up ! then ; cs copies-setup!
+: tells-it ( n slab -- ) 2drop set-up @ cs cs-work square ;
+T{ 1 ' tells-it start next-is kept$ s" 36" compare set-up @ -> 1 2 false 0 0 }T
+\ A copy that leaves a process of its own, which holds its pipes open: not waited for.
+: child-holds ( n slab -- ) 2drop process-fork 0= if 5000 ms 0 process-end then ;
+0 0 20 cs copies-limits!  ' noop cs copies-setup!
+: seconds-of ( xt -- u ) utime 2>r execute utime 2r> d- 1000000 um/mod nip ;
+: held ( -- n flag ) 1 ['] child-holds start next-is drop nip ;
+T{ ' held seconds-of 4 < -> 0 true }T
+T{ cs copies-running cs copies-free -> 0 }T
+\ Many, each of its own item; no descriptor is left.
+next-fd constant fd-before
+3 9 cs copies-init drop
+: all-squares ( -- sum )   \ of the messages' lengths, of 1 to 20
+  0 20 0 do
+    begin cs copies-room? 0= while next-is drop nip + repeat  i 1+ ['] square start loop
+  begin cs copies-running while next-is drop nip + repeat ;
+T{ all-squares next-fd fd-before = -> 48 true }T
+cs copies-free
+[else]
+T{ 2 9 cs copies-init -> outcome-unsupported }T
+[then]
+cr .( src/lib/copies.fs: all tests passed) cr bye

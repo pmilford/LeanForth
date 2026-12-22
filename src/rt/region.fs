@@ -46,6 +46,7 @@
 \ is kept for its path, until the context ends. A later read of a path that has one gives that
 \ region, its objects at the same addresses, and does not look at the file; and freeing it
 \ frees nothing. region-kept ( fname -- region | 0 ) (both borrowed) is the one of a path.
+\ regions-only-kept ( -- ): from now on any other path is refused, the file not looked at.
 \ For one run over many files: what a copy of the process (lib/process.fs) reads by a path
 \ that the process has read is the same object in all of them.
 \
@@ -354,6 +355,7 @@ create io-failures ' open-failed , ' stat-failed , ' read-failed , ' header-inva
 begin-structure /kept
   /memo +field kept-regions
   field: kept-more          \ true: a region read is kept
+  field: kept-only          \ true: no other is read
 end-structure
 /kept context-record: kept
 : kept-free ( -- ) kept kept-regions memo-free ;
@@ -364,6 +366,7 @@ lf-rt set-current
 : region-kept ( fname -- region | 0 )
   dup string-hash 0 kept kept-regions memo@ 0= if drop 0 exit then
   tuck of-path? 0= if drop 0 then ;
+: regions-only-kept ( -- ) true kept kept-only ! ;
 : regions-keep ( flag -- )
   1 1 kept kept-regions memo-once ok? 0= if out-of-memory then  kept kept-more ! ;
 lf-rt-private set-current
@@ -378,10 +381,15 @@ lf-rt-private set-current
 : read-new ( fname deps -- r ) new-reading dup ['] read-parts catch
   ?dup 0= if drop succeeded exit then
   nip dup ours? if failed exit then swap discard throw ;
+: not-kept ( fname -- r )
+  s" failed to read file '" mk-string swap string-append
+  s" ': it was not there when this run began to read" push-chars
+  mk-io-user-error io-result-mk-error ;
 lf-rt set-current
 \ lean_compacted_region_read (fname and deps borrowed): IO (root × CompactedRegion).
 : compacted-region-read ( fname deps -- r )
-  over region-kept ?dup if nip nip read-kept else read-new ?keep then ;
+  over region-kept ?dup if nip nip read-kept exit then
+  kept kept-only @ if drop not-kept else read-new ?keep then ;
 \ lean_compacted_region_free (region consumed): its root made a scalar, the region let go,
 \ its buffer freed; IO Unit. Nothing of a region that is kept.
 : compacted-region-free ( region -- r )

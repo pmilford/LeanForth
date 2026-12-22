@@ -395,6 +395,7 @@ test-lib:
 	$(RUN) $(GFORTH) tests/lib/proc-status.fs
 	$(RUN) $(GFORTH) tests/lib/process.fs
 	$(RUN) $(GFORTH) tests/lib/message.fs
+	$(RUN) $(GFORTH) tests/lib/copies.fs
 	$(RUN) $(GFORTH) tests/lib/pqueue.fs
 	$(RUN) $(GFORTH) tests/lib/decimal.fs
 	$(RUN) $(GFORTH) tests/lib/fields.fs

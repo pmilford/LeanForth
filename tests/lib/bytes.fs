@@ -273,6 +273,12 @@ T{ 65536 4096 open-with marked 15 to-line again? rd reader-position
 T{ line-20 2@ rd reader-near? 0 0 rd reader-near? 5000 0 rd reader-near? 0 1 rd reader-near?
    -> true true false false }T
 T{ line-20 2@ rd ' reader-seek rs-checked -> outcome-ok }T
+\ reader-again: the file exchanged for another one, or refused and kept; none open, nothing.
+: refuses ( fid -- fid 1 ) 1 ;
+: anew ( fid -- fid' ior ) close-file throw fixture r/o open-file ;
+T{ rd ' anew reader-again again? -> outcome-ok true }T
+T{ rd ' refuses reader-again again? -> outcome-invalid true }T
+T{ reader: none none ' refuses reader-again -> outcome-ok }T
 T{ finish 8 4096 open-with marked 15 to-line line-20 2@ rd reader-near? again?
    -> outcome-ok false true }T
 T{ 15 to-line rd reader-more? line-20 2@ rd reader-seek rd reader-more? rd reader-line#

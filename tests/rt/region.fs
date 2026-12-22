@@ -299,6 +299,14 @@ T{ path$ region-kept main-path mk-string string-hash 0 kept kept-regions memo! m
 T{ true regions-keep s" no-such.olean" read-alone io-result-is-ok s" no-such.olean" mk-string region-kept
    false regions-keep -> false 0 }T
 
+\ In a context of its own: once only the regions kept may be read, another is refused.
+: only-kept ( -- kept? text$ )
+  true regions-keep path-read drop regions-only-kept
+  path-read io-result-is-ok main-path pattern main-path read-alone answer ;
+T{ context-new throw constant apart apart context-use only-kept
+   s" failed to read file 'F': it was not there when this run began to read" compare
+   context-main context-use apart context-free -> true 0 0 }T
+
 \ ---- The file's system errors: a stat refused; an allocation refused, each in turn.
 T{ main-path pattern true stat-refused ! main-path read-alone answer false stat-refused !
    s" failed to stat file 'F': No such file or directory" compare -> 0 }T

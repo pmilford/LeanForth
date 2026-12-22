@@ -9,6 +9,7 @@
 \
 \ Interface: process-copies? process-fork process-ended process-ended-now
 \ status-code status-signal process-end pipe-open fd-close fd-onto fd-read fd-write-all
+\ file-fd file-again
 \ poll-fd! poll-ready? polls-wait process-dumpable! process-dumpable? process-limit!
 \ limit-memory limit-cpu limit-files process-alarm! process-oom-score! process-dies-with-parent
 \ process-signals-plain signal-kill signal-alarm signal-cpu.
@@ -28,6 +29,10 @@
 \   fd-close ( fd -- )    fd-onto ( fd fd2 -- flag )  fd2 becomes another number of fd's
 \   fd-read ( c-addr u fd -- n )  what is there, at least one byte: 0 at the end, negative
 \       for an error;  fd-write-all ( c-addr u fd -- flag )  all of it, or false
+\   file-fd ( fileid -- fd )  the descriptor under a file of Gforth's;
+\       file-again ( fileid -- fileid2 ior )  the same file opened once more to be read, also
+\       when its name is gone, with a place of its own: a copy that goes on with the first
+\       would move the place of the process it was made from
 \   poll-fd! ( fd a-addr -- )  one cell of a list of descriptors to be read from (-1 is
 \       passed over);  polls-wait ( a-addr n ms -- n' )  waits until one of the n has
 \       something or its end (or for that long; -1, for ever), and gives how many;
@@ -148,6 +153,14 @@ lf-lib set-current
   {: fd :} begin dup while
     2dup fd -rot nr-write again-3 dup 0> 0= if 3drop false exit then /string
   repeat 2drop true ;
+[defined] fileno [if]
+: file-fd ( fileid -- fd ) fileno ;
+[else]
+: file-fd ( fileid -- fd ) drop -1 ;
+[then]
+: file-again ( fileid -- fileid2 ior )
+  s" /proc/self/fd/" pad swap move  file-fd u>decimal {: a u :}
+  a pad 14 + u move  pad 14 u + r/o open-file ;
 lf-lib-private set-current
 \ A struct pollfd in one cell: the descriptor in the low half, then the events asked for
 \ and those that came, 16 bits each. One that is negative is passed over by the system.

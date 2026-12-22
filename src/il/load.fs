@@ -66,7 +66,9 @@
 \ lf-rt writes by hand (listed with load-verbose); load-twice
 \ ( loader -- info | 0 ) the name whose second declaration made a seed invalid.
 \ With load-verbose ( loader -- ) set, each failure is printed with its
-\ reason; with load-list-inits ( loader -- ), each failed initialisation alone
+\ reason; load-files-again ( xt loader -- outcome ) exchanges each open seed file for the
+\ one that xt ( fid -- fid' ior ) makes of it, for a copy of the process (process.fs's
+\ file-again); with load-list-inits ( loader -- ), each failed initialisation alone
 \ (its declaration, THROW code and, for rt-missing-throw, the runtime word not
 \ written yet). load-keep-going ( loader -- ) is a development aid that departs
 \ from Lean on purpose: every initialiser after a failed one still runs, so that
@@ -330,7 +332,12 @@ rt-needs obj-tag ctor-get take-field inc dec string-text
 \ The emitter is made last, so a failure gives back the arena alone.
 : load-undo ( ld outcome -- 0 outcome )
   over ld-arena @ ?dup if il-arena-free then swap free drop 0 swap ;
+: sources-again ( xt src|0 -- outcome )
+  begin dup while
+    2dup src-seed seed-reader swap reader-again dup ok? 0= if nip nip exit then drop
+    src-next @ repeat 2drop outcome-ok ;
 lf-il set-current
+: load-files-again ( xt loader -- outcome ) ld-sources @ sources-again ;
 : load-new ( arena-size -- loader outcome )
   /loader allocate if 2drop 0 outcome-full exit then dup /loader erase swap loader-arena
   dup ok? if drop loader-pending then dup ok? if drop loader-emitter then

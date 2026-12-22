@@ -61,6 +61,14 @@ channel ' says copied drop
 T{ heard s" said" compare -> 0 }T  all-done
 T{ -1 1 fd-onto -> false }T
 
+\ A file opened again has a place of its own, also when its name is gone.
+s" /proc/self/status" r/o open-file throw constant file
+create read-buf 16 allot
+T{ read-buf 6 file read-file throw drop  file file-again swap >r
+   read-buf 6 r@ read-file throw  read-buf 5 s" Name:" compare  file file-position throw
+   r> close-file -> 0 6 0 6 0 0 }T
+T{ file file-fd 2 > stdout file-fd  file close-file -> true 1 0 }T
+
 \ The wait: which of several has something; one passed over; the end counts; none in time.
 create polls 3 cells allot
 : ready ( -- n f f f ) polls 3 0 polls-wait 3 0 do polls i cells + poll-ready? loop ;
