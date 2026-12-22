@@ -116,9 +116,11 @@ s" tests/core/relaxed/unsafe-chain.ndjson" opened
 \ An unsafe declaration claimed ok is relaxed, never accepted, whatever ran.
 u check-to
 T{ ' claim u by -> outcome-rejected lf-safety-unsafe }T
+\ What the publisher answers its caller is what it wrote.
+T{ ' lf-check-declaration v lf-env-step -> outcome-rejected false }T
 \ The mode forced: the lookup then finds u for the theorem; the publisher
 \ computes the mode again.
-v checked 2drop w checked 2drop
+w checked 2drop
 : forced ( mode -- ) lf-env-cand lf-cand-mode ! ;
 : loose-claim ( -- ) lf-safety-unsafe forced claim ;
 T{ ' loose-claim t by part -> outcome-invalid 0 lf-diag-recheck 6 }T

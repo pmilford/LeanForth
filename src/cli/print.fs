@@ -123,10 +123,11 @@ end-structure
   dup print-state pr-decls @ < if pr-lines slab-at @ else drop 0 then ;
 \ Print the outline of declaration i of the export c-addr u (detail:
 \ every step of its log), right after its check; its verdict (tally.fs).
-: pr-outline ( i detail -- outcome ) >r pr-verdict over -rot r> lf-outline ;
-: pr-print ( c-addr u i detail -- verdict )
-  2swap 2over drop pr-line lf-outline-source
+: pr-outline ( i detail -- outcome ) >r pr-verdict over swap r> lf-outline ;
+: pr-shown ( i detail -- verdict )
   over pr-relaxed ?dup if nip lf-outline-relaxed relaxed else pr-outline then ;
+: pr-print ( c-addr u i detail -- verdict )
+  >r dup >r pr-line lf-outline-source r> r> pr-shown ;
 \ The log every later check writes: level terms, every limit at its
 \ capacity, which a complete outline needs (set outside jobs).
 : pr-log-on ( -- ) lf-log-terms lf-log-set lf-log-capacities lf-log-limits ;

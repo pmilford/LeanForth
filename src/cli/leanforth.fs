@@ -1481,7 +1481,8 @@ end-structure
 \ printed for a declaration that was not accepted, nor from a log that ran
 \ out of room: the printer says why. Codes: those of check, from the
 \ verdicts of the declarations printed (0 when every one is accepted
-\ or, ADR 0023, relaxed, whether or not its outline could be printed: an accepted declaration
+\ or, ADR 0023, relaxed, whether or not its outline could be printed: an
+\ accepted declaration
 \ whose log ran out of room says so in its text), 4 for a name no
 \ declaration has, 5 when the run stopped (a check threw, publishing
 \ failed, or the printer threw: then the log is switched off and the

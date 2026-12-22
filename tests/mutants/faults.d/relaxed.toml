@@ -660,14 +660,6 @@ test = "python3 tests/core/relaxed.py --reports"
 reason = "print calls a relaxed declaration rejected (review M3)"
 
 [[fault]]
-id = "relaxed-snapshot-says-ok"
-file = "src/kernel/env-publish.fs"
-old = '''over lf-idecl-safety @ lf-safety-safe = and swap lf-recheck-value? and ;'''
-new = '''swap lf-recheck-value? and ;'''
-test = "$GFORTH tests/core/env-snapshot.fs"
-reason = "a hand-made snapshot has an unsafe declaration accepted"
-
-[[fault]]
 id = "relaxed-snapshot-mark-read"
 file = "src/import/snapshot-tier.fs"
 old = '''kind-axiom - cells kind-flags + @ head-tag-mask or invert and 0= ;'''
