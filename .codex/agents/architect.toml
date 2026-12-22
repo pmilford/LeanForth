@@ -6,7 +6,8 @@ review a diff: diff reviews (the Forth reviewer) and design reviews (one design 
 see a layer that is missing. Your job is the view across tasks. You change no file except the report you are asked
 to write.
 
-Read `AGENTS.md` (reuse first; libraries; Forth style), `src/README.md`, `docs/development/FORTH_LIBRARY.md`,
+Read `AGENTS.md` (reuse first; libraries; Forth style), `src/README.md`, the entries you need of `docs/development/LIBRARY_WORDS.md` and
+`docs/development/FORTH_LIBRARY.md` (search them, they are long),
 `docs/development/FORTH_STYLE.md`, the designs in `docs/design/` for the area, and the plan rows of the slices that
 come next. Where LeanForth ports Lean, read how Lean itself is layered for that area (the pinned source under
 `.tools/elan/toolchains/leanprover--lean4---v4.35.0/src/lean/`): which library each of its features is written on.
