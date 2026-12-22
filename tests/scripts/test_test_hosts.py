@@ -11,6 +11,7 @@ import subprocess
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -195,6 +196,13 @@ class Waves(unittest.TestCase):
                                  lambda name: name.endswith(("y.fs", "30.fs")))
         self.assertEqual(first, ["tests/il/y.fs", "tests/lib/07.fs", "tests/lib/30.fs"])
         self.assertEqual(sorted(first + rest), sorted(files))
+
+
+class Start(unittest.TestCase):
+    def test_a_line_that_cannot_be_started_is_a_failure(self):
+        with mock.patch.object(tool.subprocess, "run", side_effect=BlockingIOError(11, "try again")):
+            failed = tool.run_host(["tests/a.fs"], {"line": {"tests/a.fs"}}, {}, 1, 1)
+        self.assertEqual([(name, status) for name, status, _ in failed], [("tests/a.fs", "not started")])
 
 
 class RealTree(unittest.TestCase):

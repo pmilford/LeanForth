@@ -88,12 +88,15 @@ def waves(chosen, changed, weight):
 
 
 def run_line(line, env, timeout):
-    """(exit status or "timeout", output) of one recipe line, as make's shell runs it."""
+    """(exit status, "timeout" or "not started", output) of one recipe line, as make's shell runs
+    it. A line that could not be started (the process limit) is a failure, never a pass."""
     try:
         run = subprocess.run(["/bin/sh", "-c", line], cwd=ROOT, env=env, stdin=subprocess.DEVNULL,
                              capture_output=True, timeout=timeout)
     except subprocess.TimeoutExpired:
         return "timeout", ""
+    except OSError as why:
+        return "not started", str(why)
     status = "timeout" if run.returncode == 124 else run.returncode
     return status, (run.stdout + run.stderr).decode("utf-8", "replace")
 
@@ -110,7 +113,8 @@ def run_host(files, lines, env, jobs, timeout):
 
 def report_failures(failed):
     for name, status, output in failed:
-        print(f"  FAIL {name} ({'time limit' if status == 'timeout' else f'exit {status}'})")
+        why = {"timeout": "time limit", "not started": "not started"}.get(status, f"exit {status}")
+        print(f"  FAIL {name} ({why})")
         for line in output.strip().splitlines()[-TAIL:]:
             print(f"       {line[:200]}")
 
@@ -197,7 +201,7 @@ def main(argv=None):
     os.chdir(ROOT)
     try:
         return check(args)
-    except (Refused, subprocess.CalledProcessError) as why:
+    except (Refused, OSError, subprocess.CalledProcessError) as why:
         print(f"test-hosts: {why}")
         return 2
 
