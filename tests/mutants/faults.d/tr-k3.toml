@@ -396,3 +396,11 @@ old = '''  2dup ['] thm-all 2each name-lists= if same-type? else 2drop false the
 new = '''  same-type? ;'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "theorems declared together with others taken for equal ones"
+
+[[fault]]
+id = "k3-unmet-passed"
+file = "src/bridge/recheck.fs"
+old = '''if swap seen = else drop false then ;'''
+new = '''if swap seen = else drop true then ;'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "a name that pass 1 never met taken for one that kept its meaning"
