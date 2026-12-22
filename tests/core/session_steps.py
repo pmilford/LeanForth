@@ -60,12 +60,12 @@ class Step:
             record = {kind: {"binderInfo": "default", "body": body, "name": self.name("x"), "type": domain}}
         return self.put(self.exprs, e, record, "ie")
 
-    def value(self, kind, name, type_, value, params=()):
+    def value(self, kind, name, type_, value, params=(), **relaxed):
         n, t, v = self.name(name), self.expr(type_), self.expr(value)
         body = {"all": [n], "levelParams": [self.name(p) for p in params], "name": n, "type": t, "value": v}
         if kind == "def":
             body |= {"hints": {"regular": 1}, "safety": "safe"}
-        self.lines.append({kind: body})
+        self.lines.append({kind: body | relaxed})
 
     def block(self, name, sort, constructors, unsafe=False):
         """An inductive type without its recursor; constructors have no fields."""
@@ -114,6 +114,15 @@ STEPS = {}
 def one(file, *declaration):
     step = Step()
     step.value(*declaration)
+    STEPS[file] = step.text()
+
+
+def relaxed(file, safety, *members, alone=False):
+    """A step of declarations for Lean's relaxed check (ADR 0023): (name, type, value) each."""
+    step = Step()
+    for i, (name, type_, value) in enumerate(members):
+        group = "alone" if alone else "last" if i + 1 == len(members) else "more"
+        step.value("def", name, type_, value, safety=safety, group=group)
     STEPS[file] = step.text()
 
 
@@ -176,6 +185,24 @@ one("mdata-app", "def", "ma", pi(SORT_W, SORT_W),
     lam(SORT_W, app(lam(SORT_W, bvar(0)), ("mdata", bvar(0)))), ["w"])
 one("mdata-binder", "def", "mb", pi(SORT_W, SORT_W), lam(SORT_W, ("mdata", bvar(0))), ["w"])
 one("mdata-wrong", "def", "mw", pi(SORT_W, SORT_W), lam(SORT_W, ("mdata", TWO)), ["w"])
+
+
+# Relaxed declarations (ADR 0023; tests/core/session-relaxed.fs): the constant u, unsafe on one
+# branch and safe on another, what was checked against each, and a partial group.
+relaxed("un-u", "unsafe", ("u", FALSE, const("u")), alone=True)
+relaxed("un-v", "unsafe", ("v", FALSE, const("u")), alone=True)
+relaxed("un-wrong", "unsafe", ("bad", FALSE, FIRST), alone=True)
+relaxed("pa-pq", "partial", ("p", FALSE, const("q")), ("q", FALSE, const("p")))
+relaxed("pa-r", "partial", ("r", FALSE, const("q")))
+relaxed("pa-half", "partial", ("p", FALSE, const("q")), ("q", FALSE, FIRST))
+relaxed("un-two", "unsafe", ("w", TWO, const("u")), alone=True)
+one("sa-u", "def", "u", TWO, FIRST)
+one("sa-q", "def", "q", TWO, FIRST)
+one("sa-p", "def", "p", TWO, FIRST)
+one("sa-two", "def", "w", TWO, const("u"))
+one("sa-false-u", "thm", "bad", FALSE, const("u"))
+one("sa-false-q", "thm", "bad", FALSE, const("q"))
+one("sa-hidden", "def", "bad", TWO, app(lam(FALSE, FIRST), const("u")))
 
 
 def main(arguments):

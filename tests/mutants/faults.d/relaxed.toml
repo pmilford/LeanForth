@@ -223,3 +223,50 @@ old = '''dup decl-group @ if cin-relaxed else cin-add then ;'''
 new = '''cin-add ;'''
 test = "python3 tests/core/relaxed.py --reports"
 reason = "a run record's reader drops the group mark"
+[[fault]]
+id = "relaxed-session-set-refuses"
+file = "src/kernel/env-session.fs"
+old = '''lf-slot-accepted? swap lf-slot-relaxed? or ;'''
+new = '''lf-slot-accepted? nip ;'''
+test = "$GFORTH tests/core/session-relaxed.fs"
+reason = "a session's set never holds a relaxed slot"
+
+[[fault]]
+id = "relaxed-session-half-group"
+file = "src/kernel/env-session.fs"
+old = '''  2dup kss-block-in? if kss-same else'''
+new = '''  2dup 2drop true if kss-same else'''
+test = "$GFORTH tests/core/session-relaxed.fs"
+reason = "a set may hold half a group"
+
+[[fault]]
+id = "relaxed-session-rejected-relaxed"
+file = "src/kernel/env-session.fs"
+old = '''  dup 0= if nip exit then ['] kss-nth-relaxed? all? nip ;'''
+new = '''  2drop true ;'''
+test = "$GFORTH tests/core/session-relaxed.fs"
+reason = "every step that is not accepted is called relaxed"
+
+[[fault]]
+id = "relaxed-session-ok"
+file = "src/kernel/env-session.fs"
+old = '''  r> kss-span kss-span-outcome ;'''
+new = '''  r> kss-span kss-span-outcome >r 2dup dup if ['] kss-nth-outcome drop over lf-env lf-env-slot lf-slot-relaxed? else false then nip nip if r> drop outcome-ok else r> then ;'''
+test = "$GFORTH tests/core/session-relaxed.fs"
+reason = "a relaxed step ends ok"
+
+[[fault]]
+id = "relaxed-replay-safe-mode"
+file = "src/kernel/environment.fs"
+old = '''  lf-env-cand lf-cand-set ! dup lf-env-mode-of! lf-env'''
+new = '''  lf-env-cand lf-cand-set ! lf-env'''
+test = "$GFORTH tests/core/session-relaxed.fs"
+reason = "a set's rule (iv) asks a relaxed slot's lookups again as a safe check's"
+
+[[fault]]
+id = "relaxed-first-of-group"
+file = "src/kernel/env-publish.fs"
+old = '''  dup lf-input-decl lf-idecl-header ?dup if nip lf-hdr-first lf-more-field then ;'''
+new = '''  dup lf-input-decl lf-idecl-group if exit then dup lf-input-decl lf-idecl-header ?dup if nip lf-hdr-first lf-more-field then ;'''
+test = "$GFORTH tests/core/session-relaxed.fs"
+reason = "a group's members are each their own first, so that a set may hold half a group"

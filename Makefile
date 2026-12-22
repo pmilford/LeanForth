@@ -990,6 +990,7 @@ test-environment:
 	$(RUN) $(GFORTH) tests/core/env-session.fs
 	$(RUN) $(GFORTH) tests/core/session-sets.fs
 	$(RUN) $(GFORTH) tests/core/session-refusals.fs
+	$(RUN) $(GFORTH) tests/core/session-relaxed.fs
 	$(RUN) $(GFORTH) tests/core/session-random.fs
 	$(RUN) python3 tests/core/session_steps.py --check
 	$(RUN) $(GFORTH) tests/core/context-move.fs
