@@ -22,7 +22,7 @@
 \ and stderr-handle are persistent. get-stdout and the other streams hold a Lean
 \ IO.FS.Stream made from them by the hook stream-of-handle (lf-rt-hooks), which a seed's
 \ export of IO.FS.Stream.ofHandle (lean_stream_of_handle) sets. Approximations: is-tty is
-\ always false; lock and unlock do nothing; metadata gives the size, the type file, one
+\ always false; lock and unlock do nothing; metadata gives the size (a folder's as 0), the type file or dir, one
 \ link and time 0 (Gforth has no stat); the monotonic clocks are the wall clock (Gforth's
 \ ntime); getenv's empty value reads as unset. Processes, directories, symbolic links and
 \ the network are stubs that give unsupportedOperation (tag 4, details "not supported by
@@ -244,19 +244,22 @@ lf-rt set-current
 : io-remove-file ( fname -- r ) dup string-text delete-file name-result ;
 : io-rename ( from to -- r ) over string-text rot string-text rename-file name-result ;
 lf-rt-private set-current
-\ IO.FS.SystemTime and Metadata (io.cpp metadata_core): sizes, one link, a file, time 0.
+\ IO.FS.SystemTime and Metadata (io.cpp metadata_core): size, type, one link, time 0.
 : system-time ( sec nsec -- t )
   swap cell-to-int swap 0 1 4 alloc-ctor 8 u32-field! 0 field! ;
-: metadata-of ( size -- m )
-  0 2 17 alloc-ctor 16 u64-field! dup 24 1 ctor-set-uint64 dup 32 1 ctor-set-uint8
+0 constant type-dir  1 constant type-file   \ IO.FS.FileType's dir and file
+: metadata-of ( size type -- m )
+  swap 0 2 17 alloc-ctor 16 u64-field! dup 24 1 ctor-set-uint64 tuck 32 rot ctor-set-uint8
   0 0 system-time swap 0 field! 0 0 system-time swap 1 field! ;
 \ Nanoseconds since 1970: Gforth 1.0's ntime, else (Gforth 0.7.3) utime's microseconds.
 [defined] ntime [if] : now-ns ( -- u ) ntime drop ;
 [else] : now-ns ( -- u ) utime drop 1000 * ; [then]
 lf-rt set-current
+\ A folder first: Gforth opens one as a file too. Its size is given as 0.
 : io-metadata ( fname -- r )
-  dup string-text open-read ?dup if nip swap io-error exit then
-  nip dup file-size drop d>s swap close-fid metadata-of io-result-mk-ok ;
+  dup string-text open-dir 0= if nip close-dir drop 0 type-dir metadata-of io-result-mk-ok exit then
+  drop dup string-text open-read ?dup if nip swap io-error exit then
+  nip dup file-size drop d>s swap close-fid type-file metadata-of io-result-mk-ok ;
 : io-mono-ms-now ( -- x ) now-ns 1000000 / cell-to-nat ;
 : io-mono-nanos-now ( -- x ) now-ns cell-to-nat ;
 \ lean_get_current_time: seconds and nanoseconds since 1970, two Ints, as an IO result.

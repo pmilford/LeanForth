@@ -526,8 +526,8 @@ T{ img-seed loaded -> outcome-ok }T
 : img-ask ( c-addr u xt -- x... ) >r img-name dup r> execute rot dec ;
 : img-none ( c-addr u xt -- flag ) >r img-name dup r> execute swap dec ;
 T{ s" k" img-name dup 0 s" k" img-text= swap dec -> true }T
-T{ s" k" ' compiled-constant img-ask -> 7 box true }T
-T{ s" g" ' compiled-constant img-none s" none" ' compiled-constant img-none -> false false }T
+T{ s" k" ' image-info img-ask dup constant-value swap info-name@ s" k" compare -> 7 box 0 }T
+T{ s" none" ' image-info img-none s" Lean.Name.Img" ' image-info img-none -> 0 0 }T
 T{ s" g" ' compiled-function img-ask -> lean' g true }T
 T{ s" h" ' compiled-function img-ask -> lean' h._boxed true }T
 T{ s" k" ' compiled-function img-none s" none" ' compiled-function img-none -> false false }T

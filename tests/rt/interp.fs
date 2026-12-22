@@ -2,7 +2,8 @@
 \ the image's hooks and Lean's exports (the image's own, src/il/image.fs, has tests/il/image.fs;
 \ the whole import, tests/il/fixtures/Import.lean). Each outcome of lean_eval_const: the sorry
 \ error, the unknown declaration, a nullary constant boxed by each kind of IR type, a struct's
-\ "not implemented yet", a function's closure, and LeanForth's refusal of code it lacks.
+\ "not implemented yet", a function's closure, and LeanForth's refusal of code it lacks; and
+\ of lean_run_init: an ok value kept by its type, an IO error, an exception.
 include ../support/tester.fs
 include ../support/checks.fs
 require ../../src/rt/interp.fs
@@ -13,8 +14,10 @@ lf-rt order+ lf-rt-private order+ lf-rt-hooks order+
 : lean-name ( addr u -- n ) str 0 box swap name-mk-str ;
 : leaf ( -- o ) 0 0 0 alloc-ctor ;
 
-\ ---- The image's hooks before an image sets them: no constant, no function, no names.
-T{ 0 box image-constant 0 box image-function -> false false }T
+\ ---- The hooks before an image sets them: no code, no names.
+: hook-code ( xt -- code ) 0 box 0 box rot catch nip nip ;
+T{ ' code-value hook-code ' code-boxed hook-code -> rt-no-interpreter rt-no-interpreter }T
+T{ 7 ' code-init! hook-code nip -> rt-no-interpreter }T
 : unset-name ( -- code ) 0 box 1 ['] image-name catch nip nip ;
 T{ unset-name -> rt-unlinked }T
 
@@ -37,8 +40,8 @@ variable sorry-answer  variable decl-answer  variable constant-answer  variable 
 : answer ( a-addr -- x ) @ dup inc ;
 :noname ( env n -- opt ) dec dec sorry-answer answer ; is decl-get-sorry-dep
 :noname ( env n -- opt ) dec dec decl-answer answer ; is ir-find-env-decl
-:noname ( n -- v true | false ) drop constant-answer @ ?dup 0<> ; is image-constant
-:noname ( n -- xt true | false ) drop function-answer @ ?dup 0<> ; is image-function
+:noname ( env n -- v ) 2drop constant-answer @ ; is code-value
+:noname ( env n -- xt ) 2drop function-answer @ ; is code-boxed
 \ A Decl.fdecl of n parameters and the IR type t (fields f, xs, type, body, info).
 : params ( n -- a ) mk-empty-array swap 0 ?do 0 box array-push loop ;
 : decl ( n t -- decl ) 0 5 0 alloc-ctor >r s" f" lean-name r@ 0 rot ctor-set swap params r@ 1 rot
@@ -65,9 +68,49 @@ T{ 1 0 0 alloc-ctor 2 const-eval except-text s" not implemented yet" compare -> 
 : two ( a b -- c ) drop ;
 T{ no-sorry 2 7 box decl some decl-answer ! ' two function-answer ! eval dup obj-tag swap
    0 ctor-get dup closure-arity over closure-num-fixed rot closure-fun@ -> 1 2 0 ' two }T
-\ Code the image lacks: refused, the name on standard error.
-.( a "no compiled code" line on stderr is expected) cr
-T{ 0 constant-answer ! 0 7 box decl some decl-answer ! ' eval catch -> rt-no-interpreter }T
-T{ 0 function-answer ! 2 7 box decl some decl-answer ! ' eval catch -> rt-no-interpreter }T
+\ The arguments stay the caller's: each hook got a count of its own.
+: borrowed ( -- n1 n2 n3 ) leaf leaf s" f" lean-name 3dup eval-const dec
+  rc@ rot rc@ rot rc@ rot ;
+T{ borrowed -> 1 1 1 }T
+\ A THROW that is not Lean's exception goes on (the code lacks a word, say).
+:noname ( env n -- xt ) rt-no-interpreter throw ; is code-boxed
+T{ ' eval catch -> rt-no-interpreter }T
+:noname ( env n -- xt ) 2drop function-answer @ ; is code-boxed
+
+\ ---- run-init on stand-ins: the action is a function of the world only, so code-boxed's
+\ word takes one argument; code-init! notes the value it is given.
+variable init-value  variable init-name
+:noname ( s -- e ) option-some ; is mk-io-user-error   \ any object holding the text
+:noname ( v env n -- ) init-name ! drop init-value ! ; is code-init!
+: action! ( xt t -- ) swap function-answer ! 1 swap decl some decl-answer ! ;
+: init ( -- r ) leaf leaf s" d" lean-name s" act" lean-name run-init ;
+: io-text ( r -- c-addr u ) dup io-result-is-ok throw 0 ctor-get 0 ctor-get string-text ;
+: give-leaf ( w -- r ) drop leaf io-result-mk-ok ;
+: give-9 ( w -- r ) drop 9 box io-result-mk-ok ;
+: give-error ( w -- r ) drop s" no luck" str mk-io-user-error io-result-mk-error ;
+T{ ' give-leaf 7 box action! init io-result-is-ok init-value @ rc@ init-name @ 1 ctor-get
+   string-text s" d" compare -> true 0 0 }T
+T{ ' give-9 1 box action! init io-result-take-value init-value @ -> 0 box 9 }T
+T{ ' give-9 7 box action! init io-result-is-ok init-value @ -> true 9 box }T
+T{ 0 init-value ! ' give-error 7 box action! init io-text s" no luck" compare init-value @ -> 0 0 }T
+\ A value of a struct type cannot be kept; an unknown action; both userErrors of the text.
+T{ ' give-9 2 action! init io-text s" not implemented yet" compare -> 0 }T
+T{ 0 box decl-answer ! init io-text s" (interpreter) unknown declaration 'act'" compare -> 0 }T
+\ No sorry check: Lean's run_init has none.
+T{ s" bad" lean-name some sorry-answer ! ' give-leaf 7 box action! init io-result-is-ok -> true }T
+
+\ ---- the texts of cpp 873-875, 920-923 and 966-973, and an exception's text kept
+T{ s" X" lean-name dup init-read-text swap dec
+   s" cannot evaluate `[init]` declaration 'X' in the same module" text= -> true }T
+:noname ( env n -- s ) dec dec s" lp_pkg_X" str ; is get-symbol-stem
+:noname ( s -- s' ) s" ___boxed" push-chars ; is mk-mangled-boxed-name
+: native-text ( -- s ) leaf s" X" lean-name 2dup no-native-text >r dec dec r> ;
+: native-line1 ( -- c-addr u ) s" Could not find native implementation of external declaration 'X' (symbols 'lp_pkg_X___boxed' or 'lp_pkg_X')." ;
+: native-line2 ( -- c-addr u ) s\" \nFor declarations from `Init`, `Std`, or `Lean`, you need to set `supportInterpreter := true` in the relevant `lean_exe` statement in your `lakefile.lean`." ;
+T{ native-text native-line1 str native-line2 push-chars string-text text= -> true }T
+\ raise keeps the last text: one thrown past a caught-text is given back, not leaked.
+: raise-code ( c-addr u -- code ) str ['] raise catch dup if nip then ;
+T{ s" one" raise-code s" two" raise-code caught-text s" two" text= swap -> true rt-exception }T
+T{ -9 ' caught-text catch nip -> -9 }T
 cr .( src/rt/interp.fs: all tests passed) cr
 bye

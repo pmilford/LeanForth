@@ -169,6 +169,9 @@ T{ 0 open-a dup put-fails? swap dec -> true }T
 T{ 1 open-a dup 5 io-prim-handle-read io-result-is-error swap dec -> true }T
 T{ 3 open-a dup dup fid close-fid io-prim-handle-truncate io-result-is-error nip -> true }T   \ the handle is not freed: its file is closed already
 T{ 3 open-a dup 1 io-prim-handle-lock ok-value swap dec -> 0 box }T
+\ A folder's metadata: type dir (0), a file's type file (1).
+: type-of ( c-addr u -- n ) str dup io-metadata ok-value swap dec 32 ctor-get-uint8 ;
+T{ s" tests/rt" type-of s" tests/rt/io.fs" type-of -> 0 1 }T
 \ metadata of a file that is not there.
 T{ s" /nonexistent/m" str dup io-metadata io-result-is-error swap dec -> true }T
 \ The standard streams, made by the stream-of-handle set above; each get-set gives the old one.

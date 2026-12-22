@@ -1,38 +1,53 @@
-\ The exports of Lean 4.35.0's IR interpreter (src/library/ir_interpreter.cpp) that
-\ an import reaches, answered from LeanForth's program image (the seeds' compiled
-\ code, src/il), as Lean's answers them from its executable. LeanForth has no IR
-\ interpreter: where Lean's would run IR that its executable lacks, these refuse
-\ (a THROW of rt-no-interpreter, the name on standard error), never answer
-\ otherwise. Untrusted: they run compiled code; nothing here reads or writes the
-\ kernel's store.
+\ The exports of Lean 4.35.0's IR interpreter (src/library/ir_interpreter.cpp, "cpp" below)
+\ that an import and the elaborator reach. LeanForth has no IR interpreter: a declaration
+\ of the program image (the seeds' compiled code) runs from there, as Lean's from its
+\ executable, and any other is compiled to a Forth word from its IR at its first call
+\ (src/il/program.fs, which sets the hooks code-value, code-boxed and code-init!). Here are
+\ Lean's rules and its exact error texts. Untrusted: this runs compiled code; nothing here
+\ reads or writes the kernel's store.
 \
-\ run-mod-init-core ( sym -- r ) lean_run_mod_init_core (1187-1201; InitAttr.lean's
+\ run-mod-init-core ( sym -- r ) lean_run_mod_init_core (cpp 1187-1201; InitAttr.lean's
 \ runModInitCore, sym borrowed): IO ok true when sym is the C symbol of a module
 \ initialiser the image holds (the loader ran every initialiser of the image before
 \ any run, as Lean's executable runs its own at start-up, so Lean's second call
 \ returns at once), ok false when it holds none of that name: Lean then runs the
-\ module's [init] declarations itself.
+\ module's [init] declarations itself (run-init).
 \ eval-const ( env opts c -- r ) lean_eval_const (1176-1184, with run_boxed 1160-1166
 \ and call_boxed 1068-1098; Environment.lean's evalConstCore, all three borrowed):
 \ Except.error "cannot evaluate code because 'D' uses 'sorry' and/or contains errors"
 \ when getSorryDep names D; Except.error "(interpreter) unknown declaration 'C'" when
 \ the environment holds no IR declaration C (findInterpDecl); else Except.ok of a
-\ nullary declaration's value (the image's constant, boxed by the declaration's IR
-\ type as box_t boxes it: a struct or union type gives Except.error "not implemented
-\ yet"), or of a closure of the image's function (C._boxed when the image has it, as
-\ lookup_symbol prefers the boxed symbol) taking all its parameters. Lean's option
-\ interpreter.prefer_native defaults to true, so its executable's code runs too.
+\ nullary declaration's value (code-value, boxed by the declaration's IR type as box_t
+\ boxes it: a struct or union type gives Except.error "not implemented yet"), or of a
+\ closure of the function (code-boxed) taking all its parameters.
+\ run-init ( env opts decl init -- r ) lean_run_init (1130-1150 and 1202-1206; InitAttr's
+\ runInit, all borrowed): the IO action init run on the world; an ok result's value marked
+\ persistent and kept as decl's (code-init!), an IO error given back as it is, a C++
+\ exception as an IO userError of its text. No sorry check here, as in Lean.
+\ Lean's option interpreter.prefer_native defaults to true (cpp 54-55); false is not
+\ looked at yet: the image's code runs then too.
 \
-\ Hooks: the Lean exports decl-get-sorry-dep and ir-find-env-decl ( env n -- opt ),
-\ both owned, bound from the seed's X records; image-init? ( c-addr u -- n ) (1: the
+\ Exceptions. Lean's interpreter reports an error by a C++ exception, which eval-const and
+\ run-init turn into their results. raise ( s -- ) keeps the String s and THROWs
+\ rt-exception; caught-text ( code -- s ) takes it back, any other THROW passed on. The
+\ texts, each with a name as C++ prints it (unescaped): unknown-text ( n -- s ) (cpp
+\ 873-875), init-read-text ( n -- s ) (920-923), no-native-text ( env n -- s ) (967-973).
+\ They come when the code runs, as in Lean, not when it is compiled.
+\
+\ Hooks: the Lean exports decl-get-sorry-dep, ir-find-env-decl, ir-find-env-decl-boxed
+\ ( env n -- opt ), get-symbol-stem ( env n -- s ), get-export-name-for and
+\ get-regular-init-fn-name-for ( env n -- opt ), mk-mangled-boxed-name ( s -- s ), all
+\ taking their arguments owned, bound from the seed's X records; image-init? ( c-addr u -- n ) (1: the
 \ image holds the initialiser of that C symbol, 0: not, -1: its seed cut it, a P record),
-\ image-name ( n escape -- s ) (Name.toString of the image, n borrowed),
-\ image-constant ( n -- v true | false ) and image-function ( n -- xt true | false )
-\ (n borrowed), the image's answers that src/il's loader sets (src/load/run.fs).
-\ Without an image no symbol is held and nothing is compiled.
+\ image-name ( n escape -- s ) (Name.toString of the image, n borrowed), code-value
+\ ( env n -- v ) (a constant's value, unboxed), code-boxed ( env n -- xt ) (the word that
+\ a closure of the function holds: boxed parameters and result), code-init! ( v env n -- )
+\ (an [init] constant's value, unboxed, kept), all borrowing (src/load/run.fs). Without an
+\ image no symbol is held and code is refused (rt-no-interpreter).
 \
-\ State: the hooks, set once before any run. Requires io.fs, string.fs, ctor.fs and
-\ closure.fs. Example: with no image bound, no module initialiser is found.
+\ State: the hooks, set once before any run, and the text of the exception being thrown,
+\ in the task's context. Requires io.fs, string.fs, ctor.fs and closure.fs.
+\ Example: with no image bound, no module initialiser is found.
 \   s" initialize_Init" mk-string run-mod-init-core   \ IO ok (box 0)
 
 base @ decimal
@@ -40,22 +55,32 @@ require ./io.fs
 require ./string.fs
 require ./ctor.fs
 require ./closure.fs
+require ../lib/context.fs
+require ../lib/bounds.fs
 
 rt-open
 lf-rt set-current
--4313 constant rt-no-interpreter   \ IR that Lean's interpreter would run, not compiled
+-4313 constant rt-no-interpreter   \ no compiled code, and none can be made here
 -4314 constant rt-init-cut   \ a module initialiser that a --reached seed cut
+-4315 constant rt-exception  \ a C++ exception of Lean's interpreter, its text kept
 export-hook decl-get-sorry-dep ( env n -- opt )   \ Lean.IR.getSorryDep's export
 export-hook ir-find-env-decl ( env n -- opt )     \ Lean.IR.findInterpDecl's export
+export-hook ir-find-env-decl-boxed ( env n -- opt )   \ findInterpDeclBoxed's: n._boxed
+export-hook get-symbol-stem ( env n -- s )        \ Lean.getSymbolStem's
+export-hook get-export-name-for ( env n -- opt )  \ Lean.getExportNameFor?'s
+export-hook get-regular-init-fn-name-for ( env n -- opt )   \ getRegularInitFnNameFor?'s
+export-hook mk-mangled-boxed-name ( s -- s' )     \ Lean.mkMangledBoxedName's
 defer image-init? ( c-addr u -- n )
 defer image-name ( n escape -- s )
-defer image-constant ( n -- v true | false )
-defer image-function ( n -- xt true | false )
+defer code-value ( env n -- v )
+defer code-boxed ( env n -- xt )
+defer code-init! ( v env n -- )
 lf-rt-private set-current
-: no-image ( n -- false ) drop false ;
+: no-code ( env n -- ) 2drop rt-no-interpreter throw ;
 :noname ( c-addr u -- n ) 2drop 0 ; is image-init?
 :noname ( n escape -- s ) 2drop rt-unlinked throw ; is image-name
-' no-image is image-constant  ' no-image is image-function
+' no-code is code-value  ' no-code is code-boxed
+:noname ( v env n -- ) rot drop no-code ; is code-init!
 \ A module whose initialisers the seed cut (dump_ir.lean --reached): true would skip its
 \ [init] declarations, false would run them a second time; neither is Lean's answer.
 : cut-init ( c-addr u -- )
@@ -66,50 +91,79 @@ lf-rt-private set-current
   2dup image-init? dup 0< if drop cut-init then nip nip 0> ;
 lf-rt set-current
 : run-mod-init-core ( sym -- r ) string-text init-answer 1 and box io-result-mk-ok ;
+\ ---- Exceptions and their texts
+lf-rt-private set-current
+1 cells context-record: exception   \ the String of the exception thrown, or 0
+lf-rt set-current
+: raise ( s -- ) exception cell-take ?dup if dec then exception ! rt-exception throw ;
+: caught-text ( code -- s ) dup rt-exception <> if throw then drop exception cell-take ;
 lf-rt-private set-current
 \ Lean's C++ prints a name unescaped (name.cpp's operator<<: display_name, escape false).
 : name+ ( s n -- s' ) 0 image-name tuck string-append swap dec ;
+: string+ ( s t -- s' ) tuck string-append swap dec ;
 : sorry-text ( d -- s ) s" cannot evaluate code because '" mk-string swap name+
   s" ' uses 'sorry' and/or contains errors" push-chars ;
-: unknown-text ( c -- s ) s" (interpreter) unknown declaration '" mk-string swap name+
+lf-rt set-current
+: unknown-text ( n -- s ) s" (interpreter) unknown declaration '" mk-string swap name+
   s" '" push-chars ;
-\ The hooks take their arguments owned; env and c stay the caller's.
-: owned2 ( env c -- env c ) over inc dup inc ;
-: sorry-dep ( env c -- opt ) owned2 decl-get-sorry-dep ;
-: env-decl ( env c -- opt ) owned2 ir-find-env-decl ;
-\ Refused: code that Lean's IR interpreter would run, which the image lacks.
-: no-code ( c -- ) s" leanforth: no compiled code in the image for " err-type
-  0 image-name dup string-text err-type dec
-  s\" ; LeanForth has no IR interpreter (lean_eval_const)\n" err-type
-  rt-no-interpreter throw ;
+: init-read-text ( n -- s ) s" cannot evaluate `[init]` declaration '" mk-string swap name+
+  s" ' in the same module" push-chars ;
+lf-rt-private set-current
+\ The hooks take their arguments owned; env and n stay the caller's.
+: owned2 ( env n -- env n ) over inc dup inc ;
+lf-rt set-current
+: no-native-text ( env n -- s )
+  s" Could not find native implementation of external declaration '" mk-string over name+
+  -rot owned2 get-symbol-stem dup dup inc mk-mangled-boxed-name
+  rot s" ' (symbols '" push-chars swap string+ s" ' or '" push-chars swap string+
+  s\" ').\nFor declarations from `Init`, `Std`, or `Lean`, you need to set " push-chars
+  s" `supportInterpreter := true` in the relevant `lean_exe` statement in your " push-chars
+  s" `lakefile.lean`." push-chars ;
+lf-rt-private set-current
+: sorry-dep ( env n -- opt ) owned2 decl-get-sorry-dep ;
+\ n's IR declaration, counted, or Lean's exception (cpp 872-878).
+: need-decl ( env n -- decl )
+  tuck owned2 ir-find-env-decl dup scalar? if drop unknown-text raise then
+  nip dup 0 ctor-get dup inc swap dec ;
 \ box_t by the IRType's constructor index: float uint8 uint16 uint32 uint64 usize erased
 \ object tobject float32 struct union tagged void.
 : box-none ( v -- v ) ;
 create type-boxes
   ' box-float , ' box , ' box , ' box-uint32 , ' box-uint64 , ' box-usize ,
   ' box-none , ' box-none , ' box-none , ' box-float32 , 0 , 0 , ' box-none , ' box-none ,
+create type-unboxes   \ and unbox_t
+  ' unbox-float , ' unbox , ' unbox , ' unbox-uint32 , ' unbox-uint64 , ' unbox-usize ,
+  ' box-none , ' box-none , ' box-none , ' unbox-float32 , 0 , 0 , ' box-none , ' box-none ,
 \ An IRType's index; a struct or union (an object, ctor 10 or 11) gives -1.
 : type-index ( t -- i ) dup 1 and if 1 rshift else drop -1 then ;
-: type-box ( t -- xt | 0 ) type-index dup 0< if drop 0 exit then cells type-boxes + @ ;
+\ The word of type t in a table of the two; a struct's or union's has none (box_t's throw).
+: type-word ( t table -- xt )
+  swap type-index dup 0< if drop 0 else cells + @ then
+  ?dup 0= if s" not implemented yet" mk-string raise then ;
 : object-type? ( i -- flag ) dup 6 9 within swap 12 14 within or ;
-: value-of ( c -- v ) dup image-constant if nip exit then no-code ;
-\ A nullary declaration's value, boxed by its type t (an object's count raised, as
-\ call_boxed does): Except.ok, or the error of box_t's struct and union.
-: constant-of ( c t -- r )
-  dup type-box ?dup 0= if 2drop s" not implemented yet" mk-string except-error exit then
-  >r type-index object-type? swap value-of r> execute swap if dup inc then except-ok ;
-: closure-of ( c arity -- r ) >r dup image-function 0= if no-code then nip
-  r> 0 alloc-closure except-ok ;
+: decl-type ( decl -- t ) 2 ctor-get ;
 : decl-arity ( decl -- n ) 1 ctor-get array-size ;
-: run-decl ( c decl -- r )
-  dup decl-arity ?dup if nip closure-of exit then 2 ctor-get constant-of ;
-\ Option's none is box 0, a scalar; some is an object.
-: decl-run ( c opt -- r ) dup scalar? if drop unknown-text except-error exit then
-  dup 0 ctor-get rot swap run-decl swap dec ;
-: sorry-error ( opt -- r ) dup 0 ctor-get sorry-text swap dec except-error ;
+\ A nullary declaration's value, boxed by its type (an object's count raised, as
+\ call_boxed does).
+: constant-of ( env n decl -- x ) decl-type dup >r type-boxes type-word >r code-value
+  r> execute r> type-index object-type? if dup inc then ;
+: closure-of ( env n arity -- x ) >r code-boxed r> 0 alloc-closure ;
+\ call_boxed with no argument: a constant's value or a function's closure, owned.
+: call-boxed ( env n -- x ) 2dup need-decl dup >r decl-arity ?dup
+  if closure-of else r@ constant-of then r> dec ;
+: sorry-check ( env n -- )
+  sorry-dep dup scalar? if drop exit then dup 0 ctor-get sorry-text swap dec raise ;
+: run-boxed ( env n -- x ) 2dup sorry-check call-boxed ;
+\ run_init's end for an ok result: its value persistent, kept as n's by its type.
+: init! ( v env n -- ) {: v env n :} v scalar? 0= if v mark-persistent then
+  env n need-decl v over decl-type type-unboxes type-word execute env n code-init! dec ;
+: init-run ( env n init -- r ) 2 pick swap call-boxed 1 swap apply-1
+  dup io-result-is-ok 0= if nip nip exit then io-result-take-value -rot init! io-ok-unit ;
 lf-rt set-current
-: eval-const ( env opts c -- r ) nip 2dup sorry-dep dup scalar? 0=
-  if nip nip sorry-error exit then drop tuck env-decl decl-run ;
+: eval-const ( env opts c -- r ) nip ['] run-boxed catch ?dup
+  if nip nip caught-text except-error else except-ok then ;
+: run-init ( env opts n init -- r ) rot drop ['] init-run catch ?dup
+  if >r 2drop drop r> caught-text mk-io-user-error io-result-mk-error then ;
 lf-rt-private set-current
 rt-close
 base !
