@@ -238,6 +238,21 @@ T{ ends s" t" verdict s" t" s" two constants named 'hidA', in P and Q" why? s" f
   s" e" type0 s" hidD" cst 1 def adds  fine adds ;
 left-out
 T{ ends s" e" verdict s" e" axioms# recheck-hidden# mp-modules -> outcome-ok 0 0 1 2 }T
+\ The module's memory is let go after the session that holds its constants, never before: by
+\ recheck-free, and by the check itself when pass 1 had read the module (the body that the
+\ file sees of v names A, which is in Plain alone).
+lf-rt-private order+
+: spoil-read ( -- )
+  mp mp-regions @ hd dup region-buffer swap region-size@ heap-spoil ;
+previous
+: by-plain-A ( -- )
+  s" v" type0 s" A" cst 1 def ci {: v :}
+  world{ P v ref 1 md-part  s" Plain" nm import-of 1 exprs v ref 1 exprs 1 md-of module+
+  s" e" type0 s" v" cst 1 def adds-seeing ;
+left-out
+T{ ends spoil-read recheck-free ks-close heap-spoiled -> outcome-ok 0 }T
+by-plain-A
+T{ mp-modules spoil-read ends heap-spoiled s" e" verdict -> 2 outcome-ok 0 0 }T
 left-out  missing on
 T{ ends s" e" verdict s" e" s" no such module" why? s" fine" verdict -> outcome-ok 4 true 0 }T
 

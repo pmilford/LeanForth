@@ -185,3 +185,14 @@ two faults of my own: `meant` freed when pass 2 begins (caught) and G2 (not caug
 
 **Not checked:** a switch inside a tactic or in an import's `initialize` (by reading); the new cases of `modules.txt` and the new planted faults (read, not run);
 `tests/author`; gforth 0.7.3; `bin/leanforth` itself; other Mathlib files; no suite, tier or coverage run.
+
+## After the re-check: the modules' memory was let go before the session (2026-12-22)
+
+Found by the implementer of slice S2, by reading. It was real, on two paths, shown with freed memory that is overwritten:
+
+- `recheck` let go of the modules that pass 1 had read, and only then closed pass 1's session, which counts down its constants as it
+  closes: one cell of the freed memory was written. It needs a module that Lean left out and a body the file sees that names a constant of it.
+- `recheck-free` did the same with pass 2's session (when a context is freed; `elab` ends its process before that).
+
+The session is now closed first, then the modules go. Two tests in `tests/bridge/recheck.fs` (`heap-spoil`, `tests/support/heap-watch.fs`) fail
+on the old order, with a planted fault each. This fix is not reviewed yet.
