@@ -1,8 +1,9 @@
 \ Whether the constants a file made are those Lean stored for its module (--compare of
 \ docs/user/ELAB.md): the constants of the file's final environment beside those of a
 \ module file, its private part where it has one, by name. Untrusted, and no verdict: it
-\ says that two sets of constants are equal, never that one is right. What a later module
-\ that imports the file would find is then what LeanForth made.
+\ says that two sets of constants are equal, never that one is right. Constants only: a
+\ module file also stores the entries of environment extensions (instances, simp lemmas,
+\ notations, attributes), which a later module reads too and which are not compared.
 \
 \ Two constants of one name are equal when all that a ConstantInfo holds is: the kind,
 \ universe parameters, type, value, "all" list, numbers, constructors, a recursor's rules
