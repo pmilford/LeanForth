@@ -55,7 +55,7 @@ RUNNER = ROOT / "tests/lib/bigint-cases.fs"
 LIBRARY = ROOT / "src/lib/bigint.fs"
 # The files the library requires, directly or through bignum.fs.
 REQUIRED = ["bigint.fs", "bignum.fs", "bits.fs", "bounds.fs", "decimal.fs", "outcome.fs",
-            "portability.fs", "module.fs", "ucell.fs"]
+            "portability.fs", "module.fs", "ucell.fs", "blocks.fs", "bytes.fs", "store.fs"]
 PUBLIC = {"bigint-valid?", "bigint-sign", "bigint-magnitude", "bigint-compare", "bigint+",
           "bigint-", "bigint*", "bigint-negate", "bigint-ediv", "bigint-emod", "bigint-bmod",
           "bigint-tdiv", "bigint-tmod",
