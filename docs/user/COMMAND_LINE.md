@@ -430,6 +430,7 @@ wrong word builds a different term, which the checker checks as it is.
 | --- | --- |
 | `check [--env EXPORT \| --snapshot FILE] [--no-manifest] [--fuel N] [--resources] [--checked] [--strict-axioms] [--any-lean-version] [--jobs N] [--progress[=SECONDS]] [--memory-per-check MB] [--elab-data DATA [--simp-hide NAMES]] [--elab-fuel N] [--steps FILE\|-] FILE.lf` | Check a [LeanForth text](#checking-leanforth-text): its declarations built by LeanForth's words and checked as an export's, against the library export EXPORT (its manifest checked unless `--no-manifest`) or a snapshot FILE when one is given; a text that stops with an error is not checked; DATA, the library's [elaboration data](../programming/ELABORATION_DATA.md), is checked against the library first, and refused data stops the run; NAMES, a file of declaration names one a line (`Nat.zero_xor`; a private name's number part as digits), are left out of `simp`'s default set, as if the library ended before a theorem that came before them (the converter's yardstick, [CONVERT.md](CONVERT.md#measured)); a name the data lacks, an empty line or a file that cannot be read stops the run (exit 4), only with `--elab-data` |
 | `check [--no-manifest] [--fuel N] [--resources] [--json] [--checked] [--strict-axioms] [--any-lean-version] [--jobs N] [--progress[=SECONDS]] [--memory-per-check MB] [--save-snapshot FILE] EXPORT` | Check every declaration of a Lean export of any size, in file order; with `--resources`, also print the [resource report](#the-resource-report); with `--json`, print [one JSON report](#json-output) instead of text; with `--jobs N`, check with [N workers at once](#parallel-checking---jobs) (default 4); with `--memory-per-check MB`, give each check [at most MB megabytes of scratch](#memory-per-check---memory-per-check); with `--progress`, write [a status line](#progress-and-partial-results---progress) to standard error every minute; with `--save-snapshot FILE`, also write the checked environment to FILE ([snapshots](#snapshots---save-snapshot-and---snapshot)) |
+| `check --olean MODULE --lean-path DIR [--jobs N] [--json] [--resources] [--save-snapshot FILE] [...]` | Check the constants of Lean's module files: MODULE's and its imports', from DIR, written as an export's records, unsafe and partial constants left out and counted ([module files](#leans-module-files---olean)) |
 | `check --snapshot FILE [--snapshot LAYER ...] [--fuel N] [--resources] [--json] [--checked] [--strict-axioms] [--any-lean-version] [--no-manifest] [--jobs N] [--save-snapshot LAYER] [--snapshot-stale-ok] [EXPORT]` | Report the verdicts a [snapshot](#snapshots---save-snapshot-and---snapshot) and its layers hold, each labelled as taken from it and not re-checked (of one of the two previous verdict versions, [carrying](#older-snapshots-two-verdict-versions-back) what this build's changes cannot reach and checking the rest); with EXPORT, check it against them, taking what they vouch for and checking the rest, and with `--save-snapshot`, write what was checked as a layer; without EXPORT, `--save-snapshot NEW` writes the snapshot again with this build's versions (an upgrade): for development and research only |
 | `check [--no-manifest] [--fuel N] [--checked] [--strict-axioms] --record RECORD EXPORT` | Check a small export (read straight into the checker's stores) and also write its [run record](#run-records-and-replay) |
 | `replay [--no-manifest] [--fuel N] [--checked] EXPORT RECORD` | Check the export again and compare the new run record with RECORD; print the replay report |
@@ -913,6 +914,55 @@ declarations that used the most fuel all ran out of it. Half the declarations' f
 failed inside inference, which gives its counter up, so neither the
 total nor the list counts them ([fuel](#the-resource-report)); a later
 step of plan task 6.5.2 can keep it, with a change to the checker.
+
+### Lean's module files (`--olean`)
+
+`check --olean MODULE --lean-path DIR` checks the constants of Lean's own module files
+(`.olean`) with no export: it reads MODULE's files from DIR (`lean --print-prefix` followed
+by `/lib/lean` for pinned Lean's), and those of every module it imports, writes each
+constant as the record `lean4export` writes for it, and checks the records as it checks an
+export. The other options of `check` go with it (`--jobs`, `--json`, `--resources`,
+`--save-snapshot`, `--fuel`, `--strict-axioms`); an EXPORT, `--snapshot` and `--record` do
+not, and `--lean-path` goes only with `--olean` (status 4, said so).
+
+```text
+$ bin/leanforth check --olean Init.Prelude --lean-path "$(lean --print-prefix)/lib/lean" \
+    --save-snapshot prelude.lfsn
+module files: 1 modules from .../lib/lean: 2340 constants, 2287 written for the kernel, 0 theorems in two modules (the later checked, the earlier's proof not)
+note: export made by Lean 4.35.0 (githash none), written by leanforth 0.1.0-dev; verdicts are Lean 4.35.0's
+...
+2287 declarations: 2287 accepted
+accepted: 2287; axioms: Classical.choice, Quot.sound (allowlisted); 1 NOT PROVED
+snapshot: written to prelude.lfsn
+left out: 53 unsafe or partial constants, not checked: 32 partial definitions, 11 unsafe definitions, 2 unsafe opaque constants, 8 unsafe axioms, 0 unsafe of the other kinds
+```
+
+- **Not every constant is checked.** Unsafe constants (of any kind, the `lc` axioms of the
+  compiler among them) and partial definitions are left out, counted and named by kind in
+  the last line; the summary counts only what was written. For `Init`: 65,371 of its
+  65,972 constants, 601 left out (522 partial definitions, 62 unsafe definitions, 9 unsafe
+  opaque constants, 8 unsafe axioms). Lean's own kernel checks the partial ones too.
+- **A theorem in two modules** (Init has 128, such as `dite.congr_simp`) is kept once, the
+  later, when the two have equal types, universe parameters and `all` lists, as Lean's
+  import keeps it. The later one is checked; the earlier one's proof is not, and the first
+  line counts these theorems and says so. Any other two constants of one name are refused
+  (status 2).
+- **The snapshot's identity is the files read**: a text of pinned Lean's githash and each
+  file's path, size and SHA-256 (a module has up to three files, `.olean`, `.olean.server`
+  and `.olean.private`; the constants come from the last). The run is refused when one of
+  them cannot be hashed. Its records were written by LeanForth (githash "none"), so it is
+  read back with `--any-lean-version`:
+  `bin/leanforth check --snapshot prelude.lfsn --any-lean-version`.
+- **Refusals**: a missing file (`error: module files: object file 'DIR/No/Such.olean' of
+  module No.Such does not exist`), a file the region reader refuses, an ill-formed name, an
+  import cycle, a safe constant that uses an unsafe or partial one, or a malformed or
+  inconsistent constant stop the run before anything is checked (status 4; 2 for something
+  not supported, 3 when memory runs out). The reason is always printed, with the constant's
+  name when there is one; when the reader of the records refused one, its own error follows
+  on a second line. `--json` prints the reason on standard error, and the report, its `run`
+  `not-run`.
+- With `--json`, the two lines of its own (`module files:` and `left out:`) go to standard
+  error. Time and memory for Init: [MODULE_FILES.md](../development/MODULE_FILES.md#constants-written-for-the-kernel).
 
 ### Parallel checking (`--jobs`)
 

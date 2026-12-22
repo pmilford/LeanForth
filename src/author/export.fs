@@ -54,9 +54,9 @@
 \ neither written nor refused, and no heap for the marks is full. When
 \ the declarations reach every node, the records are lf-author-export's,
 \ byte for byte (tests/front/handover.fs). The first outcome that is
-\ not ok stops the writing and is returned: the sink's; the JSON writer's (full
-\ for a line longer than lrw-line-capacity, invalid for a name that is not
-\ UTF-8); full for no heap for the numbering tables; unsupported for a node
+\ not ok stops the writing and is returned: the sink's; the JSON writer's (invalid
+\ for a name that is not UTF-8); full for no heap for a line or for the
+\ numbering tables; unsupported for a node
 \ no record holds (none the words build). Example, with a sink that types:
 \   : show ( c-addr u -- outcome ) type cr outcome-ok ;
 \   lf-author-begin s" theorem t Prop explicit: p p := p end t" lf-author-text drop

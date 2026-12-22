@@ -106,7 +106,7 @@ macro: ctor-set-uint64 ( o offset u -- ) -rot ?ck 8 ?ck ck-scalar /ctor + + ! ;m
 : take-field ( o i -- x ) over swap ctor-get dup inc swap dec ;
 \ An Option's value, counted, the Option given back; 0 for none (no object is 0).
 : option-take ( opt -- x | 0 ) dup scalar? if drop 0 exit then 0 take-field ;
-\ Lean's Except: error (tag 0) and ok (tag 1), each holding x.
+\ Lean's Except: error (tag 0) and ok (tag 1) of x (consumed).
 : except-error ( x -- r ) 0 ctor-1 ;
 : except-ok ( x -- r ) 1 ctor-1 ;
 

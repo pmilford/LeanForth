@@ -18,7 +18,7 @@ flags. Never trade away validation, bounds, rollback or a trust boundary for
 brevity.
 Reuse first (owner, 2026-11-13; FORTH_REVIEWER.md step 3a, mandatory in every
 review whatever its size): look beyond the diff. For every new or changed
-general-purpose word, search the library words (docs/development/FORTH_LIBRARY.md,
+general-purpose word, search with grep the library words (docs/development/LIBRARY_WORDS.md, docs/development/FORTH_LIBRARY.md,
 the generated word index) and grep all of src/ by name and by shape; run
 scripts/check-duplicates.py and scripts/check-lib-callers.py when they exist;
 compare branches in flight when named. A re-implementation of an existing word,

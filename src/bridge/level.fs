@@ -66,10 +66,10 @@ lf-bridge set-current
 : name< ( n1 n2 -- flag ) name<=> 0< ;
 
 \ ---- equality
+: level-id ( l -- n ) 0 ctor-get ;   \ a param's or an mvar's name
 lf-bridge-private set-current
 : depths= ( a b -- flag ) level-depth swap level-depth = ;
 : zero= ( a b -- flag ) 2drop true ;
-: level-id ( l -- n ) 0 ctor-get ;   \ a param's or an mvar's name
 : id= ( a b -- flag ) ['] level-id 2each name= ;
 6 ' zero= xt-table: eq-by-kind
 lf-bridge set-current

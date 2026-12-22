@@ -26,7 +26,7 @@ for need in "$init" "$arena"; do
 done
 out=${ENGINE_GATE_OUT:-$root/.claude/work/engine-gate}
 mkdir -p "$out" || exit 4
-ulimit -u 500
+ulimit -u 1200
 unset GFORTH
 
 # run ENGINE-OPTION NAME FILE [CHECK-OPTION]...: verdicts and exit code

@@ -64,7 +64,7 @@ compiler and runtime correctness.
   exit on mismatch before comparing them.
 - **Documentation links.** `make check-docs` fails on broken links.
 - **Gforth that could not start** (2026-11-18, after one unexplained exit
-  5 under coverage). Under `ulimit -u 500` the limit counts every thread
+  5 under coverage). Under `ulimit -u 1200` the limit counts every thread
   of the user, other agents' job pools included; bash retries a refused
   fork for about 15 seconds, then ends with status 254, which a caller
   read as a Gforth failure. `scripts/gforth-strict.sh` and `bin/leanforth`
@@ -138,7 +138,7 @@ to start one `bin/leanforth` or Gforth process for each `.lf` file, wrong proof
 or case, one after another. They now build the list of their independent
 commands and run them through `tests/support/parallel_runs.py` (`run_all`):
 at most `LEANFORTH_TEST_JOBS` at once (default `min(4, cores)`, because each case
-may start several processes and CI runs under `ulimit -u 500`), the results read
+may start several processes and CI runs under `ulimit -u 1200`), the results read
 back in the order of the list, so every message, golden comparison and failure
 report is the serial run's, and the first failure in order is the one
 reported. `LEANFORTH_TEST_JOBS=1` runs the cases one at a time in a plain loop,
@@ -802,7 +802,7 @@ without the cache (about 35 minutes even for a documentation change). Gforth
 0.7.3 runs at no push (owner, 2026-11-17). `JOBS` (owner, 2026-11-17): `JOBS=N`
 in the environment wins; else 2 when `.claude/work/CPU_MODE` says `day`; else
 5 when at most two heavy processes (Gforth, Lean, leanexport) of other runs
-are going, 2 when more; always under `ulimit -u 500`. A dry run gives each
+are going, 2 when more; always under `ulimit -u 1200`. A dry run gives each
 suite that would run an estimate: the target time of what it would run, from
 the newest push's timing log (a unit test's time divided by the three suites
 it ran in there), and that divided by `JOBS`, a lower bound of the wall time.
@@ -1437,7 +1437,7 @@ copied N times, each with its own `LF_TEST_SCRATCH` and `TMPDIR` folders). The c
 and the results are printed in the listed order, so the output and the exit status are those of a
 serial run. The default is `$LEANFORTH_TEST_JOBS`, else the smaller of 4 and the cores, as
 `tests/support/parallel_runs.py`; `make mutants` passes `JOBS` capped at 4 (`MUTANT_JOBS=N`
-overrides), because of `ulimit -u 500`. A fault's test must not write a fixed file outside its
+overrides), because of `ulimit -u 1200`. A fault's test must not write a fixed file outside its
 copy, or two runs at once could meet. Measured on 2026-11-20, 40 faults of mixed kinds (every
 79th of the list), `--jobs 1`: 254 s; `--jobs 4`: 202 s, the same verdicts (about 80 s of both is the copy and the controls, and one fault that times out takes 120 s on its own; the other 39 took 54 s in all).
 

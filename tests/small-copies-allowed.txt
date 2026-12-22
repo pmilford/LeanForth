@@ -111,4 +111,25 @@ src/bridge/expr.fs:name-last  a field of Lean's Name (the last part: a String or
 src/bridge/expr.fs:name-pre  a field of Lean's Name (its prefix), not a List's head or another record's first field
 src/rt/ctor.fs:except-error  Lean's Except.error (constructor 0 of one field, moved from bridge/kexc.fs and rt/interp.fs), not an IO result: io-result-mk-ok's layout by coincidence of the two types
 src/rt/ctor.fs:except-ok  Lean's Except.ok (constructor 1 of one field), not an Option or an IO result: option-some's and io-result-mk-error's layout by coincidence of the types
+src/bridge/decl.fs:cinfo-val  a field of Lean's ConstantInfo's Val (each constructor's one object field), read as a module file holds it (slice 6d), each field its own named reader
+src/bridge/decl.fs:ctorv-cidx  a field of Lean's ConstructorVal, read as a module file holds it (slice 6d), each field its own named reader
+src/bridge/decl.fs:ctorv-fields#  a field of Lean's ConstructorVal, read as a module file holds it (slice 6d), each field its own named reader
+src/bridge/decl.fs:ctorv-induct  a field of Lean's ConstructorVal, read as a module file holds it (slice 6d), each field its own named reader
+src/bridge/decl.fs:ctorv-params#  a field of Lean's ConstructorVal, read as a module file holds it (slice 6d), each field its own named reader
+src/bridge/decl.fs:ind-all  a field of Lean's InductiveVal, read as a module file holds it (slice 6d), each field its own named reader
+src/bridge/decl.fs:ind-ctors  a field of Lean's InductiveVal, read as a module file holds it (slice 6d), each field its own named reader
+src/bridge/decl.fs:ind-indices#  a field of Lean's InductiveVal, read as a module file holds it (slice 6d), each field its own named reader
+src/bridge/decl.fs:ind-nested#  a field of Lean's InductiveVal, read as a module file holds it (slice 6d), each field its own named reader
+src/bridge/decl.fs:ind-params#  a field of Lean's InductiveVal, read as a module file holds it (slice 6d), each field its own named reader
+src/bridge/decl.fs:recv-all  a field of Lean's RecursorVal, read as a module file holds it (slice 6d), each field its own named reader
+src/bridge/decl.fs:recv-indices#  a field of Lean's RecursorVal, read as a module file holds it (slice 6d), each field its own named reader
+src/bridge/decl.fs:recv-minors#  a field of Lean's RecursorVal, read as a module file holds it (slice 6d), each field its own named reader
+src/bridge/decl.fs:recv-motives#  a field of Lean's RecursorVal, read as a module file holds it (slice 6d), each field its own named reader
+src/bridge/decl.fs:recv-params#  a field of Lean's RecursorVal, read as a module file holds it (slice 6d), each field its own named reader
+src/bridge/decl.fs:rule-ctor  a field of Lean's RecursorRule, read as a module file holds it (slice 6d), each field its own named reader
+src/bridge/decl.fs:rule-fields#  a field of Lean's RecursorRule, read as a module file holds it (slice 6d), each field its own named reader
+src/bridge/decl.fs:rule-rhs  a field of Lean's RecursorRule, read as a module file holds it (slice 6d), each field its own named reader
+src/bridge/module-export.fs:md-constants  a field of Lean's ModuleData, read as a module file holds it (slice 6d), each field its own named reader
+src/bridge/module-export.fs:md-imports  a field of Lean's ModuleData, read as a module file holds it (slice 6d), each field its own named reader
+src/bridge/module-export.fs:md-names  a field of Lean's ModuleData, read as a module file holds it (slice 6d), each field its own named reader
 src/rt/interp.fs:decl-type  the result type of a Lean.IR.Decl (its field 2), not a kernel declaration's type or an expression's part: a coincidence of field numbers

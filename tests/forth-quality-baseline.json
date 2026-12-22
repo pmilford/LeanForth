@@ -127,6 +127,14 @@
   "shuffles": 0,
   "words": 12
  },
+ "src/bridge/decl.fs": {
+  "globals": 1,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 2,
+  "shuffles": 0,
+  "words": 58
+ },
  "src/bridge/eq.fs": {
   "globals": 2,
   "long lines": 0,
@@ -136,12 +144,12 @@
   "words": 40
  },
  "src/bridge/expr.fs": {
-  "globals": 18,
+  "globals": 20,
   "long lines": 0,
   "long words": 0,
   "rstack": 2,
   "shuffles": 1,
-  "words": 66
+  "words": 91
  },
  "src/bridge/level.fs": {
   "globals": 1,
@@ -158,6 +166,14 @@
   "rstack": 13,
   "shuffles": 4,
   "words": 29
+ },
+ "src/bridge/module-export.fs": {
+  "globals": 1,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 20,
+  "shuffles": 13,
+  "words": 149
  },
  "src/bridge/mvars.fs": {
   "globals": 5,

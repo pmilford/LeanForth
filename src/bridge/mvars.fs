@@ -290,9 +290,8 @@ defer resolvable? ( e m -- flag )
   i fvars fid@ m old-pair  i a arg@ m new-entry  i fvars fid@ m subst!  array-push ;
 : bind-fvars ( a fvars m -- saved ) {: a fvars m :}
   0 box mk-empty-array-with-capacity  fvars array-size 0 ?do i a fvars m bind1 loop ;
-: unbind ( saved m -- ) {: saved m :}
-  saved array-size 0 ?do saved i array-get-core dup tl dup inc swap hd m subst! loop
-  saved dec ;
+: unbind1 ( m pair -- m ) dup tl dup inc swap hd 2 pick subst! ;
+: unbind ( saved m -- ) over ['] unbind1 array-each drop dec ;
 : leave-scope ( m -- ) {: m :}
   m mv-scope dup scope-pop scope-level m mv-rscope @ min m mv-rscope ! ;
 : pending-value ( d m -- e )

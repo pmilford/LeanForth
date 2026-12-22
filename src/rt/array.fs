@@ -82,6 +82,10 @@ lf-rt set-current
 \ Reads: borrowed (get-core) and counted up (uget, fget, get).
 macro: array-get-core ( a i -- x ) cells swap array-cptr + @ ;macro
 macro: array-uget ( a i -- x ) cells swap array-cptr + @ dup inc ;macro
+\ xt ( i*x elem -- j*x ) on each element of a, borrowed, in order (ctor.fs's list-each for
+\ an Array); a is borrowed too, and must not be changed by xt.
+: array-each ( i*x a xt -- j*x ) {: a xt :}
+  a array-size 0 ?do a i array-get-core xt execute loop ;
 macro: array-fget ( a i -- x ) unbox cells swap array-cptr + @ dup inc ;macro
 : array-get ( def a i -- x )
   in-array? if array-fget nip exit then 2drop dup inc index-panic ;
