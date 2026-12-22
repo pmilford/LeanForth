@@ -803,17 +803,24 @@ independent review of the exact change (the gate of `AGENTS.md`).
 **What changes.**
 
 - **E1 (storage).** The input may be a *session*: a sealed base (Init's snapshot, or any staged and
-  sealed export) and one open tier of names, levels and expressions over it (import/stage.fs's
+  sealed export) and one open tier of names, levels and expressions over it (import/stage-session.fs's
   `stage-session`), as Lean's `SMap` keeps `map₁` (imported) and `map₂` (local)
   (`src/Lean/Data/SMap.lean:36-41`). A step adds one declaration, or one inductive block whole (Lean's
   `addDecl` of a block, `src/kernel/environment.cpp:225-269`), above the input's marks
-  (core/input.fs's `lf-input-open`, `lf-input-step`, `lf-input-unstep`); a LIFO mark on the session
+  (core/input-session.fs's `lf-input-open`, `lf-input-step`, `lf-input-unstep`); a LIFO mark on the session
   tier moves up at each step, and each check's scratch above it is rolled back after the check, as
   every check's scratch is now. Records below the mark never change. The input's fingerprint is chained:
-  the old one mixed with the step's records, so two contexts that took the same steps from the same base
-  have the same one.
-- **E3 (snapshots).** The environment grows by the step's slots (`lf-env-grow`): a new block, the
-  record copied, made current in one cell, the old freed; identity, slots and pools kept, the input's
+  the old one mixed with all the step added: its stores' records, its names, the expressions read in place
+  and the literals' limbs and bytes. (Until 2026-12-21 the names, expressions and literals were left out
+  by mistake: `def c` and `def e` of one body gave one fingerprint. Within one run only, as before: it
+  mixes an address and the stores' generations.)
+- **No address in a context.** The session's record is a heap block of its own (`kss`,
+  kernel/env-session.fs), and the name view keeps a session tier's address or 0, never its own scratch
+  tier's: a module loaded later that declares a context member moves the main context (lib/context.fs).
+  tests/core/context-move.fs scans the context for such addresses.
+- **E3 (snapshots).** The environment grows by the step's slots (`lf-env-grow`), in its
+  block while that has room, else in a new block with room for a quarter more, the record copied, made
+  current in one cell, the old freed; identity, slots and pools kept, the input's
   new fingerprint bound. A check may carry a *visible set* (`/lf-vset`, `lf-env-begin-in`): every base
   slot and a bit for each session slot; a slot outside it is no read (`lf-env-readable`) and no match of
   a name query (`lf-env-passes?`, `lf-env-match?`). The set 0 is every slot: every run outside a session
@@ -847,6 +854,11 @@ with no fuel limit (`addDeclCore 0 0`), here every check has the run's fuel.
 - M3, time per add over a 6-declaration base: 146, 140 and 149 µs per add at 10, 100 and 1,000 session
   declarations (flat); memory about 1.3-1.7 kB per kept slot (peak RSS 22.5, 23.8, 25.5 MB at 0, 1,000,
   2,000 adds).
+- M2 and M3 over Init (2026-12-21, gforth-fast, the 78,995 declarations of an Init snapshot, other work on
+  the machine): a check's scratch rolled back in 6.7 µs, after 1,000 adds 6.3 µs; a step staged, fed and
+  given back in 0.25 ms, after 1,000 adds 0.19 ms; an add 0.52 ms (11th to 100th) and 0.36 ms (101st to
+  1,000th), the first ten 5.1 ms each on average, one of them moving the environment's 78,995 slots to a
+  block with room to spare (copying at every step had cost 19-29 ms an add); peak memory 664 MB.
 - M4, a set of every session slot: 0.69 ms for 100, 7.2 ms for 1,000 (linear in the set's slots times
   their lookups).
 

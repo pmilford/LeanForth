@@ -970,7 +970,10 @@ the elements must be ordered so that the test holds for a prefix.
 *Scaling*: bit words constant time; `lower-bound` ⌊log2 (hi − lo)⌋ + 1
 tests, no memory, the test, lo, hi and k on the return stack. *Speed*
 (`gforth-fast`, as above): `bit-on` plus `bit@` 9 ns; `lower-bound` over
-32 cells 34 ns, over 100,000 cells 101 ns. *Callers*: `htab.fs` (its
+32 cells 34 ns, over 100,000 cells 101 ns. `bit-off` clears
+a bit (one read, one write, as `bit-on`); its caller is the session feed
+(`import/feed-session.fs`), which clears a refused step's bits, one for
+each expression of the step. *Callers*: `htab.fs` (its
 largest table, its presizing), `cons.fs`, `terms.fs` (presizing the term
 table from the stage's counts), `check-run.fs` (the expression table's
 size from the file's), the axiom rows of `environment.fs` (a bit per

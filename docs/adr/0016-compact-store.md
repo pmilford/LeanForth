@@ -1472,7 +1472,7 @@ Approval status: proposed (approved to build 2026-12-19, [OWNER_DECISIONS.md](..
 C3 keeps two tiers: a sealed input tier and a scratch tier emptied after each check. A session
 (ADR 0012 Amendment 3) adds one case: the input is a sealed base tier and one *open* session tier over
 it (`tier-extend`), which takes the scratch tier's place for the name view (core/names.fs's
-`lf-nview-tier`: the scratch, or the session tier) and is the term view's second source
+`lf-nview-session`: a session tier, or 0 for the context's own scratch, never its address) and is the term view's second source
 (core/terms.fs: input node 2u+1 below 2|B| reads the base, above it the session tier). A check's scratch
 names go above the session tier's mark and are rolled back after the check (core/input.fs's
 `lf-input-rollback`); a name the kernel publishes beyond the base's names is copied into the

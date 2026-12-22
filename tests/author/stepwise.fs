@@ -14,7 +14,9 @@
 \ session's outcome and fuel, the whole run's, and "same" or "DIFFERENT".
 \ The text runs to its end before its first step: the words and the
 \ checker use the same stores. Test-only.
-require ../../src/main.fs
+require ../../src/load/checker.fs
+require ../../src/load/front.fs
+require ../../src/cli/check-lf.fs
 require ../../src/kernel/env-session.fs
 decimal
 100000000 constant fuel

@@ -64,7 +64,7 @@
 \ cons-key cons-key! cons-key-fix cons-room cons-room-key cons-find
 \ cons-text, cons-commit cons-entry? cons-in? cons-under? cons-base?
 \ cons-open? cons-allocated cons-used /cons-mark cons-mark
-\ cons-mark-valid? cons-rollback cons-reset cons-seal cons-sealed?
+\ cons-mark-valid? cons-mark-numbers cons-rollback cons-reset cons-seal cons-sealed?
 \ the set's fields cons-class cons-sealed cons-building cons-key-base
 \ cons-table cons-records cons-bytes cons-under-finds, the mark's fields
 \ cons-mark-records cons-mark-bytes,
