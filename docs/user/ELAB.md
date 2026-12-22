@@ -162,6 +162,9 @@ $ cd mathlib4
 $ bin/leanforth elab -D autoImplicit=false -D maxSynthPendingDepth=3 --lean-path A:B Mathlib/Order/Nat.lean
 ```
 
+`A:B` stands for all the folders that hold module files: Lean's own library, `.lake/build/lib/lean`, and the same folder
+of each package under `.lake/packages`.
+
 Tried on 2026-12-22 on a machine shared with other work (load about 40 on 10 cores), so CPU seconds are given beside
 the wall time. Every declaration of these nine files is accepted, and none is NOT PROVED:
 

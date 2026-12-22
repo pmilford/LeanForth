@@ -276,6 +276,8 @@ T{ ' good-module s" 3 reached and checked in this run, 1 of them hidden from thi
    as-module -> 6 true }T
 \ Without the second check the verdict would rest on hidT, which only looks like an axiom.
 T{ ' good-module s" depends on A, hidT" says -> 6 true }T
+: module-json ( xt c-addr u -- n flag ) 1 header ! by-json 0 header ! ;
+T{ ' good-module s\" \"importedChecked\":3,\"importedHidden\":1," module-json -> 6 true }T
 : false-module ( -- ) s" A" hid-thm with-P by-hidT 1 ends-with ;
 T{ ' false-module s" t: rejected: it uses the imported 'hidT'" as-module -> 1 true }T
 T{ ' false-module s" accepted: 0 declarations; refused: 1" as-module -> 1 true }T

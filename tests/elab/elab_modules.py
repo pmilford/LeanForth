@@ -37,7 +37,7 @@ def compiled(lean, folder, parts):
             (folder / f"{name}.lean").write_text(text)
             subprocess.run([lean, "-R", ".", "-o", f"{name}.olean", f"{name}.lean"], check=True,
                            cwd=folder)
-    subprocess.run([lean, "--run", HERE / "AlteredParts.lean", folder], check=True)
+    subprocess.run([lean, "-DwarningAsError=true", "--run", HERE / "AlteredParts.lean", folder], check=True)
     parts_of = {"no-private-part": ("olean", "olean.server"), "other-build": ("olean", "olean.server")}
     for variant, endings in parts_of.items():
         (folder / variant).mkdir()

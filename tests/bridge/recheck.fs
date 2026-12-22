@@ -183,17 +183,52 @@ T{ ends s" e" verdict s" e" s" no such module" why? s" fine" verdict -> outcome-
 \ what was checked over the first is checked again, and refused. (The session's base is there:
 \ without Eq the left-out modules are read as the session opens.)
 : consts ( list -- a ) mk-empty-array swap [: ( a cinfo -- a' ) dup inc array-push ;] list-each ;
-: P-with-A ( -- )
-  none quotient s" A" type0 0 ax ci with {: shared :}
+: over-Plain ( shared hidD -- ) {: shared d :}
   world{ P mk-empty-array shared ref s" hidD" type0 0 ax ci with consts 1 md-of
-  s" Plain" nm import-of 1 exprs
-  shared s" hidD" type0 s" gone" cst 1 def ci with consts 1 md-of module+ ;
+  s" Plain" nm import-of 1 exprs shared d with consts 1 md-of module+ ;
+: P-with-A ( -- )
+  none quotient s" A" type0 0 ax ci with  s" hidD" type0 s" gone" cst 1 def ci over-Plain ;
 P-with-A  s" e" type0 s" A" cst 1 def adds
 T{ ends s" e" verdict recheck-hidden# -> outcome-ok 0 0 }T
 P-with-A  s" e" type0 s" A" cst 1 def adds  s" e2" type0 s" hidD" cst 1 def adds  fine adds
 T{ ends s" e" verdict s" e" s" two constants named 'A', in P and Plain" why?
    s" e2" verdict s" e2" s" unknown constant 'gone'" why? s" fine" verdict
    -> outcome-ok 2 true 4 true 0 }T
+
+\ That module read, and no name of two: what was checked stands.
+none quotient hidD over-Plain  s" e" type0 s" hidD" cst 1 def adds
+T{ ends s" e" verdict recheck-hidden# mp-modules -> outcome-ok 0 1 2 }T
+\ A name looked up in one module: another's than its first; one without it; one without data.
+real-hidT as-hidT  Q 0 md-part hidA 1 md-part module+  s" NoData" nm 0 0 box listed+
+s" t" by-hidT adds
+: found-name ( cinfo true | false -- flag )
+  if cinfo-nm s" hidA" nm name-eq 0<> else false then ;
+T{ ends  s" hidA" nm 1 mp-find-in found-name  s" hidT" nm 1 mp-find-in  s" hidA" nm 2 mp-find-in
+   mp-free mp-modules -> outcome-ok true false false 0 }T
+
+\ ---- Inductive blocks: each checked whole again, with what its constructors use, and refused
+\ when the kernel's flags of it are no longer those it was added with.
+: arrow ( e1 e2 -- e ) 2>r s" x" nm 2r> 0 expr-mk-forall ;
+: N ( -- e ) s" N" cst ;   : M ( -- e ) s" M" cst ;
+: ctor-of ( type name-a name-u type-a type-u -- ctor ) nm -rot nm. swap 0 ctor-2 ;
+: new-type ( name ctors -- decl )
+  type0 swap 0 ctor-3 none list-cons 0 box swap none -rot kind-induct 3 1 ctor-n 3 cells 0 byte ;
+\ inductive N : Type | z | s : N -> N    inductive M : Type | mk : N -> N -> M | k : M -> N -> M
+: N-block ( -- decl )
+  s" N" nm  N s" z" s" N" ctor-of  N N arrow s" s" s" N" ctor-of  list2 new-type ;
+: M-block ( -- decl )
+  s" M" nm  N N M arrow arrow s" mk" s" M" ctor-of  M N M arrow arrow s" k" s" M" ctor-of
+  list2 new-type ;
+: blocks ( -- ) hidD over-Plain N-block adds M-block adds  s" e" type0 M 1 def adds ;
+none quotient blocks
+T{ s" M" verdict ends s" N" verdict s" M" verdict s" e" verdict -> 0 outcome-ok 0 0 0 }T
+: val-in-env ( c-addr u -- val )
+  nm env @ [: ( name cinfo -- name cinfo | name 0 ) dup cinfo-nm 2 pick name-eq 0= if drop 0 then ;]
+  list-first nip cinfo-val ;
+: other-flag ( -- ) s" N" val-in-env 6 cells 2dup ctor-get-uint8 0= 1 and ctor-set-uint8 ;
+none quotient blocks other-flag
+T{ ends s" N" verdict s" M" verdict s" M" s" it uses 'N', which was refused" why?
+   -> outcome-ok 1 1 true }T
 
 \ ---- The modules and their regions: a module without data has none; anything else that does
 \ not pair is refused, whole.

@@ -181,8 +181,7 @@ texts-end constant seed-files
 : no-part? ( c-addr u -- flag )
   {: a u :} u 0=  a u s" ." compare 0= or  a u s" .." compare 0= or ;
 : without-ending ( c-addr u -- c-addr u' )
-  2dup [: ( c-addr k -- c-addr flag ) over + c@ [char] . = ;] find-last-index
-  if nip then ;
+  2dup dotted-parent nip ?dup if nip then ;
 : named-part ( c-addr u name -- name' ) {: a u name :} name a u name-dot name dec ;
 : path-name ( c-addr u -- name | 0 )
   0 box {: name :}

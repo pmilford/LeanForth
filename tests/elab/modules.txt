@@ -216,8 +216,8 @@ says t: not checked: the exported and the private part of 'shown' (module A) dif
 module
 import A
 theorem t : shown = 4 := rfl
-=== case axiom-behind
-variant axiom-behind
+=== case assumed-behind
+variant assumed-behind
 says t: accepted; NOT PROVED: depends on hidT; uses
 module
 import A

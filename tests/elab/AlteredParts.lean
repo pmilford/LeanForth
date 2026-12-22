@@ -30,7 +30,7 @@ def variants : List (String × (ModuleData → ModuleData)) := [
   ("other-parameters", mapConstant `hidT (onTheorem fun v => .thmInfo { v with levelParams := [`u] })),
   ("other-value", mapConstant `hid (onDefinition 4)),
   ("other-exposed-value", mapConstant `shown (onDefinition 5)),
-  ("axiom-behind", mapConstant `hidT (onTheorem fun v => .axiomInfo { v with isUnsafe := false }))]
+  ("assumed-behind", mapConstant `hidT (onTheorem fun v => .axiomInfo { v with isUnsafe := false }))]
 
 def main (args : List String) : IO Unit := do
   let dir : System.FilePath := args.head!

@@ -309,7 +309,8 @@ lf-bridge-private set-current
   dup ok? if needs-met drop then ;
 
 \ ---- The slots a unit is checked over: every library slot, and those of the units it
-\ rests on. For a unit with a twin, the library slots that do not rest on the twin.
+\ rests on (one still without an owner is the unit's own). For a unit with a twin, the
+\ library slots that do not rest on the twin.
 : cells-zeroed ( n slab -- )
   dup slab-free 1 cells dup slab-limit-max 2 pick slab-init ?room slab-zeroed ?room ;
 : reached ( k -- a-addr ) rv rv-reached slab-at ;
@@ -331,7 +332,7 @@ lf-bridge-private set-current
 : unit-reached? ( cinfo -- flag ) number-of dup 0< if drop false else reached @ then ;
 : visible-now? ( d -- flag )
   dup ks-library? if now stands? if over-twin @ 0= else drop true then exit then
-  ks-owner dup if unit-reached? then ;
+  ks-owner unit-reached? ;
 
 \ ---- A unit's check.
 : now-cinfo ( -- cinfo ) now unit-cinfos @ 0 array-uget-borrowed ;
