@@ -604,10 +604,34 @@ here feed-kinds - 1 cells / constant feed-kinds#
 : feed-member ( d feed -- outcome )
   dup feed-members @ 0= if 2drop outcome-invalid exit then
   -1 over feed-members +! dup feed-header @ over feed-decl lf-idecl-block ! feed-data ;
+\ ---- Relaxed groups (ADR 0023 R9, R11): a declaration LeanForth's own
+\ writers marked is a member of a group, whose header, [first members
+\ mutual 0], its first member makes, counting the members from the marks:
+\ each but the last says more. A group broken off, or begun inside an
+\ inductive block or another group, is invalid.
+: feed-group@ ( d feed -- code )
+  2dup feed-stage @ stage-decls u< if feed-stage @ staged-group@ else 2drop group-none then ;
+: feed-grouped? ( d feed -- flag ) feed-group@ group-none <> ;
+\ Whether d goes on with the group the declaration before it said more of.
+: feed-group-on? ( d feed -- flag ) swap 1- swap feed-group@ group-more = ;
+: feed-group-size ( d feed -- n | 0 )
+  2dup feed-group@ group-alone = if 2drop 1 exit then
+  over begin 2dup swap feed-group@ group-more = while 1+ repeat
+  2dup swap feed-group@ group-last = if nip swap - 1+ else 2drop drop 0 then ;
+: feed-group-header ( d feed -- outcome )
+  2dup feed-group-size over feed-members @ if drop 0 then
+  dup 0= if 2drop drop outcome-invalid exit then
+  2dup swap feed-members ! >r dup feed-header! feed-group@ group-alone <> 1 and >r
+  outcome-ok lf-input-count feed, 2r> >r feed, r> feed, 0 feed, ;
+: feed-group-member ( d feed -- outcome )
+  2dup feed-group-on? if outcome-ok else 2dup feed-group-header then
+  dup ok? 0= if nip nip exit then drop nip
+  -1 over feed-members +! dup feed-header @ swap feed-decl lf-idecl-block ! outcome-ok ;
 : feed-outside ( d feed -- outcome )
   nip feed-members @ if outcome-invalid else outcome-ok then ;
 : feed-joined ( d feed -- outcome )
-  2dup feed-member? if feed-member else feed-outside then ;
+  2dup feed-member? if feed-member exit then
+  2dup feed-grouped? if feed-group-member else feed-outside then ;
 \ The universe parameters: their tuple, and parameter i of it, into the
 \ feed's buffer, which the record points at; a list the heap cannot hold
 \ is full.

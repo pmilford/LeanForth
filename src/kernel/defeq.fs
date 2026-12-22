@@ -548,12 +548,15 @@ defer lf-ap-arg ( frames -- ... frames next )
 \ 5.2.2); or the lookup's failure, rejected (N1) for no such constant:
 \ Lean's env().get throws unknownConstant there (try_eta_struct_core 859,
 \ is_non_rec_structure, inductive.cpp 29). A found constant is its slot
-\ d, or -1 for Lean's generated recursor that no slot holds.
+\ d, or -1 for Lean's generated recursor that no slot holds. (A definition
+\ of the relaxed group being checked is found first, by lf-dq-named and
+\ lf-dq-structure, as an accepted definition is.)
 : lf-dq-found ( name -- d outcome )
   lf-whnf-env? 0= if drop 0 outcome-unknown exit then
   dup lf-envsig-local if 2drop 0 outcome-unknown exit then
   lf-env-lookup-pass ;
 : lf-dq-named ( name -- decl outcome )
+  dup lf-envsig-local-def if nip outcome-ok exit then
   lf-dq-found ok-then? 0= if 0 swap exit then
   dup 0< if drop 0 outcome-ok else lf-whnf-decl then ;
 \ What xt ( name -- decl outcome ) finds for the name of node's head
@@ -569,6 +572,7 @@ defer lf-ap-arg ( frames -- ... frames next )
 \ (decl ok) for such a type, (0 ok) for any other constant, or a failure
 \ (unknown, diagnostic 89, for an inductive type without a shape).
 : lf-dq-structure ( name -- decl|0 outcome )
+  dup lf-envsig-local-def if 2drop 0 outcome-ok exit then
   lf-dq-found ok-then? 0= if 0 swap exit then
   dup 0< if drop 0 outcome-ok else lf-env-structure then ;
 : lf-dq-head-structure ( node -- decl|0 outcome ) ['] lf-dq-structure lf-dq-head-by ;

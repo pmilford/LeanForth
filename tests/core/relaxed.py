@@ -1,0 +1,149 @@
+#!/usr/bin/env python3
+"""Lean's relaxed mode for unsafe and partial declarations against pinned Lean (ADR 0023).
+
+tests/core/relaxed/cases.lean gives each case's declarations to pinned Lean's kernel and
+writes the case as an export with LeanForth's group marks. The committed files are that run:
+relaxed/NAME.ndjson and relaxed/expected.tsv (case, own names, ok or no, Lean's message).
+
+  relaxed.py           LeanForth on the committed files: every declaration Lean accepts is
+                       accepted (safe) or relaxed (unsafe, partial), never the other way
+                       round; every one Lean refuses is rejected, by the diagnostic that
+                       stands for Lean's message (REASONS)
+  relaxed.py --lean    pinned Lean again: the committed files are what it prints now
+  relaxed.py --write   write them
+
+Needs GFORTH, or LEAN for the last two. Test-only."""
+import os
+import subprocess
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+FOLDER = os.path.join(ROOT, "tests/core/relaxed")
+# Lean's message, by a part of it, and LeanForth's diagnostic codes for it (core/diagnostics.fs).
+REASONS = [("it uses unsafe declaration", {103}),
+           ("must not contain partial declaration", {104}),
+           ("not tagged as unsafe/partial", {105}),
+           ("same safety annotation", {106}),
+           ("same universe level parameters", {107}),
+           ("duplicate declaration name", {108}),
+           ("duplicate universe level parameter", {54}),
+           ("unknown constant", {50}),
+           ("already been declared", {51}),
+           ("incorrect number of universe levels", {52}),
+           ("undefined universe level parameter", {53}),
+           ("declaration type mismatch", {60}),
+           ("application type mismatch", {59}),
+           ("type expected", {55, 56, 61}),
+           ("function expected", {58}),
+           ("invalid projection", {91})]
+
+
+def lean_run():
+    run = subprocess.run([os.environ["LEAN"], os.path.join(FOLDER, "cases.lean")],
+                         stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=600)
+    if run.returncode != 0 or "error" in run.stderr:
+        sys.exit("relaxed: Lean failed\n" + run.stdout[-3000:] + run.stderr)
+    files, expected, name = {}, [], None
+    for line in run.stdout.splitlines():
+        if line.startswith("case\t"):
+            name = line.split("\t")[1]
+            files[name + ".ndjson"] = ""
+        elif line.startswith("lean\t"):
+            expected.append(name + "\t" + line.split("\t", 1)[1].rstrip("\t"))
+        elif line.startswith("{"):
+            files[name + ".ndjson"] += line + "\n"
+        else:
+            sys.exit("relaxed: Lean printed " + line)
+    files["expected.tsv"] = "\n".join(expected) + "\n"
+    return files
+
+
+def committed():
+    names = [n for n in os.listdir(FOLDER) if n.endswith((".ndjson", ".tsv"))]
+    return {n: open(os.path.join(FOLDER, n), encoding="utf-8").read() for n in names}
+
+
+def expected_rows():
+    rows = {}
+    for line in committed()["expected.tsv"].splitlines():
+        case, own, verdict, message = (line + "\t").split("\t")[:4]
+        rows.setdefault(case, []).append((own.split(" "), verdict, message))
+    return rows
+
+
+def forth(cases):
+    script = ["include " + os.path.join(ROOT, "tests/core/relaxed.fs")]
+    script += [f's" {FOLDER}/{case}.ndjson" table-case' for case in cases]
+    run = subprocess.run([os.environ["GFORTH"], "-e", "\n".join(script) + "\nbye"],
+                         stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=600)
+    results, decls, codes = [], [], {}
+    for line in run.stdout.splitlines():
+        part = line.split("\t")
+        if part[0] == "check":
+            codes[int(part[1])] = int(part[2])
+        elif part[0] == "decl":
+            decls.append((int(part[1]), part[2], part[3]))
+        elif part[0] == "feed":
+            decls.append((-1, "feed", part[1]))
+        elif part[0] == "case-end":
+            results.append((decls, codes))
+            decls, codes = [], {}
+    if len(results) != len(cases):
+        sys.exit("relaxed: LeanForth stopped\n" + run.stdout[-2000:] + run.stderr[-2000:])
+    return results
+
+
+def is_safe(case, wanted):
+    """Per own name, in file order, whether the case's file marks it with a group."""
+    marked = []
+    for line in open(os.path.join(FOLDER, case + ".ndjson"), encoding="utf-8"):
+        if line.startswith(('{"def"', '{"axiom"', '{"opaque"', '{"thm"')):
+            marked.append('"group":' not in line)
+        elif line.startswith('{"inductive"'):
+            marked += [True] * (line.count('"type":'))
+    return marked[-wanted:]
+
+
+def differences(case, rows, decls, codes):
+    wanted = sum(len(own) for own, _, _ in rows)
+    safe, own_decls = is_safe(case, wanted), decls[-wanted:]
+    out = [f"{case}: base {n} is {v}" for _, n, v in decls[:-wanted] if v != "ok"]
+    k = 0
+    for own, verdict, message in rows:
+        code = codes.get(own_decls[k][0])
+        for name in own:
+            _, got_name, got = own_decls[k]
+            want = "rejected" if verdict == "no" else "ok" if safe[k] else "relaxed"
+            if (got_name, got) != (name, want):
+                out.append(f"{case}: {name} is {got_name} {got} ({code}), Lean says {want} {message}")
+            k += 1
+        reason = [codes_ for part, codes_ in REASONS if part in message]
+        if verdict == "no" and (len(reason) != 1 or code not in reason[0]):
+            out.append(f"{case}: {own} refused with diagnostic {code}, Lean says {message}")
+    return out
+
+
+def main():
+    if sys.argv[1:] in (["--write"], ["--lean"]):
+        now = lean_run()
+        if sys.argv[1] == "--write":
+            for name, text in now.items():
+                with open(os.path.join(FOLDER, name), "w", encoding="utf-8") as out:
+                    out.write(text)
+        changed = sorted(n for n in now.keys() | committed().keys() if now.get(n) != committed().get(n))
+        if changed:
+            sys.exit("relaxed: not what pinned Lean prints: " + ", ".join(changed))
+        print(f"relaxed: {len(now) - 1} cases are what pinned Lean prints")
+        return
+    rows = expected_rows()
+    bad = []
+    for case, (decls, codes) in zip(rows, forth(list(rows))):
+        bad += differences(case, rows[case], decls, codes)
+    if bad:
+        sys.exit("\n".join(bad))
+    count = sum(len(r) for r in rows.values())
+    print(f"relaxed: {len(rows)} cases, {count} declarations with pinned Lean's verdicts and reasons")
+
+
+if __name__ == "__main__":
+    main()
