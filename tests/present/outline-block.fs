@@ -6,7 +6,11 @@
 \ - a use of the recursor a block generated (ADR 0015 decision 12): the
 \   log's resolve step for IE.B.rec names no slot (never IE.B's), and the
 \   outline says the kernel generated it.
+\ - a relaxed group (ADR 0023): each member is printed by itself, as
+\   relaxed, never as rejected or accepted; and a printer that gets no
+\   memory says so and leaves the stack as it was.
 \ Each outline is printed, and the run must not throw. Test-only.
+include ../support/heap-watch.fs
 include ../support/tester.fs
 include ../support/checks.fs
 require ../../src/cli/print.fs
@@ -49,6 +53,28 @@ T{ 0 checked 3 checked -> outcome-ok outcome-ok }T
 T{ resolves -> true true }T
 T{ outcome-ok 0 false ' lf-outline catch -> 0 }T
 finish
+
+\ even, odd and third, partial, the first two one group; then s, safe,
+\ which uses one: what print would do, in file order from even on.
+: file ( -- c-addr u ) s" tests/core/relaxed/partial-two.ndjson" ;
+: own ( k -- d ) lf-input-count 4 - + ;
+: base-checked ( -- ) 0 own 0 ?do i pr-due? if i pr-step 0= must then loop ;
+: shown ( k -- due? fault? verdict )
+  own dup pr-due? swap dup pr-step swap >r file r> false pr-print ;
+file staged fresh base-checked
+T{ 0 shown 1 shown -> true false relaxed true false relaxed }T
+T{ 2 shown 3 shown -> true false relaxed true false outcome-rejected }T
+T{ 0 own pr-relaxed 3 own pr-relaxed -> lf-safety-partial 0 }T
+\ No memory for the printer's block (freed first, so that it is asked for).
+: starved ( xt -- )
+  lf-ol-close drop 1 heap-refusals ! catch heap-refusals @ 0 heap-refusals ! ;
+T{ 0 own lf-safety-partial ' lf-outline-relaxed starved -> 0 0 }T
+T{ outcome-rejected 0 false ' lf-outline starved -> 0 0 }T
+finish
+\ Without an environment nothing is known to be relaxed.
+file staged
+T{ 0 own pr-relaxed -> 0 }T
+unstage
 
 cases-done
 bye
