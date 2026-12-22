@@ -204,7 +204,8 @@ a body that is not exposed is missing. The real constants are in the private par
 - **Pass 1** is the add path above, over the Environment Lean gives it. Its answers serve Lean's code only. A refusal
   of an imported constant there is LeanForth's limit (`exported-pass`), never the import's fault. A body the file
   sees may name a constant it does not see (`IO.Promise` names a private one); LeanForth's kernel checks the body,
-  so it gets that constant as an axiom, of the type in the private part.
+  so it gets that constant as an axiom, of the type in the private part. So does a private theorem that
+  the file sees with its proof (`backward.privateInPublic`): the proof may need a hidden body.
 - **Pass 2** is `recheck` (`recheck.fs`), after `runFrontend`. It turns the slots of pass 1 into units (one
   declaration, or a block whole), closes the session, and checks in a new one each unit that the final environment
   holds, each `example`, and what those rest on, in the order of pass 1. `cli/elab.fs` reports its slots alone.

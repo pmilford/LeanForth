@@ -99,8 +99,8 @@ reason = "a quotient constant met after the small base opened is written to the 
 [[fault]]
 id = "tr6a2-example-in-namespace"
 file = "src/bridge/recheck.fs"
-old = '''  dup name-str? if name-last string-text s" _example" compare 0= else drop false then ;'''
-new = '''  s" _example" dotted tuck name-eq 0<> swap dec ;'''
+old = ''': example? ( name -- flag ) s" _example" last-part? ;'''
+new = ''': example? ( name -- flag ) s" _example" dotted tuck name-eq 0<> swap dec ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "H1: an example in a namespace drops out of the report and the status"
 

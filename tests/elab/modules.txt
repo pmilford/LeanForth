@@ -55,6 +55,14 @@ public theorem x1 : X = 1 := rfl
 module
 import GB
 public theorem m1 : ∃ n : Nat, n = 1 := ⟨X, x1⟩
+=== module S
+module
+public meta import Lean
+meta import all Lean.Environment
+open Lean Elab Command
+public meta section
+elab "smuggle" : command => modifyEnv fun env => env.setCheckedSync (env.toKernelEnv.add (.defnInfo { name := `X, levelParams := [], type := mkConst ``Nat, value := mkConst ``Nat.zero, hints := .abbrev, safety := .safe }))
+end
 === case hidden-theorem
 says t1: accepted; axioms: none; uses
 says t2: accepted; NOT PROVED: depends on realAx; uses
@@ -133,7 +141,7 @@ import D
 theorem q : pk.val = pk.val := rfl
 === case two-definitions
 status 2
-says u: not supported yet by LeanForth: it uses the imported 'm1': two constants named 'X', in GA and GB
+says u: not supported yet by LeanForth: two constants named 'X', in GA and GB
 module
 import GA
 import GM
@@ -150,10 +158,7 @@ status 2
 says u: not supported yet by LeanForth: it uses 'X', which Lean code put into the environment
 module
 import GM
-meta import all Lean.Environment
-public meta import Lean
-open Lean Elab Command
-elab "smuggle" : command => modifyEnv fun env => env.setCheckedSync (env.toKernelEnv.add (.defnInfo { name := `X, levelParams := [], type := mkConst ``Nat, value := mkConst ``Nat.zero, hints := .abbrev, safety := .safe }))
+meta import S
 smuggle
 theorem u : X = X ∧ ∃ n : Nat, n = 1 := ⟨rfl, m1⟩
 === case examples
@@ -167,33 +172,33 @@ theorem last : shown = 4 := rfl
 says T: accepted; axioms: none; uses
 says T.size: accepted; axioms: none; uses
 module
-import A
+public import A
 public inductive T where
   | leaf
   | node (l r : T)
 public structure P where
   x : Nat
   h : x = hid
-public def T.size : T → Nat := fun t => T.rec 1 (fun _ _ a b => a + b + shown) t
+public noncomputable def T.size : T → Nat := fun t => T.rec 1 (fun _ _ a b => a + b + shown) t
 theorem s : T.size .leaf = 1 := rfl
 === case retyped
 variant retyped
 status 4
-says t: not checked: it uses the imported 'hidT': the exported and the private part of 'hidT' (module A) differ
+says t: not checked: the exported and the private part of 'hidT' (module A) differ
 module
 import A
 theorem t : hid = 3 := hidT
 === case lacking
 variant lacking
 status 4
-says t: not checked: it uses the imported 'hidT': the private part of its module A lacks hidT
+says t: not checked: the private part of its module A lacks hidT
 module
 import A
 theorem t : hid = 3 := hidT
 === case other-parameters
 variant other-parameters
 status 4
-says t: not checked: it uses the imported 'hidT': the exported and the private part of 'hidT' (module A) differ
+says t: not checked: the exported and the private part of 'hidT' (module A) differ
 module
 import A
 theorem t : hid = 3 := hidT
@@ -207,7 +212,7 @@ theorem t : hid = 3 := hidT
 === case other-exposed-value
 variant other-exposed-value
 status 4
-says t: not checked: it uses the imported 'shown': the exported and the private part of 'shown' (module A) differ
+says t: not checked: the exported and the private part of 'shown' (module A) differ
 module
 import A
 theorem t : shown = 4 := rfl

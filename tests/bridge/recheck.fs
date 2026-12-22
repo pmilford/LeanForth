@@ -117,6 +117,25 @@ T{ kenv' by-e1 add obj-tag limit-said? -> 0 2 true }T
 with-e1 false exported-pass
 T{ kenv' by-e1 add obj-tag s" t" s" unknown constant 'hid2'" why? -> 0 true }T
 
+\ A private theorem that the file sees with its proof (backward.privateInPublic), which needs
+\ the hidden body of hid: an axiom in pass 1. A public one keeps its proof; and a private
+\ theorem of the file's own is the one it checked.
+\ (A name whose first part is _private; here that part alone.)
+: T ( -- e ) s" T" cst ;
+: pT ( -- cinfo ) s" _private" T s" hidA" cst thm ci ;
+: with-pT ( pT -- )
+  {: p :} world{ P a-info ref hidA s" T" prop 0 ax ci p ref 4 md-part
+  a-info ref hidA s" T" prop A 1 def ci p 4 md-part module+ ;
+: by-pT ( -- decl ) s" t" T s" _private" cst thm ;
+pT with-pT by-pT adds
+T{ s" t" verdict ends s" t" verdict s" t" axioms# -> 0 outcome-ok 0 2 }T
+s" p" T s" hidA" cst thm ci with-pT  s" t" T s" p" cst thm adds
+T{ limit-said? -> 2 true }T
+real-hidT as-hidT  s" _private" by-hidT adds  s" t" A s" _private" cst thm adds  s" u" by-hidT adds
+T{ s" t" verdict s" t" axioms# ends s" t" verdict s" t" axioms# -> 0 2 outcome-ok 0 2 }T
+T{ 0 box private?  s" x" nm s" _private" name-dot private?  s" _private" nm s" x" name-dot private?
+   -> false false true }T
+
 \ The kernel's own refusal in pass 2: the proof is changed after pass 1 accepted it.
 : changed ( -- ) env @ hd 0 ctor-get dup 1 ctor-get dec 1 prop ctor-set ;
 real-hidT as-hidT  s" t" by-hidT adds changed  s" u" A s" t" cst thm adds

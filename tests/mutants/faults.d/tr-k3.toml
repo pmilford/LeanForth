@@ -218,8 +218,8 @@ reason = "what was checked before a name proved to be two constants' kept"
 [[fault]]
 id = "k3-hidden-refused"
 file = "src/bridge/recheck.fs"
-old = '''  dup rv rv-real nmap@ if nip else shown-hidden then ;'''
-new = '''  drop 0 ;'''
+old = '''if shown-seen else shown-hidden then ;'''
+new = '''if shown-seen else drop 0 then ;'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "pass 1 refuses an import whose body names a hidden constant"
 
@@ -231,3 +231,19 @@ old = '''  header? 0= if outcome-invalid exit then
 new = ''''''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "an Environment of another shape read as if it had a header"
+
+[[fault]]
+id = "k3-private-proof-checked"
+file = "src/bridge/recheck.fs"
+old = '''  2dup private-proof? if shown-axiom else nip then ;'''
+new = '''  nip ;'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "pass 1 checks a private proof that needs a hidden body"
+
+[[fault]]
+id = "k3-own-private-as-import"
+file = "src/bridge/recheck.fs"
+old = '''  dup thm? swap cl-known? 0= and if private?'''
+new = '''  thm? if private?'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "a private theorem of the file's own taken for an import's axiom"

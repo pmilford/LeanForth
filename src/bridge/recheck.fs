@@ -98,10 +98,14 @@ lf-bridge set-current
 : recheck-why ( -- s | 0 ) rv rv-why @ ;
 
 \ ---- Names.
-: example? ( name -- flag )
-  dup scalar? if drop false exit then
-  dup name-str? if name-last string-text s" _example" compare 0= else drop false then ;
+: last-part? ( name c-addr u -- flag ) {: name a u :}
+  name scalar? if false exit then
+  name name-str? if name name-last string-text a u compare 0= else false then ;
+: example? ( name -- flag ) s" _example" last-part? ;
 lf-bridge-private set-current
+: first-part ( name -- name' )
+  begin dup scalar? if exit then dup name-pre dup scalar? 0= while nip repeat drop ;
+: private? ( name -- flag ) first-part s" _private" last-part? ;
 \ The module of an import's constant that Lean's environment names, or -1.
 : home ( name -- number | -1 )
   rv rv-env @ swap module-index option-held ?dup if unbox else -1 then ;
@@ -189,7 +193,8 @@ lf-bridge-private set-current
 
 \ ---- Pass 1: a body that the file sees may use a constant it does not see. Lean's kernel
 \ never asks for that one; LeanForth's checks the body, so it gets it as an axiom, as the
-\ file sees every hidden proof.
+\ file sees every hidden proof. So it gets the one kind of proof the file does see, a private
+\ theorem's (backward.privateInPublic): the proof may need a definition's hidden body.
 : index-filled ( -- )
   ['] file-of ['] 2drop ['] clash! mp-start
   paired ok? if mp-index else
@@ -200,12 +205,17 @@ lf-bridge-private set-current
   mk-empty-array rv rv-hidden !  ks ks-kenv @ rv rv-kenv !  index-filled ;
 : as-axiom ( cinfo -- cinfo' )
   cinfo-val val-cval counted axiom-new dup kind-axiom cinfo-new swap dec ;
+: shown-axiom ( name cinfo -- cinfo' ) as-axiom tuck swap rv rv-real nmap! ;
 : shown-hidden ( name -- cinfo | 0 )
-  parts-ready dup hidden-one dup 0= if nip exit then
-  as-axiom tuck swap rv rv-real nmap! ;
+  parts-ready dup hidden-one dup if shown-axiom else nip then ;
+\ (A theorem of the file itself is known: it was checked as it was added.)
+: private-proof? ( name cinfo -- flag )
+  dup thm? swap cl-known? 0= and if private? else drop false then ;
+: shown-seen ( name cinfo -- cinfo' )
+  2dup private-proof? if shown-axiom else nip then ;
 : shown-finds ( name -- cinfo | 0 )
-  dup kenv-finds ?dup if nip exit then
-  dup rv rv-real nmap@ if nip else shown-hidden then ;
+  dup rv rv-real nmap@ if nip exit then
+  dup kenv-finds ?dup if shown-seen else shown-hidden then ;
 lf-bridge set-current
 : exported-pass ( flag -- )
   dup exported-view! if ['] shown-finds else 0 then 0 ks-over! ;
