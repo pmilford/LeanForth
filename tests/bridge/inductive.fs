@@ -45,6 +45,13 @@ T{ kinds -> 5667 }T
 T{ env-e ref s" ax" nm none E 0 ctor-3 0 1 1 ctor-n 0 swap 1 cells u8-field! 0 ctor-1 add took
    list-length -> 5 }T
 T{ env-e ref enum add exc# -> 1 }T                       \ alreadyDeclared
+\ Two blocks one after another in one run of the writer are two records, one block is one.
+: in-order ( list array -- array' )   \ a newest-first List's, oldest first
+  over scalar? if nip exit then  over tl swap recurse  swap hd counted array-push ;
+: records-of ( array -- outcome n ) [: 2drop outcome-ok ;] bx-export bx-records ;
+e0 none 0 type0 s" F" none types1 0 block-of add took constant env-f
+T{ env-e mk-empty-array in-order records-of -> outcome-ok 1 }T
+T{ env-f env-e mk-empty-array in-order in-order records-of -> outcome-ok 2 }T
 
 \ ---- Recursive fields: W; Nat-like functions into W; a field that only mentions W.
 : rec-facts ( decl -- isrec reflexive minor-fields rule-fields )
