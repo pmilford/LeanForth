@@ -334,19 +334,17 @@ T{ 0 left ! inside-block 2 left ! inside-block -> outcome-ok outcome-invalid }T
 \ Conversion finds a member by its own name while the values are checked,
 \ never as a structure; a slot that is not usable has no value to unfold.
 variable seen
-: asks-own ( -- outcome )
+: asks-own ( -- )
   lf-mut# lf-env-span! lf-mut# lf-env-shown!
   lf-env-limit lf-input-name dup lf-dq-named ok? swap lf-env-limit lf-input-decl = and
-  swap lf-dq-structure ok? swap 0= and and seen ! outcome-rejected ;
-: own-found ( -- flag )
-  s" tests/core/relaxed/unsafe-self.ndjson" opened 0 own check-to
-  ['] asks-own 0 own by 2drop seen @ closed ;
-T{ own-found -> true }T
-: asks-refused ( -- outcome ) 0 0 own lf-whnf-slot-delta nip ok? 0= seen ! outcome-rejected ;
-: refused-value ( -- flag )
-  s" tests/core/relaxed/unsafe-chain.ndjson" opened 3 own check-to
-  ['] asks-refused 3 own by 2drop seen @ closed ;
-T{ refused-value -> true }T
+  swap lf-dq-structure ok? swap 0= and and seen ! outcome-rejected lf-env-finish ;
+: asked ( xt k -- outcome class seen )   \ xt as the check of own declaration k
+  false seen ! s" tests/core/relaxed/unsafe-chain.ndjson" opened
+  own dup check-to by seen @ lf-env-spent? 0= and closed ;
+T{ ' asks-own 0 asked -> outcome-rejected 0 true }T
+: asks-refused ( -- )
+  0 0 own lf-whnf-slot-delta nip ok? 0= seen ! outcome-rejected lf-env-finish ;
+T{ ' asks-refused 3 asked -> outcome-rejected 0 true }T
 
 T{ depth -> 0 }T
 bye
