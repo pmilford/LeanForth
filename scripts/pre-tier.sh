@@ -33,6 +33,22 @@ run "export list"               env GFORTH="$G" python3 tests/core/test_ndjson_e
 run "standalone libraries"      env GFORTH="$G" python3 tests/lib/test_standalone.py
 run "library requires"          python3 tests/lib/test_requires.py
 run "derivation log isolation"  python3 tests/core/check_log_isolation.py
+# The other checks of the sources that make test has, Python or shell, under 2 s each (2026-12-21:
+# a full run must not be where one of them is first seen).
+run ".tools not tracked"        make -s check-tools-untracked
+run "documented facts"          python3 tests/docs/test_doc_facts.py
+run "demos page"                python3 tests/demos/build_page.py --check
+run "emitter's compiled words"  python3 tests/il/emit-words.py
+run "front imports"             python3 tests/front/test_front_imports.py
+run "omega tables"              python3 tests/front/omega/test_tables.py
+for t in test_eqn_data test_merged_binders test_refl_data test_name_data; do
+  run "data fixtures: $t"       python3 "tests/front/$t.py"
+done
+run "program IR blocks"         python3 tests/program/check_program_ir.py
+run "verification conditions"   python3 tests/program/vc_check.py
+run "program receipts"          python3 tests/program/receipt_check.py
+run "log catalogue"             env GFORTH="$G" python3 tests/core/check_log_catalogue.py
+run "diagnostics catalogue"     env GFORTH="$G" python3 tests/core/check_diagnostics_catalogue.py
 run "no unguarded Lean fallback" bash -c '! grep -rn -E "\\$\\{LEAN:-lean\\}|os\\.environ\\.get\\(\"LEAN\", *\"lean\"\\)" tests scripts'
 run "Python: undefined names"   python3 - <<'PY'
 import ast, builtins, subprocess, sys
