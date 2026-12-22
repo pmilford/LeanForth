@@ -2387,8 +2387,9 @@ imported theorem count as an assumption; what rests on it is marked NOT PROVED, 
 `--strict-axioms`). A file must be named by its path below its package's folder, else status 4. It is slow: `Order/Basic` takes 282 s, Lean 5.4 s. About
 a dozen files of Mathlib's thousands were tried.
 
-**Open before question 2 is asked.** On 2026-12-22 one of ten sampled files of Mathlib (`AlgebraicGeometry/Morphisms/QuasiCompact`) was refused by
-this rule with an ordinary build of Mathlib, over `IsLocalization.mk'_surjective`. Whether the two parts really disagree there, or our comparison
-is at fault (finding M1 of the review of slice S2), is being looked at.
+**Settled before question 2 was asked.** On 2026-12-22 one of ten sampled files of Mathlib (`AlgebraicGeometry/Morphisms/QuasiCompact`)
+was refused by this rule with an ordinary build of Mathlib, over `IsLocalization.mk'_surjective`. The fault was ours: the comparison read notes
+on source positions inside the proof too strictly (finding M1 of the review of slice S2). With the fix the whole file ends with status 0: 39
+declarations accepted, all 56 constants equal to Lean's, 23,533 imported constants checked. So no file tried is refused by this rule now.
 
 **Recommendation.** Merge when the full tests and the done check are clean and both answers are yes.
