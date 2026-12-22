@@ -527,14 +527,15 @@ T{ s" Img.k" img-name img-refused -> rt-no-interpreter }T
   s" F h._boxed tobj 1 1 1 tobj" l+ s" R 1" l+ s" end 1 5 0" l+ }seed ;
 T{ img-seed loaded -> outcome-ok }T
 : img-text= ( n escape c-addr u -- flag ) 2>r name-string dup string-text 2r> compare 0= swap dec ;
-: img-ask ( c-addr u xt -- x... ) >r img-name dup r> execute rot dec ;
-: img-none ( c-addr u xt -- flag ) >r img-name dup r> execute swap dec ;
+\ xt's answer on the name, the name let go: two cells (found), or one (a record, 0 or false).
+: img-two ( c-addr u xt -- x1 x2 ) >r img-name dup r> execute rot dec ;
+: img-one ( c-addr u xt -- x ) >r img-name dup r> execute swap dec ;
 T{ s" k" img-name dup 0 s" k" img-text= swap dec -> true }T
-T{ s" k" ' image-info img-ask dup constant-value swap info-name@ s" k" compare -> 7 box 0 }T
-T{ s" none" ' image-info img-none s" Lean.Name.Img" ' image-info img-none -> 0 0 }T
-T{ s" g" ' compiled-function img-ask -> lean' g true }T
-T{ s" h" ' compiled-function img-ask -> lean' h._boxed true }T
-T{ s" k" ' compiled-function img-none s" none" ' compiled-function img-none -> false false }T
+T{ s" k" ' image-info img-one dup constant-value swap info-name@ s" k" compare -> 7 box 0 }T
+T{ s" none" ' image-info img-one s" Lean.Name.Img" ' image-info img-one -> 0 0 }T
+T{ s" g" ' compiled-function img-two -> lean' g true }T
+T{ s" h" ' compiled-function img-two -> lean' h._boxed true }T
+T{ s" k" ' compiled-function img-one s" none" ' compiled-function img-one -> false false }T
 \ Review tr-p3b H1: an L record of a name already known (after its F record, or in a later
 \ seed than its F), an N record of a closed term, and an L whose F never comes in its module
 \ (at the next M, or at the end): each refused at its line, never a constant left unwritten.
@@ -555,7 +556,7 @@ T{ seed{ s" M Lz.K 0" l+ s" L Lz.k4" l+ s" F Lz.k4 tobj 0" l+ s" V 1 tobj num 4"
 \ ---- Branch coverage round (S1c)
 \ rt, runs an immediate runtime word (a test's own unbox) instead of compiling a call of it.
 get-current lf-rt set-current
-: unbox ( -- ) postpone 1 postpone rshift ; immediate
+: unbox ( -- ) 1 postpone literal postpone rshift ; immediate
 set-current
 T{ seed{ s" M Imm.A 0" l+ s" F Imm.unbox u8 1 1 1 tobj" l+ s" V 2 u8 unbox 1" l+ s" R 2" l+
    s" end 1 1 0" l+ }seed loaded 9 box lean' Imm.unbox execute -> outcome-ok 9 }T

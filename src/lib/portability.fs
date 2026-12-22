@@ -1,11 +1,10 @@
 \ Portability adapter: Forth-2012 definitions of the few words the project
 \ uses that are not in the Forth-2012 core word set (-ROT, BOUNDS, .S,
-\ NDROP, 3DUP, SIGNUM ...), plus the standard structure words and the standard
-\ streams, and env-cells, an environment query of a stack size. Each host word
+\ NDROP, 3DUP, SIGNUM ...), its locals notation, the standard structure words and
+\ standard streams, and env-cells, an environment query of a stack size. Each host word
 \ is compiled only when the host lacks it; under Gforth 1.0 this file defines
-\ only max-n, ndrop, 3dup, 3drop, signum and env-cells (TOUPPER, a Gforth word, is defined
-\ on a host that lacks it). No state, no dependencies but
-\ the streams' (below).
+\ only max-n, ndrop, 3dup, 3drop, signum and env-cells (TOUPPER, a Gforth word, is
+\ defined on a host that lacks it). No state, no dependencies but the streams' (below).
 \ Host assumption: cells are two's complement and arithmetic wraps, as on
 \ every current host (Forth-2012 itself does not require it). upto? and
 \ max-n rely on this. tests/lib/lib.fs checks each one-line fallback
@@ -14,13 +13,27 @@
 \   1 2 3 -rot . . .  5 3 >= .  max-n 0> .  7 8 9 2 ndrop .  s" no-such" env-cells .
 \   \ prints: 2 1 3 -1 -1 7 0
 
-\ Forth-2012 locals on Gforth 0.7.3, whose own notation is { a b | c -- d }: its list of names ends at a word of the
-\ vocabulary LOCALS-TYPES, so :} there does what } does.
+\ Forth-2012 locals, {: a b | c -- d :}, on Gforth 0.7.3, whose own notation is
+\ { a b -- d }: it reads the names with the vocabulary LOCALS-TYPES first in the
+\ search order, each leaving what compiles it (a cell and an execution token), and
+\ } or -- executes those, the last first. So :} there does what } does. That host
+\ has no | (it took one as a name): here | reads the names after it itself, up to
+\ the list's end on the same line, and has a literal 0 compiled before each, which
+\ the name then takes as its value.
 [undefined] {: [if]
+: zero-literal ( -- ) 0 postpone literal ;
+: names-end? ( c-addr u -- flag )
+  dup 0= abort" locals: the names after | end on its line, with -- or :}"
+  2dup s" :}" compare if s" --" compare 0= else 2drop true then ;
+: {: ( -- i*x ) postpone { ; immediate
   get-current also locals-types definitions
-  : :} } ;
+  [defined] | 0= [if]
+: :} ( i*x -- ) } ;
+: | ( i*x "names" -- )
+  begin parse-name 2dup names-end? 0= while evaluate ['] zero-literal repeat
+  s" --" compare 0= if [char] } parse 2drop then } ;
+  [then]
   previous set-current
-  : {: postpone { ; immediate
 [then]
 \ Comparisons and stack words that Gforth provides as extensions.
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
@@ -46,6 +59,15 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
 \ A word that does nothing, for a table or hook that needs an execution
 \ token (front/simp-data.fs's elab-put conversion; plan z12 (f)).
 [undefined] noop [if] : noop ( -- ) ; [then]
+\ The execution token of a name token (Forth-2012 TOOLS EXT): Gforth 0.7.3's name>int.
+[undefined] name>interpret [if]
+: name>interpret ( nt -- xt ) name>int ; [then]
+\ TRAVERSE-WORDLIST (Forth-2012 TOOLS EXT): xt ( i*x nt -- j*x flag ) for each name of wid
+\ until flag is false. On Gforth 0.7.3 a word list is a chain of names from WORDLIST-ID,
+\ each name's first cell pointing to the one before.
+[undefined] traverse-wordlist [if]
+: traverse-wordlist ( i*x xt wid -- j*x ) wordlist-id @ {: xt nt :}
+  begin nt while nt xt execute 0= if exit then nt @ to nt repeat ; [then]
 
 \ The standard output and error streams' file ids, which both Gforths
 \ name and Forth-2012 does not: elsewhere the POSIX device files, opened

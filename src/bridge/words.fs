@@ -79,7 +79,8 @@ end-structure
 : import-lean ( body -- c-addr u ) import-name + aligned count ;
 : unbound ( body -- )
   import-name s" Lean function not bound: " err-labelled bridge-unbound throw ;
-: unboxing ( xt -- xt' ) >r :noname r> compile, postpone 1 postpone rshift postpone ; ;
+: unboxing ( xt -- xt' )
+  >r :noname r> compile, 1 postpone literal postpone rshift postpone ; ;
 \ The function by LEAN-NAME, unboxed when the record says so.
 : by-lean ( body -- xt | 0 )
   dup import-lean bridge-find dup 0= if nip exit then

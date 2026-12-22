@@ -40,7 +40,7 @@ variable deep#
   check-lines differ @ + ;
 : cases-differ ( -- n deep ) 0 deep# !
   0  'case-texts execute @ array-size 0 ?do i case-differ loop deep# @ ;
-\ Too deep here: 11 terms on gforth, 13 on gforth-fast (its frames are larger), each in two
+\ Too deep without make's -l 1M (with it none is): 11 terms on gforth, 13 on gforth-fast (its frames are larger), each in two
 \ cases (as itself and as the next); the other 349 or more cases are checked line by line.
 T{ cases-differ 26 > -> 0 false }T
 T{ 0 box 'mvar-lines execute dup array-size swap check-lines differ @ -> 600 0 }T

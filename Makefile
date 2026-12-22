@@ -762,9 +762,10 @@ test-program-stack-differential:
 # and loader on the runtime of src/rt (part P1), the check of what the emitter compiles,
 # and bin/leanforth run on the fixture seed against pinned Lean's #eval
 # (tests/il/fixtures, made by scripts/il_fixtures.py). Gforth and Python 3 only.
+# -l 1M: collatzSteps of run-cli.fs needs more than Gforth 0.7.3's default locals stack.
 test-il:
 	$(RUN) $(SCRATCH) $(GFORTH) tests/il/il.fs
-	$(RUN) $(SCRATCH) $(GFORTH) tests/il/run-cli.fs
+	$(RUN) $(SCRATCH) $(GFORTH) -l 1M tests/il/run-cli.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/il/bridge-calls.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/il/ir-object.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/il/program.fs
@@ -1193,12 +1194,14 @@ test: test-rt test-rt-exit
 # The kernel bridge (src/bridge/, part P4 of docs/design/TRANSLATION_ROUTE.md; docs/development/
 # BRIDGE.md): unit tests of each file on the runtime, and bin/leanforth run of the bridge's Lean
 # test (tests/bridge/fixtures, made by scripts/bridge_fixtures.py) against pinned Lean's output.
+# -l 1M: a locals stack no case of report.fs is too deep for, on every engine; Gforth 0.7.3's
+# smaller default stops 55 of them (Gforth 1.0's 22).
 test-bridge:
 	$(RUN) $(GFORTH) tests/bridge/data.fs
 	$(RUN) $(GFORTH) tests/bridge/terms.fs
 	$(RUN) $(GFORTH) tests/bridge/maps.fs
 	$(RUN) $(GFORTH) tests/bridge/mvars.fs
-	$(RUN) $(GFORTH) tests/bridge/report.fs
+	$(RUN) $(GFORTH) -l 1M tests/bridge/report.fs
 	$(RUN) $(GFORTH) tests/bridge/imports.fs
 	$(RUN) $(GFORTH) tests/bridge/inner.fs
 	$(RUN) $(GFORTH) tests/bridge/deep.fs

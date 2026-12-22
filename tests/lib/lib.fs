@@ -22,6 +22,24 @@ T{ 5 0 ndrop 6 1 ndrop -> 5 }T
 \ (Gforth 0.7.3).
 synonym lib-dup dup
 T{ 3 lib-dup -> 3 3 }T
+\ Locals {: a b | c -- d :} (portability.fs's own on Gforth 0.7.3): the names in stack order, the
+\ names after | assignable and not taken from the stack, a comment after --, a name used twice,
+\ no names, and a loop and an exit under them.
+: loc-order ( a b -- b a ) {: a b :} b a ;
+: loc-bar ( a b -- n ) {: a b | x y :} a 10 * to x b to y x y + ;
+: loc-comment ( a -- a a ) {: a -- r s :} a a ;
+: loc-both ( a b -- a+b b ) {: a b | x -- r s :} a b + to x x b ;
+: loc-only-bar ( -- 7 ) {: | x :} 7 to x x ;
+: loc-dash ( a -- a 7 ) {: a | x y -- a n :} 3 to y 4 to x a x y + ;
+: loc-none ( n -- n ) {: :} ;
+: loc-loop ( n -- sum | -1 ) {: n | s :} n 0< if -1 exit then 0 to s n 0 ?do i s + to s loop s ;
+T{ 1 2 loc-order 3 4 loc-bar -> 2 1 34 }T
+T{ 9 5 loc-comment -> 9 5 5 }T
+T{ 9 1 2 loc-both -> 9 3 2 }T
+T{ 8 loc-dash -> 8 7 }T
+T{ 9 loc-only-bar loc-none -> 9 7 }T
+T{ 5 loc-loop -2 loc-loop -> 10 -1 }T
+T{ 1 2 ' loc-bar rs-checked -> 12 }T
 \ env-cells: the host's own answer to a stack-size query, 0 for a query
 \ it does not answer (review b9 M2).
 T{ s" RETURN-STACK-CELLS" env-cells s" RETURN-STACK-CELLS" environment? drop = -> true }T
@@ -38,7 +56,7 @@ get-current fb-guards set-current
 : [undefined] ( "name" -- true ) parse-name 2drop true ; immediate
 set-current
 get-order get-current
-get-order fb-guards swap 1+ set-order fallbacks set-current
+get-order fallbacks fb-guards rot 2 + set-order fallbacks set-current
 \ Loaded a second time on purpose (REQUIRE would skip it), so INCLUDED.
 s" ../../src/lib/portability.fs" included
 set-current set-order
@@ -59,6 +77,16 @@ T{ char ` fb' toupper execute char { fb' toupper execute char : fb' toupper exec
    -> char ` char { char : }T
 T{ 1 2 3 4 3 fb' ndrop execute 5 0 fb' ndrop execute -> 1 5 }T
 T{ 1 2 fb' noop execute -> 1 2 }T
+\ traverse-wordlist, the host's or portability.fs's (Gforth 0.7.3): every name once, stopped by
+\ false, an empty list, and cells below for the word it runs.
+wordlist constant tw-list
+get-current tw-list set-current  1 constant tw-a  2 constant tw-b  4 constant tw-c  set-current
+: tw-sum ( n nt -- n' true ) name>interpret execute + true ;
+: tw-first ( n nt -- n' false ) drop 1+ false ;
+T{ 0 ' tw-sum tw-list traverse-wordlist 0 ' tw-first tw-list traverse-wordlist -> 7 1 }T
+T{ 5 ' tw-sum wordlist traverse-wordlist -> 5 }T
+T{ 0 ' tw-sum tw-list ' traverse-wordlist rs-checked -> 7 }T
+T{ s" dup" find-name fb' name>interpret execute -> ' dup }T
 T{ fb' max-n execute fb' cell execute -> max-n cell }T
 T{ s" " fb' stdout execute write-file s" " fb' stderr execute write-file -> 0 0 }T
 T{ stdout fb' flush-file execute -> 0 }T

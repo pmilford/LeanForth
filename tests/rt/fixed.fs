@@ -4,6 +4,7 @@
 \ tests/rt/lean-values.txt holds pinned Lean's own values of many of them.
 include ../support/tester.fs
 include ../support/checks.fs
+require ../support/capture.fs
 require ../../src/rt/float.fs
 lf-rt order+ lf-rt-private order+
 

@@ -2,7 +2,7 @@
 # Pre-tier check (2026-11-19).
 # Every cheap whole-repository check in one keep-going pass, so that a 25-minute tier is
 # never the first place a bookkeeping failure shows. Run in a checkout or worktree:
-#   GFORTH=/abs/gforth [LEAN=/abs/lean] scripts/pre-tier.sh
+#   GFORTH=/abs/gforth [LEAN=/abs/lean] [GFORTH073=/abs/gforth-0.7.3] scripts/pre-tier.sh
 # Exit 0 only if every check passed; prints one line per check.
 set -u
 G=${GFORTH:-$PWD/.tools/gforth/bin/gforth}
@@ -29,6 +29,14 @@ run "portable Forth"            make -s check-portable-forth GFORTH="$G"
 run "Lean sources cited"        make -s check-lean-sources GFORTH="$G" LEAN="$L"
 run "export list"               env GFORTH="$G" python3 tests/core/test_ndjson_emit.py
 run "standalone libraries"      env GFORTH="$G" python3 tests/lib/test_standalone.py
+# One test file of each layer on Gforth 0.7.3, whose whole run is make daily's alone: a word that
+# host lacks broke main on 2026-12-19 and stayed unseen until a daily run.
+if [ -n "${GFORTH073:-}" ]; then
+  for t in lib/lib rt/fixed il/il bridge/imports; do
+    run "Gforth 0.7.3: tests/$t.fs" env LEANFORTH_GFORTH="$GFORTH073" timeout 60 \
+      scripts/with-scratch.sh scripts/gforth-strict.sh "tests/$t.fs" -e bye
+  done
+else echo "skip  Gforth 0.7.3: GFORTH073= names none"; fi
 run "no unguarded Lean fallback" bash -c '! grep -rn -E "\\$\\{LEAN:-lean\\}|os\\.environ\\.get\\(\"LEAN\", *\"lean\"\\)" tests scripts'
 run "Python: undefined names"   python3 - <<'PY'
 import ast, builtins, subprocess, sys

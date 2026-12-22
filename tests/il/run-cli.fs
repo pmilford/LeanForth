@@ -19,6 +19,7 @@ require ../../src/il/run.fs
 
 \ ---- a command line of the test's own: argv's vector of C strings
 include ../support/run-args.fs
+require ../support/capture.fs
 
 \ ---- the fixture seed loaded once (a name is declared once a process)
 T{ s" --stats --seed tests/il/fixtures/run.seed" run$ -> 0 }T
@@ -178,6 +179,7 @@ T{ s" --missing Cli.callGone 1" run$ -> 5 }T
 \ --trace-stop: the Lean declarations on the return path of that stop (part P3c).
 : traced$ ( c-addr u -- n addr u ) ['] run$ >string-execute ;
 : path-has? ( addr u c-addr2 u2 -- flag ) search nip nip ;
+[defined] stored-backtrace [if]
 T{ s" --trace-stop Cli.callsGone 1" traced$ 2dup s" return path:" path-has? -rot
    2dup s" Cli.callGone" path-has? -rot s" not-yet" path-has? -> 5 true true false }T
 T{ s" --trace-stop Cli.callGone 1" traced$ 2dup s" return path:" path-has? -rot
@@ -187,6 +189,9 @@ T{ s" --trace-stop sumTo 3" traced$ s" return path:" path-has? -> 0 false }T
 \ A stop inside a task, which lib/bounds.fs's finally rethrows around the task's run: the
 \ path still names the task's calls (review tr-p3c L4: the first THROW's backtrace kept).
 T{ s" --trace-stop Cli.spawnGone 1" traced$ s" Cli.callGone" path-has? -> 5 true }T
+[else]   \ Gforth 0.7.3 keeps no backtrace: the run says so
+T{ s" --trace-stop Cli.callsGone 1" traced$ s" needs Gforth 1.0's backtrace" path-has? -> 5 true }T
+[then]
 \ The program is sealed now: a seed of new names loaded after a run is refused.
 s" il-run3.seed" scratch-file 2constant cli-seed3
 0 s# ! s" lfseed 2 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc cli" l+
