@@ -1,0 +1,84 @@
+# Planted faults of slice 2 of ADR 0025, many files in one run (branch tr-lib2,
+# 2026-12-22). Read with tests/mutants/faults.toml as one list.
+
+[[fault]]
+id = "trlib2-open-never-closed"
+file = "src/bridge/closure.fs"
+old = '''1 cl cl-written +! open-closed ;'''
+new = '''1 cl cl-written +! ;'''
+test = "$GFORTH tests/bridge/closure.fs"
+reason = "written constants stay among the open ones: a refusal walks all of them again (plan 9.4.9za)"
+quick = true
+
+[[fault]]
+id = "trlib2-open-dropped-unwritten"
+file = "src/bridge/closure.fs"
+old = '''while open-last cl-written? while'''
+new = '''while open-last 0<> while'''
+test = "$GFORTH tests/bridge/closure.fs"
+reason = "a constant still being met leaves the open ones: after the refusal it counts as met, and what rests on it is let through"
+quick = true
+
+[[fault]]
+id = "trlib2-staged-binders-equal"
+file = "src/bridge/staged.fs"
+old = '''  2dup same-by-all? if 2drop cmp-equal exit then'''
+new = '''  2dup near? if 2drop cmp-equal exit then'''
+test = "$GFORTH tests/bridge/staged.fs"
+reason = "constants that differ in binders or hints alone are called equal"
+
+[[fault]]
+id = "trlib2-staged-flags-unread"
+file = "src/bridge/staged.fs"
+old = '''  2dup ['] flags@ 2each = >r'''
+new = '''  true >r'''
+test = "$GFORTH tests/bridge/staged.fs"
+reason = "an unsafe axiom equals a safe one"
+
+[[fault]]
+id = "trlib2-staged-shape-unread"
+file = "src/bridge/staged.fs"
+old = '''  2dup same-shape? 0= if 2drop false exit then'''
+new = ''''''
+test = "$GFORTH tests/bridge/staged.fs"
+reason = "a lambda and a pi of equal parts are alike"
+
+[[fault]]
+id = "trlib2-staged-refusal-kept"
+file = "src/bridge/staged.fs"
+old = '''sd sd-start held-stage stage-start /tier-mark move  held-stage'''
+new = '''held-stage'''
+test = "$GFORTH tests/bridge/staged.fs"
+reason = "the stage goes back to its last read only: an earlier file's declarations stay"
+
+[[fault]]
+id = "trlib2-message-any-run"
+file = "src/lib/message.fs"
+old = '''  n run item copy ml-head ml-after 0= if false exit then'''
+new = '''  10 after-char'''
+test = "$GFORTH tests/lib/message.fs"
+reason = "another run's, item's or copy's message is taken"
+
+[[fault]]
+id = "trlib2-message-cut"
+file = "src/lib/message.fs"
+old = '''  if 2drop false else drop n true then ;'''
+new = '''  drop drop n true ;'''
+test = "$GFORTH tests/lib/message.fs"
+reason = "a message without its end, or with more after it, is taken"
+
+[[fault]]
+id = "trlib2-limit-unread"
+file = "src/lib/process.fs"
+old = '''nr-prlimit call-4 0< if false exit then'''
+new = '''nr-prlimit call-4 0< if true exit then'''
+test = "$GFORTH tests/lib/process.fs"
+reason = "a limit the system refused is told as set"
+
+[[fault]]
+id = "trlib2-signal-is-an-exit"
+file = "src/lib/process.fs"
+old = '''  dup 0< over 127 and or if drop false else 8 rshift 255 and true then ;'''
+new = '''  dup 0< if drop false else 8 rshift 255 and true then ;'''
+test = "$GFORTH tests/lib/process.fs"
+reason = "a process ended by a signal is told as ended with status 0"

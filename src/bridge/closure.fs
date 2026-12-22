@@ -85,6 +85,7 @@ begin-structure /cl
   field: cl-about           \ the constant it is about, a Name, or 0
   /memo +field cl-marks     \ a ConstantInfo's address -> met (1), written (2) or
                             \ failed (3 and more: with failure mark - 3)
+  /slab +field cl-open      \ the constants met, but for the newest that are written
   /slab +field cl-failures  \ the refusals gone on after (cl-again): /failure each
   /sorter +field cl-sorter  \ a block's recursors, by their names' hashes
   field: cl-own             \ the names of the block being added, a List (borrowed)
@@ -154,14 +155,21 @@ lf-bridge set-current
 : cl-written? ( cinfo -- flag ) mark 2 = ;
 lf-bridge-private set-current
 \ (One already written stays so, when a later block names it as its own.)
-: met! ( cinfo -- ) dup cl-written? if drop else 1 swap mark! then ;
+: met! ( cinfo -- )
+  dup cl-written? if drop else 1 over mark! cl cl-open slab-push ?room then ;
+: open-last ( -- cinfo ) cl cl-open slab-count 1- cl cl-open slab-at @ ;
+\ Written ones leave the open constants from the end: a constant is written after all that
+\ were met while it was, so the open ones are few.
+: open-closed ( -- )
+  begin cl cl-open slab-count while open-last cl-written? while
+    cl cl-open slab-pop drop repeat then ;
 \ Failure k is the closure's refusal again.
 : failed-again ( k -- )
   cl cl-failures slab-at dup failure-status @ cl cl-status !
   dup failure-why @ dup if counted then cl cl-why !
   failure-about @ dup if counted then cl cl-about ! ;
 : written! ( cinfo -- )
-  dup cl-written? if drop exit then 2 swap mark! 1 cl cl-written +! ;
+  dup cl-written? if drop exit then 2 swap mark! 1 cl cl-written +! open-closed ;
 : held? ( name -- flag ) const@ if mark 1 3 within else false then ;
 : names? ( list -- flag ) ['] name-shaped? list-of? ;
 : listed ( list -- list | 0 )
@@ -298,7 +306,7 @@ lf-bridge-private set-current
   cl-culprit swap failure-about !  0 cl cl-why !  0 cl cl-about ! ;
 \ A constant met and not written: its mark is the newest failure's, 3 and its number.
 : failed-mark ( a-addr -- )
-  dup @ 1 = if cl cl-failures slab-count 2 + swap ! else drop then ;
+  @ dup mark 1 = if cl cl-failures slab-count 2 + swap mark! else drop then ;
 lf-bridge set-current
 : cl-known? ( cinfo -- flag ) mark 0<> ;
 : cl-hold ( cinfo -- ) 2 swap mark! ;
@@ -307,16 +315,19 @@ lf-bridge set-current
 : cl-own-names! ( names -- ) cl cl-own ! ;
 : cl-again ( -- )
   cl-ok? if exit then
-  failure+ ['] failed-mark cl cl-marks memo-each outcome-ok cl cl-status ! ;
+  failure+ ['] failed-mark cl cl-open slab-each cl cl-open slab-clear
+  outcome-ok cl cl-status ! ;
 lf-bridge-private set-current
 : stores-made ( -- )
   1 1 cl cl-marks memo-init ?room
+  1 cells dup slab-limit-max cl cl-open slab-init ?room
   /failure dup slab-limit-max cl cl-failures slab-init ?room
   1 cells ['] sort-unsigned cl cl-sorter sorter-init drop
   ['] rec-hash cl cl-sorter sorter-key! ;
 lf-bridge set-current
 : cl-free ( -- )
-  cl cl-why held-go cl cl-about held-go names-free failures-free cl cl-marks memo-free ;
+  cl cl-why held-go cl cl-about held-go names-free failures-free
+  cl cl-open slab-free cl cl-marks memo-free ;
 ' cl-free context-teardown
 : cl-start ( find recs emit -- )
   cl-free cl /cl erase cl-emit! cl cl-recs-xt ! cl cl-find-xt !

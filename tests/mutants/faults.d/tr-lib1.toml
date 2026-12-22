@@ -183,8 +183,8 @@ reason = "a file's path in a snapshot's identity keeps the folder it was read fr
 [[fault]]
 id = "trlib1-written-mark-lost"
 file = "src/bridge/closure.fs"
-old = '''dup cl-written? if drop else 1 swap mark! then ;'''
-new = '''1 swap mark! ;'''
+old = '''dup cl-written? if drop else 1 over mark! cl cl-open slab-push ?room then ;'''
+new = '''1 over mark! cl cl-open slab-push ?room ;'''
 test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
 reason = "a bad block that names an accepted block's constants as its own makes them refused"
 
