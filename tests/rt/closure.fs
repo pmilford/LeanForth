@@ -18,6 +18,7 @@ T{ heartbeats@ ' sum3 3 1 alloc-closure dup closure-arity over closure-num-fixed
 T{ ' sum3 3 2 alloc-closure dup 1 5 box closure-set 1 closure-get unbox -> 5 }T
 \ Exact application, without and with fixed arguments, in order.
 T{ 4 box ' unbox 1 closure apply-1 -> 4 }T
+T{ ' unbox 1 closure apply-unit  0 box apply-unit -> 0 0 box }T   \ on Unit; an erased proof
 T{ 1 box 2 box ' ordered 2 closure apply-2 unbox -> 12 }T
 T{ ' ordered 2 1 alloc-closure dup 0 1 box closure-set 2 box swap apply-1 unbox -> 12 }T
 \ fixed-1 and fixed-2 (mk_closure_N_1, mk_closure_N_2; review tr-p3b R2): the arguments

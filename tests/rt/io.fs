@@ -151,7 +151,7 @@ T{ io-refused-clear get-stdout drop s" PATH" str io-getenv drop noted-ops -> 0 }
 : args ( n -- i*x ) 0 ?do 5 box loop ;
 : op-refuses? ( op -- flag )
   >r r@ op-args# args r@ 0 op-text lf-rt search-wordlist drop execute
-  io-result-get-error ptr-tag 4 =  r> op-bit io-state io-refused @ and 0<> and ;
+  io-result-get-error ptr-tag 4 =  r> op-noted? and ;
 : all-refuse? ( -- flag ) true #ops 0 do i op-refuses? and loop ;
 T{ io-refused-clear all-refuse? noted-ops #ops -> true 17 17 }T
 io-refused-clear
@@ -167,7 +167,8 @@ T{ 0 thunk42 thunk-m-closure @ dbg-sleep said# @ -> 42 box 0 }T
 \ A value that others hold too is told of, and one of the seeds (count 0); a scalar or one
 \ held once is not. The value is given back as it was; the text is borrowed.
 : if-shared ( x -- x n ) s" v" str tuck swap dbg-trace-if-shared swap rc@ ;
-T{ leaf dup inc dup if-shared >r = r> s" shared RC v" said? -> true 1 true }T
+: shared-given ( -- same? n ) leaf dup inc dup if-shared >r = r> ;
+T{ shared-given s" shared RC v" said? -> true 1 true }T
 T{ leaf if-shared nip said# @ 7 box if-shared said# @ -> 1 0 7 box 1 0 }T
 T{ leaf dup mark-persistent if-shared nip s" shared RC v" said? -> 1 true }T
 \ Interfaces: the return stack stays balanced.

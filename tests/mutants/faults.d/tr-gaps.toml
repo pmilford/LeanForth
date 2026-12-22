@@ -4,7 +4,7 @@
 [[fault]]
 id = "gaps-refusal-not-noted"
 file = "src/rt/io.fs"
-old = '''op-bit io-state io-refused dup @ rot or swap !'''
+old = '''1 swap lshift io-state io-refused dup @ rot or swap !'''
 new = '''drop'''
 test = "$GFORTH tests/rt/io.fs"
 reason = "a file whose code catches the error ends with 0 and no word of it"
@@ -12,8 +12,8 @@ reason = "a file whose code catches the error ends with 0 and no word of it"
 [[fault]]
 id = "gaps-one-bit-for-all"
 file = "src/rt/io.fs"
-old = ''': op-bit ( op -- mask ) 1 swap lshift ;'''
-new = ''': op-bit ( op -- mask ) drop 1 ;'''
+old = ''': op-noted? ( op -- flag ) 1 swap lshift'''
+new = ''': op-noted? ( op -- flag ) drop -1'''
 test = "$GFORTH tests/rt/io.fs"
 reason = "the report names operations that nobody asked for"
 

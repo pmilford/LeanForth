@@ -59,7 +59,7 @@ lf-rt-private set-current
 lf-rt set-current
 \ lean_thunk_get_core: the closure run once on box 0, its result kept (borrowed).
 : thunk-get-core ( t -- v )
-  dup take-closure 0 box swap apply-1 tuck swap thunk-m-value ! ;
+  dup take-closure apply-unit tuck swap thunk-m-value ! ;
 : thunk-get ( t -- v ) dup thunk-m-value @ ?dup if nip else thunk-get-core then ;
 : thunk-get-own ( t -- v ) thunk-get dup inc ;
 
@@ -232,10 +232,9 @@ export-hook io-eprintln ( s -- r )
 ' hook-unlinked is io-eprintln
 lf-rt-private set-current
 : err-line ( s -- ) io-eprintln dec ;
-: on-unit ( fn -- x ) 0 box swap apply-1 ;
 lf-rt set-current
-: dbg-trace ( s fn -- x ) swap err-line on-unit ;
-: dbg-sleep ( ms fn -- x ) swap ms on-unit ;
+: dbg-trace ( s fn -- x ) swap err-line apply-unit ;
+: dbg-sleep ( ms fn -- x ) swap ms apply-unit ;
 \ (An object of the seeds counts as shared, as Lean's persistent ones do. s is borrowed.)
 : dbg-trace-if-shared ( s a -- a )
   dup scalar? if nip exit then  dup is-exclusive if nip exit then
@@ -345,17 +344,16 @@ texts-end constant missing-ops
 ops-counted constant #ops
 : op-text ( op i -- c-addr u ) swap 3 * + missing-ops texts-at ;
 : op-args# ( op -- n ) 1 op-text drop c@ [char] 0 - ;
-: op-bit ( op -- mask ) 1 swap lshift ;
 #ops 1 cells 8 * >
 [if] .( io.fs: more operations than bits of a cell) cr abort [then]
 : args-dropped ( i*x op -- op ) dup op-args# 0 ?do nip loop ;
 : op-refused ( op -- r )
-  op-bit io-state io-refused dup @ rot or swap !
+  1 swap lshift io-state io-refused dup @ rot or swap !
   0 s" not supported by the LeanForth runtime" mk-string 4 code-error io-result-mk-error ;
 : op-word ( op -- )
   dup 0 op-text lf-rt ['] create named-in , does> ( i*x -- r ) @ args-dropped op-refused ;
 :noname ( -- ) #ops 0 do i op-word loop ; execute
-: op-noted? ( op -- flag ) op-bit io-state io-refused @ and 0<> ;
+: op-noted? ( op -- flag ) 1 swap lshift io-state io-refused @ and 0<> ;
 lf-rt set-current
 : io-refused-clear ( -- ) 0 io-state io-refused ! ;
 : io-refused-each ( xt -- )
