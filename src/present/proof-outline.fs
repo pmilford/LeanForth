@@ -63,6 +63,7 @@ require ./log-view.fs
 require ./log-check.fs
 require ./statement-forms.fs
 require ../core/axiom-allowlist.fs
+require ../kernel/check-declaration.fs
 require ../core/diagnostics.fs
 require ../core/tagged-sort-boundary.fs
 
@@ -99,6 +100,7 @@ end-structure
 /lf-olin context-record: lf-ol-input
 
 begin-structure /lf-ol
+  field: lf-olr-decl         \ the declaration printed
   field: lf-olr-lines        \ lines numbered so far
   field: lf-olr-indent       \ spaces before a body line's sentence
   field: lf-olr-templates    \ the templates used
@@ -483,7 +485,7 @@ lf-walk-room context-walk: lf-ol-premises
   lf-rule-type lf-ol-premise-rule ;
 
 \ The header.
-: lf-ol-decl ( -- decl ) lf-log-decl lf-input-decl ;
+: lf-ol-decl ( -- decl ) 0 lf-olr-decl lf-ol-field @ lf-input-decl ;
 : lf-ol-theorem? ( -- flag ) lf-ol-decl lf-idecl-kind @ lf-kind-theorem = ;
 : lf-ol-line ( c-addr u -- ) lf-lv-put 0 lf-lv-flush lf-lv-eol ;
 \ A declaration's kind, as its title says it.
@@ -700,8 +702,24 @@ lf-walk-room context-walk: lf-ol-premises
   lf-ol-matches? 0= if drop lf-ol-foreign lf-ol-tex-close lf-lv-cr exit then
   lf-ol-flaw ?dup if lf-ol-malformed drop lf-ol-tex-close lf-lv-cr exit then
   lf-ol-header lf-ol-body lf-ol-tex-close lf-lv-cr ;
+\ Ready to print declaration d; false, said so, without memory.
+: lf-ol-begin ( d -- flag )
+  lf-ol-blocks 0= if drop lf-ol-no-memory false exit then
+  0 lf-olr-decl lf-ol-field ! lf-ol-clear lf-ol-set-names true ;
+: lf-ol-end-print ( -- ) lf-lv-done lf-ol-close drop ;
 : lf-outline ( outcome axioms detail -- )
-  >r lf-ol-blocks 0= if 2drop r> drop lf-ol-no-memory exit then
-  lf-ol-verdict! lf-ol-clear lf-ol-set-names
-  r@ 0= lf-ol-style @ and lf-lv-latex! r> lf-ol-print
-  lf-lv-done lf-ol-close drop ;
+  lf-log-decl lf-ol-begin 0= if 2drop drop exit then
+  -rot lf-ol-verdict! dup 0= lf-ol-style @ and lf-lv-latex! lf-ol-print
+  lf-ol-end-print ;
+\ The header alone of declaration d, which passed Lean's relaxed check
+\ (ADR 0023) as class, unsafe or partial (the caller read it from the
+\ environment: lf-env-relaxed), never as accepted. The log is not read:
+\ it covers d's whole group, in two passes no outline has a form for.
+: lf-ol-relaxed ( class -- )
+  lf-ol-tex-open lf-ol-title s"   " lf-lv-put lf-relaxed-text lf-ol-line
+  lf-ol-statement-text lf-ol-source
+  s" No proof outline: a relaxed declaration proves nothing." lf-ol-none
+  lf-ol-tex-close lf-lv-cr ;
+: lf-outline-relaxed ( d class -- )
+  swap lf-ol-begin 0= if drop exit then
+  lf-ol-style @ lf-lv-latex! lf-ol-relaxed lf-ol-end-print ;

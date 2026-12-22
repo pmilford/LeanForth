@@ -201,10 +201,7 @@ end-structure
   s" universe level parameters" msg+ ;
 : twice-text ( -- c-addr u )
   s" invalid mutual definition, duplicate declaration name '" ;
-: same-names? ( list list' -- flag )
-  begin over scalar? over scalar? or 0= while
-    over hd over hd name-eq 0= if 2drop false exit then tl swap tl swap repeat
-  scalar? swap scalar? and ;
+: same-names? ( list list' -- flag ) ['] name-eq lists= ;
 \ Whether one of the first n definitions of a list has val's name.
 : named-before? ( val list n -- flag )
   0 ?do 2dup hd val-name swap val-name name-eq if 2drop true unloop exit then tl loop

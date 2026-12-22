@@ -49,7 +49,9 @@ Lean is 4.35.0; the lines are of `src/kernel/`.
   goes through (a declaration's own name, a recursor Lean generates, the quotient's names) and which a replay asks again.
 - **R5 The publisher tests again**, without the lookup's own words: every dependency, and every slot that a recorded
   lookup of the check answered with, is safe or of a class the recomputed mode allows; else invalid. Lookups made aside
-  (unfolding, eta, literals) record no dependency, so the second half is what covers them.
+  (unfolding, eta, literals) record no dependency, so the second half is what covers them. The publisher uses the check's own
+  words for the mode and the group's rules, on the input and not on what the check wrote down: it guards against a wrong
+  candidate, not against a wrong rule. The rules are guarded by the comparisons with pinned Lean.
 - **R6 Own names.** A group's types are checked with its own names hidden, its values with them shown and unfolding. They
   are answered from the input during that check only: the switch is in the check's candidate, which every begin, view and
   replay clears. The group is published once, whole: all marked, or all refused.
@@ -66,7 +68,9 @@ Lean is 4.35.0; the lines are of `src/kernel/`.
 - **R11 Input.** The group record comes only from LeanForth's own writers: a member `group` of a definition, opaque or
   axiom line, with the value `alone`, `more` (another member follows) or `last`. A declaration without it stays skipped
   when it is unsafe or partial, so files from lean4export keep today's answer, which is Lean's replay's. A theorem,
-  quotient record or inductive declaration never reaches the relaxed check: with a group record it is invalid. A group that
+  quotient record or inductive declaration never reaches the relaxed check: the reader knows no `group` member on their
+  lines and passes over it as over any unknown one, and the declaration is judged in full. An input whose record of a
+  theorem or quotient names a group all the same is invalid. A group that
   runs past the end of the input or is broken off is invalid.
 - **R12 Reports.** "Checked in Lean's relaxed mode; proves nothing", counted apart, never as accepted, proved or a theorem.
   The session's step gives a result of its own for it, which a caller must take apart from accepted. A refusal or an

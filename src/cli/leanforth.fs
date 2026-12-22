@@ -1480,8 +1480,8 @@ end-structure
 \ too, unprinted; the ones after it are not checked). No outline is ever
 \ printed for a declaration that was not accepted, nor from a log that ran
 \ out of room: the printer says why. Codes: those of check, from the
-\ verdicts of the declarations printed (0 when every one is accepted,
-\ whether or not its outline could be printed: an accepted declaration
+\ verdicts of the declarations printed (0 when every one is accepted
+\ or, ADR 0023, relaxed, whether or not its outline could be printed: an accepted declaration
 \ whose log ran out of room says so in its text), 4 for a name no
 \ declaration has, 5 when the run stopped (a check threw, publishing
 \ failed, or the printer threw: then the log is switched off and the
@@ -1495,7 +1495,7 @@ end-structure
   ." error: no declaration named " cli-named nt-text if type else cli-unshown then cr
   exit-malformed cli-code! ;
 : cli-shown? ( chosen i -- flag ) over 0< if 2drop true else = then ;
-: cli-print-one ( i -- ) >r 0 cli-file r> cli-detail? pr-print outcome>code cli-code! ;
+: cli-print-one ( i -- ) >r 0 cli-file r> cli-detail? pr-print verdict>code cli-code! ;
 : cli-print-stopped ( -- )
   ." internal fault: the run stopped: " cli-reason type cr exit-fault cli-code! ;
 : cli-print-due ( chosen i -- chosen fault? )

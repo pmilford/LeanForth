@@ -667,13 +667,17 @@ end-structure
   dup lf-slot-final? swap lf-slot-undecided? and ;
 : lf-slot-final-unsupported? ( slot -- flag )
   dup lf-slot-final? swap lf-slot-unsupported? and ;
+\ A rejected slot whose field ( slot -- addr ) marks it; a mark on any
+\ other slot says nothing.
+: lf-slot-marked? ( slot field -- flag )
+  over lf-slot-rejected? if execute @ 0<> else 2drop false then ;
 \ A rejected slot whose name Lean's kernel holds (lf-env-added!).
-: lf-slot-added? ( slot -- flag ) dup lf-slot-rejected? swap lf-slot-added @ 0<> and ;
+: lf-slot-added? ( slot -- flag ) ['] lf-slot-added lf-slot-marked? ;
 \ A rejected slot of a declaration Lean's replay skips (lf-env-skipped!).
-: lf-slot-skipped? ( slot -- flag ) dup lf-slot-rejected? swap lf-slot-skipped @ 0<> and ;
+: lf-slot-skipped? ( slot -- flag ) ['] lf-slot-skipped lf-slot-marked? ;
 \ A rejected slot that passed Lean's relaxed check (ADR 0023 R1): it
 \ proves nothing, and only a check whose mode allows its class may use it.
-: lf-slot-relaxed? ( slot -- flag ) dup lf-slot-rejected? swap lf-slot-relaxed @ 0<> and ;
+: lf-slot-relaxed? ( slot -- flag ) ['] lf-slot-relaxed lf-slot-marked? ;
 : lf-slot-allowed? ( slot mode -- flag ) swap lf-slot-relaxed @ swap lf-mode-sees? ;
 \ A slot later declarations may use: accepted, or added by Lean's kernel
 \ (its own verdict stays rejected; ADR 0015 decision 11).
@@ -1356,19 +1360,21 @@ create lf-replays   \ by kind; 0 for lf-look-other
   2dup-under tuck lf-param@ >r lf-param@ r> lf-name-same? ;
 : lf-names-same? ( names n names' n' -- flag )
   rot over <> if drop 2drop false exit then ['] lf-names-at? all? nip nip ;
+\ Member k (from 0) of the declarations checked together: a group's, or
+\ an inductive block's, from the check's own declaration on.
+: lf-span-decl ( k -- decl ) lf-env-limit + lf-input-decl ;
 \ The rules of a mutual group (environment.cpp 231-250), member k of the
 \ group checked against its first member (same safety, the same universe
 \ parameters) and against those before it (a name given twice). The check
 \ asks them in Lean's order (check-mutual.fs), the publisher again.
-: lf-grp-decl ( k -- decl ) lf-env-limit + lf-input-decl ;
 : lf-grp-safety? ( k -- flag )
-  lf-grp-decl lf-idecl-safety @ 0 lf-grp-decl lf-idecl-safety @ = ;
+  lf-span-decl lf-idecl-safety @ 0 lf-span-decl lf-idecl-safety @ = ;
 : lf-grp-params? ( k -- flag )
-  lf-grp-decl lf-idecl-params@ 0 lf-grp-decl lf-idecl-params@ lf-names-same? ;
+  lf-span-decl lf-idecl-params@ 0 lf-span-decl lf-idecl-params@ lf-names-same? ;
 : lf-grp-named? ( name j -- name flag )
-  over swap lf-grp-decl lf-idecl-name @ lf-name-same? ;
+  over swap lf-span-decl lf-idecl-name @ lf-name-same? ;
 : lf-grp-new? ( k -- flag )
-  dup lf-grp-decl lf-idecl-name @ swap ['] lf-grp-named? any? nip 0= ;
+  dup lf-span-decl lf-idecl-name @ swap ['] lf-grp-named? any? nip 0= ;
 \ The parameters of accepted slot d, readable in this context's snapshot:
 \ (params n ok), else (0 0 invalid). The address is the slot's own.
 : lf-env-params ( d -- params n outcome )

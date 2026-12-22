@@ -270,7 +270,7 @@ defer lf-env-before-final
   swap lf-hdr-recs lf-more-field + lf-cand-span@ = and ;
 : lf-recheck-members? ( -- flag )
   lf-env-limit lf-input-decl lf-header-fits? 0= if false exit then
-  true lf-cand-span@ 0 ?do lf-env-limit i + lf-input-decl lf-recheck-member? and loop ;
+  true lf-cand-span@ 0 ?do i lf-span-decl lf-recheck-member? and loop ;
 \ A relaxed group's member k (ADR 0023 R1, R7): in the first member's
 \ group, unsafe or partial as the first, a definition of the first's
 \ universe parameters when the group is mutual, else a definition, opaque
@@ -279,13 +279,14 @@ defer lf-env-before-final
 : lf-group-kind? ( decl mutual -- flag )
   swap lf-idecl-kind @ dup lf-kind-definition = if 2drop true exit then
   lf-kind-opaque lf-kind-axiom one-of2? swap 0= and ;
-: lf-group-mutual ( -- mutual ) 0 lf-grp-decl lf-idecl-group lf-grp-mutual lf-more-field ;
+: lf-group-mutual ( -- mutual )
+  0 lf-span-decl lf-idecl-group lf-grp-mutual lf-more-field ;
 : lf-recheck-in-group? ( decl -- flag )
-  dup lf-idecl-block @ 0 lf-grp-decl lf-idecl-block @ =
+  dup lf-idecl-block @ 0 lf-span-decl lf-idecl-block @ =
   over lf-idecl-safety @ lf-safety-safe <> and
   over lf-group-mutual lf-group-kind? and swap lf-recheck-value? and ;
 : lf-recheck-grouped? ( k -- flag )
-  dup lf-grp-decl lf-recheck-in-group? 0= if drop false exit then
+  dup lf-span-decl lf-recheck-in-group? 0= if drop false exit then
   dup lf-grp-safety? over lf-grp-params? and swap lf-grp-new? and ;
 : lf-group-fits? ( header -- flag )
   dup lf-hdr-first lf-more-field lf-env-limit =
@@ -300,27 +301,28 @@ defer lf-env-before-final
 \ never reads the record (quot.cpp 47-104), so its check takes no L3 step
 \ either (check-declaration.fs; review rvAX M1).
 : lf-cand-added? ( -- flag ) lf-env-cand lf-cand-added @ 0<> ;
-: lf-member-kind ( k -- kind ) lf-env-limit + lf-input-decl lf-idecl-kind @ ;
+: lf-member-kind ( k -- kind ) lf-span-decl lf-idecl-kind @ ;
 : lf-member-checked? ( k -- flag )
   dup lf-member-kind lf-kind-quotient = if drop false exit then
   lf-cand-added? if lf-member-kind lf-kind-inductive = else drop true then ;
 : lf-recheck-params? ( -- flag )
   true lf-cand-span@ 0 ?do i lf-member-checked? if
-    lf-env-limit i + lf-input-decl lf-idecl-params@ lf-params-distinct? and then
+    i lf-span-decl lf-idecl-params@ lf-params-distinct? and then
   loop ;
 \ Only a block's check says it was rejected by B3 alone (lf-env-added!;
 \ review rvSN3 m4).
 : lf-recheck-lone? ( decl -- flag ) lf-recheck-one? lf-cand-added? 0= and ;
+: lf-recheck-shape? ( decl -- flag )
+  dup lf-idecl-group ?dup if nip lf-recheck-group? lf-cand-added? 0= and exit then
+  dup lf-idecl-block @ if drop lf-recheck-members? else lf-recheck-lone? then ;
 : lf-recheck-decl? ( -- flag )
-  lf-env-limit lf-input-decl
-  dup lf-idecl-group ?dup if nip lf-recheck-group? lf-cand-added? 0= and else
-  dup lf-idecl-block @ if drop lf-recheck-members? else lf-recheck-lone? then then
-  lf-recheck-params? and ;
+  lf-env-limit lf-input-decl lf-recheck-shape? lf-recheck-params? and ;
 \ The mode again (ADR 0023 R2, R5), computed afresh from the input: the
 \ candidate's is that one, and no slot the check used is relaxed beyond
 \ it -- neither a dependency nor a slot one of its lookups answered with.
 \ An aside lookup (unfolding, eta, a literal) records no dependency, so
-\ its answer is read here.
+\ its answer is read here. (A dependency that fails has failed part 1
+\ already, when the modes are equal: lf-dep-allowed? is a second line.)
 : lf-recheck-allowed? ( slot -- flag )
   dup lf-slot-relaxed @ 0= if drop true exit then
   lf-env-limit lf-input-decl lf-decl-mode lf-slot-allowed? ;
@@ -368,8 +370,7 @@ lf-recheck-skipped 1+ constant lf-recheck-early
 \ nothing marked.
 : lf-cand-skipped? ( outcome -- flag )
   outcome-rejected = lf-env-cand lf-cand-skipped @ 0<> and ;
-: lf-member-safe? ( k -- flag )
-  lf-env-limit + lf-input-decl lf-idecl-safety @ lf-safety-safe = ;
+: lf-member-safe? ( k -- flag ) lf-span-decl lf-idecl-safety @ lf-safety-safe = ;
 : lf-span-unsafe? ( -- flag ) true lf-cand-span@ 0 ?do i lf-member-safe? 0= and loop ;
 : lf-recheck-skip ( outcome -- outcome )
   dup lf-cand-skipped? lf-span-unsafe? 0= and 0= if exit then
@@ -462,7 +463,7 @@ lf-recheck-skipped 1+ constant lf-recheck-early
   lf-env lf-env-looks dup store-count @ swap lf-looks-put outcome-ok ;
 \ Slot k of the span gets declaration limit+k, copied whole.
 : lf-slot-input! ( k slot -- )
-  lf-env-may-write swap lf-env-limit + lf-input-decl swap lf-slot-decl /lf-idecl move ;
+  lf-env-may-write swap lf-span-decl swap lf-slot-decl /lf-idecl move ;
 : lf-slot-recipe! ( slot -- ) lf-env-cand lf-cand-recipe @ swap lf-slot-recipe ! ;
 : lf-slot-sets! ( slot -- )
   lf-env-may-write lf-env-cand lf-cand-axioms @ over lf-slot-axioms !
@@ -502,7 +503,7 @@ lf-recheck-skipped 1+ constant lf-recheck-early
 \ is written rejected and marked when the input says it is unsafe or
 \ partial, whatever the candidate says; so none is ever stored accepted.
 : lf-member-class ( outcome k -- class )
-  swap ok? if lf-grp-decl lf-idecl-safety @ else drop lf-safety-safe then ;
+  swap ok? if lf-span-decl lf-idecl-safety @ else drop lf-safety-safe then ;
 : lf-class-outcome ( outcome class -- outcome' ) if drop outcome-rejected then ;
 : lf-slot-verdict! ( outcome class slot -- )
   lf-env-may-write 2dup lf-slot-relaxed ! >r lf-class-outcome r> lf-slot-outcome ! ;

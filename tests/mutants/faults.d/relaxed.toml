@@ -105,8 +105,8 @@ reason = "only the first member is marked relaxed; the others are rejected unmar
 [[fault]]
 id = "relaxed-mark-on-failure"
 file = "src/kernel/env-publish.fs"
-old = '''  swap ok? if lf-grp-decl'''
-new = '''  swap drop true if lf-grp-decl'''
+old = '''  swap ok? if lf-span-decl'''
+new = '''  swap drop true if lf-span-decl'''
 test = "$GFORTH tests/core/check-mutual.fs"
 reason = "a check that failed or was stopped is marked relaxed"
 

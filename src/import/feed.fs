@@ -619,11 +619,13 @@ here feed-kinds - 1 cells / constant feed-kinds#
   2dup feed-group@ group-alone = if 2drop 1 exit then
   over begin 2dup swap feed-group@ group-more = while 1+ repeat
   2dup swap feed-group@ group-last = if nip swap - 1+ else 2drop drop 0 then ;
+: feed-group-head, ( mutual n -- outcome )
+  outcome-ok lf-input-count feed, swap feed, swap feed, 0 feed, ;
 : feed-group-header ( d feed -- outcome )
   2dup feed-group-size over feed-members @ if drop 0 then
   dup 0= if 2drop drop outcome-invalid exit then
-  2dup swap feed-members ! >r dup feed-header! feed-group@ group-alone <> 1 and >r
-  outcome-ok lf-input-count feed, 2r> >r feed, r> feed, 0 feed, ;
+  over feed-members ! dup feed-header! tuck feed-group@ group-alone <> 1 and
+  swap feed-members @ feed-group-head, ;
 : feed-group-member ( d feed -- outcome )
   2dup feed-group-on? if outcome-ok else 2dup feed-group-header then
   dup ok? 0= if nip nip exit then drop nip

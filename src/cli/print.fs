@@ -99,14 +99,20 @@ end-structure
   0 swap 1- do 2dup i lf-input-name pr-named? if 2drop i true unloop exit then -1 +loop
   2drop false ;
 
+\ The class, unsafe or partial, of a declaration that passed Lean's
+\ relaxed check (ADR 0023), else 0.
+: pr-relaxed ( i -- class ) lf-env-view ok? if lf-env-relaxed else drop 0 then ;
 \ Checking declaration i (lf-env-step): whether the run must stop, as
-\ check's does: a fault, or a THROW in the check (the context spent).
-: pr-step ( i -- fault? )
+\ check's does: a fault, or a THROW in the check (the context spent). A
+\ member of a relaxed group is checked with its first.
+: pr-check ( i -- fault? )
   ['] lf-check-declaration swap lf-env-step nip lf-env-spent? or ;
-\ Whether declaration i is still to check: not already published by the
-\ check of its inductive block's first member (as the environment's own
-\ run skips it, lf-env-next), whose log and outline cover the block.
-: pr-due? ( i -- flag ) lf-env-published? 0= ;
+: pr-step ( i -- fault? ) dup lf-env-published? if drop false else pr-check then ;
+\ Whether declaration i is to be printed by itself: not when the check of
+\ its inductive block's first member published it (as the environment's
+\ own run skips it, lf-env-next), whose log and outline cover the block;
+\ but each member of a relaxed group is, as no outline covers one.
+: pr-due? ( i -- flag ) dup lf-env-published? 0= swap pr-relaxed or 0<> ;
 \ Its verdict, read in a view of the environment as every report reads it
 \ (tally.fs decl-outcome, decl-axioms): the outcome and, when accepted,
 \ the axiom set (0 otherwise); invalid when no view can be had.
@@ -116,9 +122,11 @@ end-structure
 : pr-line ( i -- line )
   dup print-state pr-decls @ < if pr-lines slab-at @ else drop 0 then ;
 \ Print the outline of declaration i of the export c-addr u (detail:
-\ every step of its log), right after its check; its outcome.
-: pr-print ( c-addr u i detail -- outcome )
-  >r dup >r pr-line lf-outline-source r> pr-verdict over r> swap >r lf-outline r> ;
+\ every step of its log), right after its check; its verdict (tally.fs).
+: pr-outline ( i detail -- outcome ) >r pr-verdict over -rot r> lf-outline ;
+: pr-print ( c-addr u i detail -- verdict )
+  2swap 2over drop pr-line lf-outline-source
+  over pr-relaxed ?dup if nip lf-outline-relaxed relaxed else pr-outline then ;
 \ The log every later check writes: level terms, every limit at its
 \ capacity, which a complete outline needs (set outside jobs).
 : pr-log-on ( -- ) lf-log-terms lf-log-set lf-log-capacities lf-log-limits ;

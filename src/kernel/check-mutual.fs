@@ -42,17 +42,17 @@ require ./check-declaration.fs
 
 \ The record of the group: its members are the input's next declarations,
 \ all with the first's header.
-: lf-mut-header ( -- header ) 0 lf-grp-decl lf-idecl-group ;
+: lf-mut-header ( -- header ) 0 lf-span-decl lf-idecl-group ;
 : lf-mut# ( -- n ) lf-mut-header lf-grp-members lf-more-field ;
 : lf-mut-mutual? ( -- flag ) lf-mut-header lf-grp-mutual lf-more-field 0<> ;
 : lf-mut-here? ( k -- flag )
-  lf-grp-decl lf-idecl-block @ 0 lf-grp-decl lf-idecl-block @ = ;
+  lf-span-decl lf-idecl-block @ 0 lf-span-decl lf-idecl-block @ = ;
 : lf-mut-spans? ( -- flag )
   lf-mut-header lf-hdr-first lf-more-field lf-env-limit =
   lf-mut# 1 lf-input-count lf-env-limit - between? and ;
-: lf-mut-kind? ( k -- flag ) lf-grp-decl lf-mut-mutual? lf-group-kind? ;
+: lf-mut-kind? ( k -- flag ) lf-span-decl lf-mut-mutual? lf-group-kind? ;
 : lf-mut-lone? ( -- flag )
-  lf-mut# 1 = 0 lf-grp-decl lf-idecl-safety @ lf-safety-safe <> and ;
+  lf-mut# 1 = 0 lf-span-decl lf-idecl-safety @ lf-safety-safe <> and ;
 : lf-mut-sound? ( -- flag )
   lf-mut-spans? 0= if false exit then
   lf-mut# ['] lf-mut-here? all? lf-mut# ['] lf-mut-kind? all? and
@@ -60,26 +60,25 @@ require ./check-declaration.fs
 : lf-mut-unsound ( -- outcome )
   lf-env-limit lf-mut# lf-check-site lf-diag-bad-argument lf-diag-note outcome-invalid ;
 
-\ add_mutual's rules (231-250), of the member checked, in its order: each
-\ rule's test ( k -- flag ) and its diagnostic.
+\ add_mutual's rules (231-250) of member k, the one checked, in its order:
+\ the diagnostic of the first it breaks, or 0.
+: lf-mut-marked? ( -- flag ) 0 lf-span-decl lf-idecl-safety @ lf-safety-safe <> ;
+: lf-mut-broken ( k -- code | 0 )
+  lf-mut-marked? 0= if drop lf-diag-group-safe exit then
+  dup lf-grp-safety? 0= if drop lf-diag-group-mixed exit then
+  dup lf-grp-params? 0= if drop lf-diag-group-params exit then
+  lf-grp-new? if 0 else lf-diag-group-twice then ;
 : lf-mut-refused ( code -- outcome )
   >r lf-env-member 0 lf-check-site r> lf-diag-note outcome-rejected ;
-: lf-mut-marked? ( k -- flag )
-  drop 0 lf-grp-decl lf-idecl-safety @ lf-safety-safe <> ;
-create lf-mut-rules
-  lf-diag-group-safe , ' lf-mut-marked? ,  lf-diag-group-mixed , ' lf-grp-safety? ,
-  lf-diag-group-params , ' lf-grp-params? ,  lf-diag-group-twice , ' lf-grp-new? ,
-here lf-mut-rules - 2 cells / constant lf-mut-rules#
-: lf-mut-rule ( k i -- k outcome )
-  over swap 2* cells lf-mut-rules + cell-pair@ rot swap execute
-  if drop outcome-ok else lf-mut-refused then ;
-: lf-mut-ruled ( k -- outcome ) lf-mut-rules# ['] lf-mut-rule ok-each nip ;
+: lf-mut-ruled ( k -- outcome )
+  lf-mut-broken ?dup if lf-mut-refused else outcome-ok then ;
 
 \ Member k becomes the declaration the steps read. The caches are cleared,
 \ as each phase sees other constants and each member's scratch is rolled
-\ back.
+\ back; a second line, since inference empties them itself each time it
+\ begins (lf-minfer-start).
 : lf-mut-member ( k -- )
-  lf-caches-clear dup lf-env-member! lf-grp-decl lf-check-state lf-chk-decl ! ;
+  lf-caches-clear dup lf-env-member! lf-span-decl lf-check-state lf-chk-decl ! ;
 6 constant lf-mut-value-step   \ the steps before it: the header's
 : lf-mut-header-step ( k -- outcome ) lf-check-steps swap lf-check-do ;
 : lf-mut-value-steps ( k -- outcome )
@@ -97,7 +96,7 @@ here lf-mut-rules - 2 cells / constant lf-mut-rules#
   lf-mut# ['] lf-mut-head ok-each dup ok? 0= if exit then drop
   lf-mut# lf-env-shown! lf-mut# ['] lf-mut-body ok-each ;
 : lf-mut-two-phase? ( -- flag )
-  lf-mut-mutual? 0 lf-grp-decl dup lf-idecl-kind @ lf-kind-definition =
+  lf-mut-mutual? 0 lf-span-decl dup lf-idecl-kind @ lf-kind-definition =
   swap lf-idecl-safety @ lf-safety-unsafe = and or ;
 : lf-mut-check ( -- outcome )
   lf-mut-sound? 0= if lf-mut-unsound exit then

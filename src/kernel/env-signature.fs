@@ -124,7 +124,7 @@ end-structure
 \ the environment it checks the values in (environment.cpp 170, 256). No
 \ lookup is recorded; the check looked each name up as a fresh one.
 : lf-env-own ( name -- decl true | false )
-  lf-env-shown 0 ?do i lf-grp-named? if drop i lf-grp-decl true unloop exit then loop
+  lf-env-shown 0 ?do i lf-grp-named? if drop i lf-span-decl true unloop exit then loop
   drop false ;
 defer lf-envsig-local ( name -- decl true | false )
 ' lf-env-own is lf-envsig-local

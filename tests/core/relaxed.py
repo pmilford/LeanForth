@@ -19,6 +19,7 @@ message; an unasked case is for tests/core/check-mutual.fs alone).
 Needs GFORTH (--reports: GFORTH and SCRATCH_DIR), or LEAN for the last two. Test-only."""
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -134,8 +135,8 @@ def differences(case, rows, decls, codes):
     return out
 
 
-def command(case, *options):
-    return subprocess.run([os.path.join(ROOT, "bin/leanforth"), "check", "--no-manifest", *options,
+def command(case, *options, verb="check"):
+    return subprocess.run([os.path.join(ROOT, "bin/leanforth"), verb, "--no-manifest", *options,
                            os.path.join(FOLDER, case + ".ndjson")],
                           stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=600)
 
@@ -179,6 +180,15 @@ def reports():
             saved = command(case, "--save-snapshot", snapshot)
             must("the snapshot was not written: unsupported" in saved.stdout + saved.stderr and saved.returncode != 0
                  and not os.path.exists(snapshot), f"{case}: a snapshot written")
+        for case, (names, code) in relaxed.items():
+            shown = command(case, verb="print")
+            blocks = [b.splitlines() for b in re.split(r"\n(?=(?:Definition|Theorem|Axiom|Opaque|Declaration) )", shown.stdout)]
+            said = [b[0].split(" ")[1] for b in blocks if any(re.fullmatch(
+                r"  relaxed \((unsafe|partial)\); proves nothing", line) for line in b)]
+            must(said == names and shown.returncode == code, f"{case}: print names {said}, exit {shown.returncode}")
+            alone = command(case, "--name", names[1], verb="print")
+            must(alone.returncode == 0 and "; proves nothing" in alone.stdout and "accepted" not in alone.stdout,
+                 f"{case}: print --name {names[1]}")
         record = os.path.join(folder, "record.json")
         run = command("builtin-name", "--record", record)
         must("a declaration of a relaxed group (not supported yet)" in run.stdout + run.stderr
