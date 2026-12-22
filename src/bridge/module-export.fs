@@ -145,7 +145,7 @@ lf-bridge set-current
 : mx-left ( -- left ) mx mx-out ;
 : mx-partial ( -- n ) mx-left left-partial @ ;
 : mx-duplicates ( -- n ) mx mx-twins @ ;
-: mx-unsafe ( kind -- n ) cells mx-left left-unsafes + @ ;
+: mx-unsafe ( kind -- n ) mx-left swap left-kind ;
 : mx-each-file ( x xt -- x' ) mp-each-file ;
 bridge-close
 base !

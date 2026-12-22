@@ -1022,6 +1022,14 @@ left out: 53 unsafe or partial constants, not checked: 32 partial definitions, 1
   `PARTIAL: stopped at --constants 100; not checked: 2187 constants of the modules read`, with
   `, and all that come after them, not read or not counted` when the run ended before the last module. (How many those
   are is not known, as their files are not read.) The status of a run stopped by `--constants` is that of what it checked.
+- An inductive type that the kernel accepts with a warning only (flags or counts in its module, such as "is
+  recursive", differ from those the kernel computes) is refused here, with its constructors, its recursors and what rests on them (`the kernel accepts it with a warning only`,
+  status 1): `elab` does so too, as Lean would go by what the module says. Without `--session` it is accepted.
+- The first module of a library should hold `Eq` and the quotient or come from Lean's own library, whose first module
+  does: when a `prelude` module that imports nothing is read before `Init`, the quotient is refused later (status 2),
+  with what rests on it.
+- The run compares its counts: accepted, refused, left out and not checked must add up to the constants it met. When they
+  do not, it gives no totals but `error: internal fault: the counts do not add up: ...`, and status 5.
 - It goes without `--json`, `--save-snapshot`, `--jobs`, `--resources` and `--fuel`.
 
 ### Parallel checking (`--jobs`)

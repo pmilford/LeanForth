@@ -106,6 +106,7 @@ end-structure
 : left+ ( cinfo left -- )
   over cinfo-partial? if nip 1 swap left-partial +! exit then
   over cinfo-unsafe? if left-unsafes swap cinfo-kind cells + 1 swap +! else 2drop then ;
+: left-kind ( left kind -- n ) cells swap left-unsafes + @ ;
 : left-unsafe# ( left -- n ) 0 swap left-unsafes 8 cells bounds do i @ + 1 cells +loop ;
 : left# ( left -- n ) dup left-partial @ swap left-unsafe# + ;
 lf-bridge-private set-current
@@ -261,10 +262,9 @@ lf-bridge-private set-current
   unbox 1- dup 1 place-bits lshift 1- and swap place-bits rshift ;
 : md@ ( number -- md ) mp mp-datas @ swap array-uget-borrowed ;
 : placed ( place -- cinfo ) place-parts md@ md-constants swap array-uget-borrowed ;
-\ Whether a name stands for the k-th constant of the module of that number.
-: placed-at? ( name k number -- flag )
-  place-of swap mp mp-places nmap@ if = else drop false then ;
 : place@ ( name -- place true | false ) mp mp-places nmap@ ;
+\ Whether a name stands for the k-th constant of the module of that number.
+: placed-at? ( name k number -- flag ) place-of swap place@ if = else drop false then ;
 lf-bridge set-current
 : mp-find ( name -- cinfo true | false ) place@ dup if swap placed swap then ;
 : mp-home ( name -- number ) place@ if place-parts nip else -1 then ;

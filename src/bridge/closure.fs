@@ -149,7 +149,8 @@ texts-end constant quot-texts
 lf-bridge set-current
 : cl-written? ( cinfo -- flag ) mark 2 = ;
 lf-bridge-private set-current
-: met! ( cinfo -- ) 1 swap mark! ;
+\ (One already written stays so, when a later block names it as its own.)
+: met! ( cinfo -- ) dup cl-written? if drop else 1 swap mark! then ;
 \ Failure k is the closure's refusal again.
 : failed-again ( k -- )
   cl cl-failures slab-at dup failure-status @ cl cl-status !

@@ -35,7 +35,8 @@ T{ s" SmallBoth" small s" refused: bad: rejected (" out? s\" (it rests on bad)\n
    s" 6 constants of 2 modules accepted in one session, 2 refused; 6 NOT PROVED" out?
    s" ; 1 theorems in two modules" out? -> 1 true true true true }T
 \ A constant that its type's block does not have was never given to the kernel: refused, as
-\ without --session; so is what rests on it, though it is met first. What the kernel accepted is counted, no more.
+\ without --session; so is what rests on it, though it is met first. What the kernel
+\ accepted is counted, no more.
 T{ s" SmallStray" small
    s" refused: strayCtor: the constant 'strayCtor' was not written" out?
    s" refused: strayRec: the constant 'strayRec' was not written" out?
@@ -45,6 +46,28 @@ T{ s" SmallStray" small
 T{ s" refused: useStray: the constant 'strayCtor' was not written (it rests on strayCtor)" out?
    s\" \n5 constants of 1 modules accepted in one session, 6 refused; 1 NOT PROVED" out?
    s" PARTIAL" out? -> true true false }T
+\ A bad block that names another block's type as its own (lost, met between True and
+\ True.intro) is refused; the constants the kernel had accepted stay so, and what rests on
+\ them is checked. Cut there, the run counts all it did not check.
+T{ s" SmallMid" small s" refused: lost: " out? s" refused: wrong: rejected" out?
+   s" refused: True" out? s" refused: right" out?
+   s\" \n8 constants of 1 modules accepted in one session, 2 refused; 2 NOT PROVED" out?
+   s" PARTIAL" out? -> 1 true true false false true false }T
+T{ s" check --olean SmallMid --lean-path tests/bridge/fixtures --session --constants 6" run$
+   s\" \n6 constants of 1 modules accepted in one session, 1 refused; 1 NOT PROVED" out?
+   s\" \nPARTIAL: stopped at --constants 6; not checked: 3 constants of the modules read\n" out?
+   -> 1 true true }T
+\ A type that the kernel accepts with a warning only is refused, with what rests on it; it is
+\ not among the accepted, nor named as not proved.
+T{ s" SmallWarn" small s" refused: W: the kernel accepts it with a warning only" out?
+   s" refused: W.rec: " out? s" refused: useW: " out? s\" \nW; NOT PROVED" out?
+   s\" \n3 constants of 1 modules accepted in one session, 4 refused; 3 NOT PROVED" out?
+   -> 1 true true true false true }T
+\ A proved constant has no line.
+T{ s" PlainModule" small s\" \nlargest growth of memory at one constant: " out? drop
+   printed 2@ s\" \n1 constants" search nip nip
+   printed 2@ s" ; NOT PROVED" search nip nip
+   s" SmallStray" small drop s\" \nTrue\n" out? s\" \nright\n" out? -> 0 true false false false }T
 \ Each constant that is not proved is named, with its axioms, as check names it.
 T{ s" SmallTwo" small s\" \nP; NOT PROVED: depends on P\n" out?
    s\" \ntwice; NOT PROVED: depends on P, p\n" out? -> 0 true true }T
@@ -52,6 +75,9 @@ T{ s" SmallTwo" small s\" \nP; NOT PROVED: depends on P\n" out?
 T{ s" SmallClash" small s" error: module files: two constants named 'n', in SmallTwo and SmallClash"
    out? s\" \nPARTIAL: ended early; not checked: 0 constants of the modules read, and all that" out?
    -> 2 true true }T
+\ A module whose index is refused after some of its constants were met: those are counted.
+T{ s" SmallClashLate" small s\" \nPARTIAL: ended early; not checked: 2 constants of the modules read, and all that" out?
+   -> 2 true }T
 T{ s" SmallUnsafe" small s" refused: user: the constant 'trick' is unsafe or partial" out?
    s\" \nleft out: 1 unsafe or partial constants, not checked: 0 partial definitions, 0 unsafe" out?
    s" 1 unsafe axioms" out? s" PARTIAL" out? -> 4 true true true false }T
@@ -122,20 +148,20 @@ T{ false trick-told ! s" SmallUnsafe" s" tests/bridge/fixtures" ' trick-watch li
    lib-free -> outcome-ok false }T
 \ A constant whose mark says it was met, though it was never given to the kernel (no module
 \ does this): refused, not told as accepted. One whose mark says it was written (the
-\ closure's own mark and count): told so, but not counted, and the command says so and fails.
+\ closure's own mark and count): told so, but the kernel's count lacks it, so the counts do
+\ not add up, and the command gives no totals but that, with the code of a fault.
 : on-n ( xt -- ) s" n" dotted tuck library-finds swap execute dec ;   \ xt ( cinfo -- )
 : spoiling ( name flag xt -- ) >r note r> told @ 3 = if on-n else drop then ;
 : met-n ( name flag -- ) ['] met! spoiling ;
 : held-n ( name flag -- ) ['] written! spoiling ;
 T{ ' met-n run-with told @ refused# @ ks-accepted# lib-unchecked# lib-free
    -> outcome-ok 4 1 4 0 }T
-T{ ' held-n run-with told @ refused# @ ks-accepted# lib-unchecked# lib-free
-   -> outcome-ok 5 0 4 1 }T
+T{ ' held-n run-with told @ refused# @ ks-accepted# lib-unchecked# lib-balanced? lib-free
+   -> outcome-ok 5 0 4 0 false }T
 : held-run ( -- ) ls-begun ['] held-n run-with ls-ended lib-free ;
 T{ 0 cli-worst ! ' held-run >string-execute printed 2! cli-worst @
-   s\" \n4 constants of 1 modules accepted" out?
-   s" PARTIAL: ended early; not checked: 1 constants of the modules read" out?
-   -> exit-undecided true true }T
+   s\" \nerror: internal fault: the counts do not add up: 4 accepted, 0 refused, 0 left out, 0 not checked, of 5 constants met\n" out?
+   s" constants of 1 modules accepted" out? s" PARTIAL" out? -> exit-fault true false false }T
 \ Each request for memory refused in turn: a run that ends told as many accepted as the
 \ kernel accepted, and accounts for all five; ok only when none was left unchecked. (The
 \ runtime's own refusals throw, as Lean's do.) A session that does not open refuses no
@@ -144,7 +170,7 @@ variable unopened
 : unopened? ( -- flag ) kss-open? 0= dup if 1 unopened +! then ;
 : accounted? ( outcome -- flag )
   ok? 0= lib-unchecked# 0= or  told @ ks-accepted# = and
-  told @ refused# @ + lib-unchecked# + 5 = and
+  told @ refused# @ + lib-unchecked# + 5 = and  lib-balanced? and
   unopened? if refused# @ 0= and then ;
 0 unopened !
 T{ ' note-run ' accounted? -4310 heap-throw-sweep swap 0> unopened @ 0> lib-free -> 0 true true }T

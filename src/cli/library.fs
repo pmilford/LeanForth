@@ -14,7 +14,9 @@
 \     ones left out;
 \   - "PARTIAL: ..." when not every constant was gone through: why (--constants, or an
 \     early end), how many of the modules read were not checked, and whether more come
-\     after them.
+\     after them;
+\   - in place of the totals and of PARTIAL, an error and the code of a fault when the
+\     counts do not add up to the constants met: then none of them can be believed.
 \ Exit codes are check's; a check that throws ends the session, and the run, with 5.
 \
 \ State: one context record, ls. Loaded after cli/olean.fs, whose command it answers for
@@ -79,7 +81,9 @@ end-structure
   outcome-ok over not-proved? if over ls-unproved. then
   outcome-ok swap cli-tally-proved drop ;
 : ls-axioms ( -- )
-  lf-env-view ok? if lf-input-count 0 ?do i ls-slot-axioms loop then  lf-env-clear ;
+  lf-env-view ok? if
+    lf-input-count 0 ?do i ks-accepted? if i ls-slot-axioms then loop then
+  lf-env-clear ;
 : ls-jump. ( -- )
   ls ls-jump-name @ ?dup if ." largest growth of memory at one constant: "
     ls ls-jump @ 1000000 / .decimal ."  MB, at " ls-name. cr then ;
@@ -88,8 +92,8 @@ end-structure
   ."  modules accepted in one session, " lib-refused# .decimal ."  refused; "
   cli-not-proved @ .decimal ."  NOT PROVED (an axiom outside the allowlist); "
   mp-twins .decimal ."  theorems in two modules (the first checked)" cr  lib-left left. ;
-\ What was not checked. A run that was not stopped and leaves a constant so without
-\ another reason has not decided it: that is no success.
+\ What was not checked. (A run that was not stopped leaves one so only when it ended
+\ early, with the reason and the code of that.)
 : ls-cut. ( -- )
   lib-stopped? if ." stopped at --constants " cli-constants .decimal
   else ." ended early" then ;
@@ -99,12 +103,17 @@ end-structure
   ." PARTIAL: " ls-cut. ." ; not checked: " lib-unchecked# .decimal
   ."  constants of the modules read" ls-unread. cr ;
 : ls-unchecked ( -- )
-  lib-unchecked# 0= lib-unread? 0= and if exit then  ls-partial.
-  lib-stopped? 0= if exit-undecided cli-code! then ;
+  lib-unchecked# 0= lib-unread? 0= and if exit then ls-partial. ;
+: ls-unbalanced. ( -- )
+  exit-fault cli-code!  ." error: internal fault: the counts do not add up: "
+  ks-accepted# .decimal ."  accepted, " lib-refused# .decimal ."  refused, "
+  lib-left left# .decimal ."  left out, " lib-unchecked# .decimal ."  not checked, of "
+  lib-met# .decimal ."  constants met" cr ;
+: ls-counts. ( -- ) lib-balanced? if ls-totals. ls-unchecked else ls-unbalanced. then ;
 : ls-broken. ( -- )
   exit-fault cli-code!  ." error: a check failed inside; the session ended" cr ;
 : ls-ended ( outcome -- )
-  ks-steps# ls ls-steps @ <> if ls-line. then  ls-jump. ls-axioms ls-totals. ls-unchecked
+  ks-steps# ls ls-steps @ <> if ls-line. then  ls-jump. ls-axioms ls-counts.
   lib-broken? if drop ls-broken. exit then
   dup ok? if drop exit then
   outcome>code cli-code!  ." error: module files: " ls-why. cr ;

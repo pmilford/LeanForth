@@ -78,7 +78,6 @@ bridge-open forth-wordlist set-current
   mx-duplicates .decimal
   ."  theorems in two modules (the later checked, the earlier's proof not)" cr ;
 \ The line of the constants left out, counted in a record left (module-parts.fs's /left).
-: left-kind ( left kind -- n ) cells swap left-unsafes + @ ;
 : left-others ( left -- n )
   dup left-unsafe# over 1 left-kind - over 3 left-kind - swap 0 left-kind - ;
 : olean-n. ( n c-addr u -- ) rot .decimal type ;

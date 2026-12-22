@@ -6,13 +6,18 @@ with Lean's saveModuleData as DIR/NAME.olean.
 - Two and Both, for --session: Two has a theorem `twice`, a definition `n` := 2; Both
   imports it and has `twice` too, a theorem `bad` whose proof is of another type, `overBad`
   that uses it, and `last`, which is right. Clash has another `n`.
-- SmallTwo, SmallBoth, SmallClash, SmallUnsafe, SmallCycle, SmallStray: the same without any import of
+- SmallTwo, SmallBoth, SmallClash, SmallClashLate, SmallUnsafe, SmallCycle, SmallStray, SmallMid, SmallWarn: the
+  same without any import of
   Lean's, over axioms of their own, for tests/cli/library.fs, which reads them from
   tests/bridge/fixtures (SmallCycle imports itself; test_olean.py compares those files with new ones).
   SmallStray has True's block, constants that say they belong to a block that does not have
   them (a constructor and a recursor of True that True does not list, a recursor of no type,
   a constructor of a type that is not there, a type whose block is said to be True's), a
   theorem over the first, and one that is right.
+  SmallMid has False's block and True's, with `lost` (a type whose block is said to be
+  True's) between True and True.intro, then two axioms, a wrong theorem and a right one.
+  SmallWarn has an inductive type whose data say, wrongly, that it is recursive, a theorem
+  over it, and one that is right.
 - UsesUnsafe: an unsafe axiom, and a theorem marked safe whose proof is that axiom. -/
 import Lean
 open Lean
@@ -53,6 +58,7 @@ def small (dir : System.FilePath) : IO Unit := do
   save `SmallBoth #[thm `twice `P `p, thm `bad `Q `p, thm `overBad `Q `bad,
     thm `last `P `twice] #[`SmallTwo]
   save `SmallClash #[n `Q] #[`SmallTwo]
+  save `SmallClashLate #[ax `R prop, ax `S prop, n `Q, ax `T prop] #[`SmallTwo]
   save `SmallUnsafe #[ax `trick (mkConst `P) true, thm `user `P `trick] #[`SmallTwo]
   save `SmallCycle #[] #[`SmallCycle]
   let env ← importModules #[{ module := `Init.Prelude }] {}
@@ -70,6 +76,26 @@ def small (dir : System.FilePath) : IO Unit := do
   save `SmallStray (block ++ #[ax `P prop, thm `useStray `P `strayCtor, ctor `strayCtor ``True,
     recursor `strayRec [``True], recursor `noBlock [], ctor `noType `Missing,
     thm `right ``True ``True.intro, lost]) #[]
+  let falses := #[``False, ``False.rec].filterMap env.find?
+  save `SmallMid (falses ++ block[:1] ++ #[lost] ++ block[1:] ++ #[ax `A prop, ax `B prop,
+    thm `wrong ``False ``True.intro, thm `right ``True ``True.intro]) #[]
+  let p := mkConst `P
+  let w := mkConst `W
+  let warnType : ConstantInfo := .inductInfo {
+    name := `W, levelParams := [], type := prop, numParams := 0, numIndices := 0,
+    all := [`W], ctors := [`W.mk], numNested := 0, isRec := true, isUnsafe := false,
+    isReflexive := false }
+  let decls : List Declaration := [
+    .axiomDecl { name := `P, levelParams := [], type := prop, isUnsafe := false },
+    .inductDecl [] 0 [{ name := `W, type := prop, ctors := [
+      { name := `W.mk, type := .forallE `h p w .default }] }] false]
+  let mut added := env.toKernelEnv
+  for d in decls do
+    let .ok e := added.addDeclCore 0 0 d none | throw (IO.userError "SmallWarn")
+    added := e
+  save `SmallWarn (#[ax `P prop, ax `p p, warnType] ++ #[`W.mk, `W.rec].filterMap added.find? ++
+    #[.thmInfo { name := `useW, levelParams := [], type := w,
+                 value := mkApp (mkConst `W.mk) (mkConst `p) }, thm `last `P `p]) #[]
 
 def main (args : List String) : IO Unit := do
   let [dir] := args | throw (IO.userError "usage: DIR")

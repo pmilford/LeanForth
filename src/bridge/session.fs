@@ -82,6 +82,7 @@
 \ it; one call at a time in a context, never one inside another's step.
 
 base @ decimal
+require ../lib/find.fs
 require ../lib/memo.fs
 require ../lib/slab.fs
 require ../kernel/env-session.fs
@@ -131,7 +132,7 @@ lf-bridge set-current
 : ks-accepted? ( d -- flag )
   dup ks-library? if lf-env lf-env-slot lf-slot-accepted? else drop false then ;
 : ks-accepted# ( -- n )
-  0 kss-open? if lf-input-count 0 ?do i ks-accepted? if 1+ then loop then ;
+  0 kss-open? if lf-input-count ['] ks-accepted? count-index then ;
 : ks-inserted? ( cinfo -- flag ) 0 ks ks-set memo-at 0<> ;
 : ks-finds? ( kenv cinfo -- flag )
   tuck info-name swap counted swap counted environment-find option-held = ;
@@ -181,10 +182,12 @@ lf-bridge-private set-current
 \ The quotient is only ever in the base, as a session takes no quotient record: met later,
 \ it gets the base's outcome when that was refused.
 : no-quot ( -- outcome ) ks ks-no-quot @ ?dup 0= if outcome-unsupported then ;
+: warned ( -- outcome )
+  s" the kernel accepts it with a warning only" msg-new outcome-rejected tuck cl-refuse ;
 \ A unit the kernel accepts with a warning is not the one Lean's Environment has: refused,
 \ as in the base (slot-accepted?). Else its slots get their owner.
 : unit-verdict ( first n -- outcome )
-  2dup unwarned? 0= if 2drop outcome-rejected exit then unit-owner owned outcome-ok ;
+  2dup unwarned? 0= if 2drop warned exit then unit-owner owned outcome-ok ;
 \ A step refused because the session's expression numbers are used up says so: it is no
 \ lack of memory.
 : roomless-reason ( -- s )

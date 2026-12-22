@@ -12,8 +12,14 @@
 \ theorems a wrong proof of the first refuses the name, and a wrong proof of the second is
 \ not seen.) Unsafe and partial constants are left out and counted.
 \
-\ What is counted as accepted is what the kernel says (ks-accepted#); a constant met in a
-\ module and neither accepted, refused nor left out is lib-unchecked#'s.
+\ What is counted as accepted is what the kernel says (ks-accepted#). The others are
+\ counted one by one as the run comes to them: left out, refused, or not checked; so the
+\ counts can be compared with the number of constants met (lib-balanced?), and a caller
+\ must do so before it reports them.
+\
+\ The session opens at the first constant, over Eq and the quotient if the modules read by
+\ then have them. In a library whose first module has none of them (a prelude module that
+\ imports nothing, read before Init) the quotient is refused later, with what rests on it.
 \
 \ Words (lf-bridge):
 \   lib-run ( c-addr u path-addr path-u each -- outcome )  the module c-addr u (a dotted
@@ -29,6 +35,8 @@
 \   lib-refused# ( -- n )  the constants told as refused; lib-left ( -- left ) those left
 \       out (module-parts.fs's /left); lib-unchecked# ( -- n ) those of the modules read
 \       that were not checked. Until lib-free.
+\   lib-balanced? ( -- flag )  accepted, refused, left out and not checked add up to
+\       lib-met# ( -- n ), the constants met, each name once
 \   lib-why ( -- s | 0 )  why the run ended early, a String (borrowed until lib-free)
 \   lib-broken? ( -- flag )  a check threw: the session took no more, and that ended it
 \   lib-free ( -- )  the session closed, the modules let go
@@ -52,6 +60,7 @@ begin-structure /lib
   field: lib-unread         \ true: not every constant was met
   field: lib-met            \ the constants met, each name once
   field: lib-refused        \ those told as refused
+  field: lib-skipped        \ those come to and not checked
   /left +field lib-out      \ those left out
 end-structure
 /lib context-record: lib
@@ -62,8 +71,10 @@ lf-bridge set-current
 : lib-unread? ( -- flag ) lib lib-unread @ ;
 : lib-refused# ( -- n ) lib lib-refused @ ;
 : lib-left ( -- left ) lib lib-out ;
-: lib-unchecked# ( -- n )
-  lib lib-met @ lib-left left# - lib-refused# - ks-accepted# - ;
+: lib-unchecked# ( -- n ) lib lib-skipped @ ;
+: lib-met# ( -- n ) lib lib-met @ ;
+: lib-balanced? ( -- flag )
+  ks-accepted# lib-refused# + lib-left left# + lib-unchecked# + lib-met# = ;
 : lib-why ( -- s | 0 ) cl-reason ;
 : lib-broken? ( -- flag ) ks-broken? ;
 \ (The session counts down the constants it holds: closed before their memory goes.)
@@ -84,22 +95,30 @@ lf-bridge-private set-current
 : session-begun ( -- ) kss-open? 0= if 0 ks-enter refused then ;
 : asked ( name cinfo -- )
   over ks-dump must-be-written cl-ok? if true tell else refused-one then ;
-\ Left out; or, once stopped, not met before.
-: passed-over? ( cinfo -- flag )
-  dup left-out? if drop true exit then cl-known? 0= lib-stopped? and ;
+: skipped+ ( n -- ) lib lib-skipped +! ;
+\ Whether the run still asks for this one: not after it ended; once stopped, only when it
+\ was met before.
+: to-ask? ( cinfo -- flag )
+  cl-ok? if cl-known? lib-stopped? 0= or else drop false then ;
+: askable? ( cinfo -- flag ) dup to-ask? if session-begun then to-ask? ;
+: not-asked ( cinfo -- ) cl-written? 0= if 1 skipped+ then ;
 : checked-one ( name -- )
-  dup library-finds dup passed-over? if 2drop exit then
-  session-begun cl-ok? if asked else 2drop then ;
+  dup library-finds dup left-out? if 2drop exit then
+  dup askable? if asked else nip not-asked then ;
 \ The k-th constant of a module, when it is the one its name stands for.
 : checked-at ( k number -- )
   2dup md@ md-names swap array-uget-borrowed dup 2swap placed-at?
   if checked-one else drop then ;
+\ (After the run ended too: each is counted.)
 : checked-all ( number -- )
-  dup md@ md-names array-size 0 ?do cl-ok? 0= ?leave i over checked-at loop drop ;
+  dup md@ md-names array-size 0 ?do i over checked-at loop drop ;
 : stopped-here ( -- ) lib-stopped? if s" stopped" msg-new outcome-unknown cl-refuse then ;
 \ After each module read (its data are shaped): its constants in the index, then checked.
+\ When the index is refused, those of the module met until then are not checked.
+: to-check# ( -- n ) lib-met# lib-left left# - ;
+: indexed# ( -- n ) to-check# mp-index to-check# swap - ;
 : module-checked ( -- )
-  mp-index cl-ok? if mp-modules 1- checked-all then stopped-here ;
+  indexed# cl-ok? if drop mp-modules 1- checked-all else skipped+ then stopped-here ;
 : reader-set ( -- )
   ['] in-library ['] met-new ['] met-twice mp-start
   ['] module-checked mp-each-read! mp-first-kept ;

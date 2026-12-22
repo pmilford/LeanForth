@@ -86,27 +86,19 @@ reason = "a constant met and never given to the kernel is told as accepted"
 
 [[fault]]
 id = "trlib1-accepted-by-the-writer"
-file = "src/cli/library.fs"
-old = '''  ks-accepted# .decimal'''
-new = '''  cl-done .decimal'''
+file = "src/bridge/library-session.fs"
+old = '''  ks-accepted# lib-refused# + lib-left'''
+new = '''  cl-done lib-refused# + lib-left'''
 test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
-reason = "the report counts what was written, not what the kernel accepted"
+reason = "the counts are compared with what was written, not with what the kernel accepted"
 
 [[fault]]
 id = "trlib1-unchecked-unsaid"
 file = "src/bridge/library-session.fs"
-old = '''lib-refused# - ks-accepted# - ;'''
-new = '''lib-refused# - cl-done - ;'''
+old = '''cl-written? 0= if 1 skipped+ then ;'''
+new = '''drop ;'''
 test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
-reason = "a constant that counts as written and never reached the kernel is not reported as unchecked"
-
-[[fault]]
-id = "trlib1-unchecked-exits-0"
-file = "src/cli/library.fs"
-old = '''  lib-stopped? 0= if exit-undecided cli-code! then ;'''
-new = '''  ;'''
-test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
-reason = "constants left unchecked without a reason leave the exit code 0"
+reason = "a constant that the run comes to and does not check is not counted"
 
 [[fault]]
 id = "trlib1-warned-slot-counted"
@@ -119,10 +111,10 @@ reason = "every slot counts as a constant accepted, the refused ones too"
 [[fault]]
 id = "trlib1-unsafe-told"
 file = "src/bridge/library-session.fs"
-old = '''  dup left-out? if drop true exit then cl-known?'''
-new = '''  cl-known?'''
+old = '''dup library-finds dup left-out? if 2drop exit then'''
+new = '''dup library-finds'''
 test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
-reason = "an unsafe constant is given to the kernel and told, not left out"
+reason = "an unsafe constant is told, as accepted or refused"
 
 [[fault]]
 id = "trlib1-left-out-uncounted"
@@ -135,8 +127,8 @@ reason = "unsafe and partial constants are left out in silence"
 [[fault]]
 id = "trlib1-goes-on-after-stop"
 file = "src/bridge/library-session.fs"
-old = '''cl-known? 0= lib-stopped? and ;'''
-new = '''drop false ;'''
+old = '''if cl-known? lib-stopped? 0= or else'''
+new = '''if drop true else'''
 test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
 reason = "a stopped run checks the rest of its module"
 
@@ -159,8 +151,8 @@ reason = "a constant that is not proved is counted and not named"
 [[fault]]
 id = "trlib1-unopened-session-refuses"
 file = "src/bridge/library-session.fs"
-old = '''  session-begun cl-ok? if asked else 2drop then ;'''
-new = '''  session-begun asked ;'''
+old = '''dup to-ask? if session-begun then to-ask? ;'''
+new = '''to-ask? dup if session-begun then ;'''
 test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
 reason = "a session that did not open for want of memory is told as a constant's refusal"
 
@@ -187,3 +179,69 @@ old = '''dup string-size swap dec - 0 max ;'''
 new = '''dec drop 0 ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/olean.fs"
 reason = "a file's path in a snapshot's identity keeps the folder it was read from"
+
+[[fault]]
+id = "trlib1-written-mark-lost"
+file = "src/bridge/closure.fs"
+old = '''dup cl-written? if drop else 1 swap mark! then ;'''
+new = '''1 swap mark! ;'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "a bad block that names an accepted block's constants as its own makes them refused"
+
+[[fault]]
+id = "trlib1-counts-not-compared"
+file = "src/cli/library.fs"
+old = '''lib-balanced? if ls-totals. ls-unchecked else ls-unbalanced. then ;'''
+new = '''ls-totals. ls-unchecked ;'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "counts that do not add up are reported as if they did"
+
+[[fault]]
+id = "trlib1-unbalanced-exits-0"
+file = "src/cli/library.fs"
+old = '''  exit-fault cli-code!  ." error: internal fault: the counts'''
+new = '''  ." error: internal fault: the counts'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "counts that do not add up leave the exit code 0"
+
+[[fault]]
+id = "trlib1-refused-index-uncounted"
+file = "src/bridge/library-session.fs"
+old = '''checked-all else skipped+ then'''
+new = '''checked-all else drop then'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "the constants of a module whose index is refused are not counted"
+
+[[fault]]
+id = "trlib1-refused-named-not-proved"
+file = "src/cli/library.fs"
+old = '''i ks-accepted? if i ls-slot-axioms then loop'''
+new = '''i ls-slot-axioms loop'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "a constant refused for a warning is named and counted as accepted and not proved"
+
+[[fault]]
+id = "trlib1-warning-without-reason"
+file = "src/bridge/session.fs"
+old = '''outcome-rejected tuck cl-refuse ;'''
+new = '''dec outcome-rejected ;'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "a constant refused for a warning gives no reason"
+
+[[fault]]
+id = "trlib1-proved-named"
+file = "src/cli/library.fs"
+old = '''  outcome-ok over not-proved? if over ls-unproved. then'''
+new = '''  over ls-unproved.'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "a proved constant gets a line of its own among those not proved"
+
+[[fault]]
+id = "trlib1-grow-without-session"
+file = "src/kernel/environment.fs"
+old = '''lf-input-session 0<> and
+  swap'''
+new = '''
+  swap'''
+test = "$GFORTH tests/core/environment.fs"
+reason = "an environment that parallel checks may read is grown, and may then free a pool's block under them"
