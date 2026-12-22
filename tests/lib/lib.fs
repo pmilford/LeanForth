@@ -948,6 +948,13 @@ T{ neg-cells 0 3 ' cell-neg? any-in? nip neg-cells 3 5 ' cell-neg? any-in? nip -
 T{ neg-cells 4 5 ' cell-neg? any-in? nip neg-cells 3 3 ' cell-neg? any-in? nip -> false false }T
 T{ neg-cells 4 2 ' cell-neg? any-in? nip neg-cells 2 4 ' cell-neg? ' any-in? rs-checked nip
    -> false true }T
+\ each-down: hi-1 first, lo last, once each; nothing when hi <= lo; the
+\ values below the index are the step's, the xt out of its sight.
+: down-step ( acc k -- acc' ) swap 10 * + ;
+T{ 0 4 1 ' down-step each-down 0 1 0 ' down-step each-down -> 321 0 }T
+T{ 7 5 4 ' down-step each-down 7 3 3 ' down-step each-down 7 2 3 ' down-step each-down
+   -> 74 7 7 }T
+T{ 0 3 0 ' down-step ' each-down rs-checked -> 210 }T
 T{ 7 2 6 ' test-3 ' any-in? rs-checked 0 step-trail ! 7 4 6 ' test-3 any-in? -> 7 true 7 false }T
 \ find-index (find.fs, loaded under HEX with BASE kept; review F4 of
 \ 2026-11-18): the first k whose test holds, x

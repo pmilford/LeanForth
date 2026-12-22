@@ -167,6 +167,11 @@ one("false-W", "thm", "badW", FALSE,
 block("mixed", "Mx", TYPE, ["Mx.mk"], unsafe=True)
 one("use-mixed", "def", "useMx", const("Mx"), const("Mx.mk"))
 
+# Over the base one.ndjson, whose type One leaves its recursor out: Lean's kernel made One.rec.
+one("use-One-rec", "def", "r", const("One"),
+    app(const("One.rec", 1), lam(const("One"), const("One")), const("One.mk"), const("One.mk")))
+one("no-One-rec", "def", "r", const("One"), const("One.recs"))
+
 # A step with a universe parameter no step had, and terms copied above an mdata record.
 SORT_W = ("sort", "w")
 one("mdata-app", "def", "ma", pi(SORT_W, SORT_W),

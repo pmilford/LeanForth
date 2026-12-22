@@ -5,7 +5,7 @@
 \ as kss-add's xt; add runs kss-add with it, in the set given; every is
 \ the set of all accepted steps, one line without branches.
 \ two-stage is a stage for the base export tests/cli/inductive.ndjson (six
-\ declarations): base-read stages it afresh, session opens a session over
+\ declarations; another is base-path's): base-read stages it afresh, session opens a session over
 \ it, checks the base and makes the session ready.
 \ Test-only.
 2variable step-path
@@ -37,10 +37,11 @@ variable every-last  0 every-last !
 : every ( -- set )
   accepted-slots every-last @ kss-set abort" the accepted slots are no set"
   every-last @ kss-set-free dup every-last ! ;
+2variable base-path  s" tests/cli/inductive.ndjson" base-path 2!
 create two-stage /stage allot  two-stage /stage erase
 : base-read ( -- outcome )
   two-stage stage-free two-stage /stage erase 12 two-stage stage-init drop
-  s" tests/cli/inductive.ndjson" two-stage stage-load-unchecked ;
+  base-path 2@ two-stage stage-load-unchecked ;
 : session ( -- outcome )
   two-stage kss-open 20000000 64 lf-check-input nip outcome-and
   20000000 lf-check-budget ['] lf-check-declaration kss-ready outcome-and ;

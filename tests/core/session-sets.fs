@@ -140,6 +140,15 @@ T{ s" mdata-app" every add rot drop s" mdata-binder" every add rot drop
    -> 1 outcome-unsupported 1 outcome-unsupported 1 outcome-unsupported }T
 T{ s" c1" every add nip nip s" t" every add nip nip -> outcome-ok outcome-ok }T
 
+\ ---- A base type whose recursor the export leaves out (Lean's kernel
+\ generated it): a step uses it as a declaration of a whole run would; a
+\ name that is no recursor's stays unknown.
+s" tests/core/session/one.ndjson" base-path 2!
+fresh
+T{ s" use-One-rec" every add s" no-One-rec" every add
+   -> 2 1 outcome-ok 3 0 outcome-invalid }T
+s" tests/cli/inductive.ndjson" base-path 2!
+
 \ ---- The session is ready once: again would make its steps base slots,
 \ which no rule asks.
 fresh
@@ -163,11 +172,12 @@ next-set kss-set-free
 T{ next-set kss-admitted third-set kss-admitted 0<> -> 0 true }T
 \ A step's own word frees its set, or asks for one, or adds: the step is
 \ refused and given back, or the asking is.
-variable freed-by-xt   variable asked-by-xt   variable count-before
+variable freed-by-xt   variable asked-by-xt   variable added-by-xt   variable count-before
 : freeing ( -- outcome ) step-produce freed-by-xt @ kss-set-free ;
-: asking ( -- outcome )
-  0 0 0 kss-set nip s" c1" third-set add nip nip outcome-and asked-by-xt !
-  s" rich" step! step-produce ;
+create slot-six 6 ,
+: asking ( -- outcome )   \ the step's lines, then a set, and another step
+  step-produce slot-six 1 0 kss-set nip asked-by-xt ! drop
+  s" c1" third-set add nip nip added-by-xt ! outcome-ok ;
 : as-before? ( -- flag ) lf-input-count count-before @ = lf-input-intact? and kss-ready? and ;
 lf-input-count count-before !
 third-set freed-by-xt !  s" t" step!
@@ -176,7 +186,9 @@ T{ ' freeing third-set kss-add as-before? -> 7 0 outcome-invalid true }T
 \ Asked for while the step is staged (a check's rollback would take the
 \ step's names, and it be accepted under another): refused, and the step
 \ keeps its name.
-T{ ' asking third-set kss-add asked-by-xt @ -> 7 1 outcome-ok outcome-invalid }T
+s" rich" step!
+T{ ' asking third-set kss-add asked-by-xt @ added-by-xt @
+   -> 7 1 outcome-ok outcome-invalid outcome-invalid }T
 T{ 7 lf-input-name lf-name-text s" rich" compare -> 0 }T
 
 \ ---- An environment that has grown refuses a check with no set, by
@@ -200,17 +212,17 @@ T{ s" c1" third-set add -> 6 1 outcome-ok }T
 
 \ ---- A session's input is not lent to another context.
 create loan-feed /feed allot  loan-feed /feed erase
-: in-new-context ( xt -- i*x )   \ xt run in a context of its own, then freed
+: ctx-of-its-own ( xt -- i*x )   \ xt run in a context of its own, then freed
   context-new throw dup context-use >r execute
   context-main context-use r> context-free throw ;
 : borrowed ( -- outcome n )
   two-stage loan-feed context-main lf-feed-shared lf-input-count ;
-T{ ' borrowed in-new-context -> outcome-invalid 0 }T
+T{ ' borrowed ctx-of-its-own -> outcome-invalid 0 }T
 \ A context freed with its session open: the session's memory goes too.
 lf-env lf-env-free drop kss-close two-stage stage-free
 live-blocks @ value blocks-before
 : opened ( -- outcome ) base-read session outcome-and lf-env lf-env-free drop ;
-T{ ' opened in-new-context two-stage stage-free live-blocks @ blocks-before -
+T{ ' opened ctx-of-its-own two-stage stage-free live-blocks @ blocks-before -
    -> outcome-ok 0 }T
 
 failures @ 0= [if] .( session-sets: all passed) cr
