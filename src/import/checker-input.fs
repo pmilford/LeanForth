@@ -19,8 +19,9 @@
 \ definitions, opaque declarations and axioms, each with its universe
 \ parameters, type, value, hint and safety. Binder names and annotations
 \ are dropped, as Lean's kernel ignores them. A declaration of a mutual
-\ block (whose `all` list is not its own name alone), a quotient or an
-\ inductive block stops reading as unsupported: the input cannot hold it.
+\ block (whose `all` list is not its own name alone) or of a relaxed group, a
+\ quotient or an inductive block stops reading as unsupported: the input
+\ cannot hold it.
 \ Equal nodes are not shared beyond what the export shares.
 \
 \ cin-read ( c-addr u -- outcome ) reads the export file c-addr u into
@@ -244,6 +245,12 @@ create cin-hash /import-hash allot
   dup outcome-invalid = if c" a declaration the input refuses" cin-stop then ;
 : cin-add ( record -- outcome )
   cin-params ok-then? 0= if exit then drop cin-decl lf-input-add cin-added ;
+\ A definition, opaque declaration or axiom marked for Lean's relaxed check
+\ (ADR 0023): refused, as this input has no place for the group record.
+: cin-relaxed ( record -- outcome )
+  drop outcome-unsupported
+  c" a declaration of a relaxed group (not supported yet)" cin-stop ;
+: cin-add-safe ( record -- outcome ) dup decl-group @ if cin-relaxed else cin-add then ;
 : cin-first-of-all ( record -- u ) 0 over decl-all @ rot list-item ;
 : cin-alone? ( record -- flag )
   dup decl-all @ over list-count 1 = over cin-first-of-all rot decl-name @ = and ;
@@ -256,11 +263,11 @@ create cin-hash /import-hash allot
 : cin-def ( record -- outcome )
   dup cin-alone? 0= if cin-mutual exit then
   lf-kind-definition cin-start cin-value cin-hint dup decl-safety @ cin-safety
-  cin-add ;
+  cin-add-safe ;
 : cin-opaque ( record -- outcome )
   dup cin-alone? 0= if cin-mutual exit then
-  lf-kind-opaque cin-start cin-value cin-unsafe cin-add ;
-: cin-axiom ( record -- outcome ) lf-kind-axiom cin-start cin-unsafe cin-add ;
+  lf-kind-opaque cin-start cin-value cin-unsafe cin-add-safe ;
+: cin-axiom ( record -- outcome ) lf-kind-axiom cin-start cin-unsafe cin-add-safe ;
 \ Kinds the input cannot hold, refused on the first pass.
 : cin-quot ( record -- outcome )
   drop outcome-unsupported c" a quotient declaration (not supported yet)" cin-stop ;

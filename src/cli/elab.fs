@@ -10,6 +10,10 @@
 \ What is reported, after Lean's own messages:
 \   - every declaration the kernel accepted that the file's final environment holds, and
 \     each `example`; those the elaborator made (names such as foo.match_1) only counted;
+\   - every unsafe or partial declaration that passed Lean's relaxed check (ADR 0023):
+\     `relaxed`, never accepted, as it proves nothing; Lean's kernel takes it, so the
+\     status stays as it is. The helpers the elaborator made (f._unsafe_rec, of a
+\     recursive f) are only counted;
 \   - every declaration refused, also when Lean's code went on after the refusal;
 \   - every constant of the final environment that no accepted slot holds (the end audit:
 \     Lean code can put a constant into its map without asking the kernel);
@@ -23,9 +27,9 @@
 \ without it. A refusal of LeanForth's own (not supported, a limit, a false import) always
 \ keeps its code, since the run may then no longer be Lean's; so does an example's. So 0
 \ is given only when Lean reported no error, every constant of the final environment and
-\ every example is accepted (and with --strict-axioms rests on no such axiom), and nothing
-\ was refused for a reason of LeanForth's own. Each thing that makes the status not 0 has
-\ a line that names it.
+\ every example is accepted (and with --strict-axioms rests on no such axiom) or is unsafe
+\ or partial and `relaxed`, and nothing was refused for a reason of LeanForth's own. Each
+\ thing that makes the status not 0 has a line that names it.
 \ A file with a `module` header is checked twice, as Lean gives it imports without their
 \ proofs: while it is elaborated, for Lean's code, and then once more over the imports'
 \ real constants (bridge/recheck.fs). All that is reported is read from the second check.
@@ -99,9 +103,10 @@ begin-structure /el
   field: el-module          \ true: the file has a `module` header
   field: el-shown           \ accepted declarations reported
   field: el-made            \ accepted ones the elaborator made, counted only
-  field: el-refused         \ declarations not accepted
+  field: el-relaxed         \ unsafe and partial ones that passed Lean's relaxed check
+  field: el-refused         \ declarations refused
   field: el-noted           \ wrong attempts Lean went on without
-  field: el-found           \ accepted ones the final environment holds, by the slots
+  field: el-found           \ accepted and relaxed ones in the final environment
   field: el-audited         \ and by that environment's own map
   field: el-unlisted        \ of one slot: its axioms outside the allowlist
   field: el-elaborating     \ true from Lean's front end to the report's first line
@@ -282,6 +287,10 @@ texts-end constant seed-files
   dup proved? if ." : accepted; axioms: " dup ['] .axiom .axioms
   else ." : accepted; NOT PROVED: depends on " dup ['] .unlisted .axioms then
   ." ; uses " imported# .decimal ."  imported constants, all checked in this run" cr ;
+: j-relaxed ( class d -- )
+  j-open slot-name s" declaration" j-text  s" relaxed" s" verdict" j-text
+  lf-safety-unsafe = if s" unsafe" else s" partial" then s" class" j-text j-close ;
+: t-relaxed ( class d -- ) slot-name .text ." : " lf-relaxed-text type cr ;
 : t-refused ( reason-addr reason-u verdict-addr verdict-u name-addr name-u -- )
   .text ." : " type ." : " .text cr ;
 \ The JSON word or the text word, as the command line asks.
@@ -297,9 +306,15 @@ texts-end constant seed-files
   over proved? dup 0= if 1 cli-not-proved +! cli-not-proved-code then
   swap info-name made? and
   if drop 1 el el-made +! else 1 el el-shown +! .accepted then ;
+\ One that passed Lean's relaxed check.
+: relaxed-one ( d class cinfo -- )
+  1 el el-relaxed +!
+  info-name made? if 2drop else swap ['] j-relaxed ['] t-relaxed reported then ;
+: held-one ( d cinfo -- )
+  over lf-env-relaxed ?dup if swap relaxed-one else accepted-one then ;
 : final-one ( d cinfo -- )
   dup in-final? dup if 1 el el-found +! then
-  over info-name example? or if accepted-one else 2drop then ;
+  over info-name example? or if held-one else 2drop then ;
 \ (undecided: a part of Lean that LeanForth does not check yet, no fault of the file's.)
 : verdict-text ( code -- c-addr u )
   dup exit-rejected = if drop s" rejected" exit then
@@ -363,8 +378,8 @@ is node-each
   el el-module @ if recheck-hidden# s" importedHidden" j-n then ;
 : j-totals ( -- )
   el el-shown @ s" accepted" j-n  el el-made @ s" acceptedAuxiliary" j-n
-  cli-not-proved @ s" notProved" j-n  el el-refused @ s" refused" j-n
-  el el-noted @ s" wrongAttempts" j-n ;
+  cli-not-proved @ s" notProved" j-n  el el-relaxed @ s" relaxed" j-n
+  el el-refused @ s" refused" j-n  el el-noted @ s" wrongAttempts" j-n ;
 : j-summary ( flag -- )   \ flag: Lean reported errors
   j-open s" leanforth-elab-report" s" format" j-text s" 0.1" s" version" j-text
   s" leanErrors" jw jw-key dup jw jw-bool  j-totals 0= if j-counts then
@@ -372,9 +387,11 @@ is node-each
 : t-accepted# ( -- )
   ." accepted: " el el-shown @ .decimal ."  declarations"
   cli-not-proved @ ?dup if ." , " .decimal ."  of them NOT PROVED" then ;
+: t-made# ( -- )
+  el el-made @ ?dup if ."  and " .decimal ."  more the elaborator made for them" then ;
 : t-declared ( -- )
-  t-accepted#
-  el el-made @ ?dup if ."  and " .decimal ."  more the elaborator made for them" then
+  t-accepted# t-made#
+  el el-relaxed @ ?dup if ." ; relaxed (they prove nothing): " .decimal then
   ." ; refused: " el el-refused @ .decimal
   el el-noted @ ?dup if ." ; wrong attempts Lean went on without: " .decimal then cr ;
 : t-counts ( -- )

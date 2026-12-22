@@ -46,6 +46,15 @@ PRELUDE = pathlib.Path("tests/present/nat-add-zero-prelude.lf")
 # The first real theorems (plan task 5.4.1): no outline template covers their proofs, so the
 # steps are listed; the log must be complete and every form of the statement printed in full.
 STEP_LIST = {"nat-add-zero", "nat-zero-add"}
+# Declarations that passed Lean's relaxed check (ADR 0023): their names and class; the header alone.
+RELAXED = {"partial-two": (["even", "odd", "third"], "partial"), "unsafe-self --detail": (["u"], "unsafe")}
+
+
+def relaxed_line(block, name):
+    """Whether a printed declaration (its lines) is said to be relaxed, in its section's class."""
+    return f"  relaxed ({RELAXED[name][1]}); proves nothing" in block
+
+
 # The macros the LaTeX style writes (the term printer's tokens, latex-text.fs and
 # the outline's layout) and the environments it opens.
 MACROS = {"textbf", "textit", "texttt", "ttfamily", "small", "par", "noindent", "hspace",
@@ -89,7 +98,16 @@ def promises(text):
             if NO_OUTLINE[name] not in body or "Proof (" in body or "∎" in body:
                 failures.append(f"{name}: an outline where none may be printed")
             continue
-        if name.endswith("--detail"):
+        if name.endswith("--detail") and name not in RELAXED:
+            continue
+        if name in RELAXED:
+            printed = [block.splitlines() for block in re.split(r"\n(?=(?:Definition|Theorem|Opaque|Declaration) )", body)]
+            said = [block[0].split(" ")[1] for block in printed if relaxed_line(block, name)]
+            if said != RELAXED[name][0]:
+                failures.append(f"{name}: {said} printed as relaxed")
+            if any(relaxed_line(block, name) and any("accepted" in line or "Steps." in line for line in block)
+                   for block in printed) or "∎" in body:
+                failures.append(f"{name}: a relaxed declaration with an outline")
             continue
         if name in STEP_LIST:
             if "No outline template covers this proof; its steps follow." not in body:

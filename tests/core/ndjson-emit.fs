@@ -83,6 +83,13 @@ T{ s\" {\"thm\":{\"all\":[1],\"levelParams\":[],\"name\":1,\"type\":0,\"value\":
    -> outcome-ok true }T
 T{ s\" {\"opaque\":{\"all\":[1],\"isUnsafe\":false,\"levelParams\":[],\"name\":1,\"type\":0,\"value\":4}}"
    same -> outcome-ok true }T
+\ LeanForth's own mark (ADR 0023), after "all", in each kind that has it.
+T{ s\" {\"axiom\":{\"group\":\"alone\",\"isUnsafe\":true,\"levelParams\":[],\"name\":1,\"type\":0}}"
+   same -> outcome-ok true }T
+T{ s\" {\"def\":{\"all\":[1],\"group\":\"more\",\"hints\":\"opaque\",\"levelParams\":[],\"name\":1,\"safety\":\"partial\",\"type\":0,\"value\":4}}"
+   same -> outcome-ok true }T
+T{ s\" {\"opaque\":{\"all\":[1],\"group\":\"last\",\"isUnsafe\":true,\"levelParams\":[],\"name\":1,\"type\":0,\"value\":4}}"
+   same -> outcome-ok true }T
 T{ s\" {\"quot\":{\"kind\":\"type\",\"levelParams\":[1],\"name\":1,\"type\":0}}" same
    -> outcome-ok true }T
 T{ s\" {\"quot\":{\"kind\":\"ctor\",\"levelParams\":[1],\"name\":1,\"type\":0}}" same
@@ -96,7 +103,7 @@ T{ s\" {\"quot\":{\"kind\":\"ind\",\"levelParams\":[1],\"name\":1,\"type\":0}}" 
 \ with neither.
 : two-types ( -- c-addr u )
   s\" {\"inductive\":{\"ctors\":[{\"cidx\":0,\"induct\":1,\"isUnsafe\":false,\"levelParams\":[],\"name\":2,\"numFields\":0,\"numParams\":0,\"type\":0},{\"cidx\":1,\"induct\":3,\"isUnsafe\":true,\"levelParams\":[1],\"name\":3,\"numFields\":2,\"numParams\":1,\"type\":1}],\"recs\":[{\"all\":[1,3],\"isUnsafe\":false,\"k\":true,\"levelParams\":[1],\"name\":2,\"numIndices\":1,\"numMinors\":2,\"numMotives\":2,\"numParams\":0,\"rules\":[{\"ctor\":2,\"nfields\":0,\"rhs\":4},{\"ctor\":3,\"nfields\":2,\"rhs\":5}],\"type\":0}],\"types\":[{\"all\":[1,3],\"ctors\":[2],\"isRec\":false,\"isReflexive\":true,\"isUnsafe\":false,\"levelParams\":[],\"name\":1,\"numIndices\":0,\"numNested\":1,\"numParams\":0,\"type\":0},{\"all\":[1,3],\"ctors\":[3],\"isRec\":true,\"isReflexive\":false,\"isUnsafe\":true,\"levelParams\":[1],\"name\":3,\"numIndices\":2,\"numNested\":0,\"numParams\":1,\"type\":1}]}}" ;
-T{ two-types same reexport-lines@ -> outcome-ok true 34 }T
+T{ two-types same reexport-lines@ -> outcome-ok true 37 }T
 T{ s\" {\"inductive\":{\"ctors\":[{\"cidx\":0,\"induct\":1,\"isUnsafe\":false,\"levelParams\":[],\"name\":2,\"numFields\":0,\"numParams\":0,\"type\":0}],\"recs\":[],\"types\":[{\"all\":[1],\"ctors\":[2],\"isRec\":false,\"isReflexive\":false,\"isUnsafe\":false,\"levelParams\":[],\"name\":1,\"numIndices\":0,\"numNested\":0,\"numParams\":0,\"type\":0}]}}"
    same -> outcome-ok true }T
 T{ s\" {\"inductive\":{\"ctors\":[],\"recs\":[{\"all\":[1],\"isUnsafe\":false,\"k\":false,\"levelParams\":[],\"name\":2,\"numIndices\":0,\"numMinors\":0,\"numMotives\":1,\"numParams\":0,\"rules\":[],\"type\":0}],\"types\":[{\"all\":[1],\"ctors\":[],\"isRec\":false,\"isReflexive\":false,\"isUnsafe\":false,\"levelParams\":[],\"name\":1,\"numIndices\":0,\"numNested\":0,\"numParams\":0,\"type\":0}]}}"
@@ -119,7 +126,7 @@ T{ s\" {\"thm\":{\"value\":4,\"type\":0,\"name\":1,\"levelParams\":[],\"all\":[1
    becomes -> outcome-ok true }T
 T{ s\" {\"ie\":17,\"mdata\":{\"expr\":4,\"data\":{\"k\":[ 1, -0, {} ]}}}"
    s\" {\"ie\":17,\"mdata\":{\"data\":{\"k\":[1,0,{}]},\"expr\":4}}" becomes -> outcome-ok true }T
-T{ reexport-end reexport-lines@ -> outcome-ok 43 }T
+T{ reexport-end reexport-lines@ -> outcome-ok 46 }T
 
 \ mdata's data, an object of strings as the exporter writes it, comes
 \ back with its members in key order.

@@ -129,7 +129,7 @@ DIFFERENTIAL_TARGETS := \
 	test-doc-examples-lean \
 	reference reference-export reference-first-checker reference-binder-domains \
 	reference-definitional-equality test-definitional-equality-differential \
-	reference-inductive \
+	reference-inductive reference-relaxed \
 	test-name-differential \
 	test-level-differential \
 	test-level-assignment-differential test-level-compare-differential \
@@ -701,6 +701,7 @@ test-present:
 	$(RUN) $(GFORTH) tests/present/print-sweep.fs
 	$(RUN) $(GFORTH) tests/present/print-deep.fs
 	$(RUN) $(GFORTH) tests/present/notation.fs
+	$(RUN) $(GFORTH) tests/present/outline-block.fs
 	GFORTH=$(GFORTH) $(RUN) python3 tests/present/test_outline_block.py
 	GFORTH=$(GFORTH) $(RUN) python3 tests/present/check_golden.py
 
@@ -1016,13 +1017,27 @@ test-environment:
 	$(RUN) $(GFORTH) tests/core/env-session.fs
 	$(RUN) $(GFORTH) tests/core/session-sets.fs
 	$(RUN) $(GFORTH) tests/core/session-refusals.fs
+	$(RUN) $(GFORTH) tests/core/session-relaxed.fs
 	$(RUN) $(GFORTH) tests/core/session-random.fs
 	$(RUN) python3 tests/core/session_steps.py --check
 	$(RUN) $(GFORTH) tests/core/context-move.fs
 	$(RUN) $(GFORTH) tests/core/check-declaration.fs
 	$(RUN) $(GFORTH) tests/core/check-declaration-ndjson.fs
+	$(RUN) $(GFORTH) tests/core/check-mutual.fs
 	$(RUN) $(GFORTH) tests/core/failure-paths.fs
 	GFORTH=$(GFORTH) $(RUN) python3 tests/core/failure_path_faults.py
+
+# Lean's relaxed mode for unsafe and partial declarations (ADR 0023): LeanForth
+# against the committed verdicts of pinned Lean, and what the command line
+# says of such declarations; reference-relaxed runs pinned Lean again.
+test-relaxed:
+	GFORTH=$(GFORTH) $(RUN) python3 tests/core/relaxed.py
+	GFORTH=$(GFORTH) $(RUN) $(SCRATCH) python3 tests/core/relaxed.py --reports
+reference-relaxed:
+	python3 scripts/lean_pin.py check '$(LEAN)'
+	LEAN=$(LEAN) $(RUN) python3 tests/core/relaxed.py --lean
+.PHONY: test-relaxed reference-relaxed
+test: test-relaxed
 
 .PHONY: test-environment
 test: test-environment

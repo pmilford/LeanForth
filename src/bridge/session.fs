@@ -10,7 +10,8 @@
 \ takes no quotient record), or, for an Environment without them (a `prelude` file), one
 \ definition whose name is a number. Every later slot has an owner: a constant of the
 \ Environment checked because a declaration needs it (a library slot: ks-library?), or a
-\ ConstantInfo the session inserted (a user's slot); a slot not accepted has none.
+\ ConstantInfo the session inserted (a user's slot); a slot neither accepted nor
+\ relaxed has none.
 \
 \ The visible-set rules:
 \   - a library constant is checked against the library slots alone, never a user's;
@@ -36,22 +37,28 @@
 \       with fuel: a Lean Array (borrowed until ks-insert) of its one ConstantInfo, or of
 \       an inductive block's, the types, the constructors, then the recursors. Ok only
 \       when the step is ok and wrote one line, and it has a slot for each ConstantInfo,
-\       all accepted, each of its name; else the set's, the stage's, the feed's or the
-\       check's outcome, never ok. ks-code ( -- code ) and ks-numbers ( -- n1 n2 ) are
+\       all accepted, each of its name. ks-run-mutual ( cinfos fuel -- outcome ) is the
+\       same for a mutual declaration's definitions, a line each. An unsafe or partial
+\       declaration that passed Lean's relaxed check (ADR 0023) ends rejected, with
+\       ks-relaxed? ( -- flag ) true (until the next run or ks-unjudged ( -- )): Lean's
+\       map takes it, but it proves nothing, and a caller that asks no further reports a
+\       refusal. Any other ends with the set's, the stage's, the feed's or the check's
+\       outcome, never ok. ks-code ( -- code ) and ks-numbers ( -- n1 n2 ) are
 \       then the check's diagnostic (core/diagnostics.fs), 0 when none ran; ks-slot ( --
 \       d ) the first slot, -1 for none. After an ok run ks-warned? ( -- flag ) tells
 \       whether the kernel set a warning on one of the slots, and ks-large? ( -- flag )
 \       whether the last block's recursors eliminate into every universe
 \       (kernel/inductive-block.fs). A step that ks-insert does not follow is a branch
 \       no later set names.
-\   ks-insert ( kenv -- kenv' )  the very ConstantInfos of the last ks-run, which was ok,
+\   ks-insert ( kenv -- kenv' )  the very ConstantInfos of the last run, ok or relaxed,
 \       added to kenv (consumed) in their order by Lean's own lean_environment_add, each
 \       kept as its slot's owner
 \   ks-inserted? ( cinfo -- flag )  the session inserted this very object
 \   ks-finds? ( kenv cinfo -- flag )  kenv finds that object under its name
 \   ks-broken? ( -- flag )  the session is open and takes no more (a check threw)
 \   ks-owner ( d -- cinfo | 0 )  a slot's ConstantInfo: 0 for a member of a block, a base
-\       slot or one not accepted; ks-library? ( d -- flag ) a base or library slot
+\       slot or one neither accepted nor relaxed;
+\       ks-library? ( d -- flag ) a base or library slot
 \   ks-deps ( i*x d xt -- j*x )  xt ( i*x d2 -- j*x ) on each slot d2 that slot d uses
 \   ks-each ( xt -- )  xt ( d cinfo -- ) on each user slot, in the order added
 \   ks-close ( -- )  the session closed, everything it holds let go
@@ -94,6 +101,8 @@ begin-structure /ks
   field: ks-xt  field: ks-n  cl-args-most cells +field ks-args   \ the unit being written
   field: ks-cinfos          \ the ConstantInfos of the declaration being added (borrowed)
   field: ks-last            \ the last step's first slot, or -1
+  field: ks-mutual          \ true: they are a mutual declaration's
+  field: ks-relaxed         \ true: the last run passed the relaxed check
   field: ks-no-quot         \ 0, or the outcome the Environment's own base had
 end-structure
 /ks context-record: ks
@@ -240,6 +249,8 @@ lf-bridge-private set-current
   2dup ks ks-owners slab-init ?room ks ks-picked slab-init ?room ;
 lf-bridge set-current
 : ks-own-names! ( names -- ) cl-own-names! ;
+: ks-relaxed? ( -- flag ) ks ks-relaxed @ ;
+: ks-unjudged ( -- ) false ks ks-relaxed ! ;
 : ks-leave ( -- ) 0 ks ks-kenv ! 0 box ks-own-names! ;
 lf-bridge-private set-current
 \ The session opened on kenv, with ks-no-quot as given.
@@ -279,15 +290,31 @@ lf-bridge-private set-current
 : own-staged ( k -- id )
   kss-session-stage stage-decls cinfos# - + kss-session-stage staged-name@ ;
 : own-name? ( k -- flag ) dup own@ info-name swap own-staged same-name? ;
-: cinfo-lines ( -- outcome ) step-start ks ks-cinfos @ bx-cinfos bx-end ;
+\ The group mark of one of them of a simple kind (export.fs asks for no other), and the
+\ lines they are written as.
+: ks-mark ( cinfo -- mark )
+  ks ks-mutual @ if cinfos# 1- own@ = member-mark exit then
+  dup cinfo-val swap cinfo-kind alone-mark ;
+: lines# ( -- n ) ks ks-mutual @ if cinfos# else 1 then ;
+: cinfo-lines ( -- outcome )
+  step-start ['] ks-mark bx-marks! ks ks-cinfos @ bx-cinfos bx-end ;
 : own-slots? ( n -- flag ) cinfos# = dup if drop cinfos# ['] own-name? all? then ;
+\ The slots all accepted, or all relaxed: only then may the step's outcome say so, and
+\ only when it wrote the declaration's lines and has its slots, by their names.
+: passed? ( first n outcome -- flag )
+  dup ok? if drop 2drop true exit then
+  outcome-rejected = if kss-relaxed? dup ks ks-relaxed ! else 2drop false then ;
+: as-written? ( n -- flag ) own-slots? bx-records lines# = and ;
 : own-verdict ( first n outcome -- outcome' )
-  one-line {: first n outcome :} n if first else -1 then ks ks-last !
-  outcome dup ok? if drop n own-slots? flag>outcome then ;
+  {: first n outcome :} n if first else -1 then ks ks-last !
+  first n outcome passed? 0= if outcome exit then
+  n as-written? if outcome exit then ks-unjudged outcome-invalid ;
+: run ( cinfos fuel mutual? -- outcome )
+  ks ks-mutual ! lf-check-budget ks ks-cinfos ! -1 ks ks-last ! ks-unjudged
+  lf-diag-clear ['] cinfo-lines ['] visible? ks ks-user-set stepped own-verdict ;
 lf-bridge set-current
-: ks-run ( cinfos fuel -- outcome )
-  lf-check-budget ks ks-cinfos ! -1 ks ks-last ! lf-diag-clear
-  ['] cinfo-lines ['] visible? ks ks-user-set stepped own-verdict ;
+: ks-run ( cinfos fuel -- outcome ) false run ;
+: ks-run-mutual ( cinfos fuel -- outcome ) true run ;
 : ks-slot ( -- d ) ks ks-last @ ;
 : ks-code ( -- code ) lf-diag-code@ ;
 : ks-numbers ( -- n1 n2 ) lf-diagnostic dup lf-diag-first @ swap lf-diag-second @ ;

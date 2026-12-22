@@ -247,3 +247,35 @@ old = '''  dup thm? swap cl-known? 0= and if private?'''
 new = '''  thm? if private?'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "a private theorem of the file's own taken for an import's axiom"
+
+[[fault]]
+id = "k3-relaxed-refused"
+file = "src/bridge/recheck.fs"
+old = '''  run-now ks-relaxed? if drop outcome-ok exit then'''
+new = '''  run-now'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "an unsafe or partial declaration of the file refused in pass 2"
+
+[[fault]]
+id = "k3-rejected-as-relaxed"
+file = "src/bridge/recheck.fs"
+old = '''  run-now ks-relaxed? if drop outcome-ok exit then'''
+new = '''  run-now dup outcome-rejected = if drop outcome-ok exit then'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "what the kernel rejects in pass 2 kept as if it were relaxed"
+
+[[fault]]
+id = "k3-mutual-as-lone"
+file = "src/bridge/recheck.fs"
+old = '''now unit-mutual @ if ks-run-mutual else ks-run then ;'''
+new = '''ks-run ;'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "a mutual declaration's definitions checked again without their group"
+
+[[fault]]
+id = "k3-relaxed-import-used"
+file = "src/bridge/closure.fs"
+old = '''  dup left-out? if drop withheld else nip dump-info then ;'''
+new = '''  nip dump-info ;'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "a safe constant of a private part that rests on an unsafe one is written for the kernel"

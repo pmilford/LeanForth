@@ -181,6 +181,37 @@ public structure P where
   h : x = hid
 public noncomputable def T.size : T → Nat := fun t => T.rec 1 (fun _ _ a b => a + b + shown) t
 theorem s : T.size .leaf = 1 := rfl
+=== case relaxed
+says len: accepted; axioms: none; uses
+says len2: accepted; axioms: none; uses
+says loop: accepted; axioms:
+says ev: accepted; axioms:
+says bad: relaxed (unsafe); proves nothing
+module
+import A
+def len : List Nat → Nat
+  | [] => 0
+  | _ :: t => len t + 1
+theorem len2 : len [7, 8] = 2 := rfl
+partial def loop (n : Nat) : Nat := loop (n + 1)
+mutual
+def ev : Nat → Bool
+  | 0 => true
+  | n + 1 => od n
+def od : Nat → Bool
+  | 0 => false
+  | n + 1 => ev n
+end
+unsafe def bad : False := bad
+#eval len [1, 2]
+=== case relaxed-used
+lean 1
+status 1
+never t: accepted
+module
+import A
+unsafe def bad : hid = 3 := bad
+theorem t : hid = 3 := bad
 === case retyped
 variant retyped
 status 4

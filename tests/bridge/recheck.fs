@@ -230,6 +230,43 @@ none quotient blocks other-flag
 T{ ends s" N" verdict s" M" verdict s" M" s" it uses 'N', which was refused" why?
    -> outcome-ok 1 1 true }T
 
+\ ---- Unsafe and partial declarations (ADR 0023): checked again as the relaxed ones they
+\ are, a mutual declaration whole, and never accepted.
+: class ( c-addr u -- class ) nm lf-env-view drop slot-of lf-env-relaxed ;
+: cst-self ( c-addr u -- decl ) 2dup cst A swap 0 def ;   \ unsafe def T : A := T
+: two-parts ( -- decl )   \ mutual partial def p : A := q, q : A := p
+  s" p" A s" q" cst 2 def decl-val dup inc  s" q" A s" p" cst 2 def decl-val dup inc
+  list2 5 ctor-1 ;
+: relaxed-file ( -- )
+  real-hidT as-hidT  s" U" A 1 ax adds  s" uf" cst-self adds  two-parts adds
+  s" t" by-hidT adds ;
+relaxed-file
+T{ s" p" class ends s" U" class s" uf" class s" p" class s" q" class s" t" class s" t" verdict
+   refusals -> lf-safety-partial outcome-ok lf-safety-unsafe dup lf-safety-partial dup 0 0 0 }T
+T{ s" uf" verdict s" p" verdict or 0= -> false }T
+\ One that uses another and is no longer unsafe itself: the kernel refuses it.
+relaxed-file  s" v" A s" U" cst 0 def adds
+: made-safe ( -- ) env @ hd 0 ctor-get 4 cells 1 ctor-set-uint8 ;
+made-safe
+T{ ends s" v" verdict s" v" s" LeanForth's kernel refused it over the real constants" why?
+   -> outcome-ok 1 true }T
+\ An import's safe constant that rests on an unsafe or partial one, hidden from the file: what
+\ uses it is refused, behind a theorem and behind a body that the file sees.
+: withheld-text ( -- c-addr u )
+  s" the constant 'bad' is unsafe or partial, and a safe constant uses it" ;
+: over-bad ( bad -- )   \ hidT : A := bad in the private part
+  {: b :} world{ P main-P a-info ref b s" hidT" A s" bad" cst thm ci 3 md-part module+
+  s" t" by-hidT adds ;
+: bad-said ( -- outcome code flag ) ends s" t" verdict s" t" withheld-text why? ;
+s" bad" A 1 ax ci over-bad                        T{ bad-said -> outcome-ok 4 true }T
+s" bad" A s" a" cst 2 def ci over-bad             T{ bad-said -> outcome-ok 4 true }T
+: seen-bad ( -- )   \ the file sees e : A := bad, and not bad
+  s" e" A s" bad" cst 1 def ci {: e :}
+  world{ P a-info ref e 2 md-part a-info ref e ref s" bad" A 1 ax ci 3 md-part module+
+  s" t" A s" e" cst thm adds-seeing ;
+seen-bad
+T{ s" t" verdict bad-said -> 0 outcome-ok 4 true }T
+
 \ ---- The modules and their regions: a module without data has none; anything else that does
 \ not pair is refused, whole.
 real-hidT as-hidT  s" NoData" nm 0 0 box listed+  s" t" by-hidT adds

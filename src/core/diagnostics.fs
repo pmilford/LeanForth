@@ -144,6 +144,15 @@ require ../lib/slab.fs
 101 constant lf-diag-memory-limit      \ full: the bytes asked for, the limit
 \ Lean's check_no_metavar (kernel/check-declaration.fs, inductive-block.fs).
 102 constant lf-diag-has-mvars         \ M (rejected): the node, 0
+\ Lean's relaxed mode (ADR 0023; kernel/environment.fs, check-mutual.fs):
+\ the bar of infer_constant (type_checker.cpp 109-117), and the rules of a
+\ mutual group in add_mutual's order (environment.cpp 231-250).
+103 constant lf-diag-uses-unsafe       \ N1 (rejected): the name, its slot
+104 constant lf-diag-uses-partial      \ N1 (rejected): the name, its slot
+105 constant lf-diag-group-safe        \ rejected: the declaration, 0
+106 constant lf-diag-group-mixed       \ rejected: the declaration, 0
+107 constant lf-diag-group-params      \ rejected: the declaration, 0
+108 constant lf-diag-group-twice       \ rejected: the declaration, 0
 
 begin-structure /lf-diag
   field: lf-diag-code       \ reason code; lf-diag-none while clear
@@ -345,6 +354,18 @@ create lf-diag-catalogue
   lf-diag-lookups-full s" lookup list full" lf-diag-entry,
   lf-diag-memory-limit s" memory limit per check" lf-diag-entry,
   lf-diag-has-mvars s" rejected: declaration has metavariables (M)" lf-diag-entry,
+  lf-diag-uses-unsafe
+    s" rejected: uses an unsafe declaration, but is not unsafe" lf-diag-entry,
+  lf-diag-uses-partial
+    s" rejected: a safe declaration uses a partial one" lf-diag-entry,
+  lf-diag-group-safe
+    s" rejected: mutual definition not marked unsafe or partial" lf-diag-entry,
+  lf-diag-group-mixed
+    s" rejected: mutual definitions of different safety" lf-diag-entry,
+  lf-diag-group-params
+    s" rejected: mutual definitions of different universe parameters" lf-diag-entry,
+  lf-diag-group-twice
+    s" rejected: a name given twice in a mutual definition" lf-diag-entry,
   lf-diag-none s" unknown code" lf-diag-entry,
 : lf-diag-end? ( code entry -- flag ) lf-diag-entry-code tuck = swap lf-diag-none = or ;
 \ The entry of code in table (laid down as lf-diag-catalogue is, its last entry

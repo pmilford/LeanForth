@@ -96,6 +96,11 @@ require ./constant-references.fs
 0 constant lf-safety-safe
 1 constant lf-safety-unsafe
 2 constant lf-safety-partial
+\ What is printed of a declaration that passed Lean's relaxed check as
+\ class, unsafe or partial (ADR 0023 R12): never "accepted".
+: lf-relaxed-text ( class -- c-addr u )
+  lf-safety-unsafe = if s" relaxed (unsafe); proves nothing" exit then
+  s" relaxed (partial); proves nothing" ;
 0 constant lf-hint-opaque
 1 constant lf-hint-abbrev
 2 constant lf-hint-regular
@@ -117,8 +122,9 @@ begin-structure /lf-idecl
                             \ of the same name, plus one; 0 for none
   field: lf-idecl-more      \ an inductive type, constructor or recursor: its
                             \ data's first cell in lf-input-more, plus one; else 0
-  field: lf-idecl-block     \ a member of an inductive block: the block's
-                            \ header cell in lf-input-more, plus one; else 0
+  field: lf-idecl-block     \ a member of an inductive block or of a relaxed
+                            \ group: its header cell in lf-input-more, plus
+                            \ one; else 0
 end-structure
 
 \ The declarations: a heap store growing up to a capacity that is a
@@ -163,6 +169,10 @@ store-header context-record: lf-inputs
 \   recursor      numParams numIndices numMotives numMinors k (true or
 \                 false) | all: count, names | rules: count, then per rule
 \                 its constructor's name, nfields and right side (a term)
+\   group header  first member's declaration index, members, 1 for a mutual
+\                 group or 0 for a declaration given alone, 0 (ADR 0023 R9,
+\                 R11: definitions, opaque declarations or axioms that ask
+\                 for Lean's relaxed check; its first cell is a block's)
 \ The numbers are the file's, never trusted: the checker of a block
 \ computes its own and compares where Lean's replay compares (ADR 0015 B3,
 \ B4). A heap slab of cells, a member of the checker context.
@@ -172,6 +182,7 @@ store-header context-record: lf-inputs
 :noname ( -- ) lf-input-more slab-free ; context-teardown
 0 constant lf-hdr-first   1 constant lf-hdr-types   2 constant lf-hdr-ctors
 3 constant lf-hdr-recs    4 constant /lf-hdr
+1 constant lf-grp-members   2 constant lf-grp-mutual
 0 constant lf-ity-params  1 constant lf-ity-indices  2 constant lf-ity-nested
 3 constant lf-ity-flags   4 constant lf-ity-all
 0 constant lf-ict-induct  1 constant lf-ict-cidx  2 constant lf-ict-params
@@ -191,6 +202,11 @@ store-header context-record: lf-inputs
 : lf-more-at ( ref -- addr|0 ) ?dup if 1- lf-more-cell else 0 then ;
 : lf-idecl-data ( decl -- addr|0 ) lf-idecl-more @ lf-more-at ;
 : lf-idecl-header ( decl -- addr|0 ) lf-idecl-block @ lf-more-at ;
+\ The header of a declaration's relaxed group (ADR 0023 R9), or 0: none, or
+\ the record is an inductive block's member, whose header is the block's.
+: lf-kind-in-block? ( kind -- flag ) lf-kind-inductive lf-kind-block between? ;
+: lf-idecl-group ( decl -- addr|0 )
+  dup lf-idecl-kind @ lf-kind-in-block? if drop 0 else lf-idecl-header then ;
 \ Field k of a data record, and a list at addr: its items and count.
 : lf-more-field ( addr k -- x ) cells + @ ;
 : lf-more-list ( addr -- items n ) cell-count ;

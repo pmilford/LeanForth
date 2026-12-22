@@ -152,6 +152,8 @@ reference                          e2e
 reference-compact-init             e2e
 test-inductive-table               e2e
 reference-inductive                e2e
+test-relaxed                       e2e     Lean's relaxed mode (ADR 0023): the kernel's verdicts against pinned Lean's committed ones, and the command line's reports
+reference-relaxed                  e2e     pinned Lean again on the cases of tests/core/relaxed/
 reference-cli                      e2e
 test-doc-examples-lean             e2e
 test-depth-differential            e2e

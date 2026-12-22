@@ -135,7 +135,7 @@ reason = "name parts of equal tag taken as equal (A and t)"
 [[fault]]
 id = "tr4a-verdict-own-slot"
 file = "src/bridge/session.fs"
-old = '''  outcome dup ok? if drop n own-slots? flag>outcome then ;'''
+old = '''  n as-written? if outcome exit then ks-unjudged outcome-invalid ;'''
 new = '''  outcome ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "the slot of a step taken as the declaration's without its name read"
@@ -195,16 +195,17 @@ reason = "a name already declared added again"
 [[fault]]
 id = "tr4a-add-unsafe-allowed"
 file = "src/bridge/add-decl.fs"
-old = ''': ?unsafe ( code -- exc | 0 ) dup 1 = if drop 0 else unsafe-exc then ;'''
-new = ''': ?unsafe ( code -- exc | 0 ) drop 0 ;'''
+old = '''  if 0 else 1 then ;'''
+new = '''  drop 0 ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
-reason = "unsafe and partial declarations sent to the kernel (not supported)"
+reason = "every declaration given alone audited as an unsafe one, so that Lean's reason for a barred constant is lost"
 
 [[fault]]
 id = "tr4a-add-level-count-ignored"
 file = "src/bridge/add-decl.fs"
-old = '''  2dup counts? 0= if count-exc exit then'''
-new = ''' '''
+old = '''  2dup params# counts? 0= if params# count-exc exit then
+'''
+new = ''''''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a constant given the wrong number of universe levels"
 
@@ -227,8 +228,8 @@ reason = "a cancelled elaboration's declaration checked and added"
 [[fault]]
 id = "tr4a-add-refused-inserted"
 file = "src/bridge/add-decl.fs"
-old = ''': judged ( outcome -- r flag ) dup ok? if drop accepted else outcome-exc failed then ;'''
-new = ''': judged ( outcome -- r flag ) drop accepted ;'''
+old = '''  dup ok? ks-relaxed? or if drop accepted else outcome-exc failed then ;'''
+new = '''  drop accepted ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a declaration the kernel refused inserted into Lean's map"
 
@@ -489,8 +490,8 @@ reason = "an unsafe axiom or opaque written safe"
 [[fault]]
 id = "tr4a-writer-hints-opaque"
 file = "src/bridge/export.fs"
-old = '''  s" def" lrw-decl-open dup kind-defn m-all dup hints lrw-hints dup m-head'''
-new = '''  s" def" lrw-decl-open dup kind-defn m-all dup hints 2drop 0 0 lrw-hints dup m-head'''
+old = '''m-all m-group dup hints lrw-hints'''
+new = '''m-all m-group dup hints 2drop 0 0 lrw-hints'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "every definition's hints written opaque"
 
@@ -505,8 +506,8 @@ reason = "an inductive block's members not written"
 [[fault]]
 id = "tr4a-writer-cinfo-as-axiom"
 file = "src/bridge/export.fs"
-old = '''  dup simple-kind? if bx-val else xt execute then ;'''
-new = '''  dup simple-kind? if drop kind-axiom bx-val else xt execute then ;'''
+old = '''  rot cinfo-mark bx bx-mark ! bx-val ;'''
+new = '''  rot cinfo-mark bx bx-mark ! drop kind-axiom bx-val ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "every visible ConstantInfo written as an axiom"
 

@@ -73,11 +73,24 @@ bad-thm-poly-not-prop: refused thmTypeIsNotProp
 mutual-empty: refused other: invalid empty mutual definition
 mutual-safe: refused other: invalid mutual definition, declaration is not tagged as unsafe/partial
 mutual-mixed: refused other: invalid mutual definition, declarations must have the same safety annotation
-unsupported-unsafe-ax: accepted
-unsupported-unsafe-def: accepted
-unsupported-partial-def: accepted
-unsupported-unsafe-opaque: accepted
-unsupported-mutual-unsafe: accepted
+relaxed-unsafe-ax: accepted
+relaxed-unsafe-def: accepted
+relaxed-partial-def: accepted
+relaxed-unsafe-opaque: accepted
+relaxed-mutual-unsafe: accepted
+relaxed-unsafe-self: accepted
+relaxed-partial-self: refused unknownConstant
+relaxed-opaque-self: refused unknownConstant
+relaxed-unsafe-wrong: refused declTypeMismatch
+relaxed-mutual-partial: accepted
+relaxed-mutual-one: accepted
+relaxed-mutual-wrong: refused declTypeMismatch
+relaxed-mutual-twice: refused other: invalid mutual definition, duplicate declaration name 'M11'
+relaxed-mutual-params: refused other: invalid mutual definition, declarations must have the same universe level parameters
+relaxed-mutual-params-ok: accepted
+relaxed-mutual-count: refused other: incorrect number of universe levels parameters for 'M16', #0 expected, #1 provided
+relaxed-mutual-type-names-own: refused unknownConstant
+relaxed-mutual-declared: refused alreadyDeclared
 unsupported-quot: refused unknownConstant
 nat-big-ok: accepted true
 nat-big-off1: refused declTypeMismatch
@@ -112,6 +125,18 @@ thm-notprop-mvar-value: refused thmTypeIsNotProp
 declared-and-dup: refused alreadyDeclared
 dup-and-mvar: refused other: failed to add declaration to environment, duplicate universe level parameter: 'u'
 count-then-unknown: refused other: incorrect number of universe levels parameters for 'A', #0 expected, #1 provided
+relaxed-then-safe: refused other: invalid declaration, it uses unsafe declaration 'uF'
+relaxed-then-safe-type: refused other: invalid declaration, it uses unsafe declaration 'uP'
+relaxed-then-unsafe: accepted true
+relaxed-then-partial: refused other: invalid declaration, it uses unsafe declaration 'uF'
+relaxed-then-opaque: refused other: invalid declaration, it uses unsafe declaration 'uF'
+relaxed-then-same-name: refused alreadyDeclared
+partial-then-safe: refused other: invalid declaration, safe declaration must not contain partial declaration 'pG'
+partial-then-partial-lone: refused other: invalid declaration, safe declaration must not contain partial declaration 'pH'
+partial-then-partial-group: accepted false
+partial-then-unsafe: accepted true
+partial-then-unrelated: accepted true
+relaxed-backtracked: accepted true
 fork-replaced: refused declTypeMismatch
 fork-kept: accepted true
 unchecked-insert: accepted true

@@ -15,6 +15,12 @@ def falseImport : Array ConstantInfo := #[
               type := mkApp (mkConst ``Inhabited [0]) (mkConst ``False)
               value := mkApp2 (mkConst ``Inhabited.mk [0]) (mkConst ``False) (mkConst `bad) }]
 
+/-- An unsafe proof of False, and a theorem, safe as written, that uses it. -/
+def lieImport : Array ConstantInfo := #[
+  .defnInfo { name := `iu, levelParams := [], hints := .opaque, safety := .unsafe
+              type := mkConst ``False, value := mkConst `iu },
+  thm `lie (mkConst ``False) (mkConst `iu)]
+
 def sorryImport : Array ConstantInfo := #[
   thm `unproved (mkConst ``False) (mkApp2 (mkConst ``sorryAx [0]) (mkConst ``False) (mkConst ``false))]
 
@@ -37,6 +43,7 @@ def main (args : List String) : IO Unit := do
   let env ← importModules #[{ module := `Init }] {}
   write dir `FalseImport falseImport
   write dir `SorryImport sorryImport
+  write dir `LieImport lieImport
   match badRecursor env with
   | .ok constants => write dir `BadRecursor constants
   | .error e => throw (IO.userError (← (e.toMessageData {}).toString))

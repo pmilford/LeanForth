@@ -5,6 +5,9 @@
 # A file of cause "sorry" or "axiom" is accepted, marked NOT PROVED, with 0 as Lean, and runs again with
 # --strict-axioms, which must give 6.
 # "says TEXT" asks for a line of LeanForth's report that starts so.
+# "one-task N": plain `lean` ends the file with N, and `lean -DElab.async=false` with 0, as LeanForth,
+# which elaborates in one task. Once LeanForth runs with Elab.async on, as Lean does by default, it must
+# end with N, and this line fails as stale.
 # "import MODULE" names a module of BadModules.lean, whose constants no kernel checked.
 === term
 theorem two_add (n : Nat) : 2 + n = n + 2 := Nat.add_comm 2 n
@@ -35,7 +38,8 @@ theorem sum_comm (m n : Nat) : m + n = n + m := by
   | succ k ih => rw [Nat.succ_add, ← ih]; rfl
 twin ← ih => Nat.mul_comm
 === recursion
-status 2 recursive definition
+says fact: accepted; axioms: none;
+says accepted: 2 declarations
 def fact : Nat → Nat
   | 0 => 1
   | n + 1 => (n + 1) * fact n
@@ -45,7 +49,8 @@ theorem fact_pos (n : Nat) : 0 < fact n := by
   | succ k ih => exact Nat.mul_pos (Nat.succ_pos k) ih
 twin 0 < fact n => 1 < fact n
 === wf-recursion
-status 2 recursive definition
+says logTwo: accepted;
+says logTwo_one: accepted;
 def logTwo (n : Nat) : Nat := if h : n < 2 then 0 else 1 + logTwo (n / 2)
 termination_by n
 decreasing_by exact Nat.div_lt_self (by omega) (by omega)
@@ -160,6 +165,11 @@ status 1 false import
 import FalseImport
 attribute [instance] instBad
 theorem t : False := (default : False)
+=== false-import-by-unsafe
+status 4 false import
+says w: not checked: it uses the imported 'iu': the constant 'iu' is unsafe or partial, and a safe constant uses it
+import LieImport
+unsafe def w : 1 = 2 := lie.elim
 === wrong-recursor
 status 1 false import
 import BadRecursor
@@ -243,14 +253,15 @@ macro "three" : term => `(3)
 theorem t : three = 3 := rfl
 twin three = 3 => three = 4
 === eval
-status 2 #eval
+says accepted: 0 declarations; refused: 0
 #eval 1 + 1
 === exit-zero
-status 2 #eval
+status 2 ends the process itself
 theorem t : 1 = 1 := rfl
 #eval (IO.Process.exit 0 : IO Unit)
 === mutual
-status 2 recursive definition
+says ev: accepted;
+says od: accepted;
 mutual
 def ev : Nat → Bool | 0 => true | n + 1 => od n
 def od : Nat → Bool | 0 => false | n + 1 => ev n
@@ -311,9 +322,7 @@ says w._proof_1: rejected:
 set_option debug.skipKernelTC true in
 theorem w : 1 = 2 := by decide +kernel
 === recursion-dropped
-status 2 recursive definition
 says cnt: accepted;
-says cnt._unsafe_rec: not supported yet by LeanForth: 
 #guard_msgs (drop error) in
 def cnt : Nat → Nat
   | 0 => 0
@@ -331,11 +340,11 @@ says T: wrong as written:
 inductive T | mk (f : T → Nat)
 theorem t : 1 = 1 := rfl
 === added-as-axiom
-status 2 unsafe
+status 2 imported unsafe constant
 says bad: not supported yet by LeanForth: 
 says bad: accepted; NOT PROVED: depends on bad;
 #guard_msgs (drop error) in
-unsafe def bad : Nat := 3
+unsafe def bad : Nat := unsafeCast (3 : Nat)
 === native-decide
 status 0 axiom
 theorem t : 10 < 20 := by native_decide
@@ -360,3 +369,109 @@ Fermat: accepted» : True := trivial
 === not-elaborated-dropped
 #guard_msgs (drop error) in
 theorem foo : Nonsense x := trivial
+=== partial-def
+says spin: accepted; axioms: none;
+says accepted: 2 declarations
+partial def spin (n : Nat) : Nat := spin (n + 1)
+theorem spin_self : spin 0 = spin 0 := rfl
+twin spin 0 = spin 0 => spin 0 = spin 1
+=== partial-mutual
+says isEven: accepted;
+mutual
+partial def isEven (n : Nat) : Bool := if n = 0 then true else isOdd (n - 1)
+partial def isOdd (n : Nat) : Bool := if n = 0 then false else isEven (n - 1)
+end
+theorem t : isEven 4 = isEven (2 + 2) := rfl
+twin t : isEven 4 = isEven (2 + 2) => t : isEven 4 = true
+=== partial-helper-used
+theorem t : 1 = 1 := rfl
+partial def spin (n : Nat) : Nat := spin (n + 1)
+theorem s : spin 0 = spin 0 := rfl
+twin theorem s : spin 0 = spin 0 => theorem s : spin._unsafe_rec 0 = spin._unsafe_rec 0
+=== unsafe-def
+says loop: relaxed (unsafe); proves nothing
+says accepted: 1 declarations; relaxed (they prove nothing): 1; refused: 0
+unsafe def loop (n : Nat) : Nat := loop (n + 1)
+theorem t : 1 = 1 := rfl
+twin theorem t : 1 = 1 => theorem t : loop 0 = loop 0
+=== unsafe-false
+says bad: relaxed (unsafe); proves nothing
+unsafe def bad : False := bad
+unsafe def worse : 1 = 2 := bad.elim
+theorem t : True := trivial
+twin theorem t : True := trivial => theorem t : False := bad
+=== unsafe-in-type
+unsafe def T : Type := Nat
+structure S where
+  x : Nat
+twin x : Nat => x : T
+=== unsafe-mutual
+says ping: relaxed (unsafe); proves nothing
+says pong: relaxed (unsafe); proves nothing
+mutual
+unsafe def ping (n : Nat) : Nat := pong n
+unsafe def pong (n : Nat) : Nat := ping n
+end
+def two : Nat := 2
+twin def two : Nat := 2 => def two : Nat := ping 2
+=== recursion-theorem
+says size_append: accepted;
+inductive Tree where
+  | leaf : Tree
+  | node (l r : Tree) : Tree
+def Tree.size : Tree → Nat
+  | .leaf => 1
+  | .node l r => l.size + r.size
+theorem size_append (l r : Tree) : (Tree.node l r).size = r.size + l.size := by
+  simp [Tree.size, Nat.add_comm]
+twin r.size + l.size := => r.size + r.size :=
+=== wf-gcd
+says gcd'_zero: accepted;
+def gcd' (m n : Nat) : Nat := if h : m = 0 then n else gcd' (n % m) m
+termination_by m
+decreasing_by exact Nat.mod_lt _ (Nat.pos_of_ne_zero h)
+theorem gcd'_zero (n : Nat) : gcd' 0 n = n := by rw [gcd']; simp
+theorem gcd'_val : gcd' 12 18 = 6 := by simp [gcd']
+twin gcd' 12 18 = 6 => gcd' 12 18 = 5
+=== eval-def
+says fib: accepted; axioms: none;
+def fib : Nat → Nat
+  | 0 => 0
+  | 1 => 1
+  | n + 2 => fib n + fib (n + 1)
+#eval fib 10
+#eval [1, 2, 3].map fib
+theorem fib_three : fib 3 = 2 := by simp [fib]
+twin fib 3 = 2 => fib 3 = 3
+=== eval-io
+def greet : IO Unit := IO.println "hello"
+#eval greet
+=== eval-partial
+says spin: accepted; axioms: none;
+partial def spin (n : Nat) : Nat := if n > 100 then n else spin (2 * n + 1)
+#eval spin 1
+=== eval-derived
+structure P where
+  x : Nat
+  y : Nat
+deriving Repr
+#eval ({ x := 1, y := 2 } : P)
+=== partial-io
+partial def count (n : Nat) : IO Unit := do
+  if n < 3 then IO.println (toString n); count (n + 1)
+#eval count 0
+=== unsafe-cast
+status 2 imported unsafe constant
+says c: not supported yet by LeanForth: 
+unsafe def c : Nat := unsafeCast (3 : Nat)
+=== refusal-caught
+status 0 axiom
+one-task 1
+says t: wrong as written: 
+says t: accepted; NOT PROVED: depends on t;
+says u: accepted; axioms: none;
+import Lean.AddDecl
+#eval show Lean.CoreM Unit from do
+  try Lean.addDecl (.thmDecl { name := `t, levelParams := [], type := .const `False [], value := .const `True.intro [] })
+  catch _ => return
+theorem u : 1 = 1 := rfl

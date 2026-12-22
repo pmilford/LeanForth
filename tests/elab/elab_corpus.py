@@ -5,7 +5,9 @@
 
 Each file of corpus.txt is run by `lean` and by LeanForth (elab-server.fs: the command's own words,
 the seeds loaded once), and so is its wrong twin. A failure is any of:
-  - pinned Lean does not accept the file, or accepts the twin (the corpus itself is wrong);
+  - pinned Lean does not accept the file, or accepts the twin (the corpus itself is wrong); for a
+    file with a line "one-task N", pinned Lean does not end with N, or not with 0 when it has the
+    option Elab.async=false that LeanForth sets; or LeanForth ends with N too: the line is stale;
   - LeanForth's status is not the file's, or a twin's is 0;
   - a file with `sorry` or an axiom does not give 6 with --strict-axioms;
   - no line of its report starts as a "says" line of the file asks;
@@ -26,14 +28,16 @@ CHILD_SUBREAPER = 36  # prctl: orphans of the server's runs are this process's t
 
 
 def corpus(path):
-    """[(name, status, cause, texts said, text, twin text or None)] of a corpus file."""
+    """[(name, status, cause, one-task status or 0, texts said, text, twin text or None)] of a corpus file."""
     files = []
     for part in re.split(r"(?m)^=== ", path.read_text())[1:]:
         name, body = part.split("\n", 1)
-        status, cause, twin, said, lines = 0, None, None, [], []
+        status, cause, one_task, twin, said, lines = 0, None, 0, None, [], []
         for line in body.splitlines():
             if line.startswith("status "):
                 status, cause = int(line[7]), line[9:]
+            elif line.startswith("one-task "):
+                one_task = int(line[9:])
             elif line.startswith("says "):
                 said.append(line[5:])
             elif line.startswith("twin "):
@@ -43,7 +47,7 @@ def corpus(path):
         text = "\n".join(lines) + "\n"
         if twin and (len(twin) != 2 or text.count(twin[0]) != 1):
             raise SystemExit(f"{name}: a twin line replaces one text found once")
-        files.append((name, status, cause, said, text, twin and text.replace(*twin)))
+        files.append((name, status, cause, one_task, said, text, twin and text.replace(*twin)))
     return files
 
 
@@ -112,6 +116,19 @@ def axiom_failures(lean, path, text, report):
             if a != lean_axioms.get(n) and a != lean_axioms.get(n, set()) - allowed]
 
 
+def one_task_failures(lean, path, wanted, lean_status, got):
+    """A file whose status depends on Elab.async, which LeanForth switches off."""
+    bad = [] if lean_status == wanted else [f"pinned Lean's status is {lean_status}, not {wanted}"]
+    status, _ = lean_run(lean, path, "-DElab.async=false")
+    if status != 0:
+        bad.append(f"pinned Lean's status with -DElab.async=false is {status}, not 0")
+    if got == wanted:
+        bad.append(f"STALE: LeanForth ends with {got} as plain `lean` does (Elab.async on?): the difference is "
+                   "gone; make the case a wrong twin, and take the difference out of docs/user/ELAB.md and "
+                   "docs/development/BRIDGE.md")
+    return bad
+
+
 def toolchain(lean):
     """Lean's own folder: `lean` may be the Makefile's caching script, which lies elsewhere."""
     return pathlib.Path(subprocess.run([lean, "--print-prefix"], check=True, capture_output=True,
@@ -168,7 +185,7 @@ def main():
         os.environ["LEAN_PATH"] = f"{folder}:{lean_path}"
         subprocess.run([options.lean, "--run", HERE / "BadModules.lean", folder], check=True)
         server = Server(options.gforth, folder)
-        for name, status, cause, said, text, twin in corpus(HERE / "corpus.txt"):
+        for name, status, cause, one_task, said, text, twin in corpus(HERE / "corpus.txt"):
             if options.only and name not in options.only:
                 continue
             for kind, content in (("file", text), ("twin", twin)):
@@ -182,7 +199,9 @@ def main():
                 got, report = server.run(f"names {path}" if names else path)
                 runs += 1
                 bad = []
-                if (lean_status == 0) != (kind == "file"):
+                if one_task and kind == "file":
+                    bad += one_task_failures(options.lean, path, one_task, lean_status, got)
+                elif (lean_status == 0) != (kind == "file"):
                     bad.append(f"pinned Lean's status is {lean_status}: {lean_text}")
                 if got != status if kind == "file" else got not in (1, 2):
                     bad.append(f"LeanForth's status is {got}")

@@ -40,9 +40,19 @@ include env-double.fs
 : T' ( -- e ) s" T" cst ;
 : trees ( -- decl )
   s" T" s" mk" s" f" T' lst T' 0 bind ctor list1 s" T" type0 none 0 block ;
+\ inductive R | mk (f : N -> R), whose field gives an R only under a binder.
+: R' ( -- e ) s" R" cst ;
+: refls ( -- decl )
+  s" R" s" mk" s" f" s" x" N R' 0 bind R' 0 bind ctor list1 s" R" type0 none 0 block ;
+\ mutual inductive Ma | a end, inductive Mb | b (x : Ma) (y : Mb): Mb is the block's second type.
+: member ( ctors c-addr u -- ind-type ) {: cs a u :} a u nm type0 cs 0 ctor-3 ;
+: pair ( -- decl )
+  none 0 box  s" Ma" s" a" s" Ma" cst ctor list1 s" Ma" member
+  s" Mb" s" b" s" x" s" Ma" cst s" y" s" Mb" cst s" Mb" cst 0 bind 0 bind ctor list1 s" Mb" member
+  list2 kind-induct 3 1 ctor-n 0 swap 3 cells u8-field! ;
 
 none PUnit add took enum add took nats add took props add took lists add took
-trees add took constant env
+trees add took refls add took pair add took constant env
 : cases ( c-addr u -- r ) env ref -rot nm dup >r mk-cases-on r> dec ;
 : made ( c-addr u -- decl ) cases dup obj-tag 1 <> abort" no casesOn" 0 ctor-get ;
 
@@ -50,6 +60,7 @@ trees add took constant env
 : added? ( c-addr u -- flag ) made env ref swap add obj-tag 1 = ;
 T{ s" PUnit" added? s" E" added? s" N" added? s" P" added? -> true true true true }T
 T{ s" L" added? s" T" added? -> true true }T
+T{ s" R" added? s" Ma" added? s" Mb" added? -> true true true }T
 T{ s" N" made dup decl-kind swap decl-val dup kind-defn val-safety
    swap 2 ctor-get unbox -> kind-defn 1 1 }T
 T{ s" N" made decl-val val-name s" N" nm s" casesOn" nm. name-eq -> 1 }T
@@ -62,10 +73,13 @@ T{ s" N" levels# s" P" levels# s" PUnit" levels# -> 1 0 2 }T
 : pis ( e -- n ) 0 swap begin dup expr-kind k-pi = while binding-body swap 1+ swap repeat drop ;
 : binders ( c-addr u -- n ) made decl-val val-type pis ;
 T{ s" E" binders s" N" binders s" L" binders s" T" binders -> 4 4 5 3 }T
+T{ s" R" binders s" Ma" binders s" Mb" binders -> 3 3 3 }T
 \ N.s's minor premise has its field alone, without the induction hypothesis.
 : last-minor ( e -- e' ) begin dup binding-body expr-kind k-pi = while binding-body repeat
   binding-domain ;
 T{ s" N" made decl-val val-type last-minor pis -> 1 }T
+\ So has R.mk's, whose hypothesis is a function (x : N) -> motive (f x); Mb.b keeps both fields.
+T{ s" R" made decl-val val-type last-minor pis s" Mb" made decl-val val-type last-minor pis -> 1 2 }T
 
 \ ---- An unsafe type gives an unsafe casesOn (elab refuses unsafe blocks before this, so the
 \ type is marked by hand); a safe one a safe casesOn. Lean's code: 0 unsafe, 1 safe.

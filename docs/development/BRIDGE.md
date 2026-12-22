@@ -133,12 +133,28 @@ recursors and refuses the block when the given ones differ (step 13 of
 `src/kernel/check-block.fs`). Every member is then inserted, or none. A count or flag of the
 block's own members that the kernel only warns of (`isRec`, `numIndices`) refuses the block too.
 
-**Refused, not supported yet**, with `other`: unsafe and partial declarations
-(`"LeanForth: 'n' is not checked: unsafe declarations are not supported yet"`, partial likewise; Init.Prelude
-has 15 `unsafe` and 3 `partial` declarations, Init 61 and 48, by a grep of the sources);
-unsafe and partial mutual blocks; unsafe inductive blocks; quotient declarations. A safe
-declaration that uses an unsafe or a partial one gets Lean's own refusal
-(`invalid declaration, it uses unsafe declaration 'c'`). A mutual block of safe
+**Unsafe and partial declarations** ([ADR 0023](../adr/0023-relaxed-mode.md), a proposal the
+owner has not approved yet), given alone or as mutual definitions, are checked in Lean's relaxed
+mode and then go into Lean's map, as Lean's own add puts them there. They prove nothing:
+`unsafe def u : False := u` passes. So the run answers *rejected* for one, and `ks-relaxed?`
+says it passed the relaxed check; `bin/leanforth elab` prints
+`relaxed (unsafe); proves nothing` for it, never `accepted`. The audit follows `add_mutual`'s order (the
+group's rules and each header, then the values with the group's names known), and a constant the
+declaration's mode does not allow is refused with Lean's text (`invalid declaration, it uses
+unsafe declaration 'u'`; `..., safe declaration must not contain partial declaration 'p'`). The mark
+(`export.fs`'s `"group"` member) tells the kernel a partial definition given alone, which does
+not see its own name, from a mutual one of one definition, which does. A declaration in Lean's
+relaxed mode that uses an *imported* unsafe or partial constant is refused as not supported: the
+kernel checks imports only as safe declarations (`unsafe def c : Nat := unsafeCast (3 : Nat)`,
+case `unsafe-cast` of `tests/elab/corpus.txt`). That holds for a constant the declaration names
+itself. When it uses a *safe* imported constant that rests on an unsafe one, the import is wrong, and
+the refusal says so with exit code 4, as for a safe declaration (case `false-import-by-unsafe`).
+
+**Refused, not supported yet**, with `other`: unsafe inductive blocks (`"LeanForth: 'W' is not
+checked: unsafe inductive types are not supported yet"`), quotient declarations, and a relaxed
+declaration that uses an imported unsafe or partial constant. A safe declaration that uses an
+unsafe or a partial one gets Lean's own refusal (`invalid declaration, it uses unsafe
+declaration 'c'`). A mutual block of safe
 definitions, an empty one and a mixed one get Lean's own messages. Every limit of LeanForth's
 kernel is an exception, never an acceptance: fuel run out (from `maxHeartbeats`, 0 meaning
 100000000) gives `deterministicTimeout`, a full store `excessiveMemory`, a stack overflow
@@ -152,7 +168,8 @@ what they refuse, so such a refusal is never counted as one of Lean's.
 `other "LeanForth: Lean.Kernel.X is not available: LeanForth's kernel checks declarations,
 it gives no terms"`, never a term or a yes.
 
-**Differences from Lean** (each pinned by `tests/kernel-calls/differences.txt` or a unit test):
+**Differences from Lean** (each pinned by `tests/kernel-calls/differences.txt`, a unit test or a case of
+`tests/elab/corpus.txt`):
 
 - Lean's exceptions that carry terms (`declTypeMismatch`, `funExpected`, `typeExpected`,
   `letTypeMismatch`, `exprTypeMismatch`, `appTypeMismatch`, `invalidProj`) are `other` with
@@ -167,7 +184,9 @@ it gives no terms"`, never a term or a yes.
 - Names are printed without Lean's `«»` escaping.
 - A name part or a number too large for a cell ends the step without a verdict
   (`other "LeanForth: 'n' is not checked: the kernel's step ended without a verdict: unsupported"`).
-- Unsafe, partial and quotient declarations are refused (above), where Lean accepts them.
+- Quotient declarations, unsafe inductive blocks and relaxed declarations over imported unsafe or
+  partial constants are refused (above), where Lean accepts them.
+- A refused mutual declaration is named by its first definition, whichever one failed.
 - An inductive block whose header or field shows its binders, or the type it ends in, only after
   a match or a projection is reduced is refused where Lean accepts it (`other "LeanForth: 'W'
   is not checked: its recursors were not built: 'W.mk' shows a binder or its target only after reducing a
@@ -194,6 +213,10 @@ it gives no terms"`, never a term or a yes.
   this slice (no front end gives such a name).
 - A constant Lean code inserted without a kernel check is checked when a declaration needs it,
   and refused if it is wrong, where Lean accepts it; `elab` reports each one left unchecked.
+- `elab` switches Lean's option `Elab.async` off, so a declaration is checked while the code that
+  adds it waits. A file whose own code catches the kernel's refusal (`#eval try addDecl d catch _ => ...`)
+  then ends with status 0, here and under `lean -DElab.async=false`. Plain `lean` ends with 1: it checks in a
+  task of its own, and the error reaches the log before the exception is caught (case `refusal-caught`).
 
 ### A file with a module header
 
@@ -209,6 +232,9 @@ a body that is not exposed is missing. The real constants are in the private par
 - **Pass 2** is `recheck` (`recheck.fs`), after `runFrontend`. It turns the slots of pass 1 into units (one
   declaration, or a block whole), closes the session, and checks in a new one each unit that the final environment
   holds, each `example`, and what those rest on, in the order of pass 1. `cli/elab.fs` reports its slots alone.
+  An unsafe or partial declaration is checked again in Lean's relaxed mode, a `mutual` one whole, and stays `relaxed`,
+  never accepted. A safe constant of an import whose private part rests on an unsafe or partial one is refused, and so
+  is what uses it.
 
 Which constant a name means depends on who uses it. In a declaration of the file it is the file's own when pass 1
 rested on that very object, and an import's otherwise; a constant that Lean code put into the file's map is refused.
@@ -388,5 +414,6 @@ that Lean builds from projections instead, or none).
   `add-decl`, `elab-add-decl`, their without-checking twins and the three kernel-debug words
   are written (slice 4a, above).
 - Quotient declarations and unsafe inductive types are refused.
-- `#eval`'s unsafe `_eval` and the `unsafe` helper of a recursive `def` are refused as unsafe.
+- An unsafe or partial declaration that uses an imported unsafe or partial constant is refused as
+  not supported.
 - `expr-dbg-to-string` is not ported. Init, Std and Lean use it once.

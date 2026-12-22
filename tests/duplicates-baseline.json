@@ -1241,9 +1241,10 @@
   "tokens": 7
  },
  "929af6c198ed": {
-  "copies": 2,
+  "copies": 3,
   "kind": "shape",
   "members": [
+   "src/import/ndjson-emit.fs:axiom-json",
    "src/import/ndjson-emit.fs:thm-json",
    "src/import/ndjson-emit.fs:ctor-json"
   ],
@@ -1544,6 +1545,16 @@
   "reason": "family, table-driven later: the term, level and constant-reference stores (terms.fs, levels.fs, constant-references.fs) keep parallel interfaces over their own store, table and columns; one store-family record would serve them (9.4.8k follow-up 4)",
   "tokens": 11
  },
+ "b5d07df3ef27": {
+  "copies": 2,
+  "kind": "shape",
+  "members": [
+   "src/front/tactic-syntax.fs:lft-arg-next",
+   "src/kernel/environment.fs:lf-env-member"
+  ],
+  "reason": "false positive: the sum of two fields of a record, `rec dup f @ swap g @ +`, over different records",
+  "tokens": 8
+ },
  "b69e73b09f8a": {
   "copies": 6,
   "kind": "shape",
@@ -1738,6 +1749,16 @@
   ],
   "reason": "false positive: a flag's two outcomes, each module its own failure record",
   "tokens": 7
+ },
+ "cbda1d9a07c2": {
+  "copies": 2,
+  "kind": "shape",
+  "members": [
+   "src/bridge/export.fs:cinfo-mark",
+   "src/kernel/env-schedule.fs:lf-sch-pre-asked"
+  ],
+  "reason": "false positive: an optional hook of a record run on the word's argument, 0 without one, over different records and hooks",
+  "tokens": 10
  },
  "ce6289a7e339": {
   "copies": 4,

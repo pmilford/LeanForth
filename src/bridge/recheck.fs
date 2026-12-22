@@ -24,6 +24,8 @@
 \ When the file has one that an import it does not see has too, the file's is checked
 \ apart from the import's and what rests on it, and the import's stands for the name in
 \ the rest of the file. Any other two are refused as not supported, both modules named.
+\ An unsafe or partial declaration of the file is checked in Lean's relaxed mode in both
+\ passes and never accepted; no import that is one gets a slot.
 \
 \ Words (lf-bridge):
 \   exported-pass ( flag -- )  true: pass 1 begins, for a file with a `module` header:
@@ -60,6 +62,7 @@ lf-bridge-private set-current
 begin-structure /unit
   field: unit-cinfos        \ a Lean Array (owned): one, or a block's in their order
   field: unit-uses          \ the numbers of the units it names, a List of them, boxed
+  field: unit-mutual        \ true: a mutual declaration's definitions
   field: unit-wanted        \ true: it is checked again
   field: unit-outcome       \ -1 not checked yet, ok, or how it was refused
   field: unit-twin          \ 0, or an import has its name too: twin-stands, twin-other
@@ -247,10 +250,13 @@ lf-bridge-private set-current
 
 \ ---- The units, from the slots of pass 1: a step's ConstantInfos, the units they use.
 : number-of ( cinfo -- k | -1 ) 0 rv rv-homes memo@ 0= if -1 then ;
-: unit-new ( -- )
-  rv rv-units slab-claim-one ?room >r
-  mk-empty-array r@ unit-cinfos ! 0 box r@ unit-uses ! false r@ unit-wanted !
-  -1 r@ unit-outcome ! 0 r> unit-twin ! ;
+\ Whether slot d is a definition of a mutual declaration (ADR 0023 R9).
+: mutual? ( d -- flag )
+  lf-input-decl lf-idecl-group ?dup if lf-grp-mutual lf-more-field 0<> else false then ;
+: unit-new ( mutual? -- )
+  rv rv-units slab-claim-one ?room {: u :}
+  u unit-mutual !  mk-empty-array u unit-cinfos !  0 box u unit-uses !
+  false u unit-wanted !  -1 u unit-outcome !  0 u unit-twin ! ;
 : newest ( -- unit ) units# 1- unit@ ;
 : uses? ( k -- flag )
   box newest unit-uses @ [: ( x y -- x flag ) over = ;] list-first nip 0<> ;
@@ -260,7 +266,7 @@ lf-bridge-private set-current
 : slot-use ( d -- )
   ks-owner ?dup if number-of dup 0< if drop else use+ then then ;
 : unit+ ( d cinfo -- )
-  over lf-env-first-of 2 pick = if unit-new then
+  over lf-env-first-of 2 pick = if over mutual? unit-new then
   dup counted newest unit-cinfos held+
   units# 1- swap 0 rv rv-homes memo! ?room  ['] slot-use ks-deps ;
 
@@ -348,11 +354,15 @@ lf-bridge-private set-current
 : kernel-text ( outcome -- s )
   >r s" LeanForth's kernel refused it over the real constants of its imports (" msg-new
   r> ks-code ?dup if nip lf-diag-name else outcome-text then msg+ s" )" msg+ ;
-\ The kernel's flags of a block must be Lean's (add-decl.fs's built).
+: run-now ( -- outcome )
+  now unit-cinfos @ default-fuel now unit-mutual @ if ks-run-mutual else ks-run then ;
+\ The kernel's flags of an inductive block must be Lean's (add-decl.fs's built).
 : block-warned? ( -- flag )
-  now unit-cinfos @ array-size 1 > if ks-warned? else false then ;
+  now-cinfo cinfo-kind info-induct = if ks-warned? else false then ;
+\ (One that passed Lean's relaxed check, ADR 0023, stays in the file as it did in pass 1:
+\ its slot says that it is relaxed, and the kernel lets no safe declaration use it.)
 : kernel-asked ( -- outcome )
-  now unit-cinfos @ default-fuel ks-run
+  run-now ks-relaxed? if drop outcome-ok exit then
   dup ok? if block-warned? if drop outcome-rejected then then ;
 : verdict-now ( -- )
   kernel-asked dup ok? if now unit-outcome ! ks-keep

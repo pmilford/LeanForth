@@ -238,7 +238,8 @@ lf-walk-room context-walk2: lf-ind-pair-walker
   lf-ind-take dup lf-ind-first@ = lf-ind-empty? and if drop 1 outcome-ok exit then
   lf-ind-fits? if lf-ind-sized else 1 outcome-invalid then ;
 \ Whether a declaration is a member of an inductive block.
-: lf-ind-member? ( decl -- flag ) lf-idecl-block @ 0<> ;
+: lf-ind-member? ( decl -- flag )
+  dup lf-idecl-block @ 0<> swap lf-idecl-kind @ lf-kind-in-block? and ;
 
 \ ---------------------------------------------------------------------------
 \ B0, the shape (ADR 0015 §4): every member points at this header and has
@@ -256,14 +257,10 @@ lf-walk-room context-walk2: lf-ind-pair-walker
   dup lf-idecl-more @ 0<> over lf-idecl-block @ lf-ind-type lf-idecl-block @ = and
   swap lf-idecl-kind @ rot = and ;
 : lf-ind-members-ok? ( -- flag ) lf-ind-members ['] lf-ind-member-ok? all? ;
-\ Whether name is in a list of names; two lists equal name by name.
+\ Whether name is in a list of names.
 : lf-ind-in-at? ( name items i -- name items flag )
   2dup-under lf-param@ lf-name-same? ;
 : lf-ind-in? ( name items n -- flag ) ['] lf-ind-in-at? any? nip nip ;
-: lf-ind-same-at? ( items items' i -- items items' flag )
-  2dup-under tuck lf-param@ >r lf-param@ r> lf-name-same? ;
-: lf-ind-names= ( items n items' n' -- flag )
-  rot over <> if drop 2drop false exit then ['] lf-ind-same-at? all? nip nip ;
 \ The block's types' names, as the first type's all list holds them once
 \ B0 passed.
 : lf-ind-all ( -- items n ) lf-ind-type-data lf-ity-all@ ;
@@ -273,7 +270,7 @@ lf-walk-room context-walk2: lf-ind-pair-walker
 : lf-ind-type-ok? ( d -- flag )
   lf-ind-type-at dup lf-idecl-data dup lf-ity-all@ lf-ind-all-at?
   swap lf-ity-params lf-more-field lf-ind-nparams = and
-  swap lf-idecl-params@ lf-ind-lparams lf-ind-names= and ;
+  swap lf-idecl-params@ lf-ind-lparams lf-names-same? and ;
 : lf-ind-types-ok? ( -- flag ) lf-ind-types@ ['] lf-ind-type-ok? all? ;
 \ Each type's constructors, from its ctors list: the first's number in the
 \ block and how many; true when they are the block's constructors.

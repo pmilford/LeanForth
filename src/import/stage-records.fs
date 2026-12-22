@@ -36,8 +36,10 @@
 \ from bit 6: 0 safe, 1 unsafe, 2 partial) and hints (2 bits from bit 8:
 \ 0 opaque, 1 abbrev, 2 regular), a quotient's kind (2 bits from bit 10:
 \ 0 type, 1 ctor, 2 lift, 3 ind), staged-k-bit, staged-rec-bit,
-\ staged-reflexive-bit, and staged-marked-bit (a declaration whose type,
-\ value or recursor rule holds an mdata expression, set by stage-seal).
+\ staged-reflexive-bit, staged-marked-bit (a declaration whose type,
+\ value or recursor rule holds an mdata expression, set by stage-seal),
+\ and its place in a relaxed group (2 bits from bit 16: 0 none, 1 alone,
+\ 2 more members follow, 3 the last; ADR 0023 R11).
 \ Declarations are numbered from 0 in the order the reader hands them
 \ over: an inductive block, then its types, constructors and recursors.
 \ A declaration's fields are checked when it is kept (ADR 0016 C8): its
@@ -86,6 +88,9 @@ end-structure
 1 13 lshift constant staged-rec-bit
 1 14 lshift constant staged-reflexive-bit
 1 15 lshift constant staged-marked-bit
+16 constant group-shift
+0 constant group-none  1 constant group-alone
+2 constant group-more  3 constant group-last
 \ The positions of the items of staged-more's tuple, by kind (the table
 \ above), and of the three items of a recursor rule.
 0 constant more-block-types  1 constant more-block-ctors  2 constant more-block-recursors
@@ -370,6 +375,8 @@ here meta-fields - cell / constant #meta
   r> drop ;
 : axiom-flags ( record stage -- outcome )
   swap decl-unsafe @ staged-unsafe-bit rot head-flag outcome-ok ;
+: group-data ( record stage -- outcome )
+  swap decl-group @ group-shift rot head-code outcome-ok ;
 : def-data ( record stage -- outcome )
   over decl-hints @ hints-shift 2 pick head-code
   over decl-safety @ safety-shift 2 pick head-code
@@ -416,10 +423,12 @@ here meta-fields - cell / constant #meta
   swap recursor-unsafe @ staged-unsafe-bit 2 pick head-flag more-done ;
 
 \ The steps of each kind, in the reader's order of kinds (kind-axiom on).
-create axiom-steps ' draft-common , ' axiom-flags , 0 ,
-create def-steps ' draft-common , ' draft-value , ' def-data , ' draft-all , 0 ,
+create axiom-steps ' draft-common , ' axiom-flags , ' group-data , 0 ,
+create def-steps ' draft-common , ' draft-value , ' def-data , ' draft-all ,
+  ' group-data , 0 ,
 create thm-steps ' draft-common , ' draft-value , ' draft-all , 0 ,
-create opaque-steps ' draft-common , ' draft-value , ' axiom-flags , ' draft-all , 0 ,
+create opaque-steps ' draft-common , ' draft-value , ' axiom-flags , ' draft-all ,
+  ' group-data , 0 ,
 create quot-steps ' draft-common , ' quot-data , 0 ,
 create block-steps ' block-data , 0 ,
 create type-steps ' draft-common , ' type-data , 0 ,
@@ -518,6 +527,7 @@ here stage-handlers - cell / kind-count <>
 : staged-safety@ ( d stage -- code ) safety-shift staged-code@ ;
 : staged-hints@ ( d stage -- code ) hints-shift staged-code@ ;
 : staged-quot-kind@ ( d stage -- code ) quot-shift staged-code@ ;
+: staged-group@ ( d stage -- code ) group-shift staged-code@ ;
 \ The data tuple: its length, and its item i (from 0).
 : staged-items ( d stage -- n ) tuck staged-more@ swap stage-tuples tuple-length ;
 : staged-item ( i d stage -- u ) tuck staged-more@ swap stage-tuples tuple-item ;

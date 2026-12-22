@@ -1037,7 +1037,7 @@ T{ step-failures @ -> 0 }T
 \ The publisher's re-check catches checks that claim ok wrongly. Its five
 \ parts are a table; the count follows the table, and the moved snapshot
 \ is the part after the last.
-T{ lf-rechecks# lf-recheck-moved -> 5 6 }T
+T{ lf-rechecks# lf-recheck-moved -> 6 7 }T
 : run-from ( to from -- ) ?do ['] syn-check i checked-step drop loop ;
 8 fresh-env
 3 0 run-from
@@ -1079,7 +1079,7 @@ env-free
 8 fresh-env
 ' syn-check 1 checked-run
 : hijack ( -- ) 1 lf-env-begin drop syn-check ;
-T{ ' hijack 2 lf-env-step lf-diag@ nip -> outcome-invalid true 2 6 lf-diag-recheck }T
+T{ ' hijack 2 lf-env-step lf-diag@ nip -> outcome-invalid true 2 lf-recheck-moved lf-diag-recheck }T
 T{ 1 slot@ lf-slot-final? 2 slot@ lf-slot-final? scratch-gone? -> false false true }T
 T{ ' syn-check 1 lf-env-step ' syn-check 2 lf-env-step -> outcome-ok false outcome-rejected false }T
 env-free

@@ -1,0 +1,136 @@
+unsafe-self	u	ok
+unsafe-self	t	no	(kernel) invalid declaration, it uses unsafe declaration 'u'
+unsafe-self	s	no	(kernel) invalid declaration, it uses unsafe declaration 'u'
+unsafe-self	o	no	(kernel) invalid declaration, it uses unsafe declaration 'u'
+unsafe-chain	u	ok
+unsafe-chain	v	ok
+unsafe-chain	w	ok
+unsafe-chain	t	no	(kernel) invalid declaration, it uses unsafe declaration 'w'
+unsafe-chain	t2	no	(kernel) invalid declaration, it uses unsafe declaration 'v'
+unsafe-dropped	u	ok
+unsafe-dropped	t	no	(kernel) invalid declaration, it uses unsafe declaration 'u'
+unsafe-dropped	l	no	(kernel) invalid declaration, it uses unsafe declaration 'u'
+unsafe-dropped	ty	no	(kernel) invalid declaration, it uses unsafe declaration 'u'
+unsafe-dropped	ok	ok
+unsafe-type	A	ok
+unsafe-type	s	no	(kernel) invalid declaration, it uses unsafe declaration 'A'
+unsafe-type	t	no	(kernel) invalid declaration, it uses unsafe declaration 'A'
+unsafe-type	x	no	(kernel) invalid declaration, it uses unsafe declaration 'A'
+unsafe-type	y	ok
+unsafe-type	b	ok
+unsafe-type	g	ok
+unsafe-type	h	no	(kernel) invalid declaration, it uses unsafe declaration 'y'
+unsafe-type	o	no	(kernel) invalid declaration, it uses unsafe declaration 'A'
+unsafe-wrong	w	no	(kernel) declaration type mismatch, 'w' has type
+unsafe-wrong	w	ok
+unsafe-wrong	x	no	(kernel) type expected
+unsafe-wrong	y	no	(kernel) function expected
+unsafe-wrong	p	no	(kernel) declaration type mismatch
+unsafe-wrong	q	no	(kernel) declaration type mismatch, 'q' has type
+unsafe-wrong	o	no	(kernel) declaration type mismatch
+unsafe-wrong	z	no	(kernel) type expected
+partial-lone	p	no	(kernel) unknown constant 'p'
+partial-lone	q	ok
+partial-lone	s	no	(kernel) invalid declaration, safe declaration must not contain partial declaration 'q'
+partial-lone	r	ok
+partial-lone	z	no	(kernel) invalid declaration, safe declaration must not contain partial declaration 'r'
+partial-lone	k	ok
+partial-group	p	ok
+partial-group	s	no	(kernel) invalid declaration, safe declaration must not contain partial declaration 'p'
+partial-group	t	no	(kernel) invalid declaration, safe declaration must not contain partial declaration 'p'
+partial-group	d	no	(kernel) invalid declaration, safe declaration must not contain partial declaration 'p'
+partial-group	x	ok
+partial-group	o	no	(kernel) invalid declaration, safe declaration must not contain partial declaration 'p'
+partial-two	even odd	ok
+partial-two	third	ok
+partial-two	s	no	(kernel) invalid declaration, safe declaration must not contain partial declaration 'odd'
+partial-unsafe	u	ok
+partial-unsafe	p	no	(kernel) invalid declaration, it uses unsafe declaration 'u'
+partial-unsafe	q	no	(kernel) invalid declaration, it uses unsafe declaration 'u'
+partial-unsafe	a b	ok
+partial-unsafe	r	no	(kernel) invalid declaration, it uses unsafe declaration 'a'
+opaque	u	ok
+opaque	o	no	(kernel) invalid declaration, it uses unsafe declaration 'u'
+opaque	k	ok
+opaque	s	no	(kernel) invalid declaration, it uses unsafe declaration 'k'
+opaque	v	ok
+opaque	p	ok
+opaque	l	no	(kernel) invalid declaration, safe declaration must not contain partial declaration 'p'
+opaque	m	no	(kernel) unknown constant 'm'
+opaque	q	no	(kernel) invalid declaration, it uses unsafe declaration 'k'
+group-safe	a	no	(kernel) invalid mutual definition, declaration is not tagged as unsafe/partial
+group-safe	a	ok
+group-mixed	a b	no	(kernel) invalid mutual definition, declarations must have the same safety annotation
+group-mixed	a b	no	(kernel) invalid mutual definition, declarations must have the same safety annotation
+group-mixed	a b	no	(kernel) invalid mutual definition, declarations must have the same safety annotation
+group-mixed	b	ok
+group-params	a b	no	(kernel) invalid mutual definition, declarations must have the same universe level parameters
+group-params	a b	no	(kernel) invalid mutual definition, declarations must have the same universe level parameters
+group-params	a	no	(kernel) failed to add declaration to environment, duplicate universe level parameter: 'u'
+group-params	a b	ok
+group-params	d e	ok
+group-twice	a a	no	(kernel) invalid mutual definition, duplicate declaration name 'a'
+group-twice	a b a	no	(kernel) invalid mutual definition, duplicate declaration name 'a'
+group-header	a b	no	(kernel) unknown constant 'a'
+group-header	a	no	(kernel) unknown constant 'a'
+group-header	e	no	(kernel) unknown constant 'e'
+group-unfolds	a b	ok
+group-unfolds	e f	no	(kernel) application type mismatch
+group-unfolds	g	ok
+group-levels	a b	no	(kernel) incorrect number of universe levels parameters for 'a', #1 expected, #2 provided
+group-levels	a	no	(kernel) invalid reference to undefined universe level parameter 'w'
+group-levels	a	ok
+group-levels	s	ok
+group-eta	Q f	ok
+group-eta	Q2 f2	no	(kernel) invalid projection
+taken	u	ok
+taken	u	no	(kernel) constant has already been declared 'u'
+taken	u	no	(kernel) constant has already been declared 'u'
+taken	a u	no	(kernel) constant has already been declared 'u'
+taken	a	ok
+taken	b a	no	(kernel) constant has already been declared 'a'
+taken	u	no	(kernel) constant has already been declared 'u'
+taken	u	no	(kernel) constant has already been declared 'u'
+refused-frees	a b	no	(kernel) declaration type mismatch
+refused-frees	a	ok
+refused-frees	b	ok
+refused-frees	k	no	(kernel) invalid declaration, safe declaration must not contain partial declaration 'b'
+taken-safe	u	ok
+taken-safe	u	no	(kernel) constant has already been declared 'u'
+taken-safe	a b	ok
+taken-safe	a	no	(kernel) constant has already been declared 'a'
+generated-taken	K.rec	ok
+generated-taken	K K.mk	no	(kernel) constant has already been declared 'K.rec'
+generated-taken	s	no	(kernel) unknown constant 'K'
+generated-free	K K.mk	ok
+generated-free	K.rec	no	(kernel) constant has already been declared 'K.rec'
+generated-free	s	ok
+mode-back	u	ok
+mode-back	p	ok
+mode-back	r	ok
+mode-back	s	ok
+mode-back	t	ok
+mode-back	x	ok
+block-uses	u	ok
+block-uses	g	ok
+block-uses	i	ok
+block-uses	p	ok
+block-uses	pt	ok
+block-uses	A A.mk	no	(kernel) invalid declaration, it uses unsafe declaration 'u'
+block-uses	A2 A2.mk	no	(kernel) invalid declaration, safe declaration must not contain partial declaration 'pt'
+block-uses	B B.mk	no	(kernel) invalid declaration, it uses unsafe declaration 'g'
+block-uses	C C.mk	no	(kernel) invalid declaration, it uses unsafe declaration 'g'
+block-uses	C2 C2.mk	no	(kernel) invalid declaration, it uses unsafe declaration 'i'
+block-uses	D D.mk	no	(kernel) invalid declaration, safe declaration must not contain partial declaration 'p'
+block-uses	D2 D2.mk	no	(kernel) invalid declaration, it uses unsafe declaration 'g'
+block-uses	E E.mk	ok
+quot-eq	Eq	ok
+quot-eq	Quot Quot.mk Quot.lift Quot.ind	no	(kernel) failed to initialize quot module, environment does not have 'Eq' type
+builtin-name	Nat	ok
+builtin-name	x	no	(kernel) invalid declaration, it uses unsafe declaration 'Nat'
+builtin-name	y	ok
+builtin-name	Nat.add	ok
+builtin-name	z	ok
+builtin-name	s	ok
+endless	p q	unasked
+endless	p	unasked
