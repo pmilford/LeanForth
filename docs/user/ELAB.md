@@ -165,23 +165,23 @@ $ bin/leanforth elab -D autoImplicit=false -D maxSynthPendingDepth=3 --lean-path
 `A:B` stands for all the folders that hold module files: Lean's own library, `.lake/build/lib/lean`, and the same folder
 of each package under `.lake/packages`.
 
-Tried on 2026-12-22 on a machine shared with other work (load about 40 on 10 cores), so CPU seconds are given beside
+Tried on 2026-12-22 on a machine shared with other work (load 25 to 45 on 10 cores), so CPU seconds are given beside
 the wall time. Every declaration of these nine files is accepted, and none is NOT PROVED:
 
 | File under `Mathlib/` | Declarations, and helpers the elaborator made | Imported constants checked | Wall, CPU | Memory |
 |---|---|---|---|---|
-| `Logic/Function/ULift.lean` | 4 + 4 | 27 | 76 s, 15 s | 1.6 GB |
-| `Data/Nat/Cast/Pi.lean` | 4 + 1 | 31 | 66 s, 16 s | 1.6 GB |
-| `Algebra/PEmptyInstances.lean` | 2 + 4 | 35 | 58 s, 16 s | 1.7 GB |
-| `Data/Int/Cast/Pi.lean` | 4 + 1 | 35 | 64 s, 16 s | 1.6 GB |
-| `Algebra/Order/Sum.lean` | 4 | 57 | 68 s, 17 s | 1.7 GB |
-| `Algebra/Ring/Centralizer.lean` | 2 + 2 | 86 | 64 s, 18 s | 1.9 GB |
-| `Dynamics/FixedPoints/Defs.lean` | 7 + 2 | 83 | 56 s, 16 s | 1.7 GB |
-| `Order/Nat.lean` | 5 | 225 | 71 s, 18 s | 1.9 GB |
-| `Data/Bool/Set.lean` | 3 + 3 | 281 | 77 s, 19 s | 2.0 GB |
+| `Logic/Function/ULift.lean` | 4 + 4 | 27 | 46 s, 15 s | 1.6 GB |
+| `Data/Nat/Cast/Pi.lean` | 4 + 1 | 31 | 54 s, 15 s | 1.6 GB |
+| `Algebra/PEmptyInstances.lean` | 2 + 4 | 35 | 45 s, 15 s | 1.7 GB |
+| `Data/Int/Cast/Pi.lean` | 4 + 1 | 35 | 40 s, 15 s | 1.6 GB |
+| `Algebra/Order/Sum.lean` | 4 | 57 | 41 s, 16 s | 1.7 GB |
+| `Algebra/Ring/Centralizer.lean` | 2 + 2 | 86 | 57 s, 18 s | 1.9 GB |
+| `Dynamics/FixedPoints/Defs.lean` | 7 + 2 | 83 | 52 s, 17 s | 1.7 GB |
+| `Order/Nat.lean` | 5 | 225 | 60 s, 17 s | 1.9 GB |
+| `Data/Bool/Set.lean` | 3 + 3 | 281 | 67 s, 19 s | 2.0 GB |
 
 A large one too: all 287 declarations of `Mathlib/Order/Basic.lean`, and 142 helpers, are accepted, over 8,092 imported
-constants, 1,539 of them hidden from the file; 961 s, 283 s of CPU (48 s for the first check with Lean's code, 235 s
+constants, 1,539 of them hidden from the file; 405 s, 261 s of CPU (44 s for the first check with Lean's code, 217 s
 for the second), 2.1 GB. Pinned Lean takes 5.4 s for the file; it does not check the imports.
 
 Most of the time is loading: a file with no theorem at all takes 22 to 27 s. Only the imported constants a
