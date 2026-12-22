@@ -13,6 +13,7 @@ import io
 import json
 import os
 import pathlib
+import resource
 import signal
 import subprocess
 import sys
@@ -880,10 +881,13 @@ class Limits(Surveyed):
         self.assertEqual((run.returncode, len(asked)), (0, 4))
 
     def test_the_run_is_under_ulimit_nice_and_a_guard(self):
-        command = ms.limited(["bash", "-c", "ulimit -u; nice; ps -o args= -p $PPID"], 900, 7, 100)
-        run = br.bounded(command, poll=0.02)
+        # one below this process's own limit: a lower one could be below what the account runs already
+        soft = resource.getrlimit(resource.RLIMIT_NPROC)[0]
+        limit = 100000 if soft == resource.RLIM_INFINITY else soft - 1
+        command = ms.limited(["bash", "-c", "ulimit -u; nice; ps -o args= -p $PPID"], limit, 7, 100)
+        run = ms.parallel_runs.patient_run(command, start=br.bounded, poll=0.02)
         said = run.stdout.split("\n")
-        self.assertEqual(said[:2], ["900", str(min(19, os.nice(0) + 7))])
+        self.assertEqual(said[:2], [str(limit), str(min(19, os.nice(0) + 7))], run.stderr)
         self.assertIn("timeout -k 10 160", said[2])
 
     def test_the_other_runner_measures_through_the_shared_one(self):
