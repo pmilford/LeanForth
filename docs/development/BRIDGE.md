@@ -267,6 +267,6 @@ it gives no terms"`, never a term or a yes.
   Lean's environment but were not inserted by LeanForth's kernel, so a declaration whose terms
   name one is refused, failing closed (`the constant 'Eq' was not checked by LeanForth's
   kernel`), and so are the axioms Lean's `addAsAxiom` then tries for it; `#eval`'s unsafe
-  `_eval` is refused as unsafe (2026-12-19, `frontendImports 32` to `36` and `41`, listed in
-  `tests/il/fixtures/frontend.differences`). Checking the imports is the next slice.
+  `_eval`, which names `Std.Format`, is refused the same way (2026-12-21, `frontendImports 32`
+  to `36` and `41`, listed in `tests/il/fixtures/frontend.differences`). Checking the imports is the next slice.
 - `expr-dbg-to-string` is not ported. Init, Std and Lean use it once.

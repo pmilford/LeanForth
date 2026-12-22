@@ -355,3 +355,43 @@ old = '''s" more" counted,  s" last" counted,'''
 new = '''s" last" counted,  s" more" counted,'''
 test = "python3 tests/core/test_ndjson_emit.py Exports.test_every_export_comes_back_byte_for_byte_and_reads_back"
 reason = "reexport writes a group's end as a member with more to come"
+
+[[fault]]
+id = "relaxed-names-any-order"
+file = "src/bridge/session.fs"
+old = '''over hd over slot-named? 0= if 2drop false exit then'''
+new = '''over hd over slot-named? drop false if 2drop false exit then'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a run that staged other names than the mutual declaration's is taken as its verdict"
+
+[[fault]]
+id = "relaxed-params-unread"
+file = "src/bridge/add-decl.fs"
+old = '''  val-params swap hd val-params same-names? if 0 else'''
+new = '''  val-params swap hd val-params same-names? drop true if 0 else'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "members of different universe parameters lose Lean's reason"
+
+[[fault]]
+id = "relaxed-printed-accepted"
+file = "src/kernel/check-declaration.fs"
+old = '''." relaxed ("'''
+new = '''." accepted ("'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "the printed line calls a relaxed declaration accepted"
+
+[[fault]]
+id = "relaxed-cin-takes-group"
+file = "src/import/checker-input.fs"
+old = '''dup decl-group @ if cin-relaxed else cin-add then ;'''
+new = '''cin-add ;'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "the input that has no place for groups takes a member as a plain declaration"
+
+[[fault]]
+id = "relaxed-group-in-block"
+file = "src/import/feed.fs"
+old = '''2dup feed-group-size over feed-members @ if drop 0 then'''
+new = '''2dup feed-group-size'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "a group may begin inside an inductive block"

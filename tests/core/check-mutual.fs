@@ -20,6 +20,8 @@
 include ../support/heap-watch.fs
 include ../support/tester.fs
 require ../../src/load/checker.fs
+require ../../src/import/checker-input.fs
+require ../../src/cli/tally.fs
 decimal
 
 20000000 constant fuel
@@ -281,6 +283,70 @@ T{ 0 relaxed# ! s" tests/core/relaxed/taken.ndjson" apart s" tests/core/relaxed/
    s" tests/core/relaxed/unsafe-dropped.ndjson" apart s" tests/core/relaxed/unsafe-type.ndjson" apart
    s" tests/core/relaxed/taken-safe.ndjson" apart s" tests/core/relaxed/generated-free.ndjson" apart
    s" tests/core/relaxed/group-mixed.ndjson" apart relaxed# @ 8 > -> 0 0 0 0 0 0 0 true }T
+
+\ ---- The readers around the kernel: none says accepted.
+\ A verdict as reports count, name and exit with it.
+: told ( -- verdict verdict' ) s" tests/core/relaxed/unsafe-chain.ndjson" opened all-checked
+  0 own verdict-of 3 own verdict-of closed ;
+T{ told -> relaxed outcome-rejected }T
+T{ relaxed verdict-name s" relaxed" compare relaxed verdict>code -> 0 exit-accepted }T
+\ The printed line, unsafe and partial, compared with what it must say.
+: printed ( d -- c-addr u ) [: lf-check-verdict. ;] >string-execute ;
+: said? ( c-addr u file-addr file-u -- flag )
+  opened all-checked 0 own printed 2swap compare 0= closed ;
+T{ s" relaxed (unsafe); proves nothing" s" tests/core/relaxed/unsafe-self.ndjson" said?
+   s" relaxed (partial); proves nothing" s" tests/core/relaxed/partial-two.ndjson" said?
+   -> true true }T
+\ The reader without groups (cin) says why it stops, for a definition and an
+\ opaque declaration (well-formed files, relaxed by the kernel's own reader).
+: cin-refused? ( c-addr u -- flag )
+  cin-read outcome-unsupported = cin-error s" a declaration of a relaxed group" search
+  nip nip >r 2drop drop r> and ;
+T{ s" tests/core/relaxed-bad/marked-def.ndjson" cin-refused?
+   s" tests/core/relaxed-bad/marked-opaque.ndjson" cin-refused? -> true true }T
+: first-class ( c-addr u -- outcome class ) opened 0 checked closed ;
+T{ s" tests/core/relaxed-bad/marked-def.ndjson" first-class -> outcome-rejected lf-safety-unsafe }T
+T{ s" tests/core/relaxed-bad/marked-opaque.ndjson" first-class
+   -> outcome-rejected lf-safety-unsafe }T
+\ The snapshot's writer refuses a file with one.
+create snap /snap allot
+: not-saved ( -- outcome )
+  s" tests/core/relaxed/unsafe-self.ndjson" opened all-checked cs stage-seal drop
+  snap snap-begin ok? must s" /nonexistent/never-written" fuel cs snap snap-save
+  snap snap-free closed ;
+T{ not-saved -> outcome-unsupported }T
+\ Without check-mutual.fs a group is not supported, and not marked.
+: no-group ( -- outcome class )
+  ['] lf-check-no-group is lf-check-group
+  s" tests/core/relaxed/unsafe-self.ndjson" opened 0 own checked closed
+  ['] lf-mut-check is lf-check-group ;
+T{ no-group -> outcome-unsupported 0 }T
+\ A group begun while members of an inductive block are still to come.
+variable left   \ members said to be left before the marked declaration
+: marked-next? ( d -- flag )
+  1+ dup cs stage-decls u< if cs staged-group@ 0<> else drop false then ;
+: still-two ( d before after -- )
+  2drop marked-next? if left @ cf feed-members ! then ;
+: inside-block ( -- outcome )
+  s" tests/core/relaxed/unsafe-self.ndjson" file! loaded ok? must
+  cs cf 0 ['] still-two lf-feed-hooked unread ;
+T{ 0 left ! inside-block 2 left ! inside-block -> outcome-ok outcome-invalid }T
+\ Conversion finds a member by its own name while the values are checked,
+\ never as a structure; a slot that is not usable has no value to unfold.
+variable seen
+: asks-own ( -- outcome )
+  lf-mut# lf-env-span! lf-mut# lf-env-shown!
+  lf-env-limit lf-input-name dup lf-dq-named ok? swap lf-env-limit lf-input-decl = and
+  swap lf-dq-structure ok? swap 0= and and seen ! outcome-rejected ;
+: own-found ( -- flag )
+  s" tests/core/relaxed/unsafe-self.ndjson" opened 0 own check-to
+  ['] asks-own 0 own by 2drop seen @ closed ;
+T{ own-found -> true }T
+: asks-refused ( -- outcome ) 0 0 own lf-whnf-slot-delta nip ok? 0= seen ! outcome-rejected ;
+: refused-value ( -- flag )
+  s" tests/core/relaxed/unsafe-chain.ndjson" opened 3 own check-to
+  ['] asks-refused 3 own by 2drop seen @ closed ;
+T{ refused-value -> true }T
 
 T{ depth -> 0 }T
 bye

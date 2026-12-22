@@ -312,6 +312,11 @@ T{ env-uf ref s" uf" in? -> true }T
 \ A lone partial definition and an unsafe opaque do not know their own name.
 T{ env1 ref s" pf" 2 self add exc# ks-relaxed? -> 0 false }T
 T{ env1 ref s" of" A s" of" cst 1 opq add exc# -> 0 }T
+\ The own name in the value, given universe levels it does not have.
+: at-level ( c-addr u -- e ) nm zero 0 box list-cons expr-mk-const ;
+T{ env1 ref s" cu" A s" cu" at-level 0 def add
+   s" incorrect number of universe levels parameters for 'cu', #0 expected, #1 provided" says?
+   -> true }T
 \ Safe declarations name neither class; unsafe ones do.
 T{ env-uf ref s" bad" A s" uf" cst thm add
    s" invalid declaration, it uses unsafe declaration 'uf'" says? -> true }T
@@ -325,6 +330,20 @@ T{ env-uf ref s" ok" prop A 1 def add obj-tag ks-relaxed? -> 1 false }T
 : two-of ( val val' -- decl ) 0 box list-cons list-cons mutual-of ;
 : p-q ( safety -- decl ) {: f :} s" p" s" q" f member s" q" s" p" f member two-of ;
 env1 ref 2 p-q add relaxed constant env-pq
+\ Members of the same universe parameters, and of others: their names, order and number.
+: with-params ( n name-params -- val )   \ a partial definition of value A
+  {: c# cu ps :} c# cu nm own {: n all :}
+  n ps prop cval A 1 regular all 2 defn-val ;
+: pair-of ( params params' -- decl )
+  >r >r s" p" r> with-params s" q" r> with-params two-of ;
+: uv ( -- list ) s" u" nm s" v" one list-cons ;
+: vu ( -- list ) s" v" nm s" u" one list-cons ;
+: other-params? ( r -- flag )
+  s" declarations must have the same universe level parameters" says? ;
+T{ env1 ref uv uv pair-of add relaxed s" q" in? -> true }T
+T{ env1 ref s" u" one s" v" one pair-of add other-params? -> true }T
+T{ env1 ref uv vu pair-of add other-params? env1 ref uv s" u" one pair-of add other-params?
+   -> true true }T
 T{ env-pq ref s" p" in? env-pq ref s" q" in? -> true true }T
 T{ env1 ref 0 p-q add relaxed s" q" in? -> true }T
 T{ env-pq ref s" bad" A s" q" cst thm add
@@ -403,6 +422,13 @@ T{ s" t" nm 3 nm# 1 ck-stage staged-name@ same-name? 0 box 1 ck-stage staged-nam
    -> false false }T
 \ A Lean name longer than the tier's, the same last part: X.t is not t.
 T{ s" X" nm s" t" mk-string name-mk-str 1 ck-stage staged-name@ same-name? -> false }T
+ck-release
+\ A mutual declaration's names, in order; another's are never taken for them.
+ax-A decl-val 0 cinfo-new 1 exprs 2 p-q staged
+T{ own# own-first own-names? -> 2 1 true }T
+T{ s" q" s" p" 2 member s" p" s" q" 2 member two-of ks ks-decl ! own-names? own-verdict
+   -> false outcome-invalid }T
+T{ thm-t ks ks-decl ! own-names? own-verdict -> false outcome-invalid }T
 ck-release
 \ The same ConstantInfo twice: two declarations of one name, never accepted.
 T{ ax-A decl-val 0 cinfo-new dup dup inc 2 exprs thm-t 100000 ks-run ok? ks-own? -> false false }T
