@@ -84,8 +84,8 @@ reason = "reading the imports counted as Lean's code"
 [[fault]]
 id = "s2-compare-type-ignored"
 file = "src/bridge/compare.fs"
-old = '''['] cinfo-val 2each same-type? ;'''
-new = '''2drop true ;'''
+old = '''  ['] val-type 2each same-e? ;'''
+new = '''  2drop true ;'''
 test = "$GFORTH tests/bridge/compare.fs"
 reason = "a constant of another type or other universe parameters called Lean's"
 
@@ -101,23 +101,23 @@ reason = "an axiom where Lean has a theorem called Lean's"
 [[fault]]
 id = "s2-compare-class-ignored"
 file = "src/bridge/compare.fs"
-old = '''  2dup ['] class 2each <> if 2drop false exit then '''
-new = '''  '''
+old = '''v k i val-byte w k i val-byte = and loop ;'''
+new = '''v k i val-byte w k i val-byte 2drop loop ;'''
 test = "$GFORTH tests/bridge/compare.fs"
-reason = "an unsafe definition where Lean has a safe one called Lean's"
+reason = "an unsafe definition where Lean has a safe one, or another flag of a recursor, called Lean's"
 
 [[fault]]
 id = "s2-compare-value-ignored"
 file = "src/bridge/compare.fs"
-old = '''dup if same-expr? else 2drop true then ;'''
-new = '''2drop true ;'''
+old = '''  1+ {: v w xt f :} xt 0= if'''
+new = '''  1+ {: v w xt f :} true if'''
 test = "$GFORTH tests/bridge/compare.fs"
-reason = "another proof or another definition called equal"
+reason = "another definition, or another recursor's rule, called equal"
 
 [[fault]]
 id = "s2-compare-def-as-proof"
 file = "src/bridge/compare.fs"
-old = '''  theorems? if cmp-proof else cmp-different then ;'''
+old = '''  other-proof? if cmp-proof else cmp-different then ;'''
 new = '''  2drop cmp-proof ;'''
 test = "$GFORTH tests/bridge/compare.fs"
 reason = "a definition of another value counted as one statement with another proof"
@@ -186,3 +186,27 @@ old = '''    5 of syntax-sound? ['] data-value-beq import-bound? and endof'''
 new = '''    5 of syntax-sound? endof'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
 reason = "the reader of module files, which has none of Lean's code, stops with an internal fault"
+
+[[fault]]
+id = "s2-binders-ignored"
+file = "src/bridge/compare.fs"
+old = '''  2dup ['] expr-equal same? if 2drop cmp-equal exit then'''
+new = '''  2dup ['] expr-eqv same? if 2drop cmp-equal exit then'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "an argument (a) where Lean has {a}, or an abbrev for a def, called Lean's"
+
+[[fault]]
+id = "s2-hints-ignored"
+file = "src/bridge/compare.fs"
+old = '''  exactly? if hints= else 2drop true then ;'''
+new = '''  2drop true ;'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "an abbrev for a def called Lean's"
+
+[[fault]]
+id = "s2-proof-other-binders"
+file = "src/bridge/compare.fs"
+old = '''  2dup same-theorem? if ['] cinfo-val 2each heads-same? else 2drop false then ;'''
+new = '''  same-theorem? ;'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "a theorem of other binders and another proof said to be one statement with another proof"

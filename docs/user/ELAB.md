@@ -129,7 +129,8 @@ times, processor and wall:
 ```
 
 Each moment belongs to one part. "Imported constants checked" holds finding them, writing them for the kernel and the
-kernel's check; "the file's own" the same for the file's declarations, without the imported constants they ask for;
+kernel's check; "the file's own" the same for the file's declarations, without the imported constants they ask for. Its number
+counts every constant the kernel took, so also each `example` and what an attempt that Lean then dropped had declared;
 "Lean's code" is the rest of the elaboration. A file with a `module` header has two more lines, for the second check, which
 includes reading modules that Lean left out. "The rest" is the report and the comparison. The clock starts once
 LeanForth's own source is loaded. No verdict depends on a clock. With `--json` it is one object, `times`, after the summary, in
@@ -145,11 +146,17 @@ and cannot take another module's by mistake.
 
 ```
 compared with double.olean: the file's constants are all Lean's
-  equal: 3; same statement, other proof: 0; different: 0; only here: 0; only in Lean's: 0
+  equal: 3; equal but for binders or hints: 0; same statement, other proof: 0; different: 0; only here: 0; only in Lean's: 0
 ```
 
-Two constants of one name are equal when kind, universe parameters, type and value are (names of bound variables, which mean
-nothing, are not compared; nor are reducibility hints). The first five names are given of each group but the equal.
+Two constants of one name are equal when everything Lean stores of them is: kind, universe parameters, type, value,
+names and kinds of bound variables (`(a)` or `{a}`), reducibility hints (`def` or `abbrev`), a recursor's rules, all
+numbers, flags and lists of names. `equal but for binders or hints` counts those that differ only in the names or kinds of
+bound variables or in the hints: they mean the same, but a later file may use them otherwise (`f (n := 1)`, `f 1`, what
+`simp` unfolds). In a piece of source text that a type or proof carries with it (Lean's `Syntax`) the place in the file is
+not compared, as in Lean's own `==`. The first five names are given of each group but the equal.
+Run the file from its package's folder, as below for a module: Lean puts the module's name into the names it makes up for
+bound variables, so under another path they differ.
 `unsafe` and `partial` constants, which prove nothing, have a line of their own. When anything is not equal, the
 status is 7, unless something else gives another. The comparison comes after the verdicts and changes none; it does not say that a
 constant is right. It covers constants only, not simp sets, instances or other attributes that a later file reads.
@@ -175,6 +182,9 @@ So an error of the kernel in a task counts even when the file's own code catches
 (`#eval try addDecl d catch _ => pure ()` with a wrong `d`): status 1, as with `lean`. LeanForth runs the tasks on one
 thread, one inside the other. A task that waits for what only a task waiting below it can finish, which Lean's several
 threads allow, ends the run with status 2 and `a task waits for what only a task waiting below it can finish`.
+Every task the file started is run before the report, so that no refusal of the kernel in one is missed, also those Lean
+does not wait for when the file ends: a task that never ends, or that only waits in a loop for another task to change
+something, keeps LeanForth running where `lean` ends. Stop such a run yourself; it has reported nothing.
 `set_option Elab.async false in` works, and so does `-DElab.async=false`.
 
 LeanForth ignores the option `debug.skipKernelTC` and always checks. Lean sets it itself for the lemmas that

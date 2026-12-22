@@ -4,13 +4,14 @@
 \ says that two sets of constants are equal, never that one is right. What a later module
 \ that imports the file would find is then what LeanForth made.
 \
-\ Two constants of one name are equal when they are of one kind, both unsafe, both partial
-\ or neither, have the same universe parameters, and types and values equal by Lean's ==
-\ (expr-eqv: binder names and binder kinds are not compared). Two theorems whose proofs
-\ alone differ are counted apart. A definition's reducibility hints, the "all" lists, the
-\ numbers of an inductive type and a recursor's rules are not compared; an inductive
-\ type's constructors and recursors are constants of their own. An expression with a free
-\ variable is never found equal.
+\ Two constants of one name are equal when all that a ConstantInfo holds is: the kind,
+\ universe parameters, type, value, "all" list, numbers, constructors, a recursor's rules
+\ and every flag, expressions as Lean's Expr.equal has it, names and kinds of binders
+\ compared, and a definition's reducibility hints. Two that differ in binders or hints
+\ alone, the expressions equal by Lean's ==, are counted apart, and so are two theorems of
+\ one statement whose proofs differ. A Syntax in an expression's metadata is compared by
+\ Lean's ==, which leaves out where it stood in the source text. An expression with a free
+\ variable or a metavariable, which no module file holds, is never found equal.
 \
 \ Words (lf-bridge):
 \   compare-with ( cinfos mod s -- flag )  the Lean Array cinfos (borrowed) beside the
@@ -18,9 +19,10 @@
 \       messages; true: compared. False: compare-why ( -- s ) says why the file could not
 \       be read (borrowed)
 \   compare-data ( cinfos md -- flag )  the same beside a module's data
-\   Results: how a constant compares is cmp-equal, cmp-proof (one statement, another
-\   proof), cmp-different, cmp-here (Lean has none of the name) or cmp-lean (the file has
-\   none), 0 .. #cmp-1; apart for unsafe and partial constants (loose? true):
+\   Results: how a constant compares is cmp-equal, cmp-near (equal but for binders or
+\   hints), cmp-proof (one statement, another proof), cmp-different, cmp-here (Lean has
+\   none of the name) or cmp-lean (the file has none), 0 .. #cmp-1; apart for unsafe and
+\   partial constants (loose? true):
 \   compared ( how loose? -- n names )  how many, and the first names-most of their names
 \       (a Lean Array, borrowed)
 \   compared-same? ( -- flag )  every one, the unsafe and partial too, is cmp-equal
@@ -37,8 +39,8 @@ require ./module-parts.fs
 
 bridge-open
 lf-bridge set-current
-0 constant cmp-equal   1 constant cmp-proof   2 constant cmp-different
-3 constant cmp-here   4 constant cmp-lean   5 constant #cmp
+0 constant cmp-equal   1 constant cmp-near   2 constant cmp-proof
+3 constant cmp-different   4 constant cmp-here   5 constant cmp-lean   6 constant #cmp
 5 constant names-most
 lf-bridge-private set-current
 begin-structure /tally    \ of one way to compare
@@ -48,6 +50,7 @@ begin-structure /cp
   #cmp 2* /tally * +field cp-tallies
   /memo +field cp-own       \ the file's constants, by name
   /memo +field cp-lean      \ the module file's
+  field: cp-same            \ how two expressions compare: expr-equal or expr-eqv
 end-structure
 /cp context-record: cp
 lf-bridge set-current
@@ -67,17 +70,60 @@ lf-bridge-private set-current
   c info-name counted t tally-names held+ ;
 
 \ ---- Two constants of one name.
-: class ( cinfo -- u ) dup cinfo-unsafe? 2 and swap cinfo-partial? 1 and or ;
-: alike? ( c1 c2 -- flag )   \ of one kind and class, the same statement
-  2dup ['] cinfo-kind 2each <> if 2drop false exit then
-  2dup ['] class 2each <> if 2drop false exit then ['] cinfo-val 2each same-type? ;
-: value-of ( cinfo -- e | 0 ) dup cinfo-val swap cinfo-kind val-value ;
-: same-value? ( c1 c2 -- flag )   \ of one kind
-  ['] value-of 2each dup if same-expr? else 2drop true then ;
+: same-e? ( e1 e2 -- flag ) cp cp-same @ same-by? ;
+: exactly? ( -- flag ) cp cp-same @ ['] expr-equal = ;
+: same-nat? ( x1 x2 -- flag )
+  2dup ['] nat-shaped? 2each and if nat-eq 0<> else 2drop false then ;
+: equal-name? ( x1 x2 -- flag )
+  2dup ['] name-shaped? 2each and if name-eq 0<> else 2drop false then ;
+: hints= ( hints1 hints2 -- flag ) hints-code rot hints-code d= ;
+: same-hints? ( hints1 hints2 -- flag )
+  2dup ['] hints-shaped? 2each and 0= if 2drop false exit then
+  exactly? if hints= else 2drop true then ;
+: same-rule? ( rule1 rule2 -- flag )
+  2dup ['] rule-shaped? 2each and 0= if 2drop false exit then
+  2dup ['] rule-ctor 2each equal-name? 0= if 2drop false exit then
+  2dup ['] rule-fields# 2each same-nat? 0= if 2drop false exit then
+  ['] rule-rhs 2each same-e? ;
+: same-rules? ( list1 list2 -- flag )
+  2dup ['] list-shaped? 2each and if ['] same-rule? lists= else 2drop false then ;
+\ How each kind's Val compares after its head, a field a column (0: it has no more).
+6 constant #val-fields
+create val-fields
+  0 , 0 , 0 , 0 , 0 , 0 ,                                               \ axiom
+  ' same-e? , ' same-hints? , ' name-lists= , 0 , 0 , 0 ,               \ definition
+  ' same-e? , ' name-lists= , 0 , 0 , 0 , 0 ,                           \ theorem
+  ' same-e? , ' name-lists= , 0 , 0 , 0 , 0 ,                           \ opaque
+  0 , 0 , 0 , 0 , 0 , 0 ,                                               \ quotient
+  ' same-nat? , ' same-nat? , ' name-lists= , ' name-lists= , ' same-nat? , 0 ,   \ type
+  ' equal-name? , ' same-nat? , ' same-nat? , ' same-nat? , 0 , 0 ,      \ constructor
+  ' name-lists= , ' same-nat? , ' same-nat? , ' same-nat? , ' same-nat? ,
+    ' same-rules? ,                                                     \ recursor
+: val-field ( kind i -- xt | 0 ) swap #val-fields * + cells val-fields + @ ;
+: field-same? ( val1 val2 xt|0 i -- flag )
+  1+ {: v w xt f :} xt 0= if true exit then v f ctor-get w f ctor-get xt execute ;
+: fields-same? ( val1 val2 kind -- flag ) {: v w k :}
+  #val-fields 0 do
+    v w k i val-field i field-same? 0= if false unloop exit then
+  loop true ;
+: flags-same? ( val1 val2 kind -- flag ) {: v w k :}
+  true k val-bytes 0 ?do v k i val-byte w k i val-byte = and loop ;
+: heads-same? ( val1 val2 -- flag )   \ universe parameters and types
+  2dup ['] val-params 2each name-lists= 0= if 2drop false exit then
+  ['] val-type 2each same-e? ;
+: vals-same? ( val1 val2 kind -- flag )
+  3dup flags-same? 0= if 3drop false exit then
+  >r 2dup heads-same? if r> fields-same? else r> 3drop false then ;
+: same? ( c1 c2 xt -- flag )   \ expressions compared by xt
+  cp cp-same !  2dup ['] cinfo-kind 2each <> if 2drop false exit then
+  dup cinfo-kind >r ['] cinfo-val 2each r> vals-same? ;
+: other-proof? ( c1 c2 -- flag )   \ asked of two whose proofs differ
+  ['] expr-equal cp cp-same !
+  2dup same-theorem? if ['] cinfo-val 2each heads-same? else 2drop false then ;
 : how ( c1 c2 -- how )
-  2dup alike? 0= if 2drop cmp-different exit then
-  2dup same-value? if 2drop cmp-equal exit then
-  theorems? if cmp-proof else cmp-different then ;
+  2dup ['] expr-equal same? if 2drop cmp-equal exit then
+  2dup ['] expr-eqv same? if 2drop cmp-near exit then
+  other-proof? if cmp-proof else cmp-different then ;
 \ (One of the two unsafe or partial, the other not: counted with those that are neither.)
 : pair+ ( own lean -- ) 2dup how >r  dup left-out? if drop else nip then r> tally+ ;
 : own-one ( cinfo -- )
@@ -88,12 +134,8 @@ lf-bridge-private set-current
 \ ---- The two sets.
 : by-name! ( cinfo memo -- ) >r dup counted swap info-name r> nmap! ;
 : own-known ( cinfo -- ) cp cp-own by-name! ;
-: lean-known ( cinfo -- )
-  dup cinfo-shaped? if dup info-name name-shaped? else false then
-  if cp cp-lean by-name! else drop s" constant" bad-shape then ;
-: readable? ( md -- flag )
-  dup data? if md-constants ['] lean-known ok-each cl-ok?
-  else drop s" module data" bad-shape false then ;
+: lean-known ( cinfo name k -- ) 2drop cp cp-lean by-name! ;
+: readable? ( md -- flag ) ['] lean-known md-each cl-ok? ;
 lf-bridge set-current
 : compare-data ( cinfos md -- flag )
   {: own md :} tallies-new  md readable? 0= if false exit then

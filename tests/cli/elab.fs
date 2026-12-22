@@ -293,7 +293,7 @@ T{ ' errors-only s\" \"version\":\"0.1\",\"leanErrors\":true,\"accepted\":0,\"ac
 : plain-olean ( -- c-addr u ) s" tests/bridge/fixtures/PlainModule.olean" ;
 : beside ( xt -- n c-addr u ) fresh plain-olean el el-olean 2! ['] ran >string-execute ;
 : compared-says ( xt c-addr u -- n flag ) 2>r beside 2r> holds ;
-T{ ' good s\" compared with tests/bridge/fixtures/PlainModule.olean: the file's constants are not all Lean's\n  equal: 0; same statement, other proof: 0; different: 0; only here: 2 (" compared-says
+T{ ' good s\" compared with tests/bridge/fixtures/PlainModule.olean: the file's constants are not all Lean's\n  equal: 0; equal but for binders or hints: 0; same statement, other proof: 0; different: 0; only here: 2 (" compared-says
    -> 7 true }T
 T{ ' good s" p: accepted; axioms: none" compared-says -> 7 true }T
 T{ ' good s\" \naccepted: 3 declarations; refused: 0" compared-says -> 7 true }T
@@ -304,14 +304,14 @@ T{ ' good s" ; only in Lean's: " compared-says -> 7 true }T
   dup >r ['] .names >string-execute r> dec ;
 T{ 2 some-names s"  (p, q)" compare 3 some-names s"  (p, q, ...)" compare -> 0 0 }T
 T{ ' by-axiom beside 2drop ' wrong-example beside 2drop ' dropped beside 2drop -> 6 1 2 }T
-T{ ' relaxed-two s\" \n  unsafe and partial, apart: equal: 0; same statement, other proof: 0; different: 0; only here: 2 (u, U); only in Lean's: 0\n" compared-says -> 7 true }T
+T{ ' relaxed-two s\" \n  unsafe and partial, apart: equal: 0; equal but for binders or hints: 0; same statement, other proof: 0; different: 0; only here: 2 (u, U); only in Lean's: 0\n" compared-says -> 7 true }T
 T{ ' good s" unsafe and partial, apart" compared-says -> 7 false }T
 T{ ' errors-only s" not compared with tests/bridge/fixtures/PlainModule.olean: Lean reported errors"
    compared-says -> 1 true }T
 T{ ' good s" compared with" says -> 0 false }T
 : json-beside ( xt c-addr u -- n flag )
   2>r fresh plain-olean el el-olean 2! true el el-json ! ['] ran >string-execute 2r> holds ;
-T{ ' good s\" {\"comparedWith\":\"tests/bridge/fixtures/PlainModule.olean\",\"same\":false,\"checked\":{\"equal\":{\"constants\":0,\"first\":[]},\"otherProof\":" json-beside -> 7 true }T
+T{ ' good s\" {\"comparedWith\":\"tests/bridge/fixtures/PlainModule.olean\",\"same\":false,\"checked\":{\"equal\":{\"constants\":0,\"first\":[]},\"otherBinders\":{\"constants\":0,\"first\":[]},\"otherProof\":" json-beside -> 7 true }T
 T{ ' good s\" \"onlyHere\":{\"constants\":2,\"first\":[\"q\",\"p\"]},\"onlyInLean\":{\"constants\":" json-beside -> 7 true }T
 T{ ' good s\" \"unsafeOrPartial\":{\"equal\":{\"constants\":0," json-beside -> 7 true }T
 T{ ' good s\" \"status\":7}" json-beside -> 7 true }T

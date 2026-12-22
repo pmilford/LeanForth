@@ -403,10 +403,11 @@ is node-each
 
 \ ---- --compare: how the file's constants compare with those of Lean's module file.
 texts-begin
-texts+ equal otherProof different onlyHere onlyInLean
+texts+ equal otherBinders otherProof different onlyHere onlyInLean
 texts-end constant cmp-keys
 texts-begin
-s" equal" text, s" same statement, other proof" text, s" different" text,
+s" equal" text, s" equal but for binders or hints" text,
+s" same statement, other proof" text, s" different" text,
 s" only here" text, s" only in Lean's" text,
 texts-end constant cmp-texts
 : j-name ( name -- ) spelled jw jw-string ;
