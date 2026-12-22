@@ -201,7 +201,18 @@ names# = s" a set's replay leaves no name in the session" must
 \ the check looks for the name One.rec, so the replay makes it, and gives
 \ it back.
 variable one-first
-T{ s" one" set-base @ add rot one-first ! names# -> 2 outcome-ok names# }T
+names# value names-before
+T{ s" one" set-base @ add rot one-first ! -> 2 outcome-ok }T
+\ The session keeps the step's two names, One and One.mk, and none of its
+\ check's; so after a rejected check and an exhausted one, of a block of
+\ the same names.
+T{ names# names-before - -> 2 }T
+one-first @ 1+ one-first @ 2 slots! 0 kss-set drop constant one-set
+T{ s" one" one-set add nip -> lf-input-count 2 - outcome-rejected }T
+1 lf-check-budget
+T{ s" one" set-base @ add nip -> lf-input-count 2 - outcome-exhausted }T
+20000000 lf-check-budget
+T{ names# names-before - -> 2 }T
 names#
 T{ one-first @ 1+ one-first @ 2 slots! 0 kss-set nip -> outcome-ok }T
 names# = s" a name only a replay makes is given back" must

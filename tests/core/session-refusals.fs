@@ -66,7 +66,8 @@ create a-tier /tier allot
 T{ two-stage stage-tier lf-name-session two-stage stage-tier 8 lf-term-session
    -> outcome-invalid outcome-invalid }T
 T{ two-stage stage-tier a-tier tier-extend a-tier -1 lf-term-session
-   a-tier u32-mask lf-term-session -> outcome-ok outcome-invalid outcome-invalid }T
+   a-tier u32-mask lf-term-session a-tier max-n lf-term-session
+   -> outcome-ok outcome-invalid outcome-invalid outcome-invalid }T
 T{ a-tier lf-name-session lf-name-sessioned? -> outcome-ok true }T
 lf-name-detach
 T{ a-tier lf-name-session lf-name-sessioned? -> outcome-invalid false }T
@@ -105,8 +106,9 @@ s" rich" step-and-back? s" rich given back" must
 s" lits" step-and-back? s" lits given back" must
 s" dep-eq" step-and-back? s" dep-eq given back" must
 \ The step's fingerprint reads what the step added: one bit changed in a
-\ literal's limb or byte, in an expression or in a name's record gives
-\ another one. (Its stores' own cells: tests/core/env-session.fs.)
+\ literal's limb or byte, in an expression, in a name's record, in the
+\ last record of a store, in a reference's universe arguments or in the
+\ inductive data gives another one.
 fresh
 T{ s" lits" staged fed -> outcome-ok outcome-ok }T
 : told-apart? ( addr -- flag )
@@ -116,6 +118,14 @@ T{ s" lits" staged fed -> outcome-ok outcome-ok }T
 T{ lf-lit-limbs slab-top 1- told-apart? lf-str-bytes slab-top 1- told-apart? -> true true }T
 T{ lf-term-live 2 - lf-tin-session-at told-apart? last-name told-apart? -> true true }T
 T{ unfed -> outcome-ok }T
+: last-record ( store -- addr ) dup store-count @ 1- swap store-slot ;
+: last-pair ( -- addr ) lf-cref-input-pairs 1- 2* cells + ;
+T{ s" dep-eq" staged fed lf-levels last-record told-apart? lf-crefs last-record told-apart?
+   lf-inputs last-record told-apart? -> outcome-ok outcome-ok true true true }T
+T{ last-pair told-apart? lf-more-count 1- lf-more-cell told-apart? unfed
+   -> true true outcome-ok }T
+T{ s" mdata-app" staged fed lf-terms last-record told-apart? unfed
+   -> outcome-ok outcome-ok true outcome-ok }T
 fresh whole-shape
 \ The name index forgets a step of one declaration given back.
 T{ s" c1" staged fed 6 lf-input-name dup lf-input-newest swap unfed swap lf-input-newest
@@ -138,18 +148,27 @@ T{ a-mark /lf-tview-mark erase a-mark lf-term-view-back unchanged? -> outcome-in
   tview lf-tview-base @ >r lf-term-live tview lf-tview-base !
   s" rich" staged drop fed r> tview lf-tview-base ! ;
 T{ roomless unchanged? -> outcome-full true }T
-\ A constant nobody declares is refused when the step is sealed.
+\ A constant nobody declares is refused when the step is sealed: invalid,
+\ no slot (one a step of another branch declared is the check's to miss:
+\ rejected, tests/core/env-session.fs's u in {c'}).
 T{ s" unknown" staged unchanged? -> outcome-invalid true }T
 : seal-why ( -- c-addr u ) kss-session-stage stage-error 2>r 2drop drop 2r> ;
 T{ seal-why s" unknown constant" search nip nip -> true }T
 \ An unfinished inductive block at the end of a step is refused; a step of
 \ no line at all is no step (an export has a declaration).
 fresh whole-shape
-T{ 1 kss kss-feed feed-members ! fed 0 kss kss-feed feed-members ! unchanged?
-   -> outcome-invalid true }T
+T{ 1 kss kss-feed feed-members ! fed kss kss-feed feed-members @ unchanged?
+   -> outcome-invalid 0 true }T
 T{ ' outcome-ok kss kss-stage stage-step unchanged? -> outcome-invalid true }T
 \ A step fed with no declaration ends and is given back.
 T{ fed unfed unchanged? -> outcome-ok outcome-ok true }T
+\ A fed step is given back only while it is the stage's last: not when
+\ another was staged since, though it was refused and given back itself,
+\ and though neither added an expression.
+T{ s" c1" staged fed s" c1-name" staged fed -> outcome-ok outcome-ok outcome-ok outcome-ok }T
+whole-shape
+T{ s" unknown" staged unfed unchanged? -> outcome-invalid outcome-invalid true }T
+fresh whole-shape
 
 \ ---- THROWs: from the producer, and from a hook of the feed. The step is
 \ given back and the THROW passes on.
@@ -191,6 +210,15 @@ variable fulls   variable bads
   . ." runs, " fulls @ . ." refused before the checks" cr 2drop
   bads @ 0= fulls @ 0> and s" a refused step is full, changes nothing and can be added again" must ;
 s" c1" sweep  s" rich" sweep  s" lits" sweep  s" dep-eq" sweep
+s" mdata-app" sweep  s" mdata-binder" sweep
+\ A block refused half way, no room for its second declaration, leaves no
+\ member to come: the same step then gives its verdict.
+: cramped ( d before after -- ) 2drop drop lf-input-count lf-input-capacity! drop ;
+: hooked ( xt -- ) kss kss-feed feed-decl-hook ! ;
+fresh every drop whole-shape  ' cramped hooked
+T{ s" dep-eq" every-last @ add 0 hooked kss kss-feed feed-members @ unchanged?
+   -> 6 0 outcome-full 0 true }T
+T{ s" dep-eq" every-last @ add -> 6 3 outcome-ok }T
 
 \ ---- The input's marks: a step whose new mark finds no room for its
 \ entry is full and stays open, to be given back; so may a step's opening
@@ -214,6 +242,18 @@ fresh every to open-set
 T{ lf-input-open 0 lf-input-old-mark mark-store off lf-input-unstep -> outcome-ok outcome-invalid }T
 T{ lf-input-intact? lf-input-stepping? env-now? kss-ready? s" c1" open-set add
    -> false true false false -1 0 outcome-invalid }T
+\ A session tier whose mark no longer holds: the input is not intact.
+fresh
+T{ lf-input-tier-mark /tier-mark erase lf-input-intact? kss-ready? -> false false }T
+\ A check's literals go back with its scratch: limbs and bytes it kept.
+fresh
+lf-lit-limbs slab-count value limbs-before  lf-str-bytes slab-count value bytes-before
+T{ 3 lf-lit-limbs slab-claim nip 5 lf-str-bytes slab-claim nip lf-input-rollback
+   lf-lit-limbs slab-count limbs-before - lf-str-bytes slab-count bytes-before -
+   -> outcome-ok outcome-ok outcome-ok 0 0 }T
+\ The level session is renewed only over the terms and levels it began on.
+T{ 1 lf-ssession lf-session-terms +! lf-ssession-renew -1 lf-ssession lf-session-terms +!
+   lf-ssession-renew -> false true }T
 \ A stage whose mark no longer holds: nothing given back.
 fresh s" c1" staged drop
 T{ kss-session-stage stage-start /tier-mark erase kss-session-stage stage-unstep fed unfed
@@ -261,9 +301,12 @@ T{ ' counting 0 forged lf-env-step-in checks @ -> outcome-invalid true 0 }T
 : grow-in-job ( -- outcome ) lf-input-fingerprint lf-env-grow ;
 T{ ' step-in-job in-job ' replay-in-job in-job ' grow-in-job in-job checks @
    -> outcome-invalid true outcome-invalid outcome-invalid 0 }T
-\ Growing: the environment must be bound to the fingerprint given.
+\ Growing: the environment must be bound to the fingerprint given, and
+\ the input intact, no step open.
 T{ lf-input-fingerprint 1+ lf-env-grow lf-input-fingerprint lf-env-grow
    -> outcome-invalid outcome-ok }T
+T{ lf-input-open lf-input-fingerprint lf-env-grow lf-input-unstep
+   -> outcome-ok outcome-invalid outcome-ok }T
 \ Its block moves only when it has no room for the step's slots, and then
 \ has room to spare; every new slot starts open and invalid.
 : fits? ( -- flag ) lf-env lf-env-length lf-env lf-envh-room @ upto? ;
@@ -290,6 +333,11 @@ T{ 7 base-set lf-env-replaying 6 readable? 5 readable? 6 scanned 5 scanned
 T{ 7 all-seen lf-env-replaying 6 readable? 6 scanned -> outcome-ok true 6 }T
 lf-env-clear
 T{ 5 lf-env-readable -> false }T
+\ A slot past the set's length is in no set, whatever lies after its bits.
+create ones 4 cells allot  ones 4 cells $ff fill
+create short /lf-vset allot  short /lf-vset erase
+6 short lf-vset-base !  70 short lf-vset-length !  ones short lf-vset-bits !
+T{ 69 short lf-vset-has? 70 short lf-vset-has? 200 short lf-vset-has? -> true false false }T
 \ With no environment at all: nothing replays, grows or steps.
 lf-envs lf-envs-current @ lf-envs lf-envs-current off
 T{ 0 base-set lf-env-replaying lf-input-fingerprint lf-env-grow kss-ready?
@@ -320,6 +368,11 @@ T{ 0 key-cell @ lf-look-name lf-look-other lf-look-key 0 key-cell set-with -> 0 
 T{ lf-look-outside 0 key-cell set-with -> 0 outcome-invalid }T
 T{ 0 key-cell @ 1 key-cell set-with -> 0 outcome-invalid }T
 T{ 0 answer-cell @ 1+ 0 answer-cell set-with -> 0 outcome-invalid }T
+\ One query recorded twice over, key and answer: only the number differs.
+: twice-over ( -- set outcome )
+  1 answer-cell @ >r 0 answer-cell @ 1 answer-cell !  0 key-cell @ 1 key-cell set-with
+  r> 1 answer-cell ! ;
+T{ twice-over -> 0 outcome-invalid }T
 T{ 6 set-of nip -> outcome-ok }T
 \ An answer no replay gave, and no replay inside a check.
 T{ 6 all-seen lf-env-replaying slot-6 0 kss-answer nip -> outcome-ok outcome-invalid }T

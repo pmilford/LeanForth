@@ -36,6 +36,13 @@ T{ base-read session -> outcome-ok outcome-ok }T
 T{ self-addresses lf-name-sessioned? -> 0 true }T
 0 0 0 kss-set drop constant base-set
 T{ s" c1" base-set add self-addresses -> 6 1 outcome-ok 0 }T
+\ The session's own block holds one address in the context: the owner in
+\ the feed's mark of the view's leaves, only compared, as the input's
+\ marks' owners are, so a moved context fails closed.
+: leaves-owner ( -- addr ) kss kss-feed feed-view-mark lf-tvmark-leaves ;
+: context-cells ( addr u -- n )   \ cells that name a place in the context
+  0 -rot bounds ?do i @ context-inside? - 1 cells +loop ;
+T{ kss /kss context-cells leaves-owner /slab-mark context-cells -> 1 1 }T
 context-moved
 T{ self-addresses lf-input-intact? kss-open? kss-ready? -> 0 false true false }T
 T{ s" c1" base-set add lf-input-count -> -1 0 outcome-invalid 7 }T

@@ -228,7 +228,6 @@ begin-structure /lf-inrec
   \ The input as the step found it (lf-input-open), for lf-input-unstep:
   /lf-input-marks +field lf-inrec-old-marks
   field: lf-inrec-old-print     \ the fingerprint
-  field: lf-inrec-old-bytes     \ the name bytes in use
   field: lf-inrec-old-more      \ the inductive data's cells
   field: lf-inrec-old-names     \ the names under the view
   field: lf-inrec-old-pairs     \ the references' universe arguments
