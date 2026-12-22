@@ -4,8 +4,8 @@
 [[fault]]
 id = "join-changed-unasked"
 file = "src/bridge/settled.fs"
-old = '''dup asked? if dup own-asked then'''
-new = ''''''
+old = '''dup asked? if own-asked exit then'''
+new = '''dup asked? if drop exit then'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "trust: a theorem checked over a constant that the finished file has another of is accepted"
 
@@ -260,10 +260,10 @@ reason = "review H1: a chain of woken tasks starves the spawned one that ends it
 [[fault]]
 id = "join-woken-run-shared"
 file = "src/rt/tasks.fs"
-old = '''?sync-get ['] until-done 0 woken-run cell-with'''
-new = '''?sync-get 0 woken-run ! until-done'''
+old = '''?sync-get ['] until-done woken-run @ woken-run cell-with'''
+new = '''?sync-get ['] until-done 0 woken-run cell-with'''
 test = "$GFORTH tests/rt/tasks.fs"
-reason = "a wait inside a woken task starts the outer wait's count anew, and the chain never ends"
+reason = "re-check N2: a wait inside a wait counts from 0, and a chain whose tasks each wait never ends"
 
 [[fault]]
 id = "join-woken-one-level"
@@ -290,3 +290,19 @@ old = '''over finished? if nip woken exit then'''
 new = '''over finished? if nip enqueue exit then'''
 test = "$GFORTH tests/rt/tasks.fs"
 reason = "a task mapped from a finished one does not count as woken"
+
+[[fault]]
+id = "join-hidden-import-unasked"
+file = "src/bridge/settled.fs"
+old = '''dup shadowed? if dup st st-changed found! else drop then'''
+new = '''drop'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "trust (re-check N1): a theorem over an import's hidden constant whose name the finished file gives to another is accepted"
+
+[[fault]]
+id = "join-hidden-theorem-refused"
+file = "src/bridge/settled.fs"
+old = '''mp-find if same-theorem? 0= else drop true then'''
+new = '''mp-find if 2drop true else drop true then'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "a theorem that the file and a hidden import both have is called another constant"

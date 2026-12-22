@@ -8,6 +8,7 @@
 include ../support/heap-watch.fs
 include support.fs
 require ../../src/bridge/recheck.fs
+require ../../src/bridge/settled.fs
 
 lf-bridge-private order+
 wordlist dup order+ set-current   \ the test's own names first
@@ -194,6 +195,22 @@ T{ met-held -> 0 1 }T
 real-hidT as-hidT  env @ ref  s" h" type0 prop 1 def adds  s" v" type0 s" h" cst 1 def adds
 env !  s" h" by-hidT adds  s" t" A s" h" cst thm adds
 T{ ends s" v" verdict s" h" verdict s" t" verdict -> outcome-ok -1 0 0 }T
+
+\ An import that the file cannot see, whose name the finished file gives to another constant,
+\ and what rests on it (settled.fs): t, and u over t. An equal theorem of the name is the same;
+\ without a constant of the name nothing changed.
+: rests-on-changed ( cinfo|0 -- outcome flag flag )
+  real-hidT as-hidT  s" t" by-hidT adds  s" u" A s" t" cst thm adds  ?dup if put then
+  ends  final @ false settle
+  s" t" nm slot-of changed-under 0< 0=  s" u" nm slot-of changed-under 0< 0= ;
+T{ s" hidA" prop A 1 def ci rests-on-changed -> outcome-ok true true }T
+T{ 0 rests-on-changed -> outcome-ok false false }T
+: proof-hidden ( cinfo -- flag )   \ hidT := hid2 := hidA, and the file has the cinfo too
+  {: c :}  s" hid2" A s" hidA" cst thm ci {: h :}
+  world{ P main-P a-info ref hidA h s" hidT" A s" hid2" cst thm ci 4 md-part module+
+  s" t" by-hidT adds  c put  ends drop  final @ false settle
+  s" t" nm slot-of changed-under 0< 0= ;
+T{ s" hid2" A s" hidA" cst thm ci proof-hidden  s" hid2" prop A 1 def ci proof-hidden -> false true }T
 
 \ ---- Two constants of one name.
 : clash-text ( -- c-addr u ) s" two constants named 'hidA', in this file and in P" ;

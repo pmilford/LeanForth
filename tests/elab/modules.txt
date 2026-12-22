@@ -107,6 +107,26 @@ elab "forged! " n:ident : command => do
   | .ok _ => logInfo "taken"
   | .error _ => logInfo "refused"
 end
+=== module HX
+module
+@[expose] public def X : Prop := True
+=== module HY
+module
+import HX
+public meta import Lean
+open Lean Elab Command
+run_cmd liftCoreM do
+  addDecl (forceExpose := true) <| .defnDecl { name := `Y, levelParams := [], type := .sort .zero, value := mkConst `X, hints := .abbrev, safety := .safe }
+  addDecl <| .thmDecl { name := `y, levelParams := [], type := mkConst `Y, value := mkConst ``True.intro }
+=== module HW
+module
+public meta import Lean
+meta import all Lean.Environment
+open Lean Elab Command
+public meta section
+elab "smuggle" : command => modifyEnv fun env =>
+  env.setCheckedSync (env.toKernelEnv.add (.defnInfo { name := `X, levelParams := [], type := .sort .zero, value := mkConst ``False, hints := .abbrev, safety := .safe }))
+end
 === case hidden-theorem
 says t1: accepted; axioms: none; uses
 says t2: accepted; NOT PROVED: depends on realAx; uses
@@ -417,3 +437,12 @@ swap {
   @[expose] public def m : Nat := 5
   @[expose] public def same : Nat := 3
 } [c1 c2 c3 c4 c5 P Q P.z P.s Q.s P.rec Q.rec c6 c7 c8]
+=== case hidden-constant-replaced
+status 2
+says c: not supported yet by LeanForth: it uses 'X', which was another constant when it was
+says X: not checked: Lean code put it into the environment without LeanForth's kernel
+module
+import HY
+public meta import HW
+smuggle
+theorem c : Y := y

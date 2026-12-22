@@ -232,9 +232,10 @@ defer run-task ( t -- )
 : ?sync-get ( -- ) in-sync? if sync-get then ;
 : until-done ( t -- )
   begin dup finished? 0= while dup step 0= if task-deadlock then repeat drop ;
-\ Each wait counts its own run of woken tasks: one inside another gives the count back.
+\ A wait counts its own run of woken tasks, from the count of the wait it is inside of (a
+\ chain whose tasks each wait would else never reach the bound), and gives that one back.
 : wait-for ( t -- ) dup finished? if drop exit then
-  ?sync-get ['] until-done 0 woken-run cell-with ;
+  ?sync-get ['] until-done woken-run @ woken-run cell-with ;
 : done ( t -- t | 0 ) dup finished? 0= if drop 0 then ;
 : any-step ( list -- flag ) ['] demand list-first ran? ;
 : until-any ( tasks -- t ) begin dup ['] done list-first ?dup 0= while
@@ -301,7 +302,7 @@ lf-rt set-current
 : io-wait ( t -- v ) task-get-own ;
 \ lean_io_wait_any (borrows the List): the value of its first finished task, counted up.
 : io-wait-any ( tasks -- v )
-  ['] until-any 0 woken-run cell-with task-m-value @ dup inc ;
+  ['] until-any woken-run @ woken-run cell-with task-m-value @ dup inc ;
 : io-cancel ( t -- box0 ) imp ?dup if true swap imp-canceled ! then 0 box ;
 : io-check-canceled ( -- u8 ) current-task @ dup if
   imp imp-canceled @ task-manager @ tm-shutting-down = or then 1 and ;

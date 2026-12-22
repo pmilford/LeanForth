@@ -226,15 +226,17 @@ constant that the finished file does not have. So a declaration is reported as a
 on, all the way down, is what the final Environment has under that name. `settled.fs` asks this of each slot of the session
 that is reported, in files with and without a `module` header, before `elab` prints a line:
 
-- a slot's own constant is the same when the final Environment has that very object, or an equal one (`compare.fs`'s `same?`:
-  every field, binder names apart; the constants the two name are asked about by their own slots). An import's is the same
-  when it is an object the closure wrote and the session did not insert: the file can have a slot of that name too. In pass 2 of a `module` file the imports are not asked: `recheck.fs` compared them;
+- a slot's own constant is the same when the final Environment has that very object, or an equal one (`compare.fs`'s
+  `same?`: every field, binder names apart; the constants the two name are asked about by their own slots). An
+  import's is the same when it is an object the closure wrote and the session did not insert: the file can have a slot
+  of that name too. In pass 2 of a `module` file `recheck.fs` compared the imports that the file sees; one it does not
+  see is changed when the finished file gives its name to another constant (an equal theorem is the same);
 - a slot rests on what the slots it uses rest on; the members of a block or a mutual declaration count as one.
 
-One over a changed constant is refused, status 2, with that constant's name; so is one over a constant that the finished
-file does not have, but for an `example` that is not in the finished file, as none is: Lean adds helpers for it that it drops with it. A relaxed
-declaration and Lean's axiom for a refused one prove nothing and are not asked. In a run cut short there is no
-finished file to compare with.
+One over a changed constant is refused, status 2, with that constant's name; so is one over a constant that the
+finished file does not have, but for an `example` that is not in the finished file, as none is: Lean adds helpers for
+it that it drops with it. A relaxed declaration and Lean's axiom for a refused one prove nothing and are not asked. In
+a run cut short there is no finished file to compare with.
 
 ### A file with a module header
 

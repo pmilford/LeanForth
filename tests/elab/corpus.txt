@@ -614,6 +614,21 @@ partial def poll (flag : IO.Ref Bool) : BaseIO Unit := do
     IO.wait p.result!
   discard <| IO.ofExcept (← IO.wait t)
   IO.println "done"
+=== woken-chain-that-waits
+same-output
+partial def poll (flag : IO.Ref Bool) (p : IO.Promise Unit) : BaseIO Unit := do
+  unless (← flag.get) do
+    discard <| BaseIO.mapTask (fun _ => poll flag p) (Task.pure ())
+    IO.wait p.result!
+#eval show IO Unit from do
+  let flag ← IO.mkRef false
+  let p ← IO.Promise.new (α := Unit)
+  let t ← IO.asTask do
+    discard <| BaseIO.mapTask (fun _ => poll flag p) (Task.pure ())
+    discard <| IO.asTask (do flag.set true; p.resolve ())
+    IO.wait p.result!
+  discard <| IO.ofExcept (← IO.wait t)
+  IO.println "done"
 === task-deadlock
 status 2 deadlock
 says error: not supported yet by LeanForth: a task waits for what only a task waiting below

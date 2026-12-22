@@ -17,14 +17,17 @@
 \ (cl-written?) and the session did not insert it: then it has a library slot, and the
 \ library set has one slot a name, so it is the slot's. (The session can have a slot of
 \ the file's too with that name, whose object is written as well.) In a file with a
-\ `module` header the imports' slots are the real constants behind what the file sees,
-\ whose names recheck.fs compared already: they count as the same.
+\ `module` header the imports' slots are the real constants behind what the file sees, and
+\ recheck.fs compared those that it sees: they count as the same. One that the file does
+\ not see is changed when the finished file gives its name to another constant (an equal
+\ theorem is the same, as in recheck.fs).
 \ A slot rests on a changed one when it or a slot it uses does; a block's members, and a
 \ mutual declaration's, count as one.
 \
 \ Words (lf-bridge):
 \   settle ( kenv imports? -- )  asks every slot of the open session about the final
-\       Kernel.Environment kenv (borrowed); imports? true: the imports' slots too
+\       Kernel.Environment kenv (borrowed); imports? true: the imports' slots
+\       too (false after recheck.fs, whose state it then reads)
 \   changed-under ( d -- d2 | -1 )  a slot whose constant changed, that d rests on or is
 \   dropped-under ( d -- d2 | -1 )  the same for one that nothing has the name of
 \   slot-lean-name ( d -- name )  a slot's name, a new Lean Name
@@ -38,6 +41,7 @@ base @ decimal
 require ../lib/slab.fs
 require ./session.fs
 require ./compare.fs
+require ./recheck.fs
 
 bridge-open
 lf-bridge-private set-current
@@ -83,6 +87,14 @@ lf-bridge-private set-current
   dup dup slot-lean-name in-final ?dup 0= if st st-dropped found! exit then
   over swap same-in? if 2drop else st st-changed found! then ;
 : asked? ( d -- flag ) ks-library? 0= st st-imports @ or ;
+\ In a `module` file: an import the file cannot see, whose name it gives to another.
+: other-there? ( name final -- flag )
+  swap mp-find if same-theorem? 0= else drop true then ;
+: file's-own ( name -- cinfo | 0 ) dup home 0< if counted in-final else drop 0 then ;
+: shadowed? ( d -- flag )
+  slot-lean-name {: n :}  n file's-own dup if n swap other-there? then  n dec ;
+: slot-asked ( d -- ) dup asked? if own-asked exit then
+  dup shadowed? if dup st st-changed found! else drop then ;
 : accepted-slot? ( d -- flag ) dup ks-library? swap ks-owner 0<> or ;
 
 \ ---- What it rests on: a slot uses only slots of earlier steps and of its own.
@@ -90,7 +102,7 @@ lf-bridge-private set-current
   2dup st st-changed passed-on  2dup st st-dropped passed-on  drop ;
 : settle-one ( d -- )
   dup accepted-slot? 0= if drop exit then
-  dup asked? if dup own-asked then  dup ['] from-use ks-deps drop ;
+  dup slot-asked  dup ['] from-use ks-deps drop ;
 : st-slab ( slab -- ) lf-input-count swap cells-zeroed ;
 lf-bridge set-current
 : settle ( kenv imports? -- )
