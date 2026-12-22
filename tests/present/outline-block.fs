@@ -62,6 +62,8 @@ finish
 : shown ( k -- due? fault? verdict )
   own dup pr-due? swap dup pr-step swap >r file r> false pr-print ;
 file staged fresh base-checked
+\ One not checked yet is due without a view of the environment (which sets lf-env-shown to 0).
+T{ 3 lf-env-shown! 0 own pr-due? lf-env-shown 0 lf-env-shown! -> true 3 }T
 T{ 0 shown 1 shown -> true false relaxed true false relaxed }T
 T{ 2 shown 3 shown -> true false relaxed true false outcome-rejected }T
 T{ 0 own pr-relaxed 3 own pr-relaxed -> lf-safety-partial 0 }T

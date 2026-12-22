@@ -112,7 +112,8 @@ end-structure
 \ its inductive block's first member published it (as the environment's
 \ own run skips it, lf-env-next), whose log and outline cover the block;
 \ but each member of a relaxed group is, as no outline covers one.
-: pr-due? ( i -- flag ) dup lf-env-published? 0= swap pr-relaxed or 0<> ;
+: pr-due? ( i -- flag )
+  dup lf-env-published? if pr-relaxed 0<> else drop true then ;
 \ Its verdict, read in a view of the environment as every report reads it
 \ (tally.fs decl-outcome, decl-axioms): the outcome and, when accepted,
 \ the axiom set (0 otherwise); invalid when no view can be had.

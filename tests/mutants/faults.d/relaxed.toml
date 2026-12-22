@@ -644,8 +644,8 @@ reason = "an unsafe declaration without a group record gets the unsafe mode"
 [[fault]]
 id = "relaxed-print-first-only"
 file = "src/cli/print.fs"
-old = '''swap pr-relaxed or 0<> ;'''
-new = '''nip ;'''
+old = '''if pr-relaxed 0<> else drop true then ;'''
+new = '''if drop false else drop true then ;'''
 test = "python3 tests/core/relaxed.py --reports"
 reason = "print shows only the first member of a relaxed group"
 
@@ -801,3 +801,11 @@ new = ''': lf-decl-mode ( decl -- mode )
 '''
 test = "$GFORTH tests/core/session-relaxed.fs"
 reason = "the same in the growing session"
+
+[[fault]]
+id = "relaxed-print-view-always"
+file = "src/cli/print.fs"
+old = '''  dup lf-env-published? if pr-relaxed 0<> else drop true then ;'''
+new = '''  dup lf-env-published? 0= swap pr-relaxed or 0<> ;'''
+test = "$GFORTH tests/present/outline-block.fs"
+reason = "print takes a view of the environment for each declaration before its check (re-check N2)"
