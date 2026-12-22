@@ -164,4 +164,4 @@ By the agent that made the fixes (Opus 5.6), 2026-12-22, on tr-lib1 after c36d92
 - **W2** not changed: it fails closed with status 5, and `bin/leanforth`'s own stacks take the module.
 - **W5** fixed: a test that proved constants have no line, fault `trlib1-proved-named`.
 - **W6** not changed: it fails closed, and Lean's kernel cannot make such a module. The closure cannot tell the cycle from a constructor that names its own type, which is met and not yet written too.
-- **L2** is plan row 9.4.9v, due before slice 2 of ADR 0025.
+- **L2** is plan row 9.4.9za (9.4.9v before the join with tr-gaps), due before slice 2 of ADR 0025.

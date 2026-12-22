@@ -1,6 +1,6 @@
 # ADR 0025: an imported constant is checked once in a run
 
-Approval status: proposed 2026-12-22, revised the same day after its [design review](../development/design-reviews/2026-12-22-library-checked-once.md) and again after the review's second look and slice 1's measurement (slice S4 of "Mathlib at scale", branch tr-s4-adr; slice 1 is on tr-lib1, not merged); gate: kernel (one new way to extend a visible set) and import (what a file's verdict rests on)
+Approval status: **accepted for building** by the owner, 2026-12-22 (questions 1 and 2 answered yes, D16 added at the owner's wish; merging slice 2 is asked for separately, with its evidence). Proposed 2026-12-22, revised the same day after its [design review](../development/design-reviews/2026-12-22-library-checked-once.md) and again after the review's second look and slice 1's measurement (slice S4 of "Mathlib at scale", branch tr-s4-adr; slice 1 is on tr-lib1 and slice 2 on tr-lib2, neither merged); gate: kernel (one new way to extend a visible set) and import (what a file's verdict rests on)
 
 It builds on [ADR 0012](0012-checked-environment.md) Amendment 3 (visible sets), [ADR 0020](0020-checked-snapshot.md) (rule I1, saved
 results) and [ADR 0024](0024-two-checks-of-a-module-file.md) (the second check of a file with a `module` header).
@@ -160,6 +160,12 @@ unfolding only, within one declaration (`m_unfold`, type_checker.cpp 574), and w
   fields are compared, and the stage is taken back; a twin's type the same way. Comparing the lines as text does not work: they are numbered by pointer, and a module file shares more than a fresh file. Metadata and a `let`'s nondep mark are not in the lines and are not compared here; `--compare` in the elaborating copy still does it, as that copy's word.
   E 110 lines, and 2.5 ms a declaration. Not tried: slice 2 begins with it.
 
+- **D16 The conservative way stays** (the owner, 2026-12-22: "we should have the option of forcing the more conservative approach too"). `elab --all LIST --separate` checks
+  every file from nothing: one process of its own for each file, started anew, which loads the seeds, reads the module files, checks every constant the file rests on and gives the verdict, exactly as `elab FILE.lean` typed by hand. It makes no
+  copies, and nothing one file's process learned reaches another's. A plain `elab FILE.lean` always works this way. Both ways must give the same verdict, axioms and
+  constants for each file; a test and slice 2's evidence compare them. The switch is part of the finished product, not a development aid. The report of each run names its way: `with-file` (separate) or `in-this-run`.
+  What the separate way does not give: a file's code runs in the process that gives its verdict, as with `elab FILE.lean` today (fact 10); it shares nothing, but it is not the stronger guard against a hostile file.
+
 ### The attack that the first text allowed
 
 Two modules that no file imports together: A has `def n := 2`; B has `def n := 1`, `def X := n`. The library process kept A's `n` for both. B's `X` was then checked over A's `n` and known by B's object. A file that imports B and
@@ -281,7 +287,7 @@ only one who works on a few files on different days: for 10 files the library pr
 | Slice | Command | Lines (tests) | New words; words that exist | Decides about the next |
 |---|---|---|---|---|
 | **1 The measurement** | `bin/leanforth check --olean MODULE --lean-path DIR --session` | 90 (250); built: see tr-lib1 | `kss-set-grow`, the library checked in one session, a line every 10,000 constants; `mp-read`, `cl-dump`, `kss-add`, the room of 2^28 | GB, milliseconds a step, throws and refusals over the first 100,000 constants, and the number of twins. More than 28 GB foreseen for the whole: the tree of copies first |
-| **2 Copies, and checked once** | `bin/leanforth elab --all LIST --jobs 4 --results F` | 710 (1,050) | the two copies and their conditions, D15's comparison first, the units and their reader, the record, the walk and D3's comparison, names by module, the waiting copy; `bx-cinfo`, `ks-over!`, `lf-slot-look`, `json-write.fs`, `compare-with`, `mp-home` | the survey's 10 files, then 100: same verdicts and constants as one process each; seconds and GB a file; share of constants known. Below 90%: find out why first |
+| **2 Copies, and checked once** | `bin/leanforth elab --all LIST --jobs 4 --results F`; with `--separate`, D16's way | 710 (1,050) | the two copies and their conditions, D15's comparison first, the units and their reader, the record, the walk and D3's comparison, names by module, the waiting copy; `bx-cinfo`, `ks-over!`, `lf-slot-look`, `json-write.fs`, `compare-with`, `mp-home` | the survey's 10 files, then 100: same verdicts and constants as one process each; seconds and GB a file; share of constants known. Below 90%: find out why first |
 | **3 The first check too** | the same command | 90 (150) | the exported view's session; `exported-pass`, `context-new` | built only if the first check's imported constants are still above 15% of the time |
 
 Copies alone would save 2% and be built twice, so they come with "checked once". Each slice has its Forth review; 1 and 2 also the independent kernel review and the owner's summary.
@@ -333,6 +339,8 @@ import, not measured; (c) the library's constants cost what they cost from an ex
 - **One long process that takes a file back:** nothing lists what a file changed in Lean's memory.
 
 ## Questions for the owner
+
+The answers of 2026-12-22: **1 yes**, a verdict may rest on library constants that the same run checked earlier, and the report says so; **2 yes**, no stored checks from an earlier day for now. The owner added D16. Question 3 stays open until slice 2's 100 files.
 
 1. **May a file's verdict rest on library constants that the same run checked before the file, in the process it was copied from?** Recommendation: yes. The same kernel, the
    same run, the same files; the report says it. You see the evidence of slice 2 before it merges.
