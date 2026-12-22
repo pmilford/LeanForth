@@ -17803,16 +17803,16 @@ reason = "s1-synth re-check L3': a reset or a new read leaves elab-generation as
 [[fault]]
 id = "cli-verify-unlisted"
 file = "src/cli/leanforth.fs"
-old = '''  cli-other-commands. cli-verify-what. cli-verify-needs. ;'''
-new = '''  cli-other-commands. ;'''
+old = '''  cli-elab-what. cli-other-commands. cli-verify-what. cli-verify-needs. ;'''
+new = '''  cli-elab-what. cli-other-commands. ;'''
 test = "python3 tests/cli/test_leanforth.py Behaviour.test_verify_listed"
 reason = "8.4.1c: capabilities does not list verify or say that V1 needs Python 3 and the pinned Lean"
 
 [[fault]]
 id = "cli-verify-usage-missing"
 file = "src/cli/leanforth.fs"
-old = '''  cli-check-usage. cli-other-usage. cli-verify-usage. cli-verify-meaning. cli-info-usage.'''
-new = '''  cli-check-usage. cli-other-usage. cli-info-usage.'''
+old = '''  cli-check-usage. cli-elab-usage. cli-other-usage. cli-verify-usage. cli-verify-meaning.'''
+new = '''  cli-check-usage. cli-elab-usage. cli-other-usage.'''
 test = "python3 tests/cli/test_leanforth.py Behaviour.test_verify_listed"
 reason = "8.4.1c: help does not list verify's usage"
 

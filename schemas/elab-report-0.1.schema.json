@@ -61,11 +61,23 @@
     {
       "type": "object",
       "additionalProperties": false,
-      "required": ["format", "version", "leanErrors", "accepted", "acceptedAuxiliary", "notProved", "relaxed", "refused", "wrongAttempts", "status"],
+      "required": ["operation", "verdict", "reason"],
+      "properties": {
+        "operation": {"type": "string"},
+        "verdict": {"const": "not supported yet by LeanForth"},
+        "reason": {"type": "string"}
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["format", "version", "accepted", "acceptedAuxiliary", "notProved", "relaxed", "refused", "wrongAttempts", "status"],
+      "oneOf": [{"required": ["leanErrors"]}, {"required": ["stopped"]}],
       "properties": {
         "format": {"const": "leanforth-elab-report"},
         "version": {"const": "0.1"},
         "leanErrors": {"type": "boolean"},
+        "stopped": {"type": "string", "description": "why the run stopped before the file was checked to its end; the counts are those until then"},
         "accepted": {"type": "integer", "minimum": 0},
         "acceptedAuxiliary": {"type": "integer", "minimum": 0},
         "notProved": {"type": "integer", "minimum": 0},

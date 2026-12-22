@@ -76,6 +76,7 @@
 \ lf-meta-fun-info.
 
 require ../lib/lib.fs
+require ../lib/bits.fs
 require ../core/terms.fs
 require ../core/levels.fs
 require ../core/local-context.fs
@@ -255,7 +256,7 @@ lf-tag-sort lf-tag-symbolic-sort lf-tag-fvar lf-tag-lit lf-tag-bvar 5 lf-tags
   fi-state fi-mark0 @ lf-lctx-drop ;
 : lf-param-back-deps ( i -- mask ) fi-deps slab-at @ ;
 : lf-param-head ( i -- name ) fi-deps slab-at cell+ @ ;
-: lf-param-fwd-deps? ( i -- flag ) 1 swap lshift fi-state fi-fwd @ and 0<> ;
+: lf-param-fwd-deps? ( i -- flag ) fi-state fi-fwd @ swap mask-bit? ;
 : lf-fun-result-deps ( -- mask ) fi-state fi-result @ ;
 
 \ ---- isInstance (FunInfo.lean:111): className? (isClass? of the

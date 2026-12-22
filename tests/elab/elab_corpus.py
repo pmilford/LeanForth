@@ -18,7 +18,7 @@ that three runs side by side cover the corpus. A failure is any of:
 It ends with the count of the files by what LeanForth said: accepted as Lean, not supported yet (by
 cause), and different from Lean on purpose (sorry, an axiom, a false import).
 """
-import argparse, collections, ctypes, json, os, pathlib, re, subprocess, sys, tempfile, time
+import argparse, collections, ctypes, json, os, pathlib, re, signal, subprocess, sys, tempfile, time
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
@@ -61,6 +61,20 @@ def corpus(path):
     return files
 
 
+def collect_children():
+    """Run in the server's process before it starts: the system then collects its ended children, whose
+    status nobody wants, and none stays a zombie. (exec and fork both keep an ignored signal ignored.)"""
+    signal.signal(signal.SIGCHLD, signal.SIG_IGN)
+
+
+def ended_children(pid):
+    """The children of process pid that have ended and that it has not collected (Linux's /proc)."""
+    def state(child):
+        return pathlib.Path(f"/proc/{child}/stat").read_text().rsplit(")", 1)[1].split()[0]
+    children = pathlib.Path(f"/proc/{pid}/task/{pid}/children").read_text().split()
+    return [child for child in children if state(child) == "Z"]
+
+
 class Server:
     """elab-server.fs: one file elaborated at a time, each in a process of its own."""
 
@@ -69,7 +83,8 @@ class Server:
         self.out = open(folder / "server.out", "ab+")
         self.process = subprocess.Popen(
             [gforth, *"-m 1G -d 64M -r 128M -l 64M".split(), str(HERE / "elab-server.fs")],
-            stdin=subprocess.PIPE, stdout=self.out, stderr=self.out, cwd=cwd)
+            stdin=subprocess.PIPE, stdout=self.out, stderr=self.out, cwd=cwd,
+            preexec_fn=collect_children)
         while "ready\n" not in self.since(0):
             if self.process.poll() is not None:
                 raise SystemExit("the server ended: " + self.since(0))
@@ -90,8 +105,11 @@ class Server:
         return os.waitstatus_to_exitcode(status) - 100, self.since(offset)
 
     def close(self):
+        left = ended_children(self.process.pid)
         self.process.stdin.close()
         self.process.wait()
+        if left:
+            raise SystemExit(f"the server left {len(left)} ended processes uncollected")
 
 
 def lean_run(lean, path, *options):

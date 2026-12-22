@@ -136,6 +136,41 @@ T{ 5 box get-set-stderr 0 ctor-get get-stderr -> stderr-handle 5 box }T
 \ ---- Stubs: Lean's unsupportedOperation.
 T{ s" ls" str io-process-spawn io-result-get-error ptr-tag io-current-dir io-result-is-error
    -> 4 true }T
+\ Each one refused is noted, once, by its Lean name, until the notes are cleared; a word that
+\ answers is not. The arguments are dropped, however many.
+variable noted#   2variable noted
+: note+ ( c-addr u -- ) noted 2! 1 noted# +! ;
+: noted-ops ( -- n ) 0 noted# ! ['] note+ io-refused-each noted# @ ;
+T{ noted-ops io-refused-clear noted-ops -> 2 0 }T
+T{ 7 1 box 2 box io-process-child-wait drop 3 box io-realpath drop 4 box io-realpath drop noted-ops
+   -> 7 2 }T
+T{ io-refused-clear 1 box 2 box io-hard-link drop noted-ops noted 2@ s" IO.FS.hardLink" compare
+   -> 1 0 }T
+T{ io-refused-clear get-stdout drop s" PATH" str io-getenv drop noted-ops -> 0 }T
+\ Every one of them: an IO error of that kind, and a bit of its own.
+: args ( n -- i*x ) 0 ?do 5 box loop ;
+: op-refuses? ( op -- flag )
+  >r r@ op-args# args r@ 0 op-text lf-rt search-wordlist drop execute
+  io-result-get-error ptr-tag 4 =  r> op-noted? and ;
+: all-refuse? ( -- flag ) true #ops 0 do i op-refuses? and loop ;
+T{ io-refused-clear all-refuse? noted-ops #ops -> true 17 17 }T
+io-refused-clear
+
+\ ---- Init/Util.lean's debugging aids: the line goes to IO.eprintln's export.
+2variable said   variable said#
+: said-line ( s -- r ) string-text said 2! 1 said# +! io-ok-unit ;
+T{ s" x" str ' io-eprintln catch nip -> rt-unlinked }T
+' said-line is io-eprintln
+: said? ( c-addr u -- flag ) said 2@ compare 0=  said# @ 1 = and  0 said# ! ;
+T{ s" hello" str thunk42 thunk-m-closure @ dbg-trace s" hello" said? -> 42 box true }T
+T{ 0 thunk42 thunk-m-closure @ dbg-sleep said# @ -> 42 box 0 }T
+\ A value that others hold too is told of, and one of the seeds (count 0); a scalar or one
+\ held once is not. The value is given back as it was; the text is borrowed.
+: if-shared ( x -- x n ) s" v" str tuck swap dbg-trace-if-shared swap rc@ ;
+: shared-given ( -- same? n ) leaf dup inc dup if-shared >r = r> ;
+T{ shared-given s" shared RC v" said? -> true 1 true }T
+T{ leaf if-shared nip said# @ 7 box if-shared said# @ -> 1 0 7 box 1 0 }T
+T{ leaf dup mark-persistent if-shared nip s" shared RC v" said? -> 1 true }T
 \ Interfaces: the return stack stays balanced.
 T{ 5 box ' st-mk-ref rs-checked st-ref-get -> 5 box }T
 

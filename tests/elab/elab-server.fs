@@ -5,7 +5,8 @@
 \ a path (then the names of the imported constants checked, a line each), each after any
 \ number of "-DNAME=VALUE "; the reply is all the
 \ run prints, on standard output, and its exit status, that of an orphan the caller (a child
-\ subreaper) reaps: the child between forks once more and ends at once.
+\ subreaper) reaps: the child between forks once more and ends at once. The caller starts the
+\ server with SIGCHLD ignored, so that the system collects that child.
 require unix/libc.fs
 require ../../src/load/elab.fs
 lf-bridge-private order+

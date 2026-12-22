@@ -6,9 +6,8 @@ is checked, every imported constant it rests on is checked too, in the same run.
 proof and is not trusted; LeanForth's kernel decides. **Not supported yet**:
 an `unsafe` declaration that uses an imported `unsafe` or `partial` constant (`unsafeCast`), an
 `unsafe inductive`, and two rare forms of inductive type (the table below); a file with one of these ends with status 2,
-but a file with the word `prelude` in which an inductive type is refused ends with 1. Code that
-`#eval` or a macro runs cannot start another process (`IO.Process.output`: an error, status 1) and lacks some of
-Lean's runtime functions (`dbgTrace`: the run stops, status 5, nothing reported). A file works only when all its
+but a file with the word `prelude` in which an inductive type is refused ends with 1; and a file whose own code
+starts a process, lists a folder or needs another part of Lean's runtime that LeanForth lacks ([below](#what-a-files-code-can-do)): status 2. A file works only when all its
 declarations are accepted (status 0) and none is marked NOT PROVED (which keeps status 0, as in Lean, unless
 `--strict-axioms` is given); with one refused, the file as a whole is not checked, whatever the
 lines for the others say.
@@ -68,9 +67,9 @@ start a line of its own. A tool should read `--json`, which has no such line.
 - `--times`: at the end, where the [time](#where-the-time-goes) went.
 - `--compare FILE.olean`: whether the file's constants [are those Lean made of it](#the-same-constants-as-leans).
 - `--json`: Lean's messages as `lean --json` prints them, then one JSON object a declaration and a
-  last one with the counts and the status
-  ([schema](../../schemas/elab-report-0.1.schema.json)). A run that stops early (`IO.Process.exit` in the file, a
-  missing runtime function) prints its `error:` lines as plain text and no such object: go by the process's status.
+  last one with the counts and the status (`--times` adds one more). It is there also when the run stops early, whatever
+  the reason, and then has `stopped`, why, in place of `leanErrors`
+  ([schema](../../schemas/elab-report-0.1.schema.json)).
 
 ## What each kind of line gives (2026-12-21)
 
@@ -84,7 +83,7 @@ start a line of its own. A tool should read `--json`, which has no such line.
 | a recursive `def`, structural or well-founded, alone or in a `mutual` block | checked: accepted, like any `def`. Lean also adds a helper for its compiler (`f._unsafe_rec`), which only passes the relaxed check below and is counted, not listed |
 | `partial def f` | `f: accepted`: for Lean's logic `f` is an unknown function of its type (`opaque`), so no theorem can use what it computes; its code is a helper as above |
 | `unsafe def`, `unsafe axiom` | `relaxed (unsafe); proves nothing`: checked by Lean's looser rules for such declarations, under which even `unsafe def bad : False := bad` passes. Never `accepted`; the status stays 0, as in Lean. A theorem or `def` that uses one is `rejected`, status 1, as by Lean |
-| `#eval` | runs, and prints what Lean prints where LeanForth has the runtime functions it needs (the exceptions are named at the top). Lean makes an `unsafe` helper for it and drops it again, so the report does not name it; what `#eval` prints proves nothing. One that runs in `CoreM` costs minutes: with `import Lean.AddDecl`, `#eval show Lean.CoreM Unit from pure ()` took 180 CPU seconds and the file without it 12, since the 5,872 imported constants the helper reaches are checked |
+| `#eval` | runs, and prints what Lean prints, as long as its code needs nothing that LeanForth's runtime lacks ([below](#what-a-files-code-can-do)). Lean makes an `unsafe` helper for it and drops it again, so the report does not name it; what `#eval` prints proves nothing. One that runs in `CoreM` costs minutes: with `import Lean.AddDecl`, `#eval show Lean.CoreM Unit from pure ()` took 180 CPU seconds and the file without it 12, since the 5,872 imported constants the helper reaches are checked |
 | an `unsafe` declaration that uses an imported `unsafe` or `partial` constant (`unsafeCast`), `unsafe inductive` | not supported yet, status 2 |
 | an inductive type with `@&` where Lean's kernel reads the type as written, or whose header or field shows its form only after a recursor, `match` or projection is reduced | not supported yet, status 2; Lean accepts it |
 | any of these inductive types in a `prelude` file | the same refusal, but status 1: Lean's code goes on and adds declarations about the missing type, which are `rejected: it uses an unknown constant` (plan 9.4.9u) |
@@ -123,6 +122,42 @@ The last line then says how many of the imported constants checked are hidden fr
 - `its imports were read without their hidden parts, in a file without the header`: Lean code of the file made an
   environment of its own with that view (`importModules` with `level := .exported`). LeanForth checks nothing over it,
   as an imported theorem would count as an axiom. Status 2.
+
+### What a file's code can do
+
+A file can hold programs that Lean runs while it elaborates: `#eval`, macros, tactics. In LeanForth they meet two limits. Both
+give status 2 and a line that names what was missing.
+
+**An operation that LeanForth refuses.** The code gets Lean's error `unsupported operation`, which it may catch. The run
+goes on, and the report has a line such as
+
+```
+IO.Process.spawn: not supported yet by LeanForth: LeanForth refused it to the file's code, whose run may differ from Lean's
+```
+
+These are: starting a process (`IO.Process.spawn`, `output`, `run`) and waiting for one, so also `bv_decide`; the current folder
+(`IO.currentDir`, `IO.Process.getCurrentDir`, `setCurrentDir`); `IO.appPath`; `realPath`, `readDir`, `createDir`, `removeDir`, `hardLink`,
+`symlinkMetadata`; temporary files and folders. The declarations are checked all the same, and those lines hold.
+
+**A function that LeanForth has no word for.** The run stops there:
+
+```
+error: not supported yet by LeanForth: the file runs Lean code that needs the runtime word 'fma', which is not written yet
+```
+
+These are `Float.fma` and `Float32.fma`; `dbgStackTrace`; `timeit`, `allocprof`; `IO.Prim.setAccessRights`; `ShareCommon.State.shareCommon`,
+`ShareCommon.Object.eq` and `hash`; `Runtime.markMultiThreaded`; `IO.Process.Child.pid`; `Expr.dbgToString`; loading a native library;
+writing a module file (`CompactedRegion.save`); the settings in `Lean.Internal` of `lean`'s own command line; everything of `Std.Internal.UV`
+(network, timers, signals, facts about the machine); the LLVM functions.
+
+**A run that stops early** reports what the kernel had checked until then: first why it stopped (`error: ...`), then a line for each
+declaration, then `stopped early: this is what was checked until then, not the whole file` and the counts. That holds for a missing word,
+for code that LeanForth cannot compile, for a deadlock and for a file that ends the process itself (`IO.Process.exit`), all
+status 2. `accepted` means there what it always does, but the list can hold an attempt that Lean would have dropped, and what Lean's code put
+into the environment without the kernel is not looked for. A file with a `module` header has no accepted lines then, as its second
+check did not run. Lean's own messages of the file are not printed: Lean prints them when it is done. After an internal fault
+or an exception of Lean's that nothing caught (status 5) no declaration is reported; when the fault is in the report itself,
+the lines printed before it do not count.
 
 ### Where the time goes
 
@@ -187,22 +222,19 @@ Give the options the module was built with. A file for which Lean reports errors
    `Quot.sound`, nor on `sorry` (without the option each such line says NOT PROVED, the summary counts them, and the
    status stays Lean's 0, as for `check`);
 4. nothing was refused for a reason of LeanForth's own: not supported yet, a limit reached, a false import, or a
-   wrong declaration for which Lean asked no check. After such a refusal the run may no longer be Lean's;
+   wrong declaration for which Lean asked no check; nor an operation that the file's code asked for, also when the code
+   caught the error. After such a refusal the run may no longer be Lean's;
 5. with `--compare` only: the constants are all Lean's.
 
 LeanForth elaborates with `Elab.async` on, as Lean does by default: a theorem's proof and its check are a task of their own.
 So an error of the kernel in a task counts even when the file's own code catches the exception
 (`#eval try addDecl d catch _ => pure ()` with a wrong `d`): status 1, as with `lean`. LeanForth runs the tasks on one
 thread, one inside the other. A task that waits for what only a task waiting below it can finish, which Lean's several
-threads allow, ends the run with status 2 and `a task waits for what only a task waiting below it can finish`.
+threads allow, stops the run with status 2 and `a task waits for what only a task waiting below it can finish`.
 Every task the file started is run before the report, so that no refusal of the kernel in one is missed, also those Lean
 does not wait for when the file ends: a task that never ends, or that only waits in a loop for another task to change
 something, keeps LeanForth running where `lean` ends. Stop such a run yourself; it has reported nothing.
 `set_option Elab.async false in` works, and so does `-DElab.async=false`.
-
-A known gap in the fourth rule; nothing false is accepted through it. When the file's own code catches the error of
-an operation LeanForth lacks (`try IO.Process.output ... catch`), the status is 0 and the report does not say so
-(plan 9.4.9x).
 
 LeanForth ignores the option `debug.skipKernelTC` and always checks. Lean sets it itself for the lemmas that
 `simp [d]`, `rw [d]` and `split` make about a definition; a file that sets it has a wrong theorem refused here,
@@ -213,9 +245,9 @@ on without it and reports no error: `first | decide +kernel | rfl` tries one pro
 such an attempt (`t._proof_1_1: wrong as written: ...`) and counts it apart. An
 `example` refused is never only noted.
 
-**Status 0 speaks of what is in the final environment.** A theorem whose proof does not elaborate, and whose error
-the file itself drops (`#guard_msgs (drop error) in`), is added by Lean with `sorry` in place of the proof: the report lists it
-as `accepted; NOT PROVED: depends on sorryAx`, status 0, and 6 with `--strict-axioms`.
+**Status 0 speaks of what is in the final environment.** When the file itself drops the error of a theorem that does
+not elaborate (`#guard_msgs (drop error) in`), Lean adds the theorem with `sorry`: it is listed, NOT PROVED (status 0, or 6 with
+`--strict-axioms`).
 
 | Status | Meaning |
 |---|---|

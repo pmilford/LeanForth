@@ -105,6 +105,8 @@ lf-rt set-current
 : apply-1 ( a1 f -- r )
   dup scalar? if swap dec exit then
   dup ?ck ck-closure closure-missing 1 = if exact-1 exit then 1 apply-n ;
+\ f applied to Unit, as Lean's code forces a delayed value or runs an action.
+: apply-unit ( f -- r ) 0 box swap apply-1 ;
 lf-rt-private set-current
 \ lean_apply_2 .. lean_apply_16: apply-n with the count fixed, from one template.
 : apply-word ( n -- )

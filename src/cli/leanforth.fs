@@ -1635,6 +1635,13 @@ defer cli-convert-run ( -- code )
   ."     declarations built by LeanForth's words and checked as an export's" cr
   ."     (plan tasks 8.2.1c-d), one at a time (--jobs does not apply yet); not" cr
   ."     with --json, --record or --save-snapshot" cr ;
+\ elab is bin/leanforth's too: scripts/leanforth-run.sh starts its own entry
+\ (src/load/elab.fs), as it does run's.
+: cli-elab-what. ( -- )
+  ."   elab: a Lean file elaborated by Lean 4.35.0's own front end, compiled to" cr
+  ."     Forth, each declaration checked by this checker's rules with the imported" cr
+  ."     constants it rests on; needs the seeds and Lean's module files" cr
+  ."     (docs/user/ELAB.md)" cr ;
 : cli-other-commands. ( -- )
   ."   check --record, replay: run records 0.3 and their replay (plan task 2.2.5)" cr
   ."   print: a readable proof outline of each accepted declaration, from the" cr
@@ -1649,7 +1656,7 @@ defer cli-convert-run ( -- code )
   ."     needs Python 3 and the pinned Lean 4.35.0 (owner, 2026-11-13: V1 only)" cr ;
 : cli-checks. ( -- )
   ." supported:" cr cli-check-input. cli-check-rules. cli-text-check.
-  cli-other-commands. cli-verify-what. cli-verify-needs. ;
+  cli-elab-what. cli-other-commands. cli-verify-what. cli-verify-needs. ;
 : cli-lacks. ( -- )
   ." not yet supported (check answers unsupported or unknown, exit 2):" cr
   ."   a block with both safe and unsafe members (5.2.7 part b)," cr
@@ -1760,6 +1767,11 @@ defer cli-convert-run ( -- code )
   ."         [-o FILE.lf] [--decl NAME] FILE.lean" cr
   ."       write each theorem as LeanForth text; a theorem it cannot convert is a" cr
   ."       comment line saying why (and a line on stderr), and the exit status 2" cr ;
+: cli-elab-usage. ( -- )
+  ."   elab [--seeds DIR] [--lean-path DIR] [-D NAME=VALUE] [--strict-axioms]" cr
+  ."         [--json] [--times] [--compare FILE.olean] FILE.lean" cr
+  ."       run Lean's own front end on a Lean file and check each declaration;" cr
+  ."       exit 7: with --compare, not Lean's constants (docs/user/ELAB.md)" cr ;
 : cli-verify-usage. ( -- )
   ."   verify SOURCE.fs --contract CONTRACT [--out DIR] [--json] [--detail]" cr
   ."         [--write-ir]" cr
@@ -1773,8 +1785,8 @@ defer cli-convert-run ( -- code )
   ."   help           this text" cr ;
 : cli-usage. ( -- )
   ." usage: leanforth COMMAND [OPTION]... [FILE]..." cr
-  cli-check-usage. cli-other-usage. cli-verify-usage. cli-verify-meaning. cli-info-usage.
-  cli-engine-usage. ;
+  cli-check-usage. cli-elab-usage. cli-other-usage. cli-verify-usage. cli-verify-meaning.
+  cli-info-usage. cli-engine-usage. ;
 : cli-codes. ( -- )
   ." exit status: 0 all accepted (or done), 1 something rejected," cr
   ."   2 unsupported or unknown, 3 a resource limit, 4 malformed input or" cr

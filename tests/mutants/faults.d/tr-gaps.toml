@@ -1,0 +1,116 @@
+# Planted faults of plan row 9.4.9v: what the runtime refuses or lacks is said, and a run that stops
+# early still reports (src/rt/io.fs, src/rt/externs.fs, src/cli/elab.fs).
+
+[[fault]]
+id = "gaps-refusal-not-noted"
+file = "src/rt/io.fs"
+old = '''1 swap lshift io-state io-refused dup @ rot or swap !'''
+new = '''drop'''
+test = "$GFORTH tests/rt/io.fs"
+reason = "a file whose code catches the error ends with 0 and no word of it"
+
+[[fault]]
+id = "gaps-one-bit-for-all"
+file = "src/rt/io.fs"
+old = '''io-refused @ swap mask-bit? ;'''
+new = '''io-refused @ nip 0<> ;'''
+test = "$GFORTH tests/rt/io.fs"
+reason = "the report names operations that nobody asked for"
+
+[[fault]]
+id = "gaps-trace-if-exclusive"
+file = "src/rt/io.fs"
+old = '''dup is-exclusive if nip exit then
+  swap'''
+new = '''dup is-exclusive 0= if nip exit then
+  swap'''
+test = "$GFORTH tests/rt/io.fs"
+reason = "dbgTraceIfShared speaks of the values that are not shared"
+
+[[fault]]
+id = "gaps-slice-start-ignored"
+file = "src/rt/externs.fs"
+old = '''s 0 ctor-get sarray-cptr s 1 slice-bound +'''
+new = '''s 0 ctor-get sarray-cptr'''
+test = "$GFORTH tests/rt/externs.fs"
+reason = "two slices of other bytes are equal"
+
+[[fault]]
+id = "gaps-operation-no-status"
+file = "src/cli/elab.fs"
+old = '''el el-operations +!  exit-undecided cli-code!'''
+new = '''el el-operations +!'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "status 0 for a file whose run was not Lean's"
+
+[[fault]]
+id = "gaps-uncaught-refusal-is-leans-error"
+file = "src/cli/elab.fs"
+old = '''el el-refused @ el el-operations @ or 0= if'''
+new = '''el el-refused @ 0= if'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an operation LeanForth lacks is reported as the file's own error"
+
+[[fault]]
+id = "gaps-old-refusals-kept"
+file = "src/cli/elab.fs"
+old = '''io-refused-clear  front-end'''
+new = '''front-end'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "what the start-up was refused counts against the file"
+
+[[fault]]
+id = "gaps-module-first-check-accepted"
+file = "src/cli/elab.fs"
+old = '''ks-broken? 0= and el el-module @ 0= and ;'''
+new = '''ks-broken? 0= and ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a run stopped in the first check calls what rests on hidden theorems accepted"
+
+[[fault]]
+id = "gaps-fault-reports-accepted"
+file = "src/cli/elab.fs"
+old = '''  exit-undecided = kss-open? and'''
+new = '''  drop kss-open?'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "after an internal fault the kernel's slots are read as verdicts"
+
+[[fault]]
+id = "gaps-json-without-summary"
+file = "src/cli/elab.fs"
+old = '''  ['] j-stopped ['] t-stopped reported ;'''
+new = '''  ['] drop ['] t-stopped reported ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a tool that reads --json gets no last object when the run stops"
+
+[[fault]]
+id = "gaps-missing-word-is-a-fault"
+file = "src/cli/elab.fs"
+old = '''dup missing-word? if drop word-missing exit then'''
+new = ''''''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a runtime word not written yet ends as an internal fault, without the report"
+
+[[fault]]
+id = "gaps-elab-usage-missing"
+file = "src/cli/leanforth.fs"
+old = '''  cli-check-usage. cli-elab-usage. cli-other'''
+new = '''  cli-check-usage. cli-other'''
+test = "python3 tests/cli/test_leanforth.py Behaviour.test_elab_listed"
+reason = "help does not name elab"
+
+[[fault]]
+id = "gaps-mask-bit-next"
+file = "src/lib/bits.fs"
+old = ''': mask-bit? ( mask i -- flag ) rshift 1 and 0<> ;'''
+new = ''': mask-bit? ( mask i -- flag ) rshift 0<> ;'''
+test = "$GFORTH tests/lib/bits.fs"
+reason = "a higher bit counts for the one asked"
+
+[[fault]]
+id = "gaps-report-fault-unsaid"
+file = "src/cli/elab.fs"
+old = '''catch if drop fault .stop then  cli-worst @ ;'''
+new = '''catch if drop then  cli-worst @ ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a fault inside the report of a stopped run ends with 2 and a report cut off"

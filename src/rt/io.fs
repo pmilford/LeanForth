@@ -25,8 +25,8 @@
 \ always false; lock and unlock do nothing; metadata gives the size (a folder's as 0), the
 \ type file or dir, one link and time 0 (Gforth has no stat); the monotonic clocks are the
 \ wall clock (Gforth's ntime); getenv's empty value reads as unset. Processes, folder
-\ listings, symbolic links and the network are stubs that give unsupportedOperation
-\ (tag 4, details "not supported by the LeanForth runtime").
+\ listings and symbolic links give unsupportedOperation (tag 4, details "not supported by
+\ the LeanForth runtime") and are noted; the network has no words.
 \
 \ State: the three standard handles (persistent) and the errno table, made while
 \ loading; the panic switches, the streams and a one-byte read buffer are fields of the
@@ -45,6 +45,7 @@ require ./array.fs
 require ./string.fs
 require ../lib/texts.fs
 require ../lib/bounds.fs
+require ../lib/bits.fs
 
 rt-open
 lf-rt set-current
@@ -59,7 +60,7 @@ lf-rt-private set-current
 lf-rt set-current
 \ lean_thunk_get_core: the closure run once on box 0, its result kept (borrowed).
 : thunk-get-core ( t -- v )
-  dup take-closure 0 box swap apply-1 tuck swap thunk-m-value ! ;
+  dup take-closure apply-unit tuck swap thunk-m-value ! ;
 : thunk-get ( t -- v ) dup thunk-m-value @ ?dup if nip else thunk-get-core then ;
 : thunk-get-own ( t -- v ) thunk-get dup inc ;
 
@@ -226,6 +227,19 @@ export-hook stream-of-handle ( h -- stream )   \ IO.FS.Stream.ofHandle's export
 \ (region.fs) are userErrors, as Lean's C++ io_result_mk_error makes them.
 export-hook mk-io-user-error ( s -- e )
 ' hook-unlinked is mk-io-user-error
+\ ---- Init/Util.lean's debugging aids (object.cpp 2876-2892). A line goes to Lean's own
+\ standard error, which a file may have redirected (as #eval does): IO.eprintln's export.
+export-hook io-eprintln ( s -- r )
+' hook-unlinked is io-eprintln
+lf-rt-private set-current
+: err-line ( s -- ) io-eprintln dec ;
+lf-rt set-current
+: dbg-trace ( s fn -- x ) swap err-line apply-unit ;
+: dbg-sleep ( ms fn -- x ) swap ms apply-unit ;
+\ (An object of the seeds counts as shared, as Lean's persistent ones do. s is borrowed.)
+: dbg-trace-if-shared ( s a -- a )
+  dup scalar? if nip exit then  dup is-exclusive if nip exit then
+  swap s" shared RC " mk-string swap string-append err-line ;
 lf-rt-private set-current
 \ streams (heap.fs): stdin, stdout, stderr, made at the first get.
 : stream ( handle i -- stream )
@@ -290,7 +304,10 @@ lf-rt set-current
 \ A command whose exit status says something of its own, elab, sets another way out for
 \ its context: io-exit! ( xt -- ), xt ( u8 -- ); 0 for the process's own.
 lf-rt-private set-current
-begin-structure /io-state  field: io-way-out  end-structure
+begin-structure /io-state
+  field: io-way-out         \ the command's own way out, or 0
+  field: io-refused         \ the operations refused, a bit for each
+end-structure
 /io-state context-record: io-state
 lf-rt set-current
 : io-exit! ( xt | 0 -- ) io-state io-way-out ! ;
@@ -298,31 +315,50 @@ lf-rt set-current
   stdout flush-file drop io-state io-way-out @ ?dup if execute else (bye) then ;
 : io-force-exit ( u8 -- ) io-exit ;
 
-\ ---- Stubs: Lean's IO error unsupportedOperation (tag 4), the arguments dropped.
+\ ---- Operations this runtime does not have: Lean's IO error unsupportedOperation
+\ (tag 4), the arguments dropped. Lean code can catch that error and go on, so each one
+\ refused is noted in its context: io-refused-each ( xt -- ) runs xt ( c-addr u -- ) on
+\ the Lean names of those refused since io-refused-clear ( -- ), each once.
 lf-rt-private set-current
-: unsupported ( -- r )
-  0 s" not supported by the LeanForth runtime" mk-string 4 code-error io-result-mk-error ;
-lf-rt set-current
-: stub-0 ( -- r ) unsupported ;
-: stub-1 ( x -- r ) drop unsupported ;
-: stub-2 ( x y -- r ) 2drop unsupported ;
-lf-rt-private set-current
+\ Three texts each: the runtime word, how many arguments it has, the Lean name.
+\ (IO.Process.Child.pid has no word: it gives a number, no IO result to refuse it with.)
 texts-begin
-  s" io-process-spawn 1" text,  s" io-process-child-wait 2" text,
-  s" io-process-child-try-wait 2" text,  s" io-process-child-kill 2" text,
-  s" io-process-child-take-stdin 2" text,  s" io-process-child-pid 1" text,
-  s" io-process-get-current-dir 0" text,
-  s" io-process-set-current-dir 1" text,  s" io-read-dir 1" text,
-  s" io-create-dir 1" text,
-  s" io-remove-dir 1" text,  s" io-hard-link 2" text,  s" io-symlink-metadata 1" text,
-  s" io-realpath 1" text,  s" io-current-dir 0" text,  s" io-app-path 0" text,
-  s" io-create-tempfile 0" text,  s" io-create-tempdir 0" text,
-texts-end constant stubs
-\ "NAME n" defines NAME as stub-n.
-: stub-one ( x addr u -- false )
-  2dup 2 - 2swap + 1- 1 gen-names s" : ~ ( args -- r ) stub-^ ;" gen drop false ;
+  s" io-process-spawn" text,  s" 1" text,  s" IO.Process.spawn" text,
+  s" io-process-child-wait" text,  s" 2" text,  s" IO.Process.Child.wait" text,
+  s" io-process-child-try-wait" text,  s" 2" text,  s" IO.Process.Child.tryWait" text,
+  s" io-process-child-kill" text,  s" 2" text,  s" IO.Process.Child.kill" text,
+  s" io-process-child-take-stdin" text,  s" 2" text,  s" IO.Process.Child.takeStdin" text,
+  s" io-process-get-current-dir" text,  s" 0" text,  s" IO.Process.getCurrentDir" text,
+  s" io-process-set-current-dir" text,  s" 1" text,  s" IO.Process.setCurrentDir" text,
+  s" io-read-dir" text,  s" 1" text,  s" System.FilePath.readDir" text,
+  s" io-create-dir" text,  s" 1" text,  s" IO.FS.createDir" text,
+  s" io-remove-dir" text,  s" 1" text,  s" IO.FS.removeDir" text,
+  s" io-hard-link" text,  s" 2" text,  s" IO.FS.hardLink" text,
+  s" io-symlink-metadata" text,  s" 1" text,  s" System.FilePath.symlinkMetadata" text,
+  s" io-realpath" text,  s" 1" text,  s" IO.FS.realPath" text,
+  s" io-current-dir" text,  s" 0" text,  s" IO.currentDir" text,
+  s" io-app-path" text,  s" 0" text,  s" IO.appPath" text,
+  s" io-create-tempfile" text,  s" 0" text,  s" IO.FS.createTempFile" text,
+  s" io-create-tempdir" text,  s" 0" text,  s" IO.FS.createTempDir" text,
+texts-end constant missing-ops
+: ops-counted ( -- n ) 0 begin dup missing-ops texts-at nip while 3 + repeat 3 / ;
+ops-counted constant #ops
+: op-text ( op i -- c-addr u ) swap 3 * + missing-ops texts-at ;
+: op-args# ( op -- n ) 1 op-text drop c@ [char] 0 - ;
+#ops cell-bits >
+[if] .( io.fs: more operations than bits of a cell) cr abort [then]
+: args-dropped ( i*x op -- op ) dup op-args# 0 ?do nip loop ;
+: op-refused ( op -- r )
+  1 swap lshift io-state io-refused dup @ rot or swap !
+  0 s" not supported by the LeanForth runtime" mk-string 4 code-error io-result-mk-error ;
+: op-word ( op -- )
+  dup 0 op-text lf-rt ['] create named-in , does> ( i*x -- r ) @ args-dropped op-refused ;
+:noname ( -- ) #ops 0 do i op-word loop ; execute
+: op-noted? ( op -- flag ) io-state io-refused @ swap mask-bit? ;
 lf-rt set-current
-0 ' stub-one stubs texts-find drop
+: io-refused-clear ( -- ) 0 io-state io-refused ! ;
+: io-refused-each ( xt -- )
+  #ops 0 do i op-noted? if i 2 op-text 2 pick execute then loop drop ;
 
 rt-close
 base !

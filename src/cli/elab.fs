@@ -77,6 +77,7 @@ lf-il-private order+
 : elab-stop ( n -- ) stop ;
 : elab-code? ( code -- n true | code false )   \ a status that elab-stop threw
   run-throw-base over - dup 1 8 within if nip true else drop false then ;
+: missing-word? ( code -- flag ) rt-missing-throw = ;
 : uncompiled? ( code -- flag )   \ the THROW of Lean code that has no words
   dup ir-refused-throw = swap [rt] rt-no-interpreter = or ;
 \ The value (borrowed) of a compiled constant, which a word of the bridge's imports is
@@ -121,6 +122,9 @@ begin-structure /el
   field: el-unlisted        \ of one slot: its axioms outside the allowlist
   field: el-elaborating     \ true from Lean's front end to the report's first line
   field: el-listed          \ names printed so far in a list
+  field: el-operations      \ operations of the runtime's refused
+  field: el-why             \ why the run stopped early, a String, or 0
+  field: el-ended           \ true: the summary was given
   /slab +field el-marks     \ per slot: true once reached
   /slab +field el-todo      \ slots reached, their dependencies not yet
 end-structure
@@ -131,8 +135,9 @@ end-structure
 : .begin ( -- )
   el el-elaborating @ json? 0= and if cr ." ---- LeanForth's report ----" cr then
   false el el-elaborating ! ;
-: .error ( -- ) .begin ." error: " ;
-: fail ( c-addr u n -- ) >r .error type cr r> elab-stop ;
+\ The run stops early, with the status n, for a reason that the report gives (.stop).
+: why! ( s -- ) el el-why held-go el el-why ! ;
+: fail ( c-addr u n -- ) >r msg-new why! r> elab-stop ;
 
 \ ---- The command line.
 : usage ( -- )
@@ -176,7 +181,7 @@ texts-end constant seed-files
 \ ---- The file, elaborated.
 : file-name ( -- s ) el el-file 2@ msg-new ;
 : io-failed ( r code -- )
-  .error swap 0 ctor-get counted io-error-text string-text type cr elab-stop ;
+  swap 0 ctor-get counted io-error-text why! elab-stop ;
 : io-value ( r code -- x )
   over io-result-is-ok if drop io-result-take-value else io-failed then ;
 : file-text ( -- s )
@@ -235,7 +240,7 @@ texts-end constant seed-files
 : elaborated ( -- )
   file-text dup module-header? dup el el-module ! exported-pass ?main-name
   io-mk-world initializers-on drop search-path  true el el-elaborating !
-  front-end exit-fault io-value finalize-task-manager final! ;
+  io-refused-clear  front-end exit-fault io-value finalize-task-manager final! ;
 \ How many constants a check had: kept, as the second check closes the first's session.
 : library# ( xt -- n )   \ xt ( d -- flag ): the imported constants' slots it is true of
   {: xt :} 0 lf-input-count 0 ?do
@@ -351,9 +356,11 @@ texts-end constant seed-files
   r refusal-text @ string-text a u r refusal-name @ shown .refused ;
 : refused-one ( refusal -- )
   1 el el-refused +!  dup refusal-code @ dup cli-code! verdict-text refused-line ;
-\ An attempt that Lean's kernel refuses too, Lean reporting no error: noted, no more.
+\ An attempt that Lean's kernel refuses too, Lean reporting no error (or not known to,
+\ when the run stopped early): noted, no more.
+: lean-errors? ( -- flag ) el el-env @ el el-why @ or 0= ;
 : noted? ( refusal -- flag )
-  dup refusal-lean? swap refusal-name @ example? 0= and el el-env @ 0<> and ;
+  dup refusal-lean? swap refusal-name @ example? 0= and lean-errors? 0= and ;
 : noted-one ( refusal -- )
   1 el el-noted +!  s" wrong as written" refused-line ;
 \ Lean's code repeats an add that was refused: said once (but for the examples, which all
@@ -369,6 +376,19 @@ texts-end constant seed-files
 : refused-all ( -- )
   refusals 0 ?do i repeated? 0= if
     i refusal@ dup noted? if noted-one else refused-one then then loop ;
+\ An operation that the runtime does not have (rt/io.fs): the code that asked for it got
+\ an error Lean does not give, and went on from there.
+: operation-text ( -- c-addr u )
+  s" LeanForth refused it to the file's code, whose run may differ from Lean's" ;
+: j-operation ( c-addr u -- )
+  j-open s" operation" j-text  s" not supported yet by LeanForth" s" verdict" j-text
+  operation-text s" reason" j-text j-close ;
+: t-operation ( c-addr u -- )
+  type ." : not supported yet by LeanForth: " operation-text type cr ;
+: operation-refused ( c-addr u -- )
+  1 el el-operations +!  exit-undecided cli-code!
+  ['] j-operation ['] t-operation reported ;
+: all-refused ( -- ) refused-all ['] operation-refused io-refused-each ;
 
 \ ---- The end audit: every constant of the final environment that is not an imported one
 \ is an object the session inserted. Lean's constants are an SMap: map1 of the imports,
@@ -463,10 +483,11 @@ texts-end constant cmp-texts
   el el-shown @ s" accepted" j-n  el el-made @ s" acceptedAuxiliary" j-n
   cli-not-proved @ s" notProved" j-n  el el-relaxed @ s" relaxed" j-n
   el el-refused @ s" refused" j-n  el el-noted @ s" wrongAttempts" j-n ;
+: j-report ( -- )
+  j-open s" leanforth-elab-report" s" format" j-text s" 0.1" s" version" j-text ;
 : j-summary ( flag -- )   \ flag: Lean reported errors
-  j-open s" leanforth-elab-report" s" format" j-text s" 0.1" s" version" j-text
-  s" leanErrors" jw jw-key dup jw jw-bool  j-totals 0= if j-counts then
-  cli-worst @ s" status" j-n j-close ;
+  j-report s" leanErrors" jw jw-key dup jw jw-bool  j-totals 0= if j-counts then
+  cli-worst @ s" status" j-n j-close  true el el-ended ! ;
 : t-accepted# ( -- )
   ." accepted: " el el-shown @ .decimal ."  declarations"
   cli-not-proved @ ?dup if ." , " .decimal ."  of them NOT PROVED" then ;
@@ -482,7 +503,7 @@ texts-end constant cmp-texts
   el el-module @ if
     ." , " recheck-hidden# .decimal ."  of them hidden from this file" then
   ." ; the other " unreached .decimal ."  were not reached and not checked" cr ;
-: t-summary ( -- ) t-declared t-counts cli-not-proved-noted ;
+: t-summary ( -- ) t-declared t-counts cli-not-proved-noted  true el el-ended ! ;
 : j-ended ( -- ) false j-summary ;
 : summary ( -- ) ['] j-ended ['] t-summary reported ;
 \ Lean reported errors: nothing is accepted.
@@ -490,10 +511,10 @@ texts-end constant cmp-texts
   ." not accepted: Lean reported errors (above); no declaration counts as accepted" cr
   cli-worst @ exit-undecided = if
     ." LeanForth does not support part of this file yet; that can be what caused them" cr
-  then ;
+  then  true el el-ended ! ;
 : j-errors ( -- ) true j-summary ;
 : errors ( -- )
-  el el-refused @ 0= if exit-rejected cli-code! then
+  el el-refused @ el el-operations @ or 0= if exit-rejected cli-code! then
   ?no-comparison  ['] j-errors ['] t-errors reported ;
 : ?broken ( -- )
   ks-broken? if
@@ -502,7 +523,7 @@ texts-end constant cmp-texts
 : accepted-all ( -- )
   kss-open? if lf-env-view drop then  ['] final-one ks-each audit-all ?compared summary ;
 : report ( -- )
-  .begin refused-all ?broken  el el-env @ if accepted-all else errors then ;
+  .begin all-refused ?broken  el el-env @ if accepted-all else errors then ;
 
 \ ---- The command.
 \ --times: a line for each part, whatever became of the file, after all else.
@@ -543,10 +564,8 @@ texts-end constant times-texts
   #times-parts 0 do i line? if i t-line then loop ."   in all: " total .pair cr ;
 : ?times ( -- ) times? 0= if exit then  times-lap ['] j-times ['] t-times reported ;
 
-\ A file that ends the process itself says nothing about its declarations.
-: ended ( u8 -- )
-  drop s" the file ended the process itself; nothing of it is reported"
-  exit-undecided fail ;
+\ A file that ends the process itself: what it did after is Lean's to say.
+: ended ( u8 -- ) drop s" the file ended the process itself" exit-undecided fail ;
 \ (The constants are counted for --times also when the elaboration stopped.)
 : first-check ( -- )
   [: ['] elaborated part-lean during ;] catch  0 checked!  throw ;
@@ -557,28 +576,58 @@ texts-end constant times-texts
 : elab-cli ( -- )
   s" LEANFORTH_SEEDS" getenv el el-seeds 2! cli-start command-line
   ?olean ['] seeds-loaded part-seeds during elab-file ;
-\ A THROW that is no status: Lean code of the file or of an import that LeanForth cannot
-\ compile, a wait that one thread cannot end, an exception of Lean's that nothing caught,
-\ or a fault.
-: interprets ( -- n )
-  .error ." not supported yet by LeanForth: the file runs Lean code that LeanForth cannot"
-  ."  compile; nothing of it is reported" cr
+\ ---- A run that stops early: why, and the status.
+\ A THROW that is no status: a runtime word not written yet, Lean code of the file or of
+\ an import that LeanForth cannot compile, a wait that one thread cannot end, an exception
+\ of Lean's that nothing caught, or a fault.
+: undecided ( s -- n )
+  s" not supported yet by LeanForth: " msg-new over string-text msg+ why! dec
   exit-undecided ;
+: word-missing ( -- n )
+  s" the file runs Lean code that needs the runtime word '" msg-new
+  rt-last-missing msg+ s" ', which is not written yet" msg+ undecided ;
 : deadlocked? ( code -- flag ) [rt] rt-deadlock = ;
 : deadlock ( -- n )
-  .error ." not supported yet by LeanForth: a task waits for what only a task"
-  ."  waiting below it can finish (a deadlock on LeanForth's one thread, where Lean"
-  ."  uses several); nothing of the file is reported" cr
-  exit-undecided ;
+  s" a task waits for what only a task waiting below it can finish (a deadlock" msg-new
+  s"  on LeanForth's one thread, where Lean uses several)" msg+ undecided ;
+: uncompiled ( -- n )
+  s" the file runs Lean code that LeanForth cannot compile" msg-new undecided ;
 : uncaught ( code -- n )
-  .error ." uncaught exception: " caught-text string-text type
-  ." ; nothing of the file is reported" cr exit-fault ;
-: faulted ( -- n )
-  .error ." internal fault; nothing of the file is reported" cr exit-fault ;
-: stopped ( code -- n )
-  elab-code? if exit then dup uncompiled? if drop interprets exit then
+  s" uncaught exception: " msg-new swap caught-text string-text msg+
+  s" ; nothing of the file is reported" msg+ why! exit-fault ;
+: fault ( -- n )
+  s" internal fault; nothing of the file is reported" msg-new why! exit-fault ;
+: status-of-throw ( code -- n )
+  elab-code? if exit then  dup missing-word? if drop word-missing exit then
+  dup uncompiled? if drop uncompiled exit then
   dup deadlocked? if drop deadlock exit then
-  dup rt-exception = if uncaught else drop faulted then ;
+  dup rt-exception = if uncaught else drop fault then ;
+\ What the kernel had accepted until then. A file with a `module` header has only its
+\ first check then, which gives no verdict. (No slot of a stopped session is read.)
+: partial? ( n -- flag )
+  exit-undecided = kss-open? and ks-broken? 0= and el el-module @ 0= and ;
+: j-stopped ( partial? -- )
+  j-report el el-why @ ?dup if string-text else s" the seeds could not be loaded" then
+  s" stopped" j-text  j-totals
+  if ['] any-slot library# s" importedChecked" j-n then
+  cli-worst @ s" status" j-n j-close ;
+: t-stopped ( partial? -- )
+  0= if exit then
+  ." stopped early: this is what was checked until then, not the whole file" cr t-declared
+  ." imported constants: " ['] any-slot library# .decimal
+  ."  reached and checked in this run" cr ;
+: .why ( -- )
+  .begin json? if exit then
+  el el-why @ ?dup if ." error: " string-text type cr then ;
+: stop-uncompared ( -- ) compare? if s" the run stopped early" uncompared then ;
+: .stop ( n -- )
+  dup cli-code!  .why  dup exit-undecided = if all-refused stop-uncompared then
+  partial? dup if lf-env-view drop ['] held-one ks-each then
+  ['] j-stopped ['] t-stopped reported ;
+\ (A fault in that report is said, and is the status.)
+: stopped ( code -- n )
+  status-of-throw el el-ended @ if exit then
+  ['] .stop catch if drop fault .stop then  cli-worst @ ;
 lf-bridge set-current
 : elab-run ( -- n ) ['] elab-cli catch ?dup if stopped else 0 then ?times 100 + ;
 bridge-close

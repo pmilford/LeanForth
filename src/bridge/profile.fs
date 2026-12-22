@@ -29,10 +29,9 @@ lf-bridge-private set-current
 : unsupported ( -- )
   s" profileit: the profiler's report is not written yet" internal-panic ;
 : import? ( category -- flag ) string-text s" import" compare 0= ;
-: run-fn ( fn -- r ) 0 box swap apply-1 ;
 lf-rt set-current
 : profileit ( category opts fn decl -- r )
   dec swap profiler? if unsupported then
-  swap import? if ['] run-fn part-imports during else run-fn then ;
+  swap import? if ['] apply-unit part-imports during else apply-unit then ;
 bridge-close
 base !

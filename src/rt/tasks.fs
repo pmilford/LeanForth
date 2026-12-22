@@ -144,7 +144,7 @@ defer run-task ( t -- )
 \ the task that was current is current again after it, also after a THROW out of the
 \ closure (lib/bounds.fs's finally; review tr-p3b L5).
 : as-current ( t was -- v ) drop dup current-task ! 0 heartbeats!
-  imp imp-closure cell-take 0 box swap apply-1 ;
+  imp imp-closure cell-take apply-unit ;
 : current-again ( was -- ) current-task ! ;
 : run-closure ( t -- v ) current-task @ ['] as-current ['] current-again finally ;
 \ The count a task keeps of itself let go once it has run to a value.
@@ -233,7 +233,7 @@ lf-rt-private set-current
 : promised-task ( -- t ) 0 0 false alloc-task ;
 \ lean_task_spawn_core (prio a Nat, boxed): c run at once without a manager, else queued.
 : task-spawn-core ( c prio keep -- t )
-  manager? 0= if 2drop 0 box swap apply-1 task-pure exit then
+  manager? 0= if 2drop apply-unit task-pure exit then
   >r prio-level r> alloc-task dup enqueue ;
 \ The closures of Lean's task_map_fn, task_bind_fn1 and task_bind_fn2 (on box 0).
 : task-map-fn ( f t w -- v ) drop value-own swap apply-1 ;

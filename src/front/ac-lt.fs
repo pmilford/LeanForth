@@ -148,7 +148,7 @@ defer al-lt ( a b -- flag )
   over lf-closed! 0= if 2drop 0 exit then
   2dup al-masks memo@ if nip nip else al-kept then ;
 : al-spine-mask ( a -- a mask n ) dup lf-meta-head-args 2dup 2>r al-instances 2r> nip ;
-: al-skip? ( mask i -- flag ) rshift 1 and 0<> ;
+: al-skip? ( mask i -- flag ) mask-bit? ;
 : al-masked ( a b -- a b mask n ) swap al-spine-mask 2>r swap 2r> ;
 
 \ ---- ltApp: heads, the number of arguments, then each argument pair.

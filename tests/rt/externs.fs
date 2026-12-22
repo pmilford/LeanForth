@@ -68,6 +68,13 @@ T{ s" ab" mk-string s" c" mk-string string-propagate-mark marked? -> false }T
 T{ 1 2 bytes2 dup sarray-dec-eq -> 1 }T
 T{ 1 2 bytes2 1 2 bytes2 sarray-dec-eq  1 2 bytes2 1 3 bytes2 sarray-dec-eq -> 1 0 }T
 T{ 1 2 bytes2 0 box mk-empty-byte-array 1 byte-array-push sarray-dec-eq -> 0 }T
+\ byteslice-beq: the bytes from the start to the stop, whatever is around them.
+: slice ( a start stop -- slice )
+  box swap box rot 0 3 0 alloc-ctor >r r@ 0 rot ctor-set r@ 1 rot ctor-set r@ 2 rot ctor-set r> ;
+T{ 1 2 bytes2 1 2 slice 2 9 bytes2 0 1 slice byteslice-beq
+   1 2 bytes2 0 1 slice 2 1 bytes2 0 1 slice byteslice-beq -> 1 0 }T
+T{ 1 2 bytes2 0 2 slice 1 2 bytes2 0 1 slice byteslice-beq
+   1 2 bytes2 1 1 slice 3 4 bytes2 2 2 slice byteslice-beq -> 0 1 }T
 \ expr-data: the UInt64 after the object fields (an Expr.app of two fields here).
 : expr2 ( -- e ) 5 2 8 alloc-ctor dup 0 leaf ctor-set dup 1 leaf ctor-set
   dup 16 123456789012345 ctor-set-uint64 ;

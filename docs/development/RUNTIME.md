@@ -59,7 +59,7 @@ shadowed and 223 exports are bound:
 | `float.fs` | `Float` and `Float32` as bit patterns: arithmetic, comparisons, saturating conversions | lean.h 3076-3416 |
 | `array.fs` | `Array`, `ByteArray` and `FloatArray` with the in-place rule; `Array.mk` and `toList`, `copySlice`, `ByteArray.hash`, `nat-to-size-t` | lean.h 1030-1400, object.cpp 500-510, 2600-2760 |
 | `string.fs` | `String` (UTF-8, length in code points, byte positions), `Substring`'s slices, decimal text, string literals as persistent objects, `Name`'s hash | lean.h 1398-1510, 3238-3252; object.cpp 2031-2598, 2820-2853 |
-| `io.fs` | thunks, `ST`/`IO` references, panics on a `String`, IO results and `IO.Error`, handles on files, time, random bytes, the environment, exit; stubs for processes, directories and the network | lean.h 1510-1585, 3160-3235; object.cpp; io.cpp |
+| `io.fs` | thunks, `ST`/`IO` references, panics on a `String`, IO results and `IO.Error`, handles on files, time, random bytes, the environment, exit; `dbgTrace`, `dbgTraceIfShared`, `dbgSleep`; the refusals of processes and directories | lean.h 1510-1585, 3160-3235; object.cpp; io.cpp |
 | `math.fs` | `Nat.powMod`, `Float.toString`, `frExp`, `scaleB`, the C math functions (`sin` .. `pow`, `sinf` ..) | lean.h 1807, 3076-3085; object.cpp 1629, 1922-2010 |
 | `ir.fs` | the IR forms' own words beyond the groups: `del-object` (`del`), `internal-panic-unreachable` (`unreachable`) | lean.h `lean_del_object`, EmitC.lean |
 | `externs.fs` | externs that Init, Std and Lean call and the groups lack (slice S1): the borrowed array reads, `ByteArray.beq`, the linear marks of arrays, scalar arrays and strings (`markLinear`, `propagateMark`; copies do not panic on a marked object, as Lean's profiling aid does), `mixHash`, `Int64.toInt`, strict `or`/`and`, pointer and object tests, `Expr.data`, `IO.initializing` and its end, the build's facts (version, platform, githash, the manual's root, lean.h's object limits); values against pinned Lean in `tests/rt/externs-values.txt` (`tests/rt/externs_values.py`) | lean.h 348-3497, io.cpp 76-84 and 1612-1634, platform.cpp, version.h |
@@ -223,8 +223,10 @@ compiled callers.
   process id plus 1 in every task: one id for all tasks and not main's, as a Lean with one
   pool worker gives (Lean's is the calling thread's, an OS number; under `lean --run` main
   is not the process's thread either; the elaborator keeps it only for its trace).
-  `IO.Process.getPID` (`io-process-get-pid`) is the process id. Processes, directories, symbolic links and the network give
-  `unsupportedOperation`.
+  `IO.Process.getPID` (`io-process-get-pid`) is the process id. Processes, directories and symbolic links give
+  `unsupportedOperation`; each one refused is noted by its Lean name (`io-refused-each`, `io-refused-clear`, `io.fs`'s table
+  `missing-ops`), since Lean code can catch the error: `elab` reports it and gives 2 ([ELAB.md](../user/ELAB.md#what-a-files-code-can-do)). The
+  network has no words.
 - `ShareCommon.shareCommon'` (`sharecommon-quick`) gives its argument itself, as its Lean
   definition (`a := a`) says; Lean's C++ also makes equal sub-objects one object, which
   only pointer equality (`ptrEq`, `ptrAddrUnsafe`) and the memory used can see (part P3c:
@@ -316,8 +318,8 @@ resolved by the one thread or never, and `tasks.fs` runs every task on it). The 
 at part P3a): LLVM's 82, libuv's 77, the elaborator's C++ (`mk-cases-on`, ...; slice 4a wrote
 `add-decl`, `elab-add-decl`, their without-checking twins, `kernel-check`, `kernel-whnf` and
 `kernel-is-def-eq`, [BRIDGE.md](BRIDGE.md) "Adding declarations"), `dynlib`, the profiler's
-totals, `ShareCommon`, `dbg-trace` and the setters of
-`internalSetMaxHeartbeat` and the like. Of the module files (slice 5a, [MODULE_FILES.md](MODULE_FILES.md)):
+totals, `ShareCommon`, `timeit` and `allocprof`, `dbgStackTrace` and the setters of
+`internalSetMaxHeartbeat` and the like (186 on 2026-12-22; [ELAB.md](../user/ELAB.md#what-a-files-code-can-do) has those a file's code can name). Of the module files (slice 5a, [MODULE_FILES.md](MODULE_FILES.md)):
 the writer (`compacted-region-save`, `saveModuleData`), reading by `mmap` at the saved base
 address (every file is read and relocated), and version 3 files (closures as
 code). In place of Lean's IR interpreter, `src/il/program.fs` compiles (slice M1); one known
