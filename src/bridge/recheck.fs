@@ -370,7 +370,8 @@ lf-bridge-private set-current
 : check-now ( -- )
   now unit-twin @ twin-other = if twin-text outcome-unsupported refuse-now exit then
   now-needs cl-ok? 0= if needs-text cl-outcome refuse-now cl-again exit then
-  reach-now  now stands? if now-name mp-find drop mark-over then  verdict-now ;
+  reach-now  now stands? if now-name mp-find drop mark-over then
+  ['] verdict-now during-own ;
 : units-checked ( -- )
   units# 0 ?do ks-broken? ?leave i unit@ unit-wanted @ if i now! check-now then loop ;
 

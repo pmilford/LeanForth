@@ -656,7 +656,7 @@ texts-end constant exc-reasons
   dup deep? 0= if throw then drop closure-stopped
   exit-limit kd kd-code ! kexc-deep failed ;
 : guarded ( kenv decl fuel cancel lean-checks? -- r flag )
-  kd kd-lean-checks !  ['] kadd catch ?dup if nip nip nip nip thrown then
+  kd kd-lean-checks !  [: ['] kadd during-own ;] catch ?dup if nip nip nip nip thrown then
   dup 0= if swap kept-refusal swap then ;
 : as-except ( r flag -- except ) if except-ok else except-error then ;
 \ The add on an Environment, by its kernel environment.

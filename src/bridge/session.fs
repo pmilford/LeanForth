@@ -81,6 +81,7 @@ require ../lib/slab.fs
 require ../kernel/env-session.fs
 require ../kernel/check-declaration.fs
 require ./closure.fs
+require ./times.fs
 
 bridge-open
 import: environment-find Lean.Kernel.Environment.find?
@@ -266,8 +267,8 @@ lf-bridge set-current
 \ (A constant of the base that find refused is no refusal of the declaration's.)
 : ks-enter ( kenv -- outcome )
   kss-open? if ks ks-kenv ! ks-broken? 0= flag>outcome exit then
-  opened dup ok? 0= if ks-close exit then cl-again ;
-: ks-need ( e -- ) cl-deps ;
+  ['] opened during-imported dup ok? 0= if ks-close exit then cl-again ;
+: ks-need ( e -- ) ['] cl-deps during-imported ;
 
 \ ---- A user's declaration.
 lf-bridge-private set-current

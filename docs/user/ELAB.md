@@ -48,9 +48,13 @@ start a line of its own. A tool should read `--json`, which has no such line.
   ([SEED.md](../development/SEED.md)); without it, the environment variable `LEANFORTH_SEEDS`.
 - `--lean-path DIR`: where imports are found; `A:B` or the option again gives several folders, searched in
   that order, before `LEAN_PATH`. There is no default.
-- `-D NAME=VALUE` (or `-DNAME=VALUE`): sets a Lean option, as `lean` has it; several may be given. A name Lean does
-  not know, or a wrong value, ends with status 4 and Lean's message.
+- `-D NAME=VALUE` (or `-DNAME=VALUE`): sets a Lean option, as `lean` has it; several may be given. Lean's own code
+  reads them, so its rules hold: a wrong value (`-DautoImplicit=3`) ends with status 4 and Lean's message; a name that
+  neither Lean nor an import of the file knows is an error of Lean's in the file (status 1), unless it is
+  written `-Dweak.NAME=VALUE`, which then does nothing. `maxMemory` and `timeout`, limits of the program `lean`, have no effect.
 - `--strict-axioms`: as for `check`, status 6 instead of Lean's 0 when something accepted is NOT PROVED.
+- `--times`: at the end, where the [time](#where-the-time-goes) went.
+- `--compare FILE.olean`: whether the file's constants [are those Lean made of it](#the-same-constants-as-leans).
 - `--json`: Lean's messages as `lean --json` prints them, then one JSON object a declaration and a
   last one with the counts and the status
   ([schema](../../schemas/elab-report-0.1.schema.json)).
@@ -98,11 +102,53 @@ The last line then says how many of the imported constants checked are hidden fr
   check an imported constant could not be checked without a definition it hides. A limit of LeanForth's, status 2;
   it says nothing against the import.
 
+### Where the time goes
+
+`--times` prints, after all else and whatever became of the file, the processor and the wall seconds of each part:
+
+```
+times, processor and wall:
+  the seeds: 7.6 s, 10.1 s
+  the imports: 2.8 s, 3.5 s
+  Lean's code: 1.3 s, 1.7 s
+  imported constants checked: 7.6 s, 9.6 s (1434 constants)
+  the file's own checked: 0.2 s, 0.5 s (3 constants)
+  the rest: 0.0 s, 0.0 s
+  in all: 19.5 s, 25.3 s
+```
+
+Each moment belongs to one part. "Imported constants checked" holds finding them, writing them for the kernel and the
+kernel's check; "the file's own" the same for the file's declarations, without the imported constants they ask for;
+"Lean's code" is the rest of the elaboration. A file with a `module` header has two more lines, for the second check, which
+includes reading modules that Lean left out. "The rest" is the report and the comparison. The clock starts once
+LeanForth's own source is loaded (about 2 s). No verdict depends on a clock. With `--json` it is one object, `times`, after the summary, in
+milliseconds.
+
+### The same constants as Lean's
+
+`--compare FILE.olean` compares the constants the file made with those Lean stored for this module: for
+`Mathlib/Order/Basic.lean` that is `.lake/build/lib/lean/Mathlib/Order/Basic.olean`; for a file of your own, what
+`lean -o double.olean double.lean` writes. A module with a `module` header has a private part beside it
+(`.olean.private`), which is found and used. The option takes the file and not a folder, since it then works for any file
+and cannot take another module's by mistake.
+
+```
+compared with double.olean: the file's constants are all Lean's
+  equal: 3; same statement, other proof: 0; different: 0; only here: 0; only in Lean's: 0
+```
+
+Two constants of one name are equal when kind, universe parameters, type and value are (names of bound variables, which mean
+nothing, are not compared; nor are reducibility hints). The first five names are given of each group but the equal.
+`unsafe` and `partial` constants, which prove nothing, have a line of their own. When anything is not equal, the
+status is 7, unless something else gives another. The comparison comes after the verdicts and changes none; it does not say that a
+constant is right. It covers constants only, not simp sets, instances or other attributes that a later file reads.
+Give the options the module was built with. A file for which Lean reports errors is not compared.
+
 ## Exit status
 
 0 is given exactly when all of these hold:
 
-1. Lean reports no error, elaborating in one task (`lean -DElab.async=false`; see below for the difference);
+1. Lean reports no error;
 2. LeanForth's kernel accepted, in this run, every constant of the file in the final environment, and every
    `example`; or the constant is `unsafe` or `partial` and passed Lean's relaxed check (the report says
    `relaxed`, and the summary counts these apart: they prove nothing);
@@ -110,20 +156,15 @@ The last line then says how many of the imported constants checked are hidden fr
    `Quot.sound`, nor on `sorry` (without the option each such line says NOT PROVED, the summary counts them, and the
    status stays Lean's 0, as for `check`);
 4. nothing was refused for a reason of LeanForth's own: not supported yet, a limit reached, a false import, or a
-   wrong declaration for which Lean asked no check. After such a refusal the run may no longer be Lean's.
+   wrong declaration for which Lean asked no check. After such a refusal the run may no longer be Lean's;
+5. with `--compare` only: the constants are all Lean's.
 
-LeanForth elaborates in one task, as `lean -DElab.async=false` does, and that is not quite Lean's default. Some
-declarations the elaborator makes get other names (the axiom of `native_decide` above ends in `ax_1_1` by default; in
-24 of Mathlib's files, 1,289 of 1,672 constants have the names in Lean's module files, where the default gives all),
-and a file can fail that passes by default: pinned Lean itself refuses `Mathlib/Algebra/Polynomial/Identities.lean`
-with that option. Compare with `lean -DElab.async=false`.
-
-**The status can differ too, when a file's own code catches a refusal of the kernel**, as in
-`#eval try addDecl d catch _ => pure ()` with a wrong `d`. Such a file ends with 0 here and with `lean -DElab.async=false`,
-and with 1 with plain `lean`: there the check runs in a task of its own, which logs the error although the code
-catches it. No false claim follows:
-the report names the refusal (`d: wrong as written: ...`), and since Lean then puts the statement in as an axiom, it says
-`d: accepted; NOT PROVED: depends on d`; `--strict-axioms` turns that into status 6.
+LeanForth elaborates with `Elab.async` on, as Lean does by default: a theorem's proof and its check are a task of their own.
+So an error of the kernel in a task counts even when the file's own code catches the exception
+(`#eval try addDecl d catch _ => pure ()` with a wrong `d`): status 1, as with `lean`. LeanForth runs the tasks on one
+thread, one inside the other. A task that waits for what only a task waiting below it can finish, which Lean's several
+threads allow, ends the run with status 2 and `a task waits for what only a task waiting below it can finish`.
+`set_option Elab.async false in` works, and so does `-DElab.async=false`.
 
 LeanForth ignores the option `debug.skipKernelTC` and always checks. Lean sets it itself for the lemmas that
 `simp [d]`, `rw [d]` and `split` make about a definition; a file that sets it has a wrong theorem refused here,
@@ -145,6 +186,7 @@ itself drops (`#guard_msgs (drop error) in`), never reaches the kernel and leave
 | 4 | a malformed command line, no seeds, a file that cannot be read, or a malformed import reached by a declaration (theorems that rest on each other, an inductive type without all its constructors, a name that is not its constant's, a safe constant that uses an `unsafe` or `partial` one) |
 | 5 | an internal fault |
 | 6 | with `--strict-axioms`: accepted, but something is NOT PROVED |
+| 7 | with `--compare`: accepted, but the constants are not all those of Lean's module file |
 
 The most severe wins, as for [`check`](COMMAND_LINE.md#exit-status), and each has a line that names its cause.
 
@@ -192,9 +234,20 @@ the wall time. Every declaration of these nine files is accepted, and none is NO
 | `Order/Nat.lean` | 5 | 225 | 60 s, 17 s | 1.9 GB |
 | `Data/Bool/Set.lean` | 3 + 3 | 281 | 67 s, 19 s | 2.0 GB |
 
-A large one too: all 287 declarations of `Mathlib/Order/Basic.lean`, and 142 helpers, are accepted, over 8,092 imported
-constants, 1,539 of them hidden from the file; 405 s, 261 s of CPU (44 s for the first check with Lean's code, 217 s
-for the second), 2.1 GB. Pinned Lean takes 5.4 s for the file; it does not check the imports.
+Two larger ones, with `--times` and `--compare`, on 2026-12-22 (load about 24), with all of Mathlib's options. All constants are
+Lean's: 437 of 437 (`Mathlib/Order/Basic.lean`), and 25 of 25 and both unsafe ones (`Mathlib/Algebra/Polynomial/Identities.lean`).
+
+| CPU seconds | `Order/Basic` | `Polynomial/Identities` |
+|---|---|---|
+| declarations, and helpers the elaborator made | 287 + 150 | 7 + 18 |
+| the seeds; the imports | 7.7; 7.5 | 7.3; 16.5 |
+| Lean's code | 22.2 | 8.7 |
+| first check: imported constants; the file's own | 5.4 (2,318); 4.6 | 3.3 (1,301); 1.7 |
+| second check: imported constants; the file's own | 206.8 (8,092); 4.9 | 49.9 (5,773); 2.1 |
+| in all; wall | 259.5; 379.1 | 89.6; 129.5 |
+
+`Order/Basic` also reports four `wrong as written` attempts: `@[to_dual]` first tries a translation that the kernel
+may refuse, and then makes another.
 
 Most of the time is loading: a file with no theorem at all takes 22 to 27 s. Only the imported constants a
 declaration rests on are checked (396 to 7,148 of about 145,000 to 250,000 here).

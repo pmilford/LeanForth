@@ -2,7 +2,8 @@
 \ once, then each file elaborated in a process of its own, as one run of the command would.
 \ Each line of standard input is a file's path, "json " and a path (--json), "strict " and a
 \ path (--strict-axioms), or "names " and
-\ a path (then the names of the imported constants checked, a line each); the reply is all the
+\ a path (then the names of the imported constants checked, a line each), each after any
+\ number of "-DNAME=VALUE "; the reply is all the
 \ run prints, on standard output, and its exit status, that of an orphan the caller (a child
 \ subreaper) reaps: the child between forks once more and ends at once.
 require unix/libc.fs
@@ -20,8 +21,11 @@ create line 4096 chars allot
   2dup s" names " string-prefix? dup if >r 6 /string r> then ;
 : strict-line ( c-addr u -- c-addr' u' )
   2dup s" strict " string-prefix? if 7 /string true cli-strict-axioms! then ;
+: defines ( c-addr u -- c-addr' u' )
+  begin 2dup s" -D" string-prefix? while
+    2dup bl byte-index >r over r@ define-arg r> 1+ /string repeat ;
 : elab-one ( c-addr u -- )
-  cli-start json-line strict-line names-line >r el el-file 2! ['] elab-file catch ?dup if stopped else 0 then 100 +
+  cli-start defines json-line strict-line names-line >r el el-file 2! ['] elab-file catch ?dup if stopped else 0 then 100 +
   r> if .checked then
   stdout flush-file drop (bye) ;
 : elab-forked ( c-addr u -- )

@@ -293,6 +293,18 @@ T{ ends s" t" verdict recheck-why 0<> -> outcome-invalid -1 true }T
 \ ---- Names of examples: by the last part, never the anonymous one or a number.
 T{ 0 box example? s" _example" nm 1 nm# example? s" N" nm s" _example" nm. example?
    -> false false true }T
+\ ---- elab --times: each check's imported constants and own declarations in parts of their
+\ own, the verdicts as without; with the clocks off nothing is charged.
+: charged? ( part -- flag ) times-part nip 0> ;
+: charged ( -- 4 5 6 7 ) 8 4 do i charged? loop ;
+: checked-twice ( -- code ) real-hidT as-hidT s" t" by-hidT adds times-second ends drop s" t" verdict ;
+T{ times? checked-twice charged -> false 0 false false false false }T
+T{ times-on real-hidT as-hidT s" t" by-hidT adds charged -> true true false false }T
+T{ times-on checked-twice charged -> 0 true true true true }T
+\ An import that a declaration needs in a session already open.
+T{ real-hidT as-hidT fine adds  times-on  s" t" by-hidT adds charged -> true true false false }T
+false tm tm-on !  0 tm tm-check !
+
 \ ---- The heap: all that a check holds is let go; and each allocation refused in turn, where
 \ a refusal is never a verdict of the kernel's: accepted, not checked, nothing said, or the
 \ runtime's panic, but not rejected.

@@ -32,6 +32,16 @@ T{ 7 box ' internal-get-option-overrides rs-checked overrides = -> true }T
 : category ( -- s ) s" probe" mk-string ;
 T{ category overrides fn 0 box profileit -> 41 box }T
 T{ category overrides fn 0 box ' profileit rs-checked -> 41 box }T
+\ The category "import" alone is a part of its own for elab --times (bridge/times.fs), when
+\ the clocks are on; the value is the same.
+lf-bridge >order lf-bridge-private >order lf-lib-private >order
+: part-seen ( unit -- part ) drop tm tm-watch sw-part @ box ;
+: part-of ( c-addr u -- part ) mk-string overrides ['] part-seen 1 0 alloc-closure 0 box profileit ;
+T{ s" import" part-of -> 0 box }T
+times-on
+T{ s" import" part-of s" probe" part-of s" imports" part-of -> part-imports box part-rest box part-rest box }T
+T{ tm tm-watch sw-part @ -> part-rest }T
+false tm tm-on ! previous previous previous
 \ category and options borrowed: their counts as before.
 T{ category dup overrides fn 0 box profileit drop rc@ -> 1 }T
 \ review tr-p3a L3: a fresh Options of count 1 (Options.empty is persistent, so its count

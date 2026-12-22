@@ -5,12 +5,14 @@
 \ malformed input (also a malformed command line, or a file that cannot be
 \ opened or created), 5 an internal fault, 6 every declaration accepted,
 \ but some NOT PROVED: they depend on an axiom, only under
-\ --strict-axioms (cli-strict-axioms!). By default a NOT PROVED
+\ --strict-axioms (cli-strict-axioms!), 7 everything accepted, but the file's
+\ constants are not all those of the module file they were compared with
+\ (elab --compare). By default a NOT PROVED
 \ declaration keeps Lean's code, 0 when everything is accepted, and is
 \ only counted and marked (owner, 2026-11-04, "0 like Lean, flag for 6";
 \ docs/project/OWNER_DECISIONS.md). When codes differ, the most severe
-\ wins, in the order 5, 4, 1, 3, 2, 6, 0 (docs/user/COMMAND_LINE.md): any
-\ rejected, undecided, resource or malformed code takes precedence over 6.
+\ wins, in the order 5, 4, 1, 3, 2, 6, 7, 0 (docs/user/COMMAND_LINE.md): any
+\ rejected, undecided, resource or malformed code takes precedence over 6 and 7.
 \ The counts are the declarations by verdict, in the order reports show
 \ them (verdict-order): the seven outcomes (ADR 0008), not-checked (a run
 \ that stopped before them), skipped (unsafe or partial declarations,
@@ -35,10 +37,11 @@ require ../core/axiom-allowlist.fs
 require ../kernel/environment.fs
 
 6 constant exit-not-proved   \ accepted, but some NOT PROVED (--strict-axioms)
-\ Severity, by code 0 to 6: 0 < 6 < 2 < 3 < 1 < 4 < 5; the table must
+7 constant exit-not-leans    \ accepted, but other constants than Lean's (--compare)
+\ Severity, by code 0 to 7: 0 < 7 < 6 < 2 < 3 < 1 < 4 < 5; the table must
 \ end at HERE, otherwise the load stops. The more severe of two codes.
-create cli-severity  0 , 4 , 2 , 3 , 5 , 6 , 1 ,
-here cli-severity - exit-not-proved 1+ cells <>
+create cli-severity  0 , 5 , 3 , 4 , 6 , 7 , 2 , 1 ,
+here cli-severity - exit-not-leans 1+ cells <>
 [if] .( tally.fs: one rank per exit code) cr abort [then]
 : code-severity ( code -- n ) cells cli-severity + @ ;
 : worse-code ( code1 code2 -- code )

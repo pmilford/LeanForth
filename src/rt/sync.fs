@@ -38,7 +38,7 @@ lf-rt-private set-current
 here ' drop , ' drop , constant sync-class   \ ( finalize-xt foreach-xt ): nothing to free
 : sync-new ( state -- o ) sync-class swap alloc-external ;
 : state ( o -- addr ) external-m-data ;
-: deadlock ( -- ) s" deadlock: a lock held by the one thread that runs" internal-panic ;
+: deadlock ( -- ) s" deadlock: a lock held by the one thread that runs" deadlocked ;
 \ The state set to n when it is 0 (true), else left (false).
 : take ( addr n -- flag ) over @ if 2drop false exit then swap ! true ;
 : take! ( addr n -- ) take 0= if deadlock then ;
@@ -62,7 +62,7 @@ synonym io-basesharedmutex-unlock-write io-basemutex-unlock ( m -- box0 )
 synonym io-basesharedmutex-unlock-read io-baserecmutex-unlock ( m -- box0 )
 synonym io-condvar-new io-basemutex-new ( -- c )
 : io-condvar-wait ( c m -- box0 )
-  2drop s" deadlock: Condvar.wait with no other thread to notify it" internal-panic ;
+  2drop s" deadlock: Condvar.wait with no other thread to notify it" deadlocked ;
 : io-condvar-notify-one ( c -- box0 ) drop 0 box ;
 synonym io-condvar-notify-all io-condvar-notify-one ( c -- box0 )
 
@@ -78,7 +78,7 @@ counted{ s" `IO.Promise.new` called before the task manager is running; this" co
 \ never wakes from: an internal panic, unless exit-on-panic ends the run first.
 : dropped ( -- ) s" PANIC: Promise.result!: promise has been dropped" err-type
   s\"  without ever being resolved\n" err-type ?exit-on-panic
-  s" deadlock: a promise's value waited for forever" internal-panic ;
+  s" deadlock: a promise's value waited for forever" deadlocked ;
 lf-rt set-current
 : io-promise-new ( -- p ) manager? 0= if no-manager then
   promised-task tag-promise 0 /promise alloc-small tuck promise-m-result ! ;

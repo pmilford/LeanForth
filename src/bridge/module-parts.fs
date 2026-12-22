@@ -3,9 +3,10 @@
 \ module the data of its private part (a file with a `module` header is stored in three
 \ parts: .olean, .olean.server, .olean.private; one without in one), and an index from a
 \ constant's name to its place there. Untrusted: it says which ConstantInfo the kernel is
-\ given, never that one is right. Its two callers are the module files' writer
-\ (bridge/module-export.fs, a whole library read from files) and the check of a file with
-\ a `module` header (bridge/recheck.fs, over the parts Lean has read already).
+\ given, never that one is right. Its callers are the module files' writer
+\ (bridge/module-export.fs, a whole library read from files), the check of a file with
+\ a `module` header (bridge/recheck.fs, over the parts Lean has read already) and the
+\ comparison with a file's own module (bridge/compare.fs).
 \
 \ Words (lf-bridge):
 \   mp-start ( path met clash -- )  nothing read; the caller's three hooks:
@@ -19,6 +20,10 @@
 \       reads them (Environment.lean 2079-2097);
 \   mp-known ( mod|0 md|0 -- )  a module's data the caller has already (borrowed; they
 \       live as long as the index); 0 for a module without data; its number is the next;
+\   mp-file ( mod s -- md | 0 )  the data of the one module whose main part is the file s
+\       (a new String, consumed), read as mp-read reads it but for its imports, and
+\       not put in the index (bridge/compare.fs); 0 after a refusal; it lives until
+\       mp-free;
 \   mp-rest ( -- )  mp-read of every module that a module known so far imports; the
 \       second time nothing;
 \   mp-index ( -- )  the constants of the modules not indexed yet put in the index;
@@ -31,6 +36,7 @@
 \   same-theorem? ( cinfo1 cinfo2 -- flag )  Lean's subsumesInfo of two theorems: one
 \       type, one list of universe parameters and one "all" list;
 \   same-type? ( val1 val2 -- flag )  its first two parts;
+\   same-expr? ( e1 e2 -- flag )  Lean's == of two expressions that can be walked;
 \   theorems? ( cinfo1 cinfo2 -- flag )  both are theorems;
 \   mp-each ( xt -- )  xt ( md -- ) on each module's data in order while nothing is
 \       refused; mp-first ( xt -- x | 0 )  xt ( md -- x | 0 ): the first x not 0;
@@ -139,9 +145,13 @@ lf-bridge-private set-current
 : parts-data ( mod s -- md | 0 ) {: mod s :}
   mk-empty-array mp mp-deps !  mod s counted data-part
   dup if dup module? if drop mod s private-part then then  mp mp-deps held-go ;
-: module-data ( mod -- md | 0 )
-  dup mp mp-path @ execute ?dup 0= if drop 0 exit then
+: file-data ( mod s -- md | 0 )
   dup there? 0= if no-file exit then tuck parts-data swap dec ;
+: module-data ( mod -- md | 0 )
+  dup mp mp-path @ execute ?dup if file-data else drop 0 then ;
+lf-bridge set-current
+: mp-file ( mod s -- md | 0 ) mp mp-files @ 0= if 0 0 0 mp-start then file-data ;
+lf-bridge-private set-current
 
 \ The modules, depth first: each import before the module (Lean's goRec, then the push).
 : state ( mod -- u ) mp mp-states nmap@ if unbox else 0 then ;
@@ -245,11 +255,13 @@ defer level-sound? ( l -- flag )
   2dup ['] names? 2each and if ['] name-eq lists= else 2drop false then ;
 : thm-all ( val -- list ) kind-thm val-all ;
 lf-bridge set-current
-\ Two Vals of equal universe parameters and equal types, their types walkable.
-: same-type? ( v1 v2 -- flag ) {: v1 v2 :}
-  v1 val-params v2 val-params name-lists=
-  v1 val-type sound? and v2 val-type sound? and
-  if v1 val-type v2 val-type expr-eqv 0<> else false then ;
+\ Two expressions equal, both walkable.
+: same-expr? ( e1 e2 -- flag )
+  2dup sound? swap sound? and if expr-eqv 0<> else 2drop false then ;
+\ Two Vals of equal universe parameters and equal types.
+: same-type? ( v1 v2 -- flag )
+  2dup ['] val-params 2each name-lists= 0= if 2drop false exit then
+  ['] val-type 2each same-expr? ;
 : theorems? ( c1 c2 -- flag ) ['] thm? 2each and ;
 : same-theorem? ( c1 c2 -- flag )
   2dup theorems? 0= if 2drop false exit then ['] cinfo-val 2each

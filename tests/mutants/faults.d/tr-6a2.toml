@@ -5,7 +5,8 @@
 [[fault]]
 id = "tr6a2-lean-errors-exit-0"
 file = "src/cli/elab.fs"
-old = '''  el el-refused @ 0= if exit-rejected cli-code! then ['] j-errors'''
+old = '''  el el-refused @ 0= if exit-rejected cli-code! then
+  ?no-comparison  ['] j-errors'''
 new = '''  ['] j-errors'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "Lean's errors give status 0"
@@ -21,7 +22,7 @@ reason = "a refused declaration does not change the status"
 [[fault]]
 id = "tr6a2-audit-skipped"
 file = "src/cli/elab.fs"
-old = '''  constants 1 ctor-get node-each
+old = '''  ['] audited own-each
 '''
 new = '''  el el-found @ el el-audited !
 '''
@@ -215,7 +216,7 @@ reason = "a file with sorry gives 6 without --strict-axioms, where Lean and chec
 [[fault]]
 id = "tr6a2-strict-unread"
 file = "src/cli/elab.fs"
-old = '''if 2drop true cli-strict-axioms! exit then'''
-new = '''if 2drop exit then'''
+old = '''if 2drop true cli-strict-axioms! true exit then'''
+new = '''if 2drop true exit then'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "--strict-axioms taken and not obeyed: a file with sorry gives 0"

@@ -525,9 +525,9 @@ Options:
 
 ### Lean files (`elab`)
 
-`bin/leanforth elab [-D NAME=VALUE]... [--lean-path DIR]... [--seeds DIR] [--strict-axioms] [--json] FILE.lean` elaborates a Lean file
+`bin/leanforth elab [-D NAME=VALUE]... [--lean-path DIR]... [--seeds DIR] [--strict-axioms] [--json] [--times] [--compare FILE.olean] FILE.lean` elaborates a Lean file
 with Lean's own code and checks its declarations with LeanForth's kernel: [ELAB.md](ELAB.md).
-Recursive definitions and `#eval` are not supported yet (status 2); a file is accepted only when all its
+What is not supported yet ends with status 2; a file is accepted only when all its
 declarations are (status 0). As for `check`, a
 declaration that rests on an axiom or `sorry` is marked NOT PROVED, and gives 6 with `--strict-axioms`.
 
@@ -1976,6 +1976,7 @@ both reads check it.
 | 4 | Malformed input: a broken export, a missing or wrong manifest, a file that cannot be opened or created, or a malformed command line | *invalid* |
 | 5 | An internal fault: a Forth exception (also inside a LeanForth text's run, error 41: never "invalid text"), a check that threw, a failed publication, or Gforth ending in an unexpected way | — |
 | 6 | Only with `--strict-axioms`: every declaration accepted, but some NOT PROVED (they depend on an axiom) | *ok* with an axiom |
+| 7 | Only with `elab --compare`: accepted, but the constants are not all those of Lean's module file | — |
 
 ### Files written are never files read
 

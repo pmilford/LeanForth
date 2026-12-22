@@ -69,8 +69,8 @@ quick = true
 [[fault]]
 id = "p3c-throw-keeps-worker-beats"
 file = "src/rt/tasks.fs"
-old = ''': run-worker ( t -- ) heartbeats@ ['] run-from ['] heartbeats! finally ;'''
-new = ''': run-worker ( t -- ) heartbeats@ >r run-task r> heartbeats! ;'''
+old = ''': on-own-beats ( t -- ) heartbeats@ ['] run-from ['] heartbeats! finally ;'''
+new = ''': on-own-beats ( t -- ) heartbeats@ >r run-task r> heartbeats! ;'''
 test = "$GFORTH tests/rt/tasks.fs"
 reason = "P3c (review tr-p3b L5): a THROW out of a task run by a waiter leaves the task's heartbeat count in place of the waiter's"
 quick = true

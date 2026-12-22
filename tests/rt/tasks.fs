@@ -7,8 +7,8 @@
 \ waits for); map and bind waiting, woken when their task finishes, a sync one run at
 \ once by the thread that finishes it; bind's inner task waited for; waitAny's first
 \ finished task in list order; the task states; cancel and its propagation; the shutdown
-\ draining every queue; heartbeats per worker. Refusals: a wait no work can end (an
-\ internal panic, a deadlock), a queue the heap cannot grow. Resources: a task let go
+\ draining every queue; heartbeats per worker. Refusals: a wait no work can end (a
+\ deadlock), a queue the heap cannot grow. Resources: a task let go
 \ before it runs deleted and freed when its queue reaches it, never run; one that keeps
 \ itself alive (IO.asTask) run and freed. State: two contexts with queues of their own.
 \ Against pinned Lean: tests/il/fixtures/Tasks.lean (tests/il/run-fixtures.py).
@@ -147,8 +147,26 @@ T{ 1 0 spawned ' drop-outer c1 0 box 0 task-bind to ta drain ta dead? 0 queued# 
 T{ promised-task to ta ta dup inc 5 box task-pure list2 dup io-wait-any swap dec -> 5 box }T
 T{ log-clear 1 0 spawned 2 0 spawned list2 dup io-wait-any swap dec drain log@ -> 1 box 1 }T
 T{ log-clear ta dup inc 3 0 spawned list2 dup io-wait-any swap dec log@ -> 3 box 3 }T
-T{ ta dup inc 0 box list-cons ' io-wait-any refused -> rt-internal-panic }T  \ no work: deadlock
+T{ ta dup inc 0 box list-cons ' io-wait-any refused -> rt-deadlock }T  \ no work: deadlock
 T{ 9 box ta task-resolve 8 box ta task-resolve ta task-get-own -> 9 box }T  \ the first kept
+
+\ ---- Standard streams: a task run inside a wait has its own, as Lean's worker threads
+\ (io.cpp: per thread); the waiter's come back, also after a THROW, and what the task got
+\ or set is let go. The hook's stream here is a new object.
+: new-stream ( h -- stream ) drop leaf ;
+lf-rt-hooks >order ' new-stream is stream-of-handle previous
+0 value redirected   0 value met   0 value left-set
+: out-in-task ( w -- x ) drop get-stdout to met 0 box ;
+: set-in-task ( w -- x )
+  drop leaf dup to left-set dup inc get-set-stdout dec 0 box ;
+: throws-in-task ( w -- ) drop get-stderr dec -7 throw ;
+: in-waiter ( xt -- code )   \ the streams set by the waiter, and a task of xt waited for
+  leaf to redirected redirected dup inc get-set-stdout dec
+  c1 0 box task-spawn ['] task-get catch nip ;
+: waiter-out? ( -- flag ) get-stdout dup dec redirected = ;
+T{ ' out-in-task in-waiter drop met redirected = waiter-out? met rc@ -> false true 1 }T
+T{ ' set-in-task in-waiter drop waiter-out? left-set rc@ -> true 1 }T
+T{ ' throws-in-task in-waiter waiter-out? -> -7 true }T
 
 \ ---- IO.getTaskState: 0 waiting, 1 running or a promise's, 2 finished (a step only after
 \ look-patience looks at unfinished tasks with no task run since).
@@ -232,7 +250,7 @@ T{ finalize-task-manager context-main context-use other context-free task-manage
 T{ ' add1 c1 7 false alloc-task 1 heap-refusals ! ' queued+ refused -> rt-internal-panic }T
 T{ 0 heap-refusals ! 7 queued# -> 0 }T
 : wait-self ( w -- v ) drop ta task-get ;
-T{ ' wait-self c1 0 box task-spawn to ta ta ' task-get refused -> rt-internal-panic }T
+T{ ' wait-self c1 0 box task-spawn to ta ta ' task-get refused -> rt-deadlock }T
 \ The THROW out of ta's run left the scheduler as it was (review tr-p3b L5): no task current,
 \ the waiter's heartbeat count back.
 T{ current-task @ -> 0 }T

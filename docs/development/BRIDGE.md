@@ -213,10 +213,6 @@ it gives no terms"`, never a term or a yes.
   this slice (no front end gives such a name).
 - A constant Lean code inserted without a kernel check is checked when a declaration needs it,
   and refused if it is wrong, where Lean accepts it; `elab` reports each one left unchecked.
-- `elab` switches Lean's option `Elab.async` off, so a declaration is checked while the code that
-  adds it waits. A file whose own code catches the kernel's refusal (`#eval try addDecl d catch _ => ...`)
-  then ends with status 0, here and under `lean -DElab.async=false`. Plain `lean` ends with 1: it checks in a
-  task of its own, and the error reaches the log before the exception is caught (case `refusal-caught`).
 
 ### A file with a module header
 
@@ -246,6 +242,13 @@ parts, then in those of the modules Lean left out. Two constants of one name are
 
 `module-parts.fs` reads the parts and holds the index; the writer of `check --olean` uses it too. The session takes
 pass 2's lookup and its rule of visible slots by `ks-over!`, the closure its test of the file's own names by `cl-mine!`.
+
+### Times and the comparison
+
+`times.fs` is `elab --times`: a stopwatch (`lib/stopwatch.fs`) whose parts are entered at five places: the seeds, `profileit` of
+Lean's category `import`, `ks-need` and the opening of a session (imported constants), `guarded` and `verdict-now` (the file's own).
+Nothing reads it but the report. `compare.fs` is `elab --compare`: the final environment's own constants beside those of
+the module file's private part, read by `module-parts.fs`'s `mp-file`, by `same-type?` and `same-expr?`.
 
 ## Building recursors
 
@@ -397,6 +400,8 @@ that Lean builds from projections instead, or none).
     writer gives, each refusal and its exception, the visible set (backtracking, a replaced
     name, a second context), every verdict code's heading, fuel, cancel and stack limits, and
     every allocation refused in turn in the add, the refusal and the writer;
+  - `compare.fs` (`elab --compare`): each way two constants of one name can compare, those only one side has, the unsafe
+    and partial apart, malformed module data;
   - `recheck.fs`: pass 2 on worlds of modules built in the test (`module-double.fs`), each outcome of a declaration
     and why; `tests/elab/elab_modules.py` has the real module files, altered ones among them.
 - **Planted faults:** `tests/mutants/faults.d/bridge.toml` plants 61 faults, one or more in

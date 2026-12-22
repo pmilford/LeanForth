@@ -134,8 +134,8 @@ reason = "the kernel's refusal in pass 2 taken as accepted"
 [[fault]]
 id = "k3-pass2-left-out"
 file = "src/cli/elab.fs"
-old = '''  ['] ended io-exit! elaborated ?rechecked 0 io-exit! report'''
-new = '''  ['] ended io-exit! elaborated 0 io-exit! report'''
+old = '''  ?rechecked  0 io-exit!  report'''
+new = '''  0 io-exit!  report'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "the report reads pass 1's slots"
 
@@ -160,9 +160,8 @@ reason = "a `module` file elaborated under the name _stdin"
 [[fault]]
 id = "k3-define-dropped"
 file = "src/cli/elab.fs"
-old = '''  el el-defines @ ?dup if ['] defined array-each then
-'''
-new = ''''''
+old = '''  el el-defines @ ?dup if ['] defined array-each then ;'''
+new = '''  ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "-D options read and not given to Lean"
 

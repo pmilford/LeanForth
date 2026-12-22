@@ -167,7 +167,7 @@ if [ "${1:-}" = run ] || [ "${1:-}" = elab ]; then
     -e "$lf_entry_word (bye)" "${lf_args[@]}" "$@" </dev/null
   status=$?
   case $status in
-    10[0-6]) exit $((status - 100)) ;;
+    10[0-7]) exit $((status - 100)) ;;
     *)
       lf_start_report "leanforth: internal fault" "$status" ||
         printf 'leanforth: internal fault: Gforth ended with status %s\n' "$status" >&2
