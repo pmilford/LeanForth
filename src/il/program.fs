@@ -112,12 +112,13 @@ end-structure
 : refuse ( info c-addr u -- )
   rot info-name@ s" leanforth: refused: the IR of " err-labelled
   s" leanforth: the reason: " err-labelled ir-refused-throw throw ;
-: refuse-full ( info -- )
+\ The reason of outcome full, the limit of the nesting printed before it.
+: full-reason ( -- c-addr u )
   nest-limit u>decimal s" leanforth: the deepest nesting of a body: " err-labelled
-  s" no room for its IL, or its join points and case arms nest deeper than that" refuse ;
+  s" no room for its IL, or its join points and case arms nest deeper than that" ;
 \ The outcome of a THROW of the reader: malformed, or no room.
 : refuse-read ( info code -- ) seed-caught outcome-full =
-  if refuse-full else s" it is not a well-formed Lean.IR.Decl" refuse then ;
+  if full-reason else s" it is not a well-formed Lean.IR.Decl" then refuse ;
 
 \ ---- compiling a record's Decl
 defer name-record ( env n -- info )
