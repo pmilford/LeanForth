@@ -2299,3 +2299,15 @@ raise it to 1200, and yes to reading mathlib's built files."
 - **Mathlib's built files** (`.olean` and `.ir`, with its packages) are read as they are, from the user's own
   Mathlib download; LeanForth ships none. The kernel still checks every proof. As for Init, this lasts until
   LeanForth builds the library from source (plan 9.4.9e).
+
+## `elab` checks the imported declarations a theorem depends on (2026-12-21)
+
+Asked: "May `elab` check only the imported declarations a theorem depends on, say so in its report, and refuse a
+theorem that rests on a wrong imported proof even where Lean accepts it?" Owner: "yes, elab can only check the
+imported declarations a theorem depends on."
+
+- `bin/leanforth elab FILE.lean` (slice 6a2) checks in LeanForth's kernel each declaration of the file and every
+  imported declaration it reaches, taken from the environment Lean's front end holds. It needs no prepared store.
+- Its report says how many imported declarations were checked and that the others were not.
+- A theorem that rests on a wrong imported proof is refused. Pinned Lean trusts what it imports and accepts it.
+  (The owner's words name the first part; the orchestrator read them as covering the whole question and said so.)
