@@ -462,3 +462,11 @@ old = '''    ?dup if low-bit i cell-bits * + min leave then'''
 new = '''    ?dup if low-bit min leave then'''
 test = "$GFORTH tests/lib/bits.fs"
 reason = "the first difference of two bit sets is given within its cell"
+
+[[fault]]
+id = "session-answer-no-room"
+file = "src/kernel/env-session.fs"
+old = '''  lf-look-outcome outcome-full = if outcome-full else outcome-invalid then ;'''
+new = '''  drop outcome-invalid ;'''
+test = "$GFORTH tests/core/session-sets.fs"
+reason = "a replayed lookup with no room to answer is called a broken rule"

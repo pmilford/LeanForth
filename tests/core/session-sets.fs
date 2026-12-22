@@ -225,6 +225,17 @@ live-blocks @ value blocks-before
 T{ ' opened ctx-of-its-own two-stage stage-free live-blocks @ blocks-before -
    -> outcome-ok 0 }T
 
+\ No session: freeing a set does nothing; a whole read's stage has no base
+\ whose types would bring recursors.
+T{ 1 kss-set-free base-read 0 two-stage base-type? two-stage stage-free
+   -> outcome-ok false }T
+\ A replayed answer against the recorded one: the same, another, and none
+\ for want of room, which is full, never invalid.
+T{ 6 outcome-ok lf-look-answer dup kss-alike
+   6 outcome-ok lf-look-answer 7 outcome-ok lf-look-answer kss-alike
+   -1 outcome-full lf-look-answer 7 outcome-ok lf-look-answer kss-alike
+   -> outcome-ok outcome-invalid outcome-full }T
+
 failures @ 0= [if] .( session-sets: all passed) cr
 [else] .( session-sets: FAILURES) cr 1 (bye) [then]
 bye
