@@ -64,7 +64,12 @@ import: get-mvar-assignment -                          ( mctx mid -- option )
 import: get-delayed-mvar-assignment -                  ( mctx mid -- option )
 import: assign-mvar      -                             ( mctx mid e -- mctx' )
 
+import: expr-mk-fvar     Lean.Expr.fvar._override      ( n -- e )
+import: level-mk-param   Lean.Level.param._override    ( n -- l )
+
 lf-bridge set-current
+\ A borrowed object as one more reference to it.
+: counted ( x -- x ) dup inc ;
 \ ---- kinds
 0 constant k-bvar   1 constant k-fvar   2 constant k-mvar   3 constant k-sort
 4 constant k-const  5 constant k-app    6 constant k-lam    7 constant k-pi
@@ -161,10 +166,9 @@ create level-objs 0 , 1 , 2 , 2 , 1 , 1 ,
 : list-shaped? ( l -- flag )
   begin dup object? while dup 1 2 0 shaped? 0= if drop false exit then tl repeat 0 box = ;
 \ A List whose every element x passes xt ( x -- flag ): list-of? ( l xt -- flag ).
-: list-of? ( l xt -- flag ) {: xt :}
-  dup list-shaped? 0= if drop false exit then
-  begin dup object? while dup hd xt execute 0= if drop false exit then tl repeat
-  drop true ;
+: list-of? ( l xt -- flag )
+  over list-shaped? 0= if 2drop false exit then
+  swap [: ( xt x -- xt flag ) over execute 0= ;] list-first nip 0= ;
 : array-shaped? ( a -- flag ) dup object? if ptr-tag tag-array = else drop false then ;
 \ A Literal: natVal (tag 0) of a Nat or strVal (tag 1) of a String.
 : lit-shaped? ( lit -- flag )

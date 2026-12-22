@@ -104,17 +104,13 @@ begin-structure /mx
   4 cells +field mx-quots   \ Names made for the run
 end-structure
 /mx context-record: mx
-: held-go ( a-addr -- ) dup @ ?dup if dec then 0 swap ! ;
-\ x pushed on the Lean Array the cell at a-addr holds (x consumed).
-: held+ ( x a-addr -- ) dup >r @ swap array-push r> ! ;
 : maps-free ( -- )
   mx mx-mods nmap-free mx mx-consts nmap-free mx mx-marks nmap-free mx mx-recs nmap-free ;
 : names-free ( -- )
   mx mx-nat held-go mx mx-char held-go mx mx-string held-go mx mx-eq held-go
   4 0 do mx mx-quots i cells + held-go loop ;
 : region-free ( region -- ) dup inc compacted-region-free dec ;
-: regions-free ( list -- )
-  dup begin dup object? while dup hd region-free tl repeat drop dec ;
+: regions-free ( list -- ) dup ['] region-free list-each dec ;
 lf-bridge set-current
 : mx-free ( -- )
   maps-free names-free mx mx-files held-go mx mx-datas held-go mx mx-deps held-go
@@ -207,9 +203,10 @@ texts-end constant quot-texts
 : state! ( u mod -- ) mx mx-mods count! ;
 : import-of ( import -- name | 0 )
   dup 0 1 0 shaped? if 0 ctor-get dup name-shaped? if exit then then drop 0 ;
-\ xt ( x -- ) on each element, while nothing was refused.
+\ xt ( x -- ) on each element of an Array, or of a List, while nothing was refused.
 : while-ok ( xt x -- xt ) bx-ok? if over execute else drop then ;
 : ok-each ( a xt -- ) swap ['] while-ok array-each drop ;
+: each-of ( list xt -- ) swap ['] while-ok list-each drop ;
 : module+ ( md -- ) mx mx-datas held+ ;
 defer read-module ( mod -- )
 : import ( import -- )
@@ -237,13 +234,15 @@ defer read-module ( mod -- )
 : names? ( list -- flag ) ['] name-shaped? list-of? ;
 : listed ( list -- list | 0 )
   dup names? if exit then drop s" malformed list of names" msg-new invalid 0 ;
+\ The recursor rec-name put with those that name ind-name.
 : rec+ ( rec-name ind-name -- )
   dup mx mx-recs nmap@ if dup inc else 0 box then rot dup inc swap list-cons swap
   mx mx-recs nmap! ;
 : recs+ ( cinfo -- )
   dup cinfo-kind info-rec <> if drop exit then
   dup cinfo-val recv-all listed ?dup 0= if drop exit then
-  swap info-name swap begin dup object? while 2dup hd rec+ tl repeat 2drop ;
+  swap info-name swap
+  [: ( rec-name ind-name -- rec-name ) over swap rec+ ;] list-each drop ;
 : twice ( name -- )
   s" the constant " about s"  is in two modules" msg+ outcome-unsupported refuse ;
 : named? ( cinfo name -- flag )
@@ -365,8 +364,6 @@ defer dump ( name -- )
   dup info-quot of-kind ?dup 0= if drop exit then
   over visited cinfo-val bx-quot bx-ok? if done! else drop then ;
 : quot ( c -- ) drop mx mx-eq @ dump 4 0 do bx-ok? 0= ?leave i quot-name quot-one loop ;
-: more? ( list -- list flag ) dup object? bx-ok? and ;
-: each-of ( list xt -- ) {: xt :} begin more? while dup hd xt execute tl repeat drop ;
 : ctor ( c -- )
   cinfo-val ctorv-induct dup name-shaped? if dump exit then
   drop s" malformed constructor" msg-new invalid ;
@@ -374,19 +371,15 @@ defer dump ( name -- )
 \ An inductive block: lean4export's types, constructors and recursors, as Lean Arrays.
 : member ( name kind -- val | 0 ) of-kind dup if cinfo-val dup inc then ;
 : pushed ( a x|0 -- a' ) ?dup if array-push then ;
-\ The Val of the list's head, of kind, pushed on a (when found).
-: member+ ( a list kind -- a' list ) >r dup hd r> member rot swap pushed swap ;
-: ctors+ ( ctors val -- ctors' )
-  ind-ctors listed ?dup 0= if exit then
-  begin more? while info-ctor member+ tl repeat drop ;
+\ The Val of a name of a list, of its kind, pushed on a (when found).
+: ctor+ ( a name -- a' ) info-ctor member pushed ;
+: rec-val+ ( a name -- a' ) info-rec member pushed ;
+: ctors+ ( ctors val -- ctors' ) ind-ctors listed ?dup if ['] ctor+ list-each then ;
 : type+ ( types ctors name -- types' ctors' )
   dup info-induct member ?dup 0= if drop exit then {: name val :}
   swap val array-push swap val ctors+ name visited val val-type deps ;
-: types+ ( list -- types ctors )
-  mk-empty-array mk-empty-array rot
-  begin more? while dup hd swap >r type+ r> tl repeat drop ;
-: rec-vals ( list -- recs )
-  mk-empty-array swap begin more? while info-rec member+ tl repeat drop ;
+: types+ ( list -- types ctors ) mk-empty-array mk-empty-array rot ['] type+ list-each ;
+: rec-vals ( list -- recs ) mk-empty-array swap ['] rec-val+ list-each ;
 : recs-for ( name -- recs | 0 )
   dup mx mx-recs nmap@ if nip rec-vals exit then
   s" the inductive type " s"  has no recursor" said 0 ;
@@ -407,7 +400,7 @@ defer dump ( name -- )
 : rules-deps ( val -- )
   recv-rules dup ['] rule-shaped? list-of? 0= if drop s" malformed recursor rules" msg-new
     invalid exit then
-  begin more? while dup hd rule-rhs deps tl repeat drop ;
+  [: ( rule -- ) rule-rhs deps ;] each-of ;
 : val-written ( val -- ) val-name done! ;
 : all-written ( a -- ) dup ['] val-written ok-each dec ;
 : block-out ( types ctors recs -- )
@@ -437,11 +430,8 @@ defer dump ( name -- )
 : unwritten? ( name -- flag )
   dup const@ 0= if drop false exit then left-out? if drop false else mark 2 <> then ;
 : unwritten-in ( md -- name | 0 )
-  md-names dup array-size 0 ?do dup i array-uget-borrowed dup unwritten?
-    if nip unloop exit then drop loop drop 0 ;
-: first-unwritten ( -- name | 0 )
-  mx mx-datas @ dup array-size 0 ?do dup i array-uget-borrowed unwritten-in ?dup
-    if nip unloop exit then loop drop 0 ;
+  md-names [: ( name -- name | 0 ) dup unwritten? 0= if drop 0 then ;] array-first ;
+: first-unwritten ( -- name | 0 ) mx mx-datas @ ['] unwritten-in array-first ;
 : complete ( -- )
   bx-ok? 0= mx mx-done @ left = or if exit then
   first-unwritten ?dup if s" the constant " s"  was not written" said

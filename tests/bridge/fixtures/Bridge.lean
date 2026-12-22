@@ -53,6 +53,14 @@ def keepOffset := hold @String.Internal.offsetOfPosImpl
 def keepPosOf := hold @String.Internal.posOfImpl
 def keepPushn := hold @String.Internal.pushnImpl
 def keepSubBeq := hold @Substring.Raw.Internal.beqImpl
+/-! What bridge/lctx.fs and bridge/inductive.fs call to build recursors. -/
+def keepConsume := hold Lean.Expr.consumeTypeAnnotations
+def keepInfer := hold Lean.Expr.inferImplicit
+def keepHeadBeta := hold Lean.Expr.headBeta
+def keepLevelParams := hold Lean.Expr.instantiateLevelParams
+def keepNeverZero := hold Lean.Level.isNeverZero
+def keepAfter := hold Lean.Name.appendAfter
+def keepPrefix := hold Lean.Name.replacePrefix
 end keep
 
 def hexVal (c : Char) : Nat :=

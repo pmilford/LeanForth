@@ -17,6 +17,8 @@
 \
 \ lift ( e s d -- r ) and lower ( e s d -- r ) are lift_loose_bvars and
 \ lower_loose_bvars of 32-bit s and d (public, for instantiate's callers).
+\ abstract-cells ( e n addr -- r ) is expr-abstract of the n variables in the
+\ cells at addr (lctx.fs's telescopes are parts of an Array).
 \
 \ Example (with a seed's Lean loaded and bound): (fun x => x) applied,
 \   body arg expr-instantiate1     \ body with bvar 0 replaced by arg
@@ -151,15 +153,16 @@ lf-bridge-private set-current
   over has-var? 0= if kept exit then over local-var? 0= if 2drop false exit then
   tuck var-index ?dup 0= if drop false exit then
   negate over walk-n @ + swap walk-off @ + box expr-mk-bvar true ;
-: abstract-core ( e n subst -- r )
+lf-bridge set-current
+: abstract-cells ( e n addr -- r )
   2 pick has-var? 0= if 2drop dup inc exit then
-  array-cptr 0 -rot ['] abs-step replacer walk-sets walk-replace ;
+  0 -rot ['] abs-step replacer walk-sets walk-replace ;
 lf-rt set-current
-: expr-abstract ( e subst -- r ) dup array-size swap abstract-core ;
+: expr-abstract ( e subst -- r ) all-cells abstract-cells ;
 \ lean_expr_abstract_range: the first min(n, size) (all when n is not a scalar).
 : expr-abstract-range ( e n subst -- r )
   over scalar? if swap unbox over array-size min else nip dup array-size then
-  swap abstract-core ;
+  swap array-cptr abstract-cells ;
 
 \ ---- has_loose_bvar: a for each walk until bvar i + offset is met (walk-n).
 lf-bridge-private set-current

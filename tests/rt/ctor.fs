@@ -74,11 +74,26 @@ T{ 8 box except-ok dup 0 ctor-get over ptr-tag rot ctor-num-objs -> 8 box 1 1 }T
 : l3 ( -- l ) 3 box 5 box 9 box 0 box list-cons list-cons list-cons ;
 T{ l3 dup ' over4 list-first swap dup rc@ swap dec -> 5 1 }T
 T{ 0 box ' over4 list-first -> 0 }T
+\ What lies below the list is xt's to read, and stays: the bound 8, then 9; nil.
+: over? ( n x -- n y | n 0 ) unbox 2dup < and ;
+l3 constant l3'
+T{ 7 8 l3' ' over? list-first -> 7 8 9 }T
+T{ 7 9 l3' ' over? list-first -> 7 9 0 }T
+T{ 7 0 box ' over? list-first -> 7 0 }T
 \ list-each: each element from the head on, the list borrowed; nil runs nothing.
 variable total
 : sum+ ( x -- ) unbox total +! ;
 T{ 0 total ! l3 dup ' sum+ list-each dup rc@ swap dec total @ -> 1 17 }T
 T{ 7 total ! 0 box ' sum+ list-each total @ -> 7 }T
+\ What lies below the list is xt's own (an accumulator).
+T{ 1 l3' [: unbox swap 10 * + ;] list-each l3' dec -> 1359 }T
+\ ctor-n: n fields in order and scalar bytes, set with u8-field!; no field at all.
+T{ 3 box 4 box 5 box 6 box 7 4 2 ctor-n 9 swap 4 cells u8-field! 8 swap 4 cells 1+ u8-field!
+   dup obj-tag over ctor-num-objs 2 pick 0 ctor-get 3 pick 3 ctor-get 4 pick 4 cells ctor-get-uint8
+   5 pick 4 cells 1+ ctor-get-uint8 6 roll dec -> 7 4 3 box 6 box 9 8 }T
+T{ 3 0 8 ctor-n dup obj-tag swap dup ctor-num-objs swap dec -> 3 0 }T
+T{ 1 box 2 box 3 box 5 ctor-3 dup obj-tag over 0 ctor-get 2 pick 2 ctor-get 3 roll dec
+   -> 5 1 box 3 box }T
 : never ( x -- 0 ) drop 0 ;
 T{ l3 dup ' never list-first swap dec -> 0 }T
 T{ 7 box 2 1 0 alloc-ctor 1 field! 1 ctor-get -> 7 box }T

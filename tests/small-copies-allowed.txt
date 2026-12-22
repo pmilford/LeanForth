@@ -133,3 +133,4 @@ src/bridge/module-export.fs:md-constants  a field of Lean's ModuleData, read as 
 src/bridge/module-export.fs:md-imports  a field of Lean's ModuleData, read as a module file holds it (slice 6d), each field its own named reader
 src/bridge/module-export.fs:md-names  a field of Lean's ModuleData, read as a module file holds it (slice 6d), each field its own named reader
 src/rt/interp.fs:decl-type  the result type of a Lean.IR.Decl (its field 2), not a kernel declaration's type or an expression's part: a coincidence of field numbers
+src/bridge/expr.fs:counted  takes a count of any Lean object to keep it; sharecommon-quick is the runtime's stand-in for a Lean extern that shares terms (it may one day do more)

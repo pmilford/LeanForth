@@ -147,6 +147,24 @@ T{ f1.5 box-float f-2.25 box-float 2 arr float-array-mk dup 0 float-array-uget s
 T{ 100 3 box 2 box 1 box 3 arr ' digit+ array-each -> 100123 }T
 T{ 7 mk-empty-array ' drop array-each -> 7 }T
 T{ mk-empty-array 1 arr dup ' is-exclusive array-each swap is-exclusive -> 1 1 }T
+\ array-first: the first nonzero answer in order; none; an empty Array; the Array borrowed;
+\ what lies below it is xt's to read, and stays.
+: over? ( n x -- n y | n 0 ) unbox 2dup < and ;
+mk-empty-array 3 box array-push 5 box array-push 9 box array-push constant a359
+T{ 7 4 a359 ' over? array-first a359 rc@ -> 7 4 5 1 }T
+T{ 7 9 a359 ' over? array-first -> 7 9 0 }T
+mk-empty-array constant a0
+T{ 7 1 a0 ' over? array-first -> 7 1 0 }T   a359 dec a0 dec
+\ held+ and held-go: an Array a cell holds grows; let go, the cell holds nothing; again harmless.
+variable held-cell  mk-empty-array held-cell !
+T{ leaf dup inc dup held-cell held+ 4 box held-cell held+ held-cell @ array-size swap dup rc@
+   held-cell held-go swap rc@ held-cell @ held-cell held-go -> 2 2 1 0 }T
+\ held-all-new and held-all-go: every cell of a range, the objects before let go; no cell.
+create held-cells 0 , 0 ,
+T{ leaf dup inc dup held-cells cell+ ! held-cells 2 cells bounds held-all-new rc@
+   held-cells @ array-size held-cells cell+ @ array-size -> 1 0 0 }T
+T{ held-cells 2 cells bounds held-all-go held-cells 2@ -> 0 0 }T
+T{ held-cells dup held-all-new held-cells @ -> 0 }T
 \ Interfaces: the return stack stays balanced.
 T{ mk-empty-array 1 box ' array-push rs-checked array-size -> 1 }T
 \ ---- Branch coverage round (S1c): the size of a ByteArray and the data address of a FloatArray.

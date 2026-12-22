@@ -54,6 +54,9 @@
 \ (bridge/module-export.fs). The fields themselves (names, lists, expressions)
 \ are checked where they are read.
 \
+\ ind-new, ctorv-new, recv-new, rule-new and cval-new make the Vals of an inductive
+\ block from their fields (bridge/inductive.fs), in the layouts above.
+\
 \ Example: a declaration's name and kind.
 \   decl decl-kind dup simple-kind? if decl decl-val val-name then
 \
@@ -110,9 +113,10 @@ lf-bridge set-current
 \ ReducibilityHints: opaque (box 0), abbrev (box 1), regular (tag 2) of a UInt32.
 : hints-shaped? ( hints -- flag ) dup scalar? if unbox 2 u< else 2 0 4 shaped? then ;
 : rule-shaped? ( rule -- flag ) 0 3 0 shaped? ;
-\ The value: field 1 but for an axiom; the "all" list: a definition's field 3, a
-\ theorem's or opaque's 2.
-: val-value ( val kind -- e | 0 ) kind-axiom = if drop 0 else 1 ctor-get then ;
+\ The value: field 1 but for an axiom or a kind past opaque; the "all" list: a
+\ definition's field 3, a theorem's or opaque's 2.
+: val-value ( val kind -- e | 0 )
+  dup simple-kind? swap kind-axiom <> and if 1 ctor-get else drop 0 then ;
 : val-all ( val kind -- list | 0 )
   case kind-defn of 3 ctor-get endof kind-axiom of drop 0 endof
     drop 2 ctor-get 0 endcase ;
@@ -147,5 +151,26 @@ lf-bridge set-current
 : val-hints ( val kind -- code height )
   kind-defn = if 2 ctor-get hints-code else drop 0 0 then ;
 : cinfo-new ( val kind -- cinfo ) over inc ctor-1 ;
+
+\ ---- Makers beside the readers: a Val of its fields, objects consumed, a count given as
+\ a cell and a flag as a flag; never unsafe.
+lf-bridge-private set-current
+\ The scalar byte i of a Val of kind set to 1 or 0.
+: flagged ( val flag kind i -- val )
+  swap val-objs cells + {: flag off :} flag 0<> 1 and swap off u8-field! ;
+lf-bridge set-current
+: cval-new ( name params type -- cval ) 0 ctor-3 ;
+: ind-new ( cval params# indices# all ctors nested# rec? reflexive? -- val )
+  {: ps is all ctors nested rec? refl? :}
+  ps box is box all ctors nested box 0 6 3 ctor-n  rec? info-induct 0 flagged
+  false info-induct 1 flagged  refl? info-induct 2 flagged ;
+: ctorv-new ( cval induct cidx params# fields# -- val )
+  {: cidx ps fields :} cidx box ps box fields box 0 5 1 ctor-n
+  false info-ctor 0 flagged ;
+: recv-new ( cval all params# indices# motives# minors# rules k? -- val )
+  {: ps is motives minors rules k? :}
+  ps box is box motives box minors box rules 0 7 2 ctor-n
+  k? info-rec 0 flagged  false info-rec 1 flagged ;
+: rule-new ( ctor fields# rhs -- rule ) swap box swap 0 ctor-3 ;
 bridge-close
 base !

@@ -86,6 +86,10 @@ macro: array-uget ( a i -- x ) cells swap array-cptr + @ dup inc ;macro
 \ an Array); a is borrowed too, and must not be changed by xt.
 : array-each ( i*x a xt -- j*x ) {: a xt :}
   a array-size 0 ?do a i array-get-core xt execute loop ;
+\ The first nonzero answer of xt ( i*x elem -- i*x y | i*x 0 ) for an element of a
+\ (borrowed), in order; 0 when every answer is 0 (ctor.fs's list-first for an Array).
+: array-first ( i*x a xt -- i*x y | i*x 0 ) {: a xt :} a array-size 0 ?do
+  a i array-get-core xt execute ?dup if unloop exit then loop 0 ;
 macro: array-fget ( a i -- x ) unbox cells swap array-cptr + @ dup inc ;macro
 : array-get ( def a i -- x )
   in-array? if array-fget nip exit then 2drop dup inc index-panic ;
@@ -108,6 +112,13 @@ lf-rt-private set-current
   1 over array-m-size +! ;
 lf-rt set-current
 : array-push ( a v -- r ) swap push-room append ;
+\ A cell of a record that holds an object, 0 for none: its object let go; x pushed on the
+\ Array it holds (x consumed).
+: held-go ( a-addr -- ) dup @ ?dup if dec then 0 swap ! ;
+: held+ ( x a-addr -- ) {: a :} a @ swap array-push a ! ;
+\ Every cell of a range (BOUNDS' order): its object let go; a new empty Array put there.
+: held-all-go ( end start -- ) ?do i held-go cell +loop ;
+: held-all-new ( end start -- ) 2dup held-all-go ?do mk-empty-array i ! cell +loop ;
 \ lean_array_pop: the last element counted down; an empty array unchanged.
 : array-pop ( a -- r )
   ensure-exclusive-array dup array-size if -1 over array-m-size +!

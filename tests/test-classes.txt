@@ -64,7 +64,7 @@ test-il-import                     e2e     Lean's importModules of Init and Std 
 test-il-mathlib                    e2e     Lean.Elab.runFrontend on files that import Mathlib (SEED=DIR, MATHLIB=DIR) against lean: 13 cases of tests/il/mathlib/cases.lean
 test-mathlib-cases-unit            unit    tests/scripts/test_mathlib_cases.py: the case reader and the verdicts of tests/il/mathlib-cases.py
 test-run-fixtures-unit             unit    tests/scripts/test_run_fixtures.py: the listed differences of tests/il/run-fixtures.py
-test-kernel-calls                  e2e     122 hand-built declarations through lean_elab_add_decl and lean_add_decl on the seeds (SEED=DIR) against lean --run (scripts/kernel_calls.py)
+test-kernel-calls                  e2e     232 hand-built declarations through lean_elab_add_decl and lean_add_decl on the seeds (SEED=DIR) against lean --run (scripts/kernel_calls.py)
 test-kernel-calls-unit             unit    tests/scripts/test_kernel_calls.py: the comparison of scripts/kernel_calls.py
 test-program-verify                unit
 test-program-ir-run                unit
@@ -81,6 +81,7 @@ test-bignum                        unit
 test-bigint                        unit
 test-rt                            unit    tests/rt/*.fs: the Lean runtime's word groups, checking variant, inline forms
 test-bridge                        unit    tests/bridge/*.fs: the kernel bridge's words on the runtime
+test-recursors-bulk                e2e     tests/bridge/recursors-bulk.fs: the recursors of every inductive block of Init.Prelude rebuilt and equal to those of pinned Lean
 test-bridge-e2e                    e2e     bin/leanforth run of tests/bridge/fixtures/bridge.seed against pinned Lean's output
 test-module-export                 unit    tests/bridge/module-export.fs: the module files' writer, its refusals, Init.Prelude counted
 test-cli-olean                     unit    tests/cli/olean.fs: check --olean's words in one process: its lines, store identity, refusals, misuse
