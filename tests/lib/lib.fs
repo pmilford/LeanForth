@@ -263,6 +263,10 @@ T{ max-n signum max-n negate 1- signum -> 1 -1 }T
 \ 3dup and 3drop (portability.fs; the bridge's walks keep two nodes and a record).
 T{ 1 2 3 3dup -> 1 2 3 1 2 3 }T
 T{ 1 2 3 4 3drop -> 1 }T
+\ cell-first!: the first of several stays; the stack is left clean.
+variable first-kept   0 first-kept !
+T{ 7 first-kept cell-first! 8 first-kept cell-first! first-kept @ -> 7 }T
+T{ 0 first-kept ! 0 first-kept cell-first! 9 first-kept cell-first! first-kept @ -> 9 }T
 \ cell-tally (reuse-d): one more in cell i of an array of counts.
 create tallies 0 , 5 , 0 ,
 T{ 1 tallies cell-tally 1 tallies cell-tally 2 tallies cell-tally -> }T

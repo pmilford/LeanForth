@@ -28,7 +28,8 @@
 \   cl-dump ( name -- )   the constant and what it needs, whatever is not
 \                         written yet; nothing once the closure is refused
 \   cl-deps ( e -- )      the same for each constant the expression e uses
-\   cl-known? ( cinfo -- flag )  this object was met before
+\   cl-known? ( cinfo -- flag )  this object was met before; cl-written? ( cinfo -- flag )
+\                         and it was written
 \   cl-ok? ( -- flag )  cl-outcome ( -- outcome )  the first refusal stays;
 \       cl-refuse ( s outcome -- ) refuses (s consumed), cl-reason ( -- s | 0 )
 \       is the first refusal's reason (0 when emit refused), cl-culprit
@@ -109,6 +110,10 @@ lf-bridge-private set-current
 : bad-shape ( c-addr u -- ) 2>r s" malformed " msg-new 2r> msg+ invalid ;
 : blame ( name -- ) cl-culprit if drop else counted cl cl-about ! then ;
 : about ( name c-addr u -- s ) msg-new s" '" msg+ swap msg-name+ s" '" msg+ ;
+: changed-text ( name -- s )
+  s" it uses " about s" , which was another constant when it was elaborated" msg+ ;
+: dropped-text ( name -- s )
+  s" it uses " about s" , which is not in the finished file" msg+ ;
 : said ( name c-addr1 u1 c-addr2 u2 -- ) 2>r 2 pick blame about 2r> msg+ invalid ;
 \ An outcome without a reason (the caller's emit): the constant is the reason.
 : refused ( outcome -- ) cl cl-status outcome-first! ;
@@ -285,6 +290,7 @@ lf-bridge-private set-current
   dup @ 1 = if cl cl-failures slab-count 2 + swap ! else drop then ;
 lf-bridge set-current
 : cl-known? ( cinfo -- flag ) mark 0<> ;
+: cl-written? ( cinfo -- flag ) mark 2 = ;
 : cl-hold ( cinfo -- ) 2 swap mark! ;
 : cl-done ( -- n ) cl cl-written @ ;
 : cl-emit! ( emit -- ) cl cl-emit-xt ! ;

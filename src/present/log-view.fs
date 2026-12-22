@@ -205,7 +205,7 @@ create lf-lv-blanks 64 allot lf-lv-blanks 64 bl fill
   dup 0< 0= if true exit then
   dup lf-log-copy? 0= if drop false exit then
   lf-log-copy-index lf-lv-namer@ @ 1- dup 0< if drop false else true then ;
-: lf-lv-name! ( node k -- ) lf-lv-namer@ dup @ if 2drop else swap 1+ swap ! then ;
+: lf-lv-name! ( node k -- ) lf-lv-namer@ swap 1+ swap cell-first! ;
 \ A reference's node: tag first second, from the stores or the pool.
 : lf-lv-node ( ref -- tag first second true | false )
   dup 0< 0= if lf-term-read exit then

@@ -107,6 +107,7 @@ end-structure
 lf-bridge set-current
 begin-structure /refusal
   field: refusal-name       \ the declaration's Name (held)
+  field: refusal-names      \ every Name it declares, that one first, a List (held)
   field: refusal-code       \ its exit code
   field: refusal-text       \ why, a String (held)
   field: refusal-checked    \ true: by Lean's rules, in a check that Lean asked for
@@ -120,7 +121,8 @@ lf-bridge-private set-current
 /kd context-record: kd
 1 cells context-record: exported-view   \ true: the file sees its imports without their
                                         \ hidden parts (bridge/recheck.fs's pass 1)
-: refusal-free ( a-addr -- ) dup refusal-name held-go refusal-text held-go ;
+: refusal-free ( a-addr -- )
+  dup refusal-name held-go dup refusal-names held-go refusal-text held-go ;
 lf-bridge set-current
 : refusals ( -- n ) kd kd-refused slab-count ;
 : refusal@ ( k -- a-addr ) kd kd-refused slab-at ;
@@ -384,6 +386,17 @@ lf-bridge-private set-current
     kind-mutual of decl-defs dup scalar? if drop 0 box else hd val-name then endof
     kind-induct of 2 ctor-get block-name endof
     drop decl-val val-name 0 endcase ;
+\ Every name it declares, a new List: a block's types, each with its constructors.
+: type-names+ ( a type -- a' )
+  swap over named-first array-push swap
+  2 ctor-get [: ( a ctor -- a' ) named-first array-push ;] list-each ;
+: block-names ( types -- names )
+  mk-empty-array swap ['] type-names+ list-each array-to-list ;
+: decl-names ( decl -- names )
+  dup scalar? if drop 0 box exit then
+  dup decl-kind kind-mutual = if decl-defs vals-names exit then
+  dup decl-kind kind-induct = if 2 ctor-get block-names exit then
+  decl-name counted 0 box list-cons ;
 
 \ ---- The kernel's verdict as Lean's exception.
 \ Lean's heading of the rule each diagnostic code reports (type_checker.cpp's
@@ -552,9 +565,11 @@ texts-end constant exc-reasons
   kd kd-refused slab-live? 0= if
     /refusal dup slab-limit-max kd kd-refused slab-init ?room then
   kd kd-refused slab-claim-one ?room ;
+: refusal-named! ( refusal -- ) {: r :}
+  kd kd-decl @ decl-name counted r refusal-name !
+  kd kd-decl @ decl-names r refusal-names ! ;
 : kept-refusal ( exc -- exc )
-  refusal+ {: r :}
-  kd kd-decl @ decl-name counted r refusal-name !  kd kd-code @ r refusal-code !
+  refusal+ {: r :}  r refusal-named!  kd kd-code @ r refusal-code !
   kd kd-detail @ 0= kd kd-lean-checks @ and r refusal-checked !
   kd kd-detail @ ?dup 0= if dup exc-reason then r refusal-text !  0 kd kd-detail ! ;
 

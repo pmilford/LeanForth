@@ -337,7 +337,7 @@ inductive B | b
 end
 === inductive-dropped
 says T: wrong as written: 
-says T: not proved: an axiom that Lean put in place of a declaration the kernel refused
+says T: not proved: an axiom with the name of a declaration the kernel refused
 says accepted: 1 declarations; refused: 0; wrong attempts Lean went on without: 1
 never T: accepted
 #guard_msgs (drop error) in
@@ -346,7 +346,7 @@ theorem t : 1 = 1 := rfl
 === added-as-axiom
 status 2 imported unsafe constant
 says bad: not supported yet by LeanForth: 
-says bad: not proved: an axiom that Lean put in place of a declaration the kernel refused
+says bad: not proved: an axiom with the name of a declaration the kernel refused
 says accepted: 0 declarations; refused: 1
 never bad: accepted
 #guard_msgs (drop error) in
@@ -517,6 +517,67 @@ same-output
   let _ ← IO.wait t
   IO.println "after"
 theorem t : 1 = 1 := rfl
+=== three-kernel-checks
+says c: accepted; axioms: none;
+theorem a : 1 = 1 := by decide +kernel
+theorem b : 2 = 2 := by decide +kernel
+theorem c : 3 = 3 := by decide +kernel
+twin 3 = 3 => 3 = 4
+=== swapped-constants
+status 2 another constant
+says c1: not supported yet by LeanForth: it uses 'C', which was another constant when it was elaborated
+says c2: not supported yet by LeanForth: it uses 'C', which was another constant when it was elaborated
+says c3: not supported yet by LeanForth: it uses 'h', which was another constant when it was elaborated
+says c4: not supported yet by LeanForth: it uses 'T', which was another constant when it was elaborated
+says c5: not supported yet by LeanForth: it uses 'inst', which was another constant when it was elaborated
+says P: not supported yet by LeanForth: it uses 'm', which was another constant when it was elaborated
+says c6: not supported yet by LeanForth: it uses 'm', which was another constant when it was elaborated
+says c7: not supported yet by LeanForth: it uses 'gone', which is not in the finished file
+says c8: accepted; axioms: none;
+import Lean.Elab.Command
+open Lean Elab Command
+elab "env_private% " n:ident : term => return mkConst (mkPrivateNameCore `Lean.Environment n.getId)
+/-- The commands of the first braces run and are taken back; those of the second stay, and beside them
+the constants named, as the first ones made them. -/
+elab "swap " "{" a:command* "}" "{" b:command* "}" "[" ns:ident* "]" : command => do
+  let saved ← getEnv
+  for c in a do elabCommand c
+  let first := (← getEnv).toKernelEnv
+  setEnv saved
+  for c in b do elabCommand c
+  for n in ns do
+    let some info := first.find? n.getId | throwError "no {n}"
+    modifyEnv fun env => (env_private% Lean.Environment.setCheckedSync) env ((env_private% Lean.Kernel.Environment.add) env.toKernelEnv info)
+swap {
+  def C : Prop := True
+  def D : Prop := C
+  theorem c1 : C := True.intro
+  theorem c2 : D := True.intro
+  theorem h : 1 = 1 := rfl
+  theorem c3 : 1 = 1 ∧ True := ⟨h, True.intro⟩
+  inductive T | a
+  theorem c4 (x : T) : x = T.a := by cases x; rfl
+  @[instance, reducible] def inst : Inhabited Nat := ⟨1⟩
+  theorem c5 : inst.default = 1 := rfl
+  def m : Nat := 1
+  mutual
+  inductive P : Nat → Prop | z : P m | s : Q n → P (n + 1)
+  inductive Q : Nat → Prop | s : P n → Q (n + 1)
+  end
+  theorem c6 : P 1 := P.z
+  theorem gone : 1 = 1 := rfl
+  theorem c7 : 1 = 1 ∧ True := ⟨gone, True.intro⟩
+  def same : Nat := 3
+  theorem c8 : same = 3 := rfl
+} {
+  def C : Prop := False
+  def D : Prop := C
+  theorem h : 2 = 2 := rfl
+  inductive T | a | b
+  @[instance, reducible] def inst : Inhabited Nat := ⟨2⟩
+  def m : Nat := 5
+  def same : Nat := 3
+} [c1 c2 c3 c4 c5 P Q P.z P.s Q.s P.rec Q.rec c6 c7 c8]
 === task-deadlock
 status 2 deadlock
 says error: not supported yet by LeanForth: a task waits for what only a task waiting below
@@ -586,7 +647,7 @@ theorem t : 1 = 1 := rfl
 lean 1
 status 2 word
 says w: rejected: declaration type mismatch
-says w: not proved: an axiom that Lean put in place of a declaration the kernel refused
+says w: not proved: an axiom with the name of a declaration the kernel refused
 says t: accepted; axioms: none;
 says Lean's own messages were not printed: its errors, if any, are not known
 says accepted: 2 declarations; relaxed (they prove nothing): 2; refused: 1

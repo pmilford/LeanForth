@@ -169,7 +169,7 @@ rt-needs obj-tag ctor-get take-field inc dec string-text
 : .init-failed ( info code -- ) ." initialisation failed: " swap info-name@ type
   ."  (THROW " dup 0 .r .missing-word ." )" cr ;
 : listed? ( ld -- flag ) ld-verbose cell-pair@ or ;   \ ld-list follows ld-verbose
-: first-failed ( ld info -- ld ) over ld-first-failed dup @ if 2drop else ! then ;
+: first-failed ( ld info -- ld ) over ld-first-failed cell-first! ;
 : init-failed ( ld info code -- ld ) 2>r dup listed? if 2r@ .init-failed then
   2r> drop first-failed 1 over ld-init-failed +! ;
 \ Initialise one declaration; go? false when it failed: the rest are not run, as

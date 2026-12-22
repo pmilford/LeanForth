@@ -173,7 +173,7 @@ reason = "S1 review H1: a failed initialiser stops the run before NAME (status 5
 [[fault]]
 id = "s1-first-failed-overwritten"
 file = "src/il/load.fs"
-old = ''': first-failed ( ld info -- ld ) over ld-first-failed dup @ if 2drop else ! then ;'''
+old = ''': first-failed ( ld info -- ld ) over ld-first-failed cell-first! ;'''
 new = ''': first-failed ( ld info -- ld ) over ld-first-failed ! ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "S1 review H1: the first failed initialisation is the one run names"

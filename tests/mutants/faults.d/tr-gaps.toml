@@ -129,8 +129,8 @@ reason = "B1: the axiom Lean puts in place of a refused theorem is called accept
 id = "gaps-stand-in-not-strict"
 file = "src/cli/elab.fs"
 old = '''  cli-not-proved-code
-  stand-in-text'''
-new = '''  stand-in-text'''
+  cinfo stand-in-text'''
+new = '''  cinfo stand-in-text'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "with --strict-axioms a file with an axiom in place of a refused theorem ends with 0"
 
@@ -235,8 +235,8 @@ reason = "M2: after a fault inside a line the summary object stands on that brok
 [[fault]]
 id = "gaps-counts-kept"
 file = "src/cli/elab.fs"
-old = '''  s" internal fault; nothing of the file is reported" msg-new why! uncounted exit-fault ;'''
-new = '''  s" internal fault; nothing of the file is reported" msg-new why! exit-fault ;'''
+old = '''  dup exit-fault = if uncounted then  dup cli-code!'''
+new = '''  dup cli-code!'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "M2: the summary counts declarations beside `nothing of the file is reported`"
 

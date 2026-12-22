@@ -1,0 +1,193 @@
+# Planted faults of the join of slices K3, S2 and plan row 9.4.9v (2026-12-22): the constants of the
+# finished file, refused groups, the order of woken tasks, what a test leaves running.
+
+[[fault]]
+id = "join-changed-unasked"
+file = "src/bridge/settled.fs"
+old = '''dup asked? if dup own-asked then'''
+new = ''''''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust: a theorem checked over a constant that the finished file has another of is accepted"
+
+[[fault]]
+id = "join-changed-one-level"
+file = "src/bridge/settled.fs"
+old = '''dup ['] from-use ks-deps drop'''
+new = '''drop'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust: only the changed constant itself is told, not what rests on it"
+
+[[fault]]
+id = "join-changed-same-name"
+file = "src/bridge/settled.fs"
+old = '''swap ks-owner ?dup if swap own-same? else drop false then'''
+new = '''2drop true'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust: any constant of the name counts as the same"
+
+[[fault]]
+id = "join-changed-equal-refused"
+file = "src/bridge/settled.fs"
+old = '''2dup = if 2drop true exit then ['] expr-eqv same?'''
+new = '''='''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a constant made again as it was is called another"
+
+[[fault]]
+id = "join-imports-unasked"
+file = "src/cli/elab.fs"
+old = '''el el-module @ 0= settle'''
+new = '''false settle'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust: an import that the finished file has another of is not noticed"
+
+[[fault]]
+id = "join-dropped-unasked"
+file = "src/cli/elab.fs"
+old = '''if drop 0 else ['] dropped-text slot-text then'''
+new = '''2drop 0'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a theorem over a constant that the finished file lacks is accepted"
+
+[[fault]]
+id = "join-example-dropped"
+file = "src/cli/elab.fs"
+old = '''  c info-name example? if 0 exit then
+'''
+new = ''''''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an example is refused for the helpers that no file holds"
+
+[[fault]]
+id = "join-unsettled-status-0"
+file = "src/cli/elab.fs"
+old = '''1 el el-refused +!  exit-undecided cli-code!
+  s string-text'''
+new = '''1 el el-refused +!
+  s string-text'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust: status 0 beside a declaration that is not the finished file's"
+
+[[fault]]
+id = "join-relaxed-asked"
+file = "src/cli/elab.fs"
+old = '''2dup claims? 0= if held-one exit then'''
+new = ''''''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an unsafe definition, which claims nothing, is refused"
+
+[[fault]]
+id = "join-refused-first-name"
+file = "src/cli/elab.fs"
+old = '''refusal-names @ over swap member? ;'''
+new = '''refusal-name @ over name-eq 0<> ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the second name of a refused group is called accepted"
+
+[[fault]]
+id = "join-refused-last-only"
+file = "src/cli/elab.fs"
+old = '''info-name refusals ['] refusal-named? any? nip'''
+new = '''info-name refusals 1- refusal-named? nip'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a name refused before the last refusal is called accepted"
+
+[[fault]]
+id = "join-groups-one-refusal"
+file = "src/cli/elab.fs"
+old = '''r1 refusal-names @ r2 refusal-names @ name-lists= and'''
+new = '''r1 refusal-name @ r2 refusal-name @ name-eq 0<> and'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the refusal of a group with another second name is taken for a repeat"
+
+[[fault]]
+id = "join-constructors-unnamed"
+file = "src/bridge/add-decl.fs"
+old = '''2 ctor-get [: ( a ctor -- a' ) named-first array-push ;] list-each'''
+new = '''drop'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the constructors refused with their type are not named"
+
+[[fault]]
+id = "join-with-unsaid-json"
+file = "src/cli/elab.fs"
+old = '''names scalar? if j-close exit then'''
+new = '''true if j-close exit then'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "--json does not name the rest of a refused group"
+
+[[fault]]
+id = "join-helper-not-proved-accepted"
+file = "src/cli/elab.fs"
+old = '''  ok? cut-short? 0= or if 1 el el-shown +! then .accepted ;'''
+new = '''  ok? cut-short? or if 1 el el-shown +! then .accepted ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "M3: a helper that rests on an axiom is counted as accepted in a run cut short"
+
+[[fault]]
+id = "join-told-never"
+file = "src/cli/elab.fs"
+old = '''true el el-told !'''
+new = ''''''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "M3: a run stopped after Lean's messages says they were not shown"
+
+[[fault]]
+id = "join-noted-in-a-cut"
+file = "src/cli/elab.fs"
+old = '''el el-env @ if wrong-for-lean? else'''
+new = '''el el-env @ cut-short? 0= and if wrong-for-lean? else'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "M3: a wrong attempt is counted as refused when the second check stopped"
+
+[[fault]]
+id = "join-woken-not-first"
+file = "src/rt/tasks.fs"
+old = '''current-task @ if dequeue-woken ?dup if exit then then dequeue'''
+new = '''dequeue'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "two theorems by decide +kernel after another declaration end in a false deadlock"
+
+[[fault]]
+id = "join-woken-first-outside"
+file = "src/rt/tasks.fs"
+old = '''current-task @ if dequeue-woken'''
+new = '''true if dequeue-woken'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "outside a task the queue is no longer first in, first out"
+
+[[fault]]
+id = "join-woken-unmarked"
+file = "src/rt/tasks.fs"
+old = '''true over imp imp-woken ! enqueue'''
+new = '''enqueue'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "no task counts as woken"
+
+[[fault]]
+id = "join-fifo-first-newest"
+file = "src/lib/fifo.fs"
+old = '''i @ xt execute if i @ unloop exit then cell +loop 0 ;'''
+new = '''i @ xt execute if i @ else 0 then cell +loop ;'''
+test = "$GFORTH tests/lib/fifo.fs"
+reason = "fifo-first leaves a cell for each it looked at"
+
+[[fault]]
+id = "join-mutants-leave"
+file = "scripts/mutants.py"
+old = '''    finally:
+        end_left(mark)
+'''
+new = '''    finally:
+        pass
+'''
+test = "python3 tests/mutants/test_mutants.py RunnerTest.test_nothing_a_test_started_outlives_it"
+reason = "what a planted fault leaves running goes on when its test is over"
+
+[[fault]]
+id = "join-first-last"
+file = "src/lib/bounds.fs"
+old = ''': cell-first! ( x a-addr -- ) dup @ if 2drop else ! then ;'''
+new = ''': cell-first! ( x a-addr -- ) ! ;'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "the last of several stays, not the first"

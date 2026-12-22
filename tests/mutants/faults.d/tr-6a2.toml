@@ -65,8 +65,8 @@ reason = "a file that ends the process gives another status"
 [[fault]]
 id = "tr6a2-backtracked-reported"
 file = "src/cli/elab.fs"
-old = '''  over info-name example? or if held-one'''
-new = '''  over info-name example? or 0= 0= drop true if held-one'''
+old = '''  over info-name example? or if listed-one'''
+new = '''  over info-name example? or drop true if listed-one'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a declaration Lean took back is reported as accepted"
 

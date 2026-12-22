@@ -85,6 +85,8 @@ set-order
 : elab-of ( xt -- n c-addr u ) fresh ['] ran >string-execute ;   \ the status, what is printed
 : holds ( c-addr u c-addr2 u2 -- flag ) search nip nip ;
 : status-of ( xt -- n ) elab-of 2drop ;
+: by-json ( xt c-addr u -- n flag )
+  2>r fresh true el el-json ! ['] ran >string-execute 2r> holds ;
 \ The status of a file, and whether its report holds a text.
 : says ( xt c-addr u -- n flag ) 2>r elab-of 2r> holds ;
 strict? on
@@ -226,10 +228,9 @@ T{ ' good s" imported constants: 0 reached and checked in this run; the other 90
 T{ ' made s" accepted: 1 declarations and 1 more the elaborator made for them" says -> 0 true }T
 T{ ' made s" lost" says -> 0 false }T
 \ Imported constants a declaration needs: in the environment, not added by the file.
-: only-newest ( -- ) env @ hd dup inc 0 box list-cons env ! ;
 : imports ( -- )
   s" imp" type0 prop 1 def decl-val 1 cinfo-new 0 box list-cons env !
-  s" u" type0 s" imp" nm 0 box expr-mk-const 1 def add only-newest 0 ends ;
+  s" u" type0 s" imp" nm 0 box expr-mk-const 1 def add 1 ends-with ;
 T{ ' imports s" u: accepted; axioms: none; uses 1 imported constants" says -> 0 true }T
 T{ ' imports s" imported constants: 1 reached and checked in this run; the other 899" says -> 0 true }T
 \ Two of them, one resting on the other: each counted once.
@@ -237,7 +238,7 @@ T{ ' imports s" imported constants: 1 reached and checked in this run; the other
 : imports2 ( -- )
   s" i1" prop def-of decl-val 1 cinfo-new
   s" i2" s" i1" cst def-of decl-val 1 cinfo-new 0 box list-cons list-cons env !
-  s" u" s" i1" cst s" i2" cst all def-of add only-newest 0 ends ;
+  s" u" s" i1" cst s" i2" cst all def-of add 1 ends-with ;
 T{ ' imports2 s" u: accepted; axioms: none; uses 2 imported constants" says -> 0 true }T
 \ Two axioms: both named, in the order met.
 : by-two ( -- )
@@ -246,6 +247,58 @@ T{ ' by-two s" NOT PROVED: depends on A, B; uses " says -> 6 true }T
 \ A constant twice in the final map: the audit's counts disagree, nothing is said for it.
 : twice ( -- ) truth add env @ hd dup inc env @ list-cons env ! 0 ends ;
 T{ ' twice s" is not one this command can check" says -> 5 true }T
+\ ---- What the kernel checked is what the finished file says (bridge/settled.fs): every
+\ constant that an accepted declaration rests on, all the way down, is the file's at its end.
+\ C is A -> A while a file adds something over it; the file goes back, and puts it there again.
+variable before   variable kept
+: claim ( value -- ) >r s" C" prop r> 1 def add ;
+: true-claim ( -- ) A A all claim ;
+: over-true ( xt -- )
+  ax-A add  env @ dup inc before !  true-claim  execute
+  env @ hd dup inc kept !  before @ env ! ;
+: put-back ( -- ) kept @ env @ list-cons env ! ;
+: proves ( c-addr u type -- ) A 0 bv lam thm add ;
+: c+ ( -- ) s" c" s" C" cst proves ;
+: other-claim ( -- ) ['] c+ over-true  A claim  put-back  0 ends ;
+T{ ' other-claim s\" \nc: not supported yet by LeanForth: it uses 'C', which was another constant when it was elaborated\n" says
+   -> 2 true }T
+T{ ' other-claim s" c: accepted" says  ' other-claim s\" \nC: accepted" says -> 2 false 2 true }T
+T{ ' other-claim s" accepted: 2 declarations, 2 of them NOT PROVED; refused: 1" says -> 2 true }T
+T{ ' other-claim s\" {\"declaration\":\"c\",\"verdict\":\"not supported yet by LeanForth\",\"reason\":" by-json
+   -> 2 true }T
+\ The same constant made again is the same; one that is not there at all is not.
+: same-claim ( -- ) ['] c+ over-true  true-claim  put-back  0 ends ;
+T{ ' same-claim s\" \nc: accepted; NOT PROVED: depends on A" says -> 6 true }T
+: no-claim ( -- ) ['] c+ over-true  put-back  0 ends ;
+T{ ' no-claim s\" \nc: not supported yet by LeanForth: it uses 'C', which is not in the finished file\n" says
+   -> 2 true }T
+\ One level further down: D is C in both, equal as it stands, over another C.
+: d+ ( -- ) s" D" prop s" C" cst 1 def add ;
+: over-d ( -- ) d+ s" c" s" D" cst proves ;
+: deeper ( -- ) ['] over-d over-true  A claim d+ put-back  0 ends ;
+T{ ' deeper s\" \nc: not supported yet by LeanForth: it uses 'C', which was another" says -> 2 true }T
+T{ ' deeper s\" \nD: accepted" says -> 2 true }T
+\ A theorem whose statement changed.
+: h+ ( -- ) s" h" A A all proves  s" c" A A all s" h" cst thm add ;
+: other-statement ( -- ) ['] h+ over-true  s" h" A A A all all A A 1 bv lam lam thm add  put-back  0 ends ;
+T{ ' other-statement s\" \nc: not supported yet by LeanForth: it uses 'h', which was another" says -> 2 true }T
+\ An example over a constant added for it alone is checked over that one; the file must not
+\ have another of the name. An axiom of Lean's, and one that proves nothing, claim nothing.
+: example+ ( -- ) s" _example" s" C" cst proves ;
+: example-alone ( -- ) ['] example+ over-true  0 ends ;
+: example-other ( -- ) ['] example+ over-true  A claim  0 ends ;
+T{ ' example-alone s\" \nexample: accepted; NOT PROVED: depends on A" says -> 6 true }T
+T{ ' example-other s\" \nexample: not supported yet by LeanForth: it uses 'C', which was" says -> 2 true }T
+: unsafe-over ( -- ) s" x" prop s" C" cst 0 def add ;
+: unsafe-other ( -- ) ['] unsafe-over over-true  A claim  put-back  0 ends ;
+T{ ' unsafe-other s\" \nx: relaxed (unsafe); proves nothing\n" says -> 6 true }T
+\ An imported constant that the finished file has another of.
+: other-import ( -- )
+  s" imp" type0 prop 1 def decl-val 1 cinfo-new 0 box list-cons env !
+  s" u" type0 s" imp" nm 0 box expr-mk-const 1 def add
+  env @ hd dup inc  s" imp" type0 prop prop all 1 def decl-val 1 cinfo-new 0 box list-cons
+  list-cons env !  1 ends-with ;
+T{ ' other-import s\" \nu: not supported yet by LeanForth: it uses 'imp', which was another" says -> 2 true }T
 \ An empty file.
 : empty ( -- ) 0 ends ;
 T{ ' empty s" accepted: 0 declarations; refused: 0" says -> 0 true }T
@@ -275,8 +328,6 @@ T{ ' dropped status-of ' wrong-example status-of ' smuggled status-of -> 2 1 2 }
 strict? on
 T{ ' by-axiom s" note: " says -> 6 false }T
 \ ---- As JSON: one object a line.
-: by-json ( xt c-addr u -- n flag )
-  2>r fresh true el el-json ! ['] ran >string-execute 2r> holds ;
 T{ ' good s\" {\"declaration\":\"p\",\"verdict\":\"accepted\",\"proved\":true,\"axioms\":[],\"importedConstants\":0}" by-json
    -> 0 true }T
 T{ ' relaxed-two s\" {\"declaration\":\"u\",\"verdict\":\"relaxed\",\"class\":\"unsafe\"}" by-json -> 0 true }T
@@ -452,12 +503,12 @@ T{ ' spoils-second s\" \"accepted\":0,\"acceptedAuxiliary\":0,\"notProved\":0,\"
 T{ ' replaced-stops s" w: accepted" says  ' replaced-ends s" w: accepted" says
    ' replaced-fails s" w: accepted" says -> 2 false 6 false 1 false }T
 T{ ' replaced-stops s\" \nw: rejected: " says -> 2 true }T
-T{ ' replaced-stops s\" \nw: not proved: an axiom that Lean put in place of a declaration the kernel refused\n" says -> 2 true }T
+T{ ' replaced-stops s\" \nw: not proved: an axiom with the name of a declaration the kernel refused\n" says -> 2 true }T
 T{ ' replaced-stops s\" \naccepted: 0 declarations; refused: 1\n" says -> 2 true }T
 T{ ' replaced-stops s\" {\"declaration\":\"w\",\"verdict\":\"accepted\"" by-json -> 2 false }T
 T{ ' replaced-stops s\" {\"declaration\":\"w\",\"verdict\":\"rejected\",\"reason\":" by-json -> 2 true }T
 T{ ' replaced-stops s\" \"accepted\":0,\"acceptedAuxiliary\":0,\"notProved\":0,\"relaxed\":0,\"refused\":1,\"wrongAttempts\":0" by-json -> 2 true }T
-T{ ' replaced-ends s\" \nw: not proved: an axiom that Lean put" says -> 6 true }T
+T{ ' replaced-ends s\" \nw: not proved: an axiom with the name of" says -> 6 true }T
 T{ ' replaced-ends s" accepted: 0 declarations; refused: 0; wrong attempts" says -> 6 true }T
 \ What rests on it is not proved, and named so.
 : rests-on-it ( -- ) wrong-w  ax-A add  s" w" A 0 ax add
@@ -488,6 +539,38 @@ T{ ' good-example-stops s\" \nexample: accepted; axioms: none" says -> 1 true }T
 T{ ' again-good-ends s\" \ny: accepted; axioms: none" says -> 0 true }T
 T{ ' again-good-stops s" y: accepted" says  ' again-good-stops s\" \ny: rejected: " says
    -> 2 false 2 true }T
+\ Several refusals: each name refused is withheld, not the last one's alone.
+: two-refused-stops ( -- )
+  wrong-w  s" z" prop prop thm add  s" w" type0 prop 1 def add  no-word execute ;
+T{ ' two-refused-stops s" w: accepted" says  ' two-refused-stops s\" \nw: rejected: " says
+   -> 2 false 2 true }T
+\ A group refused: its line names all of it, and each of the names counts as refused. The
+\ second is added again and taken.
+: group ( val val' -- decl ) 0 box list-cons list-cons 5 ctor-1 ;
+: safe-group ( c-addr u c-addr2 u2 -- )
+  2>r prop A 1 def decl-val  2r> prop A 1 def decl-val  group add ;
+: group-again ( -- ) ax-A add  s" m" s" n" safe-group  s" n" type0 prop 1 def add ;
+: group-stops ( -- ) group-again no-word execute ;
+: group-ends ( -- ) group-again 0 ends ;
+T{ ' group-stops s\" \nm: rejected: invalid mutual definition, declaration is not tagged as unsafe/partial (refused with it: n)\n" says
+   -> 2 true }T
+T{ ' group-stops s" n: accepted" says  ' group-ends s\" \nn: accepted" says -> 2 false 6 true }T
+T{ ' group-ends s" (refused with it: n)" says -> 6 true }T
+T{ ' group-stops s\" unsafe/partial\",\"refusedWith\":[\"n\"]}\n" by-json -> 2 true }T
+T{ ' replaced-stops s" refusedWith" by-json -> 2 false }T
+\ Two groups that differ in their second name alone are two refusals.
+: groups ( -- ) ax-A add  s" m" s" n" safe-group  s" m" s" o" safe-group  0 ends ;
+T{ ' groups s" refused: 0; wrong attempts Lean went on without: 2" says -> 6 true }T
+\ An inductive type's constructors are refused with it.
+: with-ctors ( -- decl )   \ inductive v | a | b, unsafe: not supported
+  s" v" nm prop  s" v" nm s" a" nm. s" v" cst 0 ctor-2  s" v" nm s" b" nm. s" v" cst 0 ctor-2
+  0 box list-cons list-cons  0 3 0 alloc-ctor 2 field! 1 field! 0 field!  0 box list-cons
+  0 box 0 box rot 6 3 1 alloc-ctor 2 field! 1 field! 0 field! 1 swap 3 cells u8-field! ;
+: ctors-refused ( -- ) with-ctors add 0 ends ;
+T{ ' ctors-refused s"  (refused with it: v.a, v.b)" says -> 2 true }T
+\ The file's own axiom, older than the refusal of another of its name.
+: own-axiom ( -- ) ax-A add  s" A" prop prop thm add  0 ends ;
+T{ ' own-axiom s\" \nA: not proved: an axiom with the name of a declaration the kernel refused\n" says -> 6 true }T
 \ Lean's other axiom, for a declaration whose own type will not do: its type is
 \ `sorryAx Prop true`, its name perhaps another of a block's. Only after a refusal, and only so.
 : sorry-of ( c-addr u -- type )   \ sorryAx Prop Bool.NAME
@@ -518,6 +601,25 @@ T{ ' told-then-stops s\" \"leanErrorsShown\":true,\"accepted\":1," by-json -> 2 
 : spoils-line ( -- ) with-sorry  env @ tl hd spoil  no-word execute ;
 T{ ' spoils-line s\" \"axioms\":[\n{\"format\":\"leanforth-elab-report\"" by-json mended -> 5 true }T
 T{ ' spoils-line s\" depends on \nerror: internal fault; nothing" says mended -> 5 true }T
+
+\ In a run cut short a helper that rests on an axiom has a line of its own, and those that do
+\ not are counted with the accepted.
+: by-helper-stops ( -- )
+  ax-A add s" t" nm s" match_1" nm. deep-thm add
+  truth add  s" p" nm s" match_1" nm. {: n :}
+  n none type0 cval prop 1 regular n one-of 1 defn-val 1 decl add  no-word execute ;
+T{ ' by-helper-stops s\" \nt.match_1: NOT PROVED: depends on A" says -> 2 true }T
+T{ ' by-helper-stops s" accepted: 1 declarations and 1 more the elaborator made for them; NOT PROVED: 2; refused: 0" says -> 2 true }T
+T{ ' by-helper-stops s\" \"accepted\":1,\"acceptedAuxiliary\":1,\"notProved\":2" by-json -> 2 true }T
+\ The second check of a `module` file stopped: Lean had ended the file, so it went on without.
+T{ ' wrong-only status-of drop  s" why" msg-new why!  0 refusal@ noted? cut-short? -> true true }T
+\ A stop once Lean had ended the file: its messages were shown. No count is left after status
+\ 5, whatever stopped the run: an environment that cannot be read, a broken session.
+T{ ' stage1 s\" \"leanErrorsShown\":true,\"accepted\":0," by-json -> 5 true }T
+: zero-counts ( -- c-addr u )
+  s\" \"accepted\":0,\"acceptedAuxiliary\":0,\"notProved\":0,\"relaxed\":0,\"refused\":0,\"wrongAttempts\":0,\"status\":5}\n" ;
+: twice-refused ( -- ) wrong-w  s" U" prop 1 ax add  ax-A add  twice ;
+T{ ' twice zero-counts by-json  ' twice-refused zero-counts by-json -> 5 true 5 true }T
 
 \ ---- One summary, whatever the status: a run that ended is not reported a second time.
 : many ( c-addr u c-addr2 u2 -- n )   \ how often the second text is in the first
@@ -576,7 +678,7 @@ T{ ' good-module s" 3 reached and checked in this run, 1 of them hidden from thi
 : module-replaced ( -- )
   s" hidA" hid-thm with-P  s" w" A A thm add  s" w" A 0 ax add  1 ends-with ;
 T{ ' module-replaced s" w: accepted" as-module
-   ' module-replaced s\" \nw: not proved: an axiom that Lean put" as-module -> 6 false 6 true }T
+   ' module-replaced s\" \nw: not proved: an axiom with the name of" as-module -> 6 false 6 true }T
 T{ ' module-stops s" accepted" as-module  ' module-stops s\" \nw: rejected: " as-module
    -> 2 false 2 true }T
 \ Without the second check the verdict would rest on hidT, which only looks like an axiom: a
@@ -635,6 +737,8 @@ T{ ' stopped-session s" the kernel's session stopped" says -> 5 true }T
 T{ ' stopped-session s" the kernel's session stopped" as-module -> 5 true }T
 \ Stopped so, and then the run too: no slot of that session is read.
 : broken-stops ( -- ) stopped-session no-word execute ;
+: broken-refused ( -- ) wrong-w stopped-session ;
+T{ ' broken-refused zero-counts by-json -> 5 true }T
 T{ ' broken-stops s" p: accepted" says  ' broken-stops s" z: " says -> 5 false 5 false }T
 T{ ' broken-stops s" is not written yet; and the kernel's session stopped: nothing counts as accepted" says
    -> 5 true }T

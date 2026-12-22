@@ -255,8 +255,7 @@ lf-bridge-private set-current
   s" it uses " about s" , which Lean code put into the environment without the kernel"
   msg+ outcome-unsupported cl-refuse ;
 : other-meant ( name -- )
-  s" it uses " about s" , which was another constant when it was elaborated" msg+
-  outcome-unsupported cl-refuse ;
+  changed-text outcome-unsupported cl-refuse ;
 \ (Every name asked for here was met in pass 1: one that was not is refused.)
 : as-met? ( name -- flag ) dup meant nmap@ if swap seen = else drop false then ;
 : mine? ( name -- flag )
@@ -333,8 +332,6 @@ lf-bridge-private set-current
 \ ---- The slots a unit is checked over: every library slot, and those of the units it
 \ rests on (one still without an owner is the unit's own). For a unit with a twin, the
 \ library slots that do not rest on the twin.
-: cells-zeroed ( n slab -- )
-  dup slab-free 1 cells dup slab-limit-max 2 pick slab-init ?room slab-zeroed ?room ;
 : reached ( k -- a-addr ) rv rv-reached slab-at ;
 : reach-uses ( k -- )
   unit@ unit-uses @ [: ( box -- ) true swap unbox reached ! ;] list-each ;
@@ -359,11 +356,15 @@ lf-bridge-private set-current
 \ ---- A unit's check.
 : now-cinfo ( -- cinfo ) now unit-cinfos @ 0 array-uget-borrowed ;
 : now-name ( -- name ) now-cinfo info-name ;
+: name+ ( a cinfo -- a' )
+  dup cinfo-kind info-rec = if drop else info-name counted array-push then ;
+: now-names ( -- names )   \ but for the recursors', which no file declares
+  mk-empty-array now unit-cinfos @ ['] name+ array-each array-to-list ;
 \ Refused, for the reason s (consumed): never a refusal of Lean's.
 : refuse-now ( s outcome -- )
   dup now unit-outcome !  refusal+ {: r :}
   outcome>code r refusal-code !  r refusal-text !  false r refusal-checked !
-  now-name counted r refusal-name ! ;
+  now-name counted r refusal-name !  now-names r refusal-names ! ;
 : twin-text ( -- s )
   now-name dup two-of s" this file and in " msg+ swap mp-home with-module ;
 : needs-text ( -- s ) cl-culprit if need-text else cl-reason counted then ;
@@ -412,6 +413,7 @@ lf-bridge set-current
 : recheck-refused? ( cinfo -- flag )
   number-of dup 0< if drop false else unit@ refused? then ;
 : recheck-hidden# ( -- n )
-  0 rv rv-hidden @ ?dup if [: ( n cinfo -- n' ) mark 2 = if 1+ then ;] array-each then ;
+  0 rv rv-hidden @ ?dup
+  if [: ( n cinfo -- n' ) cl-written? if 1+ then ;] array-each then ;
 bridge-close
 base !

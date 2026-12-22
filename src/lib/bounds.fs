@@ -7,7 +7,7 @@
 \ between? upto?
 \ range-at in-ranges? cells-zero? cells= index? cells-index cells-has?
 \ cells-each pairs-each cell-at@ pair-at record-at first-nonzero ascii-upper?
-\ first-or-second one-of2? one-of3? cell-tally cell-spend? epoch+ d+! d-floor
+\ first-or-second one-of2? one-of3? cell-tally cell-first! cell-spend? epoch+ d+! d-floor
 \ timed host-clocks? wall-clock cpu-clock /steady steady steady-raise cell-with finally
 \ bytes, cell-counted, cell-count
 \ counted{ counted+ }counted err-labelled cell-counted= cell-counted! cell-counted+!
@@ -134,6 +134,8 @@ lf-lib set-current
 \ One more in cell i of an array of counts at a-addr (unchecked, as
 \ cell-at@).
 : cell-tally ( i a-addr -- ) swap cells + 1 swap +! ;
+\ x stored when the cell holds 0: the first of several stays.
+: cell-first! ( x a-addr -- ) dup @ if 2drop else ! then ;
 \ One unit spent from the count at a-addr when it is above zero: true;
 \ else false and the count unchanged (a fuel or work budget).
 : cell-spend? ( a-addr -- flag )

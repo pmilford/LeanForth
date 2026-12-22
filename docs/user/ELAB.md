@@ -90,10 +90,18 @@ start a line of its own. A tool should read `--json`, which has no such line.
 | a file with a `module` header, as all of Mathlib's | the same as above, each declaration checked twice ([below](#files-with-a-module-header)) |
 
 A declaration is `accepted` only when LeanForth's kernel accepted it in this run, over constants it
-accepted in this run. A false theorem in an imported module is found when a declaration needs it
+accepted in this run, and only when each of these is what the finished file has under that name. A false theorem in an
+imported module is found when a proof or definition of the file needs it
 (`not checked: it uses the imported 'bad', which LeanForth's kernel rejected`), where Lean trusts the
 import. Imported constants no declaration reaches are not checked, and the last line says how many.
 Constants that Lean code put into the environment without the kernel are listed and give status 2.
+
+Lean code of a file can also have a theorem checked while `Claim` means one thing, and then put it beside a `Claim` that means
+another. Pinned Lean accepts such a file, `theorem no : False` with it. LeanForth does not, with status 2:
+
+- `it uses 'Claim', which was another constant when it was elaborated`, also when only something that it uses does;
+- `it uses 'Claim', which is not in the finished file`. Not said of an `example`, which is in no finished file: one over a constant
+  that the file added for it alone is checked over that constant.
 
 ### Files with a module header
 
@@ -106,17 +114,19 @@ the counts. A declaration that the first check refused is listed as refused.
 The last line then says how many of the imported constants checked are hidden from the file.
 
 - Run the file from its package's folder and name it by its path below it (`Mathlib/Order/Nat.lean`): the names
-  of its private declarations hold its module's name. A path elsewhere is refused, status 4. Symbolic links are not followed.
+  of its private declarations hold its module's name. A path elsewhere is refused, status 4. Symbolic links are not followed:
+  a linked file is taken under the link's name, not its own.
 - Give the options the package builds with. For Mathlib: `-D autoImplicit=false -D maxSynthPendingDepth=3`.
 - `the exported and the private part of 'x' (module M) differ`, `the private part of its module M lacks x`: the module's
-  files are not of one build. Status 4; build it again. Lean does not compare them.
+  files are not of one build. Status 4; build it again. Lean does not compare them. Files that two real builds made are mostly
+  refused earlier, when they are read: Lean's own message, `error: ... malformed region`, and status 1. The cure is the same.
 - `two constants named 'x', in this file and in M`: the file cannot see that an import has the name already. Two equal
   theorems are taken as one, as Lean does; anything else gives status 2, where Lean accepts the file until something
   imports both.
 - `it uses the imported 'x', which LeanForth cannot check without the hidden parts of the imports`: during the first
   check an imported constant could not be checked without a definition it hides. A limit of LeanForth's, status 2;
   it says nothing against the import.
-- `it uses 'x', which was another constant when it was elaborated`: Lean code of the file added a constant `x`, or
+- `it uses 'x', which was another constant when it was elaborated` (above): Lean code of the file added a constant `x`, or
   took another environment, for that declaration only. In the finished file the name is missing or means something
   else, so the declaration is not the one that was proved. Status 2.
 - `its imports were read without their hidden parts, in a file without the header`: Lean code of the file made an
@@ -158,10 +168,15 @@ are not known (`"leanErrorsShown":false` with `--json`). So such a report says l
 
 - `accepted` is said only of what rests on none but the three allowed axioms. A theorem that Lean added with `sorry` after an error it
   never printed, and an axiom, are `NOT PROVED: depends on ...`, counted apart (with `--json` the verdict `not proved`).
-- A declaration that the kernel refused is `rejected` and counted as refused, never `wrong as written`, as nobody knows
-  whether Lean would have gone on without it. When the same name was added again, only the refusal is told.
-- The list can hold an attempt that Lean would have dropped, and what Lean's code put into the environment without the kernel is not looked for.
+  So `accepted: 3 declarations and 2 more the elaborator made for them; NOT PROVED: 1` are six in all, where a finished run
+  counts those not proved among the accepted (`, 1 of them NOT PROVED`).
+- A declaration that the kernel refused is `rejected` and counted as refused, not `wrong as written`, as nobody knows
+  whether Lean would have gone on without it. When one of its names was added again, only the refusal is told. (`wrong as
+  written` is said when Lean had finished the file and LeanForth's second check of a `module` file was what stopped.)
+- The list can hold an attempt that Lean would have dropped, so one function can be in it more than once: for a `mutual`
+  recursive `def` Lean tries structural recursion, then well-founded. And what Lean's code put into the environment without the kernel is not looked for.
 - A file with a `module` header has no accepted lines, as its second check did not run.
+- No accepted declaration is compared with the finished file, as there is none.
 
 After an internal fault, an exception of Lean's that nothing caught, or a stop of the kernel's own session (status 5) no
 declaration is reported and every count is 0; when the fault is in the report itself, the lines printed before it do not count.
@@ -237,7 +252,7 @@ Give the options the module was built with. A file for which Lean reports errors
 LeanForth elaborates with `Elab.async` on, as Lean does by default: a theorem's proof and its check are a task of their own.
 So an error of the kernel in a task counts even when the file's own code catches the exception
 (`#eval try addDecl d catch _ => pure ()` with a wrong `d`): status 1, as with `lean`. LeanForth runs the tasks on one
-thread, one inside the other. A task that waits for what only a task waiting below it can finish, which Lean's several
+thread, one inside the other; in a wait those come first whose own wait is over. A task that waits for what only a task waiting below it can finish, which Lean's several
 threads allow, stops the run with status 2 and `a task waits for what only a task waiting below it can finish`.
 Every task the file started is run before the report, so that no refusal of the kernel in one is missed, also those Lean
 does not wait for when the file ends: a task that never ends, or that only waits in a loop for another task to change
@@ -253,9 +268,12 @@ on without it and reports no error: `first | decide +kernel | rfl` tries one pro
 such an attempt (`t._proof_1_1: wrong as written: ...`) and counts it apart. An
 `example` refused is never only noted.
 
+The line of a refused `mutual` group or inductive type ends with the other names it would have declared,
+`(refused with it: Odd, Even.zero)`, with `--json` the list `refusedWith`.
+
 After a refusal Lean itself adds the name as an axiom, to avoid errors that follow from it. That axiom is not the
 declaration, so it is never called accepted: when the file dropped the error (`#guard_msgs (drop error) in`), the report has, beside the refusal,
-`T: not proved: an axiom that Lean put in place of a declaration the kernel refused`. It does not change the status, or gives 6 with
+`T: not proved: an axiom with the name of a declaration the kernel refused`. It does not change the status, or gives 6 with
 `--strict-axioms`; what uses it is NOT PROVED.
 
 **Status 0 speaks of what is in the final environment.** When the file itself drops the error of a theorem that does
@@ -277,7 +295,8 @@ The most severe wins, as for [`check`](COMMAND_LINE.md#exit-status), and each ha
 ## Limits and measurements
 
 A small file takes about 10 s and 1 GB in all, one with several inductive types about 14 s (2026-12-21,
-gforth-fast). What a file's proofs and `#eval` lines reach counts more than its length, since every imported constant
+gforth-fast). One of a few lines with a `module` header and a macro of its own takes 300 to 470 s on a busy machine (2026-12-22):
+what the macro's code uses, about 9,100 imported constants, is checked twice. What a file's proofs and `#eval` lines reach counts more than its length, since every imported constant
 reached is checked: on a busy machine (2026-12-22) a file with one `#eval` line took 101 to 155 s, and one with three
 `simp` theorems over Std 177 s. Pinned Lean takes 0.35 s for the file above. `make test-elab SEED=DIR`
 compares files, wrong twins and false imports with pinned Lean (`tests/elab/corpus.txt`).

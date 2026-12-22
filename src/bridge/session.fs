@@ -64,6 +64,7 @@
 \   ks-deps ( i*x d xt -- j*x )  xt ( i*x d2 -- j*x ) on each slot d2 that slot d uses
 \   ks-each ( xt -- )  xt ( d cinfo -- ) on each user slot, in the order added
 \   ks-close ( -- )  the session closed, everything it holds let go
+\   cells-zeroed ( n slab -- )  n cells of a slab of the caller's own, all 0 (private)
 \   ks-over! ( find visible mine -- )  the sessions opened from now on take an import's
 \       constant from find ( name -- cinfo | 0 ), borrowed, not from the call's
 \       Environment, check a declaration over the slots visible ( d -- flag ) is true of,
@@ -112,6 +113,11 @@ end-structure
 /ks context-record: ks
 3 cells context-record: ks-over   \ the hooks of ks-over!, find, visible and mine, or 0
 : hold-cinfo ( cinfo -- ) counted ks ks-held held+ ;
+
+\ n cells of a slab of its own, all 0 (what it had is let go).
+: cells-zeroed ( n slab -- )
+  {: slab :} slab slab-free
+  1 cells dup slab-limit-max slab slab-init ?room  slab slab-zeroed ?room ;
 
 \ ---- The slots' owners.
 1 constant library-bit

@@ -64,6 +64,7 @@ require ../rt/interp.fs
 require ./tally.fs
 require ../bridge/add-decl.fs
 require ../bridge/recheck.fs
+require ../bridge/settled.fs
 require ../bridge/compare.fs
 require ../bridge/times.fs
 require ../il/run.fs
@@ -317,8 +318,10 @@ texts-end constant seed-files
   j-open dup slot-name s" declaration" j-text  dup slot-verdict s" verdict" j-text
   s" proved" jw jw-key dup proved? jw jw-bool
   dup j-axioms imported# s" importedConstants" j-n j-close ;
+: j-reason ( reason-addr reason-u verdict-addr verdict-u name-addr name-u -- )
+  j-open s" declaration" j-text s" verdict" j-text s" reason" j-text ;
 : j-refused ( reason-addr reason-u verdict-addr verdict-u name-addr name-u -- )
-  j-open s" declaration" j-text s" verdict" j-text s" reason" j-text j-close ;
+  j-reason j-close ;
 : .axiom ( d -- )
   el el-listed @ if ." , " then 1 el el-listed +! slot-name .text ;
 : .unlisted ( d -- ) dup lf-env-unlisted? if .axiom else drop then ;
@@ -335,8 +338,10 @@ texts-end constant seed-files
   j-open slot-name s" declaration" j-text  s" relaxed" s" verdict" j-text
   lf-safety-unsafe = if s" unsafe" else s" partial" then s" class" j-text j-close ;
 : t-relaxed ( class d -- ) slot-name .text ." : " lf-relaxed-text type cr ;
+: t-reason ( reason-addr reason-u verdict-addr verdict-u name-addr name-u -- )
+  .text ." : " type ." : " .text ;
 : t-refused ( reason-addr reason-u verdict-addr verdict-u name-addr name-u -- )
-  .text ." : " type ." : " .text cr ;
+  t-reason cr ;
 \ The JSON word or the text word, as the command line asks.
 : reported ( i*x json-xt text-xt -- ) json? if drop else nip then execute ;
 : .accepted ( d -- ) ['] j-accepted ['] t-accepted reported ;
@@ -348,9 +353,9 @@ texts-end constant seed-files
 \ names with the type `sorryAx Prop true` (AddDecl.lean's addAsAxiom). The kernel takes
 \ the axiom: the declaration was refused all the same, and that slot is never called
 \ accepted.
+: refusal-named? ( name k -- name flag ) refusal@ refusal-names @ over swap member? ;
 : refused-name? ( cinfo -- flag )
-  info-name {: name :} false
-  refusals 0 ?do i refusal@ refusal-name @ name name-eq 0<> or loop ;
+  info-name refusals ['] refusal-named? any? nip ;
 : const-of? ( e c-addr u -- flag )
   {: e a u :} e expr-kind k-const <> if false exit then
   e const-name spelled a u compare 0= ;
@@ -360,11 +365,13 @@ texts-end constant seed-files
 : stand-in? ( cinfo -- flag )
   dup cinfo-kind kind-axiom <> refusals 0= or if drop false exit then
   dup refused-name? swap cinfo-val val-type sorry-type? or ;
-: stand-in-text ( -- c-addr u )
-  s" an axiom that Lean put in place of a declaration the kernel refused" ;
+\ (One of the name may be the file's own, older than the refusal.)
+: stand-in-text ( cinfo -- c-addr u )
+  refused-name? if s" an axiom with the name of a declaration the kernel refused"
+  else s" an axiom that Lean put in place of a declaration the kernel refused" then ;
 : stand-in-one ( cinfo -- ) {: cinfo :}
   cli-not-proved-code
-  stand-in-text s" not proved" cinfo info-name shown .refused ;
+  cinfo stand-in-text s" not proved" cinfo info-name shown .refused ;
 
 \ ---- The declarations: those accepted that the final environment holds, and the
 \ examples.
@@ -380,15 +387,42 @@ texts-end constant seed-files
 : held-one ( d cinfo -- )
   dup stand-in? if nip stand-in-one exit then
   over lf-env-relaxed ?dup if swap relaxed-one else accepted-one then ;
-: final-one ( d cinfo -- )
-  dup in-final? dup if 1 el el-found +! then
-  over info-name example? or if held-one else 2drop then ;
 \ (undecided: a part of Lean that LeanForth does not check yet, no fault of the file's.)
 : verdict-text ( code -- c-addr u )
   dup exit-rejected = if drop s" rejected" exit then
   exit-undecided = if s" not supported yet by LeanForth" else s" not checked" then ;
+\ Why an accepted slot is not what the finished file says (bridge/settled.fs), a String,
+\ or 0. (No file holds an example, nor what was added for it alone.)
+: slot-text ( d xt -- s ) swap slot-lean-name {: xt name :} name xt execute name dec ;
+: unsettled ( d cinfo -- s | 0 ) {: d c :}
+  d changed-under dup 0< 0= if ['] changed-text slot-text exit then drop
+  c info-name example? if 0 exit then
+  d dropped-under dup 0< if drop 0 else ['] dropped-text slot-text then ;
+: unsettled-one ( d cinfo s -- d ) {: c s :}
+  1 el el-refused +!  exit-undecided cli-code!
+  s string-text exit-undecided verdict-text c info-name shown .refused  s dec ;
+\ One that proves nothing (relaxed, or Lean's axiom for a refused one) claims nothing.
+: claims? ( d cinfo -- flag ) stand-in? swap lf-env-relaxed or 0= ;
+: listed-one ( d cinfo -- )
+  2dup claims? 0= if held-one exit then
+  2dup unsettled ?dup if unsettled-one drop else held-one then ;
+: final-one ( d cinfo -- )
+  dup in-final? dup if 1 el el-found +! then
+  over info-name example? or if listed-one else 2drop then ;
+\ A refusal's line names all that the declaration declares: none of it was taken.
+: refused-with ( refusal -- names ) refusal-names @ dup scalar? 0= if tl then ;
+: j-refusal ( reason-addr reason-u verdict-addr verdict-u name-addr name-u names -- )
+  {: names :} j-reason  names scalar? if j-close exit then
+  s" refusedWith" jw jw-key jw jw-open-array
+  names [: ( name -- ) shown jw jw-string ;] list-each  jw jw-close-array j-close ;
+\ The k-th text of a list, from 0.
+: .item ( k c-addr u -- k' ) {: k a u :} k if ." , " then a u .text k 1+ ;
+: t-refusal ( reason-addr reason-u verdict-addr verdict-u name-addr name-u names -- )
+  {: names :} t-reason  names scalar? if cr exit then
+  ."  (refused with it: " 0 names [: shown .item ;] list-each drop ." )" cr ;
 : refused-line ( refusal verdict-addr verdict-u -- ) {: r a u :}
-  r refusal-text @ string-text a u r refusal-name @ shown .refused ;
+  r refusal-text @ string-text a u r refusal-name @ shown  r refused-with
+  ['] j-refusal ['] t-refusal reported ;
 \ An attempt that Lean's kernel refuses too, Lean reporting no error: noted, no more. In
 \ a run cut short nobody knows what Lean made of it: it is refused, and the status stays
 \ that of the stop.
@@ -406,10 +440,10 @@ texts-end constant seed-files
 : same-refusal? ( refusal1 refusal2 -- flag ) {: r1 r2 :}
   r1 refusal-code @ r2 refusal-code @ =  r1 refusal-name @ example? 0= and
   r1 refusal-checked @ r2 refusal-checked @ = and
-  r1 refusal-name @ r2 refusal-name @ name-eq 0<> and
+  r1 refusal-names @ r2 refusal-names @ name-lists= and
   r1 refusal-text @ string-text r2 refusal-text @ string-text compare 0= and ;
-: repeated? ( k -- flag ) {: k :}
-  false k 0 ?do i refusal@ k refusal@ same-refusal? or loop ;
+: repeats? ( k i -- k flag ) refusal@ over refusal@ same-refusal? ;
+: repeated? ( k -- flag ) dup ['] repeats? any? nip ;
 : refused-all ( -- )
   refusals 0 ?do i repeated? 0= if
     i refusal@ dup noted? if noted-one else refused-one then then loop ;
@@ -480,11 +514,9 @@ texts-end constant cmp-texts
   false s" checked" j-hows  true s" unsafeOrPartial" j-hows  j-close ;
 : j-uncompared ( c-addr u -- ) j-comparison s" notCompared" j-text j-close ;
 : .comparison ( -- ) ." compared with " el el-olean 2@ .text ;
-: .cmp-name ( k name -- k' )   \ the first is number 0
-  over if ." , " then spelled .text 1+ ;
 \ Names, of n (past names-most only the first are kept).
 : .names ( n names -- )
-  ."  (" 0 over ['] .cmp-name array-each nip  over < if ." , ..." then drop ." )" ;
+  ."  (" 0 over [: spelled .item ;] array-each nip  over < if ." , ..." then drop ." )" ;
 : .how ( how loose? -- )
   {: how loose? :} how cmp-texts texts-at type ." : "
   how loose? compared over .decimal
@@ -525,15 +557,19 @@ texts-end constant cmp-texts
 : j-summary ( flag -- )   \ flag: Lean reported errors
   j-report s" leanErrors" jw jw-key dup jw jw-bool  j-totals 0= if j-counts then
   cli-worst @ s" status" j-n j-close  true el el-ended ! ;
-: t-accepted# ( -- )
-  ." accepted: " el el-shown @ .decimal ."  declarations"
+: t-made# ( -- )
+  el el-made @ ?dup if ."  and " .decimal ."  more the elaborator made for them" then ;
+\ In a run cut short what is not proved is not among the accepted, whose helpers are told
+\ first.
+: t-unproved# ( -- )
   cli-not-proved @ ?dup 0= if exit then
   cut-short? if ." ; NOT PROVED: " .decimal exit then
   ." , " .decimal ."  of them NOT PROVED" ;
-: t-made# ( -- )
-  el el-made @ ?dup if ."  and " .decimal ."  more the elaborator made for them" then ;
+: t-accepted# ( -- )
+  ." accepted: " el el-shown @ .decimal ."  declarations"
+  cut-short? if t-made# t-unproved# else t-unproved# t-made# then ;
 : t-declared ( -- )
-  t-accepted# t-made#
+  t-accepted#
   el el-relaxed @ ?dup if ." ; relaxed (they prove nothing): " .decimal then
   ." ; refused: " el el-refused @ .decimal
   el el-noted @ ?dup if ." ; wrong attempts Lean went on without: " .decimal then cr ;
@@ -560,7 +596,8 @@ texts-end constant cmp-texts
     s" the kernel's session stopped: nothing counts as accepted" exit-fault fail then ;
 \ (Without the view no slot can be read: axioms-each then throws, never says accepted.)
 : accepted-all ( -- )
-  kss-open? if lf-env-view drop then  ['] final-one ks-each audit-all ?compared summary ;
+  kss-open? if lf-env-view drop  el el-env @ el el-module @ 0= settle then
+  ['] final-one ks-each audit-all ?compared summary ;
 : report ( -- )
   .begin all-refused ?broken  el el-env @ if accepted-all else errors then ;
 
@@ -631,20 +668,21 @@ texts-end constant times-texts
   s"  on LeanForth's one thread, where Lean uses several)" msg+ undecided ;
 : uncompiled ( -- n )
   s" the file runs Lean code that LeanForth cannot compile" msg-new undecided ;
+\ (After a fault no count speaks of what was told before it.)
 : uncounted ( -- )
   0 el el-shown !  0 el el-made !  0 el el-relaxed !  0 el el-refused !
   0 el el-noted !  0 cli-not-proved ! ;
 : uncaught ( code -- n )
   s" uncaught exception: " msg-new swap caught-text string-text msg+
-  s" ; nothing of the file is reported" msg+ why! uncounted exit-fault ;
+  s" ; nothing of the file is reported" msg+ why! exit-fault ;
 : fault ( -- n )
-  s" internal fault; nothing of the file is reported" msg-new why! uncounted exit-fault ;
+  s" internal fault; nothing of the file is reported" msg-new why! exit-fault ;
 \ A stopped kernel session says nothing any more, in a run that stops as in one that ends.
 : ?session-stopped ( n -- n' )
   dup exit-undecided = ks-broken? and 0= if exit then
   drop el el-why @ counted
   s" ; and the kernel's session stopped: nothing counts as accepted" msg+
-  why! uncounted exit-fault ;
+  why! exit-fault ;
 : status-of-throw ( code -- n )
   elab-code? if exit then  dup missing-word? if drop word-missing exit then
   dup uncompiled? if drop uncompiled exit then
@@ -680,7 +718,8 @@ texts-end constant times-texts
   el el-why @ ?dup if ." error: " string-text type cr then ;
 : stop-uncompared ( -- ) compare? if s" the run stopped early" uncompared then ;
 : .stop ( n -- )
-  dup cli-code!  .why  dup exit-undecided = if all-refused stop-uncompared then
+  dup exit-fault = if uncounted then  dup cli-code!  .why
+  dup exit-undecided = if all-refused stop-uncompared then
   partial? dup if lf-env-view drop ['] stopped-one ks-each then
   ['] j-stopped ['] t-stopped reported ;
 \ (A fault in that report is said, and is the status.)
