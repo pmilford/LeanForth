@@ -14,10 +14,17 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests" / "support"))
 import schema_subset  # noqa: E402
 
-# The pattern of `pairs` puts source text (a Syntax) in the metadata of its type.
+# The constants Lean makes of `ack` hold source text (a Syntax) in their metadata, in
+# `ack._unary.eq_def`: its recursive calls, marked for `termination_by`. With such constants never
+# found equal (the planted fault s2-syntax-never-equal) the first three lines fail.
 TEXT = """def imp (a : Nat) (b : Nat) : Nat := a + b
 abbrev ab : Nat := 3
 theorem pairs : (fun ((a, b) : Nat × Nat) => a + b) (1, 2) = 3 := rfl
+def ack : Nat → Nat → Nat
+  | 0, n => n + 1
+  | m+1, 0 => ack m 1
+  | m+1, n+1 => ack m (ack (m+1) n)
+termination_by m n => (m, n)
 theorem th (p : Prop) (h : p) : p := h
 inductive T where | a | b (n : Nat)
 unsafe def uu (n : Nat) : Nat := n

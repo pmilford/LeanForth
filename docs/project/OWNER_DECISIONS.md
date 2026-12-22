@@ -2378,11 +2378,17 @@ declaration twice: once while Lean's code runs, over what the file sees, and onc
 **Evidence.** `Mathlib/Order/Basic.lean` (287 declarations) and nine small files of Mathlib end with status 0, all declarations accepted; the
 reviewer ran `Order/Lattice` and `Algebra/Group/Basic` too, status 0. The 32 cases of `tests/elab/modules.txt` compare with pinned Lean, false
 and altered modules among them. An AI review found one serious way to get a report of the first check; it is closed, and
-the [re-check](../development/forth-reviews/2026-12-22-translation-k3.md) found nothing that blocks. The kernel is unchanged. Still to come: the review of one
-later fix, the full tests and the done check.
+the [re-checks](../development/forth-reviews/2026-12-22-translation-k3.md) found nothing that blocks. The kernel is unchanged. Still to come: the full tests and
+the done check.
 
 **Risk.** The most delicate part is which constant a name means when two modules use the same name; anything unclear is refused, not
-accepted. Files that Lean accepts can so be refused. It is slow: `Order/Basic` takes 282 s, Lean 5.4 s. About
+accepted. Files that Lean accepts can so be refused. A file whose code reaches into Lean's private parts can still make an
+imported theorem count as an assumption; what rests on it is marked NOT PROVED, with its name, and the status is 0 (6 with
+`--strict-axioms`). A file must be named by its path below its package's folder, else status 4. It is slow: `Order/Basic` takes 282 s, Lean 5.4 s. About
 a dozen files of Mathlib's thousands were tried.
 
-**Recommendation.** Merge when that review, the full tests and the done check are clean and both answers are yes.
+**Open before question 2 is asked.** On 2026-12-22 one of ten sampled files of Mathlib (`AlgebraicGeometry/Morphisms/QuasiCompact`) was refused by
+this rule with an ordinary build of Mathlib, over `IsLocalization.mk'_surjective`. Whether the two parts really disagree there, or our comparison
+is at fault (finding M1 of the review of slice S2), is being looked at.
+
+**Recommendation.** Merge when the full tests and the done check are clean and both answers are yes.
