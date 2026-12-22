@@ -672,6 +672,22 @@ class Numbers(unittest.TestCase):
         self.assertEqual(ms.message_difference([warn, error], [])[0], "ours only: error: bad _")
         self.assertEqual(ms.message_difference([], [warn])[0], "Lean's only: warning: w")
 
+    def test_a_run_cut_short_has_the_cause_that_its_summary_names(self):
+        def cause_of(status, why, stderr=""):
+            lines = [{"declaration": "w", "verdict": "rejected", "reason": "wrong"},
+                     {"comparedWith": "A.olean", "notCompared": "the run stopped early"},
+                     {"format": ms.REPORT_FORMAT, "status": status, "refused": 1, "stopped": why}]
+            found = ms.classify(status, None, "\n" + "\n".join(map(json.dumps, lines)), stderr,
+                                {"status": 0, "messages": []})
+            self.assertEqual(found["verdict"], "stopped")
+            return found["cause"]["kind"], found["cause"]["name"]
+        self.assertEqual(cause_of(2, "the file ended the process itself"),
+                         ("not-supported", "the file ended the process itself"))
+        self.assertEqual(cause_of(2, "... needs the runtime word 'fma', which ...",
+                                  "runtime word not yet written: fma"), ("no-code", "fma"))
+        self.assertEqual(cause_of(2, "... a task waits for what only a task waiting below ...")[0], "deadlock")
+        self.assertEqual(cause_of(5, "uncaught exception: bad; nothing of ...."), ("exception", "bad"))
+
     def test_lean_without_an_answer(self):
         summary = {"format": ms.REPORT_FORMAT, "status": 1, "refused": 0, "leanErrors": True}
         out = json.dumps(summary)

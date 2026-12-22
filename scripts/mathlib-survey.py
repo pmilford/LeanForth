@@ -590,6 +590,8 @@ def classify(status, limit, stdout, stderr, lean, idle=False):
         if status == 0:
             return stopped(cause("died", "status 0 without a report"))
         return stopped(stopped_cause(status, stdout, stderr))
+    if "stopped" in summary:    # cut short: the reason is there, and what it refused is no verdict
+        return stopped(stopped_cause(status, f"error: {summary['stopped']}", stderr))
     first = first_refusal(report["declarations"])
     if first:
         return stopped(refusal_cause(first))

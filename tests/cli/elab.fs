@@ -497,6 +497,8 @@ T{ ' good status-of s" true" sorry-axiom stand-in? -> 0 false }T
 T{ ' wrong status-of s" true" sorry-axiom stand-in? s" false" sorry-axiom stand-in? -> 1 true false }T
 T{ s" g" s" sorryAx" cst 0 ax ci stand-in?  s" g" prop 0 ax ci stand-in?
    s" g" s" true" sorry-of prop thm ci stand-in? -> false false false }T
+T{ s" g" A 0 bv app 0 bv app 0 ax ci stand-in?  s" g" A 0 bv app A app 0 ax ci stand-in?
+   -> false false }T
 \ `theorem bad : 1 = 2 := rfl` is added with `sorry`, and Lean's error was not printed.
 : with-sorry ( -- )
   s" sorryAx" A 0 ax decl-val 0 cinfo-new 0 box list-cons
@@ -508,6 +510,10 @@ T{ ' sorry-stops s\" \nbad: NOT PROVED: depends on A, sorryAx" says  ' sorry-sto
 T{ ' sorry-stops s\" {\"declaration\":\"bad\",\"verdict\":\"not proved\",\"proved\":false,\"axioms\":[" by-json
    -> 2 true }T
 T{ ' sorry-stops s\" \"accepted\":0,\"acceptedAuxiliary\":0,\"notProved\":1," by-json -> 2 true }T
+\ Stopped when Lean had ended the file (by a task left to its end): its errors were shown.
+: told-then-stops ( -- ) truth add  true el el-told !  no-word execute ;
+T{ ' told-then-stops s" Lean's own messages" says -> 2 false }T
+T{ ' told-then-stops s\" \"leanErrorsShown\":true,\"accepted\":1," by-json -> 2 true }T
 \ A fault inside a line, at the name of an axiom: the summary object has a line of its own.
 : spoils-line ( -- ) with-sorry  env @ tl hd spoil  no-word execute ;
 T{ ' spoils-line s\" \"axioms\":[\n{\"format\":\"leanforth-elab-report\"" by-json mended -> 5 true }T
