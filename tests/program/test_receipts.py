@@ -883,9 +883,15 @@ class ValidatorFailsClosed(unittest.TestCase):
         escaped = Validator({"$defs": {"a/b~c": {"const": 1}}, "$ref": "#/$defs/a~1b~0c"})
         self.assertTrue(escaped.errors(2))
 
+    def test_the_schema_of_the_elab_report_loads(self):
+        """Its lines are checked in full by tests/elab/elab_compare.py, which needs the seeds."""
+        validator = Validator(json.loads(Path("schemas/elab-report-0.1.schema.json").read_text()))
+        self.assertEqual(validator.errors({"declaration": "f", "verdict": "rejected", "reason": "r"}), [])
+        self.assertTrue(validator.errors({"declaration": "f"}))
+
     def test_malformed_keyword_values_are_refused(self):
         for schema in ({"type": "text"}, {"required": "x"}, {"additionalProperties": {}},
-                       {"enum": []}, {"minItems": -1}, {"allOf": []}, {"pattern": "("},
+                       {"enum": []}, {"minItems": -1}, {"allOf": []}, {"oneOf": {}}, {"pattern": "("},
                        {"pattern": "(?x)a b"}, {"pattern": "(?s:a.b)"}, {"pattern": "[]a]"},
                        {"pattern": "[^]a]"}):
             with self.subTest(schema=schema):
@@ -960,6 +966,10 @@ class ValidatorFailsClosed(unittest.TestCase):
         self.assertTrue(validator.errors(2))
         self.assertTrue(Validator({"not": {"type": "null"}}).errors(None))
         self.assertTrue(Validator({"anyOf": [{"type": "null"}, {"const": 2}]}).errors(3))
+        one = Validator({"oneOf": [{"type": "integer"}, {"const": 2}, {"type": "null"}]})
+        self.assertEqual((one.errors(3), one.errors(None)), ([], []))
+        self.assertTrue(one.errors("x"))
+        self.assertIn("matches [0, 1]", one.errors(2)[0])
         self.assertTrue(Validator({"contains": {"const": 2}}).errors([1, 3]))
         self.assertEqual(Validator({"contains": {"const": 2}}).errors([1, 2]), [])
 

@@ -41,7 +41,7 @@ ANNOTATIONS = {"$schema", "$id", "$comment", "title", "description"}
 SUPPORTED = ANNOTATIONS | {
     "$defs", "$ref", "type", "properties", "required", "additionalProperties",
     "const", "enum", "pattern", "minLength", "minimum", "maximum", "items",
-    "minItems", "maxItems", "contains", "allOf", "anyOf", "if", "then", "else", "not",
+    "minItems", "maxItems", "contains", "allOf", "anyOf", "oneOf", "if", "then", "else", "not",
 }
 TYPES = {"null", "boolean", "integer", "number", "string", "array", "object"}
 # Keywords whose checking method is not named "_kw_" + keyword.
@@ -235,7 +235,7 @@ class Validator:
                 self._check(sub, f"{where}/{pointer_part(name)}")
         elif key in ("items", "contains", "if", "then", "else", "not"):
             self._check(value, where)
-        elif key in ("allOf", "anyOf"):
+        elif key in ("allOf", "anyOf", "oneOf"):
             self._need(isinstance(value, list) and value, where, "a non-empty array")
             for index, sub in enumerate(value):
                 self._check(sub, f"{where}/{index}")
@@ -384,6 +384,12 @@ class Validator:
     def _kw_anyOf(self, value, rule, schema, path, found):
         if not any(self._sub_valid(value, sub, path) for sub in rule):
             found.append(f"{path}: matches none of the allowed forms")
+
+    def _kw_oneOf(self, value, rule, schema, path, found):
+        matched = [index for index, sub in enumerate(rule) if self._sub_valid(value, sub, path)]
+        if len(matched) != 1:
+            found.append(f"{path}: must match exactly one of the {len(rule)} allowed forms, "
+                         f"matches {matched or 'none'}")
 
     def _kw_not(self, value, rule, schema, path, found):
         if self._sub_valid(value, rule, path):

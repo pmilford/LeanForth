@@ -306,3 +306,11 @@ old = '''<# # # # [char] . hold #s #> ;'''
 new = '''<# # # [char] . hold #s #> ;'''
 test = "$GFORTH tests/lib/decimal.fs"
 reason = "a time printed ten times too long"
+
+[[fault]]
+id = "schema-one-of-as-any-of"
+file = "tests/support/schema_subset.py"
+old = '''        if len(matched) != 1:'''
+new = '''        if not matched:'''
+test = "python3 tests/program/test_receipts.py ValidatorFailsClosed"
+reason = "a JSON line of two kinds at once, such as a summary that both ended and stopped, follows the schema"
