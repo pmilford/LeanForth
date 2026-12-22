@@ -309,11 +309,10 @@ variable imp-current
   swap saved-deps bounds ?do
     i snap@ dep@ over dep-taken 0= if drop false unloop exit then
   loop drop true ;
-\ Every saved lookup of d asked again, recorded in the candidate.
-: replay-all ( d -- flag )
-  saved-looks bounds ?do
-    i snap@ look-key lf-env-replay 0= if false unloop exit then
-  loop true ;
+\ Every saved lookup of d asked again, recorded in the candidate; the
+\ lookup words take the first one's index j and k.
+: replay-one ( j k -- j flag ) over + snap@ look-key lf-env-replay ;
+: replay-all ( d -- flag ) saved-looks ['] replay-one all? nip ;
 \ An answer of this run in S's terms: the slot it gives, taken from S's
 \ (or, I3, checked here with the answer fields of S's).
 : s-of ( k imp -- d+1|0 ) dup imp-from @ swap imp-same-from @ ua@-or ;
@@ -321,13 +320,14 @@ variable imp-current
   over lf-look-slot+1 ?dup 0= if drop true exit then
   1- swap s-of ?dup 0= if drop false exit then
   lf-look-reslot true ;
-\ The candidate's entry i against S's entry j.
+\ The candidate's entry i against S's entry j; all of d's (the rule
+\ itself, for a visible set too: environment.fs's lf-looks-same).
 : entry-same? ( i j imp -- flag )
   rot lf-look-at cell-pair@ rot answer-taken 0= if 2drop false exit then
   rot dup >r snap@ look-answer = swap r> snap@ look-key = and ;
+: entry-same ( imp j k -- imp j outcome ) 2dup + 3 pick entry-same? flag>outcome ;
 : answers-same? ( d imp -- flag )
-  swap saved-looks dup lf-cand-looked@ <> if 2drop drop false exit then
-  0 ?do i over i + 3 pick entry-same? 0= if 2drop false unloop exit then loop 2drop true ;
+  swap saved-looks ['] entry-same lf-looks-same ok? nip nip ;
 \ A query met a slot not final (kept for the decision on readiness).
 \ Any query of any candidate tried (review of snap-compat L5).
 : early? ( imp -- flag ) lf-env-early? tuck over imp-early @ or swap imp-early ! ;

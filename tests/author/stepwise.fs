@@ -8,7 +8,7 @@
 \ with the names, levels and expressions it reaches, a blank line after
 \ each step; then
 \   $GFORTH tests/author/stepwise.fs FILE.lf EXPORT|- STEPS-FILE
-\ checks each step with the default set, every slot, over the EXPORT (or,
+\ checks each step in the set of those accepted before it, over the EXPORT (or,
 \ for -, over tests/cli/inductive.ndjson, whose names the text's must not
 \ meet), then the text whole, and prints for each declaration the
 \ session's outcome and fuel, the whole run's, and "same" or "DIFFERENT".
@@ -47,8 +47,19 @@ create stepped /slab allot  stepped /slab erase
   ."  line " . cr ;
 : result ( first n outcome -- fuel outcome )
   >r if r@ swap ck-used else drop 0 r@ refused. then r> ;
+\ The set of the text's declarations accepted so far, grown from the last.
+create seen /slab allot  seen /slab erase
+cell dup slab-limit-max seen slab-init s" a set's slots" must
+variable seen-last  0 seen-last !
+: seen-slots ( -- addr n )
+  seen slab-clear lf-input-count kss-base# ?do
+    i lf-env lf-env-slot lf-slot-accepted? if i seen slab-push s" a set's slots" must then
+  loop seen slab-base seen slab-count ;
+: seen-set ( -- set )
+  seen-slots seen-last @ kss-set s" the accepted declarations" must
+  seen-last @ kss-set-free dup seen-last ! ;
 : check-step ( -- )
-  ['] produce 0 kss-add result stepped slab-2push s" results" must ;
+  ['] produce seen-set kss-add result stepped slab-2push s" results" must ;
 : check-steps ( -- )
   steps 2@ r/o open-file throw steps-fid ! begin more-steps? while check-step repeat ;
 

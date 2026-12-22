@@ -237,7 +237,8 @@ create pinned-meta
 \ declaration of the file -- is kept, as a name several declarations
 \ have: the checked environment resolves it at the check (the recursor
 \ the block generated, or no constant). Any other name no declaration
-\ has stays an unknown constant.
+\ has stays an unknown constant. A session step (stage-session.fs) may
+\ use such a name of a type of its base too.
 : generated-text? ( c-addr u -- flag )
   2dup s" rec" compare 0= if 2drop true exit then
   2dup 4 min s" rec_" compare if 2drop false exit then 4 /string decimal-digits? ;
@@ -247,10 +248,11 @@ create pinned-meta
   tuck stage-by-name fields@ begin ?dup while
     1- 2dup swap type-decl? if 2drop true exit then over staged-prev@
   repeat drop false ;
+: base-type? ( n stage -- flag ) stage-base @ ?dup if type-named? else drop false then ;
 : generated-name? ( n stage -- flag )
   2dup stage-tier name-tag@ tag-name-str <> if 2drop false exit then
   2dup stage-tier name-text@ generated-text? 0= if 2drop false exit then
-  tuck stage-tier name-prefix@ swap type-named? ;
+  tuck stage-tier name-prefix@ swap 2dup type-named? >r base-type? r> or ;
 : resolved ( u e stage -- outcome ) stage-tier expr-resolve! outcome-ok ;
 \ After a read that continues a tier (stage-continue), a constant of an
 \ earlier read whose name this read never contained is no unknown

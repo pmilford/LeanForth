@@ -210,20 +210,23 @@ store-header context-record: lf-inputs
 
 5 constant lf-input-stores#
 2 constant lf-input-slabs#
+\ The marks loading leaves: every store's, the literal slabs' and, under a
+\ name session, the session tier's (the session mark).
+begin-structure /lf-input-marks
+  lf-input-stores# /store-mark * +field lf-marks-stores
+  lf-input-slabs# /slab-mark * +field lf-marks-slabs
+  /tier-mark +field lf-marks-tier
+end-structure
 begin-structure /lf-inrec
   field: lf-inrec-sealed        \ true once loading has ended
   field: lf-inrec-name-bytes    \ name bytes in use when it ended
   field: lf-inrec-fingerprint   \ the input region's fingerprint then
   field: lf-inrec-borrowed      \ true: the declarations are another context's
-  lf-input-stores# /store-mark * +field lf-inrec-marks
-  lf-input-slabs# /slab-mark * +field lf-inrec-slab-marks
+  /lf-input-marks +field lf-inrec-marks
   field: lf-inrec-session       \ the session tier (names.fs) when it ended, or 0
-  /tier-mark +field lf-inrec-tier-mark   \ then the session mark
   field: lf-inrec-stepping      \ true while a step adds declarations
   \ The input as the step found it (lf-input-open), for lf-input-unstep:
-  lf-input-stores# /store-mark * +field lf-inrec-old-marks
-  lf-input-slabs# /slab-mark * +field lf-inrec-old-slab-marks
-  /tier-mark +field lf-inrec-old-tier-mark
+  /lf-input-marks +field lf-inrec-old-marks
   field: lf-inrec-old-print     \ the fingerprint
   field: lf-inrec-old-bytes     \ the name bytes in use
   field: lf-inrec-old-more      \ the inductive data's cells
@@ -256,7 +259,8 @@ end-structure
 \ The input stores, in the order of their marks.
 create lf-input-stores ' lf-terms , ' lf-levels , ' lf-names , ' lf-crefs , ' lf-inputs ,
 : lf-input-store ( k -- store ) cells lf-input-stores + @ execute ;
-: lf-input-mark ( k -- mark ) /store-mark * lf-input-state lf-inrec-marks + ;
+: lf-input-mark ( k -- mark )
+  /store-mark * lf-input-state lf-inrec-marks lf-marks-stores + ;
 \ Its count, as a value: objects of input store k lie below it (for
 \ readers such as the derivation log, which may not hold an address).
 \ For the terms (k = 0) it is a term number: under an input view the
@@ -264,6 +268,7 @@ create lf-input-stores ' lf-terms , ' lf-levels , ' lf-names , ' lf-crefs , ' lf
 \ references (k = 3) a reference number: a context that reads another's
 \ (constant-references.fs's lf-cref-under) numbers its own above them.
 3 constant lf-input-cref-k
+4 constant lf-input-decls-k   \ and the declarations' place in the table
 : lf-input-mark-count ( k -- n )
   dup lf-input-mark mark-count @ swap case
     0 of lf-term-base + endof  lf-input-cref-k of lf-cref-base + endof endcase ;
@@ -280,7 +285,8 @@ create lf-input-stores ' lf-terms , ' lf-levels , ' lf-names , ' lf-crefs , ' lf
 \ (lf-input-slab-bytes, kernel/check-declaration.fs).
 create lf-input-slabs ' lf-lit-limbs , ' lf-str-bytes ,
 : lf-input-slab ( k -- slab ) cells lf-input-slabs + @ execute ;
-: lf-input-slab-mark ( k -- mark ) /slab-mark * lf-input-state lf-inrec-slab-marks + ;
+: lf-input-slab-mark ( k -- mark )
+  /slab-mark * lf-input-state lf-inrec-marks lf-marks-slabs + ;
 : lf-input-slabs-all? ( xt -- flag )
   true lf-input-slabs# 0 ?do
     over i lf-input-slab-mark i lf-input-slab rot execute and loop nip ;
@@ -350,7 +356,7 @@ create lf-input-slabs ' lf-lit-limbs , ' lf-str-bytes ,
 \ Whether the input is as loading left it (see above).
 \ The session mark (see "The session" below): valid, or no session.
 : lf-input-session ( -- tier|0 ) lf-input-state lf-inrec-session @ ;
-: lf-input-tier-mark ( -- mark ) lf-input-state lf-inrec-tier-mark ;
+: lf-input-tier-mark ( -- mark ) lf-input-state lf-inrec-marks lf-marks-tier ;
 : lf-input-session-valid? ( -- flag )
   lf-input-session ?dup 0= if true exit then
   dup lf-name-tier = swap lf-input-tier-mark swap tier-mark-valid? and ;
@@ -531,7 +537,9 @@ create lf-input-slabs ' lf-lit-limbs , ' lf-str-bytes ,
 \ empty ones freed first; nothing of the source is written or freed here
 \ (lf-input-unborrow). The source fed and sealed them and must outlive
 \ this context; lf-input-pristine? tells whether it is sealed, reads no
-\ other context's input and has made no reference since it sealed (the
+\ other context's input, is no session's (a session's names and
+\ expressions are in a tier the borrower does not read, and it grows:
+\ kernel/env-session.fs is serial) and has made no reference since it sealed (the
 \ references' count at its mark), whose table others read
 \ (constant-references.fs's lf-cref-borrow); a source must make none while
 \ others read it. lf-input-borrow: ok; invalid, nothing changed, when the
@@ -541,9 +549,11 @@ create lf-input-slabs ' lf-lit-limbs , ' lf-str-bytes ,
 : lf-input-in ( k source -- count mark-count )
   >r dup lf-input-store r@ context-in store-count @
   swap lf-input-mark r> context-in mark-count @ ;
+: lf-inrec-lendable? ( inrec -- flag )   \ sealed, its own, no session's
+  dup lf-inrec-sealed @ true = over lf-inrec-borrowed @ 0= and
+  swap lf-inrec-session @ 0= and ;
 : lf-input-pristine? ( source -- flag )
-  lf-input-state over context-in dup lf-inrec-sealed @ true =
-  swap lf-inrec-borrowed @ 0= and
+  lf-input-state over context-in lf-inrec-lendable?
   if lf-input-cref-k swap lf-input-in = else drop false then ;
 : lf-input-lendable? ( source -- flag )
   dup lf-context @ <> swap lf-input-pristine? and

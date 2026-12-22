@@ -24,7 +24,8 @@
 \ longer valid (a step since). Neither marks mdata reach (the
 \ presentation's aid; the kernel never reads it). stage-step-first
 \ ( stage -- d e ) gives the last step's first declaration and first
-\ expression number.
+\ expression number; stage-steps counts the steps opened, given back or
+\ not, so that one step is told from the next (feed-session.fs).
 \ State: none of its own; every field is in the stage (stage-records.fs).
 
 require ../lib/lib.fs
@@ -50,16 +51,16 @@ require ./stage.fs
   dup input-exprs swap stage-step-exprs ! ;
 : step-open ( stage -- outcome )
   dup stage-session? over stage-sealed? and 0= if drop outcome-invalid exit then
-  dup step-counts! dup maps-again ['] tier-marked ok-with staging-empty stage-state! ;
+  dup step-counts! 1 over stage-steps +!
+  dup maps-again ['] tier-marked ok-with staging-empty stage-state! ;
 \ Giving the step back: the name chains, newest declaration first, then
 \ the slabs cut to the step's counts and the tier rolled back.
 : unchain ( d stage -- )
-  2dup staged-prev@ -rot tuck staged-name@ ?dup if swap stage-by-name fields! else
-  2drop then ;
+  2dup staged-prev@ -rot tuck staged-name@ ?dup
+  if swap stage-by-name fields! else 2drop then ;
+: unchain-at ( stage d -- stage ) over unchain ;
 : unchained ( stage -- )
-  dup stage-step-decls @ over stage-decls 2dup < if
-    1- do i over unchain -1 +loop
-  else 2drop then drop ;
+  dup stage-decls over stage-step-decls @ ['] unchain-at each-down drop ;
 : step-cut ( stage -- )
   dup stage-step-decls @ over stage-decl-records slab-cut
   dup stage-step-lines @ over stage-lines slab-cut

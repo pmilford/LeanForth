@@ -34,17 +34,17 @@ lf-name-detach plain-feed feed-free
 \ ---- A session.
 T{ base-read session -> outcome-ok outcome-ok }T
 T{ self-addresses lf-name-sessioned? -> 0 true }T
-0 0 kss-set drop constant base-set
+0 0 0 kss-set drop constant base-set
 T{ s" c1" base-set add self-addresses -> 6 1 outcome-ok 0 }T
 context-moved
 T{ self-addresses lf-input-intact? kss-open? kss-ready? -> 0 false true false }T
-T{ s" c1" 0 add lf-input-count -> -1 0 outcome-invalid 7 }T
-T{ 0 0 kss-set -> 0 outcome-invalid }T
+T{ s" c1" base-set add lf-input-count -> -1 0 outcome-invalid 7 }T
+T{ 0 0 0 kss-set -> 0 outcome-invalid }T
 base-set kss-set-free
 kss-close
 T{ kss-open? kss-base# lf-name-viewed? -> false 0 false }T
 T{ base-read session -> outcome-ok outcome-ok }T
-T{ s" c1" 0 add -> 6 1 outcome-ok }T
+T{ s" c1" every add -> 6 1 outcome-ok }T
 kss-close two-stage stage-free
 .( context-move: all passed) cr
 bye

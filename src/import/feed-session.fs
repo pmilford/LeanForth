@@ -10,9 +10,11 @@
 \ declarations the session stage gained since the last step (its
 \ stage-step), above the input's marks, as lf-feed fed the base's: the
 \ input opened (core/input-session.fs's lf-input-open), the maps grown, the new
-\ levels, the new expressions read in place (the live end raised first,
-\ terms.fs's lf-term-live!), the new declarations added, the level
-\ session renewed (symbolic-session.fs) and the step ended
+\ levels, the level session renewed (symbolic-session.fs: a new universe
+\ parameter changed the level context, and a copy above an mdata record is
+\ made from handles that session vouches for), the new expressions read
+\ in place (the live end raised first, terms.fs's lf-term-live!), the new
+\ declarations added and the step ended
 \ (lf-input-step): ok; any failure (lf-feed's outcomes, or invalid for
 \ a feed with no session or a step open) gives the step back -- the term
 \ view's entries and live end, the copies, the bits, the level context,
@@ -43,7 +45,8 @@ require ./stage-session.fs
 : feed-levels-step ( feed -- outcome ) feed-new-levels ['] feed-level-step ok-each nip ;
 \ (full when the step passes the session's room, feed.fs's feed-session-room)
 : feed-live ( feed -- outcome )
-  feed-exprs# 2* dup lf-term-base > if drop outcome-full else lf-term-live! then ;
+  feed-exprs# 2* dup lf-term-base >
+  if drop outcome-full else lf-term-live! then ;
 : feed-exprs-step ( feed -- outcome )
   dup feed-exprs-done @ over feed-from ! dup feed-live ok-then? 0= if exit then
   feed-exprs-all ;
@@ -51,12 +54,13 @@ require ./stage-session.fs
 : feed-decls-step ( feed -- outcome )
   dup feed-sstage @ stage-decls over feed-decls-done @ - ['] feed-decl-step ok-each nip ;
 : feed-renew ( feed -- outcome ) drop lf-ssession-renew flag>outcome ;
-: feed-step-end ( feed -- outcome ) feed-members @ if outcome-invalid else
-  lf-input-step then ;
+: feed-step-end ( feed -- outcome )
+  feed-members @ if outcome-invalid else lf-input-step then ;
 \ The step's marks, taken before the input opens.
 : feed-step-marks ( feed -- outcome )
   dup feed-copies# @ over feed-copies-before ! lf-lscope-context-count @ over
   feed-lscope-before !
+  dup feed-sstage @ stage-steps @ over feed-step-nth !
   dup feed-exprs-done @ over feed-exprs-before ! feed-view-mark lf-term-view-mark ;
 : feed-step-ok? ( feed -- flag )
   dup feed-sstage @ dup if stage-sealed? then swap feed-source @ 0= and
@@ -81,18 +85,20 @@ require ./stage-session.fs
 : feed-lscope-back ( feed -- )
   feed-lscope-before @ lf-lscope-context-count ! lf-lscope-advance lf-ssession-renew
   drop ;
-: feed-unstaged ( feed -- outcome ) feed-sstage @ ?dup if stage-unstep else
-  outcome-invalid then ;
+: feed-unstaged ( feed -- outcome )
+  feed-sstage @ ?dup if stage-unstep else outcome-invalid then ;
+\ (A block refused half way left members still to come: none now.)
 : feed-step-back ( feed -- outcome )
+  0 over feed-members !
   dup feed-view-mark lf-term-view-back >r dup feed-bits-back
   dup feed-copies-before @ over feed-copies# ! dup feed-lscope-back
   feed-unstaged lf-input-unstep outcome-and r> outcome-and ;
 : feed-step-read ( feed -- feed outcome )
   dup feed-capacities ['] feed-mapped ok-with ['] feed-levels-step ok-with
-  ['] feed-exprs-step ok-with ;
+  ['] feed-renew ok-with ['] feed-exprs-step ok-with ;
 : feed-stepped ( feed -- outcome )
   feed-step-read ['] feed-room ok-with ['] feed-decls-step ok-with
-  ['] feed-renew ok-with ['] feed-step-end ok-with nip ;
+  ['] feed-step-end ok-with nip ;
 : lf-feed-step ( feed -- outcome )
   dup feed-step-open dup ok? 0= if swap feed-unstaged drop exit then drop
   dup ['] feed-stepped catch ?dup if >r drop dup feed-step-back drop r> throw then
@@ -101,10 +107,10 @@ require ./stage-session.fs
   dup feed-levels# over feed-levels-done ! dup feed-exprs# over feed-exprs-done !
   dup feed-sstage @ stage-step-first drop swap feed-decls-done ! ;
 \ There is a fed step to give back, and it is the stage's last (no later
-\ one was staged, given back or not).
+\ one was staged, given back or not: by its number, as a step may add no
+\ expression).
 : feed-undoable? ( feed -- flag )
-  dup feed-exprs-before @ swap feed-sstage @ stage-step-first nip =
-  lf-input-unstep-ok? and ;
+  dup feed-step-nth @ swap feed-sstage @ stage-steps @ = lf-input-unstep-ok? and ;
 : lf-feed-unstep ( feed -- outcome )
   dup feed-step-ok? 0= if drop outcome-invalid exit then
   dup feed-undoable? 0= if drop outcome-invalid exit then

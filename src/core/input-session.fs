@@ -41,14 +41,11 @@ require ./names.fs
 require ./terms.fs
 
 : lf-input-stepping? ( -- flag ) lf-input-state lf-inrec-stepping @ ;
-: lf-input-old ( -- addr ) lf-input-state lf-inrec-old-marks ;
-: lf-input-old-mark ( k -- mark ) /store-mark * lf-input-old + ;
-: lf-input-old-slab-mark ( k -- mark )
-  /slab-mark * lf-input-state lf-inrec-old-slab-marks + ;
-: lf-input-marks-size ( -- u ) 0 lf-inrec-session 0 lf-inrec-marks - ;
+: lf-input-old ( -- marks ) lf-input-state lf-inrec-old-marks ;
+: lf-input-old-mark ( k -- mark ) /store-mark * lf-input-old lf-marks-stores + ;
+: lf-input-old-slab-mark ( k -- mark ) /slab-mark * lf-input-old lf-marks-slabs + ;
 : lf-input-marks-saved ( st -- st )
-  dup lf-inrec-marks over lf-inrec-old-marks lf-input-marks-size move
-  lf-input-tier-mark over lf-inrec-old-tier-mark /tier-mark move ;
+  dup lf-inrec-marks over lf-inrec-old-marks /lf-input-marks move ;
 : lf-input-ends-saved ( st -- st )
   lf-input-fingerprint over lf-inrec-old-print !
   lf-input-bytes @ over lf-inrec-old-bytes ! lf-more-count over lf-inrec-old-more ! ;
@@ -127,18 +124,17 @@ require ./terms.fs
 : lf-input-unlink ( i -- )
   dup lf-input-decl lf-idecl-prev @ swap lf-input-name lf-input-newest-cell ! ;
 : lf-input-unlinked ( -- )
-  4 lf-input-old-mark mark-count @ lf-input-count
-  2dup < if 1- do i lf-input-unlink -1 +loop else 2drop then ;
+  lf-input-count lf-input-decls-k lf-input-old-mark mark-count @
+  ['] lf-input-unlink each-down ;
 : lf-old-store-back ( k -- flag ) dup lf-input-old-mark swap lf-input-store lf-mark-back ;
 : lf-old-slab-back ( k -- flag )
   dup lf-input-old-slab-mark swap lf-input-slab lf-slab-back? ;
 : lf-input-all-back? ( -- flag )
   true lf-input-stores# 0 ?do i lf-old-store-back and loop
   lf-input-slabs# 0 ?do i lf-old-slab-back and loop
-  lf-input-state lf-inrec-old-tier-mark lf-input-session tier-rollback ok? and ;
+  lf-input-old lf-marks-tier lf-input-session tier-rollback ok? and ;
 : lf-input-marks-restored ( st -- st )
-  dup lf-inrec-old-marks over lf-inrec-marks lf-input-marks-size move
-  dup lf-inrec-old-tier-mark lf-input-tier-mark /tier-mark move ;
+  dup lf-inrec-old-marks over lf-inrec-marks /lf-input-marks move ;
 : lf-input-counts-restored ( st -- st )
   dup lf-inrec-old-print @ over lf-inrec-fingerprint !
   dup lf-inrec-old-bytes @ dup lf-input-bytes ! lf-name-used !

@@ -848,7 +848,8 @@ defer lf-term-view-hook ( -- outcome )
 : lf-tsession-over? ( session -- flag ) tier-exprs cons-under @ lf-term-tier tier-exprs
   = ;
 : lf-tsession-room? ( room -- flag )
-  dup 0< if drop false exit then 2* lf-term-base + u32-mask 2/ u< ;
+  dup 0 u32-mask 2/ within 0= if drop false exit then
+  2* lf-term-base + u32-mask 2/ u< ;
 : lf-tsession-ok? ( session room -- flag )
   lf-tsession-room? swap lf-tsession-over? and lf-term-viewed? and lf-term-session? 0= and
   lf-term-view lf-tview-borrowed @ 0= and lf-term-count @ 0= and ;

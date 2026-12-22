@@ -13,10 +13,15 @@
 \ check's scratch above it is rolled back after every check. Records
 \ below the mark are never changed; a step only adds above it.
 \
-\ Visible sets. A check may carry a set of the slots it may see
-\ (environment.fs's /lf-vset, lf-env-begin-in), chosen by the caller, as
-\ Lean's elaborator chooses the environment each declaration is checked
-\ in (every `example`, every failed branch, is checked and taken back).
+\ Visible sets. Every check of a step carries a set of the slots it may
+\ see (environment.fs's /lf-vset, lf-env-begin-in), chosen by the caller,
+\ as Lean's elaborator chooses the environment each declaration is
+\ checked in (every `example`, every failed branch, is checked and taken
+\ back). There is no other way to check a step: no set stands for "every
+\ slot", as accepted slots of two branches need not fit together (the
+\ first version had one, 0, and accepted a proof of False with it, found
+\ by the review of 2026-12-21: P c and not P c, each true of its own
+\ branch's c, applied to each other; ADR 0012 Amendment 3, B1).
 \ The kernel admits a set (kss-set) only when (a block of inductive
 \ types, added as one declaration, counting as one slot: all its slots
 \ or none):
@@ -31,13 +36,27 @@
 \ query a check made is recorded, deciding or aside, so a slot whose
 \ queries all answer alike in the set was checked against what the set
 \ means by every name it used. Dependencies are no substitute: aside
-\ queries record none. Lean never meets these cases -- one constant per
-\ name (SMap.lean:36-41), a declared name refused (containsOnBranch,
-\ AddDecl.lean:135), branches meeting only by a re-check (replayKernel,
-\ Environment.lean:2594-2615) -- so a set is refused, never repaired. A
-\ set admits only accepted slots; rejected and abandoned slots stay in
-\ the log, final, outside every later set. The default set, 0, is every
-\ slot: the behaviour of a whole run, unchanged.
+\ queries record none. So, slot by slot from the base up, a set is what
+\ one run without branches would have accepted. Lean never meets the
+\ refused cases -- one constant per name (SMap.lean:36-41), a declared
+\ name refused (containsOnBranch, AddDecl.lean:135), branches meeting
+\ only by a re-check (replayKernel, Environment.lean:2594-2615) -- so a
+\ set is refused, never repaired. A set admits only accepted slots;
+\ rejected and abandoned slots stay in the log, final, outside every
+\ later set.
+\
+\ Asking only what is new. kss-set is given an admitted set the new one
+\ grew from (the last library set for the next, the last set of the
+\ user's branch for the next), and asks the rules only of the slots from
+\ the first one in which the two differ, taken back to its block's
+\ first (kss-from). Below it the two sets are one: rule (iv) of a slot
+\ there reads only slots below that slot, all final, so its answer is
+\ the one it had; whole blocks lie there; and two of its slots of one
+\ name, or one with a base name, the admitted set would hold too. A slot
+\ from there on is asked all four rules against the whole set, so a
+\ clash between it and an older slot is found from its side. The
+\ argument in full: ADR 0012 Amendment 3. Which set is named changes
+\ the time, never the answer.
 \
 \ Interface (a session per context, its record a context member):
 \   kss-open ( base -- outcome ) the session over the sealed base stage:
@@ -49,32 +68,43 @@
 \   kss-ready ( xt -- outcome ) the base is checked: every slot of the
 \     current environment final; xt ( -- ) checks one declaration, as
 \     lf-env-step runs it (kernel/check-declaration.fs's
-\     lf-check-declaration, or the command line's timed check). ok, or
-\     invalid without an open session, a valid current environment, or
-\     with a slot not final.
-\   kss-set ( addr n -- set outcome ) the set of the base and the n
-\     session slots at addr (cells), admitted under (i)-(iv): (set ok);
-\     (0 invalid) for a slot that is no accepted session slot, one given
-\     twice, or a rule broken; (0 full) for no heap. kss-set-free frees
-\     one (0 too).
+\     lf-check-declaration, or the command line's timed check). Once a
+\     session: ok, or invalid without an open session, a valid current
+\     environment, with a slot not final, or when the session is ready
+\     already (its steps would become base slots, which no rule asks).
+\   kss-set ( addr n like -- set outcome ) the set of the base and the n
+\     session slots at addr (cells, any order), admitted under (i)-(iv):
+\     (set ok); (0 invalid) for a slot that is no accepted session slot,
+\     one given twice, a rule broken or a session not ready; (0 full) for
+\     no heap, never invalid for it. like is an admitted set, to save
+\     time (above); 0, or one freed, saves none. A set is a number, never
+\     given twice in a context, so a set freed is never taken for
+\     another. kss-set-free frees one, and does nothing with any other
+\     number; kss-close frees them all.
 \   kss-add ( xt set -- first n outcome ) one step: xt ( -- outcome )
 \     hands the step's export lines to the session stage (stage-line;
-\     import/stage-session.fs's stage-step), the step is fed, the environment
+\     import/stage-session.fs's stage-step) and does nothing else to the
+\     session, the step is fed, the environment
 \     grows by its declarations (n, from slot first: one, or an inductive
 \     block's members, environment.cpp:225-269), and each is checked with
-\     set (0: every slot) and published. The outcome is the first not
+\     set and published. The outcome is the first not
 \     accepted of the step's slots, or ok. A step refused before its
-\     checks -- staging, feeding or growing refused (invalid, full), a
-\     set not of this environment (invalid) -- leaves the session exactly
+\     checks -- staging, feeding or growing refused (invalid, full), or
+\     set not admitted: 0, freed (by xt too), or never one (invalid) --
+\     leaves the session exactly
 \     as before, n 0; a check that threw breaks the session (invalid
 \     from then on).
-\   kss-close ( -- ) the names detached, the feed's maps and the session
-\     stage freed; the caller frees the base stage afterwards.
-\ Serial only: a session is never read by workers (the borrow words
-\ refuse a session input, core/input-session.fs's lf-input-open-ok?).
-\ State: one context cell, kss-at, the session's heap block, freed by
-\ kss-close and with the context. The block is not a context member: the
-\ name and term views, the input and the feed keep the addresses of the
+\     A name no step or base ever declared refuses the step (invalid, no
+\     slot: stage.fs's unknown constant); one a step of another branch
+\     declared is seen as missing by the check: rejected, a slot.
+\   kss-close ( -- ) the sets and the feed's maps freed, the names
+\     detached, the session stage freed; the caller frees the base stage
+\     afterwards. Not from within kss-add's xt.
+\ Serial only: a session is never read by workers (core/input.fs's
+\ lf-input-pristine? refuses to lend a session's input).
+\ State: two context cells: kss-at, the session's heap block, freed by
+\ kss-close and with the context, and kss-set-last, the last set's
+\ number. The block is not a context member: the name and term views, the input and the feed keep the addresses of the
 \ session stage's tier and sets, and a declaration may move the main
 \ context (lib/context.fs). After such a move the input's marks no longer
 \ hold (core/input.fs), so the session is no longer ready and every add
@@ -97,24 +127,57 @@ begin-structure /kss
   /stage +field kss-stage      \ the session stage over the base
   /feed +field kss-feed        \ its feed, whose maps the steps grow
   field: kss-base-count        \ the base's declarations; 0 until kss-ready
+  field: kss-env               \ the environment they are in, by identity
   field: kss-check             \ xt ( -- ) of one check
   field: kss-broken            \ true once a check threw
+  field: kss-sets              \ the admitted sets, linked, the newest first
 end-structure
 1 cells context-record: kss-at
+1 cells context-record: kss-set-last   \ the last set's number; never set back
 : kss ( -- kss|0 ) kss-at @ ;
 : kss-open? ( -- flag ) kss 0<> ;
 : kss-base# ( -- n ) kss ?dup 0= if 0 exit then kss-base-count @ ;
+\ No step is being staged: while one is, a check's rollback would take
+\ its names away.
+: kss-at-rest? ( -- flag ) kss kss-stage stage-sealed? ;
+: kss-env? ( -- flag ) kss kss-env @ lf-env-is? lf-env-current? and ;
 : kss-ready? ( -- flag )
   kss-base# 0= if false exit then
-  kss kss-broken @ 0= lf-env-current dup if nip then and ;
+  kss kss-broken @ 0= kss-env? and kss-at-rest? and ;
 \ The session stage, of an open session (for a caller's report: its
 \ declarations' names).
 : kss-session-stage ( -- stage ) kss kss-stage ;
 
+\ ---- The admitted sets: a visible set (environment.fs) with its number.
+begin-structure /kss-set
+  /lf-vset +field kss-set-seen
+  field: kss-set-number
+  field: kss-set-next
+end-structure
+\ The admitted set of that number, or 0.
+: kss-admitted ( set -- vset|0 )
+  kss kss-sets @ begin dup while
+    2dup kss-set-number @ = if nip exit then kss-set-next @
+  repeat nip ;
+: kss-admit ( vset -- set )
+  1 kss-set-last +! kss-set-last @ over kss-set-number !
+  kss kss-sets @ over kss-set-next ! dup kss kss-sets ! kss-set-number @ ;
+\ Free a set; a candidate that still names it forgets its check.
+: kss-set-dropped ( vset -- )
+  dup lf-env-set = if lf-env-clear then dup lf-vset-bits heap-release free drop ;
+: kss-set-unlinked ( vset -- )
+  kss kss-sets begin 2dup @ <> while @ kss-set-next repeat
+  swap kss-set-next @ swap ! ;
+: kss-set-free ( set -- )
+  kss-open? 0= if drop exit then
+  kss-admitted ?dup if dup kss-set-unlinked kss-set-dropped then ;
+: kss-sets-freed ( -- )
+  begin kss kss-sets @ ?dup while kss-set-number @ kss-set-free repeat ;
+
 \ ---- Opening and closing.
 : kss-close ( -- )
   kss-open? 0= if exit then
-  lf-name-detach kss kss-feed feed-free kss kss-stage stage-free
+  kss-sets-freed lf-name-detach kss kss-feed feed-free kss kss-stage stage-free
   kss-at heap-release ;
 ' kss-close context-teardown
 : kss-made ( base -- outcome )
@@ -125,129 +188,145 @@ end-structure
   dup stage-sealed? 0= if drop outcome-invalid exit then
   /kss kss-at block-zeroed ok-then? 0= if exit then
   kss-made dup ok? 0= if kss-close then ;
+: kss-base-checked? ( -- flag )
+  kss-open? lf-env-current? and kss-base# 0= and
+  if lf-env-view ok? lf-env-all-final? and lf-env-clear else false then ;
 : kss-ready ( xt -- outcome )
-  kss-open? lf-env-current dup if nip then and 0= if drop outcome-invalid exit then
-  lf-env-view ok? lf-env-all-final? and lf-env-clear 0= if drop outcome-invalid exit then
-  kss kss-check ! lf-input-count kss kss-base-count ! outcome-ok ;
+  kss-base-checked? 0= if drop outcome-invalid exit then
+  kss kss-check ! lf-env-id kss kss-env ! lf-input-count kss kss-base-count !
+  outcome-ok ;
 
-\ ---- Visible sets. A set's bits cover the slots from the base to the
-\ environment's length when it was made.
-: kss-set-free ( set -- ) ?dup if dup lf-vset-bits heap-release free drop then ;
+\ ---- Making a set. Its bits cover the slots from the base to the
+\ environment's length then.
 : kss-session-slot? ( d -- flag ) kss-base# lf-input-count within ;
-: kss-set-fields ( set -- set )
+: kss-set-fields ( vset -- vset )
   lf-env-id over lf-vset-env ! kss-base# over lf-vset-base !
   lf-input-count over lf-vset-length ! ;
-: kss-set-bits ( set -- set outcome )
-  lf-input-count kss-base# - bits>cells cells over lf-vset-bits block-zeroed ;
-: kss-set-new ( -- set outcome )
-  /lf-vset allocate0 if drop 0 outcome-full exit then
+: kss-set-bits# ( vset -- n ) dup lf-vset-length @ swap lf-vset-base @ - ;
+: kss-set-bits ( vset -- vset outcome )
+  dup kss-set-bits# bits>cells cells over lf-vset-bits block-zeroed ;
+: kss-set-new ( -- vset outcome )
+  /kss-set allocate0 if drop 0 outcome-full exit then
   kss-set-fields kss-set-bits dup ok? 0= if swap free drop 0 swap then ;
-: kss-bit ( d set -- i addr ) tuck lf-vset-base @ - swap lf-vset-bits @ ;
-\ A slot may join a set once: a session slot, final and accepted.
+: kss-bit ( d vset -- i addr ) tuck lf-vset-base @ - swap lf-vset-bits @ ;
+\ A slot may join a set once: a session slot, accepted.
 : kss-slot-ok? ( d -- flag )
-  dup kss-session-slot? 0= if drop false exit then
-  lf-env lf-env-slot dup lf-slot-final? swap lf-slot-accepted? and ;
-: kss-join ( d set -- flag )
+  dup kss-session-slot? if lf-env lf-env-slot lf-slot-accepted? else drop false then ;
+: kss-join ( d vset -- flag )
   over kss-slot-ok? 0= if 2drop false exit then
   kss-bit 2dup bit@ if 2drop false exit then bit-on true ;
-: kss-joined? ( addr n set -- flag )
-  -rot cells bounds ?do i @ over kss-join 0= if drop false unloop exit then cell +loop
-  drop true ;
-\ Rules (i) and (iii): no other slot of d's name in the set, and no base
-\ slot of it, along the name's chain (core/input.fs's name index).
-: kss-chain-ok? ( e d set -- flag )
+: kss-join-at ( addr vset k -- addr vset flag ) cells 2 pick + @ over kss-join ;
+: kss-joined ( addr n vset -- outcome ) swap ['] kss-join-at all? nip nip flag>outcome ;
+
+\ ---- The rules, of one slot of a set. (i) and (iii): no other slot of
+\ d's name in the set, and no base slot of it, along the name's chain
+\ (core/input.fs's name index), older slots and newer.
+: kss-chain-ok? ( e d vset -- flag )
   >r over = if drop r> drop true exit then
   dup kss-base# u< if drop r> drop false exit then r> lf-vset-has? 0= ;
-: kss-alone? ( d set -- flag )
+: kss-alone? ( d vset -- flag )
   over lf-input-name lf-input-newest begin dup 0< 0= while
     dup 3 pick 3 pick kss-chain-ok? 0= if drop 2drop false exit then lf-input-before
   repeat drop 2drop true ;
+\ An inductive block was added as one declaration (Lean's addDecl,
+\ environment.cpp:225-269): a set holds its slots all or none.
+: kss-member? ( first e -- flag )
+  dup lf-input-count u< if lf-env-first-of = else 2drop false then ;
+: kss-block-in? ( d vset -- flag )
+  swap lf-env-first-of dup begin 2dup kss-member? while
+    dup 3 pick lf-vset-has? 0= if drop 2drop false exit then 1+
+  repeat 2drop drop true ;
 \ Rule (iv): d's recorded lookups asked again in the set, below d (below
-\ its block's first, for a member after it). A key
+\ its block's first, for a member after it: a block was published with
+\ the lookups of its first's check). A key
 \ of a name beyond the base's names (the environment's own tier,
 \ environment.fs's seal) names the same name in this context first
 \ (lf-look-outside, whose name was not kept, stays: no replay knows it); a
 \ name the session's tier does not hold is made above its mark, and
-\ given back with the replay's scratch.
+\ given back with the replay's scratch. No slot a replay reads is open:
+\ the base's are final (kss-ready), a set's accepted.
 : kss-key-named? ( key -- flag )   \ a key of a name the base has not
   dup lf-look-outside <> swap lf-look-name lf-look-input# u< 0= and ;
 : kss-key ( key -- key' outcome )
   dup kss-key-named? 0= if outcome-ok exit then dup lf-look-name
   lf-env-outer ?dup 0= if 2drop lf-look-outside outcome-ok exit then
   lf-name-tier name-copy ok-then? 0= if exit then lf-look-renumber outcome-ok ;
-: kss-asked? ( k slot -- flag )
-  lf-slot-look drop kss-key ok? if lf-env-replay else drop false then ;
-: kss-answer? ( k slot -- flag )
-  lf-slot-look >r kss-key ok? 0= if drop r> drop false exit then
-  lf-look-place 2dup lf-look-has? 0= if 2drop r> drop false exit then
-  nip lf-look-at cell+ @ r> = ;
+: kss-ask ( slot k -- slot outcome )
+  over lf-slot-look drop kss-key ok-then? if lf-env-replay flag>outcome then ;
+\ The new answer against the recorded one: another is invalid, or full
+\ when the query had no room to answer.
+: kss-alike ( new recorded -- outcome )
+  over = if drop outcome-ok exit then
+  lf-look-outcome outcome-full = if outcome-full else outcome-invalid then ;
+: kss-found ( key -- answer true | false )
+  lf-look-place tuck lf-look-has? if lf-look-at cell+ @ true else drop false then ;
+: kss-answer ( slot k -- slot outcome )
+  over lf-slot-look >r kss-key ok-then? 0= if r> drop exit then
+  kss-found if r> kss-alike else r> drop outcome-invalid then ;
 : kss-looked ( slot -- n ) lf-slot-looked @ ;
-: kss-all-asked? ( slot -- flag )
-  dup kss-looked 0 ?do i over kss-asked? 0= if drop false unloop exit then loop
-  drop lf-env-early? 0= ;
-: kss-all-same? ( slot -- flag )
-  dup kss-looked 0 ?do i over kss-answer? 0= if drop false unloop exit then loop
-  drop true ;
-: kss-replayed? ( slot -- flag )
-  dup kss-all-asked? 0= if drop false exit then
-  dup kss-looked lf-cand-looked@ = if kss-all-same? else drop false then ;
-\ A block's members after its first were published with the first's
-\ lookups, recorded at its check: they are asked again at the first.
-: kss-same? ( d set -- flag )
-  over lf-env-first-of swap lf-env-replaying ok? 0= if drop false exit then
-  lf-env lf-env-slot kss-replayed? lf-env-clear lf-input-rollback ok? and ;
-\ An inductive block was added as one declaration (Lean's addDecl,
-\ environment.cpp:225-269): a set holds its slots all or none.
-: kss-member? ( first e -- flag ) dup lf-input-count u< if lf-env-first-of = else 2drop
-  false then ;
-: kss-block-in? ( d set -- flag )
-  swap lf-env-first-of dup begin 2dup kss-member? while
-    dup 3 pick lf-vset-has? 0= if drop 2drop false exit then 1+
-  repeat 2drop drop true ;
-\ Every rule, for every slot of the set, in slot order.
-: kss-slot-rules? ( d set -- flag )
-  2dup kss-alone? >r 2dup kss-block-in? r> and if kss-same? else 2drop false then ;
-: kss-rules? ( set -- flag )
-  dup lf-vset-length @ kss-base# ?do
-    i over kss-bit bit@ if i over kss-slot-rules? 0= if drop false unloop exit then then
-  loop drop true ;
-: kss-set ( addr n -- set outcome )
-  kss-ready? 0= if 2drop 0 outcome-invalid exit then
-  kss-set-new dup ok? 0= if 2swap 2drop exit then drop
-  >r r@ kss-joined? if r@ kss-rules? else false then
-  if r> outcome-ok else r> kss-set-free 0 outcome-invalid then ;
+: kss-replayed ( slot -- outcome )
+  dup kss-looked ['] kss-ask ok-each ok-then? if
+    dup kss-looked ['] kss-answer lf-looks-same nip then ;
+: kss-same ( d vset -- outcome )
+  over lf-env-first-of swap lf-env-replaying ok-then? 0= if exit then
+  lf-env lf-env-slot kss-replayed lf-env-clear lf-input-rollback outcome-and ;
+\ Every rule, of slot d when the set holds it.
+: kss-fits? ( d vset -- flag ) 2dup kss-alone? >r kss-block-in? r> and ;
+: kss-rules-of ( d vset -- outcome )
+  2dup kss-bit bit@ 0= if 2drop outcome-ok exit then
+  2dup kss-fits? if kss-same else 2drop outcome-invalid then ;
 
-\ ---- Adding a step. A set is used only in the environment it was made
-\ in and covers no slot it did not know.
-: kss-set-ok? ( set -- flag )
-  ?dup 0= if true exit then
-  dup lf-vset-env @ lf-env-id = swap lf-vset-length @ lf-input-count upto? and ;
+\ ---- Admitting. The rules are asked in slot order from the first slot
+\ in which the set differs from an admitted one, back to its block's
+\ first (a block may lose its last members alone); see the header.
+: kss-differ ( vset vset' -- d )   \ vset' the older: no longer than vset
+  over lf-vset-bits @ over lf-vset-bits @ rot kss-set-bits# bits-agree
+  swap lf-vset-base @ + ;
+: kss-from ( like vset -- d )
+  swap kss-admitted ?dup 0= if drop kss-base# exit then
+  kss-differ dup lf-input-count < if lf-env-first-of then ;
+: kss-rule-at ( vset from k -- vset from outcome ) over + 2 pick kss-rules-of ;
+: kss-rules ( vset from -- outcome )
+  over lf-vset-length @ over - ['] kss-rule-at ok-each nip nip ;
+: kss-judged ( addr n like vset -- vset outcome )
+  >r -rot r@ kss-joined ok-then? if r@ kss-from r@ swap kss-rules then r> swap ;
+: kss-set ( addr n like -- set outcome )
+  kss-ready? 0= if drop 2drop 0 outcome-invalid exit then
+  kss-set-new ok-then? 0= if >r drop 2drop 0 r> exit then
+  kss-judged dup ok? if swap kss-admit swap else swap kss-set-dropped 0 swap then ;
+
+\ ---- Adding a step.
 \ (The feed gives the stage's step back with its own, env-session.fs's
 \ order: import/feed-session.fs's lf-feed-step and lf-feed-unstep.)
-: kss-unfed ( outcome -- outcome ) kss kss-feed lf-feed-unstep drop ;
 \ Stage, feed and grow: ok, or the session as before and the outcome.
 : kss-staged ( xt -- outcome ) kss kss-stage stage-step ;
-: kss-fed ( -- outcome ) kss kss-feed lf-feed-step ;
-: kss-grown ( old -- outcome ) lf-env-grow dup ok? 0= if kss-unfed then ;
-: kss-stepped ( xt -- outcome )
-  lf-input-fingerprint >r kss-staged dup ok? 0= if r> drop exit then
-  drop kss-fed dup ok? 0= if r> drop exit then drop r> kss-grown ;
+\ The step's lines came from the caller's word, which may have freed the
+\ set: the set is asked for after it.
+: kss-held ( set -- outcome )
+  kss-admitted if outcome-ok else kss-session-stage stage-unstep drop outcome-invalid then ;
+: kss-fed ( set -- outcome ) drop kss kss-feed lf-feed-step ;
+: kss-grown ( old -- outcome )
+  lf-env-grow dup ok? 0= if kss kss-feed lf-feed-unstep drop then ;
+: kss-stepped ( set xt -- set outcome )
+  lf-input-fingerprint >r kss-staged ['] kss-held ok-with ['] kss-fed ok-with
+  r> swap ok-then? if kss-grown then ;
 \ Check slot d with set unless a block's check published it already; a
-\ THROW in a check (lf-env-step-in's fault) breaks the session.
+\ THROW in a check (lf-env-step-in's fault) breaks the session. (A set
+\ freed by now would be 0, which a grown environment refuses.)
 : kss-checked ( set d -- set )
   dup lf-env-published? if drop exit then
-  kss kss-check @ swap 2 pick lf-env-step-in nip
+  kss kss-check @ swap 2 pick kss-admitted lf-env-step-in nip
   if true kss kss-broken ! then ;
 : kss-outcome@ ( d -- outcome ) lf-env lf-env-slot lf-slot-outcome@ ;
 : kss-nth-outcome ( first k -- first outcome ) over + kss-outcome@ ;
 : kss-checks ( set first n -- )
   bounds ?do kss-ready? 0= if leave then i kss-checked loop drop ;
-: kss-add-ok? ( set -- flag ) kss-set-ok? kss-ready? and ;
+: kss-add-ok? ( set -- flag ) kss-ready? if kss-admitted 0<> else drop false then ;
 : kss-added# ( first -- n ) lf-input-count swap - ;
 : kss-span ( set first -- first n ) dup >r dup kss-added# kss-checks r> dup kss-added# ;
 : kss-span-outcome ( first n -- first n outcome )
   kss kss-broken @ if outcome-invalid else 2dup ['] kss-nth-outcome ok-each nip then ;
 : kss-add ( xt set -- first n outcome )
   dup kss-add-ok? 0= if 2drop -1 0 outcome-invalid exit then
-  lf-input-count >r swap kss-stepped dup ok? 0= if nip r> 0 rot exit then
-  drop r> kss-span kss-span-outcome ;
+  lf-input-count >r swap kss-stepped ok-then? 0= if r> 0 rot exit then
+  r> kss-span kss-span-outcome ;

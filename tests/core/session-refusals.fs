@@ -88,10 +88,11 @@ lf-name-detach other-stage stage-free
 \ ---- Steps out of order.
 fresh whole-shape
 T{ unfed lf-input-step lf-input-unstep -> outcome-invalid outcome-invalid outcome-invalid }T
+every value open-set
 T{ lf-input-open lf-input-open lf-input-intact? lf-input-stepping?
    -> outcome-ok outcome-invalid false true }T
 \ While a step is open nothing runs: no add, no set, no environment.
-T{ s" c1" 0 add 0 0 kss-set env-now?
+T{ s" c1" open-set add 0 0 0 kss-set env-now?
    -> -1 0 outcome-invalid 0 outcome-invalid false }T
 T{ lf-input-unstep lf-input-unstep unchanged? -> outcome-ok outcome-invalid true }T
 
@@ -163,8 +164,8 @@ T{ ' half-step kss kss-stage ' stage-step catch nip nip unchanged? -> -77 true }
   ['] fed catch dup if -1 swap then 0 kss kss-feed feed-decl-hook ! ;
 T{ s" rich" staged ' thrower with-decl-hook nip unchanged? -> outcome-ok -77 true }T
 \ kss-add passes a producer's THROW on, the session as before.
-T{ ' half-step 0 ' kss-add catch nip nip unchanged? -> -77 true }T
-T{ s" rich" 0 add -> 6 1 outcome-ok }T
+T{ ' half-step every ' kss-add catch nip nip unchanged? -> -77 true }T
+T{ s" rich" every add -> 6 1 outcome-ok }T
 
 \ ---- A heap that refuses each request in turn: each step in a fresh
 \ session, the k-th allocation refused, until a run reaches no refusal.
@@ -174,17 +175,17 @@ variable sweep-verdict   \ the step's verdict with nothing refused
 variable fulls   variable bads
 : bad+ ( -- ) 1 bads +! ;
 : refused-add ( c-addr u k -- n outcome fired? )
-  heap-refusals ! 0 add rot drop heap-refusals @ 0= 0 heap-refusals ! ;
+  every swap heap-refusals ! add rot drop heap-refusals @ 0= 0 heap-refusals ! ;
 : judge-refused ( outcome -- )
   1 fulls +! outcome-full <> if bad+ then unchanged? 0= if bad+ then ;
 : judge-checked ( outcome -- )   \ refused during or after the checks, or not at all
   dup sweep-verdict @ = swap outcome-full = or 0= if bad+ then ;
-: again-ok? ( c-addr u -- flag ) 0 add nip nip sweep-verdict @ = ;
+: again-ok? ( c-addr u -- flag ) every add nip nip sweep-verdict @ = ;
 : sweep-one ( c-addr u k -- fired? )
-  fresh whole-shape >r 2dup r> refused-add >r swap if judge-checked 2drop else
+  fresh every drop whole-shape >r 2dup r> refused-add >r swap if judge-checked 2drop else
     judge-refused again-ok? 0= if bad+ then then r> ;
 : sweep ( c-addr u -- )
-  0 fulls ! 0 bads ! fresh 2dup 0 add nip nip sweep-verdict !
+  0 fulls ! 0 bads ! fresh 2dup every add nip nip sweep-verdict !
   2dup type ." : verdict " sweep-verdict @ .
   1 begin >r 2dup r@ sweep-one r> swap while 1+ repeat
   . ." runs, " fulls @ . ." refused before the checks" cr 2drop
@@ -209,9 +210,9 @@ fresh marked-full? s" a mark refused: full, the step still open, then given back
 fresh feed-marked-full? s" the view's mark refused: full, nothing open" must
 \ A store broken while a step is open: the step cannot be given back, and
 \ the input is never intact again (nothing can be checked or added).
-fresh
+fresh every to open-set
 T{ lf-input-open 0 lf-input-old-mark mark-store off lf-input-unstep -> outcome-ok outcome-invalid }T
-T{ lf-input-intact? lf-input-stepping? env-now? kss-ready? s" c1" 0 add
+T{ lf-input-intact? lf-input-stepping? env-now? kss-ready? s" c1" open-set add
    -> false true false false -1 0 outcome-invalid }T
 \ A stage whose mark no longer holds: nothing given back.
 fresh s" c1" staged drop
@@ -249,14 +250,14 @@ T{ 0 0 lf-env-begin-in lf-env-clear 0 forged lf-env-begin-in lf-env-checking
 
 \ ---- The environment's words with a set, and outside a check.
 fresh forge
-0 0 kss-set drop value base-set
+0 0 0 kss-set drop kss-admitted value base-set
 variable checks  : counting ( -- ) 1 checks +! ;
 T{ 0 forged lf-env-begin-in 99 0 lf-env-begin-in 0 forged lf-env-replaying
    99 0 lf-env-replaying -> outcome-invalid outcome-invalid outcome-invalid outcome-invalid }T
 T{ ' counting 0 forged lf-env-step-in checks @ -> outcome-invalid true 0 }T
 : in-job ( xt -- i*x ) 1 lf-owner ! catch 0 lf-owner ! throw ;
-: step-in-job ( -- outcome fault? ) ['] counting 0 0 lf-env-step-in ;
-: replay-in-job ( -- outcome ) 0 0 lf-env-replaying ;
+: step-in-job ( -- outcome fault? ) ['] counting 0 base-set lf-env-step-in ;
+: replay-in-job ( -- outcome ) 0 base-set lf-env-replaying ;
 : grow-in-job ( -- outcome ) lf-input-fingerprint lf-env-grow ;
 T{ ' step-in-job in-job ' replay-in-job in-job ' grow-in-job in-job checks @
    -> outcome-invalid true outcome-invalid outcome-invalid 0 }T
@@ -276,21 +277,22 @@ T{ lf-env lf-envh-room @ 6 lf-env lf-env-slot lf-slot-outcome @ -> 8 outcome-inv
 T{ s" t" staged fed lf-env lf-envh-input @ lf-env swap lf-env-grow swap lf-env = fits?
    -> outcome-ok outcome-ok outcome-ok true true }T
 fresh forge
-0 0 kss-set drop to base-set
+0 0 0 kss-set drop kss-admitted to base-set
 \ A slot outside the set is not read, nor found by a scan or its chain.
-T{ s" c1" 0 add -> 6 1 outcome-ok }T
-T{ s" t" 0 add -> 7 1 outcome-ok }T
+T{ s" c1" every add -> 6 1 outcome-ok }T
+T{ s" t" every add -> 7 1 outcome-ok }T
+: all-seen ( -- vset ) every kss-admitted ;
 : slot-name ( d -- name ) lf-input-name ;
 : readable? ( d -- flag ) lf-env-readable dup if nip then ;
 : scanned ( d -- d'|-1 ) slot-name ['] lf-slot-accepted? 7 lf-env-scan-first ;
 T{ 7 base-set lf-env-replaying 6 readable? 5 readable? 6 scanned 5 scanned
    -> outcome-ok false true -1 5 }T
-T{ 7 0 lf-env-replaying 6 readable? 6 scanned -> outcome-ok true 6 }T
+T{ 7 all-seen lf-env-replaying 6 readable? 6 scanned -> outcome-ok true 6 }T
 lf-env-clear
 T{ 5 lf-env-readable -> false }T
 \ With no environment at all: nothing replays, grows or steps.
 lf-envs lf-envs-current @ lf-envs lf-envs-current off
-T{ 0 0 lf-env-replaying lf-input-fingerprint lf-env-grow kss-ready?
+T{ 0 base-set lf-env-replaying lf-input-fingerprint lf-env-grow kss-ready?
    -> outcome-invalid outcome-invalid false }T
 lf-envs lf-envs-current !
 
@@ -298,7 +300,7 @@ lf-envs lf-envs-current !
 \ beyond the input with no tier of the environment's names, one no replay
 \ knows, an answer or a number of answers other than recorded.
 create slots 3 cells allot
-: set-of ( d -- set outcome ) slots ! slots 1 kss-set ;
+: set-of ( d -- set outcome ) slots ! slots 1 0 kss-set ;
 T{ 6 set-of nip -> outcome-ok }T
 : outer-off ( -- tier ) lf-env lf-envh-outer dup @ swap off ;
 outer-off
@@ -320,21 +322,21 @@ T{ 0 key-cell @ 1 key-cell set-with -> 0 outcome-invalid }T
 T{ 0 answer-cell @ 1+ 0 answer-cell set-with -> 0 outcome-invalid }T
 T{ 6 set-of nip -> outcome-ok }T
 \ An answer no replay gave, and no replay inside a check.
-T{ 6 0 lf-env-replaying 0 slot-6 kss-answer? -> outcome-ok false }T
+T{ 6 all-seen lf-env-replaying slot-6 0 kss-answer nip -> outcome-ok outcome-invalid }T
 lf-env-clear
-: same-in-job ( -- flag ) 6 0 kss-same? ;
-T{ ' same-in-job in-job -> false }T
+: same-in-job ( -- outcome ) 6 base-set kss-same ;
+T{ ' same-in-job in-job -> outcome-invalid }T
 
-\ ---- A set with the heap refusing each request: never admitted then
-\ (full; or invalid when a rule's replay found no room), nothing kept.
+\ ---- A set with the heap refusing each request: full, never admitted
+\ nor called invalid, nothing kept.
 \ The set of One's block, whose replay makes a name (One.rec).
-fresh s" one" 0 add 2drop drop  6 slots ! 7 slots cell+ !
+fresh s" one" every add 2drop drop  6 slots ! 7 slots cell+ !
 : set-refused ( k -- set outcome fired? )
-  heap-refusals ! slots 2 kss-set heap-refusals @ 0= 0 heap-refusals ! ;
+  heap-refusals ! slots 2 0 kss-set heap-refusals @ 0= 0 heap-refusals ! ;
 : set-judged ( set outcome -- )
   unchanged? 0= if bad+ then
   dup ok? if drop kss-set-free exit then
-  1 fulls +! dup outcome-full = swap outcome-invalid = or 0= if bad+ then if bad+ then ;
+  1 fulls +! outcome-full <> if bad+ then if bad+ then ;
 : set-one ( k -- fired? ) set-refused >r set-judged r> ;
 : set-sweep ( -- )
   0 fulls ! 0 bads ! whole-shape
@@ -347,25 +349,25 @@ fresh s" one" 0 add 2drop drop  6 slots ! 7 slots cell+ !
 : rec-lookup ( -- k )   \ the lookup of a name the base has not
   one-slot kss-looked 0 ?do i one-slot lf-slot-look drop kss-key-named?
     if i unloop exit then loop true abort" no such lookup" ;
-: ask-rec ( -- flag ) rec-lookup one-slot kss-asked? ;
-: compare-rec ( -- flag ) rec-lookup one-slot kss-answer? ;
-T{ 6 0 lf-env-replaying ' ask-rec closed ' compare-rec closed ask-rec compare-rec
-   -> outcome-ok false false true true }T
+: ask-rec ( -- outcome ) one-slot rec-lookup kss-ask nip ;
+: compare-rec ( -- outcome ) one-slot rec-lookup kss-answer nip ;
+T{ 6 every kss-admitted lf-env-replaying ' ask-rec closed ok? ' compare-rec closed ok?
+   ask-rec compare-rec -> outcome-ok false false outcome-ok outcome-ok }T
 lf-env-clear
 T{ lf-input-rollback -> outcome-ok }T
 set-sweep
 bads @ 0= fulls @ 1 > and s" a set refused for room is not admitted" must
-T{ slots 2 kss-set nip -> outcome-ok }T
+T{ slots 2 0 kss-set nip -> outcome-ok }T
 
 \ ---- A check that THROWs: its slot is final and not accepted, the
 \ block's other members are not checked, and the session is broken.
 kss-close base-read drop two-stage kss-open drop
 20000000 64 lf-check-input 2drop 20000000 lf-check-budget
 T{ ' thrower kss-ready kss-ready? -> outcome-ok true }T
-T{ s" dep-eq" 0 add kss-ready? -> 6 3 outcome-invalid false }T
+T{ s" dep-eq" every add kss-ready? -> 6 3 outcome-invalid false }T
 : accepted? ( d -- flag ) lf-env lf-env-slot dup lf-slot-done? swap lf-slot-accepted? and ;
 T{ 6 accepted? 7 accepted? 8 accepted? -> false false false }T
-T{ s" c1" 0 add 0 0 kss-set -> -1 0 outcome-invalid 0 outcome-invalid }T
+T{ s" c1" every-last @ add 0 0 0 kss-set -> -1 0 outcome-invalid 0 outcome-invalid }T
 
 \ ---- The copied bits' array may be shorter than a refused step's
 \ expressions, when it was the array that could not grow: its bits are
