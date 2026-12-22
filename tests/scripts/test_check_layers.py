@@ -73,6 +73,10 @@ TREE = {
     "tests/core/t.fs": "require ../../src/load/kernel.fs\n",
 }
 TREE.update({path: "require ../../src/main.fs\n" for path in check_layers.WHOLE_LOADS})
+# An entry of the script's list without a file of its own above (a new load file) loads the
+# library alone, so that a new entry never leaves this tree incomplete.
+for entry in check_layers.ENTRIES:
+    TREE.setdefault(entry, "require ../lib/l.fs\n")
 
 STUB = "#!/bin/sh\n[ \"$2\" = -e ] || exit 3\necho \"$1\"\necho src/lib/l.fs\n%s\n"
 
