@@ -2332,3 +2332,14 @@ testing level) prior to testing the entire system and restarting so many times."
 - A change's own unit tests, and those of every module that loads a changed file, run on `gforth`, then `gforth-fast`,
   then Gforth 0.7.3, before `make tier` may start. The quick rule checks that only the full tests ran until now
   (library requires, isolation of the derivation log) run there too.
+
+## All of Mathlib first, then LeanForth's own compiling (2026-12-21)
+
+Owner: "getting full mathlib running is general path, with lots to do to get there, then after, being able to do the
+compile in leanforth rather than using the output of lean."
+
+- **First:** Mathlib's own source files go through `bin/leanforth elab`, file by file, with their theorems and
+  definitions accepted by LeanForth's kernel.
+- **After that:** LeanForth makes itself what it takes from Lean's build today: the seeds (Lean's own code, compiled by
+  Lean to its small intermediate language) and the module files (`.olean`, `.ir`) of Init, Std and Mathlib. (The owner's
+  words are "the output of lean"; that this means both is the orchestrator's reading.)
