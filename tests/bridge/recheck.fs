@@ -164,6 +164,28 @@ T{ ends s" t" verdict s" t" s" LeanForth's kernel refused it over the real const
 real-hidT as-hidT  hidA put  s" t" A s" hidA" cst thm adds
 T{ ends s" t" verdict s" t" s" 'hidA', which Lean code put into the environment" why?
    -> outcome-ok 2 true }T
+\ Put there for one declaration, then taken away: the name would now be the hidden one's.
+\ Refused, even over a constant that looks the same; what does not use it goes on.
+: kept-of ( decl list -- )   \ decl added to that Environment, then to env without the kernel
+  env @ >r env ! adds env @ hd ref r> list-cons env ! ;
+: with-other ( cinfo -- list ) env @ ref list-cons ;
+: by-hidA ( -- decl ) s" t" A s" hidA" cst thm ;
+: other-meant? ( c-addr u -- outcome code flag code )
+  fine adds ends s" t" verdict  2swap s" t" 2swap why?  s" fine" verdict ;
+real-hidT as-hidT  by-hidA hidA with-other kept-of
+T{ s" it uses 'hidA', which was another constant when it was elaborated" other-meant?
+   -> outcome-ok 2 true 0 }T
+\ The same of a name the file sees: another object of it, alone or beside the file's.
+: 'hidT'-other ( -- c-addr u ) s" it uses 'hidT', which was another constant when" ;
+real-hidT as-hidT  s" t" by-hidT seen-hidT with-other kept-of
+T{ 'hidT'-other other-meant? -> outcome-ok 2 true 0 }T
+real-hidT as-hidT  s" t" by-hidT adds
+seen-hidT s" hidT" nm met+   \ (the session itself takes no second object of a name)
+T{ 'hidT'-other other-meant? -> outcome-ok 2 true 0 }T
+\ A name that Lean went back over and the file then gave to another constant is the file's.
+real-hidT as-hidT  env @ ref  s" h" type0 prop 1 def adds  s" v" type0 s" h" cst 1 def adds
+env !  s" h" by-hidT adds  s" t" A s" h" cst thm adds
+T{ ends s" v" verdict s" h" verdict s" t" verdict -> outcome-ok -1 0 0 }T
 
 \ ---- Two constants of one name.
 : clash-text ( -- c-addr u ) s" two constants named 'hidA', in this file and in P" ;

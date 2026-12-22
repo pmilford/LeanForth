@@ -240,7 +240,9 @@ a body that is not exposed is missing. The real constants are in the private par
   is what uses it.
 
 Which constant a name means depends on who uses it. In a declaration of the file it is the file's own when pass 1
-rested on that very object, and an import's otherwise; a constant that Lean code put into the file's map is refused.
+rested on that very object, and an import's otherwise; a constant that Lean code put into the file's map is refused. A name must also mean what it
+meant in pass 1, which notes the object that its Environment had for each name a declaration uses: file code can
+add a constant, or take another Environment, for one declaration and go back.
 In an imported constant it is always an import's. An import's constant that the file sees comes from the private part
 of exactly the module that `const2ModIdx` names, and must be what the file saw: the same object, or an axiom or
 a theorem of equal type and universe parameters. One that the file does not see is found by name in all the private
@@ -248,7 +250,7 @@ parts, then in those of the modules Lean left out. Two constants of one name are
 (`subsumesInfo`); any other two are refused where they are used, both modules named.
 
 `module-parts.fs` reads the parts and holds the index; the writer of `check --olean` uses it too. The session takes
-pass 2's lookup and its rule of visible slots by `ks-over!`, the closure its test of the file's own names by `cl-mine!`.
+pass 2's lookup, its rule of visible slots and its test of the names a declaration uses by `ks-over!`.
 
 ## Building recursors
 

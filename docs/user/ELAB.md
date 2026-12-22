@@ -97,6 +97,9 @@ The last line then says how many of the imported constants checked are hidden fr
 - `it uses the imported 'x', which LeanForth cannot check without the hidden parts of the imports`: during the first
   check an imported constant could not be checked without a definition it hides. A limit of LeanForth's, status 2;
   it says nothing against the import.
+- `it uses 'x', which was another constant when it was elaborated`: Lean code of the file added a constant `x`, or
+  took another environment, for that declaration only. In the finished file the name is missing or means something
+  else, so the declaration is not the one that was proved. Status 2.
 - `its imports were read without their hidden parts, in a file without the header`: Lean code of the file made an
   environment of its own with that view (`importModules` with `level := .exported`). LeanForth checks nothing over it,
   as an imported theorem would count as an axiom. Status 2.

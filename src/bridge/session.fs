@@ -62,10 +62,11 @@
 \   ks-deps ( i*x d xt -- j*x )  xt ( i*x d2 -- j*x ) on each slot d2 that slot d uses
 \   ks-each ( xt -- )  xt ( d cinfo -- ) on each user slot, in the order added
 \   ks-close ( -- )  the session closed, everything it holds let go
-\   ks-over! ( find visible -- )  the sessions opened from now on take an import's
+\   ks-over! ( find visible mine -- )  the sessions opened from now on take an import's
 \       constant from find ( name -- cinfo | 0 ), borrowed, not from the call's
-\       Environment, and check a declaration over the slots visible ( d -- flag ) is true
-\       of; 0 0 for the rules above again (bridge/recheck.fs's check of a finished file);
+\       Environment, check a declaration over the slots visible ( d -- flag ) is true of,
+\       and ask mine ( name -- flag ) of each name it uses itself (closure.fs's cl-mine!);
+\       a 0 for the rule above again (bridge/recheck.fs's check of a finished file);
 \   ks-keep ( -- )  ks-insert without an Environment: the ConstantInfos are inserted
 \
 \ Example (the seeds of Lean loaded and bound):
@@ -106,7 +107,7 @@ begin-structure /ks
   field: ks-no-quot         \ 0, or the outcome the Environment's own base had
 end-structure
 /ks context-record: ks
-2 cells context-record: ks-over   \ the hooks of ks-over!, find and visible, or 0 0
+3 cells context-record: ks-over   \ the hooks of ks-over!, find, visible and mine, or 0
 : hold-cinfo ( cinfo -- ) counted ks ks-held held+ ;
 
 \ ---- The slots' owners.
@@ -126,7 +127,7 @@ lf-bridge set-current
 : ks-broken? ( -- flag ) kss-open? kss-ready? 0= and ;
 
 \ ---- A step: the set picked, admitted and kept as the last of its kind, the step added.
-: ks-over! ( find visible -- ) swap ks-over 2! ;
+: ks-over! ( find visible mine -- ) ks-over 2 cells + ! swap ks-over 2! ;
 lf-bridge-private set-current
 : visible? ( d -- flag )
   ks-over cell+ @ ?dup if execute exit then
@@ -233,6 +234,7 @@ texts-end constant own-base
   dup ok? if drop ['] lf-check-declaration kss-ready then ;
 : opened-once ( -- outcome )
   ['] kenv-find ['] block-recs ['] cl-at-once cl-start
+  ks-over 2 cells + @ ?dup if cl-mine! then
   base-staged dup ok? if drop ks ks-base kss-open then
   dup ok? if drop base-checked then  ['] library-step cl-emit! ;
 lf-bridge set-current

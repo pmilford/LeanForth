@@ -61,8 +61,9 @@ reason = "a module that Lean left out never read"
 [[fault]]
 id = "k3-smuggled-as-import"
 file = "src/bridge/recheck.fs"
-old = '''  dup home 0< over seen 0<> and if smuggled true else drop false then ;'''
-new = '''  drop false ;'''
+old = '''  dup home 0< over seen 0<> and if smuggled true exit then
+'''
+new = ''''''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "a constant Lean code put into the environment looked up as an import's"
 
@@ -313,3 +314,37 @@ old = '''  counted file-name 1 2 pick'''
 new = '''  counted file-name 0 2 pick'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "the header read from another text than the front end's"
+
+[[fault]]
+id = "k3-meaning-unasked"
+file = "src/bridge/recheck.fs"
+old = '''  dup as-met? if drop false else other-meant true then ;'''
+new = '''  drop false ;'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "a declaration elaborated over a constant that file code took away again, accepted over another"
+
+[[fault]]
+id = "k3-second-meaning-kept-quiet"
+file = "src/bridge/recheck.fs"
+old = '''if c = if exit then 1 box else c counted then'''
+new = '''if drop exit else c counted then'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "a name that was two constants during pass 1 taken for the first"
+
+[[fault]]
+id = "k3-own-names-looked-up"
+file = "src/bridge/recheck.fs"
+old = '''  dup listed-own? if drop true exit then
+  dup kenv-finds'''
+new = '''  dup kenv-finds'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "pass 1 looks for the block's own names in the Environment"
+
+[[fault]]
+id = "k3-mine-hook-lost"
+file = "src/bridge/session.fs"
+old = '''  ks-over 2 cells + @ ?dup if cl-mine! then
+'''
+new = ''''''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "the names a declaration uses are looked up by their text alone"

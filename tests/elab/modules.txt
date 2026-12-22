@@ -61,7 +61,20 @@ public meta import Lean
 meta import all Lean.Environment
 open Lean Elab Command
 public meta section
-elab "smuggle" : command => modifyEnv fun env => env.setCheckedSync (env.toKernelEnv.add (.defnInfo { name := `X, levelParams := [], type := mkConst ``Nat, value := mkConst ``Nat.zero, hints := .abbrev, safety := .safe }))
+def withX (env : Environment) : Environment := env.setCheckedSync (env.toKernelEnv.add (.defnInfo { name := `X, levelParams := [], type := mkConst ``Nat, value := mkConst ``Nat.zero, hints := .abbrev, safety := .safe }))
+elab "smuggle" : command => modifyEnv withX
+def inEnv (change : Environment → CommandElabM Environment) (c : Syntax) (back : Environment → Environment → Environment) : CommandElabM Unit := do
+  let env ← getEnv
+  setEnv (← change env)
+  elabCommand c
+  setEnv (back env (← getEnv))
+elab "with_X! " c:command : command => inEnv (pure ∘ withX) c fun env _ => env
+elab "with_X_keep! " n:ident c:command : command => inEnv (pure ∘ withX) c fun env new =>
+  match new.toKernelEnv.find? (mkPrivateName env n.getId) with
+  | some info => env.setCheckedSync (env.toKernelEnv.add info)
+  | none => env
+elab "over! " n:ident c:command : command =>
+  inEnv (fun _ => importModules #[{ module := `Init }, { module := n.getId }] {} 0) c fun env _ => env
 end
 === module Bang
 module
@@ -202,6 +215,27 @@ import GM
 meta import S
 smuggle
 theorem u : X = X ∧ ∃ n : Nat, n = 1 := ⟨rfl, m1⟩
+=== case smuggled-for-one
+status 2
+says foo: not supported yet by LeanForth: it uses 'X', which was another constant when it was
+module
+import GM
+meta import S
+with_X_keep! foo theorem foo : X = X ∧ ∃ n : Nat, n = 1 := ⟨rfl, m1⟩
+=== case smuggled-for-an-example
+status 2
+says example: not supported yet by LeanForth: it uses 'X', which was another constant when it was
+module
+import GM
+meta import S
+with_X! example : X = X ∧ ∃ n : Nat, n = 1 := ⟨rfl, m1⟩
+=== case example-over-other-imports
+status 2
+says example: not supported yet by LeanForth: it uses '
+module
+import GM
+meta import S
+over! GA example : Eq X X := Eq.refl X
 === case examples
 says example: accepted; axioms: none; uses
 module
