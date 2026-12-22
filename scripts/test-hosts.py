@@ -1,0 +1,206 @@
+#!/usr/bin/env python3
+"""The Forth unit tests a change reaches, on every Gforth, before the full tests: make test-hosts
+(owner, 2026-12-21; TESTING_STRATEGY.md, "A change's unit tests on every Gforth").
+
+  python3 scripts/test-hosts.py [--base REF] [--jobs N] [--timeout SECONDS] [--list]
+      [--gforth PATH] [--fast PATH] [--g073 PATH] [--lean PATH]
+
+The files are make cover-changed's (coverage.py's UnitTests): every unit test file whose require
+closure holds a .fs file that differs from the merge base of REF (default main) and the working
+tree, a changed test file among them. Each file runs as its own line or lines of the Makefile's
+recipes (make -n), so with the stack options and variables make test gives it, on gforth, then
+gforth-fast, then Gforth 0.7.3 (tested-tree.py's: $LF_GFORTH073), N files at once (4), each
+line stopped after SECONDS (600). The first host with a failure ends the run; all of that
+host's failing files are listed. When the change reaches more than 60 files, the changed test
+files and one file of each test folder run first, on every host, and the rest afterwards.
+tests/hosts-excluded.txt names the files a host cannot run, each with its reason; they are said,
+never dropped silently. A host whose program is missing is said and left out. Exit 0: every file
+passed on every host that is there; 1: a failure; 2: the check could not be made."""
+import argparse
+import os
+import subprocess
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import coverage  # noqa: E402  (load_script, UnitTests)
+
+ROOT = coverage.ROOT
+EXCLUDED = "tests/hosts-excluded.txt"
+# (the name printed, the name in tests/hosts-excluded.txt), in the order they run.
+HOSTS = (("gforth", "gforth"), ("gforth-fast", "fast"), ("Gforth 0.7.3", "073"))
+WIDE = 60
+TAIL = 8
+
+
+class Refused(Exception):
+    pass
+
+
+def excluded(text, known):
+    """{(file, host): reason} of the lines "FILE HOST REASON" of TEXT; KNOWN is the unit test
+    files. A row without a reason, for no host or for no unit test file is refused: a stale row
+    would hide nothing and say it hid something."""
+    rows = {}
+    for number, line in enumerate(text.splitlines(), 1):
+        fields = line.split(None, 2)
+        if not fields or fields[0].startswith("#"):
+            continue
+        where = f"{EXCLUDED}:{number}"
+        if len(fields) < 3:
+            raise Refused(f"{where}: a row is FILE HOST REASON")
+        name, host, reason = fields
+        if host not in [key for _, key in HOSTS]:
+            raise Refused(f"{where}: no host {host}: one of {' '.join(key for _, key in HOSTS)}")
+        if name not in known:
+            raise Refused(f"{where}: {name} is no unit test file of make test")
+        rows[name, host] = reason.strip()
+    return rows
+
+
+def lines_of(recipes, named):
+    """{recipe line: the files NAMED(line) it names}, continuation lines joined, in order."""
+    found = {}
+    for text in recipes:
+        for line in text.replace("\\\n", " ").splitlines():
+            names = named(line)
+            if names:
+                found.setdefault(line, set()).update(names)
+    return found
+
+
+def waves(chosen, changed, weight):
+    """CHOSEN (unit test files) as the lists to run one after the other: all of them, or, above
+    WIDE, first the CHANGED ones and the one file of each folder that WEIGHT puts highest, then
+    the rest."""
+    if len(chosen) <= WIDE:
+        return [sorted(chosen)] if chosen else []
+    best = {}
+    for name in sorted(chosen):
+        folder = os.path.dirname(name)
+        if folder not in best or weight(name) > weight(best[folder]):
+            best[folder] = name
+    first = sorted(set(best.values()) | (set(chosen) & set(changed)))
+    rest = sorted(set(chosen) - set(first))
+    return [wave for wave in (first, rest) if wave]
+
+
+def run_line(line, env, timeout):
+    """(exit status or "timeout", output) of one recipe line, as make's shell runs it."""
+    try:
+        run = subprocess.run(["/bin/sh", "-c", line], cwd=ROOT, env=env, stdin=subprocess.DEVNULL,
+                             capture_output=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return "timeout", ""
+    status = "timeout" if run.returncode == 124 else run.returncode
+    return status, (run.stdout + run.stderr).decode("utf-8", "replace")
+
+
+def run_host(files, lines, env, jobs, timeout):
+    """[(file, status, output)] of the lines of FILES that failed, JOBS at a time."""
+    todo = [(line, sorted(names & set(files))) for line, names in lines.items() if names & set(files)]
+    with ThreadPoolExecutor(max_workers=max(1, jobs)) as pool:
+        # The line's own "timeout SECONDS" stops it; the margin is for a line without one.
+        done = list(pool.map(lambda item: run_line(item[0], env, timeout + 30), todo))
+    return [(" ".join(names), status, output)
+            for (_, names), (status, output) in zip(todo, done) if status != 0]
+
+
+def report_failures(failed):
+    for name, status, output in failed:
+        print(f"  FAIL {name} ({'time limit' if status == 'timeout' else f'exit {status}'})")
+        for line in output.strip().splitlines()[-TAIL:]:
+            print(f"       {line[:200]}")
+
+
+def programs(args):
+    """[(label, key, path)] of the hosts whose program is there; the others are said."""
+    tested = coverage.load_script("tested-tree.py")
+    paths = {"gforth": args.gforth, "fast": args.fast or os.path.join(os.path.dirname(args.gforth), "gforth-fast"),
+             "073": args.g073 or tested.gforth073()}
+    found = []
+    for label, key in HOSTS:
+        if os.path.isfile(paths[key]) and os.access(paths[key], os.X_OK):
+            found.append((label, key, os.path.abspath(paths[key])))
+        else:
+            print(f"test-hosts: {label} left out: no program {paths[key]}"
+                  + (" (LF_GFORTH073= names another)" if key == "073" else ""))
+    return found
+
+
+def plan(args, tier):
+    """(changed files, unit tests of the tree, the files each wave runs)."""
+    tests = coverage.UnitTests(tier, [f"GFORTH={args.gforth}", f"LEAN={args.lean}",
+                                      f"TEST_TIMEOUT={args.timeout}"])
+    changed = tier.changed_tests.changed_files(args.base)
+    forth = [name for name in changed if name.endswith(".fs") and os.path.isfile(name)]
+    loading = {name: set(tests.loading(name)) for name in forth}
+    for name in forth:
+        if name.startswith("src/") and not loading[name]:
+            print(f"test-hosts: no unit test file loads {name} (make cover-changed fails on that)")
+    chosen = set().union(*loading.values()) if loading else set()
+
+    def weight(test):
+        return sum(test in files for files in loading.values()), len(tests.closure[test])
+    print(f"test-hosts: {len(forth)} changed Forth file(s) since {args.base} reach "
+          f"{len(chosen)} unit test file(s)")
+    return tests, waves(chosen, forth, weight)
+
+
+def check(args):
+    tier = coverage.load_script("test-tier.py")
+    tests, todo = plan(args, tier)
+    table = ROOT / EXCLUDED
+    skip = excluded(table.read_text(encoding="utf-8") if table.is_file() else "", set(tests.files))
+    if args.list:
+        for number, wave in enumerate(todo, 1):
+            print(f"wave {number}: {' '.join(wave)}")
+        return 0
+    if not todo:
+        return 0
+    lines = lines_of(tests.recipes, lambda line: tier.changed_tests.named_files(line) & set(tests.files))
+    hosts, started = programs(args), time.time()
+    for number, wave in enumerate(todo, 1):
+        for label, key, path in hosts:
+            for name in wave:
+                if (name, key) in skip:
+                    print(f"  not run on {label}: {name}: {skip[name, key]}")
+            files = [name for name in wave if (name, key) not in skip]
+            env = dict(tier.changed_tests.make_env(), LEANFORTH_GFORTH=path, LEANFORTH_LEAN=args.lean)
+            began = time.time()
+            failed = run_host(files, lines, env, args.jobs, args.timeout)
+            part = f", wave {number} of {len(todo)}" if len(todo) > 1 else ""
+            print(f"{label}{part}: {len(files)} file(s), {len(failed)} failed, {time.time() - began:.0f} s",
+                  flush=True)
+            if failed:
+                report_failures(failed)
+                print(f"test-hosts: FAILED on {label} after {time.time() - started:.0f} s: "
+                      + " ".join(name for name, _, _ in failed))
+                return 1
+    print(f"test-hosts: passed on {', '.join(label for label, _, _ in hosts)} in {time.time() - started:.0f} s")
+    return 0
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--base", default="main")
+    parser.add_argument("--jobs", type=int, default=4)
+    parser.add_argument("--timeout", type=int, default=600)
+    parser.add_argument("--list", action="store_true", help="print the files of each wave and run nothing")
+    parser.add_argument("--gforth", default=os.environ.get("LEANFORTH_GFORTH") or "gforth")
+    parser.add_argument("--fast")
+    parser.add_argument("--g073")
+    parser.add_argument("--lean", default=os.environ.get("LEANFORTH_LEAN") or "lean")
+    args = parser.parse_args(argv)
+    os.chdir(ROOT)
+    try:
+        return check(args)
+    except (Refused, subprocess.CalledProcessError) as why:
+        print(f"test-hosts: {why}")
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

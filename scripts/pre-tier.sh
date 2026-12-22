@@ -2,18 +2,20 @@
 # Pre-tier check (2026-11-19).
 # Every cheap whole-repository check in one keep-going pass, so that a 25-minute tier is
 # never the first place a bookkeeping failure shows. Run in a checkout or worktree:
-#   GFORTH=/abs/gforth [LEAN=/abs/lean] [LF_GFORTH073=/abs/gforth-0.7.3] scripts/pre-tier.sh
-# Exit 0 only if every check passed; prints one line per check.
+#   GFORTH=/abs/gforth [LEAN=/abs/lean] [LF_GFORTH073=/abs/gforth-0.7.3] [BASE=main] scripts/pre-tier.sh
+# Exit 0 only if every check passed; prints one line per check, then runs the unit tests the branch
+# reaches since BASE on every Gforth (make test-hosts; minutes when a change reaches many).
 set -u
 G=${GFORTH:-$PWD/.tools/gforth/bin/gforth}
 L=${LEAN:-$PWD/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/lean}
+B=${BASE:-main}
 fail=0
 run() { local name=$1; shift; local out; out=$("$@" 2>&1 </dev/null); local rc=$?
   if [ $rc -eq 0 ]; then echo "ok    $name"; else echo "FAIL  $name (exit $rc)"; echo "$out" | tail -6 | sed 's/^/        /'; fail=1; fi; }
 run "git tree clean"            bash -c 'test -z "$(git status --porcelain)"'
 run "test classes"              python3 scripts/test-classes.py
 run "duplicates"                python3 scripts/check-duplicates.py
-run "new small copies"          python3 scripts/check-duplicates.py --new-words --base main
+run "new small copies"          python3 scripts/check-duplicates.py --new-words --base "$B"
 run "forth quality + review log" python3 scripts/check-forth-quality.py
 run "library callers"           python3 scripts/check-lib-callers.py
 run "outcome steps"             python3 scripts/check-outcome-steps.py
@@ -31,18 +33,6 @@ run "export list"               env GFORTH="$G" python3 tests/core/test_ndjson_e
 run "standalone libraries"      env GFORTH="$G" python3 tests/lib/test_standalone.py
 run "library requires"          python3 tests/lib/test_requires.py
 run "derivation log isolation"  python3 tests/core/check_log_isolation.py
-# One test file of each layer on Gforth 0.7.3, whose whole run is make daily's alone: a word that
-# host lacks broke main on 2026-12-19 and stayed unseen until a daily run. src/cli/olean.fs alone
-# loads src/bridge/module-export.fs. The engine is the one scripts/tested-tree.py takes.
-G073=$(python3 -c 'import sys; sys.path.insert(0, "scripts"); import importlib as i; print(i.import_module("tested-tree").gforth073())')
-if [ -e "$G073" ]; then
-  for t in lib/lib rt/fixed il/il bridge/imports; do
-    run "Gforth 0.7.3: tests/$t.fs" env LEANFORTH_GFORTH="$G073" timeout 60 \
-      scripts/with-scratch.sh scripts/gforth-strict.sh "tests/$t.fs" -e bye
-  done
-  run "Gforth 0.7.3: src/cli/olean.fs" env LEANFORTH_GFORTH="$G073" timeout 60 \
-    scripts/gforth-strict.sh src/cli/olean.fs -e bye
-else echo "skip  Gforth 0.7.3: no file $G073 (LF_GFORTH073= names another)"; fi
 run "no unguarded Lean fallback" bash -c '! grep -rn -E "\\$\\{LEAN:-lean\\}|os\\.environ\\.get\\(\"LEAN\", *\"lean\"\\)" tests scripts'
 run "Python: undefined names"   python3 - <<'PY'
 import ast, builtins, subprocess, sys
@@ -76,5 +66,11 @@ for f in subprocess.run(["git", "ls-files", "tests/*.py", "scripts/*.py"], captu
     if und: print("undefined", f, sorted(und)); bad = 1
 sys.exit(bad)
 PY
+# Last, so that the cheap checks have been read by then, and not through run(), which holds the
+# output back: the unit tests of the files the branch reaches, on gforth, gforth-fast and Gforth
+# 0.7.3 (whose whole run is make daily's alone; a word it lacks broke main on 2026-12-19).
+if python3 scripts/test-hosts.py --base "$B" --gforth "$G" --lean "$L" </dev/null; then
+  echo "ok    unit tests on every Gforth"
+else echo "FAIL  unit tests on every Gforth (make test-hosts)"; fail=1; fi
 echo; [ $fail -eq 0 ] && echo "pre-tier: all checks passed" || echo "pre-tier: FAILED"
 exit $fail
