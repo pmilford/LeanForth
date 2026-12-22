@@ -96,6 +96,9 @@ variable tests-run
 T{ s" ab3" ' numeral? text-any? -> true }T
 T{ s" 3ab" ' numeral? text-any? -> true }T
 T{ s" abc" ' numeral? text-any? -> false }T
+\ text-given?: any character at all, a blank too; an empty text, whatever its address.
+T{ s" ab" text-given? s"  " text-given? s" " text-given? 0 0 text-given? pad 0 text-given?
+   -> true true false false false }T
 T{ s" " ' numeral? text-any? -> false }T
 T{ 0 tests-run ! s" a1b2" ' numeral? text-any? tests-run @ -> true 2 }T
 T{ 7 s" 1" ' numeral? text-any? -> 7 true }T

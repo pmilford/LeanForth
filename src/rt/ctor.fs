@@ -102,7 +102,7 @@ macro: ctor-set-uint64 ( o offset u -- ) -rot ?ck 8 ?ck ck-scalar /ctor + + ! ;m
 : list-each ( l xt -- ) {: xt :} begin dup scalar? 0= while
   dup 0 ctor-get xt execute 1 ctor-get repeat drop ;
 : option-some ( x -- o ) 1 ctor-1 ;
-\ Lean's Except: error (tag 0) and ok (tag 1), each holding x.
+\ Lean's Except: error (tag 0) and ok (tag 1) of x (consumed).
 : except-error ( x -- r ) 0 ctor-1 ;
 : except-ok ( x -- r ) 1 ctor-1 ;
 

@@ -25,10 +25,10 @@
 # to the tracked docs/development/ci-results.log in a follow-up commit.
 # JOBS (owner, 2026-11-17): JOBS=N in the environment wins; else 2 when .claude/work/CPU_MODE says "day"; else 5
 # when at most two heavy processes (Gforth, Lean, leanexport) of other runs are going, 2 when more
-# (LF_HEAVY_COUNT=N stands for the count, for tests). Always under ulimit -u 500. Never force-pushes.
+# (LF_HEAVY_COUNT=N stands for the count, for tests). Always under ulimit -u 1200. Never force-pushes.
 set -u
 cd "$(dirname "$0")/.." || exit 1
-ulimit -u 500
+ulimit -u 1200
 CACHE=1; FULL=""; DRY=""
 for a in "$@"; do
   case $a in

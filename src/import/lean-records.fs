@@ -16,8 +16,9 @@
 \ The run. lrw-start ( sink -- ): sink ( c-addr u -- outcome ) is given
 \ each line, without its line feed; the run's outcome is ok. lrw-outcome
 \ ( -- outcome ) is then the first refusal, or ok: the sink's, the JSON
-\ writer's (full for a line past lrw-line-capacity bytes, invalid for text
-\ that is not UTF-8, a key out of order, a call out of order), invalid for
+\ writer's (invalid for text that is not UTF-8, a key out of order, a call
+\ out of order), full when a line finds no heap (its buffer grows: a line
+\ has no limit of its own, as in Lean's exporter), invalid for
 \ an enumeration code out of range, or one a writer records with
 \ lrw-refuse ( outcome -- ). After a refusal no line reaches the sink.
 \ Lines:
@@ -36,7 +37,8 @@
 \   lrw-nat ( ie c-addr u -- ) a natVal's digits
 \   lrw-str ( ie c-addr u -- ) a strVal's bytes
 \   lrw-decl-open ( c-addr u -- ) ... lrw-decl-close ( -- )
-\       a declaration {"KIND":{...}}, KIND "axiom", "def", "opaque", "thm"
+\       a declaration {"KIND":{...}}, KIND "axiom", "def", "opaque", "thm",
+\       "quot" or "inductive" (its lists' elements opened with lrw-open)
 \ Members, in the record being written: lrw-member ( u c-addr u -- ),
 \ lrw-text ( c-addr u key-addr key-u -- ), lrw-flag ( flag c-addr u -- ),
 \ lrw-inner ( c-addr u -- ) an object member (lrw-close ends it),
@@ -46,39 +48,43 @@
 \ any other code default, as the authoring writer always wrote), lrw-hints
 \ ( code height -- ) (ReducibilityHints: 0 opaque, 1 abbrev, 2 regular of
 \ height), lrw-safety ( code -- ) (DefinitionSafety: 0 unsafe, 1 safe,
-\ 2 partial) and lrw-unsafe ( flag -- ) ("isUnsafe"). A hints or safety
-\ code out of range is refused (invalid), never written as another.
+\ 2 partial), lrw-unsafe ( flag -- ) ("isUnsafe") and lrw-quot-kind
+\ ( code -- ) (QuotKind: 0 type, 1 ctor, 2 lift, 3 ind). A hints, safety or
+\ quotient code out of range is refused (invalid), never written as another.
 \ Example, with a sink that types:
 \   : show ( c-addr u -- outcome ) type cr 0 ;
 \   ' show lrw-start  1 0 s" p" lrw-name-str  0 0 lrw-sort  lrw-outcome .
 \   \ prints {"in":1,"str":{"pre":0,"str":"p"}} and {"ie":0,"sort":0}, then 0
 \ State: one context record, lrw (the sink, the outcome, the expression
-\ index still to write, the JSON writer and the line built), so that each
-\ checker context writes its own lines; one run at a time in a context.
+\ index still to write, the JSON writer and the line built, a slab freed
+\ with the context), so that each checker context writes its own lines; one
+\ run at a time in a context.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ../lib/lib.fs
 require ../lib/json-write.fs
+require ../lib/slab.fs
 
-4096 constant lrw-line-capacity
-4 constant lrw-depth       \ objects and arrays open at once: {"thm":{"all":[...]}}
-64 constant lrw-key-room   \ the open objects' last keys, for the sorted mode
+\ Objects and arrays open at once: {"inductive":{"recs":[{"rules":[{...}]}]}}.
+6 constant lrw-depth
+128 constant lrw-key-room  \ the open objects' last keys, for the sorted mode
 
 begin-structure /lrw
   field: lrw-sink            \ xt ( c-addr u -- outcome )
   field: lrw-status          \ ok, or the first refusal
-  field: lrw-length          \ bytes of the line built so far
+  /slab +field lrw-line      \ the line built so far, its bytes
   field: lrw-pending         \ the expression index still to write, or -1
   lrw-depth lrw-key-room jw-size +field lrw-writer
-  lrw-line-capacity +field lrw-line
 end-structure
 /lrw context-record: lrw
 : lrw-w ( -- writer ) lrw lrw-writer ;
-\ Lean's key order and string escapes (review S7); a line's limit.
+\ Lean's key order and string escapes (review S7); the line buffer.
 : lrw-setup ( -- )
-  lrw-depth lrw-key-room lrw-w jw-init drop lrw-line-capacity lrw-w jw-limit !
+  lrw-depth lrw-key-room lrw-w jw-init drop 1 max-n lrw lrw-line slab-init drop
   true lrw-w jw-sorted ! true lrw-w jw-lean ! ;
 ' lrw-setup context-setup
+: lrw-free ( -- ) lrw lrw-line slab-free ;
+' lrw-free context-teardown
 
 \ ---- The run and its outcome: the first refusal stays.
 : lrw-start ( sink -- ) lrw lrw-sink ! outcome-ok lrw lrw-status ! ;
@@ -86,12 +92,13 @@ end-structure
 : lrw-ok? ( -- flag ) lrw-outcome ok? ;
 : lrw-refuse ( outcome -- ) lrw lrw-status outcome-first! ;
 
-\ ---- A line: one JSON text into the line buffer (the writer's limit
-\ keeps it inside), then to the sink, unless something was refused.
+\ ---- A line: one JSON text into the line buffer, which grows, then to the
+\ sink, unless something was refused.
 : lrw-append ( c-addr u -- )
-  tuck lrw lrw-line lrw lrw-length @ + swap move lrw lrw-length +! ;
-: lrw-begin ( -- ) 0 lrw lrw-length ! ['] lrw-append lrw-w jw-start ;
-: lrw-sent ( -- outcome ) lrw lrw-line lrw lrw-length @ lrw lrw-sink @ execute ;
+  dup lrw lrw-line slab-claim ok-then? if lrw lrw-line slab-at swap move
+  else lrw-refuse 2drop then ;
+: lrw-begin ( -- ) lrw lrw-line slab-clear ['] lrw-append lrw-w jw-start ;
+: lrw-sent ( -- outcome ) lrw lrw-line slab-data lrw lrw-sink @ execute ;
 : lrw-emit ( -- ) lrw-w jw-end lrw-refuse lrw-ok? if lrw-sent lrw-refuse then ;
 
 \ ---- JSON values and members.
@@ -173,6 +180,11 @@ end-structure
 : lrw-hints ( code height -- )
   s" hints" lrw-key over 2 = if nip lrw-regular else drop lrw-hint-word lrw-string then ;
 : lrw-unsafe ( flag -- ) s" isUnsafe" lrw-flag ;
+\ "kind": a quotient's QuotKind (0 type, 1 ctor, 2 lift, 3 ind).
+: lrw-quot-word ( code -- c-addr u )
+  case 0 of s" type" endof 1 of s" ctor" endof 2 of s" lift" endof 3 of s" ind" endof
+    drop lrw-invalid 0 endcase ;
+: lrw-quot-kind ( code -- ) lrw-quot-word s" kind" lrw-text ;
 
 \ ---- Declarations: {"KIND":{members in key order}}.
 : lrw-decl-open ( c-addr u -- ) lrw-begin lrw-open lrw-inner ;
