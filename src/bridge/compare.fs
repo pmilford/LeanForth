@@ -65,10 +65,11 @@ lf-bridge-private set-current
 : tallies-new ( -- )
   compare-free #cmp 2* 0 ?do mk-empty-array i /tally * cp cp-tallies + tally-names ! loop
   1 1 cp cp-own memo-init ?room  1 1 cp cp-lean memo-init ?room ;
-: tally+ ( cinfo how -- )
-  over left-out? tally {: c t :}
+: tally-name+ ( name loose? how -- )
+  swap tally {: name t :}
   1 t tally-n +!  t tally-n @ names-most > if exit then
-  c info-name counted t tally-names held+ ;
+  name counted t tally-names held+ ;
+: tally+ ( cinfo how -- ) >r dup info-name swap left-out? r> tally-name+ ;
 
 \ ---- Two constants of one name.
 : same-e? ( e1 e2 -- flag ) cp cp-same @ same-by? ;

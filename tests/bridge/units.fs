@@ -6,6 +6,7 @@
 \ true twin beside it.
 : by-hand-over ( -- ) ;   \ recheck.fs then checks through handed-way.fs
 include recheck.fs
+require ../../src/bridge/units-compare.fs
 
 \ ---- What this way does otherwise. A module that cannot be read refuses the whole file (a
 \ plain check refuses the declarations that need it), and a name of two modules is found
@@ -122,6 +123,30 @@ lie{ meant-A meant-hidT s" hidT" old-t t-unit        T{ first-state -> outcome-o
 lie{ meant-A meant-hidT s" A" old-t t-unit           T{ first-state -> outcome-ok state-changed }T
 lie{ meant-A meant-hidT s" u 0 1 2" +l s" t" s" hidT" proof-lines
 T{ first-state -> outcome-ok state-changed }T
+\ ---- The finished file's constants beside those of Lean's module (units-compare.fs).
+: ways ( -- n1 .. n6 same? ) #cmp 0 do i false compared drop loop compared-same? ;
+: beside ( c1 .. cn n -- n1 .. n6 same? ) md-part units-compare 0= abort" not compared" ways ;
+: hidT-proof ( c-addr u -- cinfo ) A s" hidT" cst thm ci ;
+: truth ( -- ) lie{ meant-A meant-hidT t-unit }lie abort" not checked" ;
+: def-t ( type value hints -- cinfo ) >r 2>r s" t" 2r> r> def ci ;
+truth
+T{ s" t" hidT-proof 1 beside                         -> 1 0 0 0 0 0 true }T
+T{ s" t" A s" u" cst thm ci 1 beside                 -> 0 0 1 0 0 0 false }T
+T{ s" t" prop s" hidT" cst thm ci 1 beside           -> 0 0 0 1 0 0 false }T
+T{ A s" hidT" cst 1 def-t 1 beside                   -> 0 0 0 1 0 0 false }T
+T{ s" w" hidT-proof 1 beside                         -> 0 0 0 0 1 1 false }T
+T{ s" w" hidT-proof s" t" hidT-proof 2 beside        -> 1 0 0 0 0 1 false }T
+T{ s" t" s" x" fv s" hidT" cst thm ci 1 beside       -> 0 0 0 1 0 0 false }T   \ no lines of it
+T{ 0 box units-compare                               -> false }T
+\ A name that Lean code put into the file; a unit that the finished file has otherwise.
+lie{ meant-A meant-hidT t-unit s" a 5" +l
+T{ }lie s" t" hidT-proof 1 beside                    -> outcome-ok 1 0 0 0 1 0 false }T
+T{ s" t" hidT-proof s" u" hidT-proof 2 beside        -> 1 0 0 1 0 0 false }T
+lie{ meant-A meant-hidT s" u 0 1 1" +l s" t" s" hidT" proof-lines
+T{ }lie s" t" hidT-proof 1 beside                    -> outcome-ok 0 0 0 1 0 0 false }T
+\ One that is not final is none of the file's.
+lie{ meant-A meant-hidT s" hidT" old-t
+T{ }lie s" t" hidT-proof 1 beside                    -> outcome-ok 0 0 0 0 0 1 false }T
 \ A unit of other lines than one declaration's; one that cannot be read; a wrong proof.
 lie{ meant-A meant-hidT t-unit s" t" s" hidT" proof-lines   T{ }lie -> outcome-invalid }T
 lie{ meant-A meant-hidT s" u 0 1 0" +l meta          T{ }lie -> outcome-invalid }T

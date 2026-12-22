@@ -187,8 +187,8 @@ create handed-source   \ in /source's order
   ' handed-twin , ' handed-run ,
 \ How a slot's constant stands in the finished file. (An import's is another when the file
 \ gives its name to a constant of its own: a unit's, or one that no slot holds.)
-: name= ( name1 name2 -- name1 name2 | name1 0 ) 2dup name-eq 0= if drop 0 then ;
-: unowned? ( name -- flag ) handed-unowned ['] name= array-first nip 0<> ;
+: named-same ( name1 name2 -- name1 name2 | name1 0 ) 2dup name-eq 0= if drop 0 then ;
+: unowned? ( name -- flag ) handed-unowned ['] named-same array-first nip 0<> ;
 : unit-hides? ( name -- flag )
   uc uc-final number-in dup 0< if drop false else unit@ unit-twin @ twin-other = then ;
 : import-hidden? ( d -- flag )

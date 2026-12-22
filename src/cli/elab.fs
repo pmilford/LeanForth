@@ -68,6 +68,7 @@ require ../bridge/recheck.fs
 require ../bridge/settled.fs
 require ../bridge/units.fs
 require ../bridge/units-check.fs
+require ../bridge/units-compare.fs
 require ../bridge/compare.fs
 require ../bridge/times.fs
 require ../il/run.fs
@@ -547,8 +548,13 @@ texts-end constant cmp-texts
 : own-list ( -- cinfos )
   mk-empty-array el el-own !  [: ( cinfo -- ) counted el el-own held+ ;] own-each
   el el-own @ ;
+\ (Handed over, the file's constants are lines and no objects.)
+: compared-as-lines ( mod s -- flag ) cl-again mp-file dup if units-compare then ;
+: compared-now ( -- flag )
+  main-module el el-olean 2@ msg-new
+  el el-handed @ if compared-as-lines else 2>r own-list 2r> compare-with then ;
 : compared-all ( -- )
-  own-list main-module el el-olean 2@ msg-new compare-with 0= if
+  compared-now 0= if
     exit-malformed cli-code!  compare-why string-text uncompared exit then
   compared-same? 0= if exit-not-leans cli-code! then
   ['] j-compared ['] t-compared reported ;
