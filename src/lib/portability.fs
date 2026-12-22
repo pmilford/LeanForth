@@ -14,6 +14,14 @@
 \   1 2 3 -rot . . .  5 3 >= .  max-n 0> .  7 8 9 2 ndrop .  s" no-such" env-cells .
 \   \ prints: 2 1 3 -1 -1 7 0
 
+\ Forth-2012 locals on Gforth 0.7.3, whose own notation is { a b | c -- d }: its list of names ends at a word of the
+\ vocabulary LOCALS-TYPES, so :} there does what } does.
+[undefined] {: [if]
+  get-current also locals-types definitions
+  : :} } ;
+  previous set-current
+  : {: postpone { ; immediate
+[then]
 \ Comparisons and stack words that Gforth provides as extensions.
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 [undefined] >= [if] : >= ( n1 n2 -- flag ) < 0= ; [then]
@@ -25,8 +33,7 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
 [undefined] toupper [if]
 : toupper ( c -- c' ) dup [char] a [char] z 1+ within bl and - ; [then]
 \ Three cells copied, or dropped: common extensions that neither Gforth has.
-[undefined] 3dup [if]
-  : 3dup ( x1 x2 x3 -- x1 x2 x3 x1 x2 x3 ) {: x1 x2 x3 :} x1 x2 x3 x1 x2 x3 ; [then]
+[undefined] 3dup [if] : 3dup ( x1 x2 x3 -- x1 x2 x3 x1 x2 x3 ) dup 2over rot ; [then]
 [undefined] 3drop [if] : 3drop ( x1 x2 x3 -- ) 2drop drop ; [then]
 \ The n cells below n dropped, n >= 0 (a negative n is a fault of the
 \ caller's): a common extension, not Forth-2012; Gforth has none.
