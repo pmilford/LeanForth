@@ -182,6 +182,34 @@ T{ twin-theorems s" the constant 't' is in two modules" refused -> outcome-unsup
 : twins ( xt -- datas ) {: xt :}
   s" a" ax xt execute thm-of 2 module xt execute thm-of 1 module 2 datas ;
 T{ ' sound-t twins run mx-duplicates -> outcome-ok 1 }T
+\ Of twins with other proofs the later one's is written, the earlier's not.
+: twin-named ( c-addr u -- cinfo ) str-lit s" t" nm type1 rot thm ;
+: str-consts ( -- c1 c2 )
+  s" Char" nm s" ofNat" nm. type1 0 axiom s" String" nm s" ofList" nm. type1 0 axiom ;
+: other-proofs ( -- datas )
+  s" earlier" twin-named str-consts 3 module s" later" twin-named 1 module 2 datas ;
+T{ other-proofs run mx-duplicates s" earlier" holds? s" later" holds?
+   -> outcome-ok 1 false true }T
+\ Twins of other "all" lists, and of an mdata value other in each kind Lean compares, are
+\ not one theorem.
+: thm-all-of ( name -- cinfo ) {: n :}
+  s" t" nm none type1 cval type1 n names1 0 3 0 alloc-ctor 2 field! 1 field! 0 field!
+  2 info ;
+: twin-pair ( cinfo1 cinfo2 -- datas ) {: c1 c2 :} c1 1 module c2 1 module 2 datas ;
+: two-modules ( datas -- outcome flag )
+  s" the constant 't' is in two modules" refused ;
+T{ s" t" nm thm-all-of s" q" nm thm-all-of twin-pair two-modules
+   -> outcome-unsupported true }T
+: valued ( v -- cinfo ) kv1 type1 expr-mk-mdata thm-of ;
+: bool-v ( u -- v ) >r 1 0 1 alloc-ctor 0 r> byte ;
+: other-values ( v1 v2 -- outcome flag ) valued swap valued swap twin-pair two-modules ;
+T{ 0 bool-v 1 bool-v other-values -> outcome-unsupported true }T
+T{ s" a" mk-string 0 dv s" b" mk-string 0 dv other-values -> outcome-unsupported true }T
+T{ s" a" nm 2 dv s" b" nm 2 dv other-values -> outcome-unsupported true }T
+T{ 3 box 3 dv 4 box 3 dv other-values -> outcome-unsupported true }T
+T{ 3 box 4 dv 4 box 4 dv other-values -> outcome-unsupported true }T
+T{ 3 box 3 dv 3 box 4 dv other-values -> outcome-unsupported true }T
+T{ 1 bool-v valued 1 bool-v valued twin-pair run -> outcome-ok }T
 : twin-refused ( xt -- outcome flag )
   twins s" the constant 't' is in two modules" refused ;
 : syntax-t ( -- e ) 0 box 5 dv kv1 type1 expr-mk-mdata ;
@@ -235,9 +263,12 @@ T{ odd-ctors s" malformed list of names" refused -> outcome-invalid true }T
 : odd-rules ( -- datas ) s" T" nm dup names1 none 0 induct
   s" T.rec" nm s" T" nm names1 3 box none list-cons 0 recursor 2 module 1 datas ;
 T{ odd-rules s" malformed recursor rules" refused -> outcome-invalid true }T
+\ A recursor of the type named, without rules.
+: rec-for ( c-addr u -- cinfo ) nm dup s" rec" nm. swap names1 none 0 recursor ;
 \ A type listed twice in its block's "all": written once.
-: twice-all ( -- datas ) s" T" nm s" T" nm dup names1 list-cons none 0 induct one ;
-T{ twice-all run mx-written -> outcome-ok 1 }T
+: twice-all ( -- datas )
+  s" T" nm s" T" nm dup names1 list-cons none 0 induct s" T" rec-for 2 module 1 datas ;
+T{ twice-all run mx-written -> outcome-ok 2 }T
 \ A Nat literal where no Nat is: no dependency written for it.
 : no-nat ( -- datas ) s" a" nm type1 5 nat-lit 1 defn one ;
 T{ no-nat run mx-written -> outcome-ok 1 }T
@@ -245,15 +276,14 @@ T{ no-nat run mx-written -> outcome-ok 1 }T
 : name-node-t ( -- e ) type1 s" q" nm app ;
 T{ ' name-node-t twin-refused -> outcome-unsupported true }T
 \ A's "all" is [B] and B's [A]: A is never written.
-: round-all ( -- datas )
-  s" A" nm s" B" nm names1 none 0 induct s" B" nm s" A" nm names1 none 0 induct 2 module
-  1 datas ;
+: round-block ( -- c1 .. c4 )
+  s" A" nm s" B" nm names1 none 0 induct s" B" nm s" A" nm names1 none 0 induct
+  s" A" rec-for s" B" rec-for ;
+: round-all ( -- datas ) round-block 4 module 1 datas ;
 T{ round-all s" the constant 'A' was not written" refused -> outcome-invalid true }T
 \ The same, after a module written whole and a constant left out.
 : round-after ( -- datas )
-  s" a" ax 1 module s" u" nm type1 1 axiom
-  s" A" nm s" B" nm names1 none 0 induct s" B" nm s" A" nm names1 none 0 induct 3 module
-  2 datas ;
+  s" a" ax 1 module s" u" nm type1 1 axiom round-block 5 module 2 datas ;
 T{ round-after s" the constant 'A' was not written" refused -> outcome-invalid true }T
 \ The count of the constants written, off by one after a whole run (no hostile file gives
 \ it): refused though no constant is found unwritten; a name of no constant is not
@@ -276,16 +306,54 @@ T{ odd-member s" the constant 'Eq' is not of the kind or safety its block needs"
 T{ unsafe-ctor s" the constant 'T.mk' is not of the kind or safety its block needs" refused
    -> outcome-invalid true }T
 : no-rec ( -- datas ) block-T ctor-T 2 module 1 datas ;
-T{ no-rec s" the inductive type 'T' has constructors and no recursor" refused
-   -> outcome-invalid true }T
+T{ no-rec s" the inductive type 'T' has no recursor" refused -> outcome-invalid true }T
+\ A type without constructors: refused without its recursor too, written with it.
 : no-ctors ( -- datas ) s" E" nm dup names1 none 0 induct one ;
-T{ no-ctors run s\" \"recs\":[]," holds? -> outcome-ok true }T
+T{ no-ctors s" the inductive type 'E' has no recursor" refused -> outcome-invalid true }T
+: with-rec ( -- datas ) s" E" nm dup names1 none 0 induct s" E" rec-for 2 module 1 datas ;
+T{ with-rec run s\" \"ctors\":[]," holds? mx-written -> outcome-ok true 2 }T
+\ A block left out, its type, constructor and recursor each unsafe: each counted as its
+\ kind, none written; an unsafe recursor of a safe type is no recursor the block may use.
+: unsafe-block ( -- datas )
+  s" T" nm dup names1 T.mk names1 1 induct  T.mk s" T" cst s" T" nm 1 ctor
+  s" T" nm s" rec" nm. s" T" nm names1 T.mk 0 bv rule none list-cons 1 recursor
+  3 module 1 datas ;
+T{ unsafe-block run mx-written bx-records 5 mx-unsafe 6 mx-unsafe 7 mx-unsafe
+   -> outcome-ok 0 0 1 1 1 }T
+: unsafe-rec ( -- datas ) block-T ctor-T
+  s" T" nm s" rec" nm. s" T" nm names1 none 1 recursor 3 module 1 datas ;
+T{ unsafe-rec s" the constant 'T.rec' is not of the kind or safety its block needs" refused
+   -> outcome-invalid true }T
+\ A constant left out that a safe one uses, unsafe or partial: refused, named.
+: uses-p ( safety -- datas ) {: sf :}
+  s" p" nm type1 type1 sf defn s" t" nm s" p" cst type1 thm 2 module 1 datas ;
+: withheld-p? ( -- c-addr u )
+  s" the constant 'p' is unsafe or partial, and a safe constant uses it" ;
+T{ 0 uses-p withheld-p? refused 2 uses-p withheld-p? refused
+   -> outcome-invalid true outcome-invalid true }T
+T{ 1 uses-p run mx-written -> outcome-ok 2 }T
+\ A record longer than 65,536 bytes: a string of 70,000 characters; 700 constructors.
+create b70k 70000 allot  b70k 70000 char b fill
+: long-string ( -- datas )
+  s" l" nm type1 b70k 70000 str-lit 1 defn s" Char" nm s" ofNat" nm. type1 0 axiom
+  s" String" nm s" ofList" nm. type1 0 axiom 3 module 1 datas ;
+T{ long-string run b70k 70000 holds? mx-written -> outcome-ok true 3 }T
+: en ( i -- name ) s" T" nm swap nm# ;
+: ens ( n -- list ) none swap 0 ?do i en swap list-cons loop ;
+: enum ( n -- datas ) {: n :}
+  s" T" nm dup names1 n ens 0 induct  n 0 ?do i en s" T" cst s" T" nm 0 ctor loop
+  s" T" rec-for n 2 + module 1 datas ;
+T{ 700 enum run mx-written -> outcome-ok 702 }T
 : no-ctor ( -- datas ) block-T rec-T 2 module 1 datas ;
 T{ no-ctor s" unknown constant 'T.mk'" refused -> outcome-invalid true }T
 : bad-type ( -- datas ) s" a" nm 3 box 0 axiom one ;
 T{ bad-type run -> outcome-invalid }T
 : bad-value ( -- datas ) s" a" nm type1 12 0 0 alloc-ctor 1 defn one ;
-T{ bad-value s" the constant 'a' could not be written" refused -> outcome-invalid true }T
+T{ bad-value s" the constant 'a' could not be written: invalid" refused
+   -> outcome-invalid true }T
+: free-type ( -- datas ) s" a" nm s" x" fv 0 axiom one ;
+T{ free-type s" the constant 'a' could not be written: unsupported" refused
+   -> outcome-unsupported true }T
 : no-eq ( -- datas ) s" lift" 2 quot-of one ;
 T{ no-eq s" unknown constant 'Eq'" refused -> outcome-invalid true }T
 : no-quot ( -- datas ) s" lift" 2 quot-of s" Eq" ax 2 module 1 datas ;
@@ -316,19 +384,16 @@ T{ ' recs-run ' ok-or-full? rt-internal-panic heap-throw-sweep nip -> 0 }T
 : lean-lib ( -- c-addr u ) s" LF_LEAN_LIB" getenv dup 0= if 2drop s" (LF_LEAN_LIB unset)" then ;
 : read-run ( c-addr u dir u' -- outcome ) 0 sent ! ['] line-tallied mx-run ;
 \ Only with LF_LEAN_LIB (make test-module-export sets it; a coverage run does not).
-: count-module ( n name -- n' ) drop 1+ ;
+: count-file ( n s -- n' ) drop 1+ ;
 s" LF_LEAN_LIB" getenv nip 0<> [IF]
 T{ s" Init.Prelude" lean-lib read-run sent @ -> outcome-ok 70712 }T
 T{ mx-modules mx-constants mx-written mx-partial mx-duplicates -> 1 2340 2287 32 0 }T
 T{ 0 mx-unsafe 1 mx-unsafe 3 mx-unsafe -> 8 11 2 }T
-T{ 0 ' count-module mx-each-module -> 1 }T
+T{ 0 ' count-file mx-each-file -> 3 }T
 [ELSE] .( Init.Prelude not read: LF_LEAN_LIB unset) cr [THEN]
-\ A module's main file: under the folder of the last run.
-: prelude-file ( -- s ) s" Init.Prelude" [ lf-bridge-private >order ] dotted [ previous ]
-  dup mx-main-file swap dec ;
-T{ prelude-file dup string-text s" /Init/Prelude.olean" search nip nip swap dec -> true }T
-\ After a run that wrote given module data, no module was read.
-T{ world run 0 ' count-module mx-each-module -> outcome-ok 0 }T
+\ After a run that wrote given module data, no file was read; nor after mx-free.
+T{ world run 0 ' count-file mx-each-file mx-free 0 ' count-file mx-each-file
+   -> outcome-ok 0 0 }T
 T{ s" No.Such" lean-lib read-run s" No/Such.olean' of module No.Such does not exist" says-part?
    -> outcome-invalid true }T
 T{ s" A..B" lean-lib read-run s" ill-formed import" says? -> outcome-invalid true }T
@@ -336,8 +401,12 @@ T{ s" A..B" lean-lib read-run s" ill-formed import" says? -> outcome-invalid tru
 T{ s" RegionFixture" s" tests/rt/fixtures" read-run
    s" object file 'tests/rt/fixtures/Init.olean' of module Init does not exist" says?
    -> outcome-invalid true }T
-\ The module read so far (its imports refused): one.
-T{ 0 ' count-module mx-each-module -> 1 }T
+\ The files read so far (its imports refused): the module's three parts, in order.
+create files 256 allot  variable files#
+: file-text+ ( x s -- x ) string-text tuck files files# @ + swap move files# +! ;
+T{ 0 files# ! 7 ' file-text+ mx-each-file -> 7 }T
+T{ files files# @ s" tests/rt/fixtures/RegionFixture.oleantests/rt/fixtures/RegionFixture.olean.servertests/rt/fixtures/RegionFixture.olean.private"
+   compare -> 0 }T
 \ A module file that is not a module (its main part alone), importing nothing.
 T{ s" PlainModule" s" tests/bridge/fixtures" read-run sent @ -> outcome-ok 6 }T
 T{ mx-modules mx-constants mx-written -> 1 1 1 }T
@@ -445,6 +514,4 @@ T{ 0 box syntax-dv 0 box syntax-dv data-value= -> true }T
 T{ 0 box syntax-dv atom syntax-dv data-value= atom syntax-dv atom syntax-dv data-value=
    -> false true }T
 mx-free
-\ No module before a run.
-T{ 0 ' count-module mx-each-module -> 0 }T
 bye
