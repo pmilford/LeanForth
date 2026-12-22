@@ -196,3 +196,35 @@ Found by the implementer of slice S2, by reading. It was real, on two paths, sho
 
 The session is now closed first, then the modules go. Two tests in `tests/bridge/recheck.fs` (`heap-spoil`, `tests/support/heap-watch.fs`) fail
 on the old order, with a planted fault each. This fix is not reviewed yet.
+
+## Last look, `8dc64722..ca141ea3` without the merge of main (2026-12-22)
+
+New findings: 0 HIGH, 0 MEDIUM, 1 LOW (a sentence missing for the owner). **May merge** as far as this review goes; the full tests, the done check and the
+owner's two answers are still open.
+
+**H1. LOW. The gate summary does not tell the owner about the forged header.** `docs/project/OWNER_DECISIONS.md`, "Risk". ADR 0024 has it, the summary does not.
+Proposed sentence: "A file whose code reaches into Lean's private parts can still make an imported theorem count as an assumption; what rests on it is
+marked NOT PROVED, with its name, and the status is 0 (6 with `--strict-axioms`)." Worth adding there or in the ADR: a file must be named by its path below
+its package's folder, else status 4; and in the first check a private theorem shown with its proof counts as an axiom, so a declaration whose check must
+unfold that proof could be refused where Lean accepts it (by reading; I know of no file that does).
+
+**406abe2b is right.** What `ks-close` lets go of is its own (slots' owners, the held constants, the closure's names and failures); it calls none of the hooks
+that `recheck-free` clears afterwards, and needs nothing of `rv`, `meant` or the index.
+- *Measured:* in my copy every freed region was overwritten and kept, and the cells counted after a real run (`Z1.lean`, which reads a left-out module), then
+  `recheck-free`, `ks-close` and `recheck-free` again. New order: 0 cells written in 15 regions. Old order put back: 3.
+- *Paths, by reading:* `recheck` frees its lists while the regions are alive, closes the session, and only then `mp-start` lets the regions go; `reopened` frees no
+  region; `parts-ready` runs once and finds none. A refusal of `index-made` leaves the session closed. A THROW before `ks-close` leaves session and regions
+  both alive, for the teardown or the next call. Closing twice is harmless. When a context ends, `recheck-free` comes before the older
+  `ks-close` and `mp-free`.
+- *Still held?* No. The units hold the file's own constants, `meant` those of Lean's own regions, refusals new texts; the kernel copies names; the writer's
+  memos by address are emptied at each start. `module-export.fs` has the right order too, and no command loads it with `recheck.fs`.
+- *Not covered:* a THROW inside `ks-close` itself (a FREE that fails).
+
+**e65e9382** is right: the reason alone makes two notes. **G1 closed** (comment, BRIDGE.md and case `forged-header` say what E3 showed). **G2 closed:** the
+test asks for the hold itself, and the fault takes it away.
+
+**ADR 0024** agrees with the code in R1 to R8 and says honestly that it came after the code. The gate summary's facts agree with what I ran (Order/Basic, four of the
+nine small files, Lattice, Group/Basic, all status 0). The 282 s is not mine: I did not time it.
+
+Run: `tests/bridge/recheck.fs` and `tests/cli/elab.fs` on gforth (pass), the two runs above on gforth-fast. Read, not run: the new case and planted faults.
+Reuse: `heap-spoil` extends `heap-watch.fs`; no new general word in `src/`.
