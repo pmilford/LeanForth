@@ -330,7 +330,7 @@ s1 slab-free s2 slab-free s3 slab-free
 
 \ slab-each: each unit's address once, in order, over the caller's stack; a unit the xt adds
 \ is not visited, and an empty slab runs nothing.
-/slab buffer: each-slab
+create each-slab /slab allot
 1 cells 10 each-slab slab-init drop
 T{ 7 ' noop each-slab slab-each -> 7 }T
 3 each-slab slab-push drop  4 each-slab slab-push drop
