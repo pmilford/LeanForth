@@ -11,8 +11,8 @@ message; an unasked case is for tests/core/check-mutual.fs alone).
                        round; every one Lean refuses is rejected, by the diagnostic that
                        stands for Lean's message (REASONS)
   relaxed.py --reports the command line on some of them: relaxed is said, counted apart and
-                       proves nothing, in the text, the JSON report and the run record, the
-                       same with 1 and 8 workers; no snapshot is written
+                       proves nothing, in the text and the JSON report, the same with 1 and 8
+                       workers; no snapshot is written, and --record refuses to read them
   relaxed.py --lean    pinned Lean again: the committed files are what it prints now
   relaxed.py --write   write them
 
@@ -177,15 +177,12 @@ def reports():
                  f"{case}: the JSON counts")
             snapshot = os.path.join(folder, "snapshot")
             saved = command(case, "--save-snapshot", snapshot)
-            must("the snapshot was not written: unsupported" in saved.stderr and saved.returncode != 0
+            must("the snapshot was not written: unsupported" in saved.stdout + saved.stderr and saved.returncode != 0
                  and not os.path.exists(snapshot), f"{case}: a snapshot written")
         record = os.path.join(folder, "record.json")
-        command("builtin-name", "--record", record)
-        with open(record, encoding="utf-8") as made:
-            text = made.read()
-        must(not schema_errors("run-record-0.3.schema.json", text, folder), "the run record's schema")
-        must([d["verdict"] for d in json.loads(text)["declarations"]]
-             == ["relaxed", "rejected", "relaxed", "relaxed", "relaxed", "accepted"], "the run record")
+        run = command("builtin-name", "--record", record)
+        must("a declaration of a relaxed group (not supported yet)" in run.stdout + run.stderr
+             and run.returncode == 2, "a run record's reader took a relaxed declaration")
     return bad
 
 
@@ -194,7 +191,7 @@ def main():
         bad = reports()
         if bad:
             sys.exit("\n".join(bad))
-        print("relaxed: the reports say relaxed, count it apart and write no snapshot")
+        print("relaxed: the reports say relaxed, count it apart, and no snapshot or run record holds it")
         return
     if sys.argv[1:] in (["--write"], ["--lean"]):
         now = lean_run()
