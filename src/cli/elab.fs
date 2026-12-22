@@ -117,15 +117,14 @@ texts-end constant seed-files
 
 \ ---- The file, elaborated.
 : file-name ( -- s ) el el-file 2@ msg-new ;
-: world ( -- 0box ) 0 box ;
 : io-failed ( r code -- )
   ." error: " swap 0 ctor-get counted io-error-text string-text type cr elab-stop ;
 : io-value ( r code -- x )
   over io-result-is-ok if drop io-result-take-value else io-failed then ;
-: file-text ( -- s ) file-name world read-file exit-malformed io-value decode-lossy-utf8 ;
+: file-text ( -- s ) file-name io-mk-world read-file exit-malformed io-value decode-lossy-utf8 ;
 \ Lean.ModuleHeader's isModule; a header Lean cannot read is left to the front end.
 : module-header? ( s -- flag )
-  counted file-name world header-of dup io-result-is-ok
+  counted file-name io-mk-world header-of dup io-result-is-ok
   if 0 ctor-get 1 cells ctor-get-uint8 0<> else drop false then ;
 : ?module ( s -- s )
   dup module-header? if
@@ -136,22 +135,22 @@ texts-end constant seed-files
   s" Lean.Options.empty" elab-constant counted
   s" Lean.Elab.async" elab-constant counted 0 option-or ;
 : main-module ( -- name )
-  file-name no-options world module-of-file dup io-result-is-ok
+  file-name no-options io-mk-world module-of-file dup io-result-is-ok
   if io-result-take-value else drop s" _stdin" dotted then ;
 : search-path ( -- )
-  0 box world path-from-env exit-malformed io-value
+  0 box io-mk-world path-from-env exit-malformed io-value
   s" Lean.searchPathRef" elab-constant swap st-ref-put drop ;
 1025 constant trust-level   \ lean's: believer + 1
 \ runFrontend: no .olean or .ilean written, no plug-ins, statistics, set-up or snapshots.
 : front-end ( s -- r )
   options file-name main-module trust-level no-options no-options json? 1 and
-  mk-empty-array mk-empty-array 0 no-options no-options no-options no-options world
+  mk-empty-array mk-empty-array 0 no-options no-options no-options no-options io-mk-world
   run-frontend ;
 \ (option-held would not do: nothing else holds the environment.)
 : final-kenv ( opt -- kenv | 0 )
   dup scalar? if drop 0 else 0 ctor-get counted to-kernel-env then ;
 : elaborated ( -- )
-  file-text ?module world initializers-on drop search-path
+  file-text ?module io-mk-world initializers-on drop search-path
   front-end exit-fault io-value finalize-task-manager final-kenv el el-env ! ;
 
 \ ---- What a declaration rests on: the library slots its slot reaches, blocks whole.
