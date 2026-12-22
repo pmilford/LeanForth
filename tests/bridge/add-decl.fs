@@ -225,6 +225,10 @@ s" bad2" s" Z" cst 0 ax decl-val 0 cinfo-new k-foreign ref list-cons constant k-
   refusals 1- refusal@ refusal-code @ exit-malformed = and ;
 : uses-bad2 ( c-addr u -- decl ) prop s" bad2" cst 1 def ;
 T{ s" uz" uses-bad2 says-Z? s" uz2" uses-bad2 says-Z? lf-input-count -> true true 10 }T
+\ One in Lean's map that is no ConstantInfo of its kind: its class is not read, and it is refused.
+s" odd" prop 0 ax decl-val 7 cinfo-new env1 ref list-cons constant k-odd
+T{ k-odd ref s" uo2" prop s" odd" cst 1 def add s" 'uo2' is not checked: it uses the imported 'odd'" says?
+   -> true }T
 \ An imported constant that is itself unsafe or partial, which a declaration of that mode
 \ may use in Lean: not supported yet, never called refused.
 : k-left ( safety -- kenv ) >r

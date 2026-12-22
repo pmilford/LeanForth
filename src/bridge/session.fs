@@ -279,10 +279,11 @@ lf-bridge-private set-current
 : own-staged ( k -- id )
   kss-session-stage stage-decls cinfos# - + kss-session-stage staged-name@ ;
 : own-name? ( k -- flag ) dup own@ info-name swap own-staged same-name? ;
-\ The group mark of one of them (export.fs), and the lines they are written as.
+\ The group mark of one of them of a simple kind (export.fs asks for no other), and the
+\ lines they are written as.
 : ks-mark ( cinfo -- mark )
   ks ks-mutual @ if cinfos# 1- own@ = member-mark exit then
-  dup cinfo-val swap cinfo-kind dup simple-kind? if alone-mark else 2drop 0 then ;
+  dup cinfo-val swap cinfo-kind alone-mark ;
 : lines# ( -- n ) ks ks-mutual @ if cinfos# else 1 then ;
 : cinfo-lines ( -- outcome )
   step-start ['] ks-mark bx-marks! ks ks-cinfos @ bx-cinfos bx-end ;
