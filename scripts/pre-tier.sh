@@ -29,6 +29,7 @@ run "portable Forth"            make -s check-portable-forth GFORTH="$G"
 run "Lean sources cited"        make -s check-lean-sources GFORTH="$G" LEAN="$L"
 run "export list"               env GFORTH="$G" python3 tests/core/test_ndjson_emit.py
 run "standalone libraries"      env GFORTH="$G" python3 tests/lib/test_standalone.py
+run "library requires"          python3 tests/lib/test_requires.py
 # One test file of each layer on Gforth 0.7.3, whose whole run is make daily's alone: a word that
 # host lacks broke main on 2026-12-19 and stayed unseen until a daily run. src/cli/olean.fs alone
 # loads src/bridge/module-export.fs. The engine is the one scripts/tested-tree.py takes.

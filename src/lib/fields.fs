@@ -33,6 +33,7 @@
 \ Loads in decimal whatever BASE is.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
+require ./portability.fs   \ the locals notation, on Gforth 0.7.3
 require ./module.fs
 require ./outcome.fs
 require ./bytes.fs
