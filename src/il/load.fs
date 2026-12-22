@@ -102,13 +102,15 @@ end-structure
 
 \ ---- initialising a module (IO results as lean.h's: ctor 0 ok, 1 error, field 0)
 rt-needs obj-tag ctor-get inc dec string-text
-\ An error result's IO.Error printed as Lean's lean_io_result_show_error prints it
-\ ("uncaught exception: TEXT" on standard error), by IO.Error.toString, which a seed
-\ exports as lean_io_error_to_string (its X record binds the runtime word's name, found
-\ when an error comes): nothing printed without it, or when it THROWs.
-: to-string-xt ( -- xt | 0 ) s" io-error-to-string" il-find ;
-: error-text ( r xt -- ) swap 0 [rt] ctor-get dup [rt] inc swap execute
+\ Lean's line for an error nothing caught, on standard error; the String s given back.
+: show-uncaught ( s -- )
   dup [rt] string-text s" uncaught exception: " err-labelled [rt] dec ;
+\ An error result's IO.Error printed as Lean's lean_io_result_show_error prints it, by
+\ IO.Error.toString, which a seed exports as lean_io_error_to_string (its X record binds
+\ the runtime word's name, found when an error comes): nothing printed without it, or when
+\ it THROWs.
+: to-string-xt ( -- xt | 0 ) s" io-error-to-string" il-find ;
+: error-text ( r xt -- ) swap 0 [rt] ctor-get dup [rt] inc swap execute show-uncaught ;
 \ By IO.Error.toString's xt, or nothing printed by 0; a THROW of it leaves r as it was.
 : show-error-by ( r xt|0 -- ) ?dup if ['] error-text catch if 2drop then exit then drop ;
 : show-error ( r -- ) to-string-xt show-error-by ;

@@ -6,10 +6,19 @@
 \ Run from the repository root:  gforth tests/il/run-cli.fs
 include ../support/tester.fs
 include ../support/scratch.fs
+\ Standard error into a file, for what run prints there.
+s" il-run-cli.err" scratch-file 2constant err-name
+err-name w/o create-file throw constant err-fid
+: stderr ( -- fid ) err-fid ;
 require ../../src/load/rt.fs
 \ A runtime word of the test's own: it leaves one value too many, as a body
 \ with an unbalanced stack would (run checks the depth, review tr-p2 L5).
-get-current lf-rt set-current  : il-test-two ( -- x x ) 1 1 ;  set-current
+\ Another raises an exception of Lean's interpreter, which run catches nowhere.
+get-current lf-rt order+ lf-rt set-current
+: il-test-two ( -- x x ) 1 1 ;
+: il-test-raise ( -- ) s" (interpreter) IR of 'MM.g'" mk-string raise ;
+order-
+set-current
 \ A test ALLOCATE for run.fs: it refuses every request once allocs-left (-1:
 \ never) has run down.
 variable allocs-left  -1 allocs-left !
@@ -54,7 +63,10 @@ create sbuf 4096 allot  variable s#
   s" F Cli.spawnGone tobj 1 1 1 tobj" l+ s" V 2 obj pap Cli.taskGone 0" l+
   s" V 3 tobj num 0" l+ s" V 4 obj fap BaseIO.asTask 4 _ 2 3 _" l+
   s" V 5 tobj fap Task.get 2 _ 4" l+ s" R 5" l+ s" Y Cli.spawnGone 1 Nat Nat" l+
-  s" end 1 12 4" l+ ;
+  s" E Cli.raise tobj 0 1 standard all lean_il_test_raise" l+
+  s" F Cli.callRaise tobj 1 1 1 tobj" l+
+  s" V 2 tobj fap Cli.raise 0" l+ s" R 2" l+ s" Y Cli.callRaise 1 Nat Nat" l+
+  s" end 1 13 5" l+ ;
 : written ( c-addr u -- )
   w/o create-file throw >r sbuf s# @ r@ write-file throw r> close-file throw ;
 cli-seed! cli-seed written
@@ -176,6 +188,14 @@ T{ s" mix 99999999999999999999999 1" run$ s" mix 1x 1" run$ -> 4 4 }T
 T{ s" --missing" run$ s" --missing --stats" run$ s" --missing sumTo 2" run$ -> 0 0 0 }T
 \ A runtime word the seed names and src/rt lacks: listed, and a call of it stops.
 T{ s" --missing Cli.callGone 1" run$ -> 5 }T
+\ An exception that nothing catches: Lean's text on standard error, not the THROW's number
+\ (re-check of M1, R1); the text is taken, so the next one is its own.
+: err-has? ( c-addr u -- flag ) err-fid flush-file drop err-name slurp-file 2swap search nip nip ;
+T{ s" Cli.callRaise 1" ' run$ >string-execute nip s" uncaught exception: (interpreter) IR of 'MM.g'" err-has?
+   -> 5 0 true }T
+lf-il-private order+
+T{ -9 ' status >string-execute s" THROW -9 " search nip nip -> 5 true }T
+order-
 \ --trace-stop: the Lean declarations on the return path of that stop (part P3c).
 : traced$ ( c-addr u -- n addr u ) ['] run$ >string-execute ;
 : path-has? ( addr u c-addr2 u2 -- flag ) search nip nip ;

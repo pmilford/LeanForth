@@ -1,0 +1,13 @@
+# Planted faults of the re-check of slice M1 (docs/development/forth-reviews/
+# 2026-12-21-translation-m1-recheck.md, R1 to R3); read with faults.toml as one list
+# (scripts/mutants.py).
+
+[[fault]]
+id = "tr-m1r-uncaught-number"
+file = "src/il/run.fs"
+old = '''  dup [rt] rt-exception = if [rt] caught-text show-uncaught 5 exit then
+'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH -l 1M tests/il/run-cli.fs"
+reason = "M1 re-check R1: an exception of Lean's interpreter that nothing catches is told by its THROW's number alone"
+quick = true

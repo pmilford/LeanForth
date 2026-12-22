@@ -461,7 +461,7 @@ T{ rt-last-missing s" il-kg-gone" compare -> 0 }T
 \ in a context where no runtime word not written has run yet: none (0 0)
 lf-il-private order+
 T{ missing-last @ 0 missing-last ! rt-last-missing rot missing-last ! -> 0 0 }T
-lf-il-private order-
+order-
 kg load-free
 
 \ ---- closed terms (L records, review tr-p3a M3): never initialised, computed at the first
@@ -564,7 +564,7 @@ T{ seed{ s" M Imm.A 0" l+ s" F Imm.unbox u8 1 1 1 tobj" l+ s" V 2 u8 unbox 1" l+
 1000000 load-new drop constant ld3
 lf-il-private order+
 : limit-pending ( ld -- ) ld-pending dup slab-unit swap dup slab-free 0 swap slab-init drop ;
-lf-il-private order-
+order-
 ld3 limit-pending
 T{ seed{ s" M Pend.A 0" l+ s" F Pend.f tobj 1 1 1 tobj" l+ s" R 1" l+ s" end 1 1 0" l+ }seed
    true ld3 load-seed -> outcome-full }T
@@ -612,7 +612,7 @@ T{ s" Exp.impl" voids-of s" Exp.two" voids-of s" Exp.mid" voids-of s" Exp.late" 
 lf-il-private order+
 T{ s" Exp.mid" info-find ' c-voids catch nip s" Exp.two" info-find c-voids
    -> decl-failed-throw 2 }T
-lf-il-private order-
+order-
 T{ s" exp-konst" lf-rt-missing search-wordlist s" exp-never" lf-rt-missing search-wordlist
    s" exp-mid" lf-rt-missing search-wordlist -> 0 0 0 }T
 T{ s" nat-add" lf-rt search-wordlist nip -> -1 }T
@@ -642,7 +642,7 @@ T{ s" Wide.e65" info-find info-kind @ s" Wide.long" info-find info-kind @
 \ ---- a hook (lf-rt-hooks, review tr-p3b M2): the export of its C name sets it, as Lean's link
 \ resolves the C++ runtime's extern "C" declaration to the export; il-find finds it, and it
 \ is never a not-yet word.
-lf-rt-private order+  export-hook il-test-hook  lf-rt-private order-
+lf-rt-private order+  export-hook il-test-hook  order-
 : hook-seed ( -- c-addr u ) seed{ s" M Hook.A 0" l+ s" F Hook.f tobj 1 1 1 tobj" l+
   s" V 2 tobj fap Unit.natAdd 2 1 1" l+ s" R 2" l+ s" X Hook.f lean_il_test_hook" l+
   s" end 1 1 0" l+ }seed ;

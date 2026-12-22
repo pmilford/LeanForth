@@ -20,7 +20,8 @@
 \ result printed (or, with no NAME, the seeds loaded), 2 a type or value
 \ run cannot read or print, 3 a resource limit (the heap, the
 \ dictionary), 4 a malformed command line, seed or ARG, or a NAME with no
-\ signature, 5 the run THROWs (a runtime word not written yet, a panic) or
+\ signature, 5 the run THROWs (a runtime word not written yet, a panic, an
+\ exception of Lean's interpreter, whose text goes to standard error) or
 \ a constant's initialiser failed (the initialisation stops at the first
 \ failure and the run before NAME, as Lean's main does; --verbose and --stats
 \ name the one that failed). --keep-going, a development aid that departs from
@@ -56,7 +57,7 @@ rt-needs array-get-size array-fget mk-empty-array-with-capacity array-push dec
 rt-needs box-uint64 unbox-uint64 box-usize unbox-usize box unbox scalar?
 rt-needs cstr-to-nat cstr-to-int nat>decimal int>decimal nat-dec-le ptr-tag
 rt-needs io-mark-end-initialization init-task-manager finalize-task-manager
-rt-needs tag-mpz tag-string tag-array
+rt-needs tag-mpz tag-string tag-array rt-exception caught-text
 -4440 constant run-throw-base
 \ THROW the exit status n of a run that cannot go on; with a message.
 : stop ( n -- ) run-throw-base swap - throw ;
@@ -339,7 +340,11 @@ action-of store-backtrace constant gforth-store-backtrace
   while rn option 0= if usage then repeat rn ready rn no-init-stop rn name-run exit then
   2drop rn ready rn rn-stats @ rn rn-missing @ or ?exit
   rn rn-seeds @ 0= if usage then ;
-: status ( code -- n ) dup run-throw-base swap - dup 1 6 within if nip exit then drop
+\ The exit status of a THROW code: a run-fail's own; else 5, after Lean's text of an
+\ exception of its interpreter that nothing caught, or the code.
+: status ( code -- n )
+  dup [rt] rt-exception = if [rt] caught-text show-uncaught 5 exit then
+  dup run-throw-base swap - dup 1 6 within if nip exit then drop
   ." leanforth run: the run stopped with THROW " . cr 5 ;
 lf-il set-current
 \ The command: run the command line (next-arg's arguments); the exit status
