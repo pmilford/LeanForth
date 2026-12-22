@@ -37,8 +37,9 @@
 \   cl-again ( -- )       after a refusal, the closure is ok again: the constants met and
 \       not written have failed, and a cl-dump that reaches one of them refuses with the
 \       same outcome, reason and culprit, writing nothing (a caller that goes on)
-\   cl-at-once ( i*x n xt -- outcome )  the emit hook of one export: a unit written at once
-\   cl-emit! ( emit -- )  another emit hook from now on; cl-done ( -- n ) the constants
+\   cl-at-once ( i*x n xt -- outcome )  the emit hook of one export: a unit written at
+\   once cl-emit! ( emit -- )  another emit hook from now on; cl-done ( -- n ) the
+\   constants
 \       written; cl-free ( -- ) every name and mark let go.
 \ Refused as invalid: a name find does not know; a constant that is unsafe or
 \ partial (Lean's kernel refuses a safe constant using one); a block member of
@@ -49,8 +50,8 @@
 \   ' const@ ' recs-of ' written cl-start   name cl-dump   cl-outcome
 \
 \ State: one context record, cl, so that each context writes its own closure; one at a
-\ time in a context. Recursion: a constant's dump runs that of each constant it uses before
-\ it is written, on the return stack, as lean4export recurses (the longest chain of
+\ time in a context. Recursion: a constant's dump runs that of each constant it uses
+\ before it is written, on the return stack, as lean4export recurses (the longest chain of
 \ dependencies in all of Init is 134, in the closures measured of Mathlib 149); an
 \ expression is walked by bridge/replace.fs's walk-each.
 
@@ -184,7 +185,8 @@ lf-bridge-private set-current
 : quot-one ( name -- )
   info-quot of-kind ?dup 0= if exit then
   dup met dup cinfo-val 1 ['] bx-quot emit cl-ok? if written! else drop then ;
-: quot ( c -- ) drop cl cl-eq @ cl-dump 4 0 do cl-ok? 0= ?leave i quot-name quot-one loop ;
+: quot ( c -- )
+  drop cl cl-eq @ cl-dump 4 0 do cl-ok? 0= ?leave i quot-name quot-one loop ;
 : ctor ( c -- )
   cinfo-val ctorv-induct dup name-shaped? if cl-dump exit then
   drop s" constructor" bad-shape ;

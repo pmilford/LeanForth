@@ -103,7 +103,8 @@ def axiom_failures(lean, path, text, report):
 
 def exported(lean, folder, path, names):
     """The constants pinned leanexport writes for the theorems named, by name."""
-    subprocess.run([lean, "-o", folder / "Test.olean", path], check=True, capture_output=True)
+    subprocess.run([lean, "-o", "Test.olean", path.name], check=True, capture_output=True,
+                   cwd=folder)
     tool = pathlib.Path(lean).with_name("leanexport")
     environment = dict(os.environ, LEAN_PATH=f"{folder}:{os.environ['LEAN_PATH']}",
                        PATH=f"{tool.parent}:{os.environ['PATH']}")

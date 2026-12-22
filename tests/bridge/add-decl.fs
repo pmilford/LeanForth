@@ -10,56 +10,7 @@
 include ../support/heap-watch.fs
 include support.fs
 
-\ ---- The Environment double: find? scans the List, add conses.
-: cinfo-nm ( cinfo -- n ) 0 ctor-get 0 ctor-get 0 ctor-get ;
-: scan-env ( env n -- cinfo | 0 )
-  swap begin dup scalar? 0= while 2dup hd cinfo-nm name-eq if nip hd exit then tl repeat
-  2drop 0 ;
-: find-double ( env n -- opt )
-  2dup scan-env dup if dup inc option-some else drop 0 box then >r dec dec r> ;
-get-current lean-code set-current
-: Lean.Kernel.Environment.find? ( env n -- opt ) find-double ;
-: _private.Lean.Environment.0.Lean.Kernel.Environment.add ( env c -- env' ) swap list-cons ;
-: Lean.Environment.toKernelEnv ( env -- kenv ) ;
-\ (A token here is a boxed Bool; the IO world is the compiled word's last argument.)
-: IO.CancelToken.isSet ( tk w -- u8 ) drop unbox ;
-: _private.Lean.Environment.0.Lean.Environment.updateBaseAfterKernelAdd ( env k d -- env' )
-  dec swap dec ;
-set-current
-bridge-bind
-
-\ ---- Objects: names, values, declarations.
-: prop ( -- e ) zero sort ;
-: type0 ( -- e ) zero succ sort ;
-: none ( -- list ) 0 box ;
-: one ( c-addr u -- list ) nm 0 box list-cons ;
-: cval ( name params type -- cval ) 0 3 0 alloc-ctor 2 field! 1 field! 0 field! ;
-: flag-at ( o offset u -- o ) >r over swap r> ctor-set-uint8 ;
-: axiom-val ( cval unsafe -- val ) >r 0 1 1 alloc-ctor 0 field! 1 cells r> flag-at ;
-: regular ( h -- hints ) >r 2 0 4 alloc-ctor dup 0 r> ctor-set-uint32 ;
-: defn-val ( cval value hints all safety -- val )
-  >r 0 4 1 alloc-ctor 3 field! 2 field! 1 field! 0 field! 4 cells r> flag-at ;
-: thm-val ( cval value all -- val ) 0 3 0 alloc-ctor 2 field! 1 field! 0 field! ;
-: opaque-val ( cval value all unsafe -- val )
-  >r 0 3 1 alloc-ctor 2 field! 1 field! 0 field! 3 cells r> flag-at ;
-: decl ( val kind -- decl ) ctor-1 ;
-s" A" nm constant nA
-: A ( -- e ) nA dup inc 0 box expr-mk-const ;
-\ The "all" list of a declaration: its own name, shared.
-: own ( n -- n all ) dup dup inc 0 box list-cons ;
-\ axiom A : Prop; theorem t : A -> A := fun x => x; def d : Prop := A (height 1);
-\ opaque o : Prop := A.
-: ax ( c-addr u type unsafe -- decl ) {: a u t f :} a u nm none t cval f axiom-val 0 decl ;
-: ax-A ( -- decl ) s" A" prop 0 ax ;
-: thm ( c-addr u type value -- decl ) {: a u t v :}
-  a u nm own {: n all :} n none t cval v all thm-val 2 decl ;
-: thm-t ( -- decl ) s" t" A A all A 0 bv lam thm ;
-: def ( c-addr u type value safety -- decl ) {: a u t v sf :}
-  a u nm own {: n all :} n none t cval v 1 regular all sf defn-val 1 decl ;
-: def-d ( -- decl ) s" d" prop A 1 def ;
-: opq ( c-addr u type value unsafe -- decl ) {: a u t v f :}
-  a u nm own {: n all :} n none t cval v all f opaque-val 3 decl ;
-: opq-o ( -- decl ) s" o" prop A 0 opq ;
+include env-double.fs
 
 \ ---- decl.fs: the fields, by kind.
 T{ ax-A dup decl-kind swap decl-val dup val-name s" A" nm name-eq swap 0 val-safety

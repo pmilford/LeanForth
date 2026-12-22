@@ -19,8 +19,9 @@
 \ message, so the file's other errors then do not change the status: 0 is never given); 5
 \ when a check stopped the kernel's session. So 0 is given only when Lean reported no
 \ error, nothing was refused, the audit found nothing and nothing rests on such an axiom.
-\ A file with a `module` header is refused (2): Lean gives it imports without their proofs.
-\ A file that ends the process itself (IO.Process.exit) gives 2, never its own status.
+\ A file with a `module` header is refused (2): Lean gives it imports without their
+\ proofs. A file that ends the process itself (IO.Process.exit) gives 2, never its own
+\ status.
 \
 \ Options: --seeds DIR is the folder of init.seed, std.seed and lean.seed
 \ (docs/development/SEED.md; LEANFORTH_SEEDS without it); --lean-path DIR, the folder of
@@ -49,7 +50,8 @@ lf-il-private order+
 : elab-stop ( n -- ) stop ;
 : elab-code? ( code -- n true | code false )   \ a status that elab-stop threw
   run-throw-base over - dup 1 7 within if nip true else drop false then ;
-\ The value (borrowed) of a compiled constant, which a word of the bridge's imports is not.
+\ The value (borrowed) of a compiled constant, which a word of the bridge's imports is
+\ not.
 : elab-constant ( c-addr u -- x )
   constant-text 0= if s" the seeds lack a constant" exit-malformed run-fail then ;
 previous
@@ -98,7 +100,6 @@ end-structure
 : file-arg ( c-addr u -- ) el el-file 2@ nip if usage then el el-file 2! ;
 : option? ( c-addr u -- flag ) 1 min s" -" compare 0= ;
 : command-line ( -- )
-  s" LEANFORTH_SEEDS" getenv el el-seeds 2!
   begin next-arg dup while 2dup option? if one-option else file-arg then repeat 2drop
   el el-file 2@ nip 0= if usage then ;
 
@@ -116,15 +117,17 @@ texts-end constant seed-files
 : world ( -- 0box ) 0 box ;
 : io-failed ( r code -- )
   ." error: " swap 0 ctor-get counted io-error-text string-text type cr elab-stop ;
-: io-value ( r code -- x ) over io-result-is-ok if drop io-result-take-value else io-failed then ;
+: io-value ( r code -- x )
+  over io-result-is-ok if drop io-result-take-value else io-failed then ;
 : file-text ( -- s ) file-name world read-file exit-malformed io-value decode-lossy-utf8 ;
 \ Lean.ModuleHeader's isModule; a header Lean cannot read is left to the front end.
 : module-header? ( s -- flag )
   counted file-name world header-of dup io-result-is-ok
   if 0 ctor-get 1 cells ctor-get-uint8 0<> else drop false then ;
 : ?module ( s -- s )
-  dup module-header? if s" a file with a `module` header is not supported yet: Lean gives it "
-    msg-new s" its imports without their proofs" msg+ string-text exit-undecided fail then ;
+  dup module-header? if
+    s" LeanForth does not support a file with a `module` header yet"
+    exit-undecided fail then ;
 \ The options `lean` starts with, but every declaration added in the command's own task.
 : options ( -- o )
   s" Lean.Options.empty" elab-constant counted
@@ -141,7 +144,9 @@ texts-end constant seed-files
   options file-name main-module trust-level no-options no-options json? 1 and
   mk-empty-array mk-empty-array 0 no-options no-options no-options no-options world
   run-frontend ;
-: final-kenv ( opt -- kenv | 0 ) option-held dup if to-kernel-env then ;
+\ (option-held would not do: nothing else holds the environment.)
+: final-kenv ( opt -- kenv | 0 )
+  dup scalar? if drop 0 else 0 ctor-get counted to-kernel-env then ;
 : elaborated ( -- )
   file-text ?module world initializers-on drop search-path
   front-end exit-fault io-value finalize-task-manager final-kenv el el-env ! ;
@@ -169,7 +174,8 @@ texts-end constant seed-files
   ['] marked? library# ;
 : any-slot ( d -- true ) drop true ;
 
-\ ---- The axioms of a slot, each xt ( d -- ) once; an accepted slot's are always readable.
+\ ---- The axioms of a slot, each xt ( d -- ) once; an accepted slot's are always
+\ readable.
 : axioms-each ( d xt -- ) lf-env-axiom-deps ok? 0= if axioms-unread throw then ;
 : unlisted+ ( d -- ) lf-env-unlisted? if 1 el el-unlisted +! then ;
 : proved? ( d -- flag ) 0 el el-unlisted ! ['] unlisted+ axioms-each el el-unlisted @ 0= ;
@@ -177,10 +183,12 @@ texts-end constant seed-files
 \ ---- Names and codes.
 : code+ ( code -- ) el el-code @ worse-code el el-code ! ;
 \ A name's text: an example's, and a private name without its module.
-: example? ( name -- flag ) s" " msg-new swap msg-name+ string-text s" _example" compare 0= ;
+: spelled ( name -- c-addr u ) s" " msg-new swap msg-name+ string-text ;
+: example? ( name -- flag ) spelled s" _example" compare 0= ;
 : shown ( name -- c-addr u )
-  dup example? if drop s" example" else counted user-name s" " msg-new swap msg-name+ string-text then ;
-: slot-name ( d -- c-addr u ) ks-owner dup 0= if axioms-unread throw then info-name shown ;
+  dup example? if drop s" example" else counted user-name spelled then ;
+: slot-name ( d -- c-addr u )
+  ks-owner dup 0= if axioms-unread throw then info-name shown ;
 
 \ ---- The report: a line for each declaration, as text or as a JSON object.
 2 0 json-writer: jw
@@ -213,11 +221,12 @@ texts-end constant seed-files
 : .refused ( reason-addr reason-u verdict-addr verdict-u name-addr name-u -- )
   json? if j-refused else t-refused then ;
 
-\ ---- The declarations: those accepted that the final environment holds, and the examples.
+\ ---- The declarations: those accepted that the final environment holds, and the
+\ examples.
 : in-final? ( cinfo -- flag ) el el-env @ swap ks-finds? ;
 : accepted-one ( d cinfo -- )
   over proved? 0= if exit-not-proved code+ then
-  info-name dup example? 0= swap internal-name? and
+  info-name dup example? 0= swap counted internal-name? and
   if drop 1 el el-made +! else 1 el el-shown +! .accepted then ;
 : final-one ( d cinfo -- )
   dup in-final? dup if 1 el el-found +! then
@@ -234,14 +243,15 @@ texts-end constant seed-files
 : refused-all ( -- ) refusals 0 ?do i refusal@ refused-one loop ;
 
 \ ---- The end audit: every constant of the final environment that is not an imported one
-\ is an object the session inserted. Lean's constants are an SMap: map1 of the imports, map2
-\ (a PersistentHashMap, whose one field is its root) of the file; still in stage 1, all of
-\ them are in map1, which nothing here can tell apart: a fault.
+\ is an object the session inserted. Lean's constants are an SMap: map1 of the imports,
+\ map2 (a PersistentHashMap, whose one field is its root) of the file; still in stage 1,
+\ all of them are in map1, which nothing here can tell apart: a fault.
 : unchecked-one ( cinfo -- )
   1 el el-refused +! exit-undecided code+
   >r s" Lean code put it into the environment without LeanForth's kernel" s" not checked"
   r> info-name shown .refused ;
-: audited ( cinfo -- ) dup ks-inserted? if drop 1 el el-audited +! else unchecked-one then ;
+: audited ( cinfo -- )
+  dup ks-inserted? if drop 1 el el-audited +! else unchecked-one then ;
 \ A node: an array of entries (tag 0), each a key and value (tag 0), a node (tag 1) or
 \ empty (a scalar), or the keys and the values of one hash (tag 1).
 defer node-each ( node -- )
@@ -253,33 +263,37 @@ defer node-each ( node -- )
 is node-each
 : map-size ( SMap -- n ) 0 ctor-get 0 ctor-get dup scalar? if unbox else drop 0 then ;
 : constants ( -- SMap ) el el-env @ 0 ctor-get ;
+: unreadable ( -- )
+  s" the file's final environment is not one this command can check" exit-fault fail ;
 : audit-all ( -- )
-  constants 2 cells ctor-get-uint8 if exit-fault code+ exit then
+  constants 2 cells ctor-get-uint8 if unreadable then
   constants 1 ctor-get node-each
-  el el-audited @ el el-found @ <> if exit-fault code+ then ;
+  el el-audited @ el el-found @ <> if unreadable then ;
 
 \ ---- The summary and the status.
 : counts ( -- checked all ) ['] any-slot library# constants map-size ;
-: j-summary ( -- )
+: j-counts ( -- )
+  counts over - s" importedNotChecked" j-n s" importedChecked" j-n ;
+: j-summary ( flag -- )   \ flag: Lean reported errors
   j-open s" leanforth-elab-report" s" format" j-text s" 0.1" s" version" j-text
+  s" leanErrors" jw jw-key dup jw jw-bool
   el el-shown @ s" accepted" j-n  el el-made @ s" acceptedAuxiliary" j-n
-  el el-refused @ s" refused" j-n
-  counts over - s" importedNotChecked" j-n s" importedChecked" j-n
+  el el-refused @ s" refused" j-n  0= if j-counts then
   el el-code @ s" status" j-n j-close ;
 : t-summary ( -- )
   ." accepted: " el el-shown @ .decimal ."  declarations"
   el el-made @ ?dup if ."  and " .decimal ."  more the elaborator made for them" then
   ." ; refused: " el el-refused @ .decimal cr
-  ." imported constants: " counts over .decimal ."  reached and checked in this run; the other "
-  swap - .decimal ."  were not reached and not checked" cr ;
-: summary ( -- ) json? if j-summary else t-summary then ;
+  ." imported constants: " counts over .decimal ."  reached and checked in this run; the"
+  ."  other " swap - .decimal ."  were not reached and not checked" cr ;
+: summary ( -- ) json? if false j-summary else t-summary then ;
 : errors ( -- )
   exit-rejected el el-refused @ 0= if code+ else drop then
-  json? if exit then
-  ." not accepted: Lean reported errors (above); no declaration of the file counts as accepted"
+  json? if true j-summary exit then
+  ." not accepted: Lean reported errors (above); no declaration counts as accepted" cr
   el el-code @ exit-undecided = if
-    cr ." LeanForth does not support part of this file yet: errors above can come from that" then
-  cr ;
+    ." LeanForth does not support part of this file yet; that can be what caused them" cr
+  then ;
 : report ( -- )
   ks-broken? if exit-fault code+ then  refused-all
   el el-env @ 0= if errors exit then
@@ -289,18 +303,19 @@ is node-each
 \ ---- The command.
 \ A file that ends the process itself says nothing about its declarations.
 : ended ( u8 -- )
-  drop ." error: the file ended the process itself; nothing of it is reported" cr
-  exit-undecided 100 + (bye) ;
+  drop s" the file ended the process itself; nothing of it is reported"
+  exit-undecided fail ;
 \ The file of el elaborated, checked and reported; a status that is not 0 is thrown.
 : elab-file ( -- )
   ['] ended is process-exit elaborated report el el-code @ ?dup if elab-stop then ;
-: elab-cli ( -- ) command-line seeds-loaded elab-file ;
+: elab-cli ( -- )
+  s" LEANFORTH_SEEDS" getenv el el-seeds 2! command-line seeds-loaded elab-file ;
 \ A THROW that is no status: code the file defines and Lean would interpret, or a fault.
 : stopped ( code -- n )
   elab-code? if exit then
   rt-no-interpreter = if
-    ." error: not supported yet: the file runs Lean code it defines itself (a notation, macro"
-    ."  or #eval); nothing of it is reported" cr exit-undecided exit then
+    ." error: not supported yet by LeanForth: the file runs Lean code it defines itself"
+    ."  (a notation or macro); nothing of it is reported" cr exit-undecided exit then
   ." error: internal fault; nothing of the file is reported" cr exit-fault ;
 lf-bridge set-current
 : elab-run ( -- n ) ['] elab-cli catch ?dup if stopped else 0 then 100 + ;

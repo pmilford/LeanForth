@@ -1,0 +1,178 @@
+\ Unit tests of bin/leanforth elab (src/cli/elab.fs): its command line, the report as text and
+\ as JSON, the end audit and, first, the exit status: 0 only when Lean reported no error,
+\ nothing was refused, the final environment holds nothing the kernel did not accept, and
+\ nothing rests on an axiom outside the allowlist. Lean's front end is replaced by a double
+\ that adds the declarations of `file` through the real add path (bridge/add-decl.fs) and gives
+\ `final` back; the real one is tests/elab/elab_corpus.py's.
+include ../support/heap-watch.fs
+include ../bridge/support.fs
+require ../../src/cli/elab.fs
+include ../bridge/env-double.fs
+
+lf-bridge-private order+  lf-il order+
+wordlist dup order+ set-current   \ the test's own names first
+\ ---- The double of the front end.
+variable env   variable final   defer file ( -- )
+variable header   variable name-ok
+get-current lean-code set-current
+: IO.FS.readBinFile ( name w -- r )
+  drop string-text s" gone.lean" compare 0=
+  if s" no such file" mk-string 18 ctor-1 1 ctor-1 else 1 0 0 alloc-sarray 0 ctor-1 then ;
+: Lean.parseImports' ( s name w -- r )
+  drop 2drop header @ dup 1 > if drop 0 box 1 ctor-1 exit then
+  >r 0 1 1 alloc-ctor dup 0 mk-empty-array ctor-set dup 8 r> ctor-set-uint8 0 ctor-1 ;
+: Lean.moduleNameOfFileName ( name root w -- r )
+  drop 2drop name-ok @ if s" T" nm 0 ctor-1 else 0 box 1 ctor-1 then ;
+: Lean.addSearchPathFromEnv ( sp w -- r ) drop 0 ctor-1 ;
+: Lean.enableInitializersExecution ( w -- u ) ;
+: Lean.Option.setIfNotSet._at_.Lean.Elab.runFrontend.spec_0 ( o opt v -- o ) 2drop ;
+: Lean.Elab.runFrontend ( 16 args -- r ) 16 0 do drop loop file final @ 0 ctor-1 ;
+: Lean.privateToUserName ( name -- name ) ;
+: Lean.Name.isInternalDetail ( name -- u8 ) name-last string-text s" match_1" compare 0= 1 and ;
+set-current
+bridge-bind
+get-order  lf-il-private order+
+: constant! ( x c-addr u -- )
+  info-make {: x info :} info cell-make x info info-cell @ ! info-constant info info-kind ! ;
+0 box s" Lean.Options.empty" constant!  0 box s" Lean.Elab.async" constant!
+0 box st-mk-ref s" Lean.searchPathRef" constant!
+set-order
+
+\ ---- Files: words that add declarations to env, and the final environment made of it.
+: add ( decl -- )
+  >r env @ dup inc 0 0 r> 0 box add-decl
+  dup obj-tag if 0 ctor-get env ! else drop then ;
+: some-size ( n -- raw ) box 0 box 0 ctor-2 ;
+: entry ( cinfo -- e ) dup inc 0 box swap 0 ctor-2 ;
+\ The file's constants as a PersistentHashMap: the newest alone, the others in a node of a
+\ node, the oldest in a collision.
+: collision ( cinfo -- node ) dup inc mk-empty-array swap array-push mk-empty-array swap 1 ctor-2 ;
+: entries+ ( array l -- array ) begin dup scalar? 0= while
+  dup tl scalar? if dup hd collision 1 ctor-1 else dup hd entry then rot swap array-push swap tl
+  repeat drop ;
+: map2 ( list -- node ) mk-empty-array 2 box array-push swap entries+ 0 ctor-1 ;
+: smap ( list stage1 -- smap )
+  >r map2 900 some-size swap 0 2 1 alloc-ctor {: m1 m2 o :}
+  o 0 m1 ctor-set o 1 m2 ctor-set o 16 r> ctor-set-uint8 o ;
+: environment ( list stage1 -- kenv )
+  over >r smap r> 2 ctor-2 ;
+: ends ( stage1 -- ) env @ swap environment option-some final ! ;
+: failed ( -- ) 0 box final ! ;
+: fresh ( xt -- ) is file ks-close refusals-free 0 box env ! el /el erase s" f.lean" el el-file 2! ;
+: ran ( -- n ) ['] elab-file catch ?dup if stopped else 0 then ;
+: elab-of ( xt -- n c-addr u ) fresh ['] ran >string-execute ;   \ the status, what is printed
+: holds ( c-addr u c-addr2 u2 -- flag ) search nip nip ;
+: status-of ( xt -- n ) elab-of 2drop ;
+\ The status of a file, and whether its report holds a text.
+: says ( xt c-addr u -- n flag ) 2>r elab-of 2r> holds ;
+name-ok on
+
+\ ---- The exit status, the refusals first.
+: wrong ( -- ) s" w" A A thm add failed ;
+T{ ' wrong s" w: rejected: " says -> 1 true }T
+: wrong-hidden ( -- ) ax-A add s" w" A A thm add 0 ends ;
+T{ ' wrong-hidden s" w: rejected: " says -> 1 true }T
+T{ ' wrong-hidden s" refused: 1" says -> 1 true }T
+: errors-only ( -- ) failed ;
+T{ ' errors-only s" not accepted: Lean reported errors" says -> 1 true }T
+: unsupported ( -- ) s" u" prop prop 0 def add failed ;
+T{ ' unsupported s" u: not supported yet by LeanForth: unsafe declarations" says -> 2 true }T
+T{ ' unsupported s" LeanForth does not support part of this file yet" says -> 2 true }T
+\ Two refusals: the more severe status.
+: two ( -- ) s" u" prop prop 0 def add s" w" prop prop thm add failed ;
+T{ ' two s" w: rejected" says -> 1 true }T
+\ An axiom outside the allowlist: not proved, status 6; the axiom itself too.
+: by-axiom ( -- ) ax-A add thm-t add 0 ends ;
+T{ ' by-axiom s" t: accepted, but NOT PROVED: it depends on A; uses " says -> 6 true }T
+\ A constant put into the final map without the kernel: 2, by name.
+: smuggled ( -- )
+  s" s" A A thm decl-val 2 cinfo-new env @ list-cons env ! 0 ends ;
+T{ ' smuggled s" s: not checked: Lean code put it into" says -> 2 true }T
+\ Constants still in stage 1: nothing can tell them from imports.
+: truth ( -- decl ) s" p" type0 prop 1 def ;
+: stage1 ( -- ) truth add 1 ends ;
+T{ ' stage1 status-of -> 5 }T
+
+\ ---- Accepted: definitions with no axiom; an example, which the final environment lacks; a
+\ declaration backtracked over is not reported; one the elaborator made is counted.
+: good ( -- ) truth add s" q" type0 prop 1 def add
+  env @ dup inc s" _example" type0 prop 1 def add env ! 0 ends ;
+T{ ' good s" p: accepted; axioms: none; uses 1 imported constants" says -> 0 false }T
+T{ ' good s" p: accepted; axioms: none; uses 0 imported constants, all checked in this run" says
+   -> 0 true }T
+T{ ' good s" example: accepted" says -> 0 true }T
+T{ ' good s" accepted: 3 declarations; refused: 0" says -> 0 true }T
+T{ ' good s" imported constants: 0 reached and checked in this run; the other 900 were" says
+   -> 0 true }T
+: made ( -- ) truth add
+  s" p" nm s" match_1" nm. dup dup inc 0 box list-cons {: n all :}
+  n none type0 cval prop 1 regular all 1 defn-val 1 decl add
+  env @ dup inc s" lost" type0 prop 1 def add env ! 0 ends ;
+T{ ' made s" accepted: 1 declarations and 1 more the elaborator made for them" says -> 0 true }T
+T{ ' made s" lost" says -> 0 false }T
+\ Imported constants a declaration needs: in the environment, not added by the file.
+: only-newest ( -- ) env @ hd dup inc 0 box list-cons env ! ;
+: imports ( -- )
+  s" imp" type0 prop 1 def decl-val 1 cinfo-new 0 box list-cons env !
+  s" u" type0 s" imp" nm 0 box expr-mk-const 1 def add only-newest 0 ends ;
+T{ ' imports s" u: accepted; axioms: none; uses 1 imported constants" says -> 0 true }T
+T{ ' imports s" imported constants: 1 reached and checked in this run; the other 899" says -> 0 true }T
+\ An empty file.
+: empty ( -- ) 0 ends ;
+T{ ' empty s" accepted: 0 declarations; refused: 0" says -> 0 true }T
+
+\ ---- As JSON: one object a line.
+: by-json ( xt c-addr u -- n flag )
+  2>r fresh true el el-json ! ['] ran >string-execute 2r> holds ;
+T{ ' good s\" {\"declaration\":\"p\",\"verdict\":\"accepted\",\"proved\":true,\"axioms\":[],\"importedConstants\":0}" by-json
+   -> 0 true }T
+T{ ' by-axiom s\" \"proved\":false,\"axioms\":[\"A\"]" by-json -> 6 true }T
+T{ ' wrong s\" {\"declaration\":\"w\",\"verdict\":\"rejected\",\"reason\":" by-json -> 1 true }T
+T{ ' good s\" \"accepted\":3,\"acceptedAuxiliary\":0,\"refused\":0,\"importedNotChecked\":900,\"importedChecked\":0,\"status\":0}" by-json
+   -> 0 true }T
+T{ ' errors-only s\" \"version\":\"0.1\",\"leanErrors\":true,\"accepted\":0,\"acceptedAuxiliary\":0,\"refused\":0,\"status\":1}" by-json -> 1 true }T
+
+\ ---- Files that end otherwise.
+: ends-itself ( -- ) 0 io-exit ;
+T{ ' ends-itself s" the file ended the process itself" says -> 2 true }T
+: interprets ( -- ) rt-no-interpreter throw ;
+T{ ' interprets s" not supported yet by LeanForth: the file runs Lean code" says -> 2 true }T
+: faults ( -- ) -9 throw ;
+T{ ' faults s" internal fault" says -> 5 true }T
+T{ 1 header ! ' good s" `module` header" says -> 2 true }T
+T{ 2 header ! ' good status-of 0 header ! -> 0 }T
+T{ name-ok off ' good status-of name-ok on -> 0 }T
+\ The session stopped by another context's: 5, whatever was accepted.
+: stopped-session ( -- )
+  truth add context-new throw {: c :} c context-use
+  0 box 0 0 s" z" type0 prop 1 def 0 box add-decl drop
+  context-main context-use c context-free drop 0 ends ;
+T{ ' stopped-session status-of -> 5 }T
+
+\ ---- The command line: next-arg's arguments replaced.
+create args 8 cells allot
+: zstring ( c-addr u -- addr ) dup 1+ allocate throw dup >r 2dup + 0 swap c! swap move r> ;
+: arg+ ( c-addr u -- ) zstring args argc @ cells + ! 1 argc +! ;
+: arguments{ ( -- ) args argv ! 0 argc ! s" gforth" arg+ el /el erase ;
+: parsed-code ( -- n )
+  [: ['] command-line catch ?dup if stopped else 0 then ;] >string-execute 2drop ;
+T{ arguments{ s" a.lean" arg+ parsed-code el el-file 2@ s" a.lean" compare json? -> 0 0 false }T
+T{ arguments{ s" --json" arg+ s" --seeds" arg+ s" d" arg+ s" a.lean" arg+ parsed-code
+   el el-seeds 2@ s" d" compare json? -> 0 0 true }T
+T{ arguments{ parsed-code -> 4 }T
+T{ arguments{ s" --seeds" arg+ parsed-code -> 4 }T
+T{ arguments{ s" --bad" arg+ s" a.lean" arg+ parsed-code -> 4 }T
+T{ arguments{ s" a.lean" arg+ s" b.lean" arg+ parsed-code -> 4 }T
+
+\ ---- A file that cannot be read; no seeds; a seed that cannot be read: 4.
+: elab-status-of ( xt -- n ) >string-execute 2drop 100 - ;
+T{ arguments{ s" gone.lean" el el-file 2! [: ['] elab-file catch stopped ;] >string-execute 2drop
+   -> 4 }T
+T{ 0 0 el el-seeds 2! [: ['] seeds-loaded catch stopped ;] >string-execute 2drop -> 4 }T
+T{ arguments{ s" --seeds" arg+ s" /nonexistent" arg+ s" a.lean" arg+ ' elab-run elab-status-of
+   -> 4 }T
+T{ s" No.Such" ' elab-constant catch nip nip 0<> -> true }T
+\ Three seeds without a declaration, then the file.
+T{ arguments{ s" --seeds" arg+ s" tests/cli/elab-seeds" arg+ s" a.lean" arg+ ' good is file
+   0 box env ! ks-close ' elab-run elab-status-of -> 0 }T
+." elab: done" cr bye

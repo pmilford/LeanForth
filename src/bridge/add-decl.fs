@@ -29,8 +29,9 @@
 \ environment lacks (unknownConstant), the wrong number of universe levels
 \ for a constant (other), a universe parameter not declared (other). Then
 \ LeanForth's own refusals, each an `other` whose text starts "LeanForth:":
-\ an unsafe or partial declaration, a constant LeanForth's kernel did not
-\ check (one the environment has but the session did not insert), quotient
+\ an unsafe or partial declaration, a constant it uses that LeanForth's
+\ kernel does not accept (each is checked when a declaration first needs
+\ it, with all it needs: session.fs's ks-need), quotient
 \ and inductive declarations, and every mutual block (Lean's own messages
 \ for an empty one, a safe one and mixed safety; unsafe and partial ones
 \ are not supported). Then the kernel's run: a theorem whose type is not a
@@ -48,11 +49,10 @@
 \ ConstantInfos, and the declaration's name and universe parameters, which
 \ the audit's walk callbacks read there rather than in the walk record:
 \ walk-new's record has no room for them); one call at a time in a context.
-\ The kernel's run is not per context: ks-run drives check-run.fs's
-\ module-level records (ck-state, ck-stage, ck-feeding-record,
-\ ck-worker-feed, ck-snap, ck-out, ck-import and ck-line), which every add
-\ writes, so adds run one at a time in the process (session.fs; a plan row
-\ moves them into a context record before tasks or workers add).
+\ The refusals are kept there too, for a report: refusals ( -- n ),
+\ refusal@ ( k -- a-addr ) a /refusal record, refusals-free ( -- ).
+\ The kernel's environment is one a process, so a session of another
+\ context stops this one's (session.fs's ks-broken?).
 \ rules is a table laid down while loading, read only after.
 
 base @ decimal
@@ -90,7 +90,8 @@ lf-bridge-private set-current
 lf-bridge set-current
 : refusals ( -- n ) kd kd-refused slab-count ;
 : refusal@ ( k -- a-addr ) kd kd-refused slab-at ;
-: refusals-free ( -- ) refusals 0 ?do i refusal@ refusal-free loop kd kd-refused slab-free ;
+: refusals-free ( -- )
+  refusals 0 ?do i refusal@ refusal-free loop kd kd-refused slab-free ;
 ' refusals-free context-teardown
 lf-bridge-private set-current
 100000000 constant default-fuel
@@ -169,7 +170,8 @@ lf-bridge-private set-current
   v val-params repeated ?dup if repeated-exc exit then
   v k val-safety ?unsafe ?dup if exit then v k terms-audit ;
 
-\ ---- What the declaration needs: every constant its type and value use, checked before it
+\ ---- What the declaration needs: every constant its type and value use, checked before
+\ it
 \ (bridge/session.fs's ks-need); the first that failed, in this call or an earlier one.
 \ How a constant failed, and the exit code.
 : failed-how ( outcome -- c-addr u )
@@ -273,7 +275,8 @@ create rules
 \ A THROW of the data or return stack's overflow is Lean's deep recursion.
 : deep? ( code -- flag ) dup -3 = swap -5 = or ;
 
-\ ---- The refusals, kept for the command's report (cli/elab.fs): a refusal that Lean's own
+\ ---- The refusals, kept for the command's report (cli/elab.fs): a refusal that Lean's
+\ own
 \ code goes on after is still one.
 : exc-reason ( exc -- s )
   dup scalar? 0= if dup obj-tag 12 = if 0 ctor-get counted exit then then
@@ -324,12 +327,14 @@ create rules
 \ holds what is owned until ks-insert, which does not recurse) as deepRecursion: the
 \ constants met and not written then failed too.
 : closure-stopped ( -- )
-  kss-open? if s" its walk recursed too deep" msg-new outcome-full cl-refuse cl-again then ;
+  kss-open? if
+    s" its walk recursed too deep" msg-new outcome-full cl-refuse cl-again then ;
 : thrown ( code -- exc false )
   dup deep? 0= if throw then drop closure-stopped give-back
   exit-limit kd kd-code ! kexc-deep false ;
 : guarded ( kenv decl fuel cancel -- r flag )
-  ['] kadd catch ?dup if nip nip nip nip thrown then dup 0= if swap kept-refusal swap then ;
+  ['] kadd catch ?dup if nip nip nip nip thrown then
+  dup 0= if swap kept-refusal swap then ;
 : as-except ( r flag -- except ) if except-ok else except-error then ;
 : no-check ( x decl -- except )
   over swap call-start s" declarations are not added without LeanForth's kernel check"
