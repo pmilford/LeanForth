@@ -24,9 +24,11 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
+sys.path.insert(0, str(ROOT / "tests/support"))
+import bounded_run  # noqa: E402  (bounded: a run measured, its whole process group ended)
+
 CASES = ROOT / "tests/il/mathlib/cases.lean"
 CHECK_FILE = "tests/il/fixtures/check-file.seed"
 CASE = re.compile(r"^-- case (\S+)(.*)\n((?:(?!-- case ).*\n)*)", re.M)
@@ -63,17 +65,8 @@ def damaged(kind, mathlib, scratch):
 
 def measured(command, env):
     """A command's exit status, standard output, standard error, seconds and peak memory in GB."""
-    with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
-        start = time.monotonic()
-        process = subprocess.Popen(command, stdout=out, stderr=err, env=env, cwd=ROOT,
-                                   stdin=subprocess.DEVNULL)
-        _, status, usage = os.wait4(process.pid, 0)
-        process.returncode = os.waitstatus_to_exitcode(status)
-        seconds = time.monotonic() - start
-        out.seek(0)
-        err.seek(0)
-        texts = (out.read().decode(errors="replace"), err.read().decode(errors="replace"))
-    return process.returncode, *texts, seconds, usage.ru_maxrss / 1e6
+    run = bounded_run.bounded(command, cwd=ROOT, env=env, poll=0.1)
+    return run.returncode, run.stdout, run.stderr, run.wall, run.peak / 1e3
 
 
 def verdict(ours, lean, want):
