@@ -13,6 +13,13 @@ declarations are accepted (status 0) and none is marked NOT PROVED (which keeps 
 `--strict-axioms` is given); with one refused, the file as a whole is not checked, whatever the
 lines for the others say.
 
+**The file's own code runs in the same process as the kernel.** A Lean file can run code while it is elaborated
+(`#eval`, macros, `initialize`). Code that sets out to do so can write into this process's memory, LeanForth's kernel
+included, and then what `elab` prints means nothing. Pinned Lean has the same weakness. So `elab` guards against
+mistakes, in the file, in Lean's code and in ours, not against a file written to deceive it. For a file you do not trust,
+build it with Lean in a separate account or container, and check the module file it leaves with
+[`bin/leanforth check --olean`](COMMAND_LINE.md), which runs none of the file's code; read the statements and axioms it reports.
+
 ## Example
 
 The double of a number is twice the number:
