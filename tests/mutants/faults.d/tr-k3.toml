@@ -61,8 +61,9 @@ reason = "a module that Lean left out never read"
 [[fault]]
 id = "k3-smuggled-as-import"
 file = "src/bridge/recheck.fs"
-old = '''  dup home 0< over seen 0<> and if smuggled true else drop false then ;'''
-new = '''  drop false ;'''
+old = '''  dup home 0< over seen 0<> and if smuggled true exit then
+'''
+new = ''''''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "a constant Lean code put into the environment looked up as an import's"
 
@@ -308,7 +309,90 @@ reason = "an Environment of the module system taken for one without it"
 [[fault]]
 id = "k3-header-read-otherwise"
 file = "src/cli/elab.fs"
-old = '''  counted file-name 1 2 pick'''
-new = '''  counted file-name 0 2 pick'''
+old = '''  s counted file-name 1 s'''
+new = '''  s counted file-name 0 s'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "the header read from another text than the front end's"
+
+[[fault]]
+id = "k3-meaning-unasked"
+file = "src/bridge/recheck.fs"
+old = '''  dup as-met? if drop false else other-meant true then ;'''
+new = '''  drop false ;'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "a declaration elaborated over a constant that file code took away again, accepted over another"
+
+[[fault]]
+id = "k3-second-meaning-kept-quiet"
+file = "src/bridge/recheck.fs"
+old = '''if c = if exit then 1 box else c counted then'''
+new = '''if drop exit else c counted then'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "a name that was two constants during pass 1 taken for the first"
+
+[[fault]]
+id = "k3-own-names-looked-up"
+file = "src/bridge/recheck.fs"
+old = '''  dup listed-own? if drop true exit then
+  dup kenv-finds'''
+new = '''  dup kenv-finds'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "pass 1 looks for the block's own names in the Environment"
+
+[[fault]]
+id = "k3-mine-hook-lost"
+file = "src/bridge/session.fs"
+old = '''  ks-over 2 cells + @ ?dup if cl-mine! then
+'''
+new = ''''''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "the names a declaration uses are looked up by their text alone"
+
+[[fault]]
+id = "k3-unasked-refusal-as-repeat"
+file = "src/cli/elab.fs"
+old = '''  r1 refusal-checked @ r2 refusal-checked @ = and
+'''
+new = ''''''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a false declaration added without Lean's check passes for the repeat of a wrong attempt"
+
+[[fault]]
+id = "k3-seen-of-any-module"
+file = "src/bridge/recheck.fs"
+old = '''  n m mp-find-in 0= if'''
+new = '''  n mp-find 0= if'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "a theorem the file sees taken from another module that has an equal one"
+
+[[fault]]
+id = "k3-twins-found-once"
+file = "src/bridge/recheck.fs"
+old = '''  dup ok? if needs-met drop then ;'''
+new = '''  ;'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "a name of the file's in a module read late is not found"
+
+[[fault]]
+id = "k3-over-twin-alone"
+file = "src/bridge/recheck.fs"
+old = '''  lf-input-count 0 ?do i ks-owner twin = i rests-over? or i over-twin ! loop ;'''
+new = '''  lf-input-count 0 ?do i ks-owner twin = i over-twin ! loop ;'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "what rests on an import's twin shown to the file's check of its own"
+
+[[fault]]
+id = "k3-broken-goes-on"
+file = "src/bridge/recheck.fs"
+old = '''ks-broken? ?leave i unit@'''
+new = '''i unit@'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "units checked in a session that was stopped"
+
+[[fault]]
+id = "k3-all-lists-unlooked"
+file = "src/bridge/module-parts.fs"
+old = '''  2dup ['] thm-all 2each name-lists= if same-type? else 2drop false then ;'''
+new = '''  same-type? ;'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "theorems declared together with others taken for equal ones"

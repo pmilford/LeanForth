@@ -11,7 +11,9 @@
 \   - In a declaration of the file: a constant of the file when the slot of pass 1 rested
 \     on that very object (then its slot of pass 2, which must be accepted); a constant
 \     that Lean code put into the file's map without the kernel is refused; any other name
-\     is an import's.
+\     is an import's. It must mean what it meant in pass 1: the final Environment has the
+\     very object that the Environment of that moment had. (File code can add a
+\     constant, or take another Environment, for one declaration, and go back.)
 \   - In an import's constant, always an import's: never the file's.
 \   - An import's constant that the file sees is the one in the private part of exactly
 \     the module that Lean's environment names (const2ModIdx). It must be what the file
@@ -85,6 +87,8 @@ begin-structure /rv
   /slab +field rv-over      \ by slot: true when it rests on the twin of the unit
 end-structure
 /rv context-record: rv
+/memo context-record: meant \ a name that a declaration of the file uses -> the constant
+                            \ that pass 1's Environment had; for two of them, a scalar
 : units# ( -- n ) rv rv-units slab-count ;
 : unit@ ( k -- a-addr ) rv rv-units slab-at ;
 : now ( -- a-addr ) rv rv-now @ unit@ ;
@@ -93,10 +97,11 @@ end-structure
 : stores-free ( -- )
   units-free  rv rv-homes memo-free  rv rv-real nmap-free  rv rv-clashes nmap-free
   rv rv-reached slab-free  rv rv-over slab-free ;
-lf-bridge set-current
-: recheck-free ( -- )
-  0 0 ks-over!  stores-free  rv rv-hidden held-go
+: pass-free ( -- )   \ all but what the names meant in pass 1
+  0 0 0 ks-over!  stores-free  rv rv-hidden held-go
   rv rv-unread held-go  rv rv-why held-go  mp-free  rv /rv erase ;
+lf-bridge set-current
+: recheck-free ( -- ) pass-free meant nmap-free ;
 ' recheck-free context-teardown
 : recheck-why ( -- s | 0 ) rv rv-why @ ;
 
@@ -219,15 +224,20 @@ lf-bridge-private set-current
 : shown-finds ( name -- cinfo | 0 )
   dup rv rv-real nmap@ if nip exit then
   dup kenv-finds ?dup if shown-seen else shown-hidden then ;
+\ What each name of a declaration of the file means, noted while it is checked.
+: met+ ( cinfo name -- ) {: c n :}
+  n meant nmap@ if c = if exit then 1 box else c counted then n meant nmap! ;
+: met-mine? ( name -- flag )
+  dup listed-own? if drop true exit then
+  dup kenv-finds ?dup if swap met+ else drop then false ;
 lf-bridge set-current
 : exported-pass ( flag -- )
-  dup exported-view! if ['] shown-finds else 0 then 0 ks-over! ;
+  dup exported-view!
+  if ['] shown-finds 0 ['] met-mine? else 0 0 0 then ks-over! ;
 lf-bridge-private set-current
 
 \ ---- The names of the unit being checked that are the file's own.
-: named-in ( name cinfo -- name cinfo | name 0 )
-  dup info-name 2 pick name= 0= if drop 0 then ;
-: has-name? ( name unit -- flag ) unit-cinfos @ ['] named-in array-first nip 0<> ;
+: has-name? ( name unit -- flag ) unit-cinfos @ ['] named-one array-first nip 0<> ;
 : used-one ( name box -- name unit | name 0 )
   unbox unit@ 2dup has-name? 0= if drop 0 then ;
 : own-unit ( name -- unit | 0 )
@@ -243,9 +253,14 @@ lf-bridge-private set-current
 : smuggled ( name -- )
   s" it uses " about s" , which Lean code put into the environment without the kernel"
   msg+ outcome-unsupported cl-refuse ;
+: other-meant ( name -- )
+  s" it uses " about s" , which was another constant when it was elaborated" msg+
+  outcome-unsupported cl-refuse ;
+: as-met? ( name -- flag ) dup meant nmap@ if swap seen = else drop true then ;
 : mine? ( name -- flag )
   dup own-unit ?dup if own-passed exit then
-  dup home 0< over seen 0<> and if smuggled true else drop false then ;
+  dup home 0< over seen 0<> and if smuggled true exit then
+  dup as-met? if drop false else other-meant true then ;
 
 \ ---- The units, from the slots of pass 1: a step's ConstantInfos, the units they use.
 : number-of ( cinfo -- k | -1 ) 0 rv rv-homes memo@ 0= if -1 then ;
@@ -302,7 +317,7 @@ lf-bridge-private set-current
   units# 0 ?do i unit@ unit-wanted @ if i now! now-needs cl-again then loop ;
 \ What was checked before a name proved to be two constants' may rest on the wrong one: a
 \ session of its own for what comes after.
-: session-opened ( -- outcome ) rv rv-kenv @ ks-enter ['] mine? cl-mine! ;
+: session-opened ( -- outcome ) rv rv-kenv @ ks-enter ;
 : reopened ( -- outcome )
   ks-close  rv rv-real nmap-free
   rv rv-hidden held-go mk-empty-array rv rv-hidden !  session-opened ;
@@ -381,14 +396,14 @@ lf-bridge-private set-current
   index-filled cl-outcome ;
 : started ( -- outcome )
   units-made ks-close index-made dup ok? 0= if exit then drop
-  ['] real ['] visible-now? ks-over!  session-opened ;
+  ['] real ['] visible-now? ['] mine? ks-over!  session-opened ;
 : stopped-why ( -- )
   cl-reason ?dup if counted else
     s" the kernel's session for the imports' real constants did not open" msg-new then
   rv rv-why ! ;
 lf-bridge set-current
 : recheck ( env kenv -- outcome )
-  recheck-free rv rv-kenv ! rv rv-env ! mk-empty-array rv rv-hidden !
+  pass-free rv rv-kenv ! rv rv-env ! mk-empty-array rv rv-hidden !
   started dup ok? if drop imports-checked then
   dup ok? 0= if stopped-why exit then  units-checked ks-leave ;
 : recheck-refused? ( cinfo -- flag )

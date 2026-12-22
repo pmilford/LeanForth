@@ -183,8 +183,8 @@ texts-end constant seed-files
   file-name io-mk-world read-file exit-malformed io-value decode-lossy-utf8 ;
 \ Whether the header has the word `module`, by the parser and the text that the front end
 \ reads it with: the two cannot differ. (It says what is wrong with a header, and stops.)
-: module-header? ( s -- flag )
-  counted file-name 1 2 pick string-text nip box input-context
+: module-header? ( s -- flag ) {: s :}
+  s counted file-name 1 s string-text nip box input-context
   io-mk-world header-read exit-fault io-value 0 ctor-get module-syntax? 0<> ;
 \ The options `lean` starts with: the command line's (runFrontend adds Lean's defaults).
 : defined ( o s -- o' ) counted io-mk-world option-set exit-malformed io-value ;
@@ -202,7 +202,7 @@ texts-end constant seed-files
 : below-here ( c-addr u -- c-addr' u' )
   begin 2dup s" ./" string-prefix? while 2 /string repeat  here-path string-text below ;
 : next-part ( c-addr u -- rest-addr rest-u part-addr part-u )
-  2dup [char] / byte-index {: a u n :} a u n 1+ u min /string a n ;
+  {: a u :} a u [char] / after-char  a u [char] / before-char ;
 : no-part? ( c-addr u -- flag )
   {: a u :} u 0=  a u s" ." compare 0= or  a u s" .." compare 0= or ;
 : without-ending ( c-addr u -- c-addr u' )
@@ -357,9 +357,11 @@ texts-end constant seed-files
 : noted-one ( refusal -- )
   1 el el-noted +!  s" wrong as written" refused-line ;
 \ Lean's code repeats an add that was refused: said once (but for the examples, which all
-\ have one name).
+\ have one name). One with Lean's check and one without it are two: only the first is
+\ Lean's own refusal.
 : same-refusal? ( refusal1 refusal2 -- flag ) {: r1 r2 :}
   r1 refusal-code @ r2 refusal-code @ =  r1 refusal-name @ example? 0= and
+  r1 refusal-checked @ r2 refusal-checked @ = and
   r1 refusal-name @ r2 refusal-name @ name-eq 0<> and
   r1 refusal-text @ string-text r2 refusal-text @ string-text compare 0= and ;
 : repeated? ( k -- flag ) {: k :}

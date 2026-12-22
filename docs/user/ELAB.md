@@ -49,7 +49,8 @@ start a line of its own. A tool should read `--json`, which has no such line.
 - `--lean-path DIR`: where imports are found; `A:B` or the option again gives several folders, searched in
   that order, before `LEAN_PATH`. There is no default.
 - `-D NAME=VALUE` (or `-DNAME=VALUE`): sets a Lean option, as `lean` has it; several may be given. Lean's own code
-  reads them, so its rules hold: a wrong value (`-DautoImplicit=3`) ends with status 4 and Lean's message; a name that
+  reads them, so its rules hold: a wrong value (`-DautoImplicit=3`) or a missing `=` ends with status 4 and Lean's message, before
+  the file is read; a name that
   neither Lean nor an import of the file knows is an error of Lean's in the file (status 1), unless it is
   written `-Dweak.NAME=VALUE`, which then does nothing. `maxMemory` and `timeout`, limits of the program `lean`, have no effect.
 - `--strict-axioms`: as for `check`, status 6 instead of Lean's 0 when something accepted is NOT PROVED.
@@ -87,7 +88,8 @@ A file that starts with `module` sees its imports without their proofs and witho
 themselves: to Lean's code there, an imported theorem looks like an axiom. `elab` therefore checks such a file twice.
 While Lean's code runs, the kernel answers over what the file sees. When Lean is done, every declaration of the
 finished file, and every `example`, is checked again in a new session over the real constants, read from the private
-part of the module files (`.olean.private`). **Only the second check is reported**: its verdicts, axioms and counts.
+part of the module files (`.olean.private`). **`accepted` comes from the second check alone**, and so do the axioms and
+the counts. A declaration that the first check refused is listed as refused.
 The last line then says how many of the imported constants checked are hidden from the file.
 
 - Run the file from its package's folder and name it by its path below it (`Mathlib/Order/Nat.lean`): the names
@@ -101,6 +103,9 @@ The last line then says how many of the imported constants checked are hidden fr
 - `it uses the imported 'x', which LeanForth cannot check without the hidden parts of the imports`: during the first
   check an imported constant could not be checked without a definition it hides. A limit of LeanForth's, status 2;
   it says nothing against the import.
+- `it uses 'x', which was another constant when it was elaborated`: Lean code of the file added a constant `x`, or
+  took another environment, for that declaration only. In the finished file the name is missing or means something
+  else, so the declaration is not the one that was proved. Status 2.
 - `its imports were read without their hidden parts, in a file without the header`: Lean code of the file made an
   environment of its own with that view (`importModules` with `level := .exported`). LeanForth checks nothing over it,
   as an imported theorem would count as an axiom. Status 2.

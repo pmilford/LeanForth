@@ -230,13 +230,18 @@ a body that is not exposed is missing. The real constants are in the private par
   reported after pass 2 or not at all.
 - **Pass 2** is `recheck` (`recheck.fs`), after `runFrontend`. It turns the slots of pass 1 into units (one
   declaration, or a block whole), closes the session, and checks in a new one each unit that the final environment
-  holds, each `example`, and what those rest on, in the order of pass 1. `cli/elab.fs` reports its slots alone.
+  holds, each `example`, and what those rest on, in the order of pass 1. For such a file
+  `cli/elab.fs` takes every accepted declaration, its axioms and the counts from this pass's slots alone; it lists
+  the refusals of both passes.
   An unsafe or partial declaration is checked again in Lean's relaxed mode, a `mutual` one whole, and stays `relaxed`,
   never accepted. A safe constant of an import whose private part rests on an unsafe or partial one is refused, and so
   is what uses it.
 
 Which constant a name means depends on who uses it. In a declaration of the file it is the file's own when pass 1
-rested on that very object, and an import's otherwise; a constant that Lean code put into the file's map is refused.
+rested on that very object, and an import's otherwise; a constant that Lean code put into the file's map without the
+kernel is refused, whether it is still there at the end or not. For the second case pass 1 notes the object that its Environment had for each name a
+declaration uses, and pass 2 asks that the final Environment has the same: file code can add a constant, or take
+another Environment, for one declaration and go back.
 In an imported constant it is always an import's. An import's constant that the file sees comes from the private part
 of exactly the module that `const2ModIdx` names, and must be what the file saw: the same object, or an axiom or
 a theorem of equal type and universe parameters. One that the file does not see is found by name in all the private
@@ -244,7 +249,7 @@ parts, then in those of the modules Lean left out. Two constants of one name are
 (`subsumesInfo`); any other two are refused where they are used, both modules named.
 
 `module-parts.fs` reads the parts and holds the index; the writer of `check --olean` uses it too. The session takes
-pass 2's lookup and its rule of visible slots by `ks-over!`, the closure its test of the file's own names by `cl-mine!`.
+pass 2's lookup, its rule of visible slots and its test of the names a declaration uses by `ks-over!`.
 
 ### Times and the comparison
 

@@ -1,0 +1,132 @@
+# Review of slice K3 (`elab` on files with a `module` header)
+
+**After the review** (same day, on tr-k3; the fixes were not reviewed again). All eight are fixed, one commit each.
+F1: the add path refuses such an Environment by its own header (`parts-hidden?`: `isModule`, or fewer modules read whole
+than read), and `elab` reads the file's header with the front end's parser, so P1 is checked in two passes: `u` rejected,
+status 1; R4 and R5 end 2. F2: not the fix proposed below, which an example over another imported Environment passes (case
+`example-over-other-imports`, status 0 without the repair): pass 1 notes the object its Environment has for each name a declaration
+uses, and pass 2 asks that the final Environment has the same; R1 and P3 end 2. F3 to F8 as proposed.
+
+Range `39d841ba..6716c09c` (tr-k3). Findings: 1 HIGH, 1 MEDIUM, 6 LOW. Independent AI review, 2026-12-22; it does not replace the owner's word.
+Probes: `/tmp/claude-1000/s/332615979086/scratchpad/k3-review/p/` (NAME.lean; `../env.sh` has the run command `both`).
+
+## For the owner
+**Not yet; one small repair is needed first, a second one should go with it.** The design is right and it holds: for an ordinary
+`module` file every verdict comes from the second check, over the real proofs. I found no way to get a false theorem printed as proved.
+I ran `Mathlib/Order/Basic.lean` again: status 0, all 287 declarations and 142 helpers accepted. The four "wrong as written" first
+attempts are refused by Lean's kernel too, so we do not differ from Lean there.
+
+1. The program decides whether a file needs the second check by a quick look at its first lines. That look can be wrong, and code in a
+   file can also switch to Lean's shortened view later. Then the *first* check is reported: a declaration that rests on a false theorem
+   of an import is printed "accepted; NOT PROVED: depends on bad" and the file ends 0. With a correct look it is "rejected", status 1.
+   The words NOT PROVED keep it from being a false claim of proof, but the import was never checked, and we say it was.
+   Six lines repair it; I tried them in a copy.
+2. A file's own Lean code can slip in a constant X, state a theorem about it, and take X away again. If an import has a hidden X, the
+   theorem is checked over that other X and printed "accepted". What is accepted is true, but it is not what the file said.
+
+Ordinary files do neither. Both need deliberate or odd code, but a checker must not depend on that.
+
+## Findings
+
+**F1. HIGH. Pass 1's verdicts can be reported.** `src/cli/elab.fs:164` (`module-header?`), `:216` (`elaborated`), `:221` (`?rechecked`).
+`el-module` comes from `Lean.parseImports'`, a second, simpler parser; when it raises an error the answer is "not a module". Lean's
+own front end may read the header without trouble. And a file without the header may take an Environment at level `.exported`.
+- `P1.lean`: `module`, `import Bad`, `import A`, `import Bang`, then a command `import!` that Bang defines. `parseImports'` reads `import!`
+  as a broken import. Lean 0. Ours 0: `u: accepted; NOT PROVED: depends on bad` (`u : 1 = 2`), `t: ... depends on hid, hidT` (Lean: no
+  axioms). Without the `import!` line this is case `false-hidden-proof`: rejected, 1.
+- `R4.lean` (no header): `setEnv (← importModules #[Init, Bad] {} 0 (level := .exported))`, then `theorem u : False := bad`. Lean 0, ours 0.
+- `R5.lean`: the same for one `example`, the Environment given back afterwards. Lean 0, ours 0. So looking at the final one is not enough.
+`--strict-axioms` gives 6 for these by the code (not run). The line's "imported constants, all checked in this run" is false.
+*Fix, tried in a copy (P1, R4, R5 then end 2, H1 still 0)*, in `add-decl.fs` before `ks-enter`:
+```forth
+: module-view? ( kenv -- flag )   \ its header's isModule
+  dup scalar? if drop false exit then dup ctor-num-objs 6 < if drop false exit then
+  5 ctor-get dup ctor-num-objs cells 4 + ctor-get-uint8 0<> ;
+: entered ( decl -- r flag )
+  kd kd-kenv @ module-view? exported-view @ 0= and if drop view-exc failed exit then ...
+```
+Better for P1: take `el-module` from the header the front end read, so that such a file is checked, not refused. Tests: P1, R4, R5 as
+cases of `modules.txt`, and a planted fault that drops the test.
+
+**F2. MEDIUM. Finding 1 of the design review is not fully answered: a declaration can be accepted over another constant of the same
+name.** `src/bridge/recheck.fs:246` (`mine?`) calls a name smuggled only when the *final* Environment has it. Case `smuggled` pins that.
+- `R1.lean`: `keepp! X 0 foo theorem foo : X = X ∧ ∃ n : Nat, n = 1 := ⟨rfl, m1⟩` adds X := 0 without the kernel, elaborates foo, goes back
+  to the Environment before, and puts foo's object there. Hidden module GB has `X := 1`. Ours: `foo: accepted; axioms: none`, status 0.
+- `P3.lean`: the same with an `example`; needs no replacing of objects.
+The kernel does check the statement over the real X, so nothing false is accepted; the line speaks of another X than the file did.
+*Fix:* in pass 1, refuse what `kenv-finds` returns when the name has no module in the Environment's `const2ModIdx` and the object is not
+`ks-inserted?` (the design review's 1(b)), with `smuggled`'s text. Tests: R1, P3; a planted fault.
+
+**F3. LOW, older than K3. An unchecked add's refusal is swallowed as a repeat.** `src/cli/elab.fs:333` (`same-refusal?`) does not compare
+`refusal-checked`. `R3.lean` asks for a false `zz` with the check, drops the answer, then asks without it. Lean's second call takes it; ours
+refuses, but the line is only "wrong as written", status 0, though add-decl.fs:22 says such a refusal "is never counted as refused by
+Lean too". Nothing false is accepted. *Fix:* add `r1 refusal-checked @ r2 refusal-checked @ =`.
+
+**F4. LOW. A sentence of `docs/user/ELAB.md` is false:** "`-D`: a name Lean does not know, or a wrong value, ends with status 4". A wrong
+value does (`-D maxRecDepth=abc`: 4, Lean 1); an unknown name ends with 1 (`-D bogus=1`: 1, Lean 1).
+
+**F5. LOW. The rule "exactly the module `const2ModIdx` names" has no test.** With `mp-find-in` in `seen-one` (`recheck.fs:142`) replaced by
+`mp-find`, `tests/bridge/recheck.fs`, `tests/cli/elab.fs` and the cases `hidden-theorem` and `realized-twice` all pass. Any harm is small,
+as two unequal constants are refused anyway. *Fix:* a unit test with a seen theorem in P and an equal one, with another proof, in Q.
+
+**F6. LOW. Risky conditions pinned only by cases that need the seeds, or not by the two unit tests.** `needs-met` run once and `mark-over` without
+`rests-over?` pass both unit tests; only `modules.txt` (`name-of-unseen`, `realized-twice`) catches them, and it is skipped without SEED.
+Leaving out `ks-broken? ?leave` (`units-checked`) and the "all" lists of `same-theorem?` also passes both; I did not run
+`tests/bridge/module-export.fs` for the last. *Fix:* unit tests and faults for these four.
+
+**F7. LOW. Reuse.** `named-in` (`recheck.fs:229`) is `named-one` (`module-parts.fs:197`) again; use that. It also has the name of a word of
+`src/lib/module.fs`. `next-part` (`elab.fs:184`) is `dotted-first` and `dotted-rest` (`src/lib/bytes.fs:193`) with `/` for `.`: give bytes.fs
+the pair with a character argument, and let both use it.
+
+**F8. LOW. Two sentences of `docs/development/BRIDGE.md` are too strong until F1 and F2 are repaired:** "`cli/elab.fs` reports its slots
+alone" and "a constant that Lean code put into the file's map is refused". ELAB.md's "Only the second check is reported" likewise.
+
+## The questions
+1. **Design review:** its findings 2, 3, 5, 6, 7, 8 and 9 are answered in the code, with cases or faults; 4 no longer applies, as pass 1's
+   session is closed. 10 is answered (regions paired by order and by object). 11: `_stdin` refused, `-D` there. 1 is open in part: F2, F5.
+2. (a) The stand-in axioms live only in `rv-real` and pass 1's session, never in Lean's Environment, so `#print axioms` and imports cannot see
+   them; `#print axioms` agreed with Lean in P6. They reach a report only by F1. (b) `reopened` drops the session, closure marks, found
+   constants and the hidden list; it keeps the units (not checked yet), the index and the clashes, which is right. `Q2` agrees.
+   (c) `program.fs` follows `ir_interpreter.cpp` 879-926: the value kept by name first, then the native symbol, then the attribute. I1 to I3
+   (public, private and own `initialize`) gave Lean's messages. builtin_init: by reading only.
+4. **Refusals** gave a reason and a status that is not 0, but for F1 and F3. Order/Basic: `lean -D trace.Kernel=true -D Elab.async=false` marks
+   exactly `Decidable.eq_iff_ge_not_gt`, `eq_iff_ge_not_gt`, `max_def_lt'`, `min_def_lt'` as failed. Mathlib's `to_dual` expects it
+   (`Translate/Core.lean` 265-300) and tries again.
+
+## What I tried
+| File | What | Lean | Ours |
+|---|---|---|---|
+| H1, H3, H4, H5 | header plain, after comments, `/-x-/`, CRLF | 0 | 0 |
+| H2 | byte order mark | 1 | 1 |
+| P1, R4, R5 | pass 2 avoided | 0 | **0, F1** |
+| R1, P3 | X slipped in and taken away | 0 | **0, F2** |
+| R3 | unchecked add after a checked one | 1 (async log) | **0, F3** |
+| R2 | `hidT : False` put over the import's | 0 | 2, named |
+| P3c, P3d | false constant put in; another Environment | 0 | 2 |
+| T4 | false theorem, `-D debug.skipKernelTC=true` | 0 | 1, rejected |
+| P6 | hidden `sorry`, own axiom; with `--strict-axioms` | 0 | 0, NOT PROVED; 6 |
+| Q1 | nested and mutual types, class, well-founded recursion, `native_decide`; also `Elab.async=true` | 0 | 0 |
+| Q2 | two X found late, realized twin, inductive | 0 | 2, both modules named |
+| sub/So | private name of a hidden import | 0 | 2 |
+| sub/D | private name of a visible import | 1 | 1 |
+| T1, T2, T8 | `import all`; `public meta import`; imported partial and `implemented_by` | 0 | 0 |
+| T3, T3b | left-out module or its private part missing: needed; not needed | 0 | 4; 0 |
+| Order/Basic | 8,092 imported constants, 1,539 hidden | 0 | 0 |
+
+17 faults of my own: 11 caught by `tests/bridge/recheck.fs` or `tests/cli/elab.fs`, 2 more by `modules.txt`, 4 not caught by what I ran: F5, the two of
+F6, and "`false exported-pass` left out", which changes nothing (`recheck` sets the hooks itself).
+
+## Forth style
+`forth-metrics.py`: recheck.fs 114 words, 59 % of 1-2 lines, 40 % of 3-5, none longer; module-parts.fs 81 (64/35); module-export.fs 31 (77/22);
+elab.fs 124 (62/37). No word without a stack comment, no line over 90. The 3 globals of recheck.fs are `import:` words, laid down while loading;
+its state is one context record. No new module-level mutable state. Names and factoring are good.
+
+## Reuse
+Searched: `src/` by name and shape for each new helper, `LIBRARY_WORDS.md` for paths, `check-duplicates.py` (none new), `check-lib-callers.py` (clean).
+`slab-each` and `slab-free-each` replace the copies in closure.fs and add-decl.fs. Found: F7. The module name from a path is written by hand, not Lean's
+`moduleNameOfFileName`, because that needs `io-realpath`, which the runtime does not support: justified.
+
+## Not checked
+Altered `.olean` files of my own (I read the eight variants of `modules.txt`, and did not run them); `.olean.server`; a forged header; memory faults;
+Gforth 0.7.3; `bin/leanforth` itself (I started `src/load/elab.fs` as it does, on gforth-fast); any Mathlib file but Order/Basic; no suite, tier or
+coverage run. The repair of F1 was tried on P1, R4, R5 and H1 only; F2's was not tried.
