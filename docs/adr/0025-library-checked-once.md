@@ -1,6 +1,6 @@
 # ADR 0025: an imported constant is checked once in a run
 
-Approval status: proposed 2026-12-22, revised the same day after its [design review](../development/design-reviews/2026-12-22-library-checked-once.md) (slice S4 of "Mathlib at scale", branch tr-s4-adr; nothing is built); gate: kernel (one new way to extend a visible set) and import (what a file's verdict rests on)
+Approval status: proposed 2026-12-22, revised the same day after its [design review](../development/design-reviews/2026-12-22-library-checked-once.md) and again after the review's second look and slice 1's measurement (slice S4 of "Mathlib at scale", branch tr-s4-adr; slice 1 is on tr-lib1, not merged); gate: kernel (one new way to extend a visible set) and import (what a file's verdict rests on)
 
 It builds on [ADR 0012](0012-checked-environment.md) Amendment 3 (visible sets), [ADR 0020](0020-checked-snapshot.md) (rule I1, saved
 results) and [ADR 0024](0024-two-checks-of-a-module-file.md) (the second check of a file with a `module` header).
@@ -24,11 +24,11 @@ file". Nothing is read from an earlier day. A file's own code never runs in a pr
 - *The wrong theorem is taken for the right one.* The review found that the first text of this record allowed it: two library files may define one name
   differently, and a file's theorem could be checked against the wrong one. Now every library constant that a file rests on is compared, not only those it
   names itself. This gets most of the tests.
-- *It does not fit in memory.* An estimated 20 GB for the library process and up to 30 GB in all, of 39. So this is measured first, before anything else is built. If it does
+- *It does not fit in memory.* An estimated 12 to 20 GB for the library process and up to 30 GB in all, of 39. The first 100,000 of some 800,000 constants were measured: 1.5 GB, and no slower at the end than before. If the whole does
   not fit, the library process is split by branches of Mathlib.
 - *The library process dies* after hours. A waiting copy, renewed now and then, goes on from its last state.
 
-**What is recommended.** Measure first (slice 1), then build. The full pass then takes an estimated 175 to 195 processor hours, about 2 days with four files side by
+**What is recommended.** The first measurement (slice 1) is made and found nothing against the plan: build it. The full pass then takes an estimated 175 to 195 processor hours, about 2 days with four files side by
 side, instead of 885. Do not build a stored form of the checks now: it would be slower for the full run and needs more trusted code. The questions are at the end.
 
 ## Context
@@ -60,21 +60,57 @@ Lean is 4.35.0. M = measured on 2026-12-22 for this record unless another source
 10. **What a file's ordinary code can write to** (M; no `unsafe` needed). Its own result pipe, by opening `/proc/self/fd/N` (the review). *Another*
     process's pipe, by `/proc/PID/fd/N`, when both are the same user's. A read-only page of its own process, by `/proc/self/mem`. It cannot open a socket so ("No such device or
     address"), nor another process's memory while the system's `ptrace_scope` is 1 or more (this machine: 1).
-11. Memory in one growing session (the review, M): 8.8 kB a slot, 102 bytes an expression, and one jump of 240 MB that is not explained.
+    **After `prctl(PR_SET_DUMPABLE, 0)`** another process of the same user is refused `/proc/PID/fd/N`, `/proc/PID/mem` and `/proc/PID/environ` (M), and a
+    copy made by `fork` begins with the same setting (M). In that state a process cannot raise its own `oom_score_adj` (M: refused); after setting 1 it can, and then sets 0
+    again (M). Gforth's prebuilt library has no `prctl`, but a machine-code word of 9 instructions (`abi-code`, Gforth's own assembler, no C compiler) makes the call on
+    `gforth` and `gforth-fast` (M, x86-64, `ptrace_scope` 1). The word is for one processor type: ARM needs its own (not written).
+11. Memory in one growing session (the review, M): 8.8 kB a slot, 102 bytes an expression, and one jump of 240 MB (see the measurement below).
+
+## What slice 1 measured (M, 2026-12-22)
+
+`bin/leanforth check --olean Mathlib --lean-path ... --session --constants 100000` on tr-lib1 at 6eedf093 (later commits there changed style and tests, not the path): Mathlib's import order from the start, in one session of the kernel, with `kss-set-grow`; one run, `gforth-fast`, load 21 to 27.
+100,001 constants of 875 modules accepted, none refused, no throw, status 0; 1 rests on an axiom outside the allowlist; 171 theorems stand in two modules (0.2%). 38 processor minutes, 60 by the clock.
+
+| Constants | Memory, MB | Written and fed, ms a step | Set, ms | Kernel's check, ms |
+|---|---|---|---|---|
+| 10,000 | 134 | 1.1 | 0.0 | 2.9 |
+| 20,000 | 314 | 2.5 | 0.1 | 13.8 |
+| 30,000 | 511 | 4.0 | 0.3 | 38.6 |
+| 40,000 | 657 | 2.7 | 0.2 | 18.2 |
+| 50,000 | 768 | 2.9 | 0.2 | 16.7 |
+| 60,000 | 901 | 4.0 | 0.2 | 24.6 |
+| 70,000 | 1,251 | 4.5 | 0.2 | 26.1 |
+| 80,000 | 1,353 | 4.5 | 0.2 | 24.6 |
+| 90,000 | 1,400 | 3.0 | 0.2 | 15.6 |
+| 100,000 | 1,485 | 3.0 | 0.2 | 14.4 |
+
+- **Time does not grow with the session.** The cost follows what the modules hold (the third line is Lean's own lemmas on arrays and machine words). The set stays at 0.1-0.3 ms, where making it anew cost 2.9 ms at 46,000 slots (fact 3). On average 23 ms a step.
+- **Memory** is 15 kB a constant, the module files read so far included. A straight line gives E 12 GB for 800,000 constants. Mathlib's later constants are larger than these, so the design keeps E 20 GB as its upper figure. That is below the 28 GB at which the tree of copies would come first. *These 100,000 constants are Lean's own library and the start of what Mathlib rests on, not Mathlib's body: this is the weakest point of the estimate.*
+- **Hours for the library once:** a straight line gives E 5 h; at the 73 ms a constant of the export run (fact 8), E 16 h. The table of hours keeps E 15-25.
+- **The jumps of memory.** The largest at one constant was 134 MB, at constant 61,833; before it 33 and 67 MB, each a power of two. The cause (M: every heap request above 30 MB traced to its caller, up to the 67 MB one; the 134 MB one is the next doubling, by its size): `lf-pool-grow`
+  (src/kernel/environment.fs), the pool in which the environment keeps each slot's dependencies or recorded lookups. When it is full, a block twice as large is made and wholly written, and the old block stays until the environment is freed, since a parallel check might still read it. It is not one heavy check: the same constant checked with its own module only
+  shows no such jump. The review's 240 MB were not run again; one or two such doublings explain them (E). For the whole library this is E 1-2 GB at one constant, and as much again in old blocks. A session has no parallel checks, so the old block could be freed at once (E 15 lines, kernel, slice 2). A doubling after a copy was made is paid again in that copy: D8 already asks for the room beforehand, and this pool
+  belongs to its list. The other tables (the expressions' records, their hash table) double too, 33 MB at most so far, and free the old block.
+
+**Where the 23 ms go** (M, 55,000 samples over the first 45,000 constants). Putting values in for bound variables 31% (beta steps 17, type inference 14); **putting universe levels into a constant's type or value 19%** (recursor rules 9, types 5, unfolding 4); writing, feeding and the set 14%; the rest is spread over inference, conversion and their caches.
+The largest part is needed: it is the reduction itself. Much of the second is not: of 642,750 such substitutions for recursor rules and unfolding in the first 26,000 constants, 95.5% had been made before with the same term and the same levels, 71% in the same step (M; calls, not weighted by their size). *Proposal, not built:* a table from (term, levels) to the
+result, in `lf-mixed-level-substitute`, first for one step, then for the session if the results may stay in its store. It changes no conversion rule; the fuel charged and the derivation log must stay as they are, so the table keeps the fuel of the first time. It can save at most 18% of a check, E 10-15%, for E 60 lines. Lean keeps such a table for
+unfolding only, within one declaration (`m_unfold`, type_checker.cpp 574), and we have that one.
 
 ## Decision
 
 - **D1 One run, one library process.** It loads the seeds, reads module files with our own reader (`mp-read`), and checks constants with
   the kernel's session. No code of a file or of a module runs in it. For each file it makes two copies, one after the other:
-  - the *elaborating copy* runs Lean's code on the file, with the first check of ADR 0024 in a session and context of its own. It then writes its *units*: each declaration as the export lines of
-    today (`bx-cinfo`), their order, and for each imported name the address of the object it meant;
-  - the *checking copy* is made from the library process after the elaborating copy has ended. It reads the units as untrusted input, does the second check, compares with Lean's built module, and alone gives the record.
+  - the *elaborating copy* runs Lean's code on the file, with the first check of ADR 0024 in a session and context of its own. It then hands over its *units* (D14);
+  - the *checking copy* is made from the library process after the elaborating copy has ended. It reads the units as untrusted input, does the second check, compares with Lean's built module (D15), and alone gives the record.
 - **D2 The library's constants are session slots, not the base.** The base stays small (Eq and the quotient). The checking copy goes on in the library's
   session, and each declaration is checked over a set that `kss-set` admits under rules (i)-(iv), as today. No rule of the kernel changes.
-- **D3 The invariant: *a library slot is in a file's set only if, for it and for every other library or base slot in that set, the constant that this file's imports give for the
-  slot's name (ADR 0024 R4) is the very object the slot was made from.*** Compared by address: all module files are read once, by the library process, and all copies have the same addresses. Equal name, hash or type is not
+- **D3 The invariant: *a library slot is in a file's set only if, for it and for every other library or base slot in that set, the very object the slot was made from is one of the
+  constants that the modules among this file's imports have for the slot's name, and all of those are one theorem by ADR 0024 R7 or there is only one.*** Compared by address: all module files are read once, by the library process, and all copies have the same addresses. Equal name, hash or type is not
   enough. It is asked for each slot of D4's walk, each member of a block (each gets its owner; today a block's slots have none) and the base's five constants. A slot that fails is not known, nor is any slot that rests on it (D5); if one of the
-  base's fails, the file gets no library slot at all. "This file's imports" are those that the library process read from the source's header, not what the elaborating copy says.
+  base's fails, the file gets no library slot at all. If two of them differ, none is known. "This file's imports" are those of the source's header (D14), not what the elaborating copy says.
+  **The file's own names:** no unit may declare a name that any module among the file's imports has, except the equal theorem of ADR 0024 R7. The checking copy asks it over *all* those modules, by D6's
+  names, before the first check. Else a file could hand over its own `def X := 2` beside the library's `X := 1` and be accepted with a theorem about "X"; in Lean's process Lean refuses that, in the checking copy nothing else does.
 - **D4 Which library slots a file sees.** Only those its declarations reach: the slots of the constants they name, and, from each slot, every slot
   that one of its recorded lookups answered with (dependencies are not enough, as lookups made aside record none). The walk is made once for all the file's declarations and gives a list; then one set is made, then the missing constants are
   checked, then the file's own. Each declaration's set is made from that list and never by asking all 800,000 slots.
@@ -82,24 +118,33 @@ Lean is 4.35.0. M = measured on 2026-12-22 for this record unless another source
   admitted, the file is checked from the start in a new session without any: slower, the same as today, and counted.
 - **D6 Names in the library process** go by module: a name in a constant of module M is looked up among the modules that M reaches (a table of bits, E 17 MB), never in one
   index of everything. The first constant of a name gets the slot. A second one, a *twin* (an equal theorem with another proof) or a different constant, is "not in the library", and so is what rests on it; it is not "refused". By D3 the
-  first one serves only files that import its module. How many constants rest on twins is counted before slice 2; if it is more than a few per cent, twins get slots of their own.
+  first twin serves every file that imports its module, also one that imports the other too; a file that imports only the other finds it unknown and checks its own. The checking copy looks names up in the same way (D5), never in one index. In the first 100,000 constants 171 theorems have a twin (M); how many constants rest on one is counted at the start of slice 2, and if it is more than a few per cent, twins get slots of their own.
 - **D7 Order.** The files run in import order. Before a file is copied off, the library process has checked what the file's own built module
   reaches, read only to plan: if it is missing or wrong, that costs time and nothing else.
 - **D8 Before each copy** one word tests, and the run stops if one fails: no step, set or lookup is half done and every slot is final; no other thread
-  exists; no task is queued and no output waits; every table has room for a file (the tables are sized for the whole library at the start, so that no copy doubles one). Each copy first closes what is not its own (results file, other channels), opens the
-  seed files anew, raises its own `oom_score_adj`, so that the system's memory killer never takes the library process first, and sets its own memory and time limits. Gforth has `getrlimit` but not `setrlimit`: the copy calls the system's `prlimit` and reads the limits back.
+  exists; no task is queued and no output waits; every table has room for a file (the tables are sized for the whole library at the start, so that no copy doubles one). The library process sets dumpable 0 (fact 10) before anything else; where that fails, `elab --all` does not start. Each copy, before any code of the file: closes what is not its own (results file, other channels), opens the
+  seed files anew, sets dumpable 1, raises its own `oom_score_adj`, so that the system's memory killer never takes the library process first, sets 0 again and reads it back, and sets its limits: memory (its size when copied plus the allowance, as the shared pages count), processor time (the hard limit
+  above the soft one, as Gforth may catch the soft one's signal) and time by the clock, as a file that sleeps uses no processor time. Gforth has `getrlimit` but not `setrlimit`: the copy calls the system's `prlimit` and reads the limits back.
   So a file that takes too long is ended by the system, and no process number is ever used for a `kill`.
-- **D9 The verdict's way back.** Only a checking copy has a channel for a record: a socket pair of its own, not a pipe, as another file's code could open a pipe by `/proc` (fact 10). One record of fixed form, sent last; none, a cut one or two mean "died", never accepted. The run
-  refuses to start when `ptrace_scope` is 0. The library process keeps the records in memory and writes the final report from there after the last file's code has ended.
-  The results file on disk only shows progress: a file's code can write to it. `--resume` believes that file, so it is for development, and `--final` refuses it.
+- **D9 The channels.** Plain pipes. The library process makes a new pipe just before each copy; the copy closes the reading end, the library process the writing end, and no copy inherits another's: a waiting copy closes all of them. So
+  the end of a pipe is seen as soon as its one writer is gone, however it died. (Channels made beforehand would be held open by the waiting copy, and the reader would wait for ever: M, second look.) Each message has one form: a mark, the run's number, the file,
+  the copy's serial number, the length, the contents, their count and an end mark, once, and then the end of the pipe. Anything else (none, cut, two, another run's, file's or number's, too long) means "died", never accepted. The checking copy's record is sent last. The
+  library process keeps the records in memory and writes the final report after the last file's code has ended. The results file on disk only shows progress: a file's code can write to it. `--resume` believes that file, so it is for development, and `--final` refuses it.
 - **D10 Nothing read is let go.** `mp-free` and Lean's `CompactedRegion.free` do nothing for a region of the library process, in every process: an address would else come to mean another object. The module files are hashed before the first file's code
   runs, and the bytes read must have that hash.
 - **D11 Growing a set.** The kernel gets one word, `kss-set-grow ( set first n -- set' outcome )`: the set with the slots of the last step added. It refuses
   unless `first` is at or above the length the old set covers: only then does the argument of ADR 0012 Amendment 3 let it ask rules (i)-(iv) of the new slots alone. The old number is retired. It makes fact 3's cost constant for the library process; a file's sets do not use it.
 - **D12 A waiting copy.** At intervals the library process makes a copy that goes on in its place, and waits. If that one dies (a check that throws, no memory), the waiting one goes on from its state, marks the constant that was being checked "limit", and runs again the files whose records it
   does not have.
+  Before each check the library process sends the constant's number to the waiting copy, which reads it at once, so that it knows which one. When a new waiting copy stands, one byte tells the old one to end. A signal that Gforth turns into a throw ends the library process; it is never one check's result.
 - **D13 No stored results.** Nothing written by an earlier process is read. A stored form is a later slice, for development only, and
   needs its own amendment (see "The two ways").
+- **D14 What is handed over.** The library process reads the source file once, before the first copy, and both copies use those bytes: the file's code can change its source on disk. Lean's header parser runs in the checking copy, not in the library process. The elaborating copy sends one message in D9's form:
+  the declarations in their order as export lines (`bx-cinfo`), for each imported name the address of the object it meant, Lean's error messages, the refusals of the first check, and the end audit (constants put into Lean's map without our kernel). The library process holds it, at most 256 MB (E; a longer one is "limit"), and
+  the checking copy finds it in its memory. A message without its end is "died": a copy that stops half way never leaves a shorter file that is accepted. Errors, refusals and the audit are *what the file's process says*: they can make the status worse, never better.
+- **D15 Comparing without objects.** `compare-with` and `same-theorem?` compare Lean's objects; the checking copy has export lines. The session's stage gives equal expressions one number, binder names included. So the built module's constant is written with `bx-cinfo` into the same stage, the numbers of type, value and the other
+  fields are compared, and the stage is taken back; a twin's type the same way. Comparing the lines as text does not work: they are numbered by pointer, and a module file shares more than a fresh file. Metadata and a `let`'s nondep mark are not in the lines and are not compared here; `--compare` in the elaborating copy still does it, as that copy's word.
+  E 110 lines, and 2.5 ms a declaration. Not tried: slice 2 begins with it.
 
 ### The attack that the first text allowed
 
@@ -121,18 +166,23 @@ levels deep. *The planted faults:* only the constants that the file names are co
 | a stored file | a forged verdict or result | none is read (D13); `--final` refuses `--resume` (D9) |
 | the file being elaborated | a constant of an import's name with other contents, put into Lean's environment | the units say which object was meant: another address than D3's is refused (ADR 0024 R5) |
 | | to rest on Lean's own copy of its theorem | D3: that module is not among the file's imports |
-| | a printed report, a forged record, an early exit, a kill half way | D9: the process that runs its code has no channel, and no channel can be opened by name |
-| | to write into memory, by unsafe code or `/proc/self/mem` | only its own process, which gives no verdict |
+| | to declare a name that an import has, with other contents | D3, the file's own names |
+| | a printed report, a forged record, an early exit, a kill half way | D9: its process has only the pipe of its own units; dumpable 0 closes the others to `/proc` |
+| | to write into memory, by unsafe code or `/proc` | only its own process, which gives no verdict |
 | | to hand over other declarations than the file has | the comparison with Lean's built module, in the checking copy. Without a built module the report says "as the file's code handed them over" |
 | | to change our source, the seeds or the launcher on disk | they are loaded before; a seed body is checked by its hash. The next run is not protected, as today: the run compares their hashes at its end and says so |
 
+**What a hostile file can still do.** Machine code made by unsafe memory writes can send signals to any process of the same user, change another process's limits, write any file of the user (our source, the seeds, Gforth, the shell's start files) and leave a process behind. Signals and limits only stop
+a run (D12). The files on disk cannot be defended from the same user. Pinned Lean has the same exposure. So `elab` guards against mistakes, in the file, in Lean's code and in ours, and against much of what a file can do on purpose, but not all. The advice, in the documentation: a file you do not trust is built and
+checked in a separate account or a container. We build no container of our own.
+
 ### What is trusted
 
-As today: the kernel, the reader of its records, and "which constant a name means" (src/bridge/recheck.fs, session.fs). New, E 160 lines:
+As today: the kernel, the reader of its records, and "which constant a name means" (src/bridge/recheck.fs, session.fs). New, E 290 lines:
 
 - `kss-set-grow` (kernel, E 25). A fault could admit two slots of one name, as the first version of the sets did (ADR 0012 Amendment 3, B1).
-- D3's comparison, D6's names by module, the owners by address (bridge, E 75). A fault in the walk is caught by rule (iv); one here is not.
-- D8, D9 and D12 (E 60), and the operating system: an exact copy, separate memory, private sockets.
+- D3's comparison and the file's own names, D6's names by module, the owners by address (bridge, E 85); D15's comparison (E 110), on which "equals Lean's module" rests, not "accepted". A fault in the walk is caught by rule (iv); one here is not.
+- D8, D9, D12 and D14's reader (E 70, the `prctl` word included), and the operating system: an exact copy, separate memory, dumpable 0.
 
 What leaves it: the memory of a process that ran a file's code, which today holds the kernel that gives the verdict.
 
@@ -170,15 +220,16 @@ In words: *a declaration is accepted when this kernel accepted it in this run ov
 | Gforth without the prebuilt `fork`, or a system without `/proc` | `elab --all` says so and runs one process a file, as today |
 
 Ended copies: Gforth has no `waitpid` without a C compiler, and an ended child counts against the process limit until it is collected. With `trap '' CHLD` in the
-launcher the system collects them at once (M: 0 of 5 left; without it 5 of 5). Gforth's prebuilt library has sockets but no `socketpair` (R): the library process connects to itself over the loopback once for each place, before any file's code runs, and
-closes the listening end. Each process has one thread, so `ulimit -u 1200` is no limit here.
+launcher the system collects them at once (M: 0 of 5 left; without it 5 of 5). Each process has one thread, so `ulimit -u 1200` is no limit here.
+
+**A long run and a restart of the machine.** `--final` refuses `--resume`, so a restart loses the run. The way out needs no code: several final runs over separate parts of the list, each with its own complete report; the sum names the runs.
 
 ### What the review changed
 
 | Finding | Taken as |
 |---|---|
 | 1 only the first layer of constants compared (critical) | D3, D6, the section on the attack |
-| 2 a file can forge its record | D1, D9. Going further than the review: a pipe can be forged from *another* file's process too, so a socket, and the results file proves nothing |
+| 2 a file can forge its record | D1, D9. A pipe can be forged from *another* file's process too: dumpable 0 closes that; the results file proves nothing |
 | 3 verdict tables beside a file's code | D1's two copies; D10; "that risk gets smaller" is gone |
 | 4 memory | slice 1 measures it; the tree of copies as the way out |
 | 5 the memory killer | D8. By `prlimit`, as Gforth has no `setrlimit` |
@@ -189,6 +240,15 @@ closes the listening end. Each process has one thread, so `ulimit -u 1200` is no
 | 10 write protection needs its own memory | left out: a file's code gets past it by `/proc/self/mem` (fact 10), and with two copies nothing rests on it |
 | 11 text | D1, D7, D10, the failure table |
 
+The second look, on that text:
+
+| Point | Taken as |
+|---|---|
+| A a file's own name that an import has; D3 and D6 differ on twins | D3, D6 |
+| B the units have no channel, no end, no reader for half of it | D14, D15 |
+| C `prctl` instead of sockets and the `ptrace_scope` refusal | fact 10, D8, D9; tried from Gforth |
+| D the waiting copy holds channels made beforehand; a time limit by the clock; parts of a final run | D8, D9, D12, "Failure" |
+
 ## The two ways, with costs
 
 | For each file (mean of the trial: 13,500 constants) | Checked with the file (today) | Copy of the library process | Stored result |
@@ -196,7 +256,7 @@ closes the listening end. Each process has one thread, so `ulimit -u 1200` is no
 | for each constant | 22 ms (M) | 0.1 ms: rule (iv) (M) | 2.8 ms: written and fed 2.5 (M), hashed 0.2 (E: 9.8 kB of records (M) at 60 MB/s), rule (iv) 0.1 |
 | for each file | 301 s | E 3-4 s, the second copy included | E 38 s, and the seeds' 8 s |
 | all 8,423 files | 704 h | E 7-10 h, and the library once: E 15-20 h | E 107 h |
-| new trusted code | - | E 160 lines | E 250 lines: a reader, a fixed way of numbering a constant for its hash, publishing without a check |
+| new trusted code | - | E 290 lines | E 250 lines: a reader, a fixed way of numbering a constant for its hash, publishing without a check |
 | memory | 2.6-4.9 GB a process (M) | E 20 GB once, and E 1.5-2.5 GB a file | 2.6-4.9 GB a process |
 
 A whole snapshot in each process (425 s, 9.5 GB) is out of the question. **So the copy comes first, and the full run does not need a stored result at all.** A stored result would help
@@ -206,8 +266,8 @@ only one who works on a few files on different days: for 10 files the library pr
 
 | Slice | Command | Lines (tests) | New words; words that exist | Decides about the next |
 |---|---|---|---|---|
-| **1 The measurement** | `bin/leanforth check --olean MODULE --lean-path DIR --session` | 90 (250) | `kss-set-grow`, the library checked in one session, a line every 10,000 constants; `mp-read`, `cl-dump`, `kss-add`, the room of 2^28 | GB, milliseconds a step, throws and refusals over the first 100,000 constants, and the number of twins. More than 28 GB foreseen for the whole: the tree of copies first |
-| **2 Copies, and checked once** | `bin/leanforth elab --all LIST --jobs 4 --results F` | 560 (900) | the two copies and their conditions, the units and their reader, the record, the walk and D3's comparison, names by module, the waiting copy; `bx-cinfo`, `ks-over!`, `lf-slot-look`, `json-write.fs`, `compare-with`, `mp-home` | the survey's 10 files, then 100: same verdicts and constants as one process each; seconds and GB a file; share of constants known. Below 90%: find out why first |
+| **1 The measurement** | `bin/leanforth check --olean MODULE --lean-path DIR --session` | 90 (250); built: see tr-lib1 | `kss-set-grow`, the library checked in one session, a line every 10,000 constants; `mp-read`, `cl-dump`, `kss-add`, the room of 2^28 | GB, milliseconds a step, throws and refusals over the first 100,000 constants, and the number of twins. More than 28 GB foreseen for the whole: the tree of copies first |
+| **2 Copies, and checked once** | `bin/leanforth elab --all LIST --jobs 4 --results F` | 710 (1,050) | the two copies and their conditions, D15's comparison first, the units and their reader, the record, the walk and D3's comparison, names by module, the waiting copy; `bx-cinfo`, `ks-over!`, `lf-slot-look`, `json-write.fs`, `compare-with`, `mp-home` | the survey's 10 files, then 100: same verdicts and constants as one process each; seconds and GB a file; share of constants known. Below 90%: find out why first |
 | **3 The first check too** | the same command | 90 (150) | the exported view's session; `exported-pass`, `context-new` | built only if the first check's imported constants are still above 15% of the time |
 
 Copies alone would save 2% and be built twice, so they come with "checked once". Each slice has its Forth review; 1 and 2 also the independent kernel review and the owner's summary.
@@ -218,7 +278,7 @@ byte, with a wrong hash, twice. *State:* one file alone, first, last, and after 
 request in the set word, the copy and the reader; `fork` refused; a time limit. *Comparison with Lean:* the 10 files, then 100.
 
 **Planted faults:** those of the attack above; `kss-set-grow` without rule (i), without rule (iv), asking only the first member of a block, and adding a slot in the middle; the walk along
-dependencies only; all library slots visible; each condition of D8 left out; a cut, a second or a foreign record read as accepted; the record sent by the elaborating copy; a region let go; a throw at library constant k that is not marked; `--final` with `--resume`.
+dependencies only; all library slots visible; each condition of D8 left out; a cut, a second or a foreign record read as accepted; the record sent by the elaborating copy; a region let go; a unit with an import's name let through; units without their end accepted; errors or the audit not handed over; a pipe's writing end kept by the waiting copy; dumpable left at 1; a throw at library constant k that is not marked; `--final` with `--resume`.
 
 ## Expected hours for all 8,423 files
 

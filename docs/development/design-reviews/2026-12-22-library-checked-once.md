@@ -135,3 +135,85 @@ are checked for what they say, but the hashes must be taken from the bytes read,
 - *By running:* finding 2 (`fd.lean`, Lean's Init only, status 0; a harness of mine held the pipe, as the ADR's parent is not built); `PosLog.lean` whole; the count of `module` headers; finding 4's probe (one run with memory; its first 3,000 steps and the jump are not in the slope). Copy and outputs: `/tmp/claude-1000/s/332615979086/scratchpad/adr25/`.
 - *By reading:* all else. Finding 1 follows from the rules' text; I did not build the two modules.
 - *Not checked:* `fork` itself, `mprotect`, the set and copy times of the ADR, how many constants rest on twins, Lean's own C++ or Lean sources behind ADR 0024, the slices' line counts.
+
+## Second look: the revised ADR (7e3c19f9), 2026-12-22
+
+By reading, and two small runs (`dump.py`, `eof.py` in the folder named above; Python, not Gforth).
+
+**May slices 2 and 3 be built from this text? Slice 1 yes. Slice 2 after A to D below are in the text: they are changes of wording and of one mechanism, no new design. Slice 3 has nothing open of its own.**
+Finding 1 is closed for library slots. The two copies are the right answer to findings 2 and 3; how the first hands over to the second is not yet specified.
+
+## 1. Is finding 1 closed? For library slots yes; one sentence is missing for the file's own names
+
+I tried these against D3 and D6 (R):
+- *A's `n` under B's `X`*, also two levels deep: refused. The wrong slot is in the walk, and its name gives another object in the file.
+- *A name that only the kernel asks for* (`Nat.gcd` and the like, which no text names): its lookup is recorded, so it is in the walk and compared.
+- *A lookup that found nothing* when the library checked it: rule (iv) asks it below the slot, with the same answer. The slot was checked without it: right.
+- *Block members, a wrong owner, the base:* the slot's name gives another object: not known. A false owner fails on the safe side.
+- *An exported object in place of the private one:* another address, refused; R6 is tied to the object seen.
+
+**A. HIGH: a case that still passes D3's letter.** D3 speaks of library and base slots. An elaborating copy hands over a declaration of its own `def X := 2` and `theorem foo : X = 2`, where the file's imports have `X := 1`. In the units `X` means the file's
+own, so the library's `X` is not in the set, no rule is broken, and both are accepted. Today Lean's own environment refuses the second `X` before that; the checking copy has only the units. *Add to D3:* a unit may not declare a name that any module among the file's imports has, but for ADR 0024 R7's
+equal theorem, asked in the checking copy over *all* those modules (today's index holds only the modules read so far). With a test and a planted fault.
+
+*Two texts disagree (MEDIUM).* D6 says the first twin serves every file that imports its module; D3 wants the object that R4 gives, and `mp-find` gives the *later* twin. As D3 stands it is safe, but a file that imports both finds the first unknown, and all that rests on it is checked again.
+*Say:* the slot's owner is one of the constants of that name among the file's imports, and all of them are one theorem by R7. If two differ, none is known. In D5's check in the copy, names also go by module, as in D6, not only "in the library process".
+
+## 2. The hand-over and who can reach whom
+
+**B. HIGH: the units have no channel, no end and no reader for half of what is asked of them (R).**
+- *Channel and end.* The text gives the record a form and an end mark, the units none. A copy that dies half way must not leave a shorter file that is "accepted". Same form as the record: length, count, end mark, exactly one; a largest size, as the library process holds them in memory. Not a file on disk, which another file's code could change.
+- *More than declarations.* `elab`'s status also rests on Lean's error messages, the first check's refusals and the end audit (constants put into the map without the kernel). They must be handed over, and are what the file's process says.
+- *The reader.* `compare-with`, `same-theorem?` and `agrees?` take ConstantInfo *objects*. The checking copy has export *lines*, and nothing in src makes objects from them (there is no region writer either). So "compares with the built module" is not reuse and not in the 560 lines. *Proposal (R, not tried):*
+  the session's stage gives equal expressions one number, binder names included (terms.fs, stage.fs). So write the built module's constant with `bx-cinfo` into the same stage, take it back afterwards, and compare the numbers; the same for a twin's type. Comparing the written bytes does not work: the writer
+  numbers by pointer, and Lean's module files share more than a fresh file does. What the lines leave out (metadata, a `let`'s nondep flag; export.fs) can no longer be compared: the full `--compare` can still run in the elaborating copy, as a statement of that copy.
+- *The source and its header:* read once by the library process before the first copy; a file's code can change its own source on disk. Lean's header parser runs in the checking copy, not in the library process.
+
+**C. Use `prctl(PR_SET_DUMPABLE, 0)` in the library process, before anything else; then the sockets can go (M).** Copies inherit it. Same user, no privileges, `ptrace_scope` 1:
+
+| From one file's process | as now | with dumpable 0 |
+|---|---|---|
+| open another process's pipe, `/proc/PID/fd/N` | **allowed** | refused |
+| `/proc/PID/mem` of the library process or a sibling | refused (by `ptrace_scope`) | refused |
+| `pidfd_getfd`, which also takes a *socket* | refused (by `ptrace_scope`) | refused |
+| its own `/proc/self/mem` | **allowed** | refused |
+| send a signal | allowed | allowed |
+
+It is one call, made as `prlimit` is, and by Linux's rules does not depend on `ptrace_scope` (I could test only with 1). It replaces the loopback sockets, whose listening end any local program could reach first, and the refusal to start at `ptrace_scope` 0. A plain pipe is then enough. Order: a copy could not raise its `oom_score_adj` either (M: refused). So each copy sets dumpable 1,
+raises the score, sets 0 again, before it runs any code of the file. Test that from Gforth first.
+
+*What is left, for a hostile file only:* machine code made by unsafe memory writes can send signals, change another process's limits, write any file of the user (our source, the seeds, Gforth, the shell's start files) and leave a process behind that writes to the terminal. Signals and limits only stop things, on one condition: Gforth turns some signals into a throw,
+so a signal's throw in the library process must end that process and never be caught as one check's result. The files on disk cannot be defended from the same user. Lean has the same exposure. The answer is another account or a container, said in the documentation; no user namespace in our code.
+
+| Part | Careless or odd file | Hostile file | Worth it? |
+|---|---|---|---|
+| two copies, results only from the clean one | yes | yes | yes, the main point |
+| closing the other channels; one complete record | yes | yes | yes |
+| limits, `oom_score_adj` | yes | - | yes |
+| dumpable 0 | rarely | most of what needs no machine code | yes, one call |
+| hashes of module files, seeds and source | yes (a build beside the run) | partly | yes |
+| loopback sockets, the `ptrace_scope` refusal | no | covered by dumpable 0 | no |
+
+## 3. The waiting copy, the limits, `--final`
+
+**D. HIGH: the waiting copy and channels made beforehand do not go together (M).** D9 opens the channels "once for each place, before any file's code runs", so the waiting copy holds them too. While any process holds the writing end, the reader never sees the end: in `eof.py` a copy died without a record and the parent noticed nothing. "No record means died" would wait for ever. After a change-over, copies started by
+the dead process may still write into a place that has been given to another file. *Change:* a new pipe for each copy, made just before it; the waiting copy closes all; each record names the run, the file and a serial number.
+Also to say: (a) how the waiting copy learns *which* constant was being checked: its number sent before each check and read at once, else the pipe fills; (b) the older waiting copy ends when a newer one stands, by a byte on its pipe, else they pile up with their old pages; (c) memory: what the
+library writes after the copy exists twice, and a hash table is written all over, so E 1-2 GB more: count it in slice 1's 28 GB.
+
+*Limits (MEDIUM).* A processor limit does not end a file that sleeps or waits: set a wall-clock `alarm` in the copy too. The hard limit must be above the soft one, as Gforth may handle the soft one's signal. The address-space limit counts the 20 GB that are inherited: set it to the size at the copy plus the allowance.
+
+*`--final` refusing `--resume`:* right, keep it. The price is a run of about two days that a restart of the machine throws away. The way out needs no code: several final runs over separate parts of the list, each with its own complete report; the sum names the runs. Say so.
+
+## 4. Today's `elab` in one process
+
+Not said. I searched ELAB.md, BRIDGE.md and COMMAND_LINE.md on tr-s4-adr, and ELAB.md also on `main` and `time-limits`. ELAB.md line 6 says that the front end "is not trusted; LeanForth's kernel decides", which a reader will take to cover this. Proposed, after that sentence in ELAB.md, and in BRIDGE.md where the trust boundary is described:
+
+> **The file's own code runs in the same process as the kernel.** A Lean file can run code while it is elaborated (`#eval`, macros, `initialize`). Code that sets out to do so can write into this process's memory, LeanForth's kernel included, and then what `elab` prints means nothing. Pinned Lean has the same
+> weakness. So `elab` guards against mistakes, in the file, in Lean's code and in ours, not against a file written to deceive it. For a file you do not trust, build it with Lean in a separate account or container, and check the module file it leaves with `bin/leanforth check --olean`, which runs none of the file's code; read the statements and axioms it reports.
+
+`check --olean` is our counterpart of lean4checker. Dumpable 0 in today's `elab` would close the way through `/proc/self/mem` at once, for one call; unsafe memory writes stay.
+
+## Not checked
+
+`prctl` called from Gforth, the behaviour at `ptrace_scope` 0, Gforth's handling of each signal, the comparison by the stage's numbers, the line counts, the hours.
