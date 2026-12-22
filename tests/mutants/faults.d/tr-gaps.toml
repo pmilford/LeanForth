@@ -62,16 +62,16 @@ reason = "what the start-up was refused counts against the file"
 [[fault]]
 id = "gaps-module-first-check-accepted"
 file = "src/cli/elab.fs"
-old = '''ks-broken? 0= and el el-module @ 0= and ;'''
-new = '''ks-broken? 0= and ;'''
+old = '''exit-undecided = kss-open? and el el-module @ 0= and ;'''
+new = '''exit-undecided = kss-open? and ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a run stopped in the first check calls what rests on hidden theorems accepted"
 
 [[fault]]
 id = "gaps-fault-reports-accepted"
 file = "src/cli/elab.fs"
-old = '''  exit-undecided = kss-open? and'''
-new = '''  drop kss-open?'''
+old = '''( n -- flag ) exit-undecided = kss-open? and'''
+new = '''( n -- flag ) drop kss-open?'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "after an internal fault the kernel's slots are read as verdicts"
 
@@ -114,3 +114,162 @@ old = '''catch if drop fault .stop then  cli-worst @ ;'''
 new = '''catch if drop then  cli-worst @ ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a fault inside the report of a stopped run ends with 2 and a report cut off"
+
+# The review of 2026-12-22 (docs/development/forth-reviews/2026-12-22-elab-gaps.md).
+[[fault]]
+id = "gaps-stand-in-accepted"
+file = "src/cli/elab.fs"
+old = '''  dup stand-in? if nip stand-in-one exit then
+'''
+new = ''''''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "B1: the axiom Lean puts in place of a refused theorem is called accepted under the theorem's name"
+
+[[fault]]
+id = "gaps-stand-in-not-strict"
+file = "src/cli/elab.fs"
+old = '''  cli-not-proved-code
+  stand-in-text'''
+new = '''  stand-in-text'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "with --strict-axioms a file with an axiom in place of a refused theorem ends with 0"
+
+[[fault]]
+id = "gaps-stand-in-by-name-only"
+file = "src/cli/elab.fs"
+old = '''  dup refused-name? swap cinfo-val val-type sorry-type? or ;'''
+new = '''  refused-name? ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "Lean's axiom for another name of a refused block is called accepted"
+
+[[fault]]
+id = "gaps-sorry-type-any"
+file = "src/cli/elab.fs"
+old = '''  dup app-arg s" Bool.true" const-of? swap get-app-fn s" sorryAx" const-of? and ;'''
+new = '''  get-app-fn s" sorryAx" const-of? ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a user's own axiom of type `sorry` is said to be Lean's"
+
+[[fault]]
+id = "gaps-refused-name-accepted"
+file = "src/cli/elab.fs"
+old = '''dup withheld? if 2drop else held-one then ;'''
+new = '''held-one ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "B1: in a run cut short a refused name is listed as accepted too"
+
+[[fault]]
+id = "gaps-refusal-only-noted"
+file = "src/cli/elab.fs"
+old = '''wrong-for-lean? el el-env @ 0<> and ;'''
+new = '''wrong-for-lean? el el-env @ el el-why @ or 0<> and ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "B1: a run cut short counts a refusal as one Lean went on without, which nobody knows"
+
+[[fault]]
+id = "gaps-sorry-called-accepted"
+file = "src/cli/elab.fs"
+old = '''  ." : " cut-short? 0= if ." accepted; " then'''
+new = '''  ." : accepted; "'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "B1: a theorem whose error Lean never printed is called accepted"
+
+[[fault]]
+id = "gaps-json-sorry-accepted"
+file = "src/cli/elab.fs"
+old = '''  proved? cut-short? 0= or if s" accepted" else s" not proved" then ;'''
+new = '''  drop s" accepted" ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "B1, the same with --json"
+
+[[fault]]
+id = "gaps-sorry-counted-accepted"
+file = "src/cli/elab.fs"
+old = '''  ok? cut-short? 0= or if 1 el el-shown +! then .accepted ;'''
+new = '''  1 el el-shown +!  .accepted ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "B1: the count of a run cut short has what is not proved among the accepted"
+
+[[fault]]
+id = "gaps-errors-unknown-unsaid"
+file = "src/cli/elab.fs"
+old = '''  el el-told @ if exit then'''
+new = '''  true if exit then'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "B1: a run cut short does not say that Lean's own errors were not shown"
+
+[[fault]]
+id = "gaps-stopped-session-read"
+file = "src/cli/elab.fs"
+old = '''  status-of-throw el el-ended @ if exit then  ?session-stopped'''
+new = '''  status-of-throw el el-ended @ if exit then'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "M3: the slots of a stopped kernel session are read as verdicts"
+
+[[fault]]
+id = "gaps-second-report"
+file = "src/cli/elab.fs"
+old = '''  status-of-throw el el-ended @ if exit then  ?session-stopped'''
+new = '''  status-of-throw ?session-stopped'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "M3: a run that ended with a status is reported a second time, as one that stopped"
+
+[[fault]]
+id = "gaps-errors-not-the-end"
+file = "src/cli/elab.fs"
+old = '''    ." LeanForth does not support part of this file yet; that can be what caused them" cr
+  then  true el el-ended ! ;'''
+new = '''    ." LeanForth does not support part of this file yet; that can be what caused them" cr
+  then ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "M3: the same for a file with errors"
+
+[[fault]]
+id = "gaps-line-left-open"
+file = "src/cli/elab.fs"
+old = '''  el el-begun @ if cr else .begin then  json? if exit then'''
+new = '''  .begin  json? if exit then'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "M2: after a fault inside a line the summary object stands on that broken line"
+
+[[fault]]
+id = "gaps-counts-kept"
+file = "src/cli/elab.fs"
+old = '''  s" internal fault; nothing of the file is reported" msg-new why! uncounted exit-fault ;'''
+new = '''  s" internal fault; nothing of the file is reported" msg-new why! exit-fault ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "M2: the summary counts declarations beside `nothing of the file is reported`"
+
+[[fault]]
+id = "gaps-json-line-joined"
+file = "src/cli/elab.fs"
+old = '''  cr json? 0= if'''
+new = '''  json? 0= if cr'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "M2: the report's first JSON line stands on a line the file left open"
+
+[[fault]]
+id = "gaps-sleep-none"
+file = "src/rt/io.fs"
+old = ''': dbg-sleep ( ms fn -- x ) swap ms apply-unit ;'''
+new = ''': dbg-sleep ( ms fn -- x ) nip apply-unit ;'''
+test = "$GFORTH tests/rt/io.fs"
+reason = "L1: dbgSleep does not sleep"
+
+[[fault]]
+id = "gaps-trace-after"
+file = "src/rt/io.fs"
+old = ''': dbg-trace ( s fn -- x ) swap err-line apply-unit ;'''
+new = ''': dbg-trace ( s fn -- x ) apply-unit swap err-line ;'''
+test = "$GFORTH tests/rt/io.fs"
+reason = "L1: dbgTrace's line comes after what the function prints"
+
+# (A fault in tests/elab/fork-server.fs cannot be listed: loading it runs the C compiler, whose linker
+# may print a warning. Without its waitpid test_fork_server.py fails: tried by hand, 2026-12-22.)
+[[fault]]
+id = "gaps-over-limit-passes"
+file = "tests/elab/elab_corpus.py"
+old = '''return OVER_LIMIT, self.since'''
+new = '''return 0, self.since'''
+test = "GFORTH=$GFORTH python3 tests/elab/test_fork_server.py"
+reason = "M1: a run stopped at the time limit counts as one that ended with 0"

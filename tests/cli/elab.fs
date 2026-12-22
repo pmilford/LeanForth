@@ -400,18 +400,20 @@ T{ ' faults s" internal fault" says -> 5 true }T
 T{ ' good status-of parsed-to @ unbox parsed-crlf @ -> 0 0 1 }T   \ the whole text, as Lean does
 
 \ ---- A run that stops early for a reason of LeanForth's gives 2, says why, and reports what the
-\ kernel had checked until then: accepted, relaxed, refused, noted; never of a faulted run.
+\ kernel had checked until then: accepted, not proved, relaxed, refused; never of a faulted run.
+\ What Lean made of a refusal, and its own errors, are not known then, and it says so.
 lf-il order+  s" word-of-no-runtime" rt-need  s" word-of-no-runtime" rt-xt drop constant no-word  previous
 : needs-word ( -- )
   truth add  ax-A add  s" U" prop 1 ax add  s" u" gap+  s" w" prop prop thm add  no-word execute ;
 T{ ' needs-word s\" error: not supported yet by LeanForth: the file runs Lean code that needs the runtime word 'word-of-no-runtime', which is not written yet\n" says -> 2 true }T
 T{ ' needs-word s\" \np: accepted; axioms: none; uses 0 imported" says -> 2 true }T
-T{ ' needs-word s\" \nA: accepted; NOT PROVED: depends on A" says -> 2 true }T
+T{ ' needs-word s\" \nA: NOT PROVED: depends on A; uses" says -> 2 true }T
+T{ ' needs-word s" A: accepted" says -> 2 false }T
 T{ ' needs-word s\" \nU: relaxed (unsafe)" says -> 2 true }T
 T{ ' needs-word s\" \nu: not supported yet" says -> 2 true }T
-T{ ' needs-word s\" \nw: wrong as written" says -> 2 true }T
-T{ ' needs-word s\" \nstopped early: this is what was checked until then, not the whole file\naccepted: 2 declarations, 1 of them NOT PROVED; relaxed (they prove nothing): 1; refused: 1; wrong attempts Lean went on without: 1\nimported constants: 0 reached and checked in this run\n" says -> 2 true }T
-T{ ' needs-word s\" ,\"accepted\":2,\"acceptedAuxiliary\":0,\"notProved\":1,\"relaxed\":1,\"refused\":1,\"wrongAttempts\":1,\"importedChecked\":0,\"status\":2}\n" by-json -> 2 true }T
+T{ ' needs-word s\" \nw: rejected: " says  ' needs-word s" wrong" says -> 2 true 2 false }T
+T{ ' needs-word s\" \nstopped early: this is what was checked until then, not the whole file\nLean's own messages were not printed: its errors, if any, are not known\naccepted: 1 declarations; NOT PROVED: 1; relaxed (they prove nothing): 1; refused: 2\nimported constants: 0 reached and checked in this run\n" says -> 2 true }T
+T{ ' needs-word s\" ,\"leanErrorsShown\":false,\"accepted\":1,\"acceptedAuxiliary\":0,\"notProved\":1,\"relaxed\":1,\"refused\":2,\"wrongAttempts\":0,\"importedChecked\":0,\"status\":2}\n" by-json -> 2 true }T
 \ A refusal for an import LeanForth's kernel rejects stays the more severe.
 : by-import-stops ( -- ) by-import no-word execute ;
 T{ ' by-import-stops status-of -> 1 }T
@@ -427,18 +429,107 @@ T{ ' ends-late s\" \np: accepted" says  ' deadlocks-late s\" \np: accepted" says
 \ Before anything was added there is no session to read.
 T{ ' ends-itself s" accepted" says -> 2 false }T
 \ A fault in that report itself (the newest constant without its name): said, and 5, never 2.
-: value-cell ( -- addr ) env @ hd ctor-obj-cptr ;
-variable spoiled
-: spoils ( -- ) truth add  value-cell @ spoiled !  8 value-cell !  no-word execute ;
-: mended ( -- ) spoiled @ value-cell ! ;
+2variable spoiled   \ a constant's first field: what it was, where
+: spoil ( cinfo -- ) ctor-obj-cptr dup @ over spoiled 2!  8 swap ! ;
+: mended ( -- ) spoiled 2@ ! ;
+: spoils ( -- ) truth add  env @ hd spoil  no-word execute ;
 T{ ' spoils s\" \nerror: internal fault; nothing of the file is reported\n" says mended -> 5 true }T
 T{ ' spoils s" p: accepted" says mended -> 5 false }T
 T{ ' spoils s\" \"stopped\":\"internal fault; nothing of the file is reported\"" by-json mended -> 5 true }T
+\ The line the fault cut off is ended first, and no count speaks of what was told before it.
+: spoils-second ( -- )
+  truth add  s" q" type0 prop 1 def add  env @ hd spoil  no-word execute ;
+T{ ' spoils-second s\" p: accepted" says mended -> 5 true }T
+T{ ' spoils-second s\" \"accepted\":0,\"acceptedAuxiliary\":0,\"notProved\":0,\"relaxed\":0,\"refused\":0,\"wrongAttempts\":0,\"status\":5}" by-json mended -> 5 true }T
+
+\ ---- An axiom that Lean puts in place of a refused declaration: the kernel takes the axiom,
+\ but the refused name is never called accepted, whether the run ends or stops.
+: wrong-w ( -- ) s" w" prop prop thm add ;
+: replaced ( -- ) wrong-w  s" w" prop 0 ax add ;
+: replaced-stops ( -- ) replaced no-word execute ;
+: replaced-ends ( -- ) replaced 0 ends ;
+: replaced-fails ( -- ) replaced failed ;
+T{ ' replaced-stops s" w: accepted" says  ' replaced-ends s" w: accepted" says
+   ' replaced-fails s" w: accepted" says -> 2 false 6 false 1 false }T
+T{ ' replaced-stops s\" \nw: rejected: " says -> 2 true }T
+T{ ' replaced-stops s\" \nw: not proved: an axiom that Lean put in place of a declaration the kernel refused\n" says -> 2 true }T
+T{ ' replaced-stops s\" \naccepted: 0 declarations; refused: 1\n" says -> 2 true }T
+T{ ' replaced-stops s\" {\"declaration\":\"w\",\"verdict\":\"accepted\"" by-json -> 2 false }T
+T{ ' replaced-stops s\" {\"declaration\":\"w\",\"verdict\":\"rejected\",\"reason\":" by-json -> 2 true }T
+T{ ' replaced-stops s\" \"accepted\":0,\"acceptedAuxiliary\":0,\"notProved\":0,\"relaxed\":0,\"refused\":1,\"wrongAttempts\":0" by-json -> 2 true }T
+T{ ' replaced-ends s\" \nw: not proved: an axiom that Lean put" says -> 6 true }T
+T{ ' replaced-ends s" accepted: 0 declarations; refused: 0; wrong attempts" says -> 6 true }T
+\ What rests on it is not proved, and named so.
+: rests-on-it ( -- ) wrong-w  ax-A add  s" w" A 0 ax add
+  s" v" A s" w" cst thm add  no-word execute ;
+T{ ' rests-on-it s\" \nv: NOT PROVED: depends on A, w; uses" says  ' rests-on-it s\" v: accepted" says
+   -> 2 true 2 false }T
+\ In place of one that LeanForth does not support, and of an example.
+: gap-replaced ( -- ) s" u" gap+  s" u" prop 0 ax add ;
+: gap-stops ( -- ) gap-replaced no-word execute ;
+: gap-ends ( -- ) gap-replaced 0 ends ;
+T{ ' gap-stops s" u: accepted" says  ' gap-ends s" u: accepted" says -> 2 false 2 false }T
+T{ ' gap-stops s\" \nu: not supported yet" says -> 2 true }T
+: example-replaced ( -- )
+  s" _example" prop prop thm add  s" _example" prop 0 ax add ;
+: example-stops ( -- ) example-replaced no-word execute ;
+: example-ends ( -- ) example-replaced 0 ends ;
+T{ ' example-stops s" example: accepted" says  ' example-ends s" example: accepted" says
+   -> 1 false 1 false }T
+\ Another example, a good one, has the same name: it is still told.
+: good-example-stops ( -- )
+  s" _example" prop prop thm add  s" _example" type0 prop 1 def add  no-word execute ;
+T{ ' good-example-stops s\" \nexample: accepted; axioms: none" says -> 1 true }T
+\ Refused, then added again and taken: a file that ends holds the second; in a run cut short
+\ only the refusal is told.
+: again-good ( -- ) s" y" prop prop 1 def add  s" y" type0 prop 1 def add ;
+: again-good-ends ( -- ) again-good 0 ends ;
+: again-good-stops ( -- ) again-good no-word execute ;
+T{ ' again-good-ends s\" \ny: accepted; axioms: none" says -> 0 true }T
+T{ ' again-good-stops s" y: accepted" says  ' again-good-stops s\" \ny: rejected: " says
+   -> 2 false 2 true }T
+\ Lean's other axiom, for a declaration whose own type will not do: its type is
+\ `sorryAx Prop true`, its name perhaps another of a block's. Only after a refusal, and only so.
+: sorry-of ( c-addr u -- type )   \ sorryAx Prop Bool.NAME
+  2>r s" sorryAx" cst prop app s" Bool" nm 2r> nm. 0 box expr-mk-const app ;
+: sorry-axiom ( c-addr u -- cinfo ) sorry-of >r s" g" r> 0 ax ci ;
+T{ ' good status-of s" true" sorry-axiom stand-in? -> 0 false }T
+T{ ' wrong status-of s" true" sorry-axiom stand-in? s" false" sorry-axiom stand-in? -> 1 true false }T
+T{ s" g" s" sorryAx" cst 0 ax ci stand-in?  s" g" prop 0 ax ci stand-in?
+   s" g" s" true" sorry-of prop thm ci stand-in? -> false false false }T
+\ `theorem bad : 1 = 2 := rfl` is added with `sorry`, and Lean's error was not printed.
+: with-sorry ( -- )
+  s" sorryAx" A 0 ax decl-val 0 cinfo-new 0 box list-cons
+  ax-A decl-val 0 cinfo-new swap list-cons env !
+  s" bad" A s" sorryAx" cst thm add ;
+: sorry-stops ( -- ) with-sorry ends-itself ;
+T{ ' sorry-stops s\" \nbad: NOT PROVED: depends on A, sorryAx" says  ' sorry-stops s" bad: accepted" says
+   -> 2 true 2 false }T
+T{ ' sorry-stops s\" {\"declaration\":\"bad\",\"verdict\":\"not proved\",\"proved\":false,\"axioms\":[" by-json
+   -> 2 true }T
+T{ ' sorry-stops s\" \"accepted\":0,\"acceptedAuxiliary\":0,\"notProved\":1," by-json -> 2 true }T
+\ A fault inside a line, at the name of an axiom: the summary object has a line of its own.
+: spoils-line ( -- ) with-sorry  env @ tl hd spoil  no-word execute ;
+T{ ' spoils-line s\" \"axioms\":[\n{\"format\":\"leanforth-elab-report\"" by-json mended -> 5 true }T
+T{ ' spoils-line s\" depends on \nerror: internal fault; nothing" says mended -> 5 true }T
+
+\ ---- One summary, whatever the status: a run that ended is not reported a second time.
+: many ( c-addr u c-addr2 u2 -- n )   \ how often the second text is in the first
+  {: a u :} 0 >r begin a u search while r> 1+ >r u /string repeat 2drop r> ;
+: summaries ( xt -- n )
+  fresh true el el-json ! ['] ran >string-execute s\" \"format\":" many nip ;
+T{ ' good summaries ' wrong summaries ' unsupported summaries ' ends-late summaries
+   ' faults-late summaries ' spoils-second summaries mended -> 1 1 1 1 1 1 }T
+T{ ' unsupported elab-of s" u: not supported yet" many  ' dropped elab-of s" accepted: 0" many
+   -> 2 1 2 1 }T
 
 \ With --json the summary object is always the last line, with the reason and the status.
-T{ ' ends-late s\" {\"format\":\"leanforth-elab-report\",\"version\":\"0.1\",\"stopped\":\"the file ended the process itself\",\"accepted\":1," by-json -> 2 true }T
+T{ ' ends-late s\" {\"format\":\"leanforth-elab-report\",\"version\":\"0.1\",\"stopped\":\"the file ended the process itself\",\"leanErrorsShown\":false,\"accepted\":1," by-json -> 2 true }T
 T{ ' ends-itself s\" \"wrongAttempts\":0,\"status\":2}\n" by-json -> 2 true }T
-T{ ' faults-late s\" \"stopped\":\"internal fault; nothing of the file is reported\",\"accepted\":0," by-json -> 5 true }T
+\ What the file printed without an end of line does not reach the first line of the report.
+: leaves-open ( -- ) ." {forged" good ;
+T{ ' leaves-open s\" {forged\n{\"declaration\":\"p\"" by-json -> 0 true }T
+T{ ' faults-late s\" \"stopped\":\"internal fault; nothing of the file is reported\",\"leanErrorsShown\":false,\"accepted\":0," by-json -> 5 true }T
 T{ ' raises s\" \"stopped\":\"uncaught exception: the interpreter stopped; nothing" by-json -> 5 true }T
 T{ ' ends-itself s" error:" by-json -> 2 false }T
 \ The comparison is not made.
@@ -475,7 +566,12 @@ T{ ' good-module s" 3 reached and checked in this run, 1 of them hidden from thi
    as-module -> 6 true }T
 \ Stopped before the second check, it has no verdicts.
 : module-stops ( -- ) s" hidA" hid-thm with-P by-hidT s" w" prop prop thm add no-word execute ;
-T{ ' module-stops s" accepted" as-module  ' module-stops s\" \nw: wrong as written" as-module
+\ An axiom in place of a refused one: the second check takes the axiom too.
+: module-replaced ( -- )
+  s" hidA" hid-thm with-P  s" w" A A thm add  s" w" A 0 ax add  1 ends-with ;
+T{ ' module-replaced s" w: accepted" as-module
+   ' module-replaced s\" \nw: not proved: an axiom that Lean put" as-module -> 6 false 6 true }T
+T{ ' module-stops s" accepted" as-module  ' module-stops s\" \nw: rejected: " as-module
    -> 2 false 2 true }T
 \ Without the second check the verdict would rest on hidT, which only looks like an axiom: a
 \ file without the header that adds to such an Environment is refused.
@@ -531,6 +627,12 @@ T{ ' good fresh outside ' ran >string-execute 2drop main @ s" _stdin" nm name-eq
   context-main context-use c context-free drop 0 ends ;
 T{ ' stopped-session s" the kernel's session stopped" says -> 5 true }T
 T{ ' stopped-session s" the kernel's session stopped" as-module -> 5 true }T
+\ Stopped so, and then the run too: no slot of that session is read.
+: broken-stops ( -- ) stopped-session no-word execute ;
+T{ ' broken-stops s" p: accepted" says  ' broken-stops s" z: " says -> 5 false 5 false }T
+T{ ' broken-stops s" is not written yet; and the kernel's session stopped: nothing counts as accepted" says
+   -> 5 true }T
+T{ ' broken-stops s\" \"accepted\":0," by-json -> 5 true }T
 
 \ ---- The command line: next-arg's arguments replaced.
 create args 8 cells allot
@@ -578,7 +680,7 @@ T{ 0 0 el el-seeds 2! ' seeds-code >string-execute 2drop -> 4 }T
 T{ arguments{ s" --seeds" arg+ s" /nonexistent" arg+ s" a.lean" arg+ ' elab-run elab-status-of
    -> 4 }T
 T{ arguments{ s" --json" arg+ s" --seeds" arg+ s" /nonexistent" arg+ s" a.lean" arg+
-   ' elab-run >string-execute s\" \"stopped\":\"the seeds could not be loaded\",\"accepted\":0," holds
+   ' elab-run >string-execute s\" \"stopped\":\"the seeds could not be loaded\",\"leanErrorsShown\":false,\"accepted\":0," holds
    -> 104 true }T
 T{ s" No.Such" ' elab-constant catch nip nip 0<> -> true }T
 \ Three seeds without a declaration, then the file.

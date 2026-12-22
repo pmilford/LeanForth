@@ -164,6 +164,12 @@ T{ s" x" str ' io-eprintln catch nip -> rt-unlinked }T
 : said? ( c-addr u -- flag ) said 2@ compare 0=  said# @ 1 = and  0 said# ! ;
 T{ s" hello" str thunk42 thunk-m-closure @ dbg-trace s" hello" said? -> 42 box true }T
 T{ 0 thunk42 thunk-m-closure @ dbg-sleep said# @ -> 42 box 0 }T
+\ The line comes before the function runs; the sleep takes its time.
+: lines-so-far ( unit -- n ) drop said# @ box ;
+: lines-fn ( -- fn ) ['] lines-so-far 1 0 alloc-closure ;
+T{ s" hello" str lines-fn dbg-trace s" hello" said? -> 1 box true }T
+: slept ( ms -- us ) utime 2>r lines-fn dbg-sleep drop utime 2r> d- drop ;
+T{ 40 slept 40000 < -> false }T
 \ A value that others hold too is told of, and one of the seeds (count 0); a scalar or one
 \ held once is not. The value is given back as it was; the text is borrowed.
 : if-shared ( x -- x n ) s" v" str tuck swap dbg-trace-if-shared swap rc@ ;

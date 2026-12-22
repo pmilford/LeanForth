@@ -32,7 +32,7 @@
       "required": ["declaration", "verdict", "proved", "axioms", "importedConstants"],
       "properties": {
         "declaration": {"type": "string"},
-        "verdict": {"const": "accepted"},
+        "verdict": {"enum": ["accepted", "not proved"], "description": "not proved: in a run that stopped early, what rests on sorry or another axiom outside the allowlist"},
         "proved": {"type": "boolean"},
         "axioms": {"type": "array", "items": {"type": "string"}},
         "importedConstants": {"type": "integer", "minimum": 0}
@@ -54,7 +54,7 @@
       "required": ["declaration", "verdict", "reason"],
       "properties": {
         "declaration": {"type": "string"},
-        "verdict": {"enum": ["rejected", "not supported yet by LeanForth", "not checked", "wrong as written"]},
+        "verdict": {"enum": ["rejected", "not supported yet by LeanForth", "not checked", "wrong as written", "not proved"], "description": "not proved: an axiom that Lean put in place of a refused declaration"},
         "reason": {"type": "string"}
       }
     },
@@ -72,12 +72,13 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["format", "version", "accepted", "acceptedAuxiliary", "notProved", "relaxed", "refused", "wrongAttempts", "status"],
-      "oneOf": [{"required": ["leanErrors"]}, {"required": ["stopped"]}],
+      "oneOf": [{"required": ["leanErrors"]}, {"required": ["stopped", "leanErrorsShown"]}],
       "properties": {
         "format": {"const": "leanforth-elab-report"},
         "version": {"const": "0.1"},
         "leanErrors": {"type": "boolean"},
         "stopped": {"type": "string", "description": "why the run stopped before the file was checked to its end; the counts are those until then"},
+        "leanErrorsShown": {"type": "boolean", "description": "whether Lean ended the file and so printed its messages before the run stopped"},
         "accepted": {"type": "integer", "minimum": 0},
         "acceptedAuxiliary": {"type": "integer", "minimum": 0},
         "notProved": {"type": "integer", "minimum": 0},

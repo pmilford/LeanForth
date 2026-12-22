@@ -14,8 +14,8 @@ reason = "Lean's errors give status 0"
 [[fault]]
 id = "tr6a2-refusal-exit-0"
 file = "src/cli/elab.fs"
-old = '''  1 el el-refused +!  dup refusal-code @ dup cli-code! verdict-text refused-line ;'''
-new = '''  1 el el-refused +!  dup refusal-code @ verdict-text refused-line ;'''
+old = '''cut-short? and 0= if dup cli-code! then verdict-text'''
+new = '''cut-short? and drop verdict-text'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a refused declaration does not change the status"
 
@@ -49,9 +49,8 @@ reason = "an environment still in stage 1 is read as if its file had no constant
 [[fault]]
 id = "tr6a2-not-proved-exit-0"
 file = "src/cli/elab.fs"
-old = '''  over proved? dup 0= if 1 cli-not-proved +! cli-not-proved-code then
-  swap info-name'''
-new = '''  over proved? swap info-name'''
+old = '''  over proved? {: ok? :}  ok? 0= if 1 cli-not-proved +! cli-not-proved-code then'''
+new = '''  over proved? {: ok? :}'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "an unlisted axiom does not change the status"
 
@@ -106,10 +105,8 @@ reason = "H1: an example in a namespace drops out of the report and the status"
 [[fault]]
 id = "tr6a2-unproved-hidden"
 file = "src/cli/elab.fs"
-old = '''  swap info-name made? and
-'''
-new = '''  drop info-name made?
-'''
+old = '''  info-name made? ok? and if drop'''
+new = '''  info-name made? if drop'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "M1: a helper that rests on an axiom gives 6 with no line"
 
@@ -140,8 +137,8 @@ reason = "a refusal of LeanForth's own becomes a note: status 0"
 [[fault]]
 id = "tr6a2-wrong-example-noted"
 file = "src/cli/elab.fs"
-old = ''' swap refusal-name @ example? 0= and lean-errors? 0= and ;'''
-new = ''' swap drop lean-errors? 0= and ;'''
+old = '''  dup refusal-lean? swap refusal-name @ example? 0= and ;'''
+new = '''  refusal-lean? ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a refused example gives status 0"
 
