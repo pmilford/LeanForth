@@ -69,3 +69,30 @@ new = ''': take-field ( o i -- x ) over swap ctor-get dup inc nip ;'''
 test = "$GFORTH tests/rt/ctor.fs"
 reason = "M1 re-check R3: the object whose field is taken is never given back"
 quick = true
+
+[[fault]]
+id = "tr-m1r-note-delayed-leaks"
+file = "src/bridge/mvars.fs"
+old = '''if exit then  1 take-field {: p :}'''
+new = '''if exit then  1 ctor-get dup inc {: p :}'''
+test = "$GFORTH tests/bridge/inner.fs"
+reason = "M1 re-check G2: the delayed assignment that was read is never given back"
+quick = true
+
+[[fault]]
+id = "tr-m1r-pop-entry-leaks"
+file = "src/bridge/scope.fs"
+old = ''': pop-entry ( list -- list' ) 1 take-field ;'''
+new = ''': pop-entry ( list -- list' ) 1 ctor-get dup inc ;'''
+test = "$GFORTH tests/bridge/maps.fs"
+reason = "M1 re-check G2: an entry dropped from a scope's list is never given back"
+quick = true
+
+[[fault]]
+id = "tr-m1r-scope-pop-leaks"
+file = "src/bridge/scope.fs"
+old = '''dup sc-gens @ 0 take-field swap sc-gens ! ;'''
+new = '''dup sc-gens @ 0 ctor-get dup inc swap sc-gens ! ;'''
+test = "$GFORTH tests/bridge/maps.fs"
+reason = "M1 re-check G2: the generation of a scope left is never given back"
+quick = true
