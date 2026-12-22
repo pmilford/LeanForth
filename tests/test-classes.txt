@@ -66,6 +66,7 @@ test-mathlib-cases-unit            unit    tests/scripts/test_mathlib_cases.py: 
 test-run-fixtures-unit             unit    tests/scripts/test_run_fixtures.py: the listed differences of tests/il/run-fixtures.py
 test-kernel-calls                  e2e     232 hand-built declarations through lean_elab_add_decl and lean_add_decl on the seeds (SEED=DIR) against lean --run (scripts/kernel_calls.py)
 test-kernel-calls-unit             unit    tests/scripts/test_kernel_calls.py: the comparison of scripts/kernel_calls.py
+test-mathlib-survey-unit           unit    tests/scripts/test_mathlib_survey.py: the sample, verdicts, limits and report of scripts/mathlib-survey.py over a fake elab
 test-program-verify                unit
 test-program-ir-run                unit
 test-program-verify-driver         unit    the verify driver with stand-ins for Lean, the exporter and the checker

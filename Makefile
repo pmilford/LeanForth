@@ -858,6 +858,13 @@ test-kernel-calls-unit:
 	$(RUN) python3 tests/scripts/test_kernel_calls.py
 .PHONY: test-kernel-calls test-kernel-calls-unit
 test: test-kernel-calls-unit
+
+# The survey of Mathlib's source files through elab (scripts/mathlib-survey.py, a developer's
+# tool): its sample, verdicts, limits and report over a fake elab, without Lean, Gforth or Mathlib.
+test-mathlib-survey-unit:
+	$(RUN) python3 tests/scripts/test_mathlib_survey.py
+.PHONY: test-mathlib-survey-unit
+test: test-mathlib-survey-unit
 test-differential: test-kernel-calls
 
 # Program track, phase 2 (docs/programming/PROGRAM_IR.md and PROGRAM_RECEIPTS.md):
