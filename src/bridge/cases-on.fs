@@ -114,7 +114,7 @@ end-structure
 : place ( name list -- k | -1 )
   0 swap [: ( name k x -- name k' y ) 2 pick name= if dup 1+ else 1+ 0 then ;] list-first
   nip nip 1- ;
-: cases-name ( name -- n ) counted s" casesOn" msg-new name-mk-str lx-keep ;
+: cases-name ( name -- n ) s" casesOn" name-dot lx-keep ;
 : definition ( name type value unsafe? -- decl ) {: n t v unsafe :}
   n counted co co-rec @ val-params counted t counted cval-new v counted 1 box
   n counted 0 box list-cons unsafe if 0 else 1 then defn-new kind-defn ctor-1 ;

@@ -53,6 +53,9 @@ T{ s" L" added? s" T" added? -> true true }T
 T{ s" N" made dup decl-kind swap decl-val dup kind-defn val-safety
    swap 2 ctor-get unbox -> kind-defn 1 1 }T
 T{ s" N" made decl-val val-name s" N" nm s" casesOn" nm. name-eq -> 1 }T
+\ The shared words behind it: a part put after a name, given as a text or as a String.
+T{ s" N" nm s" x" name-dot s" N" nm s" x" nm. name-eq -> 1 }T
+T{ s" N" nm s" x" mk-string name-child s" N" nm s" y" nm. name-eq -> 0 }T
 : levels# ( c-addr u -- n ) made decl-val val-params list-length ;
 T{ s" N" levels# s" P" levels# s" PUnit" levels# -> 1 0 2 }T
 \ The binders: the motive, the major premise, a minor premise a constructor; L's parameter.
@@ -63,6 +66,16 @@ T{ s" E" binders s" N" binders s" L" binders s" T" binders -> 4 4 5 3 }T
 : last-minor ( e -- e' ) begin dup binding-body expr-kind k-pi = while binding-body repeat
   binding-domain ;
 T{ s" N" made decl-val val-type last-minor pis -> 1 }T
+
+\ ---- An unsafe type gives an unsafe casesOn (elab refuses unsafe blocks before this, so the
+\ type is marked by hand); a safe one a safe casesOn. Lean's code: 0 unsafe, 1 safe.
+none enum add took constant env-u
+: E-val ( kenv -- val ) ref s" E" nm environment-find option-held cinfo-val ;
+: unsafe! ( ind-val -- ) 1 swap 6 cells 1+ u8-field! drop ;
+: safety ( kenv -- code )
+  ref s" E" nm mk-cases-on 0 ctor-get decl-val kind-defn val-safety ;
+T{ env-u E-val ind-unsafe? env-u safety -> false 1 }T
+T{ env-u E-val unsafe! env-u E-val ind-unsafe? env-u safety -> true 0 }T
 
 \ ---- None: a name the environment lacks, a constant that is no inductive type, and a type
 \ whose recursor is missing.
