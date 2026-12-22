@@ -464,6 +464,7 @@ status 2 imported unsafe constant
 says c: not supported yet by LeanForth: 
 unsafe def c : Nat := unsafeCast (3 : Nat)
 === refusal-caught
+status 0 axiom
 one-task 1
 says t: wrong as written: 
 says t: accepted; NOT PROVED: depends on t;
