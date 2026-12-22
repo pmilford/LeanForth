@@ -64,7 +64,12 @@ import: get-mvar-assignment -                          ( mctx mid -- option )
 import: get-delayed-mvar-assignment -                  ( mctx mid -- option )
 import: assign-mvar      -                             ( mctx mid e -- mctx' )
 
+import: expr-mk-fvar     Lean.Expr.fvar._override      ( n -- e )
+import: level-mk-param   Lean.Level.param._override    ( n -- l )
+
 lf-bridge set-current
+\ A borrowed object as one more reference to it.
+: counted ( x -- x ) dup inc ;
 \ ---- kinds
 0 constant k-bvar   1 constant k-fvar   2 constant k-mvar   3 constant k-sort
 4 constant k-const  5 constant k-app    6 constant k-lam    7 constant k-pi
