@@ -57,7 +57,8 @@ NOT_EXPORTS = {
     "tests/lib/json-write-corpus.ndjson":
         "the JSON writer's corpus: record lines without metadata or the records they name",
     "tests/core/session/bad.ndjson":
-        "a session step that names an expression it never wrote (tests/core/env-session.fs): "
+        "a session step that names an expression it never wrote (tests/core/env-session.fs), its "
+        "metadata spelled apart from an export's: "
         "refused by design",
     "tests/core/other-lean.ndjson":
         "another exporter's and Lean version's metadata, with sparse and repeated indices "
