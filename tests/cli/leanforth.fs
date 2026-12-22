@@ -494,7 +494,7 @@ T{ fed# 1+ refused -> 3 -1 true true 1 true }T
 \ of the text (cli-records-error), and everything is given back.
 : identity-text ( -- c-addr u ) s" tests/author/01-identity.lf" ;
 : refused-text ( -- code refused? failed? phase released? )
-  20 lrw-w jw-limit ! identity-text cli-check lrw-line-capacity lrw-w jw-limit !
+  20 lrw-w jw-limit ! identity-text cli-check max-n lrw-w jw-limit !
   lfc-refused? lfc-failed? ck-phase-failed released? ;
 T{ refused-text -> 3 true false ck-staging true }T
 T{ identity-text cli-check lfc-refused? released? -> 0 false true }T
@@ -515,7 +515,7 @@ T{ thrown-text -> 77 true true }T
 [defined] >string-execute [if]
 : refused-message ( -- code flag )
   20 lrw-w jw-limit ! identity-text ['] cli-check >string-execute
-  lrw-line-capacity lrw-w jw-limit !
+  max-n lrw-w jw-limit !
   s" error: full: the records written for the LeanForth text were refused" search nip nip ;
 T{ refused-message -> 3 true }T
 [then]
