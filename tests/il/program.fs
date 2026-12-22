@@ -203,6 +203,16 @@ T{ e13b s" G!" refused e13b s" UseG" refused e13b s" F!" refused
 T{ e13b s" K!" value-code e13b s" i!" value-code e13b s" Q!" value-code
    -> ir-refused-throw ir-refused-throw ir-refused-throw }T
 T{ bodies before - -> 1 }T   \ UseG's
+\ The order of Lean's questions (re-check of M1, R2): [init] before an extern without a body,
+\ an @[export] name before an extern called, a value that run-init kept before the name.
+s" ix" nm p0 7 d-extern  s" UseF" s" F!" call1 fun  s" F!" nm p1 7 d-extern
+s" iv!" 7 1 box e-num const  4 env1 constant e13c
+T{ e13c s" ix" nm ' code-value-of catch nip nip
+   s" cannot evaluate `[init]` declaration 'ix' in the same module" thrown-text -> true }T
+T{ e13c s" UseF" refused -> ir-refused-throw }T
+T{ 21 box e13c s" iv!" nm init-value! e13c s" iv!" nm code-value-of -> 21 box }T
+\ some? gives the Option and its value back: the one count left is the test's.
+T{ s" v" nm dup inc dup option-some some? swap rc@ 0 box some? -> true 1 false }T
 : said? ( c-addr u -- flag ) err-fid flush-file drop err-name slurp-file 2swap search nip nip ;
 T{ s" refused: the IR of G!" said? s" its @[export] name" said? -> true true }T
 

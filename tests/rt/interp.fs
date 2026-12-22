@@ -59,6 +59,8 @@ variable prefer  -1 prefer !
 \ The sorry error, before any lookup; the unknown declaration.
 T{ s" bad" lean-name some sorry-answer ! eval except-text
    s" cannot evaluate code because 'bad' uses 'sorry' and/or contains errors" compare -> true 0 }T
+\ The name of the sorry given back: the one count left is the answer's.
+T{ s" bad" lean-name dup some sorry-answer ! eval dec rc@ -> 1 }T
 T{ no-sorry 0 box decl-answer ! eval except-text s" (interpreter) unknown declaration 'f'" compare
    -> true 0 }T
 \ A constant: an object's count raised; scalars boxed by their IR type (box_t); a struct none.
