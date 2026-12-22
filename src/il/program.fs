@@ -33,8 +33,8 @@
 \
 \ Constants (cpp 881-932) are computed at their first read and kept as long as the record
 \ (Lean: as long as one interpreter; seen only by a constant's side effects). An [init]
-\ constant has the value run-init kept for it, looked up by its name when another Decl of
-\ the name holds it (g_init_globals), else its read raises Lean's error.
+\ constant has the value run-init kept for it, looked up by its name (g_init_globals), else
+\ its read raises Lean's error.
 \ Errors come when the code runs: a callee that is not declared, or an extern that the
 \ image lacks, compiles to a call that raises Lean's text (interp.fs's raise).
 \ A Decl that is not well formed, or a form without words (struct and union), is refused:
@@ -159,11 +159,14 @@ defer name-record ( env n -- info )
     dup i @ info-name @ cell-counted= if drop i @ info-cell @ @ true unloop exit then
   cell +loop drop false ;
 \ An [init] constant that no run-init gave a value (cpp 919-923).
-: init-read ( info -- v ) dup init-named if nip exit then
+: init-read ( info -- v )
   ?exported info-decl @ decl-name-of [rt] init-read-text [rt] raise ;
 : init-constant? ( info -- flag ) dup info-env @ swap info-decl @ decl-name-of init-fn? ;
-\ A constant's first read (emit.fs's lazy@ keeps the value).
-: run-constant ( info -- v ) dup init-constant? if init-read exit then
+\ A constant's first read (emit.fs's lazy@ keeps the value). A value of run-init's counts
+\ first, whatever the environment says of [init] (cpp 886-892): a file with a `module`
+\ header does not see that attribute on an import's constant.
+: run-constant ( info -- v ) dup init-named if nip exit then
+  dup init-constant? if init-read exit then
   dup info-decl @ extern-decl? if no-ir then dup compile-record info-thunk @ execute ;
 : own-stub ( info -- ) ['] compile-record over info-maker ! function-stub ;
 : constant-stub ( info -- ) dup cell-make dup lazy-mark

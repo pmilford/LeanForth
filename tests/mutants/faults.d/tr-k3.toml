@@ -1,0 +1,10 @@
+# Slice K3: `elab` on files with a `module` header (src/bridge/module-parts.fs,
+# src/bridge/recheck.fs, src/cli/elab.fs).
+
+[[fault]]
+id = "k3-init-by-attribute"
+file = "src/il/program.fs"
+old = ''': run-constant ( info -- v ) dup init-named if nip exit then'''
+new = ''': run-constant ( info -- v )'''
+test = "$GFORTH -r 16M tests/il/program.fs"
+reason = "the value an initializer made not found when the environment lacks the attribute"

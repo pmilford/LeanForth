@@ -15,10 +15,11 @@ quick = true
 [[fault]]
 id = "tr-m1r-extern-before-init"
 file = "src/il/program.fs"
-old = ''': run-constant ( info -- v ) dup init-constant? if init-read exit then
+old = ''': run-constant ( info -- v ) dup init-named if nip exit then
+  dup init-constant? if init-read exit then
   dup info-decl @ extern-decl? if no-ir then dup compile-record info-thunk @ execute ;'''
 new = ''': run-constant ( info -- v ) dup info-decl @ extern-decl? if no-ir then
-  dup init-constant? if init-read exit then dup compile-record info-thunk @ execute ;'''
+  dup init-named if nip exit then  dup init-constant? if init-read exit then dup compile-record info-thunk @ execute ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/program.fs"
 reason = "M1 re-check R2: an [init] extern gives the text of a missing IR, or ignores the value run-init kept"
 quick = true
@@ -35,10 +36,8 @@ quick = true
 [[fault]]
 id = "tr-m1r-export-before-value"
 file = "src/il/program.fs"
-old = ''': init-read ( info -- v ) dup init-named if nip exit then
-  ?exported info-decl'''
-new = ''': init-read ( info -- v ) ?exported dup init-named if nip exit then
-  info-decl'''
+old = ''': run-constant ( info -- v ) dup init-named if nip exit then'''
+new = ''': run-constant ( info -- v ) ?exported dup init-named if nip exit then'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/program.fs"
 reason = "M1 re-check R2: an exported [init] constant whose value run-init kept is refused"
 quick = true
