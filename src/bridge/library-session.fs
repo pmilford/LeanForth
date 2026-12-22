@@ -2,8 +2,8 @@
 \ Lean 4.35.0's module files, module by module in import order, each checked once by the
 \ add path's session (bridge/session.fs) as an imported constant is, over the library
 \ slots before it. A module is read when its turn comes, after every module it imports. On
-\ the trust boundary as session.fs is: a constant is accepted only by the kernel. No code of a
-\ module is run.
+\ the trust boundary as session.fs is: a constant is accepted only by the kernel. No
+\ code of a module is run.
 \
 \ A constant is found by its name among the modules read so far. Of two equal theorems of
 \ one name (module-parts.fs's same-theorem?) the first is checked and stands for both; any
