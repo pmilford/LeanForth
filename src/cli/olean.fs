@@ -50,12 +50,21 @@ bridge-open forth-wordlist set-current
     ck-read-outcome outcome-text type cr then ;
 : olean-why ( -- )
   olean-writer-why olean-reader-error? if ck-read-outcome cli-fed-unread then ;
+\ A file's path in the folder of --lean-path that it was read from.
+: olean-under? ( c-addr u dir dir-u -- flag ) {: a u dir n :}
+  u n > if a n dir n compare 0=  a n + c@ [char] / = and else false then ;
+: olean-in-folder ( c-addr u -- c-addr' u' )
+  cli-lean-path begin
+    2over 2over [char] : before-char 2dup 2>r olean-under?
+    if 2drop 2r> nip 1+ /string exit then
+    2r> 2drop [char] : after-char
+  dup 0= until 2drop ;
 \ The identity: a line per file read, its path in DIR, size and SHA-256.
 : olean-nl ( s -- s' ) s\" \n" msg+ ;
 : olean-sha+ ( s -- s' ) ck-digest cli-hex sha256-hex cli-hex 64 msg+ ;
 : olean-sized ( s -- s' ) ck-file ckf-bytes 2@ d>s msg-u+ s"  " msg+ olean-sha+ ;
 : olean-hashed ( s c-addr u -- s' )
-  cli-lean-path nip 1+ /string 2>r s" file " msg+ 2r> msg+ s"  " msg+
+  olean-in-folder 2>r s" file " msg+ 2r> msg+ s"  " msg+
   olean-sized olean-nl ;
 \ The lines of its own, on stdout, or on stderr with --json.
 : olean-err ( xt -- ) cli-json? if stderr outfile-execute else execute then ;

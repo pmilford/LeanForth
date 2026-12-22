@@ -8,7 +8,8 @@
 \ mx-run ( c-addr u dir-addr dir-u sink -- outcome ) reads the module c-addr u
 \ (a dotted name: Init) and every module it imports, each once, imports first,
 \ as Lean's importModules at the private level reads them (Environment.lean
-\ 2079-2240): from dir/Init/Prelude.olean and so on the main part, and for a
+\ 2079-2240): from dir/Init/Prelude.olean and so on the main part (dir: one folder, or
+\ several parted by colons, module-parts.fs's mp-in-path), and for a
 \ module (ModuleData.isModule) its server and private parts too
 \ (rt/region.fs's compacted-region-read, each with the parts before it as
 \ dependencies), its constants and imports those of its private part. Then
@@ -84,7 +85,7 @@ require ./module-parts.fs
 bridge-open
 lf-bridge-private set-current
 begin-structure /mx
-  2 cells +field mx-dir     \ the folder of the module files (the caller's text)
+  2 cells +field mx-dir     \ the folders of the module files (the caller's text)
   /memo +field mx-recs      \ inductive type's name -> List of the recursors naming it
   field: mx-read#  field: mx-total  field: mx-partials  field: mx-twins
   8 cells +field mx-unsafes \ the unsafe constants left out, by kind
@@ -95,9 +96,7 @@ lf-bridge set-current
 ' mx-free context-teardown
 
 lf-bridge-private set-current
-\ dir/A/B.olean of the module A.B (modToFilePath).
-: in-folder ( mod -- s )
-  mx mx-dir 2@ msg-new s" /" msg+ swap s" /" msg-parts+ s" .olean" msg+ ;
+: in-dir ( mod -- s ) mx mx-dir 2@ mp-in-path ;
 
 \ ---- The constants: what is counted of each, and the recursors naming each inductive
 \ type.
@@ -134,7 +133,7 @@ lf-bridge-private set-current
   else s" constants left unwritten" msg-new invalid then ;
 : reset ( dir-addr dir-u -- )
   mx-free mx /mx erase mx mx-dir 2!
-  ['] in-folder ['] counted-in ['] twice mp-start
+  ['] in-dir ['] counted-in ['] twice mp-start
   ['] mp-find ['] recs-of ['] cl-at-once cl-start lrw-outcome refused ;
 : root ( c-addr u -- )
   2dup dotted-gap? if 2drop s" ill-formed import" msg-new invalid exit then

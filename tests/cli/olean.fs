@@ -38,6 +38,18 @@ decimal
 T{ plain+ s" --save-snapshot" arg+ snap arg+ ran -> 0 }T
 T{ first-line out-starts? left-line out-ends? s" 1 declaration: 1 accepted" out?
    -> true true true }T
+\ --lean-path with several folders, as LEAN_PATH: the first that has the file, its path in the
+\ snapshot's identity without the folder; in none, the first one's name in the refusal.
+: in-path ( c-addr u -- code ) line{ s" check --jobs 1 --olean PlainModule --lean-path" words+ arg+ ran ;
+T{ s" tests/no-such:tests/bridge/fixtures" in-path s" 1 declaration: 1 accepted" out? -> 0 true }T
+T{ s" tests/bridge/fixtures:tests/no-such" in-path -> 0 }T
+T{ s" tests/no-such:tests/cli" in-path
+   s\" error: module files: object file 'tests/no-such/PlainModule.olean' of module" out? -> 4 true }T
+: under ( path-addr path-u file-addr file-u -- c-addr u )
+  2swap cli-state opt-lean-path 2! olean-in-folder ;
+T{ s" a:a/b:c" s" c/X/Y.olean" under s" X/Y.olean" compare -> 0 }T
+T{ s" ab:a" s" a/X.olean" under s" X.olean" compare -> 0 }T
+T{ s" a" s" ab/X.olean" under s" ab/X.olean" compare -> 0 }T
 \ Read back only as another Lean's records (its githash is "none").
 T{ line{ s" check --any-lean-version --snapshot" words+ snap arg+ ran
    s" 1 results taken from it" out? -> 0 true }T

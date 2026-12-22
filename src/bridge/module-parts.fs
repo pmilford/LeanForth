@@ -11,7 +11,9 @@
 \ Words (lf-bridge):
 \   mp-start ( path met clash -- )  nothing read; the caller's three hooks:
 \       path ( mod -- s | 0 )  the file of a module's main part, a new String; 0 after a
-\           refusal of its own (cl-refuse);
+\           refusal of its own (cl-refuse); mp-in-path ( mod c-addr u -- s ) is one: the
+\           module's file in the first of the folders c-addr u, parted by colons as Lean's
+\           LEAN_PATH, that has it (in none: its name in the first);
 \       met ( cinfo name -- )  a constant put in the index, its name met first;
 \       clash ( name number -- )  a constant of a name met before, in the module of that
 \           number, when the two are not one theorem;
@@ -149,7 +151,16 @@ lf-bridge-private set-current
   dup there? 0= if no-file exit then tuck parts-data swap dec ;
 : module-data ( mod -- md | 0 )
   dup mp mp-path @ execute ?dup if file-data else drop 0 then ;
+\ dir/A/B.olean of the module A.B (modToFilePath), the folder dir borrowed.
+: in-folder ( mod c-addr u -- s )
+  msg-new s" /" msg+ swap s" /" msg-parts+ s" .olean" msg+ ;
+: folder-first ( c-addr u -- c-addr' u' ) [char] : before-char ;
 lf-bridge set-current
+: mp-in-path ( mod c-addr u -- s ) {: mod a u :}
+  a u begin dup while
+    2dup folder-first mod -rot in-folder dup there? if nip nip exit then
+    dec [char] : after-char
+  repeat 2drop  mod a u folder-first in-folder ;
 : mp-file ( mod s -- md | 0 ) mp mp-files @ 0= if 0 0 0 mp-start then file-data ;
 lf-bridge-private set-current
 
