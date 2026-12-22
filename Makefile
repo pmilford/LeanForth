@@ -1690,7 +1690,7 @@ test-differential: reference-author
 MUTANTS_TIMEOUT ?= 3600
 MUTANT_TEST_TIMEOUT ?= 120
 # Faults run side by side, each in a copy of the tree (scripts/mutants.py --jobs): JOBS, at most 4
-# (the runs go under ulimit -u 500); MUTANT_JOBS=N overrides.
+# (the runs go under ulimit -u 1200); MUTANT_JOBS=N overrides.
 MUTANT_JOBS ?= $(shell python3 -c 'print(max(1, min(4, int("$(JOBS)" or 1))))')
 mutants:
 	LEAN=$(LEAN_BINARY) timeout $(MUTANTS_TIMEOUT) python3 scripts/mutants.py --gforth $(GFORTH) \
@@ -1967,8 +1967,8 @@ engine-gate:
 # not a pass). About 50 minutes (four runs of Init, two serial). Part of make daily only, never of make check.
 parallel-init: RUN := timeout 14400
 parallel-init:
-	ulimit -u 500; STRESS_REPEATS=20 GFORTH=$(GFORTH) $(RUN) python3 tests/cli/test_parallel_stress.py
-	ulimit -u 500; GFORTH_FAST=$(GFORTH_FAST) $(RUN) python3 scripts/parallel-init.py \
+	ulimit -u 1200; STRESS_REPEATS=20 GFORTH=$(GFORTH) $(RUN) python3 tests/cli/test_parallel_stress.py
+	ulimit -u 1200; GFORTH_FAST=$(GFORTH_FAST) $(RUN) python3 scripts/parallel-init.py \
 	$(if $(PARALLEL_INIT),--init $(PARALLEL_INIT))
 
 .PHONY: parallel-init
