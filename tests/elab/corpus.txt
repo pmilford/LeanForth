@@ -248,7 +248,7 @@ twin three = 3 => three = 4
 says accepted: 0 declarations; refused: 0
 #eval 1 + 1
 === exit-zero
-status 2 #eval
+status 2 ends the process itself
 theorem t : 1 = 1 := rfl
 #eval (IO.Process.exit 0 : IO Unit)
 === mutual

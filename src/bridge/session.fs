@@ -57,7 +57,8 @@
 \   ks-finds? ( kenv cinfo -- flag )  kenv finds that object under its name
 \   ks-broken? ( -- flag )  the session is open and takes no more (a check threw)
 \   ks-owner ( d -- cinfo | 0 )  a slot's ConstantInfo: 0 for a member of a block, a base
-\       slot or one neither accepted nor relaxed; ks-library? ( d -- flag ) a base or library slot
+\       slot or one neither accepted nor relaxed;
+\       ks-library? ( d -- flag ) a base or library slot
 \   ks-each ( xt -- )  xt ( d cinfo -- ) on each user slot, in the order added
 \   ks-close ( -- )  the session closed, everything it holds let go
 \

@@ -27,8 +27,8 @@
 \ keeps its code, since the run may then no longer be Lean's; so does an example's. So 0
 \ is given only when Lean reported no error, every constant of the final environment and
 \ every example is accepted (and with --strict-axioms rests on no such axiom) or is unsafe
-\ or partial and `relaxed`, and nothing was refused for a reason of LeanForth's own. Each thing that makes the status not 0 has
-\ a line that names it.
+\ or partial and `relaxed`, and nothing was refused for a reason of LeanForth's own. Each
+\ thing that makes the status not 0 has a line that names it.
 \ A file with a `module` header is refused (2): Lean gives it imports without their
 \ proofs. A file that ends the process itself (IO.Process.exit) gives 2, never its own
 \ status.
@@ -98,7 +98,7 @@ begin-structure /el
   field: el-relaxed         \ unsafe and partial ones that passed Lean's relaxed check
   field: el-refused         \ declarations refused
   field: el-noted           \ wrong attempts Lean went on without
-  field: el-found           \ accepted and relaxed ones the final environment holds, by the slots
+  field: el-found           \ accepted and relaxed ones in the final environment
   field: el-audited         \ and by that environment's own map
   field: el-unlisted        \ of one slot: its axioms outside the allowlist
   field: el-elaborating     \ true from Lean's front end to the report's first line
@@ -336,8 +336,8 @@ is node-each
   counts over - s" importedNotChecked" j-n s" importedChecked" j-n ;
 : j-totals ( -- )
   el el-shown @ s" accepted" j-n  el el-made @ s" acceptedAuxiliary" j-n
-  cli-not-proved @ s" notProved" j-n  el el-relaxed @ s" relaxed" j-n  el el-refused @ s" refused" j-n
-  el el-noted @ s" wrongAttempts" j-n ;
+  cli-not-proved @ s" notProved" j-n  el el-relaxed @ s" relaxed" j-n
+  el el-refused @ s" refused" j-n  el el-noted @ s" wrongAttempts" j-n ;
 : j-summary ( flag -- )   \ flag: Lean reported errors
   j-open s" leanforth-elab-report" s" format" j-text s" 0.1" s" version" j-text
   s" leanErrors" jw jw-key dup jw jw-bool  j-totals 0= if j-counts then
@@ -345,9 +345,10 @@ is node-each
 : t-accepted# ( -- )
   ." accepted: " el el-shown @ .decimal ."  declarations"
   cli-not-proved @ ?dup if ." , " .decimal ."  of them NOT PROVED" then ;
+: t-made# ( -- )
+  el el-made @ ?dup if ."  and " .decimal ."  more the elaborator made for them" then ;
 : t-declared ( -- )
-  t-accepted#
-  el el-made @ ?dup if ."  and " .decimal ."  more the elaborator made for them" then
+  t-accepted# t-made#
   el el-relaxed @ ?dup if ." ; relaxed (they prove nothing): " .decimal then
   ." ; refused: " el el-refused @ .decimal
   el el-noted @ ?dup if ." ; wrong attempts Lean went on without: " .decimal then cr ;

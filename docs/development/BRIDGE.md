@@ -145,8 +145,8 @@ unsafe declaration 'u'`; `..., safe declaration must not contain partial declara
 (`export.fs`'s `"group"` member) tells the kernel a partial definition given alone, which does
 not see its own name, from a mutual one of one definition, which does. A declaration in Lean's
 relaxed mode that uses an *imported* unsafe or partial constant is refused as not supported: the
-kernel checks imports only as safe declarations (`#eval`'s `_eval` is one, front-end inputs
-32 and 36).
+kernel checks imports only as safe declarations (`unsafe def c : Nat := unsafeCast (3 : Nat)`,
+case `unsafe-cast` of `tests/elab/corpus.txt`).
 
 **Refused, not supported yet**, with `other`: unsafe inductive blocks (`"LeanForth: 'W' is not
 checked: unsafe inductive types are not supported yet"`), quotient declarations, and a relaxed
@@ -376,5 +376,6 @@ that Lean builds from projections instead, or none).
   `add-decl`, `elab-add-decl`, their without-checking twins and the three kernel-debug words
   are written (slice 4a, above).
 - Quotient declarations and unsafe inductive types are refused.
-- `#eval`'s unsafe `_eval` is refused: it uses imported unsafe or partial constants.
+- An unsafe or partial declaration that uses an imported unsafe or partial constant is refused as
+  not supported.
 - `expr-dbg-to-string` is not ported. Init, Std and Lean use it once.

@@ -4,7 +4,7 @@
 Forth words, [RUN.md](RUN.md)) and gives every declaration to LeanForth's kernel. Before a declaration
 is checked, every imported constant it rests on is checked too, in the same run. Lean's code finds the
 proof and is not trusted; LeanForth's kernel decides. **Not supported yet**:
-`#eval`, an `unsafe` declaration that uses an imported `unsafe` or `partial` constant (`unsafeCast`), an
+an `unsafe` declaration that uses an imported `unsafe` or `partial` constant (`unsafeCast`), an
 `unsafe inductive`, and a file with a `module` header; such a file ends with status 2. A file works only when all its
 declarations are accepted (status 0) and none is marked NOT PROVED (which keeps status 0, as in Lean, unless
 `--strict-axioms` is given); with one refused, the file as a whole is not checked, whatever the
@@ -65,7 +65,8 @@ start a line of its own. A tool should read `--json`, which has no such line.
 | a recursive `def`, structural or well-founded, alone or in a `mutual` block | checked: accepted, like any `def`. Lean also adds a helper for its compiler (`f._unsafe_rec`), which only passes the relaxed check below and is counted, not listed |
 | `partial def f` | `f: accepted`: for Lean's logic `f` is an unknown function of its type (`opaque`), so no theorem can use what it computes; its code is a helper as above |
 | `unsafe def`, `unsafe axiom` | `relaxed (unsafe); proves nothing`: checked by Lean's looser rules for such declarations, under which even `unsafe def bad : False := bad` passes. Never `accepted`; the status stays 0, as in Lean. A theorem or `def` that uses one is `rejected`, status 1, as by Lean |
-| `#eval` | not supported yet: Lean adds an `unsafe` helper that uses imported `unsafe` constants; status 2 |
+| `#eval` | runs, and prints what Lean prints. Lean makes an `unsafe` helper for it and drops it again, so the report does not name it; what `#eval` prints proves nothing |
+| an `unsafe` declaration that uses an imported `unsafe` or `partial` constant (`unsafeCast`), `unsafe inductive` | not supported yet, status 2 |
 | a file with a `module` header | not supported yet, status 2 |
 
 A declaration is `accepted` only when LeanForth's kernel accepted it in this run, over constants it
@@ -130,7 +131,7 @@ file of its own beside pinned Lean, whose messages were the same but in the file
 | one theorem by `linarith`, `norm_num`, `positivity`, `nlinarith` | accepted; 57, 27, 35, 40 s; 2.8 GB | 1.8 to 2.0 s |
 | one theorem about a finite sum (`Finset.sum_range_succ`, `ring`), one about `ℝ` (`linarith`) | accepted; 52 and 117 s; 2.9 GB | 1.7 to 1.8 s |
 | a structure over a group with `@[ext]`, an instance and three theorems; a theorem with `@[to_additive]` | accepted; 24 and 22 s; 2.1 GB | 1.1 to 1.2 s |
-| a recursive `def` and a theorem about it | not supported yet, status 2 | accepted |
+| two recursive `def`s, one structural and one well-founded, each with a theorem (`omega`, `simp`) | accepted; 86 s on a busy machine; 2.2 GB | accepted; not timed |
 
 Most of the time is loading: a file with no theorem at all takes 22 to 27 s. Only the imported constants a
 declaration rests on are checked (396 to 7,148 of about 145,000 to 250,000 here).

@@ -556,7 +556,8 @@ texts-end constant exc-reasons
   dup decl-vk needs-exc ?dup if nip failed exit then run-new decl-vk own+ ran judged ;
 
 \ A mutual declaration, refused by the kernel under its first definition's name.
-: mutual-needs ( list -- exc | 0 ) kd kd-decl @ decl-name named! ['] member-needs list-first ;
+: mutual-needs ( list -- exc | 0 )
+  kd kd-decl @ decl-name named! ['] member-needs list-first ;
 : mutual ( list -- r flag )
   dup mutual-audit ?dup if nip failed exit then
   dup mutual-needs ?dup if nip failed exit then
