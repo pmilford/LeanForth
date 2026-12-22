@@ -2394,6 +2394,15 @@ declarations accepted, all 56 constants equal to Lean's, 23,533 imported constan
 
 **Recommendation.** Merge when the full tests and the done check are clean and both answers are yes.
 
+**Asked and answered** (2026-12-22, about 10:45). Asked: "Do you approve both rules, and merging this support for `module` files into
+`main` and pushing it once the full tests and the independent done check are clean?" Owner: "approve both rules - are they potential
+speed improvements by adding a flag to do the more unsafe one?"
+
+- Both rules are approved. The merge and the push wait for the two conditions of the question.
+- *A flag for speed?* Yes for rule 1: a switch that skips the second check and trusts the imports' hidden proofs, as Lean does. In
+  `QuasiCompact` it would leave about 160 of 1,365 CPU seconds. Off by default, and the report must say that the imports were not
+  checked. Not built; plan row 9.4.9y, with a gate of its own. For rule 2 a switch would save no time worth naming, so none is planned.
+
 ## Room for all of Mathlib in one `elab` run: the higher limit may merge (2026-12-22, approved with two conditions)
 
 Gate summary of branch tr-kmem ([ADR 0016](../adr/0016-compact-store.md), amended; [review](../development/forth-reviews/2026-12-22-session-room.md)).
