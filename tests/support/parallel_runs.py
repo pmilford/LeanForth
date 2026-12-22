@@ -33,7 +33,7 @@ may itself start several processes and the runs go under `ulimit -u 1200`.
 patient_run(command, **options) is subprocess.run, but a start the system refuses (the process limit
 counts every thread of the account, other programs' included) is no result: it is tried again every few
 seconds, for at most $LF_START_WAIT seconds (600), and then given as it is, an exception or status 254 (bash's own
-when it cannot fork), which every caller counts as a failure. default_run, scripts/coverage.py and
+when it cannot fork), which every caller counts as a failure. default_run, scripts/mathlib-survey.py, scripts/coverage.py and
 scripts/test-hosts.py start their runs with it.
 
 Usage (from the repository root): python3 tests/scripts/test_parallel_runs.py
@@ -57,12 +57,13 @@ def job_count(environ=None):
     return max(1, min(DEFAULT_JOBS, os.cpu_count() or 1))
 
 
-def patient_run(command, **options):
-    """subprocess.run, a refused start tried again; the last try's result or exception stands."""
+def patient_run(command, start=None, **options):
+    """subprocess.run, or start (a runner of the same shape, e.g. one with a memory limit), a
+    refused start tried again; the last try's result or exception stands."""
     end = time.monotonic() + float(os.environ.get("LF_START_WAIT") or 600)
     while True:
         try:
-            done = subprocess.run(command, **options)
+            done = (start or subprocess.run)(command, **options)
             if done.returncode != REFUSED or time.monotonic() >= end:
                 return done
         except BlockingIOError:
