@@ -262,6 +262,238 @@ def cases2 : Array (String × List Step × Declaration) := #[
   ("checked-object-moved", [.side (axFoo A), .move (nm "foo")], th (nm "g") [] A (c "foo")),
   ("checked-object-moved-bad", [.side (axFoo (c "B")), .move (nm "foo")], th (nm "g") [] A (c "foo"))]
 
+/-! Inductive blocks (slice 4b-1, "Building recursors"): an accepted block's line shows every
+ConstantInfo the kernel made, binder names and kinds included. -/
+
+-- A Pi, a lambda of a body given its variable.
+def bnd (mk : Name → Expr → Expr → BinderInfo → Expr) (n : String) (t : Expr) (b : Expr → Expr)
+    (bi : BinderInfo) : Expr :=
+  mk (nm n) t ((b (.fvar ⟨nm n⟩)).abstract #[.fvar ⟨nm n⟩]) bi
+def P (n : String) (t : Expr) (b : Expr → Expr) (bi := BinderInfo.default) : Expr := bnd .forallE n t b bi
+def L (n : String) (t : Expr) (b : Expr → Expr) (bi := BinderInfo.default) : Expr := bnd .lam n t b bi
+def ap (f : Expr) (as : List Expr) : Expr := as.foldl .app f
+def dot (a b : String) : Name := .str (nm a) b
+def cn (a b : String) (ls : List Level := []) : Expr := .const (dot a b) ls
+/-- A type of a block, its constructors' full names given. -/
+def itn (n : Name) (t : Expr) (cs : List (Name × Expr)) : InductiveType :=
+  { name := n, type := t, ctors := cs.map fun (x, ct) => { name := x, type := ct } }
+def ind (ps : List String) (np : Nat) (ts : List (String × Expr × List (String × Expr))) : Declaration :=
+  .inductDecl (ps.map nm) np (ts.map fun (n, t, cs) => itn (nm n) t (cs.map fun (x, ct) => (dot n x, ct))) false
+def ty1 (l : Level) : Expr := .sort (.succ l)
+def N := c "Nat"
+def dNat := ind [] 0 [("Nat", type0, [("zero", N), ("succ", P "n" N fun _ => N)])]
+def dList := ind ["u"] 1 [("List", P "α" (ty1 u) fun _ => ty1 u,
+  [("nil", P "α" (ty1 u) (fun α => app (cu "List" [u]) α) .implicit),
+   ("cons", P "α" (ty1 u) (fun α => P "head" α fun _ => P "tail" (app (cu "List" [u]) α) fun _ =>
+     app (cu "List" [u]) α) .implicit)])]
+def list0 (t : Expr) : Expr := app (cu "List" [.zero]) t
+def dArray := ind ["u"] 1 [("Array", P "α" (ty1 u) fun _ => ty1 u,
+  [("mk", P "α" (ty1 u) (fun α => P "toList" (app (cu "List" [u]) α) fun _ => app (cu "Array" [u]) α)
+     .implicit)])]
+def dProd := ind ["u", "v"] 2 [("Prod", P "α" (ty1 u) fun _ => P "β" (ty1 v) fun _ => ty1 (.max u v),
+  [("mk", P "α" (ty1 u) (fun α => P "β" (ty1 v) (fun β => P "fst" α fun _ => P "snd" β fun _ =>
+     ap (cu "Prod" [u, v]) [α, β]) .implicit) .implicit)])]
+def dEq := ind ["u"] 2 [("Eq", P "α" (.sort u) (fun α => P "a" α fun _ => P "b" α fun _ => prop) .implicit,
+  [("refl", P "α" (.sort u) (fun α => P "a" α fun a => ap (cu "Eq" [u]) [α, a, a]) .implicit)])]
+def enum3 := ind [] 0 [("E3", type0, [("a", c "E3"), ("b", c "E3"), ("c", c "E3")])]
+def dVec := ind ["u"] 1 [("Vec", P "α" (ty1 u) fun _ => P "n" N fun _ => ty1 u,
+  [("nil", P "α" (ty1 u) (fun α => ap (cu "Vec" [u]) [α, cn "Nat" "zero"]) .implicit),
+   ("cons", P "α" (ty1 u) (fun α => P "n" N (fun n => P "a" α fun _ =>
+     P "v" (ap (cu "Vec" [u]) [α, n]) fun _ => ap (cu "Vec" [u]) [α, app (cn "Nat" "succ") n])
+     .implicit) .implicit)])]
+def treeForest (n1 n2 : String) := ind ["u"] 1
+  [(n1, P "α" (ty1 u) fun _ => ty1 u,
+    [("node", P "α" (ty1 u) fun α => P "val" α fun _ => P "kids" (app (cu n2 [u]) α) fun _ => app (cu n1 [u]) α)]),
+   (n2, P "α" (ty1 u) fun _ => ty1 u,
+    [("nil", P "α" (ty1 u) fun α => app (cu n2 [u]) α),
+     ("cons", P "α" (ty1 u) fun α => P "t" (app (cu n1 [u]) α) fun _ => P "f" (app (cu n2 [u]) α) fun _ =>
+       app (cu n2 [u]) α)])]
+def simple (n : String) (t : Expr) (fields : List (String × Expr)) : Declaration :=
+  ind [] 0 [(n, t, [("mk", fields.foldr (fun (x, d) b => P x d fun _ => b) (c n))])]
+def W := c "W"
+def lamT (t b : Expr) : Expr := .lam (nm "_x") t b .default
+def dOpt := df (nm "optParam") ["u"] (P "α" (.sort u) fun α => P "d" α fun _ => .sort u)
+  (L "α" (.sort u) fun α => L "d" α fun _ => α) .abbrev
+def dOut := df (nm "outParam") ["u"] (P "α" (.sort u) fun _ => .sort u) (L "α" (.sort u) fun α => α) .abbrev
+def dRel := df (nm "Rel") [] type0 (P "n" N fun _ => prop)
+def dPw := df (nm "Pw") [] (P "α" type0 fun _ => type0) (L "α" type0 fun α => P "i" N fun _ => α)
+def u1 : Level := .param (.str .anonymous "u_1")
+def pairT (a b : Expr) : Expr := ap (cu "Prod" [.succ .zero, .succ .zero]) [type0, type0] |>.app a |>.app b
+/-- Prod.mk T T, a pair of types. -/
+def mkTT (a b : Expr) : Expr := ap (cn "Prod" "mk" [.succ .zero, .succ .zero]) [type0, type0, a, b]
+def eqN (a b : Expr) : Expr := ap (cu "Eq" [.succ .zero]) [N, a, b]
+def zeroE := cn "Nat" "zero"
+def succE (e : Expr) := app (cn "Nat" "succ") e
+def natRec (ls : List Level) (as : List Expr) : Expr := ap (cn "Nat" "rec" ls) as
+def dRose := simple "Rose" type0 [("kids", list0 (c "Rose"))]
+/-- The number of nodes of a Rose, by Rose.rec. -/
+def roseSize (t : Expr) : Expr :=
+  ap (cn "Rose" "rec" [.succ .zero]) [lam (c "Rose") N, lam (list0 (c "Rose")) N,
+    lam (list0 (c "Rose")) (lam N (succE (.bvar 0))), zeroE,
+    lam (c "Rose") (lam (list0 (c "Rose")) (lam N (lam N (succE (.bvar 0))))), t]
+def leafR : Expr := app (cn "Rose" "mk") (app (cn "List" "nil" [.zero]) (c "Rose"))
+
+def cases3 : Array (String × List Step × Declaration) := #[
+  ("ind-enum", [], enum3),
+  ("ind-nat", [], dNat),
+  ("ind-list", [], dList),
+  ("ind-vec", [.add dNat], dVec),
+  ("ind-mutual", [], treeForest "Tree" "Forest"),
+  ("ind-prod", [], dProd),
+  ("ind-reflexive", [.add dNat], simple "W" type0 [("f", P "i" N fun _ => W)]),
+  ("ind-nested-list", [.add dList], dRose),
+  ("ind-nested-array", [.add dList, .add dArray], simple "W" type0 [("a", app (cu "Array" [.zero]) W)]),
+  ("ind-nested-two-steps", [.add dList, .add dProd, .add dNat], simple "W" type0
+    [("a", list0 (ap (cu "Prod" [.zero, .zero]) [N, list0 W])), ("b", list0 W)]),
+  ("ind-nested-mutual", [.add (treeForest "Tree" "Forest")],
+    simple "W" type0 [("f", app (cu "Forest" [.zero]) W), ("t", app (cu "Tree" [.zero]) W)]),
+  ("ind-nested-indexed", [.add dNat, .add dVec], simple "W" type0
+    [("n", N), ("v", ap (cu "Vec" [.zero]) [W, .bvar 0])]),
+  ("ind-nested-param", [.add dList], ind ["w"] 1 [("Rp", P "α" (ty1 (.param (nm "w"))) fun _ => ty1 (.param (nm "w")),
+    [("mk", P "α" (ty1 (.param (nm "w"))) fun α => P "x" α fun _ =>
+      P "l" (app (cu "List" [.param (nm "w")]) (app (cu "Rp" [.param (nm "w")]) α)) fun _ =>
+      app (cu "Rp" [.param (nm "w")]) α)])]),
+  ("ind-nested-beta", [.add dNat, .add (ind [] 1 [("J", P "F" (P "_x" type0 fun _ => type0) fun _ => type0,
+      [("mk", P "F" (P "_x" type0 fun _ => type0) fun F => P "x" (app F N) fun _ => app (c "J") F)])])],
+    simple "W" type0 [("j", app (c "J") (lamT type0 W))]),
+  ("ind-nested-function", [.add dNat, .add dList], simple "W" type0 [("f", P "i" N fun _ => list0 W)]),
+  ("ind-header-unfolds", [.add dNat, .add dRel], ind [] 0 [("R", c "Rel", [("mk", P "n" N fun n => app (c "R") n)])]),
+  ("ind-field-unfolds", [.add dNat, .add dPw], simple "W" type0 [("f", app (c "Pw") W)]),
+  ("ind-field-let", [], simple "W" type0 [("f", .letE (nm "S") type0 W (.bvar 0) false)]),
+  ("ind-field-mdata", [], simple "W" type0 [("f", .mdata {} (.mdata {} W))]),
+  ("ind-field-vanishes", [.add dNat], simple "W" type0 [("f", app (lamT type0 N) W)]),
+  ("ind-field-definition", [.add dNat, .add (df (nm "Dn") [] (pi type0 type0) (L "α" type0 fun α => α))],
+    simple "W" type0 [("f", app (c "Dn") (app (c "Dn") W))]),
+  ("ind-empty", [], ind [] 0 [("False", prop, [])]),
+  ("ind-empty-type", [], ind [] 0 [("Empty", type0, [])]),
+  ("ind-true", [], ind [] 0 [("True", prop, [("intro", c "True")])]),
+  ("ind-eq", [], dEq),
+  ("ind-punit", [], ind ["u"] 0 [("PUnit", .sort u, [("unit", cu "PUnit" [u])])]),
+  ("ind-imax-zero", [], ind ["u"] 0 [("Z", .sort (.imax u (.max .zero .zero)), [("mk", cu "Z" [u])])]),
+  ("ind-and", [], ind [] 2 [("And", P "a" prop fun _ => P "b" prop fun _ => prop,
+    [("intro", P "a" prop (fun a => P "b" prop (fun b => P "left" a fun _ => P "right" b fun _ =>
+      ap (c "And") [a, b]) .implicit) .implicit)])]),
+  ("ind-or", [], ind [] 2 [("Or", P "a" prop fun _ => P "b" prop fun _ => prop,
+    [("inl", P "a" prop (fun a => P "b" prop (fun b => P "h" a fun _ => ap (c "Or") [a, b]) .implicit) .implicit),
+     ("inr", P "a" prop (fun a => P "b" prop (fun b => P "h" b fun _ => ap (c "Or") [a, b]) .implicit) .implicit)])]),
+  ("ind-exists", [], ind ["u"] 2 [("Ex", P "α" (.sort u) (fun α => P "p" (P "x" α fun _ => prop) fun _ => prop) .implicit,
+    [("intro", P "α" (.sort u) (fun α => P "p" (P "x" α fun _ => prop) (fun p => P "w" α fun w =>
+      P "h" (app p w) fun _ => ap (cu "Ex" [u]) [α, p]) .implicit) .implicit)])]),
+  ("ind-acc", [], ind ["u"] 2 [("Acc", P "α" (.sort u) (fun α => P "r" (P "x" α fun _ => P "y" α fun _ => prop) fun _ =>
+      P "x" α fun _ => prop) .implicit,
+    [("intro", P "α" (.sort u) (fun α => P "r" (P "x" α fun _ => P "y" α fun _ => prop) (fun r => P "x" α fun x =>
+      P "h" (P "y" α fun y => P "a" (ap r [y, x]) fun _ => ap (cu "Acc" [u]) [α, r, y]) fun _ =>
+      ap (cu "Acc" [u]) [α, r, x]) .implicit) .implicit)])]),
+  ("ind-mutual-prop", [], ind [] 0 [("Pa", prop, [("mk", P "h" (c "Pb") fun _ => c "Pa")]),
+    ("Pb", prop, [("mk", c "Pb")])]),
+  ("ind-u-taken", [], .inductDecl [nm "u", .str .anonymous "u_1"] 1 [itn (nm "Bx") (P "α" (ty1 u) fun _ => ty1 (.max u u1))
+      [(dot "Bx" "mk", P "α" (ty1 u) fun α => P "x" α fun _ => app (cu "Bx" [u, u1]) α)]] false),
+  ("ind-binder-kinds", [.add dNat, .add dOpt, .add dOut], ind [] 1 [("K", P "α" (app (cu "outParam" [.succ (.succ .zero)]) type0)
+      (fun _ => P "n" N (fun _ => type0) .instImplicit) .implicit,
+    [("mk", P "α" type0 (fun α => P "x" α (fun _ => P "y" (ap (cu "optParam" [.succ .zero]) [N, zeroE]) (fun y =>
+        P "k" (ap (c "K") [α, y]) (fun _ => ap (c "K") [α, y]) .strictImplicit) .implicit) .instImplicit)
+      .instImplicit)])]),
+  ("ind-names", [], .inductDecl [] 0 [itn (.num (nm "M") 3) type0
+      [(dot "Other" "mk", .forallE (.num (nm "x") 7) (.const (.num (nm "M") 3) []) (.const (.num (nm "M") 3) []) .default)]] false),
+  -- Using what was added: iota on a recursor, plain and nested; a block not in the environment.
+  ("ind-iota", [.add dNat, .add dEq], th (nm "g") [] (eqN
+      (natRec [.succ .zero] [lam N N, zeroE, lam N (lam N (succE (succE (.bvar 0)))), succE zeroE]) (succE (succE zeroE)))
+    (ap (cn "Eq" "refl" [.succ .zero]) [N, succE (succE zeroE)])),
+  ("ind-iota-bad", [.add dNat, .add dEq], th (nm "g") [] (eqN
+      (natRec [.succ .zero] [lam N N, zeroE, lam N (lam N (succE (succE (.bvar 0)))), succE zeroE]) (succE zeroE))
+    (ap (cn "Eq" "refl" [.succ .zero]) [N, succE zeroE])),
+  ("ind-iota-nested", [.add dNat, .add dEq, .add dList, .add dRose], th (nm "g") []
+    (eqN (roseSize leafR) (succE zeroE)) (ap (cn "Eq" "refl" [.succ .zero]) [N, succE zeroE])),
+  ("ind-side", [.side dNat], ax (nm "g") [] N),
+  ("ind-member-replaced", [.add dNat, .ins (axInfo (dot "Nat" "zero") N)], ax (nm "g") [] N),
+  -- Wrong twins.
+  ("bad-ind-non-positive", [], simple "W" type0 [("f", pi W T)]),
+  ("bad-ind-non-positive-2", [.add dNat], ind [] 1 [("Y", P "α" type0 fun _ => type0,
+    [("mk", P "α" type0 fun α => P "n" N fun _ => P "f" (pi (pi (app (c "Y") α) N) N) fun _ => app (c "Y") α)])]),
+  ("bad-ind-non-valid", [.add (ax (nm "G") [] (pi type0 type0))], simple "W" type0 [("f", app (c "G") W)]),
+  ("bad-ind-nested-non-positive", [.add dNat, .add (ind [] 1 [("J", P "α" type0 fun _ => type0,
+      [("mk", P "α" type0 fun α => P "f" (pi α N) fun _ => app (c "J") α)])])],
+    simple "W" type0 [("j", app (c "J") W)]),
+  ("bad-ind-universe", [], ind [] 0 [("W", type0, [("mk", P "α" type0 fun _ => W)])]),
+  ("bad-ind-return", [], ind [] 0 [("W", type0, [("mk", T)])]),
+  ("bad-ind-return-2", [], ind [] 0 [("V1", type0, [("mk", c "V2")]), ("V2", type0, [("mk", c "V2")])]),
+  ("bad-ind-ctor-param", [.add dNat], ind [] 1 [("Y", P "α" type0 fun _ => type0,
+    [("mk", P "n" N fun _ => app (c "Y") N)])]),
+  ("bad-ind-ctor-param-few", [.add dNat], ind [] 1 [("Y", P "α" type0 fun _ => type0, [("mk", app (c "Y") N)])]),
+  ("bad-ind-reserved", [], ind [] 0 [("_nested", type0, [])]),
+  ("bad-ind-reserved-ctor", [], .inductDecl [] 0 [itn (nm "W") type0 [(dot "_nested" "mk", W)]] false),
+  ("bad-ind-reserved-const", [], simple "W" type0 [("x", cn "_nested" "W_1")]),
+  ("bad-ind-reserved-proj", [], simple "W" type0 [("x", .proj (dot "_nested" "W_1") 0 (c "t"))]),
+  ("bad-ind-nonuniform-mutual", [], ind [] 1 [("Y", P "α" type0 fun _ => type0, []), ("Yz", P "α" type0 fun _ => type0,
+    [("mk", P "α" type0 fun α => P "y" (app (c "Y") T) fun _ => app (c "Yz") α)])]),
+  ("bad-ind-duplicate-ctor", [], ind [] 0 [("W", type0, [("a", W), ("b", W), ("a", W)])]),
+  ("bad-ind-ctor-in-both", [], .inductDecl [] 0 [itn (nm "V1") type0 [(nm "k", c "V1")], itn (nm "V2") type0 [(nm "k", c "V2")]] false),
+  ("bad-ind-ctor-is-rec", [], ind [] 0 [("W", type0, [("rec", W)])]),
+  ("bad-ind-type-twice", [], ind [] 0 [("W", type0, []), ("W", type0, [])]),
+  ("bad-ind-nonuniform", [.add dList], ind [] 1 [("Y", P "α" type0 fun _ => type0,
+    [("mk", P "α" type0 fun α => P "y" (app (c "Y") (list0 α)) fun _ => app (c "Y") α)])]),
+  ("bad-ind-few-binders", [], ind [] 2 [("Y", P "α" type0 fun _ => type0, [])]),
+  ("bad-ind-params-huge", [], .inductDecl [] (2 ^ 70) [itn (nm "W") type0 []] false),
+  ("bad-ind-mutual-params", [.add dNat], ind [] 1 [("V1", P "α" type0 fun _ => type0, []), ("V2", P "n" N fun _ => type0, [])]),
+  ("bad-ind-mutual-count", [], ind [] 1 [("V1", P "α" type0 fun _ => type0, []), ("V2", type0, [])]),
+  ("bad-ind-mutual-universe", [], ind [] 0 [("V1", type0, []), ("V2", prop, [])]),
+  ("bad-ind-empty-block", [], ind [] 0 []),
+  ("bad-ind-not-sort", [], ind [] 0 [("W", T, [])]),
+  ("bad-ind-name-taken", [], ind [] 0 [("T", type0, [])]),
+  ("bad-ind-ctor-taken", [], .inductDecl [] 0 [itn (nm "W") type0 [(nm "t", W)]] false),
+  ("bad-ind-rec-taken", [.add (ax (dot "W" "rec") [] prop)], ind [] 0 [("W", type0, [])]),
+  ("bad-ind-unknown", [], simple "W" type0 [("x", c "Zz")]),
+  ("bad-ind-header-self", [], ind [] 0 [("W", pi W type0, [])]),
+  ("bad-ind-mvar", [], simple "W" type0 [("x", .mvar ⟨nm "m"⟩)]),
+  ("bad-ind-fvar", [], simple "W" type0 [("x", .fvar ⟨nm "x1"⟩)]),
+  ("bad-ind-param-twice", [], ind ["u", "u"] 0 [("W", type0, [])]),
+  ("bad-ind-level-undeclared", [], ind [] 0 [("W", ty1 v, [])]),
+  ("bad-ind-field-not-type", [], simple "W" type0 [("x", c "t")]),
+  ("bad-ind-app-type", [.add dList], simple "W" type0 [("x", list0 (c "t"))]),
+  ("bad-ind-nested-local", [.add dProd], simple "W" type0
+    [("f", P "α" type0 fun α => ap (cu "Prod" [.zero, .zero]) [W, app (lamT type0 (c "T")) α])]),
+  -- Accepted by Lean, not yet by LeanForth (differences.txt).
+  ("gap-ind-field-proj", [.add dNat, .add dProd], simple "W" type0 [("x", .proj (nm "Prod") 0 (mkTT W N))]),
+  ("gap-ind-header-proj", [.add dNat, .add dProd], ind [] 0 [("R",
+    .proj (nm "Prod") 0 (ap (cn "Prod" "mk" [.succ .zero, .succ .zero]) [type0, type0, P "n" N fun _ => prop, N]),
+    [("mk", P "n" N fun n => app (c "R") n)])]),
+  ("unsupported-ind-unsafe", [], .inductDecl [] 0 [itn (nm "W") type0 [(dot "W" "mk", pi (pi W W) W)]] true)]
+
+-- Every part of a ConstantInfo, as text.
+def sl : Level → String
+  | .zero => "0"
+  | .succ l => "S" ++ sl l
+  | .max a b => "(max " ++ sl a ++ " " ++ sl b ++ ")"
+  | .imax a b => "(imax " ++ sl a ++ " " ++ sl b ++ ")"
+  | .param n => toString n
+  | .mvar _ => "?"
+def sbi : BinderInfo → String
+  | .default => ":" | .implicit => "{}" | .strictImplicit => "{{}}" | .instImplicit => "[]"
+def sls (ls : List Level) : String := if ls.isEmpty then "" else ".{" ++ ",".intercalate (ls.map sl) ++ "}"
+def se : Expr → String
+  | .bvar i => "#" ++ toString i
+  | .sort l => "Sort " ++ sl l
+  | .const n ls => toString n ++ sls ls
+  | .app f a => "(" ++ se f ++ " " ++ se a ++ ")"
+  | .lam n t b bi => "[fun " ++ toString n ++ sbi bi ++ se t ++ ", " ++ se b ++ "]"
+  | .forallE n t b bi => "[pi " ++ toString n ++ sbi bi ++ se t ++ ", " ++ se b ++ "]"
+  | .letE n t v b _ => "[let " ++ toString n ++ ":" ++ se t ++ ":=" ++ se v ++ ", " ++ se b ++ "]"
+  | .mdata _ e => "<" ++ se e ++ ">"
+  | .proj s i e => se e ++ "." ++ toString s ++ "." ++ toString i
+  | _ => "?"
+def sc (c : ConstantVal) : String := toString c.name ++ toString c.levelParams ++ " : " ++ se c.type
+def si : ConstantInfo → String
+  | .inductInfo v => s!"type {sc v.toConstantVal} | {v.numParams} {v.numIndices} {v.all} {v.ctors} {v.numNested} {v.isRec} {v.isUnsafe} {v.isReflexive}"
+  | .ctorInfo v => s!"ctor {sc v.toConstantVal} | {v.induct} {v.cidx} {v.numParams} {v.numFields} {v.isUnsafe}"
+  | .recInfo v => s!"rec {sc v.toConstantVal} | {v.all} {v.numParams} {v.numIndices} {v.numMotives} {v.numMinors} {v.k} {v.isUnsafe}"
+      ++ String.join (v.rules.map fun r => s!" / {r.ctor} {r.nfields} {se r.rhs}")
+  | ci => "other " ++ toString ci.name
+/-- A block's constants in k: each type, its constructors, its recursor, then rec_1 .. -/
+def blockText (k : Kernel.Environment) (ts : List InductiveType) : String :=
+  let names := ts.flatMap (fun t => t.name :: t.ctors.map (·.name) ++ [.str t.name "rec"])
+    ++ (List.range 6).map fun i => .str (ts.head!.name) s!"rec_{i + 1}"
+  String.join (names.map fun n => match k.find? n with | some ci => "; " ++ si ci | none => "")
+
 def kexc (e : Kernel.Exception) : String := exName e
 
 /-- The line of a case of cases2: its steps, then its verdict on the kernel environment. -/
@@ -284,6 +516,7 @@ def runCase (k0 : Kernel.Environment) (steps : List Step) (d : Declaration) : St
     i := i + 1
   match k.addDeclCore 0 512 d none with
   | .ok k' =>
+    if let .inductDecl _ _ ts _ := d then return "accepted" ++ blockText k' ts
     let same := match d, d.getNames with
       | .thmDecl v, [n] => match k'.find? n with
         | some (.thmInfo w) => w.type == v.type && w.value == v.value && w.levelParams == v.levelParams
@@ -299,7 +532,7 @@ def runCase (k0 : Kernel.Environment) (steps : List Step) (d : Declaration) : St
   | .error e => "refused " ++ kexc e
 
 /-- The base added (every declaration must be accepted), then the line of each case of cases
-from k on, then of each case of cases2 (on the base's kernel environment), printed. -/
+from k on, then of each case of cases2 and cases3 (on the base's kernel environment), printed. -/
 unsafe def kernelCalls (k : Nat) : String :=
   match unsafeIO (do
     enableInitializersExecution
@@ -310,7 +543,7 @@ unsafe def kernelCalls (k : Nat) : String :=
     for (name, d) in cases.toList.drop k do
       IO.println (verdict env name d)
     let k0 := env.toKernelEnv
-    for (name, steps, d) in cases2.toList do
+    for (name, steps, d) in cases2.toList ++ cases3.toList do
       IO.println (name ++ ": " ++ runCase k0 steps d)
     return "done") with
   | .ok s => s

@@ -213,6 +213,7 @@ end-structure
 \ other code.
 create rules
   lf-diag-type-expected s" type expected" lf-diag-entry,
+  lf-diag-block-not-sort s" type expected" lf-diag-entry,
   lf-diag-domain-type s" type expected" lf-diag-entry,
   lf-diag-body-type s" type expected" lf-diag-entry,
   lf-diag-function-expected s" function expected" lf-diag-entry,
@@ -250,9 +251,6 @@ create block-rules
   s" mutually inductive types must live in the same universe" lf-diag-entry,
   lf-diag-ctor-param
   s" LeanForth: a constructor does not match inductive datatypes parameters'" lf-diag-entry,
-  lf-diag-nonuniform
-  s" LeanForth: a datatype being declared must be applied to the parameters and universe levels of the mutual declaration"
-  lf-diag-entry,
   lf-diag-nested-local
   s" LeanForth: nested inductive datatypes parameters cannot contain local variables"
   lf-diag-entry,
@@ -261,17 +259,30 @@ create block-rules
 : run@ ( slot -- cinfo ) kd kd-run @ swap array-uget-borrowed ;
 : visible# ( -- n ) kd kd-visible @ array-size ;
 : own-name ( k -- name ) visible# + run@ cinfo-name ;
-\ The member the diagnostic's first number gives, its second an argument from 0.
-: noted-name ( -- name ) ks-numbers drop own-name ;
-: of-member ( c-addr u -- s ) noted-name -rot quoting ;
-: arg-of ( c-addr u -- exc )
-  s" arg #" msg-new ks-numbers nip 1+ msg-u+ s"  of '" msg+ noted-name msg-name+
-  -rot msg+ text-exc ;
+\ The member the diagnostic's first number gives (a constructor; a type stands for a
+\ nested occurrence's constructor, whose name is the kernel's own), its second an
+\ argument from 0.
+: of-member ( c-addr u -- s ) ks-numbers drop own-name -rot quoting ;
+: own-types# ( -- n ) ind-decl-types list-length ;
+: noted-arg ( -- s )
+  ks-numbers 1+ swap dup own-types# < {: k nested? :}
+  nested? if s" LeanForth: arg #" else s" arg #" then msg-new swap msg-u+ s"  of " msg+
+  nested? if s" a nested occurrence's constructor" msg+ exit then
+  s" '" msg+ k own-name msg-name+ s" '" msg+ ;
+: arg-of ( c-addr u -- exc ) noted-arg -rot msg+ text-exc ;
+: uniform-text ( -- c-addr u )
+  s" being declared: it must be applied to the parameters and universe levels of the mutual declaration" ;
+\ The kernel gives the occurrence's node, not its name: known when the block has one type.
+: nonuniform-exc ( -- exc )
+  own-types# 1 = if s" invalid occurrence of datatype '" named s"  " msg+
+  else s" LeanForth: invalid occurrence of a datatype " msg-new then
+  uniform-text msg+ text-exc ;
 : named-rule ( code -- exc | 0 ) case
     lf-diag-non-positive of
-      s" ' has a non positive occurrence of the datatypes being declared" arg-of endof
+      s"  has a non positive occurrence of the datatypes being declared" arg-of endof
     lf-diag-non-valid of
-      s" ' contains a non valid occurrence of the datatypes being declared" arg-of endof
+      s"  contains a non valid occurrence of the datatypes being declared" arg-of endof
+    lf-diag-nonuniform of nonuniform-exc endof
     lf-diag-return-type of s" invalid return type for '" of-member text-exc endof
     lf-diag-duplicate-ctor of s" duplicate constructor name '" of-member text-exc endof
     lf-diag-universe-too-big of
@@ -286,7 +297,8 @@ create block-rules
     i visible# ?do dup i run@ cinfo-name name= if unloop unloop exit then loop drop
   loop 0 ;
 : block-exc ( code -- exc | 0 )
-  dup lf-diag-already-declared = if drop shared-name dup if declared-exc then exit then
+  dup lf-diag-already-declared = over lf-diag-block-shape = or
+  if drop shared-name dup if declared-exc then exit then
   dup named-rule ?dup if nip exit then
   block-rules lf-diag-entry-in lf-diag-entry-name dup if kexc-text else 2drop 0 then ;
 

@@ -154,12 +154,12 @@ lf-bridge-private set-current
 : pi? ( e -- flag ) expr-kind k-pi = ;
 : reduced ( e -- e' )
   begin spent counted head-beta lx-keep dup get-app-fn head-step ?dup while re-head repeat ;
-\ e's Pi, or e as it stands when reduction shows none.
-: to-pi ( e -- e' ) dup reduced dup pi? if nip else drop then ;
-: open-all ( e -- e' ) begin to-pi dup pi? while open-pi repeat ;
+: open-all ( e -- e' ) begin reduced dup pi? while open-pi repeat ;
+\ e's Pi, e's own or shown by reduction.
+: pi-of ( e -- pi ) reduced dup pi? 0= if gap then ;
 \ The Pi t at the argument x; at all of an application's.
 : pi-at ( t x -- t' )
-  swap to-pi dup pi? 0= if gap then binding-body swap expr-instantiate1 lx-keep ;
+  swap pi-of binding-body swap expr-instantiate1 lx-keep ;
 : pi-under ( t app -- t' )
   dup app? 0= if drop exit then tuck app-fn recurse swap app-arg pi-at ;
 
@@ -227,10 +227,10 @@ lf-bridge-private set-current
 \ ---- Telescopes: the parameters; a type's indices and major premise; the fields.
 : params! ( -- )
   locals# ind-types hd name-type swap at
-  block-params# 0 ?do to-pi dup pi? 0= if gap then open-pi loop drop
+  block-params# 0 ?do pi-of open-pi loop drop
   since ib ib-params 2! ;
 : result! ( e -- )
-  reduced dup expr-kind k-sort <> if gap then sort-level ib ib-result ! ;
+  dup expr-kind k-sort <> if gap then sort-level ib ib-result ! ;
 : indices! ( i -- )
   {: t :} t bt bt-name @ at  locals# t bt bt-type @ open-all
   t if drop else result! then
