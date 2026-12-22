@@ -989,6 +989,29 @@ left out: 53 unsafe or partial constants, not checked: 32 partial definitions, 1
 - With `--json`, the two lines of its own (`module files:` and `left out:`) go to standard
   error. Time and memory for Init: [MODULE_FILES.md](../development/MODULE_FILES.md#constants-written-for-the-kernel).
 
+#### A library in one session (`--session`)
+
+`check --olean MODULE --lean-path DIR --session [--constants N]` checks the same constants another way: one after
+another, module by module in import order, in one session of the kernel, as `elab` checks the imported constants a
+file needs. It shows what a whole library costs in one process, and keeps nothing. With `--constants N` it stops once
+N constants are accepted (a few more when the last one needed others).
+
+```text
+$ bin/leanforth check --olean Init.Prelude --lean-path "$(lean --print-prefix)/lib/lean" --session
+ constants     steps  memory MB  ms a step: written       set     check
+      2287      1997         62                     0.8       0.2       1.9
+largest growth of memory at one constant: 13 MB, at HXor.recOn
+2287 constants of 1 modules accepted in one session, 0 refused; 1 NOT PROVED (an axiom outside the allowlist); 0 theorems in two modules (the first checked)
+```
+
+- A line comes at every 10,000 constants and at the end. A step is one constant or one inductive block; the three
+  times are processor time a step since the line before: its records written and fed to the kernel, the set of
+  constants it may see, and the kernel's check. The memory is the process's, the module files read so far included.
+- A constant that is not accepted is named (`refused: NAME: why`), and so is one that rests on it; the others go on, and
+  the exit code is `check`'s. Of two equal theorems in two modules the first is checked (without `--session`, the
+  later). Two other constants of one name end the run (status 2).
+- It goes without `--json`, `--save-snapshot`, `--jobs` and `--fuel`.
+
 ### Parallel checking (`--jobs`)
 
 `check --jobs N` checks with N workers at once (plan tasks 6.5.4 and

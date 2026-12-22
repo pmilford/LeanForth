@@ -124,17 +124,14 @@ lf-bridge-private set-current
 
 \ ---- Refusals of a name (closure.fs's; the closure names the constant).
 : malformed-parts ( s -- 0 ) s" ; rebuild the module" msg+ invalid 0 ;
-: with-module ( s number -- s' ) mp-name@ msg-name+ ;
 : parts-differ ( name number -- 0 )
   >r s" the exported and the private part of " about s"  (module " msg+
   r> with-module s" ) differ" msg+ malformed-parts ;
 : part-missing ( name number -- 0 )
   >r s" the private part of its module " msg-new r> with-module s"  lacks " msg+
   swap msg-name+ malformed-parts ;
-: two-of ( name -- s ) s" two constants named " about s" , in " msg+ ;
 : clashing ( name -- 0 )
-  dup two-of over mp-home with-module s"  and " msg+
-  swap rv rv-clashes nmap@ drop unbox with-module outcome-unsupported cl-refuse 0 ;
+  dup rv rv-clashes nmap@ drop unbox clash-text outcome-unsupported cl-refuse 0 ;
 : clash! ( name number -- ) box swap rv rv-clashes nmap!  1 rv rv-clashed +! ;
 
 \ ---- An import's constant, by its name.

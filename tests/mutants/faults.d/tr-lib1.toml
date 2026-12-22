@@ -1,0 +1,52 @@
+# Planted faults of ADR 0025's slice 1 (check --olean ... --session: a library checked in one
+# session of the kernel): what bridge/library-session.fs accepts, leaves out and ends on, the
+# reader's hooks for it (bridge/module-parts.fs) and the command's count and codes
+# (cli/library.fs). Each is caught by tests/cli/library.fs or tests/cli/test_olean.py.
+
+[[fault]]
+id = "trlib1-refused-told-accepted"
+file = "src/bridge/library-session.fs"
+old = '''  false tell  lib lib-stopped'''
+new = '''  true tell  lib lib-stopped'''
+test = "GFORTH=$GFORTH LEAN=$LEAN python3 tests/cli/test_olean.py Olean.test_session_of_made_modules"
+reason = "a constant the kernel refused is told as accepted"
+
+[[fault]]
+id = "trlib1-goes-on-after-a-throw"
+file = "src/bridge/library-session.fs"
+old = '''lib lib-stopped @ ks-broken? or 0= if cl-again then ;'''
+new = '''lib lib-stopped @ 0= if cl-again then ;'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "the run goes on in a session that a thrown check broke"
+
+[[fault]]
+id = "trlib1-clash-passed-over"
+file = "src/bridge/library-session.fs"
+old = '''  clash-text outcome-unsupported cl-refuse ;'''
+new = '''  2drop ;'''
+test = "GFORTH=$GFORTH LEAN=$LEAN python3 tests/cli/test_olean.py Olean.test_session_of_made_modules"
+reason = "of two different constants of one name the first stands for both"
+
+[[fault]]
+id = "trlib1-later-theorem-kept"
+file = "src/bridge/module-parts.fs"
+old = '''mp mp-first? @ 0= if name k m place! then'''
+new = '''name k m place!'''
+test = "GFORTH=$GFORTH LEAN=$LEAN python3 tests/cli/test_olean.py Olean.test_session_of_made_modules"
+reason = "a theorem met again takes the place of the one checked: two slots of one name"
+
+[[fault]]
+id = "trlib1-unproved-not-counted"
+file = "src/cli/library.fs"
+old = '''  lf-env-axioms ok? if outcome-ok swap cli-tally-proved else drop then ;'''
+new = '''  lf-env-axioms 2drop ;'''
+test = "GFORTH=$GFORTH LEAN=$LEAN python3 tests/cli/test_olean.py Olean.test_session"
+reason = "constants that rest on an axiom outside the allowlist are not counted"
+
+[[fault]]
+id = "trlib1-refusal-exits-0"
+file = "src/cli/library.fs"
+old = '''  1 ls ls-refused +!  cl-outcome outcome>code cli-code!'''
+new = '''  1 ls ls-refused +!'''
+test = "GFORTH=$GFORTH LEAN=$LEAN python3 tests/cli/test_olean.py Olean.test_session_of_made_modules"
+reason = "a refused constant leaves the exit code 0"

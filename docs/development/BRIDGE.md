@@ -250,7 +250,8 @@ a theorem of equal type and universe parameters. One that the file does not see 
 parts, then in those of the modules Lean left out. Two constants of one name are one only as equal theorems
 (`subsumesInfo`); any other two are refused where they are used, both modules named.
 
-`module-parts.fs` reads the parts and holds the index; the writer of `check --olean` uses it too. The session takes
+`module-parts.fs` reads the parts and holds the index; the writer of `check --olean` uses it too. So does
+`library-session.fs` (`check --olean ... --session`, ADR 0025 slice 1), which checks a whole library with this session, each module as soon as it is read. The session takes
 pass 2's lookup, its rule of visible slots and its test of the names a declaration uses by `ks-over!`.
 
 ### Times and the comparison

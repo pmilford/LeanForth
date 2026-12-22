@@ -29,6 +29,11 @@
 \   mp-rest ( -- )  mp-read of every module that a module known so far imports; the
 \       second time nothing;
 \   mp-index ( -- )  the constants of the modules not indexed yet put in the index;
+\   mp-each-read! ( xt -- )  xt ( -- ) after each module that mp-read reads, its data the
+\       newest known: for a caller that uses a module before the next is read (it may
+\       refuse, which ends the reading);
+\   mp-first-kept ( -- )  of two equal theorems mp-find keeps the one met first: for a
+\       caller that has used it before the second is read;
 \   mp-find ( name -- cinfo true | false )  the constant of a name, borrowed; of two
 \       equal theorems (same-theorem?) in two modules the later, as Lean keeps it;
 \   mp-find-in ( name number -- cinfo true | false )  the one that module holds;
@@ -80,6 +85,8 @@ begin-structure /mp
   /memo +field mp-places    \ constant name -> its place, boxed
   field: mp-indexed         \ the modules indexed
   field: mp-again           \ the theorems met in two modules
+  field: mp-after           \ xt after each module read, or 0
+  field: mp-first?          \ true: the first of two equal theorems keeps its place
 end-structure
 /mp context-record: mp
 : region-free ( region -- ) dup inc compacted-region-free dec ;
@@ -94,6 +101,8 @@ lf-bridge set-current
   mp-free mp mp-clash ! mp mp-met ! mp mp-path !
   mk-empty-array mp mp-files !
   mk-empty-array mp mp-datas !  mk-empty-array mp mp-mods ! ;
+: mp-each-read! ( xt -- ) mp mp-after ! ;
+: mp-first-kept ( -- ) true mp mp-first? ! ;
 : mp-modules ( -- n ) mp mp-datas @ ?dup if array-size else 0 then ;
 : mp-twins ( -- n ) mp mp-again @ ;
 : mp-name@ ( number -- mod ) mp mp-mods @ swap array-uget-borrowed ;
@@ -182,7 +191,9 @@ lf-bridge-private set-current
 : imports-read ( mod md -- )
   md-imports dup array-shaped? if nip ['] import ok-each
   else drop s" malformed imports of " of-module then ;
-: imported ( mod md -- ) 2dup imports-read cl-ok? if datum+ else 2drop then ;
+: after-read ( -- ) mp mp-after @ ?dup if execute then ;
+: imported ( mod md -- )
+  2dup imports-read cl-ok? if datum+ after-read else 2drop then ;
 \ A module met again: a cycle while its imports are read (state 1), else known.
 : met-again ( mod state -- )
   1 = if s" import cycle through " of-module else drop then ;
@@ -219,6 +230,13 @@ lf-bridge set-current
 : search-in ( name number -- cinfo true | false )
   md@ dup md-shaped? if md-constants ['] named-one array-first else drop 0 then
   nip dup if true then ;
+lf-bridge-private set-current
+\ Texts of a refusal: a module's name; two constants of one name, in the module of the
+\ one mp-find finds and in that number.
+: with-module ( s number -- s' ) mp-name@ msg-name+ ;
+: two-of ( name -- s ) s" two constants named " about s" , in " msg+ ;
+: clash-text ( name number -- s )
+  >r dup two-of swap mp-home with-module s"  and " msg+ r> with-module ;
 lf-bridge set-current
 : mp-find-in ( name number -- cinfo true | false )
   over mp-home over = if drop mp-find else search-in then ;
@@ -314,7 +332,7 @@ lf-bridge-private set-current
   2dup named? if 2drop true else nip malformed-in false then ;
 : place! ( name k number -- ) place-of swap mp mp-places nmap! ;
 : again ( cinfo name k number prev -- ) {: c name k m prev :}
-  c prev same-theorem? if 1 mp mp-again +! name k m place!
+  c prev same-theorem? if 1 mp mp-again +! mp mp-first? @ 0= if name k m place! then
   else name m mp mp-clash @ execute then ;
 : index-new ( cinfo name k number -- )
   2over mp mp-met @ execute place! drop ;

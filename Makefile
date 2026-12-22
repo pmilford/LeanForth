@@ -1262,6 +1262,9 @@ test-module-export:
 # The command's words in one process (src/cli/olean.fs, tests/cli/olean.fs): no Lean.
 test-cli-olean:
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/olean.fs
+# check --olean ... --session's (src/cli/library.fs, src/bridge/library-session.fs).
+test-cli-library:
+	LF_LEAN_LIB="$$($(LEAN_BINARY) --print-prefix)/lib/lean" $(RUN) $(GFORTH) -d 16M -r 16M -l 8M tests/cli/library.fs
 test-olean:
 	GFORTH=$(GFORTH) LEAN=$(LEAN_BINARY) $(RUN) python3 tests/cli/test_olean.py
 # bin/leanforth elab (src/cli/elab.fs, docs/user/ELAB.md): its words over a double of Lean's
@@ -1278,8 +1281,8 @@ test-elab-modules:
 .PHONY: test-cli-elab test-elab test-elab-modules
 test: test-cli-elab
 test-differential: test-elab test-elab-modules
-.PHONY: test-module-export test-cli-olean test-olean
-test: test-module-export test-cli-olean test-olean
+.PHONY: test-module-export test-cli-olean test-cli-library test-olean
+test: test-module-export test-cli-olean test-cli-library test-olean
 test: test-bridge test-bridge-e2e
 
 # SHA-256 (src/lib/sha256.fs, a standalone library; docs/development/FORTH_LIBRARY.md):

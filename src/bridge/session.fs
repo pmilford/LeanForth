@@ -33,6 +33,8 @@
 \       as library slots, one step a constant or inductive block (bridge/closure.fs's
 \       cl-deps, whose cl-outcome, cl-culprit and cl-reason then say what refused; the
 \       caller goes on with cl-again, which remembers it: no constant is checked twice)
+\   ks-dump ( name -- )  the constant itself and what it needs, checked so
+\       (bridge/library-session.fs's whole library)
 \   ks-run ( cinfos fuel -- outcome )  one declaration written as one step and checked
 \       with fuel: a Lean Array (borrowed until ks-insert) of its one ConstantInfo, or of
 \       an inductive block's, the types, the constructors, then the recursors. Ok only
@@ -60,6 +62,7 @@
 \       slot or one neither accepted nor relaxed;
 \       ks-library? ( d -- flag ) a base or library slot
 \   ks-deps ( i*x d xt -- j*x )  xt ( i*x d2 -- j*x ) on each slot d2 that slot d uses
+\   ks-steps# ( -- n )  the steps tried since the session was opened
 \   ks-each ( xt -- )  xt ( d cinfo -- ) on each user slot, in the order added
 \   ks-close ( -- )  the session closed, everything it holds let go
 \   ks-over! ( find visible mine -- )  the sessions opened from now on take an import's
@@ -103,6 +106,7 @@ begin-structure /ks
   field: ks-xt  field: ks-n  cl-args-most cells +field ks-args   \ the unit being written
   field: ks-cinfos          \ the ConstantInfos of the declaration being added (borrowed)
   field: ks-last            \ the last step's first slot, or -1
+  field: ks-steps           \ the steps tried
   field: ks-mutual          \ true: they are a mutual declaration's
   field: ks-relaxed         \ true: the last run passed the relaxed check
   field: ks-no-quot         \ 0, or the outcome the Environment's own base had
@@ -125,6 +129,7 @@ lf-bridge set-current
 : ks-inserted? ( cinfo -- flag ) 0 ks ks-set memo-at 0<> ;
 : ks-finds? ( kenv cinfo -- flag )
   tuck info-name swap counted swap counted environment-find option-held = ;
+: ks-steps# ( -- n ) ks ks-steps @ ;
 : ks-broken? ( -- flag ) kss-open? kss-ready? 0= and ;
 
 \ ---- A step: the set picked, admitted and kept as the last of its kind, the step added.
@@ -143,8 +148,10 @@ lf-bridge-private set-current
   dup ok? if last @ kss-set-free over last ! then ;
 \ The step whose lines xt ( -- outcome ) writes, checked over the slots pick is true of;
 \ last: the cell of the last such set.
+: (stepped) ( xt pick last -- first n outcome )
+  ['] picked-set step-set step-in ok-then? if kss-add else nip -1 0 rot then ;
 : stepped ( xt pick last -- first n outcome )
-  picked-set ok-then? if kss-add else nip -1 0 rot then ;
+  1 ks ks-steps +!  ['] (stepped) step-write step-in ;
 : step-line ( c-addr u -- outcome ) kss-session-stage stage-line ;
 : step-start ( -- )
   true kss-session-stage stage-any-version! ['] step-line bx-start ;
@@ -198,7 +205,7 @@ lf-bridge-private set-current
   dup kenv-has if swap sound else drop false then ;
 \ The recursors of an inductive block (IndPredBelow.lean:227): T.rec for each of its
 \ types, First.rec_1 to rec_n for its n nested ones.
-: rec+ ( list name -- list' ) s" rec" name-dot swap list-cons ;
+: block-rec+ ( list name -- list' ) s" rec" name-dot swap list-cons ;
 : nested-recs+ ( list first n -- list' )
   0 ?do tuck s" rec_" msg-new i 1+ msg-u+ name-child swap list-cons swap
   loop drop ;
@@ -207,7 +214,7 @@ lf-bridge-private set-current
 : block-recs ( name -- list | 0 )
   kenv-find 0= if 0 exit then dup cinfo-kind info-induct <> if drop 0 exit then
   cinfo-val dup ind-all listed ?dup 0= if drop 0 exit then
-  0 box swap ['] rec+ list-each swap nested nested-recs+ ;
+  0 box swap ['] block-rec+ list-each swap nested nested-recs+ ;
 
 \ ---- The base, and the session over it.
 : base-line ( c-addr u -- outcome ) ks ks-base stage-line ;
@@ -238,9 +245,10 @@ texts-end constant own-base
 : base-accepted ( -- outcome )
   lf-env-view ok? slots-accepted? and lf-env-clear
   if outcome-ok else outcome-rejected then ;
+: session-check ( -- ) ['] lf-check-declaration step-check step-in ;
 : base-checked ( -- outcome )
   library-fuel 64 lf-check-input nip  dup ok? if drop base-accepted then
-  dup ok? if drop ['] lf-check-declaration kss-ready then ;
+  dup ok? if drop ['] session-check kss-ready then ;
 : opened-once ( -- outcome )
   ['] kenv-find ['] block-recs ['] cl-at-once cl-start
   ks-over 2 cells + @ ?dup if cl-mine! then
@@ -279,6 +287,7 @@ lf-bridge set-current
   kss-open? if ks ks-kenv ! ks-broken? 0= flag>outcome exit then
   ['] opened during-imported dup ok? 0= if ks-close exit then cl-again ;
 : ks-need ( e -- ) ['] cl-deps during-imported ;
+: ks-dump ( name -- ) ['] cl-dump during-imported ;
 
 \ ---- A user's declaration.
 lf-bridge-private set-current

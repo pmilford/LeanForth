@@ -11,10 +11,16 @@
 \   during-own ( i*x xt -- j*x )  and in part-own
 \   times-second ( -- )  the second check begins (bridge/recheck.fs's)
 \   times-part ( part -- cpu wall )  microseconds so far; times? ( -- flag )
+\ A second stopwatch divides the steps of the kernel's session (bridge/session.fs), for
+\ bridge/library-session.fs's caller:
+\   steps-on ( -- )  its clock started, in step-rest; without it step-in only runs its xt
+\   step-in ( i*x xt part -- j*x )  xt run in a part: step-write (a step's records written
+\       and fed), step-set (its visible set), step-check (the kernel's check)
+\   step-time ( part -- cpu )  microseconds of processor time so far
 \ A part's time leaves out what runs in another part inside it: Lean's code calls the
 \ kernel, whose check of a declaration first asks for the imported constants.
 \
-\ State: one context record, tm. Example:
+\ State: two context records, tm and ts. Example:
 \   times-on  ' seeds-loaded part-seeds during  part-seeds times-part
 
 base @ decimal
@@ -44,5 +50,17 @@ lf-bridge set-current
 : during-own ( i*x xt -- j*x ) part-own during-check ;
 : times-second ( -- ) 2 tm tm-check ! ;
 : times-part ( part -- cpu wall ) tm tm-watch dup sw-lap sw-time ;
+0 constant step-rest   1 constant step-write   2 constant step-set   3 constant step-check
+lf-bridge-private set-current
+begin-structure /ts
+  field: ts-on              \ true: the clock is read
+  4 /stopwatch +field ts-watch
+end-structure
+/ts context-record: ts
+lf-bridge set-current
+: steps-on ( -- ) ts /ts erase  true ts ts-on !  step-rest ts ts-watch sw-start ;
+: step-in ( i*x xt part -- j*x )
+  ts ts-on @ if ts ts-watch sw-in else drop execute then ;
+: step-time ( part -- cpu ) ts ts-watch dup sw-lap sw-time drop ;
 bridge-close
 base !

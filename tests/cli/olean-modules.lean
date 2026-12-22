@@ -3,6 +3,9 @@
 with Lean's saveModuleData as DIR/NAME.olean.
 - Large: `deep : Nat`, Nat.succ applied 20,000 times, and `long : String`, a literal of
   70,000 characters.
+- Two and Both, for --session: Two has a theorem `twice`, a definition `n` := 2; Both
+  imports it and has `twice` too, a theorem `bad` whose proof is of another type, `overBad`
+  that uses it, and `last`, which is right. Clash has another `n`.
 - UsesUnsafe: an unsafe axiom, and a theorem marked safe whose proof is that axiom. -/
 import Lean
 open Lean
@@ -19,13 +22,22 @@ def usesUnsafe : Array ConstantInfo :=
   #[.axiomInfo { name := `trick, levelParams := [], type := t, isUnsafe := true },
     .thmInfo { name := `user, levelParams := [], type := t, value := mkConst `trick }]
 
-def save (dir : System.FilePath) (name : Name) (constants : Array ConstantInfo) : IO Unit :=
+def thm (name type value : Name) : ConstantInfo :=
+  .thmInfo { name, levelParams := [], type := mkConst type, value := mkConst value }
+
+def save (dir : System.FilePath) (name : Name) (constants : Array ConstantInfo)
+    (imports : Array Import := #[]) : IO Unit :=
   saveModuleData (dir / s!"{name}.olean") name
-    { isModule := false, imports := #[{ module := `Init.Prelude }],
+    { isModule := false, imports := #[{ module := `Init.Prelude }] ++ imports,
       constNames := constants.map (·.name), constants, extraConstNames := #[], entries := #[] }
 
 def main (args : List String) : IO Unit := do
   let [dir] := args | throw (IO.userError "usage: DIR")
   save dir `Large #[defn `deep ``Nat (deep 20000),
     defn `long ``String (mkStrLit ("".pushn 'a' 70000))]
+  let n (k : Nat) := defn `n ``Nat (mkRawNatLit k)
+  save dir `Two #[thm `twice ``True ``True.intro, n 2]
+  save dir `Both #[thm `twice ``True ``True.intro, thm `bad ``False ``True.intro,
+    thm `overBad ``False `bad, thm `last ``True `twice] #[{ module := `Two }]
+  save dir `Clash #[n 1] #[{ module := `Two }]
   save dir `UsesUnsafe usesUnsafe

@@ -112,6 +112,7 @@ bridge-open forth-wordlist set-current
   ck-produce ok? 0= if ['] olean-why olean-err olean-refused exit then
   olean-read. olean-identity ?dup if olean-checked else ck-unopened olean-refused then ;
 : olean-run ( -- ) ['] olean-produce olean-run-on ;
-:noname ( -- code ) cli-no-manifest ['] olean-run cli-fed-run ; is cli-olean-run
+: olean-command ( -- code ) cli-no-manifest ['] olean-run cli-fed-run ;
+' olean-command is cli-olean-run
 bridge-close
 base !
