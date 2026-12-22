@@ -4,8 +4,8 @@
 [[fault]]
 id = "join-changed-unasked"
 file = "src/bridge/settled.fs"
-old = '''dup asked? if own-asked exit then'''
-new = '''dup asked? if drop exit then'''
+old = '''dup asked? if own-state exit then'''
+new = '''dup asked? if drop state-same exit then'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "trust: a theorem checked over a constant that the finished file has another of is accepted"
 
@@ -292,8 +292,8 @@ reason = "a task mapped from a finished one does not count as woken"
 [[fault]]
 id = "join-hidden-import-unasked"
 file = "src/bridge/settled.fs"
-old = '''dup shadowed? if dup st st-changed found! else drop then'''
-new = '''drop'''
+old = '''shadowed? if state-changed else state-same then ;'''
+new = '''drop state-same ;'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "trust (re-check N1): a theorem over an import's hidden constant whose name the finished file gives to another is accepted"
 

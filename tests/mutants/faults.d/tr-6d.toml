@@ -310,7 +310,7 @@ reason = "a module name with a number part read as a file"
 [[fault]]
 id = "tr6d-private-part-unread"
 file = "src/bridge/module-parts.fs"
-old = '''  dup if dup module? if drop mod s private-part then then  mp mp-deps held-go ;'''
+old = '''  dup if dup module? if mod s private-part with-main then then  mp mp-deps held-go ;'''
 new = '''  mp mp-deps held-go ;'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
 reason = "a module's main part used, not its private part's data as Lean's import uses"

@@ -28,9 +28,13 @@
 \   settle ( kenv imports? -- )  asks every slot of the open session about the final
 \       Kernel.Environment kenv (borrowed); imports? true: the imports' slots
 \       too (false after recheck.fs, whose state it then reads)
+\   settle-by ( xt -- )  the same, xt ( d -- state ) saying of each slot with a constant how
+\       that one stands in the finished file: state-same, state-changed or state-dropped
 \   changed-under ( d -- d2 | -1 )  a slot whose constant changed, that d rests on or is
 \   dropped-under ( d -- d2 | -1 )  the same for one that nothing has the name of
 \   slot-lean-name ( d -- name )  a slot's name, a new Lean Name
+\   own-constants-each ( xt kenv -- )  xt ( cinfo -- ) on each constant of a Kernel.Environment
+\       that is not an import's; own-constants? ( kenv -- flag ) false: it cannot tell them
 \   settled-free ( -- )
 \
 \ Example (cli/elab.fs):  final-kenv true settle   d changed-under 0< if ... then
@@ -45,14 +49,34 @@ require ./recheck.fs
 
 bridge-open
 lf-bridge-private set-current
+lf-bridge set-current
+0 constant state-same   1 constant state-changed   2 constant state-dropped
+lf-bridge-private set-current
 begin-structure /st
   field: st-kenv            \ the final Kernel.Environment (borrowed), while settle runs
   field: st-imports         \ true: the imports' slots are asked too
+  field: st-xt              \ settle-by's xt
   /slab +field st-changed   \ by a step's first slot: 1 + the slot found changed, or 0
   /slab +field st-dropped   \ the same for one dropped
 end-structure
 /st context-record: st
+
+\ ---- The file's own constants. Lean's are an SMap: map1 of the imports, map2 (a
+\ PersistentHashMap, whose one field is its root) of the file; still in stage 1, all of
+\ them are in map1, which nothing here can tell apart.
+\ A node: an array of entries (tag 0), each a key and value (tag 0), a node (tag 1) or
+\ empty (a scalar), or the keys and the values of one hash (tag 1).
+defer node-each ( xt node -- xt )   \ xt ( cinfo -- )
+: entry-each ( xt entry -- xt )
+  dup scalar? if drop exit then
+  dup obj-tag if 0 ctor-get node-each else 1 ctor-get over execute then ;
+:noname ( xt node -- xt )
+  dup obj-tag if 1 ctor-get [: ( xt cinfo -- xt ) over execute ;]
+  else 0 ctor-get ['] entry-each then array-each ;
+is node-each
 lf-bridge set-current
+: own-constants? ( kenv -- flag ) 0 ctor-get 2 cells ctor-get-uint8 0= ;
+: own-constants-each ( xt kenv -- ) 0 ctor-get 1 ctor-get node-each drop ;
 : settled-free ( -- ) st st-changed slab-free  st st-dropped slab-free  st /st erase ;
 ' settled-free context-teardown
 
@@ -82,9 +106,9 @@ lf-bridge-private set-current
 : found! ( d2 d slab -- ) step-cell swap 1+ swap cell-first! ;
 : passed-on ( d d2 slab -- ) {: d d2 slab :}
   d2 slab found-under dup 0< if drop else d slab found! then ;
-: own-asked ( d -- )
-  dup dup slot-lean-name in-final ?dup 0= if st st-dropped found! exit then
-  over swap same-in? if 2drop else st st-changed found! then ;
+: own-state ( d -- state )
+  dup slot-lean-name in-final ?dup 0= if drop state-dropped exit then
+  same-in? if state-same else state-changed then ;
 : asked? ( d -- flag ) ks-library? 0= st st-imports @ or ;
 \ In a `module` file: an import the file cannot see, whose name it gives to another.
 : other-there? ( name final -- flag )
@@ -92,8 +116,12 @@ lf-bridge-private set-current
 : file's-own ( name -- cinfo | 0 ) dup home 0< if counted in-final else drop 0 then ;
 : shadowed? ( d -- flag )
   slot-lean-name {: n :}  n file's-own dup if n swap other-there? then  n dec ;
-: slot-asked ( d -- ) dup asked? if own-asked exit then
-  dup shadowed? if dup st st-changed found! else drop then ;
+: slot-state ( d -- state )
+  dup asked? if own-state exit then
+  shadowed? if state-changed else state-same then ;
+: settled! ( d state -- ) case
+    state-changed of dup st st-changed found! endof
+    state-dropped of dup st st-dropped found! endof nip endcase ;
 : accepted-slot? ( d -- flag ) dup ks-library? swap ks-owner 0<> or ;
 
 \ ---- What it rests on: a slot uses only slots of earlier steps and of its own.
@@ -101,13 +129,14 @@ lf-bridge-private set-current
   2dup st st-changed passed-on  2dup st st-dropped passed-on  drop ;
 : settle-one ( d -- )
   dup accepted-slot? 0= if drop exit then
-  dup slot-asked  dup ['] from-use ks-deps drop ;
+  dup dup st st-xt @ execute settled!  dup ['] from-use ks-deps drop ;
 : st-slab ( slab -- ) lf-input-count swap cells-zeroed ;
 lf-bridge set-current
-: settle ( kenv imports? -- )
-  settled-free st st-imports ! st st-kenv !
-  st st-changed st-slab  st st-dropped st-slab
+: settle-by ( xt -- )
+  st st-xt !  st st-changed st-slab  st st-dropped st-slab
   lf-input-count 0 ?do i settle-one loop ;
+: settle ( kenv imports? -- )
+  settled-free st st-imports ! st st-kenv !  ['] slot-state settle-by ;
 : changed-under ( d -- d2 | -1 ) st st-changed found-under ;
 : dropped-under ( d -- d2 | -1 ) st st-dropped found-under ;
 bridge-close

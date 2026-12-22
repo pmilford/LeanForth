@@ -25,6 +25,8 @@
 \   staged-lines ( -- n )  the declarations given by a line of their own
 \   staged-uses ( i*x xt -- i*x )  xt ( i*x name -- i*x ) on the name (borrowed) of each
 \       constant that an expression held names, once
+\   staged-nat? ( -- flag ), staged-text? ( -- flag )  one of them has a number, a text
+\   staged-same-name? ( d1 d2 -- flag )
 \   staged-sorry? ( d -- flag )  its type is `sorryAx P true`, for some P
 \   staged-how ( d1 d2 -- how )  how two constants of one name compare
 \   staged-theorem? ( d1 d2 -- flag )  module-parts.fs's same-theorem? of the two
@@ -93,13 +95,13 @@ lf-bridge set-current
 : staged-kind ( d -- kind )
   held-stage staged-kind@ dup stage-quot > if 1- then stage-axiom - ;
 lf-bridge-private set-current
-: last-part ( prefix id tier -- name )
+: text-part ( prefix id tier -- name )
   2dup name-tag@ tag-name-num = if name-number@ cell-to-nat name-mk-num
   else name-text@ mk-string name-mk-str then ;
 lf-bridge set-current
 : tier-name ( id tier -- name ) recursive
   over 0= if 2drop 0 box exit then
-  2dup name-prefix@ over tier-name -rot last-part ;
+  2dup name-prefix@ over tier-name -rot text-part ;
 : staged-name ( d -- name ) held-stage staged-name@ held-tier tier-name ;
 : staged-safe? ( d -- flag )
   dup held-stage staged-unsafe? 0= swap held-stage staged-safety@ 0= and ;
@@ -127,6 +129,14 @@ lf-bridge set-current
   sd sd-seen memo-empty {: xt :}
   exprs# 0 ?do i use-of ?dup if {: name :} name xt execute name dec then
   i after +loop ;
+lf-bridge-private set-current
+: has-tag? ( tag -- flag )
+  {: t :} exprs# 0 ?do i tag@ t = if true unloop exit then i after +loop false ;
+lf-bridge set-current
+: staged-nat? ( -- flag ) tag-nat has-tag? ;
+: staged-text? ( -- flag ) tag-str has-tag? ;
+: staged-same-name? ( d1 d2 -- flag )
+  [: held-stage staged-name@ ;] 2each = ;
 lf-bridge-private set-current
 : const-text? ( e c-addr u -- flag )
   2>r dup tag@ tag-const <> if drop 2r> 2drop false exit then

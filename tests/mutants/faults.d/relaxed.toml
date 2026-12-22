@@ -692,7 +692,7 @@ reason = "an unsafe constant that a declaration names in its type alone called a
 [[fault]]
 id = "relaxed-bridge-lines-unread"
 file = "src/bridge/session.fs"
-old = '''own-slots? bx-records lines# = and ;'''
+old = '''own-slots? records lines# = and ;'''
 new = '''own-slots? ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "more or fewer lines than the declaration's taken as its verdict"

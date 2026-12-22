@@ -40,7 +40,7 @@ reason = "a constant no kernel accepted leaves status 0"
 [[fault]]
 id = "tr6a2-stage1-read"
 file = "src/cli/elab.fs"
-old = '''  constants 2 cells ctor-get-uint8 if unreadable then
+old = '''  el el-env @ own-constants? 0= if unreadable then
 '''
 new = ''''''
 test = "$GFORTH tests/cli/elab.fs"

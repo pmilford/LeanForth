@@ -98,3 +98,107 @@ old = ''': not-asked ( cinfo -- ) cl-written? 0= if 1 skipped+ then ;'''
 new = ''': not-asked ( cinfo -- ) drop 1 skipped+ ;'''
 test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
 reason = "after an early end a constant the kernel accepted counts as not checked too (re-check N2)"
+
+[[fault]]
+id = "trlib2-units-object-unsearched"
+file = "src/bridge/units-check.fs"
+old = '''  x n m object-of dup if m swap import-row'''
+new = '''  x dup if m swap import-row'''
+test = "$GFORTH -r 16M tests/bridge/units.fs"
+reason = "trust (ADR 0025 D3): the address that the file's process says is taken without a search of the module"
+
+[[fault]]
+id = "trlib2-units-module-unasked"
+file = "src/bridge/units-check.fs"
+old = '''  m 0< if meant-changed box exit then'''
+new = '''  m 0 max to m'''
+test = "$GFORTH -r 16M tests/bridge/units.fs"
+reason = "trust (ADR 0025 D3): an object of a module that the header does not import is taken from another"
+
+[[fault]]
+id = "trlib2-units-unsaid-name-passed"
+file = "src/bridge/units-check.fs"
+old = '''  meant-smuggled box = if smuggled else other-meant then true ;'''
+new = '''  2drop false ;'''
+test = "$GFORTH -r 16M tests/bridge/units.fs"
+reason = "trust (ADR 0025 D3): a name whose meaning the file's process did not say is taken for an import's"
+
+[[fault]]
+id = "trlib2-units-two-of-a-name"
+file = "src/bridge/units-check.fs"
+old = '''uc uc-final number-put! else nip two-final then'''
+new = '''uc uc-final number-put! else 2drop then'''
+test = "$GFORTH -r 16M tests/bridge/units.fs"
+reason = "trust: the finished file has two constants of one name, and both are accepted"
+
+[[fault]]
+id = "trlib2-units-claim-unasked"
+file = "src/bridge/units-check.fs"
+old = '''  handed# 0 ?do i claim-asked loop ;'''
+new = '''  ;'''
+test = "$GFORTH -r 16M tests/bridge/units.fs"
+reason = "trust: what a declaration that the file went back over rests on counts as the finished file's"
+
+[[fault]]
+id = "trlib2-units-twin-unasked"
+file = "src/bridge/units-check.fs"
+old = '''if twin-stands else twin-other then else 2drop twin-other then ;'''
+new = '''if twin-stands else 0 then else 2drop 0 then ;'''
+test = "$GFORTH -r 16M tests/bridge/units.fs"
+reason = "trust: a file's constant with the name of a hidden import is accepted beside it"
+
+[[fault]]
+id = "trlib2-units-equal-by-name"
+file = "src/bridge/units-check.fs"
+old = '''    d i staged-how cmp-proof < unloop exit then then loop false ;'''
+new = '''    unloop true exit then then loop false ;'''
+test = "$GFORTH -r 16M tests/bridge/units.fs"
+reason = "trust: two declarations of one name count as equal, whatever they say"
+
+[[fault]]
+id = "trlib2-units-literal-unsaid"
+file = "src/bridge/units-check.fs"
+old = '''  dotted dup row if array-push else dec then ;'''
+new = '''  dotted dec ;'''
+test = "$GFORTH -r 16M tests/bridge/units.fs"
+reason = "the Nat that a number in a declaration needs is not among what it uses"
+
+[[fault]]
+id = "trlib2-units-status-of-a-refusal"
+file = "src/bridge/units.fs"
+old = '''number dup 1 exit-fault 1+ within 0= ?bad ;'''
+new = '''number ;'''
+test = "$GFORTH -r 16M tests/bridge/units.fs"
+reason = "trust: a refusal with status 0 or 256 is read, and the file's status says that all is well"
+
+[[fault]]
+id = "trlib2-units-last-line-cut"
+file = "src/bridge/units.fs"
+old = '''dup if + 1- c@ 10 = else nip then ;'''
+new = '''2drop true ;'''
+test = "$GFORTH -r 16M tests/bridge/units.fs"
+reason = "a text cut in its last line is read as whole"
+
+[[fault]]
+id = "trlib2-units-after-the-end"
+file = "src/bridge/units.fs"
+old = '''  un un-whole @ ?bad  2dup'''
+new = '''  2dup'''
+test = "$GFORTH -r 16M tests/bridge/units.fs"
+reason = "lines after the last one are read"
+
+[[fault]]
+id = "trlib2-units-use-of-a-later-one"
+file = "src/bridge/units.fs"
+old = '''    number dup handed# 1- u< 0= ?bad box'''
+new = '''    number box'''
+test = "$GFORTH -r 16M tests/bridge/units.fs"
+reason = "a declaration that uses itself or a later one is read"
+
+[[fault]]
+id = "trlib2-units-uses-unread"
+file = "src/bridge/units.fs"
+old = '''uses-read h handed-uses ! ;'''
+new = '''2drop 0 box h handed-uses ! ;'''
+test = "$GFORTH -r 16M tests/bridge/units.fs"
+reason = "what the file's own declarations a unit uses is lost"

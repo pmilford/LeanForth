@@ -9,21 +9,33 @@ include ../support/heap-watch.fs
 include support.fs
 require ../../src/bridge/recheck.fs
 require ../../src/bridge/settled.fs
+require ../../src/bridge/units-check.fs
 
 lf-bridge-private order+
 wordlist dup order+ set-current   \ the test's own names first
 include module-double.fs
+include final-double.fs
 include base-double.fs
 
 \ ---- A file over the world of module-double.fs.
 variable final
 : world{ ( -- ) recheck-free ks-close refusals-free world{ true exported-pass ;
-: kenv' ( -- kenv )
-  0 box env @ 0 box 0 box 0 box header' 2 6 0 alloc-ctor
-  5 field! 4 field! 3 field! 2 field! 1 field! 0 field! ;
+: imports'? ( cinfo -- flag ) cinfo-nm field-of scalar? 0= ;
+: own-of ( list -- list' )
+  0 box swap [: ( own cinfo -- own' )
+    dup imports'? if drop else dup inc swap list-cons then ;] list-each ;
+: kenv' ( -- kenv ) env @ own-of env @ 0 environment ;
 : adds ( decl -- )
   env @ ref swap add dup obj-tag if took env ! else drop then ;
-: ends ( -- outcome ) kenv' final ! final @ dup recheck ;
+[defined] by-hand-over [if]   \ units.fs: the same tests, by the other way
+  include handed-way.fs
+[else]
+  : second-check ( env kenv -- outcome ) recheck ;
+  : hidden# ( n -- n' ) drop recheck-hidden# ;   \ n: what it must be
+  : settled ( -- ) final @ false settle ;
+  false constant equal-put-differs?
+[then]
+: ends ( -- outcome ) kenv' final ! final @ dup second-check ;
 
 \ ---- What it says of a name: 0 accepted, the code of its refusal, -1 nothing (lf-env-view:
 \ the kernel's reports read the slots of the last snapshot).
@@ -57,7 +69,7 @@ ax-A ci constant a-info
 \ Accepted over the hidden proof: the axioms are the real ones, A and hidA, not hidT.
 real-hidT as-hidT s" t" by-hidT adds
 T{ s" t" verdict s" t" axioms# -> 0 2 }T                      \ pass 1: over hidT, an axiom
-T{ ends recheck-why s" t" verdict s" t" axioms# recheck-hidden# -> outcome-ok 0 0 2 1 }T
+T{ ends recheck-why s" t" verdict s" t" axioms# 1 hidden# -> outcome-ok 0 0 2 1 }T
 T{ s" hidT" nm slot-of s" fine" verdict -> -1 -1 }T
 T{ recheck-free recheck-hidden# recheck-why -> 0 0 }T
 \ An example, which the final environment lacks, and what it rests on; a declaration that
@@ -95,7 +107,7 @@ exposed with-d
 T{ ends s" e" verdict s" e" s" part of 'd' (module P) differ" why? -> outcome-ok 4 true }T
 \ A part that was imported whole (`import all`) is its own private part.
 world{ P a-info ref real-hidT hidA 3 md-part dup inc dup module+  s" t" by-hidT adds
-T{ ends s" t" verdict recheck-hidden# -> outcome-ok 0 0 }T
+T{ ends s" t" verdict 0 hidden# -> outcome-ok 0 0 }T
 
 \ A body the file sees that uses a constant it does not see: an axiom in pass 1, the real one
 \ in pass 2. adds-seeing gives the add the Environment with its header, as Lean does; without
@@ -106,7 +118,7 @@ T{ ends s" t" verdict recheck-hidden# -> outcome-ok 0 0 }T
   world{ P a-info ref e 2 md-part a-info ref e ref h hidA 4 md-part module+ ;
 : by-e1 ( -- decl ) s" t" A s" e1" cst thm ;
 with-e1 by-e1 adds-seeing
-T{ s" t" verdict s" t" axioms# ends s" t" verdict s" t" axioms# recheck-hidden#
+T{ s" t" verdict s" t" axioms# ends s" t" verdict s" t" axioms# 2 hidden#
    -> 0 2 outcome-ok 0 2 2 }T
 with-e1 by-e1 adds
 : limit-said? ( -- code flag )
@@ -141,8 +153,8 @@ T{ 0 box kenv-header  s" x" nm kenv-header -> 0 0 }T
 : T ( -- e ) s" T" cst ;
 : pT ( -- cinfo ) s" _private" T s" hidA" cst thm ci ;
 : with-pT ( pT -- )
-  {: p :} world{ P a-info ref hidA s" T" prop 0 ax ci p ref 4 md-part
-  a-info ref hidA s" T" prop A 1 def ci p 4 md-part module+ ;
+  {: seen-pT :} world{ P a-info ref hidA s" T" prop 0 ax ci seen-pT ref 4 md-part
+  a-info ref hidA s" T" prop A 1 def ci seen-pT 4 md-part module+ ;
 : by-pT ( -- decl ) s" t" T s" _private" cst thm ;
 pT with-pT by-pT adds
 T{ s" t" verdict ends s" t" verdict s" t" axioms# -> 0 outcome-ok 0 2 }T
@@ -185,8 +197,8 @@ seen-hidT s" hidT" nm met+   \ (the session itself takes no second object of a n
 T{ 'hidT'-other other-meant? -> outcome-ok 2 true 0 }T
 \ A name that pass 1 never met is refused; one its Environment lacks is noted as nothing.
 real-hidT as-hidT  s" t" by-hidT adds  env @ ks ks-kenv !
-T{ s" gone" nm met-mine?  s" gone" nm meant nmap@  s" A" nm met-mine?  ends  s" A" nm as-met?
-   s" hidA" nm as-met? -> false false false outcome-ok true false }T
+T{ s" gone" nm met-mine?  s" gone" nm meant nmap@  s" A" nm met-mine?  kenv' dup recheck
+   s" A" nm as-met?  s" hidA" nm as-met? -> false false false outcome-ok true false }T
 \ The constant noted is held, so that no address comes to mean another; recheck-free lets go.
 : met-held ( -- u1 u2 )   \ whether the test alone holds it: while noted, and let go of
   hidA {: c :}  c s" held" nm met+  c is-exclusive  recheck-free  c is-exclusive  c dec ;
@@ -201,18 +213,19 @@ T{ ends s" v" verdict s" h" verdict s" t" verdict -> outcome-ok -1 0 0 }T
 \ without a constant of the name nothing changed.
 : rests-on-changed ( cinfo|0 -- outcome flag flag )
   real-hidT as-hidT  s" t" by-hidT adds  s" u" A s" t" cst thm adds  ?dup if put then
-  ends  final @ false settle
+  ends  settled
   s" t" nm slot-of changed-under 0< 0=  s" u" nm slot-of changed-under 0< 0= ;
 T{ s" hidA" prop A 1 def ci rests-on-changed -> outcome-ok true true }T
 T{ 0 rests-on-changed -> outcome-ok false false }T
 : proof-hidden ( cinfo -- flag )   \ hidT := hid2 := hidA, and the file has the cinfo too
   {: c :}  s" hid2" A s" hidA" cst thm ci {: h :}
   world{ P main-P a-info ref hidA h s" hidT" A s" hid2" cst thm ci 4 md-part module+
-  s" t" by-hidT adds  c put  ends drop  final @ false settle
+  s" t" by-hidT adds  c put  ends drop  settled
   s" t" nm slot-of changed-under 0< 0= ;
 \ A name that no module has is another constant's: refused, not taken.
 T{ s" nowhere" nm hidA other-there? -> true }T
-T{ s" hid2" A s" hidA" cst thm ci proof-hidden  s" hid2" prop A 1 def ci proof-hidden -> false true }T
+T{ s" hid2" A s" hidA" cst thm ci proof-hidden  s" hid2" prop A 1 def ci proof-hidden
+   -> equal-put-differs? true }T
 
 \ ---- Two constants of one name.
 : clash-text ( -- c-addr u ) s" two constants named 'hidA', in this file and in P" ;
@@ -256,7 +269,7 @@ T{ ends s" t" verdict s" t" s" two constants named 'hidA', in P and Q" why? s" f
   s" Plain" nm import-of 1 exprs hidD 1 exprs 1 md-of module+
   s" e" type0 s" hidD" cst 1 def adds  fine adds ;
 left-out
-T{ ends s" e" verdict s" e" axioms# recheck-hidden# mp-modules -> outcome-ok 0 0 1 2 }T
+T{ ends s" e" verdict s" e" axioms# 1 hidden# mp-modules -> outcome-ok 0 0 1 2 }T
 \ The module's memory is let go after the session that holds its constants, never before: by
 \ recheck-free, and by the check itself when pass 1 had read the module (the body that the
 \ file sees of v names A, which is in Plain alone).
@@ -272,8 +285,10 @@ left-out
 T{ ends spoil-read recheck-free ks-close heap-spoiled -> outcome-ok 0 }T
 by-plain-A
 T{ mp-modules spoil-read ends heap-spoiled s" e" verdict -> 2 outcome-ok 0 0 }T
+[undefined] by-hand-over [if]   \ (units.fs: the whole file is refused)
 left-out  missing on
 T{ ends s" e" verdict s" e" s" no such module" why? s" fine" verdict -> outcome-ok 4 true 0 }T
+[then]
 
 \ A name that proves to be two constants' only when that module is read, for another one:
 \ what was checked over the first is checked again, and refused. (The session's base is there:
@@ -284,8 +299,10 @@ T{ ends s" e" verdict s" e" s" no such module" why? s" fine" verdict -> outcome-
   s" Plain" nm import-of 1 exprs shared d with consts 1 md-of module+ ;
 : P-with-A ( -- )
   none quotient s" A" type0 0 ax ci with  s" hidD" type0 s" gone" cst 1 def ci over-Plain ;
+[undefined] by-hand-over [if]   \ (units.fs: refused, as every module is read first)
 P-with-A  s" e" type0 s" A" cst 1 def adds
-T{ ends s" e" verdict recheck-hidden# -> outcome-ok 0 0 }T
+T{ ends s" e" verdict 0 hidden# -> outcome-ok 0 0 }T
+[then]
 P-with-A  s" e" type0 s" A" cst 1 def adds  s" e2" type0 s" hidD" cst 1 def adds  fine adds
 T{ ends s" e" verdict s" e" s" two constants named 'A', in P and Plain" why?
    s" e2" verdict s" e2" s" unknown constant 'gone'" why? s" fine" verdict
@@ -293,7 +310,7 @@ T{ ends s" e" verdict s" e" s" two constants named 'A', in P and Plain" why?
 
 \ That module read, and no name of two: what was checked stands.
 none quotient hidD over-Plain  s" e" type0 s" hidD" cst 1 def adds
-T{ ends s" e" verdict recheck-hidden# mp-modules -> outcome-ok 0 1 2 }T
+T{ ends s" e" verdict 1 hidden# mp-modules -> outcome-ok 0 1 2 }T
 \ A constant of the file's that only that module has too (A): found, though the module was
 \ read after the file's names were first looked up.
 none quotient hidD over-Plain  s" A" type0 0 ax adds  s" e" type0 s" hidD" cst 1 def adds
@@ -378,6 +395,7 @@ T{ s" t" verdict bad-said -> 0 outcome-ok 4 true }T
 \ not pair is refused, whole.
 real-hidT as-hidT  s" NoData" nm 0 0 box listed+  s" t" by-hidT adds
 T{ ends s" t" verdict -> outcome-ok 0 }T
+[undefined] by-hand-over [if]
 : unpaired ( -- outcome flag n )
   s" t" by-hidT adds ends recheck-why ?dup if string-text s" do not pair" search nip nip
   else false then s" t" verdict ;
@@ -387,23 +405,26 @@ real-hidT as-hidT  s" R" nm 1 main-P listed+  main-P region+
 T{ unpaired -> outcome-invalid true -1 }T
 real-hidT as-hidT  s" R" nm 1 main-P listed+  7 box region+
 T{ unpaired -> outcome-invalid true -1 }T
+[then]
 \ A file that is not a `module`: one part, all of it seen.
 : plain-md ( consts n -- md ) exprs mk-empty-array swap 0 md-of ;
 : plain+ ( md -- ) dup inc dup region+ s" L" nm 1 rot listed+ ;
 world{ a-info ref hidA real-hidT 3 plain-md dup md-constants swap plain+ ' sees array-each
 s" t" by-hidT adds
-T{ ends s" t" verdict recheck-hidden# -> outcome-ok 0 0 }T
+T{ ends s" t" verdict 0 hidden# -> outcome-ok 0 0 }T
 \ Module data whose names and constants are not of one number: nothing is checked.
 real-hidT as-hidT  Q 0 md-part main-P dup 1 mk-empty-array ctor-set module+  s" t" by-hidT adds
 T{ ends s" t" verdict recheck-why 0<> -> outcome-invalid -1 true }T
 
+: not-rejected? ( code -- flag ) exit-rejected <> ;
+[undefined] by-hand-over [if]   \ to the end: what only this way has
 \ ---- The session stopped by another context's while the units are checked: no verdict of any.
 : other-session ( -- )
   context-new throw {: c :} c context-use  0 box fine 0 0 rot 0 box add-decl drop
   context-main context-use c context-free drop ;
 : stopped-check ( -- broken? refusals verdict )
   real-hidT as-hidT  s" t" by-hidT adds  kenv' final !
-  pass-free final @ rv rv-kenv !  final @ rv rv-env !  mk-empty-array rv rv-hidden !
+  pass-free env-source rv rv-source !  final @ rv rv-kenv !  final @ rv rv-env !  mk-empty-array rv rv-hidden !
   started drop imports-checked drop  other-session units-checked
   ks-broken? refusals s" t" nm refused-as ;
 T{ stopped-check -> true 0 0 }T
@@ -433,7 +454,6 @@ false tm tm-on !  0 tm tm-check !
 T{ ' noop held-by drop  ' noop held-by  ' checked-again held-by - -> 0 }T
 : swept ( -- code )
   real-hidT as-hidT  s" t" by-hidT adds  ends drop  s" t" verdict ;
-: not-rejected? ( code -- flag ) exit-rejected <> ;
 T{ ' swept ' not-rejected? rt-internal-panic heap-throw-sweep nip -> 0 }T
-world{
-." bridge/recheck: done" cr bye
+world{ ." bridge/recheck: done" cr bye
+[then]

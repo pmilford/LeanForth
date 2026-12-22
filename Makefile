@@ -1249,6 +1249,7 @@ test-bridge:
 	$(RUN) $(GFORTH) tests/bridge/session.fs
 	$(RUN) $(GFORTH) tests/bridge/add-decl.fs
 	$(RUN) $(GFORTH) tests/bridge/recheck.fs
+	$(RUN) $(GFORTH) tests/bridge/units.fs
 	$(RUN) $(GFORTH) tests/bridge/compare.fs
 	$(RUN) $(GFORTH) tests/bridge/staged.fs
 	$(RUN) $(GFORTH) tests/bridge/lctx.fs

@@ -318,7 +318,9 @@ lf-rt set-current
 \ ---- Operations this runtime does not have: Lean's IO error unsupportedOperation
 \ (tag 4), the arguments dropped. Lean code can catch that error and go on, so each one
 \ refused is noted in its context: io-refused-each ( xt -- ) runs xt ( c-addr u -- ) on
-\ the Lean names of those refused since io-refused-clear ( -- ), each once.
+\ the Lean names of those refused since io-refused-clear ( -- ), each once; as a mask of
+\ bits they are handed to another process: io-refused-mask@ ( -- mask ), io-refused-mask!
+\ ( mask -- ).
 lf-rt-private set-current
 \ Three texts each: the runtime word, how many arguments it has, the Lean name.
 \ (IO.Process.Child.pid has no word: it gives a number, no IO result to refuse it with.)
@@ -357,6 +359,8 @@ ops-counted constant #ops
 : op-noted? ( op -- flag ) io-state io-refused @ swap mask-bit? ;
 lf-rt set-current
 : io-refused-clear ( -- ) 0 io-state io-refused ! ;
+: io-refused-mask@ ( -- mask ) io-state io-refused @ ;
+: io-refused-mask! ( mask -- ) [ 1 #ops lshift 1- ] literal and io-state io-refused ! ;
 : io-refused-each ( xt -- )
   #ops 0 do i op-noted? if i 2 op-text 2 pick execute then loop drop ;
 

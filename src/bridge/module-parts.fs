@@ -39,6 +39,9 @@
 \   mp-find ( name -- cinfo true | false )  the constant of a name, borrowed; of two
 \       equal theorems (same-theorem?) in two modules the later, as Lean keeps it;
 \   mp-find-in ( name number -- cinfo true | false )  the one that module holds;
+\   mp-main ( number -- md )  the data of that module's main part, what a file with a
+\       `module` header sees of it (of a module read here; else its data)
+\   mp-imports ( imports -- )  mp-read of each of a Lean Array of Imports (borrowed)
 \   mp-home ( name -- number )  the module of the constant that mp-find finds;
 \   mp-name@ ( number -- mod )  a module's name, borrowed (box 0 without one);
 \   mp-modules ( -- n ), mp-twins ( -- n )  the modules known, and the theorems met again;
@@ -94,6 +97,7 @@ begin-structure /mp
                             \ the only one's), or box 0
   field: mp-mods            \ and its name, or box 0
   /memo +field mp-states    \ module name -> box 1 (being read) or box 2 (known)
+  /memo +field mp-mains     \ a private part's data -> its main part's
   /memo +field mp-places    \ constant name -> its place, boxed
   field: mp-indexed         \ the modules indexed
   field: mp-again           \ the theorems met in two modules
@@ -118,7 +122,7 @@ lf-bridge-private set-current
 : regions-free ( list -- ) dup ['] region-free list-each dec ;
 lf-bridge set-current
 : mp-free ( -- )
-  mp mp-states nmap-free mp mp-places nmap-free
+  mp mp-states nmap-free mp mp-places nmap-free mp mp-mains memo-free
   mp mp-files held-go mp mp-folders held-go
   mp mp-datas held-go mp mp-mods held-go mp mp-deps held-go
   mp mp-regions @ ?dup if regions-free then mp /mp erase ;
@@ -186,9 +190,11 @@ lf-bridge-private set-current
   deps+ mod s s" .private" beside nip data-part ;
 \ readModuleDataPartsOfMod: the main part, then for a module its server and private parts;
 \ the module's data (the last part's), or 0 when refused.
+: with-main ( main md | main 0 -- md | 0 )
+  dup if tuck 0  1 1 mp mp-mains memo-once ?room  mp mp-mains memo! ?room else nip then ;
 : parts-data ( mod s -- md | 0 ) {: mod s :}
   mk-empty-array mp mp-deps !  mod s counted data-part
-  dup if dup module? if drop mod s private-part then then  mp mp-deps held-go ;
+  dup if dup module? if mod s private-part with-main then then  mp mp-deps held-go ;
 \ A/B.olean, of the module A.B (modToFilePath), on s; and how much of its main part's path
 \ s is the folder that it was found in.
 : module-path+ ( s mod -- s' ) s" /" msg-parts+ s" .olean" msg+ ;
@@ -226,8 +232,11 @@ defer mp-read ( mod -- )
 lf-bridge-private set-current
 : import ( import -- )
   import-of ?dup if mp-read else s" import" bad-shape then ;
+lf-bridge set-current
+: mp-imports ( imports -- ) ['] import ok-each ;
+lf-bridge-private set-current
 : imports-read ( mod md -- )
-  md-imports dup array-shaped? if nip ['] import ok-each
+  md-imports dup array-shaped? if nip mp-imports
   else drop s" malformed imports of " of-module then ;
 : after-read ( -- ) mp mp-after @ ?dup if execute then ;
 : imported ( mod md -- )
@@ -265,6 +274,9 @@ lf-bridge-private set-current
 : place-parts ( place -- k number )
   unbox 1- dup 1 place-bits lshift 1- and swap place-bits rshift ;
 : md@ ( number -- md ) mp mp-datas @ swap array-uget-borrowed ;
+lf-bridge set-current
+: mp-main ( number -- md ) md@ dup 0 mp mp-mains memo@ if nip then ;
+lf-bridge-private set-current
 : placed ( place -- cinfo ) place-parts md@ md-constants swap array-uget-borrowed ;
 : place@ ( name -- place true | false ) mp mp-places nmap@ ;
 \ Whether a name stands for the k-th constant of the module of that number.

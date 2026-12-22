@@ -42,7 +42,14 @@
 \ then its object map (one bit a cell, set at each object's start), read when the region
 \ is a later file's dependency.
 \
-\ State: none (a record per read, freed at its end). Requires io.fs, externs.fs (the
+\ Regions kept (ADR 0025 D10): regions-keep ( flag -- ), true: each region read from now on
+\ is kept for its path, until the context ends. A later read of a path that has one gives that
+\ region, its objects at the same addresses, and does not look at the file; and freeing it
+\ frees nothing. region-kept ( fname -- region | 0 ) (both borrowed) is the one of a path.
+\ For one run over many files: what a copy of the process (lib/process.fs) reads by a path
+\ that the process has read is the same object in all of them.
+\
+\ State: one context record, kept; else none (a record per read, freed at its end). Requires io.fs, externs.fs (the
 \ build's githash), bits.fs, texts.fs and u32.fs. Example (Lean's userError hook set, as a
 \ seed's IO.userError sets it):
 \   s" Init/Prelude.olean" mk-string mk-empty-array compacted-region-read
@@ -53,6 +60,7 @@ base @ decimal
 require ./io.fs
 require ./externs.fs
 require ../lib/bits.fs
+require ../lib/memo.fs
 require ../lib/texts.fs
 require ../lib/u32.fs
 
@@ -342,14 +350,42 @@ create io-failures ' open-failed , ' stat-failed , ' read-failed , ' header-inva
 : new-reading ( fname deps -- rd )
   /reading allocated dup /reading erase tuck rd-deps ! tuck rd-name ! ;
 
+\ ---- Regions kept, by the hash of the path; of two paths of one hash the first is kept.
+begin-structure /kept
+  /memo +field kept-regions
+  field: kept-more          \ true: a region read is kept
+end-structure
+/kept context-record: kept
+: kept-free ( -- ) kept kept-regions memo-free ;
+' kept-free context-teardown
+: of-path? ( fname region -- flag )
+  cr-path ctor-get string-text rot string-text compare 0= ;
 lf-rt set-current
-\ lean_compacted_region_read (fname and deps borrowed): IO (root × CompactedRegion).
-: compacted-region-read ( fname deps -- r ) new-reading dup ['] read-parts catch
+: region-kept ( fname -- region | 0 )
+  dup string-hash 0 kept kept-regions memo@ 0= if drop 0 exit then
+  tuck of-path? 0= if drop 0 then ;
+: regions-keep ( flag -- )
+  1 1 kept kept-regions memo-once ok? 0= if out-of-memory then  kept kept-more ! ;
+lf-rt-private set-current
+: kept? ( region -- flag ) dup cr-path ctor-get region-kept = ;
+: keep ( region -- )
+  dup cr-path ctor-get dup region-kept if 2drop exit then
+  over inc string-hash 0 kept kept-regions memo! ok? 0= if out-of-memory then ;
+: ?keep ( r -- r )
+  kept kept-more @ if dup io-result-is-ok if dup io-result-get-value 1 ctor-get keep then then ;
+: read-kept ( region -- r )
+  dup inc dup region-root@ swap 0 ctor-2 io-result-mk-ok ;
+: read-new ( fname deps -- r ) new-reading dup ['] read-parts catch
   ?dup 0= if drop succeeded exit then
   nip dup ours? if failed exit then swap discard throw ;
+lf-rt set-current
+\ lean_compacted_region_read (fname and deps borrowed): IO (root × CompactedRegion).
+: compacted-region-read ( fname deps -- r )
+  over region-kept ?dup if nip nip read-kept else read-new ?keep then ;
 \ lean_compacted_region_free (region consumed): its root made a scalar, the region let go,
-\ its buffer freed; IO Unit.
+\ its buffer freed; IO Unit. Nothing of a region that is kept.
 : compacted-region-free ( region -- r )
+  dup kept? if dec io-ok-unit exit then
   dup region-buffer swap dup cr-root 0 box ctor-set dec free throw io-ok-unit ;
 rt-close
 base !

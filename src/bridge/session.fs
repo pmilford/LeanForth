@@ -33,6 +33,7 @@
 \       as library slots, one step a constant or inductive block (bridge/closure.fs's
 \       cl-deps, whose cl-outcome, cl-culprit and cl-reason then say what refused; the
 \       caller goes on with cl-again, which remembers it: no constant is checked twice)
+\   ks-need-names ( names -- )  the same for a Lean Array of the names used
 \   ks-dump ( name -- )  the constant itself and what it needs, checked so
 \       (bridge/library-session.fs's whole library)
 \   ks-run ( cinfos fuel -- outcome )  one declaration written as one step and checked
@@ -40,7 +41,12 @@
 \       an inductive block's, the types, the constructors, then the recursors. Ok only
 \       when the step is ok and wrote one line, and it has a slot for each ConstantInfo,
 \       all accepted, each of its name. ks-run-mutual ( cinfos fuel -- outcome ) is the
-\       same for a mutual declaration's definitions, a line each. An unsafe or partial
+\       same for a mutual declaration's definitions, a line each.
+\       ks-run-lines ( cinfos fuel mutual? lines records -- outcome ) is the same for one
+\       that another writer wrote (bridge/units-check.fs): lines ( -- outcome ) gives its
+\       lines to step-line, of which records are declarations, and cinfos stand for them by
+\       their names; the kernel reads only the lines. ks-lines-to
+\       ( cinfos mutual? sink -- outcome ) gives sink the lines ks-run would check. An unsafe or partial
 \       declaration that passed Lean's relaxed check (ADR 0023) ends rejected, with
 \       ks-relaxed? ( -- flag ) true (until the next run or ks-unjudged ( -- )): Lean's
 \       map takes it, but it proves nothing, and a caller that asks no further reports a
@@ -114,6 +120,8 @@ begin-structure /ks
   field: ks-last            \ the last step's first slot, or -1
   field: ks-steps           \ the steps tried
   field: ks-mutual          \ true: they are a mutual declaration's
+  field: ks-lines           \ who writes their lines, xt ( -- outcome ); 0, the writer here
+  field: ks-records         \ how many declaration lines that one has
   field: ks-relaxed         \ true: the last run passed the relaxed check
   field: ks-no-quot         \ 0, or the outcome the Environment's own base had
 end-structure
@@ -316,6 +324,7 @@ lf-bridge set-current
   kss-open? if ks ks-kenv ! ks-broken? 0= flag>outcome exit then
   ['] opened during-imported dup ok? 0= if ks-close exit then cl-again ;
 : ks-need ( e -- ) ['] cl-deps during-imported ;
+: ks-need-names ( names -- ) ['] cl-names during-imported ;
 : ks-dump ( name -- ) ['] cl-dump during-imported ;
 
 \ ---- A user's declaration.
@@ -346,24 +355,33 @@ lf-bridge-private set-current
   dup cinfo-val swap cinfo-kind alone-mark ;
 : lines# ( -- n ) ks ks-mutual @ if cinfos# else 1 then ;
 : cinfo-lines ( -- outcome )
-  step-start ['] ks-mark bx-marks! ks ks-cinfos @ bx-cinfos bx-end ;
+  ['] ks-mark bx-marks! ks ks-cinfos @ bx-cinfos bx-end ;
+: step-lines ( -- outcome )
+  ks ks-lines @ ?dup if true kss-session-stage stage-any-version! execute exit then
+  step-start cinfo-lines ;
+: records ( -- n ) ks ks-lines @ if ks ks-records @ else bx-records then ;
 : own-slots? ( n -- flag ) cinfos# = dup if drop cinfos# ['] own-name? all? then ;
 \ The slots all accepted, or all relaxed: only then may the step's outcome say so, and
 \ only when it wrote the declaration's lines and has its slots, by their names.
 : passed? ( first n outcome -- flag )
   dup ok? if drop 2drop true exit then
   outcome-rejected = if kss-relaxed? dup ks ks-relaxed ! else 2drop false then ;
-: as-written? ( n -- flag ) own-slots? bx-records lines# = and ;
+: as-written? ( n -- flag ) own-slots? records lines# = and ;
 : own-verdict ( first n outcome -- outcome' )
   {: first n outcome :} n if first else -1 then ks ks-last !
   first n outcome passed? 0= if outcome exit then
   n as-written? if outcome exit then ks-unjudged outcome-invalid ;
 : user-set ( -- set outcome ) ['] visible? ks ks-user-set picked-set ;
-: run ( cinfos fuel mutual? -- outcome )
+: run-over ( cinfos fuel mutual? -- outcome )
   ks ks-mutual ! lf-check-budget ks ks-cinfos ! -1 ks ks-last ! ks-unjudged
-  lf-diag-clear ['] cinfo-lines ['] user-set stepped own-verdict ;
+  lf-diag-clear ['] step-lines ['] user-set stepped own-verdict ;
+: run ( cinfos fuel mutual? -- outcome ) 0 ks ks-lines ! run-over ;
 lf-bridge set-current
 : ks-run ( cinfos fuel -- outcome ) false run ;
+: ks-lines-to ( cinfos mutual? sink -- outcome )
+  bx-start ks ks-mutual ! ks ks-cinfos ! cinfo-lines ;
+: ks-run-lines ( cinfos fuel mutual? lines records -- outcome )
+  ks ks-records ! ks ks-lines ! run-over ;
 : ks-run-mutual ( cinfos fuel -- outcome ) true run ;
 : ks-slot ( -- d ) ks ks-last @ ;
 : ks-large? ( -- flag ) lf-ind-state lf-ind-large @ 0<> ;

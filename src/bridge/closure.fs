@@ -28,6 +28,8 @@
 \   cl-dump ( name -- )   the constant and what it needs, whatever is not
 \                         written yet; nothing once the closure is refused
 \   cl-deps ( e -- )      the same for each constant the expression e uses
+\   cl-names ( names -- ) the same for a Lean Array of constants' names (borrowed), when
+\                         the caller has no expression that uses them
 \   cl-known? ( cinfo -- flag )  this object was met before; cl-written? ( cinfo -- flag )
 \                         it was written
 \   cl-ok? ( -- flag )  cl-outcome ( -- outcome )  the first refusal stays;
@@ -203,6 +205,10 @@ lf-bridge-private set-current
 : listed-own? ( name -- flag ) cl cl-own @ member? ;
 lf-bridge set-current
 : cl-deps ( e -- ) cl cl-mine-xt @ dumped-but ;
+: cl-names ( names -- )
+  mk-empty-array swap [: ( a name -- a' )
+    dup cl cl-mine-xt @ execute if drop else counted array-push then ;] array-each
+  dup ['] cl-dump ok-each dec ;
 : cl-mine! ( xt -- ) cl cl-mine-xt ! ;
 lf-bridge-private set-current
 

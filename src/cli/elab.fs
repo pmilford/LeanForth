@@ -463,9 +463,8 @@ texts-end constant seed-files
 : all-refused ( -- ) refused-all ['] operation-refused io-refused-each ;
 
 \ ---- The end audit: every constant of the final environment that is not an imported one
-\ is an object the session inserted. Lean's constants are an SMap: map1 of the imports,
-\ map2 (a PersistentHashMap, whose one field is its root) of the file; still in stage 1,
-\ all of them are in map1, which nothing here can tell apart: a fault.
+\ is an object the session inserted. (bridge/settled.fs tells them apart; when it cannot, that is a
+\ fault.)
 : unchecked-one ( cinfo -- )
   1 el el-refused +! exit-undecided cli-code!
   >r s" Lean code put it into the environment without LeanForth's kernel" s" not checked"
@@ -473,23 +472,13 @@ texts-end constant seed-files
 : audited ( cinfo -- )
   dup ks-inserted? if drop 1 el el-audited +! exit then
   dup recheck-refused? if drop else unchecked-one then ;
-\ A node: an array of entries (tag 0), each a key and value (tag 0), a node (tag 1) or
-\ empty (a scalar), or the keys and the values of one hash (tag 1).
-defer node-each ( xt node -- xt )   \ xt ( cinfo -- )
-: entry-each ( xt entry -- xt )
-  dup scalar? if drop exit then
-  dup obj-tag if 0 ctor-get node-each else 1 ctor-get over execute then ;
-:noname ( xt node -- xt )
-  dup obj-tag if 1 ctor-get [: ( xt cinfo -- xt ) over execute ;]
-  else 0 ctor-get ['] entry-each then array-each ;
-is node-each
 : map-size ( SMap -- n ) 0 ctor-get 0 ctor-get dup scalar? if unbox else drop 0 then ;
 : constants ( -- SMap ) el el-env @ 0 ctor-get ;
-: own-each ( xt -- ) constants 1 ctor-get node-each drop ;   \ the file's own constants
+: own-each ( xt -- ) el el-env @ own-constants-each ;
 : unreadable ( -- )
   s" the file's final environment is not one this command can check" exit-fault fail ;
 : audit-all ( -- )
-  constants 2 cells ctor-get-uint8 if unreadable then
+  el el-env @ own-constants? 0= if unreadable then
   ['] audited own-each
   el el-audited @ el el-found @ <> if unreadable then ;
 

@@ -144,8 +144,9 @@ unfolding only, within one declaration (`m_unfold`, type_checker.cpp 574), and w
   the end of a pipe is seen as soon as its one writer is gone, however it died. (Channels made beforehand would be held open by the waiting copy, and the reader would wait for ever: M, second look.) Each message has one form: a mark, the run's number, the file,
   the copy's serial number, the length, the contents, their count and an end mark, once, and then the end of the pipe. Anything else (none, cut, two, another run's, file's or number's, too long) means "died", never accepted. The checking copy's record is sent last. The
   library process keeps the records in memory and writes the final report after the last file's code has ended. The results file on disk only shows progress: a file's code can write to it. `--resume` believes that file, so it is for development, and `--final` refuses it.
-- **D10 Nothing read is let go.** `mp-free` and Lean's `CompactedRegion.free` do nothing for a region of the library process, in every process: an address would else come to mean another object. The module files are hashed before the first file's code
-  runs, and the bytes read must have that hash.
+- **D10 Nothing read is let go.** `mp-free` and Lean's `CompactedRegion.free` do nothing for a region of the library process, in every process: an address would else come to mean another object. The bytes of a module are read once, by the
+  library process, before the first file's code runs, and hashed in memory as they are read; nothing is read from the disk again, so a file's code cannot change what a later file rests on. (Changed on building; the first text hashed all files before
+  the run and compared later.) A module file *made* during the run, by a later slice that builds LeanForth's own, can only be read and hashed when it is made: what an earlier file's code could do to it is that slice's to answer.
 - **D11 Growing a set.** The kernel gets one word, `kss-set-grow ( set first n -- set' outcome )`: the set with the slots of the last step added. It refuses
   unless `first` is at or above the length the old set covers: only then does the argument of ADR 0012 Amendment 3 let it ask rules (i)-(iv) of the new slots alone. The old number is retired. It makes fact 3's cost constant for the library process; a file's sets do not use it.
 - **D12 A waiting copy.** At intervals the library process makes a copy that goes on in its place, and waits. If that one dies (a check that throws, no memory), the waiting one goes on from its state, marks the constant that was being checked "limit", and runs again the files whose records it
@@ -159,7 +160,9 @@ unfolding only, within one declaration (`m_unfold`, type_checker.cpp 574), and w
 - **D15 Comparing without objects.** `compare-with` and `same-theorem?` compare Lean's objects; the checking copy has export lines. The session's stage gives equal expressions one number, binder names included. So the built module's constant is written with `bx-cinfo` into the same stage, the numbers of type, value and the other
   fields are compared, and the stage is taken back; a twin's type the same way. Comparing the lines as text does not work: they are numbered by pointer, and a module file shares more than a fresh file. Metadata and a `let`'s nondep mark are not in the lines and are not compared here; `--compare` in the elaborating copy still does it, as that copy's word.
   E 110 lines, and 2.5 ms a declaration. Not tried: slice 2 begins with it.
-
+  The built module is optional: a file whose module nobody has built is checked in the same way, and its record says that there was nothing to compare with. No verdict on a declaration rests on the comparison.
+- **D17 The hand-over is behind two words** (wish of the design of LeanForth's own build, 2026-12-22), one that writes the elaborating copy's message and one that reads it; no other code knows its form, so that a module file could take its place. What
+  is read is believed no more than before: every declaration goes through this kernel, and every name through D3.
 - **D16 The conservative way stays** (the owner, 2026-12-22: "we should have the option of forcing the more conservative approach too"). `elab --all LIST --separate` checks
   every file from nothing: one process of its own for each file, started anew, which loads the seeds, reads the module files, checks every constant the file rests on and gives the verdict, exactly as `elab FILE.lean` typed by hand. It makes no
   copies, and nothing one file's process learned reaches another's. A plain `elab FILE.lean` always works this way. Both ways must give the same verdict, axioms and
@@ -181,7 +184,7 @@ levels deep. *The planted faults:* only the constants that the file names are co
 | a module file | a false theorem with a wrong proof | the kernel's check in the library process |
 | | an exported part that differs from the private one | ADR 0024 R6, asked in the library process for each constant. The checking copy gets the object that the file saw by address: it must be the exported one R6 compared |
 | | two modules with one name and other contents | D3 and D6; ADR 0024 R7 when a file imports both |
-| | other contents when it is read | D10: the hash of before the run |
+| | other contents when it is read | D10: every module is read before the first file's code runs |
 | | a well-formed other library | nothing: it is accepted for what it says, as today. `--compare` and the printed hashes show it |
 | a stored file | a forged verdict or result | none is read (D13); `--final` refuses `--resume` (D9) |
 | the file being elaborated | a constant of an import's name with other contents, put into Lean's environment | the units say which object was meant: another address than D3's is refused (ADR 0024 R5) |
@@ -235,7 +238,7 @@ In words: *a declaration is accepted when this kernel accepted it in this run ov
 | a library check throws, or memory is full in it | D12: the waiting copy goes on and marks the constant "limit" |
 | memory is full, or the time is over, in a copy | that file: "limit". The library process is not touched |
 | the library does not fit | *a tree of copies*: the process with the common part makes a copy for each branch of Mathlib, which checks that branch's constants, serves its files and ends. Same words, no new trust |
-| a module file changes during the run | refused when it is read (D10) |
+| a module file changes during the run | not seen: it was read before (D10) |
 | `fork` is refused | tried again after a pause (scripts/start-limit.sh's rule), then the run stops |
 | Gforth without the prebuilt `fork`, or a system without `/proc` | `elab --all` says so and runs one process a file, as today |
 

@@ -1,0 +1,156 @@
+\ Unit tests of bridge/units.fs and units-check.fs: the second check of a file's declarations
+\ in another process than the one that ran the file's code. The first part is recheck.fs's
+\ tests whole, with that second check: the text written after pass 1, everything of pass 1
+\ let go, the text read, and the check over it. Then what only this way has: a text that is
+\ cut, longer or of another form is no text; and each lie of the other process, with its
+\ true twin beside it.
+: by-hand-over ( -- ) ;   \ recheck.fs then checks through handed-way.fs
+include recheck.fs
+
+\ ---- What this way does otherwise. A module that cannot be read refuses the whole file (a
+\ plain check refuses the declarations that need it), and a name of two modules is found
+\ without a declaration that needs it.
+left-out  missing on
+T{ ends recheck-why string-text s" no such module" search nip nip  s" fine" verdict
+   -> outcome-invalid true -1 }T
+P-with-A  s" e" type0 s" A" cst 1 def adds
+T{ ends s" e" verdict s" e" s" two constants named 'A', in P and Plain" why?
+   -> outcome-ok 2 true }T
+
+\ ---- A text that is not whole is none: every cut of one, more after its end, and lines of
+\ another form.
+: fine-world ( -- ) real-hidT as-hidT  s" t" by-hidT adds  fine adds ;
+: written ( -- ) kenv' dup handed  recheck-free refusals-free ;
+: text? ( c-addr u -- flag ) copied units-read ;
+: cuts-read ( -- n ) 0 out$ nip 0 ?do out$ drop i text? if 1+ then loop ;
+/slab context-record: made   \ a text of the test's own
+: made{ ( -- ) made slab-free 1 1 28 lshift made slab-init throw ;
+: +t ( c-addr u -- ) made slab-append throw ;
+: +l ( c-addr u -- ) +t s\" \n" +t ;
+: made? ( -- flag ) made slab-data text? ;
+: after-end ( c-addr u -- flag ) made{ out$ +t +l made? ;
+\ A text of these lines before the last, f.
+: lines? ( c-addr u -- flag ) made{ s" s 0 A" +l s" u 0 1 0" +l s" l x" +l +l s" f" +l made? ;
+fine-world written
+T{ out$ text? handed# handed-finished? handed-stop -> true 2 true 0 0 }T
+T{ cuts-read -> 0 }T
+T{ s" f" after-end  s" s 0 A" after-end  s" " after-end -> false false false }T
+T{ s" o 0" lines?  s" u 1 0 2 0" lines? -> true true }T
+T{ s" u 0 1 0 1" lines?  s" u 0 1 0 2" lines?  s" u 0 1 3" lines?  s" u 2 1 0" lines? -> false false false false }T
+T{ s" u 0 1" lines?  s" i 1 0" lines?  s" i 2 0 5" lines?  s" i 1 0 -5" lines? -> false false false false }T
+T{ s" i 1 0 5 6" lines?  s" z" lines?  s" zz 1" lines?  s" s 0 A B" lines? -> false false false false }T
+T{ s" s 0 A%" lines?  s" s  A" lines?  s" s 9 A" lines?  s" n 0 x" lines? -> false false false false }T
+T{ s" r 0 1 text 1" lines?  s" r 6 1 text 1" lines?  s" r 256 1 text 1" lines?  s" r 1 1 text 1 1" lines?
+   -> false false false true }T
+T{ refusals 0 refusal@ refusal-text @ string-text s" text" compare -> 1 0 }T
+T{ s" a 1" lines? handed-unowned array-size  s" a" lines? -> true 1 false }T
+T{ made{ s" l x" +l s" f" +l made? -> false }T                \ a line of no unit
+T{ made{ made?  s" e" +l made? handed-finished? -> false true false }T
+\ A run that stopped, with the refusals so far.
+: stopped-text ( -- ) out-new  s" it stopped" mk-string 3 true out units-stopped ;
+refusals-free  s" w" A A thm env @ swap add drop  stopped-text  refusals-free
+T{ out$ text? handed-stop swap string-text s" it stopped" compare handed-told? handed-finished? refusals
+   -> true 3 0 true false 1 }T
+T{ made{ s" x 1 0 all%20well" +l made?  made{ s" x 1 8 why" +l made? -> false false }T
+refusals-free
+
+\ ---- The lies: texts made here for the world of real-hidT, about t : A := hidT and others.
+\ The names 1 to 6 are P, A, hidT, t, u and hidA; an address is an object's.
+: checked-made ( -- outcome )
+  recheck-free refusals-free  made slab-data text? 0= abort" no text"
+  ['] world-parts units-check ;
+: lie{ ( -- )
+  fine-world written  made{ s" s 0 P" +l s" s 0 A" +l s" s 0 hidT" +l s" s 0 t" +l s" s 0 u" +l
+  s" s 0 hidA" +l ;
+: }lie ( -- outcome ) s" f" +l checked-made ;
+: address+ ( x -- ) s"  " +t u>decimal +l ;
+: in-main ( c-addr u -- cinfo ) nm env @ swap scan-env ;
+: in-private ( k -- cinfo )
+  regions' @ 2 array-uget-borrowed 1 ctor-get md-constants swap array-uget-borrowed ;
+: meant-A ( -- ) s" i 2 1" +t s" A" in-main address+ ;
+: meant-hidT ( -- ) s" i 3 1" +t s" hidT" in-main address+ ;
+: meta ( -- )
+  s\" l {\"meta\":{\"exporter\":{\"name\":\"x\",\"version\":\"1\"},\"format\":{\"version\":\"3.1.0\"},\"lean\":{\"githash\":\"none\",\"version\":\"4.35.0\"}}}" +l ;
+: name-in ( c-addr u -- ) s\" ,\"str\":{\"pre\":0,\"str\":\"" +t +t s\" \"}}" +l ;
+: in-line ( n -- ) s\" l {\"in\":" +t u>decimal +t ;
+: const-line ( n e -- )
+  s\" l {\"const\":{\"name\":" +t swap u>decimal +t s\" ,\"us\":[]},\"ie\":" +t u>decimal +t s" }" +l ;
+: thm-line ( n v -- )   \ theorem number n : A := expression v
+  s\" l {\"thm\":{\"all\":[" +t over u>decimal +t s\" ],\"levelParams\":[],\"name\":" +t
+  swap u>decimal +t s\" ,\"type\":0,\"value\":" +t u>decimal +t s" }}" +l ;
+\ The lines of a theorem of that name, of type A, whose proof is the other name's constant.
+: proof-lines ( name-a name-u value-a value-u -- )
+  meta  1 in-line 2swap name-in  2 in-line s" A" name-in  2 0 const-line
+  3 in-line name-in  3 1 const-line  1 1 thm-line ;
+: t-unit ( -- ) s" u 0 1 0" +l  s" t" s" hidT" proof-lines ;
+: t? ( -- outcome code ) }lie s" t" verdict ;
+: other-text ( -- c-addr u ) s" which was another constant when it was elaborated" ;
+\ The truth, and a real constant's own address.
+lie{ meant-A meant-hidT t-unit                       T{ t? s" t" axioms# -> outcome-ok 0 2 }T
+lie{ meant-A s" i 3 1" +t 2 in-private address+ t-unit   T{ t? s" t" axioms# -> outcome-ok 0 2 }T
+\ Another constant's address, none's, none of that module's; no word of the name at all.
+lie{ meant-A s" i 3 1" +t s" A" in-main address+ t-unit
+T{ t? s" t" other-text why? -> outcome-ok 2 true }T
+lie{ meant-A s" i 3 1 8" +l t-unit                   T{ t? -> outcome-ok 2 }T
+lie{ meant-A s" i 3 1 9223372036854775807" +l t-unit    T{ t? -> outcome-ok 2 }T
+lie{ meant-A s" i 3 4" +t s" hidT" in-main address+ t-unit   T{ t? -> outcome-ok 2 }T
+lie{ meant-A s" i 3 0" +t s" hidT" in-main address+ t-unit   T{ t? -> outcome-ok 2 }T
+lie{ meant-A t-unit                                  T{ t? s" t" other-text why? -> outcome-ok 2 true }T
+lie{ meant-A s" i 3 0 2" +l t-unit
+T{ t? s" t" s" which Lean code put into the environment without the kernel" why? -> outcome-ok 2 true }T
+\ An own constant that was refused, not named among the uses, or said to be an import.
+: false-u ( -- ) s" u 0 1 0" +l  s" u" s" A" proof-lines ;
+: t-by-u ( c-addr u -- ) +l  s" t" s" u" proof-lines ;
+lie{ meant-A false-u s" u 0 1 0 0" t-by-u
+T{ t? s" u" verdict s" t" s" it uses 'u', which was refused" why? -> outcome-ok 1 1 true }T
+lie{ meant-A false-u s" u 0 1 0" t-by-u              T{ t? -> outcome-ok 2 }T
+lie{ meant-A s" i 5 1" +t s" hidT" in-main address+ false-u s" u 0 1 0" t-by-u   T{ t? -> outcome-ok 2 }T
+\ A name that a module has, hidden from the file, for a constant of the file's.
+lie{ meant-A meant-hidT s" u 0 1 0" +l s" hidA" s" hidT" proof-lines
+T{ }lie s" hidA" verdict s" hidA" s" two constants named 'hidA', in this file and in P" why?
+   -> outcome-ok 2 true }T
+\ Two constants of the finished file with one name.
+lie{ meant-A meant-hidT t-unit t-unit
+T{ }lie recheck-why string-text s" has two declarations of one name, 't'" search nip nip s" t" verdict
+   -> outcome-invalid true -1 }T
+\ One that is not final said to be the finished file's: none there, an equal one, another one.
+: old-t ( value-a value-u -- ) 2>r s" u 0 0 0" +l  s" t" 2r> proof-lines ;
+: first-state ( -- outcome state )   \ how the first unit's constants stand
+  }lie 0 handed@ handed-state @ ;
+lie{ meant-A meant-hidT s" hidT" old-t               T{ first-state -> outcome-ok state-dropped }T
+lie{ meant-A meant-hidT s" hidT" old-t t-unit        T{ first-state -> outcome-ok state-same }T
+lie{ meant-A meant-hidT s" A" old-t t-unit           T{ first-state -> outcome-ok state-changed }T
+lie{ meant-A meant-hidT s" u 0 1 2" +l s" t" s" hidT" proof-lines
+T{ first-state -> outcome-ok state-changed }T
+\ A unit of other lines than one declaration's; one that cannot be read; a wrong proof.
+lie{ meant-A meant-hidT t-unit s" t" s" hidT" proof-lines   T{ }lie -> outcome-invalid }T
+lie{ meant-A meant-hidT s" u 0 1 0" +l meta          T{ }lie -> outcome-invalid }T
+lie{ meant-A meant-hidT t-unit s" l {" +l
+T{ }lie recheck-why string-text s" handed over cannot be read" search nip nip -> outcome-invalid true }T
+lie{ meant-A meant-hidT s" u 0 1 0" +l s" t" s" A" proof-lines   T{ t? -> outcome-ok 1 }T
+\ (Said to be a mutual declaration of one: the kernel checks the same line.)
+lie{ meant-A meant-hidT s" u 1 1 0" +l s" t" s" hidT" proof-lines   T{ t? -> outcome-ok 0 }T
+: and-u ( -- ) s" t" s" hidT" proof-lines  4 in-line s" u" name-in  4 1 thm-line ;
+lie{ meant-A meant-hidT s" u 0 1 0" +l and-u
+T{ t? s" u" verdict -> outcome-ok 4 -1 }T
+\ A number in a declaration needs Nat, when the other process said what Nat was: a file that
+\ has none may have a number.
+: names-of-n ( -- outcome u )   \ n : A := 5; how many names it is said to use
+  s" u 0 1 0" +l meta  1 in-line s" n" name-in  2 in-line s" A" name-in  2 0 const-line
+  s\" l {\"ie\":1,\"natVal\":\"5\"}" +l  1 1 thm-line  }lie  0 read-unit read-names @ array-size ;
+lie{ meant-A                                         T{ names-of-n -> outcome-ok 1 }T
+lie{ meant-A s" s 0 Nat" +l s" i 7 1 8" +l             T{ names-of-n -> outcome-ok 2 }T
+lie{ meant-A s" s 0 Nat" +l s" i 7 0 1" +l             T{ names-of-n -> outcome-ok 2 }T
+\ Let go: a check holds nothing after it.
+: held-by ( -- n )
+  live-blocks @ >r checked-made drop  recheck-free units-check-free units-let-go refusals-free
+  live-blocks @ r> - ;
+lie{ meant-A meant-hidT t-unit s" f" +l held-by drop
+T{ held-by -> 0 }T
+\ Each allocation refused in turn: accepted, not checked or no text, never rejected.
+: swept ( -- code )
+  recheck-free refusals-free  made slab-data copied units-read 0= if exit-fault exit then
+  ['] world-parts units-check drop  s" t" verdict ;
+T{ ' swept ' not-rejected? rt-internal-panic heap-throw-sweep nip -> 0 }T
+
+world{ ." bridge/units: done" cr bye

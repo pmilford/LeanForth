@@ -1,0 +1,234 @@
+\ A file's declarations handed from the process that ran Lean's code on it to the one that
+\ checks them (ADR 0025, D14 and D17): the text that one writes and the other reads. This
+\ module alone knows the text's form. The writer runs beside the file's code, so nothing
+\ it says is believed: what is read says which declarations are to be checked and what was
+\ meant by their names, and can make the file's status worse, never a declaration
+\ accepted.
+\
+\ Words (lf-bridge):
+\   units-write ( env kenv slab -- )  after pass 1 of the file (add-decl.fs), whose final
+\       Environment is env and its Kernel.Environment kenv (borrowed), the text at the end
+\       of a slab of bytes: every declaration that recheck.fs would check, as the lines
+\       of its export, with the units it uses; what each name of an import meant; the
+\       refusals of pass 1; the constants no slot holds; the operations refused. Without
+\       kenv (0: Lean reported errors) only the refusals and the operations
+\   units-stopped ( s code told? slab -- )  the text of a run that stopped early: why (a
+\       String, borrowed), its status, whether Lean's messages were printed; with
+\       the refusals and the operations
+\   units-read ( c-addr u -- flag )  a text (its bytes are changed, and must live until
+\       units-let-go); false: it is not one that units-write or units-stopped wrote whole
+\   What was read, until units-let-go ( -- ):
+\   handed# ( -- n )  the units, in order; handed@ ( k -- a-addr ) a /handed record
+\   handed-lines ( handed xt -- outcome )  xt ( c-addr u -- outcome ) on each export line
+\       of a unit, from the first until one is not ok (the line is the reader's copy)
+\   handed-finished? ( -- flag )  Lean reported no error
+\   handed-stop ( -- s code | 0 0 ), handed-told? ( -- flag )  units-stopped's
+\       (the refusals are added to add-decl.fs's as they are read)
+\   handed-operations ( -- mask )  rt/io.fs's
+\   handed-meant ( -- a )  an Array of triples: a name, the name of the module that shows
+\       it (or box 0) and, boxed, the address of the object, or meant-smuggled or
+\       meant-changed;  handed-unowned ( -- a )  the names of the constants no slot holds
+\
+\ The text: lines of fields (lib/fields.fs), a word first. Names are written once, as
+\ "s PREFIX TEXT" or "n PREFIX NUMBER", numbered from 1 in their order, 0 the anonymous one.
+\ "u MUTUAL FINAL STATE USES..." begins a unit, its lines follow, each after "l ".
+\
+\ State: one context record, un.
+base @ decimal
+require ../lib/slab.fs
+require ../lib/fields.fs
+require ../lib/decimal.fs
+require ./recheck.fs
+require ./settled.fs
+
+bridge-open
+lf-bridge set-current
+1 constant meant-changed   2 constant meant-smuggled   \ no address of an object
+begin-structure /handed
+  field: handed-mutual  field: handed-final  field: handed-state
+  field: handed-uses                    \ the numbers of units before it, a List, boxed
+  2 cells +field handed-text            \ its lines, as they came
+end-structure
+lf-bridge-private set-current
+begin-structure /un
+  field: un-out             \ the slab being written to
+  /memo +field un-names     \ writing: a Name -> its number, boxed
+  field: un-name#           \ the names written
+  field: un-list            \ reading: the names by number - 1, a Lean Array
+  field: un-meant  field: un-unowned
+  /slab +field un-units     \ /handed each
+  /slab +field un-line      \ a copy of the line being given out
+  field: un-finished  field: un-told  field: un-operations
+  field: un-why  field: un-code
+  field: un-whole           \ true: the last line was read
+  /slab +field un-numbers   \ writing: a unit's number in the text
+end-structure
+/un context-record: un
+: handed-free ( a-addr -- ) handed-uses held-go ;
+lf-bridge set-current
+: units-let-go ( -- )
+  ['] handed-free un un-units slab-free-each  un un-line slab-free  un un-names nmap-free
+  un un-list held-go  un un-meant held-go  un un-unowned held-go  un un-why held-go
+  un un-numbers slab-free  un /un erase ;
+' units-let-go context-teardown
+: handed# ( -- n ) un un-units slab-count ;
+: handed@ ( k -- a-addr ) un un-units slab-at ;
+: handed-finished? ( -- flag ) un un-finished @ ;
+: handed-told? ( -- flag ) un un-told @ ;
+: handed-stop ( -- s code | 0 0 ) un un-why @ un un-code @ ;
+: handed-operations ( -- mask ) un un-operations @ ;
+: handed-meant ( -- a ) un un-meant @ ;
+: handed-unowned ( -- a ) un un-unowned @ ;
+
+\ ---- Writing.
+lf-bridge-private set-current
+\ (A slab that takes no more ends the process: the reader finds no whole message.)
+: put ( c-addr u -- ) un un-out @ slab-append ?room ;
+: text+ ( c-addr u -- ) s"  " put un un-out @ field-append ?room ;
+: number+ ( u -- ) s"  " put u>decimal put ;
+: flag+ ( flag -- ) 0<> 1 and number+ ;
+: line. ( -- ) s\" \n" put ;
+\ A name's line, after its prefix's, and its number.
+: name-put ( name prefix# -- )
+  over name-str? if s" s" put number+ name-last string-text text+
+  else s" n" put number+ name-last nat>decimal text+ then line. ;
+: name-numbered ( name -- u )
+  1 un un-name# +!  un un-name# @ tuck box swap un un-names nmap! ;
+: name>number ( name -- u ) recursive
+  dup scalar? if drop 0 exit then  dup un un-names nmap@ if nip unbox exit then
+  dup dup name-pre name>number name-put name-numbered ;
+: names-first ( list -- ) [: name>number drop ;] list-each ;
+: names+ ( list -- ) [: name>number number+ ;] list-each ;
+: refusal-line ( refusal -- )
+  dup refusal-name @ name>number drop  dup refusal-names @ names-first
+  s" r" put  dup refusal-code @ number+  dup refusal-checked @ flag+
+  dup refusal-text @ string-text text+  dup refusal-name @ name>number number+
+  refusal-names @ names+ line. ;
+: writing ( slab -- )
+  units-let-go un un-out !
+  refusals 0 ?do i refusal@ refusal-line loop
+  s" o" put io-refused-mask@ number+ line. ;
+
+\ What a name of an import meant: the module that shows it and the object, when they are the
+\ final Environment's too (recheck.fs's env-mine?).
+: meant-by ( name -- module|-1 x ) {: n :}
+  n env-home {: h :}
+  h 0< if -1 n env-seen if meant-smuggled else meant-changed then exit then
+  n as-met? if h n env-seen else -1 meant-changed then ;
+: shown-by ( number -- name )
+  dup 0< if drop 0 box else modules swap array-uget-borrowed module-name then ;
+: meant-line ( name -- )
+  dup meant-by {: x :} shown-by name>number swap name>number
+  s" i" put number+ number+ x number+ line. ;
+: meant-lines ( -- ) [: ( a-addr -- ) @ [: hd meant-line ;] list-each ;] meant memo-each ;
+
+\ The units recheck.fs would check, numbered in their order; and one of them.
+: numbers-made ( -- )
+  units# un un-numbers cells-zeroed
+  0 units# 0 ?do i unit@ unit-wanted @ if dup i un un-numbers slab-at ! 1+ then loop drop ;
+: state-of ( cinfo -- state )
+  dup info-name counted rv rv-kenv @ counted swap environment-find option-held
+  dup 0= if 2drop state-dropped exit then
+  own-same? if state-same else state-changed then ;
+: unit-state ( unit -- state )
+  state-same swap unit-cinfos @ [: ( u cinfo -- u' ) state-of max ;] array-each ;
+: unit-final? ( unit -- flag )
+  rv rv-kenv @ swap unit-cinfos @ 0 array-uget-borrowed ks-finds? ;
+: unit-line ( unit -- )
+  s" u" put  dup unit-mutual @ flag+  dup unit-final? flag+  dup unit-state number+
+  unit-uses @ [: unbox un un-numbers slab-at @ number+ ;] list-each line. ;
+: export-line ( c-addr u -- outcome ) s" l " put put line. outcome-ok ;
+: unit-written ( unit -- )
+  dup unit-line  dup unit-cinfos @ swap unit-mutual @ ['] export-line ks-lines-to ?room ;
+: units-written ( -- )
+  numbers-made units# 0 ?do i unit@ dup unit-wanted @ if unit-written else drop then loop ;
+: unowned-line ( cinfo -- )
+  dup ks-inserted? if drop exit then  info-name name>number s" a" put number+ line. ;
+lf-bridge set-current
+: units-write ( env kenv slab -- )
+  writing  dup 0= if 2drop s" e" put line. exit then
+  recheck-units  meant-lines units-written
+  ['] unowned-line rv rv-kenv @ own-constants-each  s" f" put line. ;
+: units-stopped ( s code told? slab -- )
+  writing  s" x" put flag+ number+ string-text text+ line. ;
+
+\ ---- Reading.
+lf-bridge-private set-current
+-4139 constant units-malformed   \ THROW code
+: ?bad ( flag -- ) if units-malformed throw then ;
+: field ( c-addr u -- c-addr' u' f-addr f-u ) field-next field-decode ok? 0= ?bad ;
+: number ( c-addr u -- c-addr' u' n ) field field-number 0= ?bad ;
+\ (A status that a refusal or a stop may have: never 0, which would say that all is well.)
+: code ( c-addr u -- c-addr' u' code ) number dup 1 exit-fault 1+ within 0= ?bad ;
+: flag ( c-addr u -- c-addr' u' flag ) number dup 2 u< 0= ?bad 0<> ;
+: ended ( c-addr u -- ) nip 0<> ?bad ;
+\ The name of a number, borrowed.
+: name-of ( u -- name )
+  ?dup 0= if 0 box exit then
+  1- dup un un-list @ array-size u< 0= ?bad un un-list @ swap array-uget-borrowed ;
+: a-name ( c-addr u -- c-addr' u' name ) number name-of ;
+: name-list ( c-addr u -- list )
+  mk-empty-array {: a :} begin dup while a-name counted a swap array-push to a repeat 2drop
+  a array-to-list ;
+: name-read ( c-addr u -- ) a-name counted {: p :} field p -rot mk-string name-mk-str
+  un un-list held+ ended ;
+: number-name-read ( c-addr u -- )
+  a-name counted {: p :} number p swap cell-to-nat name-mk-num un un-list held+ ended ;
+: refusal-read ( c-addr u -- )
+  code {: k :} flag {: checked :} field mk-string {: text :} a-name {: name :}
+  name-list  refusal+ {: r :}  r refusal-names !  name counted r refusal-name !
+  text r refusal-text !  checked r refusal-checked !  k r refusal-code ! ;
+: operations-read ( c-addr u -- ) number un un-operations ! ended ;
+: meant-read ( c-addr u -- )
+  a-name counted {: n :} a-name counted {: m :} number {: x :} ended
+  n m x box 0 ctor-3 un un-meant held+ ;
+: unowned-read ( c-addr u -- ) a-name counted un un-unowned held+ ended ;
+: last-handed ( -- handed ) handed# dup 0= ?bad 1- handed@ ;
+\ (A unit uses only units before it.)
+: uses-read ( c-addr u -- list )
+  0 box {: l :} begin dup while
+    number dup handed# 1- u< 0= ?bad box l list-cons to l repeat 2drop l ;
+: unit-read ( c-addr u -- )
+  un un-units slab-claim-one ?room {: h :}  h /handed erase
+  flag h handed-mutual !  flag h handed-final !
+  number dup state-dropped u> ?bad h handed-state !  uses-read h handed-uses ! ;
+\ The lines of a unit lie one after another, each beginning where the last ended.
+: line-read ( c-addr u -- )
+  {: a u :} last-handed handed-text {: t :}
+  t 2@ nip 0= if a 0 t 2! else t 2@ + 1+ a <> ?bad then
+  t 2@ drop a u + over - t 2! ;
+: stop-read ( c-addr u -- )
+  flag un un-told ! code un un-code ! field mk-string un un-why ! ended  true un un-whole ! ;
+: finished-read ( c-addr u -- ) ended true un un-finished ! true un un-whole ! ;
+: errors-read ( c-addr u -- ) ended true un un-whole ! ;
+create line-words   \ the first letter of a line, and who reads the rest
+  char s , ' name-read ,  char n , ' number-name-read ,  char r , ' refusal-read ,
+  char o , ' operations-read ,  char i , ' meant-read ,  char u , ' unit-read ,
+  char a , ' unowned-read ,  char f , ' finished-read ,  char e , ' errors-read ,
+  char x , ' stop-read ,
+here line-words - 2 cells / constant #line-words
+: reader-of ( char -- xt | 0 )
+  #line-words 0 do dup i line-words pair-at 2@ rot = if nip unloop exit then drop loop
+  drop 0 ;
+: one-read ( c-addr u -- )
+  un un-whole @ ?bad  2dup s" l " string-prefix? if line-read exit then
+  field dup 1 <> ?bad drop c@ reader-of dup 0= ?bad execute ;
+: all-read ( c-addr u -- )
+  begin dup while 2dup 10 before-char 2>r 10 after-char 2r> one-read repeat 2drop ;
+: lines-whole? ( c-addr u -- flag ) dup if + 1- c@ 10 = else nip then ;
+: reading ( -- )
+  units-let-go  mk-empty-array un un-list !  mk-empty-array un un-meant !
+  mk-empty-array un un-unowned !  /handed dup slab-limit-max un un-units slab-init ?room
+  1 chars dup slab-limit-max un un-line slab-init ?room ;
+lf-bridge set-current
+: units-read ( c-addr u -- flag )
+  reading  2dup lines-whole? 0= if 2drop false exit then ['] all-read catch dup units-malformed = if drop 2drop false exit then throw
+  un un-whole @ ;
+: handed-lines ( handed xt -- outcome )
+  {: xt :} handed-text 2@
+  begin dup while
+    2dup 10 before-char 2 /string un un-line slab-clear un un-line slab-append ?room
+    un un-line slab-data xt execute dup ok? 0= if nip nip exit then drop
+    10 after-char repeat 2drop outcome-ok ;
+bridge-close
+base !
