@@ -923,7 +923,11 @@ by `/lib/lean` for pinned Lean's), and those of every module it imports, writes 
 constant as the record `lean4export` writes for it, and checks the records as it checks an
 export. The other options of `check` go with it (`--jobs`, `--json`, `--resources`,
 `--save-snapshot`, `--fuel`, `--strict-axioms`); an EXPORT, `--snapshot` and `--record` do
-not, and `--lean-path` goes only with `--olean` (status 4, said so).
+not, and `--lean-path` goes only with `--olean` (status 4, said so). DIR is one folder (a
+second `--lean-path` replaces the first), so a module of your own is checked from a folder
+that also holds everything it imports. The kernel checks what the files say: a file changed
+into another well-formed, well-typed set of constants is accepted for what it then says, as
+nothing compares the files with a source or a published hash.
 
 ```text
 $ bin/leanforth check --olean Init.Prelude --lean-path "$(lean --print-prefix)/lib/lean" \
