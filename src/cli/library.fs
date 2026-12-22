@@ -8,8 +8,13 @@
 \     check;
 \   - "refused: NAME: why" for each constant not accepted, and why the run ended early;
 \   - the largest growth of the memory during one constant, and which;
-\   - the totals. A constant that rests on an axiom outside the allowlist is counted as
-\     NOT PROVED (status 6 with --strict-axioms).
+\   - "NAME; NOT PROVED: depends on AXIOM" for each constant that rests on an axiom
+\     outside the allowlist (status 6 with --strict-axioms), as check says it;
+\   - the totals: the constants the kernel accepted, those refused, the unsafe and partial
+\     ones left out;
+\   - "PARTIAL: ..." when not every constant was gone through: why (--constants, or an
+\     early end), how many of the modules read were not checked, and whether more come
+\     after them.
 \ Exit codes are check's; a check that throws ends the session, and the run, with 5.
 \
 \ State: one context record, ls. Loaded after cli/olean.fs, whose command it answers for
@@ -24,7 +29,6 @@ begin-structure /ls
   field: ls-next                    \ the constants at the next line
   field: ls-steps                   \ the steps at the last line
   3 cells +field ls-times           \ and each part's time then, step-write to step-check
-  field: ls-refused                 \ the constants not accepted
   field: ls-resident                \ the memory after the last constant, in bytes
   field: ls-jump                    \ the largest growth during one constant
   field: ls-jump-name               \ and its Name (borrowed from its module), or 0
@@ -35,11 +39,9 @@ end-structure
 : ls-name. ( name -- ) s" " msg-new swap msg-name+ dup string-text type dec ;
 
 \ ---- The lines: numbers in columns; a part's milliseconds a step, with one decimal.
-: ls-tenths ( n -- c-addr u ) 0 <# # [char] . hold #s #> ;
 : ls-since ( n a-addr -- n' ) dup @ >r over swap ! r> - ;
 : ls-part. ( steps part -- )
-  dup step-time swap 1- cells ls ls-times + ls-since swap 1 max 100 * / ls-tenths
-  10 type-right ;
+  dup step-time swap 1- cells ls ls-times + ls-since swap 1 max 100 * / 10 .tenths ;
 : ls-heads. ( -- )
   ."  constants     steps  memory MB  ms a step: written       set     check" cr ;
 : ls-line. ( -- )
@@ -61,7 +63,7 @@ end-structure
   cl-culprit ?dup 0= if drop exit then
   tuck name-eq if drop else ."  (it rests on " ls-name. ." )" then ;
 : ls-refused. ( name -- )
-  1 ls ls-refused +!  cl-outcome outcome>code cli-code!
+  cl-outcome outcome>code cli-code!
   ." refused: " dup ls-name. ." : " ls-why. ls-over. cr ;
 : ls-due ( -- )
   cl-done ls ls-next @ < if exit then ls-line.
@@ -71,22 +73,38 @@ end-structure
   if ls-grown else ls-refused. then  ls-due  ls-enough? if lib-stop then ;
 
 \ ---- The end.
+: ls-unproved. ( d -- ) dup cli-name. cli-not-proved. cr ;
 : ls-slot-axioms ( d -- )
-  lf-env-axioms ok? if outcome-ok swap cli-tally-proved else drop then ;
+  dup lf-env-axioms ok? 0= if 2drop exit then
+  outcome-ok over not-proved? if over ls-unproved. then
+  outcome-ok swap cli-tally-proved drop ;
 : ls-axioms ( -- )
   lf-env-view ok? if lf-input-count 0 ?do i ls-slot-axioms loop then  lf-env-clear ;
 : ls-jump. ( -- )
   ls ls-jump-name @ ?dup if ." largest growth of memory at one constant: "
     ls ls-jump @ 1000000 / .decimal ."  MB, at " ls-name. cr then ;
 : ls-totals. ( -- )
-  cl-done .decimal ."  constants of " mp-modules .decimal
-  ."  modules accepted in one session, " ls ls-refused @ .decimal ."  refused; "
+  ks-accepted# .decimal ."  constants of " mp-modules .decimal
+  ."  modules accepted in one session, " lib-refused# .decimal ."  refused; "
   cli-not-proved @ .decimal ."  NOT PROVED (an axiom outside the allowlist); "
-  mp-twins .decimal ."  theorems in two modules (the first checked)" cr ;
+  mp-twins .decimal ."  theorems in two modules (the first checked)" cr  lib-left left. ;
+\ What was not checked. A run that was not stopped and leaves a constant so without
+\ another reason has not decided it: that is no success.
+: ls-cut. ( -- )
+  lib-stopped? if ." stopped at --constants " cli-constants .decimal
+  else ." ended early" then ;
+: ls-unread. ( -- )
+  lib-unread? if ." , and all that come after them, not read or not counted" then ;
+: ls-partial. ( -- )
+  ." PARTIAL: " ls-cut. ." ; not checked: " lib-unchecked# .decimal
+  ."  constants of the modules read" ls-unread. cr ;
+: ls-unchecked ( -- )
+  lib-unchecked# 0= lib-unread? 0= and if exit then  ls-partial.
+  lib-stopped? 0= if exit-undecided cli-code! then ;
 : ls-broken. ( -- )
   exit-fault cli-code!  ." error: a check failed inside; the session ended" cr ;
 : ls-ended ( outcome -- )
-  ks-steps# ls ls-steps @ <> if ls-line. then  ls-jump. ls-axioms ls-totals.
+  ks-steps# ls ls-steps @ <> if ls-line. then  ls-jump. ls-axioms ls-totals. ls-unchecked
   lib-broken? if drop ls-broken. exit then
   dup ok? if drop exit then
   outcome>code cli-code!  ." error: module files: " ls-why. cr ;

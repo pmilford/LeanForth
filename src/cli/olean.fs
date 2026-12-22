@@ -50,29 +50,24 @@ bridge-open forth-wordlist set-current
     ck-read-outcome outcome-text type cr then ;
 : olean-why ( -- )
   olean-writer-why olean-reader-error? if ck-read-outcome cli-fed-unread then ;
-\ A file's path in the folder of --lean-path that it was read from.
-: olean-under? ( c-addr u dir dir-u -- flag ) {: a u dir n :}
-  u n > if a n dir n compare 0=  a n + 1 s" /" compare 0= and else false then ;
-: olean-in-folder ( c-addr u -- c-addr' u' )
-  {: a u :} cli-lean-path begin
-    2dup [char] : before-char a u 2over olean-under?
-    if nip nip nip a u rot 1+ /string exit then
-  2drop [char] : after-char dup 0= until 2drop a u ;
-\ The identity: a line per file read, its path in DIR, size and SHA-256.
+\ The identity: a line per file read, its path in the folder of --lean-path that it was
+\ read from, its size and SHA-256.
 : olean-nl ( s -- s' ) s\" \n" msg+ ;
 : olean-sha+ ( s -- s' ) ck-digest cli-hex sha256-hex cli-hex 64 msg+ ;
 : olean-sized ( s -- s' ) ck-file ckf-bytes 2@ d>s msg-u+ s"  " msg+ olean-sha+ ;
 : olean-hashed ( s c-addr u -- s' )
-  olean-in-folder 2>r s" file " msg+ 2r> msg+ s"  " msg+
+  2>r s" file " msg+ 2r> msg+ s"  " msg+
   olean-sized olean-nl ;
 \ The lines of its own, on stdout, or on stderr with --json.
 : olean-err ( xt -- ) cli-json? if stderr outfile-execute else execute then ;
 : (olean-unhashed) ( c-addr u -- )
   olean-error ."  could not be read again for its SHA-256" cr ;
-\ A file's line added; 0, said once, when a file cannot be hashed.
-: olean-file ( s|0 file -- s'|0 )
-  over 0= if drop exit then string-text 2dup ck-sha-file ok? if olean-hashed exit then
-  ['] (olean-unhashed) olean-err dec 0 ;
+\ The line of a file whose path begins with n characters of folder added; 0, said once,
+\ when a file cannot be hashed.
+: olean-file ( s|0 file n -- s'|0 )
+  2 pick 0= if 2drop exit then >r string-text 2dup ck-sha-file ok?
+  if r> /string olean-hashed exit then
+  r> drop ['] (olean-unhashed) olean-err dec 0 ;
 : olean-identity ( -- s | 0 )
   s" leanforth module files 2" msg-new olean-nl s" githash " msg+ 0 box get-githash
   tuck string-append swap dec olean-nl
@@ -82,20 +77,22 @@ bridge-open forth-wordlist set-current
   mx-constants .decimal ."  constants, " mx-written .decimal ."  written for the kernel, "
   mx-duplicates .decimal
   ."  theorems in two modules (the later checked, the earlier's proof not)" cr ;
-: olean-unsafe ( -- n ) 0 8 0 do i mx-unsafe + loop ;
-: olean-left ( -- n ) olean-unsafe mx-partial + ;
-: olean-others ( -- n ) olean-unsafe 1 mx-unsafe - 3 mx-unsafe - 0 mx-unsafe - ;
+\ The line of the constants left out, counted in a record left (module-parts.fs's /left).
+: left-kind ( left kind -- n ) cells swap left-unsafes + @ ;
+: left-others ( left -- n )
+  dup left-unsafe# over 1 left-kind - over 3 left-kind - swap 0 left-kind - ;
 : olean-n. ( n c-addr u -- ) rot .decimal type ;
-: (olean-safety.) ( -- )
-  mx-partial s"  partial definitions, " olean-n.
-  1 mx-unsafe s"  unsafe definitions, " olean-n. ;
-: (olean-unsafe.) ( -- )
-  3 mx-unsafe s"  unsafe opaque constants, " olean-n.
-  0 mx-unsafe s"  unsafe axioms, " olean-n.
-  olean-others s"  unsafe of the other kinds" olean-n. cr ;
-: (olean-left.) ( -- )
-  ." left out: " olean-left s"  unsafe or partial constants, not checked: " olean-n.
-  (olean-safety.) (olean-unsafe.) ;
+: left-safety. ( left -- )
+  dup left-partial @ s"  partial definitions, " olean-n.
+  1 left-kind s"  unsafe definitions, " olean-n. ;
+: left-unsafe. ( left -- )
+  dup 3 left-kind s"  unsafe opaque constants, " olean-n.
+  dup 0 left-kind s"  unsafe axioms, " olean-n.
+  left-others s"  unsafe of the other kinds" olean-n. cr ;
+: left. ( left -- )
+  ." left out: " dup left# s"  unsafe or partial constants, not checked: " olean-n.
+  dup left-safety. left-unsafe. ;
+: (olean-left.) ( -- ) mx-left left. ;
 : olean-read. ( -- ) ['] (olean-read.) olean-err ;
 : olean-left. ( -- ) ['] (olean-left.) olean-err ;
 \ The records read, of the identity s: the regions let go, then checked and reported as

@@ -8,24 +8,34 @@
 \ A constant is found by its name among the modules read so far. Of two equal theorems of
 \ one name (module-parts.fs's same-theorem?) the first is checked and stands for both; any
 \ other two constants of one name end the run as not supported, as check --olean does, so
-\ that no constant is checked over another one than its module means. Unsafe and partial
-\ constants are left out.
+\ that no constant is checked over another one than its module means. (So of two equal
+\ theorems a wrong proof of the first refuses the name, and a wrong proof of the second is
+\ not seen.) Unsafe and partial constants are left out and counted.
+\
+\ What is counted as accepted is what the kernel says (ks-accepted#); a constant met in a
+\ module and neither accepted, refused nor left out is lib-unchecked#'s.
 \
 \ Words (lf-bridge):
 \   lib-run ( c-addr u path-addr path-u each -- outcome )  the module c-addr u (a dotted
 \       name) and all it imports, from the folders of the path (mp-in-path's; the texts
 \       borrowed during the run). each ( name flag -- ) runs after each constant that is
-\       not left out: true, accepted (now or with an earlier one), or false: cl-outcome,
-\       cl-culprit and cl-reason say why not, and the run goes on. Ok when every module
-\       was gone through or lib-stop was called; else why it ended (lib-why).
-\   lib-stop ( -- )  from each: no further constant
+\       not left out, once a name: true, accepted (now or with an earlier one), or false:
+\       cl-outcome, cl-culprit and cl-reason say why not, and the run goes on. Ok when
+\       every module was gone through or lib-stop was called; else why it ended (lib-why).
+\   lib-stop ( -- )  from each: no further constant is checked, no further module read;
+\       each still runs for those of this module that were checked for an earlier one
+\   lib-stopped? ( -- flag )  lib-stop was called in this run
+\   lib-unread? ( -- flag )  the run ended before it had met every constant
+\   lib-refused# ( -- n )  the constants told as refused; lib-left ( -- left ) those left
+\       out (module-parts.fs's /left); lib-unchecked# ( -- n ) those of the modules read
+\       that were not checked. Until lib-free.
 \   lib-why ( -- s | 0 )  why the run ended early, a String (borrowed until lib-free)
 \   lib-broken? ( -- flag )  a check threw: the session took no more, and that ended it
 \   lib-free ( -- )  the session closed, the modules let go
-\ mp-modules, mp-twins (module-parts.fs) and cl-done (closure.fs) count the modules read,
-\ the theorems met again and the constants checked.
+\ mp-modules and mp-twins (module-parts.fs) count the modules read and the theorems met
+\ again.
 \
-\ Example:  s" Init" s" /path/lib/lean" ' 2drop lib-run .  cl-done .  lib-free
+\ Example:  s" Init" s" /path/lib/lean" ' 2drop lib-run .  ks-accepted# .  lib-free
 \
 \ State: one context record, lib, and the session's; one run at a time in a context.
 
@@ -39,12 +49,21 @@ begin-structure /lib
   2 cells +field lib-path   \ the folders of the module files (the caller's text)
   field: lib-each           \ the caller's hook
   field: lib-stopped        \ true: lib-stop was called
+  field: lib-unread         \ true: not every constant was met
+  field: lib-met            \ the constants met, each name once
+  field: lib-refused        \ those told as refused
+  /left +field lib-out      \ those left out
 end-structure
 /lib context-record: lib
 
 lf-bridge set-current
-: lib-stop ( -- )
-  true lib lib-stopped !  s" stopped" msg-new outcome-unknown cl-refuse ;
+: lib-stop ( -- ) true lib lib-stopped ! ;
+: lib-stopped? ( -- flag ) lib lib-stopped @ ;
+: lib-unread? ( -- flag ) lib lib-unread @ ;
+: lib-refused# ( -- n ) lib lib-refused @ ;
+: lib-left ( -- left ) lib lib-out ;
+: lib-unchecked# ( -- n )
+  lib lib-met @ lib-left left# - lib-refused# - ks-accepted# - ;
 : lib-why ( -- s | 0 ) cl-reason ;
 : lib-broken? ( -- flag ) ks-broken? ;
 \ (The session counts down the constants it holds: closed before their memory goes.)
@@ -56,28 +75,43 @@ lf-bridge-private set-current
 : met-twice ( name number -- )
   clash-text outcome-unsupported cl-refuse ;
 : library-finds ( name -- cinfo | 0 ) mp-find 0= if 0 then ;
+: met-new ( cinfo name -- ) drop 1 lib lib-met +! lib-left left+ ;
 : tell ( name flag -- ) lib lib-each @ execute ;
 \ A constant refused is told and the closure goes on, unless the session takes no more.
-: refused-one ( name -- )
-  false tell  lib lib-stopped @ ks-broken? or 0= if cl-again then ;
-\ (Opened at the first constant, over Eq and the quotient when the modules have them.)
+: refused-one ( name -- ) 1 lib lib-refused +!  false tell  kss-ready? if cl-again then ;
+\ (Opened at the first constant, over Eq and the quotient when the modules have them. One
+\ that does not open refuses no constant: it ends the run.)
 : session-begun ( -- ) kss-open? 0= if 0 ks-enter refused then ;
+: asked ( name cinfo -- )
+  over ks-dump must-be-written cl-ok? if true tell else refused-one then ;
+\ Left out; or, once stopped, not met before.
+: passed-over? ( cinfo -- flag )
+  dup left-out? if drop true exit then cl-known? 0= lib-stopped? and ;
 : checked-one ( name -- )
-  dup library-finds left-out? if drop exit then
-  session-begun dup ks-dump cl-ok? if true tell else refused-one then ;
+  dup library-finds dup passed-over? if 2drop exit then
+  session-begun cl-ok? if asked else 2drop then ;
+\ The k-th constant of a module, when it is the one its name stands for.
+: checked-at ( k number -- )
+  2dup md@ md-names swap array-uget-borrowed dup 2swap placed-at?
+  if checked-one else drop then ;
+: checked-all ( number -- )
+  dup md@ md-names array-size 0 ?do cl-ok? 0= ?leave i over checked-at loop drop ;
+: stopped-here ( -- ) lib-stopped? if s" stopped" msg-new outcome-unknown cl-refuse then ;
 \ After each module read (its data are shaped): its constants in the index, then checked.
 : module-checked ( -- )
-  mp-index cl-ok? 0= if exit then
-  mp-modules 1- md@ md-names ['] checked-one ok-each ;
+  mp-index cl-ok? if mp-modules 1- checked-all then stopped-here ;
 : reader-set ( -- )
-  ['] in-library ['] 2drop ['] met-twice mp-start
+  ['] in-library ['] met-new ['] met-twice mp-start
   ['] module-checked mp-each-read! mp-first-kept ;
 : begun ( path-addr path-u each -- )
   lib-free lib lib-each ! lib lib-path 2!
   ['] library-finds ['] ks-library? 0 ks-over!
   reader-set  ['] mp-find ['] none-pass ['] cl-at-once cl-start ;
+\ (stopped-here's refusal is no failure; any other keeps its outcome.)
+: run-outcome ( -- outcome )
+  cl-outcome lib-stopped? over outcome-unknown = and if drop outcome-ok then ;
 lf-bridge set-current
 : lib-run ( c-addr u path-addr path-u each -- outcome )
-  begun mp-read-named lib lib-stopped @ if outcome-ok else cl-outcome then ;
+  begun 2dup mp-read-named mp-last? run-outcome tuck ok? and 0= lib lib-unread ! ;
 bridge-close
 base !

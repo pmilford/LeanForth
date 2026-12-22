@@ -18,6 +18,7 @@
 \       clash ( name number -- )  a constant of a name met before, in the module of that
 \           number, when the two are not one theorem;
 \   mp-read-named ( c-addr u -- )  the module of a dotted name, by mp-read
+\   mp-last? ( c-addr u -- flag )  the module of that dotted name is the newest known
 \   mp-read ( mod -- )  the module mod, after every module it imports, by any kind of
 \       import, that is not known yet: its files read as Lean's readModuleDataPartsOfMod
 \       reads them (Environment.lean 2079-2097);
@@ -47,8 +48,12 @@
 \   same-expr? ( e1 e2 -- flag )  Lean's == of two expressions that can be walked;
 \   theorems? ( cinfo1 cinfo2 -- flag )  both are theorems;
 \   mp-each ( xt -- )  xt ( md -- ) on each module's data in order while nothing is
-\       refused; mp-first ( xt -- x | 0 )  xt ( md -- x | 0 ): the first x not 0;
-\   mp-each-file ( x xt -- x' )  xt ( x s -- x' ) on the path of each file read, in order;
+\       refused;
+\   mp-each-file ( x xt -- x' )  xt ( x s n -- x' ) on the path s of each file read, in
+\       order; its first n characters are the folder it was found in and a slash;
+\   left+ ( cinfo left -- )  counted in the record left (/left) when it is one that a
+\       writer leaves out: left-unsafes by kind (ConstantInfo's tag), left-partial;
+\       left# ( left -- n ) all of them, left-unsafe# ( left -- n ) the unsafe ones;
 \   mp-free ( -- )  every region read here and every name let go.
 \ A refusal is bridge/closure.fs's (cl-refuse, cl-reason): invalid for a module name with
 \ an empty or number part (Lean's "ill-formed import"), a file that does not exist or
@@ -79,6 +84,8 @@ begin-structure /mp
   field: mp-regions         \ every region read here, a Lean List (0 before the first)
   field: mp-deps            \ the parts of the module being read: an Array of regions
   field: mp-files           \ the files read, in order: their paths (an Array of Strings)
+  field: mp-folders         \ and how long the folder of each is, its slash with it, boxed
+  field: mp-folder          \ that length for the module being read
   field: mp-datas           \ by number: a module's ModuleData (its private part's, or
                             \ the only one's), or box 0
   field: mp-mods            \ and its name, or box 0
@@ -90,17 +97,30 @@ begin-structure /mp
   field: mp-first?          \ true: the first of two equal theorems keeps its place
 end-structure
 /mp context-record: mp
+lf-bridge set-current
+\ ---- What is left out: unsafe constants and partial definitions.
+begin-structure /left
+  8 cells +field left-unsafes   \ the unsafe ones, by kind
+  field: left-partial
+end-structure
+: left+ ( cinfo left -- )
+  over cinfo-partial? if nip 1 swap left-partial +! exit then
+  over cinfo-unsafe? if left-unsafes swap cinfo-kind cells + 1 swap +! else 2drop then ;
+: left-unsafe# ( left -- n ) 0 swap left-unsafes 8 cells bounds do i @ + 1 cells +loop ;
+: left# ( left -- n ) dup left-partial @ swap left-unsafe# + ;
+lf-bridge-private set-current
 : region-free ( region -- ) dup inc compacted-region-free dec ;
 : regions-free ( list -- ) dup ['] region-free list-each dec ;
 lf-bridge set-current
 : mp-free ( -- )
   mp mp-states nmap-free mp mp-places nmap-free
-  mp mp-files held-go mp mp-datas held-go mp mp-mods held-go mp mp-deps held-go
+  mp mp-files held-go mp mp-folders held-go
+  mp mp-datas held-go mp mp-mods held-go mp mp-deps held-go
   mp mp-regions @ ?dup if regions-free then mp /mp erase ;
 ' mp-free context-teardown
 : mp-start ( path met clash -- )
   mp-free mp mp-clash ! mp mp-met ! mp mp-path !
-  mk-empty-array mp mp-files !
+  mk-empty-array mp mp-files !  mk-empty-array mp mp-folders !
   mk-empty-array mp mp-datas !  mk-empty-array mp mp-mods ! ;
 : mp-each-read! ( xt -- ) mp mp-after ! ;
 : mp-first-kept ( -- ) true mp mp-first? ! ;
@@ -108,8 +128,14 @@ lf-bridge set-current
 : mp-twins ( -- n ) mp mp-again @ ;
 : mp-name@ ( number -- mod ) mp mp-mods @ swap array-uget-borrowed ;
 : mp-each ( xt -- ) mp mp-datas @ swap ok-each ;
-: mp-first ( xt -- x | 0 ) mp mp-datas @ swap array-first ;
-: mp-each-file ( x xt -- x' ) mp mp-files @ ?dup if swap array-each else drop then ;
+lf-bridge-private set-current
+: file@ ( k -- s n )
+  mp mp-files @ over array-uget-borrowed
+  swap mp mp-folders @ swap array-uget-borrowed unbox ;
+lf-bridge set-current
+: mp-each-file ( x xt -- x' )
+  mp mp-files @ ?dup if array-size else 0 then
+  0 ?do i swap >r file@ r@ execute r> loop drop ;
 lf-bridge-private set-current
 
 \ ---- Refusals: closure.fs's, the first one's reason kept (s consumed).
@@ -134,11 +160,12 @@ lf-bridge-private set-current
   s" failed to read module " msg-new swap msg-name+ then invalid dec 0 ;
 : taken-root ( r -- root )
   io-result-take-value dup 1 ctor-get dup inc region+ dup 0 ctor-get swap dec ;
+: file+ ( s -- ) mp mp-files held+  mp mp-folder @ box mp mp-folders held+ ;
 \ The root of the part in the file s (consumed) of the module, its region and path kept,
 \ read with the parts before it as its dependencies; 0 when refused.
 : read-part ( mod s -- root | 0 )
   dup mp mp-deps @ compacted-region-read
-  dup io-result-is-ok if swap mp mp-files held+ nip taken-root
+  dup io-result-is-ok if swap file+ nip taken-root
   else swap dec swap unread then ;
 : no-file ( mod s -- 0 )
   s" object file '" msg-new over string-append s" ' of module " msg+ rot msg-name+
@@ -157,13 +184,18 @@ lf-bridge-private set-current
 : parts-data ( mod s -- md | 0 ) {: mod s :}
   mk-empty-array mp mp-deps !  mod s counted data-part
   dup if dup module? if drop mod s private-part then then  mp mp-deps held-go ;
+\ A/B.olean, of the module A.B (modToFilePath), on s; and how much of its main part's path
+\ s is the folder that it was found in.
+: module-path+ ( s mod -- s' ) s" /" msg-parts+ s" .olean" msg+ ;
+: folder# ( mod s -- n )
+  string-size s" " msg-new rot module-path+ dup string-size swap dec - 0 max ;
 : file-data ( mod s -- md | 0 )
-  dup there? 0= if no-file exit then tuck parts-data swap dec ;
+  dup there? 0= if no-file exit then
+  2dup folder# mp mp-folder !  tuck parts-data swap dec ;
 : module-data ( mod -- md | 0 )
   dup mp mp-path @ execute ?dup if file-data else drop 0 then ;
-\ dir/A/B.olean of the module A.B (modToFilePath), the folder dir borrowed.
-: in-folder ( mod c-addr u -- s )
-  msg-new s" /" msg+ swap s" /" msg-parts+ s" .olean" msg+ ;
+\ dir/A/B.olean of the module A.B, the folder dir borrowed.
+: in-folder ( mod c-addr u -- s ) msg-new s" /" msg+ swap module-path+ ;
 : folder-first ( c-addr u -- c-addr' u' ) [char] : before-char ;
 lf-bridge set-current
 : mp-in-path ( mod c-addr u -- s ) {: mod a u :}
@@ -208,6 +240,10 @@ lf-bridge set-current
 : mp-read-named ( c-addr u -- )
   2dup dotted-gap? if 2drop s" ill-formed import" msg-new invalid exit then
   dotted dup mp-read dec ;
+\ Whether the module c-addr u, a dotted name, is the newest known: then all it imports
+\ is known.
+: mp-last? ( c-addr u -- flag )
+  dotted mp-modules ?dup if 1- mp-name@ over name-eq 0<> else false then swap dec ;
 : mp-known ( mod|0 md|0 -- )
   over if 2 2 pick state! then  swap ?dup 0= if 0 box then swap ?dup 0= if 0 box then
   datum+ ;
@@ -225,6 +261,9 @@ lf-bridge-private set-current
   unbox 1- dup 1 place-bits lshift 1- and swap place-bits rshift ;
 : md@ ( number -- md ) mp mp-datas @ swap array-uget-borrowed ;
 : placed ( place -- cinfo ) place-parts md@ md-constants swap array-uget-borrowed ;
+\ Whether a name stands for the k-th constant of the module of that number.
+: placed-at? ( name k number -- flag )
+  place-of swap mp mp-places nmap@ if = else drop false then ;
 : place@ ( name -- place true | false ) mp mp-places nmap@ ;
 lf-bridge set-current
 : mp-find ( name -- cinfo true | false ) place@ dup if swap placed swap then ;

@@ -340,14 +340,12 @@ T{ round-all s" the constant 'A' was not written" refused -> outcome-invalid tru
 : round-after ( -- datas )
   s" a" ax 1 module s" u" nm type1 1 axiom round-block 5 module 2 datas ;
 T{ round-after s" the constant 'A' was not written" refused -> outcome-invalid true }T
-\ The count of the constants written, off by one after a whole run (no hostile file gives
-\ it): refused though no constant is found unwritten; a name of no constant is not
-\ unwritten.
-: miscounted ( -- outcome ) world run drop
-  [ lf-bridge-private >order ] 1 cl cl-written +! complete ended [ previous ] ;
-T{ miscounted s" constants left unwritten" says? -> outcome-invalid true }T
-: unwritten-name? ( n -- flag ) [ lf-bridge-private >order ] unwritten? [ previous ] ;
-T{ s" No" nm unwritten-name? -> false }T
+\ A constructor that its type does not list, and a recursor of no type: not written, named.
+: stray-ctor ( -- datas )
+  block-T ctor-T rec-T s" stray" nm s" T" cst s" T" nm 0 ctor 4 module 1 datas ;
+T{ stray-ctor s" the constant 'stray' was not written" refused -> outcome-invalid true }T
+: lone-rec ( -- datas ) s" R" nm none none 0 recursor one ;
+T{ lone-rec s" the constant 'R' was not written" refused -> outcome-invalid true }T
 \ Of two refusals the first one's reason is kept.
 : two-refusals ( x -- ) drop [ lf-bridge-private >order ] s" one" msg-new invalid
   s" two" msg-new invalid [ previous ] ;
@@ -439,7 +437,7 @@ T{ ' recs-run ' ok-or-full? rt-internal-panic heap-throw-sweep nip -> 0 }T
 : lean-lib ( -- c-addr u ) s" LF_LEAN_LIB" getenv dup 0= if 2drop s" (LF_LEAN_LIB unset)" then ;
 : read-run ( c-addr u dir u' -- outcome ) 0 sent ! ['] line-tallied mx-run ;
 \ Only with LF_LEAN_LIB (make test-module-export sets it; a coverage run does not).
-: count-file ( n s -- n' ) drop 1+ ;
+: count-file ( n s u -- n' ) 2drop 1+ ;
 s" LF_LEAN_LIB" getenv nip 0<> [IF]
 T{ s" Init.Prelude" lean-lib read-run sent @ -> outcome-ok 70712 }T
 T{ mx-modules mx-constants mx-written mx-partial mx-duplicates -> 1 2340 2287 32 0 }T
@@ -458,10 +456,16 @@ T{ s" RegionFixture" s" tests/rt/fixtures" read-run
    -> outcome-invalid true }T
 \ The files read so far (its imports refused): the module's three parts, in order.
 create files 256 allot  variable files#
-: file-text+ ( x s -- x ) string-text tuck files files# @ + swap move files# +! ;
+: file-text+ ( x s u -- x ) drop string-text tuck files files# @ + swap move files# +! ;
 T{ 0 files# ! 7 ' file-text+ mx-each-file -> 7 }T
 T{ files files# @ s" tests/rt/fixtures/RegionFixture.oleantests/rt/fixtures/RegionFixture.olean.servertests/rt/fixtures/RegionFixture.olean.private"
    compare -> 0 }T
+\ How much of each path is the folder that has the file: the first folder's file is not
+\ there, and the one that has it is under another folder of the path.
+: folder-sum ( n s u -- n' ) nip + ;
+T{ 0 ' folder-sum mx-each-file -> s" tests/rt/fixtures/" nip 3 * }T
+T{ s" PlainModule" s" tests/bridge:tests/bridge/fixtures" read-run 0 ' folder-sum mx-each-file
+   -> outcome-ok s" tests/bridge/fixtures/" nip }T
 \ A module file that is not a module (its main part alone), importing nothing.
 T{ s" PlainModule" s" tests/bridge/fixtures" read-run sent @ -> outcome-ok 6 }T
 T{ mx-modules mx-constants mx-written -> 1 1 1 }T

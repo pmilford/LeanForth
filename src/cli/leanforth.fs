@@ -1127,14 +1127,15 @@ here cli-plain-chars - 2 cells / constant cli-plain-chars#
 : cli-lean-path-alone ( -- c-addr u | 0 0 )
   cli-lean-path text-given? if s" --lean-path goes with --olean" else 0 0 then ;
 \ --session prints a table of its own and keeps nothing: no --json, --save-snapshot,
-\ --jobs or --fuel; --constants goes with it.
+\ --jobs, --resources or --fuel; --constants goes with it.
 : cli-session-unfit? ( -- flag )
-  cli-json? cli-save? or cli-jobs 1 > or cli-state opt-fuel-given @ or ;
+  cli-json? cli-save? or cli-jobs 1 > or cli-resources? or
+  cli-state opt-fuel-given @ or ;
 : cli-constants-alone ( -- c-addr u | 0 0 )
   cli-constants if s" --constants goes with --session" else 0 0 then ;
 : cli-session-clash ( -- c-addr u | 0 0 )
-  cli-session-unfit?
-  if s" --session goes without --json, --save-snapshot, --jobs and --fuel" else 0 0 then ;
+  cli-session-unfit? 0= if 0 0 exit then
+  s" --session goes without --json, --save-snapshot, --jobs, --resources and --fuel" ;
 : cli-session-mistake ( -- c-addr u | 0 0 )
   cli-session? 0= if cli-constants-alone exit then
   cli-olean? 0= if s" --session goes with --olean" exit then

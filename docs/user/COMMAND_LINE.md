@@ -999,18 +999,30 @@ N constants are accepted (a few more when the last one needed others).
 ```text
 $ bin/leanforth check --olean Init.Prelude --lean-path "$(lean --print-prefix)/lib/lean" --session
  constants     steps  memory MB  ms a step: written       set     check
-      2287      1997         62                     0.8       0.2       1.9
+      2287      1997         55                     1.8       0.1       4.0
 largest growth of memory at one constant: 13 MB, at HXor.recOn
+sorryAx; NOT PROVED: depends on sorryAx
 2287 constants of 1 modules accepted in one session, 0 refused; 1 NOT PROVED (an axiom outside the allowlist); 0 theorems in two modules (the first checked)
+left out: 53 unsafe or partial constants, not checked: 32 partial definitions, 11 unsafe definitions, 2 unsafe opaque constants, 8 unsafe axioms, 0 unsafe of the other kinds
 ```
 
 - A line comes at every 10,000 constants and at the end. A step is one constant or one inductive block; the three
   times are processor time a step since the line before: its records written and fed to the kernel, the set of
   constants it may see, and the kernel's check. The memory is the process's, the module files read so far included.
 - A constant that is not accepted is named (`refused: NAME: why`), and so is one that rests on it; the others go on, and
-  the exit code is `check`'s. Of two equal theorems in two modules the first is checked (without `--session`, the
-  later). Two other constants of one name end the run (status 2).
-- It goes without `--json`, `--save-snapshot`, `--jobs` and `--fuel`.
+  the exit code is `check`'s. That includes a constructor or a recursor that the block of its type does not have: it is
+  never given to the kernel, so it is refused (`the constant 'NAME' was not written`, status 4), as without `--session`.
+- Of two equal theorems in two modules the first is checked (without `--session`, the later) and stands for both: when
+  its proof is wrong the theorem is refused though the second may be right, and a wrong second proof is not seen. Two
+  other constants of one name end the run (status 2).
+- "Accepted" is counted from the kernel's own verdicts. A constant that rests on an axiom outside the allowlist is named
+  with that axiom (`NAME; NOT PROVED: depends on AXIOM`), as `check` names it; the one in Lean's own library is `sorryAx`
+  itself. Unsafe and partial constants are left out and counted by kind.
+- When not everything was checked, the last line says so:
+  `PARTIAL: stopped at --constants 100; not checked: 2187 constants of the modules read`, with
+  `, and all that come after them, not read or not counted` when the run ended before the last module. (How many those
+  are is not known, as their files are not read.) The status of a run stopped by `--constants` is that of what it checked.
+- It goes without `--json`, `--save-snapshot`, `--jobs`, `--resources` and `--fuel`.
 
 ### Parallel checking (`--jobs`)
 

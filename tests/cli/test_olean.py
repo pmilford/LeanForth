@@ -187,14 +187,34 @@ class Olean(unittest.TestCase):
         lines = r.stdout.splitlines()
         self.assertEqual(lines[1].split()[:2], ["2287", "1997"])
         self.assertEqual(len(lines[1].split()), 6)
-        self.assertEqual(lines[-1], "2287 constants of 1 modules accepted in one session, 0 refused; "
-                         "1 NOT PROVED (an axiom outside the allowlist); 0 theorems in two modules "
-                         "(the first checked)")
+        self.assertEqual(lines[-3:], [
+            "sorryAx; NOT PROVED: depends on sorryAx",
+            "2287 constants of 1 modules accepted in one session, 0 refused; 1 NOT PROVED (an axiom "
+            "outside the allowlist); 0 theorems in two modules (the first checked)",
+            "left out: 53 unsafe or partial constants, not checked: 32 partial definitions, 11 unsafe "
+            "definitions, 2 unsafe opaque constants, 8 unsafe axioms, 0 unsafe of the other kinds"])
         self.assertEqual(self.session("Init.Prelude", LIB, "--strict-axioms").returncode, 6)
         r = self.session("Init.Prelude", LIB, "--constants", "100")
-        accepted = int(r.stdout.splitlines()[-1].split()[0])
+        lines = r.stdout.splitlines()
+        accepted = int(lines[-3].split()[0])
         self.assertEqual(r.returncode, 0)
         self.assertTrue(100 <= accepted < 200, accepted)
+        self.assertEqual(lines[-1], "PARTIAL: stopped at --constants 100; not checked: "
+                         f"{2287 - accepted} constants of the modules read")
+
+    def test_a_constant_no_block_has(self):
+        """A constructor and recursors that their types' blocks do not have: refused as without
+        --session, status 4 both ways."""
+        fixtures = ROOT / "tests/bridge/fixtures"
+        r = check("--olean", "SmallStray", "--lean-path", str(fixtures))
+        self.assertEqual((r.returncode, r.stdout), (4, "error: module files: the constant "
+                         "'strayCtor' was not written\n"))
+        r = self.session("SmallStray", fixtures)
+        self.assertEqual(r.returncode, 4, r.stdout + r.stderr)
+        self.assertEqual([line.split(": ")[1] for line in r.stdout.splitlines()
+                          if line.startswith("refused: ")],
+                         ["strayCtor", "strayRec", "noBlock", "noType", "useStray", "lost"])
+        self.assertIn("\n5 constants of 1 modules accepted in one session, 6 refused; ", r.stdout)
 
     def test_session_of_made_modules(self):
         """A constant refused and the run going on; two theorems of one name are one; two
@@ -249,7 +269,7 @@ class Olean(unittest.TestCase):
                            (["--olean", "A", "--lean-path", "x", "--constants", "5"],
                             "--constants goes with --session"),
                            (["--olean", "A", "--lean-path", "x", "--session", "--json"],
-                            "--session goes without --json, --save-snapshot, --jobs and --fuel"),
+                            "--session goes without --json, --save-snapshot, --jobs, --resources and --fuel"),
                            (["--olean", "A", "--lean-path", "x", "--session", "--constants", "0"],
                             "not a number of constants")):
             r = check(*args)

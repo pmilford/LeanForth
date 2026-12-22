@@ -45,11 +45,6 @@ T{ s" tests/no-such:tests/bridge/fixtures" in-path s" 1 declaration: 1 accepted"
 T{ s" tests/bridge/fixtures:tests/no-such" in-path -> 0 }T
 T{ s" tests/no-such:tests/cli" in-path
    s\" error: module files: object file 'tests/no-such/PlainModule.olean' of module" out? -> 4 true }T
-: under ( path-addr path-u file-addr file-u -- c-addr u )
-  2swap cli-state opt-lean-path 2! olean-in-folder ;
-T{ s" a:a/b:c" s" c/X/Y.olean" under s" X/Y.olean" compare -> 0 }T
-T{ s" ab:a" s" a/X.olean" under s" X.olean" compare -> 0 }T
-T{ s" a" s" ab/X.olean" under s" ab/X.olean" compare -> 0 }T
 \ Read back only as another Lean's records (its githash is "none").
 T{ line{ s" check --any-lean-version --snapshot" words+ snap arg+ ran
    s" 1 results taken from it" out? -> 0 true }T
@@ -77,10 +72,13 @@ bridge-open forth-wordlist set-current
   s s\" \nfile RegionFixture.olean " in-text? s s\" \nfile RegionFixture.olean.server " in-text? and
   s s\" \nfile RegionFixture.olean.private " in-text? and ;
 \ The hash of a file that is gone: 0, and said.
-: gone ( -- s | 0 ) s" x" msg-new s" tests/no-such-file" mk-string olean-file ;
-: after-gone ( -- s | 0 ) 0 s" tests/bridge/support.fs" mk-string olean-file ;
+: gone ( -- s | 0 ) s" x" msg-new s" tests/no-such-file" mk-string 0 olean-file ;
+: after-gone ( -- s | 0 ) 0 s" tests/bridge/support.fs" mk-string 0 olean-file ;
 bridge-close
 T{ identity-is? -> true }T
+\ A folder of the path that holds the module's own folder gives the same line.
+T{ s" PlainModule" s" tests/bridge:tests/bridge/fixtures" identity
+   dup s\" \nfile PlainModule.olean 2704 " in-text? nip -> true }T
 s" " copy-part s" .server" copy-part s" .private" copy-part
 T{ parts-identity three-lines? -> true }T
 T{ cli-options ' gone >string-execute s\" error: module files: tests/no-such-file could not be read again for its SHA-256\n"
@@ -131,7 +129,7 @@ bridge-open forth-wordlist set-current
 T{ ' spoilt refused-run s" error: module files: the constant '" out-starts?
    s\" ' could not be written: invalid\nerror: invalid: " out? -> 4 true true }T
 \ After a refusal nothing of the files read stays. (Not file+: the writer has a private one.)
-: one-more ( n file -- n' ) drop 1+ ;
+: one-more ( n file u -- n' ) 2drop 1+ ;
 T{ 0 ' one-more mx-each-file -> 0 }T
 \ A file that cannot be hashed: the run refused, nothing checked, no snapshot; the reason
 \ printed, with --json the report not-run.

@@ -189,9 +189,9 @@ reason = "partial definitions written for the kernel"
 
 [[fault]]
 id = "tr6d-partial-counted-unsafe"
-file = "src/bridge/module-export.fs"
-old = '''  dup cinfo-partial? if drop 1 mx mx-partials +! exit then'''
-new = '''  dup cinfo-partial? if cinfo-kind cells mx mx-unsafes + 1 swap +! exit then'''
+file = "src/bridge/module-parts.fs"
+old = '''  over cinfo-partial? if nip 1 swap left-partial +! exit then'''
+new = '''  over cinfo-partial? if left-unsafes swap cinfo-kind cells + 1 swap +! exit then'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
 reason = "a partial definition counted as an unsafe one"
 
@@ -261,9 +261,9 @@ reason = "two recursors of one hash written in an order Lean's NameSet may not h
 
 [[fault]]
 id = "tr6d-unwritten-unchecked"
-file = "src/bridge/module-export.fs"
-old = '''  cl-ok? 0= cl-done left = or if exit then'''
-new = '''  true if exit then'''
+file = "src/bridge/closure.fs"
+old = '''  dup cl-written? cl-ok? 0= or if drop exit then'''
+new = '''  true if drop exit then'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
 reason = "a constant never written (a block whose all lists go round) not refused"
 
@@ -398,14 +398,6 @@ test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge
 reason = "a recursor's rule of another shape read"
 
 [[fault]]
-id = "tr6d-count-unchecked"
-file = "src/bridge/module-export.fs"
-old = '''  cl-ok? 0= cl-done left = or if exit then'''
-new = '''  cl-ok? 0= cl-done left 1- > or if exit then'''
-test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
-reason = "more constants counted as written than the modules hold, and the run accepted"
-
-[[fault]]
 id = "tr6d-text-given-by-address"
 file = "src/lib/text-run.fs"
 old = ''': text-given? ( c-addr u -- flag ) nip 0<> ;'''
@@ -482,7 +474,7 @@ reason = "an inductive type that no recursor names written"
 [[fault]]
 id = "tr6d-part-file-unkept"
 file = "src/bridge/module-parts.fs"
-old = '''  dup io-result-is-ok if swap mp mp-files held+ nip taken-root'''
+old = '''  dup io-result-is-ok if swap file+ nip taken-root'''
 new = '''  dup io-result-is-ok if swap dec nip taken-root'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
 reason = "the files read not kept for the store identity"
@@ -490,16 +482,16 @@ reason = "the files read not kept for the store identity"
 [[fault]]
 id = "tr6d-identity-private-lost"
 file = "src/bridge/module-parts.fs"
-old = '''if swap mp mp-files held+ nip'''
-new = '''if swap dup string-text s" .private" search nip nip if dec else mp mp-files held+ then nip'''
+old = '''if swap file+ nip'''
+new = '''if swap dup string-text s" .private" search nip nip if dec else file+ then nip'''
 test = "LEAN=$LEAN GFORTH=$GFORTH python3 tests/cli/test_olean.py Olean.test_identity"
 reason = "the store identity without the private part, where a module's constants come from"
 
 [[fault]]
 id = "tr6d-unhashed-passed"
 file = "src/cli/olean.fs"
-old = '''  ['] (olean-unhashed) olean-err dec 0 ;'''
-new = '''  2drop ;'''
+old = '''  r> drop ['] (olean-unhashed) olean-err dec 0 ;'''
+new = '''  r> drop 2drop ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/olean.fs"
 reason = "a file that cannot be hashed left out of the store identity and the run gone on"
 

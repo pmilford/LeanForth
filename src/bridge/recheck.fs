@@ -410,6 +410,7 @@ lf-bridge set-current
 : recheck-refused? ( cinfo -- flag )
   number-of dup 0< if drop false else unit@ refused? then ;
 : recheck-hidden# ( -- n )
-  0 rv rv-hidden @ ?dup if [: ( n cinfo -- n' ) mark 2 = if 1+ then ;] array-each then ;
+  0 rv rv-hidden @ ?dup
+  if [: ( n cinfo -- n' ) cl-written? if 1+ then ;] array-each then ;
 bridge-close
 base !

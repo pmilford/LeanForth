@@ -61,6 +61,8 @@
 \   ks-owner ( d -- cinfo | 0 )  a slot's ConstantInfo: 0 for a member of a block, a base
 \       slot or one neither accepted nor relaxed;
 \       ks-library? ( d -- flag ) a base or library slot
+\   ks-accepted# ( -- n )  the constants the kernel accepted in this session, counted from
+\       its own verdicts: the base and library slots whose outcome is ok (not own-base's)
 \   ks-deps ( i*x d xt -- j*x )  xt ( i*x d2 -- j*x ) on each slot d2 that slot d uses
 \   ks-steps# ( -- n )  the steps tried since the session was opened
 \   ks-each ( xt -- )  xt ( d cinfo -- ) on each user slot, in the order added
@@ -126,6 +128,10 @@ end-structure
 lf-bridge set-current
 : ks-library? ( d -- flag ) owner@ library-bit and 0<> ;
 : ks-owner ( d -- cinfo | 0 ) owner@ library-bit invert and ;
+: ks-accepted? ( d -- flag )
+  dup ks-library? if lf-env lf-env-slot lf-slot-accepted? else drop false then ;
+: ks-accepted# ( -- n )
+  0 kss-open? if lf-input-count 0 ?do i ks-accepted? if 1+ then loop then ;
 : ks-inserted? ( cinfo -- flag ) 0 ks ks-set memo-at 0<> ;
 : ks-finds? ( kenv cinfo -- flag )
   tuck info-name swap counted swap counted environment-find option-held = ;

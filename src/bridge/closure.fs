@@ -28,7 +28,8 @@
 \   cl-dump ( name -- )   the constant and what it needs, whatever is not
 \                         written yet; nothing once the closure is refused
 \   cl-deps ( e -- )      the same for each constant the expression e uses
-\   cl-known? ( cinfo -- flag )  this object was met before
+\   cl-known? ( cinfo -- flag )  this object was met before; cl-written? ( cinfo -- flag )
+\                         it was written
 \   cl-ok? ( -- flag )  cl-outcome ( -- outcome )  the first refusal stays;
 \       cl-refuse ( s outcome -- ) refuses (s consumed), cl-reason ( -- s | 0 )
 \       is the first refusal's reason (0 when emit refused), cl-culprit
@@ -49,7 +50,9 @@
 \ Refused as invalid: a name find does not know; a constant that is unsafe or
 \ partial (Lean's kernel refuses a safe constant using one); a block member of
 \ another kind or unsafe; a type without recursors; a malformed list, rule or
-\ expression. Unsupported: two recursors of a block with the same hash.
+\ expression; a constant that its own dump did not write (a constructor its type does not
+\ list, a recursor of no inductive type, a type whose "all" list lacks it).
+\ Unsupported: two recursors of a block with the same hash.
 \
 \ Example (bridge/module-export.fs, one export of every module):
 \   ' const@ ' recs-of ' written cl-start   name cl-dump   cl-outcome
@@ -143,13 +146,17 @@ texts-end constant quot-texts
 : left-out? ( cinfo -- flag ) dup cinfo-unsafe? swap cinfo-partial? or ;
 : mark ( cinfo -- u ) 0 cl cl-marks memo@ 0= if 0 then ;
 : mark! ( u cinfo -- ) 0 cl cl-marks memo! ?room ;
+lf-bridge set-current
+: cl-written? ( cinfo -- flag ) mark 2 = ;
+lf-bridge-private set-current
 : met! ( cinfo -- ) 1 swap mark! ;
 \ Failure k is the closure's refusal again.
 : failed-again ( k -- )
   cl cl-failures slab-at dup failure-status @ cl cl-status !
   dup failure-why @ dup if counted then cl cl-why !
   failure-about @ dup if counted then cl cl-about ! ;
-: written! ( cinfo -- ) dup mark 2 = if drop exit then 2 swap mark! 1 cl cl-written +! ;
+: written! ( cinfo -- )
+  dup cl-written? if drop exit then 2 swap mark! 1 cl cl-written +! ;
 : held? ( name -- flag ) const@ if mark 1 3 within else false then ;
 : names? ( list -- flag ) ['] name-shaped? list-of? ;
 : listed ( list -- list | 0 )
@@ -255,8 +262,12 @@ lf-bridge-private set-current
 8 ' simple-info xt-table: by-kind
 ' quot info-quot by-kind xt-table!   ' induct info-induct by-kind xt-table!
 ' ctor info-ctor by-kind xt-table!   ' rec info-rec by-kind xt-table!
+\ A constant that was not written, though nothing refused it, is refused itself.
+: must-be-written ( cinfo -- )
+  dup cl-written? cl-ok? 0= or if drop exit then
+  info-name s" the constant " s"  was not written" said ;
 : dump-kind ( cinfo -- )
-  dup met! dup dup cinfo-kind by-kind xt-table@ execute
+  dup met! dup dup cinfo-kind by-kind xt-table@ execute  dup must-be-written
   cl-ok? if drop else info-name blame then ;
 : dump-info ( cinfo -- )
   dup mark ?dup 0= if dump-kind exit then

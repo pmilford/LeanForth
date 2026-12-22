@@ -6,9 +6,13 @@ with Lean's saveModuleData as DIR/NAME.olean.
 - Two and Both, for --session: Two has a theorem `twice`, a definition `n` := 2; Both
   imports it and has `twice` too, a theorem `bad` whose proof is of another type, `overBad`
   that uses it, and `last`, which is right. Clash has another `n`.
-- SmallTwo, SmallBoth, SmallClash, SmallUnsafe, SmallCycle: the same without any import of
+- SmallTwo, SmallBoth, SmallClash, SmallUnsafe, SmallCycle, SmallStray: the same without any import of
   Lean's, over axioms of their own, for tests/cli/library.fs, which reads them from
   tests/bridge/fixtures (SmallCycle imports itself; test_olean.py compares those files with new ones).
+  SmallStray has True's block, constants that say they belong to a block that does not have
+  them (a constructor and a recursor of True that True does not list, a recursor of no type,
+  a constructor of a type that is not there, a type whose block is said to be True's), a
+  theorem over the first, and one that is right.
 - UsesUnsafe: an unsafe axiom, and a theorem marked safe whose proof is that axiom. -/
 import Lean
 open Lean
@@ -51,6 +55,21 @@ def small (dir : System.FilePath) : IO Unit := do
   save `SmallClash #[n `Q] #[`SmallTwo]
   save `SmallUnsafe #[ax `trick (mkConst `P) true, thm `user `P `trick] #[`SmallTwo]
   save `SmallCycle #[] #[`SmallCycle]
+  let env ← importModules #[{ module := `Init.Prelude }] {}
+  let block := #[``True, ``True.intro, ``True.rec].filterMap env.find?
+  let ctor (name induct : Name) : ConstantInfo := .ctorInfo {
+    name, levelParams := [], type := mkConst `P, induct, cidx := 0, numParams := 0,
+    numFields := 0, isUnsafe := false }
+  let recursor (name : Name) (all : List Name) : ConstantInfo := .recInfo {
+    name, levelParams := [], type := mkConst `P, all, numParams := 0, numIndices := 0,
+    numMotives := 0, numMinors := 0, rules := [], k := false, isUnsafe := false }
+  let lost : ConstantInfo := .inductInfo {
+    name := `lost, levelParams := [], type := prop, numParams := 0, numIndices := 0,
+    all := [``True], ctors := [], numNested := 0, isRec := false, isUnsafe := false,
+    isReflexive := false }
+  save `SmallStray (block ++ #[ax `P prop, ctor `strayCtor ``True, recursor `strayRec [``True],
+    recursor `noBlock [], ctor `noType `Missing, thm `useStray `P `strayCtor,
+    thm `right ``True ``True.intro, lost]) #[]
 
 def main (args : List String) : IO Unit := do
   let [dir] := args | throw (IO.userError "usage: DIR")
