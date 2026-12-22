@@ -31,6 +31,8 @@
    5 an internal fault (a Gforth that ends with a status of its own, and
      the real Gforth with an allocation made to throw, while feeding and
      inside a check, or with the publisher made to throw mid-run);
+   7 accepted but not all as in Lean's module file, only with elab
+     --compare: tests/cli/elab.fs and tests/elab/elab_compare.py;
    6 all accepted but some NOT PROVED, only with --strict-axioms (by
      default NOT PROVED keeps Lean's 0): an export's own axiom
      (composition-postulate.ndjson); tests/cli/leanforth.fs also plants

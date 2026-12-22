@@ -23,7 +23,7 @@ boundaries are. The detailed status is in
 | --- | --- |
 | This page | What LeanForth is and is not; trust boundaries; reading paths |
 | [Reading a Lean proof](READING_A_LEAN_PROOF.md) | For readers new to Lean and logic notation: every symbol, three small theorems read as textbook proofs, and each in all its forms (Lean source, `#print`, fully explicit, the kernel's nodes, the NDJSON export, LeanForth's Forth words, the term printer) |
-| [The command line](COMMAND_LINE.md) | `bin/leanforth check FILE.ndjson` on exports of any size and the other commands, what they print (text, the resource report, JSON), exit statuses 0–6, and the commands still limited to small exports |
+| [The command line](COMMAND_LINE.md) | `bin/leanforth check FILE.ndjson` on exports of any size and the other commands, what they print (text, the resource report, JSON), exit statuses 0–7, and the commands still limited to small exports |
 | [First check](FIRST_CHECK.md) | The first checker, experimental: a theorem read from Lean's export, checked and accepted; a broken copy rejected |
 | [The language reference](LANGUAGE_REFERENCE.md) | Every word of LeanForth's theorem language: statements, the symbols and how to type them, the tactic words (`by-rfl`, `by-rw[ ]`, `by-induction-with`, `by-decide` and the others), each with its Lean equivalent and checked examples |
 | [Two showcase pages](examples/decide-showcase.txt) | Theorems written in LeanForth beside the same proofs in Lean, what LeanForth did at each step and the kernel's verdict: [by-decide](examples/decide-showcase.txt) (closed facts about numbers) and [induction and rewriting](examples/s2-showcase.txt) |

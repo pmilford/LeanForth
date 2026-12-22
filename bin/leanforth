@@ -23,7 +23,8 @@
 # Exit status: 0 all accepted (or the command done), 1 something rejected,
 # 2 unsupported or unknown, 3 a resource limit, 4 malformed input or
 # command line, 5 an internal fault, 6 all accepted but some NOT PROVED
-# (only with --strict-axioms). The Forth entry point leaves with 100
+# (only with --strict-axioms), 7 accepted but not all as in Lean's module
+# file (only with elab --compare). The Forth entry point leaves with 100
 # plus that code; any other status from Gforth (its own failure, a crash,
 # a signal) is an internal fault here, never a verdict.
 # For version and the run record, the checkout's git commit is given when
