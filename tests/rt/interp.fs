@@ -102,6 +102,9 @@ T{ s" bad" lean-name some sorry-answer ! ' give-leaf 7 box action! init io-resul
 \ ---- the texts of cpp 873-875, 920-923 and 966-973, and an exception's text kept
 T{ s" X" lean-name dup init-read-text swap dec
    s" cannot evaluate `[init]` declaration 'X' in the same module" text= -> true }T
+T{ s" X" lean-name dup no-ir-text swap dec
+   s" (interpreter) IR of declaration 'X' not available; this may point to a missing `meta` check in a metaprogram"
+   text= -> true }T
 :noname ( env n -- s ) dec dec s" lp_pkg_X" str ; is get-symbol-stem
 :noname ( s -- s' ) s" ___boxed" push-chars ; is mk-mangled-boxed-name
 : native-text ( -- s ) leaf s" X" lean-name 2dup no-native-text >r dec dec r> ;

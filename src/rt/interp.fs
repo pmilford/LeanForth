@@ -31,7 +31,8 @@
 \ run-init turn into their results. raise ( s -- ) keeps the String s and THROWs
 \ rt-exception; caught-text ( code -- s ) takes it back, any other THROW passed on. The
 \ texts, each with a name as C++ prints it (unescaped): unknown-text ( n -- s ) (cpp
-\ 873-875), init-read-text ( n -- s ) (920-923), no-native-text ( env n -- s ) (967-973).
+\ 873-875), init-read-text ( n -- s ) (920-923), no-native-text ( env n -- s ) (967-973),
+\ no-ir-text ( n -- s ) (183-188, an extern asked for its body).
 \ They come when the code runs, as in Lean, not when it is compiled.
 \
 \ Hooks. The Lean exports decl-get-sorry-dep, ir-find-env-decl, ir-find-env-decl-boxed
@@ -109,6 +110,8 @@ lf-rt set-current
 : init-read-text ( n -- s )
   s" cannot evaluate `[init]` declaration '" mk-string swap name+
   s" ' in the same module" push-chars ;
+: no-ir-text ( n -- s ) s" (interpreter) IR of declaration '" mk-string swap name+
+  s" ' not available; this may point to a missing `meta` check in a metaprogram" push-chars ;
 \ Both counted: the hooks take their arguments owned; env and n stay the caller's.
 : owned2 ( env n -- env n ) over inc dup inc ;
 lf-rt-private set-current

@@ -140,6 +140,16 @@ T{ 5 box e11 s" Un3" run-code caught-text string-text
    s" Could not find native implementation of external declaration 'Ext' (symbols 'lp_pkg_x___boxed' or 'lp_pkg_x')."
    string-prefix? -> true }T
 
+\ The same extern read as a constant, and its closure run (it has no boxed form): Lean asks for
+\ its body, another error (cpp 183-188), also through a function that reads it.
+s" Kx" nm p0 7 d-extern  s" Rx" s" Kx" read1 fun  s" Fx" nm p1 7 d-extern 3 env1 constant e11b
+: no-ir? ( code c-addr u -- flag ) s" (interpreter) IR of declaration '" mk-string -rot push-chars
+  s" ' not available; this may point to a missing `meta` check in a metaprogram" push-chars
+  string-text thrown-text ;
+T{ e11b s" Kx" nm ' code-value-of catch nip nip s" Kx" no-ir? -> true }T
+T{ 5 box e11b s" Rx" run-code s" Kx" no-ir? -> true }T
+T{ 5 box e11b s" Fx" run-code s" Fx" no-ir? -> true }T
+
 \ ---- refusals: each named on standard error, nothing compiled, again at the next call
 : refused ( env c-addr u -- code ) {: env a u :} 5 box env a u run-code ;
 : bodies ( -- n ) program-counts nip ;

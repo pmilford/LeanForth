@@ -74,8 +74,8 @@ quick = true
 [[fault]]
 id = "tr-m1-own-boxed"
 file = "src/il/program.fs"
-old = '''  if nip tuck own-record swap [rt] dec r> drop else 2drop r> then info-xt @ ;'''
-new = '''  if [rt] dec then 2drop r> info-xt @ ;'''
+old = '''  if nip tuck own-record swap [rt] dec r> drop else 2drop r> then closure-xt ;'''
+new = '''  if [rt] dec then 2drop r> closure-xt ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/program.fs"
 reason = "M1: a closure holds the unboxed form of a function that has a boxed one"
 quick = true
@@ -168,4 +168,22 @@ old = '''folder? if drop 0 type-dir metadata-of'''
 new = '''folder? if drop 0 type-file metadata-of'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/io.fs"
 reason = "M1: a folder is reported as a file, so a package without a root module is not found"
+quick = true
+
+[[fault]]
+id = "tr-m1-extern-constant"
+file = "src/il/program.fs"
+old = '''  dup info-decl @ extern-decl? if no-ir then dup compile-record'''
+new = '''  dup compile-record'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/program.fs"
+reason = "M1: an extern read as a constant gives the error of a call (Lean: IR of declaration not available)"
+quick = true
+
+[[fault]]
+id = "tr-m1-extern-closure"
+file = "src/il/program.fs"
+old = '''else 2drop r> then closure-xt ;'''
+new = '''else 2drop r> then info-xt @ ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/program.fs"
+reason = "M1: the closure of an extern without a boxed form gives the error of a call"
 quick = true

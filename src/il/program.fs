@@ -69,7 +69,7 @@ lf-il-private module-open
 rt-needs inc dec scalar? ctor-get array-size string-text out-of-memory heartbeats@
 rt-needs heartbeats! ir-find-env-decl ir-find-env-decl-boxed get-symbol-stem
 rt-needs get-regular-init-fn-name-for raise unknown-text
-rt-needs init-read-text no-native-text owned2
+rt-needs init-read-text no-native-text no-ir-text owned2
 begin-structure /il-program
   /memo +field prog-codes     \ a Decl object -> its record
   /memo +field prog-names     \ a Name object -> its record in prog-env
@@ -127,9 +127,11 @@ defer name-record ( env n -- info )
 : compile-one ( info -- ) take-emitter ['] compile-with ['] give-emitter finally ;
 : compile-uncounted ( info beats -- ) drop compile-one ;
 : beats-back ( beats -- ) [rt] heartbeats! ;
-\ An extern has no code to compile: Lean's error (cpp 966-973).
+\ An extern has no code to compile. Called with arguments: call's error (cpp 966-973);
+\ read as a constant, or its closure run: decl_fun_body's (cpp 183-188).
 : no-native ( info -- )
   dup info-env @ swap info-decl @ decl-name-of [rt] no-native-text [rt] raise ;
+: no-ir ( info -- ) info-decl @ decl-name-of [rt] no-ir-text [rt] raise ;
 \ A record whose IR was refused stays refused.
 : usable ( info -- info ) dup info-kind @ info-failed = if decl-failed-throw throw then ;
 : compile-record ( info -- ) usable dup info-decl @ extern-decl? if no-native then
@@ -149,7 +151,7 @@ defer name-record ( env n -- info )
 : init-constant? ( info -- flag ) dup info-env @ swap info-decl @ decl-name-of init-fn? ;
 \ A constant's first read (emit.fs's lazy@ keeps the value).
 : run-constant ( info -- v ) dup init-constant? if init-read exit then
-  dup compile-record info-thunk @ execute ;
+  dup info-decl @ extern-decl? if no-ir then dup compile-record info-thunk @ execute ;
 \ A word that runs xt on info (locals: a definition being made keeps cells on the stack).
 : stub-word ( info xt -- xt' ) {: info xt :}
   :noname info postpone literal xt compile, postpone ; ;
@@ -208,10 +210,13 @@ defer name-record ( env n -- info )
 : constant? ( info -- flag ) info-kind @ info-constant = ;
 \ The image's function, its boxed form first (cpp 851-862).
 : image-boxed ( env n -- xt ) dup compiled-function if nip nip exit then no-native-of ;
+\ What a closure of info itself runs: its word; of an extern, stub_m's error.
+: closure-xt ( info -- xt )
+  dup info-decl @ extern-decl? if ['] no-ir stub-word exit then info-xt @ ;
 \ A compiled function's boxed form is another declaration (cpp 1085-1090): found by the
 \ function's name, since NAME._boxed of an import may have no module of its own.
 : own-boxed ( env n info -- xt ) >r 2dup find-boxed ?dup
-  if nip tuck own-record swap [rt] dec r> drop else 2drop r> then info-xt @ ;
+  if nip tuck own-record swap [rt] dec r> drop else 2drop r> then closure-xt ;
 lf-il set-current
 : code-value-of ( env n -- v )
   2dup record-of dup constant? if nip nip constant-value exit then drop no-native-of ;
