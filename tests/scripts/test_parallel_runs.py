@@ -9,6 +9,7 @@ import sys
 import threading
 import time
 import unittest
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests/support"))
@@ -157,6 +158,31 @@ class DefaultRun(unittest.TestCase):
     def test_timeout_raises(self):
         with self.assertRaises(subprocess.TimeoutExpired):
             parallel_runs.default_run(sleeper(5), timeout=0.2)
+
+
+class RefusedStart(unittest.TestCase):
+    """patient_run: a refused start is tried again, a failure is not, and patience ends."""
+    def tried(self, answers, wait="60"):
+        """(what patient_run gives, the number of tries) when subprocess.run gives ANSWERS in turn."""
+        done = [a if isinstance(a, Exception) else subprocess.CompletedProcess(["x"], a) for a in answers]
+        with mock.patch.object(parallel_runs.subprocess, "run", side_effect=done) as run, \
+                mock.patch.object(parallel_runs, "START_PAUSE", 0), \
+                mock.patch.dict(parallel_runs.os.environ, LF_START_WAIT=wait):
+            try:
+                return parallel_runs.patient_run(["x"]).returncode, run.call_count
+            except BlockingIOError:
+                return "refused", run.call_count
+
+    def test_a_refused_start_is_tried_again(self):
+        self.assertEqual(self.tried([BlockingIOError(11, "no"), 254, 0]), (0, 3))
+
+    def test_a_failure_is_not_tried_again(self):
+        for status in (1, 2, 5, 124, 127):
+            self.assertEqual(self.tried([status, 0]), (status, 1))
+
+    def test_patience_ends_with_the_refusal_never_with_a_pass(self):
+        self.assertEqual(self.tried([BlockingIOError(11, "no"), 0], wait="0"), ("refused", 1))
+        self.assertEqual(self.tried([254, 0], wait="0"), (254, 1))
 
 
 if __name__ == "__main__":

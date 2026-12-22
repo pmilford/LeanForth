@@ -25,7 +25,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import coverage  # noqa: E402  (load_script, UnitTests)
+import coverage  # noqa: E402  (load_script, UnitTests; it puts tests/support on the path)
+import parallel_runs  # noqa: E402  (patient_run)
 
 ROOT = coverage.ROOT
 EXCLUDED = "tests/hosts-excluded.txt"
@@ -91,8 +92,8 @@ def run_line(line, env, timeout):
     """(exit status, "timeout" or "not started", output) of one recipe line, as make's shell runs
     it. A line that could not be started (the process limit) is a failure, never a pass."""
     try:
-        run = subprocess.run(["/bin/sh", "-c", line], cwd=ROOT, env=env, stdin=subprocess.DEVNULL,
-                             capture_output=True, timeout=timeout)
+        run = parallel_runs.patient_run(["/bin/sh", "-c", line], cwd=ROOT, env=env, stdin=subprocess.DEVNULL,
+                                        capture_output=True, timeout=timeout)
     except subprocess.TimeoutExpired:
         return "timeout", ""
     except OSError as why:

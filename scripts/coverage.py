@@ -125,6 +125,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tests" / "support"))
+import parallel_runs  # noqa: E402  (patient_run: a start the process limit refused, tried again)
 WRAPPER = ROOT / "scripts/coverage-gforth.sh"
 PRELUDE = ROOT / "scripts/coverage-prelude.fs"
 COUNT_HEAD = re.compile(r"^(.+):(\d+):(\d+)$")
@@ -597,8 +599,9 @@ def run_each(tests, gforth, wanted, root=ROOT, jobs=4, timeout=1800):
         own = directory / str(number)
         own.mkdir()
         try:
-            status = subprocess.run([str(WRAPPER), test], cwd=root, env=dict(env, LF_COVERAGE_DIR=str(own)),
-                                    stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout).returncode
+            status = parallel_runs.patient_run(
+                [str(WRAPPER), test], cwd=root, env=dict(env, LF_COVERAGE_DIR=str(own)),
+                stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout).returncode
         except subprocess.TimeoutExpired:
             status = "timeout"
         blocks, counted, empty = read_runs(own, root=root)

@@ -66,6 +66,8 @@ class Hosts(unittest.TestCase):
                         ignore=shutil.ignore_patterns("__pycache__"))
         for name, path in PROGRAMS.items():
             self.repo.stub(path, STUB % {"name": name})
+        (self.repo.path / "tests/support").mkdir(parents=True, exist_ok=True)
+        shutil.copy2(ROOT / "tests/support/parallel_runs.py", self.repo.path / "tests/support")
         self.repo.commit("scripts")
         self.repo.git("checkout", "-q", "-b", "work")
 
@@ -196,7 +198,8 @@ class Waves(unittest.TestCase):
 
 class Start(unittest.TestCase):
     def test_a_line_that_cannot_be_started_is_a_failure(self):
-        with mock.patch.object(tool.subprocess, "run", side_effect=BlockingIOError(11, "try again")):
+        with mock.patch.object(tool.subprocess, "run", side_effect=BlockingIOError(11, "try again")), \
+                mock.patch.dict(tool.os.environ, LF_START_WAIT="0"):
             failed = tool.run_host(["tests/a.fs"], {"line": {"tests/a.fs"}}, {}, 1, 1)
         self.assertEqual([(name, status) for name, status, _ in failed], [("tests/a.fs", "not started")])
 
