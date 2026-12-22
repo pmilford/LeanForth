@@ -329,10 +329,11 @@ none quotient blocks other-flag
 T{ ends s" N" verdict s" M" verdict s" M" s" it uses 'N', which was refused" why?
    -> outcome-ok 1 1 true }T
 \ The refusal of a unit names all it declares, itself first, but for the recursors.
-: pn ( name -- ) s" " msg-new swap msg-name+ string-text type space ;
-: named-with ( c-addr u -- ) nm refused-as refusal-names @ ['] pn list-each ;
-T{ s" M" ' named-with >string-execute s" M M.mk M.k " compare
-   s" N" ' named-with >string-execute s" N N.z N.s " compare -> 0 0 }T
+: name-text+ ( s name -- s' ) msg-name+ s"  " msg+ ;
+: refused-with? ( c-addr u c-addr2 u2 -- flag )   \ the names of the unit's refusal, each and a space
+  2swap nm refused-as refusal-names @  s" " msg-new swap ['] name-text+ list-each {: s :}
+  s string-text compare 0=  s dec ;
+T{ s" M" s" M M.mk M.k " refused-with?  s" N" s" N N.z N.s " refused-with? -> true true }T
 
 \ ---- Unsafe and partial declarations (ADR 0023): checked again as the relaxed ones they
 \ are, a mutual declaration whole, and never accepted.
