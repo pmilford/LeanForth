@@ -27,7 +27,8 @@
 \   handed-operations ( -- mask )  rt/io.fs's
 \   handed-meant ( -- a )  an Array of triples: a name, the name of the module that shows
 \       it (or box 0) and, boxed, the address of the object, or meant-smuggled or
-\       meant-changed;  handed-unowned ( -- a )  the names of the constants no slot holds
+\       meant-changed;  handed-unowned ( -- a )  the names of the constants no slot holds;
+\       handed-own# ( -- n )  how many constants of its own the file ended with, -1 not said
 \
 \ The text: lines of fields (lib/fields.fs), a word first. Names are written once, as
 \ "s PREFIX TEXT" or "n PREFIX NUMBER", numbered from 1 in their order, 0 the anonymous one.
@@ -58,6 +59,7 @@ begin-structure /un
   field: un-meant  field: un-unowned
   /slab +field un-units     \ /handed each
   /slab +field un-line      \ a copy of the line being given out
+  field: un-own             \ how many constants the file ended with, read: one more, 0 not said
   field: un-finished  field: un-told  field: un-operations
   field: un-why  field: un-code
   field: un-whole           \ true: the last line was read
@@ -79,6 +81,7 @@ lf-bridge set-current
 : handed-operations ( -- mask ) un un-operations @ ;
 : handed-meant ( -- a ) un un-meant @ ;
 : handed-unowned ( -- a ) un un-unowned @ ;
+: handed-own# ( -- n ) un un-own @ 1- ;
 
 \ ---- Writing.
 lf-bridge-private set-current
@@ -142,13 +145,16 @@ lf-bridge-private set-current
   dup unit-line  dup unit-cinfos @ swap unit-mutual @ ['] export-line ks-lines-to ?room ;
 : units-written ( -- )
   numbers-made units# 0 ?do i unit@ dup unit-wanted @ if unit-written else drop then loop ;
+: own#-line ( -- )
+  [: ( cinfo -- ) drop 1 un un-own +! ;] rv rv-kenv @ own-constants-each
+  s" c" put un un-own @ number+ line. ;
 : unowned-line ( cinfo -- )
   dup ks-inserted? if drop exit then  info-name name>number s" a" put number+ line. ;
 lf-bridge set-current
 : units-write ( env kenv slab -- )
   writing  dup 0= if 2drop s" e" put line. exit then
   recheck-units  meant-lines units-written
-  ['] unowned-line rv rv-kenv @ own-constants-each  s" f" put line. ;
+  ['] unowned-line rv rv-kenv @ own-constants-each  own#-line  s" f" put line. ;
 : units-stopped ( s code told? slab -- )
   writing  s" x" put flag+ number+ string-text text+ line. ;
 
@@ -183,6 +189,7 @@ lf-bridge-private set-current
   a-name counted {: n :} a-name counted {: m :} number {: x :} ended
   n m x box 0 ctor-3 un un-meant held+ ;
 : unowned-read ( c-addr u -- ) a-name counted un un-unowned held+ ended ;
+: own#-read ( c-addr u -- ) number 1+ un un-own ! ended ;
 : last-handed ( -- handed ) handed# dup 0= ?bad 1- handed@ ;
 \ (A unit uses only units before it.)
 : uses-read ( c-addr u -- list )
@@ -204,7 +211,7 @@ lf-bridge-private set-current
 create line-words   \ the first letter of a line, and who reads the rest
   char s , ' name-read ,  char n , ' number-name-read ,  char r , ' refusal-read ,
   char o , ' operations-read ,  char i , ' meant-read ,  char u , ' unit-read ,
-  char a , ' unowned-read ,  char f , ' finished-read ,  char e , ' errors-read ,
+  char a , ' unowned-read ,  char c , ' own#-read ,  char f , ' finished-read ,  char e , ' errors-read ,
   char x , ' stop-read ,
 here line-words - 2 cells / constant #line-words
 : reader-of ( char -- xt | 0 )

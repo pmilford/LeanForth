@@ -57,6 +57,7 @@ begin-structure /al
   2 cells +field al-results \ F
   field: al-jobs
   field: al-separate        \ true: --separate
+  2 cells +field al-launcher   \ bin/leanforth, which it starts
   field: al-compare         \ true: --compare-all
   field: al-megabytes  field: al-seconds   \ the limits of a file's process
   field: al-run             \ this run's number
@@ -79,6 +80,7 @@ end-structure
 : byte+ ( c-addr u -- ) al al-bytes slab-append ?room ;
 : bytes$ ( -- c-addr u ) al al-bytes slab-data ;
 : held! ( s a-addr -- ) dup held-go ! ;
+: begun ( item -- ) utime rot it-begun 2! ;
 : status-fail ( s n -- ) >r why! r> elab-stop ;
 
 \ ---- The command line.
@@ -105,20 +107,28 @@ end-structure
 : listed-line ( c-addr u -- )
   dup if 2dup + 1- c@ 13 = + then  dup 0= if 2drop exit then  over c@ [char] # = if 2drop exit then item+ ;
 : cannot ( c-addr u c-addr2 u2 n -- ) >r msg-new -rot msg+ s" '" msg+ r> status-fail ;
+\ (xt may change its line: json.fs decodes a text where it lies.)
 : lines-each ( c-addr u xt -- )   \ xt ( c-addr u -- )
-  {: xt :} begin dup while 2dup 2>r 10 before-char xt execute 2r> 10 after-char repeat 2drop ;
+  {: xt :} begin dup while 2dup 10 after-char 2>r 10 before-char xt execute 2r> repeat 2drop ;
 : list-read ( -- )
   /item dup slab-limit-max al al-items slab-init ?room
   al al-list 2@ {: a u :}
   a u ['] slurp-file catch if 2drop a u s" cannot read the list '" exit-malformed cannot then
   2dup ['] listed-line lines-each drop free throw
   items# 0= if a u s" no file is named in '" exit-malformed cannot then ;
-\ F must be none of the files the run reads.
+\ F is written over only when it is empty or an earlier run's: so never a file of the list,
+\ whatever path names it.
+: record-start ( -- c-addr u ) s\" {\"format\":\"leanforth-elab-file\"" ;
+: results-like? ( c-addr u -- flag )
+  r/o open-file if drop false exit then {: | fid head[ 64 ] :} to fid
+  head[ 64 fid read-file if drop 1 then  fid close-file drop
+  dup 0= if drop true exit then  head[ swap record-start string-prefix? ;
+: writable? ( c-addr u -- flag )
+  2dup file-status nip if 2drop true else results-like? then ;
 : ?results ( -- )
   al al-results 2@ {: a u :}  u 0= if exit then
-  a u al al-list 2@ compare 0=
-  items# 0 ?do i item it-file @ string-text a u compare 0= or loop
-  if a u s" --results: the run reads '" exit-malformed cannot then
+  a u writable? 0= if
+    a u s" --results: there is another file '" exit-malformed cannot then
   a u w/o create-file if drop a u s" --results: cannot write '" exit-malformed cannot then
   al al-file ! ;
 
@@ -161,7 +171,7 @@ json: seen-json
 : item-done ( report-addr report-u status short-addr short-u item -- )
   {: it :}  msg-new it it-short held!  it it-status !
   bytes-new it record-of  jl jw-end ok? 0= if
-    s" a report is no JSON text" exit-fault fail then
+    it it-file @ string-text s" no JSON text is the report of '" exit-fault cannot then
   bytes$ msg-new it it-record held!  bytes$ shown-in-file
   it-done it it-state !  it it-units slab-free  it it-text held-go ;
 \ One whose process said nothing: a report as of a run that stopped.
@@ -223,9 +233,11 @@ end-structure
 : built-kept ( item -- )
   it-built @ ?dup if ['] mp-find ['] none-pass ['] cl-at-once cl-start
     s" built" dotted dup rot counted mp-file drop dec mp-free then ;
+\ (A file that cannot be read has its report now: nothing is read again later.)
 : text-read ( item -- )
-  {: it :}  it it-file @ string-text el el-file 2!
-  ['] file-text catch ?dup if drop el el-why held-go else it it-text ! then ;
+  {: it :}  it begun  it it-file @ string-text el el-file 2!
+  ['] file-text catch ?dup if status-of-throw el el-why @ counted swap it lost
+  else it it-text ! then ;
 : texts-read ( -- ) ['] text-read al al-items slab-each ;
 
 \ No step of a check, no session, no task and no output waits: a copy may be made.
@@ -247,10 +259,9 @@ end-structure
   dup it-built @ ?dup if string-text el el-olean 2! then ;
 : first-copy ( k slab -- ) swap this-item drop elab-first-half ;
 : second-copy ( k slab -- )
-  swap {: slab k :}  regions-only-kept  k item-mark string-text el el-mark 2!  true el el-json !
-  k this-item it-units slab-data [: elab-second-half drop ;] >string-execute
+  swap {: slab k :}  regions-only-kept  k item-mark string-text el el-mark 2!
+  k this-item it-units slab-data [: ['] elab-imports elab-second-half drop ;] >string-execute
   slab slab-append ?room ;
-: begun ( item -- ) utime rot it-begun 2! ;
 : file-begun ( k -- ) dup item begun  dup ['] first-copy copy-made  it-runs swap item it-state ! ;
 : check-begun ( k -- ) dup ['] second-copy copy-made  it-checks swap item it-state ! ;
 \ Why a copy sent no whole message, and the status of that.
@@ -299,9 +310,10 @@ end-structure
   0 ['] planned copy-made planning-ended  all-copied ;
 
 \ ---- The other way: each file by the command a user types, in processes of their own.
-: launcher ( -- c-addr u )
+: ?launcher ( -- )
   s" LEANFORTH_LAUNCHER" getenv dup 0= if
-    s" LEANFORTH_LAUNCHER does not name bin/leanforth" exit-malformed fail then ;
+    s" LEANFORTH_LAUNCHER does not name bin/leanforth" exit-malformed fail then
+  al al-launcher 2! ;
 : word+ ( c-addr u -- )
   al al-bytes shell-word ?dup if
     drop s" a zero byte in an argument" exit-malformed fail then s"  " byte+ ;
@@ -310,9 +322,10 @@ end-structure
   al al-megabytes @ ?dup if s" ulimit -v " byte+ 10 lshift count+ s"  && " byte+ then
   al al-seconds @ ?dup if s" timeout " byte+ count+ s"  " byte+ then ;
 : command ( k -- c-addr u )
-  bytes-new limits+ launcher word+ s" elab --packed " byte+
+  bytes-new limits+ al al-launcher 2@ word+ s" elab --packed " byte+
   dup item-mark dup string-text word+ dec
   el el-seeds 2@ dup if s" --seeds " byte+ word+ else 2drop then
+  json? if s" --json " byte+ then
   cli-tally-state tallied-strict @ if s" --strict-axioms " byte+ then
   el el-defines @ ?dup if [: s" -D " byte+ string-text word+ ;] array-each then
   item dup it-built @ ?dup if s" --compare " byte+ string-text word+ then
@@ -334,7 +347,7 @@ end-structure
   else a u lossy it it-printed held!  st process-loss it lost then  a free throw ;
 \ (The oldest is read to its end first; the others go on meanwhile.)
 : with-file ( -- )
-  0 {: oldest :}  begin oldest items# < while
+  ?launcher  0 {: oldest :}  begin oldest items# < while
     begin it-waits in-state dup 0< if drop false else
       dup oldest al al-jobs @ + < if process-begun true else drop false then then while repeat
     oldest process-ended  oldest 1+ to oldest repeat ;
@@ -347,7 +360,8 @@ end-structure
   {: it :}  it it-file @ string-text .text ." : " it it-short @ string-text type
   ."  (status " it it-status @ .decimal ." )" cr ;
 : t-all ( -- )
-  ['] t-file al al-items slab-each
+  [: it-printed @ string-of type ;] al al-items slab-each
+  cr ." ---- LeanForth's report ----" cr  ['] t-file al al-items slab-each
   ." files: " items# .decimal ." ; with status 0: " 0 with-status .decimal
   ." ; each checked "  al al-separate @ if ." in a process of its own" else ." in this run" then cr ;
 : j-all ( -- )

@@ -1,0 +1,84 @@
+\ Unit tests of cli/elab-all.fs without the seeds: its command line, the list, the guard of
+\ the results file, what is read out of the text of a file's process, the record of a file
+\ whose process was lost, the command of --separate. Whole runs are tests/elab/elab_all.py's.
+include ../support/tester.fs
+include ../support/scratch.fs
+require ../../src/load/elab.fs
+decimal
+lf-rt order+ lf-lib order+ lf-bridge order+ lf-bridge-private order+
+wordlist dup order+ set-current
+: holds ( c-addr u c-addr2 u2 -- flag ) search nip nip ;
+: fresh ( -- ) al-free  el /el erase  cli-start ;
+\ An option and its value, as the command line gives them.
+: option? ( c-addr u -- flag ) (all-option) dup 0= if nip nip then ;
+T{ fresh s" --separate" option? s" --compare-all" option? al al-separate @ al al-compare @ s" --other" option?
+   -> true true true true false }T
+
+\ ---- The list: a path a line; empty lines, comments and a carriage return.
+: listed ( c-addr u -- n )
+  fresh /item 100 al al-items slab-init drop  ['] listed-line lines-each items# ;
+: path ( k -- c-addr u ) item it-file @ string-text ;
+T{ s\" # x\n\na b.lean\r\n\r\nc.lean" listed  0 path s" a b.lean" compare 1 path s" c.lean" compare -> 2 0 0 }T
+T{ s" " listed -> 0 }T
+
+\ ---- The results file: over an empty one or an earlier run's, never another.
+s" elab-all-results" scratch-file 2constant results
+: written ( c-addr u -- )
+  results w/o create-file throw >r r@ write-file throw r> close-file throw ;
+T{ s" " written results writable?  s\" {\"format\":\"leanforth-elab-file\",\"v" written results writable?
+   -> true true }T
+T{ s" theorem" written results writable?  s\" {\"format\":" written results writable?
+   s" src" writable?  s" none/such" writable? -> false false false true }T
+results delete-file throw
+
+\ ---- The text of a process: what it printed, its report, its status, a few words.
+7 al al-run !
+: parts-of ( c-addr u -- flag ) 0 packed-parts ;
+: whole ( -- c-addr u )
+  s\" said\nleanforth-report 7 0\n{}\nmore\n\nleanforth-report 7 0\n{\"a\":1}\nleanforth-report 7 0 3 two words\n" ;
+T{ whole parts-of pk part-status @ -> true 3 }T
+T{ pk part-short 2@ s" two words" compare  pk part-report 2@ s\" {\"a\":1}\n" compare
+   pk part-printed 2@ s\" said\nleanforth-report 7 0\n{}\nmore\n" compare -> 0 0 0 }T
+\ Cut anywhere it is none, nor with another run's or file's mark, or something after it.
+: cuts ( -- n ) 0 whole nip 0 ?do whole drop i parts-of if 1+ then loop ;
+T{ cuts  whole 1 packed-parts  8 al al-run ! whole parts-of 7 al al-run ! -> 0 false false }T
+T{ s\" \nleanforth-report 7 0\nleanforth-report 7 0 0 w\nx\n" parts-of
+   s\" \nleanforth-report 7 0\nleanforth-report 7 0 w\n" parts-of
+   s\" leanforth-report 7 0 0 w\n" parts-of -> false false false }T
+\ (A file's code that prints a whole report of its own: the last one counts.)
+T{ s\" \nleanforth-report 7 0\n{\"b\":2}\nleanforth-report 7 0 0 ok\n\nleanforth-report 7 0\n{}\nleanforth-report 7 0 1 no\n" parts-of
+   pk part-status @ pk part-report 2@ s\" {}\n" compare -> true 1 0 }T
+
+\ ---- A file whose process was lost: a record like any other, with the status and why.
+10 seen-json json-init drop
+: record ( k -- c-addr u ) item it-record @ string-text ;
+T{ s" A.lean" listed drop  s" it was \n lost" msg-new exit-limit 0 item lost
+   0 item it-status @  0 item it-state @  cli-worst @ -> 3 it-done 0 }T
+T{ 0 record s\" ,\"file\":\"A.lean\",\"status\":3,\"wallMs\":" holds
+   0 record s\" \"report\":[{\"format\":\"leanforth-elab-report\",\"version\":\"0.1\",\"stopped\":\"it was \\\\n lost\",\"leanErrorsShown\":false," holds
+   0 record s\" \"accepted\":0," holds  0 record s\" ],\"printed\":\"\"}" holds -> true true true true }T
+\ A report's text with an escaped line end stays one line; bytes that are no text are shown.
+T{ s" B.lean" listed drop  s\" a\xffb" lossy 0 item it-printed !
+   s\" \n{\"x\":\"1\\n2\"}\n{\"y\":2}\n" 0 s" fine" 0 item item-done
+   0 record s\" \"report\":[{\"x\":\"1\\n2\"},{\"y\":2}],\"printed\":\"a\xef\xbf\xbdb\"}" holds
+   0 item it-short @ string-text s" fine" compare -> true 0 }T
+: broken-report ( -- ) s\" {\n" 0 s" fine" 0 item item-done ;
+T{ ' broken-report catch 0<> el el-why @ string-text s" the report of 'B.lean'" holds -> true true }T
+
+\ ---- The command of --separate: every argument one word, the limits before it.
+: command-of ( -- c-addr u ) 0 command ;
+s" it's.lean" listed drop  s" /s d" el el-seeds 2!
+s" /l f/leanforth" al al-launcher 2!
+T{ command-of s" '/l f/leanforth' elab --packed 'leanforth-report 0 0' --seeds '/s d' 'it'\''s.lean' 2>&1 </dev/null" holds
+   -> true }T
+3 al al-seconds !  2 al al-megabytes !  true el el-json !  true cli-strict-axioms!
+s" -Dx=1" define-arg
+T{ command-of s" ulimit -v 2048 && timeout 3 '" string-prefix?
+   command-of s"  --json " holds command-of s"  --strict-axioms " holds
+   command-of s" -D 'x=1' " holds -> true true true true }T
+s" built/It.olean" msg-new 0 item it-built !
+T{ command-of s"  --compare 'built/It.olean' 'it" holds -> true }T
+\ A limit of timeout is the file's limit; anything else that ends without a report is a fault.
+T{ 124 8 lshift process-loss nip  139 8 lshift process-loss nip  9 process-loss nip -> 3 5 5 }T
+fresh
+cr .( tests/cli/elab-all.fs: all tests passed) cr bye

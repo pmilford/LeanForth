@@ -23,7 +23,8 @@
 \   units-check ( xt -- outcome )  recheck.fs's recheck for the units read; xt ( -- ) reads
 \       the file's imports (mp-imports) by the header of the source that this process has.
 \       Not ok: recheck-why; else each verdict as after recheck
-\   unit-final? ( cinfo -- flag )  a constant of the finished file
+\   unit-final? ( cinfo -- flag )  a constant of the finished file; units-final# ( -- n )
+\       how many the units declare
 \   units-settle ( -- )  settled.fs's answers for the open session
 \   units-check-free ( -- )
 \ A ConstantInfo here only stands for one that a unit declares: its name, its kind, and
@@ -199,6 +200,7 @@ create handed-source   \ in /source's order
 lf-bridge set-current
 : units-check ( xt -- outcome )
   units-check-free uc uc-modules !  0 0 handed-source recheck-over  staged-free ;
+: units-final# ( -- n ) uc uc-final memo-count ;
 : unit-final? ( cinfo -- flag ) handed-of handed-final @ ;
 : units-settle ( -- ) ['] handed-slot-state settle-by ;
 bridge-close

@@ -396,6 +396,7 @@ test-lib:
 	$(RUN) $(GFORTH) tests/lib/process.fs
 	$(RUN) $(GFORTH) tests/lib/message.fs
 	$(RUN) $(GFORTH) tests/lib/copies.fs
+	$(RUN) $(GFORTH) tests/lib/shell-word.fs
 	$(RUN) $(GFORTH) tests/lib/pqueue.fs
 	$(RUN) $(GFORTH) tests/lib/decimal.fs
 	$(RUN) $(GFORTH) tests/lib/fields.fs
@@ -1289,6 +1290,7 @@ test-olean:
 # front end, and with SEED=DIR the corpus of tests/elab against pinned Lean.
 test-cli-elab:
 	$(RUN) $(GFORTH) tests/cli/elab.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/elab-all.fs
 # The corpus takes about 25 minutes of one core and 1.5 GB: five parts, side by side (on a
 # busy machine, on plain gforth, a third of it took more than half an hour).
 ELAB_PARTS := test-elab-1 test-elab-2 test-elab-3 test-elab-4 test-elab-5
@@ -1304,9 +1306,13 @@ test-fork-server:
 test-elab-modules:
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_modules.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) && \
 	  $(RUN) python3 tests/elab/elab_compare.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
-.PHONY: test-cli-elab test-elab $(ELAB_PARTS) test-elab-modules test-fork-server
+# elab --all: a list of files checked in one run, and each in a process of its own (--separate).
+test-elab-all: RUN := timeout 3600
+test-elab-all:
+	@$(needs-seed) $(RUN) python3 tests/elab/elab_all.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
+.PHONY: test-cli-elab test-elab $(ELAB_PARTS) test-elab-modules test-elab-all test-fork-server
 test: test-cli-elab test-fork-server
-test-differential: $(ELAB_PARTS) test-elab-modules
+test-differential: $(ELAB_PARTS) test-elab-modules test-elab-all
 .PHONY: test-module-export test-cli-olean test-cli-library test-olean
 test: test-module-export test-cli-olean test-cli-library test-olean
 test: test-bridge test-bridge-e2e

@@ -140,12 +140,12 @@ lf-lib set-current
 \ ---- Pipes and descriptors.
 lf-lib-private set-current
 1 19 lshift constant close-at-exec
-1 32 lshift 1- constant low-half
+1 32 lshift 1- constant low-32
 lf-lib set-current
 \ (The system gives two 32-bit numbers side by side, the reading end in the low half.)
 : pipe-open ( -- r-fd w-fd true | false )
   scratch-new close-at-exec nr-pipe2 call-2 0< if false exit then
-  scratch @ dup low-half and swap 32 rshift true ;
+  scratch @ dup low-32 and swap 32 rshift true ;
 : fd-close ( fd -- ) nr-close call-1 drop ;
 : fd-onto ( fd fd2 -- flag ) tuck nr-dup2 call-2 = ;
 : fd-read ( c-addr u fd -- n ) -rot nr-read again-3 ;
@@ -167,7 +167,7 @@ lf-lib-private set-current
 1 32 lshift constant poll-in
 48 constant poll-came-shift
 lf-lib set-current
-: poll-fd! ( fd a-addr -- ) swap low-half and poll-in or swap ! ;
+: poll-fd! ( fd a-addr -- ) swap low-32 and poll-in or swap ! ;
 : poll-ready? ( a-addr -- flag ) @ poll-came-shift rshift 0<> ;
 : polls-wait ( a-addr n ms -- n' ) nr-poll again-3 ;
 

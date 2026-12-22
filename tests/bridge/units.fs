@@ -45,6 +45,7 @@ T{ s" r 0 1 text 1" lines?  s" r 6 1 text 1" lines?  s" r 256 1 text 1" lines?  
    -> false false false true }T
 T{ refusals 0 refusal@ refusal-text @ string-text s" text" compare -> 1 0 }T
 T{ s" a 1" lines? handed-unowned array-size  s" a" lines? -> true 1 false }T
+T{ s" c 3" lines? handed-own#  s" u 0 1 0" lines? handed-own#  s" c" lines? -> true 3 true -1 false }T
 T{ made{ s" l x" +l s" f" +l made? -> false }T                \ a line of no unit
 T{ made{ made?  s" e" +l made? handed-finished? -> false true false }T
 \ A run that stopped, with the refusals so far.

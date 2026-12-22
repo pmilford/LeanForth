@@ -96,7 +96,7 @@ lf-il-private order+
 previous
 
 bridge-open
-import: read-file IO.FS.readBinFile
+import: read-bytes IO.FS.readBinFile
 import: io-error-text IO.Error.toString
 import: input-context Lean.Parser.mkInputContext._redArg
 import: header-read Lean.Parser.parseHeader
@@ -144,13 +144,13 @@ begin-structure /el
   /slab +field el-todo      \ slots reached, their dependencies not yet
 end-structure
 /el context-record: el
-: json? ( -- flag ) el el-json @ ;
+: packed? ( -- flag ) el el-mark 2@ nip 0<> ;
+: json? ( -- flag ) el el-json @ packed? or ;   \ the report; Lean's messages only by --json
 \ Lean's messages end and the report begins, once a run: its lines, an error's too, are
 \ those after the last such line, whatever the file printed before. (With --json an empty
-\ line: the file may have left its last line open.)
-: packed? ( -- flag ) el el-mark 2@ nip 0<> ;
+\ line: the file may have left its last line open. With --packed always its line.)
 : .begin ( -- )
-  el el-elaborating @ 0= if exit then  false el el-elaborating !  true el el-begun !
+  el el-elaborating @ packed? or 0= if exit then  false el el-elaborating !  true el el-begun !
   cr packed? if el el-mark 2@ type cr exit then  json? 0= if ." ---- LeanForth's report ----" cr then ;
 \ The run stops early, with the status n, for a reason that the report gives (.stop).
 : why! ( s -- ) el el-why held-go el el-why ! ;
@@ -176,7 +176,7 @@ defer all-option ( c-addr u -- true | c-addr u false )   \ cli/elab-all.fs's
 : one-option ( c-addr u -- )
   2dup s" -D" string-prefix? if define-arg exit then  flag-option ?exit  all-option ?exit
   2dup s" --compare" compare 0= if 2drop value-arg el el-olean 2! exit then
-  2dup s" --packed" compare 0= if 2drop value-arg el el-mark 2! true el el-json ! exit then
+  2dup s" --packed" compare 0= if 2drop value-arg el el-mark 2! exit then
   s" --seeds" compare if usage then value-arg el el-seeds 2! ;
 : file-arg ( c-addr u -- ) el el-file 2@ nip if usage then el el-file 2! ;
 : command-line ( -- )
@@ -206,7 +206,7 @@ texts-end constant seed-files
   over io-result-is-ok if drop io-result-take-value else io-failed then ;
 : file-text ( -- s )
   el el-text @ ?dup if counted exit then
-  file-name io-mk-world read-file exit-malformed io-value decode-lossy-utf8 ;
+  file-name io-mk-world read-bytes exit-malformed io-value decode-lossy-utf8 ;
 \ The header, a syntax, by the parser and the text that the front end reads it with: the two
 \ cannot differ. (It says what is wrong with a header, and stops.)
 : header-syntax ( s -- stx ) {: s :}
@@ -248,7 +248,7 @@ texts-end constant seed-files
 1025 constant trust-level   \ lean's: believer + 1
 \ runFrontend: no .olean or .ilean written, no plug-ins, statistics, set-up or snapshots.
 : front-end ( s -- r )
-  options file-name main-module trust-level 0 box 0 box json? 1 and
+  options file-name main-module trust-level 0 box 0 box el el-json @ 1 and
   mk-empty-array mk-empty-array 0 0 box 0 box 0 box 0 box io-mk-world run-frontend ;
 \ (option-held would not do: nothing else holds the environment.)
 : final! ( opt -- )
@@ -501,8 +501,12 @@ texts-end constant seed-files
 : own-each ( xt -- ) el el-env @ own-constants-each ;
 : unreadable ( -- )
   s" the file's final environment is not one this command can check" exit-fault fail ;
+\ (Handed over: every constant that the file ended with is one a unit declares, or named.)
+: handed-audit ( -- )
+  handed-unowned ['] unchecked-one array-each
+  handed-unowned array-size units-final# + handed-own# <> if unreadable then ;
 : audit-all ( -- )
-  el el-handed @ if handed-unowned ['] unchecked-one array-each exit then
+  el el-handed @ if handed-audit exit then
   el el-env @ own-constants? 0= if unreadable then
   ['] audited own-each
   el el-audited @ el el-found @ <> if unreadable then ;
@@ -762,33 +766,39 @@ defer elab-all ( -- )
 : .packed-end ( -- )
   el el-mark 2@ type space cli-worst @ .decimal space .in-short cr ;
 : ?packed-end ( -- ) packed? if .packed-end then ;
-: reported-run ( xt -- n ) catch ?dup if stopped else 0 then ?packed-end ;
+: run-ended ( code -- n ) dup if stopped then ?packed-end ;
+: reported-run ( xt -- n ) catch run-ended ;
 
 \ ---- The two halves of a check whose verdict another process gives (cli/elab-all.fs; ADR
 \ 0025, D1). The first runs the file's code and hands over what it declares; the second,
 \ in a process that ran none of it, checks that and reports.
 : handed-over ( slab -- )
-  elaborated ?broken  el el-final @ el el-env @ rot units-write ;
+  elaborated ?broken
+  el el-env @ ?dup if own-constants? 0= if unreadable then then
+  el el-final @ el el-env @ rot units-write ;
 : handed-stop-over ( slab code -- )
   over slab-clear  status-of-throw ?session-stopped {: slab n :}
   el el-why @ n el el-told @ slab units-stopped ;
-: own-imports-read ( -- ) file-text header-syntax 1 header-imports mp-imports ;
-: handed-checked ( -- )
-  ['] own-imports-read units-check dup ok? if drop exit then
+lf-bridge set-current
+: elab-imports ( -- ) file-text header-syntax 1 header-imports mp-imports ;
+lf-bridge-private set-current
+: handed-checked ( xt -- )
+  units-check dup ok? if drop exit then
   outcome>code recheck-why string-text rot fail ;
-: handed-report ( c-addr u -- )
-  units-read 0= if s" the file's process did not say all that it declares" exit-fault fail then
+: handed-report ( c-addr u xt -- )
+  -rot units-read 0= if s" the file's process did not say all that it declares" exit-fault fail then
   handed-operations io-refused-mask!  true el el-elaborating !
   handed-stop ?dup if swap counted why! handed-told? el el-told ! elab-stop then drop
   file-text module-header? el el-module !
-  true el el-told !  handed-finished? if handed-checked then
+  true el el-told !  handed-finished? if handed-checked else drop then
   report  cli-worst @ ?dup if elab-stop then ;
 lf-bridge set-current
 : elab-first-half ( slab -- )
   {: slab :}  true el el-handed !  ['] code-ended io-exit!
   slab ['] handed-over catch ?dup if nip slab swap handed-stop-over then ;
-: elab-second-half ( c-addr u -- n )
-  true el el-handed !  ['] handed-report reported-run ;
+\ xt ( -- ) reads the modules that the file imports (elab-imports), by mp-imports.
+: elab-second-half ( c-addr u xt -- n )
+  true el el-handed !  ['] handed-report catch dup if >r 3drop r> then run-ended ;
 : elab-run ( -- n ) ['] elab-cli reported-run ?times 100 + ;
 bridge-close
 base !

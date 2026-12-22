@@ -31,6 +31,7 @@ get-current lean-code set-current
   parsed-to ! parsed-crlf ! drop ;
 : Lean.Parser.parseHeader ( ctx w -- r ) 2drop header @ box 0 box 0 ctor-2 0 ctor-1 ;
 : Lean.Elab.HeaderSyntax.isModule ( stx -- u8 ) unbox ;
+: Lean.Elab.HeaderSyntax.imports ( stx init? -- imports ) 2drop mk-empty-array ;
 : _private.Lean.Shell.0.Lean.setConfigOption ( o s w -- r )   \ the texts, newest first
   drop dup string-text s" bad" compare 0=
   if nip 18 ctor-1 1 ctor-1 else swap list-cons 0 ctor-1 then ;
@@ -829,4 +830,5 @@ T{ s" No.Such" ' elab-constant catch nip nip 0<> -> true }T
 \ Three seeds without a declaration, then the file.
 T{ arguments{ s" --seeds" arg+ s" tests/cli/elab-seeds" arg+ s" a.lean" arg+ ' good is file
    0 box env ! ks-close refusals-free ' elab-run elab-status-of -> 0 }T
+include elab-halves.fs
 ." elab: done" cr bye
