@@ -546,6 +546,14 @@ test = "$GFORTH tests/core/session-room.fs"
 reason = "the last input nodes have no page, only the spare unit: visited again each time"
 
 [[fault]]
+id = "session-room-one-less"
+file = "src/import/feed-session.fs"
+old = '''  feed-exprs# dup lf-term-input-records >'''
+new = '''  feed-exprs# dup lf-term-input-records 1- >'''
+test = "$GFORTH tests/core/session-refusals.fs"
+reason = "a step that fits the room exactly is refused"
+
+[[fault]]
 id = "session-room-stale-reason"
 file = "src/bridge/session.fs"
 old = '''  ks ks-xt ! args! library-fuel lf-check-budget lf-diag-clear'''
