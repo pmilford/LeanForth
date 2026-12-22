@@ -12,7 +12,8 @@ again for a new Lean version, and which parts of LeanForth depend on that versio
 - It is **development input and a test oracle**: the bodies LeanForth compiles to
   Forth words (`src/il/`) and the reference that LeanForth's own translation must
   reproduce later.
-- It is **never shipped**. Users install neither Lean nor Python (owner, 2026-12-15);
+- It is **never shipped**. Users are to install neither Lean nor Python (owner, 2026-12-15); that is the goal,
+  not yet the present: `elab` needs these seeds and the module files of a Lean toolchain;
   the seed files of Std and Lean are large (15 MB and 192 MB) and are not committed.
   Only the dumper (`scripts/dump_ir.lean`), a small fixture made by it
   (`tests/il/fixtures/`) and this page are in the repository.
