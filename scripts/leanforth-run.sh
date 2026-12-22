@@ -140,24 +140,29 @@ export LEANFORTH_COMMIT=$commit LEANFORTH_MODIFIED=$modified
 # 5a; docs/user/RUN.md) is the launcher's own: DIR goes first in LEAN_PATH, where Lean's
 # importModules, run as Forth words, finds module files (.olean); there is no default
 # folder. A --lean-path without DIR is a malformed command line (status 4).
-if [ "${1:-}" = run ]; then
+# elab (slice 6a2; docs/user/ELAB.md): a Lean file elaborated by those same compiled words,
+# its declarations checked by LeanForth's kernel; run's engine, sizes and --lean-path, its
+# own entry, src/load/elab.fs. Status 0 to 6 as check's.
+if [ "${1:-}" = run ] || [ "${1:-}" = elab ]; then
+  lf_command=$1 lf_entry_word="il-run 100 +"
+  if [ "$1" = elab ]; then lf_entry_word=elab-run; fi
   shift
   lf_args=()
   while [ $# -gt 0 ]; do
     case $1 in
       --lean-path)
-        [ $# -ge 2 ] || { printf 'leanforth run: --lean-path needs a folder\n' >&2; exit 4; }
+        [ $# -ge 2 ] || { printf 'leanforth %s: --lean-path needs a folder\n' "$lf_command" >&2; exit 4; }
         LEAN_PATH=$2${LEAN_PATH:+:$LEAN_PATH}; export LEAN_PATH; shift 2 ;;
-      --seed) lf_args+=("$1"); shift; [ $# -gt 0 ] && { lf_args+=("$1"); shift; } ;;
+      --seed | --seeds) lf_args+=("$1"); shift; [ $# -gt 0 ] && { lf_args+=("$1"); shift; } ;;
       --*) lf_args+=("$1"); shift ;;
       *) break ;;
     esac
   done
-  "$GFORTH" -m 1G -d 64M -r 128M -l 64M "$root/src/load/run.fs" \
-    -e "il-run 100 + (bye)" "${lf_args[@]}" "$@" </dev/null
+  "$GFORTH" -m 1G -d 64M -r 128M -l 64M "$root/src/load/$lf_command.fs" \
+    -e "$lf_entry_word (bye)" "${lf_args[@]}" "$@" </dev/null
   status=$?
   case $status in
-    10[0-5]) exit $((status - 100)) ;;
+    10[0-6]) exit $((status - 100)) ;;
     *)
       lf_start_report "leanforth: internal fault" "$status" ||
         printf 'leanforth: internal fault: Gforth ended with status %s\n' "$status" >&2

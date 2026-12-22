@@ -19,8 +19,8 @@
 \     own map finds that very object in kenv under its name. So one Lean backtracked over, or
 \     one that a later declaration of the same name replaced, is not.
 \ Every set is one kss-set admitted (one slot a name; each slot's recorded lookups answer alike
-\ in the set); the set "every slot" is never used: two branches of one Environment may define
-\ one name twice.
+\ in the set): two branches of one Environment may define one name twice. The last admitted set
+\ of each kind is kept, so that the next asks only the slots added since.
 \
 \ Words (lf-bridge):
 \   ks-enter ( kenv -- outcome )  the calls that follow are on kenv (borrowed until
@@ -75,12 +75,14 @@ begin-structure /ks
                             \ freed, so that no address comes to mean another
   /slab +field ks-owners    \ per session slot: its owner; bit 0 set for a library slot
   /slab +field ks-picked    \ the slots of the set being made
+  field: ks-library-set     \ the last set of library slots alone, 0 before
+  field: ks-user-set        \ the last set a declaration was checked over, 0 before
   field: ks-xt  field: ks-n  cl-args-most cells +field ks-args   \ the unit being written
   field: ks-decl            \ the declaration being written
   field: ks-last            \ the last step's slot, or -1
 end-structure
 /ks context-record: ks
-: kept ( cinfo -- ) counted ks ks-held held+ ;
+: hold-cinfo ( cinfo -- ) counted ks ks-held held+ ;
 
 \ ---- The slots' owners.
 1 constant library-bit
@@ -97,7 +99,7 @@ lf-bridge set-current
   tuck info-name swap counted swap counted environment-find option-held = ;
 : ks-broken? ( -- flag ) kss-open? kss-ready? 0= and ;
 
-\ ---- A step: the set picked, admitted, the step added, the set let go.
+\ ---- A step: the set picked, admitted and kept as the last of its kind, the step added.
 lf-bridge-private set-current
 : visible? ( d -- flag )
   dup ks-library? if drop true exit then
@@ -106,11 +108,13 @@ lf-bridge-private set-current
   ks ks-picked slab-clear
   lf-input-count kss-base# ?do
     i over execute if i ks ks-picked slab-push ?room then loop drop ;
-: picked-set ( xt -- set outcome ) pick-each ks ks-picked slab-data kss-set ;
-\ The step whose lines xt ( -- outcome ) writes, checked over the slots pick is true of.
-: stepped ( xt pick -- first n outcome )
-  picked-set dup ok? 0= if nip nip -1 0 rot exit then drop
-  dup >r kss-add r> kss-set-free ;
+: picked-set ( pick last -- set outcome )
+  >r pick-each ks ks-picked slab-data r@ @ kss-set
+  dup ok? if r@ @ kss-set-free over r@ ! then r> drop ;
+\ The step whose lines xt ( -- outcome ) writes, checked over the slots pick is true of; last:
+\ the cell of the last such set.
+: stepped ( xt pick last -- first n outcome )
+  picked-set ok-then? if kss-add else nip -1 0 rot then ;
 : step-line ( c-addr u -- outcome ) kss-session-stage stage-line ;
 : step-start ( -- )
   true kss-session-stage stage-any-version! ['] step-line bx-start ;
@@ -120,28 +124,28 @@ lf-bridge-private set-current
 
 \ ---- A library step: a unit of the closure (closure.fs's emit hook).
 : args! ( i*x n -- ) dup ks ks-n ! 0 ?do ks ks-args i cells + ! loop ;
-: arg@ ( k -- x ) cells ks ks-args + @ ;
-: args@ ( -- i*x ) ks ks-n @ dup 0 ?do dup 1- i - arg@ swap loop drop ;
+: unit-arg@ ( k -- x ) cells ks ks-args + @ ;
+: args@ ( -- i*x ) ks ks-n @ dup 0 ?do dup 1- i - unit-arg@ swap loop drop ;
 : unit-lines ( -- outcome ) step-start args@ ks ks-xt @ execute bx-end ;
 : owned ( x first n -- ) bounds ?do dup i owner! loop drop ;
 \ The owner of a unit's slots: its ConstantInfo, or none for a block.
 : unit-owner ( -- x )
-  ks ks-xt @ ['] bx-cinfo = if 0 arg@ else 0 then library-bit or ;
+  ks ks-xt @ ['] bx-cinfo = if 0 unit-arg@ else 0 then library-bit or ;
 \ (The quotient is only ever in the base: a session takes no quotient record.)
 : library-step ( i*x n xt -- outcome )
   dup ['] bx-quot = if 2drop drop outcome-unsupported exit then
   ks ks-xt ! args! library-fuel lf-check-budget
-  ['] unit-lines ['] ks-library? stepped one-line
+  ['] unit-lines ['] ks-library? ks ks-library-set stepped one-line
   dup ok? if -rot unit-owner -rot owned else nip nip then ;
 
 \ ---- The closure's other hooks, over the Environment of the call.
-: found ( name -- cinfo true | false )
+: kenv-has ( name -- cinfo true | false )
   counted ks ks-kenv @ counted swap environment-find option-held
-  dup 0= if exit then dup cl-known? 0= if dup kept then true ;
+  dup 0= if exit then dup cl-known? 0= if dup hold-cinfo then true ;
 : sound ( cinfo name -- cinfo true | false )
   over cinfo-shaped? if over swap named? dup 0= if nip then else 2drop false then ;
 : kenv-find ( name -- cinfo true | false )
-  dup found if swap sound else drop false then ;
+  dup kenv-has if swap sound else drop false then ;
 \ The recursors of an inductive block (IndPredBelow.lean:227): T.rec for each of its
 \ types, First.rec_1 to rec_n for its n nested ones.
 : child ( name c-addr u -- name' ) rot counted -rot mk-string name-mk-str ;
@@ -223,14 +227,14 @@ lf-bridge-private set-current
 lf-bridge set-current
 : ks-run ( decl fuel -- outcome )
   lf-check-budget ks ks-decl ! -1 ks ks-last ! lf-diag-clear
-  ['] decl-lines ['] visible? stepped own-verdict ;
+  ['] decl-lines ['] visible? ks ks-user-set stepped own-verdict ;
 : ks-slot ( -- d ) ks ks-last @ ;
 : ks-code ( -- code ) lf-diag-code@ ;
 
 \ ---- The insert: Lean's own map holds the ConstantInfo of the Val checked.
 lf-bridge-private set-current
 : inserted! ( cinfo -- )
-  dup kept dup cl-hold dup ks-slot owner!
+  dup hold-cinfo dup cl-hold dup ks-slot owner!
   1 0 ks ks-set memo-once ?room 0 ks ks-set memo-claim ?room drop ;
 lf-bridge set-current
 : ks-insert ( kenv val kind -- kenv' )

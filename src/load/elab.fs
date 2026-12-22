@@ -3,3 +3,4 @@
 \ made here and bound when the seeds are compiled.
 require ./run.fs
 require ../cli/elab.fs
+lf-bridge order+
