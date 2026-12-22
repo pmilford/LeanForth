@@ -99,8 +99,18 @@ private def cases : List (String × List Declaration) := [
   ("generated-taken", [U "K.rec" N (lit 0), K, D "s" (.sort 1) (c "K")]),
   ("generated-free", [K, U "K.rec" N (lit 0), D "s" (.sort 1) (c "K")]),
   ("mode-back", [U "u" N (c "u"), M [P "p" N (c "p")], U "r" N (.app (lam N (c "p")) (c "u")), D "s" N (lit 0),
-    thm "t" (eqs N (c "s") (lit 0)) (refl N (lit 0)), U "x" N (.app (lam (eqs N (c "s") (lit 0)) (c "u")) (c "t"))])
+    thm "t" (eqs N (c "s") (lit 0)) (refl N (lit 0)), U "x" N (.app (lam (eqs N (c "s") (lit 0)) (c "u")) (c "t"))]),
+  -- An empty environment: Nat is the case's own, unsafe; literals are of that name.
+  ("builtin-name", [U "Nat" (.sort 1) (.sort .zero), D "x" N (lit 0), U "y" N (lit 0),
+    U "Nat.add" (pi N (pi N N)) (lam N (lam N (v 0))), U "z" N (ap (c "Nat.add") [lit 1, lit 2]),
+    D "s" (.sort 1) (.sort .zero)]),
+  -- Not given to Lean: comparing p with 0 unfolds p := p for ever.
+  ("endless", [M [P "p" N (c "p"), P "q" N (.app (lam (eqs N (c "p") (lit 0)) (lit 0)) (refl N (c "p")))],
+    D "p" N (lit 0)])
 ]
+
+private def emptyBase : List String := ["builtin-name"]
+private def unasked : List String := ["endless"]
 
 private def one (msg : String) : String := ((msg.splitOn "\n").headD "")
 
@@ -175,7 +185,7 @@ private def names : Declaration → List Name
 
 run_meta do
   for (id, ds) in cases do
-    let base ← getEnv
+    let base ← if emptyBase.contains id then mkEmptyEnvironment else getEnv
     IO.println s!"case\t{id}"
     let act : LeanExport.M Unit := do
       LeanExport.initState base
@@ -185,12 +195,14 @@ run_meta do
         for e in exprs d do
           for n in e.getUsedConstants do
             if !own.contains n then LeanExport.dumpConstant n
-      if ds.any fun d => (exprs d).any fun e => (e.find? (·.isLit)).isSome then LeanExport.dumpConstant ``Nat
+      if ds.any fun d => (exprs d).any fun e => (e.find? (·.isLit)).isSome then
+        if !own.contains ``Nat then LeanExport.dumpConstant ``Nat
       for d in ds do unsafe write d
     LeanExport.M.run base act
     let mut env := base.toKernelEnv
     for d in ds do
       let own := " ".intercalate ((names d).map (·.toString false))
+      if unasked.contains id then IO.println s!"lean\t{own}\tunasked\t"; continue
       match env.addDecl {} d with
       | .ok e => env := e; IO.println s!"lean\t{own}\tok\t"
       | .error x => IO.println s!"lean\t{own}\tno\t{one (← (x.toMessageData {}).toString)}"

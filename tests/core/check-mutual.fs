@@ -1,0 +1,279 @@
+\ Tests of Lean's relaxed check of unsafe and partial declarations (ADR
+\ 0023; src/kernel/check-mutual.fs, and the parts of environment.fs,
+\ env-publish.fs, env-signature.fs, whnf.fs and defeq.fs it needs). The
+\ verdicts against pinned Lean are tests/core/relaxed.py's, on the files
+\ this test reads too; here are what a file cannot show or say:
+\ - what a relaxed slot keeps, and what every reader of accepted slots
+\   says of it; nothing of the mode, the member or the own names shown is
+\   left after a check;
+\ - the lookup and the publisher apart, each by itself (a fault of one is
+\   hidden by the other when only verdicts are read): the table of modes,
+\   a check whose mode is forced, candidates made by hand;
+\ - records that are no group: each kind of lie, and files with one;
+\ - a group refused in its second phase, stopped by memory, by fuel or by
+\   any refused allocation is never marked, and frees its names;
+\ - a constant of a built-in's name; a skipped constant's name; unfolding
+\   without end;
+\ - removing every relaxed declaration changes no accepted one.
+\ Test-only.
+
+include ../support/heap-watch.fs
+include ../support/tester.fs
+require ../../src/load/checker.fs
+decimal
+
+20000000 constant fuel
+create cs /stage allot  cs /stage erase
+create cf /feed allot
+variable env
+2variable path
+create path-buf 128 allot
+: file! ( c-addr u -- ) path-buf swap 2dup path 2! move ;
+: must ( flag -- ) 0= abort" check-mutual: refused" ;
+: loaded ( -- outcome ) 12 cs stage-init ok? must path 2@ cs stage-load-unchecked ;
+: fed ( -- outcome ) loaded dup ok? if drop cs cf lf-feed then ;
+: unread ( -- ) lf-name-detach cs stage-free ;
+: env-made ( -- ) 64 lf-env-new ok? must dup env ! lf-env-use ok? must ;
+: opened ( c-addr u -- ) file! fed ok? must fuel lf-check-budget env-made ;
+: closed ( -- ) env @ lf-env-free ok? must unread ;
+: slot ( d -- slot ) lf-env lf-env-slot ;
+: class ( d -- class ) slot lf-slot-relaxed @ ;
+\ Check declaration d with xt; the slot's outcome and class.
+: by ( xt d -- outcome class ) tuck lf-env-step 2drop dup slot lf-slot-outcome@ swap class ;
+: checked ( d -- outcome class ) ['] lf-check-declaration swap by ;
+: check-to ( d -- )   \ every opened slot below d
+  0 ?do i lf-env-done? 0= if i checked 2drop then loop ;
+: all-checked ( -- ) lf-input-count check-to ;
+\ Declaration k of the file's own, those after its base (inductive types).
+: own ( k -- d ) >r lf-input-count begin dup 1- lf-input-decl lf-ind-member? 0= while 1- repeat r> + ;
+\ ---- The table of modes (R3), the whole of it: class by mode.
+: sees ( mode -- unsafe? partial? )
+  lf-safety-unsafe over lf-mode-sees? swap lf-safety-partial swap lf-mode-sees? ;
+T{ lf-safety-safe sees lf-safety-partial sees lf-safety-unsafe sees
+   -> false false false true true true }T
+\ The mode of a declaration (R2): its kind by its safety, given alone, in
+\ a mutual group and without a record.
+: mode-of ( kind safety -- mode )
+  0 own lf-input-decl tuck lf-idecl-safety ! tuck lf-idecl-kind ! lf-decl-mode ;
+: modes ( safety -- def axiom opaque )
+  >r lf-kind-definition r@ mode-of lf-kind-axiom r@ mode-of lf-kind-opaque r> mode-of ;
+s" tests/core/relaxed/unsafe-self.ndjson" opened
+T{ lf-safety-unsafe modes lf-safety-partial modes lf-safety-safe modes
+   -> lf-safety-unsafe lf-safety-unsafe 0  0 0 0  0 0 0 }T
+0 0 own lf-input-decl lf-idecl-block !
+T{ lf-safety-unsafe modes lf-safety-partial modes -> 0 0 0  0 0 0 }T
+closed
+s" tests/core/relaxed/partial-two.ndjson" opened
+T{ lf-kind-definition lf-safety-unsafe mode-of lf-kind-definition lf-safety-partial mode-of
+   -> lf-safety-unsafe lf-safety-partial }T
+closed
+
+\ ---- What a relaxed slot keeps (review H1): unsafe-chain's own are u, v :=
+\ u, w := fun _ => v, then two theorems that use w and v.
+s" tests/core/relaxed/unsafe-chain.ndjson" opened
+0 own constant u  1 own constant v  2 own constant w  3 own constant t
+u check-to
+T{ u lf-input-decl lf-decl-mode -> lf-safety-unsafe }T
+T{ u checked -> outcome-rejected lf-safety-unsafe }T
+T{ lf-env-shown lf-env-mode@ -> 1 lf-safety-unsafe }T   \ the check's own, until the next
+T{ lf-env-view -> outcome-ok }T
+T{ lf-env-shown lf-env-mode@ lf-env-member lf-input-count = -> 0 0 true }T
+T{ v checked w checked t checked -> outcome-rejected lf-safety-unsafe
+   outcome-rejected lf-safety-unsafe outcome-rejected 0 }T
+T{ lf-env-shown lf-env-mode@ -> 0 0 }T
+T{ lf-env-view -> outcome-ok }T
+T{ v slot lf-slot-decl lf-idecl-name @ v lf-input-name = -> true }T
+T{ v slot lf-slot-count @ v slot lf-slot-deps @ lf-env lf-env-pool store-slot @ -> 2 0 }T
+T{ v slot lf-slot-looked @ 0> v slot lf-slot-axioms @ -> true 0 }T
+T{ v slot lf-slot-accepted? v slot lf-slot-usable? v slot lf-slot-skipped? -> false false false }T
+T{ v lf-env-outcome v lf-env-relaxed v lf-env-axioms v lf-env-handle nip nip
+   -> outcome-rejected lf-safety-unsafe 0 outcome-invalid outcome-invalid }T
+T{ t lf-env-relaxed u 1+ lf-env-skipped? -> 0 false }T
+\ The lookup by itself, in each mode (faults 1 and 2 are hidden behind the
+\ publisher when only a verdict is read).
+: in-mode ( mode name -- outcome code )
+  lf-env-view drop lf-diag-clear swap lf-env-cand lf-cand-mode !
+  lf-env-lookup-pass nip lf-diag-code@ lf-env-view drop ;
+T{ lf-safety-safe u lf-input-name in-mode -> outcome-rejected lf-diag-uses-unsafe }T
+T{ lf-safety-partial u lf-input-name in-mode -> outcome-rejected lf-diag-uses-unsafe }T
+T{ lf-safety-unsafe u lf-input-name in-mode -> outcome-ok 0 }T
+\ Is the name taken: in every mode, by every query (R4, H2).
+: taken ( mode xt -- outcome )
+  lf-env-view drop swap lf-env-cand lf-cand-mode ! >r u lf-input-name lf-env-limit r> execute ;
+T{ 0 ' lf-env-fresh taken 1 ' lf-env-fresh taken 2 ' lf-env-fresh taken
+   -> outcome-rejected outcome-rejected outcome-rejected }T
+T{ 0 ' lf-env-fresh-generated taken 0 ' lf-env-unheld taken 0 ' lf-env-unused taken
+   -> outcome-rejected outcome-rejected outcome-rejected }T
+closed
+
+\ ---- The publisher by itself: candidates no check of LeanForth makes.
+: claim ( -- ) outcome-ok lf-env-finish ;
+: part ( -- code part ) lf-diag@ nip rot drop swap ;
+s" tests/core/relaxed/unsafe-chain.ndjson" opened
+\ An unsafe declaration claimed ok is relaxed, never accepted, whatever ran.
+u check-to
+T{ ' claim u by -> outcome-rejected lf-safety-unsafe }T
+\ The mode forced: the lookup then finds u for the theorem; the publisher
+\ computes the mode again.
+v checked 2drop w checked 2drop
+: forced ( mode -- ) lf-env-cand lf-cand-mode ! ;
+: loose-claim ( -- ) lf-safety-unsafe forced claim ;
+T{ ' loose-claim t by part -> outcome-invalid 0 lf-diag-recheck 6 }T
+\ The mode put back: the answer the lookup gave aside is still in the log,
+\ though no dependency was recorded (review M2).
+: aside ( -- )
+  lf-safety-unsafe forced u lf-input-name lf-env-lookup-pass 2drop lf-safety-safe forced claim ;
+T{ ' aside t 1+ by part -> outcome-invalid 0 lf-diag-recheck 6 }T
+closed
+\ A declaration whose dependency is relaxed: refused as no usable one.
+s" tests/core/relaxed/unsafe-chain.ndjson" opened
+t check-to
+: depends ( -- ) lf-safety-unsafe forced u lf-env-depend drop lf-safety-safe forced claim ;
+T{ ' depends t by part -> outcome-invalid 0 lf-diag-env-handle u }T   \ part 1's own note comes first
+\ An unsafe declaration without a group record claimed ok: invalid.
+t 1+ lf-input-decl dup lf-idecl-safety lf-safety-unsafe swap ! drop
+T{ ' claim t 1+ by part -> outcome-invalid 0 lf-diag-recheck 5 }T
+closed
+\ A group's span: half of it, too much, and lies about its members.
+: two ( -- ) s" tests/core/relaxed/partial-two.ndjson" opened 0 own check-to ;
+: spans ( n -- ) lf-env-span! claim ;
+: one-of ( -- ) 1 spans ;  : both ( -- ) 2 spans ;  : three ( -- ) 3 spans ;
+: even ( -- d ) 0 own ;
+: odd ( -- decl ) 1 own lf-input-decl ;
+: fails-kind? ( xt -- flag )
+  even by 0= swap outcome-invalid = and part 5 = swap lf-diag-recheck = and and ;
+T{ two ' one-of fails-kind? closed -> true }T
+T{ two ' three fails-kind? closed -> true }T
+T{ two ' both even by 1 own class closed -> outcome-rejected lf-safety-partial lf-safety-partial }T
+: lied ( x field-xt -- flag ) two odd swap execute ! ['] both fails-kind? closed ;
+T{ lf-safety-safe ' lf-idecl-safety lied -> true }T
+T{ lf-safety-unsafe ' lf-idecl-safety lied -> true }T
+T{ lf-kind-theorem ' lf-idecl-kind lied -> true }T
+T{ lf-kind-opaque ' lf-idecl-kind lied -> true }T
+T{ 0 ' lf-idecl-block lied -> true }T
+T{ -1 ' lf-idecl-value lied -> true }T
+: twin ( -- flag )   \ the second member of the first's name (review L4)
+  two even lf-input-name odd lf-idecl-name ! ['] both even by drop closed outcome-invalid = ;
+T{ twin -> true }T
+
+\ ---- Records that are no group: invalid by the check itself, nothing marked.
+: group-head ( -- addr ) even lf-input-decl lf-idecl-header ;
+: head-lied ( x k -- outcome class )
+  two cells group-head + ! even checked closed ;
+T{ 0 lf-grp-members head-lied -> outcome-invalid 0 }T
+T{ -1 lf-grp-members head-lied -> outcome-invalid 0 }T
+T{ 100 lf-grp-members head-lied -> outcome-invalid 0 }T
+T{ 3 lf-grp-members head-lied -> outcome-invalid 0 }T     \ third is another group's
+T{ 0 lf-hdr-first head-lied -> outcome-invalid 0 }T
+T{ 0 lf-grp-mutual head-lied -> outcome-invalid 0 }T      \ two given alone
+: alone-lied ( x field-xt -- outcome class )
+  s" tests/core/relaxed/unsafe-self.ndjson" opened even check-to
+  even lf-input-decl swap execute ! even checked closed ;
+T{ lf-kind-theorem ' lf-idecl-kind alone-lied -> outcome-invalid 0 }T
+T{ lf-kind-quotient ' lf-idecl-kind alone-lied -> outcome-invalid 0 }T
+T{ lf-safety-safe ' lf-idecl-safety alone-lied -> outcome-invalid 0 }T
+T{ -1 ' lf-idecl-value alone-lied -> outcome-invalid 0 }T
+\ Without the record it is skipped, as a file of lean4export's is (R11); its
+\ name stays taken, for a member of a group too: refused, not invalid (H5).
+T{ 0 ' lf-idecl-block alone-lied -> outcome-rejected 0 }T
+: skipped-name ( -- skipped? outcome class code )
+  s" tests/core/relaxed/taken.ndjson" opened 3 own check-to closed
+  s" tests/core/relaxed/taken.ndjson" opened 0 own check-to
+  0 0 own lf-input-decl lf-idecl-block ! 3 own check-to
+  0 own slot lf-slot-skipped? 3 own checked lf-diag-code@ closed ;
+T{ skipped-name -> true outcome-rejected 0 lf-diag-already-declared }T
+\ Files: a group broken off, or marks that do not follow each other.
+: refused ( c-addr u -- outcome ) file! fed unread ;
+T{ s" tests/core/relaxed-bad/broken-off.ndjson" refused -> outcome-invalid }T
+T{ s" tests/core/relaxed-bad/unmarked.ndjson" refused -> outcome-invalid }T
+T{ s" tests/core/relaxed-bad/alone-inside.ndjson" refused -> outcome-invalid }T
+T{ s" tests/core/relaxed-bad/unknown-word.ndjson" refused -> outcome-invalid }T
+T{ s" tests/core/relaxed-bad/forward.ndjson" refused -> outcome-ok }T
+
+\ ---- Stopped checks are never marked. By memory: every limit from 1 on,
+\ until the group passes; by fuel: likewise; by a refused allocation.
+variable passed  variable stopped  variable wrong
+: tally ( outcome class expected-xt -- )
+  >r dup if 2drop 1 passed +! r> drop else drop r> execute if 1 stopped +! else 1 wrong +! then then ;
+: tally0 ( -- ) 0 passed ! 0 stopped ! 0 wrong ! ;
+: is-full? ( outcome -- flag ) outcome-full = ;
+: is-spent? ( outcome -- flag ) outcome-exhausted = ;
+: half-marked? ( -- flag ) even class 0<> 1 own class 0<> <> ;
+: marked-check ( -- outcome class ) even checked half-marked? if 1 wrong +! then ;
+: by-memory ( -- )
+  tally0 1 begin two dup lf-meter-limit! marked-check 0 lf-meter-limit!
+    ['] is-full? tally closed 2* passed @ until drop ;
+T{ by-memory passed @ wrong @ stopped @ 5 > -> 1 0 true }T
+: by-fuel ( -- )
+  tally0 0 begin two dup lf-check-budget marked-check ['] is-spent? tally closed
+    1+ passed @ until drop ;
+T{ by-fuel passed @ wrong @ stopped @ 20 > -> 1 0 true }T
+\ The slabs a check of a group grows, given back before each run: a warm
+\ context allocates nothing.
+: anew ( slab -- )
+  dup slab-unit over slab-limit rot dup slab-free slab-init ok? must ;
+: chilled ( -- ) lf-cand-deps anew  lf-cand-looks anew  lf-whnf-args anew  lf-whnf-pairs anew ;
+: by-heap ( -- )
+  tally0 1 begin two chilled dup heap-refusals ! marked-check heap-refusals @ >r 0 heap-refusals !
+    ['] is-full? tally closed 1+ r> until drop ;
+T{ by-heap passed @ 0> wrong @ stopped @ 0> -> true 0 true }T
+
+\ A group whose second value is refused: no mark, no record; both names are
+\ free again (A4; refused-frees, whose verdicts Lean gave).
+s" tests/core/relaxed/refused-frees.ndjson" opened
+0 own check-to
+T{ 0 own checked 1 own slot lf-slot-outcome@ 1 own class
+   -> outcome-rejected 0 outcome-rejected 0 }T
+T{ 0 own slot lf-slot-decl lf-idecl-name @ 1 own slot lf-slot-decl lf-idecl-name @ -> 0 0 }T
+T{ 2 own checked 3 own checked -> outcome-ok 0 outcome-rejected lf-safety-partial }T
+closed
+
+\ ---- Unfolding without end (A8): p := p, asked for its value by a
+\ comparison: never marked. Its name's holder is undecided, so a later safe
+\ p is unknown, not accepted.
+: endless ( -- outcome class outcome )
+  s" tests/core/relaxed/endless.ndjson" opened 100000 lf-check-budget
+  0 own check-to 0 own checked fuel lf-check-budget 2 own checked drop closed ;
+T{ endless -> outcome-exhausted 0 outcome-unknown }T
+
+\ ---- A constant with a built-in's name (A5): an unsafe Nat, then a safe
+\ literal of it.
+: built-in ( -- outcome class outcome code )
+  s" tests/core/relaxed/builtin-name.ndjson" opened
+  0 checked 1 checked drop lf-diag-code@ closed ;
+T{ built-in -> outcome-rejected lf-safety-unsafe outcome-rejected lf-diag-uses-unsafe }T
+
+\ ---- T1: without the relaxed declarations (their group records taken off,
+\ so that they are skipped) every accepted one is accepted alike: the
+\ same outcome, axioms, dependencies and lookups.
+\ (A name a relaxed one took stays taken by the skipped one.)
+64 constant most
+create kept-facts most 4 * cells allot
+: facts ( d -- outcome axioms deps looks )
+  slot dup lf-slot-outcome@ over lf-slot-axioms @ 2 pick lf-slot-count @ 3 roll lf-slot-looked @ ;
+: kept-at ( d -- addr ) 4 * cells kept-facts + ;
+: keep ( d -- ) dup >r facts r> kept-at tuck 3 cells + ! tuck 2 cells + ! cell-pair! ;
+: as-kept? ( d -- flag )
+  dup >r facts r> kept-at tuck 3 cells + @ = >r tuck 2 cells + @ = >r cell-pair@ d= r> r> and and ;
+create was-relaxed most cells allot   \ by declaration, in the first run
+variable relaxed#
+: keep-all ( -- )
+  lf-input-count dup most > throw 0 ?do i keep
+    i class dup was-relaxed i cells + ! 0<> 1 and relaxed# +! loop ;
+: ungrouped ( -- )
+  lf-input-count 0 ?do was-relaxed i cells + @ if 0 i lf-input-decl lf-idecl-block ! then loop ;
+: same-accepted? ( d -- flag )
+  dup kept-at @ ok? over slot lf-slot-accepted? <> if drop false exit then
+  dup slot lf-slot-accepted? if as-kept? else drop true then ;
+\ Every declaration LeanForth accepts in a file, with the relaxed ones and
+\ without: slots accepted in one run and not alike in the other.
+: apart ( c-addr u -- n )
+  2dup opened all-checked keep-all closed
+  opened ungrouped all-checked 0 lf-input-count 0 ?do i same-accepted? 0= 1 and + loop closed ;
+T{ 0 relaxed# ! s" tests/core/relaxed/taken.ndjson" apart s" tests/core/relaxed/mode-back.ndjson" apart
+   s" tests/core/relaxed/unsafe-dropped.ndjson" apart s" tests/core/relaxed/unsafe-type.ndjson" apart
+   s" tests/core/relaxed/taken-safe.ndjson" apart s" tests/core/relaxed/generated-free.ndjson" apart
+   s" tests/core/relaxed/group-mixed.ndjson" apart relaxed# @ 8 > -> 0 0 0 0 0 0 0 true }T
+
+T{ depth -> 0 }T
+bye

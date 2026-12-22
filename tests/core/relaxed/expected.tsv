@@ -111,3 +111,11 @@ mode-back	r	ok
 mode-back	s	ok
 mode-back	t	ok
 mode-back	x	ok
+builtin-name	Nat	ok
+builtin-name	x	no	(kernel) invalid declaration, it uses unsafe declaration 'Nat'
+builtin-name	y	ok
+builtin-name	Nat.add	ok
+builtin-name	z	ok
+builtin-name	s	ok
+endless	p q	unasked
+endless	p	unasked

@@ -3,7 +3,8 @@
 
 tests/core/relaxed/cases.lean gives each case's declarations to pinned Lean's kernel and
 writes the case as an export with LeanForth's group marks. The committed files are that run:
-relaxed/NAME.ndjson and relaxed/expected.tsv (case, own names, ok or no, Lean's message).
+relaxed/NAME.ndjson and relaxed/expected.tsv (case, own names, ok, no or unasked, Lean's
+message; an unasked case is for tests/core/check-mutual.fs alone).
 
   relaxed.py           LeanForth on the committed files: every declaration Lean accepts is
                        accepted (safe) or relaxed (unsafe, partial), never the other way
@@ -110,6 +111,9 @@ def differences(case, rows, decls, codes):
     out = [f"{case}: base {n} is {v}" for _, n, v in decls[:-wanted] if v != "ok"]
     k = 0
     for own, verdict, message in rows:
+        if verdict == "unasked":
+            k += len(own)
+            continue
         code = codes.get(own_decls[k][0])
         for name in own:
             _, got_name, got = own_decls[k]
@@ -141,8 +145,8 @@ def main():
         bad += differences(case, rows[case], decls, codes)
     if bad:
         sys.exit("\n".join(bad))
-    count = sum(len(r) for r in rows.values())
-    print(f"relaxed: {len(rows)} cases, {count} declarations with pinned Lean's verdicts and reasons")
+    count = sum(verdict != "unasked" for r in rows.values() for _, verdict, _ in r)
+    print(f"relaxed: {len(rows)} cases, {count} declarations and groups with pinned Lean's verdicts and reasons")
 
 
 if __name__ == "__main__":
