@@ -77,9 +77,15 @@ macro: ctor-set-uint64 ( o offset u -- ) -rot ?ck 8 ?ck ck-scalar /ctor + + ! ;m
 : field! ( x o i -- o ) over >r rot ctor-set r> ;
 : u32-field! ( u o offset -- o ) over >r rot ctor-set-uint32 r> ;
 : u64-field! ( u o offset -- o ) over >r rot ctor-set-uint64 r> ;
+: u8-field! ( u o offset -- o ) over >r rot ctor-set-uint8 r> ;
 \ A constructor of tag with one or two object fields and no scalar area (consumes the x).
 : ctor-1 ( x tag -- o ) 1 0 alloc-ctor 0 field! ;
 : ctor-2 ( x0 x1 tag -- o ) 2 0 alloc-ctor 1 field! 0 field! ;
+\ A constructor of tag of n object fields x0 .. xn-1 (consumed) and u scalar bytes, which
+\ the caller sets.
+: ctor-n ( x0 .. xn-1 tag n u -- o )
+  over >r alloc-ctor r> begin dup while 1- dup >r field! r> repeat drop ;
+: ctor-3 ( x0 x1 x2 tag -- o ) 3 0 ctor-n ;
 : box-uint32 ( u -- x ) box ;
 : unbox-uint32 ( x -- u ) unbox ;
 : box-uint64 ( u -- o ) 0 0 8 alloc-ctor 0 u64-field! ;
@@ -98,9 +104,10 @@ macro: ctor-set-uint64 ( o offset u -- ) -rot ?ck 8 ?ck ck-scalar /ctor + + ! ;m
 \ from its head on; 0 when every answer is 0 (a walk of the cells, no recursion).
 : list-first ( l xt -- y | 0 ) {: xt :} begin dup scalar? 0= while
   dup 0 ctor-get xt execute ?dup if nip exit then 1 ctor-get repeat drop 0 ;
-\ xt ( x -- ) on each element of the List l (borrowed), from its head on.
-: list-each ( l xt -- ) {: xt :} begin dup scalar? 0= while
-  dup 0 ctor-get xt execute 1 ctor-get repeat drop ;
+\ xt ( i*x elem -- j*x ) on each element of the List l, borrowed, from its head on
+\ (array.fs's array-each for a List); l is borrowed too.
+: list-each ( i*x l xt -- j*x ) {: l xt :} begin l scalar? 0= while
+  l 0 ctor-get xt execute l 1 ctor-get to l repeat ;
 : option-some ( x -- o ) 1 ctor-1 ;
 \ Lean's Except: error (tag 0) and ok (tag 1) of x (consumed).
 : except-error ( x -- r ) 0 ctor-1 ;

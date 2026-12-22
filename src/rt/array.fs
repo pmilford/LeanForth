@@ -108,6 +108,10 @@ lf-rt-private set-current
   1 over array-m-size +! ;
 lf-rt set-current
 : array-push ( a v -- r ) swap push-room append ;
+\ A cell of a record that holds an object, 0 for none: its object let go; x pushed on the
+\ Array it holds (x consumed).
+: held-go ( a-addr -- ) dup @ ?dup if dec then 0 swap ! ;
+: held+ ( x a-addr -- ) dup >r @ swap array-push r> ! ;
 \ lean_array_pop: the last element counted down; an empty array unchanged.
 : array-pop ( a -- r )
   ensure-exclusive-array dup array-size if -1 over array-m-size +!

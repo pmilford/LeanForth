@@ -146,6 +146,10 @@ T{ f1.5 box-float f-2.25 box-float 2 arr float-array-mk dup 0 float-array-uget s
 T{ 100 3 box 2 box 1 box 3 arr [: unbox swap 10 * + ;] array-each -> 100123 }T
 T{ 7 mk-empty-array ' drop array-each -> 7 }T
 T{ mk-empty-array 1 arr dup ' is-exclusive array-each swap is-exclusive -> 1 1 }T
+\ held+ and held-go: an Array a cell holds grows; let go, the cell holds nothing; again harmless.
+variable held-cell  mk-empty-array held-cell !
+T{ leaf dup inc dup held-cell held+ 4 box held-cell held+ held-cell @ array-size swap dup rc@
+   held-cell held-go swap rc@ held-cell @ held-cell held-go -> 2 2 1 0 }T
 \ Interfaces: the return stack stays balanced.
 T{ mk-empty-array 1 box ' array-push rs-checked array-size -> 1 }T
 \ ---- Branch coverage round (S1c): the size of a ByteArray and the data address of a FloatArray.

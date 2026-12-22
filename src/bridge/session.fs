@@ -73,7 +73,7 @@ begin-structure /ks
   field: ks-bad-own         \ true: that slot is the declaration's own
 end-structure
 /ks context-record: ks
-: ks-free ( -- ) ks ks-array @ ?dup if dec then 0 ks ks-array ! ks ks-set memo-free ;
+: ks-free ( -- ) ks ks-array held-go ks ks-set memo-free ;
 ' ks-free context-teardown
 : inserted ( -- array ) ks ks-array @ ?dup 0= if mk-empty-array dup ks ks-array ! then ;
 \ The object an Option holds, or 0 (the Option let go).

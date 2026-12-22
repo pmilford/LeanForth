@@ -76,7 +76,6 @@ end-structure
 /kd context-record: kd
 100000000 constant default-fuel
 : fuel-of ( hb -- fuel ) ?dup 0= if default-fuel then ;
-: counted ( x -- x ) dup inc ;
 : kenv+ ( -- kenv ) kd kd-kenv @ counted ;
 : find+ ( name -- cinfo | 0 ) kenv+ swap counted environment-find option-held ;
 : text-exc ( s -- exc ) kexc-other ;
@@ -238,7 +237,7 @@ create rules
 \ ---- The add, on the call's Kernel.Environment: (kenv' true) or (exc false).
 : cancelled? ( opt -- flag )
   dup scalar? if drop false exit then 0 ctor-get 0 box token-set? 0<> ;
-: release ( -- ) kd kd-visible @ ?dup if dec then 0 kd kd-visible ! ;
+: release ( -- ) kd kd-visible held-go ;
 : give-back ( -- ) release kd kd-kenv @ dec ;
 : decl-vk ( decl -- val kind ) dup decl-val swap decl-kind ;
 : refusal ( decl outcome -- exc false )
