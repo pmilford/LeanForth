@@ -242,8 +242,8 @@ In words: *a declaration is accepted when this kernel accepted it in this run ov
 | `fork` is refused | tried again after a pause (scripts/start-limit.sh's rule), then the run stops |
 | Gforth without the prebuilt `fork`, or a system without `/proc` | `elab --all` says so and runs one process a file, as today |
 
-Ended copies: Gforth has no `waitpid` without a C compiler, and an ended child counts against the process limit until it is collected. With `trap '' CHLD` in the
-launcher the system collects them at once (M: 0 of 5 left; without it 5 of 5). Each process has one thread, so `ulimit -u 1200` is no limit here.
+Ended copies: an ended child counts against the process limit until it is collected. (Changed on building: the design had `trap '' CHLD` in the launcher, as Gforth has no `waitpid` without a C compiler. `src/lib/process.fs` makes the system's calls itself,
+`wait4` among them, and so also learns by what each copy ended, which `trap` would hide.) Each process has one thread, so `ulimit -u 1200` is no limit here.
 
 **A long run and a restart of the machine.** `--final` refuses `--resume`, so a restart loses the run. The way out needs no code: several final runs over separate parts of the list, each with its own complete report; the sum names the runs.
 

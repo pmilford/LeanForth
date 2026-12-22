@@ -161,8 +161,8 @@ reason = "B1: in a run cut short a refused name is listed as accepted too"
 [[fault]]
 id = "gaps-refusal-only-noted"
 file = "src/cli/elab.fs"
-old = '''( refusal -- flag ) el el-env @ if wrong-for-lean?'''
-new = '''( refusal -- flag ) el el-env @ el el-why @ or if wrong-for-lean?'''
+old = '''( refusal -- flag ) no-errors? if wrong-for-lean?'''
+new = '''( refusal -- flag ) no-errors? el el-why @ or if wrong-for-lean?'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "B1: a run cut short counts a refusal as one Lean went on without, which nobody knows"
 
@@ -243,8 +243,8 @@ reason = "M2: the summary counts declarations beside `nothing of the file is rep
 [[fault]]
 id = "gaps-json-line-joined"
 file = "src/cli/elab.fs"
-old = '''  cr json? 0= if'''
-new = '''  json? 0= if cr'''
+old = '''  cr packed? if el el-mark 2@ type cr exit then  json? 0= if'''
+new = '''  packed? if cr el el-mark 2@ type cr exit then  json? 0= if cr'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "M2: the report's first JSON line stands on a line the file left open"
 

@@ -202,3 +202,182 @@ old = '''uses-read h handed-uses ! ;'''
 new = '''2drop 0 box h handed-uses ! ;'''
 test = "$GFORTH -r 16M tests/bridge/units.fs"
 reason = "what the file's own declarations a unit uses is lost"
+
+[[fault]]
+id = "trlib2-copies-other-pipes-held"
+file = "src/lib/copies.fs"
+old = '''  over copy-shut  over copy-of @ ['] copy-shut swap copies-each'''
+new = '''  over copy-shut'''
+test = "$GFORTH tests/lib/copies.fs"
+reason = "a copy keeps the pipes of the others open"
+
+[[fault]]
+id = "trlib2-copies-memory-left-open"
+file = "src/lib/copies.fs"
+old = '''process-oom-score! ?set  false process-dumpable! ?set  limited'''
+new = '''process-oom-score! ?set  limited'''
+test = "$GFORTH tests/lib/copies.fs"
+reason = "a copy's memory can be read by another process of the user"
+
+[[fault]]
+id = "trlib2-copies-too-long-believed"
+file = "src/lib/copies.fs"
+old = '''  dup copy-long @ if drop false exit then
+'''
+new = ''''''
+test = "$GFORTH tests/lib/copies.fs"
+reason = "a message of which the end was thrown away is given out"
+
+[[fault]]
+id = "trlib2-region-read-late"
+file = "src/rt/region.fs"
+old = '''  kept kept-only @ if drop not-kept else read-new ?keep then ;'''
+new = '''  read-new ?keep ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "a module file that was not there before the first file's code is read"
+
+[[fault]]
+id = "trlib2-region-not-kept"
+file = "src/rt/region.fs"
+old = '''else read-new ?keep then ;'''
+new = '''else read-new then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "a module file is read again for each file"
+
+[[fault]]
+id = "trlib2-seeds-share-place"
+file = "src/il/load.fs"
+old = '''reader-again'''
+new = '''2drop outcome-ok'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "two copies of the process read a seed through one place in the file"
+
+[[fault]]
+id = "trlib2-halves-stage-one-unseen"
+file = "src/cli/elab.fs"
+old = '''  el el-env @ ?dup if own-constants? 0= if unreadable then then
+'''
+new = ''''''
+test = "$GFORTH -r 16M tests/cli/elab.fs"
+reason = "constants that nothing tells from imports are not handed over and not missed"
+
+[[fault]]
+id = "trlib2-halves-count-unasked"
+file = "src/cli/elab.fs"
+old = '''units-final# + handed-own# <> if unreadable then ;'''
+new = '''units-final# + drop ;'''
+test = "$GFORTH -r 16M tests/cli/elab.fs"
+reason = "a constant that the file ended with and that is not handed over is not missed"
+
+[[fault]]
+id = "trlib2-halves-unowned-unsaid"
+file = "src/cli/elab.fs"
+old = '''  handed-unowned ['] unchecked-one array-each
+'''
+new = ''''''
+test = "$GFORTH -r 16M tests/cli/elab.fs"
+reason = "a constant that Lean code put into the file without the kernel is not named"
+
+[[fault]]
+id = "trlib2-halves-cut-text-taken"
+file = "src/cli/elab.fs"
+old = '''  -rot units-read 0= if'''
+new = '''  -rot units-read drop false if'''
+test = "$GFORTH -r 16M tests/cli/elab.fs"
+reason = "what a process said before it died is checked as if it were all"
+
+[[fault]]
+id = "trlib2-halves-operations-lost"
+file = "src/cli/elab.fs"
+old = '''  handed-operations io-refused-mask!'''
+new = '''  '''
+test = "$GFORTH -r 16M tests/cli/elab.fs"
+reason = "an operation refused to the file's code is not told by the second half"
+
+[[fault]]
+id = "trlib2-packed-early-stop-unmarked"
+file = "src/cli/elab.fs"
+old = '''el el-elaborating @ packed? or 0='''
+new = '''el el-elaborating @ 0='''
+test = "$GFORTH -r 16M tests/cli/elab.fs"
+reason = "the report of a file that cannot be read has no mark, so it counts as lost"
+
+[[fault]]
+id = "trlib2-compare-other-state"
+file = "src/bridge/units-compare.fs"
+old = '''  k handed@ handed-state @ state-same = and own#'''
+new = '''  own#'''
+test = "$GFORTH -r 16M tests/bridge/units.fs"
+reason = "a constant that the finished file has otherwise counts as Lean's"
+
+[[fault]]
+id = "trlib2-compare-lean-only-unsaid"
+file = "src/bridge/units-compare.fs"
+old = '''  if cmp-lean tally+ else drop then ;'''
+new = '''  2drop ;'''
+test = "$GFORTH -r 16M tests/bridge/units.fs"
+reason = "a constant that only Lean's module has is not missed"
+
+[[fault]]
+id = "trlib2-compare-unread-equal"
+file = "src/bridge/units-compare.fs"
+old = '''if d own# how-beside else cmp-different then ;'''
+new = '''if d own# how-beside else cmp-equal then ;'''
+test = "$GFORTH -r 16M tests/bridge/units.fs"
+reason = "a constant whose lines cannot be read counts as Lean's"
+
+[[fault]]
+id = "trlib2-all-status-stays"
+file = "src/cli/elab-all.fs"
+old = '''lost-report  cli-worst off'''
+new = '''lost-report'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
+reason = "the status of a lost file goes on to the files after it"
+
+[[fault]]
+id = "trlib2-all-over-another-file"
+file = "src/cli/elab-all.fs"
+old = '''  2dup file-status nip if 2drop true else results-like? then ;'''
+new = '''  2drop true ;'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
+reason = "--results writes over a file of the user's"
+
+[[fault]]
+id = "trlib2-all-first-mark"
+file = "src/cli/elab-all.fs"
+old = '''      rot drop last -rot  last mu + 1+ to after then'''
+new = '''      after 0= if rot drop last -rot  last mu + 1+ to after then then'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
+reason = "a report that the file's code printed counts before the real one"
+
+[[fault]]
+id = "trlib2-all-end-unasked"
+file = "src/cli/elab-all.fs"
+old = '''  l lu ma mu string-prefix? and'''
+new = '''  l lu ma mu 2drop 2drop'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
+reason = "a report without its last line is believed"
+
+[[fault]]
+id = "trlib2-all-line-split"
+file = "src/cli/elab-all.fs"
+old = '''while 2dup 10 after-char 2>r 10 before-char xt execute 2r> repeat 2drop ;'''
+new = '''while 2dup 2>r 10 before-char xt execute 2r> 10 after-char repeat 2drop ;'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
+reason = "a reason of two lines cuts the report"
+
+[[fault]]
+id = "trlib2-all-limit-as-fault"
+file = "src/cli/elab-all.fs"
+old = '''  dup 8 rshift timed-out = if drop'''
+new = '''  dup drop false if drop'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
+reason = "a file that passed its limit of time counts as a fault"
+
+[[fault]]
+id = "trlib2-shell-word-quote"
+file = "src/lib/shell-word.fs"
+old = '''dup [char] ' = if drop s" '\''" else'''
+new = '''false if drop s" '\''" else'''
+test = "$GFORTH tests/lib/shell-word.fs"
+reason = "a path with a quote runs as a command"

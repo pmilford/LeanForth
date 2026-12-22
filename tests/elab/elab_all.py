@@ -40,9 +40,18 @@ FILES = [
 ONLY_ONE_WAY = ("importedNotChecked", "importedHidden", "importedChecked")
 
 
+def unordered(thing):
+    """A comparison's few names stand in another order in each way: all of them sorted, or none."""
+    if isinstance(thing, dict) and set(thing) == {"constants", "first"}:
+        names = sorted(thing["first"]) if thing["constants"] == len(thing["first"]) else None
+        return {"constants": thing["constants"], "first": names}
+    return {k: unordered(v) for k, v in thing.items()} if isinstance(thing, dict) else thing
+
+
 def shared(record):
     """What both ways must say of a file."""
-    lines = [{k: v for k, v in line.items() if k not in ONLY_ONE_WAY} for line in record["report"]]
+    lines = [{k: unordered(v) for k, v in line.items() if k not in ONLY_ONE_WAY}
+             for line in record["report"]]
     if any("stopped" in line for line in lines):   # what was checked until then is one way's only
         return {"status": record["status"], "builtModule": record["builtModule"]}
     return {"status": record["status"], "report": lines, "builtModule": record["builtModule"],

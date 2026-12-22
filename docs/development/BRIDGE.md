@@ -289,6 +289,17 @@ Lean's category `import`, `ks-need` and the opening of a session (imported const
 Nothing reads it but the report. `compare.fs` is `elab --compare`: the final environment's own constants beside those of
 the module file's private part, read by `module-parts.fs`'s `mp-file`, field by field, expressions by `same-by?`: first with binder names, kinds and hints, then without.
 
+### A check in another process than the file's code
+
+`elab --all` ([ADR 0025](../adr/0025-library-checked-once.md)) runs a file's code in one copy of the process and checks what it declares in another.
+
+- `units.fs` alone writes and reads the text between them. The writer runs after pass 1 and tells each unit `recheck.fs` would check, as the lines of its export; what each imported name
+  meant, as the address of the object (all copies have the module files at the same addresses); the refusals; the names of constants no slot holds; and how many constants the file ended with.
+- `units-check.fs` is `recheck.fs`'s check over that text: `recheck-over` takes a *source*, a table of seven words, and Lean's Environment is one source and the text the other. Nothing in the text is believed: a name must mean the
+  very object that one of the file's imports has for it, a declaration goes to the kernel as lines, and a text that is cut or of another form is refused whole.
+- `staged.fs` holds declarations as the numbers of a stage and compares them; `units-compare.fs` compares the file's constants with a module file so. What the lines lack (metadata, a `let`'s nondep mark) is not compared there.
+- `cli/elab.fs` has the two halves, `elab-first-half` and `elab-second-half`; `cli/elab-all.fs` makes the copies (`lib/copies.fs`). `rt/region.fs` keeps every module file read (`regions-keep`) and then refuses any other (`regions-only-kept`).
+
 ## Building recursors
 
 Lean's kernel gives back the recursors it generates; LeanForth's compares given ones and gives

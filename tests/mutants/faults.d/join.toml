@@ -127,16 +127,16 @@ reason = "M3: a helper that rests on an axiom is counted as accepted in a run cu
 [[fault]]
 id = "join-told-never"
 file = "src/cli/elab.fs"
-old = '''true el el-told !'''
-new = ''''''
+old = '''io-value  true el el-told !'''
+new = '''io-value'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "M3: a run stopped after Lean's messages says they were not shown"
 
 [[fault]]
 id = "join-noted-in-a-cut"
 file = "src/cli/elab.fs"
-old = '''el el-env @ if wrong-for-lean? else'''
-new = '''el el-env @ cut-short? 0= and if wrong-for-lean? else'''
+old = '''no-errors? if wrong-for-lean? else'''
+new = '''no-errors? cut-short? 0= and if wrong-for-lean? else'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "M3: a wrong attempt is counted as refused when the second check stopped"
 
