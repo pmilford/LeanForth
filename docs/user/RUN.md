@@ -160,8 +160,8 @@ standard error: `uncaught exception: (interpreter) IR of declaration 'NAME' not 
   `#print Nat.add`, `#reduce 2 + 2`); 5 differ from Lean's output as
   `tests/il/fixtures/frontend.differences` lists, never counted as agreeing. With `import
   Init`, a declaration whose terms name an imported constant is refused by LeanForth's kernel,
-  failing closed: the imported constants are read from pinned Lean's module files and not
-  checked by LeanForth's kernel yet (the next slice). So `theorem two : 2 + 2 = 4 := rfl`
+  failing closed: the imported constants are read from pinned Lean's module files, and `run`
+  does not hold them as checked (`check --olean` checks them, separately). So `theorem two : 2 + 2 = 4 := rfl`
   prints `<input>:1:8: error: (kernel) LeanForth: the constant 'Eq' was not checked by
   LeanForth's kernel` where Lean prints nothing, and `example : 2 + 2 = 4 := by decide` the
   same at 1:0; `#eval 2 + 2` prints `<input>:1:0: error: (kernel) LeanForth: unsafe

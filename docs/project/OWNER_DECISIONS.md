@@ -2311,3 +2311,46 @@ imported declarations a theorem depends on."
 - Its report says how many imported declarations were checked and that the others were not.
 - A theorem that rests on a wrong imported proof is refused. Pinned Lean trusts what it imports and accepts it.
   (The owner's words name the first part; the orchestrator read them as covering the whole question and said so.)
+
+## The growing kernel input may merge, and `check --olean` stays (2026-12-21)
+
+Asked, with the evidence: "Do you approve merging the growing kernel input into main once its full tests pass, and
+keeping `check --olean`, which checks Lean's module files, on main?" Owner: "I approve merging the growing kernel
+input into main once its full tests pass, and keeping check --olean, which checks Lean's module files, on main."
+
+- **Growing kernel input** (slice 6a1, ADR 0012 Amendment 3): evidence given was `Init` on main and on the branch
+  (65,371 verdicts the same, 0.4% more processor time), the first review's false statement refused and kept as a test,
+  and a second review with no open finding. Named risk: the quick test of what is new in a set agreed with the full
+  one in 819,000 random comparisons and is argued, not formally proved. Condition: the full tests pass on what merges.
+- **`check --olean`** (slice 6d) was merged on 2026-12-21 before this approval; the done check found none on record.
+
+## Unit tests on every Gforth before the full tests (2026-12-21)
+
+Owner: "perhaps we should run unit tests in 1.0/1.0fast and when they pass, run in 0.7.3 (at the module that we are
+testing level) prior to testing the entire system and restarting so many times."
+
+- A change's own unit tests, and those of every module that loads a changed file, run on `gforth`, then `gforth-fast`,
+  then Gforth 0.7.3, before `make tier` may start. The quick rule checks that only the full tests ran until now
+  (library requires, isolation of the derivation log) run there too.
+
+## All of Mathlib first, then LeanForth's own compiling (2026-12-21)
+
+Owner: "getting full mathlib running is general path, with lots to do to get there, then after, being able to do the
+compile in leanforth rather than using the output of lean."
+
+- **First:** Mathlib's own source files go through `bin/leanforth elab`, file by file, with their theorems and
+  definitions accepted by LeanForth's kernel.
+- **After that:** LeanForth makes itself what it takes from Lean's build today: the seeds (Lean's own code, compiled by
+  Lean to its small intermediate language) and the module files (`.olean`, `.ir`) of Init, Std and Mathlib. (The owner's
+  words are "the output of lean"; that this means both is the orchestrator's reading.)
+
+## The relaxed mode may merge when its checks are clean (2026-12-21)
+
+Asked, with a summary of what it does, the evidence and the risk: "Do you approve merging relaxed mode into `main` and
+pushing it tonight, provided the re-check has no open finding, Init's results are unchanged, recursive definitions work
+from real Lean text, and the full tests pass?" Owner: "do the relaxed mode as you recommend and as lean does. it might
+be flagged for an improvement or different operation flag item?"
+
+- Slice 6b (ADR 0023) merges only when all four conditions hold; if one fails, it stays on its branch and is reported.
+- The default is Lean's behaviour. Improvements are rows BI-24 and BI-25 of [BEYOND_LEAN.md](BEYOND_LEAN.md), behind
+  switches, not started.
