@@ -96,6 +96,8 @@ end-structure
 lf-bridge set-current
 \ A table or memo that the heap refused: Lean's out of memory (C++'s bad_alloc).
 : ?room ( outcome -- ) ok? 0= if out-of-memory then ;
+\ Whether an import (its xt) is bound: a command without Lean's code asks before it calls.
+: import-bound? ( xt -- flag ) >body im-xt @ 0<> ;
 \ Every import not bound yet found by bridge-find (load time only).
 : bridge-bind ( -- ) ?unsealed imports @ begin ?dup while dup bind-one im-link @ repeat ;
 \ import: NAME LEAN-NAME ( -- ) an import word NAME ( i*x -- j*x ) in lf-bridge-imports.

@@ -170,7 +170,7 @@ T{ twin-axioms s" the constant 'a' is in two modules" refused -> outcome-unsuppo
   other-t 1 module s" t" nm zero sort type1 thm 1 module 2 datas ;
 T{ twin-theorems s" the constant 't' is in two modules" refused -> outcome-unsupported true }T
 \ Twin theorems whose type has every kind of level and an mdata value of each kind but a
-\ Syntax: walked, equal, kept once. Of a hostile shape: in two modules (unsupported).
+\ Syntax (below): walked, equal, kept once. Of a hostile shape: in two modules (unsupported).
 : dv ( x tag -- v ) ctor-1 ;
 : kv ( v -- pair ) s" k" nm swap 0 2 0 alloc-ctor 1 field! 0 field! ;
 : kv1 ( v -- m ) kv none list-cons ;
@@ -212,13 +212,68 @@ T{ 3 box 3 dv 3 box 4 dv other-values -> outcome-unsupported true }T
 T{ 1 bool-v valued 1 bool-v valued twin-pair run -> outcome-ok }T
 : twin-refused ( xt -- outcome flag )
   twins s" the constant 't' is in two modules" refused ;
-: syntax-t ( -- e ) 0 box 5 dv kv1 type1 expr-mk-mdata ;
 : unboxed-t ( -- e ) 3 box kv1 type1 expr-mk-mdata ;
 : not-pair-t ( -- e ) 3 box none list-cons type1 expr-mk-mdata ;
 : empty-string-t ( -- e ) 0 0 0 alloc-ctor kv1 type1 expr-mk-mdata ;
 : scalar-t ( -- e ) 3 box ;
 : lmvar-t ( -- e ) s" v" lmvar sort ;
-T{ ' syntax-t twin-refused -> outcome-unsupported true }T
+\ A Syntax (a piece of source text) is compared by Lean's own ==: its kinds, texts, names
+\ and what they resolve to, and not where it stood in the text.
+\ (Syntax: missing box 0, node 1, atom 2, identifier 3; its first field that place.)
+: listed ( x -- list ) none list-cons ;
+: atom-syn ( c-addr u place -- s ) box -rot mk-string 2 ctor-2 ;
+: node ( s place c-addr u -- s' ) nm swap box swap rot 1 exprs 1 ctor-3 ;
+: sub ( c-addr u -- substring ) mk-string 0 box 5 box 0 ctor-3 ;
+: ident ( c-addr u n preresolved -- s ) {: n p :} sub 7 box swap n p 3 4 0 ctor-n ;
+: opened ( c-addr u -- p ) nm 0 ctor-1 ;
+: declared ( field -- p ) s" d" nm swap 1 ctor-2 ;
+: syntax-t ( s -- e ) 5 dv kv1 type1 expr-mk-mdata ;
+: syntaxes ( s1 s2 -- datas ) syntax-t thm-of swap syntax-t thm-of swap twin-pair ;
+: one-theorem? ( s1 s2 -- flag ) syntaxes run ok? mx-duplicates 1 = and ;
+T{ 0 box 0 box one-theorem? s" rfl" 3 atom-syn s" rfl" 9 atom-syn one-theorem? -> true true }T
+T{ s" rfl" 0 atom-syn 1 s" k" node s" rfl" 0 atom-syn 2 s" k" node one-theorem? -> true }T
+: idents ( -- p ) s" f" mk-string listed declared s" N" opened listed list-cons ;
+: id-x ( -- s ) s" x.abc" s" x" nm idents ident ;
+T{ id-x id-x one-theorem? -> true }T
+\ Another in any part that Lean compares is another theorem.
+: unlike ( s1 s2 -- outcome flag ) syntaxes two-modules ;
+T{ 0 box s" a" 0 atom-syn unlike -> outcome-unsupported true }T
+T{ s" a" 0 atom-syn s" b" 0 atom-syn unlike -> outcome-unsupported true }T
+T{ s" a" 0 atom-syn 0 s" k" node s" a" 0 atom-syn 0 s" l" node unlike -> outcome-unsupported true }T
+T{ s" a" 0 atom-syn 0 s" k" node s" b" 0 atom-syn 0 s" k" node unlike -> outcome-unsupported true }T
+T{ id-x s" x.abd" s" x" nm idents ident unlike -> outcome-unsupported true }T
+T{ id-x s" x.abc" s" y" nm idents ident unlike -> outcome-unsupported true }T
+T{ id-x s" x.abc" s" x" nm none ident unlike -> outcome-unsupported true }T
+\ One of another shape in any part is not compared, so never equal, even to its like.
+: odd ( xt -- outcome flag ) dup >r execute r> execute unlike ;
+: odd-syntax ( -- s ) 3 box ;
+: odd-tag ( -- s ) 0 box s" a" mk-string 4 ctor-2 ;
+: odd-atom ( -- s ) 0 box 3 box 2 ctor-2 ;
+: odd-kind ( -- s ) 0 box 3 box mk-empty-array 1 ctor-3 ;
+: odd-args ( -- s ) 0 box s" k" nm 3 box 1 ctor-3 ;
+: odd-child ( -- s ) odd-atom 0 s" k" node ;
+: odd-raw ( n1 n2 x -- s ) -rot 0 ctor-3 0 box swap s" x" nm none 3 4 0 ctor-n ;
+: raw-text ( -- s ) 0 box 1 box 3 box odd-raw ;
+: raw-start ( -- s ) s" a" mk-string 1 box s" a" mk-string odd-raw ;
+: raw-stop ( -- s ) 0 box s" a" mk-string s" a" mk-string odd-raw ;
+: raw-scalar ( -- s ) 0 box 3 box s" x" nm none 3 4 0 ctor-n ;
+: odd-ident ( -- s ) s" x.abc" 3 box none ident ;
+: resolved-as ( p -- s ) listed >r s" x.abc" s" x" nm r> ident ;
+: odd-resolved ( -- s ) 3 box resolved-as ;
+: odd-space ( -- s ) 3 box 0 ctor-1 resolved-as ;
+: odd-decl ( -- s ) 3 box none 1 ctor-2 resolved-as ;
+: odd-fields ( -- s ) 3 box listed declared resolved-as ;
+create odds ' odd-syntax , ' odd-tag , ' odd-atom , ' odd-kind , ' odd-args , ' odd-child ,
+  ' raw-text , ' raw-start , ' raw-stop , ' raw-scalar , ' odd-ident , ' odd-resolved ,
+  ' odd-space , ' odd-decl , ' odd-fields ,
+here odds - 1 cells / constant #odds
+: odds-refused ( -- n ) 0 #odds 0 do odds i cells + @ odd swap outcome-unsupported = and - loop ;
+T{ odds-refused -> #odds }T
+\ Without Lean's code (the reader of module files has none) no two are equal.
+lf-bridge-private order+  ' data-value-beq >body im-xt constant beq-xt  lf-bridge-private order-
+: unbound-one ( -- outcome flag )
+  beq-xt dup cell-take {: a xt :} 0 box 0 box unlike xt a ! ;
+T{ unbound-one -> outcome-unsupported true }T
 T{ ' unboxed-t twin-refused -> outcome-unsupported true }T
 T{ ' not-pair-t twin-refused -> outcome-unsupported true }T
 T{ ' empty-string-t twin-refused -> outcome-unsupported true }T

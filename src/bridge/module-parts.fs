@@ -216,7 +216,7 @@ lf-bridge-private set-current
 \ Lean's subsumesInfo of two theorems (Environment.lean 2269-2345): finalizeImport keeps
 \ the later of two of one name whose types are equal (Expr's ==, expr-eqv), and their
 \ universe parameters and "all" lists. Both types are walked for their shape first; a
-\ free variable, a metavariable or an mdata value of a Syntax is not compared here.
+\ free variable or a metavariable is not compared here.
 defer level-sound? ( l -- flag )
 : sides-sound? ( l -- flag ) dup level-arg level-sound? swap level-rhs level-sound? and ;
 : kind-sound? ( l k -- flag ) case
@@ -227,13 +227,42 @@ defer level-sound? ( l -- flag )
   dup level-shaped? 0= if drop false exit then dup scalar? if drop true exit then
   dup level-kind kind-sound? ;
 ' (level-sound?) is level-sound?
-\ An MData's KVMap: pairs of a Name and a DataValue of a String, Bool, Name, Nat or Int
-\ (eq.fs's data-value= compares those; a Syntax is not compared here).
+\ A Syntax (Init/Prelude.lean 5119), as far as Lean's == of two reads it (structEq,
+\ Init/Meta/Defs.lean 520): missing, a node of a kind and an Array of Syntax, an atom of a
+\ String, an identifier of a Substring, a Name and a List of Preresolved. The first field,
+\ where in a source text it stood, is not read.
+defer syntax-sound? ( s -- flag )
+: substring-sound? ( s -- flag )
+  dup 0 3 0 shaped? 0= if drop false exit then
+  dup hd string-shaped? over tl nat-shaped? and swap 2 ctor-get nat-shaped? and ;
+\ A namespace's Name, or a declaration's Name and a List of field names.
+: preresolved-sound? ( p -- flag )
+  dup 0 1 0 shaped? if hd name-shaped? exit then
+  dup 1 2 0 shaped? 0= if drop false exit then
+  dup hd name-shaped? swap tl ['] string-shaped? list-of? and ;
+: syntaxes-sound? ( a -- flag )
+  dup array-shaped? if [: syntax-sound? 0= ;] array-first 0= else drop false then ;
+: node-syntax? ( s -- flag ) dup 1 ctor-get name-shaped? swap 2 ctor-get syntaxes-sound? and ;
+: ident-syntax? ( s -- flag )
+  dup 1 ctor-get substring-sound? over 2 ctor-get name-shaped? and
+  swap 3 ctor-get ['] preresolved-sound? list-of? and ;
+:noname ( s -- flag )
+  dup scalar? if 0 box = exit then
+  dup 1 3 0 shaped? if node-syntax? exit then
+  dup 2 2 0 shaped? if 1 ctor-get string-shaped? exit then
+  dup 3 4 0 shaped? if ident-syntax? else drop false then ;
+is syntax-sound?
+\ An MData's KVMap: pairs of a Name and a DataValue of a String, Bool, Name, Nat, Int or
+\ Syntax, as eq.fs's data-value= compares them: a Syntax by Lean's own code, so not in a
+\ command that has none of it (the module files' reader), where two are never equal.
+: field-sound? ( x tag -- flag ) case
+    0 of string-shaped? endof  2 of name-shaped? endof
+    5 of syntax-sound? ['] data-value-beq import-bound? and endof
+    drop nat-shaped? 0 endcase ;
 : value-sound? ( v -- flag )
   dup object? 0= if drop false exit then dup ptr-tag {: v t :}
-  t 1 = if v 1 0 1 shaped? exit then t 5 u< 0= if false exit then
-  v t 1 0 shaped? 0= if false exit then v hd
-  t case 0 of string-shaped? endof 2 of name-shaped? endof drop nat-shaped? 0 endcase ;
+  t 1 = if v 1 0 1 shaped? exit then t 6 u< 0= if false exit then
+  v t 1 0 shaped? if v hd t field-sound? else false then ;
 : entry-sound? ( p -- flag )
   dup 0 2 0 shaped? 0= if drop false exit then
   dup hd name-shaped? swap tl value-sound? and ;

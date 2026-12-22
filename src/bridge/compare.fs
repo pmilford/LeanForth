@@ -10,7 +10,7 @@
 \ alone differ are counted apart. A definition's reducibility hints, the "all" lists, the
 \ numbers of an inductive type and a recursor's rules are not compared; an inductive
 \ type's constructors and recursors are constants of their own. An expression with a free
-\ variable or a Syntax in its metadata is never found equal.
+\ variable is never found equal.
 \
 \ Words (lf-bridge):
 \   compare-with ( cinfos mod s -- flag )  the Lean Array cinfos (borrowed) beside the

@@ -162,3 +162,27 @@ old = '''create cli-severity  0 , 5 , 3 , 4 , 6 , 7 , 2 , 1 ,'''
 new = '''create cli-severity  0 , 5 , 3 , 4 , 6 , 7 , 2 , 8 ,'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "status 7 hides a refusal"
+
+[[fault]]
+id = "s2-syntax-never-equal"
+file = "src/bridge/module-parts.fs"
+old = '''    5 of syntax-sound? ['] data-value-beq import-bound? and endof'''
+new = '''    5 of drop false endof'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "constants whose metadata holds source text called different from Lean's (141 of Mathlib's files)"
+
+[[fault]]
+id = "s2-syntax-unchecked"
+file = "src/bridge/module-parts.fs"
+old = '''    5 of syntax-sound? ['] data-value-beq import-bound? and endof'''
+new = '''    5 of drop ['] data-value-beq import-bound? endof'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "Lean's == reads a malformed Syntax of a module file"
+
+[[fault]]
+id = "s2-syntax-unbound-called"
+file = "src/bridge/module-parts.fs"
+old = '''    5 of syntax-sound? ['] data-value-beq import-bound? and endof'''
+new = '''    5 of syntax-sound? endof'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "the reader of module files, which has none of Lean's code, stops with an internal fault"
