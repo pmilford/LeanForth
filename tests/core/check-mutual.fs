@@ -346,13 +346,19 @@ T{ 0 relaxed# ! s" tests/core/relaxed/taken.ndjson" apart s" tests/core/relaxed/
   0 own verdict-of 3 own verdict-of closed ;
 T{ told -> relaxed outcome-rejected }T
 T{ relaxed verdict-name s" relaxed" compare relaxed verdict>code -> 0 exit-accepted }T
-\ The printed line, unsafe and partial, compared with what it must say.
-: printed ( d -- c-addr u ) [: lf-check-verdict. ;] >string-execute ;
+\ What is printed, unsafe and partial, compared with what it must say; the
+\ line itself where the host can give a word's output (Gforth 1.0).
+: worded? ( c-addr u class -- flag ) lf-relaxed-text compare 0= ;
+T{ s" relaxed (unsafe); proves nothing" lf-safety-unsafe worded?
+   s" relaxed (partial); proves nothing" lf-safety-partial worded? -> true true }T
+[undefined] >string-execute 0= [if]
+: printed ( d -- c-addr u ) ['] lf-check-verdict. >string-execute ;
 : said? ( c-addr u file-addr file-u -- flag )
   opened all-checked 0 own printed 2swap compare 0= closed ;
 T{ s" relaxed (unsafe); proves nothing" s" tests/core/relaxed/unsafe-self.ndjson" said?
    s" relaxed (partial); proves nothing" s" tests/core/relaxed/partial-two.ndjson" said?
    -> true true }T
+[then]
 \ The reader without groups (cin) says why it stops, for a definition and an
 \ opaque declaration (well-formed files, relaxed by the kernel's own reader).
 : cin-refused? ( c-addr u -- flag )
