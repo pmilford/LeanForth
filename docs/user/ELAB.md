@@ -260,5 +260,16 @@ Lean's: 437 of 437 (`Mathlib/Order/Basic.lean`), and 25 of 25 and both unsafe on
 `Order/Basic` also reports four `wrong as written` attempts: `@[to_dual]` first tries a translation that the kernel
 may refuse, and then makes another.
 
+Two files of analysis, whose proofs rest on far more of Mathlib, on 2026-12-22 (load about 20), with the same options: every
+declaration is accepted and every constant is Lean's.
+
+| File under `Mathlib/Analysis/` | Constants | Imported constants checked (second check) | CPU, wall | Memory |
+|---|---|---|---|---|
+| `SpecialFunctions/Integrability/PosLog.lean` | 5 | 44,049 | 1,243 s, 1,482 s | 4.8 GB |
+| `Calculus/BumpFunction/SmoothApprox.lean` | 7 | 47,304 | 1,673 s, 2,209 s | 4.9 GB |
+
+One run numbers at most 2^28 (268 million) expressions of imported and own constants; all of Mathlib has 106 million.
+An import past that is `not checked`, and the reason says so.
+
 Most of the time is loading: a file with no theorem at all takes 22 to 27 s. Only the imported constants a
 declaration rests on are checked (396 to 7,148 of about 145,000 to 250,000 here).
