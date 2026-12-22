@@ -4,10 +4,10 @@
 {"il":1,"param":2}
 {"ie":0,"sort":1}
 {"in":3,"str":{"pre":0,"str":"x"}}
-{"ie":1,"forallE":{"binderInfo":"default","body":0,"name":3,"type":0}}
-{"ie":2,"bvar":0}
+{"forallE":{"binderInfo":"default","body":0,"name":3,"type":0},"ie":1}
+{"bvar":0,"ie":2}
 {"ie":3,"lam":{"binderInfo":"default","body":2,"name":3,"type":0}}
 {"ie":4,"mdata":{"data":{"note":"Lean.DataValue.ofBool true"},"expr":2}}
-{"ie":5,"app":{"arg":4,"fn":3}}
+{"app":{"arg":4,"fn":3},"ie":5}
 {"ie":6,"lam":{"binderInfo":"default","body":5,"name":3,"type":0}}
-{"def":{"all":[1],"levelParams":[2],"name":1,"type":1,"value":6,"hints":{"regular":1},"safety":"safe"}}
+{"def":{"all":[1],"hints":{"regular":1},"levelParams":[2],"name":1,"safety":"safe","type":1,"value":6}}

@@ -68,12 +68,12 @@ lf-lib-private set-current
 \ The lowest set bit of u, which is not 0.
 : low-bit ( u -- k ) 0 swap begin dup 1 and 0= while 1 rshift swap 1+ swap repeat drop ;
 \ Cell k of two sets: the bits in which they differ.
-: cells-differ ( a1 a2 k -- u ) cells tuck + @ -rot + @ xor ;
+: cells-differ ( k a1 a2 -- u ) >r over cells + @ swap cells r> + @ xor ;
 lf-lib set-current
 \ How far two sets of n bits agree: the first bit in which they differ,
 \ or n. A cell a step. Example: `now then 1000 bits-agree`.
 : bits-agree ( a1 a2 n -- i )
-  dup bits>cells 0 ?do 2 pick 2 pick i cells-differ
+  dup bits>cells 0 ?do i 2over cells-differ
     ?dup if low-bit i cell-bits * + min leave then
   loop nip nip ;
 lf-lib-private set-current

@@ -1217,7 +1217,8 @@ create lf-replays   \ by kind; 0 for lf-look-other
 \ of each record k. ok; invalid for another number of queries; full when
 \ the heap had no room to record one; or same-xt's first refusal.
 : lf-looks-counted ( n -- outcome )
-  lf-env-cand lf-cand-lost @ if drop outcome-full else lf-cand-looked@ = flag>outcome then ;
+  lf-env-cand lf-cand-lost @ if drop outcome-full exit then
+  lf-cand-looked@ = flag>outcome ;
 : lf-looks-same ( i*x n same-xt -- i*x outcome )
   over lf-looks-counted ok-then? if ok-each else nip then ;
 \ G-P5, for a scheduler outside any check: whether every declaration

@@ -4,19 +4,19 @@
 \ lf-term-session) grows a step at a time after it ended, as Lean's
 \ environment does a declaration at a time: lf-input-open readies it for
 \ one more step, the importer adds the step's records above the marks
-\ (import/feed-session.fs's lf-feed-step), and lf-input-step ends it, every
-\ store, slab and the session tier marked again at its count, so the
-\ records below the old marks stay as they were and the new ones join
-\ them. The fingerprint is chained: the old one mixed with the step's
-\ records (each store's from its old mark to its new count, the names,
-\ the references' universe arguments, the literals' limbs and bytes, the
-\ inductive data and the term view's nodes to its live end), so that two contexts that took the same
-\ steps from the same start have the same one. lf-input-unstep gives the
-\ step back, whether it ended or not, before the next lf-input-open:
-\ every store, slab and the session tier rolled back to the old marks,
-\ the name index as it was, the old fingerprint. While a step is open
-\ the input is not intact, so no check runs and no environment is
-\ current.
+\ (import/feed-session.fs's lf-feed-step), and lf-input-step ends it,
+\ every store, slab and the session tier marked again at its count, so
+\ the records below the old marks stay as they were and the new ones
+\ join them. The fingerprint is chained: the old one mixed with the
+\ step's records (each store's from its old mark to its new count, the
+\ names, the references' universe arguments, the literals' limbs and
+\ bytes, the inductive data and the term view's nodes to its live end),
+\ so that two contexts that took the same steps from the same start have
+\ the same one. lf-input-unstep gives the step back, whether it ended or
+\ not, before the next lf-input-open: every store, slab and the session
+\ tier rolled back to the old marks, the name index as it was, the old
+\ fingerprint. While a step is open the input is not intact, so no check
+\ runs and no environment is current.
 \ lf-input-open ( -- outcome ): ok; invalid, nothing changed, without a
 \ session or for an input that is not intact or has a step open.
 \ lf-input-step ( -- outcome ): ok; invalid with no step open or for a
@@ -71,8 +71,8 @@ require ./terms.fs
 \ The records read in place are mixed too, which for the base its tier's
 \ address stands for (lf-fp-terms): the names' hashes, the expressions and
 \ the literals' limbs and bytes. (A session's names are all in its tier:
-\ the context's own name bytes hold none of a step's.) Two steps that differ in no more than a
-\ name's spelling differ in the names alone.
+\ the context's own name bytes hold none of a step's.) Two steps that
+\ differ in no more than a name's spelling differ in the names alone.
 : lf-fp-span-records ( h from n store -- h' )
   >r r@ lf-fp-width * swap r> store-slot swap lf-fp-cells ;
 : lf-fp-span-ids ( h from n store -- h' ) >r swap r> store-identity swap lf-fp-cells ;

@@ -33,16 +33,16 @@ reason = "rule (iii) off: a set may hold a session slot with a base slot's name"
 [[fault]]
 id = "session-rule-iv-off"
 file = "src/kernel/env-session.fs"
-old = '''2dup kss-fits? if kss-same else 2drop outcome-invalid then ;'''
-new = '''kss-fits? flag>outcome ;'''
+old = '''kss-block-in? if kss-same else 2drop outcome-invalid then ;'''
+new = '''kss-block-in? if 2drop outcome-ok else 2drop outcome-invalid then ;'''
 test = "$GFORTH tests/core/session-sets.fs"
 reason = "rule (iv) off: a session slot joins a set whose answers differ from its check's"
 
 [[fault]]
 id = "session-block-split"
 file = "src/kernel/env-session.fs"
-old = ''': kss-fits? ( d vset -- flag ) 2dup kss-alone? >r kss-block-in? r> and ;'''
-new = ''': kss-fits? ( d vset -- flag ) kss-alone? ;'''
+old = '''  2dup kss-block-in? if kss-same else 2drop outcome-invalid then ;'''
+new = '''  kss-same ;'''
 test = "$GFORTH tests/core/session-sets.fs"
 reason = "a set may hold part of an inductive block"
 
@@ -373,16 +373,16 @@ reason = "an environment grows while a step is open"
 [[fault]]
 id = "session-lookups-uncounted"
 file = "src/kernel/environment.fs"
-old = '''else lf-cand-looked@ = flag>outcome then ;'''
-new = '''else drop outcome-ok then ;'''
+old = '''lf-cand-looked@ = flag>outcome ;'''
+new = '''drop outcome-ok ;'''
 test = "$GFORTH tests/core/session-refusals.fs"
 reason = "a replay that made another number of queries is taken for the check's"
 
 [[fault]]
 id = "session-lost-lookup"
 file = "src/kernel/environment.fs"
-old = '''  lf-env-cand lf-cand-lost @ if drop outcome-full else lf-cand-looked@ = flag>outcome then ;'''
-new = '''  lf-cand-looked@ = flag>outcome ;'''
+old = '''  lf-env-cand lf-cand-lost @ if drop outcome-full exit then'''
+new = ''''''
 test = "$GFORTH tests/core/session-refusals.fs"
 reason = "a set refused for no heap is called invalid"
 
@@ -442,8 +442,8 @@ reason = "a room whose double wraps is taken for a session's terms"
 [[fault]]
 id = "session-base-recursor-unknown"
 file = "src/import/stage.fs"
-old = '''swap 2dup type-named? >r base-type? r> or ;'''
-new = '''swap type-named? ;'''
+old = '''if 2drop true else base-type? then ;'''
+new = '''if 2drop true else 2drop false then ;'''
 test = "$GFORTH tests/core/session-sets.fs"
 reason = "a step that uses the recursor of a base type exported without it is refused"
 

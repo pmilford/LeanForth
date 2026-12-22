@@ -4949,7 +4949,8 @@ reason = "ADR 0016 amendment 1: any undeclared P.x with P a type loads; B.recOn 
 [[fault]]
 id = "stage-any-generated-prefix"
 file = "src/import/stage.fs"
-old = '''  tuck stage-tier name-prefix@ swap 2dup type-named? >r base-type? r> or ;'''
+old = '''  tuck stage-tier name-prefix@ swap
+  2dup type-named? if 2drop true else base-type? then ;'''
 new = '''  2drop true ;'''
 test = "python3 tests/core/test_stage.py"
 reason = "ADR 0016 amendment 1: rec under any prefix loads; t.rec (t a theorem) is no longer an unknown constant"
