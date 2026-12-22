@@ -230,9 +230,9 @@ begin-structure /lf-tview
                                  \ is found (lf-term-horizon!)
   field: lf-tview-split          \ the first session node; the base without one
   field: lf-tview-live           \ the input nodes in use: below it
-  field: lf-tview-session        \ the session's expressions, or 0 (lf-term-session)
-  field: lf-tview-finder         \ where candidates are sought: 0, the probe, or the session's
-                                 \ (no address into the record: a copied record stays right)
+  field: lf-tview-session        \ the session's expressions, where candidates are
+                                 \ sought (lf-term-session), or 0: the probe (never
+                                 \ its address: a declaration moves the context)
 end-structure
 /lf-tview context-record: lf-term-view
 \ The view's base, records address and split, each read with one fetch of
@@ -707,7 +707,7 @@ defer lf-term-view-hook ( -- outcome )
   /lf-tleaf dup slab-limit-max lf-term-view lf-tview-leaves slab-init ;
 : lf-tview-place ( exprs -- )
   lf-term-view >r dup cons-numbers 2* dup r@ lf-tview-base ! dup r@ lf-tview-split !
-  r@ lf-tview-live ! 0 r@ lf-tview-finder !
+  r@ lf-tview-live !
   0 swap cons-at r> lf-tview-records ! ;
 : lf-tview-make ( tier -- outcome )
   dup lf-term-view lf-tview-tier ! tier-exprs
@@ -824,7 +824,7 @@ defer lf-term-view-hook ( -- outcome )
 \ The session (ADR 0016 C3 as amended 2026-12-19; plan 8.2.1g;
 \ kernel/env-session.fs). A view's tier may have a session over it: an
 \ open tier over it (compact-tier.fs's tier-extend) that its owner fills
-\ a step at a time (import/stage.fs's stage-step), as Lean's environment
+\ a step at a time (import/stage-session.fs's stage-step), as Lean's environment
 \ has an imported part and a local one (SMap's map1 and map2). Its
 \ expressions are input nodes too, numbered on from the tier's (record u
 \ of the session is term 2u + 1), read in place through the session's
@@ -853,8 +853,8 @@ defer lf-term-view-hook ( -- outcome )
   lf-tsession-room? swap lf-tsession-over? and lf-term-viewed? and lf-term-session? 0= and
   lf-term-view lf-tview-borrowed @ 0= and lf-term-count @ 0= and ;
 : lf-tsession-set ( session room -- )
-  lf-term-view >r 2* r@ lf-tview-base +! tier-exprs dup r@ lf-tview-session !
-  r@ lf-tview-finder ! r> lf-tview-probe cons-free ;
+  2* lf-term-view lf-tview-base +!  tier-exprs lf-term-view lf-tview-session !
+  lf-term-view lf-tview-probe cons-free ;
 : lf-term-session ( session room -- outcome )
   2dup lf-tsession-ok? 0= if 2drop outcome-invalid exit then
   lf-tsession-set lf-tview-hooked ;
@@ -988,7 +988,7 @@ defer lf-term-reusable? ( n -- flag )
 \ given again only while its stamps hold (lf-term-reusable?).
 : lf-tin-record? ( index -- flag ) dup 1 and 0<> swap lf-term-input? and ;
 : lf-tin-finder ( -- cons )
-  lf-term-view dup lf-tview-finder @ ?dup if nip else lf-tview-probe then ;
+  lf-term-view lf-tview-session @ ?dup 0= if lf-term-view lf-tview-probe then ;
 : lf-tin-probe ( head a b -- n true | false )
   lf-tin-finder >r 1 0 r@ cons-room ok? 0=
   if 2drop drop r> drop false exit then

@@ -520,7 +520,7 @@ create lf-name-viewed-ops /lf-nops allot
 \ The session (ADR 0016 C3 as amended 2026-12-19; plan 8.2.1g;
 \ kernel/env-session.fs): under a view, names are made in a session tier
 \ instead of the scratch tier, an open tier over the input tier that its
-\ owner fills a step at a time (import/stage.fs's stage-step), so that a
+\ owner fills a step at a time (import/stage-session.fs's stage-step), so that a
 \ session name's ID is its number there and a check's names go above the
 \ session's, given back after each check (core/input.fs's session mark).
 \ The scratch tier stays empty; lf-name-reset empties only it, never the

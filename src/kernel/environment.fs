@@ -539,7 +539,7 @@ end-structure
 \ Growing the current environment by the declarations a session step
 \ added (ADR 0012 E3 as amended 2026-12-19; kernel/env-session.fs): the
 \ environment, made over this context's input with fingerprint old
-\ before the step (core/input.fs's lf-input-step), gets a slot for each
+\ before the step (core/input-session.fs's lf-input-step), gets a slot for each
 \ new declaration, not final, and the input's new fingerprint; its
 \ identity, slots and pools stay. A new block is made, the record copied
 \ into it and made current in one cell, the old one freed: ok; invalid,
@@ -550,7 +550,7 @@ end-structure
   lf-env dup lf-env-live? 0= if 2drop false exit then
   tuck lf-envh-input @ = lf-input-intact? and swap lf-env-length lf-input-count upto? and
   context-in-job? 0= and ;
-: lf-env-copied ( new env -- new ) dup lf-env-length lf-env-bytes >r over r> move ;
+: lf-env-copied ( env new -- new ) 2dup over lf-env-length lf-env-bytes move nip ;
 : lf-env-unpublished-from ( new -- new )
   lf-input-count over lf-env-length ?do i over lf-env-slot lf-slot-invalid! loop ;
 : lf-env-grown ( new -- )
@@ -559,7 +559,7 @@ end-structure
 : lf-env-grow ( old -- outcome )
   lf-env-grow-ok? 0= if outcome-invalid exit then
   lf-input-count lf-env-bytes allocate0 if drop outcome-full exit then
-  lf-env lf-env-copied lf-env-grown outcome-ok ;
+  lf-env swap lf-env-copied lf-env-grown outcome-ok ;
 \ Free a live environment and its pool's blocks: ok, or invalid when it
 \ is not live or inside a job (nothing is freed) or FREE fails on its
 \ record. Its identity is cleared first and it stops being current.

@@ -48,7 +48,7 @@ lf-walk-room context-walk: lf-ssession-walker
   lf-ssession-stores-valid? lf-term-count @ 0= and 0= if false exit then
   lf-ssession lf-ssession-capture true dup lf-ssession-active ! ;
 
-\ A session's input grew a step (kernel/env-session.fs; import/feed.fs's
+\ A session's input grew a step (kernel/env-session.fs; import/feed-session.fs's
 \ lf-feed-step): the session, active, its stores valid and neither the
 \ terms nor the levels reset since it began, takes the level context as
 \ the step left it (a step may add parameters, which only adds names):
