@@ -175,7 +175,7 @@ s" gforth" environment? [if] 2drop
 : byte-index ( addr u char -- n ) >r tuck r> byte-scan nip - ;
 \ A text's part before the first byte char (all of it when there is none),
 \ and the rest after that byte (empty when there is none).
-: before-char ( addr u char -- addr u1 ) >r 2dup r> byte-index nip ;
+: before-char ( addr u char -- addr u1 ) {: a u c :} a  a u c byte-index ;
 : after-char ( addr u char -- addr' u' ) byte-scan dup if 1 /string then ;
 \ Whether a text starts with a minus sign (a number's, or an option's).
 : minus? ( addr u -- flag ) 1 min s" -" compare 0= ;

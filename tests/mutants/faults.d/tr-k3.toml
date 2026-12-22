@@ -310,8 +310,8 @@ reason = "an Environment of the module system taken for one without it"
 [[fault]]
 id = "k3-header-read-otherwise"
 file = "src/cli/elab.fs"
-old = '''  counted file-name 1 2 pick'''
-new = '''  counted file-name 0 2 pick'''
+old = '''  s counted file-name 1 s'''
+new = '''  s counted file-name 0 s'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "the header read from another text than the front end's"
 

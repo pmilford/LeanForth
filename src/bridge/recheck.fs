@@ -12,8 +12,8 @@
 \     on that very object (then its slot of pass 2, which must be accepted); a constant
 \     that Lean code put into the file's map without the kernel is refused; any other name
 \     is an import's. It must mean what it meant in pass 1: the final Environment has the
-\     very object that the Environment of that moment had. (File code can add a constant, or
-\     take another Environment, for one declaration, and go back.)
+\     very object that the Environment of that moment had. (File code can add a
+\     constant, or take another Environment, for one declaration, and go back.)
 \   - In an import's constant, always an import's: never the file's.
 \   - An import's constant that the file sees is the one in the private part of exactly
 \     the module that Lean's environment names (const2ModIdx). It must be what the file

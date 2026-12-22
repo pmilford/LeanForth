@@ -164,8 +164,8 @@ texts-end constant seed-files
   file-name io-mk-world read-file exit-malformed io-value decode-lossy-utf8 ;
 \ Whether the header has the word `module`, by the parser and the text that the front end
 \ reads it with: the two cannot differ. (It says what is wrong with a header, and stops.)
-: module-header? ( s -- flag )
-  counted file-name 1 2 pick string-text nip box input-context
+: module-header? ( s -- flag ) {: s :}
+  s counted file-name 1 s string-text nip box input-context
   io-mk-world header-read exit-fault io-value 0 ctor-get module-syntax? 0<> ;
 \ The options `lean` starts with, the command line's, and every declaration added in the
 \ command's own task.
@@ -185,7 +185,7 @@ texts-end constant seed-files
 : below-here ( c-addr u -- c-addr' u' )
   begin 2dup s" ./" string-prefix? while 2 /string repeat  here-path string-text below ;
 : next-part ( c-addr u -- rest-addr rest-u part-addr part-u )
-  2dup [char] / after-char 2swap [char] / before-char ;
+  {: a u :} a u [char] / after-char  a u [char] / before-char ;
 : no-part? ( c-addr u -- flag )
   {: a u :} u 0=  a u s" ." compare 0= or  a u s" .." compare 0= or ;
 : without-ending ( c-addr u -- c-addr u' )
