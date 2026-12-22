@@ -8,7 +8,8 @@
 \ range-at in-ranges? cells-zero? cells= index? cells-index cells-has?
 \ cells-each pairs-each cell-at@ pair-at record-at first-nonzero ascii-upper?
 \ first-or-second one-of2? one-of3? cell-tally cell-spend? epoch+ d+! d-floor
-\ timed /steady steady steady-raise cell-with finally bytes, cell-counted, cell-count
+\ timed host-clocks? wall-clock cpu-clock /steady steady steady-raise cell-with finally
+\ bytes, cell-counted, cell-count
 \ counted{ counted+ }counted err-labelled cell-counted= cell-counted! cell-counted+!
 \ cell-counted-left cell-counted+?. Requires portability.fs, outcome.fs
 \ (any?, 2dup-under) and module.fs; helpers are private in lf-lib-private
@@ -155,6 +156,18 @@ lf-lib set-current
 \ through, with no time.
 : timed ( i*x xt clock -- j*x d )
   tuck execute 2>r swap >r execute r> execute 2r> d-floor ;
+\ The host's clocks, microseconds as doubles: wall-clock since 1970, cpu-clock this
+\ process's processor time, the system's for it included. A host without Gforth's
+\ utime and cputime (0.7.3 has both) reads 0 always: host-clocks? is false.
+[defined] utime [defined] cputime and [if]
+true constant host-clocks?
+: wall-clock ( -- d ) utime ;
+: cpu-clock ( -- d ) cputime d+ ;
+[else]
+false constant host-clocks?
+: wall-clock ( -- d ) 0 0 ;
+: cpu-clock ( -- d ) 0 0 ;
+[then]
 \ A steady clock: the readings of a clock that may be set back (UTIME is
 \ gettimeofday, which a clock sync steps back), made never to go back. Its
 \ record, /steady bytes zeroed to start, holds two doubles: the reading

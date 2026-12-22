@@ -532,10 +532,7 @@ texts-end constant times-texts
 : j-times ( -- )
   j-open s" times" jw jw-key jw jw-open-array
   #times-parts 0 do i line? if i j-line then loop  jw jw-close-array j-close ;
-\ Microseconds as seconds with one decimal.
-: .seconds ( us -- )
-  50000 + 100000 / 10 /mod .decimal ." ." .decimal ;
-: .pair ( cpu wall -- ) swap .seconds ."  s, " .seconds ."  s" ;
+: .pair ( cpu wall -- ) swap 0 us>seconds type ."  s, " 0 us>seconds type ."  s" ;
 : t-line ( k -- )
   ."   " dup times-texts texts-at type ." : "  line-part dup times-part .pair
   part-checked# dup 0< if drop else ."  (" .decimal ."  constants)" then cr ;
@@ -544,7 +541,7 @@ texts-end constant times-texts
 : t-times ( -- )
   ." times, processor and wall:" cr
   #times-parts 0 do i line? if i t-line then loop ."   in all: " total .pair cr ;
-: ?times ( -- ) times? if ['] j-times ['] t-times reported then ;
+: ?times ( -- ) times? 0= if exit then  times-lap ['] j-times ['] t-times reported ;
 
 \ A file that ends the process itself says nothing about its declarations.
 : ended ( u8 -- )

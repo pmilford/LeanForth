@@ -226,3 +226,83 @@ old = '''if drop twice drop else drop cp cp-lean by-name! then ;'''
 new = '''if drop then drop cp cp-lean by-name! ;'''
 test = "$GFORTH tests/bridge/compare.fs"
 reason = "of two constants of one name in a module file one goes unsaid"
+
+[[fault]]
+id = "s2-compare-always-7"
+file = "src/cli/elab.fs"
+old = '''  compared-same? 0= if exit-not-leans cli-code! then'''
+new = '''  exit-not-leans cli-code!'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a file whose constants are all Lean's ends with status 7"
+
+[[fault]]
+id = "s2-compare-text-not"
+file = "src/cli/elab.fs"
+old = '''." : the file's constants are " compared-same? 0= if ." not " then'''
+new = '''." : the file's constants are not "'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the text says 'not all Lean's' of equal constants"
+
+[[fault]]
+id = "s2-compare-json-same"
+file = "src/cli/elab.fs"
+old = '''jw jw-key compared-same? jw jw-bool'''
+new = '''jw jw-key false jw jw-bool'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the JSON says same false of equal constants"
+
+[[fault]]
+id = "s2-times-pair-swapped"
+file = "src/cli/elab.fs"
+old = ''': .pair ( cpu wall -- ) swap 0'''
+new = ''': .pair ( cpu wall -- ) 0'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "processor and wall time swapped in --times"
+
+[[fault]]
+id = "s2-times-sum-swapped"
+file = "src/cli/elab.fs"
+old = '''m2 + swap m1 + swap ;'''
+new = '''m1 + swap m2 + swap ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the sum adds processor to wall time"
+
+[[fault]]
+id = "s2-times-rest-not-summed"
+file = "src/cli/elab.fs"
+old = ''': total ( -- cpu wall ) 0 0 #times-parts 0 do'''
+new = ''': total ( -- cpu wall ) 0 0 #times-parts 1 do'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the sum of --times leaves out the rest"
+
+[[fault]]
+id = "s2-times-second-as-first"
+file = "src/cli/elab.fs"
+old = '''  false exported-pass  times-second'''
+new = '''  false exported-pass'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the second check's time charged to the first"
+
+[[fault]]
+id = "s2-times-lean-uncharged"
+file = "src/cli/elab.fs"
+old = '''['] elaborated part-lean during'''
+new = '''elaborated'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the elaboration's time counted as the rest"
+
+[[fault]]
+id = "s2-watch-unsteady"
+file = "src/lib/stopwatch.fs"
+old = '''wall-clock r> sw-steady steady drop'''
+new = '''wall-clock r> drop drop'''
+test = "$GFORTH tests/lib/stopwatch.fs"
+reason = "a clock set back during a run gives a part negative time"
+
+[[fault]]
+id = "s2-seconds-digits"
+file = "src/lib/decimal.fs"
+old = '''<# # # # [char] . hold #s #> ;'''
+new = '''<# # # [char] . hold #s #> ;'''
+test = "$GFORTH tests/lib/decimal.fs"
+reason = "a time printed ten times too long"

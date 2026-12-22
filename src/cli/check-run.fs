@@ -106,9 +106,9 @@
 \ count no fuel of their own. A report only: nothing reads it back into a
 \ check.
 \
-\ Host words: utime and cputime (Gforth 0.7.3 and 1.0) give wall and CPU
-\ time in microseconds, where a host without them reports none
-\ (ck-timed? false), the wall clock read so that it never goes back
+\ Host words: lib/bounds.fs's wall-clock and cpu-clock (Gforth 0.7.3 and 1.0) give
+\ wall and CPU time in microseconds, where a host without them reports none
+\ (host-clocks? false), the wall clock read so that it never goes back
 \ (lib/bounds.fs's steady; "Clocks" below); the peak resident memory is
 \ the VmHWM line of /proc/self/status (Linux), where a host without that
 \ file reports none;
@@ -356,15 +356,6 @@ create ck-worker-feed /feed allot  ck-worker-feed /feed erase
 : ck-input-references ( -- n ) ck-state ck-references# @ ;
 
 \ ---- Clocks, in microseconds (doubles).
-[defined] utime [defined] cputime and [if]
-true constant ck-timed?
-: ck-host-wall ( -- d ) utime ;
-: ck-cpu-now ( -- d ) cputime d+ ;
-[else]
-false constant ck-timed?
-: ck-host-wall ( -- d ) 0 0 ;
-: ck-cpu-now ( -- d ) 0 0 ;
-[then]
 \ The wall clock's source ( -- d ): the host's, set by ck-start; a test may
 \ set another after it (ck-clock-word!), such as one it sets back. The
 \ host's is utime, gettimeofday: no engine offers a monotonic clock
@@ -376,18 +367,18 @@ false constant ck-timed?
 \ worker's jobs, the driving task's waits and every check's own time).
 : ck-clock-word ( -- xt ) ck-state ck-clock-xt @ ;
 : ck-clock-word! ( xt -- ) ck-state ck-clock-xt ! ;
-: ck-host-clock! ( -- ) ['] ck-host-wall ck-clock-word! ;
+: ck-host-clock! ( -- ) ['] wall-clock ck-clock-word! ;
 ck-host-clock!
 : ck-run-steady ( -- steady ) ck-state ck-steady ;
 : ck-run-now ( -- d ) ck-clock-word execute ck-run-steady steady ;
 /steady context-record: ck-own-steady
 : ck-wall-now ( -- d ) ck-clock-word execute ck-own-steady steady ;
-: ck-clock! ( clock -- ) >r ck-run-now r@ clock-wall 2! ck-cpu-now r> clock-cpu 2! ;
+: ck-clock! ( clock -- ) >r ck-run-now r@ clock-wall 2! cpu-clock r> clock-cpu 2! ;
 \ The time since the mark at addr, never negative.
 : ck-since ( d addr -- d' ) 2@ d-floor ;
 \ Clock gets the time since mark.
 : ck-wall-lap ( mark clock -- ) >r clock-wall ck-run-now rot ck-since r> clock-wall 2! ;
-: ck-cpu-lap ( mark clock -- ) >r clock-cpu ck-cpu-now rot ck-since r> clock-cpu 2! ;
+: ck-cpu-lap ( mark clock -- ) >r clock-cpu cpu-clock rot ck-since r> clock-cpu 2! ;
 : ck-lap ( mark clock -- ) 2dup ck-wall-lap ck-cpu-lap ;
 : ck-time ( k -- clock ) /ck-clock * ck-state ck-times + ;
 : ck-phase-begin ( -- ) ck-state ck-phase-mark ck-clock! ;
@@ -867,7 +858,7 @@ end-structure
 : ck-jobs-run? ( -- flag ) ck-parallel? lf-sched-workers 0> and ;
 \ The workers' times are in the report: a run with workers, timed, and
 \ the resources asked for (ck-resources!).
-: ck-spent? ( -- flag ) ck-jobs-run? ck-timed? and ck-resources? and ;
+: ck-spent? ( -- flag ) ck-jobs-run? host-clocks? and ck-resources? and ;
 : ck-jobs-trail ( d -- )
   dup ck-taken? if drop exit then
   dup lf-env-published? over lf-sched-checked? 0= and if ck-trailing else drop then ;
