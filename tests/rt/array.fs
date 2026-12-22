@@ -146,6 +146,14 @@ T{ f1.5 box-float f-2.25 box-float 2 arr float-array-mk dup 0 float-array-uget s
 T{ 100 3 box 2 box 1 box 3 arr [: unbox swap 10 * + ;] array-each -> 100123 }T
 T{ 7 mk-empty-array ' drop array-each -> 7 }T
 T{ mk-empty-array 1 arr dup ' is-exclusive array-each swap is-exclusive -> 1 1 }T
+\ array-first: the first nonzero answer in order; none; an empty Array; the Array borrowed;
+\ what lies below it is xt's to read, and stays.
+: over? ( n x -- n y | n 0 ) unbox 2dup < and ;
+mk-empty-array 3 box array-push 5 box array-push 9 box array-push constant a359
+T{ 7 4 a359 ' over? array-first a359 rc@ -> 7 4 5 1 }T
+T{ 7 9 a359 ' over? array-first -> 7 9 0 }T
+mk-empty-array constant a0
+T{ 7 1 a0 ' over? array-first -> 7 1 0 }T   a359 dec a0 dec
 \ held+ and held-go: an Array a cell holds grows; let go, the cell holds nothing; again harmless.
 variable held-cell  mk-empty-array held-cell !
 T{ leaf dup inc dup held-cell held+ 4 box held-cell held+ held-cell @ array-size swap dup rc@

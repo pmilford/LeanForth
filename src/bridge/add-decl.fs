@@ -192,8 +192,7 @@ end-structure
 
 \ ---- Mutual blocks and quotients (never to the kernel in this slice).
 : other-safety? ( code list -- flag )
-  begin dup scalar? 0= while 2dup hd kind-defn val-safety <> if 2drop true exit then
-  tl repeat 2drop false ;
+  [: ( code val -- code flag ) kind-defn val-safety over <> ;] list-first nip ;
 : safety-of ( list -- code ) hd kind-defn val-safety ;
 : empty-text ( -- c-addr u ) s" invalid empty mutual definition" ;
 : safe-text ( -- c-addr u )

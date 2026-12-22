@@ -204,3 +204,19 @@ old = '''  dup info-rec <> info-rec gathered 0<> and if gathered, then
 new = ''''''
 test = "$GFORTH tests/bridge/inductive.fs"
 reason = "two blocks one after another written as one"
+
+[[fault]]
+id = "tr4b1-list-first-no-exit"
+file = "src/rt/ctor.fs"
+old = '''  l 0 ctor-get xt execute ?dup if exit then  l 1 ctor-get to l repeat 0 ;'''
+new = '''  l 0 ctor-get xt execute drop  l 1 ctor-get to l repeat 0 ;'''
+test = "$GFORTH tests/rt/ctor.fs"
+reason = "a List's search walks past the element that answers"
+
+[[fault]]
+id = "tr4b1-array-first-no-exit"
+file = "src/rt/array.fs"
+old = '''  a i array-get-core xt execute ?dup if unloop exit then loop 0 ;'''
+new = '''  a i array-get-core xt execute drop loop 0 ;'''
+test = "$GFORTH tests/rt/array.fs"
+reason = "an Array's search walks past the element that answers"

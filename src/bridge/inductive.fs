@@ -40,6 +40,7 @@ require ./lctx.fs
 require ./decl.fs
 require ./eq.fs
 require ./kexc.fs
+require ../lib/find.fs
 
 bridge-open
 import: head-beta Lean.Expr.headBeta ( e -- e' )
@@ -178,7 +179,8 @@ lf-bridge-private set-current
   tuck app-args# first-args dup if expr-eqv 0<> else nip then ;
 \ The type of the block that e is an application of, or -1.
 : target ( e -- i | -1 )
-  types# 0 ?do dup i bt bt-app @ app-of? if drop i unloop exit then loop drop -1 ;
+  types# [: ( e i -- e flag ) over swap bt bt-app @ app-of? ;] find-index
+  0= if -1 then ;
 \ f applied to the indices of e, an application of type k.
 : at-indices ( f e k -- e' ) over app-args# swap bt bt-app @ app-args# - ap-last ;
 
@@ -187,12 +189,12 @@ lf-bridge-private set-current
 : bc+ ( name type -- )
   over at types# 1- dup bt bt-app @ {: c raw t app :}
   raw app pi-under  app dup get-app-fn const-levels c swap const re-head
-  bcs claimed >r r@ bc-app ! r@ bc-type ! t r@ bc-owner ! c r> bc-name !
+  bcs claimed {: b :}  b bc-app !  b bc-type !  t b bc-owner !  c b bc-name !
   1 t bt bt-ctors +! ;
 : bt+ ( name type rec app -- )
   {: n raw r app :} n at raw app pi-under
-  ctors# bts claimed >r 0 r@ bt-ctors 2! r@ bt-type ! app r@ bt-app ! r r@ bt-rec !
-  n r> bt-name ! ;
+  bts claimed {: t :}  t bt-type !  ctors# 0 t bt-ctors 2!  app t bt-app !
+  r t bt-rec !  n t bt-name ! ;
 : own-app ( name -- e ) ib ib-levels @ const ib ib-params 2@ ap-locals ;
 : rec-name ( name -- n ) counted s" rec" msg-new name-mk-str lx-keep ;
 : own-type+ ( ind-type -- )
@@ -210,7 +212,8 @@ lf-bridge-private set-current
   key n ls const re-head bt+
   ls n info-induct looked ind-ctors ['] nested-ctor+ list-each drop key ;
 : known? ( key -- flag )
-  types# 0 ?do dup i bt bt-app @ expr-eqv if drop true unloop exit then loop drop false ;
+  types# [: ( key i -- key flag ) over swap bt bt-app @ expr-eqv ;] find-index
+  dup if nip then ;
 : nested+ ( key -- )
   dup known? if drop exit then dup has-loose-bvars? if gap then
   dup get-app-fn const-name info-induct looked ind-all ['] nested-type+ list-each drop ;
@@ -324,7 +327,7 @@ lf-bridge-private set-current
   dup local-type dup mentions? 0= if 2drop exit then
   locals# swap open-all dup target {: f xs e k :}
   k 0< if e mentions? if gap then exit then
-  xs since bfs claimed >r r@ bf-xs 2! e r@ bf-end ! k r@ bf-type ! f r> bf-field ! ;
+  bfs claimed {: b :}  xs since b bf-xs 2!  e b bf-end !  k b bf-type !  f b bf-field ! ;
 : field-at ( r -- e ) dup bf-field @ local swap bf-xs at-run ;
 : hypothesis+ ( r -- )
   {: r :} r bf-field @ local-name s" _ih" msg-new suffixed

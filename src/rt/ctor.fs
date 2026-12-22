@@ -100,10 +100,11 @@ macro: ctor-set-uint64 ( o offset u -- ) -rot ?ck 8 ?ck ck-scalar /ctor + + ! ;m
 \ Lean's List.cons (tag 1: head, tail; List.nil is box 0) and Option.some (tag 1: the
 \ value; none is box 0), the shapes the runtime's own words build (consume x and tail).
 : list-cons ( x tail -- l ) 1 ctor-2 ;
-\ The first nonzero answer of xt ( x -- y | 0 ) for an element of the List l (borrowed),
-\ from its head on; 0 when every answer is 0 (a walk of the cells, no recursion).
-: list-first ( l xt -- y | 0 ) {: xt :} begin dup scalar? 0= while
-  dup 0 ctor-get xt execute ?dup if nip exit then 1 ctor-get repeat drop 0 ;
+\ The first nonzero answer of xt ( i*x elem -- i*x y | i*x 0 ) on elements of the List l
+\ (borrowed), from its head on; 0 when every answer is 0. What the caller has below l is
+\ xt's to read (a name sought). A walk of the cells, no recursion.
+: list-first ( i*x l xt -- i*x y | i*x 0 ) {: l xt :} begin l scalar? 0= while
+  l 0 ctor-get xt execute ?dup if exit then  l 1 ctor-get to l repeat 0 ;
 \ xt ( i*x elem -- j*x ) on each element of the List l, borrowed, from its head on
 \ (array.fs's array-each for a List); l is borrowed too.
 : list-each ( i*x l xt -- j*x ) {: l xt :} begin l scalar? 0= while

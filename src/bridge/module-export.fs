@@ -430,11 +430,8 @@ defer dump ( name -- )
 : unwritten? ( name -- flag )
   dup const@ 0= if drop false exit then left-out? if drop false else mark 2 <> then ;
 : unwritten-in ( md -- name | 0 )
-  md-names dup array-size 0 ?do dup i array-uget-borrowed dup unwritten?
-    if nip unloop exit then drop loop drop 0 ;
-: first-unwritten ( -- name | 0 )
-  mx mx-datas @ dup array-size 0 ?do dup i array-uget-borrowed unwritten-in ?dup
-    if nip unloop exit then loop drop 0 ;
+  md-names [: ( name -- name | 0 ) dup unwritten? 0= if drop 0 then ;] array-first ;
+: first-unwritten ( -- name | 0 ) mx mx-datas @ ['] unwritten-in array-first ;
 : complete ( -- )
   bx-ok? 0= mx mx-done @ left = or if exit then
   first-unwritten ?dup if s" the constant " s"  was not written" said

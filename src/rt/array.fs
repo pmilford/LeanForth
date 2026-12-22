@@ -86,6 +86,10 @@ macro: array-uget ( a i -- x ) cells swap array-cptr + @ dup inc ;macro
 \ an Array); a is borrowed too, and must not be changed by xt.
 : array-each ( i*x a xt -- j*x ) {: a xt :}
   a array-size 0 ?do a i array-get-core xt execute loop ;
+\ The first nonzero answer of xt ( i*x elem -- i*x y | i*x 0 ) for an element of a
+\ (borrowed), in order; 0 when every answer is 0 (ctor.fs's list-first for an Array).
+: array-first ( i*x a xt -- i*x y | i*x 0 ) {: a xt :} a array-size 0 ?do
+  a i array-get-core xt execute ?dup if unloop exit then loop 0 ;
 macro: array-fget ( a i -- x ) unbox cells swap array-cptr + @ dup inc ;macro
 : array-get ( def a i -- x )
   in-array? if array-fget nip exit then 2drop dup inc index-panic ;
