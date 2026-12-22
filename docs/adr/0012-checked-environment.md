@@ -925,7 +925,22 @@ rollback rule; their memory is measured instead); a set 0 that joins every accep
 invalid with no slot; one that only another branch declared is found missing by the check: rejected, with a
 slot. So those two outcomes depend on branches since left, an acceptance never. A step with an
 `mdata` record that a check reaches is unsupported, as in a whole run; exports leave `mdata` out by
-default. No command opens a session yet: `leanforth elab` (slice 6a2) is to be the first caller.
+default. Three more the caller must know (the re-check of 2026-12-21, R2-R4):
+
+- *A dependant of an unsupported or unknown declaration is rejected.* A set holds accepted slots only, so
+  the check misses the constant, where a run of the whole file answers unsupported or unknown. The caller must
+  remember its declarations that were not accepted and report such a step as not checked, never as wrong or
+  refused by Lean.
+- *The name of a declaration that was not accepted is free again*, that of a skipped unsafe one among them; the
+  whole run refuses a later block of that name. Not unsound: no set holds the first. Lean's elaborator refuses the
+  second name before its kernel sees it, and so must the caller.
+- *A producer writes only what its declaration reaches.* A constant nobody declared refuses the step even in a
+  record nothing uses. So `Quot.lift` alone, whose type names `Quot`, is refused in a session where no step declared
+  `Quot`, as in an export without it; the four quotient records go in Lean's order. (Once `Quot` is declared on any
+  branch, a set of `Eq` and `Quot.lift` without it is admitted: any one quotient record holds all four names, as Lean's
+  one `quotDecl` does, so a user's own `Quot` is rejected there.)
+
+No command opens a session yet: `leanforth elab` (slice 6a2) is to be the first caller.
 
 **Evidence.** In `make test-environment`: `tests/core/env-session.fs` (outcomes of an add, the session as
 before after a refused one, each rule, the design review's attacks Q1 a-f, a heap refusal sweep);

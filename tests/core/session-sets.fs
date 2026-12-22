@@ -225,6 +225,25 @@ live-blocks @ value blocks-before
 T{ ' opened ctx-of-its-own two-stage stage-free live-blocks @ blocks-before -
    -> outcome-ok 0 }T
 
+\ A check that throws breaks the session at once, a step of one declaration
+\ as well as a block: its slot is invalid, no set is admitted, and the
+\ next step is refused with no slot of its own.
+: thrower ( -- ) -77 throw ;
+: one-thrown ( -- first n outcome ready? set outcome first n outcome )
+  base-read drop two-stage kss-open drop 20000000 64 lf-check-input 2drop
+  20000000 lf-check-budget ['] thrower kss-ready drop 0 0 0 kss-set drop >r
+  s" c1" r@ add kss-ready? 0 0 0 kss-set s" c1" r> add lf-env lf-env-free drop ;
+T{ ' one-thrown ctx-of-its-own two-stage stage-free
+   -> 6 1 outcome-invalid false 0 outcome-invalid -1 0 outcome-invalid }T
+\ A check whose own word frees its set cannot end: the session is broken,
+\ though the context is not spent.
+variable own-set
+: freeing-check ( -- ) lf-check-declaration own-set @ kss-set-free ;
+: one-freed ( -- first n outcome spent? ready? )
+  base-read drop two-stage kss-open drop 20000000 64 lf-check-input 2drop
+  20000000 lf-check-budget ['] freeing-check kss-ready drop 0 0 0 kss-set drop own-set !
+  s" c1" own-set @ add lf-env-spent? kss-ready? lf-env lf-env-free drop ;
+T{ ' one-freed ctx-of-its-own two-stage stage-free -> 6 1 outcome-invalid false false }T
 \ No session: freeing a set does nothing; a whole read's stage has no base
 \ whose types would bring recursors.
 T{ 1 kss-set-free base-read 0 two-stage base-type? two-stage stage-free
