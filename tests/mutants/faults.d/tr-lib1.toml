@@ -38,8 +38,8 @@ reason = "a theorem met again takes the place of the one checked: two slots of o
 [[fault]]
 id = "trlib1-unproved-not-counted"
 file = "src/cli/library.fs"
-old = '''  outcome-ok swap cli-tally-proved drop ;'''
-new = '''  2drop ;'''
+old = '''  cli-tally-proved drop ;'''
+new = '''  2drop drop ;'''
 test = "GFORTH=$GFORTH LEAN=$LEAN python3 tests/cli/test_olean.py Olean.test_session"
 reason = "constants that rest on an axiom outside the allowlist are not counted"
 
@@ -143,8 +143,8 @@ reason = "a run stopped before its last module does not say that more come after
 [[fault]]
 id = "trlib1-unproved-not-named"
 file = "src/cli/library.fs"
-old = '''if over ls-unproved. then'''
-new = '''drop'''
+old = '''2dup not-proved? if 2 pick ls-unproved. then'''
+new = ''''''
 test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
 reason = "a constant that is not proved is counted and not named"
 
@@ -231,8 +231,8 @@ reason = "a constant refused for a warning gives no reason"
 [[fault]]
 id = "trlib1-proved-named"
 file = "src/cli/library.fs"
-old = '''  outcome-ok over not-proved? if over ls-unproved. then'''
-new = '''  over ls-unproved.'''
+old = '''swap 2dup not-proved? if 2 pick ls-unproved. then'''
+new = '''swap 2 pick ls-unproved.'''
 test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
 reason = "a proved constant gets a line of its own among those not proved"
 

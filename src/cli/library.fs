@@ -77,9 +77,8 @@ end-structure
 \ ---- The end.
 : ls-unproved. ( d -- ) dup cli-name. cli-not-proved. cr ;
 : ls-slot-axioms ( d -- )
-  dup lf-env-axioms ok? 0= if 2drop exit then
-  outcome-ok over not-proved? if over ls-unproved. then
-  outcome-ok swap cli-tally-proved drop ;
+  dup lf-env-axioms swap 2dup not-proved? if 2 pick ls-unproved. then
+  cli-tally-proved drop ;
 : ls-axioms ( -- )
   lf-env-view ok? if
     lf-input-count 0 ?do i ks-accepted? if i ls-slot-axioms then loop then
