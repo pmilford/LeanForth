@@ -24,12 +24,13 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
 require ../lib/module.fs
 require ./il.fs
 require ./decls.fs
+require ./stubs.fs
 require ./emit.fs
 
 lf-il-private module-open
 rt-needs inc dec mk-string string-append string-text rt-no-interpreter
 \ The xt of a declaration compiled as a function (info-function), when one is.
-: function-xt ( c-addr u -- xt true | false ) info-find dup 0= if exit then
+: function-xt ( c-addr u -- xt true | false ) info-find dup 0= if exit then made
   dup info-kind @ info-function = if info-xt @ true exit then drop false ;
 : need-function ( c-addr u -- xt ) 2dup function-xt if nip nip exit then
   s" leanforth: the image has no compiled " err-labelled [rt] rt-no-interpreter throw ;

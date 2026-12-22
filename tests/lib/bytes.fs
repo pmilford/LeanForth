@@ -253,6 +253,27 @@ T{ rd reader-position rd reader-line# -> 173 0 2 2 }T
 T{ finish -> }T
 T{ 8 64 rd ' reader-init rs-checked -> outcome-ok }T
 T{ finish -> }T
+\ reader-seek: back to a line read before (its offset kept), whether the buffer still holds
+\ it or the file is read again; the lines count from there, a file at its end is read on.
+2variable line-20
+: to-line ( n -- ) 0 ?do rd reader-line 2drop drop loop ;
+: marked ( -- ) 20 to-line rd reader-position drop line-20 2! ;
+: line-head ( -- c-addr u ) rd reader-line drop 20 min ;
+: again? ( -- flag ) line-20 2@ rd reader-seek line-head pad swap 2dup 2>r move
+  line-20 2@ rd reader-seek line-head 2r> compare or or 0= ;
+T{ 65536 4096 open-with marked 15 to-line again? rd reader-position
+   -> outcome-ok true line-20 2@ 1 }T
+T{ line-20 2@ rd reader-near? 0 0 rd reader-near? 5000 0 rd reader-near? 0 1 rd reader-near?
+   -> true true false false }T
+T{ line-20 2@ rd ' reader-seek rs-checked -> outcome-ok }T
+T{ finish 8 4096 open-with marked 15 to-line line-20 2@ rd reader-near? again?
+   -> outcome-ok false true }T
+T{ 15 to-line rd reader-more? line-20 2@ rd reader-seek rd reader-more? rd reader-line#
+   -> false outcome-ok true 0 }T
+T{ finish -> }T
+\ A file that cannot be positioned (closed): invalid.
+T{ 16 16 rd reader-init 5 0 rd reader-seek -> outcome-ok outcome-invalid }T
+T{ finish -> }T
 \ reader-init again frees the earlier buffer first, and reader-free the
 \ last: the heap holds exactly as many blocks as before.
 variable blocks-before  variable first-buffer

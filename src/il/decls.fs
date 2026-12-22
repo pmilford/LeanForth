@@ -16,10 +16,6 @@
 \   asked for and lf-rt lacks, which THROWs rt-missing-throw naming the word
 \   when it runs.
 \
-\ il-find ( c-addr u -- xt | 0 ) the word of a name: a runtime word (lf-rt, then
-\ lf-rt-hooks), a not-yet word (lf-rt-missing) or a compiled Lean function (lean-code),
-\ in that order, else 0; another layer binds its imports by it and looks up nothing itself
-\ (the kernel bridge, src/load/run.fs).
 \ info-find ( c-addr u -- info | 0 ) the record of a name; info-make
 \ ( c-addr u -- info ) finds it or makes an empty one (kind info-none).
 \ rt-need ( c-addr u -- ) makes the not-yet word of a name lf-rt lacks;
@@ -62,8 +58,9 @@
 \
 \ State: the word lists and their records (a not-yet word counts its own
 \ uses), which grow as declarations are compiled; one task loads at a time,
-\ before the seal, and nothing is written after it: emit.fs's emit-decl and
-\ emit-forward, load.fs's load-seed and load-init and rt-bind refuse then. The
+\ before the seal, and no declaration is added after it: emit.fs's emit-decl and
+\ emit-forward, load.fs's load-seed and load-init and rt-bind refuse then. A body declared
+\ before it is still compiled at its first use, by the one task that runs (stubs.fs). The
 \ not-yet word that ran last is a member of the task's context (lib/context.fs).
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
@@ -109,6 +106,10 @@ begin-structure /lean-info
   \ Of a run's program (program.fs; 0 in the image): its Lean.IR.Decl object, and the
   \ environment it was found in, counted, until it is compiled.
   field: info-decl  field: info-env
+  field: info-maker    \ of a body not compiled yet: the word that does it (stubs.fs)
+  \ Of a seed's body (load.fs): the source it is read from again, and its F record's
+  \ offset there, a double, and hash.
+  field: info-source  2 cells +field info-at  field: info-hash
 end-structure
 -4410 constant rt-missing-throw
 -4411 constant decl-failed-throw
@@ -121,11 +122,6 @@ lf-il-private set-current
 : rt-search ( c-addr u -- xt n | 0 )
   2dup lf-rt search-wordlist ?dup if 2swap 2drop exit then lf-rt-hooks search-wordlist ;
 lf-il set-current
-\ The word of a name: a runtime word, a not-yet word or compiled Lean code.
-: il-find ( c-addr u -- xt | 0 )
-  2dup rt-search if nip nip exit then
-  2dup lf-rt-missing search-wordlist if nip nip exit then
-  lean-code search-wordlist 0= if 0 then ;
 \ The record of a declaration's name; found or made. info-lay: a new empty record in no
 \ table, for a run's program.
 : info-find ( c-addr u -- info | 0 ) lean-decls search-wordlist if info-body else 0 then ;
@@ -138,8 +134,9 @@ lf-il set-current
 : info-name@ ( info -- c-addr u ) info-name @ cell-count ;
 \ The compiled program is the process's image, as Lean's native code is
 \ (docs/design/TRANSLATION_ROUTE.md, amendment of 2026-12-19): loaded before
-\ any run, then sealed, read-only afterwards; emit.fs refuses to compile into
-\ a sealed image, so runs on several tasks can rely on it.
+\ any run, then sealed: no declaration is added afterwards (emit.fs refuses it).
+\ What is still written then, by the one task that runs compiled code: a body compiled
+\ at its first use (stubs.fs) and a closed term's value (emit.fs).
 lf-il-private set-current
 variable sealed
 lf-il set-current

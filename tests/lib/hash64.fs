@@ -26,6 +26,14 @@ create aligned-copy 40 allot   create shifted 48 allot
 : all-same? ( -- flag )
   true 8 0 do 25 0 do j i same? and loop loop ;
 T{ all-same? -> true }T
+\ The host's fetch and the portable one agree at every address.
+lf-lib-private order+
+: same-fetch? ( -- flag ) aligned-copy 40 fill-bytes
+  true 32 0 do aligned-copy i + dup le64@ swap le64-portable = and loop ;
+T{ same-fetch? aligned-copy fetches? aligned-copy 1+ fetches? any-fetch? unaligned? =
+   -> true little-endian? unaligned? true }T
+T{ 0 fetches? -> false }T          \ a trap is a no, not a THROW
+order-
 \ Interfaces: the return stack stays balanced.
 T{ s" abc" 11 ' murmur64a rs-checked s" abc" 11 murmur64a = -> true }T
 cr .( src/lib/hash64.fs: all tests passed) cr

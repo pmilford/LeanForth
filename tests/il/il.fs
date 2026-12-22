@@ -9,9 +9,13 @@
 \ does not compile; one for each kind of malformed seed, which must fail
 \ closed (invalid, or full past a limit) at its line. The fixture seed of
 \ tests/il/fixtures (made by scripts/il_fixtures.py) is loaded as well.
+\ A CLOSE-FILE that counts, for the files that load-free closes.
+variable closes
+: close-file ( fid -- ior ) 1 closes +! close-file ;
 include ../support/tester.fs
 include ../support/checks.fs
 include ../support/scratch.fs
+require ../support/capture.fs
 require ../../src/load/rt.fs
 \ A test ALLOCATE for the IL modules loaded below (the runtime keeps the
 \ real one): it refuses every request once allocs-left (-1: never) has run
@@ -96,7 +100,9 @@ variable seen
 T{ 0 seen ! ' saw rt-missing-each seen @ missing-names = -> true }T
 
 \ ---- seeds written to a scratch file
-s" il-unit.seed" scratch-file 2constant unit-seed
+\ (each to its own: a seed's bodies are read from its file at their first use)
+variable seed#
+: unit-seed ( -- c-addr u ) seed# @ 0 <# #s #> scratch-file ;
 create sbuf 200000 allot  variable s#
 : text+ ( c-addr u -- ) tuck sbuf s# @ + swap move s# +! ;
 : l+ ( c-addr u -- ) text+ s\" \n" text+ ;
@@ -104,14 +110,14 @@ create sbuf 200000 allot  variable s#
 : head+ ( -- ) s" lfseed 2 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc unit" l+ ;
 : seed{ ( -- ) 0 s# ! head+ ;
 : }seed ( -- c-addr u )
-  unit-seed w/o create-file throw >r sbuf s# @ r@ write-file throw r> close-file throw
-  unit-seed ;
+  1 seed# +! unit-seed 2dup w/o create-file throw >r sbuf s# @ r@ write-file throw
+  r> close-file throw ;
 1000000 load-new drop constant ld
 \ Every runtime word the emitter compiles is in src/rt: making the emitter
 \ made no not-yet word but the test's own three.
 T{ names-before missing-names -> 0 3 }T
 : loaded ( c-addr u -- outcome ) true ld load-seed ;
-: lean' ( "name" -- xt ) parse-name lean-code search-wordlist 0= abort" no such word" ;
+: lean' ( "name" -- xt ) parse-name il-find dup 0= abort" no such word" ;
 \ The THROW code of a call of xt on one argument (0 when it returns).
 : caught1 ( x xt -- code ) catch nip ;
 
@@ -287,7 +293,10 @@ s" end 1 20 1" l+
 : whys ( -- callee type other ) ld load-emitter dup why-callee emit-count
   over why-type emit-count rot why-other emit-count ;
 T{ fails-outcome -> outcome-ok }T
-T{ whys -> 4 2 9 }T
+\ (Unit.forward, called before its Q record: known once the seed is read, so no failure
+\ of its caller, compiled after that.)
+ld load-all
+T{ whys -> 3 2 9 }T
 T{ s" Unit.badJmp" info-find info-kind @ s" Unit.papFull" info-find info-kind @
    -> info-failed info-failed }T
 T{ ld load-emitter why-room emit-count ld load-inits -> 1 9 2 }T
@@ -394,7 +403,7 @@ T{ seed{ s" M Unit.R 0" l+ s" F Unit.rr tobj 0" l+ s" V 1 tobj num 0" l+ s" R 1"
 T{ deep loaded -> outcome-full }T
 T{ s" /nonexistent/il-unit.seed" loaded ok? -> false }T
 512 load-new drop constant small-ld
-T{ forms-seed false small-ld load-seed -> outcome-full }T
+T{ deep false small-ld load-seed -> outcome-full }T
 small-ld load-free
 \ A struct type nested past the depth limit (review tr-p2, section 2).
 : deep-ty ( n -- c-addr u ) seed{ s" M Unit.D 0" l+ s" F Unit.deepTy " text+
@@ -417,6 +426,185 @@ T{ s" tests/il/fixtures/run.seed" ar2 sr seed-open drop sr seed-record nip
 create sr3 /seed allot
 : f-decl ( -- decl ) begin sr3 seed-record drop [char] F = until sr3 seed-decl @ ;
 s" tests/il/fixtures/init-fail.seed" ar2 sr3 seed-open drop f-decl constant a-decl
+\ ---- bodies compiled at their first use (src/il/stubs.fs; load.fs reads each again)
+\ The header's example of stubs.fs: a record of a maker, called by its stub.
+: plus1 ( n -- n' ) 1+ ;
+variable makes
+: make-plus1 ( info -- ) 1 makes +! ['] plus1 swap info-xt ! ;
+lf-il-private order+
+s" Stub.f" info-make constant stub-f
+T{ ' make-plus1 stub-f info-maker !  stub-f function-stub  stub-f info-xt @ 41 swap execute
+   stub-f info-maker @ makes @ -> 42 0 1 }T
+T{ stub-f made stub-f = makes @ -> true 1 }T   \ made once
+\ A maker that THROWs stays, and runs again at the next use.
+: make-throw ( info -- ) 1 makes +! drop -4498 throw ;
+s" Stub.t" info-make constant stub-t
+T{ ' make-throw stub-t info-maker !  stub-t function-stub  0 makes !
+   7 stub-t info-xt @ catch nip 7 stub-t info-xt @ catch nip makes @ -> -4498 -4498 2 }T
+: lb-seed ( -- c-addr u ) seed{ s" M Lb.A 0" l+
+  s" F Lb.h tobj 1 1 1 tobj" l+ s" R 1" l+
+  s" F Lb.g tobj 1 1 1 tobj" l+ s" V 2 tobj fap Lb.c 0" l+ s" R 2" l+
+  s" F Lb.c tobj 0" l+ s" V 1 tobj num 4" l+ s" R 1" l+
+  s" L Lb.z" l+ s" F Lb.z tobj 0" l+ s" V 1 tobj num 6" l+ s" R 1" l+
+  s" F Lb.f tobj 1 1 1 tobj" l+ s" V 2 tobj fap Lb.g 1 1" l+ s" V 3 tobj fap Lb.z 0" l+
+  s" R 2" l+
+  s" F Lb.bad tobj 1 1 1 tobj" l+ s" V 2 tobj fap Lb.none 1 1" l+ s" R 2" l+
+  s" F Lb.uses tobj 1 1 1 tobj" l+ s" V 2 tobj fap Lb.bad 1 1" l+ s" R 2" l+
+  s" L Lb.zbad" l+ s" F Lb.zbad tobj 0" l+ s" V 1 tobj fap Lb.none 0" l+ s" R 1" l+
+  s" F Lb.reads tobj 1 1 1 tobj" l+ s" V 2 tobj fap Lb.zbad 0" l+ s" R 2" l+
+  s" Q Lb.q 1" l+
+  s" F Lb.usesQ tobj 1 1 1 tobj" l+ s" V 2 tobj fap Lb.q 1 1" l+ s" R 2" l+
+  s" end 1 10 0" l+ }seed ;
+: to-make? ( c-addr u -- flag ) info-find info-maker @ 0<> ;
+: bodies ( ld -- n ) load-emitter emit-stats 2drop drop ;
+1000000 load-new drop constant lb
+\ Loaded and not initialised: nothing compiled, each record complete; the constant alone
+\ is compiled to initialise it.
+T{ lb-seed false lb load-seed lb bodies s" Lb.f" to-make? s" Lb.c" to-make?
+   -> outcome-ok 0 true true }T
+T{ s" Lb.f" info-find info-arity @ s" Lb.f" info-find info-kind @ s" Lb.c" info-find info-kind @
+   s" Lb.f" info-find info-xt @ -> 1 info-function info-constant 0 }T
+T{ lb load-init lb bodies s" Lb.c" to-make? s" Lb.z" to-make? -> outcome-ok 1 false true }T
+\ The first call compiles the function called and leaves its callee a stub, compiled when
+\ that is called; what nothing calls stays.
+T{ s" Lb.f" il-find drop lb bodies s" Lb.g" to-make? -> 2 true }T
+T{ 5 box s" Lb.f" il-find execute lb bodies s" Lb.g" to-make? s" Lb.h" to-make?
+   -> 4 box 4 false true }T
+T{ 5 box s" Lb.f" il-find execute lb bodies -> 4 box 4 }T
+T{ 5 box s" Lb.f" il-find ' execute rs-checked -> 4 box }T
+\ A body that does not compile: each call says so and THROWs, the first and the next, by a
+\ stub and by a closed term's read.
+: said ( xt -- c-addr u ) >string-execute ;
+: throws ( c-addr u -- ) 1 box -rot il-find catch nip decl-failed-throw <> if ." other" then ;
+: calls-bad ( -- ) s" Lb.uses" throws s" Lb.uses" throws ;
+: reads-bad ( -- ) s" Lb.reads" throws ;
+: calls-q ( -- ) s" Lb.usesQ" throws ;
+T{ ' calls-bad said s\" call of a declaration that did not compile: Lb.bad\ncall of a declaration that did not compile: Lb.bad\n" compare -> 0 }T
+T{ ' reads-bad said s\" call of a declaration that did not compile: Lb.zbad\n" compare -> 0 }T
+\ A forward declaration (Q) that no F record followed: a call says so too.
+T{ ' calls-q said s\" call of a declaration that did not compile: Lb.q\n" compare -> 0 }T
+\ load-free compiles what is left: its words go on without the file.
+T{ lb load-free s" Lb.h" to-make? 9 box s" Lb.h" il-find execute -> false 9 box }T
+\ A seed file written over while the program runs: another record at the body's place, and
+\ no record there; the body is not compiled, a call THROWs, never another body. (Each body
+\ stands behind 70,000 bytes, more than the source's reader took with the first line.)
+: x's ( n -- ) 0 ?do s" x" text+ loop ;
+: lost-seed ( c-addr u -- c-addr u ) {: a u :} seed{ s" M Lost.A 0" l+
+  s" F Lost.fill" text+ a u text+ s"  obj 0" l+ s" V 1 obj str " text+ 70000 x's s" " l+
+  s" R 1" l+ s" F Lost." text+ a u text+ s"  tobj 1 1 1 tobj" l+ s" R 1" l+
+  s" end 1 2 0" l+ }seed ;
+: same-file ( -- ) -1 seed# +! ;   \ the next seed is written over the last one
+: lost ( c-addr u -- code kind ) info-find dup function-stub
+  1 box over info-xt @ catch nip swap info-kind @ ;
+1000000 load-new drop constant ll
+T{ s" a" lost-seed false ll load-seed  same-file s" b" lost-seed 2drop  s" Lost.a" lost
+   -> outcome-ok decl-failed-throw info-failed }T
+T{ s" c" lost-seed false ll load-seed  same-file seed{ }seed 2drop  s" Lost.c" il-find
+   s" Lost.c" info-find info-kind @ -> outcome-ok 0 info-failed }T
+\ The same name and form at the same place, one mark of the text changed (the parameter's
+\ borrow mark): not the body loaded, so not run.
+: unborrow ( -- ) [char] 0 sbuf s# @ + 21 - c! ;
+T{ s" e" lost-seed false ll load-seed  same-file unborrow }seed 2drop  s" Lost.e" lost
+   -> outcome-ok decl-failed-throw info-failed }T
+\ The hash is of the text, whatever was read before it, and of every record.
+T{ ll ld-sources @ src-seed seed-hash@ 0<> -> true }T
+\ A source that cannot go back to the body (its file gone from the reader).
+lf-lib-private order+
+: source-fid ( -- a-addr ) ll ld-sources @ src-seed seed-reader reader-fid ;
+order-
+T{ s" d" lost-seed false ll load-seed  source-fid cell-take  s" Lost.d" lost
+   rot source-fid ! -> outcome-ok decl-failed-throw info-failed }T
+\ A name's second F record, its first body not compiled: refused at its line, and named.
+: twin-seed ( -- c-addr u ) seed{ s" M Twin.A 0" l+ s" F Twin.f tobj 1 1 1 tobj" l+
+  s" R 1" l+ s" F Twin.f tobj 1 1 1 tobj" l+ s" R 1" l+ s" end 1 2 0" l+ }seed ;
+T{ twin-seed false ll load-seed ll load-line ll load-twice info-name@ s" Twin.f" compare
+   -> outcome-invalid 6 0 }T
+ll load-free
+\ ---- a constant that does not compile, read by a body compiled before the constant is (the
+\ review of 2026-12-21, A1): a function of an X record, an initialiser before it and a
+\ closure's function; each read THROWs and says so, never 0. One that compiles is read as
+\ the initialisation leaves it.
+: cr-seed ( -- c-addr u ) seed{ s" M Cr.A 0" l+ s" Q Cr.bad 0" l+
+  s" F Cr.first u64 0" l+ s" V 1 u64 fap Cr.bad 0" l+ s" R 1" l+ s" end 1 1 0" l+ }seed ;
+: cr-seed2 ( -- c-addr u ) seed{ s" M Cr.B 0" l+
+  s" F Cr.bad u64 0" l+ s" V 1 u64 fap Cr.none 0" l+ s" R 1" l+
+  s" F Cr.good tobj 0" l+ s" V 1 tobj num 3" l+ s" R 1" l+
+  s" F Cr.x u64 1 1 1 tobj" l+ s" V 2 u64 fap Cr.bad 0" l+ s" R 2" l+ s" X Cr.x lean_il_cr_x" l+
+  s" F Cr.g tobj 1 1 1 tobj" l+ s" V 2 tobj fap Cr.good 0" l+ s" R 2" l+
+  s" X Cr.g lean_il_cr_g" l+
+  s" F Cr.read tobj 2 1 1 tobj 2 1 tobj" l+ s" V 3 u64 fap Cr.bad 0" l+ s" R 2" l+
+  s" F Cr.clo tobj 1 1 1 tobj" l+ s" V 2 obj pap Cr.read 1 1" l+ s" V 3 tobj ap 2 1 1" l+
+  s" R 3" l+ s" X Cr.clo lean_il_cr_clo" l+ s" end 1 6 0" l+ }seed ;
+1000000 load-new drop constant crl
+: cr-call ( c-addr u -- code ) 1 box -rot il-find catch nip ;
+T{ crl load-keep-going cr-seed false crl load-seed cr-seed2 false crl load-seed
+   s" Cr.x" to-make? s" Cr.bad" to-make? s" Cr.good" to-make?
+   -> outcome-ok outcome-ok false true true }T
+T{ crl load-init crl load-inits crl load-failed info-name@ s" Cr.first" compare
+   -> outcome-ok 1 1 0 }T
+T{ s" Cr.x" cr-call s" Cr.clo" cr-call s" Cr.x" cr-call
+   -> decl-failed-throw decl-failed-throw decl-failed-throw }T
+T{ 1 box s" Cr.g" il-find execute s" Cr.bad" info-find ' constant-value catch nip
+   -> 3 box decl-failed-throw }T
+T{ :noname s" Cr.x" cr-call drop ; said
+   s\" call of a declaration that did not compile: Cr.bad\n" compare -> 0 }T
+\ A constant that reads a later one, and two that read each other: read before they are
+\ initialised, a THROW and never 0 (the re-check's R1). Nothing of theirs is written.
+: ci-seed ( -- c-addr u ) seed{ s" M Ci.A 0" l+ s" Q Ci.b 0" l+
+  s" F Ci.a tobj 0" l+ s" V 1 tobj fap Ci.b 0" l+ s" R 1" l+
+  s" F Ci.b tobj 0" l+ s" V 1 tobj num 5" l+ s" R 1" l+
+  s" Q Ci.d 0" l+ s" F Ci.c tobj 0" l+ s" V 1 tobj fap Ci.d 0" l+ s" R 1" l+
+  s" F Ci.d tobj 0" l+ s" V 1 tobj fap Ci.c 0" l+ s" R 1" l+ s" end 1 4 0" l+ }seed ;
+1000000 load-new drop constant cil
+: ci-read ( c-addr u -- code ) info-find ['] constant-value catch nip ;
+T{ ci-seed false cil load-seed s" Ci.a" ci-read s" Ci.b" ci-read s" Ci.c" ci-read
+   -> outcome-ok decl-failed-throw decl-failed-throw decl-failed-throw }T
+T{ s" Ci.a" ci-read s" Ci.b" ci-read -> decl-failed-throw decl-failed-throw }T   \ and again
+T{ :noname s" Ci.d" ci-read drop ; said
+   s\" constant read before it is initialised: Ci.d\n" compare -> 0 }T
+cil load-free
+\ A constant that a Q record announces and nothing declares.
+T{ seed{ s" M Cr.C 0" l+ s" Q Cr.gone 0" l+ s" F Cr.y tobj 1 1 1 tobj" l+
+   s" V 2 tobj fap Cr.gone 0" l+ s" R 2" l+ s" end 1 1 0" l+ }seed false crl load-seed
+   s" Cr.y" cr-call s" Cr.gone" il-find -> outcome-ok decl-failed-throw 0 }T
+crl load-free
+\ An extern after its forward record: the runtime word, not the announced name's stub (A5).
+1000000 load-new drop constant qe
+T{ seed{ s" M Qe.A 0" l+ s" Q Qe.add 2" l+ s" F Qe.use tobj 1 1 1 tobj" l+
+   s" V 2 tobj fap Qe.add 2 1 1" l+ s" R 2" l+
+   s" E Qe.add tobj 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_add" l+ s" end 1 1 1" l+ }seed
+   false qe load-seed 21 box s" Qe.use" il-find execute
+   s" Qe.add" info-find dup info-kind @ swap info-maker @ -> outcome-ok 42 box info-extern 0 }T
+\ load-free closes the file of each seed (one here).
+T{ 0 closes ! qe load-free closes @ -> 1 }T
+\ Why a body does not compile: a full dictionary is no room, not a malformed body (A8).
+T{ -8 why-of -9 why-of emit-throw-base why-type - why-of -> why-room why-other why-type }T
+\ A pipe cannot be read again for its bodies: refused before anything is read (A3).
+T{ s" tests/il/fixtures/run.seed" placeable? s" /nonexistent/x" placeable? -> true true }T
+: fifo ( -- c-addr u ) s" il-fifo" scratch-file ;
+: fifo-make ( -- ) 0 s# ! s" mkfifo " text+ fifo text+
+  s"  2>/dev/null; (timeout 10 cp tests/il/fixtures/run.seed " text+ fifo text+
+  s"  2>/dev/null &)" text+ sbuf s# @ system ;
+1000000 load-new drop constant pl
+T{ fifo-make fifo false pl load-seed pl bodies -> outcome-unsupported 0 }T
+pl load-free
+\ With load-verbose each body is compiled as it is read, its failure said then.
+1000000 load-new drop constant lv
+: verbose-load ( -- ) lv load-verbose seed{ s" M Lv.A 0" l+ s" F Lv.bad tobj 1 1 1 tobj" l+
+  s" V 2 tobj fap Lv.none 1 1" l+ s" R 2" l+ s" L Lv.z" l+
+  s" F Lv.early tobj 0" l+ s" V 1 tobj fap Lv.z 0" l+ s" R 1" l+   \ Lv.z known, not declared
+  s" F Lv.z tobj 0" l+ s" V 1 tobj num 1" l+ s" R 1" l+ s" end 1 3 0" l+ }seed
+  false lv load-seed drop ;
+T{ ' verbose-load said s\" not compiled: Lv.bad (a call of a name with no usable declaration)\nnot compiled: Lv.early (a call of a name with no usable declaration)\n"
+   compare s" Lv.bad" to-make? -> 0 false }T
+lv load-free
+order-
+\ After the seal: a body loaded before it is compiled at its first call (the end of this file).
+: late-seed ( -- c-addr u ) seed{ s" M Late.A 0" l+ s" F Late.f tobj 1 1 1 tobj" l+ s" R 1" l+
+  s" end 1 1 0" l+ }seed ;
+1000000 load-new drop constant late
+T{ late-seed true late load-seed s" Late.f" info-find info-maker @ 0<> -> outcome-ok true }T
+
 \ ---- load.fs: the fixture seed, its functions called as Forth words
 T{ s" tests/il/fixtures/run.seed" loaded -> outcome-ok }T
 T{ 21 box lean' double execute -> 42 box }T
@@ -479,7 +667,7 @@ kg load-free
 1000000 load-new drop constant lz
 : lazy-of ( c-addr u -- n ) info-find info-lazy @ ;
 T{ lz-seed true lz load-seed lz load-inits s" Lz.k" lazy-of -> outcome-ok 1 0 1 }T
-T{ s" Lz.k" info-find info-cell @ @ s" Lz.plain" info-find constant-value -> 0 8 box }T
+T{ s" Lz.k" info-find info-maker @ 0<> s" Lz.plain" info-find constant-value -> true 8 box }T
 T{ 5 box lean' Lz.use execute s" Lz.k" lazy-of -> 7 box 2 }T
 T{ s" Lz.k" info-find info-cell @ @ 6 box lean' Lz.use execute -> 7 box 7 box }T
 \ computed once: the same object at every read (a second computation would make another)
@@ -563,7 +751,7 @@ T{ seed{ s" M Imm.A 0" l+ s" F Imm.unbox u8 1 1 1 tobj" l+ s" V 2 u8 unbox 1" l+
 \ A pending list with no room: the declaration's note refuses (full), never a THROW.
 1000000 load-new drop constant ld3
 lf-il-private order+
-: limit-pending ( ld -- ) ld-pending dup slab-unit swap dup slab-free 0 swap slab-init drop ;
+: limit-pending ( ld -- ) ld-decls dup slab-unit swap dup slab-free 0 swap slab-init drop ;
 order-
 ld3 limit-pending
 T{ seed{ s" M Pend.A 0" l+ s" F Pend.f tobj 1 1 1 tobj" l+ s" R 1" l+ s" end 1 1 0" l+ }seed
@@ -683,5 +871,7 @@ T{ ' noop s" il-test-sealed" rt-bind s" il-test-sealed" lf-rt-missing search-wor
 \ The emitter refuses a forward declaration and a declaration once the program is sealed.
 T{ ld2 load-emitter s" Sealed.fwd" 0 ' emit-forward catch nip nip nip nip seed-caught -> outcome-invalid }T
 T{ ld2 load-emitter a-decl emit-decl -> outcome-invalid }T
+T{ 3 box s" Late.f" il-find execute s" Late.f" info-find info-maker @ -> 3 box 0 }T
+late load-free
 ld2 load-free
 bye

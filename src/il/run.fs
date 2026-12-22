@@ -232,8 +232,12 @@ end-structure
 \ declaration it uses, so it is loaded alone (Lean's environment holds a name once).
 : .twice ( info -- ) ." leanforth run: " info-name@ type ."  is declared twice: a seed"
   ."  of a file holds the declarations it uses and loads alone (docs/user/RUN.md)" cr ;
-: seed-failed ( outcome rn -- )
-  swap outcome-full = if s" no room for the seed" 3 run-fail then
+\ The outcomes that blame no line of the seed.
+: seed-refused ( outcome -- )
+  dup outcome-full = if s" no room for the seed" 3 run-fail then
+  outcome-unsupported <> if exit then
+  s" a seed must be a file: a pipe cannot be read again" 4 run-fail ;
+: seed-failed ( outcome rn -- ) swap seed-refused
   rn-ld @ dup load-twice ?dup if .twice then
   ." leanforth run: a seed file that cannot be read or is malformed, line "
   load-line .u cr 4 stop ;
@@ -244,7 +248,10 @@ end-structure
 \ then load-bind alone), then the end of initialisation marked, as Lean's main
 \ does before running (load-init refuses only a sealed program, which loads no
 \ seed: nothing is pending then).
-: initialise ( rn -- )
+\ A report on every body, or their names on a return path: all compiled first.
+: all-bodies? ( rn -- flag ) dup rn-stats @
+  over rn-missing @ or over rn-trace @ or swap rn-init @ 0= or ;
+: initialise ( rn -- )  dup all-bodies? if dup rn-ld @ load-all then
   dup rn-init @ if dup rn-ld @ load-init drop else load-bind then drop
   [rt] io-mark-end-initialization ;
 \ A failed initialiser stops the run before NAME (status 5), as Lean's main stops
@@ -285,7 +292,7 @@ end-structure
   ." leanforth run: no declaration " type cr 4 stop ;
 : sig-of ( info -- sig-addr sig-u ) info-sig @ dup 0= if
   drop s" the declaration has no signature run reads" 2 run-fail then cell-count ty-arg ;
-: callable? ( info -- xt ) dup info-kind @ info-function = if info-xt @ exit then
+: callable? ( info -- xt ) made dup info-kind @ info-function = if info-xt @ exit then
   dup info-kind @ info-constant = if drop 0 exit then
   drop s" the declaration did not compile" 5 run-fail ;
 \ An argument of a type from the command line: none for an erased type.

@@ -25,7 +25,8 @@ s" il-program.seed" scratch-file 2constant seed-name
   s" F Lean.Name.toString obj 2 1 1 obj 2 1 u8" l+ s" V 3 obj proj 1 1" l+ s" I 3 1 1 0" l+
   s" R 3" l+ s" F k tobj 0" l+ s" V 1 tobj num 7" l+ s" R 1" l+
   s" F g tobj 1 1 1 tobj" l+ s" R 1" l+ s" F h tobj 1 1 1 tobj" l+ s" R 1" l+
-  s" F h._boxed tobj 1 1 1 tobj" l+ s" V 2 tobj num 9" l+ s" R 2" l+ s" end 1 5 0" l+
+  s" F h._boxed tobj 1 1 1 tobj" l+ s" V 2 tobj num 9" l+ s" R 2" l+
+  s" F bad tobj 1 1 1 tobj" l+ s" V 2 tobj fap nowhere 1 1" l+ s" R 2" l+ s" end 1 6 0" l+
   seed-name }seed seed-name true ld load-seed ;
 T{ image -> outcome-ok }T
 lean-code-seal
@@ -107,6 +108,9 @@ T{ e5 s" k" nm code-value-of 5 box e5 s" g" run1 -> 7 box 5 box }T
 T{ 5 box e5 s" h" run1 -> 9 box }T                          \ its boxed form
 T{ 5 box e5 s" none" run1 -> 8 box }T                       \ of the toolchain, not in the image
 T{ 5 box e5 s" gg" run1 -> 5 box }T                         \ a callee of the image
+\ The image's function whose body does not compile, asked for by name: a THROW of it, not
+\ Lean's error of a function without native code.
+T{ 5 box s" bad" 1 ret-num fun 1 env1 s" bad" run-code -> decl-failed-throw }T
 \ A package's function with the name of an image function runs its own code: getSymbolStem
 \ says so, not the name.
 :noname ( env n -- s ) s" lp_pkg_g" mk-string used ; is get-symbol-stem

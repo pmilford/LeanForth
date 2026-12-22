@@ -78,6 +78,14 @@ bin/leanforth run [--lean-path DIR] [--seed FILE]... [--no-init] [--stats] [--mi
   reads a constant that failed may then fail for that reason alone. The run still exits
   with status 5 and never runs NAME when any initialiser failed: a keep-going run never
   reports a result. When none fails it is an ordinary run.
+- A function is compiled when it is first called, so a run does not say that an uncalled one
+  does not compile; `--stats`, `--missing`, `--no-init` and `--trace-stop` compile every
+  function of the seeds first (about 20 s and 2 GB for Init, Std and Lean), and `--verbose`
+  each one of the seeds named after it. A function or constant that does not compile when
+  the run needs it is named on standard error with the reason. Do not write over a seed file
+  while a run uses it: a function whose text there is no longer the one that was loaded (a
+  hash of it is kept) is reported and not run. A seed must be a file, not a pipe, since its
+  functions are read again.
 - `--trace-stop` is a development aid: when NAME's run stops (a runtime word not written
   yet, a panic), the run prints `leanforth run: the Lean declarations on the return path:`
   and then, innermost first, each compiled Lean function called directly on the way to
@@ -214,7 +222,9 @@ of the 34 print what Lean prints and 3 are refused as listed (two declarations, 
 truncated module file on which pinned Lean itself crashes). LeanForth is slow here: with
 nothing else running beside it `Mathlib.Order.Basic` took 28-30 s and 3.5 GB on gforth-fast,
 native Lean 0.8 s and 1.1 GB; four at a time on a busy machine, 50-91 s and 2.5-4.4 GB a
-file. Most of it is loading the seeds, which every run does again.
+file. Since a body is compiled at its first use (2026-12-21) the seeds' part is a third:
+`Mathlib.Order.Basic` with one `#check` took 16.9 s of processor time and 1.85 GB, against
+34.6 s and 3.48 GB for the version before, run just before it on the same busy machine.
 
 ## Sizes and speed
 
@@ -231,6 +241,14 @@ S1):
 |---|---:|---:|---:|---:|---:|
 | Init | 0.73 s (0.83-0.86 s on a busy machine, the done check) | 115 MiB | 37,742 | 20,069 | 0 |
 | Init, Std and Lean | 19.4 s (part P3a's seeds, init declarations in Lean's order) | 2.05 GiB | 381,548 | 173,517 | 0 |
+
+The table's times are of every body compiled, as `--stats` does. A run without it, which
+compiles a body at its first use (2026-12-21, the mean of three runs each in turn on a busy
+machine, one thread): the seeds of Init, Std and Lean loaded and initialised in 7.8 s of
+processor time and 471 MB, about 70,600 bodies compiled, against 23.5 s and 2.15 GB for the
+version before. Of the 7.8 s, 0.3 s is the hash of each record's text. A function called
+through its first caller's stub costs one more jump, not measurable on a run of 54 s of
+computation.
 
 With the seeds of part P3a (2026-12-19; `docs/development/SEED.md`) every initialiser of
 Init, Std and Lean runs, as Lean's executable runs them at its start, and none fails:
