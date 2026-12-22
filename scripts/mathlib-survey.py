@@ -38,18 +38,23 @@ the report at the END of the JSON output only (never from what the file prints):
                 messages
   stopped       with the first cause: message-differs, lean-refuses, not-supported, no-code, panic,
                 deadlock, limit, import-refused, rejected, not-checked, not-compared, malformed,
-                exception, died. A limit named `cpu` or `memory` is this script's, of the whole
-                run; one named `kernel ...` is LeanForth's own.
-  machine       a failure of the machine or of the run of pinned Lean, not of LeanForth: in no
-                share, and run again by --resume
+                exception, died, unclear. A limit named `cpu` or `memory` is this script's, of the
+                whole run; one named `kernel ...` is LeanForth's own. `unclear` may be the
+                machine's failure or ours and so counts against us: a run without a report that
+                says "Cannot allocate memory", "No space left on device" or the like, and one the
+                wall guard ended that used little processor time
+  machine       what only the system says, or no answer of pinned Lean's: signal 9 or 15 not sent
+                by the script, status 126, 127, 137 or 143, a failed `ulimit`, the launcher's line
+                that Gforth was not started or was ended so, the wall guard on a working run. In
+                no share (the report gives the equal share with them counted as not equal too)
 
---resume keeps the results that still hold, but not a `machine` one, not one without an answer of
-pinned Lean's, and not one stopped by a smaller --time or --memory. Without it the chosen files'
-stored results are set aside (files/*.previous.json) and all are run. The report is
+--resume keeps the results that still hold, but not a `machine` or `unclear` one, not one without
+an answer of pinned Lean's, and not one stopped by a smaller --time or --memory. Without it the
+chosen files' stored results are set aside (files/*.previous.json) and all are run. The report is
 OUT/VERSION/report.txt and report.json (format leanforth-mathlib-survey 0.2). Exit status: 0
 when the report was written, 1 when the script itself failed on a file (the report lists it),
-2 usage, 3 refused (no sample, no Mathlib, --out below .tools, LeanForth's code changed during the
-survey), 130 interrupted.
+2 usage, 3 refused (no sample, no Mathlib, --out below .tools, LeanForth's code or Mathlib's commit
+changed during the survey), 130 interrupted.
 """
 import argparse
 import hashlib
@@ -425,24 +430,36 @@ NO_CODE = (re.compile(r"leanforth: refused: the IR of (\S+)"),
 
 
 HIDDEN = "cannot check without the hidden parts of the imports"
-# Failures of the machine: what the system says, and the statuses of a run it ended or never made.
-MACHINE_TEXTS = ("Cannot allocate memory", "No space left on device", "Disk quota exceeded",
-                 "exec failed", ": ulimit: ")
-MACHINE_ENDS = re.compile(r"Gforth ended with status (126|127|137|143)\b")
+# What only the system says of a run it did not start or ended: lines of standard error, matched whole.
+MACHINE_LINES = re.compile(
+    r"(?m)^(?:survey: line \d+: ulimit: .*"
+    r"|leanforth: internal fault: could not start Gforth: exec failed \(status (?:126|127)\); "
+    r"the user has (?:\d+|\?) threads, process limit (?:\d+|unlimited|\?)"
+    r"|leanforth: internal fault: Gforth ended with status (?:126|127|137|143))$")
+# What a program says of a failure that may be the machine's or ours: Gforth answers a wrong size of
+# ours with the first.
+UNCLEAR_TEXTS = ("Cannot allocate memory", "No space left on device", "Disk quota exceeded",
+                 "exec failed")
+IDLE = 0.1      # processor time under this share of the wall time: the run only waited
 
 
-def machine_cause(status, stdout, stderr):
-    """The cause of a run without a report that the machine ended, or None."""
+def machine_cause(status, stderr):
+    """The cause of a run without a report that the system did not start or ended, or None."""
     if status in (-signal.SIGKILL, -signal.SIGTERM):
         return cause("machine", f"signal {-status}, not sent by the survey")
-    if status in (126, 127):
-        return cause("machine", f"a program could not be started (status {status})", stderr[-300:])
-    ended = MACHINE_ENDS.search(stdout + stderr)
-    if ended:
-        return cause("machine", ended[0], ended[0])
-    said = stderr + "".join(line for line in stdout.splitlines() if line.startswith("error: "))
-    text = next((t for t in MACHINE_TEXTS if t in said), None)
-    return cause("machine", text.strip(": "), said.strip()[-300:]) if text else None
+    if status in (126, 127, 137, 143):
+        return cause("machine", f"status {status}: not started, or ended from outside", stderr[-300:])
+    said = MACHINE_LINES.search(stderr)
+    if not said:
+        return None
+    return cause("machine", said[0].removeprefix("leanforth: internal fault: ").split(";")[0], said[0])
+
+
+def unclear_cause(stdout, stderr):
+    """The cause of a run without a report that says what may be the machine's failure, or None."""
+    lines = stderr.splitlines() + [line for line in stdout.splitlines() if line.startswith("error: ")]
+    line = next((line for line in lines if any(text in line for text in UNCLEAR_TEXTS)), None)
+    return cause("unclear", mask(line), line) if line else None
 
 
 def cause(kind, name="", detail=""):
@@ -532,10 +549,10 @@ def other_groups(comparison):
     return found
 
 
-def classify(status, limit, stdout, stderr, lean):
+def classify(status, limit, stdout, stderr, lean, idle=False):
     """The verdict of one run of elab: status its exit status, limit the limit that ended it
     ("cpu", "memory", "wall" or None), lean pinned Lean's answer {"status", "messages"} or
-    {"missing": why}."""
+    {"missing": why}, idle whether it used little processor time for its wall time."""
     report = report_of(stdout)
     summary, comparison = report["summary"], report["comparison"]
     answer = lean if "messages" in lean else None
@@ -555,13 +572,16 @@ def classify(status, limit, stdout, stderr, lean):
         return given("machine" if why["kind"] == "machine" else "stopped", why)
 
     unanswered = cause("machine", f"no answer of pinned Lean's: {lean.get('missing')}")
+    if limit == "wall" and idle:
+        return stopped(cause("unclear", "the wall-time guard ended a run that used little processor time"))
     if limit == "wall":
         return stopped(cause("machine", "the wall-time guard ended the run"))
     if limit:
         return stopped(cause("limit", limit, f"the run was ended at its {limit} limit"))
-    machine = None if summary and status >= 0 else machine_cause(status, stdout, stderr)
-    if machine:
-        return stopped(machine)
+    outside = None if summary and status >= 0 else \
+        machine_cause(status, stderr) or unclear_cause(stdout, stderr)
+    if outside:
+        return stopped(outside)
     if status < 0:
         return stopped(cause("died", f"signal {-status}", (stderr.strip().splitlines() or [""])[-1]))
     if summary and summary.get("status") != status:
@@ -643,7 +663,7 @@ class Survey:
         self.programs = {"lean": identity(self.lean), "gforth": identity(self.gforth)}
         self.mathlib_commit = mathlib_commit(self.mathlib)
         self.failed = {}          # path -> why the script itself failed on it
-        self.changed = False      # LeanForth's code changed under the survey
+        self.changed = None       # what changed under the survey and stopped it
         prefix = pathlib.Path(self.lean).parent.parent
         self.path = os.pathsep.join([str(prefix / "lib/lean"), *library_path(self.mathlib)])
 
@@ -674,7 +694,8 @@ class Survey:
     def judge(self, record):
         """The verdict of a stored record, made from its output and status."""
         out, err = (self.log_file(record["file"], s).read_text(encoding="utf-8") for s in ("out", "err"))
-        return classify(record["status"], record["limit"], out, err, record["lean"])
+        return classify(record["status"], record["limit"], out, err, record["lean"],
+                        idle=record["cpu"] < IDLE * record["wall"])
 
     def kept(self, path):
         """Whether --resume keeps the stored result of path."""
@@ -683,7 +704,7 @@ class Survey:
             return False
         found = self.judge(record)
         why = found["cause"]
-        if found["verdict"] == "machine":
+        if found["verdict"] == "machine" or why and why["kind"] == "unclear":
             return False
         if why and why["kind"] == "limit" and why["name"] in ("cpu", "memory"):
             return record["limits"][why["name"]] >= self.limits[why["name"]]
@@ -725,7 +746,8 @@ class Survey:
             raise BlockingIOError(NEVER)
         if run.limit:
             return {"missing": f"it was ended at its {run.limit} limit"}
-        if run.returncode not in (0, 1) or any(text in run.stderr for text in MACHINE_TEXTS):
+        if run.returncode not in (0, 1) or MACHINE_LINES.search(run.stderr) or \
+                any(text in run.stderr for text in UNCLEAR_TEXTS):
             return {"missing": f"it ended with status {run.returncode}"}
         answer = {"status": run.returncode, "messages": messages(objects(run.stdout))}
         save(stored, {"key": key, "file": path, "stderr": run.stderr[-2000:], "cpu": run.cpu,
@@ -762,10 +784,12 @@ class Survey:
             return
         if run.returncode == parallel_runs.REFUSED:
             raise BlockingIOError(NEVER)
-        if self.version_now() != self.version:
-            self.changed = True
+        changed = "LeanForth's code" if self.version_now() != self.version else \
+            "Mathlib's commit" if mathlib_commit(self.mathlib) != self.mathlib_commit else None
+        if changed:
+            self.changed = changed
             bounded_run.interrupted()
-            print(f"{path}: not stored: LeanForth's code changed during the survey; stopping", flush=True)
+            print(f"{path}: not stored: {changed} changed during the survey; stopping", flush=True)
             return
         if self.depends(path) != depends:
             print(f"{path}: not stored: the file or its module file changed during its run", flush=True)
@@ -819,7 +843,8 @@ T975 = (12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228, 2
 
 
 def mean_interval(values):
-    """(mean, low, high): the 95 % interval of the mean of a random sample; None, None for one."""
+    """(mean, low, high): an interval of about 95 % of the mean of a random sample (less if a few
+    values are far above the rest: Student's t supposes none are); None, None for one value."""
     mean = statistics.mean(values)
     if len(values) < 2:
         return mean, None, None
@@ -917,6 +942,7 @@ def report(counted, not_run, machine, paths, sets, totals, meta):
         "mathlib": totals, "chosen": len(paths), "counted": done,
         "notRun": not_run,
         "machine": [{"file": r["file"], "name": r["cause"]["name"]} for r in machine],
+        "equalWithMachineAsNot": share(sum(r["verdict"] == "equal" for r in counted), done + len(machine)),
         "limits": [dict(found) for found in sorted({tuple(sorted(r["limits"].items())) for r in counted})],
         "verdicts": {v: share(sum(r["verdict"] == v for r in counted), done) for v in COUNTED},
         "perSet": {name: {"of": len(of), "counted": len(by_set[name]),
@@ -955,16 +981,22 @@ def report_text(data):
         lines += [f"  {m['file']}: {m['name']}" for m in data["machine"]]
     for path, why in sorted(data["scriptFailures"].items()):
         lines.append(f"the survey itself failed on {path}: {why}")
-    if data["codeChanged"]:
-        lines.append("the survey stopped: LeanForth's code changed during it")
+    if data["changed"]:
+        lines.append(f"the survey stopped: {data['changed']} changed during it")
     lines += [
         "not run: the rest of the sample and of Mathlib; Mathlib's linter options",
         "",
-        "(in brackets the 95 % interval, as of a random sample)",
+        "(in brackets the 95 % interval of a share, as of a random sample)",
         f"equal to Lean's: {said_share(v['equal'])}; accepted, constants differ: {said_share(v['differs'])}; "
         f"accepted, pinned Lean's run differs: {said_share(v['lean-differs'])}; stopped: "
         f"{said_share(v['stopped'])}",
     ]
+    low = data["equalWithMachineAsNot"]
+    if low["of"]:
+        percent = round(100 * low['files'] / low['of'])
+        lines.append(f"  left out of these shares as machine: {len(data['machine'])}; with those counted as "
+                     f"not equal, equal: {low['files']} of {low['of']} = {percent} % "
+                     f"({low['low']} to {low['high']} %)")
     for name, s in data["perSet"].items():
         lines.append(f"  set {name}: {s['counted']} of {s['of']} with a result, equal {said_share(s['equal'])}")
     if data["equalNotProved"]:
@@ -990,8 +1022,10 @@ def report_text(data):
     lines += ["", "slowest runs (processor s, wall s, peak MB), the whole process:"]
     lines += [f"  {s['cpu']:8}{s['wall']:8}{s['peakMB']:7}  {s['file']}" for s in data["slowest"]]
     lines += ["", f"processor hours of elab for all {data['mathlib'].get('with-declarations', '?')} files with a "
-              "declaration (mean of a complete set x files; a run that stopped cost less than a full check will, "
-              "so this is low while files stop):"]
+              "declaration (mean of a complete set x files; a run that stopped cost less than a full "
+              "check will, so this is low while files stop;",
+              "in brackets an interval of about 95 %: costs are skewed, so less if a few files are very "
+              "expensive):"]
     for e in data["estimate"]:
         if "withheld" in e:
             lines.append(f"  set {e['set']}: no estimate: {e['withheld']}, which is not the sample")
@@ -1010,7 +1044,7 @@ def write_report(survey, paths, sets, totals, selection):
     data = report(counted, not_run, machine, paths, sets, totals, {
         "commit": survey.commit, "codeVersion": survey.version, "mathlibCommit": survey.mathlib_commit,
         "options": survey.options, "selection": selection, "scriptFailures": survey.failed,
-        "codeChanged": survey.changed})
+        "changed": survey.changed})
     save(survey.folder / "report.json", data)
     text = report_text(data)
     (survey.folder / "report.txt").write_text(text, encoding="utf-8")
@@ -1080,15 +1114,10 @@ def main(argv=None):
     bounded_run.STOP.clear()
     if not args.report_only:
         survey.set_aside(paths)
-        before = {number: signal.signal(number, bounded_run.interrupted)
-                  for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
         print(f"{len(paths)} files, {args.jobs} at a time; results in {survey.folder}", flush=True)
-        try:
+        with bounded_run.ended_by_signals():
             for _ in parallel_runs.run_all(paths, jobs=args.jobs, run=survey.one):
                 pass
-        finally:
-            for number, handler in before.items():
-                signal.signal(number, handler)
     names = SETS if args.set == "all" else (args.set,)
     print(write_report(survey, paths, {n: sets[n] for n in names}, totals, selection), end="")
     print(f"report: {survey.folder}/report.txt and report.json")

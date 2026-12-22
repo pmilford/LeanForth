@@ -15,6 +15,7 @@ process or thread to be had) has the status parallel_runs.REFUSED, which patient
 With free_mb, a run waits until that much memory is free beside what the runs under way may still
 take. interrupted() (a signal handler) ends every run under way and starts no other.
 """
+import contextlib
 import math
 import os
 import pathlib
@@ -78,6 +79,19 @@ def interrupted(*_):
     STOP.set()
     for group in list(RUNNING):
         kill_group(group)
+
+
+@contextlib.contextmanager
+def ended_by_signals():
+    """For the block: Ctrl-C, TERM and HUP end every run under way (interrupted). The runs are in
+    sessions of their own, so a signal to the caller reaches none of them by itself."""
+    before = {number: signal.signal(number, interrupted)
+              for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
+    try:
+        yield
+    finally:
+        for number, handler in before.items():
+            signal.signal(number, handler)
 
 
 def refused(status, stderr):

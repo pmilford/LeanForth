@@ -65,7 +65,7 @@ def hows(**given):
             ("equal", "otherBinders", "otherProof", "different", "onlyHere", "onlyInLean")}
 
 def report(status, refused=(), same=True, lean_errors=False, checked=None, not_compared=None,
-           said=None, count=None, comparison=None, not_proved=0):
+           said=None, count=None, comparison=None, not_proved=0, unsafe=None):
     for who, verdict, reason in refused:
         out({"declaration": who, "verdict": verdict, "reason": reason})
     out({"declaration": "a", "verdict": "accepted", "proved": True, "axioms": [], "importedConstants": 3})
@@ -75,7 +75,7 @@ def report(status, refused=(), same=True, lean_errors=False, checked=None, not_c
         out({"comparedWith": olean, "notCompared": not_compared})
     else:
         out({"comparedWith": olean, "same": same, "checked": checked or hows(equal=group(1, "a")),
-             "unsafeOrPartial": hows()})
+             "unsafeOrPartial": unsafe or hows()})
     out({"format": "leanforth-elab-report", "version": "0.1", "leanErrors": lean_errors, "accepted": 1,
          "acceptedAuxiliary": 0, "notProved": not_proved, "relaxed": 0,
          "refused": len(refused) if count is None else count, "wrongAttempts": 0,
@@ -115,6 +115,25 @@ elif kind == "binders":
     report(7, same=False, checked=hows(equal=group(1, "a"), otherBinders=group(1, "Foo.imp")))
 elif kind == "groups-but-same":            # an inconsistent report is not equal
     report(0, same=True, checked=hows(different=group(3, "Foo.z")))
+elif kind == "unsafe-differs":             # only the unsafe or partial constants differ
+    report(0, unsafe=hows(different=group(1, "Foo.u")))
+elif kind == "noisy":                      # a full report counts, whatever standard error says
+    print("gforth: Cannot allocate memory\nleanforth: internal fault: Gforth ended with status 137",
+          file=sys.stderr)
+    report(0)
+elif kind == "not-exec":                   # the launcher's own line
+    print("leanforth: internal fault: could not start Gforth: exec failed (status 126); the user has 40 "
+          "threads, process limit 1200", file=sys.stderr)
+    sys.exit(5)
+elif kind == "says-exec-failed":
+    stops(5, "uncaught exception: exec failed; nothing of the file is reported")
+elif kind == "panic-no-space":
+    stops(5, "internal fault", "INTERNAL PANIC: No space left on device")
+elif kind == "ended-137":
+    sys.exit(137)
+elif kind == "moves-mathlib":              # Mathlib's commit changes while the survey runs
+    open(".git/HEAD", "w").write("e" * 40 + "\n")
+    report(0)
 elif kind == "not-same":
     report(0, same=False)
 elif kind == "no-groups":
@@ -229,6 +248,9 @@ for line in open(sys.argv[-1]):
             os.kill(os.getpid(), signal.SIGKILL)
         print("Cannot allocate memory", file=sys.stderr)
         sys.exit(1)
+    if line.startswith("-- lean: exit "):          # a status without a message
+        status = int(line.split()[-1])
+        continue
     if line.startswith("-- lean:"):
         severity, text = line[len("-- lean:"):].split(None, 1)
         status = 1 if severity == "error" else status
@@ -246,6 +268,10 @@ CASES = {
                      ("message-differs", "ours only: warning: only LeanForth warns")),
     "LeanRefuses": ("equal", ["error no such field"], "lean-differs",
                     ("lean-errors", "pinned Lean reports an error, LeanForth none")),
+    "Noisy": ("noisy", [], "equal", None),
+    "LeanStatusAlone": ("equal", ["exit 1"], "lean-differs",
+                        ("lean-errors", "pinned Lean reports an error, LeanForth none")),
+    "UnsafeDiffers": ("unsafe-differs", [], "differs", ("constants-differ", "different")),
     "Differ": ("differ", [], "differs", ("constants-differ", "different+onlyHere")),
     "Binders": ("binders", [], "differs", ("constants-differ", "otherBinders")),
     "GroupsButSame": ("groups-but-same", [], "differs", ("constants-differ", "different")),
@@ -280,10 +306,16 @@ CASES = {
     "NoReport": ("no-report", [], "stopped", ("died", "status 0 without a report")),
     "Killed": ("killed", [], "machine", ("machine", "signal 9, not sent by the survey")),
     "OomKilled": ("oom-killed", [], "machine", ("machine", "Gforth ended with status 137")),
-    "NoMemory": ("no-memory", [], "machine", ("machine", "Cannot allocate memory")),
-    "NoSpace": ("no-space", [], "machine", ("machine", "No space left on device")),
+    "NoMemory": ("no-memory", [], "stopped", ("unclear", "gforth: Cannot allocate memory")),
+    "NoSpace": ("no-space", [], "stopped", ("unclear", "error: write failed: No space left on device")),
+    "SaysExecFailed": ("says-exec-failed", [], "stopped",
+                       ("unclear", "error: uncaught exception: exec failed; nothing of the file is reported")),
+    "PanicNoSpace": ("panic-no-space", [], "stopped",
+                     ("unclear", "INTERNAL PANIC: No space left on device")),
     "NotStarted": ("not-started", [], "machine",
-                   ("machine", "a program could not be started (status 127)")),
+                   ("machine", "status 127: not started, or ended from outside")),
+    "Ended137": ("ended-137", [], "machine", ("machine", "status 137: not started, or ended from outside")),
+    "NotExec": ("not-exec", [], "machine", ("machine", "could not start Gforth: exec failed (status 126)")),
 }
 COUNT = {v: sum(c[2] == v for c in CASES.values()) for v in (*ms.COUNTED, "machine")}
 LAKEFILE = """abbrev mathlibOnlyLinters : Array LeanOption := #[⟨`linter.x, true⟩]
@@ -567,6 +599,13 @@ class Verdicts(unittest.TestCase):
         self.assertEqual(data["notRun"], {ms.NO_MODULE: ["Mathlib/Cases/Unbuilt.lean"]})
         self.assertNotIn("Mathlib/Cases/Unbuilt.lean", self.world.runs())
         self.assertEqual(data["perSet"]["size"]["counted"], counted)
+        self.assertEqual(data["perSet"]["size"]["equal"]["of"], counted)
+        equal = data["verdicts"]["equal"]["files"]
+        low = data["equalWithMachineAsNot"]
+        self.assertEqual((low["files"], low["of"]), (equal, counted + COUNT["machine"]))
+        self.assertIn(f"left out of these shares as machine: {COUNT['machine']}; with those counted as not equal, "
+                      f"equal: {equal} of {low['of']} = {round(100 * equal / low['of'])} %", self.said)
+        self.assertIn("  Mathlib/Cases/Killed.lean: signal 9, not sent by the survey", self.said)
         self.assertNotIn("machine", {c["kind"] for c in data["causes"]})
         self.assertIn(f"failed by the machine or without pinned Lean, in no share: {COUNT['machine']}", self.said)
         self.assertIn("not run: no built module file: 1", self.said)
@@ -582,6 +621,7 @@ class Verdicts(unittest.TestCase):
         self.assertEqual(data["parts"]["seeds"]["cpu"]["median"], 1.0)
         self.assertEqual(data["parts"]["all"]["wall"]["median"], 6.0)
         self.assertLessEqual(len(data["slowest"]), 10)
+        self.assertIn("an interval of about 95 %", self.world.text())
         self.assertIn("withheld", data["estimate"][0])   # the machine's failures leave the set incomplete
         self.assertIn("no-code: Lean.Foo.bar", self.world.text())
         self.assertIn("set size: no estimate", self.world.text())
@@ -599,6 +639,8 @@ class Numbers(unittest.TestCase):
         mean, low, high = ms.mean_interval([1.0, 2.0, 3.0])
         self.assertEqual((mean, round(low, 2), round(high, 2)), (2.0, 0.0, 4.48))
         self.assertEqual(ms.mean_interval([5.0]), (5.0, None, None))
+        # 100 values, 99 degrees of freedom: Student's t is 1.984, not the normal 1.96
+        self.assertEqual(round(ms.mean_interval([0.0, 2.0] * 50)[2], 4), 1.1994)
 
     def test_the_estimate_is_of_processor_time_over_a_complete_set_only(self):
         records = [self.record("a", 36.0), self.record("b", 108.0, "stopped")]
@@ -654,10 +696,11 @@ class Stale(Surveyed):
 
     def test_a_changed_source(self):
         path = self.stored()
-        self.world.file("A", "differ")
+        self.world.file("A", "differ", olean=False)   # the source alone: the module file stays
         self.out_of_date()
         self.world.run("--resume")
         self.assertEqual((self.world.runs().count(path), self.judged(path)[0]), (2, "differs"))
+        self.assertEqual(self.world.runs(".lean").count(path), 2, "Lean's answer for the old source")
 
     def test_changed_options(self):
         path = self.stored()
@@ -667,9 +710,20 @@ class Stale(Surveyed):
         self.assertEqual((self.world.runs().count(path), self.world.runs(".lean").count(path)), (2, 2))
 
     def test_another_mathlib_commit(self):
-        self.stored()
+        path = self.stored()
         (self.world.mathlib / ".git/HEAD").write_text("d" * 40 + "\n")
         self.out_of_date()
+        self.world.run("--resume")
+        self.assertEqual(self.world.runs(".lean").count(path), 2, "Lean's answer of the old commit")
+
+    def test_a_mathlib_commit_that_moves_during_the_survey_stops_it(self):
+        paths = [self.world.file("A", "equal"), self.world.file("B", "moves-mathlib"),
+                 self.world.file("C", "equal")]
+        self.world.listed(paths)
+        status, said = self.world.run("--jobs", "1")
+        self.assertEqual(status, 3, said)
+        self.assertIn("the survey stopped: Mathlib's commit changed during it", said)
+        self.assertEqual((self.world.runs(), self.world.record(paths[1])), ([paths[1]], None))
 
     def test_a_rebuilt_module_file(self):
         path = self.stored()
@@ -744,11 +798,12 @@ class Stale(Surveyed):
 
 
 class Failures(Surveyed):
-    def test_a_machine_failure_is_run_again_by_resume(self):
-        for n, kind in enumerate(("oom-killed", "no-memory", "no-space", "killed")):
+    def test_a_machine_or_unclear_failure_is_run_again_by_resume(self):
+        for n, (kind, verdict) in enumerate((("oom-killed", "machine"), ("killed", "machine"),
+                                             ("no-memory", "stopped"), ("no-space", "stopped"))):
             path = self.one(f"M{n}", kind)
             self.world.run()
-            self.assertEqual(self.judged(path)[0], "machine", kind)
+            self.assertEqual(self.judged(path)[0], verdict, kind)
             self.world.run("--resume")
             self.assertEqual(self.world.runs().count(path), 2, kind)
 
@@ -762,6 +817,21 @@ class Failures(Surveyed):
             self.assertFalse((self.world.out / "lean" / f"{ms.slug(path)}.json").exists())
             self.world.run("--resume")
             self.assertEqual(self.world.runs(".lean").count(path), 2)
+
+    def test_a_ulimit_that_fails_is_the_machines_for_both_runs(self):
+        path = self.one("A", "equal")
+        soft = resource.getrlimit(resource.RLIMIT_NPROC)[0]
+        limit = 100000 if soft == resource.RLIM_INFINITY else soft
+        done = subprocess.run(      # a hard limit below the one the survey asks for
+            [sys.executable, str(ROOT / "scripts/mathlib-survey.py"), *self.world.argv("--nproc", str(limit))],
+            env=dict(os.environ, FAKE_LOG=str(self.world.log)), capture_output=True, text=True, timeout=60,
+            preexec_fn=lambda: resource.setrlimit(resource.RLIMIT_NPROC, (limit - 1, limit - 1)))
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        verdict, kind, name = self.judged(path)
+        self.assertEqual((verdict, kind), ("machine", "machine"), done.stdout)
+        self.assertIn("ulimit", name)
+        self.assertEqual(self.world.runs(), [])
+        self.assertFalse((self.world.out / "lean" / f"{ms.slug(path)}.json").exists())
 
     def test_an_own_cause_is_kept_without_leans_answer_but_run_again(self):
         path = self.one("A", "fuel", lean_run="kill")
@@ -801,14 +871,21 @@ class Limits(Surveyed):
         self.assertEqual(self.cause(path, "--time", "1", "--wall", "60"), ("stopped", "limit", "cpu"))
         self.assertGreater(self.world.record(path)["cpu"], 1)
 
-    def test_waiting_is_not_processor_time_and_the_guard_is_the_machines(self):
+    def test_waiting_is_not_processor_time_and_a_run_that_only_waited_is_unclear(self):
         path = self.one("Slow", "slow")
         self.assertEqual(self.cause(path, "--time", "1", "--wall", "2"),
-                         ("machine", "machine", "the wall-time guard ended the run"))
+                         ("stopped", "unclear", "the wall-time guard ended a run that used little processor time"))
         self.assertTrue(self.world.child_is_gone())
         self.world.run("--time", "1", "--wall", "2", "--resume")
         self.assertEqual(self.world.runs().count(path), 2)
         self.assertEqual(ms.arguments(self.world.argv("--time", "7")).wall, 35)
+        # the same record with processor time used: the guard ended a working run, the machine's
+        args = ms.arguments(self.world.argv())
+        args.lean_checked = str(self.world.lean)
+        survey, record = ms.Survey(args), self.world.record(path)
+        for cpu, kind in ((0.09, "unclear"), (0.11, "machine")):
+            found = survey.judge({**record, "cpu": cpu * record["wall"]})
+            self.assertEqual(found["cause"]["kind"], kind, cpu)
 
     def test_the_memory_limit_counts_the_runs_children(self):
         path = self.one("Big", "memory")
