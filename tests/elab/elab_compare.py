@@ -55,8 +55,7 @@ def main():
     prefix = subprocess.run([lean, "--print-prefix"], check=True, capture_output=True, text=True)
     library = f"{prefix.stdout.strip()}/lib/lean"
     schema = json.loads((ROOT / "schemas" / "elab-report-0.1.schema.json").read_text())
-    # The validator has no oneOf: one validator for each kind of line.
-    kinds = [schema_subset.Validator({**kind, "$defs": schema["$defs"]}) for kind in schema["oneOf"]]
+    validator = schema_subset.Validator(schema)
     environment = dict(os.environ, GFORTH=options.gforth)
     environment.pop("LEAN_PATH", None)
     failures = []
@@ -81,7 +80,7 @@ def main():
             """The status and the comparison's object."""
             status, output = elab(olean, "--json")
             lines = [json.loads(line) for line in output.splitlines() if line.startswith("{")]
-            wrong = [line for line in lines if sum(not kind.errors(line) for kind in kinds) != 1]
+            wrong = [line for line in lines if validator.errors(line)]
             expect(f"the JSON lines follow the schema: {wrong[:3]}", lines and not wrong)
             return status, next((line for line in lines if "comparedWith" in line), {})
 
