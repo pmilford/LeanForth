@@ -202,9 +202,8 @@ kernel: `#check` prints a statement that Mathlib's files hold. A `theorem`, `def
 `notation` or `macro` after such an import is refused (`(kernel) LeanForth: the constant
 'Nat' was not checked by LeanForth's kernel`), failing closed, because the imported
 constants are not checked yet. A `#print axioms NAME` after a refused theorem NAME still
-prints `'NAME' does not depend on any axioms`, as in Lean after an error: such a line about a
-refused name is no evidence of anything (the refusal is printed, and the file ends
-`"failed"`).
+prints `'NAME' does not depend on any axioms`: such a line about a refused name is no
+evidence of anything (the refusal is printed, and the file ends `"failed"`).
 
 `make test-il-mathlib SEED=DIR MATHLIB=DIR` runs 13 such files (`make
 reference-mathlib-imports`, part of `make daily`, all 34 of `tests/il/mathlib/cases.lean`)
