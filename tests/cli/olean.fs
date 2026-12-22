@@ -98,6 +98,10 @@ T{ ' not-json refused-run s" error: invalid: " out-starts? -> 4 true }T
 T{ ' other-format refused-run s" error: unsupported: " out-starts? -> 2 true }T
 T{ ' unknown-b refused-run s" error: invalid: unknown constant" out-starts? -> 4 true }T
 T{ ' no-room refused-run s\" error: module files: the records could not be made: full\n" out-starts? -> 3 true }T
+\ The reader's refusal of a run that staged every record and stopped at the feed, against the
+\ writer's.
+T{ line{ args! ck-feeding ck-state ck-failed ! olean-reader-error?
+   ck-staging ck-state ck-failed ! olean-reader-error? -1 ck-state ck-failed ! -> true false }T
 true json? !
 T{ ' unknown-b refused-run s" {" out-starts? s\" \"reason\":\"unknown constant\"" out?
    -> 4 true true }T
@@ -111,6 +115,8 @@ bridge-open forth-wordlist set-current
 : spoilt ( -- outcome ) 1 lines-left ! s" PlainModule" fixtures ['] spoiling mx-run ;
 T{ ' spoilt refused-run s" error: module files: the constant '" out-starts?
    s\" ' could not be written: invalid\nerror: invalid: " out? -> 4 true true }T
+\ After a refusal nothing of the files read stays.
+T{ 0 [: ( n file -- n' ) drop 1+ ;] mx-each-file -> 0 }T
 \ A file that cannot be hashed: the run refused, nothing checked, no snapshot; the reason
 \ printed, with --json the report not-run.
 : unhashed ( -- outcome )

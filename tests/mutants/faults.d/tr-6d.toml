@@ -582,3 +582,35 @@ old = ''': child? ( e i -- flag ) ctor-get object? ;'''
 new = ''': child? ( e i -- flag ) 2drop true ;'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
 reason = "an expression whose child is a scalar walked"
+
+[[fault]]
+id = "tr6d-refusal-keeps-files"
+file = "src/cli/olean.fs"
+old = '''  mx-free cli-fed-tally cli-json? if'''
+new = '''  cli-fed-tally cli-json? if'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/olean.fs"
+reason = "the regions and the files read kept after a refusal"
+
+[[fault]]
+id = "tr6d-line-buffer-kept"
+file = "src/import/lean-records.fs"
+old = '''' lrw-free context-teardown'''
+new = ''''''
+test = "$GFORTH tests/core/lean-records.fs"
+reason = "each context leaks its line buffer"
+
+[[fault]]
+id = "tr6d-feed-refusal-unread"
+file = "src/cli/olean.fs"
+old = '''olean-stage-error? ck-phase-failed ck-staging <> or ;'''
+new = '''olean-stage-error? ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/olean.fs"
+reason = "the reader's refusal at the feed taken for the writer's"
+
+[[fault]]
+id = "tr6d-refused-block-written"
+file = "src/bridge/closure.fs"
+old = '''cl-ok? if over execute else drop then ;'''
+new = '''over execute ;'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "the work goes on after a refusal: the constants of a refused block count as written"

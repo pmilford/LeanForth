@@ -128,6 +128,14 @@ T{ full odd-all with s" N" nm recs-of cl-outcome cl-reason string-text
 \ ---- What the Environment gives under a name is that name's constant, of a known shape.
 T{ unit-mk unit.mk sound nip unit-mk s" U" nm sound -> true false }T
 T{ 7 box s" U" nm sound -> false }T
+
+\ A block the kernel refuses (U's recursor without the K rule) counts as nothing checked: what
+\ uses it is refused, and refused again.
+: odd-unit-rec ( -- cinfo ) unit-rec dup 0 ctor-get 7 cells 0 ctor-set-uint8 ;
+none quotient unit-ind with unit-mk with odd-unit-rec with constant odd-unit
+ks-close
+T{ odd-unit thm-unit added? odd-unit thm-unit added? cl-done lf-input-count
+   -> false false 7 10 }T
 ks-close
 
 \ ---- An Environment without the quotient: the small base. The quotient met later is not
