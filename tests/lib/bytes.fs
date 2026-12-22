@@ -114,6 +114,8 @@ T{ s" abcabc" char z byte-scan nip -> 0 }T
 \ none when the text starts with it or is empty.
 T{ s" Nat.reduceAdd" char . byte-index s" Nat" char . byte-index -> 3 3 }T
 T{ s" .x" char . byte-index s" " char . byte-index -> 0 0 }T
+\ minus?: a leading minus sign, none in an empty text.
+T{ s" -5" minus? s" --json" minus? s" 5-" minus? s" " minus? -> true true false false }T
 \ dotted-parent: up to the last dot, none without one or at the start.
 T{ s" A.B.c" dotted-parent s" A.B" compare -> 0 }T
 T{ s" Nat" dotted-parent nip s" .x" dotted-parent nip -> 0 0 }T

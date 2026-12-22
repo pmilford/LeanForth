@@ -20,7 +20,7 @@
       "required": ["declaration", "verdict", "reason"],
       "properties": {
         "declaration": {"type": "string"},
-        "verdict": {"enum": ["rejected", "not supported yet by LeanForth", "not checked", "wrong, this attempt is not in the file's result"]},
+        "verdict": {"enum": ["rejected", "not supported yet by LeanForth", "not checked", "wrong as written"]},
         "reason": {"type": "string"}
       }
     },

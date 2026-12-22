@@ -47,7 +47,7 @@
 \ Interface: /reader reader: reader-init reader-rules! reader-text
 \ reader-strict reader-final-lf reader-keep-cr reader-keep-bom reader-free
 \ reader-attach reader-open reader-seek reader-close reader-line reader-more?
-\ reader-position reader-line# byte-scan byte-index dotted-parent dotted-last
+\ reader-position reader-line# byte-scan byte-index minus? dotted-parent dotted-last
 \ dotted-first dotted-rest dotted-gap? dotted-suffix-of? text-among? text-framed
 \ utf8-length utf8-valid?
 \ utf8-count utf8-decode utf8-size utf8-put counted, bytes-put bytes-append
@@ -172,6 +172,8 @@ s" gforth" environment? [if] 2drop
 \ is none: a token's length up to its delimiter (a name's first part,
 \ a word up to a space, a text up to its closing quote).
 : byte-index ( addr u char -- n ) >r tuck r> byte-scan nip - ;
+\ Whether a text starts with a minus sign (a number's, or an option's).
+: minus? ( addr u -- flag ) 1 min s" -" compare 0= ;
 \ A dotted text's parent: addr u up to its last ".", left out; u' is 0
 \ when there is none (A.B of A.B.c, the empty text of Nat).
 : dotted-parent ( addr u -- addr u' )

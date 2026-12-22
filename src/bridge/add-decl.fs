@@ -16,9 +16,10 @@
 \ borrowed; hb is the heartbeat limit (a raw USize; 0 for none), each
 \ check's fuel (100,000,000 for 0); rec, the recursion depth, is not used.
 \ elab-add-decl-without-checking ( env decl -- r ) and
-\ add-decl-without-checking ( kenv decl -- r ) always refuse (Except.error):
-\ nothing is added without LeanForth's kernel (Lean's debug.skipKernelTC
-\ comes here too).
+\ add-decl-without-checking ( kenv decl -- r ): Lean's code asks for no check
+\ (debug.skipKernelTC, which Lean sets itself while it makes an equation lemma),
+\ and the kernel checks all the same, with the default fuel: nothing is added
+\ without it. What it refuses is never counted as refused by Lean too.
 \
 \ The order of the checks is Lean's (environment.cpp add_axiom ...
 \ add_opaque, check_constant_val, type_checker.cpp infer_constant and
@@ -64,7 +65,7 @@
 base @ decimal
 require ../lib/slab.fs
 require ../lib/find.fs
-require ../cli/tally.fs
+require ../lib/exit-code.fs
 require ./replace.fs
 require ./kexc.fs
 require ./session.fs
@@ -87,7 +88,8 @@ begin-structure /kd
   field: kd-asked           \ the outcome of a block refused when ib-build asked
   field: kd-params          \ the declaration's universe parameters (borrowed)
   field: kd-name            \ the declaration's name (borrowed)
-  field: kd-code            \ the call's exit code, should it refuse (cli/tally.fs)
+  field: kd-code            \ the call's exit code, should it refuse (lib/exit-code.fs)
+  field: kd-lean-checks     \ true: Lean's code asked for the check
   field: kd-detail          \ why LeanForth did not check it, a String, or 0
   /slab +field kd-refused   \ the refusals so far: /refusal each
 end-structure
@@ -96,7 +98,7 @@ begin-structure /refusal
   field: refusal-name       \ the declaration's Name (held)
   field: refusal-code       \ its exit code
   field: refusal-text       \ why, a String (held)
-  field: refusal-checked    \ true: refused by Lean's rules; false: not checked
+  field: refusal-checked    \ true: by Lean's rules, in a check that Lean asked for
 end-structure
 \ Lean's own kernel refuses it too: the declaration is wrong. Else the reason is
 \ LeanForth's own (not supported, a limit, an import refused): the run may no longer be
@@ -155,10 +157,19 @@ lf-bridge-private set-current
   swap const-levels list-length msg-u+ s"  provided" msg+ text-exc ;
 : counts? ( e cinfo -- flag ) params# swap const-levels list-length = ;
 : unknown-exc ( e -- exc ) const-name kenv+ swap counted kexc-unknown ;
+\ What a safe declaration, the only kind taken here, may not use (infer_constant).
+: unsafe-text ( -- c-addr u ) s" invalid declaration, it uses unsafe declaration '" ;
+: partial-text ( -- c-addr u )
+  s" invalid declaration, safe declaration must not contain partial declaration '" ;
+: barred-exc ( name cinfo -- exc | 0 )
+  dup cinfo-shaped? 0= if 2drop 0 exit then
+  dup cinfo-unsafe? if drop unsafe-text quoting text-exc exit then
+  cinfo-partial? if partial-text quoting text-exc else drop 0 then ;
 : const-exc ( e -- exc | 0 )
   dup const-name kd kd-types @ member? if drop 0 exit then
   dup const-name find+ ?dup 0= if unknown-exc exit then
-  2dup counts? 0= if count-exc exit then drop const-levels levels-exc ;
+  2dup counts? 0= if count-exc exit then
+  over const-name swap barred-exc ?dup if nip exit then const-levels levels-exc ;
 
 \ ---- The walk of an expression: the first refusal, kept in walk-n.
 : scan-step ( e w -- flag ) {: e w :}
@@ -297,7 +308,6 @@ create rules
   lf-diag-argument-apart s" application type mismatch" lf-diag-entry,
   lf-diag-value-apart s" declaration type mismatch" lf-diag-entry,
   lf-diag-let-value-apart s" declaration type mismatch" lf-diag-entry,
-  lf-diag-already-declared s" already declared" lf-diag-entry,
   lf-diag-level-count s" incorrect number of universe levels" lf-diag-entry,
   lf-diag-not-defeq s" type mismatch" lf-diag-entry,
   lf-diag-undeclared-param undefined-text lf-diag-entry,
@@ -452,7 +462,7 @@ texts-end constant exc-reasons
 : kept-refusal ( exc -- exc )
   refusal+ {: r :}
   kd kd-decl @ decl-name counted r refusal-name !  kd kd-code @ r refusal-code !
-  kd kd-detail @ 0= r refusal-checked !
+  kd kd-detail @ 0= kd kd-lean-checks @ and r refusal-checked !
   kd kd-detail @ ?dup 0= if dup exc-reason then r refusal-text !  0 kd kd-detail ! ;
 
 \ ---- The add, on the call's Kernel.Environment: (kenv' true) or (exc false).
@@ -541,21 +551,25 @@ texts-end constant exc-reasons
 : thrown ( code -- exc false )
   dup deep? 0= if throw then drop closure-stopped
   exit-limit kd kd-code ! kexc-deep failed ;
-: guarded ( kenv decl fuel cancel -- r flag )
-  ['] kadd catch ?dup if nip nip nip nip thrown then
+: guarded ( kenv decl fuel cancel lean-checks? -- r flag )
+  kd kd-lean-checks !  ['] kadd catch ?dup if nip nip nip nip thrown then
   dup 0= if swap kept-refusal swap then ;
 : as-except ( r flag -- except ) if except-ok else except-error then ;
-: no-check ( x decl -- except )
-  over swap 0 call-start s" declarations are not added without LeanForth's kernel check"
-  msg-new exit-undecided unchecked-exc kept-refusal swap dec 0 kd kd-kenv ! except-error ;
+\ The add on an Environment, by its kernel environment.
+: elab-guarded ( env decl fuel cancel lean-checks? -- r ) {: env decl fuel cancel lean? :}
+  env counted to-kernel-env decl fuel cancel lean? guarded
+  if env swap decl counted update-base except-ok else env dec except-error then ;
 
+\ Lean's recursion depth is not used, its heartbeats are the check's fuel.
+: check-args ( hb rec decl cancel -- decl fuel cancel )
+  {: hb rec decl cancel :} decl hb fuel-of cancel ;
 lf-rt set-current
 : add-decl ( kenv hb rec decl cancel -- r )
-  rot drop rot fuel-of swap guarded as-except ;
-: elab-add-decl ( env hb rec decl cancel -- r ) {: env hb rec decl cancel :}
-  env counted to-kernel-env decl hb fuel-of cancel guarded
-  if env swap decl counted update-base except-ok else env dec except-error then ;
-: add-decl-without-checking ( kenv decl -- r ) no-check ;
-: elab-add-decl-without-checking ( env decl -- r ) no-check ;
+  check-args true guarded as-except ;
+: elab-add-decl ( env hb rec decl cancel -- r ) check-args true elab-guarded ;
+: add-decl-without-checking ( kenv decl -- r )
+  default-fuel 0 box false guarded as-except ;
+: elab-add-decl-without-checking ( env decl -- r )
+  default-fuel 0 box false elab-guarded ;
 bridge-close
 base !

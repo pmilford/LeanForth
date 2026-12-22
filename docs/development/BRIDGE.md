@@ -107,7 +107,9 @@ The add path, for a declaration `d` on the environment `env`:
 2. **The imported constants it needs** (`session.fs`'s `ks-need`, `closure.fs`): each constant
    `d`'s type and value name that the kernel's session does not hold, wherever it came from, is
    read from `env` itself, written with all it needs first, and checked as one step of the
-   session, a constant or a whole inductive block. A constant that fails is remembered, and
+   session, a constant or a whole inductive block. A block that the kernel accepts with a
+   warning (its flags or counts differ from those the kernel computed) fails too, as the
+   object in Lean's environment is then not the one checked. A constant that fails is remembered, and
    every declaration that needs it is refused by name
    (`LeanForth: 'd' is not checked: it uses the imported 'c', which LeanForth's kernel rejected`).
    The session's base is `Eq` and the quotient, written from `env`.
@@ -124,23 +126,28 @@ Measured on 2026-12-21 (gforth-fast, load about 10): the closure of one `omega` 
 slots in 1,328 steps, 7.7 CPU s without the sets, against 6.6 s as one export.
 
 An `inductive` or `structure` block goes the same way, with one step more. Its types and
-constructors are audited, `inductive.fs` builds its recursors ("Building recursors", below),
-and one run checks the types, constructors and recursors together: the kernel builds its own
+constructors are audited, the constants they name are checked (step 2; the block's own names
+are passed by), `inductive.fs` builds its recursors ("Building recursors", below), and one
+step of the session checks the types, constructors and recursors together: the kernel builds its own
 recursors and refuses the block when the given ones differ (step 13 of
 `src/kernel/check-block.fs`). Every member is then inserted, or none. A count or flag of the
 block's own members that the kernel only warns of (`isRec`, `numIndices`) refuses the block too.
 
 **Refused, not supported yet**, with `other`: unsafe and partial declarations
-(`"LeanForth: unsafe declarations are not supported yet: 'n'"`, partial likewise; Init.Prelude
+(`"LeanForth: 'n' is not checked: unsafe declarations are not supported yet"`, partial likewise; Init.Prelude
 has 15 `unsafe` and 3 `partial` declarations, Init 61 and 48, by a grep of the sources);
-unsafe and partial mutual blocks; unsafe inductive blocks; quotient declarations. A mutual block of safe
+unsafe and partial mutual blocks; unsafe inductive blocks; quotient declarations. A safe
+declaration that uses an unsafe or a partial one gets Lean's own refusal
+(`invalid declaration, it uses unsafe declaration 'c'`). A mutual block of safe
 definitions, an empty one and a mixed one get Lean's own messages. Every limit of LeanForth's
 kernel is an exception, never an acceptance: fuel run out (from `maxHeartbeats`, 0 meaning
 100000000) gives `deterministicTimeout`, a full store `excessiveMemory`, a stack overflow
 (THROW -3 or -5) `deepRecursion`, a set cancel token `interrupted`.
 
-`add-decl-without-checking` and `elab-add-decl-without-checking` (`debug.skipKernelTC`, Q5)
-refuse with `other "LeanForth: declarations are not added without LeanForth's kernel check"`.
+`add-decl-without-checking` and `elab-add-decl-without-checking` (`debug.skipKernelTC`, which
+Lean's `realizeConst` also sets itself while it makes `d.eq_1` for `simp [d]`, `rw [d]` or
+`split`) check the declaration like any other, with the default fuel. Lean never checked
+what they refuse, so such a refusal is never counted as one of Lean's.
 `kernel-whnf`, `kernel-is-def-eq` and `kernel-check` (`kernel-debug.fs`) give
 `other "LeanForth: Lean.Kernel.X is not available: LeanForth's kernel checks declarations,
 it gives no terms"`, never a term or a yes.
@@ -158,12 +165,12 @@ it gives no terms"`, never a term or a yes.
 - Where the type has a kernel error and the value an audit error (or a type error comes
   before an unknown constant in the same term), Lean may report the other one first.
 - Names are printed without Lean's `«»` escaping.
-- A name part or a number too large for a cell ends the run without a verdict
-  (`other "LeanForth: the kernel's run of 'n' ended without a verdict: unsupported"`).
+- A name part or a number too large for a cell ends the step without a verdict
+  (`other "LeanForth: 'n' is not checked: the kernel's step ended without a verdict: unsupported"`).
 - Unsafe, partial and quotient declarations are refused (above), where Lean accepts them.
 - An inductive block whose header or field shows its binders, or the type it ends in, only after
-  a match or a projection is reduced is refused where Lean accepts it (`other "LeanForth: the
-  recursors of 'W' were not built: 'W.mk' shows a binder or its target only after reducing a
+  a match or a projection is reduced is refused where Lean accepts it (`other "LeanForth: 'W'
+  is not checked: its recursors were not built: 'W.mk' shows a binder or its target only after reducing a
   match or a projection"`; cases `gap-ind-field-proj` and `gap-ind-header-proj`). None of the
   4,503 safe blocks of Mathlib outside Lean's own library needs it (a Lean probe of the same algorithm).
 - An inductive block with an mdata node (Lean's `@&` makes one) where Lean's kernel reads the
@@ -181,7 +188,8 @@ it gives no terms"`, never a term or a yes.
   nested type, the type applied to wrong parameters in a mutual block, the nested type whose
   parameters hold a local variable. These texts begin `LeanForth:`.
 - A declaration named `Name.anonymous` is refused, failing closed
-  (`other "LeanForth: the kernel's run of '[anonymous]' ended without a verdict: invalid"`),
+  (`other "LeanForth: '[anonymous]' is not checked: the kernel's step ended without a verdict:
+  invalid"`),
   where Lean accepts it: the importer reads name 0 as no name, and the importer is outside
   this slice (no front end gives such a name).
 - A constant Lean code inserted without a kernel check is checked when a declaration needs it,
@@ -246,8 +254,28 @@ test with the environment's double, busy machine): 100, 200 and 400 constructors
 16.2 s; a field with 1,000 and 3,000 nested binders 1.1 and 7.3 s; one with 100,000 did not finish
 in 150 s.
 
+### casesOn
+
+Lean's elaborator then asks for `T.casesOn` of each type `T` (`Lean.mkCasesOnImp`, C++ in
+Lean: `library/constructions/cases_on.cpp`). `mk-cases-on` (`cases-on.fs`) makes the
+definition from the type of `T.rec`, on Lean's objects and with the same words for binders
+(`lctx.fs`): the parameters, `T`'s own motive, the indices and the major premise, then the
+minor premises of `T`'s constructors without their induction hypotheses. The value applies
+`T.rec`; the motives of the block's other types become `PUnit`, their minor premises
+`PUnit.unit`. It is untrusted: Lean adds the definition, and LeanForth's kernel checks it.
+
+Example: for `inductive N : Type | z : N | s : N → N` it gives `N.casesOn : {motive : N → Sort u} →
+(t : N) → motive N.z → ((a : N) → motive a.s) → motive t`, where `N.rec`'s last minor premise is
+`(a : N) → motive a → motive a.s`.
+
+`make test-recursors-bulk MODULE=Init` compares the results with the module files' too: 469 of
+469 equal in name, universe parameters, type and value (the other types of `Init` have a `casesOn`
+that Lean builds from projections instead, or none).
+
 ## Tests
 
+- **casesOn:** `tests/bridge/cases-on.fs`, and `make test-recursors-bulk`; faults in
+  `tests/mutants/faults.d/int-elab.toml`.
 - **Inductive blocks:** `tests/bridge/inductive.fs` (each sentence of a refusal, recursors
   spoiled after the build, each allocation refused in turn), `tests/bridge/lctx.fs`, and
   `make test-recursors-bulk`; faults in `tests/mutants/faults.d/tr-4b1.toml`.
@@ -327,15 +355,10 @@ in 150 s.
 
 ## Limits and not yet
 
-- `eval-const`, `mk-cases-on`, compacted regions and the LLVM bindings are outside P4a and
+- `eval-const`, compacted regions and the LLVM bindings are outside P4a and
   slice 4a. They stay counted as missing runtime words (`bin/leanforth run --missing`).
   `add-decl`, `elab-add-decl`, their without-checking twins and the three kernel-debug words
   are written (slice 4a, above).
 - Quotient declarations and unsafe inductive types are refused.
-- With `import Init` (slice 5a reads pinned Lean's module files), the imported constants are in
-  Lean's environment but were not inserted by LeanForth's kernel, so a declaration whose terms
-  name one is refused, failing closed (`the constant 'Eq' was not checked by LeanForth's
-  kernel`), and so are the axioms Lean's `addAsAxiom` then tries for it; `#eval`'s unsafe
-  `_eval` is refused as unsafe (2026-12-19, `frontendImports 32` to `36` and `41`, listed in
-  `tests/il/fixtures/frontend.differences`). Checking the imports is the next slice.
+- `#eval`'s unsafe `_eval` and the `unsafe` helper of a recursive `def` are refused as unsafe.
 - `expr-dbg-to-string` is not ported. Init, Std and Lean use it once.

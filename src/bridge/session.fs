@@ -8,15 +8,14 @@
 \ The slots. The first call opens the kernel's session over a small checked base: Eq and
 \ the quotient's four constants, written from the Environment's own objects (a session
 \ takes no quotient record), or, for an Environment without them (a `prelude` file), one
-\ definition named _leanforth_base. Every later slot has an owner: a constant of the
+\ definition whose name is a number. Every later slot has an owner: a constant of the
 \ Environment checked because a declaration needs it (a library slot: ks-library?), or a
 \ ConstantInfo the session inserted (a user's slot); a slot not accepted has none.
 \
 \ The visible-set rules:
 \   - a library constant is checked against the library slots alone, never a user's;
 \   - a declaration is checked against the library slots and the user slots visible to it:
-\   an
-\     inserted ConstantInfo is visible to a call on a Kernel.Environment kenv only when
+\     an inserted ConstantInfo is visible to a call on a Kernel.Environment kenv only when
 \     Lean's own map finds that very object in kenv under its name. So one Lean
 \     backtracked over, or one that a later declaration of the same name replaced, is not.
 \ Every set is one kss-set admitted (one slot a name; each slot's recorded lookups answer
@@ -97,7 +96,7 @@ end-structure
 \ ---- The slots' owners.
 1 constant library-bit
 : owner! ( x d -- ) kss-base# - 0 ks ks-owners slab-cell-put-with ?room ;
-\ (A slot past the last one with an owner has none. A base of one slot is _leanforth_base,
+\ (A slot past the last one with an owner has none. A base of one slot is own-base,
 \ no constant of the Environment's.)
 : owner@ ( d -- x )
   kss-base# - dup 0< if drop kss-base# 1 > library-bit and exit then
@@ -133,23 +132,31 @@ lf-bridge-private set-current
 : one-line ( first n outcome -- first n outcome' )
   over 0= bx-records 1 <> or if outcome-invalid outcome-and then ;
 
+\ The kernel set no warning on the n accepted slots from first.
+: unwarned? ( first n -- flag )
+  {: first n :} true n 0 ?do first i + lf-env lf-env-slot lf-slot-warnings @ 0= and loop ;
+
 \ ---- A library step: a unit of the closure (closure.fs's emit hook).
 : args! ( i*x n -- ) dup ks ks-n ! 0 ?do ks ks-args i cells + ! loop ;
 : unit-arg@ ( k -- x ) cells ks ks-args + @ ;
 : args@ ( -- i*x ) ks ks-n @ dup 0 ?do dup 1- i - unit-arg@ swap loop drop ;
 : unit-lines ( -- outcome ) step-start args@ ks ks-xt @ execute bx-end ;
-: owned ( x first n -- ) bounds ?do dup i owner! loop drop ;
+: owned ( first n x -- ) {: x :} bounds ?do x i owner! loop ;
 \ The owner of a unit's slots: its ConstantInfo, or none for a block.
 : unit-owner ( -- x )
   ks ks-xt @ ['] bx-cinfo = if 0 unit-arg@ else 0 then library-bit or ;
 \ The quotient is only ever in the base, as a session takes no quotient record: met later,
 \ it gets the base's outcome when that was refused.
 : no-quot ( -- outcome ) ks ks-no-quot @ ?dup 0= if outcome-unsupported then ;
+\ A unit the kernel accepts with a warning is not the one Lean's Environment has: refused,
+\ as in the base (slot-accepted?). Else its slots get their owner.
+: unit-verdict ( first n -- outcome )
+  2dup unwarned? 0= if 2drop outcome-rejected exit then unit-owner owned outcome-ok ;
 : library-step ( i*x n xt -- outcome )
   dup ['] bx-quot = if 2drop drop no-quot exit then
   ks ks-xt ! args! library-fuel lf-check-budget
   ['] unit-lines ['] ks-library? ks ks-library-set stepped one-line
-  {: first n outcome :} outcome ok? if unit-owner first n owned then outcome ;
+  dup ok? if drop unit-verdict else nip nip then ;
 
 \ ---- The closure's other hooks, over the Environment of the call.
 : kenv-has ( name -- cinfo true | false )
@@ -175,9 +182,10 @@ lf-bridge-private set-current
 
 \ ---- The base, and the session over it.
 : base-line ( c-addr u -- outcome ) ks ks-base stage-line ;
-\ def _leanforth_base : Type := Prop, for an Environment without the quotient.
+\ def 0 : Type := Prop, for an Environment without the quotient: its name is a number,
+\ which no Lean file can write.
 texts-begin
-texts+ {"in":1,"str":{"pre":0,"str":"_leanforth_base"}}
+texts+ {"in":1,"num":{"i":0,"pre":0}}
 texts+ {"ie":0,"sort":0} {"il":1,"succ":0} {"ie":1,"sort":1}
 texts+ {"def":{"all":[1],"hints":"abbrev","levelParams":[],"name":1,"safety":"safe","type":1,"value":0}}
 texts-end constant own-base
@@ -273,10 +281,7 @@ lf-bridge set-current
 : ks-code ( -- code ) lf-diag-code@ ;
 : ks-numbers ( -- n1 n2 ) lf-diagnostic dup lf-diag-first @ swap lf-diag-second @ ;
 : ks-large? ( -- flag ) lf-ind-state lf-ind-large @ 0<> ;
-lf-bridge-private set-current
-: unwarned? ( k -- flag ) ks-slot + lf-env lf-env-slot lf-slot-warnings @ 0= ;
-lf-bridge set-current
-: ks-warned? ( -- flag ) cinfos# ['] unwarned? all? 0= ;
+: ks-warned? ( -- flag ) ks-slot cinfos# unwarned? 0= ;
 
 \ ---- The insert: Lean's own map holds the ConstantInfos checked.
 lf-bridge-private set-current

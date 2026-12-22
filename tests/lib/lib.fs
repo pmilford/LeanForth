@@ -7,6 +7,7 @@ include ../support/tester.fs
 include ../support/checks.fs
 include ../support/heap-watch.fs
 require ../../src/lib/lib.fs
+require ../../src/lib/exit-code.fs
 hex require ../../src/lib/find.fs base @ decimal constant find-base
 
 \ Portability: comparisons and the largest cell.
@@ -1028,6 +1029,12 @@ T{ 7 5 4 ' down-step each-down 7 3 3 ' down-step each-down 7 2 3 ' down-step eac
    -> 74 7 7 }T
 T{ 0 3 0 ' down-step ' each-down rs-checked -> 210 }T
 T{ 7 2 6 ' test-3 ' any-in? rs-checked 0 step-trail ! 7 4 6 ' test-3 any-in? -> 7 true 7 false }T
+\ exit-code.fs: the code each outcome gives, and of a value that is none.
+T{ outcome-ok outcome>code outcome-invalid outcome>code outcome-exhausted outcome>code
+   outcome-unknown outcome>code -> exit-accepted exit-malformed exit-limit exit-undecided }T
+T{ outcome-rejected outcome>code outcome-unsupported outcome>code outcome-full outcome>code
+   -> exit-rejected exit-undecided exit-limit }T
+T{ 99 outcome>code -1 outcome>code -> exit-fault exit-fault }T
 \ find-index (find.fs, loaded under HEX with BASE kept; review F4 of
 \ 2026-11-18): the first k whose test holds, x
 \ dropped; none after it runs; false when none holds or n <= 0; the

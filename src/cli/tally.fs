@@ -30,25 +30,11 @@
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ../lib/lib.fs
+require ../lib/exit-code.fs   \ exit-accepted to exit-fault, outcome>code
 require ../core/axiom-allowlist.fs
 require ../kernel/environment.fs
 
-0 constant exit-accepted     \ every declaration accepted, or the command done
-1 constant exit-rejected     \ something rejected
-2 constant exit-undecided    \ unsupported or unknown
-3 constant exit-limit        \ a resource limit: out of fuel or room
-4 constant exit-malformed    \ malformed input or command line
-5 constant exit-fault        \ an internal fault
 6 constant exit-not-proved   \ accepted, but some NOT PROVED (--strict-axioms)
-\ Indexed by outcome: ok, invalid, exhausted, unknown, rejected,
-\ unsupported, full; the table must end at HERE, otherwise the load stops.
-create cli-codes
-  exit-accepted , exit-malformed , exit-limit , exit-undecided , exit-rejected ,
-  exit-undecided , exit-limit ,
-here cli-codes - outcome-full 1+ cells <>
-[if] .( tally.fs: one code per outcome) cr abort [then]
-: outcome>code ( outcome -- code )
-  dup outcome? if cells cli-codes + @ else drop exit-fault then ;
 \ Severity, by code 0 to 6: 0 < 6 < 2 < 3 < 1 < 4 < 5; the table must
 \ end at HERE, otherwise the load stops. The more severe of two codes.
 create cli-severity  0 , 4 , 2 , 3 , 5 , 6 , 1 ,

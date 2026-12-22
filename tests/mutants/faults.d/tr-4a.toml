@@ -203,8 +203,8 @@ reason = "unsafe and partial declarations sent to the kernel (not supported)"
 [[fault]]
 id = "tr4a-add-level-count-ignored"
 file = "src/bridge/add-decl.fs"
-old = '''  2dup counts? 0= if count-exc exit then drop const-levels levels-exc ;'''
-new = '''  drop const-levels levels-exc ;'''
+old = '''  2dup counts? 0= if count-exc exit then'''
+new = ''' '''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a constant given the wrong number of universe levels"
 
@@ -235,8 +235,8 @@ reason = "a declaration the kernel refused inserted into Lean's map"
 [[fault]]
 id = "tr4a-add-no-check-adds"
 file = "src/bridge/add-decl.fs"
-old = ''': add-decl-without-checking ( kenv decl -- r ) no-check ;'''
-new = ''': add-decl-without-checking ( kenv decl -- r ) drop except-ok ;'''
+old = '''  default-fuel 0 box false guarded as-except ;'''
+new = '''  drop except-ok ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a declaration added without LeanForth's kernel check"
 

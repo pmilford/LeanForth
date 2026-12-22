@@ -41,7 +41,7 @@
 
 base @ decimal
 require ../lib/slab.fs
-require ../lib/bigint.fs   \ minus?: an option
+require ../lib/bytes.fs    \ minus?: an option
 require ../lib/decimal.fs
 require ../lib/json-write.fs
 require ../lib/module.fs
@@ -96,13 +96,20 @@ begin-structure /el
   field: el-found           \ accepted ones the final environment holds, by the slots
   field: el-audited         \ and by that environment's own map
   field: el-unlisted        \ of one slot: its axioms outside the allowlist
+  field: el-elaborating     \ true from Lean's front end to the report's first line
   field: el-listed          \ names printed so far in a list
   /slab +field el-marks     \ per slot: true once reached
   /slab +field el-todo      \ slots reached, their dependencies not yet
 end-structure
 /el context-record: el
 : json? ( -- flag ) el el-json @ ;
-: fail ( c-addr u n -- ) >r ." error: " type cr r> elab-stop ;
+\ Lean's messages end and the report begins, once a run: its lines, an error's too, are
+\ those after the last such line, whatever the file printed before.
+: .begin ( -- )
+  el el-elaborating @ json? 0= and if cr ." ---- LeanForth's report ----" cr then
+  false el el-elaborating ! ;
+: .error ( -- ) .begin ." error: " ;
+: fail ( c-addr u n -- ) >r .error type cr r> elab-stop ;
 
 \ ---- The command line.
 : usage ( -- )
@@ -130,7 +137,7 @@ texts-end constant seed-files
 \ ---- The file, elaborated.
 : file-name ( -- s ) el el-file 2@ msg-new ;
 : io-failed ( r code -- )
-  ." error: " swap 0 ctor-get counted io-error-text string-text type cr elab-stop ;
+  .error swap 0 ctor-get counted io-error-text string-text type cr elab-stop ;
 : io-value ( r code -- x )
   over io-result-is-ok if drop io-result-take-value else io-failed then ;
 : file-text ( -- s )
@@ -162,7 +169,7 @@ texts-end constant seed-files
 : final-kenv ( opt -- kenv | 0 )
   dup scalar? if drop 0 else 0 ctor-get counted to-kernel-env then ;
 : elaborated ( -- )
-  file-text ?module io-mk-world initializers-on drop search-path
+  file-text ?module io-mk-world initializers-on drop search-path  true el el-elaborating !
   front-end exit-fault io-value finalize-task-manager final-kenv el el-env ! ;
 
 \ ---- What a declaration rests on: the library slots its slot reaches, blocks whole.
@@ -214,8 +221,6 @@ texts-end constant seed-files
 2 0 json-writer: jw
 \ A text of the file's in a text line, escaped as in JSON: no name can start a line.
 : .text ( c-addr u -- ) ['] type jw jw-start jw jw-escaped ;
-\ Lean's messages end and the report begins: its lines are those after the last such line.
-: .begin ( -- ) json? 0= if cr ." ---- LeanForth's report ----" cr then ;
 : j-open ( -- ) ['] type jw jw-start jw jw-open-object ;
 : j-close ( -- ) jw jw-close-object jw jw-end ok? 0= if exit-fault cli-code! then cr ;
 : j-text ( c-addr u key-addr key-u -- ) jw jw-key jw jw-string ;
@@ -269,10 +274,11 @@ texts-end constant seed-files
 : noted? ( refusal -- flag )
   dup refusal-lean? swap refusal-name @ example? 0= and el el-env @ 0<> and ;
 : noted-one ( refusal -- )
-  1 el el-noted +!  s" wrong, this attempt is not in the file's result" refused-line ;
-\ Lean's code repeats an add that was refused: said once.
+  1 el el-noted +!  s" wrong as written" refused-line ;
+\ Lean's code repeats an add that was refused: said once (but for the examples, which all
+\ have one name).
 : same-refusal? ( refusal1 refusal2 -- flag ) {: r1 r2 :}
-  r1 refusal-code @ r2 refusal-code @ =
+  r1 refusal-code @ r2 refusal-code @ =  r1 refusal-name @ example? 0= and
   r1 refusal-name @ r2 refusal-name @ name-eq 0<> and
   r1 refusal-text @ string-text r2 refusal-text @ string-text compare 0= and ;
 : repeated? ( k -- flag ) {: k :}
@@ -367,14 +373,14 @@ is node-each
 \ A THROW that is no status: Lean code of the file or of an import that LeanForth cannot
 \ compile, an exception of Lean's that nothing caught, or a fault.
 : interprets ( -- n )
-  ." error: not supported yet by LeanForth: the file runs Lean code that LeanForth cannot"
+  .error ." not supported yet by LeanForth: the file runs Lean code that LeanForth cannot"
   ."  compile; nothing of it is reported" cr
   exit-undecided ;
 : uncaught ( code -- n )
-  ." error: uncaught exception: " caught-text string-text type
+  .error ." uncaught exception: " caught-text string-text type
   ." ; nothing of the file is reported" cr exit-fault ;
 : faulted ( -- n )
-  ." error: internal fault; nothing of the file is reported" cr exit-fault ;
+  .error ." internal fault; nothing of the file is reported" cr exit-fault ;
 : stopped ( code -- n )
   elab-code? if exit then dup uncompiled? if drop interprets exit then
   dup rt-exception = if uncaught else drop faulted then ;

@@ -165,17 +165,83 @@ status 1 false import
 import BadRecursor
 theorem t : False := @Uno.rec
 === inductive
-status 2 inductive
 inductive Colour | red | green
-theorem t : Colour.red = Colour.red := rfl
+theorem t (c : Colour) : c = .red ∨ c = .green := by
+  cases c
+  · exact .inl rfl
+  · exact .inr rfl
+twin c = .green := => c = .red :=
+=== inductive-recursive
+inductive Tm | var (n : Nat) | lam (f : Nat → Tm)
+theorem tm (n k : Nat) (h : Tm.var n = .var k) : n = k := by injection h
+twin (f : Nat → Tm) => (f : Tm → Nat)
+=== inductive-universe
+inductive Big : Type 1 | mk (t : Type)
+twin Type 1 => Type
+=== inductive-indexed
+inductive Vec (α : Type) : Nat → Type
+  | nil : Vec α 0
+  | cons (a : α) (v : Vec α n) : Vec α (n + 1)
+theorem no_nil (α : Type) (v : Vec α 0) : v = .nil := by cases v; rfl
+twin v = .nil := => v ≠ .nil :=
+=== inductive-prop
+inductive Ev : Nat → Prop
+  | zero : Ev 0
+  | step : Ev n → Ev (n + 2)
+theorem ev4 : Ev 4 := .step (.step .zero)
+theorem not_ev1 : ¬ Ev 1 := fun h => nomatch h
+twin Ev 4 := => Ev 3 :=
+=== inductive-nested
+inductive Tree | node : Nat → List Tree → Tree
+def Tree.val : Tree → Nat | .node n _ => n
+theorem val3 (ts : List Tree) : (Tree.node 3 ts).val = 3 := rfl
+twin = 3 := => = 4 :=
+=== inductive-nested-wrong
+inductive Rose (α : Type) | mk : List (Rose α) → Rose α
+twin : List (Rose α) → => : (List (Rose α) → Nat) →
+=== inductive-mutual
+mutual
+inductive A | a : B → A
+inductive B | b
+end
+theorem ab (x : A) : x = .a .b := by cases x with | a y => cases y; rfl
+twin x = .a .b => x ≠ .a .b
+=== inductive-by-recursor
+inductive N | z | s (n : N)
+theorem all_n (P : N → Prop) (hz : P .z) (hs : ∀ n, P n → P (.s n)) (n : N) : P n :=
+  N.rec hz hs n
+twin P n → P (.s n) => P (.s n)
+=== deriving
+inductive Dir | up | down deriving DecidableEq
+theorem ud : Dir.up ≠ Dir.down := by decide
+twin ≠ => =
 === structure
-status 2 inductive
 structure Pt where
   x : Nat
+  y : Nat
+def Pt.swap (p : Pt) : Pt := ⟨p.y, p.x⟩
+theorem swap_swap (p : Pt) : p.swap.swap = p := rfl
+twin swap.swap => swap
+=== structure-parent
+structure Tagged (α : Type) extends Inhabited α where
+  tag : Nat
+theorem def_of (t : Tagged Nat) : t.toInhabited.default = t.default := rfl
+theorem mk_tag : (Tagged.mk (α := Nat) ⟨5⟩ 7).tag = 7 := rfl
+twin .tag = 7 => .tag = 5
+=== class
+class Shape (α : Type) where
+  sides : α → Nat
+instance : Shape Bool := ⟨fun b => cond b 3 4⟩
+theorem three : Shape.sides true = 3 := rfl
+twin = 3 := => = 4 :=
 === notation
-status 2 notation, macro
 notation "foo" => 3
 theorem t : foo = 3 := rfl
+twin foo = 3 => foo = 4
+=== macro
+macro "three" : term => `(3)
+theorem t : three = 3 := rfl
+twin three = 3 => three = 4
 === eval
 status 2 #eval
 #eval 1 + 1
@@ -224,22 +290,25 @@ status 0 sorry
 says T.eq_1: accepted; NOT PROVED: depends on sorryAx;
 theorem T.eq_1 : 1 = 2 := sorry
 === first-wrong
-says t._proof_1: wrong, this attempt is not in the file's result: 
+says t._proof_1: wrong as written: 
 says t: accepted; axioms: none;
 says accepted: 1 declarations; refused: 0; wrong attempts Lean went on without: 1
 theorem t : 1 = 1 := by first | exact absurd rfl (by decide +kernel : ¬ 2 = 2) | rfl
 === error-expected
 status 0 sorry
-says w._proof_1: wrong, this attempt is not in the file's result: 
+says w._proof_1: wrong as written: 
 says w: accepted; NOT PROVED: depends on sorryAx;
 #guard_msgs (drop error) in
 theorem w : 1 = 2 := by decide +kernel
-=== skip-check-dropped
-status 2 no kernel check
-says y: not supported yet by LeanForth: declarations are not added without
+=== skip-check
+says y: accepted; axioms: none;
 set_option debug.skipKernelTC true in
-#guard_msgs (drop error) in
 def y : Nat := 3
+=== skip-check-wrong
+status 1 no kernel check asked for
+says w._proof_1: rejected: 
+set_option debug.skipKernelTC true in
+theorem w : 1 = 2 := by decide +kernel
 === recursion-dropped
 status 2 recursive definition
 says cnt: accepted;
@@ -249,19 +318,17 @@ def cnt : Nat → Nat
   | 0 => 0
   | n+1 => cnt n + 1
 === mutual-dropped
-status 2 inductive
-says A: not supported yet by LeanForth: 
+says A: accepted; axioms: none;
 #guard_msgs (drop error) in
 mutual
 inductive A | a : B → A
 inductive B | b
 end
-=== about-unsupported
-status 2 inductive
-says T: not supported yet by LeanForth: 
+=== inductive-dropped
+says T: wrong as written: 
 #guard_msgs (drop error) in
-inductive T | a
-theorem t (x : T) : x = x := rfl
+inductive T | mk (f : T → Nat)
+theorem t : 1 = 1 := rfl
 === added-as-axiom
 status 2 unsafe
 says bad: not supported yet by LeanForth: 
@@ -269,8 +336,22 @@ says bad: accepted; NOT PROVED: depends on bad;
 #guard_msgs (drop error) in
 unsafe def bad : Nat := 3
 === native-decide
-status 2 native_decide
+status 0 axiom
 theorem t : 10 < 20 := by native_decide
+=== equation-lemmas
+def d (n : Nat) : Nat := n + 0
+def m (n : Nat) : Nat := match n with | 0 => 1 | k + 1 => k
+theorem by_simp : d 5 = 5 := by simp [d]
+theorem by_rw (n : Nat) : d n = n + 0 := by rw [d]
+theorem by_unfold (n : Nat) : d n = n := by unfold d; rfl
+theorem by_split (n : Nat) (h : n = 0) : m n = 1 := by
+  unfold m; split
+  · rfl
+  · contradiction
+twin n + 0 := by rw => n + 1 := by rw
+=== unsafe-use
+theorem t : 1 = 1 := rfl
+twin theorem t : 1 = 1 := rfl => def x : Nat := unsafeCast (3 : Nat)
 === forged-line
 says x\nFermat: accepted: accepted; axioms: none;
 theorem «x

@@ -2836,7 +2836,7 @@ reason = "records a handler refused are counted in the tally"
 
 [[fault]]
 id = "cli-rejected-exits-0"
-file = "src/cli/tally.fs"
+file = "src/lib/exit-code.fs"
 old = '''  exit-accepted , exit-malformed , exit-limit , exit-undecided , exit-rejected ,'''
 new = '''  exit-accepted , exit-malformed , exit-limit , exit-undecided , exit-accepted ,'''
 test = "$GFORTH tests/cli/leanforth.fs"

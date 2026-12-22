@@ -106,6 +106,7 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
 require ./portability.fs
 require ./blocks.fs
 require ./bounds.fs
+require ./bytes.fs   \ minus?
 require ./context.fs
 require ./module.fs
 
@@ -150,10 +151,9 @@ lf-lib-private set-current
   >r pad dup 80 r@ read-line 0= and and r> close-file drop ;
 : cpu-number ( c-addr u -- n c-addr' u' ) 0 0 2swap >number rot drop ;
 : cpu-skip ( c-addr u -- c-addr' u' ) dup 0> 1 and /string ;
-: cpu-dash? ( c-addr u -- flag ) 1 min s" -" compare 0= ;
 : cpu-range ( first c-addr u -- n c-addr' u' ) cpu-skip cpu-number 2swap swap - 1+ -rot ;
 : cpu-item ( c-addr u -- n c-addr' u' )
-  cpu-number 2dup cpu-dash? if cpu-range else rot drop 1 -rot then cpu-skip ;
+  cpu-number 2dup minus? if cpu-range else rot drop 1 -rot then cpu-skip ;
 : cpu-count ( c-addr u -- n ) 0 -rot begin dup 0> while cpu-item 2>r + 2r> repeat 2drop ;
 lf-lib set-current
 \ Test builds only: a program that defines task-cores-test ( -- n ) before

@@ -79,15 +79,21 @@ name-ok on  strict? on
 : wrong ( -- ) s" w" A A thm add failed ;
 T{ ' wrong s" w: rejected: " says -> 1 true }T
 : wrong-hidden ( -- ) ax-A add s" w" A A thm add 0 ends ;
-T{ ' wrong-hidden s" w: wrong, this attempt is not in the file's result: " says -> 6 true }T
+T{ ' wrong-hidden s" w: wrong as written: " says -> 6 true }T
 : wrong-only ( -- ) s" w" prop prop thm add 0 ends ;
 T{ ' wrong-only s" accepted: 0 declarations; refused: 0; wrong attempts Lean went on without: 1" says
    -> 0 true }T
 : dropped ( -- ) s" u" prop prop 0 def add 0 ends ;            \ LeanForth's own: unsafe
 T{ ' dropped s" u: not supported yet by LeanForth: " says -> 2 true }T
-: unasked ( -- ) env @ dup inc s" y" prop prop 1 def add-decl-without-checking drop 0 ends ;
-T{ ' unasked s" y: not supported yet by LeanForth: declarations are not added without" says
-   -> 2 true }T
+\ An add for which Lean's code asks for no check (debug.skipKernelTC) is checked like any
+\ other; what is refused then keeps its code, in a file without an error of Lean's too.
+: unasked-add ( decl -- )
+  env @ dup inc swap add-decl-without-checking
+  dup obj-tag 1 = if 0 ctor-get env ! else drop then ;
+: unasked ( -- ) s" y" type0 prop 1 def unasked-add 0 ends ;
+T{ ' unasked s" y: accepted; axioms: none" says -> 0 true }T
+: unasked-wrong ( -- ) s" y" prop prop 1 def unasked-add 0 ends ;
+T{ ' unasked-wrong s" y: rejected: " says -> 1 true }T
 : by-import ( -- )
   s" bad" prop s" B" cst thm decl-val 2 cinfo-new
   s" B" prop 0 ax decl-val 0 cinfo-new 0 box list-cons list-cons env !
@@ -103,6 +109,15 @@ T{ ' wrong-example s" example: rejected: " says -> 1 true }T
 \ Lean's code repeats an add: said once.
 : again ( -- ) 2 0 do s" u" prop prop 0 def add loop s" v" prop prop 0 def add 0 ends ;
 T{ ' again s" accepted: 0 declarations; refused: 2" says -> 2 true }T
+\ Refused again for another reason, or two examples refused for one: each said.
+: again-else ( -- )
+  s" u" prop prop 0 def add s" u" prop A 1 def add 0 ends ;
+T{ ' again-else s" accepted: 0 declarations; refused: 1; wrong attempts Lean went on without: 1" says
+   -> 2 true }T
+: again-unlike ( -- ) s" u" prop prop 0 def add s" u" prop prop 2 def add 0 ends ;
+T{ ' again-unlike s" accepted: 0 declarations; refused: 2" says -> 2 true }T
+: examples-wrong ( -- ) 2 0 do s" _example" prop prop thm add loop 0 ends ;
+T{ ' examples-wrong s" accepted: 0 declarations; refused: 2" says -> 1 true }T
 : errors-only ( -- ) failed ;
 T{ ' errors-only s" not accepted: Lean reported errors" says -> 1 true }T
 : unsupported ( -- ) s" u" prop prop 0 def add failed ;
@@ -217,7 +232,8 @@ T{ ' good s\" \"accepted\":3,\"acceptedAuxiliary\":0,\"notProved\":0,\"refused\"
    -> 0 true }T
 T{ ' errors-only s\" \"version\":\"0.1\",\"leanErrors\":true,\"accepted\":0,\"acceptedAuxiliary\":0,\"notProved\":0,\"refused\":0,\"wrongAttempts\":0,\"status\":1}" by-json -> 1 true }T
 
-\ ---- Files that end otherwise.
+\ ---- Files that end otherwise: the report's first line stands before the error too, so that
+\ one the file printed itself is never the last.
 : ends-itself ( -- ) 0 io-exit ;
 T{ ' ends-itself s" the file ended the process itself" says -> 2 true }T
 : interprets ( -- ) rt-no-interpreter throw ;
@@ -226,6 +242,8 @@ T{ ' interprets s" not supported yet by LeanForth: the file runs Lean code" says
 T{ ' refuses-ir status-of -> 2 }T
 : raises ( -- ) s" the interpreter stopped" msg-new raise ;
 T{ ' raises s" uncaught exception: the interpreter stopped; nothing" says -> 5 true }T
+T{ ' raises s\" \n---- LeanForth's report ----\nerror: uncaught exception" says -> 5 true }T
+T{ ' ends-itself s\" \n---- LeanForth's report ----\nerror: the file ended" says -> 2 true }T
 : faults ( -- ) -9 throw ;
 T{ ' faults s" internal fault" says -> 5 true }T
 T{ 1 header ! ' good s" `module` header" says -> 2 true }T

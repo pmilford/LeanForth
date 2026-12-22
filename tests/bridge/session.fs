@@ -167,4 +167,34 @@ s" mk" Quot. s" u" one prop 0 bv all 1 quot with quot-lift with quot-ind with co
 T{ forged ax-A added? kss-base# -> true 1 }T
 T{ forged s" f" prop 0 bv all s" mk" Quot. zero cst1 thm added? s" it uses the imported 'Quot.mk'"
    refused-for -> false exit-rejected false true }T
+ks-close
+
+\ ---- A block the kernel accepts with a warning is not the one the Environment has (its flag
+\ isRec is wrong here): refused by its name, in the base and as a library step alike.
+: rec-flagged ( cinfo -- cinfo ) dup 0 ctor-get 6 cells 1 ctor-set-uint8 ;
+none eq-ind rec-flagged with eq-refl with eq-rec with
+quot-type with quot-mk with quot-lift with quot-ind with constant flagged-base
+T{ flagged-base ax-A added? kss-base# -> true 1 }T
+T{ flagged-base s" e" prop s" Eq" nm zero cst1 thm added? s" it uses the imported 'Eq'" refused-for
+   -> false exit-rejected false true }T
+ks-close
+none quotient unit-ind rec-flagged with unit-mk with unit-rec with constant flagged
+T{ flagged thm-unit added? s" it uses the imported 'U" refused-for
+   -> false exit-rejected false true }T
+T{ flagged thm-unit added? -> false }T
+ks-close
+\ A base whose check ran out of fuel or room is not a wrong one: the limit is the answer.
+T{ outcome-ok wrong-base? outcome-exhausted wrong-base? outcome-full wrong-base?
+   -> false false false }T
+T{ outcome-rejected wrong-base? outcome-invalid wrong-base? -> true true }T
+
+\ ---- The small base's own name is a number, which no file writes: a text is free. Taken, it
+\ is LeanForth's refusal, not one of Lean's.
+T{ none s" _leanforth_base" type0 prop 1 def added? -> true }T
+: numbered-def ( n -- decl ) {: n :}
+  n none type0 cval prop 1 regular n dup inc 0 box list-cons 1 defn-val 1 decl ;
+T{ none 0 box 0 box name-mk-num numbered-def added? s" LeanForth's kernel refused it" refused-for
+   -> false exit-rejected false true }T
+T{ none 0 box 1 box name-mk-num numbered-def added? -> true }T
+ks-close
 ." session: done" cr bye

@@ -4,8 +4,8 @@
 Forth words, [RUN.md](RUN.md)) and gives every declaration to LeanForth's kernel. Before a declaration
 is checked, every imported constant it rests on is checked too, in the same run. Lean's code finds the
 proof and is not trusted; LeanForth's kernel decides. **Not supported yet**: a
-recursive `def`, `#eval`, `inductive` and `structure`, `mutual`, notation and macros the file defines and
-uses, and a file with a `module` header; such a file ends with status 2. A file works only when all its
+recursive `def` (alone or in a `mutual` block), `#eval`, `unsafe` and `partial` declarations, and a file
+with a `module` header; such a file ends with status 2. A file works only when all its
 declarations are accepted (status 0) and none is marked NOT PROVED (which keeps status 0, as in Lean, unless
 `--strict-axioms` is given); with one refused, the file as a whole is not checked, whatever the
 lines for the others say.
@@ -39,7 +39,7 @@ imported constants: 1434 reached and checked in this run; the other 64538 were n
 A wrong statement (`3 * n`) is not accepted: Lean's messages are printed and the status is 1.
 
 Lean's own messages come first and may hold any text the file asks for. The report is what follows the last
-line `---- LeanForth's report ----`; a control character in a name is printed escaped there (`\n`), so no name can
+line `---- LeanForth's report ----`, also when the run stops with an `error:` line; a control character in a name is printed escaped there (`\n`), so no name can
 start a line of its own. A tool should read `--json`, which has no such line.
 
 ## Usage
@@ -59,9 +59,10 @@ start a line of its own. A tool should read `--json`, which has no such line.
 |---|---|
 | `theorem`, `def`, `abbrev`, `opaque`, `example`, `instance` | checked: accepted, or `rejected` with the rule broken |
 | `axiom`, and anything that uses one or `sorry` | `accepted; NOT PROVED: depends on ...`; status 0 as Lean and `check`, 6 with `--strict-axioms` |
+| `inductive`, `structure`, `class`, a `mutual` block of inductive types, `deriving DecidableEq` | checked: the types, constructors and recursors together, then each definition and theorem Lean makes about them, one line each |
+| `notation`, `macro`, `elab` | run as Lean code, compiled when it is first used; what they produce is checked |
+| `native_decide` | `accepted; NOT PROVED`: it rests on an axiom Lean adds (`t._native.native_decide.ax_1`) |
 | a recursive `def`, `#eval` | not supported yet: Lean adds an `unsafe` helper, which LeanForth refuses; status 2 |
-| `inductive`, `structure`, `mutual` | not supported yet, status 2 |
-| `notation`, `macro`, `elab`, `native_decide` | not supported yet when used: they need Lean code run that the seeds do not hold; status 2 |
 | a file with a `module` header | not supported yet, status 2 |
 
 A declaration is `accepted` only when LeanForth's kernel accepted it in this run, over constants it
@@ -80,12 +81,19 @@ Constants that Lean code put into the environment without the kernel are listed 
 3. with `--strict-axioms` only: none of them rests on an axiom other than `propext`, `Classical.choice` and
    `Quot.sound`, nor on `sorry` (without the option each such line says NOT PROVED, the summary counts them, and the
    status stays Lean's 0, as for `check`);
-4. nothing was refused for a reason of LeanForth's own: not supported yet, no kernel check asked for
-   (`debug.skipKernelTC`), a limit reached, a false import. After such a refusal the run may no longer be Lean's.
+4. nothing was refused for a reason of LeanForth's own: not supported yet, a limit reached, a false import, or a
+   wrong declaration for which Lean asked no check. After such a refusal the run may no longer be Lean's.
+
+LeanForth elaborates in one task, as `lean -DElab.async=false` does. Lean's default gives some helpers another name
+(the axiom of `native_decide` above ends in `ax_1_1` there); nothing else was seen to differ.
+
+LeanForth ignores the option `debug.skipKernelTC` and always checks. Lean sets it itself for the lemmas that
+`simp [d]`, `rw [d]` and `split` make about a definition; a file that sets it has a wrong theorem refused here,
+with status 1, where Lean accepts it.
 
 A declaration that is wrong, so that Lean's kernel refuses it too, does not change the status when Lean's code goes
 on without it and reports no error: `first | decide +kernel | rfl` tries one proof after another. The report names
-such an attempt (`t._proof_1: wrong, this attempt is not in the file's result: ...`) and counts it apart. An
+such an attempt (`t._proof_1: wrong as written: ...`) and counts it apart. An
 `example` refused is never only noted.
 
 **Status 0 speaks of what is in the final environment.** A declaration that does not elaborate, whose error the file
@@ -104,7 +112,7 @@ The most severe wins, as for [`check`](COMMAND_LINE.md#exit-status), and each ha
 
 ## Limits and measurements
 
-Loading the seeds takes about 30 to 35 s and 2.1 GB each run; a small file then takes 3 to 5 s, the
-first `omega` about 13 s in all. Pinned Lean takes 0.35 s for the file above. `make test-elab SEED=DIR`
+A small file takes about 10 s and 1 GB in all, one with several inductive types about 14 s (2026-12-21,
+gforth-fast). Pinned Lean takes 0.35 s for the file above. `make test-elab SEED=DIR`
 compares files, wrong twins and false imports with pinned Lean (`tests/elab/corpus.txt`). Files that
 import Mathlib were not tried.

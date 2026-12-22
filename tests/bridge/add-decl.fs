@@ -309,9 +309,24 @@ T{ env1 ref d-t 0 1 box option-some add-with exc# env1 ref d-t 0 0 box option-so
 T{ env1 ref 0 0 d-t 0 box elab-add-decl took dup list-length swap hd 0 ctor-get d-t decl-val =
    -> 2 true }T
 T{ env2 ref 0 0 d-t 0 box elab-add-decl exc# -> 1 }T
-\ Never without the kernel's check; Kernel.isDefEq, whnf and check: not available.
-T{ env1 ref d-t add-decl-without-checking s" without LeanForth's kernel check" says? -> true }T
-T{ env1 ref d-t elab-add-decl-without-checking exc# -> 12 }T
+: last-refusal ( -- a-addr ) refusals 1- refusal@ ;
+\ A safe declaration that uses an unsafe or a partial one: Lean's rule, before the constant
+\ itself is looked at.
+: over-code ( safety -- env )
+  >r env1 ref s" c" prop A r> def decl-val 1 cinfo-new swap list-cons ;
+: uses-c ( -- decl ) s" w" type0 s" c" cst 1 def ;
+T{ 0 over-code uses-c add s" it uses unsafe declaration 'c'" says? last-refusal refusal-lean?
+   -> true true }T
+T{ 2 over-code uses-c add s" safe declaration must not contain partial declaration 'c'" says?
+   last-refusal refusal-lean? -> true true }T
+\ Without a check asked for, checked all the same, and a refusal is not Lean's; Kernel.isDefEq, whnf and check: not available.
+T{ env1 ref d-t add-decl-without-checking took list-length
+   env1 ref d-t elab-add-decl-without-checking took list-length -> 2 2 }T
+: d-wrong ( -- decl ) s" w" A A thm ;
+T{ env1 ref d-wrong add-decl-without-checking obj-tag env1 ref d-wrong elab-add-decl-without-checking
+   obj-tag -> 0 0 }T
+T{ last-refusal dup refusal-code @ swap refusal-lean? -> exit-rejected false }T
+T{ env1 ref d-wrong add obj-tag last-refusal refusal-lean? -> 0 true }T
 T{ env1 ref 0 box A A kernel-is-def-eq s" Lean.Kernel.isDefEq is not available" says? -> true }T
 T{ env1 ref 0 box A kernel-whnf exc# env1 ref 0 box A kernel-check exc# -> 12 12 }T
 
@@ -344,13 +359,13 @@ T{ lf-diag-function-expected s" function expected" heading?
 T{ lf-diag-argument-apart s" application type mismatch" heading?
    lf-diag-value-apart s" declaration type mismatch" heading?
    lf-diag-let-value-apart s" declaration type mismatch" heading? -> true true true }T
-T{ lf-diag-already-declared s" already declared" heading?
-   lf-diag-level-count s" incorrect number of universe levels" heading?
-   lf-diag-not-defeq s" type mismatch" heading? -> true true true }T
+T{ lf-diag-level-count s" incorrect number of universe levels" heading?
+   lf-diag-not-defeq s" type mismatch" heading? -> true true }T
 T{ lf-diag-undeclared-param s" invalid reference to undefined universe level parameter" heading?
    lf-diag-duplicate-param s" duplicate universe level parameter" heading? -> true true }T
 \ A code that is no rule here: LeanForth's own refusal, in the catalogue's words.
-T{ lf-diag-quot-eq ruled? lf-diag-not-defeq ruled? -> false true }T
+T{ lf-diag-quot-eq ruled? lf-diag-already-declared ruled? lf-diag-not-defeq ruled?
+   -> false false true }T
 s" u" nm kd kd-name !
 : site ( -- c-addr ) c" test" ;
 T{ 0 0 site lf-diag-unknown-constant lf-diag-note refused-exc obj-tag -> 12 }T

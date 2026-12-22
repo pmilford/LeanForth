@@ -80,8 +80,8 @@ class Server:
         self.process.wait()
 
 
-def lean_run(lean, path):
-    run = subprocess.run([lean, path], capture_output=True, text=True, timeout=120)
+def lean_run(lean, path, *options):
+    run = subprocess.run([lean, *options, path], capture_output=True, text=True, timeout=120)
     return run.returncode, run.stdout + run.stderr
 
 
@@ -93,7 +93,8 @@ def axiom_failures(lean, path, text, report):
     listed = [(n, set() if a == "none" else set(a.split(", ")))
               for n, a in ACCEPTED.findall(report) if n != "example" and "private" not in text]
     path.write_text(text + "".join(f"#print axioms {n}\n" for n, _ in listed))
-    _, output = lean_run(lean, path)
+    # One task, as LeanForth elaborates: else Lean names a helper's axiom t...ax_1_1, not ax_1.
+    _, output = lean_run(lean, path, "-DElab.async=false")
     lean_axioms = {}
     for name, body in re.findall(r"'(\S+)' depends on axioms: \[([^\]]*)\]", output):
         lean_axioms[name] = {a.strip() for a in body.split(",")}

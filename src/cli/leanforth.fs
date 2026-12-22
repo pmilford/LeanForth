@@ -1982,8 +1982,7 @@ name-table: cli-option-table
 : cli-positional ( c-addr u -- )
   cli-files @ dup 2 < if cli-file! 1 cli-files +! exit then
   drop c" one file name too many" cli-wrong ;
-: cli-option? ( c-addr u -- flag ) 1 min s" -" compare 0= ;
-: cli-argument ( c-addr u -- ) 2dup cli-option? if cli-option else cli-positional then ;
+: cli-argument ( c-addr u -- ) 2dup minus? if cli-option else cli-positional then ;
 : cli-arguments ( set -- )
   cli-state arg-set ! begin cli-arg while cli-argument repeat cli-engines ;
 
