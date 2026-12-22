@@ -20,7 +20,7 @@ reason = "trust: only the changed constant itself is told, not what rests on it"
 [[fault]]
 id = "join-changed-same-name"
 file = "src/bridge/settled.fs"
-old = '''swap ks-owner ?dup if swap own-same? else drop false then'''
+old = '''swap ks-owner swap own-same?'''
 new = '''2drop true'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "trust: any constant of the name counts as the same"
@@ -268,10 +268,8 @@ reason = "re-check N2: a wait inside a wait counts from 0, and a chain whose tas
 [[fault]]
 id = "join-woken-one-level"
 file = "src/rt/tasks.fs"
-old = '''0 #task-levels 1- do
-  i queue-at ['] woken?'''
-new = '''0 0 do
-  i queue-at ['] woken?'''
+old = '''#task-levels and 0 ?do'''
+new = '''1 and 0 ?do'''
 test = "$GFORTH tests/rt/tasks.fs"
 reason = "a woken task above level 0 is not found"
 
@@ -306,3 +304,19 @@ old = '''mp-find if same-theorem? 0= else drop true then'''
 new = '''mp-find if 2drop true else drop true then'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "a theorem that the file and a hidden import both have is called another constant"
+
+[[fault]]
+id = "join-hidden-unknown-taken"
+file = "src/bridge/settled.fs"
+old = '''same-theorem? 0= else drop true then'''
+new = '''same-theorem? 0= else drop false then'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "trust: a hidden constant that no module has counts as the finished file's"
+
+[[fault]]
+id = "join-demand-finished"
+file = "src/rt/tasks.fs"
+old = '''while nip dup finished? if drop 0 exit then repeat'''
+new = '''while nip repeat'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "review C1: a sync task that looks at a task woken after it follows it to a finished task, whose imp is 0"

@@ -74,9 +74,8 @@ lf-bridge-private set-current
 : own-same? ( cinfo final -- flag )
   2dup = if 2drop true exit then ['] expr-eqv same? ;
 : library-same? ( final -- flag ) dup cl-written? swap ks-inserted? 0= and ;
-: same-in? ( d final -- flag )
-  over ks-library? if nip library-same? exit then
-  swap ks-owner ?dup if swap own-same? else drop false then ;
+: same-in? ( d final -- flag )   \ d is a library's or has an owner (accepted-slot?)
+  over ks-library? if nip library-same? else swap ks-owner swap own-same? then ;
 \ The cell of slot d's step, and the slot found there; the first one found stays.
 : step-cell ( d slab -- a-addr ) swap lf-env-first-of swap slab-at ;
 : found-under ( d slab -- d2 | -1 ) step-cell @ 1- ;

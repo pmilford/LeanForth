@@ -109,7 +109,7 @@ end-structure
 \ The task queued first at the highest level, taken out; 0 when none is queued.
 : dequeue ( -- t | 0 ) 0 #task-levels 1- do
   i queue-at dup fifo-count if fifo-pop dup unlisted unloop exit then drop -1 +loop 0 ;
-: unqueue ( t -- ) dup dup queue-of fifo-remove if unlisted else drop then ;
+: unqueue ( t -- ) dup dup queue-of fifo-remove drop unlisted ;   \ t is queued
 
 \ ---- Tasks and their imp (lean's alloc_task, alloc_task_imp, free_task)
 : blank-imp ( -- imp ) tag-task 0 /imp alloc-small dup cell+ /imp cell - erase ;
@@ -191,12 +191,15 @@ defer run-task ( t -- )
 \ ---- Waiting
 \ The task to run first for work toward t, not finished: t when queued, else the one it
 \ waits for, followed; 0 when the chain ends at a task only other work can finish (one
-\ running, or a promise's). A task waited for is never finished (it is woken first).
+\ running, or a promise's) or at a finished one, whose waiters are being woken (a sync one
+\ runs while those after it in the list still name the finished task).
 : demand ( t -- t' | 0 ) begin dup imp dup imp-closure @ 0= if 2drop 0 exit then
-  imp-dep @ ?dup while nip repeat ;
-\ The first woken task at the highest level that has one, taken out; 0 for none.
-: dequeue-woken ( -- t | 0 ) woken-queued @ 0= if 0 exit then  0 #task-levels 1- do
-  i queue-at ['] woken? fifo-first ?dup if dup unqueue unloop exit then -1 +loop 0 ;
+  imp-dep @ ?dup while nip dup finished? if drop 0 exit then repeat ;
+\ The first woken task at the highest level that has one, taken out; 0 for none, without a
+\ look at the queues when none is queued.
+: dequeue-woken ( -- t | 0 ) woken-queued @ 0<> #task-levels and 0 ?do
+  #task-levels 1- i - queue-at ['] woken? fifo-first ?dup if dup unqueue unloop exit then
+  loop 0 ;
 \ A wait inside a task takes a woken one first: a spawned one run there, above the
 \ suspended waiter, may come to wait for that waiter, a deadlock on the one thread
 \ (three theorems by `decide +kernel` in one file, 2026-12-22). A woken one of a lower
