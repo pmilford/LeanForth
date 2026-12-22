@@ -3,7 +3,7 @@
 \ its module files (bridge/module-export.fs), rebuilt from its types and constructors
 \ alone and compared with the InductiveVals, ConstructorVals and RecursorVals of the
 \ files: every field, terms by Lean's Expr.equal (binder names and kinds too).
-\   LF_LEAN_LIB=<toolchain>/lib/lean gforth -r 16M tests/bridge/recursors-bulk.fs
+\   LF_LEAN_LIB=<toolchain>/lib/lean gforth -r 64M -d 32M -l 32M tests/bridge/recursors-bulk.fs
 \ reads Init (LF_BULK_MODULE names another module). The answer the kernel would give to
 \ ib-build's one question is read from the file's own recursor, and counted.
 include support.fs
@@ -86,3 +86,4 @@ utime each-block utime 2swap d- drop
 .( blocks ) blocks ? .( equal ) equal ? .( gaps ) gaps ? .( nested ) nested ?
 .( recursors ) recs ? .( rules ) rules ? .( asked ) asks ? .( microseconds ) . cr
 blocks @ equal @ <> blocks @ 0= or 1 and (bye)
+bye

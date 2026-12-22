@@ -59,6 +59,7 @@ T{ s" x" prop prop 0 bind w-of rec-facts -> false false 1 1 }T
 \ Beta, let and mdata: the field f : (fun x => x) W, let y := W; y, <W>; (fun x => Prop) W.
 : let-of ( value body -- e ) {: v b :} s" y" nm type0 v b 0 expr-mk-let ;
 T{ type0 0 bv lam W app w-of rec-facts -> true false 2 1 }T
+T{ type0 type0 all 0 bv W app lam  type0 0 bv lam app w-of rec-facts -> true false 2 1 }T
 T{ W 0 bv let-of w-of rec-facts -> true false 2 1 }T
 T{ none W expr-mk-mdata w-of rec-facts -> true false 2 1 }T
 T{ type0 prop lam W app w-of rec-facts -> true false 1 1 }T
@@ -92,7 +93,8 @@ T{ env-e 0 val val-params hd s" u" nm name-eq
 \ normalizes_to_zero, for K: a result universe imax u 0 or max 0 0; max 0 1 is not zero.
 : k-at ( level -- flag ) sort s" P" s" P" cst one-ctor
   e0 swap add dup obj-tag if 0 ctor-get 0 val recv-k? else drop -99 then ;
-T{ zero zero level-mk-max k-at  zero zero succ level-mk-max k-at -> true false }T
+T{ zero zero level-mk-max k-at  zero zero succ level-mk-max k-at
+   zero succ zero level-mk-max k-at -> true false false }T
 T{ zero succ zero level-mk-imax k-at -> true }T
 
 \ ---- Nested occurrences: lst A := nil | cons; T | mk (lst T), two recursors.
@@ -111,6 +113,13 @@ T{ env-w 0 val dup recv-all list-length swap recv-rules list-length -> 1 2 }T
 T{ env-l ref type0 s" W" s" f" W lst s" g" W lst W 0 bind 0 bind one-ctor add took 0 val
    recv-motives# unbox -> 2 }T
 T{ env-l ref s" p" prop W lst 0 bind w-of add took 0 val recv-motives# unbox -> 2 }T
+
+\ An application of an earlier type that does not mention the block is no nested one; one
+\ whose parameters hold a bound variable stops the build, and the kernel refuses it.
+T{ env-l ref enum add took E lst w-of add took 0 val recv-motives# unbox -> 1 }T
+T{ env-l ref s" i" type0 type0 W lam 0 bv app lst 0 bind w-of add
+   s" LeanForth: nested inductive datatypes parameters cannot contain local variables" says?
+   -> true }T
 
 \ ---- Refused by the kernel, in Lean's words, and nothing inserted (the environment
 \ given back is what a refusal leaves: the caller's own).
@@ -138,7 +147,7 @@ T{ env-p ref prop prop all first-of s" R" none types1 none 0 rot 0 block-of add
    s" the target of 'R' shows only after" says? -> true }T
 \ Too many reductions: a field that beta reduces for ever is a gap, never a loop.
 : omega ( -- e ) type0 0 bv 0 bv app lam dup dup inc app ;
-T{ e0 omega w-of add obj-tag -> 0 }T
+T{ e0 omega W app w-of add obj-tag -> 0 }T
 
 \ ---- Each sentence of a block's refusal (add-decl.fs), the kernel's code its key.
 : refused? ( decl c-addr u -- flag ) 2>r e0 swap add 2r> says? ;
@@ -187,6 +196,9 @@ T{ env-e ref none 0 type0 s" W" s" E" nm s" a" nm. W ctor list1 types1 0 block-o
 \ ---- A recursor spoiled after the build: the kernel's comparison (B3) refuses the run,
 \ and Lean's environment gets nothing. begun prepares the add up to the builder's end.
 lf-bridge-private >order
+: look-double ( name -- cinfo | 0 ) env-l swap scan-env ;
+: types-only ( name -- cinfo | 0 )
+  look-double dup if dup cinfo-kind info-induct <> if drop 0 then then ;
 : no-ask ( types ctors -- flag ) 2drop true ;
 : begun ( decl -- )
   e0 over default-fuel started  mk-empty-array kd kd-visible !
@@ -207,7 +219,15 @@ lf-bridge-private >order
 : cidx-other ( -- ) 7 box ib-ctors 0 array-uget-borrowed 2 put-field ;
 : rec-flag ( -- ) ib-types 0 array-uget-borrowed 6 cells 1 ctor-set-uint8 ;
 : added? ( r flag -- flag ) nip ;
+\ ib-build alone: a nested type whose constructors look does not find is a gap at that type,
+\ as is a parameter count past a cell.
+T{ W lst w-of dup ' look-double ' no-ask ib-build swap ' types-only ' no-ask ib-build
+   ib-at s" L" nm name-eq -> true false 1 }T
+T{ none 1 35 lshift cell-to-nat dup nat-mul type0 s" W" none types1 0 >r kind-induct 3 1 ctor-n
+   r> swap 3 cells u8-field! ' look-double ' no-ask ib-build -> false }T
 T{ enum ' nothing spoiled added? -> true }T
+\ A name the kernel calls declared that no two members share has no name to give.
+T{ enum begun true block-run ok? lf-diag-already-declared block-exc release -> true 0 }T
 T{ enum ' a-minor-more spoiled added? -> false }T
 T{ enum ' k-set spoiled added? -> false }T
 T{ enum ' rules-swapped spoiled added? -> false }T

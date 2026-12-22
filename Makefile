@@ -818,7 +818,7 @@ test: test-run-fixtures-unit
 test: test-il test-il-run-e2e
 test-differential: test-il-init test-il-lean test-il-frontend test-il-import test-il-seed-fresh
 
-# Translation route slice 4a (docs/development/BRIDGE.md, "Adding declarations"): 122
+# Translation route slice 4a (docs/development/BRIDGE.md, "Adding declarations"): 204
 # hand-built declarations through lean_elab_add_decl, pinned Lean's verdicts and exceptions
 # (tests/kernel-calls/lean.expected, made by scripts/kernel_calls.py --make) against bin/leanforth
 # run on the seeds of Init, Std and Lean (SEED=DIR), the known differences listed with their
@@ -1179,6 +1179,17 @@ test-bridge:
 	$(RUN) $(GFORTH) tests/bridge/deep.fs
 	$(RUN) $(GFORTH) -d 16M tests/bridge/deep.fs
 	$(RUN) $(GFORTH) tests/bridge/add-decl.fs
+	$(RUN) $(GFORTH) tests/bridge/lctx.fs
+	$(RUN) $(GFORTH) tests/bridge/inductive.fs
+
+# The recursors of src/bridge/inductive.fs against pinned Lean's module files: every safe
+# inductive block of MODULE and its imports rebuilt and compared (docs/development/BRIDGE.md,
+# "Building recursors"). Init.Prelude takes seconds; MODULE=Init about 3 minutes.
+test-recursors-bulk:
+	LF_LEAN_LIB="$$($(LEAN_BINARY) --print-prefix)/lib/lean" LF_BULK_MODULE=$(or $(MODULE),Init.Prelude) \
+	  $(RUN) $(GFORTH) -r 64M -d 32M -l 32M tests/bridge/recursors-bulk.fs
+.PHONY: test-recursors-bulk
+test: test-recursors-bulk
 
 test-bridge-e2e:
 	GFORTH=$(GFORTH) $(RUN) python3 tests/bridge/run-bridge.py

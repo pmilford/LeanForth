@@ -82,6 +82,24 @@ want "d3 (x : d2) : d1\n\"ok\""
 case frontend	28
 seeds init std lean tests/il/fixtures/frontend.seed
 want "<input>:4:15: error: Application type mismatch: The argument\n  Prop\nhas type\n  Type\nof sort `Type 1` but is expected to have type\n  Prop\nof sort `Type` in the application\n  F Prop\n\"failed\""
+case frontend	29
+seeds init std lean tests/il/fixtures/frontend.seed
+want "N.s : N → N\n\"ok\""
+case frontend	30
+seeds init std lean tests/il/fixtures/frontend.seed
+want "<input>:2:0: error(lean.unknownIdentifier): Unknown constant `lcErased`\nPt.x (self : Pt) : Prop\n\"failed\""
+case frontend	42
+seeds init std lean tests/il/fixtures/frontend.seed
+want "<input>:3:0: error(lean.unknownIdentifier): Unknown constant `lcAny`\n<input>:6:0: error: `Ls` was not compiled; `compileDecls` must run on inductive types first\n@Tr.rec : {motive_1 : Tr → Sort u_1} →\n  {motive_2 : Ls Tr → Sort u_1} →\n    ((ts : Ls Tr) → motive_2 ts → motive_1 (Tr.mk ts)) →\n      motive_2 Ls.nil →\n        ((a : Tr) → (l : Ls Tr) → motive_1 a → motive_2 l → motive_2 (Ls.cons a l)) → (t : Tr) → motive_1 t\n\"failed\""
+case frontend	43
+seeds init std lean tests/il/fixtures/frontend.seed
+want "@sy : ∀ {α : Sort u_1} {a b : α}, Eqq a b → Eqq b a\n\"ok\""
+case frontend	44
+seeds init std lean tests/il/fixtures/frontend.seed
+want "@Ev.rec : {motive_1 : Ev → Sort u_1} →\n  {motive_2 : Od → Sort u_1} →\n    motive_1 Ev.z →\n      ((o : Od) → motive_2 o → motive_1 (Ev.s o)) → ((e : Ev) → motive_1 e → motive_2 (Od.s e)) → (t : Ev) → motive_1 t\n\"ok\""
+case frontend	45
+seeds init std lean tests/il/fixtures/frontend.seed
+want "<input>:2:0: error: (kernel) arg #1 of 'Bad.mk' has a non positive occurrence of the datatypes being declared\n<input>:4:7: error(lean.unknownIdentifier): Unknown identifier `Bad`\n\"failed\""
 case frontendImports	2
 seeds init std lean tests/il/fixtures/frontend.seed
 want "Nat : Type\n\"ok\""

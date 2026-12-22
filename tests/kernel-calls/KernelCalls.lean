@@ -362,6 +362,7 @@ def cases3 : Array (String × List Step × Declaration) := #[
   ("ind-field-let", [], simple "W" type0 [("f", .letE (nm "S") type0 W (.bvar 0) false)]),
   ("ind-field-mdata", [], simple "W" type0 [("f", .mdata {} (.mdata {} W))]),
   ("ind-field-vanishes", [.add dNat], simple "W" type0 [("f", app (lamT type0 N) W)]),
+  ("ind-field-beta-twice", [], simple "W" type0 [("f", app (lamT (pi type0 type0) (app (.bvar 0) W)) (lamT type0 (.bvar 0)))]),
   ("ind-field-definition", [.add dNat, .add (df (nm "Dn") [] (pi type0 type0) (L "α" type0 fun α => α))],
     simple "W" type0 [("f", app (c "Dn") (app (c "Dn") W))]),
   ("ind-empty", [], ind [] 0 [("False", prop, [])]),

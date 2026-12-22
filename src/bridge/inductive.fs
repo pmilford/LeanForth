@@ -152,9 +152,10 @@ lf-bridge-private set-current
     k-mdata of mdata-expr endof  nip 0 swap endcase ;
 : spent ( -- ) 1 ib ib-steps +!  ib ib-steps @ ib-step-most > if gap then ;
 : pi? ( e -- flag ) expr-kind k-pi = ;
-: reduced ( e -- e' )
-  begin spent counted head-beta lx-keep dup get-app-fn head-step ?dup while
-  re-head repeat ;
+: redex? ( e -- flag ) dup app? swap get-app-fn expr-kind k-lam = and ;
+\ Lean's headBeta is one pass, which may leave another redex.
+: beta ( e -- e' ) begin spent counted head-beta lx-keep dup redex? while repeat ;
+: reduced ( e -- e' ) begin beta dup get-app-fn head-step ?dup while re-head repeat ;
 : open-all ( e -- e' ) begin reduced dup pi? while open-pi repeat ;
 \ e's Pi, e's own or shown by reduction.
 : pi-of ( e -- pi ) reduced dup pi? 0= if gap then ;
