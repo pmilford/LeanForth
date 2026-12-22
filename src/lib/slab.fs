@@ -74,7 +74,7 @@
 \ slab-capacity slab-limit slab-unit slab-at slab-from slab-base slab-data slab-top
 \ slab-room
 \ slab-reserve slab-hold slab-claim slab-claim-one slab-commit slab-cut slab-remove
-\ slab-bad-cut slab-trim slab-zeroed slab-cell-put slab-cell-put-with counted-slab+
+\ slab-bad-cut slab-trim slab-zeroed slab-cell-put slab-cell-put-with counted-slab+ slab-append
 \ slab-clear slabs-clear slab-bytes slab-used-bytes slab-limit-max slab-offset
 \ slab-push slab-pop slab-2push slab-2pop slab-last slab-drop
 \ slab-keep slab-restore slab-forget slab-kept
@@ -280,6 +280,14 @@ lf-lib set-current
   over 255 u> if drop 2drop outcome-full exit then
   2dup counted-room dup ok? 0= if nip nip nip exit then drop
   counted-at-top counted-in outcome-ok ;
+\ u units from addr put after the slab's own, such as a text on a slab of bytes: ok, or
+\ slab-claim's outcome, nothing changed. addr must not lie in the slab, whose block may
+\ move first.
+\ Example: s" Nat" t slab-append drop  s" .le" t slab-append drop  t slab-data type
+\ prints Nat.le.
+: slab-append ( addr u slab -- outcome )
+  {: addr u slab :} u slab slab-claim dup ok? 0= if nip exit then
+  swap slab slab-at addr swap u slab slab-unit * move ;
 lf-lib-private set-current
 
 \ A stack on a slab: the newest unit is the top, one value or pair to a

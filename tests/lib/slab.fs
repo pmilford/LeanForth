@@ -479,4 +479,15 @@ T{ 0 t1 slab-cut s" N" t1 counted-slab+ s" A.b" t1 slab-base counted-index
 T{ 0 refused? nat-room 1- refused? nat-room refused? -> true true false }T
 T{ s" Nat" t1 slab-base counted-index -> 0 true }T
 T{ 0 t1-new t1 slab-free s" Nat" t1 counted-slab+ -> outcome-invalid }T
+\ ---- slab-append: units put after the others, whole or not at all.
+create joined /slab allot   1 chars 20 joined slab-init drop
+T{ s" Nat" joined slab-append s" .le" joined slab-append joined slab-data s" Nat.le" compare
+   -> outcome-ok outcome-ok 0 }T
+T{ s" " joined slab-append joined slab-count -> outcome-ok 6 }T
+T{ s" more than there is room" joined slab-append joined slab-count -> outcome-full 6 }T
+joined slab-free  2 cells 9 joined slab-init drop
+create two-pairs 1 , 2 , 3 , 4 ,
+T{ two-pairs 2 joined slab-append 1 joined slab-at 2@ joined slab-count -> outcome-ok 4 3 2 }T
+joined slab-free
+T{ s" x" joined slab-append ok? -> false }T
 bye

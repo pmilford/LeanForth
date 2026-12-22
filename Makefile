@@ -392,6 +392,9 @@ test-lib:
 	$(RUN) $(GFORTH) tests/lib/memo.fs
 	$(RUN) $(GFORTH) tests/lib/fifo.fs
 	$(RUN) $(GFORTH) tests/lib/stopwatch.fs
+	$(RUN) $(GFORTH) tests/lib/proc-status.fs
+	$(RUN) $(GFORTH) tests/lib/process.fs
+	$(RUN) $(GFORTH) tests/lib/message.fs
 	$(RUN) $(GFORTH) tests/lib/pqueue.fs
 	$(RUN) $(GFORTH) tests/lib/decimal.fs
 	$(RUN) $(GFORTH) tests/lib/fields.fs
@@ -1246,6 +1249,7 @@ test-bridge:
 	$(RUN) $(GFORTH) tests/bridge/add-decl.fs
 	$(RUN) $(GFORTH) tests/bridge/recheck.fs
 	$(RUN) $(GFORTH) tests/bridge/compare.fs
+	$(RUN) $(GFORTH) tests/bridge/staged.fs
 	$(RUN) $(GFORTH) tests/bridge/lctx.fs
 	$(RUN) $(GFORTH) tests/bridge/inductive.fs
 	$(RUN) $(GFORTH) tests/bridge/cases-on.fs

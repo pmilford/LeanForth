@@ -1,0 +1,109 @@
+\ Unit tests of src/lib/process.fs: a copy and how it ends, pipes, the wait for several, the
+\ limits, the settings of a process. Every copy made here ends by itself within seconds: each
+\ ends when this process does. On a host without them: that every word refuses.
+include ../support/tester.fs
+require ../../src/lib/proc-status.fs
+require ../../src/lib/process.fs
+lf-lib order+ lf-lib-private order+
+decimal
+
+process-copies? [if]
+variable to-us  variable from-it
+: channel ( -- ) pipe-open drop to-us ! from-it ! ;
+\ xt ( -- n ) run in a copy, which ends with exit code n; its number.
+: copy ( xt -- pid )
+  process-fork ?dup if nip exit then
+  process-dies-with-parent drop catch ?dup if drop 99 then process-end ;
+: copied ( xt -- status ) copy process-ended ;
+create got 64 allot
+: heard ( -- c-addr u ) got 64 from-it @ fd-read got swap ;
+variable other   \ a copy's number
+: all-done ( -- ) from-it @ fd-close to-us @ fd-close ;
+
+\ How a copy ends: by itself with a code, by a signal, not yet.
+T{ :noname 7 ; copied status-code -> 7 true }T
+T{ :noname 0 ; copied dup status-code rot status-signal -> 0 true false }T
+T{ :noname 255 ; copied status-code -> 255 true }T
+T{ :noname -1 throw ; copied status-code -> 99 true }T
+: killed ( -- n ) process-signals-plain 1 process-alarm! drop 20000 ms 5 ;
+T{ ' killed copied dup status-signal rot status-code -> signal-alarm true false }T
+T{ ' killed copy dup process-ended-now swap process-ended status-signal -> false signal-alarm true }T
+: over-now ( pid -- status ) begin dup process-ended-now 0= while 10 ms repeat nip ;
+T{ :noname 3 ; copy over-now status-code -> 3 true }T
+\ No such copy: a negative status, which is neither.
+T{ 1 process-ended dup 0< swap dup status-code swap status-signal -> true false false }T
+T{ 1 process-ended-now swap 0< -> true true }T
+\ A copy has the memory of the moment; what either writes the other never sees.
+variable shared 1 shared !
+T{ :noname 5 shared +! shared @ ; copied status-code shared @ -> 6 true 1 }T
+
+\ A pipe: what is written is read, then the end once every writing end is closed.
+channel
+T{ s" abc" to-us @ fd-write-all heard s" abc" compare -> true 0 }T
+to-us @ fd-close
+T{ heard nip -> 0 }T
+from-it @ fd-close
+T{ got 1 from-it @ fd-read 0< s" x" to-us @ fd-write-all -> true false }T
+T{ got 0 to-us @ fd-write-all -> true }T
+\ More than a pipe holds, whole, from a copy; and its end though the copy died.
+200000 constant much
+: says-much ( -- n ) from-it @ fd-close here much 7 fill here much to-us @ fd-write-all if 0 else 1 then ;
+: all-heard ( -- n ) 0 begin got 64 from-it @ fd-read dup 0> while + repeat drop ;
+channel ' says-much copy other !  to-us @ fd-close
+T{ all-heard other @ process-ended status-code -> much 0 true }T  from-it @ fd-close
+: says-dies ( -- n ) s" half" to-us @ fd-write-all drop killed ;
+channel ' says-dies copy other !  to-us @ fd-close
+T{ heard s" half" compare heard nip other @ process-ended status-signal -> 0 0 signal-alarm true }T
+from-it @ fd-close
+\ fd-onto: a copy's standard output into the pipe.
+: says ( -- n ) to-us @ 1 fd-onto if ." said" stdout flush-file drop 0 else 1 then ;
+channel ' says copied drop
+T{ heard s" said" compare -> 0 }T  all-done
+T{ -1 1 fd-onto -> false }T
+
+\ The wait: which of several has something; one passed over; the end counts; none in time.
+create polls 3 cells allot
+: ready ( -- n f f f ) polls 3 0 polls-wait 3 0 do polls i cells + poll-ready? loop ;
+channel  -1 polls poll-fd!  from-it @ polls cell+ poll-fd!  -1 polls 2 cells + poll-fd!
+T{ ready -> 0 false false false }T
+s" x" to-us @ fd-write-all drop
+T{ ready -> 1 false true false }T
+heard 2drop to-us @ fd-close  from-it @ polls cell+ poll-fd!
+T{ ready -> 1 false true false }T
+from-it @ fd-close
+T{ polls 0 20 polls-wait -> 0 }T
+
+\ The settings, each in a copy, which says 1 for true.
+: said ( flag -- n ) if 1 else 0 then ;
+T{ :noname false process-dumpable! process-dumpable? 0= and
+   true process-dumpable! process-dumpable? and and said ; copied status-code -> 1 true }T
+\ (A copy begins with the setting of the moment.)
+: inner ( -- n ) process-dumpable? said ;
+T{ :noname false process-dumpable! drop ['] inner copied status-code drop ; copied
+   status-code -> 0 true }T
+: scored ( n -- n' ) process-oom-score! said ;
+T{ :noname 300 scored ; copied status-code -> 1 true }T
+T{ :noname 5000 scored ; copied status-code -> 0 true }T
+T{ :noname false process-dumpable! drop 300 scored ; copied status-code -> 0 true }T
+T{ :noname 5 9 limit-cpu process-limit! said ; copied status-code -> 1 true }T
+T{ :noname 9 5 limit-cpu process-limit! said ; copied status-code -> 0 true }T
+T{ :noname 5 5 -1 process-limit! said ; copied status-code -> 0 true }T
+: no-room ( -- n )
+  s" VmSize:" proc-status-bytes 0= if 9 exit then 10000000 + dup limit-memory process-limit!
+  1 and 100000000 allocate nip if 2 + then 1000000 allocate nip 0= if 4 + then ;
+T{ ' no-room copied status-code -> 7 true }T
+: spins ( -- n ) process-signals-plain 1 5 limit-cpu process-limit! drop begin again ;
+T{ ' spins copied status-signal -> signal-cpu true }T
+\ A copy whose parent ends is ended too, so its end of the pipe closes.
+: orphan ( -- n ) from-it @ fd-close 30000 ms 0 ;
+: leaves ( -- n ) ['] orphan copy drop 200 ms 0 ;
+channel ' leaves copied drop to-us @ fd-close
+T{ heard nip -> 0 }T  from-it @ fd-close
+\ No descriptor and no copy is left behind.
+: next-fd ( -- fd ) pipe-open drop dup fd-close over fd-close drop ;
+T{ next-fd channel all-done :noname 0 ; copied drop next-fd = -> true }T
+[else]
+T{ process-fork 0< pipe-open 0 process-ended 0< -> true false true }T
+T{ false process-dumpable! 1 2 limit-cpu process-limit! 1 process-alarm! -> false false false }T
+[then]
+cr .( src/lib/process.fs: all tests passed) cr bye

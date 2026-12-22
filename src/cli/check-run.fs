@@ -117,7 +117,7 @@
 \ State: module-level records, not context records, because they own heap
 \ blocks, as checker-input.fs's records do: ck-stage (/stage),
 \ ck-feeding-record and ck-worker-feed (/feed), ck-state (the run's facts and
-\ settings), ck-snap, ck-out, ck-import and ck-line. One run at a time in the
+\ settings), ck-snap, ck-out and ck-import. One run at a time in the
 \ process, in any context, its input and environment landing in the context
 \ current while it runs (a parallel run's workers are the scheduler's,
 \ lf-sched). Only the driving task writes them: `leanforth check` once per
@@ -135,6 +135,7 @@ require ../lib/sha256.fs
 require ../lib/text-run.fs
 require ../lib/xt-table.fs
 require ../lib/name-table.fs
+require ../lib/proc-status.fs
 require ../lib/find.fs
 require ../core/input.fs
 require ../core/diagnostics.fs
@@ -407,37 +408,10 @@ ck-host-clock!
   case ck-staging of s" stage" endof ck-feeding of s" feed" endof
     ck-checking of s" check" endof ck-saving of s" save" endof s" total" rot endcase ;
 
-\ ---- Peak resident memory: the VmHWM line of /proc/self/status, a
-\ number of kB, in bytes; false where the host has no such file or line.
-128 constant ck-line-room
-create ck-line ck-line-room 2 + allot
-: ck-hwm-key ( -- c-addr u ) s" VmHWM:" ;
-: ck-blank? ( c-addr u -- flag )
-  0= if drop false exit then 1 2dup s"  " compare 0= -rot s\" \t" compare 0= or ;
-: ck-skip ( c-addr u -- c-addr' u' ) begin 2dup ck-blank? while 1 /string repeat ;
-\ The number after the key: (u true) when digits follow the blanks.
-: ck-kb ( c-addr u -- u true | false )
-  ck-skip dup >r 0 0 2swap >number nip r> = if 2drop false else drop true then ;
-\ The number of kB on a line that begins with the key.
-: ck-key-kb ( c-addr u key-addr key-u -- u true | false )
-  2>r dup r@ < if 2drop 2r> 2drop false exit then
-  over r@ 2r@ compare if 2drop 2r> 2drop false exit then
-  2r> nip /string ck-kb ;
-: ck-line-read ( fid -- u more? )
-  ck-line ck-line-room rot read-line if 2drop 0 false then ;
-: ck-key-scan ( fid key-addr key-u -- u true | false )
-  2>r begin dup ck-line-read while
-    ck-line swap 2r@ ck-key-kb if nip 2r> 2drop true exit then
-  repeat 2drop 2r> 2drop false ;
-: ck-status ( -- c-addr u ) s" /proc/self/status" ;
-\ The kB of the status line with the key, in bytes.
-: ck-status-bytes ( key-addr key-u -- u true | false )
-  ck-status r/o open-file if drop 2drop false exit then
-  dup >r -rot ck-key-scan r> close-file drop dup if swap 1024 * swap then ;
-\ The process's peak resident memory, in bytes.
-: ck-peak ( -- u true | false ) ck-hwm-key ck-status-bytes ;
-\ Its resident memory now, in bytes.
-: ck-resident ( -- u true | false ) s" VmRSS:" ck-status-bytes ;
+\ ---- The process's peak resident memory, in bytes, and its resident memory now; false
+\ where the host does not tell (lib/proc-status.fs).
+: ck-peak ( -- u true | false ) s" VmHWM:" proc-status-bytes ;
+: ck-resident ( -- u true | false ) s" VmRSS:" proc-status-bytes ;
 
 \ ---- The engine: the program bin/leanforth ran (LEANFORTH_ENGINE, the
 \ last part of its file name: gforth, or gforth-fast with --fast), empty
