@@ -6,7 +6,7 @@
 \ `final` back; the real one is tests/elab/elab_corpus.py's. Gforth 1.0 (>string-execute).
 include ../support/heap-watch.fs
 include ../bridge/support.fs
-require ../../src/cli/elab.fs
+require ../../src/load/elab.fs   \ the command as bin/leanforth loads it
 include ../bridge/env-double.fs
 
 lf-bridge-private order+  lf-il order+

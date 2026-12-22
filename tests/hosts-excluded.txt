@@ -1,3 +1,4 @@
 # The unit test files a Gforth host cannot run, read by scripts/test-hosts.py (make test-hosts):
 # FILE HOST REASON, HOST one of gforth, fast, 073. A file listed is said on every run, with its
 # reason, and not run on that host. A row for no unit test file of make test is refused.
+tests/cli/elab.fs 073 the test captures output with >string-execute, a word of Gforth 1.0; src/load/elab.fs itself loads on 0.7.3
