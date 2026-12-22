@@ -282,8 +282,8 @@ lf-rt set-current
 : io-getenv ( name -- o )
   string-text getenv dup if mk-string option-some else 2drop 0 box then ;
 \ lean_io_exit and lean_io_force_exit: the process ends with code (standard out flushed).
-\ A command whose exit status says something of its own, elab, sets another way out for its
-\ context: io-exit! ( xt -- ), xt ( u8 -- ); 0 for the process's own.
+\ A command whose exit status says something of its own, elab, sets another way out for
+\ its context: io-exit! ( xt -- ), xt ( u8 -- ); 0 for the process's own.
 lf-rt-private set-current
 begin-structure /io-state  field: io-way-out  end-structure
 /io-state context-record: io-state

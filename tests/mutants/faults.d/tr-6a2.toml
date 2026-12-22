@@ -5,7 +5,7 @@
 [[fault]]
 id = "tr6a2-lean-errors-exit-0"
 file = "src/cli/elab.fs"
-old = '''  el el-refused @ 0= if exit-rejected code+ then ['] j-errors'''
+old = '''  el el-refused @ 0= if exit-rejected cli-code! then ['] j-errors'''
 new = '''  ['] j-errors'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "Lean's errors give status 0"
@@ -13,8 +13,8 @@ reason = "Lean's errors give status 0"
 [[fault]]
 id = "tr6a2-refusal-exit-0"
 file = "src/cli/elab.fs"
-old = '''  1 el el-refused +!  r refusal-code @ code+'''
-new = '''  1 el el-refused +!'''
+old = '''  1 el el-refused +!  dup refusal-code @ dup cli-code! verdict-text refused-line ;'''
+new = '''  1 el el-refused +!  dup refusal-code @ verdict-text refused-line ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a refused declaration does not change the status"
 
@@ -31,7 +31,7 @@ reason = "the final environment's own map is not read"
 [[fault]]
 id = "tr6a2-audit-status"
 file = "src/cli/elab.fs"
-old = '''  1 el el-refused +! exit-undecided code+'''
+old = '''  1 el el-refused +! exit-undecided cli-code!'''
 new = '''  1 el el-refused +!'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a constant no kernel accepted leaves status 0"
@@ -48,8 +48,9 @@ reason = "an environment still in stage 1 is read as if its file had no constant
 [[fault]]
 id = "tr6a2-not-proved-exit-0"
 file = "src/cli/elab.fs"
-old = '''  over proved? 0= if exit-not-proved code+ then'''
-new = ''''''
+old = '''  over proved? dup 0= if 1 cli-not-proved +! cli-not-proved-code then
+  swap info-name'''
+new = '''  over proved? swap info-name'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "an unlisted axiom does not change the status"
 
@@ -90,7 +91,129 @@ reason = "a slot of another branch is visible"
 [[fault]]
 id = "tr6a2-quotient-in-a-session"
 file = "src/bridge/session.fs"
-old = '''  dup ['] bx-quot = if 2drop drop outcome-unsupported exit then'''
+old = '''  dup ['] bx-quot = if 2drop drop no-quot exit then'''
 new = ''''''
 test = "$GFORTH tests/bridge/session.fs"
 reason = "a quotient constant met after the small base opened is written to the session"
+
+[[fault]]
+id = "tr6a2-example-in-namespace"
+file = "src/cli/elab.fs"
+old = '''  dup name-str? if name-last string-text s" _example" compare 0= else drop false then ;'''
+new = '''  spelled s" _example" compare 0= ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "H1: an example in a namespace drops out of the report and the status"
+
+[[fault]]
+id = "tr6a2-unproved-hidden"
+file = "src/cli/elab.fs"
+old = '''  swap info-name made? and
+'''
+new = '''  drop info-name made?
+'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "M1: a helper that rests on an axiom gives 6 with no line"
+
+[[fault]]
+id = "tr6a2-private-hidden"
+file = "src/cli/elab.fs"
+old = '''else counted user-name internal-name? 0<> then ;'''
+new = '''else counted internal-name? 0<> then ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "M1: a private declaration counted as made by the elaborator"
+
+[[fault]]
+id = "tr6a2-name-raw"
+file = "src/cli/elab.fs"
+old = '''jw jw-start jw jw-escaped ;'''
+new = '''jw jw-start drop type ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "M3: a name with a newline writes a line of the report"
+
+[[fault]]
+id = "tr6a2-own-refusal-noted"
+file = "src/cli/elab.fs"
+old = '''  dup refusal-lean? swap refusal-name'''
+new = '''  true swap refusal-name'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a refusal of LeanForth's own becomes a note: status 0"
+
+[[fault]]
+id = "tr6a2-wrong-example-noted"
+file = "src/cli/elab.fs"
+old = ''' swap refusal-name @ example? 0= and el'''
+new = ''' swap drop el'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a refused example gives status 0"
+
+[[fault]]
+id = "tr6a2-import-refusal-lean"
+file = "src/bridge/add-decl.fs"
+old = '''  dup refusal-checked @ 0<> swap refusal-code @ exit-rejected = and ;'''
+new = '''  refusal-code @ exit-rejected = ;'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "a declaration refused for a false import taken for one Lean refuses"
+
+[[fault]]
+id = "tr6a2-base-warned"
+file = "src/bridge/session.fs"
+old = '''lf-env-warnings ok? swap 0= and ;'''
+new = '''lf-env-warnings nip ok? ;'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "M2: a false Quot.mk in the base taken for the Environment's"
+
+[[fault]]
+id = "tr6a2-base-refused-kept"
+file = "src/bridge/session.fs"
+old = '''  dup 0 opened-on dup wrong-base? if opened-on else nip then ;'''
+new = '''  0 opened-on ;'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "M2: a false Eq in the base refuses every declaration, by no name"
+
+[[fault]]
+id = "tr6a2-deep-walk-forgotten"
+file = "src/bridge/add-decl.fs"
+old = '''then drop closure-stopped give-back'''
+new = '''then drop give-back'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "L6: an imported constant whose walk ran out of stack counts as checked"
+
+[[fault]]
+id = "tr6a2-exit-hook-kept"
+file = "src/rt/io.fs"
+old = '''io-state io-way-out @ ?dup if execute else (bye) then ;'''
+new = '''io-state io-way-out @ ?dup if 2drop else (bye) then ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "M4: a file that exits with 0 gives status 0"
+
+[[fault]]
+id = "tr6a2-malformed-unsupported"
+file = "src/bridge/add-decl.fs"
+old = ''': need-code ( -- code ) cl-outcome outcome>code ;'''
+new = ''': need-code ( -- code ) exit-undecided ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "L3: a malformed import reported as not supported"
+
+[[fault]]
+id = "tr6a2-repeats-listed"
+file = "src/cli/elab.fs"
+old = '''  refusals 0 ?do i repeated? 0= if'''
+new = '''  refusals 0 ?do true if'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "L1: one refusal listed as often as Lean tried"
+
+[[fault]]
+id = "tr6a2-strict-always"
+file = "src/cli/elab.fs"
+old = '''if 1 cli-not-proved +! cli-not-proved-code then'''
+new = '''if 1 cli-not-proved +! exit-not-proved cli-code! then'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a file with sorry gives 6 without --strict-axioms, where Lean and check give 0"
+
+[[fault]]
+id = "tr6a2-strict-unread"
+file = "src/cli/elab.fs"
+old = '''if 2drop true cli-strict-axioms! exit then'''
+new = '''if 2drop exit then'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "--strict-axioms taken and not obeyed: a file with sorry gives 0"

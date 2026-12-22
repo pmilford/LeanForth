@@ -297,6 +297,8 @@ T{ env1 ref huge-name add s" ended without a verdict: unsupported" says? -> true
 \ An expression deeper than the stacks: deepRecursion, the call's objects given back.
 : deep ( n -- e ) A swap 0 ?do A swap app loop ;
 T{ env1 ref s" dr" A 300000 deep thm add exc# -> 15 }T
+\ Another THROW is no deep recursion: it goes on.
+lf-bridge-private order+  T{ -9 ' thrown catch nip -> -9 }T  previous
 \ An imported constant that deep: the walk stopped in it, it counts as not checked, and the
 \ next declaration that uses it is refused by its name.
 s" kd" prop 300000 deep 1 def decl-val 1 cinfo-new env1 ref list-cons constant k-deep
@@ -352,6 +354,13 @@ T{ lf-diag-undeclared-param s" invalid reference to undefined universe level par
    lf-diag-duplicate-param s" duplicate universe level parameter" heading? -> true true }T
 \ A code that is no rule here: LeanForth's own refusal, in the catalogue's words.
 T{ lf-diag-quot-eq ruled? lf-diag-not-defeq ruled? -> false true }T
+s" u" nm kd kd-name !
+: site ( -- c-addr ) c" test" ;
+T{ 0 0 site lf-diag-unknown-constant lf-diag-note d-t decl-val refused-exc obj-tag -> 12 }T
+\ A session that did not open, for no limit: no verdict.
+T{ env1 d-t call-start d-t 0 outcome-rejected unopened swap 0 ctor-get string-text
+   s" 't' is not checked: the kernel's step ended without a verdict: rejected" search nip nip
+   -> false true }T
 s" u" nm kd kd-name !
 T{ own-exc 0 ctor-get string-text s" 'u' is not checked: LeanForth's kernel refused it (" search
    nip nip kd kd-code @ -> true exit-rejected }T

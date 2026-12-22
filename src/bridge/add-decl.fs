@@ -84,8 +84,9 @@ begin-structure /refusal
   field: refusal-text       \ why, a String (held)
   field: refusal-checked    \ true: refused by Lean's rules; false: not checked
 end-structure
-\ Lean's own kernel refuses it too: the declaration is wrong. Else the reason is LeanForth's
-\ own (not supported, a limit, an import refused): the run may no longer be Lean's.
+\ Lean's own kernel refuses it too: the declaration is wrong. Else the reason is
+\ LeanForth's own (not supported, a limit, an import refused): the run may no longer be
+\ Lean's.
 : refusal-lean? ( a-addr -- flag )
   dup refusal-checked @ 0<> swap refusal-code @ exit-rejected = and ;
 lf-bridge-private set-current
@@ -252,8 +253,8 @@ create rules
 : rule-msg ( code -- s )
   rules lf-diag-entry-in lf-diag-entry-name msg-new ;
 : ruled? ( code -- flag ) rules lf-diag-entry-in lf-diag-entry-code lf-diag-none <> ;
-\ A code that is no rule of Lean's here (an unknown constant, after the audit found each one
-\ in Lean's map): a refusal of LeanForth's own.
+\ A code that is no rule of Lean's here (an unknown constant, after the audit found each
+\ one in Lean's map): a refusal of LeanForth's own.
 : own-exc ( -- exc )
   s" LeanForth's kernel refused it (" msg-new ks-code lf-diag-name msg+ s" )" msg+
   exit-rejected unchecked-exc ;

@@ -135,5 +135,11 @@ end-structure
 : cli-tally-proved ( outcome bits -- )
   cli-axioms-join
   not-proved? if 1 cli-not-proved +! cli-not-proved-code then ;
+\ NOT PROVED keeps Lean's exit status unless --strict-axioms asks for 6.
+: cli-not-proved-note ( -- )
+  ." note: NOT PROVED declarations keep Lean's exit status; --strict-axioms"
+  cr ." note: makes it 6" cr ;
+: cli-not-proved-noted ( -- )
+  cli-not-proved @ cli-strict-axioms? 0= and if cli-not-proved-note then ;
 
 base !   \ the BASE this file was loaded with

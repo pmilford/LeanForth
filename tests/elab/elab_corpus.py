@@ -7,6 +7,8 @@ Each file of corpus.txt is run by `lean` and by LeanForth (elab-server.fs: the c
 the seeds loaded once), and so is its wrong twin. A failure is any of:
   - pinned Lean does not accept the file, or accepts the twin (the corpus itself is wrong);
   - LeanForth's status is not the file's, or a twin's is 0;
+  - a file with `sorry` or an axiom does not give 6 with --strict-axioms;
+  - no line of its report starts as a "says" line of the file asks;
   - a declaration's axioms differ from Lean's `#print axioms`;
   - for the files of CLOSURES, the imported constants checked are not those pinned leanexport
     writes for the file's theorems, name by name.
@@ -19,18 +21,21 @@ HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 CLOSURES = ["term", "definition", "kernel-decide", "decide", "induction", "omega", "simp-lists",
             "grind", "classical", "arithmetic"]
+BEGIN = "\n---- LeanForth's report ----\n"
 CHILD_SUBREAPER = 36  # prctl: orphans of the server's runs are this process's to reap
 
 
 def corpus(path):
-    """[(name, status, cause, text, twin text or None)] of a corpus file."""
+    """[(name, status, cause, texts said, text, twin text or None)] of a corpus file."""
     files = []
     for part in re.split(r"(?m)^=== ", path.read_text())[1:]:
         name, body = part.split("\n", 1)
-        status, cause, twin, lines = 0, None, None, []
+        status, cause, twin, said, lines = 0, None, None, [], []
         for line in body.splitlines():
             if line.startswith("status "):
                 status, cause = int(line[7]), line[9:]
+            elif line.startswith("says "):
+                said.append(line[5:])
             elif line.startswith("twin "):
                 twin = line[5:].split(" => ")
             else:
@@ -38,7 +43,7 @@ def corpus(path):
         text = "\n".join(lines) + "\n"
         if twin and (len(twin) != 2 or text.count(twin[0]) != 1):
             raise SystemExit(f"{name}: a twin line replaces one text found once")
-        files.append((name, status, cause, text, twin and text.replace(*twin)))
+        files.append((name, status, cause, said, text, twin and text.replace(*twin)))
     return files
 
 
@@ -80,7 +85,7 @@ def lean_run(lean, path):
     return run.returncode, run.stdout + run.stderr
 
 
-ACCEPTED = re.compile(r"^(\S+): accepted(?:; axioms: |, but NOT PROVED: it depends on )([^;]*);", re.M)
+ACCEPTED = re.compile(r"^(\S+): accepted(?:; axioms: |; NOT PROVED: depends on )([^;]*);", re.M)
 
 
 def axiom_failures(lean, path, text, report):
@@ -151,7 +156,7 @@ def main():
         os.environ["LEAN_PATH"] = f"{folder}:{lean_path}"
         subprocess.run([options.lean, "--run", HERE / "BadModules.lean", folder], check=True)
         server = Server(options.gforth, folder)
-        for name, status, cause, text, twin in corpus(HERE / "corpus.txt"):
+        for name, status, cause, said, text, twin in corpus(HERE / "corpus.txt"):
             if options.only and name not in options.only:
                 continue
             for kind, content in (("file", text), ("twin", twin)):
@@ -170,10 +175,18 @@ def main():
                 if got != status if kind == "file" else got not in (1, 2):
                     bad.append(f"LeanForth's status is {got}")
                 if kind == "file":
+                    lines = report.split(BEGIN)[-1].splitlines()
+                    bad += [f"no line of the report starts with: {start}" for start in said
+                            if not any(line.startswith(start) for line in lines)]
                     verdicts[cause or "accepted as Lean"] += 1
+                if kind == "file" and cause in ("sorry", "axiom"):
+                    strict, _ = server.run(f"strict {path}")
+                    runs += 1
+                    if strict != 6 or "NOT PROVED" not in report:
+                        bad.append(f"with --strict-axioms the status is {strict}, not 6")
                 if names and got == 0:
                     bad += closure_failures(options.lean, folder, path, report)
-                if kind == "file" and got in (0, 6):
+                if kind == "file" and got == 0:
                     bad += axiom_failures(options.lean, path, text, report)
                 print(f"{name} {kind}: status {got}, {time.time() - started:.1f} s"
                       + (": FAILED" if bad else ""), flush=True)

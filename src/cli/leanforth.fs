@@ -549,10 +549,6 @@ end-structure
 : cli-fuel-note ( -- )
   ." note: a check ran out of fuel (" cli-fuel @ .decimal
   ."  steps each); --fuel N gives each more" cr ;
-\ NOT PROVED keeps Lean's exit status unless --strict-axioms asks for 6.
-: cli-not-proved-note ( -- )
-  ." note: NOT PROVED declarations keep Lean's exit status; --strict-axioms"
-  cr ." note: makes it 6" cr ;
 \ Whether a check passed its memory limit (--memory-per-check): its
 \ diagnostic says so.
 : cli-over-memory? ( -- flag )
@@ -564,7 +560,7 @@ end-structure
   outcome-full cli-count-of @ if cli-ops ops-room. @ execute then
   cli-over-memory? if cli-per-check-note then
   outcome-exhausted cli-count-of @ if cli-fuel-note then
-  cli-not-proved @ cli-strict-axioms? 0= and if cli-not-proved-note then ;
+  cli-not-proved-noted ;
 
 \ After the run, counted: the verdicts, the summary and the notes; or why
 \ there was no run, when no environment could be made or used.

@@ -1,5 +1,5 @@
-\ bin/leanforth elab [--lean-path DIR]... [--seeds DIR] [--json] FILE.lean: a Lean file
-\ elaborated by Lean 4.35.0's own front end, run as Forth words (src/il, from the seeds),
+\ bin/leanforth elab [--lean-path DIR]... [--seeds DIR] [--strict-axioms] [--json] FILE:
+\ a Lean file elaborated by Lean 4.35.0's own front end, run as Forth words (src/il, from the seeds),
 \ its declarations checked by LeanForth's kernel as Lean's code adds them
 \ (bridge/add-decl.fs), each with every imported constant it needs, and the report
 \ (docs/user/ELAB.md). The front end is untrusted. A declaration is reported as accepted
@@ -14,18 +14,25 @@
 \     Lean code can put a constant into its map without asking the kernel);
 \   - how many imported constants were checked in this run, and how many were not.
 \ The exit status is cli/tally.fs's most severe code of these: a refusal's own; an audited
-\ constant 2; an accepted declaration that depends on an axiom outside the allowlist 6
-\ (sorry too); Lean's error messages 1 when nothing was refused (a refusal shows as such a
-\ message, so the file's other errors then do not change the status: 0 is never given); 5
-\ when a check stopped the kernel's session. So 0 is given only when Lean reported no
-\ error, nothing was refused, the audit found nothing and nothing rests on such an axiom.
+\ constant 2; with --strict-axioms, as `check` has it, an accepted declaration that
+\ depends on an axiom outside the allowlist or on sorry 6 (else it is marked NOT PROVED,
+\ no more, and Lean's own 0 stands); Lean's error messages 1 when nothing was refused; 5
+\ when a check stopped the kernel's session. An attempt that Lean's kernel refuses too (it
+\ is wrong), in a file for which Lean reports no error, is only noted: Lean's code went on
+\ without it. A refusal of LeanForth's own (not supported, a limit, a false import) always
+\ keeps its code, since the run may then no longer be Lean's; so does an example's. So 0
+\ is given only when Lean reported no error, every constant of the final environment and
+\ every example is accepted (and with --strict-axioms rests on no such axiom), and nothing
+\ was refused for a reason of LeanForth's own. Each thing that makes the status not 0 has
+\ a line that names it.
 \ A file with a `module` header is refused (2): Lean gives it imports without their
 \ proofs. A file that ends the process itself (IO.Process.exit) gives 2, never its own
 \ status.
 \
 \ Options: --seeds DIR is the folder of init.seed, std.seed and lean.seed
 \ (docs/development/SEED.md; LEANFORTH_SEEDS without it); --lean-path DIR, the folder of
-\ the module files an import reads, is the launcher's (scripts/leanforth-run.sh); --json
+\ the module files an import reads, is the launcher's (scripts/leanforth-run.sh);
+\ --strict-axioms gives 6 when something is not proved; --json
 \ prints Lean's messages as `lean --json` does and the report as one JSON object a line
 \ (schemas/elab-report-0.1.schema.json).
 \
@@ -77,10 +84,10 @@ begin-structure /el
   2 cells +field el-seeds   \ the seeds' folder
   2 cells +field el-file    \ FILE.lean
   field: el-env             \ the final Environment's kernel environment, or 0
-  field: el-code            \ the most severe exit code so far (cli/tally.fs)
   field: el-shown           \ accepted declarations reported
   field: el-made            \ accepted ones the elaborator made, counted only
   field: el-refused         \ declarations not accepted
+  field: el-noted           \ wrong attempts Lean went on without
   field: el-found           \ accepted ones the final environment holds, by the slots
   field: el-audited         \ and by that environment's own map
   field: el-unlisted        \ of one slot: its axioms outside the allowlist
@@ -94,11 +101,12 @@ end-structure
 
 \ ---- The command line.
 : usage ( -- )
-  s" usage: leanforth elab [--lean-path DIR] [--seeds DIR] [--json] FILE.lean"
+  s" usage: elab [--lean-path DIR] [--seeds DIR] [--strict-axioms] [--json] FILE.lean"
   exit-malformed fail ;
 : value-arg ( -- c-addr u ) next-arg dup 0= if usage then ;
 : one-option ( c-addr u -- )
   2dup s" --json" compare 0= if 2drop true el el-json ! exit then
+  2dup s" --strict-axioms" compare 0= if 2drop true cli-strict-axioms! exit then
   s" --seeds" compare if usage then value-arg el el-seeds 2! ;
 : file-arg ( c-addr u -- ) el el-file 2@ nip if usage then el el-file 2! ;
 : command-line ( -- )
@@ -181,11 +189,16 @@ texts-end constant seed-files
 : unlisted+ ( d -- ) lf-env-unlisted? if 1 el el-unlisted +! then ;
 : proved? ( d -- flag ) 0 el el-unlisted ! ['] unlisted+ axioms-each el el-unlisted @ 0= ;
 
-\ ---- Names and codes.
-: code+ ( code -- ) el el-code @ worse-code el el-code ! ;
+\ ---- Names.
 \ A name's text: an example's, and a private name without its module.
 : spelled ( name -- c-addr u ) s" " msg-new swap msg-name+ string-text ;
-: example? ( name -- flag ) spelled s" _example" compare 0= ;
+\ An example's name: _example, in a namespace after its name.
+: example? ( name -- flag )
+  dup scalar? if drop false exit then
+  dup name-str? if name-last string-text s" _example" compare 0= else drop false then ;
+\ Lean's own names for helpers (foo.match_1); a private name is the user's.
+: made? ( name -- flag )
+  dup example? if drop false else counted user-name internal-name? 0<> then ;
 : shown ( name -- c-addr u )
   dup example? if drop s" example" else counted user-name spelled then ;
 : slot-name ( d -- c-addr u )
@@ -193,8 +206,12 @@ texts-end constant seed-files
 
 \ ---- The report: a line for each declaration, as text or as a JSON object.
 2 0 json-writer: jw
+\ A text of the file's in a text line, escaped as in JSON: no name can start a line.
+: .text ( c-addr u -- ) ['] type jw jw-start jw jw-escaped ;
+\ Lean's messages end and the report begins: its lines are those after the last such line.
+: .begin ( -- ) json? 0= if cr ." ---- LeanForth's report ----" cr then ;
 : j-open ( -- ) ['] type jw jw-start jw jw-open-object ;
-: j-close ( -- ) jw jw-close-object jw jw-end ok? 0= if exit-fault code+ then cr ;
+: j-close ( -- ) jw jw-close-object jw jw-end ok? 0= if exit-fault cli-code! then cr ;
 : j-text ( c-addr u key-addr key-u -- ) jw jw-key jw jw-string ;
 : j-n ( n key-addr key-u -- ) jw jw-key jw jw-n ;
 : j-axiom ( d -- ) slot-name jw jw-string ;
@@ -207,17 +224,17 @@ texts-end constant seed-files
 : j-refused ( reason-addr reason-u verdict-addr verdict-u name-addr name-u -- )
   j-open s" declaration" j-text s" verdict" j-text s" reason" j-text j-close ;
 : .axiom ( d -- )
-  el el-listed @ if ." , " then 1 el el-listed +! slot-name type ;
+  el el-listed @ if ." , " then 1 el el-listed +! slot-name .text ;
 : .unlisted ( d -- ) dup lf-env-unlisted? if .axiom else drop then ;
 : .axioms ( d xt -- )
   0 el el-listed ! axioms-each el el-listed @ 0= if ." none" then ;
 : t-accepted ( d -- )
-  dup slot-name type
+  dup slot-name .text
   dup proved? if ." : accepted; axioms: " dup ['] .axiom .axioms
-  else ." : accepted, but NOT PROVED: it depends on " dup ['] .unlisted .axioms then
+  else ." : accepted; NOT PROVED: depends on " dup ['] .unlisted .axioms then
   ." ; uses " imported# .decimal ."  imported constants, all checked in this run" cr ;
 : t-refused ( reason-addr reason-u verdict-addr verdict-u name-addr name-u -- )
-  type ." : " type ." : " type cr ;
+  .text ." : " type ." : " .text cr ;
 \ The JSON word or the text word, as the command line asks.
 : reported ( i*x json-xt text-xt -- ) json? if drop else nip then execute ;
 : .accepted ( d -- ) ['] j-accepted ['] t-accepted reported ;
@@ -228,8 +245,8 @@ texts-end constant seed-files
 \ examples.
 : in-final? ( cinfo -- flag ) el el-env @ swap ks-finds? ;
 : accepted-one ( d cinfo -- )
-  over proved? 0= if exit-not-proved code+ then
-  info-name dup example? 0= swap counted internal-name? and
+  over proved? dup 0= if 1 cli-not-proved +! cli-not-proved-code then
+  swap info-name made? and
   if drop 1 el el-made +! else 1 el el-shown +! .accepted then ;
 : final-one ( d cinfo -- )
   dup in-final? dup if 1 el el-found +! then
@@ -238,18 +255,32 @@ texts-end constant seed-files
 : verdict-text ( code -- c-addr u )
   dup exit-rejected = if drop s" rejected" exit then
   exit-undecided = if s" not supported yet by LeanForth" else s" not checked" then ;
-: refused-one ( refusal -- ) {: r :}
-  1 el el-refused +!  r refusal-code @ code+
-  r refusal-text @ string-text r refusal-code @ verdict-text r refusal-name @ shown
-  .refused ;
-: refused-all ( -- ) refusals 0 ?do i refusal@ refused-one loop ;
+: refused-line ( refusal verdict-addr verdict-u -- ) {: r a u :}
+  r refusal-text @ string-text a u r refusal-name @ shown .refused ;
+: refused-one ( refusal -- )
+  1 el el-refused +!  dup refusal-code @ dup cli-code! verdict-text refused-line ;
+\ An attempt that Lean's kernel refuses too, Lean reporting no error: noted, no more.
+: noted? ( refusal -- flag )
+  dup refusal-lean? swap refusal-name @ example? 0= and el el-env @ 0<> and ;
+: noted-one ( refusal -- )
+  1 el el-noted +!  s" wrong, this attempt is not in the file's result" refused-line ;
+\ Lean's code repeats an add that was refused: said once.
+: same-refusal? ( refusal1 refusal2 -- flag ) {: r1 r2 :}
+  r1 refusal-code @ r2 refusal-code @ =
+  r1 refusal-name @ r2 refusal-name @ name-eq 0<> and
+  r1 refusal-text @ string-text r2 refusal-text @ string-text compare 0= and ;
+: repeated? ( k -- flag ) {: k :}
+  false k 0 ?do i refusal@ k refusal@ same-refusal? or loop ;
+: refused-all ( -- )
+  refusals 0 ?do i repeated? 0= if
+    i refusal@ dup noted? if noted-one else refused-one then then loop ;
 
 \ ---- The end audit: every constant of the final environment that is not an imported one
 \ is an object the session inserted. Lean's constants are an SMap: map1 of the imports,
 \ map2 (a PersistentHashMap, whose one field is its root) of the file; still in stage 1,
 \ all of them are in map1, which nothing here can tell apart: a fault.
 : unchecked-one ( cinfo -- )
-  1 el el-refused +! exit-undecided code+
+  1 el el-refused +! exit-undecided cli-code!
   >r s" Lean code put it into the environment without LeanForth's kernel" s" not checked"
   r> info-name shown .refused ;
 : audited ( cinfo -- )
@@ -278,35 +309,43 @@ is node-each
   counts over - s" importedNotChecked" j-n s" importedChecked" j-n ;
 : j-totals ( -- )
   el el-shown @ s" accepted" j-n  el el-made @ s" acceptedAuxiliary" j-n
-  el el-refused @ s" refused" j-n ;
+  cli-not-proved @ s" notProved" j-n  el el-refused @ s" refused" j-n
+  el el-noted @ s" wrongAttempts" j-n ;
 : j-summary ( flag -- )   \ flag: Lean reported errors
   j-open s" leanforth-elab-report" s" format" j-text s" 0.1" s" version" j-text
   s" leanErrors" jw jw-key dup jw jw-bool  j-totals 0= if j-counts then
-  el el-code @ s" status" j-n j-close ;
-: t-declared ( -- )
+  cli-worst @ s" status" j-n j-close ;
+: t-accepted# ( -- )
   ." accepted: " el el-shown @ .decimal ."  declarations"
+  cli-not-proved @ ?dup if ." , " .decimal ."  of them NOT PROVED" then ;
+: t-declared ( -- )
+  t-accepted#
   el el-made @ ?dup if ."  and " .decimal ."  more the elaborator made for them" then
-  ." ; refused: " el el-refused @ .decimal cr ;
+  ." ; refused: " el el-refused @ .decimal
+  el el-noted @ ?dup if ." ; wrong attempts Lean went on without: " .decimal then cr ;
 : t-counts ( -- )
   ." imported constants: " counts over .decimal ."  reached and checked in this run; the"
   ."  other " swap - .decimal ."  were not reached and not checked" cr ;
-: t-summary ( -- ) t-declared t-counts ;
+: t-summary ( -- ) t-declared t-counts cli-not-proved-noted ;
 : j-ended ( -- ) false j-summary ;
 : summary ( -- ) ['] j-ended ['] t-summary reported ;
 \ Lean reported errors: nothing is accepted.
 : t-errors ( -- )
   ." not accepted: Lean reported errors (above); no declaration counts as accepted" cr
-  el el-code @ exit-undecided = if
+  cli-worst @ exit-undecided = if
     ." LeanForth does not support part of this file yet; that can be what caused them" cr
   then ;
 : j-errors ( -- ) true j-summary ;
 : errors ( -- )
-  el el-refused @ 0= if exit-rejected code+ then ['] j-errors ['] t-errors reported ;
+  el el-refused @ 0= if exit-rejected cli-code! then ['] j-errors ['] t-errors reported ;
+: ?broken ( -- )
+  ks-broken? if
+    s" the kernel's session stopped: nothing counts as accepted" exit-fault fail then ;
+\ (Without the view no slot can be read: axioms-each then throws, never says accepted.)
+: accepted-all ( -- )
+  kss-open? if lf-env-view drop then  ['] final-one ks-each audit-all summary ;
 : report ( -- )
-  ks-broken? if exit-fault code+ then  refused-all
-  el el-env @ 0= if errors exit then
-  kss-open? if lf-env-view ok? 0= if exit-fault elab-stop then then
-  ['] final-one ks-each audit-all summary ;
+  .begin refused-all ?broken  el el-env @ if accepted-all else errors then ;
 
 \ ---- The command.
 \ A file that ends the process itself says nothing about its declarations.
@@ -315,13 +354,16 @@ is node-each
   exit-undecided fail ;
 \ The file of el elaborated, checked and reported; a status that is not 0 is thrown.
 : elab-file ( -- )
-  ['] ended is process-exit elaborated report el el-code @ ?dup if elab-stop then ;
+  ['] ended io-exit! elaborated 0 io-exit! report cli-worst @ ?dup if elab-stop then ;
 : elab-cli ( -- )
-  s" LEANFORTH_SEEDS" getenv el el-seeds 2! command-line seeds-loaded elab-file ;
+  s" LEANFORTH_SEEDS" getenv el el-seeds 2! cli-start command-line
+  seeds-loaded elab-file ;
 \ A THROW that is no status: code the file defines and Lean would interpret, or a fault.
 : interprets ( -- n )
-  ." error: not supported yet by LeanForth: the file runs Lean code it defines itself"
-  ."  (a notation or macro); nothing of it is reported" cr exit-undecided ;
+  ." error: not supported yet by LeanForth: the file needs Lean code run that is not in"
+  ."  the seeds (a notation or macro it defines, native_decide); nothing of it is"
+  ."  reported" cr
+  exit-undecided ;
 : faulted ( -- n )
   ." error: internal fault; nothing of the file is reported" cr exit-fault ;
 : stopped ( code -- n )

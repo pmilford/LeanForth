@@ -6,8 +6,8 @@ is checked, every imported constant it rests on is checked too, in the same run.
 proof and is not trusted; LeanForth's kernel decides. **Not supported yet**: a
 recursive `def`, `#eval`, `inductive` and `structure`, `mutual`, notation and macros the file defines and
 uses, and a file with a `module` header; such a file ends with status 2. A file works only when all its
-declarations are accepted (status 0): one declaration refused, and the file as a whole is not checked,
-whatever the lines for the others say.
+declarations are accepted (status 0); with one refused, the file as a whole is not checked, whatever the
+lines for the others say.
 
 ## Example
 
@@ -27,6 +27,8 @@ The double of a number is twice the number:
 
 ```
 $ bin/leanforth elab --seeds SEEDS --lean-path "$(lean --print-prefix)/lib/lean" double.lean
+
+---- LeanForth's report ----
 double: accepted; axioms: none; uses 28 imported constants, all checked in this run
 double_eq: accepted; axioms: propext, Quot.sound; uses 1433 imported constants, all checked in this run
 accepted: 2 declarations and 1 more the elaborator made for them; refused: 0
@@ -35,12 +37,17 @@ imported constants: 1434 reached and checked in this run; the other 64538 were n
 
 A wrong statement (`3 * n`) is not accepted: Lean's messages are printed and the status is 1.
 
+Lean's own messages come first and may hold any text the file asks for. The report is what follows the last
+line `---- LeanForth's report ----`; a control character in a name is printed escaped there (`\n`), so no name can
+start a line of its own. A tool should read `--json`, which has no such line.
+
 ## Usage
 
 - `--seeds DIR`: the folder of `init.seed`, `std.seed` and `lean.seed`
   ([SEED.md](../development/SEED.md)); without it, the environment variable `LEANFORTH_SEEDS`.
 - `--lean-path DIR`: where imports are found; `A:B` or the option again gives several folders, searched in
   that order, before `LEAN_PATH`. There is no default.
+- `--strict-axioms`: as for `check`, status 6 instead of Lean's 0 when something accepted is NOT PROVED.
 - `--json`: Lean's messages as `lean --json` prints them, then one JSON object a declaration and a
   last one with the counts and the status
   ([schema](../../schemas/elab-report-0.1.schema.json)).
@@ -50,10 +57,10 @@ A wrong statement (`3 * n`) is not accepted: Lean's messages are printed and the
 | Line | Result |
 |---|---|
 | `theorem`, `def`, `abbrev`, `opaque`, `example`, `instance` | checked: accepted, or `rejected` with the rule broken |
-| `axiom`, and anything that uses one or `sorry` | `accepted, but NOT PROVED: it depends on ...`, status 6 |
+| `axiom`, and anything that uses one or `sorry` | `accepted; NOT PROVED: depends on ...`; status 0 as Lean and `check`, 6 with `--strict-axioms` |
 | a recursive `def`, `#eval` | not supported yet: Lean adds an `unsafe` helper, which LeanForth refuses; status 2 |
 | `inductive`, `structure`, `mutual` | not supported yet, status 2 |
-| `notation`, `macro`, `elab` | not supported yet when used: Lean would interpret code of the file; status 2 |
+| `notation`, `macro`, `elab`, `native_decide` | not supported yet when used: they need Lean code run that the seeds do not hold; status 2 |
 | a file with a `module` header | not supported yet, status 2 |
 
 A declaration is `accepted` only when LeanForth's kernel accepted it in this run, over constants it
@@ -64,11 +71,35 @@ Constants that Lean code put into the environment without the kernel are listed 
 
 ## Exit status
 
-0: every declaration accepted, no error from Lean, no axiom but `propext`, `Classical.choice` and
-`Quot.sound`. 1: something rejected, or Lean reported an error. 2: a part not supported yet. 3: a
-resource limit. 4: a malformed command line, no seeds or a file that cannot be read. 5: an internal
-fault. 6: accepted, but something is not proved (`lean` itself gives 0 here). The most severe wins, as
-for [`check`](COMMAND_LINE.md#exit-status).
+0 is given exactly when all of these hold:
+
+1. Lean reports no error;
+2. LeanForth's kernel accepted, in this run, every constant of the file in the final environment, and every
+   `example`;
+3. with `--strict-axioms` only: none of them rests on an axiom other than `propext`, `Classical.choice` and
+   `Quot.sound`, nor on `sorry` (without the option each such line says NOT PROVED, the summary counts them, and the
+   status stays Lean's 0, as for `check`);
+4. nothing was refused for a reason of LeanForth's own: not supported yet, no kernel check asked for
+   (`debug.skipKernelTC`), a limit reached, a false import. After such a refusal the run may no longer be Lean's.
+
+A declaration that is wrong, so that Lean's kernel refuses it too, does not change the status when Lean's code goes
+on without it and reports no error: `first | decide +kernel | rfl` tries one proof after another. The report names
+such an attempt (`t._proof_1: wrong, this attempt is not in the file's result: ...`) and counts it apart. An
+`example` refused is never only noted.
+
+**Status 0 speaks of what is in the final environment.** A declaration that does not elaborate, whose error the file
+itself drops (`#guard_msgs (drop error) in`), never reaches the kernel and leaves no trace, as in Lean.
+
+| Status | Meaning |
+|---|---|
+| 1 | a declaration rejected, a false import reached by one, or an error reported by Lean |
+| 2 | a part not supported yet, or a constant that Lean code added without the kernel |
+| 3 | a resource limit |
+| 4 | a malformed command line, no seeds, a file that cannot be read, or a malformed import reached by a declaration (theorems that rest on each other, an inductive type without all its constructors, a name that is not its constant's) |
+| 5 | an internal fault |
+| 6 | with `--strict-axioms`: accepted, but something is NOT PROVED |
+
+The most severe wins, as for [`check`](COMMAND_LINE.md#exit-status), and each has a line that names its cause.
 
 ## Limits and measurements
 

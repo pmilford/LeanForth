@@ -149,6 +149,8 @@ T{ leaf s" kept" str ' panic-fn refused -> 0 }T
 true set-panic-messages
 \ lean_io_exit and lean_io_force_exit end the process with the code they are given.
 T{ 3 ' io-exit refused bye-code @ -> -9999 3 }T
+\ A command's own way out, until it is taken back.
+T{ ' noop io-exit! 3 io-exit 0 io-exit! -> 3 }T
 T{ 4 ' io-force-exit refused bye-code @ -> -9999 4 }T
 \ A file error without a file name has the empty one (errno 2 is "no such file", a kind with a name).
 T{ 2 0 decode-io-error dup 0 ctor-get string-text nip swap dec -> 0 }T

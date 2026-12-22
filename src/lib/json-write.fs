@@ -84,7 +84,9 @@
 \ jw-limit jw-sorted jw-lean, with jw-written (bytes given to the sink so
 \ far); jw-start jw-reset jw-end jw-outcome jw-fail; values jw-null
 \ jw-bool jw-n jw-u jw-digits jw-string jw-key jw-open-object
-\ jw-close-object jw-open-array jw-close-array jw-copy. Requires
+\ jw-close-object jw-open-array jw-close-array jw-copy; jw-escaped
+\ ( c-addr u writer -- ), a string's escaped bytes alone, for a line that
+\ is no JSON text. Requires
 \ portability.fs, bounds.fs, outcome.fs, bytes.fs (UTF-8 checks), json.fs
 \ (the integer grammar and token tapes, for jw-copy), decimal.fs and
 \ module.fs; helpers are private in lf-lib-private (ADR 0010).

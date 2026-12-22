@@ -13,7 +13,10 @@ lf-bridge-private order+  lf-il order+
 wordlist dup order+ set-current   \ the test's own names first
 \ ---- The double of the front end.
 variable env   variable final   defer file ( -- )
-variable header   variable name-ok
+variable header   variable name-ok   variable strict?
+\ A private name is _private.NAME here.
+: private? ( name -- flag )
+  name-pre dup scalar? if drop false else name-last string-text s" _private" compare 0= then ;
 get-current lean-code set-current
 : IO.FS.readBinFile ( name w -- r )
   drop string-text s" gone.lean" compare 0=
@@ -27,8 +30,10 @@ get-current lean-code set-current
 : Lean.enableInitializersExecution ( w -- u ) ;
 : Lean.Option.setIfNotSet._at_.Lean.Elab.runFrontend.spec_0 ( o opt v -- o ) 2drop ;
 : Lean.Elab.runFrontend ( 16 args -- r ) 16 0 do drop loop file final @ 0 ctor-1 ;
-: Lean.privateToUserName ( name -- name ) ;
-: Lean.Name.isInternalDetail ( name -- u8 ) name-last string-text s" match_1" compare 0= 1 and ;
+: Lean.privateToUserName ( name -- name )
+  dup private? if name-last string-text nm then ;
+: Lean.Name.isInternalDetail ( name -- u8 )
+  dup private? swap name-last string-text s" match_1" compare 0= or 1 and ;
 set-current
 bridge-bind
 get-order  lf-il-private order+
@@ -38,6 +43,8 @@ get-order  lf-il-private order+
 0 box st-mk-ref s" Lean.searchPathRef" constant!
 set-order
 
+: one-of ( name -- list ) dup inc 0 box list-cons ;
+: truth ( -- decl ) s" p" type0 prop 1 def ;
 \ ---- Files: words that add declarations to env, and the final environment made of it.
 : add ( decl -- )
   >r env @ dup inc 0 0 r> 0 box add-decl
@@ -58,21 +65,44 @@ set-order
   over >r smap r> 2 ctor-2 ;
 : ends ( stage1 -- ) env @ swap environment option-some final ! ;
 : failed ( -- ) 0 box final ! ;
-: fresh ( xt -- ) is file ks-close refusals-free 0 box env ! el /el erase s" f.lean" el el-file 2! ;
+: fresh ( xt -- ) is file ks-close refusals-free 0 box env ! el /el erase cli-start s" f.lean" el el-file 2! strict? @ cli-strict-axioms! ;
 : ran ( -- n ) ['] elab-file catch ?dup if stopped else 0 then ;
 : elab-of ( xt -- n c-addr u ) fresh ['] ran >string-execute ;   \ the status, what is printed
 : holds ( c-addr u c-addr2 u2 -- flag ) search nip nip ;
 : status-of ( xt -- n ) elab-of 2drop ;
 \ The status of a file, and whether its report holds a text.
 : says ( xt c-addr u -- n flag ) 2>r elab-of 2r> holds ;
-name-ok on
+name-ok on  strict? on
 
-\ ---- The exit status, the refusals first.
+\ ---- The exit status, the refusals first. A wrong attempt in a file without an error of
+\ Lean's is a note; any refusal of LeanForth's own keeps its code, whatever Lean went on to.
 : wrong ( -- ) s" w" A A thm add failed ;
 T{ ' wrong s" w: rejected: " says -> 1 true }T
 : wrong-hidden ( -- ) ax-A add s" w" A A thm add 0 ends ;
-T{ ' wrong-hidden s" w: rejected: " says -> 1 true }T
-T{ ' wrong-hidden s" refused: 1" says -> 1 true }T
+T{ ' wrong-hidden s" w: wrong, this attempt is not in the file's result: " says -> 6 true }T
+: wrong-only ( -- ) s" w" prop prop thm add 0 ends ;
+T{ ' wrong-only s" accepted: 0 declarations; refused: 0; wrong attempts Lean went on without: 1" says
+   -> 0 true }T
+: dropped ( -- ) s" u" prop prop 0 def add 0 ends ;            \ LeanForth's own: unsafe
+T{ ' dropped s" u: not supported yet by LeanForth: " says -> 2 true }T
+: unasked ( -- ) env @ dup inc s" y" prop prop 1 def add-decl-without-checking drop 0 ends ;
+T{ ' unasked s" y: not supported yet by LeanForth: declarations are not added without" says
+   -> 2 true }T
+: by-import ( -- )
+  s" bad" prop s" B" cst thm decl-val 2 cinfo-new
+  s" B" prop 0 ax decl-val 0 cinfo-new 0 box list-cons list-cons env !
+  s" ub" prop s" bad" cst 1 def add 0 box env ! 0 ends ;
+T{ ' by-import s" ub: rejected: it uses the imported 'bad'" says -> 1 true }T
+\ A helper refused as not supported, the declaration itself accepted.
+: helper ( -- ) s" p" nm s" match_1" nm. {: n :}
+  n n one-of type0 cval prop 1 regular n one-of 0 defn-val 1 decl add truth add 0 ends ;
+T{ ' helper s" p.match_1: not supported yet by LeanForth: " says -> 2 true }T
+\ A wrong example is never only a note.
+: wrong-example ( -- ) s" _example" prop prop thm add 0 ends ;
+T{ ' wrong-example s" example: rejected: " says -> 1 true }T
+\ Lean's code repeats an add: said once.
+: again ( -- ) 2 0 do s" u" prop prop 0 def add loop s" v" prop prop 0 def add 0 ends ;
+T{ ' again s" accepted: 0 declarations; refused: 2" says -> 2 true }T
 : errors-only ( -- ) failed ;
 T{ ' errors-only s" not accepted: Lean reported errors" says -> 1 true }T
 : unsupported ( -- ) s" u" prop prop 0 def add failed ;
@@ -83,13 +113,30 @@ T{ ' unsupported s" LeanForth does not support part of this file yet" says -> 2 
 T{ ' two s" w: rejected" says -> 1 true }T
 \ An axiom outside the allowlist: not proved, status 6; the axiom itself too.
 : by-axiom ( -- ) ax-A add thm-t add 0 ends ;
-T{ ' by-axiom s" t: accepted, but NOT PROVED: it depends on A; uses " says -> 6 true }T
+T{ ' by-axiom s" t: accepted; NOT PROVED: depends on A; uses " says -> 6 true }T
+\ In a namespace: an example Lean does not keep, by its last part; a private declaration and a
+\ helper that rest on an axiom, each with its own line.
+: deep-thm ( name -- decl ) {: n :}
+  n none A A all cval A 0 bv lam n one-of thm-val 2 decl ;
+: by-example ( -- )
+  ax-A add env @ dup inc s" N" nm s" _example" nm. deep-thm add env ! 0 ends ;
+T{ ' by-example s" example: accepted; NOT PROVED: depends on A" says -> 6 true }T
+: by-private ( -- ) ax-A add s" _private" nm s" hid" nm. deep-thm add 0 ends ;
+T{ ' by-private s" hid: accepted; NOT PROVED: depends on A" says -> 6 true }T
+: by-helper ( -- ) ax-A add s" t" nm s" match_1" nm. deep-thm add 0 ends ;
+T{ ' by-helper s" t.match_1: accepted; NOT PROVED: depends on A" says -> 6 true }T
+: private-good ( -- ) s" _private" nm s" hid" nm. {: n :}
+  n none type0 cval prop 1 regular n one-of 1 defn-val 1 decl add 0 ends ;
+T{ ' private-good s" hid: accepted; axioms: none" says -> 0 true }T
+\ A name cannot start a line of the report, whose first line is fixed.
+: forger ( -- ) s\" x\nFermat: accepted" type0 prop 1 def add 0 ends ;
+T{ ' forger s\" x\\nFermat: accepted" says -> 0 true }T
+T{ ' forger s\" \n---- LeanForth's report ----\n" says -> 0 true }T
 \ A constant put into the final map without the kernel: 2, by name.
 : smuggled ( -- )
   s" s" A A thm decl-val 2 cinfo-new env @ list-cons env ! 0 ends ;
 T{ ' smuggled s" s: not checked: Lean code put it into" says -> 2 true }T
 \ Constants still in stage 1: nothing can tell them from imports.
-: truth ( -- decl ) s" p" type0 prop 1 def ;
 : stage1 ( -- ) truth add 1 ends ;
 T{ ' stage1 status-of -> 5 }T
 
@@ -127,7 +174,7 @@ T{ ' imports2 s" u: accepted; axioms: none; uses 2 imported constants" says -> 0
 \ Two axioms: both named, in the order met.
 : by-two ( -- )
   ax-A add s" B" prop 0 ax add s" ab" prop A s" B" cst all 1 def add 0 ends ;
-T{ ' by-two s" but NOT PROVED: it depends on A, B; uses " says -> 6 true }T
+T{ ' by-two s" NOT PROVED: depends on A, B; uses " says -> 6 true }T
 \ A constant twice in the final map: the audit's counts disagree, nothing is said for it.
 : twice ( -- ) truth add env @ hd dup inc env @ list-cons env ! 0 ends ;
 T{ ' twice s" is not one this command can check" says -> 5 true }T
@@ -135,6 +182,9 @@ T{ ' twice s" is not one this command can check" says -> 5 true }T
 : empty ( -- ) 0 ends ;
 T{ ' empty s" accepted: 0 declarations; refused: 0" says -> 0 true }T
 
+\ A name is an example's by its last part, never the anonymous or a numbered one.
+T{ 0 box example? s" _example" nm 1 nm# example? s" N" nm s" _example" nm. example?
+   -> false false true }T
 \ ---- What no file gives: an axiom of the allowlist among the unlisted ones is not named; a
 \ slot with no axioms to read, or no constant, is a fault; the other verdict; a map's size
 \ past a cell; a report line that is no JSON object.
@@ -142,8 +192,20 @@ T{ ' good status-of [: kss-base# .unlisted ;] >string-execute nip -> 0 0 }T
 T{ 999 ' drop ' axioms-each catch nip nip 0 ' slot-name catch nip -> axioms-unread axioms-unread }T
 T{ exit-limit verdict-text s" not checked" compare -> 0 }T
 T{ -1 cell-to-nat 0 box 0 ctor-2 0 ctor-1 map-size -> 0 }T
-T{ 0 el el-code ! [: j-open s" k" jw jw-key j-close ;] >string-execute 2drop el el-code @ -> exit-fault }T
+T{ cli-start [: j-open s" k" jw jw-key j-close ;] >string-execute 2drop cli-worst @ -> exit-fault }T
 
+\ ---- Without --strict-axioms, as `check`: Lean's 0, each such line marked, a note. Nothing
+\ else changes.
+strict? off
+T{ ' by-axiom s" t: accepted; NOT PROVED: depends on A; uses " says -> 0 true }T
+T{ ' by-axiom s" accepted: 2 declarations, 2 of them NOT PROVED; refused: 0" says -> 0 true }T
+T{ ' by-axiom s" note: NOT PROVED declarations keep Lean's exit status; --strict-axioms" says
+   -> 0 true }T
+T{ ' by-helper s" t.match_1: accepted; NOT PROVED: depends on A" says -> 0 true }T
+T{ ' by-example s" example: accepted; NOT PROVED: depends on A" says -> 0 true }T
+T{ ' dropped status-of ' wrong-example status-of ' smuggled status-of -> 2 1 2 }T
+strict? on
+T{ ' by-axiom s" note: " says -> 6 false }T
 \ ---- As JSON: one object a line.
 : by-json ( xt c-addr u -- n flag )
   2>r fresh true el el-json ! ['] ran >string-execute 2r> holds ;
@@ -151,15 +213,15 @@ T{ ' good s\" {\"declaration\":\"p\",\"verdict\":\"accepted\",\"proved\":true,\"
    -> 0 true }T
 T{ ' by-axiom s\" \"proved\":false,\"axioms\":[\"A\"]" by-json -> 6 true }T
 T{ ' wrong s\" {\"declaration\":\"w\",\"verdict\":\"rejected\",\"reason\":" by-json -> 1 true }T
-T{ ' good s\" \"accepted\":3,\"acceptedAuxiliary\":0,\"refused\":0,\"importedNotChecked\":900,\"importedChecked\":0,\"status\":0}" by-json
+T{ ' good s\" \"accepted\":3,\"acceptedAuxiliary\":0,\"notProved\":0,\"refused\":0,\"wrongAttempts\":0,\"importedNotChecked\":900,\"importedChecked\":0,\"status\":0}" by-json
    -> 0 true }T
-T{ ' errors-only s\" \"version\":\"0.1\",\"leanErrors\":true,\"accepted\":0,\"acceptedAuxiliary\":0,\"refused\":0,\"status\":1}" by-json -> 1 true }T
+T{ ' errors-only s\" \"version\":\"0.1\",\"leanErrors\":true,\"accepted\":0,\"acceptedAuxiliary\":0,\"notProved\":0,\"refused\":0,\"wrongAttempts\":0,\"status\":1}" by-json -> 1 true }T
 
 \ ---- Files that end otherwise.
 : ends-itself ( -- ) 0 io-exit ;
 T{ ' ends-itself s" the file ended the process itself" says -> 2 true }T
 : interprets ( -- ) rt-no-interpreter throw ;
-T{ ' interprets s" not supported yet by LeanForth: the file runs Lean code" says -> 2 true }T
+T{ ' interprets s" not supported yet by LeanForth: the file needs Lean code run" says -> 2 true }T
 : faults ( -- ) -9 throw ;
 T{ ' faults s" internal fault" says -> 5 true }T
 T{ 1 header ! ' good s" `module` header" says -> 2 true }T
@@ -170,18 +232,21 @@ T{ name-ok off ' good status-of name-ok on -> 0 }T
   truth add context-new throw {: c :} c context-use
   0 box 0 0 s" z" type0 prop 1 def 0 box add-decl drop
   context-main context-use c context-free drop 0 ends ;
-T{ ' stopped-session status-of -> 5 }T
+T{ ' stopped-session s" the kernel's session stopped" says -> 5 true }T
 
 \ ---- The command line: next-arg's arguments replaced.
 create args 8 cells allot
 : zstring ( c-addr u -- addr ) dup 1+ allocate throw dup >r 2dup + 0 swap c! swap move r> ;
 : arg+ ( c-addr u -- ) zstring args argc @ cells + ! 1 argc +! ;
-: arguments{ ( -- ) args argv ! 0 argc ! s" gforth" arg+ el /el erase ;
+: arguments{ ( -- ) args argv ! 0 argc ! s" gforth" arg+ el /el erase cli-start ;
 : parsed-code ( -- n )
   [: ['] command-line catch ?dup if stopped else 0 then ;] >string-execute 2drop ;
 T{ arguments{ s" a.lean" arg+ parsed-code el el-file 2@ s" a.lean" compare json? -> 0 0 false }T
 T{ arguments{ s" --json" arg+ s" --seeds" arg+ s" d" arg+ s" a.lean" arg+ parsed-code
    el el-seeds 2@ s" d" compare json? -> 0 0 true }T
+T{ arguments{ s" --strict-axioms" arg+ s" a.lean" arg+ parsed-code cli-strict-axioms?
+   -> 0 true }T
+T{ arguments{ s" a.lean" arg+ parsed-code cli-strict-axioms? -> 0 false }T
 T{ arguments{ parsed-code -> 4 }T
 T{ arguments{ s" --seeds" arg+ parsed-code -> 4 }T
 T{ arguments{ s" --bad" arg+ s" a.lean" arg+ parsed-code -> 4 }T

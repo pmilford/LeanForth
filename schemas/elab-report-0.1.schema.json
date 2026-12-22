@@ -20,21 +20,23 @@
       "required": ["declaration", "verdict", "reason"],
       "properties": {
         "declaration": {"type": "string"},
-        "verdict": {"enum": ["rejected", "not supported yet by LeanForth", "not checked"]},
+        "verdict": {"enum": ["rejected", "not supported yet by LeanForth", "not checked", "wrong, this attempt is not in the file's result"]},
         "reason": {"type": "string"}
       }
     },
     {
       "type": "object",
       "additionalProperties": false,
-      "required": ["format", "version", "leanErrors", "accepted", "acceptedAuxiliary", "refused", "status"],
+      "required": ["format", "version", "leanErrors", "accepted", "acceptedAuxiliary", "notProved", "refused", "wrongAttempts", "status"],
       "properties": {
         "format": {"const": "leanforth-elab-report"},
         "version": {"const": "0.1"},
         "leanErrors": {"type": "boolean"},
         "accepted": {"type": "integer", "minimum": 0},
         "acceptedAuxiliary": {"type": "integer", "minimum": 0},
+        "notProved": {"type": "integer", "minimum": 0},
         "refused": {"type": "integer", "minimum": 0},
+        "wrongAttempts": {"type": "integer", "minimum": 0},
         "importedNotChecked": {"type": "integer", "minimum": 0},
         "importedChecked": {"type": "integer", "minimum": 0},
         "status": {"type": "integer", "minimum": 0, "maximum": 6}

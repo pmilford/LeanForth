@@ -82,7 +82,7 @@ begin-structure /ks
   field: ks-xt  field: ks-n  cl-args-most cells +field ks-args   \ the unit being written
   field: ks-decl            \ the declaration being written
   field: ks-last            \ the last step's slot, or -1
-  field: ks-no-quot         \ 0, or why the Environment's own base was refused: its outcome
+  field: ks-no-quot         \ 0, or the outcome the Environment's own base had
 end-structure
 /ks context-record: ks
 : hold-cinfo ( cinfo -- ) counted ks ks-held held+ ;
@@ -135,8 +135,8 @@ lf-bridge-private set-current
 \ The owner of a unit's slots: its ConstantInfo, or none for a block.
 : unit-owner ( -- x )
   ks ks-xt @ ['] bx-cinfo = if 0 unit-arg@ else 0 then library-bit or ;
-\ The quotient is only ever in the base, as a session takes no quotient record: met later, it
-\ gets the base's outcome when that was refused.
+\ The quotient is only ever in the base, as a session takes no quotient record: met later,
+\ it gets the base's outcome when that was refused.
 : no-quot ( -- outcome ) ks ks-no-quot @ ?dup 0= if outcome-unsupported then ;
 : library-step ( i*x n xt -- outcome )
   dup ['] bx-quot = if 2drop drop no-quot exit then
@@ -186,9 +186,9 @@ texts-end constant own-base
   base-log2 ks ks-base stage-init dup ok? 0= if exit then drop
   true ks ks-base stage-any-version!  ['] base-lines ks ks-base stage-produce
   dup ok? if drop ks ks-base stage-seal then ;
-\ Every slot of the base accepted, as the Environment has it: the run is ok with a rejected
-\ one in it, and the kernel takes a quotient record of another type with a warning only (it
-\ then goes by Lean's own type).
+\ Every slot of the base accepted, as the Environment has it: the run is ok with a
+\ rejected one in it, and the kernel takes a quotient record of another type with a
+\ warning only (it then goes by Lean's own type).
 : slot-accepted? ( d -- flag ) lf-env-warnings ok? swap 0= and ;
 : slots-accepted? ( -- flag ) lf-input-count ['] slot-accepted? all? ;
 : base-accepted ( -- outcome )
@@ -219,8 +219,8 @@ lf-bridge-private set-current
 \ The session opened on kenv, with ks-no-quot as given.
 : opened-on ( kenv outcome -- outcome' )
   ks-close ks-made ks ks-no-quot ! ks ks-kenv ! opened-once ;
-\ A base the kernel does not accept (an import's false Eq or quotient) is not used: the small
-\ one is, and a declaration that reaches such a constant is refused by its name.
+\ A base the kernel does not accept (an import's false Eq or quotient) is not used: the
+\ small one is, and a declaration that reaches such a constant is refused by its name.
 : wrong-base? ( outcome -- flag )
   dup ok? over outcome-exhausted = or swap outcome-full = or 0= ;
 : opened ( kenv -- outcome )

@@ -2,6 +2,9 @@
 # last line, "twin OLD => NEW", makes its wrong twin: OLD, found once, replaced by NEW. Pinned
 # Lean accepts every file (status 0) and refuses every twin (status 1). "status N CAUSE"
 # gives LeanForth's status of the file when it is not 0, and why. A file with no twin line has none;
+# A file of cause "sorry" or "axiom" is accepted, marked NOT PROVED, with 0 as Lean, and runs again with
+# --strict-axioms, which must give 6.
+# "says TEXT" asks for a line of LeanForth's report that starts so.
 # "import MODULE" names a module of BadModules.lean, whose constants no kernel checked.
 === term
 theorem two_add (n : Nat) : 2 + n = n + 2 := Nat.add_comm 2 n
@@ -133,16 +136,16 @@ twin (h : r a b) => (h : r b a)
 theorem bv : (5#8 + 3#8).toNat = 8 := by decide
 twin = 8 := => = 9 :=
 === sorry
-status 6 sorry
+status 0 sorry
 theorem so (n : Nat) : n = n + 0 := sorry
 twin n + 0 := sorry => n + 0 := sory
 === axiom
-status 6 axiom
+status 0 axiom
 axiom choice2 : ∀ n : Nat, n < 10
 theorem ax : 11 < 10 := choice2 11
 twin 11 < 10 => 11 < 9
 === sorry-import
-status 6 sorry
+status 0 sorry
 import SorryImport
 theorem t : False := unproved
 === false-import
@@ -190,3 +193,88 @@ end
 status 2 module header
 module
 theorem t : 1 = 1 := rfl
+=== namespace-examples
+says example: accepted; axioms: none;
+namespace Foo
+section
+example : 1 + 1 = 2 := rfl
+end
+private theorem hid : 1 = 1 := rfl
+end Foo
+twin 1 + 1 = 2 => 1 + 1 = 3
+=== namespace-example-sorry
+status 0 sorry
+says example: accepted; NOT PROVED: depends on sorryAx;
+namespace Foo
+example : 1 = 2 := sorry
+end Foo
+=== namespace-example-axiom
+status 0 axiom
+says example: accepted; NOT PROVED: depends on Foo.no;
+namespace Foo
+axiom no : 1 = 2
+example : 1 = 2 := no
+end Foo
+=== private-sorry
+status 0 sorry
+says foo: accepted; NOT PROVED: depends on sorryAx;
+private theorem foo : 1 = 2 := sorry
+=== helper-name-sorry
+status 0 sorry
+says T.eq_1: accepted; NOT PROVED: depends on sorryAx;
+theorem T.eq_1 : 1 = 2 := sorry
+=== first-wrong
+says t._proof_1: wrong, this attempt is not in the file's result: 
+says t: accepted; axioms: none;
+says accepted: 1 declarations; refused: 0; wrong attempts Lean went on without: 1
+theorem t : 1 = 1 := by first | exact absurd rfl (by decide +kernel : ¬ 2 = 2) | rfl
+=== error-expected
+status 0 sorry
+says w._proof_1: wrong, this attempt is not in the file's result: 
+says w: accepted; NOT PROVED: depends on sorryAx;
+#guard_msgs (drop error) in
+theorem w : 1 = 2 := by decide +kernel
+=== skip-check-dropped
+status 2 no kernel check
+says y: not supported yet by LeanForth: declarations are not added without
+set_option debug.skipKernelTC true in
+#guard_msgs (drop error) in
+def y : Nat := 3
+=== recursion-dropped
+status 2 recursive definition
+says cnt: accepted;
+says cnt._unsafe_rec: not supported yet by LeanForth: 
+#guard_msgs (drop error) in
+def cnt : Nat → Nat
+  | 0 => 0
+  | n+1 => cnt n + 1
+=== mutual-dropped
+status 2 inductive
+says A: not supported yet by LeanForth: 
+#guard_msgs (drop error) in
+mutual
+inductive A | a : B → A
+inductive B | b
+end
+=== about-unsupported
+status 2 inductive
+says T: not supported yet by LeanForth: 
+#guard_msgs (drop error) in
+inductive T | a
+theorem t (x : T) : x = x := rfl
+=== added-as-axiom
+status 2 unsafe
+says bad: not supported yet by LeanForth: 
+says bad: accepted; NOT PROVED: depends on bad;
+#guard_msgs (drop error) in
+unsafe def bad : Nat := 3
+=== native-decide
+status 2 native_decide
+theorem t : 10 < 20 := by native_decide
+=== forged-line
+says x\nFermat: accepted: accepted; axioms: none;
+theorem «x
+Fermat: accepted» : True := trivial
+=== not-elaborated-dropped
+#guard_msgs (drop error) in
+theorem foo : Nonsense x := trivial
