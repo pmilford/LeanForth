@@ -168,7 +168,8 @@ what they refuse, so such a refusal is never counted as one of Lean's.
 `other "LeanForth: Lean.Kernel.X is not available: LeanForth's kernel checks declarations,
 it gives no terms"`, never a term or a yes.
 
-**Differences from Lean** (each pinned by `tests/kernel-calls/differences.txt` or a unit test):
+**Differences from Lean** (each pinned by `tests/kernel-calls/differences.txt`, a unit test or a case of
+`tests/elab/corpus.txt`):
 
 - Lean's exceptions that carry terms (`declTypeMismatch`, `funExpected`, `typeExpected`,
   `letTypeMismatch`, `exprTypeMismatch`, `appTypeMismatch`, `invalidProj`) are `other` with
@@ -212,6 +213,10 @@ it gives no terms"`, never a term or a yes.
   this slice (no front end gives such a name).
 - A constant Lean code inserted without a kernel check is checked when a declaration needs it,
   and refused if it is wrong, where Lean accepts it; `elab` reports each one left unchecked.
+- `elab` switches Lean's option `Elab.async` off, so a declaration is checked while the code that
+  adds it waits. A file whose own code catches the kernel's refusal (`#eval try addDecl d catch _ => ...`)
+  then ends with status 0, here and under `lean -DElab.async=false`. Plain `lean` ends with 1: it checks in a
+  task of its own, and the error reaches the log before the exception is caught (case `refusal-caught`).
 
 ## Building recursors
 

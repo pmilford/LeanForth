@@ -79,7 +79,7 @@ Constants that Lean code put into the environment without the kernel are listed 
 
 0 is given exactly when all of these hold:
 
-1. Lean reports no error;
+1. Lean reports no error, elaborating in one task (`lean -DElab.async=false`; see below for the difference);
 2. LeanForth's kernel accepted, in this run, every constant of the file in the final environment, and every
    `example`; or the constant is `unsafe` or `partial` and passed Lean's relaxed check (the report says
    `relaxed`, and the summary counts these apart: they prove nothing);
@@ -90,7 +90,14 @@ Constants that Lean code put into the environment without the kernel are listed 
    wrong declaration for which Lean asked no check. After such a refusal the run may no longer be Lean's.
 
 LeanForth elaborates in one task, as `lean -DElab.async=false` does. Lean's default gives some helpers another name
-(the axiom of `native_decide` above ends in `ax_1_1` there); nothing else was seen to differ.
+(the axiom of `native_decide` above ends in `ax_1_1` there).
+
+**The status can differ too, when a file's own code catches a refusal of the kernel**, as in
+`#eval try addDecl d catch _ => pure ()` with a wrong `d`. Such a file ends with 0 here and with `lean -DElab.async=false`,
+and with 1 with plain `lean`: there the check runs in a task of its own, which logs the error although the code
+catches it. No false claim follows:
+the report names the refusal (`d: wrong as written: ...`), and since Lean then puts the statement in as an axiom, it says
+`d: accepted; NOT PROVED: depends on d`; `--strict-axioms` turns that into status 6.
 
 LeanForth ignores the option `debug.skipKernelTC` and always checks. Lean sets it itself for the lemmas that
 `simp [d]`, `rw [d]` and `split` make about a definition; a file that sets it has a wrong theorem refused here,
