@@ -37,6 +37,7 @@
 \   cl-again ( -- )       after a refusal, the closure is ok again: the constants met and
 \       not written have failed, and a cl-dump that reaches one of them refuses with the
 \       same outcome, reason and culprit, writing nothing (a caller that goes on)
+\   cl-at-once ( i*x n xt -- outcome )  the emit hook of one export: a unit written at once
 \   cl-emit! ( emit -- )  another emit hook from now on; cl-done ( -- n ) the constants
 \       written; cl-free ( -- ) every name and mark let go.
 \ Refused as invalid: a name find does not know; a constant that is unsafe or
@@ -78,7 +79,7 @@ begin-structure /cl
   /sorter +field cl-sorter  \ a block's recursors, by their names' hashes
   field: cl-written         \ the constants written
   field: cl-nat  field: cl-char  field: cl-string  field: cl-eq
-  4 cells +field cl-quots   \ Names made for the closure
+  4 cells +field cl-quots   \ Names made for the closure: eight cells, from cl-nat
 end-structure
 begin-structure /failure
   field: failure-status  field: failure-why  field: failure-about
@@ -95,6 +96,7 @@ lf-bridge set-current
   cl-ok? if cl cl-status ! cl cl-why ! else drop dec then ;
 lf-bridge-private set-current
 : invalid ( s -- ) outcome-invalid cl-refuse ;
+: bad-shape ( c-addr u -- ) 2>r s" malformed " msg-new 2r> msg+ invalid ;
 : blame ( name -- ) cl-culprit if drop else counted cl cl-about ! then ;
 : about ( name c-addr u -- s ) msg-new s" '" msg+ swap msg-name+ s" '" msg+ ;
 : said ( name c-addr1 u1 c-addr2 u2 -- ) 2>r 2 pick blame about 2r> msg+ invalid ;
@@ -114,9 +116,7 @@ texts-end constant quot-texts
   s" Nat" cl cl-nat made  s" Char.ofNat" cl cl-char made
   s" String.ofList" cl cl-string made  s" Eq" cl cl-eq made
   4 0 do i quot-texts texts-at cl cl-quots i cells + made loop ;
-: names-free ( -- )
-  cl cl-nat held-go cl cl-char held-go cl cl-string held-go cl cl-eq held-go
-  4 0 do cl cl-quots i cells + held-go loop ;
+: names-free ( -- ) cl cl-nat 8 cells bounds held-all-go ;
 
 \ ---- xt ( x -- ) on each element of an Array, or of a List, while nothing was refused.
 : while-ok ( xt x -- xt ) cl-ok? if over execute else drop then ;
@@ -126,6 +126,10 @@ texts-end constant quot-texts
 \ ---- The constants, and their marks: met (1), written (2), failed (3 and more).
 : const@ ( name -- cinfo true | false ) cl cl-find-xt @ execute ;
 : info-name ( cinfo -- name ) cinfo-val val-name ;
+\ A ConstantInfo that is the constant of that name.
+: named? ( cinfo name -- flag )
+  dup name-shaped? 0= if 2drop false exit then over info-name dup name-shaped?
+  if name-eq 0<> nip else 2drop drop false then ;
 : left-out? ( cinfo -- flag ) dup cinfo-unsafe? swap cinfo-partial? or ;
 : mark ( cinfo -- u ) 0 cl cl-marks memo@ 0= if 0 then ;
 : mark! ( u cinfo -- ) 0 cl cl-marks memo! ?room ;
@@ -133,12 +137,13 @@ texts-end constant quot-texts
 \ Failure k is the closure's refusal again.
 : failed-again ( k -- )
   cl cl-failures slab-at dup failure-status @ cl cl-status !
-  dup failure-why @ dup if counted then cl cl-why !  failure-about @ counted cl cl-about ! ;
+  dup failure-why @ dup if counted then cl cl-why !
+  failure-about @ dup if counted then cl cl-about ! ;
 : written! ( cinfo -- ) dup mark 2 = if drop exit then 2 swap mark! 1 cl cl-written +! ;
 : held? ( name -- flag ) const@ if mark 1 3 within else false then ;
 : names? ( list -- flag ) ['] name-shaped? list-of? ;
 : listed ( list -- list | 0 )
-  dup names? if exit then drop s" malformed list of names" msg-new invalid 0 ;
+  dup names? if exit then drop s" list of names" bad-shape 0 ;
 
 \ ---- dumpDeps: the constants an expression uses, in getUsedConstants' order, and the
 \ literals' constants (dumpNatDeps, dumpStrDeps) where they are met.
@@ -182,7 +187,7 @@ lf-bridge-private set-current
 : quot ( c -- ) drop cl cl-eq @ cl-dump 4 0 do cl-ok? 0= ?leave i quot-name quot-one loop ;
 : ctor ( c -- )
   cinfo-val ctorv-induct dup name-shaped? if cl-dump exit then
-  drop s" malformed constructor" msg-new invalid ;
+  drop s" constructor" bad-shape ;
 : rec ( c -- ) cinfo-val recv-all listed ?dup if ['] cl-dump each-of then ;
 \ An inductive block: lean4export's types, constructors and recursors, as Lean Arrays.
 : member ( name kind -- val | 0 ) of-kind dup if dup met cinfo-val dup inc then ;
@@ -215,8 +220,8 @@ lf-bridge-private set-current
   tie? if tied then ;
 : member-deps ( val -- ) val-type cl-deps ;
 : rules-deps ( val -- )
-  recv-rules dup ['] rule-shaped? list-of? 0= if drop s" malformed recursor rules" msg-new
-    invalid exit then
+  recv-rules dup ['] rule-shaped? list-of? 0= if
+    drop s" recursor rules" bad-shape exit then
   [: ( rule -- ) rule-rhs cl-deps ;] each-of ;
 : val-written ( val -- ) val-name const@ if written! then ;
 : all-written ( a -- ) dup ['] val-written ok-each dec ;
@@ -243,15 +248,21 @@ lf-bridge-private set-current
 ' (dump) is cl-dump
 
 \ ---- A closure's life.
+lf-bridge set-current
+\ The emit hook of one export: every unit written at once, by the writer already started.
+: cl-at-once ( i*x n xt -- outcome ) nip execute lrw-outcome ;
+lf-bridge-private set-current
 : failure-free ( a-addr -- ) dup failure-why held-go failure-about held-go ;
 : failures-free ( -- )
   cl cl-failures dup slab-count 0 ?do i over slab-at failure-free loop slab-free ;
-\ The first refusal kept as the newest failure: its number.
-: failure+ ( -- k )
-  1 cl cl-failures slab-claim ?room dup cl cl-failures slab-at
+\ The first refusal kept as the newest failure.
+: failure+ ( -- )
+  cl cl-failures slab-claim-one ?room
   cl-outcome over failure-status !  cl-reason over failure-why !
   cl-culprit swap failure-about !  0 cl cl-why !  0 cl cl-about ! ;
-: failed-mark ( mark a-addr -- mark ) dup @ 1 = if over swap ! else drop then ;
+\ A constant met and not written: its mark is the newest failure's, 3 and its number.
+: failed-mark ( a-addr -- )
+  dup @ 1 = if cl cl-failures slab-count 2 + swap ! else drop then ;
 lf-bridge set-current
 : cl-known? ( cinfo -- flag ) mark 0<> ;
 : cl-hold ( cinfo -- ) 2 swap mark! ;
@@ -259,7 +270,7 @@ lf-bridge set-current
 : cl-emit! ( emit -- ) cl cl-emit-xt ! ;
 : cl-again ( -- )
   cl-ok? if exit then
-  failure+ 3 + ['] failed-mark cl cl-marks memo-each drop outcome-ok cl cl-status ! ;
+  failure+ ['] failed-mark cl cl-marks memo-each outcome-ok cl cl-status ! ;
 : cl-free ( -- )
   cl cl-why held-go cl cl-about held-go names-free failures-free cl cl-marks memo-free ;
 ' cl-free context-teardown

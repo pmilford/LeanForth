@@ -175,7 +175,7 @@ lf-bridge-private set-current
 : module+ ( md -- ) mx mx-datas held+ ;
 defer read-module ( mod -- )
 : import ( import -- )
-  import-of ?dup if read-module else s" malformed import" msg-new invalid then ;
+  import-of ?dup if read-module else s" import" bad-shape then ;
 : imported ( mod md -- )
   dup md-imports array-shaped? 0= if drop s" malformed imports of " of-module exit then
   nip dup md-imports ['] import ok-each module+ ;
@@ -205,9 +205,6 @@ defer read-module ( mod -- )
   swap info-name swap [: ( rec-name ind-name -- rec-name ) over swap rec+ ;] list-each drop ;
 : twice ( name -- )
   s" the constant " about s"  is in two modules" msg+ outcome-unsupported cl-refuse ;
-: named? ( cinfo name -- flag )
-  dup name-shaped? 0= if 2drop false exit then over info-name dup name-shaped?
-  if name-eq 0<> nip else 2drop drop false then ;
 : well-named? ( cinfo name -- flag )
   over cinfo-shaped? 0= if nip malformed-in false exit then
   2dup named? if 2drop true else nip malformed-in false then ;
@@ -279,11 +276,10 @@ defer level-sound? ( l -- flag )
 : arrays? ( md -- flag ) dup md-names array-shaped? swap md-constants array-shaped? and ;
 : data? ( md -- flag ) dup md-shaped? if arrays? else drop false then ;
 : index-data ( md -- )
-  dup data? if index-module else drop s" malformed module data" msg-new invalid then ;
+  dup data? if index-module else drop s" module data" bad-shape then ;
 : index ( -- ) mx mx-datas @ ['] index-data ok-each ;
 
 \ ---- The run: closure.fs writes each constant after what it needs.
-: at-once ( i*x n xt -- outcome ) nip execute lrw-outcome ;
 \ A module's own constant: one left out is only counted (count-left).
 : own-dump ( name -- ) dup const@ if left-out? if drop exit then then cl-dump ;
 : export-data ( md -- ) md-names ['] own-dump ok-each ;
@@ -304,7 +300,7 @@ defer level-sound? ( l -- flag )
 : arrays-new ( -- ) mk-empty-array mx mx-files ! mk-empty-array mx mx-datas ! ;
 : reset ( dir-addr dir-u -- )
   mx-free mx /mx erase mx mx-dir 2! arrays-new
-  ['] indexed ['] recs-of ['] at-once cl-start lrw-outcome refused ;
+  ['] indexed ['] recs-of ['] cl-at-once cl-start lrw-outcome refused ;
 : root ( c-addr u -- )
   2dup dotted-gap? if 2drop s" ill-formed import" msg-new invalid exit then
   dotted dup read-module dec mx mx-datas @ array-size mx mx-read# ! ;

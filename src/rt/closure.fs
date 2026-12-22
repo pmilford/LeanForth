@@ -89,8 +89,8 @@ lf-rt-private set-current
 defer apply-rest ( a1 .. an f n -- r )
 \ More than missing (m): the closure on the first m, its result on the rest.
 : over-n ( a1 .. an c n m -- r )
-  >r args> r> 2>r 2r@ nip held args-range 0 2r@ nip args-range 2r> held over - >r exact
-  r> apply-rest ;
+  {: m :} args> held {: c n :}
+  m n args-range  0 m args-range  c m exact  n m - apply-rest ;
 : drop-args ( a1 .. an f n -- f ) swap >r 0 ?do dec loop r> ;
 lf-rt set-current
 \ lean_apply_n: f applied to n arguments (above).

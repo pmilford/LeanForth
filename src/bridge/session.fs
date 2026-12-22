@@ -1,141 +1,242 @@
-\ The session of the kernel bridge's add path (docs/development/BRIDGE.md,
-\ "Adding declarations"): the ConstantInfos LeanForth's kernel accepted in
-\ this process and inserted into Lean's maps, the visible-set rule, one
-\ kernel run over the visible ones and a declaration, its verdict, and the
-\ insert. On the trust boundary: only what the kernel accepted, read from
-\ every slot of the run, is inserted, and only the very objects written.
-\ LeanForth-specific: it drives cli/check-run.fs's run.
+\ The session of the kernel bridge's add path (docs/development/BRIDGE.md, "Adding
+\ declarations"): the ConstantInfos LeanForth's kernel accepted in this process, the
+\ imported ones a declaration needs checked when it needs them, the visible-set rule, one
+\ step of the kernel's session (kernel/env-session.fs) for each, and the insert. On the
+\ trust boundary: a declaration is ok only when the kernel accepted it, in this run, over
+\ a set of slots the kernel admitted, and only that very object is inserted.
 \
-\ The visible-set rule. An earlier ConstantInfo is visible to a call on a
-\ Kernel.Environment kenv only when Lean's own map finds that very object
-\ in kenv under its name (lean_environment_find gives the pointer the
-\ session inserted): so a declaration Lean backtracked over, or one a
-\ later declaration of the same name replaced, is not; and a constant of
-\ kenv the session never inserted (one Lean loaded from an .olean, or
-\ added without the kernel) is not checked by LeanForth and refuses the
-\ call (add-decl.fs).
+\ The slots. The first call opens the kernel's session over a small checked base: Eq and
+\ the quotient's four constants, written from the Environment's own objects (a session
+\ takes no quotient record), or, for an Environment without them (a `prelude` file), one
+\ definition named _leanforth_base. Every later slot has an owner: a constant of the
+\ Environment checked because a declaration needs it (a library slot: ks-library?), or a
+\ ConstantInfo the session inserted (a user's slot); a slot not accepted has none.
+\
+\ The visible-set rules:
+\   - a library constant is checked against the library slots alone, never a user's;
+\   - a declaration is checked against the library slots and the user slots visible to it: an
+\     inserted ConstantInfo is visible to a call on a Kernel.Environment kenv only when Lean's
+\     own map finds that very object in kenv under its name. So one Lean backtracked over, or
+\     one that a later declaration of the same name replaced, is not.
+\ Every set is one kss-set admitted (one slot a name; each slot's recorded lookups answer alike
+\ in the set); the set "every slot" is never used: two branches of one Environment may define
+\ one name twice.
 \
 \ Words (lf-bridge):
+\   ks-enter ( kenv -- outcome )  the calls that follow are on kenv (borrowed until
+\       ks-leave); the session opened when it is not yet
+\   ks-leave ( -- )
+\   ks-need ( e -- )  every constant the expression e uses, and what each needs, checked
+\       as library slots, one step a constant or inductive block (bridge/closure.fs's
+\       cl-deps, whose cl-outcome, cl-culprit and cl-reason then say what refused; the
+\       caller goes on with cl-again, which remembers it: no constant is checked twice)
+\   ks-run ( decl fuel -- outcome )  decl (of a simple kind, borrowed) written as one step
+\       and checked with fuel. Ok only when the step is ok, its one slot is accepted and
+\       names decl; else the set's, the stage's, the feed's or the check's outcome, never
+\       ok. ks-code ( -- code ) is then the check's diagnostic code
+\       (core/diagnostics.fs), 0 when none ran; ks-slot ( -- d ) the slot, -1 for none.
+\   ks-insert ( kenv val kind -- kenv' )  the ConstantInfo of val (decl.fs's cinfo-new: the
+\       Val itself inside it) added to kenv (consumed) by Lean's own
+\       lean_environment_add, and kept as the last slot's owner: called only after ks-run ok
+\       on a declaration holding val
 \   ks-inserted? ( cinfo -- flag )  the session inserted this very object
 \   ks-finds? ( kenv cinfo -- flag )  kenv finds that object under its name
-\   ks-visible ( kenv -- array )    the visible ConstantInfos, a new Lean
-\       Array in insertion order, each counted once more (kenv borrowed)
-\   ks-run ( array decl fuel -- outcome )  the kernel's run over the
-\       ConstantInfos of array, then decl (both borrowed), each check given
-\       fuel: the export written (bridge/export.fs), staged, sealed, fed and
-\       checked (cli/check-run.fs's ck-produce and ck-check). Ok only when
-\       the run is ok, it checked exactly the declarations written, every
-\       slot is accepted and decl's slot names decl's declaration (its
-\       staged name is the Lean name's); else the first failure: the
-\       stage's, the feed's or the run's outcome, or the outcome of the
-\       first slot not accepted (invalid when that reads ok), never ok.
-\       ks-slot ( -- d ) and ks-code ( -- code ) then give that slot and its
-\       diagnostic code (core/diagnostics.fs), -1 and 0 for none, and
-\       ks-own? ( -- flag ) whether it is decl's own (the last). The run is
-\       released before ks-run returns, also after a THROW, which passes on.
-\   ks-insert ( kenv val kind -- kenv' )  the ConstantInfo of val (decl.fs's
-\       cinfo-new: the Val itself inside it) added to kenv (consumed) by
-\       Lean's own lean_environment_add, and kept: called only after ks-run
-\       ok on a declaration holding val.
+\   ks-broken? ( -- flag )  the session is open and takes no more (a check threw)
+\   ks-owner ( d -- cinfo | 0 )  a slot's ConstantInfo: 0 for a member of a block, a base
+\       slot or one not accepted; ks-library? ( d -- flag ) a base or library slot
+\   ks-each ( xt -- )  xt ( d cinfo -- ) on each user slot, in the order added
+\   ks-close ( -- )  the session closed, everything it holds let go
 \
 \ Example (the seeds of Lean loaded and bound):
-\   kenv ks-visible  dup decl 100000000 ks-run swap dec
-\   ok? if kenv val kind ks-insert then
+\   kenv ks-enter  decl decl-val val-type ks-need  cl-ok?
+\   if decl 100000000 ks-run ok? if kenv val kind ks-insert then then ks-leave
 \
-\ State: one context record, ks (the inserted ConstantInfos, a Lean Array,
-\ and a pointer memo of them, freed with the context; the run's inputs and
-\ its first failure), so that each context keeps its own session. The
-\ kernel's run is not per context: ks-run drives check-run.fs's module-level
-\ records (ck-state, ck-stage, ck-feeding-record, ck-worker-feed, ck-snap,
-\ ck-out, ck-import and ck-line), which every add writes. So adds run one at
-\ a time in the process: Lean's elaborator calls the kernel from the task
-\ that runs the command, and no Lean code that could run a task is called
-\ while an add runs. Those records move into a context record before tasks
-\ or workers add declarations (a plan row).
+\ State: one context record, ks, and the kernel's session, both per context and freed with it;
+\ one call at a time in a context, never one inside another's step.
 
 base @ decimal
 require ../lib/memo.fs
-require ./replace.fs
-require ../cli/check-run.fs
-require ./export.fs
+require ../lib/slab.fs
+require ../kernel/env-session.fs
+require ../kernel/check-declaration.fs
+require ./closure.fs
 
 bridge-open
 import: environment-find Lean.Kernel.Environment.find?
 import: environment-add _private.Lean.Environment.0.Lean.Kernel.Environment.add
 lf-bridge-private set-current
+100000000 constant library-fuel   \ each library check's, as bin/leanforth check gives
+10 constant base-log2             \ the base stage's first table: 2^10 expressions
 begin-structure /ks
-  field: ks-array           \ the ConstantInfos inserted, a Lean Array (0 before any)
-  /memo +field ks-set       \ their addresses
-  field: ks-cinfos          \ the run's ConstantInfos (borrowed while it runs)
-  field: ks-decl            \ the run's declaration (borrowed while it runs)
-  field: ks-bad-slot        \ the last run's first slot not accepted, or -1
-  field: ks-bad-code        \ its diagnostic code
-  field: ks-bad-own         \ true: that slot is the declaration's own
+  /stage +field ks-base     \ the base's stage, under the session's
+  field: ks-kenv            \ the call's Kernel.Environment (borrowed), or 0
+  /memo +field ks-set       \ the ConstantInfos inserted, by address
+  field: ks-held            \ every ConstantInfo known by its address, a Lean Array: none is
+                            \ freed, so that no address comes to mean another
+  /slab +field ks-owners    \ per session slot: its owner; bit 0 set for a library slot
+  /slab +field ks-picked    \ the slots of the set being made
+  field: ks-xt  field: ks-n  cl-args-most cells +field ks-args   \ the unit being written
+  field: ks-decl            \ the declaration being written
+  field: ks-last            \ the last step's slot, or -1
 end-structure
 /ks context-record: ks
-: ks-free ( -- ) ks ks-array held-go ks ks-set memo-free ;
-' ks-free context-teardown
-: inserted ( -- array ) ks ks-array @ ?dup 0= if mk-empty-array dup ks ks-array ! then ;
-\ The object an Option holds, or 0 (the Option let go).
-\ A ConstantInfo's name, by its Val (every kind's first field).
-: cinfo-name ( cinfo -- n ) 0 ctor-get val-name ;
+: kept ( cinfo -- ) counted ks ks-held held+ ;
+
+\ ---- The slots' owners.
+1 constant library-bit
+: owner! ( x d -- ) kss-base# - 0 ks ks-owners slab-cell-put-with ?room ;
+\ (A slot past the last one with an owner has none.)
+: owner@ ( d -- x )
+  kss-base# - dup 0< if drop library-bit exit then
+  dup ks ks-owners slab-count < if ks ks-owners slab-at @ else drop 0 then ;
 lf-bridge set-current
+: ks-library? ( d -- flag ) owner@ library-bit and 0<> ;
+: ks-owner ( d -- cinfo | 0 ) owner@ library-bit invert and ;
 : ks-inserted? ( cinfo -- flag ) 0 ks ks-set memo-at 0<> ;
 : ks-finds? ( kenv cinfo -- flag )
-  tuck cinfo-name swap dup inc swap dup inc environment-find option-held = ;
-lf-bridge-private set-current
-: visible+ ( kenv array cinfo -- kenv array' ) {: cinfo :}
-  over cinfo ks-finds? if cinfo dup inc array-push then ;
-lf-bridge set-current
-: ks-visible ( kenv -- array ) mk-empty-array inserted ['] visible+ array-each nip ;
+  tuck info-name swap counted swap counted environment-find option-held = ;
+: ks-broken? ( -- flag ) kss-open? kss-ready? 0= and ;
 
-\ ---- The run: written, staged, sealed and fed, then checked.
+\ ---- A step: the set picked, admitted, the step added, the set let go.
 lf-bridge-private set-current
-: ks-produce ( -- outcome ) ks ks-cinfos @ ks ks-decl @ ['] ck-stage-line bx-export ;
-\ Slot d, not accepted, as the run's failure: its outcome, invalid when that reads ok.
-: ks-bad! ( d -- outcome )
-  dup ks ks-bad-slot ! dup ck-kept kept-code @ ks ks-bad-code !
-  dup lf-input-count 1- = ks ks-bad-own ! lf-env-outcome outcome-invalid outcome-and ;
-\ Every slot accepted: ok, or the first one's failure.
-: slots-accepted ( -- outcome )
-  lf-input-count 0 ?do i lf-env-accepted nip ok? 0= if i ks-bad! unloop exit then loop
-  outcome-ok ;
-\ A Lean Name and a name of the stage's tier (sealed: read, not sought) equal,
-\ part by part: Lean's tags (anonymous 0, str 1, num 2) are the tier's.
+: visible? ( d -- flag )
+  dup ks-library? if drop true exit then
+  ks-owner dup if ks ks-kenv @ swap ks-finds? then ;
+: pick-each ( xt -- )   \ xt ( d -- flag ): the slots it is true of, in slot order
+  ks ks-picked slab-clear
+  lf-input-count kss-base# ?do
+    i over execute if i ks ks-picked slab-push ?room then loop drop ;
+: picked-set ( xt -- set outcome ) pick-each ks ks-picked slab-data kss-set ;
+\ The step whose lines xt ( -- outcome ) writes, checked over the slots pick is true of.
+: stepped ( xt pick -- first n outcome )
+  picked-set dup ok? 0= if nip nip -1 0 rot exit then drop
+  dup >r kss-add r> kss-set-free ;
+: step-line ( c-addr u -- outcome ) kss-session-stage stage-line ;
+: step-start ( -- )
+  true kss-session-stage stage-any-version! ['] step-line bx-start ;
+\ One slot or block for one declaration line, all accepted: ok.
+: one-line ( first n outcome -- first n outcome' )
+  over 0= bx-records 1 <> or if outcome-invalid outcome-and then ;
+
+\ ---- A library step: a unit of the closure (closure.fs's emit hook).
+: args! ( i*x n -- ) dup ks ks-n ! 0 ?do ks ks-args i cells + ! loop ;
+: arg@ ( k -- x ) cells ks ks-args + @ ;
+: args@ ( -- i*x ) ks ks-n @ dup 0 ?do dup 1- i - arg@ swap loop drop ;
+: unit-lines ( -- outcome ) step-start args@ ks ks-xt @ execute bx-end ;
+: owned ( x first n -- ) bounds ?do dup i owner! loop drop ;
+\ The owner of a unit's slots: its ConstantInfo, or none for a block.
+: unit-owner ( -- x )
+  ks ks-xt @ ['] bx-cinfo = if 0 arg@ else 0 then library-bit or ;
+\ (The quotient is only ever in the base: a session takes no quotient record.)
+: library-step ( i*x n xt -- outcome )
+  dup ['] bx-quot = if 2drop drop outcome-unsupported exit then
+  ks ks-xt ! args! library-fuel lf-check-budget
+  ['] unit-lines ['] ks-library? stepped one-line
+  dup ok? if -rot unit-owner -rot owned else nip nip then ;
+
+\ ---- The closure's other hooks, over the Environment of the call.
+: found ( name -- cinfo true | false )
+  counted ks ks-kenv @ counted swap environment-find option-held
+  dup 0= if exit then dup cl-known? 0= if dup kept then true ;
+: sound ( cinfo name -- cinfo true | false )
+  over cinfo-shaped? if over swap named? dup 0= if nip then else 2drop false then ;
+: kenv-find ( name -- cinfo true | false )
+  dup found if swap sound else drop false then ;
+\ The recursors of an inductive block (IndPredBelow.lean:227): T.rec for each of its
+\ types, First.rec_1 to rec_n for its n nested ones.
+: child ( name c-addr u -- name' ) rot counted -rot mk-string name-mk-str ;
+: rec+ ( list name -- list' ) s" rec" child swap list-cons ;
+: nested+ ( list first n -- list' )
+  0 ?do tuck s" rec_" msg-new i 1+ msg-u+ >r counted r> name-mk-str swap list-cons swap
+  loop drop ;
+: nested ( val -- first n )
+  dup ind-all hd swap ind-nested# dup scalar? if unbox else drop 0 then ;
+: block-recs ( name -- list | 0 )
+  kenv-find 0= if 0 exit then dup cinfo-kind info-induct <> if drop 0 exit then
+  cinfo-val dup ind-all listed ?dup 0= if drop 0 exit then
+  0 box swap ['] rec+ list-each swap nested nested+ ;
+
+\ ---- The base, and the session over it.
+: base-line ( c-addr u -- outcome ) ks ks-base stage-line ;
+\ def _leanforth_base : Type := Prop, for an Environment without the quotient.
+texts-begin
+texts+ {"in":1,"str":{"pre":0,"str":"_leanforth_base"}}
+texts+ {"ie":0,"sort":0} {"il":1,"succ":0} {"ie":1,"sort":1}
+texts+ {"def":{"all":[1],"hints":"abbrev","levelParams":[],"name":1,"safety":"safe","type":1,"value":0}}
+texts-end constant own-base
+: own-lines ( -- outcome )
+  outcome-ok 5 0 do i own-base texts-at base-line outcome-and loop ;
+\ The quotient's constants and Eq, or that definition.
+: base-body ( name -- outcome )
+  dup kenv-find if drop cl-dump cl-outcome else drop own-lines then ;
+: base-lines ( -- outcome )
+  ['] base-line bx-start s" Quot" dotted dup base-body swap dec bx-end outcome-and ;
+: base-staged ( -- outcome )
+  base-log2 ks ks-base stage-init dup ok? 0= if exit then drop
+  true ks ks-base stage-any-version!  ['] base-lines ks ks-base stage-produce
+  dup ok? if drop ks ks-base stage-seal then ;
+: base-checked ( -- outcome )
+  library-fuel 64 lf-check-input nip dup ok? if drop ['] lf-check-declaration kss-ready then ;
+: opened ( -- outcome )
+  ['] kenv-find ['] block-recs ['] cl-at-once cl-start
+  base-staged dup ok? if drop ks ks-base kss-open then
+  dup ok? if drop base-checked then  ['] library-step cl-emit! ;
+lf-bridge set-current
+: ks-close ( -- )
+  kss-open? if lf-env-current if lf-env-free drop then then
+  kss-close ks ks-base stage-free cl-free
+  ks ks-held held-go ks ks-set memo-free ks ks-owners slab-free ks ks-picked slab-free
+  ks /ks erase ;
+' ks-close context-teardown
+lf-bridge-private set-current
+: ks-made ( -- )
+  mk-empty-array ks ks-held !
+  1 cells dup slab-limit-max 2dup ks ks-owners slab-init ?room ks ks-picked slab-init ?room ;
+lf-bridge set-current
+: ks-leave ( -- ) 0 ks ks-kenv ! ;
+: ks-enter ( kenv -- outcome )
+  kss-open? if ks ks-kenv ! ks-broken? 0= flag>outcome exit then
+  >r ks-close ks-made r> ks ks-kenv ! opened dup ok? 0= if ks-close then ;
+: ks-need ( e -- ) cl-deps ;
+
+\ ---- A user's declaration.
+lf-bridge-private set-current
+\ A Lean Name and a name of the session's tier equal, part by part: Lean's tags (anonymous
+\ 0, str 1, num 2) are the tier's.
+: step-tier ( -- tier ) kss-session-stage stage-tier ;
 : part= ( n id -- flag )
-  2dup ck-tier name-tag@ swap obj-tag <> if 2drop false exit then
-  swap name-last swap over scalar? if ck-tier name-number@ swap unbox = exit then
-  ck-tier name-text@ rot string-text compare 0= ;
+  2dup step-tier name-tag@ swap obj-tag <> if 2drop false exit then
+  swap name-last swap over scalar? if step-tier name-number@ swap unbox = exit then
+  step-tier name-text@ rot string-text compare 0= ;
 : same-name? ( n id -- flag )
   over scalar? if nip 0= exit then dup 0= if 2drop false exit then
-  2dup part= 0= if 2drop false exit then swap name-pre swap ck-tier name-prefix@ recurse ;
-\ The declaration's own slot, the last, holds its name (a simple kind's).
+  2dup part= 0= if 2drop false exit then
+  swap name-pre swap step-tier name-prefix@ recurse ;
+\ The newest declaration of the session's stage has decl's name.
 : own-name? ( -- flag )
-  ks ks-decl @ decl-val val-name lf-input-count 1- ck-stage staged-name@ same-name? ;
-\ The run checked what was written: as many slots as declaration lines.
-: counted? ( -- flag )
-  lf-input-count bx-records = ck-stage stage-decls bx-records = and ;
-: verdict ( -- outcome )
-  ck-outcome dup ok? 0= if exit then drop
-  ck-verdicts? counted? and 0= if outcome-invalid exit then
-  slots-accepted dup ok? 0= if exit then drop own-name? flag>outcome ;
-: run ( fuel -- outcome )
-  -1 ks ks-bad-slot ! 0 ks ks-bad-code ! false ks ks-bad-own !
-  ck-start true ck-any-version! ['] ks-produce ck-produce
-  dup ok? if drop ck-check verdict then ;
+  ks ks-decl @ decl-val val-name
+  kss-session-stage dup stage-decls 1- swap staged-name@ same-name? ;
+: decl-lines ( -- outcome ) step-start ks ks-decl @ decl, bx-end ;
+: own-verdict ( first n outcome -- outcome' )
+  one-line -rot 0= if drop -1 then ks ks-last !
+  dup ok? if drop own-name? flag>outcome then ;
 lf-bridge set-current
-: ks-run ( array decl fuel -- outcome )
-  >r ks ks-decl ! ks ks-cinfos ! r> ['] run catch ck-release throw ;
-: ks-slot ( -- d ) ks ks-bad-slot @ ;
-: ks-code ( -- code ) ks ks-bad-code @ ;
-: ks-own? ( -- flag ) ks ks-bad-own @ ;
+: ks-run ( decl fuel -- outcome )
+  lf-check-budget ks ks-decl ! -1 ks ks-last ! lf-diag-clear
+  ['] decl-lines ['] visible? stepped own-verdict ;
+: ks-slot ( -- d ) ks ks-last @ ;
+: ks-code ( -- code ) lf-diag-code@ ;
 
 \ ---- The insert: Lean's own map holds the ConstantInfo of the Val checked.
 lf-bridge-private set-current
-: kept! ( cinfo -- )
-  1 0 ks ks-set memo-once ?room dup 0 ks ks-set memo-claim ?room drop
-  inserted swap array-push ks ks-array ! ;
+: inserted! ( cinfo -- )
+  dup kept dup cl-hold dup ks-slot owner!
+  1 0 ks ks-set memo-once ?room 0 ks ks-set memo-claim ?room drop ;
 lf-bridge set-current
-: ks-insert ( kenv val kind -- kenv' ) cinfo-new dup inc dup kept! environment-add ;
+: ks-insert ( kenv val kind -- kenv' )
+  cinfo-new dup inserted! environment-add ;
+: ks-each ( xt -- )
+  lf-input-count kss-base# ?do
+    i ks-library? 0= if i ks-owner ?dup if i swap 2 pick execute then then loop drop ;
 bridge-close
 base !

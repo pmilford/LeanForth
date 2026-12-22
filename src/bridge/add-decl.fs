@@ -56,6 +56,8 @@
 \ rules is a table laid down while loading, read only after.
 
 base @ decimal
+require ../lib/slab.fs
+require ../cli/tally.fs
 require ./replace.fs
 require ./kexc.fs
 require ./session.fs
@@ -69,11 +71,28 @@ import: token-set? IO.CancelToken.isSet
 lf-bridge-private set-current
 begin-structure /kd
   field: kd-kenv            \ the call's Kernel.Environment (owned while it runs)
-  field: kd-visible         \ its visible ConstantInfos, an Array (owned while it runs)
   field: kd-params          \ the declaration's universe parameters (borrowed)
   field: kd-name            \ the declaration's name (borrowed)
+  field: kd-code            \ the call's exit code, should it refuse (cli/tally.fs)
+  field: kd-detail          \ why LeanForth did not check it, a String, or 0
+  /slab +field kd-refused   \ the refusals so far: /refusal each
 end-structure
+lf-bridge set-current
+begin-structure /refusal
+  field: refusal-name       \ the declaration's Name (held)
+  field: refusal-code       \ its exit code
+  field: refusal-text       \ why, a String (held)
+  field: refusal-checked    \ true: refused by Lean's rules; false: not checked
+end-structure
+lf-bridge-private set-current
 /kd context-record: kd
+: refusal-free ( a-addr -- ) dup refusal-name held-go refusal-text held-go ;
+lf-bridge set-current
+: refusals ( -- n ) kd kd-refused slab-count ;
+: refusal@ ( k -- a-addr ) kd kd-refused slab-at ;
+: refusals-free ( -- ) refusals 0 ?do i refusal@ refusal-free loop kd kd-refused slab-free ;
+' refusals-free context-teardown
+lf-bridge-private set-current
 100000000 constant default-fuel
 : fuel-of ( hb -- fuel ) ?dup 0= if default-fuel then ;
 : kenv+ ( -- kenv ) kd kd-kenv @ counted ;
@@ -81,6 +100,10 @@ end-structure
 : text-exc ( s -- exc ) kexc-other ;
 \ The text c-addr u with the declaration's name: "... 'n'" .
 : named ( c-addr u -- s ) msg-new kd kd-name @ msg-name+ s" '" msg+ ;
+\ Not checked, for the reason s and with the exit code: Lean's exception, the reason kept.
+: unchecked-exc ( s code -- exc )
+  kd kd-code ! dup kd kd-detail ! string-text 2>r
+  s" LeanForth: '" named s"  is not checked: " msg+ 2r> msg+ text-exc ;
 \ The text c-addr u, then the name n and a quote: "... 'n'" .
 : quoting ( name c-addr u -- s ) msg-new swap msg-name+ s" '" msg+ ;
 
@@ -113,14 +136,10 @@ end-structure
   swap msg-name+
   s" ', #" msg+ swap params# msg-u+ s"  expected, #" msg+
   swap const-levels list-length msg-u+ s"  provided" msg+ text-exc ;
-: unchecked-exc ( name -- exc )
-  s" LeanForth: the constant '" msg-new swap msg-name+
-  s" ' was not checked by LeanForth's kernel" msg+ text-exc ;
 : counts? ( e cinfo -- flag ) params# swap const-levels list-length = ;
 : unknown-exc ( e -- exc ) const-name kenv+ swap counted kexc-unknown ;
 : const-exc ( e -- exc | 0 )
   dup const-name find+ ?dup 0= if unknown-exc exit then
-  dup ks-inserted? 0= if drop const-name unchecked-exc exit then
   2dup counts? 0= if count-exc exit then drop const-levels levels-exc ;
 
 \ ---- The walk of an expression: the first refusal, kept in walk-n.
@@ -138,8 +157,9 @@ end-structure
 : declared ( -- exc | 0 )
   kd kd-name @ find+ if kenv+ kd kd-name @ counted kexc-declared else 0 then ;
 : unsafe-exc ( code -- exc )
-  if s" LeanForth: partial declarations are not supported yet: '"
-  else s" LeanForth: unsafe declarations are not supported yet: '" then named text-exc ;
+  if s" partial declarations are not supported yet"
+  else s" unsafe declarations are not supported yet" then
+  msg-new exit-undecided unchecked-exc ;
 : ?unsafe ( code -- exc | 0 ) dup 1 = if drop 0 else unsafe-exc then ;
 : terms-audit ( val kind -- exc | 0 )
   over val-type expr-audit ?dup if nip nip exit then
@@ -148,6 +168,24 @@ end-structure
   v val-name kd kd-name ! v val-params kd kd-params ! declared ?dup if exit then
   v val-params repeated ?dup if repeated-exc exit then
   v k val-safety ?unsafe ?dup if exit then v k terms-audit ;
+
+\ ---- What the declaration needs: every constant its type and value use, checked before it
+\ (bridge/session.fs's ks-need); the first that failed, in this call or an earlier one.
+\ How a constant failed, and the exit code.
+: failed-how ( outcome -- c-addr u )
+  case outcome-rejected of s" ', which LeanForth's kernel rejected" endof
+    outcome-invalid of s" ', which LeanForth's kernel refused as malformed" endof
+    outcome-exhausted of s" ', whose check ran out of fuel" endof
+    outcome-full of s" ', whose check ran out of memory" endof
+    drop s" ', which LeanForth cannot check yet" 0 endcase ;
+: need-text ( -- s )
+  s" it uses the imported '" msg-new cl-culprit ?dup 0= if 0 box then msg-name+
+  cl-reason ?dup if swap s" ': " msg+ swap string-text msg+ exit then
+  cl-outcome failed-how msg+ ;
+: need-code ( -- code ) cl-reason if exit-undecided else cl-outcome outcome>code then ;
+: needs-exc ( val kind -- exc | 0 )
+  over val-type ks-need val-value ?dup if ks-need then
+  cl-ok? if 0 exit then need-text need-code unchecked-exc cl-again ;
 
 \ ---- Mutual blocks, quotients and inductive types (never to the kernel in this slice).
 : other-safety? ( code list -- flag )
@@ -160,15 +198,25 @@ end-structure
 : mixed-text ( -- c-addr u )
   s" invalid mutual definition, declarations must have the same safety annotation" ;
 : unsafe-mutual ( -- c-addr u )
-  s" LeanForth: unsafe and partial mutual definitions are not supported yet" ;
-: mutual-text ( list -- c-addr u )
-  dup scalar? if drop empty-text exit then dup safety-of 1 = if drop safe-text exit then
-  dup safety-of swap other-safety? if mixed-text else unsafe-mutual then ;
+  s" unsafe and partial mutual definitions are not supported yet" ;
+: mutual-exc ( list -- exc )
+  dup scalar? if drop empty-text kexc-text exit then
+  dup safety-of 1 = if drop safe-text kexc-text exit then
+  dup safety-of swap other-safety? if mixed-text kexc-text exit then
+  unsafe-mutual msg-new exit-undecided unchecked-exc ;
 : other-kind ( -- c-addr u )
-  s" LeanForth: quotient and inductive declarations are not supported yet" ;
+  s" quotient and inductive declarations are not supported yet" ;
 : kind-exc ( decl -- exc )
-  dup decl-kind kind-mutual = if decl-defs mutual-text else drop other-kind then
-  kexc-text ;
+  dup decl-kind kind-mutual = if decl-defs mutual-exc exit then
+  drop other-kind msg-new exit-undecided unchecked-exc ;
+\ The name a declaration is reported by: a block's first; none for the quotient.
+: block-name ( list -- name | 0 )
+  dup scalar? if drop 0 box else hd 0 ctor-get then ;
+: decl-name ( decl -- name )
+  dup scalar? if drop 0 box exit then dup decl-kind case
+    kind-mutual of decl-defs dup scalar? if drop 0 box else hd val-name then endof
+    kind-induct of 2 ctor-get block-name endof
+    drop decl-val val-name 0 endcase ;
 
 \ ---- The kernel's verdict as Lean's exception.
 \ Lean's heading of the rule each diagnostic code reports (type_checker.cpp's
@@ -204,64 +252,88 @@ create rules
   ks-code lf-diag-out-of-scope = if loose-exc exit then
   ks-code rule-msg s"  in declaration '" msg+ kd kd-name @ msg-name+ s" '" msg+ text-exc ;
 : no-verdict ( outcome -- exc )
-  s" LeanForth: the kernel's run of '" named s"  ended without a verdict: " msg+
-  swap outcome-text msg+ text-exc ;
-\ The visible constant whose re-check failed: the failed slot's, else (a stage refused
-\ before its slots) the first that names a constant out of view (one replaced by an
-\ object the session did not insert), its own universe parameters declared.
-: visible ( -- array | 0 ) kd kd-visible @ ;
-: out-of-view? ( cinfo -- flag )
-  dup obj-tag swap 0 ctor-get dup val-params kd kd-params ! swap terms-audit
-  dup if dec true then ;
-: culprit ( -- slot | -1 ) visible ?dup 0= if -1 exit then
-  dup array-size ks-slot tuck u> if nip exit then drop ['] out-of-view? array-index ;
-: seen-text ( outcome slot -- s )
-  visible swap array-uget-borrowed cinfo-name
-  s" LeanForth: the kernel's re-check of the visible constant '" msg-new swap msg-name+
-  s" ' failed: " msg+ swap outcome-text msg+ ;
-: seen-exc ( outcome slot -- exc )
-  seen-text s" ; '" msg+ kd kd-name @ msg-name+ s" ' is not added" msg+ text-exc ;
-: unowned ( outcome -- exc ) culprit dup 0< if drop no-verdict else seen-exc then ;
-: undecided-exc ( -- exc )
-  s" LeanForth: LeanForth's kernel gave no verdict on '" named text-exc ;
+  s" the kernel's step ended without a verdict: " msg-new over outcome-text msg+
+  swap outcome>code unchecked-exc ;
+: undecided-exc ( outcome -- exc )
+  s" LeanForth's kernel gave no verdict" msg-new swap outcome>code unchecked-exc ;
+: broken-exc ( -- exc )
+  s" the kernel session has stopped, and nothing after that is checked" msg-new
+  exit-fault unchecked-exc ;
 : limit-exc ( outcome -- exc | 0 )
   dup outcome-exhausted = if drop kexc-timeout exit then
   outcome-full = if kexc-memory else 0 then ;
+: limited ( outcome -- exc | 0 ) limit-exc dup if exit-limit kd kd-code ! then ;
+: verdict-exc ( val outcome -- exc )
+  ks-slot 0< if nip no-verdict exit then
+  dup outcome-rejected = over outcome-invalid = or if drop refused-exc exit then
+  nip undecided-exc ;
 : outcome-exc ( val outcome -- exc )
-  dup limit-exc ?dup if nip nip exit then ks-own? 0= if nip unowned exit then
-  dup outcome-rejected = swap outcome-invalid = or if refused-exc exit then
-  drop undecided-exc ;
+  ks-broken? if 2drop broken-exc exit then
+  dup limited ?dup if nip nip exit then verdict-exc ;
 \ A THROW of the data or return stack's overflow is Lean's deep recursion.
 : deep? ( code -- flag ) dup -3 = swap -5 = or ;
+
+\ ---- The refusals, kept for the command's report (cli/elab.fs): a refusal that Lean's own
+\ code goes on after is still one.
+: exc-reason ( exc -- s )
+  dup scalar? 0= if dup obj-tag 12 = if 0 ctor-get counted exit then then
+  obj-tag case 0 of s" it uses an unknown constant" endof
+    1 of s" its name is already declared" endof
+    3 of s" it has metavariables" endof  4 of s" it has free variables" endof
+    11 of s" the type of a theorem is not a proposition" endof
+    13 of s" out of fuel" endof  14 of s" out of memory" endof
+    15 of s" too deep a recursion" endof  16 of s" interrupted" endof
+    s" refused" rot endcase msg-new ;
+: refusal+ ( -- a-addr )
+  kd kd-refused slab-live? 0= if
+    /refusal dup slab-limit-max kd kd-refused slab-init ?room then
+  kd kd-refused slab-claim-one ?room ;
+: kept-refusal ( exc -- exc )
+  refusal+ {: r :}
+  kd kd-name @ counted r refusal-name !  kd kd-code @ r refusal-code !
+  kd kd-detail @ 0= r refusal-checked !
+  kd kd-detail @ ?dup 0= if dup exc-reason then r refusal-text !  0 kd kd-detail ! ;
 
 \ ---- The add, on the call's Kernel.Environment: (kenv' true) or (exc false).
 : cancelled? ( opt -- flag )
   dup scalar? if drop false exit then 0 ctor-get 0 box token-set? 0<> ;
-: release ( -- ) kd kd-visible held-go ;
-: give-back ( -- ) release kd kd-kenv @ dec ;
+: give-back ( -- ) ks-leave kd kd-kenv held-go ;
 : decl-vk ( decl -- val kind ) dup decl-val swap decl-kind ;
 : refusal ( decl outcome -- exc false )
-  swap decl-val swap outcome-exc release kd kd-kenv @ dec false ;
-: accepted ( decl -- kenv' true ) release kd kd-kenv @ swap decl-vk ks-insert true ;
+  swap decl-val swap outcome-exc give-back false ;
+: accepted ( decl -- kenv' true )
+  ks-leave kd kd-kenv @ 0 kd kd-kenv ! swap decl-vk ks-insert true ;
 : checked ( decl fuel -- r flag )
-  over swap kd kd-visible @ -rot ks-run dup ok? if drop accepted exit then refusal ;
+  over swap ks-run dup ok? if drop accepted exit then refusal ;
+\ Lean's checks, then what it needs, then the kernel's.
 : simple ( decl fuel -- r flag )
-  over decl-vk audit ?dup if nip nip give-back false exit then checked ;
+  over decl-vk audit ?dup if nip nip give-back false exit then
+  over decl-vk needs-exc ?dup if nip nip give-back false exit then checked ;
+: unopened ( decl fuel outcome -- exc false )
+  nip nip ks-broken? if drop broken-exc else
+    dup limited ?dup if nip else no-verdict then then give-back false ;
+: call-start ( kenv decl -- )
+  decl-name kd kd-name ! kd kd-kenv ! exit-rejected kd kd-code ! 0 kd kd-detail ! ;
 : kadd ( kenv decl fuel cancel -- r flag ) {: kenv decl fuel cancel :}
-  kenv kd kd-kenv ! 0 kd kd-visible !
-  cancel cancelled? if kenv dec kexc-interrupted false exit then
-  decl decl-kind simple-kind? 0= if decl kind-exc kenv dec false exit then
-  kenv ks-visible kd kd-visible ! decl fuel simple ;
-\ The add, a THROW of the stacks' overflow (the audit's walks and the kernel recurse;
-\ kd holds what is owned until ks-insert, which does not recurse) as deepRecursion.
+  kenv decl call-start
+  cancel cancelled? if
+    give-back exit-limit kd kd-code ! kexc-interrupted false exit then
+  decl decl-kind simple-kind? 0= if decl kind-exc give-back false exit then
+  decl fuel kenv ks-enter dup ok? if drop simple else unopened then ;
+\ The add, a THROW of the stacks' overflow (the audit's and the writer's walks recurse; kd
+\ holds what is owned until ks-insert, which does not recurse) as deepRecursion: the
+\ constants met and not written then failed too.
+: closure-stopped ( -- )
+  kss-open? if s" its walk recursed too deep" msg-new outcome-full cl-refuse cl-again then ;
 : thrown ( code -- exc false )
-  dup deep? 0= if throw then drop give-back kexc-deep false ;
+  dup deep? 0= if throw then drop closure-stopped give-back
+  exit-limit kd kd-code ! kexc-deep false ;
 : guarded ( kenv decl fuel cancel -- r flag )
-  ['] kadd catch ?dup if nip nip nip nip thrown then ;
+  ['] kadd catch ?dup if nip nip nip nip thrown then dup 0= if swap kept-refusal swap then ;
 : as-except ( r flag -- except ) if except-ok else except-error then ;
 : no-check ( x decl -- except )
-  drop dec s" LeanForth: declarations are not added without LeanForth's kernel check"
-  kexc-text except-error ;
+  over swap call-start s" declarations are not added without LeanForth's kernel check"
+  msg-new exit-undecided unchecked-exc kept-refusal swap dec 0 kd kd-kenv ! except-error ;
 
 lf-rt set-current
 : add-decl ( kenv hb rec decl cancel -- r )

@@ -231,6 +231,11 @@ variable e0  0 box e0 !
 : exc# ( r -- tag ) dup obj-tag 0= if 0 ctor-get obj-tag else drop -1 then ;
 : says? ( r c-addr u -- flag ) rot 0 ctor-get 0 ctor-get string-text 2swap search nip nip ;
 : ref ( x -- x ) dup inc ;
+\ The user slots a declaration added to kenv would be checked over (kenv borrowed).
+lf-bridge-private order+
+: visible# ( kenv -- n )
+  ks-enter drop ['] visible? pick-each ks ks-picked slab-count ks-leave ;
+previous
 e0 @ ax-A add took constant env1
 T{ env1 list-length env1 hd ks-inserted? env1 env1 hd ks-finds? -> 1 true true }T
 thm-t constant d-t
@@ -238,36 +243,32 @@ env1 ref d-t add constant r2
 T{ r2 obj-tag -> 1 }T  r2 took constant env2
 \ The ConstantInfo inserted holds the Val checked, of the declaration's kind.
 T{ env2 hd dup obj-tag swap 0 ctor-get d-t decl-val = -> 2 true }T
-T{ env2 ks-visible array-size env1 ks-visible array-size e0 @ ks-visible array-size -> 2 1 0 }T
+T{ env2 visible# env1 visible# e0 @ visible# -> 2 1 0 }T
 T{ env2 ref d-t add exc# -> 1 }T                       \ alreadyDeclared
 T{ env2 ref def-d add obj-tag env2 ref opq-o add obj-tag -> 1 1 }T
 \ Unknown constant, in the type or the value.
 : cB ( -- e ) s" B" cst ;
 T{ env1 ref s" u" cB A thm add exc# env1 ref s" u" A cB thm add exc# -> 0 0 }T
 T{ e0 @ thm-t add dup exc# swap 0 ctor-get 1 ctor-get s" A" nm name-eq -> 0 1 }T
-\ A constant the session did not insert (Lean's map has it): not checked here.
+\ A constant the session did not insert (Lean's map has it, an imported one): checked when
+\ a declaration needs it, as a library slot, once.
 s" B" prop 0 ax decl-val 0 cinfo-new env1 list-cons constant k-foreign
-T{ k-foreign ref s" u" cB cB all cB 0 bv lam thm add s" was not checked" says? -> true }T
-\ A name later replaced in Lean's map by another object: not visible, not checked.
-s" A" prop 0 ax decl-val 0 cinfo-new env1 list-cons constant k-replaced
-T{ k-replaced ks-visible array-size -> 0 }T
-T{ k-replaced ref s" v" A A thm add s" was not checked" says? -> true }T
-\ A visible constant whose re-check fails (t, whose type names A, which an object the
-\ session did not insert replaced): the refusal names t, then the declaration.
-s" A" prop 0 ax decl-val 0 cinfo-new env2 ref list-cons constant k-dep
-T{ k-dep ref s" q" type0 prop 1 def add dup
-   s" LeanForth: the kernel's re-check of the visible constant 't' failed: " says?
-   swap s" ; 'q' is not added" says? -> true true }T
-\ A checked object moved under a name another checked object held (Lean code inserts a
-\ side add's foo : B where foo : A was added): the kernel refuses bar's re-check in its
-\ own slot, which the refusal names.
-env1 ref s" B" prop 0 ax add took constant e-ab
-e-ab ref s" foo" s" B" cst 0 ax add took constant e-side
-e-ab ref s" foo" A 0 ax add took ref s" bar" A s" foo" cst thm add took constant e-bar
-e-side hd ref e-bar ref list-cons constant e-moved
-T{ e-moved ref s" q" type0 prop 1 def add dup
-   s" LeanForth: the kernel's re-check of the visible constant 'bar' failed: " says?
-   swap s" ; 'q' is not added" says? -> true true }T
+T{ k-foreign ref s" u" cB cB all cB 0 bv lam thm add obj-tag lf-input-count -> 1 7 }T
+T{ k-foreign ref s" u2" cB cB all cB 0 bv lam thm add obj-tag lf-input-count -> 1 8 }T
+T{ k-foreign hd ks-inserted? 5 ks-library? 5 ks-owner k-foreign hd = 6 ks-library?
+   -> false true true false }T
+\ The library slots come with every environment; the user's slots only with their own.
+T{ e0 @ visible# env1 visible# -> 1 2 }T
+\ An imported constant whose check fails: refused by name, the refusal remembered.
+s" bad" prop s" B" cst thm decl-val 2 cinfo-new k-foreign ref list-cons constant k-bad
+: uses-bad ( c-addr u -- decl ) prop s" bad" cst 1 def ;
+T{ k-bad ref s" ub" uses-bad add
+   s" LeanForth: 'ub' is not checked: it uses the imported 'bad', which LeanForth's kernel rejected"
+   says? lf-input-count -> true 9 }T
+T{ k-bad ref s" ub2" uses-bad add s" it uses the imported 'bad', which" says? lf-input-count
+   -> true 9 }T
+\ What did not need it goes on.
+T{ k-bad ref s" uc" cB cB all cB 0 bv lam thm add obj-tag -> 1 }T
 \ Backtracked: env1 does not have t, which env2 added.
 T{ env1 ref s" w" s" t" cst prop thm add exc# -> 0 }T
 \ Universe levels: A.{0} for a constant of none; an undeclared parameter; one twice.
@@ -288,10 +289,10 @@ T{ env1 ref s" p" prop A thm add dup exc# swap 0 ctor-get 2 ctor-get expr-kind -
 T{ env1 ref s" q" A A thm add s" in declaration 'q'" says? -> true }T
 T{ env1 ref s" r" A A all A thm add s" type mismatch in declaration 'r'" says? -> true }T
 \ Unsafe and partial: not supported yet.
-T{ e0 @ s" U" prop 1 ax add s" LeanForth: unsafe declarations" says? -> true }T
-T{ env1 ref s" pd" prop A 2 def add s" LeanForth: partial declarations" says? -> true }T
-T{ env1 ref s" ud" prop A 0 def add s" LeanForth: unsafe declarations" says? -> true }T
-T{ env1 ref s" uo" prop A 1 opq add s" LeanForth: unsafe declarations" says? -> true }T
+T{ e0 @ s" U" prop 1 ax add s" is not checked: unsafe declarations are not supported yet" says? -> true }T
+T{ env1 ref s" pd" prop A 2 def add s" is not checked: partial declarations are not supported yet" says? -> true }T
+T{ env1 ref s" ud" prop A 0 def add s" is not checked: unsafe declarations are not supported yet" says? -> true }T
+T{ env1 ref s" uo" prop A 1 opq add s" is not checked: unsafe declarations are not supported yet" says? -> true }T
 \ Mutual blocks (Lean's own messages), quotients and inductive types.
 : mutual-of ( list -- decl ) 5 ctor-1 ;
 : dv ( c-addr u safety -- val ) >r prop A r> def decl-val dup inc ;
@@ -301,7 +302,7 @@ T{ env1 ref s" a1" 1 dv s" a2" 1 dv 0 box list-cons list-cons mutual-of add
 T{ env1 ref s" a1" 0 dv s" a2" 2 dv 0 box list-cons list-cons mutual-of add
    s" invalid mutual definition, declarations must have the same safety annotation" says?
    -> true }T
-T{ env1 ref mutual add s" LeanForth: unsafe and partial mutual" says? -> true }T
+T{ env1 ref mutual add s" is not checked: unsafe and partial mutual" says? -> true }T
 T{ e0 @ 4 box add s" quotient and inductive" says? -> true }T
 T{ e0 @ 6 3 1 alloc-ctor add s" quotient and inductive" says? -> true }T
 \ Universe parameters declared and used: k.{u v} : Sort (imax (succ u) (max u v)), and
@@ -345,32 +346,25 @@ T{ env1 ref d-t elab-add-decl-without-checking exc# -> 12 }T
 T{ env1 ref 0 box A A kernel-is-def-eq s" Lean.Kernel.isDefEq is not available" says? -> true }T
 T{ env1 ref 0 box A kernel-whnf exc# env1 ref 0 box A kernel-check exc# -> 12 12 }T
 
-\ ---- The run's verdict, read: the slots counted, the declaration's own name, part by part.
+\ ---- The step's verdict, read: one slot for one line, with the declaration's own name.
 s" m" lmvar constant m-level
 lf-bridge-private order+
-: staged ( array decl -- ) ks ks-decl ! ks ks-cinfos ! 100000 ck-start true ck-any-version!
-  ['] ks-produce ck-produce drop ;
-ax-A decl-val 0 cinfo-new 1 exprs thm-t staged
-T{ lf-input-count counted? 1 ck-stage staged-name@ s" t" nm swap same-name? -> 2 true true }T
-T{ s" A" nm 1 ck-stage staged-name@ same-name? s" t" nm 0 ck-stage staged-name@ same-name?
-   -> false false }T
-T{ s" t" nm 3 nm# 1 ck-stage staged-name@ same-name? 0 box 1 ck-stage staged-name@ same-name?
-   -> false false }T
-\ A Lean name longer than the tier's, the same last part: X.t is not t.
-T{ s" X" nm s" t" mk-string name-mk-str 1 ck-stage staged-name@ same-name? -> false }T
-ck-release
-\ The same ConstantInfo twice: two declarations of one name, never accepted.
-T{ ax-A decl-val 0 cinfo-new dup dup inc 2 exprs thm-t 100000 ks-run ok? ks-own? -> false false }T
-\ A name with a number part: k.3, staged and compared.
+env1 ref s" x1" A A all A 0 bv lam thm add took drop
+: newest-name ( -- id ) kss-session-stage dup stage-decls 1- swap staged-name@ ;
+T{ s" x1" nm newest-name same-name? s" x" nm newest-name same-name? -> true false }T
+T{ s" x1" nm 3 nm# newest-name same-name? 0 box newest-name same-name? -> false false }T
+\ A Lean name longer than the tier's, the same last part: X.x1 is not x1.
+T{ s" X" nm s" x1" mk-string name-mk-str newest-name same-name? -> false }T
+\ A name with a number part: k.3.
 : num-ax ( -- decl ) s" k" nm 3 nm# none prop cval 0 axiom-val 0 decl ;
-mk-empty-array num-ax staged
-T{ s" k" nm 3 nm# 0 ck-stage staged-name@ same-name? s" k" nm 4 nm# 0 ck-stage staged-name@
-   same-name? -> true false }T
-ck-release
-\ The run not counted (a declaration line more than the stage holds): invalid, never ok.
-ax-A decl-val 0 cinfo-new 1 exprs thm-t staged  1 bx bx-decls +!
-T{ ck-check verdict -> outcome-invalid }T
-ck-release
+T{ e0 @ num-ax add obj-tag -> 1 }T
+T{ s" k" nm 3 nm# newest-name same-name? s" k" nm 4 nm# newest-name same-name? -> true false }T
+\ Another name than the declaration's: invalid, never ok; so are two slots, or none.
+ax-A ks ks-decl !
+T{ 7 1 outcome-ok own-verdict ks-slot 1 bx bx-decls ! -> outcome-invalid 7 }T
+T{ 7 1 outcome-rejected own-verdict 7 0 outcome-ok own-verdict -> outcome-rejected outcome-invalid }T
+2 bx bx-decls !  num-ax ks ks-decl !
+T{ 7 2 outcome-ok own-verdict -> outcome-invalid }T
 \ Each rule's heading (the codes of core/diagnostics.fs); another code's number.
 : heading? ( code c-addr u -- flag ) rot rule-msg string-text compare 0= ;
 T{ lf-diag-type-expected s" type expected" heading? lf-diag-domain-type s" type expected" heading?
@@ -390,12 +384,14 @@ T{ lf-diag-quot-eq s" LeanForth: LeanForth's kernel refused it, diagnostic 95" h
 d-t decl-val val-name kd kd-name !  env1 kd kd-kenv !
 T{ d-t decl-val outcome-exhausted outcome-exc d-t decl-val outcome-full outcome-exc
    -> kexc-timeout kexc-memory }T
-false ks ks-bad-own !
+-1 ks ks-last !
 T{ d-t decl-val outcome-invalid outcome-exc 0 ctor-get string-text
-   s" LeanForth: the kernel's run of 't' ended without a verdict: invalid" compare -> 0 }T
-true ks ks-bad-own !
+   s" LeanForth: 't' is not checked: the kernel's step ended without a verdict: invalid" compare
+   -> 0 }T
+7 ks ks-last !
 T{ d-t decl-val outcome-unknown outcome-exc 0 ctor-get string-text
-   s" LeanForth: LeanForth's kernel gave no verdict on 't'" compare -> 0 }T
+   s" LeanForth: 't' is not checked: LeanForth's kernel gave no verdict" compare
+   kd kd-code @ -> 0 exit-undecided }T
 \ The first universe parameter not declared: none for a level metavariable (an add
 \ refuses it first, as a metavariable).
 s" u" one kd kd-params !
@@ -405,26 +401,59 @@ T{ s" u" lv s" v" lv level-mk-imax undeclared s" v" nm name-eq -> 1 }T
 T{ s" v" lv s" u" lv level-mk-max undeclared s" v" nm name-eq -> 1 }T
 previous
 \ The slot of the last refusal (-1 for a run refused before its slots).
-T{ env1 ref s" q" A A thm add drop ks-slot ks-own? -> 1 true }T
+T{ env1 ref s" q" A A thm add drop ks-slot lf-input-count 1- = -> true }T
 T{ env1 ref huge-name add drop ks-slot -> -1 }T
 
-\ ---- A context's own session: what main inserted is not checked there; freed with it.
+\ ---- Two branches of one Environment that define c differently, and a proof over both
+\ (the kernel review of slice 6a1, finding B1): c := forall p, p -> p has a proof d1;
+\ c := forall p, p gives d2 : c -> forall p, p. d2 d1 must never be accepted, whichever
+\ c Lean's map holds. Nor is a constant whose own objects were replaced.
+: all-p ( -- e ) prop 0 bv all ;
+: id-p ( -- e ) prop 0 bv 1 bv all all ;
+: c-as ( e -- decl ) >r s" c" prop r> 1 def ;
+: cc ( -- e ) s" c" cst ;
+: d1-thm ( -- decl ) s" d1" cc prop 0 bv 0 bv lam lam thm ;
+: d2-thm ( -- decl ) s" d2" cc all-p all cc 0 bv lam thm ;
+: bad-thm ( -- decl ) s" bad1" all-p s" d2" cst s" d1" cst app thm ;
+context-new throw constant c3  c3 context-use
+e0 @ id-p c-as add took constant b1   b1 ref d1-thm add took constant b1'
+e0 @ all-p c-as add took constant b2  b2 ref d2-thm add took constant b2'
+: over-both ( kenv -- r ) b1' hd ref swap list-cons b2' hd ref swap list-cons bad-thm add ;
+T{ b1 ref over-both obj-tag b2 ref over-both obj-tag e0 @ over-both obj-tag -> 0 0 0 }T
+T{ b1 ref over-both s" the kernel's step ended without a verdict: invalid" says? -> true }T
+\ Each branch alone goes on.
+T{ b1' ref s" e1" cc s" d1" cst thm add obj-tag b2' ref s" e2" cc all-p all s" d2" cst thm add
+   obj-tag -> 1 1 }T
+context-main context-use  T{ c3 context-free -> 0 }T
+
+\ ---- A context's own session: what main inserted is an imported constant there, checked
+\ again; freed with it.
 context-new throw constant c2
 c2 context-use
-T{ env1 ref d-t add s" the constant 'A' was not checked" says? env1 hd ks-inserted? -> true false }T
 T{ e0 @ ax-A add obj-tag -> 1 }T
+T{ env1 hd ks-inserted? env1 ref d-t add obj-tag env1 hd ks-inserted? -> false 1 false }T
 context-main context-use
 T{ c2 context-free -> 0 }T
 T{ env1 hd ks-inserted? -> true }T
+\ The kernel's environment is one a process: another context's session stopped this one's,
+\ which takes nothing more (status 5), until it is closed and opened anew.
+T{ ks-broken? env1 ref d-t add s" kernel session has stopped" says?
+   refusals 1- refusal@ dup refusal-code @ swap refusal-checked @ -> true true exit-fault false }T
+ks-close
+T{ ks-broken? env1 ref d-t add obj-tag -> false 1 }T
 
 \ ---- Each allocation refused in turn: Lean's answer or excessiveMemory, never another
 \ answer, or the runtime's out-of-memory panic (heap-throw-sweep).
-: ok-or-memory? ( r -- flag ) dup obj-tag 1 = if drop true exit then 0 ctor-get kexc-memory = ;
-: add-run ( -- r ) env1 ref d-t add ;
+\ (kss-set answers invalid, not full, for a full heap: the fix round of slice 6a1.)
+: limit-code? ( -- flag )
+  refusals 1- refusal@ refusal-code @ dup exit-limit = swap exit-malformed = or ;
+: ok-or-memory? ( r -- flag ) obj-tag 1 = if true else limit-code? then ;
+\ (Each run opens the session.)
+: add-run ( -- r ) ks-close env1 ref d-t add ;
 T{ ' add-run ' ok-or-memory? rt-internal-panic heap-throw-sweep nip -> 0 }T
-: refused-run ( -- r ) env1 ref s" q" A A thm add ;
+: refused-run ( -- r ) ks-close env1 ref s" q" A A thm add ;
 : refused-or-memory? ( r -- flag )
-  dup obj-tag 0= if 0 ctor-get dup kexc-memory = swap obj-tag 12 = or else drop false then ;
+  obj-tag 0= limit-code? refusals 1- refusal@ refusal-code @ exit-rejected = or and ;
 T{ ' refused-run ' refused-or-memory? rt-internal-panic heap-throw-sweep nip -> 0 }T
 : written-run ( -- outcome ) [ lf-bridge-private >order ] bx-free [ previous ] mk-empty-array thm-t written ;
 : ok-or-full? ( outcome -- flag ) dup ok? swap outcome-full = or ;

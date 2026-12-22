@@ -112,6 +112,8 @@ lf-rt set-current
 \ Array it holds (x consumed).
 : held-go ( a-addr -- ) dup @ ?dup if dec then 0 swap ! ;
 : held+ ( x a-addr -- ) dup >r @ swap array-push r> ! ;
+\ held-go on every cell from start up to end.
+: held-all-go ( end start -- ) ?do i held-go cell +loop ;
 \ lean_array_pop: the last element counted down; an empty array unchanged.
 : array-pop ( a -- r )
   ensure-exclusive-array dup array-size if -1 over array-m-size +!
