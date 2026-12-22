@@ -12,8 +12,8 @@ reason = "a file whose code catches the error ends with 0 and no word of it"
 [[fault]]
 id = "gaps-one-bit-for-all"
 file = "src/rt/io.fs"
-old = ''': op-noted? ( op -- flag ) 1 swap lshift'''
-new = ''': op-noted? ( op -- flag ) drop -1'''
+old = '''io-refused @ swap mask-bit? ;'''
+new = '''io-refused @ nip 0<> ;'''
 test = "$GFORTH tests/rt/io.fs"
 reason = "the report names operations that nobody asked for"
 
@@ -98,3 +98,11 @@ old = '''  cli-check-usage. cli-elab-usage. cli-other'''
 new = '''  cli-check-usage. cli-other'''
 test = "python3 tests/cli/test_leanforth.py Behaviour.test_elab_listed"
 reason = "help does not name elab"
+
+[[fault]]
+id = "gaps-mask-bit-next"
+file = "src/lib/bits.fs"
+old = ''': mask-bit? ( mask i -- flag ) rshift 1 and 0<> ;'''
+new = ''': mask-bit? ( mask i -- flag ) rshift 0<> ;'''
+test = "$GFORTH tests/lib/bits.fs"
+reason = "a higher bit counts for the one asked"

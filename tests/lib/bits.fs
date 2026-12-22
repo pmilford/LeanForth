@@ -21,6 +21,9 @@ T{ [defined] cell-bits [defined] log2-ceiling [defined] bits>cells [defined] bit
    [defined] bit-on [defined] bit-off [defined] lower-bound -> true true true true true true true }T
 T{ [defined] count-cell-bits [defined] bit-cell [defined] lb-mid [defined] lb-half
    -> false false false false }T
+\ mask-bit?: a true flag, for the lowest and the highest bit; the bits beside it do not count.
+T{ 5 0 mask-bit? 5 1 mask-bit? 5 2 mask-bit? 0 0 mask-bit? -> true false true false }T
+T{ 1 cell-bits 1- lshift cell-bits 1- mask-bit? max-n cell-bits 1- mask-bit? -> true false }T
 \ bit-off clears one bit, the others kept (import/feed-session.fs gives a step's bits back).
 create cleared 2 cells allot  cleared 2 cells erase
 T{ 5 cleared bit-on 70 cleared bit-on 5 cleared bit-off

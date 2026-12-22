@@ -35,8 +35,8 @@
 \   6 0 5 ' below? lower-bound nip .        \ 3: the first above 6
 \   \ prints: 10 -1 -1 0 2 3
 \
-\ Interface: cell-bits log2-ceiling bits>cells bit@ bit-on bit-off bits-agree
-\ lower-bound u-order.
+\ Interface: cell-bits log2-ceiling bits>cells mask-bit? bit@ bit-on bit-off
+\ bits-agree lower-bound u-order.
 \ State: none (cell-bits is a constant). Requires
 \ portability.fs and module.fs; helpers private in lf-lib-private (ADR
 \ 0010). Loads in decimal whatever BASE is, then restores it.
@@ -55,6 +55,8 @@ count-cell-bits constant cell-bits
 : log2-ceiling ( u -- log2 ) 1- 0 swap begin ?dup while 1 rshift swap 1+ swap repeat ;
 \ The cells that hold n bits, n >= 0.
 : bits>cells ( n -- cells ) cell-bits 1- + cell-bits / ;
+\ Bit i of one cell of flags, i below cell-bits.
+: mask-bit? ( mask i -- flag ) rshift 1 and 0<> ;
 lf-lib-private set-current
 \ Bit i's cell and its mask in it.
 : bit-cell ( i a-addr -- a-addr' mask )

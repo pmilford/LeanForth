@@ -150,6 +150,7 @@
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ../lib/lib.fs
+require ../lib/bits.fs
 require ../lib/texts.fs
 require ../core/names.fs
 require ../core/levels.fs
@@ -417,7 +418,7 @@ texts-end constant me-uint-op-texts
     lf-tr-reducible of me-reducible endof lf-tr-instances of me-instances endof
     lf-tr-implicit of me-implicit endof 0 swap endcase ;
 : me-status-free? ( mode -- flag ) lf-tr-all lf-tr-none one-of2? ;
-: me-unfolds? ( status mode -- flag ) me-mask swap rshift 1 and 0<> ;
+: me-unfolds? ( status mode -- flag ) me-mask swap mask-bit? ;
 : me-by-status ( d mode -- flag outcome )
   swap lf-menv-status ok-then? if swap me-unfolds? outcome-ok else nip false swap then ;
 : me-bad? ( d mode -- flag ) lf-tr-modes u< swap me-decl? and 0= ;

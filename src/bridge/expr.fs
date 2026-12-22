@@ -42,6 +42,7 @@ require ./words.fs
 require ./data.fs
 require ../rt/ctor.fs
 require ../lib/u32.fs
+require ../lib/bits.fs
 
 bridge-open
 \ ---- Lean functions C++ calls (each consumes its arguments, as C's obj_arg)
@@ -108,7 +109,7 @@ lf-bridge set-current
 : loose-bvar-range ( e -- n ) expr-data 44 rshift ;
 : has-loose-bvars? ( e -- flag ) loose-bvar-range 0<> ;
 lf-bridge-private set-current
-: data-bit? ( o n -- flag ) swap expr-data swap rshift 1 and 0<> ;
+: data-bit? ( o n -- flag ) swap expr-data swap mask-bit? ;
 lf-bridge set-current
 : has-fvar? ( e -- flag ) 40 data-bit? ;
 : has-expr-mvar? ( e -- flag ) 41 data-bit? ;
@@ -119,8 +120,8 @@ lf-bridge set-current
 : level-data ( l -- u ) dup scalar? if drop 2221 else expr-data then ;
 : level-hash ( l -- u ) level-data u32-mask and ;
 : level-depth ( l -- n ) level-data 40 rshift u32-mask and ;
-: level-has-mvar? ( l -- flag ) level-data 32 rshift 1 and 0<> ;
-: level-has-param? ( l -- flag ) level-data 33 rshift 1 and 0<> ;
+: level-has-mvar? ( l -- flag ) level-data 32 mask-bit? ;
+: level-has-param? ( l -- flag ) level-data 33 mask-bit? ;
 : level-arg ( l -- l' ) 0 ctor-get ;          : level-rhs ( l -- l' ) 1 ctor-get ;
 \ Level kinds (level-kind); zero is box 0.
 0 constant l-zero   1 constant l-succ   2 constant l-max    3 constant l-imax

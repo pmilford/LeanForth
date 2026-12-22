@@ -61,6 +61,7 @@
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ../lib/lib.fs
+require ../lib/bits.fs
 require ../lib/slab.fs
 require ../lib/bytes.fs
 require ../core/names.fs
@@ -431,7 +432,7 @@ elab-level-param tag-level-param <> or
 1 elab-node-lam lshift 1 elab-node-forall lshift or 1 elab-node-let lshift or
   1 elab-node-have lshift or constant lbd-b-kinds
 1 elab-node-proj lshift 1 elab-node-mdata lshift or constant lbd-c-kinds
-: lbd-kind-in? ( kind mask -- flag ) swap 1 swap lshift and 0<> ;
+: lbd-kind-in? ( kind mask -- flag ) swap mask-bit? ;
 : lbd-nfirst ( n -- k )
   elab-node-kind dup lbd-b-kinds lbd-kind-in? 1 and
   swap lbd-c-kinds lbd-kind-in? 2 and or ;

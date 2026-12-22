@@ -37,6 +37,7 @@
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ../lib/lib.fs
+require ../lib/bits.fs
 require ../lib/slab.fs
 require ./meta-env.fs
 require ./fun-info.fs
@@ -50,7 +51,6 @@ end-structure
 /cks context-record: cks
 : lf-congr-kind ( i -- kind ) ck-kinds slab-at @ ;
 : ck-kind! ( kind i -- ) ck-kinds slab-at ! ;
-: ck-bit? ( mask i -- flag ) 1 swap lshift and 0<> ;
 
 \ ---- A parameter's facts.
 : ck-ctor! ( f -- )
@@ -71,14 +71,14 @@ end-structure
 
 \ ---- getCongrSimpKinds' loop (CongrTheorems.lean:189-211).
 : ck-eq-at? ( mask j -- flag )
-  tuck ck-bit? if lf-congr-kind lf-ck-eq = else drop false then ;
+  tuck mask-bit? if lf-congr-kind lf-ck-eq = else drop false then ;
 : ck-eq-dep? ( i -- flag )
   dup lf-param-back-deps swap false swap 0 ?do over i ck-eq-at? or loop nip ;
 : ck-inst-kind ( i -- kind outcome )
   dup ck-dec-inst? ok-then? 0= if nip no-result exit then
   if ck-eq-dep? if lf-ck-subsingleton else lf-ck-fixed then else drop lf-ck-fixed then
   outcome-ok ;
-: ck-result-dep? ( i -- flag ) lf-fun-result-deps swap ck-bit? ;
+: ck-result-dep? ( i -- flag ) lf-fun-result-deps swap mask-bit? ;
 : ck-plain-kind ( i -- kind outcome )
   dup ck-instance? ok-then? 0= if nip no-result exit then
   if ck-inst-kind else drop lf-ck-eq outcome-ok then ;
@@ -91,7 +91,7 @@ end-structure
 \ that is eq or fixed depends on it.
 : ck-holds? ( i j -- flag )
   dup lf-congr-kind lf-ck-eq lf-ck-fixed one-of2?
-  if lf-param-back-deps swap ck-bit? else 2drop false then ;
+  if lf-param-back-deps swap mask-bit? else 2drop false then ;
 : ck-fixed? ( i n -- flag )
   over 1+ ?do dup i ck-holds? if drop true unloop exit then loop drop false ;
 : ck-fix ( i n -- ) over swap ck-fixed? if lf-ck-fixed over ck-kind! then drop ;

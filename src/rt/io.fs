@@ -45,6 +45,7 @@ require ./array.fs
 require ./string.fs
 require ../lib/texts.fs
 require ../lib/bounds.fs
+require ../lib/bits.fs
 
 rt-open
 lf-rt set-current
@@ -344,7 +345,7 @@ texts-end constant missing-ops
 ops-counted constant #ops
 : op-text ( op i -- c-addr u ) swap 3 * + missing-ops texts-at ;
 : op-args# ( op -- n ) 1 op-text drop c@ [char] 0 - ;
-#ops 1 cells 8 * >
+#ops cell-bits >
 [if] .( io.fs: more operations than bits of a cell) cr abort [then]
 : args-dropped ( i*x op -- op ) dup op-args# 0 ?do nip loop ;
 : op-refused ( op -- r )
@@ -353,7 +354,7 @@ ops-counted constant #ops
 : op-word ( op -- )
   dup 0 op-text lf-rt ['] create named-in , does> ( i*x -- r ) @ args-dropped op-refused ;
 :noname ( -- ) #ops 0 do i op-word loop ; execute
-: op-noted? ( op -- flag ) 1 swap lshift io-state io-refused @ and 0<> ;
+: op-noted? ( op -- flag ) io-state io-refused @ swap mask-bit? ;
 lf-rt set-current
 : io-refused-clear ( -- ) 0 io-state io-refused ! ;
 : io-refused-each ( xt -- )
