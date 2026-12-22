@@ -228,12 +228,18 @@ begin-structure /lf-tview
                                  \ context's, read in place (lf-term-borrow)
   field: lf-tview-horizon        \ 0, or no leaf entry of a node from it on
                                  \ is found (lf-term-horizon!)
+  field: lf-tview-split          \ the first session node; the base without one
+  field: lf-tview-live           \ the input nodes in use: below it
+  field: lf-tview-session        \ the session's expressions, where candidates are
+                                 \ sought (lf-term-session), or 0: the probe (never
+                                 \ its address: a declaration moves the context)
 end-structure
 /lf-tview context-record: lf-term-view
-\ The view's base and records address, each read with one fetch of the
-\ context (the member's and the field's offsets one literal).
+\ The view's base, records address and split, each read with one fetch of
+\ the context (the member's and the field's offsets one literal).
 lf-term-view lf-tview-base context-offset constant lf-tview-base-at
 lf-term-view lf-tview-records context-offset constant lf-tview-records-at
+lf-term-view lf-tview-split context-offset constant lf-tview-split-at
 : lf-term-base ( -- n ) lf-context @ lf-tview-base-at + @ ;
 : lf-term-tier ( -- tier ) lf-term-view lf-tview-tier @ ;
 : lf-term-viewed? ( -- flag ) lf-term-tier 0<> ;
@@ -307,8 +313,14 @@ lf-tin-lets
 
 \ An input record and its parts. Unchecked: index < lf-term-base.
 \ lf-tin-record gives the record's address with its code, so that a
-\ reader of one of its fields finds the record once.
-: lf-tin-at ( index -- addr ) 1 rshift /quad * lf-context @ lf-tview-records-at + @ + ;
+\ reader of one of its fields finds the record once. A session's record
+\ (lf-term-session) is read through its set, whose slab may move.
+: lf-tin-base-at ( index -- addr )
+  1 rshift /quad * lf-context @ lf-tview-records-at + @ + ;
+: lf-tin-session-at ( index -- addr ) 1 rshift lf-term-view lf-tview-session @ cons-at ;
+: lf-tin-at ( index -- addr )
+  dup lf-context @ lf-tview-split-at + @ u< if lf-tin-base-at exit then
+  lf-tin-session-at ;
 : lf-tin-record ( index -- addr x )
   dup lf-tin-at tuck quad-head u32@ head-tag swap 1 and lf-tin-entry @ ;
 : lf-tin-code ( index -- x ) lf-tin-record nip ;
@@ -377,8 +389,11 @@ create lf-tfields-hooks /htab-hooks allot
 : lf-term-unbounded ( -- ) 0 lf-term-view lf-tview-horizon ! ;
 
 \ Reading an input node. Unchecked, but a leaf without an entry reads as
-\ fields 0 0 and is not valid.
+\ fields 0 0 and is not valid, and so is a node not in use (a session's
+\ room above its records, lf-term-session).
+: lf-tin-live? ( index -- flag ) lf-term-view lf-tview-live @ u< ;
 : lf-tin-valid? ( index -- flag )
+  dup lf-tin-live? 0= if drop false exit then
   dup lf-tin-code ?dup 0= if drop false exit then
   lf-tin-leaf? if lf-tin-leaf 0<> else drop true then ;
 : lf-tin-tag@ ( index -- tag ) lf-tin-code lf-tin-tag-mask and ;
@@ -414,7 +429,7 @@ create lf-tfields-hooks /htab-hooks allot
 \ Whether input node index is a let's lambda (read from the let's records).
 : lf-tin-let-lam? ( index -- flag ) lf-tin-code lf-tin-modes and lf-tin-let-lam = ;
 : lf-term-input-binder@ ( index -- name kind true | false )
-  dup lf-term-input? 0= if drop false exit then
+  dup lf-tin-live? 0= if drop false exit then
   dup lf-tin-let-lam? if lf-tin-head head-payload 0 true exit then
   dup 1 and if lf-tin-head dup head-tag binder-tag? else 0 then
   if lf-tin-binder-kind true else drop false then ;
@@ -691,7 +706,8 @@ defer lf-term-view-hook ( -- outcome )
   4 lf-tbind-hooks lf-term-view lf-tview-binders htab-init dup ok? 0= if exit then drop
   /lf-tleaf dup slab-limit-max lf-term-view lf-tview-leaves slab-init ;
 : lf-tview-place ( exprs -- )
-  lf-term-view >r dup cons-numbers 2* r@ lf-tview-base !
+  lf-term-view >r dup cons-numbers 2* dup r@ lf-tview-base ! dup r@ lf-tview-split !
+  r@ lf-tview-live !
   0 swap cons-at r> lf-tview-records ! ;
 : lf-tview-make ( tier -- outcome )
   dup lf-term-view lf-tview-tier ! tier-exprs
@@ -773,7 +789,7 @@ defer lf-term-view-hook ( -- outcome )
   1 lf-term-view lf-tview-leaves slab-claim dup ok? 0= if nip >r 2drop 2drop r> exit then
   drop dup >r lf-tleaf-fill r@ lf-tleaf-by-node r> lf-tleaf-by-fields outcome-ok ;
 : lf-tin-leaf-node? ( index -- flag )
-  dup lf-term-input? if lf-tin-code lf-tin-leaf? else drop false then ;
+  dup lf-tin-live? if lf-tin-code lf-tin-leaf? else drop false then ;
 : lf-term-input-leaf ( first second stamp index -- outcome )
   dup lf-tin-leaf-node? if dup lf-tin-leaf 0= else false then
   if lf-tleaf-new else 2drop 2drop outcome-invalid then ;
@@ -786,7 +802,7 @@ defer lf-term-view-hook ( -- outcome )
 \ its == class is in the table, which the importer then gives index's
 \ uses instead: import/feed.fs, ADR 0014 Amendment 7).
 : lf-tin-binder? ( index -- flag )
-  dup lf-term-input? 0= if drop false exit then
+  dup lf-tin-live? 0= if drop false exit then
   lf-tin-tag@ lf-term-binder-tag? ;
 : lf-tbind-new? ( index -- flag )
   dup lf-tbind-fields lf-tin-key! lf-term-view lf-tview-binders htab-find
@@ -805,6 +821,90 @@ defer lf-term-view-hook ( -- outcome )
   if <> else 2drop false then ;
 
 \ ---------------------------------------------------------------------------
+\ The session (ADR 0016 C3 as amended 2026-12-19; plan 8.2.1g;
+\ kernel/env-session.fs). A view's tier may have a session over it: an
+\ open tier over it (compact-tier.fs's tier-extend) that its owner fills
+\ a step at a time (import/stage-session.fs's stage-step), as Lean's environment
+\ has an imported part and a local one (SMap's map1 and map2). Its
+\ expressions are input nodes too, numbered on from the tier's (record u
+\ of the session is term 2u + 1), read in place through the session's
+\ set, whose slab may move as it grows; and candidates are sought in that
+\ set instead of the probe, so a check makes no third tier. lf-term-base
+\ then counts room expressions more than the tier holds, so that the
+\ store's own records -- the feed's copies, which stay -- keep their
+\ numbers as the session grows; the nodes in use end at lf-term-live,
+\ which the owner raises after each step (lf-term-live!) and lowers
+\ again when a step is refused, with the leaf and binder entries of the
+\ nodes it gives back (lf-term-view-back). Nothing below the live end is
+\ ever written or given back.
+\ lf-term-session ( session room -- outcome ): ok; invalid, nothing
+\ changed, without a view, with a borrowed one, when the store holds a
+\ record, when the session's expressions do not extend the tier's, or
+\ for a room below 0 or one that would leave no 32-bit term numbers;
+\ then the hook's outcome (full when the heap has no room, the view
+\ detached).
+: lf-term-session? ( -- flag ) lf-term-view lf-tview-session @ 0<> ;
+: lf-term-live ( -- n ) lf-term-view lf-tview-live @ ;
+: lf-tsession-over? ( session -- flag ) tier-exprs cons-under @ lf-term-tier tier-exprs
+  = ;
+: lf-tsession-room? ( room -- flag )
+  dup 0 u32-mask 2/ within 0= if drop false exit then
+  2* lf-term-base + u32-mask 2/ u< ;
+: lf-tsession-ok? ( session room -- flag )
+  lf-tsession-room? swap lf-tsession-over? and lf-term-viewed? and lf-term-session? 0= and
+  lf-term-view lf-tview-borrowed @ 0= and lf-term-count @ 0= and ;
+: lf-tsession-set ( session room -- )
+  2* lf-term-view lf-tview-base +!  tier-exprs lf-term-view lf-tview-session !
+  lf-term-view lf-tview-probe cons-free ;
+: lf-term-session ( session room -- outcome )
+  2dup lf-tsession-ok? 0= if 2drop outcome-invalid exit then
+  lf-tsession-set lf-tview-hooked ;
+\ Set the live end to term number n: ok; invalid, nothing changed,
+\ without a session or for an n below the session's first node, above
+\ lf-term-base or above the records its set holds.
+: lf-tlive-ok? ( n -- flag )
+  lf-term-session? 0= if drop false exit then
+  dup lf-term-view lf-tview-split @ lf-term-base 1+ within
+  swap lf-term-view lf-tview-session @ cons-numbers 2* upto? and ;
+: lf-term-live! ( n -- outcome )
+  dup lf-tlive-ok? if lf-term-view lf-tview-live ! outcome-ok else drop outcome-invalid
+  then ;
+\ A step's mark of the view: the leaves' slab (a mark of lib/slab.fs's)
+\ and the live end. lf-term-view-mark: ok, or the slab's refusal.
+begin-structure /lf-tview-mark
+  /slab-mark +field lf-tvmark-leaves
+  field: lf-tvmark-live
+end-structure
+: lf-term-view-mark ( mark -- outcome )
+  lf-term-live over lf-tvmark-live ! lf-tvmark-leaves lf-term-view lf-tview-leaves
+  slab-mark ;
+\ Back to a mark: the binder entries of the nodes from its live end on and
+\ the leaf entries made since it are taken out of their tables, the
+\ leaves' slab rolled back, and the live end lowered: ok; invalid, nothing
+\ changed, without a session, for a live end the mark has above the
+\ current one, or a mark the slab refuses. The nodes given back must still
+\ be in the session's set (before the session is rolled back).
+: lf-tleaf-unlisted ( n -- )
+  dup dup lf-tleaf lf-tleaf-node @ hash-fmix lf-term-view lf-tview-nodes htab-remove drop
+  dup lf-tleaf-hash nip lf-term-view lf-tview-fields htab-remove drop ;
+: lf-tbind-unlisted ( node -- )
+  dup lf-tin-tag@ lf-term-binder-tag? 0= if drop exit then
+  dup lf-tbind-fields hash-3 lf-term-view lf-tview-binders htab-remove drop ;
+: lf-tview-unlist ( mark -- )
+  lf-term-view lf-tview-leaves slab-count swap lf-tvmark-leaves slab-mark-count @
+  ?do i lf-tleaf-unlisted loop ;
+: lf-tview-unbind ( mark -- )
+  lf-tvmark-live @ lf-term-live swap ?do i lf-tbind-unlisted loop ;
+: lf-tview-back-ok? ( mark -- flag )
+  dup lf-tvmark-live @ lf-term-live upto? lf-term-session? and
+  swap lf-tvmark-leaves lf-term-view lf-tview-leaves slab-mark-valid? and ;
+: lf-term-view-back ( mark -- outcome )
+  dup lf-tview-back-ok? 0= if drop outcome-invalid exit then
+  dup lf-tview-unbind dup lf-tview-unlist dup lf-tvmark-live @ lf-term-view
+  lf-tview-live !
+  lf-tvmark-leaves lf-term-view lf-tview-leaves slab-rollback ;
+
+\ ---------------------------------------------------------------------------
 \ Making nodes. Append a node whose tag and fields the caller validated,
 \ first growing the store and its columns when every record is in use. A
 \ field outside 0 .. 2^32-1, an invalid count, a full store (at its
@@ -820,7 +920,8 @@ defer lf-term-view-hook ( -- outcome )
   lf-terms dup store-filled? 0= swap store-capacity @ lf-term-covered @ = and ;
 : lf-term-room? ( -- flag )
   lf-term-steady? if true exit then
-  lf-terms store-ready ok? if lf-term-covered lf-term-columns columns-ready else false then ;
+  lf-terms store-ready ok? if lf-term-covered lf-term-columns columns-ready else false
+  then ;
 : lf-term-u32? ( x -- flag ) u32-mask u> 0= ;
 : lf-term-fits? ( first second -- flag ) lf-term-u32? swap lf-term-u32? and ;
 \ A field beyond 32 bits is full, the value and the largest field noted.
@@ -887,11 +988,13 @@ defer lf-term-reusable? ( n -- flag )
 \ not read, and every node above one, into the store). A found leaf is
 \ given again only while its stamps hold (lf-term-reusable?).
 : lf-tin-record? ( index -- flag ) dup 1 and 0<> swap lf-term-input? and ;
+: lf-tin-finder ( -- cons )
+  lf-term-view lf-tview-session @ ?dup 0= if lf-term-view lf-tview-probe then ;
 : lf-tin-probe ( head a b -- n true | false )
-  lf-term-view lf-tview-probe >r 1 0 r@ cons-room ok? 0=
+  lf-tin-finder >r 1 0 r@ cons-room ok? 0=
   if 2drop drop r> drop false exit then
   r@ cand! r@ cons-top expr-hash true r> cons-find
-  if lf-tin-child dup lf-term-input? dup 0= if nip then else drop false then ;
+  if lf-tin-child dup lf-tin-live? dup 0= if nip then else drop false then ;
 : lf-tin-app ( first second -- n true | false )
   2dup lf-tin-record? swap lf-tin-record? and
   if 1 rshift swap 1 rshift swap tag-app 0 pack-head -rot lf-tin-probe

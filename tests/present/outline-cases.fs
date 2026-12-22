@@ -45,6 +45,11 @@ s" tests/core/check-declaration-cases/composition-wrong-argument.ndjson" outline
 s" composition-wrong-argument --detail" section
 s" tests/core/check-declaration-cases/composition-wrong-argument.ndjson" steps
 
+\ Relaxed declarations (ADR 0023): each of a mutual group by itself and one
+\ alone, the header only, never as accepted; then a safe one that uses one.
+s" partial-two" section s" tests/core/relaxed/partial-two.ndjson" outlines
+s" unsafe-self --detail" section s" tests/core/relaxed/unsafe-self.ndjson" steps
+
 \ A caller that passes a verdict the log does not belong to (M1 of the
 \ review of 2026-11-03): a rejected declaration's log given as accepted,
 \ and composition's log after identity's input is loaded in its place.

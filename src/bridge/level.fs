@@ -35,6 +35,9 @@ require ../lib/portability.fs
 bridge-open
 lf-bridge set-current
 : name= ( n1 n2 -- flag ) name-eq 0<> ;
+\ A Name among those of a List.
+: member? ( name list -- flag )
+  [: ( name x -- name flag ) over name= ;] list-first nip ;
 lf-bridge-private set-current
 \ ---- names
 : name-len ( n -- k )

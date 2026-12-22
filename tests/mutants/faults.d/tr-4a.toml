@@ -76,7 +76,7 @@ reason = "a declaration's value written as its type (a theorem checked against a
 [[fault]]
 id = "tr4a-writer-visible-skipped"
 file = "src/bridge/export.fs"
-old = ''': cinfos, ( array -- ) ['] cinfo, array-each ;'''
+old = ''': cinfos, ( array -- ) members-new ['] cinfo, array-each gathered, members-free ;'''
 new = ''': cinfos, ( array -- ) drop ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "the visible ConstantInfos not written: the kernel checks the declaration without them"
@@ -102,23 +102,24 @@ reason = "a theorem written as an opaque definition"
 [[fault]]
 id = "tr4a-verdict-slots-unread"
 file = "src/bridge/session.fs"
-old = '''  lf-input-count 0 ?do i lf-env-accepted nip ok? 0= if i ks-bad! unloop exit then loop'''
-new = '''  0 0 ?do i lf-env-accepted nip ok? 0= if i ks-bad! unloop exit then loop'''
-test = "$GFORTH tests/bridge/add-decl.fs"
-reason = "the slots' verdicts not read: a refused declaration reported accepted and inserted"
+old = '''  lf-env-view ok? slots-accepted? and lf-env-clear'''
+new = '''  lf-env-view ok? lf-env-clear'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "the base's verdicts not read: a session opened over a rejected Eq"
 
 [[fault]]
 id = "tr4a-verdict-count-unchecked"
 file = "src/bridge/session.fs"
-old = '''  lf-input-count bx-records = ck-stage stage-decls bx-records = and ;'''
-new = '''  true ;'''
+old = '''  over 0= bx-records 1 <> or if outcome-invalid outcome-and then ;'''
+new = '''  ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a run that checked fewer declarations than were written taken as a verdict"
 
 [[fault]]
 id = "tr4a-verdict-own-name-unchecked"
 file = "src/bridge/session.fs"
-old = '''  2dup part= 0= if 2drop false exit then swap name-pre swap ck-tier name-prefix@ recurse ;'''
+old = '''  2dup part= 0= if 2drop false exit then
+  swap name-pre swap step-tier name-prefix@ recurse ;'''
 new = '''  2drop true ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "the last slot taken as the declaration's without its name compared"
@@ -126,40 +127,40 @@ reason = "the last slot taken as the declaration's without its name compared"
 [[fault]]
 id = "tr4a-verdict-part-text-unread"
 file = "src/bridge/session.fs"
-old = '''  ck-tier name-text@ rot string-text compare 0= ;'''
-new = '''  2drop drop true ;'''
+old = '''  step-tier name-text@ rot string-text compare 0= ;'''
+new = '''  2drop true ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "name parts of equal tag taken as equal (A and t)"
 
 [[fault]]
 id = "tr4a-verdict-own-slot"
 file = "src/bridge/session.fs"
-old = '''  dup lf-input-count 1- = ks ks-bad-own ! lf-env-outcome outcome-invalid outcome-and ;'''
-new = '''  true ks ks-bad-own ! lf-env-outcome outcome-invalid outcome-and ;'''
+old = '''  n as-written? if outcome exit then ks-unjudged outcome-invalid ;'''
+new = '''  outcome ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
-reason = "any slot's refusal taken as the declaration's own"
+reason = "the slot of a step taken as the declaration's without its name read"
 
 [[fault]]
 id = "tr4a-visible-any-object"
 file = "src/bridge/session.fs"
-old = '''  tuck cinfo-name swap dup inc swap dup inc environment-find option-held = ;'''
-new = '''  tuck cinfo-name swap dup inc swap dup inc environment-find option-held 0<> nip ;'''
+old = '''environment-find option-held = ;'''
+new = '''environment-find option-held 0<> nip ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a ConstantInfo visible when Lean's map has any object of its name (a replaced one re-checked as if current)"
 
 [[fault]]
 id = "tr4a-visible-every-inserted"
 file = "src/bridge/session.fs"
-old = '''  over cinfo ks-finds? if cinfo dup inc array-push then ;'''
-new = '''  cinfo dup inc array-push ;'''
+old = '''  ks-owner dup if ks ks-kenv @ swap ks-finds? then ;'''
+new = '''  ks-owner 0<> ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "every inserted ConstantInfo visible, also one Lean backtracked over"
 
 [[fault]]
 id = "tr4a-insert-not-the-kept"
 file = "src/bridge/session.fs"
-old = ''': ks-insert ( kenv val kind -- kenv' ) cinfo-new dup inc dup kept! environment-add ;'''
-new = ''': ks-insert ( kenv val kind -- kenv' ) 2dup cinfo-new kept! cinfo-new environment-add ;'''
+old = '''i own@ dup ks-slot i + inserted! counted environment-add loop ;'''
+new = '''i own@ dup ks-slot i + inserted! dup cinfo-val swap cinfo-kind cinfo-new environment-add loop ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "Lean's map given another ConstantInfo than the one the session keeps as checked"
 
@@ -178,32 +179,33 @@ reason = "every ConstantInfo inserted as an axiom (a definition's value lost)"
 [[fault]]
 id = "tr4a-add-unchecked-constant"
 file = "src/bridge/add-decl.fs"
-old = '''  dup ks-inserted? 0= if drop const-name unchecked-exc exit then'''
-new = '''  dup drop'''
+old = '''  dup decl-vk needs-exc ?dup if nip failed exit then run-new decl-vk own+ ran judged ;'''
+new = '''  run-new decl-vk own+ ran judged ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a constant LeanForth's kernel never checked (from an .olean or added without it) used as checked"
 
 [[fault]]
 id = "tr4a-add-declared-ignored"
 file = "src/bridge/add-decl.fs"
-old = '''  kd kd-name @ find+ if kenv+ kd kd-name @ counted kexc-declared else 0 then ;'''
-new = '''  0 ;'''
+old = ''': taken ( name -- exc | 0 ) dup find+ 0= if drop 0 exit then declared-exc ;'''
+new = ''': taken ( name -- exc | 0 ) drop 0 ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a name already declared added again"
 
 [[fault]]
 id = "tr4a-add-unsafe-allowed"
 file = "src/bridge/add-decl.fs"
-old = ''': ?unsafe ( code -- exc | 0 ) dup 1 = if drop 0 else unsafe-exc then ;'''
-new = ''': ?unsafe ( code -- exc | 0 ) drop 0 ;'''
+old = '''  if 0 else 1 then ;'''
+new = '''  drop 0 ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
-reason = "unsafe and partial declarations sent to the kernel (not supported)"
+reason = "every declaration given alone audited as an unsafe one, so that Lean's reason for a barred constant is lost"
 
 [[fault]]
 id = "tr4a-add-level-count-ignored"
 file = "src/bridge/add-decl.fs"
-old = '''  2dup counts? 0= if count-exc exit then drop const-levels levels-exc ;'''
-new = '''  drop const-levels levels-exc ;'''
+old = '''  2dup params# counts? 0= if params# count-exc exit then
+'''
+new = ''''''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a constant given the wrong number of universe levels"
 
@@ -226,24 +228,24 @@ reason = "a cancelled elaboration's declaration checked and added"
 [[fault]]
 id = "tr4a-add-refused-inserted"
 file = "src/bridge/add-decl.fs"
-old = '''  over swap kd kd-visible @ -rot ks-run dup ok? if drop accepted exit then refusal ;'''
-new = '''  over swap kd kd-visible @ -rot ks-run drop accepted ;'''
+old = '''  dup ok? ks-relaxed? or if drop accepted else outcome-exc failed then ;'''
+new = '''  drop accepted ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a declaration the kernel refused inserted into Lean's map"
 
 [[fault]]
 id = "tr4a-add-no-check-adds"
 file = "src/bridge/add-decl.fs"
-old = ''': add-decl-without-checking ( kenv decl -- r ) no-check ;'''
-new = ''': add-decl-without-checking ( kenv decl -- r ) drop except-ok ;'''
+old = '''  default-fuel 0 box false guarded as-except ;'''
+new = '''  drop except-ok ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a declaration added without LeanForth's kernel check"
 
 [[fault]]
 id = "tr4a-add-deep-swallowed"
 file = "src/bridge/add-decl.fs"
-old = '''  dup deep? 0= if throw then drop give-back kexc-deep false ;'''
-new = '''  drop give-back kexc-deep false ;'''
+old = '''  dup deep? 0= if throw then drop closure-stopped'''
+new = '''  drop closure-stopped'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "every THROW (the runtime's out-of-memory panic too) reported as deep recursion"
 
@@ -488,44 +490,35 @@ reason = "an unsafe axiom or opaque written safe"
 [[fault]]
 id = "tr4a-writer-hints-opaque"
 file = "src/bridge/export.fs"
-old = '''  s" def" lrw-decl-open dup kind-defn m-all dup hints lrw-hints dup m-head'''
-new = '''  s" def" lrw-decl-open dup kind-defn m-all dup hints 2drop 0 0 lrw-hints dup m-head'''
+old = '''m-all m-group dup hints lrw-hints'''
+new = '''m-all m-group dup hints 2drop 0 0 lrw-hints'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "every definition's hints written opaque"
 
 [[fault]]
 id = "tr4a-writer-mutual-skipped"
 file = "src/bridge/export.fs"
-old = '''  kind-mutual = if decl-defs ['] defn, list-each else drop no-record drop then ;'''
-new = '''  kind-mutual = if drop else drop no-record drop then ;'''
-test = "$GFORTH tests/bridge/add-decl.fs"
-reason = "a mutual block's definitions not written"
+old = '''  dup info-induct info-rec 1+ within if member, else other, then ;'''
+new = '''  dup info-induct info-rec 1+ within if 2drop else other, then ;'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "an inductive block's members not written"
 
 [[fault]]
 id = "tr4a-writer-cinfo-as-axiom"
 file = "src/bridge/export.fs"
-old = '''  dup obj-tag dup simple-kind? if swap 0 ctor-get swap bx-val exit then'''
-new = '''  dup obj-tag dup simple-kind? if swap 0 ctor-get swap drop kind-axiom bx-val exit then'''
+old = '''  rot cinfo-mark bx bx-mark ! bx-val ;'''
+new = '''  rot cinfo-mark bx bx-mark ! drop kind-axiom bx-val ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "every visible ConstantInfo written as an axiom"
 
 [[fault]]
 id = "tr4a-verdict-culprit-unnamed"
 file = "src/bridge/add-decl.fs"
-old = ''': unowned ( outcome -- exc ) culprit dup 0< if drop no-verdict else seen-exc then ;'''
-new = ''': unowned ( outcome -- exc ) no-verdict ;'''
+old = '''cl-culprit ?dup 0= if 0 box then msg-name+'''
+new = '''0 box msg-name+'''
 test = "$GFORTH tests/bridge/add-decl.fs"
-reason = "L2: a visible constant's failed re-check not named"
+reason = "the imported constant that failed not named"
 
-[[fault]]
-id = "tr4a-verdict-stale-unsought"
-file = "src/bridge/add-decl.fs"
-old = '''  dup array-size ks-slot tuck u> if nip exit then drop ['] out-of-view? array-index ;'''
-new = '''  dup array-size ks-slot tuck u> if nip exit then 2drop -1 ;'''
-test = "$GFORTH tests/bridge/add-decl.fs"
-reason = "L2: a stage refused before its slots: the constant out of view not sought"
-
-# ---- rt/ctor.fs: the Except constructors the add path gives Lean (merge review of tr-4a, low)
 [[fault]]
 id = "tr4a-except-ok-tag"
 file = "src/rt/ctor.fs"

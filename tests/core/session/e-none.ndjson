@@ -1,0 +1,16 @@
+{"meta":{"exporter":{"name":"lean4export","version":"3.1.0"},"format":{"version":"3.1.0"},"lean":{"githash":"eb6cafb7290e8bd5f2937522d8d804f58f02bafc","version":"4.35.0"}}}
+{"in":1,"str":{"pre":0,"str":"d2"}}
+{"in":2,"str":{"pre":0,"str":"E"}}
+{"const":{"name":2,"us":[]},"ie":0}
+{"ie":1,"sort":0}
+{"bvar":0,"ie":2}
+{"in":3,"str":{"pre":0,"str":"x"}}
+{"forallE":{"binderInfo":"default","body":2,"name":3,"type":1},"ie":3}
+{"forallE":{"binderInfo":"default","body":3,"name":3,"type":0},"ie":4}
+{"in":4,"str":{"pre":2,"str":"rec"}}
+{"const":{"name":4,"us":[0]},"ie":5}
+{"ie":6,"lam":{"binderInfo":"default","body":3,"name":3,"type":0}}
+{"app":{"arg":6,"fn":5},"ie":7}
+{"app":{"arg":2,"fn":7},"ie":8}
+{"ie":9,"lam":{"binderInfo":"default","body":8,"name":3,"type":0}}
+{"thm":{"all":[1],"levelParams":[],"name":1,"type":4,"value":9}}

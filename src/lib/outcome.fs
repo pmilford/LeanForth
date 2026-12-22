@@ -11,7 +11,8 @@
 \ ok-fold; the tests over every index,
 \ all? (a flag) and ok-all? (a flag and an outcome), with ok-true? their
 \ stop test, and over some index, any? and ok-any? (ok-found? its stop
-\ test); 2dup-under gives a step of these loops a copy of its two values,
+\ test); each-down runs a step for every index, the last first;
+\ 2dup-under gives a step of these loops a copy of its two values,
 \ 2each ( a b xt -- a' b' ) runs one step on each of two values;
 \ outcome-first! keeps a first
 \ failure in a cell and ok-store a step's result only on ok; no-result,
@@ -183,6 +184,12 @@ get-current lf-lib set-current   \ every word below is public, in lf-lib
 : any-in? ( i*x lo hi xt -- i*x flag )
   dup 1+ swap ?do over max swap ?do i j execute if true unloop unloop exit then
   loop loop false ;
+\ Run the step xt ( i*x k -- i*x ) for k = hi-1, hi-2, ... lo (nothing
+\ when hi <= lo): from the newest record back, to undo what was linked in
+\ order. The values below k and the xt as in all?. Example, the squares
+\ of 2, 1, 0: `3 0 ' .square each-down` with `: .square ( k -- ) dup * . ;`.
+: each-down ( i*x hi lo xt -- i*x )
+  dup 1+ swap ?do 2dup > if swap 1- do i j execute -1 +loop else 2drop then loop ;
 \ The same as all? for a test that may fail, xt ( i*x k -- i*x flag outcome ):
 \ true and ok when every test gives true and ok; else false beside the
 \ first answer's outcome that stops the loop, ok for a plain false. n <=

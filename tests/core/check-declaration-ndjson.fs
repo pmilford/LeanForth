@@ -337,8 +337,14 @@ T{ store-lams lf-term-input-binder@ swap lf-term-input-binder@
 \ The same with a binder record just past the input, so that a read past
 \ it would find one: the view's base lowered to 30 for this test, the
 \ lambda record of 31 lies beyond the input, and 31 is no input binder.
+\ (The view's live end, the input's end in a session, terms.fs's
+\ lf-tview-live, is the base outside one: both lowered.)
 : base-cell ( -- addr ) lf-context @ lf-tview-base-at + ;
-T{ base-cell @ 30 base-cell ! 31 lf-term-input-binder@ swap base-cell ! -> false }T
+: live-cell ( -- addr ) lf-term-view lf-tview-live ;
+: lowered ( -- base live ) base-cell @ live-cell @ 30 base-cell ! 30 live-cell ! ;
+: raised ( base live -- ) live-cell ! base-cell ! ;
+: past-input ( -- flag ) lowered 31 lf-term-input-binder@ >r raised r> ;
+T{ past-input -> false }T
 T{ 31 lf-term-input-binder@ nip nip -> true }T
 unstage
 \ The fields the feed gives an input literal (core/literals.fs,

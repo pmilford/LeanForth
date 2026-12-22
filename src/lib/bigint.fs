@@ -79,12 +79,13 @@
 \ and powers recurse to a depth logarithmic in the size). State: none of
 \ its own (the number 1 its steps use is made in the arena); separate
 \ arenas are independent, one arena is single-threaded. Loads in decimal whatever BASE
-\ is, and restores it. Requires bignum.fs, bounds.fs, outcome.fs,
-\ portability.fs and module.fs.
+\ is, and restores it. Requires bignum.fs, bounds.fs, bytes.fs,
+\ outcome.fs, portability.fs and module.fs.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./bignum.fs
 require ./bounds.fs
+require ./bytes.fs   \ minus?
 require ./outcome.fs
 require ./portability.fs
 require ./module.fs
@@ -295,7 +296,6 @@ end-structure
 
 \ The sign and digits of a text: -1 and what follows a leading minus sign,
 \ else 1 and the whole text.
-: minus? ( addr u -- flag ) 1 min s" -" compare 0= ;
 : sign-split ( addr u -- addr' u' s ) 2dup minus? if 1 /string -1 else 1 then ;
 : int-text? ( addr u -- flag ) sign-split drop digits? ;
 \ Whether a text stays clear of the arena's free part, as int-live?: text

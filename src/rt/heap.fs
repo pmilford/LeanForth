@@ -23,7 +23,9 @@
 \ one had right after loading. The rest of the runtime is read-only after loading: its
 \ tables, the inline table and the generator's buffers are written only while files load.
 \ The program image is one for the process too: lean-code's words, the loader's info
-\ records and lf-rt-hooks' DEFERs are written before lean-code-seal, read-only after it.
+\ records and lf-rt-hooks' DEFERs are written before lean-code-seal. After it a body is
+\ still compiled at its first use, which adds words and writes its record, with no lock:
+\ one task at a time runs compiled code (src/il/stubs.fs, docs/development/RUNTIME.md).
 \
 \ Field words. Each field has a word ( -- addr ) of the same name the runtime used before
 \ the record (classes, page-next, arena, frame, ...): one fetch of

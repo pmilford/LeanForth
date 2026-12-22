@@ -138,7 +138,15 @@ are reproducible on any machine with the same toolchain. Every extern entry of 4
 `standard all NAME` (libm's `sin` and the like included); 5,005 init facts are in Lean,
 one in Init (`IO.stdGenRef`), none in Std.
 
-Compiling them (the capacity test of the design's amendment 1, gforth-fast of Gforth
+`bin/leanforth run` compiles a body at its first use (2026-12-21; `src/il/stubs.fs`): it
+reads and checks every record when it loads a seed, and a run on the three seeds compiles
+about 70,600 of the 381,548 bodies to initialise the modules and 2,000 to 7,500 more for a
+`#check`, an import of Init or an `omega` proof. The seed files stay open during the run and
+must not be written over meanwhile (a body whose text changed is refused: a hash of each `F`
+record is kept), and cannot be pipes. `--stats`, `--missing`, `--no-init` and `--trace-stop`
+compile every body.
+
+Compiling them all (the capacity test of the design's amendment 1, gforth-fast of Gforth
 1.0.0, WSL2, 2026-12-18, `bin/leanforth run` loads them the same way): every one of the
 381,548 bodies compiles, in 14.4 s (Init 0.7 s, Std 1.0 s, Lean 12.7 s) into 585 MB of
 dictionary (Init 31.6 MB, Std 43.8 MB, Lean 509.8 MB), peak memory 2.35 GB. The largest
@@ -261,7 +269,8 @@ room for about 170 (`src/il/frame.fs`).
    library's functions when `make test-il-init SEED=DIR` (458 calls of Init and Std) and
    `make test-il-lean SEED=DIR` (364 of Lean, `tests/il/LeanCalls.lean`'s own seed, dumped
    with `--own`, on top of the three) and `make test-il-frontend SEED=DIR` (Lean's front
-   end on `prelude` and `#check`, `tests/il/fixtures/Frontend.lean`) do. Then run `make check` once.
+   end on `prelude` and `#check`, `tests/il/fixtures/Frontend.lean`) and `make
+   test-il-mathlib SEED=DIR MATHLIB=DIR` (files that import Mathlib) do. Then run `make check` once.
 
 A file's own module alone. `scripts/dump_ir.lean OUT --file FILE.lean --own` writes only
 the file's module `Main` (its declarations and `N` records, none of its imports'), to load

@@ -149,6 +149,22 @@ earlier case wrote, stays out of one `run_all` (the runners' comments say
 which); `tests/scripts/test_parallel_runs.py` (`make test-parallel-runs`) tests
 the helper.
 
+**A change's unit tests on every Gforth** (owner, 2026-12-21: a full run was lost to a word Gforth 0.7.3
+lacks). `make test-hosts [BASE=main] [JOBS=4]` (`scripts/test-hosts.py`) runs the Forth unit test files the branch
+reaches, before any full test: every unit test file whose `require` closure holds a `.fs` file that differs from
+the merge base of `BASE` and the working tree, changed test files among them. The finder is `make cover-changed`'s
+(`scripts/coverage.py`'s `UnitTests`), and each file runs as its own line of the Makefile's recipes, so with the
+stack options and variables `make test` gives it. The hosts run in order, gforth, gforth-fast, Gforth 0.7.3
+(`LF_GFORTH073=`, by default the main checkout's `.claude/work/A/gforth073.sh`), four files at once, each file
+stopped after 600 seconds. The first host with a failure ends the run and every failing file of it is listed; a
+line that could not be started counts as a failure. When the change reaches more than 60 files, the changed test
+files and one file of each folder of `tests/` run first, on all three hosts, and the rest afterwards, so a word a host
+lacks shows early. A file a host cannot run is a row `FILE HOST REASON` of `tests/hosts-excluded.txt` (host
+`gforth`, `fast` or `073`): each run says it with its reason, and a row that names no unit test file is refused.
+A missing host is said and left out (exit 0). `--list` prints the files and runs nothing. A changed source that no
+unit test loads is said; `make cover-changed` is what fails on it. The end-to-end tests are not run. Tests:
+`tests/scripts/test_test_hosts.py` (`make test-coverage`).
+
 **The Lean cache.** Pinned Lean's verdicts are deterministic, and most of
 `make check`'s time was Lean re-checking unchanged files. Unless `LEAN_CACHE=0`, the
 recipes get `LEAN` set to `scripts/lean-cache.py` and `LEANEXPORT` to
@@ -1594,19 +1610,25 @@ which is what `make mutants` asks. The 2026-11-02 review's figure (90.7% of
 ### Before a tier: the pre-tier check
 
 `scripts/pre-tier.sh` (2026-11-19) runs every cheap whole-repository check in one keep-going pass of about two
-minutes and prints one line for each: a clean tree, the test classes, duplicates, new small copies, the style ratchet and review
+minutes, then the branch's unit tests, and prints one line for each check: a clean tree, the test classes, duplicates, new small copies, the style ratchet and review
 log, library callers, the steps of the outcome chains, the progress check, the agents' definitions, the planted-fault table (stale entries, unnamed replacements, and a fault test naming `.tools/`), the layer entries (`scripts/check-layers.py`), the error catalogue
 (`docs/programming/LEANFORTH_WORDS.md` against the messages of `src/author/errors.fs`), the tactic and word
 registry's golden dump (`tests/front/check_registry.py`), documentation links
 and examples, portable Forth, the Lean source citations, the export list, the standalone libraries, no runner
 falling back to an unpinned `lean`, and a scan of the Python scripts for undefined, shadowed or twice-defined
-names. An implementing agent runs it before handing a branch back, and it is run before every `make tier`: a
+names; and every other Python or shell check of the sources that `make test` has and that takes under two
+seconds (2026-12-21): `.tools` not tracked, the facts the pages restate, the demos page, the emitter's compiled
+words, the front end's imports, omega's tables, the elaboration data's fixtures, the program IR's copied blocks,
+the verification conditions, the program receipts and the two catalogues (diagnostics, derivation log). Last it
+runs `make test-hosts` ("Running the suites") against `BASE` (default `main`): the unit tests the branch
+reaches, on gforth, gforth-fast and Gforth 0.7.3; that takes seconds to minutes by what the branch touches. An
+implementing agent runs it before handing a branch back, and it is run before every `make tier`: a
 tier is then never the first place such a failure shows. In a worktree without `.tools`, give `GFORTH=` and
 `LEAN=` as absolute paths. The branch coverage check (`make cover-changed`) is not part of it: it took 29-73 s
 on the three branches measured on 2026-11-19 (below), so the tier runs it; run it while working to see the
 untested lines early.
 
-The new-small-copies line is `python3 scripts/check-duplicates.py --new-words --base main`. The duplicate
+The new-small-copies line is `python3 scripts/check-duplicates.py --new-words --base "$BASE"` (default `main`). The duplicate
 ratchet ignores bodies of fewer than six tokens, because over the whole tree they match by accident; this
 check looks only at the colon words the branch adds or whose body it changes and reports each of two to five
 tokens that another definition of `src/` equals (the same calls and the same data words), such as a new

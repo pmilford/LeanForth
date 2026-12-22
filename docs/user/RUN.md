@@ -78,6 +78,14 @@ bin/leanforth run [--lean-path DIR] [--seed FILE]... [--no-init] [--stats] [--mi
   reads a constant that failed may then fail for that reason alone. The run still exits
   with status 5 and never runs NAME when any initialiser failed: a keep-going run never
   reports a result. When none fails it is an ordinary run.
+- A function is compiled when it is first called, so a run does not say that an uncalled one
+  does not compile; `--stats`, `--missing`, `--no-init` and `--trace-stop` compile every
+  function of the seeds first (about 20 s and 2 GB for Init, Std and Lean), and `--verbose`
+  each one of the seeds named after it. A function or constant that does not compile when
+  the run needs it is named on standard error with the reason. Do not write over a seed file
+  while a run uses it: a function whose text there is no longer the one that was loaded (a
+  hash of it is kept) is reported and not run. A seed must be a file, not a pipe, since its
+  functions are read again.
 - `--trace-stop` is a development aid: when NAME's run stops (a runtime word not written
   yet, a panic), the run prints `leanforth run: the Lean declarations on the return path:`
   and then, innermost first, each compiled Lean function called directly on the way to
@@ -102,6 +110,8 @@ loading) when a constant's or an `initialize` declaration's initialisation faile
 printing its name (`--verbose` also prints the reason). The initialisation stops at that
 first failure, as Lean's does (the initialiser EmitC writes returns the first error), so
 no later initialiser runs; a constant that failed holds no value, so nothing may read it.
+An exception of Lean's interpreter that nothing catches (status 5) prints Lean's text on
+standard error: `uncaught exception: (interpreter) IR of declaration 'NAME' not available; ...`.
 
 ## Checked against pinned Lean
 
@@ -142,30 +152,63 @@ no later initialiser runs; a constant that failed holds no value, so nothing may
   (`--lean-path`), and compares the counts (modules, constants, each extension's entries)
   with `lean --run`'s: on 2026-12-19, 3 of 3 agree (Init: 653 modules, 65,972 constants,
   407,664 entries of 114 extensions), in 60 s at two runs at a time.
-- `make test-il-frontend SEED=DIR` runs Lean's front end (`Lean.Elab.runFrontend`) on 40
-  inputs against `lean --run`: 28 with `prelude` (axioms, definitions, theorems, opaque
-  constants and examples, each checked by LeanForth's kernel, slice 4a), and 12 that
-  `import Init`. On 2026-12-19, 35 agree (the 28, and `#check Type`, `#check Nat`, `#check
-  Nat.add_comm`, `#check (by simp : 2 + 2 = 4)`, `#check` of a lambda and of a proposition,
-  `#print Nat.add`, `#reduce 2 + 2`); 5 differ from Lean's output as
-  `tests/il/fixtures/frontend.differences` lists, never counted as agreeing. With `import
-  Init`, a declaration whose terms name an imported constant is refused by LeanForth's kernel,
-  failing closed: the imported constants are read from pinned Lean's module files, and `run`
-  does not hold them as checked (`check --olean` checks them, separately). So `theorem two : 2 + 2 = 4 := rfl`
-  prints `<input>:1:8: error: (kernel) LeanForth: the constant 'Eq' was not checked by
-  LeanForth's kernel` where Lean prints nothing, and `example : 2 + 2 = 4 := by decide` the
-  same at 1:0; `#eval 2 + 2` prints `<input>:1:0: error: (kernel) LeanForth: unsafe
-  declarations are not supported yet: '_private.Frontend.0._eval'` where Lean prints `4`
-  (`#eval` adds an unsafe definition, which LeanForth's kernel does not take yet), and a
-  `def f` with `#eval f 2` both errors where Lean prints `3`, so `#eval` of a session
-  definition stops at the kernel, before its compilation. When the kernel refuses a theorem
-  or a definition, Lean's `addDecl` adds it again as an axiom of the same type
-  (`addAsAxiom`), and when that fails too as one of type `sorryAx Prop true`: LeanForth's kernel checks
-  each such axiom like any declaration, so it refuses both when their types name an imported
-  constant, and takes the first when its type is in view (input 41: `theorem t : P := (fun (_
-  : Nat) => p) 0` is refused for `Nat`, then `t : P` is taken as an axiom and `theorem u : P
-  := t` is checked against it, as Lean's code does). Each run still exits 0 and prints
-  `"failed"`, Lean's `runFrontend` answer for a file with errors.
+- `make test-il-frontend SEED=DIR` runs Lean's front end (`Lean.Elab.runFrontend`) on 52
+  inputs against `lean --run`: 40 with `prelude` (axioms, definitions, theorems, opaque
+  constants, examples, inductive types, `unsafe` definitions, and wrong ones), and 12 that `import Init`
+  (`#check`, `#eval`, `#print`, `#reduce`, `simp`, `decide`, a theorem, a definition). Each declaration is
+  checked by LeanForth's kernel, with the imported constants it uses. What differs from Lean
+  is listed in `tests/il/fixtures/frontend.differences` and never counted as agreeing: input 46,
+  an inductive type with `@&` in an index, is refused here and accepted by Lean. An input with errors
+  prints `"failed"`, Lean's `runFrontend` answer, and exits 0.
+
+## Files that import Mathlib
+
+In a file that imports Mathlib, LeanForth answers the `#check`, `#print` and `#reduce`
+lines, with what `lean FILE` prints for them (slice M1). **A `theorem` or a `def` in such a
+file is refused**, until the command `elab` exists, which will check the imported constants
+that a declaration uses. Three things come together: LeanForth's `run`
+loads the seeds of Init, Std and Lean (Lean's own front end, compiled); Lean's
+`importModules` reads the module files (`.olean`, `.ir`) of a Mathlib that Lean built, as
+they are; and the Lean code that arrives with those files (Mathlib's notations, attributes,
+extensions and tactics), which native Lean interprets, is compiled to Forth words, each
+declaration at its first call (`src/il/program.fs`). Example: that `≤` is antisymmetric,
+∀ a b, a ≤ b → b ≤ a → a = b, is `le_antisymm` in Lean; with the file `order.lean`
+
+```
+import Mathlib.Order.Basic
+#check le_antisymm
+#check fun (a b : ℕ) => a ≤ b
+```
+
+and `checkFile` (`tests/il/fixtures/CheckFile.lean`), which runs Lean's `runFrontend` on it:
+
+```
+LEAN_PATH=(the lib/lean folders of Mathlib and its packages, separated by colons) \
+bin/leanforth run --lean-path TOOLCHAIN/lib/lean --seed init.seed --seed std.seed \
+  --seed lean.seed --seed tests/il/fixtures/check-file.seed checkFile order.lean
+le_antisymm.{u_1} {α : Type u_1} [PartialOrder α] {a b : α} : a ≤ b → b ≤ a → a = b
+fun a b => a ≤ b : ℕ → ℕ → Prop
+"ok"
+```
+
+`"ok"` is Lean's exit status 0, `"failed"` its 1. Nothing here is checked by LeanForth's
+kernel: `#check` prints a statement that Mathlib's files hold. A `theorem`, `def`,
+`notation` or `macro` after such an import is refused (`(kernel) LeanForth: the constant
+'Nat' was not checked by LeanForth's kernel`), failing closed, because the imported
+constants are not checked yet. A `#print axioms NAME` after a refused theorem NAME still
+prints `'NAME' does not depend on any axioms`: such a line about a refused name is no
+evidence of anything (the refusal is printed, and the file ends `"failed"`).
+
+`make test-il-mathlib SEED=DIR MATHLIB=DIR` runs 13 such files (`make
+reference-mathlib-imports`, part of `make daily`, all 34 of `tests/il/mathlib/cases.lean`)
+and compares each with `lean FILE`, byte for byte; both folders are only read. On 2026-12-21, 31
+of the 34 print what Lean prints and 3 are refused as listed (two declarations, and a
+truncated module file on which pinned Lean itself crashes). LeanForth is slow here: with
+nothing else running beside it `Mathlib.Order.Basic` took 28-30 s and 3.5 GB on gforth-fast,
+native Lean 0.8 s and 1.1 GB; four at a time on a busy machine, 50-91 s and 2.5-4.4 GB a
+file. Since a body is compiled at its first use (2026-12-21) the seeds' part is a third:
+`Mathlib.Order.Basic` with one `#check` took 16.9 s of processor time and 1.85 GB, against
+34.6 s and 3.48 GB for the version before, run just before it on the same busy machine.
 
 ## Sizes and speed
 
@@ -182,6 +225,14 @@ S1):
 |---|---:|---:|---:|---:|---:|
 | Init | 0.73 s (0.83-0.86 s on a busy machine, the done check) | 115 MiB | 37,742 | 20,069 | 0 |
 | Init, Std and Lean | 19.4 s (part P3a's seeds, init declarations in Lean's order) | 2.05 GiB | 381,548 | 173,517 | 0 |
+
+The table's times are of every body compiled, as `--stats` does. A run without it, which
+compiles a body at its first use (2026-12-21, the mean of three runs each in turn on a busy
+machine, one thread): the seeds of Init, Std and Lean loaded and initialised in 7.8 s of
+processor time and 471 MB, about 70,600 bodies compiled, against 23.5 s and 2.15 GB for the
+version before. Of the 7.8 s, 0.3 s is the hash of each record's text. A function called
+through its first caller's stub costs one more jump, not measurable on a run of 54 s of
+computation.
 
 With the seeds of part P3a (2026-12-19; `docs/development/SEED.md`) every initialiser of
 Init, Std and Lean runs, as Lean's executable runs them at its start, and none fails:
@@ -251,9 +302,19 @@ Forth, 7 to 14 times the native time.
   (exit 5). It works when a compiled function calls it (`UInt64.pow` does).
 - With `lean.seed`, a function that reaches Lean's kernel or elaborator in C++
   (`kernel-check`, `add-decl`, ...) or LLVM stops with "runtime word not yet written"
-  (exit 5); its initialisation itself completes. Code that `eval-const` would hand to
-  Lean's IR interpreter (a constant the seeds did not compile) stops too: LeanForth has
-  no IR interpreter. `.olean` files are read (slice 5a, `--lean-path`).
+  (exit 5); its initialisation itself completes. Code that Lean hands to its IR
+  interpreter (declarations the seeds did not compile) is compiled from the environment's
+  IR when first called (above, "Files that import Mathlib"); a declaration whose IR is not
+  well formed, or that boxes a struct, is refused by name (`leanforth: refused: the IR of
+  NAME`, then `the reason: ...`, exit 5), never compiled in part. So are a declaration
+  whose join points and case arms nest deeper than 65,536 (the refusal prints the limit;
+  the deepest body of Lean's own library nests 100), and one with an `@[export NAME]`
+  attribute: Lean runs the function that its executable has under that C name, if any, and
+  LeanForth cannot tell. With the option `interpreter.prefer_native=false` the run stops
+  with `leanforth: refused: not supported yet: the option interpreter.prefer_native=false`
+  (exit 5); a file's `set_option interpreter.prefer_native` line does not get that far: its
+  error is ``Unknown option `interpreter.prefer_native` ``, where Lean accepts it, because
+  the options that Lean registers in C++ are not registered yet. `#eval` of a `main` and folder listings are not written yet.
 - The runtime has one thread: a lock it holds, a condition variable's wait, a promise
   never resolved and `IO.Promise.new` in an initialiser are internal panics (exit 5),
   where Lean's threads would wait or Lean refuses ([RUNTIME.md](../development/RUNTIME.md)).
@@ -303,8 +364,8 @@ Forth, 7 to 14 times the native time.
     until slice 4a wrote it on LeanForth's kernel ([BRIDGE.md](../development/BRIDGE.md));
   - a file that imports (`#check Nat`, which needs `import Init`) stopped at
     `compacted-region-read` (reading an `.olean`) until slice 5a, then at
-    `run-mod-init-core` and `eval-const`; all three are written now, and such files run
-    with `--lean-path` (above: a declaration that names an imported constant is refused by
+    `run-mod-init-core` and `eval-const`; all three are written now, and such files answer
+    `#check` with `--lean-path` (above: a declaration that names an imported constant is refused by
     the kernel, as the imports are not checked yet).
 - Results print on one line; Lean breaks values longer than 120 columns over lines.
 - A String inside a list may not contain a comma or a bracket; escapes in quoted Strings

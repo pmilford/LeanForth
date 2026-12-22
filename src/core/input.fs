@@ -96,6 +96,11 @@ require ./constant-references.fs
 0 constant lf-safety-safe
 1 constant lf-safety-unsafe
 2 constant lf-safety-partial
+\ What is printed of a declaration that passed Lean's relaxed check as
+\ class, unsafe or partial (ADR 0023 R12): never "accepted".
+: lf-relaxed-text ( class -- c-addr u )
+  lf-safety-unsafe = if s" relaxed (unsafe); proves nothing" exit then
+  s" relaxed (partial); proves nothing" ;
 0 constant lf-hint-opaque
 1 constant lf-hint-abbrev
 2 constant lf-hint-regular
@@ -117,8 +122,9 @@ begin-structure /lf-idecl
                             \ of the same name, plus one; 0 for none
   field: lf-idecl-more      \ an inductive type, constructor or recursor: its
                             \ data's first cell in lf-input-more, plus one; else 0
-  field: lf-idecl-block     \ a member of an inductive block: the block's
-                            \ header cell in lf-input-more, plus one; else 0
+  field: lf-idecl-block     \ a member of an inductive block or of a relaxed
+                            \ group: its header cell in lf-input-more, plus
+                            \ one; else 0
 end-structure
 
 \ The declarations: a heap store growing up to a capacity that is a
@@ -163,6 +169,10 @@ store-header context-record: lf-inputs
 \   recursor      numParams numIndices numMotives numMinors k (true or
 \                 false) | all: count, names | rules: count, then per rule
 \                 its constructor's name, nfields and right side (a term)
+\   group header  first member's declaration index, members, 1 for a mutual
+\                 group or 0 for a declaration given alone, 0 (ADR 0023 R9,
+\                 R11: definitions, opaque declarations or axioms that ask
+\                 for Lean's relaxed check; its first cell is a block's)
 \ The numbers are the file's, never trusted: the checker of a block
 \ computes its own and compares where Lean's replay compares (ADR 0015 B3,
 \ B4). A heap slab of cells, a member of the checker context.
@@ -172,6 +182,7 @@ store-header context-record: lf-inputs
 :noname ( -- ) lf-input-more slab-free ; context-teardown
 0 constant lf-hdr-first   1 constant lf-hdr-types   2 constant lf-hdr-ctors
 3 constant lf-hdr-recs    4 constant /lf-hdr
+1 constant lf-grp-members   2 constant lf-grp-mutual
 0 constant lf-ity-params  1 constant lf-ity-indices  2 constant lf-ity-nested
 3 constant lf-ity-flags   4 constant lf-ity-all
 0 constant lf-ict-induct  1 constant lf-ict-cidx  2 constant lf-ict-params
@@ -191,6 +202,11 @@ store-header context-record: lf-inputs
 : lf-more-at ( ref -- addr|0 ) ?dup if 1- lf-more-cell else 0 then ;
 : lf-idecl-data ( decl -- addr|0 ) lf-idecl-more @ lf-more-at ;
 : lf-idecl-header ( decl -- addr|0 ) lf-idecl-block @ lf-more-at ;
+\ The header of a declaration's relaxed group (ADR 0023 R9), or 0: none, or
+\ the record is an inductive block's member, whose header is the block's.
+: lf-kind-in-block? ( kind -- flag ) lf-kind-inductive lf-kind-block between? ;
+: lf-idecl-group ( decl -- addr|0 )
+  dup lf-idecl-kind @ lf-kind-in-block? if drop 0 else lf-idecl-header then ;
 \ Field k of a data record, and a list at addr: its items and count.
 : lf-more-field ( addr k -- x ) cells + @ ;
 : lf-more-list ( addr -- items n ) cell-count ;
@@ -210,13 +226,29 @@ store-header context-record: lf-inputs
 
 5 constant lf-input-stores#
 2 constant lf-input-slabs#
+\ The marks loading leaves: every store's, the literal slabs' and, under a
+\ name session, the session tier's (the session mark).
+begin-structure /lf-input-marks
+  lf-input-stores# /store-mark * +field lf-marks-stores
+  lf-input-slabs# /slab-mark * +field lf-marks-slabs
+  /tier-mark +field lf-marks-tier
+end-structure
 begin-structure /lf-inrec
   field: lf-inrec-sealed        \ true once loading has ended
   field: lf-inrec-name-bytes    \ name bytes in use when it ended
   field: lf-inrec-fingerprint   \ the input region's fingerprint then
   field: lf-inrec-borrowed      \ true: the declarations are another context's
-  lf-input-stores# /store-mark * +field lf-inrec-marks
-  lf-input-slabs# /slab-mark * +field lf-inrec-slab-marks
+  /lf-input-marks +field lf-inrec-marks
+  field: lf-inrec-session       \ the session tier (names.fs) when it ended, or 0
+  field: lf-inrec-stepping      \ true while a step adds declarations
+  \ The input as the step found it (lf-input-open), for lf-input-unstep:
+  /lf-input-marks +field lf-inrec-old-marks
+  field: lf-inrec-old-print     \ the fingerprint
+  field: lf-inrec-old-more      \ the inductive data's cells
+  field: lf-inrec-old-names     \ the names under the view
+  field: lf-inrec-old-pairs     \ the references' universe arguments
+  field: lf-inrec-old-live      \ the term view's live end (terms.fs)
+  field: lf-inrec-undoable      \ true from lf-input-open to lf-input-unstep
 end-structure
 /lf-inrec context-record: lf-input-state
 \ Declarations read in place from another context (lf-input-borrow below):
@@ -242,7 +274,8 @@ end-structure
 \ The input stores, in the order of their marks.
 create lf-input-stores ' lf-terms , ' lf-levels , ' lf-names , ' lf-crefs , ' lf-inputs ,
 : lf-input-store ( k -- store ) cells lf-input-stores + @ execute ;
-: lf-input-mark ( k -- mark ) /store-mark * lf-input-state lf-inrec-marks + ;
+: lf-input-mark ( k -- mark )
+  /store-mark * lf-input-state lf-inrec-marks lf-marks-stores + ;
 \ Its count, as a value: objects of input store k lie below it (for
 \ readers such as the derivation log, which may not hold an address).
 \ For the terms (k = 0) it is a term number: under an input view the
@@ -250,6 +283,7 @@ create lf-input-stores ' lf-terms , ' lf-levels , ' lf-names , ' lf-crefs , ' lf
 \ references (k = 3) a reference number: a context that reads another's
 \ (constant-references.fs's lf-cref-under) numbers its own above them.
 3 constant lf-input-cref-k
+4 constant lf-input-decls-k   \ and the declarations' place in the table
 : lf-input-mark-count ( k -- n )
   dup lf-input-mark mark-count @ swap case
     0 of lf-term-base + endof  lf-input-cref-k of lf-cref-base + endof endcase ;
@@ -266,7 +300,8 @@ create lf-input-stores ' lf-terms , ' lf-levels , ' lf-names , ' lf-crefs , ' lf
 \ (lf-input-slab-bytes, kernel/check-declaration.fs).
 create lf-input-slabs ' lf-lit-limbs , ' lf-str-bytes ,
 : lf-input-slab ( k -- slab ) cells lf-input-slabs + @ execute ;
-: lf-input-slab-mark ( k -- mark ) /slab-mark * lf-input-state lf-inrec-slab-marks + ;
+: lf-input-slab-mark ( k -- mark )
+  /slab-mark * lf-input-state lf-inrec-marks lf-marks-slabs + ;
 : lf-input-slabs-all? ( xt -- flag )
   true lf-input-slabs# 0 ?do
     over i lf-input-slab-mark i lf-input-slab rot execute and loop nip ;
@@ -334,10 +369,16 @@ create lf-input-slabs ' lf-lit-limbs , ' lf-str-bytes ,
 : lf-input-before ( d -- d'|-1 ) lf-input-decl lf-idecl-prev @ 1- ;
 
 \ Whether the input is as loading left it (see above).
+\ The session mark (see "The session" below): valid, or no session.
+: lf-input-session ( -- tier|0 ) lf-input-state lf-inrec-session @ ;
+: lf-input-tier-mark ( -- mark ) lf-input-state lf-inrec-marks lf-marks-tier ;
+: lf-input-session-valid? ( -- flag )
+  lf-input-session ?dup 0= if true exit then
+  dup lf-name-tier = swap lf-input-tier-mark swap tier-mark-valid? and ;
 : lf-input-intact? ( -- flag )
   lf-input-sealed? ['] store-mark-valid? lf-input-all? and
   ['] slab-mark-valid? lf-input-slabs-all? and
-  lf-name-used @ lf-input-bytes @ >= and ;
+  lf-name-used @ lf-input-bytes @ >= and lf-input-session-valid? and ;
 \ Checked: declaration i of an intact input.
 : lf-input-read ( i -- decl outcome )
   lf-input-intact? over lf-inputs store-valid? and
@@ -457,8 +498,15 @@ create lf-input-slabs ' lf-lit-limbs , ' lf-str-bytes ,
 : lf-input-seal ( -- )
   lf-name-used @ lf-input-bytes ! lf-input-print lf-input-state lf-inrec-fingerprint !
   true lf-input-state lf-inrec-sealed ! ;
+\ Under a name session (names.fs's lf-name-session) its tier is marked
+\ with the stores: the session mark.
+: lf-input-session-marked? ( -- flag )
+  lf-name-sessioned? 0= if 0 lf-input-state lf-inrec-session ! true exit then
+  lf-name-tier dup lf-input-state lf-inrec-session !
+  lf-input-tier-mark swap tier-mark ok? ;
 : lf-input-marked? ( -- flag )
-  ['] lf-mark-ok? lf-input-all? ['] lf-slab-marked? lf-input-slabs-all? and ;
+  ['] lf-mark-ok? lf-input-all? ['] lf-slab-marked? lf-input-slabs-all? and
+  lf-input-session-marked? and ;
 : lf-input-end ( -- outcome )
   lf-input-sealed? lf-name-state-valid? 0= or if outcome-invalid exit then
   lf-input-marked? if lf-input-seal outcome-ok else outcome-invalid then ;
@@ -476,10 +524,14 @@ create lf-input-slabs ' lf-lit-limbs , ' lf-str-bytes ,
   dup lf-levels = if drop lf-level-rollback exit then
   dup lf-crefs = if drop lf-cref-rollback exit then store-rollback ;
 : lf-mark-back ( mark store -- flag ) lf-store-back ok? ;
+\ A session's tier goes back to the session mark too: the names a check
+\ made, and a candidate it was building, given back.
+: lf-input-session-back? ( -- flag )
+  lf-input-session ?dup if lf-input-tier-mark swap tier-rollback ok? else true then ;
 : lf-input-rollback ( -- outcome )
   lf-input-intact? 0= if outcome-invalid exit then
   ['] lf-mark-back lf-input-all? ['] lf-slab-back? lf-input-slabs-all? and
-  lf-input-bytes @ lf-name-used ! flag>outcome ;
+  lf-input-session-back? and lf-input-bytes @ lf-name-used ! flag>outcome ;
 
 \ Start loading a new input in this context: forget every declaration and
 \ end the sealed state. Every environment made over the old input then
@@ -500,7 +552,9 @@ create lf-input-slabs ' lf-lit-limbs , ' lf-str-bytes ,
 \ empty ones freed first; nothing of the source is written or freed here
 \ (lf-input-unborrow). The source fed and sealed them and must outlive
 \ this context; lf-input-pristine? tells whether it is sealed, reads no
-\ other context's input and has made no reference since it sealed (the
+\ other context's input, is no session's (a session's names and
+\ expressions are in a tier the borrower does not read, and it grows:
+\ kernel/env-session.fs is serial) and has made no reference since it sealed (the
 \ references' count at its mark), whose table others read
 \ (constant-references.fs's lf-cref-borrow); a source must make none while
 \ others read it. lf-input-borrow: ok; invalid, nothing changed, when the
@@ -510,9 +564,11 @@ create lf-input-slabs ' lf-lit-limbs , ' lf-str-bytes ,
 : lf-input-in ( k source -- count mark-count )
   >r dup lf-input-store r@ context-in store-count @
   swap lf-input-mark r> context-in mark-count @ ;
+: lf-inrec-lendable? ( inrec -- flag )   \ sealed, its own, no session's
+  dup lf-inrec-sealed @ true = over lf-inrec-borrowed @ 0= and
+  swap lf-inrec-session @ 0= and ;
 : lf-input-pristine? ( source -- flag )
-  lf-input-state over context-in dup lf-inrec-sealed @ true =
-  swap lf-inrec-borrowed @ 0= and
+  lf-input-state over context-in lf-inrec-lendable?
   if lf-input-cref-k swap lf-input-in = else drop false then ;
 : lf-input-lendable? ( source -- flag )
   dup lf-context @ <> swap lf-input-pristine? and

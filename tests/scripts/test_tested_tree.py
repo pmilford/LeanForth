@@ -217,7 +217,8 @@ class Tier(Base):
         self.assertIn("not run in a tier (make daily runs them): make coverage-check of every file, "
                       "make test-unit on Gforth 0.7.3, make parallel-init, make reference-decide-init, "
                       "make reference-simp-init, make reference-eqn-moves, make reference-hand-init, "
-                      "make reference-parse-init, make reference-convert-init, make reference-omega-init", out)
+                      "make reference-parse-init, make reference-convert-init, make reference-omega-init, "
+                      "make reference-mathlib-imports", out)
         self.assertEqual(self.repo.logged(), ["check-docs"])
         out = self.assertRan(self.tier())
         self.assertIn("targets reused: ", out)
@@ -372,14 +373,15 @@ class Tier(Base):
                      "reference-hand-init would run: make reference-hand-init JOBS=2 LEAN_CACHE=0",
                      "reference-parse-init would run: make reference-parse-init JOBS=2 LEAN_CACHE=0",
                      "reference-convert-init would run: make reference-convert-init JOBS=2 LEAN_CACHE=0",
-                     "reference-omega-init would run: make reference-omega-init JOBS=2 LEAN_CACHE=0"):
+                     "reference-omega-init would run: make reference-omega-init JOBS=2 LEAN_CACHE=0",
+                     "reference-mathlib-imports would run: make reference-mathlib-imports JOBS=2 LEAN_CACHE=0"):
             self.assertIn(text, out)
         self.assertEqual(self.records(), [])
         self.assertRan(self.records_tool("daily", "--jobs", "2"))
         self.assertEqual(sorted((r["suite"], r["lean_cache"]) for r in self.records()),
                          [("check-rest", "0"), ("coverage-check", "0"), ("parallel-init", "0"),
                           ("reference-convert-init", "0"), ("reference-decide-init", "0"), ("reference-eqn-moves", "0"),
-                          ("reference-hand-init", "0"), ("reference-omega-init", "0"),
+                          ("reference-hand-init", "0"), ("reference-mathlib-imports", "0"), ("reference-omega-init", "0"),
                           ("reference-parse-init", "0"), ("reference-simp-init", "0"),
                           ("test-unit", "0"),
                           ("test-unit", "0")])
@@ -393,15 +395,16 @@ class Tier(Base):
         self.assertIn("missing make check-rest with LEAN_CACHE=0, make parallel-init, "
                       "make reference-decide-init, make reference-simp-init, make reference-eqn-moves, "
                       "make reference-hand-init, make reference-parse-init, make reference-convert-init, "
-                      "make reference-omega-init", out)
+                      "make reference-omega-init, make reference-mathlib-imports", out)
         self.daily(["parallel-init"])
         self.assertIn("missing make check-rest with LEAN_CACHE=0, make reference-decide-init, "
                       "make reference-simp-init, make reference-eqn-moves, make reference-hand-init, "
-                      "make reference-parse-init, make reference-convert-init, make reference-omega-init",
+                      "make reference-parse-init, make reference-convert-init, make reference-omega-init, "
+                      "make reference-mathlib-imports",
                       self.assertRan(self.records_tool("tag-check"), 1))
         self.daily(["reference-decide-init"], ["reference-simp-init"], ["reference-eqn-moves"],
                    ["reference-hand-init"], ["reference-parse-init"], ["reference-convert-init"],
-                   ["reference-omega-init"])
+                   ["reference-omega-init"], ["reference-mathlib-imports"])
         self.daily(["check", "LEAN_CACHE=0"])
         self.assertIn("may be tagged", self.assertRan(self.records_tool("tag-check")))
 

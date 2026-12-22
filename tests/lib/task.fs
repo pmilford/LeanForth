@@ -13,6 +13,7 @@ include ../support/tester.fs
 include ../support/checks.fs
 require ../../src/lib/task.fs
 lf-lib-private order+   \ the tests reach the pool's private record (ADR 0010)
+T{ s" 0-5,8,10-11" cpu-count s" 3" cpu-count s" 0-3" cpu-count s" " cpu-count -> 9 1 4 0 }T
 include ./task-job.fs
 
 \ Results recorded inside a job (nested jobs, a worker's strings).

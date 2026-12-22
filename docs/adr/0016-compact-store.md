@@ -1464,3 +1464,19 @@ with the exact commands. Lean sources: `src/Lean/Expr.lean` SHA-256
 `eb951e1171d39b828e7ad60aed0b90759598b678bfe58cf85c65a1559c021bf9`
 (toolchain copies), and `src/kernel/expr.cpp` from the tag
 `cb02c18964aca67289b8c1d64864355bb5c10fc93d55bd3c3c9646776af9c592`.
+
+## Amendment 4 (2026-12-19): C3's tiers in a session (slice 6a1, plan 8.2.1g)
+
+Approval status: proposed (approved to build 2026-12-19, [OWNER_DECISIONS.md](../project/OWNER_DECISIONS.md) section "The kernel's input may grow during a run; Lean's relaxed mode for unsafe and partial (2026-12-19)"; the merge gate is open)
+
+C3 keeps two tiers: a sealed input tier and a scratch tier emptied after each check. A session
+(ADR 0012 Amendment 3) adds one case: the input is a sealed base tier and one *open* session tier over
+it (`tier-extend`), which takes the scratch tier's place for the name view (core/names.fs's
+`lf-nview-session`: a session tier, or 0 for the context's own scratch, never its address) and is the term view's second source
+(core/terms.fs: input node 2u+1 below 2|B| reads the base, above it the session tier). A check's scratch
+names go above the session tier's mark and are rolled back after the check (core/input.fs's
+`lf-input-rollback`); a name the kernel publishes beyond the base's names is copied into the
+environment's own tier as before (environment.fs's seal), and a set's replay copies it back above the
+mark (kernel/env-session.fs's `kss-key`). The term numbering reserves 2^22 expressions above the base
+(`feed-session-room`), so the store's own records keep their numbers. Outside a session every tier is
+as in C3.

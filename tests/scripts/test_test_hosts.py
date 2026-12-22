@@ -1,0 +1,219 @@
+#!/usr/bin/env python3
+"""Tests of make test-hosts, scripts/test-hosts.py (owner, 2026-12-21): the unit test files a
+change reaches, on gforth, gforth-fast and Gforth 0.7.3, before the full tests.
+
+End to end in tier_fixture's throw-away repository with a copy of scripts/ and a Makefile of its
+own: the three hosts are stubs that log their arguments and fail or sleep on demand, so no Gforth
+runs. In process: the waves of a wide change and the table of files a host cannot run."""
+import importlib.util
+import shutil
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import tier_fixture  # noqa: E402
+
+ROOT = HERE.parents[1]
+spec = importlib.util.spec_from_file_location("test_hosts_tool", ROOT / "scripts/test-hosts.py")
+tool = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(tool)
+
+MAKEFILE = """\
+override GFORTH := $(CURDIR)/scripts/gforth-strict.sh
+TEST_TIMEOUT ?= 1800
+RUN = timeout $(TEST_TIMEOUT)
+test: test-lib test-core
+check: test
+test-lib:
+\t$(RUN) $(GFORTH) tests/lib/a.fs
+\t$(RUN) $(GFORTH) -l 1M tests/lib/b.fs
+\t$(RUN) $(GFORTH) tests/lib/other.fs
+test-core:
+\tTAG="kept" sh -c 'echo "TAG=$$TAG" >> "$$STUB_LOG"' && $(RUN) $(GFORTH) \\
+\t  tests/core/c.fs
+"""
+FILES = {
+    "Makefile": MAKEFILE,
+    ".gitignore": ".tools/\n__pycache__/\n",
+    "src/lib/used.fs": ": used ;\n",
+    "src/lib/alone.fs": ": alone ;\n",
+    "tests/lib/a.fs": "require ../../src/lib/used.fs\n",
+    "tests/lib/b.fs": "require ../../src/lib/used.fs\n",
+    "tests/lib/other.fs": "\\ loads nothing\n",
+    "tests/core/c.fs": "require ../../src/lib/used.fs\n",
+    "tests/test-classes.txt": "test-lib unit\ntest-core unit\n",
+}
+NAMES = ("gforth10", "gforthfast", "gforth073")
+STUB = """\
+#!/bin/sh
+echo "%(name)s $*" >> "$STUB_LOG"
+case "%(name)s $*" in *"${STUB_SLEEP_ON:-never}"*) sleep 30 ;; esac
+case "%(name)s $*" in *"${STUB_FAIL_ON:-never}"*) echo "boom from %(name)s"; exit 1 ;; esac
+exit 0
+"""
+PROGRAMS = {"gforth10": ".tools/gforth/bin/gforth", "gforthfast": ".tools/gforth/bin/gforth-fast",
+            "gforth073": ".tools/gforth073"}
+
+
+class Hosts(unittest.TestCase):
+    def setUp(self):
+        self.repo = tier_fixture.Repo(FILES)
+        # Not git's list: make mutants' copy of the tree is no repository.
+        shutil.copytree(ROOT / "scripts", self.repo.path / "scripts", dirs_exist_ok=True,
+                        ignore=shutil.ignore_patterns("__pycache__"))
+        for name, path in PROGRAMS.items():
+            self.repo.stub(path, STUB % {"name": name})
+        (self.repo.path / "tests/support").mkdir(parents=True, exist_ok=True)
+        shutil.copy2(ROOT / "tests/support/parallel_runs.py", self.repo.path / "tests/support")
+        self.repo.commit("scripts")
+        self.repo.git("checkout", "-q", "-b", "work")
+
+    def tearDown(self):
+        self.repo.close()
+
+    def check(self, *args, **env):
+        """(exit status, output) of the copied script, BASE main, the stubs as the hosts."""
+        repo = self.repo.path
+        run = self.repo.run(sys.executable, "scripts/test-hosts.py", "--base", "main",
+                            "--gforth", str(repo / PROGRAMS["gforth10"]), "--lean", "/bin/true",
+                            "--g073", str(repo / PROGRAMS["gforth073"]), *args, **env)
+        return run.returncode, run.stdout + run.stderr
+
+    def change(self, name="src/lib/used.fs"):
+        self.repo.write(name, (self.repo.path / name).read_text(encoding="utf-8") + "\\ changed\n")
+
+    def ran(self):
+        """The (host, test file) pairs the stubs logged, in order."""
+        return [(line.split()[0], line.split()[-1]) for line in self.repo.logged() if not line.startswith("TAG=")]
+
+    def test_no_change_runs_nothing(self):
+        status, out = self.check()
+        self.assertEqual((status, self.ran()), (0, []), out)
+
+    def test_every_loading_file_on_the_three_hosts_in_order_with_its_options(self):
+        self.change()
+        status, out = self.check()
+        self.assertEqual(status, 0, out)
+        hosts = [host for host, _ in self.ran()]
+        self.assertEqual(hosts, sorted(hosts, key=NAMES.index))
+        for name in NAMES:
+            self.assertEqual({f for h, f in self.ran() if h == name},
+                             {"tests/lib/a.fs", "tests/lib/b.fs", "tests/core/c.fs"}, out)
+        for name in NAMES:
+            # gforth-options' -r 1M and the recipe's own -l 1M
+            self.assertIn(f"{name} -r 1M -l 1M tests/lib/b.fs", self.repo.logged())
+        self.assertEqual(self.repo.logged().count("TAG=kept"), 3)
+        self.assertIn("passed on gforth, gforth-fast, Gforth 0.7.3", out)
+
+    def test_a_changed_test_file_runs_itself_alone(self):
+        self.change("tests/lib/other.fs")
+        status, out = self.check()
+        self.assertEqual(status, 0, out)
+        self.assertEqual({f for _, f in self.ran()}, {"tests/lib/other.fs"})
+
+    def test_a_source_no_unit_test_loads_is_said(self):
+        self.change("src/lib/alone.fs")
+        status, out = self.check()
+        self.assertEqual((status, self.ran()), (0, []), out)
+        self.assertIn("no unit test file loads src/lib/alone.fs", out)
+
+    def test_a_failure_on_073_lists_every_failing_file_there(self):
+        self.change()
+        status, out = self.check("--jobs", "1", STUB_FAIL_ON="gforth073")
+        self.assertEqual(status, 1, out)
+        self.assertEqual(len(self.ran()), 9, out)
+        self.assertIn("FAILED on Gforth 0.7.3", out)
+        self.assertIn("boom from gforth073", out)
+        last = out.strip().splitlines()[-1]
+        for name in ("tests/lib/a.fs", "tests/lib/b.fs", "tests/core/c.fs"):
+            self.assertIn(name, last)
+
+    def test_the_first_failing_host_ends_the_run(self):
+        self.change()
+        status, out = self.check(STUB_FAIL_ON="gforth10 -r 1M tests/lib/a.fs")
+        self.assertEqual(status, 1, out)
+        self.assertEqual({h for h, _ in self.ran()}, {"gforth10"}, out)
+        self.assertEqual(len(self.ran()), 3, "the other files of that host still run")
+        self.assertIn("FAILED on gforth after", out)
+
+    def test_a_file_past_its_time_limit_fails(self):
+        self.change()
+        status, out = self.check("--timeout", "1", STUB_SLEEP_ON="tests/lib/a.fs")
+        self.assertEqual(status, 1, out)
+        self.assertIn("FAIL tests/lib/a.fs (time limit)", out)
+
+    def test_a_host_that_is_missing_is_said_and_left_out(self):
+        self.change()
+        (self.repo.path / PROGRAMS["gforth073"]).unlink()
+        status, out = self.check()
+        self.assertEqual(status, 0, out)
+        self.assertIn("Gforth 0.7.3 left out: no program", out)
+        self.assertEqual({h for h, _ in self.ran()}, {"gforth10", "gforthfast"})
+
+    def test_a_listed_file_is_said_and_not_run_on_its_host_alone(self):
+        self.repo.write("tests/hosts-excluded.txt", "# table\ntests/lib/a.fs 073 it needs threads\n")
+        self.change()
+        status, out = self.check()
+        self.assertEqual(status, 0, out)
+        self.assertIn("not run on Gforth 0.7.3: tests/lib/a.fs: it needs threads", out)
+        self.assertEqual({h for h, f in self.ran() if f == "tests/lib/a.fs"}, {"gforth10", "gforthfast"})
+
+    def test_a_bad_row_of_the_table_is_refused_before_anything_runs(self):
+        self.change()
+        for row, why in (("tests/lib/a.fs 073", "a row is FILE HOST REASON"),
+                         ("tests/lib/a.fs 0.6 old", "no host 0.6"),
+                         ("tests/lib/gone.fs 073 old", "is no unit test file")):
+            self.repo.write("tests/hosts-excluded.txt", row + "\n")
+            status, out = self.check()
+            self.assertEqual((status, self.ran()), (2, []), out)
+            self.assertIn(why, out)
+
+    def test_an_unknown_base_is_no_pass(self):
+        status, out = self.check("--base", "nowhere")
+        self.assertEqual(status, 2, out)
+
+    def test_list_runs_nothing(self):
+        self.change()
+        status, out = self.check("--list")
+        self.assertEqual((status, self.ran()), (0, []), out)
+        self.assertIn("wave 1: tests/core/c.fs tests/lib/a.fs tests/lib/b.fs", out)
+
+
+class Waves(unittest.TestCase):
+    def test_up_to_sixty_files_are_one_wave(self):
+        files = [f"tests/lib/{n:02}.fs" for n in range(tool.WIDE)]
+        self.assertEqual(tool.waves(set(files), [], lambda name: 0), [files])
+        self.assertEqual(tool.waves(set(), [], lambda name: 0), [])
+
+    def test_a_wide_change_runs_the_changed_files_and_one_of_each_folder_first(self):
+        files = {f"tests/lib/{n:02}.fs" for n in range(tool.WIDE)} | {"tests/il/x.fs", "tests/il/sub/y.fs"}
+        first, rest = tool.waves(files, ["tests/lib/07.fs", "src/lib/used.fs"],
+                                 lambda name: name.endswith(("y.fs", "30.fs")))
+        self.assertEqual(first, ["tests/il/sub/y.fs", "tests/lib/07.fs", "tests/lib/30.fs"])
+        self.assertEqual(sorted(first + rest), sorted(files))
+
+
+class Start(unittest.TestCase):
+    def test_a_line_that_cannot_be_started_is_a_failure(self):
+        with mock.patch.object(tool.subprocess, "run", side_effect=BlockingIOError(11, "try again")), \
+                mock.patch.dict(tool.os.environ, LF_START_WAIT="0"):
+            failed = tool.run_host(["tests/a.fs"], {"line": {"tests/a.fs"}}, {}, 1, 1)
+        self.assertEqual([(name, status) for name, status, _ in failed], [("tests/a.fs", "not started")])
+
+
+class RealTree(unittest.TestCase):
+    def test_the_real_recipes_give_every_unit_file_a_line(self):
+        tool.os.chdir(ROOT)
+        tier = tool.coverage.load_script("test-tier.py")
+        tests = tool.coverage.UnitTests(tier, ["TEST_TIMEOUT=77"])
+        lines = tool.lines_of(tests.recipes, lambda line: tier.changed_tests.named_files(line) & set(tests.files))
+        self.assertEqual(set().union(*lines.values()), set(tests.files))
+        report = [line for line, names in lines.items() if names == {"tests/bridge/report.fs"}]
+        self.assertTrue(report and all("-l 1M" in line and "timeout 77" in line for line in report), report)
+
+
+if __name__ == "__main__":
+    unittest.main()

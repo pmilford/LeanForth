@@ -12,6 +12,7 @@
 \ scripts/with-scratch.sh. Gforth 1.0 (>string-execute).
 include ../support/tester.fs
 include ../support/checks.fs
+require ../support/capture.fs
 include ../support/scratch.fs
 require ../../src/load/olean.fs
 include ../support/args.fs
@@ -49,8 +50,9 @@ T{ plain+ s" --json" arg+ ran s" {" out-starts? s" left out" out? s\" \"accepted
   s\" leanforth module files 2\ngithash eb6cafb7290e8bd5f2937522d8d804f58f02bafc\nfile PlainModule.olean 2704 e8007163c6845f4291e04d923cb9e59b99657a79d8b5e04bc5f442eba938b089\n" ;
 \ Of the module c-addr u in the folder dir as the run leaves it, whatever its outcome.
 bridge-open forth-wordlist set-current
+: dropped-ok ( x1 x2 -- outcome-ok ) 2drop outcome-ok ;
 : identity ( c-addr u dir-addr dir-u -- s | 0 )
-  2dup cli-state opt-lean-path 2! [: 2drop outcome-ok ;] mx-run drop olean-identity ;
+  2dup cli-state opt-lean-path 2! ['] dropped-ok mx-run drop olean-identity ;
 : identity-is? ( -- flag )
   s" PlainModule" fixtures identity dup string-text identity-text compare 0= swap dec ;
 \ RegionFixture's three parts copied, its imports missing: a line each.
@@ -77,8 +79,9 @@ T{ after-gone -> 0 }T
 \ outcome with no reason of anyone's.
 bridge-open forth-wordlist set-current
 defer producer ( -- outcome )
+: produced ( -- ) ['] producer olean-run-on ;
 : (producer-run) ( -- code )
-  mx-free 0 cli-worst ! cli-no-manifest [: ['] producer olean-run-on ;] cli-fed-run ;
+  mx-free 0 cli-worst ! cli-no-manifest ['] produced cli-fed-run ;
 bridge-close
 variable json?
 : refused-run ( xt -- code ) is producer cli-options json? @ if cli-json then
@@ -98,6 +101,10 @@ T{ ' not-json refused-run s" error: invalid: " out-starts? -> 4 true }T
 T{ ' other-format refused-run s" error: unsupported: " out-starts? -> 2 true }T
 T{ ' unknown-b refused-run s" error: invalid: unknown constant" out-starts? -> 4 true }T
 T{ ' no-room refused-run s\" error: module files: the records could not be made: full\n" out-starts? -> 3 true }T
+\ The reader's refusal of a run that staged every record and stopped at the feed, against the
+\ writer's.
+T{ line{ args! ck-feeding ck-state ck-failed ! olean-reader-error?
+   ck-staging ck-state ck-failed ! olean-reader-error? -1 ck-state ck-failed ! -> true false }T
 true json? !
 T{ ' unknown-b refused-run s" {" out-starts? s\" \"reason\":\"unknown constant\"" out?
    -> 4 true true }T
@@ -111,6 +118,9 @@ bridge-open forth-wordlist set-current
 : spoilt ( -- outcome ) 1 lines-left ! s" PlainModule" fixtures ['] spoiling mx-run ;
 T{ ' spoilt refused-run s" error: module files: the constant '" out-starts?
    s\" ' could not be written: invalid\nerror: invalid: " out? -> 4 true true }T
+\ After a refusal nothing of the files read stays. (Not file+: the writer has a private one.)
+: one-more ( n file -- n' ) drop 1+ ;
+T{ 0 ' one-more mx-each-file -> 0 }T
 \ A file that cannot be hashed: the run refused, nothing checked, no snapshot; the reason
 \ printed, with --json the report not-run.
 : unhashed ( -- outcome )

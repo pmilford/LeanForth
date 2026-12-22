@@ -43,9 +43,11 @@ create table-feed /feed allot
 \ its outcome's name.
 : table-verdict ( d -- )
   dup lf-env-skipped? if drop ." skipped" else lf-env-outcome outcome-text type then ;
+defer table-verdict-of ( d -- )   \ tests/core/relaxed.fs sets its own
+' table-verdict is table-verdict-of
 : table-decl ( d -- )
   ." decl" tab dup 0 .r tab dup lf-input-name table-name tab
-  dup table-verdict tab lf-env-axioms drop 0 .r cr ;
+  dup table-verdict-of tab lf-env-axioms drop 0 .r cr ;
 : table-decls ( -- ) lf-env-view drop lf-input-count 0 ?do i table-decl loop ;
 : table-run ( -- )
   table-fuel lf-check-budget table-deps lf-env-new ok? table-must

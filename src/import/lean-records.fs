@@ -49,7 +49,9 @@
 \ ( code height -- ) (ReducibilityHints: 0 opaque, 1 abbrev, 2 regular of
 \ height), lrw-safety ( code -- ) (DefinitionSafety: 0 unsafe, 1 safe,
 \ 2 partial), lrw-unsafe ( flag -- ) ("isUnsafe") and lrw-quot-kind
-\ ( code -- ) (QuotKind: 0 type, 1 ctor, 2 lift, 3 ind). A hints, safety or
+\ ( code -- ) (QuotKind: 0 type, 1 ctor, 2 lift, 3 ind), lrw-group ( code -- )
+\ (LeanForth's own mark of a declaration for Lean's relaxed check, ADR
+\ 0023: 0 writes none, 1 alone, 2 more, 3 last). A hints, safety, group or
 \ quotient code out of range is refused (invalid), never written as another.
 \ Example, with a sink that types:
 \   : show ( c-addr u -- outcome ) type cr 0 ;
@@ -94,9 +96,13 @@ end-structure
 
 \ ---- A line: one JSON text into the line buffer, which grows, then to the
 \ sink, unless something was refused.
+\ Room for u bytes more, asked of the heap only when the line is short of it.
+: lrw-room ( u -- outcome )
+  lrw lrw-line 2dup dup slab-capacity swap slab-count - u>
+  if slab-room else 2drop outcome-ok then ;
 : lrw-append ( c-addr u -- )
-  dup lrw lrw-line slab-claim ok-then? if lrw lrw-line slab-at swap move
-  else lrw-refuse 2drop then ;
+  dup lrw-room dup ok? 0= if lrw-refuse 2drop exit then drop
+  tuck lrw lrw-line slab-top swap move lrw lrw-line slab-commit ;
 : lrw-begin ( -- ) lrw lrw-line slab-clear ['] lrw-append lrw-w jw-start ;
 : lrw-sent ( -- outcome ) lrw lrw-line slab-data lrw lrw-sink @ execute ;
 : lrw-emit ( -- ) lrw-w jw-end lrw-refuse lrw-ok? if lrw-sent lrw-refuse then ;
@@ -180,6 +186,11 @@ end-structure
 : lrw-hints ( code height -- )
   s" hints" lrw-key over 2 = if nip lrw-regular else drop lrw-hint-word lrw-string then ;
 : lrw-unsafe ( flag -- ) s" isUnsafe" lrw-flag ;
+\ "group" (ADR 0023): nothing for 0, else alone 1, more 2, last 3.
+: lrw-group-word ( code -- c-addr u )
+  case 1 of s" alone" endof 2 of s" more" endof 3 of s" last" endof
+    drop lrw-invalid 0 endcase ;
+: lrw-group ( code -- ) ?dup if lrw-group-word s" group" lrw-text then ;
 \ "kind": a quotient's QuotKind (0 type, 1 ctor, 2 lift, 3 ind).
 : lrw-quot-word ( code -- c-addr u )
   case 0 of s" type" endof 1 of s" ctor" endof 2 of s" lift" endof 3 of s" ind" endof

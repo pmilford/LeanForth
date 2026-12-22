@@ -30,25 +30,11 @@
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ../lib/lib.fs
+require ../lib/exit-code.fs   \ exit-accepted to exit-fault, outcome>code
 require ../core/axiom-allowlist.fs
 require ../kernel/environment.fs
 
-0 constant exit-accepted     \ every declaration accepted, or the command done
-1 constant exit-rejected     \ something rejected
-2 constant exit-undecided    \ unsupported or unknown
-3 constant exit-limit        \ a resource limit: out of fuel or room
-4 constant exit-malformed    \ malformed input or command line
-5 constant exit-fault        \ an internal fault
 6 constant exit-not-proved   \ accepted, but some NOT PROVED (--strict-axioms)
-\ Indexed by outcome: ok, invalid, exhausted, unknown, rejected,
-\ unsupported, full; the table must end at HERE, otherwise the load stops.
-create cli-codes
-  exit-accepted , exit-malformed , exit-limit , exit-undecided , exit-rejected ,
-  exit-undecided , exit-limit ,
-here cli-codes - outcome-full 1+ cells <>
-[if] .( tally.fs: one code per outcome) cr abort [then]
-: outcome>code ( outcome -- code )
-  dup outcome? if cells cli-codes + @ else drop exit-fault then ;
 \ Severity, by code 0 to 6: 0 < 6 < 2 < 3 < 1 < 4 < 5; the table must
 \ end at HERE, otherwise the load stops. The more severe of two codes.
 create cli-severity  0 , 4 , 2 , 3 , 5 , 6 , 1 ,
@@ -58,15 +44,17 @@ here cli-severity - exit-not-proved 1+ cells <>
 : worse-code ( code1 code2 -- code )
   2dup code-severity swap code-severity > if nip else drop then ;
 
-\ The verdicts reports count, in their order: accepted (ok), skipped,
-\ rejected, unknown, unsupported, invalid, exhausted, full, not checked.
+\ The verdicts reports count, in their order: accepted (ok), relaxed,
+\ skipped, rejected, unknown, unsupported, invalid, exhausted, full, not checked.
 7 constant not-checked     \ the count after the outcomes': declarations not reached
 8 constant skipped         \ then: declarations Lean's replay skips
+9 constant relaxed         \ then: those that passed Lean's relaxed check (ADR 0023)
 create verdict-order
-  outcome-ok , skipped , outcome-rejected , outcome-unknown , outcome-unsupported ,
+  outcome-ok , relaxed , skipped , outcome-rejected , outcome-unknown ,
+  outcome-unsupported ,
   outcome-invalid , outcome-exhausted , outcome-full , not-checked ,
 here verdict-order - 1 cells / constant verdict-kinds
-verdict-kinds skipped 1+ <>
+verdict-kinds relaxed 1+ <>
 [if] .( tally.fs: one entry per verdict) cr abort [then]
 : verdict-kind ( k -- verdict ) cells verdict-order + @ ;
 \ The one test of "accepted" every report uses (the text, the JSON, the
@@ -89,21 +77,24 @@ verdict-kinds skipped 1+ <>
 : decl-unread ( d -- 0 ) decl-accepted? if axioms-unread throw then 0 ;
 : decl-axioms ( d -- bits ) dup lf-env-axioms ok? if nip else drop decl-unread then ;
 \ Declaration d's verdict, read from its slot (kernel/environment.fs):
-\ skipped, else its outcome.
+\ relaxed or skipped, else its outcome.
 : verdict-of ( d -- verdict )
+  dup lf-env-relaxed if drop relaxed exit then
   dup lf-env-skipped? if drop skipped else decl-outcome then ;
-\ A verdict as reports name it: accepted for ok, not-checked, skipped, or
+\ A verdict as reports name it: accepted for ok, not-checked, relaxed
+\ (checked in Lean's relaxed mode; it proves nothing), skipped, or
 \ the outcome's name.
 : verdict-name ( verdict -- c-addr u )
   case outcome-ok of s" accepted" endof not-checked of s" not-checked" endof
-    skipped of s" skipped" endof  dup outcome-text rot endcase ;
-\ A verdict's exit code: a skipped declaration keeps Lean's 0.
+    skipped of s" skipped" endof relaxed of s" relaxed" endof
+    dup outcome-text rot endcase ;
+\ A verdict's exit code: a skipped or relaxed declaration keeps Lean's 0.
 : verdict>code ( verdict -- code )
-  dup skipped = if drop exit-accepted else outcome>code then ;
+  dup skipped = over relaxed = or if drop exit-accepted else outcome>code then ;
 
 begin-structure /cli-tally
   field: tallied-worst                         \ the exit code so far
-  skipped 1+ cells +field tallied-counts       \ declarations by verdict
+  verdict-kinds cells +field tallied-counts       \ declarations by verdict
   field: tallied-not-proved                    \ accepted, with an axiom
   field: tallied-strict                        \ true: NOT PROVED gives code 6
   field: tallied-axioms                        \ the accepted ones' axiom sets, joined
@@ -135,5 +126,11 @@ end-structure
 : cli-tally-proved ( outcome bits -- )
   cli-axioms-join
   not-proved? if 1 cli-not-proved +! cli-not-proved-code then ;
+\ NOT PROVED keeps Lean's exit status unless --strict-axioms asks for 6.
+: cli-not-proved-note ( -- )
+  ." note: NOT PROVED declarations keep Lean's exit status; --strict-axioms"
+  cr ." note: makes it 6" cr ;
+: cli-not-proved-noted ( -- )
+  cli-not-proved @ cli-strict-axioms? 0= and if cli-not-proved-note then ;
 
 base !   \ the BASE this file was loaded with

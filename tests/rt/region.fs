@@ -48,7 +48,13 @@ create pat 512 allot  variable pat#  create said 1024 allot  variable said#
 variable reader   \ ( -- r ) the read of the variant made
 : path-read ( -- r ) path 2@ read-alone ;
 ' path-read reader !
-: lean-says ( c-addr u -- ) path 2@ pattern reader @ execute answer 2swap 2over compare
+\ Gforth 0.7.3's READ-FILE gives a folder's error as -37, without its errno: LeanForth then says
+\ C's text of EIO, which is what is checked there.
+: errno-lost? ( -- flag )
+  scratch-folder r/o open-file throw >r pad 1 r@ read-file nip r> close-file drop -37 = ;
+: this-host ( c-addr u -- c-addr' u' ) path 2@ scratch-folder compare if exit then
+  errno-lost? if 2drop s" failed to read file 'F': Input/output error" then ;
+: lean-says ( c-addr u -- ) this-host path 2@ pattern reader @ execute answer 2swap 2over compare
   if type s" : LeanForth's answer, not pinned Lean's: " lf-test-fail then 2drop
   ['] path-read reader ! ;
 

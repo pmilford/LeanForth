@@ -464,7 +464,7 @@ Options:
 - `--json` (`check` only) prints the whole result as one
   [JSON report](#json-output) instead of text. Neither goes with
   `--record` (status 4).
-- `--strict-axioms` (`check` only) makes a run whose declarations are all
+- `--strict-axioms` (`check` and [`elab`](ELAB.md)) makes a run whose declarations are all
   accepted, some of them NOT PROVED, exit with status 6 instead of Lean's
   0 ([axioms and NOT PROVED](#what-check-prints)).
 - `--any-lean-version` (`check` and `print`, not with `--record`) reads an
@@ -522,6 +522,14 @@ Options:
 - `--detail` (`print` only) prints every step of the checker's log
   instead of the outline; `--name NAME` (`print` only) prints only the
   declaration named NAME.
+
+### Lean files (`elab`)
+
+`bin/leanforth elab [--lean-path DIR]... [--seeds DIR] [--strict-axioms] [--json] FILE.lean` elaborates a Lean file
+with Lean's own code and checks its declarations with LeanForth's kernel: [ELAB.md](ELAB.md).
+Recursive definitions, `#eval`, inductive types, notation the file defines and `module` headers are not
+supported yet (status 2); a file is accepted only when all its declarations are (status 0). As for `check`, a
+declaration that rests on an axiom or `sorry` is marked NOT PROVED, and gives 6 with `--strict-axioms`.
 
 ### The engine
 
@@ -698,6 +706,18 @@ composition: skipped
 1 declaration: 1 skipped
 exit status 0
 ```
+
+Files that LeanForth itself writes can mark such a declaration for Lean's
+*relaxed* check (the member `"group"`, `alone`, `more` or `last`;
+[ADR 0023](../adr/0023-relaxed-mode.md), proposed, not approved yet; no
+command adds one today, `reexport` keeps those it reads). One that passes is shown as `relaxed (unsafe);
+proves nothing` or `relaxed (partial); proves nothing`, counted apart
+(`"relaxed"` in the JSON report, only when there are some) and with exit
+status 0, as in Lean. It is never accepted: `unsafe def u : False := u`
+passes this check. A safe declaration that uses one is rejected. A
+snapshot or a run record of such a file is refused as unsupported.
+`print` shows its type and that line, each member of a mutual group by
+itself, without an outline or steps (also with `--detail`).
 
 An inductive block whose members are all unsafe is skipped the same way;
 one with both safe and unsafe members, which Lean never writes, is still

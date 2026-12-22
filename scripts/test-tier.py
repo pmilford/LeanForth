@@ -133,7 +133,8 @@ FULL_SUITES = (
 # bin/leanforth parse on Init's theorems against pinned Lean's trees (make reference-parse-init;
 # converter slice 1a), and the converter on Init's tactic proofs (make reference-convert-init; slice 1b),
 # and every 8th of Init's omega helpers replayed by by-omega against pinned Lean's replay
-# (make reference-omega-init; batch O1).
+# (make reference-omega-init; batch O1), and Lean's front end run by LeanForth on files that import
+# Mathlib against pinned Lean (make reference-mathlib-imports; translation route, slice M1).
 DAILY_SUITES = (
     {"label": "coverage-check", "goals": ["coverage-check"]},
     {"label": "testfast", "goals": ["test-unit"], "engine": "fast"},
@@ -147,6 +148,7 @@ DAILY_SUITES = (
     {"label": "reference-parse-init", "goals": ["reference-parse-init"]},
     {"label": "reference-convert-init", "goals": ["reference-convert-init"]},
     {"label": "reference-omega-init", "goals": ["reference-omega-init"]},
+    {"label": "reference-mathlib-imports", "goals": ["reference-mathlib-imports"]},
 )
 
 

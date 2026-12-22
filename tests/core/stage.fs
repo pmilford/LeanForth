@@ -321,6 +321,17 @@ T{ 12 st stage-init ' throw-now st ' stage-produce catch nip nip phase st stage-
    -> outcome-ok 77 staging-empty 0 }T
 T{ composition st stage-read st stage-decls -> outcome-ok 1 }T
 st stage-free
+\ A read that continues a tier: a constant only an earlier read contained,
+\ of a name nothing declares, is no unknown constant of this read; one this
+\ read contains is (tests/core/test_stage.py has the command's cases).
+create two-reads /stage allot
+: read-then ( c-addr u -- outcome ) \ unknown.ndjson, then c-addr u, sealed
+  two-reads /stage erase 12 two-reads stage-init drop
+  s" tests/core/session/unknown.ndjson" two-reads stage-read-unchecked >r
+  two-reads stage-continue-unchecked r> outcome-and
+  dup ok? if drop two-reads stage-seal then two-reads stage-free ;
+T{ s" tests/cli/inductive.ndjson" read-then -> outcome-ok }T
+T{ s" tests/core/session/unknown.ndjson" read-then -> outcome-invalid }T
 T{ live-blocks @ blocks-at-start - -> 0 }T
 T{ depth -> 0 }T
 bye

@@ -347,13 +347,17 @@ defer lf-whnf-known ( node visit -- flag true | false )
   dup lf-kind-definition = swap lf-kind-theorem = or and ;
 : lf-whnf-k1 ( const -- -1 outcome )
   0 lf-diag-needs-unfolding lf-whnf-note -1 outcome-unknown ;
+\ (a member of the relaxed group being checked gives its own value, as
+\ Lean has added it; ADR 0023 R6)
+: lf-whnf-decl-delta ( const decl -- decl outcome )
+  swap lf-const-levels# over swap lf-whnf-valued? 0= if drop lf-whnf-none then
+  outcome-ok ;
 : lf-whnf-slot-delta ( const d -- decl outcome )
   dup 0< if 2drop lf-whnf-none outcome-ok exit then
-  lf-whnf-decl ok-then? 0= if nip no-result exit then
-  swap lf-const-levels# over swap lf-whnf-valued?
-  if outcome-ok else drop lf-whnf-none outcome-ok then ;
+  lf-whnf-decl ok-then? if lf-whnf-decl-delta else nip no-result then ;
 : lf-whnf-delta-of ( const -- decl outcome )
   lf-whnf-env? 0= if lf-whnf-k1 exit then
+  dup lf-const-name lf-envsig-local-def if lf-whnf-decl-delta exit then
   dup lf-whnf-lookup ['] lf-whnf-slot-delta ok-apply2 ;
 
 \ instantiate_value_lparams: the declaration's value itself when the

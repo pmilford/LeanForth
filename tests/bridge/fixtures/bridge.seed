@@ -6,7 +6,13 @@ P initialize_Init_Prelude
 L System.Platform.numBits._closed_0
 L UInt64.size._closed_0
 L Char.ofNat._closed_0
+L Lean.instInhabitedMacroScopesView._closed_0
 L Lean.Name.hasMacroScopes._closed_0
+L _private.Init.Prelude.0.Lean.eraseMacroScopesAux._closed_0
+L _private.Init.Prelude.0.Lean.assembleParts._closed_0
+L _private.Init.Prelude.0.Lean.extractImported._closed_0
+L _private.Init.Prelude.0.Lean.extractMainModule._closed_0
+L _private.Init.Prelude.0.Lean.extractMacroScopesAux._closed_0
 E Nat.add tobj 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_add
 E Nat.mul tobj 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_mul
 E Nat.pow tobj 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_pow
@@ -112,47 +118,8 @@ F List.lengthTR._redArg tobj 1 1 1 tobj
 V 2 tagged num 0
 V 3 tobj fap List.lengthTRAux._redArg 2 1 2
 R 3
-E Array.mk obj 2 1 0 erased 2 0 tobj 1 standard all lean_array_mk
-E Array.toList tobj 2 1 0 erased 2 0 obj 1 standard all lean_array_to_list
-E Array.mkEmpty obj 2 1 0 erased 2 1 tobj 1 standard all lean_mk_empty_array_with_capacity
-E Array.emptyWithCapacity obj 2 1 0 erased 2 1 tobj 1 standard all lean_mk_empty_array_with_capacity
-E Array.size tagged 2 1 0 erased 2 1 obj 1 standard all lean_array_get_size
-E Array.getInternalBorrowed tobj 4 1 0 erased 2 1 obj 3 1 tobj 4 0 erased 1 standard all lean_array_fget_borrowed
-E Array.getInternal tobj 4 1 0 erased 2 1 obj 3 1 tobj 4 0 erased 1 standard all lean_array_fget
-E Array.get!InternalBorrowed tobj 4 1 0 erased 2 1 tobj 3 1 obj 4 1 tobj 1 standard all lean_array_get_borrowed
-E Array.get!Internal tobj 4 1 0 erased 2 1 tobj 3 1 obj 4 1 tobj 1 standard all lean_array_get
-E Array.push obj 3 1 0 erased 2 0 obj 3 0 tobj 1 standard all lean_array_push
-E String.ofList obj 1 1 0 tobj 1 standard all lean_string_mk
-Y String.ofList 1 List Char String
-E String.decEq u8 2 1 1 obj 2 1 obj 1 standard all lean_string_dec_eq
-E String.utf8ByteSize tagged 1 1 1 obj 1 standard all lean_string_utf8_byte_size
-E panicCore tobj 3 1 0 erased 2 1 tobj 3 0 obj 1 standard all lean_panic_fn_borrowed
-F instInhabitedOfMonad._redArg tobj 2 1 0 obj 2 0 tobj
-V 3 obj proj 0 1
-I 3 1 0 0
-D 1 1 0 0
-V 4 tobj proj 1 3
-I 4 1 1 0
-D 3 1 0 0
-V 5 tobj ap 4 2 _ 2
-R 5
 E mixHash u64 2 1 0 u64 2 0 u64 1 standard all lean_uint64_mix_hash
 Y mixHash 2 UInt64 UInt64 UInt64
-E String.hash u64 1 1 1 obj 1 standard all lean_string_hash
-F Lean.Name.str._override tobj 2 1 0 tobj 2 0 obj
-J 3 1 4 0 u64
-V 5 u64 fap String.hash 1 2
-V 6 u64 fap mixHash 2 4 5
-V 7 obj ctor Lean.Name.str._impl 1 2 0 8 2 1 2
-W 7 2 0 6 u64
-R 7
-C tobj 1 tobj 2
-A Lean.Name.anonymous._impl 0 0 0 0
-V 8 u64 num 1723
-G 3 1 8
-O
-V 9 u64 sproj 2 0 1
-G 3 1 9
 F Lean.Name.num._override tobj 2 1 0 tobj 2 0 tobj
 J 3 2 4 0 u64 5 0 u64
 V 6 u64 fap mixHash 2 4 5
@@ -176,6 +143,75 @@ G 8 1 14
 O
 V 15 u64 sproj 2 0 1
 G 8 1 15
+F List.foldl._at_.Lean.MacroScopesView.review.spec_0 tobj 2 1 0 tobj 2 0 tobj
+C tobj 2 tobj 2
+A List.nil 0 0 0 0
+R 1
+A List.cons 1 2 0 0
+V 3 tobj proj 0 2
+I 3 1 1 0
+V 4 tobj proj 1 2
+I 4 1 1 0
+D 2 1 0 0
+V 5 tobj fap Lean.Name.num._override 2 1 3
+V 6 tobj fap List.foldl._at_.Lean.MacroScopesView.review.spec_0 2 5 4
+R 6
+E Array.mk obj 2 1 0 erased 2 0 tobj 1 standard all lean_array_mk
+E Array.toList tobj 2 1 0 erased 2 0 obj 1 standard all lean_array_to_list
+E Array.mkEmpty obj 2 1 0 erased 2 1 tobj 1 standard all lean_mk_empty_array_with_capacity
+E Array.emptyWithCapacity obj 2 1 0 erased 2 1 tobj 1 standard all lean_mk_empty_array_with_capacity
+E Array.size tagged 2 1 0 erased 2 1 obj 1 standard all lean_array_get_size
+E Array.getInternalBorrowed tobj 4 1 0 erased 2 1 obj 3 1 tobj 4 0 erased 1 standard all lean_array_fget_borrowed
+E Array.getInternal tobj 4 1 0 erased 2 1 obj 3 1 tobj 4 0 erased 1 standard all lean_array_fget
+E Array.get!InternalBorrowed tobj 4 1 0 erased 2 1 tobj 3 1 obj 4 1 tobj 1 standard all lean_array_get_borrowed
+E Array.get!Internal tobj 4 1 0 erased 2 1 tobj 3 1 obj 4 1 tobj 1 standard all lean_array_get
+E Array.push obj 3 1 0 erased 2 0 obj 3 0 tobj 1 standard all lean_array_push
+E String.ofList obj 1 1 0 tobj 1 standard all lean_string_mk
+Y String.ofList 1 List Char String
+E String.decEq u8 2 1 1 obj 2 1 obj 1 standard all lean_string_dec_eq
+E String.utf8ByteSize tagged 1 1 1 obj 1 standard all lean_string_utf8_byte_size
+E panicCore tobj 3 1 0 erased 2 1 tobj 3 0 obj 1 standard all lean_panic_fn_borrowed
+F Lean.instInhabitedMacroScopesView._closed_0 obj 0
+V 1 tagged ctor List.nil 0 0 0 0 0
+V 2 tagged ctor Lean.Name.anonymous._impl 0 0 0 0 0
+V 3 obj ctor Lean.MacroScopesView.mk 0 4 0 0 4 2 2 2 1
+R 3
+F Lean.instInhabitedMacroScopesView obj 0
+V 1 obj fap Lean.instInhabitedMacroScopesView._closed_0 0
+I 1 1 0 1
+R 1
+F panic._at_._private.Init.Prelude.0.Lean.extractImported.spec_0 obj 1 1 0 obj
+V 2 obj fap Lean.instInhabitedMacroScopesView 0
+V 3 tobj fap panicCore 3 _ 2 1
+R 3
+F panic._at_._private.Init.Prelude.0.Lean.assembleParts.spec_0 tobj 1 1 0 obj
+V 2 tagged ctor Lean.Name.anonymous._impl 0 0 0 0 0
+V 3 tobj fap panicCore 3 _ 2 1
+R 3
+F instInhabitedOfMonad._redArg tobj 2 1 0 obj 2 0 tobj
+V 3 obj proj 0 1
+I 3 1 0 0
+D 1 1 0 0
+V 4 tobj proj 1 3
+I 4 1 1 0
+D 3 1 0 0
+V 5 tobj ap 4 2 _ 2
+R 5
+E String.hash u64 1 1 1 obj 1 standard all lean_string_hash
+F Lean.Name.str._override tobj 2 1 0 tobj 2 0 obj
+J 3 1 4 0 u64
+V 5 u64 fap String.hash 1 2
+V 6 u64 fap mixHash 2 4 5
+V 7 obj ctor Lean.Name.str._impl 1 2 0 8 2 1 2
+W 7 2 0 6 u64
+R 7
+C tobj 1 tobj 2
+A Lean.Name.anonymous._impl 0 0 0 0
+V 8 u64 num 1723
+G 3 1 8
+O
+V 9 u64 sproj 2 0 1
+G 3 1 9
 F Lean.Name.mkStr1 tobj 1 1 0 obj
 V 2 tagged ctor Lean.Name.anonymous._impl 0 0 0 0 0
 V 3 tobj fap Lean.Name.str._override 2 2 1
@@ -186,6 +222,29 @@ V 4 tobj fap Lean.Name.str._override 2 3 1
 V 5 tobj fap Lean.Name.str._override 2 4 2
 R 5
 E Lean.Name.beq u8 2 1 1 tobj 2 1 tobj 1 standard all lean_name_eq
+F Lean.Name.appendCore tobj 2 1 1 tobj 2 0 tobj
+C tobj 2 tobj 3
+A Lean.Name.anonymous._impl 0 0 0 0
+I 1 1 1 0
+R 1
+A Lean.Name.str._impl 1 2 0 8
+V 3 tobj proj 0 2
+I 3 1 1 0
+V 4 obj proj 1 2
+I 4 1 0 0
+D 2 1 0 0
+V 5 tobj fap Lean.Name.appendCore 2 1 3
+V 6 tobj fap Lean.Name.str._override 2 5 4
+R 6
+A Lean.Name.num._impl 2 2 0 8
+V 7 tobj proj 0 2
+I 7 1 1 0
+V 8 tobj proj 1 2
+I 8 1 1 0
+D 2 1 0 0
+V 9 tobj fap Lean.Name.appendCore 2 1 7
+V 10 tobj fap Lean.Name.num._override 2 9 8
+R 10
 F Lean.Name.hasMacroScopes._closed_0 obj 0
 V 1 obj str _hyg
 R 1
@@ -202,6 +261,186 @@ R 5
 A Lean.Name.num._impl 2 2 0 8
 V 6 tobj proj 0 1
 V 7 u8 fap Lean.Name.hasMacroScopes 1 6
+R 7
+F _private.Init.Prelude.0.Lean.eraseMacroScopesAux._closed_0 obj 0
+V 1 obj str _@
+R 1
+F Lean.MacroScopesView.review tobj 1 1 0 obj
+V 2 tobj proj 3 1
+C tobj 2 tobj 2
+A List.nil 0 0 0 0
+V 3 tobj proj 0 1
+I 3 1 1 0
+D 1 1 0 0
+R 3
+A List.cons 1 2 0 0
+I 2 1 0 0
+V 4 tobj proj 0 1
+I 4 1 1 0
+V 5 tobj proj 1 1
+I 5 1 1 0
+V 6 tobj proj 2 1
+I 6 1 1 0
+D 1 1 0 0
+V 7 obj fap _private.Init.Prelude.0.Lean.eraseMacroScopesAux._closed_0 0
+I 7 1 0 1
+V 8 tobj fap Lean.Name.str._override 2 4 7
+V 9 tobj fap Lean.Name.appendCore 2 8 5
+D 8 1 1 0
+V 10 tobj fap Lean.Name.appendCore 2 9 6
+D 9 1 1 0
+V 11 obj fap Lean.Name.hasMacroScopes._closed_0 0
+I 11 1 0 1
+V 12 tobj fap Lean.Name.str._override 2 10 11
+V 13 tobj fap List.foldl._at_.Lean.MacroScopesView.review.spec_0 2 12 2
+R 13
+F _private.Init.Prelude.0.Lean.assembleParts._closed_0 obj 0
+V 1 obj str Error:%20unreachable%20@%20assembleParts
+R 1
+F _private.Init.Prelude.0.Lean.assembleParts tobj 2 1 0 tobj 2 0 tobj
+C tobj 1 tobj 2
+A List.nil 0 0 0 0
+R 2
+A List.cons 1 2 0 0
+V 3 tobj proj 0 1
+I 3 1 1 0
+C tobj 3 tobj 3
+A Lean.Name.anonymous._impl 0 0 0 0
+D 1 1 0 0
+D 2 1 1 0
+V 4 obj fap _private.Init.Prelude.0.Lean.assembleParts._closed_0 0
+I 4 1 0 1
+V 5 tobj fap panic._at_._private.Init.Prelude.0.Lean.assembleParts.spec_0 1 4
+R 5
+A Lean.Name.str._impl 1 2 0 8
+V 6 tobj proj 1 1
+I 6 1 1 0
+D 1 1 0 0
+V 7 obj proj 1 3
+I 7 1 0 0
+D 3 1 0 0
+V 8 tobj fap Lean.Name.str._override 2 2 7
+V 9 tobj fap _private.Init.Prelude.0.Lean.assembleParts 2 6 8
+R 9
+A Lean.Name.num._impl 2 2 0 8
+V 10 tobj proj 1 1
+I 10 1 1 0
+D 1 1 0 0
+V 11 tobj proj 1 3
+I 11 1 1 0
+D 3 1 0 0
+V 12 tobj fap Lean.Name.num._override 2 2 11
+V 13 tobj fap _private.Init.Prelude.0.Lean.assembleParts 2 10 12
+R 13
+F _private.Init.Prelude.0.Lean.extractImported._closed_0 obj 0
+V 1 obj str Error:%20unreachable%20@%20extractImported
+R 1
+F _private.Init.Prelude.0.Lean.extractImported obj 4 1 0 tobj 2 0 tobj 3 0 tobj 4 0 tobj
+C tobj 3 tobj 3
+A Lean.Name.anonymous._impl 0 0 0 0
+D 4 1 1 0
+D 2 1 1 0
+D 1 1 1 0
+V 5 obj fap _private.Init.Prelude.0.Lean.extractImported._closed_0 0
+I 5 1 0 1
+V 6 obj fap panic._at_._private.Init.Prelude.0.Lean.extractImported.spec_0 1 5
+R 6
+A Lean.Name.str._impl 1 2 0 8
+V 7 tobj proj 0 3
+I 7 1 1 0
+V 8 obj proj 1 3
+V 9 obj fap _private.Init.Prelude.0.Lean.eraseMacroScopesAux._closed_0 0
+V 10 u8 fap String.decEq 2 8 9
+C UInt8 10 u8 2
+A Bool.false 0 0 0 0
+V 11 obj ctor List.cons 1 2 0 0 2 3 4
+V 12 obj fap _private.Init.Prelude.0.Lean.extractImported 4 1 2 7 11
+R 12
+A Bool.true 1 0 0 0
+D 3 1 0 0
+V 13 tagged ctor Lean.Name.anonymous._impl 0 0 0 0 0
+V 14 tobj fap _private.Init.Prelude.0.Lean.assembleParts 2 4 13
+V 15 obj ctor Lean.MacroScopesView.mk 0 4 0 0 4 7 14 2 1
+R 15
+A Lean.Name.num._impl 2 2 0 8
+V 16 tobj proj 0 3
+I 16 1 1 0
+V 17 obj ctor List.cons 1 2 0 0 2 3 4
+V 18 obj fap _private.Init.Prelude.0.Lean.extractImported 4 1 2 16 17
+R 18
+F _private.Init.Prelude.0.Lean.extractMainModule._closed_0 obj 0
+V 1 obj str Error:%20unreachable%20@%20extractMainModule
+R 1
+F _private.Init.Prelude.0.Lean.extractMainModule obj 3 1 0 tobj 2 0 tobj 3 0 tobj
+C tobj 2 tobj 3
+A Lean.Name.anonymous._impl 0 0 0 0
+D 3 1 1 0
+D 1 1 1 0
+V 4 obj fap _private.Init.Prelude.0.Lean.extractMainModule._closed_0 0
+I 4 1 0 1
+V 5 obj fap panic._at_._private.Init.Prelude.0.Lean.extractImported.spec_0 1 4
+R 5
+A Lean.Name.str._impl 1 2 0 8
+V 6 tobj proj 0 2
+I 6 1 1 0
+V 7 obj proj 1 2
+V 8 obj fap _private.Init.Prelude.0.Lean.eraseMacroScopesAux._closed_0 0
+V 9 u8 fap String.decEq 2 7 8
+C UInt8 9 u8 2
+A Bool.false 0 0 0 0
+V 10 obj ctor List.cons 1 2 0 0 2 2 3
+V 11 obj fap _private.Init.Prelude.0.Lean.extractMainModule 3 1 6 10
+R 11
+A Bool.true 1 0 0 0
+D 2 1 0 0
+V 12 tagged ctor Lean.Name.anonymous._impl 0 0 0 0 0
+V 13 tobj fap _private.Init.Prelude.0.Lean.assembleParts 2 3 12
+V 14 obj ctor Lean.MacroScopesView.mk 0 4 0 0 4 6 12 13 1
+R 14
+A Lean.Name.num._impl 2 2 0 8
+V 15 tagged ctor Lean.Name.anonymous._impl 0 0 0 0 0
+V 16 tobj fap _private.Init.Prelude.0.Lean.assembleParts 2 3 15
+V 17 tagged ctor List.nil 0 0 0 0 0
+V 18 obj fap _private.Init.Prelude.0.Lean.extractImported 4 1 16 2 17
+R 18
+F _private.Init.Prelude.0.Lean.extractMacroScopesAux._closed_0 obj 0
+V 1 obj str Error:%20unreachable%20@%20extractMacroScopesAux
+R 1
+F _private.Init.Prelude.0.Lean.extractMacroScopesAux obj 2 1 0 tobj 2 0 tobj
+C tobj 1 tobj 3
+A Lean.Name.anonymous._impl 0 0 0 0
+D 2 1 1 0
+V 3 obj fap _private.Init.Prelude.0.Lean.extractMacroScopesAux._closed_0 0
+I 3 1 0 1
+V 4 obj fap panic._at_._private.Init.Prelude.0.Lean.extractImported.spec_0 1 3
+R 4
+A Lean.Name.str._impl 1 2 0 8
+V 5 tobj proj 0 1
+I 5 1 1 0
+D 1 1 0 0
+V 6 tagged ctor List.nil 0 0 0 0 0
+V 7 obj fap _private.Init.Prelude.0.Lean.extractMainModule 3 2 5 6
+R 7
+A Lean.Name.num._impl 2 2 0 8
+V 8 tobj proj 0 1
+I 8 1 1 0
+V 9 tobj proj 1 1
+I 9 1 1 0
+D 1 1 0 0
+V 10 obj ctor List.cons 1 2 0 0 2 9 2
+V 11 obj fap _private.Init.Prelude.0.Lean.extractMacroScopesAux 2 8 10
+R 11
+F Lean.extractMacroScopes obj 1 1 0 tobj
+V 2 u8 fap Lean.Name.hasMacroScopes 1 1
+C UInt8 2 u8 2
+A Bool.false 0 0 0 0
+V 3 tagged ctor Lean.Name.anonymous._impl 0 0 0 0 0
+V 4 tagged ctor List.nil 0 0 0 0 0
+V 5 obj ctor Lean.MacroScopesView.mk 0 4 0 0 4 1 3 3 4
+R 5
+A Bool.true 1 0 0 0
+V 6 tagged ctor List.nil 0 0 0 0 0
+V 7 obj fap _private.Init.Prelude.0.Lean.extractMacroScopesAux 2 1 6
 R 7
 M Init.Control.Id 0
 P runtime_initialize_Init_Control_Id
@@ -2503,6 +2742,35 @@ V 20 obj fap String.Internal.append 2 19 5
 R 20
 Y mkPanicMessageWithDecl 5 String String Nat Nat String String
 E ptrAddrUnsafe usize 2 1 0 erased 2 1 tobj 1 standard all lean_ptr_addr
+F ptrEqList._redArg u8 2 1 1 tobj 2 1 tobj
+C tobj 1 tobj 2
+A List.nil 0 0 0 0
+C tobj 2 tobj 2
+A List.nil 0 0 0 0
+V 3 u8 num 1
+R 3
+O
+V 4 u8 num 0
+R 4
+A List.cons 1 2 0 0
+C tobj 2 tobj 2
+A List.cons 1 2 0 0
+V 5 tobj proj 0 1
+V 6 tobj proj 1 1
+V 7 tobj proj 0 2
+V 8 tobj proj 1 2
+V 9 usize fap ptrAddrUnsafe 2 _ 5
+V 10 usize fap ptrAddrUnsafe 2 _ 7
+V 11 u8 fap USize.decEq 2 9 10
+C UInt8 11 u8 2
+A Bool.false 0 0 0 0
+R 11
+A Bool.true 1 0 0 0
+V 12 u8 fap ptrEqList._redArg 2 6 8
+R 12
+O
+V 13 u8 num 0
+R 13
 M Init.Data.Array.Set 0
 P runtime_initialize_Init_Data_Array_Set
 P meta_initialize_Init_Data_Array_Set
@@ -2852,6 +3120,105 @@ O
 D 1 1 1 0
 V 9 u8 num 0
 R 9
+F Lean.Name.replacePrefix tobj 3 1 0 tobj 2 1 tobj 3 1 tobj
+C tobj 1 tobj 3
+A Lean.Name.anonymous._impl 0 0 0 0
+C tobj 2 tobj 2
+A Lean.Name.anonymous._impl 0 0 0 0
+I 3 1 1 0
+R 3
+O
+R 1
+A Lean.Name.str._impl 1 2 0 8
+V 4 tobj proj 0 1
+I 4 1 1 0
+V 5 obj proj 1 1
+I 5 1 0 0
+V 6 u8 fap Lean.Name.beq 2 1 2
+D 1 1 0 0
+C UInt8 6 u8 2
+A Bool.false 0 0 0 0
+V 7 tobj fap Lean.Name.replacePrefix 3 4 2 3
+V 8 tobj fap Lean.Name.str._override 2 7 5
+R 8
+A Bool.true 1 0 0 0
+D 5 1 0 0
+D 4 1 1 0
+I 3 1 1 0
+R 3
+A Lean.Name.num._impl 2 2 0 8
+V 9 tobj proj 0 1
+I 9 1 1 0
+V 10 tobj proj 1 1
+I 10 1 1 0
+V 11 u8 fap Lean.Name.beq 2 1 2
+D 1 1 0 0
+C UInt8 11 u8 2
+A Bool.false 0 0 0 0
+V 12 tobj fap Lean.Name.replacePrefix 3 9 2 3
+V 13 tobj fap Lean.Name.num._override 2 12 10
+R 13
+A Bool.true 1 0 0 0
+D 10 1 1 0
+D 9 1 1 0
+I 3 1 1 0
+R 3
+F Lean.Name.replacePrefix._boxed tobj 3 1 0 tobj 2 0 tobj 3 0 tobj
+V 4 tobj fap Lean.Name.replacePrefix 3 1 2 3
+D 3 1 1 0
+D 2 1 1 0
+R 4
+F Lean.Name.appendAfter._lam_0 tobj 2 1 0 obj 2 0 tobj
+C tobj 2 tobj 2
+A Lean.Name.str._impl 1 2 0 8
+V 3 tobj proj 0 2
+I 3 1 1 0
+V 4 obj proj 1 2
+I 4 1 0 0
+D 2 1 0 0
+V 5 obj fap String.Internal.append 2 4 1
+D 1 1 0 0
+V 6 tobj fap Lean.Name.str._override 2 3 5
+R 6
+O
+V 7 tobj fap Lean.Name.str._override 2 2 1
+R 7
+F Lean.Name.appendAfter tobj 2 1 0 tobj 2 0 obj
+V 3 u8 fap Lean.Name.hasMacroScopes 1 1
+C UInt8 3 u8 2
+A Bool.false 0 0 0 0
+V 4 tobj fap Lean.Name.appendAfter._lam_0 2 2 1
+R 4
+A Bool.true 1 0 0 0
+V 5 obj fap Lean.extractMacroScopes 1 1
+V 6 tobj proj 0 5
+V 7 tobj proj 1 5
+V 8 tobj proj 2 5
+V 9 tobj proj 3 5
+J 10 2 11 0 tobj 12 0 u8
+V 13 tobj fap Lean.Name.appendAfter._lam_0 2 2 6
+J 14 1 15 0 obj
+V 16 tobj fap Lean.MacroScopesView.review 1 15
+R 16
+C UInt8 12 u8 2
+A Bool.false 0 0 0 0
+S 11 0 13
+G 14 1 11
+A Bool.true 1 0 0 0
+V 17 obj ctor Lean.MacroScopesView.mk 0 4 0 0 4 13 7 8 9
+G 14 1 17
+V 18 u8 isShared 5
+C UInt8 18 u8 2
+A Bool.false 0 0 0 0
+G 10 2 5 18
+A Bool.true 1 0 0 0
+I 9 1 1 0
+I 8 1 1 0
+I 7 1 1 0
+I 6 1 1 0
+D 5 1 1 0
+G 10 2 _ 18
+X Lean.Name.appendAfter lean_name_append_after
 F List.beq._at_.Lean.Syntax.instBEqPreresolved.beq.spec_0 u8 2 1 1 tobj 2 1 tobj
 C tobj 1 tobj 2
 A List.nil 0 0 0 0
@@ -6366,6 +6733,398 @@ F Lean.Level.hasParam u8 1 1 1 tobj
 V 2 u64 fap Lean.Level.data._override 1 1
 V 3 u8 fap Lean.Level.Data.hasParam 1 2
 R 3
+F Lean.Level.isZero u8 1 1 1 tobj
+C tobj 1 tobj 2
+A Lean.Level.zero._impl 0 0 0 0
+V 2 u8 num 1
+R 2
+O
+V 3 u8 num 0
+R 3
+F Lean.Level.isNeverZero u8 1 1 1 tobj
+C tobj 1 tobj 5
+A Lean.Level.zero._impl 0 0 0 0
+V 2 u8 num 0
+R 2
+A Lean.Level.succ._impl 1 1 0 8
+V 3 u8 num 1
+R 3
+A Lean.Level.max._impl 2 2 0 8
+V 4 tobj proj 0 1
+V 5 tobj proj 1 1
+V 6 u8 fap Lean.Level.isNeverZero 1 4
+C UInt8 6 u8 2
+A Bool.false 0 0 0 0
+V 7 u8 fap Lean.Level.isNeverZero 1 5
+R 7
+A Bool.true 1 0 0 0
+R 6
+A Lean.Level.imax._impl 3 2 0 8
+V 8 tobj proj 1 1
+V 9 u8 fap Lean.Level.isNeverZero 1 8
+R 9
+O
+V 10 u8 num 0
+R 10
+F Lean.Level.isNeverZero._boxed tagged 1 1 0 tobj
+V 2 u8 fap Lean.Level.isNeverZero 1 1
+D 1 1 1 0
+V 3 tagged box u8 2
+R 3
+F Lean.Level.isExplicit u8 1 1 1 tobj
+C tobj 1 tobj 3
+A Lean.Level.zero._impl 0 0 0 0
+V 2 u8 num 1
+R 2
+A Lean.Level.succ._impl 1 1 0 8
+V 3 tobj proj 0 1
+V 4 u8 fap Lean.Level.hasMVar 1 3
+C UInt8 4 u8 2
+A Bool.false 0 0 0 0
+V 5 u8 fap Lean.Level.hasParam 1 3
+C UInt8 5 u8 2
+A Bool.false 0 0 0 0
+V 6 u8 fap Lean.Level.isExplicit 1 3
+R 6
+A Bool.true 1 0 0 0
+R 4
+A Bool.true 1 0 0 0
+V 7 u8 num 0
+R 7
+O
+V 8 u8 num 0
+R 8
+F Lean.Level.getOffsetAux tobj 2 1 1 tobj 2 0 tobj
+C tobj 1 tobj 2
+A Lean.Level.succ._impl 1 1 0 8
+V 3 tobj proj 0 1
+V 4 tagged num 1
+V 5 tobj fap Nat.add 2 2 4
+D 2 1 1 0
+V 6 tobj fap Lean.Level.getOffsetAux 2 3 5
+R 6
+O
+R 2
+F Lean.Level.getOffset tobj 1 1 1 tobj
+V 2 tagged num 0
+V 3 tobj fap Lean.Level.getOffsetAux 2 1 2
+R 3
+F Lean.Level.getLevelOffset tobj 1 1 1 tobj
+C tobj 1 tobj 2
+A Lean.Level.succ._impl 1 1 0 8
+V 2 tobj proj 0 1
+V 3 tobj fap Lean.Level.getLevelOffset 1 2
+R 3
+O
+I 1 1 1 0
+R 1
+E Lean.Level.beq u8 2 1 1 tobj 2 1 tobj 1 standard all lean_level_eq
+F _private.Lean.Level.0.Lean.mkLevelMaxCore._lam_0 u8 2 1 1 tobj 2 1 tobj
+J 3 1 4 0 u8
+V 5 u8 num 1
+C UInt8 4 u8 2
+A Bool.false 0 0 0 0
+C tobj 1 tobj 2
+A Lean.Level.max._impl 2 2 0 8
+V 6 tobj proj 0 1
+V 7 tobj proj 1 1
+V 8 u8 fap Lean.Level.beq 2 2 6
+C UInt8 8 u8 2
+A Bool.false 0 0 0 0
+V 9 u8 fap Lean.Level.beq 2 2 7
+R 9
+A Bool.true 1 0 0 0
+R 5
+O
+R 4
+A Bool.true 1 0 0 0
+R 5
+V 10 u8 fap Lean.Level.isExplicit 1 2
+C UInt8 10 u8 2
+A Bool.false 0 0 0 0
+G 3 1 10
+A Bool.true 1 0 0 0
+V 11 tobj fap Lean.Level.getOffset 1 2
+V 12 tobj fap Lean.Level.getOffset 1 1
+V 13 u8 fap Nat.decLe 2 11 12
+D 12 1 1 0
+D 11 1 1 0
+G 3 1 13
+F Lean.mkLevelMax' tobj 2 1 0 tobj 2 0 tobj
+V 3 u8 fap Lean.Level.beq 2 1 2
+C UInt8 3 u8 2
+A Bool.false 0 0 0 0
+V 4 u8 fap Lean.Level.isZero 1 1
+C UInt8 4 u8 2
+A Bool.false 0 0 0 0
+V 5 u8 fap Lean.Level.isZero 1 2
+C UInt8 5 u8 2
+A Bool.false 0 0 0 0
+V 6 u8 fap _private.Lean.Level.0.Lean.mkLevelMaxCore._lam_0 2 1 2
+C UInt8 6 u8 2
+A Bool.false 0 0 0 0
+V 7 u8 fap _private.Lean.Level.0.Lean.mkLevelMaxCore._lam_0 2 2 1
+C UInt8 7 u8 2
+A Bool.false 0 0 0 0
+V 8 tobj fap Lean.Level.getLevelOffset 1 1
+V 9 tobj fap Lean.Level.getLevelOffset 1 2
+V 10 u8 fap Lean.Level.beq 2 8 9
+D 9 1 1 0
+D 8 1 1 0
+C UInt8 10 u8 2
+A Bool.false 0 0 0 0
+V 11 tobj fap Lean.Level.max._override 2 1 2
+R 11
+A Bool.true 1 0 0 0
+V 12 tobj fap Lean.Level.getOffset 1 2
+V 13 tobj fap Lean.Level.getOffset 1 1
+V 14 u8 fap Nat.decLe 2 12 13
+D 13 1 1 0
+D 12 1 1 0
+C UInt8 14 u8 2
+A Bool.false 0 0 0 0
+D 1 1 1 0
+R 2
+A Bool.true 1 0 0 0
+D 2 1 1 0
+R 1
+A Bool.true 1 0 0 0
+D 1 1 1 0
+R 2
+A Bool.true 1 0 0 0
+D 2 1 1 0
+R 1
+A Bool.true 1 0 0 0
+D 2 1 1 0
+R 1
+A Bool.true 1 0 0 0
+D 1 1 1 0
+R 2
+A Bool.true 1 0 0 0
+D 2 1 1 0
+R 1
+F Lean.simpLevelMax' tobj 3 1 1 tobj 2 1 tobj 3 1 tobj
+V 4 u8 fap Lean.Level.beq 2 1 2
+C UInt8 4 u8 2
+A Bool.false 0 0 0 0
+V 5 u8 fap Lean.Level.isZero 1 1
+C UInt8 5 u8 2
+A Bool.false 0 0 0 0
+V 6 u8 fap Lean.Level.isZero 1 2
+C UInt8 6 u8 2
+A Bool.false 0 0 0 0
+V 7 u8 fap _private.Lean.Level.0.Lean.mkLevelMaxCore._lam_0 2 1 2
+C UInt8 7 u8 2
+A Bool.false 0 0 0 0
+V 8 u8 fap _private.Lean.Level.0.Lean.mkLevelMaxCore._lam_0 2 2 1
+C UInt8 8 u8 2
+A Bool.false 0 0 0 0
+V 9 tobj fap Lean.Level.getLevelOffset 1 1
+V 10 tobj fap Lean.Level.getLevelOffset 1 2
+V 11 u8 fap Lean.Level.beq 2 9 10
+D 10 1 1 0
+D 9 1 1 0
+C UInt8 11 u8 2
+A Bool.false 0 0 0 0
+I 3 1 1 0
+R 3
+A Bool.true 1 0 0 0
+V 12 tobj fap Lean.Level.getOffset 1 2
+V 13 tobj fap Lean.Level.getOffset 1 1
+V 14 u8 fap Nat.decLe 2 12 13
+D 13 1 1 0
+D 12 1 1 0
+C UInt8 14 u8 2
+A Bool.false 0 0 0 0
+I 2 1 1 0
+R 2
+A Bool.true 1 0 0 0
+I 1 1 1 0
+R 1
+A Bool.true 1 0 0 0
+I 2 1 1 0
+R 2
+A Bool.true 1 0 0 0
+I 1 1 1 0
+R 1
+A Bool.true 1 0 0 0
+I 1 1 1 0
+R 1
+A Bool.true 1 0 0 0
+I 2 1 1 0
+R 2
+A Bool.true 1 0 0 0
+I 1 1 1 0
+R 1
+F Lean.mkLevelIMax' tobj 2 1 0 tobj 2 0 tobj
+V 3 u8 fap Lean.Level.isNeverZero 1 2
+C UInt8 3 u8 2
+A Bool.false 0 0 0 0
+V 4 u8 fap Lean.Level.isZero 1 2
+C UInt8 4 u8 2
+A Bool.false 0 0 0 0
+V 5 u8 fap Lean.Level.isZero 1 1
+C UInt8 5 u8 2
+A Bool.false 0 0 0 0
+V 6 u8 fap Lean.Level.beq 2 1 2
+C UInt8 6 u8 2
+A Bool.false 0 0 0 0
+V 7 tobj fap Lean.Level.imax._override 2 1 2
+R 7
+A Bool.true 1 0 0 0
+D 2 1 1 0
+R 1
+A Bool.true 1 0 0 0
+D 1 1 1 0
+R 2
+A Bool.true 1 0 0 0
+D 1 1 1 0
+R 2
+A Bool.true 1 0 0 0
+V 8 tobj fap Lean.mkLevelMax' 2 1 2
+R 8
+F Lean.simpLevelIMax' tobj 3 1 0 tobj 2 0 tobj 3 1 tobj
+V 4 u8 fap Lean.Level.isNeverZero 1 2
+C UInt8 4 u8 2
+A Bool.false 0 0 0 0
+V 5 u8 fap Lean.Level.isZero 1 2
+C UInt8 5 u8 2
+A Bool.false 0 0 0 0
+V 6 u8 fap Lean.Level.isZero 1 1
+C UInt8 6 u8 2
+A Bool.false 0 0 0 0
+V 7 u8 fap Lean.Level.beq 2 1 2
+D 2 1 1 0
+C UInt8 7 u8 2
+A Bool.false 0 0 0 0
+D 1 1 1 0
+I 3 1 1 0
+R 3
+A Bool.true 1 0 0 0
+R 1
+A Bool.true 1 0 0 0
+D 1 1 1 0
+R 2
+A Bool.true 1 0 0 0
+D 1 1 1 0
+R 2
+A Bool.true 1 0 0 0
+V 8 tobj fap Lean.mkLevelMax' 2 1 2
+R 8
+F _private.Lean.Level.0.Lean.Level.substParams.go tobj 2 1 0 obj 2 0 tobj
+C tobj 2 tobj 6
+A Lean.Level.zero._impl 0 0 0 0
+D 1 1 0 0
+R 2
+A Lean.Level.succ._impl 1 1 0 8
+V 3 tobj proj 0 2
+V 4 u8 fap Lean.Level.hasParam 1 2
+C UInt8 4 u8 2
+A Bool.false 0 0 0 0
+D 1 1 0 0
+R 2
+A Bool.true 1 0 0 0
+I 3 1 1 0
+V 5 tobj fap _private.Lean.Level.0.Lean.Level.substParams.go 2 1 3
+V 6 usize fap ptrAddrUnsafe 2 _ 3
+V 7 usize fap ptrAddrUnsafe 2 _ 5
+V 8 u8 fap USize.decEq 2 6 7
+C UInt8 8 u8 2
+A Bool.false 0 0 0 0
+D 2 1 0 0
+V 9 tobj fap Lean.Level.succ._override 1 5
+R 9
+A Bool.true 1 0 0 0
+D 5 1 1 0
+R 2
+A Lean.Level.max._impl 2 2 0 8
+V 10 tobj proj 0 2
+V 11 tobj proj 1 2
+V 12 u8 fap Lean.Level.hasParam 1 2
+C UInt8 12 u8 2
+A Bool.false 0 0 0 0
+D 1 1 0 0
+R 2
+A Bool.true 1 0 0 0
+I 10 1 1 0
+I 1 1 0 0
+V 13 tobj fap _private.Lean.Level.0.Lean.Level.substParams.go 2 1 10
+I 11 1 1 0
+V 14 tobj fap _private.Lean.Level.0.Lean.Level.substParams.go 2 1 11
+V 15 usize fap ptrAddrUnsafe 2 _ 10
+V 16 usize fap ptrAddrUnsafe 2 _ 13
+V 17 u8 fap USize.decEq 2 15 16
+C UInt8 17 u8 2
+A Bool.false 0 0 0 0
+D 2 1 0 0
+V 18 tobj fap Lean.mkLevelMax' 2 13 14
+R 18
+A Bool.true 1 0 0 0
+V 19 usize fap ptrAddrUnsafe 2 _ 11
+V 20 usize fap ptrAddrUnsafe 2 _ 14
+V 21 u8 fap USize.decEq 2 19 20
+C UInt8 21 u8 2
+A Bool.false 0 0 0 0
+D 2 1 0 0
+V 22 tobj fap Lean.mkLevelMax' 2 13 14
+R 22
+A Bool.true 1 0 0 0
+V 23 tobj fap Lean.simpLevelMax' 3 13 14 2
+D 2 1 0 0
+D 14 1 1 0
+D 13 1 1 0
+R 23
+A Lean.Level.imax._impl 3 2 0 8
+V 24 tobj proj 0 2
+V 25 tobj proj 1 2
+V 26 u8 fap Lean.Level.hasParam 1 2
+C UInt8 26 u8 2
+A Bool.false 0 0 0 0
+D 1 1 0 0
+R 2
+A Bool.true 1 0 0 0
+I 24 1 1 0
+I 1 1 0 0
+V 27 tobj fap _private.Lean.Level.0.Lean.Level.substParams.go 2 1 24
+I 25 1 1 0
+V 28 tobj fap _private.Lean.Level.0.Lean.Level.substParams.go 2 1 25
+V 29 usize fap ptrAddrUnsafe 2 _ 24
+V 30 usize fap ptrAddrUnsafe 2 _ 27
+V 31 u8 fap USize.decEq 2 29 30
+C UInt8 31 u8 2
+A Bool.false 0 0 0 0
+D 2 1 0 0
+V 32 tobj fap Lean.mkLevelIMax' 2 27 28
+R 32
+A Bool.true 1 0 0 0
+V 33 usize fap ptrAddrUnsafe 2 _ 25
+V 34 usize fap ptrAddrUnsafe 2 _ 28
+V 35 u8 fap USize.decEq 2 33 34
+C UInt8 35 u8 2
+A Bool.false 0 0 0 0
+D 2 1 0 0
+V 36 tobj fap Lean.mkLevelIMax' 2 27 28
+R 36
+A Bool.true 1 0 0 0
+V 37 tobj fap Lean.simpLevelIMax' 3 27 28 2
+D 2 1 0 0
+R 37
+A Lean.Level.param._impl 4 1 0 8
+V 38 tobj proj 0 2
+I 38 1 1 0
+V 39 tobj ap 1 1 38
+C tobj 39 tobj 2
+A Option.none 0 0 0 0
+R 2
+A Option.some 1 1 0 0
+D 2 1 0 0
+V 40 tobj proj 0 39
+I 40 1 1 0
+D 39 1 0 0
+R 40
+O
+D 1 1 0 0
+R 2
 M Lean.Expr 0
 P runtime_initialize_Lean_Expr
 P meta_initialize_Lean_Expr
@@ -6384,6 +7143,20 @@ L Lean.instHashableFVarId.hash._closed_0
 L Lean.instInhabitedExpr._closed_0
 L Lean.instInhabitedExpr._closed_1
 L Lean.instInhabitedExpr._closed_2
+L Lean.Expr.appFn!._closed_2
+L Lean.Expr.appFn!._closed_1
+L Lean.Expr.appFn!._closed_0
+L Lean.Expr.appFn!._closed_3
+L Lean.Expr.appArg!._closed_0
+L Lean.Expr.appArg!._closed_1
+L Lean.Expr.getOptParamDefault?._closed_0
+L Lean.Expr.getOptParamDefault?._closed_1
+L Lean.Expr.getAutoParamTactic?._closed_0
+L Lean.Expr.getAutoParamTactic?._closed_1
+L Lean.Expr.isOutParam._closed_0
+L Lean.Expr.isOutParam._closed_1
+L Lean.Expr.isSemiOutParam._closed_0
+L Lean.Expr.isSemiOutParam._closed_1
 F Lean.instReprLiteral.repr._closed_3 tobj 0
 V 1 tagged num 2
 V 2 tobj fap Int.ofNat 1 1
@@ -6516,6 +7289,20 @@ G 24 1 45
 A Bool.true 1 0 0 0
 V 46 tobj fap Lean.instReprLiteral.repr._closed_4 0
 G 24 1 46
+F Lean.BinderInfo.isExplicit u8 1 1 0 u8
+C UInt8 1 u8 4
+A Lean.BinderInfo.implicit 1 0 0 0
+V 2 u8 num 0
+R 2
+A Lean.BinderInfo.strictImplicit 2 0 0 0
+V 3 u8 num 0
+R 3
+A Lean.BinderInfo.instImplicit 3 0 0 0
+V 4 u8 num 0
+R 4
+O
+V 5 u8 num 1
+R 5
 F Lean.Expr.Data.hash u64 1 1 0 u64
 V 2 u32 fap UInt64.toUInt32 1 1
 V 3 u64 fap UInt32.toUInt64 1 2
@@ -7078,6 +7865,10 @@ F Lean.Expr.hash u64 1 1 1 obj
 V 2 u64 fap Lean.Expr.data 1 1
 V 3 u64 fap Lean.Expr.Data.hash 1 2
 R 3
+F Lean.Expr.hasLevelParam u8 1 1 1 obj
+V 2 u64 fap Lean.Expr.data 1 1
+V 3 u8 fap Lean.Expr.Data.hasLevelParam 1 2
+R 3
 F Lean.Expr.looseBVarRange tobj 1 1 1 obj
 V 2 u64 fap Lean.Expr.data 1 1
 V 3 u32 fap Lean.Expr.Data.looseBVarRange 1 2
@@ -7124,6 +7915,60 @@ R 2
 O
 V 3 u8 num 0
 R 3
+F Lean.Expr.appFn!._closed_2 obj 0
+V 1 obj str application%20expected
+R 1
+F Lean.Expr.appFn!._closed_1 obj 0
+V 1 obj str Lean.Expr.appFn!
+R 1
+F Lean.Expr.appFn!._closed_0 obj 0
+V 1 obj str Lean.Expr
+R 1
+F Lean.Expr.appFn!._closed_3 obj 0
+V 1 obj fap Lean.Expr.appFn!._closed_2 0
+V 2 tagged num 15
+V 3 tagged num 932
+V 4 obj fap Lean.Expr.appFn!._closed_1 0
+V 5 obj fap Lean.Expr.appFn!._closed_0 0
+V 6 obj fap mkPanicMessageWithDecl 5 5 4 3 2 1
+R 6
+F panic._at_.Lean.Expr.appFn!.spec_0 obj 1 1 0 obj
+V 2 obj fap Lean.instInhabitedExpr 0
+V 3 tobj fap panicCore 3 _ 2 1
+R 3
+F Lean.Expr.appFn! obj 1 1 1 obj
+C obj 1 obj 2
+A Lean.Expr.app._impl 5 2 0 8
+V 2 obj proj 0 1
+I 2 1 0 0
+R 2
+O
+V 3 obj fap Lean.Expr.appFn!._closed_3 0
+I 3 1 0 1
+V 4 obj fap panic._at_.Lean.Expr.appFn!.spec_0 1 3
+R 4
+F Lean.Expr.appArg!._closed_0 obj 0
+V 1 obj str Lean.Expr.appArg!
+R 1
+F Lean.Expr.appArg!._closed_1 obj 0
+V 1 obj fap Lean.Expr.appFn!._closed_2 0
+V 2 tagged num 15
+V 3 tagged num 936
+V 4 obj fap Lean.Expr.appArg!._closed_0 0
+V 5 obj fap Lean.Expr.appFn!._closed_0 0
+V 6 obj fap mkPanicMessageWithDecl 5 5 4 3 2 1
+R 6
+F Lean.Expr.appArg! obj 1 1 1 obj
+C obj 1 obj 2
+A Lean.Expr.app._impl 5 2 0 8
+V 2 obj proj 1 1
+I 2 1 0 0
+R 2
+O
+V 3 obj fap Lean.Expr.appArg!._closed_1 0
+I 3 1 0 1
+V 4 obj fap panic._at_.Lean.Expr.appFn!.spec_0 1 3
+R 4
 F Lean.Expr.getAppFn obj 1 1 1 obj
 C obj 1 obj 2
 A Lean.Expr.app._impl 5 2 0 8
@@ -7133,6 +7978,67 @@ R 3
 O
 I 1 1 0 0
 R 1
+F Lean.Expr.isAppOfArity u8 3 1 1 obj 2 1 tobj 3 0 tobj
+C obj 1 obj 3
+A Lean.Expr.const._impl 4 2 0 8
+V 4 tobj proj 0 1
+V 5 tagged num 0
+V 6 u8 fap Nat.decEq 2 3 5
+D 3 1 1 0
+C UInt8 6 u8 2
+A Bool.false 0 0 0 0
+R 6
+A Bool.true 1 0 0 0
+V 7 u8 fap Lean.Name.beq 2 4 2
+R 7
+A Lean.Expr.app._impl 5 2 0 8
+V 8 obj proj 0 1
+V 9 tagged num 0
+V 10 u8 fap Nat.decEq 2 3 9
+C UInt8 10 u8 2
+A Bool.false 0 0 0 0
+V 11 tagged num 1
+V 12 tobj fap Nat.sub 2 3 11
+D 3 1 1 0
+V 13 u8 fap Lean.Expr.isAppOfArity 3 8 2 12
+R 13
+O
+D 3 1 1 0
+V 14 u8 num 0
+R 14
+O
+D 3 1 1 0
+V 15 u8 num 0
+R 15
+F _private.Lean.Expr.0.Lean.Expr.getAppNumArgsAux tobj 2 1 1 obj 2 0 tobj
+C obj 1 obj 2
+A Lean.Expr.app._impl 5 2 0 8
+V 3 obj proj 0 1
+V 4 tagged num 1
+V 5 tobj fap Nat.add 2 2 4
+D 2 1 1 0
+V 6 tobj fap _private.Lean.Expr.0.Lean.Expr.getAppNumArgsAux 2 3 5
+R 6
+O
+R 2
+F Lean.Expr.getAppNumArgs tobj 1 1 1 obj
+V 2 tagged num 0
+V 3 tobj fap _private.Lean.Expr.0.Lean.Expr.getAppNumArgsAux 2 1 2
+R 3
+F _private.Lean.Expr.0.Lean.Expr.getAppRevArgsAux obj 2 1 0 obj 2 0 obj
+C obj 1 obj 2
+A Lean.Expr.app._impl 5 2 0 8
+V 3 obj proj 0 1
+I 3 1 0 0
+V 4 obj proj 1 1
+I 4 1 0 0
+D 1 1 0 0
+V 5 obj fap Array.push 3 _ 2 4
+V 6 obj fap _private.Lean.Expr.0.Lean.Expr.getAppRevArgsAux 2 3 5
+R 6
+O
+D 1 1 0 0
+R 2
 F Lean.Expr.hasLooseBVars u8 1 1 1 obj
 V 2 tagged num 0
 V 3 tobj fap Lean.Expr.looseBVarRange 1 1
@@ -7140,8 +8046,91 @@ V 4 u8 fap Nat.decLt 2 2 3
 D 3 1 1 0
 R 4
 E Lean.Expr.hasLooseBVar u8 2 1 1 obj 2 1 tobj 1 standard all lean_expr_has_loose_bvar
+F Lean.Expr.hasLooseBVarInExplicitDomain u8 3 1 1 obj 2 0 tobj 3 0 u8
+C obj 1 obj 2
+A Lean.Expr.forallE._impl 7 3 0 9
+V 4 obj proj 1 1
+V 5 obj proj 2 1
+V 6 u8 sproj 3 8 1
+J 7 1 8 0 u8
+C UInt8 8 u8 2
+A Bool.false 0 0 0 0
+V 9 tagged num 1
+V 10 tobj fap Nat.add 2 2 9
+D 2 1 1 0
+V 11 u8 fap Lean.Expr.hasLooseBVarInExplicitDomain 3 5 10 3
+R 11
+A Bool.true 1 0 0 0
+D 2 1 1 0
+R 8
+V 12 u8 fap Lean.Expr.hasLooseBVar 2 4 2
+C UInt8 12 u8 2
+A Bool.false 0 0 0 0
+G 7 1 12
+A Bool.true 1 0 0 0
+V 13 u8 fap Lean.BinderInfo.isExplicit 1 6
+C UInt8 13 u8 2
+A Bool.false 0 0 0 0
+V 14 tagged num 0
+V 15 u8 fap Lean.Expr.hasLooseBVarInExplicitDomain 3 5 14 3
+G 7 1 15
+A Bool.true 1 0 0 0
+G 7 1 13
+O
+C UInt8 3 u8 2
+A Bool.false 0 0 0 0
+D 2 1 1 0
+R 3
+A Bool.true 1 0 0 0
+V 16 u8 fap Lean.Expr.hasLooseBVar 2 1 2
+D 2 1 1 0
+R 16
 E Lean.Expr.lowerLooseBVars obj 3 1 1 obj 2 1 tobj 3 1 tobj 1 standard all lean_expr_lower_loose_bvars
 E Lean.Expr.liftLooseBVars obj 3 1 1 obj 2 1 tobj 3 1 tobj 1 standard all lean_expr_lift_loose_bvars
+F Lean.Expr.inferImplicit obj 3 1 0 obj 2 1 tobj 3 0 u8
+C obj 1 obj 2
+A Lean.Expr.forallE._impl 7 3 0 9
+V 4 tobj proj 0 1
+V 5 obj proj 1 1
+V 6 obj proj 2 1
+V 7 u8 sproj 3 8 1
+V 8 tagged num 0
+V 9 u8 fap Nat.decEq 2 2 8
+C UInt8 9 u8 2
+A Bool.false 0 0 0 0
+I 6 1 0 0
+I 5 1 0 0
+I 4 1 1 0
+D 1 1 0 0
+V 10 tagged num 1
+V 11 tobj fap Nat.sub 2 2 10
+V 12 obj fap Lean.Expr.inferImplicit 3 6 11 3
+D 11 1 1 0
+J 13 1 14 0 u8
+C UInt8 14 u8 2
+A Bool.false 0 0 0 0
+V 15 obj fap Lean.Expr.forallE._override 4 4 5 12 7
+R 15
+A Bool.true 1 0 0 0
+V 16 u8 num 1
+V 17 obj fap Lean.Expr.forallE._override 4 4 5 12 16
+R 17
+V 18 u8 fap Lean.BinderInfo.isExplicit 1 7
+C UInt8 18 u8 2
+A Bool.false 0 0 0 0
+G 13 1 18
+A Bool.true 1 0 0 0
+V 19 u8 fap Lean.Expr.hasLooseBVarInExplicitDomain 3 12 8 3
+G 13 1 19
+O
+R 1
+O
+R 1
+F Lean.Expr.inferImplicit._boxed obj 3 1 0 obj 2 0 tobj 3 0 tagged
+V 4 u8 unbox 3
+V 5 obj fap Lean.Expr.inferImplicit 3 1 2 4
+D 2 1 1 0
+R 5
 E Lean.Expr.instantiate obj 2 1 1 obj 2 1 obj 1 standard all lean_expr_instantiate
 E Lean.Expr.instantiate1 obj 2 1 1 obj 2 1 obj 1 standard all lean_expr_instantiate1
 E Lean.Expr.instantiateRev obj 2 1 1 obj 2 1 obj 1 standard all lean_expr_instantiate_rev
@@ -7149,6 +8138,214 @@ E Lean.Expr.instantiateRange obj 4 1 1 obj 2 1 tobj 3 1 tobj 4 1 obj 1 standard 
 E Lean.Expr.instantiateRevRange obj 4 1 1 obj 2 1 tobj 3 1 tobj 4 1 obj 1 standard all lean_expr_instantiate_rev_range
 E Lean.Expr.abstract obj 2 1 1 obj 2 1 obj 1 standard all lean_expr_abstract
 E Lean.Expr.abstractRange obj 3 1 1 obj 2 1 tobj 3 1 obj 1 standard all lean_expr_abstract_range
+F _private.Lean.Expr.0.Lean.Expr.mkAppRevRangeAux obj 4 1 1 obj 2 1 tobj 3 0 obj 4 0 tobj
+V 5 u8 fap Nat.decLe 2 4 2
+C UInt8 5 u8 2
+A Bool.false 0 0 0 0
+V 6 obj fap Lean.instInhabitedExpr 0
+V 7 tagged num 1
+V 8 tobj fap Nat.sub 2 4 7
+D 4 1 1 0
+V 9 tobj fap Array.get!InternalBorrowed 4 _ 6 1 8
+I 9 1 1 0
+V 10 obj fap Lean.Expr.app._override 2 3 9
+V 11 obj fap _private.Lean.Expr.0.Lean.Expr.mkAppRevRangeAux 4 1 2 10 8
+R 11
+A Bool.true 1 0 0 0
+D 4 1 1 0
+R 3
+F _private.Lean.Expr.0.Lean.Expr.betaRev.go obj 6 1 1 obj 2 0 u8 3 0 u8 4 1 tobj 5 0 obj 6 0 tobj
+J 7 0
+V 8 tobj fap Nat.sub 2 4 6
+D 6 1 1 0
+V 9 obj fap Lean.Expr.instantiateRange 4 5 8 4 1
+D 5 1 0 0
+V 10 tagged num 0
+V 11 obj fap _private.Lean.Expr.0.Lean.Expr.mkAppRevRangeAux 4 1 10 9 8
+R 11
+C obj 5 obj 4
+A Lean.Expr.lam._impl 6 3 0 9
+V 12 obj proj 2 5
+I 12 1 0 0
+D 5 1 0 0
+V 13 tagged num 1
+V 14 tobj fap Nat.add 2 6 13
+D 6 1 1 0
+V 15 u8 fap Nat.decLt 2 14 4
+C UInt8 15 u8 2
+A Bool.false 0 0 0 0
+D 14 1 1 0
+V 16 obj fap Lean.Expr.instantiate 2 12 1
+D 12 1 0 0
+R 16
+A Bool.true 1 0 0 0
+V 17 obj fap _private.Lean.Expr.0.Lean.Expr.betaRev.go 6 1 2 3 4 12 14
+R 17
+A Lean.Expr.letE._impl 8 4 0 9
+C UInt8 2 u8 2
+A Bool.false 0 0 0 0
+G 7 0
+A Bool.true 1 0 0 0
+V 18 obj proj 2 5
+V 19 obj proj 3 5
+V 20 u8 fap Nat.decLt 2 6 4
+C UInt8 20 u8 2
+A Bool.false 0 0 0 0
+G 7 0
+A Bool.true 1 0 0 0
+I 19 1 0 0
+I 18 1 0 0
+D 5 1 0 0
+V 21 obj fap Lean.Expr.instantiate1 2 19 18
+D 18 1 0 0
+D 19 1 0 0
+V 22 obj fap _private.Lean.Expr.0.Lean.Expr.betaRev.go 6 1 2 3 4 21 6
+R 22
+A Lean.Expr.mdata._impl 10 2 0 8
+C UInt8 3 u8 2
+A Bool.false 0 0 0 0
+V 23 obj proj 1 5
+I 23 1 0 0
+D 5 1 0 0
+V 24 obj fap _private.Lean.Expr.0.Lean.Expr.betaRev.go 6 1 2 3 4 23 6
+R 24
+A Bool.true 1 0 0 0
+G 7 0
+O
+G 7 0
+F Lean.Expr.betaRev obj 4 1 0 obj 2 1 obj 3 0 u8 4 0 u8
+V 5 tagged fap Array.size 2 _ 2
+V 6 tagged num 0
+V 7 u8 fap Nat.decEq 2 5 6
+C UInt8 7 u8 2
+A Bool.false 0 0 0 0
+V 8 obj fap _private.Lean.Expr.0.Lean.Expr.betaRev.go 6 2 3 4 5 1 6
+R 8
+A Bool.true 1 0 0 0
+R 1
+F Lean.Expr.isHeadBetaTargetFn u8 2 1 0 u8 2 1 obj
+C obj 2 obj 4
+A Lean.Expr.lam._impl 6 3 0 9
+V 3 u8 num 1
+R 3
+A Lean.Expr.letE._impl 8 4 0 9
+C UInt8 1 u8 2
+A Bool.false 0 0 0 0
+R 1
+A Bool.true 1 0 0 0
+V 4 obj proj 3 2
+V 5 u8 fap Lean.Expr.isHeadBetaTargetFn 2 1 4
+R 5
+A Lean.Expr.mdata._impl 10 2 0 8
+V 6 obj proj 1 2
+V 7 u8 fap Lean.Expr.isHeadBetaTargetFn 2 1 6
+R 7
+O
+V 8 u8 num 0
+R 8
+F Lean.Expr.headBeta obj 1 1 0 obj
+V 2 obj fap Lean.Expr.getAppFn 1 1
+V 3 u8 num 0
+V 4 u8 fap Lean.Expr.isHeadBetaTargetFn 2 3 2
+C UInt8 4 u8 2
+A Bool.false 0 0 0 0
+D 2 1 0 0
+R 1
+A Bool.true 1 0 0 0
+V 5 tobj fap Lean.Expr.getAppNumArgs 1 1
+V 6 obj fap Array.mkEmpty 2 _ 5
+D 5 1 1 0
+V 7 obj fap _private.Lean.Expr.0.Lean.Expr.getAppRevArgsAux 2 1 6
+V 8 obj fap Lean.Expr.betaRev 4 2 7 3 3
+D 7 1 0 0
+R 8
+F Lean.Expr.getOptParamDefault?._closed_0 obj 0
+V 1 obj str optParam
+R 1
+F Lean.Expr.getOptParamDefault?._closed_1 tobj 0
+V 1 obj fap Lean.Expr.getOptParamDefault?._closed_0 0
+I 1 1 0 1
+V 2 tobj fap Lean.Name.mkStr1 1 1
+R 2
+F Lean.Expr.getAutoParamTactic?._closed_0 obj 0
+V 1 obj str autoParam
+R 1
+F Lean.Expr.getAutoParamTactic?._closed_1 tobj 0
+V 1 obj fap Lean.Expr.getAutoParamTactic?._closed_0 0
+I 1 1 0 1
+V 2 tobj fap Lean.Name.mkStr1 1 1
+R 2
+F Lean.Expr.isOutParam._closed_0 obj 0
+V 1 obj str outParam
+R 1
+F Lean.Expr.isOutParam._closed_1 tobj 0
+V 1 obj fap Lean.Expr.isOutParam._closed_0 0
+I 1 1 0 1
+V 2 tobj fap Lean.Name.mkStr1 1 1
+R 2
+F Lean.Expr.isOutParam u8 1 1 1 obj
+V 2 tobj fap Lean.Expr.isOutParam._closed_1 0
+V 3 tagged num 1
+V 4 u8 fap Lean.Expr.isAppOfArity 3 1 2 3
+R 4
+F Lean.Expr.isSemiOutParam._closed_0 obj 0
+V 1 obj str semiOutParam
+R 1
+F Lean.Expr.isSemiOutParam._closed_1 tobj 0
+V 1 obj fap Lean.Expr.isSemiOutParam._closed_0 0
+I 1 1 0 1
+V 2 tobj fap Lean.Name.mkStr1 1 1
+R 2
+F Lean.Expr.isSemiOutParam u8 1 1 1 obj
+V 2 tobj fap Lean.Expr.isSemiOutParam._closed_1 0
+V 3 tagged num 1
+V 4 u8 fap Lean.Expr.isAppOfArity 3 1 2 3
+R 4
+F Lean.Expr.isOptParam u8 1 1 1 obj
+V 2 tobj fap Lean.Expr.getOptParamDefault?._closed_1 0
+V 3 tagged num 2
+V 4 u8 fap Lean.Expr.isAppOfArity 3 1 2 3
+R 4
+F Lean.Expr.isAutoParam u8 1 1 1 obj
+V 2 tobj fap Lean.Expr.getAutoParamTactic?._closed_1 0
+V 3 tagged num 2
+V 4 u8 fap Lean.Expr.isAppOfArity 3 1 2 3
+R 4
+F Lean.Expr.consumeTypeAnnotations obj 1 1 0 obj
+J 2 1 3 0 u8
+C UInt8 3 u8 2
+A Bool.false 0 0 0 0
+R 1
+A Bool.true 1 0 0 0
+V 4 obj fap Lean.Expr.appArg! 1 1
+D 1 1 0 0
+V 5 obj fap Lean.Expr.consumeTypeAnnotations 1 4
+R 5
+J 6 1 7 0 u8
+C UInt8 7 u8 2
+A Bool.false 0 0 0 0
+V 8 u8 fap Lean.Expr.isOutParam 1 1
+C UInt8 8 u8 2
+A Bool.false 0 0 0 0
+V 9 u8 fap Lean.Expr.isSemiOutParam 1 1
+G 2 1 9
+A Bool.true 1 0 0 0
+G 2 1 8
+A Bool.true 1 0 0 0
+V 10 obj fap Lean.Expr.appFn! 1 1
+D 1 1 0 0
+V 11 obj fap Lean.Expr.appArg! 1 10
+D 10 1 0 0
+V 12 obj fap Lean.Expr.consumeTypeAnnotations 1 11
+R 12
+V 13 u8 fap Lean.Expr.isOptParam 1 1
+C UInt8 13 u8 2
+A Bool.false 0 0 0 0
+V 14 u8 fap Lean.Expr.isAutoParam 1 1
+G 6 1 14
+A Bool.true 1 0 0 0
+G 6 1 13
+X Lean.Expr.consumeTypeAnnotations lean_expr_consume_type_annotations
 M Lean.Util.FindExpr 0
 P runtime_initialize_Lean_Util_FindExpr
 P meta_initialize_Lean_Util_FindExpr
@@ -7287,6 +8484,154 @@ P runtime_initialize_Lean_Util_ReplaceExpr
 P meta_initialize_Lean_Util_ReplaceExpr
 P initialize_Lean_Util_ReplaceExpr
 E Lean.Expr.replaceImpl obj 2 1 1 obj 2 1 obj 1 standard all lean_replace_expr
+M Lean.Util.InstantiateLevelParams 0
+P runtime_initialize_Lean_Util_InstantiateLevelParams
+P meta_initialize_Lean_Util_InstantiateLevelParams
+P initialize_Lean_Util_InstantiateLevelParams
+F _private.Lean.Util.InstantiateLevelParams.0.Lean.Expr.getParamSubst tobj 3 1 1 tobj 2 1 tobj 3 1 tobj
+C tobj 1 tobj 2
+A List.cons 1 2 0 0
+C tobj 2 tobj 2
+A List.cons 1 2 0 0
+V 4 tobj proj 0 1
+V 5 tobj proj 1 1
+V 6 tobj proj 0 2
+V 7 tobj proj 1 2
+V 8 u8 fap Lean.Name.beq 2 4 3
+C UInt8 8 u8 2
+A Bool.false 0 0 0 0
+V 9 tobj fap _private.Lean.Util.InstantiateLevelParams.0.Lean.Expr.getParamSubst 3 5 7 3
+R 9
+A Bool.true 1 0 0 0
+I 6 1 1 0
+V 10 obj ctor Option.some 1 1 0 0 1 6
+R 10
+O
+V 11 tagged ctor Option.none 0 0 0 0 0
+R 11
+O
+V 12 tagged ctor Option.none 0 0 0 0 0
+R 12
+F _private.Lean.Util.InstantiateLevelParams.0.Lean.Expr.getParamSubst._boxed tobj 3 1 0 tobj 2 0 tobj 3 0 tobj
+V 4 tobj fap _private.Lean.Util.InstantiateLevelParams.0.Lean.Expr.getParamSubst 3 1 2 3
+D 3 1 1 0
+D 2 1 1 0
+D 1 1 1 0
+R 4
+F List.mapTR.loop._at_._private.Lean.Util.InstantiateLevelParams.0.Lean.Expr.instantiateLevelParamsCore.replaceFn._at_.Lean.Expr.instantiateLevelParamsCore._at_.Lean.Expr.instantiateLevelParams.spec_0.spec_0.spec_1 tobj 4 1 0 tobj 2 0 tobj 3 0 tobj 4 0 tobj
+C tobj 3 tobj 2
+A List.nil 0 0 0 0
+D 2 1 1 0
+D 1 1 1 0
+V 5 tobj fap List.reverse._redArg 1 4
+R 5
+A List.cons 1 2 0 0
+V 6 tobj proj 0 3
+V 7 tobj proj 1 3
+J 8 2 9 0 tobj 10 0 u8
+I 2 1 1 0
+I 1 1 1 0
+V 11 obj pap _private.Lean.Util.InstantiateLevelParams.0.Lean.Expr.getParamSubst._boxed 2 1 2
+V 12 tobj fap _private.Lean.Level.0.Lean.Level.substParams.go 2 11 6
+J 13 1 14 0 obj
+V 15 tobj fap List.mapTR.loop._at_._private.Lean.Util.InstantiateLevelParams.0.Lean.Expr.instantiateLevelParamsCore.replaceFn._at_.Lean.Expr.instantiateLevelParamsCore._at_.Lean.Expr.instantiateLevelParams.spec_0.spec_0.spec_1 4 1 2 7 14
+R 15
+C UInt8 10 u8 2
+A Bool.false 0 0 0 0
+S 9 1 4
+S 9 0 12
+G 13 1 9
+A Bool.true 1 0 0 0
+V 16 obj ctor List.cons 1 2 0 0 2 12 4
+G 13 1 16
+V 17 u8 isShared 3
+C UInt8 17 u8 2
+A Bool.false 0 0 0 0
+G 8 2 3 17
+A Bool.true 1 0 0 0
+I 7 1 1 0
+I 6 1 1 0
+D 3 1 1 0
+G 8 2 _ 17
+F _private.Lean.Util.InstantiateLevelParams.0.Lean.Expr.instantiateLevelParamsCore.replaceFn._at_.Lean.Expr.instantiateLevelParamsCore._at_.Lean.Expr.instantiateLevelParams.spec_0.spec_0 tobj 3 1 0 tobj 2 0 tobj 3 0 obj
+V 4 u8 fap Lean.Expr.hasLevelParam 1 3
+C UInt8 4 u8 2
+A Bool.false 0 0 0 0
+D 2 1 1 0
+D 1 1 1 0
+V 5 obj ctor Option.some 1 1 0 0 1 3
+R 5
+A Bool.true 1 0 0 0
+C obj 3 obj 3
+A Lean.Expr.const._impl 4 2 0 8
+V 6 tobj proj 0 3
+V 7 tobj proj 1 3
+V 8 tagged ctor List.nil 0 0 0 0 0
+I 7 1 1 0
+V 9 tobj fap List.mapTR.loop._at_._private.Lean.Util.InstantiateLevelParams.0.Lean.Expr.instantiateLevelParamsCore.replaceFn._at_.Lean.Expr.instantiateLevelParamsCore._at_.Lean.Expr.instantiateLevelParams.spec_0.spec_0.spec_1 4 1 2 7 8
+V 10 u8 fap ptrEqList._redArg 2 7 9
+C UInt8 10 u8 2
+A Bool.false 0 0 0 0
+I 6 1 1 0
+D 3 1 0 0
+V 11 obj fap Lean.Expr.const._override 2 6 9
+V 12 obj ctor Option.some 1 1 0 0 1 11
+R 12
+A Bool.true 1 0 0 0
+D 9 1 1 0
+V 13 obj ctor Option.some 1 1 0 0 1 3
+R 13
+A Lean.Expr.sort._impl 3 1 0 8
+V 14 tobj proj 0 3
+V 15 obj pap _private.Lean.Util.InstantiateLevelParams.0.Lean.Expr.getParamSubst._boxed 2 1 2
+I 14 1 1 0
+V 16 tobj fap _private.Lean.Level.0.Lean.Level.substParams.go 2 15 14
+V 17 usize fap ptrAddrUnsafe 2 _ 14
+V 18 usize fap ptrAddrUnsafe 2 _ 16
+V 19 u8 fap USize.decEq 2 17 18
+C UInt8 19 u8 2
+A Bool.false 0 0 0 0
+D 3 1 0 0
+V 20 obj fap Lean.Expr.sort._override 1 16
+V 21 obj ctor Option.some 1 1 0 0 1 20
+R 21
+A Bool.true 1 0 0 0
+D 16 1 1 0
+V 22 obj ctor Option.some 1 1 0 0 1 3
+R 22
+O
+D 3 1 0 0
+D 2 1 1 0
+D 1 1 1 0
+V 23 tagged ctor Option.none 0 0 0 0 0
+R 23
+F Lean.Expr.instantiateLevelParamsCore._at_.Lean.Expr.instantiateLevelParams.spec_0 obj 3 1 0 tobj 2 0 tobj 3 1 obj
+V 4 obj pap _private.Lean.Util.InstantiateLevelParams.0.Lean.Expr.instantiateLevelParamsCore.replaceFn._at_.Lean.Expr.instantiateLevelParamsCore._at_.Lean.Expr.instantiateLevelParams.spec_0.spec_0 2 1 2
+V 5 obj fap Lean.Expr.replaceImpl 2 4 3
+D 4 1 0 0
+R 5
+F Lean.Expr.instantiateLevelParams obj 3 1 1 obj 2 0 tobj 3 0 tobj
+J 4 1 5 0 u8
+C UInt8 5 u8 2
+A Bool.false 0 0 0 0
+V 6 obj fap Lean.Expr.instantiateLevelParamsCore._at_.Lean.Expr.instantiateLevelParams.spec_0 3 2 3 1
+R 6
+A Bool.true 1 0 0 0
+D 3 1 1 0
+D 2 1 1 0
+I 1 1 0 0
+R 1
+V 7 u8 fap List.isEmpty._redArg 1 2
+C UInt8 7 u8 2
+A Bool.false 0 0 0 0
+V 8 u8 fap List.isEmpty._redArg 1 3
+G 4 1 8
+A Bool.true 1 0 0 0
+G 4 1 7
+F Lean.Expr.instantiateLevelParams._boxed obj 3 1 0 obj 2 0 tobj 3 0 tobj
+V 4 obj fap Lean.Expr.instantiateLevelParams 3 1 2 3
+D 1 1 0 0
+R 4
 M Lean.MetavarContext 0
 P runtime_initialize_Lean_MetavarContext
 P meta_initialize_Lean_MetavarContext
@@ -8777,6 +10122,13 @@ L BridgeTest.keepOffset._closed_0
 L BridgeTest.keepPosOf._closed_0
 L BridgeTest.keepPushn._closed_0
 L BridgeTest.keepSubBeq._closed_0
+L BridgeTest.keepConsume._closed_0
+L BridgeTest.keepInfer._closed_0
+L BridgeTest.keepHeadBeta._closed_0
+L BridgeTest.keepLevelParams._closed_0
+L BridgeTest.keepNeverZero._closed_0
+L BridgeTest.keepAfter._closed_0
+L BridgeTest.keepPrefix._closed_0
 L BridgeTest.unesc._closed_0
 L BridgeTest.unesc._closed_1
 L BridgeTest.tok._closed_0
@@ -10232,6 +11584,73 @@ F BridgeTest.keepSubBeq._boxed tagged 2 1 0 obj 2 0 obj
 V 3 u8 fap BridgeTest.keepSubBeq 2 1 2
 V 4 tagged box u8 3
 R 4
+F BridgeTest.keepConsume._closed_0 obj 0
+V 1 obj pap Lean.Expr.consumeTypeAnnotations 0
+R 1
+F BridgeTest.keepConsume obj 1 1 0 obj
+V 2 obj fap BridgeTest.keepConsume._closed_0 0
+V 3 tobj fap BridgeTest.hold._redArg 1 2
+V 4 tobj ap 3 1 1
+R 4
+F BridgeTest.keepInfer._closed_0 obj 0
+V 1 obj pap Lean.Expr.inferImplicit._boxed 0
+R 1
+F BridgeTest.keepInfer obj 3 1 0 obj 2 0 tobj 3 0 u8
+V 4 obj fap BridgeTest.keepInfer._closed_0 0
+V 5 tobj fap BridgeTest.hold._redArg 1 4
+V 6 tobj box u8 3
+V 7 tobj ap 5 3 1 2 6
+R 7
+F BridgeTest.keepInfer._boxed obj 3 1 0 obj 2 0 tobj 3 0 tagged
+V 4 u8 unbox 3
+V 5 obj fap BridgeTest.keepInfer 3 1 2 4
+R 5
+F BridgeTest.keepHeadBeta._closed_0 obj 0
+V 1 obj pap Lean.Expr.headBeta 0
+R 1
+F BridgeTest.keepHeadBeta obj 1 1 0 obj
+V 2 obj fap BridgeTest.keepHeadBeta._closed_0 0
+V 3 tobj fap BridgeTest.hold._redArg 1 2
+V 4 tobj ap 3 1 1
+R 4
+F BridgeTest.keepLevelParams._closed_0 obj 0
+V 1 obj pap Lean.Expr.instantiateLevelParams._boxed 0
+R 1
+F BridgeTest.keepLevelParams obj 3 1 0 obj 2 0 tobj 3 0 tobj
+V 4 obj fap BridgeTest.keepLevelParams._closed_0 0
+V 5 tobj fap BridgeTest.hold._redArg 1 4
+V 6 tobj ap 5 3 1 2 3
+R 6
+F BridgeTest.keepNeverZero._closed_0 obj 0
+V 1 obj pap Lean.Level.isNeverZero._boxed 0
+R 1
+F BridgeTest.keepNeverZero u8 1 1 0 tobj
+V 2 obj fap BridgeTest.keepNeverZero._closed_0 0
+V 3 tobj fap BridgeTest.hold._redArg 1 2
+V 4 tobj ap 3 1 1
+V 5 u8 unbox 4
+D 4 1 1 0
+R 5
+F BridgeTest.keepNeverZero._boxed tagged 1 1 0 tobj
+V 2 u8 fap BridgeTest.keepNeverZero 1 1
+V 3 tagged box u8 2
+R 3
+F BridgeTest.keepAfter._closed_0 obj 0
+V 1 obj pap Lean.Name.appendAfter 0
+R 1
+F BridgeTest.keepAfter tobj 2 1 0 tobj 2 0 obj
+V 3 obj fap BridgeTest.keepAfter._closed_0 0
+V 4 tobj fap BridgeTest.hold._redArg 1 3
+V 5 tobj ap 4 2 1 2
+R 5
+F BridgeTest.keepPrefix._closed_0 obj 0
+V 1 obj pap Lean.Name.replacePrefix._boxed 0
+R 1
+F BridgeTest.keepPrefix tobj 3 1 0 tobj 2 0 tobj 3 0 tobj
+V 4 obj fap BridgeTest.keepPrefix._closed_0 0
+V 5 tobj fap BridgeTest.hold._redArg 1 4
+V 6 tobj ap 5 3 1 2 3
+R 6
 F BridgeTest.hexVal tobj 1 1 0 u32
 J 2 0
 V 3 tobj fap UInt32.toNat 1 1
@@ -20273,8 +21692,8 @@ V 23 obj ctor Lean.DataValue.ofName 2 1 0 0 1 22
 V 24 tagged ctor List.nil 0 0 0 0 0
 V 25 obj ctor List.cons 1 2 0 0 2 23 24
 V 26 obj ctor List.cons 1 2 0 0 2 20 25
-V 27 obj ctor List.cons 1 2 0 0 2 17 26
-V 28 obj ctor List.cons 1 2 0 0 2 18 27
+V 27 obj ctor List.cons 1 2 0 0 2 18 26
+V 28 obj ctor List.cons 1 2 0 0 2 17 27
 I 15 1 0 1
 V 29 obj ctor List.cons 1 2 0 0 2 15 28
 V 30 obj ctor List.cons 1 2 0 0 2 14 29
@@ -20292,10 +21711,10 @@ W 39 0 0 38 u8
 C UInt8 38 u8 2
 A Bool.false 0 0 0 0
 V 40 u8 num 1
-G 16 3 39 36 40
+G 16 3 36 39 40
 A Bool.true 1 0 0 0
 V 41 u8 num 0
-G 16 3 39 36 41
+G 16 3 36 39 41
 V 42 tagged num 1000000
 V 43 u8 fap Nat.decEq 2 1 42
 C UInt8 43 u8 2
@@ -22609,7 +24028,7 @@ I 50 1 0 1
 V 53 obj fap String.append 2 50 52
 D 52 1 0 0
 J 54 15 55 0 obj 56 0 obj 57 0 obj 58 0 obj 59 0 obj 60 0 obj 61 0 obj 62 0 obj 63 0 obj 64 0 obj 65 0 obj 66 0 obj 67 0 obj 68 0 obj 69 1 obj
-V 70 obj fap String.append 2 55 69
+V 70 obj fap String.append 2 62 69
 V 71 obj fap List.forIn'.loop._at_.BridgeTest.mvarLines.spec_0._redArg._closed_0 0
 I 14 1 1 0
 V 72 obj fap BridgeTest.sig 1 14
@@ -22625,19 +24044,19 @@ D 75 1 0 0
 V 77 tagged ctor List.nil 0 0 0 0 0
 J 78 1 79 0 obj
 J 80 1 81 0 obj
-V 82 obj ctor List.cons 1 2 0 0 2 65 81
-V 83 obj ctor List.cons 1 2 0 0 2 66 82
-V 84 obj ctor List.cons 1 2 0 0 2 68 83
-V 85 obj ctor List.cons 1 2 0 0 2 63 84
-V 86 obj ctor List.cons 1 2 0 0 2 59 85
-V 87 obj ctor List.cons 1 2 0 0 2 56 86
-V 88 obj ctor List.cons 1 2 0 0 2 64 87
-V 89 obj ctor List.cons 1 2 0 0 2 67 88
-V 90 obj ctor List.cons 1 2 0 0 2 58 89
+V 82 obj ctor List.cons 1 2 0 0 2 59 81
+V 83 obj ctor List.cons 1 2 0 0 2 68 82
+V 84 obj ctor List.cons 1 2 0 0 2 55 83
+V 85 obj ctor List.cons 1 2 0 0 2 60 84
+V 86 obj ctor List.cons 1 2 0 0 2 65 85
+V 87 obj ctor List.cons 1 2 0 0 2 61 86
+V 88 obj ctor List.cons 1 2 0 0 2 67 87
+V 89 obj ctor List.cons 1 2 0 0 2 63 88
+V 90 obj ctor List.cons 1 2 0 0 2 64 89
 V 91 obj ctor List.cons 1 2 0 0 2 57 90
-V 92 obj ctor List.cons 1 2 0 0 2 60 91
-V 93 obj ctor List.cons 1 2 0 0 2 62 92
-V 94 obj ctor List.cons 1 2 0 0 2 61 93
+V 92 obj ctor List.cons 1 2 0 0 2 58 91
+V 93 obj ctor List.cons 1 2 0 0 2 56 92
+V 94 obj ctor List.cons 1 2 0 0 2 66 93
 V 95 obj ctor List.cons 1 2 0 0 2 53 94
 V 96 obj ctor List.cons 1 2 0 0 2 49 95
 V 97 obj ctor List.cons 1 2 0 0 2 45 96
@@ -22663,64 +24082,64 @@ A Bool.true 1 0 0 0
 V 101 obj ctor List.cons 1 2 0 0 2 76 77
 G 78 1 101
 J 102 15 103 0 obj 104 0 obj 105 0 obj 106 0 obj 107 0 obj 108 0 obj 109 0 obj 110 0 obj 111 0 obj 112 0 obj 113 0 obj 114 0 obj 115 0 obj 116 0 obj 117 1 obj
-V 118 obj fap String.append 2 115 117
+V 118 obj fap String.append 2 112 117
 V 119 obj fap String.append 2 118 31
 V 120 u8 fap Lean.Expr.lt 2 6 1
 D 6 1 1 0
 C UInt8 120 u8 2
 A Bool.false 0 0 0 0
 V 121 obj fap BridgeTest.dump._closed_11 0
-G 54 15 119 103 104 105 106 107 108 109 110 111 112 113 114 116 121
+G 54 15 103 104 105 106 107 108 109 119 110 111 113 114 115 116 121
 A Bool.true 1 0 0 0
 V 122 obj fap BridgeTest.dump._closed_12 0
-G 54 15 119 103 104 105 106 107 108 109 110 111 112 113 114 116 122
+G 54 15 103 104 105 106 107 108 109 119 110 111 113 114 115 116 122
 J 123 15 124 0 obj 125 0 obj 126 0 obj 127 0 obj 128 0 obj 129 0 obj 130 0 obj 131 0 obj 132 0 obj 133 0 obj 134 0 obj 135 0 obj 136 0 obj 137 0 obj 138 1 obj
-V 139 obj fap String.append 2 126 138
+V 139 obj fap String.append 2 137 138
 V 140 obj fap String.append 2 139 31
 V 141 u8 fap Lean.Expr.lt 2 1 1
 C UInt8 141 u8 2
 A Bool.false 0 0 0 0
 V 142 obj fap BridgeTest.dump._closed_11 0
-G 102 15 124 125 127 128 129 130 131 132 133 134 135 136 140 137 142
+G 102 15 124 125 126 127 128 129 130 131 132 140 133 134 135 136 142
 A Bool.true 1 0 0 0
 V 143 obj fap BridgeTest.dump._closed_12 0
-G 102 15 124 125 127 128 129 130 131 132 133 134 135 136 140 137 143
+G 102 15 124 125 126 127 128 129 130 131 132 140 133 134 135 136 143
 J 144 15 145 0 obj 146 0 obj 147 0 obj 148 0 obj 149 0 obj 150 0 obj 151 0 obj 152 0 obj 153 0 obj 154 0 obj 155 0 obj 156 0 obj 157 0 obj 158 0 obj 159 1 obj
-V 160 obj fap String.append 2 158 159
+V 160 obj fap String.append 2 150 159
 V 161 obj fap String.append 2 160 31
 V 162 u8 fap Lean.Expr.quickLt 2 2 1
 C UInt8 162 u8 2
 A Bool.false 0 0 0 0
 V 163 obj fap BridgeTest.dump._closed_11 0
-G 123 15 145 146 161 147 148 149 150 151 152 153 154 155 156 157 163
+G 123 15 145 146 147 148 149 151 152 153 154 155 156 157 158 161 163
 A Bool.true 1 0 0 0
 V 164 obj fap BridgeTest.dump._closed_12 0
-G 123 15 145 146 161 147 148 149 150 151 152 153 154 155 156 157 164
+G 123 15 145 146 147 148 149 151 152 153 154 155 156 157 158 161 164
 J 165 15 166 0 obj 167 0 obj 168 0 obj 169 0 obj 170 0 obj 171 0 obj 172 0 obj 173 0 obj 174 0 obj 175 0 obj 176 0 obj 177 0 obj 178 0 obj 179 0 obj 180 1 obj
-V 181 obj fap String.append 2 177 180
+V 181 obj fap String.append 2 172 180
 V 182 obj fap String.append 2 181 31
 V 183 u8 fap Lean.Expr.quickLt 2 1 2
 C UInt8 183 u8 2
 A Bool.false 0 0 0 0
 V 184 obj fap BridgeTest.dump._closed_11 0
-G 144 15 166 167 168 169 170 171 172 173 174 175 176 178 179 182 184
+G 144 15 166 167 168 169 170 182 171 173 174 175 176 177 178 179 184
 A Bool.true 1 0 0 0
 V 185 obj fap BridgeTest.dump._closed_12 0
-G 144 15 166 167 168 169 170 171 172 173 174 175 176 178 179 182 185
-J 186 15 187 1 obj 188 0 obj 189 0 obj 190 0 obj 191 0 obj 192 0 obj 193 0 obj 194 0 obj 195 0 obj 196 0 obj 197 0 obj 198 0 obj 199 0 obj 200 0 obj 201 1 obj
-I 187 1 0 0
-V 202 obj fap String.append 2 187 201
+G 144 15 166 167 168 169 170 182 171 173 174 175 176 177 178 179 185
+J 186 15 187 0 obj 188 0 obj 189 0 obj 190 0 obj 191 1 obj 192 0 obj 193 0 obj 194 0 obj 195 0 obj 196 0 obj 197 0 obj 198 0 obj 199 0 obj 200 0 obj 201 1 obj
+I 191 1 0 0
+V 202 obj fap String.append 2 191 201
 V 203 obj fap String.append 2 202 31
 V 204 u8 fap Lean.Expr.lt 2 2 1
 C UInt8 204 u8 2
 A Bool.false 0 0 0 0
 V 205 obj fap BridgeTest.dump._closed_11 0
-G 165 15 188 189 190 191 192 193 194 195 196 197 198 203 199 200 205
+G 165 15 187 188 189 190 192 193 203 194 195 196 197 198 199 200 205
 A Bool.true 1 0 0 0
 V 206 obj fap BridgeTest.dump._closed_12 0
-G 165 15 188 189 190 191 192 193 194 195 196 197 198 203 199 200 206
+G 165 15 187 188 189 190 192 193 203 194 195 196 197 198 199 200 206
 J 207 11 208 0 obj 209 0 obj 210 0 obj 211 0 obj 212 0 obj 213 0 obj 214 0 obj 215 0 obj 216 0 obj 217 0 obj 218 1 obj
-V 219 obj fap String.append 2 211 218
+V 219 obj fap String.append 2 210 218
 V 220 obj fap BridgeTest.caseLines._closed_9 0
 I 11 1 0 0
 V 221 obj fap BridgeTest.sig 1 11
@@ -22757,49 +24176,49 @@ V 242 u8 fap Lean.Expr.lt 2 1 2
 C UInt8 242 u8 2
 A Bool.false 0 0 0 0
 V 243 obj fap BridgeTest.dump._closed_11 0
-G 186 15 241 208 209 210 213 212 215 214 219 216 240 235 217 225 243
+G 186 15 225 212 215 214 241 240 219 217 209 208 211 213 216 235 243
 A Bool.true 1 0 0 0
 V 244 obj fap BridgeTest.dump._closed_12 0
-G 186 15 241 208 209 210 213 212 215 214 219 216 240 235 217 225 244
+G 186 15 225 212 215 214 241 240 219 217 209 208 211 213 216 235 244
 J 245 11 246 0 obj 247 0 obj 248 0 obj 249 0 obj 250 0 obj 251 0 obj 252 0 obj 253 0 obj 254 0 obj 255 0 obj 256 1 obj
-V 257 obj fap String.append 2 246 256
+V 257 obj fap String.append 2 255 256
 V 258 obj fap String.append 2 257 31
 V 259 u8 fap Lean.Expr.eqv 2 6 24
 D 24 1 0 0
 C UInt8 259 u8 2
 A Bool.false 0 0 0 0
 V 260 obj fap BridgeTest.dump._closed_11 0
-G 207 11 247 248 249 258 251 250 253 252 254 255 260
+G 207 11 247 246 258 248 249 252 251 250 253 254 260
 A Bool.true 1 0 0 0
 V 261 obj fap BridgeTest.dump._closed_12 0
-G 207 11 247 248 249 258 251 250 253 252 254 255 261
+G 207 11 247 246 258 248 249 252 251 250 253 254 261
 J 262 11 263 0 obj 264 0 obj 265 0 obj 266 0 obj 267 0 obj 268 0 obj 269 0 obj 270 0 obj 271 0 obj 272 0 obj 273 1 obj
-V 274 obj fap String.append 2 271 273
+V 274 obj fap String.append 2 270 273
 V 275 obj fap String.append 2 274 31
 V 276 u8 fap Lean.Expr.eqv 2 1 1
 C UInt8 276 u8 2
 A Bool.false 0 0 0 0
 V 277 obj fap BridgeTest.dump._closed_11 0
-G 245 11 275 263 264 265 267 266 269 268 270 272 277
+G 245 11 264 263 265 266 269 268 267 271 272 275 277
 A Bool.true 1 0 0 0
 V 278 obj fap BridgeTest.dump._closed_12 0
-G 245 11 275 263 264 265 267 266 269 268 270 272 278
-J 279 11 280 0 obj 281 0 obj 282 0 obj 283 1 obj 284 0 obj 285 0 obj 286 0 obj 287 0 obj 288 0 obj 289 0 obj 290 1 obj
-I 283 1 0 0
-V 291 obj fap String.append 2 283 290
+G 245 11 264 263 265 266 269 268 267 271 272 275 278
+J 279 11 280 0 obj 281 0 obj 282 1 obj 283 0 obj 284 0 obj 285 0 obj 286 0 obj 287 0 obj 288 0 obj 289 0 obj 290 1 obj
+I 282 1 0 0
+V 291 obj fap String.append 2 282 290
 V 292 obj fap String.append 2 291 31
 V 293 u8 fap Lean.Expr.equal 2 1 2
 C UInt8 293 u8 2
 A Bool.false 0 0 0 0
 V 294 obj fap BridgeTest.dump._closed_11 0
-G 262 11 280 281 282 285 284 287 286 288 292 289 294
+G 262 11 281 280 283 284 287 286 285 292 288 289 294
 A Bool.true 1 0 0 0
 V 295 obj fap BridgeTest.dump._closed_12 0
-G 262 11 280 281 282 285 284 287 286 288 292 289 295
+G 262 11 281 280 283 284 287 286 285 292 288 289 295
 V 296 obj fap BridgeTest.caseLines._closed_16 0
 V 297 tagged num 1
 J 298 8 299 0 obj 300 0 obj 301 0 obj 302 0 obj 303 0 obj 304 0 obj 305 0 obj 306 1 obj
-V 307 obj fap String.append 2 299 306
+V 307 obj fap String.append 2 305 306
 V 308 obj fap BridgeTest.caseLines._closed_17 0
 V 309 obj fap Lean.Expr.lowerLooseBVars 3 6 297 21
 V 310 obj fap BridgeTest.sig 1 309
@@ -22822,23 +24241,23 @@ V 320 u8 fap Lean.Expr.eqv 2 1 2
 C UInt8 320 u8 2
 A Bool.false 0 0 0 0
 V 321 obj fap BridgeTest.dump._closed_11 0
-G 279 11 311 300 301 319 318 302 304 303 307 305 321
+G 279 11 300 299 319 318 301 304 303 302 307 311 321
 A Bool.true 1 0 0 0
 V 322 obj fap BridgeTest.dump._closed_12 0
-G 279 11 311 300 301 319 318 302 304 303 307 305 322
+G 279 11 300 299 319 318 301 304 303 302 307 311 322
 J 323 8 324 0 obj 325 0 obj 326 0 obj 327 0 obj 328 0 obj 329 0 obj 330 0 obj 331 1 obj
-V 332 obj fap String.append 2 325 331
+V 332 obj fap String.append 2 330 331
 V 333 obj fap String.append 2 332 31
 V 334 u8 fap Lean.Expr.equal 2 24 6
 C UInt8 334 u8 2
 A Bool.false 0 0 0 0
 V 335 obj fap BridgeTest.dump._closed_11 0
-G 298 8 333 324 326 327 329 328 330 335
+G 298 8 325 324 326 329 328 327 333 335
 A Bool.true 1 0 0 0
 V 336 obj fap BridgeTest.dump._closed_12 0
-G 298 8 333 324 326 327 329 328 330 336
+G 298 8 325 324 326 329 328 327 333 336
 J 337 4 338 0 obj 339 0 obj 340 0 obj 341 1 obj
-V 342 obj fap String.append 2 338 341
+V 342 obj fap String.append 2 340 341
 V 343 obj fap BridgeTest.caseLines._closed_20 0
 V 344 tobj fap Nat.shiftRight 2 5 297
 V 345 obj fap Lean.Expr.abstractRange 3 20 344 18
@@ -22882,10 +24301,10 @@ V 366 u8 fap Lean.Expr.eqv 2 24 6
 C UInt8 366 u8 2
 A Bool.false 0 0 0 0
 V 367 obj fap BridgeTest.dump._closed_11 0
-G 323 8 347 365 353 342 340 339 358 367
+G 323 8 358 353 338 347 342 339 365 367
 A Bool.true 1 0 0 0
 V 368 obj fap BridgeTest.dump._closed_12 0
-G 323 8 347 365 353 342 340 339 358 368
+G 323 8 358 353 338 347 342 339 365 368
 J 369 1 370 0 tobj
 I 19 1 0 1
 I 18 1 0 0
@@ -22916,10 +24335,10 @@ D 380 1 0 0
 C UInt8 384 u8 2
 A Bool.false 0 0 0 0
 V 385 obj fap BridgeTest.dump._closed_11 0
-G 337 4 383 378 374 385
+G 337 4 378 374 383 385
 A Bool.true 1 0 0 0
 V 386 obj fap BridgeTest.dump._closed_12 0
-G 337 4 383 378 374 386
+G 337 4 378 374 383 386
 V 387 u8 fap Nat.decLe 2 297 5
 C UInt8 387 u8 2
 A Bool.false 0 0 0 0
@@ -23328,4 +24747,4 @@ F _private.Init.Data.Range.Basic.0.Std.Legacy.Range.forIn'.loop._at_.BridgeTest.
 V 6 obj fap _private.Init.Data.Range.Basic.0.Std.Legacy.Range.forIn'.loop._at_.BridgeTest.dataReport.spec_0 5 1 2 3 4 5
 D 1 1 0 0
 R 6
-end 51 1811 129
+end 52 1905 130

@@ -30,13 +30,22 @@ job_count() is the number of jobs: the environment variable LEANFORTH_TEST_JOBS 
 number of at least 1, else min(DEFAULT_JOBS, the machine's cores). The default is 4 because each case
 may itself start several processes and the runs go under `ulimit -u 1200`.
 
+patient_run(command, **options) is subprocess.run, but a start the system refuses (the process limit
+counts every thread of the account, other programs' included) is no result: it is tried again every few
+seconds, for at most $LF_START_WAIT seconds (600), and then given as it is, an exception or status 254 (bash's own
+when it cannot fork), which every caller counts as a failure. default_run, scripts/coverage.py and
+scripts/test-hosts.py start their runs with it.
+
 Usage (from the repository root): python3 tests/scripts/test_parallel_runs.py
 """
 import concurrent.futures
 import os
 import subprocess
+import time
 
 DEFAULT_JOBS = 4
+REFUSED = 254        # bash's status when it could not fork (scripts/start-limit.sh)
+START_PAUSE = 5      # seconds between two tries of a refused start
 JOBS_VARIABLE = "LEANFORTH_TEST_JOBS"
 
 
@@ -48,10 +57,24 @@ def job_count(environ=None):
     return max(1, min(DEFAULT_JOBS, os.cpu_count() or 1))
 
 
+def patient_run(command, **options):
+    """subprocess.run, a refused start tried again; the last try's result or exception stands."""
+    end = time.monotonic() + float(os.environ.get("LF_START_WAIT") or 600)
+    while True:
+        try:
+            done = subprocess.run(command, **options)
+            if done.returncode != REFUSED or time.monotonic() >= end:
+                return done
+        except BlockingIOError:
+            if time.monotonic() >= end:
+                raise
+        time.sleep(START_PAUSE)
+
+
 def default_run(command, cwd=None, env=None, timeout=None):
-    """subprocess.run of an argument list: standard input closed, output captured as text."""
-    return subprocess.run(command, cwd=cwd, env=env, stdin=subprocess.DEVNULL,
-                          capture_output=True, text=True, timeout=timeout)
+    """patient_run of an argument list: standard input closed, output captured as text."""
+    return patient_run(command, cwd=cwd, env=env, stdin=subprocess.DEVNULL,
+                       capture_output=True, text=True, timeout=timeout)
 
 
 def run_all(commands, jobs=None, run=default_run):

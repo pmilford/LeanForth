@@ -221,12 +221,13 @@ defer lf-env-before-final
   ['] lf-slot-provenance lf-deps-union lf-cand-own or
   dup lf-env-cand lf-cand-provenance @ = swap lf-provenance-ok? and ;
 \ N2 and K5 (as amended): every slot below the declaration with its name
-\ is final (G-P5) and rejected, not skipped. One that is open, accepted,
-\ added, skipped, undecided or unsupported is a conflict: lf-env-own-name
-\ would not have said ok. The
+\ is final (G-P5) and rejected, not skipped or relaxed. One that is open,
+\ accepted, added, skipped, relaxed (ADR 0023 R4), undecided or
+\ unsupported is a conflict: lf-env-own-name would not have said ok. The
 \ name store is audited first, as the scan and the parameters need it.
 : lf-slot-conflict? ( slot -- flag )
   dup lf-slot-open? over lf-slot-added? or over lf-slot-skipped? or
+  over lf-slot-relaxed? or
   swap lf-slot-outcome@ outcome-rejected <> or ;
 \ For a span, every member's name, each below the first member.
 : lf-own-matches ( test k -- n )
@@ -269,7 +270,29 @@ defer lf-env-before-final
   swap lf-hdr-recs lf-more-field + lf-cand-span@ = and ;
 : lf-recheck-members? ( -- flag )
   lf-env-limit lf-input-decl lf-header-fits? 0= if false exit then
-  true lf-cand-span@ 0 ?do lf-env-limit i + lf-input-decl lf-recheck-member? and loop ;
+  true lf-cand-span@ 0 ?do i lf-span-decl lf-recheck-member? and loop ;
+\ A relaxed group's member k (ADR 0023 R1, R7): in the first member's
+\ group, unsafe or partial as the first, a definition of the first's
+\ universe parameters when the group is mutual, else a definition, opaque
+\ declaration or axiom, with a value exactly when its kind has one, and
+\ of a name no member before it has.
+: lf-group-kind? ( decl mutual -- flag )
+  swap lf-idecl-kind @ dup lf-kind-definition = if 2drop true exit then
+  lf-kind-opaque lf-kind-axiom one-of2? swap 0= and ;
+: lf-group-mutual ( -- mutual )
+  0 lf-span-decl lf-idecl-group lf-grp-mutual lf-more-field ;
+: lf-recheck-in-group? ( decl -- flag )
+  dup lf-idecl-block @ 0 lf-span-decl lf-idecl-block @ =
+  over lf-idecl-safety @ lf-safety-safe <> and
+  over lf-group-mutual lf-group-kind? and swap lf-recheck-value? and ;
+: lf-recheck-grouped? ( k -- flag )
+  dup lf-span-decl lf-recheck-in-group? 0= if drop false exit then
+  dup lf-grp-safety? over lf-grp-params? and swap lf-grp-new? and ;
+: lf-group-fits? ( header -- flag )
+  dup lf-hdr-first lf-more-field lf-env-limit =
+  swap lf-grp-members lf-more-field lf-cand-span@ = and ;
+: lf-recheck-group? ( header -- flag )
+  lf-group-fits? if lf-cand-span@ ['] lf-recheck-grouped? all? else false then ;
 : lf-recheck-one? ( decl -- flag ) lf-recheck-kind? lf-cand-span@ 1 = and ;
 \ A block rejected only by B3 (lf-env-added!) publishes its type's and
 \ constructors' slots with the type's universe parameters, as Lean's
@@ -278,29 +301,51 @@ defer lf-env-before-final
 \ never reads the record (quot.cpp 47-104), so its check takes no L3 step
 \ either (check-declaration.fs; review rvAX M1).
 : lf-cand-added? ( -- flag ) lf-env-cand lf-cand-added @ 0<> ;
-: lf-member-kind ( k -- kind ) lf-env-limit + lf-input-decl lf-idecl-kind @ ;
+: lf-member-kind ( k -- kind ) lf-span-decl lf-idecl-kind @ ;
 : lf-member-checked? ( k -- flag )
   dup lf-member-kind lf-kind-quotient = if drop false exit then
   lf-cand-added? if lf-member-kind lf-kind-inductive = else drop true then ;
 : lf-recheck-params? ( -- flag )
   true lf-cand-span@ 0 ?do i lf-member-checked? if
-    lf-env-limit i + lf-input-decl lf-idecl-params@ lf-params-distinct? and then
+    i lf-span-decl lf-idecl-params@ lf-params-distinct? and then
   loop ;
 \ Only a block's check says it was rejected by B3 alone (lf-env-added!;
 \ review rvSN3 m4).
 : lf-recheck-lone? ( decl -- flag ) lf-recheck-one? lf-cand-added? 0= and ;
+: lf-recheck-shape? ( decl -- flag )
+  dup lf-idecl-group ?dup if nip lf-recheck-group? lf-cand-added? 0= and exit then
+  dup lf-idecl-block @ if drop lf-recheck-members? else lf-recheck-lone? then ;
 : lf-recheck-decl? ( -- flag )
-  lf-env-limit lf-input-decl dup lf-idecl-block @
-  if drop lf-recheck-members? else lf-recheck-lone? then lf-recheck-params? and ;
+  lf-env-limit lf-input-decl lf-recheck-shape? lf-recheck-params? and ;
+\ The mode again (ADR 0023 R2, R5), computed afresh from the input: the
+\ candidate's is that one, and no slot the check used is relaxed beyond
+\ it -- neither a dependency nor a slot one of its lookups answered with.
+\ An aside lookup (unfolding, eta, a literal) records no dependency, so
+\ its answer is read here. (A dependency that fails has failed part 1
+\ already, when the modes are equal: lf-dep-allowed? is a second line.)
+: lf-recheck-allowed? ( slot -- flag )
+  dup lf-slot-relaxed @ 0= if drop true exit then
+  lf-env-limit lf-input-decl lf-decl-mode lf-slot-allowed? ;
+: lf-dep-allowed? ( k -- flag ) lf-dep-slot lf-recheck-allowed? ;
+: lf-look-uses? ( key -- flag ) lf-look-kind dup lf-look-find = swap lf-look-seek = or ;
+: lf-look-allowed? ( k -- flag )
+  lf-look-at cell-pair@ lf-look-slot+1 swap lf-look-uses? 0= over 0= or
+  if drop true exit then
+  1- lf-env lf-env-slot lf-recheck-allowed? ;
+: lf-recheck-mode? ( -- flag )
+  lf-env-limit lf-input-decl lf-decl-mode lf-env-mode@ =
+  lf-cand-count@ ['] lf-dep-allowed? all? and
+  lf-cand-looked@ ['] lf-look-allowed? all? and ;
 \ The re-checks ( -- flag ), in order, each relying on the ones before:
 \ part 1 the dependencies, 2 the axiom set, 3 the provenance, 4 the name
 \ (N2, K5, G-P5; or a corrupted name store), 5 the kind, safety, value or
-\ parameters. The part after the last, lf-recheck-moved, is lf-env-step's:
-\ a check that moved its snapshot; the next, lf-recheck-skipped, a skipped
+\ parameters, 6 the mode and what the check used in it (ADR 0023). The
+\ part after the last, lf-recheck-moved, is lf-env-step's: a check that
+\ moved its snapshot; the next, lf-recheck-skipped, a skipped
 \ claim on a safe declaration (lf-recheck-skip below).
 create lf-rechecks
   ' lf-recheck-deps? , ' lf-recheck-axioms? , ' lf-recheck-provenance? ,
-  ' lf-recheck-name? , ' lf-recheck-decl? ,
+  ' lf-recheck-name? , ' lf-recheck-decl? , ' lf-recheck-mode? ,
 here lf-rechecks - 1 cells / constant lf-rechecks#
 lf-rechecks# 1+ constant lf-recheck-moved
 lf-recheck-moved 1+ constant lf-recheck-skipped
@@ -325,8 +370,7 @@ lf-recheck-skipped 1+ constant lf-recheck-early
 \ nothing marked.
 : lf-cand-skipped? ( outcome -- flag )
   outcome-rejected = lf-env-cand lf-cand-skipped @ 0<> and ;
-: lf-member-safe? ( k -- flag )
-  lf-env-limit + lf-input-decl lf-idecl-safety @ lf-safety-safe = ;
+: lf-member-safe? ( k -- flag ) lf-span-decl lf-idecl-safety @ lf-safety-safe = ;
 : lf-span-unsafe? ( -- flag ) true lf-cand-span@ 0 ?do i lf-member-safe? 0= and loop ;
 : lf-recheck-skip ( outcome -- outcome )
   dup lf-cand-skipped? lf-span-unsafe? 0= and 0= if exit then
@@ -419,7 +463,7 @@ lf-recheck-skipped 1+ constant lf-recheck-early
   lf-env lf-env-looks dup store-count @ swap lf-looks-put outcome-ok ;
 \ Slot k of the span gets declaration limit+k, copied whole.
 : lf-slot-input! ( k slot -- )
-  lf-env-may-write swap lf-env-limit + lf-input-decl swap lf-slot-decl /lf-idecl move ;
+  lf-env-may-write swap lf-span-decl swap lf-slot-decl /lf-idecl move ;
 : lf-slot-recipe! ( slot -- ) lf-env-cand lf-cand-recipe @ swap lf-slot-recipe ! ;
 : lf-slot-sets! ( slot -- )
   lf-env-may-write lf-env-cand lf-cand-axioms @ over lf-slot-axioms !
@@ -454,8 +498,19 @@ lf-recheck-skipped 1+ constant lf-recheck-early
   >r lf-looks-append ok? if over lf-span-looks r> else drop r> drop outcome-full then ;
 \ E4 step 3: the outcome of every slot of the span, the fault-injection
 \ point, then, last, the marks.
+\ The one place a relaxed mark is made (ADR 0023 R1): member k of a span
+\ whose outcome is ok -- a check that passed and the re-checks above --
+\ is written rejected and marked when the input says it is unsafe or
+\ partial, whatever the candidate says; so none is ever stored accepted.
+: lf-member-class ( outcome k -- class )
+  swap ok? if lf-span-decl lf-idecl-safety @ else drop lf-safety-safe then ;
+: lf-class-outcome ( outcome class -- outcome' ) if drop outcome-rejected then ;
+: lf-slot-verdict! ( outcome class slot -- )
+  lf-env-may-write 2dup lf-slot-relaxed ! >r lf-class-outcome r> lf-slot-outcome ! ;
 : lf-span-outcome! ( slot outcome -- )
-  lf-env-may-write lf-cand-span@ 0 ?do 2dup swap i lf-slot+ lf-slot-outcome ! loop 2drop ;
+  lf-env-may-write lf-cand-span@ 0 ?do
+    dup dup i lf-member-class 3 pick i lf-slot+ lf-slot-verdict!
+  loop 2drop ;
 \ A block rejected only by B3 (lf-env-added!): member k's name is taken
 \ when it is the type or a constructor, which Lean's kernel added; the
 \ file's recursor is not (Lean's T.rec, which its type holds, may differ
@@ -491,7 +546,8 @@ lf-recheck-skipped 1+ constant lf-recheck-early
   lf-cand-span@ 0 ?do over i lf-slot+ over swap lf-slot-saved ! loop 2drop ;
 : lf-env-final ( slot outcome -- outcome )
   lf-env-may-write 2dup lf-span-outcome! 2dup lf-span-skipped! over lf-span-added!
-  over lf-span-saved! lf-env-before-final swap lf-span-final! ;
+  over lf-span-saved! lf-env-before-final swap lf-span-final!
+  dup 0 lf-member-class lf-class-outcome ;
 \ Publish the candidate in this context into its slot: the outcome
 \ recorded. Internal: only lf-env-hand-over calls it, outside jobs, under
 \ CATCH, with the slot its target.
@@ -610,10 +666,15 @@ context-unbalanced constant lf-env-unbalanced
 \ dependencies and the outcome published; the log then stops recording.
 : lf-env-logged-publish ( outcome fault? -- outcome fault? )
   over >r lf-env-limit lf-cand-count@ r> lf-log-publish ;
-: lf-env-step ( xt i -- outcome fault? )
-  context-in-job? if 2drop outcome-invalid true exit then
-  dup lf-env-begin ok? 0= if 2drop outcome-invalid true exit then
+\ lf-env-step-in is lf-env-step with the check's visible set
+\ (environment.fs's lf-env-begin-in; kernel/env-session.fs): a dependency
+\ outside it is not readable, so the re-check above refuses it (E4 as
+\ amended 2026-12-19). lf-env-step is it with every slot visible.
+: lf-env-step-in ( xt i set -- outcome fault? )
+  context-in-job? if drop 2drop outcome-invalid true exit then
+  over swap lf-env-begin-in ok? 0= if 2drop outcome-invalid true exit then
   lf-env-checked lf-env-logged-publish lf-input-rollback ok? 0= or ;
+: lf-env-step ( xt i -- outcome fault? ) 0 lf-env-step-in ;
 
 \ The serial run's contexts (G-P6). After a check threw, the run goes on
 \ in a new context from maker ( -- context ior ), which must make an
@@ -671,9 +732,11 @@ context-unbalanced constant lf-env-unbalanced
 \ A block's member after its first, whose slot is final, was published
 \ with the first (ADR 0015 B5): it is not checked again. Any other final
 \ slot is still a fault when the run reaches it.
-: lf-env-trailing? ( i -- flag )
-  dup lf-input-decl lf-idecl-header ?dup 0= if drop false exit then
-  lf-hdr-first lf-more-field <> ;
+\ (lf-env-first-of gives the block's first, or i itself outside a block:
+\ the declaration whose check recorded i's lookups; env-session.fs.)
+: lf-env-first-of ( i -- first )
+  dup lf-input-decl lf-idecl-header ?dup if nip lf-hdr-first lf-more-field then ;
+: lf-env-trailing? ( i -- flag ) dup lf-env-first-of <> ;
 : lf-env-published? ( i -- flag )
   dup lf-env-trailing? swap lf-env lf-env-slot lf-slot-final? and ;
 : lf-env-next ( check maker i -- check maker fault? )

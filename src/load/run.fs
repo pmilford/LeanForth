@@ -8,16 +8,20 @@
 \ found by src/il's il-find: the bridge looks up no name) when the seeds are
 \ compiled, before they are initialised (load-bind), and sealed with the compiled
 \ program (lean-code-sealed?). The interpreter's exports (src/rt/interp.fs) answer
-\ from the image (src/il/image.fs): its module initialisers' symbols (init-symbol?),
-\ its Name.toString and its compiled constants and functions.
+\ from the image (src/il/image.fs): its module initialisers' symbols (init-symbol?) and
+\ its Name.toString; and from the run's program (src/il/program.fs), which finds a
+\ declaration's code in the image or compiles the environment's IR of it.
 require ./checker.fs
 require ../cli/check-run.fs
 require ./bridge.fs
 require ../bridge/add-decl.fs
 require ../bridge/kernel-debug.fs
+require ../bridge/cases-on.fs
 require ../il/run.fs
+require ../il/program.fs
 lf-bridge order+  ' il-find is bridge-find  ' bridge-bind is load-bind
 ' lean-code-sealed? is bridge-sealed?
 lf-rt order+  ' init-symbol? is image-init?  ' name-string is image-name
-' compiled-constant is image-constant  ' compiled-function is image-function  order-
+' code-value-of is code-value  ' code-boxed-of is code-boxed
+' init-value! is code-init!  order-
 order-

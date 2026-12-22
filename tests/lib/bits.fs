@@ -18,9 +18,13 @@ T{ base-after-load -> 16 }T
 
 \ ---- The interface (ADR 0010).
 T{ [defined] cell-bits [defined] log2-ceiling [defined] bits>cells [defined] bit@
-   [defined] bit-on [defined] lower-bound -> true true true true true true }T
+   [defined] bit-on [defined] bit-off [defined] lower-bound -> true true true true true true true }T
 T{ [defined] count-cell-bits [defined] bit-cell [defined] lb-mid [defined] lb-half
-   [defined] bit-off -> false false false false false }T
+   -> false false false false }T
+\ bit-off clears one bit, the others kept (import/feed-session.fs gives a step's bits back).
+create cleared 2 cells allot  cleared 2 cells erase
+T{ 5 cleared bit-on 70 cleared bit-on 5 cleared bit-off
+   5 cleared bit@ 70 cleared bit@ -> false true }T
 
 \ ---- cell-bits: a cell's bits, whatever an address unit holds.
 T{ 1 cell-bits 1- lshift 0< 1 cell-bits 1- lshift 2* -> true 0 }T
@@ -52,6 +56,22 @@ T{ guard-lo @ guard-hi @ -> -1 -1 }T
 set 3 cells erase
 5 set bit-on 5 set bit-on
 T{ 5 set bit@ set @ 7 set ' bit@ rs-checked -> true 32 false }T
+
+\ ---- bits-agree: the first bit in which two sets differ, or their size:
+\ in the first cell, at a cell's ends, past a cell, only beyond the size,
+\ in both the lower first, and in none; no bits at all.
+create set-a 3 cells allot  create set-b 3 cells allot
+: sets-same ( -- ) set-a 3 cells $5a fill  set-b 3 cells $5a fill ;
+: flipped ( i a-addr -- ) 2dup bit@ if bit-off else bit-on then ;
+: agree-but ( i n -- k ) sets-same swap set-b flipped set-a set-b rot bits-agree ;
+T{ sets-same set-a set-b 3 cell-bits * bits-agree set-a set-b 0 bits-agree
+   -> 3 cell-bits * 0 }T
+T{ 0 100 agree-but 7 100 agree-but cell-bits 1- 3 cell-bits * agree-but
+   -> 0 7 cell-bits 1- }T
+T{ cell-bits 3 cell-bits * agree-but cell-bits 2 * 5 + 3 cell-bits * agree-but
+   -> cell-bits cell-bits 2 * 5 + }T
+T{ 12 9 agree-but 9 10 agree-but cell-bits cell-bits agree-but -> 9 9 cell-bits }T
+T{ sets-same 40 set-a flipped 12 set-b flipped set-a set-b 64 bits-agree -> 12 }T
 
 \ ---- lower-bound: the first index in lo..hi-1 whose element is not
 \ below the sought one, or hi.

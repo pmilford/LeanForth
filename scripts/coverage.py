@@ -125,6 +125,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tests" / "support"))
+import parallel_runs  # noqa: E402  (patient_run: a start the process limit refused, tried again)
 WRAPPER = ROOT / "scripts/coverage-gforth.sh"
 PRELUDE = ROOT / "scripts/coverage-prelude.fs"
 COUNT_HEAD = re.compile(r"^(.+):(\d+):(\d+)$")
@@ -520,13 +522,15 @@ class UnitTests:
     Forth files under tests/ that the recipes of make test's unit targets name (make -n;
     tests/test-classes.txt classes the targets), each with its require closure through
     src/main.fs or any other chain (scripts/test-tier.py's forth_closure), in the working tree.
-    Built from the repository's root, in about a second."""
+    Built from the repository's root, in about a second. VARIABLES ("NAME=value") are make's for
+    the recipes it keeps in self.recipes (scripts/test-hosts.py runs their lines)."""
 
-    def __init__(self, tier):
+    def __init__(self, tier, variables=()):
         e2e = tier.end_to_end()
         targets = [u for u in tier.units(tier.make_database("check")[0])[1] if u not in e2e]
         with ThreadPoolExecutor(max_workers=8) as pool:
-            texts = list(pool.map(tier.changed_tests.recipe, targets))
+            texts = list(pool.map(lambda target: tier.changed_tests.recipe(target, *variables), targets))
+        self.recipes = texts
         self.files = sorted({name for text in texts for name in tier.changed_tests.named_files(text)
                              if name.startswith("tests/") and name.endswith(".fs")})
         loads = {}
@@ -595,8 +599,9 @@ def run_each(tests, gforth, wanted, root=ROOT, jobs=4, timeout=1800):
         own = directory / str(number)
         own.mkdir()
         try:
-            status = subprocess.run([str(WRAPPER), test], cwd=root, env=dict(env, LF_COVERAGE_DIR=str(own)),
-                                    stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout).returncode
+            status = parallel_runs.patient_run(
+                [str(WRAPPER), test], cwd=root, env=dict(env, LF_COVERAGE_DIR=str(own)),
+                stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout).returncode
         except subprocess.TimeoutExpired:
             status = "timeout"
         blocks, counted, empty = read_runs(own, root=root)

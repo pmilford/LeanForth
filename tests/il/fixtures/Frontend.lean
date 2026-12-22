@@ -13,12 +13,14 @@ open Lean
 definition, an axiom, an arrow; then (7 on, slice 4a: the declarations LeanForth's kernel checks)
 axioms, definitions, theorems, opaque constants and examples, with universe parameters, several
 in one input, and wrong ones (each refused by the elaborator before the kernel); 29 and 30 an
-inductive type and a structure, which LeanForth's kernel does not take yet (no run line: their
-chains are followed with bin/leanforth run --trace-stop, docs/development/BRIDGE.md); then (31 on)
-inputs that import Init (slice 5b): #check of a theorem, #eval, simp and decide, a theorem and a
-definition (which reach the kernel's add-decl), #print, #reduce, a proposition; 41 a theorem whose
-value names Nat, which LeanForth's kernel refuses while Init is not checked, and then takes as an
-axiom (Lean's addDecl falls back to addAsAxiom), as a later theorem shows. The inputs that
+inductive type and a structure; then (31 on) inputs that import Init (slice 5b): #check of a
+theorem, #eval, simp and decide, a theorem and a definition (which reach the kernel's
+add-decl), #print, #reduce, a proposition; 41 a theorem whose value names Nat, which LeanForth's kernel refuses while Init is not checked, and then takes as an
+axiom (Lean's addDecl falls back to addAsAxiom), as a later theorem shows; then (42 on, slice
+4b-1) a nested type, an indexed family with a theorem by its recursor, a mutual block, and a type
+only the kernel refuses (not positive); 46 a proposition with `@&` in an
+index; 47 to 51 unsafe definitions, checked in Lean's relaxed mode (ADR 0023), and safe ones that use
+them, refused. The inputs that
 LeanForth runs differently are listed, with the reason, in frontend.differences. -/
 def inputs : Array String := #["prelude\n#check Type", "prelude\n#check Prop", "#check Nat",
   "prelude\n#check fun (α : Type) (a : α) => a", "prelude\ndef T : Type 1 := Type\n#check T",
@@ -51,7 +53,17 @@ def inputs : Array String := #["prelude\n#check Type", "prelude\n#check Prop", "
   "example : 2 + 2 = 4 := by decide", "theorem two : 2 + 2 = 4 := rfl",
   "def f (n : Nat) : Nat := n + 1\n#eval f 2", "#check (fun x => x + 1 : Nat → Nat)",
   "#print Nat.add", "#reduce 2 + 2", "#check ∀ n : Nat, n + 0 = n",
-  "axiom P : Prop\naxiom p : P\ntheorem t : P := (fun (_ : Nat) => p) 0\ntheorem u : P := t\n#check u"]
+  "axiom P : Prop\naxiom p : P\ntheorem t : P := (fun (_ : Nat) => p) 0\ntheorem u : P := t\n#check u",
+  "prelude\nuniverse u\ninductive Ls (α : Type u) : Type u where\n  | nil : Ls α\n  | cons (a : α) (l : Ls α) : Ls α\ninductive Tr : Type where\n  | mk (ts : Ls Tr) : Tr\n#check @Tr.rec",
+  "prelude\nuniverse u\ninductive Eqq {α : Sort u} (a : α) : α → Prop where\n  | refl : Eqq a a\ntheorem sy {α : Sort u} {a b : α} (h : Eqq a b) : Eqq b a :=\n  Eqq.rec (motive := fun x _ => Eqq x a) Eqq.refl h\n#check @sy",
+  "prelude\nmutual\ninductive Ev : Type where\n  | z : Ev\n  | s (o : Od) : Ev\ninductive Od : Type where\n  | s (e : Ev) : Od\nend\n#check @Ev.rec",
+  "prelude\ninductive Bad : Type where\n  | mk (f : Bad → Prop) : Bad\n#check Bad",
+  "prelude\ninductive N : Type where\n  | z : N\ninductive R : N → Prop where\n  | mk (n : N) : R (@& n)\nnoncomputable def toN (m : N) (h : R m) : N :=\n  R.rec (motive := fun _ _ => N) (fun n => n) h\n#check @R.rec\n#check @toN",
+  "prelude\naxiom P : Prop\nunsafe def u : P := u\nunsafe def v : P := u\naxiom p : P\ntheorem t : P := p\n#check v\n#check t",
+  "prelude\naxiom P : Prop\nmutual\nunsafe def a : P := b\nunsafe def b : P := a\nend\n#check a\n#check b",
+  "prelude\naxiom P : Prop\nunsafe def u : P := u\ntheorem t : P := u\n#check t",
+  "prelude\naxiom P : Prop\nunsafe def u : P := u\ndef d : P := u\n#check d",
+  "prelude\naxiom P : Prop\nunsafe axiom ua : P\nopaque o : P := ua\n#check o"]
 
 /-- runFrontend on input k, the search path first set from LEAN_PATH when `path`. -/
 unsafe def frontendOf (path : Bool) (k : Nat) : String :=
@@ -95,6 +107,18 @@ unsafe def frontendImports (k : Nat) : String := frontendOf true k
 -- run: frontend 26
 -- run: frontend 27
 -- run: frontend 28
+-- run: frontend 29
+-- run: frontend 30
+-- run: frontend 42
+-- run: frontend 43
+-- run: frontend 44
+-- run: frontend 45
+-- run: frontend 46
+-- run: frontend 47
+-- run: frontend 48
+-- run: frontend 49
+-- run: frontend 50
+-- run: frontend 51
 -- run: frontendImports 2
 -- run: frontendImports 31
 -- run: frontendImports 32

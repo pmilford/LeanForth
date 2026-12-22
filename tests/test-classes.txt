@@ -32,6 +32,7 @@ reference-hand-init                daily   check_hand_init.py: the hand-translat
 reference-parse-init               daily   check_parse.py init: bin/leanforth parse on Init's theorems, node for node pinned Lean's
 reference-convert-init             daily   check_convert_init.py: bin/leanforth convert and check on Init's tactic proofs, classes X U K D R E, causes ranked, census of all 9,089
 reference-omega-init               daily   omega/replay.py: every 8th of Init's omega helpers, LeanForth's against pinned Lean's replay
+reference-mathlib-imports          daily   mathlib-cases.py --daily: all 34 cases of tests/il/mathlib/cases.lean against pinned Lean
 
 # make test: unit
 check-tools-untracked              unit
@@ -60,8 +61,10 @@ test-il-init                       e2e     Init's and Std's functions run on the
 test-il-lean                       e2e     Lean's own functions run on the seeds of Init, Std and Lean (SEED=DIR) against pinned Lean's #eval
 test-il-frontend                   e2e     Lean.Elab.runFrontend (prelude: #check, axioms, definitions, theorems, opaque, examples; import Init, reading pinned Lean's module files) on the seeds of Init, Std and Lean (SEED=DIR) against lean --run
 test-il-import                     e2e     Lean's importModules of Init and Std (pinned Lean's module files) on the seeds (SEED=DIR): counts against lean --run
+test-il-mathlib                    e2e     Lean.Elab.runFrontend on files that import Mathlib (SEED=DIR, MATHLIB=DIR) against lean: 13 cases of tests/il/mathlib/cases.lean
+test-mathlib-cases-unit            unit    tests/scripts/test_mathlib_cases.py: the case reader and the verdicts of tests/il/mathlib-cases.py
 test-run-fixtures-unit             unit    tests/scripts/test_run_fixtures.py: the listed differences of tests/il/run-fixtures.py
-test-kernel-calls                  e2e     122 hand-built declarations through lean_elab_add_decl and lean_add_decl on the seeds (SEED=DIR) against lean --run (scripts/kernel_calls.py)
+test-kernel-calls                  e2e     232 hand-built declarations through lean_elab_add_decl and lean_add_decl on the seeds (SEED=DIR) against lean --run (scripts/kernel_calls.py)
 test-kernel-calls-unit             unit    tests/scripts/test_kernel_calls.py: the comparison of scripts/kernel_calls.py
 test-program-verify                unit
 test-program-ir-run                unit
@@ -78,9 +81,12 @@ test-bignum                        unit
 test-bigint                        unit
 test-rt                            unit    tests/rt/*.fs: the Lean runtime's word groups, checking variant, inline forms
 test-bridge                        unit    tests/bridge/*.fs: the kernel bridge's words on the runtime
+test-recursors-bulk                e2e     tests/bridge/recursors-bulk.fs: the recursors of every inductive block of Init.Prelude rebuilt and equal to those of pinned Lean
 test-bridge-e2e                    e2e     bin/leanforth run of tests/bridge/fixtures/bridge.seed against pinned Lean's output
 test-module-export                 unit    tests/bridge/module-export.fs: the module files' writer, its refusals, Init.Prelude counted
 test-cli-olean                     unit    tests/cli/olean.fs: check --olean's words in one process: its lines, store identity, refusals, misuse
+test-cli-elab                      unit    tests/cli/elab.fs: elab's exit status, report, end audit and command line over a double of Lean's front end
+test-elab                          e2e     tests/elab/corpus.txt: Lean files, wrong twins and false imports through elab's words on the seeds (SEED=DIR) against pinned Lean, #print axioms and leanexport's closures
 test-olean                         e2e     bin/leanforth check --olean on pinned Lean's Init.Prelude: checked, saved, refused, misused
 test-rt-exit                       e2e     tests/rt/exit.fs: io-exit's process exit status 3
 reference-rt                       e2e     lean_values.py and externs_values.py --check: pinned Lean's values of the runtime's words made again; region_fixture.py --check: pinned Lean's answers on malformed module files and the fixture parts made again
@@ -103,7 +109,7 @@ test-front-lit-values              unit    tests/front/lit-values.fs: the numera
 test-front-goal-injection          unit    tests/front/goal-injection.fs: injectionCore of a constructor with a proof field (Vector.mk: one new equation)
 test-front-simp-fixed              unit    tests/front/tactics/simp-procs/fixed.fs: the fixed-width integer and Int simprocs, lf-mk-decide-proof
 test-front-omega                   unit    tests/front/omega/std-hashmap.fs and test_tables.py: Lean's hash map order, omega's table constants in its slice
-test-coverage                      unit    tests/support/test_coverage.py, tests/scripts/test_coverage_debt.py (make cover, cover-debt), test_cover_changed.py (cover-changed)
+test-coverage                      unit    tests/support/test_coverage.py, tests/scripts/test_coverage_debt.py (make cover, cover-debt), test_cover_changed.py (cover-changed), test_test_hosts.py (test-hosts)
 test-mutants                       unit
 test-reexport                      unit
 test-compact                       unit
@@ -145,6 +151,8 @@ reference                          e2e
 reference-compact-init             e2e
 test-inductive-table               e2e
 reference-inductive                e2e
+test-relaxed                       e2e     Lean's relaxed mode (ADR 0023): the kernel's verdicts against pinned Lean's committed ones, and the command line's reports
+reference-relaxed                  e2e     pinned Lean again on the cases of tests/core/relaxed/
 reference-cli                      e2e
 test-doc-examples-lean             e2e
 test-depth-differential            e2e
@@ -248,3 +256,4 @@ tests/support/translate-tier-v2.py manual  run once by hand (ADR 0022 D4): the f
 tests/support/tier-both-ways.fs    manual  a driver for comparisons on all of Init, run by hand
 tests/front/dt-bench.fs            manual  report-only benchmark of the discrimination tree
 tests/front/inst-time.fs           manual  report-only timing of the instance checks on all of Init
+tests/elab/elab-server.fs          manual  the server of make test-elab (tests/elab/elab_corpus.py), which starts it itself

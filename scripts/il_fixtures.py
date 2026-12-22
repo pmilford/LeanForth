@@ -28,6 +28,8 @@ LEAN defaults to the pinned toolchain's lean (.tools of the main checkout, or LE
 - the same, frontend.seed and frontend.expected, of Frontend.lean (Lean.Elab.runFrontend on a file
   of `prelude` and `#check`, part P3c): its own module alone (--own), each case with a `seeds` line
   (the library's seeds, then its own), its wants from `lean --run` of the file with a main;
+- tests/il/fixtures/check-file.seed, of CheckFile.lean (Lean's front end on a named file), its own
+  module alone; no expected file: tests/il/mathlib-cases.py compares its runs with `lean FILE`;
 - tests/il/fixtures/lean-calls.seed, the seed of tests/il/LeanCalls.lean's own module alone
   (scripts/dump_ir.lean --file ... --own), to load on top of the seeds of Init, Std and Lean, and
   lean-calls.expected: for each group `def GROUP (k lo hi : Nat) : String` of the file, a line
@@ -99,7 +101,8 @@ def lean_arg(arg, kind):
 # Each fixture: its Lean source and the stem of its seed and expected file.
 FIXTURES = (("Run.lean", "run"), ("InitFail.lean", "init-fail"), ("InitError.lean", "init-error"),
             ("Sync.lean", "sync"), ("Options.lean", "options"), ("Tasks.lean", "tasks"),
-            ("InitImports.lean", "init-imports"), ("Frontend.lean", "frontend"), ("Import.lean", "import"))
+            ("InitImports.lean", "init-imports"), ("Frontend.lean", "frontend"), ("Import.lean", "import"),
+            ("CheckFile.lean", "check-file"))
 # The fixtures whose wants come from the native program (native_outputs), and its runs.
 NATIVE = {"tasks", "init-imports"}
 # The modules of tests/il/fixtures a fixture imports: compiled first (lean -o, found on LEAN_PATH by
@@ -107,7 +110,8 @@ NATIVE = {"tasks", "init-imports"}
 IMPORTS = {"init-imports": ("InitOrderA.lean",)}
 # The dumper's flags of a fixture: Options.lean imports Lean.Shell, whose initialisers are most of
 # Lean (24 MB of seed): its seed keeps only those its code reaches (SEED.md, the file mode).
-FLAGS = {"options": ("--reached",), "frontend": ("--own",), "import": ("--own",)}
+FLAGS = {"options": ("--reached",), "frontend": ("--own",), "import": ("--own",),
+         "check-file": ("--own",)}
 # The fixtures whose seed is their own module alone (--own), run on top of the library seeds: the
 # `seeds` line of each case (tests/il/run-fixtures.py --seed-dir DIR: DIR/init.seed, ...), and
 # whose wants come from `lean --run` of the file with a main (Lean's own code, natively compiled,
@@ -211,6 +215,9 @@ def make_in(lean, source, stem, env, links):
                 print(f"il_fixtures: {name} has no Y record", file=sys.stderr)
                 return 4
             cases.append((name, args, [t for t in sigs[name][:-1] if t != "type"], m.group(3)))
+    if not cases:       # check-file: its runs are tests/il/mathlib-cases.py's
+        print(f"il_fixtures: {source.name}: seed {seed.stat().st_size} bytes")
+        return 0
     calls = []
     for name, args, top, _ in cases:
         lean_args = [lean_arg(a, top[i] if i < len(top) else "") for i, a in enumerate(args)]

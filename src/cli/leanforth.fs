@@ -549,10 +549,6 @@ end-structure
 : cli-fuel-note ( -- )
   ." note: a check ran out of fuel (" cli-fuel @ .decimal
   ."  steps each); --fuel N gives each more" cr ;
-\ NOT PROVED keeps Lean's exit status unless --strict-axioms asks for 6.
-: cli-not-proved-note ( -- )
-  ." note: NOT PROVED declarations keep Lean's exit status; --strict-axioms"
-  cr ." note: makes it 6" cr ;
 \ Whether a check passed its memory limit (--memory-per-check): its
 \ diagnostic says so.
 : cli-over-memory? ( -- flag )
@@ -564,7 +560,7 @@ end-structure
   outcome-full cli-count-of @ if cli-ops ops-room. @ execute then
   cli-over-memory? if cli-per-check-note then
   outcome-exhausted cli-count-of @ if cli-fuel-note then
-  cli-not-proved @ cli-strict-axioms? 0= and if cli-not-proved-note then ;
+  cli-not-proved-noted ;
 
 \ After the run, counted: the verdicts, the summary and the notes; or why
 \ there was no run, when no environment could be made or used.
@@ -1480,8 +1476,9 @@ end-structure
 \ too, unprinted; the ones after it are not checked). No outline is ever
 \ printed for a declaration that was not accepted, nor from a log that ran
 \ out of room: the printer says why. Codes: those of check, from the
-\ verdicts of the declarations printed (0 when every one is accepted,
-\ whether or not its outline could be printed: an accepted declaration
+\ verdicts of the declarations printed (0 when every one is accepted
+\ or, ADR 0023, relaxed, whether or not its outline could be printed: an
+\ accepted declaration
 \ whose log ran out of room says so in its text), 4 for a name no
 \ declaration has, 5 when the run stopped (a check threw, publishing
 \ failed, or the printer threw: then the log is switched off and the
@@ -1495,7 +1492,7 @@ end-structure
   ." error: no declaration named " cli-named nt-text if type else cli-unshown then cr
   exit-malformed cli-code! ;
 : cli-shown? ( chosen i -- flag ) over 0< if 2drop true else = then ;
-: cli-print-one ( i -- ) >r 0 cli-file r> cli-detail? pr-print outcome>code cli-code! ;
+: cli-print-one ( i -- ) >r 0 cli-file r> cli-detail? pr-print verdict>code cli-code! ;
 : cli-print-stopped ( -- )
   ." internal fault: the run stopped: " cli-reason type cr exit-fault cli-code! ;
 : cli-print-due ( chosen i -- chosen fault? )
@@ -1986,8 +1983,7 @@ name-table: cli-option-table
 : cli-positional ( c-addr u -- )
   cli-files @ dup 2 < if cli-file! 1 cli-files +! exit then
   drop c" one file name too many" cli-wrong ;
-: cli-option? ( c-addr u -- flag ) 1 min s" -" compare 0= ;
-: cli-argument ( c-addr u -- ) 2dup cli-option? if cli-option else cli-positional then ;
+: cli-argument ( c-addr u -- ) 2dup minus? if cli-option else cli-positional then ;
 : cli-arguments ( set -- )
   cli-state arg-set ! begin cli-arg while cli-argument repeat cli-engines ;
 

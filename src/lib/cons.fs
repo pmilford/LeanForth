@@ -64,7 +64,7 @@
 \ cons-key cons-key! cons-key-fix cons-room cons-room-key cons-find
 \ cons-text, cons-commit cons-entry? cons-in? cons-under? cons-base?
 \ cons-open? cons-allocated cons-used /cons-mark cons-mark
-\ cons-mark-valid? cons-rollback cons-reset cons-seal cons-sealed?
+\ cons-mark-valid? cons-mark-numbers cons-rollback cons-reset cons-seal cons-sealed?
 \ the set's fields cons-class cons-sealed cons-building cons-key-base
 \ cons-table cons-records cons-bytes cons-under-finds, the mark's fields
 \ cons-mark-records cons-mark-bytes,
@@ -343,6 +343,10 @@ lf-lib set-current
   dup cons-open? 0= if drop /cons-mark erase outcome-invalid exit then
   2dup cons-mark-records? slab-mark ok-then2? 0= if exit then
   cons-mark-bytes? slab-mark ;
+\ The numbers in use when an open set was marked: a record numbered from
+\ there on was made since. Unchecked: a mark of the set, taken with ok.
+: cons-mark-numbers ( mark cons -- n )
+  cons-first @ swap cons-mark-records slab-mark-count @ + ;
 : cons-mark-valid? ( mark cons -- flag )
   dup cons-open? 0= if 2drop false exit then
   2dup cons-mark-records? slab-mark-valid? >r cons-mark-bytes? slab-mark-valid? r> and ;

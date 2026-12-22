@@ -41,6 +41,11 @@ ALLOWED = {
     ("tests/il/fixtures/Frontend.lean", "axiom", "P"):
         "inside an input string that Lean's front end elaborates (frontendImports 41): the file's "
         "own axioms of an input that shows Lean's addAsAxiom fallback; the fixture proves nothing",
+    ("tests/il/fixtures/Frontend.lean", "axiom", "ua"):
+        "inside an input string that Lean's front end elaborates (frontend 46): an unsafe axiom that a "
+        "safe opaque constant may not use (ADR 0023); the input must be refused",
+    ("tests/core/relaxed/cases.lean", "axiom", '"'):
+        "the string \"axiom\", the export format's key of an axiom record; it declares nothing",
 }
 FLAG = "-DwarningAsError=true"
 # A call is the Lean executable followed directly by its first argument.

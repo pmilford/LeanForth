@@ -23,8 +23,8 @@ require ./replace.fs
 bridge-open
 lf-bridge-private set-current
 : bucket ( name map -- list ) {: name map :} name name-hash 0 map memo@ 0= if 0 box then ;
-: entry-of ( name list -- pair | 0 )
-  begin dup scalar? 0= while 2dup hd hd name-eq if nip hd exit then tl repeat 2drop 0 ;
+: keyed ( name pair -- name pair | name 0 ) 2dup hd name-eq 0= if drop 0 then ;
+: entry-of ( name list -- pair | 0 ) ['] keyed list-first nip ;
 : nmap-entry ( name map -- pair | 0 ) {: name map :} name name map bucket entry-of ;
 : bucket! ( list map -- ) {: list map :}
   list  list hd hd name-hash 0  2 1 map memo-once ?room  map memo! ?room ;

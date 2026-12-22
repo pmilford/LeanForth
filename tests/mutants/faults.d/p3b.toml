@@ -50,8 +50,8 @@ quick = true
 [[fault]]
 id = "p3b-seed-export-undeclared"
 file = "src/il/load.fs"
-old = ''': exported ( c-addr u -- info | 0 ) declared dup c-callable? 0= if drop 0 then ;'''
-new = ''': exported ( c-addr u -- info | 0 ) info-find dup if dup c-callable? 0= if drop 0 then then ;'''
+old = ''': exported ( c-addr u -- info | 0 ) declared made dup c-callable? 0= if drop 0 then ;'''
+new = ''': exported ( c-addr u -- info | 0 ) info-find dup if made dup c-callable? 0= if drop 0 then then ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/run-cli.fs"
 reason = "P3b (the done check of the bridge): X No.Such.Decl CNAME binds nothing and loads (exit 0), as before the fix"
 quick = true
@@ -187,8 +187,8 @@ quick = true
 [[fault]]
 id = "p3b-closed-term-read-as-cell"
 file = "src/il/emit.fs"
-old = ''': const, ( info -- ) dup info-lazy @ if literal, postpone lazy@ exit then'''
-new = ''': const, ( info -- ) dup info-lazy @ if info-cell @ literal, postpone @ exit then'''
+old = '''  dup info-lazy @ if literal, postpone lazy@ exit then'''
+new = '''  dup info-lazy @ if dup cell-ready info-cell @ literal, postpone @ exit then'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "P3b (review tr-p3a M3): compiled code reads a closed term's cell, unset before its first read"
 quick = true

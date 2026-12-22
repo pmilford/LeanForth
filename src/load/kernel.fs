@@ -13,3 +13,4 @@
 \ both stacks empty and prints nothing.
 require ../kernel/mixed-definition-probe.fs
 require ../kernel/check-declaration.fs
+require ../kernel/check-mutual.fs

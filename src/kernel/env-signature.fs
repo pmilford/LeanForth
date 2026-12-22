@@ -115,11 +115,25 @@ end-structure
 \ checked, as Lean's add_inductive declares the types first
 \ (inductive.cpp, declare_inductive_types). The hook gives the input
 \ declaration of such a name; it is set once, while loading, by
-\ check-block.fs, which answers only during a block's check. Such a
+\ check-block.fs, which answers only during a block's check, and
+\ otherwise is a relaxed group's own names (below). Such a
 \ constant is found before the environment is asked, gets L1 and (while
 \ deciding) L2 as any other, and is no dependency.
+\ The members of the mutual group being checked, or the unsafe definition
+\ (ADR 0023 R6), while their values are checked: Lean has added them to
+\ the environment it checks the values in (environment.cpp 170, 256). No
+\ lookup is recorded; the check looked each name up as a fresh one.
+: lf-env-own ( name -- decl true | false )
+  lf-env-shown 0 ?do i lf-grp-named? if drop i lf-span-decl true unloop exit then loop
+  drop false ;
 defer lf-envsig-local ( name -- decl true | false )
-:noname ( name -- false ) drop false ; is lf-envsig-local
+' lf-env-own is lf-envsig-local
+\ Such a constant that is a definition of the group: every rule that asks
+\ what a constant is finds it as it would find an accepted definition
+\ (it unfolds, whnf.fs; it is no inductive type, constructor or recursor).
+\ An inductive block's own constants are no definitions.
+: lf-envsig-local-def ( name -- decl true | false )
+  lf-env-shown if lf-env-own else drop false then ;
 : lf-envsig-arity-local ( decl -- decl outcome )
   lf-envsig-count over lf-idecl-arity @ 2dup = if 2drop outcome-ok
   else lf-env-arity-rejected then ;

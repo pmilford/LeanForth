@@ -56,6 +56,13 @@ NOT_EXPORTS = {
         "Init's grammar in the syntax data's format (scripts/export-syntax.sh), for the converter's unit tests",
     "tests/lib/json-write-corpus.ndjson":
         "the JSON writer's corpus: record lines without metadata or the records they name",
+    "tests/core/session/bad.ndjson":
+        "a session step that names an expression it never wrote (tests/core/env-session.fs), its "
+        "metadata spelled apart from an export's: "
+        "refused by design",
+    "tests/core/relaxed-bad/unknown-word.ndjson":
+        "a relaxed group's mark spelled with a word the reader does not know (ADR 0023; "
+        "tests/core/check-mutual.fs), its metadata spelled apart: refused by design",
     "tests/core/other-lean.ndjson":
         "another exporter's and Lean version's metadata, with sparse and repeated indices "
         "(--any-lean-version): the re-exporter reads the pinned versions only",

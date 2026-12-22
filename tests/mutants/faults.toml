@@ -482,9 +482,9 @@ reason = "a pool with a corrupted count is grown, and the copy repairs it, inste
 id = "pub-final-before-outcome"
 file = "src/kernel/env-publish.fs"
 old = '''  lf-env-may-write 2dup lf-span-outcome! 2dup lf-span-skipped! over lf-span-added!
-  over lf-span-saved! lf-env-before-final swap lf-span-final! ;'''
+  over lf-span-saved! lf-env-before-final swap lf-span-final!'''
 new = '''  lf-env-may-write over lf-span-final! 2dup lf-span-outcome! 2dup lf-span-skipped!
-  over lf-span-added! over lf-span-saved! lf-env-before-final nip ;'''
+  over lf-span-added! over lf-span-saved! lf-env-before-final nip'''
 test = "$GFORTH tests/core/environment.fs"
 reason = "E4 step 3: the slot is marked final before its outcome is written"
 
@@ -2836,7 +2836,7 @@ reason = "records a handler refused are counted in the tally"
 
 [[fault]]
 id = "cli-rejected-exits-0"
-file = "src/cli/tally.fs"
+file = "src/lib/exit-code.fs"
 old = '''  exit-accepted , exit-malformed , exit-limit , exit-undecided , exit-rejected ,'''
 new = '''  exit-accepted , exit-malformed , exit-limit , exit-undecided , exit-accepted ,'''
 test = "$GFORTH tests/cli/leanforth.fs"
@@ -3528,8 +3528,9 @@ reason = "the review's H1: under a name view the name order audits the entry sto
 [[fault]]
 id = "names-unview-keeps-generation"
 file = "src/core/names.fs"
-old = ''': lf-name-unview ( -- ) lf-name-tier tier-free 0 lf-name-view lf-nview-input ! lf-name-reset ;'''
-new = ''': lf-name-unview ( -- ) lf-name-tier tier-free 0 lf-name-view lf-nview-input ! ;'''
+old = '''  lf-name-scratch tier-free lf-name-view dup lf-nview-input off lf-nview-session off
+  lf-name-reset ;'''
+new = '''  lf-name-scratch tier-free lf-name-view dup lf-nview-input off lf-nview-session off ;'''
 test = "$GFORTH tests/core/check-declaration-ndjson.fs"
 reason = "the review's L1: a failed attach keeps the generation, so the input fed before still looks intact"
 
@@ -4727,7 +4728,7 @@ reason = "rvI21 M1: B3 field 1 of a constructor never compared; a constructor gi
 [[fault]]
 id = "ind-rec-all-unchecked"
 file = "src/kernel/check-block.fs"
-old = ''': lf-b3-all? ( data -- flag ) lf-irc-all@ lf-ind-all lf-blk-names= 0= ;'''
+old = ''': lf-b3-all? ( data -- flag ) lf-irc-all@ lf-ind-all lf-names-same? 0= ;'''
 new = ''': lf-b3-all? ( data -- flag ) drop false ;'''
 test = "$GFORTH tests/core/check-block.fs"
 reason = "rvI21 M1: B3 field 4 (all) never compared; a recursor whose all names the type twice is accepted"
@@ -4948,7 +4949,8 @@ reason = "ADR 0016 amendment 1: any undeclared P.x with P a type loads; B.recOn 
 [[fault]]
 id = "stage-any-generated-prefix"
 file = "src/import/stage.fs"
-old = '''  tuck stage-tier name-prefix@ swap type-named? ;'''
+old = '''  tuck stage-tier name-prefix@ swap
+  2dup type-named? if 2drop true else base-type? then ;'''
 new = '''  2drop true ;'''
 test = "python3 tests/core/test_stage.py"
 reason = "ADR 0016 amendment 1: rec under any prefix loads; t.rec (t a theorem) is no longer an unknown constant"
@@ -7473,8 +7475,8 @@ reason = "rvKC M1, S5B: the term store's capacity is not set to the copies plus 
 [[fault]]
 id = "skip-u1-unsafe-checked"
 file = "src/kernel/check-declaration.fs"
-old = '''  dup lf-idecl-safety @ lf-safety-safe = if drop outcome-ok else lf-check-skip then ;'''
-new = '''  drop outcome-ok ;'''
+old = '''  if drop outcome-ok else lf-check-skip then ;'''
+new = '''  2drop outcome-ok ;'''
 test = "$GFORTH tests/core/check-declaration.fs"
 reason = "5.2.7: an unsafe or partial declaration is checked as a safe one, never skipped as Lean's replay skips it"
 
@@ -7545,8 +7547,8 @@ reason = "5.2.7: a block with one unsafe member is checked as a safe block"
 [[fault]]
 id = "skip-status-one"
 file = "src/cli/tally.fs"
-old = '''  dup skipped = if drop exit-accepted else outcome>code then ;'''
-new = '''  dup skipped = if drop exit-rejected else outcome>code then ;'''
+old = '''  dup skipped = over relaxed = or if drop exit-accepted else outcome>code then ;'''
+new = '''  dup skipped = over relaxed = or if drop exit-rejected else outcome>code then ;'''
 test = "$GFORTH tests/cli/leanforth.fs"
 reason = "5.2.7: a skipped declaration makes the status 1, where Lean's checker exits 0"
 
@@ -8783,7 +8785,7 @@ id = "fx9-input-intact-always"
 file = "src/core/input.fs"
 old = '''  lf-input-sealed? ['] store-mark-valid? lf-input-all? and
   ['] slab-mark-valid? lf-input-slabs-all? and
-  lf-name-used @ lf-input-bytes @ >= and ;'''
+  lf-name-used @ lf-input-bytes @ >= and lf-input-session-valid? and ;'''
 new = '''  true ;'''
 test = "$GFORTH tests/core/environment.fs"
 reason = "rvS12 L3: lf-input-intact? always true (killable since kernel-validity-1: the environment's input rows)"
@@ -9542,16 +9544,16 @@ reason = "SN2: a family's first record in the file (the anonymous name, level ze
 [[fault]]
 id = "sn2-continue-refuses-none"
 file = "src/import/stage.fs"
-old = '''  dup stage-continued @ if noted? 0= else 2drop false then ;'''
-new = '''  dup stage-continued @ if 2drop true else 2drop false then ;'''
+old = '''  dup stage-continued @ if noted? 0= exit then'''
+new = '''  dup stage-continued @ if 2drop true exit then'''
 test = "GFORTH=$GFORTH python3 tests/core/test_stage.py"
 reason = "SN2: after a continued read, an unknown constant of that read is not refused"
 
 [[fault]]
 id = "sn2-continue-refuses-earlier"
 file = "src/import/stage.fs"
-old = '''  dup stage-continued @ if noted? 0= else 2drop false then ;'''
-new = '''  2drop false ;'''
+old = '''  dup stage-continued @ if noted? 0= exit then'''
+new = '''  dup stage-continued @ if 2drop false exit then'''
 test = "GFORTH=$GFORTH python3 tests/core/test_stage.py"
 reason = "SN2: after a continued read, a constant only an earlier read contained is refused as unknown"
 
@@ -19051,9 +19053,9 @@ reason = "review reuse-out B1: T1 does not count the last constructor's binders"
 
 [[fault]]
 id = "ind-names-last-unchecked"
-file = "src/kernel/inductive-block.fs"
-old = '''  rot over <> if drop 2drop false exit then ['] lf-ind-same-at? all? nip nip ;'''
-new = '''  rot over <> if drop 2drop false exit then 1- ['] lf-ind-same-at? all? nip nip ;'''
+file = "src/kernel/environment.fs"
+old = '''  rot over <> if drop 2drop false exit then ['] lf-names-at? all? nip nip ;'''
+new = '''  rot over <> if drop 2drop false exit then 1- ['] lf-names-at? all? nip nip ;'''
 test = "$GFORTH tests/core/check-block.fs"
 reason = "review reuse-out B1: two name lists differing only in their last name are equal"
 

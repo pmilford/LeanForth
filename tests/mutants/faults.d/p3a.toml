@@ -85,8 +85,8 @@ quick = true
 [[fault]]
 id = "p3a-get-or-block-none"
 file = "src/rt/sync.fs"
-old = '''  dup scalar? if drop dropped then dup 0 ctor-get dup inc swap dec ;'''
-new = '''  dup scalar? if exit then dup 0 ctor-get dup inc swap dec ;'''
+old = '''  option-take ?dup 0= if dropped then ;'''
+new = '''  option-take ;'''
 test = "$GFORTH tests/rt/sync.fs"
 reason = "P3a: Promise.result! of a dropped promise gives a value instead of Lean's panic"
 quick = true

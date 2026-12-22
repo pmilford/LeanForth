@@ -1,0 +1,476 @@
+# Lean files for bin/leanforth elab (tests/elab/elab_corpus.py). A file starts at "=== NAME"; its
+# last line, "twin OLD => NEW", makes its wrong twin: OLD, found once, replaced by NEW. Pinned
+# Lean accepts every file (status 0) and refuses every twin (status 1). "status N CAUSE"
+# gives LeanForth's status of the file when it is not 0, and why. A file with no twin line has none;
+# A file of cause "sorry" or "axiom" is accepted, marked NOT PROVED, with 0 as Lean, and runs again with
+# --strict-axioms, which must give 6.
+# "says TEXT" asks for a line of LeanForth's report that starts so.
+# "one-task N": plain `lean` ends the file with N, and `lean -DElab.async=false` with 0, as LeanForth,
+# which elaborates in one task. Once LeanForth runs with Elab.async on, as Lean does by default, it must
+# end with N, and this line fails as stale.
+# "import MODULE" names a module of BadModules.lean, whose constants no kernel checked.
+=== term
+theorem two_add (n : Nat) : 2 + n = n + 2 := Nat.add_comm 2 n
+theorem and_swap' (p q : Prop) (h : p ∧ q) : q ∧ p := ⟨h.2, h.1⟩
+twin n + 2 := => n + 3 :=
+=== definition
+def double (n : Nat) : Nat := n + n
+theorem double_eq (n : Nat) : double n = 2 * n := by unfold double; omega
+twin 2 * n := => 3 * n :=
+=== examples
+example : 1 + 1 = 2 := rfl
+example (a b : Nat) (h : a = b) : b = a := h.symm
+twin h.symm => h
+=== kernel-decide
+theorem lt_big : 123456789 * 987654321 < 121932631112635270 := by decide +kernel
+twin 121932631112635270 => 121932631112635269
+=== kernel-rfl
+theorem pow_big : 2 ^ 100 = 1267650600228229401496703205376 := by exact rfl
+twin 5376 => 5377
+=== decide
+theorem dvd : ¬ 7 ∣ 100 := by decide
+theorem all_lt : ∀ x : Fin 8, x.val * x.val < 50 := by decide
+twin < 50 => < 49
+=== induction
+theorem sum_comm (m n : Nat) : m + n = n + m := by
+  induction n with
+  | zero => rw [Nat.zero_add]; rfl
+  | succ k ih => rw [Nat.succ_add, ← ih]; rfl
+twin ← ih => Nat.mul_comm
+=== recursion
+says fact: accepted; axioms: none;
+says accepted: 2 declarations
+def fact : Nat → Nat
+  | 0 => 1
+  | n + 1 => (n + 1) * fact n
+theorem fact_pos (n : Nat) : 0 < fact n := by
+  induction n with
+  | zero => exact Nat.one_pos
+  | succ k ih => exact Nat.mul_pos (Nat.succ_pos k) ih
+twin 0 < fact n => 1 < fact n
+=== wf-recursion
+says logTwo: accepted;
+says logTwo_one: accepted;
+def logTwo (n : Nat) : Nat := if h : n < 2 then 0 else 1 + logTwo (n / 2)
+termination_by n
+decreasing_by exact Nat.div_lt_self (by omega) (by omega)
+theorem logTwo_one : logTwo 1 = 0 := by unfold logTwo; simp
+twin logTwo 1 = 0 => logTwo 1 = 1
+=== omega
+theorem om (a b : Int) (h : 2 * a + 1 ≤ b) (k : b ≤ 7) : a ≤ 3 := by omega
+twin a ≤ 3 => a ≤ 2
+=== simp-lists
+theorem len (xs ys : List Nat) : (xs ++ ys).length = ys.length + xs.length := by
+  simp [Nat.add_comm]
+theorem map_id' (xs : List Nat) : xs.map (fun x => x + 0) = xs := by simp
+twin x + 0 => x + 1
+=== grind
+theorem gr (a b c : Nat) (f : Nat → Nat) (h : a = b) (k : f b = c) : f a = c := by grind
+twin f a = c => f c = a
+=== propext
+theorem px (p q : Prop) (h : p ↔ q) : p = q := propext h
+twin propext h => propext h.symm
+=== classical
+theorem dne (p : Prop) (h : ¬¬p) : p := Classical.byContradiction h
+theorem em' (p : Prop) : p ∨ ¬p := Classical.em p
+twin p ∨ ¬p => p ∧ ¬p
+=== funext
+theorem fx : (fun x : Nat => 0 + x) = id := by funext x; exact Nat.zero_add x
+twin 0 + x => 1 + x
+=== calc
+theorem ca (a b c : Nat) (h : a = b) (k : b = c + 1) : a ≠ 0 := by
+  have : a = c + 1 := calc
+    a = b := h
+    _ = c + 1 := k
+  rw [this]; exact Nat.succ_ne_zero c
+twin a ≠ 0 => a ≠ 1
+=== matching
+theorem ma (p q r : Prop) : p ∨ q ∨ r → r ∨ q ∨ p
+  | .inl a => .inr (.inr a)
+  | .inr (.inl b) => .inr (.inl b)
+  | .inr (.inr c) => .inl c
+twin .inr (.inr a) => .inr (.inl a)
+=== exists
+theorem ex : ∃ n : Nat, n * n = 144 := ⟨12, rfl⟩
+twin ⟨12, rfl⟩ => ⟨11, rfl⟩
+=== instance
+instance instBig : Inhabited Nat := ⟨37⟩
+theorem ib : instBig.default = 37 := rfl
+twin default = 37 => default = 38
+=== universes
+universe u v
+def const {α : Sort u} {β : Sort v} (a : α) (_ : β) : α := a
+theorem const_eq {α : Type u} (a : α) : const.{u + 1, 1} a (0 : Nat) = a := rfl
+twin (0 : Nat) = a => (0 : Nat) = 0
+=== sections
+namespace N
+variable (xs : List Nat)
+private def twice : List Nat := xs ++ xs
+protected theorem twice_nil : twice [] = [] := rfl
+end N
+open N in
+theorem use : (N.twice []).length = 0 := by rw [N.twice_nil]; rfl
+twin twice [] = [] => twice [] = [0]
+=== abbreviations
+abbrev Pred := Nat → Prop
+def Even' : Pred := fun n => ∃ k, n = k + k
+theorem even_add (m n : Nat) (h : Even' m) (k : Even' n) : Even' (m + n) := by
+  let ⟨a, ha⟩ := h; let ⟨b, hb⟩ := k
+  exact ⟨a + b, by omega⟩
+twin Even' (m + n) => Even' (m + n + 1)
+=== strings
+theorem sl : "ab" ++ "c" = "abc" := by decide
+theorem cl : 'a'.toNat = 97 := rfl
+twin = 97 => = 98
+=== opaque
+opaque secret : Nat
+theorem secret_eq : secret = secret := rfl
+twin = secret := => = 0 :=
+=== booleans
+theorem bo : ∀ a b : Bool, (a && b) = (b && a) := by intro a b; cases a <;> cases b <;> rfl
+twin (b && a) => (b || a)
+=== arithmetic
+theorem ar (a b : Nat) : (a + b) * (a + b) = a * a + 2 * (a * b) + b * b := by
+  rw [Nat.mul_add, Nat.add_mul, Nat.add_mul, Nat.mul_comm b a]; omega
+twin 2 * (a * b) => 3 * (a * b)
+=== quotients
+theorem qu {α : Type} (r : α → α → Prop) (a b : α) (h : r a b) : Quot.mk r a = Quot.mk r b :=
+  Quot.sound h
+twin (h : r a b) => (h : r b a)
+=== bitvectors
+theorem bv : (5#8 + 3#8).toNat = 8 := by decide
+twin = 8 := => = 9 :=
+=== sorry
+status 0 sorry
+theorem so (n : Nat) : n = n + 0 := sorry
+twin n + 0 := sorry => n + 0 := sory
+=== axiom
+status 0 axiom
+axiom choice2 : ∀ n : Nat, n < 10
+theorem ax : 11 < 10 := choice2 11
+twin 11 < 10 => 11 < 9
+=== sorry-import
+status 0 sorry
+import SorryImport
+theorem t : False := unproved
+=== false-import
+status 1 false import
+import FalseImport
+theorem t : False := bad
+=== false-import-not-reached
+import FalseImport
+theorem t : True := fine
+=== false-import-by-instance
+status 1 false import
+import FalseImport
+attribute [instance] instBad
+theorem t : False := (default : False)
+=== false-import-by-unsafe
+status 4 false import
+says w: not checked: it uses the imported 'iu': the constant 'iu' is unsafe or partial, and a safe constant uses it
+import LieImport
+unsafe def w : 1 = 2 := lie.elim
+=== wrong-recursor
+status 1 false import
+import BadRecursor
+theorem t : False := @Uno.rec
+=== inductive
+inductive Colour | red | green
+theorem t (c : Colour) : c = .red ∨ c = .green := by
+  cases c
+  · exact .inl rfl
+  · exact .inr rfl
+twin c = .green := => c = .red :=
+=== inductive-recursive
+inductive Tm | var (n : Nat) | lam (f : Nat → Tm)
+theorem tm (n k : Nat) (h : Tm.var n = .var k) : n = k := by injection h
+twin (f : Nat → Tm) => (f : Tm → Nat)
+=== inductive-universe
+inductive Big : Type 1 | mk (t : Type)
+twin Type 1 => Type
+=== inductive-indexed
+inductive Vec (α : Type) : Nat → Type
+  | nil : Vec α 0
+  | cons (a : α) (v : Vec α n) : Vec α (n + 1)
+theorem no_nil (α : Type) (v : Vec α 0) : v = .nil := by cases v; rfl
+twin v = .nil := => v ≠ .nil :=
+=== inductive-prop
+inductive Ev : Nat → Prop
+  | zero : Ev 0
+  | step : Ev n → Ev (n + 2)
+theorem ev4 : Ev 4 := .step (.step .zero)
+theorem not_ev1 : ¬ Ev 1 := fun h => nomatch h
+twin Ev 4 := => Ev 3 :=
+=== inductive-nested
+inductive Tree | node : Nat → List Tree → Tree
+def Tree.val : Tree → Nat | .node n _ => n
+theorem val3 (ts : List Tree) : (Tree.node 3 ts).val = 3 := rfl
+twin = 3 := => = 4 :=
+=== inductive-nested-wrong
+inductive Rose (α : Type) | mk : List (Rose α) → Rose α
+twin : List (Rose α) → => : (List (Rose α) → Nat) →
+=== inductive-mutual
+mutual
+inductive A | a : B → A
+inductive B | b
+end
+theorem ab (x : A) : x = .a .b := by cases x with | a y => cases y; rfl
+twin x = .a .b => x ≠ .a .b
+=== inductive-by-recursor
+inductive N | z | s (n : N)
+theorem all_n (P : N → Prop) (hz : P .z) (hs : ∀ n, P n → P (.s n)) (n : N) : P n :=
+  N.rec hz hs n
+twin P n → P (.s n) => P (.s n)
+=== deriving
+inductive Dir | up | down deriving DecidableEq
+theorem ud : Dir.up ≠ Dir.down := by decide
+twin ≠ => =
+=== structure
+structure Pt where
+  x : Nat
+  y : Nat
+def Pt.swap (p : Pt) : Pt := ⟨p.y, p.x⟩
+theorem swap_swap (p : Pt) : p.swap.swap = p := rfl
+twin swap.swap => swap
+=== structure-parent
+structure Tagged (α : Type) extends Inhabited α where
+  tag : Nat
+theorem def_of (t : Tagged Nat) : t.toInhabited.default = t.default := rfl
+theorem mk_tag : (Tagged.mk (α := Nat) ⟨5⟩ 7).tag = 7 := rfl
+twin .tag = 7 => .tag = 5
+=== class
+class Shape (α : Type) where
+  sides : α → Nat
+instance : Shape Bool := ⟨fun b => cond b 3 4⟩
+theorem three : Shape.sides true = 3 := rfl
+twin = 3 := => = 4 :=
+=== notation
+notation "foo" => 3
+theorem t : foo = 3 := rfl
+twin foo = 3 => foo = 4
+=== macro
+macro "three" : term => `(3)
+theorem t : three = 3 := rfl
+twin three = 3 => three = 4
+=== eval
+says accepted: 0 declarations; refused: 0
+#eval 1 + 1
+=== exit-zero
+status 2 ends the process itself
+theorem t : 1 = 1 := rfl
+#eval (IO.Process.exit 0 : IO Unit)
+=== mutual
+says ev: accepted;
+says od: accepted;
+mutual
+def ev : Nat → Bool | 0 => true | n + 1 => od n
+def od : Nat → Bool | 0 => false | n + 1 => ev n
+end
+=== module-header
+status 2 module header
+module
+theorem t : 1 = 1 := rfl
+=== namespace-examples
+says example: accepted; axioms: none;
+namespace Foo
+section
+example : 1 + 1 = 2 := rfl
+end
+private theorem hid : 1 = 1 := rfl
+end Foo
+twin 1 + 1 = 2 => 1 + 1 = 3
+=== namespace-example-sorry
+status 0 sorry
+says example: accepted; NOT PROVED: depends on sorryAx;
+namespace Foo
+example : 1 = 2 := sorry
+end Foo
+=== namespace-example-axiom
+status 0 axiom
+says example: accepted; NOT PROVED: depends on Foo.no;
+namespace Foo
+axiom no : 1 = 2
+example : 1 = 2 := no
+end Foo
+=== private-sorry
+status 0 sorry
+says foo: accepted; NOT PROVED: depends on sorryAx;
+private theorem foo : 1 = 2 := sorry
+=== helper-name-sorry
+status 0 sorry
+says T.eq_1: accepted; NOT PROVED: depends on sorryAx;
+theorem T.eq_1 : 1 = 2 := sorry
+=== first-wrong
+says t._proof_1: wrong as written: 
+says t: accepted; axioms: none;
+says accepted: 1 declarations; refused: 0; wrong attempts Lean went on without: 1
+theorem t : 1 = 1 := by first | exact absurd rfl (by decide +kernel : ¬ 2 = 2) | rfl
+=== error-expected
+status 0 sorry
+says w._proof_1: wrong as written: 
+says w: accepted; NOT PROVED: depends on sorryAx;
+#guard_msgs (drop error) in
+theorem w : 1 = 2 := by decide +kernel
+=== skip-check
+says y: accepted; axioms: none;
+set_option debug.skipKernelTC true in
+def y : Nat := 3
+=== skip-check-wrong
+status 1 no kernel check asked for
+says w._proof_1: rejected: 
+set_option debug.skipKernelTC true in
+theorem w : 1 = 2 := by decide +kernel
+=== recursion-dropped
+says cnt: accepted;
+#guard_msgs (drop error) in
+def cnt : Nat → Nat
+  | 0 => 0
+  | n+1 => cnt n + 1
+=== mutual-dropped
+says A: accepted; axioms: none;
+#guard_msgs (drop error) in
+mutual
+inductive A | a : B → A
+inductive B | b
+end
+=== inductive-dropped
+says T: wrong as written: 
+#guard_msgs (drop error) in
+inductive T | mk (f : T → Nat)
+theorem t : 1 = 1 := rfl
+=== added-as-axiom
+status 2 imported unsafe constant
+says bad: not supported yet by LeanForth: 
+says bad: accepted; NOT PROVED: depends on bad;
+#guard_msgs (drop error) in
+unsafe def bad : Nat := unsafeCast (3 : Nat)
+=== native-decide
+status 0 axiom
+theorem t : 10 < 20 := by native_decide
+=== equation-lemmas
+def d (n : Nat) : Nat := n + 0
+def m (n : Nat) : Nat := match n with | 0 => 1 | k + 1 => k
+theorem by_simp : d 5 = 5 := by simp [d]
+theorem by_rw (n : Nat) : d n = n + 0 := by rw [d]
+theorem by_unfold (n : Nat) : d n = n := by unfold d; rfl
+theorem by_split (n : Nat) (h : n = 0) : m n = 1 := by
+  unfold m; split
+  · rfl
+  · contradiction
+twin n + 0 := by rw => n + 1 := by rw
+=== unsafe-use
+theorem t : 1 = 1 := rfl
+twin theorem t : 1 = 1 := rfl => def x : Nat := unsafeCast (3 : Nat)
+=== forged-line
+says x\nFermat: accepted: accepted; axioms: none;
+theorem «x
+Fermat: accepted» : True := trivial
+=== not-elaborated-dropped
+#guard_msgs (drop error) in
+theorem foo : Nonsense x := trivial
+=== partial-def
+says spin: accepted; axioms: none;
+says accepted: 2 declarations
+partial def spin (n : Nat) : Nat := spin (n + 1)
+theorem spin_self : spin 0 = spin 0 := rfl
+twin spin 0 = spin 0 => spin 0 = spin 1
+=== partial-mutual
+says isEven: accepted;
+mutual
+partial def isEven (n : Nat) : Bool := if n = 0 then true else isOdd (n - 1)
+partial def isOdd (n : Nat) : Bool := if n = 0 then false else isEven (n - 1)
+end
+theorem t : isEven 4 = isEven (2 + 2) := rfl
+twin t : isEven 4 = isEven (2 + 2) => t : isEven 4 = true
+=== partial-helper-used
+theorem t : 1 = 1 := rfl
+partial def spin (n : Nat) : Nat := spin (n + 1)
+theorem s : spin 0 = spin 0 := rfl
+twin theorem s : spin 0 = spin 0 => theorem s : spin._unsafe_rec 0 = spin._unsafe_rec 0
+=== unsafe-def
+says loop: relaxed (unsafe); proves nothing
+says accepted: 1 declarations; relaxed (they prove nothing): 1; refused: 0
+unsafe def loop (n : Nat) : Nat := loop (n + 1)
+theorem t : 1 = 1 := rfl
+twin theorem t : 1 = 1 => theorem t : loop 0 = loop 0
+=== unsafe-false
+says bad: relaxed (unsafe); proves nothing
+unsafe def bad : False := bad
+unsafe def worse : 1 = 2 := bad.elim
+theorem t : True := trivial
+twin theorem t : True := trivial => theorem t : False := bad
+=== unsafe-in-type
+unsafe def T : Type := Nat
+structure S where
+  x : Nat
+twin x : Nat => x : T
+=== unsafe-mutual
+says ping: relaxed (unsafe); proves nothing
+says pong: relaxed (unsafe); proves nothing
+mutual
+unsafe def ping (n : Nat) : Nat := pong n
+unsafe def pong (n : Nat) : Nat := ping n
+end
+def two : Nat := 2
+twin def two : Nat := 2 => def two : Nat := ping 2
+=== recursion-theorem
+says size_append: accepted;
+inductive Tree where
+  | leaf : Tree
+  | node (l r : Tree) : Tree
+def Tree.size : Tree → Nat
+  | .leaf => 1
+  | .node l r => l.size + r.size
+theorem size_append (l r : Tree) : (Tree.node l r).size = r.size + l.size := by
+  simp [Tree.size, Nat.add_comm]
+twin r.size + l.size := => r.size + r.size :=
+=== wf-gcd
+says gcd'_zero: accepted;
+def gcd' (m n : Nat) : Nat := if h : m = 0 then n else gcd' (n % m) m
+termination_by m
+decreasing_by exact Nat.mod_lt _ (Nat.pos_of_ne_zero h)
+theorem gcd'_zero (n : Nat) : gcd' 0 n = n := by rw [gcd']; simp
+theorem gcd'_val : gcd' 12 18 = 6 := by simp [gcd']
+twin gcd' 12 18 = 6 => gcd' 12 18 = 5
+=== eval-def
+says fib: accepted; axioms: none;
+def fib : Nat → Nat
+  | 0 => 0
+  | 1 => 1
+  | n + 2 => fib n + fib (n + 1)
+#eval fib 10
+#eval [1, 2, 3].map fib
+theorem fib_three : fib 3 = 2 := by simp [fib]
+twin fib 3 = 2 => fib 3 = 3
+=== eval-io
+def greet : IO Unit := IO.println "hello"
+#eval greet
+=== eval-partial
+says spin: accepted; axioms: none;
+partial def spin (n : Nat) : Nat := if n > 100 then n else spin (2 * n + 1)
+#eval spin 1
+=== eval-derived
+structure P where
+  x : Nat
+  y : Nat
+deriving Repr
+#eval ({ x := 1, y := 2 } : P)
+=== partial-io
+partial def count (n : Nat) : IO Unit := do
+  if n < 3 then IO.println (toString n); count (n + 1)
+#eval count 0
+=== unsafe-cast
+status 2 imported unsafe constant
+says c: not supported yet by LeanForth: 
+unsafe def c : Nat := unsafeCast (3 : Nat)
+=== refusal-caught
+status 0 axiom
+one-task 1
+says t: wrong as written: 
+says t: accepted; NOT PROVED: depends on t;
+says u: accepted; axioms: none;
+import Lean.AddDecl
+#eval show Lean.CoreM Unit from do
+  try Lean.addDecl (.thmDecl { name := `t, levelParams := [], type := .const `False [], value := .const `True.intro [] })
+  catch _ => return
+theorem u : 1 = 1 := rfl

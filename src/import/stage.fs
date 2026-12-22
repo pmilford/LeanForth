@@ -189,6 +189,7 @@ create pinned-meta
   dup stage-lines slab-clear dup stage-noted slab-clear
   0 over stage-mdata ! 0 over stage-marks ! 0 over stage-other ! maps-again ;
 : stage-rollback ( stage -- outcome )
+  dup stage-base @ if staging-empty swap stage-state ! outcome-ok exit then
   dup stage-start over stage-tier tier-rollback ['] own-clear ok-with
   staging-empty stage-state! ;
 \ After a read: filled, or rolled back (the read's outcome stays; a
@@ -214,11 +215,12 @@ create pinned-meta
 \ numbers): xt ( e stage -- outcome ) on each, stopping at the first
 \ outcome that is not ok.
 : input-exprs ( stage -- n ) stage-tier tier-exprs cons-numbers ;
-: exprs-walk ( stage xt -- outcome )
-  over input-exprs 0 ?do
+: exprs-walk-in ( stage xt hi lo -- outcome )
+  ?do
     i 2 pick 2 pick execute dup ok? 0= if nip nip unloop exit then drop
     i 2 pick stage-tier expr-next i -
   +loop 2drop outcome-ok ;
+: exprs-walk ( stage xt -- outcome ) over input-exprs 0 exprs-walk-in ;
 
 \ Constants. What a constant of name n resolves to: its declaration + 1,
 \ or 0 when several declarations have the name; false when none has.
@@ -235,7 +237,8 @@ create pinned-meta
 \ declaration of the file -- is kept, as a name several declarations
 \ have: the checked environment resolves it at the check (the recursor
 \ the block generated, or no constant). Any other name no declaration
-\ has stays an unknown constant.
+\ has stays an unknown constant. A session step (stage-session.fs) may
+\ use such a name of a type of its base too.
 : generated-text? ( c-addr u -- flag )
   2dup s" rec" compare 0= if 2drop true exit then
   2dup 4 min s" rec_" compare if 2drop false exit then 4 /string decimal-digits? ;
@@ -245,16 +248,22 @@ create pinned-meta
   tuck stage-by-name fields@ begin ?dup while
     1- 2dup swap type-decl? if 2drop true exit then over staged-prev@
   repeat drop false ;
+: base-type? ( n stage -- flag ) stage-base @ ?dup if type-named? else drop false then ;
 : generated-name? ( n stage -- flag )
   2dup stage-tier name-tag@ tag-name-str <> if 2drop false exit then
   2dup stage-tier name-text@ generated-text? 0= if 2drop false exit then
-  tuck stage-tier name-prefix@ swap type-named? ;
+  tuck stage-tier name-prefix@ swap
+  2dup type-named? if 2drop true else base-type? then ;
 : resolved ( u e stage -- outcome ) stage-tier expr-resolve! outcome-ok ;
 \ After a read that continues a tier (stage-continue), a constant of an
 \ earlier read whose name this read never contained is no unknown
-\ constant of this read: it resolves as several do (payload 0).
+\ constant of this read: it resolves as several do (payload 0); so does a
+\ constant of a session step (stage-session.fs) whose name the base has.
+: named-in? ( n stage -- flag )
+  2dup stage-by-name slab-count u< if stage-by-name fields@ 0<> else 2drop false then ;
 : earlier-name? ( n stage -- flag )
-  dup stage-continued @ if noted? 0= else 2drop false then ;
+  dup stage-continued @ if noted? 0= exit then
+  stage-base @ ?dup if named-in? else drop false then ;
 : const-resolve ( e stage -- outcome )
   2dup stage-tier expr-a@ over resolution if -rot resolved exit then
   2dup stage-tier expr-a@ over generated-name? if 0 -rot resolved exit then

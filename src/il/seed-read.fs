@@ -46,6 +46,7 @@ require ../lib/bytes.fs
 require ../lib/fields.fs
 require ../lib/decimal.fs
 require ../lib/xt-table.fs
+require ../lib/hash64.fs
 require ./il.fs
 
 lf-il-private module-open
@@ -58,6 +59,8 @@ begin-structure /seed
   field: seed-decl
   field: seed-depth           \ nesting of the body being read
   field: seed-lines           \ the lines read, kept after the file is closed
+  2 cells +field seed-at      \ the file offset of the current record, a double
+  field: seed-hash            \ of the current record's lines, as the file has them
   field: seed-modules  field: seed-fdecls  field: seed-externs
 end-structure
 lf-il-private set-current
@@ -65,7 +68,6 @@ lf-il-private set-current
 256 constant seed-depth-limit   \ the deepest of 4.35.0's seeds is 100
 il-count-limit constant seed-count-limit
 : bad ( -- ) outcome-invalid seed-fail ;
-: ?bad ( flag -- ) if bad then ;
 \ The current line's unread fields made c-addr u; its next field; one that must be there.
 : line! ( sr c-addr u -- sr ) 2 pick seed-line 2! ;
 : next-field ( sr -- sr c-addr u ) dup seed-line 2@ field-next 2>r line! 2r> ;
@@ -79,8 +81,7 @@ il-count-limit constant seed-count-limit
 : arena ( sr n -- sr addr ) over seed-arena @ il-allot ;
 \ A field decoded into a text record in the arena.
 : decoded ( c-addr u -- c-addr u' ) field-decode ok? 0= ?bad ;
-: >text ( sr c-addr u -- sr text )
-  decoded rot over cell+ arena >r -rot dup r@ ! r@ cell+ swap move r> ;
+: >text ( sr c-addr u -- sr text ) decoded 2 pick seed-arena @ il-text ;
 : text ( sr -- sr text ) need >text ;
 
 create type-names
@@ -110,10 +111,9 @@ create lean-types s" Nat" counted, s" Int" counted, s" Bool" counted,
 : ty-arity ( k -- n ) dup t-prod = if drop 2 exit then t-list t-io 1+ within 1 and ;
 
 \ A type; a struct's or union's name and members are read and dropped.
-: compound? ( code -- flag ) ty-struct ty-union 1+ within ;
 defer deeper ( sr -- sr )
 : shallower ( sr -- sr ) -1 over seed-depth +! ;
-: ty ( sr -- sr code ) type-names named dup compound? if
+: ty ( sr -- sr code ) type-names named dup struct-type? if
   >r next-field 2drop deeper amount 0 ?do recurse drop loop shallower r> then ;
 : arg ( sr -- sr a )
   need 2dup s" _" compare 0= if 2drop -1 else field-number 0= ?bad
@@ -168,8 +168,12 @@ defer deeper ( sr -- sr )
   dup expr-kind @ expr-readers xt-table@ execute ;
 
 \ ---- statements: one reader per letter, ( sr node -- sr node )
+\ The line just read mixed into the record's hash, before its fields are decoded in
+\ place (murmur64a mixes its length too).
+: line-mix ( sr -- sr )
+  dup seed-hash {: h :} dup seed-line 2@ h @ murmur64a h ! ;
 : read-line ( sr -- sr ) dup seed-reader reader-line dup ok? 0= if seed-fail then drop
-  line! 1 over seed-lines +! ;
+  line! line-mix 1 over seed-lines +! ;
 defer body ( sr -- sr node )
 :noname ( sr -- sr )
   1 over seed-depth +! dup seed-depth @ seed-depth-limit >
@@ -284,8 +288,11 @@ create init-kinds s" init" counted, s" builtin" counted, 0 c, align
 : keep-fields ( sr -- sr ) dup seed-line over seed-fields 2 cells move ;
 : check-shape ( sr c -- sr ) shapes xt-table@ swap keep-fields swap execute line-done ;
 : end? ( c-addr u -- flag ) s" end" compare 0= ;
-: record ( sr -- tag ) dup seed-reader reader-more? 0= ?bad read-line need 2dup end? if
-  2drop end-line 0 exit then letter dup [char] F = if drop f-decl drop [char] F exit then
+: at! ( sr -- sr ) dup seed-reader reader-position drop 2 pick seed-at 2! ;
+: record ( sr -- tag )
+  dup seed-reader reader-more? 0= ?bad 0 over seed-hash ! read-line at! need
+  2dup end? if 2drop end-line 0 exit then letter
+  dup [char] F = if drop f-decl drop [char] F exit then
   dup [char] E = if drop e-decl drop [char] E exit then tuck check-shape drop ;
 
 lf-il set-current
@@ -305,6 +312,11 @@ lf-il set-current
 : seed-record ( seed -- tag outcome )
   dup seed-arena @ il-empty 0 over seed-depth ! ['] record catch
   ?dup if seed-caught nip 0 swap else outcome-ok then ;
+\ The hash of the lines of the record read last: the same for the same text.
+: seed-hash@ ( seed -- h ) seed-hash @ ;
+\ The file offset of the record read last, and the next one read from such an offset.
+: seed-offset ( seed -- ud ) seed-at 2@ ;
+: seed-seek ( ud seed -- outcome ) seed-reader reader-seek ;
 : seed-rest ( seed -- c-addr u ) seed-fields 2@ ;
 : seed-line# ( seed -- n ) seed-lines @ ;
 : seed-totals ( seed -- modules fdecls externs )

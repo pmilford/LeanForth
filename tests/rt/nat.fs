@@ -4,6 +4,7 @@
 \ heartbeats, the arena's growth. tests/rt/lean-values.txt holds pinned Lean's own values.
 include ../support/tester.fs
 include ../support/checks.fs
+require ../support/capture.fs
 require ../../src/rt/nat.fs
 lf-rt order+ lf-rt-private order+
 

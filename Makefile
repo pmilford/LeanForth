@@ -129,7 +129,7 @@ DIFFERENTIAL_TARGETS := \
 	test-doc-examples-lean \
 	reference reference-export reference-first-checker reference-binder-domains \
 	reference-definitional-equality test-definitional-equality-differential \
-	reference-inductive \
+	reference-inductive reference-relaxed \
 	test-name-differential \
 	test-level-differential \
 	test-level-assignment-differential test-level-compare-differential \
@@ -701,6 +701,7 @@ test-present:
 	$(RUN) $(GFORTH) tests/present/print-sweep.fs
 	$(RUN) $(GFORTH) tests/present/print-deep.fs
 	$(RUN) $(GFORTH) tests/present/notation.fs
+	$(RUN) $(GFORTH) tests/present/outline-block.fs
 	GFORTH=$(GFORTH) $(RUN) python3 tests/present/test_outline_block.py
 	GFORTH=$(GFORTH) $(RUN) python3 tests/present/check_golden.py
 
@@ -762,10 +763,13 @@ test-program-stack-differential:
 # and loader on the runtime of src/rt (part P1), the check of what the emitter compiles,
 # and bin/leanforth run on the fixture seed against pinned Lean's #eval
 # (tests/il/fixtures, made by scripts/il_fixtures.py). Gforth and Python 3 only.
+# -l 1M: collatzSteps of run-cli.fs needs more than Gforth 0.7.3's default locals stack.
 test-il:
 	$(RUN) $(SCRATCH) $(GFORTH) tests/il/il.fs
-	$(RUN) $(SCRATCH) $(GFORTH) tests/il/run-cli.fs
+	$(RUN) $(SCRATCH) $(GFORTH) -l 1M tests/il/run-cli.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/il/bridge-calls.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/il/ir-object.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/il/program.fs
 	$(RUN) $(GFORTH) tests/il/seed-open.fs
 	$(RUN) python3 tests/il/emit-words.py
 
@@ -781,8 +785,8 @@ test-il-init:
 	else GFORTH=$(GFORTH) $(RUN) python3 tests/il/run-fixtures.py --expected tests/il/fixtures/init-eval.expected --seed-dir $(SEED) --jobs 3; fi
 
 # Lean's own functions (tests/il/LeanCalls.lean, 364 calls in 13 groups) on the seeds of Init, Std
-# and Lean in SEED=DIR, the program's own seed on top (part P3a): each group one run of about 20 s
-# and 2.1 GiB, two at a time.
+# and Lean in SEED=DIR, the program's own seed on top (part P3a): each group one run of about 9 s
+# and 0.5 GB, two at a time.
 test-il-lean:
 	@if [ -z "$(SEED)" ]; then echo "test-il-lean: skipped: no SEED=DIR, the folder of init.seed, std.seed and lean.seed (docs/development/SEED.md)"; \
 	else GFORTH=$(GFORTH) $(RUN) python3 tests/il/lean-calls.py --seed-dir $(SEED) --jobs 2; fi
@@ -791,11 +795,11 @@ test-il-lean:
 # seed of tests/il/fixtures dumped again by pinned Lean into a scratch folder, compared byte for byte.
 test-il-seed-fresh:
 	$(RUN) python3 tests/il/seed-fresh.py $(LEAN) run init-fail init-error sync options tasks init-imports \
-	  frontend import
+	  frontend import check-file
 
 # Lean's front end (tests/il/fixtures/Frontend.lean: Lean.Elab.runFrontend on `prelude` and
 # `#check Type`, part P3c) on the seeds of Init, Std and Lean in SEED=DIR, its own seed on top,
-# against `lean --run` of the file: each case one run of about 20 s and 2.1 GiB, two at a time.
+# against `lean --run` of the file: each case one run of about 8 s and 0.5 GB, two at a time.
 test-il-frontend:
 	@if [ -z "$(SEED)" ]; then echo "test-il-frontend: skipped: no SEED=DIR, the folder of init.seed, std.seed and lean.seed (docs/development/SEED.md)"; \
 	else GFORTH=$(GFORTH) $(RUN) python3 tests/il/run-fixtures.py --expected tests/il/fixtures/frontend.expected --seed-dir $(SEED) --lean-path "$$($(LEAN) --print-prefix)/lib/lean" --jobs 2; fi
@@ -808,6 +812,29 @@ test-il-import:
 	@if [ -z "$(SEED)" ]; then echo "test-il-import: skipped: no SEED=DIR, the folder of init.seed, std.seed and lean.seed (docs/development/SEED.md)"; \
 	else GFORTH=$(GFORTH) $(RUN) python3 tests/il/run-fixtures.py --expected tests/il/fixtures/import.expected --seed-dir $(SEED) --lean-path "$$($(LEAN) --print-prefix)/lib/lean" --jobs 2; fi
 
+# Slice M1: Lean's front end (tests/il/fixtures/CheckFile.lean) on files that import Mathlib
+# (tests/il/mathlib/cases.lean: #check, #print, #reduce, errors, a missing import, a damaged module
+# file, two declarations refused) on the seeds of SEED=DIR, against `lean FILE`: byte for byte the
+# same output. MATHLIB=DIR is a built Mathlib checkout with its packages, only read. Each case is a
+# run of 30-70 s and 2.5-4.3 GB, four at a time (MATHLIB_JOBS); 13 cases here, all 34 in
+# reference-mathlib-imports (make daily), whose folders default to the main checkout's.
+MATHLIB_JOBS ?= 4
+MATHLIB_CASES = GFORTH=$(GFORTH) $(RUN) python3 tests/il/mathlib-cases.py $(LEAN) --jobs $(MATHLIB_JOBS)
+test-il-mathlib: RUN := timeout 3600
+test-il-mathlib:
+	@if [ -z "$(SEED)" ] || [ -z "$(MATHLIB)" ]; then echo "test-il-mathlib: skipped: no SEED=DIR, the folder of init.seed, std.seed and lean.seed, or no MATHLIB=DIR, a built Mathlib checkout (docs/development/SEED.md)"; \
+	else $(MATHLIB_CASES) --seed-dir $(SEED) --mathlib $(MATHLIB); fi
+MATHLIB_SEED_DIR = $(or $(SEED),$(DECIDE_CHECKOUT)/.claude/work/seed-format2)
+MATHLIB_DIR = $(or $(MATHLIB),$(DECIDE_CHECKOUT)/.tools/mathlib/mathlib4)
+reference-mathlib-imports: RUN := timeout 7200
+reference-mathlib-imports:
+	$(MATHLIB_CASES) --daily --seed-dir $(MATHLIB_SEED_DIR) --mathlib $(MATHLIB_DIR)
+test-mathlib-cases-unit:
+	$(RUN) python3 tests/scripts/test_mathlib_cases.py
+.PHONY: test-il-mathlib reference-mathlib-imports test-mathlib-cases-unit
+test: test-mathlib-cases-unit
+test-differential: test-il-mathlib
+
 # The runner's listed differences (tests/il/fixtures/frontend.differences), without Lean or Gforth.
 test-run-fixtures-unit:
 	$(RUN) python3 tests/scripts/test_run_fixtures.py
@@ -818,7 +845,7 @@ test: test-run-fixtures-unit
 test: test-il test-il-run-e2e
 test-differential: test-il-init test-il-lean test-il-frontend test-il-import test-il-seed-fresh
 
-# Translation route slice 4a (docs/development/BRIDGE.md, "Adding declarations"): 122
+# Translation route slice 4a (docs/development/BRIDGE.md, "Adding declarations"): 204
 # hand-built declarations through lean_elab_add_decl, pinned Lean's verdicts and exceptions
 # (tests/kernel-calls/lean.expected, made by scripts/kernel_calls.py --make) against bin/leanforth
 # run on the seeds of Init, Std and Lean (SEED=DIR), the known differences listed with their
@@ -976,7 +1003,9 @@ test-differential: reference-program-verify-clamp reference-program-verify-refut
 # lists, the I2 assertion and the snapshot's round trip on every pinned
 # export (tests/core/env-snapshot.fs, plan step SN3); the import pass of a
 # dependent export, in the I2 build, and a layer (tests/core/env-import.fs,
-# step SN4). Gforth and
+# step SN4); the kernel's session, its steps and visible sets
+# (tests/core/env-session.fs, session-sets.fs, session-refusals.fs,
+# session-random.fs and context-move.fs, plan 8.2.1g). Gforth and
 # Python 3 only.
 test-environment:
 	$(RUN) $(GFORTH) tests/lib/store-mark.fs
@@ -985,10 +1014,30 @@ test-environment:
 	$(RUN) $(GFORTH) tests/core/environment-tasks-serial.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/core/env-snapshot.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/core/env-import.fs
+	$(RUN) $(GFORTH) tests/core/env-session.fs
+	$(RUN) $(GFORTH) tests/core/session-sets.fs
+	$(RUN) $(GFORTH) tests/core/session-refusals.fs
+	$(RUN) $(GFORTH) tests/core/session-relaxed.fs
+	$(RUN) $(GFORTH) tests/core/session-random.fs
+	$(RUN) python3 tests/core/session_steps.py --check
+	$(RUN) $(GFORTH) tests/core/context-move.fs
 	$(RUN) $(GFORTH) tests/core/check-declaration.fs
 	$(RUN) $(GFORTH) tests/core/check-declaration-ndjson.fs
+	$(RUN) $(GFORTH) tests/core/check-mutual.fs
 	$(RUN) $(GFORTH) tests/core/failure-paths.fs
 	GFORTH=$(GFORTH) $(RUN) python3 tests/core/failure_path_faults.py
+
+# Lean's relaxed mode for unsafe and partial declarations (ADR 0023): LeanForth
+# against the committed verdicts of pinned Lean, and what the command line
+# says of such declarations; reference-relaxed runs pinned Lean again.
+test-relaxed:
+	GFORTH=$(GFORTH) $(RUN) python3 tests/core/relaxed.py
+	GFORTH=$(GFORTH) $(RUN) $(SCRATCH) python3 tests/core/relaxed.py --reports
+reference-relaxed:
+	python3 scripts/lean_pin.py check '$(LEAN)'
+	LEAN=$(LEAN) $(RUN) python3 tests/core/relaxed.py --lean
+.PHONY: test-relaxed reference-relaxed
+test: test-relaxed
 
 .PHONY: test-environment
 test: test-environment
@@ -1168,17 +1217,32 @@ test: test-rt test-rt-exit
 # The kernel bridge (src/bridge/, part P4 of docs/design/TRANSLATION_ROUTE.md; docs/development/
 # BRIDGE.md): unit tests of each file on the runtime, and bin/leanforth run of the bridge's Lean
 # test (tests/bridge/fixtures, made by scripts/bridge_fixtures.py) against pinned Lean's output.
+# -l 1M: a locals stack no case of report.fs is too deep for, on every engine; Gforth 0.7.3's
+# smaller default stops 55 of them (Gforth 1.0's 22).
 test-bridge:
 	$(RUN) $(GFORTH) tests/bridge/data.fs
 	$(RUN) $(GFORTH) tests/bridge/terms.fs
 	$(RUN) $(GFORTH) tests/bridge/maps.fs
 	$(RUN) $(GFORTH) tests/bridge/mvars.fs
-	$(RUN) $(GFORTH) tests/bridge/report.fs
+	$(RUN) $(GFORTH) -l 1M tests/bridge/report.fs
 	$(RUN) $(GFORTH) tests/bridge/imports.fs
 	$(RUN) $(GFORTH) tests/bridge/inner.fs
 	$(RUN) $(GFORTH) tests/bridge/deep.fs
 	$(RUN) $(GFORTH) -d 16M tests/bridge/deep.fs
+	$(RUN) $(GFORTH) tests/bridge/session.fs
 	$(RUN) $(GFORTH) tests/bridge/add-decl.fs
+	$(RUN) $(GFORTH) tests/bridge/lctx.fs
+	$(RUN) $(GFORTH) tests/bridge/inductive.fs
+	$(RUN) $(GFORTH) tests/bridge/cases-on.fs
+
+# The recursors of src/bridge/inductive.fs against pinned Lean's module files: every safe
+# inductive block of MODULE and its imports rebuilt and compared (docs/development/BRIDGE.md,
+# "Building recursors"). Init.Prelude takes seconds; MODULE=Init about 3 minutes.
+test-recursors-bulk:
+	LF_LEAN_LIB="$$($(LEAN_BINARY) --print-prefix)/lib/lean" LF_BULK_MODULE=$(or $(MODULE),Init.Prelude) \
+	  $(RUN) $(GFORTH) -r 64M -d 32M -l 32M tests/bridge/recursors-bulk.fs
+.PHONY: test-recursors-bulk
+test: test-recursors-bulk
 
 test-bridge-e2e:
 	GFORTH=$(GFORTH) $(RUN) python3 tests/bridge/run-bridge.py
@@ -1196,6 +1260,16 @@ test-cli-olean:
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/olean.fs
 test-olean:
 	GFORTH=$(GFORTH) LEAN=$(LEAN_BINARY) $(RUN) python3 tests/cli/test_olean.py
+# bin/leanforth elab (src/cli/elab.fs, docs/user/ELAB.md): its words over a double of Lean's
+# front end, and with SEED=DIR the corpus of tests/elab against pinned Lean.
+test-cli-elab:
+	$(RUN) $(GFORTH) tests/cli/elab.fs
+test-elab:
+	@if [ -z "$(SEED)" ]; then echo "test-elab: skipped: no SEED=DIR, the folder of init.seed, std.seed and lean.seed (docs/development/SEED.md)"; \
+	else $(RUN) python3 tests/elab/elab_corpus.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH); fi
+.PHONY: test-cli-elab test-elab
+test: test-cli-elab
+test-differential: test-elab
 .PHONY: test-module-export test-cli-olean test-olean
 test: test-module-export test-cli-olean test-olean
 test: test-bridge test-bridge-e2e
@@ -1336,9 +1410,11 @@ test-author:
 	@out=$$($(RUN) $(GFORTH) src/author/runner.fs -e bye 2>&1) || { printf '%s\n' "$$out" >&2; exit 1; }; \
 	if [ -n "$$out" ]; then printf 'src/author/runner.fs printed while loading:\n%s\n' "$$out" >&2; exit 1; fi
 	$(RUN) $(GFORTH) tests/author/author.fs
-# The example files and round trips, also through bin/leanforth check and print.
+# The example files and round trips, also through bin/leanforth check and print,
+# and their declarations one at a time in the kernel's session (kernel/env-session.fs).
 test-author-e2e:
 	GFORTH=$(GFORTH) $(RUN) python3 tests/author/check_author.py
+	GFORTH=$(GFORTH) $(RUN) python3 tests/author/test_stepwise.py
 
 # The example files' declarations against pinned Lean's, term for term
 # (Lean's own, by a metaprogram, and the pinned exporter's) and as #print
@@ -1755,6 +1831,7 @@ test-coverage:
 	GFORTH=$(GFORTH) $(RUN) python3 tests/support/test_coverage.py
 	GFORTH=$(GFORTH) $(RUN) python3 tests/scripts/test_coverage_debt.py
 	GFORTH=$(GFORTH) $(RUN) python3 tests/scripts/test_cover_changed.py
+	GFORTH=$(GFORTH) $(RUN) python3 tests/scripts/test_test_hosts.py
 
 # The ratchet for COVERAGE_FILES alone, over the targets COVERAGE_TARGETS only (name every
 # target of make test that loads the files, so that their counts are those of the whole make
@@ -1763,6 +1840,16 @@ coverage-focus:
 	$(if $(COVERAGE_FILES),,$(error coverage-focus needs COVERAGE_FILES and COVERAGE_TARGETS))
 	$(RUN) python3 scripts/coverage.py --gforth $(COVERAGE_GFORTH) --check \
 	$(addprefix --only ,$(COVERAGE_FILES)) -- make $(COVERAGE_TARGETS) JOBS=$(JOBS)
+
+# A change's unit tests on every Gforth, before the full tests (owner, 2026-12-21): make test-hosts
+# [BASE=main] [JOBS=4] runs the unit test files that cover-changed's finder says load a changed
+# Forth file, on gforth, gforth-fast and Gforth 0.7.3 (LF_GFORTH073), each file with the options
+# its recipe line here has, and stops after the first host with a failure. scripts/pre-tier.sh
+# runs it. Each file has its own time limit, so the target has none ($(RUN) is not used).
+test-hosts:
+	python3 scripts/test-hosts.py --base $(BASE) --jobs $(if $(filter file,$(origin JOBS)),4,$(JOBS)) \
+	--gforth $(LEANFORTH_GFORTH) --fast $(GFORTH_FAST) --lean $(LEAN_BINARY)
+.PHONY: test-hosts
 
 .PHONY: mutants mutants-quick mutants-check test-mutants coverage coverage-check test-coverage cover cover-debt \
 	coverage-focus cover-changed

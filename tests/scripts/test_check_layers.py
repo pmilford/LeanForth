@@ -157,20 +157,26 @@ class CheckLayers(unittest.TestCase):
         self.assertNotIn("src/bridge/e.fs", err)
 
     def test_the_add_path_loads_only_its_named_files_of_the_checker(self):
-        # export.fs may load the record layer, session.fs the checker's run; no other file.
+        # export.fs may load the record layer, session.fs the kernel's session; no other file,
+        # not even one that another of them may load, and add-decl.fs not the command line's codes.
         self.write("src/import/lean-records.fs", "require ../core/c.fs\n")
         self.write("src/cli/check-run.fs", "require ../kernel/k.fs\nrequire ../import/i.fs\n"
                    "require ../present/name-text.fs\n")
         self.write("src/bridge/export.fs", "require ../import/lean-records.fs\n")
-        self.write("src/bridge/session.fs", "require ../cli/check-run.fs\nrequire ./export.fs\n")
-        self.write("src/load/run.fs", "require ./checker.fs\nrequire ../bridge/session.fs\n"
-                   "require ./bridge.fs\nrequire ../il/n.fs\n")
+        self.write("src/kernel/env-session.fs", "require ./k.fs\n")
+        self.write("src/cli/tally.fs", "require ../kernel/k.fs\n")
+        self.write("src/bridge/session.fs", "require ../kernel/env-session.fs\nrequire ./export.fs\n")
+        self.write("src/bridge/add-decl.fs", "require ./session.fs\n")
+        self.write("src/load/run.fs", "require ./checker.fs\nrequire ../cli/check-run.fs\n"
+                   "require ../bridge/add-decl.fs\nrequire ./bridge.fs\nrequire ../il/n.fs\n")
         run = self.run_check()
         self.assertEqual(run.returncode, 0, run.stderr)
         self.write("src/bridge/export.fs", "require ../import/lean-records.fs\nrequire ../import/i.fs\n")
         self.write("src/bridge/session.fs", "require ../cli/x.fs\n")
+        self.write("src/bridge/add-decl.fs", "require ../cli/tally.fs\nrequire ./session.fs\n")
         err = self.fails("src/bridge/export.fs loads src/import/i.fs: src/bridge uses only",
                          "src/bridge/session.fs loads src/cli/x.fs: src/bridge uses only",
+                         "src/bridge/add-decl.fs loads src/cli/tally.fs: src/bridge uses only",
                          "src/load/run.fs loads src/cli/x.fs: the run entry loads of cli/ only RUN_CLI")
         self.assertNotIn("lean-records.fs", err)
 
