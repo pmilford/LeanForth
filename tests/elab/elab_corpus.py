@@ -106,11 +106,17 @@ def axiom_failures(lean, path, text, report):
             if a != lean_axioms.get(n) and a != lean_axioms.get(n, set()) - allowed]
 
 
+def toolchain(lean):
+    """Lean's own folder: `lean` may be the Makefile's caching script, which lies elsewhere."""
+    return pathlib.Path(subprocess.run([lean, "--print-prefix"], check=True, capture_output=True,
+                                       text=True).stdout.strip())
+
+
 def exported(lean, folder, path, names):
     """The constants pinned leanexport writes for the theorems named, by name."""
-    subprocess.run([lean, "-DwarningAsError=true", "-o", "Test.olean", path.name], check=True, capture_output=True,
-                   cwd=folder)
-    tool = pathlib.Path(lean).with_name("leanexport")
+    subprocess.run([lean, "-DwarningAsError=true", "-o", "Test.olean", path.name], check=True,
+                   capture_output=True, cwd=folder)
+    tool = toolchain(lean) / "bin" / "leanexport"
     environment = dict(os.environ, LEAN_PATH=f"{folder}:{os.environ['LEAN_PATH']}",
                        PATH=f"{tool.parent}:{os.environ['PATH']}")
     text = subprocess.run([tool, "Test", "--", *names], check=True, capture_output=True, text=True,
@@ -148,7 +154,7 @@ def main():
         parser.add_argument(option, required=True)
     parser.add_argument("--only", action="append")
     options = parser.parse_args()
-    lean_path = pathlib.Path(options.lean).resolve().parent.parent / "lib" / "lean"
+    lean_path = toolchain(options.lean) / "lib" / "lean"
     os.environ.update(LEANFORTH_SEEDS=options.seeds, LEAN_PATH=str(lean_path))
     failures, runs, verdicts = [], 0, collections.Counter()
     with tempfile.TemporaryDirectory() as folder:
