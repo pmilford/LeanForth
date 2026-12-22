@@ -102,6 +102,7 @@ begin-structure /il-expr
   field: expr-updt   \ reuse: updtHeader
   field: expr-ys     \ ctor reuse fap pap ap: the arguments
   field: expr-name   \ fap pap: the callee (text)
+  field: expr-callee \ fap pap: the callee's record (decls.fs), or 0: found by expr-name
   field: expr-ty     \ box: x's type
   field: expr-lit    \ num: the value, or its digits (a text) when big; str: the text
   field: expr-big    \ num: true when the value is kept as its decimal digits
@@ -138,6 +139,8 @@ begin-structure /il-alt  field: alt-cidx  field: alt-info  field: alt-body  end-
 : seed-fail ( outcome -- ) seed-throw-base swap - throw ;
 : seed-caught ( code -- outcome )
   dup seed-throw-base swap - dup outcome? if nip exit then drop throw ;
+\ The malformed-input outcome thrown when flag is true (the readers' check).
+: ?bad ( flag -- ) if outcome-invalid seed-fail then ;
 begin-structure /il-arena
   field: arena-base  field: arena-size  field: arena-used
 end-structure

@@ -65,7 +65,6 @@ lf-il-private set-current
 256 constant seed-depth-limit   \ the deepest of 4.35.0's seeds is 100
 il-count-limit constant seed-count-limit
 : bad ( -- ) outcome-invalid seed-fail ;
-: ?bad ( flag -- ) if bad then ;
 \ The current line's unread fields made c-addr u; its next field; one that must be there.
 : line! ( sr c-addr u -- sr ) 2 pick seed-line 2! ;
 : next-field ( sr -- sr c-addr u ) dup seed-line 2@ field-next 2>r line! 2r> ;

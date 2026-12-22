@@ -150,12 +150,9 @@ rt-needs obj-tag ctor-get inc dec string-text
   ?do i @ init-try go-on? 0= if leave then cell +loop drop ;
 
 \ ---- the records
-create why-names s" a call of a name with no usable declaration" counted,
-  s" a form without runtime words" counted, s" no room" counted,
-  s" a malformed body" counted, 0 c, align
 : failed-report ( ld -- ) dup ld-verbose @ 0= if drop exit then
   ." not compiled: " dup ld-seed seed-decl @ decl-name @ cell-count type ."  ("
-  why-names swap ld-em @ emit-why 1- counted-nth count type ." )" cr ;
+  ld-em @ emit-why why-text type ." )" cr ;
 \ A declaration that is no constant: an extern, or an F record of parameters.
 : no-constant? ( decl -- flag ) dup decl-kind @ il-extern = swap decl-xs @ items 0<> or ;
 \ The F or E record of a name an L record marked: refused unless a constant, by the record

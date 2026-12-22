@@ -87,6 +87,7 @@ table constant lean-inits   \ the C symbols of the image's module initialisers
 2 constant info-constant
 3 constant info-extern
 4 constant info-failed    \ its body did not compile; a call THROWs
+5 constant info-missing   \ no declaration (program.fs): a call runs info-thunk ( info -- ), which THROWs
 begin-structure /lean-info
   field: info-kind
   field: info-xt       \ what a call compiles: the code, a forward word, the runtime word
@@ -104,6 +105,8 @@ begin-structure /lean-info
                        \ -1 when a void one comes before another (never bound)
   field: info-name     \ its name (cell-counted text in the dictionary)
   field: info-declared \ its F or E record was read (a second is refused)
+  field: info-decl     \ of a run's program (program.fs): its Lean.IR.Decl object; 0 in the image
+  field: info-env      \ and the environment it was found in, counted, until it is compiled
 end-structure
 -4410 constant rt-missing-throw
 -4411 constant decl-failed-throw
@@ -120,12 +123,14 @@ lf-il set-current
   2dup rt-search if nip nip exit then
   2dup lf-rt-missing search-wordlist if nip nip exit then
   lean-code search-wordlist 0= if 0 then ;
-\ The record of a declaration's name; found or made.
+\ The record of a declaration's name; found or made. info-lay: a new empty record in no
+\ table, for a run's program.
 : info-find ( c-addr u -- info | 0 ) lean-decls search-wordlist if info-body else 0 then ;
+: info-lay ( c-addr u -- info ) align here /lean-info allot dup /lean-info erase
+  here over info-name ! -rot cell-counted, ;
 : info-make ( c-addr u -- info )
   2dup info-find ?dup if nip nip exit then
-  2dup lean-decls ['] create named-in here /lean-info allot dup /lean-info erase
-  here over info-name ! -rot cell-counted, ;
+  2dup lean-decls ['] create named-in info-lay ;
 \ A record's name.
 : info-name@ ( info -- c-addr u ) info-name @ cell-count ;
 \ The compiled program is the process's image, as Lean's native code is
