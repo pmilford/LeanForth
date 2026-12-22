@@ -93,7 +93,8 @@ def stops(status, error=None, stderr=None):
     sys.exit(status)
 
 def child(code):
-    """A process of the run's own, as Gforth is below the launcher."""
+    """A process of the run's own, as Gforth is below the launcher. Each ends by itself within 60 s:
+    a killed test, or a planted fault that takes the kill away, leaves nothing for good."""
     return subprocess.Popen([sys.executable, "-c", code])
 
 def leave(code):
@@ -205,7 +206,7 @@ elif kind == "slow":                       # only waits, with a child of its own
     leave("import time; time.sleep(60)")
     time.sleep(60)
 elif kind == "busy":                       # the processor time is the child's
-    child("while True: pass").wait()
+    child("import time\nend = time.monotonic() + 60\nwhile time.monotonic() < end: pass").wait()
 elif kind == "memory":                     # the memory is the child's
     child("import time; hold = bytearray(400 * 10 ** 6); time.sleep(60)").wait()
 elif kind == "leftover":                   # ends well and leaves a child

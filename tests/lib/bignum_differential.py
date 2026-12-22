@@ -420,7 +420,9 @@ def first_difference(command, expected, seconds):
     expected: that line's number (from 1), len(expected) + 1 when it printed
     fewer lines or failed, or 0 when every line was right. A changed library
     may loop once its numbers are wrong, so the run is stopped there (its
-    whole process group, which is only this child's) or after seconds."""
+    whole process group, which is only this child's) or after seconds; timeout(1) ends it
+    a little later should this process be killed."""
+    command = ["timeout", "--foreground", str(seconds + 10), *command]
     child = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                              stdin=subprocess.DEVNULL, text=True, start_new_session=True)
     timer = threading.Timer(seconds, os.killpg, (child.pid, signal.SIGKILL))

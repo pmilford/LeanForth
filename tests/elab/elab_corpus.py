@@ -19,7 +19,7 @@ that three runs side by side cover the corpus. A failure is any of:
 It ends with the count of the files by what LeanForth said: accepted as Lean, not supported yet (by
 cause), and different from Lean on purpose (sorry, an axiom, a false import).
 """
-import argparse, collections, ctypes, json, os, pathlib, re, signal, subprocess, sys, tempfile, time
+import argparse, collections, ctypes, json, os, pathlib, re, resource, signal, subprocess, sys, tempfile, time
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
@@ -92,6 +92,8 @@ class Server:
             [gforth, *"-m 1G -d 64M -r 128M -l 64M".split(), str(script)],
             stdin=subprocess.PIPE, stdout=self.out, stderr=self.out, cwd=cwd,
             env=dict(os.environ, libccnameddir=f"{compiled}/"))
+        # Each run inherits it and counts from 0: one that loops ends, also when this script is gone.
+        resource.prlimit(self.process.pid, resource.RLIMIT_CPU, (limit + 60, limit + 60))
         while "ready\n" not in self.since(0):
             if self.process.poll() is not None:
                 raise SystemExit("the server ended: " + self.since(0))

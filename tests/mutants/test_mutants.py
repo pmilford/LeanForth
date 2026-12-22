@@ -36,6 +36,18 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import mutants  # noqa: E402
 
 CHECK = "#!/bin/sh\ngrep -qx alpha src/word.txt\n"
+def alive(pid):
+    """Whether pid runs, half a second given to a process just killed (an ended one is no more)."""
+    for _ in range(25):
+        try:
+            if Path(f"/proc/{pid}/stat").read_bytes().rsplit(b")", 1)[1].split()[0] == b"Z":
+                return False
+        except OSError:
+            return False
+        time.sleep(0.02)
+    return True
+
+
 SLOW = "#!/bin/sh\ngrep -qx alpha src/word.txt || sleep 30\n"
 
 
@@ -315,6 +327,19 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual(mutants.run_test("sleep 2; echo end", self.root, os.environ, 1), (0, b"end\n"))
         self.assertEqual(mutants.run_test("sleep 60", self.root, os.environ, 1)[0], None)
         self.assertLess(time.monotonic() - start, 50)
+
+    def test_nothing_a_test_started_outlives_it(self):
+        # In a session of its own, its output elsewhere: a kill of the test's group misses it.
+        left = "setsid sleep 60 >/dev/null 2>&1 & echo $!; "
+        for ending, limit, want in (("sleep 0.5", 5, 0), ("sleep 60", 1, None)):
+            with self.subTest(ending=ending):
+                status, output = mutants.run_test(left + ending, self.root, os.environ, limit)
+                self.assertEqual(status, want)
+                self.assertFalse(alive(int(output)))
+        # One that holds the test's output does not hold up the end either.
+        start = time.monotonic()
+        self.assertIsNone(mutants.run_test("setsid sleep 60 & sleep 60", self.root, os.environ, 1)[0])
+        self.assertLess(time.monotonic() - start, 30)
 
     def test_change_that_does_not_load_fails(self):
         (self.root / "src/mod.py").write_text("x = 1\n")

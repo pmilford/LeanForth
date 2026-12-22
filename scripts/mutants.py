@@ -106,6 +106,7 @@ import sys
 import tempfile
 import time
 import tomllib
+import uuid
 import queue
 from pathlib import Path
 
@@ -413,12 +414,27 @@ def departures(state, pristine):
 
 
 CLOCK = 5
+RUN_MARK = "LF_MUTANT_RUN"      # in the environment of all that a test starts: this run's mark
+
+
+def end_left(mark, proc="/proc"):
+    """End every process that still has mark in its environment: what a test left behind, also
+    in a session of its own, where killpg does not reach it (without /proc, nothing)."""
+    for environ in Path(proc).glob("[0-9]*/environ"):
+        try:
+            if mark.encode() in environ.read_bytes():
+                os.kill(int(environ.parent.name), signal.SIGKILL)
+        except OSError:                    # ended meanwhile, or another user's
+            pass
 
 
 def run_test(command, cwd, env, timeout):
     """(exit status or None on timeout, output) of command run with bash. The limit is of
     processor time for each process, so that a busy machine neither fails a control nor counts a
-    surviving fault as caught; CLOCK times as much by the clock ends a test that only waits."""
+    surviving fault as caught; CLOCK times as much by the clock ends a test that only waits.
+    Nothing that the test started outlives it: a fault may take away the kill it tests."""
+    mark = f"{os.getpid()}-{uuid.uuid4().hex}"
+    env = dict(env, **{RUN_MARK: f"{env.get(RUN_MARK, '')} {mark}"})
     limited = f"ulimit -t {max(1, int(timeout))}; {command}"
     process = subprocess.Popen(["bash", "-c", limited], cwd=cwd, env=env,
                                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
@@ -428,6 +444,8 @@ def run_test(command, cwd, env, timeout):
         return process.returncode, output
     except subprocess.TimeoutExpired:
         for sig, grace in ((signal.SIGTERM, 5), (signal.SIGKILL, None)):
+            if sig == signal.SIGKILL:
+                end_left(mark)
             try:
                 os.killpg(process.pid, sig)
             except ProcessLookupError:
@@ -438,6 +456,8 @@ def run_test(command, cwd, env, timeout):
             except subprocess.TimeoutExpired:
                 continue
         return None, output or b""
+    finally:
+        end_left(mark)
 
 
 def tail(output, lines=6):
