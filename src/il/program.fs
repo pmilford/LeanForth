@@ -15,7 +15,9 @@
 \ that name. The stem of a package's declaration is lp_PACKAGE_NAME, never the image's,
 \ whatever its name. Any other declaration gets a record of its own (decls.fs's
 \ /lean-info) with a stub. (Lean then also looks for the C name that the declaration is
-\ exported under; Mathlib and its packages export none, and here such a one is compiled.)
+\ exported under, any symbol of its executable, and runs that; the image does not know
+\ which names those are, so a declaration with @[export] is refused when it would run.
+\ Mathlib and its packages have none.)
 \
 \ Records and stubs. The key of a record is the address of the Decl object, never its
 \ name: an environment only grows and a function's callees are declared before it, so
@@ -68,7 +70,7 @@ lf-il set-current
 lf-il-private module-open
 rt-needs inc dec scalar? ctor-get array-size string-text out-of-memory heartbeats@
 rt-needs heartbeats! ir-find-env-decl ir-find-env-decl-boxed get-symbol-stem
-rt-needs get-regular-init-fn-name-for raise unknown-text
+rt-needs get-regular-init-fn-name-for get-export-name-for raise unknown-text
 rt-needs init-read-text no-native-text no-ir-text owned2
 begin-structure /il-program
   /memo +field prog-codes     \ a Decl object -> its record
@@ -104,6 +106,9 @@ end-structure
   dup if [rt] dec true then ;
 : decl-name-of ( d -- n ) 0 [rt] ctor-get ;   \ borrowed
 
+: export-name? ( env n -- flag ) [rt] owned2 [rt] get-export-name-for opt-take
+  dup if [rt] dec true then ;
+
 \ ---- refusals
 : refuse ( info c-addr u -- )
   rot info-name@ s" leanforth: refused: the IR of " err-labelled
@@ -125,17 +130,22 @@ defer name-record ( env n -- info )
   em decl info emit-code ok? 0= if info em emit-why why-text refuse then
   1 program prog-bodies +! info env-done ;
 : compile-one ( info -- ) take-emitter ['] compile-with ['] give-emitter finally ;
-: compile-uncounted ( info beats -- ) drop compile-one ;
-: beats-back ( beats -- ) [rt] heartbeats! ;
+\ Refused: Lean may run another function, found by the C name (cpp 855-864).
+: ?exported ( info -- info ) dup info-env @ over info-decl @ decl-name-of export-name? if
+  s" its @[export] name, which Lean looks up in its executable, is not supported yet"
+  refuse then ;
 \ An extern has no code to compile. Called with arguments: call's error (cpp 966-973);
 \ read as a constant, or its closure run: decl_fun_body's (cpp 183-188).
 : no-native ( info -- )
   dup info-env @ swap info-decl @ decl-name-of [rt] no-native-text [rt] raise ;
-: no-ir ( info -- ) info-decl @ decl-name-of [rt] no-ir-text [rt] raise ;
+: no-ir ( info -- ) ?exported info-decl @ decl-name-of [rt] no-ir-text [rt] raise ;
 \ A record whose IR was refused stays refused.
 : usable ( info -- info ) dup info-kind @ info-failed = if decl-failed-throw throw then ;
-: compile-record ( info -- ) usable dup info-decl @ extern-decl? if no-native then
-  [rt] heartbeats@ ['] compile-uncounted ['] beats-back finally ;
+: compile-own ( info -- )
+  ?exported dup info-decl @ extern-decl? if no-native then compile-one ;
+: compile-uncounted ( info beats -- ) drop compile-own ;
+: beats-back ( beats -- ) [rt] heartbeats! ;
+: compile-record ( info -- ) usable [rt] heartbeats@ ['] compile-uncounted ['] beats-back finally ;
 
 \ ---- stubs
 \ A function's first call: its word made, then run on the arguments.
@@ -147,7 +157,7 @@ defer name-record ( env n -- info )
   cell +loop drop false ;
 \ An [init] constant that no run-init gave a value (cpp 919-923).
 : init-read ( info -- v ) dup init-named if nip exit then
-  info-decl @ decl-name-of [rt] init-read-text [rt] raise ;
+  ?exported info-decl @ decl-name-of [rt] init-read-text [rt] raise ;
 : init-constant? ( info -- flag ) dup info-env @ swap info-decl @ decl-name-of init-fn? ;
 \ A constant's first read (emit.fs's lazy@ keeps the value).
 : run-constant ( info -- v ) dup init-constant? if init-read exit then

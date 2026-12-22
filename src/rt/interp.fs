@@ -37,7 +37,8 @@
 \
 \ Hooks. The Lean exports decl-get-sorry-dep, ir-find-env-decl, ir-find-env-decl-boxed
 \ ( env n -- opt ), get-symbol-stem ( env n -- s ), get-regular-init-fn-name-for
-\ ( env n -- opt ) and mk-mangled-boxed-name ( s -- s' ) take their arguments owned
+\ ( env n -- opt ), get-export-name-for ( env n -- opt ) (program.fs asks it) and
+\ mk-mangled-boxed-name ( s -- s' ) take their arguments owned
 \ and are bound from the seed's X records (owned2 ( env n -- env n ) counts both first).
 \ The others borrow and are set by src/load/run.fs: image-init?
 \ ( c-addr u -- n ) (1: the image holds the initialiser of that C symbol, 0: not, -1: its
@@ -70,6 +71,7 @@ export-hook ir-find-env-decl ( env n -- opt )     \ Lean.IR.findInterpDecl's exp
 export-hook ir-find-env-decl-boxed ( env n -- opt )   \ findInterpDeclBoxed's: n._boxed
 export-hook get-symbol-stem ( env n -- s )        \ Lean.getSymbolStem's
 export-hook get-regular-init-fn-name-for ( env n -- opt )   \ getRegularInitFnNameFor?'s
+export-hook get-export-name-for ( env n -- opt )   \ getExportNameFor?'s
 export-hook mk-mangled-boxed-name ( s -- s' )     \ Lean.mkMangledBoxedName's
 defer image-init? ( c-addr u -- n )
 defer image-name ( n escape -- s )

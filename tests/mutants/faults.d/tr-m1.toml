@@ -187,3 +187,12 @@ new = '''else 2drop r> then info-xt @ ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/program.fs"
 reason = "M1: the closure of an extern without a boxed form gives the error of a call"
 quick = true
+
+[[fault]]
+id = "tr-m1-export-ignored"
+file = "src/il/program.fs"
+old = '''  ?exported dup info-decl @ extern-decl? if no-native then compile-one ;'''
+new = '''  dup info-decl @ extern-decl? if no-native then compile-one ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/program.fs"
+reason = "M1: a declaration with an @[export] name runs its own code where Lean runs the C function of that name"
+quick = true

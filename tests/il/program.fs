@@ -1,6 +1,6 @@
 \ Unit tests of src/il/program.fs: the declarations of an environment that the image lacks,
 \ compiled when first called. The environment here is an array of Decl objects (ir-build.fs)
-\ and the seven exports of Lean that program.fs and interp.fs ask are stand-ins on it; a name
+\ and the eight exports of Lean that program.fs and interp.fs ask are stand-ins on it; a name
 \ is one component, its text that component (a stand-in Lean.Name.toString in a small seed).
 \ Tested: which code runs (the image's by getSymbolStem, never by the bare name), stubs, keys
 \ (two environments with different code under one name; one Decl in two), the memo of names,
@@ -49,6 +49,9 @@ variable lookups   \ calls of ir-find-env-decl
 \ Declarations named i... have a regular init function.
 :noname ( env n -- opt ) dup name-text drop c@ [char] i = if s" act" nm option-some else 0 box then
   used ; is get-regular-init-fn-name-for
+\ A name that ends in ! is exported under a C name.
+:noname ( env n -- opt ) dup name-text + 1- c@ [char] ! = if s" lean_nat_gcd" nm option-some
+  else 0 box then used ; is get-export-name-for
 :noname ( env n -- opt ) 0 box used ; is decl-get-sorry-dep
 :noname ( s -- e ) option-some ; is mk-io-user-error
 
@@ -171,6 +174,20 @@ T{ e13 s" St" refused e13 s" St" refused -> ir-refused-throw decl-failed-throw }
 : value-code ( env c-addr u -- code ) nm ['] code-value-of catch dup if nip nip then ;
 T{ e13 s" StK" value-code e13 s" StK" value-code -> ir-refused-throw decl-failed-throw }T
 T{ bodies before = -> true }T
+
+\ A declaration with an @[export] name: Lean runs the function of that C name when its
+\ executable has one, so it is refused when it would run, never compiled in silence: called,
+\ called by another, read as a constant, an [init] one, an extern.
+s" G!" 72 ret-num fun  s" UseG" s" G!" call1 fun  s" K!" 7 1 box e-num const
+s" i!" 7 1 box e-num const  s" F!" nm p1 7 d-extern  s" Q!" nm p0 7 d-extern
+6 env1 constant e13b
+T{ e13b s" G!" refused e13b s" UseG" refused e13b s" F!" refused
+   -> ir-refused-throw ir-refused-throw ir-refused-throw }T
+T{ e13b s" K!" value-code e13b s" i!" value-code e13b s" Q!" value-code
+   -> ir-refused-throw ir-refused-throw ir-refused-throw }T
+T{ bodies before - -> 1 }T   \ UseG's
+: said? ( c-addr u -- flag ) err-fid flush-file drop err-name slurp-file 2swap search nip nip ;
+T{ s" refused: the IR of G!" said? s" its @[export] name" said? -> true true }T
 
 \ No room: an arena too small for a body is named so; a table that the heap refuses is an
 \ out-of-memory of the runtime.
