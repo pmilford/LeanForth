@@ -84,7 +84,8 @@ A file that starts with `module` sees its imports without their proofs and witho
 themselves: to Lean's code there, an imported theorem looks like an axiom. `elab` therefore checks such a file twice.
 While Lean's code runs, the kernel answers over what the file sees. When Lean is done, every declaration of the
 finished file, and every `example`, is checked again in a new session over the real constants, read from the private
-part of the module files (`.olean.private`). **Only the second check is reported**: its verdicts, axioms and counts.
+part of the module files (`.olean.private`). **`accepted` comes from the second check alone**, and so do the axioms and
+the counts. A declaration that the first check refused is listed as refused.
 The last line then says how many of the imported constants checked are hidden from the file.
 
 - Run the file from its package's folder and name it by its path below it (`Mathlib/Order/Nat.lean`): the names
