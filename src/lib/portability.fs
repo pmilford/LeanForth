@@ -1,7 +1,7 @@
 \ Portability adapter: Forth-2012 definitions of the few words the project
 \ uses that are not in the Forth-2012 core word set (-ROT, BOUNDS, .S,
-\ NDROP, 3DUP, SIGNUM ...), its locals notation, the standard structure words and
-\ standard streams, and env-cells, an environment query of a stack size. Each host word
+\ NDROP, 3DUP, SIGNUM ...), its locals notation, quotations, the standard
+\ structure words and standard streams, and env-cells, an environment query of a stack size. Each host word
 \ is compiled only when the host lacks it; under Gforth 1.0 this file defines
 \ only max-n, ndrop, 3dup, 3drop, signum and env-cells (TOUPPER, a Gforth word, is
 \ defined on a host that lacks it). No state, no dependencies but the streams' (below).
@@ -27,14 +27,31 @@
   2dup s" :}" compare if s" --" compare 0= else 2drop true then ;
 : {: ( -- i*x ) postpone { ; immediate
   get-current also locals-types definitions
-  [defined] | 0= [if]
+  \ LOCALS-TYPES alone is asked: a program may have a word | of its own.
+  s" |" get-current search-wordlist 0= [if]
 : :} ( i*x -- ) } ;
 : | ( i*x "names" -- )
   begin parse-name 2dup names-end? 0= while evaluate ['] zero-literal repeat
   s" --" compare 0= if [char] } parse 2drop then } ;
-  [then]
+  [else] drop [then]
   previous set-current
 [then]
+
+\ Quotations, [: ... ;] inside a definition only, on Gforth 0.7.3, which has none: a branch
+\ over an unnamed definition whose execution token follows as a literal. :NONAME forgets
+\ the definition around it, so [: leaves its last word and the word list of its locals for
+\ ;] and has the body write names of locals and open LEAVEs after the outer ones; THEN
+\ brings back the outer locals in use. FINISH-CODE: no primitive may be joined with one
+\ across the body's start. The body does not see the locals around it.
+[undefined] [: [defined] lastcfa and [if]
+: [: ( compilation: -- outer orig xt colon-sys )
+  locals-wordlist last @ lastcfa @ postpone ahead finish-code
+  leave-sp @ locals-dp @ 2>r :noname 2r> locals-dp ! leave-sp ! ; immediate restrict
+: ;] ( compilation: outer orig xt colon-sys -- ; run-time: -- xt )
+  postpone ; ] >r postpone then lastcfa ! last ! to locals-wordlist
+  r> postpone literal ; immediate restrict
+[then]
+
 \ Comparisons and stack words that Gforth provides as extensions.
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 [undefined] >= [if] : >= ( n1 n2 -- flag ) < 0= ; [then]

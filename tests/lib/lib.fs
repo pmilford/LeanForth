@@ -2,6 +2,7 @@
 \ range checks, bounded stores, tagged nodes, outcomes, walk and frame
 \ records, and packed 32-bit fields. T{ }T checks results and data-stack
 \ depth; rs-checked also checks the return stack around a call.
+: | ( -- 5 ) 5 ;   \ a program's own |, there before the library: its locals work all the same
 include ../support/tester.fs
 include ../support/checks.fs
 include ../support/heap-watch.fs
@@ -40,6 +41,35 @@ T{ 8 loc-dash -> 8 7 }T
 T{ 9 loc-only-bar loc-none -> 9 7 }T
 T{ 5 loc-loop -2 loc-loop -> 10 -1 }T
 T{ 1 2 ' loc-bar rs-checked -> 12 }T
+T{ | -> 5 }T
+\ Quotations [: ... ;] (portability.fs's own on Gforth 0.7.3): the locals around one used after it,
+\ locals of its own with the same and other names, inside IF, DO and between two LEAVEs, two in a
+\ word, one in another, one returned and run later, EXIT in one, and RECURSE and LATEST after one.
+: qt-outer ( a b -- n ) {: a b | c :} a to c [: ( x -- x' ) 1+ ;] b swap execute 10 * a + c + ;
+: qt-locals ( a b -- n ) {: a b :} 3 4 [: {: b z | y :} z to y b 10 * y + ;] execute a b - * ;
+: qt-if ( flag -- n ) {: f :} f if [: 1 ;] else [: 2 ;] then execute f if 10 + then ;
+: qt-do ( n -- sum ) {: n | s :} n 0 ?do i [: dup * ;] execute s + to s loop s ;
+: qt-leave ( n -- i sum ) {: n | s :}
+  n 0 ?do i 5 = if leave then
+    i [: 0 swap 0 ?do i 3 = if leave then 1+ i 7 = if leave then loop ;] execute s + to s
+    s 7 > if leave then  loop  n s ;
+: qt-begin ( n -- n' ) {: n | s :} begin n while n [: 2* ;] execute s + to s n 1- to n repeat s ;
+: qt-two ( n -- n1 n2 ) [: 1+ ;] over swap execute swap [: 1- ;] execute ;
+: qt-in ( n -- n' ) {: n :} [: {: a :} a [: {: b :} b 1+ ;] execute a * ;] n swap execute n + ;
+: qt-later ( -- xt ) 9 {: k :} [: ( n -- -1|n ) dup 0< if drop -1 exit then 2* ;] k drop ;
+: qt-recurse ( n -- n! ) dup 2 < if drop 1 exit then [: 1- ;] over swap execute recurse * ;
+: qt-text ( -- c-addr u ) [: s" of its own" ;] execute ;
+: qt-last ( -- nt ) [: 1 ;] drop [ latest ] literal ;
+T{ 7 2 qt-outer 9 4 qt-locals -> 44 170 }T
+T{ true qt-if false qt-if -> 11 2 }T
+T{ 4 qt-do 0 qt-do -> 14 0 }T
+T{ 9 qt-leave 2 qt-leave -> 9 9 2 1 }T
+T{ 3 qt-begin 0 qt-begin -> 12 0 }T
+T{ 5 qt-two 3 qt-in -> 6 4 15 }T
+T{ 21 qt-later execute -3 qt-later execute qt-later qt-later = -> 42 -1 true }T
+T{ 5 qt-recurse qt-last name>interpret -> 120 ' qt-last }T
+T{ qt-text s" of its own" compare -> 0 }T
+T{ 9 4 ' qt-locals rs-checked 9 ' qt-leave rs-checked -> 170 9 9 }T
 \ env-cells: the host's own answer to a stack-size query, 0 for a query
 \ it does not answer (review b9 M2).
 T{ s" RETURN-STACK-CELLS" env-cells s" RETURN-STACK-CELLS" environment? drop = -> true }T

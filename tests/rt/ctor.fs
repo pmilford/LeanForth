@@ -86,7 +86,8 @@ variable total
 T{ 0 total ! l3 dup ' sum+ list-each dup rc@ swap dec total @ -> 1 17 }T
 T{ 7 total ! 0 box ' sum+ list-each total @ -> 7 }T
 \ What lies below the list is xt's own (an accumulator).
-T{ 1 l3' [: unbox swap 10 * + ;] list-each l3' dec -> 1359 }T
+: digit+ ( n x -- n' ) unbox swap 10 * + ;
+T{ 1 l3' ' digit+ list-each l3' dec -> 1359 }T
 \ ctor-n: n fields in order and scalar bytes, set with u8-field!; no field at all.
 T{ 3 box 4 box 5 box 6 box 7 4 2 ctor-n 9 swap 4 cells u8-field! 8 swap 4 cells 1+ u8-field!
    dup obj-tag over ctor-num-objs 2 pick 0 ctor-get 3 pick 3 ctor-get 4 pick 4 cells ctor-get-uint8
