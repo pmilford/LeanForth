@@ -53,7 +53,7 @@ start a line of its own. A tool should read `--json`, which has no such line.
   reads them, so its rules hold: a wrong value (`-DautoImplicit=3`) or a missing `=` ends with status 4 and Lean's message, before
   the file is read; a name that
   neither Lean nor an import of the file knows is an error of Lean's in the file (status 1), unless it is
-  written `-Dweak.NAME=VALUE`, which then does nothing. `maxMemory` and `timeout`, limits of the program `lean`, have no effect.
+  written `-Dweak.NAME=VALUE`, which then does nothing. `max_memory` and `timeout`, limits of the program `lean`, have no effect.
 - `--strict-axioms`: as for `check`, status 6 instead of Lean's 0 when something accepted is NOT PROVED.
 - `--times`: at the end, where the [time](#where-the-time-goes) went.
 - `--compare FILE.olean`: whether the file's constants [are those Lean made of it](#the-same-constants-as-leans).
@@ -280,6 +280,8 @@ declaration is accepted and every constant is Lean's.
 
 One run numbers at most 2^28 (268 million) expressions of imported and own constants; all of Mathlib has 106 million.
 A declaration, imported or the file's own, that would pass it is `not checked`, and the reason gives both numbers.
+Lean's kernel has no such count: only the memory of the whole process limits it, and only when `lean -M` (`max_memory`) sets a limit,
+which it does not by default.
 
 Most of the time is loading: a file with no theorem at all takes 22 to 27 s. Only the imported constants a
 declaration rests on are checked (396 to 7,148 of about 145,000 to 250,000 here).
