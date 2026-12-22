@@ -24,8 +24,9 @@
 \ runInit, all borrowed): the IO action init run on the world; an ok result's value marked
 \ persistent and kept as decl's (code-init!), an IO error given back as it is, a C++
 \ exception as an IO userError of its text. No sorry check here, as in Lean.
-\ Lean's option interpreter.prefer_native defaults to true (cpp 54-55); false is not
-\ looked at yet: the image's code runs then too.
+\ Lean's option interpreter.prefer_native (default true, cpp 54-55 and 1050) at false makes
+\ Lean interpret what its executable holds too; LeanForth has only the image's code, so
+\ eval-const and run-init refuse it (rt-not-native, the option named on standard error).
 \
 \ Exceptions. Lean's interpreter reports an error by a C++ exception, which eval-const and
 \ run-init turn into their results. raise ( s -- ) keeps the String s and THROWs
@@ -39,7 +40,8 @@
 \ ( env n -- opt ), get-symbol-stem ( env n -- s ), get-regular-init-fn-name-for
 \ ( env n -- opt ), get-export-name-for ( env n -- opt ) (program.fs asks it) and
 \ mk-mangled-boxed-name ( s -- s' ) take their arguments owned
-\ and are bound from the seed's X records (owned2 ( env n -- env n ) counts both first).
+\ and are bound from the seed's X records (owned2 ( env n -- env n ) counts both first);
+\ options-get-bool ( opts n default -- flag ), Option.getBool's, owns opts and n too.
 \ The others borrow and are set by src/load/run.fs: image-init?
 \ ( c-addr u -- n ) (1: the image holds the initialiser of that C symbol, 0: not, -1: its
 \ seed cut it, a P record), image-name ( n escape -- s ) (Name.toString of the image),
@@ -78,6 +80,8 @@ defer image-name ( n escape -- s )
 defer code-value ( env n -- v )
 defer code-boxed ( env n -- xt )
 defer code-init! ( v env n -- )
+-4316 constant rt-not-native \ the option interpreter.prefer_native=false
+export-hook options-get-bool ( opts n default -- flag )   \ Lean.Option.getBool's
 lf-rt-private set-current
 : no-code ( env n -- ) 2drop rt-no-interpreter throw ;
 :noname ( c-addr u -- n ) 2drop 0 ; is image-init?
@@ -170,10 +174,17 @@ create type-unboxes   \ and unbox_t
   env n need-decl v over unboxed-as env n code-init! dec ;
 : init-run ( env n init -- r ) {: env n init :} 1 env init call-boxed apply-1
   dup io-result-is-ok if io-result-take-value env n init! io-ok-unit then ;
+\ The option's value; the look costs no heartbeats (Lean keeps it with its interpreter).
+: prefer-native-name ( -- n ) 0 box s" interpreter" mk-string name-mk-str
+  s" prefer_native" mk-string name-mk-str ;
+: prefer-native? ( opts -- flag )
+  heartbeats@ swap dup inc prefer-native-name 1 options-get-bool swap heartbeats! ;
+: ?native ( opts -- ) prefer-native? if exit then s" interpreter.prefer_native=false"
+  s" leanforth: refused: not supported yet: the option " err-labelled rt-not-native throw ;
 lf-rt set-current
-: eval-const ( env opts c -- r ) nip ['] run-boxed catch ?dup
+: eval-const ( env opts c -- r ) over ?native nip ['] run-boxed catch ?dup
   if nip nip caught-text except-error else except-ok then ;
-: run-init ( env opts n init -- r ) rot drop ['] init-run catch ?dup
+: run-init ( env opts n init -- r ) 2 pick ?native rot drop ['] init-run catch ?dup
   if >r 2drop drop r> caught-text mk-io-user-error io-result-mk-error then ;
 lf-rt-private set-current
 rt-close

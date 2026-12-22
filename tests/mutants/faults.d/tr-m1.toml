@@ -196,3 +196,21 @@ new = '''  dup info-decl @ extern-decl? if no-native then compile-one ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/program.fs"
 reason = "M1: a declaration with an @[export] name runs its own code where Lean runs the C function of that name"
 quick = true
+
+[[fault]]
+id = "tr-m1-prefer-native"
+file = "src/rt/interp.fs"
+old = ''': ?native ( opts -- ) prefer-native? if exit then'''
+new = ''': ?native ( opts -- ) prefer-native? drop exit'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/interp.fs"
+reason = "M1: interpreter.prefer_native=false is ignored in silence"
+quick = true
+
+[[fault]]
+id = "tr-m1-prefer-native-init"
+file = "src/rt/interp.fs"
+old = ''': run-init ( env opts n init -- r ) 2 pick ?native rot drop'''
+new = ''': run-init ( env opts n init -- r ) rot drop'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/interp.fs"
+reason = "M1: an [init] declaration is run although the options ask for the interpreter alone"
+quick = true

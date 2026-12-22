@@ -38,6 +38,12 @@ T{ cut-code -> rt-init-cut }T
 :noname ( n escape -- s ) drop 1 ctor-get dup inc ; is image-name
 variable sorry-answer  variable decl-answer  variable constant-answer  variable function-answer
 : answer ( a-addr -- x ) @ dup inc ;
+\ Option.getBool on a stand-in: the options hold prefer (or nothing, -1) under Lean's name.
+variable prefer  -1 prefer !
+: prefer-name? ( n -- flag ) dup 1 ctor-get string-text s" prefer_native" compare 0=
+  swap 0 ctor-get 1 ctor-get string-text s" interpreter" compare 0= and ;
+:noname ( opts n default -- flag ) over prefer-name? 0= throw  heartbeats@ 7 + heartbeats!
+  prefer @ 0< 0= if drop prefer @ then swap dec swap dec ; is options-get-bool
 :noname ( env n -- opt ) dec dec sorry-answer answer ; is decl-get-sorry-dep
 :noname ( env n -- opt ) dec dec decl-answer answer ; is ir-find-env-decl
 :noname ( env n -- v ) 2drop constant-answer @ ; is code-value
@@ -98,6 +104,16 @@ T{ ' give-9 2 action! init io-text s" not implemented yet" compare -> 0 }T
 T{ 0 box decl-answer ! init io-text s" (interpreter) unknown declaration 'act'" compare -> 0 }T
 \ No sorry check: Lean's run_init has none.
 T{ s" bad" lean-name some sorry-answer ! ' give-leaf 7 box action! init io-result-is-ok -> true }T
+
+\ ---- interpreter.prefer_native: set to true as unset; false refused by both, before any code
+\ runs; the options stay the caller's and the look costs no heartbeats.
+: options-kept ( -- n beats ) leaf 0 heartbeats! dup ?native rc@ heartbeats@ ;
+T{ options-kept -> 1 0 }T
+T{ 1 prefer ! ' give-9 7 box action! init io-result-is-ok -> true }T
+0 prefer !  0 init-value !
+.( two "the option interpreter.prefer_native=false" lines on stderr are expected) cr
+T{ ' eval catch ' init catch init-value @ -> rt-not-native rt-not-native 0 }T
+-1 prefer !
 
 \ ---- the texts of cpp 873-875, 920-923 and 966-973, and an exception's text kept
 T{ s" X" lean-name dup init-read-text swap dec
