@@ -101,7 +101,7 @@ end-structure
   rest-field field-number 0= if outcome-invalid seed-fail then ;
 
 \ ---- initialising a module (IO results as lean.h's: ctor 0 ok, 1 error, field 0)
-rt-needs obj-tag ctor-get inc dec string-text
+rt-needs obj-tag ctor-get take-field inc dec string-text
 \ Lean's line for an error nothing caught, on standard error; the String s given back.
 : show-uncaught ( s -- )
   dup [rt] string-text s" uncaught exception: " err-labelled [rt] dec ;
@@ -116,7 +116,7 @@ rt-needs obj-tag ctor-get inc dec string-text
 : show-error ( r -- ) to-string-xt show-error-by ;
 \ The value of an ok result (taken: counted once more, the result let go).
 : io-value ( r -- v ) dup [rt] obj-tag if show-error decl-failed-throw throw then
-  dup 0 [rt] ctor-get dup [rt] inc swap [rt] dec ;
+  0 [rt] take-field ;
 \ The function of a record, or a THROW when it did not compile.
 : callable ( info -- xt )
   dup info-kind @ info-function <> if decl-failed-throw throw then info-xt @ ;

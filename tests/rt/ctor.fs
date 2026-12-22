@@ -55,6 +55,11 @@ T{ 1 box 2 box 3 ctor-2 fields 4 box 5 ctor-1 dup 0 ctor-get swap ptr-tag
    -> 1 box 2 box 3 4 box 5 }T
 T{ 1 box 0 box list-cons fields 6 box option-some dup 0 ctor-get swap ptr-tag
    -> 1 box 0 box 1 6 box 1 }T
+\ take-field: field i with a count of its own, the object gone, or kept when shared; a scalar.
+T{ 1 box 2 box 5 ctor-2 dup 7 box swap 0 ctor-2 1 take-field tuck = swap rc@ -> true 1 }T
+T{ 1 box 2 box 5 ctor-2 9 box 0 ctor-2 dup inc dup 0 take-field rc@ swap rc@ -> 2 1 }T
+T{ 8 box 9 box 0 ctor-2 dup inc dup 1 take-field swap 0 take-field -> 9 box 8 box }T
+T{ 8 box 9 box 0 ctor-2 1 ' take-field rs-checked -> 9 box }T
 \ option-take: the value with a count of its own, the Option gone; an Option shared is kept,
 \ its value counted once more; a scalar value; 0 for none.
 T{ 1 0 5 ctor-2 dup option-some option-take tuck = swap rc@ -> true 1 }T

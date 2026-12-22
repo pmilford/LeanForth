@@ -60,3 +60,12 @@ new = '''?dup if sorry-text raise then ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/interp.fs"
 reason = "M1 re-check R2: the Name of a declaration that uses sorry is never given back"
 quick = true
+
+[[fault]]
+id = "tr-m1r-take-field-leaks"
+file = "src/rt/ctor.fs"
+old = ''': take-field ( o i -- x ) over swap ctor-get dup inc swap dec ;'''
+new = ''': take-field ( o i -- x ) over swap ctor-get dup inc nip ;'''
+test = "$GFORTH tests/rt/ctor.fs"
+reason = "M1 re-check R3: the object whose field is taken is never given back"
+quick = true

@@ -218,8 +218,8 @@ quick = true
 [[fault]]
 id = "tr-m1-option-uncounted"
 file = "src/rt/ctor.fs"
-old = '''  dup scalar? if drop 0 exit then dup 0 ctor-get dup inc swap dec ;'''
-new = '''  dup scalar? if drop 0 exit then dup 0 ctor-get swap dec ;'''
+old = ''': take-field ( o i -- x ) over swap ctor-get dup inc swap dec ;'''
+new = ''': take-field ( o i -- x ) over swap ctor-get swap dec ;'''
 test = "$GFORTH tests/rt/ctor.fs"
 reason = "M1: an Option's value taken without a count of its own: freed with the Option"
 quick = true

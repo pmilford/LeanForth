@@ -94,7 +94,7 @@ lf-rt set-current
 : io-result-get-value ( r -- a ) 0 ctor-get ;
 \ An error's field is an ok result's value field (lean.h: both lean_ctor_get(r, 0)).
 : io-result-get-error ( r -- e ) io-result-get-value ;
-: io-result-take-value ( r -- a ) dup 0 ctor-get dup inc swap dec ;
+: io-result-take-value ( r -- a ) 0 take-field ;
 : io-ok-unit ( -- r ) 0 box io-result-mk-ok ;
 
 \ ---- IO.Error (Init/System/IOError.lean; io.cpp decode_uv_error_impl).

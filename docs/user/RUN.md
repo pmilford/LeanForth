@@ -102,6 +102,8 @@ loading) when a constant's or an `initialize` declaration's initialisation faile
 printing its name (`--verbose` also prints the reason). The initialisation stops at that
 first failure, as Lean's does (the initialiser EmitC writes returns the first error), so
 no later initialiser runs; a constant that failed holds no value, so nothing may read it.
+An exception of Lean's interpreter that nothing catches (status 5) prints Lean's text on
+standard error: `uncaught exception: (interpreter) IR of declaration 'NAME' not available; ...`.
 
 ## Checked against pinned Lean
 

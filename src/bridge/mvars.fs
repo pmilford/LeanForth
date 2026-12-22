@@ -137,7 +137,7 @@ defer visit1 ( e m -- r )
   dup has-mvar? 0= if nip nip true exit then  ['] mv-norm1 normalised true ;
 \ A delayed-assigned mvar's pending mvar assigned (and normalised): pass 2 needed.
 : note-delayed ( mid m -- ) {: m :}
-  m dassign@ option-val 0= if exit then  dup d-pending dup inc swap dec {: p :}
+  m dassign@ option-val 0= if exit then  1 take-field {: p :}   \ its d-pending
   p m assignment1 p dec if dec true m mv-delayed ! then ;
 : app1 ( e m -- r ) {: e m :}
   e head-mvar ?dup 0= if e m nonmvar exit then

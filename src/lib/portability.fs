@@ -46,7 +46,8 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
 [undefined] toupper [if]
 : toupper ( c -- c' ) dup [char] a [char] z 1+ within bl and - ; [then]
 \ Three cells copied, or dropped: common extensions that neither Gforth has.
-[undefined] 3dup [if] : 3dup ( x1 x2 x3 -- x1 x2 x3 x1 x2 x3 ) dup 2over rot ; [then]
+[undefined] 3dup [if]
+  : 3dup ( x1 x2 x3 -- x1 x2 x3 x1 x2 x3 ) {: x1 x2 x3 :} x1 x2 x3 x1 x2 x3 ; [then]
 [undefined] 3drop [if] : 3drop ( x1 x2 x3 -- ) 2drop drop ; [then]
 \ The n cells below n dropped, n >= 0 (a negative n is a fault of the
 \ caller's): a common extension, not Forth-2012; Gforth has none.
