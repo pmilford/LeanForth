@@ -71,7 +71,7 @@ start a line of its own. A tool should read `--json`, which has no such line.
 | a recursive `def`, structural or well-founded, alone or in a `mutual` block | checked: accepted, like any `def`. Lean also adds a helper for its compiler (`f._unsafe_rec`), which only passes the relaxed check below and is counted, not listed |
 | `partial def f` | `f: accepted`: for Lean's logic `f` is an unknown function of its type (`opaque`), so no theorem can use what it computes; its code is a helper as above |
 | `unsafe def`, `unsafe axiom` | `relaxed (unsafe); proves nothing`: checked by Lean's looser rules for such declarations, under which even `unsafe def bad : False := bad` passes. Never `accepted`; the status stays 0, as in Lean. A theorem or `def` that uses one is `rejected`, status 1, as by Lean |
-| `#eval` | runs, and prints what Lean prints. Lean makes an `unsafe` helper for it and drops it again, so the report does not name it; what `#eval` prints proves nothing |
+| `#eval` | runs, and prints what Lean prints. Lean makes an `unsafe` helper for it and drops it again, so the report does not name it; what `#eval` prints proves nothing. One that runs in `CoreM` costs minutes: with `import Lean.AddDecl`, `#eval show Lean.CoreM Unit from pure ()` took 180 CPU seconds and the file without it 12, since the 5,872 imported constants the helper reaches are checked |
 | an `unsafe` declaration that uses an imported `unsafe` or `partial` constant (`unsafeCast`), `unsafe inductive` | not supported yet, status 2 |
 | a file with a `module` header, as all of Mathlib's | the same as above, each declaration checked twice ([below](#files-with-a-module-header)) |
 
@@ -121,7 +121,7 @@ Each moment belongs to one part. "Imported constants checked" holds finding them
 kernel's check; "the file's own" the same for the file's declarations, without the imported constants they ask for;
 "Lean's code" is the rest of the elaboration. A file with a `module` header has two more lines, for the second check, which
 includes reading modules that Lean left out. "The rest" is the report and the comparison. The clock starts once
-LeanForth's own source is loaded (about 2 s). No verdict depends on a clock. With `--json` it is one object, `times`, after the summary, in
+LeanForth's own source is loaded. No verdict depends on a clock. With `--json` it is one object, `times`, after the summary, in
 milliseconds.
 
 ### The same constants as Lean's

@@ -143,7 +143,7 @@ export LEANFORTH_COMMIT=$commit LEANFORTH_MODIFIED=$modified
 # folder. A --lean-path without DIR is a malformed command line (status 4).
 # elab (slice 6a2; docs/user/ELAB.md): a Lean file elaborated by those same compiled words,
 # its declarations checked by LeanForth's kernel; run's engine, sizes and --lean-path, its
-# own entry, src/load/elab.fs. Status 0 to 6 as check's.
+# own entry, src/load/elab.fs. Status 0 to 6 as check's, and 7 (--compare).
 if [ "${1:-}" = run ] || [ "${1:-}" = elab ]; then
   lf_command=$1 lf_entry_word="il-run 100 +"
   if [ "$1" = elab ]; then lf_entry_word=elab-run; fi

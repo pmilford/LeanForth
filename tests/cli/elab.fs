@@ -280,6 +280,11 @@ T{ ' good s\" compared with tests/bridge/fixtures/PlainModule.olean: the file's 
 T{ ' good s" p: accepted; axioms: none" compared-says -> 7 true }T
 T{ ' good s\" \naccepted: 3 declarations; refused: 0" compared-says -> 7 true }T
 T{ ' good s" ; only in Lean's: " compared-says -> 7 true }T
+\ Of more names than are kept, "..." says so.
+: some-names ( n -- c-addr u )
+  mk-empty-array s" p" nm array-push s" q" nm array-push
+  dup >r ['] .names >string-execute r> dec ;
+T{ 2 some-names s"  (p, q)" compare 3 some-names s"  (p, q, ...)" compare -> 0 0 }T
 T{ ' by-axiom beside 2drop ' wrong-example beside 2drop ' dropped beside 2drop -> 6 1 2 }T
 T{ ' relaxed-two s\" \n  unsafe and partial, apart: equal: 0; same statement, other proof: 0; different: 0; only here: 2 (u, U); only in Lean's: 0\n" compared-says -> 7 true }T
 T{ ' good s" unsafe and partial, apart" compared-says -> 7 false }T
@@ -419,6 +424,8 @@ T{ arguments{ s" --times" arg+ s" a.lean" arg+ parsed-code times? 0 to-times-off
 \ A file to compare with that is not there: before the seeds are loaded.
 T{ arguments{ s" --compare" arg+ s" none.olean" arg+ s" a.lean" arg+ ' elab-run
    >string-execute s" there is no file none.olean" holds -> 104 true }T
+T{ arguments{ s" --compare" arg+ plain-olean arg+ s" a.lean" arg+ parsed-code
+   ' ?olean catch -> 0 0 }T
 T{ arguments{ s" --strict-axioms" arg+ s" a.lean" arg+ parsed-code cli-strict-axioms?
    -> 0 true }T
 T{ arguments{ s" a.lean" arg+ parsed-code cli-strict-axioms? -> 0 false }T
