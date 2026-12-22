@@ -134,6 +134,12 @@ T{ ' depends t by part -> outcome-invalid 0 lf-diag-env-handle u }T   \ part 1's
 t 1+ lf-input-decl dup lf-idecl-safety lf-safety-unsafe swap ! drop
 T{ ' claim t 1+ by part -> outcome-invalid 0 lf-diag-recheck 5 }T
 closed
+\ A safe declaration of a relaxed one's name, claimed ok: the publisher's
+\ own name test (part 4) sees the relaxed holder (H2).
+s" tests/core/relaxed/taken-safe.ndjson" opened
+4 own check-to
+T{ ' claim 4 own by part -> outcome-invalid 0 lf-diag-recheck 4 }T
+closed
 \ A group's span: half of it, too much, and lies about its members.
 : two ( -- ) s" tests/core/relaxed/partial-two.ndjson" opened 0 own check-to ;
 : spans ( n -- ) lf-env-span! claim ;
@@ -158,14 +164,15 @@ T{ twin -> true }T
 
 \ ---- Records that are no group: invalid by the check itself, nothing marked.
 : group-head ( -- addr ) even lf-input-decl lf-idecl-header ;
-: head-lied ( x k -- outcome class )
-  two cells group-head + ! even checked closed ;
-T{ 0 lf-grp-members head-lied -> outcome-invalid 0 }T
-T{ -1 lf-grp-members head-lied -> outcome-invalid 0 }T
-T{ 100 lf-grp-members head-lied -> outcome-invalid 0 }T
-T{ 3 lf-grp-members head-lied -> outcome-invalid 0 }T     \ third is another group's
-T{ 0 lf-hdr-first head-lied -> outcome-invalid 0 }T
-T{ 0 lf-grp-mutual head-lied -> outcome-invalid 0 }T      \ two given alone
+\ The check itself says so (bad-argument), not the publisher after it.
+: head-lied ( x k -- outcome class code )
+  two cells group-head + ! even checked lf-diag-code@ closed ;
+T{ 0 lf-grp-members head-lied -> outcome-invalid 0 lf-diag-bad-argument }T
+T{ -1 lf-grp-members head-lied -> outcome-invalid 0 lf-diag-bad-argument }T
+T{ 100 lf-grp-members head-lied -> outcome-invalid 0 lf-diag-bad-argument }T
+T{ 3 lf-grp-members head-lied -> outcome-invalid 0 lf-diag-bad-argument }T     \ third is another group's
+T{ 0 lf-hdr-first head-lied -> outcome-invalid 0 lf-diag-bad-argument }T
+T{ 0 lf-grp-mutual head-lied -> outcome-invalid 0 lf-diag-bad-argument }T      \ two given alone
 : alone-lied ( x field-xt -- outcome class )
   s" tests/core/relaxed/unsafe-self.ndjson" opened even check-to
   even lf-input-decl swap execute ! even checked closed ;
