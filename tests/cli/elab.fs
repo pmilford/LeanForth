@@ -391,7 +391,6 @@ T{ ' interprets s" not supported yet by LeanForth: the file runs Lean code" says
 T{ ' refuses-ir status-of -> 2 }T
 : deadlocks ( -- ) [ lf-rt >order ] rt-deadlock [ previous ] throw ;
 T{ ' deadlocks s" error: not supported yet by LeanForth: a task waits for what only a task waiting below it can" says -> 2 true }T
-T{ ' deadlocks s" nothing of the file is reported" says -> 2 true }T
 : raises ( -- ) s" the interpreter stopped" msg-new raise ;
 T{ ' raises s" uncaught exception: the interpreter stopped; nothing" says -> 5 true }T
 T{ ' raises s\" \n---- LeanForth's report ----\nerror: uncaught exception" says -> 5 true }T
@@ -399,6 +398,59 @@ T{ ' ends-itself s\" \n---- LeanForth's report ----\nerror: the file ended" says
 : faults ( -- ) -9 throw ;
 T{ ' faults s" internal fault" says -> 5 true }T
 T{ ' good status-of parsed-to @ unbox parsed-crlf @ -> 0 0 1 }T   \ the whole text, as Lean does
+
+\ ---- A run that stops early for a reason of LeanForth's gives 2, says why, and reports what the
+\ kernel had checked until then: accepted, relaxed, refused, noted; never of a faulted run.
+lf-il order+  s" word-of-no-runtime" rt-need  s" word-of-no-runtime" rt-xt drop constant no-word  previous
+: needs-word ( -- )
+  truth add  ax-A add  s" U" prop 1 ax add  s" u" gap+  s" w" prop prop thm add  no-word execute ;
+T{ ' needs-word s\" error: not supported yet by LeanForth: the file runs Lean code that needs the runtime word 'word-of-no-runtime', which is not written yet\n" says -> 2 true }T
+T{ ' needs-word s\" \np: accepted; axioms: none; uses 0 imported" says -> 2 true }T
+T{ ' needs-word s\" \nA: accepted; NOT PROVED: depends on A" says -> 2 true }T
+T{ ' needs-word s\" \nU: relaxed (unsafe)" says -> 2 true }T
+T{ ' needs-word s\" \nu: not supported yet" says -> 2 true }T
+T{ ' needs-word s\" \nw: wrong as written" says -> 2 true }T
+T{ ' needs-word s\" \nstopped early: this is what was checked until then, not the whole file\naccepted: 2 declarations, 1 of them NOT PROVED; relaxed (they prove nothing): 1; refused: 1; wrong attempts Lean went on without: 1\nimported constants: 0 reached and checked in this run\n" says -> 2 true }T
+T{ ' needs-word s\" ,\"accepted\":2,\"acceptedAuxiliary\":0,\"notProved\":1,\"relaxed\":1,\"refused\":1,\"wrongAttempts\":1,\"importedChecked\":0,\"status\":2}\n" by-json -> 2 true }T
+\ A refusal for an import LeanForth's kernel rejects stays the more severe.
+: by-import-stops ( -- ) by-import no-word execute ;
+T{ ' by-import-stops status-of -> 1 }T
+: truth-then ( xt -- ) truth add execute ;
+: ends-late ( -- ) ['] ends-itself truth-then ;
+: deadlocks-late ( -- ) ['] deadlocks truth-then ;
+: interprets-late ( -- ) ['] interprets truth-then ;
+: faults-late ( -- ) ['] faults truth-then ;
+: raises-late ( -- ) ['] raises truth-then ;
+T{ ' ends-late s\" \np: accepted" says  ' deadlocks-late s\" \np: accepted" says
+   ' interprets-late s\" \np: accepted" says  ' faults-late s\" p: accepted" says
+   ' raises-late s\" p: accepted" says -> 2 true 2 true 2 true 5 false 5 false }T
+\ Before anything was added there is no session to read.
+T{ ' ends-itself s" accepted" says -> 2 false }T
+
+
+\ With --json the summary object is always the last line, with the reason and the status.
+T{ ' ends-late s\" {\"format\":\"leanforth-elab-report\",\"version\":\"0.1\",\"stopped\":\"the file ended the process itself\",\"accepted\":1," by-json -> 2 true }T
+T{ ' ends-itself s\" \"wrongAttempts\":0,\"status\":2}\n" by-json -> 2 true }T
+T{ ' faults-late s\" \"stopped\":\"internal fault; nothing of the file is reported\",\"accepted\":0," by-json -> 5 true }T
+T{ ' raises s\" \"stopped\":\"uncaught exception: the interpreter stopped; nothing" by-json -> 5 true }T
+T{ ' ends-itself s" error:" by-json -> 2 false }T
+\ The comparison is not made.
+T{ ' needs-word s\" \"notCompared\":\"the run stopped early\"}" json-beside -> 2 true }T
+T{ ' faults s" notCompared" json-beside -> 5 false }T
+
+\ ---- An operation the runtime refuses is reported though the file's code catches the error, and
+\ gives 2 also when it does not; one refused before the file is elaborated is no matter of its.
+: asks ( -- ) 5 box io-process-spawn drop 5 box io-process-spawn drop 5 box io-realpath drop ;
+: catches ( -- ) asks truth add 0 ends ;
+T{ ' catches s\" \nIO.Process.spawn: not supported yet by LeanForth: LeanForth refused it to the file's code, whose run may differ from Lean's\nIO.FS.realPath: not" says -> 2 true }T
+T{ ' catches s\" \np: accepted" says -> 2 true }T
+T{ ' catches s\" {\"operation\":\"IO.FS.realPath\",\"verdict\":\"not supported yet by LeanForth\",\"reason\":\"LeanForth refused" by-json -> 2 true }T
+T{ ' good s" IO.Process" says -> 0 false }T
+: uncaught-refusal ( -- ) asks failed ;
+T{ ' uncaught-refusal s" LeanForth does not support part of this file yet" says -> 2 true }T
+: asks-then-stops ( -- ) asks no-word execute ;
+T{ ' asks-then-stops s\" \nIO.FS.realPath: not supported" says -> 2 true }T
+T{ asks ' good status-of -> 0 }T
 
 \ ---- A file with a `module` header: its declarations are checked over what the private parts
 \ hold (bridge/recheck.fs, tests/bridge/recheck.fs), and the report is that check's alone.
@@ -414,6 +466,10 @@ T{ ' good-module s" t: accepted; NOT PROVED: depends on A, hidA; uses 3 imported
    -> 6 true }T
 T{ ' good-module s" 3 reached and checked in this run, 1 of them hidden from this file; the other 898 were"
    as-module -> 6 true }T
+\ Stopped before the second check, it has no verdicts.
+: module-stops ( -- ) s" hidA" hid-thm with-P by-hidT s" w" prop prop thm add no-word execute ;
+T{ ' module-stops s" accepted" as-module  ' module-stops s\" \nw: wrong as written" as-module
+   -> 2 false 2 true }T
 \ Without the second check the verdict would rest on hidT, which only looks like an axiom: a
 \ file without the header that adds to such an Environment is refused.
 : other-view ( -- )

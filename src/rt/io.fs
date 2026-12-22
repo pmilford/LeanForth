@@ -315,50 +315,51 @@ lf-rt set-current
   stdout flush-file drop io-state io-way-out @ ?dup if execute else (bye) then ;
 : io-force-exit ( u8 -- ) io-exit ;
 
-\ ---- Operations this runtime does not have: Lean's IO error unsupportedOperation (tag 4),
-\ the arguments dropped. Lean code can catch that error and go on, so each operation refused
-\ is noted in its context: io-refused-each ( xt -- ) runs xt ( c-addr u -- ) on the Lean
-\ names of those refused since io-refused-clear ( -- ), each once.
+\ ---- Operations this runtime does not have: Lean's IO error unsupportedOperation
+\ (tag 4), the arguments dropped. Lean code can catch that error and go on, so each one
+\ refused is noted in its context: io-refused-each ( xt -- ) runs xt ( c-addr u -- ) on
+\ the Lean names of those refused since io-refused-clear ( -- ), each once.
 lf-rt-private set-current
-begin-structure /refuser   \ a word made by refuses: its fields, then the name, counted
-  field: refuser-link  field: refuser-bit  field: refuser-args
-end-structure
-variable refusers  0 refusers !   \ the newest; written while loading only
-: next-bit ( -- u ) refusers @ ?dup if refuser-bit @ 2* else 1 then ;
-: args-dropped ( i*x refuser -- refuser ) dup refuser-args @ 0 ?do nip loop ;
-: op-refused ( refuser -- r )
-  refuser-bit @ io-state io-refused dup @ rot or swap !
+\ Three texts each: the runtime word, how many arguments it has, the Lean name.
+\ (IO.Process.Child.pid has no word: it gives a number, no IO result to refuse it with.)
+texts-begin
+  s" io-process-spawn" text,  s" 1" text,  s" IO.Process.spawn" text,
+  s" io-process-child-wait" text,  s" 2" text,  s" IO.Process.Child.wait" text,
+  s" io-process-child-try-wait" text,  s" 2" text,  s" IO.Process.Child.tryWait" text,
+  s" io-process-child-kill" text,  s" 2" text,  s" IO.Process.Child.kill" text,
+  s" io-process-child-take-stdin" text,  s" 2" text,  s" IO.Process.Child.takeStdin" text,
+  s" io-process-get-current-dir" text,  s" 0" text,  s" IO.Process.getCurrentDir" text,
+  s" io-process-set-current-dir" text,  s" 1" text,  s" IO.Process.setCurrentDir" text,
+  s" io-read-dir" text,  s" 1" text,  s" System.FilePath.readDir" text,
+  s" io-create-dir" text,  s" 1" text,  s" IO.FS.createDir" text,
+  s" io-remove-dir" text,  s" 1" text,  s" IO.FS.removeDir" text,
+  s" io-hard-link" text,  s" 2" text,  s" IO.FS.hardLink" text,
+  s" io-symlink-metadata" text,  s" 1" text,  s" System.FilePath.symlinkMetadata" text,
+  s" io-realpath" text,  s" 1" text,  s" IO.FS.realPath" text,
+  s" io-current-dir" text,  s" 0" text,  s" IO.currentDir" text,
+  s" io-app-path" text,  s" 0" text,  s" IO.appPath" text,
+  s" io-create-tempfile" text,  s" 0" text,  s" IO.FS.createTempFile" text,
+  s" io-create-tempdir" text,  s" 0" text,  s" IO.FS.createTempDir" text,
+texts-end constant missing-ops
+: ops-counted ( -- n ) 0 begin dup missing-ops texts-at nip while 3 + repeat 3 / ;
+ops-counted constant #ops
+: op-text ( op i -- c-addr u ) swap 3 * + missing-ops texts-at ;
+: op-args# ( op -- n ) 1 op-text drop c@ [char] 0 - ;
+: op-bit ( op -- mask ) 1 swap lshift ;
+#ops 1 cells 8 * >
+[if] .( io.fs: more operations than bits of a cell) cr abort [then]
+: args-dropped ( i*x op -- op ) dup op-args# 0 ?do nip loop ;
+: op-refused ( op -- r )
+  op-bit io-state io-refused dup @ rot or swap !
   0 s" not supported by the LeanForth runtime" mk-string 4 code-error io-result-mk-error ;
-\ n refuses NAME LEAN-NAME: a word of n arguments.
-: refuses ( n "name" "lean-name" -- )
-  create next-bit dup 0= abort" io.fs: more refused operations than bits of a cell"
-  here refusers @ , refusers ! , , parse-name counted,
-  does> ( i*x -- r ) args-dropped op-refused ;
-: op-noted ( xt refuser -- )
-  dup refuser-bit @ io-state io-refused @ and
-  if /refuser + count rot execute else 2drop then ;
+: op-word ( op -- )
+  dup 0 op-text lf-rt ['] create named-in , does> ( i*x -- r ) @ args-dropped op-refused ;
+:noname ( -- ) #ops 0 do i op-word loop ; execute
+: op-noted? ( op -- flag ) op-bit io-state io-refused @ and 0<> ;
 lf-rt set-current
 : io-refused-clear ( -- ) 0 io-state io-refused ! ;
 : io-refused-each ( xt -- )
-  refusers @ begin ?dup while 2dup op-noted refuser-link @ repeat drop ;
-0 refuses io-create-tempdir IO.FS.createTempDir
-0 refuses io-create-tempfile IO.FS.createTempFile
-0 refuses io-app-path IO.appPath
-0 refuses io-current-dir IO.currentDir
-1 refuses io-realpath IO.FS.realPath
-1 refuses io-symlink-metadata System.FilePath.symlinkMetadata
-2 refuses io-hard-link IO.FS.hardLink
-1 refuses io-remove-dir IO.FS.removeDir
-1 refuses io-create-dir IO.FS.createDir
-1 refuses io-read-dir System.FilePath.readDir
-1 refuses io-process-set-current-dir IO.Process.setCurrentDir
-0 refuses io-process-get-current-dir IO.Process.getCurrentDir
-2 refuses io-process-child-take-stdin IO.Process.Child.takeStdin
-2 refuses io-process-child-kill IO.Process.Child.kill
-2 refuses io-process-child-try-wait IO.Process.Child.tryWait
-2 refuses io-process-child-wait IO.Process.Child.wait
-1 refuses io-process-spawn IO.Process.spawn
-\ (IO.Process.Child.pid has no word: it gives a number, no IO result to refuse it with.)
+  #ops 0 do i op-noted? if i 2 op-text 2 pick execute then loop drop ;
 
 rt-close
 base !

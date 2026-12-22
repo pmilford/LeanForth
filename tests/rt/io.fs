@@ -149,12 +149,11 @@ T{ io-refused-clear 1 box 2 box io-hard-link drop noted-ops noted 2@ s" IO.FS.ha
 T{ io-refused-clear get-stdout drop s" PATH" str io-getenv drop noted-ops -> 0 }T
 \ Every one of them: an IO error of that kind, and a bit of its own.
 : args ( n -- i*x ) 0 ?do 5 box loop ;
-: op-refused? ( refuser -- flag )
-  >r r@ refuser-args @ args r> args-dropped op-refused io-result-get-error ptr-tag 4 = ;
-: ops ( -- n refused# )   \ how many there are, how many of them refuse
-  0 0 refusers @ begin ?dup while
-    dup >r op-refused? if 1+ then swap 1+ swap r> refuser-link @ repeat ;
-T{ io-refused-clear ops over noted-ops = -rot = -> true true }T
+: op-refuses? ( op -- flag )
+  >r r@ op-args# args r@ 0 op-text lf-rt search-wordlist drop execute
+  io-result-get-error ptr-tag 4 =  r> op-bit io-state io-refused @ and 0<> and ;
+: all-refuse? ( -- flag ) true #ops 0 do i op-refuses? and loop ;
+T{ io-refused-clear all-refuse? noted-ops #ops -> true 17 17 }T
 io-refused-clear
 
 \ ---- Init/Util.lean's debugging aids: the line goes to IO.eprintln's export.

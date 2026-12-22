@@ -1227,6 +1227,19 @@ class Behaviour(unittest.TestCase):
                       "        [--write-ir]\n  verify --replay RECEIPT [--rerun] [--json]\n", out)
         self.assertIn("needs Python 3 and the\n      pinned Lean 4.35.0 (V1 only)", out)
 
+    def test_elab_listed(self):
+        """capabilities and help name elab, with every option its own usage line has."""
+        status, out, _ = run("capabilities")
+        self.assertEqual(status, 0)
+        self.assertIn("  elab: a Lean file elaborated by Lean 4.35.0's own front end", out.split("Mathlib: ")[0])
+        status, out, _ = run("help")
+        self.assertEqual(status, 0)
+        shown = out[out.index("  elab ["):out.index("run Lean's own front end")]
+        usage = (ROOT / "src/cli/elab.fs").read_text().split(": usage ( -- )")[1].split(";")[0]
+        options, told = (set(re.findall(r"(?<=\[)--?[a-zA-Z][a-z-]*", text)) for text in (usage, shown))
+        self.assertEqual(options, told)
+        self.assertIn("--compare", options)
+
     def help_codes_match_tally(self, out):
         """help's exit codes are src/lib/exit-code.fs's and tally.fs's, their order of severity
         tally.fs's (FRP review C2: user text that restates the codes must not go stale)."""

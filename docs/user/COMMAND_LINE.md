@@ -435,6 +435,7 @@ wrong word builds a different term, which the checker checks as it is.
 | `check [--no-manifest] [--fuel N] [--checked] [--strict-axioms] --record RECORD EXPORT` | Check a small export (read straight into the checker's stores) and also write its [run record](#run-records-and-replay) |
 | `replay [--no-manifest] [--fuel N] [--checked] EXPORT RECORD` | Check the export again and compare the new run record with RECORD; print the replay report |
 | `print [--no-manifest] [--fuel N] [--checked] [--detail] [--name NAME] [--latex] [--statement FORMS] [--kernel] [--any-lean-version] EXPORT`, or `print --lf [--no-manifest] [--fuel N] [--checked] [--any-lean-version] EXPORT` | Check the export and print each accepted declaration's [readable proof](#printing-a-readable-proof), or with `--detail` every step of the checker's log; `--name` prints one declaration; `--lf` writes the whole export as one [LeanForth text](#writing-an-export-as-leanforth-text) |
+| `elab [--seeds DIR] [--lean-path DIR] [-D NAME=VALUE] [--strict-axioms] [--json] [--times] [--compare FILE.olean] FILE.lean` | Elaborate a Lean file with Lean 4.35.0's own front end, compiled to Forth, and check every declaration it makes and the imported constants they rest on; one report line each. Needs the seeds and Lean's module files; status 7 with `--compare` when the constants are not Lean's. `bin/leanforth` only. The manual is [ELAB.md](ELAB.md) |
 | `parse FILE.lean --syntax SYNTAX.ndjson [--all]` | Print Lean's syntax tree of each theorem command of a Lean source file (every command with `--all`), node for node as pinned Lean parses it, from the [syntax data](../programming/SYNTAX_DATA.md) SYNTAX; errors with Lean's line and column, exit 4; forms not parsed yet exit 2. `bin/leanforth` only. The manual is [PARSE.md](PARSE.md) |
 | `convert FILE.lean --syntax SYNTAX.ndjson (--env EXPORT \| --snapshot SNAP) [--elab-data ELAB] [-o FILE.lf] [--decl NAME]` | Write each theorem of a Lean source file as LeanForth text for `check`, from the syntax data and the library; a theorem it cannot write is a comment line and a line on standard error naming why, the form and where (exit 2), never a guess. `bin/leanforth` only. The manual is [CONVERT.md](CONVERT.md) |
 | `count [--no-manifest] EXPORT` | Count the export's records by kind ([the reader's counter](../development/NDJSON_READER.md#using-it)), for exports of any size |
@@ -2123,6 +2124,10 @@ supported:
     declarations built by LeanForth's words and checked as an export's
     (plan tasks 8.2.1c-d), one at a time (--jobs does not apply yet); not
     with --json, --record or --save-snapshot
+  elab: a Lean file elaborated by Lean 4.35.0's own front end, compiled to
+    Forth, each declaration checked by this checker's rules with the imported
+    constants it rests on; needs the seeds and Lean's module files
+    (docs/user/ELAB.md)
   check --record, replay: run records 0.3 and their replay (plan task 2.2.5)
   print: a readable proof outline of each accepted declaration, from the
     checker's derivation log (plan tasks 2.4.1, 2.4.4; untrusted presentation)

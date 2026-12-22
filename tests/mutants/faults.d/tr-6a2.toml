@@ -5,7 +5,7 @@
 [[fault]]
 id = "tr6a2-lean-errors-exit-0"
 file = "src/cli/elab.fs"
-old = '''  el el-refused @ 0= if exit-rejected cli-code! then
+old = '''  el el-refused @ el el-operations @ or 0= if exit-rejected cli-code! then
   ?no-comparison  ['] j-errors'''
 new = '''  ['] j-errors'''
 test = "$GFORTH tests/cli/elab.fs"
@@ -58,10 +58,8 @@ reason = "an unlisted axiom does not change the status"
 [[fault]]
 id = "tr6a2-ended-ok"
 file = "src/cli/elab.fs"
-old = '''nothing of it is reported"
-  exit-undecided fail ;'''
-new = '''nothing of it is reported"
-  exit-accepted fail ;'''
+old = '''s" the file ended the process itself" exit-undecided fail ;'''
+new = '''s" the file ended the process itself" exit-accepted fail ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a file that ends the process gives another status"
 
@@ -142,8 +140,8 @@ reason = "a refusal of LeanForth's own becomes a note: status 0"
 [[fault]]
 id = "tr6a2-wrong-example-noted"
 file = "src/cli/elab.fs"
-old = ''' swap refusal-name @ example? 0= and el'''
-new = ''' swap drop el'''
+old = ''' swap refusal-name @ example? 0= and lean-errors? 0= and ;'''
+new = ''' swap drop lean-errors? 0= and ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a refused example gives status 0"
 

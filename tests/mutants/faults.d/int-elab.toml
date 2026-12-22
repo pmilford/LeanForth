@@ -93,8 +93,10 @@ reason = "R5: two wrong examples counted as one"
 [[fault]]
 id = "ie-error-without-marker"
 file = "src/cli/elab.fs"
-old = ''': .error ( -- ) .begin ." error: " ;'''
-new = ''': .error ( -- ) ." error: " ;'''
+old = '''  .begin json? if exit then
+  el el-why @'''
+new = '''  json? if exit then
+  el el-why @'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "R3: a run that stops prints no report line, so a forged one is the last"
 
