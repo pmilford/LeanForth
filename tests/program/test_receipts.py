@@ -889,6 +889,17 @@ class ValidatorFailsClosed(unittest.TestCase):
         self.assertEqual(validator.errors({"declaration": "f", "verdict": "rejected", "reason": "r"}), [])
         self.assertTrue(validator.errors({"declaration": "f"}))
 
+    def test_a_summary_of_the_elab_report_ended_or_stopped(self):
+        validator = Validator(json.loads(Path("schemas/elab-report-0.1.schema.json").read_text()))
+        counts = {"format": "leanforth-elab-report", "version": "0.1", "accepted": 1,
+                  "acceptedAuxiliary": 0, "notProved": 0, "relaxed": 0, "refused": 0,
+                  "wrongAttempts": 0, "status": 2}
+        ended, stopped, shown = {"leanErrors": False}, {"stopped": "why"}, {"leanErrorsShown": False}
+        for more in (ended, {**stopped, **shown}):
+            self.assertEqual(validator.errors({**counts, **more}), [], more)
+        for more in ({}, stopped, {**ended, **shown}, {**ended, **stopped}, {**ended, **stopped, **shown}):
+            self.assertTrue(validator.errors({**counts, **more}), more)
+
     def test_malformed_keyword_values_are_refused(self):
         for schema in ({"type": "text"}, {"required": "x"}, {"additionalProperties": {}},
                        {"enum": []}, {"minItems": -1}, {"allOf": []}, {"oneOf": {}}, {"pattern": "("},

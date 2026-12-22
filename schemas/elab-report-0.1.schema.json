@@ -72,7 +72,10 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["format", "version", "accepted", "acceptedAuxiliary", "notProved", "relaxed", "refused", "wrongAttempts", "status"],
-      "oneOf": [{"required": ["leanErrors"]}, {"required": ["stopped", "leanErrorsShown"]}],
+      "oneOf": [{"required": ["leanErrors"]}, {"required": ["stopped"]}],
+      "if": {"required": ["stopped"]},
+      "then": {"required": ["leanErrorsShown"]},
+      "else": {"not": {"required": ["leanErrorsShown"]}},
       "properties": {
         "format": {"const": "leanforth-elab-report"},
         "version": {"const": "0.1"},

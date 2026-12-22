@@ -273,3 +273,19 @@ old = '''return OVER_LIMIT, self.since'''
 new = '''return 0, self.since'''
 test = "GFORTH=$GFORTH python3 tests/elab/test_fork_server.py"
 reason = "M1: a run stopped at the time limit counts as one that ended with 0"
+
+[[fault]]
+id = "gaps-schema-stopped-alone"
+file = "schemas/elab-report-0.1.schema.json"
+old = '''"then": {"required": ["leanErrorsShown"]},'''
+new = '''"then": true,'''
+test = "python3 tests/program/test_receipts.py ValidatorFailsClosed"
+reason = "a stopped summary that does not say whether Lean's errors were shown follows the schema"
+
+[[fault]]
+id = "gaps-schema-ended-with-shown"
+file = "schemas/elab-report-0.1.schema.json"
+old = '''"else": {"not": {"required": ["leanErrorsShown"]}},'''
+new = '''"else": true,'''
+test = "python3 tests/program/test_receipts.py ValidatorFailsClosed"
+reason = "a finished summary with the field of a stopped one follows the schema"
