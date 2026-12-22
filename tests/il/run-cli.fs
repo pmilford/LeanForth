@@ -127,6 +127,12 @@ s" il-run7.seed" scratch-file 2constant cli-seed7
 s" M Cli.L 0" l+ s" F Cli.l1 u64 0" l+ s" V 1 u64 fap Cli.gone 0" l+ s" R 1" l+
 s" end 1 1 0" l+ cli-seed7 written
 T{ line{ s" --keep-going" arg+ s" --seed" arg+ cli-seed7 arg+ }line -> 5 }T
+\ A pipe as a seed: refused with the reason (status 4).
+: pipe-seed ( -- code ) s" mkfifo $LF_TEST_SCRATCH/il-fifo2" system
+  s" (timeout 10 cp tests/il/fixtures/run.seed $LF_TEST_SCRATCH/il-fifo2 2>/dev/null &)" system
+  line{ s" --seed" arg+ s" il-fifo2" scratch-file arg+ }line ;
+T{ ' pipe-seed >string-execute s" a seed must be a file: a pipe cannot be read again"
+   search nip nip -> 4 true }T
 \ A body is compiled at its first use (src/il/stubs.fs), but --stats, --missing, --no-init
 \ and --trace-stop are of all of them: each compiles the seed's two functions, which nothing
 \ calls; a run without them compiles none.
@@ -140,6 +146,16 @@ T{ line{ s" --keep-going" arg+ s" --seed" arg+ cli-seed7 arg+ }line -> 5 }T
   r> f-line drop 2 + 6 info-find info-maker @ 0<> ;
 T{ s" " 0 unused s" --stats" 1 unused s" --missing" 2 unused s" --no-init" 3 unused
    s" --trace-stop" 4 unused -> true false false false false }T
+\ The review's seed (2026-12-21, A1): an exported function that reads a constant whose body
+\ does not compile: status 5 and the constant's name, never its cell's 0 with status 0. (It seals the
+\ program: no seed loads after it.)
+s" il-run10.seed" scratch-file 2constant cli-seed10
+x-head s" M P.A 0" l+ s" F P.c u64 0" l+ s" V 1 u64 fap P.none 0" l+ s" R 1" l+
+s" F P.f u64 1 1 0 u64" l+ s" V 2 u64 fap P.c 0" l+ s" R 2" l+ s" Y P.f 1 UInt64 UInt64" l+
+s" X P.f lean_il_probe_f" l+ s" end 1 2 0" l+ cli-seed10 written
+: p-run ( -- code ) line{ s" --seed" arg+ cli-seed10 arg+ s" P.f" arg+ s" 5" arg+ }line ;
+T{ ' p-run >string-execute s\" call of a declaration that did not compile: P.c\n"
+   string-prefix? -> 5 true }T
 
 
 \ ---- every fixture case: NAME and its arguments, separated by tabs; but

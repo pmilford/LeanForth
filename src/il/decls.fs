@@ -108,8 +108,8 @@ begin-structure /lean-info
   field: info-decl  field: info-env
   field: info-maker    \ of a body not compiled yet: the word that does it (stubs.fs)
   \ Of a seed's body (load.fs): the source it is read from again, and its F record's
-  \ offset there, a double.
-  field: info-source  2 cells +field info-at
+  \ offset there, a double, and hash.
+  field: info-source  2 cells +field info-at  field: info-hash
 end-structure
 -4410 constant rt-missing-throw
 -4411 constant decl-failed-throw

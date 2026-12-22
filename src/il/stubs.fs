@@ -10,9 +10,10 @@
 \ Code that calls a function not compiled yet calls its stub, a deferred word that
 \ function-stub ( info -- ) makes: at its first call it compiles the body and runs it on
 \ the arguments, and from then on it is the compiled word (emit.fs's forward-done sets
-\ it). callee-ready ( info -- ) makes what a body names of a callee not compiled yet: a
-\ function's stub or a constant's cell (cell-make). They make words, so they run between
-\ definitions, before the body that names them is compiled. stub-word ( info xt -- xt' )
+\ it). callee-ready ( info -- ) makes the stub of a function not compiled yet that a body
+\ names. It makes words, so it runs between definitions, before that body is compiled. A
+\ constant needs nothing: a read of one not compiled yet compiles as emit.fs's
+\ constant-value, which makes it first. stub-word ( info xt -- xt' )
 \ makes a nameless word that runs xt on info.
 \
 \ il-find ( c-addr u -- xt | 0 ) the word of a name: a runtime word (lf-rt, then
@@ -55,18 +56,19 @@ lf-il-private set-current
 \ (Locals: a definition being made keeps cells on the stack.)
 : stub-word ( info xt -- xt' ) {: info xt :}
   :noname info postpone literal xt compile, postpone ; ;
-: function-stub ( info -- ) noname defer latestxt over info-xt !
-  info-function over info-kind ! dup ['] run-function stub-word swap info-xt @ defer! ;
+\ The record is written last: a THROW before (no dictionary left) leaves it as it was.
+: function-stub ( info -- ) dup ['] run-function stub-word noname defer latestxt
+  tuck defer! over info-xt ! info-function swap info-kind ! ;
+\ The maker of a name that a Q record announces, until its declaration comes.
+: undeclared ( info -- ) info-failed swap info-kind ! ;
 \ A constant's cell: of its name in the image, nameless in a run's program.
 : cell-make ( info -- )
   dup info-decl @ if align else dup info-name@ lean-code ['] create named-in then
   here 0 , swap info-cell ! ;
 : function-ready ( info -- ) dup info-xt @ if drop else function-stub then ;
 : cell-ready ( info -- ) dup info-cell @ if drop else cell-make then ;
-\ A closed term is read through its record (emit.fs's lazy@), which needs nothing made.
-: callee-ready ( info -- ) dup info-maker @ 0= if drop exit then
-  dup info-kind @ info-function = if function-ready exit then
-  dup info-lazy @ if drop else cell-ready then ;
+: callee-ready ( info -- ) dup info-maker @ 0<> over info-kind @ info-function = and
+  if function-ready else drop then ;
 \ The body of a name compiled, if it is a declaration's, and a constant's cell made.
 : made-code ( c-addr u -- ) info-find ?dup 0= if exit then
   made dup info-kind @ info-constant = if cell-ready else drop then ;

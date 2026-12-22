@@ -14,9 +14,10 @@
 \ taken modulo 2^64 (the low cell of *). mix-hash ( h k ): k times m, xor k >> 47, xor m
 \ (not times: lean.h's text), xored into h, h times m.
 \
-\ Genericity: any bytes at any address, any seed. A block is read with @ when the
-\ host is little-endian and the block's address is cell-aligned (always so for Lean's
-\ string and byte-array data), else byte by byte; the two give the same value. Needs
+\ Genericity: any bytes at any address, any seed. A block is read with @ on a host that
+\ fetches from any address (x86-64, ARM64: tried while loading), or that is little-endian
+\ when the block's address is cell-aligned (always so for Lean's string and byte-array
+\ data), else byte by byte; each gives the same value. Needs
 \ 64-bit cells: the file refuses to load on another host.
 \
 \ Cost: linear in u, one multiply-xor round per 8 bytes, no memory, no recursion.
@@ -45,9 +46,22 @@ endian-probe c@ 1 = constant little-endian?
 
 \ The n bytes at addr (0 to 8) as a number, the first least significant.
 : le-bytes@ ( addr n -- u ) 0 swap 0 ?do over i + c@ i 3 lshift lshift or loop nip ;
-\ The 8 bytes at addr, the fast way where it gives the same value.
+\ Whether @ reads 8 bytes at any address, least significant first (x86-64 and ARM64 do):
+\ tried once on the text's odd addresses, a trap or another value says no.
+: fetches? ( addr -- flag )
+  dup ['] @ catch if 2drop false else swap 8 le-bytes@ = then ;
+: any-fetch? ( -- flag ) true s" 0123456789abcdef" drop 8 bounds ?do i fetches? and loop ;
+any-fetch? constant unaligned?
+\ The 8 bytes at addr, the fast way where it gives the same value (the portable word is
+\ always defined, so tests can compare the two).
 : aligned? ( addr -- flag ) [ 1 cells 1- ] literal and 0= ;
-: le64@ ( addr -- u ) dup aligned? little-endian? and if @ else 8 le-bytes@ then ;
+: le64-portable ( addr -- u )
+  dup aligned? little-endian? and if @ else 8 le-bytes@ then ;
+unaligned? [if]
+: le64@ ( addr -- u ) @ ;
+[else]
+: le64@ ( addr -- u ) le64-portable ;
+[then]
 : shift-mix ( k -- k' ) dup murmur-r rshift xor ;
 : mix-block ( k -- k' ) murmur-m * shift-mix murmur-m * ;
 : murmur-block ( h addr -- h' ) le64@ mix-block xor murmur-m * ;

@@ -140,7 +140,8 @@ lf-lib set-current
 \ Start reading an open file from its current position.
 : reader-attach ( fid reader -- ) tuck reader-fid ! reader-start /reader-progress erase ;
 \ Read on from the file offset ud, a line's start: the next line counts as line 1. An
-\ offset in the buffer reads nothing again. Invalid, the reader as it was, when the file
+\ offset in the buffer reads nothing again (bytes the caller changed there stay changed).
+\ Invalid, the reader as it was, when the file
 \ cannot be positioned there.
 : reader-seek ( ud reader -- outcome )
   3dup reader-near? if reader-start! outcome-ok exit then

@@ -26,7 +26,8 @@
 \   forward (AHEAD), resolved by THEN where the body starts;
 \ - a self tail call (`let x := f ys; ret x` in f) stores ys in the
 \   parameters and branches back (BEGIN ... AGAIN, EmitC's goto _start);
-\ - fap: a constant's cell read (lazy@ for a closed term), else the arguments
+\ - fap: a constant's cell read (lazy@ for a closed term, constant-value for one whose
+\   body is not compiled yet), else the arguments
 \   and a call: of the Lean word, or of the runtime word (lf-rt, decls.fs) of
 \   an extern's C name, an immediate one executed (inlined); pap: alloc-closure and
 \   closure-set; ap: apply-1 .. apply-16, apply-m beyond; an erased
@@ -298,8 +299,16 @@ rt-needs mark-persistent
 : once ( info -- ) made-usable dup info-thunk @ execute over swap persistent
   over info-cell @ ! lazy-read swap info-lazy ! ;
 : lazy@ ( info -- v ) dup info-lazy @ lazy-unread = if dup once then info-cell @ @ ;
-\ A constant's read: its cell, or for a closed term lazy@ of its record.
-: const, ( info -- ) dup info-lazy @ if literal, postpone lazy@ exit then
+lf-il set-current
+\ A constant's value, whoever asks and whenever: its body is compiled first when it is not
+\ yet; one that does not compile THROWs, as a call of it does.
+: constant-value ( info -- v )
+  dup info-lazy @ if lazy@ exit then made-usable info-cell @ @ ;
+lf-il-private set-current
+\ A constant's read compiled: of its cell when its body is compiled, else by its record.
+: const, ( info -- )
+  dup info-lazy @ if literal, postpone lazy@ exit then
+  dup info-maker @ if literal, postpone constant-value exit then
   info-cell @ literal, postpone @ ;
 \ The record of a call's callee: the one its reader found, else the one of its name; a
 \ name never declared has none usable.
@@ -508,7 +517,8 @@ create inc-names s" inc" counted, s" inc-n" counted, s" inc-ref" counted,
 : extern-done ( em decl -- )
   over em-info @ >r dup erased-mask r@ info-skip !
   extern-rt r@ info-imm ! r@ info-xt ! info-extern r> info-kind ! ;
-: why-of ( code -- why )
+\ (A full dictionary is no room too: THROW -8.)
+: why-of ( code -- why ) dup -8 = if drop why-room exit then
   emit-throw-base over - dup 1 /whys within if nip exit then drop
   seed-throw-base swap - outcome-full = if why-room else why-other then ;
 \ After a THROW in the middle of a word: back to interpreting, the reason kept.
@@ -536,10 +546,9 @@ lf-il set-current
 : emit-forward ( em c-addr u n -- )
   lean-code-sealed? if outcome-invalid seed-fail then
   >r info-make r@ over info-arity ! nip dup info-kind @ info-none <> if r> 2drop exit then
-  r> if ['] failed-call over info-maker ! function-stub exit then
-  dup cell-make info-constant swap info-kind ! ;
+  ['] undeclared over info-maker !
+  r> if function-stub else info-constant swap info-kind ! then ;
 : lazy-mark ( info -- ) lazy-unread swap info-lazy ! ;
-: constant-value ( info -- v ) dup info-lazy @ if lazy@ exit then info-cell @ @ ;
 lf-il-private set-current
 \ A declaration's arity, its trailing voids and whether it gives an object, in its record.
 : decl-info ( decl info -- ) over export-voids over info-voids !

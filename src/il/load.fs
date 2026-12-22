@@ -19,13 +19,15 @@
 \ at its line; its name, parameters and place in the file are kept, and its body is read
 \ again and compiled when a call, an initialiser or an X record first needs it, from the
 \ file opened a second time (a /source), which stays open as long as the loader. A body
-\ not found again at its place (the file written over meanwhile) is said on standard
-\ error and is a body that did not compile, never another one. load-all ( loader -- )
-\ compiles every body left, in the seeds' order, for a report on all of them (run.fs's
+\ whose record is not the same text again (its hash is kept; the file was written over
+\ meanwhile) is said on standard error, as is any body that does not compile when a run
+\ needs it, and a call of it THROWs. A pipe cannot be read again: refused, unsupported.
+\ load-all ( loader -- ) compiles every body left, in the seeds' order, for a report on all of them (run.fs's
 \ --stats, --missing, --trace-stop and --no-init); load-verbose compiles each as it is
 \ read; load-free compiles what is left first, since a stub could not read it later.
 \ Whether a body calls a name with no declaration is asked when it is compiled: a name
-\ declared later in the seeds is then known.
+\ declared later in the seeds is then known (not to an exported function, compiled at its
+\ X record: the dumper writes a Q record for such a name).
 \
 \ Records: M starts a module; L marks a closed term, computed at its first
 \ read and never initialised (EmitC's lean_obj_once), before its F record; an L
@@ -211,24 +213,29 @@ rt-needs obj-tag ctor-get take-field inc dec string-text
 : decl-now ( ld -- ld ) dup ld-em @ over decl-of nip emit-decl
   dup outcome-invalid = if drop dup twice then
   ok? 0= if dup failed-report then ;
-\ The body of info read again from src, its record checked to be info's (a seed file
-\ written over while its program runs gives another).
-: same-decl? ( info src -- flag )
-  src-seed seed-decl @ decl-name @ swap info-name @ cell-counted= ;
+\ The body of info read again from src: the F record at its place, of the same text as
+\ when the seed was loaded (a seed file written over while its program runs has another).
+: same-text? ( info src -- flag ) src-seed seed-hash@ swap info-hash @ = ;
 : body-record? ( src -- flag ) src-seed seed-record ok? swap [char] F = and ;
 : body-read ( info src -- decl true | false ) {: info src :}
   info info-at 2@ src src-seed seed-seek ok? 0= if false exit then
   src body-record? 0= if false exit then
-  info src same-decl? if src src-seed seed-decl @ true exit then false ;
-: body-lost ( info -- ) info-failed over info-kind ! info-name@
-  s" leanforth: a body cannot be read again from its seed file: " err-labelled ;
+  info src same-text? if src src-seed seed-decl @ true exit then false ;
+\ On standard error: info did not compile during the run, and why (its caller THROWs).
+: .not-compiled ( info c-addr u -- )
+  rot info-name@ s" leanforth: a function or constant does not compile: " err-labelled
+  s" leanforth: the reason: " err-labelled ;
+: body-lost ( info -- ) info-failed over info-kind !
+  s" its text in the seed file is not the one that was loaded" .not-compiled ;
 \ The maker of a seed's body: compiled into info, or info made info-failed.
 : body-compile ( info -- ) dup info-source @ {: info src :}
   info src body-read 0= if info body-lost exit then
-  src src-em @ swap info emit-code drop ;
+  src src-em @ swap info emit-code ok? 0= if
+    info src src-em @ emit-why why-text .not-compiled then ;
 : decl-later ( ld -- ld )
   decl-of emit-later ?dup 0= if dup twice then {: info :}
   dup ld-sources @ info info-source !  dup ld-seed seed-offset info info-at 2!
+  dup ld-seed seed-hash@ info info-hash !
   ['] body-compile info info-maker ! ;
 : r-extern ( ld -- ld ) decl-of lazy-decl? ?bad decl-now dup note-decl ;
 : r-decl ( ld -- ld ) decl-of lazy-decl? ?bad
@@ -342,8 +349,14 @@ lf-il-private set-current
 \ The records of the seed open in ld read, a THROW of the reader caught; the seed closed.
 : read-records ( ld -- outcome )
   dup ['] records catch ?dup if nip seed-caught then swap ld-seed seed-close ;
-\ The seed file c-addr u opened twice: for its records, and as the source of its bodies.
+\ Whether the file c-addr u can be read at any place, as its bodies need: a pipe cannot. A
+\ file that does not open is left to seed-open to refuse.
+: placeable? ( c-addr u -- flag ) r/o open-file if drop true exit then
+  >r 0 0 r@ reposition-file 0= r> close-file drop ;
+\ The seed file c-addr u opened twice: for its records, and as the source of its bodies;
+\ unsupported, nothing read, when it is a pipe.
 : seed-files ( c-addr u ld -- outcome ) {: ld :}
+  2dup placeable? 0= if 2drop outcome-unsupported exit then
   2dup ld ld-arena @ ld ld-seed seed-open dup ok? 0= if nip nip exit then drop
   ld source-open dup ok? 0= if ld ld-seed seed-close then ;
 lf-il set-current

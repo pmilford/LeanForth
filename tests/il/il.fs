@@ -9,6 +9,9 @@
 \ does not compile; one for each kind of malformed seed, which must fail
 \ closed (invalid, or full past a limit) at its line. The fixture seed of
 \ tests/il/fixtures (made by scripts/il_fixtures.py) is loaded as well.
+\ A CLOSE-FILE that counts, for the files that load-free closes.
+variable closes
+: close-file ( fid -- ior ) 1 closes +! close-file ;
 include ../support/tester.fs
 include ../support/checks.fs
 include ../support/scratch.fs
@@ -498,6 +501,13 @@ T{ s" a" lost-seed false ll load-seed  same-file s" b" lost-seed 2drop  s" Lost.
    -> outcome-ok decl-failed-throw info-failed }T
 T{ s" c" lost-seed false ll load-seed  same-file seed{ }seed 2drop  s" Lost.c" il-find
    s" Lost.c" info-find info-kind @ -> outcome-ok 0 info-failed }T
+\ The same name and form at the same place, one mark of the text changed (the parameter's
+\ borrow mark): not the body loaded, so not run.
+: unborrow ( -- ) [char] 0 sbuf s# @ + 21 - c! ;
+T{ s" e" lost-seed false ll load-seed  same-file unborrow }seed 2drop  s" Lost.e" lost
+   -> outcome-ok decl-failed-throw info-failed }T
+\ The hash is of the text, whatever was read before it, and of every record.
+T{ ll ld-sources @ src-seed seed-hash@ 0<> -> true }T
 \ A source that cannot go back to the body (its file gone from the reader).
 lf-lib-private order+
 : source-fid ( -- a-addr ) ll ld-sources @ src-seed seed-reader reader-fid ;
@@ -510,6 +520,59 @@ T{ s" d" lost-seed false ll load-seed  source-fid cell-take  s" Lost.d" lost
 T{ twin-seed false ll load-seed ll load-line ll load-twice info-name@ s" Twin.f" compare
    -> outcome-invalid 6 0 }T
 ll load-free
+\ ---- a constant that does not compile, read by a body compiled before the constant is (the
+\ review of 2026-12-21, A1): a function of an X record, an initialiser before it and a
+\ closure's function; each read THROWs and says so, never 0. One that compiles is read as
+\ the initialisation leaves it.
+: cr-seed ( -- c-addr u ) seed{ s" M Cr.A 0" l+ s" Q Cr.bad 0" l+
+  s" F Cr.first u64 0" l+ s" V 1 u64 fap Cr.bad 0" l+ s" R 1" l+ s" end 1 1 0" l+ }seed ;
+: cr-seed2 ( -- c-addr u ) seed{ s" M Cr.B 0" l+
+  s" F Cr.bad u64 0" l+ s" V 1 u64 fap Cr.none 0" l+ s" R 1" l+
+  s" F Cr.good tobj 0" l+ s" V 1 tobj num 3" l+ s" R 1" l+
+  s" F Cr.x u64 1 1 1 tobj" l+ s" V 2 u64 fap Cr.bad 0" l+ s" R 2" l+ s" X Cr.x lean_il_cr_x" l+
+  s" F Cr.g tobj 1 1 1 tobj" l+ s" V 2 tobj fap Cr.good 0" l+ s" R 2" l+
+  s" X Cr.g lean_il_cr_g" l+
+  s" F Cr.read tobj 2 1 1 tobj 2 1 tobj" l+ s" V 3 u64 fap Cr.bad 0" l+ s" R 2" l+
+  s" F Cr.clo tobj 1 1 1 tobj" l+ s" V 2 obj pap Cr.read 1 1" l+ s" V 3 tobj ap 2 1 1" l+
+  s" R 3" l+ s" X Cr.clo lean_il_cr_clo" l+ s" end 1 6 0" l+ }seed ;
+1000000 load-new drop constant crl
+: cr-call ( c-addr u -- code ) 1 box -rot il-find catch nip ;
+T{ crl load-keep-going cr-seed false crl load-seed cr-seed2 false crl load-seed
+   s" Cr.x" to-make? s" Cr.bad" to-make? s" Cr.good" to-make?
+   -> outcome-ok outcome-ok false true true }T
+T{ crl load-init crl load-inits crl load-failed info-name@ s" Cr.first" compare
+   -> outcome-ok 1 1 0 }T
+T{ s" Cr.x" cr-call s" Cr.clo" cr-call s" Cr.x" cr-call
+   -> decl-failed-throw decl-failed-throw decl-failed-throw }T
+T{ 1 box s" Cr.g" il-find execute s" Cr.bad" info-find ' constant-value catch nip
+   -> 3 box decl-failed-throw }T
+T{ :noname s" Cr.x" cr-call drop ; said
+   s\" call of a declaration that did not compile: Cr.bad\n" compare -> 0 }T
+\ A constant that a Q record announces and nothing declares.
+T{ seed{ s" M Cr.C 0" l+ s" Q Cr.gone 0" l+ s" F Cr.y tobj 1 1 1 tobj" l+
+   s" V 2 tobj fap Cr.gone 0" l+ s" R 2" l+ s" end 1 1 0" l+ }seed false crl load-seed
+   s" Cr.y" cr-call s" Cr.gone" il-find -> outcome-ok decl-failed-throw 0 }T
+crl load-free
+\ An extern after its forward record: the runtime word, not the announced name's stub (A5).
+1000000 load-new drop constant qe
+T{ seed{ s" M Qe.A 0" l+ s" Q Qe.add 2" l+ s" F Qe.use tobj 1 1 1 tobj" l+
+   s" V 2 tobj fap Qe.add 2 1 1" l+ s" R 2" l+
+   s" E Qe.add tobj 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_add" l+ s" end 1 1 1" l+ }seed
+   false qe load-seed 21 box s" Qe.use" il-find execute
+   s" Qe.add" info-find dup info-kind @ swap info-maker @ -> outcome-ok 42 box info-extern 0 }T
+\ load-free closes the file of each seed (one here).
+T{ 0 closes ! qe load-free closes @ -> 1 }T
+\ Why a body does not compile: a full dictionary is no room, not a malformed body (A8).
+T{ -8 why-of -9 why-of emit-throw-base why-type - why-of -> why-room why-other why-type }T
+\ A pipe cannot be read again for its bodies: refused before anything is read (A3).
+T{ s" tests/il/fixtures/run.seed" placeable? s" /nonexistent/x" placeable? -> true true }T
+: fifo ( -- c-addr u ) s" il-fifo" scratch-file ;
+: fifo-make ( -- ) 0 s# ! s" mkfifo " text+ fifo text+
+  s"  && (timeout 10 cp tests/il/fixtures/run.seed " text+ fifo text+
+  s"  2>/dev/null &)" text+ sbuf s# @ system ;
+1000000 load-new drop constant pl
+T{ fifo-make fifo false pl load-seed pl bodies -> outcome-unsupported 0 }T
+pl load-free
 \ With load-verbose each body is compiled as it is read, its failure said then.
 1000000 load-new drop constant lv
 : verbose-load ( -- ) lv load-verbose seed{ s" M Lv.A 0" l+ s" F Lv.bad tobj 1 1 1 tobj" l+
