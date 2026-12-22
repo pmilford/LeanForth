@@ -568,3 +568,27 @@ old = '''  ks-roomless ?dup if exit-limit unchecked-exc else kexc-memory then ;'
 new = '''  kexc-memory ;'''
 test = "$GFORTH tests/bridge/session.fs"
 reason = "a file's own declaration past the room is said to have run out of memory"
+
+[[fault]]
+id = "session-room-reason-kept"
+file = "src/bridge/session.fs"
+old = '''  lf-diag-clear ks-close ks-made'''
+new = '''  ks-close ks-made'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "a session that cannot open is given the reason of an earlier session's refusal"
+
+[[fault]]
+id = "session-room-numbers-swapped"
+file = "src/bridge/session.fs"
+old = '''  ks-numbers swap s" with it this run would hold " msg-new swap msg-u+'''
+new = '''  ks-numbers s" with it this run would hold " msg-new swap msg-u+'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "the message gives the room as what the run would hold, and the need as the room"
+
+[[fault]]
+id = "session-room-place-7-bits"
+file = "src/core/constant-term-boundary.fs"
+old = ''': lf-mark-in-page ( u addr -- unit ) swap lf-mark-page-mask and /lf-unit * + ;'''
+new = ''': lf-mark-in-page ( u addr -- unit ) swap lf-mark-page-mask 2/ and /lf-unit * + ;'''
+test = "$GFORTH tests/core/session-room.fs"
+reason = "two input nodes of one page share a mark, so that a marking walk skips one unread"

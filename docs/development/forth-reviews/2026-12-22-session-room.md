@@ -157,3 +157,60 @@ Not done: PosLog and SmoothApprox (the author's logs read only); any session pas
 2^28 rests on reading and on the mark probe at the last node; no suites, no Gforth 0.7.3 (the author's log says passed);
 no comparison with pinned Lean of my own; parallel sessions. `pre-tier` in the author's log ends FAILED: the
 diagnostics catalogue (fixed since: I ran that check, and it passes) and what his report calls earlier faults of tr-s2.
+
+## Re-check of the fixes
+
+Range: `77e30f94~1..1b0d2db6` (four commits). Reviewer: forth-reviewer (Opus 5.6), 2026-12-22, read-only.
+Findings: 0 blocking, 0 high, 0 medium, 3 low (test gaps; none is a fault in the code).
+
+**Verdict: may merge, as far as this review goes. The owner's first condition holds: the test of M1 is in
+`tests/core/session-room.fs`, passes, and fails under each of the faults it was asked for. The second condition, the full
+tests, I did not check.**
+
+| Finding | Closed? | How I know |
+|---|---|---|
+| M1 | yes | page number cut to 8, 14, 19 and 20 bits, unit number cut to 28 bits, directory one page short: all caught |
+| L1 | yes | a theorem, axiom, mutual group and inductive block of the file's own past the room: each refused, code 3, not marked as Lean's refusal, with the new text |
+| L2 | yes for a library step; not for the opening (R1) | fault `session-room-stale-reason` caught |
+| L3 | yes | limit one lower and one higher: both caught |
+| L4, L5, L6 | yes | read; 8 MB and 16 MB agree with the measurement of the first review |
+
+**Trust.** A declaration past the room is never accepted: `limit-exc` only chooses the text, and `judged` accepts only ok
+or a passed relaxed check, which `run` resets first. After the refusal the slot count, the live end and the stage's
+declaration count are as before, and the session is ready. A wrong proof under the same name is then rejected for its own
+reason (declaration type mismatch), and the good one is accepted once there is room. (State compared after the theorem;
+after the others only that the session was ready and took them once there was room.) A declaration that needs no new
+expression (tried: a definition, an opaque) is still checked and accepted when the room is used up, which is right.
+
+### R1, low (test gap): the clear at the opening is not pinned
+`src/bridge/session.fs`, `opened-on`. The message of 5cfc1d85 says the test pins the clear diagnostic of "each library step
+and a new session"; without `lf-diag-clear` in `opened-on`, `tests/bridge/session.fs` still passes. Case: a second
+session of the process that cannot open for lack of memory, after a refusal for room, would be given the room's reason
+(`unopened`, `limited`). Status 3 either way. The older clear in `run` is not pinned by that file either.
+Fix: after a refusal for room, `ks-close`, `ks-enter`, then `ks-code -> 0`; plant the fault.
+
+### R2, low (test gap): the two numbers of the reason may be swapped unnoticed
+`ks-roomless` without its first `swap` passes `tests/bridge/session.fs`, whose comment says "with both numbers": it looks
+for the words only. Fix: compare the text with the one built from `ks-numbers`, or check the first number is the larger.
+
+### R3, low (test gap): the mark test covers the page number, not the place in the page
+`far-apart?` starts at 2^9 numbers, one page, below the last node. A place in the page cut to 7 bits (`lf-mark-page-mask 2/
+and` in `lf-mark-in-page`), or one lost middle bit of the page number (bit 17), passes `session-room.fs`. The branch does
+not change that word, so this is no condition of the merge. (I did not run the other audit tests against it.) Tried: passes
+on the branch, catches both, and still catches the 20-bit cut:
+
+```forth
+: far-apart? ( -- flag )
+  true 30 1 do
+    lf-term-base 1- dup 1 i lshift - apart? and
+    1 1 i lshift 1+ apart? and loop ;
+```
+
+**Style and reuse.** Metrics on the 7 files: no changed word over 5 lines, none without a stack comment, no new module
+state. `ks-roomless ( -- s | 0 )` is right and says who consumes the string. It replaces the second reading of the
+diagnostic (L5); both callers share it. Searched `src/lib`, `src/bridge` for the text helpers;
+`check-duplicates.py` (none new or grown) and `check-lib-callers.py` pass.
+
+**Ran** (gforth-fast, a copy of `1b0d2db6` in the scratch folder `kmem-recheck`): the three test files, all passed;
+15 faults of mine or the author's; a probe of the refusals above. **Not run:** suites, gforth, 0.7.3, `elab` on real files,
+Lean, the commits after `1b0d2db6`.

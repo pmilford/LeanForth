@@ -2421,7 +2421,7 @@ test the review asked for is added and the full tests pass?" Owner: "merge the h
 **Evidence.** Two files that stopped before, `Integrability/PosLog.lean` and `BumpFunction/SmoothApprox.lean` (44,049 and 47,304 imported
 constants checked), end with status 0, and all their constants, 5 of 5 and 7 of 7, are equal to Lean's. Tests go past the old limit,
 meet the new one exactly, and refuse one expression more. An independent AI review found no error in what the kernel accepts; the tests
-and messages it asked for are added, and its re-check is still to come.
+and messages it asked for are added, and its re-check found nothing that blocks.
 
 **Risk.** Small. The part to be careful with is the record of which expressions a check has read, now addressed with larger
 numbers: two expressions sharing one place would let one go unread. A test now covers it. No run has gone past about 34 million

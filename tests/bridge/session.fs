@@ -85,6 +85,8 @@ ks-close
 T{ roomless-need cl-outcome s" with it this run would hold " reason-has?
    s"  expressions, and LeanForth's kernel numbers at most " reason-has?
    -> outcome-full true true }T
+: at-most ( -- c-addr u ) s"  at most " msg-new ks-numbers nip msg-u+ string-text ;
+T{ ks-numbers u> at-most reason-has? -> true true }T   \ the room is the smaller, and named last
 T{ need nip cl-again -> exit-limit }T
 T{ full thm-unit added? lf-input-count kss-base# = -> false true }T
 \ A unit refused before its check for another cause, here a constant nobody declares, is
@@ -104,6 +106,13 @@ T{ full ks-enter unit ks-need cl-ok? ks-leave -> outcome-ok true }T
 T{ roomless-own refusals 1- refusal@ refusal-code @
    s" with it this run would hold " detail-has? -> exit-limit true }T
 T{ full thm-id added? -> true }T
+ks-close
+\ The next session starts without that reason, also one whose base is refused before its
+\ check: here a Quot whose type names a constant nobody declares.
+: stray-quot ( -- cinfo ) s" Quot" s" Nowhere" cst 0 ax decl-val counted 0 ctor-1 ;
+none stray-quot with constant quotless
+T{ roomless-need ks-code lf-diag-session-room = quotless 0 opened-on ok? ks-code
+   -> true false 0 }T
 ks-close
 
 \ ---- An Environment without the quotient: the small base. The quotient met later is not

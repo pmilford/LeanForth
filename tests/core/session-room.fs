@@ -38,11 +38,13 @@ T{ directory-covers? directory-empty? -> true true }T
 T{ s" c1" step! ' crowded-step every kss-add session-exprs old-room > -> 6 1 outcome-ok true }T
 T{ s" rich" every add nip nip directory-covers? directory-empty? -> outcome-ok true true }T
 \ No two input nodes share a unit of the marks, or a marking walk would skip one of
-\ them unread: the last one's, and one 2^k numbers below. The last node has a page
-\ of its own, not the spare unit.
+\ them unread: the last one's and one 2^k numbers below, the first's and one 2^k above.
+\ The last node has a page of its own, not the spare unit.
 : apart? ( node node' -- flag ) lf-input-mark-at swap lf-input-mark-at <> ;
 : far-apart? ( -- flag )
-  true 30 9 do lf-term-base 1- dup 1 i lshift - apart? and loop ;
+  true 30 1 do
+    lf-term-base 1- dup 1 i lshift - apart? and
+    1 1 i lshift 1+ apart? and loop ;
 T{ far-apart? lf-marks-release -> true }T
 T{ lf-term-base 1- lf-input-mark-at lf-mark-spare = lf-marks-release -> false }T
 \ A page made by a check is given back when the next step comes, and its cell
