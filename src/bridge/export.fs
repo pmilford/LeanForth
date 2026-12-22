@@ -44,8 +44,10 @@
 \ and freed with the context, and the counters), so that each context
 \ writes its own export; one run at a time in a context. A pointer memo
 \ numbers objects that live through the run: the caller keeps every object
-\ it writes alive until bx-end. Recursion: an expression's depth, on the
-\ return stack (16M cells in bin/leanforth run), as the C++ walks recurse.
+\ it writes alive until bx-end. Recursion: an expression's depth, as the C++
+\ walks recurse, on the return and locals stacks and, a cell or more a level
+\ (the parts written so far), on the data stack: scripts/leanforth-run.sh
+\ raises all three (64 MiB of data stack for run and check --olean).
 
 base @ decimal
 require ../lib/memo.fs
