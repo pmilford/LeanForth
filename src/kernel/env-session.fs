@@ -92,11 +92,25 @@
 \     checks -- staging, feeding or growing refused (invalid, full), or
 \     set not admitted: 0, freed (by xt too), or never one (invalid) --
 \     leaves the session exactly
-\     as before, n 0; a check that threw breaks the session (invalid
-\     from then on).
+\     as before, n 0; a check that threw breaks the session at once: its
+\     slot is invalid, and so is every later step and set.
 \     A name no step or base ever declared refuses the step (invalid, no
 \     slot: stage.fs's unknown constant); one a step of another branch
 \     declared is seen as missing by the check: rejected, a slot.
+\ What a caller must know (ADR 0012 Amendment 3, Limits):
+\   - Rejected is not always "wrong". A set holds accepted slots only, so
+\     a step that uses a declaration found unsupported or unknown misses
+\     it and is rejected, where a run of the whole file answers
+\     unsupported or unknown. The caller remembers which of its
+\     declarations were not accepted, and reports a step that uses one
+\     as not checked, never as refused by Lean.
+\   - The name of a declaration that was not accepted, an unsafe one the
+\     check skips among them, is free again: another may take it. The
+\     caller refuses the second one, as Lean's elaborator does.
+\   - xt hands over only records its declaration reaches: a constant
+\     nobody declared refuses the step even in an expression that nothing
+\     uses. A quotient record names Quot: hand the four over in Lean's
+\     order, Quot first.
 \   kss-close ( -- ) the sets and the feed's maps freed, the names
 \     detached, the session stage freed; the caller frees the base stage
 \     afterwards. Not from within kss-add's xt.
@@ -130,7 +144,7 @@ begin-structure /kss
   field: kss-base-count        \ the base's declarations; 0 until kss-ready
   field: kss-env               \ the environment they are in, by identity
   field: kss-check             \ xt ( -- ) of one check
-  field: kss-broken            \ true once a check threw
+  field: kss-broken            \ true once a check could not begin or end
   field: kss-sets              \ the admitted sets, linked, the newest first
 end-structure
 1 cells context-record: kss-at
@@ -142,9 +156,10 @@ end-structure
 \ its names away.
 : kss-at-rest? ( -- flag ) kss kss-stage stage-sealed? ;
 : kss-env? ( -- flag ) kss kss-env @ lf-env-is? lf-env-current? and ;
+\ A check that threw spends the context (lf-env-spent?): no other runs in it.
+: kss-sound? ( -- flag ) kss kss-broken @ lf-env-spent? or 0= ;
 : kss-ready? ( -- flag )
-  kss-base# 0= if false exit then
-  kss kss-broken @ 0= kss-env? and kss-at-rest? and ;
+  kss-base# 0= if false exit then kss-sound? kss-env? and kss-at-rest? and ;
 \ The session stage, of an open session (for a caller's report: its
 \ declarations' names).
 : kss-session-stage ( -- stage ) kss kss-stage ;
@@ -313,7 +328,8 @@ end-structure
   lf-input-fingerprint >r kss-staged ['] kss-held ok-with ['] kss-fed ok-with
   r> swap ok-then? if kss-grown then ;
 \ Check slot d with set unless a block's check published it already; a
-\ THROW in a check (lf-env-step-in's fault) breaks the session. (A set
+\ check that cannot begin or end (lf-env-step-in's fault) breaks the
+\ session; one that threw has spent the context (kss-sound?). (A set
 \ freed by now would be 0, which a grown environment refuses.)
 : kss-checked ( set d -- set )
   dup lf-env-published? if drop exit then
@@ -327,7 +343,7 @@ end-structure
 : kss-added# ( first -- n ) lf-input-count swap - ;
 : kss-span ( set first -- first n ) dup >r dup kss-added# kss-checks r> dup kss-added# ;
 : kss-span-outcome ( first n -- first n outcome )
-  kss kss-broken @ if outcome-invalid else 2dup ['] kss-nth-outcome ok-each nip then ;
+  kss-sound? 0= if outcome-invalid else 2dup ['] kss-nth-outcome ok-each nip then ;
 : kss-add ( xt set -- first n outcome )
   dup kss-add-ok? 0= if 2drop -1 0 outcome-invalid exit then
   lf-input-count >r swap kss-stepped ok-then? 0= if r> 0 rot exit then
