@@ -92,7 +92,7 @@ begin-structure /el
   field: el-audited         \ and by that environment's own map
   field: el-unlisted        \ of one slot: its axioms outside the allowlist
   field: el-listed          \ names printed so far in a list
-  /slab +field el-marks     \ per slot: a byte, true once reached
+  /slab +field el-marks     \ per slot: true once reached
   /slab +field el-todo      \ slots reached, their dependencies not yet
 end-structure
 /el context-record: el
@@ -161,9 +161,10 @@ texts-end constant seed-files
   front-end exit-fault io-value finalize-task-manager final-kenv el el-env ! ;
 
 \ ---- What a declaration rests on: the library slots its slot reaches, blocks whole.
-: marked? ( d -- flag ) el el-marks slab-at c@ 0<> ;
+: marked? ( d -- flag ) el el-marks slab-at @ ;
 : reach-one ( d -- )
-  dup marked? if drop exit then 1 over el el-marks slab-at c! el el-todo slab-push ?room ;
+  dup marked? if drop exit then
+  true over el el-marks slab-at ! el el-todo slab-push ?room ;
 : same-block? ( first d -- flag )
   dup lf-input-count < if lf-env-first-of = else 2drop false then ;
 : reach ( d -- )
@@ -172,7 +173,7 @@ texts-end constant seed-files
   lf-env lf-env-slot dup lf-slot-count @ 0 ?do i over lf-dep-at reach loop drop ;
 : fresh-slab ( unit slab -- ) over slab-limit-max swap slab-init ?room ;
 : marks-new ( -- )
-  el el-marks slab-free 1 el el-marks fresh-slab
+  el el-marks slab-free 1 cells el el-marks fresh-slab
   el el-todo slab-free 1 cells el el-todo fresh-slab
   lf-input-count el el-marks slab-zeroed ?room ;
 : library# ( xt -- n )   \ xt ( d -- flag ): the imported constants' slots it is true of

@@ -253,10 +253,12 @@ T{ arguments{ s" --bad" arg+ s" a.lean" arg+ parsed-code -> 4 }T
 T{ arguments{ s" a.lean" arg+ s" b.lean" arg+ parsed-code -> 4 }T
 
 \ ---- A file that cannot be read; no seeds; a seed that cannot be read: 4.
+: file-code ( -- n ) ['] elab-file catch stopped ;
+: seeds-code ( -- n ) ['] seeds-loaded catch stopped ;
 : elab-status-of ( xt -- n ) >string-execute 2drop 100 - ;
-T{ arguments{ s" gone.lean" el el-file 2! [: ['] elab-file catch stopped ;] >string-execute 2drop
+T{ arguments{ s" gone.lean" el el-file 2! ' file-code >string-execute 2drop
    -> 4 }T
-T{ 0 0 el el-seeds 2! [: ['] seeds-loaded catch stopped ;] >string-execute 2drop -> 4 }T
+T{ 0 0 el el-seeds 2! ' seeds-code >string-execute 2drop -> 4 }T
 T{ arguments{ s" --seeds" arg+ s" /nonexistent" arg+ s" a.lean" arg+ ' elab-run elab-status-of
    -> 4 }T
 T{ s" No.Such" ' elab-constant catch nip nip 0<> -> true }T

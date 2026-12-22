@@ -12,8 +12,7 @@ stderr) when:
   1. an entry's closure (require, include and needs, comments too, as scripts/test-tier.py
      follows them) holds a file of a folder its layer may not use (ENTRIES); the checker
      entry may load only CHECKER_PRESENT of present/, the name text of run records, and the
-     run entry the same and of cli/ only RUN_CLI, the checker's run that the kernel bridge's
-     add path drives;
+     run entry the same and of cli/ only RUN_CLI, the checker's run and the exit codes;
   2. a file of src/lib loads anything outside src/lib, a file of src/core anything but lib
      and core, of src/rt anything but lib and rt, or of src/il anything but lib, rt and il
      (FOLDER_RULES; src/README.md's rules); or src/main.fs loads a module that no entry and no
@@ -56,18 +55,21 @@ ENTRIES = {
 # (import/run-record.fs): the only modules of present/ the checker loads.
 CHECKER_PRESENT = {"src/present/binder-table.fs", "src/present/name-text.fs", "src/present/print-job.fs",
                    "src/present/print-names.fs"}
-# The kernel bridge's add path (bridge/session.fs) drives the checker's run; the run entry loads
-# no other file of cli/.
-RUN_CLI = {"src/cli/check-run.fs"}
+# The run entry loads of cli/ only the checker's run and the exit codes (bridge/add-decl.fs
+# answers with them); no other file.
+RUN_CLI = {"src/cli/check-run.fs", "src/cli/tally.fs"}
 # What a folder's files may load: the translation route's intermediate language uses the
 # libraries and the runtime, never the checker's layers (the S1 fix-round review, L1); the
 # kernel bridge (part P4a) uses them and the intermediate language, no kernel, core or import yet.
 FOLDER_RULES = {"lib": {"lib"}, "core": {"lib", "core"}, "rt": {"lib", "rt"},
                 "il": {"lib", "rt", "il"}, "bridge": {"lib", "rt", "il", "bridge"}}
-# The files of the kernel bridge's add path (slice 4a, docs/development/BRIDGE.md) and the one
-# file of the checker each may load besides: the export record layer and the checker's run.
+# The files of the kernel bridge's add path (docs/development/BRIDGE.md) and the files of the
+# checker each may load besides: the export record layer, the kernel's session with the check of
+# one declaration (slice 6a2), and the exit codes.
 BRIDGE_CHECKER = {"src/bridge/export.fs": {"src/import/lean-records.fs"},
-                  "src/bridge/session.fs": {"src/cli/check-run.fs"}}
+                  "src/bridge/session.fs": {"src/kernel/env-session.fs",
+                                            "src/kernel/check-declaration.fs"},
+                  "src/bridge/add-decl.fs": {"src/cli/tally.fs"}}
 # Tests that require src/main.fs because the whole load is what they test; every other test
 # requires the entries it needs (the command line's: src/load/cli-checker.fs for exports,
 # src/load/cli.fs with a LeanForth text).

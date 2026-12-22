@@ -130,6 +130,7 @@ leanexport (the corpus does that).
 - M2, L4: a base with a slot not accepted, or a quotient record of another type, is not used; what reaches such an `Eq` or
   quotient is refused by its name. The small base serves the rest.
 - M3: a fixed line before the report, names and reasons escaped. M4: `io-exit!`, in a context record.
-- L1: a repeated refusal is said once. L2: the coordinator's status rule, four conditions (ELAB.md, "Exit status").
+- L1: a repeated refusal is said once. L2: the coordinator's status rule, four conditions (ELAB.md, "Exit status");
+  the third (no other axiom, no `sorry`) decides the status only with `--strict-axioms`, as for `check`.
 - L3: a malformed import gives 4; ELAB.md lists the codes. L5: both texts. L6: both faults caught.
 - Each has a planted fault in `tests/mutants/faults.d/tr-6a2.toml`; the files of the review are in `tests/elab/corpus.txt`.
