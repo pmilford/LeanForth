@@ -114,9 +114,9 @@ quick = true
 id = "p3b-queue-lowest-first"
 file = "src/rt/tasks.fs"
 old = ''': dequeue ( -- t | 0 ) 0 #task-levels 1- do
-  i queue-at dup fifo-count if fifo-pop unloop exit then drop -1 +loop 0 ;'''
+  i queue-at dup fifo-count if fifo-pop dup unlisted unloop exit then drop -1 +loop 0 ;'''
 new = ''': dequeue ( -- t | 0 ) #task-levels 0 do
-  i queue-at dup fifo-count if fifo-pop unloop exit then drop loop 0 ;'''
+  i queue-at dup fifo-count if fifo-pop dup unlisted unloop exit then drop loop 0 ;'''
 test = "$GFORTH tests/rt/tasks.fs"
 reason = "P3b: the queues run the lowest priority first, where Lean's manager takes the highest"
 quick = true

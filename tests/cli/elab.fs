@@ -39,7 +39,8 @@ get-current lean-code set-current
   12 0 do drop loop  main ! drop opts ! drop  file final @ 0 ctor-1 ;
 : Lean.privateToUserName ( name -- name )
   dup private? if name-last string-text nm then ;
-: Lean.Name.isInternalDetail ( name -- u8 )
+: Lean.Name.isInternalDetail ( name -- u8 )   \ (one that ends in a number: no)
+  dup name-last scalar? if drop 0 exit then
   dup private? swap name-last string-text s" match_1" compare 0= or 1 and ;
 set-current
 bridge-bind
@@ -299,6 +300,50 @@ T{ ' unsafe-other s\" \nx: relaxed (unsafe); proves nothing\n" says -> 6 true }T
   env @ hd dup inc  s" imp" type0 prop prop all 1 def decl-val 1 cinfo-new 0 box list-cons
   list-cons env !  1 ends-with ;
 T{ ' other-import s\" \nu: not supported yet by LeanForth: it uses 'imp', which was another" says -> 2 true }T
+\ A theorem of that name that the finished file does hold is no example any more.
+: example-kept ( -- ) ['] example+ over-true  put-back  0 ends ;
+T{ ' example-kept s\" \nexample: not supported yet by LeanForth: it uses 'C', which is not in" says -> 2 true }T
+\ Another way round: the file's own C comes first; then, from before it, another C is put in
+\ without the kernel, whose slot is as an import's, and c is checked over that one. Both C are
+\ constants the kernel took. (No C is an import's: the final one was inserted.)
+: raw+ ( decl -- ) decl-val 1 cinfo-new env @ list-cons env ! ;
+: no-proof ( -- e ) prop 0 bv all ;
+: id-type ( -- e ) prop 0 bv 1 bv all all ;
+: other-branch ( -- )
+  truth add  env @ dup inc before !  no-proof claim  env @  before @ env !
+  s" C" prop id-type 1 def raw+  s" c" s" C" cst prop 0 bv 0 bv lam lam thm add
+  env @ hd dup inc kept !  env ! put-back 0 ends ;
+T{ ' other-branch s\" \nc: not supported yet by LeanForth: it uses 'C', which was another" says -> 2 true }T
+\ Nor is one that the closure met and could not write: the second C of two put in so.
+: d-over-c ( -- ) s" d" s" C" cst prop 0 bv 0 bv lam lam thm add ;
+: met-only ( -- )
+  truth add  env @ dup inc before !
+  s" C" prop id-type 1 def raw+  s" c" s" C" cst prop 0 bv 0 bv lam lam thm add
+  env @ hd dup inc kept !  before @ env !  s" C" prop no-proof 1 def raw+  d-over-c
+  put-back  0 ends ;
+T{ ' met-only s\" \nc: not supported yet by LeanForth: it uses 'C', which was another" says nip -> true }T
+\ A block counts as one: v does not name C, its constructor does. (v alone is put back.)
+: v-over-c ( -- decl )   \ inductive v : Prop | a : C -> v
+  s" v" nm prop  s" v" nm s" a" nm. s" C" cst s" v" cst all 0 ctor-2  0 box list-cons
+  0 3 0 alloc-ctor 2 field! 1 field! 0 field!  0 box list-cons
+  0 box 0 box rot 6 3 1 alloc-ctor 2 field! 1 field! 0 field! 0 swap 3 cells u8-field! ;
+: v+ ( -- )   \ v, not its constructor, is the one put back
+  ax-A add  env @ dup inc before !  true-claim  v-over-c add
+  env @ s" v" nm scan-env dup inc kept !  before @ env ! ;
+: over-block ( -- ) v+  A claim  put-back  0 ends ;
+T{ ' over-block s\" \nv: not supported yet by LeanForth: it uses 'C', which was another" says -> 2 true }T
+: prop-named ( value n -- )   \ def n : Prop := value
+  {: v n :} n none prop cval v 1 regular n one-of 1 defn-val 1 decl add ;
+\ So does the other way: v is the file's own, its constructor another constant there.
+: other-ctor ( -- ) v+  true-claim  A s" v" nm s" a" nm. prop-named  put-back  0 ends ;
+T{ ' other-ctor s\" \nv: not supported yet by LeanForth: it uses 'v.a', which was another" says -> 2 true }T
+\ A name that ends in a number is found.
+: C.1 ( -- n ) s" C" nm 1 box name-mk-num ;
+: numbered ( value -- ) C.1 prop-named ;
+: c1+ ( -- ) A A all numbered  s" c" C.1 0 box expr-mk-const proves ;
+: other-number ( -- ) ax-A add  env @ dup inc before !  c1+  env @ hd dup inc kept !
+  before @ env !  A numbered  put-back  0 ends ;
+T{ ' other-number s\" \nc: not supported yet by LeanForth: it uses 'C.1', which was another" says -> 2 true }T
 \ An empty file.
 : empty ( -- ) 0 ends ;
 T{ ' empty s" accepted: 0 declarations; refused: 0" says -> 0 true }T

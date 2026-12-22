@@ -52,7 +52,7 @@ reason = "a theorem over a constant that the finished file lacks is accepted"
 [[fault]]
 id = "join-example-dropped"
 file = "src/cli/elab.fs"
-old = '''  c info-name example? if 0 exit then
+old = '''  c info-name example? c in-final? 0= and if 0 exit then
 '''
 new = ''''''
 test = "$GFORTH tests/cli/elab.fs"
@@ -143,16 +143,16 @@ reason = "M3: a wrong attempt is counted as refused when the second check stoppe
 [[fault]]
 id = "join-woken-not-first"
 file = "src/rt/tasks.fs"
-old = '''current-task @ if dequeue-woken ?dup if exit then then dequeue'''
-new = '''dequeue'''
+old = '''woken-turn? if dequeue-woken'''
+new = '''false if dequeue-woken'''
 test = "$GFORTH tests/rt/tasks.fs"
 reason = "two theorems by decide +kernel after another declaration end in a false deadlock"
 
 [[fault]]
 id = "join-woken-first-outside"
 file = "src/rt/tasks.fs"
-old = '''current-task @ if dequeue-woken'''
-new = '''true if dequeue-woken'''
+old = '''current-task @ 0<> woken-run @'''
+new = '''true woken-run @'''
 test = "$GFORTH tests/rt/tasks.fs"
 reason = "outside a task the queue is no longer first in, first out"
 
@@ -191,3 +191,102 @@ old = ''': cell-first! ( x a-addr -- ) dup @ if 2drop else ! then ;'''
 new = ''': cell-first! ( x a-addr -- ) ! ;'''
 test = "$GFORTH tests/lib/lib.fs"
 reason = "the last of several stays, not the first"
+
+# The review of the join (docs/development/forth-reviews/2026-12-22-join.md).
+[[fault]]
+id = "join-library-inserted"
+file = "src/bridge/settled.fs"
+old = '''dup cl-written? swap ks-inserted? 0= and'''
+new = '''cl-written?'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust (review B1): the file's own constant counts as the one put in without the kernel under its name"
+
+[[fault]]
+id = "join-library-only-met"
+file = "src/bridge/settled.fs"
+old = '''dup cl-written? swap ks-inserted?'''
+new = '''dup cl-known? swap ks-inserted?'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust: a constant the closure met and did not write counts as the slot's"
+
+[[fault]]
+id = "join-step-by-slot"
+file = "src/bridge/settled.fs"
+old = '''swap lf-env-first-of swap slab-at'''
+new = '''slab-at'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust: a type is accepted whose constructor rests on a changed constant"
+
+[[fault]]
+id = "join-number-name"
+file = "src/bridge/settled.fs"
+old = '''dup lf-name-tier name-tag@ 2 ='''
+new = '''false'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a name that ends in a number is not found"
+
+[[fault]]
+id = "join-example-kept"
+file = "src/cli/elab.fs"
+old = '''example? c in-final? 0= and if'''
+new = '''example? if'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust (review M1): a theorem named _example that the finished file holds is excused"
+
+[[fault]]
+id = "join-second-check-names"
+file = "src/bridge/recheck.fs"
+old = '''now-names r refusal-names !'''
+new = '''0 box r refusal-names !'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "the names of a refused block are lost in a file with a header"
+
+[[fault]]
+id = "join-second-check-recursors"
+file = "src/bridge/recheck.fs"
+old = '''dup cinfo-kind info-rec = if drop else info-name counted array-push then'''
+new = '''info-name counted array-push'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "a refused block is said to declare its recursors"
+
+[[fault]]
+id = "join-woken-unbounded"
+file = "src/rt/tasks.fs"
+old = '''current-task @ 0<> woken-run @ woken-most < and'''
+new = '''current-task @ 0<>'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "review H1: a chain of woken tasks starves the spawned one that ends it"
+
+[[fault]]
+id = "join-woken-run-shared"
+file = "src/rt/tasks.fs"
+old = '''?sync-get ['] until-done 0 woken-run cell-with'''
+new = '''?sync-get 0 woken-run ! until-done'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "a wait inside a woken task starts the outer wait's count anew, and the chain never ends"
+
+[[fault]]
+id = "join-woken-one-level"
+file = "src/rt/tasks.fs"
+old = '''0 #task-levels 1- do
+  i queue-at ['] woken?'''
+new = '''0 0 do
+  i queue-at ['] woken?'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "a woken task above level 0 is not found"
+
+[[fault]]
+id = "join-woken-count-kept"
+file = "src/rt/tasks.fs"
+old = '''dup woken? if -1 woken-queued +! then 0 swap'''
+new = '''0 swap'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "every wait searches the queues for woken tasks that are gone"
+
+[[fault]]
+id = "join-mapped-finished"
+file = "src/rt/tasks.fs"
+old = '''over finished? if nip woken exit then'''
+new = '''over finished? if nip enqueue exit then'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "a task mapped from a finished one does not count as woken"

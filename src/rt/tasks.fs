@@ -101,11 +101,15 @@ end-structure
 : queues-free ( -- ) #task-levels 0 do i queue-at fifo-free loop ;
 ' queues-free context-teardown
 : queue-of ( t -- fifo ) imp imp-prio @ queue-at ;
-: queued+ ( t -- ) dup queue-of fifo-push ok? 0= if out-of-memory then ;
+: woken? ( t -- flag ) imp imp-woken @ ;
+: queued+ ( t -- ) dup dup queue-of fifo-push ok? 0= if out-of-memory then
+  woken? if 1 woken-queued +! then ;
+\ t, taken out of its queue, counts as woken no more.
+: unlisted ( t -- ) dup woken? if -1 woken-queued +! then 0 swap imp imp-woken ! ;
 \ The task queued first at the highest level, taken out; 0 when none is queued.
 : dequeue ( -- t | 0 ) 0 #task-levels 1- do
-  i queue-at dup fifo-count if fifo-pop unloop exit then drop -1 +loop 0 ;
-: unqueue ( t -- ) dup queue-of fifo-remove drop ;
+  i queue-at dup fifo-count if fifo-pop dup unlisted unloop exit then drop -1 +loop 0 ;
+: unqueue ( t -- ) dup dup queue-of fifo-remove if unlisted else drop then ;
 
 \ ---- Tasks and their imp (lean's alloc_task, alloc_task_imp, free_task)
 : blank-imp ( -- imp ) tag-task 0 /imp alloc-small dup cell+ /imp cell - erase ;
@@ -191,16 +195,21 @@ defer run-task ( t -- )
 : demand ( t -- t' | 0 ) begin dup imp dup imp-closure @ 0= if 2drop 0 exit then
   imp-dep @ ?dup while nip repeat ;
 \ The first woken task at the highest level that has one, taken out; 0 for none.
-: woken? ( t -- flag ) imp imp-woken @ ;
-: dequeue-woken ( -- t | 0 ) 0 #task-levels 1- do
+: dequeue-woken ( -- t | 0 ) woken-queued @ 0= if 0 exit then  0 #task-levels 1- do
   i queue-at ['] woken? fifo-first ?dup if dup unqueue unloop exit then -1 +loop 0 ;
-\ The next task to run for work toward a demand, taken out of its queue; 0 for none.
 \ A wait inside a task takes a woken one first: a spawned one run there, above the
 \ suspended waiter, may come to wait for that waiter, a deadlock on the one thread
-\ (three theorems by `decide +kernel` in one file, 2026-12-22). Outside, first in first
-\ out.
+\ (three theorems by `decide +kernel` in one file, 2026-12-22). A woken one of a lower
+\ level goes before a spawned one of a higher, as with a worker for each. After woken-most
+\ of them in one wait the queue's next has its turn: a chain of tasks that map a finished
+\ one until a spawned task stops them would else never end. The number is a judgment.
+\ Outside a task, first in first out.
+256 constant woken-most
+: woken-turn? ( -- flag ) current-task @ 0<> woken-run @ woken-most < and ;
+\ The next task to run for work toward a demand, taken out of its queue; 0 for none.
 : work ( t|0 -- t'|0 ) ?dup if dup unqueue exit then
-  current-task @ if dequeue-woken ?dup if exit then then dequeue ;
+  woken-turn? if dequeue-woken ?dup if 1 woken-run +! exit then then
+  0 woken-run ! dequeue ;
 \ One task run, the one demanded or the queue's next: false when there is none.
 : ran? ( t|0 -- flag ) work dup if run-worker true then ;
 : step ( t -- flag ) demand ran? ;
@@ -221,10 +230,15 @@ defer run-task ( t -- )
 : sync-get ( -- ) 0 s" `Task.get` called from a `(sync := true)` task" panic-text drop
   ?exit-on-panic ;
 : ?sync-get ( -- ) in-sync? if sync-get then ;
-: wait-for ( t -- ) dup finished? 0= if ?sync-get then
+: until-done ( t -- )
   begin dup finished? 0= while dup step 0= if task-deadlock then repeat drop ;
+\ Each wait counts its own run of woken tasks: one inside another gives the count back.
+: wait-for ( t -- ) dup finished? if drop exit then
+  ?sync-get ['] until-done 0 woken-run cell-with ;
 : done ( t -- t | 0 ) dup finished? 0= if drop 0 then ;
 : any-step ( list -- flag ) ['] demand list-first ran? ;
+: until-any ( tasks -- t ) begin dup ['] done list-first ?dup 0= while
+  dup any-step 0= if task-deadlock then repeat nip ;
 \ Every task still queued run, the last that runs queueing more included (a pool's drain).
 : drain ( -- ) begin dequeue ?dup while run-worker repeat ;
 
@@ -286,8 +300,8 @@ lf-rt set-current
 : io-bind-task ( t f prio sync -- t' ) 2>r io-task-fn 2r> true task-bind-core ;
 : io-wait ( t -- v ) task-get-own ;
 \ lean_io_wait_any (borrows the List): the value of its first finished task, counted up.
-: io-wait-any ( tasks -- v ) begin dup ['] done list-first ?dup 0= while
-  dup any-step 0= if task-deadlock then repeat nip task-m-value @ dup inc ;
+: io-wait-any ( tasks -- v )
+  ['] until-any 0 woken-run cell-with task-m-value @ dup inc ;
 : io-cancel ( t -- box0 ) imp ?dup if true swap imp-canceled ! then 0 box ;
 : io-check-canceled ( -- u8 ) current-task @ dup if
   imp imp-canceled @ task-manager @ tm-shutting-down = or then 1 and ;

@@ -273,6 +273,28 @@ T{ promised-task to tp  ' add1 c1 0 box task-spawn to other
    ' waits-promise c1 0 box task-spawn to ta  ' waits-ta c1 0 box task-spawn to tb
    ta ' task-get refused drop ta finished? -> true }T
 T{ ta task-get tb task-get 0 queued# -> 7 box 8 box 0 }T
+\ A chain that maps a finished task again until a spawned one stops it: the spawned one has
+\ its turn after woken-most of them, once a wait; a wait inside a task of the chain gives the
+\ count back, so the chain ends too when each of its tasks waits.
+variable halt   variable turns   variable waits
+defer chained ( x w -- v )
+: chain ( -- ) ['] chained 2 0 alloc-closure 0 box task-pure 0 box 0 io-map-task dec ;
+: one-turn ( x w -- v ) 2drop 1 turns +!  waits @ if ['] add1 c1 0 box task-spawn task-get-own drop then
+  halt @ turns @ 5000 > or 0= if chain then 0 box ;
+' one-turn is chained
+: stops ( w -- v ) drop true halt ! 6 box tp task-resolve 0 box ;
+: chain-waits ( w -- v ) drop chain  ['] stops c1 0 box io-as-task dec  tp task-get ;
+: turns-of ( flag -- n v )   \ flag: each task of the chain waits for one of its own
+  waits !  false halt !  0 turns !  promised-task to tp
+  ['] chain-waits c1 0 box task-spawn task-get-own  turns @ swap ;
+T{ false turns-of true turns-of -> woken-most 6 box woken-most 6 box }T
+\ No task is counted as woken once the queues are empty, nor with the shutdown's.
+T{ drain woken-queued @ woken-run @ -> 0 0 }T
+\ A level below the highest is looked through too; none is looked for when none is queued.
+: low-woken ( w -- v ) drop
+  3 mark 7 box task-pure 3 box 0 task-map to other  4 9 spawned to tb
+  dequeue-woken other =  dequeue-woken 0=  and 1 and box ;
+T{ ' low-woken c1 0 box task-spawn task-get-own  other queued+ drain -> 1 box }T
 \ Outside a task the order stays first in, first out; none woken: the oldest.
 T{ log-clear 1 0 spawned drop 2 0 spawned drop 3 mark 7 box task-pure 0 box 0 task-map drop
    0 work run-worker 0 work run-worker 0 work run-worker log@ 0 work -> 1 2 3 0 }T

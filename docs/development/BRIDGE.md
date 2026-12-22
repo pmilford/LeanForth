@@ -228,11 +228,11 @@ that is reported, in files with and without a `module` header, before `elab` pri
 
 - a slot's own constant is the same when the final Environment has that very object, or an equal one (`compare.fs`'s `same?`:
   every field, binder names apart; the constants the two name are asked about by their own slots). An import's is the same
-  when it is the object the closure wrote. In pass 2 of a `module` file the imports are not asked: `recheck.fs` compared them;
+  when it is an object the closure wrote and the session did not insert: the file can have a slot of that name too. In pass 2 of a `module` file the imports are not asked: `recheck.fs` compared them;
 - a slot rests on what the slots it uses rest on; the members of a block or a mutual declaration count as one.
 
 One over a changed constant is refused, status 2, with that constant's name; so is one over a constant that the finished
-file does not have, but for an `example`, which no file holds: Lean adds helpers for it that it drops with it. A relaxed
+file does not have, but for an `example` that is not in the finished file, as none is: Lean adds helpers for it that it drops with it. A relaxed
 declaration and Lean's axiom for a refused one prove nothing and are not asked. In a run cut short there is no
 finished file to compare with.
 
@@ -435,7 +435,7 @@ that Lean builds from projections instead, or none).
   - `compare.fs` (`elab --compare`): each way two constants of one name can compare, those only one side has, the unsafe
     and partial apart, malformed module data;
   - the constants of the finished file (`settled.fs`): in `tests/cli/elab.fs` on the double, in `tests/elab/corpus.txt`
-    (`swapped-constants`) and `modules.txt` (`swapped-in-module`) with Lean's own code;
+    (`swapped-constants`, `swapped-by-branches`) and `modules.txt` (`swapped-in-module`) with Lean's own code;
   - `recheck.fs`: pass 2 on worlds of modules built in the test (`module-double.fs`), each outcome of a declaration
     and why; `tests/elab/elab_modules.py` has the real module files, altered ones among them.
 - **Planted faults:** `tests/mutants/faults.d/bridge.toml` plants 61 faults, one or more in

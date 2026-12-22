@@ -254,7 +254,9 @@ modules, then calls `lean_init_task_manager`, runs `main`, then
 - **Waiting** (`Task.get`, `IO.wait`, `IO.waitAny`) runs queued tasks until the task waited
   for has finished: the task itself when it is queued, else the one it waits for
   (followed), else the next of the queues; for a wait inside a task the first one whose dependency has finished comes
-  before those just spawned. Lean's threads give no order between the two. A spawned one, run above the suspended waiter,
+  before those just spawned. Lean's threads give no order between the two; the woken one may
+  be of a lower priority. After 256 of them in one wait (`woken-most`) the queue's next has its turn, as a chain of tasks that
+  map a finished one until a spawned task stops them would else never end. A spawned one, run above the suspended waiter,
   can come to wait for that waiter, a deadlock: with `Elab.async` on, Lean's default, two theorems by `decide +kernel` after
   any other declaration did that in `elab` until 2026-12-22, each proof waiting for the kernel's Environment
   after the one before it. Each runs as a pool worker would: its heartbeat

@@ -392,11 +392,12 @@ texts-end constant seed-files
   dup exit-rejected = if drop s" rejected" exit then
   exit-undecided = if s" not supported yet by LeanForth" else s" not checked" then ;
 \ Why an accepted slot is not what the finished file says (bridge/settled.fs), a String,
-\ or 0. (No file holds an example, nor what was added for it alone.)
+\ or 0. (No file holds an example, nor what was added for it alone; but Lean code can put
+\ a theorem of that name there.)
 : slot-text ( d xt -- s ) swap slot-lean-name {: xt name :} name xt execute name dec ;
 : unsettled ( d cinfo -- s | 0 ) {: d c :}
   d changed-under dup 0< 0= if ['] changed-text slot-text exit then drop
-  c info-name example? if 0 exit then
+  c info-name example? c in-final? 0= and if 0 exit then
   d dropped-under dup 0< if drop 0 else ['] dropped-text slot-text then ;
 : unsettled-one ( d cinfo s -- d ) {: c s :}
   1 el el-refused +!  exit-undecided cli-code!

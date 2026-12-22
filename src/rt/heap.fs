@@ -85,6 +85,8 @@ begin-structure /rt-heap
   field: heap-task-runs                 \ the tasks run so far
   field: heap-idle-looks                \ looks at unfinished tasks since a task last ran
   field: heap-looked-runs               \ heap-task-runs when that count began
+  field: heap-woken-queued              \ the queued tasks whose own wait is over
+  field: heap-woken-run                 \ those run in a row by the present wait
 end-structure
 
 lf-rt set-current
@@ -117,6 +119,8 @@ rt-heap heap-task-manager heap-field task-manager
 rt-heap heap-task-runs heap-field task-runs
 rt-heap heap-idle-looks heap-field idle-looks
 rt-heap heap-looked-runs heap-field looked-runs
+rt-heap heap-woken-queued heap-field woken-queued
+rt-heap heap-woken-run heap-field woken-run
 lf-rt set-current
 \ Whether panics print their message (on at the start, as Lean's) and whether a panic
 \ ends the process (off): one of each for the process, as Lean's (lean_set_panic_messages

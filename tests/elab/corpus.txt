@@ -578,6 +578,42 @@ swap {
   def m : Nat := 5
   def same : Nat := 3
 } [c1 c2 c3 c4 c5 P Q P.z P.s Q.s P.rec Q.rec c6 c7 c8]
+=== swapped-by-branches
+status 2 another constant
+says Claim: accepted; axioms: none;
+says c: not supported yet by LeanForth: it uses 'Claim', which was another constant when it was elaborated
+import Lean.Elab.Command
+open Lean Elab Command
+elab "env_private% " n:ident : term => return mkConst (mkPrivateNameCore `Lean.Environment n.getId)
+def putBack (env : Environment) (info : ConstantInfo) : Environment :=
+  (env_private% Lean.Environment.setCheckedSync) env ((env_private% Lean.Kernel.Environment.add) env.toKernelEnv info)
+def claim (body : Expr) : DefinitionVal :=
+  { name := `Claim, levelParams := [], type := .sort .zero, value := body, hints := .abbrev, safety := .safe }
+
+#eval show CommandElabM Unit from do
+  let saved ← getEnv
+  liftCoreM <| addDecl (.defnDecl (claim (mkConst ``False)))
+  let final ← getEnv
+  setEnv (putBack saved (.defnInfo (claim (mkConst ``True))))
+  liftCoreM <| addDecl (.thmDecl { name := `c, levelParams := [], type := mkConst `Claim, value := mkConst ``True.intro })
+  let some info := (← getEnv).toKernelEnv.find? `c | throwError "no c"
+  setEnv (putBack final info)
+#print axioms c
+#print Claim
+=== woken-chain
+same-output
+partial def poll (flag : IO.Ref Bool) : BaseIO Unit := do
+  unless (← flag.get) do
+    discard <| BaseIO.mapTask (fun _ => poll flag) (Task.pure ())
+#eval show IO Unit from do
+  let flag ← IO.mkRef false
+  let p ← IO.Promise.new (α := Unit)
+  let t ← IO.asTask do
+    poll flag
+    discard <| IO.asTask (do flag.set true; p.resolve ())
+    IO.wait p.result!
+  discard <| IO.ofExcept (← IO.wait t)
+  IO.println "done"
 === task-deadlock
 status 2 deadlock
 says error: not supported yet by LeanForth: a task waits for what only a task waiting below

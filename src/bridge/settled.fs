@@ -14,7 +14,9 @@
 \   - changed: another constant has the name;
 \   - dropped: nothing has it.
 \ An imported constant is the same only when the closure wrote that very object
-\ (cl-written?): the session has one slot a name, so it is the slot's. In a file with a
+\ (cl-written?) and the session did not insert it: then it has a library slot, and the
+\ library set has one slot a name, so it is the slot's. (The session can have a slot of
+\ the file's too with that name, whose object is written as well.) In a file with a
 \ `module` header the imports' slots are the real constants behind what the file sees,
 \ whose names recheck.fs compared already: they count as the same.
 \ A slot rests on a changed one when it or a slot it uses does; a block's members, and a
@@ -67,8 +69,9 @@ lf-bridge-private set-current
   st st-kenv @ counted swap environment-find option-held ;
 : own-same? ( cinfo final -- flag )
   2dup = if 2drop true exit then ['] expr-eqv same? ;
+: library-same? ( final -- flag ) dup cl-written? swap ks-inserted? 0= and ;
 : same-in? ( d final -- flag )
-  over ks-library? if nip cl-written? exit then
+  over ks-library? if nip library-same? exit then
   swap ks-owner ?dup if swap own-same? else drop false then ;
 \ The cell of slot d's step, and the slot found there; the first one found stays.
 : step-cell ( d slab -- a-addr ) swap lf-env-first-of swap slab-at ;
