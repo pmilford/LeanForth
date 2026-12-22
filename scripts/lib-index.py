@@ -23,8 +23,9 @@ DEFAULT_ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUTPUT = "docs/development/LIBRARY_WORDS.md"
 COLON = re.compile(r"^:\s+(\S+)\s*(\([^)]*\))?(.*)$")
 # Data and defining words, each one a line names before its comment: the standard's, Gforth's
-# USER, and the libraries' own (a name ending in a colon, such as cons-class: or reader:).
-DATA = re.compile(r"(?:^|\s)(constant|variable|value|defer|create|2constant|2variable|user|[^\s:]\S*:)\s+(\S+)",
+# USER, and the libraries' own (a name ending in a colon, such as cons-class: or reader:); {: and [: define
+# nothing).
+DATA = re.compile(r"(?:^|\s)(constant|variable|value|defer|create|2constant|2variable|user|(?![{\[]:)[^\s:]\S*:)\s+(\S+)",
                   re.I)
 STRUCT = re.compile(r"(?:^|\s)(begin-structure|field:|cfield:|2field:|\+field)\s+(\S+)", re.I)
 UNDEFINED = re.compile(r"^\[undefined\]\s+(\S+)\s+\[if\]", re.I)

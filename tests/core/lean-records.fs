@@ -9,6 +9,7 @@
 \ the meta line; a new run starting clean. Loaded under HEX: loading must
 \ not depend on BASE.
 include ../support/tester.fs
+include ../support/heap-watch.fs
 hex require ../../src/import/lean-records.fs base @ decimal constant base-after-load
 
 T{ base-after-load -> 16 }T
@@ -138,6 +139,11 @@ T{ go 0 0 lrw-sort lrw-outcome sent @ -> outcome-ok 1 }T
 \ A plain record line, after an expression's: no index left over.
 T{ go 2 s" sort" lrw-expr 0 lrw-u lrw-expr-end 9 s" il" lrw-record lrw-end
    s\" {\"il\":9}" is? sent @ -> true 2 }T
+\ A context's line buffer is freed with it.
+: context-line ( -- )
+  context-new throw dup context-use go 0 long 1 lrw-str context-main context-use
+  context-free throw ;
+T{ live-blocks @ context-line live-blocks @ = -> true }T
 \ BASE is kept: the numbers are decimal whatever BASE is.
 T{ go hex 0b 0a lrw-succ decimal s\" {\"il\":11,\"succ\":10}" is? -> true }T
 

@@ -44,9 +44,6 @@ bridge-open
 lf-bridge set-current
 : kexc-unknown ( env name -- x ) 0 ctor-2 ;
 : kexc-declared ( env name -- x ) 1 ctor-2 ;
-lf-bridge-private set-current
-: ctor-3 ( x0 x1 x2 tag -- o ) 3 0 alloc-ctor 2 field! 1 field! 0 field! ;
-lf-bridge set-current
 : kexc-mismatch ( env decl type -- x ) 2 ctor-3 ;
 : kexc-mvars ( env name e -- x ) 3 ctor-3 ;
 : kexc-fvars ( env name e -- x ) 4 ctor-3 ;

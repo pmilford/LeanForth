@@ -86,7 +86,7 @@ lf-rt set-current
   0 box ;
 : io-promise-result-opt ( p -- t ) promise-m-result @ dup inc ;
 : option-get-or-block ( opt -- v )
-  dup scalar? if drop dropped then dup 0 ctor-get dup inc swap dec ;
+  option-take ?dup 0= if dropped then ;
 lf-rt-private set-current
 \ deactivate_promise: its task resolved with none if it never was, then let go.
 : del-promise ( todo p -- todo' ) 0 box over promise-m-result @ task-resolve

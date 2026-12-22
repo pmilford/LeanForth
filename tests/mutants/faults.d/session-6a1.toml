@@ -288,16 +288,16 @@ reason = "the first slot in which two sets differ is asked no rule"
 [[fault]]
 id = "session-ready-in-step"
 file = "src/kernel/env-session.fs"
-old = '''  kss kss-broken @ 0= kss-env? and kss-at-rest? and ;'''
-new = '''  kss kss-broken @ 0= kss-env? and ;'''
+old = '''kss-sound? kss-env? and kss-at-rest? and ;'''
+new = '''kss-sound? kss-env? and ;'''
 test = "$GFORTH tests/core/session-sets.fs"
 reason = "a set or a step is taken while another step is being staged: its names go with the rollback"
 
 [[fault]]
 id = "session-ready-any-environment"
 file = "src/kernel/env-session.fs"
-old = '''  kss kss-broken @ 0= kss-env? and kss-at-rest?'''
-new = '''  kss kss-broken @ 0= lf-env-current? and kss-at-rest?'''
+old = '''kss-sound? kss-env? and kss-at-rest?'''
+new = '''kss-sound? lf-env-current? and kss-at-rest?'''
 test = "$GFORTH tests/core/session-sets.fs"
 reason = "a session goes on in another environment than its base was checked in"
 
@@ -470,3 +470,19 @@ old = '''  lf-look-outcome outcome-full = if outcome-full else outcome-invalid t
 new = '''  drop outcome-invalid ;'''
 test = "$GFORTH tests/core/session-sets.fs"
 reason = "a replayed lookup with no room to answer is called a broken rule"
+
+[[fault]]
+id = "session-ready-spent"
+file = "src/kernel/env-session.fs"
+old = '''kss kss-broken @ lf-env-spent? or 0= ;'''
+new = '''kss kss-broken @ 0= ;'''
+test = "$GFORTH tests/core/session-sets.fs"
+reason = "after a check of one declaration threw, the session is still called ready and admits sets"
+
+[[fault]]
+id = "session-check-fault-ignored"
+file = "src/kernel/env-session.fs"
+old = '''  if true kss kss-broken ! then ;'''
+new = '''  drop ;'''
+test = "$GFORTH tests/core/session-sets.fs"
+reason = "a check that could not end, its set freed under it, leaves the session ready"

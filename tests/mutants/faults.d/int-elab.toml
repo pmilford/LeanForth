@@ -1,0 +1,99 @@
+# Planted faults of the elab integration (docs/development/BRIDGE.md, "casesOn" and "Adding
+# declarations"): Lean's casesOn built on Lean's objects (bridge/cases-on.fs); read with
+# faults.toml as one list (scripts/mutants.py).
+
+[[fault]]
+id = "ie-cases-hypotheses-kept"
+file = "src/bridge/cases-on.fs"
+old = '''  dup binding-domain motive-of dup 0< if drop open-pi true exit then'''
+new = '''  dup binding-domain motive-of dup -2 > if drop open-pi true exit then'''
+test = "$GFORTH tests/bridge/cases-on.fs"
+reason = "a minor premise of casesOn asks for the induction hypotheses"
+
+[[fault]]
+id = "ie-cases-other-minor-main"
+file = "src/bridge/cases-on.fs"
+old = '''  e main? if m 1+ m local first fields ap-locals else m co co-star @ then'''
+new = '''  e drop m 1+ m local first fields ap-locals'''
+test = "$GFORTH tests/bridge/cases-on.fs"
+reason = "a minor premise of a nested type taken for one of the type's own"
+
+[[fault]]
+id = "ie-cases-level"
+file = "src/bridge/cases-on.fs"
+old = '''  if drop 0 box else hd then ;'''
+new = '''  if drop 0 box else drop 0 box then ;'''
+test = "$GFORTH tests/bridge/cases-on.fs"
+reason = "PUnit at universe 0 where the recursor eliminates into every universe"
+
+[[fault]]
+id = "ie-cases-not-inductive"
+file = "src/bridge/cases-on.fs"
+old = '''  dup cinfo-kind info-induct <> if drop nip no-inductive false exit then'''
+new = '''  dup cinfo-kind info-induct <> if drop nip kexc-memory nip false exit then'''
+test = "$GFORTH tests/bridge/cases-on.fs"
+reason = "a constant that is no inductive type refused without Lean's reason"
+
+[[fault]]
+id = "ie-unasked-as-lean"
+file = "src/bridge/add-decl.fs"
+old = '''kd kd-detail @ 0= kd kd-lean-checks @ and r refusal-checked !'''
+new = '''kd kd-detail @ 0= r refusal-checked !'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "R1: a wrong declaration that Lean's code asked no check for is only noted"
+
+[[fault]]
+id = "ie-unsafe-use-unasked"
+file = "src/bridge/add-decl.fs"
+old = '''  over swap bar-exc ?dup if nip exit then given-exc ;'''
+new = '''  drop given-exc ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "R4: a safe declaration that uses an unsafe one refused as a malformed import"
+
+[[fault]]
+id = "ie-library-warning-dropped"
+file = "src/bridge/session.fs"
+old = '''  2dup unwarned? 0= if 2drop outcome-rejected exit then'''
+new = ''' '''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "R2: an import's block that differs from what the kernel computed is accepted without a word"
+
+[[fault]]
+id = "ie-base-warning-dropped"
+file = "src/bridge/session.fs"
+old = ''': slot-accepted? ( d -- flag ) lf-env-warnings ok? swap 0= and ;'''
+new = ''': slot-accepted? ( d -- flag ) lf-env-warnings nip ok? ;'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "R8 S1: a base with a warning of the kernel's used"
+
+[[fault]]
+id = "ie-base-limit-as-wrong"
+file = "src/bridge/session.fs"
+old = '''  dup ok? over outcome-exhausted = or swap outcome-full = or 0= ;'''
+new = '''  ok? 0= ;'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "R8 S2: a base whose check ran out of fuel or room taken for a wrong one"
+
+[[fault]]
+id = "ie-refusal-reason-unread"
+file = "src/cli/elab.fs"
+old = '''  r1 refusal-text @ string-text r2 refusal-text @ string-text compare 0= and ;'''
+new = ''' ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "R8 E4: a refusal for another reason taken for a repeat"
+
+[[fault]]
+id = "ie-examples-merged"
+file = "src/cli/elab.fs"
+old = '''  r1 refusal-code @ r2 refusal-code @ =  r1 refusal-name @ example? 0= and'''
+new = '''  r1 refusal-code @ r2 refusal-code @ ='''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "R5: two wrong examples counted as one"
+
+[[fault]]
+id = "ie-error-without-marker"
+file = "src/cli/elab.fs"
+old = ''': .error ( -- ) .begin ." error: " ;'''
+new = ''': .error ( -- ) ." error: " ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "R3: a run that stops prints no report line, so a forged one is the last"

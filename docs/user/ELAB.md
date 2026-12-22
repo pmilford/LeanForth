@@ -1,0 +1,132 @@
+# bin/leanforth elab: a Lean file, checked by LeanForth's kernel
+
+`elab` reads a Lean file, elaborates it with Lean 4.35.0's own front end (compiled Lean code run as
+Forth words, [RUN.md](RUN.md)) and gives every declaration to LeanForth's kernel. Before a declaration
+is checked, every imported constant it rests on is checked too, in the same run. Lean's code finds the
+proof and is not trusted; LeanForth's kernel decides. **Not supported yet**: a
+recursive `def` (alone or in a `mutual` block), `#eval`, `unsafe` and `partial` declarations, and a file
+with a `module` header; such a file ends with status 2. A file works only when all its
+declarations are accepted (status 0) and none is marked NOT PROVED (which keeps status 0, as in Lean, unless
+`--strict-axioms` is given); with one refused, the file as a whole is not checked, whatever the
+lines for the others say.
+
+## Example
+
+The double of a number is twice the number:
+
+- mathematics: for every natural number n, n + n = 2n;
+- Lean, the file `double.lean`:
+
+  ```lean
+  def double (n : Nat) : Nat := n + n
+  theorem double_eq (n : Nat) : double n = 2 * n := by unfold double; omega
+  ```
+
+- LeanForth's route: Lean's `omega`, running as Forth words, builds a proof term. The 1,433 imported
+  constants the term rests on (`Nat`, `Nat.add`, `omega`'s lemmas, ...) are checked one by one, then
+  the theorem.
+
+```
+$ bin/leanforth elab --seeds SEEDS --lean-path "$(lean --print-prefix)/lib/lean" double.lean
+
+---- LeanForth's report ----
+double: accepted; axioms: none; uses 28 imported constants, all checked in this run
+double_eq: accepted; axioms: propext, Quot.sound; uses 1433 imported constants, all checked in this run
+accepted: 2 declarations and 1 more the elaborator made for them; refused: 0
+imported constants: 1434 reached and checked in this run; the other 64538 were not reached and not checked
+```
+
+A wrong statement (`3 * n`) is not accepted: Lean's messages are printed and the status is 1.
+
+Lean's own messages come first and may hold any text the file asks for. The report is what follows the last
+line `---- LeanForth's report ----`, also when the run stops with an `error:` line; a control character in a name is printed escaped there (`\n`), so no name can
+start a line of its own. A tool should read `--json`, which has no such line.
+
+## Usage
+
+- `--seeds DIR`: the folder of `init.seed`, `std.seed` and `lean.seed`
+  ([SEED.md](../development/SEED.md)); without it, the environment variable `LEANFORTH_SEEDS`.
+- `--lean-path DIR`: where imports are found; `A:B` or the option again gives several folders, searched in
+  that order, before `LEAN_PATH`. There is no default.
+- `--strict-axioms`: as for `check`, status 6 instead of Lean's 0 when something accepted is NOT PROVED.
+- `--json`: Lean's messages as `lean --json` prints them, then one JSON object a declaration and a
+  last one with the counts and the status
+  ([schema](../../schemas/elab-report-0.1.schema.json)).
+
+## What each kind of line gives (2026-12-21)
+
+| Line | Result |
+|---|---|
+| `theorem`, `def`, `abbrev`, `opaque`, `example`, `instance` | checked: accepted, or `rejected` with the rule broken |
+| `axiom`, and anything that uses one or `sorry` | `accepted; NOT PROVED: depends on ...`; status 0 as Lean and `check`, 6 with `--strict-axioms` |
+| `inductive`, `structure`, `class`, a `mutual` block of inductive types, `deriving DecidableEq` | checked: the types, constructors and recursors together, then each definition and theorem Lean makes about them, one line each |
+| `notation`, `macro`, `elab` | run as Lean code, compiled when it is first used; what they produce is checked |
+| `native_decide` | `accepted; NOT PROVED`: it rests on an axiom Lean adds (`t._native.native_decide.ax_1`) |
+| a recursive `def`, `#eval` | not supported yet: Lean adds an `unsafe` helper, which LeanForth refuses; status 2 |
+| a file with a `module` header | not supported yet, status 2 |
+
+A declaration is `accepted` only when LeanForth's kernel accepted it in this run, over constants it
+accepted in this run. A false theorem in an imported module is found when a declaration needs it
+(`not checked: it uses the imported 'bad', which LeanForth's kernel rejected`), where Lean trusts the
+import. Imported constants no declaration reaches are not checked, and the last line says how many.
+Constants that Lean code put into the environment without the kernel are listed and give status 2.
+
+## Exit status
+
+0 is given exactly when all of these hold:
+
+1. Lean reports no error;
+2. LeanForth's kernel accepted, in this run, every constant of the file in the final environment, and every
+   `example`;
+3. with `--strict-axioms` only: none of them rests on an axiom other than `propext`, `Classical.choice` and
+   `Quot.sound`, nor on `sorry` (without the option each such line says NOT PROVED, the summary counts them, and the
+   status stays Lean's 0, as for `check`);
+4. nothing was refused for a reason of LeanForth's own: not supported yet, a limit reached, a false import, or a
+   wrong declaration for which Lean asked no check. After such a refusal the run may no longer be Lean's.
+
+LeanForth elaborates in one task, as `lean -DElab.async=false` does. Lean's default gives some helpers another name
+(the axiom of `native_decide` above ends in `ax_1_1` there); nothing else was seen to differ.
+
+LeanForth ignores the option `debug.skipKernelTC` and always checks. Lean sets it itself for the lemmas that
+`simp [d]`, `rw [d]` and `split` make about a definition; a file that sets it has a wrong theorem refused here,
+with status 1, where Lean accepts it.
+
+A declaration that is wrong, so that Lean's kernel refuses it too, does not change the status when Lean's code goes
+on without it and reports no error: `first | decide +kernel | rfl` tries one proof after another. The report names
+such an attempt (`t._proof_1: wrong as written: ...`) and counts it apart. An
+`example` refused is never only noted.
+
+**Status 0 speaks of what is in the final environment.** A declaration that does not elaborate, whose error the file
+itself drops (`#guard_msgs (drop error) in`), never reaches the kernel and leaves no trace, as in Lean.
+
+| Status | Meaning |
+|---|---|
+| 1 | a declaration rejected, a false import reached by one, or an error reported by Lean |
+| 2 | a part not supported yet, or a constant that Lean code added without the kernel |
+| 3 | a resource limit |
+| 4 | a malformed command line, no seeds, a file that cannot be read, or a malformed import reached by a declaration (theorems that rest on each other, an inductive type without all its constructors, a name that is not its constant's) |
+| 5 | an internal fault |
+| 6 | with `--strict-axioms`: accepted, but something is NOT PROVED |
+
+The most severe wins, as for [`check`](COMMAND_LINE.md#exit-status), and each has a line that names its cause.
+
+## Limits and measurements
+
+A small file takes about 10 s and 1 GB in all, one with several inductive types about 14 s (2026-12-21,
+gforth-fast). Pinned Lean takes 0.35 s for the file above. `make test-elab SEED=DIR`
+compares files, wrong twins and false imports with pinned Lean (`tests/elab/corpus.txt`). 
+### Files that import Mathlib
+
+Give the folders of Mathlib's module files and of its packages' with `--lean-path`. Tried on 2026-12-21, each a
+file of its own beside pinned Lean, whose messages were the same but in the file refused:
+
+| File | LeanForth | Pinned Lean |
+|---|---|---|
+| one theorem by `exact` (`le_antisymm`), `simp` (a group), `omega`, `ring` | accepted; 18, 20, 25, 28 s; 1.9 to 2.7 GB | 1.0 to 1.7 s |
+| one theorem by `linarith`, `norm_num`, `positivity`, `nlinarith` | accepted; 57, 27, 35, 40 s; 2.8 GB | 1.8 to 2.0 s |
+| one theorem about a finite sum (`Finset.sum_range_succ`, `ring`), one about `ℝ` (`linarith`) | accepted; 52 and 117 s; 2.9 GB | 1.7 to 1.8 s |
+| a structure over a group with `@[ext]`, an instance and three theorems; a theorem with `@[to_additive]` | accepted; 24 and 22 s; 2.1 GB | 1.1 to 1.2 s |
+| a recursive `def` and a theorem about it | not supported yet, status 2 | accepted |
+
+Most of the time is loading: a file with no theorem at all takes 22 to 27 s. Only the imported constants a
+declaration rests on are checked (396 to 7,148 of about 145,000 to 250,000 here).

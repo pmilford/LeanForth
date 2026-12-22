@@ -274,53 +274,51 @@ reason = "a group's members are each their own first, so that a set may hold hal
 [[fault]]
 id = "relaxed-bridge-relaxed-ok"
 file = "src/bridge/session.fs"
-old = '''  if outcome-rejected else outcome-ok then ;'''
-new = '''  if outcome-ok else outcome-ok then ;'''
+old = '''  n as-written? if outcome exit then'''
+new = '''  n as-written? if outcome-ok exit then'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "the bridge's run calls a relaxed declaration accepted"
 
 [[fault]]
 id = "relaxed-bridge-relaxed-unsaid"
 file = "src/bridge/session.fs"
-old = '''dup ks ks-relaxed !
-'''
-new = '''
-
-'''
+old = '''if kss-relaxed? dup ks ks-relaxed ! else'''
+new = '''if kss-relaxed? else'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a relaxed declaration is refused though it passed"
 
 [[fault]]
 id = "relaxed-bridge-mark-forgotten"
 file = "src/bridge/session.fs"
-old = '''memo@ 0= if 0 then ;'''
-new = '''memo@ if drop then 0 ;'''
+old = '''['] ks-mark bx-marks! '''
+new = ''''''
 test = "$GFORTH tests/bridge/add-decl.fs"
-reason = "a relaxed constant is checked again without its mark"
+reason = "a declaration is written without its group mark"
 
 [[fault]]
 id = "relaxed-bridge-stale-relaxed"
 file = "src/bridge/add-decl.fs"
-old = '''0 kd kd-visible ! ks-unjudged'''
-new = '''0 kd kd-visible !'''
+old = '''( kenv decl fuel -- )
+  ks-unjudged'''
+new = '''( kenv decl fuel -- )'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "after a refusal ks-relaxed? answers for the declaration before"
 
 [[fault]]
 id = "relaxed-bridge-group-unmarked"
 file = "src/bridge/export.fs"
-old = ''': member-mark ( list -- mark ) tl scalar? if 3 else 2 then ;'''
-new = ''': member-mark ( list -- mark ) drop 1 ;'''
+old = ''': member-mark ( last? -- mark ) if 3 else 2 then ;'''
+new = ''': member-mark ( last? -- mark ) drop 1 ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "mutual definitions are written as if each were given alone"
 
 [[fault]]
 id = "relaxed-bridge-own-early"
 file = "src/bridge/add-decl.fs"
-old = '''  dup member-heads ?dup if nip nip exit then
-  swap kd kd-own !'''
-new = '''  over kd kd-own ! dup member-heads ?dup if nip nip exit then
-  swap drop'''
+old = '''  dup member-heads ?dup if nip exit then
+  dup vals-names own-names!'''
+new = '''  dup vals-names own-names! dup member-heads ?dup if nip exit then
+ '''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a type may name a definition of its own mutual declaration"
 
@@ -359,10 +357,10 @@ reason = "reexport writes a group's end as a member with more to come"
 [[fault]]
 id = "relaxed-names-any-order"
 file = "src/bridge/session.fs"
-old = '''over hd over slot-named? 0= if 2drop false exit then'''
-new = '''over hd over slot-named? drop false if 2drop false exit then'''
+old = '''if drop cinfos# ['] own-name? all? then ;'''
+new = '''if drop true then ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
-reason = "a run that staged other names than the mutual declaration's is taken as its verdict"
+reason = "a step that staged other names than the declaration's is taken as its verdict"
 
 [[fault]]
 id = "relaxed-params-unread"
@@ -666,3 +664,52 @@ old = '''kind-axiom - cells kind-flags + @ head-tag-mask or invert and 0= ;'''
 new = '''2drop true ;'''
 test = "$GFORTH tests/core/env-snapshot.fs"
 reason = "a snapshot whose declarations carry a group mark is read"
+
+[[fault]]
+id = "relaxed-bridge-import-as-refused"
+file = "src/bridge/add-decl.fs"
+old = '''  left-out-need? if left-out-exc else'''
+new = '''  false if left-out-exc else'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "an imported unsafe constant said to be refused, where it is not supported yet"
+
+[[fault]]
+id = "relaxed-bridge-lines-unread"
+file = "src/bridge/session.fs"
+old = '''own-slots? bx-records lines# = and ;'''
+new = '''own-slots? ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "more or fewer lines than the declaration's taken as its verdict"
+
+[[fault]]
+id = "relaxed-elab-accepted"
+file = "src/cli/elab.fs"
+old = '''  over lf-env-relaxed ?dup if swap relaxed-one else accepted-one then ;'''
+new = '''  accepted-one ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "elab calls a declaration of the relaxed check accepted"
+
+[[fault]]
+id = "relaxed-elab-uncounted"
+file = "src/cli/elab.fs"
+old = '''  1 el el-relaxed +!
+'''
+new = ''''''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the summary leaves out what only passed the relaxed check"
+
+[[fault]]
+id = "relaxed-elab-helper-shown"
+file = "src/cli/elab.fs"
+old = '''  info-name made? if 2drop else swap ['] j-relaxed'''
+new = '''  info-name drop false if 2drop else swap ['] j-relaxed'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the elaborator's own helpers reported one by one"
+
+[[fault]]
+id = "relaxed-elab-class"
+file = "src/cli/elab.fs"
+old = '''  lf-safety-unsafe = if s" unsafe"'''
+new = '''  lf-safety-unsafe <> if s" unsafe"'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "--json gives the other class"

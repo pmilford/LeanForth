@@ -15,10 +15,12 @@
 \ thmInfo or opaqueInfo), bx-quot ( val -- ) a QuotVal's line, bx-block
 \ ( types ctors recs -- ) an inductive block's line, of three Lean Arrays of
 \ InductiveVals, ConstructorVals and RecursorVals in their order (borrowed);
-\ bx-end ( -- outcome ) ends the run. bx-export ( cinfos decl sink --
-\ outcome ) is one run: each ConstantInfo of the Lean Array cinfos (borrowed),
-\ then the declaration decl (borrowed; axiomDecl, defnDecl, thmDecl,
-\ opaqueDecl, or mutualDefnDecl, each of its definitions in order). Each
+\ bx-cinfos ( cinfos -- ) the lines of a Lean Array of ConstantInfos, the members of a
+\ block as one; bx-end ( -- outcome ) ends the run. bx-export ( cinfos sink -- outcome )
+\ is one run: each ConstantInfo of the Lean Array cinfos (borrowed) in order, the
+\ members of an inductive block (inductInfos, then its ctorInfos, then its
+\ recInfos, one after the other) as one line, so that the k-th ConstantInfo is
+\ the checker's k-th declaration. Each
 \ declaration's names, levels and expressions come before its own line,
 \ every object written once, numbered as its record is written (a pointer
 \ memo: names from 1, the anonymous name 0; levels from 1, zero 0;
@@ -31,14 +33,14 @@
 \ invalid for an object without the shape of what its field holds (expr.fs's
 \ and decl.fs's shapes: a module file's objects may be any objects), never
 \ written as another record. bx-ok? ( -- flag ) is true while nothing was
-\ refused; bx-refuse ( outcome -- ) refuses the run (a caller's reason). As
-\ lean4export writes them by default, an mdata node is written as the
+\ refused.
+\ As lean4export writes them by default, an mdata node is written as the
 \ expression it holds, and a letE's nondep flag as false (Lean's kernel
 \ types both lets one way: type_checker.cpp's infer_let reads no flag).
 \ bx-records ( -- n ) the declaration lines the last run wrote.
 \
 \ Example (the seeds of Lean loaded and bound):
-\   mk-empty-array decl ' sink bx-export   \ an export of decl alone
+\   cinfos ' sink bx-export   \ an export of those ConstantInfos
 \
 \ State: one context record, bx (the three memos, emptied after each run
 \ and freed with the context, and the counters), so that each context
@@ -66,9 +68,14 @@ begin-structure /bx
   field: bx-decls           \ the declaration lines written
   field: bx-mark            \ the group mark of the line being written
   field: bx-marks           \ xt ( cinfo -- mark ), or 0: every mark 0
+  3 cells +field bx-members \ the block being gathered: its types', constructors' and
+                            \ recursors' Vals, Lean Arrays (owned)
 end-structure
 /bx context-record: bx
-: bx-free ( -- ) bx bx-names memo-free bx bx-levels memo-free bx bx-exprs memo-free ;
+: members ( -- end start ) bx bx-members 3 cells bounds ;
+: members-free ( -- ) members held-all-go ;
+: bx-free ( -- )
+  members-free bx bx-names memo-free bx bx-levels memo-free bx bx-exprs memo-free ;
 ' bx-free context-teardown
 
 \ ---- Numbers: a memo from an object's address to its number.
@@ -212,15 +219,6 @@ is expr#
 : counted-line ( -- ) 1 bx bx-decls +! ;
 : bx-val ( val kind -- )
   2dup val-shaped? if 2dup val-parts val-line counted-line else 2drop malformed then ;
-\ A ConstantInfo of tag 0 .. 3 holds the Val of the declaration kind of that tag.
-: info? ( cinfo -- flag ) dup obj-tag 1 0 shaped? ;
-: cinfo-mark ( cinfo -- mark ) bx bx-marks @ ?dup if execute else drop 0 then ;
-: cinfo, ( cinfo -- )
-  dup info? 0= if drop malformed exit then
-  dup obj-tag dup simple-kind?
-  if over cinfo-mark bx bx-mark ! swap 0 ctor-get swap bx-val exit then
-  2drop no-record drop ;
-: cinfos, ( array -- ) ['] cinfo, array-each ;
 
 \ ---- The quotient's four constants, a line each.
 : quot-line ( val -- )
@@ -268,22 +266,42 @@ is expr#
 : block-parts ( types ctors recs -- )
   rot info-induct ['] type-parts shaped-each swap info-ctor ['] ctor-parts shaped-each
   info-rec ['] rec-parts shaped-each ;
-\ The mark of a declaration for Lean's relaxed check (ADR 0023 R11): an
-\ unsafe or partial one given alone (1; a safe one has none), and the
-\ first definition of the rest of a mutual declaration's list (2 more
-\ follow, 3 the last).
+\ The line only of a block whose parts were written: it reads the rules again.
+: block, ( types ctors recs -- )
+  3dup block-parts lrw-ok? if block-line counted-line else 2drop drop then ;
+
+\ ---- ConstantInfos one after another: a simple kind's Val is its line (a ConstantInfo of
+\ tag 0 .. 3 holds the Val of the declaration kind of that tag); a block's members are
+\ gathered by kind, and its line written when another block or kind begins.
+: members-new ( -- ) members held-all-new ;
+: member-array ( kind -- a-addr ) info-induct - cells bx bx-members + ;
+: gathered ( kind -- n ) member-array @ array-size ;
+: gathered, ( -- )
+  info-induct gathered info-ctor gathered + info-rec gathered + 0= if exit then
+  info-induct member-array @ info-ctor member-array @ info-rec member-array @ block,
+  members-new ;
+: member, ( val kind -- )
+  dup info-rec <> info-rec gathered 0<> and if gathered, then
+  swap counted swap member-array held+ ;
+: info? ( cinfo -- flag ) dup obj-tag 1 0 shaped? ;
+: cinfo-mark ( cinfo -- mark ) bx bx-marks @ ?dup if execute else drop 0 then ;
+: other, ( val kind -- ) 2drop no-record drop ;
+\ A ConstantInfo's line; one of no simple kind is xt's ( val kind -- ).
+: cinfo-with ( cinfo xt -- ) {: xt :}
+  dup info? 0= if drop malformed exit then
+  dup cinfo-val over cinfo-kind dup simple-kind? 0= if xt execute drop exit then
+  rot cinfo-mark bx bx-mark ! bx-val ;
+: gather ( val kind -- )
+  dup info-induct info-rec 1+ within if member, else other, then ;
+: cinfo, ( cinfo -- )
+  dup obj-tag simple-kind? if gathered, then ['] gather cinfo-with ;
+: cinfos, ( array -- ) members-new ['] cinfo, array-each gathered, members-free ;
+\ The marks of a declaration for Lean's relaxed check (ADR 0023 R11): an unsafe or partial
+\ one given alone has 1, a safe one none; of a mutual declaration, a definition has 2 when
+\ more follow, the last has 3.
 lf-bridge set-current
 : alone-mark ( val kind -- mark ) val-safety 1 <> 1 and ;
-: member-mark ( list -- mark ) tl scalar? if 3 else 2 then ;
-lf-bridge-private set-current
-: marked, ( val kind mark -- ) bx bx-mark ! bx-val ;
-: defns, ( list -- )
-  begin dup scalar? 0= while dup hd kind-defn 2 pick member-mark marked, tl repeat drop ;
-: decl, ( decl -- )
-  dup decl-kind dup simple-kind?
-  if swap decl-val swap 2dup alone-mark marked, exit then
-  kind-mutual = if decl-defs defns, else drop no-record drop then ;
-lf-bridge set-current
+: member-mark ( last? -- mark ) if 3 else 2 then ;
 \ The marks of the ConstantInfos the next run writes: xt ( cinfo -- mark ),
 \ until bx-end; without one they have none (a module file's never do).
 : bx-marks! ( xt -- ) bx bx-marks ! ;
@@ -292,15 +310,13 @@ lf-bridge set-current
 : bx-start ( sink -- ) lrw-start bx-ready lrw-meta ;
 : bx-end ( -- outcome ) bx-empty 0 bx-marks! lrw-outcome ;
 : bx-ok? ( -- flag ) lrw-ok? ;
-: bx-refuse ( outcome -- ) lrw-refuse ;
-: bx-cinfo ( cinfo -- ) cinfo, ;
+: bx-cinfo ( cinfo -- ) ['] other, cinfo-with ;
 : bx-quot ( val -- )
   dup info-quot val-shaped? if dup head-parts quot-line counted-line exit then
   drop malformed ;
-\ The line only of a block whose parts were written: it reads the rules again.
-: bx-block ( types ctors recs -- )
-  3dup block-parts bx-ok? if block-line counted-line else 2drop drop then ;
-: bx-export ( cinfos decl sink -- outcome ) bx-start swap cinfos, decl, bx-end ;
+: bx-block ( types ctors recs -- ) block, ;
+: bx-cinfos ( cinfos -- ) cinfos, ;
+: bx-export ( cinfos sink -- outcome ) bx-start bx-cinfos bx-end ;
 : bx-records ( -- n ) bx bx-decls @ ;
 bridge-close
 base !

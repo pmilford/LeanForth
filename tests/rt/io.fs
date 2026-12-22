@@ -149,6 +149,8 @@ T{ leaf s" kept" str ' panic-fn refused -> 0 }T
 true set-panic-messages
 \ lean_io_exit and lean_io_force_exit end the process with the code they are given.
 T{ 3 ' io-exit refused bye-code @ -> -9999 3 }T
+\ A command's own way out, until it is taken back.
+T{ ' noop io-exit! 3 io-exit 0 io-exit! -> 3 }T
 T{ 4 ' io-force-exit refused bye-code @ -> -9999 4 }T
 \ A file error without a file name has the empty one (errno 2 is "no such file", a kind with a name).
 T{ 2 0 decode-io-error dup 0 ctor-get string-text nip swap dec -> 0 }T
@@ -169,6 +171,13 @@ T{ 0 open-a dup put-fails? swap dec -> true }T
 T{ 1 open-a dup 5 io-prim-handle-read io-result-is-error swap dec -> true }T
 T{ 3 open-a dup dup fid close-fid io-prim-handle-truncate io-result-is-error nip -> true }T   \ the handle is not freed: its file is closed already
 T{ 3 open-a dup 1 io-prim-handle-lock ok-value swap dec -> 0 box }T
+\ A folder's metadata: type dir (0), a file's type file (1).
+: type-of ( c-addr u -- n ) str dup io-metadata ok-value swap dec 32 ctor-get-uint8 ;
+T{ s" tests/rt" type-of s" tests/rt/io.fs" type-of -> 0 1 }T
+\ A folder or a file asked about is closed again (Linux: the process's open files, counted).
+: open-files ( -- n ) s" /proc/self/fd" open-dir if drop 0 exit then >r 0
+  begin pad 256 r@ read-dir throw nip while 1+ repeat r> close-dir throw ;
+T{ open-files s" tests/rt" type-of drop s" tests/rt/io.fs" type-of drop open-files - -> 0 }T
 \ metadata of a file that is not there.
 T{ s" /nonexistent/m" str dup io-metadata io-result-is-error swap dec -> true }T
 \ The standard streams, made by the stream-of-handle set above; each get-set gives the old one.

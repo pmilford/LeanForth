@@ -84,7 +84,9 @@
 \ jw-limit jw-sorted jw-lean, with jw-written (bytes given to the sink so
 \ far); jw-start jw-reset jw-end jw-outcome jw-fail; values jw-null
 \ jw-bool jw-n jw-u jw-digits jw-string jw-key jw-open-object
-\ jw-close-object jw-open-array jw-close-array jw-copy. Requires
+\ jw-close-object jw-open-array jw-close-array jw-copy; jw-escaped
+\ ( c-addr u writer -- ), a string's escaped bytes alone, for a line that
+\ is no JSON text. Requires
 \ portability.fs, bounds.fs, outcome.fs, bytes.fs (UTF-8 checks), json.fs
 \ (the integer grammar and token tapes, for jw-copy), decimal.fs and
 \ module.fs; helpers are private in lf-lib-private (ADR 0010).
@@ -326,9 +328,11 @@ max-n 4 - 6 / constant jw-longest
   >r 2dup jw-run-end nip tuck over - ?dup if r@ jw-type else drop then r> drop ;
 : jw-escape ( end addr writer -- end addr' )
   >r dup c@ dup r@ jw-escapes jw-letter r@ jw-scratch jw-escape-text r> jw-type char+ ;
+lf-lib set-current
 : jw-escaped ( c-addr u writer -- )
   >r over + swap begin 2dup u> while r@ jw-run 2dup u> if r@ jw-escape then repeat
   2drop r> drop ;
+lf-lib-private set-current
 create jw-quote-mark quote-byte c,
 : jw-quote ( writer -- ) jw-quote-mark 1 rot jw-type ;
 : jw-quoted ( c-addr u writer -- ) dup jw-quote dup >r jw-escaped r> jw-quote ;

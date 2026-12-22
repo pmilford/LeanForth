@@ -96,9 +96,13 @@ end-structure
 
 \ ---- A line: one JSON text into the line buffer, which grows, then to the
 \ sink, unless something was refused.
+\ Room for u bytes more, asked of the heap only when the line is short of it.
+: lrw-room ( u -- outcome )
+  lrw lrw-line 2dup dup slab-capacity swap slab-count - u>
+  if slab-room else 2drop outcome-ok then ;
 : lrw-append ( c-addr u -- )
-  dup lrw lrw-line slab-claim ok-then? if lrw lrw-line slab-at swap move
-  else lrw-refuse 2drop then ;
+  dup lrw-room dup ok? 0= if lrw-refuse 2drop exit then drop
+  tuck lrw lrw-line slab-top swap move lrw lrw-line slab-commit ;
 : lrw-begin ( -- ) lrw lrw-line slab-clear ['] lrw-append lrw-w jw-start ;
 : lrw-sent ( -- outcome ) lrw lrw-line slab-data lrw lrw-sink @ execute ;
 : lrw-emit ( -- ) lrw-w jw-end lrw-refuse lrw-ok? if lrw-sent lrw-refuse then ;

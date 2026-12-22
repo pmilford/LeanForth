@@ -64,6 +64,19 @@ class LookupRule(unittest.TestCase):
         self.assertEqual(run.returncode, 1, run.stdout)
         self.assertIn("src/kernel/k.fs: looks names up or runs text: ['evaluate-in']", run.stdout)
 
+    def portability(self, text):
+        self.write("src/lib/portability.fs", text)
+        run = self.run_check()
+        return run.returncode, "portability.fs: looks names up or runs text: ['evaluate']" in run.stdout
+
+    def test_only_the_locals_fallback_may_run_text(self):
+        block = "[undefined] {: [if]\n: | [ 1 ] [if] 1 [then] evaluate ;\n[then]\n"
+        self.assertEqual(self.portability(block + ": max-n 1 ;\n"), (0, False))
+        self.assertEqual(self.portability(block + ": x evaluate ;\n"), (1, True))
+        self.assertEqual(self.portability("[undefined] y [if]\n: y evaluate ;\n[then]\n"), (1, True))
+        self.assertEqual(self.portability(block + block), (1, True))
+        self.assertEqual(self.portability(block.replace("\n[then]\n", "\n")), (1, True))
+
 
 if __name__ == "__main__":
     unittest.main()

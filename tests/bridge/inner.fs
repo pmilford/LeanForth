@@ -109,4 +109,12 @@ T{ 5 bv c-A app lift-1 6 bv c-A app ex= -> true }T
 T{ 1 32 lshift 1 or origin-run swap 8 bv ex= -> true true }T   \ #5 lifted by 2 + 1
 T{ 2 32 lshift 1 or origin-run swap 8 bv ex= -> true true }T   \ the cutoff at the amount
 T{ 3 32 lshift 1 or origin-run -> false }T                     \ the cutoff past it
+\ A delayed record is only read. The seed's own are constants without a count, so Lean's lookup
+\ stands aside for one that answers a record made here (no variables, pending ?p1) and held here.
+variable held-d
+: fresh-d ( -- d ) mk-empty-array s" p1" nm 0 ctor-2 ;
+: held-d@ ( mctx mid -- opt ) dec dec held-d @ dup inc option-some ;
+: d-count ( -- n ) ['] get-delayed-mvar-assignment >body im-xt {: a :}  a @ {: old :}
+  ['] held-d@ a !  s" d1" nm dup new-m note-delayed dec  old a !  held-d @ rc@ ;
+T{ fresh-d held-d ! d-count held-d @ dec -> 1 }T
 bye

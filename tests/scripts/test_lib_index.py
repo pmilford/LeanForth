@@ -83,6 +83,7 @@ class Words(unittest.TestCase):
                 "[undefined] +field [if] : +field ( n1 n2 \"name\" -- n3 ) create over , + does> @ + ; [then]\n"
                 "[undefined] begin-structure [if]\n: begin-structure ( \"name\" -- addr 0 ) ;\n[then]\n"
                 "[undefined] max-n [if] -1 1 rshift constant max-n [then]\n"
+                "[undefined] {: [if]\n[undefined] [: [defined] x and [if]\n[then]\n"
                 "[defined] scan [if] : fast ( -- ) ; [else] [then]\n: fast ( -- ) ;\n")
         found = words(text)
         self.assertEqual([w[0] for w in found], ["-rot", "+field", "begin-structure", "max-n", "fast"])

@@ -141,8 +141,8 @@ reason = "review tr-p2 M2: a jump with another count of arguments than its join 
 [[fault]]
 id = "il-fap-arity-unchecked"
 file = "src/il/emit.fs"
-old = '''  drop dup callee ys-fit dup info-kind @ info-constant ='''
-new = '''  drop dup callee dup info-kind @ info-constant ='''
+old = '''  ys-fit dup info-kind @ info-constant = if const, 2drop exit then'''
+new = '''  dup info-kind @ info-constant = if const, 2drop exit then'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "review tr-p2 M2: a call with another count of arguments than its callee's parameters is malformed"
 
@@ -260,15 +260,15 @@ reason = "review tr-p2 M5: the expanded reset of a shared tree node (fixture kee
 
 [[fault]]
 id = "il-find-no-lean-code"
-file = "src/il/decls.fs"
-old = '''  lean-code search-wordlist 0= if 0 then ;'''
-new = '''  2drop drop 0 ;'''
+file = "src/il/stubs.fs"
+old = '''  2dup made-code lean-code search-wordlist 0= if 0 then ;'''
+new = '''  2drop 0 ;'''
 test = "$GFORTH tests/bridge/imports.fs"
 reason = "il-find: the compiled Lean code not searched, so the bridge's imports of Lean functions stay unbound"
 
 [[fault]]
 id = "il-find-no-stand-in"
-file = "src/il/decls.fs"
+file = "src/il/stubs.fs"
 old = '''  2dup lf-rt-missing search-wordlist if nip nip exit then'''
 new = ''''''
 test = "$GFORTH tests/bridge/imports.fs"

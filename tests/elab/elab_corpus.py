@@ -1,0 +1,210 @@
+#!/usr/bin/env python3
+"""The corpus of bin/leanforth elab against pinned Lean (make test-elab SEED=DIR).
+
+  python3 tests/elab/elab_corpus.py --seeds DIR --lean LEAN --gforth GFORTH [--only NAME]...
+
+Each file of corpus.txt is run by `lean` and by LeanForth (elab-server.fs: the command's own words,
+the seeds loaded once), and so is its wrong twin. A failure is any of:
+  - pinned Lean does not accept the file, or accepts the twin (the corpus itself is wrong);
+  - LeanForth's status is not the file's, or a twin's is 0;
+  - a file with `sorry` or an axiom does not give 6 with --strict-axioms;
+  - no line of its report starts as a "says" line of the file asks;
+  - a declaration's axioms differ from Lean's `#print axioms`;
+  - for the files of CLOSURES, the imported constants checked are not those pinned leanexport
+    writes for the file's theorems, name by name.
+It ends with the count of the files by what LeanForth said: accepted as Lean, not supported yet (by
+cause), and different from Lean on purpose (sorry, an axiom, a false import).
+"""
+import argparse, collections, ctypes, json, os, pathlib, re, subprocess, sys, tempfile, time
+
+HERE = pathlib.Path(__file__).resolve().parent
+ROOT = HERE.parent.parent
+CLOSURES = ["term", "definition", "kernel-decide", "decide", "induction", "omega", "simp-lists",
+            "grind", "classical", "arithmetic"]
+BEGIN = "\n---- LeanForth's report ----\n"
+CHILD_SUBREAPER = 36  # prctl: orphans of the server's runs are this process's to reap
+
+
+def corpus(path):
+    """[(name, status, cause, texts said, text, twin text or None)] of a corpus file."""
+    files = []
+    for part in re.split(r"(?m)^=== ", path.read_text())[1:]:
+        name, body = part.split("\n", 1)
+        status, cause, twin, said, lines = 0, None, None, [], []
+        for line in body.splitlines():
+            if line.startswith("status "):
+                status, cause = int(line[7]), line[9:]
+            elif line.startswith("says "):
+                said.append(line[5:])
+            elif line.startswith("twin "):
+                twin = line[5:].split(" => ")
+            else:
+                lines.append(line)
+        text = "\n".join(lines) + "\n"
+        if twin and (len(twin) != 2 or text.count(twin[0]) != 1):
+            raise SystemExit(f"{name}: a twin line replaces one text found once")
+        files.append((name, status, cause, said, text, twin and text.replace(*twin)))
+    return files
+
+
+class Server:
+    """elab-server.fs: one file elaborated at a time, each in a process of its own."""
+
+    def __init__(self, gforth, folder):
+        ctypes.CDLL(None).prctl(CHILD_SUBREAPER, 1, 0, 0, 0)
+        self.out = open(folder / "server.out", "ab+")
+        self.process = subprocess.Popen(
+            [gforth, *"-m 1G -d 64M -r 128M -l 64M".split(), str(HERE / "elab-server.fs")],
+            stdin=subprocess.PIPE, stdout=self.out, stderr=self.out, cwd=ROOT)
+        while "ready\n" not in self.since(0):
+            if self.process.poll() is not None:
+                raise SystemExit("the server ended: " + self.since(0))
+            time.sleep(0.2)
+
+    def since(self, offset):
+        self.out.seek(offset)
+        return self.out.read().decode(errors="replace")
+
+    def run(self, line):
+        """(status, text) of one file; the statuses are the command's own, 0 to 6."""
+        offset = self.out.seek(0, os.SEEK_END)
+        self.process.stdin.write(f"{line}\n".encode())
+        self.process.stdin.flush()
+        pid, status = os.waitpid(-1, 0)
+        if pid == self.process.pid:
+            raise SystemExit("the server ended: " + self.since(offset))
+        return os.waitstatus_to_exitcode(status) - 100, self.since(offset)
+
+    def close(self):
+        self.process.stdin.close()
+        self.process.wait()
+
+
+def lean_run(lean, path, *options):
+    run = subprocess.run([lean, *options, path], capture_output=True, text=True, timeout=120)
+    return run.returncode, run.stdout + run.stderr
+
+
+ACCEPTED = re.compile(r"^(\S+): accepted(?:; axioms: |; NOT PROVED: depends on )([^;]*);", re.M)
+
+
+def axiom_failures(lean, path, text, report):
+    """The declarations whose axioms Lean's #print axioms gives otherwise."""
+    listed = [(n, set() if a == "none" else set(a.split(", ")))
+              for n, a in ACCEPTED.findall(report) if n != "example" and "private" not in text]
+    path.write_text(text + "".join(f"#print axioms {n}\n" for n, _ in listed))
+    # One task, as LeanForth elaborates: else Lean names a helper's axiom t...ax_1_1, not ax_1.
+    _, output = lean_run(lean, path, "-DElab.async=false")
+    lean_axioms = {}
+    for name, body in re.findall(r"'(\S+)' depends on axioms: \[([^\]]*)\]", output):
+        lean_axioms[name] = {a.strip() for a in body.split(",")}
+    for name in re.findall(r"'(\S+)' does not depend on any axioms", output):
+        lean_axioms[name] = set()
+    # A NOT PROVED line names only the axioms outside the allowlist.
+    allowed = {"propext", "Classical.choice", "Quot.sound"}
+    return [f"axioms of {n}: LeanForth {sorted(a)}, Lean {sorted(lean_axioms.get(n, {'?'}))}"
+            for n, a in listed
+            if a != lean_axioms.get(n) and a != lean_axioms.get(n, set()) - allowed]
+
+
+def toolchain(lean):
+    """Lean's own folder: `lean` may be the Makefile's caching script, which lies elsewhere."""
+    return pathlib.Path(subprocess.run([lean, "--print-prefix"], check=True, capture_output=True,
+                                       text=True).stdout.strip())
+
+
+def exported(lean, folder, path, names):
+    """The constants pinned leanexport writes for the theorems named, by name."""
+    subprocess.run([lean, "-DwarningAsError=true", "-o", "Test.olean", path.name], check=True,
+                   capture_output=True, cwd=folder)
+    tool = toolchain(lean) / "bin" / "leanexport"
+    environment = dict(os.environ, LEAN_PATH=f"{folder}:{os.environ['LEAN_PATH']}",
+                       PATH=f"{tool.parent}:{os.environ['PATH']}")
+    text = subprocess.run([tool, "Test", "--", *names], check=True, capture_output=True, text=True,
+                          env=environment).stdout
+    parts, found = {0: ""}, set()
+    for line in map(json.loads, text.splitlines()):
+        for kind in {"str", "num"} & line.keys():
+            pre = parts[line[kind]["pre"]]
+            parts[line["in"]] = f"{pre}." * bool(pre) + str(line[kind].get("str", line[kind].get("i")))
+        for kind in {"axiom", "def", "thm", "opaque", "quot"} & line.keys():
+            found.add(parts[line[kind]["name"]])
+        for group in line.get("inductive", {}).values():
+            found.update(parts[member["name"]] for member in group)
+    return found
+
+
+def closure_failures(lean, folder, path, report):
+    """The imported constants checked against pinned leanexport's closure. The session's base (Eq
+    and the quotient) is always checked."""
+    own = {n for n, _ in ACCEPTED.findall(report)}
+    checked = set(re.findall(r"(?m)^checked (.*)$", report))
+    theorems = own - {"example"}
+    wanted = {n for n in exported(lean, folder, path, sorted(theorems))
+              if n not in own and not any(n.startswith(f"{t}._") for t in theorems)}
+    base = {"Eq", "Eq.refl", "Eq.rec", "Quot", "Quot.mk", "Quot.lift", "Quot.ind"}
+    missing, extra = wanted - checked, checked - wanted - base
+    print(f"  closure: {len(wanted)} constants, {len(missing)} missing, {len(extra)} more")
+    return [f"{word}: {sorted(names)[:20]}" for word, names in
+            (("in leanexport's closure, not checked", missing), ("checked, not in it", extra)) if names]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for option in ("--seeds", "--lean", "--gforth"):
+        parser.add_argument(option, required=True)
+    parser.add_argument("--only", action="append")
+    options = parser.parse_args()
+    lean_path = toolchain(options.lean) / "lib" / "lean"
+    os.environ.update(LEANFORTH_SEEDS=options.seeds, LEAN_PATH=str(lean_path))
+    failures, runs, verdicts = [], 0, collections.Counter()
+    with tempfile.TemporaryDirectory() as folder:
+        folder = pathlib.Path(folder)
+        os.environ["LEAN_PATH"] = f"{folder}:{lean_path}"
+        subprocess.run([options.lean, "--run", HERE / "BadModules.lean", folder], check=True)
+        server = Server(options.gforth, folder)
+        for name, status, cause, said, text, twin in corpus(HERE / "corpus.txt"):
+            if options.only and name not in options.only:
+                continue
+            for kind, content in (("file", text), ("twin", twin)):
+                if content is None:
+                    continue
+                path = folder / "Test.lean"
+                path.write_text(content)
+                lean_status, lean_text = lean_run(options.lean, path)
+                started = time.time()
+                names = kind == "file" and name in CLOSURES
+                got, report = server.run(f"names {path}" if names else path)
+                runs += 1
+                bad = []
+                if (lean_status == 0) != (kind == "file"):
+                    bad.append(f"pinned Lean's status is {lean_status}: {lean_text}")
+                if got != status if kind == "file" else got not in (1, 2):
+                    bad.append(f"LeanForth's status is {got}")
+                if kind == "file":
+                    lines = report.split(BEGIN)[-1].splitlines()
+                    bad += [f"no line of the report starts with: {start}" for start in said
+                            if not any(line.startswith(start) for line in lines)]
+                    verdicts[cause or "accepted as Lean"] += 1
+                if kind == "file" and cause in ("sorry", "axiom"):
+                    strict, _ = server.run(f"strict {path}")
+                    runs += 1
+                    if strict != 6 or "NOT PROVED" not in report:
+                        bad.append(f"with --strict-axioms the status is {strict}, not 6")
+                if names and got == 0:
+                    bad += closure_failures(options.lean, folder, path, report)
+                if kind == "file" and got == 0:
+                    bad += axiom_failures(options.lean, path, text, report)
+                print(f"{name} {kind}: status {got}, {time.time() - started:.1f} s"
+                      + (": FAILED" if bad else ""), flush=True)
+                if bad:
+                    failures.append(name)
+                    print("\n".join(bad) + "\n" + report)
+        server.close()
+    print("files: " + "; ".join(f"{n} {cause}" for cause, n in verdicts.most_common()))
+    print(f"elab corpus: {runs} runs, {len(failures)} failures {' '.join(failures)}")
+    return 1 if failures or not runs else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

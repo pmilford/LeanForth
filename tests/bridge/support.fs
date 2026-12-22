@@ -8,7 +8,7 @@ require ../../src/load/run.fs
 lf-rt order+ lf-bridge order+ lf-bridge-imports order+
 10000000 load-new drop constant ld
 s" tests/bridge/fixtures/bridge.seed" true ld load-seed 0<> [if] .( bridge.seed did not load) cr bye [then]
-: lean' ( "name" -- xt ) parse-name lean-code search-wordlist 0= abort" no such Lean function" ;
+: lean' ( "name" -- xt ) parse-name il-find dup 0= abort" no such Lean function" ;
 lean' Lean.Expr.fvar._override constant 'fvar
 lean' Lean.Expr.mvar._override constant 'mvar
 lean' Lean.Expr.lit._override constant 'lit

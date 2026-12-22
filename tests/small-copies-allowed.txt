@@ -134,3 +134,6 @@ src/bridge/module-export.fs:md-imports  a field of Lean's ModuleData, read as a 
 src/bridge/module-export.fs:md-names  a field of Lean's ModuleData, read as a module file holds it (slice 6d), each field its own named reader
 src/kernel/env-publish.fs:lf-member-safe?  member k of the publisher's span; inductive-block.fs's lf-ind-safe-at? has the same text but counts from the block's own first member (its lf-ind-member), and loads after this file
 src/kernel/environment.fs:lf-span-decl  member k of the group being checked, from the candidate's declaration; inductive-block.fs's lf-ind-member counts from the block's own first member, which need not be the candidate's declaration (check-block.fs's lf-blk-own? compares the two)
+src/bridge/closure.fs:cl-ok?  the closure's own first refusal (cl-outcome), not the checker's, the line writer's or a recursor check's: each reads its own record
+src/bridge/expr.fs:counted  one more reference to a borrowed object; rt/object.fs's sharecommon-quick is Lean's function of that name, which happens to do the same here
+src/rt/interp.fs:decl-type  the result type of a Lean.IR.Decl (its field 2), not a kernel declaration's type or an expression's part: a coincidence of field numbers

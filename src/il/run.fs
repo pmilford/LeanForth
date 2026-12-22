@@ -20,7 +20,8 @@
 \ result printed (or, with no NAME, the seeds loaded), 2 a type or value
 \ run cannot read or print, 3 a resource limit (the heap, the
 \ dictionary), 4 a malformed command line, seed or ARG, or a NAME with no
-\ signature, 5 the run THROWs (a runtime word not written yet, a panic) or
+\ signature, 5 the run THROWs (a runtime word not written yet, a panic, an
+\ exception of Lean's interpreter, whose text goes to standard error) or
 \ a constant's initialiser failed (the initialisation stops at the first
 \ failure and the run before NAME, as Lean's main does; --verbose and --stats
 \ name the one that failed). --keep-going, a development aid that departs from
@@ -56,7 +57,7 @@ rt-needs array-get-size array-fget mk-empty-array-with-capacity array-push dec
 rt-needs box-uint64 unbox-uint64 box-usize unbox-usize box unbox scalar?
 rt-needs cstr-to-nat cstr-to-int nat>decimal int>decimal nat-dec-le ptr-tag
 rt-needs io-mark-end-initialization init-task-manager finalize-task-manager
-rt-needs tag-mpz tag-string tag-array
+rt-needs tag-mpz tag-string tag-array rt-exception caught-text
 -4440 constant run-throw-base
 \ THROW the exit status n of a run that cannot go on; with a message.
 : stop ( n -- ) run-throw-base swap - throw ;
@@ -231,8 +232,12 @@ end-structure
 \ declaration it uses, so it is loaded alone (Lean's environment holds a name once).
 : .twice ( info -- ) ." leanforth run: " info-name@ type ."  is declared twice: a seed"
   ."  of a file holds the declarations it uses and loads alone (docs/user/RUN.md)" cr ;
-: seed-failed ( outcome rn -- )
-  swap outcome-full = if s" no room for the seed" 3 run-fail then
+\ The outcomes that blame no line of the seed.
+: seed-refused ( outcome -- )
+  dup outcome-full = if s" no room for the seed" 3 run-fail then
+  outcome-unsupported <> if exit then
+  s" a seed must be a file: a pipe cannot be read again" 4 run-fail ;
+: seed-failed ( outcome rn -- ) swap seed-refused
   rn-ld @ dup load-twice ?dup if .twice then
   ." leanforth run: a seed file that cannot be read or is malformed, line "
   load-line .u cr 4 stop ;
@@ -243,7 +248,10 @@ end-structure
 \ then load-bind alone), then the end of initialisation marked, as Lean's main
 \ does before running (load-init refuses only a sealed program, which loads no
 \ seed: nothing is pending then).
-: initialise ( rn -- )
+\ A report on every body, or their names on a return path: all compiled first.
+: all-bodies? ( rn -- flag ) dup rn-stats @
+  over rn-missing @ or over rn-trace @ or swap rn-init @ 0= or ;
+: initialise ( rn -- )  dup all-bodies? if dup rn-ld @ load-all then
   dup rn-init @ if dup rn-ld @ load-init drop else load-bind then drop
   [rt] io-mark-end-initialization ;
 \ A failed initialiser stops the run before NAME (status 5), as Lean's main stops
@@ -284,7 +292,7 @@ end-structure
   ." leanforth run: no declaration " type cr 4 stop ;
 : sig-of ( info -- sig-addr sig-u ) info-sig @ dup 0= if
   drop s" the declaration has no signature run reads" 2 run-fail then cell-count ty-arg ;
-: callable? ( info -- xt ) dup info-kind @ info-function = if info-xt @ exit then
+: callable? ( info -- xt ) made dup info-kind @ info-function = if info-xt @ exit then
   dup info-kind @ info-constant = if drop 0 exit then
   drop s" the declaration did not compile" 5 run-fail ;
 \ An argument of a type from the command line: none for an erased type.
@@ -339,7 +347,12 @@ action-of store-backtrace constant gforth-store-backtrace
   while rn option 0= if usage then repeat rn ready rn no-init-stop rn name-run exit then
   2drop rn ready rn rn-stats @ rn rn-missing @ or ?exit
   rn rn-seeds @ 0= if usage then ;
-: status ( code -- n ) dup run-throw-base swap - dup 1 6 within if nip exit then drop
+\ The exit status of a THROW code: a run-fail's own; else 5, after Lean's text of an
+\ exception of its interpreter that nothing caught, or the code.
+: status ( code -- n )
+  dup [rt] rt-exception = if [rt] caught-text show-uncaught 5 exit then
+  dup ir-refused-throw = if drop 5 exit then   \ its reason is on standard error
+  dup run-throw-base swap - dup 1 6 within if nip exit then drop
   ." leanforth run: the run stopped with THROW " . cr 5 ;
 lf-il set-current
 \ The command: run the command line (next-arg's arguments); the exit status
