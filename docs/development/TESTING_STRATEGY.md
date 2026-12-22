@@ -1600,8 +1600,9 @@ log, library callers, the steps of the outcome chains, the progress check, the a
 registry's golden dump (`tests/front/check_registry.py`), documentation links
 and examples, portable Forth, the Lean source citations, the export list, the standalone libraries, no runner
 falling back to an unpinned `lean`, and a scan of the Python scripts for undefined, shadowed or twice-defined
-names. With `GFORTH073=` naming a Gforth 0.7.3 it also runs one test file each of `src/lib`, `src/rt`, `src/il` and
-`src/bridge` there (3 seconds; without it the step says it was skipped): only `make daily` runs that host's whole
+names. On Gforth 0.7.3 (`LF_GFORTH073=`, by default the main checkout's `.claude/work/A/gforth073.sh`, as
+`scripts/tested-tree.py` takes it) it also runs one test file each of `src/lib`, `src/rt`, `src/il` and `src/bridge` and
+loads `src/cli/olean.fs` (4 seconds; the step is skipped, and says so, only when that file is missing): only `make daily` runs that host's whole
 suite. An implementing agent runs it before handing a branch back, and it is run before every `make tier`: a
 tier is then never the first place such a failure shows. In a worktree without `.tools`, give `GFORTH=` and
 `LEAN=` as absolute paths. The branch coverage check (`make cover-changed`) is not part of it: it took 29-73 s
