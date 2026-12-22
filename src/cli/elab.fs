@@ -222,8 +222,11 @@ texts-end constant seed-files
 : final-one ( d cinfo -- )
   dup in-final? dup if 1 el el-found +! then
   over info-name example? or if accepted-one else 2drop then ;
+\ (undecided: a part of Lean that LeanForth does not check yet, no fault of the file's.)
 : verdict-text ( code -- c-addr u )
-  exit-rejected = if s" rejected" else s" not checked" then ;
+  case exit-rejected of s" rejected" endof
+    exit-undecided of s" not supported yet by LeanForth" endof
+    >r s" not checked" r> endcase ;
 : refused-one ( refusal -- )
   1 el el-refused +!  dup refusal-code @ code+
   dup refusal-text @ string-text rot dup refusal-code @ verdict-text
@@ -274,6 +277,8 @@ is node-each
   exit-rejected el el-refused @ 0= if code+ else drop then
   json? if exit then
   ." not accepted: Lean reported errors (above); no declaration of the file counts as accepted"
+  el el-code @ exit-undecided = if
+    cr ." LeanForth does not support part of this file yet: errors above can come from that" then
   cr ;
 : report ( -- )
   ks-broken? if exit-fault code+ then  refused-all
