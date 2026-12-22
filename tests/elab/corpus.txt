@@ -5,6 +5,9 @@
 # A file of cause "sorry" or "axiom" is accepted, marked NOT PROVED, with 0 as Lean, and runs again with
 # --strict-axioms, which must give 6.
 # "says TEXT" asks for a line of LeanForth's report that starts so.
+# "one-task N": plain `lean` ends the file with N, and `lean -DElab.async=false` with 0, as LeanForth,
+# which elaborates in one task. Once LeanForth runs with Elab.async on, as Lean does by default, it must
+# end with N, and this line fails as stale.
 # "import MODULE" names a module of BadModules.lean, whose constants no kernel checked.
 === term
 theorem two_add (n : Nat) : 2 + n = n + 2 := Nat.add_comm 2 n
@@ -162,6 +165,11 @@ status 1 false import
 import FalseImport
 attribute [instance] instBad
 theorem t : False := (default : False)
+=== false-import-by-unsafe
+status 4 false import
+says w: not checked: it uses the imported 'iu': the constant 'iu' is unsafe or partial, and a safe constant uses it
+import LieImport
+unsafe def w : 1 = 2 := lie.elim
 === wrong-recursor
 status 1 false import
 import BadRecursor
@@ -455,3 +463,13 @@ partial def count (n : Nat) : IO Unit := do
 status 2 imported unsafe constant
 says c: not supported yet by LeanForth: 
 unsafe def c : Nat := unsafeCast (3 : Nat)
+=== refusal-caught
+one-task 1
+says t: wrong as written: 
+says t: accepted; NOT PROVED: depends on t;
+says u: accepted; axioms: none;
+import Lean.AddDecl
+#eval show Lean.CoreM Unit from do
+  try Lean.addDecl (.thmDecl { name := `t, levelParams := [], type := .const `False [], value := .const `True.intro [] })
+  catch _ => return
+theorem u : 1 = 1 := rfl

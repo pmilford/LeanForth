@@ -32,11 +32,12 @@
 \ LeanForth's own refusals, each an `other` whose text starts "LeanForth:":
 \ a constant it uses that LeanForth's kernel does not accept (each is
 \ checked when a declaration first needs it, with all it needs: session.fs's
-\ ks-need), an imported constant that is unsafe or partial, an unsafe
-\ inductive block and a quotient declaration. Unsafe and partial
-\ declarations (ADR 0023) are checked in Lean's relaxed mode: a constant of
-\ a class the declaration's mode does not allow is refused (type_checker.cpp
-\ 109-117); a mutual one by add_mutual's rules and in its two phases
+\ ks-need), an imported constant that is unsafe or partial and that the
+\ declaration names itself, an unsafe inductive block and a quotient
+\ declaration. Unsafe and partial declarations (ADR 0023) are checked in
+\ Lean's relaxed mode: a constant of a class the declaration's mode does
+\ not allow is refused (type_checker.cpp 109-117); a mutual one by
+\ add_mutual's rules and in its two phases
 \ (environment.cpp 225-269), its own names known only to the values, as an
 \ unsafe definition's is (163-179). What passes goes into Lean's map as
 \ Lean's own would, and proves nothing (ks-relaxed?).
@@ -254,18 +255,27 @@ texts-end constant failures-how
   cl-reason ?dup if swap s" ': " msg+ swap string-text msg+ exit then
   cl-outcome failed-how msg+ ;
 : need-code ( -- code ) cl-outcome outcome>code ;
-\ An imported constant that is unsafe or partial, which only a declaration of such a mode
-\ gets past the audit with: Lean's module files do not say how its group was given.
-: left-out-need? ( -- flag )
+\ An imported constant that is unsafe or partial, which only a declaration of such a
+\ mode gets past the audit with: Lean's module files do not say how its group was given.
+\ One the declaration does not name itself is used by a safe constant of the import,
+\ which is wrong.
+: culprit-left-out? ( -- flag )
   mode 1 <> cl-culprit dup if find+ dup if left-out? then then and ;
+: culprit-step ( e w -- flag )
+  over expr-kind k-const <> if 2drop true exit then
+  swap const-name cl-culprit name-eq swap walk-n +! false ;
+: names-culprit? ( e -- flag ) ['] culprit-step walked 0<> ;
+: left-out-need? ( val kind -- flag )
+  culprit-left-out? 0= if 2drop false exit then
+  over val-type names-culprit? -rot val-value dup if names-culprit? then or ;
 : left-out-exc ( -- exc )
   cl-culprit s" it uses the imported '" msg-new swap msg-name+
   s" ', which is unsafe or partial: not supported yet" msg+ exit-undecided unchecked-exc ;
-: unmet ( -- exc | 0 )
-  cl-ok? if 0 exit then
-  left-out-need? if left-out-exc else need-text need-code unchecked-exc then cl-again ;
+: unmet ( left-out? -- exc | 0 )
+  cl-ok? if drop 0 exit then
+  if left-out-exc else need-text need-code unchecked-exc then cl-again ;
 : needs-exc ( val kind -- exc | 0 )
-  over val-type ks-need val-value ?dup if ks-need then unmet ;
+  over val-type ks-need 2dup val-value ?dup if ks-need then left-out-need? unmet ;
 
 \ ---- An inductive block, before the kernel's run: for each type its name and its
 \ recursor's, and its type; then the constructors, whose types may use the block's.
@@ -305,7 +315,7 @@ texts-end constant failures-how
 : block-needs ( -- exc | 0 )
   kd kd-types @ ks-own-names!
   ind-decl-types ['] member-need list-each
-  ind-decl-types ['] ctors-need list-each unmet ;
+  ind-decl-types ['] ctors-need list-each false unmet ;
 
 \ ---- Mutual definitions (add_mutual) and quotients.
 : safety-of ( list -- code ) hd kind-defn val-safety ;
