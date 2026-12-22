@@ -4,8 +4,7 @@ test-il-mathlib): each `-- case NAME [FLAG..]` line starts one, a Lean file of i
 next; what LeanForth prints must be, byte for byte, what `lean FILE` prints. Flags: daily (only in
 make daily's run); damage=KIND (the module files of the package Qq copied, one .ir of the copy
 spoiled: garbage, 7 bytes of text, or truncated to its first 1,000 bytes, where pinned Lean ends
-with a segmentation fault); refused (LeanForth's kernel takes no declaration on top of an import
-yet). A case with a `-- want: TEXT` line is not compared: its output must hold TEXT (%s the
+with a segmentation fault). A case with a `-- want: TEXT` line is not compared: its output must hold TEXT (%s the
 copy's folder) and end as an error. This file is a list of files, not one that Lean compiles.
 -/
 -- case batteries-logic
@@ -180,11 +179,15 @@ import Qq
 -- case package-truncated damage=truncated
 import Qq
 -- want: failed to read '%s/Qq/Typ.ir': malformed region: an object runs past the end of the file
--- case kernel-theorem refused
+-- case kernel-theorem
 import Mathlib.Order.Basic
 theorem t (a b : ℕ) (h : a ≤ b) : a ≤ b := h
--- want: (kernel) LeanForth: the constant 'Nat' was not checked by LeanForth's kernel
--- case kernel-def refused
+#print axioms t
+theorem wrong (a b : ℕ) (h : a ≤ b) : b ≤ a := h
+#print axioms wrong
+-- case kernel-def
 import Mathlib.Order.Basic
 def f (n : ℕ) : ℕ := n + 1
--- want: (kernel) LeanForth: the constant 'Nat' was not checked by LeanForth's kernel
+theorem f_le (n : ℕ) : n ≤ f n := Nat.le_succ n
+#print f
+#print axioms f_le

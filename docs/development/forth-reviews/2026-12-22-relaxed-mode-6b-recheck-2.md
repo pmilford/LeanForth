@@ -85,3 +85,19 @@ Init, tier, `make test`, the elab corpus and the front-end inputs; the branch's 
 an `#eval` that forges memory through unsafe casts; the add-decl and elab lines above those listed; a hostile snapshot; Gforth
 0.7.3. Two runs were lost before any result (thread limit; seeds of the old format) and one I stopped as too slow; none is counted.
 Probes: `/tmp/claude-1000/s/332615979086/scratchpad/rc6/attack.py`, output `out1.txt` and `muts.txt` there (a reboot may clear them).
+
+## Third look: the fixes of N3 to N5 (f91aa1c5, 211e5db4, 0bd82307 on tr-6b-last)
+
+2026-12-22. N3, N4 and N5 are closed; nothing blocks. 0 critical, 0 high, 0 medium, 1 low (N6).
+- **N3 closed:** ELAB.md and BRIDGE.md give the difference and its cause, the status rule names the one-task run, and the corpus case
+  `refusal-caught` pins it: plain `lean` 1, `lean -DElab.async=false` 0, here 0 (run).
+- **N4 closed:** `false-import-by-unsafe` ends with 4 and `unsafe-cast` still with 2 (both run); `tests/bridge/add-decl.fs` exits 0 (its
+  "INTERNAL PANIC" lines are its own sweep of refused allocations). By reading, the new test only narrows the old one, so no 4
+  becomes a 2; and it chooses only the text and code of a refusal already made (`unmet` gives 0 only on `cl-ok?`, as before), so no
+  declaration gets further. A declaration that names both the wrong theorem and the unsafe constant may still get 2: refused.
+- **N5 closed:** the word and its comment are gone; nothing in `src/` or `tests/` names it.
+- **N6, low:** `tests/elab/corpus.txt`, `refusal-caught` has no line `status 0 axiom`. So the harness never runs it with `--strict-axioms`,
+  though ELAB.md promises 6 there, and it counts the file as "accepted as Lean". I added the line in my copy: the strict run gives 6.
+- Not run: the two new planted faults, the rest of the corpus, any suite.
+
+N6 was fixed in 0d060ef5 (the line added, the case run with `--strict-axioms`: 6), by the orchestrator, not re-reviewed.

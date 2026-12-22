@@ -1,6 +1,6 @@
 # Review of slice K3 (`elab` on files with a `module` header)
 
-**After the review** (same day, on tr-k3; the fixes were not reviewed again). All eight are fixed, one commit each.
+**After the review** (same day, on tr-k3; the fixes were reviewed again, [below](#re-check-of-the-repairs-6716c09c8dc64722-2026-12-22)). All eight are fixed, one commit each.
 F1: the add path refuses such an Environment by its own header (`parts-hidden?`: `isModule`, or fewer modules read whole
 than read), and `elab` reads the file's header with the front end's parser, so P1 is checked in two passes: `u` rejected,
 status 1; R4 and R5 end 2. F2: not the fix proposed below, which an example over another imported Environment passes (case
@@ -130,3 +130,58 @@ Searched: `src/` by name and shape for each new helper, `LIBRARY_WORDS.md` for p
 Altered `.olean` files of my own (I read the eight variants of `modules.txt`, and did not run them); `.olean.server`; a forged header; memory faults;
 Gforth 0.7.3; `bin/leanforth` itself (I started `src/load/elab.fs` as it does, on gforth-fast); any Mathlib file but Order/Basic; no suite, tier or
 coverage run. The repair of F1 was tried on P1, R4, R5 and H1 only; F2's was not tried.
+
+## Re-check of the repairs, `6716c09c..8dc64722` (2026-12-22)
+
+New findings: 0 HIGH, 0 MEDIUM, 2 LOW. **May merge** as far as this review goes; the full tests, the done check and the owner's word are still open.
+
+### For the owner
+Both ways round the second check are closed. The file that got a declaration over a false import accepted is now rejected or refused, and a
+declaration about a constant that the file took away again is refused. Every Mathlib file I tried still gives status 0. Two small points are left.
+
+### New findings
+**G1. LOW. A forged header still gets a first-check verdict, marked NOT PROVED.** `src/bridge/add-decl.fs`, `parts-hidden?`, trusts the
+Environment's own `isModule` and `importAllModules`. `E3.lean` (no `module` header) uses a command from a module with
+`meta import all Lean.Environment` that sets both fields to say nothing is hidden, then adds `_example : False := bad`. Lean 0; ours 0:
+`example: accepted; NOT PROVED: depends on bad`. It needs a private constructor, and an `axiom bad : False` in the file gives the same line, so no
+trust is lost. But the comment above `entered` ("No slot made over such a view is ever reported") and the same sentence in `BRIDGE.md` are too strong.
+*Fix:* say "unless file code forges the header", or compare with the module data. A sentence is enough.
+
+**G2. LOW. That a noted constant is held is not tested.** `src/bridge/recheck.fs`, `met+`: with `c counted` replaced by `c`,
+`tests/bridge/recheck.fs` and `tests/cli/elab.fs` pass. The code is right; this is what keeps a freed address from standing for another constant.
+*Fix:* a planted fault, with a test that lets the first Environment go before pass 2.
+
+### The questions
+1. **F1 closed.** P1 now gets the second check (`u` rejected, `t` accepted without axioms, status 1); R4 and R5 end 2. Every add goes through `entered`, which
+   asks the header of the Environment of that call, so it does not matter whether `#eval`, a tactic or a command switched it. I ran a switch in `#eval` and in
+   commands; a tactic by reading only. The header is parsed with the front end's parser from the same text, before any import's
+   `initialize` runs (by reading). A header with a syntax error (E5): Lean 1, ours 1. A file without the header has `importAllModules` equal to `modules`
+   (Environment.lean 159-165), so ordinary ones pass: `NM.lean` over `Mathlib.Order.Nat`, 0.
+2. **F2 closed.** R1 and P3 end 2. *Complete:* the note is taken where the closure meets each name of a type and value (`dep+`), literals'
+   constants included; blocks give their types and constructors, and their own names are left to the unit. Names met only by unfolding belong to other
+   constants, each checked for itself. A name first met after a switch is noted with the object of that moment; two objects leave a mark that equals
+   none. *Identity:* the note counts the object, so its address cannot be reused (G2). The file's own names go by the slot pass 1 rested on.
+3. **8dc64722 is right.** The case is a name that pass 1's Environment lacked. I looked for an ordinary file that hits it through a literal: a `prelude` file over
+   `Init.Prelude` with a string and a number (N1) ends 0.
+4. **F3 to F8 closed:** R3 ends 1 with its own line; ELAB.md's `-D` sentence agrees with what I saw; F5 and F6 have faults (read, not run again); `named-in` is gone,
+   and `before-char`/`after-char` serve bytes.fs, elab.fs and runner.fs, where `lfa-past` was the same word. F8's sentences are right but for G1. The two more
+   globals of elab.fs are `import:` words (three names for the parser instead of one), laid down while loading: justified. `meant` is a context record.
+
+### What I ran, on `8dc64722`, gforth-fast unless said
+| File | Lean | Ours |
+|---|---|---|
+| P1; R4, R5; R1, P3; R3; H1 | 0; 0; 0; 1; 0 | 1; 2; 2; 1; 0 |
+| E1 (`#eval` adds X, proves over it, goes back); E3 (forged header) | 0; 0 | 2; **0, G1** |
+| E5; N1; Q2; NM | 1; 0; 0; 0 | 1; 0; 2 as before; 0 |
+| Mathlib: ULift, Order/Nat, Bool/Set, Nat/Cast/Pi | not run | 0, no refusal |
+| Mathlib: Order/Lattice | 0 | 0; its "wrong as written" attempts are ones Lean's kernel refuses too (13 there; I compared the first 12) |
+| Mathlib: Algebra/Group/Basic | 0 kernel refusals in its trace | 0; 447 + 85 accepted, 1,632 imported constants (129 hidden) |
+| Mathlib: Order/Basic | 0 (first review) | 0; 287 + 142 accepted, 8,092 (1,539), as before |
+
+Also `tests/bridge/recheck.fs`, `tests/cli/elab.fs` and `tests/lib/bytes.fs` on gforth (pass), `check-duplicates.py` and `check-lib-callers.py` (clean), and
+two faults of my own: `meant` freed when pass 2 begins (caught) and G2 (not caught). Metrics: no word over five lines, none without a stack comment.
+
+**Reuse:** searched `src/` for `byte-scan` and the shape of `after-char`; no further copy.
+
+**Not checked:** a switch inside a tactic or in an import's `initialize` (by reading); the new cases of `modules.txt` and the new planted faults (read, not run);
+`tests/author`; gforth 0.7.3; `bin/leanforth` itself; other Mathlib files; no suite, tier or coverage run.
