@@ -525,10 +525,10 @@ Options:
 
 ### Lean files (`elab`)
 
-`bin/leanforth elab [--lean-path DIR]... [--seeds DIR] [--strict-axioms] [--json] FILE.lean` elaborates a Lean file
+`bin/leanforth elab [-D NAME=VALUE]... [--lean-path DIR]... [--seeds DIR] [--strict-axioms] [--json] FILE.lean` elaborates a Lean file
 with Lean's own code and checks its declarations with LeanForth's kernel: [ELAB.md](ELAB.md).
-Recursive definitions, `#eval`, inductive types, notation the file defines and `module` headers are not
-supported yet (status 2); a file is accepted only when all its declarations are (status 0). As for `check`, a
+Recursive definitions and `#eval` are not supported yet (status 2); a file is accepted only when all its
+declarations are (status 0). As for `check`, a
 declaration that rests on an axiom or `sorry` is marked NOT PROVED, and gives 6 with `--strict-axioms`.
 
 ### The engine

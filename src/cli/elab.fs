@@ -231,8 +231,8 @@ texts-end constant seed-files
   lf-env-first-of dup begin 2dup same-block? while dup reach-one 1+ repeat 2drop ;
 : marks-new ( -- ) lf-input-count el el-marks cells-zeroed 0 el el-todo cells-zeroed ;
 : library# ( xt -- n )   \ xt ( d -- flag ): the imported constants' slots it is true of
-  0 lf-input-count 0 ?do
-    i ks-library? if i 2 pick execute if 1+ then then loop nip ;
+  {: xt :} 0 lf-input-count 0 ?do
+    i ks-library? if i xt execute if 1+ then then loop ;
 : imported# ( d -- n )
   marks-new reach
   begin el el-todo slab-count while el el-todo slab-pop ['] reach ks-deps repeat

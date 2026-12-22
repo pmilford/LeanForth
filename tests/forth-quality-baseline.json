@@ -223,6 +223,14 @@
   "shuffles": 0,
   "words": 3
  },
+ "src/bridge/recheck.fs": {
+  "globals": 3,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 18,
+  "shuffles": 4,
+  "words": 106
+ },
  "src/bridge/replace.fs": {
   "globals": 2,
   "long lines": 0,
