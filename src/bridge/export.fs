@@ -32,8 +32,7 @@
 \ index, name part, count or projection index too large for a cell);
 \ invalid for an object without the shape of what its field holds (expr.fs's
 \ and decl.fs's shapes: a module file's objects may be any objects), never
-\ written as another record. bx-ok? ( -- flag ) is true while nothing was
-\ refused.
+\ written as another record.
 \ As lean4export writes them by default, an mdata node is written as the
 \ expression it holds, and a letE's nondep flag as false (Lean's kernel
 \ types both lets one way: type_checker.cpp's infer_let reads no flag).
@@ -309,7 +308,6 @@ lf-bridge set-current
 \ with its outcome (bx-export is one such run).
 : bx-start ( sink -- ) lrw-start bx-ready lrw-meta ;
 : bx-end ( -- outcome ) bx-empty 0 bx-marks! lrw-outcome ;
-: bx-ok? ( -- flag ) lrw-ok? ;
 : bx-cinfo ( cinfo -- ) ['] other, cinfo-with ;
 : bx-quot ( val -- )
   dup info-quot val-shaped? if dup head-parts quot-line counted-line exit then
