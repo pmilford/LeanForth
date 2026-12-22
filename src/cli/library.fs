@@ -34,17 +34,16 @@ end-structure
 : ls-name. ( name -- ) s" " msg-new swap msg-name+ dup string-text type dec ;
 
 \ ---- The lines: numbers in columns; a part's milliseconds a step, with one decimal.
-: ls-column ( c-addr u width -- ) over - 0 max spaces type ;
 : ls-tenths ( n -- c-addr u ) 0 <# # [char] . hold #s #> ;
 : ls-since ( n a-addr -- n' ) dup @ >r over swap ! r> - ;
 : ls-part. ( steps part -- )
   dup step-time swap 1- cells ls ls-times + ls-since swap 1 max 100 * / ls-tenths
-  10 ls-column ;
+  10 type-right ;
 : ls-heads. ( -- )
   ."  constants     steps  memory MB  ms a step: written       set     check" cr ;
 : ls-line. ( -- )
-  cl-done n>decimal 10 ls-column  ks-steps# n>decimal 10 ls-column
-  ls-resident@ 1000000 / n>decimal 11 ls-column  14 spaces
+  cl-done n>decimal 10 type-right  ks-steps# n>decimal 10 type-right
+  ls-resident@ 1000000 / n>decimal 11 type-right  14 spaces
   ks-steps# ls ls-steps ls-since
   step-check 1+ step-write do dup i ls-part. loop drop cr  stdout flush-file drop ;
 

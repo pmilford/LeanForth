@@ -52,7 +52,7 @@ bridge-open forth-wordlist set-current
   olean-writer-why olean-reader-error? if ck-read-outcome cli-fed-unread then ;
 \ A file's path in the folder of --lean-path that it was read from.
 : olean-under? ( c-addr u dir dir-u -- flag ) {: a u dir n :}
-  u n > if a n dir n compare 0=  a n + c@ [char] / = and else false then ;
+  u n > if a n dir n compare 0=  a n + 1 s" /" compare 0= and else false then ;
 : olean-in-folder ( c-addr u -- c-addr' u' )
   cli-lean-path begin
     2over 2over [char] : before-char 2dup 2>r olean-under?

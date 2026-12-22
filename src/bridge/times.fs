@@ -41,9 +41,11 @@ begin-structure /tm
   #times-parts /stopwatch +field tm-watch
 end-structure
 /tm context-record: tm
+: clocks-on ( tm -- )   \ from 0, in the first part (the rest)
+  dup /tm erase  true over tm-on !  part-rest swap tm-watch sw-start ;
 lf-bridge set-current
 : times? ( -- flag ) tm tm-on @ ;
-: times-on ( -- ) tm /tm erase  true tm tm-on !  part-rest tm tm-watch sw-start ;
+: times-on ( -- ) tm clocks-on ;
 : during ( i*x xt part -- j*x ) times? if tm tm-watch sw-in else drop execute then ;
 : during-check ( i*x xt part -- j*x ) tm tm-check @ + during ;
 : during-imported ( i*x xt -- j*x ) part-imported during-check ;
@@ -52,15 +54,11 @@ lf-bridge set-current
 : times-part ( part -- cpu wall ) tm tm-watch dup sw-lap sw-time ;
 0 constant step-rest   1 constant step-write   2 constant step-set   3 constant step-check
 lf-bridge-private set-current
-begin-structure /ts
-  field: ts-on              \ true: the clock is read
-  4 /stopwatch +field ts-watch
-end-structure
-/ts context-record: ts
+/tm context-record: ts      \ the second watch: its parts are a step's
 lf-bridge set-current
-: steps-on ( -- ) ts /ts erase  true ts ts-on !  step-rest ts ts-watch sw-start ;
+: steps-on ( -- ) ts clocks-on ;
 : step-in ( i*x xt part -- j*x )
-  ts ts-on @ if ts ts-watch sw-in else drop execute then ;
-: step-time ( part -- cpu ) ts ts-watch dup sw-lap sw-time drop ;
+  ts tm-on @ if ts tm-watch sw-in else drop execute then ;
+: step-time ( part -- cpu ) ts tm-watch dup sw-lap sw-time drop ;
 bridge-close
 base !
