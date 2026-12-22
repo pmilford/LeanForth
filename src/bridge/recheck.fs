@@ -256,7 +256,8 @@ lf-bridge-private set-current
 : other-meant ( name -- )
   s" it uses " about s" , which was another constant when it was elaborated" msg+
   outcome-unsupported cl-refuse ;
-: as-met? ( name -- flag ) dup meant nmap@ if swap seen = else drop true then ;
+\ (Every name asked for here was met in pass 1: one that was not is refused.)
+: as-met? ( name -- flag ) dup meant nmap@ if swap seen = else drop false then ;
 : mine? ( name -- flag )
   dup own-unit ?dup if own-passed exit then
   dup home 0< over seen 0<> and if smuggled true exit then
