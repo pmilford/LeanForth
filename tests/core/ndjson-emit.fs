@@ -126,7 +126,7 @@ T{ s\" {\"thm\":{\"value\":4,\"type\":0,\"name\":1,\"levelParams\":[],\"all\":[1
    becomes -> outcome-ok true }T
 T{ s\" {\"ie\":17,\"mdata\":{\"expr\":4,\"data\":{\"k\":[ 1, -0, {} ]}}}"
    s\" {\"ie\":17,\"mdata\":{\"data\":{\"k\":[1,0,{}]},\"expr\":4}}" becomes -> outcome-ok true }T
-T{ reexport-end reexport-lines@ -> outcome-ok 43 }T
+T{ reexport-end reexport-lines@ -> outcome-ok 46 }T
 
 \ mdata's data, an object of strings as the exporter writes it, comes
 \ back with its members in key order.
