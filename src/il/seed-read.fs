@@ -109,10 +109,9 @@ create lean-types s" Nat" counted, s" Int" counted, s" Bool" counted,
 : ty-arity ( k -- n ) dup t-prod = if drop 2 exit then t-list t-io 1+ within 1 and ;
 
 \ A type; a struct's or union's name and members are read and dropped.
-: compound? ( code -- flag ) ty-struct ty-union 1+ within ;
 defer deeper ( sr -- sr )
 : shallower ( sr -- sr ) -1 over seed-depth +! ;
-: ty ( sr -- sr code ) type-names named dup compound? if
+: ty ( sr -- sr code ) type-names named dup struct-type? if
   >r next-field 2drop deeper amount 0 ?do recurse drop loop shallower r> then ;
 : arg ( sr -- sr a )
   need 2dup s" _" compare 0= if 2drop -1 else field-number 0= ?bad

@@ -141,8 +141,8 @@ reason = "review tr-p2 M2: a jump with another count of arguments than its join 
 [[fault]]
 id = "il-fap-arity-unchecked"
 file = "src/il/emit.fs"
-old = '''  drop dup callee ys-fit dup info-kind @ info-constant ='''
-new = '''  drop dup callee dup info-kind @ info-constant ='''
+old = '''  ys-fit dup info-kind @ info-constant = if const, 2drop exit then'''
+new = '''  dup info-kind @ info-constant = if const, 2drop exit then'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "review tr-p2 M2: a call with another count of arguments than its callee's parameters is malformed"
 

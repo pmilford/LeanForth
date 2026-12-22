@@ -48,6 +48,7 @@ Nothing on it is started before LeanForth processes Mathlib files, unless an ent
 | BI-18 | ease of use | Says that a tactic failed, rarely why a lemma did not apply | On request, name the lemma that nearly matched and the exact place where it differed | Begun in the older front end, for `rfl` only. Also what BI-8 to BI-12 need to report what they did |
 | BI-19 | ease of use | Prints proof terms, not explanations | Explain each proof line in English, warn about contradictory or unused hypotheses, search small counterexamples | Plan rows 8.6.12, PD5 and PD6 |
 | BI-20 | reach | Proves things about Lean programs | Proves things about Forth programs that then run as they are | The project's second product; parked while the Mathlib route is built |
+| BI-21 | reach | A module file cut short (`Qq/Typ.ir` of its first 1,000 bytes; 2026-12-21, `lean FILE` with `import Qq`) ends Lean with a segmentation fault: it trusts the file | Check every pointer of a module file before use and report the file | **Works**: `failed to read '...Typ.ir': malformed region: an object runs past the end of the file`, and the file ends as an error (`tests/il/mathlib/cases.lean`, package-truncated) |
 
 **What is worth doing first, once Mathlib files run.** BI-2 comes with the Mathlib work itself. After it: BI-3
 (measured gain, no switch needed), BI-9 and BI-13 (small, sound, and users meet them), then BI-8 and BI-10.

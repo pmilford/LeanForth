@@ -1,8 +1,12 @@
 /-
 The files that tests/il/mathlib-cases.py runs with bin/leanforth run and with pinned Lean (make
-test-il-mathlib): each `-- case NAME [daily]` line starts one, a Lean file of its own up to the
-next. The routine run takes those without `daily`, make daily all of them. This file is a list of
-files, not one that Lean compiles.
+test-il-mathlib): each `-- case NAME [FLAG..]` line starts one, a Lean file of its own up to the
+next; what LeanForth prints must be, byte for byte, what `lean FILE` prints. Flags: daily (only in
+make daily's run); damage=KIND (the module files of the package Qq copied, one .ir of the copy
+spoiled: garbage, 7 bytes of text, or truncated to its first 1,000 bytes, where pinned Lean ends
+with a segmentation fault); refused (LeanForth's kernel takes no declaration on top of an import
+yet). A case with a `-- want: TEXT` line is not compared: its output must hold TEXT (%s the
+copy's folder) and end as an error. This file is a list of files, not one that Lean compiles.
 -/
 -- case batteries-logic
 import Batteries.Logic
@@ -170,3 +174,17 @@ import Mathlib.Data.Real.Basic
 #check Real.add_lt_add_iff_left
 #check (2 : ℝ)
 #print axioms Real.instAdd
+-- case package-damaged damage=garbage
+import Qq
+#check Qq.Quoted
+-- case package-truncated damage=truncated
+import Qq
+-- want: failed to read '%s/Qq/Typ.ir': malformed region: an object runs past the end of the file
+-- case kernel-theorem refused
+import Mathlib.Order.Basic
+theorem t (a b : ℕ) (h : a ≤ b) : a ≤ b := h
+-- want: (kernel) LeanForth: the constant 'Nat' was not checked by LeanForth's kernel
+-- case kernel-def refused
+import Mathlib.Order.Basic
+def f (n : ℕ) : ℕ := n + 1
+-- want: (kernel) LeanForth: the constant 'Nat' was not checked by LeanForth's kernel

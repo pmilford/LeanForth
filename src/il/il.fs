@@ -130,6 +130,8 @@ begin-structure /il-alt  field: alt-cidx  field: alt-info  field: alt-body  end-
 \ below il-count-limit: a seed's larger one is malformed, and the emitter's
 \ maps of a body are never sized past it.
 16777216 constant il-count-limit
+\ Whether an IR type is a struct or a union: compound, with types of its own.
+: struct-type? ( ty -- flag ) ty-struct ty-union 1+ within ;
 
 \ ---- the arena and the outcome carried by a THROW
 \ The IL's THROW codes are -4400 .. -4449, apart from the runtime's (src/rt,

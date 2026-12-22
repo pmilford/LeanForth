@@ -99,7 +99,10 @@ T{ 5 box e6 s" g" run1 -> 12 box }T
   mk-string used ; is get-symbol-stem
 \ The environment's own boxed form, when it declares one.
 s" Fn" 1 ret-num fun s" Fnb" 2 ret-num fun 2 env1 constant e7
-T{ 5 box e7 s" Fn" run1 -> 2 box }T
+T{ 5 box e7 s" Fn" run1 5 box e7 s" Fn" run1 -> 2 box 2 box }T
+\ An image constant asked for as a function: Lean's error.
+T{ e5 s" k" nm ' code-boxed-of catch nip nip caught-text string-text
+   s" Could not find native implementation of " string-prefix? -> true }T
 
 \ ---- constants: made at the first read, kept; one of unboxed type; one read by a function
 s" Ku" 4 77 box e-num const s" Kr" s" Kt" read1 fun s" Kt" 7 11 box e-num const 3 env1 constant e8
@@ -120,6 +123,8 @@ T{ 99 e9 s" i2" nm init-value! e9 s" i2" nm code-value-of -> 99 }T
 \ Another environment's Decl of the same name reads the value kept under the name.
 s" i1" 7 1 box e-num const 1 env1 constant e10
 T{ e10 s" i1" nm code-value-of -> 21 box }T
+s" i2" 4 1 box e-num const 1 env1 constant e10b
+T{ e10b s" i2" nm code-value-of -> 99 }T
 \ A function has no value to set.
 T{ 0 e9 s" Ri" nm ' init-value! catch nip nip nip caught-text string-text nip 0> -> true }T
 
@@ -156,6 +161,13 @@ T{ e13 s" St" refused e13 s" St" refused -> ir-refused-throw decl-failed-throw }
 : value-code ( env c-addr u -- code ) nm ['] code-value-of catch dup if nip nip then ;
 T{ e13 s" StK" value-code e13 s" StK" value-code -> ir-refused-throw decl-failed-throw }T
 T{ bodies before = -> true }T
+
+\ No room: an arena too small for a body is named so; a table that the heap refuses is an
+\ out-of-memory of the runtime.
+: full-code ( -- code ) e13 s" St" nm name-record seed-throw-base outcome-full -
+  ['] refuse-read catch nip nip ;
+T{ full-code -> ir-refused-throw }T
+T{ outcome-ok ?room outcome-full ' ?room catch nip 0<> -> true }T
 
 \ ---- heartbeats: the compiles above and Lean's own code of a lookup leave the count as it was
 s" Hb" 4 ret-num fun s" Hc" s" Hb" call1 fun 2 env1 constant e14

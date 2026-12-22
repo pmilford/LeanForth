@@ -111,3 +111,4 @@ src/bridge/expr.fs:name-last  a field of Lean's Name (the last part: a String or
 src/bridge/expr.fs:name-pre  a field of Lean's Name (its prefix), not a List's head or another record's first field
 src/rt/ctor.fs:except-error  Lean's Except.error (constructor 0 of one field, moved from bridge/kexc.fs and rt/interp.fs), not an IO result: io-result-mk-ok's layout by coincidence of the two types
 src/rt/ctor.fs:except-ok  Lean's Except.ok (constructor 1 of one field), not an Option or an IO result: option-some's and io-result-mk-error's layout by coincidence of the types
+src/rt/interp.fs:decl-type  the result type of a Lean.IR.Decl (its field 2), not a kernel declaration's type or an expression's part: a coincidence of field numbers

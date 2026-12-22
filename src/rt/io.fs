@@ -22,11 +22,11 @@
 \ and stderr-handle are persistent. get-stdout and the other streams hold a Lean
 \ IO.FS.Stream made from them by the hook stream-of-handle (lf-rt-hooks), which a seed's
 \ export of IO.FS.Stream.ofHandle (lean_stream_of_handle) sets. Approximations: is-tty is
-\ always false; lock and unlock do nothing; metadata gives the size (a folder's as 0), the type file or dir, one
-\ link and time 0 (Gforth has no stat); the monotonic clocks are the wall clock (Gforth's
-\ ntime); getenv's empty value reads as unset. Processes, directories, symbolic links and
-\ the network are stubs that give unsupportedOperation (tag 4, details "not supported by
-\ the LeanForth runtime").
+\ always false; lock and unlock do nothing; metadata gives the size (a folder's as 0), the
+\ type file or dir, one link and time 0 (Gforth has no stat); the monotonic clocks are the
+\ wall clock (Gforth's ntime); getenv's empty value reads as unset. Processes, folder
+\ listings, symbolic links and the network are stubs that give unsupportedOperation
+\ (tag 4, details "not supported by the LeanForth runtime").
 \
 \ State: the three standard handles (persistent) and the errno table, made while
 \ loading; the panic switches, the streams and a one-byte read buffer are fields of the
@@ -254,11 +254,13 @@ lf-rt-private set-current
 \ Nanoseconds since 1970: Gforth 1.0's ntime, else (Gforth 0.7.3) utime's microseconds.
 [defined] ntime [if] : now-ns ( -- u ) ntime drop ;
 [else] : now-ns ( -- u ) utime drop 1000 * ; [then]
+\ Whether a folder has the name (Gforth opens one as a file too).
+: folder? ( c-addr u -- flag ) open-dir if drop false else close-dir drop true then ;
 lf-rt set-current
-\ A folder first: Gforth opens one as a file too. Its size is given as 0.
+\ A folder's size is given as 0.
 : io-metadata ( fname -- r )
-  dup string-text open-dir 0= if nip close-dir drop 0 type-dir metadata-of io-result-mk-ok exit then
-  drop dup string-text open-read ?dup if nip swap io-error exit then
+  dup string-text folder? if drop 0 type-dir metadata-of io-result-mk-ok exit then
+  dup string-text open-read ?dup if nip swap io-error exit then
   nip dup file-size drop d>s swap close-fid type-file metadata-of io-result-mk-ok ;
 : io-mono-ms-now ( -- x ) now-ns 1000000 / cell-to-nat ;
 : io-mono-nanos-now ( -- x ) now-ns cell-to-nat ;

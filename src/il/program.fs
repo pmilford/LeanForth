@@ -4,9 +4,10 @@
 \ (src/library/ir_interpreter.cpp, "cpp"); here ir-object.fs reads the Decl and emit.fs
 \ compiles it. Untrusted.
 \
-\ code-value-of ( env n -- v ), code-boxed-of ( env n -- xt ) and init-value! ( v env n -- )
-\ are the hooks code-value, code-boxed and code-init! of src/rt/interp.fs. program-counts
-\ ( -- records bodies ) how many declarations the run met and how many it compiled.
+\ code-value-of ( env n -- v ), code-boxed-of ( env n -- xt ) and init-value!
+\ ( v env n -- ) are the hooks code-value, code-boxed and code-init! of src/rt/interp.fs.
+\ program-counts ( -- records bodies ) how many declarations the run met and how many it
+\ compiled.
 \
 \ Which code runs (lookup_symbol, cpp 827-868). A declaration found in the environment is
 \ the image's when Lean's executable would hold its symbol: Lean's own getSymbolStem
@@ -33,8 +34,8 @@
 \ the name holds it (g_init_globals), else its read raises Lean's error.
 \ Errors come when the code runs: a callee that is not declared, or an extern that the
 \ image lacks, compiles to a call that raises Lean's text (interp.fs's raise).
-\ A Decl that is not well formed, or a form without words (struct and union), is refused: a
-\ message on standard error and a THROW of ir-refused-throw, nothing compiled of it.
+\ A Decl that is not well formed, or a form without words (struct and union), is refused:
+\ a message on standard error and a THROW of ir-refused-throw, nothing compiled of it.
 \
 \ Heartbeats. Reading and compiling run Lean's own code (findInterpDecl, getSymbolStem),
 \ which allocates; native Lean does not compile, so the heartbeat count is put back after
@@ -42,8 +43,8 @@
 \
 \ State: one program record in the task's context (lib/context.fs); the compiled words and
 \ records stay in the dictionary until the process ends. Compiling writes the dictionary,
-\ so one task at a time runs such code (part P6 gives it the heap's lock). A compile inside
-\ another's reading (a task that Lean's code waits for) takes a second emitter.
+\ so one task at a time runs such code (part P6 gives it the heap's lock). A compile
+\ inside another's reading (a task that Lean's code waits for) takes a second emitter.
 \ Requires ir-object.fs, emit.fs, image.fs and src/rt. Example (tests/il/program.fs): with
 \ an environment env that declares `twice`, compiled and run once.
 \   env n-twice code-boxed-of 21 box swap execute unbox .  program-counts . .
@@ -68,7 +69,7 @@ lf-il-private module-open
 rt-needs inc dec scalar? ctor-get array-size string-text out-of-memory heartbeats@
 rt-needs heartbeats! ir-find-env-decl ir-find-env-decl-boxed get-symbol-stem
 rt-needs get-regular-init-fn-name-for raise unknown-text
-rt-needs init-read-text no-native-text
+rt-needs init-read-text no-native-text owned2
 begin-structure /il-program
   /memo +field prog-codes     \ a Decl object -> its record
   /memo +field prog-names     \ a Name object -> its record in prog-env
@@ -90,22 +91,22 @@ end-structure
   program prog-inits slab-free program prog-em cell-take ?dup if free-emitter then ;
 ' program-free context-teardown
 
-\ ---- Lean's lookups ( the hooks take their arguments owned; env and n stay ours )
-: shared2 ( env n -- env n ) over [rt] inc dup [rt] inc ;
+\ ---- Lean's lookups (the hooks take their arguments owned; env and n stay ours)
 \ The value of an Option, counted, the Option given back; 0 for none.
 : opt-take ( opt -- x | 0 ) dup [rt] scalar? if drop 0 exit then
   dup 0 [rt] ctor-get dup [rt] inc swap [rt] dec ;
-: find-decl ( env n -- d | 0 ) shared2 [rt] ir-find-env-decl opt-take ;
-: find-boxed ( env n -- d | 0 ) shared2 [rt] ir-find-env-decl-boxed opt-take ;
+: find-decl ( env n -- d | 0 ) [rt] owned2 [rt] ir-find-env-decl opt-take ;
+: find-boxed ( env n -- d | 0 ) [rt] owned2 [rt] ir-find-env-decl-boxed opt-take ;
 \ A module without a package: its symbols are l_NAME (mkPackageSymbolPrefix).
-: l-stem? ( env n -- flag ) shared2 [rt] get-symbol-stem
+: l-stem? ( env n -- flag ) [rt] owned2 [rt] get-symbol-stem
   dup [rt] string-text s" l_" string-prefix? swap [rt] dec ;
-: init-fn? ( env n -- flag ) shared2 [rt] get-regular-init-fn-name-for opt-take
+: init-fn? ( env n -- flag ) [rt] owned2 [rt] get-regular-init-fn-name-for opt-take
   dup if [rt] dec true then ;
 : decl-name-of ( d -- n ) 0 [rt] ctor-get ;   \ borrowed
 
 \ ---- refusals
-: refuse ( info c-addr u -- ) rot info-name@ s" leanforth: refused: the IR of " err-labelled
+: refuse ( info c-addr u -- )
+  rot info-name@ s" leanforth: refused: the IR of " err-labelled
   s" leanforth: the reason: " err-labelled ir-refused-throw throw ;
 \ The outcome of a THROW of the reader: malformed, or no room.
 : refuse-read ( info code -- ) seed-caught outcome-full =
@@ -114,7 +115,8 @@ end-structure
 \ ---- compiling a record's Decl
 defer name-record ( env n -- info )
 : callee-of ( n info -- info' ) info-env @ swap name-record ;
-: decl-into ( info em -- decl ) >r dup info-decl @ ['] callee-of rot r> emit-arena read-decl ;
+: decl-into ( info em -- decl ) {: info em :}
+  info info-decl @ ['] callee-of info em emit-arena read-decl ;
 : read-checked ( info em -- decl ) dup emit-arena il-empty
   over >r ['] decl-into catch ?dup if nip nip r@ swap refuse-read then r> drop ;
 \ The environment is needed until the body is compiled.
@@ -137,8 +139,9 @@ defer name-record ( env n -- info )
 \ A function's first call: its word made, then run on the arguments.
 : run-function ( i*x info -- x ) dup compile-record info-xt @ execute ;
 \ The value that run-init kept under info's name for another Decl object of it.
-: init-named ( info -- v true | false ) program prog-inits slab-data cells bounds ?do
-    dup info-name @ i @ info-name @ cell-counted= if drop i @ info-cell @ @ true unloop exit then
+: init-named ( info -- v true | false )
+  info-name @ program prog-inits slab-data cells bounds ?do
+    dup i @ info-name @ cell-counted= if drop i @ info-cell @ @ true unloop exit then
   cell +loop drop false ;
 \ An [init] constant that no run-init gave a value (cpp 919-923).
 : init-read ( info -- v ) dup init-named if nip exit then
@@ -148,7 +151,8 @@ defer name-record ( env n -- info )
 : run-constant ( info -- v ) dup init-constant? if init-read exit then
   dup compile-record info-thunk @ execute ;
 \ A word that runs xt on info (locals: a definition being made keeps cells on the stack).
-: stub-word ( info xt -- xt' ) {: info xt :} :noname info postpone literal xt compile, postpone ; ;
+: stub-word ( info xt -- xt' ) {: info xt :}
+  :noname info postpone literal xt compile, postpone ; ;
 : function-stub ( info -- ) noname defer latestxt over info-xt !
   info-function over info-kind ! dup ['] run-function stub-word swap info-xt @ defer! ;
 : constant-stub ( info -- ) dup cell-make dup lazy-mark
@@ -198,8 +202,8 @@ defer name-record ( env n -- info )
 
 \ ---- the hooks of src/rt/interp.fs
 \ n's record in env, by a Name that may not outlive the call, or Lean's error.
-: record-of ( env n -- info ) tables-ready 2dup find-decl ?dup if found-record usable exit then
-  nip [rt] unknown-text [rt] raise ;
+: record-of ( env n -- info ) tables-ready
+  2dup find-decl ?dup if found-record usable exit then nip [rt] unknown-text [rt] raise ;
 : no-native-of ( env n -- ) [rt] no-native-text [rt] raise ;
 : constant? ( info -- flag ) info-kind @ info-constant = ;
 \ The image's function, its boxed form first (cpp 851-862).
@@ -214,8 +218,7 @@ lf-il set-current
 : code-boxed-of ( env n -- xt )
   2dup record-of dup info-decl @ if own-boxed exit then drop image-boxed ;
 : init-value! ( v env n -- ) 2dup record-of dup constant? 0= if drop no-native-of then
-  nip nip dup program prog-inits slab-push ?room
-  lazy-read over info-lazy ! info-cell @ ! ;
+  nip nip dup program prog-inits slab-push ?room info-cell @ ! ;
 : program-counts ( -- records bodies ) program prog-records cell-pair@ ;
 module-close
 base !   \ the BASE this file was loaded with

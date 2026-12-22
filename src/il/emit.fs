@@ -57,8 +57,8 @@
 \ cf ) the bodies compiled, their statements, the largest frame and the
 \ deepest control-flow stack. emit-code ( em decl info -- outcome ) compiles into
 \ a record of the caller's (a run's program, program.fs), the image sealed or not:
-\ a nameless word, no name looked up or made. lazy-mark ( info -- ) makes a constant a closed
-\ term (before its uses are compiled); constant-value ( info -- v ) reads a
+\ a nameless word, no name looked up or made. lazy-mark ( info -- ) makes a constant a
+\ closed term (before its uses are compiled); constant-value ( info -- v ) reads a
 \ constant, a closed term computed first when unread.
 \
 \ Example (tests/il/il.fs runs it on its own seeds): after
@@ -319,8 +319,8 @@ rt-needs mark-persistent
 : ys-fit ( e info -- e info ) ys# <> if why-other emit-fail then ;
 : ys-fewer ( e info -- e info ) ys# < 0= if why-other emit-fail then ;
 : fap, ( em e ty -- )
-  drop dup callee dup missing? if failed, 2drop exit then ys-fit dup info-kind @ info-constant =
-  if const, 2drop exit then
+  drop dup callee dup missing? if failed, 2drop exit then
+  ys-fit dup info-kind @ info-constant = if const, 2drop exit then
   dup >r info-skip @ swap expr-ys @ swap kept-args, r> call, ;
 : closure, ( info n -- ) over info-xt @ literal, swap info-arity @ literal, literal,
   s" alloc-closure" rt, ;
@@ -338,7 +338,7 @@ rt-needs mark-persistent
 \ The arguments, then the closure (src/rt puts the function last: a1 .. an f).
 : ap, ( em e ty -- ) drop 2dup expr-ys @ args, 2dup expr-x @ var, expr-ys @ items apply, ;
 \ A struct or a union has no boxed form (box_t: "not implemented yet").
-: boxable ( ty -- ty ) dup ty-struct ty-union 1+ within if why-type emit-fail then ;
+: boxable ( ty -- ty ) dup struct-type? if why-type emit-fail then ;
 : box, ( em e ty -- ) drop 2dup expr-x @ var, expr-ty @ boxable dup boxed-own?
   if >r s" box-" r> typed-rt, else 2drop s" box" rt, then ;
 : unbox, ( em e ty -- ) boxable >r 2dup expr-x @ var, drop r>
@@ -484,7 +484,8 @@ create inc-names s" inc" counted, s" inc-n" counted, s" inc-ref" counted,
 : nameless-done ( xt em -- )
   dup em-info @ swap em-decl @ decl-xs @ items if info-xt ! else constant-done then ;
 \ The deferred word that calls compiled before used, set to the finished function.
-: forward-done ( em -- ) dup em-info @ info-xt @ swap em-fwd @ ?dup if defer! else drop then ;
+: forward-done ( em -- )
+  dup em-info @ info-xt @ swap em-fwd @ ?dup if defer! else drop then ;
 : compile-decl ( em decl -- )
   over swap prepare {: em :} em dup em-info @ fwd-note
   em start-word em body-word, em nameless? if em nameless-done then em forward-done
@@ -557,8 +558,8 @@ lf-il set-current
 \ The arena its maps are in, which the caller empties and reads each declaration into.
 : emit-arena ( em -- arena ) em-arena @ ;
 \ Compile a declaration into the record info: ok, or unsupported with the reason kept.
-: emit-code ( em decl info -- outcome )
-  2 pick em-info ! 0 2 pick em-fwd ! 2dup swap em-info @ decl-info dup decl-xt decl-try ;
+: emit-code ( em decl info -- outcome ) {: em decl info :}
+  info em em-info ! 0 em em-fwd ! decl info decl-info em decl dup decl-xt decl-try ;
 : emit-decl ( em decl -- outcome )
   lean-code-sealed? if 2drop outcome-invalid exit then
   dup declared-before? if 2drop outcome-invalid exit then

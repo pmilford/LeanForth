@@ -766,6 +766,8 @@ test-il:
 	$(RUN) $(SCRATCH) $(GFORTH) tests/il/il.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/il/run-cli.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/il/bridge-calls.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/il/ir-object.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/il/program.fs
 	$(RUN) $(GFORTH) tests/il/seed-open.fs
 	$(RUN) python3 tests/il/emit-words.py
 
@@ -791,7 +793,7 @@ test-il-lean:
 # seed of tests/il/fixtures dumped again by pinned Lean into a scratch folder, compared byte for byte.
 test-il-seed-fresh:
 	$(RUN) python3 tests/il/seed-fresh.py $(LEAN) run init-fail init-error sync options tasks init-imports \
-	  frontend import
+	  frontend import check-file
 
 # Lean's front end (tests/il/fixtures/Frontend.lean: Lean.Elab.runFrontend on `prelude` and
 # `#check Type`, part P3c) on the seeds of Init, Std and Lean in SEED=DIR, its own seed on top,
@@ -807,6 +809,29 @@ test-il-frontend:
 test-il-import:
 	@if [ -z "$(SEED)" ]; then echo "test-il-import: skipped: no SEED=DIR, the folder of init.seed, std.seed and lean.seed (docs/development/SEED.md)"; \
 	else GFORTH=$(GFORTH) $(RUN) python3 tests/il/run-fixtures.py --expected tests/il/fixtures/import.expected --seed-dir $(SEED) --lean-path "$$($(LEAN) --print-prefix)/lib/lean" --jobs 2; fi
+
+# Slice M1: Lean's front end (tests/il/fixtures/CheckFile.lean) on files that import Mathlib
+# (tests/il/mathlib/cases.lean: #check, #print, #reduce, errors, a missing import, a damaged module
+# file, two declarations refused) on the seeds of SEED=DIR, against `lean FILE`: byte for byte the
+# same output. MATHLIB=DIR is a built Mathlib checkout with its packages, only read. Each case is a
+# run of 30-70 s and 2.5-4.3 GB, four at a time (MATHLIB_JOBS); 13 cases here, all 34 in
+# reference-mathlib-imports (make daily), whose folders default to the main checkout's.
+MATHLIB_JOBS ?= 4
+MATHLIB_CASES = GFORTH=$(GFORTH) $(RUN) python3 tests/il/mathlib-cases.py $(LEAN) --jobs $(MATHLIB_JOBS)
+test-il-mathlib: RUN := timeout 3600
+test-il-mathlib:
+	@if [ -z "$(SEED)" ] || [ -z "$(MATHLIB)" ]; then echo "test-il-mathlib: skipped: no SEED=DIR, the folder of init.seed, std.seed and lean.seed, or no MATHLIB=DIR, a built Mathlib checkout (docs/development/SEED.md)"; \
+	else $(MATHLIB_CASES) --seed-dir $(SEED) --mathlib $(MATHLIB); fi
+MATHLIB_SEED_DIR = $(or $(SEED),$(DECIDE_CHECKOUT)/.claude/work/seed-format2)
+MATHLIB_DIR = $(or $(MATHLIB),$(DECIDE_CHECKOUT)/.tools/mathlib/mathlib4)
+reference-mathlib-imports: RUN := timeout 7200
+reference-mathlib-imports:
+	$(MATHLIB_CASES) --daily --seed-dir $(MATHLIB_SEED_DIR) --mathlib $(MATHLIB_DIR)
+test-mathlib-cases-unit:
+	$(RUN) python3 tests/scripts/test_mathlib_cases.py
+.PHONY: test-il-mathlib reference-mathlib-imports test-mathlib-cases-unit
+test: test-mathlib-cases-unit
+test-differential: test-il-mathlib
 
 # The runner's listed differences (tests/il/fixtures/frontend.differences), without Lean or Gforth.
 test-run-fixtures-unit:

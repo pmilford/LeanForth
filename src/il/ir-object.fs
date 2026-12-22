@@ -59,7 +59,6 @@ end-structure
 : >index ( x rd -- u ) drop small dup il-count-limit u< 0= ?bad ;
 : >arg ( x rd -- a ) over [rt] scalar? if drop small 1 <> ?bad -1 exit then
   over 1 ctor-of [rt] ptr-tag 0<> ?bad swap 0 [rt] ctor-get swap >index ;
-: struct-type? ( n -- flag ) ty-struct ty-union 1+ within ;
 : >type ( x rd -- ty ) drop
   dup [rt] scalar? if small dup ty-void u> ?bad dup struct-type? ?bad exit then
   2 ctor-of [rt] ptr-tag dup struct-type? 0= ?bad ;
@@ -70,7 +69,8 @@ end-structure
 : >unread ( x rd -- 0 ) 2drop 0 ;
 \ The statement after this one, kept as the object: >body reads it next.
 : >later ( x rd -- x ) drop dup 0= ?bad ;
-: put-text ( c-addr u rd -- text ) over cell+ swap new {: a u t :} u t ! a t cell+ u move t ;
+: put-text ( c-addr u rd -- text )
+  over cell+ swap new {: a u t :} u t ! a t cell+ u move t ;
 
 \ ---- rows: the count of object fields n, then ( reader-xt field ) of each, then the
 \ record field of each Bool, then -1. A record field is named as its offset (0 node-x).
@@ -101,19 +101,19 @@ create info-row 5 , ' >name , 0 ci-name , ' >index , 0 ci-cidx , ' >index , 0 ci
 \ ---- expressions
 create ctor-row 2 , ' >ctor-info , 0 expr-info , ' >args , 0 expr-ys , -1 ,
 create field-row 2 , ' >index , 0 expr-i , ' >index , 0 expr-x , -1 ,   \ reset proj uproj
-create reuse-row 3 , ' >index , 0 expr-x , ' >ctor-info , 0 expr-info , ' >args , 0 expr-ys ,
-  0 expr-updt , -1 ,
-create sproj-row 3 , ' >index , 0 expr-i , ' >index , 0 expr-offset , ' >index , 0 expr-x ,
-  -1 ,
+create reuse-row 3 , ' >index , 0 expr-x , ' >ctor-info , 0 expr-info ,
+  ' >args , 0 expr-ys , 0 expr-updt , -1 ,
+create sproj-row 3 , ' >index , 0 expr-i , ' >index , 0 expr-offset ,
+  ' >index , 0 expr-x , -1 ,
 create call-row 2 , ' >callee , 0 expr-callee , ' >args , 0 expr-ys , -1 ,
 create ap-row 2 , ' >index , 0 expr-x , ' >args , 0 expr-ys , -1 ,
 create box-row 2 , ' >type , 0 expr-ty , ' >index , 0 expr-x , -1 ,
 create x-row 1 , ' >index , 0 expr-x , -1 ,
 \ By Expr's constructor (lit, 11, is read apart): the row and the kind in il.fs.
 create expr-rows ctor-row , il-ctor ,  field-row , il-reset ,  reuse-row , il-reuse ,
-  field-row , il-proj ,  field-row , il-uproj ,  sproj-row , il-sproj ,  call-row , il-fap ,
-  call-row , il-pap ,  ap-row , il-ap ,  box-row , il-box ,  x-row , il-unbox ,
-  0 , 0 ,  x-row , il-isshared ,
+  field-row , il-proj ,  field-row , il-uproj ,  sproj-row , il-sproj ,
+  call-row , il-fap ,  call-row , il-pap ,  ap-row , il-ap ,  box-row , il-box ,
+  x-row , il-unbox ,  0 , 0 ,  x-row , il-isshared ,
 11 constant tag-lit  12 constant tag-isshared
 \ LitVal.num: its value, or past a boxed scalar its decimal digits; LitVal.str.
 : num! ( v rd e -- ) il-num over expr-kind ! {: rd e :}

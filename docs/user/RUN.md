@@ -167,6 +167,49 @@ no later initialiser runs; a constant that failed holds no value, so nothing may
   := t` is checked against it, as Lean's code does). Each run still exits 0 and prints
   `"failed"`, Lean's `runFrontend` answer for a file with errors.
 
+## Files that import Mathlib
+
+A file that imports Mathlib runs in LeanForth as `lean FILE` runs it (slice M1), for its
+`#check`, `#print` and `#reduce` lines. Three things come together: LeanForth's `run`
+loads the seeds of Init, Std and Lean (Lean's own front end, compiled); Lean's
+`importModules` reads the module files (`.olean`, `.ir`) of a Mathlib that Lean built, as
+they are; and the Lean code that arrives with those files (Mathlib's notations, attributes,
+extensions and tactics), which native Lean interprets, is compiled to Forth words, each
+declaration at its first call (`src/il/program.fs`). Example: that `≤` is antisymmetric,
+∀ a b, a ≤ b → b ≤ a → a = b, is `le_antisymm` in Lean; with the file `order.lean`
+
+```
+import Mathlib.Order.Basic
+#check le_antisymm
+#check fun (a b : ℕ) => a ≤ b
+```
+
+and `checkFile` (`tests/il/fixtures/CheckFile.lean`), which runs Lean's `runFrontend` on it:
+
+```
+LEAN_PATH=(the lib/lean folders of Mathlib and its packages, separated by colons) \
+bin/leanforth run --lean-path TOOLCHAIN/lib/lean --seed init.seed --seed std.seed \
+  --seed lean.seed --seed tests/il/fixtures/check-file.seed checkFile order.lean
+le_antisymm.{u_1} {α : Type u_1} [PartialOrder α] {a b : α} : a ≤ b → b ≤ a → a = b
+fun a b => a ≤ b : ℕ → ℕ → Prop
+"ok"
+```
+
+`"ok"` is Lean's exit status 0, `"failed"` its 1. Nothing here is checked by LeanForth's
+kernel: `#check` prints a statement that Mathlib's files hold. A `theorem`, `def`,
+`notation` or `macro` after such an import is refused (`(kernel) LeanForth: the constant
+'Nat' was not checked by LeanForth's kernel`), failing closed, because the imported
+constants are not checked yet.
+
+`make test-il-mathlib SEED=DIR MATHLIB=DIR` runs 13 such files (`make
+reference-mathlib-imports`, part of `make daily`, all 34 of `tests/il/mathlib/cases.lean`)
+and compares each with `lean FILE`, byte for byte; both folders are only read. On 2026-12-21, 31
+of the 34 print what Lean prints and 3 are refused as listed (two declarations, and a
+truncated module file on which pinned Lean itself crashes). LeanForth is slow here: with
+nothing else running beside it `Mathlib.Order.Basic` took 28-30 s and 3.5 GB on gforth-fast,
+native Lean 0.8 s and 1.1 GB; four at a time on a busy machine, 50-91 s and 2.5-4.4 GB a
+file. Most of it is loading the seeds, which every run does again.
+
 ## Sizes and speed
 
 `run` starts Gforth (gforth-fast) with `-m 1G -d 64M -r 128M -l 64M`: the dictionary
@@ -251,9 +294,12 @@ Forth, 7 to 14 times the native time.
   (exit 5). It works when a compiled function calls it (`UInt64.pow` does).
 - With `lean.seed`, a function that reaches Lean's kernel or elaborator in C++
   (`kernel-check`, `add-decl`, ...) or LLVM stops with "runtime word not yet written"
-  (exit 5); its initialisation itself completes. Code that `eval-const` would hand to
-  Lean's IR interpreter (a constant the seeds did not compile) stops too: LeanForth has
-  no IR interpreter. `.olean` files are read (slice 5a, `--lean-path`).
+  (exit 5); its initialisation itself completes. Code that Lean hands to its IR
+  interpreter (declarations the seeds did not compile) is compiled from the environment's
+  IR when first called (above, "Files that import Mathlib"); a declaration whose IR is not
+  well formed, or that boxes a struct, is refused by name (`leanforth: refused: the IR of
+  NAME`, exit 5), never compiled in part. The option `interpreter.prefer_native=false`,
+  `#eval` of a `main` and folder listings are not written yet.
 - The runtime has one thread: a lock it holds, a condition variable's wait, a promise
   never resolved and `IO.Promise.new` in an initialiser are internal panics (exit 5),
   where Lean's threads would wait or Lean refuses ([RUNTIME.md](../development/RUNTIME.md)).

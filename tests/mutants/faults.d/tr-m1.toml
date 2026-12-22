@@ -1,0 +1,171 @@
+# Planted faults of the translation route's slice M1: an import's Lean code run as Forth words (the
+# reader of IR objects src/il/ir-object.fs, the program record src/il/program.fs, the
+# interpreter's rules src/rt/interp.fs, a folder's metadata src/rt/io.fs); read with faults.toml
+# as one list (scripts/mutants.py).
+
+[[fault]]
+id = "tr-m1-key-by-name"
+file = "src/il/program.fs"
+old = ''': code-at ( d -- a-addr | 0 ) 0 program prog-codes memo-at ;
+\ Keep info as d's record; the table counts d.
+: keep-code ( d info -- ) over [rt] inc swap 0 program prog-codes memo! ?room ;'''
+new = '''rt-needs string-hash
+: name-key ( d -- u ) decl-name-of 1 [rt] ctor-get [rt] string-hash ;
+: code-at ( d -- a-addr | 0 ) name-key 0 program prog-codes memo-at ;
+: keep-code ( d info -- ) over [rt] inc swap name-key 0 program prog-codes memo! ?room ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/program.fs"
+reason = "M1: a declaration's code is found by its name: one environment runs the code another declares under that name"
+quick = true
+
+[[fault]]
+id = "tr-m1-stem-ignored"
+file = "src/il/program.fs"
+old = '''  dup [rt] string-text s" l_" string-prefix? swap [rt] dec ;'''
+new = '''  [rt] dec true ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/program.fs"
+reason = "M1: a package's function with the name of an image function runs the image's code (rule 5)"
+quick = true
+
+[[fault]]
+id = "tr-m1-names-across-envs"
+file = "src/il/program.fs"
+old = '''  1 1 program prog-names memo-ready ?room ;'''
+new = '''  1 1 program prog-names memo-once ?room ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/program.fs"
+reason = "M1: a Name object's record of one environment is used in another"
+quick = true
+
+[[fault]]
+id = "tr-m1-heartbeats"
+file = "src/il/program.fs"
+old = '''['] beats-back finally ;'''
+new = '''['] drop finally ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/program.fs"
+reason = "M1: compiling a declaration spends the program's heartbeats, which native Lean does not"
+quick = true
+
+[[fault]]
+id = "tr-m1-env-freed"
+file = "src/il/program.fs"
+old = '''  env [rt] inc env info info-env ! d info info-decl !'''
+new = '''  env info info-env ! d info info-decl !'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/program.fs"
+reason = "M1: a stub keeps its environment without counting it: freed before the first call"
+quick = true
+
+[[fault]]
+id = "tr-m1-init-any-name"
+file = "src/il/program.fs"
+old = '''    dup i @ info-name @ cell-counted= if drop'''
+new = '''    true if drop'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/program.fs"
+reason = "M1: an [init] constant reads the value that run-init kept for another"
+quick = true
+
+[[fault]]
+id = "tr-m1-failed-rerun"
+file = "src/il/program.fs"
+old = '''info-failed = if decl-failed-throw throw then ;'''
+new = '''info-failed = if then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/program.fs"
+reason = "M1: a declaration whose IR was refused is compiled again at the next call"
+quick = true
+
+[[fault]]
+id = "tr-m1-own-boxed"
+file = "src/il/program.fs"
+old = '''  if nip tuck own-record swap [rt] dec r> drop else 2drop r> then info-xt @ ;'''
+new = '''  if [rt] dec then 2drop r> info-xt @ ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/program.fs"
+reason = "M1: a closure holds the unboxed form of a function that has a boxed one"
+quick = true
+
+[[fault]]
+id = "tr-m1-flag-byte"
+file = "src/il/ir-object.fs"
+old = '''[rt] ctor-get-uint8 dup 1 u> ?bad 0<> ;'''
+new = '''[rt] ctor-get-uint8 0<> ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/ir-object.fs"
+reason = "M1: a Bool byte that is neither 0 nor 1 is read as true"
+quick = true
+
+[[fault]]
+id = "tr-m1-flag-room"
+file = "src/il/ir-object.fs"
+old = '''  2dup cell+ swap [rt] cs-sz u< 0= ?bad [rt]'''
+new = '''  [rt]'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/ir-object.fs"
+reason = "M1: a Bool is read past the end of a constructor without scalar room"
+quick = true
+
+[[fault]]
+id = "tr-m1-field-count"
+file = "src/il/ir-object.fs"
+old = '''over ctor? 0= ?bad over [rt] ptr-other <> ?bad ;'''
+new = '''over ctor? 0= ?bad drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/ir-object.fs"
+reason = "M1: a constructor with another count of fields is read past its end"
+quick = true
+
+[[fault]]
+id = "tr-m1-index-limit"
+file = "src/il/ir-object.fs"
+old = ''': >index ( x rd -- u ) drop small dup il-count-limit u< 0= ?bad ;'''
+new = ''': >index ( x rd -- u ) drop small ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/ir-object.fs"
+reason = "M1: an index past the emitter's limit is accepted"
+quick = true
+
+[[fault]]
+id = "tr-m1-proj-swapped"
+file = "src/il/ir-object.fs"
+old = '''create field-row 2 , ' >index , 0 expr-i , ' >index , 0 expr-x , -1 ,'''
+new = '''create field-row 2 , ' >index , 0 expr-x , ' >index , 0 expr-i , -1 ,'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/ir-object.fs"
+reason = "M1: a projection's index and object are read in the wrong order"
+quick = true
+
+[[fault]]
+id = "tr-m1-struct-boxed"
+file = "src/il/emit.fs"
+old = ''': boxable ( ty -- ty ) dup struct-type? if why-type emit-fail then ;'''
+new = ''': boxable ( ty -- ty ) ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/program.fs"
+reason = "M1: a box of a struct compiles as a small number's (Lean: not implemented yet)"
+quick = true
+
+[[fault]]
+id = "tr-m1-text-kept"
+file = "src/rt/interp.fs"
+old = ''': raise ( s -- ) exception cell-take ?dup if dec then exception ! rt-exception throw ;'''
+new = ''': raise ( s -- ) exception @ 0= if exception ! else dec then rt-exception throw ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/interp.fs"
+reason = "M1: an exception reports the text of an earlier one that nobody took"
+quick = true
+
+[[fault]]
+id = "tr-m1-other-throw"
+file = "src/rt/interp.fs"
+old = '''dup rt-exception <> if throw then drop exception cell-take ;'''
+new = '''drop exception cell-take ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/interp.fs"
+reason = "M1: a THROW that is no exception of Lean's is turned into a result"
+quick = true
+
+[[fault]]
+id = "tr-m1-init-boxed"
+file = "src/rt/interp.fs"
+old = '''  env n need-decl v over unboxed-as env n code-init! dec ;'''
+new = '''  env n need-decl v env n code-init! dec ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/interp.fs"
+reason = "M1: an [init] constant of an unboxed type keeps the boxed value"
+quick = true
+
+[[fault]]
+id = "tr-m1-folder-file"
+file = "src/rt/io.fs"
+old = '''folder? if drop 0 type-dir metadata-of'''
+new = '''folder? if drop 0 type-file metadata-of'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/io.fs"
+reason = "M1: a folder is reported as a file, so a package without a root module is not found"
+quick = true

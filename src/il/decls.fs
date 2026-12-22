@@ -87,7 +87,8 @@ table constant lean-inits   \ the C symbols of the image's module initialisers
 2 constant info-constant
 3 constant info-extern
 4 constant info-failed    \ its body did not compile; a call THROWs
-5 constant info-missing   \ no declaration (program.fs): a call runs info-thunk ( info -- ), which THROWs
+\ No declaration has the name (program.fs): a call runs info-thunk ( info -- ): a THROW.
+5 constant info-missing
 begin-structure /lean-info
   field: info-kind
   field: info-xt       \ what a call compiles: the code, a forward word, the runtime word
@@ -105,8 +106,9 @@ begin-structure /lean-info
                        \ -1 when a void one comes before another (never bound)
   field: info-name     \ its name (cell-counted text in the dictionary)
   field: info-declared \ its F or E record was read (a second is refused)
-  field: info-decl     \ of a run's program (program.fs): its Lean.IR.Decl object; 0 in the image
-  field: info-env      \ and the environment it was found in, counted, until it is compiled
+  \ Of a run's program (program.fs; 0 in the image): its Lean.IR.Decl object, and the
+  \ environment it was found in, counted, until it is compiled.
+  field: info-decl  field: info-env
 end-structure
 -4410 constant rt-missing-throw
 -4411 constant decl-failed-throw
