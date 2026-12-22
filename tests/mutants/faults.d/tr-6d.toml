@@ -363,3 +363,52 @@ old = '''    nip false swap endcase ;'''
 new = '''    nip true swap endcase ;'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
 reason = "a level metavariable in a twin theorem's type taken as sound"
+
+# ---- Hostile objects given to the writers alone, and the count of the constants written
+[[fault]]
+id = "tr6d-block-line-after-refusal"
+file = "src/bridge/export.fs"
+old = '''  3dup block-parts bx-ok? if block-line counted-line else 2drop drop then ;'''
+new = '''  3dup block-parts block-line counted-line ;'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "a refused block's line still written: a recursor rule of another shape read, and the run stops with a memory fault"
+
+[[fault]]
+id = "tr6d-scalar-name-is-anonymous"
+file = "src/bridge/export.fs"
+old = ''': zero# ( x -- 0 ) 0 box <> if malformed then 0 ;'''
+new = ''': zero# ( x -- 0 ) drop 0 ;'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "any scalar written as the anonymous name or level zero"
+
+[[fault]]
+id = "tr6d-flag-bytes-unchecked"
+file = "src/bridge/decl.fs"
+old = '''  v k bytes-ok? v cval-shaped? and ;'''
+new = '''  v cval-shaped? ;'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "a quotient constant of a kind past 3 given to its line"
+
+[[fault]]
+id = "tr6d-literal-value-unchecked"
+file = "src/bridge/expr.fs"
+old = '''  l 0 ctor-get t if string-shaped? else nat-shaped? then ;'''
+new = '''  l drop t drop true ;'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "a Nat literal of a String written"
+
+[[fault]]
+id = "tr6d-rule-shape-unchecked"
+file = "src/bridge/export.fs"
+old = '''  dup rule-shaped? if dup rule-ctor'''
+new = '''  true if dup rule-ctor'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "a recursor's rule of another shape read"
+
+[[fault]]
+id = "tr6d-count-unchecked"
+file = "src/bridge/module-export.fs"
+old = '''  bx-ok? 0= mx mx-done @ left = or if exit then'''
+new = '''  bx-ok? 0= mx mx-done @ left 1- > or if exit then'''
+test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "more constants counted as written than the modules hold, and the run accepted"

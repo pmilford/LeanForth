@@ -255,6 +255,14 @@ T{ round-all s" the constant 'A' was not written" refused -> outcome-invalid tru
   s" A" nm s" B" nm names1 none 0 induct s" B" nm s" A" nm names1 none 0 induct 3 module
   2 datas ;
 T{ round-after s" the constant 'A' was not written" refused -> outcome-invalid true }T
+\ The count of the constants written, off by one after a whole run (no hostile file gives
+\ it): refused though no constant is found unwritten; a name of no constant is not
+\ unwritten.
+: miscounted ( -- outcome ) world run drop
+  [ lf-bridge-private >order ] 1 mx mx-done +! complete [ previous ] bx-end ;
+T{ miscounted s" constants left unwritten" says? -> outcome-invalid true }T
+: unwritten-name? ( n -- flag ) [ lf-bridge-private >order ] unwritten? [ previous ] ;
+T{ s" No" nm unwritten-name? -> false }T
 \ Of two refusals the first one's reason is kept.
 : two-refusals ( x -- ) drop [ lf-bridge-private >order ] s" one" msg-new invalid
   s" two" msg-new invalid [ previous ] ;
@@ -380,6 +388,61 @@ T{ 3 box 7 ctor-1 ' m-unread private-run s" failed to read module M" says?
 \ RegionFixture's main part alone: its server part is missing.
 s" RegionFixture.olean.server" scratch-file delete-file drop
 T{ s" RegionFixture" scratch-folder read-run s" (none)" says? 0= -> outcome-invalid true }T
+\ ---- Hostile objects given to the record writers alone (export.fs's bx-cinfo, bx-block and
+\ bx-quot, as a caller that checked nothing would): each refused as invalid.
+: writer-run ( i*x xt -- outcome ) {: xt :} ['] line-tallied bx-start xt execute bx-end ;
+: cinfo-run ( cinfo -- outcome ) ['] bx-cinfo writer-run ;
+: text ( -- o ) s" x" mk-string ;             \ an object of no shape asked for below
+T{ s" a" ax cinfo-run bx-records -> outcome-ok 1 }T
+T{ 3 box type1 0 axiom cinfo-run bx-records -> outcome-invalid 1 }T   \ a scalar name
+T{ text type1 0 axiom cinfo-run -> outcome-invalid }T            \ a String for a Name
+: str-link ( -- o ) none 1 1 8 alloc-ctor 0 field! ;             \ Name.str of one field
+T{ str-link type1 0 axiom cinfo-run -> outcome-invalid }T
+: ax-params ( params -- cinfo ) >r s" a" nm r> type1 cval 0 1 1 alloc-ctor 0 field!
+  1 cells 0 byte 0 info ;
+T{ 3 box ax-params cinfo-run text ax-params cinfo-run -> outcome-invalid outcome-invalid }T
+: ax-of ( type -- cinfo ) s" a" nm swap 0 axiom ;
+T{ 3 box ax-of cinfo-run text ax-of cinfo-run -> outcome-invalid outcome-invalid }T
+: raw1 ( x kind -- e ) 1 8 alloc-ctor 0 field! ;  \ an Expr of one field, its data not computed
+T{ text k-sort raw1 ax-of cinfo-run 3 box k-sort raw1 ax-of cinfo-run -> outcome-invalid outcome-invalid }T
+\ A literal that is a scalar, of a third constructor, without its field, of another value.
+: lit-of ( x -- cinfo ) k-lit raw1 ax-of ;
+T{ 3 box lit-of cinfo-run -> outcome-invalid }T
+T{ 2 0 0 alloc-ctor lit-of cinfo-run 0 0 0 alloc-ctor lit-of cinfo-run
+   -> outcome-invalid outcome-invalid }T
+T{ text 0 ctor-1 lit-of cinfo-run 3 box 1 ctor-1 lit-of cinfo-run
+   -> outcome-invalid outcome-invalid }T
+\ A definition whose hints are a String; an unboxed ConstantInfo, one of a String.
+: defn-hints ( hints -- cinfo )
+  s" d" nm type1 type1 1 defn dup cinfo-val rot swap 2 field! drop ;
+T{ 1 box defn-hints cinfo-run text defn-hints cinfo-run -> outcome-ok outcome-invalid }T
+T{ 0 box cinfo-run text 0 info cinfo-run -> outcome-invalid outcome-invalid }T
+\ A quotient constant of a kind past 3, and an object that is no QuotVal.
+: quot-run ( val -- outcome ) ['] bx-quot writer-run ;
+T{ s" Quot" nm 3 quot cinfo-val quot-run s" Quot" nm 4 quot cinfo-val quot-run
+   -> outcome-ok outcome-invalid }T
+T{ text quot-run -> outcome-invalid }T
+\ A block's members and rules: the well-formed block written; then a String in each place.
+: arr ( cinfo -- a ) cinfo-val 1 exprs ;
+: block-run ( types ctors recs -- outcome ) ['] bx-block writer-run ;
+: rec-with ( rules -- a ) >r s" T.rec" nm s" T" nm names1 r> 0 recursor arr ;
+T{ block-T arr ctor-T arr rec-T arr block-run -> outcome-ok }T
+T{ text 1 exprs ctor-T arr rec-T arr block-run -> outcome-invalid }T
+T{ block-T arr text 1 exprs rec-T arr block-run -> outcome-invalid }T
+T{ block-T arr ctor-T arr text 1 exprs block-run -> outcome-invalid }T
+T{ block-T arr ctor-T arr text none list-cons rec-with block-run -> outcome-invalid }T
+T{ block-T arr ctor-T arr 3 box rec-with block-run -> outcome-invalid }T
+\ decl.fs's shapes: no Val of a kind past 7, a Val of another kind, a ConstantInfo short.
+T{ s" a" ax cinfo-val dup 0 val-shaped? over 8 val-shaped? rot 1 val-shaped?
+   -> true false false }T
+T{ s" a" ax cinfo-shaped? 0 0 0 alloc-ctor cinfo-shaped? text cinfo-shaped?
+   -> true false false }T
+\ Syntaxes in data values compared by Lean's own beq (eq.fs): equal, then another.
+: syntax-dv ( x -- v ) 5 dv ;
+: atom ( -- syntax ) 2 box text 2 2 0 alloc-ctor 1 field! 0 field! ;
+T{ 0 box syntax-dv 0 box syntax-dv data-value= -> true }T
+T{ 0 box syntax-dv atom syntax-dv data-value= atom syntax-dv atom syntax-dv data-value=
+   -> false true }T
 mx-free
 \ No module before a run.
 T{ 0 ' count-module mx-each-module -> 0 }T

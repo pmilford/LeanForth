@@ -273,7 +273,9 @@ lf-bridge set-current
 : bx-quot ( val -- )
   dup info-quot val-shaped? if dup head-parts quot-line counted-line exit then
   drop malformed ;
-: bx-block ( types ctors recs -- ) 3dup block-parts block-line counted-line ;
+\ The line only of a block whose parts were written: it reads the rules again.
+: bx-block ( types ctors recs -- )
+  3dup block-parts bx-ok? if block-line counted-line else 2drop drop then ;
 : bx-export ( cinfos decl sink -- outcome ) bx-start swap cinfos, decl, bx-end ;
 : bx-records ( -- n ) bx bx-decls @ ;
 bridge-close
