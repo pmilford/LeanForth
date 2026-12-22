@@ -562,8 +562,8 @@ create snap-outers /outers allot  snap-outers /outers erase
 \ No declaration has a group record (ADR 0023 R13): the file has no place
 \ for one yet, nor for a slot's relaxed mark, so what a snapshot of one
 \ said could not be told from a refusal. Writing it is refused.
-: snap-groupless? ( -- flag )
-  lf-input-count 0 ?do i lf-input-decl lf-idecl-group if false unloop exit then loop true ;
+: snap-lone? ( d -- flag ) lf-input-decl lf-idecl-group 0= ;
+: snap-groupless? ( -- flag ) lf-input-count ['] snap-lone? all? ;
 \ Every slot of the environment written, unless the caller chose a layer's.
 : snap-every ( snap -- )
   dup snap-which @ if drop else lf-env lf-env-length swap snap-wn ! then ;
@@ -575,10 +575,11 @@ create snap-outers /outers allot  snap-outers /outers erase
 : snap-written ( snap -- outcome )
   outcome-ok ['] snap-lists ok-with ['] put-slots ok-with ['] put-rest ok-with
   ['] snap-adds ok-with nip ;
+: snap-grouped ( snap -- outcome )
+  outcome-unsupported c" a declaration checked in a relaxed group" rot snap-refuse ;
 : snap-build ( fuel stage snap -- outcome )
   over snap-ready? 0= if drop 2drop outcome-invalid exit then
-  snap-groupless? 0= if
-    outcome-unsupported c" a declaration checked in a relaxed group" rot snap-refuse nip nip exit then
+  snap-groupless? 0= if snap-grouped nip nip exit then
   dup snap-every tuck snap-tiered dup ok? 0= if nip nip exit then drop
   tuck snap-head! snap-written ;
 \ Write the snapshot of the current environment over the sealed stage

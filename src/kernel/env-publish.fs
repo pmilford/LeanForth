@@ -222,8 +222,8 @@ defer lf-env-before-final
   dup lf-env-cand lf-cand-provenance @ = swap lf-provenance-ok? and ;
 \ N2 and K5 (as amended): every slot below the declaration with its name
 \ is final (G-P5) and rejected, not skipped or relaxed. One that is open,
-\ accepted, added, skipped, relaxed (ADR 0023 R4), undecided or unsupported is a conflict: lf-env-own-name
-\ would not have said ok. The
+\ accepted, added, skipped, relaxed (ADR 0023 R4), undecided or
+\ unsupported is a conflict: lf-env-own-name would not have said ok. The
 \ name store is audited first, as the scan and the parameters need it.
 : lf-slot-conflict? ( slot -- flag )
   dup lf-slot-open? over lf-slot-added? or over lf-slot-skipped? or
@@ -327,16 +327,19 @@ defer lf-env-before-final
 : lf-dep-allowed? ( k -- flag ) lf-dep-slot lf-recheck-allowed? ;
 : lf-look-uses? ( key -- flag ) lf-look-kind dup lf-look-find = swap lf-look-seek = or ;
 : lf-look-allowed? ( k -- flag )
-  lf-look-at cell-pair@ lf-look-slot+1 swap lf-look-uses? 0= over 0= or if drop true exit then
+  lf-look-at cell-pair@ lf-look-slot+1 swap lf-look-uses? 0= over 0= or
+  if drop true exit then
   1- lf-env lf-env-slot lf-recheck-allowed? ;
 : lf-recheck-mode? ( -- flag )
   lf-env-limit lf-input-decl lf-decl-mode lf-env-mode@ =
-  lf-cand-count@ ['] lf-dep-allowed? all? and lf-cand-looked@ ['] lf-look-allowed? all? and ;
+  lf-cand-count@ ['] lf-dep-allowed? all? and
+  lf-cand-looked@ ['] lf-look-allowed? all? and ;
 \ The re-checks ( -- flag ), in order, each relying on the ones before:
 \ part 1 the dependencies, 2 the axiom set, 3 the provenance, 4 the name
 \ (N2, K5, G-P5; or a corrupted name store), 5 the kind, safety, value or
-\ parameters, 6 the mode and what the check used in it (ADR 0023). The part after the last, lf-recheck-moved, is lf-env-step's:
-\ a check that moved its snapshot; the next, lf-recheck-skipped, a skipped
+\ parameters, 6 the mode and what the check used in it (ADR 0023). The
+\ part after the last, lf-recheck-moved, is lf-env-step's: a check that
+\ moved its snapshot; the next, lf-recheck-skipped, a skipped
 \ claim on a safe declaration (lf-recheck-skip below).
 create lf-rechecks
   ' lf-recheck-deps? , ' lf-recheck-axioms? , ' lf-recheck-provenance? ,

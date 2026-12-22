@@ -248,7 +248,8 @@ create cin-hash /import-hash allot
 \ A definition, opaque declaration or axiom marked for Lean's relaxed check
 \ (ADR 0023): refused, as this input has no place for the group record.
 : cin-relaxed ( record -- outcome )
-  drop outcome-unsupported c" a declaration of a relaxed group (not supported yet)" cin-stop ;
+  drop outcome-unsupported
+  c" a declaration of a relaxed group (not supported yet)" cin-stop ;
 : cin-add-safe ( record -- outcome ) dup decl-group @ if cin-relaxed else cin-add then ;
 : cin-first-of-all ( record -- u ) 0 over decl-all @ rot list-item ;
 : cin-alone? ( record -- flag )

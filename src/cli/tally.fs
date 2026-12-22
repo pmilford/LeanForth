@@ -64,7 +64,8 @@ here cli-severity - exit-not-proved 1+ cells <>
 8 constant skipped         \ then: declarations Lean's replay skips
 9 constant relaxed         \ then: those that passed Lean's relaxed check (ADR 0023)
 create verdict-order
-  outcome-ok , relaxed , skipped , outcome-rejected , outcome-unknown , outcome-unsupported ,
+  outcome-ok , relaxed , skipped , outcome-rejected , outcome-unknown ,
+  outcome-unsupported ,
   outcome-invalid , outcome-exhausted , outcome-full , not-checked ,
 here verdict-order - 1 cells / constant verdict-kinds
 verdict-kinds relaxed 1+ <>

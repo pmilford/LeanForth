@@ -142,14 +142,16 @@ end-structure
   s" invalid declaration, safe declaration must not contain partial declaration '" ;
 : bar-exc ( e cinfo -- exc | 0 )
   dup cinfo-unsafe? mode 0<> and if drop const-name uses-unsafe quoting text-exc exit then
-  cinfo-partial? mode 1 = and if const-name uses-partial quoting text-exc else drop 0 then ;
+  cinfo-partial? mode 1 = and
+  if const-name uses-partial quoting text-exc else drop 0 then ;
 : unknown-exc ( e -- exc ) const-name kenv+ swap counted kexc-unknown ;
-: const-exc ( e -- exc | 0 )
-  dup const-name own-val ?dup if own-exc exit then
-  dup const-name find+ ?dup 0= if unknown-exc exit then
+: found-exc ( e cinfo -- exc | 0 )
   dup ks-inserted? 0= if drop const-name unchecked-exc exit then
   2dup params# counts? 0= if params# count-exc exit then
   over swap bar-exc ?dup if nip exit then given-exc ;
+: const-exc ( e -- exc | 0 )
+  dup const-name own-val ?dup if own-exc exit then
+  dup const-name find+ ?dup if found-exc else unknown-exc then ;
 
 \ ---- The walk of an expression: the first refusal, kept in walk-n.
 : scan-step ( e w -- flag ) {: e w :}
@@ -179,7 +181,8 @@ end-structure
 \ partial definition are checked as safe ones); an unsafe definition's
 \ value may name the definition.
 : lone-mode ( val kind -- code )
-  dup kind-axiom = over kind-defn = or >r val-safety 0= r> and if 0 else 1 then ;
+  dup kind-axiom = over kind-defn = or if val-safety 0= else 2drop false then
+  if 0 else 1 then ;
 : own-shown? ( kind -- flag ) kind-defn = mode 0= and ;
 : lone-audit ( decl -- exc | 0 )
   dup decl-val over decl-kind {: decl v k :}
@@ -193,25 +196,32 @@ end-structure
   s" invalid mutual definition, declaration is not tagged as unsafe/partial" ;
 : mixed-text ( -- c-addr u )
   s" invalid mutual definition, declarations must have the same safety annotation" ;
-: params-text ( -- c-addr u )
-  s" invalid mutual definition, declarations must have the same universe level parameters" ;
-: twice-text ( -- c-addr u ) s" invalid mutual definition, duplicate declaration name '" ;
+: params-text ( -- s )
+  s" invalid mutual definition, declarations must have the same " msg-new
+  s" universe level parameters" msg+ ;
+: twice-text ( -- c-addr u )
+  s" invalid mutual definition, duplicate declaration name '" ;
 : same-names? ( list list' -- flag )
   begin over scalar? over scalar? or 0= while
     over hd over hd name-eq 0= if 2drop false exit then tl swap tl swap repeat
   scalar? swap scalar? and ;
 \ Whether one of the first n definitions of a list has val's name.
 : named-before? ( val list n -- flag )
-  0 ?do 2dup hd val-name swap val-name name-eq if 2drop true unloop exit then tl loop 2drop false ;
+  0 ?do 2dup hd val-name swap val-name name-eq if 2drop true unloop exit then tl loop
+  2drop false ;
 \ The definitions' own rules and headers, one after another; then, their
 \ names known, the values.
-: member-head ( list val -- exc | 0 )
+: alike-exc ( list val -- exc | 0 )
   dup kind-defn val-safety mode <> if 2drop mixed-text kexc-text exit then
-  over hd val-params over val-params same-names? 0= if 2drop params-text kexc-text exit then
-  dup rot kd kd-at @ named-before? if val-name twice-text quoting text-exc exit then
+  val-params swap hd val-params same-names? if 0 else params-text text-exc then ;
+: member-head ( list val -- exc | 0 )
+  2dup alike-exc ?dup if nip nip exit then
+  tuck swap kd kd-at @ named-before? if val-name twice-text quoting text-exc exit then
   1 kd kd-at +! head-audit ;
 : member-heads ( list -- exc | 0 )
-  dup begin dup scalar? 0= while 2dup hd member-head ?dup if nip nip exit then tl repeat 2drop 0 ;
+  dup begin dup scalar? 0= while
+    2dup hd member-head ?dup if nip nip exit then tl repeat
+  2drop 0 ;
 : member-value ( val -- exc | 0 ) dup val-begun kind-defn value-audit ;
 : mutual-audit ( decl -- exc | 0 )
   dup decl-defs dup scalar? if 2drop empty-text kexc-text exit then
@@ -225,6 +235,7 @@ end-structure
 : decl-first ( decl -- val ) dup mutual? if decl-defs hd else decl-val then ;
 : other-kind ( -- c-addr u )
   s" LeanForth: quotient and inductive declarations are not supported yet" ;
+: checkable? ( decl -- flag ) decl-kind dup simple-kind? swap kind-mutual = or ;
 : kind-exc ( decl -- exc ) drop other-kind kexc-text ;
 
 \ ---- The kernel's verdict as Lean's exception.
@@ -307,7 +318,8 @@ create rules
 : lone-inserted ( kenv decl -- kenv' )
   dup decl-val swap decl-kind 2dup alone-mark ks-insert ;
 : all-inserted ( decl -- kenv' true )
-  release kd kd-kenv @ swap dup mutual? if decl-defs defs-inserted else lone-inserted then true ;
+  release kd kd-kenv @ swap
+  dup mutual? if decl-defs defs-inserted else lone-inserted then true ;
 : checked ( decl fuel -- r flag )
   over swap kd kd-visible @ -rot ks-run
   dup ok? ks-relaxed? or if drop all-inserted exit then refusal ;
@@ -316,7 +328,7 @@ create rules
 : kadd ( kenv decl fuel cancel -- r flag ) {: kenv decl fuel cancel :}
   kenv kd kd-kenv ! 0 kd kd-visible ! ks-unjudged
   cancel cancelled? if kenv dec kexc-interrupted false exit then
-  decl decl-kind dup simple-kind? swap kind-mutual = or 0= if decl kind-exc kenv dec false exit then
+  decl checkable? 0= if decl kind-exc kenv dec false exit then
   kenv ks-visible kd kd-visible ! decl fuel audited ;
 \ The add, a THROW of the stacks' overflow (the audit's walks and the kernel recurse;
 \ kd holds what is owned until ks-insert, which does not recurse) as deepRecursion.

@@ -191,7 +191,8 @@ is expr#
 : m-unsafe ( val kind -- ) val-safety 0= lrw-unsafe ;
 : m-group ( -- ) bx bx-mark @ lrw-group ;
 : axiom-line ( val -- )
-  s" axiom" lrw-decl-open m-group dup kind-axiom m-unsafe dup m-head m-type lrw-decl-close ;
+  s" axiom" lrw-decl-open m-group dup kind-axiom m-unsafe
+  dup m-head m-type lrw-decl-close ;
 : hints ( val -- code height )
   dup 2 ctor-get hints-shaped? if kind-defn val-hints else drop malformed 0 0 then ;
 : defn-line ( val -- )
@@ -201,7 +202,8 @@ is expr#
   s" thm" lrw-decl-open dup kind-thm m-all dup m-head dup m-type kind-thm m-value
   lrw-decl-close ;
 : opaque-line ( val -- )
-  s" opaque" lrw-decl-open dup kind-opaque m-all m-group dup kind-opaque m-unsafe dup m-head
+  s" opaque" lrw-decl-open dup kind-opaque m-all m-group
+  dup kind-opaque m-unsafe dup m-head
   dup m-type kind-opaque m-value lrw-decl-close ;
 \ The line of a Val of a simple kind (0 .. 3: the callers ask simple-kind?).
 : val-line ( val kind -- )

@@ -38,16 +38,16 @@ reason = "a relaxed declaration does not hold its name"
 [[fault]]
 id = "relaxed-publisher-mode-off"
 file = "src/kernel/env-publish.fs"
-old = '''lf-dep-allowed? all? and lf-cand-looked@ ['] lf-look-allowed? all? and ;'''
-new = '''lf-dep-allowed? all? and lf-cand-looked@ ['] lf-look-allowed? all? and drop true ;'''
+old = '''  lf-cand-looked@ ['] lf-look-allowed? all? and ;'''
+new = '''  lf-cand-looked@ ['] lf-look-allowed? all? and drop true ;'''
 test = "$GFORTH tests/core/check-mutual.fs"
 reason = "the publisher does not ask the mode again"
 
 [[fault]]
 id = "relaxed-publisher-lookups-unread"
 file = "src/kernel/env-publish.fs"
-old = '''  lf-cand-count@ ['] lf-dep-allowed? all? and lf-cand-looked@ ['] lf-look-allowed? all? and ;'''
-new = '''  lf-cand-count@ ['] lf-dep-allowed? all? and ;'''
+old = '''  lf-cand-looked@ ['] lf-look-allowed? all? and ;'''
+new = '''  ;'''
 test = "$GFORTH tests/core/check-mutual.fs"
 reason = "a relaxed slot reached by a lookup alone passes the publisher"
 
@@ -145,7 +145,7 @@ reason = "a relaxed value's type is not compared with the declared one"
 [[fault]]
 id = "relaxed-rules-off"
 file = "src/kernel/check-mutual.fs"
-old = '''  dup lf-mut-member lf-mut-mutual? if lf-mut-rules else drop outcome-ok then'''
+old = '''  dup lf-mut-member lf-mut-mutual? if lf-mut-ruled else drop outcome-ok then'''
 new = '''  dup lf-mut-member drop outcome-ok'''
 test = "python3 tests/core/relaxed.py"
 reason = "add_mutual's rules are not asked"
@@ -211,8 +211,8 @@ reason = "the text does not say that a relaxed declaration proves nothing"
 [[fault]]
 id = "relaxed-snapshot-takes-group"
 file = "src/kernel/env-snapshot.fs"
-old = '''lf-idecl-group if false unloop exit then loop true ;'''
-new = '''lf-idecl-group drop loop true ;'''
+old = '''lf-input-decl lf-idecl-group 0= ;'''
+new = '''lf-input-decl drop true ;'''
 test = "python3 tests/core/relaxed.py --reports"
 reason = "a snapshot is written of a relaxed group"
 

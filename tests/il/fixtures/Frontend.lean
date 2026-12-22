@@ -18,7 +18,8 @@ chains are followed with bin/leanforth run --trace-stop, docs/development/BRIDGE
 inputs that import Init (slice 5b): #check of a theorem, #eval, simp and decide, a theorem and a
 definition (which reach the kernel's add-decl), #print, #reduce, a proposition; 41 a theorem whose
 value names Nat, which LeanForth's kernel refuses while Init is not checked, and then takes as an
-axiom (Lean's addDecl falls back to addAsAxiom), as a later theorem shows. The inputs that
+axiom (Lean's addDecl falls back to addAsAxiom), as a later theorem shows; 42 to 46 unsafe
+definitions, checked in Lean's relaxed mode (ADR 0023), and safe ones that use them, refused. The inputs that
 LeanForth runs differently are listed, with the reason, in frontend.differences. -/
 def inputs : Array String := #["prelude\n#check Type", "prelude\n#check Prop", "#check Nat",
   "prelude\n#check fun (α : Type) (a : α) => a", "prelude\ndef T : Type 1 := Type\n#check T",
@@ -51,7 +52,12 @@ def inputs : Array String := #["prelude\n#check Type", "prelude\n#check Prop", "
   "example : 2 + 2 = 4 := by decide", "theorem two : 2 + 2 = 4 := rfl",
   "def f (n : Nat) : Nat := n + 1\n#eval f 2", "#check (fun x => x + 1 : Nat → Nat)",
   "#print Nat.add", "#reduce 2 + 2", "#check ∀ n : Nat, n + 0 = n",
-  "axiom P : Prop\naxiom p : P\ntheorem t : P := (fun (_ : Nat) => p) 0\ntheorem u : P := t\n#check u"]
+  "axiom P : Prop\naxiom p : P\ntheorem t : P := (fun (_ : Nat) => p) 0\ntheorem u : P := t\n#check u",
+  "prelude\naxiom P : Prop\nunsafe def u : P := u\nunsafe def v : P := u\naxiom p : P\ntheorem t : P := p\n#check v\n#check t",
+  "prelude\naxiom P : Prop\nmutual\nunsafe def a : P := b\nunsafe def b : P := a\nend\n#check a\n#check b",
+  "prelude\naxiom P : Prop\nunsafe def u : P := u\ntheorem t : P := u\n#check t",
+  "prelude\naxiom P : Prop\nunsafe def u : P := u\ndef d : P := u\n#check d",
+  "prelude\naxiom P : Prop\nunsafe axiom ua : P\nopaque o : P := ua\n#check o"]
 
 /-- runFrontend on input k, the search path first set from LEAN_PATH when `path`. -/
 unsafe def frontendOf (path : Bool) (k : Nat) : String :=
@@ -95,6 +101,11 @@ unsafe def frontendImports (k : Nat) : String := frontendOf true k
 -- run: frontend 26
 -- run: frontend 27
 -- run: frontend 28
+-- run: frontend 42
+-- run: frontend 43
+-- run: frontend 44
+-- run: frontend 45
+-- run: frontend 46
 -- run: frontendImports 2
 -- run: frontendImports 31
 -- run: frontendImports 32

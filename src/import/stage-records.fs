@@ -89,7 +89,8 @@ end-structure
 1 14 lshift constant staged-reflexive-bit
 1 15 lshift constant staged-marked-bit
 16 constant group-shift
-0 constant group-none  1 constant group-alone  2 constant group-more  3 constant group-last
+0 constant group-none  1 constant group-alone
+2 constant group-more  3 constant group-last
 \ The positions of the items of staged-more's tuple, by kind (the table
 \ above), and of the three items of a recursor rule.
 0 constant more-block-types  1 constant more-block-ctors  2 constant more-block-recursors
@@ -423,7 +424,8 @@ here meta-fields - cell / constant #meta
 
 \ The steps of each kind, in the reader's order of kinds (kind-axiom on).
 create axiom-steps ' draft-common , ' axiom-flags , ' group-data , 0 ,
-create def-steps ' draft-common , ' draft-value , ' def-data , ' draft-all , ' group-data , 0 ,
+create def-steps ' draft-common , ' draft-value , ' def-data , ' draft-all ,
+  ' group-data , 0 ,
 create thm-steps ' draft-common , ' draft-value , ' draft-all , 0 ,
 create opaque-steps ' draft-common , ' draft-value , ' axiom-flags , ' draft-all ,
   ' group-data , 0 ,

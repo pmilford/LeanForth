@@ -82,6 +82,21 @@ want "d3 (x : d2) : d1\n\"ok\""
 case frontend	28
 seeds init std lean tests/il/fixtures/frontend.seed
 want "<input>:4:15: error: Application type mismatch: The argument\n  Prop\nhas type\n  Type\nof sort `Type 1` but is expected to have type\n  Prop\nof sort `Type` in the application\n  F Prop\n\"failed\""
+case frontend	42
+seeds init std lean tests/il/fixtures/frontend.seed
+want "<input>:3:0: warning: Definition `u` is a proposition; use `theorem` instead of `def`\n\nNote: This linter can be disabled with `set_option linter.defProp false`\n<input>:4:0: warning: Definition `v` is a proposition; use `theorem` instead of `def`\n\nNote: This linter can be disabled with `set_option linter.defProp false`\nv : P\nt : P\n\"ok\""
+case frontend	43
+seeds init std lean tests/il/fixtures/frontend.seed
+want "<input>:3:0: warning: Definition `a` is a proposition; use `theorem` instead of `def`\n\nNote: This linter can be disabled with `set_option linter.defProp false`\n<input>:3:0: warning: Definition `b` is a proposition; use `theorem` instead of `def`\n\nNote: This linter can be disabled with `set_option linter.defProp false`\na : P\nb : P\n\"ok\""
+case frontend	44
+seeds init std lean tests/il/fixtures/frontend.seed
+want "<input>:3:0: warning: Definition `u` is a proposition; use `theorem` instead of `def`\n\nNote: This linter can be disabled with `set_option linter.defProp false`\n<input>:4:8: error: (kernel) invalid declaration, it uses unsafe declaration 'u'\nt : P\n\"failed\""
+case frontend	45
+seeds init std lean tests/il/fixtures/frontend.seed
+want "<input>:3:0: warning: Definition `u` is a proposition; use `theorem` instead of `def`\n\nNote: This linter can be disabled with `set_option linter.defProp false`\n<input>:4:4: error: (kernel) invalid declaration, it uses unsafe declaration 'u'\nd : P\n\"failed\""
+case frontend	46
+seeds init std lean tests/il/fixtures/frontend.seed
+want "<input>:4:7: error: (kernel) invalid declaration, it uses unsafe declaration 'ua'\no : P\n\"failed\""
 case frontendImports	2
 seeds init std lean tests/il/fixtures/frontend.seed
 want "Nat : Type\n\"ok\""

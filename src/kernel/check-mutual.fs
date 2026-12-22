@@ -45,7 +45,8 @@ require ./check-declaration.fs
 : lf-mut-header ( -- header ) 0 lf-grp-decl lf-idecl-group ;
 : lf-mut# ( -- n ) lf-mut-header lf-grp-members lf-more-field ;
 : lf-mut-mutual? ( -- flag ) lf-mut-header lf-grp-mutual lf-more-field 0<> ;
-: lf-mut-here? ( k -- flag ) lf-grp-decl lf-idecl-block @ 0 lf-grp-decl lf-idecl-block @ = ;
+: lf-mut-here? ( k -- flag )
+  lf-grp-decl lf-idecl-block @ 0 lf-grp-decl lf-idecl-block @ = ;
 : lf-mut-spans? ( -- flag )
   lf-mut-header lf-hdr-first lf-more-field lf-env-limit =
   lf-mut# 1 lf-input-count lf-env-limit - between? and ;
@@ -59,15 +60,20 @@ require ./check-declaration.fs
 : lf-mut-unsound ( -- outcome )
   lf-env-limit lf-mut# lf-check-site lf-diag-bad-argument lf-diag-note outcome-invalid ;
 
-\ add_mutual's rules (231-250), of the member checked, in its order.
+\ add_mutual's rules (231-250), of the member checked, in its order: each
+\ rule's test ( k -- flag ) and its diagnostic.
 : lf-mut-refused ( code -- outcome )
   >r lf-env-member 0 lf-check-site r> lf-diag-note outcome-rejected ;
-: lf-mut-rules ( k -- outcome )
-  0 lf-grp-decl lf-idecl-safety @ lf-safety-safe =
-  if drop lf-diag-group-safe lf-mut-refused exit then
-  dup lf-grp-safety? 0= if drop lf-diag-group-mixed lf-mut-refused exit then
-  dup lf-grp-params? 0= if drop lf-diag-group-params lf-mut-refused exit then
-  lf-grp-new? if outcome-ok else lf-diag-group-twice lf-mut-refused then ;
+: lf-mut-marked? ( k -- flag )
+  drop 0 lf-grp-decl lf-idecl-safety @ lf-safety-safe <> ;
+create lf-mut-rules
+  lf-diag-group-safe , ' lf-mut-marked? ,  lf-diag-group-mixed , ' lf-grp-safety? ,
+  lf-diag-group-params , ' lf-grp-params? ,  lf-diag-group-twice , ' lf-grp-new? ,
+here lf-mut-rules - 2 cells / constant lf-mut-rules#
+: lf-mut-rule ( k i -- k outcome )
+  over swap 2* cells lf-mut-rules + cell-pair@ rot swap execute
+  if drop outcome-ok else lf-mut-refused then ;
+: lf-mut-ruled ( k -- outcome ) lf-mut-rules# ['] lf-mut-rule ok-each nip ;
 
 \ Member k becomes the declaration the steps read. The caches are cleared,
 \ as each phase sees other constants and each member's scratch is rolled
@@ -81,7 +87,7 @@ require ./check-declaration.fs
 \ Phase 1 of member k; the fuel inference left goes to the next member's
 \ audit, and to the first value (step 7 takes it from inference).
 : lf-mut-head ( k -- outcome )
-  dup lf-mut-member lf-mut-mutual? if lf-mut-rules else drop outcome-ok then
+  dup lf-mut-member lf-mut-mutual? if lf-mut-ruled else drop outcome-ok then
   dup ok? 0= if exit then drop
   lf-mut-value-step ['] lf-mut-header-step ok-each
   dup ok? if lf-minfer-fuel @ lf-check-left ! drop lf-check-restart then ;

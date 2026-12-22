@@ -1361,10 +1361,12 @@ create lf-replays   \ by kind; 0 for lf-look-other
 \ parameters) and against those before it (a name given twice). The check
 \ asks them in Lean's order (check-mutual.fs), the publisher again.
 : lf-grp-decl ( k -- decl ) lf-env-limit + lf-input-decl ;
-: lf-grp-safety? ( k -- flag ) lf-grp-decl lf-idecl-safety @ 0 lf-grp-decl lf-idecl-safety @ = ;
+: lf-grp-safety? ( k -- flag )
+  lf-grp-decl lf-idecl-safety @ 0 lf-grp-decl lf-idecl-safety @ = ;
 : lf-grp-params? ( k -- flag )
   lf-grp-decl lf-idecl-params@ 0 lf-grp-decl lf-idecl-params@ lf-names-same? ;
-: lf-grp-named? ( name j -- name flag ) over swap lf-grp-decl lf-idecl-name @ lf-name-same? ;
+: lf-grp-named? ( name j -- name flag )
+  over swap lf-grp-decl lf-idecl-name @ lf-name-same? ;
 : lf-grp-new? ( k -- flag )
   dup lf-grp-decl lf-idecl-name @ swap ['] lf-grp-named? any? nip 0= ;
 \ The parameters of accepted slot d, readable in this context's snapshot:

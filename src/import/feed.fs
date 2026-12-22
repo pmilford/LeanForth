@@ -610,7 +610,8 @@ here feed-kinds - 1 cells / constant feed-kinds#
 \ each but the last says more. A group broken off, or begun inside an
 \ inductive block or another group, is invalid.
 : feed-group@ ( d feed -- code )
-  2dup feed-stage @ stage-decls u< if feed-stage @ staged-group@ else 2drop group-none then ;
+  2dup feed-stage @ stage-decls u<
+  if feed-stage @ staged-group@ else 2drop group-none then ;
 : feed-grouped? ( d feed -- flag ) feed-group@ group-none <> ;
 \ Whether d goes on with the group the declaration before it said more of.
 : feed-group-on? ( d feed -- flag ) swap 1- swap feed-group@ group-more = ;

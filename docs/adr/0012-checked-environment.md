@@ -731,7 +731,7 @@ no typing rule and changes no verdict; how it keeps G-P1 to G-P7:
    that it finds not final (`lf-env-early?`), whatever word asked. A check
    that noted one is never handed over: it is rolled back and run again
    once every earlier slot is final. The publisher also refuses a claim of
-   ok from such a candidate after its re-checks pass (re-check part 8,
+   ok from such a candidate after its re-checks pass (re-check part 9,
    `lf-recheck-early`): a serial run never makes one. So every check that
    is published read only final slots, which are the serial run's (G-P4).
 4. **Independence.** A check begins in a context rolled back to the

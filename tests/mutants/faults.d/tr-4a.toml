@@ -158,8 +158,8 @@ reason = "every inserted ConstantInfo visible, also one Lean backtracked over"
 [[fault]]
 id = "tr4a-insert-not-the-kept"
 file = "src/bridge/session.fs"
-old = '''  >r cinfo-new dup inc dup r> kept! environment-add ;'''
-new = '''  >r 2dup cinfo-new r> kept! cinfo-new environment-add ;'''
+old = '''  {: mark :} cinfo-new dup inc dup mark kept! environment-add ;'''
+new = '''  {: mark :} 2dup cinfo-new mark kept! cinfo-new environment-add ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "Lean's map given another ConstantInfo than the one the session keeps as checked"
 
@@ -194,8 +194,8 @@ reason = "a name already declared added again"
 [[fault]]
 id = "tr4a-add-unsafe-allowed"
 file = "src/bridge/add-decl.fs"
-old = '''  dup kind-axiom = over kind-defn = or >r val-safety 0= r> and if 0 else 1 then ;'''
-new = '''  2drop 0 ;'''
+old = '''  if 0 else 1 then ;'''
+new = '''  drop 0 ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "every declaration given alone audited as an unsafe one, so that Lean's reason for a barred constant is lost"
 

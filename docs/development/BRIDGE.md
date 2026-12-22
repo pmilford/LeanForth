@@ -132,11 +132,22 @@ machine: about 0.3-2.6 ms per add with 1 visible declaration, 0.8-1.5 ms with 10
 with 100, 69-75 ms with 1000; the kernel, importer and runtime take about 26 MiB, with the
 seeds of Init, Std and Lean about 2 GiB).
 
-**Refused, not supported yet**, with `other`: unsafe and partial declarations
-(`"LeanForth: unsafe declarations are not supported yet: 'n'"`, partial likewise; Init.Prelude
-has 15 `unsafe` and 3 `partial` declarations, Init 61 and 48, by a grep of the sources);
-unsafe and partial mutual blocks; quotient and inductive declarations. A mutual block of safe
-definitions, an empty one and a mixed one get Lean's own messages. Every limit of LeanForth's
+**Unsafe and partial declarations** ([ADR 0023](../adr/0023-relaxed-mode.md), a proposal the
+owner has not approved yet), given alone or as mutual definitions, are checked in Lean's relaxed
+mode and then go into Lean's map, as Lean's own add puts them there. They prove nothing:
+`unsafe def u : False := u` passes. So the run answers *rejected* for one, and `ks-relaxed?`
+says it passed the relaxed check; a caller that reports results must say "checked in Lean's
+relaxed mode; proves nothing", never "accepted". The audit follows `add_mutual`'s order (the
+group's rules and each header, then the values with the group's names known), and a constant the
+declaration's mode does not allow is refused with Lean's text (`invalid declaration, it uses
+unsafe declaration 'u'`; `..., safe declaration must not contain partial declaration 'p'`). Each
+later add checks a visible one again with the group mark it was added with (`export.fs`'s
+`"group"` member), which the session keeps: the ConstantInfo alone does not tell a partial
+definition given alone from a mutual one of one definition.
+
+**Refused, not supported yet**, with `other`: quotient and inductive declarations, unsafe
+inductive types among them. A mutual declaration of safe definitions, an empty one and a mixed
+one get Lean's own messages. Every limit of LeanForth's
 kernel is an exception, never an acceptance: fuel run out (from `maxHeartbeats`, 0 meaning
 100000000) gives `deterministicTimeout`, a full store `excessiveMemory`, a stack overflow
 (THROW -3 or -5) `deepRecursion`, a set cancel token `interrupted`.
@@ -162,7 +173,8 @@ it gives no terms"`, never a term or a yes.
 - Names are printed without Lean's `«»` escaping.
 - A name part or a number too large for a cell ends the run without a verdict
   (`other "LeanForth: the kernel's run of 'n' ended without a verdict: unsupported"`).
-- Unsafe, partial and quotient declarations are refused (above), where Lean accepts them.
+- Quotient and inductive declarations are refused (above), where Lean accepts them.
+- A refused mutual declaration is named by its first definition, whichever one failed.
 - A declaration named `Name.anonymous` is refused, failing closed
   (`other "LeanForth: the kernel's run of '[anonymous]' ended without a verdict: invalid"`),
   where Lean accepts it: the importer reads name 0 as no name, and the importer is outside

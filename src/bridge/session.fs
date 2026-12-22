@@ -128,19 +128,23 @@ lf-bridge-private set-current
 : slot-named? ( val d -- flag ) swap val-name swap ck-stage staged-name@ same-name? ;
 : defs-named? ( list d -- flag )
   begin over scalar? 0= while
-    over hd over slot-named? 0= if 2drop false exit then 1+ swap tl swap repeat 2drop true ;
+    over hd over slot-named? 0= if 2drop false exit then 1+ swap tl swap repeat
+  2drop true ;
 : own-names? ( -- flag )
   ks ks-decl @ dup decl-kind kind-mutual =
   if decl-defs own-first defs-named? else decl-val own-first slot-named? then ;
 \ The run checked what was written: as many slots as declaration lines.
 : counted? ( -- flag )
   lf-input-count bx-records = ck-stage stage-decls bx-records = and ;
+\ The declaration's own verdict, once every slot is held: rejected for a relaxed one.
+: own-verdict ( -- outcome )
+  own-names? 0= if outcome-invalid exit then
+  own-first lf-env-relaxed 0<> dup ks ks-relaxed !
+  if outcome-rejected else outcome-ok then ;
 : verdict ( -- outcome )
   ck-outcome dup ok? 0= if exit then drop
   ck-verdicts? counted? and 0= if outcome-invalid exit then
-  slots-held dup ok? 0= if exit then drop own-names? 0= if outcome-invalid exit then
-  own-first lf-env-relaxed 0<> dup ks ks-relaxed !
-  if outcome-rejected else outcome-ok then ;
+  slots-held dup ok? if drop own-verdict then ;
 : ks-unjudged ( -- ) false ks ks-relaxed ! ;   \ before a declaration is judged
 : run ( fuel -- outcome )
   -1 ks ks-bad-slot ! 0 ks ks-bad-code ! false ks ks-bad-own !
@@ -162,6 +166,6 @@ lf-bridge-private set-current
   inserted swap array-push ks ks-array ! ;
 lf-bridge set-current
 : ks-insert ( kenv val kind mark -- kenv' )
-  >r cinfo-new dup inc dup r> kept! environment-add ;
+  {: mark :} cinfo-new dup inc dup mark kept! environment-add ;
 bridge-close
 base !
