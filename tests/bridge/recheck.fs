@@ -201,6 +201,10 @@ T{ ends s" hidA" verdict s" hidA" clash-text why? s" t" verdict s" fine" verdict
 twins
 T{ ends s" hid2" verdict s" t" verdict s" t" axioms# -> outcome-ok 0 0 2 }T
 : Q ( -- mod ) s" Q" nm ;
+\ Two equal theorems in two modules, one of them with a false proof: the name is that of the
+\ module where the file sees it.
+real-hidT as-hidT  Q 0 md-part s" hidT" A prop thm ci 1 md-part module+  s" t" by-hidT adds
+T{ ends s" t" verdict s" t" axioms# -> outcome-ok 0 2 }T
 \ In two modules the file does not see: refused where the name is used, both named.
 real-hidT as-hidT  Q 0 md-part s" hidA" prop A 1 def ci 1 md-part module+  s" t" by-hidT adds  fine adds
 T{ ends s" t" verdict s" t" s" two constants named 'hidA', in P and Q" why? s" fine" verdict

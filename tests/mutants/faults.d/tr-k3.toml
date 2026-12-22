@@ -357,3 +357,11 @@ old = '''  r1 refusal-checked @ r2 refusal-checked @ = and
 new = ''''''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a false declaration added without Lean's check passes for the repeat of a wrong attempt"
+
+[[fault]]
+id = "k3-seen-of-any-module"
+file = "src/bridge/recheck.fs"
+old = '''  n m mp-find-in 0= if'''
+new = '''  n mp-find 0= if'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "a theorem the file sees taken from another module that has an equal one"
