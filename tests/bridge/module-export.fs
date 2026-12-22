@@ -269,6 +269,9 @@ create odds ' odd-syntax , ' odd-tag , ' odd-atom , ' odd-kind , ' odd-args , ' 
 here odds - 1 cells / constant #odds
 : odds-refused ( -- n ) 0 #odds 0 do odds i cells + @ odd swap outcome-unsupported = and - loop ;
 T{ odds-refused -> #odds }T
+\ A value of a kind Lean has none of.
+: kind6-t ( -- e ) 0 box 6 dv kv1 type1 expr-mk-mdata ;
+T{ ' kind6-t twin-refused -> outcome-unsupported true }T
 \ Without Lean's code (the reader of module files has none) no two are equal.
 lf-bridge-private order+  ' data-value-beq >body im-xt constant beq-xt  lf-bridge-private order-
 : unbound-one ( -- outcome flag )
