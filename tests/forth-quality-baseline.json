@@ -119,6 +119,14 @@
   "shuffles": 6,
   "words": 68
  },
+ "src/bridge/closure.fs": {
+  "globals": 1,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 8,
+  "shuffles": 9,
+  "words": 85
+ },
  "src/bridge/data.fs": {
   "globals": 0,
   "long lines": 0,
@@ -144,12 +152,12 @@
   "words": 40
  },
  "src/bridge/expr.fs": {
-  "globals": 20,
+  "globals": 22,
   "long lines": 0,
   "long words": 0,
   "rstack": 2,
   "shuffles": 1,
-  "words": 91
+  "words": 95
  },
  "src/bridge/level.fs": {
   "globals": 1,
@@ -209,11 +217,11 @@
  },
  "src/bridge/session.fs": {
   "globals": 2,
-  "long lines": 0,
+  "long lines": 1,
   "long words": 0,
-  "rstack": 2,
-  "shuffles": 1,
-  "words": 25
+  "rstack": 0,
+  "shuffles": 2,
+  "words": 57
  },
  "src/bridge/words.fs": {
   "globals": 1,
@@ -246,6 +254,14 @@
   "rstack": 61,
   "shuffles": 13,
   "words": 384
+ },
+ "src/cli/elab.fs": {
+  "globals": 11,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 4,
+  "shuffles": 2,
+  "words": 95
  },
  "src/cli/leanforth-convert.fs": {
   "globals": 0,

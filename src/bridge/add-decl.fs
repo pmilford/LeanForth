@@ -174,12 +174,17 @@ lf-bridge-private set-current
 \ it
 \ (bridge/session.fs's ks-need); the first that failed, in this call or an earlier one.
 \ How a constant failed, and the exit code.
-: failed-how ( outcome -- c-addr u )
-  case outcome-rejected of s" ', which LeanForth's kernel rejected" endof
-    outcome-invalid of s" ', which LeanForth's kernel refused as malformed" endof
-    outcome-exhausted of s" ', whose check ran out of fuel" endof
-    outcome-full of s" ', whose check ran out of memory" endof
-    drop s" ', which LeanForth cannot check yet" 0 endcase ;
+\ (Without a reason of the closure's; by the outcome.)
+texts-begin
+  s" ', which was not refused" text,
+  s" ', which LeanForth's kernel refused as malformed" text,
+  s" ', whose check ran out of fuel" text,
+  s" ', which LeanForth cannot decide" text,
+  s" ', which LeanForth's kernel rejected" text,
+  s" ', which LeanForth cannot check yet" text,
+  s" ', whose check ran out of memory" text,
+texts-end constant failures-how
+: failed-how ( outcome -- c-addr u ) failures-how texts-at ;
 : need-text ( -- s )
   s" it uses the imported '" msg-new cl-culprit ?dup 0= if 0 box then msg-name+
   cl-reason ?dup if swap s" ': " msg+ swap string-text msg+ exit then
@@ -243,10 +248,9 @@ create rules
 : rule-msg ( code -- s )
   dup rules lf-diag-entry-in lf-diag-entry-name ?dup if msg-new nip exit then drop
   s" LeanForth: LeanForth's kernel refused it, diagnostic " msg-new swap msg-u+ ;
-: loose-text ( -- c-addr u )
-  s" type checker does not support loose bound variables, "
-  s" replace them with free variables before invoking it" ;
-: loose-exc ( -- exc ) loose-text 2>r msg-new 2r> msg+ text-exc ;
+: loose-exc ( -- exc )
+  s" type checker does not support loose bound variables, " msg-new
+  s" replace them with free variables before invoking it" msg+ text-exc ;
 : not-prop-exc ( val -- exc )
   kenv+ swap dup val-name counted swap val-type counted kexc-not-prop ;
 : refused-exc ( val -- exc )
@@ -278,15 +282,25 @@ create rules
 \ ---- The refusals, kept for the command's report (cli/elab.fs): a refusal that Lean's
 \ own
 \ code goes on after is still one.
+\ Lean.Kernel.Exception's constructors, by tag; `other`, 12, has its own text.
+texts-begin
+  s" it uses an unknown constant" text,
+  s" its name is already declared" text,
+  s" its type is not the declared one" text,
+  s" it has metavariables" text,
+  s" it has free variables" text,
+  s" refused" text,  s" refused" text,  s" refused" text,
+  s" refused" text,  s" refused" text,  s" refused" text,
+  s" the type of a theorem is not a proposition" text,
+  s" refused" text,
+  s" out of fuel" text,
+  s" out of memory" text,
+  s" too deep a recursion" text,
+  s" interrupted" text,
+texts-end constant exc-reasons
 : exc-reason ( exc -- s )
   dup scalar? 0= if dup obj-tag 12 = if 0 ctor-get counted exit then then
-  obj-tag case 0 of s" it uses an unknown constant" endof
-    1 of s" its name is already declared" endof
-    3 of s" it has metavariables" endof  4 of s" it has free variables" endof
-    11 of s" the type of a theorem is not a proposition" endof
-    13 of s" out of fuel" endof  14 of s" out of memory" endof
-    15 of s" too deep a recursion" endof  16 of s" interrupted" endof
-    s" refused" rot endcase msg-new ;
+  obj-tag exc-reasons texts-at msg-new ;
 : refusal+ ( -- a-addr )
   kd kd-refused slab-live? 0= if
     /refusal dup slab-limit-max kd kd-refused slab-init ?room then
@@ -317,10 +331,10 @@ create rules
     dup limited ?dup if nip else no-verdict then then give-back false ;
 : call-start ( kenv decl -- )
   decl-name kd kd-name ! kd kd-kenv ! exit-rejected kd kd-code ! 0 kd kd-detail ! ;
+: interrupted ( -- exc false )
+  give-back exit-limit kd kd-code ! kexc-interrupted false ;
 : kadd ( kenv decl fuel cancel -- r flag ) {: kenv decl fuel cancel :}
-  kenv decl call-start
-  cancel cancelled? if
-    give-back exit-limit kd kd-code ! kexc-interrupted false exit then
+  kenv decl call-start  cancel cancelled? if interrupted exit then
   decl decl-kind simple-kind? 0= if decl kind-exc give-back false exit then
   decl fuel kenv ks-enter dup ok? if drop simple else unopened then ;
 \ The add, a THROW of the stacks' overflow (the audit's and the writer's walks recurse; kd

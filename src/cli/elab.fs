@@ -34,6 +34,7 @@
 
 base @ decimal
 require ../lib/slab.fs
+require ../lib/bigint.fs   \ minus?: an option
 require ../lib/decimal.fs
 require ../lib/json-write.fs
 require ../lib/module.fs
@@ -90,7 +91,6 @@ end-structure
 /el context-record: el
 : json? ( -- flag ) el el-json @ ;
 : fail ( c-addr u n -- ) >r ." error: " type cr r> elab-stop ;
-: no-options ( -- 0box ) 0 box ;
 
 \ ---- The command line.
 : usage ( -- )
@@ -101,9 +101,8 @@ end-structure
   2dup s" --json" compare 0= if 2drop true el el-json ! exit then
   s" --seeds" compare if usage then value-arg el el-seeds 2! ;
 : file-arg ( c-addr u -- ) el el-file 2@ nip if usage then el el-file 2! ;
-: option? ( c-addr u -- flag ) 1 min s" -" compare 0= ;
 : command-line ( -- )
-  begin next-arg dup while 2dup option? if one-option else file-arg then repeat 2drop
+  begin next-arg dup while 2dup minus? if one-option else file-arg then repeat 2drop
   el el-file 2@ nip 0= if usage then ;
 
 \ ---- The seeds.
@@ -121,7 +120,8 @@ texts-end constant seed-files
   ." error: " swap 0 ctor-get counted io-error-text string-text type cr elab-stop ;
 : io-value ( r code -- x )
   over io-result-is-ok if drop io-result-take-value else io-failed then ;
-: file-text ( -- s ) file-name io-mk-world read-file exit-malformed io-value decode-lossy-utf8 ;
+: file-text ( -- s )
+  file-name io-mk-world read-file exit-malformed io-value decode-lossy-utf8 ;
 \ Lean.ModuleHeader's isModule; a header Lean cannot read is left to the front end.
 : module-header? ( s -- flag )
   counted file-name io-mk-world header-of dup io-result-is-ok
@@ -135,7 +135,7 @@ texts-end constant seed-files
   s" Lean.Options.empty" elab-constant counted
   s" Lean.Elab.async" elab-constant counted 0 option-or ;
 : main-module ( -- name )
-  file-name no-options io-mk-world module-of-file dup io-result-is-ok
+  file-name 0 box io-mk-world module-of-file dup io-result-is-ok
   if io-result-take-value else drop s" _stdin" dotted then ;
 : search-path ( -- )
   0 box io-mk-world path-from-env exit-malformed io-value
@@ -143,9 +143,8 @@ texts-end constant seed-files
 1025 constant trust-level   \ lean's: believer + 1
 \ runFrontend: no .olean or .ilean written, no plug-ins, statistics, set-up or snapshots.
 : front-end ( s -- r )
-  options file-name main-module trust-level no-options no-options json? 1 and
-  mk-empty-array mk-empty-array 0 no-options no-options no-options no-options io-mk-world
-  run-frontend ;
+  options file-name main-module trust-level 0 box 0 box json? 1 and
+  mk-empty-array mk-empty-array 0 0 box 0 box 0 box 0 box io-mk-world run-frontend ;
 \ (option-held would not do: nothing else holds the environment.)
 : final-kenv ( opt -- kenv | 0 )
   dup scalar? if drop 0 else 0 ctor-get counted to-kernel-env then ;
@@ -219,9 +218,11 @@ texts-end constant seed-files
   ." ; uses " imported# .decimal ."  imported constants, all checked in this run" cr ;
 : t-refused ( reason-addr reason-u verdict-addr verdict-u name-addr name-u -- )
   type ." : " type ." : " type cr ;
-: .accepted ( d -- ) json? if j-accepted else t-accepted then ;
+\ The JSON word or the text word, as the command line asks.
+: reported ( i*x json-xt text-xt -- ) json? if drop else nip then execute ;
+: .accepted ( d -- ) ['] j-accepted ['] t-accepted reported ;
 : .refused ( reason-addr reason-u verdict-addr verdict-u name-addr name-u -- )
-  json? if j-refused else t-refused then ;
+  ['] j-refused ['] t-refused reported ;
 
 \ ---- The declarations: those accepted that the final environment holds, and the
 \ examples.
@@ -235,13 +236,12 @@ texts-end constant seed-files
   over info-name example? or if accepted-one else 2drop then ;
 \ (undecided: a part of Lean that LeanForth does not check yet, no fault of the file's.)
 : verdict-text ( code -- c-addr u )
-  case exit-rejected of s" rejected" endof
-    exit-undecided of s" not supported yet by LeanForth" endof
-    >r s" not checked" r> endcase ;
-: refused-one ( refusal -- )
-  1 el el-refused +!  dup refusal-code @ code+
-  dup refusal-text @ string-text rot dup refusal-code @ verdict-text
-  rot refusal-name @ shown .refused ;
+  dup exit-rejected = if drop s" rejected" exit then
+  exit-undecided = if s" not supported yet by LeanForth" else s" not checked" then ;
+: refused-one ( refusal -- ) {: r :}
+  1 el el-refused +!  r refusal-code @ code+
+  r refusal-text @ string-text r refusal-code @ verdict-text r refusal-name @ shown
+  .refused ;
 : refused-all ( -- ) refusals 0 ?do i refusal@ refused-one loop ;
 
 \ ---- The end audit: every constant of the final environment that is not an imported one
@@ -276,26 +276,32 @@ is node-each
 : counts ( -- checked all ) ['] any-slot library# constants map-size ;
 : j-counts ( -- )
   counts over - s" importedNotChecked" j-n s" importedChecked" j-n ;
+: j-totals ( -- )
+  el el-shown @ s" accepted" j-n  el el-made @ s" acceptedAuxiliary" j-n
+  el el-refused @ s" refused" j-n ;
 : j-summary ( flag -- )   \ flag: Lean reported errors
   j-open s" leanforth-elab-report" s" format" j-text s" 0.1" s" version" j-text
-  s" leanErrors" jw jw-key dup jw jw-bool
-  el el-shown @ s" accepted" j-n  el el-made @ s" acceptedAuxiliary" j-n
-  el el-refused @ s" refused" j-n  0= if j-counts then
+  s" leanErrors" jw jw-key dup jw jw-bool  j-totals 0= if j-counts then
   el el-code @ s" status" j-n j-close ;
-: t-summary ( -- )
+: t-declared ( -- )
   ." accepted: " el el-shown @ .decimal ."  declarations"
   el el-made @ ?dup if ."  and " .decimal ."  more the elaborator made for them" then
-  ." ; refused: " el el-refused @ .decimal cr
+  ." ; refused: " el el-refused @ .decimal cr ;
+: t-counts ( -- )
   ." imported constants: " counts over .decimal ."  reached and checked in this run; the"
   ."  other " swap - .decimal ."  were not reached and not checked" cr ;
-: summary ( -- ) json? if false j-summary else t-summary then ;
-: errors ( -- )
-  exit-rejected el el-refused @ 0= if code+ else drop then
-  json? if true j-summary exit then
+: t-summary ( -- ) t-declared t-counts ;
+: j-ended ( -- ) false j-summary ;
+: summary ( -- ) ['] j-ended ['] t-summary reported ;
+\ Lean reported errors: nothing is accepted.
+: t-errors ( -- )
   ." not accepted: Lean reported errors (above); no declaration counts as accepted" cr
   el el-code @ exit-undecided = if
     ." LeanForth does not support part of this file yet; that can be what caused them" cr
   then ;
+: j-errors ( -- ) true j-summary ;
+: errors ( -- )
+  el el-refused @ 0= if exit-rejected code+ then ['] j-errors ['] t-errors reported ;
 : report ( -- )
   ks-broken? if exit-fault code+ then  refused-all
   el el-env @ 0= if errors exit then
@@ -313,12 +319,13 @@ is node-each
 : elab-cli ( -- )
   s" LEANFORTH_SEEDS" getenv el el-seeds 2! command-line seeds-loaded elab-file ;
 \ A THROW that is no status: code the file defines and Lean would interpret, or a fault.
-: stopped ( code -- n )
-  elab-code? if exit then
-  rt-no-interpreter = if
-    ." error: not supported yet by LeanForth: the file runs Lean code it defines itself"
-    ."  (a notation or macro); nothing of it is reported" cr exit-undecided exit then
+: interprets ( -- n )
+  ." error: not supported yet by LeanForth: the file runs Lean code it defines itself"
+  ."  (a notation or macro); nothing of it is reported" cr exit-undecided ;
+: faulted ( -- n )
   ." error: internal fault; nothing of the file is reported" cr exit-fault ;
+: stopped ( code -- n )
+  elab-code? if exit then rt-no-interpreter = if interprets else faulted then ;
 lf-bridge set-current
 : elab-run ( -- n ) ['] elab-cli catch ?dup if stopped else 0 then 100 + ;
 bridge-close

@@ -1,6 +1,6 @@
 \ Layer entry of bin/leanforth elab (docs/user/ELAB.md): all of bin/leanforth run's
-\ (src/load/run.fs), then the command (src/cli/elab.fs), whose imports of Lean functions are
-\ made here and bound when the seeds are compiled.
+\ (src/load/run.fs), then the command (src/cli/elab.fs), whose imports of Lean functions
+\ are made here and bound when the seeds are compiled.
 require ./run.fs
 require ../cli/elab.fs
 lf-bridge order+

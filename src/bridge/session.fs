@@ -112,8 +112,8 @@ lf-bridge-private set-current
   lf-input-count kss-base# ?do
     i over execute if i ks ks-picked slab-push ?room then loop drop ;
 : picked-set ( pick last -- set outcome )
-  >r pick-each ks ks-picked slab-data r@ @ kss-set
-  dup ok? if r@ @ kss-set-free over r@ ! then r> drop ;
+  {: last :} pick-each ks ks-picked slab-data last @ kss-set
+  dup ok? if last @ kss-set-free over last ! then ;
 \ The step whose lines xt ( -- outcome ) writes, checked over the slots pick is true of;
 \ last: the cell of the last such set.
 : stepped ( xt pick last -- first n outcome )
@@ -139,7 +139,7 @@ lf-bridge-private set-current
   dup ['] bx-quot = if 2drop drop outcome-unsupported exit then
   ks ks-xt ! args! library-fuel lf-check-budget
   ['] unit-lines ['] ks-library? ks ks-library-set stepped one-line
-  dup ok? if -rot unit-owner -rot owned else nip nip then ;
+  {: first n outcome :} outcome ok? if unit-owner first n owned then outcome ;
 
 \ ---- The closure's other hooks, over the Environment of the call.
 : kenv-has ( name -- cinfo true | false )
@@ -151,10 +151,10 @@ lf-bridge-private set-current
   dup kenv-has if swap sound else drop false then ;
 \ The recursors of an inductive block (IndPredBelow.lean:227): T.rec for each of its
 \ types, First.rec_1 to rec_n for its n nested ones.
-: child ( name c-addr u -- name' ) rot counted -rot mk-string name-mk-str ;
-: rec+ ( list name -- list' ) s" rec" child swap list-cons ;
+: child ( name s -- name' ) swap counted swap name-mk-str ;
+: rec+ ( list name -- list' ) s" rec" mk-string child swap list-cons ;
 : nested+ ( list first n -- list' )
-  0 ?do tuck s" rec_" msg-new i 1+ msg-u+ >r counted r> name-mk-str swap list-cons swap
+  0 ?do tuck s" rec_" msg-new i 1+ msg-u+ child swap list-cons swap
   loop drop ;
 : nested ( val -- first n )
   dup ind-all hd swap ind-nested# dup scalar? if unbox else drop 0 then ;
@@ -186,8 +186,8 @@ texts-end constant own-base
 : slot-accepted? ( d -- flag ) lf-env-accepted nip ok? ;
 : slots-accepted? ( -- flag ) lf-input-count ['] slot-accepted? all? ;
 : base-accepted ( -- outcome )
-  lf-env-view dup ok? if drop slots-accepted? if outcome-ok else outcome-rejected then then
-  lf-env-clear ;
+  lf-env-view ok? slots-accepted? and lf-env-clear
+  if outcome-ok else outcome-rejected then ;
 : base-checked ( -- outcome )
   library-fuel 64 lf-check-input nip  dup ok? if drop base-accepted then
   dup ok? if drop ['] lf-check-declaration kss-ready then ;
@@ -211,7 +211,7 @@ lf-bridge set-current
 : ks-leave ( -- ) 0 ks ks-kenv ! ;
 : ks-enter ( kenv -- outcome )
   kss-open? if ks ks-kenv ! ks-broken? 0= flag>outcome exit then
-  >r ks-close ks-made r> ks ks-kenv ! opened dup ok? 0= if ks-close then ;
+  ks-close ks-made ks ks-kenv ! opened dup ok? 0= if ks-close then ;
 : ks-need ( e -- ) cl-deps ;
 
 \ ---- A user's declaration.
@@ -233,8 +233,8 @@ lf-bridge-private set-current
   kss-session-stage dup stage-decls 1- swap staged-name@ same-name? ;
 : decl-lines ( -- outcome ) step-start ks ks-decl @ decl, bx-end ;
 : own-verdict ( first n outcome -- outcome' )
-  one-line -rot 0= if drop -1 then ks ks-last !
-  dup ok? if drop own-name? flag>outcome then ;
+  one-line {: first n outcome :} n if first else -1 then ks ks-last !
+  outcome dup ok? if drop own-name? flag>outcome then ;
 lf-bridge set-current
 : ks-run ( decl fuel -- outcome )
   lf-check-budget ks ks-decl ! -1 ks ks-last ! lf-diag-clear
@@ -250,8 +250,8 @@ lf-bridge-private set-current
 lf-bridge set-current
 : ks-insert ( kenv val kind -- kenv' )
   cinfo-new dup inserted! environment-add ;
-: ks-each ( xt -- )
+: ks-each ( xt -- ) {: xt :}
   lf-input-count kss-base# ?do
-    i ks-library? 0= if i ks-owner ?dup if i swap 2 pick execute then then loop drop ;
+    i ks-library? 0= if i ks-owner ?dup if i swap xt execute then then loop ;
 bridge-close
 base !

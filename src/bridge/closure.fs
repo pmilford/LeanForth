@@ -273,14 +273,17 @@ lf-bridge set-current
 : cl-again ( -- )
   cl-ok? if exit then
   failure+ ['] failed-mark cl cl-marks memo-each outcome-ok cl cl-status ! ;
+lf-bridge-private set-current
+: stores-made ( -- )
+  1 1 cl cl-marks memo-init ?room
+  /failure dup slab-limit-max cl cl-failures slab-init ?room
+  1 cells ['] sort-unsigned cl cl-sorter sorter-init drop
+  ['] rec-hash cl cl-sorter sorter-key! ;
+lf-bridge set-current
 : cl-free ( -- )
   cl cl-why held-go cl cl-about held-go names-free failures-free cl cl-marks memo-free ;
 ' cl-free context-teardown
 : cl-start ( find recs emit -- )
-  cl-free cl /cl erase cl-emit! cl cl-recs-xt ! cl cl-find-xt !
-  1 1 cl cl-marks memo-init ?room names-made
-  /failure dup slab-limit-max cl cl-failures slab-init ?room
-  1 cells ['] sort-unsigned cl cl-sorter sorter-init drop
-  ['] rec-hash cl cl-sorter sorter-key! ;
+  cl-free cl /cl erase cl-emit! cl cl-recs-xt ! cl cl-find-xt ! names-made stores-made ;
 bridge-close
 base !

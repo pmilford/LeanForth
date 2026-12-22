@@ -70,7 +70,7 @@
 \   ar bigint-emod drop ar bigint>decimal drop type               \ 2
 \   start ar big-release drop                  \ prints: -2 2
 \
-\ Interface: bigint-valid? bigint-sign bigint-magnitude bigint-compare
+\ Interface: minus? bigint-valid? bigint-sign bigint-magnitude bigint-compare
 \ bigint+ bigint- bigint* bigint-negate bigint-ediv bigint-emod bigint-tdiv bigint-tmod
 \ bigint-bmod
 \ bigint-gcd bigint-pow bigint-natAbs bigint-toNat nat>bigint n>bigint
@@ -293,9 +293,12 @@ end-structure
 
 \ ---- Decimal text ----
 
+lf-lib set-current
+\ Whether a text starts with a minus sign (a number's, or an option's).
+: minus? ( addr u -- flag ) 1 min s" -" compare 0= ;
+lf-lib-private set-current
 \ The sign and digits of a text: -1 and what follows a leading minus sign,
 \ else 1 and the whole text.
-: minus? ( addr u -- flag ) 1 min s" -" compare 0= ;
 : sign-split ( addr u -- addr' u' s ) 2dup minus? if 1 /string -1 else 1 then ;
 : int-text? ( addr u -- flag ) sign-split drop digits? ;
 \ Whether a text stays clear of the arena's free part, as int-live?: text
