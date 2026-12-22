@@ -62,7 +62,7 @@ nothing. --quick runs the faults marked quick (every entry is still checked
 for staleness); --only runs the named ones.
 
 --jobs N (default $LEANFORTH_TEST_JOBS, else min(4, cores), as tests/support/parallel_runs.py;
-`ulimit -u 500` holds for four) runs N faults at once, each in a copy of the tree of its own
+`ulimit -u 1200` holds for four) runs N faults at once, each in a copy of the tree of its own
 (the pristine copy, copied N times, each with a scratch and a temporary folder of its own); the
 controls run once, on the first copy; the results are printed in the listed order, so the
 output and the exit status are those of --jobs 1. A fault's test must not write a fixed file

@@ -1,40 +1,53 @@
 \ The kernel bridge's object writer: Lean 4.35.0's declarations and
 \ ConstantInfos, as Lean's objects hold them, written as the records of a
 \ lean4export 3.1.0 export (the record layer import/lean-records.fs), for
-\ the importer stage to read and LeanForth's kernel to check (the add path,
-\ docs/development/BRIDGE.md "Adding declarations"). On the trust
-\ boundary: a wrong record makes the kernel check a different declaration;
-\ so every field is written from the object, no field is guessed, and a
-\ node the format has no record for refuses the whole run (tests/bridge/
-\ add-decl.fs reads each kind back from the stage). LeanForth-specific.
+\ the importer stage to read and LeanForth's kernel to check: the add path's
+\ (docs/development/BRIDGE.md "Adding declarations") and the module files'
+\ (bridge/module-export.fs, docs/development/MODULE_FILES.md "Constants
+\ written for the kernel"). On the trust boundary: a wrong record makes the
+\ kernel check a different declaration; so every field is written from the
+\ object, no field is guessed, and a node the format has no record for
+\ refuses the whole run (tests/bridge/add-decl.fs and tests/bridge/
+\ module-export.fs read each kind back from the stage). LeanForth-specific.
 \
-\ bx-export ( cinfos decl sink -- outcome ): the metadata, then each
-\ ConstantInfo of the Lean Array cinfos (borrowed; axiomInfo, defnInfo,
-\ thmInfo or opaqueInfo, in order), then the declaration decl (borrowed;
-\ axiomDecl, defnDecl, thmDecl, opaqueDecl, or mutualDefnDecl, each of its
-\ definitions in order), each declaration's names, levels and expressions
-\ before its own line, every object written once, numbered as its record
-\ is written (a pointer memo: names from 1, the anonymous name 0; levels
-\ from 1, zero 0; expressions from 0). sink ( c-addr u -- outcome ) is
-\ given each line (lean-records.fs's lrw-start). The outcome is the first
-\ refusal: the sink's or the JSON writer's; full when a memo finds no heap;
-\ unsupported for an object no record holds (a ConstantInfo or declaration
-\ of another kind, a metavariable or free variable, a level metavariable,
-\ a de Bruijn index, name part or projection index too large for a cell),
-\ never written as another record. As lean4export writes them by default,
-\ an mdata node is written as the expression it holds, and a letE's nondep
-\ flag as false (Lean's kernel types both lets one way: type_checker.cpp's
-\ infer_let reads no flag). bx-records ( -- n ) the declaration lines the
-\ last run wrote.
+\ A run: bx-start ( sink -- ) writes the metadata; then bx-cinfo ( cinfo -- )
+\ writes a ConstantInfo of the four simple kinds (axiomInfo, defnInfo,
+\ thmInfo or opaqueInfo), bx-quot ( val -- ) a QuotVal's line, bx-block
+\ ( types ctors recs -- ) an inductive block's line, of three Lean Arrays of
+\ InductiveVals, ConstructorVals and RecursorVals in their order (borrowed);
+\ bx-end ( -- outcome ) ends the run. bx-export ( cinfos decl sink --
+\ outcome ) is one run: each ConstantInfo of the Lean Array cinfos (borrowed),
+\ then the declaration decl (borrowed; axiomDecl, defnDecl, thmDecl,
+\ opaqueDecl, or mutualDefnDecl, each of its definitions in order). Each
+\ declaration's names, levels and expressions come before its own line,
+\ every object written once, numbered as its record is written (a pointer
+\ memo: names from 1, the anonymous name 0; levels from 1, zero 0;
+\ expressions from 0). sink ( c-addr u -- outcome ) is given each line
+\ (lean-records.fs's lrw-start). The outcome is the first refusal: the
+\ sink's or the JSON writer's; full when a memo finds no heap; unsupported
+\ for an object no record holds (a ConstantInfo or declaration of another
+\ kind, a metavariable or free variable, a level metavariable, a de Bruijn
+\ index, name part, count or projection index too large for a cell);
+\ invalid for an object without the shape of what its field holds (expr.fs's
+\ and decl.fs's shapes: a module file's objects may be any objects), never
+\ written as another record. bx-ok? ( -- flag ) is true while nothing was
+\ refused; bx-refuse ( outcome -- ) refuses the run (a caller's reason). As
+\ lean4export writes them by default, an mdata node is written as the
+\ expression it holds, and a letE's nondep flag as false (Lean's kernel
+\ types both lets one way: type_checker.cpp's infer_let reads no flag).
+\ bx-records ( -- n ) the declaration lines the last run wrote.
 \
 \ Example (the seeds of Lean loaded and bound):
 \   mk-empty-array decl ' sink bx-export   \ an export of decl alone
 \
 \ State: one context record, bx (the three memos, emptied after each run
 \ and freed with the context, and the counters), so that each context
-\ writes its own export; one run at a time in a context. Recursion: an
-\ expression's depth, on the return stack (16M cells in bin/leanforth run),
-\ as the C++ walks recurse.
+\ writes its own export; one run at a time in a context. A pointer memo
+\ numbers objects that live through the run: the caller keeps every object
+\ it writes alive until bx-end. Recursion: an expression's depth, as the C++
+\ walks recurse, on the return and locals stacks and, a cell or more a level
+\ (the parts written so far), on the data stack: scripts/leanforth-run.sh
+\ raises all three (64 MiB of data stack for run and check --olean).
 
 base @ decimal
 require ../lib/memo.fs
@@ -58,6 +71,11 @@ end-structure
 
 \ ---- Numbers: a memo from an object's address to its number.
 : no-record ( -- 0 ) outcome-unsupported lrw-refuse 0 ;
+\ An object without the shape of what its field names (expr.fs, decl.fs): invalid.
+: malformed ( -- ) outcome-invalid lrw-refuse ;
+: malformed-0 ( x -- 0 ) drop malformed 0 ;
+\ The anonymous name and level zero are box 0; another scalar is no Name or Level.
+: zero# ( x -- 0 ) 0 box <> if malformed then 0 ;
 : memo-ok ( outcome -- ) dup ok? if drop else lrw-refuse then ;
 \ A memo emptied for a run, or made (lib/memo.fs's memo-ready, whose name a
 \ bridge word of replace.fs hides here).
@@ -83,10 +101,15 @@ end-structure
   dup name-str? if name-last string-text lrw-name-str exit then
   name-last small lrw-name-num ;
 : name# ( n -- in )
-  dup scalar? if drop 0 exit then dup bx bx-names known if nip exit then
+  dup scalar? if zero# exit then dup bx bx-names known if nip exit then
+  dup name-link? 0= if malformed-0 exit then
   dup name-pre recurse over name-new {: n pre in :} in pre n name-line in ;
 : name. ( n -- ) name# drop ;
 : name, ( n -- ) name# lrw-u ;
+\ A List of names: each written (names.), or each number listed (names,).
+: names-each ( list xt -- ) over list-shaped? if list-each else 2drop malformed then ;
+: names. ( list -- ) ['] name. names-each ;
+: names, ( list -- ) ['] name, names-each ;
 
 \ ---- Levels: zero (box 0), succ 1, max 2, imax 3, param 4; mvar 5 has no record.
 defer level# ( l -- il )
@@ -99,7 +122,8 @@ defer level# ( l -- il )
   dup level-kind case l-succ of level-succ endof l-param of level-param endof
     l-max of level-pair endof l-imax of level-pair endof nip no-record swap endcase ;
 :noname ( l -- il )
-  dup scalar? if drop 0 exit then dup bx bx-levels known if nip exit then level-line ;
+  dup scalar? if zero# exit then dup bx bx-levels known if nip exit then
+  dup level-shaped? if level-line else malformed-0 then ;
 is level#
 : level. ( l -- ) level# drop ;
 : level, ( l -- ) level# lrw-u ;
@@ -123,7 +147,7 @@ defer expr# ( e -- ie )
   s" body" lrw-member 2>r s" name" lrw-member s" nondep" lrw-flag
   2r> swap s" type" lrw-member s" value" lrw-member ;
 : let-line ( e -- ie ) {: e :}
-  e let-nondep 0<> e let-name name# e let-type expr# e let-value expr# e let-body expr#
+  false e let-name name# e let-type expr# e let-value expr# e let-body expr#
   e expr-new {: ie :} ie s" letE" lrw-expr-open let-members lrw-expr-close ie ;
 \ A literal: Literal.natVal 0 (a Nat) or strVal 1 (a String).
 : lit-text ( lit -- c-addr u )
@@ -146,25 +170,28 @@ defer expr# ( e -- ie )
     k-const of const-line endof  k-app of app-line endof
     k-lam of s" lam" binder-line endof  k-pi of s" forallE" binder-line endof
     expr-line-2 0 endcase ;
-:noname ( e -- ie ) dup bx bx-exprs known if nip exit then expr-line ;
+:noname ( e -- ie ) dup bx bx-exprs known if nip exit then
+  dup expr-shaped? if expr-line else malformed-0 then ;
 is expr#
 
 \ ---- Declarations: a Val's names, levels and expressions first, then its line.
+: head-parts ( val -- ) dup val-name name. dup val-params names. val-type expr# drop ;
 : val-parts ( val kind -- ) {: val kind :}
-  val val-name name. val val-params ['] name. list-each val val-type expr# drop
-  val kind val-value ?dup if expr# drop then
-  val kind val-all ?dup if ['] name. list-each then ;
-: m-all ( val kind -- ) val-all s" all" lrw-list ['] name, list-each lrw-list-end ;
+  val head-parts val kind val-value ?dup if expr# drop then
+  val kind val-all ?dup if names. then ;
+: m-names ( list c-addr u -- ) lrw-list names, lrw-list-end ;
+: m-all ( val kind -- ) val-all s" all" m-names ;
 : m-head ( val -- )
-  dup val-params s" levelParams" lrw-list ['] name, list-each lrw-list-end
-  val-name name# s" name" lrw-member ;
+  dup val-params s" levelParams" m-names val-name name# s" name" lrw-member ;
 : m-type ( val -- ) val-type expr# s" type" lrw-member ;
 : m-value ( val kind -- ) val-value expr# s" value" lrw-member ;
 : m-unsafe ( val kind -- ) val-safety 0= lrw-unsafe ;
 : axiom-line ( val -- )
   s" axiom" lrw-decl-open dup kind-axiom m-unsafe dup m-head m-type lrw-decl-close ;
+: hints ( val -- code height )
+  dup 2 ctor-get hints-shaped? if kind-defn val-hints else drop malformed 0 0 then ;
 : defn-line ( val -- )
-  s" def" lrw-decl-open dup kind-defn m-all dup kind-defn val-hints lrw-hints dup m-head
+  s" def" lrw-decl-open dup kind-defn m-all dup hints lrw-hints dup m-head
   dup kind-defn val-safety lrw-safety dup m-type kind-defn m-value lrw-decl-close ;
 : thm-line ( val -- )
   s" thm" lrw-decl-open dup kind-thm m-all dup m-head dup m-type kind-thm m-value
@@ -176,19 +203,82 @@ is expr#
 : val-line ( val kind -- )
   case kind-axiom of axiom-line endof kind-defn of defn-line endof
     kind-thm of thm-line endof drop opaque-line 0 endcase ;
-: bx-val ( val kind -- ) 2dup val-parts val-line 1 bx bx-decls +! ;
+: counted-line ( -- ) 1 bx bx-decls +! ;
+: bx-val ( val kind -- )
+  2dup val-shaped? if 2dup val-parts val-line counted-line else 2drop malformed then ;
 \ A ConstantInfo of tag 0 .. 3 holds the Val of the declaration kind of that tag.
+: info? ( cinfo -- flag ) dup obj-tag 1 0 shaped? ;
 : cinfo, ( cinfo -- )
+  dup info? 0= if drop malformed exit then
   dup obj-tag dup simple-kind? if swap 0 ctor-get swap bx-val exit then
   2drop no-record drop ;
-: cinfos, ( array -- ) dup array-size 0 ?do dup i array-uget-borrowed cinfo, loop drop ;
+: cinfos, ( array -- ) ['] cinfo, array-each ;
+
+\ ---- The quotient's four constants, a line each.
+: quot-line ( val -- )
+  s" quot" lrw-decl-open dup quot-kind lrw-quot-kind dup m-head m-type lrw-decl-close ;
+\ ---- An inductive block: its types, constructors and recursors (Lean Arrays of their
+\ Vals), their names and expressions first, then one line of three lists in key order.
+: shaped ( kind xt val -- kind xt )
+  dup 3 pick val-shaped? if over execute else drop malformed then ;
+: shaped-each ( array kind xt -- ) rot ['] shaped array-each 2drop ;
+: rule. ( rule -- )
+  dup rule-shaped? if dup rule-ctor name. rule-rhs expr# drop else drop malformed then ;
+: rules-each ( val xt -- ) swap recv-rules dup list-shaped? if swap list-each else
+  2drop malformed then ;
+: type-parts ( val -- ) dup head-parts dup ind-all names. ind-ctors names. ;
+: ctor-parts ( val -- ) dup head-parts ctorv-induct name. ;
+: rec-parts ( val -- ) dup head-parts dup recv-all names. ['] rule. rules-each ;
+: count, ( nat c-addr u -- ) rot small -rot lrw-member ;
+: ctor-element ( val -- )
+  lrw-open dup ctorv-cidx s" cidx" count, dup ctorv-induct name# s" induct" lrw-member
+  dup ctorv-unsafe? lrw-unsafe dup m-head dup ctorv-fields# s" numFields" count,
+  dup ctorv-params# s" numParams" count, m-type lrw-close ;
+: rule-element ( rule -- )
+  lrw-open dup rule-ctor name# s" ctor" lrw-member dup rule-fields# s" nfields" count,
+  rule-rhs expr# s" rhs" lrw-member lrw-close ;
+: rec-counts ( val -- )
+  dup recv-indices# s" numIndices" count, dup recv-minors# s" numMinors" count,
+  dup recv-motives# s" numMotives" count, recv-params# s" numParams" count, ;
+: rec-element ( val -- )
+  lrw-open dup recv-all s" all" m-names dup recv-unsafe? lrw-unsafe
+  dup recv-k? s" k" lrw-flag dup m-head dup rec-counts
+  s" rules" lrw-list dup ['] rule-element rules-each lrw-list-end m-type lrw-close ;
+: type-flags ( val -- )
+  dup ind-rec? s" isRec" lrw-flag dup ind-reflexive? s" isReflexive" lrw-flag
+  ind-unsafe? lrw-unsafe ;
+: type-element ( val -- )
+  lrw-open dup ind-all s" all" m-names dup ind-ctors s" ctors" m-names dup type-flags
+  dup m-head dup ind-indices# s" numIndices" count, dup ind-nested# s" numNested" count,
+  dup ind-params# s" numParams" count, m-type lrw-close ;
+: elements ( array kind xt c-addr u -- ) lrw-list shaped-each lrw-list-end ;
+: block-line ( types ctors recs -- )
+  s" inductive" lrw-decl-open info-rec ['] rec-element 2>r swap info-ctor
+  ['] ctor-element s" ctors" elements 2r> s" recs" elements
+  info-induct ['] type-element s" types" elements lrw-decl-close ;
+\ In lean4export's order: the types, the constructors, the recursors.
+: block-parts ( types ctors recs -- )
+  rot info-induct ['] type-parts shaped-each swap info-ctor ['] ctor-parts shaped-each
+  info-rec ['] rec-parts shaped-each ;
 : defn, ( val -- ) kind-defn bx-val ;
 : decl, ( decl -- )
   dup decl-kind dup simple-kind? if swap decl-val swap bx-val exit then
   kind-mutual = if decl-defs ['] defn, list-each else drop no-record drop then ;
 lf-bridge set-current
-: bx-export ( cinfos decl sink -- outcome )
-  lrw-start bx-ready lrw-meta swap cinfos, decl, bx-empty lrw-outcome ;
+\ A run of the writer: started on a sink (the metadata written), then lines, then ended
+\ with its outcome (bx-export is one such run).
+: bx-start ( sink -- ) lrw-start bx-ready lrw-meta ;
+: bx-end ( -- outcome ) bx-empty lrw-outcome ;
+: bx-ok? ( -- flag ) lrw-ok? ;
+: bx-refuse ( outcome -- ) lrw-refuse ;
+: bx-cinfo ( cinfo -- ) cinfo, ;
+: bx-quot ( val -- )
+  dup info-quot val-shaped? if dup head-parts quot-line counted-line exit then
+  drop malformed ;
+\ The line only of a block whose parts were written: it reads the rules again.
+: bx-block ( types ctors recs -- )
+  3dup block-parts bx-ok? if block-line counted-line else 2drop drop then ;
+: bx-export ( cinfos decl sink -- outcome ) bx-start swap cinfos, decl, bx-end ;
 : bx-records ( -- n ) bx bx-decls @ ;
 bridge-close
 base !

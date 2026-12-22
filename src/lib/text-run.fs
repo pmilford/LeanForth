@@ -32,7 +32,7 @@
 \ Interface (lf-lib): /run-settings, run-settings-order-max,
 \ run-settings-save, run-settings-restore, text-file-slurp, text-file-whole,
 \ text-scan, line-starts, line-col,
-\ text-any?, text-trim, text-line-end, text-cr-drop, crlf>lf, text-ends?,
+\ text-any?, text-given?, text-trim, text-line-end, text-cr-drop, crlf>lf, text-ends?,
 \ text-plain-at, floats-depth, floats-drop-to.
 \ src/program/verify-runner.fs
 \ is a complete user. Offsets into a text count characters (/STRING).
@@ -121,6 +121,8 @@ lf-lib set-current
 \ length that /STRING leaves, both counted in characters, so it never
 \ depends on how many address units a character takes.
 : text-scan ( c-addr u xt -- n ) over >r text-from nip r> swap - ;
+\ Whether a text is given: not empty (an option's value, a file's name).
+: text-given? ( c-addr u -- flag ) nip 0<> ;
 \ Whether xt ( char -- flag ) is true for any character of c-addr u
 \ (false for an empty text); text-any? 0= says it is true for none.
 : text-any? ( c-addr u xt -- flag ) text-from nip 0<> ;

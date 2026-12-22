@@ -84,12 +84,10 @@ lf-bridge set-current
 : ks-finds? ( kenv cinfo -- flag )
   tuck cinfo-name swap dup inc swap dup inc environment-find option-held = ;
 lf-bridge-private set-current
-: visible+ ( array cinfo kenv -- array' )
-  over ks-finds? if dup inc array-push else drop then ;
+: visible+ ( kenv array cinfo -- kenv array' ) {: cinfo :}
+  over cinfo ks-finds? if cinfo dup inc array-push then ;
 lf-bridge set-current
-: ks-visible ( kenv -- array ) {: kenv :}
-  mk-empty-array inserted {: all :}
-  all array-size 0 ?do all i array-uget-borrowed kenv visible+ loop ;
+: ks-visible ( kenv -- array ) mk-empty-array inserted ['] visible+ array-each nip ;
 
 \ ---- The run: written, staged, sealed and fed, then checked.
 lf-bridge-private set-current

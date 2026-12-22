@@ -3,8 +3,9 @@
 \ line pinned byte for byte in Lean's key order (the forms of lean4export
 \ 3.1.0, as tests/core/check-declaration-cases/*.ndjson hold them); a code
 \ out of its enumeration refused (invalid) and nothing sent; the sink's
-\ refusal kept and every later line withheld; a line past the writer's
-\ limit full; bytes that are not UTF-8 invalid; the first refusal kept;
+\ refusal kept and every later line withheld; a line of any length (one of
+\ 200,000 bytes), one that finds no room full and nothing sent; bytes that
+\ are not UTF-8 invalid; the first refusal kept;
 \ the meta line; a new run starting clean. Loaded under HEX: loading must
 \ not depend on BASE.
 include ../support/tester.fs
@@ -12,7 +13,8 @@ hex require ../../src/import/lean-records.fs base @ decimal constant base-after-
 
 T{ base-after-load -> 16 }T
 \ The sink keeps the last line and counts the lines; refusing? refuses.
-create last 4096 allot  variable last#  variable sent  variable refusing?
+200000 constant room
+create last room 32 + allot  variable last#  variable sent  variable refusing?
 : keep ( c-addr u -- outcome )
   refusing? @ if 2drop outcome-full exit then
   dup last# ! last swap move 1 sent +! outcome-ok ;
@@ -93,9 +95,32 @@ T{ go lrw-meta
 \ The sink's refusal is kept; no later line is sent.
 T{ go true refusing? ! 0 0 lrw-sort lrw-outcome -> outcome-full }T
 T{ false refusing? ! 1 0 lrw-sort lrw-outcome sent @ -> outcome-full 0 }T
-\ A line past the writer's limit: full, nothing sent.
-create long 5000 allot  long 5000 char a fill
-T{ go 0 long 5000 lrw-str lrw-outcome sent @ -> outcome-full 0 }T
+\ A line grows as it needs (the braces, keys, index and quotes take 20 bytes), its bytes
+\ kept whole; the short line after it holds nothing of it.
+create long room allot  long room char a fill  char z long room 1- + c!
+T{ go 0 long room lrw-str lrw-outcome sent @ last# @ -> outcome-ok 1 room 20 + }T
+T{ last 18 + room long room compare  line 2 - + 2 s\" \"}" compare -> 0 0 }T
+T{ 1 0 lrw-succ s\" {\"il\":1,\"succ\":0}" is? -> true }T
+\ No room for the line: full, nothing sent, a later line withheld (a buffer of n bytes at
+\ most stands for a heap that refuses); one that just fits is sent.
+: held-to ( n -- ) lrw lrw-line slab-free 1 swap lrw lrw-line slab-init drop ;
+T{ go 1000 held-to 0 long 981 lrw-str lrw-outcome sent @ 1 0 lrw-succ sent @ -> outcome-full 0 0 }T
+T{ go 0 long 980 lrw-str lrw-outcome sent @ last# @ -> outcome-ok 1 1000 }T
+max-n held-to
+\ The JSON writer's own limit (jw-limit), when a caller sets one: full.
+T{ go 20 lrw-w jw-limit ! 0 long 1 lrw-str lrw-outcome sent @ max-n lrw-w jw-limit !
+   -> outcome-full 0 }T
+\ A quotient's kinds, and one out of range refused (invalid), nothing sent.
+: quot ( code -- ) s" quot" lrw-decl-open lrw-quot-kind 3 s" name" lrw-member lrw-decl-close ;
+T{ go 0 quot s\" {\"quot\":{\"kind\":\"type\",\"name\":3}}" is? -> true }T
+T{ go 1 quot s\" {\"quot\":{\"kind\":\"ctor\",\"name\":3}}" is? -> true }T
+T{ go 2 quot s\" {\"quot\":{\"kind\":\"lift\",\"name\":3}}" is? -> true }T
+T{ go 3 quot s\" {\"quot\":{\"kind\":\"ind\",\"name\":3}}" is? -> true }T
+T{ go 4 quot lrw-outcome sent @ -> outcome-invalid 0 }T
+\ An inductive block's deepest nesting: a recursor's rule, six containers open.
+: rule-line ( -- ) s" inductive" lrw-decl-open s" recs" lrw-list lrw-open s" rules" lrw-list
+  lrw-open 5 s" ctor" lrw-member lrw-close lrw-list-end lrw-close lrw-list-end lrw-decl-close ;
+T{ go rule-line s\" {\"inductive\":{\"recs\":[{\"rules\":[{\"ctor\":5}]}]}}" is? -> true }T
 \ Bytes that are not UTF-8: invalid.
 T{ go 1 0 s\" \xff" lrw-name-str lrw-outcome sent @ -> outcome-invalid 0 }T
 \ The first refusal stays; a new run starts clean.

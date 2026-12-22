@@ -58,7 +58,7 @@ OpenAI Codex. Codex-era docs (`docs/project/CODEX_HANDOFF.md`, `prompts/FIRST_CO
 - Reviewers probe and plant their own faults; they do not repeat the
   implementer's recorded suite runs on the same head.
 - GitHub CI is off at the owner's request (2026-11-11). Before every push run
-  its jobs locally under `ulimit -u 500` and record the exit codes, as
+  its jobs locally under `ulimit -u 1200` and record the exit codes, as
   `AGENTS.md` requires: `scripts/push.sh` does this by change tier, its own
   tier only (a documentation push: the documentation and progress checks).
   Its full tier (owner, 2026-11-17) is the branch coverage check of the

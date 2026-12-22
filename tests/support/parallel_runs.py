@@ -28,7 +28,7 @@ cache folder written while another reads it, no case that reads what an earlier 
 
 job_count() is the number of jobs: the environment variable LEANFORTH_TEST_JOBS when it is a whole
 number of at least 1, else min(DEFAULT_JOBS, the machine's cores). The default is 4 because each case
-may itself start several processes and the runs go under `ulimit -u 500`.
+may itself start several processes and the runs go under `ulimit -u 1200`.
 
 Usage (from the repository root): python3 tests/scripts/test_parallel_runs.py
 """

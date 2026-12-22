@@ -48,6 +48,7 @@ Nothing on it is started before LeanForth processes Mathlib files, unless an ent
 | BI-18 | ease of use | Says that a tactic failed, rarely why a lemma did not apply | On request, name the lemma that nearly matched and the exact place where it differed | Begun in the older front end, for `rfl` only. Also what BI-8 to BI-12 need to report what they did |
 | BI-19 | ease of use | Prints proof terms, not explanations | Explain each proof line in English, warn about contradictory or unused hypotheses, search small counterexamples | Plan rows 8.6.12, PD5 and PD6 |
 | BI-20 | reach | Proves things about Lean programs | Proves things about Forth programs that then run as they are | The project's second product; parked while the Mathlib route is built |
+| BI-21 | trust | Its import keeps the later of two modules' theorems of one name and one statement, and drops the earlier one's proof without looking at it | Check both proofs when two modules hold the same theorem, with a switch | Seen 2026-12-21 in the Forth review of slice 6d (probe TwBad1): a wrong proof in the earlier module, a right one in the later: Lean's rule keeps the later, and `check --olean`, which follows it, ends with exit 0. The report now says how many earlier proofs were not checked; the switch is not started |
 
 **What is worth doing first, once Mathlib files run.** BI-2 comes with the Mathlib work itself. After it: BI-3
 (measured gain, no switch needed), BI-9 and BI-13 (small, sound, and users meet them), then BI-8 and BI-10.
