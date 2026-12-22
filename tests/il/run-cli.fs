@@ -226,6 +226,7 @@ T{ s" Cli.callRaise 1" ' run$ >string-execute nip s" uncaught exception: (interp
    -> 5 0 true }T
 lf-il-private order+
 T{ -9 ' status >string-execute s" THROW -9 " search nip nip -> 5 true }T
+T{ ir-refused-throw ' status >string-execute nip -> 5 0 }T   \ its reason was printed already
 order-
 \ --trace-stop: the Lean declarations on the return path of that stop (part P3c).
 : traced$ ( c-addr u -- n addr u ) ['] run$ >string-execute ;

@@ -113,3 +113,27 @@ old = '''name' ) swap counted swap name-mk-str ;'''
 new = '''name' ) nip 0 box swap name-mk-str ;'''
 test = "$GFORTH tests/bridge/cases-on.fs"
 reason = "the shared word for a name with one more part forgets the name"
+
+[[fault]]
+id = "ie-cases-place-first"
+file = "src/bridge/cases-on.fs"
+old = '''if dup 1+ else 1+ 0 then ;] list-first'''
+new = '''if dup 1+ else 0 then ;] list-first'''
+test = "$GFORTH tests/bridge/cases-on.fs"
+reason = "the second type of a mutual block takes the motive of the first"
+
+[[fault]]
+id = "ie-cases-motive-under-binder"
+file = "src/bridge/cases-on.fs"
+old = '''  begin dup pi? while binding-body repeat get-app-fn'''
+new = '''  get-app-fn'''
+test = "$GFORTH tests/bridge/cases-on.fs"
+reason = "the hypothesis of a field that is a function is not seen, and stays in casesOn"
+
+[[fault]]
+id = "ie-cpu-single-uncounted"
+file = "src/lib/task.fs"
+old = '''if cpu-range else rot drop 1 -rot then cpu-skip ;'''
+new = '''if cpu-range else rot drop 0 -rot then cpu-skip ;'''
+test = "$GFORTH tests/lib/task.fs"
+reason = "a processor named alone in the kernel's list is not counted"
