@@ -16,6 +16,7 @@ require ../cli/check-run.fs
 require ./bridge.fs
 require ../bridge/add-decl.fs
 require ../bridge/kernel-debug.fs
+require ../bridge/cases-on.fs
 require ../il/run.fs
 require ../il/program.fs
 lf-bridge order+  ' il-find is bridge-find  ' bridge-bind is load-bind

@@ -5,9 +5,12 @@
 \ files: every field, terms by Lean's Expr.equal (binder names and kinds too).
 \   LF_LEAN_LIB=<toolchain>/lib/lean gforth -r 64M -d 32M -l 32M tests/bridge/recursors-bulk.fs
 \ reads Init (LF_BULK_MODULE names another module). The answer the kernel would give to
-\ ib-build's one question is read from the file's own recursor, and counted.
+\ ib-build's one question is read from the file's own recursor, and counted. Each type's
+\ casesOn (bridge/cases-on.fs) is compared the same way, but for those that Lean builds
+\ from projections instead (mkCasesOnViaProjs?), whose value applies no recursor.
 include support.fs
 require ../../src/bridge/inductive.fs
+require ../../src/bridge/cases-on.fs
 require ../../src/bridge/module-export.fs
 bridge-open bridge-bind
 lf-rt-hooks order+
@@ -62,8 +65,23 @@ variable asks  variable gaps
   dup val-name val-of 2 pick val= rot and swap ;
 : all= ( array kind -- flag ) true swap rot ['] found= array-each drop ;
 
-\ ---- One block.
 : .name ( name -- ) s" " msg-new swap msg-name+ string-text type ;
+\ ---- A type's casesOn: its type, value, and universe parameters.
+variable cases  variable cases-equal
+: cases-of ( name -- cinfo | 0 ) counted s" casesOn" nm. look ;
+: by-rec? ( val -- flag )   \ its value applies a recursor
+  1 ctor-get begin dup expr-kind k-lam = while binding-body repeat
+  get-app-fn dup expr-kind k-const =
+  if const-name dup scalar? 0= if name-last string-text s" rec" compare 0= exit then then
+  drop false ;
+: cases-same? ( val file-val -- flag )
+  >r lx-start dup val-name rec-of cases-on lx-free  dup decl-val r>
+  2dup ['] val-cval 2each cval= >r  [: 1 ctor-get ;] 2each terms= r> and  swap dec ;
+: cases-compared ( name -- )
+  dup cases-of ?dup 0= if drop exit then cinfo-val
+  dup by-rec? 0= if 2drop exit then  1 cases +!  over val-of swap cases-same?
+  if 1 cases-equal +! drop else ." casesOn differs: " .name cr then ;
+\ ---- One block.
 variable first-type
 : answer ( types ctors -- large? )
   1 asks +! 2drop first-type @ dup val-name rec-of val-params list-length
@@ -80,10 +98,10 @@ variable first-type
   if cinfo-val dup val-name swap ind-all hd name= else drop false then ;
 : counted-block ( cinfo -- )
   dup block? 0= if drop exit then cinfo-val
-  1 blocks +!  dup ind-nested# unbox if 1 nested +! then rebuilt ;
+  1 blocks +!  dup ind-all ['] cases-compared list-each  dup ind-nested# unbox if 1 nested +! then rebuilt ;
 : each-block ( -- ) mx mx-datas @ [: md-constants ['] counted-block array-each ;] array-each ;
 utime each-block utime 2swap d- drop
 .( blocks ) blocks ? .( equal ) equal ? .( gaps ) gaps ? .( nested ) nested ?
-.( recursors ) recs ? .( rules ) rules ? .( asked ) asks ? .( microseconds ) . cr
-blocks @ equal @ <> blocks @ 0= or 1 and (bye)
+.( recursors ) recs ? .( rules ) rules ? .( asked ) asks ? .( casesOn ) cases ? .( equal ) cases-equal ? .( microseconds ) . cr
+blocks @ equal @ <> blocks @ 0= or cases @ cases-equal @ <> or 1 and (bye)
 bye

@@ -1,0 +1,35 @@
+# Planted faults of the elab integration (docs/development/BRIDGE.md, "casesOn" and "Adding
+# declarations"): Lean's casesOn built on Lean's objects (bridge/cases-on.fs); read with
+# faults.toml as one list (scripts/mutants.py).
+
+[[fault]]
+id = "ie-cases-hypotheses-kept"
+file = "src/bridge/cases-on.fs"
+old = '''  dup binding-domain motive-of dup 0< if drop open-pi true exit then'''
+new = '''  dup binding-domain motive-of dup -2 > if drop open-pi true exit then'''
+test = "$GFORTH tests/bridge/cases-on.fs"
+reason = "a minor premise of casesOn asks for the induction hypotheses"
+
+[[fault]]
+id = "ie-cases-other-minor-main"
+file = "src/bridge/cases-on.fs"
+old = '''  e main? if m 1+ m local first fields ap-locals else m co co-star @ then'''
+new = '''  e drop m 1+ m local first fields ap-locals'''
+test = "$GFORTH tests/bridge/cases-on.fs"
+reason = "a minor premise of a nested type taken for one of the type's own"
+
+[[fault]]
+id = "ie-cases-level"
+file = "src/bridge/cases-on.fs"
+old = '''  if drop 0 box else hd then ;'''
+new = '''  if drop 0 box else drop 0 box then ;'''
+test = "$GFORTH tests/bridge/cases-on.fs"
+reason = "PUnit at universe 0 where the recursor eliminates into every universe"
+
+[[fault]]
+id = "ie-cases-not-inductive"
+file = "src/bridge/cases-on.fs"
+old = '''  dup cinfo-kind info-induct <> if drop nip no-inductive false exit then'''
+new = '''  dup cinfo-kind info-induct <> if drop nip kexc-memory nip false exit then'''
+test = "$GFORTH tests/bridge/cases-on.fs"
+reason = "a constant that is no inductive type refused without Lean's reason"

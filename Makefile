@@ -1218,6 +1218,7 @@ test-bridge:
 	$(RUN) $(GFORTH) tests/bridge/add-decl.fs
 	$(RUN) $(GFORTH) tests/bridge/lctx.fs
 	$(RUN) $(GFORTH) tests/bridge/inductive.fs
+	$(RUN) $(GFORTH) tests/bridge/cases-on.fs
 
 # The recursors of src/bridge/inductive.fs against pinned Lean's module files: every safe
 # inductive block of MODULE and its imports rebuilt and compared (docs/development/BRIDGE.md,
