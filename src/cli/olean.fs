@@ -55,7 +55,8 @@ bridge-open forth-wordlist set-current
 : olean-sha+ ( s -- s' ) ck-digest cli-hex sha256-hex cli-hex 64 msg+ ;
 : olean-sized ( s -- s' ) ck-file ckf-bytes 2@ d>s msg-u+ s"  " msg+ olean-sha+ ;
 : olean-hashed ( s c-addr u -- s' )
-  cli-lean-path nip 1+ /string 2>r s" file " msg+ 2r> msg+ s"  " msg+ olean-sized olean-nl ;
+  cli-lean-path nip 1+ /string 2>r s" file " msg+ 2r> msg+ s"  " msg+
+  olean-sized olean-nl ;
 \ The lines of its own, on stdout, or on stderr with --json.
 : olean-err ( xt -- ) cli-json? if stderr outfile-execute else execute then ;
 : (olean-unhashed) ( c-addr u -- )

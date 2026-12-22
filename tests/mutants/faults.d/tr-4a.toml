@@ -150,8 +150,8 @@ reason = "a ConstantInfo visible when Lean's map has any object of its name (a r
 [[fault]]
 id = "tr4a-visible-every-inserted"
 file = "src/bridge/session.fs"
-old = '''  dup 3 pick swap ks-finds? if dup inc array-push else drop then ;'''
-new = '''  dup inc array-push ;'''
+old = '''  over cinfo ks-finds? if cinfo dup inc array-push then ;'''
+new = '''  cinfo dup inc array-push ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "every inserted ConstantInfo visible, also one Lean backtracked over"
 
