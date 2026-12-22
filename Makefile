@@ -1264,7 +1264,7 @@ test-cli-olean:
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/olean.fs
 # check --olean ... --session's (src/cli/library.fs, src/bridge/library-session.fs).
 test-cli-library:
-	LF_LEAN_LIB="$$($(LEAN_BINARY) --print-prefix)/lib/lean" $(RUN) $(GFORTH) -d 16M -r 16M -l 8M tests/cli/library.fs
+	$(RUN) $(GFORTH) -d 16M -r 16M -l 8M tests/cli/library.fs
 test-olean:
 	GFORTH=$(GFORTH) LEAN=$(LEAN_BINARY) $(RUN) python3 tests/cli/test_olean.py
 # bin/leanforth elab (src/cli/elab.fs, docs/user/ELAB.md): its words over a double of Lean's

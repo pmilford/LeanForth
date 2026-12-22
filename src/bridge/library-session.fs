@@ -65,10 +65,10 @@ lf-bridge-private set-current
 : checked-one ( name -- )
   dup library-finds left-out? if drop exit then
   session-begun dup ks-dump cl-ok? if true tell else refused-one then ;
-\ After each module read: its constants in the index, then checked.
+\ After each module read (its data are shaped): its constants in the index, then checked.
 : module-checked ( -- )
   mp-index cl-ok? 0= if exit then
-  mp-modules 1- md@ dup md-shaped? if md-names ['] checked-one ok-each else drop then ;
+  mp-modules 1- md@ md-names ['] checked-one ok-each ;
 : none-mine ( name -- flag ) drop false ;
 : reader-set ( -- )
   ['] in-library ['] 2drop ['] met-twice mp-start

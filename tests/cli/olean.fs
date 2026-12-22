@@ -158,6 +158,9 @@ T{ s" check --olean No.Such --lean-path tests/bridge/fixtures" run$
    out-starts? -> 4 true }T
 T{ s" check --json --olean No.Such --lean-path tests/bridge/fixtures" run$
    s" {" out-starts? s" module files" out? -> 4 true false }T
+\ A folder of the path that is longer than the file's own path is not the file's.
+T{ s" check --olean PlainModule --lean-path tests/bridge/fixtures/no/folder/of/this/name:tests/bridge/fixtures"
+   run$ s" 1 accepted" out? -> 0 true }T
 \ A file that is no module file: the region reader's own reason given on.
 s" not a module file" s" Bad.olean" scratch-file put-file
 T{ line{ s" check --olean Bad --lean-path" words+ scratch-folder arg+ ran

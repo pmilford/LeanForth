@@ -214,6 +214,9 @@ class Olean(unittest.TestCase):
         r = self.session("UsesUnsafe", path)
         self.assertEqual(r.returncode, 4, r.stdout + r.stderr)
         self.assertIn("refused: user: the constant 'trick' is unsafe or partial", r.stdout)
+        for made in sorted(self.made().glob("Small*.olean")):   # tests/cli/library.fs reads these
+            kept = ROOT / "tests/bridge/fixtures" / made.name
+            self.assertEqual(made.read_bytes(), kept.read_bytes(), made.name)
         r = self.session("No.Such", path)
         self.assertEqual(r.returncode, 4)
         self.assertIn(f"object file '{self.made()}/No/Such.olean' of module No.Such does not exist",

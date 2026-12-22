@@ -16,7 +16,7 @@ id = "trlib1-goes-on-after-a-throw"
 file = "src/bridge/library-session.fs"
 old = '''lib lib-stopped @ ks-broken? or 0= if cl-again then ;'''
 new = '''lib lib-stopped @ 0= if cl-again then ;'''
-test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
 reason = "the run goes on in a session that a thrown check broke"
 
 [[fault]]
