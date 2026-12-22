@@ -154,7 +154,9 @@ names and kinds of bound variables (`(a)` or `{a}`), reducibility hints (`def` o
 numbers, flags and lists of names. `equal but for binders or hints` counts those that differ only in the names or kinds of
 bound variables or in the hints: they mean the same, but a later file may use them otherwise (`f (n := 1)`, `f 1`, what
 `simp` unfolds). In a piece of source text that a type or proof carries with it (Lean's `Syntax`) the place in the file is
-not compared, as in Lean's own `==`. The first five names are given of each group but the equal.
+not compared, as in Lean's own `==`. A place that Lean stores as a number is compared: with
+`termination_by` it notes where each recursive call stands, so when text before such a function was changed, its
+`_unary.eq_def` counts as `same statement, other proof`. The first five names are given of each group but the equal.
 Run the file from its package's folder, as below for a module: Lean puts the module's name into the names it makes up for
 bound variables, so under another path they differ.
 `unsafe` and `partial` constants, which prove nothing, have a line of their own. When anything is not equal, the
