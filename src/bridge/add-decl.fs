@@ -59,6 +59,7 @@ base @ decimal
 require ./replace.fs
 require ./kexc.fs
 require ./session.fs
+require ./inductive.fs
 
 bridge-open
 import: to-kernel-env Lean.Environment.toKernelEnv
@@ -67,11 +68,17 @@ import: update-base _private.Lean.Environment.0.Lean.Environment.updateBaseAfter
 \ token owned. The Lean function takes ( tk world -- u8 ), the token borrowed.
 import: token-set? IO.CancelToken.isSet
 lf-bridge-private set-current
+-4137 constant ask-refused   \ THROW code: the kernel refused the block ib-build asked it of
 begin-structure /kd
   field: kd-kenv            \ the call's Kernel.Environment (owned while it runs)
   field: kd-visible         \ its visible ConstantInfos, an Array (owned while it runs)
+  field: kd-run             \ those of the kernel's run: the visible, then the own (owned)
+  field: kd-decl            \ the declaration (borrowed)
+  field: kd-fuel            \ each check's fuel
   field: kd-params          \ the declaration's universe parameters (borrowed)
-  field: kd-name            \ the declaration's name (borrowed)
+  field: kd-name            \ the declaration's name, or its member's being read (borrowed)
+  field: kd-types           \ a block's types, known to its constructors, a List of names
+  field: kd-asked           \ the outcome of the run ib-build asked for
 end-structure
 /kd context-record: kd
 100000000 constant default-fuel
@@ -116,6 +123,7 @@ end-structure
 : counts? ( e cinfo -- flag ) params# swap const-levels list-length = ;
 : unknown-exc ( e -- exc ) const-name kenv+ swap counted kexc-unknown ;
 : const-exc ( e -- exc | 0 )
+  dup const-name kd kd-types @ member? if drop 0 exit then
   dup const-name find+ ?dup 0= if unknown-exc exit then
   dup ks-inserted? 0= if drop const-name unchecked-exc exit then
   2dup counts? 0= if count-exc exit then drop const-levels levels-exc ;
@@ -132,8 +140,11 @@ end-structure
 : expr-audit ( e -- exc | 0 ) kd kd-name @ over holes ?dup if nip exit then scan ;
 
 \ ---- A declaration of one Val.
-: declared ( -- exc | 0 )
-  kd kd-name @ find+ if kenv+ kd kd-name @ counted kexc-declared else 0 then ;
+: named! ( name -- ) kd kd-name ! ;
+: declared-exc ( name -- exc ) kenv+ swap counted kexc-declared ;
+: taken ( name -- exc | 0 ) dup find+ if declared-exc else drop 0 then ;
+: declared ( -- exc | 0 ) kd kd-name @ taken ;
+: params-audit ( -- exc | 0 ) kd kd-params @ repeated dup if repeated-exc then ;
 : unsafe-exc ( code -- exc )
   if s" LeanForth: partial declarations are not supported yet: '"
   else s" LeanForth: unsafe declarations are not supported yet: '" then named text-exc ;
@@ -142,11 +153,39 @@ end-structure
   over val-type expr-audit ?dup if nip nip exit then
   val-value ?dup if expr-audit else 0 then ;
 : audit ( val kind -- exc | 0 ) {: v k :}
-  v val-name kd kd-name ! v val-params kd kd-params ! declared ?dup if exit then
-  v val-params repeated ?dup if repeated-exc exit then
+  v val-name named! v val-params kd kd-params ! declared ?dup if exit then
+  params-audit ?dup if exit then
   v k val-safety ?unsafe ?dup if exit then v k terms-audit ;
 
-\ ---- Mutual blocks, quotients and inductive types (never to the kernel in this slice).
+\ ---- An inductive block, before the kernel's run: for each type its name and its
+\ recursor's, and its type; then the constructors, whose types may use the block's.
+: ind-decl-types ( -- list ) kd kd-decl @ 2 ctor-get ;
+: member-audit ( name type -- exc | 0 )
+  swap named! declared ?dup if nip exit then expr-audit ;
+: rec-taken ( name -- exc | 0 ) counted s" rec" msg-new name-mk-str dup taken swap dec ;
+: type-audit ( ind-type -- exc | 0 )
+  dup 0 ctor-get swap 1 ctor-get over swap member-audit ?dup if nip else rec-taken then ;
+: ctor-audit ( ctor -- exc | 0 ) dup 0 ctor-get swap 1 ctor-get member-audit ;
+: ctors-audit ( ind-type -- exc | 0 ) 2 ctor-get ['] ctor-audit list-first ;
+: joined-exc ( c-addr u c-addr' u' -- exc ) 2>r msg-new 2r> msg+ text-exc ;
+: empty-exc ( -- exc )
+  s" invalid empty (mutual) inductive datatype declaration, "
+  s" it must contain at least one inductive type." joined-exc ;
+: too-many ( -- c-addr u )
+  s" invalid inductive datatype, number of parameters is too big" ;
+: form-audit ( decl -- exc | 0 )
+  dup 3 cells ctor-get-uint8 if drop 0 unsafe-exc exit then
+  1 ctor-get scalar? if params-audit else too-many kexc-text then ;
+: first-type ( -- name ) ind-decl-types hd 0 ctor-get ;
+: block-audit ( decl -- exc | 0 )
+  dup 0 ctor-get kd kd-params !
+  ind-decl-types scalar? if drop empty-exc exit then
+  first-type named!  form-audit ?dup if exit then
+  ind-decl-types ['] type-audit list-first ?dup if exit then
+  ind-decl-types names-of kd kd-types !
+  ind-decl-types ['] ctors-audit list-first ;
+
+\ ---- Mutual blocks and quotients (never to the kernel in this slice).
 : other-safety? ( code list -- flag )
   begin dup scalar? 0= while 2dup hd kind-defn val-safety <> if 2drop true exit then
   tl repeat 2drop false ;
@@ -162,7 +201,7 @@ end-structure
   dup scalar? if drop empty-text exit then dup safety-of 1 = if drop safe-text exit then
   dup safety-of swap other-safety? if mixed-text else unsafe-mutual then ;
 : other-kind ( -- c-addr u )
-  s" LeanForth: quotient and inductive declarations are not supported yet" ;
+  s" LeanForth: quotient declarations are not supported yet" ;
 : kind-exc ( decl -- exc )
   dup decl-kind kind-mutual = if decl-defs mutual-text else drop other-kind then
   kexc-text ;
@@ -193,12 +232,68 @@ create rules
 : loose-text ( -- c-addr u )
   s" type checker does not support loose bound variables, "
   s" replace them with free variables before invoking it" ;
-: loose-exc ( -- exc ) loose-text 2>r msg-new 2r> msg+ text-exc ;
-: not-prop-exc ( val -- exc )
-  kenv+ swap dup val-name counted swap val-type counted kexc-not-prop ;
-: refused-exc ( val -- exc )
-  ks-code lf-diag-not-proposition = if not-prop-exc exit then drop
+: loose-exc ( -- exc ) loose-text joined-exc ;
+: not-prop-exc ( -- exc )
+  kd kd-decl @ decl-val kenv+ swap dup val-name counted swap val-type counted
+  kexc-not-prop ;
+
+\ ---- What the kernel says of an inductive block, in the sentences of inductive.cpp.
+\ Sentences without a part; the last, lf-diag-none, has no text.
+create block-rules
+  lf-diag-param-binders
+  s" invalid inductive datatype declaration, incorrect number of parameters" lf-diag-entry,
+  lf-diag-param-count
+  s" number of parameters mismatch in inductive datatype declaration" lf-diag-entry,
+  lf-diag-mutual-params
+  s" parameters of all inductive datatypes must match" lf-diag-entry,
+  lf-diag-universe-mismatch
+  s" mutually inductive types must live in the same universe" lf-diag-entry,
+  lf-diag-ctor-param
+  s" LeanForth: a constructor does not match inductive datatypes parameters'" lf-diag-entry,
+  lf-diag-nonuniform
+  s" LeanForth: a datatype being declared must be applied to the parameters and universe levels of the mutual declaration"
+  lf-diag-entry,
+  lf-diag-nested-local
+  s" LeanForth: nested inductive datatypes parameters cannot contain local variables"
+  lf-diag-entry,
+  lf-diag-none 0 0 lf-diag-entry,
+\ The run's ConstantInfos, and the name of the k-th of the declaration's own.
+: run@ ( slot -- cinfo ) kd kd-run @ swap array-uget-borrowed ;
+: visible# ( -- n ) kd kd-visible @ array-size ;
+: own-name ( k -- name ) visible# + run@ cinfo-name ;
+\ The member the diagnostic's first number gives, its second an argument from 0.
+: noted-name ( -- name ) ks-numbers drop own-name ;
+: of-member ( c-addr u -- s ) noted-name -rot quoting ;
+: arg-of ( c-addr u -- exc )
+  s" arg #" msg-new ks-numbers nip 1+ msg-u+ s"  of '" msg+ noted-name msg-name+
+  -rot msg+ text-exc ;
+: named-rule ( code -- exc | 0 ) case
+    lf-diag-non-positive of
+      s" ' has a non positive occurrence of the datatypes being declared" arg-of endof
+    lf-diag-non-valid of
+      s" ' contains a non valid occurrence of the datatypes being declared" arg-of endof
+    lf-diag-return-type of s" invalid return type for '" of-member text-exc endof
+    lf-diag-duplicate-ctor of s" duplicate constructor name '" of-member text-exc endof
+    lf-diag-universe-too-big of
+      s" LeanForth: the universe level of a field is too big for the corresponding inductive datatype, constructor '"
+      of-member text-exc endof
+    lf-diag-reserved-prefix of s" invalid declaration '" named
+      s" , it uses the reserved prefix '_nested'" msg+ text-exc endof
+    0 swap endcase ;
+\ The first name two of the declaration's own members share.
+: shared-name ( -- name | 0 )
+  kd kd-run @ array-size visible# ?do i run@ cinfo-name
+    i visible# ?do dup i run@ cinfo-name name= if unloop unloop exit then loop drop
+  loop 0 ;
+: block-exc ( code -- exc | 0 )
+  dup lf-diag-already-declared = if drop shared-name dup if declared-exc then exit then
+  dup named-rule ?dup if nip exit then
+  block-rules lf-diag-entry-in lf-diag-entry-name dup if kexc-text else 2drop 0 then ;
+
+: refused-exc ( -- exc )
+  ks-code lf-diag-not-proposition = if not-prop-exc exit then
   ks-code lf-diag-out-of-scope = if loose-exc exit then
+  ks-code block-exc ?dup if exit then
   ks-code rule-msg s"  in declaration '" msg+ kd kd-name @ msg-name+ s" '" msg+ text-exc ;
 : no-verdict ( outcome -- exc )
   s" LeanForth: the kernel's run of '" named s"  ended without a verdict: " msg+
@@ -206,53 +301,89 @@ create rules
 \ The visible constant whose re-check failed: the failed slot's, else (a stage refused
 \ before its slots) the first that names a constant out of view (one replaced by an
 \ object the session did not insert), its own universe parameters declared.
-: visible ( -- array | 0 ) kd kd-visible @ ;
 : out-of-view? ( cinfo -- flag )
   dup obj-tag swap 0 ctor-get dup val-params kd kd-params ! swap terms-audit
   dup if dec true then ;
-: culprit ( -- slot | -1 ) visible ?dup 0= if -1 exit then
-  dup array-size ks-slot tuck u> if nip exit then drop ['] out-of-view? array-index ;
-: seen-text ( outcome slot -- s )
-  visible swap array-uget-borrowed cinfo-name
-  s" LeanForth: the kernel's re-check of the visible constant '" msg-new swap msg-name+
-  s" ' failed: " msg+ swap outcome-text msg+ ;
-: seen-exc ( outcome slot -- exc )
+: culprit ( -- cinfo | 0 )
+  ks-slot 0< 0= if ks-slot run@ exit then
+  kd kd-visible @ ['] out-of-view? array-index dup 0< if drop 0 else run@ then ;
+: seen-text ( outcome cinfo -- s )
+  cinfo-name s" LeanForth: the kernel's re-check of the visible constant '" msg-new
+  swap msg-name+ s" ' failed: " msg+ swap outcome-text msg+ ;
+: seen-exc ( outcome cinfo -- exc )
   seen-text s" ; '" msg+ kd kd-name @ msg-name+ s" ' is not added" msg+ text-exc ;
-: unowned ( outcome -- exc ) culprit dup 0< if drop no-verdict else seen-exc then ;
+: unowned ( outcome -- exc ) culprit ?dup if seen-exc else no-verdict then ;
 : undecided-exc ( -- exc )
   s" LeanForth: LeanForth's kernel gave no verdict on '" named text-exc ;
 : limit-exc ( outcome -- exc | 0 )
   dup outcome-exhausted = if drop kexc-timeout exit then
   outcome-full = if kexc-memory else 0 then ;
-: outcome-exc ( val outcome -- exc )
-  dup limit-exc ?dup if nip nip exit then ks-own? 0= if nip unowned exit then
-  dup outcome-rejected = swap outcome-invalid = or if refused-exc exit then
-  drop undecided-exc ;
+: outcome-exc ( outcome -- exc )
+  dup limit-exc ?dup if nip exit then ks-own? 0= if unowned exit then
+  dup outcome-rejected = swap outcome-invalid = or if refused-exc else undecided-exc then ;
 \ A THROW of the data or return stack's overflow is Lean's deep recursion.
 : deep? ( code -- flag ) dup -3 = swap -5 = or ;
 
 \ ---- The add, on the call's Kernel.Environment: (kenv' true) or (exc false).
 : cancelled? ( opt -- flag )
   dup scalar? if drop false exit then 0 ctor-get 0 box token-set? 0<> ;
-: release ( -- ) kd kd-visible held-go ;
-: give-back ( -- ) release kd kd-kenv @ dec ;
+: release ( -- )
+  kd kd-visible held-go kd kd-run held-go kd kd-types held-go ib-free ;
+: failed ( exc -- exc false ) release kd kd-kenv @ dec false ;
+
+\ The kernel's run: the visible ConstantInfos, then the declaration's own.
+: run-new ( -- ) kd kd-run held-go  kd kd-visible @ counted kd kd-run ! ;
+: own+ ( val kind -- ) cinfo-new kd kd-run held+ ;
+: own-vals ( array kind -- ) swap [: ( kind val -- kind ) over own+ ;] array-each drop ;
+: ran ( -- outcome )
+  kd kd-run @ dup array-size visible# - kd kd-fuel @ ks-run ;
+\ Every ConstantInfo of a run the kernel accepted, into Lean's map in the run's order.
+: accepted ( -- kenv' true )
+  kd kd-kenv @ kd kd-run @ array-size visible# ?do i run@ ks-insert loop
+  release true ;
+: judged ( outcome -- r flag ) dup ok? if drop accepted else outcome-exc failed then ;
 : decl-vk ( decl -- val kind ) dup decl-val swap decl-kind ;
-: refusal ( decl outcome -- exc false )
-  swap decl-val swap outcome-exc release kd kd-kenv @ dec false ;
-: accepted ( decl -- kenv' true ) release kd kd-kenv @ swap decl-vk ks-insert true ;
-: checked ( decl fuel -- r flag )
-  over swap kd kd-visible @ -rot ks-run dup ok? if drop accepted exit then refusal ;
-: simple ( decl fuel -- r flag )
-  over decl-vk audit ?dup if nip nip give-back false exit then checked ;
-: kadd ( kenv decl fuel cancel -- r flag ) {: kenv decl fuel cancel :}
-  kenv kd kd-kenv ! 0 kd kd-visible !
-  cancel cancelled? if kenv dec kexc-interrupted false exit then
-  decl decl-kind simple-kind? 0= if decl kind-exc kenv dec false exit then
-  kenv ks-visible kd kd-visible ! decl fuel simple ;
+: simple ( decl -- r flag )
+  dup decl-vk audit ?dup if nip failed exit then run-new decl-vk own+ ran judged ;
+
+\ ---- An inductive block: its recursors built (inductive.fs), then the kernel's run over
+\ all its members. The kernel is asked first, without the recursors, for the one fact the
+\ builder cannot know, and for Lean's own error when the builder stops.
+: block-run ( recs? -- outcome )
+  run-new ib-types info-induct own-vals ib-ctors info-ctor own-vals
+  if ib-recs info-rec own-vals then ran ;
+: asked-large ( types ctors -- large? )
+  2drop false block-run dup ok? if drop ks-large? exit then
+  kd kd-asked ! ask-refused throw ;
+: gap-exc ( -- exc )
+  s" LeanForth: the recursors of '" named
+  s"  were not built: a binder or the target of '" msg+ ib-at msg-name+
+  s" ' shows only after reducing a match or a projection" msg+ text-exc ;
+\ A block the builder stopped at: refused by the kernel, or a gap of LeanForth's.
+: unbuilt ( outcome -- r flag ) dup ok? if drop gap-exc else outcome-exc then failed ;
+: warned-exc ( -- exc )
+  s" LeanForth: the counts or flags of '" named
+  s"  differ from those LeanForth's kernel computed" msg+ text-exc ;
+: built ( built? -- r flag )
+  0= if false block-run unbuilt exit then
+  true block-run dup ok? if ks-warned? if drop warned-exc failed exit then then judged ;
+: block ( decl -- r flag )
+  dup block-audit ?dup if nip failed exit then  first-type named!
+  ['] find+ ['] asked-large ['] ib-build catch
+  dup ask-refused = if 2drop 2drop kd kd-asked @ outcome-exc failed exit then
+  throw built ;
+
+: kadd ( kenv decl fuel cancel -- r flag )
+  {: cancel :} kd kd-fuel ! kd kd-decl ! kd kd-kenv !
+  0 kd kd-visible ! 0 kd kd-run ! 0 box kd kd-types !
+  cancel cancelled? if kexc-interrupted failed exit then
+  kd kd-kenv @ ks-visible kd kd-visible !  kd kd-decl @
+  dup decl-kind simple-kind? if simple exit then
+  dup decl-kind kind-induct = if block else kind-exc failed then ;
 \ The add, a THROW of the stacks' overflow (the audit's walks and the kernel recurse;
 \ kd holds what is owned until ks-insert, which does not recurse) as deepRecursion.
 : thrown ( code -- exc false )
-  dup deep? 0= if throw then drop give-back kexc-deep false ;
+  dup deep? 0= if throw then drop kexc-deep failed ;
 : guarded ( kenv decl fuel cancel -- r flag )
   ['] kadd catch ?dup if nip nip nip nip thrown then ;
 : as-except ( r flag -- except ) if except-ok else except-error then ;

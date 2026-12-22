@@ -18,7 +18,7 @@
 \
 \ Words (lf-bridge):
 \   lx-start lx-free ( -- )         a new build; everything kept let go
-\   keep ( x -- x )                 x (owned) kept, now borrowed
+\   lx-keep ( x -- x )                 x (owned) kept, now borrowed
 \   locals# ( -- i )                locals so far: the next one's number
 \   local ( i -- fvar )   local-name local-type ( i -- x )   local-info ( i -- u8 )
 \   local+ ( name type info -- )    a new local
@@ -55,7 +55,7 @@ lf-bridge set-current
 : lx-free ( -- ) lx-cells ?do i held-go cell +loop ;
 : lx-start ( -- ) lx-free lx-cells ?do mk-empty-array i ! cell +loop ;
 ' lx-free context-teardown
-: keep ( x -- x ) dup lx lx-kept held+ ;
+: lx-keep ( x -- x ) dup lx lx-kept held+ ;
 : locals# ( -- i ) lx lx-fvars @ array-size ;
 : local ( i -- fvar ) lx lx-fvars @ swap array-uget-borrowed ;
 lf-bridge-private set-current
@@ -69,9 +69,9 @@ lf-bridge set-current
   box >r counted swap counted swap r> 0 ctor-3 lx lx-decls held+
   locals# fvar-new lx lx-fvars held+ ;
 : open-pi ( pi -- body )
-  dup binding-name over binding-domain counted consume-annotations keep
-  2 pick binding-info local+  binding-body locals# 1- local expr-instantiate1 keep ;
-: ap ( f x -- e ) counted swap counted swap expr-mk-app keep ;
+  dup binding-name over binding-domain counted consume-annotations lx-keep
+  2 pick binding-info local+  binding-body locals# 1- local expr-instantiate1 lx-keep ;
+: ap ( f x -- e ) counted swap counted swap expr-mk-app lx-keep ;
 : ap-locals ( f first n -- e ) bounds ?do i local ap loop ;
 : ap-last ( f e m -- e' )
   ?dup 0= if drop exit then
@@ -87,6 +87,6 @@ lf-bridge-private set-current
 lf-bridge set-current
 : close ( e first n xt -- e' ) {: first n xt :}
   first n abstracted  n begin dup while 1- tuck first swap xt binder swap repeat drop
-  keep ;
+  lx-keep ;
 bridge-close
 base !

@@ -21,7 +21,9 @@
 \ InductiveVals and ConstructorVals. True: ib-types, ib-ctors and ib-recs ( --
 \ array ) give the Vals, borrowed, in the block's order (the nested types'
 \ recursors last), until the next build or ib-free ( -- ). False: a gap, at the type
-\ or constructor ib-at ( -- name ). A THROW of look, ask or the heap passes on.
+\ or constructor ib-at ( -- name ); ib-types and ib-ctors then hold enough for the
+\ kernel to judge the block without its recursors (the counts and flags it only warns
+\ of may be missing). A THROW of look, ask or the heap passes on.
 \
 \ How: the block's types, then each nested occurrence J Ds in the order the C++
 \ finds them (its types J1 Ds .. are types of the block with recursors rec_1 ..),
@@ -77,7 +79,6 @@ begin-structure /bt
   field: bt-name            \ T, or J
   field: bt-app             \ applied to the parameters: T As, or J Ds
   field: bt-type            \ its type after them
-  field: bt-raw             \ its type as declared
   field: bt-rec             \ its recursor's name
   2 cells +field bt-indices \ telescope: the indices, then the major premise
   2 cells +field bt-ctors   \ its constructors' records: the first and the count
@@ -87,7 +88,6 @@ begin-structure /bc         \ a constructor
   field: bc-name
   field: bc-app             \ applied to the parameters
   field: bc-type            \ its type after them
-  field: bc-raw             \ its type as declared
   field: bc-end             \ its type after the fields
   field: bc-owner           \ its type's record
   2 cells +field bc-fields  \ telescope: its fields
@@ -114,17 +114,20 @@ end-structure
 : since ( first -- first n ) locals# over - ;
 
 \ ---- Names, levels, constants (kept).
-: name1 ( c-addr u -- n ) msg-new 0 box swap name-mk-str keep ;
-: suffixed ( n s -- n' ) swap counted swap name-after keep ;
+: name1 ( c-addr u -- n ) msg-new 0 box swap name-mk-str lx-keep ;
+: suffixed ( n s -- n' ) swap counted swap name-after lx-keep ;
 : numbered ( n k -- n_k ) s" _" msg-new swap msg-u+ suffixed ;
-: const ( name levels -- e ) counted swap counted swap expr-mk-const keep ;
+: const ( name levels -- e ) counted swap counted swap expr-mk-const lx-keep ;
 \ The List of what xt ( x -- y ) makes, owned, of each element.
 : mapped ( list xt -- list' ) {: xt :}
   mk-empty-array xt rot [: ( a xt x -- a' xt ) over execute rot swap array-push swap ;]
   list-each drop array-to-list ;
 : named-first ( x -- n ) 0 ctor-get counted ;
-: names-of ( list -- names ) ['] named-first mapped keep ;
-: levels-of ( names -- levels ) [: counted level-mk-param ;] mapped keep ;
+lf-bridge set-current
+\ The names, a new List, of a List of InductiveTypes or of Constructors.
+: names-of ( list -- names ) ['] named-first mapped ;
+lf-bridge-private set-current
+: levels-of ( names -- levels ) [: counted level-mk-param ;] mapped lx-keep ;
 
 \ ---- The declaration's fields: inductDecl lparams nparams types isUnsafe; an
 \ InductiveType is name, type, ctors; a Constructor name, type.
@@ -139,24 +142,24 @@ end-structure
   ib ib-look @ execute dup if
     dup cinfo-kind kind = if cinfo-val else drop 0 then then ;
 : at-levels ( e val levels -- e' ) {: v ls :}
-  v val-params counted ls counted with-levels keep ;
+  v val-params counted ls counted with-levels lx-keep ;
 : unfolded ( const -- e | 0 )
   dup const-name kind-defn looked dup if
     dup 1 ctor-get swap rot const-levels at-levels else nip then ;
-: let-in ( let -- e ) dup let-body swap let-value expr-instantiate1 keep ;
+: let-in ( let -- e ) dup let-body swap let-value expr-instantiate1 lx-keep ;
 : head-step ( head -- e | 0 )
   dup expr-kind case k-const of unfolded endof  k-let of let-in endof
     k-mdata of mdata-expr endof  nip 0 swap endcase ;
 : spent ( -- ) 1 ib ib-steps +!  ib ib-steps @ ib-step-most > if gap then ;
 : pi? ( e -- flag ) expr-kind k-pi = ;
 : reduced ( e -- e' )
-  begin spent counted head-beta keep dup get-app-fn head-step ?dup while re-head repeat ;
+  begin spent counted head-beta lx-keep dup get-app-fn head-step ?dup while re-head repeat ;
 \ e's Pi, or e as it stands when reduction shows none.
 : to-pi ( e -- e' ) dup reduced dup pi? if nip else drop then ;
 : open-all ( e -- e' ) begin to-pi dup pi? while open-pi repeat ;
 \ The Pi t at the argument x; at all of an application's.
 : pi-at ( t x -- t' )
-  swap to-pi dup pi? 0= if gap then binding-body swap expr-instantiate1 keep ;
+  swap to-pi dup pi? 0= if gap then binding-body swap expr-instantiate1 lx-keep ;
 : pi-under ( t app -- t' )
   dup app? 0= if drop exit then tuck app-fn recurse swap app-arg pi-at ;
 
@@ -180,14 +183,14 @@ end-structure
 : bc+ ( name type -- )
   over at types# 1- {: c raw t :}
   raw t bt bt-app @ pi-under  t bt bt-app @ dup get-app-fn const-levels c swap const re-head
-  bcs claimed >r r@ bc-app ! r@ bc-type ! raw r@ bc-raw ! t r@ bc-owner ! c r> bc-name !
+  bcs claimed >r r@ bc-app ! r@ bc-type ! t r@ bc-owner ! c r> bc-name !
   1 t bt bt-ctors +! ;
 : bt+ ( name type rec app -- )
   {: n raw r app :} n at raw app pi-under
   ctors# bts claimed >r 0 r@ bt-ctors 2! r@ bt-type ! app r@ bt-app ! r r@ bt-rec !
-  raw r@ bt-raw ! n r> bt-name ! ;
+  n r> bt-name ! ;
 : own-app ( name -- e ) ib ib-levels @ const ib ib-params 2@ ap-locals ;
-: rec-name ( name -- n ) counted s" rec" msg-new name-mk-str keep ;
+: rec-name ( name -- n ) counted s" rec" msg-new name-mk-str lx-keep ;
 : own-type+ ( ind-type -- )
   dup name-type over rec-name 2 pick own-app bt+
   2 ctor-get [: name-type bc+ ;] list-each ;
@@ -244,25 +247,29 @@ end-structure
 : telescopes ( -- )
   types# 0 ?do i indices! loop  ctors# 0 ?do i bc fields! loop ;
 
-\ ---- The Vals of the types and constructors.
+\ ---- The Vals of the types and constructors, from the declaration's own objects. A type's
+\ index count and flags are read from the records: 0 and false until those are made.
 : count-of ( a -- n ) 2@ nip ;
-: cval-of ( name type -- cval ) >r counted params counted r> counted cval-new ;
+: cval-of ( ind-type|ctor -- cval ) name-type >r counted params counted r> counted cval-new ;
 : indices# ( t -- n ) bt-indices count-of 1- ;
-: ctor-names ( t -- list )
-  mk-empty-array swap bt-ctors run-of ?do i bc bc-name @ counted array-push loop
-  array-to-list ;
-: type-val ( t -- val )
-  dup bt-name @ over bt-raw @ cval-of swap block-params# swap
-  dup indices# swap ctor-names ib ib-names @ counted swap
-  types# own# - ib ib-rec? @ ib ib-reflexive? @ ind-new ;
-: ctor-val ( i -- val )
-  dup bc {: i c :} c bc-owner @ bt {: t :}
-  c bc-name @ c bc-raw @ cval-of  t bt-name @ counted
-  i t bt-ctors 2@ drop -  block-params#  c bc-fields count-of  ctorv-new ;
-: own-ctors# ( -- n ) own# 1- bt bt-ctors 2@ + ;
-: types-ctors ( -- )
-  own# 0 ?do i bt type-val ib ib-type-vals held+ loop
-  own-ctors# 0 ?do i ctor-val ib ib-ctor-vals held+ loop ;
+: type-val ( i ind-type -- val )
+  {: i x :} x cval-of block-params#  i types# < if i bt indices# else 0 then
+  ib ib-names @ counted  x 2 ctor-get names-of
+  types# own# - 0 max  ib ib-rec? @  ib ib-reflexive? @ ind-new ;
+: type-vals ( -- )
+  ib ib-type-vals held-go mk-empty-array ib ib-type-vals !
+  0 ind-types [: ( i x -- i' ) over swap type-val ib ib-type-vals held+ 1+ ;] list-each
+  drop ;
+\ A constructor's fields are the binders its type shows as written, after the parameters.
+: binders# ( e -- n ) 0 begin over pi? while 1+ swap binding-body swap repeat nip ;
+: ctor-val ( type-name cidx ctor -- val )
+  {: x :} x cval-of -rot  swap counted swap  block-params#
+  x 1 ctor-get binders# over - 0 max ctorv-new ;
+: ctor-val+ ( type-name cidx ctor -- type-name cidx' )
+  >r 2dup r> ctor-val ib ib-ctor-vals held+ 1+ ;
+: ctor-vals ( -- )
+  ind-types [: ( x -- ) dup 0 ctor-get swap 2 ctor-get 0 swap ['] ctor-val+ list-each
+  2drop ;] list-each ;
 
 \ ---- The elimination universe (elim_only_at_universe_zero, init_elim_level).
 : one-type? ( -- flag ) types# 1 = ;
@@ -278,11 +285,11 @@ end-structure
 : free-universe ( -- name )
   s" u" name1 dup taken? 0= if exit then
   1 begin 2dup numbered dup taken? while drop 1+ repeat nip nip ;
-: cons ( x list -- list' ) swap counted swap counted list-cons keep ;
+: cons ( x list -- list' ) swap counted swap counted list-cons lx-keep ;
 : elim! ( -- )
   0 box params ib ib-levels @
   large? if free-universe {: ls u :}
-    u swap cons  u counted level-mk-param keep  rot drop tuck ls cons then
+    u swap cons  u counted level-mk-param lx-keep  rot drop tuck ls cons then
   ib ib-rec-levels ! ib ib-rec-params ! ib ib-elim ! ;
 \ normalizes_to_zero.
 : zero-level? ( l -- flag )
@@ -299,7 +306,7 @@ end-structure
 : motive ( k -- fvar ) ib ib-motives 2@ drop + local ;
 : minor ( j -- fvar ) ib ib-minors 2@ drop + local ;
 : motive-name ( i -- n ) s" motive" name1 swap one-type? if drop else 1+ numbered then ;
-: elim-sort ( -- e ) ib ib-elim @ counted expr-mk-sort keep ;
+: elim-sort ( -- e ) ib ib-elim @ counted expr-mk-sort lx-keep ;
 : motives! ( -- )
   locals# types# 0 ?do i motive-name elim-sort i bt bt-indices under-pi 0 local+ loop
   since ib ib-motives 2! ;
@@ -325,7 +332,7 @@ end-structure
   c bc-end @ c bc-app @ c bc-fields at-run c bc-end @ target dup 0< if gap then motive-at
   hs n ['] expr-mk-forall close c bc-fields under-pi ;
 : minor-name ( c -- n )
-  dup bc-name @ counted swap bc-owner @ bt bt-name @ 0 box name-replace keep ;
+  dup bc-name @ counted swap bc-owner @ bt bt-name @ 0 box name-replace lx-keep ;
 \ The minor premises' types first: a telescope is made without a break.
 : minors! ( -- )
   ctors# 0 ?do i bc minor-type i bc bc-type ! loop
@@ -337,7 +344,7 @@ end-structure
   ib ib-minors xt closed ib ib-motives xt closed ib ib-params xt closed ;
 : rec-type ( i -- type )
   dup motive swap bt bt-indices tuck at-run swap under-pi ['] expr-mk-forall under-all
-  counted max-n 2/ box false infer-implicit keep ;
+  counted max-n 2/ box false infer-implicit lx-keep ;
 \ The recursor of a recursive field's type at the field.
 : rec-at ( r -- e )
   {: r :} r bf-type @ {: k :} k bt bt-rec @ ib ib-rec-levels @ const
@@ -365,13 +372,11 @@ end-structure
 : ib-start ( decl look ask -- )
   vals-free ib /ib erase bts slab-clear bcs slab-clear bfs slab-clear lx-start
   ib ib-ask ! ib ib-look ! ib ib-decl !
-  mk-empty-array ib ib-type-vals ! mk-empty-array ib ib-ctor-vals !
-  mk-empty-array ib ib-rec-vals !
-  0 box at  ind-types scalar? if gap then
-  ind-types names-of ib ib-names ! params levels-of ib ib-levels ! ;
+  mk-empty-array ib ib-ctor-vals ! mk-empty-array ib ib-rec-vals !  0 box at
+  ind-types names-of lx-keep ib ib-names ! params levels-of ib ib-levels ! ;
 : built ( decl look ask -- )
-  ib-start params! ind-types ['] own-type+ list-each all-nested telescopes
-  types-ctors recursors ;
+  ib-start type-vals ctor-vals
+  params! ind-types ['] own-type+ list-each all-nested telescopes type-vals recursors ;
 lf-bridge set-current
 : ib-types ( -- array ) ib ib-type-vals @ ;
 : ib-ctors ( -- array ) ib ib-ctor-vals @ ;

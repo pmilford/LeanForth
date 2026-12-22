@@ -100,7 +100,11 @@ create lines 16384 allot  variable lines#  variable lines-n
   dup 1+ lines# @ + 16384 > if 2drop outcome-full exit then
   tuck lines lines# @ + swap move lines# +! 10 lines lines# @ + c! 1 lines# +!
   1 lines-n +! outcome-ok ;
-: written ( array decl -- outcome ) 0 lines# ! 0 lines-n ! ['] keep bx-export ;
+\ A declaration of one Val as its ConstantInfo; an array, then it.
+: info-of ( decl -- cinfo ) dup 0 ctor-get swap obj-tag cinfo-new ;
+: with-own ( array decl -- array' ) info-of array-push ;
+: infos-written ( array -- outcome ) 0 lines# ! 0 lines-n ! ['] keep bx-export ;
+: written ( array decl -- outcome ) with-own infos-written ;
 : holds? ( c-addr u -- flag ) lines lines# @ 2swap search nip nip ;
 T{ mk-empty-array ax-A written lines-n @ bx-records -> outcome-ok 4 1 }T
 T{ s\" {\"in\":1,\"str\":{\"pre\":0,\"str\":\"A\"}}" holds? -> true }T
@@ -166,16 +170,14 @@ T{ s\" \"hints\":\"abbrev\"" holds? -> true }T
 T{ mk-empty-array s" f" fv with written lines-n @ -> outcome-unsupported 2 }T
 T{ mk-empty-array s" m" mv with written -> outcome-unsupported }T
 T{ mk-empty-array s" l" lmvar sort with written -> outcome-unsupported }T
-T{ mk-empty-array 4 box written lines-n @ -> outcome-unsupported 1 }T
-T{ mk-empty-array 6 3 1 alloc-ctor written -> outcome-unsupported }T
-T{ ax-A decl-val 5 ctor-1 1 exprs ax-A written -> outcome-unsupported }T
+T{ ax-A decl-val 4 ctor-1 1 exprs ax-A written lines-n @ -> outcome-unsupported 1 }T
 : refusing ( c-addr u -- outcome ) 2drop outcome-invalid ;
-T{ mk-empty-array ax-A ' refusing bx-export -> outcome-invalid }T
-\ A mutual mutual-of: each definition's line.
+T{ mk-empty-array ax-A with-own ' refusing bx-export -> outcome-invalid }T
+\ A definition's safety, unsafe.
 : mutual ( -- decl )
   s" d" prop A 0 def decl-val dup inc s" e" prop A 0 def decl-val 0 box list-cons list-cons
   5 ctor-1 ;
-T{ mk-empty-array mutual written bx-records -> outcome-ok 2 }T
+T{ mk-empty-array s" d" prop A 0 def written -> outcome-ok }T
 T{ s\" \"safety\":\"unsafe\"" holds? -> true }T
 \ An application and a constant's universe levels: def c : Prop := P.{1} A.
 : app-def ( -- decl ) s" c" prop s" P" zero succ cst-u A app 1 def ;
@@ -302,8 +304,7 @@ T{ env1 ref s" a1" 0 dv s" a2" 2 dv 0 box list-cons list-cons mutual-of add
    s" invalid mutual definition, declarations must have the same safety annotation" says?
    -> true }T
 T{ env1 ref mutual add s" LeanForth: unsafe and partial mutual" says? -> true }T
-T{ e0 @ 4 box add s" quotient and inductive" says? -> true }T
-T{ e0 @ 6 3 1 alloc-ctor add s" quotient and inductive" says? -> true }T
+T{ e0 @ 4 box add s" quotient declarations are not supported" says? -> true }T
 \ Universe parameters declared and used: k.{u v} : Sort (imax (succ u) (max u v)), and
 \ constants of it with levels: k.{0, u} and k.{0, w} for w undeclared.
 : lv ( c-addr u -- l ) param ;
@@ -348,10 +349,10 @@ T{ env1 ref 0 box A kernel-whnf exc# env1 ref 0 box A kernel-check exc# -> 12 12
 \ ---- The run's verdict, read: the slots counted, the declaration's own name, part by part.
 s" m" lmvar constant m-level
 lf-bridge-private order+
-: staged ( array decl -- ) ks ks-decl ! ks ks-cinfos ! 100000 ck-start true ck-any-version!
+: staged ( array decl -- ) with-own ks ks-cinfos ! 1 ks ks-own# ! 100000 ck-start true ck-any-version!
   ['] ks-produce ck-produce drop ;
 ax-A decl-val 0 cinfo-new 1 exprs thm-t staged
-T{ lf-input-count counted? 1 ck-stage staged-name@ s" t" nm swap same-name? -> 2 true true }T
+T{ lf-input-count slots? 1 ck-stage staged-name@ s" t" nm swap same-name? -> 2 true true }T
 T{ s" A" nm 1 ck-stage staged-name@ same-name? s" t" nm 0 ck-stage staged-name@ same-name?
    -> false false }T
 T{ s" t" nm 3 nm# 1 ck-stage staged-name@ same-name? 0 box 1 ck-stage staged-name@ same-name?
@@ -360,16 +361,20 @@ T{ s" t" nm 3 nm# 1 ck-stage staged-name@ same-name? 0 box 1 ck-stage staged-nam
 T{ s" X" nm s" t" mk-string name-mk-str 1 ck-stage staged-name@ same-name? -> false }T
 ck-release
 \ The same ConstantInfo twice: two declarations of one name, never accepted.
-T{ ax-A decl-val 0 cinfo-new dup dup inc 2 exprs thm-t 100000 ks-run ok? ks-own? -> false false }T
+T{ ax-A decl-val 0 cinfo-new dup dup inc 2 exprs thm-t with-own 1 100000 ks-run ok? ks-own?
+   -> false false }T
 \ A name with a number part: k.3, staged and compared.
 : num-ax ( -- decl ) s" k" nm 3 nm# none prop cval 0 axiom-val 0 decl ;
 mk-empty-array num-ax staged
 T{ s" k" nm 3 nm# 0 ck-stage staged-name@ same-name? s" k" nm 4 nm# 0 ck-stage staged-name@
    same-name? -> true false }T
 ck-release
-\ The run not counted (a declaration line more than the stage holds): invalid, never ok.
-ax-A decl-val 0 cinfo-new 1 exprs thm-t staged  1 bx bx-decls +!
-T{ ck-check verdict -> outcome-invalid }T
+\ A run of fewer slots than ConstantInfos, or of one under another name: invalid, never ok.
+ax-A decl-val 0 cinfo-new 1 exprs thm-t staged
+mk-empty-array ax-A with-own ks ks-cinfos !
+T{ ck-check verdict slots? -> outcome-invalid false }T
+thm-t info-of ax-A info-of 2 exprs ks ks-cinfos !
+T{ verdict slots? slots-accepted named? -> outcome-invalid true outcome-ok false }T
 ck-release
 \ Each rule's heading (the codes of core/diagnostics.fs); another code's number.
 : heading? ( code c-addr u -- flag ) rot rule-msg string-text compare 0= ;
@@ -387,14 +392,15 @@ T{ lf-diag-undeclared-param s" invalid reference to undefined universe level par
    lf-diag-duplicate-param s" duplicate universe level parameter" heading? -> true true }T
 T{ lf-diag-quot-eq s" LeanForth: LeanForth's kernel refused it, diagnostic 95" heading? -> true }T
 \ The run's outcome as Lean's exception: the limits; no verdict; the kernel undecided.
-d-t decl-val val-name kd kd-name !  env1 kd kd-kenv !
-T{ d-t decl-val outcome-exhausted outcome-exc d-t decl-val outcome-full outcome-exc
+d-t decl-val val-name kd kd-name !  env1 kd kd-kenv !  d-t kd kd-decl !
+mk-empty-array kd kd-visible !
+T{ outcome-exhausted outcome-exc outcome-full outcome-exc
    -> kexc-timeout kexc-memory }T
-false ks ks-bad-own !
-T{ d-t decl-val outcome-invalid outcome-exc 0 ctor-get string-text
+false ks ks-bad-own !  -1 ks ks-bad-slot !
+T{ outcome-invalid outcome-exc 0 ctor-get string-text
    s" LeanForth: the kernel's run of 't' ended without a verdict: invalid" compare -> 0 }T
 true ks ks-bad-own !
-T{ d-t decl-val outcome-unknown outcome-exc 0 ctor-get string-text
+T{ outcome-unknown outcome-exc 0 ctor-get string-text
    s" LeanForth: LeanForth's kernel gave no verdict on 't'" compare -> 0 }T
 \ The first universe parameter not declared: none for a level metavariable (an add
 \ refuses it first, as a metavariable).

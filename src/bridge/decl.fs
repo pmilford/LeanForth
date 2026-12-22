@@ -113,9 +113,10 @@ lf-bridge set-current
 \ ReducibilityHints: opaque (box 0), abbrev (box 1), regular (tag 2) of a UInt32.
 : hints-shaped? ( hints -- flag ) dup scalar? if unbox 2 u< else 2 0 4 shaped? then ;
 : rule-shaped? ( rule -- flag ) 0 3 0 shaped? ;
-\ The value: field 1 but for an axiom; the "all" list: a definition's field 3, a
+\ The value: field 1 but for an axiom or a kind past opaque; the "all" list: a definition's field 3, a
 \ theorem's or opaque's 2.
-: val-value ( val kind -- e | 0 ) kind-axiom = if drop 0 else 1 ctor-get then ;
+: val-value ( val kind -- e | 0 )
+  dup simple-kind? swap kind-axiom <> and if 1 ctor-get else drop 0 then ;
 : val-all ( val kind -- list | 0 )
   case kind-defn of 3 ctor-get endof kind-axiom of drop 0 endof
     drop 2 ctor-get 0 endcase ;

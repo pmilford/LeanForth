@@ -20,27 +20,31 @@
 \   ks-finds? ( kenv cinfo -- flag )  kenv finds that object under its name
 \   ks-visible ( kenv -- array )    the visible ConstantInfos, a new Lean
 \       Array in insertion order, each counted once more (kenv borrowed)
-\   ks-run ( array decl fuel -- outcome )  the kernel's run over the
-\       ConstantInfos of array, then decl (both borrowed), each check given
-\       fuel: the export written (bridge/export.fs), staged, sealed, fed and
-\       checked (cli/check-run.fs's ck-produce and ck-check). Ok only when
-\       the run is ok, it checked exactly the declarations written, every
-\       slot is accepted and decl's slot names decl's declaration (its
-\       staged name is the Lean name's); else the first failure: the
-\       stage's, the feed's or the run's outcome, or the outcome of the
-\       first slot not accepted (invalid when that reads ok), never ok.
-\       ks-slot ( -- d ) and ks-code ( -- code ) then give that slot and its
-\       diagnostic code (core/diagnostics.fs), -1 and 0 for none, and
-\       ks-own? ( -- flag ) whether it is decl's own (the last). The run is
-\       released before ks-run returns, also after a THROW, which passes on.
-\   ks-insert ( kenv val kind -- kenv' )  the ConstantInfo of val (decl.fs's
-\       cinfo-new: the Val itself inside it) added to kenv (consumed) by
+\   ks-run ( array n fuel -- outcome )  the kernel's run over the
+\       ConstantInfos of array (borrowed), the last n of them the new
+\       declaration's own, each check given fuel: the export written
+\       (bridge/export.fs), staged, sealed, fed and checked
+\       (cli/check-run.fs's ck-produce and ck-check). Ok only when the run
+\       is ok, it checked one declaration for each ConstantInfo, every slot
+\       is accepted and names its ConstantInfo (the staged name is the Lean
+\       name's); else the first failure: the stage's, the feed's or the
+\       run's outcome, or the outcome of the first slot not accepted
+\       (invalid when that reads ok), never ok. ks-slot ( -- d ), ks-code
+\       ( -- code ) and ks-numbers ( -- n1 n2 ) then give that slot and its
+\       diagnostic (core/diagnostics.fs), -1 and 0 for none, and ks-own?
+\       ( -- flag ) whether it is one of the declaration's own. After an ok
+\       run ks-warned? ( -- flag ) tells whether the kernel set a warning on
+\       one of its own slots, and ks-large? ( -- flag ) whether the last
+\       inductive block's recursors eliminate into every universe
+\       (kernel/inductive-block.fs, lf-ind-large). The run is released
+\       before ks-run returns, also after a THROW, which passes on.
+\   ks-insert ( kenv cinfo -- kenv' )  cinfo added to kenv (consumed) by
 \       Lean's own lean_environment_add, and kept: called only after ks-run
-\       ok on a declaration holding val.
+\       ok on an array holding this very object.
 \
 \ Example (the seeds of Lean loaded and bound):
-\   kenv ks-visible  dup decl 100000000 ks-run swap dec
-\   ok? if kenv val kind ks-insert then
+\   kenv ks-visible  cinfo counted array-push  dup 1 100000000 ks-run swap dec
+\   ok? if kenv cinfo ks-insert then
 \
 \ State: one context record, ks (the inserted ConstantInfos, a Lean Array,
 \ and a pointer memo of them, freed with the context; the run's inputs and
@@ -67,16 +71,18 @@ begin-structure /ks
   field: ks-array           \ the ConstantInfos inserted, a Lean Array (0 before any)
   /memo +field ks-set       \ their addresses
   field: ks-cinfos          \ the run's ConstantInfos (borrowed while it runs)
-  field: ks-decl            \ the run's declaration (borrowed while it runs)
+  field: ks-own#            \ how many of them, the last, are the declaration's own
   field: ks-bad-slot        \ the last run's first slot not accepted, or -1
   field: ks-bad-code        \ its diagnostic code
+  2 cells +field ks-bad-numbers  \ and that diagnostic's two numbers
   field: ks-bad-own         \ true: that slot is the declaration's own
+  field: ks-warnings        \ the own slots' warning bits
+  field: ks-large           \ the last block's lf-ind-large
 end-structure
 /ks context-record: ks
 : ks-free ( -- ) ks ks-array held-go ks ks-set memo-free ;
 ' ks-free context-teardown
 : inserted ( -- array ) ks ks-array @ ?dup 0= if mk-empty-array dup ks ks-array ! then ;
-\ The object an Option holds, or 0 (the Option let go).
 \ A ConstantInfo's name, by its Val (every kind's first field).
 : cinfo-name ( cinfo -- n ) 0 ctor-get val-name ;
 lf-bridge set-current
@@ -91,11 +97,14 @@ lf-bridge set-current
 
 \ ---- The run: written, staged, sealed and fed, then checked.
 lf-bridge-private set-current
-: ks-produce ( -- outcome ) ks ks-cinfos @ ks ks-decl @ ['] ck-stage-line bx-export ;
+: ks-produce ( -- outcome ) ks ks-cinfos @ ['] ck-stage-line bx-export ;
+\ The first of the declaration's own slots.
+: own-slot ( -- d ) lf-input-count ks ks-own# @ - ;
 \ Slot d, not accepted, as the run's failure: its outcome, invalid when that reads ok.
 : ks-bad! ( d -- outcome )
-  dup ks ks-bad-slot ! dup ck-kept kept-code @ ks ks-bad-code !
-  dup lf-input-count 1- = ks ks-bad-own ! lf-env-outcome outcome-invalid outcome-and ;
+  dup ks ks-bad-slot ! dup ck-kept dup kept-code @ ks ks-bad-code !
+  dup kept-first @ swap kept-second @ ks ks-bad-numbers 2!
+  dup own-slot < 0= ks ks-bad-own ! lf-env-outcome outcome-invalid outcome-and ;
 \ Every slot accepted: ok, or the first one's failure.
 : slots-accepted ( -- outcome )
   lf-input-count 0 ?do i lf-env-accepted nip ok? 0= if i ks-bad! unloop exit then loop
@@ -109,33 +118,41 @@ lf-bridge-private set-current
 : same-name? ( n id -- flag )
   over scalar? if nip 0= exit then dup 0= if 2drop false exit then
   2dup part= 0= if 2drop false exit then swap name-pre swap ck-tier name-prefix@ recurse ;
-\ The declaration's own slot, the last, holds its name (a simple kind's).
-: own-name? ( -- flag )
-  ks ks-decl @ decl-val val-name lf-input-count 1- ck-stage staged-name@ same-name? ;
-\ The run checked what was written: as many slots as declaration lines.
-: counted? ( -- flag )
-  lf-input-count bx-records = ck-stage stage-decls bx-records = and ;
+\ Each slot holds its ConstantInfo's name.
+: slot-named ( flag d cinfo -- flag' d' )
+  cinfo-name over lf-input-name same-name? rot and swap 1+ ;
+: named? ( -- flag ) true 0 ks ks-cinfos @ ['] slot-named array-each drop ;
+\ The run checked what was written: as many slots as ConstantInfos.
+: slots? ( -- flag ) lf-input-count ks ks-cinfos @ array-size = ;
+\ What the kernel's check left beside its verdict: the own slots' warnings, and the last
+\ block's elimination flag.
+: facts! ( -- )
+  0 lf-input-count own-slot ?do i lf-env-warnings drop or loop ks ks-warnings !
+  lf-ind-state lf-ind-large @ ks ks-large ! ;
 : verdict ( -- outcome )
   ck-outcome dup ok? 0= if exit then drop
-  ck-verdicts? counted? and 0= if outcome-invalid exit then
-  slots-accepted dup ok? 0= if exit then drop own-name? flag>outcome ;
+  ck-verdicts? slots? and 0= if outcome-invalid exit then
+  slots-accepted dup ok? 0= if exit then drop facts! named? flag>outcome ;
 : run ( fuel -- outcome )
-  -1 ks ks-bad-slot ! 0 ks ks-bad-code ! false ks ks-bad-own !
+  -1 ks ks-bad-slot ! 0 ks ks-bad-code ! 0 0 ks ks-bad-numbers 2! false ks ks-bad-own !
   ck-start true ck-any-version! ['] ks-produce ck-produce
   dup ok? if drop ck-check verdict then ;
 lf-bridge set-current
-: ks-run ( array decl fuel -- outcome )
-  >r ks ks-decl ! ks ks-cinfos ! r> ['] run catch ck-release throw ;
+: ks-run ( array n fuel -- outcome )
+  >r ks ks-own# ! ks ks-cinfos ! r> ['] run catch ck-release throw ;
 : ks-slot ( -- d ) ks ks-bad-slot @ ;
 : ks-code ( -- code ) ks ks-bad-code @ ;
+: ks-numbers ( -- n1 n2 ) ks ks-bad-numbers 2@ ;
 : ks-own? ( -- flag ) ks ks-bad-own @ ;
+: ks-warned? ( -- flag ) ks ks-warnings @ 0<> ;
+: ks-large? ( -- flag ) ks ks-large @ 0<> ;
 
-\ ---- The insert: Lean's own map holds the ConstantInfo of the Val checked.
+\ ---- The insert: Lean's own map holds the very ConstantInfo checked.
 lf-bridge-private set-current
 : kept! ( cinfo -- )
   1 0 ks ks-set memo-once ?room dup 0 ks ks-set memo-claim ?room drop
   inserted swap array-push ks ks-array ! ;
 lf-bridge set-current
-: ks-insert ( kenv val kind -- kenv' ) cinfo-new dup inc dup kept! environment-add ;
+: ks-insert ( kenv cinfo -- kenv' ) counted dup inc dup kept! environment-add ;
 bridge-close
 base !
