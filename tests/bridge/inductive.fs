@@ -196,6 +196,16 @@ T{ type0 s" W" s" f" s" i" prop W 0 bind mark s" g" s" i" prop W 0 bind W 0 bind
 T{ type0 s" W" s" f" W lst s" g" W mark lst W 0 bind 0 bind one-ctor marked-l?
    s" L" cst mark W app w-of marked-l?  W mark lst w-of marked-l? -> true true false }T
 T{ s" L" cst mark prop app w-of marked-l? -> false }T
+\ The second type of a nested occurrence's block: its header is named when it is marked, and
+\ Lean's sentence given when it is a definition, Fam := Type -> Type (inductive.cpp 1059).
+: Fam-def ( -- decl ) s" Fam" zero succ succ sort type0 type0 all def-of ;
+: V-block ( header2 -- decl )
+  >r none 1 s" V1" nm Y1h s" V1" nm s" a" nm. s" V1" cst 0 bv app Yt ctor list1 ind-type
+  s" V2" nm r> none ind-type list2 0 block-of ;
+: V-in ( env header2 -- r ) V-block add took s" V1" cst W app w-of add ;
+T{ e0 Y1h mark V-in s" 'V2' has metadata" says? -> true }T
+T{ e0 Fam-def add took s" Fam" cst V-in
+   s" invalid nested inductive datatype, ill-formed declaration" says? -> true }T
 \ A proposition's index that is a field: large elimination for the kernel, not for Lean. The
 \ same in Type, and an index that is no field, are fine.
 : R-of ( sort index -- decl )

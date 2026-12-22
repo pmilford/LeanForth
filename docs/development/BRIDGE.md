@@ -215,7 +215,7 @@ reads parts of a block as written, where one counts. The build stops at one in t
 | 473 to 600, 606, 757 | a constructor's binders | refused |
 | 383 | a constructor's target: its head and parameters | refused |
 | 146 | an occurrence of the block in a constructor: its head and parameters | refused |
-| 1059 | the parameters' binders of a nested type and its constructors | (no case built) |
+| 1059 | the parameters' binders of a nested type and its constructors | refused, "ill-formed declaration" |
 | 1025 | the head of a nested occurrence | not taken as nested |
 | 1087 | two nested occurrences compared | two types, not one |
 | 344 | a field's type a function (`isReflexive`) | `isReflexive` false |

@@ -276,7 +276,7 @@ lf-bridge-private set-current
 : nested-rec ( -- name ) 0 bt bt-rec @ types# own# - 1+ numbered ;
 : nested-type+ ( key name -- key )
   over dup get-app-fn const-levels {: n key ls :}  key n ls const re-head {: app :}
-  n  n info-induct ls val-at app ['] as-written pi-under  nested-rec app bt+
+  n culprit!  n n info-induct ls val-at app ['] as-written pi-under  nested-rec app bt+
   ls n info-induct looked ind-ctors ['] nested-ctor+ list-each drop ;
 : index-of? ( x n xt -- flag ) find-index dup if nip then ;
 : known? ( key -- flag )

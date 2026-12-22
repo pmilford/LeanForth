@@ -260,6 +260,8 @@ create block-rules
   lf-diag-nested-local
   s" LeanForth: nested inductive datatypes parameters cannot contain local variables"
   lf-diag-entry,
+  lf-diag-nested-shape
+  s" invalid nested inductive datatype, ill-formed declaration" lf-diag-entry,
   lf-diag-none 0 0 lf-diag-entry,
 \ The run's ConstantInfos, and the name of the k-th of the declaration's own.
 : run@ ( slot -- cinfo ) kd kd-run @ swap array-uget-borrowed ;

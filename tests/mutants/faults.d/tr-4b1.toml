@@ -322,3 +322,21 @@ old = '''member-audit ?dup if nip else rec-taken then ;'''
 new = '''member-audit nip ;'''
 test = "$GFORTH tests/bridge/inductive.fs"
 reason = "T.rec looked up only after the constructors are read (review M3)"
+
+[[fault]]
+id = "tr4b1-nested-header-culprit"
+file = "src/bridge/inductive.fs"
+old = '''  n culprit!  n n info-induct ls val-at'''
+new = '''  n n info-induct ls val-at'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "a nested type's marked header named by the constructor read before it (re-check L7)"
+
+[[fault]]
+id = "tr4b1-ill-formed-number"
+file = "src/bridge/add-decl.fs"
+old = '''  lf-diag-nested-shape
+  s" invalid nested'''
+new = '''  lf-diag-none
+  s" invalid nested'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "a nested type whose header is a definition refused by a bare diagnostic number (re-check L9)"
