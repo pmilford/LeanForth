@@ -55,6 +55,11 @@ T{ 1 box 2 box 3 ctor-2 fields 4 box 5 ctor-1 dup 0 ctor-get swap ptr-tag
    -> 1 box 2 box 3 4 box 5 }T
 T{ 1 box 0 box list-cons fields 6 box option-some dup 0 ctor-get swap ptr-tag
    -> 1 box 0 box 1 6 box 1 }T
+\ option-take: the value with a count of its own, the Option gone; an Option shared is kept,
+\ its value counted once more; a scalar value; 0 for none.
+T{ 1 0 5 ctor-2 dup option-some option-take tuck = swap rc@ -> true 1 }T
+T{ 1 0 5 ctor-2 option-some dup inc dup option-take rc@ swap rc@ -> 2 1 }T
+T{ 6 box option-some option-take 0 box option-take -> 6 box 0 }T
 \ Except (moved here from rt/interp.fs and bridge/kexc.fs): error tag 0, ok tag 1, one field.
 T{ 7 box except-error dup 0 ctor-get over ptr-tag rot ctor-num-objs -> 7 box 0 1 }T
 T{ 8 box except-ok dup 0 ctor-get over ptr-tag rot ctor-num-objs -> 8 box 1 1 }T

@@ -37,7 +37,8 @@
 \ il-arena-new ( size -- arena outcome ) makes an arena of size bytes;
 \ il-arena-free; il-empty ( arena -- ) empties it; il-allot ( n arena --
 \ addr ) gives n zeroed bytes, aligned, or THROWs (seed-fail
-\ with outcome full) when the arena is full. seed-fail ( outcome -- )
+\ with outcome full) when the arena is full; il-text ( c-addr u arena -- text ) copies
+\ a text into it as such a record. seed-fail ( outcome -- )
 \ and seed-caught ( code -- outcome ) carry an outcome through a THROW for
 \ the reader and the emitter; any other THROW passes on.
 \
@@ -163,5 +164,8 @@ lf-il-private set-current
 lf-il set-current
 \ n zeroed, aligned bytes of the arena, or a THROW of outcome full.
 : il-allot ( n arena -- addr ) 2dup arena-claim swap arena-base @ + tuck swap erase ;
+\ The characters c-addr u as a text record (cell-counted) in the arena.
+: il-text ( c-addr u arena -- text )
+  over cell+ swap il-allot {: a u t :} u t ! a t cell+ u move t ;
 module-close
 base !   \ the BASE this file was loaded with

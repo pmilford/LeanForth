@@ -30,6 +30,10 @@ T{ 16 allot-at 40 allot-at -> 0 16 }T
 T{ 16 ar ' il-allot catch nip nip seed-caught -> outcome-full }T
 T{ ar il-empty 64 allot-at -> 0 }T
 T{ ar il-empty ar arena-base @ 64 -1 fill 8 ar il-allot @ -> 0 }T
+\ A text: its count and its bytes, copied; the empty one; none without room for the count too.
+T{ ar il-empty s" abcdefghij" ar il-text cell-count s" abcdefghij" compare -> 0 }T
+T{ s" " ar il-text cell-count nip ar arena-used @ -> 0 32 }T
+T{ s" 0123456789012345678901234" ar ' il-text catch >r 2drop drop r> seed-caught -> outcome-full }T
 T{ -1 il-arena-new nip -> outcome-full }T
 T{ outcome-invalid ' seed-fail catch nip seed-caught -> outcome-invalid }T
 : other-code ( -- code ) -1 ['] seed-caught catch nip ;

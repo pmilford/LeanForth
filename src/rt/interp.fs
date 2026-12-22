@@ -136,8 +136,7 @@ lf-rt-private set-current
 : sorry-dep ( env n -- opt ) owned2 decl-get-sorry-dep ;
 \ n's IR declaration, counted, or Lean's exception (cpp 872-878).
 : need-decl ( env n -- decl )
-  tuck owned2 ir-find-env-decl dup scalar? if drop unknown-text raise then
-  nip dup 0 ctor-get dup inc swap dec ;
+  tuck owned2 ir-find-env-decl option-take ?dup if nip exit then unknown-text raise ;
 \ box_t by the IRType's constructor index: float uint8 uint16 uint32 uint64 usize erased
 \ object tobject float32 struct union tagged void.
 : box-none ( v -- v ) ;
@@ -166,7 +165,7 @@ create type-unboxes   \ and unbox_t
 : call-boxed ( env n -- x ) 2dup need-decl dup >r decl-arity ?dup
   if closure-of else r@ constant-of then r> dec ;
 : sorry-check ( env n -- )
-  sorry-dep dup scalar? if drop exit then dup 0 ctor-get sorry-text swap dec raise ;
+  sorry-dep option-take ?dup if dup sorry-text swap dec raise then ;
 : run-boxed ( env n -- x ) 2dup sorry-check call-boxed ;
 \ run_init's end for an ok result: its value persistent, kept as n's by its type.
 : unboxed-as ( v decl -- v' ) decl-type type-unboxes type-word execute ;

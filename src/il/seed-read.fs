@@ -78,8 +78,7 @@ il-count-limit constant seed-count-limit
 : arena ( sr n -- sr addr ) over seed-arena @ il-allot ;
 \ A field decoded into a text record in the arena.
 : decoded ( c-addr u -- c-addr u' ) field-decode ok? 0= ?bad ;
-: >text ( sr c-addr u -- sr text )
-  decoded rot over cell+ arena >r -rot dup r@ ! r@ cell+ swap move r> ;
+: >text ( sr c-addr u -- sr text ) decoded 2 pick seed-arena @ il-text ;
 : text ( sr -- sr text ) need >text ;
 
 create type-names

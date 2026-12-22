@@ -214,3 +214,21 @@ new = ''': run-init ( env opts n init -- r ) rot drop'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/interp.fs"
 reason = "M1: an [init] declaration is run although the options ask for the interpreter alone"
 quick = true
+
+[[fault]]
+id = "tr-m1-option-uncounted"
+file = "src/rt/ctor.fs"
+old = '''  dup scalar? if drop 0 exit then dup 0 ctor-get dup inc swap dec ;'''
+new = '''  dup scalar? if drop 0 exit then dup 0 ctor-get swap dec ;'''
+test = "$GFORTH tests/rt/ctor.fs"
+reason = "M1: an Option's value taken without a count of its own: freed with the Option"
+quick = true
+
+[[fault]]
+id = "tr-m1-text-room"
+file = "src/il/il.fs"
+old = '''  over cell+ swap il-allot {: a u t :} u t !'''
+new = '''  over swap il-allot {: a u t :} u t !'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "M1: a text's room is taken without its count cell, so the next record overwrites its end"
+quick = true

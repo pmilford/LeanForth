@@ -68,7 +68,7 @@ require ./ir-object.fs
 lf-il set-current
 -4445 constant ir-refused-throw   \ a declaration's IR that is malformed or has no words
 lf-il-private module-open
-rt-needs inc dec scalar? ctor-get array-size string-text out-of-memory heartbeats@
+rt-needs inc dec option-take ctor-get array-size string-text out-of-memory heartbeats@
 rt-needs heartbeats! ir-find-env-decl ir-find-env-decl-boxed get-symbol-stem
 rt-needs get-regular-init-fn-name-for get-export-name-for raise unknown-text
 rt-needs init-read-text no-native-text no-ir-text owned2
@@ -94,19 +94,16 @@ end-structure
 ' program-free context-teardown
 
 \ ---- Lean's lookups (the hooks take their arguments owned; env and n stay ours)
-\ The value of an Option, counted, the Option given back; 0 for none.
-: opt-take ( opt -- x | 0 ) dup [rt] scalar? if drop 0 exit then
-  dup 0 [rt] ctor-get dup [rt] inc swap [rt] dec ;
-: find-decl ( env n -- d | 0 ) [rt] owned2 [rt] ir-find-env-decl opt-take ;
-: find-boxed ( env n -- d | 0 ) [rt] owned2 [rt] ir-find-env-decl-boxed opt-take ;
+: find-decl ( env n -- d | 0 ) [rt] owned2 [rt] ir-find-env-decl [rt] option-take ;
+: find-boxed ( env n -- d | 0 ) [rt] owned2 [rt] ir-find-env-decl-boxed [rt] option-take ;
 \ A module without a package: its symbols are l_NAME (mkPackageSymbolPrefix).
 : l-stem? ( env n -- flag ) [rt] owned2 [rt] get-symbol-stem
   dup [rt] string-text s" l_" string-prefix? swap [rt] dec ;
-: init-fn? ( env n -- flag ) [rt] owned2 [rt] get-regular-init-fn-name-for opt-take
+: init-fn? ( env n -- flag ) [rt] owned2 [rt] get-regular-init-fn-name-for [rt] option-take
   dup if [rt] dec true then ;
 : decl-name-of ( d -- n ) 0 [rt] ctor-get ;   \ borrowed
 
-: export-name? ( env n -- flag ) [rt] owned2 [rt] get-export-name-for opt-take
+: export-name? ( env n -- flag ) [rt] owned2 [rt] get-export-name-for [rt] option-take
   dup if [rt] dec true then ;
 
 \ ---- refusals

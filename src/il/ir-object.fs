@@ -69,8 +69,6 @@ end-structure
 : >unread ( x rd -- 0 ) 2drop 0 ;
 \ The statement after this one, kept as the object: >body reads it next.
 : >later ( x rd -- x ) drop dup 0= ?bad ;
-: put-text ( c-addr u rd -- text )
-  over cell+ swap new {: a u t :} u t ! a t cell+ u move t ;
 
 \ ---- rows: the count of object fields n, then ( reader-xt field ) of each, then the
 \ record field of each Bool, then -1. A record field is named as its offset (0 node-x).
@@ -118,9 +116,9 @@ create expr-rows ctor-row , il-ctor ,  field-row , il-reset ,  reuse-row , il-re
 \ LitVal.num: its value, or past a boxed scalar its decimal digits; LitVal.str.
 : num! ( v rd e -- ) il-num over expr-kind ! {: rd e :}
   dup [rt] scalar? if [rt] unbox e expr-lit ! exit then
-  [rt] tag-mpz kind-of [rt] nat>decimal rd put-text e expr-lit ! true e expr-big ! ;
+  [rt] tag-mpz kind-of [rt] nat>decimal rd ir-arena @ il-text e expr-lit ! true e expr-big ! ;
 : str! ( v rd e -- ) il-str over expr-kind ! {: rd e :}
-  [rt] tag-string kind-of [rt] string-text rd put-text e expr-lit ! ;
+  [rt] tag-string kind-of [rt] string-text rd ir-arena @ il-text e expr-lit ! ;
 : lit! ( v rd e -- ) {: v rd e :} v 1 ctor-of 0 [rt] ctor-get rd e
   v [rt] ptr-tag dup 1 u> ?bad if str! else num! then ;
 \ An expression but a literal, by its constructor's row.
