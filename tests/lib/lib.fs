@@ -86,6 +86,20 @@ get-current tw-list set-current  1 constant tw-a  2 constant tw-b  4 constant tw
 T{ 0 ' tw-sum tw-list traverse-wordlist 0 ' tw-first tw-list traverse-wordlist -> 7 1 }T
 T{ 5 ' tw-sum wordlist traverse-wordlist -> 5 }T
 T{ 0 ' tw-sum tw-list ' traverse-wordlist rs-checked -> 7 }T
+\ The fallback itself, on a chain made by hand: the last name first, stopped by false.
+create tw-chain 0 , here 1 cells - ,   \ two names, the second pointing to the first
+create tw-wid 8 cells allot  tw-chain cell+ tw-wid wordlist-id !
+: tw-seen ( n nt -- n' true ) tw-chain - swap 10 * + 1+ true ;
+T{ 0 ' tw-seen tw-wid fb' traverse-wordlist execute -> cell 1+ 10 * 1+ }T
+T{ 0 ' tw-first tw-wid fb' traverse-wordlist execute -> 1 }T
+0 tw-wid wordlist-id !
+T{ 5 ' tw-seen tw-wid fb' traverse-wordlist execute -> 5 }T
+\ The locals fallback's parts: the end of the names after |, the 0 before each.
+T{ s" :}" fb' names-end? execute s" --" fb' names-end? execute s" x" fb' names-end? execute
+   -> true true false }T
+T{ s" " fb' names-end? catch nip nip -> -2 }T
+: lit-zero ( -- 0 ) [ fb' zero-literal execute ] ;
+T{ lit-zero -> 0 }T
 T{ s" dup" find-name fb' name>interpret execute -> ' dup }T
 T{ fb' max-n execute fb' cell execute -> max-n cell }T
 T{ s" " fb' stdout execute write-file s" " fb' stderr execute write-file -> 0 0 }T
