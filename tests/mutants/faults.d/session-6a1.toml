@@ -105,7 +105,7 @@ id = "session-unlink-skips-one"
 file = "src/core/input-session.fs"
 old = '''  2dup < if 1- do i lf-input-unlink -1 +loop else 2drop then ;'''
 new = '''  2dup < if 1- ?do i lf-input-unlink -1 +loop else 2drop then ;'''
-test = "$GFORTH tests/core/env-session.fs"
+test = "$GFORTH tests/core/session-refusals.fs"
 reason = "a step of one declaration given back keeps it in the name index (the loop skips it)"
 
 [[fault]]

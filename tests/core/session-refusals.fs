@@ -116,6 +116,9 @@ T{ lf-lit-limbs slab-top 1- told-apart? lf-str-bytes slab-top 1- told-apart? -> 
 T{ lf-term-live 2 - lf-tin-session-at told-apart? last-name told-apart? -> true true }T
 T{ unfed -> outcome-ok }T
 fresh whole-shape
+\ The name index forgets a step of one declaration given back.
+T{ s" c1" staged fed 6 lf-input-name dup lf-input-newest swap unfed swap lf-input-newest
+   -> outcome-ok outcome-ok 6 outcome-ok -1 }T
 \ Staged but not fed, its nodes are not in use: a bound variable of the
 \ step is not found in the tier, nor are its nodes read.
 : unlive ( -- node ) lf-term-live 1+ ;
