@@ -231,7 +231,9 @@ a body that is not exposed is missing. The real constants are in the private par
   the file sees with its proof (`backward.privateInPublic`): the proof may need a hidden body.
   No slot of this pass is ever reported. The add path refuses the exported view (`parts-hidden?`, told by the
   Environment's own header) in every file but one whose `module` the front end's parser reads, and that file is
-  reported after pass 2 or not at all.
+  reported after pass 2 or not at all. File code that reaches Lean's private parts (`import all Lean.Environment`) can
+  forge that header. An imported theorem then counts as an axiom, as if the file had declared it: what rests on it is
+  `accepted; NOT PROVED: depends on` its name, status 0, or 6 with `--strict-axioms` (case `forged-header`).
 - **Pass 2** is `recheck` (`recheck.fs`), after `runFrontend`. It turns the slots of pass 1 into units (one
   declaration, or a block whole), closes the session, and checks in a new one each unit that the final environment
   holds, each `example`, and what those rest on, in the order of pass 1. For such a file
