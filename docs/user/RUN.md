@@ -308,7 +308,9 @@ Forth, 7 to 14 times the native time.
   attribute: Lean runs the function that its executable has under that C name, if any, and
   LeanForth cannot tell. With the option `interpreter.prefer_native=false` the run stops
   with `leanforth: refused: not supported yet: the option interpreter.prefer_native=false`
-  (exit 5). `#eval` of a `main` and folder listings are not written yet.
+  (exit 5); a file's `set_option interpreter.prefer_native` line does not get that far: its
+  error is ``Unknown option `interpreter.prefer_native` ``, where Lean accepts it, because
+  the options that Lean registers in C++ are not registered yet. `#eval` of a `main` and folder listings are not written yet.
 - The runtime has one thread: a lock it holds, a condition variable's wait, a promise
   never resolved and `IO.Promise.new` in an initialiser are internal panics (exit 5),
   where Lean's threads would wait or Lean refuses ([RUNTIME.md](../development/RUNTIME.md)).
