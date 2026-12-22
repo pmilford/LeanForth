@@ -394,6 +394,7 @@ T{ s" RegionFixture" scratch-folder read-run s" (none)" says? 0= -> outcome-inva
 : cinfo-run ( cinfo -- outcome ) ['] bx-cinfo writer-run ;
 : text ( -- o ) s" x" mk-string ;             \ an object of no shape asked for below
 T{ s" a" ax cinfo-run bx-records -> outcome-ok 1 }T
+T{ s" a" nm type1 2 axiom cinfo-run -> outcome-invalid }T        \ a flag byte past 1
 T{ 3 box type1 0 axiom cinfo-run bx-records -> outcome-invalid 1 }T   \ a scalar name
 T{ text type1 0 axiom cinfo-run -> outcome-invalid }T            \ a String for a Name
 : str-link ( -- o ) none 1 1 8 alloc-ctor 0 field! ;             \ Name.str of one field

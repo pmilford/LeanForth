@@ -1191,10 +1191,13 @@ test-bridge-e2e:
 # --olean on Init.Prelude end to end (tests/cli/test_olean.py).
 test-module-export:
 	LF_LEAN_LIB="$$($(LEAN_BINARY) --print-prefix)/lib/lean" $(RUN) $(SCRATCH) $(GFORTH) -r 16M tests/bridge/module-export.fs
+# The command's words in one process (src/cli/olean.fs, tests/cli/olean.fs): no Lean.
+test-cli-olean:
+	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/olean.fs
 test-olean:
 	GFORTH=$(GFORTH) LEAN=$(LEAN_BINARY) $(RUN) python3 tests/cli/test_olean.py
-.PHONY: test-module-export test-olean
-test: test-module-export test-olean
+.PHONY: test-module-export test-cli-olean test-olean
+test: test-module-export test-cli-olean test-olean
 test: test-bridge test-bridge-e2e
 
 # SHA-256 (src/lib/sha256.fs, a standalone library; docs/development/FORTH_LIBRARY.md):

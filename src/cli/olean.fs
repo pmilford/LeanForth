@@ -76,7 +76,7 @@ bridge-open forth-wordlist set-current
   ['] olean-produce ck-produce dup ok?
   if olean-read. olean-identity else ['] olean-why olean-err 0 then mx-free ;
 \ The records checked and reported; refused, only the code (and the JSON report).
-: olean-checked ( outcome -- ) cli-streaming ck-check cli-snapshot-save
+: olean-checked ( outcome -- ) drop cli-streaming ck-check cli-snapshot-save
   cli-fed-tally cli-fed-report olean-left. ;
 : olean-refused ( outcome -- ) drop cli-fed-tally cli-json? if cli-fed-report then ;
 : olean-run ( -- )
