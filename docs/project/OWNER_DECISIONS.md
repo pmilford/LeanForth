@@ -2274,3 +2274,15 @@ own ADR?" Owner: "yes approve the grow only kernel input as suggetsed and leans 
 - **Approved in direction (slice 6b, its own ADR and gate summary before its merge).** `unsafe` and
   `partial` declarations are checked as Lean's kernel checks them (types checked, termination not), never
   admitted unchecked; until then a file that needs one ends as unsupported.
+
+## Exactly Lean by default, better than Lean with switches (2026-12-21)
+
+Owner: "add to the longer term todo: (and as a general guideline): leanforth should be 100% compatible with lean,
+but with switches it should be better. what ways can it be better? faster? run bigger problems? solve problems
+that lean has trouble with by doing? (better tree matching?) have a better intermediate language? match terms that
+should match more robustly than lean? come up with a list of 10-20 items that are real based on our work and
+continue to add to it as we find issues or come across possibile improvements"
+
+- The list is [BEYOND_LEAN.md](BEYOND_LEAN.md): 20 entries (BI-1 to BI-20) beside the kernel ledger (BL-1 to BL-9).
+- Agents and reviewers add a row the day they meet a limit of Lean or a possible improvement (`AGENTS.md`).
+- An entry that changes the kernel keeps the whole review gate. This decision approves no single entry.
