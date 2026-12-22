@@ -226,7 +226,7 @@ reason = "pass 1 refuses an import whose body names a hidden constant"
 [[fault]]
 id = "k3-header-unlooked"
 file = "src/bridge/recheck.fs"
-old = '''  header? 0= if outcome-invalid exit then
+old = '''  header 0= if outcome-invalid exit then
 '''
 new = ''''''
 test = "$GFORTH tests/bridge/recheck.fs"
@@ -279,3 +279,37 @@ old = '''  dup left-out? if drop withheld else nip dump-info then ;'''
 new = '''  nip dump-info ;'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "a safe constant of a private part that rests on an unsafe one is written for the kernel"
+
+[[fault]]
+id = "k3-other-view-taken"
+file = "src/bridge/add-decl.fs"
+old = '''  kd kd-kenv @ parts-hidden? exported-view @ 0= and
+  if drop hidden-exc failed exit then
+'''
+new = ''''''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "a file without the header adds to an Environment that shows hidden proofs as axioms"
+
+[[fault]]
+id = "k3-view-by-flag-alone"
+file = "src/bridge/add-decl.fs"
+old = '''  over 5 ctor-get array-size rot 3 ctor-get array-size < or ;'''
+new = '''  nip ;'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "an Environment whose code left isModule false shows hidden proofs as axioms"
+
+[[fault]]
+id = "k3-view-by-parts-alone"
+file = "src/bridge/add-decl.fs"
+old = '''  dup is-module ctor-get-uint8 0<>'''
+new = '''  false'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "an Environment of the module system taken for one without it"
+
+[[fault]]
+id = "k3-header-read-otherwise"
+file = "src/cli/elab.fs"
+old = '''  counted file-name 1 2 pick'''
+new = '''  counted file-name 0 2 pick'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the header read from another text than the front end's"

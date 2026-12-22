@@ -63,6 +63,8 @@
 \ walk-new's record has no room for them); one call at a time in a context.
 \ The refusals are kept there too, for a report: refusals ( -- n ),
 \ refusal@ ( k -- a-addr ) a /refusal record, refusals-free ( -- ).
+\ An Environment that shows its imports without their hidden parts is refused, unless
+\ exported-view! ( flag -- ) said that the file is one with a `module` header.
 \ The kernel's environment is one a process, so a session of another
 \ context stops this one's (session.fs's ks-broken?).
 \ rules, block-rules and named-rules are tables laid down while loading, read
@@ -639,7 +641,30 @@ texts-end constant exc-reasons
   dup decl-kind simple-kind? if simple exit then
   dup decl-kind kind-mutual = if decl-defs mutual exit then
   decl-kind kind-induct = if kd kd-decl @ block else kind-exc failed then ;
+\ ---- Which view of its imports an Environment shows: told by its header, that is by what
+\ was imported for it, not by the file's text.
+lf-bridge set-current
+\ Lean.EnvironmentHeader, or 0 for an object that is no Kernel.Environment.
+: kenv-header ( kenv -- header | 0 )
+  dup scalar? if drop 0 exit then  dup ctor-num-objs 6 = if 5 ctor-get else drop 0 then ;
+lf-bridge-private set-current
+7 cells 4 + constant is-module   \ EnvironmentHeader.isModule, after the trust level
+\ (importAllModules, field 5, is all of modules, field 3, when every import was read
+\ whole; Lean code that imports the parts itself can leave isModule false.)
+: parts-hidden? ( kenv -- flag )
+  kenv-header dup 0= if exit then
+  dup is-module ctor-get-uint8 0<>
+  over 5 ctor-get array-size rot 3 ctor-get array-size < or ;
+: hidden-exc ( -- exc )
+  s" its imports were read without their hidden parts, in a file without the header"
+  msg-new s"  `module`" msg+ exit-undecided unchecked-exc ;
+\ No slot made over such a view is ever reported. Every slot of the add path comes of
+\ entered, which refuses the view unless exported-view is on. Only pass 1 of a file with
+\ a `module` header turns that on, and cli/elab.fs reports such a file when recheck.fs
+\ has closed pass 1's session, or not at all.
 : entered ( decl -- r flag )
+  kd kd-kenv @ parts-hidden? exported-view @ 0= and
+  if drop hidden-exc failed exit then
   kd kd-kenv @ ks-enter dup ok? if drop added else nip unopened then ;
 : sessioned? ( decl -- flag )
   decl-kind dup simple-kind? over kind-induct = or swap kind-mutual = or ;

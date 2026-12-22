@@ -63,6 +63,24 @@ open Lean Elab Command
 public meta section
 elab "smuggle" : command => modifyEnv fun env => env.setCheckedSync (env.toKernelEnv.add (.defnInfo { name := `X, levelParams := [], type := mkConst ``Nat, value := mkConst ``Nat.zero, hints := .abbrev, safety := .safe }))
 end
+=== module Bang
+module
+public meta import Lean
+open Lean Elab Command
+public section
+elab "import!" : command => pure ()
+end
+=== module E
+import Lean
+open Lean Elab Command
+def exportedOf (n : Name) : IO Environment :=
+  importModules #[{ module := `Init }, { module := n }] {} 0 (level := .exported)
+elab "exported_env! " n:ident : command => do setEnv (← exportedOf n.getId)
+elab "in_exported! " n:ident c:command : command => do
+  let env ← getEnv
+  setEnv (← exportedOf n.getId)
+  elabCommand c
+  setEnv env
 === case hidden-theorem
 says t1: accepted; axioms: none; uses
 says t2: accepted; NOT PROVED: depends on realAx; uses
@@ -90,6 +108,29 @@ says u: rejected: it uses the imported 'bad'
 module
 import Bad
 theorem u : (1:Nat) = 2 := False.elim bad
+=== case header-that-parseImports-cannot-read
+status 1
+says u: rejected: it uses the imported 'bad'
+says t: accepted; axioms: none; uses
+module
+import Bad
+import A
+import Bang
+import!
+theorem u : (1:Nat) = 2 := False.elim bad
+theorem t : hid = 3 := hidT
+=== case exported-environment
+status 2
+says u: not supported yet by LeanForth: its imports were read without their hidden parts
+import E
+exported_env! Bad
+theorem u : False := bad
+=== case exported-environment-and-back
+status 2
+says example: not supported yet by LeanForth: its imports were read without their hidden parts
+import E
+in_exported! Bad example : False := bad
+theorem fine : True := trivial
 === case false-hidden-proof-example
 status 1
 says example: rejected: it uses the imported 'bad'
