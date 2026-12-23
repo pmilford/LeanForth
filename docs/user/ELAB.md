@@ -98,7 +98,8 @@ Constants that Lean code put into the environment without the kernel are listed 
 beside an import of its name.
 
 Lean code of a file can also have a theorem checked while `Claim` means one thing, and then put it beside a `Claim` that means
-another. Pinned Lean accepts such a file, `theorem no : False` with it. LeanForth does not, with status 2:
+another. Pinned Lean accepts such a file, `theorem no : False` with it. LeanForth does not, with status 2 (the constants that a
+string literal stands for, `String.ofList` and `Char.ofNat`, count as used):
 
 - `it uses 'Claim', which was another constant when it was elaborated`, also when only something that it uses does;
 - `it uses 'Claim', which is not in the finished file`. Not said of an `example`, which is in no finished file: one over a constant

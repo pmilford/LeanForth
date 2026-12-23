@@ -20,8 +20,9 @@
 \ sees, and recheck.fs compared those that it sees: they count as the same. One that the
 \ file does not see is changed when the finished file gives its name to another constant
 \ (an equal theorem is the same, as in recheck.fs).
-\ A slot rests on a changed one when it or a slot it uses does; a block's members, and a
-\ mutual declaration's, count as one.
+\ A slot rests on a changed one when it or a slot it uses does, named in it or looked up
+\ by the kernel on its own account (what a string literal is made of); a block's members,
+\ and a mutual declaration's, count as one.
 \
 \ Words (lf-bridge):
 \   settle ( kenv imports? -- )  asks every slot of the open session about the final
@@ -70,10 +71,12 @@ lf-bridge-private set-current
 \ ---- One slot's constant.
 : in-final ( name -- cinfo | 0 )   \ name consumed
   st st-kenv @ counted swap environment-find option-held ;
-: library-same? ( final -- flag )
-  dup info-name ks-library-of ?dup if one-constant? else drop false then ;
-: same-in? ( d final -- flag )   \ d is a library's or has an owner (accepted-slot?)
-  over ks-library? if nip library-same? else swap ks-owner one-constant? then ;
+\ (By the slot's name, never by the one inside what the file has there: a map can hold
+\ another import's constant under this name.)
+: slot-constant ( d -- cinfo | 0 )
+  dup ks-library? if slot-lean-name dup ks-library-of swap dec else ks-owner then ;
+: same-in? ( d final -- flag )
+  swap slot-constant ?dup if one-constant? else drop false then ;
 \ The cell of slot d's step, and the slot found there; the first one found stays.
 : step-cell ( d slab -- a-addr ) swap lf-env-first-of swap slab-at ;
 : found-under ( d slab -- d2 | -1 ) step-cell @ 1- ;
@@ -99,7 +102,7 @@ lf-bridge-private set-current
   2dup st st-changed passed-on  2dup st st-dropped passed-on  drop ;
 : settle-one ( d -- )
   dup accepted-slot? 0= if drop exit then
-  dup slot-asked  dup ['] from-use ks-deps drop ;
+  dup slot-asked  dup ['] from-use ks-deps  dup ['] from-use ks-looked  drop ;
 : st-slab ( slab -- ) lf-input-count swap cells-zeroed ;
 lf-bridge set-current
 : settle ( kenv imports? -- )

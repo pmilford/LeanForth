@@ -464,10 +464,13 @@ texts-end constant seed-files
 \ is an object the session inserted. Lean's constants are an SMap: map1 of the imports,
 \ map2 (a PersistentHashMap, whose one field is its root) of the file; still in stage 1,
 \ all of them are in map1, which nothing here can tell apart: a fault.
+: why-unchecked ( cinfo -- reason-addr reason-u verdict-addr verdict-u )
+  ks-inserted? if s" the finished file has another constant of this name"
+    s" not supported yet by LeanForth" exit then
+  s" Lean code put it into the environment without LeanForth's kernel" s" not checked" ;
 : unchecked-one ( cinfo -- )
   1 el el-refused +! exit-undecided cli-code!
-  >r s" Lean code put it into the environment without LeanForth's kernel" s" not checked"
-  r> info-name shown .refused ;
+  dup >r why-unchecked r> info-name shown .refused ;
 \ (One that the session inserted can stand beside an import of its name, which is then
 \ what the environment has: it was declared in another environment.)
 : finished? ( cinfo -- flag ) dup ks-inserted? if in-final? else drop false then ;

@@ -12,18 +12,10 @@ reason = "trust: a theorem checked over a constant that the finished file has an
 [[fault]]
 id = "join-changed-one-level"
 file = "src/bridge/settled.fs"
-old = '''dup ['] from-use ks-deps drop'''
-new = '''drop'''
+old = '''dup slot-asked  dup ['] from-use ks-deps  dup ['] from-use ks-looked  drop ;'''
+new = '''slot-asked ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "trust: only the changed constant itself is told, not what rests on it"
-
-[[fault]]
-id = "join-changed-same-name"
-file = "src/bridge/settled.fs"
-old = '''swap ks-owner one-constant?'''
-new = '''2drop true'''
-test = "$GFORTH tests/cli/elab.fs"
-reason = "trust: any constant of the name counts as the same"
 
 [[fault]]
 id = "join-changed-equal-refused"
@@ -308,14 +300,6 @@ reason = "review C1: a sync task that looks at a task woken after it follows it 
 # An environment that the file's code makes for itself (second done check, points 1 and 2)
 
 [[fault]]
-id = "envs-library-any"
-file = "src/bridge/settled.fs"
-old = '''ks-library-of ?dup if one-constant? else drop false then'''
-new = '''ks-library-of ?dup if 2drop true else drop false then'''
-test = "$GFORTH tests/cli/elab.fs"
-reason = "trust: any constant of the name counts as the import that was checked"
-
-[[fault]]
 id = "envs-checked-again"
 file = "src/bridge/session.fs"
 old = '''any-known? if all-same?'''
@@ -419,3 +403,43 @@ old = ''': io-mono-ms-now ( -- x ) now-ns 1000000 / cell-to-nat ;'''
 new = ''': io-mono-ms-now ( -- x ) now-ns negate 1 rshift 1000000 / cell-to-nat 2000 ms ;'''
 test = "$GFORTH tests/rt/io.fs"
 reason = "the millisecond clock runs backwards"
+
+[[fault]]
+id = "settled-library-any"
+file = "src/bridge/settled.fs"
+old = '''?dup if one-constant? else drop false then'''
+new = '''?dup if 2drop true else drop false then'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust: any constant of the name counts as the one that was checked"
+
+[[fault]]
+id = "settled-by-inner-name"
+file = "src/bridge/settled.fs"
+old = '''  swap slot-constant ?dup if'''
+new = '''  over ks-library? if nip dup info-name ks-library-of else swap slot-constant then ?dup if'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust: an import is looked up by the name inside what the map gives, so it is compared with itself"
+
+[[fault]]
+id = "settled-literal-unasked"
+file = "src/bridge/settled.fs"
+old = '''  dup ['] from-use ks-looked  drop ;'''
+new = '''  drop ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust: what the kernel makes of a string literal may change after the check"
+
+[[fault]]
+id = "envs-block-first-array"
+file = "src/bridge/session.fs"
+old = '''  ks ks-n @ 0 ?do i unit-arg@'''
+new = '''  1 0 ?do i unit-arg@'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "a block's constructors and recursors are not known by name"
+
+[[fault]]
+id = "shadowed-own-reason"
+file = "src/cli/elab.fs"
+old = '''  ks-inserted? if s" the finished file has'''
+new = '''  drop false if s" the finished file has'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a constant the kernel checked is told to have been put in without it"

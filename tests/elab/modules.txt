@@ -134,9 +134,23 @@ def elsewhere (m : Name) (d : Declaration) (n : Name) : CommandElabM Unit := do
   modifyEnv fun env => env.setCheckedSync (env.toKernelEnv.add info)
 elab "over " m:ident " theorem_ " n:ident " : " ty:ident : command =>
   elsewhere m.getId (.thmDecl { name := n.getId, levelParams := [], type := mkConst ty.getId, value := mkConst ``True.intro }) n.getId
+/-- The finished file's map gives another constant under the import's name `n`: `v`, or `n` with the value `v`. -/
+def under (n : Name) (info : ConstantInfo) : CommandElabM Unit := modifyEnv fun env =>
+  let k := env.toKernelEnv
+  env.setCheckedSync { k with constants := { k.constants with map₁ := k.constants.map₁.insert n info } }
+elab "forge " n:ident " by " v:ident : command => do
+  let some info := (← getEnv).toKernelEnv.find? v.getId | throwError "no {v}"
+  under n.getId info
+elab "revalue " n:ident " by " v:ident : command => do
+  let some (.defnInfo d) := (← getEnv).toKernelEnv.find? n.getId | throwError "no {n}"
+  under n.getId (.defnInfo { d with value := mkConst v.getId })
 elab "shadow " n:ident " by " v:ident : command =>
   elsewhere `Init (.defnDecl { name := n.getId, levelParams := [], type := .sort .zero, value := mkConst v.getId, hints := .abbrev, safety := .safe }) n.getId
 end
+=== module HC
+def Claim : Prop := True
+def Falsy : Prop := False
+def weird (_ : Nat) : Char := ⟨233, by decide⟩
 === module HF
 module
 @[expose] public def X : Prop := False
@@ -491,11 +505,29 @@ theorem u : X → X := id
 === case import-shadowed
 status 2
 says c: accepted; axioms: none;
-says X: not checked: Lean code put it into the environment without LeanForth's kernel
+says X: not supported yet by LeanForth: the finished file has another constant of this name
 import Swap
 import HX
 theorem c : X := True.intro
 shadow X by False
+=== case import-under-another-name
+status 2
+says c: not supported yet by LeanForth: it uses 'Claim', which was another constant when it was elaborated
+says u: accepted; axioms: none;
+import Swap
+import HC
+theorem c : Claim := trivial
+def u : Prop := Falsy
+forge Claim by Falsy
+=== case literal-under-another-ofNat
+status 2
+says c: not supported yet by LeanForth: it uses 'Char.ofNat', which was another constant when it was elaborated
+says d: not supported yet by LeanForth: it uses 'Char.ofNat', which was another constant when it was elaborated
+import Swap
+import HC
+theorem c : "a".toByteArray.size = 1 := rfl
+theorem d : "a".toByteArray.size + 1 = 2 := rfl
+revalue Char.ofNat by weird
 === case hidden-constant-replaced
 status 2
 says c: not supported yet by LeanForth: it uses 'X', which was another constant when it was

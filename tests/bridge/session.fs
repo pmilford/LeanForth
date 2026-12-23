@@ -43,6 +43,10 @@ none quotient unit-block constant full2
   swap ks-enter drop ks-need cl-outcome cl-again lf-input-count ks-leave ;
 T{ full2 unit needed  full2 s" Quot.mk" dotted none expr-mk-const needed  full2 thm-unit added?
    -> outcome-ok 11 outcome-ok 11 true }T
+\ Every member of a block is known by its name, and the base's constants are.
+: known? ( name -- flag ) dup ks-library-of 0<> swap dec ;
+T{ s" U" nm known? unit.mk known? s" U" nm s" rec" nm. known? s" Eq" nm known? s" W" nm known?
+   -> true true true true false }T
 \ The base's constants are there for a declaration; a false theorem over the quotient is not
 \ one: Quot.mk's own name for a proposition.
 T{ full s" e" prop s" Eq" cst thm added? -> false }T
@@ -148,6 +152,7 @@ quot-type with quot-mk with quot-lift with quot-ind with constant odd
   r refusal-code @ r refusal-lean? r> ;
 T{ odd ks-enter kss-base# ks-leave -> outcome-ok 1 }T
 T{ odd ax-A added? -> true }T
+T{ s" Eq" nm known? -> false }T   \ met for the base and not used
 T{ odd s" e" prop s" Eq" nm zero cst1 thm added? s" it uses the imported 'Eq'" refused-for
    -> false exit-rejected false true }T
 T{ odd s" q" prop s" mk" Quot. zero cst1 thm added? s" it uses the imported 'Eq'" refused-for

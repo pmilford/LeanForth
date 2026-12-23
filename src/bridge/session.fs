@@ -71,6 +71,8 @@
 \       slot or one neither accepted nor relaxed;
 \       ks-library? ( d -- flag ) a base or library slot
 \   ks-deps ( i*x d xt -- j*x )  xt ( i*x d2 -- j*x ) on each slot d2 that slot d uses
+\   ks-looked ( i*x d xt -- j*x )  the same for each slot that the kernel looked up by
+\       name while it checked d, whether or not d names it
 \   ks-each ( xt -- )  xt ( d cinfo -- ) on each user slot, in the order added
 \   ks-close ( -- )  the session closed, everything it holds let go
 \   cells-zeroed ( n slab -- )  n cells of a slab of the caller's own, all 0 (private)
@@ -243,9 +245,9 @@ lf-bridge-private set-current
 : library-step ( i*x n xt -- outcome )
   unit!  any-known? if all-same? if outcome-ok else other-known then exit then
   new-unit dup ok? if unit-known! then ;
-\ The base's constants, the first ones held.
-: base-known! ( -- )
-  ks ks-held @ [: ( cinfo -- ) dup cl-written? if known! else drop then ;] array-each ;
+\ The base's constants, the first ones held: all of them written, since a base that was
+\ refused is let go with what it held.
+: base-known! ( -- ) ks ks-held @ ['] known! array-each ;
 
 \ The recursors of an inductive block (IndPredBelow.lean:227): T.rec for each of its
 \ types, First.rec_1 to rec_n for its n nested ones.
@@ -401,6 +403,11 @@ lf-bridge set-current
 : ks-deps ( i*x d xt -- j*x )
   swap lf-env lf-env-slot {: xt s :}
   s lf-slot-count @ 0 ?do i s lf-dep-at xt execute loop ;
+\ (A string literal's Char.ofNat is looked up, and named by nothing.)
+: ks-looked ( i*x d xt -- j*x )
+  swap lf-env lf-env-slot {: xt s :}
+  s lf-slot-looked @ 0 ?do
+    i s lf-slot-look nip lf-look-slot+1 ?dup if 1- xt execute then loop ;
 : ks-each ( xt -- ) {: xt :}
   lf-input-count kss-base# ?do
     i ks-library? 0= if i ks-owner ?dup if i swap xt execute then then loop ;

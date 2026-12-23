@@ -349,9 +349,56 @@ T{ ' declared-before s\" \np: not supported yet by LeanForth: LeanForth has chec
 : shadows ( -- )
   prop prop all own-imp newest kept !  prop imports-one s" u" uses-imp
   kept @ newest 0 box list-cons list-cons 0 ended ;
-T{ ' shadows s\" \nimp: not checked: Lean code put it into the environment without" says
+T{ ' shadows s\" \nimp: not supported yet by LeanForth: the finished file has another constant of this name" says
    ' shadows s\" \nu: accepted; axioms: none" says -> 2 true 2 true }T
 
+\ The finished file's map gives another import's constant under the name: both were checked.
+: import+ ( c-addr u value -- ) type0 swap 1 def decl-val 1 cinfo-new env+ ;
+: uses-both ( -- )
+  0 box env !  s" i1" prop import+  s" i2" prop prop all import+
+  s" u" type0 s" i1" cst 1 def add  s" u2" type0 s" i2" cst 1 def add  2 ends-with ;
+: under-other-name ( -- )
+  uses-both  s" i1" nm forged-as !  env @ s" i2" nm scan-env forged ! ;
+T{ ' uses-both s" accepted: 2 declarations; refused: 0" says
+   ' under-other-name s\" \nu: not supported yet by LeanForth: it uses 'i1', which was another" says  0 forged !
+   -> 0 true 2 true }T
+\ What the kernel makes of a string literal, "a" = String.ofList [Char.ofNat 97], counts as
+\ used, though no declaration names Char.ofNat: c : Q "a" := q, q : Q (String.ofList [ch]) by
+\ Char.ofNat := fun _ => ch. (d, of the same literal, is judged by its own slot.)
+: ax+ ( n type -- ) none swap cval 0 axiom-val 0 cinfo-new env+ ;
+: Ch ( -- e ) s" Char" cst ;
+: list-u ( l e -- e' ) >r s" List" nm swap 0 box list-cons expr-mk-const r> app ;
+: Chs ( -- e ) zero Ch list-u ;
+: ax-u+ ( n type -- )
+  s" u" one swap cval 0 axiom-val 0 cinfo-new env+ ;
+: lu ( -- l ) s" u" param ;
+: type-u ( -- e ) lu succ sort ;
+: cons. ( c-addr u -- n ) s" List" nm -rot nm. ;
+: at0 ( n -- e ) zero 0 box list-cons expr-mk-const ;
+: one-ch ( -- e )   \ [ch]
+  s" cons" cons. at0 Ch app s" ch" cst app  s" nil" cons. at0 Ch app app ;
+: ofNat! ( e -- )   \ Char.ofNat := fun _ => e
+  s" Nat" cst swap lam  s" Char" nm s" ofNat" nm. own {: v n ns :}
+  n none s" Nat" cst Ch all cval v 1 regular ns 1 defn-val 1 cinfo-new env+ ;
+: Q ( e -- e' ) s" Q" cst swap app ;
+: strings ( -- )
+  0 box env !  s" Nat" nm type0 ax+  s" Char" nm type0 ax+  s" String" nm type0 ax+
+  s" List" nm type-u type-u all ax-u+
+  s" nil" cons.  type-u lu 0 bv list-u all ax-u+
+  s" cons" cons.  type-u 0 bv lu 1 bv list-u lu 2 bv list-u all all all ax-u+
+  s" ch" nm Ch ax+  s" ch2" nm Ch ax+  s" ch" cst ofNat!
+  s" String" nm s" ofList" nm. Chs s" String" cst all ax+
+  s" Q" nm s" String" cst prop all ax+
+  s" q" nm s" String" nm s" ofList" nm. 0 box expr-mk-const one-ch app Q ax+ ;
+: q-of ( c-addr u -- ) s" a" str-lit Q s" q" cst thm add ;
+: literal ( -- ) strings s" c" q-of s" d" q-of  2 ends-with ;
+: literal-changed ( -- )
+  literal  env @  0 box env !  s" ch2" cst ofNat!  newest forged !  env !
+  s" Char" nm s" ofNat" nm. forged-as ! ;
+T{ ' literal s\" \nc: accepted; NOT PROVED: depends on" says -> 6 true }T
+T{ ' literal-changed s\" \nc: not supported yet by LeanForth: it uses 'Char.ofNat', which was another" says
+   ' literal-changed s\" \nd: not supported yet by LeanForth: it uses 'Char.ofNat', which was another" says  0 forged !
+   -> 2 true 2 true }T
 \ A theorem of that name that the finished file does hold is no example any more.
 : example-kept ( -- ) ['] example+ over-true  put-back  0 ends ;
 T{ ' example-kept s\" \nexample: not supported yet by LeanForth: it uses 'C', which is not in" says -> 2 true }T

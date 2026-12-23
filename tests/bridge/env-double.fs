@@ -4,9 +4,13 @@
 
 \ ---- The Environment double: find? scans the List, add conses.
 : cinfo-nm ( cinfo -- n ) 0 ctor-get 0 ctor-get 0 ctor-get ;
-\ (A final Environment, tests/cli/elab.fs's, is an object of tag 2 that holds the List second.)
+\ (A final Environment, tests/cli/elab.fs's, is an object of tag 2 that holds the List second.
+\ Its map can give a constant under a name that is not the constant's: `forged` under `forged-as`.)
+variable forged   variable forged-as
+: forged? ( n -- flag ) forged @ 0<> dup if drop forged-as @ name-eq 0<> else nip then ;
 : scan-env ( env n -- cinfo | 0 )
-  over scalar? 0= if over obj-tag 2 = if swap 1 ctor-get swap then then
+  over scalar? 0= if over obj-tag 2 = if
+    dup forged? if 2drop forged @ exit then  swap 1 ctor-get swap then then
   swap begin dup scalar? 0= while 2dup hd cinfo-nm name-eq if nip hd exit then tl repeat
   2drop 0 ;
 : find-double ( env n -- opt )
