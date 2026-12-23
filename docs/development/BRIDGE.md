@@ -541,7 +541,7 @@ that Lean builds from projections instead, or none).
   the imports. All were caught on 2026-12-19. `tr-4a.toml` plants 63 in the add path's
   trust boundary (the object writer, one or more for every field it writes, the verdict
   reading, the visible-set rule, the insert of the very objects written, the audits and the
-  record layer), all caught on 2026-12-19. `tr-survey-gaps.toml` plants 71 in `print.fs`,
+  record layer), all caught on 2026-12-19. `tr-survey-gaps.toml` plants 76 in `print.fs`,
   `kexc.fs`, `ask.fs`, `mdata.fs`, `read-back.fs`, `closure.fs`, `session.fs`, `recheck.fs`, `elab.fs`,
   `rt/nat.fs` and `rt/externs.fs`, all caught on 2026-12-23.
 
