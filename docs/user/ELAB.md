@@ -86,7 +86,7 @@ start a line of its own. A tool should read `--json`, which has no such line.
 | `#eval` | runs, and prints what Lean prints, as long as its code needs nothing that LeanForth's runtime lacks ([below](#what-a-files-code-can-do)). Lean makes an `unsafe` helper for it and drops it again, so the report does not name it; what `#eval` prints proves nothing. One that runs in `CoreM` costs minutes: with `import Lean.AddDecl`, `#eval show Lean.CoreM Unit from pure ()` took 180 CPU seconds and the file without it 12, since the 5,872 imported constants the helper reaches are checked |
 | an `unsafe` declaration that uses an imported `unsafe` or `partial` constant (`unsafeCast`), `unsafe inductive` | not supported yet, status 2 |
 | an inductive type with `@&` where Lean's kernel reads the type as written, or whose header or field shows its form only after a recursor, `match` or projection is reduced | not supported yet, status 2; Lean accepts it |
-| any of these inductive types in a `prelude` file | the same refusal, but status 1: Lean's code goes on and adds declarations about the missing type, which are `rejected: it uses an unknown constant` (plan 9.4.9u) |
+| any of these inductive types in a `prelude` file | the same refusal, status 2; Lean's code goes on and adds declarations about the missing type, which are not supported either: `it uses 'T', which LeanForth has not checked` |
 | a file with a `module` header, as all of Mathlib's | the same as above, each declaration checked twice ([below](#files-with-a-module-header)) |
 
 A declaration is `accepted` only when LeanForth's kernel accepted it in this run, over constants it
@@ -94,7 +94,8 @@ accepted in this run, and only when each of these is what the finished file has 
 imported module is found when a proof or definition of the file needs it
 (`not checked: it uses the imported 'bad', which LeanForth's kernel rejected`), where Lean trusts the
 import. Imported constants no declaration reaches are not checked, and the last line says how many.
-Constants that Lean code put into the environment without the kernel are listed and give status 2.
+Constants that Lean code put into the environment without the kernel are listed and give status 2, also one that stands
+beside an import of its name.
 
 Lean code of a file can also have a theorem checked while `Claim` means one thing, and then put it beside a `Claim` that means
 another. Pinned Lean accepts such a file, `theorem no : False` with it. LeanForth does not, with status 2:
@@ -102,6 +103,18 @@ another. Pinned Lean accepts such a file, `theorem no : False` with it. LeanFort
 - `it uses 'Claim', which was another constant when it was elaborated`, also when only something that it uses does;
 - `it uses 'Claim', which is not in the finished file`. Not said of an `example`, which is in no finished file: one over a constant
   that the file added for it alone is checked over that constant.
+
+Lean code of a file can also make a second environment for itself (`importModules`) and add declarations there. An imported
+constant that both environments have is checked once, if both have the same one. LeanForth's kernel keeps one imported constant a
+name, so these are not supported, status 2; the messages say nothing against the constant:
+
+- `it uses the imported 'Claim': LeanForth has checked another constant of that name, of another environment that the file's
+  code used`;
+- `LeanForth has checked the constant 'Claim' of another environment that the file's code used, and the file has another`: the
+  file declares a name that the second environment imports. Nothing after that is accepted.
+
+In a file with a `module` header a declaration that was checked over a second environment's constant is not supported, even when the
+file imports an equal one: `it uses 'Claim', which was not this file's import when it was elaborated`.
 
 ### Files with a module header
 
@@ -121,8 +134,9 @@ The last line then says how many of the imported constants checked are hidden fr
   files are not of one build. Status 4; build it again. Lean does not compare them. Files that two real builds made are mostly
   refused earlier, when they are read: Lean's own message, `error: ... malformed region`, and status 1. The cure is the same.
 - `two constants named 'x', in this file and in M`: the file cannot see that an import has the name already. Two equal
-  theorems are taken as one, as Lean does; anything else gives status 2, where Lean accepts the file until something
-  imports both.
+  theorems are taken as one, as Lean does. Two others give status 2 when a proof or definition of the file needs the
+  import's; when nothing needs it, its module is not read and the file is accepted. Lean accepts both until something
+  imports the two.
 - `it uses the imported 'x', which LeanForth cannot check without the hidden parts of the imports`: during the first
   check an imported constant could not be checked without a definition it hides. A limit of LeanForth's, status 2;
   it says nothing against the import.

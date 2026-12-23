@@ -109,6 +109,13 @@ T{ ' wrong-only s" accepted: 0 declarations; refused: 0; wrong attempts Lean wen
 : gap+ ( c-addr u -- ) nm gap add ;
 : dropped ( -- ) s" u" gap+ 0 ends ;
 T{ ' dropped s" u: not supported yet by LeanForth: " says -> 2 true }T
+\ What uses it is not rejected either, though Lean lacks the constant; what uses one that was
+\ rejected is.
+: over-dropped ( -- ) s" u" gap+  s" x" s" u" cst prop thm add  failed ;
+T{ ' over-dropped s\" \nx: not supported yet by LeanForth: it uses 'u', which LeanForth has not checked\n" says
+   -> 2 true }T
+: over-wrong ( -- ) wrong s" x" s" w" cst prop thm add failed ;
+T{ ' over-wrong s\" \nx: rejected: it uses an unknown constant" says -> 1 true }T
 \ An add for which Lean's code asks for no check (debug.skipKernelTC) is checked like any
 \ other; what is refused then keeps its code, in a file without an error of Lean's too.
 : unasked-add ( decl -- )
@@ -210,6 +217,7 @@ T{ ' smuggled s" s: not checked: Lean code put it into" says -> 2 true }T
 \ Constants still in stage 1: nothing can tell them from imports.
 : stage1 ( -- ) truth add 1 ends ;
 T{ ' stage1 status-of -> 5 }T
+T{ ' stage1 s" p: accepted" says -> 5 false }T   \ nothing is called accepted before the audit
 
 \ ---- Accepted: definitions with no axiom; an example, which the final environment lacks; a
 \ declaration backtracked over is not reported; one the elaborator made is counted.
@@ -247,7 +255,7 @@ T{ ' imports2 s" u: accepted; axioms: none; uses 2 imported constants" says -> 0
 T{ ' by-two s" NOT PROVED: depends on A, B; uses " says -> 6 true }T
 \ A constant twice in the final map: the audit's counts disagree, nothing is said for it.
 : twice ( -- ) truth add env @ hd dup inc env @ list-cons env ! 0 ends ;
-T{ ' twice s" is not one this command can check" says -> 5 true }T
+T{ ' twice s" is not one this command can check" says  ' twice s" p: accepted" says -> 5 true 5 false }T
 \ ---- What the kernel checked is what the finished file says (bridge/settled.fs): every
 \ constant that an accepted declaration rests on, all the way down, is the file's at its end.
 \ C is A -> A while a file adds something over it; the file goes back, and puts it there again.
@@ -300,6 +308,50 @@ T{ ' unsafe-other s\" \nx: relaxed (unsafe); proves nothing\n" says -> 6 true }T
   env @ hd dup inc  s" imp" type0 prop prop all 1 def decl-val 1 cinfo-new 0 box list-cons
   list-cons env !  1 ends-with ;
 T{ ' other-import s\" \nu: not supported yet by LeanForth: it uses 'imp', which was another" says -> 2 true }T
+\ ---- An environment that the file's code makes for itself (importModules): its imports are
+\ other objects. One equal to what was checked under the name counts as that; another is not
+\ supported, and never called rejected.
+: imports-one ( value -- )   \ env: the one import, imp := value
+  >r s" imp" type0 r> 1 def decl-val 1 cinfo-new 0 box list-cons env ! ;
+: uses-imp ( c-addr u -- ) type0 s" imp" cst 1 def add ;
+: env+ ( cinfo -- ) env @ list-cons env ! ;
+: newest ( -- cinfo ) env @ hd dup inc ;
+: two-envs ( value -- )   \ u over imp := Prop, u2 over a second imp, which the file ends with
+  prop imports-one s" u" uses-imp newest kept !
+  imports-one s" u2" uses-imp kept @ env+  2 ends-with ;
+: equal-imports ( -- ) prop two-envs ;
+T{ ' equal-imports s" accepted: 2 declarations; refused: 0" says -> 0 true }T
+T{ ' equal-imports s" imported constants: 1 reached and checked in this run" says -> 0 true }T
+: other-imports ( -- ) prop prop all two-envs ;
+T{ ' other-imports s\" \nu2: not supported yet by LeanForth: it uses the imported 'imp': LeanForth has checked another constant of that name, of another environment" says
+   ' other-imports s" rejected" says -> 2 true 2 false }T
+T{ ' other-imports s\" \nu: not supported yet by LeanForth: it uses 'imp', which was another" says -> 2 true }T
+\ The one that the finished file has was never met itself: it is compared all the same.
+: only-second ( -- )
+  prop imports-one s" u" uses-imp newest  prop imports-one env+  1 ends-with ;
+T{ ' only-second s\" \nu: accepted; axioms: none; uses 1" says -> 0 true }T
+\ A name that the other environment imports and the file declares itself, in either order: the
+\ kernel's session has one of them, so nothing more is judged, and that is what is said.
+: clash-says ( xt c-addr u -- n flag flag )
+  2 pick -rot says rot s" rejected" says nip 0= ;
+: declared-after ( -- )
+  prop imports-one s" u" uses-imp  0 box env !  s" imp" type0 prop 1 def add 0 ends ;
+T{ ' declared-after s\" \nimp: not supported yet by LeanForth: LeanForth has checked the constant 'imp' of another environment that" clash-says
+   -> 2 true true }T
+: own-imp ( value -- ) 0 box env !  >r s" imp" type0 r> 1 def add ;
+: declared-before ( -- )
+  prop own-imp  env @ dup inc before !  prop imports-one s" u" uses-imp
+  before @ env !  truth add 0 ends ;
+T{ ' declared-before s\" \np: not supported yet by LeanForth: LeanForth has checked the constant 'imp' of" clash-says
+   -> 2 true true }T
+\ One declared in another environment and put in beside an import of its name, which stays
+\ what the environment has: it is listed, and the file has a report.
+: shadows ( -- )
+  prop prop all own-imp newest kept !  prop imports-one s" u" uses-imp
+  kept @ newest 0 box list-cons list-cons 0 ended ;
+T{ ' shadows s\" \nimp: not checked: Lean code put it into the environment without" says
+   ' shadows s\" \nu: accepted; axioms: none" says -> 2 true 2 true }T
+
 \ A theorem of that name that the finished file does hold is no example any more.
 : example-kept ( -- ) ['] example+ over-true  put-back  0 ends ;
 T{ ' example-kept s\" \nexample: not supported yet by LeanForth: it uses 'C', which is not in" says -> 2 true }T

@@ -228,15 +228,21 @@ that is reported, in files with and without a `module` header, before `elab` pri
 
 - a slot's own constant is the same when the final Environment has that very object, or an equal one (`compare.fs`'s
   `same?`: every field, binder names apart; the constants the two name are asked about by their own slots). An
-  import's is the same when it is an object the closure wrote and the session did not insert: the file can have a slot
-  of that name too. In pass 2 of a `module` file `recheck.fs` compared the imports that the file sees; one it does not
-  see is changed when the finished file gives its name to another constant (an equal theorem is the same);
+  import's is compared in the same way with the constant its library slot was made of (`ks-library-of`). In pass 2 of
+  a `module` file `recheck.fs` compared the imports that the file sees; one it does not see is changed when the
+  finished file gives its name to another constant (an equal theorem is the same);
 - a slot rests on what the slots it uses rest on; the members of a block or a mutual declaration count as one.
 
 One over a changed constant is refused, status 2, with that constant's name; so is one over a constant that the
 finished file does not have, but for an `example` that is not in the finished file, as none is: Lean adds helpers for
 it that it drops with it. A relaxed declaration and Lean's axiom for a refused one prove nothing and are not asked. In
 a run cut short there is no finished file to compare with.
+
+Lean code of a file can make a second Environment (`importModules`), whose ConstantInfos are other objects for the same
+imports. The session has one library slot a name. A constant met again under a checked name counts as that one when it is
+equal (`same?`); what it uses was met before it, so the two agree all the way down. A constant of that name that is not
+equal is refused as not supported, and so is every declaration beside a library slot of a name that the file declares
+itself (`ks-clash`): the kernel admits no set with both, so it has judged nothing and nothing is called rejected.
 
 ### A file with a module header
 

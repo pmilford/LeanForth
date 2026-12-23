@@ -118,8 +118,7 @@ begin-structure /el
   field: el-relaxed         \ unsafe and partial ones that passed Lean's relaxed check
   field: el-refused         \ declarations refused
   field: el-noted           \ wrong attempts Lean went on without
-  field: el-found           \ accepted and relaxed ones in the final environment
-  field: el-audited         \ and by that environment's own map
+  field: el-audited         \ the file's own constants that the final environment has
   field: el-unlisted        \ of one slot: its axioms outside the allowlist
   field: el-elaborating     \ true from Lean's front end to the report's first line
   field: el-begun           \ true once the report has begun
@@ -408,8 +407,7 @@ texts-end constant seed-files
   2dup claims? 0= if held-one exit then
   2dup unsettled ?dup if unsettled-one drop else held-one then ;
 : final-one ( d cinfo -- )
-  dup in-final? dup if 1 el el-found +! then
-  over info-name example? or if listed-one else 2drop then ;
+  dup in-final? over info-name example? or if listed-one else 2drop then ;
 \ A refusal's line names all that the declaration declares: none of it was taken.
 : refused-with ( refusal -- names ) refusal-names @ dup scalar? 0= if tl then ;
 : j-refusal ( reason-addr reason-u verdict-addr verdict-u name-addr name-u names -- )
@@ -470,9 +468,11 @@ texts-end constant seed-files
   1 el el-refused +! exit-undecided cli-code!
   >r s" Lean code put it into the environment without LeanForth's kernel" s" not checked"
   r> info-name shown .refused ;
+\ (One that the session inserted can stand beside an import of its name, which is then
+\ what the environment has: it was declared in another environment.)
+: finished? ( cinfo -- flag ) dup ks-inserted? if in-final? else drop false then ;
 : audited ( cinfo -- )
-  dup ks-inserted? if drop 1 el el-audited +! exit then
-  dup recheck-refused? if drop else unchecked-one then ;
+  dup finished? over recheck-refused? or if drop else unchecked-one then ;
 \ A node: an array of entries (tag 0), each a key and value (tag 0), a node (tag 1) or
 \ empty (a scalar), or the keys and the values of one hash (tag 1).
 defer node-each ( xt node -- xt )   \ xt ( cinfo -- )
@@ -488,10 +488,14 @@ is node-each
 : own-each ( xt -- ) constants 1 ctor-get node-each drop ;   \ the file's own constants
 : unreadable ( -- )
   s" the file's final environment is not one this command can check" exit-fault fail ;
-: audit-all ( -- )
+\ Before a line of the report is printed: each slot that the final environment has is one
+\ of the file's own constants there.
+: found+ ( n d cinfo -- n' ) nip in-final? if 1+ then ;
+: finished+ ( cinfo -- ) finished? if 1 el el-audited +! then ;
+: ?readable ( -- )
   constants 2 cells ctor-get-uint8 if unreadable then
-  ['] audited own-each
-  el el-audited @ el el-found @ <> if unreadable then ;
+  ['] finished+ own-each
+  0 ['] found+ ks-each el el-audited @ <> if unreadable then ;
 
 \ ---- --compare: how the file's constants compare with those of Lean's module file.
 texts-begin
@@ -598,7 +602,7 @@ texts-end constant cmp-texts
 \ (Without the view no slot can be read: axioms-each then throws, never says accepted.)
 : accepted-all ( -- )
   kss-open? if lf-env-view drop  el el-env @ el el-module @ 0= settle then
-  ['] final-one ks-each audit-all ?compared summary ;
+  ?readable  ['] final-one ks-each  ['] audited own-each  ?compared summary ;
 : report ( -- )
   .begin all-refused ?broken  el el-env @ if accepted-all else errors then ;
 

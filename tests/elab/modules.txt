@@ -124,7 +124,22 @@ elab "swap " "{" a:command* "}" "{" b:command* "}" "[" ns:ident* "]" : command =
   for n in ns do
     let some info := first.find? n.getId | throwError "no {n}"
     modifyEnv fun env => env.setCheckedSync (env.toKernelEnv.add info)
+/-- `d` goes through the kernel in an environment that imports module `m` alone; then it is put into the file's. -/
+def elsewhere (m : Name) (d : Declaration) (n : Name) : CommandElabM Unit := do
+  let saved ← getEnv
+  setEnv (← importModules #[{ module := m }] {})
+  liftCoreM <| addDecl d (forceExpose := true)
+  let some info := (← getEnv).toKernelEnv.find? n | throwError "no {n}"
+  setEnv saved
+  modifyEnv fun env => env.setCheckedSync (env.toKernelEnv.add info)
+elab "over " m:ident " theorem_ " n:ident " : " ty:ident : command =>
+  elsewhere m.getId (.thmDecl { name := n.getId, levelParams := [], type := mkConst ty.getId, value := mkConst ``True.intro }) n.getId
+elab "shadow " n:ident " by " v:ident : command =>
+  elsewhere `Init (.defnDecl { name := n.getId, levelParams := [], type := .sort .zero, value := mkConst v.getId, hints := .abbrev, safety := .safe }) n.getId
 end
+=== module HF
+module
+@[expose] public def X : Prop := False
 === module HX
 module
 @[expose] public def X : Prop := True
@@ -440,6 +455,47 @@ swap {
   @[expose] public def m : Nat := 5
   @[expose] public def same : Nat := 3
 } [c1 c2 c3 c4 c5 P Q P.z P.s Q.s P.rec Q.rec c6 c7 c8]
+=== case second-environment
+says first: accepted; axioms: none;
+says c: accepted; axioms: none;
+says accepted: 2 declarations; refused: 0
+import Swap
+import HX
+theorem first : X → X := id
+over HX theorem_ c : X
+=== case second-environment-in-module
+status 2
+says first: not supported yet by LeanForth: it uses 'X', which was not this file's import when it was elaborated
+never rejected
+module
+public meta import Swap
+public import HX
+public theorem first : X → X := id
+over HX theorem_ c : X
+=== case second-environment-other-import
+status 2
+never c: accepted
+never rejected
+import Swap
+import HF
+theorem first : X → False := id
+over HX theorem_ c : X
+=== case second-environment-own-name
+status 2
+never t: accepted
+never rejected
+import Swap
+def X : Prop := False
+over HX theorem_ t : X
+theorem u : X → X := id
+=== case import-shadowed
+status 2
+says c: accepted; axioms: none;
+says X: not checked: Lean code put it into the environment without LeanForth's kernel
+import Swap
+import HX
+theorem c : X := True.intro
+shadow X by False
 === case hidden-constant-replaced
 status 2
 says c: not supported yet by LeanForth: it uses 'X', which was another constant when it was

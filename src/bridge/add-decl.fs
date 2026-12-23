@@ -191,7 +191,18 @@ lf-bridge-private set-current
   dup cinfo-unsafe? mode 0<> and if drop const-name uses-unsafe quoting text-exc exit then
   cinfo-partial? mode 1 = and
   if const-name uses-partial quoting text-exc else drop 0 then ;
-: unknown-exc ( e -- exc ) const-name kenv+ swap counted kexc-unknown ;
+\ A constant can be missing because LeanForth gave no verdict on its declaration: then
+\ there is none on what uses it, and Lean's exception is told with that status and reason.
+: undecided-of? ( name k -- name flag )
+  refusal@ {: r :}
+  dup r refusal-names @ member?  r refusal-code @ exit-rejected <> and ;
+: missing-noted ( name -- )
+  dup refusals ['] undecided-of? find-index 0= if drop exit then
+  refusal@ refusal-code @ kd kd-code !
+  s" it uses '" msg-new swap msg-name+ s" ', which LeanForth has not checked" msg+
+  kd kd-detail ! ;
+: unknown-exc ( e -- exc )
+  const-name dup missing-noted kenv+ swap counted kexc-unknown ;
 : found-exc ( e cinfo -- exc | 0 )
   2dup params# counts? 0= if params# count-exc exit then
   over swap bar-exc ?dup if nip exit then given-exc ;
@@ -267,8 +278,10 @@ texts-end constant failures-how
   uses-import
   cl-reason ?dup if swap s" ': " msg+ swap string-text msg+ exit then
   cl-outcome failed-how msg+ ;
+\ (That another constant of the name was checked is a reason of its own.)
+: told? ( -- flag ) cl-reason 0<> cl-outcome outcome-unsupported = and ;
 : need ( -- s code )
-  exported-view @ if exported-text exit-undecided
+  exported-view @ told? 0= and if exported-text exit-undecided
   else need-text cl-outcome outcome>code then ;
 lf-bridge set-current
 : exported-view! ( flag -- ) exported-view ! ;
@@ -530,7 +543,13 @@ lf-diag-non-valid 1+ ' no-exc xt-table: named-rules
   outcome-full <> if 0 exit then
   ks-roomless ?dup if exit-limit unchecked-exc else kexc-memory then ;
 : limited ( outcome -- exc | 0 ) limit-exc dup if exit-limit kd kd-code ! then ;
+\ Two constants of one name in the session, a library slot's and the file's.
+: clash-exc ( name -- exc )
+  s" LeanForth has checked the constant '" msg-new swap msg-name+
+  s" ' of another environment that the file's code used, and the file has another" msg+
+  exit-undecided unchecked-exc ;
 : verdict-exc ( outcome -- exc )
+  ks-clash ?dup if nip clash-exc exit then
   ks-slot 0< if no-verdict exit then
   dup outcome-rejected = over outcome-invalid = or
   if drop refused-exc else undecided-exc then ;

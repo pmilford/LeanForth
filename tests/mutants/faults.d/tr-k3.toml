@@ -202,7 +202,7 @@ reason = "pass 2 checks over slots by the exported view's rule"
 [[fault]]
 id = "k3-exported-refusal-rejects"
 file = "src/bridge/add-decl.fs"
-old = '''  exported-view @ if exported-text exit-undecided'''
+old = '''  exported-view @ told? 0= and if exported-text exit-undecided'''
 new = '''  false if exported-text exit-undecided'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a refusal over the exported view blamed on the import"

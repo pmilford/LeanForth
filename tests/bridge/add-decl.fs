@@ -568,7 +568,7 @@ T{ ks-broken? env1 ref d-t add obj-tag -> false 1 }T
 \ none, is no verdict on the constant asked for.
 lf-bridge-private order+
 : one-of-two ( cinfo1 cinfo2 -- ) bx-cinfo bx-cinfo ;
-: step-of ( cinfo1..n n xt -- outcome ) env1 ks-enter drop library-step ks-leave ;
+: step-of ( cinfo1..n n xt -- outcome ) env1 ks-enter drop unit! new-unit ks-leave ;
 : new-axiom ( c-addr u -- cinfo ) prop 0 ax info-of ;
 T{ s" S1" new-axiom s" S2" new-axiom 2 ' one-of-two step-of -> outcome-invalid }T
 T{ s" S3" new-axiom 1 ' drop step-of -> outcome-invalid }T

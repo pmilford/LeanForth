@@ -33,7 +33,10 @@ Lean is 4.35.0; the lines are of `src/Lean/Environment.lean`.
 - **R5 The same constant in both passes.** The final environment must have, for each name a declaration uses, the very object that it had
   when the declaration was elaborated. Else the declaration is refused as not supported. This holds all the way down, for the constants
   that those rest on too, and in files without the header as well (`src/bridge/settled.fs`, 2026-12-22): until then a theorem put
-  back without the kernel beside another constant of the name it uses was reported as accepted. An `example` over a constant that
+  back without the kernel beside another constant of the name it uses was reported as accepted. In a file without the header an equal
+  constant (all but the names of binders) counts as the same one, since Lean code can load an import twice (`importModules`); in a
+  file with it the rule stays the very object. (That sentence is of 2026-12-22, after the owner's yes to this ADR: he confirms it
+  with the merge.) An `example` over a constant that
   the finished file lacks is checked over the constant it was elaborated with.
 - **R6 The parts must agree.** What the file saw of an import is the same object as in the private part, or a theorem or a hidden
   body shown as an axiom of equal type and universe parameters. Else the module's files are not of one build: refused as

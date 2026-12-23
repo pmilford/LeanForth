@@ -177,7 +177,7 @@ real-hidT as-hidT  by-hidA hidA with-other kept-of
 T{ s" it uses 'hidA', which was another constant when it was elaborated" other-meant?
    -> outcome-ok 2 true 0 }T
 \ The same of a name the file sees: another object of it, alone or beside the file's.
-: 'hidT'-other ( -- c-addr u ) s" it uses 'hidT', which was another constant when" ;
+: 'hidT'-other ( -- c-addr u ) s" it uses 'hidT', which was not this file's import when" ;
 real-hidT as-hidT  s" t" by-hidT seen-hidT with-other kept-of
 T{ 'hidT'-other other-meant? -> outcome-ok 2 true 0 }T
 real-hidT as-hidT  s" t" by-hidT adds

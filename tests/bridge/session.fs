@@ -37,6 +37,12 @@ T{ 0 ks-library? 6 ks-library? 0 ks-owner -> true true 0 }T
 \ slots that name no single ConstantInfo; the theorem after them.
 T{ full thm-unit added? lf-input-count -> true 11 }T
 T{ 7 ks-library? 9 ks-library? 7 ks-owner 10 ks-library? 10 ks-owner 0<> -> true true 0 false true }T
+\ The same block, quotient and Eq as objects of another environment: nothing is checked again.
+none quotient unit-block constant full2
+: needed ( kenv e -- outcome n )   \ and how many slots there are
+  swap ks-enter drop ks-need cl-outcome cl-again lf-input-count ks-leave ;
+T{ full2 unit needed  full2 s" Quot.mk" dotted none expr-mk-const needed  full2 thm-unit added?
+   -> outcome-ok 11 outcome-ok 11 true }T
 \ The base's constants are there for a declaration; a false theorem over the quotient is not
 \ one: Quot.mk's own name for a proposition.
 T{ full s" e" prop s" Eq" cst thm added? -> false }T
@@ -73,6 +79,15 @@ none quotient unit-ind with unit-mk with odd-unit-rec with constant odd-unit
 ks-close
 T{ odd-unit thm-unit added? odd-unit thm-unit added? cl-done lf-input-count
    -> false false 7 10 }T
+ks-close
+\ After the right block, one with that recursor is another: not supported, by that reason, also
+\ where the file sees its imports without their hidden parts.
+: another? ( -- flag )
+  need drop string-text s" 'U': LeanForth has checked another constant" search nip nip ;
+: odd-need ( -- outcome flag flag )
+  odd-unit ks-enter drop unit.mk none expr-mk-const ks-need cl-outcome another?
+  true exported-view! another? false exported-view!  cl-again ks-leave ;
+T{ full thm-unit added? odd-need -> true outcome-unsupported true true }T
 ks-close
 
 \ An import that needs more expressions than the session has numbers for says that, with

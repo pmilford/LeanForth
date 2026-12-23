@@ -254,8 +254,12 @@ lf-bridge-private set-current
 : smuggled ( name -- )
   s" it uses " about s" , which Lean code put into the environment without the kernel"
   msg+ outcome-unsupported cl-refuse ;
+\ (Of an import that the file sees, another object: it can be equal, of an environment
+\ that Lean code of the file made for itself.)
 : other-meant ( name -- )
-  changed-text outcome-unsupported cl-refuse ;
+  dup home 0< if changed-text else
+    s" it uses " about s" , which was not this file's import when it was elaborated" msg+
+  then outcome-unsupported cl-refuse ;
 \ (Every name asked for here was met in pass 1: one that was not is refused.)
 : as-met? ( name -- flag ) dup meant nmap@ if swap seen = else drop false then ;
 : mine? ( name -- flag )

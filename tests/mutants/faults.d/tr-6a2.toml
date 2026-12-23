@@ -22,10 +22,8 @@ reason = "a refused declaration does not change the status"
 [[fault]]
 id = "tr6a2-audit-skipped"
 file = "src/cli/elab.fs"
-old = '''  ['] audited own-each
-'''
-new = '''  el el-found @ el el-audited !
-'''
+old = '''  ['] audited own-each  ?compared'''
+new = '''  ?compared'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "the final environment's own map is not read"
 
@@ -65,8 +63,8 @@ reason = "a file that ends the process gives another status"
 [[fault]]
 id = "tr6a2-backtracked-reported"
 file = "src/cli/elab.fs"
-old = '''  over info-name example? or if listed-one'''
-new = '''  over info-name example? or drop true if listed-one'''
+old = '''  dup in-final? over info-name example? or if listed-one'''
+new = '''  true if listed-one'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a declaration Lean took back is reported as accepted"
 
@@ -89,7 +87,7 @@ reason = "a slot of another branch is visible"
 [[fault]]
 id = "tr6a2-quotient-in-a-session"
 file = "src/bridge/session.fs"
-old = '''  dup ['] bx-quot = if 2drop drop no-quot exit then'''
+old = '''  ks ks-xt @ ['] bx-quot = if no-quot exit then'''
 new = ''''''
 test = "$GFORTH tests/bridge/session.fs"
 reason = "a quotient constant met after the small base opened is written to the session"

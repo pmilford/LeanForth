@@ -19,6 +19,10 @@
 \     an inserted ConstantInfo is visible to a call on a Kernel.Environment kenv only when
 \     Lean's own map finds that very object in kenv under its name. So one Lean
 \     backtracked over, or one that a later declaration of the same name replaced, is not.
+\ An environment that Lean code makes for itself (importModules) has other objects for the
+\ constants imported before: one equal to the library slot's constant of its name (as
+\ settled.fs compares) counts as checked, once all that it uses does; another is not
+\ supported.
 \ Every set is one kss-set admitted (one slot a name; each slot's recorded lookups answer
 \ alike in the set): two branches of one Environment may define one name twice. The last
 \ admitted set of each kind is kept, so that the next asks only the slots added since.
@@ -58,6 +62,11 @@
 \   ks-inserted? ( cinfo -- flag )  the session inserted this very object
 \   ks-finds? ( kenv cinfo -- flag )  kenv finds that object under its name
 \   ks-broken? ( -- flag )  the session is open and takes no more (a check threw)
+\   ks-library-of ( name -- cinfo | 0 )  the constant of a name that has a library slot,
+\       the first object of it met (borrowed)
+\   ks-clash ( -- name | 0 )  after ks-run, before ks-leave: a name of a library slot that
+\       the declaration has too, or a user slot visible to it. The kernel then judged
+\       nothing: the file declares a name that another environment of its code imports
 \   ks-owner ( d -- cinfo | 0 )  a slot's ConstantInfo: 0 for a member of a block, a base
 \       slot or one neither accepted nor relaxed;
 \       ks-library? ( d -- flag ) a base or library slot
@@ -85,6 +94,7 @@ require ../lib/slab.fs
 require ../kernel/env-session.fs
 require ../kernel/check-declaration.fs
 require ./closure.fs
+require ./compare.fs
 require ./times.fs
 
 bridge-open
@@ -99,6 +109,7 @@ begin-structure /ks
   /memo +field ks-set       \ the ConstantInfos inserted, by address
   field: ks-held            \ the ConstantInfos known by address, a Lean Array: none is
                             \ freed, so that no address comes to mean another
+  /memo +field ks-known     \ the library slots' constants, by name
   /slab +field ks-owners    \ per session slot: its owner; bit 0 set for a library slot
   /slab +field ks-picked    \ the slots of the set being made
   field: ks-library-set     \ the last set of library slots alone, 0 before
@@ -174,6 +185,7 @@ lf-bridge-private set-current
 
 \ ---- A library step: a unit of the closure (closure.fs's emit hook).
 : args! ( i*x n -- ) dup ks ks-n ! 0 ?do ks ks-args i cells + ! loop ;
+: unit! ( i*x n xt -- ) ks ks-xt ! args! ;
 : unit-arg@ ( k -- x ) cells ks ks-args + @ ;
 : args@ ( -- i*x ) ks ks-n @ dup 0 ?do dup 1- i - unit-arg@ swap loop drop ;
 : unit-lines ( -- outcome ) step-start args@ ks ks-xt @ execute bx-end ;
@@ -189,9 +201,9 @@ lf-bridge-private set-current
 : unit-verdict ( first n -- outcome )
   2dup unwarned? 0= if 2drop outcome-rejected exit then unit-owner owned outcome-ok ;
 : with-reason ( outcome -- outcome ) ks-roomless ?dup if over cl-refuse then ;
-: library-step ( i*x n xt -- outcome )
-  dup ['] bx-quot = if 2drop drop no-quot exit then
-  ks ks-xt ! args! library-fuel lf-check-budget lf-diag-clear
+: new-unit ( -- outcome )
+  ks ks-xt @ ['] bx-quot = if no-quot exit then
+  library-fuel lf-check-budget lf-diag-clear
   ['] unit-lines ['] ks-library? ks ks-library-set stepped one-line
   dup ok? if drop unit-verdict else nip nip with-reason then ;
 
@@ -205,6 +217,36 @@ lf-bridge-private set-current
   over cinfo-shaped? if over swap named? dup 0= if nip then else 2drop false then ;
 : kenv-find ( name -- cinfo true | false )
   dup kenv-has if swap sound else drop false then ;
+
+\ ---- The library slots' constants by name, and a unit met again in another environment.
+lf-bridge set-current
+: ks-library-of ( name -- cinfo | 0 ) ks ks-known nmap@ 0= if 0 then ;
+lf-bridge-private set-current
+: known! ( cinfo -- ) dup counted swap info-name ks ks-known nmap! ;
+\ xt ( i*x val -- j*x ) on the Val of each constant of the unit.
+: unit-each ( i*x xt -- j*x ) {: xt :}
+  ks ks-xt @ ['] bx-cinfo = if 0 unit-arg@ cinfo-val xt execute exit then
+  ks ks-xt @ ['] bx-quot = if 0 unit-arg@ xt execute exit then
+  ks ks-n @ 0 ?do i unit-arg@ xt array-each loop ;
+: unit-known! ( -- ) [: ( val -- ) val-name kenv-find if known! then ;] unit-each ;
+: any-known? ( -- flag )
+  false [: ( flag val -- flag' ) val-name ks-library-of 0<> or ;] unit-each ;
+: known-same? ( val -- flag )
+  val-name dup ks-library-of dup 0= if nip exit then
+  swap kenv-find if one-constant? else drop false then ;
+: all-same? ( -- flag )
+  true [: ( flag val -- flag' ) known-same? and ;] unit-each ;
+: other-known ( -- outcome )
+  s" LeanForth has checked another constant of that name, of another environment that "
+  msg-new s" the file's code used" msg+ outcome-unsupported tuck cl-refuse ;
+\ (All that the unit uses was met before it, and is what the library slots have.)
+: library-step ( i*x n xt -- outcome )
+  unit!  any-known? if all-same? if outcome-ok else other-known then exit then
+  new-unit dup ok? if unit-known! then ;
+\ The base's constants, the first ones held.
+: base-known! ( -- )
+  ks ks-held @ [: ( cinfo -- ) dup cl-written? if known! else drop then ;] array-each ;
+
 \ The recursors of an inductive block (IndPredBelow.lean:227): T.rec for each of its
 \ types, First.rec_1 to rec_n for its n nested ones.
 : rec+ ( list name -- list' ) s" rec" name-dot swap list-cons ;
@@ -249,7 +291,7 @@ texts-end constant own-base
   if outcome-ok else outcome-rejected then ;
 : base-checked ( -- outcome )
   library-fuel 64 lf-check-input nip  dup ok? if drop base-accepted then
-  dup ok? if drop ['] lf-check-declaration kss-ready then ;
+  dup ok? if drop base-known! ['] lf-check-declaration kss-ready then ;
 : opened-once ( -- outcome )
   ['] kenv-find ['] block-recs ['] cl-at-once cl-start
   ks-over 2 cells + @ ?dup if cl-mine! then
@@ -258,13 +300,12 @@ texts-end constant own-base
 lf-bridge set-current
 : ks-close ( -- )
   kss-open? if lf-env-current if lf-env-free drop then then
-  kss-close ks ks-base stage-free cl-free
-  ks ks-held held-go ks ks-set memo-free ks ks-owners slab-free ks ks-picked slab-free
-  ks /ks erase ;
+  kss-close ks ks-base stage-free cl-free  ks ks-known nmap-free  ks ks-held held-go
+  ks ks-set memo-free  ks ks-owners slab-free  ks ks-picked slab-free  ks /ks erase ;
 ' ks-close context-teardown
 lf-bridge-private set-current
 : ks-made ( -- )
-  mk-empty-array ks ks-held !
+  mk-empty-array ks ks-held !  1 1 ks ks-known memo-init ?room
   1 cells dup slab-limit-max
   2dup ks ks-owners slab-init ?room ks ks-picked slab-init ?room ;
 lf-bridge set-current
@@ -338,6 +379,16 @@ lf-bridge set-current
 : ks-slot ( -- d ) ks ks-last @ ;
 : ks-large? ( -- flag ) lf-ind-state lf-ind-large @ 0<> ;
 : ks-warned? ( -- flag ) ks-slot cinfos# unwarned? 0= ;
+lf-bridge-private set-current
+: clash-of ( cinfo -- name | 0 ) info-name dup ks-library-of 0= if drop 0 then ;
+: slot-clash ( d -- name | 0 )
+  dup ks-library? if drop 0 exit then
+  dup visible? if ks-owner clash-of else drop 0 then ;
+lf-bridge set-current
+: ks-clash ( -- name | 0 )
+  ks ks-kenv @ 0= if 0 exit then
+  ks ks-cinfos @ ['] clash-of array-first ?dup if exit then
+  lf-input-count kss-base# ?do i slot-clash ?dup if unloop exit then loop 0 ;
 
 \ ---- The insert: Lean's own map holds the ConstantInfos checked.
 lf-bridge-private set-current

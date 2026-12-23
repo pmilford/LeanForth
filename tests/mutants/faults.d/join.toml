@@ -20,16 +20,16 @@ reason = "trust: only the changed constant itself is told, not what rests on it"
 [[fault]]
 id = "join-changed-same-name"
 file = "src/bridge/settled.fs"
-old = '''swap ks-owner swap own-same?'''
+old = '''swap ks-owner one-constant?'''
 new = '''2drop true'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "trust: any constant of the name counts as the same"
 
 [[fault]]
 id = "join-changed-equal-refused"
-file = "src/bridge/settled.fs"
-old = '''2dup = if 2drop true exit then ['] expr-eqv same?'''
-new = '''='''
+file = "src/bridge/compare.fs"
+old = '''2drop true exit then ['] expr-eqv same? ;'''
+new = '''2drop true exit then 2drop false ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a constant made again as it was is called another"
 
@@ -194,22 +194,6 @@ reason = "the last of several stays, not the first"
 
 # The review of the join (docs/development/forth-reviews/2026-12-22-join.md).
 [[fault]]
-id = "join-library-inserted"
-file = "src/bridge/settled.fs"
-old = '''dup cl-written? swap ks-inserted? 0= and'''
-new = '''cl-written?'''
-test = "$GFORTH tests/cli/elab.fs"
-reason = "trust (review B1): the file's own constant counts as the one put in without the kernel under its name"
-
-[[fault]]
-id = "join-library-only-met"
-file = "src/bridge/settled.fs"
-old = '''dup cl-written? swap ks-inserted?'''
-new = '''dup cl-known? swap ks-inserted?'''
-test = "$GFORTH tests/cli/elab.fs"
-reason = "trust: a constant the closure met and did not write counts as the slot's"
-
-[[fault]]
 id = "join-step-by-slot"
 file = "src/bridge/settled.fs"
 old = '''swap lf-env-first-of swap slab-at'''
@@ -320,3 +304,118 @@ old = '''while nip dup finished? if drop 0 exit then repeat'''
 new = '''while nip repeat'''
 test = "$GFORTH tests/rt/tasks.fs"
 reason = "review C1: a sync task that looks at a task woken after it follows it to a finished task, whose imp is 0"
+
+# An environment that the file's code makes for itself (second done check, points 1 and 2)
+
+[[fault]]
+id = "envs-library-any"
+file = "src/bridge/settled.fs"
+old = '''ks-library-of ?dup if one-constant? else drop false then'''
+new = '''ks-library-of ?dup if 2drop true else drop false then'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust: any constant of the name counts as the import that was checked"
+
+[[fault]]
+id = "envs-checked-again"
+file = "src/bridge/session.fs"
+old = '''any-known? if all-same?'''
+new = '''false if all-same?'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a constant met again in a second environment is given to the kernel again, which rejects the name"
+
+[[fault]]
+id = "envs-other-taken"
+file = "src/bridge/session.fs"
+old = '''any-known? if all-same? if'''
+new = '''any-known? if true if'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "another constant of a checked name counts as checked"
+
+[[fault]]
+id = "envs-block-in-part"
+file = "src/bridge/session.fs"
+old = '''known-same? and ;]'''
+new = '''known-same? or ;]'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "a block counts as checked when one of its members is the same"
+
+[[fault]]
+id = "envs-base-unknown"
+file = "src/bridge/session.fs"
+old = '''if drop base-known! [']'''
+new = '''if drop [']'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "the quotient of a second environment is refused though the base has it"
+
+[[fault]]
+id = "envs-clash-own"
+file = "src/bridge/session.fs"
+old = '''  ks ks-cinfos @ ['] clash-of array-first ?dup if exit then
+'''
+new = ''''''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a declaration of a name that a second environment imports is called rejected"
+
+[[fault]]
+id = "envs-clash-visible"
+file = "src/bridge/session.fs"
+old = '''dup visible? if ks-owner clash-of'''
+new = '''dup visible? if drop 0'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a declaration beside such a name is called malformed"
+
+[[fault]]
+id = "envs-reason-hidden"
+file = "src/bridge/add-decl.fs"
+old = '''exported-view @ told? 0= and if'''
+new = '''exported-view @ if'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "over the exported view another constant is called a hidden part"
+
+[[fault]]
+id = "report-before-audit"
+file = "src/cli/elab.fs"
+old = '''  ?readable  ['] final-one'''
+new = '''  ['] final-one ks-each ?readable  ['] final-one'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "declarations are called accepted before the final environment is found unreadable"
+
+[[fault]]
+id = "shadowing-unlisted"
+file = "src/cli/elab.fs"
+old = '''dup ks-inserted? if in-final? else drop false then'''
+new = '''ks-inserted?'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a constant beside an import of its name makes the whole report a fault"
+
+[[fault]]
+id = "missing-undecided-rejects"
+file = "src/bridge/add-decl.fs"
+old = '''  const-name dup missing-noted kenv+'''
+new = '''  const-name kenv+'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a declaration that uses one LeanForth does not support is called rejected"
+
+[[fault]]
+id = "missing-rejected-spared"
+file = "src/bridge/add-decl.fs"
+old = '''r refusal-code @ exit-rejected <> and'''
+new = '''drop true'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a declaration that uses a rejected one is given another reason than Lean's"
+
+[[fault]]
+id = "envs-module-reason"
+file = "src/bridge/recheck.fs"
+old = '''  dup home 0< if changed-text else'''
+new = '''  true if changed-text else'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "an equal constant of a second environment is called another constant"
+
+[[fault]]
+id = "rt-clock-backwards"
+file = "src/rt/io.fs"
+old = ''': io-mono-ms-now ( -- x ) now-ns 1000000 / cell-to-nat ;'''
+new = ''': io-mono-ms-now ( -- x ) now-ns negate 1 rshift 1000000 / cell-to-nat 2000 ms ;'''
+test = "$GFORTH tests/rt/io.fs"
+reason = "the millisecond clock runs backwards"

@@ -556,8 +556,8 @@ reason = "a step that fits the room exactly is refused"
 [[fault]]
 id = "session-room-stale-reason"
 file = "src/bridge/session.fs"
-old = '''  ks ks-xt ! args! library-fuel lf-check-budget lf-diag-clear'''
-new = '''  ks ks-xt ! args! library-fuel lf-check-budget'''
+old = '''  library-fuel lf-check-budget lf-diag-clear'''
+new = '''  library-fuel lf-check-budget'''
 test = "$GFORTH tests/bridge/session.fs"
 reason = "a unit refused for another cause is given the reason of an earlier refusal"
 

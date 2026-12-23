@@ -8,19 +8,18 @@
 \ under that name. On the trust boundary.
 \
 \ A slot's own constant is, in the final Environment, one of:
-\   - the same: the very object, or for one the session inserted an equal one (kind,
-\     parameters, type, value and flags; compare.fs's same?, but for the names of
-\     binders). The constants an equal one names are asked about by their own slots;
+\   - the same: the very object, or an equal one (kind, parameters, type, value and flags,
+\     but for the names of binders: compare.fs's one-constant?). The constants an equal
+\     one names are asked about by their own slots;
 \   - changed: another constant has the name;
 \   - dropped: nothing has it.
-\ An imported constant is the same only when the closure wrote that very object
-\ (cl-written?) and the session did not insert it: then it has a library slot, and the
-\ library set has one slot a name, so it is the slot's. (The session can have a slot of
-\ the file's too with that name, whose object is written as well.) In a file with a
-\ `module` header the imports' slots are the real constants behind what the file sees, and
-\ recheck.fs compared those that it sees: they count as the same. One that the file does
-\ not see is changed when the finished file gives its name to another constant (an equal
-\ theorem is the same, as in recheck.fs).
+\ An imported constant is compared alike with the one its library slot was made of
+\ (session.fs's ks-library-of): a name has one library slot, and the finished file can
+\ have another object of it, when Lean code of the file made an environment. In a file
+\ with a `module` header the imports' slots are the real constants behind what the file
+\ sees, and recheck.fs compared those that it sees: they count as the same. One that the
+\ file does not see is changed when the finished file gives its name to another constant
+\ (an equal theorem is the same, as in recheck.fs).
 \ A slot rests on a changed one when it or a slot it uses does; a block's members, and a
 \ mutual declaration's, count as one.
 \
@@ -71,11 +70,10 @@ lf-bridge-private set-current
 \ ---- One slot's constant.
 : in-final ( name -- cinfo | 0 )   \ name consumed
   st st-kenv @ counted swap environment-find option-held ;
-: own-same? ( cinfo final -- flag )
-  2dup = if 2drop true exit then ['] expr-eqv same? ;
-: library-same? ( final -- flag ) dup cl-written? swap ks-inserted? 0= and ;
+: library-same? ( final -- flag )
+  dup info-name ks-library-of ?dup if one-constant? else drop false then ;
 : same-in? ( d final -- flag )   \ d is a library's or has an owner (accepted-slot?)
-  over ks-library? if nip library-same? else swap ks-owner swap own-same? then ;
+  over ks-library? if nip library-same? else swap ks-owner one-constant? then ;
 \ The cell of slot d's step, and the slot found there; the first one found stays.
 : step-cell ( d slab -- a-addr ) swap lf-env-first-of swap slab-at ;
 : found-under ( d slab -- d2 | -1 ) step-cell @ 1- ;

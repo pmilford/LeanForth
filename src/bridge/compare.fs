@@ -118,6 +118,9 @@ create val-fields
 : same? ( c1 c2 xt -- flag )   \ expressions compared by xt
   cp cp-same !  2dup ['] cinfo-kind 2each <> if 2drop false exit then
   dup cinfo-kind >r ['] cinfo-val 2each r> vals-same? ;
+\ One constant, whether in one object or two (binder names apart).
+: one-constant? ( c1 c2 -- flag )
+  2dup = if 2drop true exit then ['] expr-eqv same? ;
 : other-proof? ( c1 c2 -- flag )   \ asked of two whose proofs differ
   ['] expr-equal cp cp-same !
   2dup same-theorem? if ['] cinfo-val 2each heads-same? else 2drop false then ;
