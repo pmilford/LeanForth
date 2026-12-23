@@ -138,10 +138,11 @@ end-structure
   dup 0= if drop true exit then  head[ swap record-start string-prefix? ;
 : writable? ( c-addr u -- flag )
   2dup file-status nip if 2drop true else results-like? then ;
+: ?replaceable ( c-addr u -- )
+  writable? 0= if s" --results: there is another file '" al al-results cannot-use then ;
 : ?results ( -- )
   al al-results 2@ dup 0= if 2drop exit then
-  2dup writable? 0= if
-    s" --results: there is another file '" al al-results cannot-use then
+  2dup ?replaceable
   w/o create-file if s" --results: cannot write '" al al-results cannot-use then
   al al-file ! ;
 
@@ -329,8 +330,14 @@ end-structure
   al al-copies copies-next dup copy-message 0= if
     copy-done s" the headers of the files could not be read" exit-fault fail then
   true regions-keep modules-kept  ['] built-kept al al-items slab-each  copy-done ;
+\ Every body of Lean's code compiled before the copies are made, which else compile what
+\ they run, each again. It takes 24 s and 1.7 GB once and saves a file 2.3 s (two files of
+\ Mathlib, 2026-12-22, gforth-fast), so a short list is quicker without it.
+12 constant bodies-pay-from
+: bodies-pay? ( files -- flag ) bodies-pay-from < 0= ;
+: ?bodies-made ( -- ) items# bodies-pay? if el el-loader @ elab-bodies-made then ;
 : in-this-run ( -- )
-  ['] seeds-loaded part-seeds during  search-path  texts-read
+  ['] seeds-loaded part-seeds during  ?bodies-made  search-path  texts-read
   limits al al-copies copies-limits!  ['] set-up al al-copies copies-setup!
   0 ['] planned copy-made planning-ended  all-copied ;
 

@@ -86,6 +86,7 @@ lf-il-private order+
 : elab-ready ( rn -- ) ready lean-code-seal ;
 : elab-files-again ( rn -- flag )   \ the seeds' files open with places of their own
   rn-ld @ ['] file-again swap load-files-again ok? ;
+: elab-bodies-made ( rn -- ) rn-ld @ load-all ;   \ compiled now, not when first run
 : elab-stop ( n -- ) stop ;
 : elab-code? ( code -- n true | code false )   \ a status that elab-stop threw
   run-throw-base over - dup 1 8 within if nip true else drop false then ;

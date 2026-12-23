@@ -52,6 +52,7 @@ T{ s\" \nleanforth-report 7 0\n{\"b\":2}\nleanforth-report 7 0 0 ok\n\nleanforth
 
 \ ---- A file whose process was lost: a record like any other, with the status and why.
 : record ( k -- c-addr u ) item it-record @ string-text ;
+T{ 11 bodies-pay? 12 bodies-pay? -> false true }T
 T{ s" A.lean" listed drop  s" it was \n lost" msg-new exit-limit 0 item lost
    0 item it-status @  0 item it-state @  cli-worst @ -> 3 it-done 0 }T
 T{ 0 record s\" ,\"file\":\"A.lean\",\"status\":3,\"wallMs\":" holds

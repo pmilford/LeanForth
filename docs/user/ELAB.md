@@ -273,6 +273,8 @@ The status is the most severe of the files'. Two ways of working, and the report
   modules are found also when nothing needs them;
 - of a run that stopped early, only `--separate` lists what was accepted until then.
 
+A run of 12 files or more first compiles all of Lean's code, once for all of them: about 25 s and 1.7 GB, and 2 s less for each file.
+
 Options: `--jobs N`, how many files at once (1 without it; each needs memory and a processor of its own). `--results F` writes each file's report into `F` as it is done, one JSON object a line, and says how far the run
 is; only an empty file or an earlier run's is written over. A file's code could write into `F` too, so the report at the end, which the first process prints from its
 own memory after the last file, is the one to believe. `--compare-all` compares each file with [Lean's module file](#the-same-constants-as-leans) where `--lean-path` has one, found by the file's path below the

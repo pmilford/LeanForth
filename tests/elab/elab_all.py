@@ -35,6 +35,8 @@ FILES = [
     ("M.lean", TEXT, 0),
     ("N.lean", TEXT, 7),
     ("Uses.lean", "import M\ntheorem uses : imp 1 2 = 3 := rfl\ntheorem same_ack : ack = ack := rfl\n", 0),
+    # The twelfth: from so many on all of Lean's code is compiled before the copies are made.
+    ("Twelfth.lean", "theorem twelfth (p q : Prop) (h : p ∧ q) : q ∧ p := by\n  exact ⟨h.2, h.1⟩\n", 0),
 ]
 SPINS = ("Spins.lean", "partial def spin (n : Nat) : IO Unit := spin (n + 1)\n#eval spin 0\n", 3)
 # Files whose code makes a module file and spoils one, then a file over each.

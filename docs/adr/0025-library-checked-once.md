@@ -245,6 +245,11 @@ In words: *a declaration is accepted when this kernel accepted it in this run ov
 Ended copies: an ended child counts against the process limit until it is collected. (Changed on building: the design had `trap '' CHLD` in the launcher, as Gforth has no `waitpid` without a C compiler. `src/lib/process.fs` makes the system's calls itself,
 `wait4` among them, and so also learns by what each copy ended, which `trap` would hide.) Each process has one thread, so `ulimit -u 1200` is no limit here.
 
+**Lean's code compiled before the copies** (added on building, 2026-12-22). A body of Lean's code is compiled when it is first called, so each copy would compile the same ones again. From 12 files on the library process
+compiles all of them once (`load-all`). M, `Mathlib/Order/MinMax.lean` and `Mathlib/Order/Nat.lean`, processor time, load 34 to 39: 24 s more in the library process (14.9 to 38.9), 2.9 and 1.7 s less in the elaborating copies
+(13.6 to 10.8, 6.5 to 4.8), nothing in the checking ones. So it pays from about 11 files, and saves E 5 h over Mathlib. It costs memory: the process had 3.3 GB in place of 1.6. **This is 1.7 GB more than the 1 GB counted above
+with the seeds**, so for the whole library E 22 GB in place of 20, still under the 28 GB limit named above; the copies share it.
+
 **A long run and a restart of the machine.** `--final` refuses `--resume`, so a restart loses the run. The way out needs no code: several final runs over separate parts of the list, each with its own complete report; the sum names the runs.
 
 ### What the review changed
