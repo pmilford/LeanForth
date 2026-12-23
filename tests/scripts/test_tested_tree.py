@@ -15,6 +15,7 @@ import json
 import os
 import pathlib
 import re
+import resource
 import shutil
 import subprocess
 import sys
@@ -44,6 +45,41 @@ class Base(unittest.TestCase):
     def assertRan(self, run, code=0):
         self.assertEqual(run.returncode, code, run.stdout + run.stderr)
         return run.stdout
+
+
+class NoCrashDumps(Base):
+    """What a run starts has a core limit of 1 byte (scripts/core_limit.py), whatever this test's own is."""
+    SHOW = "grep 'Max core file size' /proc/self/limits"
+    ONE = r"Max core file size +1 +1 "
+
+    def setUp(self):
+        super().setUp()
+        resource.setrlimit(resource.RLIMIT_CORE, (0, resource.getrlimit(resource.RLIMIT_CORE)[1]))
+
+    def test_a_recorded_run(self):
+        makefile = self.repo.path / "Makefile"
+        makefile.write_text(makefile.read_text() + f"limits:\n\t@{self.SHOW}\n.PHONY: limits\n")
+        self.repo.commit("limits")
+        self.assertRegex(self.assertRan(self.records_tool("record", "--", "make", "limits")), self.ONE)
+
+    def test_make_alone(self):
+        run = subprocess.run(["make", "-s", f"--eval=core-limit: ; @{self.SHOW}", "core-limit"], cwd=tier_fixture.ROOT,
+                             capture_output=True, text=True, timeout=60)
+        self.assertRegex(self.assertRan(run), self.ONE)
+
+    def test_pre_tier(self):
+        """Every check it starts, python3 and make being stubs that note their limit."""
+        stubs = self.repo.path / "stubs"
+        stubs.mkdir()
+        for name in ("python3", "make"):
+            (stubs / name).write_text(f"#!/bin/sh\n{self.SHOW} >> {stubs}/seen\n")
+            (stubs / name).chmod(0o755)
+        subprocess.run(["bash", str(tier_fixture.ROOT / "scripts/pre-tier.sh")], cwd=self.repo.path, timeout=60,
+                       capture_output=True, env={**os.environ, "PATH": f"{stubs}:{os.environ['PATH']}"})
+        seen = (stubs / "seen").read_text().splitlines()
+        self.assertGreater(len(seen), 20)
+        for line in seen:
+            self.assertRegex(line, self.ONE)
 
 
 class Records(Base):
@@ -630,7 +666,7 @@ class Push(Base):
         subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(self.remote)], check=True,
                        capture_output=True)
         for name in ("push.sh", "tested-tree.py", "test-tier.py", "changed-tests.py", "test-classes.py",
-                     "check-tactic-plugins.py"):
+                     "check-tactic-plugins.py", "core_limit.py"):
             shutil.copy(ROOT / "scripts" / name, self.repo.path / "scripts" / name)
         self.repo.stub("scripts/check-progress.py", "import os, sys\nprint('progress stub')\n"
                        "sys.exit(int(os.environ.get('STUB_PROGRESS', '0')))\n")

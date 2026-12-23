@@ -160,3 +160,45 @@ old = ''': lf-form? ( form -- flag ) lf-form-let lf-form-proj between? ;'''
 new = ''': lf-form? ( form -- flag ) drop true ;'''
 test = "$GFORTH tests/core/check-declaration.fs"
 reason = "a number that names no form makes a leaf"
+
+[[fault]]
+id = "core-limit-zero"
+file = "scripts/core_limit.py"
+old = '''resource.setrlimit(resource.RLIMIT_CORE, (1, 1))'''
+new = '''resource.setrlimit(resource.RLIMIT_CORE, (0, 0))'''
+test = "python3 tests/mutants/test_mutants.py RunnerTest.test_no_crash_dump"
+reason = "a limit of 0 does not stop a dump where core_pattern is a pipe: 7 GB on the owner's disk for each crash"
+
+[[fault]]
+id = "core-limit-not-for-faults"
+file = "scripts/mutants.py"
+old = '''    no_core_dumps()   # a planted fault may crash the engine it runs on
+'''
+new = ''''''
+test = "python3 tests/mutants/test_mutants.py RunnerTest.test_no_crash_dump"
+reason = "a planted fault that crashes the engine leaves a dump"
+
+[[fault]]
+id = "core-limit-not-in-make"
+file = "Makefile"
+old = '''NO_CORE_DUMPS := $(shell prlimit --core=1:1 --pid $$PPID 2>/dev/null)'''
+new = '''NO_CORE_DUMPS :='''
+test = "python3 tests/scripts/test_tested_tree.py NoCrashDumps"
+reason = "a crash under a plain make leaves a dump"
+
+[[fault]]
+id = "core-limit-not-in-pre-tier"
+file = "scripts/pre-tier.sh"
+old = '''prlimit --core=1:1 --pid $$ 2>/dev/null'''
+new = '''true'''
+test = "python3 tests/scripts/test_tested_tree.py NoCrashDumps"
+reason = "a crash in a check pre-tier.sh starts itself leaves a dump"
+
+[[fault]]
+id = "core-limit-not-in-records"
+file = "scripts/tested-tree.py"
+old = '''    no_core_dumps()
+'''
+new = ''''''
+test = "python3 tests/scripts/test_tested_tree.py NoCrashDumps"
+reason = "a crash in a recorded run leaves a dump"

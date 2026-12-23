@@ -112,7 +112,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tests" / "support"))
+sys.path.insert(0, str(ROOT / "scripts"))
 import parallel_runs  # noqa: E402  (run_all: side-by-side runs, results in order; job_count)
+from core_limit import no_core_dumps  # noqa: E402
 DEFAULT_LIST = "tests/mutants/faults.toml"
 FAULTS_DIR = "faults.d"   # beside the list: each *.toml in it is part of the list
 REQUIRED = ("id", "file", "old", "new", "test", "reason")
@@ -718,6 +720,7 @@ def main(argv=None):
     parser.add_argument("--timeout", type=float, default=120.0)
     parser.add_argument("--tmpdir", default=None)
     args = parser.parse_args(argv)
+    no_core_dumps()   # a planted fault may crash the engine it runs on
     root = Path(args.root).resolve()
     list_path = Path(args.list) if args.list else root / DEFAULT_LIST
     try:

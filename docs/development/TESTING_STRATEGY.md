@@ -76,6 +76,11 @@ compiler and runtime correctness.
   strict wrapper. `tests/scripts/test_start_limit.py` (in
   `make test-harness`) runs `bin/leanforth` on a wrapper whose own limit
   is 1 (`ulimit -u 1` in that process only).
+- **No crash dumps** (2026-12-22). On WSL a crash of Lean or Gforth left its memory, up to 7 GB, on the
+  Windows disk. `make`, `scripts/pre-tier.sh`, `scripts/tested-tree.py`, `scripts/mutants.py` and
+  `scripts/mathlib-survey.py` set a core limit of 1 byte for all they start (`scripts/core_limit.py`; 0
+  does not stop a dump that goes to a program). For a test started by hand: `prlimit --core=1:1 COMMAND`;
+  for a dump that you want: `ulimit -c unlimited` and the program itself, without these runners.
 - **Gforth exit status.** Gforth 1.0 exits 0 after an uncaught error when
   its error report itself fails: with `BASE` 0 the report divides by `BASE`
   and ends in "Division by zero" (Gforth 0.7.3 exits 1). A test that

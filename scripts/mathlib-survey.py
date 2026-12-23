@@ -73,6 +73,7 @@ import threading
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tests/support"))
 sys.path.insert(0, str(ROOT / "scripts"))
+from core_limit import no_core_dumps  # noqa: E402
 import bounded_run  # noqa: E402  (bounded: the limits and the measuring; STOP, interrupted)
 import lean_pin  # noqa: E402  (pinned_lean: never an elan proxy)
 import parallel_runs  # noqa: E402  (run_all, patient_run)
@@ -1091,6 +1092,7 @@ def arguments(argv):
 
 def main(argv=None):
     args = arguments(argv)
+    no_core_dumps()
     if not (args.mathlib / "Mathlib").is_dir():
         print(f"mathlib-survey: no Mathlib folder in {args.mathlib}", file=sys.stderr)
         return 3
