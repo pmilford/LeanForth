@@ -1,9 +1,12 @@
 \ Every entry of the runtime's inline table (src/rt/words.fs) against its reference
-\ definition: the inline form compiled into a word and the reference run on the same random
+\ definition: the inline form compiled into a word and the reference run on the same
 \ arguments, 64 trials an entry, with the same results. Arguments by the entry's name: random
-\ cells for the fixed widths, Bool, Float and boxing; Nats or Ints (scalars and mpz objects)
-\ for Nat's words and the conversions from them; fresh objects for the counts and fields,
-\ checked by hand below. An entry no rule covers fails the run.
+\ cells, one in four an edge value, for the fixed widths, Bool, Float and boxing; Nats or Ints
+\ (scalars at the edges and mpz objects) for Nat's words and the conversions from them; one
+\ object for the words that read a header or a shape; fresh objects for the others, checked by
+\ hand below. An entry no rule covers fails the run. Then what makes a body safe to compile
+\ in place: the refusal of each word that would act on the word around it, and that on Gforth
+\ 1.0 COMPILE, itself compiles the body.
 include ../support/tester.fs
 require ../../src/load/rt.fs
 lf-rt order+ lf-rt-private order+
@@ -12,12 +15,18 @@ wordlist dup order+ set-current   \ this test's names before the runtime's priva
 variable trial-seed  88172645463325252 trial-seed !
 : trial-rnd ( -- u )
   trial-seed @ dup 13 lshift xor dup 7 rshift xor dup 17 lshift xor dup trial-seed ! ;
+\ The edges of the widths and of the scalars, and random cells.
+create edges 0 , 1 , 2 , -1 , -2 , 63 , 64 , 127 , 128 , 255 , 256 , 32767 , 32768 , 65535 ,
+  65536 , max-small , max-small 1+ , int-bias 1- , int-bias , int-bias 2* 1- , int-bias 2* ,
+here edges - 1 cells / constant #edges
+: trial-cell ( -- u )
+  trial-rnd dup 3 and if exit then 2 rshift 0 #edges um/mod drop cells edges + @ ;
 \ Nats and Ints, scalars and mpz objects, counted up for every use (some words consume).
-create nats 0 box , 7 box , max-small box , s" 18446744073709551616" cstr-to-nat ,
+create nats 0 box , 7 box , max-small box , 1 box , max-small 1- box , s" 18446744073709551616" cstr-to-nat ,
   s" 1267650600228229401496703205376" cstr-to-nat ,
 create ints 0 box , -5 cell-to-int , int-bias negate cell-to-int , s" -18446744073709551617" cstr-to-int ,
   s" 99999999999999999999" cstr-to-int ,
-: pick-of ( table -- x ) trial-rnd 0 5 um/mod drop cells + @ dup inc dup inc ;
+: pick-of ( table n -- x ) trial-rnd 0 rot um/mod drop cells + @ dup inc dup inc ;
 
 \ ---- The rules: an argument maker and a comparison of results, by the entry's name.
 : name-is? ( entry addr u -- flag ) rot macro-name compare 0= ;
@@ -25,28 +34,53 @@ create ints 0 box , -5 cell-to-int , int-bias negate cell-to-int , s" -184467440
 : ends? ( entry addr u -- flag ) rot macro-name dup 3 pick - 0 max /string compare 0= ;
 \ The entries checked by hand below: they take objects.
 texts-begin
-texts+ inc dec inc-n is-exclusive is-shared ctor-get ctor-set ptr-tag ptr-other rc@ obj-tag
-texts+ ctor-num-objs ctor-get-uint8 ctor-set-uint8 ctor-get-uint64 ctor-set-uint64
-texts+ array-size array-get-size array-get-core array-uget array-fget sarray-size
-texts+ byte-array-uget closure-get closure-set closure-fun@
+texts+ ctor-get ctor-set ctor-put ctor-get-uint8 ctor-set-uint8 ctor-get-uint64
+texts+ ctor-set-uint64 array-get-core array-uget array-fget byte-array-uget closure-get
+texts+ closure-set closure-put class-alloc link!
 texts-end constant by-hand-names
-: object-entry? ( entry -- flag ) ['] name-is? by-hand-names texts-find 0<> ;
+\ The entries that read one object, by the kind they read.
+texts-begin
+texts+ is-exclusive is-shared ptr-tag ptr-other rc@ obj-tag ctor-num-objs ctor-obj-cptr
+texts+ ctor-fields link@
+texts-end constant ctor-reads
+texts-begin
+texts+ closure-arity closure-num-fixed closure-arg-cptr closure-fun@ closure-missing
+texts-end constant closure-reads
+texts-begin texts+ array-size array-get-size array-cptr
+texts-end constant array-reads
+texts-begin texts+ sarray-size sarray-cptr string-cptr
+texts-end constant sarray-reads
+\ The entries that only compute with cells, besides the fixed widths and Float.
+texts-begin texts+ box unbox scalar? both-small? unbox2 page-of size-offset size-class
+texts-end constant cell-names
+: listed? ( entry table -- flag ) ['] name-is? swap texts-find 0<> ;
+: object-entry? ( entry -- flag ) by-hand-names listed? ;
 : cell-entry? ( entry -- flag )
   dup s" uint" starts? over s" int8" starts? or over s" int16" starts? or
   over s" int32" starts? or over s" int64" starts? or over s" usize" starts? or
   over s" isize" starts? or over s" bool-to-" starts? or over s" float" starts? or
-  over s" box" name-is? or over s" unbox" name-is? or swap s" scalar?" name-is? or ;
+  swap cell-names listed? or ;
+\ One object of each kind, made once: the reads change none.
+0 value a-ctor  0 value a-closure  0 value an-array  0 value an-sarray
+: ctor-maker ( -- o ) a-ctor ;   : closure-maker ( -- o ) a-closure ;
+: array-maker ( -- o ) an-array ;   : sarray-maker ( -- o ) an-sarray ;
+: object-rule ( entry -- entry maker | entry 0 )
+  dup ctor-reads listed? if ['] ctor-maker exit then
+  dup closure-reads listed? if ['] closure-maker exit then
+  dup array-reads listed? if ['] array-maker exit then
+  dup sarray-reads listed? if ['] sarray-maker exit then 0 ;
 \ The argument maker xt ( -- x ) and the equality xt ( x y -- flag ) of an entry, or 0 0.
-: nat-maker ( -- x ) nats pick-of ;
-: int-maker ( -- x ) ints pick-of ;
+: nat-maker ( -- x ) nats 7 pick-of ;
+: int-maker ( -- x ) ints 5 pick-of ;
 : rule ( entry -- maker equal | 0 0 )
+  object-rule ?dup if nip ['] = exit then
   dup s" -of-int" ends? if drop ['] int-maker ['] = exit then
   dup s" -of-nat" ends? over s" -of-nat-mk" ends? or if drop ['] nat-maker ['] = exit then
-  dup s" -to-nat" ends? if drop ['] trial-rnd ['] nat-eq exit then
-  dup s" -to-int" ends? if drop ['] trial-rnd ['] int-eq exit then
+  dup s" -to-nat" ends? if drop ['] trial-cell ['] nat-eq exit then
+  dup s" -to-int" ends? if drop ['] trial-cell ['] int-eq exit then
   dup s" nat-add" name-is? over s" nat-sub" name-is? or if drop ['] nat-maker ['] nat-eq exit then
   dup s" nat-" starts? if drop ['] nat-maker ['] = exit then
-  cell-entry? if ['] trial-rnd ['] = else 0 0 then ;
+  cell-entry? if ['] trial-cell ['] = else 0 0 then ;
 
 \ ---- The two forms of an entry: the reference from lf-rt, the inline form compiled.
 create text 160 chars allot
@@ -54,7 +88,8 @@ create text 160 chars allot
 : inline-xt ( entry -- xt )
   >r 0 s" :noname " text+ r> macro-name text+ s"  ;" text+ text swap
   lf-rt-inline order+ evaluate order- ;
-: reference-xt ( entry -- xt ) macro-name lf-rt search-wordlist 0= abort" no reference" ;
+: reference-xt ( entry -- xt ) macro-name 2dup lf-rt search-wordlist if nip nip exit then
+  lf-rt-private search-wordlist 0= abort" no reference" ;
 
 \ ---- One trial: the same arguments to both forms, the results compared one by one.
 create args 8 cells allot   create res1 8 cells allot   create res2 8 cells allot
@@ -76,38 +111,32 @@ variable maker   variable equal   variable ins   variable outs   variable bad
 : obj-same? ( o1 o2 -- flag ) 2dup rc@ swap rc@ = >r 2dup 0 ctor-get swap 0 ctor-get = >r
   1 ctor-get swap 1 ctor-get = r> and r> and ;
 : by-hand ( -- flag )
-  obj obj 2dup inc [ lf-rt-inline order+ ] inc [ order- ] obj-same?
-  obj obj 2dup dec [ lf-rt-inline order+ ] dec [ order- ] obj-same? and
-  obj obj 2dup 3 inc-n 3 [ lf-rt-inline order+ ] inc-n [ order- ] obj-same? and
-  obj dup is-exclusive swap [ lf-rt-inline order+ ] is-exclusive [ order- ] = and
-  obj dup is-shared swap [ lf-rt-inline order+ ] is-shared [ order- ] = and
-  obj dup 1 ctor-get swap 1 [ lf-rt-inline order+ ] ctor-get [ order- ] = and
+  obj dup 1 ctor-get swap 1 [ lf-rt-inline order+ ] ctor-get [ order- ] =
   obj obj 2dup 0 9 box ctor-set 0 9 box [ lf-rt-inline order+ ] ctor-set [ order- ] obj-same?
-  and ;
-: by-hand-reads ( -- flag )
-  obj dup ptr-tag swap [ lf-rt-inline order+ ] ptr-tag [ order- ] =
-  obj dup ptr-other swap [ lf-rt-inline order+ ] ptr-other [ order- ] = and
-  obj dup rc@ swap [ lf-rt-inline order+ ] rc@ [ order- ] = and
-  obj dup obj-tag swap [ lf-rt-inline order+ ] obj-tag [ order- ] = and
-  obj dup ctor-num-objs swap [ lf-rt-inline order+ ] ctor-num-objs [ order- ] = and ;
+  and obj obj 2dup 8 box swap 1 ctor-put 8 box swap 1
+  [ lf-rt-inline order+ ] ctor-put [ order- ] obj-same? and ;
+\ A slot of a class, two at once: both of its page; a worklist link that keeps the tag.
+: by-hand-memory ( -- flag )
+  24 size-class dup class-alloc swap [ lf-rt-inline order+ ] class-alloc [ order- ]
+  2dup <> >r page-of @ swap page-of @ over = swap 24 = and r> and
+  obj obj {: a b :} b a link! b b [ lf-rt-inline order+ ] link! [ order- ] 
+  a link@ b = b link@ b = and a ptr-tag b ptr-tag = and and ;
 
 : arr ( -- a ) mk-empty-array obj array-push 5 box array-push ;
 : bytes2 ( -- b ) 0 box mk-empty-byte-array 7 byte-array-push 9 byte-array-push ;
 : clo ( -- c ) ['] dup 3 2 alloc-closure dup 0 obj closure-set dup 1 4 box closure-set ;
 : scal ( -- o ) 0 0 16 alloc-ctor dup 0 200 ctor-set-uint8 dup 8 -7 ctor-set-uint64 ;
 : by-hand-arrays ( -- flag )
-  arr dup array-size swap [ lf-rt-inline order+ ] array-size [ order- ] =
-  arr dup array-get-size swap [ lf-rt-inline order+ ] array-get-size [ order- ] = and
-  arr dup 1 array-get-core swap 1 [ lf-rt-inline order+ ] array-get-core [ order- ] = and
+  arr dup 1 array-get-core swap 1 [ lf-rt-inline order+ ] array-get-core [ order- ] =
   arr dup 0 array-uget rc@ swap drop arr 0 [ lf-rt-inline order+ ] array-uget [ order- ] rc@
   = and arr 0 box array-fget rc@ arr 0 box [ lf-rt-inline order+ ] array-fget [ order- ] rc@
-  = and bytes2 dup sarray-size swap [ lf-rt-inline order+ ] sarray-size [ order- ] = and
-  bytes2 dup 1 byte-array-uget swap 1 [ lf-rt-inline order+ ] byte-array-uget [ order- ] = and ;
+  = and bytes2 dup 1 byte-array-uget swap 1 [ lf-rt-inline order+ ] byte-array-uget [ order- ] = and ;
 : by-hand-fields ( -- flag )
   clo dup 1 closure-get swap 1 [ lf-rt-inline order+ ] closure-get [ order- ] =
-  clo dup closure-fun@ swap [ lf-rt-inline order+ ] closure-fun@ [ order- ] = and
   clo dup 1 6 box closure-set 1 closure-get clo dup 1 6 box
   [ lf-rt-inline order+ ] closure-set [ order- ] 1 closure-get = and
+  5 box clo dup >r 1 closure-put r> 1 closure-get 5 box clo dup >r 1
+  [ lf-rt-inline order+ ] closure-put [ order- ] r> 1 closure-get = and
   scal dup 0 ctor-get-uint8 swap 0 [ lf-rt-inline order+ ] ctor-get-uint8 [ order- ] = and
   scal dup 8 ctor-get-uint64 swap 8 [ lf-rt-inline order+ ] ctor-get-uint64 [ order- ] = and ;
 : by-hand-sets ( -- flag )
@@ -119,8 +148,10 @@ variable maker   variable equal   variable ins   variable outs   variable bad
 : all-entries ( -- n )
   0 rt-macros begin ?dup while dup object-entry? 0= if dup entry-check then swap 1+ swap
   macro-next repeat ;
+1 2 0 alloc-ctor to a-ctor  a-ctor 0 5 box ctor-set  a-ctor 1 6 box ctor-set
+clo to a-closure  arr to an-array  bytes2 to an-sarray
 T{ all-entries 0> bad @ -> true 0 }T
-T{ by-hand by-hand-reads -> true true }T
+T{ by-hand by-hand-memory -> true true }T
 T{ by-hand-arrays by-hand-fields by-hand-sets -> true true true }T
 \ An inline use compiles the code macro: resolved, whatever the search order where it is
 \ used (review M2): a word list of other and, +, rshift, unbox and both-small? first.
@@ -133,5 +164,22 @@ set-current
   [ hostile >order lf-rt-inline order+ ] 200 100 uint8-add 7 box 8 box nat-add
   5 box unbox 3 box 4 box nat-dec-lt [ order- previous ] ;
 T{ hostile-uses -> 44 15 box 5 1 }T
+\ A body that would act on the word it is compiled into is refused, each way it could.
+: refused ( i*x xt -- code ) catch >r depth 0 ?do drop loop r> ;
+T{ s" macro: zz-1 ( x -- x ) dup if exit then ;macro" ' evaluate refused -> rt-macro-unsafe }T
+T{ s" macro: zz-2 ( x y -- y x ) >r ;macro" ' evaluate refused -> rt-macro-unsafe }T
+T{ s" macro: zz-3 ( -- x ) r@ ;macro" ' evaluate refused -> rt-macro-unsafe }T
+T{ s" macro: zz-4 ( -- n ) i ;macro" ' evaluate refused -> rt-macro-unsafe }T
+T{ s" macro: zz-5 ( x -- x ) {: x :} x ;macro" ' evaluate refused -> rt-macro-unsafe }T
+T{ s" macro: zz-6 ( -- ) recurse ;macro" ' evaluate refused -> rt-macro-unsafe }T
+T{ s" macro: zz-7 ( x -- ) ; ;macro" ' evaluate refused -> rt-macro-unsafe }T
+\ COMPILE, compiles a body in place on Gforth 1.0 (one cell more than an empty word, and no
+\ call: the word it meets is not entered), and its xt still runs it.
+T{ 7 ' box execute 7 :noname box ; execute -> 15 15 }T
+[defined] opt: [if]
+macro: zz-depth ( -- n ) rp@ ;macro
+: zz-around ( -- n n ) rp@ zz-depth ;
+T{ zz-around = -> true }T
+[then]
 cr .( src/rt: every inline form agrees with its reference) cr
 bye

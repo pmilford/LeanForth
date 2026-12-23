@@ -213,12 +213,47 @@ s" F Unit.sharedConst u8 0" l+  s" V 1 obj fap Unit.pobj 0" l+  s" V 2 u8 isShar
 s" F Unit.bad obj 1 1 1 obj" l+  s" V 2 obj ctor EStateM.Result.error 1 1 0 0 1 1" l+
   s" R 2" l+
 s" F Unit.afterBad tobj 0" l+  s" V 1 tobj num 5" l+  s" R 1" l+
+\ The forms that save a slot, a call or a jump: an object with a constructor without fields
+\ first, last or before a default compared with its box; three alternatives on a scalar and
+\ on an object; one alternative, which looks at nothing; a constructor without fields as a
+\ value, a field and a jump's argument.
+s" F Unit.enumFirst tobj 1 1 1 tobj" l+  s" C Unit.E 1 tobj 2" l+  s" A Unit.no 0 0 0 0" l+
+  s" V 2 tobj num 10" l+  s" R 2" l+  s" A Unit.yes 1 1 0 0" l+  s" V 3 tobj proj 0 1" l+
+  s" R 3" l+
+s" F Unit.enumLast tobj 1 1 1 tobj" l+  s" C Unit.L 1 tobj 2" l+  s" A Unit.node 0 1 0 0" l+
+  s" V 2 tobj proj 0 1" l+  s" R 2" l+  s" A Unit.leaf 1 0 0 0" l+  s" V 3 tobj num 20" l+
+  s" R 3" l+
+s" F Unit.enumElse tobj 1 1 1 tobj" l+  s" C Unit.L 1 tobj 2" l+  s" A Unit.leaf 1 0 0 0" l+
+  s" V 2 tobj num 30" l+  s" R 2" l+  s" O" l+  s" V 3 tobj num 40" l+  s" R 3" l+
+s" F Unit.three tobj 1 1 1 u8" l+  s" C Unit.T 1 u8 3" l+  s" A Unit.a 0 0 0 0" l+
+  s" V 2 tobj num 100" l+  s" R 2" l+  s" A Unit.b 1 0 0 0" l+  s" V 3 tobj num 101" l+
+  s" R 3" l+  s" A Unit.c 2 0 0 0" l+  s" V 4 tobj num 102" l+  s" R 4" l+
+s" F Unit.threeObj tobj 1 1 1 tobj" l+  s" C Unit.T 1 tobj 3" l+  s" A Unit.a 0 0 0 0" l+
+  s" V 2 tobj num 100" l+  s" R 2" l+  s" A Unit.b 1 1 0 0" l+  s" V 3 tobj proj 0 1" l+
+  s" R 3" l+  s" O" l+  s" V 4 tobj num 102" l+  s" R 4" l+
+s" F Unit.lone tobj 1 1 1 tobj" l+  s" C Unit.P 1 obj 1" l+  s" A Unit.P 0 1 0 0" l+
+  s" V 2 tobj num 50" l+  s" R 2" l+
+s" F Unit.enumValue tobj 0" l+  s" V 1 tobj ctor Unit.E 4 0 0 0 0" l+  s" R 1" l+
+s" F Unit.enumField tobj 1 1 1 tobj" l+  s" V 2 tobj ctor Unit.E 4 0 0 0 0" l+
+  s" V 3 obj ctor Unit.P 0 2 0 0 2 1 2" l+  s" V 4 tobj proj 1 3" l+  s" R 4" l+
+\ Slots: the variables of the join point's body, of what comes before it and of each
+\ alternative share theirs, the parameters keep their own; a value passed on by a jump.
+s" F Unit.slots tobj 2 1 1 tobj 2 1 tobj" l+  s" J 1 1 3 0 tobj" l+
+  s" V 4 tobj fap Unit.natAdd 2 3 3" l+  s" V 5 tobj fap Unit.natAdd 2 4 1" l+  s" R 5" l+
+  s" V 6 tobj fap Unit.natAdd 2 1 2" l+  s" V 7 tobj fap Unit.natAdd 2 6 1" l+
+  s" V 8 u8 fap Unit.natDecEq 2 7 2" l+  s" C Bool 8 u8 2" l+  s" A Bool.false 0 0 0 0" l+
+  s" V 9 tobj fap Unit.natAdd 2 7 6" l+  s" G 1 1 9" l+  s" A Bool.true 1 0 0 0" l+
+  s" V 11 tobj fap Unit.natAdd 2 6 7" l+  s" V 12 tobj fap Unit.natAdd 2 11 6" l+
+  s" G 1 1 12" l+
+s" F Unit.jump2 tobj 2 1 1 tobj 2 1 tobj" l+  s" J 1 2 3 0 tobj 4 0 tobj" l+
+  s" V 5 tobj fap Unit.natSub 2 3 4" l+  s" R 5" l+
+  s" V 6 tobj fap Unit.natAdd 2 1 1" l+  s" G 1 2 6 2" l+
 s" Y Unit.add3 1 Nat Nat" l+
 s" X Unit.add3 Unit.add3" l+
 s" B Unit.add3 Unit.add3" l+
 s" N init Unit.ten Unit.mkTen" l+
 s" N init Unit.bad %" l+
-s" end 1 40 7" l+
+s" end 1 50 7" l+
 }seed 2constant forms-seed
 \ Runtime words shadowed for these tests (the later definition in lf-rt is
 \ found): is-shared is lean_is_shared by the naming rule, which isShared
@@ -258,6 +293,23 @@ T{ 4 box lean' Unit.keepOld execute lean' Unit.sharedConst execute @ -> 4 box 1 
 T{ lean' Unit.callImm execute @ lean' Unit.maxU64 execute @ -> 43 -1 }T
 T{ 5 box lean' Unit.unboxU8 execute 1 box lean' Unit.inc2 execute 0<> -> 5 true }T
 T{ 77 box lean' Unit.reuse2 execute 1 box lean' Unit.twiceAssigned execute -> 77 box 2 box }T
+\ An object of tag t with one field.
+: one-field ( x t -- o ) 1 0 alloc-ctor tuck 0 rot ctor-set ;
+T{ 0 box lean' Unit.enumFirst execute 5 box 1 one-field lean' Unit.enumFirst execute
+   -> 10 box 5 box }T
+T{ 1 box lean' Unit.enumLast execute 6 box 0 one-field lean' Unit.enumLast execute
+   -> 20 box 6 box }T
+T{ 1 box lean' Unit.enumElse execute 0 box lean' Unit.enumElse execute
+   7 box 0 one-field lean' Unit.enumElse execute -> 30 box 40 box 40 box }T
+T{ 0 lean' Unit.three execute 1 lean' Unit.three execute 2 lean' Unit.three execute
+   -> 100 box 101 box 102 box }T
+T{ 0 box lean' Unit.threeObj execute 8 box 1 one-field lean' Unit.threeObj execute
+   2 box lean' Unit.threeObj execute -> 100 box 8 box 102 box }T
+T{ 9 box 0 one-field lean' Unit.lone execute -> 50 box }T
+T{ lean' Unit.enumValue execute @ 3 box lean' Unit.enumField execute -> 4 box 4 box }T
+T{ 3 box 5 box lean' Unit.slots execute 0 box 4 box lean' Unit.slots execute
+   -> 41 box 24 box }T
+T{ 5 box 3 box lean' Unit.jump2 execute -> 7 box }T
 T{ s" Unit.add3" info-find info-sig @ cell-count s" 1 Nat Nat" compare -> 0 }T
 T{ s" Unit.add2" info-find info-skip @ s" Unit.add2" info-find info-kind @ -> 1 info-extern }T
 T{ s" Unit.addW" info-find info-skip @ -> 4 }T

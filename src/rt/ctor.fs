@@ -46,7 +46,8 @@ lf-rt set-current
   2dup ctor-bytes >r drop r@ alloc-small r> pad-zero ;
 \ lean_ctor_get (borrowed) and lean_ctor_set (consumes v).
 macro: ctor-get ( o i -- x ) ?ck ck-field 1+ cells + @ ;macro
-macro: ctor-set ( o i v -- ) -rot ?ck ck-field 1+ cells + ! ;macro
+macro: ctor-put ( v o i -- ) ?ck ck-field 1+ cells + ! ;macro
+macro: ctor-set ( o i v -- ) -rot ctor-put ;macro
 \ lean_ctor_set_tag and lean_ctor_release (the field's count down, box 0 in its place).
 : ctor-set-tag ( o tag -- )
   over ?ck ck-ctor @ [ 1 56 lshift 1- ] literal and swap 56 lshift or swap ! ;

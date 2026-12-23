@@ -38,6 +38,10 @@ lf-il set-current
 : lp+, ( n -- ) postpone lp+!# , ;
 [else] .( frame.fs: this Forth has no Gforth locals-stack primitives ) cr abort
 [then] [then]
+\ Gforth 1.0 keeps a source position, a cell, for each cell it compiles; what is compiled
+\ from a seed is generated and has none. positions-off ( -- ) ends that, for good, when a
+\ loader is made (load.fs; Gforth's own locals turn it off in the same way).
+: positions-off ( -- ) [defined] xt-location [if] ['] noop is xt-location [then] ;
 : frame-enter, ( params slots -- )
   over - ?dup if cells negate lp+, then 0 ?do postpone >l loop ;
 : frame-leave, ( slots -- ) ?dup if cells lp+, then ;

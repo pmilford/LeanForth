@@ -154,6 +154,18 @@ plain words 56. Gforth 1.0 has 7.3 MiB of dictionary free after the runtime load
 at the start), about 30,000 such definitions; emitted code at Mathlib's scale starts Gforth
 with a larger dictionary, `gforth -m 1G` (`--dictionary-size`; 4G works on gforth-fast).
 
+On Gforth 1.0 the reference is compiled in place as well: its optimizer (Gforth's `opt:`)
+compiles `BODY` wherever `COMPILE,` or the text interpreter meets `NAME`, so the runtime's own
+words, the kernel bridge and the code made from Lean's seeds (`src/il/emit.fs`) hold the body
+and not a call; `' NAME` is still an ordinary word. On Gforth 0.7.3 they call it. Because a
+body lands inside another word, `macro:` refuses one that uses `EXIT`, `RECURSE`, the return
+stack, a loop's index or locals (THROW `rt-macro-unsafe`, -4318). Which words are entries is
+a matter of size: each file compiles the bodies it needs at their first use, about 0.4 µs a
+cell, so a body in place must be about as short as the call or fold with the literal before
+it (`3 ctor-get` is one fetch). `inc`, `dec`, `inc-ref` and `dec-ref` are longer: with them in
+place Lean's part of `Mathlib/Order/MinMax.lean` took 6.6 s, with a call of a word that calls
+nothing itself 5.5 s (measured 2026-12-22, processor seconds).
+
 Each entry has one of three forms, the replaceable boundary, chosen before the runtime loads
 (`src/rt/words.fs`, "Forms"): inline (the default), reference (`rt-form-reference NAME`: its
 inline form compiles a call of the reference) and code (`xt rt-form-code NAME`: `NAME` is an

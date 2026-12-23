@@ -12,15 +12,23 @@
 \ (load.fs runs it when the module loads, as Lean's module initialiser
 \ does), except a closed term (an L record: lazy-mark), computed at its first
 \ read and kept, as Lean's lean_obj_once (the image's one write after it is
-\ sealed, see State). Every variable is a slot of the word's
-\ frame (frame.fs); a statement leaves the data stack as it found it. A
-\ runtime word takes its arguments in the order of Lean's C function
-\ (lean_ctor_set(o, i, v): ( o i v -- )). Forms:
+\ sealed, see State). A variable is a slot of the word's frame (frame.fs), and the
+\ variables of an alternative or of a join point's body give their slots back after it; but
+\ a variable whose value is known here (a number that fits a cell, a constructor without
+\ fields) has no slot and is a literal at each use, and one that the next statement
+\ returns, or jumps with as its one argument, stays on the data stack. Otherwise a
+\ statement leaves the data stack as it found it. A runtime word takes its arguments in
+\ the order of Lean's C function (lean_dec_ref(o): ( o -- )), but for ctor-put and
+\ closure-put ( value object i -- ), lean_ctor_set with the value first. Forms:
 \ - vdecl: the value, then a store to the slot; ret: the value, the frame
 \   removed, EXIT; inc dec del set setTag uset sset: runtime words;
-\ - case: the scrutinee (obj-tag of an object, the scalar itself), then
-\   per alternative `dup CIDX = IF drop ARM THEN`, the last (or default)
-\   one `drop ARM` (every arm ends in ret, jmp or unreachable);
+\ - case: the scrutinee (obj-tag of an object, the scalar itself), then per alternative
+\   `dup CIDX = IF drop ARM THEN`, for the last two `CIDX = IF ARM THEN ARM` (0= for a
+\   CIDX of 0; every arm ends in ret, jmp or unreachable). An object with two
+\   alternatives, one of them a constructor without fields, is compared itself with that
+\   constructor's box: no obj-tag;
+\ - ctor: alloc-known with the header and the size class made here, when the size is one
+\   of the small classes, else alloc-ctor; then a ctor-put for each field;
 \ - jdecl: the continuation first, then the join point's body; a jmp
 \   stores its arguments in the join point's parameters and branches
 \   forward (AHEAD), resolved by THEN where the body starts;
@@ -29,8 +37,8 @@
 \ - fap: a constant's cell read (lazy@ for a closed term, constant-value for one whose
 \   body is not compiled yet), else the arguments
 \   and a call: of the Lean word, or of the runtime word (lf-rt, decls.fs) of
-\   an extern's C name, an immediate one executed (inlined); pap: alloc-closure and
-\   closure-set; ap: apply-1 .. apply-16, apply-m beyond; an erased
+\   an extern's C name (its body in place where src/rt/words.fs makes it so); pap:
+\   alloc-closure and closure-put; ap: apply-1 .. apply-16, apply-m beyond; an erased
 \   argument is box 0;
 \ - literals as EmitC makes them: a Nat below 2^63 its box, a larger one
 \   cstr-to-nat of its digits, a string mk-string-unchecked of its bytes
@@ -42,7 +50,7 @@
 \ says which item CS-ROLL and CS-PICK must reach. Compiled code uses only
 \ the runtime words of rt-used below, Lean's words, the frame's
 \ primitives, LITERAL and SLITERAL, IF ELSE THEN AHEAD BEGIN AGAIN EXIT,
-\ DUP DROP = @ (case dispatch, a constant's cell) and failed-call
+\ DUP DROP = 0= OVER @ (case dispatch, a field's object, a constant's cell) and failed-call
 \ (tests/il/emit-words.py checks this file for it).
 \
 \ emit-new ( arena -- em outcome ) makes an emitter that allots its maps
@@ -115,7 +123,8 @@ begin-structure /emit
   field: em-slots      \ variable index -> slot + 1 (0: none), a cell array
   field: em-joins      \ join point index -> its jdecl node
   field: em-size       \ entries of the two maps
-  field: em-nslots
+  field: em-nslots     \ slots taken by the variables in scope, while they are assigned
+  field: em-frame      \ the most of them at once: the frame's size
   field: em-tail       \ the body has a self tail call
   field: em-fwd        \ the deferred word to set when the word is done, or 0
   field: em-cf         \ the shadow: two cells an entry (kind, id)
@@ -131,11 +140,12 @@ end-structure
 \ typed ones (typed-rt,: ctor-get-T ctor-set-T box-T unbox-T) and apply-1 .. apply-16,
 \ which rt-need-all names from the same tables the emitter compiles them by.
 create rt-used
-  s" alloc-ctor" counted,   s" ctor-set" counted,       s" ctor-get" counted,
+  s" alloc-ctor" counted,   s" ctor-put" counted,       s" ctor-get" counted,
+  s" alloc-known" counted,
   s" ctor-release" counted, s" is-exclusive" counted,   s" dec-ref" counted,
   s" scalar?" counted,      s" ctor-set-tag" counted,   s" obj-tag" counted,
   s" ctor-get-usize" counted, s" ctor-set-usize" counted,
-  s" alloc-closure" counted, s" closure-set" counted,  s" apply-m" counted,
+  s" alloc-closure" counted, s" closure-put" counted,  s" apply-m" counted,
   s" box" counted,  s" unbox" counted,  s" cstr-to-nat" counted,
   s" mk-string-unchecked" counted,
   s" inc" counted,  s" inc-n" counted,  s" inc-ref" counted,  s" inc-ref-n" counted,
@@ -144,15 +154,28 @@ create rt-used
 
 \ ---- the walk of a body (no control words compiled: data stack free)
 defer walk ( em xt node -- em xt )
+\ A body whose variables nothing outside it reads (an alternative's, a join point's): the
+\ slots taken for them are free again after it, for the next one's.
+: scoped-walk ( em xt node -- em xt )
+  2 pick em-nslots @ >r walk over r> swap em-nslots ! ;
 : walk-alts ( em xt cs -- em xt )
-  dup items 0 ?do dup i triple alt-body @ swap >r walk r> loop drop ;
+  dup items 0 ?do dup i triple alt-body @ swap >r scoped-walk r> loop drop ;
 : walk-in ( em xt node -- em xt )
-  dup node-kind @ il-jdecl = if node-v @ walk exit then
+  dup node-kind @ il-jdecl = if node-v @ scoped-walk exit then
   dup node-kind @ il-case = if node-cs @ walk-alts exit then drop ;
 \ Run xt ( em node -- em ) on every node of the body at node; em and xt kept.
 :noname ( em xt node -- em xt )
   begin dup while >r 2dup r@ swap execute drop r@ walk-in r> node-next @ repeat drop ;
 is walk
+
+\ ---- types
+\ Types as bit masks: objects; box and unbox by a type's own word.
+: ty-bit ( ty -- mask ) 1 swap lshift ;
+ty-obj ty-bit ty-tobj ty-bit or ty-tagged ty-bit or ty-void ty-bit or constant obj-types
+ty-usize ty-bit ty-u32 ty-bit or ty-u64 ty-bit or ty-float ty-bit or ty-float32 ty-bit or
+constant own-boxes
+: obj-type? ( ty -- flag ) ty-bit obj-types and 0<> ;
+: boxed-own? ( ty -- flag ) ty-bit own-boxes and 0<> ;
 
 \ ---- variables: slots and join points
 \ (Each index is below il-count-limit: the reader refuses a larger one, review M3.)
@@ -169,7 +192,8 @@ is walk
 : slot ( em var -- k ) slot-cell @ 1- dup 0< if why-other emit-fail then ;
 : assign ( em var -- )
   2dup slot-cell dup @ if drop 2drop exit then
-  >r drop dup em-nslots @ 1+ dup r> ! swap em-nslots ! ;
+  >r drop dup em-nslots @ 1+ dup r> !
+  2dup swap em-nslots !  over em-frame @ max swap em-frame ! ;
 : assign-params ( em xs -- ) dup items 0 ?do 2dup i triple param-x @ assign loop 2drop ;
 : ret-of? ( node x -- flag ) swap dup node-kind @ il-ret = >r node-y @ = r> and ;
 \ `let x := f ys; ret x` with f the declaration compiled, ys of its arity.
@@ -196,22 +220,49 @@ is walk
   info 0<> info em em-info @ <> and if info callee-ready then ;
 : note-callee ( em node -- em node )
   2dup node-e @ dup call? if callee-noted else 2drop then ;
+\ A constructor without fields is a scalar.
+: ci-scalar? ( info -- flag ) dup ci-size @ over ci-usize @ or swap ci-ssize @ or 0= ;
+\ A Nat literal (EmitC's emitNumLit): an object type's boxed when it fits
+\ (the reader keeps one past max-n as digits), else made at run time; a
+\ scalar type's the number itself, a UInt64 or USize past max-n included.
+: lit-value ( e -- u ) dup expr-lit @ swap expr-big @ if cell-count decimal>u then ;
+: num-known ( e ty -- x true | false )
+  obj-type? 0= if lit-value true exit then
+  dup expr-big @ if drop false else expr-lit @ 2* 1+ true then ;
+\ The value of a vdecl known when it is compiled: a number that fits or a constructor
+\ without fields. No code computes it and it has no slot: each use compiles it.
+: known ( node -- x true | false )
+  dup node-e @ dup expr-kind @ il-num = if swap node-ty @ num-known exit then nip
+  dup expr-kind @ il-ctor = if expr-info @ dup ci-scalar? if ci-cidx @ 2* 1+ true exit then
+  then drop false ;
+: known? ( node -- flag ) known dup if nip then ;
+\ Whether a vdecl's value is what the next statement returns, or the one argument of its
+\ jump: nothing after reads it, so it stays on the stack and has no slot.
+: jump-of? ( node x -- flag ) swap dup node-kind @ il-jmp <> if 2drop false exit then
+  node-ys @ dup items 1 = if 0 item @ = else 2drop false then ;
+: returned? ( node -- flag ) dup node-next @ swap node-x @ ret-of? ;
+: jumped? ( node -- flag ) dup node-next @ swap node-x @ jump-of? ;
+: passed? ( node -- flag ) dup returned? swap jumped? or ;
+\ A known variable's entry in the map: its node, negated.
+: note-known ( em node -- ) dup negate -rot node-x @ slot-cell ! ;
 : note-vdecl ( em node -- em ) note-callee
-  2dup tail-call? if over true swap em-tail ! then node-x @ over swap assign ;
+  dup known? if over swap note-known exit then
+  2dup tail-call? if over true swap em-tail ! then
+  dup passed? if drop exit then node-x @ over swap assign ;
 : note-jdecl ( em node -- em ) 2dup note-join node-xs @ over swap assign-params ;
 : note-node ( em node -- em )
   count-stmt dup node-kind @ il-vdecl = if note-vdecl exit then
   dup node-kind @ il-jdecl = if note-jdecl exit then drop ;
 : map ( em -- addr ) dup em-size @ cells swap em-arena @ il-allot ;
 : reset ( em decl -- em )
-  over em-decl ! 0 over em-size ! 0 over em-nslots ! 0 over em-tail ! 0 over em-cf-depth !
-  0 over em-fwd ! ;
+  over em-decl ! 0 over em-size ! 0 over em-nslots ! 0 over em-frame !
+  0 over em-tail ! 0 over em-cf-depth ! 0 over em-fwd ! ;
 : walk-decl ( em xt -- em ) over swap over em-decl @ decl-body @ walk 2drop ;
 : prepare ( em decl -- )
   reset dup em-decl @ decl-xs @ params-bigger ['] note-size walk-decl
   dup map over em-slots ! dup map over em-joins !
   dup dup em-decl @ decl-xs @ assign-params ['] note-node walk-decl
-  dup em-nslots @ over em-maxslots @ max swap em-maxslots ! ;
+  dup em-frame @ over em-maxslots @ max swap em-maxslots ! ;
 
 \ ---- the shadow of the control-flow stack
 : cf-entry ( em i -- addr ) 2* cells swap em-cf @ + ;
@@ -237,7 +288,8 @@ is walk
 \ ---- compiling small things
 : literal, ( x -- ) postpone literal ;
 : rt, ( c-addr u -- ) rt-xt if execute else compile, then ;
-: var, ( em var -- ) slot frame@, ;
+: var, ( em var -- ) 2dup slot-cell @ dup 0< if
+  negate known drop literal, 2drop exit then drop slot frame@, ;
 : var! ( em var -- ) slot frame!, ;
 : arg, ( em a -- ) dup 0< if 2drop 1 literal, else var, then ;
 : args, ( em array -- ) dup items 0 ?do 2dup i item @ arg, loop 2drop ;
@@ -253,25 +305,20 @@ create ty-suffixes s" float" counted, s" uint8" counted, s" uint16" counted,
 : ty-word ( em c-addr u ty -- c-addr' u' )
   >r rot em-text 2swap bytes-append r> ty-name bytes-append ;
 : typed-rt, ( em c-addr u ty -- ) ty-word rt, ;
-\ Types as bit masks: objects; box and unbox by a type's own word.
-: ty-bit ( ty -- mask ) 1 swap lshift ;
-ty-obj ty-bit ty-tobj ty-bit or ty-tagged ty-bit or ty-void ty-bit or constant obj-types
-ty-usize ty-bit ty-u32 ty-bit or ty-u64 ty-bit or ty-float ty-bit or ty-float32 ty-bit or
-constant own-boxes
-: obj-type? ( ty -- flag ) ty-bit obj-types and 0<> ;
-: boxed-own? ( ty -- flag ) ty-bit own-boxes and 0<> ;
-\ ( o -- o ) each argument stored in a new object by a runtime word ( o i a -- ).
-: sets, ( em ys c-addr u -- ) 2swap dup items 0 ?do
-  postpone dup i literal, 2dup i item @ arg, 2over rt, loop 2drop 2drop ;
+\ ( o -- o ) each argument stored in a new object by a runtime word ( a o i -- ).
+: puts, ( em ys c-addr u -- ) 2swap dup items 0 ?do
+  2dup i item @ arg, postpone over i literal, 2over rt, loop 2drop 2drop ;
 
 \ ---- expressions ( em e ty -- ): the value on the stack
-: ci-scalar? ( info -- flag ) dup ci-size @ over ci-usize @ or swap ci-ssize @ or 0= ;
-: ctor-alloc, ( info -- ) dup ci-cidx @ literal, dup ci-size @ literal,
-  dup ci-usize @ cells swap ci-ssize @ + literal, s" alloc-ctor" rt, ;
-: fields, ( em ys -- ) s" ctor-set" sets, ;
-: ctor, ( em e ty -- )
-  drop dup expr-info @ dup ci-scalar? if ci-cidx @ 2* 1+ literal, 2drop exit then
-  ctor-alloc, expr-ys @ fields, ;
+rt-needs known-ctor? known-ctor
+\ A constructor's tag, its count of object fields and the bytes of its scalar ones.
+: ci-shape ( info -- tag n u )
+  dup ci-cidx @ over ci-size @ rot dup ci-usize @ cells swap ci-ssize @ + ;
+: ctor-alloc, ( info -- ) ci-shape 2dup [rt] known-ctor? if
+    [rt] known-ctor swap literal, literal, s" alloc-known" rt, exit then
+  rot literal, swap literal, literal, s" alloc-ctor" rt, ;
+: fields, ( em ys -- ) s" ctor-put" puts, ;
+: ctor, ( em e ty -- ) drop dup expr-info @ ctor-alloc, expr-ys @ fields, ;
 : releases, ( em x n -- ) 0 ?do 2dup var, i literal, s" ctor-release" rt, loop 2drop ;
 : reset, ( em e ty -- ) {: em e ty :}
   em e expr-x @ var, s" is-exclusive" rt, postpone if
@@ -352,7 +399,7 @@ lf-il-private set-current
 : pap, ( em e ty -- )
   drop dup callee dup unusable? if failed, 2drop exit then
   dup info-kind @ info-function <> if why-callee emit-fail then
-  ys-fewer over expr-ys @ items closure, expr-ys @ s" closure-set" sets, ;
+  ys-fewer over expr-ys @ items closure, expr-ys @ s" closure-put" puts, ;
 \ apply-1 .. apply-16 (closureMaxArgs), apply-m with the count beyond
 \ ( a1 .. an f n -- r ).
 16 constant max-apply
@@ -369,12 +416,8 @@ lf-il-private set-current
 : unbox, ( em e ty -- ) boxable >r 2dup expr-x @ var, drop r>
   dup boxed-own? if >r s" unbox-" r> typed-rt, else 2drop s" unbox" rt, then ;
 : big-nat, ( c-addr u -- ) postpone sliteral s" cstr-to-nat" rt, ;
-\ A Nat literal (EmitC's emitNumLit): an object type's boxed when it fits
-\ (the reader keeps one past max-n as digits), else made at run time; a
-\ scalar type's the number itself, a UInt64 or USize past max-n included.
-: lit-value ( e -- u ) dup expr-lit @ swap expr-big @ if cell-count decimal>u then ;
-: num, ( em e ty -- ) rot drop obj-type? 0= if lit-value literal, exit then
-  dup expr-big @ if expr-lit @ cell-count big-nat, exit then expr-lit @ 2* 1+ literal, ;
+\ A Nat too big for a scalar (the others are known).
+: num, ( em e ty -- ) drop nip expr-lit @ cell-count big-nat, ;
 : str, ( em e ty -- )
   drop nip expr-lit @ cell-count 2dup utf8-count >r postpone sliteral r> literal,
   s" mk-string-unchecked" rt, ;
@@ -400,15 +443,27 @@ defer body, ( em node -- )
 : tail, ( em node -- ) {: em node :}
   em node node-e @ expr-ys @ args, em em em-decl @ decl-xs @ params!
   em 0 cf-top-k cs-pick postpone again ;
+: leave, ( em -- ) em-frame @ frame-leave, postpone exit ;
+: join-params ( em j -- xs )
+  in-range cells over em-joins @ + @ dup 0= if why-other emit-fail then node-xs @ nip ;
+\ A jump's join point's parameters, as many as its arguments (EmitC's emitJmp).
+: jmp-xs ( em node -- xs ) tuck node-j @ join-params
+  swap node-ys @ items over items <> if why-other emit-fail then ;
+\ A jump whose arguments are on the stack; a ret or a jump of the one value there.
+: jump, ( em node -- ) {: em node :} em em node jmp-xs params! postpone ahead
+  em cf-jump node node-j @ cf-push ;
+: pass, ( em node -- ) dup node-kind @ il-ret = if drop leave, else jump, then ;
 : vdecl, ( em node -- next ) {: em node :}
   em node tail-call? if em node tail, 0 exit then
-  em node node-e @ node node-ty @ expr, em node node-x @ var! node node-next @ ;
+  node known? if node node-next @ exit then
+  em node node-e @ node node-ty @ expr, node passed? if em node node-next @ pass, 0 exit then
+  em node node-x @ var! node node-next @ ;
 : jdecl, ( em node -- next ) {: em node :}
   em node node-next @ body, em node node-j @ resolve-join em node node-v @ body, 0 ;
 : xv, ( em node -- em node ) 2dup node-x @ var, ;
 : i, ( node -- node ) dup node-i @ literal, ;
 : y, ( em node -- em node ) 2dup node-y @ arg, ;
-: set, ( em node -- next ) xv, i, y, s" ctor-set" rt, nip node-next @ ;
+: set, ( em node -- next ) y, xv, i, s" ctor-put" rt, nip node-next @ ;
 : settag, ( em node -- next ) xv, i, s" ctor-set-tag" rt, nip node-next @ ;
 : uset, ( em node -- next ) xv, i, y, s" ctor-set-usize" rt, nip node-next @ ;
 : sset, ( em node -- next )
@@ -430,31 +485,39 @@ create inc-names s" inc" counted, s" inc-n" counted, s" inc-ref" counted,
 : dec, ( em node -- next ) ['] dec-rt, refcount, ;
 \ del is lean_del_object, which leaves a scalar alone (EmitC's emitDel).
 : del, ( em node -- next ) xv, s" del-object" rt, nip node-next @ ;
-: guard, ( em cidx -- p ) {: em cidx :}
-  postpone dup cidx literal, postpone = postpone if em cf-if 0 cf-push
+\ IF compiled, the scrutinee compared with u before it; the IF's place in the shadow.
+: guard, ( em u -- p ) {: em u :}
+  u if u literal, postpone = else postpone 0= then postpone if em cf-if 0 cf-push
   em em-cf-depth @ 1- ;
 : arm-close ( em p -- ) {: em p :} em p cf-top-k {: k :} em k cf-roll em cf-then ;
-: arm-guarded, ( em alt p -- ) {: em alt p :}
-  postpone drop em alt alt-body @ body, em p arm-close ;
-: arm, ( em alt last? -- ) {: em alt last? :}
-  last? alt alt-cidx @ 0< or if postpone drop em alt alt-body @ body, exit then
-  em alt alt-cidx @ guard, >r em alt r> arm-guarded, ;
-: arms, ( em cs -- ) {: em cs :}
-  cs items 0 ?do em cs i triple i 1+ cs items = arm,
-  cs i triple alt-cidx @ 0< if leave then loop ;
-: case, ( em node -- next ) {: em node :}
-  em node node-x @ var, node node-ty @ obj-type? if s" obj-tag" rt, then
-  node node-cs @ items 0= if postpone drop s" internal-panic-unreachable" rt, 0 exit then
-  em node node-cs @ arms, 0 ;
-: ret, ( em node -- next ) y, drop em-nslots @ frame-leave, postpone exit 0 ;
-: join-params ( em j -- xs )
-  in-range cells over em-joins @ + @ dup 0= if why-other emit-fail then node-xs @ nip ;
-\ A jump's join point's parameters, as many as its arguments (EmitC's emitJmp).
-: jmp-xs ( em node -- xs ) tuck node-j @ join-params
-  swap node-ys @ items over items <> if why-other emit-fail then ;
-: jmp, ( em node -- next ) {: em node :}
-  em node node-ys @ args, em em node jmp-xs params! postpone ahead
-  em cf-jump node node-j @ cf-push 0 ;
+: alt, ( em alt -- ) alt-body @ body, ;
+\ An alternative with more than one after it: the scrutinee stays for them.
+: early-arm, ( em alt -- ) {: em alt :}
+  postpone dup em alt alt-cidx @ guard, {: p :} postpone drop em alt alt, em p arm-close ;
+\ The last two: a where the scrutinee, consumed, is u, else b.
+: last-arms, ( em a b u -- ) {: em a b u :}
+  em u guard, {: p :} em a alt, em p arm-close em b alt, ;
+\ The alternatives that count: up to the first default one, which takes the rest.
+: arms# ( cs -- n ) dup items 0 ?do i over swap triple alt-cidx @ 0< if
+  drop i 1+ unloop exit then loop items ;
+: arms, ( em cs n -- ) {: em cs n :} n 2 - 0 ?do em cs i triple early-arm, loop
+  em cs n 2 - triple cs n 1- triple over alt-cidx @ last-arms, ;
+\ Whether an alternative is a constructor without fields: its values are one scalar.
+: alt-scalar? ( alt -- flag ) dup alt-cidx @ 0< if drop false else alt-info @ ci-scalar? then ;
+: alt-box ( alt -- x ) alt-cidx @ 2* 1+ ;
+\ Two alternatives on an object x, one of them such a scalar: x itself compared with it
+\ (false, nothing compiled, when neither is).
+: object-arms, ( em x a b -- flag ) {: em x a b :}
+  a alt-scalar? if em x var, em a b a alt-box last-arms, true exit then
+  b alt-scalar? if em x var, em b a b alt-box last-arms, true exit then false ;
+: case, ( em node -- next ) {: em node :} node node-cs @ dup arms# {: cs n :}
+  n 0= if s" internal-panic-unreachable" rt, 0 exit then
+  n 1 = if em cs 0 triple alt, 0 exit then
+  node node-ty @ obj-type? n 2 = and if
+    em node node-x @ cs 0 triple cs 1 triple object-arms, if 0 exit then then
+  em node node-x @ var, node node-ty @ obj-type? if s" obj-tag" rt, then em cs n arms, 0 ;
+: ret, ( em node -- next ) y, drop leave, 0 ;
+: jmp, ( em node -- next ) 2dup node-ys @ args, jump, 0 ;
 : unreachable, ( em node -- next ) 2drop s" internal-panic-unreachable" rt, 0 ;
 13 ' bad-form xt-table: stmt-emitters
 ' vdecl, il-vdecl stmt-emitters xt-table!  ' jdecl, il-jdecl stmt-emitters xt-table!
@@ -495,7 +558,7 @@ create inc-names s" inc" counted, s" inc-n" counted, s" inc-ref" counted,
   dup nameless? if drop :noname exit then
   em-info @ named-word ;
 : body-word, ( em -- ) {: em :} em em-decl @ {: decl :}
-  decl decl-xs @ items em em-nslots @ frame-enter,
+  decl decl-xs @ items em em-frame @ frame-enter,
   em em-tail @ if postpone begin em cf-dest 0 cf-push then em decl decl-body @ body,
   em em-tail @ if postpone again then postpone ; ;
 \ A constant's record: its cell (made once) and the word that computes it.

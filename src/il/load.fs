@@ -333,7 +333,7 @@ rt-needs obj-tag ctor-get take-field inc dec string-text
 : load-undo ( ld outcome -- 0 outcome )
   over ld-arena @ ?dup if il-arena-free then swap free drop 0 swap ;
 lf-il set-current
-: load-new ( arena-size -- loader outcome )
+: load-new ( arena-size -- loader outcome ) positions-off
   /loader allocate if 2drop 0 outcome-full exit then dup /loader erase swap loader-arena
   dup ok? if drop loader-pending then dup ok? if drop loader-emitter then
   dup ok? 0= if load-undo then ;

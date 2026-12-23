@@ -34,6 +34,18 @@
 \ does (docs/development/RUNTIME.md: emitted code starts Gforth with a larger
 \ dictionary, gforth -m).
 \
+\ In place. On Gforth 1.0 the reference itself is compiled in place too: its optimizer
+\ (opt:) compiles BODY wherever COMPILE, or the text interpreter meets NAME, so the
+\ runtime's own words, the kernel bridge and emitted code (src/il/emit.fs) hold the body
+\ and not a call, while ' NAME stays the xt of an ordinary word; the form in lf-rt-inline
+\ is then a POSTPONE of NAME. On Gforth 0.7.3 all of these call NAME, and only
+\ lf-rt-inline compiles in place. What is worth it: a body of up to about six cells, or
+\ one that the literal before it folds into (3 ctor-get is lit+ 32 @, fewer cells than the
+\ call); a longer one costs each body compiled more than it saves (measured 2026-12-22,
+\ RUNTIME.md): it is a word that calls nothing on its usual path (inc, dec).
+\ A body in place must not touch what belongs to the word around it: EXIT, the return
+\ stack, a loop's index and locals are refused (rt-macro-unsafe).
+\
 \ Forms, the replaceable boundary. Each entry has one of three forms, chosen before the
 \ runtime loads and fixed when its macro: runs: inline (the default: the two definitions
 \ above), reference (rt-form-reference NAME: its inline form compiles a call of the
@@ -49,8 +61,8 @@
 \
 \ State: the five word lists and the list of macros, made while loading, read-only after
 \ (a hook is set while a seed loads, before the program is sealed).
-\ Requires module.fs, texts.fs (parse-name-across) and bounds.fs (bytes,). Example: a
-\ word, its inline form, and the two used in one definition.
+\ Requires module.fs, texts.fs (parse-name-across), bounds.fs (bytes,) and bytes.fs
+\ (counted-has?). Example: a word, its inline form, and the two used in one definition.
 \   macro: twice ( n -- 2n ) 2* ;macro
 \   : quad ( n -- 4n ) twice [ lf-rt-inline order+ ] twice [ order- ] ;
 \   5 quad .  \ prints: 20
@@ -59,6 +71,7 @@ base @ decimal
 require ../lib/module.fs
 require ../lib/texts.fs
 require ../lib/bounds.fs
+require ../lib/bytes.fs
 
 [undefined] lf-rt [if]
 wordlist constant lf-rt
@@ -89,6 +102,7 @@ lf-rt set-current
 \ The forms of an entry (header) and the refusal of a switch made too late.
 0 constant form-inline   1 constant form-reference   2 constant form-code
 -4307 constant rt-form-late
+-4318 constant rt-macro-unsafe   \ a body that would act on the word it is compiled into
 lf-rt-private set-current
 
 begin-structure /macro   \ laid down from the first field to the last, by macro-record
@@ -113,11 +127,17 @@ variable macros          \ the newest entry of the inline table
 \ Lay down the body's words, each after one space, up to ;macro; a \ skips its line;
 \ ?ck NAME is NAME in the checking variant, else nothing.
 : word, ( addr u -- ) s"  " bytes, bytes, ;
+\ The words that end the word around a body or use its return stack, loop or locals.
+texts-begin
+texts+ exit ?exit ; recurse >r r> r@ rdrop 2>r 2r> 2r@ 2rdrop i j unloop leave ?leave
+texts+ {: { >l lp@ lp!
+texts-end constant unsafe-words
 : body-check ( "name" -- ) parse-name-across rt-checking if word, else 2drop then ;
 : body-word? ( addr u -- flag )
   2dup s" \" compare 0= if 2drop source nip >in ! true exit then
   2dup s" ?ck" compare 0= if 2drop body-check true exit then
-  2dup s" ;macro" compare 0= if 2drop false exit then word, true ;
+  2dup s" ;macro" compare 0= if 2drop false exit then
+  2dup unsafe-words counted-has? rt-macro-unsafe and throw word, true ;
 : body, ( "body ;macro" -- )
   begin parse-name-across dup 0= abort" ;macro missing" body-word? 0= until ;
 : name, ( addr u -- ) s" : " bytes, bytes, ;
@@ -146,12 +166,23 @@ lf-rt-private set-current
 : reference, ( xt entry -- )
   dup entry-form @ form-code = if macro-name alias-text evaluate exit then
   nip dup macro-text @ swap macro-length evaluate ;
-\ NAME's inline form in lf-rt-inline, defined now: its body, or a call of its reference.
+\ NAME's inline form in lf-rt-inline, defined now: its body; or its reference, which is a
+\ call, or on Gforth 1.0 the body in place.
 : inline-text ( body-addr body-u name-addr name-u -- addr u ) here {: start :}
   s" : " bytes, bytes, s"  ]] " bytes, bytes, s"  [[ ; immediate" bytes,
   start here over - ;
 : inline-body ( entry -- addr u )
-  dup entry-form @ form-inline = if macro-body exit then macro-name ;
+  [undefined] opt: [if] dup entry-form @ form-inline = if macro-body exit then [then]
+  macro-name ;
+\ The reference just defined, compiled in place from now on (Gforth 1.0, header).
+[defined] opt: [if]
+: in-place-text ( body-addr body-u -- addr u ) here {: start :}
+  s" opt: drop ]] " bytes, bytes, s"  [[ ;" bytes, start here over - ;
+: in-place ( entry -- ) dup entry-form @ form-inline = if
+  macro-body in-place-text evaluate else drop then ;
+[else]
+: in-place ( entry -- ) drop ;
+[then]
 : inline-entry ( entry -- ) dup inline-body rot macro-name inline-text
   lf-rt-inline order+ lf-rt-inline evaluate-in order- ;
 lf-rt set-current
@@ -160,7 +191,7 @@ lf-rt set-current
 \ Define NAME and its inline form from one text, in NAME's form (header).
 : macro: ( "name" "comment" "body" -- )
   align here parse-name tuck name, stack-counts body, s"  ;" bytes, macro-record
-  dup macro-name form-of 2 pick entry-form ! over reference, inline-entry ;
+  dup macro-name form-of 2 pick entry-form ! over reference, dup in-place inline-entry ;
 \ Switch NAME's form before the runtime loads (header): to its reference, or to xt.
 : rt-form ( x "name" -- )
   parse-name 2dup lf-rt search-wordlist if drop rt-form-late throw then

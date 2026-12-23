@@ -61,7 +61,7 @@ macro: array-get-size ( a -- x ) array-m-size @ box ;macro
 : mk-empty-array-with-capacity ( x -- a )
   dup scalar? 0= if out-of-memory then unbox 0 swap alloc-array ;
 lf-rt-private set-current
-: slot ( a i -- addr ) cells swap array-cptr + ;
+: slot ( a i -- addr ) cells + array-cptr ;
 : move-fields ( a r -- ) >r array-fields cells r> array-cptr swap move ;
 \ The elements into the new array r; a freed (exclusive: moved) or counted down (shared).
 : give-fields ( a r -- r )
@@ -80,8 +80,8 @@ lf-rt set-current
 : copy-array ( a -- r ) false copy-expand-array ;
 : ensure-exclusive-array ( a -- r ) ['] copy-array ensure-exclusive ;
 \ Reads: borrowed (get-core) and counted up (uget, fget, get).
-macro: array-get-core ( a i -- x ) cells swap array-cptr + @ ;macro
-macro: array-uget ( a i -- x ) cells swap array-cptr + @ dup inc ;macro
+macro: array-get-core ( a i -- x ) cells + array-cptr @ ;macro
+macro: array-uget ( a i -- x ) array-get-core dup inc ;macro
 \ xt ( i*x elem -- j*x ) on each element of a, borrowed, in order (ctor.fs's list-each for
 \ an Array); a is borrowed too, and must not be changed by xt.
 : array-each ( i*x a xt -- j*x ) {: a xt :}
@@ -90,7 +90,7 @@ macro: array-uget ( a i -- x ) cells swap array-cptr + @ dup inc ;macro
 \ (borrowed), in order; 0 when every answer is 0 (ctor.fs's list-first for an Array).
 : array-first ( i*x a xt -- i*x y | i*x 0 ) {: a xt :} a array-size 0 ?do
   a i array-get-core xt execute ?dup if unloop exit then loop 0 ;
-macro: array-fget ( a i -- x ) unbox cells swap array-cptr + @ dup inc ;macro
+macro: array-fget ( a i -- x ) unbox array-uget ;macro
 : array-get ( def a i -- x )
   in-array? if array-fget nip exit then 2drop dup inc index-panic ;
 \ Writes (consume a and v): in place when a is exclusive, the old element counted down.

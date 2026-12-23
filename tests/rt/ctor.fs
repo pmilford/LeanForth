@@ -11,6 +11,19 @@ T{ heartbeats@ 3 2 5 alloc-ctor dup ptr-tag over ctor-num-objs rot cs-sz heartbe
 \ A size that is not a whole number of cells has its last cell zeroed.
 T{ 0 1 0 alloc-ctor dup 0 -1 ctor-set free-object 0 0 1 alloc-ctor 1 cells + @ -> 0 }T
 T{ 0 0 4 alloc-ctor 0 ctor-get-uint32 -> 0 }T
+\ alloc-known, whose header and class are worked out before: alloc-ctor's header, a slot of
+\ the same class and one heartbeat, at each shape the emitter gives it; the shapes it is not
+\ for (a last cell to zero, above the small classes) are refused by known-ctor?.
+: both-headers ( tag n ssz -- h h' ) 3dup alloc-ctor @ >r known-ctor alloc-known @ r> ;
+: both-pages ( tag n ssz -- b b' )
+  3dup alloc-ctor page-of @ >r known-ctor alloc-known page-of @ r> ;
+: same-alloc? ( tag n ssz -- flag ) 3dup both-headers = >r both-pages = r> and ;
+T{ 0 0 0 same-alloc? 0 0 8 same-alloc? 3 2 0 same-alloc? 7 1 16 same-alloc?
+   -> true true true true }T
+T{ 244 255 0 same-alloc? 1 255 2048 same-alloc? -> true true }T
+T{ heartbeats@ 3 2 0 known-ctor alloc-known drop heartbeats@ swap - -> 1 }T
+T{ 0 0 known-ctor? 2 8 known-ctor? 2 5 known-ctor? 0 1 known-ctor? -> true true false false }T
+T{ 255 2048 known-ctor? 255 2056 known-ctor? -> true false }T
 \ Object fields: set consumes, get borrows; a constructor's dec frees its fields.
 : leaf ( -- o ) 0 0 0 alloc-ctor ;
 T{ 1 2 0 alloc-ctor dup 0 5 box ctor-set dup 1 7 box ctor-set dup 1 ctor-get unbox swap
