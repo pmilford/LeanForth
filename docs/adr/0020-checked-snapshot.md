@@ -240,6 +240,14 @@ answers, warnings, recipe, shape and fuel used.
   commit that changes code the checker loads, unless the number is larger than
   the base's or a commit says `Verdict version kept [for COMMIT]:` and why. It
   sees that the question was answered, not that the answer is right.
+- **An argument in place of the comparison** (2026-12-22): where no stored
+  field is computed from the changed code (a word that reports alone call, a
+  new word that nothing calls yet), the line may say so and why (`cannot change
+  a verdict, ...`) and the comparison need not be run; the review checks the
+  argument. f44f7383 (the names of axioms in a report) and the eight commits
+  that 8088ec68 answers for were kept so, by argument: the comparison over
+  `Init`, the arena and Mathlib was not run for them. Their review compared 394
+  small exports between `main` and the branch, with identical snapshots.
 
 ### D4 Loading, and what a loaded snapshot vouches for
 

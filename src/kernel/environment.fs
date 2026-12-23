@@ -1577,7 +1577,9 @@ end-structure
   swap lf-axd-limit @ lf-env-limit = and ;
 : lf-axd-ready ( -- outcome ) lf-axd-current? if outcome-ok else lf-axd-reset then ;
 \ Slot j's row: the empty row when no later declaration may use it (a block
-\ that B3 alone rejects may be used, and carries its axioms' bits); else, in
+\ that B3 alone rejects may be used, and carries its axioms' bits; a relaxed
+\ slot, whose axioms have no number, is never usable here: reports ask within
+\ lf-env-view, which clears the check's mode); else, in
 \ the free space above the rows, its dependencies' rows joined and its own bit,
 \ then shared with an equal row or kept.
 : lf-axd-or ( r -- )
@@ -1637,6 +1639,8 @@ end-structure
   lf-axd-ready dup ok? 0= if nip nip exit then drop
   over lf-axd-upto-fresh dup ok? 0= if nip nip exit then drop lf-axd-give outcome-ok ;
 \ Whether axiom slot d (one lf-env-axiom-deps gives) is outside the
-\ allowlist, its own bit one that does not count as proved.
-: lf-env-unlisted? ( d -- flag )
-  lf-env lf-env-slot lf-slot-decl lf-own-axiom drop lf-env-unproved 0<> ;
+\ allowlist, by the bits its check recorded: a listed one's statement names
+\ only constants without axioms, so they are its own bit. (Not worked out again
+\ here: a session that holds a name twice gives neither slot to a lookup, and
+\ a listed axiom would be unlisted.)
+: lf-env-unlisted? ( d -- flag ) lf-env-axioms drop lf-env-unproved 0<> ;

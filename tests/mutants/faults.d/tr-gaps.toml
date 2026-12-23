@@ -235,7 +235,7 @@ reason = "M2: after a fault inside a line the summary object stands on that brok
 [[fault]]
 id = "gaps-counts-kept"
 file = "src/cli/elab.fs"
-old = '''  dup exit-fault = if uncounted then  dup cli-code!'''
+old = '''  dup exit-undecided <> if uncounted then  dup cli-code!'''
 new = '''  dup cli-code!'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "M2: the summary counts declarations beside `nothing of the file is reported`"

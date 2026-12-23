@@ -661,7 +661,9 @@ an axiom the file declares, or `propext` with another statement -- is
 marked `NOT PROVED: depends on` with those axioms named (in file order;
 also one reached only through an inductive type whose recursor alone was
 refused, which later declarations may use as in Lean; with no memory left
-for the list the line says so and the exit status is 3, a resource limit)
+for the list the line says so and the exit status is 3, a resource limit;
+if the list were not what the declaration's check recorded, the line would say
+`internal fault` in place of the names, exit status 5)
 and counted apart in the summary, never as proved. The summary names
 the allowlisted axioms the accepted declarations use, then the count:
 `axioms: none` when they use no axiom, else for example `axioms:
@@ -1420,7 +1422,7 @@ exit status 0
 | `exportMeta` | only when the export's metadata named another exporter or Lean version (with `--any-lean-version`) and it was staged: `exporter` (`name`, `version`), `format` (`version`) and `lean` (`githash`, `version`), as the export's own metadata record has them, each as escaped display text. Optional members added within version 0.1 (2026-11-10): a report without the option is as before |
 | `run` | the run's outcome: `ok` when every slot ended final and the run did not stop, `invalid` when it stopped, `not-run` when the export was not read |
 | `stopped` | true when the run stopped on an internal fault (a check threw, or publishing failed), as the text's `internal fault: the run stopped` line says; the run is then `invalid` and the status 5 |
-| `declarations` | each declaration in file order: `index` (its place in the export, which identifies it), `name` (escaped display text, as the text shows it), `verdict` (`accepted`, `skipped`, an outcome, or `not-checked`), `fuel` (null when not known); an accepted one's `axiomBits` (0: none; 1 `propext`, 2 `Classical.choice`, 4 `Quot.sound`, each with Lean's statement, 8 any other axiom) and `notProved` (bit 8 set), with `notProvedBy`, the unlisted axioms' names, when it is true (empty when there was no memory for the list: exit status 3); any other's `diagnostic` (code, reason, site, two numbers, step) |
+| `declarations` | each declaration in file order: `index` (its place in the export, which identifies it), `name` (escaped display text, as the text shows it), `verdict` (`accepted`, `skipped`, an outcome, or `not-checked`), `fuel` (null when not known); an accepted one's `axiomBits` (0: none; 1 `propext`, 2 `Classical.choice`, 4 `Quot.sound`, each with Lean's statement, 8 any other axiom) and `notProved` (bit 8 set), with `notProvedBy`, the unlisted axioms' names, when it is true (empty when there was no memory for the list: exit status 3; or when the list is not what the check recorded: 5); any other's `diagnostic` (code, reason, site, two numbers, step) |
 | `counts` | the declarations by verdict (`skipped` among them since version 0.2), `notChecked` and `notProved`; null when no verdict could be read |
 | `fuel` | `perDeclaration`, `total` (of the known), `unknown` (how many are not known) and `top` (the ten that used the most) |
 | `input` | declarations, term numbers (two per expression record read in place: the record and the lambda or leaf a let or projection carries; then the store's own nodes), levels and constant references fed, and the stage's names; null when nothing was fed |

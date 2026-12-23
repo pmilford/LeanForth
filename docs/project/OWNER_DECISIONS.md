@@ -2448,3 +2448,20 @@ expressions (2^25, the reviewer's), so beyond that it rests on reading and on te
 
 **Recommendation given.** Yes, once the re-check and the full tests are clean: no rule changes, and it still refuses when the limit is
 reached.
+
+## The axioms that a report names (2026-12-22, approved)
+
+Gate summary of branch tr-review-2 (plan 9.4.9zh; [review](../development/forth-reviews/2026-12-22-axiom-names.md)).
+
+- **What was wrong.** When a theorem reached an unproved axiom only through a group of definitions that our checker had turned down for one
+  narrow reason (rule B3), the printed list left that axiom out. When memory ran out while the list was made, the list was empty and the command
+  still ended with status 0. The theorem was marked NOT PROVED all the same: that comes from the kernel's own marks.
+- **What changes.** The list is complete; a run without memory for it ends with the resource status, 3; `elab` decides from the kernel's marks.
+  No rule of what is accepted or rejected changes, and saved results stay valid (verdict version 9).
+- **Risk:** low. **Recommendation:** approve, once the review of the branch and its full test run are clean.
+
+**Asked and answered** (2026-12-22, about 22:20). The owner said yes, among answers to several numbered questions: merge and push once the
+Forth review and the full tests are clean.
+
+**Added after the answer**, from the review: `check` ends with status 5, an internal fault, when the names and the marks disagree, as `elab`
+does. Before, it printed "depends on an axiom" with status 0. Only a fault of LeanForth's own can cause it.

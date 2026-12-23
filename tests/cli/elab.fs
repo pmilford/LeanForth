@@ -245,6 +245,59 @@ T{ ' unnamed s\" \nerror: internal fault; nothing of the file is reported\n" say
    ' unnamed s" p: accepted" says -> 5 true 5 false }T
 T{ ' unnamed-listed s" p: accepted" says -> 5 false }T
 T{ ' named-only s" t: accepted" says  ' named-only s\" \"proved\":true" by-json -> 5 false 5 false }T
+\ A theorem that rests only on an axiom of the allowlist, stated as Lean states it over
+\ Lean's own Nonempty, is proved: status 0 with --strict-axioms too.
+: us ( -- list ) s" u" one ;
+: su ( -- e ) s" u" param sort ;
+: at-level ( name l -- e ) 0 box list-cons expr-mk-const ;
+: non-empty ( e l -- e' ) s" Nonempty" nm swap at-level swap app ;
+: intro ( -- ctor ) s" Nonempty" nm s" intro" nm.  su 0 bv 1 bv s" u" param non-empty all all 0 ctor-2 ;
+: nonempty-decl ( -- decl )
+  s" Nonempty" nm su prop all intro 0 box list-cons 0 3 0 alloc-ctor 2 field! 1 field! 0 field!
+  0 box list-cons us 1 box rot
+  6 3 1 alloc-ctor 2 field! 1 field! 0 field! 0 swap 3 cells u8-field! ;
+: choice-nm ( -- name ) s" Classical" nm s" choice" nm. ;
+: choice ( -- decl )
+  choice-nm us su 0 bv s" u" param non-empty 1 bv all all cval 0 axiom-val 0 decl ;
+: by-choice ( -- ) nonempty-decl add choice add  0 ends ;
+\ Beside an axiom outside the list it is not named as what is not proved. (elab's session has
+\ Nonempty.intro twice, so that the statement could not be judged again.)
+: by-both ( -- )
+  nonempty-decl add choice add ax-A add
+  s" c" A zero non-empty A all  choice-nm zero at-level A app thm add  0 ends ;
+T{ ' by-choice s" choice: accepted; axioms: Classical.choice; uses " says -> 0 true }T
+T{ ' by-both s" c: accepted; NOT PROVED: depends on A; uses " says -> 6 true }T
+\ No memory for the list of axioms, or for anything else of the report: each allocation from
+\ the file's last declaration on refused in turn. Never status 0 then, and at least once the
+\ resource limit, with the reason and without a count of what was told before it.
+variable refuse-at   variable limits#   variable zeros#
+\ (The lists' stores are given back first: those of the checks above would be large enough.)
+: given-back ( slab -- ) dup slab-free  1 cells 1048576 rot slab-init drop ;
+: no-lists ( -- )
+  lf-axd-rows given-back  lf-axd-row-of given-back  lf-axd-number given-back
+  lf-axd-axioms given-back  0 lf-axd-state lf-axd-env ! ;
+: short ( -- ) by-axiom no-lists refuse-at @ heap-refusals ! ;
+: short-seen ( n c-addr u -- ) {: n a u :}
+  heap-refusals @ 0= n 0= and if 1 zeros# +! then
+  a u s\" \nerror: no memory left to list the axioms; nothing of the file is reported" holds
+  n exit-limit = and if 1 limits# +! then ;
+: shorts ( -- limits? zeros )
+  0 limits# ! 0 zeros# !  0 begin 1+ dup refuse-at !  ['] short elab-of short-seen
+  heap-refusals @ 0= 0 heap-refusals ! while repeat drop  limits# @ 0> zeros# @ ;
+T{ shorts -> true 0 }T
+\ Of forty axioms the list grows while they are told: those told before it had no room are
+\ not counted either.
+: forty ( -- ) 40 0 do i 0 <# # # [char] x hold #> prop 0 ax add loop ;
+: short-forty ( -- ) forty 0 ends no-lists refuse-at @ heap-refusals ! ;
+: short-json ( k -- n c-addr u )
+  refuse-at ! ['] short-forty fresh true el el-json !
+  ['] ran >string-execute  0 heap-refusals ! ;
+: short-counted? ( -- told? counted? )   \ over the runs that ended with the limit
+  false false 0 begin 1+ dup short-json rot {: told counted k a u n :}
+    told  counted  n exit-limit = if
+      a u s\" \"accepted\":0" holds 0= or  swap a u s\" \"declaration\":" holds or swap then
+  k dup 60 = until drop ;
+T{ short-counted? -> true false }T
 \ In a namespace: an example Lean does not keep, by its last part; a private declaration and a
 \ helper that rest on an axiom, each with its own line.
 : deep-thm ( name -- decl ) {: n :}

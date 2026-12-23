@@ -605,27 +605,33 @@ T{ stopped -> 5 outcome-invalid 1 1 1 }T
 \ NOT PROVED from a slot: composition checked as check --record checks
 \ it, then its accepted slot given the unlisted axiom bit before the
 \ verdicts are read (no axiom slot names it): counted, and said in its
-\ line and the summary; code 0, Lean's, with a note, or 6 under
-\ --strict-axioms.
+\ line and the summary, and an internal fault (5), since the names are not
+\ those of the bits. (Lean's 0 with a note, and 6: the axiom checks below.)
 : planted-run ( strict? -- )
   cli-options composition 0 cli-file! cli-start cli-strict-axioms!
   cli-recorded-ops cli-state run-ops ! cli-settings cli-record-start drop cli-import drop
   rr-check 8 0 lf-env lf-env-slot lf-slot-axioms ! ;
 : planted ( strict? -- code not-proved# )
   planted-run cli-results rr-release cli-worst @ cli-not-proved @ ;
-T{ false planted true planted -> 0 1 6 1 }T
+T{ false planted true planted -> 5 1 5 1 }T
 [defined] >string-execute [if]
 : planted-text ( strict? -- c-addr u )
   planted-run ['] cli-results >string-execute rr-release ;
 : says? ( c-addr u c-addr2 u2 -- c-addr u flag ) 2over 2swap search nip nip ;
 : planted-line ( -- c-addr u )
-  s" composition: accepted; axioms: unlisted; NOT PROVED: depends on an axiom" ;
+  s" NOT PROVED: depends on an axiom (internal fault: the names are not what its check" ;
 : noted? ( c-addr u -- c-addr u flag )
   s" note: NOT PROVED declarations keep Lean's exit status; --strict-axioms" says? ;
 : planted-says ( strict? -- line? summary? note? )
   planted-text planted-line says? >r s" axioms: 1 NOT PROVED" says? >r noted? nip nip
   r> r> swap rot ;
 T{ false planted-says true planted-says -> true true true true true false }T
+\ The declaration's axioms in the JSON report: no name, and the exit status the fault's.
+: planted-json ( -- c-addr u )
+  false planted-run  ['] type cj-writer jw-start
+  [: cj-object 0 cj-axioms cj-status cj-end-object ;] >string-execute rr-release ;
+T{ planted-json s\" {\"axiomBits\":8,\"notProved\":true,\"notProvedBy\":[],\"exitStatus\":5}" compare
+   -> 0 }T
 \ With no room for the list of names (review of 2026-12-22, L2) the line says so and the
 \ status is 3, never 0 with an axiom unnamed: a check of an axiom, as text and as JSON,
 \ with each allocation of the whole run refused in turn. named counts the reports that name
@@ -650,10 +656,12 @@ variable named   variable unnamed   variable wrong#
 T{ false refusals-seen true refusals-seen -> true true 0 true true 0 }T
 [then]
 cli-options
-\ The code of each outcome of asking for the axioms: only a full store is a resource limit.
-: listed ( outcome -- listed? code ) cli-start cli-axioms-listed cli-worst @ ;
-T{ outcome-ok listed outcome-full listed outcome-invalid listed ->
-   true exit-accepted false exit-limit false exit-fault }T
+\ Of the outcomes of asking for the axioms only a full store is a resource limit; axioms that
+\ are not those of the bits (planted-run's, whose slot names none) are not given at all.
+T{ outcome-full full-or-fault outcome-invalid full-or-fault -> exit-limit exit-fault }T
+: unlike ( -- outcome code )   \ (an axiom given would leave its number here)
+  false planted-run 0 ['] noop cli-each-axiom cli-worst @ rr-release ;
+T{ unlike -> outcome-invalid exit-fault }T
 
 \ "Accepted" is the kernel's test for every report (tally.fs
 \ decl-accepted?; reviews N1, PB2): an ok outcome on a slot that is not

@@ -101,6 +101,7 @@ begin-structure /cli-tally
   field: tallied-not-proved                    \ accepted, with an axiom
   field: tallied-strict                        \ true: NOT PROVED gives code 6
   field: tallied-axioms                        \ the accepted ones' axiom sets, joined
+  field: tallied-named                         \ those of the axioms named for one, joined
 end-structure
 /cli-tally context-record: cli-tally-state
 : cli-worst ( -- addr ) cli-tally-state tallied-worst ;
@@ -116,10 +117,24 @@ end-structure
 : cli-code! ( code -- ) cli-worst @ worse-code cli-worst ! ;
 \ No room is a resource limit; anything else is a fault.
 : full-or-fault ( outcome -- code ) outcome-full = if exit-limit else exit-fault then ;
-\ The outcome of asking for the axioms a declaration rests on (lf-env-axiom-deps, which
-\ gives all of them or none): a report that could not name them has that code.
-: cli-axioms-listed ( outcome -- listed? )
-  dup ok? tuck 0= if full-or-fault cli-code! else drop then ;
+\ Whether the axioms named for accepted declaration d (lf-env-axiom-deps) are
+\ those that its check recorded: ok when their sets, joined, are d's; full when
+\ there is no room to list them; else invalid. (Two unlisted axioms have one
+\ bit: one missing beside another is not seen.) `elab` asks it too. The sets are
+\ read, not worked out again from the statements: a session of elab's may hold a
+\ name twice, and a lookup then finds neither.
+: axiom-named+ ( d -- ) decl-axioms cli-tally-state tallied-named lf-or! ;
+: decl-axioms-agree ( d -- outcome )
+  0 cli-tally-state tallied-named !
+  dup ['] axiom-named+ lf-env-axiom-deps ok-then? 0= if exit then
+  decl-axioms cli-tally-state tallied-named @ = flag>outcome ;
+\ The axioms that accepted declaration d rests on, each given to xt ( d' -- ).
+\ None is given when there is no room for the list, or when it is not what d's
+\ check recorded (decl-axioms-agree): the report then has the code of a
+\ resource limit, or of a fault.
+: cli-each-axiom ( d xt -- outcome )
+  over decl-axioms-agree ok-then2? if lf-env-axiom-deps then
+  dup ok? 0= if dup full-or-fault cli-code! then ;
 \ Count a verdict (an outcome, or skipped), and its code.
 : cli-tally ( verdict -- ) dup verdict>code cli-code! cli-count-of 1 swap +! ;
 \ Whether a verdict with the axiom set bits is NOT PROVED: accepted, and

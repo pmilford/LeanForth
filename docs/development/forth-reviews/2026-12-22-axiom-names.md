@@ -1,0 +1,158 @@
+# Forth and trust review: the axioms a report names (tr-review-2)
+
+Range: `415e81ae..c949804a` (7 commits). Findings: **1 blocking (reuse rule; not a trust hole), 0 high, 1 medium, 4 low**.
+
+No way found to a theorem that rests on an axiom or `sorryAx` and is printed as proved. Nothing in the range changes what is
+accepted or rejected. The four claims of `summary-axioms.md`: 1, 3 and 4 hold; 2 holds for `check`, not for `elab` (L1).
+
+This is an AI review by reading and small probes; it does not replace the owner's approval of the summary.
+
+## Blocking
+
+### B1. The comparison of names and bits is written a second time, and `check` has none
+`src/cli/elab.fs:290-293` (`named+`, `proved?`, `el-named`) beside `src/import/run-record.fs:563-573` (`rr-axiom-out`,
+`rr-axioms-agree`, `rr-axiom-bits`): both join the bits of the axioms that `lf-env-axiom-deps` gives and compare them with
+the slot's. AGENTS.md "library first" and FORTH_REVIEWER.md step 3a make a second copy blocking. It is also what M1 needs.
+
+One word in `src/cli/tally.fs`, tried in a copy of the tree (field `tallied-named` in `/cli-tally`):
+
+    \ Whether the axioms named for accepted d are those its bits say: ok; full, no room for the list; invalid.
+    : axiom-named+ ( d -- ) decl-axioms cli-tally-state tallied-named lf-or! ;
+    : decl-axioms-agree ( d -- outcome )
+      0 cli-tally-state tallied-named !
+      dup ['] axiom-named+ lf-env-axiom-deps ok-then? 0= if nip exit then
+      decl-axioms cli-tally-state tallied-named @ = flag>outcome ;
+
+    \ elab.fs: el-named and named+ go
+    : proved? ( d -- flag )
+      dup decl-axioms-agree ok? 0= if axioms-unread throw then  decl-axioms lf-env-unproved 0= ;
+
+`run-record.fs` loads below the command line and prints while it joins. Either the word goes lower, so that it can use it
+too, or that copy gets a plan row.
+
+## Medium
+
+### M1. In `check`, names that disagree with the bits still end with status 0
+`src/cli/leanforth.fs:405-409` (`cli-depends.`), `src/cli/check-json.fs:134-136` (`cj-not-proved-by`).
+
+`elab` now stops with status 5 when the two disagree, and `check --record` refuses the record. Plain `check` prints
+"NOT PROVED: depends on an axiom", or `"notProvedBy":[]`, with status 0. That is how this very defect looked for `viaT` on the
+old code (run: "depends on an axiom"), and nothing stopped. `tests/cli/leanforth.fs` (`planted`: bit 8 set, no axiom named)
+pins status 0, and both report schemas describe the empty list "when no axiom declaration carries the bit" as normal.
+The mark is right, so nothing false is called proved; but a later fault of the list would again go unseen.
+(Neither check can see a list that lacks one of several unlisted axioms: they share bit 8. `viaTandB` was such a case. Only
+tests that name the axioms cover that; ELAB.md's row for status 5 promises slightly more than this.)
+
+Fix, with B1's word (tried):
+
+    \ leanforth.fs, in cli-depends.
+      dup decl-axioms-agree cli-axioms-listed  swap ['] cli-axiom-named lf-env-axiom-deps drop
+    \ check-json.fs, in cj-not-proved-by
+      dup decl-axioms-agree cli-axioms-listed drop  ['] cj-unlisted lf-env-axiom-deps drop
+
+With both changes `tests/cli/elab.fs` ends "elab: done", the B3 case names the same axioms in JSON, the refusal sweep passes,
+and the one line that fails in `tests/cli/leanforth.fs` is `planted`, which must then expect status 5. Change the schemas' sentence;
+add a fault that drops the comparison in `check`.
+
+## Low
+
+- **L1. `elab` calls a want of memory an internal fault.** `src/cli/elab.fs:287` (`axioms-each`) throws `axioms-unread` for
+  every outcome but ok, so no room for the list ends with 5, "internal fault"; ELAB.md gives 3 for a resource limit. By
+  reading. It fails closed, never 0. Give `full` the status 3, or say so in ELAB.md and the summary; no test refuses memory there.
+- **L2. No unit test of `elab` for a theorem that rests on an allowed axiom only.** My fault `proved?` = "no bit at all"
+  (`lf-env-unproved 0=` to `0=`) survives `tests/cli/elab.fs`. `tests/elab/corpus.txt:507` should catch it, but needs seeds
+  (not run). Add an axiom `propext` with Lean's statement to the double, or name the corpus test for a planted fault.
+- **L3. `lf-axd-made` is right only because a view's mode is safe.** `src/kernel/environment.fs:1608`. `lf-slot-usable?` also
+  admits relaxed slots when the check's mode allows them; `lf-axd-axiom?` numbers accepted axioms only. A relaxed unsafe axiom
+  reached in an unsafe mode would have number -1, and `lf-axd-bit!` would set a bit before the row. Not reachable today:
+  every caller asks inside `lf-env-view`, which clears the mode (run: `relax.ndjson` below, the list is right). Say it in the
+  comment of `lf-env-axiom-deps`, or ask `dup lf-slot-accepted? swap lf-slot-added? or` there.
+- **L4. The rule for keeping the number asks for more than the commit gives.** `verdict-version.fs` and ADR 0020 D3 say a kept
+  number is "shown by the both-ways comparison"; f44f7383 and the eight lines of 8088ec68 give an argument, and the new
+  script accepts one. The arguments are right (below). Make the texts agree: comparison, or an argument where no stored field
+  is computed from the changed code. The eight lines name commits by hash: join by merge, not by rebase.
+
+## The verdict number stays 9: right
+
+- The list is stored nowhere. A snapshot holds bits and dependencies; the list is made from them when a report is written.
+- A snapshot of `b3-axiom.ndjson` written by 415e81ae is byte for byte the one c949804a writes. Loaded by the new code it names
+  A for `viaT` and A, B, b for `viaTandB`, in text and JSON.
+- `check --record` does store names, but refuses inductive types ("not supported yet", run), so no old record can hold a short list.
+- The eight commits of 8088ec68: diffs under src/core, src/import, src/kernel and bytes.fs read. 752b08d7 is the only one
+  with some risk (the page directory is erased only when it grows): the whole new capacity is erased, and each page made is
+  emptied by `lf-marks-release`. I agree with the lines.
+- Main (18c74835) against c949804a on exports: see "Run".
+
+## Full memory and early exits of the listing
+
+`lf-env-axiom-deps` gives all or nothing: `lf-axd-give` runs only after every row is made. Text and JSON: full gives 3, anything
+else 5; a more severe code stays. My own sweep: every report without names had status 3, and the JSON's `exitStatus` said 3 too. Step log:
+`"axioms":null` and 3, as before. `--jobs`: the driver asks when all earlier slots are final; run, right.
+
+## Tests and planted faults
+
+Own faults, each in a copy: `cli-axioms-listed` without its code: caught (`refusals-seen`). `el-named` not reset: caught.
+`axioms-each` ignoring the outcome: caught (a stack underflow in the `999` line, so by accident of the stack, but caught).
+`lf-slot-added?` slots given the empty row: caught (`by-b3-block`). `lf-env-unproved` dropped: survives (L2). The slot test removed
+altogether: survives, and changes no report I could make (no accepted slot depends on a refused one). "No room" printed always:
+survives `tests/cli/leanforth.fs`, caught by `test_leanforth.py ThroughRejectedBlock`.
+
+## Reuse
+
+Searched: `grep` over src/ for `lf-env-axiom-deps`, `lf-own-axiom`, `axiom-bits`, `axioms-agree`, `full-or-fault`, `lf-or!`;
+`check-duplicates.py` (184 baseline groups, none new), `--new-words` against tr-gaps-2 (none), `check-lib-callers.py` (clean). Found: B1.
+`full-or-fault` was moved, not copied. `lf-or!` is reused.
+
+## Forth style
+
+`forth-metrics.py` over the five changed files: 1,258 words, 64 % of 1-2 lines, 33 % of 3-5, 18 of 6-10, 3 over 10 (none touched here),
+none without a stack comment. The new words are 1 to 5 lines. No new module-level state: `el-named` replaces a field of a context record.
+Nothing new outside what 0.7.3 already loads there; not run on 0.7.3.
+
+## Joining with tr-gaps-3
+
+Conflicts: the fields of `/el` in `src/cli/elab.fs`, and two places in `tests/cli/olean-modules.lean`.
+- `elab.fs`: keep all of tr-gaps-3 (`el-audited` with its new meaning, `el-met`, no `el-found`, its audit and settling). From here
+  take only `el-named` for `el-unlisted`, and `named+` and `proved?` (or B1's word). Its old `unlisted+` must not come back.
+- `olean-modules.lean`: keep both, but the first header text ends in `-/`: move that to the end of the ThroughB3 text.
+- Joined so in a scratch tree, `tests/cli/elab.fs` ends "elab: done".
+
+## Run
+
+Gforth 1.0.0, exported trees in `/tmp/claude-1000/s/685752176226/scratchpad/` (`review-r2` = c949804a, `old-r2` = 415e81ae,
+`main-r2` = 18c74835, `mut-r2` = my faults and the trial of B1, `join-r2` = the join).
+- `check` of `b3-axiom.ndjson`, old and new: text, `--json`, `--jobs 2`, `--save-snapshot`, `--snapshot`, `--record`.
+- `relax.ndjson` (`unsafe-type.ndjson` with a safe axiom, a user of it, and a last unsafe definition), text and `--jobs 2`.
+- main against c949804a, `check --save-snapshot` (`cmp.sh`, `cmp1.log`, `cmp.log`): 394 exports (`tests/cli/bugs`, ten `tests/front`
+  slices of up to 2,393 declarations, `mixed.ndjson`, the block cases) gave byte-identical snapshots and the same text and
+  status; the relaxed cases, which cannot be saved, the same text and status. `endless.ndjson` left out (stopped by me).
+  Of 15 files directly in `tests/cli`, only the text of `b3-axiom.ndjson` differs, as intended.
+- `tests/cli/leanforth.fs`, `tests/core/check-block.fs`, `tests/cli/elab.fs`, `test_leanforth.py ThroughRejectedBlock`: pass.
+- `check-verdict-version.py`: passes for tr-review-2 against main and tr-gaps-2; tr-gaps-3 adds no checker commit of its own.
+
+## Not done
+
+- No `elab` on a real file and no pinned Lean, so `check --olean` on ThroughB3 is read, not run. No seeds corpus, no 0.7.3,
+  no gforth-fast, no full tier. Init and Mathlib were not compared between main and this branch.
+- The scripts (`check-verdict-version.py`, `core_limit.py`, `push.sh`) and their tests were read; the crash-dump limit was not tried.
+- The planted faults of the branch were read, not run again; none of the index-arithmetic ones was checked for its reason.
+
+## What was done on the findings (2026-12-22, branch int-axioms, joined onto tr-gaps-3)
+
+- **The join**: by merge, as the note above says. `unlisted+` is gone.
+- **B1**: `decl-axioms-agree` in src/cli/tally.fs, asked by `elab` (`proved?`) and by `check` (`cli-each-axiom`, for the text and the JSON). The
+  form above has a `nip` too many on its failing path (`ok-then?` has dropped the declaration there): left out. run-record.fs keeps its
+  copy, plan row 9.4.9zi: it works each bit out again from the axiom's statement, which is stricter. Tried as the shared form, that made
+  `elab` stop with 5 on a file that declares Nonempty and Classical.choice itself, since its session holds a constructor twice and the lookup
+  then finds neither.
+- **Found by that trial, older than the range**: `lf-env-unlisted?` judged the statement again in the same way, so `elab` of such a file named
+  Classical.choice beside the true cause ("NOT PROVED: depends on Classical.choice, A"). It reads the recorded bits now. Files that
+  import Lean's own Nonempty were right before (run: both versions, the same text).
+- **M1**: `check` ends with 5, and names no axiom, when names and bits disagree; `planted` expects 5; the JSON part has a test; schemas and
+  COMMAND_LINE.md say so.
+- **L1**: `elab` without memory for the list ends with 3 and says so; nothing told before counts. Tested by refusing every allocation in turn.
+- **L2**: unit tests with Classical.choice over Lean's Nonempty, alone (status 0 with --strict-axioms) and beside another axiom.
+- **L3**: said in the comment above `lf-axd-made`'s words.
+- **L4**: ADR 0020 D3 and verdict-version.fs allow an argument where no stored field is computed from the changed code, and the ADR says that the
+  comparison over Init, the arena and Mathlib was not run for these commits.
+- These changes are not covered by this review: they need a re-check.

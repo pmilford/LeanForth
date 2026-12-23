@@ -125,7 +125,6 @@ begin-structure /el
   field: el-noted           \ wrong attempts Lean went on without
   field: el-audited         \ the file's own constants that the final environment has
   /memo +field el-met       \ those constants, by address
-  field: el-named           \ of one slot: the bits of the axioms named for it, joined
   field: el-elaborating     \ true from Lean's front end to the report's first line
   field: el-begun           \ true once the report has begun
   field: el-told            \ true: Lean ended the file, so its messages were printed
@@ -310,14 +309,14 @@ texts-end constant seed-files
   ['] reached? library# ;
 
 \ ---- The axioms of a slot, each xt ( d -- ) once; an accepted slot's are always
-\ readable.
-: axioms-each ( d xt -- ) lf-env-axiom-deps ok? 0= if axioms-unread throw then ;
+\ readable. No memory for the list ends the report as a resource limit.
+: ?listed ( outcome -- )
+  dup ok? if drop exit then  full-or-fault exit-limit <> if axioms-unread throw then
+  s" no memory left to list the axioms; nothing of the file is reported" exit-limit fail ;
+: axioms-each ( d xt -- ) lf-env-axiom-deps ?listed ;
 \ The kernel's own bits decide whether a slot is proved, as for `check`. The axioms named
-\ must join to the same bits: a list that says otherwise is a fault, no verdict.
-: named+ ( d -- ) decl-axioms el el-named lf-or! ;
-: proved? ( d -- flag )
-  0 el el-named !  dup ['] named+ axioms-each  decl-axioms
-  dup el el-named @ <> if axioms-unread throw then  lf-env-unproved 0= ;
+\ must be those of the same bits: a list that says otherwise is a fault, no verdict.
+: proved? ( d -- flag ) dup decl-axioms-agree ?listed  decl-axioms lf-env-unproved 0= ;
 
 \ ---- Names.
 \ A name's text: an example's, and a private name without its module.
@@ -734,7 +733,8 @@ texts-end constant times-texts
   s"  on LeanForth's one thread, where Lean uses several)" msg+ undecided ;
 : uncompiled ( -- n )
   s" the file runs Lean code that LeanForth cannot compile" msg-new undecided ;
-\ (After a fault no count speaks of what was told before it.)
+\ (After a fault, or a list of axioms that has no room, no count speaks of what was told
+\ before it.)
 : uncounted ( -- )
   0 el el-shown !  0 el el-made !  0 el el-relaxed !  0 el el-refused !
   0 el el-noted !  0 cli-not-proved ! ;
@@ -785,7 +785,7 @@ texts-end constant times-texts
   el el-why @ ?dup if ." error: " string-text type cr then ;
 : stop-uncompared ( -- ) compare? if s" the run stopped early" uncompared then ;
 : .stop ( n -- )
-  dup exit-fault = if uncounted then  dup cli-code!  .why
+  dup exit-undecided <> if uncounted then  dup cli-code!  .why
   dup exit-undecided = if all-refused stop-uncompared then
   partial? dup if lf-env-view drop ['] stopped-one ks-each then
   ['] j-stopped ['] t-stopped reported ;

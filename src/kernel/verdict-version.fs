@@ -18,7 +18,8 @@
 \ and lookup), shown by the both-ways comparison of ADR 0020 D3 (identical
 \ stored fields for every declaration of Init, the arena and a fixed
 \ Mathlib prefix, between a fresh check with the change and a snapshot
-\ written before it); the commit records that evidence, in a line "Verdict
+\ written before it), or, where no stored field is computed from the changed
+\ code, by the argument why; the commit records that evidence, in a line "Verdict
 \ version kept: ..." (scripts/check-verdict-version.py), and the review
 \ checks it. A bump makes every older snapshot stale: write them again.
 \

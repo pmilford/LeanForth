@@ -396,17 +396,20 @@ end-structure
 : cli-why. ( d -- ) cli-kept cli-reason. ;
 \ An accepted declaration that depends on an axiom outside the allowlist
 \ is NOT PROVED, each such axiom named (in file order, separated by
-\ commas; cli-axioms-named counts the names printed), or, with no room for
-\ the list, that they are not named, and the status of a resource limit.
+\ commas; cli-axioms-named counts the names printed), or why they are not
+\ named, and that status (tally.fs cli-each-axiom).
 : cli-axioms-named ( -- addr ) cli-state run-named ;
 : cli-axiom-named ( d -- )
   dup lf-env-unlisted? 0= if drop exit then
   cli-axioms-named @ if ." , " then 1 cli-axioms-named +! cli-name. ;
+: cli-unnamed. ( outcome -- )
+  dup ok? if drop exit then
+  outcome-full = if ."  (there was no room to list the names)"
+  else ."  (internal fault: the names are not what its check recorded)" then ;
 : cli-depends. ( d -- )
   ." depends on " 0 cli-axioms-named !
-  ['] cli-axiom-named lf-env-axiom-deps cli-axioms-listed
-  cli-axioms-named @ 0= if ." an axiom" then
-  0= if ."  (there was no room to list the names)" then ;
+  ['] cli-axiom-named cli-each-axiom
+  cli-axioms-named @ 0= if ." an axiom" then  cli-unnamed. ;
 : cli-not-proved. ( d -- )
   dup decl-outcome over decl-axioms not-proved?
   if ." ; NOT PROVED: " cli-depends. else drop then ;
