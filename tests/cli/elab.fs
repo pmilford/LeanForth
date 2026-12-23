@@ -80,11 +80,11 @@ set-order
 : truth ( -- decl ) s" p" type0 prop 1 def ;
 \ ---- Files: words that add declarations to env, and the final environment made of it.
 \ Lean's importModules, as its profiler sees it: an Except of an Environment, or an error.
+\ (The error holds what would be read as the file's own header.)
 variable import-fails   import-fails off
 : import-answer ( unit -- r )
-  drop import-fails @ if 0 box 0 ctor-1 exit then
-  0 box 0 box 0 box 0 box 0 box header' 2 6 0 alloc-ctor
-  5 field! 4 field! 3 field! 2 field! 1 field! 0 field!  1 ctor-1 ;
+  drop  0 box 0 box 0 box 0 box 0 box header' 2 6 0 alloc-ctor
+  5 field! 4 field! 3 field! 2 field! 1 field! 0 field!  import-fails @ 0= 1 and ctor-1 ;
 : no-options ( -- o ) 1 box 0 1 1 alloc-ctor 0 field! 1 cells 0 flag-at ;   \ Options.empty
 : import-with ( xt -- ) 1 0 alloc-closure {: fn :}
   s" import" mk-string no-options fn 0 box profileit dec ;
@@ -1231,6 +1231,11 @@ T{ ' imports-another other-imports-said
 : with-other ( a-addr -- ) id-proof with-it  text-imported  by-it  copied  1 ends-with ;
 : other-text ( -- ) imports' with-other ;      : other-regions ( -- ) regions' with-other ;
 : other-modules ( -- ) modules' with-other ;   : other-datas ( -- ) datas' with-other ;
+\ The copy that Lean writes the module from, alone, names other imports.
+: other-written ( -- )
+  id-proof with-it  text-imported  by-it 1 ends-with
+  imports' copied  header' writer-header ! ;
+T{ ' other-written other-imports-said -> 2 true }T
 : failed-import ( -- )
   id-proof with-it  import-fails on text-imported import-fails off  by-it 1 ends-with ;
 T{ ' other-text other-imports-said ' other-regions other-imports-said

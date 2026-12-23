@@ -355,3 +355,28 @@ old = '''pf pf-then cell-take swap'''
 new = '''pf pf-then @ swap'''
 test = "$GFORTH tests/il/bridge-calls.fs"
 reason = "a later import is taken for the file's"
+
+[[fault]]
+id = "trust-written-unasked"
+file = "src/bridge/believed.fs"
+old = '''header first-reads? written-reads? and'''
+new = '''header first-reads?'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the module that Lean writes of the file names other imports than those believed"
+
+[[fault]]
+id = "trust-written-leaks"
+file = "src/bridge/believed.fs"
+old = '''environment-header dup first-reads? swap dec ;'''
+new = '''environment-header first-reads? ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the writer's copy of the header is never let go"
+
+[[fault]]
+id = "trust-first-of-error"
+file = "src/bridge/believed.fs"
+old = '''  dup obj-tag 1 <> if drop exit then
+  0 ctor-get counted to-kernel-env'''
+new = '''  0 ctor-get counted to-kernel-env'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the error of an import that failed is read as an Environment"

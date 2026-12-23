@@ -12,7 +12,8 @@
 \ another statement or not at all counts as an axiom.
 \ The modules are those that Lean's import of the file's text read, before the file's
 \ first command: Lean code of the file can neither add one nor change what one holds
-\ (but by code that writes into memory). When the finished file has others, nothing
+\ (but by code that writes into memory). When the finished file has others, in the
+\ kernel's copy of the header or in the one that Lean writes the module from, nothing
 \ counts.
 \ An import's slot is that of the finished file when
 \   - each name that a declaration of the file used meant the very object that the final
@@ -48,6 +49,7 @@ require ./recheck.fs
 require ./settled.fs
 
 bridge-open
+import: environment-header Lean.Environment.header   ( env -- header )
 lf-bridge-private set-current
 \ The arrays of a header that say what was imported: the imports, and of each module the
 \ entry, the data that Lean read and the regions where its parts lie.
@@ -56,6 +58,7 @@ lf-bridge-private set-current
   2dup ['] header-datas 2each = >r  ['] header-regions 2each = r> r> r> and and and ;
 \ The header that Lean's import of the file's text gives, held before the file's first
 \ command runs: what Lean code of the file makes of it later is another object.
+\ (An import that failed gives an error, which Lean reports: no header.)
 : first-noted ( r -- )
   dup obj-tag 1 <> if drop exit then
   0 ctor-get counted to-kernel-env
@@ -66,8 +69,13 @@ lf-bridge-private set-current
   msg-new s" believed" msg+ ;
 \ The first check indexed the modules when it first needed a hidden constant, or never.
 : not-begun ( outcome s -- outcome ) rv rv-why ! ;
+: first-reads? ( header -- flag )
+  rv rv-first @ 2dup and if same-reads? else 2drop false then ;
+\ (Lean code can change either copy of the header alone.)
+: written-reads? ( -- flag )
+  rv rv-env @ environment-header dup first-reads? swap dec ;
 : imports-kept ( -- outcome )
-  rv rv-first @ header 2dup and if same-reads? else 2drop false then
+  header first-reads? written-reads? and
   if outcome-ok else outcome-unsupported not-first-text not-begun then ;
 : other-reads-text ( -- s )
   s" the file's code added to an environment of its own, with other imports than the "

@@ -317,7 +317,7 @@ parts on disk with `unlike-each`, before a constant is written or compared; ther
   see must be the axiom in place of the private part's constant.
 - The modules are those of the file's text. `after-import` (`profile.fs`) runs a word on what Lean's next `importModules` gives, known by the profiler's category
   `import`; the first is that of the file's header, over before its first command. `imports-noted` holds its header (`rv-first`), and `imports-believed` wants the final
-  header to have the very same arrays of imports, modules, data and regions. Else the file's code changed them: status 2.
+  header, in the kernel's copy and in the one that Lean writes the module from, to have the very same arrays of imports, modules, data and regions. Else the file's code changed them: status 2.
 - The index of the modules is that of pass 1, which its hidden constants came from. When the final Environment's header has other arrays of regions,
   modules or data, nothing counts, status 2 (`same-reads?`): Lean code of the file had added to an environment with other imports.
 - The report has its words from one place (`accepted-text`), and `report` sets status 6 before the first line, so that no path gives 0.

@@ -35,7 +35,7 @@ It would add an exception, only by a switch, to rules R1 and R2 of [ADR 0024](00
   replaced or added must be what its module shows, by the data Lean read of it. For a name that a declaration uses the very object is
   asked for, as in a full check of such a file. An import that the first check refuses stays refused.
   (review) The modules are those of the file's text: Lean's own import of them ends before the file's first command, and the header it makes is held
-  from then on (`after-import`, `imports-noted`). When the finished file's header has another array of imports, modules, module data or regions, code of
+  from then on (`after-import`, `imports-noted`). When the finished file's header, in its kernel's copy or in the one that Lean writes the module from, has another array of imports, modules, module data or regions, code of
   the file changed them, and nothing counts, status 2: `the file's code changed what the file imports`.
 - **T3 What is not checked:** the proof of any imported theorem; a body that a module hides; what those rest on; whether the exported and
   the private part of a module agree (R6) on a body that the file sees; two hidden constants of one name (R7).
@@ -48,7 +48,7 @@ It would add an exception, only by a switch, to rules R1 and R2 of [ADR 0024](00
   (review) **What remains of the file's own code.** Lean code that the file runs cannot supply such a proof by importing one more module or by changing
   what a module holds in Lean's memory (T2). Three things stay: code that writes into the memory of the process (`unsafe`); code of an *import* that runs while Lean
   imports it (an `initialize`), which is trusted like the import's proofs; and a module file that was changed on disk before the run. So the switch is not for judging a file, or imports, that you do not trust.
-  The list of imports that the file's module would be *written* with is another matter (plan rows 9.4.9zc and 9.4.9zf), open in a full check too.
+  In a full check the list of imports is not asked yet (plan row 9.4.9zc).
 - **T5 Words of the report** (the numbers here and in T6 are examples). The first line, before any declaration:
   `TRUSTED IMPORTS (--trust-imports): what the imports hide was not checked; this is not a full check`.
   A declaration: `NAME: accepted on trust; axioms seen: propext; uses 28 imported constants, 19 of them believed, not checked`

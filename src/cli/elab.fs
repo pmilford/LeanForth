@@ -108,7 +108,6 @@ import: run-frontend Lean.Elab.runFrontend
 import: user-name Lean.privateToUserName
 import: internal-name? Lean.Name.isInternalDetail
 import: make-module-data Lean.mkModuleData
-import: environment-header Lean.Environment.header
 lf-bridge-private set-current
 begin-structure /el
   field: el-json            \ true: --json

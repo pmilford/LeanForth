@@ -119,6 +119,14 @@
   "shuffles": 4,
   "words": 116
  },
+ "src/bridge/believed.fs": {
+  "globals": 1,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 6,
+  "shuffles": 1,
+  "words": 25
+ },
  "src/bridge/closure.fs": {
   "globals": 1,
   "long lines": 0,
@@ -288,7 +296,7 @@
   "words": 384
  },
  "src/cli/elab.fs": {
-  "globals": 13,
+  "globals": 12,
   "long lines": 0,
   "long words": 0,
   "rstack": 4,

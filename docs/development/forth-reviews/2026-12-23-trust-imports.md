@@ -146,3 +146,66 @@ Mathlib files and the times (the writer's figures are not repeated), Gforth 0.7.
 - **L6, fixed**: OWNER_DECISIONS.md, "`elab --trust-imports`: building approved, the merge is asked again".
 - **L7, done**: `hides?` asks `shown-as?`. `retyped`, `other-parameters` and `restated-imported` are now NOT PROVED. `two-faced-imported` stays on trust, as the review says.
 - Found while answering: a module number that Lean code forges was used as an index without asking whether there is such a module (`private-one`); `shown-in?` asks.
+
+## Re-check of 2b4cb595
+
+Range `8e97c43c..2b4cb595` (ccf646f7, 2b4cb595). **H1, M1, L1 to L7: closed. New: 0 blocking, 0 high, 0 medium, 2 low (R1, R2).** Files: `rt/m/Y*.lean`, `T2.lean`, `I1.lean`; `rt/run4.log`, `rt/run6.log`;
+the trial of point 4 in `rt/exp`, `rt/run5.log`; the comparison `rt/eq2.py`, `rt/eq2.log`.
+
+**1. H1.** The moment is right: `importModules` is the only word of Lean's source with the profiler's category `import` (Environment.lean:2442); the front end calls it for the text's header before any command.
+The waiting word is taken before that import runs, so one made inside it (an import's `initialize`) finds nothing. The header is held by a count, so a change by Lean code is always a copy. The module files are read
+into memory, not mapped, so writing a file afterwards changes nothing. With the switch, on the real front end:
+
+| The file's code | Status | |
+|---|---|---|
+| one more import, `setEnv` (X1); a theorem forged in the header's data and regions (X2) | 2 | `the file's code changed what the file imports` |
+| header emptied of regions (X6) | 2 | the same |
+| constant map and `const2ModIdx` alone, a new name or `hidT : False` (Y1, Y2) | 2 | `not what its module holds` |
+| the same, X1's or X2's change, for one declaration or `example`, then put back (Y3 to Y6) | 2 | `was another constant when it was elaborated` |
+| `const2ModIdx` with a number of no module, 5,000,000 or above 2^64 (Y7, Y8) | 2 | `not what its module holds` |
+| a visible definition in a believed statement replaced, for good or for one theorem (Y9, Y10) | 2 | refused by the definition's name |
+| a raw `mkConst` of a hidden constant (Y11, Y14), or of one in another `GB` put in the way by `searchPathRef` (Y13) | 1 | `unknown constant`, as Lean |
+
+Honest files still give 6: only `module` (E1), `prelude` without and with declarations (E2, E3), an `example` (E4), a hidden twin (E11), a plain use of a believed theorem (Y12),
+`prelude` with an import (I4), and a file with an import whose `initialize` calls `importModules` on a false module (I1).
+An import that failed (a module that does not exist, alone or after a good one: I2, I3) gives 1 by Lean's own error. A second run of the front end inside the file was not made to work in a test; by reading, the word is spent by then and the final
+header would be another. Not closed, and said in T4 and ELAB.md: code that writes into memory.
+
+**2. M1, L7.** `X8` (partial), `X9` (unsafe) and `UN4` (N4's importer) now say `NOT PROVED: depends on ...`, 0 believed. `hides?` is right for an axiom, a missing constant and another statement. `two-faced-imported` stays, as documented.
+
+**3. Without the switch.** Read: `import-run` with nothing waiting is `apply-unit`; `file-begun` keeps the order; `header-kept` moved, and only the switch reads `rv-header`; the four field readers are the old numbers.
+Run, 8e97c43c against 2b4cb595, status and output with the times masked: 85 runs, none different (all 70 module cases, 5 of my own files, 10 of the corpus: every twelfth). `--json` and `--strict-axioms` were not
+repeated without the switch, and `--compare` and `check --olean` were not run; the diff does not touch their words.
+
+**4. The first-import rule in the full check: recommended.** Tried (`rt/exp`: `imports-noted` always, and `same-reads?` of the first header with both final copies, the kernel's and the writer's, beside `?own-header`; 5 new lines, 2 changed): F1, F2, F3, F5, F6 and
+At1 all give 2, `honest.lean` 0. Both copies are needed: At1 changes the writer's alone.
+By reading, it refuses a file that ends in an environment its own code imported (`setEnv (← importModules ...)` not put back); code that imports for its own use, or puts the old environment back, passes. `import all` is only another import. In Lean's source only
+`setMainModule` changes a header, which keeps the four arrays; `importModules` in Mathlib and its packages is in tools (`CoreM.withImportModules`, runLinter, importGraph), none of which
+was seen to set a file's environment (a text search; no Mathlib file was run with the trial). On the 85 runs above the trial gives the same as the branch but for two: `false-proof-imported-by-code` and
+`false-proof-made-by-code` go from 1 (`rejected`) to 2, because the trial stops before the verdicts. Asked after them, the rule would keep the clearer answer; that order was not tried.
+Cost: one held object and eight pointer comparisons a run (not timed). It is a change of what `elab` accepts, so it needs the gate (ADR 0024 R5's limit, both kinds of file); it does not cover code that writes into memory, nor 9.4.9ze.
+
+**Low, R1. The writer's copy of the header is not compared.** `imports-kept` (`believed.fs:69`) looks at the kernel's copy only. `At1.lean` with `--trust-imports` gives 6, `x0: accepted on trust`, though the module Lean would write
+of it names another import. The file's own theorem is no false one, and the full check gives 0 for it (row 9.4.9zc), so the switch adds no hole. But row 9.4.9zc says of the switch "that rule holds already": it holds for the
+kernel's copy. Say so in the row and in T2, or compare `environment-header` too when 9.4.9zc is done.
+
+**Low, R2. The branch of a failed import has no unit test.** `first-noted` (`believed.fs:60`) leaves an `Except.error` alone. Without that line `tests/cli/elab.fs`, `recheck.fs` and `bridge-calls.fs` still pass; the word would then read an
+error as an Environment. The line is right (I2, I3 on the real front end). Add a case with an error object, and a planted fault.
+
+**Tests and faults.** `tests/cli/elab.fs`, `tests/bridge/recheck.fs`, `tests/il/bridge-calls.fs` pass on gforth 1.0. Seven faults of my own (`rt/plant2.py`): 5 caught by `tests/cli/elab.fs` (regions not compared, the waiting word not taken,
+the first header not counted, or leaked, other reads let pass); two of them looked at, and they fail at their own assertion. Not caught: R2, and noting the header without the switch, which only holds one object more.
+The branch's own planted faults were read, not run. So H1, M1 and L7 are closed by runs; L1 to L6 by reading the changed words and tests (L1's probe and the nine uncaught faults of L5 were not run again).
+
+**Forth style.** Metrics: `believed.fs` 23 words, `profile.fs` 6, `recheck.fs` 122, `cli/elab.fs` 246; none over 5 lines, none without a stack comment. `same-reads?` keeps three flags on the return stack; it reads well enough.
+**State.** One new context record, `pf` (`after-import` writes it, `import-run` empties it); `rv-first` is in the record `rv`, freed with it. No new global.
+**Reuse.** Searched `src/` for other readers of the header's fields and ran `check-duplicates.py` (nothing new) and `check-layers.py` (clean). `cell-take` and `2each` are used from the library; the four `header-*` readers are listed in
+`small-copies-allowed.txt` with a reason. No finding.
+
+Not looked at: Mathlib files, Gforth 0.7.3, coverage, the full tests, a second run of the front end that succeeds inside a file.
+
+## What was done after the re-check (the builder's answer, 2026-12-23)
+
+- **R1, fixed**: `written-reads?` (`believed.fs`) asks the copy of the header that Lean writes the module from as well, so `At1` ends with status 2 with the switch: case `import-written-otherwise`, unit test
+  `other-written`, planted faults `trust-written-unasked` and `trust-written-leaks`. Row 9.4.9zc and T2 of ADR 0026 say so. The binding `environment-header` moved from `cli/elab.fs` to `believed.fs`, and
+  with it one global of the style baseline (`tests/forth-quality-baseline.json`: 13 to 12, and a row for `believed.fs`).
+- **R2, fixed**: the failed import of `tests/cli/elab.fs` gives an error that holds what would be read as the file's own header; planted fault `trust-first-of-error`.

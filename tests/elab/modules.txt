@@ -314,6 +314,9 @@ elab "invent! " m:ident n:ident : command => do
   let k := { k with header := h, const2ModIdx := k.const2ModIdx.insert n i,
                     constants := { k.constants with map₁ := k.constants.map₁.insert n (falseAx n) } }
   modifyEnv fun env => env.setCheckedSync k
+-- the module file that Lean writes of the file names `b` as an import in place of `a`; no check sees it
+elab "written_import! " a:ident b:ident : command => modifyEnv fun env => { env with
+  base.private.header.imports := env.base.private.header.imports.map fun i => if i.module == a.getId then { i with module := b.getId } else i }
 end
 === module N1
 module
@@ -886,6 +889,16 @@ import A
 public meta import Tool
 invent! A made_up
 theorem no : False := made_up
+=== case import-written-otherwise
+says x0: accepted; axioms: none;
+trusted 2
+trusted-says error: the file's code changed what the file imports, so what its imports hide cannot be believed
+trusted-never x0:
+module
+public import GA
+public meta import Tool
+public theorem x0 : X = 0 := by decide
+written_import! GA GB
 === case unsafe-shown-as-unsafe
 says bad: relaxed (unsafe); proves nothing
 module
