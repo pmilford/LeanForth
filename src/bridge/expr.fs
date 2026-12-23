@@ -67,6 +67,8 @@ import: assign-mvar      -                             ( mctx mid e -- mctx' )
 
 import: expr-mk-fvar     Lean.Expr.fvar._override      ( n -- e )
 import: level-mk-param   Lean.Level.param._override    ( n -- l )
+\ (old is borrowed.)
+import: name-replace     Lean.Name.replacePrefix       ( n old new -- n' )
 
 lf-bridge set-current
 \ A borrowed object as one more reference to it.

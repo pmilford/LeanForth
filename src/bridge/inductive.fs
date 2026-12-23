@@ -52,7 +52,6 @@ import: infer-implicit Lean.Expr.inferImplicit ( e n range -- e' )
 import: with-levels Lean.Expr.instantiateLevelParams ( e names levels -- e' )
 import: never-zero Lean.Level.isNeverZero ( l -- u8 )
 import: name-after Lean.Name.appendAfter ( n s -- n' )
-import: name-replace Lean.Name.replacePrefix ( n old new -- n' )
 
 lf-bridge-private set-current
 -4136 constant ib-gap       \ THROW code: a header or field this module cannot read

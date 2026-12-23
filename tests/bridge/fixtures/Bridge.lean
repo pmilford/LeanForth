@@ -61,6 +61,7 @@ def keepLevelParams := hold Lean.Expr.instantiateLevelParams
 def keepNeverZero := hold Lean.Level.isNeverZero
 def keepAfter := hold Lean.Name.appendAfter
 def keepPrefix := hold Lean.Name.replacePrefix
+def keepIndexAfter := hold Lean.Name.appendIndexAfter
 end keep
 
 def hexVal (c : Char) : Nat :=
@@ -713,6 +714,69 @@ unsafe def probeLines (n : Nat) : Array String := Id.run do
     out := out.push s!"pp {i} {String.join row}"
   return out
 
+/-- `Expr.dbgToString`'s text (library/print.cpp), on one line; a long one by its size and hash. -/
+def dbg (e : Expr) : String :=
+  let t := e.dbgToString
+  if t.length ≤ 400 then t.quote else s!"<{t.length} chars, hash {hash t}>"
+
+/-- Terms for each branch of print.cpp that the cases above miss: binders whose names clash
+with a constant's root, a free variable or each other, numbered and anonymous names, each binder
+info, arrows and what stands on their sides, `have`, universe levels, literals and mdata. -/
+def dbgExprs (n : Nat) : List Expr :=
+  let x := rn n "x"; let nx := .mkNum .anonymous (n + 7); let t := cn "T"
+  let b := Expr.bvar n; let u := Level.param `u; let v := Level.param `v
+  let fvN (m : Name) := Expr.fvar ⟨m⟩
+  let lam (m : Name) (e : Expr) (bi := BinderInfo.default) := Expr.lam m t e bi
+  let pi (m : Name) (e : Expr) (bi := BinderInfo.default) := Expr.forallE m t e bi
+  let c1 (m : Name) := Expr.const m []
+  let infos := [BinderInfo.default, .implicit, .strictImplicit, .instImplicit]
+  let levels := [.zero, .succ .zero, .succ (.succ .zero), .succ u, .succ (.succ u), u, .mvar (li "m"),
+    .max u v, .imax u v, .max u (.max v (.succ u)), .max (.max u v) u, .imax u (.imax v u),
+    .imax u (.max v u), .max u (.imax v u), .succ (.max u v), .max (.succ .zero) (.succ (.succ u)),
+    .max (.succ (.succ .zero)) (.imax .zero u), .mvar ⟨.mkNum `_uniq 3⟩]
+  let datas := [DataValue.ofString "a\"b\nc", .ofString "", .ofBool true, .ofBool false, .ofName `a.b,
+    .ofName .anonymous, .ofNat (n + 5), .ofNat (2 ^ 70), .ofInt (-3), .ofSyntax .missing]
+  let ab := Expr.app (cn "f") b
+  [ -- names of binders
+    lam x (.app (c1 x) b), lam x (.app (c1 (.str x "y")) b), lam x (.app (c1 (.str `y "x")) b),
+    lam x (.app (fvN x) b), lam x (.app (fvN (.str x "y")) b), lam x (.app (.app (fvN x) (fvN `x_1)) b),
+    lam x (.app (.app (c1 `x) (c1 `x_2)) (.app (fvN `x_1) b)), lam x (lam x (.app (.bvar 1) b)),
+    lam x (lam x (lam x (.app (.bvar 2) (.app (.bvar 1) b)))), lam x (lam x b), lam x (.mvar ⟨x⟩),
+    lam x (.proj x 0 b), lam x (.mdata ⟨[(x, .ofName x)]⟩ b), lam x (.lam `y (c1 x) b .default),
+    lam nx b, lam nx (.app (c1 `x) b), lam (.str nx "a") b, lam (.num x 3) b, lam .anonymous b,
+    lam (.str `a "b") (.app (c1 `a.b) b), lam (.num `a 1) (.app (fvN (.num `a 1)) b),
+    lam (.num `a 1) (.app (fvN (.num `a 1)) (.app (fvN (.str (.num `a 1) "_1")) b)),
+    lam .anonymous (.app (c1 .anonymous) b), lam (.str .anonymous "") b, lam x (.app (c1 .anonymous) b),
+    lam (.num (.str (.str x "_@") "_hyg") 4) b, .letE x t (c1 x) (.app (c1 x) b) false, .letE nx t t b true,
+    -- arrows
+    pi x t, pi x (pi x t), .forallE x (pi x t) t .default, .forallE x (pi x b) (pi x t) .default,
+    pi x (pi x b), pi x (pi x (.bvar 1)), pi x (.bvar 1), pi x (.bvar 3), pi x (.app t (.bvar 1)), pi x (lam x b),
+    pi x (.app t t), pi x (.proj `P 0 t), pi x (.sort u), .forallE x (.app t t) (.app t t) .default,
+    pi x (pi x (.bvar 1)) .implicit, pi x (pi x t) .implicit, pi x (pi x (pi x (.bvar 1))),
+    lam x (pi x t), lam x (pi x (.bvar 1)), pi x (lam x (pi x b)), pi x (.mdata {} t),
+    -- lets, and what stands beside an application or a projection
+    .letE x t t b false, .letE x t t (.letE x t b (.app b (.bvar 1)) true) true, .letE x (lam x b) (pi x b) t false,
+    .app (lam x b) (lam x b), .app (.letE x t t b false) (.app t t), .app (.app t (.app t t)) (.proj `P 0 t),
+    .proj `P 1 (.proj `P 2 b), .proj `P 0 ab, .app t (.proj `P 0 ab), .app t (.proj `P 3 (.proj `P 0 b)),
+    .proj `P (2 ^ 64 + n) t, .app t (.mdata {} t), .mdata {} (.mdata {} ab), .proj `P 0 (.mdata {} t),
+    .app (.sort u) (.lit (.natVal n)), .app (.mvar ⟨x⟩) (fvN x), .bvar (100000 + n),
+    -- metavariables, names, literals
+    .mvar ⟨nx⟩, .mvar ⟨.str (.str nx "a") "b"⟩, .mvar ⟨.num nx 2⟩, .mvar ⟨.num `_uniq 12⟩, .mvar ⟨.anonymous⟩,
+    c1 (.str (.str .anonymous "") "a"), c1 (.str `a ""), c1 `«a b».«c.d», c1 (.num .anonymous (2 ^ 64)), c1 .anonymous,
+    .lit (.natVal (2 ^ 80 + n)), .lit (.strVal ""), .lit (.strVal "a\"b\\c\n\td αβ"), .lit (.strVal "\"\""),
+    .lit (.strVal "a\x00b\"c"), .const `c [u], .const `c [u, .succ v, .max u v, .zero] ]
+  ++ infos.map (fun i => lam x b i) ++ infos.map (fun i => pi x b i) ++ infos.map (fun i => pi x t i)
+  ++ infos.map (fun i => lam x (.lam `y b (.app b (.bvar 1)) .implicit) i)
+  ++ levels.map .sort ++ levels.map (fun l => .const `c [l, l])
+  ++ datas.map (fun d => .mdata ⟨[(`k, d)]⟩ b)
+  ++ [.mdata ⟨datas.map fun d => (x, d)⟩ ab]
+
+def dbgLines (n : Nat) : Array String := Id.run do
+  let mut out : Array String := #[]
+  for e in dbgExprs n, i in [0:1000] do
+    out := out.push s!"pd {i} {dbg e}"
+  return out
+
 unsafe def caseLines (e next : Expr) : List String :=
   let (k, b) := strip e 4
   let xs := fvars k
@@ -741,7 +805,8 @@ unsafe def caseLines (e next : Expr) : List String :=
     s!"find {opt (e.find? isConstApp)} {opt (e.find? Expr.isMVar)}",
     s!"findExt {opt (e.findExt? step)}",
     s!"lt {e.lt next} {next.lt e} {e.quickLt next} {next.quickLt e} {e.lt e} {b.lt e}",
-    s!"mvars {sig im} {same im e}" ]
+    s!"mvars {sig im} {same im e}",
+    s!"dbg {dbg e}" ]
 
 def casesText : String :=
 CASES
@@ -774,6 +839,7 @@ unsafe def report (first : Nat) : String := Id.run do
     out := out.push s!"case {i}"
     out := out ++ (caseLines cs[i] next).toArray
   out := out ++ mvarLines first ++ pairLines first ++ probeLines first
+    ++ dbgLines first
   return "\n".intercalate out.toList
 
 /-! The run's stacks (the re-check's L1, docs/development/BRIDGE.md "Recursion"): a term `n`

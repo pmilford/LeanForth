@@ -19,6 +19,7 @@ find 17623746522505 <235 chars> none
 findExt 421340980 Nat.{}
 lt false true true false false true
 mvars 34572878558 <273 chars> =
+dbg "forall (n : Nat), Eq.{1} (BitVec n) (Neg.neg.{0} (BitVec n) (BitVec.instNeg n) (BitVec.ofNat n (OfNat.ofNat.{0} Nat 0 (instOfNatNat 0)))) (BitVec.ofNat n (OfNat.ofNat.{0} Nat 0 (instOfNatNat 0)))"
 case 1
 data 8849242042345 <662 chars>
 body 4 79202691903830 <177 chars> range 4
@@ -40,6 +41,7 @@ find 26395086094248 (LT.{u} #0) none
 findExt 8797433642585 LT.{u}
 lt true false true false false true
 mvars 8849242042345 <662 chars> =
+dbg <761 chars, hash 14503442537288087372>
 case 2
 data 23742613565 <174 chars>
 body 1 17613053781770 (((Eq.{(+ 0)} UInt16.{}) (UInt32.toUInt16.{} (UInt32.ofFin.{} #0))) (UInt16.ofNat.{} ((Fin.val.{} UInt32.size.{}) #0))) range 1
@@ -61,6 +63,7 @@ find 7543858976 (Fin.{} UInt32.size.{}) none
 findExt 3399337823 Fin.{}
 lt false true false true false true
 mvars 23742613565 <174 chars> =
+dbg "forall (n : Fin UInt32.size), Eq.{1} UInt16 (UInt32.toUInt16 (UInt32.ofFin n)) (UInt16.ofNat (Fin.val UInt32.size n))"
 case 3
 data 35281085789 <234 chars>
 body 2 35212006250756 (((Eq.{(+ 0)} (S 0)) ((((LE.le.{0} Int16.{}) instLEInt16.{}) #1) #0)) ((((LE.le.{0} Int.{}) Int.instLEInt.{}) (Int16.toInt.{} #1)) (Int16.toInt.{} #0))) range 2
@@ -82,6 +85,7 @@ find 35212006250756 (((Eq.{(+ 0)} (S 0)) ((((LE.le.{0} Int16.{}) instLEInt16.{})
 findExt 3376686114 Int16.{}
 lt true false true false false true
 mvars 35281085789 <234 chars> =
+dbg "forall {x : Int16} {y : Int16}, Eq.{1} Prop (LE.le.{0} Int16 instLEInt16 x y) (LE.le.{0} Int Int.instLEInt (Int16.toInt x) (Int16.toInt y))"
 case 4
 data 61105085441 <499 chars>
 body 4 35230407672320 <327 chars> range 2
@@ -103,6 +107,7 @@ find 35223525719091 <222 chars> none
 findExt 421340980 Nat.{}
 lt true false true false false false
 mvars 61105085441 <499 chars> =
+dbg "forall {start₂ : Nat} {start₁ : Nat} {len₁ : Nat} {len₂ : Nat}, (Not (Eq.{1} Nat (HAdd.hAdd.{0, 0, 0} Nat Nat Nat (instHAdd.{0} Nat instAddNat) len₁ len₂) (HAdd.hAdd.{0, 0, 0} Nat Nat Nat (instHAdd.{0} Nat instAddNat) len₂ len₁))) -> False"
 case 5
 data 8868132175035 <761 chars>
 body 4 79218825431195 <467 chars> range 4
@@ -124,6 +129,7 @@ find 26393892118982 (Monad.{u,v} #0) none
 findExt 8799386639487 Monad.{u,v}
 lt false true true false false true
 mvars 8868132175035 <761 chars> =
+dbg <447 chars, hash 6014090982736052587>
 case 6
 data 8842817231472 <386 chars>
 body 4 79193653857648 (((Eq.{(+ u)} #3) ((((String.foldl.{u} #3) #2) #1) #0)) ((((String.Slice.foldl.{u} #3) #2) #1) (String.toSlice.{} #0))) range 4
@@ -145,6 +151,7 @@ find 79193653857648 (((Eq.{(+ u)} #3) ((((String.foldl.{u} #3) #2) #1) #0)) ((((
 findExt 2549061271 Char.{}
 lt true false false true false true
 mvars 8842817231472 <386 chars> =
+dbg "forall {α : Type.{u}} (f : α -> Char -> α) (init : α) (s : String), Eq.{succ u} α (String.foldl.{u} α f init s) (String.Slice.foldl.{u} α f init (String.toSlice s))"
 case 7
 data 8852049460180 <714 chars>
 body 4 79204081353591 <384 chars> range 4
@@ -166,6 +173,7 @@ find 26395913516405 (List.{u} #0) none
 findExt 8797667212592 List.{u}
 lt false true true false false false
 mvars 8852049460180 <714 chars> =
+dbg <549 chars, hash 8319621759060517702>
 case 8
 data 35472327545 <347 chars>
 body 4 70389567458235 ((((StateRefT'.{} #3) #2) #1) #2) range 4
@@ -187,6 +195,7 @@ find 52790045646949 ((MonadLiftT.{0,0,0} (ST.{} #2)) #0) none
 findExt 2914343447 MonadLiftT.{0,0,0}
 lt false true false true false true
 mvars 35472327545 <347 chars> =
+dbg "forall {ω : Type} {σ : Type} {m : Type -> Type} [inst._@.Init.Control.StateRef.1017806716._hygCtx._hyg.8 : MonadLiftT.{0, 0, 0} (ST ω) m], StateRefT' ω σ m σ"
 case 9
 data 45472479126 <410 chars>
 body 4 70396641376413 (fun ref:Lean.BinderInfo.default ((ST.Ref.{} #3) #2) (((((ST.Ref.get.{} #4) #2) #1) #3) #0)) range 4
@@ -208,6 +217,7 @@ find 52790045646949 ((MonadLiftT.{0,0,0} (ST.{} #2)) #0) none
 findExt none
 lt true false true false false false
 mvars 45472479126 <410 chars> =
+dbg "fun {ω : Type} {σ : Type} {m : Type -> Type} [inst._@.Init.Control.StateRef.1017806716._hygCtx._hyg.8 : MonadLiftT.{0, 0, 0} (ST ω) m] (ref : ST.Ref ω σ) => ST.Ref.get ω m inst._@.Init.Control.StateRef.1017806716._hygCtx._hyg.8 σ ref"
 case 10
 data 5969283468 (pi a._@._internal._hyg.0:Lean.BinderInfo.default Lean.Grind.CommRing.Poly.{} (S 0))
 body 1 3944470172 (S 0) range 0
@@ -229,6 +239,7 @@ find none none
 findExt 3549829479 Lean.Grind.CommRing.Poly.{}
 lt false true true false false true
 mvars 5969283468 (pi a._@._internal._hyg.0:Lean.BinderInfo.default Lean.Grind.CommRing.Poly.{} (S 0)) =
+dbg "Lean.Grind.CommRing.Poly -> Prop"
 case 11
 data 8832560155264 <356 chars>
 body 2 44010406252235 <209 chars> range 2
@@ -250,6 +261,7 @@ find 26394337951155 (Array.{u_1} #0) none
 findExt 8796717584758 Array.{u_1}
 lt true false false true false true
 mvars 8832560155264 <356 chars> =
+dbg <530 chars, hash 11861576072396651060>
 case 12
 data 31925968773 <238 chars>
 body 2 35205944196620 (((Eq.{(+ 0)} (S 0)) (((Eq.{(+ 0)} USize.{}) #1) #0)) (((Eq.{(+ 0)} (BitVec.{} System.Platform.numBits.{})) (USize.toBitVec.{} #1)) (USize.toBitVec.{} #0))) range 2
@@ -271,6 +283,7 @@ find 35205944196620 (((Eq.{(+ 0)} (S 0)) (((Eq.{(+ 0)} USize.{}) #1) #0)) (((Eq.
 findExt 3924180840 USize.{}
 lt false true true false false true
 mvars 31925968773 <238 chars> =
+dbg "forall {a : USize} {b : USize}, Eq.{1} Prop (Eq.{1} USize a b) (Eq.{1} (BitVec System.Platform.numBits) (USize.toBitVec a) (USize.toBitVec b))"
 case 13
 data 8850292233221 <494 chars>
 body 4 79200678393655 <311 chars> range 4
@@ -292,6 +305,7 @@ find 26394093871739 (Lean.Grind.IntModule.{u} #0) none
 findExt 8797899337374 Lean.Grind.IntModule.{u}
 lt true false false true false true
 mvars 8850292233221 <494 chars> =
+dbg "forall {M : Type.{u}} [self : Lean.Grind.IntModule.{u} M] (n : Nat) (a : M), Eq.{succ u} M (HSMul.hSMul.{0, u, u} Int M M (instHSMul.{0, u} Int M (Lean.Grind.IntModule.zsmul.{u} M self)) (Nat.cast.{0} Int instNatCastInt n) a) (HSMul.hSMul.{0, u, u} Nat M M (instHSMul.{0, u} Nat M (Lean.Grind.IntModule.nsmul.{u} M self)) n a)"
 case 14
 data 49067570462 <247 chars>
 body 2 35223360800789 <171 chars> range 2
@@ -313,6 +327,7 @@ find 35223360800789 <171 chars> none
 findExt 630578061 Int.{}
 lt false true false true false true
 mvars 49067570462 <247 chars> =
+dbg "forall (a : Int) (b : Int), Eq.{1} Prop (Dvd.dvd.{0} Int Int.instDvd b (HMul.hMul.{0, 0, 0} Int Int Int (instHMul.{0} Int Int.instMul) a b)) True"
 case 15
 data 183048209 Bool.{}
 body 0 183048209 Bool.{} range 0
@@ -334,6 +349,7 @@ find none none
 findExt 183048209 Bool.{}
 lt true false true false false false
 mvars 183048209 Bool.{} =
+dbg "Bool"
 case 16
 data 12114063710 ((id.{(+ 0)} Bool.{}) Bool.false.{})
 body 0 12114063710 ((id.{(+ 0)} Bool.{}) Bool.false.{}) range 0
@@ -355,6 +371,7 @@ find 12114063710 ((id.{(+ 0)} Bool.{}) Bool.false.{}) none
 findExt 1812194161 id.{(+ 0)}
 lt true false true false false false
 mvars 12114063710 ((id.{(+ 0)} Bool.{}) Bool.false.{}) =
+dbg "id.{1} Bool Bool.false"
 case 17
 data 56655706592 <590 chars>
 body 4 70408690325859 <304 chars> range 4
@@ -376,6 +393,7 @@ find 35195038294249 ((String.Slice.Pattern.Model.PatternModel.{} #1) #0) none
 findExt 1329201109 String.Slice.Pattern.Model.PatternModel.{}
 lt true false true false false false
 mvars 56655706592 <590 chars> =
+dbg <508 chars, hash 9577613259005784059>
 case 18
 data 8851768471905 <451 chars>
 body 4 79201818382905 (pi b:Lean.BinderInfo.implicit #3 (((Eq.{(+ 0)} Ordering.{}) (Ordering.swap.{} ((((Ord.compare.{u} #4) #3) #0) #1))) ((((Ord.compare.{u} #4) #3) #1) #0))) range 4
@@ -397,6 +415,7 @@ find 26396436811587 (Ord.{u} #0) none
 findExt 8797364164134 Ord.{u}
 lt true false false true false true
 mvars 8851768471905 <451 chars> =
+dbg <429 chars, hash 3992005220602137547>
 case 19
 data 8856641312549 <683 chars>
 body 4 79210777321245 <203 chars> range 4
@@ -418,6 +437,7 @@ find 114386897196475 ((Iff.{} ((((((Sum.Lex.{u_1,u_2} #5) #3) #4) #2) (((Sum.inl
 findExt 3066093990 Iff.{}
 lt true false false true false true
 mvars 8856641312549 <683 chars> =
+dbg <900 chars, hash 5767073797629740466>
 case 20
 data 8843519748438 <606 chars>
 body 4 79198142371777 (((Eq.{u_2} (#2 (List.nil.{u_1} #3))) (((((List.getLast?.match_1.{u_1,u_2} #3) #2) (List.nil.{u_1} #3)) #1) #0)) (#1 Unit.unit.{})) range 4
@@ -439,6 +459,7 @@ find 26395253782264 (List.{u_1} #0) none
 findExt 8796100645961 List.{u_1}
 lt false true true false false true
 mvars 8843519748438 <606 chars> =
+dbg "forall {α : Type.{u_1}} (motive : (List.{u_1} α) -> Sort.{u_2}) (h_1 : Unit -> (motive (List.nil.{u_1} α))) (h_2 : forall (a : α) (as : List.{u_1} α), motive (List.cons.{u_1} α a as)), Eq.{u_2} (motive (List.nil.{u_1} α)) (List.getLast?.match_1.{u_1, u_2} α motive (List.nil.{u_1} α) h_1 h_2) (h_1 Unit.unit)"
 case 21
 data 8845494471458 <423 chars>
 body 4 79195476759851 <257 chars> range 4
@@ -460,6 +481,7 @@ find 61580665049853 (List.{u_1} #2) none
 findExt 421340980 Nat.{}
 lt true false true false false true
 mvars 8845494471458 <423 chars> =
+dbg "forall {α : Type.{u_1}} {n : Nat} {a : α} {l : List.{u_1} α}, Iff (List.IsPrefix.{u_1} α l (List.replicate.{u_1} α n a)) (And (LE.le.{0} Nat instLENat (List.length.{u_1} α l) n) (Eq.{succ u_1} (List.{u_1} α) l (List.replicate.{u_1} α (List.length.{u_1} α l) a)))"
 case 22
 data 8842971950414 <359 chars>
 body 2 44015695311774 <250 chars> range 2
@@ -481,6 +503,7 @@ find 26399165337203 (Array.{u_1} (Array.{u_1} #0)) none
 findExt 8796717584758 Array.{u_1}
 lt true false false true false true
 mvars 8842971950414 <359 chars> =
+dbg "forall {α : Type.{u_1}} {xss : Array.{u_1} (Array.{u_1} α)}, Eq.{succ u_1} (Array.{u_1} α) (Array.reverse.{u_1} α (Array.flatten.{u_1} α xss)) (Array.flatten.{u_1} α (Array.reverse.{u_1} (Array.{u_1} α) (Array.map.{u_1, u_1} (Array.{u_1} α) (Array.{u_1} α) (Array.reverse.{u_1} α) xss)))"
 case 23
 data 56939043212 <550 chars>
 body 1 17643953543622 <511 chars> range 1
@@ -502,6 +525,7 @@ find 17643953543622 <511 chars> none
 findExt 421340980 Nat.{}
 lt true false false true false true
 mvars 56939043212 <550 chars> =
+dbg <514 chars, hash 907163305153620305>
 case 24
 data 48200761540 <527 chars>
 body 2 35224313186784 <422 chars> range 2
@@ -523,6 +547,7 @@ find 5002284092 (List.{0} UInt8.{}) none
 findExt 569444224 List.{0}
 lt false true false true false true
 mvars 48200761540 <527 chars> =
+dbg "forall {l : List.{0} UInt8} {l' : List.{0} UInt8}, Eq.{1} ByteArray (HAppend.hAppend.{0, 0, 0} ByteArray ByteArray ByteArray (instHAppendOfAppend.{0} ByteArray ByteArray.instAppend) (List.toByteArray l) (List.toByteArray l')) (List.toByteArray (HAppend.hAppend.{0, 0, 0} (List.{0} UInt8) (List.{0} UInt8) (List.{0} UInt8) (instHAppendOfAppend.{0} (List.{0} UInt8) (List.instAppend.{0} UInt8)) l l'))"
 case 25
 data 73207784065 <771 chars>
 body 4 70427621188505 <616 chars> range 4
@@ -544,6 +569,7 @@ find 70423325571385 <425 chars> none
 findExt 421340980 Nat.{}
 lt false true true false false false
 mvars 73207784065 <771 chars> =
+dbg "forall (s : Nat) (n : Nat) (step : Nat) (n_1 : Nat), (Exists.{1} Nat (fun (i : Nat) => And (LT.lt.{0} Nat instLTNat i n) (Eq.{1} Nat n_1 (HAdd.hAdd.{0, 0, 0} Nat Nat Nat (instHAdd.{0} Nat instAddNat) (HAdd.hAdd.{0, 0, 0} Nat Nat Nat (instHAdd.{0} Nat instAddNat) s step) (HMul.hMul.{0, 0, 0} Nat Nat Nat (instHMul.{0} Nat instMulNat) step i))))) -> (Not (LE.le.{0} Nat instLENat s n_1)) -> False"
 case 26
 data 8859145318135 <752 chars>
 body 4 79209872804830 <578 chars> range 4
@@ -565,6 +591,7 @@ find 26394337951155 (Array.{u_1} #0) none
 findExt 8796717584758 Array.{u_1}
 lt false true false true false true
 mvars 8859145318135 <752 chars> =
+dbg <563 chars, hash 15633388941331538522>
 case 27
 data 3072947201 Lean.TrailingParserDescr.{}
 body 0 3072947201 Lean.TrailingParserDescr.{} range 0
@@ -586,6 +613,7 @@ find none none
 findExt 3072947201 Lean.TrailingParserDescr.{}
 lt true false true false false false
 mvars 3072947201 Lean.TrailingParserDescr.{} =
+dbg "Lean.TrailingParserDescr"
 case 28
 data 41855113896 <657 chars>
 body 0 41855113896 <657 chars> range 0
@@ -607,6 +635,7 @@ find 41855113896 <657 chars> none
 findExt 3940572216 Lean.ParserDescr.trailingNode.{}
 lt true false true false false false
 mvars 41855113896 <657 chars> =
+dbg <558 chars, hash 14469613481817259649>
 case 29
 data 53928316835 <791 chars>
 body 4 70400402714980 <304 chars> range 4
@@ -628,6 +657,7 @@ find 17599643500867 (String.Slice.Pos.{} #0) none
 findExt 993023534 String.Slice.{}
 lt false true false true false false
 mvars 53928316835 <791 chars> =
+dbg <479 chars, hash 17051880780588658657>
 case 30
 data 8848788490147 <433 chars>
 body 4 70404448512805 <204 chars> range 4
@@ -649,6 +679,7 @@ find 35195343707788 ((ST.Ref.{} #1) #0) none
 findExt 2094720840 ST.Ref.{}
 lt false true false true false false
 mvars 8848788490147 <433 chars> =
+dbg "forall {σ : Type} {α : Type} {motive : (ST.Ref σ α) -> Sort.{u}} (t : ST.Ref σ α), (forall (ref : NonemptyType.type.{0} ST.RefPointed) (h : Nonempty.{1} α), motive (ST.Ref.mk σ α ref h)) -> (motive t)"
 case 31
 data 8849547368391 <609 chars>
 body 4 79199715635701 <376 chars> range 4
@@ -670,6 +701,7 @@ find 35195343707788 ((ST.Ref.{} #1) #0) none
 findExt none
 lt true false true false false false
 mvars 8849547368391 <609 chars> =
+dbg "fun {σ : Type} {α : Type} {motive : (ST.Ref σ α) -> Sort.{u}} (t : ST.Ref σ α) (mk : forall (ref : NonemptyType.type.{0} ST.RefPointed) (h : Nonempty.{1} α), motive (ST.Ref.mk σ α ref h)) => ST.Ref.rec.{u} σ α motive (fun (ref : NonemptyType.type.{0} ST.RefPointed) (h : Nonempty.{1} α) => mk ref h) t"
 case 32
 data 8832310475646 <315 chars>
 body 2 44008424751416 <171 chars> range 2
@@ -691,6 +723,7 @@ find 26395253782264 (List.{u_1} #0) none
 findExt 8796100645961 List.{u_1}
 lt true false false true false true
 mvars 8832310475646 <315 chars> =
+dbg <437 chars, hash 12716259936504316990>
 case 33
 data 25900943033 <184 chars>
 body 1 17613813823327 ((((LE.le.{0} Int.{}) Int.instLEInt.{}) (((OfNat.ofNat.{0} Int.{}) 0) (instOfNat.{} 0))) (md 1 (((OfNat.ofNat.{0} Int.{}) #0) (instOfNat.{} #0)))) range 1
@@ -712,6 +745,7 @@ find 17613813823327 ((((LE.le.{0} Int.{}) Int.instLEInt.{}) (((OfNat.ofNat.{0} I
 findExt 421340980 Nat.{}
 lt true false true false false true
 mvars 25900943033 <184 chars> =
+dbg "forall (n : Nat), LE.le.{0} Int Int.instLEInt (OfNat.ofNat.{0} Int 0 (instOfNat 0)) ([mdata noindex:1 OfNat.ofNat.{0} Int n (instOfNat n)])"
 case 34
 data 31268940503 <317 chars>
 body 3 52796564648703 ((((LT.lt.{0} String.Pos.Raw.{}) String.instLTRaw.{}) #1) (String.Slice.rawEndPos.{} (String.toSlice.{} #2))) range 3
@@ -733,6 +767,7 @@ find 35203308406702 ((((LT.lt.{0} String.Pos.Raw.{}) String.instLTRaw.{}) #0) (S
 findExt 3265150928 String.{}
 lt false true true false false true
 mvars 31268940503 <317 chars> =
+dbg "forall {s : String} {p : String.Pos.Raw} {h : LT.lt.{0} String.Pos.Raw String.instLTRaw p (String.rawEndPos s)}, LT.lt.{0} String.Pos.Raw String.instLTRaw p (String.Slice.rawEndPos (String.toSlice s))"
 case 35
 data 8862799284673 <581 chars>
 body 4 79215090109564 <420 chars> range 4
@@ -754,6 +789,7 @@ find 131967325100990 (((Eq.{(+ u)} ((MProd.{u} #6) #5)) ((((MProd.mk.{u} #6) #5)
 findExt 8799551719198 Eq.{(+ u)}
 lt false true false true false true
 mvars 8862799284673 <581 chars> =
+dbg "forall {α : Type.{u}} {β : Type.{u}} {P : Sort.{u_1}} {fst : α} {snd : β} {fst' : α} {snd' : β}, (Eq.{succ u} (MProd.{u} α β) (MProd.mk.{u} α β fst snd) (MProd.mk.{u} α β fst' snd')) -> ((HEq.{succ u} α fst α fst') -> (HEq.{succ u} β snd β snd') -> P) -> P"
 case 36
 data 8890877059910 <924 chars>
 body 4 79244539273703 <759 chars> range 4
@@ -775,6 +811,7 @@ find 131967325100990 (((Eq.{(+ u)} ((MProd.{u} #6) #5)) ((((MProd.mk.{u} #6) #5)
 findExt none
 lt true false true false false true
 mvars 8890877059910 <924 chars> =
+dbg <534 chars, hash 15346654539426811077>
 case 37
 data 8821200981209 <265 chars>
 body 2 43985237208792 (AndThen.{u} #1) range 2
@@ -796,6 +833,7 @@ find 43985237208792 (AndThen.{u} #1) none
 findExt 2713446833 Unit.{}
 lt true false false true false true
 mvars 8821200981209 <265 chars> =
+dbg "forall {α : Type.{u}}, (α -> (Unit -> α) -> α) -> (AndThen.{u} α)"
 case 38
 data 36927234424 <322 chars>
 body 3 52801375036820 (Lean.Grind.Linarith.Poly.NonnegCoeffs.{} ((Lean.Grind.Linarith.Poly.mul.{} #2) (((Nat.cast.{0} Int.{}) instNatCastInt.{}) #1))) range 3
@@ -817,6 +855,7 @@ find 35191337338240 (Lean.Grind.Linarith.Poly.NonnegCoeffs.{} #1) none
 findExt 1990991515 Lean.Grind.Linarith.Poly.{}
 lt false true true false false true
 mvars 36927234424 <322 chars> =
+dbg "forall (p : Lean.Grind.Linarith.Poly) (k : Nat), (Lean.Grind.Linarith.Poly.NonnegCoeffs p) -> (Lean.Grind.Linarith.Poly.NonnegCoeffs (Lean.Grind.Linarith.Poly.mul p (Nat.cast.{0} Int instNatCastInt k)))"
 case 39
 data 8834139294393 <323 chars>
 body 3 61597506039693 (((Eq.{(+ u_1)} (Option.{u_1} #2)) (((List.max?.{u_1} #2) #1) ((Array.toList.{u_1} #2) #0))) (((Array.max?.{u_1} #2) #1) #0)) range 3
@@ -838,6 +877,7 @@ find 26394101413682 (Max.{u_1} #0) none
 findExt 8797092542651 Max.{u_1}
 lt true false false true false true
 mvars 8834139294393 <323 chars> =
+dbg "forall {α : Type.{u_1}} [inst._@.Init.Data.Array.MinMax.11599829._hygCtx._hyg.5 : Max.{u_1} α] {xs : Array.{u_1} α}, Eq.{succ u_1} (Option.{u_1} α) (List.max?.{u_1} α inst._@.Init.Data.Array.MinMax.11599829._hygCtx._hyg.5 (Array.toList.{u_1} α xs)) (Array.max?.{u_1} α inst._@.Init.Data.Array.MinMax.11599829._hygCtx._hyg.5 xs)"
 case 40
 data 32644027002 <206 chars>
 body 1 17621630610843 <164 chars> range 1
@@ -859,6 +899,7 @@ find 17621630610843 <164 chars> none
 findExt 1778362825 UInt32.{}
 lt false true false true false true
 mvars 32644027002 <206 chars> =
+dbg "forall {a : UInt32}, Eq.{1} UInt32 (Complement.complement.{0} UInt32 instComplementUInt32 (Complement.complement.{0} UInt32 instComplementUInt32 a)) a"
 case 41
 data 8873434240454 <794 chars>
 body 4 79226918587975 <620 chars> range 4
@@ -880,6 +921,7 @@ find 43992403917445 ((Vector.{u_1} #1) #0) none
 findExt 421340980 Nat.{}
 lt false true true false false true
 mvars 8873434240454 <794 chars> =
+dbg <525 chars, hash 2638137350684892439>
 case 42
 data 8816706708514 <198 chars>
 body 2 43988913497140 (Add.{u} #1) range 2
@@ -901,6 +943,7 @@ find 43988913497140 (Add.{u} #1) none
 findExt 8798263068597 Add.{u}
 lt true false false true false true
 mvars 8816706708514 <198 chars> =
+dbg "forall {α : Type.{u}}, (α -> α -> α) -> (Add.{u} α)"
 case 43
 data 8874556052829 <1204 chars>
 body 4 79225464045043 <857 chars> range 4
@@ -922,6 +965,7 @@ find 26399614688339 (List.{u_1} (List.{u_1} #0)) none
 findExt 8796100645961 List.{u_1}
 lt true false false true false false
 mvars 8874556052829 <1204 chars> =
+dbg <700 chars, hash 17368478757336035068>
 case 44
 data 39385526104 <280 chars>
 body 2 35216743229071 <202 chars> range 2
@@ -943,6 +987,7 @@ find 35216743229071 <202 chars> none
 findExt 421340980 Nat.{}
 lt true false true false false true
 mvars 39385526104 <280 chars> =
+dbg "forall {m : Nat} {n : Nat}, Eq.{1} Prop (LE.le.{0} Int Int.instLEInt (Nat.cast.{0} Int instNatCastInt m) (Nat.cast.{0} Int instNatCastInt n)) (LE.le.{0} Nat instLENat m n)"
 case 45
 data 47105054184 <1046 chars>
 body 3 52810178248774 <759 chars> range 3
@@ -964,6 +1009,7 @@ find 17602490964860 ((DecidablePred.{(+ 0)} Char.{}) #0) none
 findExt 2549061271 Char.{}
 lt false true false true false true
 mvars 47105054184 <1046 chars> =
+dbg <1125 chars, hash 1861363833672359792>
 case 46
 data 49958759115 <394 chars>
 body 2 35226188118284 <314 chars> range 2
@@ -985,6 +1031,7 @@ find 35226188118284 <314 chars> none
 findExt 2112684157 Int8.{}
 lt false true true false false true
 mvars 49958759115 <394 chars> =
+dbg "forall {a : Int8} {b : Int8}, Eq.{1} (BitVec (OfNat.ofNat.{0} Nat 8 (instOfNatNat 8))) (Int8.toBitVec (HDiv.hDiv.{0, 0, 0} Int8 Int8 Int8 (instHDiv.{0} Int8 instDivInt8) a b)) (BitVec.sdiv (OfNat.ofNat.{0} Nat 8 (instOfNatNat 8)) (Int8.toBitVec a) (Int8.toBitVec b))"
 case 47
 data 8911349687372 <1103 chars>
 body 4 79260637639612 <872 chars> range 4
@@ -1006,6 +1053,7 @@ find 43988001282099 (Array.{u_1} #1) none
 findExt 183048209 Bool.{}
 lt false true false true false false
 mvars 8911349687372 <1103 chars> =
+dbg <723 chars, hash 11854047036604274907>
 case 48
 data 8824695238538 <249 chars>
 body 2 44001709517176 (((Eq.{(+ 0)} Bool.{}) ((Option.isSome.{u_1} #1) (Option.choice.{u_1} #1))) Bool.true.{}) range 2
@@ -1027,6 +1075,7 @@ find 26393741019173 (Nonempty.{(+ u_1)} #0) none
 findExt 8797100341504 Nonempty.{(+ u_1)}
 lt false true true false false true
 mvars 8824695238538 <249 chars> =
+dbg "forall {α : Type.{u_1}} [inst._@.Init.Data.Option.Lemmas.2696346222._hygCtx._hyg.5 : Nonempty.{succ u_1} α], Eq.{1} Bool (Option.isSome.{u_1} α (Option.choice.{u_1} α)) Bool.true"
 case 49
 data 8859418703782 <740 chars>
 body 4 79210319639308 <287 chars> range 4
@@ -1048,6 +1097,7 @@ find 43984918740138 (LT.{u_1} #1) none
 findExt 421340980 Nat.{}
 lt true false false true false false
 mvars 8859418703782 <740 chars> =
+dbg <726 chars, hash 4824356287656214575>
 case 50
 data 45869623920 <406 chars>
 body 2 35222090152287 <308 chars> range 2
@@ -1069,6 +1119,7 @@ find 35222090152287 <308 chars> none
 findExt 993023534 String.Slice.{}
 lt false true false true false true
 mvars 45869623920 <406 chars> =
+dbg "forall {pat : String.Slice} {s : String.Slice}, Eq.{1} Prop (Eq.{1} Bool (String.Slice.startsWith String.Slice s pat (String.Slice.Pattern.ForwardSliceSearcher.instForwardPattern pat)) Bool.true) (List.IsPrefix.{0} Char (String.toList (String.Slice.copy pat)) (String.toList (String.Slice.copy s)))"
 case 51
 data 8844780725282 <382 chars>
 body 4 79196608683878 (pi a:Lean.BinderInfo.implicit #3 (pi b:Lean.BinderInfo.implicit #4 ((Iff.{} (((Eq.{u_2} #4) (#3 #1)) (#3 #0))) (((Eq.{u_1} #5) #1) #0)))) range 4
@@ -1090,6 +1141,7 @@ find 61585679507141 (((Function.Injective.{u_1,u_2} #2) #1) #0) none
 findExt 8798402911469 Function.Injective.{u_1,u_2}
 lt true false false true false true
 mvars 8844780725282 <382 chars> =
+dbg "forall {α : Sort.{u_1}} {β : Sort.{u_2}} {f : α -> β}, (Function.Injective.{u_1, u_2} α β f) -> (forall {a : α} {b : α}, Iff (Eq.{u_2} β (f a) (f b)) (Eq.{u_1} α a b))"
 case 52
 data 86952006093 <1095 chars>
 body 4 70437969022711 <795 chars> range 4
@@ -1111,6 +1163,7 @@ find 17622448602981 (((Ne.{(+ 0)} ((optParam.{(+ 0)} Nat.{}) (((OfNat.ofNat.{0} 
 findExt 630578061 Int.{}
 lt true false true false false false
 mvars 86952006093 <1095 chars> =
+dbg <628 chars, hash 2574680550862003714>
 case 53
 data 31960962700 <319 chars>
 body 1 17618088982201 <271 chars> range 1
@@ -1132,6 +1185,7 @@ find 17618088982201 <271 chars> none
 findExt 993023534 String.Slice.{}
 lt false true false true false true
 mvars 31960962700 <319 chars> =
+dbg "forall {s : String.Slice}, Eq.{1} Nat (SizeOf.sizeOf.{1} (String.Slice.Pattern.ForwardSliceSearcher s) (String.Slice.Pattern.ForwardSliceSearcher._sizeOf_inst s) (String.Slice.Pattern.ForwardSliceSearcher.atEnd s)) (OfNat.ofNat.{0} Nat 1 (instOfNatNat 1))"
 case 54
 data 57190318582 <411 chars>
 body 3 52820451062165 <294 chars> range 3
@@ -1153,6 +1207,7 @@ find 52820451062165 <294 chars> none
 findExt 421340980 Nat.{}
 lt true false true false false true
 mvars 57190318582 <411 chars> =
+dbg "forall {m : Nat} {k : Nat} {n : Nat}, Eq.{1} Prop (LE.le.{0} Nat instLENat (HAdd.hAdd.{0, 0, 0} Nat Nat Nat (instHAdd.{0} Nat instAddNat) n m) (HAdd.hAdd.{0, 0, 0} Nat Nat Nat (instHAdd.{0} Nat instAddNat) n k)) (LE.le.{0} Nat instLENat m k)"
 case 55
 data 31803400924 <208 chars>
 body 1 17622231408361 <164 chars> range 1
@@ -1174,6 +1229,7 @@ find 17622231408361 <164 chars> none
 findExt 3912483242 Ordering.{}
 lt false true true false false true
 mvars 31803400924 <208 chars> =
+dbg "forall {o : Ordering}, Eq.{1} Bool (Ordering.isGT o) (BEq.beq.{0} Ordering (instBEqOfDecidableEq.{0} Ordering instDecidableEqOrdering) o Ordering.gt)"
 case 56
 data 50281864150 <398 chars>
 body 3 52814177635992 <218 chars> range 3
@@ -1195,6 +1251,7 @@ find 17600450370416 (BitVec.{} #0) none
 findExt 421340980 Nat.{}
 lt false true true false false true
 mvars 50281864150 <398 chars> =
+dbg "forall {w : Nat} {x : BitVec w}, (Eq.{1} Bool (BitVec.msb w x) Bool.false) -> (Eq.{1} Int (Neg.neg.{0} Int Int.instNegInt (BitVec.toInt w (Neg.neg.{0} (BitVec w) (BitVec.instNeg w) x))) (Nat.cast.{0} Int instNatCastInt (BitVec.toNat w x)))"
 case 57
 data 55608987103 <823 chars>
 body 4 128226459 False.{} range 0
@@ -1216,6 +1273,7 @@ find 35227210259572 <332 chars> none
 findExt 421340980 Nat.{}
 lt false true false true false true
 mvars 55608987103 <823 chars> =
+dbg <426 chars, hash 14122894439913507423>
 case 58
 data 8815446837036 (pi α:Lean.BinderInfo.implicit (S (+ u_1)) (pi n:Lean.BinderInfo.default Nat.{} (pi l:Lean.BinderInfo.default (List.{u_1} #1) (List.{u_1} #2))))
 body 3 61580665049853 (List.{u_1} #2) range 3
@@ -1237,6 +1295,7 @@ find 43988422185336 (List.{u_1} #1) none
 findExt 421340980 Nat.{}
 lt false true false true false true
 mvars 8815446837036 (pi α:Lean.BinderInfo.implicit (S (+ u_1)) (pi n:Lean.BinderInfo.default Nat.{} (pi l:Lean.BinderInfo.default (List.{u_1} #1) (List.{u_1} #2)))) =
+dbg "forall {α : Type.{u_1}}, Nat -> (List.{u_1} α) -> (List.{u_1} α)"
 case 59
 data 8833051547655 <251 chars>
 body 3 61598420080283 (((((_private.Init.Data.List.Impl.0.List.takeTR.go.{u_1} #2) #0) #0) #1) ((List.toArray.{u_1} #2) (List.nil.{u_1} #2))) range 3
@@ -1258,6 +1317,7 @@ find 43988422185336 (List.{u_1} #1) none
 findExt none
 lt true false true false false true
 mvars 8833051547655 <251 chars> =
+dbg "fun {α : Type.{u_1}} (n : Nat) (l : List.{u_1} α) => _private.Init.Data.List.Impl.0.List.takeTR.go.{u_1} α l l n (List.toArray.{u_1} α (List.nil.{u_1} α))"
 case 60
 data 66689057917 <571 chars>
 body 4 70416951634334 <373 chars> range 4
@@ -1279,6 +1339,7 @@ find 52793377621127 (((Eq.{(+ 0)} Int.{}) #2) #0) none
 findExt 630578061 Int.{}
 lt false true true false false false
 mvars 66689057917 <571 chars> =
+dbg "forall {m : Int} {n : Int} {a : Int}, (Eq.{1} Int m a) -> (Not (Iff (LT.lt.{0} Int Int.instLTInt m (HAdd.hAdd.{0, 0, 0} Int Int Int (instHAdd.{0} Int Int.instAdd) n (OfNat.ofNat.{0} Int 1 (instOfNat 1)))) (LE.le.{0} Int Int.instLEInt m n))) -> False"
 case 61
 data 8845916691319 <421 chars>
 body 4 79195719295554 <188 chars> range 4
@@ -1300,6 +1361,7 @@ find 26394337951155 (Array.{u_1} #0) none
 findExt 8796717584758 Array.{u_1}
 lt true false true false false false
 mvars 8845916691319 <421 chars> =
+dbg "forall {α : Type.{u_1}} {xs : Array.{u_1} α} {i : Nat} {w : LT.lt.{0} Nat instLTNat i (Array.size.{u_1} α xs)} {j : Nat}, (LT.lt.{0} Nat instLTNat j i) -> (LT.lt.{0} ([mdata borrowed:1 Nat]) instLTNat j (Array.size.{u_1} α xs))"
 case 62
 data 12785817545 (pi a._@._internal._hyg.0:Lean.BinderInfo.default Float.{} (pi a._@._internal._hyg.0:Lean.BinderInfo.default Float.{} Bool.{}))
 body 2 183048209 Bool.{} range 0
@@ -1321,6 +1383,7 @@ find none none
 findExt 3291748855 Float.{}
 lt false true false true false true
 mvars 12785817545 (pi a._@._internal._hyg.0:Lean.BinderInfo.default Float.{} (pi a._@._internal._hyg.0:Lean.BinderInfo.default Float.{} Bool.{})) =
+dbg "Float -> Float -> Bool"
 case 63
 data 35796983238 <283 chars>
 body 2 35212052707735 <201 chars> range 2
@@ -1342,6 +1405,7 @@ find 35212052707735 <201 chars> none
 findExt none
 lt true false true false false true
 mvars 35796983238 <283 chars> =
+dbg "fun (a : Float) (b : Float) => Decidable.decide (LT.lt.{0} Float.Model Float.Model.instLT (Float.toModel a) (Float.toModel b)) (Float.Model.instDecidableLT (Float.toModel a) (Float.toModel b))"
 case 64
 data 8827650690410 <413 chars>
 body 3 35192187041795 (#1 #0) range 2
@@ -1363,6 +1427,7 @@ find 26406711728214 (((Ne.{(+ u_1)} (List.{u_1} #0)) (List.nil.{u_1} #0)) (List.
 findExt 8797486984916 Ne.{(+ u_1)}
 lt false true false true false true
 mvars 8827650690410 <413 chars> =
+dbg "forall {α : Type.{u_1}} (motive : (Ne.{succ u_1} (List.{u_1} α) (List.nil.{u_1} α) (List.nil.{u_1} α)) -> Prop) (h._@.Init.Data.List.MinMaxIdx.297976037._hygCtx._hyg.51 : Ne.{succ u_1} (List.{u_1} α) (List.nil.{u_1} α) (List.nil.{u_1} α)), motive h._@.Init.Data.List.MinMaxIdx.297976037._hygCtx._hyg.51"
 case 65
 data 8855654239139 <627 chars>
 body 3 61618964268273 <218 chars> range 3
@@ -1384,6 +1449,7 @@ find 26406711728214 (((Ne.{(+ u_1)} (List.{u_1} #0)) (List.nil.{u_1} #0)) (List.
 findExt none
 lt true false true false false true
 mvars 8855654239139 <627 chars> =
+dbg <540 chars, hash 11830681284134382538>
 case 66
 data 54117780355 <574 chars>
 body 2 35227778457239 <492 chars> range 2
@@ -1405,6 +1471,7 @@ find 35227778457239 <492 chars> none
 findExt 3026926315 Int64.{}
 lt false true false true false true
 mvars 54117780355 <574 chars> =
+dbg "forall {a : Int64} {b : Int64}, Eq.{1} Int64 (HMul.hMul.{0, 0, 0} Int64 Int64 Int64 (instHMul.{0} Int64 instMulInt64) (HAdd.hAdd.{0, 0, 0} Int64 Int64 Int64 (instHAdd.{0} Int64 instAddInt64) a (OfNat.ofNat.{0} Int64 1 (Int64.instOfNat 1))) b) (HAdd.hAdd.{0, 0, 0} Int64 Int64 Int64 (instHAdd.{0} Int64 instAddInt64) (HMul.hMul.{0, 0, 0} Int64 Int64 Int64 (instHMul.{0} Int64 instMulInt64) a b) b)"
 case 67
 data 1560175301 Lean.ParserDescr.{}
 body 0 1560175301 Lean.ParserDescr.{} range 0
@@ -1426,6 +1493,7 @@ find none none
 findExt 1560175301 Lean.ParserDescr.{}
 lt true false true false false false
 mvars 1560175301 Lean.ParserDescr.{} =
+dbg "Lean.ParserDescr"
 case 68
 data 35251618361 <228 chars>
 body 0 35251618361 <228 chars> range 0
@@ -1447,6 +1515,7 @@ find 35251618361 <228 chars> none
 findExt 1468922749 Lean.ParserDescr.node.{}
 lt true false true false false false
 mvars 35251618361 <228 chars> =
+dbg "Lean.ParserDescr.node (Lean.Name.mkStr5 \"Lean\" \"Parser\" \"Tactic\" \"Conv\" \"normCast\") (OfNat.ofNat.{0} Nat 1024 (instOfNatNat 1024)) (Lean.ParserDescr.nonReservedSymbol \"norm_cast\" Bool.false)"
 case 69
 data 50143643484 <434 chars>
 body 2 35225438254996 <358 chars> range 2
@@ -1468,6 +1537,7 @@ find 35225438254996 <358 chars> none
 findExt 421340980 Nat.{}
 lt false true true false false true
 mvars 50143643484 <434 chars> =
+dbg "forall (a : Nat) (b : Nat), Eq.{1} Rat (Nat.cast.{0} Rat Rat.instNatCast (HPow.hPow.{0, 0, 0} Nat Nat Nat (instHPow.{0, 0} Nat Nat (instPowNat.{0} Nat instNatPowNat)) a b)) (HPow.hPow.{0, 0, 0} Rat Nat Rat (instHPow.{0, 0} Rat Nat Rat.instPowNat) (Nat.cast.{0} Rat Rat.instNatCast a) b)"
 case 70
 data 37718708798 <238 chars>
 body 2 35210463494678 (((Eq.{(+ 0)} (S 0)) ((((LE.le.{0} Rat.{}) Rat.instLE.{}) (Dyadic.toRat.{} #1)) (Dyadic.toRat.{} #0))) ((((LE.le.{0} Dyadic.{}) Dyadic.instLE.{}) #1) #0)) range 2
@@ -1489,6 +1559,7 @@ find 35210463494678 (((Eq.{(+ 0)} (S 0)) ((((LE.le.{0} Rat.{}) Rat.instLE.{}) (D
 findExt 5815323 Dyadic.{}
 lt false true true false false true
 mvars 37718708798 <238 chars> =
+dbg "forall {x : Dyadic} {y : Dyadic}, Eq.{1} Prop (LE.le.{0} Rat Rat.instLE (Dyadic.toRat x) (Dyadic.toRat y)) (LE.le.{0} Dyadic Dyadic.instLE x y)"
 case 71
 data 8872705067777 <776 chars>
 body 4 79224958096529 <599 chars> range 4
@@ -1510,6 +1581,7 @@ find 79171487332199 (List.{u_1} #3) none
 findExt 8796100645961 List.{u_1}
 lt true false false true false false
 mvars 8872705067777 <776 chars> =
+dbg "forall {α : Type.{u_1}} {β : Type.{u_2}} {α' : Type.{u_3}} {γ : Type.{u_4}} {l₁ : List.{u_1} α} {l₂ : List.{u_2} β} {f : α -> α'} {g : α' -> β -> γ}, Eq.{succ u_4} (List.{u_4} γ) (List.zipWith.{u_3, u_2, u_4} α' β γ g (List.map.{u_1, u_3} α α' f l₁) l₂) (List.zipWith.{u_1, u_2, u_4} α β γ (fun (a : α) (b : β) => g (f a) b) l₁ l₂)"
 case 72
 data 8843970665515 <541 chars>
 body 4 79196070014393 (pi h_2:Lean.BinderInfo.default (pi a:Lean.BinderInfo.default #3 (pi as:Lean.BinderInfo.default (List.{u_1} #4) (#4 (((List.cons.{u_1} #5) #1) #0)))) (#3 #2)) range 4
@@ -1531,6 +1603,7 @@ find 26395253782264 (List.{u_1} #0) none
 findExt 8796100645961 List.{u_1}
 lt false true false true false false
 mvars 8843970665515 <541 chars> =
+dbg "forall {α : Type.{u_1}} (motive : (List.{u_1} α) -> Prop) (as._@.Init.Data.List.Lemmas.2904117789._hygCtx._hyg.45 : List.{u_1} α), (Unit -> (motive (List.nil.{u_1} α))) -> (forall (a : α) (as : List.{u_1} α), motive (List.cons.{u_1} α a as)) -> (motive as._@.Init.Data.List.Lemmas.2904117789._hygCtx._hyg.45)"
 case 73
 data 8844638842917 <855 chars>
 body 4 79199124900679 <468 chars> range 4
@@ -1552,6 +1625,7 @@ find 26395253782264 (List.{u_1} #0) none
 findExt none
 lt true false true false false false
 mvars 8844638842917 <855 chars> =
+dbg <645 chars, hash 13760161192738389308>
 case 74
 data 8847473419523 <396 chars>
 body 4 79197039240248 <169 chars> range 4
@@ -1573,6 +1647,7 @@ find 61580938961198 (Array.{u_1} #2) none
 findExt 8796717584758 Array.{u_1}
 lt true false false true false true
 mvars 8847473419523 <396 chars> =
+dbg "forall {α : Type.{u_1}} {β : Type.{u_2}} {f : α -> β} {xs : Array.{u_1} α}, Eq.{succ u_2} (Array.{u_2} β) (Array.reverse.{u_2} β (Array.map.{u_1, u_2} α β f xs)) (Array.map.{u_1, u_2} α β f (Array.reverse.{u_1} α xs))"
 case 75
 data 42156765852 <227 chars>
 body 1 17629760607487 <186 chars> range 1
@@ -1594,6 +1669,7 @@ find 17629760607487 <186 chars> none
 findExt 3026926315 Int64.{}
 lt false true false true false true
 mvars 42156765852 <227 chars> =
+dbg "forall {a : Int64}, Eq.{1} Int64 (HDiv.hDiv.{0, 0, 0} Int64 Int64 Int64 (instHDiv.{0} Int64 instDivInt64) a (OfNat.ofNat.{0} Int64 1 (Int64.instOfNat 1))) a"
 case 76
 data 7790409268 (pi x._@.Init.Data.Int.Linear.3091913453._hygCtx._hyg.14:Lean.BinderInfo.default Int.Internal.Linear.Expr.{} Nat.{})
 body 1 421340980 Nat.{} range 0
@@ -1615,6 +1691,7 @@ find none none
 findExt 344112776 Int.Internal.Linear.Expr.{}
 lt false true false true false true
 mvars 7790409268 (pi x._@.Init.Data.Int.Linear.3091913453._hygCtx._hyg.14:Lean.BinderInfo.default Int.Internal.Linear.Expr.{} Nat.{}) =
+dbg "Int.Internal.Linear.Expr -> Nat"
 case 77
 data 48255471812 <798 chars>
 body 1 17635516369724 <738 chars> range 1
@@ -1636,6 +1713,7 @@ find 17635516369724 <738 chars> none
 findExt none
 lt true false true false false true
 mvars 48255471812 <798 chars> =
+dbg <474 chars, hash 7842493301361857427>
 case 78
 data 8832805856735 <358 chars>
 body 4 79185938086217 ((((Std.LawfulRightIdentity.{u,u} #3) #3) #2) #1) range 4
@@ -1657,6 +1735,7 @@ find 43986807448248 (outParam.{u} #1) none
 findExt 8798476128265 outParam.{u}
 lt false true false true false true
 mvars 8832805856735 <358 chars> =
+dbg "forall {α : Sort.{u}} {op : α -> α -> α} {o : outParam.{u} α} [self : Std.LawfulIdentity.{u} α op o], Std.LawfulRightIdentity.{u, u} α α op o"
 case 79
 data 6254483313 (Mod.{0} Nat.{})
 body 0 6254483313 (Mod.{0} Nat.{}) range 0
@@ -1678,6 +1757,7 @@ find 6254483313 (Mod.{0} Nat.{}) none
 findExt 1463371512 Mod.{0}
 lt true false false true false false
 mvars 6254483313 (Mod.{0} Nat.{}) =
+dbg "Mod.{0} Nat"
 case 80
 data 8961015919 ((Mod.mk.{0} Nat.{}) Nat.mod.{})
 body 0 8961015919 ((Mod.mk.{0} Nat.{}) Nat.mod.{}) range 0
@@ -1699,6 +1779,7 @@ find 8961015919 ((Mod.mk.{0} Nat.{}) Nat.mod.{}) none
 findExt 3112866321 Mod.mk.{0}
 lt false true false true false false
 mvars 8961015919 ((Mod.mk.{0} Nat.{}) Nat.mod.{}) =
+dbg "Mod.mk.{0} Nat Nat.mod"
 case 81
 data 1560175301 Lean.ParserDescr.{}
 body 0 1560175301 Lean.ParserDescr.{} range 0
@@ -1720,6 +1801,7 @@ find none none
 findExt 1560175301 Lean.ParserDescr.{}
 lt true false true false false false
 mvars 1560175301 Lean.ParserDescr.{} =
+dbg "Lean.ParserDescr"
 case 82
 data 42864400745 <842 chars>
 body 0 42864400745 <842 chars> range 0
@@ -1741,6 +1823,7 @@ find 42864400745 <842 chars> none
 findExt 1468922749 Lean.ParserDescr.node.{}
 lt true false true false false false
 mvars 42864400745 <842 chars> =
+dbg <722 chars, hash 534900339084005716>
 case 83
 data 36999808330 <293 chars>
 body 1 17626253869729 <254 chars> range 1
@@ -1762,6 +1845,7 @@ find 17626253869729 <254 chars> none
 findExt 630578061 Int.{}
 lt true false false true false true
 mvars 36999808330 <293 chars> =
+dbg "forall {a : Int}, Eq.{1} Prop (LT.lt.{0} Rat Rat.instLT (Int.cast.{0} Rat Rat.instIntCast a) (OfNat.ofNat.{0} Rat 0 (Rat.instOfNat 0))) (LT.lt.{0} Int Int.instLTInt a (OfNat.ofNat.{0} Int 0 (instOfNat 0)))"
 case 84
 data 55890217180 <659 chars>
 body 3 52820579931874 <506 chars> range 3
@@ -1783,6 +1867,7 @@ find 35205800195508 ((((LE.le.{0} Nat.{}) instLENat.{}) #1) #0) none
 findExt 421340980 Nat.{}
 lt true false true false false true
 mvars 55890217180 <659 chars> =
+dbg <470 chars, hash 4682691646185631888>
 case 85
 data 41048943506 <311 chars>
 body 1 17630578311068 <269 chars> range 1
@@ -1804,6 +1889,7 @@ find 17630578311068 <269 chars> none
 findExt 2945549861 UInt64.{}
 lt true false true false false true
 mvars 41048943506 <311 chars> =
+dbg "forall {a : UInt64}, Eq.{1} UInt64 (HAnd.hAnd.{0, 0, 0} UInt64 UInt64 UInt64 (instHAndOfAndOp.{0} UInt64 instAndOpUInt64) a (Complement.complement.{0} UInt64 instComplementUInt64 a)) (OfNat.ofNat.{0} UInt64 0 (UInt64.instOfNat 0))"
 case 86
 data 8833059041895 <498 chars>
 body 4 70387181688626 <200 chars> range 4
@@ -1825,6 +1911,7 @@ find 43987359728428 (Monad.{u_1,u_2} #1) none
 findExt 8797100485293 Monad.{u_1,u_2}
 lt false true false true false true
 mvars 8833059041895 <498 chars> =
+dbg "forall {m : Type.{u_1} -> Type.{u_2}} {α : Type.{u_1}} [inst._@.Init.Data.Fin.Fold.4078766369._hygCtx._hyg.11 : Monad.{u_1, u_2} m] (n : Nat), (α -> (Fin n) -> (m α)) -> α -> (m α)"
 case 87
 data 8852173925732 <635 chars>
 body 4 79204020884566 <333 chars> range 4
@@ -1846,6 +1933,7 @@ find 43987359728428 (Monad.{u_1,u_2} #1) none
 findExt none
 lt true false true false false true
 mvars 8852173925732 <635 chars> =
+dbg "fun {m : Type.{u_1} -> Type.{u_2}} {α : Type.{u_1}} [inst._@.Init.Data.Fin.Fold.4078766369._hygCtx._hyg.11 : Monad.{u_1, u_2} m] (n : Nat) (f : α -> (Fin n) -> (m α)) (init : α) => _private.Init.Data.Fin.Fold.0.Fin.foldlM.loop.{u_1, u_2} m α inst._@.Init.Data.Fin.Fold.4078766369._hygCtx._hyg.11 n f init (OfNat.ofNat.{0} Nat 0 (instOfNatNat 0))"
 case 88
 data 8844334870032 <484 chars>
 body 4 79197897477498 <270 chars> range 4
@@ -1867,6 +1955,7 @@ find 43988422185336 (List.{u_1} #1) none
 findExt 8796100645961 List.{u_1}
 lt false true true false false true
 mvars 8844334870032 <484 chars> =
+dbg <902 chars, hash 7878321389145145949>
 case 89
 data 8888933398351 <1540 chars>
 body 4 79238900435205 <1053 chars> range 4
@@ -1888,6 +1977,7 @@ find 43987156733941 (List.{u} #1) none
 findExt 8797667212592 List.{u}
 lt true false false true false false
 mvars 8888933398351 <1540 chars> =
+dbg <1203 chars, hash 15738010166711175283>
 case 90
 data 39223007253 <320 chars>
 body 1 17629001772760 <281 chars> range 1
@@ -1909,6 +1999,7 @@ find 17629001772760 <281 chars> none
 findExt 421340980 Nat.{}
 lt true false true false false true
 mvars 39223007253 <320 chars> =
+dbg "forall {n : Nat}, List.Pairwise.{0} Nat (fun (x1._@.Init.Data.List.Nat.Range.1976655952._hygCtx._hyg.6 : Nat) (x2._@.Init.Data.List.Nat.Range.1976655952._hygCtx._hyg.6 : Nat) => LE.le.{0} Nat instLENat x1._@.Init.Data.List.Nat.Range.1976655952._hygCtx._hyg.6 x2._@.Init.Data.List.Nat.Range.1976655952._hygCtx._hyg.6) (List.range n)"
 case 91
 data 8827782451831 <399 chars>
 body 4 70374906350918 (#3 #2) range 4
@@ -1930,6 +2021,7 @@ find 17606380341955 (((Eq.{(+ 0)} Nat.{}) (Lean.Grind.CommRing.Expr.ctorIdx.{} #
 findExt 2748621679 Lean.Grind.CommRing.Expr.{}
 lt false true false true false true
 mvars 8827782451831 <399 chars> =
+dbg "forall {motive : Lean.Grind.CommRing.Expr -> Sort.{u}} (t : Lean.Grind.CommRing.Expr), (Eq.{1} Nat (Lean.Grind.CommRing.Expr.ctorIdx t) 3) -> (forall (i : Lean.Grind.CommRing.Var), motive (Lean.Grind.CommRing.Expr.var i)) -> (motive t)"
 case 92
 data 8840723807649 <651 chars>
 body 4 79193424605959 <255 chars> range 4
@@ -1951,6 +2043,7 @@ find 17606380341955 (((Eq.{(+ 0)} Nat.{}) (Lean.Grind.CommRing.Expr.ctorIdx.{} #
 findExt none
 lt true false true false false true
 mvars 8840723807649 <651 chars> =
+dbg <438 chars, hash 14787753664877103046>
 case 93
 data 48010169101 <390 chars>
 body 2 35226480015709 <310 chars> range 2
@@ -1972,6 +2065,7 @@ find 35226480015709 <310 chars> none
 findExt 3376686114 Int16.{}
 lt false true true false false true
 mvars 48010169101 <390 chars> =
+dbg "forall (a : Int16) (b : Int16), Eq.{1} ISize (Int16.toISize (HXor.hXor.{0, 0, 0} Int16 Int16 Int16 (instHXorOfXorOp.{0} Int16 instXorOpInt16) a b)) (HXor.hXor.{0, 0, 0} ISize ISize ISize (instHXorOfXorOp.{0} ISize instXorOpISize) (Int16.toISize a) (Int16.toISize b))"
 case 94
 data 8836400072335 <270 chars>
 body 3 61599340875948 ((((LT.lt.{0} Nat.{}) instLTNat.{}) ((Fin.val.{} ((Array.size.{u_1} #2) #1)) #0)) ((Array.size.{u_1} #2) #1)) range 3
@@ -1993,6 +2087,7 @@ find 26394337951155 (Array.{u_1} #0) none
 findExt 8796717584758 Array.{u_1}
 lt true false false true false true
 mvars 8836400072335 <270 chars> =
+dbg "forall {α : Type.{u_1}} (as : Array.{u_1} α) (lo : Fin (Array.size.{u_1} α as)), LT.lt.{0} Nat instLTNat (Fin.val (Array.size.{u_1} α as) lo) (Array.size.{u_1} α as)"
 case 95
 data 8860742669936 <682 chars>
 body 3 61624875167348 <444 chars> range 3
@@ -2014,6 +2109,7 @@ find 43988422185336 (List.{u_1} #1) none
 findExt 8796100645961 List.{u_1}
 lt true false true false false true
 mvars 8860742669936 <682 chars> =
+dbg "forall {α : Type.{u_1}} {R : α -> α -> Prop} {l : List.{u_1} α}, Iff (List.Pairwise.{u_1} α R l) (List.Pairwise.{u_1} α (fun (x : α) (y : α) => (Membership.mem.{u_1, u_1} α (List.{u_1} α) (List.instMembership.{u_1} α) l x) -> (Membership.mem.{u_1, u_1} α (List.{u_1} α) (List.instMembership.{u_1} α) l y) -> (R x y)) l)"
 case 96
 data 62999761717 <372 chars>
 body 4 70412888280779 (((Eq.{(+ 0)} Nat.{}) ((Nat.gcd.{} ((((((HAdd.hAdd.{0,0,0} Nat.{}) Nat.{}) Nat.{}) ((instHAdd.{0} Nat.{}) instAddNat.{})) #2) #1)) #3)) ((Nat.gcd.{} #1) #3)) range 4
@@ -2035,6 +2131,7 @@ find 52797736517974 ((((Dvd.dvd.{0} Nat.{}) Nat.instDvd.{}) #2) #1) none
 findExt 421340980 Nat.{}
 lt false true false true false true
 mvars 62999761717 <372 chars> =
+dbg "forall {m : Nat} {k : Nat} (n : Nat), (Dvd.dvd.{0} Nat Nat.instDvd m k) -> (Eq.{1} Nat (Nat.gcd (HAdd.hAdd.{0, 0, 0} Nat Nat Nat (instHAdd.{0} Nat instAddNat) k n) m) (Nat.gcd n m))"
 case 97
 data 33065574508 <284 chars>
 body 0 33065574508 <284 chars> range 0
@@ -2056,6 +2153,7 @@ find 33065574508 <284 chars> none
 findExt 2480181988 Eq.{(+ 0)}
 lt true false true false false false
 mvars 33065574508 <284 chars> =
+dbg "Eq.{1} (BitVec (OfNat.ofNat.{0} Nat 32 (instOfNatNat 32))) (UInt32.toBitVec (OfNat.ofNat.{0} UInt32 0 (UInt32.instOfNat 0))) (BitVec.ofNat (OfNat.ofNat.{0} Nat 32 (instOfNatNat 32)) (OfNat.ofNat.{0} Nat 0 (instOfNatNat 0)))"
 case 98
 data 66828626628 <745 chars>
 body 2 35240242794392 <557 chars> range 2
@@ -2077,6 +2175,7 @@ find 18647817040 (BitVec.{} (((OfNat.ofNat.{0} Nat.{}) 8) (instOfNatNat.{} 8))) 
 findExt 1774037217 BitVec.{}
 lt false true true false false true
 mvars 66828626628 <745 chars> =
+dbg <547 chars, hash 12699379206524295839>
 case 99
 data 37333353142 <236 chars>
 body 2 35214088583554 (((Eq.{(+ 0)} (S 0)) ((((LT.lt.{0} UInt16.{}) instLTUInt16.{}) #1) #0)) ((((LT.lt.{0} Nat.{}) instLTNat.{}) (UInt16.toNat.{} #1)) (UInt16.toNat.{} #0))) range 2
@@ -2098,6 +2197,7 @@ find 35214088583554 (((Eq.{(+ 0)} (S 0)) ((((LT.lt.{0} UInt16.{}) instLTUInt16.{
 findExt 980969039 UInt16.{}
 lt false true true false false true
 mvars 37333353142 <236 chars> =
+dbg "forall {a : UInt16} {b : UInt16}, Eq.{1} Prop (LT.lt.{0} UInt16 instLTUInt16 a b) (LT.lt.{0} Nat instLTNat (UInt16.toNat a) (UInt16.toNat b))"
 case 100
 data 8825305205603 <316 chars>
 body 1 26413940706199 <272 chars> range 1
@@ -2119,6 +2219,7 @@ find 26413940706199 <272 chars> none
 findExt 8800117855274 Std.Iterators.Finite.{u_1,u_1}
 lt true false false true false true
 mvars 8825305205603 <316 chars> =
+dbg "forall {α : Type.{u_1}}, Std.Iterators.Finite.{u_1, u_1} (Std.Iterators.Types.ListIterator.{u_1} α) Id.{u_1} α (Std.Iterators.Types.ListIterator.instIterator.{u_1, u_1} Id.{u_1} α (Applicative.toPure.{u_1, u_1} Id.{u_1} (Monad.toApplicative.{u_1, u_1} Id.{u_1} Id.instMonad.{u_1})))"
 case 101
 data 79617033542 <944 chars>
 body 4 70430943523398 <781 chars> range 4
@@ -2140,6 +2241,7 @@ find 52782689053301 (BitVec.{} #2) none
 findExt 421340980 Nat.{}
 lt true false true false false true
 mvars 79617033542 <944 chars> =
+dbg <602 chars, hash 15580473525956570685>
 case 102
 data 37505582055 <416 chars>
 body 3 52801907340213 (((Eq.{(+ 0)} (String.Pos.{} #2)) (((String.Pos.mk.{} #2) #1) #0)) (((String.Pos.mk.{} #2) #1) #0)) range 3
@@ -2161,6 +2263,7 @@ find 35197074231293 ((String.Pos.Raw.IsValid.{} #1) #0) none
 findExt 3265150928 String.{}
 lt false true false true false true
 mvars 37505582055 <416 chars> =
+dbg <776 chars, hash 3441352200272505680>
 case 103
 data 8805421065855 (pi α:Lean.BinderInfo.default (S u) (pi tactic:Lean.BinderInfo.default Lean.Syntax.{} (S u)))
 body 2 8799627604140 (S u) range 0
@@ -2182,6 +2285,7 @@ find none none
 findExt 3481363729 Lean.Syntax.{}
 lt false true false true false true
 mvars 8805421065855 (pi α:Lean.BinderInfo.default (S u) (pi tactic:Lean.BinderInfo.default Lean.Syntax.{} (S u))) =
+dbg "Sort.{u} -> Lean.Syntax -> Sort.{u}"
 case 104
 data 8807320259005 (fun α:Lean.BinderInfo.default (S u) (fun tactic:Lean.BinderInfo.default Lean.Syntax.{} #1))
 body 2 35186539576422 #1 range 2
@@ -2203,6 +2307,7 @@ find none none
 findExt none
 lt true false true false false true
 mvars 8807320259005 (fun α:Lean.BinderInfo.default (S u) (fun tactic:Lean.BinderInfo.default Lean.Syntax.{} #1)) =
+dbg "fun (α : Sort.{u}) (tactic : Lean.Syntax) => α"
 case 105
 data 57433315893 <411 chars>
 body 3 52819894717368 <294 chars> range 3
@@ -2224,6 +2329,7 @@ find 52819894717368 <294 chars> none
 findExt 421340980 Nat.{}
 lt false true false true false true
 mvars 57433315893 <411 chars> =
+dbg "forall {m : Nat} {k : Nat} {n : Nat}, Eq.{1} Prop (LE.le.{0} Nat instLENat (HAdd.hAdd.{0, 0, 0} Nat Nat Nat (instHAdd.{0} Nat instAddNat) m n) (HAdd.hAdd.{0, 0, 0} Nat Nat Nat (instHAdd.{0} Nat instAddNat) k n)) (LE.le.{0} Nat instLENat m k)"
 case 106
 data 69415019165 <820 chars>
 body 2 35246884601137 <742 chars> range 2
@@ -2245,6 +2351,7 @@ find 35246884601137 <742 chars> none
 findExt 630578061 Int.{}
 lt true false true false false true
 mvars 69415019165 <820 chars> =
+dbg <558 chars, hash 15769633905585171352>
 case 107
 data 32206526395 <249 chars>
 body 2 35209678081233 (((Eq.{(+ 0)} (S 0)) (((Eq.{(+ 0)} String.Pos.Raw.{}) #1) #0)) (((Eq.{(+ 0)} Nat.{}) (String.Pos.Raw.byteIdx.{} #1)) (String.Pos.Raw.byteIdx.{} #0))) range 2
@@ -2266,6 +2373,7 @@ find 35209678081233 (((Eq.{(+ 0)} (S 0)) (((Eq.{(+ 0)} String.Pos.Raw.{}) #1) #0
 findExt 774423420 String.Pos.Raw.{}
 lt false true false true false true
 mvars 32206526395 <249 chars> =
+dbg "forall {x : String.Pos.Raw} {y : String.Pos.Raw}, Eq.{1} Prop (Eq.{1} String.Pos.Raw x y) (Eq.{1} Nat (String.Pos.Raw.byteIdx x) (String.Pos.Raw.byteIdx y))"
 case 108
 data 35149480633 <258 chars>
 body 4 70389010208647 (((Eq.{(+ 0)} Nat.{}) ((Fin.val.{} #3) #2)) ((Fin.val.{} #3) #1)) range 4
@@ -2287,6 +2395,7 @@ find 17596752657446 (Fin.{} #0) none
 findExt 421340980 Nat.{}
 lt true false true false false true
 mvars 35149480633 <258 chars> =
+dbg "forall {n : Nat} {a : Fin n} {b : Fin n}, (Eq.{1} (Fin n) a b) -> (Eq.{1} Nat (Fin.val n a) (Fin.val n b))"
 case 109
 data 27531324650 <260 chars>
 body 1 17617624853696 <212 chars> range 1
@@ -2308,6 +2417,7 @@ find 17617624853696 <212 chars> none
 findExt 993023534 String.Slice.{}
 lt false true false true false true
 mvars 27531324650 <260 chars> =
+dbg "forall (s1 : String.Slice), LE.le.{0} String.Pos.Raw String.instLERaw (String.Pos.Raw.offsetBy (String.Slice.rawEndPos s1) (String.Slice.Pos.offset s1 (String.Slice.startPos s1))) (String.Slice.rawEndPos s1)"
 case 110
 data 69148196018 <868 chars>
 body 2 35247224944212 <790 chars> range 2
@@ -2329,6 +2439,7 @@ find 35247224944212 <790 chars> none
 findExt 421340980 Nat.{}
 lt false true true false false true
 mvars 69148196018 <868 chars> =
+dbg <607 chars, hash 16136647584934921121>
 case 111
 data 8826593241074 <359 chars>
 body 4 79178852713267 (Subsingleton.{(+ u_1)} ((StateM.{u_1} #3) #2)) range 4
@@ -2350,6 +2461,7 @@ find 43989027001777 (Subsingleton.{(+ u_1)} #1) none
 findExt 8799187027324 Subsingleton.{(+ u_1)}
 lt true false true false false true
 mvars 8826593241074 <359 chars> =
+dbg "forall {σ : Type.{u_1}} {α : Type.{u_1}} [inst._@.Init.Control.State.8563726._hygCtx._hyg.4 : Subsingleton.{succ u_1} σ] [inst._@.Init.Control.State.8563726._hygCtx._hyg.7 : Subsingleton.{succ u_1} α], Subsingleton.{succ u_1} (StateM.{u_1} σ α)"
 case 112
 data 48225291436 <564 chars>
 body 2 35224243646585 <480 chars> range 2
@@ -2371,6 +2483,7 @@ find 35224243646585 <480 chars> none
 findExt 1778362825 UInt32.{}
 lt false true true false false true
 mvars 48225291436 <564 chars> =
+dbg <403 chars, hash 5095132631619285894>
 case 113
 data 50505508128 <505 chars>
 body 4 70401159906302 <228 chars> range 4
@@ -2392,6 +2505,7 @@ find 35203665632246 ((((LE.le.{0} String.Pos.Raw.{}) String.instLERaw.{}) #0) (S
 findExt 993023534 String.Slice.{}
 lt false true false true false true
 mvars 50505508128 <505 chars> =
+dbg "forall {s : String.Slice} {p : String.Pos.Raw} {h : LE.le.{0} String.Pos.Raw String.instLERaw p (String.Slice.rawEndPos s)} {q : String.Slice.Pos s}, Eq.{1} Prop (LT.lt.{0} (String.Slice.Pos s) (String.instLTPos_1 s) q (String.Slice.posGE s p h)) (LT.lt.{0} String.Pos.Raw String.instLTRaw (String.Slice.Pos.offset s q) p)"
 case 114
 data 39186155761 <229 chars>
 body 2 35215215050639 (((Eq.{(+ 0)} (S 0)) (((Eq.{(+ 0)} Nat.{}) #1) #0)) ((And.{} ((((LE.le.{0} Nat.{}) instLENat.{}) #1) #0)) ((((LE.le.{0} Nat.{}) instLENat.{}) #0) #1))) range 2
@@ -2413,6 +2527,7 @@ find 35215215050639 (((Eq.{(+ 0)} (S 0)) (((Eq.{(+ 0)} Nat.{}) #1) #0)) ((And.{}
 findExt 421340980 Nat.{}
 lt false true false true false true
 mvars 39186155761 <229 chars> =
+dbg "forall {a : Nat} {b : Nat}, Eq.{1} Prop (Eq.{1} Nat a b) (And (LE.le.{0} Nat instLENat a b) (LE.le.{0} Nat instLENat b a))"
 case 115
 data 22336538795 <204 chars>
 body 0 22336538795 <204 chars> range 0
@@ -2434,6 +2549,7 @@ find 22336538795 <204 chars> none
 findExt 2480181988 Eq.{(+ 0)}
 lt true false true false false false
 mvars 22336538795 <204 chars> =
+dbg "Eq.{1} Nat (SizeOf.sizeOf.{1} Lean.Grind.Linarith.Expr Lean.Grind.Linarith.Expr._sizeOf_inst Lean.Grind.Linarith.Expr.zero) (OfNat.ofNat.{0} Nat 1 (instOfNatNat 1))"
 case 116
 data 8822163806578 (pi α:Lean.BinderInfo.implicit (S (+ u_1)) (pi capacity:Lean.BinderInfo.default Nat.{} ((Vector.{u_1} #1) (((OfNat.ofNat.{0} Nat.{}) 0) (instOfNatNat.{} 0)))))
 body 2 43998367167937 ((Vector.{u_1} #1) (((OfNat.ofNat.{0} Nat.{}) 0) (instOfNatNat.{} 0))) range 2
@@ -2455,6 +2571,7 @@ find 43998367167937 ((Vector.{u_1} #1) (((OfNat.ofNat.{0} Nat.{}) 0) (instOfNatN
 findExt 421340980 Nat.{}
 lt false true false true false true
 mvars 8822163806578 (pi α:Lean.BinderInfo.implicit (S (+ u_1)) (pi capacity:Lean.BinderInfo.default Nat.{} ((Vector.{u_1} #1) (((OfNat.ofNat.{0} Nat.{}) 0) (instOfNatNat.{} 0))))) =
+dbg "forall {α : Type.{u_1}}, Nat -> (Vector.{u_1} α (OfNat.ofNat.{0} Nat 0 (instOfNatNat 0)))"
 case 117
 data 8834370052267 <258 chars>
 body 2 44007740948470 <167 chars> range 2
@@ -2476,6 +2593,7 @@ find 44007740948470 <167 chars> none
 findExt none
 lt true false true false false true
 mvars 8834370052267 <258 chars> =
+dbg "fun {α : Type.{u_1}} (capacity : Nat) => Vector.mk.{u_1} α (OfNat.ofNat.{0} Nat 0 (instOfNatNat 0)) (Array.emptyWithCapacity.{u_1} α capacity) (Vector.emptyWithCapacity._proof_1.{u_1} α capacity)"
 case 118
 data 9884834041 (pi n:Lean.BinderInfo.default Nat.{} (List.{0} Char.{}))
 body 1 4356688671 (List.{0} Char.{}) range 0
@@ -2497,6 +2615,7 @@ find 4356688671 (List.{0} Char.{}) none
 findExt 421340980 Nat.{}
 lt false true false true false true
 mvars 9884834041 (pi n:Lean.BinderInfo.default Nat.{} (List.{0} Char.{})) =
+dbg "Nat -> (List.{0} Char)"
 case 119
 data 13424251713 (fun n:Lean.BinderInfo.default Nat.{} ((Nat.toSubDigitsAux.{} #0) (List.nil.{0} Char.{})))
 body 1 17603355315766 ((Nat.toSubDigitsAux.{} #0) (List.nil.{0} Char.{})) range 1
@@ -2518,6 +2637,7 @@ find 17603355315766 ((Nat.toSubDigitsAux.{} #0) (List.nil.{0} Char.{})) none
 findExt none
 lt true false true false false true
 mvars 13424251713 (fun n:Lean.BinderInfo.default Nat.{} ((Nat.toSubDigitsAux.{} #0) (List.nil.{0} Char.{}))) =
+dbg "fun (n : Nat) => Nat.toSubDigitsAux n (List.nil.{0} Char)"
 case 120
 data 8851796090247 <578 chars>
 body 4 79199648400099 <175 chars> range 4
@@ -2539,6 +2659,7 @@ find 26393860803202 (Std.PRange.UpwardEnumerable.{u} #0) none
 findExt 8798665894571 Std.PRange.UpwardEnumerable.{u}
 lt true false false true false true
 mvars 8851796090247 <578 chars> =
+dbg <687 chars, hash 6733528885386324507>
 case 121
 data 8863511291008 <715 chars>
 body 4 79215027131104 <386 chars> range 4
@@ -2560,6 +2681,7 @@ find 61580665049853 (List.{u_1} #2) none
 findExt 8796100645961 List.{u_1}
 lt true false false true false true
 mvars 8863511291008 <715 chars> =
+dbg <1223 chars, hash 13464262659985689410>
 case 122
 data 49682531992 <408 chars>
 body 3 52811518742646 <264 chars> range 3
@@ -2581,6 +2703,7 @@ find 17598206426649 (String.Pos.{} #0) none
 findExt 3265150928 String.{}
 lt false true false true false true
 mvars 49682531992 <408 chars> =
+dbg "forall {s : String} {p : String.Pos s} {q : String.Pos s}, Eq.{1} Prop (LT.lt.{0} (String.Slice.Pos (String.toSlice s)) (String.instLTPos_1 (String.toSlice s)) (String.Pos.toSlice s p) (String.Pos.toSlice s q)) (LT.lt.{0} (String.Pos s) (String.instLTPos s) p q)"
 case 123
 data 8853486445628 <432 chars>
 body 3 61618412780037 <305 chars> range 3
@@ -2602,6 +2725,7 @@ find 26395253782264 (List.{u_1} #0) none
 findExt 8796100645961 List.{u_1}
 lt true false false true false true
 mvars 8853486445628 <432 chars> =
+dbg "forall {α : Type.{u_1}} {l : List.{u_1} α} {a : α}, Eq.{succ u_1} (Option.{u_1} α) (List.getLast?.{u_1} α (HAppend.hAppend.{u_1, u_1, u_1} (List.{u_1} α) (List.{u_1} α) (List.{u_1} α) (instHAppendOfAppend.{u_1} (List.{u_1} α) (List.instAppend.{u_1} α)) l (List.cons.{u_1} α a (List.nil.{u_1} α)))) (Option.some.{u_1} α a)"
 case 124
 data 30582995854 <163 chars>
 body 1 17619798756203 ((((LE.le.{0} String.Pos.Raw.{}) ((inferInstance.{(+ 0)} (LE.{0} String.Pos.Raw.{})) String.instLERaw.{})) #0) #0) range 1
@@ -2623,6 +2747,7 @@ find 17619798756203 ((((LE.le.{0} String.Pos.Raw.{}) ((inferInstance.{(+ 0)} (LE
 findExt 774423420 String.Pos.Raw.{}
 lt false true true false false true
 mvars 30582995854 <163 chars> =
+dbg "forall (a : String.Pos.Raw), LE.le.{0} String.Pos.Raw (inferInstance.{1} (LE.{0} String.Pos.Raw) String.instLERaw) a a"
 case 125
 data 8860168972846 <1022 chars>
 body 4 79208511786147 <663 chars> range 4
@@ -2644,6 +2769,7 @@ find 26393144057938 (Std.Rii.{u} #0) none
 findExt 8796216657883 Std.Rii.{u}
 lt true false false true false false
 mvars 8860168972846 <1022 chars> =
+dbg <1699 chars, hash 508226263206963100>
 case 126
 data 50609428083 <427 chars>
 body 4 70402761201598 (((Eq.{(+ 0)} Bool.{}) (((Lean.Omega.Constraint.sat'.{} ((Lean.Omega.tidyConstraint.{} #3) #2)) ((Lean.Omega.tidyCoeffs.{} #3) #2)) #1)) Bool.true.{}) range 4
@@ -2665,6 +2791,7 @@ find 52801517460661 (((Eq.{(+ 0)} Bool.{}) (((Lean.Omega.Constraint.sat'.{} #2) 
 findExt 1536097882 Lean.Omega.Constraint.{}
 lt true false false true false true
 mvars 50609428083 <427 chars> =
+dbg "forall {s : Lean.Omega.Constraint} {x : Lean.Omega.Coeffs} {v : Lean.Omega.Coeffs}, (Eq.{1} Bool (Lean.Omega.Constraint.sat' s x v) Bool.true) -> (Eq.{1} Bool (Lean.Omega.Constraint.sat' (Lean.Omega.tidyConstraint s x) (Lean.Omega.tidyCoeffs s x) v) Bool.true)"
 case 127
 data 8820464896312 <352 chars>
 body 4 70374906350918 (#3 #2) range 4
@@ -2686,6 +2813,7 @@ find none none
 findExt 4060751508 Float.Model.UnpackedFloat.Sign.{}
 lt false true false true false true
 mvars 8820464896312 <352 chars> =
+dbg "forall {motive : Float.Model.UnpackedFloat.Sign -> Sort.{u}} (t : Float.Model.UnpackedFloat.Sign), (motive Float.Model.UnpackedFloat.Sign.negative) -> (motive Float.Model.UnpackedFloat.Sign.positive) -> (motive t)"
 case 128
 data 8834401597534 <407 chars>
 body 4 79184267281896 ((((Float.Model.UnpackedFloat.Sign.rec.{u} #3) #1) #0) #2) range 4
@@ -2707,6 +2835,7 @@ find 79184267281896 ((((Float.Model.UnpackedFloat.Sign.rec.{u} #3) #1) #0) #2) n
 findExt none
 lt true false true false false true
 mvars 8834401597534 <407 chars> =
+dbg "fun {motive : Float.Model.UnpackedFloat.Sign -> Sort.{u}} (t : Float.Model.UnpackedFloat.Sign) (negative : motive Float.Model.UnpackedFloat.Sign.negative) (positive : motive Float.Model.UnpackedFloat.Sign.positive) => Float.Model.UnpackedFloat.Sign.rec.{u} motive negative positive t"
 case 129
 data 8850852577365 <503 chars>
 body 4 79203094389538 <324 chars> range 4
@@ -2728,6 +2857,7 @@ find 96781166162745 (((Eq.{(max (+ u) (+ v))} ((Except.{u,v} #4) #3)) (((Except.
 findExt 8796965077758 Eq.{(max (+ u) (+ v))}
 lt false true false true false true
 mvars 8850852577365 <503 chars> =
+dbg "forall {ε : Type.{u}} {α : Type.{v}} {P : Sort.{u_1}} {a._@._internal._hyg.0 : α} {a'._@._internal._hyg.0 : α}, (Eq.{max (succ u) (succ v)} (Except.{u, v} ε α) (Except.ok.{u, v} ε α a._@._internal._hyg.0) (Except.ok.{u, v} ε α a'._@._internal._hyg.0)) -> ((HEq.{succ v} α a._@._internal._hyg.0 α a'._@._internal._hyg.0) -> P) -> P"
 case 130
 data 8881107153606 <854 chars>
 body 4 79230524269154 <671 chars> range 4
@@ -2749,6 +2879,7 @@ find 96781166162745 (((Eq.{(max (+ u) (+ v))} ((Except.{u,v} #4) #3)) (((Except.
 findExt none
 lt true false true false false true
 mvars 8881107153606 <854 chars> =
+dbg <701 chars, hash 11356213673824533196>
 case 131
 data 58408704345 <724 chars>
 body 2 35234069403665 <640 chars> range 2
@@ -2770,6 +2901,7 @@ find 35234069403665 <640 chars> none
 findExt 980969039 UInt16.{}
 lt false true true false false true
 mvars 58408704345 <724 chars> =
+dbg <538 chars, hash 7050337438118673393>
 case 132
 data 51267354103 <524 chars>
 body 4 70402741374866 <201 chars> range 4
@@ -2791,6 +2923,7 @@ find 35196797656053 (BitVec.{} (Float.Model.Format.exponentBits.{} #1)) none
 findExt 1489240906 Float.Model.Format.{}
 lt true false false true false true
 mvars 51267354103 <524 chars> =
+dbg <406 chars, hash 2298427212969633040>
 case 133
 data 35078175698 <285 chars>
 body 1 17624682828433 <243 chars> range 1
@@ -2812,6 +2945,7 @@ find 17624682828433 <243 chars> none
 findExt 980969039 UInt16.{}
 lt false true true false false true
 mvars 35078175698 <285 chars> =
+dbg "forall {a : UInt16}, Eq.{1} Prop (Ne.{1} UInt16 (Neg.neg.{0} UInt16 instNegUInt16 a) (OfNat.ofNat.{0} UInt16 0 (UInt16.instOfNat 0))) (Ne.{1} UInt16 a (OfNat.ofNat.{0} UInt16 0 (UInt16.instOfNat 0)))"
 case 134
 data 41594974170 <203 chars>
 body 2 35218546617900 (((Eq.{(+ 0)} Nat.{}) ((Int.lcm.{} (((Nat.cast.{0} Int.{}) instNatCastInt.{}) ((Int.lcm.{} #0) #1))) #1)) ((Int.lcm.{} #0) #1)) range 2
@@ -2833,6 +2967,7 @@ find 35218546617900 (((Eq.{(+ 0)} Nat.{}) ((Int.lcm.{} (((Nat.cast.{0} Int.{}) i
 findExt 630578061 Int.{}
 lt false true false true false true
 mvars 41594974170 <203 chars> =
+dbg "forall (m : Int) (n : Int), Eq.{1} Nat (Int.lcm (Nat.cast.{0} Int instNatCastInt (Int.lcm n m)) m) (Int.lcm n m)"
 case 135
 data 8829075245718 <476 chars>
 body 4 79178222977939 (pi h₂:Lean.BinderInfo.default ((WellFounded.{u} #3) #2) ((WellFounded.{u} #4) #2)) range 4
@@ -2854,6 +2989,7 @@ find 61589566215288 (((Subrelation.{u} #2) #0) #1) none
 findExt 8797741878116 Subrelation.{u}
 lt true false false true false false
 mvars 8829075245718 <476 chars> =
+dbg "forall {α : Sort.{u}} {r : α -> α -> Prop} {q : α -> α -> Prop}, (Subrelation.{u} α q r) -> (WellFounded.{u} α r) -> (WellFounded.{u} α q)"
 case 136
 data 8817969848810 <265 chars>
 body 4 61580282481489 (Option.{v} #2) range 3
@@ -2875,6 +3011,7 @@ find 43985085073868 (Option.{v} #1) none
 findExt 8797008735821 Option.{v}
 lt false true false true false true
 mvars 8817969848810 <265 chars> =
+dbg "forall {α : Type.{u}} {β : Type.{v}}, (α -> (Option.{v} β)) -> (List.{u} α) -> (Option.{v} β)"
 case 137
 data 8862690569939 <963 chars>
 body 4 79214991745485 <678 chars> range 4
@@ -2896,6 +3033,7 @@ find 43985085073868 (Option.{v} #1) none
 findExt none
 lt true false true false false false
 mvars 8862690569939 <963 chars> =
+dbg <723 chars, hash 855089995813896076>
 case 138
 data 58968992860 <1217 chars>
 body 4 70411536676308 <812 chars> range 4
@@ -2917,6 +3055,7 @@ find 17599643500867 (String.Slice.Pos.{} #0) none
 findExt 993023534 String.Slice.{}
 lt false true false true false false
 mvars 58968992860 <1217 chars> =
+dbg <1088 chars, hash 2151231510886178508>
 case 139
 data 41734888147 <386 chars>
 body 3 52803576725789 <209 chars> range 3
@@ -2938,6 +3077,7 @@ find 52803576725789 <209 chars> none
 findExt 658418538 Lean.Grind.CommRing.Mon.{}
 lt false true false true false true
 mvars 41734888147 <386 chars> =
+dbg "forall (m₂ : Lean.Grind.CommRing.Mon) (p : Lean.Grind.CommRing.Power) (m : Lean.Grind.CommRing.Mon), Eq.{1} Lean.Grind.CommRing.Mon (Lean.Grind.CommRing.Mon.concat (Lean.Grind.CommRing.Mon.mult p m) m₂) (Lean.Grind.CommRing.Mon.mult p (Lean.Grind.CommRing.Mon.concat m m₂))"
 case 140
 data 5982230155 (DecidableEq.{(+ 0)} Lean.Omega.Constraint.{})
 body 0 5982230155 (DecidableEq.{(+ 0)} Lean.Omega.Constraint.{}) range 0
@@ -2959,6 +3099,7 @@ find 5982230155 (DecidableEq.{(+ 0)} Lean.Omega.Constraint.{}) none
 findExt 3132864871 DecidableEq.{(+ 0)}
 lt false true false true false false
 mvars 5982230155 (DecidableEq.{(+ 0)} Lean.Omega.Constraint.{}) =
+dbg "DecidableEq.{1} Lean.Omega.Constraint"
 case 141
 data 561530584 Lean.Omega.instDecidableEqConstraint.decEq.{}
 body 0 561530584 Lean.Omega.instDecidableEqConstraint.decEq.{} range 0
@@ -2980,6 +3121,7 @@ find none none
 findExt 561530584 Lean.Omega.instDecidableEqConstraint.decEq.{}
 lt true false true false false false
 mvars 561530584 Lean.Omega.instDecidableEqConstraint.decEq.{} =
+dbg "Lean.Omega.instDecidableEqConstraint.decEq"
 case 142
 data 75221177053 <1092 chars>
 body 4 70426112594504 <934 chars> range 4
@@ -3001,6 +3143,7 @@ find 17596752657446 (Fin.{} #0) none
 findExt 421340980 Nat.{}
 lt true false false true false true
 mvars 75221177053 <1092 chars> =
+dbg <703 chars, hash 158348796661285863>
 case 143
 data 10134692191 (pi h:Lean.BinderInfo.default (md 1 IO.FS.Handle.{}) (IO.{} String.{}))
 body 1 7368118039 (IO.{} String.{}) range 0
@@ -3022,6 +3165,7 @@ find 7368118039 (IO.{} String.{}) none
 findExt 2133470094 IO.FS.Handle.{}
 lt false true false true false true
 mvars 10134692191 (pi h:Lean.BinderInfo.default (md 1 IO.FS.Handle.{}) (IO.{} String.{})) =
+dbg "([mdata borrowed:1 IO.FS.Handle]) -> (IO String)"
 case 144
 data 8830995245892 <350 chars>
 body 4 52782975439071 (#2 #1) range 3
@@ -3043,6 +3187,7 @@ find 26395036262300 (NatCast.{u} #0) none
 findExt 8796729248637 NatCast.{u}
 lt false true false true false true
 mvars 8830995245892 <350 chars> =
+dbg "forall {R : Type.{u}} {motive : (NatCast.{u} R) -> Sort.{u_1}} (t : NatCast.{u} R), (forall (natCast : Nat -> R), motive (NatCast.mk.{u} R natCast)) -> (motive t)"
 case 145
 data 8833696078969 <386 chars>
 body 4 79184080356703 ((((NatCast.rec.{u_1,u} #3) #2) #0) #1) range 4
@@ -3064,6 +3209,7 @@ find 26395036262300 (NatCast.{u} #0) none
 findExt none
 lt true false true false false true
 mvars 8833696078969 <386 chars> =
+dbg "fun {R : Type.{u}} {motive : (NatCast.{u} R) -> Sort.{u_1}} (t : NatCast.{u} R) (mk : forall (natCast : Nat -> R), motive (NatCast.mk.{u} R natCast)) => NatCast.rec.{u_1, u} R motive mk t"
 case 146
 data 37641853659 <234 chars>
 body 2 35214029740359 (((Eq.{(+ 0)} (S 0)) ((((LE.le.{0} Int64.{}) instLEInt64.{}) #1) #0)) ((((LE.le.{0} Int.{}) Int.instLEInt.{}) (Int64.toInt.{} #1)) (Int64.toInt.{} #0))) range 2
@@ -3085,6 +3231,7 @@ find 35214029740359 (((Eq.{(+ 0)} (S 0)) ((((LE.le.{0} Int64.{}) instLEInt64.{})
 findExt 3026926315 Int64.{}
 lt true false false true false true
 mvars 37641853659 <234 chars> =
+dbg "forall {x : Int64} {y : Int64}, Eq.{1} Prop (LE.le.{0} Int64 instLEInt64 x y) (LE.le.{0} Int Int.instLEInt (Int64.toInt x) (Int64.toInt y))"
 case 147
 data 52682090389 <501 chars>
 body 2 35227445727868 <425 chars> range 2
@@ -3106,6 +3253,7 @@ find 35227445727868 <425 chars> none
 findExt 1901972866 Rat.{}
 lt false true true false false true
 mvars 52682090389 <501 chars> =
+dbg "forall (a : Rat) (b : Rat), Ne.{1} Nat (HMul.hMul.{0, 0, 0} Nat Nat Nat (instHMul.{0} Nat instMulNat) (Nat.divExact (Rat.den a) (Nat.gcd (Int.natAbs (Rat.num b)) (Rat.den a)) (Rat.mul._proof_4 a b)) (Nat.divExact (Rat.den b) (Nat.gcd (Int.natAbs (Rat.num a)) (Rat.den b)) (Rat.mul._proof_5 a b))) (OfNat.ofNat.{0} Nat 0 (instOfNatNat 0))"
 case 148
 data 8828413552889 <190 chars>
 body 2 44002177458535 ((((HasSubset.Subset.{u_1} (List.{u_1} #1)) (List.instHasSubset.{u_1} #1)) (List.nil.{u_1} #1)) #0) range 2
@@ -3127,6 +3275,7 @@ find 26395253782264 (List.{u_1} #0) none
 findExt 8796100645961 List.{u_1}
 lt true false false true false true
 mvars 8828413552889 <190 chars> =
+dbg "forall {α : Type.{u_1}} (l : List.{u_1} α), HasSubset.Subset.{u_1} (List.{u_1} α) (List.instHasSubset.{u_1} α) (List.nil.{u_1} α) l"
 case 149
 data 30810381813 <374 chars>
 body 3 52792554350877 (((Int.noConfusionType.{0} False.{}) (Int.negSucc.{} #2)) (Int.ofNat.{} #1)) range 3
@@ -3148,6 +3297,7 @@ find 35204149377405 (((Eq.{(+ 0)} (md 1 Int.{})) (Int.negSucc.{} #1)) (Int.ofNat
 findExt 421340980 Nat.{}
 lt true false false true false true
 mvars 30810381813 <374 chars> =
+dbg <522 chars, hash 10096006432300647835>
 case 150
 data 39365940771 <245 chars>
 body 1 17627669582369 (((Eq.{(+ 0)} UInt16.{}) (UInt16.ofNatClamp.{} ((BitVec.toNat.{} (((OfNat.ofNat.{0} Nat.{}) 16) (instOfNatNat.{} 16))) #0))) (UInt16.ofBitVec.{} #0)) range 1
@@ -3169,6 +3319,7 @@ find 20591838135 (BitVec.{} (((OfNat.ofNat.{0} Nat.{}) 16) (instOfNatNat.{} 16))
 findExt 1774037217 BitVec.{}
 lt false true true false false true
 mvars 39365940771 <245 chars> =
+dbg "forall (n : BitVec (OfNat.ofNat.{0} Nat 16 (instOfNatNat 16))), Eq.{1} UInt16 (UInt16.ofNatClamp (BitVec.toNat (OfNat.ofNat.{0} Nat 16 (instOfNatNat 16)) n)) (UInt16.ofBitVec n)"
 case 151
 data 84832674128 <1279 chars>
 body 4 70434353822575 <1081 chars> range 4
@@ -3190,6 +3341,7 @@ find 17600450370416 (BitVec.{} #0) none
 findExt 421340980 Nat.{}
 lt false true true false false true
 mvars 84832674128 <1279 chars> =
+dbg <787 chars, hash 2831714809103380790>
 case 152
 data 8847014164615 <535 chars>
 body 4 79195415600275 <355 chars> range 4
@@ -3211,6 +3363,7 @@ find 26394337951155 (Array.{u_1} #0) none
 findExt 8796717584758 Array.{u_1}
 lt true false false true false false
 mvars 8847014164615 <535 chars> =
+dbg "forall {α : Type.{u_1}} (as : Array.{u_1} α) (bs : Array.{u_1} α) (i : Nat), (LT.lt.{0} Nat instLTNat i (Min.min.{0} Nat instMinNat (Array.size.{u_1} α as) (Array.size.{u_1} α bs))) -> (Not (LT.lt.{0} Nat instLTNat i (Array.size.{u_1} α as))) -> False"
 case 153
 data 52264054116 <320 chars>
 body 2 35231244135727 <238 chars> range 2
@@ -3232,6 +3385,7 @@ find 35231244135727 <238 chars> none
 findExt 3924180840 USize.{}
 lt false true false true false true
 mvars 52264054116 <320 chars> =
+dbg "forall {a : USize} {b : USize}, Iff (Eq.{1} USize (HXor.hXor.{0, 0, 0} USize USize USize (instHXorOfXorOp.{0} USize instXorOpUSize) a b) (OfNat.ofNat.{0} USize 0 (USize.instOfNat 0))) (Eq.{1} USize a b)"
 case 154
 data 30273889320 <407 chars>
 body 3 52795495486020 (Inhabited.{(+ 0)} (((String.Slice.Pattern.ToForwardSearcher.DefaultForwardSearcher.{} #2) #1) #0)) range 3
@@ -3253,6 +3407,7 @@ find 52795495486020 (Inhabited.{(+ 0)} (((String.Slice.Pattern.ToForwardSearcher
 findExt 993023534 String.Slice.{}
 lt false true false true false true
 mvars 30273889320 <407 chars> =
+dbg <556 chars, hash 13084531416162913632>
 case 155
 data 37898245998 <516 chars>
 body 3 52801302631243 <205 chars> range 3
@@ -3274,6 +3429,7 @@ find 52801302631243 <205 chars> none
 findExt none
 lt true false true false false true
 mvars 37898245998 <516 chars> =
+dbg <832 chars, hash 8596599492966034417>
 case 156
 data 8863651843114 <813 chars>
 body 4 70419282901918 <601 chars> range 4
@@ -3295,6 +3451,7 @@ find 35191160224707 (String.Slice.Pos.{} #1) none
 findExt 993023534 String.Slice.{}
 lt false true false true false false
 mvars 8863651843114 <813 chars> =
+dbg <490 chars, hash 8219359063368491996>
 case 157
 data 8876911278550 <1248 chars>
 body 4 79229228539723 <1032 chars> range 4
@@ -3316,6 +3473,7 @@ find 35191160224707 (String.Slice.Pos.{} #1) none
 findExt none
 lt true false true false false false
 mvars 8876911278550 <1248 chars> =
+dbg <885 chars, hash 10546439854152474135>
 case 158
 data 29363944020 (pi o:Lean.BinderInfo.default Ordering.{} (Not.{} (((Eq.{(+ 0)} Ordering.{}) ((Ordering.then.{} #0) Ordering.lt.{})) Ordering.eq.{})))
 body 1 17617188511175 (Not.{} (((Eq.{(+ 0)} Ordering.{}) ((Ordering.then.{} #0) Ordering.lt.{})) Ordering.eq.{})) range 1
@@ -3337,6 +3495,7 @@ find 17617188511175 (Not.{} (((Eq.{(+ 0)} Ordering.{}) ((Ordering.then.{} #0) Or
 findExt 3912483242 Ordering.{}
 lt false true false true false true
 mvars 29363944020 (pi o:Lean.BinderInfo.default Ordering.{} (Not.{} (((Eq.{(+ 0)} Ordering.{}) ((Ordering.then.{} #0) Ordering.lt.{})) Ordering.eq.{}))) =
+dbg "forall (o : Ordering), Not (Eq.{1} Ordering (Ordering.then o Ordering.lt) Ordering.eq)"
 case 159
 data 8848389950891 <504 chars>
 body 4 79200743369543 <327 chars> range 4
@@ -3358,6 +3517,7 @@ find 43988422185336 (List.{u_1} #1) none
 findExt 8796100645961 List.{u_1}
 lt true false true false false true
 mvars 8848389950891 <504 chars> =
+dbg "forall {α : Type.{u_1}} {x : α} {as : List.{u_1} α} {bs : List.{u_1} α}, Iff (Membership.mem.{u_1, u_1} α (List.{u_1} α) (List.instMembership.{u_1} α) (List.reverseAux.{u_1} α as bs) x) (Or (Membership.mem.{u_1, u_1} α (List.{u_1} α) (List.instMembership.{u_1} α) as x) (Membership.mem.{u_1, u_1} α (List.{u_1} α) (List.instMembership.{u_1} α) bs x))"
 case 160
 data 8868192316474 <695 chars>
 body 4 79217888659651 <462 chars> range 4
@@ -3379,6 +3539,7 @@ find 26394456120742 (BEq.{u_1} #0) none
 findExt 8796725592287 BEq.{u_1}
 lt false true false true false false
 mvars 8868192316474 <695 chars> =
+dbg <738 chars, hash 1904560656511158726>
 case 161
 data 8814788912671 <194 chars>
 body 3 61578313229936 (List.{u} #2) range 3
@@ -3400,6 +3561,7 @@ find 43987156733941 (List.{u} #1) none
 findExt 183048209 Bool.{}
 lt false true false true false true
 mvars 8814788912671 <194 chars> =
+dbg "forall {α : Type.{u}}, (α -> Bool) -> (List.{u} α) -> (List.{u} α)"
 case 162
 data 8827055764336 <241 chars>
 body 3 61593812062333 ((((List.filterTR.loop.{u} #2) #1) #0) (List.nil.{u} #2)) range 3
@@ -3421,6 +3583,7 @@ find 43987156733941 (List.{u} #1) none
 findExt none
 lt true false true false false true
 mvars 8827055764336 <241 chars> =
+dbg "fun {α : Type.{u}} (p : α -> Bool) (as : List.{u} α) => List.filterTR.loop.{u} α p as (List.nil.{u} α)"
 case 163
 data 8850753198339 <474 chars>
 body 4 79201392466887 <258 chars> range 4
@@ -3442,6 +3605,7 @@ find 96788733084540 <223 chars> none
 findExt 8798073762792 Eq.{(max (+ u') (+ w))}
 lt true false false true false true
 mvars 8850753198339 <474 chars> =
+dbg "forall {α : Type.{u}} {β : Type.{w}} {α' : Type.{u'}} (f : α -> α') (it : α), Eq.{max (succ u') (succ w)} (Std.IterStep.{succ u', succ w} α' β) (Std.IterStep.mapIterator.{u, w, u'} α β α' f (Std.IterStep.skip.{succ u, succ w} α β it)) (Std.IterStep.skip.{succ u', succ w} α' β (f it))"
 case 164
 data 23646383554 <179 chars>
 body 4 35190022471920 (BitVec.{} #1) range 2
@@ -3463,6 +3627,7 @@ find 52782689053301 (BitVec.{} #2) none
 findExt 421340980 Nat.{}
 lt false true false true false true
 mvars 23646383554 <179 chars> =
+dbg "forall {w : Nat}, Nat -> (forall (len : Nat), (BitVec w) -> (BitVec len))"
 case 165
 data 45649261619 <339 chars>
 body 4 70397267547574 <170 chars> range 4
@@ -3484,6 +3649,7 @@ find 52782689053301 (BitVec.{} #2) none
 findExt none
 lt true false true false false true
 mvars 45649261619 <339 chars> =
+dbg "fun {w : Nat} (idx : Nat) (len : Nat) (x : BitVec w) => BitVec.zeroExtend (OfNat.ofNat.{0} Nat 1 (instOfNatNat 1)) len (BitVec.extractLsb' w idx (OfNat.ofNat.{0} Nat 1 (instOfNatNat 1)) x)"
 case 166
 data 47463867273 <943 chars>
 body 1 17638360225212 <891 chars> range 1
@@ -3505,6 +3671,7 @@ find 17638360225212 <891 chars> none
 findExt 124134407 Lean.Grind.AC.Seq.{}
 lt false true true false false true
 mvars 47463867273 <943 chars> =
+dbg <551 chars, hash 2129629887000053216>
 case 167
 data 8866235058377 <716 chars>
 body 4 79219414354209 <399 chars> range 4
@@ -3526,6 +3693,7 @@ find 26394456120742 (BEq.{u_1} #0) none
 findExt 8796725592287 BEq.{u_1}
 lt false true true false false false
 mvars 8866235058377 <716 chars> =
+dbg <695 chars, hash 2478198742111505325>
 case 168
 data 8874905783639 <1073 chars>
 body 4 79225207096941 <739 chars> range 4
@@ -3547,6 +3715,7 @@ find 26395397353334 (Std.Ric.{u} #0) none
 findExt 8800213453135 Std.Ric.{u}
 lt true false false true false false
 mvars 8874905783639 <1073 chars> =
+dbg <1828 chars, hash 8286484161845274313>
 case 169
 data 35281085789 <234 chars>
 body 2 35212006250756 (((Eq.{(+ 0)} (S 0)) ((((LE.le.{0} Int16.{}) instLEInt16.{}) #1) #0)) ((((LE.le.{0} Int.{}) Int.instLEInt.{}) (Int16.toInt.{} #1)) (Int16.toInt.{} #0))) range 2
@@ -3568,6 +3737,7 @@ find 35212006250756 (((Eq.{(+ 0)} (S 0)) ((((LE.le.{0} Int16.{}) instLEInt16.{})
 findExt 3376686114 Int16.{}
 lt true false true false false true
 mvars 35281085789 <234 chars> =
+dbg "forall {x : Int16} {y : Int16}, Eq.{1} Prop (LE.le.{0} Int16 instLEInt16 x y) (LE.le.{0} Int Int.instLEInt (Int16.toInt x) (Int16.toInt y))"
 case 170
 data 45648275235 <390 chars>
 body 3 52807633327052 <228 chars> range 3
@@ -3589,6 +3759,7 @@ find 17599643500867 (String.Slice.Pos.{} #0) none
 findExt 993023534 String.Slice.{}
 lt false true false true false true
 mvars 45648275235 <390 chars> =
+dbg "forall {s : String.Slice} {l : String.Slice.Pos s} {r : String.Slice.Pos s}, Eq.{1} Prop (LT.lt.{0} (String.Slice.Pos s) (String.instLTPos_1 s) l r) (LT.lt.{0} String.Pos.Raw String.instLTRaw (String.Slice.Pos.offset s l) (String.Slice.Pos.offset s r))"
 case 171
 data 1560175301 Lean.ParserDescr.{}
 body 0 1560175301 Lean.ParserDescr.{} range 0
@@ -3610,6 +3781,7 @@ find none none
 findExt 1560175301 Lean.ParserDescr.{}
 lt true false true false false false
 mvars 1560175301 Lean.ParserDescr.{} =
+dbg "Lean.ParserDescr"
 case 172
 data 31236858386 <381 chars>
 body 0 31236858386 <381 chars> range 0
@@ -3631,6 +3803,7 @@ find 31236858386 <381 chars> none
 findExt 1468922749 Lean.ParserDescr.node.{}
 lt false true false true false false
 mvars 31236858386 <381 chars> =
+dbg "Lean.ParserDescr.node (Lean.Name.mkStr4 \"Lean\" \"Parser\" \"Tactic\" \"letToHave\") (OfNat.ofNat.{0} Nat 1022 (instOfNatNat 1022)) (Lean.ParserDescr.binary (Lean.Name.mkStr1 \"andthen\") (Lean.ParserDescr.nonReservedSymbol \"let_to_have\" Bool.false) (Lean.ParserDescr.unary (Lean.Name.mkStr1 \"optional\") Lean.Parser.Tactic.location))"
 case 173
 data 3931117990 (S (+ 0))
 body 0 3931117990 (S (+ 0)) range 0
@@ -3652,6 +3825,7 @@ find none none
 findExt none
 lt true false true false false false
 mvars 3931117990 (S (+ 0)) =
+dbg "Type"
 case 174
 data 421340980 Nat.{}
 body 0 421340980 Nat.{} range 0
@@ -3673,6 +3847,7 @@ find none none
 findExt 421340980 Nat.{}
 lt true false true false false false
 mvars 421340980 Nat.{} =
+dbg "Nat"
 case 175
 data 7524223945 (pi a._@._internal._hyg.0:Lean.BinderInfo.default Lean.Grind.CommRing.Poly.{} Bool.{})
 body 1 183048209 Bool.{} range 0
@@ -3694,6 +3869,7 @@ find none none
 findExt 3549829479 Lean.Grind.CommRing.Poly.{}
 lt false true false true false true
 mvars 7524223945 (pi a._@._internal._hyg.0:Lean.BinderInfo.default Lean.Grind.CommRing.Poly.{} Bool.{}) =
+dbg "Lean.Grind.CommRing.Poly -> Bool"
 case 176
 data 61859132084 <1362 chars>
 body 1 17649272353095 <1247 chars> range 1
@@ -3715,6 +3891,7 @@ find 17649272353095 <1247 chars> none
 findExt none
 lt true false true false false true
 mvars 61859132084 <1362 chars> =
+dbg <1073 chars, hash 16494570344292504647>
 case 177
 data 8847668964110 <446 chars>
 body 4 61610955977848 <281 chars> range 3
@@ -3736,6 +3913,7 @@ find 61589427201060 (((Std.Rco.Sliceable.{u,v,w} #2) #1) #0) none
 findExt 8798421624736 Std.Rco.Sliceable.{u,v,w}
 lt false true false true false false
 mvars 8847668964110 <446 chars> =
+dbg "Sort.{u_1} -> (forall {α : Type.{u}} {β : Type.{v}} {γ : Type.{w}}, (Std.Rco.Sliceable.{u, v, w} α β γ) -> (forall {α' : Type.{u}} {β' : Type.{v}} {γ' : Type.{w}}, (Std.Rco.Sliceable.{u, v, w} α' β' γ') -> Sort.{u_1}))"
 case 178
 data 8891700940980 <1380 chars>
 body 4 79244440670204 <1211 chars> range 4
@@ -3757,6 +3935,7 @@ find 61589427201060 (((Std.Rco.Sliceable.{u,v,w} #2) #1) #0) none
 findExt none
 lt true false true false false false
 mvars 8891700940980 <1380 chars> =
+dbg <668 chars, hash 15428190278747849863>
 case 179
 data 8836849418350 <579 chars>
 body 4 8821423380552 <275 chars> range 0
@@ -3778,6 +3957,7 @@ find 43989146182940 ((MonadLift.{u,v,w} #1) #0) none
 findExt 8799985258008 MonadLift.{u,v,w}
 lt false true false true false false
 mvars 8836849418350 <579 chars> =
+dbg "Sort.{u_1} -> (forall {m : Type.{u} -> Type.{v}} {n : Type.{u} -> Type.{w}}, (MonadLift.{u, v, w} m n) -> (forall {m' : Type.{u} -> Type.{v}} {n' : Type.{u} -> Type.{w}}, (MonadLift.{u, v, w} m' n') -> Sort.{u_1}))"
 case 180
 data 8883810407448 <1512 chars>
 body 4 79237554152764 <1204 chars> range 4
@@ -3799,6 +3979,7 @@ find 43989146182940 ((MonadLift.{u,v,w} #1) #0) none
 findExt none
 lt true false true false false false
 mvars 8883810407448 <1512 chars> =
+dbg <683 chars, hash 5164782594605934638>
 case 181
 data 37270922393 <216 chars>
 body 2 35213662916556 (((Eq.{(+ 0)} (S 0)) ((((LE.le.{0} Nat.{}) instLENat.{}) (Nat.succ.{} #1)) (Nat.succ.{} #0))) ((((LE.le.{0} Nat.{}) instLENat.{}) #1) #0)) range 2
@@ -3820,6 +4001,7 @@ find 35213662916556 (((Eq.{(+ 0)} (S 0)) ((((LE.le.{0} Nat.{}) instLENat.{}) (Na
 findExt 421340980 Nat.{}
 lt true false false true false true
 mvars 37270922393 <216 chars> =
+dbg "forall {a : Nat} {b : Nat}, Eq.{1} Prop (LE.le.{0} Nat instLENat (Nat.succ a) (Nat.succ b)) (LE.le.{0} Nat instLENat a b)"
 case 182
 data 8682595805 (pi a:Lean.BinderInfo.default (md 1 String.{}) ByteArray.{})
 body 1 3560529567 ByteArray.{} range 0
@@ -3841,6 +4023,7 @@ find none none
 findExt 3265150928 String.{}
 lt false true false true false true
 mvars 8682595805 (pi a:Lean.BinderInfo.default (md 1 String.{}) ByteArray.{}) =
+dbg "([mdata borrowed:1 String]) -> ByteArray"
 case 183
 data 10462343042 (fun a:Lean.BinderInfo.default String.{} (String.toByteArray.{} #0))
 body 1 17599376523225 (String.toByteArray.{} #0) range 1
@@ -3862,6 +4045,7 @@ find 17599376523225 (String.toByteArray.{} #0) none
 findExt none
 lt true false true false false true
 mvars 10462343042 (fun a:Lean.BinderInfo.default String.{} (String.toByteArray.{} #0)) =
+dbg "fun (a : String) => String.toByteArray a"
 case 184
 data 33586160415 <196 chars>
 body 1 17618415492190 (((Eq.{(+ 0)} USize.{}) (ISize.toUSize.{} (((Neg.neg.{0} ISize.{}) ISize.instNeg.{}) #0))) (((Neg.neg.{0} USize.{}) instNegUSize.{}) (ISize.toUSize.{} #0))) range 1
@@ -3883,6 +4067,7 @@ find 17618415492190 (((Eq.{(+ 0)} USize.{}) (ISize.toUSize.{} (((Neg.neg.{0} ISi
 findExt 945738698 ISize.{}
 lt false true false true false true
 mvars 33586160415 <196 chars> =
+dbg "forall (a : ISize), Eq.{1} USize (ISize.toUSize (Neg.neg.{0} ISize ISize.instNeg a)) (Neg.neg.{0} USize instNegUSize (ISize.toUSize a))"
 case 185
 data 14589254795 (((Std.PRange.LawfulUpwardEnumerableLT.{0} UInt16.{}) UInt16.instUpwardEnumerable.{}) instLTUInt16.{})
 body 0 14589254795 (((Std.PRange.LawfulUpwardEnumerableLT.{0} UInt16.{}) UInt16.instUpwardEnumerable.{}) instLTUInt16.{}) range 0
@@ -3904,6 +4089,7 @@ find 14589254795 (((Std.PRange.LawfulUpwardEnumerableLT.{0} UInt16.{}) UInt16.in
 findExt 2892048100 Std.PRange.LawfulUpwardEnumerableLT.{0}
 lt true false true false false false
 mvars 14589254795 (((Std.PRange.LawfulUpwardEnumerableLT.{0} UInt16.{}) UInt16.instUpwardEnumerable.{}) instLTUInt16.{}) =
+dbg "Std.PRange.LawfulUpwardEnumerableLT.{0} UInt16 UInt16.instUpwardEnumerable instLTUInt16"
 case 186
 data 59476552608 <400 chars>
 body 3 52820448913204 <286 chars> range 3
@@ -3925,6 +4111,7 @@ find 52820448913204 <286 chars> none
 findExt 630578061 Int.{}
 lt false true false true false true
 mvars 59476552608 <400 chars> =
+dbg "forall (k : Int) (m : Int) (n : Int), Dvd.dvd.{0} Nat Nat.instDvd (Int.gcd (HMul.hMul.{0, 0, 0} Int Int Int (instHMul.{0} Int Int.instMul) m n) k) (HMul.hMul.{0, 0, 0} Nat Nat Nat (instHMul.{0} Nat instMulNat) (Int.gcd m k) (Int.gcd n k))"
 case 187
 data 8830465550576 <499 chars>
 body 4 79185140212000 (pi h_2:Lean.BinderInfo.default (pi _:Lean.BinderInfo.default Unit.{} (#3 (Option.none.{u_1} #4))) (#3 #2)) range 4
@@ -3946,6 +4133,7 @@ find 26392869264789 (Option.{u_1} #0) none
 findExt 8800167804240 Option.{u_1}
 lt false true false true false false
 mvars 8830465550576 <499 chars> =
+dbg "forall {β : Type.{u_1}} (motive : (Option.{u_1} β) -> Sort.{u_2}) (x._@.Init.Data.List.Monadic.3405427744._hygCtx._hyg.82 : Option.{u_1} β), (forall (b : β), motive (Option.some.{u_1} β b)) -> (Unit -> (motive (Option.none.{u_1} β))) -> (motive x._@.Init.Data.List.Monadic.3405427744._hygCtx._hyg.82)"
 case 188
 data 8798523951869 List.foldlM_filterMap.match_1.{u_1,u_2}
 body 0 8798523951869 List.foldlM_filterMap.match_1.{u_1,u_2} range 0
@@ -3967,6 +4155,7 @@ find none none
 findExt 8798523951869 List.foldlM_filterMap.match_1.{u_1,u_2}
 lt false true false true false false
 mvars 8798523951869 List.foldlM_filterMap.match_1.{u_1,u_2} =
+dbg "List.foldlM_filterMap.match_1.{u_1, u_2}"
 case 189
 data 1560175301 Lean.ParserDescr.{}
 body 0 1560175301 Lean.ParserDescr.{} range 0
@@ -3988,6 +4177,7 @@ find none none
 findExt 1560175301 Lean.ParserDescr.{}
 lt true false true false false false
 mvars 1560175301 Lean.ParserDescr.{} =
+dbg "Lean.ParserDescr"
 case 190
 data 35611846727 <453 chars>
 body 0 35611846727 <453 chars> range 0
@@ -4009,6 +4199,7 @@ find 35611846727 <453 chars> none
 findExt 1468922749 Lean.ParserDescr.node.{}
 lt true false true false false false
 mvars 35611846727 <453 chars> =
+dbg "Lean.ParserDescr.node (Lean.Name.mkStr5 \"Lean\" \"Parser\" \"Tactic\" \"Grind\" \"grind_filterGen<_\") (OfNat.ofNat.{0} Nat 1024 (instOfNatNat 1024)) (Lean.ParserDescr.binary (Lean.Name.mkStr1 \"andthen\") (Lean.ParserDescr.binary (Lean.Name.mkStr1 \"andthen\") (Lean.ParserDescr.nonReservedSymbol \"gen\" Bool.false) (Lean.ParserDescr.symbol \" < \")) (Lean.ParserDescr.const (Lean.Name.mkStr1 \"num\")))"
 case 191
 data 33563100207 <242 chars>
 body 1 17618525703375 ((((LE.le.{0} Int.{}) Int.instLEInt.{}) (Int8.toInt.{} Int8.minValue.{})) ((BitVec.toInt.{} (((OfNat.ofNat.{0} Nat.{}) 8) (instOfNatNat.{} 8))) #0)) range 1
@@ -4030,6 +4221,7 @@ find 18647817040 (BitVec.{} (((OfNat.ofNat.{0} Nat.{}) 8) (instOfNatNat.{} 8))) 
 findExt 1774037217 BitVec.{}
 lt false true false true false true
 mvars 33563100207 <242 chars> =
+dbg "forall (n : BitVec (OfNat.ofNat.{0} Nat 8 (instOfNatNat 8))), LE.le.{0} Int Int.instLEInt (Int8.toInt Int8.minValue) (BitVec.toInt (OfNat.ofNat.{0} Nat 8 (instOfNatNat 8)) n)"
 case 192
 data 39248885524 <255 chars>
 body 1 17628797322316 <217 chars> range 1
@@ -4051,6 +4243,7 @@ find 17628797322316 <217 chars> none
 findExt 421340980 Nat.{}
 lt false true true false false true
 mvars 39248885524 <255 chars> =
+dbg "forall (a : Nat), Eq.{1} Nat (HSub.hSub.{0, 0, 0} Nat Nat Nat (instHSub.{0} Nat instSubNat) (OfNat.ofNat.{0} Nat 0 (instOfNatNat 0)) a) (OfNat.ofNat.{0} Nat 0 (instOfNatNat 0))"
 case 193
 data 8823974468126 <282 chars>
 body 2 44001299527464 (Lean.Grind.CommRing.{u} ((Lean.Grind.Ring.OfSemiring.Q.{u} #1) ((Lean.Grind.CommSemiring.toSemiring.{u} #1) #0))) range 2
@@ -4072,6 +4265,7 @@ find 26394335238934 (Lean.Grind.CommSemiring.{u} #0) none
 findExt 8798584175727 Lean.Grind.CommSemiring.{u}
 lt false true false true false true
 mvars 8823974468126 <282 chars> =
+dbg "forall {α : Type.{u}} [inst._@.Init.Grind.Ring.Envelope.4060285308._hygCtx._hyg.3 : Lean.Grind.CommSemiring.{u} α], Lean.Grind.CommRing.{u} (Lean.Grind.Ring.OfSemiring.Q.{u} α (Lean.Grind.CommSemiring.toSemiring.{u} α inst._@.Init.Grind.Ring.Envelope.4060285308._hygCtx._hyg.3))"
 case 194
 data 8837776558130 <634 chars>
 body 2 44011960095412 <464 chars> range 2
@@ -4093,6 +4287,7 @@ find 26394335238934 (Lean.Grind.CommSemiring.{u} #0) none
 findExt none
 lt true false true false false false
 mvars 8837776558130 <634 chars> =
+dbg <828 chars, hash 12416834211839351016>
 case 195
 data 8845874243146 <540 chars>
 body 4 79196378335486 <297 chars> range 4
@@ -4114,6 +4309,7 @@ find 61588361024916 (((Std.Rci.Sliceable.{u,v,w} #2) #1) #0) none
 findExt 8797258664080 Std.Rci.Sliceable.{u,v,w}
 lt true false false true false false
 mvars 8845874243146 <540 chars> =
+dbg "forall {α : Type.{u}} {β : Type.{v}} {γ : Type.{w}} {motive : (Std.Rci.Sliceable.{u, v, w} α β γ) -> Sort.{u_1}}, (forall (mkSlice : α -> (Std.Rci.{v} β) -> γ), motive (Std.Rci.Sliceable.mk.{u, v, w} α β γ mkSlice)) -> (forall (t : Std.Rci.Sliceable.{u, v, w} α β γ), motive t)"
 case 196
 data 39888060195 <289 chars>
 body 3 52797681127691 ((((LE.le.{0} Nat.{}) instLENat.{}) ((Nat.gcd.{} #1) #2)) #2) range 3
@@ -4135,6 +4331,7 @@ find 35211047583312 ((((LT.lt.{0} (md 1 Nat.{})) instLTNat.{}) (((OfNat.ofNat.{0
 findExt 421340980 Nat.{}
 lt false true true false false true
 mvars 39888060195 <289 chars> =
+dbg "forall {n : [mdata borrowed:1 Nat]} (m : [mdata borrowed:1 Nat]), (LT.lt.{0} ([mdata borrowed:1 Nat]) instLTNat (OfNat.ofNat.{0} ([mdata borrowed:1 Nat]) 0 (instOfNatNat 0)) n) -> (LE.le.{0} Nat instLENat (Nat.gcd m n) n)"
 case 197
 data 59297565575 <383 chars>
 body 3 52823323290326 <266 chars> range 3
@@ -4156,6 +4353,7 @@ find 52823323290326 <266 chars> none
 findExt 421340980 Nat.{}
 lt true false true false false true
 mvars 59297565575 <383 chars> =
+dbg "forall {m : Nat} {k : Nat} {n : Nat}, Eq.{1} Prop (Eq.{1} Nat (HAdd.hAdd.{0, 0, 0} Nat Nat Nat (instHAdd.{0} Nat instAddNat) m n) (HAdd.hAdd.{0, 0, 0} Nat Nat Nat (instHAdd.{0} Nat instAddNat) k n)) (Eq.{1} Nat m k)"
 case 198
 data 8842558395871 <862 chars>
 body 4 70398073896111 <190 chars> range 4
@@ -4177,6 +4375,7 @@ find 15242108174 (((OfNat.ofNat.{0} Nat.{}) 0) (instOfNatNat.{} 0)) none
 findExt 421340980 Nat.{}
 lt false true false true false false
 mvars 8842558395871 <862 chars> =
+dbg <674 chars, hash 17702366649215515824>
 case 199
 data 8849004873628 <1006 chars>
 body 4 79200333886606 <330 chars> range 4
@@ -4198,6 +4397,7 @@ find 15242108174 (((OfNat.ofNat.{0} Nat.{}) 0) (instOfNatNat.{} 0)) none
 findExt none
 lt true false true false false false
 mvars 8849004873628 <1006 chars> =
+dbg <925 chars, hash 5898441915985340213>
 case 200
 data 8853476803731 <530 chars>
 body 4 79206245862759 <228 chars> range 4
@@ -4219,6 +4419,7 @@ find 26394456120742 (BEq.{u_1} #0) none
 findExt 8796725592287 BEq.{u_1}
 lt true false true false false false
 mvars 8853476803731 <530 chars> =
+dbg <455 chars, hash 16508650385467416328>
 case 201
 data 41623270203 <244 chars>
 body 2 35218591812261 ((((LE.le.{0} UInt64.{}) instLEUInt64.{}) #1) ((((((HOr.hOr.{0,0,0} UInt64.{}) UInt64.{}) UInt64.{}) ((instHOrOfOrOp.{0} UInt64.{}) instOrOpUInt64.{})) #1) #0)) range 2
@@ -4240,6 +4441,7 @@ find 35218591812261 ((((LE.le.{0} UInt64.{}) instLEUInt64.{}) #1) ((((((HOr.hOr.
 findExt 2945549861 UInt64.{}
 lt false true false true false true
 mvars 41623270203 <244 chars> =
+dbg "forall {a : UInt64} {b : UInt64}, LE.le.{0} UInt64 instLEUInt64 a (HOr.hOr.{0, 0, 0} UInt64 UInt64 UInt64 (instHOrOfOrOp.{0} UInt64 instOrOpUInt64) a b)"
 case 202
 data 41615524865 <390 chars>
 body 4 70393226138775 <238 chars> range 4
@@ -4261,6 +4463,7 @@ find 105563918001760 ((Or.{} #5) #3) none
 findExt 3375823118 Or.{}
 lt true false false true false false
 mvars 41615524865 <390 chars> =
+dbg "forall {a : Prop} {c : Prop} {b : Prop} {d : Prop}, (a -> c) -> (b -> d) -> (Or a b) -> (Or c d)"
 case 203
 data 40282520943 <348 chars>
 body 1 17627499216480 <309 chars> range 1
@@ -4282,6 +4485,7 @@ find 17627499216480 <309 chars> none
 findExt 421340980 Nat.{}
 lt true false true false false true
 mvars 40282520943 <348 chars> =
+dbg "forall {n : Nat}, Eq.{1} Nat (HAdd.hAdd.{0, 0, 0} Nat Nat Nat (instHAdd.{0} Nat instAddNat) (OfNat.ofNat.{0} Nat 1 (instOfNatNat 1)) n) (HAdd.hAdd.{0, 0, 0} Nat Nat Nat (instHAdd.{0} Nat instAddNat) n (OfNat.ofNat.{0} Nat 1 (instOfNatNat 1)))"
 case 204
 data 46635762283 <539 chars>
 body 4 52782975439071 (#2 #1) range 3
@@ -4303,6 +4507,7 @@ find 17596752657446 (Fin.{} #0) none
 findExt 421340980 Nat.{}
 lt false true false true false true
 mvars 46635762283 <539 chars> =
+dbg "forall {n : Nat} (motive : (Fin n) -> Prop) (x._@.Init.Data.Fin.Lemmas.1013877062._hygCtx.42.Init.Data.Fin.Lemmas.1013877062._hygCtx._hyg.50 : Fin n), (forall (i : Nat) (hi : LT.lt.{0} Nat instLTNat i n), motive (Fin.mk n i hi)) -> (motive x._@.Init.Data.Fin.Lemmas.1013877062._hygCtx.42.Init.Data.Fin.Lemmas.1013877062._hygCtx._hyg.50)"
 case 205
 data 47850057645 <852 chars>
 body 4 70401112341021 <316 chars> range 4
@@ -4324,6 +4529,7 @@ find 17596752657446 (Fin.{} #0) none
 findExt none
 lt true false true false false true
 mvars 47850057645 <852 chars> =
+dbg <705 chars, hash 8737276715300991661>
 case 206
 data 8867932294601 <1266 chars>
 body 4 79220629189526 <791 chars> range 4
@@ -4345,6 +4551,7 @@ find 26395078010190 (Std.PRange.UpwardEnumerable.{u_1} #0) none
 findExt 8800053342663 Std.PRange.UpwardEnumerable.{u_1}
 lt true false false true false false
 mvars 8867932294601 <1266 chars> =
+dbg <1161 chars, hash 4333668940054103422>
 case 207
 data 24046361914 (pi n:Lean.BinderInfo.default USize.{} (((Eq.{(+ 0)} UInt16.{}) (UInt64.toUInt16.{} (USize.toUInt64.{} #0))) (USize.toUInt16.{} #0)))
 body 1 17613308604652 (((Eq.{(+ 0)} UInt16.{}) (UInt64.toUInt16.{} (USize.toUInt64.{} #0))) (USize.toUInt16.{} #0)) range 1
@@ -4366,6 +4573,7 @@ find 17613308604652 (((Eq.{(+ 0)} UInt16.{}) (UInt64.toUInt16.{} (USize.toUInt64
 findExt 3924180840 USize.{}
 lt false true true false false true
 mvars 24046361914 (pi n:Lean.BinderInfo.default USize.{} (((Eq.{(+ 0)} UInt16.{}) (UInt64.toUInt16.{} (USize.toUInt64.{} #0))) (USize.toUInt16.{} #0))) =
+dbg "forall (n : USize), Eq.{1} UInt16 (UInt64.toUInt16 (USize.toUInt64 n)) (USize.toUInt16 n)"
 case 208
 data 54795005584 <457 chars>
 body 3 52815244387744 <304 chars> range 3
@@ -4387,6 +4595,7 @@ find 35203629360055 ((((LT.lt.{0} Nat.{}) instLTNat.{}) #0) #1) none
 findExt 421340980 Nat.{}
 lt false true false true false true
 mvars 54795005584 <457 chars> =
+dbg "forall {m : Nat} {n : Nat}, (LT.lt.{0} Nat instLTNat n m) -> (Eq.{1} (Array.{0} Nat) (Std.Rcc.toArray.{0} Nat instLENat Nat.decLe Std.PRange.instUpwardEnumerableNat Std.PRange.instLawfulUpwardEnumerableNat Std.PRange.instIsAlwaysFiniteNat (Std.Rcc.mk.{0} Nat m n)) (List.toArray.{0} Nat (List.nil.{0} Nat)))"
 case 209
 data 8870558066164 <1279 chars>
 body 4 79222149335081 <854 chars> range 4
@@ -4408,6 +4617,7 @@ find 26395086094248 (LT.{u} #0) none
 findExt 8797433642585 LT.{u}
 lt true false true false false false
 mvars 8870558066164 <1279 chars> =
+dbg <1610 chars, hash 2284331042580810065>
 case 210
 data 8838432028503 <555 chars>
 body 4 70374906350918 (#3 #2) range 4
@@ -4429,6 +4639,7 @@ find 4698093369 (List.{0} Nat.{}) none
 findExt 569444224 List.{0}
 lt false true false true false true
 mvars 8838432028503 <555 chars> =
+dbg "forall (motive : (List.{0} Nat) -> Sort.{u_1}) (x._@.Init.Data.AC.98702936._hygCtx.24.Init.Data.AC.98702936._hygCtx._hyg.35 : List.{0} Nat), (forall (x : Nat) (xs : List.{0} Nat), motive (List.cons.{0} Nat x xs)) -> (Unit -> (motive (List.nil.{0} Nat))) -> (motive x._@.Init.Data.AC.98702936._hygCtx.24.Init.Data.AC.98702936._hygCtx._hyg.35)"
 case 211
 data 8796634731518 Lean.Data.AC.removeNeutrals.loop.match_3.{u_1}
 body 0 8796634731518 Lean.Data.AC.removeNeutrals.loop.match_3.{u_1} range 0
@@ -4450,6 +4661,7 @@ find none none
 findExt 8796634731518 Lean.Data.AC.removeNeutrals.loop.match_3.{u_1}
 lt true false true false false false
 mvars 8796634731518 Lean.Data.AC.removeNeutrals.loop.match_3.{u_1} =
+dbg "Lean.Data.AC.removeNeutrals.loop.match_3.{u_1}"
 case 212
 data 29655767979 <215 chars>
 body 1 17616467028720 <175 chars> range 1
@@ -4471,6 +4683,7 @@ find 17616467028720 <175 chars> none
 findExt 1316164252 UInt8.{}
 lt false true false true false true
 mvars 29655767979 <215 chars> =
+dbg "forall (n : UInt8), Eq.{1} (Fin USize.size) (USize.toFin (UInt8.toUSize n)) (Fin.castLE UInt8.size USize.size UInt8.size_le_usizeSize (UInt8.toFin n))"
 case 213
 data 38066082568 <264 chars>
 body 1 17624444773589 <223 chars> range 1
@@ -4492,6 +4705,7 @@ find 17624444773589 <223 chars> none
 findExt 1316164252 UInt8.{}
 lt false true false true false true
 mvars 38066082568 <264 chars> =
+dbg "forall {a : UInt8}, Iff (Ne.{1} UInt8 (Neg.neg.{0} UInt8 instNegUInt8 a) (OfNat.ofNat.{0} UInt8 0 (UInt8.instOfNat 0))) (Ne.{1} UInt8 a (OfNat.ofNat.{0} UInt8 0 (UInt8.instOfNat 0)))"
 case 214
 data 8839984117603 <512 chars>
 body 3 61604833836081 <317 chars> range 3
@@ -4513,6 +4727,7 @@ find 26393574779002 (SizeOf.{(+ u)} #0) none
 findExt 8797303854403 SizeOf.{(+ u)}
 lt false true false true false true
 mvars 8839984117603 <512 chars> =
+dbg <495 chars, hash 14066427735195482658>
 case 215
 data 8839875514142 <490 chars>
 body 3 61605257543178 <321 chars> range 3
@@ -4534,6 +4749,7 @@ find 61605257543178 <321 chars> none
 findExt 8797828378714 Eq.{(max (+ 0) u_1)}
 lt true false true false false true
 mvars 8839875514142 <490 chars> =
+dbg "forall {α : Sort.{u_1}} {β : Sort.{u_2}} {f : α -> β}, Eq.{max 1 u_1} (α -> Bool) (Function.comp.{u_1, u_2, 1} α β Bool (fun (x._@.Init.Core.260345410._hygCtx._hyg.19 : β) => Bool.false) f) (fun (x._@.Init.Core.260345410._hygCtx._hyg.26 : α) => Bool.false)"
 case 216
 data 8859857092308 <1212 chars>
 body 4 79208672810965 <578 chars> range 4
@@ -4555,6 +4771,7 @@ find 43988422185336 (List.{u_1} #1) none
 findExt 421340980 Nat.{}
 lt false true false true false false
 mvars 8859857092308 <1212 chars> =
+dbg <933 chars, hash 5693846161051719999>
 case 217
 data 8797371272801 List.take.match_1.{u_1,u_2}
 body 0 8797371272801 List.take.match_1.{u_1,u_2} range 0
@@ -4576,6 +4793,7 @@ find none none
 findExt 8797371272801 List.take.match_1.{u_1,u_2}
 lt true false true false false false
 mvars 8797371272801 List.take.match_1.{u_1,u_2} =
+dbg "List.take.match_1.{u_1, u_2}"
 case 218
 data 29490115445 <308 chars>
 body 1 17617240678674 <236 chars> range 1
@@ -4597,6 +4815,7 @@ find 4504138073 (BitVec.{} System.Platform.numBits.{}) none
 findExt 1774037217 BitVec.{}
 lt false true false true false true
 mvars 29490115445 <308 chars> =
+dbg "forall {lo : BitVec System.Platform.numBits}, Eq.{1} Nat (Std.Rxi.HasSize.size.{0} USize USize.instHasSize_2 (USize.ofBitVec lo)) (Std.Rxi.HasSize.size.{0} (BitVec System.Platform.numBits) (BitVec.instRxiHasSize System.Platform.numBits) lo)"
 case 219
 data 62639400265 <474 chars>
 body 4 70414896719574 <299 chars> range 4
@@ -4618,6 +4837,7 @@ find 52787051877167 ((Nat.Coprime.{} #2) #1) none
 findExt 421340980 Nat.{}
 lt true false true false false false
 mvars 62639400265 <474 chars> =
+dbg "forall {m : Nat} {n : Nat} {a : Nat}, (Nat.Coprime m n) -> (Dvd.dvd.{0} Nat Nat.instDvd m a) -> (Dvd.dvd.{0} Nat Nat.instDvd n a) -> (Dvd.dvd.{0} Nat Nat.instDvd (HMul.hMul.{0, 0, 0} Nat Nat Nat (instHMul.{0} Nat instMulNat) m n) a)"
 case 220
 data 62710098876 <483 chars>
 body 2 35236697759425 <401 chars> range 2
@@ -4639,6 +4859,7 @@ find 35236697759425 <401 chars> none
 findExt 2945549861 UInt64.{}
 lt true false true false false true
 mvars 62710098876 <483 chars> =
+dbg "forall (a : UInt64) (b : UInt64), Eq.{1} UInt64 (Max.max.{0} UInt64 (inferInstance.{1} (Max.{0} UInt64) instMaxUInt64) a b) (ite.{1} UInt64 (LE.le.{0} UInt64 (inferInstance.{1} (LE.{0} UInt64) instLEUInt64) b a) (inferInstance.{1} (DecidableLE.{0} UInt64 (inferInstance.{1} (LE.{0} UInt64) instLEUInt64)) UInt64.decLe b a) a b)"
 case 221
 data 24650153885 (pi x:Lean.BinderInfo.default UInt8.{} (((Eq.{(+ 0)} UInt8.{}) (Int8.toUInt8.{} (UInt8.toInt8.{} #0))) #0))
 body 1 17612724633753 (((Eq.{(+ 0)} UInt8.{}) (Int8.toUInt8.{} (UInt8.toInt8.{} #0))) #0) range 1
@@ -4660,6 +4881,7 @@ find 17612724633753 (((Eq.{(+ 0)} UInt8.{}) (Int8.toUInt8.{} (UInt8.toInt8.{} #0
 findExt 1316164252 UInt8.{}
 lt false true false true false true
 mvars 24650153885 (pi x:Lean.BinderInfo.default UInt8.{} (((Eq.{(+ 0)} UInt8.{}) (Int8.toUInt8.{} (UInt8.toInt8.{} #0))) #0)) =
+dbg "forall (x : UInt8), Eq.{1} UInt8 (Int8.toUInt8 (UInt8.toInt8 x)) x"
 case 222
 data 8844512272961 <567 chars>
 body 4 79195070197030 <212 chars> range 4
@@ -4681,6 +4903,7 @@ find 43993295692525 ((Std.ReflCmp.{u} #1) #0) none
 findExt 3912483242 Ordering.{}
 lt false true false true false false
 mvars 8844512272961 <567 chars> =
+dbg "forall {α : Type.{u}} {cmp : α -> α -> Ordering} {motive : (Std.ReflCmp.{u} α cmp) -> Sort.{u_1}} (t : Std.ReflCmp.{u} α cmp), (forall (compare_self : forall {a : α}, Eq.{1} Ordering (cmp a a) Ordering.eq), motive (Std.ReflCmp.mk.{u} α cmp compare_self)) -> (motive t)"
 case 223
 data 8796374950698 Std.ReflCmp.casesOn.{u_1,u}
 body 0 8796374950698 Std.ReflCmp.casesOn.{u_1,u} range 0
@@ -4702,6 +4925,7 @@ find none none
 findExt 8796374950698 Std.ReflCmp.casesOn.{u_1,u}
 lt true false true false false false
 mvars 8796374950698 Std.ReflCmp.casesOn.{u_1,u} =
+dbg "Std.ReflCmp.casesOn.{u_1, u}"
 case 224
 data 8846323684172 <353 chars>
 body 4 79196203095204 <189 chars> range 4
@@ -4723,6 +4947,7 @@ find 61580938961198 (Array.{u_1} #2) none
 findExt 8796717584758 Array.{u_1}
 lt true false true false false false
 mvars 8846323684172 <353 chars> =
+dbg "forall {α : Type.{u_1}} {a : α} {b : α} {xs : Array.{u_1} α}, (Not (Membership.mem.{u_1, u_1} α (Array.{u_1} α) (Array.instMembership.{u_1} α) (Array.push.{u_1} α xs b) a)) -> (Ne.{succ u_1} α a b)"
 case 225
 data 25529042534 (pi a:Lean.BinderInfo.default Int64.{} (((Eq.{(+ 0)} Int64.{}) (Int64.ofBitVec.{} (Int64.toBitVec.{} #0))) #0))
 body 1 17611566145278 (((Eq.{(+ 0)} Int64.{}) (Int64.ofBitVec.{} (Int64.toBitVec.{} #0))) #0) range 1
@@ -4744,6 +4969,7 @@ find 17611566145278 (((Eq.{(+ 0)} Int64.{}) (Int64.ofBitVec.{} (Int64.toBitVec.{
 findExt 3026926315 Int64.{}
 lt true false false true false true
 mvars 25529042534 (pi a:Lean.BinderInfo.default Int64.{} (((Eq.{(+ 0)} Int64.{}) (Int64.ofBitVec.{} (Int64.toBitVec.{} #0))) #0)) =
+dbg "forall (a : Int64), Eq.{1} Int64 (Int64.ofBitVec (Int64.toBitVec a)) a"
 case 226
 data 49066972905 <330 chars>
 body 2 35223882241552 <254 chars> range 2
@@ -4765,6 +4991,7 @@ find 35223882241552 <254 chars> none
 findExt 1901972866 Rat.{}
 lt false true false true false true
 mvars 49066972905 <330 chars> =
+dbg "forall (a : Rat) (b : Rat), Eq.{1} Prop (LE.le.{0} Rat Rat.instLE (OfNat.ofNat.{0} Rat 0 (Rat.instOfNat 0)) (HSub.hSub.{0, 0, 0} Rat Rat Rat (instHSub.{0} Rat Rat.instSub) b a)) (LE.le.{0} Rat Rat.instLE a b)"
 case 227
 data 8809503037840 (pi α:Lean.BinderInfo.implicit (S (+ u)) (pi I:Lean.BinderInfo.instImplicit (Lean.Grind.Semiring.{u} #0) (Lean.Grind.NatModule.{u} #1)))
 body 2 43985132164734 (Lean.Grind.NatModule.{u} #1) range 2
@@ -4786,6 +5013,7 @@ find 26394440093609 (Lean.Grind.Semiring.{u} #0) none
 findExt 8796162148756 Lean.Grind.Semiring.{u}
 lt false true false true false true
 mvars 8809503037840 (pi α:Lean.BinderInfo.implicit (S (+ u)) (pi I:Lean.BinderInfo.instImplicit (Lean.Grind.Semiring.{u} #0) (Lean.Grind.NatModule.{u} #1))) =
+dbg "forall {α : Type.{u}} [I : Lean.Grind.Semiring.{u} α], Lean.Grind.NatModule.{u} α"
 case 228
 data 8863476661669 <709 chars>
 body 2 44039140532764 <600 chars> range 2
@@ -4807,6 +5035,7 @@ find 26394440093609 (Lean.Grind.Semiring.{u} #0) none
 findExt none
 lt true false true false false true
 mvars 8863476661669 <709 chars> =
+dbg <517 chars, hash 6625367760790090131>
 case 229
 data 8861822922188 <643 chars>
 body 4 79212769229423 <470 chars> range 4
@@ -4828,6 +5057,7 @@ find 26395253782264 (List.{u_1} #0) none
 findExt 8796100645961 List.{u_1}
 lt false true true false false true
 mvars 8861822922188 <643 chars> =
+dbg <457 chars, hash 5379452184608868954>
 case 230
 data 8849242042345 <662 chars>
 body 4 79202691903830 <177 chars> range 4
@@ -4849,6 +5079,7 @@ find 26395086094248 (LT.{u} #0) none
 findExt 8797433642585 LT.{u}
 lt true false false true false true
 mvars 8849242042345 <662 chars> =
+dbg <761 chars, hash 14503442537288087372>
 case 231
 data 48145053922 <336 chars>
 body 2 35226124996920 <258 chars> range 2
@@ -4870,6 +5101,7 @@ find 35226124996920 <258 chars> none
 findExt 421340980 Nat.{}
 lt false true true false false true
 mvars 48145053922 <336 chars> =
+dbg "forall {a : Nat} {b : Nat}, Eq.{1} Nat (Max.max.{0} Nat Nat.instMax a (HAdd.hAdd.{0, 0, 0} Nat Nat Nat (instHAdd.{0} Nat instAddNat) b a)) (HAdd.hAdd.{0, 0, 0} Nat Nat Nat (instHAdd.{0} Nat instAddNat) b a)"
 case 232
 data 54657157861 <329 chars>
 body 2 35231256194179 <253 chars> range 2
@@ -4891,6 +5123,7 @@ find 35231256194179 <253 chars> none
 findExt 630578061 Int.{}
 lt false true false true false true
 mvars 54657157861 <329 chars> =
+dbg "forall (m : Int) (k : Int), Eq.{1} Int (HAdd.hAdd.{0, 0, 0} Int Int Int (instHAdd.{0} Int Int.instAdd) (HMul.hMul.{0, 0, 0} Int Int Int (instHMul.{0} Int Int.instMul) (Int.tdiv m k) k) (Int.tmod m k)) m"
 case 233
 data 23927510315 <228 chars>
 body 0 23927510315 <228 chars> range 0
@@ -4912,6 +5145,7 @@ find 23927510315 <228 chars> none
 findExt 2480181988 Eq.{(+ 0)}
 lt true false true false false false
 mvars 23927510315 <228 chars> =
+dbg "Eq.{1} Prop (_private.Init.Data.String.Lemmas.Pattern.String.ForwardSearcher.0.String.Slice.Pattern.Model.ForwardSliceSearcher.IsTable ByteArray.empty (List.toArray.{0} Nat (List.nil.{0} Nat))) True"
 case 234
 data 66930285154 <513 chars>
 body 2 35242053782847 <421 chars> range 2
@@ -4933,6 +5167,7 @@ find 35242053782847 <421 chars> none
 findExt 3991494481 Lean.Omega.IntList.{}
 lt false true true false false true
 mvars 66930285154 <513 chars> =
+dbg "forall (xs : Lean.Omega.IntList) (i : Nat), Eq.{1} Int (Lean.Omega.IntList.get xs i) (Option.getD.{0} Int (GetElem?.getElem?.{0, 0, 0} Lean.Omega.IntList Nat Int (fun (as : List.{0} Int) (i : Nat) => LT.lt.{0} Nat instLTNat i (List.length.{0} Int as)) (List.instGetElem?NatLtLength.{0} Int) xs i) (OfNat.ofNat.{0} Int 0 (instOfNat 0)))"
 case 235
 data 59287492191 <802 chars>
 body 3 52823653215459 <679 chars> range 3
@@ -4954,6 +5189,7 @@ find 52823653215459 <679 chars> none
 findExt 945738698 ISize.{}
 lt false true false true false true
 mvars 59287492191 <802 chars> =
+dbg <578 chars, hash 351290302201270150>
 case 236
 data 13992243976 ((LawfulBEq.{0} String.{}) ((instBEqOfDecidableEq.{0} String.{}) instDecidableEqString.{}))
 body 0 13992243976 ((LawfulBEq.{0} String.{}) ((instBEqOfDecidableEq.{0} String.{}) instDecidableEqString.{})) range 0
@@ -4975,6 +5211,7 @@ find 13992243976 ((LawfulBEq.{0} String.{}) ((instBEqOfDecidableEq.{0} String.{}
 findExt 1103611426 LawfulBEq.{0}
 lt true false true false false false
 mvars 13992243976 ((LawfulBEq.{0} String.{}) ((instBEqOfDecidableEq.{0} String.{}) instDecidableEqString.{})) =
+dbg "LawfulBEq.{0} String (instBEqOfDecidableEq.{0} String instDecidableEqString)"
 case 237
 data 8829499158317 <237 chars>
 body 2 44006208986253 ((((LE.le.{0} Nat.{}) instLENat.{}) ((Array.size.{u_1} #1) ((Option.toArray.{u_1} #1) #0))) (((OfNat.ofNat.{0} Nat.{}) 1) (instOfNatNat.{} 1))) range 2
@@ -4996,6 +5233,7 @@ find 26392869264789 (Option.{u_1} #0) none
 findExt 8800167804240 Option.{u_1}
 lt false true true false false true
 mvars 8829499158317 <237 chars> =
+dbg "forall {α : Type.{u_1}} {o : Option.{u_1} α}, LE.le.{0} Nat instLENat (Array.size.{u_1} α (Option.toArray.{u_1} α o)) (OfNat.ofNat.{0} Nat 1 (instOfNatNat 1))"
 case 238
 data 8894180856656 <1584 chars>
 body 4 79246346888454 <1308 chars> range 4
@@ -5017,6 +5255,7 @@ find 43991770452394 ((PSigma.{u,v} #1) #0) none
 findExt 8797337941526 PSigma.{u,v}
 lt true false false true false false
 mvars 8894180856656 <1584 chars> =
+dbg <768 chars, hash 2895131247077485882>
 case 239
 data 56881360633 <806 chars>
 body 3 52819753914995 <680 chars> range 3
@@ -5038,6 +5277,7 @@ find 52819753914995 <680 chars> none
 findExt 2945549861 UInt64.{}
 lt false true true false false true
 mvars 56881360633 <806 chars> =
+dbg <582 chars, hash 3966481121896546065>
 case 240
 data 8864327346686 <707 chars>
 body 3 61626818679937 <578 chars> range 3
@@ -5059,6 +5299,7 @@ find 26393993213419 (Array.{u} #0) none
 findExt 8799894542382 Array.{u}
 lt true false false true false true
 mvars 8864327346686 <707 chars> =
+dbg <453 chars, hash 5436827460203161743>
 case 241
 data 8826635788176 <324 chars>
 body 4 52782630549087 (#2 #0) range 3
@@ -5080,6 +5321,7 @@ find 26394718106480 (EmptyCollection.{u} #0) none
 findExt 8798081036513 EmptyCollection.{u}
 lt false true false true false true
 mvars 8826635788176 <324 chars> =
+dbg "forall {α : Type.{u}} {motive : (EmptyCollection.{u} α) -> Sort.{u_1}}, (forall (emptyCollection : α), motive (EmptyCollection.mk.{u} α emptyCollection)) -> (forall (t : EmptyCollection.{u} α), motive t)"
 case 242
 data 1095311180018 <12513 chars>
 body 4 71464654282500 <12345 chars> range 4
@@ -5101,6 +5343,7 @@ find none none
 findExt none
 lt false true false true false true
 mvars 1095311180018 <12513 chars> =
+dbg <4418 chars, hash 8623092011805262546>
 case 243
 data 18446656118932064353 (#1048570 #3)
 body 0 18446656118932064353 (#1048570 #3) range 1048571
@@ -5122,6 +5365,7 @@ find none none
 findExt none
 lt true false true false false false
 mvars 18446656118932064353 (#1048570 #3) =
+dbg "#1048570 #3"
 case 244
 data 105578569162196 (((((#3 #0) #1) #2) #4) #5)
 body 0 105578569162196 (((((#3 #0) #1) #2) #4) #5) range 6
@@ -5143,6 +5387,7 @@ find none none
 findExt none
 lt true false true false false false
 mvars 105578569162196 (((((#3 #0) #1) #2) #4) #5) =
+dbg "#3 #0 #1 #2 #4 #5"
 case 245
 data 158347242601767 (fun x:Lean.BinderInfo.implicit #7 (((#1 #0) #8) #9))
 body 1 175935440045590 (((#1 #0) #8) #9) range 10
@@ -5164,6 +5409,7 @@ find none none
 findExt none
 lt true false true false false true
 mvars 158347242601767 (fun x:Lean.BinderInfo.implicit #7 (((#1 #0) #8) #9)) =
+dbg "fun {x : #7} => #0 x #7 #8"
 case 246
 data 26397316259351 (pi y:Lean.BinderInfo.strictImplicit (S (+ u)) (pi z:Lean.BinderInfo.instImplicit #0 #2))
 body 2 52779101057650 #2 range 3
@@ -5185,6 +5431,7 @@ find none none
 findExt none
 lt false true false true false true
 mvars 26397316259351 (pi y:Lean.BinderInfo.strictImplicit (S (+ u)) (pi z:Lean.BinderInfo.instImplicit #0 #2)) =
+dbg "forall {{y : Type.{u}}} [z : y], #0"
 case 247
 data 13207138608304 (((C.{u,(+ v),(max u ?m),(imax (+ 0) v)} 1267650600228229401496703205376) 9223372036854775808) "a \"big\"\n∀ text")
 body 0 13207138608304 (((C.{u,(+ v),(max u ?m),(imax (+ 0) v)} 1267650600228229401496703205376) 9223372036854775808) "a \"big\"\n∀ text") range 0
@@ -5206,6 +5453,7 @@ find 13207138608304 (((C.{u,(+ v),(max u ?m),(imax (+ 0) v)} 1267650600228229401
 findExt 13195950131026 C.{u,(+ v),(max u ?m),(imax (+ 0) v)}
 lt true false true false false false
 mvars 8811891613413 (((C.{u,(+ v),(max u (+ (+ 0))),(imax (+ 0) v)} 1267650600228229401496703205376) 9223372036854775808) "a \"big\"\n∀ text") ~
+dbg "C.{u, succ v, max u ?m, imax 1 v} 1267650600228229401496703205376 9223372036854775808 \"a \\\"big\\\"\n∀ text\""
 case 248
 data 17601961760340 (let h true Nat.{} 3 (#0 #1))
 body 0 17601961760340 (let h true Nat.{} 3 (#0 #1)) range 1
@@ -5227,6 +5475,7 @@ find none none
 findExt 421340980 Nat.{}
 lt false true false true false false
 mvars 17601961760340 (let h true Nat.{} 3 (#0 #1)) =
+dbg "have h : Nat := 3; h #0"
 case 249
 data 17601961760340 (let h false Nat.{} 3 (#0 #1))
 body 0 17601961760340 (let h false Nat.{} 3 (#0 #1)) range 1
@@ -5248,6 +5497,7 @@ find none none
 findExt 421340980 Nat.{}
 lt true false true false false false
 mvars 17601961760340 (let h false Nat.{} 3 (#0 #1)) =
+dbg "let h : Nat := 3; h #0"
 case 250
 data 19800574776955 (md 2 (#0 ?q))
 body 0 19800574776955 (md 2 (#0 ?q)) range 1
@@ -5269,6 +5519,7 @@ find none 2200512161000 ?q
 findExt none
 lt true false true false false false
 mvars 17615189686586 (md 2 (#0 (fun y:Lean.BinderInfo.default T.{} ((h.{} q0.{}) #0)))) ~
+dbg "[mdata k:5 s:x #0 ?q]"
 case 251
 data 23106199235801 (((!p #0) (S ?m)).Prod.1)
 body 0 23106199235801 (((!p #0) (S ?m)).Prod.1) range 1
@@ -5290,6 +5541,7 @@ find none none
 findExt none
 lt false true false true false false
 mvars 18708792253948 (((!p #0) (S (+ (+ 0)))).Prod.1) ~
+dbg "(p #0 Sort.{?m}).2"
 case 252
 data 20903837045609 (((?f #0) Nat.zero.{}) !x.0)
 body 0 20903837045609 (((?f #0) Nat.zero.{}) !x.0) range 1
@@ -5311,6 +5563,7 @@ find none 2202222345309 ?f
 findExt 3727131470 Nat.zero.{}
 lt false true false true false false
 mvars 18712811894472 ((#0 !x.0) ((f.{} (g.{} c0.{})) (g.{} c0.{}))) ~
+dbg "?f #0 Nat.zero x.0"
 case 253
 data 13197242760592 (S (max (imax u (+ (+ 0))) (max ?m w)))
 body 0 13197242760592 (S (max (imax u (+ (+ 0))) (max ?m w))) range 0
@@ -5332,6 +5585,7 @@ find none none
 findExt none
 lt false true false true false false
 mvars 8799124822282 (S (max (imax u (+ (+ 0))) (max (+ (+ 0)) w))) ~
+dbg "Sort.{max (imax u 2) ?m w}"
 case 254
 data 17592537633786 #0
 body 0 17592537633786 #0 range 1
@@ -5353,6 +5607,7 @@ find none none
 findExt none
 lt true false true false false false
 mvars 17592537633786 #0 =
+dbg "#0"
 case 255
 data 35186539576422 #1
 body 0 35186539576422 #1 range 2
@@ -5374,6 +5629,7 @@ find none none
 findExt none
 lt true false true false false false
 mvars 35186539576422 #1 =
+dbg "#1"
 case 256
 data 52779101057650 #2
 body 0 52779101057650 #2 range 3
@@ -5395,6 +5651,7 @@ find none none
 findExt none
 lt true false true false false false
 mvars 52779101057650 #2 =
+dbg "#2"
 case 257
 data 1152921507360796404 #65535
 body 0 1152921507360796404 #65535 range 65536
@@ -5416,6 +5673,7 @@ find none none
 findExt none
 lt true false false true false false
 mvars 1152921507360796404 #65535 =
+dbg "#65535"
 case 258
 data 1152939097803184836 #65536
 body 0 1152939097803184836 #65536 range 65537
@@ -5437,6 +5695,7 @@ find none none
 findExt none
 lt true false true false false false
 mvars 1152939097803184836 #65536 =
+dbg "#65536"
 case 259
 data 1152956691173777475 #65537
 body 0 1152956691173777475 #65537 range 65538
@@ -5458,6 +5717,7 @@ find none none
 findExt none
 lt true false true false false false
 mvars 1152956691173777475 #65537 =
+dbg "#65537"
 case 260
 data 1759236199980987748 #100000
 body 0 1759236199980987748 #100000 range 100001
@@ -5479,6 +5739,7 @@ find none none
 findExt none
 lt true false false true false false
 mvars 1759236199980987748 #100000 =
+dbg "#100000"
 case 261
 data 18446673705890567533 #1048571
 body 0 18446673705890567533 #1048571 range 1048572
@@ -5500,6 +5761,7 @@ find none none
 findExt none
 lt true false true false false false
 mvars 18446673705890567533 #1048571 =
+dbg "#1048571"
 case 262
 data 1152903919074951581 (fun x:Lean.BinderInfo.default T.{} #65535)
 body 1 1152921507360796404 #65535 range 65536
@@ -5521,6 +5783,7 @@ find none none
 findExt none
 lt true false true false false true
 mvars 1152903919074951581 (fun x:Lean.BinderInfo.default T.{} #65535) =
+dbg "fun (x : T) => #65534"
 case 263
 data 1152921509212916389 (pi x:Lean.BinderInfo.implicit #65535 #65535)
 body 1 1152921507360796404 #65535 range 65536
@@ -5542,6 +5805,7 @@ find none none
 findExt none
 lt false true false true false true
 mvars 1152921509212916389 (pi x:Lean.BinderInfo.implicit #65535 #65535) =
+dbg "forall {x : #65535}, #65534"
 case 264
 data 1152903926605028315 (fun x:Lean.BinderInfo.strictImplicit T.{} (fun y:Lean.BinderInfo.instImplicit #65535 (#65535 #1)))
 body 2 1152921511448524169 (#65535 #1) range 65536
@@ -5563,6 +5827,7 @@ find none none
 findExt none
 lt false true true false false true
 mvars 1152903926605028315 (fun x:Lean.BinderInfo.strictImplicit T.{} (fun y:Lean.BinderInfo.instImplicit #65535 (#65535 #1))) =
+dbg "fun {{x : T}} [y : #65534] => #65533 x"
 case 265
 data 18446656118879166619 (fun x:Lean.BinderInfo.default T.{} #1048571)
 body 1 18446673705890567533 #1048571 range 1048572
@@ -5584,6 +5849,7 @@ find none none
 findExt none
 lt true false true false false true
 mvars 18446656118879166619 (fun x:Lean.BinderInfo.default T.{} #1048571) =
+dbg "fun (x : T) => #1048570"
 case 266
 data 18446673710739535573 (pi x:Lean.BinderInfo.implicit #1048571 #1048571)
 body 1 18446673705890567533 #1048571 range 1048572
@@ -5605,6 +5871,7 @@ find none none
 findExt none
 lt false true false true false true
 mvars 18446673710739535573 (pi x:Lean.BinderInfo.implicit #1048571 #1048571) =
+dbg "forall {x : #1048571}, #1048570"
 case 267
 data 18446656127966333362 (fun x:Lean.BinderInfo.strictImplicit T.{} (fun y:Lean.BinderInfo.instImplicit #1048571 (#1048571 #1)))
 body 2 18446673709618795884 (#1048571 #1) range 1048572
@@ -5626,6 +5893,7 @@ find none none
 findExt none
 lt true false true false false true
 mvars 18446656127966333362 (fun x:Lean.BinderInfo.strictImplicit T.{} (fun y:Lean.BinderInfo.instImplicit #1048571 (#1048571 #1))) =
+dbg "fun {{x : T}} [y : #1048570] => #1048569 x"
 case 268
 data 17600722897194 (md 1 #0)
 body 0 17600722897194 (md 1 #0) range 1
@@ -5647,6 +5915,7 @@ find none none
 findExt none
 lt true false false true false false
 mvars 17600722897194 (md 1 #0) =
+dbg "[mdata k:1 #0]"
 case 269
 data 17604919752676 (md 2 (f.{} #0))
 body 0 17604919752676 (md 2 (f.{} #0)) range 1
@@ -5668,6 +5937,7 @@ find 17597357147867 (f.{} #0) none
 findExt 3384355838 f.{}
 lt false true true false false false
 mvars 17604919752676 (md 2 (f.{} #0)) =
+dbg "[mdata a:hi b:1 f #0]"
 case 270
 data 17600722897194 (md 0 #0)
 body 0 17600722897194 (md 0 #0) range 1
@@ -5689,6 +5959,7 @@ find none none
 findExt none
 lt true false false true false false
 mvars 17600722897194 (md 0 #0) =
+dbg "[mdata #0]"
 case 271
 data 35195683079528 (md 1 (md 1 #1))
 body 0 35195683079528 (md 1 (md 1 #1)) range 2
@@ -5710,6 +5981,7 @@ find none none
 findExt none
 lt false true false true false false
 mvars 35195683079528 (md 1 (md 1 #1)) =
+dbg "[mdata k:q [mdata k:2 #1]]"
 case 272
 data 2205083021661 (md 1 ?a)
 body 0 2205083021661 (md 1 ?a) range 0
@@ -5731,6 +6003,7 @@ find none 2201574919926 ?a
 findExt none
 lt false true false true false false
 mvars 19126359075 (md 1 ((f.{} (g.{} c0.{})) (g.{} c0.{}))) ~
+dbg "[mdata k:1 ?a]"
 case 273
 data 2215243960428 (fun x:Lean.BinderInfo.default T.{} (md 1 (#0 ?b)))
 body 1 19803205111200 (md 1 (#0 ?b)) range 1
@@ -5752,6 +6025,7 @@ find none 2199875469309 ?b
 findExt none
 lt true false true false false false
 mvars 17842420724 (fun x:Lean.BinderInfo.default T.{} (md 1 (#0 (g.{} c0.{})))) ~
+dbg "fun (x : T) => [mdata k: x ?b]"
 case 274
 data 17600722897194 (md 1 #0)
 body 0 17600722897194 (md 1 #0) range 1
@@ -5773,6 +6047,7 @@ find none none
 findExt none
 lt true false true false false false
 mvars 17600722897194 (md 1 #0) =
+dbg "[mdata k:0 #0]"
 case 275
 data 17600722897194 (md 1 #0)
 body 0 17600722897194 (md 1 #0) range 1
@@ -5794,6 +6069,7 @@ find none none
 findExt none
 lt false true false true false false
 mvars 17600722897194 (md 1 #0) =
+dbg "[mdata k:1 #0]"
 case 276
 data 17600722897194 (md 1 #0)
 body 0 17600722897194 (md 1 #0) range 1
@@ -5815,6 +6091,7 @@ find none none
 findExt none
 lt false true false true false false
 mvars 17600722897194 (md 1 #0) =
+dbg "[mdata k:b #0]"
 case 277
 data 17600722897194 (md 1 #0)
 body 0 17600722897194 (md 1 #0) range 1
@@ -5836,6 +6113,7 @@ find none none
 findExt none
 lt false true false true false false
 mvars 17600722897194 (md 1 #0) =
+dbg "[mdata k:a #0]"
 case 278
 data 17600722897194 (md 1 #0)
 body 0 17600722897194 (md 1 #0) range 1
@@ -5857,6 +6135,7 @@ find none none
 findExt none
 lt true false true false false false
 mvars 17600722897194 (md 1 #0) =
+dbg "[mdata j:a #0]"
 case 279
 data 17600722897194 (md 2 #0)
 body 0 17600722897194 (md 2 #0) range 1
@@ -5878,6 +6157,7 @@ find none none
 findExt none
 lt true false true false false false
 mvars 17600722897194 (md 2 #0) =
+dbg "[mdata k:3 j:1 #0]"
 case 280
 data 17600722897194 (md 2 #0)
 body 0 17600722897194 (md 2 #0) range 1
@@ -5899,6 +6179,7 @@ find none none
 findExt none
 lt true false true false false false
 mvars 17600722897194 (md 2 #0) =
+dbg "[mdata k:3 j:2 #0]"
 case 281
 data 17597209781256 (#0.Prod.0)
 body 0 17597209781256 (#0.Prod.0) range 1
@@ -5920,6 +6201,7 @@ find none none
 findExt none
 lt true false true false false false
 mvars 17597209781256 (#0.Prod.0) =
+dbg "#0.1"
 case 282
 data 52788070818488 ((f.{} #2).Prod.1)
 body 0 52788070818488 ((f.{} #2).Prod.1) range 3
@@ -5941,6 +6223,7 @@ find 52781410809174 (f.{} #2) none
 findExt 3384355838 f.{}
 lt false true false true false false
 mvars 52788070818488 ((f.{} #2).Prod.1) =
+dbg "(f #2).2"
 case 283
 data 17596534407285 (#0.P.1000)
 body 0 17596534407285 (#0.P.1000) range 1
@@ -5962,6 +6245,7 @@ find none none
 findExt none
 lt true false true false false false
 mvars 17596534407285 (#0.P.1000) =
+dbg "#0.1001"
 case 284
 data 2207409511991 (?b.P.0)
 body 0 2207409511991 (?b.P.0) range 0
@@ -5983,6 +6267,7 @@ find none 2199875469309 ?b
 findExt none
 lt false true false true false false
 mvars 10011947373 ((g.{} c0.{}).P.0) ~
+dbg "?b.1"
 case 285
 data 17597568680750 (#0.Q.0)
 body 0 17597568680750 (#0.Q.0) range 1
@@ -6004,6 +6289,7 @@ find none none
 findExt none
 lt false true false true false false
 mvars 17597568680750 (#0.Q.0) =
+dbg "#0.1"
 case 286
 data 2212580779605 (fun x:Lean.BinderInfo.default T.{} ((?d1 #0).P.0))
 body 1 19804062535562 ((?d1 #0).P.0) range 1
@@ -6025,6 +6311,7 @@ find none 2203155157281 ?d1
 findExt none
 lt true false true false false false
 mvars 2212580779605 (fun x:Lean.BinderInfo.default T.{} ((?d1 #0).P.0)) =
+dbg "fun (x : T) => (?d1 x).1"
 case 287
 data 17597679130094 (let y false T.{} #0 #0)
 body 0 17597679130094 (let y false T.{} #0 #0) range 1
@@ -6046,6 +6333,7 @@ find none none
 findExt 3202786692 T.{}
 lt false true true false false false
 mvars 17597679130094 (let y false T.{} #0 #0) =
+dbg "let y : T := #0; y"
 case 288
 data 52787921362859 (let y false #1 #2 (#0 #3))
 body 0 52787921362859 (let y false #1 #2 (#0 #3)) range 3
@@ -6067,6 +6355,7 @@ find none none
 findExt none
 lt false true false true false false
 mvars 52787921362859 (let y false #1 #2 (#0 #3)) =
+dbg "let y : #1 := #2; y #2"
 case 289
 data 2214538525478 (fun x:Lean.BinderInfo.default T.{} (let y false #0 ?a (#1 #0)))
 body 1 19803490122549 (let y false #0 ?a (#1 #0)) range 1
@@ -6088,6 +6377,7 @@ find none 2201574919926 ?a
 findExt none
 lt true false true false false false
 mvars 25221592692 (fun x:Lean.BinderInfo.default T.{} (let y false #0 ((f.{} (g.{} c0.{})) (g.{} c0.{})) (#1 #0))) ~
+dbg "fun (x : T) => let y : x := ?a; x y"
 case 290
 data 17597679130094 (let y true T.{} #0 #0)
 body 0 17597679130094 (let y true T.{} #0 #0) range 1
@@ -6109,6 +6399,7 @@ find none none
 findExt 3202786692 T.{}
 lt false true true false false false
 mvars 17597679130094 (let y true T.{} #0 #0) =
+dbg "have y : T := #0; y"
 case 291
 data 52787921362859 (let y true #1 #2 (#0 #3))
 body 0 52787921362859 (let y true #1 #2 (#0 #3)) range 3
@@ -6130,6 +6421,7 @@ find none none
 findExt none
 lt false true false true false false
 mvars 52787921362859 (let y true #1 #2 (#0 #3)) =
+dbg "have y : #1 := #2; y #2"
 case 292
 data 2214538525478 (fun x:Lean.BinderInfo.default T.{} (let y true #0 ?a (#1 #0)))
 body 1 19803490122549 (let y true #0 ?a (#1 #0)) range 1
@@ -6151,6 +6443,7 @@ find none 2201574919926 ?a
 findExt none
 lt true false true false false false
 mvars 25221592692 (fun x:Lean.BinderInfo.default T.{} (let y true #0 ((f.{} (g.{} c0.{})) (g.{} c0.{})) (#1 #0))) ~
+dbg "fun (x : T) => have y : x := ?a; x y"
 case 293
 data 52787921362859 (let z false #1 #2 (#0 #3))
 body 0 52787921362859 (let z false #1 #2 (#0 #3)) range 3
@@ -6172,6 +6465,7 @@ find none none
 findExt none
 lt true false true false false false
 mvars 52787921362859 (let z false #1 #2 (#0 #3)) =
+dbg "let z : #1 := #2; z #2"
 case 294
 data 2218555982 0
 body 0 2218555982 0 range 0
@@ -6193,6 +6487,7 @@ find none none
 findExt none
 lt true false true false false false
 mvars 2218555982 0 =
+dbg "0"
 case 295
 data 2593226663 18446744073709551615
 body 0 2593226663 18446744073709551615 range 0
@@ -6214,6 +6509,7 @@ find none none
 findExt none
 lt true false false true false false
 mvars 2593226663 18446744073709551615 =
+dbg "18446744073709551615"
 case 296
 data 2218555982 18446744073709551616
 body 0 2218555982 18446744073709551616 range 0
@@ -6235,6 +6531,7 @@ find none none
 findExt none
 lt true false true false false false
 mvars 2218555982 18446744073709551616 =
+dbg "18446744073709551616"
 case 297
 data 2218555982 340282366920938463463374607431768211456
 body 0 2218555982 340282366920938463463374607431768211456 range 0
@@ -6256,6 +6553,7 @@ find none none
 findExt none
 lt false true true false false false
 mvars 2218555982 340282366920938463463374607431768211456 =
+dbg "340282366920938463463374607431768211456"
 case 298
 data 2781282215 4611686018427387903
 body 0 2781282215 4611686018427387903 range 0
@@ -6277,6 +6575,7 @@ find none none
 findExt none
 lt true false false true false false
 mvars 2781282215 4611686018427387903 =
+dbg "4611686018427387903"
 case 299
 data 2406611534 4611686018427387904
 body 0 2406611534 4611686018427387904 range 0
@@ -6298,6 +6597,7 @@ find none none
 findExt none
 lt true false true false false false
 mvars 2406611534 4611686018427387904 =
+dbg "4611686018427387904"
 case 300
 data 4209837261 ""
 body 0 4209837261 "" range 0
@@ -6319,6 +6619,7 @@ find none none
 findExt none
 lt true false false true false false
 mvars 4209837261 "" =
+dbg "\"\""
 case 301
 data 1964374092 "abc"
 body 0 1964374092 "abc" range 0
@@ -6340,6 +6641,7 @@ find none none
 findExt none
 lt true false false true false false
 mvars 1964374092 "abc" =
+dbg "\"abc\""
 case 302
 data 1110683542 "â¬"
 body 0 1110683542 "â¬" range 0
@@ -6361,6 +6663,7 @@ find none none
 findExt none
 lt false true true false false false
 mvars 1110683542 "â¬" =
+dbg "\"â¬\""
 case 303
 data 4164181578 "abd"
 body 0 4164181578 "abd" range 0
@@ -6382,6 +6685,7 @@ find none none
 findExt none
 lt false true false true false false
 mvars 4164181578 "abd" =
+dbg "\"abd\""
 case 304
 data 3944470172 (S 0)
 body 0 3944470172 (S 0) range 0
@@ -6403,6 +6707,7 @@ find none none
 findExt none
 lt true false false true false false
 mvars 3944470172 (S 0) =
+dbg "Prop"
 case 305
 data 3931117990 (S (+ 0))
 body 0 3931117990 (S (+ 0)) range 0
@@ -6424,6 +6729,7 @@ find none none
 findExt none
 lt true false false true false false
 mvars 3931117990 (S (+ 0)) =
+dbg "Type"
 case 306
 data 8798687802293 (S (max u v))
 body 0 8798687802293 (S (max u v)) range 0
@@ -6445,6 +6751,7 @@ find none none
 findExt none
 lt true false true false false false
 mvars 8798687802293 (S (max u v)) =
+dbg "Sort.{max u v}"
 case 307
 data 8799708505753 (S (imax u 0))
 body 0 8799708505753 (S (imax u 0)) range 0
@@ -6466,6 +6773,7 @@ find none none
 findExt none
 lt false true false true false false
 mvars 8799708505753 (S (imax u 0)) =
+dbg "Sort.{imax u 0}"
 case 308
 data 8796920685892 (S (imax 0 u))
 body 0 8796920685892 (S (imax 0 u)) range 0
@@ -6487,6 +6795,7 @@ find none none
 findExt none
 lt true false true false false false
 mvars 8796920685892 (S (imax 0 u)) =
+dbg "Sort.{imax 0 u}"
 case 309
 data 4199004869 (S (max (+ (+ 0)) (+ 0)))
 body 0 4199004869 (S (max (+ (+ 0)) (+ 0))) range 0
@@ -6508,6 +6817,7 @@ find none none
 findExt none
 lt false true false true false false
 mvars 4199004869 (S (max (+ (+ 0)) (+ 0))) =
+dbg "Sort.{max 2 1}"
 case 310
 data 4402188350696 (S ?m)
 body 0 4402188350696 (S ?m) range 0
@@ -6529,6 +6839,7 @@ find none none
 findExt none
 lt true false false true false false
 mvars 1772266319 (S (+ (+ 0))) ~
+dbg "Sort.{?m}"
 case 311
 data 4401113541257 (S (max ?u ?u))
 body 0 4401113541257 (S (max ?u ?u)) range 0
@@ -6550,6 +6861,7 @@ find none none
 findExt none
 lt true false true false false false
 mvars 1772266319 (S (+ (+ 0))) ~
+dbg "Sort.{max ?u ?u}"
 case 312
 data 4402209344187 (S (max ?w (+ 0)))
 body 0 4402209344187 (S (max ?w (+ 0))) range 0
@@ -6571,6 +6883,7 @@ find none none
 findExt none
 lt false true false true false false
 mvars 3931117990 (S (+ 0)) ~
+dbg "Sort.{max ?w 1}"
 case 313
 data 4398708428155 (S (imax ?w ?v))
 body 0 4398708428155 (S (imax ?w ?v)) range 0
@@ -6592,6 +6905,7 @@ find none none
 findExt none
 lt true false false true false false
 mvars 3931117990 (S (+ 0)) ~
+dbg "Sort.{imax ?w ?v}"
 case 314
 data 4398691880506 (S (imax ?v (+ ?m)))
 body 0 4398691880506 (S (imax ?v (+ ?m))) range 0
@@ -6613,6 +6927,7 @@ find none none
 findExt none
 lt false true true false false false
 mvars 3887624776 (S (+ (+ (+ 0)))) ~
+dbg "Sort.{imax ?v (succ ?m)}"
 case 315
 data 13194896319188 (S (max p ?v))
 body 0 13194896319188 (S (max p ?v)) range 0
@@ -6634,6 +6949,7 @@ find none none
 findExt none
 lt true false true false false false
 mvars 8800319958716 (S (max p (+ 0))) ~
+dbg "Sort.{max p ?v}"
 case 316
 data 4402007930956 (S (max (+ ?w) ?w))
 body 0 4402007930956 (S (max (+ ?w) ?w)) range 0
@@ -6655,6 +6971,7 @@ find none none
 findExt none
 lt true false false true false false
 mvars 3931117990 (S (+ 0)) ~
+dbg "Sort.{max (succ ?w) ?w}"
 case 317
 data 4401352998239 (S (imax (+ 0) ?u))
 body 0 4401352998239 (S (imax (+ 0) ?u)) range 0
@@ -6676,6 +6993,7 @@ find none none
 findExt none
 lt false true true false false false
 mvars 1772266319 (S (+ (+ 0))) ~
+dbg "Sort.{imax 1 ?u}"
 case 318
 data 13197752282517 (S (max ?v (max ?v p)))
 body 0 13197752282517 (S (max ?v (max ?v p))) range 0
@@ -6697,6 +7015,7 @@ find none none
 findExt none
 lt true false false true false false
 mvars 8800218044130 (S (max (+ 0) p)) ~
+dbg "Sort.{max ?v ?v p}"
 case 319
 data 13195834067557 (S (max (max ?w p) ?w))
 body 0 13195834067557 (S (max (max ?w p) ?w)) range 0
@@ -6718,6 +7037,7 @@ find none none
 findExt none
 lt false true true false false false
 mvars 8796849205196 (S p) ~
+dbg "Sort.{max (max ?w p) ?w}"
 case 320
 data 4401082526025 (S (+ (+ ?w)))
 body 0 4401082526025 (S (+ (+ ?w))) range 0
@@ -6739,6 +7059,7 @@ find none none
 findExt none
 lt true false false true false false
 mvars 1772266319 (S (+ (+ 0))) ~
+dbg "Type.{succ ?w}"
 case 321
 data 4400584399527 (S (max (+ (+ ?w)) ?w))
 body 0 4400584399527 (S (max (+ (+ ?w)) ?w)) range 0
@@ -6760,6 +7081,7 @@ find none none
 findExt none
 lt false true true false false false
 mvars 1772266319 (S (+ (+ 0))) ~
+dbg "Sort.{max (succ (succ ?w)) ?w}"
 case 322
 data 13197082361093 (S (imax p ?w))
 body 0 13197082361093 (S (imax p ?w)) range 0
@@ -6781,6 +7103,7 @@ find none none
 findExt none
 lt true false true false false false
 mvars 3944470172 (S 0) ~
+dbg "Sort.{imax p ?w}"
 case 323
 data 13196996237946 C.{u,?w,(max 0 ?v)}
 body 0 13196996237946 C.{u,?w,(max 0 ?v)} range 0
@@ -6802,6 +7125,7 @@ find none none
 findExt 13196996237946 C.{u,?w,(max 0 ?v)}
 lt true false false true false false
 mvars 8797209736154 C.{u,0,(+ 0)} ~
+dbg "C.{u, ?w, max 0 ?v}"
 case 324
 data 4399309155311 C.{?u,0,0}
 body 0 4399309155311 C.{?u,0,0} range 0
@@ -6823,6 +7147,7 @@ find none none
 findExt 4399309155311 C.{?u,0,0}
 lt false true false true false false
 mvars 2903239479 C.{(+ (+ 0)),0,0} ~
+dbg "C.{?u, 0, 0}"
 case 325
 data 4398320311755 C.{0,0,?u}
 body 0 4398320311755 C.{0,0,?u} range 0
@@ -6844,6 +7169,7 @@ find none none
 findExt 4398320311755 C.{0,0,?u}
 lt false true true false false false
 mvars 2308847597 C.{0,0,(+ (+ 0))} ~
+dbg "C.{0, 0, ?u}"
 case 326
 data 2831545323 C.{}
 body 0 2831545323 C.{} range 0
@@ -6865,6 +7191,7 @@ find none none
 findExt 2831545323 C.{}
 lt true false false true false false
 mvars 2831545323 C.{} =
+dbg "C"
 case 327
 data 1782701506 Nat.1.{}
 body 0 1782701506 Nat.1.{} range 0
@@ -6886,6 +7213,7 @@ find none none
 findExt 1782701506 Nat.1.{}
 lt true false false true false false
 mvars 1782701506 Nat.1.{} =
+dbg "Nat.1"
 case 328
 data 468369887 Nat.add.{}
 body 0 468369887 Nat.add.{} range 0
@@ -6907,6 +7235,7 @@ find none none
 findExt 468369887 Nat.add.{}
 lt false true false true false false
 mvars 468369887 Nat.add.{} =
+dbg "Nat.add"
 case 329
 data 421340980 Nat.{}
 body 0 421340980 Nat.{} range 0
@@ -6928,6 +7257,7 @@ find none none
 findExt 421340980 Nat.{}
 lt true false true false false false
 mvars 421340980 Nat.{} =
+dbg "Nat"
 case 330
 data 3314011158 Nat.add.0.{}
 body 0 3314011158 Nat.add.0.{} range 0
@@ -6949,6 +7279,7 @@ find none none
 findExt 3314011158 Nat.add.0.{}
 lt false true true false false false
 mvars 3314011158 Nat.add.0.{} =
+dbg "Nat.add.0"
 case 331
 data 4050217578 3.x.{}
 body 0 4050217578 3.x.{} range 0
@@ -6970,6 +7301,7 @@ find none none
 findExt 4050217578 3.x.{}
 lt false true false true false false
 mvars 4050217578 3.x.{} =
+dbg "3.x"
 case 332
 data 1885019917 3.4.{}
 body 0 1885019917 3.4.{} range 0
@@ -6991,6 +7323,7 @@ find none none
 findExt 1885019917 3.4.{}
 lt false true true false false false
 mvars 1885019917 3.4.{} =
+dbg "3.4"
 case 333
 data 3420602252 [anonymous].{}
 body 0 3420602252 [anonymous].{} range 0
@@ -7012,6 +7345,7 @@ find none none
 findExt 3420602252 [anonymous].{}
 lt true false false true false false
 mvars 3420602252 [anonymous].{} =
+dbg "[anonymous]"
 case 334
 data 468369887 Nat.add.{}
 body 0 468369887 Nat.add.{} range 0
@@ -7033,6 +7367,7 @@ find none none
 findExt 468369887 Nat.add.{}
 lt false true false true false false
 mvars 468369887 Nat.add.{} =
+dbg "Nat.add"
 case 335
 data 1103000958812 !x.1
 body 0 1103000958812 !x.1 range 0
@@ -7054,6 +7389,7 @@ find none none
 findExt none
 lt true false true false false false
 mvars 1103000958812 !x.1 =
+dbg "x.1"
 case 336
 data 2200084585904 ?x.1
 body 0 2200084585904 ?x.1 range 0
@@ -7075,6 +7411,7 @@ find none 2200084585904 ?x.1
 findExt none
 lt false true false true false false
 mvars 2200084585904 ?x.1 =
+dbg "?x.1"
 case 337
 data 1100627993719 !x.2
 body 0 1100627993719 !x.2 range 0
@@ -7096,6 +7433,7 @@ find none none
 findExt none
 lt true false true false false false
 mvars 1100627993719 !x.2 =
+dbg "x.2"
 case 338
 data 2199394723027 ?x.2
 body 0 2199394723027 ?x.2 range 0
@@ -7117,6 +7455,7 @@ find none 2199394723027 ?x.2
 findExt none
 lt false true false true false false
 mvars 2199394723027 ?x.2 =
+dbg "?x.2"
 case 339
 data 1101888168254 !x
 body 0 1101888168254 !x range 0
@@ -7138,6 +7477,7 @@ find none none
 findExt none
 lt true false true false false false
 mvars 1101888168254 !x =
+dbg "x"
 case 340
 data 2202144694498 ?x
 body 0 2202144694498 ?x range 0
@@ -7159,6 +7499,7 @@ find none 2202144694498 ?x
 findExt none
 lt false true false true false false
 mvars 2202144694498 ?x =
+dbg "?x"
 case 341
 data 1101251097903 !x.a
 body 0 1101251097903 !x.a range 0
@@ -7180,6 +7521,7 @@ find none none
 findExt none
 lt true false true false false false
 mvars 1101251097903 !x.a =
+dbg "x.a"
 case 342
 data 2203190726363 ?x.a
 body 0 2203190726363 ?x.a range 0
@@ -7201,6 +7543,7 @@ find none 2203190726363 ?x.a
 findExt none
 lt true false true false false false
 mvars 2203190726363 ?x.a =
+dbg "?x.a"
 case 343
 data 2216103147306 (fun z:Lean.BinderInfo.default T.{} ((?d1 #0) #0))
 body 1 19800768708981 ((?d1 #0) #0) range 1
@@ -7222,6 +7565,7 @@ find none 2203155157281 ?d1
 findExt none
 lt false true false true false true
 mvars 27111189663 (fun z:Lean.BinderInfo.default T.{} ((((P.{} (S.{} #0)) #0) (S.{} #0)) (g.{} c0.{}))) ~
+dbg "fun (z : T) => ?d1 z z"
 case 344
 data 54989837041357 (((?d6 #0) #1) #2)
 body 0 54989837041357 (((?d6 #0) #1) #2) range 3
@@ -7243,6 +7587,7 @@ find none 2203122334725 ?d6
 findExt none
 lt true false true false false false
 mvars 52786325471295 ((#1 #0) #2) ~
+dbg "?d6 #0 #1 #2"
 case 345
 data 2215150492886 (fun z:Lean.BinderInfo.default T.{} (?d2 (S.{} #0)))
 body 1 19802132199418 (?d2 (S.{} #0)) range 1
@@ -7264,6 +7609,7 @@ find 17598580752287 (S.{} #0) 2200238989503 ?d2
 findExt none
 lt false true false true false true
 mvars 21200155520 (fun z:Lean.BinderInfo.default T.{} (fun w:Lean.BinderInfo.default T.{} ((S.{} #1) #0))) ~
+dbg "fun (z : T) => ?d2 (S z)"
 case 346
 data 19797957870993 (?k #0)
 body 0 19797957870993 (?k #0) range 1
@@ -7285,6 +7631,7 @@ find none 2201649634396 ?k
 findExt none
 lt true false false true false false
 mvars 17604719497437 (let y false T.{} #0 (#0 #1)) ~
+dbg "?k #0"
 case 347
 data 37392856836401 ((?f #0) #1)
 body 0 37392856836401 ((?f #0) #1) range 2
@@ -7306,6 +7653,7 @@ find none 2202222345309 ?f
 findExt none
 lt true false false true false false
 mvars 17614225137079 (fun c:Lean.BinderInfo.default T.{} ((#1 #0) ((f.{} (g.{} c0.{})) (g.{} c0.{})))) ~
+dbg "?f #0 #1"
 case 348
 data 54988480189445 (((?f #0) #1) #2)
 body 0 54988480189445 (((?f #0) #1) #2) range 3
@@ -7327,6 +7675,7 @@ find none 2202222345309 ?f
 findExt none
 lt false true true false false false
 mvars 52795795007874 ((#0 #2) ((f.{} (g.{} c0.{})) (g.{} c0.{}))) ~
+dbg "?f #0 #1 #2"
 case 349
 data 72575113412259 (?md #3)
 body 0 72575113412259 (?md #3) range 4
@@ -7348,6 +7697,7 @@ find none 2202523749141 ?md
 findExt none
 lt false true false true false false
 mvars 70373390218036 (m.{} #3) ~
+dbg "?md #3"
 case 350
 data 4402188350696 (S ?m)
 body 0 4402188350696 (S ?m) range 0
@@ -7369,6 +7719,7 @@ find none none
 findExt none
 lt true false true false false false
 mvars 1772266319 (S (+ (+ 0))) ~
+dbg "Sort.{?m}"
 case 351
 data 19797227526863 (?s #0)
 body 0 19797227526863 (?s #0) range 1
@@ -7390,6 +7741,7 @@ find none 2203215779970 ?s
 findExt none
 lt true false true false false false
 mvars 17597124026742 ((S (+ (+ 0))) #0) ~
+dbg "?s #0"
 case 352
 data 2208022977250 (pi a:Lean.BinderInfo.implicit ?s (?d2 #0))
 body 1 19798533854598 (?d2 #0) range 1
@@ -7411,6 +7763,7 @@ find none 2203215779970 ?s
 findExt none
 lt false true false true false true
 mvars 15555226817 (pi a:Lean.BinderInfo.implicit (S (+ (+ 0))) (fun w:Lean.BinderInfo.default T.{} (#1 #0))) ~
+dbg "forall {a : ?s}, ?d2 a"
 case 353
 data 2205405640586 (?d8 ?a)
 body 0 2205405640586 (?d8 ?a) range 0
@@ -7432,6 +7785,7 @@ find none 2202546795488 ?d8
 findExt none
 lt false true false true false false
 mvars 13408225130 ((f.{} (g.{} c0.{})) (g.{} c0.{})) ~
+dbg "?d8 ?a"
 case 354
 data 3304212532267 (?d7 !x)
 body 0 3304212532267 (?d7 !x) range 0
@@ -7453,6 +7807,7 @@ find none 2203023655955 ?d7
 findExt none
 lt true false true false false false
 mvars 1121668346333 ((Q.{} !x) (R.{} ((f.{} (g.{} c0.{})) (g.{} c0.{})))) ~
+dbg "?d7 x"
 case 355
 data 18704857392813 (fun a:Lean.BinderInfo.default #0 ((!x.0 !x.0) #1))
 body 1 36293106736928 ((!x.0 !x.0) #1) range 2
@@ -7474,6 +7829,7 @@ find none none
 findExt none
 lt true false false true false true
 mvars 18704857392813 (fun a:Lean.BinderInfo.default #0 ((!x.0 !x.0) #1)) =
+dbg "fun (a : #0) => x.0 x.0 #0"
 case 356
 data 36301094114600 (fun a:Lean.BinderInfo.default #1 (fun a:Lean.BinderInfo.default #0 ((!x.0 !x.1) #2)))
 body 2 53886421470088 ((!x.0 !x.1) #2) range 3
@@ -7495,6 +7851,7 @@ find none none
 findExt none
 lt true false true false false true
 mvars 36301094114600 (fun a:Lean.BinderInfo.default #1 (fun a:Lean.BinderInfo.default #0 ((!x.0 !x.1) #2))) =
+dbg "fun (a : #1) (a : a) => x.0 x.1 #0"
 case 357
 data 53901741284460 (fun a:Lean.BinderInfo.default #2 (fun a:Lean.BinderInfo.default #1 (fun a:Lean.BinderInfo.default #0 ((!x.0 !x.2) #3))))
 body 3 71481088517634 ((!x.0 !x.2) #3) range 4
@@ -7516,6 +7873,7 @@ find none none
 findExt none
 lt true false false true false true
 mvars 53901741284460 (fun a:Lean.BinderInfo.default #2 (fun a:Lean.BinderInfo.default #1 (fun a:Lean.BinderInfo.default #0 ((!x.0 !x.2) #3)))) =
+dbg "fun (a : #2) (a : #0) (a : a) => x.0 x.2 #0"
 case 358
 data 71497080740475 (fun a:Lean.BinderInfo.default #3 (fun a:Lean.BinderInfo.default #2 (fun a:Lean.BinderInfo.default #1 (fun a:Lean.BinderInfo.default #0 ((!x.0 !x.3) #4)))))
 body 4 89073002401728 ((!x.0 !x.3) #4) range 5
@@ -7537,6 +7895,7 @@ find none none
 findExt none
 lt true false false true false true
 mvars 71497080740475 (fun a:Lean.BinderInfo.default #3 (fun a:Lean.BinderInfo.default #2 (fun a:Lean.BinderInfo.default #1 (fun a:Lean.BinderInfo.default #0 ((!x.0 !x.3) #4))))) =
+dbg "fun (a : #3) (a_1 : #1) (a : a) (a : a) => x.0 x.3 #0"
 case 359
 data 3309156884314 (fun a:Lean.BinderInfo.default T.{} (?x.0 !x.0))
 body 1 3302971284509 (?x.0 !x.0) range 0
@@ -7558,6 +7917,7 @@ find none 2201151321731 ?x.0
 findExt none
 lt true false true false false true
 mvars 3309156884314 (fun a:Lean.BinderInfo.default T.{} (?x.0 !x.0)) =
+dbg "fun (a : T) => ?x.0 x.0"
 case 360
 data 17606103539946 (pi a:Lean.BinderInfo.default T.{} (pi b:Lean.BinderInfo.default #0 (#1 #2)))
 body 2 52784572809438 (#1 #2) range 3
@@ -7579,6 +7939,7 @@ find none none
 findExt 3202786692 T.{}
 lt false true false true false true
 mvars 17606103539946 (pi a:Lean.BinderInfo.default T.{} (pi b:Lean.BinderInfo.default #0 (#1 #2))) =
+dbg "forall (a : T), a -> (a #0)"
 case 361
 data 35214564203937 <165 chars>
 body 4 105566185198521 (((#0 #1) #4) #5) range 6
@@ -7600,6 +7961,7 @@ find none none
 findExt none
 lt true false true false false true
 mvars 35214564203937 <165 chars> =
+dbg "fun (a : T) (b : T) (c : T) (d : T) => d c #0 #1"
 case 362
 data 17607787910949 (fun a:Lean.BinderInfo.default T.{} (let y true #0 #1 (#0 #2)))
 body 1 35195162505051 (let y true #0 #1 (#0 #2)) range 2
@@ -7621,6 +7983,7 @@ find none none
 findExt none
 lt false true false true false false
 mvars 17607787910949 (fun a:Lean.BinderInfo.default T.{} (let y true #0 #1 (#0 #2))) =
+dbg "fun (a : T) => have y : a := #0; y #0"
 case 363
 data 17598310399433 (Nat.{} #0)
 body 0 17598310399433 (Nat.{} #0) range 1
@@ -7642,6 +8005,7 @@ find 17598310399433 (Nat.{} #0) none
 findExt 421340980 Nat.{}
 lt true false true false false false
 mvars 17598310399433 (Nat.{} #0) =
+dbg "Nat #0"
 case 364
 data 17605061113666 (fun a:Lean.BinderInfo.default Nat.{} (Nat.{} #1))
 body 1 35189505603657 (Nat.{} #1) range 2
@@ -7663,6 +8027,7 @@ find 35189505603657 (Nat.{} #1) none
 findExt none
 lt true false false true false true
 mvars 17605061113666 (fun a:Lean.BinderInfo.default Nat.{} (Nat.{} #1)) =
+dbg "fun (a : Nat) => Nat #0"
 case 365
 data 17610620092519 (fun x:Lean.BinderInfo.default T.{} (fun y:Lean.BinderInfo.default #1 ((#0 #1) #2)))
 body 2 52786273836179 ((#0 #1) #2) range 3
@@ -7684,6 +8049,7 @@ find none none
 findExt none
 lt true false true false false true
 mvars 17610620092519 (fun x:Lean.BinderInfo.default T.{} (fun y:Lean.BinderInfo.default #1 ((#0 #1) #2))) =
+dbg "fun (x : T) (y : #0) => y x #0"
 case 366
 data 35197605809375 (let l false #0 #1 (fun x:Lean.BinderInfo.implicit #0 (#3.P.2)))
 body 0 35197605809375 (let l false #0 #1 (fun x:Lean.BinderInfo.implicit #0 (#3.P.2))) range 2
@@ -7705,6 +8071,7 @@ find none none
 findExt none
 lt true false true false false false
 mvars 35197605809375 (let l false #0 #1 (fun x:Lean.BinderInfo.implicit #0 (#3.P.2))) =
+dbg "let l : #0 := #1; fun {x : l} => #1.3"
 case 367
 data 1231453036954273207 (md 1 (fun x:Lean.BinderInfo.default #0 (#1 #70000)))
 body 0 1231453036954273207 (md 1 (fun x:Lean.BinderInfo.default #0 (#1 #70000))) range 70000
@@ -7726,6 +8093,7 @@ find none none
 findExt none
 lt false true false true false false
 mvars 1231453036954273207 (md 1 (fun x:Lean.BinderInfo.default #0 (#1 #70000))) =
+dbg "[mdata k:5 fun (x : #0) => #0 #69999]"
 case 368
 data 30795522359989 (pi x:Lean.BinderInfo.default (S (max ?u p)) (fun y:Lean.BinderInfo.default #0 #2))
 body 2 52779101057650 #2 range 3
@@ -7747,6 +8115,7 @@ find none none
 findExt none
 lt false true false true false true
 mvars 26397161569189 (pi x:Lean.BinderInfo.default (S (max (+ (+ 0)) p)) (fun y:Lean.BinderInfo.default #0 #2)) ~
+dbg "forall (x : Sort.{max ?u p}), fun (y : x) => #0"
 case 369
 data 1152956694328471908 (#65537 #65536)
 body 0 1152956694328471908 (#65537 #65536) range 65538
@@ -7768,6 +8137,7 @@ find none none
 findExt none
 lt true false true false false false
 mvars 1152956694328471908 (#65537 #65536) =
+dbg "#65537 #65536"
 case 370
 data 1231470625873779411 (fun x:Lean.BinderInfo.instImplicit #65536 (let l true #0 #70001 #2))
 body 1 1231488212057566970 (let l true #0 #70001 #2) range 70002
@@ -7789,6 +8159,7 @@ find none none
 findExt none
 lt true false true false false false
 mvars 1231470625873779411 (fun x:Lean.BinderInfo.instImplicit #65536 (let l true #0 #70001 #2)) =
+dbg "fun [x : #65536] => have l : x := #70000; #0"
 case 371
 data 35193492288766 ((#0 #1).Q.4294967296)
 body 0 35193492288766 ((#0 #1).Q.4294967296) range 2
@@ -7810,6 +8181,7 @@ find none none
 findExt none
 lt false true false true false false
 mvars 35193492288766 ((#0 #1).Q.4294967296) =
+dbg "(#0 #1).4294967297"
 case 372
 data 13198158429934 A.b.{(imax ?w 0),(max (+ 0) q)}
 body 0 13198158429934 A.b.{(imax ?w 0),(max (+ 0) q)} range 0
@@ -7831,6 +8203,7 @@ find none none
 findExt 13198158429934 A.b.{(imax ?w 0),(max (+ 0) q)}
 lt true false true false false false
 mvars 8798070711959 A.b.{0,(max (+ 0) q)} ~
+dbg "A.b.{imax ?w 0, max 1 q}"
 case 373
 data 17604707116108 ((fun x:Lean.BinderInfo.default #0 #0) 3)
 body 0 17604707116108 ((fun x:Lean.BinderInfo.default #0 #0) 3) range 1
@@ -7852,6 +8225,7 @@ find none none
 findExt none
 lt true false true false false false
 mvars 17604707116108 ((fun x:Lean.BinderInfo.default #0 #0) 3) =
+dbg "(fun (x : #0) => x) 3"
 case 374
 data 17611639665593 (fun x:Lean.BinderInfo.strictImplicit #0 (fun y:Lean.BinderInfo.default #1 (md 2 (#2 #0))))
 body 2 52787831572874 (md 2 (#2 #0)) range 3
@@ -7873,6 +8247,7 @@ find none none
 findExt none
 lt true false true false false false
 mvars 17611639665593 (fun x:Lean.BinderInfo.strictImplicit #0 (fun y:Lean.BinderInfo.default #1 (md 2 (#2 #0)))) =
+dbg "fun {{x : #0}} (y : #0) => [mdata a:1 b:âab #0 y]"
 mvars 0 0 2212258981626 ((f.{} (g.{} ?c)) (g.{} ?c)) ~
 wrote a=2212258981626 ((f.{} (g.{} ?c)) (g.{} ?c))
 mvars 0 1 2205358094883 (g.{} ?c) ~
@@ -8890,3 +9265,149 @@ pp 102 0011001100110011001100110011001100110011001100110011001100110011001100110
 pp 103 0011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000110011001100110011001100110011001100110011001100110011001100110011001100110011001100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100010001000100000110000100010
 pp 104 0011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010001000100110011001100110011001100110011001100110011001100110011001100110011001100110011001100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000100110011000100010001000111000011
 pp 105 0011001100110011001100110011001100110011001100110011001100110011001100110011001100110011001100110011000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010001000100110011001100110011001100110011001100110011001100110011001100110011001100110011001100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000100110011000100010001000100001100
+pd 0 "fun (x_1 : T) => x x_1"
+pd 1 "fun (x_1 : T) => x.y x_1"
+pd 2 "fun (x : T) => y.x x"
+pd 3 "fun (x_1 : T) => x x_1"
+pd 4 "fun (x : T) => x.y x"
+pd 5 "fun (x_2 : T) => x x_1 x_2"
+pd 6 "fun (x_3 : T) => x x_2 (x_1 x_3)"
+pd 7 "fun (x : T) (x_1 : T) => x x_1"
+pd 8 "fun (x : T) (x_1 : T) (x_2 : T) => x (x_1 x_2)"
+pd 9 "fun (x : T) (x : T) => x"
+pd 10 "fun (x : T) => ?x"
+pd 11 "fun (x : T) => x.1"
+pd 12 "fun (x : T) => [mdata x:x x]"
+pd 13 "fun (x_1 : T) (y : x) => y"
+pd 14 "fun (x : T) => x"
+pd 15 "fun (x_1 : T) => x x_1"
+pd 16 "fun (x : T) => x"
+pd 17 "fun (x.3 : T) => x.3"
+pd 18 "fun ([anonymous] : T) => [anonymous]"
+pd 19 "fun (a.b : T) => a.b a.b"
+pd 20 "fun (a.1._1 : T) => a.1 a.1._1"
+pd 21 "fun (a.1._2 : T) => a.1 (a.1._1 a.1._2)"
+pd 22 "fun (_1 : T) => [anonymous] _1"
+pd 23 "fun («» : T) => «»"
+pd 24 "fun (x : T) => [anonymous] x"
+pd 25 "fun (x._@._hyg.4 : T) => x._@._hyg.4"
+pd 26 "let x_1 : T := x; x x_1"
+pd 27 "have x : T := T; x"
+pd 28 "T -> T"
+pd 29 "T -> T -> T"
+pd 30 "(T -> T) -> T"
+pd 31 "(forall (x : T), x) -> T -> T"
+pd 32 "T -> (forall (x : T), x)"
+pd 33 "forall (x : T), T -> x"
+pd 34 "T -> #0"
+pd 35 "T -> #2"
+pd 36 "T -> (T #0)"
+pd 37 "T -> (fun (x : T) => x)"
+pd 38 "T -> (T T)"
+pd 39 "T -> T.1"
+pd 40 "T -> Sort.{u}"
+pd 41 "(T T) -> (T T)"
+pd 42 "forall {x : T}, T -> x"
+pd 43 "forall {x : T}, T -> T"
+pd 44 "T -> (forall (x : T), T -> x)"
+pd 45 "fun (x : T) => T -> T"
+pd 46 "fun (x : T) => T -> x"
+pd 47 "T -> (fun (x : T) => forall (x : T), x)"
+pd 48 "T -> ([mdata T])"
+pd 49 "let x : T := T; x"
+pd 50 "have x : T := T; have x_1 : T := x; x_1 x"
+pd 51 "let x : fun (x : T) => x := forall (x : T), x; T"
+pd 52 "(fun (x : T) => x) (fun (x : T) => x)"
+pd 53 "(let x : T := T; x) (T T)"
+pd 54 "T (T T) T.1"
+pd 55 "#0.3.2"
+pd 56 "(f #0).1"
+pd 57 "T ((f #0).1)"
+pd 58 "T #0.1.4"
+pd 59 "T.18446744073709551617"
+pd 60 "T ([mdata T])"
+pd 61 "[mdata [mdata f #0]]"
+pd 62 "([mdata T]).1"
+pd 63 "Sort.{u} 0"
+pd 64 "?x x"
+pd 65 "#100000"
+pd 66 "?M"
+pd 67 "?M.a.b"
+pd 68 "?M.2"
+pd 69 "?_uniq.12"
+pd 70 "?[anonymous]"
+pd 71 "«».a"
+pd 72 "a.«»"
+pd 73 "a b.c.d"
+pd 74 "18446744073709551616"
+pd 75 "[anonymous]"
+pd 76 "1208925819614629174706176"
+pd 77 "\"\""
+pd 78 "\"a\\\"b\\c\n\td αβ\""
+pd 79 "\"\\\"\\\"\""
+pd 80 "\"a\""
+pd 81 "c.{u}"
+pd 82 "c.{u, succ v, max u v, 0}"
+pd 83 "fun (x : T) => x"
+pd 84 "fun {x : T} => x"
+pd 85 "fun {{x : T}} => x"
+pd 86 "fun [x : T] => x"
+pd 87 "forall (x : T), x"
+pd 88 "forall {x : T}, x"
+pd 89 "forall {{x : T}}, x"
+pd 90 "forall [x : T], x"
+pd 91 "T -> T"
+pd 92 "forall {x : T}, T"
+pd 93 "forall {{x : T}}, T"
+pd 94 "forall [x : T], T"
+pd 95 "fun (x : T) {y : x} => y x"
+pd 96 "fun {x : T} {y : x} => y x"
+pd 97 "fun {{x : T}} {y : x} => y x"
+pd 98 "fun [x : T] {y : x} => y x"
+pd 99 "Prop"
+pd 100 "Type"
+pd 101 "Type.{1}"
+pd 102 "Type.{u}"
+pd 103 "Type.{succ u}"
+pd 104 "Sort.{u}"
+pd 105 "Sort.{?m}"
+pd 106 "Sort.{max u v}"
+pd 107 "Sort.{imax u v}"
+pd 108 "Sort.{max u v (succ u)}"
+pd 109 "Sort.{max (max u v) u}"
+pd 110 "Sort.{imax u v u}"
+pd 111 "Sort.{imax u (max v u)}"
+pd 112 "Sort.{max u (imax v u)}"
+pd 113 "Type.{max u v}"
+pd 114 "Sort.{max 1 (succ (succ u))}"
+pd 115 "Sort.{max 2 (imax 0 u)}"
+pd 116 "Sort.{?_uniq.3}"
+pd 117 "c.{0, 0}"
+pd 118 "c.{1, 1}"
+pd 119 "c.{2, 2}"
+pd 120 "c.{succ u, succ u}"
+pd 121 "c.{succ (succ u), succ (succ u)}"
+pd 122 "c.{u, u}"
+pd 123 "c.{?m, ?m}"
+pd 124 "c.{max u v, max u v}"
+pd 125 "c.{imax u v, imax u v}"
+pd 126 "c.{max u v (succ u), max u v (succ u)}"
+pd 127 "c.{max (max u v) u, max (max u v) u}"
+pd 128 "c.{imax u v u, imax u v u}"
+pd 129 "c.{imax u (max v u), imax u (max v u)}"
+pd 130 "c.{max u (imax v u), max u (imax v u)}"
+pd 131 "c.{succ (max u v), succ (max u v)}"
+pd 132 "c.{max 1 (succ (succ u)), max 1 (succ (succ u))}"
+pd 133 "c.{max 2 (imax 0 u), max 2 (imax 0 u)}"
+pd 134 "c.{?_uniq.3, ?_uniq.3}"
+pd 135 "[mdata k:a\\\"b\nc #0]"
+pd 136 "[mdata k: #0]"
+pd 137 "[mdata k:1 #0]"
+pd 138 "[mdata k:0 #0]"
+pd 139 "[mdata k:a.b #0]"
+pd 140 "[mdata k:[anonymous] #0]"
+pd 141 "[mdata k:5 #0]"
+pd 142 "[mdata k:1180591620717411303424 #0]"
+pd 143 "[mdata k: #0]"
+pd 144 "[mdata k: #0]"
+pd 145 "[mdata x:a\\\"b\nc x: x:1 x:0 x:a.b x:[anonymous] x:5 x:1180591620717411303424 x: x: f #0]"

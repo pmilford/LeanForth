@@ -1235,6 +1235,7 @@ test: test-rt test-rt-exit
 test-bridge:
 	$(RUN) $(GFORTH) tests/bridge/data.fs
 	$(RUN) $(GFORTH) tests/bridge/terms.fs
+	$(RUN) $(GFORTH) tests/bridge/print.fs
 	$(RUN) $(GFORTH) tests/bridge/maps.fs
 	$(RUN) $(GFORTH) tests/bridge/mvars.fs
 	$(RUN) $(GFORTH) -l 1M tests/bridge/report.fs

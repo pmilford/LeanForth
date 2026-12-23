@@ -26,9 +26,10 @@
 \ Messages, as a Lean String built piece by piece: msg-new ( c-addr u -- s ),
 \ msg+ ( s c-addr u -- s' ), msg-name+ ( s name -- s' ) the name as C++'s
 \ operator<< on a name writes it (kernel/../util/name.cpp: its parts joined
-\ by ".", numbers in decimal, no escaping; "[anonymous]" for the anonymous
-\ name), msg-parts+ ( s name c-addr u -- s' ) the same with the parts joined
-\ by the text c-addr u (a module's file path joins them by "/"), msg-u+
+\ by ".", numbers in decimal, no escaping but «» for an empty part;
+\ "[anonymous]" for the anonymous name), msg-parts+ ( s name c-addr u -- s' )
+\ the same with the parts joined by the text c-addr u (a module's file path
+\ joins them by "/"), msg-u+
 \ ( s u -- s' ) a number in decimal; s consumed, name borrowed.
 \ kexc-text ( c-addr u -- x ) is kexc-other of a fixed text.
 \
@@ -60,7 +61,8 @@ lf-bridge set-current
 : msg-u+ ( s u -- s' ) box nat>decimal msg+ ;
 lf-bridge-private set-current
 : name-part+ ( s name -- s' )
-  dup name-str? if name-last string-text else name-last nat>decimal then msg+ ;
+  dup name-last swap name-str? if string-text dup 0= if 2drop s" «»" then
+  else nat>decimal then msg+ ;
 : parts+ ( s name c-addr u -- s' ) {: sep u :}
   dup >r name-pre dup scalar? if drop else sep u recurse sep u msg+ then r> name-part+ ;
 lf-bridge set-current
