@@ -57,6 +57,10 @@ T{ notes-off u-sort query s" u" param succ sort answers? kernel-bare? -> true fa
 T{ prop prop all query type0 answers? -> true }T
 T{ s" u" param s" v" param level-mk-max sort query
    s" u" param s" v" param level-mk-max succ sort answers? -> true }T
+T{ s" u" param s" v" param level-mk-imax sort query
+   s" u" param s" v" param level-mk-imax succ sort answers? -> true }T
+: numbered-u ( -- l ) s" u" nm 3 nm# level-mk-param ;
+T{ numbered-u sort query numbered-u succ sort answers? -> true }T
 \ A parameter met twice is listed once.
 T{ s" u" param s" u" param succ level-mk-max sort query exc# -> -1 }T
 \ An mdata in the term is missing in what comes of it, and that is said too.
@@ -129,6 +133,9 @@ T{ e-bad ref no-lctx s" bad" cst kernel-check s" the imported 'bad'" not-answere
 \ A local whose type is over a constant that nobody has.
 T{ 0 box s" h" s" gone" cst loc swap list-cons h query-in s" the type of a local variable" not-answered?
    -> true }T
+\ A constant that the environment lacks since LeanForth gave its declaration no verdict.
+T{ 1 lf-meter-limit!  env ref s" m9" A f0 a0 app thm add obj-tag  0 lf-meter-limit!
+   s" m9" cst query s" it uses 'm9', which LeanForth has not checked" not-answered? -> 0 true }T
 \ While a declaration is being added, or in a check: nothing is touched.
 lf-bridge-private order+
 T{ env ks-enter drop a0 query s" at work on a declaration" not-answered? ks ks-kenv @ env = ks-leave
@@ -136,6 +143,13 @@ T{ env ks-enter drop a0 query s" at work on a declaration" not-answered? ks ks-k
 T{ ks-busy? 1 lf-owner ! ks-busy? 0 lf-owner ! -> false true }T
 T{ env ks-enter drop no-lctx a0 env ref -rot kernel-whnf s" at work" s" Lean.Kernel.whnf" unanswered-as?
    ks-leave -> true }T
+\ Over imports read without their hidden parts, in a file that does not say `module`.
+: blank ( n scalar-bytes -- o ) over >r 0 -rot alloc-ctor r> 0 ?do dup i 0 box ctor-set loop ;
+: module-header ( -- header )
+  7 8 blank  dup 3 mk-empty-array ctor-set  dup 5 mk-empty-array ctor-set
+  dup is-module 1 ctor-set-uint8 ;
+: module-view ( -- kenv ) 6 0 blank dup 5 module-header ctor-set ;
+T{ module-view no-lctx a0 kernel-check s" without their hidden parts" not-answered? -> true }T
 \ The walk too deep, or fuel gone: a limit.
 : tower ( e n -- e' ) 0 ?do f0 swap app loop ;
 T{ a0 200000 tower query s" has no answer: " not-answered? a0 query A answers? -> true true }T
@@ -228,8 +242,9 @@ T{ f0 a0 app 1000 asked-with A answers? -> true }T
 T{ 60 eq-tally 0> notes-off -> 0 true }T
 T{ 2 eq-with notes-off -> -1 }T
 \ A THROW while the question is written is the caller's, and leaves none behind.
-: deep-asked ( -- ) a0 200000 tower axm-info default-fuel ['] runs ks-ask ;
-T{ env ks-enter drop ' deep-asked catch deep? ks ks-question @ ks-leave -> true 0 }T
+: nothing-asked ( -- ) 0 default-fuel ['] runs ks-ask ;   \ (no object there)
+T{ env ks-enter drop ' nothing-asked catch 0<> ks ks-question @ ks-leave -> true 0 }T
+T{ a0 query A answers? -> true }T
 T{ 1 lf-meter-limit!  f0 a0 app query s" ended without one: full" not-answered?  0 lf-meter-limit!
    -> true }T
 \ A term of the stores that is no Lean expression by itself, and a projection.
@@ -241,11 +256,21 @@ variable got   variable got-code
 T{ a0 question-cinfo ' reads-proj step-asked got-code @ got @ s" a" nm 3 box a0 expr-mk-proj expr=?
    -> 0 true }T
 T{ a0 question-cinfo ' reads-leaf step-asked got-code @ -> unreadable }T
+\ A result that cannot be read back as a Lean expression.
+: leaf-job ( body -- outcome ) drop S-proj lf-proj-leaf answer-read ;
+T{ notes-off env ref no-lctx a0 ' leaf-job asked-check answered
+   s" ended without one: unsupported" not-answered? -> true }T
 T{ env ref s" p4" p-thm add obj-tag ran# @ -> 1 1 }T
 \ (A context in which a check threw is spent: one of its own.)
-context-new throw constant spent-one   spent-one context-use
+context-new throw value spent-one   spent-one context-use
 T{ prop axm-info ' unreadable-now step-asked ks-broken? ks ks-question @ -> true 0 }T
 T{ notes-off a0 query s" did not open" not-answered? -> true }T
+ks-close  context-main context-use  T{ spent-one context-free -> 0 }T
+context-new throw to spent-one  spent-one context-use
+: throwing-job ( body -- outcome ) unreadable throw ;
+T{ env ref no-lctx a0 ' throwing-job asked-check answered s" the kernel session has stopped"
+   not-answered? ks-broken? -> true true }T
+ks-close
 context-main context-use   T{ spent-one context-free -> 0 }T
 ks-close
 
