@@ -506,14 +506,14 @@ texts-end constant seed-files
 \ An answer that lacks binder names is right, so the status stays; the file's code can show it.
 : bare-verdict ( -- c-addr u ) s" answered without binder names" ;
 : bare-text ( -- c-addr u )
-  s" the type LeanForth gave the file's code is equal to Lean's, but its binders are named x" ;
-: j-bare ( -- )
-  j-open s" Lean.Kernel.check" s" operation" j-text  bare-verdict s" verdict" j-text
+  s" what LeanForth gave the file's code is equal to Lean's, but its binders are named x" ;
+: j-bare ( c-addr u -- )
+  j-open s" operation" j-text  bare-verdict s" verdict" j-text
   bare-text s" reason" j-text j-close ;
-: t-bare ( -- ) ." Lean.Kernel.check: " bare-verdict type ." : " bare-text type cr ;
-: bare-told ( -- ) kernel-bare? if ['] j-bare ['] t-bare reported then ;
+: t-bare ( c-addr u -- ) type ." : " bare-verdict type ." : " bare-text type cr ;
+: bare-told ( c-addr u -- ) ['] j-bare ['] t-bare reported ;
 : all-refused ( -- )
-  refused-all ['] operation-refused io-refused-each bare-told ;
+  refused-all ['] operation-refused io-refused-each  ['] bare-told kernel-bare-each ;
 
 \ ---- The end audit: every constant of the final environment that is not an imported one
 \ is an object the session inserted. Lean's constants are an SMap: map1 of the imports,

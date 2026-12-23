@@ -4,7 +4,7 @@
 \ from the importer stage), session.fs's run, verdict, visible set and
 \ insert, add-decl.fs's checks in Lean's order with Lean's exceptions, its
 \ refusals (unsafe, partial, mutual, quotient, inductive, without
-\ checking), and kernel-debug.fs's. Lean's Kernel.Environment is replaced
+\ checking). Lean's Kernel.Environment is replaced
 \ by a double, a Lean List of ConstantInfos newest first, bound to the
 \ imports by their Lean names (the real one is tests/kernel-calls').
 include ../support/heap-watch.fs
@@ -413,7 +413,7 @@ T{ 0 over-code uses-c add s" it uses unsafe declaration 'c'" says? last-refusal 
    -> true true }T
 T{ 2 over-code uses-c add s" safe declaration must not contain partial declaration 'c'" says?
    last-refusal refusal-lean? -> true true }T
-\ Without a check asked for, checked all the same, and a refusal is not Lean's; Kernel.isDefEq and whnf: not available (check: ask.fs).
+\ Without a check asked for, checked all the same, and a refusal is not Lean's.
 T{ env1 ref d-t add-decl-without-checking took list-length
    env1 ref d-t elab-add-decl-without-checking took list-length -> 2 2 }T
 : d-wrong ( -- decl ) s" w" A A thm ;
@@ -421,15 +421,6 @@ T{ env1 ref d-wrong add-decl-without-checking obj-tag env1 ref d-wrong elab-add-
    obj-tag -> 0 0 }T
 T{ last-refusal dup refusal-code @ swap refusal-lean? -> exit-rejected false }T
 T{ env1 ref d-wrong add obj-tag last-refusal refusal-lean? -> 0 true }T
-T{ env1 ref 0 box A A kernel-is-def-eq s" Lean.Kernel.isDefEq is not available" says? -> true }T
-T{ env1 ref 0 box A kernel-whnf exc# -> 12 }T
-\ Each such refusal is noted for elab's report, under the function's own name.
-: asked-names. ( xt -- ) io-refused-clear execute ['] type io-refused-each ;
-: noted-names ( xt -- c-addr u ) ['] asked-names. >string-execute ;
-T{ :noname env1 ref 0 box A A kernel-is-def-eq dec ; noted-names s" Lean.Kernel.isDefEq" compare -> 0 }T
-T{ :noname env1 ref 0 box A kernel-whnf dec ; noted-names s" Lean.Kernel.whnf" compare -> 0 }T
-io-refused-clear
-
 \ ---- The step's verdict, read: one slot for one line, with the declaration's own name.
 s" m" lmvar constant m-level
 lf-bridge-private order+

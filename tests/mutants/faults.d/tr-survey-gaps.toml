@@ -109,14 +109,6 @@ test = "$GFORTH tests/rt/externs.fs"
 reason = "the state given in the object's place"
 
 [[fault]]
-id = "asked-not-noted"
-file = "src/bridge/kernel-debug.fs"
-old = '''rot io-asked-noted  msg-new'''
-new = '''rot drop  msg-new'''
-test = "$GFORTH tests/bridge/add-decl.fs"
-reason = "Lean's code goes another way after a refused question, and the file ends with status 0 without a word"
-
-[[fault]]
 id = "asked-names-not-told"
 file = "src/rt/io.fs"
 old = '''  #noted 0 do i op-noted?'''
@@ -183,8 +175,8 @@ reason = "after a question the first check notes no meaning any more"
 [[fault]]
 id = "question-while-busy"
 file = "src/bridge/ask.fs"
-old = '''-rot ks-busy? if busy-answer exit then'''
-new = '''-rot'''
+old = '''ks-busy? if busy-answer exit then'''
+new = ''''''
 test = "$GFORTH tests/bridge/ask.fs"
 reason = "a question while a declaration is added takes the session from under it"
 
@@ -207,7 +199,7 @@ reason = "a THROW of the step hidden from the caller"
 [[fault]]
 id = "question-not-noted"
 file = "src/bridge/ask.fs"
-old = '''  asked-check io-asked-noted
+old = '''  ask io-asked-noted
 '''
 new = ''''''
 test = "$GFORTH tests/bridge/ask.fs"
@@ -216,8 +208,8 @@ reason = "a question without an answer is not told, and the file ends with statu
 [[fault]]
 id = "question-limit-as-type"
 file = "src/bridge/ask.fs"
-old = '''aq aq-outcome @ dup ok? if drop type-given exit then nip'''
-new = '''aq aq-type @ if drop type-given exit then aq aq-outcome @ nip'''
+old = '''aq aq-outcome @ dup ok? if drop answer-given exit then nip'''
+new = '''aq aq-answer @ if answer-given exit then aq aq-outcome @ nip'''
 test = "$GFORTH tests/bridge/ask.fs"
 reason = "a type found by a check that passed its memory limit is given out"
 
@@ -248,16 +240,16 @@ reason = "a universe parameter in the term is not declared"
 [[fault]]
 id = "question-bare-not-said"
 file = "src/bridge/ask.fs"
-old = '''mdata-in? read-binders? or if'''
-new = '''mdata-in? if'''
+old = '''mdata-in? read-binders? or else'''
+new = '''mdata-in? else'''
 test = "$GFORTH tests/bridge/ask.fs"
 reason = "an answer without its binder names is given without a word"
 
 [[fault]]
 id = "question-mdata-not-said"
 file = "src/bridge/ask.fs"
-old = '''mdata-in? read-binders? or if'''
-new = '''drop read-binders? if'''
+old = '''mdata-in? read-binders? or else'''
+new = '''drop read-binders? else'''
 test = "$GFORTH tests/bridge/ask.fs"
 reason = "an answer that lacks an mdata is given without a word"
 
@@ -296,7 +288,7 @@ reason = "the note about binder names of an earlier file is told of the next"
 [[fault]]
 id = "elab-bare-not-told"
 file = "src/cli/elab.fs"
-old = '''io-refused-each bare-told ;'''
+old = '''io-refused-each  ['] bare-told kernel-bare-each ;'''
 new = '''io-refused-each ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "an answer without binder names is not told in the report"
@@ -374,3 +366,37 @@ old = '''['] name-part+ joined+ ;'''
 new = '''['] shown-part+ joined+ ;'''
 test = "$GFORTH tests/bridge/print.fs"
 reason = "an empty part of a module's name written as «» in its file's path, where Lean's modToFilePath keeps it"
+
+[[fault]]
+id = "question-no-from-limit"
+file = "src/bridge/ask.fs"
+old = '''  dup lf-minfer-no? if drop false flag-answer then ;'''
+new = '''  drop false flag-answer ;'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "isDefEq says no where the comparison met a limit or an exception"
+
+[[fault]]
+id = "question-whnf-typed"
+file = "src/bridge/ask.fs"
+old = '''['] whnf-job asked-whnf'''
+new = '''['] check-job asked-whnf'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "whnf gives the type"
+
+[[fault]]
+id = "question-refusal-as-leans"
+file = "src/bridge/ask.fs"
+old = '''  aq aq-ask @ asked-check = if except-error exit then
+'''
+new = '''  except-error exit
+'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "a refusal of check is given out as Lean's own for whnf and isDefEq, without a note"
+
+[[fault]]
+id = "question-bare-under-one-name"
+file = "src/bridge/ask.fs"
+old = '''1 aq aq-ask @ lshift bare @ or bare !'''
+new = '''1 asked-check lshift bare @ or bare !'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "an answer of whnf without names is told as check's"

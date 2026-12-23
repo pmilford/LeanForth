@@ -36,7 +36,7 @@ end-structure
 /rb context-record: rb
 0 constant of-term   1 constant of-level   2 constant of-name
 \ The object of number n of a store, made by xt ( n -- x ) the first time.
-: once ( n store xt -- x ) {: n store xt :}
+: read-once ( n store xt -- x ) {: n store xt :}
   n store rb rb-memo cache-get if exit then
   n xt execute  dup n store rb rb-memo cache-put ;
 
@@ -46,7 +46,7 @@ defer id>name ( id -- name )
   dup lf-name-prefix@ id>name swap
   dup lf-name-str? if lf-name-text mk-string name-mk-str
   else lf-name-payload cell-to-nat name-mk-num then ;
-:noname ( id -- name ) dup if of-name ['] name-read once else drop 0 box then ;
+:noname ( id -- name ) dup if of-name ['] name-read read-once else drop 0 box then ;
 is id>name
 defer level>obj ( level -- l )
 \ A max or an imax, made by mk ( l1 l2 -- l ).
@@ -63,7 +63,7 @@ lf-level-tag-param 1+ ' no-read xt-table: by-level-tag
 ' imax-read lf-level-tag-imax by-level-tag xt-table!
 ' param-read lf-level-tag-param by-level-tag xt-table!
 : level-read ( level -- l ) dup lf-level-tag@ by-level-tag xt-table@ execute ;
-:noname ( level -- l ) dup if of-level ['] level-read once else drop 0 box then ;
+:noname ( level -- l ) dup if of-level ['] level-read read-once else drop 0 box then ;
 is level>obj
 
 \ ---- Terms, by their tags.
@@ -103,7 +103,7 @@ lf-tag-annotation 1+ ' no-read xt-table: by-tag
 ' let-read lf-tag-let by-tag xt-table!   ' let-read lf-tag-let-nondep by-tag xt-table!
 ' proj-read lf-tag-projection by-tag xt-table!
 : term-read ( term -- e ) dup lf-term-tag@ by-tag xt-table@ execute ;
-:noname ( term -- e ) of-term ['] term-read once ;
+:noname ( term -- e ) of-term ['] term-read read-once ;
 is term>expr
 
 : locals-known ( fvars -- )

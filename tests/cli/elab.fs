@@ -971,7 +971,7 @@ T{ asks ' good status-of -> 0 }T
 : asks-type ( e -- ) env @ dup inc 0 box rot kernel-check dec ;
 : asks-fun ( -- ) prop 0 bv lam asks-type good ;
 : asks-prop ( -- ) prop asks-type good ;
-T{ ' asks-fun s\" \nLean.Kernel.check: answered without binder names: the type LeanForth gave" says -> 0 true }T
+T{ ' asks-fun s\" \nLean.Kernel.check: answered without binder names: what LeanForth gave" says -> 0 true }T
 T{ ' asks-fun s\" {\"operation\":\"Lean.Kernel.check\",\"verdict\":\"answered without binder names\"," by-json
    -> 0 true }T
 T{ ' asks-prop s" Lean.Kernel.check" says ' good s" Lean.Kernel.check" says -> 0 false 0 false }T

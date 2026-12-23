@@ -1,6 +1,6 @@
 \ Lean 4.35.0's Kernel.Exception (Lean/Environment.lean) and Except as
 \ objects, the results the kernel bridge's add path gives Lean's code
-\ (bridge/add-decl.fs, kernel-debug.fs), at the seeds' layouts; and the
+\ (bridge/add-decl.fs, ask.fs), at the seeds' layouts; and the
 \ text of an `other` exception, built as the C++ kernel's messages are.
 \ Untrusted: an exception only refuses. LeanForth-specific: Lean's objects.
 \

@@ -698,9 +698,7 @@ def probe : IO Unit := do
 #eval probe
 theorem t : 1 = 1 := rfl
 === kernel-asked
-status 2 operation
-says Lean.Kernel.whnf: not supported yet by LeanForth: LeanForth refused it to the file's code
-says Lean.Kernel.isDefEq: not supported yet by LeanForth: LeanForth refused it to the file's code
+same-output
 says t: accepted; axioms: none;
 import Lean.Meta.Check
 open Lean Meta
@@ -708,7 +706,18 @@ open Lean Meta
   let e := mkApp2 (mkConst ``Nat.add) (mkNatLit 2) (mkNatLit 3)
   let env ← getEnv
   let lctx ← getLCtx
-  logInfo m!"{(Kernel.whnf env lctx e).toOption.isSome} {(Kernel.isDefEq env lctx e (mkNatLit 5)).toOption.isSome}"
+  logInfo m!"{(Kernel.check env lctx e).toOption.isSome} {(Kernel.whnf env lctx e).toOption.isSome} {(Kernel.isDefEq env lctx e (mkNatLit 5)).toOption.isSome}"
+theorem t : 1 = 1 := rfl
+=== kernel-asked-in-vain
+status 2 operation
+says Lean.Kernel.whnf: not supported yet by LeanForth: LeanForth refused it to the file's code
+says Lean.Kernel.isDefEq: not supported yet by LeanForth: LeanForth refused it to the file's code
+says t: accepted; axioms: none;
+import Lean.Meta.Check
+open Lean Meta
+#eval show MetaM Unit from do
+  let e := mkMVar ⟨`m⟩
+  IO.println s!"{(Kernel.whnf (← getEnv) {} e).toOption.isSome} {(Kernel.isDefEq (← getEnv) {} e e).toOption.isSome}"
 theorem t : 1 = 1 := rfl
 === kernel-types
 same-output
@@ -783,6 +792,85 @@ types 2 + 3, (fun n : Nat => n + 1), (∀ n : Nat, n = n), "a\"b\n", 'c', [1, 2,
     IO.println s!"again {i}: {(Kernel.check (← getEnv) (← getLCtx) (mkNatLit i)).toOption.map (nodes {})}"
 theorem after : 1 + 1 = 2 := rfl
 theorem uses (α : Type u) (r : α → α → Prop) (a : α) : Quot.mk r a = Quot.mk r a := rfl
+=== kernel-forms
+same-output
+says after: accepted; axioms: none;
+says Lean.Kernel.whnf: answered without binder names:
+import Lean.Meta.Check
+import Lean.Elab.Command
+open Lean Meta Elab
+/-- An expression node by node, binder names and mdata left out. -/
+partial def nodes (c : LocalContext) (e : Expr) : String :=
+  match e with
+  | .bvar i => s!"#{i}"
+  | .fvar f => s!"(local {(c.find? f).map (·.userName)})"
+  | .mvar _ => "mvar"
+  | .sort l => s!"(sort {repr l})"
+  | .const n ls => s!"(const {n} {repr ls})"
+  | .app f a => s!"({nodes c f} {nodes c a})"
+  | .lam _ t b _ => s!"(fun {nodes c t} {nodes c b})"
+  | .forallE _ t b _ => s!"(pi {nodes c t} {nodes c b})"
+  | .letE _ t v b _ => s!"(let {nodes c t} {nodes c v} {nodes c b})"
+  | .lit (.natVal n) => s!"(nat {n})"
+  | .lit (.strVal s) => s!"(str {repr s})"
+  | .mdata _ e => nodes c e
+  | .proj s i e => s!"(proj {s} {i} {nodes c e})"
+def whnf1 (name : String) (e : Expr) : MetaM Unit := do
+  match Kernel.whnf (← getEnv) (← getLCtx) e with
+  | .ok r => IO.println s!"{name}: {nodes (← getLCtx) r}"
+  | .error _ => IO.println s!"{name}: refused"
+def eq1 (name : String) (a b : Expr) : MetaM Unit := do
+  match Kernel.isDefEq (← getEnv) (← getLCtx) a b with
+  | .ok r => IO.println s!"{name}: {r}"
+  | .error _ => IO.println s!"{name}: refused"
+def elabs (ts : Array Syntax) : TermElabM (Array Expr) :=
+  ts.mapM fun t => do instantiateMVars (← Term.withSynthesize (Term.elabTerm t none))
+elab "forms " ts:term,* : command => Command.liftTermElabM do
+  let es ← elabs ts.getElems
+  for h : i in [0:es.size] do whnf1 s!"w{i}" es[i]
+elab "pairs " ts:term,* : command => Command.liftTermElabM do
+  let es ← elabs ts.getElems
+  for i in [0:es.size / 2] do eq1 s!"p{i}" es[2 * i]! es[2 * i + 1]!
+universe u v
+opaque hiddenNat : Nat
+def slow : Nat → Nat | 0 => 0 | n + 1 => slow n
+structure Pt where (x : Nat) (y : Nat)
+def Pt.swap (p : Pt) : Pt := ⟨p.y, p.x⟩
+forms 2 + 3, (fun n : Nat => n + 1) 4, (∀ n : Nat, n = n), "ab", 'c', [1, 2] ++ [3], (Type u → Type v), Type (max u v),
+  (⟨1, rfl⟩ : { n : Nat // n = 1 }).val, (let x := 5; x + x), Nat.rec (motive := fun _ => Nat) 0 (fun _ k => k + 1) 3,
+  decide (10 < 20), decide (3 = 4), (10 < 20), ¬ True, 2 ^ 100, hiddenNat, hiddenNat + 1, slow 7, (Pt.mk 1 2).swap, (Pt.mk 1 2).swap.x,
+  (fun n => match n with | 0 => true | _ + 1 => false : Nat → Bool) 3, @id Nat, (1, 2).2, some (some 1), Nat.gcd 12 18,
+  (inferInstance : Decidable (1 = 1)), "ab".length, "a" ++ "b", (3 : Int) - 5, Nat.lt_irrefl, (5 : Fin 8), (5 : Fin 8) + 6,
+  @Eq.rec Nat 0 (fun _ _ => Nat) 7 0 rfl, Quot.lift (r := fun _ _ : Nat => True) (fun _ => 1) (fun _ _ _ => rfl) (Quot.mk _ 5),
+  (if 3 < 4 then "y" else "n"), Classical.choice ⟨3⟩, (300 : UInt8), 7 % 4 == 3
+pairs 2 + 3, 5, 2 + 3, 6, Nat, Int, (fun n : Nat => n + 1), Nat.succ, (fun n : Nat => n), @id Nat, slow 5, slow 4, slow 5, 1,
+  2 ^ 64, 18446744073709551616, "ab", String.ofList ['a', 'b'], "ab", "ac", hiddenNat, hiddenNat, hiddenNat, 0,
+  Classical.em True, Classical.em True, (Type u), (Type v), Type (max u v), Type (max v u), (Pt.mk 1 2).swap, Pt.mk 2 1,
+  (1 < 2), (Nat.lt 1 2), (fun p : Pt => Pt.mk p.x p.y), (fun p : Pt => p), (fun _ : Unit => ()), (fun x : Unit => x),
+  (∀ n : Nat, n = n), (∀ m : Nat, m = m), (∀ n : Nat, n = n), (∀ m : Nat, m = 0), [1, 2] ++ [3], [1, 2, 3], (3 : Fin 5), (8 : Fin 5)
+#eval show MetaM Unit from do
+  let nat := mkConst ``Nat
+  whnf1 "raw" (mkRawNatLit (2 ^ 200 + 7))
+  whnf1 "stuck-app" (mkApp (mkConst ``Nat.succ) (mkConst ``True))
+  whnf1 "level" (.sort (.imax (.param `a) (.max (.param `b) (.succ (.param `a)))))
+  whnf1 "no-function" (mkApp (mkNatLit 3) (mkNatLit 4))
+  whnf1 "bad-rec" (mkAppN (mkConst ``Nat.rec [Level.one]) #[mkNatLit 1, mkNatLit 2, mkNatLit 3, mkNatLit 2])
+  whnf1 "bad-proj" (.proj ``Prod 0 (mkNatLit 3))
+  whnf1 "bad-add" (mkApp2 (mkConst ``Nat.add) (mkConst ``True) (mkNatLit 3))
+  eq1 "types" (mkConst ``True) (mkNatLit 1)
+  withLocalDeclD `n nat fun n => do
+    whnf1 "local" n
+    whnf1 "local-add" (← mkAppM ``HAdd.hAdd #[n, mkNatLit 2])
+    eq1 "local-succ" (← mkAppM ``HAdd.hAdd #[n, mkNatLit 1]) (mkApp (mkConst ``Nat.succ) n)
+    withLetDecl `k nat (mkNatLit 3) fun k => do
+      whnf1 "let" k
+      whnf1 "let-in" (mkApp (mkConst ``Nat.succ) k)
+      eq1 "let-value" k (mkNatLit 3)
+      eq1 "let-other" k n
+      withLocalDeclD `h (← mkEq n k) fun h => do
+        whnf1 "hyp" h
+        withLocalDeclD `h2 (← mkEq n (mkNatLit 3)) fun h2 => eq1 "irrelevant" h h2
+theorem after : 1 + 1 = 2 := rfl
 === kernel-asked-of-another-environment
 same-output
 says q: accepted; axioms: Quot.sound;

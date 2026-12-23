@@ -1,6 +1,6 @@
 \ Unit tests of src/bridge/ask.fs, read-back.fs and session.fs's question step
 \ (docs/development/BRIDGE.md, "Questions to the kernel"; ADR 0012 Amendment 4):
-\ Lean.Kernel.check's answers and Lean's refusals, the questions LeanForth cannot answer
+\ the answers of Lean.Kernel.check, whnf and isDefEq and Lean's refusals, the questions LeanForth cannot answer
 \ (each noted), and what a question may not leave behind: no slot that is accepted, that a
 \ set holds or that a report shows. Lean's Environment and LocalContext are doubles (the
 \ real ones: tests/kernel-calls, tests/elab).
@@ -25,7 +25,10 @@ bridge-bind
 : type-of ( r -- e | 0 ) dup obj-tag if 0 ctor-get else drop 0 then ;
 : answers? ( r e -- flag ) swap type-of dup if expr=? else nip then ;
 variable noted#
-: noted ( -- n ) 0 noted# ! [: 2drop 1 noted# +! ;] io-refused-each noted# @ ;
+: notes-now ( -- n ) 0 noted# ! [: 2drop 1 noted# +! ;] io-refused-each noted# @ ;
+2variable bare-name
+: kernel-bare? ( -- flag )   \ one function gave an answer without names; bare-name is its name
+  0 0 bare-name 2!  [: bare-name 2! ;] kernel-bare-each  bare-name @ 0<> ;
 : notes-off ( -- ) io-refused-clear kernel-bare-clear ;
 : no-lctx ( -- lctx ) 0 box ;
 : loc ( c-addr u type -- ldecl )
@@ -43,10 +46,10 @@ s" P" A prop all axm add took  thm-t add took  constant env
 
 \ ---- Types, as Lean's kernel gives them.
 T{ notes-off a0 query A answers? A query prop answers? prop query type0 answers? -> true true true }T
-T{ f0 a0 app query A answers? P0 a0 app query prop answers? kernel-bare? noted -> true true false 0 }T
+T{ f0 a0 app query A answers? P0 a0 app query prop answers? kernel-bare? notes-now -> true true false 0 }T
 T{ type0 query zero succ succ sort answers? -> true }T
 \ A constant's own type has a binder: equal, its name x; and it is said.
-T{ notes-off f0 query A A all answers? kernel-bare? noted -> true true 0 }T
+T{ notes-off f0 query A A all answers? kernel-bare? notes-now -> true true 0 }T
 T{ A 0 bv lam query A A all answers? A P0 0 bv app all query prop answers? -> true true }T
 \ Universe levels, as mk_imax simplifies them; a parameter nobody declared.
 : u-sort ( -- e ) s" u" param sort ;
@@ -71,9 +74,9 @@ T{ notes-off lctx h query-in A answers? lctx f0 h app query-in A answers? kernel
 \ A free variable in the answer is Lean's own.
 T{ lctx z query-in P0 y app answers? lctx P0 h app query-in prop answers? -> true true }T
 \ A let variable's value counts: P y is P h, so (fun q : P h => a) z is an A.
-T{ lctx P0 h app a0 lam z app query-in A answers? noted -> true 0 }T
+T{ lctx P0 h app a0 lam z app query-in A answers? notes-now -> true 0 }T
 \ Its type is never checked, nor another local's metavariable met; a local's own is.
-T{ lctx s" m" fv query-in s" has no answer: a metavariable" says? noted -> true 1 }T
+T{ lctx s" m" fv query-in s" has no answer: a metavariable" says? notes-now -> true 1 }T
 
 \ What a type can hold, read back: a let, levels in their order, literals of one limb, of
 \ none and of two, a string, by the types of locals and of an application.
@@ -92,11 +95,11 @@ T{ 0 nat-lit N-of holds-type? 7 nat-lit N-of holds-type? -1 cell-to-nat 0 ctor-1
    holds-type? two-limbs N-of holds-type? -> true true true true }T
 T{ s" S" cst s\" a\"b\n" str-lit app holds-type? s" S" cst s" " str-lit app holds-type? -> true true }T
 : let-type-e ( -- e ) s" x" nm prop A 0 bv 0 expr-mk-let ;
-T{ notes-off let-type-e holds-type? kernel-bare? noted -> true true 0 }T
+T{ notes-off let-type-e holds-type? kernel-bare? notes-now -> true true 0 }T
 
 \ ---- Lean's refusals: not noted.
-: lean-says? ( r c-addr u -- flag ) says? noted 0= and ;
-T{ notes-off s" gone" cst query dup exc# swap type-of noted -> 0 0 0 }T
+: lean-says? ( r c-addr u -- flag ) says? notes-now 0= and ;
+T{ notes-off s" gone" cst query dup exc# swap type-of notes-now -> 0 0 0 }T
 T{ s" ?" mv query s" does not support meta variables" lean-says? -> true }T
 T{ 0 bv query s" does not support loose bound variables" lean-says? -> true }T
 T{ lctx s" nobody" fv query-in s" unknown free variable" lean-says? -> true }T
@@ -105,12 +108,17 @@ T{ a0 a0 app query s" function expected" lean-says? -> true }T
 T{ a0 a0 lam query s" type expected" lean-says? -> true }T
 T{ A 0 bv lam prop app query s" application type mismatch" lean-says? -> true }T
 T{ s" a" zero cst-u query s" incorrect number of universe levels" lean-says? -> true }T
-T{ s" un" prop A 0 def decl-val 1 cinfo-new env ref list-cons constant e-unsafe noted -> 0 }T
+T{ s" un" prop A 0 def decl-val 1 cinfo-new env ref list-cons constant e-unsafe notes-now -> 0 }T
 T{ e-unsafe ref no-lctx s" un" cst kernel-check s" it uses unsafe declaration 'un'" lean-says? -> true }T
 
+s" l" lmvar sort constant l-sort-of   : l-sort ( -- e ) l-sort-of ref ;
+
 \ ---- Not answered: noted, and never a made-up answer.
-: not-answered? ( r c-addr u -- flag )
-  2 pick s" Lean.Kernel.check has no answer: " says? >r says? r> and noted 1 = and io-refused-clear ;
+: noted-name ( -- c-addr u ) ['] type [: io-refused-each ;] >string-execute ;
+: unanswered-as? ( r c-addr u name-addr name-u -- flag )   \ said and notes-now under that name
+  {: r c u n nu :}  notes-now 1 = noted-name n nu compare 0= and  io-refused-clear
+  r n nu says? and  r s"  has no answer: " says? and  r c u says? and ;
+: not-answered? ( r c-addr u -- flag ) s" Lean.Kernel.check" unanswered-as? ;
 T{ notes-off s" l" lmvar sort query s" a metavariable" not-answered? -> true }T
 \ An imported constant that the kernel rejects.
 s" bad" prop s" a" cst thm decl-val 2 cinfo-new env ref list-cons constant e-bad
@@ -126,9 +134,45 @@ lf-bridge-private order+
 T{ env ks-enter drop a0 query s" at work on a declaration" not-answered? ks ks-kenv @ env = ks-leave
    -> true true }T
 T{ ks-busy? 1 lf-owner ! ks-busy? 0 lf-owner ! -> false true }T
+T{ env ks-enter drop no-lctx a0 env ref -rot kernel-whnf s" at work" s" Lean.Kernel.whnf" unanswered-as?
+   ks-leave -> true }T
 \ The walk too deep, or fuel gone: a limit.
 : tower ( e n -- e' ) 0 ?do f0 swap app loop ;
 T{ a0 200000 tower query s" has no answer: " not-answered? a0 query A answers? -> true true }T
+
+\ ---- whnf and isDefEq. d : A := a, i := fun x : A => x, o : A opaque.
+env ref s" d" A a0 1 def add took s" i" A A all A 0 bv lam 1 def add took
+s" o" A a0 0 opq add took  constant env2
+: whnf-in ( lctx e -- r ) env2 ref -rot kernel-whnf ;   : whnf ( e -- r ) no-lctx swap whnf-in ;
+: eq-in ( lctx a b -- r ) {: l a b :} env2 ref l a b kernel-is-def-eq ;
+: same ( a b -- flag | -1 )   \ the Bool, or -1 for an exception
+  no-lctx -rot eq-in dup obj-tag if 0 ctor-get unbox else drop -1 then ;
+: d0 ( -- e ) s" d" cst ;   : i0 ( -- e ) s" i" cst ;   : o0 ( -- e ) s" o" cst ;
+T{ notes-off d0 whnf a0 answers? i0 d0 app whnf a0 answers? o0 whnf o0 answers? -> true true true }T
+\ Only the head: the argument stays as it is, and an ill-typed term is not refused.
+T{ f0 d0 app whnf f0 d0 app answers? P0 prop app whnf P0 prop app answers? -> true true }T
+T{ type0 whnf type0 answers? kernel-bare? notes-now -> true false 0 }T
+T{ i0 whnf A 0 bv lam answers? kernel-bare? bare-name 2@ s" Lean.Kernel.whnf" compare notes-off
+   -> true true 0 }T
+\ A let variable is its value, a local stays, as Lean's own variables.
+T{ lctx y whnf-in h answers? lctx h whnf-in h answers? lctx i0 z app whnf-in z answers? notes-now
+   -> true true true 0 }T
+\ (o and a are proofs of one proposition: equal, though o is opaque.)
+T{ d0 a0 same i0 d0 app a0 same o0 a0 same a0 A same -> 1 1 1 0 }T
+T{ i0 A 0 bv lam same A 0 bv lam i0 same prop type0 same notes-now kernel-bare? -> 1 1 0 0 false }T
+T{ lctx y h eq-in type-of unbox lctx P0 y app P0 h app eq-in type-of unbox
+   lctx P0 y app A eq-in type-of unbox notes-now -> 1 1 0 0 }T
+\ What check refuses has no answer here, and never a no: Lean may answer it.
+: whnf-gives-none? ( r -- flag ) s" refuses the term" s" Lean.Kernel.whnf" unanswered-as? ;
+: eq-gives-none? ( r c-addr u -- flag ) s" Lean.Kernel.isDefEq" unanswered-as? ;
+T{ s" ?" mv whnf whnf-gives-none? 0 bv whnf whnf-gives-none? s" gone" cst whnf whnf-gives-none?
+   -> true true true }T
+T{ no-lctx a0 s" gone" cst eq-in s" refuses the term" eq-gives-none? -> true }T
+T{ no-lctx a0 l-sort eq-in s" a metavariable" eq-gives-none? -> true }T
+T{ 1 lf-meter-limit! no-lctx d0 a0 eq-in s" ended without one: full" eq-gives-none?
+   0 lf-meter-limit! -> true }T
+\ (Check, whnf and a declaration after them are as before.)
+T{ a0 query A answers? env2 ref s" p9" A f0 a0 app thm add obj-tag -> true 1 }T
 
 \ ---- What a question leaves behind. The slot is rejected, whatever was found, has no owner
 \ and no place in a set; the declarations shown are the same.
@@ -172,9 +216,20 @@ T{ -1 left ! A axm-info ' looks step-asked left @ -> 0 }T
 \ Too little fuel, or too little memory, gives no answer, though a type was found.
 : asked-with ( e fuel -- r )
   env ks-enter drop
-  no-lctx 2 pick ref aq-start  swap dup question-cinfo rot ['] question ks-ask given ks-leave ;
+  no-lctx 2 pick ref ['] check-job asked-check aq-start  swap dup question-cinfo rot ['] question ks-ask given ks-leave ;
 T{ f0 a0 app 2 asked-with s" ended without one: exhausted" not-answered? -> true }T
 T{ f0 a0 app 1000 asked-with A answers? -> true }T
+\ Equal terms compared with any fuel: equal or no answer, never a no.
+: eq-with ( fuel -- flag | -1 )
+  >r env2 ks-enter drop  no-lctx i0 d0 app a0 expr-mk-app ['] def-eq-job asked-def-eq aq-start
+  aq aq-term @ dup question-cinfo r> ['] question ks-ask given ks-leave
+  dup obj-tag if 0 ctor-get unbox else drop -1 then ;
+: eq-tally ( n -- noes answers ) 0 0 rot 0 ?do i eq-with dup 0= negate swap 1 = negate d+ loop ;
+T{ 60 eq-tally 0> notes-off -> 0 true }T
+T{ 2 eq-with notes-off -> -1 }T
+\ A THROW while the question is written is the caller's, and leaves none behind.
+: deep-asked ( -- ) a0 200000 tower axm-info default-fuel ['] runs ks-ask ;
+T{ env ks-enter drop ' deep-asked catch deep? ks ks-question @ ks-leave -> true 0 }T
 T{ 1 lf-meter-limit!  f0 a0 app query s" ended without one: full" not-answered?  0 lf-meter-limit!
    -> true }T
 \ A term of the stores that is no Lean expression by itself, and a projection.
@@ -224,6 +279,9 @@ T{ :noname s" u" param s" v" param level-mk-max sort query dec ; leaked-by -> 0 
 T{ :noname s" ?" mv query dec ; leaked-by -> 0 }T
 T{ :noname lctx s" m" fv query-in dec ; leaked-by -> 0 }T
 T{ :noname e-bad ref no-lctx s" bad" cst kernel-check dec ; leaked-by -> 0 }T
+T{ :noname i0 whnf dec ; leaked-by :noname lctx y whnf-in dec ; leaked-by -> 0 0 }T
+T{ :noname no-lctx d0 a0 eq-in dec ; leaked-by :noname no-lctx a0 A eq-in dec ; leaked-by -> 0 0 }T
+T{ :noname s" gone" cst whnf dec ; leaked-by -> 0 }T
 T{ :noname env ks-enter drop a0 query dec ks-leave ; leaked-by -> 0 }T
 \ (The count sees a small object lost.)
 T{ :noname 0 box 0 box 0 ctor-2 drop ; leaked-by -> 2 }T

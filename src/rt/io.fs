@@ -322,8 +322,8 @@ lf-rt set-current
 \ (tag 4), the arguments dropped. Lean code can catch that error and go on, so each one
 \ refused is noted in its context: io-refused-each ( xt -- ) runs xt ( c-addr u -- ) on
 \ the Lean names of those refused since io-refused-clear ( -- ), each once. The questions
-\ to the kernel are no IO: bridge/ask.fs and kernel-debug.fs give their error and note the
-\ refusal with io-asked-noted ( ask -- ), ask one of asked-check, asked-whnf, asked-def-eq.
+\ to the kernel are no IO: bridge/ask.fs gives their error and notes the refusal
+\ with io-asked-noted ( ask -- ), ask one of asked-check, asked-whnf, asked-def-eq.
 lf-rt-private set-current
 \ Three texts each: the runtime word, how many arguments it has, the Lean name.
 \ (IO.Process.Child.pid has no word: it gives a number, no IO result to refuse it with.)
@@ -370,6 +370,7 @@ texts-end constant asked-names
 lf-rt set-current
 #ops constant asked-check   #ops 1+ constant asked-whnf   #ops 2 + constant asked-def-eq
 : io-asked-noted ( ask -- ) op-note ;
+: io-asked-name ( ask -- c-addr u ) op-name ;   \ the function's Lean name
 : io-refused-clear ( -- ) 0 io-state io-refused ! ;
 : io-refused-each ( xt -- )
   #noted 0 do i op-noted? if i op-name 2 pick execute then loop drop ;

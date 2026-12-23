@@ -15,7 +15,6 @@ require ./checker.fs
 require ../cli/check-run.fs
 require ./bridge.fs
 require ../bridge/add-decl.fs
-require ../bridge/kernel-debug.fs
 require ../bridge/ask.fs
 require ../bridge/cases-on.fs
 require ../il/run.fs
