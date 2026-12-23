@@ -1,13 +1,24 @@
 #!/usr/bin/env python3
-"""A survey of Mathlib's own source files through bin/leanforth elab (slice S1 of "Mathlib at
-scale"; a developer's tool, not product code): each file of a fixed sample is elaborated and
-checked by LeanForth, compared with Mathlib's built module file and with pinned Lean's own run,
-and the report says what stops the files that are not equal to Lean's, most frequent first.
+"""A survey of Mathlib's own source files, or of another library's that imports Mathlib, through
+bin/leanforth elab (slice S1 of "Mathlib at scale"; a developer's tool, not product code): each
+file of a fixed sample is elaborated and checked by LeanForth, compared with the library's built
+module file and with pinned Lean's own run, and the report says what stops the files that are not
+equal to Lean's, most frequent first.
 
   python3 scripts/mathlib-survey.py --mathlib DIR --make-sample
   python3 scripts/mathlib-survey.py --mathlib DIR --out DIR --seeds DIR --lean LEAN --gforth GFORTH
       [--set size|folder|all] [--spread N] [--limit N] [--jobs 3] [--resume] [--report-only]
       [--time 1800] [--memory 8000] [--free 3500]
+  python3 scripts/mathlib-survey.py --library DIR --mathlib DIR ... (the same)
+
+--library DIR surveys another built library of the pinned Lean, such as Physlib: all below holds
+of it where it says Mathlib, with these differences. Its imports are its own module files, then
+--mathlib's and its packages'. Its name, source roots and each root's options are read from its
+lakefile.toml (every lean_lib, one folder of the same name; moreLeanArgs -D of the package and of
+the root, the linters left out; a lakefile.lean, another key that changes what is built, or
+another argument is refused, never passed over). Its sample is tests/elab/<name>-sample.txt, both
+sets of 100 files; a folder of the set `folder` is one below a root. A record and the report name
+the library's commit and Lean beside Mathlib's, so a changed import is never resumed over.
 
 The sample (tests/elab/mathlib-sample.txt, made by --make-sample without randomness): the files
 that make no constant (imports, attributes and the like
@@ -53,7 +64,8 @@ an answer of pinned Lean's, and not one stopped by a smaller --time or --memory.
 chosen files' stored results are set aside (files/*.previous.json) and all are run. The report is
 OUT/VERSION/report.txt and report.json (format leanforth-mathlib-survey 0.2). Exit status: 0
 when the report was written, 1 when the script itself failed on a file (the report lists it),
-2 usage, 3 refused (no sample, no Mathlib, --out below .tools, LeanForth's code or Mathlib's commit
+2 usage, 3 refused (no sample, no Mathlib, --out below .tools, a library or its Mathlib that is not
+built or not of the pinned Lean, a lakefile.toml that cannot be read; LeanForth's code or a commit
 changed during the survey), 130 interrupted.
 """
 import argparse
@@ -69,6 +81,8 @@ import statistics
 import subprocess
 import sys
 import threading
+import tomllib
+import typing
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tests/support"))
@@ -77,7 +91,10 @@ import bounded_run  # noqa: E402  (bounded: the limits and the measuring; STOP, 
 import lean_pin  # noqa: E402  (pinned_lean: never an elan proxy)
 import parallel_runs  # noqa: E402  (run_all, patient_run)
 
-SAMPLE = ROOT / "tests/elab/mathlib-sample.txt"
+SAMPLES = ROOT / "tests/elab"          # <name of the library>-sample.txt
+SAMPLE = SAMPLES / "mathlib-sample.txt"
+PIN = ROOT / "lean-toolchain"
+BUILT = ".lake/build/lib/lean"
 FORMAT, FORMAT_VERSION = "leanforth-mathlib-survey", "0.2"
 SIZE_FILES, FOLDER_FILES = 100, 300
 SETS = ("size", "folder")
@@ -166,9 +183,14 @@ def spread_order(items):
     return [items[i] for i in found]
 
 
+def root_of(path):
+    return path.split("/")[0]
+
+
 def top_folder(path):
+    """path's source root and the folder below it; the root alone for a file right in it."""
     parts = path.split("/")
-    return parts[1] if len(parts) > 2 else "."
+    return "/".join(parts[:2]) if len(parts) > 2 else parts[0]
 
 
 def quotas(sizes, total):
@@ -200,21 +222,22 @@ def make_sample(files, size_count=SIZE_FILES, folder_count=FOLDER_FILES):
     return by_size, by_folder, len(files) - len(with_one)
 
 
-def mathlib_files(mathlib):
+def source_files(folder, roots):
+    """[(path, size, has a declaration)] of the source files below the roots of a checkout."""
     found = []
-    for file in sorted((mathlib / "Mathlib").rglob("*.lean")):
+    for file in (file for root in roots for file in sorted((folder / root).rglob("*.lean"))):
         text = file.read_text(encoding="utf-8")
-        found.append((file.relative_to(mathlib).as_posix(), file.stat().st_size, has_declaration(text)))
+        found.append((file.relative_to(folder).as_posix(), file.stat().st_size, has_declaration(text)))
     return found
 
 
-def sample_text(files, size_count=SIZE_FILES, folder_count=FOLDER_FILES):
+def sample_text(files, size_count=SIZE_FILES, folder_count=FOLDER_FILES, name="Mathlib"):
     by_size, by_folder, without = make_sample(files, size_count, folder_count)
     listed = "".join(f"{p} {s}\n" for p, s, _ in sorted(files))
     lines = [
         "# The fixed sample of scripts/mathlib-survey.py, made by --make-sample; do not edit.",
         "# set `size`: evenly spaced over the files with a declaration, by size; set `folder`:",
-        "# shared between Mathlib's top folders in proportion to their files, at least one each.",
+        f"# shared between {name}'s top folders in proportion to their files, at least one each.",
         f"# files {len(files)} without-declarations {without} with-declarations {len(files) - without}",
         f"# files-digest {hashlib.sha256(listed.encode()).hexdigest()}",
     ]
@@ -246,7 +269,100 @@ def chosen(sets, which, spread=0, limit=0):
     return paths[:limit] if limit else paths
 
 
-# ---- Mathlib's options and the code version.
+# ---- What is surveyed, its options and the code version.
+
+class Refused(Exception):
+    """What cannot be surveyed, with why."""
+
+
+class Tree(typing.NamedTuple):
+    """The library surveyed: Mathlib, or another one that imports it."""
+    name: str                # "Mathlib", or the lakefile's name
+    folder: pathlib.Path     # its built checkout, from which its files run
+    options: dict            # {source root: [NAME=VALUE]}
+    folder_files: int        # the files of its sample set `folder`
+
+
+# Keys of a lakefile.toml that change what is built or where it lies, and are not read.
+UNREAD = ("leanOptions", "weakLeanArgs", "srcDir", "roots", "globs")
+LINTERS = ("linter.", "weak.linter.")
+PLAIN_NAME = re.compile(r"\w[\w-]*")
+
+
+def table_options(where, table):
+    """NAME=VALUE of each -D of a lakefile.toml table's moreLeanArgs, the linters left out; what
+    this script does not read is refused, never passed over."""
+    args = table.get("moreLeanArgs", [])
+    unread = [k for k in UNREAD if k in table] + [a for a in args if not re.fullmatch(r"-D[^=]+=.*", a)]
+    if unread:
+        raise Refused(f"{where}: not read by the survey: {', '.join(unread)}")
+    return [a[2:] for a in args if not a[2:].startswith(LINTERS)]
+
+
+def plain_name(where, table):
+    name = table.get("name", "")
+    if not PLAIN_NAME.fullmatch(name):
+        raise Refused(f"{where} has no name of letters, digits, _ and -")
+    return name
+
+
+def lakefile_of(folder):
+    """The data of folder's lakefile.toml."""
+    try:
+        return tomllib.loads((folder / "lakefile.toml").read_text(encoding="utf-8"))
+    except OSError:
+        other = " (a lakefile.lean is not read)" if (folder / "lakefile.lean").is_file() else ""
+        raise Refused(f"no lakefile.toml in {folder}{other}") from None
+    except ValueError as error:      # no TOML, or no UTF-8
+        raise Refused(f"{folder}/lakefile.toml: {error}") from None
+
+
+def library_tree(folder):
+    """The Tree of the library that folder's lakefile.toml describes: every lean_lib a root."""
+    data = lakefile_of(folder)
+    name = plain_name(f"{folder}/lakefile.toml", data)
+    if name == "Mathlib":
+        raise Refused(f"{folder} is Mathlib itself: use --mathlib alone")
+    package = table_options("lakefile.toml", data)
+    roots = {}
+    for lib in data.get("lean_lib", []):
+        root = plain_name(f"{folder}/lakefile.toml: a lean_lib", lib)
+        roots[root] = package + table_options(f"lean_lib {root}", lib)
+    if not roots:
+        raise Refused(f"{folder}/lakefile.toml has no lean_lib")
+    missing = [root for root in roots if not (folder / root).is_dir()]
+    if missing:
+        raise Refused(f"no source folder for {', '.join(missing)} in {folder}")
+    return Tree(name, folder, roots, SIZE_FILES)
+
+
+def toolchain_of(folder):
+    try:
+        return (folder / "lean-toolchain").read_text(encoding="utf-8").strip()
+    except OSError:
+        return "no stated Lean"
+
+
+def check_built(folder):
+    """Refuses a checkout that is not of the pinned Lean, or not built."""
+    said, pinned = toolchain_of(folder), PIN.read_text(encoding="utf-8").strip()
+    if said != pinned:
+        raise Refused(f"{folder.name} is of {said}, not the pinned {pinned}")
+    if not (folder / BUILT).is_dir():
+        raise Refused(f"{folder.name} is not built (no {BUILT})")
+
+
+def tree_of(args):
+    """What the arguments ask to survey."""
+    mathlib = args.mathlib.resolve()
+    if not (mathlib / "Mathlib").is_dir():
+        raise Refused(f"no Mathlib folder in {args.mathlib}")
+    if not args.library:
+        return Tree("Mathlib", mathlib, {"Mathlib": mathlib_options(mathlib)}, FOLDER_FILES)
+    tree = library_tree(args.library.resolve())
+    for folder in (tree.folder, mathlib):
+        check_built(folder)
+    return tree
 
 def mathlib_options(mathlib):
     """NAME=VALUE of each option of mathlibLeanOptions, the weak ones (the linters) left out."""
@@ -309,12 +425,12 @@ def identity(program):
     return [str(path), st.st_size, st.st_mtime_ns, digest([said.stdout, said.stderr])]
 
 
-def mathlib_commit(mathlib):
+def checkout_commit(folder):
     """The commit a checkout is at, read from its files (no git run there)."""
     try:
-        git = mathlib / ".git"
+        git = folder / ".git"
         if git.is_file():
-            git = (mathlib / git.read_text().split(":", 1)[1].strip()).resolve()
+            git = (folder / git.read_text().split(":", 1)[1].strip()).resolve()
         head = (git / "HEAD").read_text().strip()
         if not head.startswith("ref: "):
             return head
@@ -651,6 +767,7 @@ class Survey:
     """One survey's settings: an argparse namespace's, the paths resolved."""
     def __init__(self, args):
         self.mathlib = args.mathlib.resolve()
+        self.tree = tree_of(args)
         self.out = args.out.resolve()
         self.seeds = args.seeds.resolve()
         self.lean = str(pathlib.Path(args.lean_checked).resolve())
@@ -658,22 +775,26 @@ class Survey:
         self.leanforth = args.leanforth.resolve()
         self.args = args
         self.limits = {"cpu": args.time, "memory": args.memory, "wall": args.wall}
-        self.options = mathlib_options(self.mathlib)
         self.version = self.version_now()
         self.commit = commit_of(self.leanforth)
         self.folder = self.out / self.version
         self.programs = {"lean": identity(self.lean), "gforth": identity(self.gforth)}
-        self.mathlib_commit = mathlib_commit(self.mathlib)
+        self.checkouts = {"Mathlib": self.mathlib, self.tree.name: self.tree.folder}
+        self.commits = {name: checkout_commit(folder) for name, folder in self.checkouts.items()}
+        self.library = None if self.tree.name == "Mathlib" else {
+            "name": self.tree.name, "commit": self.commits[self.tree.name],
+            "toolchain": toolchain_of(self.tree.folder), "mathlibToolchain": toolchain_of(self.mathlib)}
         self.failed = {}          # path -> why the script itself failed on it
         self.changed = None       # what changed under the survey and stopped it
         prefix = pathlib.Path(self.lean).parent.parent
-        self.path = os.pathsep.join([str(prefix / "lib/lean"), *library_path(self.mathlib)])
+        imports = dict.fromkeys([str(self.tree.folder / BUILT), *library_path(self.mathlib)])
+        self.path = os.pathsep.join([str(prefix / "lib/lean"), *imports])
 
     def version_now(self):
         return code_version(self.leanforth, self.gforth, self.seeds)
 
     def olean(self, path):
-        return self.mathlib / ".lake/build/lib/lean" / (path[:-len(".lean")] + ".olean")
+        return self.tree.folder / BUILT / (path[:-len(".lean")] + ".olean")
 
     def module_files(self, path):
         """[[name, size, time]] of the file's module file and its parts."""
@@ -683,9 +804,11 @@ class Survey:
 
     def depends(self, path):
         """All a stored result of path rests on: it counts only while this is the same."""
-        return {"code": self.version, "options": self.options,
-                "source": hashlib.sha256((self.mathlib / path).read_bytes()).hexdigest(),
-                "mathlib": self.mathlib_commit, "olean": self.module_files(path), **self.programs}
+        of_library = {"library": self.library} if self.library else {}
+        return {"code": self.version, "options": self.tree.options[root_of(path)],
+                "source": hashlib.sha256((self.tree.folder / path).read_bytes()).hexdigest(),
+                "mathlib": self.commits["Mathlib"], "olean": self.module_files(path), **of_library,
+                **self.programs}
 
     def record_file(self, path):
         return self.folder / "files" / f"{slug(path)}.json"
@@ -728,22 +851,23 @@ class Survey:
     def bounded(self, command, env):
         a = self.args
         return parallel_runs.patient_run(
-            limited(command, a.nproc, a.nice, a.wall), start=bounded_run.bounded, cwd=self.mathlib, env=env,
+            limited(command, a.nproc, a.nice, a.wall), start=bounded_run.bounded, cwd=self.tree.folder, env=env,
             cpu_seconds=a.time, memory_mb=a.memory, wall_seconds=a.wall, free_mb=a.free, poll=a.poll)
 
-    def defines(self):
-        return [word for option in self.options for word in ("-D", option)]
+    def defines(self, path):
+        return [word for option in self.tree.options[root_of(path)] for word in ("-D", option)]
 
     def lean_answer(self, path, depends):
         """Pinned Lean's {"status", "messages"} for path, run once and kept; {"missing": why} when
         it gave none; BlockingIOError when the system refused to start it."""
         stored = self.out / "lean" / f"{slug(path)}.json"
-        key = digest([json.dumps([depends[k] for k in ("options", "source", "mathlib", "olean", "lean")])])
+        basis = [depends[k] for k in ("options", "source", "mathlib", "olean", "lean")]
+        key = digest([json.dumps(basis + [depends[k] for k in ("library",) if k in depends])])
         answer = load(stored)
         if answer and answer.get("key") == key:
             return {"status": answer["status"], "messages": answer["messages"]}
         env = dict(os.environ, LEAN_PATH=self.path, ELAN_HOME=lean_pin.elan_home(self.lean))
-        run = self.bounded([self.lean, "--json", *self.defines(), path], env)
+        run = self.bounded([self.lean, "--json", *self.defines(path), path], env)
         if run.returncode == parallel_runs.REFUSED:
             raise BlockingIOError(NEVER)
         if run.limit:
@@ -768,6 +892,11 @@ class Survey:
             self.failed[path] = f"{type(error).__name__}: {error}"
             print(f"{path}: the survey failed on this file: {self.failed[path]}", flush=True)
 
+    def moved(self):
+        """Whose commit is not the one the survey began with, or None."""
+        return next((f"{name}'s commit" for name, folder in self.checkouts.items()
+                     if checkout_commit(folder) != self.commits[name]), None)
+
     def run_file(self, path):
         depends = self.depends(path)
         if self.record_file(path).is_file():
@@ -778,7 +907,7 @@ class Survey:
         lean = self.lean_answer(path, depends)
         env = dict(os.environ, GFORTH=self.gforth, LEANFORTH_SEEDS=str(self.seeds))
         env.pop("LEAN_PATH", None)
-        run = self.bounded([str(self.leanforth), "elab", *self.defines(), "--seeds", str(self.seeds),
+        run = self.bounded([str(self.leanforth), "elab", *self.defines(path), "--seeds", str(self.seeds),
                             "--lean-path", self.path, "--times", "--json",
                             "--compare", str(self.olean(path)), path], env)
         if bounded_run.STOP.is_set():
@@ -786,8 +915,7 @@ class Survey:
             return
         if run.returncode == parallel_runs.REFUSED:
             raise BlockingIOError(NEVER)
-        changed = "LeanForth's code" if self.version_now() != self.version else \
-            "Mathlib's commit" if mathlib_commit(self.mathlib) != self.mathlib_commit else None
+        changed = "LeanForth's code" if self.version_now() != self.version else self.moved()
         if changed:
             self.changed = changed
             bounded_run.interrupted()
@@ -965,13 +1093,24 @@ def said_share(s):
     return f"{s['files']}" + (f" ({s['low']} to {s['high']} %)" if s["low"] is not None else "")
 
 
+def said_options(options):
+    """A list of options, or {root: its options} where the roots' differ."""
+    if isinstance(options, dict):
+        return "; ".join(f"{root}: {' '.join(found)}" for root, found in options.items())
+    return " ".join(options)
+
+
 def report_text(data):
     v = data["verdicts"]
+    name, commits = "Mathlib", f"Mathlib {data['mathlibCommit'][:12]}"
+    if "library" in data:
+        name = data["library"]["name"]
+        commits = f"{name} {data['library']['commit'][:12]}, {commits}"
     limits = "; ".join(f"{g['cpu']:g} CPU s, {g['memory']:g} MB, {g['wall']:g} s wall" for g in data["limits"])
     lines = [
-        f"Mathlib survey: LeanForth {data['commit']} (version {data['codeVersion']}), Mathlib "
-        f"{data['mathlibCommit'][:12]}, options {' '.join(data['options'])}",
-        f"Mathlib's files: {data['mathlib'].get('files', '?')}; without any declaration, judged by their text "
+        f"{name} survey: LeanForth {data['commit']} (version {data['codeVersion']}), {commits}, "
+        f"options {said_options(data['options'])}",
+        f"{name}'s files: {data['mathlib'].get('files', '?')}; without any declaration, judged by their text "
         f"(not in the sample): {data['mathlib'].get('without-declarations', '?')}",
         f"results: {data['counted']} of the {data['chosen']} files chosen ({data['selection']}); "
         f"limits of these runs: {limits or 'none'}",
@@ -986,7 +1125,7 @@ def report_text(data):
     if data["changed"]:
         lines.append(f"the survey stopped: {data['changed']} changed during it")
     lines += [
-        "not run: the rest of the sample and of Mathlib; Mathlib's linter options",
+        f"not run: the rest of the sample and of {name}; {name}'s linter options",
         "",
         "(in brackets the 95 % interval of a share, as of a random sample)",
         f"equal to Lean's: {said_share(v['equal'])}; accepted, constants differ: {said_share(v['differs'])}; "
@@ -1043,10 +1182,13 @@ def report_text(data):
 
 def write_report(survey, paths, sets, totals, selection):
     counted, not_run, machine = survey.results(paths)
+    roots = survey.tree.options
+    shared = len({tuple(found) for found in roots.values()}) == 1
     data = report(counted, not_run, machine, paths, sets, totals, {
-        "commit": survey.commit, "codeVersion": survey.version, "mathlibCommit": survey.mathlib_commit,
-        "options": survey.options, "selection": selection, "scriptFailures": survey.failed,
-        "changed": survey.changed})
+        "commit": survey.commit, "codeVersion": survey.version, "mathlibCommit": survey.commits["Mathlib"],
+        "options": next(iter(roots.values())) if shared else roots, "selection": selection,
+        "scriptFailures": survey.failed, "changed": survey.changed,
+        **({"library": survey.library} if survey.library else {})})
     save(survey.folder / "report.json", data)
     text = report_text(data)
     (survey.folder / "report.txt").write_text(text, encoding="utf-8")
@@ -1056,10 +1198,13 @@ def write_report(survey, paths, sets, totals, selection):
 # ---- The command.
 
 def arguments(argv):
-    parser = argparse.ArgumentParser(description="A survey of Mathlib's source files through elab.")
+    parser = argparse.ArgumentParser(description="A survey of Mathlib's or a library's source files "
+                                     "through elab.")
     parser.add_argument("--mathlib", type=pathlib.Path, required=True, help="a built Mathlib checkout")
+    parser.add_argument("--library", type=pathlib.Path,
+                        help="survey this built library, which imports Mathlib, instead")
     parser.add_argument("--make-sample", action="store_true", help="write the sample and stop")
-    parser.add_argument("--sample", type=pathlib.Path, default=SAMPLE)
+    parser.add_argument("--sample", type=pathlib.Path, help="default tests/elab/<name>-sample.txt")
     parser.add_argument("--out", type=pathlib.Path, help="the folder of the results")
     parser.add_argument("--set", choices=(*SETS, "all"), default="size")
     parser.add_argument("--spread", type=int, default=0, help="N files evenly spaced over those chosen")
@@ -1091,11 +1236,15 @@ def arguments(argv):
 
 def main(argv=None):
     args = arguments(argv)
-    if not (args.mathlib / "Mathlib").is_dir():
-        print(f"mathlib-survey: no Mathlib folder in {args.mathlib}", file=sys.stderr)
+    try:
+        tree = tree_of(args)
+    except Refused as why:
+        print(f"mathlib-survey: {why}", file=sys.stderr)
         return 3
+    args.sample = args.sample or SAMPLES / f"{tree.name.lower()}-sample.txt"
     if args.make_sample:
-        text = sample_text(mathlib_files(args.mathlib))
+        text = sample_text(source_files(tree.folder, tree.options), folder_count=tree.folder_files,
+                           name=tree.name)
         args.sample.write_text(text, encoding="utf-8")
         sets, totals = read_sample(text)
         print(f"{args.sample}: {totals['files']} files, {totals['without-declarations']} without a "
