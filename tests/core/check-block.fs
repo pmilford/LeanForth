@@ -1233,6 +1233,12 @@ variable seen-axioms
   s" postulate.declared-and-used" case-path staged ok? must fuel checked
   2 rests-on drop 1 rests-on drop 0 rests-on finish ;
 T{ secret-axioms -> 12 12 1 outcome-ok }T
+\ Through a block that only B3 rejects, which stays usable: A (0), B (1), b : B (2), T
+\ with T.mk (a : A) and a wrong T.rec (3-5), viaT over T (6): A; viaTandB (7): A, B, b.
+: by-b3-block ( -- n outcome n outcome )
+  s" tests/cli/b3-axiom.ndjson" staged ok? must fuel checked
+  6 rests-on 7 rests-on finish ;
+T{ by-b3-block -> 1 outcome-ok 123 outcome-ok }T
 \ A rejected declaration has no axiom set: asked for one, invalid, none
 \ given. An accepted one after two rejected ones (a block refused, then a
 \ definition) rests on no axiom: the rejected slots get the empty row

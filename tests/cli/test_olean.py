@@ -158,7 +158,8 @@ class Olean(unittest.TestCase):
         self.assertNotEqual(identity(folder), identity(LIB))
 
     def test_made_modules(self):
-        """A deep term and a long record checked; an unsafe axiom a safe theorem uses named."""
+        """A deep term and a long record checked; an unsafe axiom a safe theorem uses named; the
+        axioms of a theorem over a type whose recursor alone is refused, all of them named."""
         folder = pathlib.Path(self.folder.name) / "made"
         folder.mkdir()
         (folder / "Init").symlink_to(pathlib.Path(LIB) / "Init")
@@ -171,6 +172,12 @@ class Olean(unittest.TestCase):
         r = check("--olean", "UsesUnsafe", "--lean-path", str(folder))
         self.assertEqual((r.returncode, r.stdout), (4, "error: module files: the constant "
                          "'trick' is unsafe or partial, and a safe constant uses it\n"))
+        r = check("--olean", "ThroughB3", "--lean-path", str(folder))
+        self.assertEqual(r.returncode, 1, r.stdout[-2000:] + r.stderr)
+        self.assertIn("\nT.rec: rejected\n", r.stdout)
+        self.assertIn("\nviaT: accepted; axioms: unlisted; NOT PROVED: depends on A\n", r.stdout)
+        self.assertIn("\nviaTandB: accepted; axioms: unlisted; NOT PROVED: depends on A, B, b\n",
+                      r.stdout)
 
     def test_json(self):
         r = check("--olean", "Init.Prelude", "--lean-path", LIB, "--json")

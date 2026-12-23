@@ -658,7 +658,9 @@ in the order `#print axioms` sorts them, and `unlisted` stands for any
 other axiom. Under the owner's rule,
 an accepted declaration that depends on an unlisted axiom -- `sorryAx`,
 an axiom the file declares, or `propext` with another statement -- is
-marked `NOT PROVED: depends on` with those axioms named (in file order)
+marked `NOT PROVED: depends on` with those axioms named (in file order;
+also one reached only through an inductive type whose recursor alone was
+refused, which later declarations may use as in Lean)
 and counted apart in the summary, never as proved. The summary names
 the allowlisted axioms the accepted declarations use, then the count:
 `axioms: none` when they use no axiom, else for example `axioms:
