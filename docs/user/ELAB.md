@@ -105,9 +105,9 @@ string literal stands for, `String.ofList` and `Char.ofNat`, count as used):
 
 - `it uses 'Claim', which was another constant when it was elaborated`, also when only something that it uses does;
 - `it uses 'Claim', which is not what its module holds`: Lean code gave an import another value (or added one that no module has).
-  The file agrees with itself, but whoever imports it gets the module's constant. (The modules are those that the finished
-  environment's own header names. Lean code that forges this header is not noticed, with or without the word `module`: use
-  `check --olean` for a file you do not trust);
+  The file agrees with itself, but whoever imports it gets the module's constant. (Which modules those are is read from the finished
+  environment's list of imports. Lean code of the file can change that list, and this is not noticed: see
+  [What other modules see](#what-other-modules-see-of-the-file));
 - `it uses 'Claim', which is not in the finished file`. Not said of an `example`, which is in no finished file: one over a constant
   that the file added for it alone is checked over that constant.
 
@@ -176,7 +176,10 @@ each constant with the one that LeanForth's kernel checked. These have status 2:
 `check --olean` compares the parts of every module file it reads, and `--compare` those of the file it is given: when they differ in this
 way nothing is checked or compared, status 4. Not noticed in the file itself: a public constant that names one which the public part does not
 have. Files that Lean writes have such names, so it is no fault; but a `module` file that imports it can declare the
-name with another meaning, and pinned Lean then takes that one. `elab` refuses the importing file, status 2. What
+name with another meaning, and pinned Lean then takes that one. `elab` refuses the importing file, status 2. Also not noticed: Lean code of
+the file that changes the list of imports that Lean writes into the module file, with or without the word `module`. `elab` can then end with
+status 0, and a file that imports it can prove `False` in pinned Lean. `check --olean` on the module file reads that list itself; it rejected
+the three such files we tried. Use it for a file you do not trust. What
 `#print axioms` says in an importing file comes from other data in the public part, which nothing here compares.
 
 ### What a file's code can do

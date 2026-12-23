@@ -57,3 +57,23 @@ Did not repeat the writer's suite runs (Init check --olean 444s, the two Mathlib
 - From the done check of the same commit: whether the file is a `module` is read from its text, and both copies in Lean's environment must
   say the same at the end, else nothing of the file counts, status 2 (`?own-header`).
 - These fixes are not covered by this review: they need a re-check.
+
+## Re-check of c8b0fee3 (ec8fe0f7..c8b0fee3, 3 source files)
+
+Exported c8b0fee3 with `git archive` (scratchpad/rc; worktree untouched) and ran elab via `src/load/elab.fs` on the pinned gforth-fast, pinned Lean 4.35.0 for the `.olean`s. Addresses L1 (now high), L2, and the done-check W8/W9 header-flip hole.
+
+**W8/W9 header flip — fixed (trust).** `?own-header` (elab.fs) runs inside `elaborated`, after `final!` and before `public!`/report, and aborts (status 2, "the file's code changed what its own header says of `module`: nothing of it counts") unless BOTH the writer's copy (`el el-final @ environment-header` = `base.private.header`, what `writeModule`/`mkModuleData`/`setExporting` read) and the kernel's copy (`el el-env @ kenv-header` = `checked.header`) agree with `el-module`, read from the text before any code runs. Reproduced: A1.lean (module header + two-faced `Claim:=False` published + flip of the kernel copy) gave **status 2** on c8b0fee3 where it gave status 0 "accepted" on ec8fe0f7. `partial?` now returns false whenever `el-final` is set, so a file stopped this way lists nothing as accepted. No false rejection: honest H1 (status 0), and At3 (flip of `base.public.header` alone, which Lean reads nowhere) status 0 — correct. So no status-0 path remains with any copy the writer reads differing; `base.public` is correctly not held against the text.
+
+**L1 report purity — fixed.** `public!` (and the file code `mkModuleData` runs through reserved-name predicates) was moved to the end of `elaborated`, before `.begin` prints the banner, while `ended` is armed (`io-exit!`), on every path (text/--json/throw/no-module/Lean-errors); a hook that exits during it gives status 2, not a forged 0 (my earlier ec8fe0f7 exit-hook gave status 5). `.begin` now calls `io-flush-all` (fflush(NULL); I confirmed `0 flush-file` returns ior 0) so any line a file left in an open buffer (e.g. a second `/dev/stdout`) is written before the banner. The writer's audit of the `import:` words run after the report's first line (recheck/settle/paired/report/compare) is correct: all operate on data, none executes a file-registerable closure, and the report is printed with Forth `type`. L1 resolved; downgrade from high to resolved.
+
+**L2 — resolved.** ADR R9 wording now says "any constant shown so passes, since an axiom says less than the constant does", matching `hidden-as?`; no code change, no soundness issue (axiom is the weakest form).
+
+**el-public lifetime / re-entrancy.** `el-public` is a field of the per-run `/el` context-record (not a new module-level global), set exactly once in `public!`, read once in `accepted-all`; no double store, no new global — re-entrancy clean.
+
+**Forged import list (At1, 9.4.9zc/zf).** Pages describe it truly: only `check --olean` compares the exported part's import list; ELAB.md/ADR R9 do not claim `elab` catches an exported-part import-list forgery, and the "names one the public part lacks" limit is documented with `elab` refusing the importer. No finding.
+
+**Forth quality (new lines).** `forth-metrics.py` on the three changed files at c8b0fee3: all words ≤5 lines, 0 lines >90 chars, every word has a stack comment; new words (`public!`, `?own-header`, `said-so?`, `header-module?`, `io-flush-all`, reworked `parts-hidden?`/`partial?`) are small and clear. No style finding.
+
+**Planted faults.** `tests/cli/elab.fs` passes at c8b0fee3; I planted and caught `r9-kernel-flag-unasked` (the `spoiled` header-flip test) and `gaps3-buffers-unwritten` (the buffer-in-report test), each for its stated reason.
+
+**Not run this round:** `check --olean` on W8/W9, the Mathlib scan, `make tier` (worktree runs those). No new blocking/high finding; the re-check clears L1 (high), L2 and the W8/W9 hole.
