@@ -47,6 +47,15 @@ T{ ' catches ' uncaught-refusal ' wrong-hidden 3 all-same? -> true }T
 strict? off
 T{ ' by-axiom ' by-helper ' good 3 all-same? -> true }T
 strict? on
+\ The public part of a `module` file, and a constant beside an import of its name: what the
+\ first half found of them is told by the second.
+1 header !
+T{ ' two-faced ' hidden ' retyped ' unsafely ' loose-safe ' loose-unsafe ' stood-in 7 all-same? -> true }T
+T{ ' more ' only-stray ' empty 3 all-same? -> true }T
+T{ ' part-malformed by-halves s\" \"verdict\":\"accepted" holds -> 5 false }T
+0 header !
+T{ ' shadows by-halves s\" \"declaration\":\"imp\",\"verdict\":\"not supported yet by LeanForth\",\"reason\":\"the finished file has another constant of this name" holds
+   -> 2 true }T
 
 \ A run that stopped: its status, why, and what was refused, but nothing accepted (that was
 \ checked by the process that ran the file's code, whose word for it is not taken).

@@ -51,7 +51,8 @@
 \   misshown? ( name -- flag )  the public part misshows the constant of that name
 \   misshown-each ( xt -- )  xt ( name lacking? -- ) on each misshown name
 \   strays-each ( xt -- )  xt ( name -- ) on each misshown name that is no constant of the
-\       file's own; stray-lacking? ( name -- flag ) the finished file lacks it altogether
+\       file's own; stray-lacking? ( name -- flag ) of a misshown name: the finished file
+\       lacks it altogether
 \   slot-lean-name ( d -- name )  a slot's name, a new Lean Name
 \   own-constants-each ( xt kenv -- )  xt ( cinfo -- ) on each constant of a
 \       Kernel.Environment that is not an import's; own-constants? ( kenv -- flag ) false:
@@ -202,8 +203,7 @@ lf-bridge set-current
 : dropped-under ( d -- d2 | -1 ) state-dropped founds found-under ;
 : misshown-under ( d -- d2 | -1 ) state-misshown founds found-under ;
 : strays-each ( xt -- ) st st-strays swap held-each ;
-: stray-lacking? ( name -- flag )
-  st st-names nmap@ if unbox lacking-shown = else false then ;
+: stray-lacking? ( name -- flag ) st st-names nmap@ drop unbox lacking-shown = ;
 lf-bridge-private set-current
 : misshown-told ( pair -- )
   dup hd swap tl unbox lacking-shown =  st st-xt @ execute ;

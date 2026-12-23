@@ -170,6 +170,8 @@ T{ A with-outer  prop with-outer
    cl-reason string-text s" the exported and the private part of 't' (module P) differ" search nip nip
    -> true false true }T
 cl-again
+T{ P s" /nonexistent" msg-new units-compare-with   -> false }T
+cl-again
 \ A name that Lean code put into the file; a unit that the finished file has otherwise.
 lie{ meant-A meant-hidT t-unit s" a 0 5" +l
 T{ }lie s" t" hidT-proof 1 beside                    -> outcome-ok 1 0 0 0 1 0 false }T

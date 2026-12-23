@@ -95,7 +95,7 @@
   "src/cli/elab-all.fs": {
    "blocks": 506,
    "never_run": 1,
-   "reason": "unreachable: elab-all.fs:416, no copies on this system: Gforth 1.0 on x86-64 Linux, where coverage is measured, has them; no-copies itself is tested by a direct call (tests/cli/elab-runs.fs)"
+   "reason": "unreachable: elab-all.fs:415, no copies on this system: Gforth 1.0 on x86-64 Linux, where coverage is measured, has them; no-copies itself is tested by a direct call (tests/cli/elab-runs.fs)"
   },
   "src/cli/leanforth-convert.fs": {
    "blocks": 164,
