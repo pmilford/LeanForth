@@ -14,16 +14,16 @@
 \     Environment has under it (ADR 0024 R5; recheck.fs's `meant`);
 \   - and that constant is what its module shows, by the data that Lean itself read of it,
 \     or is hidden there by the axiom that the slot has (compare.fs's shown-as?);
-\   - or, when the file does not see it, a body that it sees names it: the slot is then the
-\     axiom in place of the private part's constant.
+\   - or, when the file does not see it, a body that it sees names it: the slot is then
+\     the axiom in place of the private part's constant.
 \ Else it is changed, foreign or dropped, as settled.fs calls them.
 \
 \ Words (lf-bridge):
-\   imports-believed ( env kenv -- outcome )  after the first check of the file whose final
-\       environments these are (borrowed until recheck-free), its session still open: the
-\       slots marked. Not ok when the parts of the modules do not pair (invalid), or when
-\       the first check read those of other imports than the finished file's (unsupported);
-\       recheck-why says why
+\   imports-believed ( env kenv -- outcome )  after the first check of the file whose
+\       final environments these are (borrowed until recheck-free), its session still
+\       open: the slots marked. Not ok when the parts of the modules do not pair
+\       (invalid), or when the first check read those of other imports than the finished
+\       file's (unsupported); recheck-why says why
 \   believed? ( d -- flag )  the slot d is a hidden proof or body, not checked; false for
 \       every slot when imports-believed was not run
 \   imports-shown ( d -- )  settle's rule for an import's slot, after imports-believed
@@ -44,16 +44,16 @@ lf-bridge-private set-current
 : same-field? ( header1 header2 k -- flag ) tuck ctor-get -rot ctor-get = ;
 : same-reads? ( header1 header2 -- flag )
   2dup 2 same-field? >r  2dup 3 same-field? >r  6 same-field? r> r> and and ;
-\ The first check indexed the modules when it first needed a hidden constant, or not at all.
+\ The first check indexed the modules when it first needed a hidden constant, or never.
 : not-begun ( outcome s -- outcome ) rv rv-why ! ;
 : other-reads-text ( -- s )
   s" the file's code added to an environment of its own, with other imports than the "
   msg-new s" finished file's" msg+ ;
+: paired-now ( env kenv -- outcome )
+  imports-paired dup ok? 0= if unpaired-text not-begun then ;
 : parts-known ( env kenv -- outcome )
-  rv rv-header @ 0= if
-    imports-paired dup ok? 0= if unpaired-text not-begun then exit then
-  rv rv-kenv ! rv rv-env !
-  header dup if rv rv-header @ same-reads? then
+  rv rv-header @ 0= if paired-now exit then
+  rv rv-kenv ! rv rv-env !  header dup if rv rv-header @ same-reads? then
   if outcome-ok else outcome-unsupported other-reads-text not-begun then ;
 
 \ ---- A constant as its module has it: in its private part, and as Lean read it.

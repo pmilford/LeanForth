@@ -1148,6 +1148,19 @@ T{ ' swapped-equal s\" \nt: not supported yet by LeanForth: it uses 'it', which 
 T{ ' of-none s\" \nv: not supported yet by LeanForth: it uses 'no', which is not what its module holds\n" trusted-says -> 2 true }T
 : lost-import ( -- ) id-proof with-it by-it  newest 0 box env ! env+  1 ends-with ;
 T{ ' lost-import s\" \nt: not supported yet by LeanForth: it uses 'it', which" trusted-says -> 2 true }T
+\ The same of an import that the file never names, under one that it does (sh := it).
+: over-seen ( -- )
+  s" sh" it-type s" it" cst 1 def ci dup inc {: sh :}
+  world{ true exported-view!  s" P" nm  s" it" it-type 0 ax ci sh 2 md-part
+  id-proof it-thm sh 2 md-part module+  s" u" it-type s" sh" cst thm add ;
+: u-and-sh ( -- cinfo cinfo ) env @ hd dup inc  env @ tl hd dup inc ;
+: over-seen-kept ( -- ) over-seen 1 ends-with ;
+: under-other ( -- ) over-seen u-and-sh 0 box env ! it-other env+ env+ env+ 1 ends-with ;
+: under-lost ( -- ) over-seen u-and-sh 0 box env ! env+ env+ 1 ends-with ;
+T{ ' over-seen-kept s\" \nu: accepted on trust; axioms seen: none; uses 2 imported constants, 1 of them believed" trusted-says
+   ' under-other s\" \nu: not supported yet by LeanForth: it uses 'it', which was another constant when it was elaborated\n" trusted-says
+   ' under-lost s\" \nu: not supported yet by LeanForth: it uses 'it', which is not in the finished file\n" trusted-says
+   -> 6 true 2 true 2 true }T
 \ The hidden constant behind a body was read for another Environment than the finished one.
 : other-reads ( -- )
   over-hidden  mk-empty-array regions' @ [: ( a r -- a' ) dup inc array-push ;] array-each regions' !

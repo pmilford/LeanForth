@@ -42,6 +42,7 @@ FAKE_ELAB = r'''
 import json, os, signal, subprocess, sys, time
 args, path = sys.argv[1:], sys.argv[-1]
 assert args[0] == "elab" and "--times" in args and "--json" in args, args
+assert "--trust-imports" not in args, "the survey asks for full checks alone"
 assert os.getcwd().endswith("mathlib") and os.environ["GFORTH"], os.getcwd()
 with open(os.environ["FAKE_LOG"], "a") as log:
     log.write(path + "\n")
@@ -704,6 +705,22 @@ class Stale(Surveyed):
         self.world.run(*more)
         self.assertEqual(self.judged(path)[0], "equal")
         return path
+
+    def test_an_output_that_trusted_its_imports_is_never_equal(self):
+        path = self.stored()
+        output = next(self.world.out.glob(f"*/logs/{ms.slug(path)}.out"))
+        full = output.read_text()
+        for said, judged, counted in (("true", "trusted", 0), ("false", "equal", 1)):
+            output.write_text(full.replace('"version": "0.1",', f'"version": "0.1", "importsTrusted": {said},'))
+            self.assertNotEqual(output.read_text(), full)
+            self.world.run("--report-only")
+            data = self.world.data()
+            self.assertEqual((data["counted"], data["verdicts"]["equal"]["files"]), (counted, counted), judged)
+            self.assertEqual(data["equalWithMachineAsNot"]["of"], counted)
+            self.assertEqual(data["notRun"], {} if counted else {ms.TRUSTED: [path]})
+        output.write_text(full.replace('"version": "0.1",', '"version": "0.1", "importsTrusted": true,'))
+        self.world.run("--resume")
+        self.assertEqual((self.world.runs().count(path), self.judged(path)[0]), (2, "equal"))
 
     def out_of_date(self):
         self.world.run("--report-only")

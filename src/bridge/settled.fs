@@ -48,7 +48,8 @@
 \   slot-lean-name ( d -- name )  a slot's name, a new Lean Name
 \   settled-free ( -- )
 \
-\ Example (cli/elab.fs):  final-kenv ['] imports-whole 0 settle drop   d changed-under 0< if ... then
+\ Example (cli/elab.fs):
+\   final-kenv ['] imports-whole 0 settle drop   d changed-under 0< if ... then
 \
 \ State: one context record, st; its answers hold until a slot is added.
 

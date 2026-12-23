@@ -41,6 +41,20 @@
     {
       "type": "object",
       "additionalProperties": false,
+      "description": "elab --trust-imports, a file with a module header: what its imports hide was believed, so nothing is called accepted or proved",
+      "required": ["declaration", "verdict", "proved", "axiomsSeen", "importedConstants", "importedBelieved"],
+      "properties": {
+        "declaration": {"type": "string"},
+        "verdict": {"const": "accepted on trust"},
+        "proved": {"const": false},
+        "axiomsSeen": {"type": "array", "items": {"type": "string"}, "description": "the axioms the file sees; those that a hidden proof rests on are not known"},
+        "importedConstants": {"type": "integer", "minimum": 0},
+        "importedBelieved": {"type": "integer", "minimum": 0, "description": "those of importedConstants whose hidden proof or body was not checked"}
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
       "required": ["declaration", "verdict", "class"],
       "properties": {
         "declaration": {"type": "string"},
@@ -77,14 +91,27 @@
       "if": {"required": ["stopped"]},
       "then": {"required": ["leanErrorsShown"]},
       "else": {"not": {"required": ["leanErrorsShown"]}},
+      "allOf": [
+        {
+          "if": {"required": ["importsTrusted"], "properties": {"importsTrusted": {"const": true}}},
+          "then": {
+            "required": ["acceptedOnTrust", "acceptedOnTrustAuxiliary"],
+            "properties": {"accepted": {"const": 0}, "acceptedAuxiliary": {"const": 0}, "status": {"minimum": 1}}
+          },
+          "else": {"not": {"anyOf": [{"required": ["acceptedOnTrust"]}, {"required": ["acceptedOnTrustAuxiliary"]}, {"required": ["importedBelieved"]}]}}
+        }
+      ],
       "properties": {
         "format": {"const": "leanforth-elab-report"},
         "version": {"const": "0.1"},
+        "importsTrusted": {"type": "boolean", "description": "only with --trust-imports; true: what the imports hide was believed, and this is no full check: accepted is 0 and the status never 0. false: the file has no module header and was checked in full"},
         "leanErrors": {"type": "boolean"},
         "stopped": {"type": "string", "description": "why the run stopped before the file was checked to its end; the counts are those until then"},
         "leanErrorsShown": {"type": "boolean", "description": "whether Lean ended the file and so printed its messages before the run stopped"},
         "accepted": {"type": "integer", "minimum": 0, "description": "in a finished run those of notProved are among them, in a run that stopped early not"},
         "acceptedAuxiliary": {"type": "integer", "minimum": 0},
+        "acceptedOnTrust": {"type": "integer", "minimum": 0, "description": "with importsTrusted true, in place of accepted"},
+        "acceptedOnTrustAuxiliary": {"type": "integer", "minimum": 0, "description": "with importsTrusted true, in place of acceptedAuxiliary"},
         "notProved": {"type": "integer", "minimum": 0, "description": "what rests on sorry or an axiom outside the allowlist: counted in accepted too in a finished run, apart from it in one that stopped early"},
         "relaxed": {"type": "integer", "minimum": 0},
         "refused": {"type": "integer", "minimum": 0},
@@ -92,6 +119,7 @@
         "importedNotChecked": {"type": "integer", "minimum": 0},
         "importedChecked": {"type": "integer", "minimum": 0},
         "importedHidden": {"type": "integer", "minimum": 0},
+        "importedBelieved": {"type": "integer", "minimum": 0, "description": "with importsTrusted true: the imported constants reached whose hidden proof or body was not checked; not among importedChecked"},
         "status": {"type": "integer", "minimum": 0, "maximum": 7}
       }
     },

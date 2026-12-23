@@ -225,9 +225,8 @@ reason = "pass 1 refuses an import whose body names a hidden constant"
 [[fault]]
 id = "k3-header-unlooked"
 file = "src/bridge/recheck.fs"
-old = '''  header 0= if outcome-invalid exit then
-'''
-new = ''''''
+old = '''  header 0= if outcome-invalid exit then  header-kept'''
+new = '''  header-kept'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "an Environment of another shape read as if it had a header"
 
@@ -423,7 +422,7 @@ reason = "the session counts down constants in memory that was already let go"
 [[fault]]
 id = "k3-regions-before-first-session"
 file = "src/bridge/recheck.fs"
-old = '''rv rv-why held-go  rv /rv erase ;'''
-new = '''rv rv-why held-go  mp-free  rv /rv erase ;'''
+old = '''rv rv-header held-go  rv /rv erase ;'''
+new = '''rv rv-header held-go  mp-free  rv /rv erase ;'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "a module read in the first check is let go while that check's session still holds its constants"

@@ -4,8 +4,8 @@
 [[fault]]
 id = "join-changed-unasked"
 file = "src/bridge/settled.fs"
-old = '''dup asked? if own-asked exit then'''
-new = '''dup asked? if drop exit then'''
+old = '''if st st-rule @ execute else own-asked then ;'''
+new = '''if st st-rule @ execute else drop then ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "trust: a theorem checked over a constant that the finished file has another of is accepted"
 
@@ -28,8 +28,8 @@ reason = "a constant made again as it was is called another"
 [[fault]]
 id = "join-imports-unasked"
 file = "src/cli/elab.fs"
-old = '''el el-module @ 0= el el-public @'''
-new = '''false el el-public @'''
+old = '''  el el-module @ 0= if ['] imports-whole exit then'''
+new = '''  el el-module @ 0= if ['] imports-real exit then'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "trust: an import that the finished file has another of is not noticed"
 

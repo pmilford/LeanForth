@@ -5,6 +5,9 @@
 # TEXT" for a report without the text; "variant V" gives module A as AlteredParts.lean's V has
 # it (its private part changed, its main part as it was); "command text" or "command --json" runs
 # bin/leanforth itself; "prints TEXT" asks for a text anywhere in the output, before the report too.
+# A case with the header is run with --trust-imports as well (ADR 0026): "trusted N" is that status when
+# it is neither the same nor 6 for 0, and "trusted-says" and "trusted-never" ask of that report. A wrong
+# hidden proof gives 6 there: that is what the switch does not check, and why the status is never 0.
 === module A
 module
 public section
@@ -18,6 +21,10 @@ public meta import Lean
 open Lean Elab Command
 set_option debug.skipKernelTC true in
 run_cmd liftCoreM <| addDecl <| .thmDecl { name := `bad, levelParams := [], type := mkConst ``False, value := mkConst ``True.intro }
+=== module Holes
+module
+@[expose] public def shownHole : Nat := sorry
+public theorem hiddenHole : (1:Nat) = 2 := sorry
 === module B
 module
 @[expose] public def f (n : Nat) : Nat := match n with | 0 => 1 | n+1 => n
@@ -296,6 +303,9 @@ says t1: accepted; axioms: none; uses
 says t2: accepted; NOT PROVED: depends on realAx; uses
 says t3: accepted; axioms: none; uses
 never hidT
+trusted-says t1: accepted on trust; axioms seen: none; uses
+trusted-says t2: accepted on trust; NOT PROVED: depends on realAx; uses
+trusted-says accepted on trust: 3 declarations
 module
 import A
 theorem t1 : hid = 3 := hidT
@@ -315,6 +325,8 @@ theorem t : hid = 3 := by decide +kernel
 === case false-hidden-proof
 status 1
 says u: rejected: it uses the imported 'bad'
+trusted 6
+trusted-says u: accepted on trust; axioms seen: none; uses
 module
 import Bad
 theorem u : (1:Nat) = 2 := False.elim bad
@@ -322,6 +334,7 @@ theorem u : (1:Nat) = 2 := False.elim bad
 status 1
 says u: rejected: it uses the imported 'bad'
 says t: accepted; axioms: none; uses
+trusted 6
 module
 import Bad
 import A
@@ -349,15 +362,52 @@ forged! Bad
 === case false-hidden-proof-example
 status 1
 says example: rejected: it uses the imported 'bad'
+trusted 6
+trusted-says example: accepted on trust; axioms seen: none; uses
 module
 import Bad
 example : (1:Nat) = 2 := False.elim bad
 theorem fine : True := trivial
+=== case sorry-in-an-import
+says seen: accepted; NOT PROVED: depends on sorryAx; uses
+says unseen: accepted; NOT PROVED: depends on sorryAx; uses
+trusted-says seen: accepted on trust; NOT PROVED: depends on sorryAx; uses
+trusted-says unseen: accepted on trust; axioms seen: none; uses
+module
+import Holes
+theorem seen : shownHole = shownHole := rfl
+theorem unseen : (1:Nat) = 2 := hiddenHole
+=== case own-sorry-and-axiom
+says s: accepted; NOT PROVED: depends on sorryAx; uses
+says a: accepted; NOT PROVED: depends on ownAx; uses
+trusted-says s: accepted on trust; NOT PROVED: depends on sorryAx; uses
+trusted-says a: accepted on trust; NOT PROVED: depends on ownAx; uses
+trusted-says g: accepted on trust; axioms seen: none; uses
+module
+import A
+axiom ownAx : hid = 4
+theorem s : hid = 5 := sorry
+theorem a : hid = 4 := ownAx
+theorem g : hid = 3 := hidT
+=== case own-wrong-theorem
+status 1
+says w: rejected: declaration type mismatch
+trusted-says w: rejected: declaration type mismatch
+trusted-says not accepted on trust: Lean reported errors
+trusted-never g: accepted
+module
+import A
+public meta import Lean
+open Lean Elab Command
+theorem g : hid = 3 := hidT
+set_option debug.skipKernelTC true in
+run_cmd liftCoreM <| addDecl <| .thmDecl { name := `w, levelParams := [], type := mkConst ``False, value := mkConst ``True.intro }
 === case refused-dependent
 status 1
 says u: rejected: it uses the imported 'bad'
 says v: rejected: it uses '_private.Test.0.u', which was refused
 says w: accepted; axioms: none; uses
+trusted 6
 module
 import Bad
 theorem u : (1:Nat) = 2 := False.elim bad
@@ -398,6 +448,7 @@ theorem q : pk.val = pk.val := rfl
 === case two-definitions
 status 2
 says u: not supported yet by LeanForth: two constants named 'X', in GA and GB
+trusted 6
 module
 import GA
 import GM
@@ -405,6 +456,7 @@ theorem u : X = 0 ∧ ∃ n : Nat, n = 1 := ⟨rfl, m1⟩
 === case name-of-unseen
 status 2
 says X: not supported yet by LeanForth: two constants named 'X', in this file and in GB
+trusted 6
 module
 import GM
 public def X : Nat := 2
@@ -493,6 +545,7 @@ theorem t : hid = 3 := bad
 variant retyped
 status 4
 says t: not checked: the exported and the private part of 'hidT' (module A) differ
+trusted 6
 module
 import A
 theorem t : hid = 3 := hidT
@@ -500,6 +553,8 @@ theorem t : hid = 3 := hidT
 variant lacking
 status 4
 says t: not checked: the private part of its module A lacks hidT
+trusted 6
+trusted-says t: accepted on trust; NOT PROVED: depends on hidT; uses
 module
 import A
 theorem t : hid = 3 := hidT
@@ -507,6 +562,7 @@ theorem t : hid = 3 := hidT
 variant other-parameters
 status 4
 says t: not checked: the exported and the private part of 'hidT' (module A) differ
+trusted 6
 module
 import A
 theorem t : hid = 3 := hidT
@@ -514,6 +570,7 @@ theorem t : hid = 3 := hidT
 variant other-value
 status 1
 says t: rejected: it uses the imported 'hidT'
+trusted 6
 module
 import A
 theorem t : hid = 3 := hidT
@@ -521,12 +578,15 @@ theorem t : hid = 3 := hidT
 variant other-exposed-value
 status 4
 says t: not checked: the exported and the private part of 'shown' (module A) differ
+trusted 6
 module
 import A
 theorem t : shown = 4 := rfl
 === case assumed-behind
 variant assumed-behind
 says t: accepted; NOT PROVED: depends on hidT; uses
+trusted 6
+trusted-says t: accepted on trust; NOT PROVED: depends on hidT; uses
 module
 import A
 theorem t : hid = 3 := hidT
@@ -691,6 +751,8 @@ public theorem fine : True := True.intro
 === case two-faced-imported
 status 4
 says no: not checked: it uses the imported 'claim_holds': the exported and the private part of 'Claim' (module N1) differ
+trusted 6
+trusted-says no: accepted on trust; axioms seen: none; uses
 module
 public import N1
 theorem no : False := claim_holds
@@ -724,6 +786,8 @@ restated claim_holds as other
 === case restated-under-another-name-imported
 status 4
 says no: not checked: the private part of its module N5 lacks other
+trusted 6
+trusted-says no: accepted on trust; NOT PROVED: depends on other; uses
 module
 public import N5
 theorem no : False := other

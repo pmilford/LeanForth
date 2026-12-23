@@ -305,6 +305,20 @@ lacks, or gives to an import, has a line of its own (`strays-each`). A part that
 `module-export.fs` (`check --olean`, every module read) and `compare.fs` (`--compare`, the file named) ask the same of the
 parts on disk with `unlike-each`, before a constant is written or compared; there it is malformed, status 4.
 
+**With `--trust-imports`** ([ADR 0026](../adr/0026-trusting-the-imports-of-a-module-file.md)) there is no pass 2: `imports-judged` (`cli/elab.fs`) calls
+`imports-believed` (`believed.fs`) in its place, and the slots of pass 1 are the verdicts.
+
+- *Believed* is a library slot that is an axiom and whose constant in the private part of its module is none (`hides?`). Only the kind is read there.
+  A constant that is an axiom there, or that the part lacks, counts as an axiom, so a gap here gives NOT PROVED and not less. `believed?` is asked by
+  every word that reads a slot's axioms (`unlisted?`, `.axiom`, `j-axiom`).
+- `settle` runs as for every file, with a rule of its own for the imports' slots (`imports-shown`; the other two are `imports-real` after pass 2 and
+  `imports-whole` in a file without the header). The object that a declaration's name meant in pass 1 (`meant`) must be the final Environment's; the
+  slot's constant must be what the module's data shows, the data that Lean read (header field 6), or the axiom in place of it; a slot that the file does not
+  see must be the axiom in place of the private part's constant.
+- The index of the modules is that of pass 1, which its hidden constants came from. When the final Environment's header has other arrays of regions,
+  modules or data, nothing counts, status 2 (`same-reads?`): Lean code of the file had added to an environment with other imports.
+- The report has its words from one place (`accepted-text`), and `report` sets status 6 before the first line, so that no path gives 0.
+
 `module-parts.fs` reads the parts and holds the index; the writer of `check --olean` uses it too. The session takes
 pass 2's lookup, its rule of visible slots and its test of the names a declaration uses by `ks-over!`.
 

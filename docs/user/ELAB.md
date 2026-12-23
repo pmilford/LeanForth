@@ -65,6 +65,8 @@ line. All code of the file has run, and what it printed is written, before that 
   neither Lean nor an import of the file knows is an error of Lean's in the file (status 1), unless it is
   written `-Dweak.NAME=VALUE`, which then does nothing. `max_memory` and `timeout`, limits of the program `lean`, have no effect.
 - `--strict-axioms`: as for `check`, status 6 instead of Lean's 0 when something accepted is NOT PROVED.
+- `--trust-imports`: for a file with a `module` header, [believe what its imports hide](#trusting-the-imports). Much faster, and no
+  full check: status 6 at best. Not with `--compare`.
 - `--times`: at the end, where the [time](#where-the-time-goes) went.
 - `--compare FILE.olean`: whether the file's constants [are those Lean made of it](#the-same-constants-as-leans).
 - `--json`: Lean's messages as `lean --json` prints them, then one JSON object a declaration and a
@@ -156,6 +158,55 @@ The last line then says how many of the imported constants checked are hidden fr
 - `its imports were read without their hidden parts, in a file without the header`: Lean code of the file made an
   environment of its own with that view (`importModules` with `level := .exported`). LeanForth checks nothing over it,
   as an imported theorem would count as an axiom. Status 2.
+
+### Trusting the imports
+
+`elab --trust-imports FILE.lean` leaves the second check out ([ADR 0026](../adr/0026-trusting-the-imports-of-a-module-file.md)). It is for one file at a
+time: to see quickly whether it runs and what stops it.
+
+**The risk first.** An import can hide a wrong proof, or a `sorry`. Then every theorem that uses it can be wrong, even one that says `False`, and this
+run does not notice. A `sorry` in another file of your own project is the likely case. So the report never says `accepted` alone, the
+status is never 0, and the result counts nowhere as a check. To know, run the file again without the switch.
+
+What is still checked, by the same kernel: every declaration and `example` of the file; every imported definition they reach whose body
+the file sees; that the finished file says what was checked, and that [its public part](#what-other-modules-see-of-the-file) does. What is believed: the proof of every
+imported theorem, and every definition that a module keeps to itself. That the parts of a module's files belong together is not asked either.
+
+With `A.lean` in the same folder, compiled by Lean,
+
+```lean
+module
+public section
+def hid : Nat := 3
+theorem hidT : hid = 3 := by rfl
+```
+
+and the file `T.lean`,
+
+```lean
+module
+import A
+theorem t : hid = 3 := hidT
+```
+
+the report is
+
+```
+TRUST_OUTPUT
+```
+
+- `axioms seen`: the axioms that the file sees. Those that a hidden proof rests on are not known. A `sorry` or an axiom of the file, or one it
+  sees in an import, is NOT PROVED as ever: `accepted on trust; NOT PROVED: depends on ...`.
+- `believed, not checked`: the imported constants of which only the statement was used.
+- The status is 6 where a full check could give 0. The others stay: 1 for a wrong theorem of the file, 2 for what is not supported.
+- A run that stops early tells what was refused until then, and nothing that was accepted.
+- With `--json`: `"verdict":"accepted on trust"`, `"proved":false`, `"axiomsSeen"` in place of `"axioms"`, `"importedBelieved"`; in the last object
+  `"importsTrusted":true`, `"accepted":0` and `"acceptedOnTrust"`.
+- With `--compare` the command is refused, status 4: "all constants are Lean's" beside unchecked imports would read as a full check.
+- In a file without the header the switch changes nothing, and a line says so.
+- Only the command line gives it: no environment variable, option or text of the file does.
+
+TRUST_TIMES
 
 ### What other modules see of the file
 
@@ -282,7 +333,7 @@ Give the options the module was built with. A file for which Lean reports errors
 
 ## Exit status
 
-0 is given exactly when all of these hold:
+0 is given exactly when all of these hold (never to a `module` file with [`--trust-imports`](#trusting-the-imports)):
 
 1. Lean reports no error;
 2. LeanForth's kernel accepted, in this run, every constant of the file in the final environment, and every
@@ -334,7 +385,7 @@ not elaborate (`#guard_msgs (drop error) in`), Lean adds the theorem with `sorry
 | 3 | a resource limit |
 | 4 | a malformed command line, no seeds, a file that cannot be read, or a malformed import reached by a declaration (theorems that rest on each other, an inductive type without all its constructors, a name that is not its constant's, a safe constant that uses an `unsafe` or `partial` one) |
 | 5 | an internal fault |
-| 6 | with `--strict-axioms`: accepted, but something is NOT PROVED |
+| 6 | with `--strict-axioms`: accepted, but something is NOT PROVED; with `--trust-imports`: accepted, but on trust |
 | 7 | with `--compare`: accepted, but the constants are not all those of Lean's module file |
 
 The most severe wins, as for [`check`](COMMAND_LINE.md#exit-status), and each has a line that names its cause.

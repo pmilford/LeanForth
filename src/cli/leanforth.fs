@@ -1768,11 +1768,18 @@ defer cli-convert-run ( -- code )
   ."         [-o FILE.lf] [--decl NAME] FILE.lean" cr
   ."       write each theorem as LeanForth text; a theorem it cannot convert is a" cr
   ."       comment line saying why (and a line on stderr), and the exit status 2" cr ;
-: cli-elab-usage. ( -- )
+: cli-elab-form. ( -- )
   ."   elab [--seeds DIR] [--lean-path DIR] [-D NAME=VALUE] [--strict-axioms]" cr
-  ."         [--json] [--times] [--compare FILE.olean] FILE.lean" cr
+  ."         [--trust-imports] [--json] [--times] [--compare FILE.olean]" cr
+  ."         FILE.lean" cr ;
+: cli-elab-trust. ( -- )
+  ."       --trust-imports believes what a `module` file's imports hide: faster," cr
+  ."       no full check, `accepted on trust` and exit 6 at best" cr ;
+: cli-elab-usage. ( -- )
+  cli-elab-form.
   ."       run Lean's own front end on a Lean file and check each declaration;" cr
-  ."       exit 7: with --compare, not Lean's constants (docs/user/ELAB.md)" cr ;
+  ."       exit 7: with --compare, not Lean's constants (docs/user/ELAB.md)" cr
+  cli-elab-trust. ;
 : cli-verify-usage. ( -- )
   ."   verify SOURCE.fs --contract CONTRACT [--out DIR] [--json] [--detail]" cr
   ."         [--write-ir]" cr
@@ -1792,7 +1799,8 @@ defer cli-convert-run ( -- code )
   ." exit status: 0 all accepted (or done), 1 something rejected," cr
   ."   2 unsupported or unknown, 3 a resource limit, 4 malformed input or" cr
   ."   command line, 5 an internal fault, 6 all accepted but some NOT PROVED" cr
-  ."   (with --strict-axioms; else 0, as Lean), 7 accepted but not all as in" cr
+  ."   (with --strict-axioms; else 0, as Lean) or accepted on trust alone" cr
+  ."   (elab --trust-imports), 7 accepted but not all as in" cr
   ."   Lean's module file (elab --compare); the most severe of" cr
   ."   5, 4, 1, 3, 2, 6, 7 wins" cr ;
 : help-command ( -- code ) cli-usage. cli-codes. exit-accepted ;

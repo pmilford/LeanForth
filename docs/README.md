@@ -193,7 +193,8 @@ approval; the others are proposals.
 [0021](adr/0021-front-end.md) the front end: an untrusted elaborator and tactic engine in Forth whose every result the kernel re-checks; natural LeanForth as postfix words that build a Lean-shaped syntax tree; Lean's behaviour by default (proposed 2026-11-12; plan FE1–FE12) ·
 [0022](adr/0022-expr-data-word.md) Lean's node data (`Expr.Data` without its hash) in every term's 32-bit data word, from one builder both stores share; the snapshot's tier format 2; the kernel's no-metavariable rule, Lean's `check_no_metavar` (accepted 2026-12-17).
 [0023](adr/0023-relaxed-mode.md) Lean's relaxed mode: `unsafe` and `partial` definitions checked in full but for the ban on using themselves, marked apart, never accepted, invisible to ordinary checks (accepted 2026-12-21) ·
-[0024](adr/0024-two-checks-of-a-module-file.md) a file with a `module` header checked twice: once for Lean's code over what the file sees, once over the imports' hidden proofs, and only the second counts (approved 2026-12-22, plan 9.4.9s).
+[0024](adr/0024-two-checks-of-a-module-file.md) a file with a `module` header checked twice: once for Lean's code over what the file sees, once over the imports' hidden proofs, and only the second counts (approved 2026-12-22, plan 9.4.9s) ·
+[0026](adr/0026-trusting-the-imports-of-a-module-file.md) `elab --trust-imports`: the second check left out and the imports' hidden proofs believed, said in every line and never status 0 (building approved 2026-12-22, the merge is asked again, plan 9.4.9y).
 
 ## `reviews/` — review packets and records
 

@@ -145,12 +145,15 @@ end-structure
 : json? ( -- flag ) el el-json @ ;
 : trusting? ( -- flag ) el el-trust @ el el-module @ and ;
 \ What the report says of --trust-imports, before anything else.
+: .trusted ( -- )
+  ." TRUSTED IMPORTS (--trust-imports): what the imports hide was not checked; this is "
+  ." not a full check" cr ;
+: .trust-unused ( -- )
+  ." --trust-imports changes nothing: the file has no `module` header, and all it uses "
+  ." is checked" cr ;
 : .trust ( -- )
   el el-trust @ json? 0= and 0= if exit then
-  el el-module @ if ." TRUSTED IMPORTS (--trust-imports): what the imports hide was not"
-    ."  checked; this is not a full check" else
-    ." --trust-imports changes nothing: the file has no `module` header, and all it"
-    ."  uses is checked" then cr ;
+  trusting? if .trusted else .trust-unused then ;
 \ Lean's messages end and the report begins, once a run: its lines, an error's too, are
 \ those after the last such line, whatever the file printed before. (With --json an empty
 \ line: the file may have left its last line open. What it left in a file's buffer, which
@@ -186,7 +189,7 @@ end-structure
   s" --seeds" compare if usage then value-arg el el-seeds 2! ;
 : file-arg ( c-addr u -- ) el el-file 2@ nip if usage then el el-file 2! ;
 : compare? ( -- flag ) el el-olean 2@ nip 0<> ;
-\ "All constants are Lean's" beside imports that nobody checked would read as a full check.
+\ "All constants are Lean's" beside unchecked imports would read as a full check.
 : ?untrusted ( -- )
   compare? el el-trust @ and 0= if exit then
   s" --compare is not given with --trust-imports: its result would read as a full check"
@@ -310,7 +313,7 @@ texts-end constant seed-files
 : second-check ( -- outcome )
   false exported-pass  times-second
   el el-final @ el el-env @ ['] recheck during-imported  1 checked! ;
-\ (With --trust-imports the first check's slots stay, and those of hidden proofs are marked.)
+\ (With --trust-imports the first check's slots stay, those of hidden proofs marked.)
 : imports-judged ( -- outcome )
   trusting? if el el-final @ el el-env @ imports-believed else second-check then ;
 : ?rechecked ( -- )
@@ -333,7 +336,8 @@ texts-end constant seed-files
   ['] reached? library# ;
 
 \ How many of the slots that imported# has just reached are believed.
-: believed-reached# ( -- n ) [: ( d -- flag ) dup reached? swap believed? and ;] library# ;
+: believed-reached# ( -- n )
+  [: ( d -- flag ) dup reached? swap believed? and ;] library# ;
 
 \ ---- The axioms of a slot, each xt ( d -- ) once; an accepted slot's are always
 \ readable. One that hides an import's proof is none (bridge/believed.fs).
@@ -363,10 +367,12 @@ texts-end constant seed-files
 : j-n ( n key-addr key-u -- ) jw jw-key jw jw-n ;
 : j-axiom ( d -- ) dup believed? if drop else slot-name jw jw-string then ;
 : j-axioms ( d -- )
-  trusting? if s" axiomsSeen" else s" axioms" then jw jw-key jw jw-open-array ['] j-axiom axioms-each jw jw-close-array ;
+  trusting? if s" axiomsSeen" else s" axioms" then jw jw-key
+  jw jw-open-array ['] j-axiom axioms-each jw jw-close-array ;
 \ What the kernel took, in the words of the run: never a bare "accepted" for one that
 \ trusted its imports.
-: accepted-text ( -- c-addr u ) trusting? if s" accepted on trust" else s" accepted" then ;
+: accepted-text ( -- c-addr u )
+  trusting? if s" accepted on trust" else s" accepted" then ;
 \ In a run cut short what rests on `sorry` or another axiom is not called accepted: Lean
 \ writes a `sorry` for each error, and those errors were not printed.
 : slot-verdict ( d -- c-addr u )
@@ -389,13 +395,15 @@ texts-end constant seed-files
 : .not-proved ( d -- d )
   ." : " cut-short? 0= if accepted-text type ." ; " then
   ." NOT PROVED: depends on " dup ['] .unlisted .axioms ;
-: t-accepted ( d -- )
-  dup slot-name .text
-  dup proved? if ." : " accepted-text type ." ; axioms" trusting? if ."  seen" then ." : "
-    dup ['] .axiom .axioms else .not-proved then
-  ." ; uses " imported# .decimal ."  imported constants, "
+: .proved ( d -- d )
+  ." : " accepted-text type ." ; axioms" trusting? if ."  seen" then ." : "
+  dup ['] .axiom .axioms ;
+: .how-checked ( -- )   \ those that imported# has just reached
   trusting? if believed-reached# .decimal ."  of them believed, not checked"
-  else ." all checked in this run" then cr ;
+  else ." all checked in this run" then ;
+: t-accepted ( d -- )
+  dup slot-name .text  dup proved? if .proved else .not-proved then
+  ." ; uses " imported# .decimal ."  imported constants, " .how-checked cr ;
 : j-relaxed ( class d -- )
   j-open slot-name s" declaration" j-text  s" relaxed" s" verdict" j-text
   lf-safety-unsafe = if s" unsafe" else s" partial" then s" class" j-text j-close ;
@@ -676,20 +684,22 @@ texts-end constant cmp-texts
   ." imported constants: " counts drop dup .decimal ."  reached; " believed# tuck -
   .decimal ."  checked as the file sees them, " .decimal ."  believed, not checked" cr ;
 : t-counts ( -- )
-  trusting? if t-believed exit then
   ." imported constants: " counts drop .decimal ."  reached and checked in this run"
   el el-module @ if
     ." , " recheck-hidden# .decimal ."  of them hidden from this file" then
   ." ; the other " unreached .decimal ."  were not reached and not checked" cr ;
-\ (The note is of a status that such a run never gives.)
+\ (The note is of a status that a run that trusts its imports never gives.)
 : t-summary ( -- )
-  t-declared t-counts trusting? 0= if cli-not-proved-noted then  true el el-ended ! ;
+  t-declared  trusting? if t-believed else t-counts cli-not-proved-noted then
+  true el el-ended ! ;
 : j-ended ( -- ) false j-summary ;
 : summary ( -- ) ['] j-ended ['] t-summary reported ;
 \ Lean reported errors: nothing is accepted.
+: .not-accepted ( -- )
+  ." not " accepted-text type ." : Lean reported errors (above); no declaration counts"
+  ."  as " accepted-text type cr ;
 : t-errors ( -- )
-  ." not " accepted-text type ." : Lean reported errors (above); no declaration counts as "
-  accepted-text type cr
+  .not-accepted
   cli-worst @ exit-undecided = if
     ." LeanForth does not support part of this file yet; that can be what caused them" cr
   then  true el el-ended ! ;
@@ -717,7 +727,8 @@ texts-end constant cmp-texts
   ?compared summary ;
 \ (What rests on trust is no full check: 6 at best, whatever the file holds.)
 : report ( -- )
-  .begin  trusting? if exit-not-proved cli-code! then  all-refused ?broken  el el-env @ if accepted-all else errors then ;
+  .begin  trusting? if exit-not-proved cli-code! then
+  all-refused ?broken  el el-env @ if accepted-all else errors then ;
 
 \ ---- The command.
 \ --times: a line for each part, whatever became of the file, after all else.
