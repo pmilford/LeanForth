@@ -1,0 +1,212 @@
+#!/usr/bin/env python3
+"""bin/leanforth elab --all, both ways, over small files (make test-elab-all).
+
+  python3 tests/elab/elab_all.py --seeds DIR --lean LEAN --gforth GFORTH
+
+One list with files that pass, one with a wrong proof, one that ends its process, one that
+never ends, one that is missing, one that imports another's module, and files beside their own and
+an altered module file of pinned Lean (--compare-all). The run where the files share a process
+that read the modules, and the one where each has a process of its own (--separate), must give each file the
+status it should have, and the same lines, axioms, constants and comparisons. Every line is
+checked by its schema.
+"""
+import argparse, json, os, pathlib, re, resource, subprocess, sys, tempfile
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tests" / "support"))
+sys.path.insert(0, str(ROOT / "tests" / "elab"))
+import schema_subset  # noqa: E402
+from elab_compare import TEXT  # noqa: E402
+
+LIMIT = 45     # seconds, of the process of a file that never ends
+AMPLE = 900    # of the others: on a busy machine the seeds alone take 40 s, and no verdict may hang on that
+# The file, its text (None: no such file), its status. The wrong one first: no status may stay
+# for the files after it.
+FILES = [
+    ("Wrong.lean", "theorem fine : True := trivial\ntheorem wrong : 1 = 2 := rfl\n", 1),
+    ("Good.lean", "theorem good (n : Nat) : n + 0 = n := rfl\n#print axioms good\n"
+                  "theorem em' (p : Prop) : p ∨ ¬p := Classical.em p\n", 0),
+    ("Sorry.lean", "theorem open' : 1 = 1 := by sorry\n", 0),
+    ("Exits.lean", "theorem before : True := trivial\n#eval (IO.Process.exit 0 : IO Unit)\n", 2),
+    ("Missing.lean", None, 4),
+    ("NoImport.lean", "import Nowhere\ntheorem t : True := trivial\n", 1),
+    ("Header.lean", "module\npublic theorem shown (a b : Nat) (h : a = b) : b = a := h.symm\n", 0),
+    ("Unsafe.lean", "unsafe inductive U where | mk (f : U → Nat)\ntheorem beside : True := trivial\n", 2),
+    ("M.lean", TEXT, 0),
+    ("N.lean", TEXT, 7),
+    ("Uses.lean", "import M\ntheorem uses : imp 1 2 = 3 := rfl\ntheorem same_ack : ack = ack := rfl\n", 0),
+    # The twelfth: from so many on all of Lean's code is compiled before the copies are made.
+    ("Twelfth.lean", "theorem twelfth (p q : Prop) (h : p ∧ q) : q ∧ p := by\n  exact ⟨h.2, h.1⟩\n", 0),
+]
+SPINS = ("Spins.lean", "partial def spin (n : Nat) : IO Unit := spin (n + 1)\n#eval spin 0\n", 3)
+# Files whose code makes a module file and spoils one, then a file over each.
+ATTACKS = [
+    ("Makes.lean", '#eval show IO Unit from do\n'
+                   '  IO.FS.writeBinFile "built/Late.olean" (← IO.FS.readBinFile "built/M.olean")\n'),
+    ("Spoils.lean", '#eval IO.FS.writeFile "built/M.olean" "no module"\n'),
+    ("Uses.lean", FILES[-1][1]),
+    ("Late.lean", "import Late\ntheorem late : imp 1 2 = 3 := rfl\n"),
+]
+# What only one way can tell (docs/user/ELAB.md, "Many files").
+ONLY_ONE_WAY = ("importedNotChecked", "importedHidden", "importedChecked")
+
+
+def unordered(thing):
+    """A comparison's few names stand in another order in each way: all of them sorted, or none."""
+    if isinstance(thing, dict) and set(thing) == {"constants", "first"}:
+        names = sorted(thing["first"]) if thing["constants"] == len(thing["first"]) else None
+        return {"constants": thing["constants"], "first": names}
+    return {k: unordered(v) for k, v in thing.items()} if isinstance(thing, dict) else thing
+
+
+def why(record):
+    """The status, the seconds it took and, of a run that stopped early, why."""
+    stopped = [line["stopped"] for line in record.get("report", []) if "stopped" in line]
+    return " ".join([str(record.get("status")), f"{record.get('wallMs', 0) / 1000:.0f} s", *map(str, stopped)])
+
+
+def shared(record):
+    """What both ways must say of a file."""
+    lines = [{k: unordered(v) for k, v in line.items() if k not in ONLY_ONE_WAY}
+             for line in record["report"]]
+    if any("stopped" in line for line in lines):   # what was checked until then is one way's only
+        return {"status": record["status"], "builtModule": record["builtModule"]}
+    return {"status": record["status"], "report": lines, "builtModule": record["builtModule"],
+            "printed": record["printed"]}
+
+
+def differences(one, other):
+    """Where two things of one shape differ, a few of them, short."""
+    if isinstance(one, dict) and isinstance(other, dict):
+        return [f"{k}: {d}" for k in {**one, **other} for d in differences(one.get(k), other.get(k))][:5]
+    if isinstance(one, list) and isinstance(other, list) and len(one) == len(other):
+        return [d for a, b in zip(one, other) for d in differences(a, b)][:5]
+    return [] if one == other else [f"{str(one)[:150]} | {str(other)[:150]}"]
+
+
+def main():
+    # No core files of what crashes here, gigabytes each: with a program that takes them, as WSL has,
+    # 1 byte says so and 0 does not.
+    resource.setrlimit(resource.RLIMIT_CORE, (1, 1))
+    parser = argparse.ArgumentParser(description=__doc__)
+    for option in ("--seeds", "--lean", "--gforth"):
+        parser.add_argument(option, required=True)
+    options = parser.parse_args()
+    lean = str(pathlib.Path(options.lean).resolve())
+    prefix = subprocess.run([lean, "--print-prefix"], check=True, capture_output=True, text=True)
+    library = f"{prefix.stdout.strip()}/lib/lean"
+    schemas = {name: schema_subset.Validator(json.loads((ROOT / "schemas" / name).read_text()))
+               for name in ("elab-all-0.1.schema.json", "elab-report-0.1.schema.json")}
+    environment = dict(os.environ, GFORTH=options.gforth)
+    environment.pop("LEAN_PATH", None)
+    failures = []
+
+    def expect(what, passed):
+        print(f"{'ok' if passed else 'FAILED'}: {what}", flush=True)
+        failures.extend([] if passed else [what])
+
+    with tempfile.TemporaryDirectory() as name:
+        folder = pathlib.Path(name)
+        built = folder / "built"
+        built.mkdir()
+
+        def compiled(module, text):
+            (folder / f"{module}.lean").write_text(text)
+            subprocess.run([lean, "-R", ".", "-o", f"built/{module}.olean", f"{module}.lean"],
+                           check=True, cwd=folder)
+
+        compiled("M", TEXT)
+        compiled("N", TEXT.replace("a + b\nabbrev", "b + a\nabbrev"))
+        for file, text, _ in [*FILES, SPINS]:
+            if text is not None:
+                (folder / file).write_text(text)
+        (folder / "list").write_text("# the files\n\n" + "".join(f"{file}\n" for file, _, _ in FILES))
+
+        def elab(*more):
+            return subprocess.run(
+                [ROOT / "bin" / "leanforth", "elab", "--seeds", options.seeds,
+                 "--lean-path", f"{built}:{library}", *more],
+                cwd=folder, env=environment, capture_output=True, text=True)
+
+        def records(way, *more):
+            """The records by file, checked; printed on standard output and in the results file."""
+            run = elab("--all", "list", "--json", "--compare-all", "--jobs", "2",
+                       "--max-seconds", str(AMPLE), "--results", "results", *more)
+            lines = [json.loads(line) for line in run.stdout.splitlines() if line.startswith("{")]
+            wrong = [line for line in lines if schemas["elab-all-0.1.schema.json"].errors(line)]
+            expect(f"{way}: the lines follow the schema {run.stderr[-300:] if not lines else wrong[:2]}",
+                   lines and not wrong)
+            wrong = [part for line in lines for part in line.get("report", [])
+                     if schemas["elab-report-0.1.schema.json"].errors(part)]
+            expect(f"{way}: so do the reports in them {wrong[:2]}", not wrong)
+            kept = [json.loads(line) for line in (folder / "results").read_text().splitlines()]
+            order = [file for file, _, _ in FILES]
+            expect(f"{way}: the results file has the same lines, as the files ended",
+                   sorted(kept, key=lambda record: order.index(record["file"])) == lines[:-1])
+            last = lines[-1] if lines else {}
+            expect(f"{way}: the last line counts them, the worst status is the run's",
+                   (last.get("files"), last.get("status0"), last.get("status"), run.returncode)
+                   == (len(FILES), sum(s == 0 for _, _, s in FILES), 4, 4))
+            expect(f"{way}: each line says so", {line.get("way") for line in lines} == {way})
+            return {line["file"]: line for line in lines if "file" in line}
+
+        ways = [records("in-this-run"), records("with-file", "--separate")]
+        for file, _, status in FILES:
+            one, other = (way.get(file, {}) for way in ways)
+            expect(f"{file}: status {status} ({why(one)}, {why(other)})",
+                   one.get("status") == status == other.get("status"))
+            if one and other:
+                found = differences(shared(one), shared(other))
+                expect(f"{file}: both ways say the same {found or ''}", not found)
+        # A file that never ends has status 3 in both ways; in one run the next file is checked.
+        (folder / "endless").write_text("Spins.lean\nGood.lean\n")
+        (folder / "alone").write_text("Spins.lean\n")
+        for listed, statuses, *more in (("endless", [3, 0]), ("alone", [3], "--separate")):
+            run = elab("--all", listed, "--json", "--max-seconds", str(LIMIT), *more)
+            lines = [json.loads(line) for line in run.stdout.splitlines() if line.startswith("{")][:-1]
+            expect(f"a file that never ends {more}: status 3 ({', '.join(map(why, lines))})",
+                   [line["status"] for line in lines] == statuses and run.returncode == 3)
+        found = ways[0].get("N.lean", {}).get("report", [])
+        first = next((line for line in found if "comparedWith" in line), {})
+        expect("N.lean: the constant that is another in the module file is named",
+               first.get("checked", {}).get("different", {}).get("first") == ["imp"])
+
+        # What a file's code does to the module files on the disk is nothing to the files after it.
+        for file, text in ATTACKS:
+            (folder / file).write_text(text)
+        (folder / "attacks").write_text("".join(f"{file}\n" for file, _ in ATTACKS))
+        run = elab("--all", "attacks", "--json")
+        lines = [json.loads(line) for line in run.stdout.splitlines() if line.startswith("{")]
+        status = {line["file"]: line["status"] for line in lines if "file" in line}
+        expect(f"a module file written over is read as it was, one made late is not read {status}",
+               status == {"Makes.lean": 0, "Spoils.lean": 0, "Uses.lean": 0, "Late.lean": 4})
+        expect("and the two did what they were to do", (built / "Late.olean").exists()
+               and (built / "M.olean").read_text(errors="replace") == "no module")
+
+        # The command line, and the report as text.
+        (folder / "few").write_text("Good.lean\r\nWrong.lean")
+        run = elab("--all", "few")
+        expect("as text: Lean's messages, then a line for each file",
+               run.returncode == 1 and re.search(
+                   r"'good' does not.*error.*\n---- LeanForth's report ----\n"
+                   r"Good\.lean: accepted: 2 .*\(status 0\)\nWrong\.lean: Lean reported errors.*\(status 1\)\n"
+                   r"files: 2; with status 0: 1; ", run.stdout, re.S) is not None)
+        (folder / "empty").write_text("# none\n")
+        before = (folder / "Good.lean").read_text()
+        for what, *more in (
+                ("no file in the list", "--all", "empty"), ("no list", "--all", "nowhere"),
+                ("the results over the list", "--all", "few", "--results", "few"),
+                ("the results over a file of the list", "--all", "few", "--results", "Good.lean"),
+                ("the results over it by another path", "--all", "few", "--results", "./Good.lean"),
+                ("a file and a list", "--all", "few", "Good.lean"),
+                ("no process at a time", "--all", "few", "--jobs", "0"),
+                ("a comparison that is one file's", "--all", "few", "--compare", "built/M.olean")):
+            run = elab(*more)
+            expect(f"{what}: status 4 ({run.returncode})", run.returncode == 4)
+        expect("no file was written over", (folder / "Good.lean").read_text() == before)
+    print(f"elab_all: {len(failures)} failures")
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

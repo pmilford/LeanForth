@@ -38,6 +38,13 @@ decimal
 T{ plain+ s" --save-snapshot" arg+ snap arg+ ran -> 0 }T
 T{ first-line out-starts? left-line out-ends? s" 1 declaration: 1 accepted" out?
    -> true true true }T
+\ --lean-path with several folders, as LEAN_PATH: the first that has the file, its path in the
+\ snapshot's identity without the folder; in none, the first one's name in the refusal.
+: in-path ( c-addr u -- code ) line{ s" check --jobs 1 --olean PlainModule --lean-path" words+ arg+ ran ;
+T{ s" tests/no-such:tests/bridge/fixtures" in-path s" 1 declaration: 1 accepted" out? -> 0 true }T
+T{ s" tests/bridge/fixtures:tests/no-such" in-path -> 0 }T
+T{ s" tests/no-such:tests/cli" in-path
+   s\" error: module files: object file 'tests/no-such/PlainModule.olean' of module" out? -> 4 true }T
 \ Read back only as another Lean's records (its githash is "none").
 T{ line{ s" check --any-lean-version --snapshot" words+ snap arg+ ran
    s" 1 results taken from it" out? -> 0 true }T
@@ -65,10 +72,13 @@ bridge-open forth-wordlist set-current
   s s\" \nfile RegionFixture.olean " in-text? s s\" \nfile RegionFixture.olean.server " in-text? and
   s s\" \nfile RegionFixture.olean.private " in-text? and ;
 \ The hash of a file that is gone: 0, and said.
-: gone ( -- s | 0 ) s" x" msg-new s" tests/no-such-file" mk-string olean-file ;
-: after-gone ( -- s | 0 ) 0 s" tests/bridge/support.fs" mk-string olean-file ;
+: gone ( -- s | 0 ) s" x" msg-new s" tests/no-such-file" mk-string 0 olean-file ;
+: after-gone ( -- s | 0 ) 0 s" tests/bridge/support.fs" mk-string 0 olean-file ;
 bridge-close
 T{ identity-is? -> true }T
+\ A folder of the path that holds the module's own folder gives the same line.
+T{ s" PlainModule" s" tests/bridge:tests/bridge/fixtures" identity
+   dup s\" \nfile PlainModule.olean 2704 " in-text? nip -> true }T
 s" " copy-part s" .server" copy-part s" .private" copy-part
 T{ parts-identity three-lines? -> true }T
 T{ cli-options ' gone >string-execute s\" error: module files: tests/no-such-file could not be read again for its SHA-256\n"
@@ -119,7 +129,7 @@ bridge-open forth-wordlist set-current
 T{ ' spoilt refused-run s" error: module files: the constant '" out-starts?
    s\" ' could not be written: invalid\nerror: invalid: " out? -> 4 true true }T
 \ After a refusal nothing of the files read stays. (Not file+: the writer has a private one.)
-: one-more ( n file -- n' ) drop 1+ ;
+: one-more ( n file u -- n' ) 2drop 1+ ;
 T{ 0 ' one-more mx-each-file -> 0 }T
 \ A file that cannot be hashed: the run refused, nothing checked, no snapshot; the reason
 \ printed, with --json the report not-run.
@@ -146,6 +156,9 @@ T{ s" check --olean No.Such --lean-path tests/bridge/fixtures" run$
    out-starts? -> 4 true }T
 T{ s" check --json --olean No.Such --lean-path tests/bridge/fixtures" run$
    s" {" out-starts? s" module files" out? -> 4 true false }T
+\ A folder of the path that is longer than the file's own path is not the file's.
+T{ s" check --olean PlainModule --lean-path tests/bridge/fixtures/no/folder/of/this/name:tests/bridge/fixtures"
+   run$ s" 1 accepted" out? -> 0 true }T
 \ A file that is no module file: the region reader's own reason given on.
 s" not a module file" s" Bad.olean" scratch-file put-file
 T{ line{ s" check --olean Bad --lean-path" words+ scratch-folder arg+ ran

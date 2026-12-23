@@ -26,6 +26,9 @@
 \ When the file has one that an import it does not see has too, the file's is checked
 \ apart from the import's and what rests on it, and the import's stands for the name in
 \ the rest of the file. Any other two are refused as not supported, both modules named.
+\ The file, and what its names mean, are read from a source: this module's, from the slots
+\ of pass 1 and Lean's final Environment; or the one of units-check.fs, from what another
+\ process handed over (ADR 0025). The check is the same.
 \ An unsafe or partial declaration of the file is checked in Lean's relaxed mode in both
 \ passes and never accepted; no import that is one gets a slot.
 \
@@ -33,12 +36,17 @@
 \   exported-pass ( flag -- )  true: pass 1 begins, for a file with a `module` header:
 \       a refusal of an import is LeanForth's limit (exported-view!), and a constant that
 \       only an import's body names is an axiom. False: another file, or pass 1 is over.
+\   named-pass ( -- )  pass 1 of a file without that header, when what its names meant is
+\       asked for later (units.fs)
 \   recheck ( env kenv -- outcome )  pass 2 for the final Environment env and its
 \       Kernel.Environment kenv (borrowed until recheck-free): each declaration of the
 \       file that kenv holds and each `example`, in the order pass 1 accepted them, a
 \       block whole, with what an example rests on. Not ok when it could not begin:
 \       recheck-why ( -- s | 0 ) says why. Each refusal is one of add-decl.fs's
 \       (refusal@), never as one of Lean's; the slots are the session's (ks-each).
+\   recheck-over ( env kenv source -- outcome )  the same with another source (/source),
+\       which may do without the environments (0)
+\   recheck-units ( env kenv -- )  only the units made, for bridge/units.fs
 \   recheck-refused? ( cinfo -- flag )  pass 2 refused this constant of the file
 \   imports-paired ( env kenv -- outcome )  for a file without the header, after its run:
 \       the modules of the final environments (borrowed until recheck-free) with the data
@@ -74,10 +82,22 @@ begin-structure /unit
   field: unit-outcome       \ -1 not checked yet, ok, or how it was refused
   field: unit-twin          \ 0, or an import has its name too: twin-stands, twin-other
 end-structure
+\ A source: the xts of what the check asks for.
+begin-structure /source
+  field: source-units       \ ( -- outcome )  the units made, the imports' index too
+  field: source-seen        \ ( name -- cinfo | 0 )  the constant the file sees by a name
+  field: source-home        \ ( name -- number | -1 )  the module of an import it sees
+  field: source-mine        \ ( name -- flag )  a name of the unit being checked is no
+                            \ import's: the file's own, or refused
+  field: source-needs       \ ( -- )  what the unit being checked needs, checked
+  field: source-twin        \ ( cinfo -- u )  what an import of the same name is to it
+  field: source-run         \ ( -- outcome )  the kernel's check of the unit
+end-structure
 1 constant twin-stands     \ an equal theorem, which stands for the name in the file
 2 constant twin-other      \ another constant: not supported
 begin-structure /rv
-  field: rv-env  field: rv-kenv   \ the final environments (borrowed)
+  field: rv-source          \ the /source of this check
+  field: rv-env  field: rv-kenv   \ the final environments (borrowed), or 0
   /slab +field rv-units
   /memo +field rv-homes     \ a ConstantInfo of the file -> its unit's number
   /memo +field rv-real      \ an import's name -> its real ConstantInfo
@@ -105,6 +125,7 @@ end-structure
 : pass-free ( -- )   \ all but what the names meant in pass 1, and the modules read
   0 0 0 ks-over!  stores-free  rv rv-hidden held-go
   rv rv-unread held-go  rv rv-why held-go  rv /rv erase ;
+: source ( a-addr -- a-addr' ) rv rv-source @ + ;   \ the xt's place, by its offset
 lf-bridge set-current
 \ (The modules' memory last: the session counts down the constants it holds as it closes.)
 : recheck-free ( -- ) ks-close pass-free meant nmap-free mp-free ;
@@ -118,18 +139,17 @@ lf-bridge-private set-current
   begin dup scalar? if exit then dup name-pre dup scalar? 0= while nip repeat drop ;
 : private? ( name -- flag ) first-part s" _private" last-part? ;
 \ The module of an import's constant that Lean's environment names, or -1.
-: home ( name -- number | -1 )
+: home ( name -- number | -1 ) 0 source-home source perform ;
+: env-home ( name -- number | -1 )
   rv rv-env @ swap module-index option-held ?dup if unbox else -1 then ;
 \ The constant the file sees under a name, its own or an import's.
-: seen ( name -- cinfo | 0 )
+: seen ( name -- cinfo | 0 ) 0 source-seen source perform ;
+: env-seen ( name -- cinfo | 0 )
   counted rv rv-kenv @ counted swap environment-find option-held ;
 
 \ ---- Refusals of a name (closure.fs's; the closure names the constant).
-: in-module ( s number -- s' ) mp-name@ with-module ;
-: two-of ( name -- s ) s" two constants named " about s" , in " msg+ ;
 : clashing ( name -- 0 )
-  dup two-of over mp-home in-module s"  and " msg+
-  swap rv rv-clashes nmap@ drop unbox in-module outcome-unsupported cl-refuse 0 ;
+  dup rv rv-clashes nmap@ drop unbox clash-text outcome-unsupported cl-refuse 0 ;
 : clash! ( name number -- ) box swap rv rv-clashes nmap!  1 rv rv-clashed +! ;
 
 \ ---- An import's constant, by its name.
@@ -235,6 +255,7 @@ lf-bridge-private set-current
   dup listed-own? if drop true exit then
   dup kenv-finds ?dup if swap met+ else drop then false ;
 lf-bridge set-current
+: named-pass ( -- ) 0 0 ['] met-mine? ks-over! ;
 : exported-pass ( flag -- )
   dup exported-view!
   if ['] shown-finds 0 ['] met-mine? else 0 0 0 then ks-over! ;
@@ -259,13 +280,14 @@ lf-bridge-private set-current
   msg+ outcome-unsupported cl-refuse ;
 \ (Of an import that the file sees, another object: it can be equal, of an environment
 \ that Lean code of the file made for itself.)
+: foreign-meant ( name -- )
+  s" it uses " about s" , which was not this file's import when it was elaborated" msg+
+  outcome-unsupported cl-refuse ;
 : other-meant ( name -- )
-  dup home 0< if changed-text else
-    s" it uses " about s" , which was not this file's import when it was elaborated" msg+
-  then outcome-unsupported cl-refuse ;
+  dup home 0< if changed-text outcome-unsupported cl-refuse else foreign-meant then ;
 \ (Every name asked for here was met in pass 1: one that was not is refused.)
 : as-met? ( name -- flag ) dup meant nmap@ if swap seen = else drop false then ;
-: mine? ( name -- flag )
+: env-mine? ( name -- flag )
   dup own-unit ?dup if own-passed exit then
   dup home 0< over seen 0<> and if smuggled true exit then
   dup as-met? if drop false else other-meant true then ;
@@ -287,10 +309,10 @@ lf-bridge-private set-current
   box newest unit-uses dup >r @ list-cons r> ! ;
 : slot-use ( d -- )
   ks-owner ?dup if number-of dup 0< if drop else use+ then then ;
+: homed ( cinfo -- ) units# 1- swap 0 rv rv-homes memo! ?room ;   \ of the newest unit
 : unit+ ( d cinfo -- )
   over lf-env-first-of 2 pick = if over mutual? unit-new then
-  dup counted newest unit-cinfos held+
-  units# 1- swap 0 rv rv-homes memo! ?room  ['] slot-use ks-deps ;
+  dup counted newest unit-cinfos held+  homed  ['] slot-use ks-deps ;
 
 \ Wanted: the units the final environment holds, the examples, and what those use.
 : kept? ( unit -- flag )
@@ -300,18 +322,21 @@ lf-bridge-private set-current
 : want-uses ( unit -- )
   dup kept? if true over unit-wanted ! then
   dup unit-wanted @ if unit-uses @ ['] want list-each else drop then ;
-: units-made ( -- )
+: units-new ( -- )
   /unit dup slab-limit-max rv rv-units slab-init ?room
-  1 1 rv rv-homes memo-init ?room
+  1 1 rv rv-homes memo-init ?room ;
+: units-made ( -- )
+  units-new
   lf-env-view drop ['] unit+ ks-each
   units# 0 ?do units# 1- i - unit@ want-uses loop ;
 
 \ ---- The twins: a name of the file's that an import it cannot see has too.
-: twin-of ( cinfo -- u )
+: env-twin ( cinfo -- u )
   dup info-name mp-find 0= if drop 0 exit then
   same-theorem? if twin-stands else twin-other then ;
 : twin! ( unit -- )
-  0 over unit-cinfos @ [: ( u cinfo -- u' ) twin-of max ;] array-each swap unit-twin ! ;
+  0 over unit-cinfos @ [: ( u cinfo -- u' ) 0 source-twin source perform max ;]
+  array-each swap unit-twin ! ;
 : twins-found ( -- ) ['] twin! rv rv-units slab-each ;
 
 \ ---- The imports' constants the units need, all of them before the first unit is
@@ -320,7 +345,8 @@ lf-bridge-private set-current
   dup cinfo-kind info-rec = if drop exit then
   dup cinfo-val dup val-type ks-need swap cinfo-kind val-value ?dup if ks-need then ;
 : now! ( k -- ) rv rv-now ! ;
-: now-needs ( -- ) now unit-cinfos @ ['] term-needs array-each ;
+: env-needs ( -- ) now unit-cinfos @ ['] term-needs array-each ;
+: now-needs ( -- ) 0 source-needs source perform ;
 : library-needs ( -- )
   units# 0 ?do i unit@ unit-wanted @ if i now! now-needs cl-again then loop ;
 \ What was checked before a name proved to be two constants' may rest on the wrong one: a
@@ -378,7 +404,7 @@ lf-bridge-private set-current
 : kernel-text ( outcome -- s )
   >r s" LeanForth's kernel refused it over the real constants of its imports (" msg-new
   r> ks-code ?dup if nip lf-diag-name else outcome-text then msg+ s" )" msg+ ;
-: run-now ( -- outcome )
+: env-run ( -- outcome )
   now unit-cinfos @ default-fuel now unit-mutual @ if ks-run-mutual else ks-run then ;
 \ The kernel's flags of an inductive block must be Lean's (add-decl.fs's built).
 : block-warned? ( -- flag )
@@ -386,7 +412,7 @@ lf-bridge-private set-current
 \ (One that passed Lean's relaxed check, ADR 0023, stays in the file as it did in pass 1:
 \ its slot says that it is relaxed, and the kernel lets no safe declaration use it.)
 : kernel-asked ( -- outcome )
-  run-now ks-relaxed? if drop outcome-ok exit then
+  0 source-run source perform  ks-relaxed? if drop outcome-ok exit then
   dup ok? if block-warned? if drop outcome-rejected then then ;
 : verdict-now ( -- )
   kernel-asked dup ok? if now unit-outcome ! ks-keep
@@ -401,24 +427,33 @@ lf-bridge-private set-current
 
 \ ---- The check.
 \ The index over the parts Lean read; its refusals are a closure's, so one is begun. It
-\ lets go of the modules pass 1 read (mp-start): pass 1's session is closed before it.
+\ lets go of the modules that pass 1 read (mp-start), so pass 1's session is
+\ closed before it.
 : index-made ( -- outcome )
-  ['] mp-find ['] none-pass ['] cl-at-once cl-start
+  mp-closure
   index-filled cl-outcome ;
+: env-units ( -- outcome ) units-made ks-close index-made ;
+create env-source   \ in /source's order
+  ' env-units , ' env-seen , ' env-home , ' env-mine? , ' env-needs ,
+  ' env-twin , ' env-run ,
 : started ( -- outcome )
-  units-made ks-close index-made dup ok? 0= if exit then drop
-  ['] real ['] visible-now? ['] mine? ks-over!  session-opened ;
+  0 source-units source perform dup ok? 0= if exit then drop
+  ['] real ['] visible-now? 0 source-mine source @ ks-over!  session-opened ;
 : stopped-why ( -- )
   cl-reason ?dup if counted else
     s" the kernel's session for the imports' real constants did not open" msg-new then
   rv rv-why ! ;
 lf-bridge set-current
 : imports-paired ( env kenv -- outcome )
-  rv rv-kenv ! rv rv-env !  ['] file-of ['] 2drop ['] 2drop mp-start  paired ;
-: recheck ( env kenv -- outcome )
-  pass-free rv rv-kenv ! rv rv-env ! mk-empty-array rv rv-hidden !
+  env-source rv rv-source !  rv rv-kenv ! rv rv-env !
+  ['] file-of ['] 2drop ['] 2drop mp-start  paired ;
+: recheck-over ( env kenv source -- outcome )
+  pass-free rv rv-source ! rv rv-kenv ! rv rv-env !  mk-empty-array rv rv-hidden !
   started dup ok? if drop imports-checked then
   dup ok? 0= if stopped-why exit then  units-checked ks-leave ;
+: recheck ( env kenv -- outcome ) env-source recheck-over ;
+: recheck-units ( env kenv -- )
+  pass-free env-source rv rv-source ! rv rv-kenv ! rv rv-env !  units-made ;
 : recheck-refused? ( cinfo -- flag )
   number-of dup 0< if drop false else unit@ refused? then ;
 : recheck-hidden# ( -- n )

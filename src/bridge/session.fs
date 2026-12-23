@@ -37,13 +37,22 @@
 \       as library slots, one step a constant or inductive block (bridge/closure.fs's
 \       cl-deps, whose cl-outcome, cl-culprit and cl-reason then say what refused; the
 \       caller goes on with cl-again, which remembers it: no constant is checked twice)
+\   ks-need-names ( names -- )  the same for a Lean Array of the names used
+\   ks-dump ( name -- )  the constant itself and what it needs, checked so
+\       (bridge/library-session.fs's whole library)
 \   ks-run ( cinfos fuel -- outcome )  one declaration written as one step and checked
 \       with fuel: a Lean Array (borrowed until ks-insert) of its one ConstantInfo, or of
 \       an inductive block's, the types, the constructors, then the recursors. Ok only
 \       when the step is ok and wrote one line, and it has a slot for each ConstantInfo,
 \       all accepted, each of its name. ks-run-mutual ( cinfos fuel -- outcome ) is the
-\       same for a mutual declaration's definitions, a line each. An unsafe or partial
-\       declaration that passed Lean's relaxed check (ADR 0023) ends rejected, with
+\       same for a mutual declaration's definitions, a line each.
+\       ks-run-lines ( cinfos fuel mutual? lines records -- outcome ) is the same for one
+\       that another writer wrote (bridge/units-check.fs): lines ( -- outcome ) gives its
+\       lines to step-line, of which records are declarations, and cinfos stand for them
+\       by their names; the kernel reads only the lines. ks-lines-to
+\       ( cinfos mutual? sink -- outcome ) gives sink the lines ks-run would check. An
+\       unsafe or partial declaration that passed Lean's relaxed check (ADR 0023) ends
+\       rejected, with
 \       ks-relaxed? ( -- flag ) true (until the next run or ks-unjudged ( -- )): Lean's
 \       map takes it, but it proves nothing, and a caller that asks no further reports a
 \       refusal. Any other ends with the set's, the stage's, the feed's or the check's
@@ -70,9 +79,12 @@
 \   ks-owner ( d -- cinfo | 0 )  a slot's ConstantInfo: 0 for a member of a block, a base
 \       slot or one neither accepted nor relaxed;
 \       ks-library? ( d -- flag ) a base or library slot
+\   ks-accepted# ( -- n )  the constants the kernel accepted in this session, counted from
+\       its own verdicts: the base and library slots whose outcome is ok (not own-base's)
 \   ks-deps ( i*x d xt -- j*x )  xt ( i*x d2 -- j*x ) on each slot d2 that slot d uses
 \   ks-looked ( i*x d xt -- j*x )  the same for each slot that the kernel looked up by
 \       name while it checked d, whether or not d names it
+\   ks-steps# ( -- n )  the steps tried since the session was opened
 \   ks-each ( xt -- )  xt ( d cinfo -- ) on each user slot, in the order added
 \   ks-close ( -- )  the session closed, everything it holds let go
 \   cells-zeroed ( n slab -- )  n cells of a slab of the caller's own, all 0 (private)
@@ -91,6 +103,7 @@
 \ it; one call at a time in a context, never one inside another's step.
 
 base @ decimal
+require ../lib/find.fs
 require ../lib/memo.fs
 require ../lib/slab.fs
 require ../kernel/env-session.fs
@@ -119,7 +132,10 @@ begin-structure /ks
   field: ks-xt  field: ks-n  cl-args-most cells +field ks-args   \ the unit being written
   field: ks-cinfos          \ the ConstantInfos of the declaration being added (borrowed)
   field: ks-last            \ the last step's first slot, or -1
+  field: ks-steps           \ the steps tried
   field: ks-mutual          \ true: they are a mutual declaration's
+  field: ks-lines           \ who writes their lines, xt ( -- outcome ); 0: the one here
+  field: ks-records         \ how many declaration lines that one has
   field: ks-relaxed         \ true: the last run passed the relaxed check
   field: ks-no-quot         \ 0, or the outcome the Environment's own base had
 end-structure
@@ -143,9 +159,14 @@ end-structure
 lf-bridge set-current
 : ks-library? ( d -- flag ) owner@ library-bit and 0<> ;
 : ks-owner ( d -- cinfo | 0 ) owner@ library-bit invert and ;
+: ks-accepted? ( d -- flag )
+  dup ks-library? if lf-env lf-env-slot lf-slot-accepted? else drop false then ;
+: ks-accepted# ( -- n )
+  0 kss-open? if lf-input-count ['] ks-accepted? count-index then ;
 : ks-inserted? ( cinfo -- flag ) 0 ks ks-set memo-at 0<> ;
 : ks-finds? ( kenv cinfo -- flag )
   tuck info-name swap counted swap counted environment-find option-held = ;
+: ks-steps# ( -- n ) ks ks-steps @ ;
 : ks-broken? ( -- flag ) kss-open? kss-ready? 0= and ;
 
 \ ---- A step: the set picked, admitted and kept as the last of its kind, the step added.
@@ -170,10 +191,12 @@ lf-bridge-private set-current
 : picked-set ( pick last -- set outcome )
   {: last :} pick-each ks ks-picked slab-data last @ kss-set
   dup ok? if last @ kss-set-free over last ! then ;
-\ The step whose lines xt ( -- outcome ) writes, checked over the slots pick is true of;
-\ last: the cell of the last such set.
-: stepped ( xt pick last -- first n outcome )
-  picked-set ok-then? if kss-add else nip -1 0 rot then ;
+\ The step whose lines xt ( -- outcome ) writes, checked over a set:
+\ made ( -- set outcome ) makes that set.
+: (stepped) ( xt made -- first n outcome )
+  step-set step-in ok-then? if kss-add else nip -1 0 rot then ;
+: stepped ( xt made -- first n outcome )
+  1 ks ks-steps +!  ['] (stepped) step-write step-in ;
 : step-line ( c-addr u -- outcome ) kss-session-stage stage-line ;
 : step-start ( -- )
   true kss-session-stage stage-any-version! ['] step-line bx-start ;
@@ -198,16 +221,29 @@ lf-bridge-private set-current
 \ The quotient is only ever in the base, as a session takes no quotient record: met later,
 \ it gets the base's outcome when that was refused.
 : no-quot ( -- outcome ) ks ks-no-quot @ ?dup 0= if outcome-unsupported then ;
+: warned ( -- outcome )
+  s" the kernel accepts it with a warning only" msg-new outcome-rejected tuck cl-refuse ;
 \ A unit the kernel accepts with a warning is not the one Lean's Environment has: refused,
 \ as in the base (slot-accepted?). Else its slots get their owner.
 : unit-verdict ( first n -- outcome )
-  2dup unwarned? 0= if 2drop outcome-rejected exit then unit-owner owned outcome-ok ;
+  2dup unwarned? 0= if 2drop warned exit then unit-owner owned outcome-ok ;
 : with-reason ( outcome -- outcome ) ks-roomless ?dup if over cl-refuse then ;
+\ The library's set holds every library slot: made once, then grown by each step whose
+\ slots got an owner. One that cannot grow is let go, and the next step makes it anew.
+: library-set ( -- set outcome )
+  ks ks-library-set @ ?dup if outcome-ok exit then
+  ['] ks-library? ks ks-library-set picked-set ;
+: (library-set+) ( first n -- ) {: f n :}
+  ks ks-library-set @ f n kss-set-grow
+  ok? 0= if kss-set-free 0 then ks ks-library-set ! ;
+: library-set+ ( first n -- ) ['] (library-set+) step-set step-in ;
+: unit-kept ( first n -- outcome )
+  2dup unit-verdict dup ok? if drop library-set+ outcome-ok else nip nip then ;
 : new-unit ( -- outcome )
   ks ks-xt @ ['] bx-quot = if no-quot exit then
   library-fuel lf-check-budget lf-diag-clear
-  ['] unit-lines ['] ks-library? ks ks-library-set stepped one-line
-  dup ok? if drop unit-verdict else nip nip with-reason then ;
+  ['] unit-lines ['] library-set stepped one-line
+  dup ok? if drop unit-kept else nip nip with-reason then ;
 
 \ ---- The closure's other hooks, over the Environment of the call.
 : kenv-finds ( name -- cinfo | 0 )
@@ -252,7 +288,7 @@ lf-bridge-private set-current
 
 \ The recursors of an inductive block (IndPredBelow.lean:227): T.rec for each of its
 \ types, First.rec_1 to rec_n for its n nested ones.
-: rec+ ( list name -- list' ) s" rec" name-dot swap list-cons ;
+: block-rec+ ( list name -- list' ) s" rec" name-dot swap list-cons ;
 : nested-recs+ ( list first n -- list' )
   0 ?do tuck s" rec_" msg-new i 1+ msg-u+ name-child swap list-cons swap
   loop drop ;
@@ -261,7 +297,7 @@ lf-bridge-private set-current
 : block-recs ( name -- list | 0 )
   kenv-find 0= if 0 exit then dup cinfo-kind info-induct <> if drop 0 exit then
   cinfo-val dup ind-all listed ?dup 0= if drop 0 exit then
-  0 box swap ['] rec+ list-each swap nested nested-recs+ ;
+  0 box swap ['] block-rec+ list-each swap nested nested-recs+ ;
 
 \ ---- The base, and the session over it.
 : base-line ( c-addr u -- outcome ) ks ks-base stage-line ;
@@ -292,9 +328,10 @@ texts-end constant own-base
 : base-accepted ( -- outcome )
   lf-env-view ok? slots-accepted? and lf-env-clear
   if outcome-ok else outcome-rejected then ;
+: session-check ( -- ) ['] lf-check-declaration step-check step-in ;
 : base-checked ( -- outcome )
   library-fuel 64 lf-check-input nip  dup ok? if drop base-accepted then
-  dup ok? if drop base-known! ['] lf-check-declaration kss-ready then ;
+  dup ok? if drop base-known! ['] session-check kss-ready then ;
 : opened-once ( -- outcome )
   ['] kenv-find ['] block-recs ['] cl-at-once cl-start
   ks-over 2 cells + @ ?dup if cl-mine! then
@@ -332,6 +369,8 @@ lf-bridge set-current
   kss-open? if ks ks-kenv ! ks-broken? 0= flag>outcome exit then
   ['] opened during-imported dup ok? 0= if ks-close exit then cl-again ;
 : ks-need ( e -- ) ['] cl-deps during-imported ;
+: ks-need-names ( names -- ) ['] cl-names during-imported ;
+: ks-dump ( name -- ) ['] cl-dump during-imported ;
 
 \ ---- A user's declaration.
 lf-bridge-private set-current
@@ -361,23 +400,33 @@ lf-bridge-private set-current
   dup cinfo-val swap cinfo-kind alone-mark ;
 : lines# ( -- n ) ks ks-mutual @ if cinfos# else 1 then ;
 : cinfo-lines ( -- outcome )
-  step-start ['] ks-mark bx-marks! ks ks-cinfos @ bx-cinfos bx-end ;
+  ['] ks-mark bx-marks! ks ks-cinfos @ bx-cinfos bx-end ;
+: step-lines ( -- outcome )
+  ks ks-lines @ ?dup if true kss-session-stage stage-any-version! execute exit then
+  step-start cinfo-lines ;
+: records ( -- n ) ks ks-lines @ if ks ks-records @ else bx-records then ;
 : own-slots? ( n -- flag ) cinfos# = dup if drop cinfos# ['] own-name? all? then ;
 \ The slots all accepted, or all relaxed: only then may the step's outcome say so, and
 \ only when it wrote the declaration's lines and has its slots, by their names.
 : passed? ( first n outcome -- flag )
   dup ok? if drop 2drop true exit then
   outcome-rejected = if kss-relaxed? dup ks ks-relaxed ! else 2drop false then ;
-: as-written? ( n -- flag ) own-slots? bx-records lines# = and ;
+: as-written? ( n -- flag ) own-slots? records lines# = and ;
 : own-verdict ( first n outcome -- outcome' )
   {: first n outcome :} n if first else -1 then ks ks-last !
   first n outcome passed? 0= if outcome exit then
   n as-written? if outcome exit then ks-unjudged outcome-invalid ;
-: run ( cinfos fuel mutual? -- outcome )
+: user-set ( -- set outcome ) ['] visible? ks ks-user-set picked-set ;
+: run-over ( cinfos fuel mutual? -- outcome )
   ks ks-mutual ! lf-check-budget ks ks-cinfos ! -1 ks ks-last ! ks-unjudged
-  lf-diag-clear ['] cinfo-lines ['] visible? ks ks-user-set stepped own-verdict ;
+  lf-diag-clear ['] step-lines ['] user-set stepped own-verdict ;
+: run ( cinfos fuel mutual? -- outcome ) 0 ks ks-lines ! run-over ;
 lf-bridge set-current
 : ks-run ( cinfos fuel -- outcome ) false run ;
+: ks-lines-to ( cinfos mutual? sink -- outcome )
+  bx-start ks ks-mutual ! ks ks-cinfos ! cinfo-lines ;
+: ks-run-lines ( cinfos fuel mutual? lines records -- outcome )
+  ks ks-records ! ks ks-lines ! run-over ;
 : ks-run-mutual ( cinfos fuel -- outcome ) true run ;
 : ks-slot ( -- d ) ks ks-last @ ;
 : ks-large? ( -- flag ) lf-ind-state lf-ind-large @ 0<> ;

@@ -1,0 +1,235 @@
+\ Declarations held as the records of an export and not as Lean's objects (ADR 0025, D15):
+\ one stage of its own beside the kernel's session, into which the export lines of one
+\ declaration are read, and beside them, when asked, those of Lean's constants of the same
+\ names. Equal names, levels and expressions have one number in a stage, so two constants
+\ are compared by numbers. The stage gives nothing to the kernel. On the trust boundary
+\ for two answers: which constants a declaration names and declares
+\ (bridge/units-check.fs), and that it equals the one of Lean's module file (never that it
+\ is accepted).
+\
+\ Two constants compare as bridge/compare.fs has it, with its names for the results
+\ (cmp-equal to cmp-different), but for what the lines do not hold: metadata, and the mark
+\ of a `let` that was written `have`. Two expressions equal but for the names and kinds of
+\ binders are found by a walk over both, each pair of nodes once.
+\
+\ Words (lf-bridge):
+\   staged-new ( -- )  the stage empty: made, or what it held let go
+\   staged-put ( xt -- outcome )  the lines that xt ( -- outcome ) gives to staged-line
+\       ( c-addr u -- outcome ) read into the stage, after what it holds. A line is
+\       changed while it is read. Any outcome but ok, or a THROW, leaves the stage empty
+\   staged-cinfos ( cinfos -- outcome )  a Lean Array of ConstantInfos (borrowed) so
+\   staged# ( -- n )  the declarations held, numbered from 0; an inductive block is one
+\       (staged-block? ( d -- flag )), then each of its types, constructors and recursors
+\   staged-kind ( d -- kind )  its kind as ConstantInfo's tag
+\   staged-name ( d -- name )  its name, a new Lean Name
+\   staged-safe? ( d -- flag )  neither unsafe nor partial
+\   staged-lines ( -- n )  the declarations given by a line of their own
+\   staged-uses ( i*x xt -- i*x )  xt ( i*x name -- i*x ) on the name (borrowed) of each
+\       constant that an expression held names, once
+\   staged-nat? ( -- flag ), staged-text? ( -- flag )  one of them has a number, a text
+\   staged-same-name? ( d1 d2 -- flag )
+\   staged-sorry? ( d -- flag )  its type is `sorryAx P true`, for some P
+\   staged-how ( d1 d2 -- how )  how two constants of one name compare
+\   staged-theorem? ( d1 d2 -- flag )  module-parts.fs's same-theorem? of the two
+\   staged-free ( -- )
+\   tier-name ( id tier -- name )  a name of a tier as a new Lean Name
+\
+\ Example (lines in a text, the module's constant beside it):
+\   staged-new  ' lines staged-put drop  staged#  module-cinfos staged-cinfos drop
+\   0 swap staged-how cmp-equal = .
+\
+\ State: one context record, sd.
+
+base @ decimal
+require ../lib/memo.fs
+require ../lib/slab.fs
+require ../import/stage.fs
+require ./export.fs
+require ./compare.fs
+
+bridge-open
+lf-bridge-private set-current
+\ The stage's kinds (import/ndjson.fs): the bridge gave their names to tags of its own.
+get-order  forth-wordlist 1 set-order
+kind-axiom constant stage-axiom  kind-quot constant stage-quot
+set-order
+begin-structure /sd
+  /stage +field sd-stage
+  /tier-mark +field sd-start   \ the empty stage's tier
+  /memo +field sd-pairs        \ the pairs of expressions found equal but for binders
+  /memo +field sd-seen         \ the names given out by staged-uses
+  field: sd-cinfos             \ the ConstantInfos being written (borrowed)
+end-structure
+/sd context-record: sd
+10 constant sd-log2            \ the stage's first table: 2^10 expressions
+: held-stage ( -- stage ) sd sd-stage ;
+: held-tier ( -- tier ) held-stage stage-tier ;
+
+lf-bridge set-current
+: staged-free ( -- )
+  held-stage stage-free sd sd-pairs memo-free sd sd-seen memo-free sd /sd erase ;
+' staged-free context-teardown
+lf-bridge-private set-current
+: stage-made ( -- )
+  sd-log2 held-stage stage-init ?room  true held-stage stage-any-version!
+  held-stage stage-start sd sd-start /tier-mark move
+  2 0 sd sd-pairs memo-init ?room  1 0 sd sd-seen memo-init ?room ;
+: stage-there? ( -- flag ) held-stage stage-state @ staging-blank <> ;
+\ (Back to the mark of the empty stage: a later read took marks of its own.)
+: stage-emptied ( -- )
+  sd sd-start held-stage stage-start /tier-mark move  held-stage stage-rollback ?room
+  sd sd-pairs memo-empty ;
+lf-bridge set-current
+: staged-new ( -- ) stage-there? if stage-emptied else stage-made then ;
+: staged# ( -- n ) held-stage stage-decls ;
+: staged-line ( c-addr u -- outcome ) held-stage stage-line ;
+: staged-put ( xt -- outcome )
+  staged# if held-stage stage-extend ?room then
+  held-stage stage-produce ;
+: staged-cinfos ( cinfos -- outcome )
+  sd sd-cinfos !
+  [: ( -- outcome ) ['] staged-line bx-start sd sd-cinfos @ bx-cinfos bx-end ;]
+  staged-put ;
+
+\ ---- One declaration.
+: staged-block? ( d -- flag ) held-stage staged-kind@ kind-inductive = ;
+\ (The stage has the block itself between a quotient and a type.)
+: staged-kind ( d -- kind )
+  held-stage staged-kind@ dup stage-quot > if 1- then stage-axiom - ;
+lf-bridge-private set-current
+: text-part ( prefix id tier -- name )
+  2dup name-tag@ tag-name-num = if name-number@ cell-to-nat name-mk-num
+  else name-text@ mk-string name-mk-str then ;
+lf-bridge set-current
+: tier-name ( id tier -- name ) recursive
+  over 0= if 2drop 0 box exit then
+  2dup name-prefix@ over tier-name -rot text-part ;
+: staged-name ( d -- name ) held-stage staged-name@ held-tier tier-name ;
+: staged-safe? ( d -- flag )
+  dup held-stage staged-unsafe? 0= swap held-stage staged-safety@ 0= and ;
+lf-bridge-private set-current
+\ A block's members have the block's line; every other declaration one of its own.
+: own-line? ( d -- flag ) held-stage staged-kind@ kind-inductive 1+ < ;
+lf-bridge set-current
+: staged-lines ( -- n ) 0 staged# 0 ?do i own-line? if 1+ then loop ;
+
+\ ---- The constants named.
+lf-bridge-private set-current
+: exprs# ( -- n ) held-stage input-exprs ;
+: tag@ ( e -- tag ) held-tier expr-tag@ ;
+: a@ ( e -- u ) held-tier expr-a@ ;      : b@ ( e -- u ) held-tier expr-b@ ;
+: new-name? ( id -- flag )
+  sd sd-seen memo-count >r  0 sd sd-seen memo-claim ?room drop
+  sd sd-seen memo-count r> > ;
+\ The name that expression e is the first to use, a new Lean Name, or 0.
+: use-of ( e -- name | 0 )
+  dup tag@ tag-const <> if drop 0 exit then
+  a@ dup new-name? if held-tier tier-name else drop 0 then ;
+: after ( e -- n ) dup held-tier expr-next swap - ;
+lf-bridge set-current
+: staged-uses ( i*x xt -- i*x )
+  sd sd-seen memo-empty {: xt :}
+  exprs# 0 ?do i use-of ?dup if {: name :} name xt execute name dec then
+  i after +loop ;
+lf-bridge-private set-current
+: has-tag? ( tag -- flag )
+  {: t :} exprs# 0 ?do i tag@ t = if true unloop exit then i after +loop false ;
+lf-bridge set-current
+: staged-nat? ( -- flag ) tag-nat has-tag? ;
+: staged-text? ( -- flag ) tag-str has-tag? ;
+: staged-same-name? ( d1 d2 -- flag )
+  [: held-stage staged-name@ ;] 2each = ;
+lf-bridge-private set-current
+: const-text? ( e c-addr u -- flag )
+  2>r dup tag@ tag-const <> if drop 2r> 2drop false exit then
+  a@ held-tier 2dup name-prefix@ if 2drop 2r> 2drop false exit then
+  name-text@ 2r> compare 0= ;
+: bool-true? ( e -- flag )
+  dup tag@ tag-const <> if drop false exit then
+  a@ held-tier tier-name dup s" Bool.true" dotted {: n t :} t name-eq 0<> n dec t dec ;
+lf-bridge set-current
+: staged-sorry? ( d -- flag )
+  held-stage staged-type@ dup held-tier expr-app-spine 2 =
+  if s" sorryAx" const-text? swap b@ bool-true? and else 2drop false then ;
+
+\ ---- Two of them compared.
+lf-bridge-private set-current
+\ What two nodes equal but for binders share besides their parts; 0 for a leaf: two that
+\ have not one number differ.
+1 constant lam-node  3 constant let-node  4 constant app-node
+: node-shape ( head -- u )
+  dup head-tag  dup binder-tag? if nip tag-lam - 2 rshift lam-node + exit then
+  dup let-tag? if 2drop let-node exit then
+  dup tag-app = if 2drop app-node exit then
+  tag-proj = and ;
+: shape@ ( e -- u ) held-tier expr-head@ node-shape ;
+: pair-known? ( e1 e2 -- flag ) sd sd-pairs memo-at 0<> ;
+: pair! ( e1 e2 -- ) sd sd-pairs memo-claim ?room drop ;
+defer alike? ( e1 e2 -- flag )
+: bodies-alike? ( e1 e2 -- flag ) [: held-tier expr-body@ ;] 2each alike? ;
+: parts-alike? ( e1 e2 -- flag )
+  2dup ['] a@ 2each alike? 0= if 2drop false exit then
+  dup tag@ tag-proj = if ['] b@ 2each = exit then
+  2dup ['] b@ 2each alike? 0= if 2drop false exit then
+  dup tag@ let-tag? if bodies-alike? else 2drop true then ;
+: same-shape? ( e1 e2 -- flag ) ['] shape@ 2each over 0<> -rot = and ;
+:noname ( e1 e2 -- flag )
+  2dup = if 2drop true exit then
+  2dup same-shape? 0= if 2drop false exit then
+  2dup pair-known? if 2drop true exit then
+  2dup parts-alike? dup if -rot pair! else nip nip then ;
+is alike?
+: field-alike? ( e1 e2 -- flag )   \ a field may have no expression
+  2dup = if 2drop true exit then
+  2dup none? swap none? or if 2drop false else alike? then ;
+\ The flags that say what a constant is: not its group mark, nor the stage's own mark.
+staged-marked-bit 3 group-shift lshift or invert constant flags-kept
+3 hints-shift lshift invert constant hints-dropped
+: flags@ ( d -- u ) held-stage staged-flags@ flags-kept and ;
+\ The same field of both, by staged-params@ and the like.
+: both@ ( d1 d2 xt -- x1 x2 )
+  {: d1 d2 xt :}  d1 held-stage xt execute  d2 held-stage xt execute ;
+: same-parts? ( d1 d2 -- flag )   \ the type, the value and the other data
+  2dup ['] staged-type@ both@ = >r  2dup ['] staged-value@ both@ = >r
+  ['] staged-more@ both@ =  r> and r> and ;
+: same-by-all? ( d1 d2 -- flag )
+  2dup same-parts? >r  2dup ['] flags@ 2each = >r  2dup ['] staged-hint@ both@ = >r
+  ['] staged-params@ both@ =  r> and r> and r> and ;
+\ The other data equal, a recursor's rules but for binders: rules are items of three, the
+\ last the expression.
+: tuple@ ( i t -- u ) held-stage stage-tuples tuple-item ;
+: long ( t -- n ) held-stage stage-tuples tuple-length ;
+: item-alike? ( t1 t2 i -- t1 t2 flag )
+  >r 2dup r@ swap tuple@ swap r@ swap tuple@ swap
+  r> /rule-items mod rule-rhs-item = if alike? else = then ;
+: rules-alike? ( t1 t2 -- flag )
+  2dup ['] long 2each <> if 2drop false exit then
+  dup long ['] item-alike? all? nip nip ;
+: item= ( t1 t2 i -- t1 t2 flag )
+  >r 2dup r@ swap tuple@ swap r> swap tuple@ = ;
+: rules@ ( t -- t' ) more-rec-rules swap tuple@ ;
+: more-alike? ( d1 d2 -- flag )
+  2dup ['] staged-more@ both@ = if 2drop true exit then
+  dup held-stage staged-kind@ kind-recursor <> if 2drop false exit then
+  ['] staged-more@ both@ more-rec-rules ['] item= all? 0= if 2drop false exit then
+  ['] rules@ 2each rules-alike? ;
+: same-heads? ( d1 d2 -- flag )
+  2dup [: flags@ hints-dropped and ;] 2each =  -rot ['] staged-params@ both@ = and ;
+: near? ( d1 d2 -- flag )
+  2dup same-heads? 0= if 2drop false exit then
+  2dup ['] staged-type@ both@ field-alike? 0= if 2drop false exit then
+  2dup ['] staged-value@ both@ field-alike? 0= if 2drop false exit then  more-alike? ;
+\ Two theorems with one "all" list and one list of universe parameters.
+: theorem-pair? ( d1 d2 -- flag )
+  2dup [: staged-kind kind-thm = ;] 2each and >r
+  2dup ['] staged-params@ both@ = >r  ['] staged-more@ both@ =  r> and r> and ;
+lf-bridge set-current
+: staged-theorem? ( d1 d2 -- flag )
+  2dup theorem-pair? if ['] staged-type@ both@ alike? else 2drop false then ;
+: staged-how ( d1 d2 -- how )
+  2dup same-by-all? if 2drop cmp-equal exit then
+  2dup near? if 2drop cmp-near exit then
+  2dup theorem-pair? if ['] staged-type@ both@ = else 2drop false then
+  if cmp-proof else cmp-different then ;
+bridge-close
+base !

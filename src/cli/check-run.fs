@@ -78,7 +78,7 @@
 \   from a snapshot, one not checked, or a check that threw before it
 \   ended; reported only with ck-resources!), ck-fuel-total, ck-fuel-unknowns,
 \   ck-top@ (ck-tops of them), the times (ck-phase-wall, ck-phase-cpu,
-\   ck-phase-name), ck-peak, ck-engine, ck-staged-bytes and the input's
+\   ck-phase-name), ck-engine, ck-staged-bytes and the input's
 \   sizes;
 \ - ck-release ( -- ) frees the environment (only while it is the
 \   current one with the run's identity, as run-record.fs's rr-release
@@ -109,15 +109,15 @@
 \ Host words: lib/bounds.fs's wall-clock and cpu-clock (Gforth 0.7.3 and 1.0) give
 \ wall and CPU time in microseconds, where a host without them reports none
 \ (host-clocks? false), the wall clock read so that it never goes back
-\ (lib/bounds.fs's steady; "Clocks" below); the peak resident memory is
-\ the VmHWM line of /proc/self/status (Linux), where a host without that
-\ file reports none;
+\ (lib/bounds.fs's steady; "Clocks" below); the resident memory, now and
+\ at its peak, is lib/proc-status.fs's (Linux), where another host
+\ reports none;
 \ getenv reads the engine bin/leanforth ran, where a host without it
 \ reports none.
 \ State: module-level records, not context records, because they own heap
 \ blocks, as checker-input.fs's records do: ck-stage (/stage),
 \ ck-feeding-record and ck-worker-feed (/feed), ck-state (the run's facts and
-\ settings), ck-snap, ck-out, ck-import and ck-line. One run at a time in the
+\ settings), ck-snap, ck-out and ck-import. One run at a time in the
 \ process, in any context, its input and environment landing in the context
 \ current while it runs (a parallel run's workers are the scheduler's,
 \ lf-sched). Only the driving task writes them: `leanforth check` once per
@@ -136,6 +136,7 @@ require ../lib/text-run.fs
 require ../lib/xt-table.fs
 require ../lib/name-table.fs
 require ../lib/find.fs
+require ../lib/proc-status.fs
 require ../core/input.fs
 require ../core/diagnostics.fs
 require ../kernel/environment.fs
@@ -406,38 +407,6 @@ ck-host-clock!
 : ck-phase-name ( k -- c-addr u )
   case ck-staging of s" stage" endof ck-feeding of s" feed" endof
     ck-checking of s" check" endof ck-saving of s" save" endof s" total" rot endcase ;
-
-\ ---- Peak resident memory: the VmHWM line of /proc/self/status, a
-\ number of kB, in bytes; false where the host has no such file or line.
-128 constant ck-line-room
-create ck-line ck-line-room 2 + allot
-: ck-hwm-key ( -- c-addr u ) s" VmHWM:" ;
-: ck-blank? ( c-addr u -- flag )
-  0= if drop false exit then 1 2dup s"  " compare 0= -rot s\" \t" compare 0= or ;
-: ck-skip ( c-addr u -- c-addr' u' ) begin 2dup ck-blank? while 1 /string repeat ;
-\ The number after the key: (u true) when digits follow the blanks.
-: ck-kb ( c-addr u -- u true | false )
-  ck-skip dup >r 0 0 2swap >number nip r> = if 2drop false else drop true then ;
-\ The number of kB on a line that begins with the key.
-: ck-key-kb ( c-addr u key-addr key-u -- u true | false )
-  2>r dup r@ < if 2drop 2r> 2drop false exit then
-  over r@ 2r@ compare if 2drop 2r> 2drop false exit then
-  2r> nip /string ck-kb ;
-: ck-line-read ( fid -- u more? )
-  ck-line ck-line-room rot read-line if 2drop 0 false then ;
-: ck-key-scan ( fid key-addr key-u -- u true | false )
-  2>r begin dup ck-line-read while
-    ck-line swap 2r@ ck-key-kb if nip 2r> 2drop true exit then
-  repeat 2drop 2r> 2drop false ;
-: ck-status ( -- c-addr u ) s" /proc/self/status" ;
-\ The kB of the status line with the key, in bytes.
-: ck-status-bytes ( key-addr key-u -- u true | false )
-  ck-status r/o open-file if drop 2drop false exit then
-  dup >r -rot ck-key-scan r> close-file drop dup if swap 1024 * swap then ;
-\ The process's peak resident memory, in bytes.
-: ck-peak ( -- u true | false ) ck-hwm-key ck-status-bytes ;
-\ Its resident memory now, in bytes.
-: ck-resident ( -- u true | false ) s" VmRSS:" ck-status-bytes ;
 
 \ ---- The engine: the program bin/leanforth ran (LEANFORTH_ENGINE, the
 \ last part of its file name: gforth, or gforth-fast with --fast), empty
@@ -897,8 +866,9 @@ end-structure
   ck-done 0= if false exit then
   lf-input-count ck-done - 0 max ck-elapsed-s 1 max um* ck-done um/mod nip true ;
 : ck-eta+ ( -- ) ck-eta if ck-n+ s"  s" else s" unknown" then ck-pl+ ;
-: ck-resident+ ( -- )
-  ck-resident if 1000000 / ck-n+ s"  MB" else s" ? MB" then ck-pl+ ;
+: ck-mb+ ( u true | false -- )
+  if 1000000 / ck-n+ s"  MB" else s" ? MB" then ck-pl+ ;
+: ck-resident+ ( -- ) resident-bytes ck-mb+ ;
 \ Its parts after "progress: ", read-only (lib/name-table.fs): an entry
 \ each, named by the text that follows the part, its data the word ( -- )
 \ that adds the part, a number or a text.

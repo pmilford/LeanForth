@@ -143,6 +143,10 @@ T{ s" " 2 right-text s"   " text= s" ab" 0 right-text s" ab" text= -> true true 
 : left-text ( c-addr u width -- c-addr' u' ) ['] type-left >string-execute ;
 T{ s" 42" 5 left-text s" 42   " text= s" 12345" 3 left-text s" 12345" text= -> true true }T
 T{ s" " 2 left-text s"   " text= s" ab" 0 left-text s" ab" text= -> true true }T
+\ .tenths: a count of tenths with its point, in a column, whatever BASE is.
+: tenths-text ( u width -- c-addr' u' ) ['] .tenths >string-execute ;
+T{ 0 4 tenths-text s"  0.0" text= 123 1 tenths-text s" 12.3" text= -> true true }T
+T{ 2 base ! 1111011 101 tenths-text decimal s"  12.3" text= -> true }T
 T{ 9 hexed ' hex-byte! rs-checked s" 09" hexed? -> true }T
 \ Leading zeros change nothing however many there are (review reuse-out
 \ L2): more zeros than cell-digits before 1, before max-n, before the

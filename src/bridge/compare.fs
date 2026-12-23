@@ -38,6 +38,9 @@
 \       shown-as? what find ( x name -- x real|0 ) gives for its name: xt ( x name
 \       real|0 -- x ); md of another shape is refused (closure.fs's cl-ok? tells)
 \   unlike-refused ( mod name real|0 -- mod )  such an xt: the module mod is malformed
+\   module-agrees ( number -- )  the public and the server part of a module of the index
+\       (module-parts.fs), as they were read here, import what its private part does and
+\       show each constant as what that has; else the module is malformed
 \
 \ State: one context record, cp; the module's regions are module-parts.fs's, and stay
 \ until mp-free, before which compare-free must let go of what lies in them. One
@@ -76,10 +79,12 @@ lf-bridge-private set-current
 : tallies-new ( -- )
   compare-free #cmp 2* 0 ?do mk-empty-array i /tally * cp cp-tallies + tally-names ! loop
   1 1 cp cp-own memo-init ?room  1 1 cp cp-lean memo-init ?room ;
-: tally+ ( cinfo how -- )
-  over left-out? tally {: c t :}
+: tally-name+ ( name loose? how -- )
+  swap tally {: name t :}
   1 t tally-n +!  t tally-n @ names-most > if exit then
-  c info-name counted t tally-names held+ ;
+  name counted t tally-names held+ ;
+: tally+ ( cinfo how -- )
+  {: cinfo how :}  cinfo info-name  cinfo left-out?  how tally-name+ ;
 
 \ ---- Two constants of one name.
 : same-e? ( e1 e2 -- flag ) cp cp-same @ same-by? ;
@@ -149,6 +154,19 @@ create val-fields
 : unlike-each ( x md find xt -- x ) cp cp-told ! cp cp-find ! ['] unlike-one md-each ;
 : unlike-refused ( mod name real|0 -- mod )
   if over parts-differ else over part-lacks then drop ;
+\ What the outer parts of a module (their data as read here) say, beside its private part.
+: real-in ( number name -- number cinfo | number 0 ) over mp-find-in 0= if 0 then ;
+: unlike-in ( number name real|0 -- number )
+  2>r dup mp-name@ 2r> unlike-refused drop ;
+: other-imports ( number -- )
+  s" the parts of the module " msg-new swap in-module
+  s"  import different modules" msg+ malformed-parts drop ;
+: outer-agrees ( number outer -- number )
+  over md@ over ['] md-imports 2each <> if drop dup other-imports exit then
+  ['] real-in ['] unlike-in unlike-each ;
+lf-bridge set-current
+: module-agrees ( number -- ) dup md@ ['] outer-agrees outer-each drop ;
+lf-bridge-private set-current
 : other-proof? ( c1 c2 -- flag )   \ asked of two whose proofs differ
   ['] expr-equal cp cp-same !
   2dup same-theorem? if ['] cinfo-val 2each heads-same? else 2drop false then ;

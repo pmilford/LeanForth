@@ -6,8 +6,8 @@ body. Translated Lean code calls them as `@[extern]` functions. The bridge is a 
 that C++, on the runtime of `src/rt` ([RUNTIME.md](RUNTIME.md)) and the libraries of
 `src/lib`. It is untrusted: it is not the kernel and confers no validity on anything.
 It shares a process with the kernel, and so does the code a Lean file runs while it is elaborated: such code can write into
-the kernel's memory if it sets out to ([ELAB.md](../user/ELAB.md) says what that means for a user; ADR 0025, proposed, checks
-in a process that never ran the file's code).
+the kernel's memory if it sets out to ([ELAB.md](../user/ELAB.md) says what that means for a user; `elab --all` checks
+in a process that never ran the file's code, [below](#a-check-in-another-process-than-the-files-code)).
 `bin/leanforth run` ([RUN.md](../user/RUN.md)) loads it through `src/load/run.fs`.
 
 ## What it provides
@@ -302,10 +302,21 @@ compares each constant with the one the finished file has under the name inside 
 that is unsafe just when the constant is unsafe or partial (`hidden-as?`). A slot whose constant is shown otherwise is *misshown* and refused,
 status 2, with every slot that rests on it, relaxed ones and Lean's stand-ins included; a name that the finished file
 lacks, or gives to an import, has a line of its own (`strays-each`). A part that cannot be read leaves nothing judged, status 5.
-`module-export.fs` (`check --olean`, every module read) and `compare.fs` (`--compare`, the file named) ask the same of the
+`module-export.fs` and `library-session.fs` (`check --olean` without and with `--session`, every module read: `module-agrees`) and `compare.fs` (`--compare`, the file named) ask the same of the
 parts on disk with `unlike-each`, before a constant is written or compared; there it is malformed, status 4.
 
-`module-parts.fs` reads the parts and holds the index; the writer of `check --olean` uses it too. The session takes
+**Handed over** (`elab --all`, [ADR 0025](../adr/0025-library-checked-once.md)). The process that ran the file's code decides what its code alone can
+show, by the same words as `elab FILE.lean` and before it hands anything over: that no copy of the header was changed (`?own-header`), that the
+own map and the imports' modules are readable (`?paired`, `?readable`), and which names the public part misshows (`public-judged`). It hands over
+those names; the checking process marks its own slots of them (`units-settle`) and refuses as above. That word can only make a
+status worse; a file's code that forges it is found by `--compare-all`, which asks the parts of Lean's built module (`units-compare-with`).
+
+`module-parts.fs` reads the parts and holds the index; the writer of `check --olean` uses it too. So does
+`library-session.fs` (`check --olean ... --session`, ADR 0025 slice 1), which checks a whole library with this session, each
+module as soon as it is read; it counts as accepted what the kernel's slots say (`ks-accepted#`), and its other counts, made one constant at a time, must
+add up with that to the constants met (`lib-balanced?`), else the command reports an internal fault. A constant that its own
+dump did not write (a constructor or recursor that the block of its type does not have) is refused by `closure.fs`
+(`must-be-written`), for every caller. The session takes
 pass 2's lookup, its rule of visible slots and its test of the names a declaration uses by `ks-over!`.
 
 ### Times and the comparison
@@ -314,6 +325,17 @@ pass 2's lookup, its rule of visible slots and its test of the names a declarati
 Lean's category `import`, `ks-need` and the opening of a session (imported constants), `guarded` and `verdict-now` (the file's own).
 Nothing reads it but the report. `compare.fs` is `elab --compare`: the final environment's own constants beside those of
 the module file's private part, read by `module-parts.fs`'s `mp-file`, field by field, expressions by `same-by?`: first with binder names, kinds and hints, then without.
+
+### A check in another process than the file's code
+
+`elab --all` ([ADR 0025](../adr/0025-library-checked-once.md)) runs a file's code in one copy of the process and checks what it declares in another.
+
+- `units.fs` alone writes and reads the text between them. The writer runs after pass 1 and tells each unit `recheck.fs` would check, as the lines of its export; what each imported name
+  meant, as the address of the object (all copies have the module files at the same addresses); the refusals; the names of constants no slot holds; and how many constants the file ended with.
+- `units-check.fs` is `recheck.fs`'s check over that text: `recheck-over` takes a *source*, a table of seven words, and Lean's Environment is one source and the text the other. Nothing in the text is believed: a name must mean the
+  very object that one of the file's imports has for it, a declaration goes to the kernel as lines, and a text that is cut or of another form is refused whole.
+- `staged.fs` holds declarations as the numbers of a stage and compares them; `units-compare.fs` compares the file's constants with a module file so. What the lines lack (metadata, a `let`'s nondep mark) is not compared there.
+- `cli/elab.fs` has the two halves, `elab-first-half` and `elab-second-half`; `cli/elab-all.fs` makes the copies (`lib/copies.fs`). `rt/region.fs` keeps every module file read (`regions-keep`) and then refuses any other (`regions-only-kept`).
 
 ## Building recursors
 

@@ -165,19 +165,24 @@ class Olean(unittest.TestCase):
         self.assertEqual((r.returncode, r.stdout), (4, "error: module files: the private part of its "
                          f"module Init.Prelude lacks Eq.symm{REBUILD}\n"))
 
+    def made(self):
+        """The folder of the modules that olean-modules.lean makes, once."""
+        folder = pathlib.Path(self.folder.name) / "made"
+        if not folder.is_dir():
+            folder.mkdir()
+            subprocess.run([toolchain.lean(), "--run", "tests/cli/olean-modules.lean", str(folder)],
+                           check=True, cwd=ROOT, timeout=TEST_LIMIT)
+        return folder
+
     def test_made_modules(self):
         """A deep term and a long record checked; an unsafe axiom a safe theorem uses named; the
         axioms of a theorem over a type whose recursor alone is refused, all of them named."""
-        folder = pathlib.Path(self.folder.name) / "made"
-        folder.mkdir()
-        (folder / "Init").symlink_to(pathlib.Path(LIB) / "Init")
-        subprocess.run([toolchain.lean(), "--run", "tests/cli/olean-modules.lean", str(folder)],
-                       check=True, cwd=ROOT, timeout=TEST_LIMIT)
-        r = check("--olean", "Large", "--lean-path", str(folder))
+        folder = f"{self.made()}:{LIB}"
+        r = check("--olean", "Large", "--lean-path", folder)
         self.assertEqual(r.returncode, 0, r.stdout[-2000:] + r.stderr)
         self.assertIn("\ndeep: accepted", r.stdout)
         self.assertIn("\nlong: accepted", r.stdout)
-        r = check("--olean", "UsesUnsafe", "--lean-path", str(folder))
+        r = check("--olean", "UsesUnsafe", "--lean-path", folder)
         self.assertEqual((r.returncode, r.stdout), (4, "error: module files: the constant "
                          "'trick' is unsafe or partial, and a safe constant uses it\n"))
         r = check("--olean", "ThroughB3", "--lean-path", str(folder))
@@ -202,6 +207,74 @@ class Olean(unittest.TestCase):
                 ("OtherImports", f"the parts of the module OtherImports import different modules{REBUILD}")):
             r = check("--olean", module, "--lean-path", str(folder))
             self.assertEqual((r.returncode, r.stdout), (4, f"error: module files: {said}\n"), module)
+            r = self.session(module, folder)
+            self.assertEqual(r.returncode, 4, module)
+            self.assertIn(f"error: module files: {said}\n", r.stdout, module)
+
+    def session(self, module, folder, *more):
+        return check("--olean", module, "--lean-path", str(folder), "--session", *more)
+
+    def test_session(self):
+        """The same constants in one session: a row of the table, the same number accepted."""
+        r = self.session("Init.Prelude", LIB)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        lines = r.stdout.splitlines()
+        self.assertEqual(lines[1].split()[:2], ["2287", "1997"])
+        self.assertEqual(len(lines[1].split()), 6)
+        self.assertEqual(lines[-3:], [
+            "sorryAx; NOT PROVED: depends on sorryAx",
+            "2287 constants of 1 modules accepted in one session, 0 refused; 1 NOT PROVED (an axiom "
+            "outside the allowlist); 0 theorems in two modules (the first checked)",
+            "left out: 53 unsafe or partial constants, not checked: 32 partial definitions, 11 unsafe "
+            "definitions, 2 unsafe opaque constants, 8 unsafe axioms, 0 unsafe of the other kinds"])
+        self.assertEqual(self.session("Init.Prelude", LIB, "--strict-axioms").returncode, 6)
+        r = self.session("Init.Prelude", LIB, "--constants", "100")
+        lines = r.stdout.splitlines()
+        accepted = int(lines[-3].split()[0])
+        self.assertEqual(r.returncode, 0)
+        self.assertTrue(100 <= accepted < 200, accepted)
+        self.assertEqual(lines[-1], "PARTIAL: stopped at --constants 100; not checked: "
+                         f"{2287 - accepted} constants of the modules read")
+
+    def test_a_constant_no_block_has(self):
+        """A constructor and recursors that their types' blocks do not have: refused as without
+        --session, status 4 both ways."""
+        fixtures = ROOT / "tests/bridge/fixtures"
+        r = check("--olean", "SmallStray", "--lean-path", str(fixtures))
+        self.assertEqual((r.returncode, r.stdout), (4, "error: module files: the constant "
+                         "'strayCtor' was not written\n"))
+        r = self.session("SmallStray", fixtures)
+        self.assertEqual(r.returncode, 4, r.stdout + r.stderr)
+        self.assertEqual([line.split(": ")[1] for line in r.stdout.splitlines()
+                          if line.startswith("refused: ")],
+                         ["useStray", "strayCtor", "strayRec", "noBlock", "noType", "lost"])
+        self.assertIn("\n5 constants of 1 modules accepted in one session, 6 refused; ", r.stdout)
+
+    def test_session_of_made_modules(self):
+        """A constant refused and the run going on; two theorems of one name are one; two
+        other constants of one name end the run, as do a missing module and an unsafe use."""
+        path = f"{self.made()}:{LIB}"
+        r = self.session("Both", path)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        refused = [line for line in r.stdout.splitlines() if line.startswith("refused: ")]
+        self.assertEqual([line.split(": ")[1] for line in refused], ["bad", "overBad"])
+        self.assertTrue(refused[0].startswith("refused: bad: rejected ("), refused)
+        self.assertIn("(it rests on bad)", refused[1])
+        self.assertIn("2290 constants of 3 modules accepted in one session, 2 refused; ", r.stdout)
+        self.assertIn("; 1 theorems in two modules", r.stdout)
+        r = self.session("Clash", path)
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn("error: module files: two constants named 'n', in Two and Clash\n", r.stdout)
+        r = self.session("UsesUnsafe", path)
+        self.assertEqual(r.returncode, 4, r.stdout + r.stderr)
+        self.assertIn("refused: user: the constant 'trick' is unsafe or partial", r.stdout)
+        for made in sorted(self.made().glob("Small*.olean")):   # tests/cli/library.fs reads these
+            kept = ROOT / "tests/bridge/fixtures" / made.name
+            self.assertEqual(made.read_bytes(), kept.read_bytes(), made.name)
+        r = self.session("No.Such", path)
+        self.assertEqual(r.returncode, 4)
+        self.assertIn(f"object file '{self.made()}/No/Such.olean' of module No.Such does not exist",
+                      r.stdout)
 
     def test_json(self):
         r = check("--olean", "Init.Prelude", "--lean-path", LIB, "--json")
@@ -225,7 +298,14 @@ class Olean(unittest.TestCase):
                            (["--olean", "Init.Prelude"], "--olean needs --lean-path DIR"),
                            (["--olean", "Init.Prelude", "--lean-path", LIB,
                              "tests/cli/chain.ndjson"],
-                            "--olean reads module files: no EXPORT, --snapshot or --record")):
+                            "--olean reads module files: no EXPORT, --snapshot or --record"),
+                           (["--session", "x"], "--session goes with --olean"),
+                           (["--olean", "A", "--lean-path", "x", "--constants", "5"],
+                            "--constants goes with --session"),
+                           (["--olean", "A", "--lean-path", "x", "--session", "--json"],
+                            "--session goes without --json, --save-snapshot, --jobs, --resources and --fuel"),
+                           (["--olean", "A", "--lean-path", "x", "--session", "--constants", "0"],
+                            "not a number of constants")):
             r = check(*args)
             self.assertEqual(r.returncode, 4, args)
             self.assertIn("error: " + said, r.stdout + r.stderr, args)

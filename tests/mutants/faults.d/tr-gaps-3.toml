@@ -78,7 +78,7 @@ reason = "trust: check --olean accepts a module whose importers get another cons
 
 [[fault]]
 id = "r9-imports-unasked"
-file = "src/bridge/module-export.fs"
+file = "src/bridge/compare.fs"
 old = '''2each <> if drop dup other-imports exit then'''
 new = '''2each 2drop'''
 test = "scripts/with-scratch.sh $GFORTH -r 16M tests/bridge/module-export.fs"
@@ -112,8 +112,8 @@ reason = "a file that Lean writes in one part is refused for a part it does not 
 [[fault]]
 id = "r9-after-a-refusal"
 file = "src/bridge/settled.fs"
-old = '''  cl-again  0 swap ['] final-of'''
-new = '''  0 swap ['] final-of'''
+old = '''  closure-ready  0 swap ['] final-beside'''
+new = '''  0 swap ['] final-beside'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "trust: the public part is not read in a run that has refused something"
 
@@ -128,8 +128,8 @@ reason = "trust: a public part that cannot be read counts as one that agrees"
 [[fault]]
 id = "r9-user-accepted"
 file = "src/bridge/settled.fs"
-old = '''2dup st st-misshown passed-on'''
-new = ''''''
+old = '''#states 1 ?do 2dup i founds passed-on loop drop ;'''
+new = '''#states 1 ?do i state-misshown <> if 2dup i founds passed-on then loop drop ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "what rests on a constant that the public part misshows is accepted"
 
@@ -217,7 +217,7 @@ reason = "trust: code of the file that Lean's writer runs prints lines into the 
 [[fault]]
 id = "gaps3-buffers-unwritten"
 file = "src/cli/elab.fs"
-old = '''  io-flush-all  cr json?'''
-new = '''  cr json?'''
+old = '''  io-flush-all  cr packed?'''
+new = '''  cr packed?'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a line that the file left in the buffer of /dev/stdout is printed inside the report"

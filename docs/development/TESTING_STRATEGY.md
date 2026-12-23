@@ -693,7 +693,7 @@ each other).
   coverage. Without this, every push after a merge's documentation commit
   would have re-run the whole suite.
 - **Data outside git** (2026-12-22). The targets that run Lean's own code
-  (`test-elab-1` to `-5`, `test-elab-modules`, `test-il-init`, `-lean`,
+  (`test-elab-1` to `-5`, `test-elab-modules`, `test-elab-all`, `test-il-init`, `-lean`,
   `-frontend`, `-import`, `-mathlib`, `test-kernel-calls`) need the seeds
   (`SEED=DIR`), and `test-il-mathlib` a built Mathlib too (`MATHLIB=DIR`); both
   default to the main checkout's folders. Without them a user's run says
@@ -1705,6 +1705,11 @@ commands on a tiny Forth file with a known never-run branch):
    `--drop-baseline FILE` removes one). `make daily`'s `make coverage-check`
    then checks the count over all of `make test`; a tier checks the branch's
    own changed lines (`make cover-changed`, below).
+
+**Copies of a process** (2026-12-22). A copy made by `src/lib/process.fs` ends by the system's call, so Gforth's
+BYE never writes its counts. A test whose copies do the work includes `tests/support/copy-coverage.fs` after
+`process.fs`: under coverage each copy then writes its counts as a run of its own; without coverage it does nothing.
+A copy ended by a signal has no counts.
 
 **Which unit tests** (`make cover` and `make cover-changed`; 2026-11-19). The
 unit test files that load a source file are the Forth files under `tests/`

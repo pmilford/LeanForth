@@ -60,6 +60,10 @@ BYTE_WORDS = {
 # Files allowed to use byte access, with the reason: text modules, and the one
 # module of packed 32-bit fields, whose layout is defined by arithmetic.
 BYTE_MODULES = {
+    "src/lib/message.fs": "the line feeds of a text are counted",
+    "src/lib/shell-word.fs": "a text is quoted for the shell a byte at a time",
+    "src/lib/process.fs": "the machine code of the system's calls (x86-64, Linux)",
+    "src/bridge/units.fs": "a line's one-letter word chooses who reads it",
     "src/lib/fields.fs": "a field's %XX escapes are decoded in place, a byte at a time",
     "src/il/seed-read.fs": "a statement's one-letter tag; the counted tables of type and form names",
     "src/il/decls.fs": "a runtime word's name is made from C's a byte at a time (_ to -); the "

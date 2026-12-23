@@ -8,7 +8,8 @@
 \ mx-run ( c-addr u dir-addr dir-u sink -- outcome ) reads the module c-addr u
 \ (a dotted name: Init) and every module it imports, each once, imports first,
 \ as Lean's importModules at the private level reads them (Environment.lean
-\ 2079-2240): from dir/Init/Prelude.olean and so on the main part, and for a
+\ 2079-2240): from dir/Init/Prelude.olean and so on the main part (dir: one folder, or
+\ several parted by colons, module-parts.fs's mp-in-path), and for a
 \ module (ModuleData.isModule) its server and private parts too
 \ (rt/region.fs's compacted-region-read, each with the parts before it as
 \ dependencies), its constants and imports those of its private part. Then
@@ -58,9 +59,10 @@
 \ ( kind -- n ) the unsafe constants left out of each kind (ConstantInfo's
 \ tag, 0 axiom .. 7 recursor), mx-duplicates ( -- n ) the theorems met in two modules
 \ (Lean's import keeps the later, which is written; the earlier's proof is not);
-\ mx-each-file ( x xt -- x' ) runs xt ( x s -- x' ) on each file read, in the order
+\ mx-each-file ( x xt -- x' ) runs xt ( x s n -- x' ) on each file read, in the order
 \ read: its path (a Lean String, borrowed), dir/A/B.olean, for a module also
-\ dir/A/B.olean.server and dir/A/B.olean.private.
+\ dir/A/B.olean.server and dir/A/B.olean.private, and the length n of dir/. mx-left ( --
+\ left ) is the record of what was left out (module-parts.fs's /left).
 \ mx-free ( -- ) lets every region and name go; the counts stay until the next run.
 \
 \ Example (rt/io.fs's mk-io-user-error set, as cli/olean.fs sets it):
@@ -88,10 +90,10 @@ require ./compare.fs
 bridge-open
 lf-bridge-private set-current
 begin-structure /mx
-  2 cells +field mx-dir     \ the folder of the module files (the caller's text)
+  2 cells +field mx-dir     \ the folders of the module files (the caller's text)
   /memo +field mx-recs      \ inductive type's name -> List of the recursors naming it
-  field: mx-read#  field: mx-total  field: mx-partials  field: mx-twins
-  8 cells +field mx-unsafes \ the unsafe constants left out, by kind
+  field: mx-read#  field: mx-total  field: mx-twins
+  /left +field mx-out       \ the constants left out
 end-structure
 /mx context-record: mx
 lf-bridge set-current
@@ -99,16 +101,11 @@ lf-bridge set-current
 ' mx-free context-teardown
 
 lf-bridge-private set-current
-\ dir/A/B.olean of the module A.B (modToFilePath).
-: in-folder ( mod -- s )
-  mx mx-dir 2@ msg-new s" /" msg+ swap s" /" msg-parts+ s" .olean" msg+ ;
+: in-dir ( mod -- s ) mx mx-dir 2@ mp-in-path ;
 
 \ ---- The constants: what is counted of each, and the recursors naming each inductive
 \ type.
 : recs-of ( name -- list | 0 ) mx mx-recs nmap@ if counted else 0 then ;
-: count-left ( cinfo -- )
-  dup cinfo-partial? if drop 1 mx mx-partials +! exit then
-  dup cinfo-unsafe? if cinfo-kind cells mx mx-unsafes + 1 swap +! else drop then ;
 \ The recursor rec-name put with those that name ind-name.
 : rec+ ( rec-name ind-name -- )
   dup mx mx-recs nmap@ if dup inc else 0 box then rot dup inc swap list-cons swap
@@ -120,42 +117,20 @@ lf-bridge-private set-current
   [: ( rec-name ind-name -- rec-name ) over swap rec+ ;] list-each drop ;
 : twice ( name number -- )
   drop s" the constant " about s"  is in two modules" msg+ outcome-unsupported cl-refuse ;
-: counted-in ( cinfo name -- ) drop 1 mx mx-total +! dup count-left recs+ ;
+: counted-in ( cinfo name -- ) drop 1 mx mx-total +! dup mx mx-out left+ recs+ ;
 
-\ ---- The parts of each module, before a constant is written: what an importer reads is
-\ what is checked.
-: real-in ( number name -- number cinfo | number 0 ) over mp-find-in 0= if 0 then ;
-: unlike-in ( number name real|0 -- number )
-  2>r dup mp-name@ 2r> unlike-refused drop ;
-: other-imports ( number -- )
-  s" the parts of the module " msg-new swap mp-name@ with-module
-  s"  import different modules" msg+ malformed-parts drop ;
-: outer-agrees ( number outer -- number )
-  over md@ over ['] md-imports 2each <> if drop dup other-imports exit then
-  ['] real-in ['] unlike-in unlike-each ;
-: parts-agree ( -- ) mp-modules 0 ?do i dup md@ ['] outer-agrees outer-each drop loop ;
+\ The parts of each module, before a constant is written: what an importer reads is what
+\ is checked.
+: parts-agree ( -- ) mp-modules 0 ?do i module-agrees loop ;
 
 \ ---- The run: closure.fs writes each constant after what it needs.
-\ A module's own constant: one left out is only counted (count-left).
+\ A module's own constant: one left out is only counted (left+).
 : own-dump ( name -- ) dup const@ if left-out? if drop exit then then cl-dump ;
 : export-data ( md -- ) md-names ['] own-dump ok-each ;
-: left ( -- n )
-  mx mx-total @ mx mx-partials @ - 8 0 do mx mx-unsafes i cells + @ - loop ;
-: unwritten? ( name -- flag )
-  const@ 0= if false exit then dup left-out? if drop false else mark 2 <> then ;
-: unwritten-in ( md -- name | 0 )
-  md-names [: ( name -- name | 0 ) dup unwritten? 0= if drop 0 then ;] array-first ;
-: complete ( -- )
-  cl-ok? 0= cl-done left = or if exit then
-  ['] unwritten-in mp-first ?dup if s" the constant " s"  was not written" said
-  else s" constants left unwritten" msg-new invalid then ;
 : reset ( dir-addr dir-u -- )
   mx-free mx /mx erase mx mx-dir 2!
-  ['] in-folder ['] counted-in ['] twice mp-start
+  ['] in-dir ['] counted-in ['] twice mp-start
   ['] mp-find ['] recs-of ['] cl-at-once cl-start lrw-outcome refused ;
-: root ( c-addr u -- )
-  2dup dotted-gap? if 2drop s" ill-formed import" msg-new invalid exit then
-  dotted dup mp-read dec ;
 : datas! ( datas -- ) [: ( md -- ) 0 swap mp-known ;] array-each ;
 \ A line the writer or its sink refused (an object of the wrong shape, a big number): the
 \ reason says where, and the outcome.
@@ -167,18 +142,19 @@ lf-bridge-private set-current
 : ended ( -- outcome ) tallied explained cl-outcome bx-end outcome-and ;
 : export-all ( -- )
   cl-ok? if mp-index then  cl-ok? if parts-agree then
-  cl-ok? if ['] export-data mp-each then complete ;
+  cl-ok? if ['] export-data mp-each then ;
 lf-bridge set-current
 : mx-run ( c-addr u dir-addr dir-u sink -- outcome )
-  bx-start reset root export-all ended ;
+  bx-start reset mp-read-named export-all ended ;
 : mx-write ( datas sink -- outcome ) bx-start 0 0 reset datas! export-all ended ;
 : mx-reason ( -- s | 0 ) cl-reason ;
 : mx-modules ( -- n ) mx mx-read# @ ;
 : mx-constants ( -- n ) mx mx-total @ ;
 : mx-written ( -- n ) cl-done ;
-: mx-partial ( -- n ) mx mx-partials @ ;
+: mx-left ( -- left ) mx mx-out ;
+: mx-partial ( -- n ) mx-left left-partial @ ;
 : mx-duplicates ( -- n ) mx mx-twins @ ;
-: mx-unsafe ( kind -- n ) cells mx mx-unsafes + @ ;
+: mx-unsafe ( kind -- n ) mx-left swap left-kind ;
 : mx-each-file ( x xt -- x' ) mp-each-file ;
 bridge-close
 base !

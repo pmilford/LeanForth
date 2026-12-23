@@ -277,6 +277,39 @@ T{ part-a img-base part-b leaf-a points read-b 8 answer-refused? -> true }T
 T{ two-a img-reset img-base 2 * img hdr-base ! leaf, root! img img# @ put path 2@ rot read-with
    7 answer-refused? -> true }T
 
+\ ---- Regions kept: one path one region, whatever becomes of the file; freed, still there.
+: root-of ( r -- root ) dup io-result-is-ok 0= abort" not read" io-result-get-value 0 ctor-get ;
+: region-in ( r -- region ) io-result-get-value 1 ctor-get dup inc ;
+: path$ ( -- s ) path 2@ mk-string ;
+img-reset s" kept" str-obj, root!  img img# @ put
+T{ path$ region-kept false regions-keep path-read root-of path-read root-of = path$ region-kept
+   -> 0 false 0 }T
+T{ true regions-keep path-read root-of path-read root-of = -> true }T
+0 value kept-root   path-read root-of to kept-root
+img-reset s" other" str-obj, root!  img img# @ put
+T{ false regions-keep path-read root-of kept-root = kept-root string-text s" kept" compare -> true 0 }T
+T{ path-read region-in compacted-region-free io-result-is-ok kept-root string-text s" kept" compare
+   path-read root-of kept-root = -> true 0 true }T
+\ Another path is read as before; so is one whose hash is a kept one's.
+T{ main-path mk-string region-kept main-path read-alone main-path read-alone root-of swap root-of =
+   -> 0 false }T
+T{ path$ region-kept main-path mk-string string-hash 0 kept kept-regions memo! main-path mk-string region-kept
+   main-path read-alone root-of kept-root = -> outcome-ok 0 false }T
+\ That other one read while regions are kept does not take the first one's place.
+T{ true regions-keep main-path read-alone root-of kept-root = main-path mk-string region-kept
+   path-read root-of kept-root = false regions-keep -> false 0 true }T
+\ One that could not be read is not kept.
+T{ true regions-keep s" no-such.olean" read-alone io-result-is-ok s" no-such.olean" mk-string region-kept
+   false regions-keep -> false 0 }T
+
+\ In a context of its own: once only the regions kept may be read, another is refused.
+: only-kept ( -- kept? text$ )
+  true regions-keep path-read drop regions-only-kept
+  path-read io-result-is-ok main-path pattern main-path read-alone answer ;
+T{ context-new throw constant apart apart context-use only-kept
+   s" failed to read file 'F': it was not there when this run began to read" compare
+   context-main context-use apart context-free -> true 0 0 }T
+
 \ ---- The file's system errors: a stat refused; an allocation refused, each in turn.
 T{ main-path pattern true stat-refused ! main-path read-alone answer false stat-refused !
    s" failed to stat file 'F': No such file or directory" compare -> 0 }T
@@ -291,5 +324,13 @@ variable sweep-bad
   rt-internal-panic <> 1 and sweep-bad +! repeat ;
 .( the INTERNAL PANIC lines that follow on stderr are expected) cr
 T{ sweep 3 > sweep-bad @ -> true 0 }T
+\ The same of a region that is kept, with nothing kept before.
+: main-read ( -- r ) kept-free true regions-keep main-path read-alone ;
+: sweep-read ( k -- code ) 0 allocs ! refuse-at ! ['] main-read catch dup 0= if nip then
+  0 refuse-at ! ;
+: sweep ( -- k ) 0 sweep-bad ! 0 begin 1+ dup sweep-read ?dup while
+  rt-internal-panic <> 1 and sweep-bad +! repeat ;
+T{ sweep 5 > sweep-bad @ -> true 0 }T
+kept-free
 cr .( src/rt/region.fs: all tests passed) cr
 bye

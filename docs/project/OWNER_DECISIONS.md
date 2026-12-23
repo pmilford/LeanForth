@@ -2465,3 +2465,17 @@ Forth review and the full tests are clean.
 
 **Added after the answer**, from the review: `check` ends with status 5, an internal fault, when the names and the marks disagree, as `elab`
 does. Before, it printed "depends on an axiom" with status 0. Only a fault of LeanForth's own can cause it.
+
+## A library theorem checked once in a run of many files: approved for building (2026-12-22)
+
+[ADR 0025](../adr/0025-library-checked-once.md), plan 9.4.9zo. Asked with a plain summary of the design after its review and of slice 1's
+measurement (100,000 library constants in one session).
+
+- **Question 1, yes.** A file's verdict may rest on library constants that the same run checked before the file, in the process it was copied
+  from; the report says so.
+- **Question 2, yes.** No checks stored on an earlier day are read, for now.
+- **Added by the owner:** "we should have the option of forcing the more conservative approach too". That is `elab --all LIST --separate`, D16: every
+  file checked from nothing in a process of its own. A plain `elab FILE.lean` always works so.
+- **Question 3, open:** the machine for about two days of the full run, after slice 2's 100 files.
+- **Not approved yet: the merge.** Building on a branch was approved; merging slice 2, and slice 1's change to the kernel (`kss-set-grow`, a session's old
+  pool blocks freed), is asked for separately, with the evidence of slice 2: the same verdicts, axioms and constants in both ways.

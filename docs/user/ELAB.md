@@ -71,6 +71,7 @@ line. All code of the file has run, and what it printed is written, before that 
   last one with the counts and the status (`--times` adds one more). It is there also when the run stops early, whatever
   the reason, and then has `stopped`, why, and `leanErrorsShown` in place of `leanErrors`
   ([schema](../../schemas/elab-report-0.1.schema.json)).
+- `--all LIST` in place of the file: [many files in one run](#many-files-in-one-run), with options of its own.
 
 ## What each kind of line gives (2026-12-21)
 
@@ -282,6 +283,57 @@ bound variables, so under another path they differ.
 status is 7, unless something else gives another. The comparison comes after the verdicts and changes none; it does not say that a
 constant is right. It covers constants only, not simp sets, instances or other attributes that a later file reads.
 Give the options the module was built with. A file for which Lean reports errors is not compared.
+
+## Many files in one run
+
+```
+bin/leanforth elab --all LIST [--jobs N] [--results F] [--separate] [--compare-all] [--max-memory MB] [--max-seconds S] [options of elab]
+```
+
+`LIST` is a text with the path of a file a line; empty lines and lines that begin with `#` are passed over. Each file gets the
+verdicts, axioms and status that `elab FILE.lean` gives it. Five small files, one with a wrong proof and one that ends its process:
+
+```
+$ bin/leanforth elab --all list --jobs 2 --results results.ndjson
+...
+---- LeanForth's report ----
+Good.lean: accepted: 2 declarations; refused: 0 (status 0)
+Second.lean: accepted: 3 declarations; refused: 0 (status 0)
+Failing.lean: Lean reported errors; no declaration counts as accepted (status 1)
+Dying.lean: stopped: the file ended the process itself (status 2)
+Module.lean: accepted: 1 declarations; refused: 0 (status 0)
+files: 5; with status 0: 3; each checked in this run
+```
+
+The status is the most severe of the files'. Two ways of working, and the report's last line says which was used:
+
+- **in this run** (the default; Linux on x86-64 only): one process loads the seeds and reads every module file that the files import, once,
+  before any code of theirs runs. For each file it makes two copies of itself, one after the other: the first runs Lean's code on the file and hands over
+  what the file declares; the second, which has run none of it, checks that with LeanForth's kernel and gives the report. So no file's code runs in a process that gives a verdict, and a file that
+  crashes, loops or ends its process costs only itself. The library's constants are still checked again for each file (checking them once a run is
+  [ADR 0025](../adr/0025-library-checked-once.md)'s next step);
+- **`--separate`**: every file is checked from nothing by a process of its own, started anew, exactly as `elab FILE.lean` typed by hand, and shares nothing with
+  another. It is the more conservative choice and slower: each process loads the seeds again. Where the system has no copies it is used without being asked, and a line says so. What it does not
+  give: a file's code runs in the process that gives that file's verdict, as with `elab FILE.lean`.
+
+`make test-elab-all SEED=DIR` compares the two ways over a dozen files. They differ in this only:
+
+- how many imported constants were *not* reached (`importedNotChecked`), and which of those reached are hidden from a `module` file, only `--separate` tells;
+- in this run, a file one of whose imported modules cannot be read is refused whole, with `--separate` only the declarations that need it; and two different constants of one name in two imported
+  modules are found also when nothing needs them;
+- of a run that stopped early, only `--separate` lists what was accepted until then.
+
+A run of 12 files or more first compiles all of Lean's code, once for all of them: about 25 s and 1.7 GB, and 2 s less for each file.
+
+Options: `--jobs N`, how many files at once (1 without it; each needs memory and a processor of its own). `--results F` writes each file's report into `F` as it is done, one JSON object a line, and says how far the run
+is; only an empty file or an earlier run's is written over. A file's code could write into `F` too, so the report at the end, which the first process prints from its
+own memory after the last file, is the one to believe. `--compare-all` compares each file with [Lean's module file](#the-same-constants-as-leans) where `--lean-path` has one, found by the file's path below the
+current folder; a file without one is checked all the same, and its `builtModule` is `null`. `--max-memory MB` and `--max-seconds S` limit a file's process (processor time and time by the clock, each); a file that passes
+one has status 3. In this run the memory is what a file takes beside what was loaded for all, and each of the two copies has the time; with `--separate` both limits count the loading
+of the seeds too (about 10 s and 2 GB of address space). With `--json` the report is the lines of `F` and a last one with the totals
+([schema](../../schemas/elab-all-0.1.schema.json)): `report` holds the lines that `elab --json` gives, with the reason of each refusal, and `printed` what Lean and the file's code printed.
+
+What is not compared in this run, as declarations are handed over as lines of an export: metadata inside expressions, and whether a `let` was written `have`.
 
 ## Exit status
 

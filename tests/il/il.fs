@@ -871,6 +871,11 @@ T{ ' noop s" il-test-sealed" rt-bind s" il-test-sealed" lf-rt-missing search-wor
 \ The emitter refuses a forward declaration and a declaration once the program is sealed.
 T{ ld2 load-emitter s" Sealed.fwd" 0 ' emit-forward catch nip nip nip nip seed-caught -> outcome-invalid }T
 T{ ld2 load-emitter a-decl emit-decl -> outcome-invalid }T
+\ The seed files exchanged for others of the same text, as a copy of the process does.
+variable exchanged
+: exchange ( fid -- fid ior ) 1 exchanged +! 0 ;
+T{ ' exchange late load-files-again exchanged @ -> outcome-ok 1 }T
+T{ :noname 1 ; late load-files-again  ' exchange ld load-files-again -> outcome-invalid outcome-ok }T
 T{ 3 box s" Late.f" il-find execute s" Late.f" info-find info-maker @ -> 3 box 0 }T
 late load-free
 ld2 load-free

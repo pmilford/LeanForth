@@ -22,10 +22,8 @@ reason = "a refused declaration does not change the status"
 [[fault]]
 id = "tr6a2-audit-skipped"
 file = "src/cli/elab.fs"
-old = '''  ['] audited own-each
-'''
-new = '''
-'''
+old = '''  else ['] audited own-each then ;'''
+new = '''  then ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "the final environment's own map is not read"
 
@@ -40,7 +38,7 @@ reason = "a constant no kernel accepted leaves status 0"
 [[fault]]
 id = "tr6a2-stage1-read"
 file = "src/cli/elab.fs"
-old = '''  constants 2 cells ctor-get-uint8 if unreadable then
+old = '''  el el-env @ own-constants? 0= if unreadable then
 '''
 new = ''''''
 test = "$GFORTH tests/cli/elab.fs"
@@ -211,7 +209,7 @@ reason = "a file with sorry gives 6 without --strict-axioms, where Lean and chec
 [[fault]]
 id = "tr6a2-strict-unread"
 file = "src/cli/elab.fs"
-old = '''if 2drop true cli-strict-axioms! true exit then'''
-new = '''if 2drop true exit then'''
+old = '''if true cli-strict-axioms! true exit then'''
+new = '''if true exit then'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "--strict-axioms taken and not obeyed: a file with sorry gives 0"

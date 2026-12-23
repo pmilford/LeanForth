@@ -224,11 +224,12 @@ s" dep-swap-swap-first" 10 step-as-whole  s" dep-cases-first" 12 step-as-whole
 \ made afresh for each run (its slabs, maps and pools empty, so that the
 \ step's claims allocate), the k-th allocation refused, k = 1, 2, ...
 \ until a run reaches no refusal.
-: fresh-session ( -- )
+: session-with ( room -- )   \ the room its base's pools begin with
   lf-env lf-env-free drop kss-close base-stage stage-free base-stage /stage erase
   12 base-stage stage-init drop s" tests/cli/inductive.ndjson" base-stage stage-load-unchecked drop
-  base-stage kss-open drop 20000000 64 lf-check-input 2drop 20000000 lf-check-budget
+  base-stage kss-open drop 20000000 swap lf-check-input 2drop 20000000 lf-check-budget
   ['] lf-check-declaration kss-ready drop ;
+: fresh-session ( -- ) 64 session-with ;
 variable sweep-fulls  variable sweep-bad  variable sweep-k  variable sweep-left
 variable sweep-trace  false sweep-trace !  variable sweep-set
 create sweep-before 4 cells allot
@@ -256,8 +257,84 @@ sweep-bad @ 0= s" a refused allocation gives full, the session as before" must
 sweep-fulls @ 0> s" the sweep refused some allocation before the checks" must
 .( heap sweep of kss-add: ) sweep-k @ . .( runs, ) sweep-fulls @ . .( refused before the checks) cr
 
+\ ---- The environment's two pools in a session: when one grows, its old blocks are freed at
+\ once, and nothing reads them afterwards. The current block is watched (heap-spoil: its
+\ cells are overwritten when it is freed) while c1 is added to the base until the pool has
+\ another: the old one was freed, nothing wrote to it, the new one links none, and every
+\ slot has the dependencies and lookups it had.
+variable read-sum
+: summed ( x -- ) read-sum @ 31 * + read-sum ! ;
+: slot-summed ( d -- )
+  lf-env lf-env-slot dup lf-slot-count @ 0 ?do i over lf-dep-at summed loop
+  dup lf-slot-looked @ 0 ?do i over lf-slot-look summed summed loop drop ;
+: slots-sum ( n -- x ) 0 read-sum ! 0 ?do i slot-summed loop read-sum @ ;
+: block-now ( field -- block ) lf-env swap execute @ ;
+: watched ( block -- ) dup cell+ store-capacity @ lf-pool-size heap-spoil ;
+: c1-again ( -- ) s" c1" 0 0 0 kss-set drop dup >r add 3drop r> kss-set-free ;
+: until-grown ( field -- same? written link )
+  {: field :} field block-now {: old :} lf-input-count dup slots-sum {: n sum :} old watched
+  begin field block-now old = while c1-again repeat
+  n slots-sum sum = heap-spoiled field block-now @ ;
+1 session-with
+T{ ' lf-envh-pool until-grown ' lf-envh-looks until-grown -> true 0 0 true 0 0 }T
+\ And again, a block of the session's own growth; and the recorded lookups still
+\ answer (rule (iv) asked of the first c1).
+T{ ' lf-envh-pool until-grown ' lf-envh-looks until-grown -> true 0 0 true 0 0 }T
+T{ 6 1 slots! 0 kss-set nip -> outcome-ok }T
+
+\ ---- A set grown by the last step (kss-set-grow): slots 6 c, 7 t, 8 u, 9 wrong.
+fresh-session
+0 value g   0 value h
+T{ 0 0 0 kss-set swap to g -> outcome-ok }T
+T{ s" c1" g add -> 6 1 outcome-ok }T
+\ No slot, one more than there are, one of the base, one past the last: the set as it was.
+T{ g 6 0 kss-set-grow -> g outcome-invalid }T
+T{ g 6 2 kss-set-grow -> g outcome-invalid }T
+T{ g 5 1 kss-set-grow -> g outcome-invalid }T
+T{ g 7 1 kss-set-grow g -1 2 kss-set-grow -> g outcome-invalid g outcome-invalid }T
+T{ g 6 1 kss-set-grow swap to h -> outcome-ok }T
+T{ h g <> g kss-admitted 6 h kss-admitted lf-vset-has? -> true 0 true }T
+\ Its old number, 0 and one never given: no set.
+T{ g 6 1 kss-set-grow 0 6 1 kss-set-grow -> g outcome-invalid 0 outcome-invalid }T
+T{ s" t" h add h 7 1 kss-set-grow swap to h -> 7 1 outcome-ok outcome-ok }T
+T{ s" u" h add -> 8 1 outcome-ok }T
+\ A slot below one the set was made over: refused, though it would pass the rules.
+T{ 6 1 slots! 0 kss-set swap to g -> outcome-ok }T
+T{ g 7 1 kss-set-grow -> g outcome-invalid }T
+T{ 7 6 2 slots! 0 kss-set nip -> outcome-ok }T
+\ Rule (iv): u without t. The set was over 8 slots before u; now it is made so again.
+8 g kss-admitted lf-vset-length !
+T{ g 8 1 kss-set-grow g kss-admitted dup lf-vset-length @ 8 rot lf-vset-has?
+   -> g outcome-invalid 8 false }T
+T{ h 8 1 kss-set-grow swap to h -> outcome-ok }T
+T{ s" wrong" h add h 9 1 kss-set-grow -> 9 1 outcome-rejected h outcome-invalid }T
+\ Rule (i): a second c, right on its own branch.
+T{ s" c2" 0 0 0 kss-set drop add nip nip h 10 1 kss-set-grow -> outcome-ok h outcome-invalid }T
+\ The bits move to a larger block and stay; refused by the heap, the set is as it was.
+: bits@ ( set -- x ) kss-admitted lf-vset-bits @ @ ;
+0 h kss-admitted kss-set-room !
+T{ h bits@ 1 heap-refusals ! h 10 1 kss-set-grow 0 heap-refusals ! h bits@ 3 pick =
+   -> h bits@ h outcome-full true }T
+: roomy ( set -- x ) kss-admitted dup 5 kss-widened drop kss-set-room @ ;
+T{ h bits@ 1 h kss-admitted kss-set-room ! h roomy h bits@ 2 pick = -> h bits@ 5 true }T
+\ A refused slot stays out when the set grows past it: the second c, slot 10, was refused
+\ above by rule (i), and no rule is asked of it at the next growth, as it lies below. (Two
+\ slots of one name in a set gave a proof of False once: ADR 0012 Amendment 3, B1.)
+T{ s" one" h add -> 11 2 outcome-ok }T
+T{ h 11 2 kss-set-grow swap to h 10 h kss-admitted lf-vset-has? 12 h kss-admitted lf-vset-has?
+   -> outcome-ok false true }T
+\ A first slot that is not there, and more slots than there are: the set as it was.
+T{ s" example" h add nip nip h 5000 1 kss-set-grow h 13 max-n kss-set-grow
+   13 h kss-admitted lf-vset-has? -> outcome-ok h outcome-invalid h outcome-invalid false }T
+\ The new room is zeroed whatever the block holds there; the old room is left alone.
+: dirty ( vset -- ) lf-vset-bits @ 5 cells bounds do -1 i ! 1 cells +loop ;
+: cells-now ( vset -- x0 .. x4 ) lf-vset-bits @ 5 cells bounds do i @ 1 cells +loop ;
+T{ h kss-admitted dup dirty 2 over kss-set-room ! dup 5 kss-cleared cells-now
+   -> -1 -1 0 0 0 }T
+
 kss-close
 T{ kss-ready? -> false }T
+T{ 1 6 1 kss-set-grow -> 1 outcome-invalid }T
 base-stage stage-free
 
 failures @ 0= [if] ." env-session: all passed" cr [else] ." env-session: FAILURES" cr 1 (bye) [then]

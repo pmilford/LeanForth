@@ -250,16 +250,16 @@ reason = "a private theorem of the file's own taken for an import's axiom"
 [[fault]]
 id = "k3-relaxed-refused"
 file = "src/bridge/recheck.fs"
-old = '''  run-now ks-relaxed? if drop outcome-ok exit then'''
-new = '''  run-now'''
+old = '''  0 source-run source perform  ks-relaxed? if drop outcome-ok exit then'''
+new = '''  0 source-run source perform'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "an unsafe or partial declaration of the file refused in pass 2"
 
 [[fault]]
 id = "k3-rejected-as-relaxed"
 file = "src/bridge/recheck.fs"
-old = '''  run-now ks-relaxed? if drop outcome-ok exit then'''
-new = '''  run-now dup outcome-rejected = if drop outcome-ok exit then'''
+old = '''  0 source-run source perform  ks-relaxed? if drop outcome-ok exit then'''
+new = '''  0 source-run source perform  dup outcome-rejected = if drop outcome-ok exit then'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "what the kernel rejects in pass 2 kept as if it were relaxed"
 

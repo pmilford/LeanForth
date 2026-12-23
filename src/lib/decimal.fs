@@ -21,7 +21,8 @@
 \ lower-case hexadecimal digits of a byte, for
 \ fixed-width hexadecimal (JSON escapes, digests), with no pictured output.
 \ us>seconds gives a time in microseconds as seconds.
-\ type-right and type-left pad text to a column's width, for tables.
+\ type-right and type-left pad text to a column's width, for tables; .tenths prints a
+\ count of tenths so, with its point.
 \
 \ Genericity. Any cell or double cell, signed or unsigned; any word under
 \ in-decimal.
@@ -38,7 +39,7 @@
 \   \ prints: 255-16FF7 -1 42 -1 1234 0 256x42 -1
 \
 \ Interface: in-base in-decimal u>decimal n>decimal ud>decimal d>decimal
-\ .decimal us>seconds type-right type-left u>hex decimal>number decimal-digits?
+\ .decimal us>seconds type-right type-left .tenths u>hex decimal>number decimal-digits?
 \ decimal-digit? hex-byte! skip-zeros digits>u decimal>u
 \ cell-digits. State:
 \ none. Requires portability.fs, bounds.fs (cell-with) and module.fs;
@@ -82,6 +83,11 @@ lf-lib set-current
 \ (text longer than width is printed whole), for tables.
 : type-right ( c-addr u width -- ) over - 0 max spaces type ;
 : type-left ( c-addr u width -- ) over - 0 max >r type r> spaces ;
+lf-lib-private set-current
+: tenths>text ( u -- c-addr u' ) 0 <# # [char] . hold #s #> ;
+lf-lib set-current
+\ The number of u tenths with one decimal, right-aligned in width characters: 123 is 12.3.
+: .tenths ( u width -- ) {: width :} ['] tenths>text in-decimal width type-right ;
 \ Hexadecimal digits of an unsigned cell, in the pictured-output buffer.
 : u>hex ( u -- c-addr u ) 0 ['] ud>text 16 in-base ;
 \ >NUMBER from zero in decimal: the digits' value (modulo a double cell)

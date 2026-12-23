@@ -47,17 +47,27 @@ create step-slots most cells allot   variable steps#
   slot-list steps# @ 0 ?do over i in-mask? if i step-slot swap slots+ then loop
   nip slot-list tuck - 1 cells / ;
 : mask-set ( mask like -- set outcome ) >r mask-slots r> kss-set ;
+: masks ( -- n ) 1 steps# @ lshift ;
 : branch-add ( k -- first n outcome )
   dup cells step-befores + @ 0 mask-set 0= s" a step's branch is a set" must
   >r step-name@ r@ add r> kss-set-free ;
+\ For each mask a set grown (kss-set-grow) by each of its steps as it is added, from the
+\ base's set; 0 once a step was refused.
+create grown 1 most lshift cells allot
+: grown-made ( -- ) masks 0 ?do 0 0 0 kss-set drop i cells grown + ! loop ;
+: grown-by ( first n mask -- )
+  cells grown + dup @ 0= if drop 2drop exit then
+  dup >r @ -rot kss-set-grow 0= if else kss-set-free 0 then r> ! ;
+: grown-step ( first n k -- )
+  masks 0 ?do i over in-mask? if 2 pick 2 pick i grown-by then loop drop 2drop ;
 : steps-added ( -- )
-  steps# @ 0 ?do i branch-add 0= s" a step is right on its branch" must drop
-    i cells step-slots + ! loop ;
+  grown-made
+  steps# @ 0 ?do i branch-add 0= s" a step is right on its branch" must
+    2dup i grown-step drop i cells step-slots + ! loop ;
 
 \ The admitted sets, by mask: a set number, or 0.
 create admitted 1 most lshift cells allot
 : admitted@ ( mask -- set|0 ) cells admitted + @ ;
-: masks ( -- n ) 1 steps# @ lshift ;
 variable falses   \ false steps accepted: none
 : false-tried ( set -- ) false-step 2@ rot add 0= if 1 falses +! then 2drop ;
 : mask-judged ( mask -- )
@@ -68,6 +78,12 @@ variable unlikes
   over admitted@ 0<> >r mask-set 0= swap kss-set-free r> = ;
 : mask-compared ( mask -- )
   masks 0 ?do i admitted@ if dup i admitted@ judged-alike? 0= if 1 unlikes +! then then loop drop ;
+\ A grown set is admitted just when the same set, made at once, is.
+variable ungrown
+: grown-alike ( -- )
+  0 ungrown ! masks 0 ?do
+    i cells grown + @ 0<> i admitted@ 0<> <> if 1 ungrown +! then loop
+  ungrown @ 0= s" a set grown a step at a time is judged as one made at once" must ;
 \ A new session, the mask's steps alone, each in the set of all before it.
 : truth? ( mask -- flag )
   fresh true steps# @ 0 ?do
@@ -77,7 +93,8 @@ variable untrue   variable sets#
   masks 0 ?do i admitted@ if 1 sets# +! i truth? 0= if 1 untrue +! then then loop ;
 : judged ( c-addr u -- )
   false-step 2! 0 falses ! 0 unlikes ! 0 untrue ! 0 sets# ! fresh steps-added
-  masks 0 ?do i mask-judged loop  masks 0 ?do i mask-compared loop truths
+  masks 0 ?do i mask-judged loop  grown-alike
+  masks 0 ?do i mask-compared loop truths
   steps# @ . ." steps: " sets# @ . ." sets of " masks . ." admitted" cr
   falses @ 0= s" no set makes the false step accepted" must
   unlikes @ 0= s" a set is judged alike from any admitted one" must
