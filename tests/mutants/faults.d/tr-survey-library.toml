@@ -1,0 +1,107 @@
+# Planted faults of scripts/mathlib-survey.py's --library (another library than Mathlib, plan 6.1.8).
+
+[[fault]]
+id = "survey-library-one-roots-options-for-all"
+file = "scripts/mathlib-survey.py"
+old = '''return [word for option in self.tree.options[root_of(path)] for word'''
+new = '''return [word for option in next(iter(self.tree.options.values())) for word'''
+test = "python3 tests/scripts/test_mathlib_survey.py Library.test_it_runs_from_the_library_with_each_roots_options_and_both_on_the_path"
+reason = "a root is run with another root's options"
+
+[[fault]]
+id = "survey-library-package-options-dropped"
+file = "scripts/mathlib-survey.py"
+old = '''roots[root] = package + table_options'''
+new = '''roots[root] = table_options'''
+test = "python3 tests/scripts/test_mathlib_survey.py Library.test_the_packages_options_come_before_each_roots"
+reason = "the package's options are passed over"
+
+[[fault]]
+id = "survey-library-linters-run"
+file = "scripts/mathlib-survey.py"
+old = '''return [a[2:] for a in args if not a[2:].startswith(LINTERS)]'''
+new = '''return [a[2:] for a in args]'''
+test = "python3 tests/scripts/test_mathlib_survey.py Library.test_it_runs_from_the_library_with_each_roots_options_and_both_on_the_path"
+reason = "the library's linters are run"
+
+[[fault]]
+id = "survey-library-unread-key-passed-over"
+file = "scripts/mathlib-survey.py"
+old = '''unread = [k for k in UNREAD if k in table] + ['''
+new = '''unread = ['''
+test = "python3 tests/scripts/test_mathlib_survey.py Library.test_what_is_not_a_built_library_of_the_pinned_lean_is_refused"
+reason = "a key that changes what is built is passed over"
+
+[[fault]]
+id = "survey-library-other-lean"
+file = "scripts/mathlib-survey.py"
+old = '''if said != pinned:'''
+new = '''if False:'''
+test = "python3 tests/scripts/test_mathlib_survey.py Library.test_what_is_not_a_built_library_of_the_pinned_lean_is_refused"
+reason = "a library of another Lean is surveyed"
+
+[[fault]]
+id = "survey-library-imports-not-checked"
+file = "scripts/mathlib-survey.py"
+old = '''for folder in (tree.folder, mathlib):'''
+new = '''for folder in (tree.folder,):'''
+test = "python3 tests/scripts/test_mathlib_survey.py Library.test_what_is_not_a_built_library_of_the_pinned_lean_is_refused"
+reason = "an unbuilt or other Mathlib is imported"
+
+[[fault]]
+id = "survey-library-missing-root"
+file = "scripts/mathlib-survey.py"
+old = '''    if missing:
+        raise Refused'''
+new = '''    if False:
+        raise Refused'''
+test = "python3 tests/scripts/test_mathlib_survey.py Library.test_what_is_not_a_built_library_of_the_pinned_lean_is_refused"
+reason = "a root without sources is passed over"
+
+[[fault]]
+id = "survey-library-own-modules-not-on-path"
+file = "scripts/mathlib-survey.py"
+old = '''imports = dict.fromkeys([str(self.tree.folder / BUILT), *library_path(self.mathlib)])'''
+new = '''imports = dict.fromkeys(library_path(self.mathlib))'''
+test = "python3 tests/scripts/test_mathlib_survey.py Library.test_it_runs_from_the_library_with_each_roots_options_and_both_on_the_path"
+reason = "the library's own modules are not found"
+
+[[fault]]
+id = "survey-library-commit-not-in-record"
+file = "scripts/mathlib-survey.py"
+old = '''of_library = {"library": self.library} if self.library else {}'''
+new = '''of_library = {}'''
+test = "python3 tests/scripts/test_mathlib_survey.py Library.test_a_changed_import_or_library_is_never_resumed_over"
+reason = "results of another commit of the library are kept"
+
+[[fault]]
+id = "survey-library-lean-answer-of-another-commit"
+file = "scripts/mathlib-survey.py"
+old = '''key = digest([json.dumps(basis + [depends[k] for k in ("library",) if k in depends])])'''
+new = '''key = digest([json.dumps(basis)])'''
+test = "python3 tests/scripts/test_mathlib_survey.py Library.test_a_changed_import_or_library_is_never_resumed_over"
+reason = "pinned Lean's answer of the library's old commit is compared with"
+
+[[fault]]
+id = "survey-library-folders-merged-over-roots"
+file = "scripts/mathlib-survey.py"
+old = '''return "/".join(parts[:2]) if len(parts) > 2 else parts[0]'''
+new = '''return parts[1] if len(parts) > 2 else parts[0]'''
+test = "python3 tests/scripts/test_mathlib_survey.py Library.test_the_librarys_sample_is_of_all_its_roots_beside_mathlibs"
+reason = "two roots' folders of one name share a quota"
+
+[[fault]]
+id = "survey-library-named-mathlib-in-report"
+file = "scripts/mathlib-survey.py"
+old = '''name = data["library"]["name"]'''
+new = '''pass'''
+test = "python3 tests/scripts/test_mathlib_survey.py Library.test_the_record_and_the_report_name_both_libraries"
+reason = "a library's report is headed as Mathlib's"
+
+[[fault]]
+id = "survey-library-commit-not-watched"
+file = "scripts/mathlib-survey.py"
+old = '''f"{name}'s commit" for name, folder in self.checkouts.items()'''
+new = '''f"{name}'s commit" for name, folder in [("Mathlib", self.mathlib)]'''
+test = "python3 tests/scripts/test_mathlib_survey.py Library.test_a_commit_that_moves_during_the_survey_stops_it"
+reason = "the library's commit moves under the survey"

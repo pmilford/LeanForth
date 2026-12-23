@@ -1336,10 +1336,13 @@ kinds of test hold it:
 
 A developer's measurement, not a test: a fixed sample of Mathlib's files (`tests/elab/mathlib-sample.txt`, 100 by size
 and 300 by folder) through `bin/leanforth elab`, beside pinned Lean and Mathlib's built module files, and a report of
-what stops the files that are not equal to Lean's, most frequent first. It takes hours. The command, the verdicts,
-what a stored result depends on, `--resume` and the exit statuses are in the script's own text. Its unit target is
-`test-mathlib-survey-unit` and its planted faults are `tests/mutants/faults.d/tr-s1-survey.toml`; both run without
-Lean, Gforth or Mathlib.
+what stops the files that are not equal to Lean's, most frequent first. It takes hours. With `--library DIR` it surveys
+another built library that imports Mathlib in the same way: Physlib, whose sample is
+`tests/elab/physlib-sample.txt` (100 by size, 100 by folder, over its roots `Physlib`, `PhyslibAlpha` and
+`QuantumInfo`). The command, what is read from a library's `lakefile.toml`, the verdicts, what a stored result depends
+on, `--resume` and the exit statuses are in the script's own text. Its unit target is `test-mathlib-survey-unit` and
+its planted faults are `tests/mutants/faults.d/tr-s1-survey.toml` and `tr-survey-library.toml`; both run without
+Lean, Gforth, Mathlib or Physlib.
 
 ## Failure paths and allocation-failure injection (plan tasks 2.2.4, 1.4.6)
 
