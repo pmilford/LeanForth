@@ -954,7 +954,7 @@ the shorter asking and for each guard.
 
 ## Amendment 4 (2026-12-23): questions of Lean's code, always rejected (plan 9.4.9zj)
 
-Approval status: in force; no change of what is accepted, so no approval gate; reported to the owner 2026-12-23
+Approval status: proposed; in force: no change of what is accepted, so no approval gate; reported to the owner 2026-12-23
 
 **Why.** Lean's elaborator asks its kernel three questions about terms that are no declarations:
 `Lean.Kernel.check` (the type of a term), `Lean.Kernel.whnf` and `Lean.Kernel.isDefEq`. The kernel here checks
