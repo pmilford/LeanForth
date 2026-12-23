@@ -255,6 +255,11 @@ on-twin
 T{ ends s" w" verdict s" hid2" verdict s" hid2" axioms# -> outcome-ok 0 0 2 }T
 \ Equal: one type and one list of the theorems declared together.
 : thm-with ( all -- cinfo ) >r s" hidT" nm none A cval s" hidA" cst r> thm-val 2 cinfo-new ;
+\ What the file saw of an import beside the private part's: theorems of equal type, of
+\ another type, and a theorem beside an axiom of its type.
+T{ s" hidT" one thm-with s" hidT" one thm-with agrees?
+   s" hidT" A s" x" cst thm ci s" hidT" prop s" x" cst thm ci agrees?
+   s" hidT" A s" x" cst thm ci s" hidT" A 0 ax ci agrees? -> true false false }T
 T{ s" hidT" one thm-with s" hidT" one thm-with same-theorem?
    s" hidT" one thm-with s" hidA" one thm-with same-theorem? -> true false }T
 \ Two equal theorems in two modules, one of them with a false proof: the name is that of the

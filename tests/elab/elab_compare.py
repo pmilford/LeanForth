@@ -107,7 +107,8 @@ def main():
             expect(f"{new!r} for {old!r}: status 7 ({status}), {group} has {constant} ({first})",
                    status == 7 and found.get("same") is False and constant in first)
         olean = compiled(lean, own, PARTED, "A")
-        subprocess.run([lean, "--run", ROOT / "tests" / "elab" / "AlteredParts.lean", own], check=True)
+        subprocess.run([lean, "-DwarningAsError=true", "--run",
+                        ROOT / "tests" / "elab" / "AlteredParts.lean", own], check=True)
         status, output = elab(olean, file="A.lean")
         expect(f"a module in three parts: status 0 ({status})",
                status == 0 and "the file's constants are all Lean's\n" in output)

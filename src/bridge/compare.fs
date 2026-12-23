@@ -183,7 +183,7 @@ lf-bridge set-current
   own ['] own-one array-each  md md-constants ['] lean-one array-each  true ;
 : compare-with ( cinfos mod s -- flag )
   cl-again  over swap mp-file {: mod md :}  md 0= if drop false exit then
-  md compare-data if mod md outers-like? else false then ;
+  md compare-data  mod md outers-like? and ;
 : compared ( how loose? -- n names ) tally cell-pair@ ;
 : compared-same? ( -- flag )
   true #cmp 1 ?do i false compared drop 0= and  i true compared drop 0= and loop ;
