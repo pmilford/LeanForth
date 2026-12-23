@@ -3,9 +3,9 @@
   "globals": 0,
   "long lines": 0,
   "long words": 2,
-  "rstack": 50,
-  "shuffles": 14,
-  "words": 89
+  "rstack": 52,
+  "shuffles": 16,
+  "words": 57
  },
  "src/author/constants.fs": {
   "globals": 0,
@@ -13,7 +13,7 @@
   "long words": 0,
   "rstack": 0,
   "shuffles": 0,
-  "words": 13
+  "words": 8
  },
  "src/author/declarations.fs": {
   "globals": 0,
@@ -21,7 +21,7 @@
   "long words": 0,
   "rstack": 33,
   "shuffles": 10,
-  "words": 74
+  "words": 67
  },
  "src/author/errors.fs": {
   "globals": 2,
@@ -29,15 +29,15 @@
   "long words": 0,
   "rstack": 8,
   "shuffles": 4,
-  "words": 57
+  "words": 52
  },
  "src/author/export.fs": {
   "globals": 0,
   "long lines": 0,
   "long words": 0,
-  "rstack": 4,
+  "rstack": 6,
   "shuffles": 3,
-  "words": 84
+  "words": 104
  },
  "src/author/form.fs": {
   "globals": 0,
@@ -45,15 +45,15 @@
   "long words": 0,
   "rstack": 0,
   "shuffles": 0,
-  "words": 21
+  "words": 18
  },
  "src/author/groups.fs": {
   "globals": 0,
   "long lines": 0,
   "long words": 0,
-  "rstack": 26,
+  "rstack": 27,
   "shuffles": 5,
-  "words": 48
+  "words": 47
  },
  "src/author/library.fs": {
   "globals": 0,
@@ -68,8 +68,8 @@
   "long lines": 0,
   "long words": 0,
   "rstack": 14,
-  "shuffles": 7,
-  "words": 44
+  "shuffles": 9,
+  "words": 47
  },
  "src/author/runner.fs": {
   "globals": 1,
@@ -77,7 +77,7 @@
   "long words": 0,
   "rstack": 5,
   "shuffles": 3,
-  "words": 76
+  "words": 59
  },
  "src/author/scopes.fs": {
   "globals": 0,
@@ -85,15 +85,15 @@
   "long words": 0,
   "rstack": 2,
   "shuffles": 0,
-  "words": 37
+  "words": 21
  },
  "src/author/source.fs": {
   "globals": 0,
   "long lines": 0,
   "long words": 0,
-  "rstack": 13,
+  "rstack": 15,
   "shuffles": 5,
-  "words": 36
+  "words": 35
  },
  "src/author/values.fs": {
   "globals": 0,
@@ -101,15 +101,15 @@
   "long words": 1,
   "rstack": 4,
   "shuffles": 4,
-  "words": 33
+  "words": 31
  },
  "src/author/words.fs": {
-  "globals": 52,
+  "globals": 67,
   "long lines": 1,
   "long words": 0,
   "rstack": 12,
   "shuffles": 2,
-  "words": 56
+  "words": 52
  },
  "src/bridge/add-decl.fs": {
   "globals": 6,
@@ -117,23 +117,7 @@
   "long words": 0,
   "rstack": 2,
   "shuffles": 4,
-  "words": 193
- },
- "src/bridge/bvars.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 5,
-  "shuffles": 7,
-  "words": 49
- },
- "src/bridge/cases-on.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 0,
-  "shuffles": 5,
-  "words": 36
+  "words": 116
  },
  "src/bridge/closure.fs": {
   "globals": 1,
@@ -141,7 +125,7 @@
   "long words": 0,
   "rstack": 8,
   "shuffles": 9,
-  "words": 97
+  "words": 85
  },
  "src/bridge/compare.fs": {
   "globals": 1,
@@ -149,7 +133,7 @@
   "long words": 0,
   "rstack": 9,
   "shuffles": 1,
-  "words": 45
+  "words": 34
  },
  "src/bridge/data.fs": {
   "globals": 0,
@@ -165,7 +149,7 @@
   "long words": 0,
   "rstack": 2,
   "shuffles": 0,
-  "words": 66
+  "words": 58
  },
  "src/bridge/eq.fs": {
   "globals": 2,
@@ -173,15 +157,7 @@
   "long words": 0,
   "rstack": 19,
   "shuffles": 4,
-  "words": 42
- },
- "src/bridge/export.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 9,
-  "shuffles": 7,
-  "words": 105
+  "words": 40
  },
  "src/bridge/expr.fs": {
   "globals": 23,
@@ -192,28 +168,12 @@
   "words": 97
  },
  "src/bridge/inductive.fs": {
-  "globals": 5,
+  "globals": 6,
   "long lines": 0,
   "long words": 0,
-  "rstack": 4,
-  "shuffles": 9,
-  "words": 145
- },
- "src/bridge/kernel-debug.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 0,
-  "shuffles": 0,
-  "words": 4
- },
- "src/bridge/kexc.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 5,
-  "shuffles": 0,
-  "words": 19
+  "rstack": 20,
+  "shuffles": 10,
+  "words": 119
  },
  "src/bridge/lctx.fs": {
   "globals": 1,
@@ -240,36 +200,20 @@
   "words": 29
  },
  "src/bridge/module-export.fs": {
-  "globals": 0,
+  "globals": 1,
   "long lines": 0,
   "long words": 0,
-  "rstack": 2,
-  "shuffles": 1,
-  "words": 36
- },
- "src/bridge/module-parts.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 14,
-  "shuffles": 10,
-  "words": 98
+  "rstack": 20,
+  "shuffles": 13,
+  "words": 149
  },
  "src/bridge/mvars.fs": {
   "globals": 5,
   "long lines": 0,
   "long words": 0,
   "rstack": 6,
-  "shuffles": 5,
+  "shuffles": 8,
   "words": 120
- },
- "src/bridge/names.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 0,
-  "shuffles": 0,
-  "words": 10
  },
  "src/bridge/options.fs": {
   "globals": 1,
@@ -293,31 +237,23 @@
   "long words": 0,
   "rstack": 0,
   "shuffles": 0,
-  "words": 4
+  "words": 3
  },
  "src/bridge/recheck.fs": {
   "globals": 3,
   "long lines": 0,
   "long words": 0,
-  "rstack": 8,
-  "shuffles": 2,
-  "words": 116
+  "rstack": 18,
+  "shuffles": 4,
+  "words": 106
  },
  "src/bridge/replace.fs": {
   "globals": 2,
   "long lines": 0,
   "long words": 0,
-  "rstack": 25,
+  "rstack": 29,
   "shuffles": 4,
-  "words": 63
- },
- "src/bridge/scope.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 0,
-  "shuffles": 3,
-  "words": 32
+  "words": 60
  },
  "src/bridge/session.fs": {
   "globals": 2,
@@ -325,23 +261,7 @@
   "long words": 0,
   "rstack": 0,
   "shuffles": 2,
-  "words": 100
- },
- "src/bridge/settled.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 0,
-  "shuffles": 1,
-  "words": 34
- },
- "src/bridge/times.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 0,
-  "shuffles": 0,
-  "words": 9
+  "words": 57
  },
  "src/bridge/words.fs": {
   "globals": 1,
@@ -349,7 +269,7 @@
   "long words": 0,
   "rstack": 4,
   "shuffles": 0,
-  "words": 17
+  "words": 18
  },
  "src/cli/check-json.fs": {
   "globals": 2,
@@ -357,7 +277,7 @@
   "long words": 3,
   "rstack": 8,
   "shuffles": 5,
-  "words": 98
+  "words": 81
  },
  "src/cli/check-lf.fs": {
   "globals": 0,
@@ -365,23 +285,15 @@
   "long words": 0,
   "rstack": 2,
   "shuffles": 1,
-  "words": 68
+  "words": 61
  },
  "src/cli/check-run.fs": {
   "globals": 20,
-  "long lines": 4,
+  "long lines": 5,
   "long words": 0,
   "rstack": 61,
   "shuffles": 13,
-  "words": 391
- },
- "src/cli/convert-stored.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 15,
-  "shuffles": 5,
-  "words": 61
+  "words": 384
  },
  "src/cli/elab.fs": {
   "globals": 13,
@@ -389,15 +301,15 @@
   "long words": 0,
   "rstack": 4,
   "shuffles": 2,
-  "words": 226
+  "words": 95
  },
  "src/cli/leanforth-convert.fs": {
   "globals": 0,
   "long lines": 0,
   "long words": 0,
   "rstack": 8,
-  "shuffles": 1,
-  "words": 89
+  "shuffles": 2,
+  "words": 32
  },
  "src/cli/leanforth-parse.fs": {
   "globals": 0,
@@ -407,29 +319,13 @@
   "shuffles": 0,
   "words": 5
  },
- "src/cli/leanforth-text.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 0,
-  "shuffles": 0,
-  "words": 23
- },
  "src/cli/leanforth.fs": {
   "globals": 7,
   "long lines": 10,
   "long words": 16,
   "rstack": 21,
   "shuffles": 9,
-  "words": 540
- },
- "src/cli/olean.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 7,
-  "shuffles": 1,
-  "words": 30
+  "words": 527
  },
  "src/cli/print-lf.fs": {
   "globals": 1,
@@ -437,15 +333,15 @@
   "long words": 1,
   "rstack": 3,
   "shuffles": 2,
-  "words": 39
+  "words": 38
  },
  "src/cli/print.fs": {
   "globals": 1,
   "long lines": 1,
   "long words": 0,
-  "rstack": 21,
+  "rstack": 24,
   "shuffles": 9,
-  "words": 29
+  "words": 26
  },
  "src/cli/tally.fs": {
   "globals": 2,
@@ -461,55 +357,23 @@
   "long words": 0,
   "rstack": 6,
   "shuffles": 1,
-  "words": 63
+  "words": 37
  },
  "src/convert/convert.fs": {
   "globals": 6,
   "long lines": 0,
   "long words": 0,
-  "rstack": 42,
+  "rstack": 43,
   "shuffles": 9,
-  "words": 174
- },
- "src/convert/dot.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 10,
-  "shuffles": 4,
-  "words": 31
+  "words": 138
  },
  "src/convert/forms.fs": {
   "globals": 0,
   "long lines": 0,
   "long words": 0,
-  "rstack": 8,
+  "rstack": 10,
   "shuffles": 3,
-  "words": 121
- },
- "src/convert/implicit.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 17,
-  "shuffles": 5,
-  "words": 54
- },
- "src/convert/named.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 2,
-  "shuffles": 2,
-  "words": 33
- },
- "src/core/annotations.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 2,
-  "shuffles": 0,
-  "words": 7
+  "words": 64
  },
  "src/core/axiom-allowlist.fs": {
   "globals": 11,
@@ -523,9 +387,9 @@
   "globals": 2,
   "long lines": 0,
   "long words": 0,
-  "rstack": 96,
-  "shuffles": 15,
-  "words": 87
+  "rstack": 98,
+  "shuffles": 16,
+  "words": 89
  },
  "src/core/compact-levels.fs": {
   "globals": 2,
@@ -565,7 +429,7 @@
   "long words": 4,
   "rstack": 41,
   "shuffles": 21,
-  "words": 92
+  "words": 93
  },
  "src/core/constant-term-boundary.fs": {
   "globals": 2,
@@ -573,7 +437,7 @@
   "long words": 2,
   "rstack": 28,
   "shuffles": 13,
-  "words": 129
+  "words": 128
  },
  "src/core/constant-term-scope.fs": {
   "globals": 0,
@@ -581,7 +445,7 @@
   "long words": 1,
   "rstack": 4,
   "shuffles": 1,
-  "words": 20
+  "words": 17
  },
  "src/core/derivation-log.fs": {
   "globals": 6,
@@ -597,15 +461,7 @@
   "long words": 0,
   "rstack": 28,
   "shuffles": 4,
-  "words": 34
- },
- "src/core/expr-data.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 7,
-  "shuffles": 0,
-  "words": 20
+  "words": 33
  },
  "src/core/generation-handles.fs": {
   "globals": 1,
@@ -613,23 +469,15 @@
   "long words": 0,
   "rstack": 16,
   "shuffles": 2,
-  "words": 45
- },
- "src/core/input-session.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 15,
-  "shuffles": 4,
-  "words": 35
+  "words": 44
  },
  "src/core/input.fs": {
   "globals": 2,
   "long lines": 0,
   "long words": 2,
   "rstack": 13,
-  "shuffles": 11,
-  "words": 126
+  "shuffles": 12,
+  "words": 117
  },
  "src/core/lean-chars.fs": {
   "globals": 2,
@@ -645,7 +493,7 @@
   "long words": 0,
   "rstack": 0,
   "shuffles": 0,
-  "words": 10
+  "words": 11
  },
  "src/core/level-scope.fs": {
   "globals": 0,
@@ -661,7 +509,7 @@
   "long words": 1,
   "rstack": 11,
   "shuffles": 5,
-  "words": 59
+  "words": 55
  },
  "src/core/literals.fs": {
   "globals": 0,
@@ -669,7 +517,7 @@
   "long words": 0,
   "rstack": 24,
   "shuffles": 3,
-  "words": 26
+  "words": 24
  },
  "src/core/local-context.fs": {
   "globals": 0,
@@ -685,7 +533,7 @@
   "long words": 0,
   "rstack": 2,
   "shuffles": 1,
-  "words": 8
+  "words": 7
  },
  "src/core/name-equal.fs": {
   "globals": 0,
@@ -701,15 +549,7 @@
   "long words": 0,
   "rstack": 17,
   "shuffles": 3,
-  "words": 138
- },
- "src/core/nat-ops.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 22,
-  "shuffles": 5,
-  "words": 52
+  "words": 134
  },
  "src/core/projections.fs": {
   "globals": 0,
@@ -717,7 +557,7 @@
   "long words": 0,
   "rstack": 0,
   "shuffles": 1,
-  "words": 12
+  "words": 11
  },
  "src/core/reach.fs": {
   "globals": 0,
@@ -725,15 +565,7 @@
   "long words": 0,
   "rstack": 6,
   "shuffles": 1,
-  "words": 36
- },
- "src/core/resolve-name.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 10,
-  "shuffles": 3,
-  "words": 44
+  "words": 35
  },
  "src/core/scratch-marks.fs": {
   "globals": 2,
@@ -741,7 +573,7 @@
   "long words": 0,
   "rstack": 0,
   "shuffles": 0,
-  "words": 33
+  "words": 32
  },
  "src/core/scratch-meter.fs": {
   "globals": 0,
@@ -773,7 +605,7 @@
   "long words": 0,
   "rstack": 0,
   "shuffles": 0,
-  "words": 17
+  "words": 15
  },
  "src/core/tagged-sort-boundary.fs": {
   "globals": 0,
@@ -781,15 +613,15 @@
   "long words": 0,
   "rstack": 0,
   "shuffles": 1,
-  "words": 20
+  "words": 17
  },
  "src/core/terms.fs": {
   "globals": 8,
-  "long lines": 0,
+  "long lines": 1,
   "long words": 3,
-  "rstack": 50,
-  "shuffles": 23,
-  "words": 234
+  "rstack": 53,
+  "shuffles": 26,
+  "words": 204
  },
  "src/core/unsupported-forms.fs": {
   "globals": 0,
@@ -799,117 +631,53 @@
   "shuffles": 0,
   "words": 2
  },
- "src/front/ac-lt.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 19,
-  "shuffles": 6,
-  "words": 58
- },
  "src/front/app-builder.fs": {
   "globals": 0,
   "long lines": 0,
   "long words": 0,
-  "rstack": 36,
+  "rstack": 38,
   "shuffles": 14,
-  "words": 173
+  "words": 99
  },
  "src/front/assign-check.fs": {
   "globals": 0,
   "long lines": 0,
   "long words": 0,
   "rstack": 9,
-  "shuffles": 3,
-  "words": 61
- },
- "src/front/aux-lemma.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 20,
   "shuffles": 4,
-  "words": 61
+  "words": 60
  },
  "src/front/beta-inst.fs": {
   "globals": 0,
   "long lines": 0,
   "long words": 0,
-  "rstack": 2,
-  "shuffles": 4,
-  "words": 29
- },
- "src/front/binder-hint.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 0,
-  "shuffles": 0,
-  "words": 10
- },
- "src/front/canonicalizer.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 7,
-  "shuffles": 0,
-  "words": 20
+  "rstack": 16,
+  "shuffles": 5,
+  "words": 59
  },
  "src/front/cases-several.fs": {
   "globals": 0,
   "long lines": 0,
   "long words": 0,
-  "rstack": 34,
-  "shuffles": 10,
-  "words": 77
- },
- "src/front/closure.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 7,
-  "shuffles": 0,
-  "words": 27
- },
- "src/front/coerce.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 5,
-  "shuffles": 5,
-  "words": 48
- },
- "src/front/congr-thms.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 0,
-  "shuffles": 0,
-  "words": 20
+  "rstack": 37,
+  "shuffles": 11,
+  "words": 76
  },
  "src/front/constructions.fs": {
   "globals": 0,
   "long lines": 0,
   "long words": 0,
-  "rstack": 44,
+  "rstack": 52,
   "shuffles": 18,
-  "words": 175
- },
- "src/front/ctor-app.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 4,
-  "shuffles": 4,
-  "words": 49
+  "words": 172
  },
  "src/front/ctor-idx.fs": {
   "globals": 0,
   "long lines": 0,
   "long words": 0,
-  "rstack": 25,
+  "rstack": 30,
   "shuffles": 10,
-  "words": 70
+  "words": 71
  },
  "src/front/dag-walk.fs": {
   "globals": 0,
@@ -917,7 +685,7 @@
   "long words": 0,
   "rstack": 4,
   "shuffles": 5,
-  "words": 55
+  "words": 32
  },
  "src/front/data-file.fs": {
   "globals": 1,
@@ -927,21 +695,13 @@
   "shuffles": 3,
   "words": 46
  },
- "src/front/data-index.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 18,
-  "shuffles": 3,
-  "words": 49
- },
  "src/front/defeq-delta.fs": {
   "globals": 0,
   "long lines": 0,
   "long words": 0,
   "rstack": 3,
   "shuffles": 1,
-  "words": 74
+  "words": 55
  },
  "src/front/defeq.fs": {
   "globals": 0,
@@ -949,23 +709,23 @@
   "long words": 0,
   "rstack": 9,
   "shuffles": 5,
-  "words": 385
+  "words": 301
  },
  "src/front/discr-keys.fs": {
   "globals": 0,
   "long lines": 0,
   "long words": 0,
   "rstack": 19,
-  "shuffles": 9,
-  "words": 112
+  "shuffles": 14,
+  "words": 102
  },
  "src/front/discr-tree.fs": {
   "globals": 2,
   "long lines": 0,
   "long words": 0,
   "rstack": 34,
-  "shuffles": 8,
-  "words": 114
+  "shuffles": 9,
+  "words": 91
  },
  "src/front/elab-app.fs": {
   "globals": 0,
@@ -973,23 +733,7 @@
   "long words": 0,
   "rstack": 39,
   "shuffles": 7,
-  "words": 140
- },
- "src/front/elab-binders.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 29,
-  "shuffles": 10,
-  "words": 73
- },
- "src/front/elab-calc.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 2,
-  "shuffles": 1,
-  "words": 57
+  "words": 112
  },
  "src/front/elab-data.fs": {
   "globals": 79,
@@ -997,7 +741,7 @@
   "long words": 0,
   "rstack": 20,
   "shuffles": 24,
-  "words": 492
+  "words": 490
  },
  "src/front/elab-decl.fs": {
   "globals": 0,
@@ -1005,7 +749,7 @@
   "long words": 0,
   "rstack": 3,
   "shuffles": 0,
-  "words": 46
+  "words": 35
  },
  "src/front/elab-keys.fs": {
   "globals": 0,
@@ -1013,15 +757,7 @@
   "long words": 0,
   "rstack": 0,
   "shuffles": 2,
-  "words": 48
- },
- "src/front/elab-level.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 2,
-  "shuffles": 3,
-  "words": 50
+  "words": 31
  },
  "src/front/elab-pending.fs": {
   "globals": 0,
@@ -1029,31 +765,15 @@
   "long words": 0,
   "rstack": 56,
   "shuffles": 15,
-  "words": 194
+  "words": 162
  },
  "src/front/elab-term.fs": {
   "globals": 0,
   "long lines": 0,
   "long words": 0,
   "rstack": 8,
-  "shuffles": 18,
-  "words": 235
- },
- "src/front/eqn-data.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 25,
-  "shuffles": 2,
-  "words": 92
- },
- "src/front/eqns.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 2,
-  "shuffles": 0,
-  "words": 33
+  "shuffles": 19,
+  "words": 151
  },
  "src/front/expr-remap.fs": {
   "globals": 0,
@@ -1067,24 +787,16 @@
   "globals": 0,
   "long lines": 0,
   "long words": 0,
-  "rstack": 9,
+  "rstack": 10,
   "shuffles": 1,
-  "words": 77
- },
- "src/front/fvar-subst.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 2,
-  "shuffles": 1,
-  "words": 24
+  "words": 42
  },
  "src/front/goal-print.fs": {
   "globals": 0,
   "long lines": 0,
   "long words": 0,
-  "rstack": 2,
-  "shuffles": 0,
+  "rstack": 4,
+  "shuffles": 3,
   "words": 72
  },
  "src/front/goals.fs": {
@@ -1092,8 +804,8 @@
   "long lines": 0,
   "long words": 0,
   "rstack": 8,
-  "shuffles": 3,
-  "words": 45
+  "shuffles": 4,
+  "words": 40
  },
  "src/front/handover.fs": {
   "globals": 0,
@@ -1101,7 +813,7 @@
   "long words": 0,
   "rstack": 2,
   "shuffles": 2,
-  "words": 34
+  "words": 29
  },
  "src/front/infer.fs": {
   "globals": 0,
@@ -1109,31 +821,31 @@
   "long words": 0,
   "rstack": 10,
   "shuffles": 3,
-  "words": 116
+  "words": 70
  },
  "src/front/instances.fs": {
   "globals": 0,
   "long lines": 0,
   "long words": 0,
-  "rstack": 11,
-  "shuffles": 10,
-  "words": 113
+  "rstack": 26,
+  "shuffles": 15,
+  "words": 162
  },
  "src/front/instantiate.fs": {
   "globals": 0,
   "long lines": 0,
   "long words": 0,
-  "rstack": 13,
+  "rstack": 25,
   "shuffles": 4,
-  "words": 52
+  "words": 72
  },
  "src/front/kabstract.fs": {
   "globals": 0,
   "long lines": 0,
   "long words": 0,
-  "rstack": 4,
-  "shuffles": 1,
-  "words": 35
+  "rstack": 10,
+  "shuffles": 4,
+  "words": 37
  },
  "src/front/lctx-views.fs": {
   "globals": 0,
@@ -1141,7 +853,7 @@
   "long words": 0,
   "rstack": 19,
   "shuffles": 5,
-  "words": 62
+  "words": 50
  },
  "src/front/level-defeq.fs": {
   "globals": 0,
@@ -1149,7 +861,7 @@
   "long words": 0,
   "rstack": 8,
   "shuffles": 0,
-  "words": 46
+  "words": 41
  },
  "src/front/level-map.fs": {
   "globals": 0,
@@ -1165,15 +877,15 @@
   "long words": 0,
   "rstack": 28,
   "shuffles": 6,
-  "words": 64
+  "words": 63
  },
  "src/front/level-params.fs": {
   "globals": 0,
   "long lines": 0,
   "long words": 0,
   "rstack": 20,
-  "shuffles": 1,
-  "words": 41
+  "shuffles": 2,
+  "words": 44
  },
  "src/front/level-simp.fs": {
   "globals": 0,
@@ -1181,39 +893,15 @@
   "long words": 0,
   "rstack": 14,
   "shuffles": 0,
-  "words": 63
- },
- "src/front/level-syntax.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 4,
-  "shuffles": 0,
-  "words": 38
+  "words": 48
  },
  "src/front/lib-decode.fs": {
   "globals": 2,
   "long lines": 0,
   "long words": 0,
   "rstack": 34,
-  "shuffles": 10,
-  "words": 222
- },
- "src/front/local-instances.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 3,
-  "shuffles": 0,
-  "words": 7
- },
- "src/front/merged-binders.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 0,
-  "shuffles": 0,
-  "words": 31
+  "shuffles": 11,
+  "words": 170
  },
  "src/front/meta-check.fs": {
   "globals": 0,
@@ -1229,31 +917,23 @@
   "long words": 0,
   "rstack": 4,
   "shuffles": 0,
-  "words": 40
+  "words": 17
  },
  "src/front/meta-env.fs": {
   "globals": 11,
   "long lines": 0,
   "long words": 0,
   "rstack": 9,
-  "shuffles": 8,
-  "words": 178
- },
- "src/front/meta-must.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 24,
-  "shuffles": 5,
-  "words": 71
+  "shuffles": 9,
+  "words": 138
  },
  "src/front/meta-spine.fs": {
   "globals": 0,
   "long lines": 0,
   "long words": 0,
-  "rstack": 0,
+  "rstack": 2,
   "shuffles": 0,
-  "words": 34
+  "words": 30
  },
  "src/front/meta-tactic/apply.fs": {
   "globals": 0,
@@ -1261,15 +941,7 @@
   "long words": 0,
   "rstack": 2,
   "shuffles": 1,
-  "words": 55
- },
- "src/front/meta-tactic/assert.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 26,
-  "shuffles": 9,
-  "words": 77
+  "words": 56
  },
  "src/front/meta-tactic/assumption.fs": {
   "globals": 0,
@@ -1277,23 +949,7 @@
   "long words": 0,
   "rstack": 0,
   "shuffles": 0,
-  "words": 9
- },
- "src/front/meta-tactic/by-cases.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 4,
-  "shuffles": 3,
-  "words": 21
- },
- "src/front/meta-tactic/cases.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 6,
-  "shuffles": 3,
-  "words": 26
+  "words": 7
  },
  "src/front/meta-tactic/constructor.fs": {
   "globals": 0,
@@ -1303,141 +959,13 @@
   "shuffles": 1,
   "words": 17
  },
- "src/front/meta-tactic/contradiction.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 2,
-  "shuffles": 4,
-  "words": 40
- },
- "src/front/meta-tactic/delta.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 0,
-  "shuffles": 0,
-  "words": 10
- },
- "src/front/meta-tactic/elim.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 17,
-  "shuffles": 7,
-  "words": 104
- },
- "src/front/meta-tactic/ext.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 2,
-  "shuffles": 0,
-  "words": 24
- },
- "src/front/meta-tactic/false-or-by-contra.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 0,
-  "shuffles": 1,
-  "words": 17
- },
- "src/front/meta-tactic/generalize-vars.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 0,
-  "shuffles": 0,
-  "words": 24
- },
- "src/front/meta-tactic/generalize.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 6,
-  "shuffles": 1,
-  "words": 42
- },
  "src/front/meta-tactic/goal.fs": {
   "globals": 0,
   "long lines": 0,
   "long words": 0,
   "rstack": 8,
   "shuffles": 3,
-  "words": 144
- },
- "src/front/meta-tactic/injection.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 4,
-  "shuffles": 1,
-  "words": 21
- },
- "src/front/meta-tactic/meta-induction.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 10,
-  "shuffles": 1,
-  "words": 86
- },
- "src/front/meta-tactic/note.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 2,
-  "shuffles": 0,
-  "words": 4
- },
- "src/front/meta-tactic/rename.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 0,
-  "shuffles": 1,
-  "words": 25
- },
- "src/front/meta-tactic/repeat.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 0,
-  "shuffles": 0,
   "words": 17
- },
- "src/front/meta-tactic/revert.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 2,
-  "shuffles": 4,
-  "words": 44
- },
- "src/front/meta-tactic/rewrite.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 6,
-  "shuffles": 0,
-  "words": 40
- },
- "src/front/meta-tactic/split.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 2,
-  "shuffles": 5,
-  "words": 42
- },
- "src/front/meta-tactic/subst.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 24,
-  "shuffles": 7,
-  "words": 90
  },
  "src/front/meta-tactic/symm.fs": {
   "globals": 1,
@@ -1445,111 +973,23 @@
   "long words": 0,
   "rstack": 4,
   "shuffles": 1,
-  "words": 23
- },
- "src/front/meta-tactic/unfold.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 0,
-  "shuffles": 0,
-  "words": 2
- },
- "src/front/meta-tactic/unify-eq.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 23,
-  "shuffles": 3,
-  "words": 53
+  "words": 20
  },
  "src/front/mvars.fs": {
   "globals": 0,
   "long lines": 0,
   "long words": 0,
-  "rstack": 21,
+  "rstack": 26,
   "shuffles": 2,
-  "words": 264
- },
- "src/front/name-data.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 4,
-  "shuffles": 3,
-  "words": 30
+  "words": 238
  },
  "src/front/nat-offset.fs": {
   "globals": 0,
   "long lines": 0,
   "long words": 0,
-  "rstack": 5,
-  "shuffles": 1,
-  "words": 79
- },
- "src/front/new-goals.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 8,
-  "shuffles": 0,
-  "words": 25
- },
- "src/front/num/lit-values.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 24,
-  "shuffles": 5,
-  "words": 48
- },
- "src/front/offset-walk.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 18,
-  "shuffles": 4,
-  "words": 36
- },
- "src/front/omega/facts.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 22,
-  "shuffles": 6,
-  "words": 49
- },
- "src/front/omega/linear.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 108,
-  "shuffles": 20,
-  "words": 234
- },
- "src/front/omega/omega.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 11,
+  "rstack": 9,
   "shuffles": 2,
-  "words": 23
- },
- "src/front/omega/problem.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 28,
-  "shuffles": 7,
-  "words": 70
- },
- "src/front/pattern-syntax.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 2,
-  "shuffles": 2,
-  "words": 41
+  "words": 64
  },
  "src/front/prop-quick.fs": {
   "globals": 0,
@@ -1557,15 +997,7 @@
   "long words": 0,
   "rstack": 8,
   "shuffles": 1,
-  "words": 34
- },
- "src/front/rcases.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 36,
-  "shuffles": 11,
-  "words": 108
+  "words": 35
  },
  "src/front/reader.fs": {
   "globals": 1,
@@ -1573,207 +1005,39 @@
   "long words": 0,
   "rstack": 18,
   "shuffles": 6,
-  "words": 110
- },
- "src/front/reduce-nat.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 2,
-  "shuffles": 0,
-  "words": 15
- },
- "src/front/refl-data.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 0,
-  "shuffles": 1,
-  "words": 14
+  "words": 64
  },
  "src/front/simp-data.fs": {
   "globals": 2,
   "long lines": 0,
   "long words": 0,
-  "rstack": 4,
+  "rstack": 6,
   "shuffles": 2,
-  "words": 76
- },
- "src/front/simp-set-data.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 4,
-  "shuffles": 5,
-  "words": 100
- },
- "src/front/simp/args.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 0,
-  "shuffles": 1,
-  "words": 37
- },
- "src/front/simp/congr.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 12,
-  "shuffles": 5,
-  "words": 94
- },
- "src/front/simp/default-set.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 8,
-  "shuffles": 1,
-  "words": 21
- },
- "src/front/simp/discharge.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 4,
-  "shuffles": 2,
-  "words": 25
- },
- "src/front/simp/dsimp.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 0,
-  "shuffles": 1,
-  "words": 13
- },
- "src/front/simp/goal.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 22,
-  "shuffles": 7,
   "words": 53
- },
- "src/front/simp/hidden.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 4,
-  "shuffles": 1,
-  "words": 13
- },
- "src/front/simp/main.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 24,
-  "shuffles": 6,
-  "words": 162
- },
- "src/front/simp/preprocess.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 24,
-  "shuffles": 9,
-  "words": 65
- },
- "src/front/simp/rewrite.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 13,
-  "shuffles": 4,
-  "words": 46
- },
- "src/front/simp/simp-all.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 7,
-  "shuffles": 2,
-  "words": 35
  },
  "src/front/simp/simprocs.fs": {
   "globals": 1,
   "long lines": 0,
   "long words": 0,
-  "rstack": 15,
-  "shuffles": 3,
+  "rstack": 24,
+  "shuffles": 7,
   "words": 49
  },
- "src/front/simp/simprocs/core.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 5,
-  "shuffles": 2,
-  "words": 14
- },
  "src/front/simp/simprocs/fixed.fs": {
-  "globals": 0,
+  "globals": 2,
   "long lines": 0,
   "long words": 0,
-  "rstack": 44,
-  "shuffles": 18,
-  "words": 66
- },
- "src/front/simp/simprocs/guards.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 0,
-  "shuffles": 0,
-  "words": 0
+  "rstack": 52,
+  "shuffles": 22,
+  "words": 71
  },
  "src/front/simp/simprocs/int.fs": {
   "globals": 0,
   "long lines": 0,
   "long words": 0,
-  "rstack": 5,
-  "shuffles": 0,
-  "words": 4
- },
- "src/front/simp/simprocs/nat.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 25,
-  "shuffles": 8,
-  "words": 73
- },
- "src/front/simp/theorems.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 32,
-  "shuffles": 13,
-  "words": 105
- },
- "src/front/simp/types.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
   "rstack": 7,
-  "shuffles": 4,
-  "words": 39
- },
- "src/front/std-hashmap.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 18,
-  "shuffles": 2,
-  "words": 39
- },
- "src/front/step-log.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 0,
   "shuffles": 0,
-  "words": 27
+  "words": 5
  },
  "src/front/syntax.fs": {
   "globals": 0,
@@ -1781,23 +1045,15 @@
   "long words": 0,
   "rstack": 4,
   "shuffles": 0,
-  "words": 37
+  "words": 19
  },
  "src/front/synth.fs": {
   "globals": 1,
   "long lines": 0,
   "long words": 0,
-  "rstack": 34,
+  "rstack": 35,
   "shuffles": 9,
-  "words": 209
- },
- "src/front/tactic-alts.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 4,
-  "shuffles": 4,
-  "words": 78
+  "words": 190
  },
  "src/front/tactic-api.fs": {
   "globals": 0,
@@ -1805,7 +1061,15 @@
   "long words": 0,
   "rstack": 8,
   "shuffles": 1,
-  "words": 20
+  "words": 16
+ },
+ "src/front/tactic-basic.fs": {
+  "globals": 0,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 10,
+  "shuffles": 0,
+  "words": 104
  },
  "src/front/tactic-core.fs": {
   "globals": 0,
@@ -1813,15 +1077,23 @@
   "long words": 0,
   "rstack": 11,
   "shuffles": 2,
-  "words": 119
+  "words": 6
  },
- "src/front/tactic-msg.fs": {
+ "src/front/tactic-induction.fs": {
   "globals": 0,
   "long lines": 0,
   "long words": 0,
-  "rstack": 16,
+  "rstack": 7,
   "shuffles": 2,
-  "words": 41
+  "words": 113
+ },
+ "src/front/tactic-rewrite.fs": {
+  "globals": 0,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 6,
+  "shuffles": 0,
+  "words": 61
  },
  "src/front/tactic-run.fs": {
   "globals": 2,
@@ -1829,7 +1101,7 @@
   "long words": 0,
   "rstack": 21,
   "shuffles": 3,
-  "words": 328
+  "words": 161
  },
  "src/front/tactic-syntax.fs": {
   "globals": 0,
@@ -1837,7 +1109,7 @@
   "long words": 0,
   "rstack": 18,
   "shuffles": 3,
-  "words": 228
+  "words": 109
  },
  "src/front/tactics/absurd.fs": {
   "globals": 1,
@@ -1845,7 +1117,7 @@
   "long words": 0,
   "rstack": 0,
   "shuffles": 1,
-  "words": 10
+  "words": 11
  },
  "src/front/tactics/all.fs": {
   "globals": 0,
@@ -1861,7 +1133,7 @@
   "long words": 0,
   "rstack": 4,
   "shuffles": 2,
-  "words": 12
+  "words": 14
  },
  "src/front/tactics/apply.fs": {
   "globals": 1,
@@ -1869,7 +1141,7 @@
   "long words": 0,
   "rstack": 0,
   "shuffles": 0,
-  "words": 4
+  "words": 5
  },
  "src/front/tactics/assumption.fs": {
   "globals": 1,
@@ -1877,7 +1149,7 @@
   "long words": 0,
   "rstack": 0,
   "shuffles": 0,
-  "words": 3
+  "words": 2
  },
  "src/front/tactics/blocks.fs": {
   "globals": 1,
@@ -1887,21 +1159,13 @@
   "shuffles": 0,
   "words": 0
  },
- "src/front/tactics/by-cases.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 0,
-  "shuffles": 0,
-  "words": 5
- },
  "src/front/tactics/by-contra.fs": {
   "globals": 4,
   "long lines": 0,
   "long words": 0,
   "rstack": 0,
-  "shuffles": 0,
-  "words": 10
+  "shuffles": 1,
+  "words": 14
  },
  "src/front/tactics/calc.fs": {
   "globals": 1,
@@ -1910,14 +1174,6 @@
   "rstack": 0,
   "shuffles": 0,
   "words": 17
- },
- "src/front/tactics/case.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 0,
-  "shuffles": 1,
-  "words": 31
  },
  "src/front/tactics/cases.fs": {
   "globals": 1,
@@ -1933,7 +1189,7 @@
   "long words": 0,
   "rstack": 7,
   "shuffles": 1,
-  "words": 36
+  "words": 32
  },
  "src/front/tactics/clear.fs": {
   "globals": 2,
@@ -1941,7 +1197,7 @@
   "long words": 0,
   "rstack": 0,
   "shuffles": 0,
-  "words": 9
+  "words": 2
  },
  "src/front/tactics/constructor.fs": {
   "globals": 1,
@@ -1949,7 +1205,7 @@
   "long words": 0,
   "rstack": 0,
   "shuffles": 0,
-  "words": 2
+  "words": 3
  },
  "src/front/tactics/contradiction.fs": {
   "globals": 1,
@@ -1964,8 +1220,8 @@
   "long lines": 0,
   "long words": 0,
   "rstack": 2,
-  "shuffles": 0,
-  "words": 14
+  "shuffles": 1,
+  "words": 16
  },
  "src/front/tactics/delta.fs": {
   "globals": 1,
@@ -1973,7 +1229,7 @@
   "long words": 0,
   "rstack": 0,
   "shuffles": 1,
-  "words": 12
+  "words": 6
  },
  "src/front/tactics/done.fs": {
   "globals": 1,
@@ -1990,14 +1246,6 @@
   "rstack": 0,
   "shuffles": 1,
   "words": 7
- },
- "src/front/tactics/exact.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 0,
-  "shuffles": 0,
-  "words": 3
  },
  "src/front/tactics/exacts.fs": {
   "globals": 1,
@@ -2021,7 +1269,7 @@
   "long words": 0,
   "rstack": 0,
   "shuffles": 0,
-  "words": 7
+  "words": 9
  },
  "src/front/tactics/ext.fs": {
   "globals": 2,
@@ -2029,7 +1277,7 @@
   "long words": 0,
   "rstack": 0,
   "shuffles": 0,
-  "words": 17
+  "words": 16
  },
  "src/front/tactics/funext.fs": {
   "globals": 2,
@@ -2045,7 +1293,7 @@
   "long words": 0,
   "rstack": 4,
   "shuffles": 1,
-  "words": 9
+  "words": 10
  },
  "src/front/tactics/have.fs": {
   "globals": 4,
@@ -2053,15 +1301,7 @@
   "long words": 0,
   "rstack": 11,
   "shuffles": 3,
-  "words": 27
- },
- "src/front/tactics/induction.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 8,
-  "shuffles": 2,
-  "words": 20
+  "words": 28
  },
  "src/front/tactics/infer-instance.fs": {
   "globals": 1,
@@ -2077,7 +1317,7 @@
   "long words": 0,
   "rstack": 0,
   "shuffles": 0,
-  "words": 5
+  "words": 7
  },
  "src/front/tactics/intros.fs": {
   "globals": 1,
@@ -2086,14 +1326,6 @@
   "rstack": 0,
   "shuffles": 0,
   "words": 1
- },
- "src/front/tactics/iterate.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 0,
-  "shuffles": 0,
-  "words": 8
  },
  "src/front/tactics/left.fs": {
   "globals": 2,
@@ -2117,7 +1349,7 @@
   "long words": 0,
   "rstack": 0,
   "shuffles": 0,
-  "words": 7
+  "words": 5
  },
  "src/front/tactics/refine.fs": {
   "globals": 1,
@@ -2125,7 +1357,7 @@
   "long words": 0,
   "rstack": 0,
   "shuffles": 0,
-  "words": 2
+  "words": 4
  },
  "src/front/tactics/rename-i.fs": {
   "globals": 1,
@@ -2135,21 +1367,13 @@
   "shuffles": 0,
   "words": 2
  },
- "src/front/tactics/rename.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 2,
-  "shuffles": 0,
-  "words": 7
- },
  "src/front/tactics/replace.fs": {
   "globals": 1,
   "long lines": 0,
   "long words": 0,
   "rstack": 0,
   "shuffles": 0,
-  "words": 4
+  "words": 5
  },
  "src/front/tactics/revert.fs": {
   "globals": 2,
@@ -2157,23 +1381,7 @@
   "long words": 0,
   "rstack": 0,
   "shuffles": 0,
-  "words": 4
- },
- "src/front/tactics/rewrite.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 21,
-  "shuffles": 4,
-  "words": 45
- },
- "src/front/tactics/rfl.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 0,
-  "shuffles": 0,
-  "words": 10
+  "words": 2
  },
  "src/front/tactics/right.fs": {
   "globals": 2,
@@ -2197,7 +1405,7 @@
   "long words": 0,
   "rstack": 0,
   "shuffles": 0,
-  "words": 13
+  "words": 3
  },
  "src/front/tactics/simp-all.fs": {
   "globals": 3,
@@ -2212,8 +1420,8 @@
   "long lines": 0,
   "long words": 0,
   "rstack": 0,
-  "shuffles": 0,
-  "words": 6
+  "shuffles": 1,
+  "words": 16
  },
  "src/front/tactics/simp-rw.fs": {
   "globals": 1,
@@ -2227,9 +1435,9 @@
   "globals": 2,
   "long lines": 0,
   "long words": 0,
-  "rstack": 0,
+  "rstack": 3,
   "shuffles": 0,
-  "words": 5
+  "words": 6
  },
  "src/front/tactics/simpa.fs": {
   "globals": 6,
@@ -2237,7 +1445,7 @@
   "long words": 0,
   "rstack": 0,
   "shuffles": 5,
-  "words": 36
+  "words": 34
  },
  "src/front/tactics/skip.fs": {
   "globals": 1,
@@ -2285,7 +1493,7 @@
   "long words": 0,
   "rstack": 0,
   "shuffles": 0,
-  "words": 4
+  "words": 1
  },
  "src/front/tactics/trivial.fs": {
   "globals": 1,
@@ -2293,7 +1501,7 @@
   "long words": 0,
   "rstack": 0,
   "shuffles": 0,
-  "words": 14
+  "words": 16
  },
  "src/front/tactics/unfold.fs": {
   "globals": 2,
@@ -2301,15 +1509,7 @@
   "long words": 0,
   "rstack": 4,
   "shuffles": 3,
-  "words": 24
- },
- "src/front/tactics/with-reducible.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 0,
-  "shuffles": 0,
-  "words": 5
+  "words": 20
  },
  "src/front/telescope.fs": {
   "globals": 0,
@@ -2317,7 +1517,7 @@
   "long words": 0,
   "rstack": 35,
   "shuffles": 6,
-  "words": 98
+  "words": 63
  },
  "src/front/term-eqv.fs": {
   "globals": 0,
@@ -2325,23 +1525,7 @@
   "long words": 0,
   "rstack": 6,
   "shuffles": 3,
-  "words": 50
- },
- "src/front/term-find.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 2,
-  "shuffles": 0,
-  "words": 19
- },
- "src/front/transform.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 5,
-  "shuffles": 2,
-  "words": 68
+  "words": 35
  },
  "src/front/unfold.fs": {
   "globals": 0,
@@ -2349,7 +1533,7 @@
   "long words": 0,
   "rstack": 8,
   "shuffles": 4,
-  "words": 31
+  "words": 24
  },
  "src/front/whnf.fs": {
   "globals": 0,
@@ -2357,15 +1541,15 @@
   "long words": 0,
   "rstack": 10,
   "shuffles": 2,
-  "words": 288
+  "words": 159
  },
  "src/il/decls.fs": {
   "globals": 1,
   "long lines": 0,
   "long words": 0,
-  "rstack": 8,
+  "rstack": 9,
   "shuffles": 3,
-  "words": 33
+  "words": 23
  },
  "src/il/emit.fs": {
   "globals": 7,
@@ -2373,7 +1557,7 @@
   "long words": 0,
   "rstack": 55,
   "shuffles": 7,
-  "words": 166
+  "words": 164
  },
  "src/il/frame.fs": {
   "globals": 0,
@@ -2389,7 +1573,7 @@
   "long words": 0,
   "rstack": 3,
   "shuffles": 1,
-  "words": 15
+  "words": 11
  },
  "src/il/image.fs": {
   "globals": 1,
@@ -2397,7 +1581,7 @@
   "long words": 0,
   "rstack": 2,
   "shuffles": 1,
-  "words": 9
+  "words": 10
  },
  "src/il/ir-object.fs": {
   "globals": 28,
@@ -2413,39 +1597,31 @@
   "long words": 0,
   "rstack": 24,
   "shuffles": 5,
-  "words": 93
+  "words": 35
  },
  "src/il/program.fs": {
-  "globals": 3,
+  "globals": 5,
   "long lines": 0,
   "long words": 0,
   "rstack": 10,
   "shuffles": 4,
-  "words": 63
+  "words": 58
  },
  "src/il/run.fs": {
   "globals": 8,
   "long lines": 0,
   "long words": 0,
-  "rstack": 31,
+  "rstack": 33,
   "shuffles": 0,
-  "words": 115
+  "words": 88
  },
  "src/il/seed-read.fs": {
   "globals": 9,
   "long lines": 0,
   "long words": 0,
-  "rstack": 32,
+  "rstack": 36,
   "shuffles": 9,
-  "words": 112
- },
- "src/il/stubs.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 0,
-  "shuffles": 0,
-  "words": 14
+  "words": 93
  },
  "src/import/checker-input.fs": {
   "globals": 5,
@@ -2453,15 +1629,7 @@
   "long words": 0,
   "rstack": 43,
   "shuffles": 5,
-  "words": 106
- },
- "src/import/feed-session.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 6,
-  "shuffles": 1,
-  "words": 25
+  "words": 104
  },
  "src/import/feed.fs": {
   "globals": 6,
@@ -2469,15 +1637,7 @@
   "long words": 3,
   "rstack": 154,
   "shuffles": 42,
-  "words": 192
- },
- "src/import/lean-records.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 6,
-  "shuffles": 6,
-  "words": 63
+  "words": 182
  },
  "src/import/load.fs": {
   "globals": 0,
@@ -2491,9 +1651,9 @@
   "globals": 4,
   "long lines": 0,
   "long words": 0,
-  "rstack": 93,
+  "rstack": 94,
   "shuffles": 20,
-  "words": 89
+  "words": 91
  },
  "src/import/ndjson-count.fs": {
   "globals": 4,
@@ -2501,7 +1661,7 @@
   "long words": 0,
   "rstack": 16,
   "shuffles": 3,
-  "words": 57
+  "words": 58
  },
  "src/import/ndjson-emit.fs": {
   "globals": 34,
@@ -2515,15 +1675,15 @@
   "globals": 81,
   "long lines": 0,
   "long words": 0,
-  "rstack": 242,
+  "rstack": 244,
   "shuffles": 40,
-  "words": 244
+  "words": 243
  },
  "src/import/run-record.fs": {
   "globals": 1,
   "long lines": 0,
   "long words": 0,
-  "rstack": 34,
+  "rstack": 37,
   "shuffles": 11,
   "words": 150
  },
@@ -2541,7 +1701,7 @@
   "long words": 3,
   "rstack": 64,
   "shuffles": 42,
-  "words": 119
+  "words": 117
  },
  "src/import/snapshot-tier.fs": {
   "globals": 7,
@@ -2549,7 +1709,7 @@
   "long words": 2,
   "rstack": 126,
   "shuffles": 38,
-  "words": 197
+  "words": 195
  },
  "src/import/stage-records.fs": {
   "globals": 12,
@@ -2557,15 +1717,7 @@
   "long words": 4,
   "rstack": 136,
   "shuffles": 38,
-  "words": 144
- },
- "src/import/stage-session.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 5,
-  "shuffles": 2,
-  "words": 16
+  "words": 142
  },
  "src/import/stage.fs": {
   "globals": 2,
@@ -2573,14 +1725,14 @@
   "long words": 1,
   "rstack": 28,
   "shuffles": 14,
-  "words": 87
+  "words": 85
  },
  "src/kernel/caches.fs": {
   "globals": 1,
   "long lines": 1,
   "long words": 1,
   "rstack": 50,
-  "shuffles": 18,
+  "shuffles": 19,
   "words": 98
  },
  "src/kernel/check-block.fs": {
@@ -2589,7 +1741,7 @@
   "long words": 2,
   "rstack": 40,
   "shuffles": 5,
-  "words": 193
+  "words": 194
  },
  "src/kernel/check-declaration.fs": {
   "globals": 3,
@@ -2597,15 +1749,7 @@
   "long words": 0,
   "rstack": 12,
   "shuffles": 0,
-  "words": 96
- },
- "src/kernel/check-mutual.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 2,
-  "shuffles": 0,
-  "words": 21
+  "words": 90
  },
  "src/kernel/defeq.fs": {
   "globals": 0,
@@ -2613,23 +1757,23 @@
   "long words": 5,
   "rstack": 458,
   "shuffles": 30,
-  "words": 234
+  "words": 235
  },
  "src/kernel/env-import.fs": {
   "globals": 1,
   "long lines": 0,
   "long words": 2,
   "rstack": 74,
-  "shuffles": 51,
-  "words": 164
+  "shuffles": 52,
+  "words": 162
  },
  "src/kernel/env-layers.fs": {
   "globals": 0,
   "long lines": 0,
   "long words": 3,
   "rstack": 79,
-  "shuffles": 55,
-  "words": 98
+  "shuffles": 57,
+  "words": 97
  },
  "src/kernel/env-publish.fs": {
   "globals": 1,
@@ -2637,47 +1781,39 @@
   "long words": 0,
   "rstack": 48,
   "shuffles": 9,
-  "words": 163
+  "words": 146
  },
  "src/kernel/env-schedule.fs": {
   "globals": 3,
   "long lines": 3,
   "long words": 1,
-  "rstack": 16,
+  "rstack": 18,
   "shuffles": 12,
-  "words": 191
- },
- "src/kernel/env-session.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 22,
-  "shuffles": 9,
-  "words": 65
+  "words": 183
  },
  "src/kernel/env-signature.fs": {
   "globals": 0,
   "long lines": 0,
   "long words": 1,
   "rstack": 6,
-  "shuffles": 2,
-  "words": 36
+  "shuffles": 3,
+  "words": 35
  },
  "src/kernel/env-snapshot.fs": {
   "globals": 6,
   "long lines": 0,
   "long words": 2,
-  "rstack": 182,
-  "shuffles": 101,
-  "words": 252
+  "rstack": 184,
+  "shuffles": 102,
+  "words": 250
  },
  "src/kernel/environment.fs": {
   "globals": 5,
   "long lines": 0,
-  "long words": 2,
+  "long words": 3,
   "rstack": 87,
   "shuffles": 26,
-  "words": 382
+  "words": 331
  },
  "src/kernel/generated-recursor.fs": {
   "globals": 0,
@@ -2690,18 +1826,18 @@
  "src/kernel/inductive-block.fs": {
   "globals": 0,
   "long lines": 0,
-  "long words": 3,
-  "rstack": 16,
-  "shuffles": 8,
-  "words": 180
+  "long words": 4,
+  "rstack": 18,
+  "shuffles": 9,
+  "words": 177
  },
  "src/kernel/inductive-nested.fs": {
   "globals": 0,
   "long lines": 0,
-  "long words": 4,
+  "long words": 6,
   "rstack": 56,
   "shuffles": 19,
-  "words": 145
+  "words": 138
  },
  "src/kernel/inductive-recursor.fs": {
   "globals": 0,
@@ -2757,7 +1893,7 @@
   "long words": 0,
   "rstack": 56,
   "shuffles": 20,
-  "words": 90
+  "words": 92
  },
  "src/kernel/level-substitute.fs": {
   "globals": 0,
@@ -2821,7 +1957,7 @@
   "long words": 2,
   "rstack": 185,
   "shuffles": 47,
-  "words": 200
+  "words": 201
  },
  "src/kernel/mixed-instantiate.fs": {
   "globals": 0,
@@ -2845,7 +1981,7 @@
   "long words": 1,
   "rstack": 25,
   "shuffles": 10,
-  "words": 82
+  "words": 73
  },
  "src/kernel/mixed-rebuild.fs": {
   "globals": 0,
@@ -2879,14 +2015,6 @@
   "shuffles": 3,
   "words": 67
  },
- "src/kernel/open-walk.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 2,
-  "shuffles": 2,
-  "words": 19
- },
  "src/kernel/quot.fs": {
   "globals": 5,
   "long lines": 0,
@@ -2896,12 +2024,12 @@
   "words": 37
  },
  "src/kernel/reduce-nat.fs": {
-  "globals": 0,
-  "long lines": 0,
+  "globals": 1,
+  "long lines": 1,
   "long words": 0,
-  "rstack": 0,
-  "shuffles": 1,
-  "words": 18
+  "rstack": 27,
+  "shuffles": 5,
+  "words": 50
  },
  "src/kernel/replace-memo.fs": {
   "globals": 0,
@@ -2909,15 +2037,15 @@
   "long words": 0,
   "rstack": 20,
   "shuffles": 4,
-  "words": 34
+  "words": 21
  },
  "src/kernel/string-literals.fs": {
   "globals": 0,
   "long lines": 0,
-  "long words": 0,
+  "long words": 1,
   "rstack": 24,
   "shuffles": 7,
-  "words": 33
+  "words": 29
  },
  "src/kernel/verdict-version.fs": {
   "globals": 1,
@@ -2928,12 +2056,12 @@
   "words": 14
  },
  "src/kernel/whnf.fs": {
-  "globals": 0,
+  "globals": 1,
   "long lines": 2,
   "long words": 3,
   "rstack": 120,
-  "shuffles": 27,
-  "words": 127
+  "shuffles": 28,
+  "words": 128
  },
  "src/lib/bigint.fs": {
   "globals": 0,
@@ -2941,15 +2069,15 @@
   "long words": 0,
   "rstack": 59,
   "shuffles": 6,
-  "words": 130
+  "words": 126
  },
  "src/lib/bignum.fs": {
   "globals": 0,
   "long lines": 0,
   "long words": 0,
   "rstack": 399,
-  "shuffles": 72,
-  "words": 246
+  "shuffles": 73,
+  "words": 247
  },
  "src/lib/bits.fs": {
   "globals": 0,
@@ -2957,7 +2085,7 @@
   "long words": 0,
   "rstack": 15,
   "shuffles": 4,
-  "words": 15
+  "words": 10
  },
  "src/lib/blocks.fs": {
   "globals": 0,
@@ -2973,15 +2101,15 @@
   "long words": 0,
   "rstack": 24,
   "shuffles": 6,
-  "words": 54
+  "words": 14
  },
  "src/lib/bytes.fs": {
   "globals": 2,
-  "long lines": 0,
+  "long lines": 1,
   "long words": 0,
   "rstack": 36,
   "shuffles": 16,
-  "words": 93
+  "words": 74
  },
  "src/lib/cons.fs": {
   "globals": 0,
@@ -2989,7 +2117,7 @@
   "long words": 0,
   "rstack": 33,
   "shuffles": 10,
-  "words": 59
+  "words": 58
  },
  "src/lib/context.fs": {
   "globals": 6,
@@ -2997,7 +2125,7 @@
   "long words": 0,
   "rstack": 21,
   "shuffles": 6,
-  "words": 77
+  "words": 76
  },
  "src/lib/decimal.fs": {
   "globals": 0,
@@ -3005,7 +2133,7 @@
   "long words": 0,
   "rstack": 6,
   "shuffles": 2,
-  "words": 25
+  "words": 23
  },
  "src/lib/exit-code.fs": {
   "globals": 1,
@@ -3023,29 +2151,13 @@
   "shuffles": 0,
   "words": 7
  },
- "src/lib/fifo.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 3,
-  "shuffles": 1,
-  "words": 14
- },
- "src/lib/find.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 0,
-  "shuffles": 0,
-  "words": 3
- },
  "src/lib/frame.fs": {
   "globals": 0,
   "long lines": 2,
   "long words": 0,
   "rstack": 17,
   "shuffles": 5,
-  "words": 41
+  "words": 38
  },
  "src/lib/hash32.fs": {
   "globals": 0,
@@ -3061,23 +2173,15 @@
   "long words": 0,
   "rstack": 2,
   "shuffles": 1,
-  "words": 19
+  "words": 13
  },
  "src/lib/htab.fs": {
   "globals": 0,
   "long lines": 0,
   "long words": 1,
   "rstack": 48,
-  "shuffles": 6,
-  "words": 42
- },
- "src/lib/intlist.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 14,
-  "shuffles": 11,
-  "words": 122
+  "shuffles": 7,
+  "words": 41
  },
  "src/lib/json-write.fs": {
   "globals": 4,
@@ -3093,7 +2197,7 @@
   "long words": 1,
   "rstack": 62,
   "shuffles": 18,
-  "words": 133
+  "words": 130
  },
  "src/lib/lib.fs": {
   "globals": 0,
@@ -3109,7 +2213,7 @@
   "long words": 0,
   "rstack": 19,
   "shuffles": 3,
-  "words": 47
+  "words": 44
  },
  "src/lib/module.fs": {
   "globals": 0,
@@ -3117,15 +2221,7 @@
   "long words": 0,
   "rstack": 8,
   "shuffles": 0,
-  "words": 6
- },
- "src/lib/name-table.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 5,
-  "shuffles": 1,
-  "words": 12
+  "words": 4
  },
  "src/lib/node.fs": {
   "globals": 0,
@@ -3141,7 +2237,7 @@
   "long words": 1,
   "rstack": 6,
   "shuffles": 3,
-  "words": 42
+  "words": 39
  },
  "src/lib/pools.fs": {
   "globals": 2,
@@ -3157,7 +2253,7 @@
   "long words": 0,
   "rstack": 0,
   "shuffles": 3,
-  "words": 30
+  "words": 14
  },
  "src/lib/pqueue.fs": {
   "globals": 0,
@@ -3181,7 +2277,7 @@
   "long words": 0,
   "rstack": 12,
   "shuffles": 5,
-  "words": 46
+  "words": 38
  },
  "src/lib/sections.fs": {
   "globals": 2,
@@ -3205,7 +2301,7 @@
   "long words": 0,
   "rstack": 38,
   "shuffles": 7,
-  "words": 111
+  "words": 83
  },
  "src/lib/sort.fs": {
   "globals": 0,
@@ -3215,37 +2311,29 @@
   "shuffles": 7,
   "words": 60
  },
- "src/lib/stopwatch.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 4,
-  "shuffles": 1,
-  "words": 8
- },
  "src/lib/store-columns.fs": {
   "globals": 0,
   "long lines": 1,
   "long words": 0,
   "rstack": 16,
   "shuffles": 5,
-  "words": 25
+  "words": 24
  },
  "src/lib/store.fs": {
   "globals": 0,
   "long lines": 0,
   "long words": 0,
   "rstack": 69,
-  "shuffles": 16,
-  "words": 82
+  "shuffles": 17,
+  "words": 86
  },
  "src/lib/task.fs": {
   "globals": 6,
   "long lines": 0,
   "long words": 0,
   "rstack": 33,
-  "shuffles": 9,
-  "words": 129
+  "shuffles": 10,
+  "words": 130
  },
  "src/lib/text-rule.fs": {
   "globals": 2,
@@ -3261,15 +2349,7 @@
   "long words": 0,
   "rstack": 30,
   "shuffles": 10,
-  "words": 38
- },
- "src/lib/texts.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 5,
-  "shuffles": 1,
-  "words": 13
+  "words": 37
  },
  "src/lib/u32.fs": {
   "globals": 1,
@@ -3277,15 +2357,7 @@
   "long words": 0,
   "rstack": 3,
   "shuffles": 1,
-  "words": 19
- },
- "src/lib/ucell.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 0,
-  "shuffles": 0,
-  "words": 8
+  "words": 18
  },
  "src/lib/walk.fs": {
   "globals": 0,
@@ -3293,7 +2365,7 @@
   "long words": 0,
   "rstack": 34,
   "shuffles": 15,
-  "words": 55
+  "words": 54
  },
  "src/lib/xt-table.fs": {
   "globals": 0,
@@ -3303,111 +2375,7 @@
   "shuffles": 0,
   "words": 8
  },
- "src/load/bridge.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 0,
-  "shuffles": 0,
-  "words": 0
- },
- "src/load/checker.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 0,
-  "shuffles": 0,
-  "words": 0
- },
- "src/load/cli-checker.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 0,
-  "shuffles": 0,
-  "words": 0
- },
  "src/load/cli.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 0,
-  "shuffles": 0,
-  "words": 0
- },
- "src/load/convert.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 0,
-  "shuffles": 0,
-  "words": 0
- },
- "src/load/elab.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 0,
-  "shuffles": 0,
-  "words": 0
- },
- "src/load/front.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 0,
-  "shuffles": 0,
-  "words": 0
- },
- "src/load/import.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 0,
-  "shuffles": 0,
-  "words": 0
- },
- "src/load/kernel.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 0,
-  "shuffles": 0,
-  "words": 0
- },
- "src/load/olean.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 0,
-  "shuffles": 0,
-  "words": 0
- },
- "src/load/present.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 0,
-  "shuffles": 0,
-  "words": 0
- },
- "src/load/program.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 0,
-  "shuffles": 0,
-  "words": 0
- },
- "src/load/rt.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 0,
-  "shuffles": 0,
-  "words": 0
- },
- "src/load/run.fs": {
   "globals": 0,
   "long lines": 0,
   "long words": 0,
@@ -3437,7 +2405,7 @@
   "long words": 0,
   "rstack": 5,
   "shuffles": 3,
-  "words": 58
+  "words": 44
  },
  "src/present/latex-text.fs": {
   "globals": 1,
@@ -3445,7 +2413,7 @@
   "long words": 0,
   "rstack": 53,
   "shuffles": 4,
-  "words": 51
+  "words": 41
  },
  "src/present/log-check.fs": {
   "globals": 1,
@@ -3475,7 +2443,7 @@
   "globals": 1,
   "long lines": 0,
   "long words": 0,
-  "rstack": 17,
+  "rstack": 18,
   "shuffles": 0,
   "words": 33
  },
@@ -3493,7 +2461,7 @@
   "long words": 3,
   "rstack": 83,
   "shuffles": 8,
-  "words": 87
+  "words": 89
  },
  "src/present/print-forth.fs": {
   "globals": 5,
@@ -3509,7 +2477,7 @@
   "long words": 0,
   "rstack": 39,
   "shuffles": 6,
-  "words": 65
+  "words": 63
  },
  "src/present/print-levels.fs": {
   "globals": 0,
@@ -3525,7 +2493,7 @@
   "long words": 0,
   "rstack": 17,
   "shuffles": 12,
-  "words": 44
+  "words": 41
  },
  "src/present/print-notation.fs": {
   "globals": 0,
@@ -3538,10 +2506,10 @@
  "src/present/print-strings.fs": {
   "globals": 0,
   "long lines": 0,
-  "long words": 1,
+  "long words": 2,
   "rstack": 13,
   "shuffles": 0,
-  "words": 14
+  "words": 13
  },
  "src/present/print-tokens.fs": {
   "globals": 0,
@@ -3555,17 +2523,17 @@
   "globals": 0,
   "long lines": 2,
   "long words": 9,
-  "rstack": 31,
+  "rstack": 35,
   "shuffles": 12,
-  "words": 177
+  "words": 172
  },
  "src/present/statement-forms.fs": {
   "globals": 1,
   "long lines": 1,
-  "long words": 3,
-  "rstack": 2,
-  "shuffles": 2,
-  "words": 33
+  "long words": 4,
+  "rstack": 4,
+  "shuffles": 6,
+  "words": 34
  },
  "src/present/term-printer.fs": {
   "globals": 1,
@@ -3573,7 +2541,7 @@
   "long words": 1,
   "rstack": 178,
   "shuffles": 10,
-  "words": 131
+  "words": 132
  },
  "src/program/clamp.fs": {
   "globals": 0,
@@ -3597,7 +2565,7 @@
   "long words": 0,
   "rstack": 32,
   "shuffles": 9,
-  "words": 218
+  "words": 219
  },
  "src/program/ir-run.fs": {
   "globals": 9,
@@ -3637,7 +2605,7 @@
   "long words": 0,
   "rstack": 5,
   "shuffles": 1,
-  "words": 60
+  "words": 61
  },
  "src/program/verify-semantics.fs": {
   "globals": 4,
@@ -3656,55 +2624,47 @@
   "words": 12
  },
  "src/rt/array.fs": {
-  "globals": 0,
+  "globals": 1,
   "long lines": 0,
   "long words": 0,
   "rstack": 66,
-  "shuffles": 18,
-  "words": 102
+  "shuffles": 27,
+  "words": 90
  },
  "src/rt/closure.fs": {
-  "globals": 0,
+  "globals": 1,
   "long lines": 0,
   "long words": 0,
-  "rstack": 10,
-  "shuffles": 3,
-  "words": 31
+  "rstack": 18,
+  "shuffles": 4,
+  "words": 44
  },
  "src/rt/ctor.fs": {
   "globals": 0,
   "long lines": 0,
   "long words": 0,
   "rstack": 20,
-  "shuffles": 4,
-  "words": 52
+  "shuffles": 7,
+  "words": 42
  },
  "src/rt/externs.fs": {
   "globals": 1,
   "long lines": 0,
   "long words": 0,
-  "rstack": 0,
-  "shuffles": 3,
-  "words": 50
- },
- "src/rt/facts.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 0,
-  "shuffles": 0,
-  "words": 18
+  "rstack": 22,
+  "shuffles": 6,
+  "words": 45
  },
  "src/rt/fixed.fs": {
   "globals": 2,
   "long lines": 0,
   "long words": 0,
   "rstack": 16,
-  "shuffles": 5,
-  "words": 22
+  "shuffles": 7,
+  "words": 23
  },
  "src/rt/float.fs": {
-  "globals": 1,
+  "globals": 2,
   "long lines": 0,
   "long words": 0,
   "rstack": 0,
@@ -3715,7 +2675,7 @@
   "globals": 2,
   "long lines": 0,
   "long words": 0,
-  "rstack": 0,
+  "rstack": 1,
   "shuffles": 1,
   "words": 2
  },
@@ -3725,47 +2685,39 @@
   "long words": 0,
   "rstack": 7,
   "shuffles": 4,
-  "words": 40
+  "words": 36
  },
  "src/rt/io.fs": {
-  "globals": 5,
+  "globals": 7,
   "long lines": 0,
   "long words": 0,
   "rstack": 18,
-  "shuffles": 20,
-  "words": 115
- },
- "src/rt/ir.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 0,
-  "shuffles": 0,
-  "words": 2
+  "shuffles": 35,
+  "words": 114
  },
  "src/rt/math.fs": {
   "globals": 0,
   "long lines": 0,
   "long words": 0,
   "rstack": 25,
-  "shuffles": 11,
-  "words": 39
+  "shuffles": 15,
+  "words": 36
  },
  "src/rt/nat.fs": {
-  "globals": 2,
+  "globals": 3,
   "long lines": 0,
   "long words": 0,
-  "rstack": 6,
+  "rstack": 16,
   "shuffles": 11,
-  "words": 106
+  "words": 105
  },
  "src/rt/object.fs": {
-  "globals": 3,
+  "globals": 7,
   "long lines": 0,
   "long words": 0,
   "rstack": 13,
   "shuffles": 2,
-  "words": 85
+  "words": 68
  },
  "src/rt/region.fs": {
   "globals": 4,
@@ -3780,24 +2732,8 @@
   "long lines": 0,
   "long words": 0,
   "rstack": 49,
-  "shuffles": 19,
-  "words": 105
- },
- "src/rt/sync.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 2,
-  "shuffles": 0,
-  "words": 26
- },
- "src/rt/tasks.fs": {
-  "globals": 0,
-  "long lines": 0,
-  "long words": 0,
-  "rstack": 24,
-  "shuffles": 4,
-  "words": 99
+  "shuffles": 26,
+  "words": 93
  },
  "src/rt/words.fs": {
   "globals": 4,
@@ -3805,7 +2741,7 @@
   "long words": 0,
   "rstack": 4,
   "shuffles": 7,
-  "words": 39
+  "words": 27
  },
  "src/syntax/grammar.fs": {
   "globals": 45,
@@ -3829,7 +2765,7 @@
   "long words": 0,
   "rstack": 2,
   "shuffles": 7,
-  "words": 157
+  "words": 66
  },
  "src/syntax/parse.fs": {
   "globals": 0,
@@ -3837,7 +2773,7 @@
   "long words": 0,
   "rstack": 103,
   "shuffles": 19,
-  "words": 148
+  "words": 141
  },
  "src/syntax/state.fs": {
   "globals": 0,
