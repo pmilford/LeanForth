@@ -20,7 +20,7 @@ that source, so LeanForth already has it: when `elab` meets a `def`, Lean's comp
 3. A run that goes through many files in order, each file using those written before it.
 4. Speed: a start that is not paid 2,374 times, and imports checked once (ADR 0025, proposed, on branch `tr-lib1`).
 
-**We can demand equality to the byte.** Pinned Lean, run again on 118 of Lean's own 2,374 library files with the settings of Lean's own build, wrote exactly the files that Lean's makers ship, every byte (M; the other files are still to be run).
+**We can demand equality to the byte.** Pinned Lean, run again on 1103 of Lean's own 2,374 library files with the settings of Lean's own build, wrote exactly the files that Lean's makers ship, every byte (M; the other files are still to be run).
 So the test is `cmp`. That is a much stronger test than any we have of `elab`: one wrong word anywhere in our runtime would very likely show.
 
 **What a user gets at the end:** Gforth, LeanForth, the *seeds* (17 MB packed, 231 MB unpacked, M), the source of Lean's libraries and of Mathlib, and one command that builds
@@ -115,8 +115,8 @@ These three changes go through the review gates (Lean's rule read, comparison wi
 
 ## 3. Rounds, and what "equal" means
 
-**Equal to the byte is the right goal (M).** Pinned Lean 4.35.0 is to build all 2,374 files of Init, Std and Lean again, with the options of Lean's own build (last section). **Done so far: 118, and all six files of each equal the shipped ones; none differs.**
-They are 99 in a random order and the 20 files that store their options (table below; one is in both). The 47 built before without those options were equal too. At 1.6 s of processor time a file the whole takes about an hour of it; it is slice 0 until it is finished.
+**Equal to the byte is the right goal (M).** Pinned Lean 4.35.0 is to build all 2,374 files of Init, Std and Lean again, with the options of Lean's own build (last section). **Done so far: 1103, and all six files of each equal the shipped ones; none differs.**
+They are 1090 in a random order and the 20 files that store their options (table below; one is in both). The 47 built before without those options were equal too. At 1.6 s of processor time a file the whole takes about an hour of it; it is slice 0 until it is finished.
 The 11 files of Mathlib tried are equal too, and Init's 3,265 files read and saved again.
 
 What did change the bytes, or could:
@@ -224,7 +224,7 @@ Each has a Forth review, and tests in every class that applies. Lines are E.
 
 | Slice | Command | Lines (tests) | Done when |
 |---|---|---|---|
-| **0 What native Lean does** | `T/bin/lean` on each file and `cmp` (last section) | none | all 2,374 files compared, 118 so far, each that differs named; today's `elab` over the 45 sampled files, each stop named: slice 3 is sized after it |
+| **0 What native Lean does** | `T/bin/lean` on each file and `cmp` (last section) | none | all 2,374 files compared, 1103 so far, each that differs named; today's `elab` over the 45 sampled files, each stop named: slice 3 is sized after it |
 | **1 Write a module file** (9.4.9d) | `bin/leanforth elab FILE.lean -o FILE.olean [--package NAME]` | 330 (450) | Init's 3,265 files read and saved again are the same bytes; pinned Lean and `elab` import a file we wrote; `cmp` with `lean -o` |
 | **2 The same bytes** | `bin/leanforth elab FILE.lean -o OUT.olean --compare LEAN.olean` | 200 (300) | the survey's 10 files of Mathlib and 15 of Init: equal, or the first difference named by part, extension and entry. `-o` and the comparison then go into the survey script: each Mathlib trial tests the bytes |
 | **3a What the kernel side refuses** | `bin/leanforth elab Init/Prelude.lean -o DIR/Init/Prelude.olean` | 390 (600) | the quotient, `unsafe` over imports, `unsafe inductive`; one review round and one summary for the owner; status 0 for the files of section 2's table |
