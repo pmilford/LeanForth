@@ -49,6 +49,10 @@ require ./compare.fs
 
 bridge-open
 lf-bridge-private set-current
+\ The stage's kinds (import/ndjson.fs): the bridge gave their names to tags of its own.
+get-order  forth-wordlist 1 set-order
+kind-axiom constant stage-axiom  kind-quot constant stage-quot
+set-order
 begin-structure /sd
   /stage +field sd-stage
   /tier-mark +field sd-start   \ the empty stage's tier
@@ -60,10 +64,6 @@ end-structure
 10 constant sd-log2            \ the stage's first table: 2^10 expressions
 : held-stage ( -- stage ) sd sd-stage ;
 : held-tier ( -- tier ) held-stage stage-tier ;
-\ A kind of the stage's (import/ndjson.fs) whose name the bridge has given to a tag.
-: stage-kind: ( "kind" "name" -- )
-  parse-name forth-wordlist search-wordlist 0= abort" no such kind" execute constant ;
-stage-kind: kind-axiom stage-axiom   stage-kind: kind-quot stage-quot
 
 lf-bridge set-current
 : staged-free ( -- )

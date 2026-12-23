@@ -4,8 +4,8 @@
 \ let go, the text read, and the check over it. Then what only this way has: a text that is
 \ cut, longer or of another form is no text; and each lie of the other process, with its
 \ true twin beside it.
-: by-hand-over ( -- ) ;   \ recheck.fs then checks through handed-way.fs
-include recheck.fs
+: by-hand-over ( -- ) ;   \ recheck-cases.fs then checks through handed-way.fs
+include recheck-cases.fs
 require ../../src/bridge/units-compare.fs
 
 \ ---- What this way does otherwise. A module that cannot be read refuses the whole file (a

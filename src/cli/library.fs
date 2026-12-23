@@ -37,7 +37,7 @@ begin-structure /ls
 end-structure
 /ls context-record: ls
 : ls-or0 ( u true | false -- u | 0 ) 0= if 0 then ;
-: ls-resident@ ( -- u ) ck-resident ls-or0 ;
+: ls-resident@ ( -- u ) resident-bytes ls-or0 ;
 : ls-name. ( name -- ) s" " msg-new swap msg-name+ dup string-text type dec ;
 
 \ ---- The lines: numbers in columns; a part's milliseconds a step, with one decimal.

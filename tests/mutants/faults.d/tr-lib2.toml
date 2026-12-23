@@ -397,3 +397,11 @@ old = '''swap u slab slab-unit * move ;'''
 new = '''swap u move ;'''
 test = "$GFORTH tests/lib/slab.fs"
 reason = "only as many bytes as units are put"
+
+[[fault]]
+id = "trlib2-status-file-left-open"
+file = "src/lib/proc-status.fs"
+old = '''fid k ku ps-key-scan  fid close-file drop ;'''
+new = '''fid k ku ps-key-scan ;'''
+test = "$GFORTH tests/lib/proc-status.fs"
+reason = "each reading leaves a file open, until the process has no more"

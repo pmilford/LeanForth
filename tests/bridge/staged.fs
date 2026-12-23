@@ -149,14 +149,17 @@ T{ s" sorryAy" cst prop app s" Bool" nm s" true" nm. none expr-mk-const app sorr
 staged-new  s" d" prop d-of put 2drop
 T{ s" x" s" x" fv d-of put staged# -> 1 outcome-unsupported 0 }T
 T{ s" d" prop d-of put -> 0 outcome-ok }T
-T{ [: s" not a line" pad swap 2dup 2>r move 2r> staged-line ;] staged-put staged# -> outcome-invalid 0 }T
-T{ s" d" prop d-of put 2drop [: -77 throw ;] ' staged-put catch nip staged# -> -77 0 }T
-T{ [: outcome-full ;] staged-put staged# -> outcome-full 0 }T
+: no-line ( -- outcome ) s" not a line" pad swap 2dup 2>r move 2r> staged-line ;
+: thrown ( -- ) -77 throw ;
+: no-room ( -- outcome ) outcome-full ;
+T{ ' no-line staged-put staged# -> outcome-invalid 0 }T
+T{ s" d" prop d-of put 2drop ' thrown ' staged-put catch nip staged# -> -77 0 }T
+T{ ' no-room staged-put staged# -> outcome-full 0 }T
 \ Many in turn: numbers of one are not another's, and all is let go.
-: again ( -- flag ) true 200 0 do
+: many-in-turn ( -- flag ) true 200 0 do
     staged-new i 0 arrow swap 2 mod if A else prop then t-of dup inc dup put' swap put' staged-how
     cmp-equal = and loop ;
-T{ again staged# -> true 2 }T
+T{ many-in-turn staged# -> true 2 }T
 T{ staged-free staged# staged-free staged# staged-new staged# -> 0 0 0 }T
 staged-free
 cr .( bridge/staged: done) cr bye

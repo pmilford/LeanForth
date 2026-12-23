@@ -113,8 +113,8 @@ end-structure
   al al-items slab-claim-one ?room {: it :}  it /item erase
   msg-new it it-file ! ;
 : listed-line ( c-addr u -- )
-  dup if 2dup + 1- c@ 13 = + then  dup 0= if 2drop exit then
-  over c@ [char] # = if 2drop else item+ then ;
+  13 before-char  dup 0= if 2drop exit then
+  2dup s" #" string-prefix? if 2drop else item+ then ;
 : cannot ( c-addr u c-addr2 u2 n -- ) >r msg-new -rot msg+ s" '" msg+ r> status-fail ;
 \ The same of a file that the command line names; a-addr holds its name.
 : cannot-use ( c-addr u a-addr -- ) 2@ 2swap exit-malformed cannot ;
@@ -191,7 +191,7 @@ end-structure
   {: it :}  msg-new it it-short held!  it it-status !  it recorded
   it-done it it-state !  it it-units slab-free  it it-text held-go ;
 \ One whose process said nothing: a report as of a run that stopped.
-: lost-report ( -- c-addr u ) [: false j-stopped ;] >string-execute ;
+: lost-report ( -- c-addr u ) [: false j-stopped ;] printed-text ;
 \ (This process keeps no status of a file: its copies would begin with it.)
 : lost ( s status item -- )
   {: st it :}  why!  st cli-code!  lost-report  cli-worst off
@@ -284,7 +284,7 @@ end-structure
 : item-reported ( c-addr u -- ) ['] elab-imports elab-second-half drop ;
 : second-copy ( k slab -- )
   swap {: slab k :}  regions-only-kept  k item-mark string-text el el-mark 2!
-  k this-item it-units slab-data ['] item-reported >string-execute
+  k this-item it-units slab-data ['] item-reported printed-text
   slab slab-append ?room ;
 : file-begun ( k -- )
   dup item begun  dup ['] first-copy copy-made  it-runs swap item it-state ! ;

@@ -723,7 +723,9 @@ create cli-fed-ops
   dup 1000000 < if 1000 / .decimal ."  kB" else cli-mb. then ;
 : cli-stage-bytes. ( -- )
   ck-staged? if ." ; the stage's heap blocks " ck-staged-bytes cli-size. then ;
-: cli-peak. ( -- ) ck-peak if cli-size. else ." not measured on this host" then ;
+: cli-size?. ( u true | false -- )
+  if cli-size. else ." not measured on this host" then ;
+: cli-peak. ( -- ) peak-bytes cli-size?. ;
 : cli-memory. ( -- ) ."   memory: peak resident " cli-peak. cli-stage-bytes. cr ;
 \ The engine bin/leanforth ran: gforth, or gforth-fast with --fast.
 : cli-engine-name. ( c-addr u -- ) nt-text if type else cli-unshown then ;

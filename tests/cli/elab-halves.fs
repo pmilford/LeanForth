@@ -75,5 +75,6 @@ T{ ' good packed-by s\" \nMARK 7\n{\"declaration\":\"p\"," holds -> 0 true }T
 T{ ' good packed-by s\" }\nMARK 7 0 accepted: 3 declarations; refused: 0\n" holds -> 0 true }T
 T{ ' errors-only packed-by s\" \nMARK 7 1 Lean reported errors; no declaration counts as accepted\n" holds -> 1 true }T
 T{ ' ends-late packed-by s\" \nMARK 7 2 stopped: the file ended the process itself\n" holds -> 2 true }T
+: run-file ( -- n ) ['] elab-file reported-run ;
 T{ ' good fresh s" gone.lean" el el-file 2! s" MARK 7" el el-mark 2!
-   [: ['] elab-file reported-run ;] >string-execute s\" \nMARK 7\n{\"format\":" holds -> 4 true }T
+   ' run-file >string-execute s\" \nMARK 7\n{\"format\":" holds -> 4 true }T

@@ -12,8 +12,8 @@
 \ This finds what a dying or mistaken sender leaves; it is no signature: whoever can write
 \ into the pipe and knows the numbers can write a message.
 \
-\ Interface: message-into message-from. Requires portability.fs, bounds.fs, bytes.fs,
-\ decimal.fs, outcome.fs, slab.fs and module.fs.
+\ Interface: message-into message-from. Requires portability.fs, bytes.fs,
+\ decimal.fs, slab.fs and module.fs.
 \   message-into ( c-addr u run item copy slab -- outcome )  the text in its frame, at the
 \       end of a slab of bytes (slab.fs's outcomes)
 \   message-from ( c-addr u run item copy -- c-addr' u' true | false )  the text (it lies
@@ -30,10 +30,8 @@
 
 base @ decimal
 require ./portability.fs
-require ./bounds.fs
 require ./bytes.fs
 require ./decimal.fs
-require ./outcome.fs
 require ./slab.fs
 require ./module.fs
 

@@ -19,7 +19,7 @@ variable emitted   variable visited
   ['] find-in [: ( name -- 0 ) drop 0 ;] ['] emitted+ cl-start ;
 : dump ( name -- outcome ) dup cl-dump dec cl-outcome ;
 \ As cl-again, the marks it visits counted.
-: again ( -- ) cl-ok? 0= if cl cl-open slab-count visited +! then cl-again ;
+: dump-again ( -- ) cl-ok? 0= if cl cl-open slab-count visited +! then cl-again ;
 : numbered ( n c-addr u -- name ) nm swap nm# ;
 : ax-of ( name -- decl ) none prop cval 0 axiom-val 0 decl ;
 : good ( n -- ) s" good" numbered ax-of world+ ;
@@ -32,18 +32,18 @@ variable emitted   variable visited
 
 begun  0 good 0 bad 0 user
 T{ 0 s" user" numbered dump emitted @ cl cl-open slab-count -> outcome-invalid 1 2 }T
-T{ again cl-ok? 0 s" good" numbered dump emitted @ -> true outcome-ok 1 }T
+T{ dump-again cl-ok? 0 s" good" numbered dump emitted @ -> true outcome-ok 1 }T
 \ Both failed with it, for the same reason and about the same constant; nothing is written.
 : why ( -- c-addr u ) cl-reason string-text ;
 T{ 0 s" bad" numbered dump why s" unknown constant 'nowhere'" compare cl-culprit 0= emitted @
    -> outcome-invalid 0 false 1 }T
-T{ again 0 s" user" numbered dump again emitted @ -> outcome-invalid 1 }T
+T{ dump-again 0 s" user" numbered dump dump-again emitted @ -> outcome-invalid 1 }T
 T{ 0 s" good" numbered find-in drop cl-written? 0 s" bad" numbered find-in drop cl-written?
    -> true false }T
 \ The marks visited for 20 refusals, over 100 and over 2,000 constants written before.
 : visits ( n -- visits )
   begun 0 ?do i good i s" good" numbered dump drop loop
-  20 0 do i bad i user i s" user" numbered dump drop again loop  visited @ ;
+  20 0 do i bad i user i s" user" numbered dump drop dump-again loop  visited @ ;
 T{ 100 visits emitted @ 2000 visits emitted @ -> 40 100 40 2000 }T
 \ One that is written while another is met leaves only the one still met.
 begun  1 good 1 bad

@@ -42,7 +42,8 @@ T{ 4 ' crashes start next-is -> 4 -1 false }T
 T{ 4 ' leaves start next-is -> 4 -1 false }T
 \ A long message, whole, while another's is read; one longer than there is room for.
 : long ( n slab -- ) nip >r here 300000 7 fill here 300000 r> slab-append throw ;
-T{ 1 ' long start 2 ' long start next-is 2>r next-is 2r> d= -rot + -> true 3 }T
+: both-long ( -- flag n ) next-is 2>r next-is 2r> d= -rot + ;
+T{ 1 ' long start 2 ' long start both-long -> true 3 }T
 T{ kept# @ -> 300000 }T
 T{ kept 999 + c@ -> 7 }T
 \ More text or more message than there is room for: no message, by a limit, also when the

@@ -19,4 +19,20 @@ T{ s" VmRSS:" proc-status swap s" VmRSS:" proc-status-bytes drop 512 / < -> true
 T{ s" NoSuch:" proc-status -> false }T
 T{ s" NoSuch:" proc-status-bytes -> false }T
 T{ s" Name:" proc-status -> false }T
+\ A line that cannot be read (a file open for writing alone) ends the search.
+s" /dev/null" w/o open-file throw constant no-read
+T{ no-read ps-line-read -> 0 false }T
+no-read close-file throw
+\ 32 MB taken and touched are held; the peak is never less than what is held.
+: now ( -- u ) resident-bytes 0= throw ;
+: peak ( -- u ) peak-bytes 0= throw ;
+32 1024 * 1024 * constant much
+now constant before
+much allocate throw constant taken  taken much 1 fill
+T{ now before - much 9 10 */ u< peak now 2dup u< 0= nip nip -> false true }T
+taken free throw
+T{ peak before - much 9 10 */ u< -> false }T
+\ Files are closed: many readings leave handles for more.
+T{ 3000 0 [do] now drop [loop] now 0> -> true }T
+T{ s" FDSize:" proc-status swap 3000 < -> true true }T
 cr .( src/lib/proc-status.fs: all tests passed) cr bye

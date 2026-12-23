@@ -78,7 +78,7 @@
 \   from a snapshot, one not checked, or a check that threw before it
 \   ended; reported only with ck-resources!), ck-fuel-total, ck-fuel-unknowns,
 \   ck-top@ (ck-tops of them), the times (ck-phase-wall, ck-phase-cpu,
-\   ck-phase-name), ck-peak, ck-engine, ck-staged-bytes and the input's
+\   ck-phase-name), ck-engine, ck-staged-bytes and the input's
 \   sizes;
 \ - ck-release ( -- ) frees the environment (only while it is the
 \   current one with the run's identity, as run-record.fs's rr-release
@@ -109,9 +109,9 @@
 \ Host words: lib/bounds.fs's wall-clock and cpu-clock (Gforth 0.7.3 and 1.0) give
 \ wall and CPU time in microseconds, where a host without them reports none
 \ (host-clocks? false), the wall clock read so that it never goes back
-\ (lib/bounds.fs's steady; "Clocks" below); the peak resident memory is
-\ the VmHWM line of /proc/self/status (Linux), where a host without that
-\ file reports none;
+\ (lib/bounds.fs's steady; "Clocks" below); the resident memory, now and
+\ at its peak, is lib/proc-status.fs's (Linux), where another host
+\ reports none;
 \ getenv reads the engine bin/leanforth ran, where a host without it
 \ reports none.
 \ State: module-level records, not context records, because they own heap
@@ -135,8 +135,8 @@ require ../lib/sha256.fs
 require ../lib/text-run.fs
 require ../lib/xt-table.fs
 require ../lib/name-table.fs
-require ../lib/proc-status.fs
 require ../lib/find.fs
+require ../lib/proc-status.fs
 require ../core/input.fs
 require ../core/diagnostics.fs
 require ../kernel/environment.fs
@@ -407,11 +407,6 @@ ck-host-clock!
 : ck-phase-name ( k -- c-addr u )
   case ck-staging of s" stage" endof ck-feeding of s" feed" endof
     ck-checking of s" check" endof ck-saving of s" save" endof s" total" rot endcase ;
-
-\ ---- The process's peak resident memory, in bytes, and its resident memory now; false
-\ where the host does not tell (lib/proc-status.fs).
-: ck-peak ( -- u true | false ) s" VmHWM:" proc-status-bytes ;
-: ck-resident ( -- u true | false ) s" VmRSS:" proc-status-bytes ;
 
 \ ---- The engine: the program bin/leanforth ran (LEANFORTH_ENGINE, the
 \ last part of its file name: gforth, or gforth-fast with --fast), empty
@@ -871,8 +866,9 @@ end-structure
   ck-done 0= if false exit then
   lf-input-count ck-done - 0 max ck-elapsed-s 1 max um* ck-done um/mod nip true ;
 : ck-eta+ ( -- ) ck-eta if ck-n+ s"  s" else s" unknown" then ck-pl+ ;
-: ck-resident+ ( -- )
-  ck-resident if 1000000 / ck-n+ s"  MB" else s" ? MB" then ck-pl+ ;
+: ck-mb+ ( u true | false -- )
+  if 1000000 / ck-n+ s"  MB" else s" ? MB" then ck-pl+ ;
+: ck-resident+ ( -- ) resident-bytes ck-mb+ ;
 \ Its parts after "progress: ", read-only (lib/name-table.fs): an entry
 \ each, named by the text that follows the part, its data the word ( -- )
 \ that adds the part, a number or a text.

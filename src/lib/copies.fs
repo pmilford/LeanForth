@@ -15,7 +15,7 @@
 \ Interface: /copies copies-init copies-free copies-limits! copies-setup! copies-room?
 \ copies-running copy-start copies-next copy-item copy-message copy-printed copy-over?
 \ copy-status copy-done.
-\ Requires process.fs, message.fs, proc-status.fs, slab.fs, bounds.fs and module.fs.
+\ Requires process.fs, message.fs, proc-status.fs, slab.fs and module.fs.
 \   copies-init ( jobs run copies -- outcome )  at most jobs at once; run, a number that
 \       tells this run's messages from another's. Not made (invalid) where process-copies?
 \       is false or this process cannot close its memory to others, which it does here
@@ -47,7 +47,6 @@
 
 base @ decimal
 require ./portability.fs
-require ./bounds.fs
 require ./outcome.fs
 require ./slab.fs
 require ./process.fs
@@ -70,6 +69,7 @@ begin-structure /copy
 end-structure
 lf-lib set-current
 begin-structure /copies
+lf-lib-private set-current
   field: cs-run  field: cs-serial  field: cs-setup
   field: cs-memory  field: cs-cpu  field: cs-wall
   /slab +field cs-copies    \ /copy each
@@ -77,7 +77,6 @@ begin-structure /copies
   /slab +field cs-work      \ in a copy: what it finds,
   /slab +field cs-frame     \ and that in its frame
 end-structure
-lf-lib-private set-current
 1 28 lshift constant copy-most    \ bytes of a message, and of a printed text
 65536 constant copy-piece         \ bytes read at once
 200 constant copy-look-ms         \ how often a copy that holds its pipes is looked for

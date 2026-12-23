@@ -1310,6 +1310,16 @@ T{ unasked-texts s" workers" holds? -rot nip -> false 0 }T
 \ Each declaration's time (declarationMicroseconds) only with --resources.
 T{ report-texts 2swap 2drop s\" \"declarationMicroseconds\":[" holds? -> true }T
 T{ unasked-texts 2swap 2drop s" declarationMicroseconds" holds? -> false }T
+\ A host that does not say what memory a process holds: null, a sentence, a question mark.
+: size-json ( u true | false -- )
+  >r ['] type cj-writer jw-start r> cj-n? cj-writer jw-end drop ;
+T{ false ' size-json >string-execute s" null" compare -> 0 }T
+T{ false ' cli-size?. >string-execute s" not measured on this host" compare -> 0 }T
+T{ 2000 true ' cli-size?. >string-execute s" 2 kB" compare -> 0 }T
+: size-line ( u true | false -- c-addr u )
+  ck-state ck-pline# @ >r ck-mb+ ck-state ck-pline r@ + ck-state ck-pline# @ r@ -
+  r> ck-state ck-pline# ! ;
+T{ false size-line s" ? MB" compare 3000000 true size-line s" 3 MB" compare -> 0 0 }T
 [then]
 \ The save is a phase of the report only when a snapshot was to be
 \ written (here none is: the run did not check), in text and JSON, and
