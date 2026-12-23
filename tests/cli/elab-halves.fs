@@ -63,6 +63,12 @@ T{ ' twice by-halves 2drop ' stage1 by-halves 2drop -> 5 5 }T
   ['] good first-half second-begins json-on  told$ rot - ['] no-modules ['] elab-second-half >string-execute ;
 T{ 1 cut-text s" did not say all that it declares" holds  2 cut-text s\" \"verdict\":\"accepted" holds
    -> 5 true 5 false }T
+\ How many constants the file ended with is counted: one more, and nothing is reported.
+: miscounted ( -- n c-addr u )
+  ['] good first-half second-begins json-on  told$ 2dup s\" \nc 2\n" search 0= abort" no count"
+  drop 3 + [char] 4 swap c!  ['] no-modules ['] elab-second-half >string-execute ;
+T{ miscounted s" is not one this command can check" holds  miscounted s\" \"verdict\":\"accepted" holds
+   -> 5 true 5 false }T
 \ A second half that cannot read the file's modules has no verdicts.
 : bad-modules ( -- ) mk-empty-array 0 box array-push mp-imports ;
 T{ ' good first-half second-begins json-on told$ ' bad-modules ' elab-second-half >string-execute

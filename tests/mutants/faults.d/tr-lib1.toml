@@ -32,8 +32,8 @@ id = "trlib1-later-theorem-kept"
 file = "src/bridge/module-parts.fs"
 old = '''mp mp-first? @ 0= if name k m place! then'''
 new = '''name k m place!'''
-test = "GFORTH=$GFORTH LEAN=$LEAN python3 tests/cli/test_olean.py Olean.test_session_of_made_modules"
-reason = "a theorem met again takes the place of the one checked: two slots of one name"
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "a theorem met again takes the place of the one checked, which is then checked twice"
 
 [[fault]]
 id = "trlib1-unproved-not-counted"

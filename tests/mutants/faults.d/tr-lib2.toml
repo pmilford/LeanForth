@@ -475,9 +475,9 @@ reason = "trust (ADR 0024 R9): check --olean --session does not compare what an 
 [[fault]]
 id = "trlib2-r9-built-unasked"
 file = "src/bridge/units-compare.fs"
-old = '''  md units-compare  mod md outers-like? and ;'''
-new = '''  md units-compare ;'''
-test = "$GFORTH -r 16M tests/bridge/compare.fs"
+old = '''md units-compare  mod md outers-like? and ;'''
+new = '''md units-compare ;'''
+test = "$GFORTH -r 16M tests/bridge/units.fs"
 reason = "trust (ADR 0024 R9): --compare-all calls a built module Lean's whose public part shows another constant"
 
 [[fault]]

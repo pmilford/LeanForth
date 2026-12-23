@@ -7,6 +7,15 @@
 \ the file saw instead of what the module holds. The real files are tests/elab/elab_modules.py's.
 include recheck-cases.fs
 
+\ ---- Of one theorem in two modules the later is found, or with mp-first-kept the first.
+real-hidT constant one-thm   real-hidT constant again-thm
+: twice-in ( first? -- cinfo )
+  mp-closure  [: drop 0 ;] ['] 2drop ['] 2drop mp-start  if mp-first-kept then
+  P one-thm ref 1 md-part mp-known  s" P2" nm again-thm ref 1 md-part mp-known
+  mp-index  s" hidT" nm mp-find 0= abort" not found" ;
+T{ false twice-in again-thm =  true twice-in one-thm =  mp-twins -> true true 1 }T
+mp-free
+
 \ ---- What only this way has.
 \ ---- The session stopped by another context's while the units are checked: no verdict of any.
 : other-session ( -- )

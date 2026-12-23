@@ -58,8 +58,8 @@ lf-bridge set-current
   handed# 0 ?do i handed@ handed-final @ if i unit-compared then loop  staged-free
   handed-unowned ['] unowned-compared array-each
   md md-constants ['] only-lean array-each  true ;
+: units-agree ( mod md -- flag ) {: mod md :} md units-compare  mod md outers-like? and ;
 : units-compare-with ( mod s -- flag )
-  cl-again  over swap mp-file {: mod md :}  md 0= if false exit then
-  md units-compare  mod md outers-like? and ;
+  cl-again  over swap mp-file dup if units-agree else nip then ;
 bridge-close
 base !
