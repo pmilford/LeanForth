@@ -57,7 +57,7 @@ Gforth 1.0: `tests/cli/elab.fs`, `tests/bridge/recheck.fs`, `tests/il/bridge-cal
 
 Answered by another session of the same AI than the one that wrote the rule, whose session had ended.
 
-- **M2, fixed** in the text; nothing in the code changes, as the rule cannot see either way. The owner's summary in ADR 0024 has the reviewer's points 5 and 6. The two open ways are in "What remains" there, in ELAB.md after
+- **M2, fixed** in the text; nothing in the code changes, as the rule cannot see either way. The owner's summary in ADR 0024 has the reviewer's points 5 and 6. Its point 3 said "all six known attack files": `Z8`, `Z9` and `D1` are known now and not refused, so it names the six that led to the rule. The two open ways are in "What remains" there, in ELAB.md after
   "Code that writes into the memory", in T4 of ADR 0026 (which said "before the run"), in BRIDGE.md, in PROJECT_PROGRESS.md and in plan row 9.4.9zf, which no longer says that no attack but 9.4.9ze is open. The sentence of
   PROJECT_PROGRESS.md "a file's code can no longer change what the file imports" claimed too much as well: it is now "`elab` refuses a file whose code changes what the file imports while it is checked".
 - **R3, done as proposed**: ELAB.md says that `--compare` covers constants only and not the list of imports, and that `all Lean's` does not say that Lean's module file imports what the text does; the comment of `compare.fs` says it

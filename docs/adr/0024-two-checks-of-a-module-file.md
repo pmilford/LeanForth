@@ -99,7 +99,7 @@ Approval status: proposed 2026-12-23, PROPOSED, not approved by the owner; built
 1. **The gap.** A Lean file may contain code, and that code can change the list of what the file imports, unseen by the checker. `elab` says `accepted`, status 0;
    whoever then imports the file gets the other modules, where a definition can mean something else, and proves `False`. Lean does not notice it either.
 2. **What is refused in addition.** Such a file: status 2, `the file's code changed or reloaded what the file imports: nothing of it counts`, with and without the word `module`.
-3. **Evidence.** All six known attack files are refused. Three Mathlib files and one Physlib file give the same report as before, all constants equal to Lean's.
+3. **Evidence.** The six attack files that led to the rule are refused, and so was every change of the list in the checked run that the review tried. Three Mathlib files and one Physlib file give the same report as before, all constants equal to Lean's.
 4. **What it could refuse wrongly.** A file whose own code reads its imports again and goes on with the new copy. No such file was found in Mathlib, its packages or Physlib.
 5. **What remains.** Code that acts otherwise in LeanForth than in Lean; code that replaces an import's file on disk; code that writes into the program's memory;
    code that an import runs while it is read. For a file you do not trust: `check --olean`, which runs none of its code.
