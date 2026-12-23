@@ -210,7 +210,13 @@ imported constants: 18 reached; 16 checked as the file sees them, 2 believed, no
 - In a file without the header the switch changes nothing, and a line says so.
 - Only the command line gives it: no environment variable, option or text of the file does.
 
-TRUST_TIMES
+Processor seconds, 2026-12-23, one run each on gforth-fast, on a shared machine, loading included:
+
+| File of Mathlib | Full check | With `--trust-imports` |
+|---|---:|---:|
+| `Order/Monotone/Basic.lean` (139 declarations) | 49 | 26 |
+| `Data/Nat/Choose/Sum.lean` (24) | 92 | 33 |
+| `AlgebraicGeometry/Morphisms/QuasiCompact.lean` (39) | 905 | 115 |
 
 ### What other modules see of the file
 

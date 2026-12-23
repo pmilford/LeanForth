@@ -26,6 +26,8 @@ the same speed and with nothing trusted.
 ## Context
 
 - M = measured, E = estimate. `QuasiCompact` (M, 2026-12-22): the second check is 88% of 1,365 CPU s; about 160 s are left.
+  (built) Both ways on the same day, 2026-12-23, gforth-fast (M): 905 and 115 CPU s; the ratio is 7.8. Two smaller files: 92 and 33,
+  49 and 26. Of the 115, 64 are the first check of 4,246 visible constants. On gforth, the checking engine: 2,425 and 305.
 - The trial of 10 files (M, ADR 0025, fact 1): 3,076 of 3,783 CPU s are the second check. Without it a file takes 71 s on average, and
   8,423 files E 165 h; ADR 0025 plans E 175 to 195 h with every proof checked.
 - What the exported view holds: definitions with the bodies that the module exposes; a theorem, and a definition with a hidden body, as
