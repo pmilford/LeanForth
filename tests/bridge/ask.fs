@@ -30,6 +30,8 @@ variable noted#
 : kernel-bare? ( -- flag )   \ one function gave an answer without names; bare-name is its name
   0 0 bare-name 2!  [: bare-name 2! ;] kernel-bare-each  bare-name @ 0<> ;
 : notes-off ( -- ) io-refused-clear kernel-bare-clear ;
+2variable lost-name
+: lost? ( -- flag ) 0 0 lost-name 2!  [: lost-name 2! ;] kernel-lost-each  lost-name @ 0<>  notes-off ;
 : no-lctx ( -- lctx ) 0 box ;
 : loc ( c-addr u type -- ldecl )
   >r 2dup nm -rot nm swap 0 box -rot r> 0 4 2 ctor-n ;
@@ -101,16 +103,18 @@ T{ s" S" cst s\" a\"b\n" str-lit app holds-type? s" S" cst s" " str-lit app hold
 : let-type-e ( -- e ) s" x" nm prop A 0 bv 0 expr-mk-let ;
 T{ notes-off let-type-e holds-type? kernel-bare? notes-now -> true true 0 }T
 
-\ ---- Lean's refusals: not noted.
-: lean-says? ( r c-addr u -- flag ) says? notes-now 0= and ;
+\ ---- Lean's refusals. Its own exception: not noted. The kernel's: `other` with the heading,
+\ without the terms that Lean's has, so it is told as an answer that lacks something.
+: lean-says? ( r c-addr u -- flag ) says? notes-now 0= and lost? 0= and ;
+: heading-only? ( r c-addr u -- flag ) says? notes-now 0= and lost? and ;
 T{ notes-off s" gone" cst query dup exc# swap type-of notes-now -> 0 0 0 }T
 T{ s" ?" mv query s" does not support meta variables" lean-says? -> true }T
 T{ 0 bv query s" does not support loose bound variables" lean-says? -> true }T
 T{ lctx s" nobody" fv query-in s" unknown free variable" lean-says? -> true }T
-T{ f0 prop app query s" application type mismatch" lean-says? -> true }T
-T{ a0 a0 app query s" function expected" lean-says? -> true }T
-T{ a0 a0 lam query s" type expected" lean-says? -> true }T
-T{ A 0 bv lam prop app query s" application type mismatch" lean-says? -> true }T
+T{ f0 prop app query s" application type mismatch" heading-only? -> true }T
+T{ a0 a0 app query s" function expected" heading-only? -> true }T
+T{ a0 a0 lam query s" type expected" heading-only? -> true }T
+T{ A 0 bv lam prop app query s" application type mismatch" heading-only? -> true }T
 T{ s" a" zero cst-u query s" incorrect number of universe levels" lean-says? -> true }T
 T{ s" un" prop A 0 def decl-val 1 cinfo-new env ref list-cons constant e-unsafe notes-now -> 0 }T
 T{ e-unsafe ref no-lctx s" un" cst kernel-check s" it uses unsafe declaration 'un'" lean-says? -> true }T
@@ -194,8 +198,6 @@ T{ a0 query A answers? env2 ref s" p9" A f0 a0 app thm add obj-tag -> true 1 }T
 
 \ An mdata of a constant's value is not in the stores: an answer that may have lost one is
 \ said to. md : Prop := P (mdata a), declared; and imported, in a session of its own.
-2variable lost-name
-: lost? ( -- flag ) 0 0 lost-name 2!  [: lost-name 2! ;] kernel-lost-each  lost-name @ 0<>  notes-off ;
 env2 ref s" md" prop P0 a0 marked app 1 def add took constant env4
 : whnf4 ( e -- r ) env4 ref no-lctx rot kernel-whnf ;
 T{ notes-off s" md" cst whnf4 P0 a0 app answers? lost? -> true true }T

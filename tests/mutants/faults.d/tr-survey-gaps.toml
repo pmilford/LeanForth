@@ -621,3 +621,11 @@ old = '''  lx-free  aq aq-met nmap-free  aq aq-mdata memo-free'''
 new = '''  lx-free  aq aq-met nmap-free'''
 test = "$GFORTH tests/bridge/ask.fs"
 reason = "the table of the terms under an mdata is lost at each such question (review L10)"
+
+[[fault]]
+id = "question-refusal-untold"
+file = "src/bridge/ask.fs"
+old = '''  aq aq-ask @ asked-check = if lost-noted then  ks-code'''
+new = '''  ks-code'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "the kernel's refusal without the terms of Lean's exception is given as Lean's own, and the file ends with status 0"

@@ -188,7 +188,8 @@ session's check word is `judge-slot`, which takes a waiting question, runs it an
    its context; the question's job is done on the rest (inference, `lf-whnf-on`, the comparison) and its result read back
    (`read-back.fs`) as a Lean object into a cell. A no of `isDefEq` counts only when the kernel decided it.
 4. **The answer** is read from that cell and from how the check ended before it was rejected, never from the outcome.
-   Without one: for `check` Lean's exception when the kernel gives a rule, else `other "LeanForth: Lean.Kernel.X has no
+   Without one: for `check`, when the kernel gives a rule, `other` with Lean's heading alone, told as an answer that lacks
+   something (`kernel-lost-each`, status 2; Lean's exception carries terms); else `other "LeanForth: Lean.Kernel.X has no
    answer: ..."`, noted (`rt/io.fs`'s `io-asked-noted`), so that `elab` ends with status 2. A THROW of a kernel word breaks the session, as in a
    declaration's check; only the reading back is caught.
 

@@ -8,7 +8,9 @@
 \ kernel-whnf ( env lctx e -- r )        Lean.Kernel.whnf: e's weak head normal form
 \ kernel-is-def-eq ( env lctx a b -- r ) Lean.Kernel.isDefEq: a Bool
 \     Every argument consumed (as the seeds' records say); r is Except.ok of the answer,
-\     or Except.error of a Kernel.Exception: Lean's own when Lean.Kernel.check refuses e,
+\     or Except.error of a Kernel.Exception: Lean's own when Lean.Kernel.check refuses e
+\     before the kernel runs; `other` with Lean's heading alone when the kernel refuses e,
+\     since Lean's carries terms (told by kernel-lost-each);
 \     else `other "LeanForth: Lean.Kernel.X has no answer: ..."`, noted for elab's report
 \     (rt/io.fs's io-asked-noted), which then gives status 2. Lean's kernel can answer
 \     whnf and isDefEq of a term that check refuses; LeanForth says that it has no answer.
@@ -16,7 +18,8 @@
 \     has, since kernel-bare-clear ( -- ), given an answer without a binder's name and
 \     info, for which Lean's == does not ask, or one for a term with mdata
 \ kernel-lost-each ( xt -- )  the same for each that gave an answer which may lack an
-\     mdata that Lean's has, so that Lean's == can tell them apart (mdata.fs)
+\     mdata that Lean's has, so that Lean's == can tell them apart (mdata.fs), or a
+\     refusal without the terms of Lean's
 \
 \ How. The term is closed over the free variables that it reaches (through their types and
 \ values), fun for a local and let for a let variable (lctx.fs), and written as the value
@@ -250,8 +253,9 @@ defer reach-locals ( e -- )
 : answer-given ( e -- r )
   aq aq-answer @ {: answer :}
   answer object? if differences-noted else drop then  answer counted except-ok ;
+\ (The kernel does not give back the terms that Lean's exception has.)
 : kernel-refused ( -- r )
-  ks-code rule-msg text-exc lean-refuses ;
+  aq aq-ask @ asked-check = if lost-noted then  ks-code rule-msg text-exc lean-refuses ;
 : no-verdict-text ( -- s )
   ks-broken? if s" the kernel session has stopped" msg-new exit then
   s" its check ended without one: " msg-new aq aq-outcome @ outcome-text msg+ ;
