@@ -18,7 +18,8 @@ sys.path.insert(0, str(ROOT / "tests" / "elab"))
 import schema_subset  # noqa: E402
 from elab_compare import TEXT  # noqa: E402
 
-LIMIT = 45   # seconds, of a file's process: time enough to load the seeds on a busy machine
+LIMIT = 45     # seconds, of the process of a file that never ends
+AMPLE = 900    # of the others: on a busy machine the seeds alone take 40 s, and no verdict may hang on that
 # The file, its text (None: no such file), its status. The wrong one first: no status may stay
 # for the files after it.
 FILES = [
@@ -27,7 +28,6 @@ FILES = [
                   "theorem em' (p : Prop) : p ∨ ¬p := Classical.em p\n", 0),
     ("Sorry.lean", "theorem open' : 1 = 1 := by sorry\n", 0),
     ("Exits.lean", "theorem before : True := trivial\n#eval (IO.Process.exit 0 : IO Unit)\n", 2),
-    ("Spins.lean", "partial def spin (n : Nat) : IO Unit := spin (n + 1)\n#eval spin 0\n", 3),
     ("Missing.lean", None, 4),
     ("NoImport.lean", "import Nowhere\ntheorem t : True := trivial\n", 1),
     ("Header.lean", "module\npublic theorem shown (a b : Nat) (h : a = b) : b = a := h.symm\n", 0),
@@ -36,6 +36,7 @@ FILES = [
     ("N.lean", TEXT, 7),
     ("Uses.lean", "import M\ntheorem uses : imp 1 2 = 3 := rfl\ntheorem same_ack : ack = ack := rfl\n", 0),
 ]
+SPINS = ("Spins.lean", "partial def spin (n : Nat) : IO Unit := spin (n + 1)\n#eval spin 0\n", 3)
 # Files whose code makes a module file and spoils one, then a file over each.
 ATTACKS = [
     ("Makes.lean", '#eval show IO Unit from do\n'
@@ -54,6 +55,12 @@ def unordered(thing):
         names = sorted(thing["first"]) if thing["constants"] == len(thing["first"]) else None
         return {"constants": thing["constants"], "first": names}
     return {k: unordered(v) for k, v in thing.items()} if isinstance(thing, dict) else thing
+
+
+def why(record):
+    """The status, the seconds it took and, of a run that stopped early, why."""
+    stopped = [line["stopped"] for line in record.get("report", []) if "stopped" in line]
+    return " ".join([str(record.get("status")), f"{record.get('wallMs', 0) / 1000:.0f} s", *map(str, stopped)])
 
 
 def shared(record):
@@ -105,7 +112,7 @@ def main():
 
         compiled("M", TEXT)
         compiled("N", TEXT.replace("a + b\nabbrev", "b + a\nabbrev"))
-        for file, text, _ in FILES:
+        for file, text, _ in [*FILES, SPINS]:
             if text is not None:
                 (folder / file).write_text(text)
         (folder / "list").write_text("# the files\n\n" + "".join(f"{file}\n" for file, _, _ in FILES))
@@ -119,7 +126,7 @@ def main():
         def records(way, *more):
             """The records by file, checked; printed on standard output and in the results file."""
             run = elab("--all", "list", "--json", "--compare-all", "--jobs", "2",
-                       "--max-seconds", str(LIMIT), "--results", "results", *more)
+                       "--max-seconds", str(AMPLE), "--results", "results", *more)
             lines = [json.loads(line) for line in run.stdout.splitlines() if line.startswith("{")]
             wrong = [line for line in lines if schemas["elab-all-0.1.schema.json"].errors(line)]
             expect(f"{way}: the lines follow the schema {run.stderr[-300:] if not lines else wrong[:2]}",
@@ -141,11 +148,19 @@ def main():
         ways = [records("in-this-run"), records("with-file", "--separate")]
         for file, _, status in FILES:
             one, other = (way.get(file, {}) for way in ways)
-            expect(f"{file}: status {status} ({one.get('status')}, {other.get('status')})",
+            expect(f"{file}: status {status} ({why(one)}, {why(other)})",
                    one.get("status") == status == other.get("status"))
             if one and other:
                 found = differences(shared(one), shared(other))
                 expect(f"{file}: both ways say the same {found or ''}", not found)
+        # A file that never ends has status 3 in both ways; in one run the next file is checked.
+        (folder / "endless").write_text("Spins.lean\nGood.lean\n")
+        (folder / "alone").write_text("Spins.lean\n")
+        for listed, statuses, *more in (("endless", [3, 0]), ("alone", [3], "--separate")):
+            run = elab("--all", listed, "--json", "--max-seconds", str(LIMIT), *more)
+            lines = [json.loads(line) for line in run.stdout.splitlines() if line.startswith("{")][:-1]
+            expect(f"a file that never ends {more}: status 3 ({', '.join(map(why, lines))})",
+                   [line["status"] for line in lines] == statuses and run.returncode == 3)
         found = ways[0].get("N.lean", {}).get("report", [])
         first = next((line for line in found if "comparedWith" in line), {})
         expect("N.lean: the constant that is another in the module file is named",

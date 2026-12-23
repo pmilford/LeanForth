@@ -33,6 +33,7 @@
 \ The text: lines of fields (lib/fields.fs), a word first. Names are written once, as
 \ "s PREFIX TEXT" or "n PREFIX NUMBER", numbered from 1 in their order, 0 the anonymous one.
 \ "u MUTUAL FINAL STATE USES..." begins a unit, its lines follow, each after "l ".
+\ "c COUNT" says how many constants of its own the file ended with.
 \
 \ State: one context record, un.
 base @ decimal

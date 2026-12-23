@@ -46,6 +46,11 @@
 \ part in a verdict. --json
 \ prints Lean's messages as `lean --json` does and the report as one JSON object a line
 \ (schemas/elab-report-0.1.schema.json).
+\ --all LIST, many files in one run, is cli/elab-all.fs's, by the deferred all-option and
+\ elab-all. It runs a file in two halves, in two copies of this process: elab-first-half
+\ runs Lean's code and hands over what it declared (bridge/units.fs), elab-second-half
+\ checks that and reports. --packed MARK, for a file that elab --all --separate starts,
+\ prints the report as JSON after a line that begins with MARK; no user needs it.
 \
 \ Entry: elab-run ( -- n ) the command line run; the exit status plus 100.
 \ State: one context record, el; the tally's (cli/tally.fs), the refusals of add-decl.fs.
