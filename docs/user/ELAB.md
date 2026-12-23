@@ -103,7 +103,9 @@ string literal stands for, `String.ofList` and `Char.ofNat`, count as used):
 
 - `it uses 'Claim', which was another constant when it was elaborated`, also when only something that it uses does;
 - `it uses 'Claim', which is not what its module holds`: Lean code gave an import another value (or added one that no module has).
-  The file agrees with itself, but whoever imports it gets the module's constant;
+  The file agrees with itself, but whoever imports it gets the module's constant. (The modules are those that the finished
+  environment's own header names. Lean code that forges this header is not noticed, with or without the word `module`: use
+  `check --olean` for a file you do not trust);
 - `it uses 'Claim', which is not in the finished file`. Not said of an `example`, which is in no finished file: one over a constant
   that the file added for it alone is checked over that constant.
 

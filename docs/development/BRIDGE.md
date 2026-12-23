@@ -234,6 +234,9 @@ that is reported, in files with and without a `module` header, before `elab` pri
 - in a file without the header an import must also be what its own module holds (`module-holds?`, `recheck.fs`): the module that
   `const2ModIdx` names, in the data that Lean read, or an equal theorem. Lean code can replace an import before it is used and leave
   it so; whoever imports the file gets the module's constant. (With the header pass 2 checks over the modules' constants anyway.)
+  **The limit of both:** the modules are those that the finished environment's own header names. Lean code that forges the header
+  (`header.imports`, or the whole header of a second environment) is not noticed; `check --olean` on the module file does notice.
+  Plan row 9.4.9zc has the smallest rule that would;
 - a slot rests on what the slots it uses rest on, those that the kernel looked up on its own account too
   (`ks-looked`): a string literal stands for `String.ofList [Char.ofNat 97]`, whose constants the declaration does not
   name; the members of a block or a mutual declaration count as one.

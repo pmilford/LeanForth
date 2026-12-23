@@ -509,3 +509,12 @@ old = '''dup cl-written? if known! else drop then'''
 new = '''known!'''
 test = "$GFORTH tests/bridge/session.fs"
 reason = "a Quot that the small base does not use counts as checked, so its second use has no verdict"
+
+[[fault]]
+id = "paired-after-pass-2"
+file = "src/cli/elab.fs"
+old = '''  el el-module @ if exit then
+  el el-final'''
+new = '''  el el-final'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the files that the second check read are let go while its session holds their constants"

@@ -607,7 +607,8 @@ texts-end constant cmp-texts
 : ?broken ( -- )
   ks-broken? if
     s" the kernel's session stopped: nothing counts as accepted" exit-fault fail then ;
-\ A file without the header: its imports beside what their modules hold.
+\ A file without the header: its imports beside what their modules hold. (Never after pass
+\ 2: mp-start lets go of the files that it read, whose constants the session still holds.)
 : ?paired ( -- )
   el el-module @ if exit then
   el el-final @ el el-env @ imports-paired ok? 0= if unreadable then ;

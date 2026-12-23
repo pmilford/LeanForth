@@ -848,6 +848,9 @@ T{ ' good-module s" t: accepted; NOT PROVED: depends on A, hidA; uses 3 imported
    -> 6 true }T
 T{ ' good-module s" 3 reached and checked in this run, 1 of them hidden from this file; the other 898 were"
    as-module -> 6 true }T
+\ The index of the second check stays, with the files behind it, while its session is open.
+: indexed? ( c-addr u -- flag ) nm mp-find dup if nip then ;
+T{ ' good-module s" t: accepted" as-module  s" hidA" indexed? -> 6 true true }T
 \ Stopped before the second check, it has no verdicts.
 : module-stops ( -- ) s" hidA" hid-thm with-P by-hidT s" w" prop prop thm add no-word execute ;
 \ An axiom in place of a refused one: the second check takes the axiom too.
