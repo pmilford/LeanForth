@@ -322,7 +322,7 @@ lf-rt set-current
 \ (tag 4), the arguments dropped. Lean code can catch that error and go on, so each one
 \ refused is noted in its context: io-refused-each ( xt -- ) runs xt ( c-addr u -- ) on
 \ the Lean names of those refused since io-refused-clear ( -- ), each once. The questions
-\ to the kernel are no IO: bridge/kernel-debug.fs gives their error itself and notes the
+\ to the kernel are no IO: bridge/ask.fs and kernel-debug.fs give their error and note the
 \ refusal with io-asked-noted ( ask -- ), ask one of asked-check, asked-whnf, asked-def-eq.
 lf-rt-private set-current
 \ Three texts each: the runtime word, how many arguments it has, the Lean name.

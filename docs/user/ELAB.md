@@ -209,15 +209,25 @@ These are `Float.fma` and `Float32.fma`; `dbgStackTrace`; `timeit`, `allocprof`;
 writing a module file (`CompactedRegion.save`); the settings in `Lean.Internal` of `lean`'s own command line; everything of `Std.Internal.UV`
 (network, timers, signals, facts about the machine); the LLVM functions.
 
-**Questions to the kernel.** `Lean.Kernel.check`, `Lean.Kernel.whnf` and `Lean.Kernel.isDefEq` ask the kernel about a term
-that is no declaration. LeanForth refuses them the same way: the file's code gets an error, "is not available: LeanForth's kernel
+**Questions to the kernel.** Lean code can ask the kernel about a term that is no declaration. `Lean.Kernel.check`, the type of a
+term, is answered (`grind` asks it in rings with a characteristic). LeanForth's kernel keeps no binder names, so a type with a binder has the name
+`x` there: equal to Lean's, but it prints otherwise. The report then has a line, and the status stays as it was:
+
+```
+Lean.Kernel.check: answered without binder names: the type LeanForth gave the file's code is equal to Lean's, but its binders are named x
+```
+
+`Lean.Kernel.whnf` and `Lean.Kernel.isDefEq` are refused: the file's code gets an error, "is not available: LeanForth's kernel
 checks declarations, it gives no terms", and may go on, so the report has the line
 
 ```
 Lean.Kernel.whnf: not supported yet by LeanForth: LeanForth refused it to the file's code, whose run may differ from Lean's
 ```
 
-and the status is 2. A tactic can fail by that where Lean's does not (`grind` in rings with a characteristic), or go another way.
+and the status is 2. So it is for a `Lean.Kernel.check` that LeanForth cannot answer (a universe metavariable, a limit of
+fuel or memory). An imported constant that a question needs is checked and counts among the imported ones of the report. When the
+question is about an environment that the file's code made itself, with a constant that the file declares later in another way, that
+declaration is `not supported yet by LeanForth` too.
 
 **A run that stops early** reports what the kernel had checked until then: first why it stopped (`error: ...`), then a line for each
 declaration, then `stopped early: this is what was checked until then, not the whole file` and the counts. That holds for a missing word,

@@ -123,3 +123,180 @@ old = '''  #noted 0 do i op-noted?'''
 new = '''  #ops 0 do i op-noted?'''
 test = "$GFORTH tests/rt/io.fs"
 reason = "a refused question to the kernel is noted but not reported"
+
+[[fault]]
+id = "question-ends-accepted"
+file = "src/bridge/session.fs"
+old = '''execute lf-meter-stop outcome-rejected lf-env-finish ;'''
+new = '''execute lf-meter-stop outcome-ok lf-env-finish ;'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "a question's slot ends accepted: whatever Lean's code asks would count as a declaration"
+
+[[fault]]
+id = "question-verdict-by-kernel"
+file = "src/bridge/session.fs"
+old = '''  execute lf-meter-stop outcome-rejected lf-env-finish ;'''
+new = '''  execute lf-check-declaration ;'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "after a question the slot is judged as a declaration and can be accepted"
+
+[[fault]]
+id = "question-not-taken"
+file = "src/bridge/session.fs"
+old = '''ks ks-question dup @ 0 rot ! ?dup 0='''
+new = '''ks ks-question @ ?dup 0='''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "the question stays in its place while it runs"
+
+[[fault]]
+id = "question-not-cleared"
+file = "src/bridge/session.fs"
+old = '''['] question-step catch  0 ks ks-question ! throw ;'''
+new = '''['] question-step catch  throw ;'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "a question that wrote nothing is run in the place of the next declaration's check"
+
+[[fault]]
+id = "question-type-not-prop"
+file = "src/bridge/ask.fs"
+old = ''': question-type ( -- e ) 0 box expr-mk-sort ;'''
+new = ''': question-type ( -- e ) aq aq-term @ counted ;'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "the question's theorem has another type than Prop, the second reason why it can never be accepted"
+
+[[fault]]
+id = "question-notes-names"
+file = "src/bridge/session.fs"
+old = '''mine-hook @ >r  ['] none-pass mine!  catch'''
+new = '''mine-hook @ >r  catch'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "a question's names are noted as the meaning of the file's own, and the second check refuses an honest declaration"
+
+[[fault]]
+id = "question-hook-lost"
+file = "src/bridge/session.fs"
+old = '''catch  r> mine! throw ;'''
+new = '''catch  r> drop throw ;'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "after a question the first check notes no meaning any more"
+
+[[fault]]
+id = "question-while-busy"
+file = "src/bridge/ask.fs"
+old = '''-rot ks-busy? if busy-answer exit then'''
+new = '''-rot'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "a question while a declaration is added takes the session from under it"
+
+[[fault]]
+id = "question-own-base-kept"
+file = "src/bridge/ask.fs"
+old = '''  if ks-own-base? ks-broken? 0= and if ks-close then then ;'''
+new = '''  drop ;'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "a first question over an Environment without the quotient leaves its small base to the file"
+
+[[fault]]
+id = "question-throw-hidden"
+file = "src/bridge/session.fs"
+old = '''0 ks ks-question ! throw ;'''
+new = '''0 ks ks-question ! drop ;'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "a THROW of the step hidden from the caller"
+
+[[fault]]
+id = "question-not-noted"
+file = "src/bridge/ask.fs"
+old = '''  asked-check io-asked-noted
+'''
+new = ''''''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "a question without an answer is not told, and the file ends with status 0"
+
+[[fault]]
+id = "question-limit-as-type"
+file = "src/bridge/ask.fs"
+old = '''aq aq-outcome @ dup ok? if drop type-given exit then nip'''
+new = '''aq aq-type @ if drop type-given exit then aq aq-outcome @ nip'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "a type found by a check that passed its memory limit is given out"
+
+[[fault]]
+id = "question-lost-local"
+file = "src/bridge/ask.fs"
+old = '''else true aq aq-lost ! then ;'''
+new = '''else drop then ;'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "a free variable that the context lacks is not refused as Lean does"
+
+[[fault]]
+id = "question-let-as-fun"
+file = "src/bridge/ask.fs"
+old = '''?dup if x known-let+ else 0 x known-local+ then ;'''
+new = '''?dup if drop then 0 x known-local+ ;'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "a let variable's value is forgotten"
+
+[[fault]]
+id = "question-params-missing"
+file = "src/bridge/ask.fs"
+old = '''aq aq-params @ kd kd-params !'''
+new = '''aq aq-params @ drop'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "a universe parameter in the term is not declared"
+
+[[fault]]
+id = "question-bare-not-said"
+file = "src/bridge/ask.fs"
+old = '''mdata-in? read-binders? or if'''
+new = '''mdata-in? if'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "an answer without its binder names is given without a word"
+
+[[fault]]
+id = "question-mdata-not-said"
+file = "src/bridge/ask.fs"
+old = '''mdata-in? read-binders? or if'''
+new = '''drop read-binders? if'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "an answer that lacks an mdata is given without a word"
+
+[[fault]]
+id = "read-back-const-levels"
+file = "src/bridge/read-back.fs"
+old = '''c n 1- i - lf-const-level@'''
+new = '''c i lf-const-level@'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "a constant's universe levels read back in the wrong order"
+
+[[fault]]
+id = "read-back-limbs"
+file = "src/bridge/read-back.fs"
+old = '''a n 1- i - cells + @ limb+'''
+new = '''a i cells + @ limb+'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "the limbs of a big literal read back in the wrong order"
+
+[[fault]]
+id = "read-back-unreadable"
+file = "src/bridge/read-back.fs"
+old = ''': no-read ( node -- ) unreadable throw ;'''
+new = ''': no-read ( node -- e ) drop 0 box expr-mk-bvar ;'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "a term that is no Lean expression is read as one"
+
+[[fault]]
+id = "elab-bare-not-cleared"
+file = "src/cli/elab.fs"
+old = '''io-refused-clear kernel-bare-clear'''
+new = '''io-refused-clear'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the note about binder names of an earlier file is told of the next"
+
+[[fault]]
+id = "elab-bare-not-told"
+file = "src/cli/elab.fs"
+old = '''io-refused-each bare-told ;'''
+new = '''io-refused-each ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an answer without binder names is not told in the report"

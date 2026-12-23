@@ -65,7 +65,7 @@
       "required": ["operation", "verdict", "reason"],
       "properties": {
         "operation": {"type": "string"},
-        "verdict": {"const": "not supported yet by LeanForth"},
+        "verdict": {"enum": ["not supported yet by LeanForth", "answered without binder names"]},
         "reason": {"type": "string"}
       }
     },

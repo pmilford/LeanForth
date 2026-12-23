@@ -291,6 +291,35 @@ public meta import Lean
 open Lean Elab Command
 private_only Claim : True
 run_cmd liftCoreM <| addDecl <| .thmDecl { name := `claim_holds, levelParams := [], type := mkConst `Claim, value := mkConst ``True.intro }
+=== case kernel-asked
+says t: accepted; axioms: none;
+says u: accepted; axioms: none;
+says accepted: 3 declarations
+prints t : true true
+module
+public meta import Lean
+meta import all Lean.Environment
+open Lean Meta
+public theorem t : 1 + 1 = 2 := rfl
+theorem hidden : 2 + 1 = 3 := rfl
+#eval show MetaM Unit from do
+  let env ← getEnv
+  let ok := fun (r : Except Kernel.Exception Expr) => r.toOption.isSome
+  IO.println s!"t : {ok (Kernel.check env {} (mkConst ``t))} {ok (Kernel.check env {} (mkConst ``hidden))}"
+  let other := env.setCheckedSync (env.toKernelEnv.add (.defnInfo { name := `foreign, levelParams := [], type := mkConst ``Nat, value := mkConst ``Nat.zero, hints := .abbrev, safety := .safe }))
+  IO.println s!"foreign : {ok (Kernel.check other {} (mkConst `foreign))}"
+public theorem u : 1 + 2 = 3 := by have := hidden; rfl
+=== case kernel-asked-of-another-constant
+status 2
+says u: not supported yet by LeanForth: LeanForth has checked the constant 'u' of another environment
+module
+public meta import Lean
+meta import all Lean.Environment
+open Lean Meta
+#eval show MetaM Unit from do
+  let other := (← getEnv).toKernelEnv.add (.defnInfo { name := `u, levelParams := [], type := mkConst ``Nat, value := mkConst ``Nat.zero, hints := .abbrev, safety := .safe })
+  IO.println s!"{(Kernel.check ((← getEnv).setCheckedSync other) {} (mkConst `u)).toOption.isSome}"
+public theorem u : 1 + 2 = 3 := rfl
 === case hidden-theorem
 says t1: accepted; axioms: none; uses
 says t2: accepted; NOT PROVED: depends on realAx; uses

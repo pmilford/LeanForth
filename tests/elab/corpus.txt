@@ -699,7 +699,6 @@ def probe : IO Unit := do
 theorem t : 1 = 1 := rfl
 === kernel-asked
 status 2 operation
-says Lean.Kernel.check: not supported yet by LeanForth: LeanForth refused it to the file's code
 says Lean.Kernel.whnf: not supported yet by LeanForth: LeanForth refused it to the file's code
 says Lean.Kernel.isDefEq: not supported yet by LeanForth: LeanForth refused it to the file's code
 says t: accepted; axioms: none;
@@ -709,8 +708,91 @@ open Lean Meta
   let e := mkApp2 (mkConst ``Nat.add) (mkNatLit 2) (mkNatLit 3)
   let env ← getEnv
   let lctx ← getLCtx
-  logInfo m!"{(Kernel.check env lctx e).toOption.isSome} {(Kernel.whnf env lctx e).toOption.isSome} {(Kernel.isDefEq env lctx e (mkNatLit 5)).toOption.isSome}"
+  logInfo m!"{(Kernel.whnf env lctx e).toOption.isSome} {(Kernel.isDefEq env lctx e (mkNatLit 5)).toOption.isSome}"
 theorem t : 1 = 1 := rfl
+=== kernel-types
+same-output
+says after: accepted; axioms: none;
+says uses: accepted; axioms: none;
+says Lean.Kernel.check: answered without binder names:
+import Lean.Meta.Check
+import Lean.Elab.Command
+open Lean Meta Elab
+/-- An expression node by node, binder names and mdata left out. -/
+partial def nodes (c : LocalContext) (e : Expr) : String :=
+  match e with
+  | .bvar i => s!"#{i}"
+  | .fvar f => s!"(local {(c.find? f).map (·.userName)})"
+  | .mvar _ => "mvar"
+  | .sort l => s!"(sort {repr l})"
+  | .const n ls => s!"(const {n} {repr ls})"
+  | .app f a => s!"({nodes c f} {nodes c a})"
+  | .lam _ t b _ => s!"(fun {nodes c t} {nodes c b})"
+  | .forallE _ t b _ => s!"(pi {nodes c t} {nodes c b})"
+  | .letE _ t v b _ => s!"(let {nodes c t} {nodes c v} {nodes c b})"
+  | .lit (.natVal n) => s!"(nat {n})"
+  | .lit (.strVal s) => s!"(str {repr s})"
+  | .mdata _ e => nodes c e
+  | .proj s i e => s!"(proj {s} {i} {nodes c e})"
+def show1 (name : String) (e : Expr) : MetaM Unit := do
+  match Kernel.check (← getEnv) (← getLCtx) e with
+  | .ok t =>
+    let same := e.hasExprMVar || (← isDefEq t (← inferType e))
+    IO.println s!"{name}: {nodes (← getLCtx) t} {same}"
+  | .error (.unknownConstant _ n) => IO.println s!"{name}: unknown constant {n}"
+  | .error _ => IO.println s!"{name}: refused"
+elab "types " ts:term,* : command => Command.liftTermElabM do
+  let mut i := 0
+  for t in ts.getElems do
+    let e ← instantiateMVars (← Term.withSynthesize (Term.elabTerm t none))
+    show1 s!"t{i}" e
+    i := i + 1
+universe u v w
+types 2 + 3, (fun n : Nat => n + 1), (∀ n : Nat, n = n), "a\"b\n", 'c', [1, 2, 3], #[(1, "x")],
+  (1 : Int), @id.{u}, @List.map.{u, v}, (Type u → Type v), (Sort u → Prop), (Prop → Sort u), Type (max u v),
+  @Prod.mk.{u, v}, (⟨1, rfl⟩ : { n : Nat // n = 1 }), (⟨1, rfl⟩ : { n : Nat // n = 1 }).property,
+  let x := 5; (rfl : x = 5), fun (α : Type u) (a b : α) (h : a = b) => h.symm, Nat.rec (motive := fun _ => Nat) 0 (fun _ k => k),
+  (by decide : 10 < 20), (fun p q : Prop => p ∧ q), 340282366920938463463374607431768211456, @Eq.rec.{u, v},
+  (fun x : Nat × Nat => x.1), @WellFounded.fix.{u, v}, (inferInstance : Decidable (1 = 1)), Classical.em, @propext,
+  (fun (f : Nat → Nat) => have h : f 0 = f 0 := rfl; h), PLift.{u} , ULift.{u, v}, (∀ (α : Type u) (β : Type v), α → β),
+  (Nat.lt_irrefl : ∀ n, ¬ n < n), (fun n => match n with | 0 => true | _ + 1 => false : Nat → Bool), @Quot.lift.{u, v}, some (some 1)
+#eval show MetaM Unit from do
+  let nat := mkConst ``Nat
+  show1 "proj" (.proj ``Prod 0 (← mkAppM ``Prod.mk #[mkNatLit 1, mkConst ``True]))
+  show1 "raw-nat" (mkRawNatLit (2 ^ 200 + 7))
+  show1 "raw-let" (.letE `x nat (mkNatLit 1) (.app (.const ``Nat.succ []) (.bvar 0)) false)
+  show1 "bad-app" (mkApp (mkConst ``Nat.succ) (mkConst ``True))
+  show1 "unknown" (mkConst `noSuchConstant)
+  show1 "count" (mkConst ``Nat [Level.one])
+  show1 "loose" (.bvar 0)
+  show1 "mvar" (.mvar ⟨`m⟩)
+  show1 "lost" (.fvar ⟨`f⟩)
+  show1 "param" (.sort (.imax (.param `a) (.max (.param `b) (.succ (.param `a)))))
+  withLocalDeclD `n nat fun n => do
+    show1 "local" n
+    show1 "local-app" (← mkAppM ``Nat.add #[n, n])
+    show1 "local-refl" (← mkEqRefl n)
+    withLetDecl `k nat (mkNatLit 3) fun k => do
+      show1 "let-local" k
+      show1 "let-value" (mkApp2 (mkConst ``Eq.refl [Level.one]) nat k)
+      show1 "let-unfolds" (mkApp2 (mkConst ``id [Level.zero]) (← mkEq k (mkNatLit 3)) (← mkEqRefl (mkNatLit 3)))
+      withLocalDeclD `h (← mkEq n k) fun h => do
+        show1 "hyp" h
+        show1 "hyp-symm" (← mkEqSymm h)
+  for i in [0:3] do
+    IO.println s!"again {i}: {(Kernel.check (← getEnv) (← getLCtx) (mkNatLit i)).toOption.map (nodes {})}"
+theorem after : 1 + 1 = 2 := rfl
+theorem uses (α : Type u) (r : α → α → Prop) (a : α) : Quot.mk r a = Quot.mk r a := rfl
+=== kernel-asked-of-another-environment
+same-output
+says q: accepted; axioms: Quot.sound;
+import Lean.Meta.Check
+open Lean Meta
+#eval show MetaM Unit from do
+  let none ← mkEmptyEnvironment
+  IO.println s!"{(Kernel.check none {} (.sort .zero)).toOption.map (· == .sort (.succ .zero))}"
+  IO.println s!"{(Kernel.check none {} (mkConst ``Nat)).toOption.isSome}"
+theorem q (r : Nat → Nat → Prop) (h : r 1 2) : Quot.mk r 1 = Quot.mk r 2 := Quot.sound h
 === word-missing
 status 2 word
 says error: not supported yet by LeanForth: the file runs Lean code that needs the runtime word 'fma'

@@ -1,6 +1,6 @@
-\ Lean 4.35.0's kernel functions on open terms (Lean.Kernel.isDefEq, whnf
-\ and check: kernel/type_checker.cpp's lean_kernel_is_def_eq,
-\ lean_kernel_whnf, lean_kernel_check), as runtime words of lf-rt that
+\ Lean 4.35.0's kernel functions Lean.Kernel.isDefEq and whnf on open terms
+\ (kernel/type_checker.cpp's lean_kernel_is_def_eq, lean_kernel_whnf; check
+\ is bridge/ask.fs's), as runtime words of lf-rt that
 \ refuse: LeanForth's kernel checks closed declarations from records and
 \ gives back no terms (docs/development/BRIDGE.md, "Adding declarations"),
 \ so each gives Except.error of Kernel.Exception.other, never an answer it
@@ -8,9 +8,8 @@
 \ error, so each is noted for elab's report, which gives status 2 for it
 \ (rt/io.fs's io-asked-noted). Untrusted.
 \
-\ kernel-is-def-eq ( env lctx a b -- r ), kernel-whnf ( env lctx e -- r ),
-\ kernel-check ( env lctx e -- r ): every argument consumed (owned, as the
-\ seeds' records say); r is Except.error "LeanForth: Lean.Kernel.isDefEq is
+\ kernel-is-def-eq ( env lctx a b -- r ), kernel-whnf ( env lctx e -- r ):
+\ every argument consumed (owned, as the seeds' records say); r is Except.error "LeanForth: Lean.Kernel.isDefEq is
 \ not available ..." and the like.
 \
 \ Example: env lctx e kernel-whnf gives an Except.error.
@@ -32,7 +31,5 @@ lf-rt set-current
   dec dec dec dec asked-def-eq s" LeanForth: Lean.Kernel.isDefEq" unavailable ;
 : kernel-whnf ( env lctx e -- r )
   dec dec dec asked-whnf s" LeanForth: Lean.Kernel.whnf" unavailable ;
-: kernel-check ( env lctx e -- r )
-  dec dec dec asked-check s" LeanForth: Lean.Kernel.check" unavailable ;
 bridge-close
 base !

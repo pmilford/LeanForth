@@ -55,8 +55,8 @@
 \ are checked where they are read.
 \
 \ ind-new, ctorv-new, recv-new, rule-new and cval-new make the Vals of an inductive
-\ block from their fields (bridge/inductive.fs), in the layouts above; axiom-new makes an
-\ axiom's of its ConstantVal.
+\ block from their fields (bridge/inductive.fs), in the layouts above; axiom-new and thm-new make an
+\ axiom's and a theorem's of a ConstantVal.
 \
 \ Example: a declaration's name and kind.
 \   decl decl-kind dup simple-kind? if decl decl-val val-name then
@@ -165,6 +165,7 @@ lf-bridge set-current
 \ A definition of abbrev's or another hint, its "all" list, and its safety code.
 : defn-new ( cval value hints all safety -- val )
   {: safety :} 0 4 1 ctor-n safety swap kind-defn val-objs cells u8-field! ;
+: thm-new ( cval value all -- val ) 0 ctor-3 ;
 : ind-new ( cval params# indices# all ctors nested# rec? reflexive? -- val )
   {: ps is all ctors nested rec? refl? :}
   ps box is box all ctors nested box 0 6 3 ctor-n  rec? info-induct 0 flagged

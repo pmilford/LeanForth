@@ -29,6 +29,7 @@ as the C signatures do. The two exceptions are `instantiate-expr-mvars` and
 | `replace-expr`, `find-expr`, `find-ext-expr` | `kernel/replace_fn.cpp`, `for_each_fn.cpp` | `replace.fs` |
 | `instantiate-expr-mvars`, `instantiate-level-mvars` | `library/instantiate_mvars.cpp`, `scope_cache.h` | `mvars.fs`, `scope.fs`, `names.fs` |
 | `expr-dbg-to-string` (`Expr.dbgToString`, which `toString` of an `Expr` gives) | `library/print.cpp`, `kernel/level.cpp` 344-384, `util/escaped.cpp` | `print.fs` |
+| `kernel-check` (`Lean.Kernel.check`) | `kernel/type_checker.cpp`, `lean_kernel_check` | `ask.fs`, `read-back.fs` |
 | `internal-get-option-overrides` (Lean's empty Options, by the export `lean_options_get_empty`; part P3a) | `util/options.cpp` 59-65 | `options.fs` |
 | `profileit` (the function run, as with the option `profiler` off, read through the export `lean_get_profiler`; with it on an internal panic; part P3a) | `library/time_task.cpp` 85-90 | `profile.fs` |
 
@@ -168,10 +169,39 @@ kernel is an exception, never an acceptance: fuel run out (from `maxHeartbeats`,
 Lean's `realizeConst` also sets itself while it makes `d.eq_1` for `simp [d]`, `rw [d]` or
 `split`) check the declaration like any other, with the default fuel. Lean never checked
 what they refuse, so such a refusal is never counted as one of Lean's.
-`kernel-whnf`, `kernel-is-def-eq` and `kernel-check` (`kernel-debug.fs`) give
+`kernel-whnf` and `kernel-is-def-eq` (`kernel-debug.fs`) give
 `other "LeanForth: Lean.Kernel.X is not available: LeanForth's kernel checks declarations,
 it gives no terms"`, never a term or a yes, and note the refusal (`rt/io.fs`'s
 `io-asked-noted`), so that `elab` has a line for it and ends with status 2.
+
+### Questions to the kernel
+
+`kernel-check` (`ask.fs`) answers `Lean.Kernel.check`: the type of a term over an Environment and a local context, the
+whole term checked. The kernel here checks one declaration in one slot, so a question takes a slot of its own that
+**always ends rejected** ([ADR 0012](../adr/0012-checked-environment.md), Amendment 4). `session.fs` alone says so: the
+session's check word is `judge-slot`, which takes a waiting question, runs it and ends the check with `rejected`.
+
+1. **Before the kernel.** `toKernelEnv`; then the refusals that touch nothing: the session at work (`ks-busy?`), hidden
+   parts of the imports not read. Lean's own refusals of a metavariable, a loose bound variable, an unknown free
+   variable, a missing or unsafe constant.
+2. **The term.** Closed over the locals it reaches, through types and let values, as `fun` and `let` (`lctx.fs`). The
+   rest of the context stays out: its types can hold metavariables. Every universe parameter met is declared.
+3. **The step.** `ks-ask` writes it as the value of a theorem whose type is `Prop`, which the ordinary check would
+   reject too. In the check the binders of the locals are entered without a check of their types, as Lean has them in
+   its context; the rest's type is inferred and read back (`read-back.fs`) as a Lean object into a cell.
+4. **The answer** is read from that cell and from how the check ended before it was rejected, never from the outcome.
+   Without a type: Lean's exception when the kernel gives a rule, else `other "LeanForth: Lean.Kernel.check has no
+   answer: ..."`, noted, so that `elab` ends with status 2. A THROW of a kernel word breaks the session, as in a
+   declaration's check; only the reading back is caught.
+
+What it leaves: the slot, without owner, and the imported constants it needed, checked and counted as a declaration's.
+The first check of a `module` file notes no name for it (`ks-apart`); a session that it opened over an Environment
+without the quotient is closed again.
+
+**Differences from Lean.** The stores have no binder names and no `mdata`: each binder of the type is named `x`, with
+the default binder info, and `kernel-bare?` then gives `elab` a line for its report; the status stays. An `mdata` in
+the type of a constant is lost without that line. When a term has two faults the exception can be the other one, as
+metavariables and constants are looked for first. A universe metavariable, which Lean's kernel takes, is not answered.
 
 **Differences from Lean** (each pinned by `tests/kernel-calls/differences.txt`, a unit test or a case of
 `tests/elab/corpus.txt`):
@@ -472,6 +502,8 @@ that Lean builds from projections instead, or none).
     writer gives, each refusal and its exception, the visible set (backtracking, a replaced
     name, a second context), every verdict code's heading, fuel, cancel and stack limits, and
     every allocation refused in turn in the add, the refusal and the writer;
+  - `ask.fs`: a question's types, Lean's refusals, the questions without an answer, and what one may not leave behind (above);
+    the same types node by node against pinned Lean: `kernel-types` of `tests/elab/corpus.txt`, 65 terms;
   - `compare.fs` (`elab --compare`): each way two constants of one name can compare, those only one side has, the unsafe
     and partial apart, malformed module data; what a module's public part may show of a constant (`shown-as?`), and parts that differ;
   - the constants of the finished file (`settled.fs`): in `tests/cli/elab.fs` on the double, in `tests/elab/corpus.txt`
@@ -494,8 +526,8 @@ that Lean builds from projections instead, or none).
 
 - `eval-const`, compacted regions and the LLVM bindings are outside P4a and
   slice 4a. They stay counted as missing runtime words (`bin/leanforth run --missing`).
-  `add-decl`, `elab-add-decl`, their without-checking twins and the three kernel-debug words
-  are written (slice 4a, above).
+  `add-decl`, `elab-add-decl`, their without-checking twins and `kernel-check` are written; `kernel-whnf` and
+  `kernel-is-def-eq` refuse (above).
 - Quotient declarations and unsafe inductive types are refused.
 - An unsafe or partial declaration that uses an imported unsafe or partial constant is refused as
   not supported.

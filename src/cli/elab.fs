@@ -272,7 +272,7 @@ texts-end constant seed-files
 : elaborated ( -- )
   file-text dup module-header? dup el el-module ! exported-pass ?main-name
   io-mk-world initializers-on drop search-path  true el el-elaborating !
-  io-refused-clear  front-end exit-fault io-value  true el el-told !
+  io-refused-clear kernel-bare-clear  front-end exit-fault io-value  true el el-told !
   finalize-task-manager final!  el el-final @ if ?own-header public! then ;
 \ How many constants a check had: kept, as the second check closes the first's session.
 : library# ( xt -- n )   \ xt ( d -- flag ): the imported constants' slots it is true of
@@ -502,7 +502,17 @@ texts-end constant seed-files
 : operation-refused ( c-addr u -- )
   1 el el-operations +!  exit-undecided cli-code!
   ['] j-operation ['] t-operation reported ;
-: all-refused ( -- ) refused-all ['] operation-refused io-refused-each ;
+\ An answer that lacks binder names is right, so the status stays; the file's code can show it.
+: bare-verdict ( -- c-addr u ) s" answered without binder names" ;
+: bare-text ( -- c-addr u )
+  s" the type LeanForth gave the file's code is equal to Lean's, but its binders are named x" ;
+: j-bare ( -- )
+  j-open s" Lean.Kernel.check" s" operation" j-text  bare-verdict s" verdict" j-text
+  bare-text s" reason" j-text j-close ;
+: t-bare ( -- ) ." Lean.Kernel.check: " bare-verdict type ." : " bare-text type cr ;
+: bare-told ( -- ) kernel-bare? if ['] j-bare ['] t-bare reported then ;
+: all-refused ( -- )
+  refused-all ['] operation-refused io-refused-each bare-told ;
 
 \ ---- The end audit: every constant of the final environment that is not an imported one
 \ is an object the session inserted. Lean's constants are an SMap: map1 of the imports,

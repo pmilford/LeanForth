@@ -966,6 +966,22 @@ T{ ' uncaught-refusal s" LeanForth does not support part of this file yet" says 
 : asks-then-stops ( -- ) asks no-word execute ;
 T{ ' asks-then-stops s\" \nIO.FS.realPath: not supported" says -> 2 true }T
 T{ asks ' good status-of -> 0 }T
+\ An answer of the kernel without binder names: said, the status as it was; not when it is of an
+\ earlier file.
+: asks-type ( e -- ) env @ dup inc 0 box rot kernel-check dec ;
+: asks-fun ( -- ) prop 0 bv lam asks-type good ;
+: asks-prop ( -- ) prop asks-type good ;
+T{ ' asks-fun s\" \nLean.Kernel.check: answered without binder names: the type LeanForth gave" says -> 0 true }T
+T{ ' asks-fun s\" {\"operation\":\"Lean.Kernel.check\",\"verdict\":\"answered without binder names\"," by-json
+   -> 0 true }T
+T{ ' asks-prop s" Lean.Kernel.check" says ' good s" Lean.Kernel.check" says -> 0 false 0 false }T
+\ The report of a file that asked is that of the file that did not, line for line.
+2variable plain   variable plain-n
+: kept-text ( n c-addr u -- ) dup allocate throw swap 2dup plain 2! move plain-n ! ;
+T{ ' good elab-of kept-text  ' asks-prop elab-of plain 2@ compare swap plain-n @ = -> 0 true }T
+\ One that has no answer: a line of its own, and 2.
+: asks-gap ( -- ) s" l" lmvar sort asks-type good ;
+T{ ' asks-gap s\" \nLean.Kernel.check: not supported yet by LeanForth: " says -> 2 true }T
 
 \ ---- A file with a `module` header: its declarations are checked over what the private parts
 \ hold (bridge/recheck.fs, tests/bridge/recheck.fs), and the report is that check's alone.
