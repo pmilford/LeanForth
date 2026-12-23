@@ -73,5 +73,6 @@ or tried with `convert`, the question cost figure (1.1 ms) and the 65/79 answer 
 
 - **Claim 2, a refusal given as Lean's own:** fixed on tr-survey-gaps. A refusal by the kernel itself (`Kernel.Exception.other` with the heading, where Lean's has terms) is told in the report
   and the status is 2. `q12.lean` without its theorem is the corpus case `kernel-refuses`; planted fault `question-refusal-untold`. Reading the terms back is in row 9.4.9zj.
+  The review of that fix found two more of the kind before the kernel runs, a term with two faults and a local whose type lacks a variable: both are told too (cases `kernel-two-faults`, `tests/bridge/ask.fs`).
 - **Binder names and infos:** the line and ELAB.md now name both; the status stays, as Lean's `==` finds the answers equal. Keeping them is in row 9.4.9zj.
 - **Claim 4:** the sentences are corrected.

@@ -1001,8 +1001,10 @@ constants the question needed, which were checked as for any declaration and cou
 take another way; it cannot make a declaration valid, since each one is still checked in a slot of its own. A
 question that cannot be answered gives an exception to Lean's code, a line in the report and the status "not
 decided", never a made-up answer. An answer that may lack an `mdata` node of Lean's, which the kernel's stores do not
-keep, is given with such a line and that status; so is a refusal by the kernel itself, whose terms Lean's exception has
-and LeanForth's has not (2026-12-23, after the done check: it was given as Lean's own, unsaid, and a file could act on it).
+keep, is given with such a line and that status; so is an error of `check` that can be another than
+Lean's: a refusal by the kernel itself, whose terms Lean's exception has, and a fault that the audit finds below the term's root,
+where Lean can come to another one first (2026-12-23, after the done check and the review: these were given as Lean's own, unsaid,
+and a file could act on them).
 
 **Rejected alternatives.** A kernel entry that answers without a slot (a second way into the kernel beside the
 publisher); a definition whose missing type is filled in (it could be accepted); an answer read from the

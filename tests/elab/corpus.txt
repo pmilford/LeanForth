@@ -717,7 +717,7 @@ theorem t : 1 = 1 := rfl
 status 2 operation
 says Lean.Kernel.whnf: not supported yet by LeanForth: LeanForth refused it to the file's code
 says Lean.Kernel.isDefEq: not supported yet by LeanForth: LeanForth refused it to the file's code
-says Lean.Kernel.whnf: not supported yet by LeanForth: its answer can lack metadata or an error's terms
+says Lean.Kernel.whnf: not supported yet by LeanForth: its answer can lack metadata or be another error
 says t: accepted; axioms: none;
 import Lean.Meta.Check
 import Lean.AddDecl
@@ -734,7 +734,7 @@ open Lean Meta
 theorem t : 1 = 1 := rfl
 === kernel-refuses
 status 2 operation
-says Lean.Kernel.check: not supported yet by LeanForth: its answer can lack metadata or an error's terms
+says Lean.Kernel.check: not supported yet by LeanForth: its answer can lack metadata or be another error
 says sawMismatch: accepted; axioms: none;
 import Lean.Meta.Check
 import Lean.Elab.Command
@@ -748,8 +748,26 @@ elab "ask" : command => liftTermElabM do
   let value := mkConst (if sawIt (← getEnv) then ``true else ``false)
   addDecl (.defnDecl { name := `sawMismatch, levelParams := [], type := mkConst ``Bool, value, hints := .opaque, safety := .safe })
 ask
+=== kernel-two-faults
+status 2 operation
+says Lean.Kernel.check: not supported yet by LeanForth: its answer can lack metadata or be another error
+says sawMismatch: accepted; axioms: none;
+import Lean.Meta.Check
+import Lean.Elab.Command
+open Lean Elab Command
+-- Lean comes to the wrong argument first, LeanForth's audit to the metavariable
+def sawIt (env : Environment) : Bool :=
+  match Kernel.check env {} (.app (mkApp (mkConst ``Nat.succ) (mkStrLit "a")) (.mvar ⟨`m⟩)) with
+  | .error (.appTypeMismatch ..) => true
+  | _ => false
+elab "ask" : command => liftTermElabM do
+  let value := mkConst (if sawIt (← getEnv) then ``true else ``false)
+  addDecl (.defnDecl { name := `sawMismatch, levelParams := [], type := mkConst ``Bool, value, hints := .opaque, safety := .safe })
+ask
 === kernel-types
+status 2 operation
 same-output
+says Lean.Kernel.check: not supported yet by LeanForth: its answer can lack metadata or be another error
 says after: accepted; axioms: none;
 says uses: accepted; axioms: none;
 says Lean.Kernel.check: answered without binder names:
@@ -824,7 +842,7 @@ theorem uses (α : Type u) (r : α → α → Prop) (a : α) : Quot.mk r a = Quo
 === kernel-forms
 same-output
 status 2 operation
-says Lean.Kernel.whnf: not supported yet by LeanForth: its answer can lack metadata or an error's terms
+says Lean.Kernel.whnf: not supported yet by LeanForth: its answer can lack metadata or be another error
 says after: accepted; axioms: none;
 says Lean.Kernel.whnf: answered without binder names:
 import Lean.Meta.Check

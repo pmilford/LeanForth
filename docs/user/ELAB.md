@@ -231,12 +231,13 @@ code made itself, with other imports or with a constant that it put there withou
 term needs no constant.
 
 LeanForth's kernel keeps no metadata (`mdata`, which Lean's elaborator leaves in some types and values) either. An answer that may
-have had some in Lean, from the question's term or from a constant it was made of, is given without it. And when the kernel itself refuses the
-term of a `Lean.Kernel.check` (an application type mismatch, a function or a type expected, an invalid projection ...), Lean's error carries
-the terms concerned; LeanForth's has the heading only (`Kernel.Exception.other`). The report says so in both cases, status 2:
+have had some in Lean, from the question's term or from a constant it was made of, is given without it. And the error of a
+`Lean.Kernel.check` can be another than Lean's: when the kernel itself refuses the term (an application type mismatch, a function or a type
+expected, an invalid projection ...), Lean's error has a constructor of its own with the terms concerned, LeanForth's is `Kernel.Exception.other`
+with the heading; and of two faults in one term LeanForth can name the other one. The report says so in each case, status 2:
 
 ```
-Lean.Kernel.whnf: not supported yet by LeanForth: its answer can lack metadata or an error's terms: the run may differ from Lean's
+Lean.Kernel.whnf: not supported yet by LeanForth: its answer can lack metadata or be another error: the run may differ from Lean's
 ```
 
 One case is not noticed: metadata around nothing but a parameter of a constant's definition (`@& α` in `f (x : @& α)`).

@@ -115,6 +115,15 @@ T{ f0 prop app query s" application type mismatch" heading-only? -> true }T
 T{ a0 a0 app query s" function expected" heading-only? -> true }T
 T{ a0 a0 lam query s" type expected" heading-only? -> true }T
 T{ A 0 bv lam prop app query s" application type mismatch" heading-only? -> true }T
+\ Of two faults Lean names the first it comes to, the audit perhaps the other: told, unless
+\ the term is one node (the rows above). A loose variable goes first, as in Lean.
+: bad ( -- e ) f0 prop app ;
+: two-faults? ( e c-addr u -- flag ) 2>r query 2r> heading-only? ;
+T{ bad s" ?" mv app s" does not support meta variables" two-faults? -> true }T
+T{ bad s" nobody" fv app s" unknown free variable" two-faults? -> true }T
+T{ notes-off bad s" gone" cst app query dup exc# swap dec notes-now lost? -> 0 0 true }T
+T{ bad s" a" zero cst-u app s" incorrect number of universe levels" two-faults? -> true }T
+T{ s" ?" mv 0 bv app query s" does not support loose bound variables" lean-says? -> true }T
 T{ s" a" zero cst-u query s" incorrect number of universe levels" lean-says? -> true }T
 T{ s" un" prop A 0 def decl-val 1 cinfo-new env ref list-cons constant e-unsafe notes-now -> 0 }T
 T{ e-unsafe ref no-lctx s" un" cst kernel-check s" it uses unsafe declaration 'un'" lean-says? -> true }T
@@ -128,6 +137,10 @@ s" l" lmvar sort constant l-sort-of   : l-sort ( -- e ) l-sort-of ref ;
   {: r c u n nu :}  notes-now 1 = noted-name n nu compare 0= and  io-refused-clear
   r n nu says? and  r s"  has no answer: " says? and  r c u says? and ;
 : not-answered? ( r c-addr u -- flag ) s" Lean.Kernel.check" unanswered-as? ;
+\ What a local's type or value lacks Lean's check never looks at: no answer, and said.
+: astray? ( ldecl -- flag )
+  notes-off  0 box list-cons s" x" fv query-in s" free variable that the context lacks" not-answered? ;
+T{ s" x" P0 s" nobody" fv app loc astray?  s" x" A s" nobody" fv let-loc astray? -> true true }T
 T{ notes-off s" l" lmvar sort query s" a metavariable" not-answered? -> true }T
 \ An imported constant that the kernel rejects.
 s" bad" prop s" a" cst thm decl-val 2 cinfo-new env ref list-cons constant e-bad
@@ -421,6 +434,9 @@ T{ :noname P0 a0 marked app query dec ; leaked-by -> 0 }T
 T{ :noname lctx z query-in dec ; leaked-by -> 0 }T
 T{ :noname lctx P0 h app a0 lam z app query-in dec ; leaked-by -> 0 }T
 T{ :noname a0 a0 app query dec ; leaked-by -> 0 }T
+T{ :noname bad s" ?" mv app query dec ; leaked-by -> 0 }T
+T{ :noname bad s" nobody" fv app query dec ; leaked-by -> 0 }T
+T{ :noname s" x" P0 s" nobody" fv app loc 0 box list-cons s" x" fv query-in dec ; leaked-by -> 0 }T
 T{ :noname s" gone" cst query dec ; leaked-by -> 0 }T
 T{ :noname s" u" param s" v" param level-mk-max sort query dec ; leaked-by -> 0 }T
 T{ :noname s" ?" mv query dec ; leaked-by -> 0 }T
