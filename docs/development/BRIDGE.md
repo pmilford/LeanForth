@@ -170,7 +170,8 @@ Lean's `realizeConst` also sets itself while it makes `d.eq_1` for `simp [d]`, `
 what they refuse, so such a refusal is never counted as one of Lean's.
 `kernel-whnf`, `kernel-is-def-eq` and `kernel-check` (`kernel-debug.fs`) give
 `other "LeanForth: Lean.Kernel.X is not available: LeanForth's kernel checks declarations,
-it gives no terms"`, never a term or a yes.
+it gives no terms"`, never a term or a yes, and note the refusal (`rt/io.fs`'s
+`io-asked-noted`), so that `elab` has a line for it and ends with status 2.
 
 **Differences from Lean** (each pinned by `tests/kernel-calls/differences.txt`, a unit test or a case of
 `tests/elab/corpus.txt`):

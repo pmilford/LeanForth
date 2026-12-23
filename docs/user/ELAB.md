@@ -209,9 +209,15 @@ These are `Float.fma` and `Float32.fma`; `dbgStackTrace`; `timeit`, `allocprof`;
 writing a module file (`CompactedRegion.save`); the settings in `Lean.Internal` of `lean`'s own command line; everything of `Std.Internal.UV`
 (network, timers, signals, facts about the machine); the LLVM functions.
 
-**Questions to the kernel.** A third limit gives neither that status nor such a line: `Lean.Kernel.check`, `Lean.Kernel.whnf` and `Lean.Kernel.isDefEq` give the file's code
-an error, "is not available: LeanForth's kernel checks declarations, it gives no terms". A tactic can fail by that where Lean's does not
-(`grind` in rings with a characteristic), or go another way without a word: this refusal has no line of its own in the report.
+**Questions to the kernel.** `Lean.Kernel.check`, `Lean.Kernel.whnf` and `Lean.Kernel.isDefEq` ask the kernel about a term
+that is no declaration. LeanForth refuses them the same way: the file's code gets an error, "is not available: LeanForth's kernel
+checks declarations, it gives no terms", and may go on, so the report has the line
+
+```
+Lean.Kernel.whnf: not supported yet by LeanForth: LeanForth refused it to the file's code, whose run may differ from Lean's
+```
+
+and the status is 2. A tactic can fail by that where Lean's does not (`grind` in rings with a characteristic), or go another way.
 
 **A run that stops early** reports what the kernel had checked until then: first why it stopped (`error: ...`), then a line for each
 declaration, then `stopped early: this is what was checked until then, not the whole file` and the counts. That holds for a missing word,

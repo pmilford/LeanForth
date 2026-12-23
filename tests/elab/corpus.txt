@@ -697,6 +697,20 @@ def probe : IO Unit := do
   catch _ => pure ()
 #eval probe
 theorem t : 1 = 1 := rfl
+=== kernel-asked
+status 2 operation
+says Lean.Kernel.check: not supported yet by LeanForth: LeanForth refused it to the file's code
+says Lean.Kernel.whnf: not supported yet by LeanForth: LeanForth refused it to the file's code
+says Lean.Kernel.isDefEq: not supported yet by LeanForth: LeanForth refused it to the file's code
+says t: accepted; axioms: none;
+import Lean.Meta.Check
+open Lean Meta
+#eval show MetaM Unit from do
+  let e := mkApp2 (mkConst ``Nat.add) (mkNatLit 2) (mkNatLit 3)
+  let env ← getEnv
+  let lctx ← getLCtx
+  logInfo m!"{(Kernel.check env lctx e).toOption.isSome} {(Kernel.whnf env lctx e).toOption.isSome} {(Kernel.isDefEq env lctx e (mkNatLit 5)).toOption.isSome}"
+theorem t : 1 = 1 := rfl
 === word-missing
 status 2 word
 says error: not supported yet by LeanForth: the file runs Lean code that needs the runtime word 'fma'

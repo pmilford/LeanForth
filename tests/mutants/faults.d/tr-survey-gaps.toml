@@ -107,3 +107,19 @@ old = ''': state-sharecommon ( tc s a -- p ) swap 0 ctor-2 nip ;'''
 new = ''': state-sharecommon ( tc s a -- p ) 0 ctor-2 nip ;'''
 test = "$GFORTH tests/rt/externs.fs"
 reason = "the state given in the object's place"
+
+[[fault]]
+id = "asked-not-noted"
+file = "src/bridge/kernel-debug.fs"
+old = '''rot io-asked-noted  msg-new'''
+new = '''rot drop  msg-new'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "Lean's code goes another way after a refused question, and the file ends with status 0 without a word"
+
+[[fault]]
+id = "asked-names-not-told"
+file = "src/rt/io.fs"
+old = '''  #noted 0 do i op-noted?'''
+new = '''  #ops 0 do i op-noted?'''
+test = "$GFORTH tests/rt/io.fs"
+reason = "a refused question to the kernel is noted but not reported"

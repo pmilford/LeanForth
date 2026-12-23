@@ -157,6 +157,13 @@ T{ io-refused-clear get-stdout drop s" PATH" str io-getenv drop noted-ops -> 0 }
   io-result-get-error ptr-tag 4 =  r> op-noted? and ;
 : all-refuse? ( -- flag ) true #ops 0 do i op-refuses? and loop ;
 T{ io-refused-clear all-refuse? noted-ops #ops -> true 17 17 }T
+\ The questions to the kernel are noted by hand (bridge/kernel-debug.fs), each with its own name
+\ and a bit apart from the operations'.
+T{ asked-whnf io-asked-noted noted-ops noted 2@ s" Lean.Kernel.whnf" compare -> 18 0 }T
+T{ io-refused-clear asked-check io-asked-noted noted-ops noted 2@ s" Lean.Kernel.check" compare
+   -> 1 0 }T
+T{ io-refused-clear asked-def-eq io-asked-noted noted-ops noted 2@ s" Lean.Kernel.isDefEq" compare
+   -> 1 0 }T
 io-refused-clear
 
 \ ---- Init/Util.lean's debugging aids: the line goes to IO.eprintln's export.

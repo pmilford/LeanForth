@@ -225,7 +225,8 @@ compiled callers.
   is not the process's thread either; the elaborator keeps it only for its trace).
   `IO.Process.getPID` (`io-process-get-pid`) is the process id. Processes, directories and symbolic links give
   `unsupportedOperation`; each one refused is noted by its Lean name (`io-refused-each`, `io-refused-clear`, `io.fs`'s table
-  `missing-ops`), since Lean code can catch the error: `elab` reports it and gives 2 ([ELAB.md](../user/ELAB.md#what-a-files-code-can-do)). The
+  `missing-ops`), since Lean code can catch the error: `elab` reports it and gives 2 ([ELAB.md](../user/ELAB.md#what-a-files-code-can-do)).
+  The bridge notes a refused question to the kernel in the same list (`io-asked-noted`). The
   network has no words.
 - `ShareCommon.shareCommon'` (`sharecommon-quick`) gives its argument itself, as its Lean
   definition (`a := a`) says; Lean's C++ also makes equal sub-objects one object, which
