@@ -7,13 +7,14 @@
 \
 \ Words (lf-bridge):
 \   units-write ( env kenv public|0 slab -- flag )  after pass 1 of the file
-\       (add-decl.fs), whose final Environment is env and its Kernel.Environment kenv (borrowed), the
-\       text at the end of a slab of bytes: every declaration that recheck.fs would check, as the lines
-\       of its export, with the units it uses; what each name of an import meant; the
-\       refusals of pass 1; the constants no slot holds; the names that the public part
-\       of the file's module (its ModuleData, borrowed) misshows (settled.fs); the
-\       operations refused. False: that part cannot be read. Without kenv (0: Lean
-\       reported errors) only the refusals and the operations
+\       (add-decl.fs), whose final Environment is env and its Kernel.Environment kenv
+\       (borrowed), the text at the end of a slab of bytes: every declaration that
+\       recheck.fs would check, as the lines of its export, with the units it uses; what
+\       each name of an import meant; the refusals of pass 1; the constants no slot
+\       holds; the names that the public part of the file's module (its ModuleData,
+\       borrowed) misshows (settled.fs); the operations refused. False: that part cannot
+\       be read. Without kenv (0: Lean reported errors) only the refusals and the
+\       operations
 \   units-stopped ( s code told? slab -- )  the text of a run that stopped early: why (a
 \       String, borrowed), its status, whether Lean's messages were printed; with
 \       the refusals and the operations
