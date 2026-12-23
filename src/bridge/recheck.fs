@@ -444,7 +444,8 @@ create env-source   \ in /source's order
   ' env-twin , ' env-run ,
 : started ( -- outcome )
   0 source-units source perform dup ok? 0= if exit then drop
-  0 source-real source @ ['] visible-now? 0 source-mine source @ ks-over!  session-opened ;
+  0 source-real source @  ['] visible-now?  0 source-mine source @  ks-over!
+  session-opened ;
 : stopped-why ( -- )
   cl-reason ?dup if counted else
     s" the kernel's session for the imports' real constants did not open" msg-new then

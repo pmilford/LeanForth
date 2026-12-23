@@ -6,7 +6,7 @@
 \ List of pairs (name, x), newest first; a pair's x box 0 is an absent
 \ entry (so an entry can be taken out and put back without rebuilding the
 \ bucket). nmap@ ( name map -- x true | false ) finds x (borrowed),
-\ nmap-of ( name map -- x | 0 ) too;
+\ nmap-of ( name map -- x | 0 ) too, nmap-number ( name map -- n | 0 ) as a number;
 \ nmap! ( x name map -- ) puts x (consumed; the name, borrowed, counted
 \ once more for a new pair), box 0 to take the entry out; nmap-free
 \ ( map -- ) lets every bucket go.
@@ -34,6 +34,7 @@ lf-bridge set-current
 : nmap@ ( name map -- x true | false )
   nmap-entry dup if tl dup present? dup 0= if nip then then ;
 : nmap-of ( name map -- x | 0 ) nmap@ 0= if 0 then ;
+: nmap-number ( name map -- n | 0 ) nmap-of dup if unbox then ;   \ of a boxed number
 : nmap! ( x name map -- ) {: x name map :}
   name map nmap-entry ?dup if dup tl dec 1 x ctor-set exit then
   name dup inc x 0 ctor-2  name map bucket 1 ctor-2 map bucket! ;

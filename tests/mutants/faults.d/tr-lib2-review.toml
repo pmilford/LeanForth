@@ -103,8 +103,8 @@ reason = "the code of a file can write to a seed through /proc/self/fd"
 [[fault]]
 id = "trlib2r-whole-block-lost"
 file = "src/lib/bytes.fs"
-old = '''  >r  r@ reader-release  0 r@ reader-attach'''
-new = '''  >r  0 r@ reader-attach'''
+old = '''  {: reader :}  reader reader-release  0 reader reader-attach'''
+new = '''  {: reader :}  0 reader reader-attach'''
 test = "$GFORTH tests/lib/bytes.fs"
 reason = "the buffer a reader had is not given back when it reads from memory"
 
@@ -188,11 +188,3 @@ old = '''  dup exported-pass  0= el el-handed @ and if named-pass then ;'''
 new = '''  exported-pass ;'''
 test = "$GFORTH -r 16M tests/cli/elab.fs"
 reason = "what the names of a file without the header meant is not kept"
-
-[[fault]]
-id = "trlib2r-path-raw"
-file = "src/cli/elab-all.fs"
-old = '''string-text s" file" jl-lossy'''
-new = '''string-text s" file" jl-text'''
-test = "$GFORTH -r 16M tests/cli/elab-all.fs"
-reason = "a path that is not UTF-8 makes a line that is no JSON"

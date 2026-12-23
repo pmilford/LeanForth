@@ -40,7 +40,8 @@ lf-lib-private module-open
 : ml-number ( i*x n xt -- j*x ) {: n xt :} s"  " xt execute  n u>decimal xt execute ;
 : ml-line ( i*x c-addr u run item copy n xt -- j*x )
   {: run item copy n xt :}  xt execute
-  run xt ml-number  item xt ml-number  copy xt ml-number  n xt ml-number  s\" \n" xt execute ;
+  run xt ml-number  item xt ml-number  copy xt ml-number  n xt ml-number
+  s\" \n" xt execute ;
 \ The line before a text of length bytes, and the one after a text of some lines.
 : ml-head ( i*x run item copy length xt -- j*x )
   {: run item copy length xt :}  s" message 1" run item copy length xt ml-line ;

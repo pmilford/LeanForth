@@ -71,7 +71,7 @@ lf-bridge-private set-current
 
 \ A number by a name, one more than it in a box: names.fs's maps take box 0 for nothing.
 : number-put! ( k name map -- ) 2>r 1+ box 2r> nmap! ;
-: number-in ( name map -- k | -1 ) nmap@ if unbox 1- else -1 then ;
+: number-in ( name map -- k | -1 ) nmap-number 1- ;
 
 \ ---- What each name meant, checked.
 : homes-made ( -- )
@@ -232,8 +232,8 @@ lf-bridge-private set-current
   now unit-cinfos @ default-fuel now unit-mutual @
   ['] now-lines rv rv-now @ read-unit read-records @ ks-run-lines ;
 create handed-source   \ in /source's order
-  ' handed-units , ' handed-real , ' handed-seen , ' handed-home , ' handed-mine? , ' handed-needs ,
-  ' handed-twin , ' handed-run ,
+  ' handed-units , ' handed-real , ' handed-seen , ' handed-home ,
+  ' handed-mine? , ' handed-needs , ' handed-twin , ' handed-run ,
 \ How a slot's constant stands in the finished file. (An import's is another when the file
 \ gives its name to a constant of its own: a unit's, or one that no slot holds.)
 : unowned? ( name -- flag ) handed-unowned named-in? ;

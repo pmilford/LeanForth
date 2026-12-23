@@ -16,7 +16,8 @@
 \ Untrusted: it runs beside the file's code.
 \
 \ Words (lf-bridge):
-\   replaced-each ( i*x xt -- j*x flag )  after recheck-units and settled.fs's public-judged:
+\   replaced-each ( i*x xt -- j*x flag )  after recheck-units and public-judged
+\       (settled.fs):
 \       xt ( i*x name state -- j*x ) on each such import, its name borrowed, with
 \       settled.fs's state-changed, state-dropped or state-foreign, or state-apart in a
 \       file with a header. False: the final environment's modules cannot be read, and

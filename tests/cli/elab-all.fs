@@ -67,7 +67,8 @@ T{ s" B.lean" listed drop  s\" a\xffb" lossy 0 item it-printed !
    s\" \n{\"x\":\"1\\n2\"}\n{\"y\":2}\n" 0 s" fine" 0 item item-done
    0 record s\" \"report\":[{\"x\":\"1\\n2\"},{\"y\":2}],\"printed\":\"a\xef\xbf\xbdb\"}" holds
    0 item it-short @ string-text s" fine" compare -> true 0 }T
-\ A path that is no text is shown as Lean reads its bytes; so is that of a module file.
+\ A path is a Lean String from the start: bytes that are no text are shown as Lean reads
+\ them; so is that of a module file.
 T{ s\" a\xff.lean" listed  true al al-compare !  s\" b\xfe.olean" msg-new 0 item it-built !
    s" " 0 s" fine" 0 item item-done  0 record utf8-valid?
    0 record s\" \"file\":\"a\xef\xbf\xbd.lean\"" holds  0 record s\" \"builtModule\":\"b\xef\xbf\xbd.olean\"" holds

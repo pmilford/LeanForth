@@ -32,8 +32,8 @@
 \   handed-finished? ( -- flag )  Lean reported no error
 \   handed-stop ( -- s code | 0 0 ), handed-told? ( -- flag )  units-stopped's
 \       (the refusals are added to add-decl.fs's as they are read)
-\   handed-notes! ( -- )  what the other process noted of operations refused (rt/io.fs) and
-\       of the kernel's answers to its code (ask.fs) is now this one's
+\   handed-notes! ( -- )  what the other process noted of operations refused (rt/io.fs)
+\       and of the kernel's answers to its code (ask.fs) is now this one's
 \   handed-meant ( -- a )  an Array of triples: a name, the name of the module that shows
 \       it (or box 0) and, boxed, the address of the object, or meant-smuggled,
 \       meant-changed or, for an import that the file sees, meant-foreign;
@@ -107,7 +107,7 @@ lf-bridge set-current
 : handed-notes! ( -- )
   un un-operations @ io-refused-mask!  un un-answers 2@ kernel-told! ;
 : handed-meant ( -- a ) un un-meant @ ;
-: handed-replaced ( name -- state | 0 ) un un-replaced nmap@ if unbox else 0 then ;
+: handed-replaced ( name -- state | 0 ) un un-replaced nmap-number ;
 : handed-unowned ( -- a ) un un-unowned @ ;
 : handed-misshown ( -- a ) un un-misshown @ ;
 : named-same ( name1 name2 -- name1 name2 | name1 0 ) 2dup name-eq 0= if drop 0 then ;
@@ -192,13 +192,17 @@ lf-bridge-private set-current
 : misshown-line ( name lacking? -- ) s" p" flagged-line ;
 : replaced-line ( name state -- )
   swap name>number swap  s" v" put number+ number+ line. ;
+\ What the names of imports meant, and which of them the finished file has otherwise.
+: imports-told ( public|0 -- flag )
+  rv rv-kenv @ swap public-judged dup 0= if exit then drop
+  meant-lines  ['] replaced-line replaced-each ;
+: own-told ( -- )
+  units-written  ['] misshown-line misshown-each
+  ['] unowned-line rv rv-kenv @ own-constants-each  own#-line ;
 lf-bridge set-current
 : units-write ( env kenv public|0 slab -- flag )
   writing {: public :}  dup 0= if 2drop s" e" put line. true exit then
-  recheck-units  rv rv-kenv @ public public-judged 0= if false exit then
-  meant-lines  ['] replaced-line replaced-each 0= if false exit then
-  units-written  ['] misshown-line misshown-each
-  ['] unowned-line rv rv-kenv @ own-constants-each  own#-line  s" f" put line.  true ;
+  recheck-units  public imports-told dup if own-told s" f" put line. then ;
 : units-stopped ( s code told? slab -- )
   writing  s" x" put flag+ number+ string-text text+ line. ;
 
@@ -220,8 +224,8 @@ lf-bridge-private set-current
 : name-list ( c-addr u -- list )
   mk-empty-array {: a :}
   begin dup while a-name counted a swap array-push to a repeat 2drop  a array-to-list ;
-: string-name-read ( c-addr u -- ) a-name counted {: p :} field p -rot mk-string name-mk-str
-  un un-list held+ ended ;
+: string-name-read ( c-addr u -- )
+  a-name counted {: p :} field p -rot mk-string name-mk-str  un un-list held+ ended ;
 : number-name-read ( c-addr u -- )
   a-name counted {: p :} number p swap cell-to-nat name-mk-num un un-list held+ ended ;
 : refusal-read ( c-addr u -- )

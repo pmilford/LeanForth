@@ -353,9 +353,10 @@ The status is the most severe of the files'. Two ways of working, and the report
 - **in this run** (the default; Linux on x86-64 only): one process loads the seeds and reads every module file that the files import, once,
   before any code of theirs runs. For each file it makes two copies of itself, one after the other: the first runs Lean's code on the file and hands over
   what the file declares; the second, which has run none of it, checks that with LeanForth's kernel and gives the report. So no file's code runs in a process that gives a verdict, and a file that
-  crashes, loops or ends its process costs only itself. 
-  What the first copy hands over is the word of the process that ran the file's code. No declaration is accepted that the kernel refused, whatever that word is. But code made to deceive can keep a declaration, or a refusal, out of it
-  and so get a better status for its file. So the report says of a file that its declarations were checked "as the file's code handed them over" (`declarations` in the JSON), unless `--compare-all` compared them with Lean's module file.
+  crashes, loops or ends its process costs only itself.
+  What the first copy hands over is the word of a process that ran the file's code. Whatever it says, no declaration is accepted that the kernel refused. But code made to
+  deceive can keep a declaration or a refusal out of it, and so get a better status for its file. The report therefore says that the declarations were checked "as the file's code
+  handed them over" (`declarations` in the JSON), unless `--compare-all` compared them with Lean's module file.
   The library's constants are still checked again for each file (checking them once a run is
   [ADR 0025](../adr/0025-library-checked-once.md)'s next step);
 - **`--separate`**: every file is checked from nothing by a process of its own, started anew, exactly as `elab FILE.lean` typed by hand, and shares nothing with

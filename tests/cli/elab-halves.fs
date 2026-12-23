@@ -78,12 +78,13 @@ T{ ' replaced-import ' of-no-module ' literal ' literal-changed 4 all-same? -> t
   world{ true exported-view!  s" d" prop A 1 def ci {: d :}
   s" P" nm ax-A ci d s" hidT" s" d" cst 0 ax ci 3 md-part
   ax-A ci s" d" prop s" hidA" cst 1 def ci s" hidT" s" d" cst 0 ax ci s" hidA" prop 0 ax ci 4 md-part module+
-  file-now  by-hidT  1 ends-with  0 file! ;
+  file-now  by-hidT  1 ends-with ;
 1 header !
 T{ ' other-d s\" \"reason\":\"it uses the imported 'hidT': the exported and the private part of 'd' (module P) differ" by-json
    -> 4 true }T
 T{ ' good-module ' false-module ' other-d 3 all-same? -> true }T
-0 header !
+T{ ' other-d first-half told slab-data s\" \nv " holds -> false }T   \ (the first half says nothing of d)
+0 header !  0 file!
 ' no-modules is half-imports
 
 \ A run that stopped: its status, why, and what was refused, but nothing accepted (that was

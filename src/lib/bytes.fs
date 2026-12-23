@@ -156,8 +156,8 @@ lf-lib set-current
 \ ALLOCATEd are the reader's buffer now, which reader-free frees. For reader-strict (a
 \ last line without its line feed has no room for one). reader-seek reaches every line.
 : reader-whole ( a-addr u reader -- )
-  >r  r@ reader-release  0 r@ reader-attach
-  dup r@ reader-end !  true r@ reader-eof !  r> reader-buffer! ;
+  {: reader :}  reader reader-release  0 reader reader-attach
+  dup reader reader-end !  true reader reader-eof !  reader reader-buffer! ;
 \ Close the file; invalid when the host reports an error.
 : reader-close ( reader -- outcome )
   dup reader-fid @ swap 0 swap reader-fid ! ?dup 0= if outcome-ok exit then

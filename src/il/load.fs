@@ -21,8 +21,9 @@
 \ file's text, which the loader keeps in memory (a /source). No file stays open: the
 \ programs that run could write to it, and what becomes of the file later changes nothing.
 \ A body whose record is not the same text again (its hash is kept; the file was written
-\ over between the two readings) is said on standard error, as is any body that does not compile when a run
-\ needs it, and a call of it THROWs. A pipe cannot be read again: refused, unsupported.
+\ over between the two readings) is said on standard error, as is any body that does not
+\ compile when a run needs it, and a call of it THROWs. A pipe cannot be read again:
+\ refused, unsupported.
 \ load-all ( loader -- ) compiles every body left, in the seeds' order, for a report on
 \ all of them (run.fs's --stats, --missing, --trace-stop and --no-init); load-verbose
 \ compiles each as it is read; load-free compiles what is left first, since a stub could

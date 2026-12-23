@@ -163,22 +163,22 @@ end-structure
 : way ( -- c-addr u ) al al-separate @ if s" with-file" else s" in-this-run" then ;
 : ms-since ( ud -- n ) utime 2swap d- 1000 um/mod nip ;
 : lossy ( c-addr u -- s ) mk-string-from-bytes ;   \ any bytes, as Lean reads a text
-: jl-lossy ( c-addr u key-addr key-u -- )   \ a path can have any bytes
-  jl jw-key  lossy dup string-text jl jw-string dec ;
 : string-of ( s|0 -- c-addr u ) ?dup if string-text else s" " then ;
 \ What stands for the list of a file's declarations being the whole one: the word of the
 \ process that ran its code, unless they were compared with a module file of Lean's.
 : handed-way ( item -- c-addr u )
-  it-built @ if s" compared with Lean's module file" else s" as the file's code handed them over" then ;
+  it-built @ if s" compared with Lean's module file"
+  else s" as the file's code handed them over" then ;
+: record-way ( item -- )
+  al al-separate @ if drop else handed-way s" declarations" jl-text then ;
 : record-head ( item -- )
   {: it :}  s" leanforth-elab-file" s" format" jl-text  s" 0.1" s" version" jl-text
-  al al-run @ s" run" jl-n  way s" way" jl-text  it it-file @ string-text s" file" jl-lossy
-  al al-separate @ 0= if it handed-way s" declarations" jl-text then
+  al al-run @ s" run" jl-n  way s" way" jl-text
+  it it-file @ string-text s" file" jl-text  it record-way
   it it-status @ s" status" jl-n  it it-begun 2@ ms-since s" wallMs" jl-n ;
 : record-built ( item -- )
-  al al-compare @ 0= if drop exit then
-  it-built @ ?dup if string-text s" builtModule" jl-lossy
-  else s" builtModule" jl jw-key jl jw-null then ;
+  al al-compare @ 0= if drop exit then  s" builtModule" jl jw-key
+  it-built @ ?dup if string-text jl jw-string else jl jw-null then ;
 : record-of ( report-addr report-u item -- )
   {: it :}  ['] byte+ jl jw-start  jl jw-open-object  it record-head  it record-built
   s" report" jl jw-key jl jw-open-array ['] line-copied lines-each jl jw-close-array
@@ -400,15 +400,18 @@ end-structure
 : .checked ( -- )
   ." ; each checked "
   al al-separate @ if ." in a process of its own" else ." in this run" then cr ;
-: uncompared# ( -- n ) 0 [: ( n item -- n' ) it-built @ 0= 1 and + ;] al al-items slab-each ;
+: uncompared# ( -- n )
+  0 [: ( n item -- n' ) it-built @ 0= 1 and + ;] al al-items slab-each ;
 : .handed ( -- )
   al al-separate @ if exit then  uncompared# ?dup if
-    ." declarations checked as the file's code handed them over, not compared with a module file of Lean's: "
+    ." declarations checked as the file's code handed them over, "
+    ." not compared with a module file of Lean's: "
     .decimal ."  files" cr then ;
 : t-all ( -- )
   [: it-printed @ string-of type ;] al al-items slab-each
   cr ." ---- LeanForth's report ----" cr  ['] t-file al al-items slab-each
-  ." files: " items# .decimal ." ; with status 0: " 0 with-status .decimal .checked .handed ;
+  ." files: " items# .decimal ." ; with status 0: " 0 with-status .decimal
+  .checked .handed ;
 : j-all ( -- )
   [: it-record @ string-text type cr ;] al al-items slab-each
   j-open s" leanforth-elab-all" s" format" j-text s" 0.1" s" version" j-text

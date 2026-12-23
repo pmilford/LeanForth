@@ -1,0 +1,112 @@
+# Forth and trust review: many files in one run (ADR 0025, stage A, branch tr-lib2-join), 2026-12-23
+
+Range `51192874d..a30161455`. **Findings: high 1, medium 4, low 5.** AI review; it does not stand in for the owner's approval of the interfaces.
+
+**Verdict: do not merge yet.** Before the merge: M2 (a file gets status 0 with `--all` and 2 or 4 with `elab FILE`), M3's three avoidable buffers (step 4a blocks on them) and
+M4's missing tests. H1 is older than this branch for plain `elab`: fix it here or give it a plan row that comes next, with the seeds made read-only now. M1 is wording and goes with M2.
+
+**The trust claim, in two halves.**
+- "Nothing is `accepted` that the kernel did not accept over the real imports": **held** in everything run here.
+- "It can make a status worse, never better": **did not hold.** Four of six cases of M2 have a better status with `--all`.
+
+## High
+**H1. The seeds stay open while a file's code runs, and that code can truncate them through `/proc/self/fd/N`** (src/cli/elab.fs `seeds-loaded`; src/il/load.fs `ld-sources`; src/cli/elab-all.fs:276 `set-up`).
+Shown by my accident (last section) with ordinary Lean code, no `unsafe`. Open at that moment, listed by a file's own code in a whole `--all` run with private seeds:
+- 0 `/dev/null`; 1 and 2 output pipes; 3 and 4 one pipe, both ends;
+- 5, 6, 7 lean, std and init.seed from the library process, 8, 9, 11 the same three opened again by `elab-files-again`. All read-only, which does not protect the file: it can be opened anew for writing;
+- 10 the writing end of the hand-over's pipe. The results file and the other copies' pipes are not among them.
+Plain `elab` holds the three seeds once (listed with the test's double). That part is in the base already (`git show 51192874d:src/cli/elab.fs`, `seeds-loaded`); the second set and the reach over the other files of a list are new here.
+One file spoils the seeds for the files after it and for every later run; ELAB.md says that a file "costs only itself". By reading it fails closed: `load.fs:221 same-text?` hashes a body read late.
+Fix: have the bodies in memory, or all compiled, and close the seeds before any code of a file runs; close the old three in `set-up`; make the seeds read-only when they are made; say it in ELAB.md; a test with private seeds.
+
+## Medium
+**M1. The texts promise more than the hand-over gives.** src/bridge/units.fs:5, docs BRIDGE.md, NOTES-join ("worse, never better"). True of a declaration's verdict, not of the file's status: a hand-over that leaves out a refusal, an `a` or a `p` line, with its count `c` changed too, gives a better status (by reading).
+ADR 0025's table of attacks says that without a built module the report says "as the file's code handed them over"; those words are nowhere in src, schemas or docs/user. Fix: say it in the text report, the JSON and ELAB.md; correct the three texts.
+
+**M2. A replaced import is not noticed when only another import's constant reaches it: a better status than `elab FILE`.** src/bridge/units-check.fs:228 `handed-slot-state`; `units.fs` `meant-lines`. Shown with whole runs. `Claim2 := Claim` is imported, and the file's code changes `Claim` in its own environment (`revalue`):
+
+| case (review-a/w) | `--all` | `--separate` | `elab FILE` |
+|---|---|---|---|
+| IndLate: `theorem c : Claim2 := True.intro`, then `revalue Claim by Other` | **0**, c accepted | 2, "uses 'Claim', which was another constant when it was elaborated" | 2 |
+| IndLateFalse: the same, `by Falsy` | **0**, c accepted | 2, the same | 2 |
+| IndLateM: the same in a `module` file | **0**, c accepted | 4, "the exported and the private part of 'Claim' (module HM) differ" | 4 |
+| IndEarlyM: replaced before the theorem, `module` | **0**, c' accepted | 4, the same | 4 |
+| IndEarlyUse: replaced before, no header | 1, c rejected, c' accepted | 2, both refused | 2 |
+| IndEarly: a replaced import used directly | 2 | 2 | 2 |
+
+Each `accepted` is right over the real imports, so no false theorem passes. But ELAB.md:294 promises the "verdicts, axioms and status that `elab FILE.lean` gives", and c was elaborated against another `Claim`.
+Cause: the hand-over tells the meaning only of names that the file's declarations use; other library slots are asked only through `import-hidden?`. Plain `elab` asks every slot reached (`settled.fs own-state`, `foreign?`).
+Fix: the elaborating copy settles the library slots of its first check and hands over each changed or foreign name as an `i` line; the checking copy marks its slots of those names. Add the six cases to modules.txt and elab_all.py with one status for all ways.
+This compares honest hand-overs. A hostile one can leave the lines out (M1), so M1's sentence in the report is needed all the same.
+
+**M3. Four buffers written after loading** (step 4a): `piece` copies.fs:190 (65,536 bytes), `ml-line` message.fs:41, `escape` fields.fs:79, `scratch` process.fs:75. Avoidable: `piece` into the `/copies` record; `ml-line`, as `message-into` can append its numbers to the slab; `escape`, by PAD as in shell-word.fs.
+`scratch` needs a fixed place for the system's calls: keep it with that reason. The other globals counted by check-forth-quality are tables fixed at load (`env-source`, `handed-source`, `line-words`) or an `import:`: accept them in the baseline.
+
+**M4. Rules on the trust boundary that no unit test holds.** Shown by planted faults; the unit tests stay green:
+- `theorem-beside?` (units-check.fs:204) true for any theorem of the name, whatever its type. It decides `twin-stands`. Case: same name, other type, must be refused with status 2.
+- elab-all.fs:280 `this-item` without `it-text @ el el-text !`: the checking copy then reads the source from the disk, after the file's code may have rewritten it. elab_all.py's ATTACKS write module files only, never a source. Cases: a file that rewrites its own source, and one that rewrites a later file of the list.
+- elab.fs `handed-checked` passing 0 for `el-module`; `handed-over` without `?broken`; without `?paired`; `begin-pass` without `named-pass`. No unit case drives the first half with a broken session, with unpaired imports, or the second half with a header. The module cases of elab_modules.py may catch the first and the last; I did not run them.
+Fix: a unit case and a fault in tests/mutants/faults.d/tr-lib2.toml for each.
+
+## Low
+- L1 Reuse: `lines-each` (elab-all.fs:122) and `all-read` (units.fs:256) are one walk over lines. Put `lines-each` into src/lib/bytes.fs; then `: all-read ( c-addr u -- ) ['] one-read lines-each ;`.
+- L2 Plan row 9.4.9zp misses three hand-written copies of `slab-append`: src/present/name-text.fs:101, src/syntax/module.fs:159, src/front/elab-pending.fs:210.
+- L3 `--results F` shows the run's number to later files' code. My Forge.lean could read it there and use it in a frame. The frame claims to be no signature and the forgery failed (below); a number of its own costs nothing.
+- L4 A file name in LIST that is not UTF-8 is written raw into F and `--json`: no valid JSON (shown with the double).
+- L5 `exported-row` walks a module's constants for each constant reached; the notes say that it is unmeasured on Mathlib. Measure before the 100 files.
+
+## The questions of the brief
+1. **Trust.** 13 forged hand-overs given straight to `units-check` and `units-settle` (review-a/tree/tests/bridge/probe.fs): a meaning given twice, two numbers for one name, a mutual mark over a good and a wrong theorem, old and final units of one name, both used at once, an `a` line for a unit's name, an own axiom, an example, lines after a unit, a use named twice. Nothing accepted that the kernel had refused.
+   In whole runs, file code wrote into the hand-over's pipe (one descriptor, checked first to be that pipe, private seeds): a stray line; a complete forged message; a forged message followed by `IO.Process.exit 0`, the last two before `theorem wrong : 1 = 2 := rfl`. Each: "written", then status 5, "the process of this file ended without its whole message", nothing accepted. The numbers in my frames were guesses, so this shows that extra text fails closed, not that a perfect frame does; that rests on reading (the count of line feeds of two messages never fits one).
+   Seven ordinary files (94 accepted declarations in Mixed.lean, a skipped kernel check over a false theorem, `prelude`, an odd module name, an empty file) say the same with `--all` and `--separate`.
+2. **The two changes outside `--all`.** By reading, both only refuse more: the public part asked without a session, and `module-agrees` in `check --olean --session`.
+3. **second-environment-in-module (0 against 2).** The argument in the notes holds, by reading: both environments have the very object that the module file gave, and the kernel checks over that. I did not attack the other five with cases of my own. M2's `module` cases are a further difference, not listed.
+4. **State between files.** A file that overwrote an imported module's file left the next file as it was with `--all` (OwnMod, AfterX: 0 and 0; `modules-kept` had read it before). With `--separate` AfterX has status 1, as it reads the changed module from the disk: each way as designed. A stopped copy or a lost message did not touch the files after it. The exceptions: the seeds (H1), and a source rewritten (M4, right by reading, untested).
+5. **Forth.** forth-metrics.py on 34 files: 3,269 words, 68% of 1-2 lines, 31% of 3-5; the longer ones are older words in leanforth.fs and environment.fs. No other style finding beyond M3 and L1.
+   **Reuse section.** Searched: slab-append's shape, line walks, line-feed counts, pipes, /proc readers, hex escapes, in src/ and LIBRARY_WORDS.md; result L1 and L2. check-duplicates' three groups (staged-new, handed-stop, noted?) are equal shapes of unrelated words: accept with the groups' reasons. check-lib-callers, check-layers, check-portable-forth pass; check-forth-quality fails for the globals of M3 and for commits without a logged review.
+   **Planted faults of my own:** 34, all run, on unit tests only. Caught 23. Survived 11: the six of M4 (theorem type, source text, header, broken, paired, named pass); `object-of`'s second module never tried; `rv-rest` not set (probably equivalent: all is read already); `regions-only-kept` not called (elab_all.py's Late.lean aims at it, not run by me); the results file left open in a copy; `?at-rest` not asked by `copy-made`. The last two want a unit case. `limits-uncalled` and `cpu-unset` count as caught by my limit of 150 s, not by a failed line.
+6. **Stage B's plan.**
+   - Missing: loops over **all** slots, 800,000 then: `settle-by`, `library#`, `reached#`, `marks-new` (once a declaration), `reach-now`/`user-set`, `ks-accepted#`. Slow, and `importedChecked` would count the whole library. The report must go by D4's list.
+   - Missing: `lib-run` ends the run at the first two different constants of one name, and at a module that `module-agrees` refuses. D6 wants "not in the library" and to go on.
+   - Missing: `recheck-over` closes the session (`session-opened`, `reopened`); the library's must survive it.
+   - Wrong: `mp-find-in` as D3's words that "exist": it walks one module's constants. D3 asks every module of the imports for each slot: an index from a name to all its modules is needed.
+   - Rule (iv) is right that it catches a short walk and not a wrong D3. M2 must be fixed first: stage B shares slots between files and would carry it on.
+
+## What I broke
+My case Garbage.lean wrote to `/proc/self/fd/3` .. `59`. Run against the shared seeds (`elab --all list1`, started 13:43:17), it truncated `.claude/work/seed-format2/{init,std,lean}.seed` to 30 bytes each at 13:44:50. My error: shared seeds, and a range of descriptors in place of one. I stopped that run at 13:51:24.
+The coordinator restored the seeds by their documented SHA-256 and found no change in Lean's toolchain. The case is deleted. Every run cited here came later, with private copies of the seeds and of Lean's library; the private seeds were unchanged after the pipe cases. Other people's elab runs that read the seeds between 13:44:50 and 13:53 are suspect.
+
+## Run and not run
+Run: the runs above with gforth-fast from a copy of a30161455 (review-a/go.sh, own.sh; logs review-a/log); tests/bridge/units.fs, tests/cli/elab.fs, tests/lib/copies.fs; the check scripts named.
+Not run: `elab FILE` by itself on anything but the six cases of M2 (`--separate` stands for it elsewhere); `--separate` on the three pipe cases (it has no hand-over; I stopped that half); a comparison with pinned Lean; test-elab-all, test-elab-modules, cover-changed, the tier; Mathlib; a seed spoilt during a run, to see it fail closed; Gforth 0.7.3. The kernel's part (tr-lib1) was not looked at again.
+Left in review-a: `priv/` (private seeds and library, about 3 GB), `tree/`, `mut/`; none of it is needed after this review.
+
+## Answers (another writer, 2026-12-23, branch tr-lib2-join)
+
+- **H1** fixed, for plain `elab` and `run` too. Each seed's text is read into memory (`reader-whole` in `src/lib/bytes.fs`, `seed-open-whole` in `src/il/seed-read.fs`, about 14 lines; `file-again`, `file-fd`,
+  `reader-again` and the second opening of the seeds are gone) and no seed file stays open. The results file is closed in every copy before a file's code runs, as before; the list and the sources are closed when they are
+  read. What stays open for a file's code: 0, 1 and 2, and with `--all` the writing end of its own hand-over's pipe. No mapping of the file: Gforth 1.0 and 0.7.3 have no word for a private one, `mmap` takes six arguments
+  (`system-call` gives three), later writes to the file can show in pages not yet read, and a file cut short ends the process by SIGBUS. In memory, what becomes of the file has no effect.
+  Cost for `elab` of a file that imports Init: 10.2-10.5 s against 10.3-10.6 s, peak memory 1,174 MB against 949 MB. The copies of `--all` share the text (fork).
+  `dump_ir.lean` writes a seed beside its place, read-only (444), and renames it. ELAB.md, "Files", says what code can still do by path. Tests: `no-file-of-leanforth-open` in `tests/elab/modules.txt` (the file's own code
+  lists what is open), `files-gone` in `tests/cli/elab-runs.fs`, two runs of `tests/elab/elab_all.py` that write over a private `lean.seed`; fault `trlib2r-seed-stays-open`.
+- **M1** fixed: units.fs, BRIDGE.md and ADR 0025 say that nothing is accepted that the kernel refused, and that a status can be better than deserved when lines are left out. The text report's end, `declarations` in the
+  JSON and in the schema, and ELAB.md say "as the file's code handed them over", or "compared with Lean's module file".
+- **M2** fixed by the hand-over, not by a special case: `src/bridge/replaced.fs` asks in the elaborating copy what `elab FILE` asks at its end (`own-state` of each library slot; in a file with the header `agrees?`, the
+  question of `ks-need`), and the text has a line `v STATE NAME` for each import found otherwise. The checking copy refuses what reaches one, in the words of `elab FILE`. All six cases have one status in the three ways; with three
+  neighbours they are cases of `tests/elab/modules.txt` and of `tests/cli/elab-halves.fs`. Nine faults. In a file with the header all constants of the imports are asked, but only when the file's code made another map
+  of them, or has a constant of an import's name; Lean's own map is one object from the import on. Time: a file with the header over 2,376 modules (it imports `Lean`): 0.62 s when it
+  replaced an import, 4 microseconds when it did not; without the header 4 ms for 18 slots.
+- **M3** fixed: `message.fs` writes a line by parts, `fields.fs` its escape in PAD, `copies.fs` its piece in the `/copies` record. `scratch` of `process.fs` stays, its reason beside it.
+- **M4** fixed: a case and a fault for each. The type in `theorem-beside?` (`trlib2r-theorem-type`); the source text (`-text-from-disk`; `Own.lean` and `Over.lean` in `elab_all.py`); the header, `?broken`, `?paired`,
+  `named-pass` (`-header-untold`, `-broken-handed`, `-unpaired-handed`, `-names-unmet`); `object-of`'s second module (`-object-one-module`); `regions-only-kept` (`-modules-not-only-kept`); the results file
+  (`-results-left-open`); `?at-rest` (`-rest-unasked`). The eleventh, `rv-rest` not set, is equivalent: the flag says that the modules Lean left out were read, and `units-check` reads all modules itself, so
+  asking again finds nothing more. `elab_all.py`'s attack on a spoilt module had lost its import when a file was added to the list (it took the last file's text); it is asked by name now.
+- **L1** fixed (`lines-each` in `src/lib/bytes.fs`). **L2** fixed (plan row 9.4.9zp). **L3** fixed: the frames have a number of their own.
+- **L4** not found: a path of the list is a Lean String from `item+` on, so bytes that are no UTF-8 are U+FFFD before anything is written, and `jw-string` refuses others. A test now says so. What follows from it: such a file is
+  not found, status 4.
+- **L5** measured: a file with the header that imports `Lean`, four theorems by omega, grind and simp: 1,553 walks, 0.57 s of the file's 40 s. Not measured on Mathlib.
+- The gaps in the plan of stage B are in the notes of the branch, for the design of stage B.
+- Found on the way: `row-of` compared the object of a name in a way that took a replaced constant for one of no import; `replaced-later-in-module` had status 4 against 2.
+- Changed for a legitimate file in plain `elab`: nothing found; the wording of a reason that begins "it uses '" stands without a second "it uses the imported".
+- These answers have had no independent review yet.

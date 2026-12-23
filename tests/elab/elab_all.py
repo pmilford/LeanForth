@@ -10,7 +10,7 @@ that read the modules, and the one where each has a process of its own (--separa
 status it should have, and the same lines, axioms, constants and comparisons. Every line is
 checked by its schema.
 """
-import argparse, json, os, pathlib, re, resource, subprocess, sys, tempfile
+import argparse, json, os, pathlib, re, resource, shutil, subprocess, sys, tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests" / "support"))
@@ -39,14 +39,21 @@ FILES = [
     ("Twelfth.lean", "theorem twelfth (p q : Prop) (h : p ∧ q) : q ∧ p := by\n  exact ⟨h.2, h.1⟩\n", 0),
 ]
 SPINS = ("Spins.lean", "partial def spin (n : Nat) : IO Unit := spin (n + 1)\n#eval spin 0\n", 3)
-# Files whose code makes a module file and spoils one, then a file over each.
+# Files whose code makes a module file and spoils one, then a file over each; one that writes over its
+# own source, and one over the next file's (each names one file of this test's folder).
 ATTACKS = [
     ("Makes.lean", '#eval show IO Unit from do\n'
                    '  IO.FS.writeBinFile "built/Late.olean" (← IO.FS.readBinFile "built/M.olean")\n'),
     ("Spoils.lean", '#eval IO.FS.writeFile "built/M.olean" "no module"\n'),
-    ("Uses.lean", FILES[-1][1]),
+    ("Uses.lean", next(text for file, text, _ in FILES if file == "Uses.lean")),
     ("Late.lean", "import Late\ntheorem late : imp 1 2 = 3 := rfl\n"),
+    ("Own.lean", '#eval IO.FS.writeFile "Own.lean" "module\\nimport Nowhere\\n"\ntheorem own : True := trivial\n'),
+    ("Over.lean", '#eval IO.FS.writeFile "Next.lean" "theorem wrong : 1 = 2 := rfl\\n"\n'),
+    ("Next.lean", "theorem next : True := trivial\n"),
 ]
+# One that writes over a seed, a copy in this test's folder, before most of Lean's code was needed.
+SPOILS_SEED = ('#eval IO.FS.writeFile "seeds/lean.seed" "gone"\n'
+               'theorem after (a b : Nat) (h : a < b) : a + 1 ≤ b := by omega\n')
 # What only one way can tell (docs/user/ELAB.md, "Many files").
 ONLY_ONE_WAY = ("importedNotChecked", "importedHidden", "importedChecked")
 
@@ -172,18 +179,31 @@ def main():
         expect("N.lean: the constant that is another in the module file is named",
                first.get("checked", {}).get("different", {}).get("first") == ["imp"])
 
-        # What a file's code does to the module files on the disk is nothing to the files after it.
+        # What a file's code does to the files on the disk is nothing to the run.
         for file, text in ATTACKS:
             (folder / file).write_text(text)
         (folder / "attacks").write_text("".join(f"{file}\n" for file, _ in ATTACKS))
         run = elab("--all", "attacks", "--json")
         lines = [json.loads(line) for line in run.stdout.splitlines() if line.startswith("{")]
         status = {line["file"]: line["status"] for line in lines if "file" in line}
-        expect(f"a module file written over is read as it was, one made late is not read {status}",
-               status == {"Makes.lean": 0, "Spoils.lean": 0, "Uses.lean": 0, "Late.lean": 4})
-        expect("and the two did what they were to do", (built / "Late.olean").exists()
-               and (built / "M.olean").read_text(errors="replace") == "no module")
+        expect(f"a file written over is read as it was, a module file made late is not read {status}",
+               status == {"Makes.lean": 0, "Spoils.lean": 0, "Uses.lean": 0, "Late.lean": 4,
+                          "Own.lean": 0, "Over.lean": 0, "Next.lean": 0})
+        expect("and they did what they were to do", (built / "Late.olean").exists()
+               and (built / "M.olean").read_text(errors="replace") == "no module"
+               and "Nowhere" in (folder / "Own.lean").read_text() and "wrong" in (folder / "Next.lean").read_text())
 
+        # Nor what it does to the seeds: their texts are in memory, and no file of theirs is open.
+        (folder / "seeds").mkdir()
+        for file in ("init.seed", "std.seed", "lean.seed"):
+            shutil.copyfile(pathlib.Path(options.seeds) / file, folder / "seeds" / file)
+        (folder / "Seed.lean").write_text(SPOILS_SEED)
+        (folder / "seed-list").write_text("Seed.lean\nGood.lean\n")
+        for what, *more in (("with --all", "--all", "seed-list"), ("alone", "Seed.lean")):
+            shutil.copyfile(pathlib.Path(options.seeds) / "lean.seed", folder / "seeds" / "lean.seed")
+            run = elab("--seeds", "seeds", *more)
+            expect(f"a seed written over {what}: status 0 ({run.returncode}) {run.stdout[-300:] if run.returncode else ''}",
+                   run.returncode == 0 and (folder / "seeds" / "lean.seed").read_text() == "gone")
         # The command line, and the report as text.
         (folder / "few").write_text("Good.lean\r\nWrong.lean")
         run = elab("--all", "few")

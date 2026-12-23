@@ -312,9 +312,9 @@ lf-il set-current
 : seed-open ( c-addr u arena seed -- outcome )
   tuck seed-init dup ok? 0= if nip nip nip exit then drop seed-start ;
 : seed-open-whole ( c-addr u arena seed -- outcome )
-  dup >r seed-init dup ok? 0= if nip nip r> drop exit then drop
-  ['] slurp-file catch if 2drop r> seed-close outcome-full exit then
-  reader-strict r@ seed-reader reader-rules!  r> seed-reader reader-whole outcome-ok ;
+  {: seed :}  seed seed-init dup ok? 0= if nip nip exit then drop
+  ['] slurp-file catch if 2drop seed seed-close outcome-full exit then
+  reader-strict seed seed-reader reader-rules!  seed seed-reader reader-whole outcome-ok ;
 \ The next record's letter, 0 at the end line.
 : seed-record ( seed -- tag outcome )
   dup seed-arena @ il-empty 0 over seed-depth ! ['] record catch

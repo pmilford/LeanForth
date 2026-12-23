@@ -54,9 +54,9 @@
 \       file's own; stray-lacking? ( name -- flag ) of a misshown name: the finished file
 \       lacks it altogether
 \   slot-lean-name ( d -- name )  a slot's name, a new Lean Name
-\   own-constants-each ( i*x xt kenv -- j*x )  xt ( i*x cinfo -- j*x ) on each constant of a
-\       Kernel.Environment that is not an import's; own-constants? ( kenv -- flag ) false:
-\       it cannot tell them
+\   own-constants-each ( i*x xt kenv -- j*x )  xt ( i*x cinfo -- j*x ) on each constant
+\       of a Kernel.Environment that is not an import's; own-constants? ( kenv -- flag )
+\       false: it cannot tell them
 \   settled-free ( -- )
 \
 \ Example (cli/elab.fs):  final-kenv true 0 settle drop   d changed-under 0< if ... then
