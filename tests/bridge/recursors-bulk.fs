@@ -99,7 +99,7 @@ variable first-type
 : counted-block ( cinfo -- )
   dup block? 0= if drop exit then cinfo-val
   1 blocks +!  dup ind-all ['] cases-compared list-each  dup ind-nested# unbox if 1 nested +! then rebuilt ;
-: each-block ( -- ) mx mx-datas @ [: md-constants ['] counted-block array-each ;] array-each ;
+: each-block ( -- ) mp mp-datas @ [: md-constants ['] counted-block array-each ;] array-each ;
 utime each-block utime 2swap d- drop
 .( blocks ) blocks ? .( equal ) equal ? .( gaps ) gaps ? .( nested ) nested ?
 .( recursors ) recs ? .( rules ) rules ? .( asked ) asks ? .( casesOn ) cases ? .( equal ) cases-equal ? .( microseconds ) . cr
