@@ -8,7 +8,7 @@ It would add an exception, only by a switch, to rules R1 and R2 of [ADR 0024](00
 
 1. **What it does.** `elab --trust-imports` checks a file's own proofs with our kernel and believes the proofs that its imports hide, as Lean does.
 2. **What it gains.** Processor seconds, measured 2026-12-23: `QuasiCompact` 905 to 115; two smaller files 92 to 33 and 49 to 26.
-3. **Risk 1: a wrong proof or a `sorry` hidden in an import is not found.** Then even a theorem that says `False` passes, on trust.
+3. **Risk 1: a wrong proof or a `sorry` hidden in an import, or a module that shows a definition otherwise than it was checked, is not found.** Then even a theorem that says `False` passes, on trust.
 4. **Risk 2: the file's own code.** Code in a file can no longer add an import, or a made-up proof, that is then believed (the review found that; fixed). Code
    that writes into the program's memory still could: do not use the switch to judge a file you do not trust.
 5. **Risk 3: someone takes the result for a full check.** So each line says `accepted on trust`, the status is 6 and never 0, and nothing counts it.
