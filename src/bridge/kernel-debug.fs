@@ -19,6 +19,7 @@
 
 base @ decimal
 require ./kexc.fs
+require ../rt/io.fs
 
 bridge-open
 lf-bridge-private set-current
