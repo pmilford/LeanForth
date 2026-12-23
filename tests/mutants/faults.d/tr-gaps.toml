@@ -54,8 +54,8 @@ reason = "an operation LeanForth lacks is reported as the file's own error"
 [[fault]]
 id = "gaps-old-refusals-kept"
 file = "src/cli/elab.fs"
-old = '''io-refused-clear  front-end'''
-new = '''front-end'''
+old = '''  io-refused-clear  trusting?'''
+new = '''  trusting?'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "what the start-up was refused counts against the file"
 

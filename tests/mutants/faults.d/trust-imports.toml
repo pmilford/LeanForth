@@ -117,32 +117,33 @@ reason = "a run cut short does not say so"
 [[fault]]
 id = "trust-axiom-unseen"
 file = "src/bridge/believed.fs"
-old = '''  axiom? 0= if drop false exit then private-one dup if proof-like? then ;'''
-new = '''  axiom? 0= if drop false exit then drop true ;'''
+old = '''  private-one tuck shown-as? if axiom? 0= else drop false then ;'''
+new = '''  2drop true ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "trust: a true axiom of an import is taken for a hidden proof"
 
 [[fault]]
 id = "trust-missing-hides"
 file = "src/bridge/believed.fs"
-old = '''private-one dup if proof-like? then ;'''
-new = '''private-one dup if proof-like? else drop true then ;'''
+old = '''  private-one tuck shown-as? if axiom? 0= else drop false then ;'''
+new = '''  private-one tuck shown-as? if axiom? 0= else 0= then ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "trust: an axiom that the private part lacks is taken for a hidden proof"
 
 [[fault]]
 id = "trust-body-believed"
 file = "src/bridge/believed.fs"
-old = '''  axiom? 0= if drop false exit then private-one'''
-new = '''  drop private-one'''
+old = '''  tuck axiom? 0= if 2drop false exit then
+  private-one'''
+new = '''  tuck drop private-one'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a constant checked with its body is counted as believed"
 
 [[fault]]
 id = "trust-other-reads"
 file = "src/bridge/believed.fs"
-old = '''  if outcome-ok else outcome-unsupported other-reads-text not-begun then ;'''
-new = '''  drop outcome-ok ;'''
+old = '''  rv rv-header @ if 2drop same-as-read else paired-now then ;'''
+new = '''  rv rv-header @ if 2drop outcome-ok else paired-now then ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "trust: hidden constants of other imports than the finished file's are believed"
 
@@ -196,8 +197,161 @@ reason = "trust: a stored output of a run that believed its imports is counted a
 
 [[fault]]
 id = "trust-unsafe-believed"
-file = "src/bridge/believed.fs"
-old = '''dup axiom? swap cinfo-unsafe? or 0= ;'''
-new = '''axiom? 0= ;'''
+file = "src/bridge/compare.fs"
+old = '''  2dup left-out? swap cinfo-unsafe? <> if 2drop false else same-statement? then ;'''
+new = '''  2dup cinfo-partial? swap cinfo-partial? <> if 2drop false else same-statement? then ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "trust: an unsafe constant that its module shows as an axiom is taken for a hidden proof"
+
+[[fault]]
+id = "trust-partial-believed"
+file = "src/bridge/compare.fs"
+old = '''  2dup left-out? swap cinfo-unsafe? <> if 2drop false else same-statement? then ;'''
+new = '''  2dup cinfo-unsafe? swap cinfo-unsafe? <> if 2drop false else same-statement? then ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust: a partial constant that its module shows as an axiom is taken for a hidden proof"
+
+[[fault]]
+id = "trust-other-statement"
+file = "src/bridge/believed.fs"
+old = '''private-one tuck shown-as? if axiom? 0= else drop false then ;'''
+new = '''private-one dup if axiom? 0= then ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust: an axiom of another statement than the theorem behind it is taken for its proof"
+
+[[fault]]
+id = "trust-imports-unasked"
+file = "src/bridge/believed.fs"
+old = '''  imports-kept dup ok? 0= if nip nip exit then drop
+'''
+new = ''''''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust: the file's own code imports a false proof, and it is believed"
+
+[[fault]]
+id = "trust-first-missing"
+file = "src/bridge/believed.fs"
+old = '''2dup and if same-reads? else 2drop false then'''
+new = '''2dup and if same-reads? else 2drop true then'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust: without the import that the text asks for, any imports are believed"
+
+[[fault]]
+id = "trust-first-late"
+file = "src/cli/elab.fs"
+old = '''  trusting? if imports-noted then ;'''
+new = ''' ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the file's own imports are not noted: nothing is ever believed"
+
+[[fault]]
+id = "trust-same-imports"
+file = "src/bridge/believed.fs"
+old = '''2dup ['] header-imports 2each = >r'''
+new = '''true >r'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the list of imports is changed unnoticed"
+
+[[fault]]
+id = "trust-same-modules"
+file = "src/bridge/believed.fs"
+old = '''2dup ['] header-modules 2each = >r'''
+new = '''true >r'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust: the modules are changed unnoticed"
+
+[[fault]]
+id = "trust-same-datas"
+file = "src/bridge/believed.fs"
+old = '''2dup ['] header-datas 2each = >r'''
+new = '''true >r'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust: a module's data are changed in memory unnoticed"
+
+[[fault]]
+id = "trust-same-regions"
+file = "src/bridge/believed.fs"
+old = '''['] header-regions 2each = r> r> r>'''
+new = '''2drop true r> r> r>'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust: a module's private part is changed in memory unnoticed"
+
+[[fault]]
+id = "trust-first-unheld"
+file = "src/bridge/believed.fs"
+old = '''dup kenv-header ?dup if counted rv rv-first ! then dec ;'''
+new = '''dup kenv-header ?dup if rv rv-first ! then dec ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the first header is let go while it is still compared"
+
+[[fault]]
+id = "trust-first-leaks"
+file = "src/bridge/recheck.fs"
+old = '''rv rv-first held-go  rv rv-header held-go'''
+new = '''rv rv-header held-go'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the first header is never let go"
+
+[[fault]]
+id = "trust-header-unheld"
+file = "src/bridge/recheck.fs"
+old = '''rv rv-header held-go  header counted rv rv-header ! ;'''
+new = '''rv rv-header held-go  header rv rv-header ! ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the paired header is let go while it is still compared"
+
+[[fault]]
+id = "trust-header-leaks"
+file = "src/bridge/recheck.fs"
+old = '''rv rv-first held-go  rv rv-header held-go'''
+new = '''rv rv-first held-go'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the paired header is never let go"
+
+[[fault]]
+id = "trust-marks-leak"
+file = "src/bridge/recheck.fs"
+old = '''  rv rv-believed slab-free ;'''
+new = ''' ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the marks of the believed slots are never let go"
+
+[[fault]]
+id = "trust-unpaired-kept"
+file = "src/bridge/recheck.fs"
+old = '''  drop header-kept outcome-ok ;'''
+new = '''  drop outcome-ok ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the first check's pairing is not known at the end"
+
+[[fault]]
+id = "trust-twin-foreign"
+file = "src/bridge/believed.fs"
+old = '''  dup if same-theorem? else 2drop false then ;'''
+new = '''  2drop false ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an equal theorem of another module is called foreign"
+
+[[fault]]
+id = "trust-module-number"
+file = "src/bridge/believed.fs"
+old = '''dup mp-modules u< if sees? else 2drop false then ;'''
+new = '''sees? ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a number that Lean code gives is read as a module's place"
+
+[[fault]]
+id = "import-then-nested"
+file = "src/bridge/profile.fs"
+old = '''pf pf-then cell-take swap apply-unit  swap'''
+new = '''apply-unit  pf pf-then cell-take'''
+test = "$GFORTH tests/il/bridge-calls.fs"
+reason = "an import made by an import's own code is taken for the file's"
+
+[[fault]]
+id = "import-then-stays"
+file = "src/bridge/profile.fs"
+old = '''pf pf-then cell-take swap'''
+new = '''pf pf-then @ swap'''
+test = "$GFORTH tests/il/bridge-calls.fs"
+reason = "a later import is taken for the file's"

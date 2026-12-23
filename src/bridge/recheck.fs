@@ -88,6 +88,7 @@ begin-structure /rv
   field: rv-rest            \ true: the modules Lean left out were read
   field: rv-unread          \ why one of them could not be, a String, or 0
   field: rv-why             \ why the check could not begin, a String, or 0
+  field: rv-first           \ the header Lean's own import made (held; believed.fs), or 0
   field: rv-header          \ the header whose modules were paired (held), or 0
   /slab +field rv-believed  \ by slot: true for a hidden proof or body (believed.fs)
   /slab +field rv-reached   \ by unit: true when the unit being checked rests on it
@@ -106,7 +107,8 @@ end-structure
   rv rv-reached slab-free  rv rv-over slab-free  rv rv-believed slab-free ;
 : pass-free ( -- )   \ all but what the names meant in pass 1, and the modules read
   0 0 0 ks-over!  stores-free  rv rv-hidden held-go
-  rv rv-unread held-go  rv rv-why held-go  rv rv-header held-go  rv /rv erase ;
+  rv rv-unread held-go  rv rv-why held-go  rv rv-first held-go  rv rv-header held-go
+  rv /rv erase ;
 lf-bridge set-current
 \ (The modules' memory last: the session counts down the constants it holds as it closes.)
 : recheck-free ( -- ) ks-close pass-free meant nmap-free mp-free ;
@@ -165,10 +167,14 @@ lf-bridge-private set-current
 
 \ ---- The modules Lean has read, paired with its regions by their order: the parts of
 \ each module that has data (Environment.lean 2372), three for a `module`, else one.
+: header-imports ( header -- a ) 1 ctor-get ;
+: header-regions ( header -- a ) 2 ctor-get ;
+: header-modules ( header -- a ) 3 ctor-get ;
+: header-datas ( header -- a ) 6 ctor-get ;
 : header ( -- header ) rv rv-kenv @ kenv-header ;
-: regions ( -- a ) header 2 ctor-get ;
-: modules ( -- a ) header 3 ctor-get ;
-: module-datas ( -- a ) header 6 ctor-get ;
+: regions ( -- a ) header header-regions ;
+: modules ( -- a ) header header-modules ;
+: module-datas ( -- a ) header header-datas ;
 : root-at ( k -- md | 0 )
   regions array-size over u> if regions swap array-uget-borrowed 1 ctor-get
     dup md-shaped? if exit then then drop 0 ;
@@ -186,9 +192,9 @@ lf-bridge-private set-current
   dup if rot module-name swap mp-known true else nip then ;
 : header-kept ( -- ) rv rv-header held-go  header counted rv rv-header ! ;
 : paired ( -- outcome )
-  header 0= if outcome-invalid exit then  header-kept
+  header 0= if outcome-invalid exit then
   0 modules array-size 0 ?do i pair 0= if unloop outcome-invalid exit then loop
-  drop outcome-ok ;
+  drop header-kept outcome-ok ;
 
 \ ---- The imports of a file without the header: each is what its module holds, or not.
 \ (Of two equal theorems in two modules Lean keeps one, and names the other's module.)

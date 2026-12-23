@@ -165,12 +165,14 @@ The last line then says how many of the imported constants checked are hidden fr
 time: to see quickly whether it runs and what stops it.
 
 **The risk first.** An import can hide a wrong proof, or a `sorry`. Then every theorem that uses it can be wrong, even one that says `False`, and this
-run does not notice. A `sorry` in another file of your own project is the likely case. So the report never says `accepted` alone, the
+run does not notice. A `sorry` in another file of your own project is the likely case. Nor is it a way to judge a file that you do not trust: Lean code that the
+file runs cannot add an import or a made-up proof to what is believed (such a run ends with status 2), but code that writes into memory could. So the report never says `accepted` alone, the
 status is never 0, and the result counts nowhere as a check. To know, run the file again without the switch.
 
 What is still checked, by the same kernel: every declaration and `example` of the file; every imported definition they reach whose body
 the file sees; that the finished file says what was checked, and that [its public part](#what-other-modules-see-of-the-file) does. What is believed: the proof of every
-imported theorem, and every definition that a module keeps to itself. That the parts of a module's files belong together is not asked either.
+imported theorem, and every definition that a module keeps to itself. A theorem that its module shows with another statement than it proved is an axiom here: NOT PROVED. That the bodies that the
+file sees are the module's own is not asked.
 
 With `A.lean` in the same folder, compiled by Lean,
 
@@ -202,7 +204,8 @@ imported constants: 18 reached; 16 checked as the file sees them, 2 believed, no
 - `axioms seen`: the axioms that the file sees. Those that a hidden proof rests on are not known. A `sorry` or an axiom of the file, or one it
   sees in an import, is NOT PROVED as ever: `accepted on trust; NOT PROVED: depends on ...`.
 - `believed, not checked`: the imported constants of which only the statement was used.
-- The status is 6 where a full check could give 0. The others stay: 1 for a wrong theorem of the file, 2 for what is not supported.
+- The status is 6 where a full check could give 0. The others stay: 1 for a wrong theorem of the file, 2 for what is not supported, or when code of the file
+  changed what the file imports.
 - A run that stops early tells what was refused until then, and nothing that was accepted.
 - With `--json`: `"verdict":"accepted on trust"`, `"proved":false`, `"axiomsSeen"` in place of `"axioms"`, `"importedBelieved"`; in the last object
   `"importsTrusted":true`, `"accepted":0` and `"acceptedOnTrust"`.

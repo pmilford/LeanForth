@@ -5,10 +5,15 @@
 \ count in the finished file. On the trust boundary: a constant taken for hidden that is a
 \ true axiom would be left out of what a declaration depends on.
 \
-\ An import's slot is believed when it is an axiom and its constant in the private part of
-\ its module, which Lean has read already, is no axiom. Only the kind is read there: that
-\ the two parts agree is not asked, nor is anything of the hidden proof. One that the
-\ private part has as an axiom, or lacks, counts as an axiom.
+\ An import's slot is believed when it is an axiom and its constant in the private part
+\ of its module, which Lean has read already, has the same statement and is no axiom.
+\ The proof is not read, nor is it asked whether the two parts agree on a body that the
+\ file sees. One that the private part has as an axiom, as unsafe or partial, with
+\ another statement or not at all counts as an axiom.
+\ The modules are those that Lean's import of the file's text read, before the file's
+\ first command: Lean code of the file can neither add one nor change what one holds
+\ (but by code that writes into memory). When the finished file has others, nothing
+\ counts.
 \ An import's slot is that of the finished file when
 \   - each name that a declaration of the file used meant the very object that the final
 \     Environment has under it (ADR 0024 R5; recheck.fs's `meant`);
@@ -19,55 +24,79 @@
 \ Else it is changed, foreign or dropped, as settled.fs calls them.
 \
 \ Words (lf-bridge):
+\   imports-noted ( -- )  before Lean's front end is run: what its first import, the
+\       one of the file's text, reads is kept (profile.fs's after-import)
 \   imports-believed ( env kenv -- outcome )  after the first check of the file whose
 \       final environments these are (borrowed until recheck-free), its session still
 \       open: the slots marked. Not ok when the parts of the modules do not pair
-\       (invalid), or when the first check read those of other imports than the finished
-\       file's (unsupported); recheck-why says why
+\       (invalid), when the finished file's imports are not those of its text, or when the
+\       first check read those of others (unsupported); recheck-why says why
 \   believed? ( d -- flag )  the slot d is a hidden proof or body, not checked; false for
 \       every slot when imports-believed was not run
 \   imports-shown ( d -- )  settle's rule for an import's slot, after imports-believed
 \
 \ Example (cli/elab.fs):
+\   imports-noted ... front-end ...
 \   env kenv imports-believed ok? if kenv ['] imports-shown public settle ... then
 \
-\ State: recheck.fs's context record (rv-believed, a cell a slot) and settled.fs's.
+\ State: recheck.fs's context record (rv-first; rv-believed, a cell a slot) and
+\ settled.fs's.
 
 base @ decimal
+require ./profile.fs
 require ./recheck.fs
 require ./settled.fs
 
 bridge-open
 lf-bridge-private set-current
-\ The arrays of a header that the index of the modules is made of: regions, modules and
-\ the data that Lean read of each.
-: same-field? ( header1 header2 k -- flag ) tuck ctor-get -rot ctor-get = ;
+\ The arrays of a header that say what was imported: the imports, and of each module the
+\ entry, the data that Lean read and the regions where its parts lie.
 : same-reads? ( header1 header2 -- flag )
-  2dup 2 same-field? >r  2dup 3 same-field? >r  6 same-field? r> r> and and ;
+  2dup ['] header-imports 2each = >r  2dup ['] header-modules 2each = >r
+  2dup ['] header-datas 2each = >r  ['] header-regions 2each = r> r> r> and and and ;
+\ The header that Lean's import of the file's text gives, held before the file's first
+\ command runs: what Lean code of the file makes of it later is another object.
+: first-noted ( r -- )
+  dup obj-tag 1 <> if drop exit then
+  0 ctor-get counted to-kernel-env
+  dup kenv-header ?dup if counted rv rv-first ! then dec ;
+\ The finished file's imports are those that Lean made for its text.
+: not-first-text ( -- s )
+  s" the file's code changed what the file imports, so what its imports hide cannot be "
+  msg-new s" believed" msg+ ;
 \ The first check indexed the modules when it first needed a hidden constant, or never.
 : not-begun ( outcome s -- outcome ) rv rv-why ! ;
+: imports-kept ( -- outcome )
+  rv rv-first @ header 2dup and if same-reads? else 2drop false then
+  if outcome-ok else outcome-unsupported not-first-text not-begun then ;
 : other-reads-text ( -- s )
   s" the file's code added to an environment of its own, with other imports than the "
   msg-new s" finished file's" msg+ ;
+: same-as-read ( -- outcome )
+  rv rv-header @ header same-reads?
+  if outcome-ok else outcome-unsupported other-reads-text not-begun then ;
 : paired-now ( env kenv -- outcome )
   imports-paired dup ok? 0= if unpaired-text not-begun then ;
 : parts-known ( env kenv -- outcome )
-  rv rv-header @ 0= if paired-now exit then
-  rv rv-kenv ! rv rv-env !  header dup if rv rv-header @ same-reads? then
-  if outcome-ok else outcome-unsupported other-reads-text not-begun then ;
+  2dup rv rv-kenv ! rv rv-env !
+  imports-kept dup ok? 0= if nip nip exit then drop
+  rv rv-header @ if 2drop same-as-read else paired-now then ;
 
 \ ---- A constant as its module has it: in its private part, and as Lean read it.
+\ (The number is Lean's word for it: it need not be one of a module.)
+: shown-in? ( name number -- flag ) dup mp-modules u< if sees? else 2drop false then ;
 : private-one ( name -- cinfo | 0 )
-  dup dup home tuck sees? if mp-find-in else drop mp-find then 0= if 0 then ;
+  dup dup home tuck shown-in? if mp-find-in else drop mp-find then 0= if 0 then ;
 : data-one ( name -- cinfo | 0 )
   dup home dup modules array-size u< if
     module-datas swap array-uget-borrowed md-find 0= if 0 then else 2drop 0 then ;
 
 \ ---- Which slots are believed.
-\ An unsafe constant proves nothing: shown as an axiom, it stays one.
-: proof-like? ( cinfo -- flag ) dup axiom? swap cinfo-unsafe? or 0= ;
+\ (shown-as? is false for an axiom that says something else than the constant behind it,
+\ and for a safe one before an unsafe or partial constant, which proves nothing.)
 : hides? ( name cinfo -- flag )
-  axiom? 0= if drop false exit then private-one dup if proof-like? then ;
+  tuck axiom? 0= if 2drop false exit then
+  private-one tuck shown-as? if axiom? 0= else drop false then ;
 : believed-mark ( d -- )
   dup ks-library? 0= if drop exit then
   dup slot-lean-name {: d n :}
@@ -77,6 +106,7 @@ lf-bridge-private set-current
 lf-bridge set-current
 : believed? ( d -- flag )
   dup rv rv-believed slab-count < if rv rv-believed slab-at @ else drop false then ;
+: imports-noted ( -- ) ['] first-noted after-import ;
 : imports-believed ( env kenv -- outcome ) parts-known dup ok? if marked then ;
 lf-bridge-private set-current
 

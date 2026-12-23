@@ -4,30 +4,22 @@ Approval status: proposed 2026-12-22; building approved by the owner the same da
 
 It would add an exception, only by a switch, to rules R1 and R2 of [ADR 0024](0024-two-checks-of-a-module-file.md).
 
-## For the owner, in plain words
+## For the owner, in plain words: may it be merged?
 
-**What it does.** Nearly all of Mathlib's files start with the word `module`. Lean hides from such a file the proofs of what it imports, so
-an imported theorem looks like an assumption. We check these files twice: once as Lean does, over what the file sees, and once more
-over the hidden proofs. The second check takes most of the time. With `elab --trust-imports` it is left out, as you asked on
-2026-12-22: the file's own proofs are checked by our kernel, and what the imports hide is believed, as Lean believes it.
-
-**What you gain.** `QuasiCompact` would take about 160 processor seconds in place of 1,365. It is for one file at a time: to see quickly whether a
-file runs and what stops it.
-
-**The risk.** If a hidden proof is wrong or is only `sorry`, we do not notice, and everything built on it looks fine. A `sorry` in another
-file of your own project is the likely case. The other risk is that such a result is taken for a full check later. So the report never
-says `accepted` alone but `accepted on trust`, the exit status is 6 and never 0, and nothing that keeps or compares results takes it.
-
-**Recommendation: yes.** It is small, off by default, and says what it is. It is no way to check Mathlib: ADR 0025 is, at about
-the same speed and with nothing trusted.
-
-**The question.** *May we build `elab --trust-imports`, off by default, which says `accepted on trust` and never ends with status 0? Yes or no.*
+1. **What it does.** `elab --trust-imports` checks a file's own proofs with our kernel and believes the proofs that its imports hide, as Lean does.
+2. **What it gains.** Processor seconds, measured 2026-12-23: `QuasiCompact` 905 to 115; two smaller files 92 to 33 and 49 to 26.
+3. **Risk 1: a wrong proof or a `sorry` hidden in an import is not found.** Then even a theorem that says `False` passes, on trust.
+4. **Risk 2: the file's own code.** Code in a file can no longer add an import, or a made-up proof, that is then believed (the review found that; fixed). Code
+   that writes into the program's memory still could: do not use the switch to judge a file you do not trust.
+5. **Risk 3: someone takes the result for a full check.** So each line says `accepted on trust`, the status is 6 and never 0, and nothing counts it.
+6. **Recommendation: yes, merge**, once the re-check, the full tests and the done check are clean. It is off by default; without it nothing changes.
 
 ## Context
 
 - M = measured, E = estimate. `QuasiCompact` (M, 2026-12-22): the second check is 88% of 1,365 CPU s; about 160 s are left.
   (built) Both ways on the same day, 2026-12-23, gforth-fast (M): 905 and 115 CPU s; the ratio is 7.8. Two smaller files: 92 and 33,
   49 and 26. Of the 115, 64 are the first check of 4,246 visible constants. On gforth, the checking engine: 2,425 and 305.
+  (review) Once more with the switch after the review's fixes, at a busier hour: 134, every part slower alike; the part that has the new comparisons took 0.6.
 - The trial of 10 files (M, ADR 0025, fact 1): 3,076 of 3,783 CPU s are the second check. Without it a file takes 71 s on average, and
   8,423 files E 165 h; ADR 0025 plans E 175 to 195 h with every proof checked.
 - What the exported view holds: definitions with the bodies that the module exposes; a theorem, and a definition with a hidden body, as
@@ -42,13 +34,21 @@ the same speed and with nothing trusted.
   (built) R9, the file's own public part, stays whole, and so does the one answer to whether the file is a `module`. An import that Lean code
   replaced or added must be what its module shows, by the data Lean read of it. For a name that a declaration uses the very object is
   asked for, as in a full check of such a file. An import that the first check refuses stays refused.
+  (review) The modules are those of the file's text: Lean's own import of them ends before the file's first command, and the header it makes is held
+  from then on (`after-import`, `imports-noted`). When the finished file's header has another array of imports, modules, module data or regions, code of
+  the file changed them, and nothing counts, status 2: `the file's code changed what the file imports`.
 - **T3 What is not checked:** the proof of any imported theorem; a body that a module hides; what those rest on; whether the exported and
-  the private part of a module agree (R6); two hidden constants of one name (R7).
-  (built) The private parts, which Lean has mapped already, are read for two things only. The kind of each constant that the file sees as
-  an axiom: only when it is no axiom there is it believed; one that is an axiom there, `unsafe`, or missing, is named as an axiom. And the type of a
+  the private part of a module agree (R6) on a body that the file sees; two hidden constants of one name (R7).
+  (built, and stricter since the review) The private parts, which Lean has mapped already, are read for two things only. The kind and the statement of each
+  constant that the file sees as an axiom: it is believed only when it is no axiom there and says the same. One that is an axiom there, `unsafe` or
+  `partial` behind a safe axiom, of another statement, or missing, is named as an axiom: NOT PROVED. And the type of a
   constant that a visible body names and the file does not see, as the first check has always read it. No proof or body is.
 - **T4 A false hidden proof** is not found. A theorem of the file that uses it is `accepted on trust`, even one that says `False`. A full check
   says `rejected`, status 1. A hidden `sorry` is not seen either; a full check says `NOT PROVED`.
+  (review) **What remains of the file's own code.** Lean code that the file runs cannot supply such a proof by importing one more module or by changing
+  what a module holds in Lean's memory (T2). Three things stay: code that writes into the memory of the process (`unsafe`); code of an *import* that runs while Lean
+  imports it (an `initialize`), which is trusted like the import's proofs; and a module file that was changed on disk before the run. So the switch is not for judging a file, or imports, that you do not trust.
+  The list of imports that the file's module would be *written* with is another matter (plan rows 9.4.9zc and 9.4.9zf), open in a full check too.
 - **T5 Words of the report** (the numbers here and in T6 are examples). The first line, before any declaration:
   `TRUSTED IMPORTS (--trust-imports): what the imports hide was not checked; this is not a full check`.
   A declaration: `NAME: accepted on trust; axioms seen: propext; uses 28 imported constants, 19 of them believed, not checked`
@@ -83,11 +83,11 @@ the same speed and with nothing trusted.
 ## Tests and planted faults, with the build
 
 - Cases in `tests/elab/modules.txt`, beside pinned Lean, each with and without the switch: a good file (6 and 0); a false hidden proof (6 and 1); a hidden
-  `sorry` (6; without the switch `NOT PROVED`); parts that disagree (6 and 4); the file's own `sorry`; a wrong theorem of the file (1 and 1); a file without the header.
+  `sorry` (6; without the switch `NOT PROVED`); parts that disagree (6 and 4); a false proof that the file's own code imports, or makes in memory (2 and 1); the file's own `sorry`; a wrong theorem of the file (1 and 1); a file without the header.
 - Unit tests in `tests/cli/elab.fs`: each line of T5; T6 against the schema; T7 beside every other status; a run cut short; `--compare`
   refused; the count of believed constants against a model. The survey's test: a stored output of such a run is never `equal`.
 - Planted faults: the switch on by default; `accepted` in place of `accepted on trust`; status 0; the first line left out; `proved` true; an axiom that
-  the view makes of a theorem counted as checked; the switch obeyed without being given (R3 lifted); the survey counting the run.
+  the view makes of a theorem counted as checked; the switch obeyed without being given (R3 lifted); the survey counting the run; the file's imports not asked, or one of the header's four arrays; a hidden `partial` constant or another statement believed.
 - To measure: `QuasiCompact` and the ten files of the trial, CPU seconds with and without.
 
 ## Rejected alternatives

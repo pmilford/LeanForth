@@ -26,6 +26,7 @@ variable main   variable opts   \ what runFrontend was given
 variable publics   \ a List of ConstantInfos
 variable kept-public
 variable writer-header   \ the header that the finished file's Environment has, or 0
+defer text-imported ( -- )
 defer in-writer ( -- )   \ code of the file that Lean's writer runs
 : in-publics? ( cinfo -- flag )
   cinfo-nm publics @ [: ( n c -- n c | n 0 ) dup cinfo-nm 2 pick name-eq 0= if drop 0 then ;] list-first nip 0<> ;
@@ -50,8 +51,10 @@ get-current lean-code set-current
   if nip 18 ctor-1 1 ctor-1 else swap list-cons 0 ctor-1 then ;
 : Lean.addSearchPathFromEnv ( sp w -- r ) drop 0 ctor-1 ;
 : Lean.enableInitializersExecution ( w -- u ) ;
+\ (The import of the file's text: it ends before the file begins; here what `file` makes
+\ of the modules is taken for it, unless `file` itself says `text-imported` before.)
 : Lean.Elab.runFrontend ( 16 args -- r )
-  12 0 do drop loop  main ! drop opts ! drop  file final @ 0 ctor-1 ;
+  12 0 do drop loop  main ! drop opts ! drop  file text-imported final @ 0 ctor-1 ;
 \ Lean's writer: the public part, asked for by its number and without entries.
 : Lean.mkModuleData ( env level opt w -- r )
   drop 0 ctor-get 1 ctor-get array-size or abort" not the public part alone"  in-writer
@@ -76,6 +79,16 @@ set-order
 : one-of ( name -- list ) dup inc 0 box list-cons ;
 : truth ( -- decl ) s" p" type0 prop 1 def ;
 \ ---- Files: words that add declarations to env, and the final environment made of it.
+\ Lean's importModules, as its profiler sees it: an Except of an Environment, or an error.
+variable import-fails   import-fails off
+: import-answer ( unit -- r )
+  drop import-fails @ if 0 box 0 ctor-1 exit then
+  0 box 0 box 0 box 0 box 0 box header' 2 6 0 alloc-ctor
+  5 field! 4 field! 3 field! 2 field! 1 field! 0 field!  1 ctor-1 ;
+: no-options ( -- o ) 1 box 0 1 1 alloc-ctor 0 field! 1 cells 0 flag-at ;   \ Options.empty
+: import-with ( xt -- ) 1 0 alloc-closure {: fn :}
+  s" import" mk-string no-options fn 0 box profileit dec ;
+:noname ( -- ) ['] import-answer import-with ; is text-imported
 : add ( decl -- )
   >r env @ dup inc 0 0 r> 0 box add-decl
   dup obj-tag if 0 ctor-get env ! else drop then ;
@@ -1105,13 +1118,19 @@ T{ ' false-module trusted 2drop ' gone-module trusted 2drop -> 6 6 }T
 : hides-nothing ( -- )
   world{ true exported-view!  s" P" nm s" it" it-type 0 ax ci 1 md-part
   0 md-part module+  by-it 1 ends-with ;
-: hides-unsafe ( -- )   \ an unsafe constant, which the module shows as a safe axiom
-  world{ true exported-view!  s" P" nm s" it" it-type 0 ax ci 1 md-part
-  s" it" it-type id-proof 0 def ci 1 md-part module+  by-it 1 ends-with ;
+: with-hidden ( cinfo -- )   \ the module P' again, this constant behind `it`
+  >r world{ true exported-view!  s" P" nm s" it" it-type 0 ax ci 1 md-part
+  r> 1 md-part module+  by-it 1 ends-with ;
+\ An unsafe or partial constant, or a theorem of another statement, shown as a safe axiom.
+: hides-unsafe ( -- ) s" it" it-type id-proof 0 def ci with-hidden ;
+: hides-partial ( -- ) s" it" it-type id-proof 2 def ci with-hidden ;
+: hides-another ( -- ) s" it" type0 prop thm ci with-hidden ;
 T{ ' hides-axiom s" NOT PROVED: depends on it; uses 1 imported constants, 0 of them believed" trusted-says
    ' hides-nothing s" NOT PROVED: depends on it; uses 1 imported constants, 0 of them believed" trusted-says
    ' hides-unsafe s" NOT PROVED: depends on it; uses 1 imported constants, 0 of them believed" trusted-says
-   -> 6 true 6 true 6 true }T
+   ' hides-partial s" NOT PROVED: depends on it; uses 1 imported constants, 0 of them believed" trusted-says
+   ' hides-another s" NOT PROVED: depends on it; uses 1 imported constants, 0 of them believed" trusted-says
+   -> 6 true 6 true 6 true 6 true 6 true }T
 \ The file's own declarations are judged as ever: a wrong one, and an axiom and a helper.
 : own-wrong ( -- ) id-proof with-it  s" w" prop s" it" cst thm add failed ;
 T{ ' own-wrong s\" \nw: rejected: " trusted-says
@@ -1153,6 +1172,17 @@ T{ ' of-none s\" \nv: not supported yet by LeanForth: it uses 'no', which is not
 \ The same when the Environment names a module for it, which does not have it.
 : of-none-said ( -- ) of-none s" no" nm dup home+ dec ;
 T{ ' of-none-said s\" \nv: not supported yet by LeanForth: it uses 'no', which is not what its module holds\n" trusted-says -> 2 true }T
+\ Or gives a number that no module has.
+: of-none-numbered ( -- )
+  of-none  s" it" nm 9 box 0 ctor-2 homes @ list-cons  s" no" nm 9 box 0 ctor-2 swap list-cons homes ! ;
+T{ ' of-none-numbered s\" \nv: not supported yet by LeanForth: it uses 'no', which is not what its module holds\n" trusted-says -> 2 true }T
+T{ ' of-none-numbered trusted 3drop  s" it" nm 9 shown-in?  s" it" nm 0 shown-in? -> false true }T
+\ A theorem that the file sees whole (backward.privateInPublic) may be an equal one's twin,
+\ of another proof.
+: seen-whole ( -- )
+  world{ true exported-view!  s" P" nm prop it-thm dup dup inc 1 md-part swap 1 md-part module+
+  0 box env !  id-proof it-thm env+  by-it  1 ends-with ;
+T{ ' seen-whole s\" \nt: accepted on trust; axioms seen: none; uses 1 imported constants, 0 of them believed" trusted-says -> 6 true }T
 : lost-import ( -- ) id-proof with-it by-it  newest 0 box env ! env+  1 ends-with ;
 T{ ' lost-import s\" \nt: not supported yet by LeanForth: it uses 'it', which" trusted-says -> 2 true }T
 \ The same of an import that the file never names, under one that it does (sh := it).
@@ -1175,6 +1205,47 @@ T{ ' over-seen-kept s\" \nu: accepted on trust; axioms seen: none; uses 2 import
 T{ ' other-reads s\" \nerror: the file's code added to an environment of its own, with other imports than the finished file's\n" trusted-says
    ' other-reads s\" \nu: " trusted-says -> 2 true 2 false }T
 T{ ' unpaired-module s\" \nerror: the modules of the final environment and their files do not pair\n" trusted-says -> 4 true }T
+\ The same when a hidden constant was asked for before the end: 4, no internal fault.
+: unpaired-early ( -- )
+  world{ true exported-view!  s" Q" nm 1 0 box listed+
+  s" P" nm shown-over dup dup inc 1 md-part swap hid-def 2 md-part module+
+  env @ dup inc env @ 0 environment 0 0 s" u" it-type s" sh" cst thm 0 box add-decl drop
+  s" t" it-type s" hid" cst thm add  1 ends-with ;
+T{ ' unpaired-early s\" \nerror: the modules of the final environment and their files do not pair\n" trusted-says -> 4 true }T
+\ The modules are those of the file's text, as Lean read them before its first command
+\ (`text-imported`). Lean code that adds one, or gives a module a constant in memory, gets
+\ nothing accepted, not even on trust; nor when Lean's import failed.
+: bad-type ( -- e ) prop 0 bv all ;   \ forall p : Prop, p
+: by-bad ( -- ) s" no" bad-type s" bad" cst thm add  1 ends-with ;
+: Q+ ( -- ) s" Q" nm s" bad" bad-type 0 ax ci 1 md-part s" bad" bad-type prop thm ci 1 md-part module+ ;
+: imports-another ( -- ) id-proof with-it  text-imported  Q+ by-bad ;
+: imports-it ( -- ) id-proof with-it  Q+ text-imported  by-bad ;
+: other-imports-said ( xt -- n flag )
+  s\" \nerror: the file's code changed what the file imports, so what its imports hide cannot be believed\nstopped early: only what was refused until then is told\naccepted on trust: 0 declarations; refused: 0" trusted-says ;
+T{ ' imports-another other-imports-said
+   ' imports-it s\" \nno: accepted on trust; axioms seen: none; uses 1 imported constants, 1 of them believed" trusted-says
+   -> 2 true 6 true }T
+\ Any one of the header's four arrays another, though it holds the same.
+: copied ( a-addr -- )
+  dup @ mk-empty-array swap [: ( a r -- a' ) dup inc array-push ;] array-each swap ! ;
+: with-other ( a-addr -- ) id-proof with-it  text-imported  by-it  copied  1 ends-with ;
+: other-text ( -- ) imports' with-other ;      : other-regions ( -- ) regions' with-other ;
+: other-modules ( -- ) modules' with-other ;   : other-datas ( -- ) datas' with-other ;
+: failed-import ( -- )
+  id-proof with-it  import-fails on text-imported import-fails off  by-it 1 ends-with ;
+T{ ' other-text other-imports-said ' other-regions other-imports-said
+   ' other-modules other-imports-said ' other-datas other-imports-said
+   ' failed-import other-imports-said -> 2 true 2 true 2 true 2 true 2 true }T
+\ What the trust holds is let go: the two headers and the marks; the headers are the caller's
+\ as before.
+: final-env ( -- kenv ) final @ 0 ctor-get ;
+: users ( kenv -- n ) kenv-header rc@ ;
+: trust-holds ( -- blocks users users outcome )
+  ['] honest trusted 3drop  pass-free mp-free  0 box import-answer dup 0 ctor-get {: r first :}
+  live-blocks @ final-env users first users {: b u v :}
+  r first-noted  final-env dup imports-believed  pass-free mp-free  >r
+  live-blocks @ b -  final-env users u -  first users v -  r> ;
+T{ trust-holds -> 0 0 0 outcome-ok }T
 \ The public part (ADR 0024 R9) is asked as ever.
 : faces ( -- ) id-proof with-it by-it  s" t" prop 0 ax ci published  1 ends-with ;
 T{ ' faces s\" \nt: not supported yet by LeanForth: the public part of its module" trusted-says -> 2 true }T
@@ -1199,7 +1270,7 @@ T{ ' honest-stops s\" \"importsTrusted\":true,\"stopped\":\"not supported" trust
 : trusted-plain ( xt c-addr u json? -- n flag )
   >r 2>r fresh true el el-trust ! 2r> r> el el-json !
   2>r ['] ran >string-execute 2r> holds ;
-T{ ' good s\" ---- LeanForth's report ----\n--trust-imports changes nothing: the file has no `module` header, and all it uses is checked\np: accepted; axioms: none; uses 0 imported constants, all checked in this run\n" false trusted-plain
+T{ ' good s\" ---- LeanForth's report ----\n--trust-imports changes nothing: the file has no `module` header, and is checked as without it\np: accepted; axioms: none; uses 0 imported constants, all checked in this run\n" false trusted-plain
    ' good s\" \"version\":\"0.1\",\"importsTrusted\":false,\"leanErrors\":false,\"accepted\":3," true trusted-plain
    -> 0 true 0 true }T
 \ Without the switch nothing of it is left from the run before, nor said.

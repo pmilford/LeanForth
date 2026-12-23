@@ -149,8 +149,8 @@ end-structure
   ." TRUSTED IMPORTS (--trust-imports): what the imports hide was not checked; this is "
   ." not a full check" cr ;
 : .trust-unused ( -- )
-  ." --trust-imports changes nothing: the file has no `module` header, and all it uses "
-  ." is checked" cr ;
+  ." --trust-imports changes nothing: the file has no `module` header, and is checked "
+  ." as without it" cr ;
 : .trust ( -- )
   el el-trust @ json? 0= and 0= if exit then
   trusting? if .trusted else .trust-unused then ;
@@ -292,10 +292,12 @@ texts-end constant seed-files
   el el-module @ 0= if exit then  main-name ?dup if dec exit then
   s" run a file with a `module` header from its package's folder, by its path below it"
   exit-malformed fail ;
+: file-begun ( -- )   \ all but the front end, which runs the file's code
+  io-mk-world initializers-on drop search-path  true el el-elaborating !
+  io-refused-clear  trusting? if imports-noted then ;
 : elaborated ( -- )
   file-text dup module-header? dup el el-module ! exported-pass ?main-name
-  io-mk-world initializers-on drop search-path  true el el-elaborating !
-  io-refused-clear  front-end exit-fault io-value  true el el-told !
+  file-begun  front-end exit-fault io-value  true el el-told !
   finalize-task-manager final!  el el-final @ if ?own-header public! then ;
 \ How many constants a check had: kept, as the second check closes the first's session.
 : library# ( xt -- n )   \ xt ( d -- flag ): the imported constants' slots it is true of

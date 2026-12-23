@@ -308,13 +308,16 @@ parts on disk with `unlike-each`, before a constant is written or compared; ther
 **With `--trust-imports`** ([ADR 0026](../adr/0026-trusting-the-imports-of-a-module-file.md)) there is no pass 2: `imports-judged` (`cli/elab.fs`) calls
 `imports-believed` (`believed.fs`) in its place, and the slots of pass 1 are the verdicts.
 
-- *Believed* is a library slot that is an axiom and whose constant in the private part of its module is none (`hides?`). Only the kind is read there.
-  A constant that is an axiom or `unsafe` there, or that the part lacks, counts as an axiom, so a gap here gives NOT PROVED and not less. `believed?` is asked by
+- *Believed* is a library slot that is an axiom and whose constant in the private part of its module is none and has the same statement (`hides?`, by `shown-as?`).
+  A constant that is an axiom there, `unsafe` or `partial` behind a safe axiom, of another statement, or missing, counts as an axiom, so a gap here gives NOT PROVED and not less. `believed?` is asked by
   every word that reads a slot's axioms (`unlisted?`, `.axiom`, `j-axiom`).
 - `settle` runs as for every file, with a rule of its own for the imports' slots (`imports-shown`; the other two are `imports-real` after pass 2 and
   `imports-whole` in a file without the header). The object that a declaration's name meant in pass 1 (`meant`) must be the final Environment's; the
   slot's constant must be what the module's data shows, the data that Lean read (header field 6), or the axiom in place of it; a slot that the file does not
   see must be the axiom in place of the private part's constant.
+- The modules are those of the file's text. `after-import` (`profile.fs`) runs a word on what Lean's next `importModules` gives, known by the profiler's category
+  `import`; the first is that of the file's header, over before its first command. `imports-noted` holds its header (`rv-first`), and `imports-believed` wants the final
+  header to have the very same arrays of imports, modules, data and regions. Else the file's code changed them: status 2.
 - The index of the modules is that of pass 1, which its hidden constants came from. When the final Environment's header has other arrays of regions,
   modules or data, nothing counts, status 2 (`same-reads?`): Lean code of the file had added to an environment with other imports.
 - The report has its words from one place (`accepted-text`), and `report` sets status 6 before the first line, so that no path gives 0.

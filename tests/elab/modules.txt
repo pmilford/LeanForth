@@ -215,6 +215,11 @@ elab "loose " n:ident u:(&" unsafe")? : command => liftCoreM <|
   let v : ConstantVal := { name := n.getId, levelParams := [], type := mkConst ``False }
   faced .defn n.getId (.defnDecl { v with value := mkConst n.getId, hints := .opaque, safety := .unsafe })
     (some (.axiomInfo { v with isUnsafe := u.isSome }))
+/-- `partial def n : False := n`; the public part has it as a safe axiom. -/
+elab "looped " n:ident : command => liftCoreM <|
+  let v : ConstantVal := { name := n.getId, levelParams := [], type := mkConst ``False }
+  faced .defn n.getId (.mutualDefnDecl [{ v with value := mkConst n.getId, hints := .opaque, safety := .partial, all := [n.getId] }])
+    (some (.axiomInfo { v with isUnsafe := false }))
 /-- `theorem n : True`; the public part says `axiom m : False`. -/
 elab "restated " n:ident " as " m:ident : command => liftCoreM do
   let name := n.getId
@@ -274,6 +279,42 @@ elab "flag_on" : command => modifyEnv fun env => { env with
 elab "flag_off" : command => modifyEnv fun env => { env with checked := .pure { env.checked.get with
   header := { env.checked.get.header with isModule := false } } }
 end
+=== module Tool
+module
+public meta import Lean
+meta import all Lean.Environment
+meta import all Lean.CompactedRegion
+open Lean Elab Command
+public meta section
+-- the file's environment becomes one that imports `n` too (no private API but isModule)
+elab "also_import! " n:ident : command => do
+  let k := (← getEnv).toKernelEnv
+  let e ← importModules (k.header.imports.push { module := n.getId }) {} 0 (level := .exported) 
+  setEnv (e.setMainModule (← getEnv).mainModule)
+def falseAx (n : Name) : ConstantInfo := .axiomInfo { name := n, levelParams := [], type := mkConst ``False, isUnsafe := false }
+def falseThm (n : Name) : ConstantInfo := .thmInfo { name := n, levelParams := [], type := mkConst ``False, value := mkConst ``True.intro, all := [n] }
+def withC (d : ModuleData) (c : ConstantInfo) : ModuleData :=
+  { d with constNames := d.constNames.push c.name, constants := d.constants.push c }
+-- in memory alone: module `m` gets a theorem `n : False`, which it shows as every hidden proof
+elab "invent! " m:ident n:ident : command => do
+  let k := (← getEnv).toKernelEnv
+  let h := k.header
+  let some i := h.modules.findIdx? (·.module == m.getId) | throwError "no module"
+  let mut r := 0
+  for j in [0:i] do
+    if h.modules[j]!.hasData then r := r + (if h.moduleData[j]!.isModule then 3 else 1)
+  let n := n.getId
+  let pubD := withC h.moduleData[i]! (falseAx n)
+  let some mainR := h.regions[r]? | throwError "r"
+  let some privR := h.regions[r+2]? | throwError "r2"
+  let privD : ModuleData := unsafe (unsafeCast privR.root)
+  let h := { h with
+    moduleData := h.moduleData.set! i pubD
+    regions := (h.regions.setIfInBounds r { mainR with root := unsafe (unsafeCast pubD) }).setIfInBounds (r+2) { privR with root := unsafe (unsafeCast (withC privD (falseThm n))) } }
+  let k := { k with header := h, const2ModIdx := k.const2ModIdx.insert n i,
+                    constants := { k.constants with map₁ := k.constants.map₁.insert n (falseAx n) } }
+  modifyEnv fun env => env.setCheckedSync k
+end
 === module N1
 module
 public import Faces
@@ -291,6 +332,10 @@ restated claim_holds as other
 module
 public import Faces
 loose bad
+=== module N8
+module
+public import Faces
+looped bad
 === module N7
 module
 public import Faces
@@ -546,6 +591,7 @@ variant retyped
 status 4
 says t: not checked: the exported and the private part of 'hidT' (module A) differ
 trusted 6
+trusted-says t: accepted on trust; NOT PROVED: depends on hidT; uses
 module
 import A
 theorem t : hid = 3 := hidT
@@ -563,6 +609,7 @@ variant other-parameters
 status 4
 says t: not checked: the exported and the private part of 'hidT' (module A) differ
 trusted 6
+trusted-says t: accepted on trust; NOT PROVED: depends on hidT; uses
 module
 import A
 theorem t : hid = 3 := hidT
@@ -774,7 +821,7 @@ restated claim_holds as claim_holds
 status 4
 says no: not checked: the exported and the private part of 'claim_holds' (module N4) differ
 trusted 6
-trusted-says no: accepted on trust; axioms seen: none; uses
+trusted-says no: accepted on trust; NOT PROVED: depends on claim_holds; uses
 module
 public import N4
 theorem no : False := claim_holds
@@ -807,6 +854,38 @@ trusted-says no: accepted on trust; NOT PROVED: depends on bad; uses
 module
 public import N6
 theorem no : False := bad
+=== case partial-shown-as-safe-imported
+status 4
+says no: not checked: the exported and the private part of 'bad' (module N8) differ
+trusted 6
+trusted-says no: accepted on trust; NOT PROVED: depends on bad; uses
+module
+public import N8
+theorem no : False := bad
+=== case false-proof-imported-by-code
+status 1
+says no: rejected: it uses the imported 'bad'
+trusted 2
+trusted-says error: the file's code changed what the file imports, so what its imports hide cannot be believed
+trusted-says accepted on trust: 0 declarations; refused: 0
+trusted-never no:
+module
+import A
+public meta import Tool
+also_import! Bad
+theorem no : False := bad
+=== case false-proof-made-by-code
+status 1
+says no: rejected: it uses the imported 'made_up'
+trusted 2
+trusted-says error: the file's code changed what the file imports, so what its imports hide cannot be believed
+trusted-says accepted on trust: 0 declarations; refused: 0
+trusted-never no:
+module
+import A
+public meta import Tool
+invent! A made_up
+theorem no : False := made_up
 === case unsafe-shown-as-unsafe
 says bad: relaxed (unsafe); proves nothing
 module
