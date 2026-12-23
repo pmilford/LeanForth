@@ -48,7 +48,7 @@ It would add an exception, only by a switch, to rules R1 and R2 of [ADR 0024](00
   (review) **What remains of the file's own code.** Lean code that the file runs cannot supply such a proof by importing one more module or by changing
   what a module holds in Lean's memory (T2). What stays: code that writes into the memory of the process (`unsafe`); code of an *import* that runs while Lean
   imports it (an `initialize`), which is trusted like the import's proofs; a module file that was changed on disk, before the run or by the file's own code during it (what was checked is then not
-  what the next reader of that import gets); and code that acts otherwise in LeanForth than in Lean, so that the module file Lean writes is another than the one judged. The last two are open in a full check too. So the switch is not for judging a file, or imports, that you do not trust.
+  what the next reader of that import gets); and code that acts otherwise in LeanForth than in Lean, so that the module file Lean writes is another than the one judged. All of these but a module file changed before the run are open in a full check too. So the switch is not for judging a file, or imports, that you do not trust.
   A full check asks the same of the imports by [ADR 0024](0024-two-checks-of-a-module-file.md), R10 (proposed).
 - **T5 Words of the report** (the numbers here and in T6 are examples). The first line, before any declaration:
   `TRUSTED IMPORTS (--trust-imports): what the imports hide was not checked; this is not a full check`.

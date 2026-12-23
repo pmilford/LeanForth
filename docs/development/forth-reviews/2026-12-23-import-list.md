@@ -66,3 +66,47 @@ Answered by another session of the same AI than the one that wrote the rule, who
   changed, or the same imports read again and put in place. The tests and module cases that quote it follow. No planted fault quotes the part that changed.
 - **The wrong words for `Z1m`** (status 4, "rebuild"): added to row 9.4.9zb, which has the other cases of the same words.
 - **The fault not caught** (the question left out with `--trust-imports`): nothing done; `imports-believed` asks it there, and that one has its planted faults.
+
+## Re-check of 40c43f095..6dde95164
+
+Range `40c43f095..6dde95164` (95a2a46b, 6d200f70, 6dde9516), and the two summaries of `ask-owner-trust.md`. **0 blocking, 0 high, 0 medium, 5 low (N1 to N5), all in texts; the code change has no finding.**
+M2, R3 and R4 are answered as asked: both open ways stand in ADR 0024 (point 5, "What remains"), ADR 0026 T4, ELAB.md, BRIDGE.md, PROJECT_PROGRESS.md, rows 9.4.9zc and 9.4.9zf; ELAB.md and `compare.fs` say that `--compare` leaves the imports out.
+
+**N1. "Every change of the list" is still too much (point 6 is the wording that the review itself proposed in M2).** ADR 0024 points 3 and 6, `ask-owner-trust.md` question 2 "Evidence", row 9.4.9zf "no change of these known to us ...".
+`Z7` and `Z7m` change the list in the checked run, put it back, and are accepted, status 0 (rightly: the written list is the text's). And code that writes into memory changes it unseen, as point 5 says itself. Right wording:
+- Point 3: `The six attack files that led to the rule are refused, and so was every file of the review whose list was still changed at the end of the checked run.` The same sentence in question 2.
+- Point 6: `... and, but for the ways of point 5, no change of the list that is still there at the end of the checked run goes unseen, as far as we know.`
+- Row 9.4.9zf: `With that, but for code that writes into memory or that an import runs while it is read, no change of these known to us that is still there at the end of the checked run goes unseen but 9.4.9ze`.
+
+**N2. `ask-owner-trust.md`, question 1.**
+- "Every line says `accepted on trust`, the status is 6 at best and never 0" holds only for a file with the `module` header. One without it is checked in full with the switch too: `accepted`, status 0 possible (ADR 0026 T1).
+  Right: `For a file with the module header every accepted line says "accepted on trust" and the status is 6 at best, never 0; a file without it is checked in full, and a line says so.`
+- "What it does not promise" leaves out two ways that ADR 0026 T4 has. Right: `The other ways of question 2 (code that behaves differently under LeanForth, an import's file replaced on disk, code that an import runs while it is read) are not seen here either.`
+- "85 runs gave the same output before and after the fixes": they compare 8e97c43c with 2b4cb595; the last fix (02ba8e35) came later. Right: `before and after the first round of fixes; the last fix touches only runs with the switch (read, not run)`.
+
+**N3. `ask-owner-trust.md`, question 2.**
+- "Such a file ends with status 2 ..., always": with a proof that is rejected as well it is 1 (R1). Right: `Such a file ends with status 2 (1 when a proof in it is wrong as well), ..., without a switch.`
+- "the review found no honest file that it refuses wrongly": `Q1`, which only reads its own imports again, is refused; ADR 0024 point 4 lists that as what could be refused wrongly. Right: `the review found no honest file that it refuses, but for the reloading named above.`
+
+**N4. ADR 0026 T4, "The last two are open in a full check too".** The third item also has the file changed *before* the run, which a full check does check; and the first two (memory, an import's `initialize`) are open in a full check as well (ELAB.md says so).
+Right: `All of these but a module file changed before the run are open in a full check too.`
+
+**N5. Row 9.4.9zf and the progress line.**
+- "Two ways stay open that this row would not close": sure for (1) only. For (2) the row's own design is "by the path of `check --olean`, over the modules which that list names"; if it reads them from disk after the run, it sees the replaced import.
+  Right: `Two ways stay open; this row would not close the first, and the second only if the modules are read from disk again after the run.`
+- "Only `check --olean` on the file that Lean wrote judges what an importer reads" is right by design and was run on one forged list, `F5`; for `Z8`, `Z9` and `D1` the review's logs (`run10.log` to `run12.log`) show attempts that found no module file or were cut off, and no result. Add `(run on F5; not on these two ways)`. No text claims such a run.
+- PROJECT_PROGRESS.md, "Not caught": add `code that an import runs while it is read`, as the other pages have it.
+
+**The code.** `not-first-text ( -- s )` is right: `msg-new` makes the String, `msg+` eats it and gives the new one; the joined text is what the tests quote. Both messages come only from a false `text-imports?`: the kernel's or the writer's header has another array of
+imports, modules, data or regions than the held one. That is a changed list, changed module data, or the same imports read again or made anew, and "changed or reloaded" covers each. A failed import would be false too, but Lean's error ends such a run first (I2, I3). No old wording is left in `src`, `tests`,
+`docs` outside the review records. The comment of `compare.fs` is right.
+The `old` texts of the planted faults for these four files (160 strings) still occur exactly once each. No word is new, so no new fault or test class is due.
+Run on 6dde9516, gforth 1.0: `tests/cli/elab.fs` and `tests/bridge/recheck.fs`, exit 0. Not run: the module cases with the real front end, any suite, the planted faults themselves, 0.7.3.
+**Forth style.** `forth-metrics.py`: `believed.fs` 20 words, `compare.fs` 45, `cli/elab.fs` 247; none over 5 lines, none without a stack comment, no line over 90 characters; no new state. **Reuse.** No word added; `msg-new` and `msg+` are the shared ones. No finding.
+
+**LOG.md.** Both rows are right in range, files and result; the saved review is this file's part A and B, word for word. A row for this re-check is still to be added.
+**The numbers in `ask-owner-trust.md`** agree with ADR 0024 "Evidence", ADR 0026 and ELAB.md.
+
+## Answers to the re-check (2026-12-23)
+
+N1 to N5 are taken in the wordings proposed; only texts changed (ADR 0024, ADR 0026, plan row 9.4.9zf, PROJECT_PROGRESS.md and the two summaries for the owner).
