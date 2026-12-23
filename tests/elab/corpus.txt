@@ -715,6 +715,7 @@ says Lean.Kernel.isDefEq: not supported yet by LeanForth: LeanForth refused it t
 says Lean.Kernel.whnf: not supported yet by LeanForth: its answer can lack metadata of Lean's
 says t: accepted; axioms: none;
 import Lean.Meta.Check
+import Lean.AddDecl
 open Lean Meta
 #eval show MetaM Unit from do
   let e := mkMVar ⟨`m⟩
