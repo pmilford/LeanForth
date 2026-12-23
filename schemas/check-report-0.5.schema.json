@@ -875,7 +875,7 @@
           "type": "boolean"
         },
         "notProvedBy": {
-          "description": "With notProved true only: the axioms outside the allowlist the declaration depends on, in file order (none named when no axiom declaration carries the bit).",
+          "description": "With notProved true only: the axioms outside the allowlist the declaration depends on, in file order (empty when there was no room to list them, which gives exit status 3 or a more severe one, and when no axiom declaration carries the bit).",
           "type": "array",
           "items": {
             "$ref": "#/$defs/name"
