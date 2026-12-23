@@ -136,6 +136,7 @@ def main():
             tried = [(name, lambda: case_failures(server, options.gforth, options.lean, folder, path, fields)),
                      (f"{name} --trust-imports", lambda: trusted_failures(server, options.gforth, path, fields))]
             for what, failures_of in tried if text.startswith("module\n") else tried[:1]:
+                path.write_text(text)       # axiom_failures adds lines of its own to the file
                 started, runs = time.time(), runs + 1
                 got, report, bad = failures_of()
                 print(f"{what}: status {got}, {time.time() - started:.1f} s" + (": FAILED" if bad else ""),
