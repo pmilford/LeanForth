@@ -192,7 +192,11 @@ theorem t : hid = 3 := hidT
 the report is
 
 ```
-TRUST_OUTPUT
+---- LeanForth's report ----
+TRUSTED IMPORTS (--trust-imports): what the imports hide was not checked; this is not a full check
+t: accepted on trust; axioms seen: none; uses 14 imported constants, 2 of them believed, not checked
+accepted on trust: 1 declarations; refused: 0
+imported constants: 18 reached; 16 checked as the file sees them, 2 believed, not checked
 ```
 
 - `axioms seen`: the axioms that the file sees. Those that a hidden proof rests on are not known. A `sorry` or an axiom of the file, or one it
