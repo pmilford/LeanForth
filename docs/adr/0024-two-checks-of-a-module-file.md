@@ -96,13 +96,13 @@ Approval status: proposed 2026-12-23, PROPOSED, not approved by the owner; built
 
 ### For the owner, in plain words
 
-1. **The gap.** A Lean file may contain code, and that code can change the list of what the file imports after its theorems were checked. `elab` says `accepted`, status 0;
+1. **The gap.** A Lean file may contain code, and that code can change the list of what the file imports, unseen by the checker. `elab` says `accepted`, status 0;
    whoever then imports the file gets the other modules, where a definition can mean something else, and proves `False`. Lean does not notice it either.
 2. **What is refused in addition.** Such a file: status 2, `the file's code changed what the file imports: nothing of it counts`, with and without the word `module`.
-3. **Evidence.** EVIDENCE
+3. **Evidence.** All six known attack files are refused. Three Mathlib files and one Physlib file give the same report as before, all constants equal to Lean's.
 4. **What it could refuse wrongly.** A file whose own code reads its imports again and goes on with the new copy. No such file was found in Mathlib, its packages or Physlib.
 5. **What remains.** Code that writes into the program's memory, code that an import runs while it is read, and module files changed on disk.
-6. **Recommendation: yes.** It only refuses more, costs no time worth naming, and closes the last known way for ordinary Lean code to have such a file accepted.
+6. **Recommendation: yes.** It only refuses more, costs no time worth naming, and closes every way we know by which ordinary Lean code gets such a file accepted.
 
 ### The rule
 
@@ -123,6 +123,15 @@ Approval status: proposed 2026-12-23, PROPOSED, not approved by the owner; built
 - Code that writes into memory (`unsafe`) can change what is held. `check --olean` on the module file that Lean wrote reads it in another process, and is still the advice for a file that is not trusted.
 - Code of an import that runs while Lean reads it (`initialize`), and module files changed on disk before the run: both are part of what Lean read.
 - It does not end the class of plan row 9.4.9zf: `elab` still judges the environment, not the module as written.
+
+### Evidence (2026-12-23)
+
+- The attacks `F1`, `F2`, `F3`, `F5`, `F6` of the review of the second environment and `At1` (as a `module` file and as a plain one) are cases of `tests/elab/modules.txt`, with files that import for
+  their own use and go on (`importModules`, `withImportModules`, a second run of the front end, an environment put back), which stay accepted.
+  All cases (148 runs, each `module` file with `--trust-imports` too) and the corpus of plain files (179 runs) beside pinned Lean: no failure.
+- `Mathlib/Data/Nat/Choose/Sum`, `Order/Monotone/Basic`, `Logic/Relation` and Physlib's `LineY3B3`, each before and after with `--json --compare`: the outputs are the same byte for byte, status 0, 35, 179, 293 and 13
+  constants equal to Lean's. Processor seconds before and after: 90 and 91, 57 and 54, 36 and 34, 105 and 110 (a shared machine).
+- A text search of 9,942 files of Mathlib and its packages and 1,155 of Physlib: none makes an environment that its own code imported the file's. Lean's own tests are not on this machine and were not searched.
 
 ### Rejected alternatives
 
