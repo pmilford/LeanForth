@@ -1,6 +1,6 @@
 # Forth & trust review — tr-gaps-3 (ADR 0024 R9), 1320fc97..ec8fe0f7
 
-Scope: `git diff 1320fc97 ec8fe0f7` — src/bridge/{add-decl,closure,compare,module-export,module-parts,names,recheck,session,settled}.fs, src/cli/elab.fs, src/rt/array.fs, and docs/tests/faults. Read the ec8fe0f7 export at /tmp/claude-1000/s/685752176226/scratchpad/done4/src and ran it; built my own attacks under .../scratchpad/review4. Gforth 1.0.0 (.tools/gforth/bin/gforth, gforth-fast), pinned Lean 4.35.0 (.tools/elan/.../v4.35.0/bin/lean).
+Scope: `git diff 1320fc97 ec8fe0f7` — src/bridge/{add-decl,closure,compare,module-export,module-parts,names,recheck,session,settled}.fs, src/cli/elab.fs, src/rt/array.fs, and docs, tests and planted faults. Read the ec8fe0f7 export at /tmp/claude-1000/s/685752176226/scratchpad/done4/src and ran it; built my own attacks under .../scratchpad/review4. Gforth 1.0.0 (.tools/gforth/bin/gforth, gforth-fast), pinned Lean 4.35.0 (.tools/elan/.../v4.35.0/bin/lean).
 
 Findings by severity: blocking 0, high 0, medium 0, low 2, informational 1.
 
