@@ -10,16 +10,19 @@ include env-double.fs
 lf-bridge-private order+
 wordlist dup order+ set-current   \ the test's own names first
 include base-double.fs
-\ inductive unit : Prop | mk
+\ inductive unit : Prop | mk   (or with a constructor of another name)
 : unit ( -- e ) s" U" cst ;
 : unit.mk ( -- n ) s" U" nm s" mk" nm. ;
-: unit-ind ( -- cinfo ) s" U" nm none prop 0 0 unit.mk 0 box list-cons induct ;
-: unit-mk ( -- cinfo ) unit.mk none unit s" U" nm 0 0 ctor ;
+: ind-of ( n -- cinfo ) {: mk :} s" U" nm none prop 0 0 mk 0 box list-cons induct ;
+: con-of ( n -- cinfo ) none unit s" U" nm 0 0 ctor ;
 : unit-motive ( -- e ) unit u sort all ;
-: unit-minor ( -- e ) 0 bv unit.mk none expr-mk-const app ;
-: unit-rec ( -- cinfo )
-  s" U" nm s" rec" nm. s" u" one unit-motive unit-minor unit 2 bv 0 bv app all all all s" U" nm 0 0
-  unit.mk 0 unit-motive unit-minor 0 bv lam lam rule 1 recursor ;
+: minor-of ( n -- e ) none expr-mk-const 0 bv swap app ;
+: rec-of ( n -- cinfo ) {: mk :}
+  s" U" nm s" rec" nm. s" u" one unit-motive mk dup inc minor-of unit 2 bv 0 bv app all all all
+  s" U" nm 0 0 mk dup inc 0 unit-motive mk minor-of 0 bv lam lam rule 1 recursor ;
+: unit-ind ( -- cinfo ) unit.mk ind-of ;
+: unit-mk ( -- cinfo ) unit.mk con-of ;
+: unit-rec ( -- cinfo ) unit.mk rec-of ;
 : unit-block ( kenv -- kenv' ) unit-ind with unit-mk with unit-rec with ;
 
 \ ---- The add on an Environment (borrowed), and what it says.
@@ -47,6 +50,17 @@ T{ full2 unit needed  full2 s" Quot.mk" dotted none expr-mk-const needed  full2 
 : known? ( name -- flag ) dup ks-library-of 0<> swap dec ;
 T{ s" U" nm known? unit.mk known? s" U" nm s" rec" nm. known? s" Eq" nm known? s" W" nm known?
    -> true true true true false }T
+\ A block of that name with a constructor that was not met: another one, no verdict on it.
+: unit.two ( -- n ) s" U" nm s" two" nm. ;
+none quotient unit.two ind-of with unit.two con-of with unit.two rec-of with constant other-block
+T{ other-block s" t2" unit unit.two none expr-mk-const thm added?  unit.two known?
+   -> false false }T
+T{ refusals 1- refusal@ dup refusal-code @ swap refusal-lean? -> exit-undecided false }T
+\ Not the known constant: a member never met, and a known name that the Environment at hand
+\ does not have.
+: same-there? ( kenv cinfo -- flag ) swap ks-enter drop cinfo-val known-same? ks-leave ;
+T{ other-block unit.two con-of same-there?  none quotient unit-ind same-there?
+   full unit-ind same-there? -> false false true }T
 \ The base's constants are there for a declaration; a false theorem over the quotient is not
 \ one: Quot.mk's own name for a proposition.
 T{ full s" e" prop s" Eq" cst thm added? -> false }T

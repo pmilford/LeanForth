@@ -263,6 +263,10 @@ T{ ' twice s" is not one this command can check" says  ' twice s" p: accepted" s
   env @ hd dup inc dup dup inc 0 box list-cons list-cons 0 ended ;
 T{ ' lost-one s" is not one this command can check" says  ' lost-one s" accepted" says
    -> 5 true 5 false }T
+\ Nor one that only the imports' map has, with nothing to make up for it.
+T{ [: truth add 0 ends-with ;] s" is not one this command can check" says -> 5 true }T
+\ A slot of which no constant is known, here after the session, is nothing that the file has.
+T{ ' good status-of  0 slot-constant  0 env @ hd same-in? -> 0 0 false }T
 \ ---- What the kernel checked is what the finished file says (bridge/settled.fs): every
 \ constant that an accepted declaration rests on, all the way down, is the file's at its end.
 \ C is A -> A while a file adds something over it; the file goes back, and puts it there again.

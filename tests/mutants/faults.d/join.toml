@@ -518,3 +518,37 @@ old = '''  el el-module @ if exit then
 new = '''  el el-final'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "the files that the second check read are let go while its session holds their constants"
+
+[[fault]]
+id = "own-map-uncounted"
+file = "src/cli/elab.fs"
+old = '''ks-each el el-audited @ <> if unreadable then ;'''
+new = '''ks-each drop ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust: a constant that only the imports' map has is reported, though the module file lacks it"
+
+[[fault]]
+id = "settled-nameless-same"
+file = "src/bridge/settled.fs"
+old = '''if one-constant? else drop false then ;'''
+new = '''if one-constant? else drop true then ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a slot that no constant is known for counts as what the file has"
+
+[[fault]]
+id = "envs-gone-same"
+file = "src/bridge/session.fs"
+old = '''swap kenv-find if one-constant? else drop false then ;'''
+new = '''swap kenv-find if one-constant? else drop true then ;'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "a constant that the Environment at hand lacks counts as the one known"
+
+[[fault]]
+id = "envs-unmet-same"
+file = "src/bridge/session.fs"
+old = '''dup 0= if nip exit then
+  swap kenv-find'''
+new = '''dup 0= if 2drop true exit then
+  swap kenv-find'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "a block's member that was never met counts as known"
