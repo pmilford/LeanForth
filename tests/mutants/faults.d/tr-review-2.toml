@@ -248,8 +248,15 @@ reason = "a run that ends for want of memory still counts declarations as accept
 [[fault]]
 id = "unlisted-judged-again"
 file = "src/kernel/environment.fs"
-old = '''( d -- flag ) lf-env-axioms drop lf-env-unproved 0<> ;'''
-new = '''( d -- flag )
-  lf-env lf-env-slot lf-slot-decl lf-own-axiom drop lf-env-unproved 0<> ;'''
+old = '''  lf-env-axioms ok? if lf-env-unproved 0<> else drop true then ;'''
+new = '''  lf-env lf-env-slot lf-slot-decl lf-own-axiom drop lf-env-unproved 0<> ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "over a type that elab's session holds twice Classical.choice is named as what makes a theorem not proved"
+
+[[fault]]
+id = "unlisted-silent-when-unread"
+file = "src/kernel/environment.fs"
+old = '''  lf-env-axioms ok? if lf-env-unproved 0<> else drop true then ;'''
+new = '''  lf-env-axioms drop lf-env-unproved 0<> ;'''
+test = "$GFORTH tests/core/environment.fs"
+reason = "an axiom whose recorded bits cannot be read is left out of the names a theorem is not proved for"

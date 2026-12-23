@@ -995,6 +995,7 @@ env-free
 0 axiom-trial
 T{ 1 lf-env-outcome 8 lf-env-outcome 23 lf-env-outcome 11 lf-env-outcome 26 lf-env-outcome -> outcome-ok outcome-ok outcome-ok outcome-ok outcome-ok }T
 T{ 1 lf-env-axioms drop lf-env-unproved 11 lf-env-axioms drop lf-env-unproved -> 1 0 }T
+T{ 1 lf-env-unlisted? 11 lf-env-unlisted? 999 lf-env-unlisted? -> true false true }T   \ bits that cannot be read: unlisted
 env-free
 \ A check that drops a dependency's bit is caught by the publisher.
 : lossy-check ( -- ) syn-check 0 lf-env-cand lf-cand-axioms ! ;

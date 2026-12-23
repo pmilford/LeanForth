@@ -1643,4 +1643,6 @@ end-structure
 \ only constants without axioms, so they are its own bit. (Not worked out again
 \ here: a session that holds a name twice gives neither slot to a lookup, and
 \ a listed axiom would be unlisted.)
-: lf-env-unlisted? ( d -- flag ) lf-env-axioms drop lf-env-unproved 0<> ;
+\ (Bits that cannot be read: unlisted.)
+: lf-env-unlisted? ( d -- flag )
+  lf-env-axioms ok? if lf-env-unproved 0<> else drop true then ;

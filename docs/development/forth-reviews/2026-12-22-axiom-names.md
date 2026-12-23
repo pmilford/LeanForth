@@ -156,3 +156,93 @@ Gforth 1.0.0, exported trees in `/tmp/claude-1000/s/685752176226/scratchpad/` (`
 - **L4**: ADR 0020 D3 and verdict-version.fs allow an argument where no stored field is computed from the changed code, and the ADR says that the
   comparison over Init, the arena and Mathlib was not run for these commits.
 - These changes are not covered by this review: they need a re-check.
+
+## Re-check of 39f3343c
+
+Range: `0d709f9f..39f3343c` and the merge 0d709f9f. Findings: **0 blocking, 0 high, 1 medium (what the owner is told), 2 low**.
+B1, M1 and L1-L4 are answered. No case found where a wrong axiom becomes "proved" or loses its NOT PROVED.
+
+## Two corrections of my first review
+
+- I did not say that **3a407b1e, "decide from the bits", itself goes in the less strict direction**. See R1.
+- My form of `decl-axioms-agree` had a `nip` too many on the failing path (`ok-then?` drops the declaration). The writer is right.
+
+## The merge
+
+`src/cli/elab.fs` of 0d709f9f is byte for byte my own join. `olean-modules.lean` keeps both texts, with the first `-/` removed; pinned Lean runs it,
+and `check --olean ThroughB3` names A for `viaT` and A, B, b for `viaTandB` (run now; only read before). Nothing else was joined by hand.
+
+## Findings
+
+### R1 (medium): the summary does not tell the owner that `elab` now calls more files proved
+The change of a verdict is in 3a407b1e, not in `lf-env-unlisted?`. `exact.lean` is a `prelude` file with Lean's own Nonempty,
+Lean's own Classical.choice and `theorem c (h : Nonempty p) : p := Classical.choice h`:
+
+| build | `c` | status with --strict-axioms |
+|---|---|---|
+| tr-gaps-3 | NOT PROVED: depends on Classical.choice | 6 |
+| 0d709f9f (before the change asked about) | accepted; axioms: Classical.choice | 0 |
+| 39f3343c | the same | 0 |
+
+The same for `propext_exact.lean`. The new answer is the right one: these are Lean's three axioms over Lean's own types, and `check` always
+said so for an export. But `summary-axioms.md` says "No rule of what is accepted or rejected changes", which is true, and not that a NOT PROVED
+goes away. Add a line before the owner approves, for example: "In a file that itself declares Lean's Nonempty, Eq or Iff exactly as Lean
+does, `elab` wrongly said NOT PROVED for theorems by Classical.choice or propext; it now says proved, as `check` does."
+
+### R2 (low): `lf-env-unlisted?` is silent when the bits cannot be read
+`src/kernel/environment.fs:1646`. `lf-env-axioms drop` gives 0 for a slot it refuses, so the axiom would not be named; the old word gave
+-1 on failure, so it was named. Not reachable (the list holds accepted axioms only), but the word should fail closed:
+
+    : lf-env-unlisted? ( d -- flag ) lf-env-axioms ok? if lf-env-unproved 0<> else drop true then ;
+
+### R3 (low): plan row 9.4.9zi is true but overstates what the stricter copy gives
+`rr-axiom-out` does work the bit out again, and that is stricter than reading it. But the publisher already does the same for every slot
+(`env-publish.fs`, `lf-recheck-own`), and `--record` refuses inductive and quotient records, so Nonempty, Eq, Iff and Quot can never be there and
+every axiom in a run record is unlisted: the second reading can only ever give 8. Add that to the row; it speaks for the shared word.
+
+## The four questions
+
+**(a) Callers.** Three, all printing names: `.unlisted` (elab.fs:357), `cli-axiom-named` (leanforth.fs:403), `cj-unlisted` (check-json.fs:133).
+None decides a verdict, a count, a status or a saved field. NOT PROVED comes from the slot's bits: `not-proved?` in `check`, `proved?` in `elab`.
+
+**(b) Can a wrong axiom pass?** None found. The bit is set when the axiom is checked, against the very constants that check saw, and worked out again
+by the publisher. Judging it later is less exact, not safer: `elab` checks an inductive type twice (without and with its recursor), so a later
+lookup of `Nonempty.intro` finds two slots, gives neither, and calls Lean's own axiom unlisted (seen in the slots of the unit test's double).
+
+`elab --strict-axioms` on 15 `prelude` or import files (`axc/`), all accepted by pinned Lean, in tr-gaps-3, 0d709f9f and 39f3343c:
+- Same answer in all three, NOT PROVED with the axiom named, status 6: Nonempty whose `intro` takes nothing (it proves False), with a second constructor,
+  as a `def`, as an axiom; Classical.choice with another statement; Eq with a second constructor; Iff with one field; Quot, Quot.mk as axioms;
+  `My.Classical.choice` over another `My.Nonempty`; a private Classical.choice; the one-part name `«Classical.choice»`.
+- `unsafe axiom Classical.choice`: relaxed, proves nothing, in all three.
+- Different: the two exact files (R1), and `exact_and_A`, whose `d` rests on both: "depends on Classical.choice, A" before, "depends on A" now.
+
+`check` on 15 exports altered from Lean's own `axioms.ndjson` (`axe.py`): Nonempty, Iff or Eq refused by B3 alone; Nonempty with a warning,
+malformed, malformed then right, right then malformed, twice, B3-refused then right; choice with another statement, before or after the right one,
+unsafe, relaxed. main, 0d709f9f and 39f3343c give the same lines and status; `--jobs 2` too. 14 could be saved: the snapshot of main is byte-identical to
+the new one, and loaded by 39f3343c it gives the same lines.
+B3-refused Nonempty (only the recursor altered): choice counts as Lean's in all builds; its type and constructor are Lean's. Not changed here.
+
+Environments swapped by Lean code (seven cases in the unit test's double): Classical.choice checked over the right Nonempty, a wrong one then put in its
+place, and `bad : ∀ p, p` tried. The wrong Nonempty is refused by the set, `bad` is not checked, and choice is "not supported yet: it uses 'Nonempty', which
+is not in the finished file"; status 4. A wrong branch dropped before or after the right one leaves the right one proved, status 0.
+
+**(c) The number 9.** Right. The word is called by reports only, nothing stored is computed from it, and the snapshots above are identical.
+`check-verdict-version.py --base main` passes.
+
+**(d) Leaving it out.** Everything else stays correct. With the old word put back, `tests/cli/leanforth.fs` passes and `tests/cli/elab.fs` fails in one line, `by-both`.
+What is lost is only the name: "depends on Classical.choice, A" where the same report calls Classical.choice allowed. It would not undo R1.
+To leave it out, also drop that test line, the fault `unlisted-judged-again` and the word's comment.
+I recommend keeping it, with R2: it is right, and the old word was wrong rather than strict.
+
+## Tests, reuse, style
+
+`tests/cli/elab.fs`, `tests/cli/leanforth.fs`, `tests/core/check-block.fs`: pass. Nine of the branch's changed faults planted again: all make their test fail.
+`check-duplicates.py` (none new), `--new-words` (none), `check-lib-callers.py` (clean). Metrics: 1,276 words, 64 % of 1-2 lines, none without a stack comment.
+No new module-level state: `tallied-named` is a field of the context record `/cli-tally`.
+
+## Not done
+
+No module file whose import holds its own Nonempty; no Mathlib file; no gforth-fast unit runs beyond what `bin/leanforth` uses; no 0.7.3; no full tier.
+The refusal of memory in `elab` was tested only through the writer's sweep.
+
+Answer (2026-12-23): R2 and R3 done as proposed; R1 goes into the summary the owner reads before the merge.
