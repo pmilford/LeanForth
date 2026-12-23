@@ -230,7 +230,7 @@ reason = "trust: the file's own code imports a false proof, and it is believed"
 
 [[fault]]
 id = "trust-first-missing"
-file = "src/bridge/believed.fs"
+file = "src/bridge/text-imports.fs"
 old = '''2dup and if same-reads? else 2drop false then'''
 new = '''2dup and if same-reads? else 2drop true then'''
 test = "$GFORTH tests/cli/elab.fs"
@@ -239,56 +239,56 @@ reason = "trust: without the import that the text asks for, any imports are beli
 [[fault]]
 id = "trust-first-late"
 file = "src/cli/elab.fs"
-old = '''  trusting? if imports-noted then ;'''
-new = ''' ;'''
+old = '''  io-refused-clear  imports-noted ;'''
+new = '''  io-refused-clear ;'''
 test = "$GFORTH tests/cli/elab.fs"
-reason = "the file's own imports are not noted: nothing is ever believed"
+reason = "the file's own imports are not noted: no file is ever accepted"
 
 [[fault]]
 id = "trust-same-imports"
-file = "src/bridge/believed.fs"
-old = '''2dup ['] header-imports 2each = >r'''
-new = '''true >r'''
+file = "src/bridge/text-imports.fs"
+old = '''h g ['] header-imports 2each =  h'''
+new = '''true  h'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "the list of imports is changed unnoticed"
 
 [[fault]]
 id = "trust-same-modules"
-file = "src/bridge/believed.fs"
-old = '''2dup ['] header-modules 2each = >r'''
-new = '''true >r'''
+file = "src/bridge/text-imports.fs"
+old = '''h g ['] header-modules 2each = and'''
+new = ''''''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "trust: the modules are changed unnoticed"
 
 [[fault]]
 id = "trust-same-datas"
-file = "src/bridge/believed.fs"
-old = '''2dup ['] header-datas 2each = >r'''
-new = '''true >r'''
+file = "src/bridge/text-imports.fs"
+old = '''h g ['] header-datas 2each = and'''
+new = ''''''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "trust: a module's data are changed in memory unnoticed"
 
 [[fault]]
 id = "trust-same-regions"
-file = "src/bridge/believed.fs"
-old = '''['] header-regions 2each = r> r> r>'''
-new = '''2drop true r> r> r>'''
+file = "src/bridge/text-imports.fs"
+old = '''h g ['] header-regions 2each = and'''
+new = ''''''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "trust: a module's private part is changed in memory unnoticed"
 
 [[fault]]
 id = "trust-first-unheld"
-file = "src/bridge/believed.fs"
-old = '''dup kenv-header ?dup if counted rv rv-first ! then dec ;'''
-new = '''dup kenv-header ?dup if rv rv-first ! then dec ;'''
+file = "src/bridge/text-imports.fs"
+old = '''dup kenv-header ?dup if counted ti ti-first ! then dec ;'''
+new = '''dup kenv-header ?dup if ti ti-first ! then dec ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "the first header is let go while it is still compared"
 
 [[fault]]
 id = "trust-first-leaks"
-file = "src/bridge/recheck.fs"
-old = '''rv rv-first held-go  rv rv-header held-go'''
-new = '''rv rv-header held-go'''
+file = "src/bridge/text-imports.fs"
+old = '''( -- ) ti ti-first held-go ;'''
+new = '''( -- ) 0 ti ti-first ! ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "the first header is never let go"
 
@@ -303,8 +303,8 @@ reason = "the paired header is let go while it is still compared"
 [[fault]]
 id = "trust-header-leaks"
 file = "src/bridge/recheck.fs"
-old = '''rv rv-first held-go  rv rv-header held-go'''
-new = '''rv rv-first held-go'''
+old = '''rv rv-why held-go  rv rv-header held-go'''
+new = '''rv rv-why held-go'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "the paired header is never let go"
 
@@ -358,15 +358,15 @@ reason = "a later import is taken for the file's"
 
 [[fault]]
 id = "trust-written-unasked"
-file = "src/bridge/believed.fs"
-old = '''header first-reads? written-reads? and'''
-new = '''header first-reads?'''
+file = "src/bridge/text-imports.fs"
+old = '''kenv-header first-reads? swap written-reads? and ;'''
+new = '''kenv-header first-reads? nip ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "the module that Lean writes of the file names other imports than those believed"
 
 [[fault]]
 id = "trust-written-leaks"
-file = "src/bridge/believed.fs"
+file = "src/bridge/text-imports.fs"
 old = '''environment-header dup first-reads? swap dec ;'''
 new = '''environment-header first-reads? ;'''
 test = "$GFORTH tests/cli/elab.fs"
@@ -374,7 +374,7 @@ reason = "the writer's copy of the header is never let go"
 
 [[fault]]
 id = "trust-first-of-error"
-file = "src/bridge/believed.fs"
+file = "src/bridge/text-imports.fs"
 old = '''  dup obj-tag 1 <> if drop exit then
   0 ctor-get counted to-kernel-env'''
 new = '''  0 ctor-get counted to-kernel-env'''

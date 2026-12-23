@@ -59,6 +59,12 @@ module
 module
 @[expose] public def X : Nat := 1
 public theorem x1 : X = 1 := rfl
+=== module RA
+module
+@[expose] public def Falsy : Prop := False
+=== module RB
+module
+@[expose] public def Falsy : Prop := True
 === module GM
 module
 import GB
@@ -314,6 +320,45 @@ elab "invent! " m:ident n:ident : command => do
   let k := { k with header := h, const2ModIdx := k.const2ModIdx.insert n i,
                     constants := { k.constants with map₁ := k.constants.map₁.insert n (falseAx n) } }
   modifyEnv fun env => env.setCheckedSync k
+-- the kernel's environment becomes that of a second import, with `b` where the file's text says `a`; its
+-- header says the text's imports still, or its modules' names too, or `a` alone, as a `prelude` file's does
+def rehomed (a b : Name) (f : EnvironmentHeader → EnvironmentHeader → EnvironmentHeader) : CommandElabM Unit := do
+  let h := (← getEnv).toKernelEnv.header
+  let imps := h.imports.map fun i => if i.module == a then { i with module := b } else i
+  let k := (← importModules imps {} (level := if h.isModule then .exported else .private)).toKernelEnv
+  modifyEnv fun env => env.setCheckedSync { k with header := { f h k.header with isModule := h.isModule, mainModule := h.mainModule } }
+elab "rehome! " a:ident b:ident : command => rehomed a.getId b.getId fun h h2 => { h2 with imports := h.imports }
+elab "rehome_modules! " a:ident b:ident : command => rehomed a.getId b.getId fun h h2 => { h2 with
+  imports := h.imports, modules := h2.modules.map fun e => if e.module == b.getId then { e with module := a.getId } else e }
+elab "rehome_alone! " a:ident b:ident : command => rehomed a.getId b.getId fun _ h2 => { h2 with imports := #[{ module := a.getId }] }
+-- the kernel's copy of the list alone
+elab "said_import! " a:ident b:ident : command => modifyEnv fun env =>
+  let k := env.toKernelEnv
+  env.setCheckedSync { k with header := { k.header with imports := k.header.imports.map fun i => if i.module == a.getId then { i with module := b.getId } else i } }
+-- the file goes on in an environment that is read again, with the same imports
+elab "imports_again!" : command => do
+  let e ← importModules (← getEnv).imports {}
+  setEnv (e.setMainModule (← getEnv).mainModule)
+-- honest uses: the file goes on in the environment that Lean made for its text
+def readAlone (n : Name) : CommandElabM Environment := do
+  let e ← importModules #[{ module := n }] {} (level := if (← getEnv).header.isModule then .exported else .private)
+  unless e.header.imports.size == 1 do throwError "not read alone"
+  return e
+elab "reads! " n:ident : command => discard <| readAlone n.getId
+elab "reads_and_puts_back! " n:ident : command => do
+  let old ← getEnv
+  setEnv (← readAlone n.getId)
+  setEnv old
+elab "reads_and_frees! " n:ident : command => do
+  let k ← unsafe withImportModules #[{ module := n.getId }] {} fun e => pure e.header.imports.size
+  unless k == 1 do throwError "not read alone"
+elab "runs_front_end! " n:ident c:ident : command => do
+  let ictx := Parser.mkInputContext s!"import {n.getId}\n#check {c.getId}" "<inner>"
+  unsafe enableInitializersExecution   -- else Lean lets no code import with its extensions
+  let (header, pst, msgs) ← Parser.parseHeader ictx
+  let (env, msgs) ← processHeader header {} msgs ictx
+  let s ← IO.processCommands ictx pst (Command.mkState env msgs {})
+  if s.commandState.messages.hasErrors || !s.commandState.env.contains c.getId then throwError "the inner file failed"
 -- the module file that Lean writes of the file names `b` as an import in place of `a`; no check sees it
 elab "written_import! " a:ident b:ident : command => modifyEnv fun env => { env with
   base.private.header.imports := env.base.private.header.imports.map fun i => if i.module == a.getId then { i with module := b.getId } else i }
@@ -890,8 +935,9 @@ public meta import Tool
 invent! A made_up
 theorem no : False := made_up
 === case import-written-otherwise
-says x0: accepted; axioms: none;
-trusted 2
+status 2
+says error: the file's code changed what the file imports: nothing of it counts
+never x0:
 trusted-says error: the file's code changed what the file imports, so what its imports hide cannot be believed
 trusted-never x0:
 module
@@ -899,6 +945,133 @@ public import GA
 public meta import Tool
 public theorem x0 : X = 0 := by decide
 written_import! GA GB
+=== case import-written-otherwise-plain
+status 2
+says error: the file's code changed what the file imports: nothing of it counts
+never x0:
+import GA
+import Tool
+theorem x0 : X = 0 := by decide
+written_import! GA GB
+=== case import-said-otherwise
+status 2
+says error: the file's code changed what the file imports: nothing of it counts
+never x0:
+import GA
+import Tool
+theorem x0 : X = 0 := by decide
+said_import! GA GB
+=== case imports-read-otherwise
+status 2
+says error: the file's code changed what the file imports: nothing of it counts
+never c:
+import RA
+import Tool
+rehome! RA RB
+theorem c : Falsy := trivial
+=== case imports-read-otherwise-in-module
+status 2
+says error: the file's code changed what the file imports: nothing of it counts
+trusted-says error: the file's code changed what the file imports, so what its imports hide cannot be believed
+never c:
+module
+public import RA
+public meta import Tool
+rehome! RA RB
+public theorem c : Falsy := trivial
+=== case modules-named-otherwise
+status 2
+says error: the file's code changed what the file imports: nothing of it counts
+never c:
+import RA
+import Tool
+rehome_modules! RA RB
+theorem c : Falsy := trivial
+=== case imports-read-otherwise-in-prelude
+status 2
+says error: the file's code changed what the file imports: nothing of it counts
+never c:
+prelude
+import RA
+import Tool
+rehome_alone! RA RB
+theorem c : Falsy := trivial
+=== case imports-read-again
+status 2
+says error: the file's code changed what the file imports: nothing of it counts
+never t:
+import GA
+import Tool
+imports_again!
+theorem t : True := trivial
+=== case imports-for-itself
+says before: accepted; axioms: none;
+says after: accepted; axioms: none;
+says accepted: 2 declarations; refused: 0
+import GA
+import Tool
+theorem before : X = 0 := rfl
+reads! GB
+theorem after : True := trivial
+=== case imports-for-itself-in-module
+says before: accepted; axioms: none;
+says after: accepted; axioms: none;
+says accepted: 2 declarations; refused: 0
+trusted-says accepted on trust: 2 declarations; refused: 0
+module
+public import GA
+public meta import Tool
+theorem before : X = 0 := rfl
+reads! GB
+theorem after : True := trivial
+=== case imports-with-regions-freed
+says before: accepted; axioms: none;
+says after: accepted; axioms: none;
+says accepted: 2 declarations; refused: 0
+import GA
+import Tool
+theorem before : X = 0 := rfl
+reads_and_frees! GB
+theorem after : True := trivial
+=== case imports-put-back
+says before: accepted; axioms: none;
+says after: accepted; axioms: none;
+says accepted: 2 declarations; refused: 0
+import GA
+import Tool
+theorem before : X = 0 := rfl
+reads_and_puts_back! GB
+theorem after : True := trivial
+=== case front-end-in-the-file
+says before: accepted; axioms: none;
+says after: accepted; axioms: none;
+says accepted: 2 declarations; refused: 0
+import GA
+import Tool
+theorem before : X = 0 := rfl
+runs_front_end! GB x1
+theorem after : True := trivial
+=== case imports-all-of-a-module
+says t: accepted; axioms: none; uses
+module
+import all GA
+import all A
+theorem t : X = 0 ∧ hid = 3 := ⟨rfl, rfl⟩
+=== case prelude-with-an-import
+says t: accepted; axioms: none;
+prelude
+import Init.Prelude
+theorem t : True := True.intro
+=== case prelude-alone
+says T: accepted; axioms: none;
+prelude
+inductive T : Prop where | intro : T
+=== case import-not-found
+lean 1
+status 1
+never what the file imports
+import NoSuchModule
+theorem t : True := True.intro
 === case unsafe-shown-as-unsafe
 says bad: relaxed (unsafe); proves nothing
 module

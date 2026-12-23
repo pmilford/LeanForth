@@ -19,6 +19,7 @@
 \   - every constant that the public part of the file's module, which other `module` files
 \     import, would have otherwise than the kernel checked it (ADR 0024 R9): refused, with
 \     what rests on it;
+\   - a file whose code changed what it imports (ADR 0024 R10): nothing of it counts;
 \   - every constant of the final environment that no accepted slot holds (the end audit:
 \     Lean code can put a constant into its map without asking the kernel);
 \   - how many imported constants were checked in this run, and how many were not.
@@ -72,6 +73,7 @@ require ../bridge/add-decl.fs
 require ../bridge/recheck.fs
 require ../bridge/settled.fs
 require ../bridge/believed.fs
+require ../bridge/text-imports.fs
 require ../bridge/compare.fs
 require ../bridge/times.fs
 require ../il/run.fs
@@ -293,7 +295,7 @@ texts-end constant seed-files
   exit-malformed fail ;
 : file-begun ( -- )   \ all but the front end, which runs the file's code
   io-mk-world initializers-on drop search-path  true el el-elaborating !
-  io-refused-clear  trusting? if imports-noted then ;
+  io-refused-clear  imports-noted ;
 : elaborated ( -- )
   file-text dup module-header? dup el el-module ! exported-pass ?main-name
   file-begun  front-end exit-fault io-value  true el el-told !
@@ -320,6 +322,12 @@ texts-end constant seed-files
 : ?rechecked ( -- )
   twice? 0= if exit then  imports-judged dup ok? if drop exit then
   outcome>code {: code :} recheck-why string-text code fail ;
+\ The modules that Lean's writer would name are those that the file's text imports (ADR
+\ 0024 R10). Asked last, so that what the checks rejected is told and gives the status.
+: ?text-imports ( -- )
+  el el-final @ ?dup 0= if exit then  el el-env @ text-imports? if exit then
+  s" the file's code changed what the file imports: nothing of it counts"
+  exit-undecided fail ;
 
 \ ---- What a declaration rests on: the library slots its slot reaches, blocks whole.
 : reached? ( d -- flag ) el el-marks slab-at @ ;
@@ -778,7 +786,7 @@ texts-end constant times-texts
 \ The file of el elaborated, checked and reported; a status that is not 0 is thrown.
 : elab-file ( -- )
   ['] ended io-exit!  first-check
-  ?rechecked  0 io-exit!  report  cli-worst @ ?dup if elab-stop then ;
+  ?rechecked  ?text-imports  0 io-exit!  report  cli-worst @ ?dup if elab-stop then ;
 : elab-cli ( -- )
   s" LEANFORTH_SEEDS" getenv el el-seeds 2! cli-start command-line
   ?olean ['] seeds-loaded part-seeds during elab-file ;
@@ -819,8 +827,9 @@ texts-end constant times-texts
   dup deadlocked? if drop deadlock exit then
   dup rt-exception = if uncaught else drop fault then ;
 \ What the kernel had accepted until then. A file with a `module` header has only its
-\ first check then, which gives no verdict; one stopped when it was done (?own-header)
-\ counts for nothing. (Nor is a slot of a stopped session read: ?session-stopped.)
+\ first check then, which gives no verdict; one stopped when it was done (?own-header,
+\ ?text-imports) counts for nothing. (Nor is a slot of a stopped session read:
+\ ?session-stopped.)
 : partial? ( n -- flag )
   exit-undecided = kss-open? and  el el-module @ el el-final @ or 0= and ;
 \ A name that was refused and then added otherwise (not an example's: they share one):

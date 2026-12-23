@@ -107,11 +107,16 @@ string literal stands for, `String.ofList` and `Char.ofNat`, count as used):
 
 - `it uses 'Claim', which was another constant when it was elaborated`, also when only something that it uses does;
 - `it uses 'Claim', which is not what its module holds`: Lean code gave an import another value (or added one that no module has).
-  The file agrees with itself, but whoever imports it gets the module's constant. (The modules are those that the finished
-  environment's own header names. Lean code that forges this header is not noticed, with or without the word `module`: use
-  `check --olean` for a file you do not trust);
+  The file agrees with itself, but whoever imports it gets the module's constant;
 - `it uses 'Claim', which is not in the finished file`. Not said of an `example`, which is in no finished file: one over a constant
   that the file added for it alone is checked over that constant.
+
+Lean code of a file can also change what the file imports: the list that Lean writes into its module file, or what the imported modules hold
+in memory. The theorems then mean something else to whoever imports the file. Pinned Lean accepts that; LeanForth ends with status 2, `the file's code changed what the
+file imports: nothing of it counts`, with or without the word `module`, and tells only what it refused. Code may import modules for its own use, as long as
+the file goes on in the environment that Lean made for its text; one that goes on in an environment read again is refused too, though its imports are the same.
+Code that writes into the memory of the process gets round this, and so may an import whose own code runs while it is read (`initialize`): use
+[`check --olean`](COMMAND_LINE.md) on the module file for a file you do not trust.
 
 When a constant of the file is no longer among those that Lean would write into its module file, nothing is judged: status 5,
 `the file's final environment is not one this command can check`.

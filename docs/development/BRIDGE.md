@@ -234,9 +234,7 @@ that is reported, in files with and without a `module` header, before `elab` pri
 - in a file without the header an import must also be what its own module holds (`module-holds?`, `recheck.fs`): the module that
   `const2ModIdx` names, in the data that Lean read, or an equal theorem. Lean code can replace an import before it is used and leave
   it so; whoever imports the file gets the module's constant. (With the header pass 2 checks over the modules' constants anyway.)
-  **The limit of both:** the modules are those that the finished environment's own header names. Lean code that forges the header
-  (`header.imports`, or the whole header of a second environment) is not noticed; `check --olean` on the module file does notice.
-  Plan row 9.4.9zc has the smallest rule that would;
+  The modules of both are those of the file's text (below, "The imports of the file's text");
 - a slot rests on what the slots it uses rest on, those that the kernel looked up on its own account too
   (`ks-looked`): a string literal stands for `String.ofList [Char.ofNat 97]`, whose constants the declaration does not
   name; the members of a block or a mutual declaration count as one.
@@ -257,6 +255,13 @@ itself (`ks-clash`): the kernel admits no set with both, so it has judged nothin
 Lean writes a module file from the file's own map alone (`map₂`, `mkModuleData`), and `find?` looks in the imports' map first. So
 before a line is printed `elab` asks that the accepted constants found in the final Environment are those of the own map, each
 there once; else nothing is judged, status 5.
+
+**The imports of the file's text** ([ADR 0024](../adr/0024-two-checks-of-a-module-file.md), R10; proposed). Lean code of a file can change the header of its environment, the
+list of what it imports among it, or put the whole environment of a second import in place. `text-imports.fs` holds the header that Lean's import of the file's text
+makes: `after-import` (`profile.fs`) runs a word once on what the next `importModules` gives, known by the profiler's category `import`; the first of a run is that of the file's text, over before its
+first command. `text-imports?` asks that the finished file has the very same arrays of imports, modules, data and regions, in the kernel's copy of the header and in `env.header`, which
+Lean's writer reads. `?text-imports` (`cli/elab.fs`) asks it after the second check, so that a rejected proof is told; else nothing counts, status 2. Not covered: code that writes into memory, code that an
+import runs while it is read, module files changed on disk.
 
 ### A file with a module header
 
@@ -315,9 +320,7 @@ parts on disk with `unlike-each`, before a constant is written or compared; ther
   `imports-whole` in a file without the header). The object that a declaration's name meant in pass 1 (`meant`) must be the final Environment's; the
   slot's constant must be what the module's data shows, the data that Lean read (header field 6), or the axiom in place of it; a slot that the file does not
   see must be the axiom in place of the private part's constant.
-- The modules are those of the file's text. `after-import` (`profile.fs`) runs a word on what Lean's next `importModules` gives, known by the profiler's category
-  `import`; the first is that of the file's header, over before its first command. `imports-noted` holds its header (`rv-first`), and `imports-believed` wants the final
-  header, in the kernel's copy and in the one that Lean writes the module from, to have the very same arrays of imports, modules, data and regions. Else the file's code changed them: status 2.
+- The modules are those of the file's text: `imports-believed` asks `text-imports?` (above) before it reads one, else status 2.
 - The index of the modules is that of pass 1, which its hidden constants came from. When the final Environment's header has other arrays of regions,
   modules or data, nothing counts, status 2 (`same-reads?`): Lean code of the file had added to an environment with other imports.
 - The report has its words from one place (`accepted-text`), and `report` sets status 6 before the first line, so that no path gives 0.
@@ -491,6 +494,8 @@ that Lean builds from projections instead, or none).
     `tests/cli/test_olean.py`; faults in `tests/mutants/faults.d/tr-gaps-3.toml`;
   - `recheck.fs`: pass 2 on worlds of modules built in the test (`module-double.fs`), each outcome of a declaration
     and why; `tests/elab/elab_modules.py` has the real module files, altered ones among them.
+  - the imports of the file's text (`text-imports.fs`): `tests/cli/elab.fs`, each of the four arrays and each copy of the header changed alone, in both kinds of file, and a
+    rejected proof beside it; `modules.txt`, the forged headers (`import-written-otherwise` to `imports-read-again`) and files that import for their own use (`imports-for-itself` to `front-end-in-the-file`);
   - `--trust-imports` (`believed.fs`): `tests/cli/elab.fs` on the double, one case for each way out of a word; `tests/elab/elab_modules.py` runs every
     case of `modules.txt` with a header a second time with the switch; `tests/elab/elab_compare.py` runs the command itself (JSON against the schema,
     `--compare` refused, the switch in the environment or the file's text without effect).

@@ -10,11 +10,8 @@
 \ The proof is not read, nor is it asked whether the two parts agree on a body that the
 \ file sees. One that the private part has as an axiom, as unsafe or partial, with
 \ another statement or not at all counts as an axiom.
-\ The modules are those that Lean's import of the file's text read, before the file's
-\ first command: Lean code of the file can neither add one nor change what one holds
-\ (but by code that writes into memory). When the finished file has others, in the
-\ kernel's copy of the header or in the one that Lean writes the module from, nothing
-\ counts.
+\ The modules are those that Lean's import of the file's text read (text-imports.fs):
+\ when the finished file has others, nothing counts.
 \ An import's slot is that of the finished file when
 \   - each name that a declaration of the file used meant the very object that the final
 \     Environment has under it (ADR 0024 R5; recheck.fs's `meant`);
@@ -25,8 +22,6 @@
 \ Else it is changed, foreign or dropped, as settled.fs calls them.
 \
 \ Words (lf-bridge):
-\   imports-noted ( -- )  before Lean's front end is run: what its first import, the
-\       one of the file's text, reads is kept (profile.fs's after-import)
 \   imports-believed ( env kenv -- outcome )  after the first check of the file whose
 \       final environments these are (borrowed until recheck-free), its session still
 \       open: the slots marked. Not ok when the parts of the modules do not pair
@@ -40,42 +35,23 @@
 \   imports-noted ... front-end ...
 \   env kenv imports-believed ok? if kenv ['] imports-shown public settle ... then
 \
-\ State: recheck.fs's context record (rv-first; rv-believed, a cell a slot) and
-\ settled.fs's.
+\ State: recheck.fs's context record (rv-believed, a cell a slot) and settled.fs's.
 
 base @ decimal
-require ./profile.fs
 require ./recheck.fs
 require ./settled.fs
+require ./text-imports.fs
 
 bridge-open
-import: environment-header Lean.Environment.header   ( env -- header )
 lf-bridge-private set-current
-\ The arrays of a header that say what was imported: the imports, and of each module the
-\ entry, the data that Lean read and the regions where its parts lie.
-: same-reads? ( header1 header2 -- flag )
-  2dup ['] header-imports 2each = >r  2dup ['] header-modules 2each = >r
-  2dup ['] header-datas 2each = >r  ['] header-regions 2each = r> r> r> and and and ;
-\ The header that Lean's import of the file's text gives, held before the file's first
-\ command runs: what Lean code of the file makes of it later is another object.
-\ (An import that failed gives an error, which Lean reports: no header.)
-: first-noted ( r -- )
-  dup obj-tag 1 <> if drop exit then
-  0 ctor-get counted to-kernel-env
-  dup kenv-header ?dup if counted rv rv-first ! then dec ;
 \ The finished file's imports are those that Lean made for its text.
 : not-first-text ( -- s )
   s" the file's code changed what the file imports, so what its imports hide cannot be "
   msg-new s" believed" msg+ ;
 \ The first check indexed the modules when it first needed a hidden constant, or never.
 : not-begun ( outcome s -- outcome ) rv rv-why ! ;
-: first-reads? ( header -- flag )
-  rv rv-first @ 2dup and if same-reads? else 2drop false then ;
-\ (Lean code can change either copy of the header alone.)
-: written-reads? ( -- flag )
-  rv rv-env @ environment-header dup first-reads? swap dec ;
 : imports-kept ( -- outcome )
-  header first-reads? written-reads? and
+  rv rv-env @ rv rv-kenv @ text-imports?
   if outcome-ok else outcome-unsupported not-first-text not-begun then ;
 : other-reads-text ( -- s )
   s" the file's code added to an environment of its own, with other imports than the "
@@ -114,7 +90,6 @@ lf-bridge-private set-current
 lf-bridge set-current
 : believed? ( d -- flag )
   dup rv rv-believed slab-count < if rv rv-believed slab-at @ else drop false then ;
-: imports-noted ( -- ) ['] first-noted after-import ;
 : imports-believed ( env kenv -- outcome ) parts-known dup ok? if marked then ;
 lf-bridge-private set-current
 

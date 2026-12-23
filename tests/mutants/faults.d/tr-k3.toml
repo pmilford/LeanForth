@@ -134,8 +134,8 @@ reason = "the kernel's refusal in pass 2 taken as accepted"
 [[fault]]
 id = "k3-pass2-left-out"
 file = "src/cli/elab.fs"
-old = '''  ?rechecked  0 io-exit!  report'''
-new = '''  0 io-exit!  report'''
+old = '''  ?rechecked  ?text-imports'''
+new = '''  ?text-imports'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "the report reads pass 1's slots"
 
@@ -423,9 +423,9 @@ reason = "the session counts down constants in memory that was already let go"
 [[fault]]
 id = "k3-regions-before-first-session"
 file = "src/bridge/recheck.fs"
-old = '''rv rv-first held-go  rv rv-header held-go
+old = '''rv rv-header held-go
   rv /rv erase ;'''
-new = '''rv rv-first held-go  rv rv-header held-go
+new = '''rv rv-header held-go
   mp-free  rv /rv erase ;'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "a module read in the first check is let go while that check's session still holds its constants"

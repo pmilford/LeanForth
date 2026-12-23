@@ -116,7 +116,7 @@ variable import-fails   import-fails off
 : failed ( -- ) 0 box final ! ;
 : fresh ( xt -- )
   is file world{ 0 box publics !  0 writer-header !  ['] noop is in-writer  header @ 0= if full-view' then
-  compare-free ks-close recheck-free refusals-free el /el erase cli-start
+  compare-free ks-close recheck-free text-imports-free refusals-free el /el erase cli-start
   s" f.lean" el el-file 2! strict? @ cli-strict-axioms! ;
 : ran ( -- n ) ['] elab-file catch ?dup if stopped else 0 then ;
 : elab-of ( xt -- n c-addr u ) fresh ['] ran >string-execute ;   \ the status, what is printed
@@ -1249,8 +1249,38 @@ T{ ' other-text other-imports-said ' other-regions other-imports-said
   ['] honest trusted 3drop  pass-free mp-free  0 box import-answer dup 0 ctor-get {: r first :}
   live-blocks @ final-env users first users {: b u v :}
   r first-noted  final-env dup imports-believed  pass-free mp-free  >r
-  live-blocks @ b -  final-env users u -  first users v -  r> ;
+  text-imports-free  live-blocks @ b -  final-env users u -  first users v -  r> ;
 T{ trust-holds -> 0 0 0 outcome-ok }T
+\ The same without the switch, in a `module` file and in any other (ADR 0024 R10): whatever the
+\ kernel accepted, nothing of the file counts; what it rejected is told and gives the status.
+: imports-spoiled ( xt -- flag flag n )   \ said and nothing accepted; the status
+  >r r@ s\" \nerror: the file's code changed what the file imports: nothing of it counts\n" says nip
+  r> s" accepted" says 0= swap ;
+: spoiled-as-module ( xt -- flag flag n ) 1 header ! imports-spoiled 0 header ! ;
+T{ ' other-text spoiled-as-module ' other-regions spoiled-as-module ' other-modules spoiled-as-module
+   -> true true 2 true true 2 true true 2 }T
+T{ ' other-datas spoiled-as-module ' other-written spoiled-as-module ' failed-import spoiled-as-module
+   -> true true 2 true true 2 true true 2 }T
+T{ ' honest s" t: accepted; axioms: none" as-module -> 0 true }T
+: plain-other ( a-addr -- ) full-view' p-q-r text-imported copied 0 ends ;
+: plain-text ( -- ) imports' plain-other ;       : plain-regions ( -- ) regions' plain-other ;
+: plain-modules ( -- ) modules' plain-other ;    : plain-datas ( -- ) datas' plain-other ;
+: plain-written ( -- ) p-q-r text-imported 0 ends  imports' copied header' writer-header ! ;
+T{ ' plain-text imports-spoiled ' plain-regions imports-spoiled ' plain-modules imports-spoiled
+   -> true true 2 true true 2 true true 2 }T
+: plain-kernel ( -- ) p-q-r text-imported header' writer-header !  imports' copied  0 ends ;
+T{ ' plain-datas imports-spoiled ' plain-written imports-spoiled ' plain-kernel imports-spoiled
+   -> true true 2 true true 2 true true 2 }T
+T{ ' plain-text s\" \"stopped\":\"the file's code changed what the file imports: nothing of it counts\"" by-json -> 2 true }T
+\ What the kernel rejected is told: in the first check, where Lean's kernel refuses it too, and in
+\ the second, over a hidden proof.
+: plain-wrong ( -- ) s" w" prop prop thm add  plain-text ;
+: hidden-wrong ( -- ) prop with-it text-imported by-it  imports' copied  1 ends-with ;
+T{ ' plain-wrong s\" nothing of it counts\nw: wrong as written: " says
+   ' hidden-wrong s\" nothing of it counts\nt: rejected: it uses the imported 'it'" as-module -> 2 true 1 true }T
+\ Lean's errors are the file's answer; its imports are not asked.
+: other-failed ( -- ) p-q-r text-imported failed ;
+T{ ' other-failed s" what the file imports" says -> 1 false }T
 \ The public part (ADR 0024 R9) is asked as ever.
 : faces ( -- ) id-proof with-it by-it  s" t" prop 0 ax ci published  1 ends-with ;
 T{ ' faces s\" \nt: not supported yet by LeanForth: the public part of its module" trusted-says -> 2 true }T

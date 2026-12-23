@@ -88,7 +88,6 @@ begin-structure /rv
   field: rv-rest            \ true: the modules Lean left out were read
   field: rv-unread          \ why one of them could not be, a String, or 0
   field: rv-why             \ why the check could not begin, a String, or 0
-  field: rv-first           \ the header Lean's own import made (held; believed.fs), or 0
   field: rv-header          \ the header whose modules were paired (held), or 0
   /slab +field rv-believed  \ by slot: true for a hidden proof or body (believed.fs)
   /slab +field rv-reached   \ by unit: true when the unit being checked rests on it
@@ -107,7 +106,7 @@ end-structure
   rv rv-reached slab-free  rv rv-over slab-free  rv rv-believed slab-free ;
 : pass-free ( -- )   \ all but what the names meant in pass 1, and the modules read
   0 0 0 ks-over!  stores-free  rv rv-hidden held-go
-  rv rv-unread held-go  rv rv-why held-go  rv rv-first held-go  rv rv-header held-go
+  rv rv-unread held-go  rv rv-why held-go  rv rv-header held-go
   rv /rv erase ;
 lf-bridge set-current
 \ (The modules' memory last: the session counts down the constants it holds as it closes.)
