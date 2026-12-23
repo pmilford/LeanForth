@@ -36,7 +36,7 @@ It would add an exception, only by a switch, to rules R1 and R2 of [ADR 0024](00
   asked for, as in a full check of such a file. An import that the first check refuses stays refused.
   (review) The modules are those of the file's text: Lean's own import of them ends before the file's first command, and the header it makes is held
   from then on (`after-import`, `imports-noted`). When the finished file's header, in its kernel's copy or in the one that Lean writes the module from, has another array of imports, modules, module data or regions, code of
-  the file changed them, and nothing counts, status 2: `the file's code changed what the file imports`.
+  the file changed them, and nothing counts, status 2: `the file's code changed or reloaded what the file imports`.
 - **T3 What is not checked:** the proof of any imported theorem; a body that a module hides; what those rest on; whether the exported and
   the private part of a module agree (R6) on a body that the file sees; two hidden constants of one name (R7).
   (built, and stricter since the review) The private parts, which Lean has mapped already, are read for two things only. The kind and the statement of each
@@ -46,8 +46,9 @@ It would add an exception, only by a switch, to rules R1 and R2 of [ADR 0024](00
 - **T4 A false hidden proof** is not found. A theorem of the file that uses it is `accepted on trust`, even one that says `False`. A full check
   says `rejected`, status 1. A hidden `sorry` is not seen either; a full check says `NOT PROVED`.
   (review) **What remains of the file's own code.** Lean code that the file runs cannot supply such a proof by importing one more module or by changing
-  what a module holds in Lean's memory (T2). Three things stay: code that writes into the memory of the process (`unsafe`); code of an *import* that runs while Lean
-  imports it (an `initialize`), which is trusted like the import's proofs; and a module file that was changed on disk before the run. So the switch is not for judging a file, or imports, that you do not trust.
+  what a module holds in Lean's memory (T2). What stays: code that writes into the memory of the process (`unsafe`); code of an *import* that runs while Lean
+  imports it (an `initialize`), which is trusted like the import's proofs; a module file that was changed on disk, before the run or by the file's own code during it (what was checked is then not
+  what the next reader of that import gets); and code that acts otherwise in LeanForth than in Lean, so that the module file Lean writes is another than the one judged. The last two are open in a full check too. So the switch is not for judging a file, or imports, that you do not trust.
   A full check asks the same of the imports by [ADR 0024](0024-two-checks-of-a-module-file.md), R10 (proposed).
 - **T5 Words of the report** (the numbers here and in T6 are examples). The first line, before any declaration:
   `TRUSTED IMPORTS (--trust-imports): what the imports hide was not checked; this is not a full check`.

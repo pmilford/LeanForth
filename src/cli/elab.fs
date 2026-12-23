@@ -326,7 +326,7 @@ texts-end constant seed-files
 \ 0024 R10). Asked last, so that what the checks rejected is told and gives the status.
 : ?text-imports ( -- )
   el el-final @ ?dup 0= if exit then  el el-env @ text-imports? if exit then
-  s" the file's code changed what the file imports: nothing of it counts"
+  s" the file's code changed or reloaded what the file imports: nothing of it counts"
   exit-undecided fail ;
 
 \ ---- What a declaration rests on: the library slots its slot reaches, blocks whole.

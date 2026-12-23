@@ -914,7 +914,7 @@ theorem no : False := bad
 status 1
 says no: rejected: it uses the imported 'bad'
 trusted 2
-trusted-says error: the file's code changed what the file imports, so what its imports hide cannot be believed
+trusted-says error: the file's code changed or reloaded what the file imports, so what its imports hide cannot be believed
 trusted-says accepted on trust: 0 declarations; refused: 0
 trusted-never no:
 module
@@ -926,7 +926,7 @@ theorem no : False := bad
 status 1
 says no: rejected: it uses the imported 'made_up'
 trusted 2
-trusted-says error: the file's code changed what the file imports, so what its imports hide cannot be believed
+trusted-says error: the file's code changed or reloaded what the file imports, so what its imports hide cannot be believed
 trusted-says accepted on trust: 0 declarations; refused: 0
 trusted-never no:
 module
@@ -936,9 +936,9 @@ invent! A made_up
 theorem no : False := made_up
 === case import-written-otherwise
 status 2
-says error: the file's code changed what the file imports: nothing of it counts
+says error: the file's code changed or reloaded what the file imports: nothing of it counts
 never x0:
-trusted-says error: the file's code changed what the file imports, so what its imports hide cannot be believed
+trusted-says error: the file's code changed or reloaded what the file imports, so what its imports hide cannot be believed
 trusted-never x0:
 module
 public import GA
@@ -947,7 +947,7 @@ public theorem x0 : X = 0 := by decide
 written_import! GA GB
 === case import-written-otherwise-plain
 status 2
-says error: the file's code changed what the file imports: nothing of it counts
+says error: the file's code changed or reloaded what the file imports: nothing of it counts
 never x0:
 import GA
 import Tool
@@ -955,7 +955,7 @@ theorem x0 : X = 0 := by decide
 written_import! GA GB
 === case import-said-otherwise
 status 2
-says error: the file's code changed what the file imports: nothing of it counts
+says error: the file's code changed or reloaded what the file imports: nothing of it counts
 never x0:
 import GA
 import Tool
@@ -963,7 +963,7 @@ theorem x0 : X = 0 := by decide
 said_import! GA GB
 === case imports-read-otherwise
 status 2
-says error: the file's code changed what the file imports: nothing of it counts
+says error: the file's code changed or reloaded what the file imports: nothing of it counts
 never c:
 import RA
 import Tool
@@ -971,8 +971,8 @@ rehome! RA RB
 theorem c : Falsy := trivial
 === case imports-read-otherwise-in-module
 status 2
-says error: the file's code changed what the file imports: nothing of it counts
-trusted-says error: the file's code changed what the file imports, so what its imports hide cannot be believed
+says error: the file's code changed or reloaded what the file imports: nothing of it counts
+trusted-says error: the file's code changed or reloaded what the file imports, so what its imports hide cannot be believed
 never c:
 module
 public import RA
@@ -981,7 +981,7 @@ rehome! RA RB
 public theorem c : Falsy := trivial
 === case modules-named-otherwise
 status 2
-says error: the file's code changed what the file imports: nothing of it counts
+says error: the file's code changed or reloaded what the file imports: nothing of it counts
 never c:
 import RA
 import Tool
@@ -989,7 +989,7 @@ rehome_modules! RA RB
 theorem c : Falsy := trivial
 === case imports-read-otherwise-in-prelude
 status 2
-says error: the file's code changed what the file imports: nothing of it counts
+says error: the file's code changed or reloaded what the file imports: nothing of it counts
 never c:
 prelude
 import RA
@@ -998,7 +998,7 @@ rehome_alone! RA RB
 theorem c : Falsy := trivial
 === case imports-read-again
 status 2
-says error: the file's code changed what the file imports: nothing of it counts
+says error: the file's code changed or reloaded what the file imports: nothing of it counts
 never t:
 import GA
 import Tool

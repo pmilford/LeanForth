@@ -46,7 +46,7 @@ bridge-open
 lf-bridge-private set-current
 \ The finished file's imports are those that Lean made for its text.
 : not-first-text ( -- s )
-  s" the file's code changed what the file imports, so what its imports hide cannot be "
+  s" the file's code changed or reloaded what the file imports, so what its imports hide cannot be "
   msg-new s" believed" msg+ ;
 \ The first check indexed the modules when it first needed a hidden constant, or never.
 : not-begun ( outcome s -- outcome ) rv rv-why ! ;

@@ -261,7 +261,7 @@ list of what it imports among it, or put the whole environment of a second impor
 makes: `after-import` (`profile.fs`) runs a word once on what the next `importModules` gives, known by the profiler's category `import`; the first of a run is that of the file's text, over before its
 first command. `text-imports?` asks that the finished file has the very same arrays of imports, modules, data and regions, in the kernel's copy of the header and in `env.header`, which
 Lean's writer reads. `?text-imports` (`cli/elab.fs`) asks it after the second check, so that a rejected proof is told; else nothing counts, status 2. Not covered: code that writes into memory, code that an
-import runs while it is read, module files changed on disk.
+import runs while it is read, module files changed on disk (by the file's own code during the run too), code that acts otherwise here than in Lean.
 
 ### A file with a module header
 

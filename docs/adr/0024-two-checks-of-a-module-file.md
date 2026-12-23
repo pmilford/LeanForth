@@ -37,7 +37,7 @@ Lean is 4.35.0; the lines are of `src/Lean/Environment.lean`.
   constant (all but the names of binders) counts as the same one, since Lean code can load an import twice (`importModules`); in a
   file with it the rule stays the very object. In a file without the header each import used must also be what its own module holds.
   The limit, for both kinds of file: the modules are those that the finished environment's own header names, so Lean code that forges
-  the header is not noticed; `check --olean` reads the module file itself. (R10, the amendment below, would end this limit.) (These four sentences are of 2026-12-22, later than
+  the header is not noticed; `check --olean` reads the module file itself. (R10, the amendment below, would end this limit for what the code does in the checked run.) (These four sentences are of 2026-12-22, later than
   the owner's yes to this ADR; he confirmed them the same day.) An `example` over a constant that
   the finished file lacks is checked over the constant it was elaborated with.
 - **R6 The parts must agree.** What the file saw of an import is the same object as in the private part, or a theorem or a hidden
@@ -98,11 +98,12 @@ Approval status: proposed 2026-12-23, PROPOSED, not approved by the owner; built
 
 1. **The gap.** A Lean file may contain code, and that code can change the list of what the file imports, unseen by the checker. `elab` says `accepted`, status 0;
    whoever then imports the file gets the other modules, where a definition can mean something else, and proves `False`. Lean does not notice it either.
-2. **What is refused in addition.** Such a file: status 2, `the file's code changed what the file imports: nothing of it counts`, with and without the word `module`.
+2. **What is refused in addition.** Such a file: status 2, `the file's code changed or reloaded what the file imports: nothing of it counts`, with and without the word `module`.
 3. **Evidence.** All six known attack files are refused. Three Mathlib files and one Physlib file give the same report as before, all constants equal to Lean's.
 4. **What it could refuse wrongly.** A file whose own code reads its imports again and goes on with the new copy. No such file was found in Mathlib, its packages or Physlib.
-5. **What remains.** Code that writes into the program's memory, code that an import runs while it is read, and module files changed on disk.
-6. **Recommendation: yes.** It only refuses more, costs no time worth naming, and closes every way we know by which ordinary Lean code gets such a file accepted.
+5. **What remains.** Code that acts otherwise in LeanForth than in Lean; code that replaces an import's file on disk; code that writes into the program's memory;
+   code that an import runs while it is read. For a file you do not trust: `check --olean`, which runs none of its code.
+6. **Recommendation: yes.** It only refuses more, costs no time worth naming, and no change of the list that the file makes in the checked run itself goes unseen, as far as we know.
 
 ### The rule
 
@@ -121,6 +122,10 @@ Approval status: proposed 2026-12-23, PROPOSED, not approved by the owner; built
 ### What remains
 
 - Code that writes into memory (`unsafe`) can change what is held. `check --olean` on the module file that Lean wrote reads it in another process, and is still the advice for a file that is not trusted.
+- Two ways need no `unsafe` code. Each was run (2026-12-23, [review](../development/forth-reviews/2026-12-23-import-list.md), M2): `elab` gives status 0, and pinned Lean then proves `False` in the importer.
+  - Code that acts otherwise in LeanForth than in Lean: it asks for the name of the process, or an environment variable, and changes the list only when Lean itself builds the file. Nothing is changed in the checked run, so there is
+    nothing to see; `--compare` with that module file says `all Lean's`, as it compares constants only.
+  - Code that replaces an import's file on disk during the run, after Lean has read it. The checks are over what was read; whoever imports the file reads the new one.
 - Code of an import that runs while Lean reads it (`initialize`), and module files changed on disk before the run: both are part of what Lean read.
 - It does not end the class of plan row 9.4.9zf: `elab` still judges the environment, not the module as written.
 

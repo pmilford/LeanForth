@@ -1221,7 +1221,7 @@ T{ ' unpaired-early s\" \nerror: the modules of the final environment and their 
 : imports-another ( -- ) id-proof with-it  text-imported  Q+ by-bad ;
 : imports-it ( -- ) id-proof with-it  Q+ text-imported  by-bad ;
 : other-imports-said ( xt -- n flag )
-  s\" \nerror: the file's code changed what the file imports, so what its imports hide cannot be believed\nstopped early: only what was refused until then is told\naccepted on trust: 0 declarations; refused: 0" trusted-says ;
+  s\" \nerror: the file's code changed or reloaded what the file imports, so what its imports hide cannot be believed\nstopped early: only what was refused until then is told\naccepted on trust: 0 declarations; refused: 0" trusted-says ;
 T{ ' imports-another other-imports-said
    ' imports-it s\" \nno: accepted on trust; axioms seen: none; uses 1 imported constants, 1 of them believed" trusted-says
    -> 2 true 6 true }T
@@ -1254,7 +1254,7 @@ T{ trust-holds -> 0 0 0 outcome-ok }T
 \ The same without the switch, in a `module` file and in any other (ADR 0024 R10): whatever the
 \ kernel accepted, nothing of the file counts; what it rejected is told and gives the status.
 : imports-spoiled ( xt -- flag flag n )   \ said and nothing accepted; the status
-  >r r@ s\" \nerror: the file's code changed what the file imports: nothing of it counts\n" says nip
+  >r r@ s\" \nerror: the file's code changed or reloaded what the file imports: nothing of it counts\n" says nip
   r> s" accepted" says 0= swap ;
 : spoiled-as-module ( xt -- flag flag n ) 1 header ! imports-spoiled 0 header ! ;
 T{ ' other-text spoiled-as-module ' other-regions spoiled-as-module ' other-modules spoiled-as-module
@@ -1271,7 +1271,7 @@ T{ ' plain-text imports-spoiled ' plain-regions imports-spoiled ' plain-modules 
 : plain-kernel ( -- ) p-q-r text-imported header' writer-header !  imports' copied  0 ends ;
 T{ ' plain-datas imports-spoiled ' plain-written imports-spoiled ' plain-kernel imports-spoiled
    -> true true 2 true true 2 true true 2 }T
-T{ ' plain-text s\" \"stopped\":\"the file's code changed what the file imports: nothing of it counts\"" by-json -> 2 true }T
+T{ ' plain-text s\" \"stopped\":\"the file's code changed or reloaded what the file imports: nothing of it counts\"" by-json -> 2 true }T
 \ What the kernel rejected is told: in the first check, where Lean's kernel refuses it too, and in
 \ the second, over a hidden proof.
 : plain-wrong ( -- ) s" w" prop prop thm add  plain-text ;

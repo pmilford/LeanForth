@@ -112,11 +112,13 @@ string literal stands for, `String.ofList` and `Char.ofNat`, count as used):
   that the file added for it alone is checked over that constant.
 
 Lean code of a file can also change what the file imports: the list that Lean writes into its module file, or what the imported modules hold
-in memory. The theorems then mean something else to whoever imports the file. Pinned Lean accepts that; LeanForth ends with status 2, `the file's code changed what the
+in memory. The theorems then mean something else to whoever imports the file. Pinned Lean accepts that; LeanForth ends with status 2, `the file's code changed or reloaded what the
 file imports: nothing of it counts`, with or without the word `module`, and tells only what it refused. Code may import modules for its own use, as long as
 the file goes on in the environment that Lean made for its text; one that goes on in an environment read again is refused too, though its imports are the same.
-Code that writes into the memory of the process gets round this, and so may an import whose own code runs while it is read (`initialize`): use
-[`check --olean`](COMMAND_LINE.md) on the module file for a file you do not trust.
+Code that writes into the memory of the process gets round this, and so may an import whose own code runs while it is read (`initialize`). Two more ways need no
+such means, and `elab` gives status 0 for both: code that acts otherwise in LeanForth than in Lean (it can ask which program runs it) and changes the list only when Lean
+builds the file; and code that replaces an import's file on disk during the run, after it was read. Use
+[`check --olean`](COMMAND_LINE.md) on the module file for a file you do not trust: it runs none of the file's code.
 
 When a constant of the file is no longer among those that Lean would write into its module file, nothing is judged: status 5,
 `the file's final environment is not one this command can check`.
@@ -210,7 +212,7 @@ imported constants: 18 reached; 16 checked as the file sees them, 2 believed, no
   sees in an import, is NOT PROVED as ever: `accepted on trust; NOT PROVED: depends on ...`.
 - `believed, not checked`: the imported constants of which only the statement was used.
 - The status is 6 where a full check could give 0. The others stay: 1 for a wrong theorem of the file, 2 for what is not supported, or when code of the file
-  changed what the file imports.
+  changed what the file imports, or reloaded it.
 - A run that stops early tells what was refused until then, and nothing that was accepted.
 - With `--json`: `"verdict":"accepted on trust"`, `"proved":false`, `"axiomsSeen"` in place of `"axioms"`, `"importedBelieved"`; in the last object
   `"importsTrusted":true`, `"accepted":0` and `"acceptedOnTrust"`.
@@ -346,7 +348,8 @@ Run the file from its package's folder, as below for a module: Lean puts the mod
 bound variables, so under another path they differ.
 `unsafe` and `partial` constants, which prove nothing, have a line of their own. When anything is not equal, the
 status is 7, unless something else gives another. The comparison comes after the verdicts and changes none; it does not say that a
-constant is right. It covers constants only, not simp sets, instances or other attributes that a later file reads.
+constant is right. It covers constants only: not the list of what the module imports, nor simp sets, instances or other attributes that a later file reads.
+So `all Lean's` does not say that Lean's module file imports what the file's text does.
 Give the options the module was built with. A file for which Lean reports errors is not compared.
 
 ## Exit status
