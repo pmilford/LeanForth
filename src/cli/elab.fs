@@ -495,14 +495,18 @@ texts-end constant seed-files
 \ an error Lean does not give, and went on from there.
 : operation-text ( -- c-addr u )
   s" LeanForth refused it to the file's code, whose run may differ from Lean's" ;
-: j-operation ( c-addr u -- )
+\ Its line, why ( -- c-addr u ) the reason.
+: j-unsupported ( c-addr u why -- ) {: why :}
   j-open s" operation" j-text  s" not supported yet by LeanForth" s" verdict" j-text
-  operation-text s" reason" j-text j-close ;
-: t-operation ( c-addr u -- )
-  type ." : not supported yet by LeanForth: " operation-text type cr ;
-: operation-refused ( c-addr u -- )
-  1 el el-operations +!  exit-undecided cli-code!
-  ['] j-operation ['] t-operation reported ;
+  why execute s" reason" j-text j-close ;
+: t-unsupported ( c-addr u why -- )
+  {: why :} type ." : not supported yet by LeanForth: " why execute type cr ;
+: j-operation ( c-addr u -- ) ['] operation-text j-unsupported ;
+: t-operation ( c-addr u -- ) ['] operation-text t-unsupported ;
+\ Told by the two words for the two forms: the run may not be Lean's.
+: differs ( c-addr u json text -- )
+  1 el el-operations +!  exit-undecided cli-code!  reported ;
+: operation-refused ( c-addr u -- ) ['] j-operation ['] t-operation differs ;
 \ An answer that lacks binder names is right, so the status stays; the file's code can
 \ show it.
 : bare-verdict ( -- c-addr u ) s" answered without binder names" ;
@@ -513,8 +517,15 @@ texts-end constant seed-files
   bare-text s" reason" j-text j-close ;
 : t-bare ( c-addr u -- ) type ." : " bare-verdict type ." : " bare-text type cr ;
 : bare-told ( c-addr u -- ) ['] j-bare ['] t-bare reported ;
+\ One that may lack an mdata node is not known to be right: the run may differ.
+: lost-text ( -- c-addr u )
+  s" its answer can lack metadata of Lean's, so the file's run may differ from Lean's" ;
+: j-lost ( c-addr u -- ) ['] lost-text j-unsupported ;
+: t-lost ( c-addr u -- ) ['] lost-text t-unsupported ;
+: lost-told ( c-addr u -- ) ['] j-lost ['] t-lost differs ;
 : all-refused ( -- )
-  refused-all ['] operation-refused io-refused-each  ['] bare-told kernel-bare-each ;
+  refused-all ['] operation-refused io-refused-each  ['] lost-told kernel-lost-each
+  ['] bare-told kernel-bare-each ;
 
 \ ---- The end audit: every constant of the final environment that is not an imported one
 \ is an object the session inserted. Lean's constants are an SMap: map1 of the imports,

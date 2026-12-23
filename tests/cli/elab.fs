@@ -102,7 +102,7 @@ set-order
 : ends-with ( n -- ) env @ swap newest-of 0 ended ;   \ n of them the file's own
 : failed ( -- ) 0 box final ! ;
 : fresh ( xt -- )
-  is file world{ 0 box publics !  0 writer-header !  ['] noop is in-writer  header @ 0= if full-view' then
+  is file world{ 0 box file!  0 box publics !  0 writer-header !  ['] noop is in-writer  header @ 0= if full-view' then
   compare-free ks-close recheck-free refusals-free el /el erase cli-start
   s" f.lean" el el-file 2! strict? @ cli-strict-axioms! ;
 : ran ( -- n ) ['] elab-file catch ?dup if stopped else 0 then ;
@@ -975,6 +975,12 @@ T{ ' asks-fun s\" \nLean.Kernel.check: answered without binder names: what LeanF
 T{ ' asks-fun s\" {\"operation\":\"Lean.Kernel.check\",\"verdict\":\"answered without binder names\"," by-json
    -> 0 true }T
 T{ ' asks-prop s" Lean.Kernel.check" says ' good s" Lean.Kernel.check" says -> 0 false 0 false }T
+\ One that may lack an mdata of a constant (md := mdata Prop -> Prop): said, and 2.
+: asks-lost ( -- )
+  s" md" type0 0 box prop expr-mk-mdata prop all 1 def add  env @ dup inc 0 box s" md" cst kernel-whnf dec good ;
+T{ ' asks-lost s\" \nLean.Kernel.whnf: not supported yet by LeanForth: its answer can lack metadata of Lean's, so" says -> 2 true }T
+T{ ' asks-lost s\" {\"operation\":\"Lean.Kernel.whnf\",\"verdict\":\"not supported yet by LeanForth\",\"reason\":\"its answer" by-json
+   -> 2 true }T
 \ The report of a file that asked is that of the file that did not, line for line.
 2variable plain   variable plain-n
 : kept-text ( n c-addr u -- ) dup allocate throw swap 2dup plain 2! move plain-n ! ;

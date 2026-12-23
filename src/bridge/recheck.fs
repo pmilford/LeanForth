@@ -210,9 +210,12 @@ lf-bridge-private set-current
   paired ok? if mp-index else
     s" the modules of the final environment and their files do not pair" msg-new invalid
   then ;
-: parts-ready ( -- )   \ once: the parts of the Environment being added to
+\ (Of the file's own imports, whoever asks first: a declaration, or a question over an
+\ Environment that the file's code made.)
+: parts-ready ( -- )   \ once
   rv rv-hidden @ if exit then
-  mk-empty-array rv rv-hidden !  ks ks-kenv @ rv rv-kenv !  index-filled ;
+  mk-empty-array rv rv-hidden !
+  file-kenv ?dup 0= if ks ks-kenv @ then rv rv-kenv !  index-filled ;
 : as-axiom ( cinfo -- cinfo' )
   cinfo-val val-cval counted axiom-new dup kind-axiom cinfo-new swap dec ;
 : shown-axiom ( name cinfo -- cinfo' ) as-axiom tuck swap rv rv-real nmap! ;

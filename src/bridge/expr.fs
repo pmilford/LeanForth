@@ -106,6 +106,13 @@ lf-bridge set-current
 \ An application's head, and its number of arguments.
 : get-app-fn ( e -- f ) begin dup app? while app-fn repeat ;
 : app-args# ( e -- n ) 0 swap begin dup app? while app-fn swap 1+ swap repeat drop ;
+\ Seen through mdata: a node, and the head of e with its number of arguments.
+lf-bridge-private set-current
+: marked? ( e -- flag ) expr-kind k-mdata = ;
+: peeled ( e -- e' ) begin dup marked? while mdata-expr repeat ;
+: peeled-spine ( e -- head n )
+  0 swap begin peeled dup app? while app-fn swap 1+ swap repeat swap ;
+lf-bridge set-current
 
 \ ---- the cached data (rt's expr-data: the scalar past the objects, a level's too)
 : expr-hash ( e -- u ) expr-data u32-mask and ;

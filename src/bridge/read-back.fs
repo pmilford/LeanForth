@@ -84,11 +84,6 @@ defer term>expr ( term -- e )
   dup lf-const-levels# {: c n :} c lf-const-name id>name
   0 box n 0 ?do c n 1- i - lf-const-level@ level>obj swap list-cons loop
   expr-mk-const ;
-\ A Nat of n limbs, the lowest first.
-: limb+ ( acc u -- acc' ) {: acc u :}
-  acc cell-bits box nat-shiftl acc dec  u cell-to-nat  2dup nat-add >r dec dec r> ;
-: limbs>nat ( addr n -- nat )
-  {: a n :} 0 box n 0 ?do a n 1- i - cells + @ limb+ loop ;
 : nat-read ( term -- e ) lf-lit-vector limbs>nat 0 ctor-1 expr-mk-lit ;
 : str-read ( term -- e ) lf-str-text mk-string 1 ctor-1 expr-mk-lit ;
 : proj-read ( term -- e )
@@ -113,9 +108,11 @@ is term>expr
 : read-free ( -- ) rb rb-memo cache-free ;
 ' read-free context-teardown
 : reading ( term fvars -- e ) locals-known term>expr ;
+\ xt with a memo of its own, which it leaves empty: around every use of these words.
+: read-with ( i*x xt -- j*x ) read-free catch read-free throw ;
 lf-bridge set-current
 : read-binders? ( -- flag ) rb rb-binders @ ;
 : read-back ( term fvars -- e )
-  read-free false rb rb-binders !  ['] reading catch  read-free throw ;
+  false rb rb-binders !  ['] reading read-with ;
 bridge-close
 base !

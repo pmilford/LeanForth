@@ -13,8 +13,10 @@
 \     (rt/io.fs's io-asked-noted), which then gives status 2. Lean's kernel can answer
 \     whnf and isDefEq of a term that check refuses; LeanForth says that it has no answer.
 \ kernel-bare-each ( xt -- )  xt ( c-addr u -- ) on the Lean name of each function that
-\     has, since kernel-bare-clear ( -- ), given an answer equal to Lean's but not the
-\     same: a binder's name and info, or an mdata, is missing in it
+\     has, since kernel-bare-clear ( -- ), given an answer without a binder's name and
+\     info, for which Lean's == does not ask, or one for a term with mdata
+\ kernel-lost-each ( xt -- )  the same for each that gave an answer which may lack an
+\     mdata that Lean's has, so that Lean's == can tell them apart (mdata.fs)
 \
 \ How. The term is closed over the free variables that it reaches (through their types and
 \ values), fun for a local and let for a let variable (lctx.fs), and written as the value
@@ -24,6 +26,13 @@
 \ job on the rest and leaves the answer, read back (read-back.fs), in a cell. The caller
 \ reads the cell and how the check ended, never the slot's outcome. The two terms of
 \ isDefEq go as one application, whose type nobody asks.
+\
+\ A question changes nothing for a later declaration. It is asked over the imports of the
+\ file alone (add-decl.fs's file-kenv): one over an Environment with other imports has
+\ an answer only when its term needs no constant, and a constant that the file neither
+\ imported nor declared is refused, before the session has it. What was met until then
+\ is forgotten (closure.fs's cl-forget); an import that the kernel itself rejects stays
+\ rejected, as it is for a declaration.
 \
 \ A question asked while a declaration is added or checked is refused before anything is
 \ touched: there is one context record a call (kd, lx, aq), and one step at a time.
@@ -37,6 +46,7 @@ base @ decimal
 require ./add-decl.fs
 require ./lctx.fs
 require ./read-back.fs
+require ./mdata.fs
 require ../rt/io.fs
 
 bridge-open
@@ -48,24 +58,33 @@ begin-structure /aq
   field: aq-lctx            \ the question's local context and term (owned)
   field: aq-term
   /memo +field aq-met       \ the names of the free variables met
+  /memo +field aq-mdata     \ terms under an mdata node: the closed term's, and those of
+                            \ the constants that the check looked up (mdata.fs)
   field: aq-lost            \ true: the term has one that the context lacks
   field: aq-params          \ every universe parameter met, once, a List (owned)
   field: aq-outcome         \ how the check ended
   field: aq-answer          \ the answer found, an Expr (owned) or a boxed flag, or 0
 end-structure
 /aq context-record: aq
-1 cells context-record: bare    \ a bit for each function (kernel-bare-each)
+2 cells context-record: bare    \ a bit for each function (kernel-bare-each), and the
+                                \ same for kernel-lost-each
 : asked-free ( -- )
-  lx-free  aq aq-met nmap-free  aq aq-lctx held-go  aq aq-term held-go
-  aq aq-params held-go  aq aq-answer held-go ;
+  lx-free  aq aq-met nmap-free  aq aq-mdata memo-free
+  aq aq-lctx held-go  aq aq-term held-go  aq aq-params held-go  aq aq-answer held-go ;
 ' asked-free context-teardown
 lf-bridge set-current
-: kernel-bare-clear ( -- ) 0 bare ! ;
-: bare-one ( xt ask -- xt )
-  dup bare @ swap mask-bit? if io-asked-name 2 pick execute else drop then ;
-: kernel-bare-each ( xt -- ) asked-check bare-one asked-whnf bare-one drop ;
+: kernel-bare-clear ( -- ) bare 2 cells erase ;
 lf-bridge-private set-current
-: bare-noted ( -- ) 1 aq aq-ask @ lshift bare @ or bare ! ;
+: told-one ( xt mask ask -- xt mask )
+  2dup mask-bit? if io-asked-name 3 pick execute else drop then ;
+: told-each ( xt mask -- ) asked-check told-one asked-whnf told-one 2drop ;
+lf-bridge set-current
+: kernel-bare-each ( xt -- ) bare @ told-each ;
+: kernel-lost-each ( xt -- ) bare cell+ @ told-each ;
+lf-bridge-private set-current
+: told! ( a-addr -- ) 1 aq aq-ask @ lshift over @ or swap ! ;
+: bare-noted ( -- ) bare told! ;
+: lost-noted ( -- ) bare cell+ told! ;
 
 \ ---- The answers without a result. Lean's own exceptions, and LeanForth's, which is
 \ noted.
@@ -142,9 +161,10 @@ defer reach-locals ( e -- )
   dup has-mvar? swap has-fvar? or dup if
     drop s" a metavariable or a loose variable is left in it or its context" no-answer
   then ;
-\ The imported constants it needs, checked as a declaration's are.
+\ The imported constants it needs, checked as a declaration's are. A refusal that is the
+\ question's own is forgotten.
 : need-refused ( e -- r | 0 )
-  ks-need cl-ok? if 0 exit then need drop cl-again unanswered ;
+  ks-need cl-ok? if 0 exit then need drop cl-forget unanswered ;
 : enter-refused ( -- r | 0 )
   kd kd-kenv @ ks-enter dup ok? if drop 0 exit then
   s" the kernel session did not open: " msg-new swap outcome-text msg+ unanswered ;
@@ -162,12 +182,31 @@ defer reach-locals ( e -- )
   lf-check-left @ lf-minfer-start-env
   lf-check-value-root locals# 0 ['] next-entered ok-fold ;
 : locals-array ( -- a ) lx lx-fvars @ ;
+\ The terms under the mdata of every constant whose type, value or rules the kernel can
+\ have copied into the answer: it looked it up by its name for that, and the check's
+\ candidate has each look-up (kernel/environment.fs; one it had no room for: no answer).
+: mdata-kept ( e -- ) aq aq-mdata mdatas-in ;
+: cinfo-mdata ( cinfo -- )
+  dup cinfo-val swap cinfo-kind {: v k :}
+  v val-type mdata-kept  v k val-value ?dup if mdata-kept then
+  k info-rec = if v recv-rules [: ( rule -- ) rule-rhs mdata-kept ;] list-each then ;
+: look-mdata ( k -- )
+  lf-look-at @ lf-look-name id>name  dup find+ ?dup if cinfo-mdata then  dec ;
+: looks-read ( -- ) lf-cand-looked@ 0 ?do i look-mdata loop ;
+: looked-mdata ( -- outcome )
+  ['] looks-read read-with
+  lf-env-cand lf-cand-lost @ if outcome-full else outcome-ok then ;
 \ Only what reads the answer back may fail by itself: a THROW of a kernel word goes on.
 : answer-read ( term -- outcome )
   locals-array ['] read-back catch if 2drop outcome-unsupported exit then
-  aq aq-answer ! outcome-ok ;
+  aq aq-answer !  looked-mdata ;
 \ The jobs. whnf and isDefEq want the term with free variables in it, as Lean has it.
 : check-job ( body -- outcome ) lf-minfer-walk ok-then? if answer-read then ;
+\ The same type without a check (Lean's infer_only): what it looks up is what the type
+\ is made of, without the constants that check unfolds to compare two types.
+: infer-job ( body -- outcome )
+  true lf-minfer-aside !  lf-minfer-close ok-then? if lf-minfer-walk ok-then? if
+    drop looked-mdata then then ;
 : whnf-job ( body -- outcome )
   lf-minfer-close ok-then? if lf-minfer-whnf-job ok-then? if answer-read then then ;
 : flag-answer ( flag -- outcome ) 1 and box aq aq-answer ! outcome-ok ;
@@ -190,14 +229,27 @@ defer reach-locals ( e -- )
 : question-cinfo ( e -- cinfo )
   question-name aq aq-params @ counted question-type cval-new
   swap counted 0 box thm-new dup kind-thm cinfo-new swap dec ;
-: mdata-step ( e w -- flag )
-  swap expr-kind k-mdata = if 1 swap walk-n ! false else drop true then ;
-: mdata-in? ( e -- flag ) ['] mdata-step walked 0<> ;
-\ (A flag has no names to miss.)
-: bare-answer? ( e -- flag )
-  aq aq-answer @ object? if mdata-in? read-binders? or else drop false then ;
+: step-run ( e -- )
+  outcome-unknown aq aq-outcome !
+  question-cinfo dup default-fuel ['] question ks-ask dec ;
+: mdata-in? ( e -- flag ) ['] mark-step walked 0<> ;
+\ The answer may lack an mdata that Lean's has: one of the term's own, or of a constant.
+\ For check, only when it still may with the constants that its type is made of.
+: may-lack? ( e -- flag )
+  mdata-kept  aq aq-answer @  aq aq-ask @ asked-whnf =  aq aq-mdata mdata-lost? ;
+: inferred? ( e -- flag )
+  aq aq-mdata memo-free  ['] infer-job aq aq-job !  step-run  aq aq-outcome @ ok? ;
+: lost-mdata? ( e -- flag ) {: e :}
+  e may-lack? 0= if false exit then
+  aq aq-ask @ asked-check <> if true exit then
+  e inferred? 0= e may-lack? or ;
+\ (A flag has no names or mdata to miss.)
+: differences-noted ( e -- )
+  dup lost-mdata? if lost-noted then
+  mdata-in? read-binders? or if bare-noted then ;
 : answer-given ( e -- r )
-  bare-answer? if bare-noted then  aq aq-answer @ counted except-ok ;
+  aq aq-answer @ {: answer :}
+  answer object? if differences-noted else drop then  answer counted except-ok ;
 : kernel-refused ( -- r )
   ks-code rule-msg text-exc lean-refuses ;
 : no-verdict-text ( -- s )
@@ -208,7 +260,7 @@ defer reach-locals ( e -- )
   outcome-rejected = ks-code ruled? and
   if kernel-refused else no-verdict-text unanswered then ;
 : step-taken ( e -- r )
-  dup question-cinfo dup default-fuel ['] question ks-ask dec given ;
+  dup step-run given ;
 \ Why the closed term cannot be asked, or 0 and the session is entered.
 : closed-refused ( e -- r | 0 )
   dup const-refused ?dup if nip exit then
@@ -224,16 +276,20 @@ defer reach-locals ( e -- )
   asked-free aq /aq erase  lx-start
   aq aq-ask !  aq aq-job !  aq aq-term !  aq aq-lctx !
   0 box aq aq-params !  outcome-unknown aq aq-outcome ! ;
-: too-deep ( -- r )
-  closure-stopped s" it recursed too deep" no-answer ;
+: too-deep ( -- r ) s" it recursed too deep" no-answer ;
 \ What a question leaves: the session as before, but for the checked imports. One that it
 \ opened over an Environment without the quotient has too small a base for the file.
 : let-go-of ( opened? -- )
   give-back asked-free kd kd-detail held-go
   if ks-own-base? ks-broken? 0= and if ks-close then then ;
+\ The Environment that the file imported, when the question is about one made of it.
+: imported-here ( -- kenv | 0 )
+  file-kenv dup if dup imports-of kd kd-kenv @ imports-of <> if drop 0 then then ;
+: cut-off ( code -- r 0 | code )
+  kss-open? if cl-forget then  dup deep? if drop too-deep 0 then ;
 : guarded-asked ( -- r )
   kss-open? 0= {: new? :}
-  ['] reply ['] ks-apart catch dup if dup deep? if 2drop too-deep 0 then then
+  imported-here ['] reply ['] ks-apart catch dup if nip nip cut-off then
   new? let-go-of throw ;
 : busy-answer ( kenv lctx e job ask -- r )   \ (aq is the running question's)
   nip >r dec dec dec s" the kernel is at work on a declaration" msg-new r> unanswered-of ;

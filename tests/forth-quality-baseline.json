@@ -247,6 +247,14 @@
   "shuffles": 0,
   "words": 3
  },
+ "src/bridge/mdata.fs": {
+  "globals": 2,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 4,
+  "shuffles": 2,
+  "words": 26
+ },
  "src/bridge/read-back.fs": {
   "globals": 2,
   "long lines": 0,

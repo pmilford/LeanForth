@@ -712,12 +712,19 @@ theorem t : 1 = 1 := rfl
 status 2 operation
 says Lean.Kernel.whnf: not supported yet by LeanForth: LeanForth refused it to the file's code
 says Lean.Kernel.isDefEq: not supported yet by LeanForth: LeanForth refused it to the file's code
+says Lean.Kernel.whnf: not supported yet by LeanForth: its answer can lack metadata of Lean's
 says t: accepted; axioms: none;
 import Lean.Meta.Check
 open Lean Meta
 #eval show MetaM Unit from do
   let e := mkMVar ⟨`m⟩
   IO.println s!"{(Kernel.whnf (← getEnv) {} e).toOption.isSome} {(Kernel.isDefEq (← getEnv) {} e e).toOption.isSome}"
+  -- the metadata of a constant's value, which Lean's answer keeps
+  let nat := mkConst ``Nat
+  let l := [Level.zero, Level.zero]
+  let v := mkApp4 (mkConst ``Prod.mk l) nat nat (.mdata (KVMap.setNat {} `k 5) (mkRawNatLit 3)) (mkRawNatLit 3)
+  addDecl (.defnDecl { name := `md, levelParams := [], hints := .abbrev, safety := .safe, type := mkApp2 (mkConst ``Prod l) nat nat, value := v })
+  IO.println s!"{(Kernel.whnf (← getEnv) {} (mkConst `md)).toOption.map (· == v)}"
 theorem t : 1 = 1 := rfl
 === kernel-types
 same-output

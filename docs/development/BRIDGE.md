@@ -193,12 +193,33 @@ session's check word is `judge-slot`, which takes a waiting question, runs it an
    declaration's check; only the reading back is caught.
 
 What it leaves: the slot, without owner, and the imported constants it needed, checked and counted as a declaration's.
-The first check of a `module` file notes no name for it (`ks-apart`); a session that it opened over an Environment
-without the quotient is closed again.
+**A question changes nothing for a later declaration** (`ks-apart`):
+
+- It is asked over the file's own imports. Lean's front end marks the Environment that it imported persistent before any code
+  of the file runs (`Environment.lean` 2403), and the runtime keeps the first object so marked (`runtime-first-marked`); every Environment
+  made by adding to it shares its map of the imports (`file-kenv`, `imports-of`). Over another map (one changed by hand,
+  or of `importModules` or `mkEmptyEnvironment`) only a term that needs no constant has an answer, also when the session
+  has the constant already: it would be the file's, not the asked Environment's.
+- A constant that the session does not know and the file did not import, put in without the kernel, is refused before it is
+  written (`strange?`). So each constant that a question adds rests on the file's imports alone, as a declaration would have added it.
+- After such a refusal, or a THROW, what was met and not written is forgotten (`cl-forget`). A refusal by the kernel is kept:
+  the import is at fault, for a declaration too.
+- The first check of a `module` file notes no name for it, and looks for hidden constants in the modules of the file's own
+  imports, whoever asks first (`parts-ready`).
+- A session that it opened over an Environment without the quotient is closed again.
+
+What is left: the room its slot takes among the session's expressions; and in a `module` file a hidden constant that a question
+needed counts as one that a declaration needed, so a declaration of the same name is then `not supported` (`ks-clash`).
 
 **Differences from Lean.** The stores have no binder names and no `mdata`: each binder of an answer is named `x`, with
-the default binder info, and `kernel-bare-each` then gives `elab` a line for its report; the status stays. An `mdata` in
-the type of a constant is lost without that line. When a term has two faults the exception can be the other one, as
+the default binder info, and `kernel-bare-each` then gives `elab` a line for its report; the status stays. An `mdata` counts for
+Lean's `==`, so an answer that may have lost one is noted apart (`kernel-lost-each`), and the status is 2. `mdata.fs` says when: the term under
+each mdata node of the term asked about, and of every constant that the check looked up by name (the only ones whose type, value or
+rules it can have copied: the check's candidate lists its look-ups), is a pattern (for `check`, when one matches, a second step infers
+the type without checking, and only what that looks up counts, not what was unfolded to compare two types), whose bound variables stand for anything, and
+the answer has a node that matches one (but for the head of a normal form, where Lean strips it). A match can be chance. Most
+mdata are the `@&` of a binder's type, matched with the types of binders alone. Not noticed: an mdata around nothing but a parameter
+of a constant (`@& α`, `inaccessible(n)`), which would match every answer. When a term has two faults the exception can be the other one, as
 metavariables and constants are looked for first. A universe metavariable, which Lean's kernel takes, is not answered.
 Lean's kernel puts a term that `check` refuses (a metavariable, an unknown constant, a wrong type) through `whnf` and `isDefEq` all the
 same; here such a question has no answer when the audit or a rule refuses it, never a `false`.
@@ -520,8 +541,9 @@ that Lean builds from projections instead, or none).
   the imports. All were caught on 2026-12-19. `tr-4a.toml` plants 63 in the add path's
   trust boundary (the object writer, one or more for every field it writes, the verdict
   reading, the visible-set rule, the insert of the very objects written, the audits and the
-  record layer), all caught on 2026-12-19. `tr-survey-gaps.toml` plants 49 in `print.fs`,
-  `kexc.fs`, `ask.fs`, `read-back.fs`, `session.fs` and `elab.fs`, all caught on 2026-12-23.
+  record layer), all caught on 2026-12-19. `tr-survey-gaps.toml` plants 71 in `print.fs`,
+  `kexc.fs`, `ask.fs`, `mdata.fs`, `read-back.fs`, `closure.fs`, `session.fs`, `recheck.fs`, `elab.fs`,
+  `rt/nat.fs` and `rt/externs.fs`, all caught on 2026-12-23.
 
 ## Limits and not yet
 

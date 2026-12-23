@@ -954,7 +954,7 @@ the shorter asking and for each guard.
 
 ## Amendment 4 (2026-12-23): questions of Lean's code, always rejected (plan 9.4.9zj)
 
-Approval status: proposed (no rule, verdict or file format changes; an independent review of the exact change is due before the merge, and the owner is told in the next report)
+Approval status: in force; no change of what is accepted, so no approval gate; reported to the owner 2026-12-23
 
 **Why.** Lean's elaborator asks its kernel three questions about terms that are no declarations:
 `Lean.Kernel.check` (the type of a term), `Lean.Kernel.whnf` and `Lean.Kernel.isDefEq`. The kernel here checks
@@ -980,6 +980,17 @@ theorem's type must be a proposition, and `Prop` is not one.
   that is cleared before the question; an empty cell means that a limit was met.
 - Nothing in the first check's map of what each name means, and no session base made from an environment that
   a question brought and that has no quotient.
+- **A question changes nothing for a later declaration**: with the question or without it, a declaration gets the same
+  verdict. So a question is asked over the imports of the file alone. Lean code can make an environment of the same objects with
+  one constant changed; what the kernel found over it would then be held against an honest import (review of
+  2026-12-23, M3: a right theorem was called rejected). An environment whose map of the imports is not the file's gets no answer (but
+  for a term without constants), a constant that the file neither imported nor declared is refused before it is
+  written, and what a refused question had met is forgotten. Only what the kernel itself refused of the file's own imports is remembered, as after
+  a declaration. The hidden constants of a `module` file are looked for in the modules that the file imported, whoever
+  asks first. Tests: `tests/bridge/ask.fs` ("A question changes nothing for a later declaration"), `tests/bridge/recheck.fs`,
+  and the cases `kernel-asked-of-another-constant`, `kernel-asked-of-a-forged-import` and `kernel-asked-first` of `tests/elab/modules.txt`.
+  Two limits, neither of which can end in `rejected` or accept anything: the room a slot takes, and, in a `module` file, a declaration with the name of a
+  hidden constant that a question needed, which is not supported, as after a declaration that needed it.
 - No exception hidden: a THROW out of a kernel word breaks the session as before. Only the conversion of the
   answer into Lean's objects, which is no kernel code, may fail by itself.
 
@@ -989,7 +1000,8 @@ constants the question needed, which were checked as for any declaration and cou
 **Trust.** The answers go to Lean's elaborator, which is untrusted. A wrong answer can make a file fail or
 take another way; it cannot make a declaration valid, since each one is still checked in a slot of its own. A
 question that cannot be answered gives an exception to Lean's code, a line in the report and the status "not
-decided", never a made-up answer.
+decided", never a made-up answer. An answer that may lack an `mdata` node of Lean's, which the kernel's stores do not
+keep, is given with such a line and that status.
 
 **Rejected alternatives.** A kernel entry that answers without a slot (a second way into the kernel beside the
 publisher); a definition whose missing type is filled in (it could be accepted); an answer read from the

@@ -39,7 +39,7 @@ variable noted#
 \ ---- The environment: A : Prop, a : A, f : A -> A, P : A -> Prop, t : A -> A.
 : axm ( c-addr u type -- decl ) 0 ax ;
 0 box ax-A add took s" a" A axm add took s" f" A A all axm add took
-s" P" A prop all axm add took  thm-t add took  constant env
+s" P" A prop all axm add took  thm-t add took  constant env   env file!
 : a0 ( -- e ) s" a" cst ;   : f0 ( -- e ) s" f" cst ;   : P0 ( -- e ) s" P" cst ;
 : query-in ( lctx e -- r ) env ref -rot kernel-check ;
 : query ( e -- r ) no-lctx swap query-in ;
@@ -127,8 +127,11 @@ s" l" lmvar sort constant l-sort-of   : l-sort ( -- e ) l-sort-of ref ;
 T{ notes-off s" l" lmvar sort query s" a metavariable" not-answered? -> true }T
 \ An imported constant that the kernel rejects.
 s" bad" prop s" a" cst thm decl-val 2 cinfo-new env ref list-cons constant e-bad
+e-bad file!
 T{ e-bad ref no-lctx s" bad" cst kernel-check s" the imported 'bad'" not-answered? -> true }T
-\ (Asked again, and one that is right after it.)
+\ (Asked again, and one that is right after it; it is not written again.)
+: asks-bad ( -- ) e-bad ref no-lctx s" bad" cst kernel-check dec notes-off ;
+T{ lf-input-count asks-bad lf-input-count = -> true }T
 T{ e-bad ref no-lctx s" bad" cst kernel-check s" the imported 'bad'" not-answered?
    a0 query A answers? -> true true }T
 \ A local whose type is over a constant that nobody has.
@@ -189,6 +192,53 @@ T{ 1 lf-meter-limit! no-lctx d0 a0 eq-in s" ended without one: full" eq-gives-no
 \ (Check, whnf and a declaration after them are as before.)
 T{ a0 query A answers? env2 ref s" p9" A f0 a0 app thm add obj-tag -> true 1 }T
 
+\ An mdata of a constant's value is not in the stores: an answer that may have lost one is
+\ said to. md : Prop := P (mdata a), declared; and imported, in a session of its own.
+2variable lost-name
+: lost? ( -- flag ) 0 0 lost-name 2!  [: lost-name 2! ;] kernel-lost-each  lost-name @ 0<>  notes-off ;
+env2 ref s" md" prop P0 a0 marked app 1 def add took constant env4
+: whnf4 ( e -- r ) env4 ref no-lctx rot kernel-whnf ;
+T{ notes-off s" md" cst whnf4 P0 a0 app answers? lost? -> true true }T
+T{ lost-name 2@ s" Lean.Kernel.whnf" compare -> 0 }T
+T{ env4 ref no-lctx s" md" cst kernel-check prop answers? lost? -> true false }T
+T{ env4 ref no-lctx s" md" cst P0 a0 app kernel-is-def-eq type-of unbox lost? -> 1 false }T
+\ (Only a's own place: P has none; a normal form that is the marked term itself has lost none.)
+T{ P0 o0 app whnf4 P0 o0 app answers? lost? a0 marked whnf4 a0 answers? lost? -> true false true false }T
+\ The term's own.
+T{ P0 a0 marked app whnf4 P0 a0 app answers? lost? env4 ref no-lctx P0 o0 marked app kernel-check prop answers? lost? -> true true true false }T
+\ That of a constant's type; only of the constants that the check looked up: pa : P a says
+\ nothing of md. (md is in the session, and stays there.)
+env4 ref s" mt" P0 a0 marked app axm add took s" pa" P0 a0 app axm add took constant env5
+: type5 ( c-addr u -- r ) cst env5 ref no-lctx rot kernel-check ;
+T{ s" mt" type5 P0 a0 app answers? lost? s" pa" type5 P0 a0 app answers? lost? -> true true true false }T
+\ What check unfolds only to compare two types is no part of the type it gives: pa : P a is
+\ taken as an md, whose value has the mdata. What it unfolds to find a function's type is:
+\ hf : Fn, Fn := A -> P (mdata a).
+env5 ref s" Fn" prop A P0 a0 marked app all 1 def add took s" hf" s" Fn" cst axm add took
+s" gm" s" md" cst P0 a0 app all axm add took constant env6
+: type6 ( e -- r ) env6 ref no-lctx rot kernel-check ;
+T{ s" md" cst s" pa" cst lam s" pa" cst app type6 P0 a0 app answers? lost?
+   s" gm" cst s" pa" cst app type6 P0 a0 app answers? lost? -> true false true false }T
+T{ s" hf" cst a0 app type6 P0 a0 app answers? lost? -> true true }T
+\ (Also under a local.)
+T{ env6 ref 0 box s" h" s" md" cst loc swap list-cons
+   P0 a0 app s" pa" cst lam s" h" fv app kernel-check P0 a0 app answers? lost? -> true false }T
+\ When the second look has no end, the answer may lack one.
+: tight-job ( body -- outcome ) check-job 1 lf-meter-limit! ;
+T{ env6 ref no-lctx s" gm" cst s" pa" cst app ' tight-job asked-check answered  0 lf-meter-limit!
+   P0 a0 app answers? lost? -> true true }T
+\ That of a recursor's rule.
+: rhs-rule ( rhs -- rule ) >r 0 box 0 box r> 0 3 0 alloc-ctor 2 field! 1 field! 0 field! ;
+: rec-of ( rule -- cinfo )
+  0 box list-cons  7 2 blank  tuck 6 rot ctor-set  dup 0 s" r" nm none A cval ctor-set  info-rec cinfo-new ;
+: rule-lost? ( rhs -- flag )
+  rhs-rule rec-of cinfo-mdata  a0 false aq aq-mdata mdata-lost?  aq aq-mdata memo-free ;
+T{ P0 a0 marked app rule-lost? P0 a0 app rule-lost? -> true false }T
+ks-close  env4 file!
+T{ s" md" cst whnf4 P0 a0 app answers? lost? -> true true }T
+ks-close  e-bad file!
+env2 file!  T{ env ref s" p0" A f0 a0 app thm add obj-tag P0 query obj-tag d0 a0 same i0 whnf obj-tag -> 1 1 1 1 }T   \ (it stays open)
+
 \ ---- What a question leaves behind. The slot is rejected, whatever was found, has no owner
 \ and no place in a set; the declarations shown are the same.
 : last-slot ( -- d ) lf-input-count 1- ;
@@ -231,7 +281,8 @@ T{ -1 left ! A axm-info ' looks step-asked left @ -> 0 }T
 \ Too little fuel, or too little memory, gives no answer, though a type was found.
 : asked-with ( e fuel -- r )
   env ks-enter drop
-  no-lctx 2 pick ref ['] check-job asked-check aq-start  swap dup question-cinfo rot ['] question ks-ask given ks-leave ;
+  no-lctx 2 pick ref ['] check-job asked-check aq-start  env kd kd-kenv !
+  swap dup question-cinfo rot ['] question ks-ask given ks-leave  0 kd kd-kenv ! ;
 T{ f0 a0 app 2 asked-with s" ended without one: exhausted" not-answered? -> true }T
 T{ f0 a0 app 1000 asked-with A answers? -> true }T
 \ Equal terms compared with any fuel: equal or no answer, never a no.
@@ -242,6 +293,12 @@ T{ f0 a0 app 1000 asked-with A answers? -> true }T
 : eq-tally ( n -- noes answers ) 0 0 rot 0 ?do i eq-with dup 0= negate swap 1 = negate d+ loop ;
 T{ 60 eq-tally 0> notes-off -> 0 true }T
 T{ 2 eq-with notes-off -> -1 }T
+\ A comparison that ends rejected without the kernel's own no (an exception inside it) is none.
+: undecided-job ( body -- outcome )
+  lf-minfer-close drop dup lf-term-first@ swap lf-term-second@ lf-minfer-compare drop
+  outcome-rejected flag-decided ;
+T{ notes-off env2 ref no-lctx d0 a0 expr-mk-app ' undecided-job asked-def-eq answered
+   s" ended without one: rejected" eq-gives-none? -> true }T
 \ A THROW while the question is written is the caller's, and leaves none behind.
 : nothing-asked ( -- ) 0 default-fuel ['] runs ks-ask ;   \ (no object there)
 T{ env ks-enter drop ' nothing-asked catch 0<> ks ks-question @ ks-leave -> true 0 }T
@@ -261,16 +318,23 @@ T{ a0 question-cinfo ' reads-leaf step-asked got-code @ -> unreadable }T
 : leaf-job ( body -- outcome ) drop S-proj lf-proj-leaf answer-read ;
 T{ notes-off env ref no-lctx a0 ' leaf-job asked-check answered
    s" ended without one: unsupported" not-answered? -> true }T
+\ The list of the constants looked up not whole: no answer, since it may lack an mdata.
+: lossy-job ( body -- outcome ) true lf-env-cand lf-cand-lost ! check-job ;
+T{ notes-off env ref no-lctx a0 ' lossy-job asked-check answered s" ended without one: full" not-answered?
+   -> true }T
 T{ env ref s" p4" p-thm add obj-tag ran# @ -> 1 1 }T
 \ (A context in which a check threw is spent: one of its own.)
 context-new throw value spent-one   spent-one context-use
 T{ prop axm-info ' unreadable-now step-asked ks-broken? ks ks-question @ -> true 0 }T
 T{ notes-off a0 query s" did not open" not-answered? -> true }T
 ks-close  context-main context-use  T{ spent-one context-free -> 0 }T
-context-new throw to spent-one  spent-one context-use
+context-new throw to spent-one  spent-one context-use  env file!
 : throwing-job ( body -- outcome ) unreadable throw ;
 T{ env ref no-lctx a0 ' throwing-job asked-check answered s" the kernel session has stopped"
    not-answered? ks-broken? -> true true }T
+\ (A declaration after it is not checked: neither accepted nor called wrong.)
+T{ env ref s" p8" p-thm add dup obj-tag swap s" the kernel session" says?
+   refusals 1- refusal@ dup refusal-lean? swap refusal-code @ exit-rejected = -> 0 true false false }T
 ks-close
 context-main context-use   T{ spent-one context-free -> 0 }T
 ks-close
@@ -293,8 +357,54 @@ T{ a0 200000 tower query drop mine-hook @ ' met-mine? = notes-off -> true }T
 ks-close false exported-pass
 T{ mine-hook @ -> 0 }T
 
+\ ---- A question changes nothing for a later declaration (ADR 0012 Amendment 4). The file
+\ imports Cl := A and cl : Cl := a; its code makes an Environment of the same objects, but
+\ with Cl := P a.
+ks-close
+s" cl" s" Cl" cst a0 thm info-of constant cl-info
+: with-Cl ( e -- env ) >r s" Cl" prop r> 1 def info-of env ref list-cons  cl-info ref swap list-cons ;
+A with-Cl constant honest   P0 a0 app with-Cl constant forged-env
+: by-cl ( -- decl ) s" q1" s" Cl" cst s" cl" cst thm ;
+: added? ( decl -- tag ) honest ref swap add obj-tag ;
+: asks-forged ( c-addr u -- r ) cst forged-env ref no-lctx rot kernel-check ;
+: made-elsewhere? ( r -- flag ) s" does not have it from the file's imports" not-answered? ;
+honest file!  notes-off
+T{ s" cl" asks-forged made-elsewhere? s" cl" nm ks-library-of by-cl added? -> true 0 1 }T
+T{ s" Cl" nm ks-library-of cinfo-val 1 val-value A expr=? -> true }T
+T{ s" Cl" asks-forged made-elsewhere? by-cl added? -> true 1 }T
+T{ :noname s" Cl" asks-forged dec ; leaked-by -> 0 }T
+ks-close
+T{ s" cl" asks-forged dec :noname s" cl" asks-forged dec ; leaked-by notes-off -> 0 }T
+\ Asked again: each constant found is held once, however often it is met and forgotten.
+: held# ( -- n ) ks ks-held @ array-size ;
+ks-close
+T{ s" q0" A a0 thm added? s" cl" asks-forged dec held# s" cl" asks-forged dec held# - notes-off -> 1 0 }T
+ks-close
+\ A constant put there without the kernel, which the file declares later in another way.
+: q2-put ( -- env ) s" q2" type0 prop 1 def info-of honest ref list-cons ;
+T{ q2-put no-lctx s" q2" cst kernel-check made-elsewhere? s" q2" A a0 thm added? -> true 1 }T
+\ Without a file's import nothing is known to be the file's: only a term that needs no
+\ constant is asked.
+0 file!
+T{ s" cl" asks-forged made-elsewhere? prop query type0 answers? notes-now -> true true 0 }T
+\ A walk too deep in a question, whose names a declaration then uses.
+ks-close  honest file!
+T{ honest ref no-lctx a0 200000 tower kernel-check obj-tag by-cl added? notes-off -> 0 1 }T
+\ One in an import: the declaration that uses it is no more refused by the kernel than
+\ without the question.
+s" deep" A a0 200000 tower 1 def info-of env ref list-cons constant e-deep
+: deep-add ( decl -- r ) e-deep ref swap add ;
+: by-deep ( -- tag ) s" q3" A s" deep" cst thm deep-add exc# ;
+ks-close  e-deep file!
+T{ s" q4" A a0 thm deep-add obj-tag by-deep -> 1 15 }T
+ks-close
+T{ s" q4" A a0 thm deep-add obj-tag  e-deep ref no-lctx s" deep" cst kernel-check s" recursed too deep" not-answered?
+   by-deep -> 1 true 15 }T
+ks-close  env2 file!
+
 \ ---- Nothing is kept of a question, answered or not: every object is given back.
-env ref s" p7" p-thm add dec
+env2 file!  env ref s" p7" p-thm add dec
+T{ notes-off a0 query A answers? i0 whnf A 0 bv lam answers? d0 a0 same notes-now -> true true 1 0 }T
 T{ :noname a0 query dec ; leaked-by -> 0 }T
 T{ :noname P0 query dec ; leaked-by -> 0 }T
 T{ :noname lctx z query-in dec ; leaked-by -> 0 }T
@@ -304,13 +414,19 @@ T{ :noname s" gone" cst query dec ; leaked-by -> 0 }T
 T{ :noname s" u" param s" v" param level-mk-max sort query dec ; leaked-by -> 0 }T
 T{ :noname s" ?" mv query dec ; leaked-by -> 0 }T
 T{ :noname lctx s" m" fv query-in dec ; leaked-by -> 0 }T
+e-bad file!
+T{ notes-off e-bad ref no-lctx s" bad" cst kernel-check s" the imported 'bad'" not-answered? -> true }T
 T{ :noname e-bad ref no-lctx s" bad" cst kernel-check dec ; leaked-by -> 0 }T
+env2 file!
+\ (A local whose type names a constant without a verdict: m9, refused above.)
+: over-m9 ( -- r ) 0 box s" h" s" m9" cst loc swap list-cons h query-in ;
+T{ notes-off over-m9 s" the type of a local variable" not-answered? :noname over-m9 dec ; leaked-by -> true 0 }T
 T{ :noname i0 whnf dec ; leaked-by :noname lctx y whnf-in dec ; leaked-by -> 0 0 }T
 T{ :noname no-lctx d0 a0 eq-in dec ; leaked-by :noname no-lctx a0 A eq-in dec ; leaked-by -> 0 0 }T
 T{ :noname s" gone" cst whnf dec ; leaked-by -> 0 }T
 T{ :noname env ks-enter drop a0 query dec ks-leave ; leaked-by -> 0 }T
 \ (The count sees a small object lost.)
-T{ :noname 0 box 0 box 0 ctor-2 drop ; leaked-by -> 2 }T
+T{ :noname 0 box 0 box 0 ctor-2 drop ; leaked-by -> 1 }T
 previous
 cr .( src/bridge/ask.fs: all tests passed) cr
 bye

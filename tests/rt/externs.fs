@@ -40,7 +40,9 @@ T{ leaf dup is-exclusive-obj swap dup inc is-exclusive-obj -> 1 0 }T
 T{ leaf dup ptr-addr = -> true }T
 T{ heartbeats@ leaf void-mk heartbeats@ rot - -> 0 box 1 }T
 T{ leaf dup inc dup void-mk swap rc@ -> 0 box 1 }T
-T{ leaf runtime-mark-persistent dup rc@ swap dup dec rc@ -> 0 0 }T
+T{ runtime-first-marked leaf runtime-mark-persistent dup rc@ swap dup dec rc@ -> 0 0 0 }T
+\ The first object so marked is kept.
+T{ runtime-first-marked dup rc@ leaf runtime-mark-persistent over = rot runtime-first-marked = -> 0 false true }T
 \ Refused until part P6 (externs.fs): no such runtime word, so a seed's call of it is
 \ the loader's not-yet word, which names it (review tr-s1 L3).
 T{ s" runtime-mark-multi-threaded" lf-rt search-wordlist -> 0 }T

@@ -72,6 +72,11 @@ T{ s" 000123" cstr-to-nat s" 0" cstr-to-nat 0 box nat? 0 -> 123 box 0 box true }
 T{ s" 12a" ' cstr-to-nat refused s" -3" ' cstr-to-nat refused -> rt-arena-fault rt-arena-fault }T
 T{ max-small box nat? 9223372036854775807 n# 9223372036854775808 big? -> true true }T
 T{ -1 cell-to-nat nat? 18446744073709551615 -1 cell-to-nat nat-low-bits -> true -1 }T
+\ A Nat of its limbs, the lowest first: none, one that is boxed or not, two and three.
+create limbs 7 , 5 , 1 ,
+T{ limbs 0 limbs>nat limbs 1 limbs>nat -> 0 box 7 box }T
+T{ limbs 2 limbs>nat nat? 92233720368547758087 limbs 3 limbs>nat nat? 340282366920938463555608327800315969543 -> true true }T
+T{ -1 limbs ! limbs 1 limbs>nat nat? 18446744073709551615 -> true }T
 
 \ ---- Int: the scalar range, its edges, T-division and Euclidean division.
 T{ 5 cell-to-int -5 cell-to-int int-add 2147483647 cell-to-int dup scalar? swap int? 2147483647

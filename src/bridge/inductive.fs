@@ -173,16 +173,11 @@ lf-bridge-private set-current
 \   573    an index that is a field (the elimination universe)    large?
 \   1025   the head of a nested occurrence                        nested-step
 \   1087   two nested occurrences compared                        nested+
-: marked? ( e -- flag ) expr-kind k-mdata = ;
 \ A walk that ends at the first node a test accepts, its answer in walk-n.
 : met ( flag w -- go? ) {: w :} w walk-n @ or dup w walk-n ! 0= ;
 : mark-step ( e w -- flag ) swap marked? swap met ;
 : stop-at ( e -- )
   ['] mark-step walked if why-marked else why-hidden then stop ;
-: peeled ( e -- e' ) begin dup marked? while mdata-expr repeat ;
-\ The head of e and its number of arguments, seen through mdata.
-: peeled-spine ( e -- head n )
-  0 swap begin peeled dup app? while app-fn swap 1+ swap repeat swap ;
 : unmark-step ( e w -- r true | false )
   over marked? if swap mdata-expr swap replace-node true else 2drop false then ;
 : unmarked ( e -- e' ) ['] unmark-step walk-new walk-nodes walk-replace lx-keep ;

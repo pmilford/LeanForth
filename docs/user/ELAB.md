@@ -225,9 +225,23 @@ type) gives the file's code an error, "Lean.Kernel.whnf has no answer: ...", and
 Lean.Kernel.whnf: not supported yet by LeanForth: LeanForth refused it to the file's code, whose run may differ from Lean's
 ```
 
-and the status is 2. An imported constant that a question needs is checked and counts among the imported ones of the report. When the
-question is about an environment that the file's code made itself, with a constant that the file declares later in another way, that
-declaration is `not supported yet by LeanForth` too.
+and the status is 2. LeanForth answers for the file's own imports and declarations. A question about an environment that the file's
+code made itself, with other imports or with a constant that it put there without the kernel, gets that error too, unless its
+term needs no constant.
+
+LeanForth's kernel keeps no metadata (`mdata`, which Lean's elaborator leaves in some types and values) either. An answer that may
+have had some in Lean, from the question's term or from a constant it was made of, is given without it, and the report says so, status 2:
+
+```
+Lean.Kernel.whnf: not supported yet by LeanForth: its answer can lack metadata of Lean's, so the file's run may differ from Lean's
+```
+
+One case is not noticed: metadata around nothing but a parameter of a constant's definition (`@& α` in `f (x : @& α)`).
+
+A question never changes what LeanForth says of a later declaration. (One exception, never `rejected`: a file with a `module`
+header that declares a name which a hidden constant of an import has too, after a question that needed that constant; the
+declaration is `not supported yet by LeanForth`, as after a declaration that needs it.) An imported constant that a question needs is
+checked and counts among the imported ones of the report.
 
 **A run that stops early** reports what the kernel had checked until then: first why it stopped (`error: ...`), then a line for each
 declaration, then `stopped early: this is what was checked until then, not the whole file` and the counts. That holds for a missing word,
