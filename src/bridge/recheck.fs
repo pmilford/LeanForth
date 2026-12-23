@@ -88,6 +88,8 @@ begin-structure /rv
   field: rv-rest            \ true: the modules Lean left out were read
   field: rv-unread          \ why one of them could not be, a String, or 0
   field: rv-why             \ why the check could not begin, a String, or 0
+  field: rv-header          \ the header whose modules were paired (held), or 0
+  /slab +field rv-believed  \ by slot: true for a hidden proof or body (believed.fs)
   /slab +field rv-reached   \ by unit: true when the unit being checked rests on it
   /slab +field rv-over      \ by slot: true when it rests on the twin of the unit
 end-structure
@@ -101,10 +103,10 @@ end-structure
 : units-free ( -- ) ['] unit-free rv rv-units slab-free-each ;
 : stores-free ( -- )
   units-free  rv rv-homes memo-free  rv rv-real nmap-free  rv rv-clashes nmap-free
-  rv rv-reached slab-free  rv rv-over slab-free ;
+  rv rv-reached slab-free  rv rv-over slab-free  rv rv-believed slab-free ;
 : pass-free ( -- )   \ all but what the names meant in pass 1, and the modules read
   0 0 0 ks-over!  stores-free  rv rv-hidden held-go
-  rv rv-unread held-go  rv rv-why held-go  rv /rv erase ;
+  rv rv-unread held-go  rv rv-why held-go  rv rv-header held-go  rv /rv erase ;
 lf-bridge set-current
 \ (The modules' memory last: the session counts down the constants it holds as it closes.)
 : recheck-free ( -- ) ks-close pass-free meant nmap-free mp-free ;
@@ -182,8 +184,9 @@ lf-bridge-private set-current
   modules k array-uget-borrowed dup has-data? 0= if drop 0 0 mp-known true exit then
   swap module-datas k array-uget-borrowed last-part
   dup if rot module-name swap mp-known true else nip then ;
+: header-kept ( -- ) rv rv-header held-go  header counted rv rv-header ! ;
 : paired ( -- outcome )
-  header 0= if outcome-invalid exit then
+  header 0= if outcome-invalid exit then  header-kept
   0 modules array-size 0 ?do i pair 0= if unloop outcome-invalid exit then loop
   drop outcome-ok ;
 
@@ -207,11 +210,11 @@ lf-bridge-private set-current
 \ file sees every hidden proof. The one kind of proof that the file does see, a private
 \ theorem's (backward.privateInPublic), may need a hidden body: that theorem is an axiom
 \ here too.
+: unpaired-text ( -- s )
+  s" the modules of the final environment and their files do not pair" msg-new ;
 : index-filled ( -- )
   ['] file-of ['] 2drop ['] clash! mp-start
-  paired ok? if mp-index else
-    s" the modules of the final environment and their files do not pair" msg-new invalid
-  then ;
+  paired ok? if mp-index else unpaired-text invalid then ;
 : parts-ready ( -- )   \ once: the parts of the Environment being added to
   rv rv-hidden @ if exit then
   mk-empty-array rv rv-hidden !  ks ks-kenv @ rv rv-kenv !  index-filled ;

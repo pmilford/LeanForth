@@ -1056,6 +1056,141 @@ T{ ' broken-stops s" is not written yet; and the kernel's session stopped: nothi
    -> 5 true }T
 T{ ' broken-stops s\" \"accepted\":0," by-json -> 5 true }T
 
+\ ---- --trust-imports (ADR 0026): no second check. What the imports hide is believed, the file's
+\ own declarations are checked as in the first check, and no word, count or status is a full
+\ check's.
+: trusted ( xt -- n c-addr u )
+  1 header !  fresh true el el-trust !  ['] ran >string-execute  0 header ! ;
+: trusted-says ( xt c-addr u -- n flag ) 2>r trusted 2r> holds ;
+: trusted-json ( xt c-addr u -- n flag )
+  2>r 1 header ! fresh true el el-trust ! true el el-json ! ['] ran >string-execute
+  0 header ! 2r> holds ;
+\ The module P': it : forall p : Prop, p -> p, seen as an axiom; whatever its hidden proof is.
+: it-type ( -- e ) prop 0 bv 1 bv all all ;
+: it-thm ( value -- cinfo ) >r s" it" it-type r> thm ci ;
+: with-it ( proof -- )
+  >r world{ true exported-view!
+  s" P" nm s" it" it-type 0 ax ci 1 md-part r> it-thm 1 md-part module+ ;
+: by-it ( -- ) s" t" it-type s" it" cst thm add ;
+: honest ( -- ) id-proof with-it by-it 1 ends-with ;
+T{ ' honest s\" ---- LeanForth's report ----\nTRUSTED IMPORTS (--trust-imports): what the imports hide was not checked; this is not a full check\nt: accepted on trust; axioms seen: none; uses 1 imported constants, 1 of them believed, not checked\naccepted on trust: 1 declarations; refused: 0\nimported constants: 1 reached; 0 checked as the file sees them, 1 believed, not checked\n" trusted-says
+   -> 6 true }T
+T{ ' honest s\" \nt: accepted; axioms: none; uses 1 imported constants, all checked in this run\n" as-module -> 0 true }T
+\ Status 6 without --strict-axioms too, and nothing about that switch is said.
+strict? off
+T{ ' honest status-of ' honest trusted 2drop ' honest s" --strict-axioms" trusted-says -> 2 6 6 false }T
+strict? on
+\ A false hidden proof is not found: the file's theorem is accepted on trust, never more.
+: hides-false ( -- ) prop with-it by-it 1 ends-with ;
+T{ ' hides-false s\" \nt: accepted on trust; axioms seen: none; uses 1" trusted-says
+   ' hides-false s\" \nt: rejected: it uses the imported 'it'" as-module -> 6 true 1 true }T
+\ The word "accepted" stands nowhere without "on trust".
+: many-trusted ( c-addr u c-addr2 u2 -- n n2 ) 2over s" on trust" many >r many r> ;
+: accepted-words ( xt -- n flag )   \ the status; as many "accepted" as "accepted on trust"
+  trusted 2dup s" accepted" many -rot s" accepted on trust" many over = swap 0<> and ;
+T{ ' honest accepted-words ' good-module accepted-words ' errors-only accepted-words
+   -> 6 true 6 true 1 true }T
+\ An axiom that the file sees is one, though its import looks no different from a hidden proof;
+\ what hidT's own proof rests on (hidA) is not seen.
+T{ ' good-module s\" \nt: accepted on trust; NOT PROVED: depends on A; uses 2 imported constants, 1 of them believed, not checked\n" trusted-says
+   -> 6 true }T
+T{ ' good-module s\" \nimported constants: 2 reached; 1 checked as the file sees them, 1 believed, not checked\n" trusted-says
+   -> 6 true }T
+T{ ' good-module s\" \naccepted on trust: 1 declarations, 1 of them NOT PROVED; refused: 0\n" trusted-says -> 6 true }T
+T{ ' false-module trusted 2drop ' gone-module trusted 2drop -> 6 6 }T
+\ The module's private part has an axiom behind it, or nothing: then it counts as an axiom.
+: hides-axiom ( -- )
+  world{ true exported-view!  s" P" nm s" it" it-type 0 ax ci 1 md-part
+  s" it" it-type 0 ax ci 1 md-part module+  by-it 1 ends-with ;
+: hides-nothing ( -- )
+  world{ true exported-view!  s" P" nm s" it" it-type 0 ax ci 1 md-part
+  0 md-part module+  by-it 1 ends-with ;
+T{ ' hides-axiom s" NOT PROVED: depends on it; uses 1 imported constants, 0 of them believed" trusted-says
+   ' hides-nothing s" NOT PROVED: depends on it; uses 1 imported constants, 0 of them believed" trusted-says
+   -> 6 true 6 true }T
+\ The file's own declarations are judged as ever: a wrong one, and an axiom and a helper.
+: own-wrong ( -- ) id-proof with-it  s" w" prop s" it" cst thm add failed ;
+T{ ' own-wrong s\" \nw: rejected: " trusted-says
+   ' own-wrong s\" \nnot accepted on trust: Lean reported errors (above); no declaration counts as accepted on trust\n" trusted-says
+   -> 1 true 1 true }T
+: own-axioms ( -- ) id-proof with-it  ax-A add thm-t add  2 ends-with ;
+T{ ' own-axioms s\" \nt: accepted on trust; NOT PROVED: depends on A; uses 0 imported constants, 0 of them believed" trusted-says -> 6 true }T
+: with-helper ( -- )
+  id-proof with-it  s" p" nm s" match_1" nm. {: n :}
+  n none type0 cval prop 1 regular n one-of 1 defn-val 1 decl add  by-it  2 ends-with ;
+T{ ' with-helper s\" \naccepted on trust: 1 declarations and 1 more the elaborator made for them; refused: 0\n" trusted-says
+   ' with-helper s\" \"accepted\":0,\"acceptedOnTrust\":1,\"acceptedAuxiliary\":0,\"acceptedOnTrustAuxiliary\":1," trusted-json
+   -> 6 true 6 true }T
+\ A body that the file sees names a constant it does not see: believed too, its type alone read.
+: add-seeing ( decl -- )   \ to an Environment with a header, as Lean's code does
+  >r env @ dup inc env @ 0 environment 0 0 r> 0 box add-decl  0 ctor-get hd dup inc env+ ;
+: hid-def ( -- cinfo ) s" hid" it-type id-proof 1 def ci ;
+: shown-over ( -- cinfo ) s" sh" it-type s" hid" cst 1 def ci ;
+: over-hidden ( -- )
+  world{ true exported-view!  s" P" nm shown-over dup dup inc 1 md-part swap hid-def 2 md-part module+
+  s" u" it-type s" sh" cst thm add-seeing  1 ends-with ;
+T{ ' over-hidden s\" \nu: accepted on trust; axioms seen: none; uses 2 imported constants, 1 of them believed" trusted-says -> 6 true }T
+\ Lean code of the file that replaces an import, before it is used or after, or adds one of no
+\ module: what was checked is not what the finished file or the module says.
+: it-other ( -- cinfo ) s" it" prop 0 ax ci ;
+: swapped-before ( -- )
+  id-proof with-it  0 box env !  it-other env+  s" f" prop s" it" cst 1 def add  1 ends-with ;
+T{ ' swapped-before s\" \nf: not supported yet by LeanForth: it uses 'it', which is not what its module holds\n" trusted-says -> 2 true }T
+: swapped-after ( -- )
+  id-proof with-it by-it  newest  0 box env !  it-other env+  env+  1 ends-with ;
+T{ ' swapped-after s\" \nt: not supported yet by LeanForth: it uses 'it', which was another constant when it was elaborated\n" trusted-says -> 2 true }T
+\ One equal to it, but another object: as the second check has it.
+: swapped-equal ( -- )
+  id-proof with-it by-it  newest  0 box env !  s" it" it-type 0 ax ci env+  env+  1 ends-with ;
+T{ ' swapped-equal s\" \nt: not supported yet by LeanForth: it uses 'it', which was another" trusted-says -> 2 true }T
+: of-none ( -- )
+  id-proof with-it  s" no" prop 0 ax ci env+  s" v" prop s" no" cst 1 def add  1 ends-with ;
+T{ ' of-none s\" \nv: not supported yet by LeanForth: it uses 'no', which is not what its module holds\n" trusted-says -> 2 true }T
+: lost-import ( -- ) id-proof with-it by-it  newest 0 box env ! env+  1 ends-with ;
+T{ ' lost-import s\" \nt: not supported yet by LeanForth: it uses 'it', which" trusted-says -> 2 true }T
+\ The hidden constant behind a body was read for another Environment than the finished one.
+: other-reads ( -- )
+  over-hidden  mk-empty-array regions' @ [: ( a r -- a' ) dup inc array-push ;] array-each regions' !
+  1 ends-with ;
+T{ ' other-reads s\" \nerror: the file's code added to an environment of its own, with other imports than the finished file's\n" trusted-says
+   ' other-reads s\" \nu: " trusted-says -> 2 true 2 false }T
+T{ ' unpaired-module s\" \nerror: the modules of the final environment and their files do not pair\n" trusted-says -> 4 true }T
+\ The public part (ADR 0024 R9) is asked as ever.
+: faces ( -- ) id-proof with-it by-it  s" t" prop 0 ax ci published  1 ends-with ;
+T{ ' faces s\" \nt: not supported yet by LeanForth: the public part of its module" trusted-says -> 2 true }T
+\ A file that declares nothing, and one whose session was stopped: never 0.
+T{ ' empty s\" \naccepted on trust: 0 declarations; refused: 0\n" trusted-says
+   ' stopped-session trusted 2drop -> 6 true 5 }T
+\ A run cut short has no verdict but its refusals.
+: honest-stops ( -- ) id-proof with-it by-it  s" w" prop prop thm add  no-word execute ;
+T{ ' honest-stops s\" full check\nerror: not supported yet by LeanForth: the file runs" trusted-says
+   ' honest-stops s\" \nw: rejected: " trusted-says
+   ' honest-stops s\" \nstopped early: only what was refused until then is told\nLean's own messages were not printed: its errors, if any, are not known\naccepted on trust: 0 declarations; refused: 1\n" trusted-says
+   ' honest-stops s\" \nt: " trusted-says -> 2 true 2 true 2 true 2 false }T
+\ As JSON.
+T{ ' honest s\" {\"declaration\":\"t\",\"verdict\":\"accepted on trust\",\"proved\":false,\"axiomsSeen\":[],\"importedConstants\":1,\"importedBelieved\":1}\n" trusted-json
+   ' honest s\" {\"format\":\"leanforth-elab-report\",\"version\":\"0.1\",\"importsTrusted\":true,\"leanErrors\":false,\"accepted\":0,\"acceptedOnTrust\":1,\"acceptedAuxiliary\":0,\"acceptedOnTrustAuxiliary\":0," trusted-json
+   ' honest s\" \"importedNotChecked\":899,\"importedChecked\":0,\"importedHidden\":0,\"importedBelieved\":1,\"status\":6}\n" trusted-json
+   -> 6 true 6 true 6 true }T
+T{ ' good-module s\" \"verdict\":\"accepted on trust\",\"proved\":false,\"axiomsSeen\":[\"A\"]" trusted-json
+   ' honest s\" \"proved\":true" trusted-json ' honest s\" \"axioms\":" trusted-json -> 6 true 6 false 6 false }T
+T{ ' honest-stops s\" \"importsTrusted\":true,\"stopped\":\"not supported" trusted-json -> 2 true }T
+\ A file without the header is checked in full, and a line says that the switch did nothing.
+: trusted-plain ( xt c-addr u json? -- n flag )
+  >r 2>r fresh true el el-trust ! 2r> r> el el-json !
+  2>r ['] ran >string-execute 2r> holds ;
+T{ ' good s\" ---- LeanForth's report ----\n--trust-imports changes nothing: the file has no `module` header, and all it uses is checked\np: accepted; axioms: none; uses 0 imported constants, all checked in this run\n" false trusted-plain
+   ' good s\" \"version\":\"0.1\",\"importsTrusted\":false,\"leanErrors\":false,\"accepted\":3," true trusted-plain
+   -> 0 true 0 true }T
+\ Without the switch nothing of it is left from the run before, nor said.
+T{ ' honest trusted 2drop ' honest s" rust" as-module ' honest s" rust" module-json
+   -> 6 0 false 0 false }T
+\ --times has no line for the second check, which there was not.
+: trusted-times ( xt -- n c-addr u )
+  1 header !  fresh true el el-trust !  ['] with-times >string-execute  0 header !  0 to-times-off ;
+T{ ' honest trusted-times s" second check" holds -> 6 false }T
+full-view'
+
 \ ---- The command line: next-arg's arguments replaced.
 create args 8 cells allot
 : zstring ( c-addr u -- addr ) dup 1+ allocate throw dup >r 2dup + 0 swap c! swap move r> ;
@@ -1070,6 +1205,16 @@ T{ arguments{ s" --compare" arg+ s" M.olean" arg+ s" a.lean" arg+ parsed-code co
    el el-olean 2@ s" M.olean" compare -> 0 true 0 }T
 T{ arguments{ s" a.lean" arg+ s" --compare" arg+ parsed-code -> 4 }T
 T{ arguments{ s" a.lean" arg+ parsed-code compare? times? -> 0 false false }T
+T{ arguments{ s" --trust-imports" arg+ s" a.lean" arg+ parsed-code el el-trust @ -> 0 true }T
+T{ arguments{ s" a.lean" arg+ parsed-code el el-trust @ -> 0 0 }T
+\ Only the command line gives it: an option of Lean's of that name is Lean's to judge.
+T{ arguments{ s" -DtrustImports=true" arg+ s" a.lean" arg+ parsed-code el el-trust @ -> 0 0 }T
+\ Never with --compare, in either order, and said before the seeds are loaded.
+: refused-together ( -- n flag )
+  ['] elab-run >string-execute s" --compare is not given with --trust-imports" holds ;
+T{ arguments{ s" --compare" arg+ plain-olean arg+ s" --trust-imports" arg+ s" a.lean" arg+ refused-together
+   arguments{ s" --trust-imports" arg+ s" --compare" arg+ plain-olean arg+ s" a.lean" arg+ refused-together
+   -> 104 true 104 true }T
 T{ arguments{ s" --times" arg+ s" a.lean" arg+ parsed-code times? 0 to-times-off -> 0 true }T
 \ A file to compare with that is not there: before the seeds are loaded.
 T{ arguments{ s" --compare" arg+ s" none.olean" arg+ s" a.lean" arg+ ' elab-run
