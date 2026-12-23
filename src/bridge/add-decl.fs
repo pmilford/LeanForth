@@ -65,7 +65,7 @@
 \ refusal@ ( k -- a-addr ) a /refusal record, refusals-free ( -- ).
 \ An Environment that shows its imports without their hidden parts is refused, unless
 \ exported-view! ( flag -- ) said that the file is one with a `module` header.
-\ kenv-module? ( kenv -- flag ): its header says so (Lean's writer goes by that).
+\ header-module? ( header -- flag ): an EnvironmentHeader says so.
 \ The kernel's environment is one a process, so a session of another
 \ context stops this one's (session.fs's ks-broken?).
 \ rules, block-rules and named-rules are tables laid down while loading, read
@@ -698,13 +698,13 @@ lf-bridge set-current
 lf-bridge-private set-current
 7 cells 4 + constant is-module   \ EnvironmentHeader.isModule, after the trust level
 lf-bridge set-current
-: kenv-module? ( kenv -- flag ) kenv-header dup if is-module ctor-get-uint8 0<> then ;
+: header-module? ( header -- flag ) is-module ctor-get-uint8 0<> ;
 lf-bridge-private set-current
 \ (importAllModules, field 5, is all of modules, field 3, when every import was read
 \ whole; Lean code that imports the parts itself can leave isModule false.)
 : parts-hidden? ( kenv -- flag )
-  dup kenv-module? swap kenv-header ?dup 0= if exit then
-  dup 5 ctor-get array-size swap 3 ctor-get array-size < or ;
+  kenv-header dup 0= if exit then
+  dup header-module?  over 5 ctor-get array-size rot 3 ctor-get array-size < or ;
 : hidden-exc ( -- exc )
   s" its imports were read without their hidden parts, in a file without the header"
   msg-new s"  `module`" msg+ exit-undecided unchecked-exc ;

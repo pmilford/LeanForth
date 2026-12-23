@@ -95,16 +95,17 @@ reason = "trust: the parts read from files are never compared"
 [[fault]]
 id = "r9-elab-unasked"
 file = "src/cli/elab.fs"
-old = '''  el el-env @ kenv-module? 0= if 0 exit then'''
-new = '''  0 exit'''
+old = '''if ?own-header public! then'''
+new = '''if ?own-header then'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "trust: elab accepts a constant that the file's module shows to others otherwise"
 
 [[fault]]
 id = "r9-one-part-asked"
 file = "src/cli/elab.fs"
-old = '''  el el-env @ kenv-module? 0= if 0 exit then'''
-new = ''''''
+old = '''  el el-module @ 0= if exit then
+  el el-final @ counted exported-level'''
+new = '''  el el-final @ counted exported-level'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a file that Lean writes in one part is refused for a part it does not have"
 
@@ -180,3 +181,43 @@ old = '''if over name-pre over member? if 2drop true exit then then'''
 new = '''if 2drop true exit then'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a wrong use of any recursor is called not supported"
+
+[[fault]]
+id = "r9-writer-flag-unasked"
+file = "src/cli/elab.fs"
+old = '''environment-header dup said-so? swap dec'''
+new = '''environment-header dec true'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust: code of the file says to Lean's writer that the file is a `module` or is none, and its public part is never compared"
+
+[[fault]]
+id = "r9-kernel-flag-unasked"
+file = "src/cli/elab.fs"
+old = '''  el el-env @ kenv-header said-so? and if exit then'''
+new = '''  if exit then'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust: code of the file changes the flag in the kernel's Environment alone"
+
+[[fault]]
+id = "r9-spoiled-listed"
+file = "src/cli/elab.fs"
+old = '''el el-module @ el el-final @ or 0= and ;'''
+new = '''el el-module @ 0= and ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "declarations of a file whose code changed its own header are listed as accepted"
+
+[[fault]]
+id = "r9-public-after-banner"
+file = "src/cli/elab.fs"
+old = '''el el-module @ 0= el el-public @ settle'''
+new = '''el el-module @ 0= public! el el-public @ settle'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust: code of the file that Lean's writer runs prints lines into the report, or ends the process with status 0"
+
+[[fault]]
+id = "gaps3-buffers-unwritten"
+file = "src/cli/elab.fs"
+old = '''  io-flush-all  cr json?'''
+new = '''  cr json?'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a line that the file left in the buffer of /dev/stdout is printed inside the report"

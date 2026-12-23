@@ -296,7 +296,8 @@ parts, then in those of the modules Lean left out. Two constants of one name are
 
 **The file's own public part** ([ADR 0024](../adr/0024-two-checks-of-a-module-file.md), R9). What a `module` file that imports this one reads is
 not the kernel's environment but what `mkModuleData` takes from `env.setExporting true`, and Lean code can give the two different
-constants. `cli/elab.fs` calls Lean's `mkModuleData` on the final environment at the exported level (`public-part`), and `settle`
+constants. `cli/elab.fs` calls Lean's `mkModuleData` on the final environment at the exported level (`public!`, while the file's code is
+still let run: Lean's writer calls predicates that a file can register), and `settle`
 compares each constant with the one the finished file has under the name inside it (`shown-as?`, `compare.fs`): the same, or an axiom of the same type
 that is unsafe just when the constant is unsafe or partial (`hidden-as?`). A slot whose constant is shown otherwise is *misshown* and refused,
 status 2, with every slot that rests on it, relaxed ones and Lean's stand-ins included; a name that the finished file

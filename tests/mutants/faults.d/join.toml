@@ -28,8 +28,8 @@ reason = "a constant made again as it was is called another"
 [[fault]]
 id = "join-imports-unasked"
 file = "src/cli/elab.fs"
-old = '''el el-module @ 0= public-part'''
-new = '''false public-part'''
+old = '''el el-module @ 0= el el-public @'''
+new = '''false el el-public @'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "trust: an import that the finished file has another of is not noticed"
 

@@ -94,7 +94,6 @@ previous
 
 bridge-open
 import: read-file IO.FS.readBinFile
-import: io-error-text IO.Error.toString
 import: input-context Lean.Parser.mkInputContext._redArg
 import: header-read Lean.Parser.parseHeader
 import: module-syntax? Lean.Elab.HeaderSyntax.isModule
@@ -105,6 +104,7 @@ import: run-frontend Lean.Elab.runFrontend
 import: user-name Lean.privateToUserName
 import: internal-name? Lean.Name.isInternalDetail
 import: make-module-data Lean.mkModuleData
+import: environment-header Lean.Environment.header
 lf-bridge-private set-current
 begin-structure /el
   field: el-json            \ true: --json
@@ -116,6 +116,7 @@ begin-structure /el
   2 2* cells +field el-checked   \ of each check: imported constants, the file's own
   field: el-final           \ the final Environment, or 0
   field: el-env             \ its kernel environment, or 0
+  field: el-public          \ the public part of its module file, or 0
   field: el-module          \ true: the file has a `module` header
   field: el-shown           \ accepted declarations reported
   field: el-made            \ accepted ones the elaborator made, counted only
@@ -139,10 +140,11 @@ end-structure
 : json? ( -- flag ) el el-json @ ;
 \ Lean's messages end and the report begins, once a run: its lines, an error's too, are
 \ those after the last such line, whatever the file printed before. (With --json an empty
-\ line: the file may have left its last line open.)
+\ line: the file may have left its last line open. What it left in a file's buffer, which
+\ can be /dev/stdout's, is written first.)
 : .begin ( -- )
   el el-elaborating @ 0= if exit then  false el el-elaborating !  true el el-begun !
-  cr json? 0= if ." ---- LeanForth's report ----" cr then ;
+  io-flush-all  cr json? 0= if ." ---- LeanForth's report ----" cr then ;
 \ The run stops early, with the status n, for a reason that the report gives (.stop).
 : why! ( s -- ) el el-why held-go el el-why ! ;
 : fail ( c-addr u n -- ) >r msg-new why! r> elab-stop ;
@@ -190,7 +192,7 @@ texts-end constant seed-files
 \ ---- The file, elaborated.
 : file-name ( -- s ) el el-file 2@ msg-new ;
 : io-failed ( r code -- )
-  swap 0 ctor-get counted io-error-text why! elab-stop ;
+  swap 0 ctor-get counted error-text why! elab-stop ;
 : io-value ( r code -- x )
   over io-result-is-ok if drop io-result-take-value else io-failed then ;
 : file-text ( -- s )
@@ -241,6 +243,27 @@ texts-end constant seed-files
 : final! ( opt -- )
   dup scalar? if drop exit then
   0 ctor-get counted dup el el-final ! counted to-kernel-env el el-env ! ;
+\ The public part of the module file that Lean's writer would make of the file, by Lean's
+\ own function (ADR 0024 R9): what a `module` file that imports it reads. (The extensions'
+\ entries, which its caller gives it, say nothing of a constant: none.)
+\ Code of the file runs in there (env.find? asks the predicates of reserved names, which a
+\ file can add to), so it is made while the file's code is let run, before the report.
+0 constant exported-level   \ OLeanLevel.exported
+: no-entries ( -- opt )
+  mk-empty-array mk-empty-array mk-empty-array 0 ctor-3 option-some ;
+: public! ( -- )
+  el el-module @ 0= if exit then
+  el el-final @ counted exported-level no-entries io-mk-world make-module-data
+  exit-fault io-value el el-public ! ;
+\ Whether the file is a module its text says, read before any code of it runs. Lean's
+\ writer and setExporting ask a copy of that in the final Environment, the bridge the one
+\ in the kernel's Environment: Lean code can change either.
+: said-so? ( header -- flag ) header-module? el el-module @ = ;
+: ?own-header ( -- )
+  el el-final @ environment-header dup said-so? swap dec
+  el el-env @ kenv-header said-so? and if exit then
+  s" the file's code changed what its own header says of `module`: nothing of it counts"
+  exit-undecided fail ;
 \ A `module` file's private names hold its module's name: _stdin would not be Lean's.
 : ?main-name ( -- )
   el el-module @ 0= if exit then  main-name ?dup if dec exit then
@@ -250,7 +273,7 @@ texts-end constant seed-files
   file-text dup module-header? dup el el-module ! exported-pass ?main-name
   io-mk-world initializers-on drop search-path  true el el-elaborating !
   io-refused-clear  front-end exit-fault io-value  true el el-told !
-  finalize-task-manager final! ;
+  finalize-task-manager final!  el el-final @ if ?own-header public! then ;
 \ How many constants a check had: kept, as the second check closes the first's session.
 : library# ( xt -- n )   \ xt ( d -- flag ): the imported constants' slots it is true of
   {: xt :} 0 lf-input-count 0 ?do
@@ -395,16 +418,6 @@ texts-end constant seed-files
 : verdict-text ( code -- c-addr u )
   dup exit-rejected = if drop s" rejected" exit then
   exit-undecided = if s" not supported yet by LeanForth" else s" not checked" then ;
-\ The public part of the module file that Lean's writer would make of the file, by Lean's
-\ own function (ADR 0024 R9): what a `module` file that imports it reads. (The extensions'
-\ entries, which its caller gives it, say nothing of a constant: none.)
-0 constant exported-level   \ OLeanLevel.exported
-: no-entries ( -- opt )
-  mk-empty-array mk-empty-array mk-empty-array 0 ctor-3 option-some ;
-: public-part ( -- md | 0 )
-  el el-env @ kenv-module? 0= if 0 exit then
-  el el-final @ counted exported-level no-entries io-mk-world make-module-data
-  exit-fault io-value ;
 : public-text ( name -- s )   \ of the constant itself, which the public part misshows
   s" the public part of its module, which other modules import, has " msg-new
   swap stray-lacking? if s" a constant of this name that the finished file lacks"
@@ -644,7 +657,7 @@ texts-end constant cmp-texts
 \ (Without the view no slot can be read: axioms-each then throws, never says accepted.)
 : accepted-all ( -- )
   kss-open? if lf-env-view drop  ?paired
-    el el-env @ el el-module @ 0= public-part settle 0= if unreadable then  then
+    el el-env @ el el-module @ 0= el el-public @ settle 0= if unreadable then  then
   ?readable  ['] final-one ks-each  ['] stray-one strays-each  ['] audited own-each
   ?compared summary ;
 : report ( -- )
@@ -738,9 +751,10 @@ texts-end constant times-texts
   dup deadlocked? if drop deadlock exit then
   dup rt-exception = if uncaught else drop fault then ;
 \ What the kernel had accepted until then. A file with a `module` header has only its
-\ first check then, which gives no verdict. (Nor is a slot of a stopped session read:
-\ ?session-stopped.)
-: partial? ( n -- flag ) exit-undecided = kss-open? and el el-module @ 0= and ;
+\ first check then, which gives no verdict; one stopped when it was done (?own-header)
+\ counts for nothing. (Nor is a slot of a stopped session read: ?session-stopped.)
+: partial? ( n -- flag )
+  exit-undecided = kss-open? and  el el-module @ el el-final @ or 0= and ;
 \ A name that was refused and then added otherwise (not an example's: they share one):
 \ in a run cut short only the refusal is told, as the file's last word on the name is not
 \ known.

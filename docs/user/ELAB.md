@@ -49,7 +49,8 @@ A wrong statement (`3 * n`) is not accepted: Lean's messages are printed and the
 
 Lean's own messages come first and may hold any text the file asks for. The report is what follows the last
 line `---- LeanForth's report ----`, also when the run stops with an `error:` line; a control character in a name is printed escaped there (`\n`), so no name can
-start a line of its own. A tool should read `--json`, which has no such line.
+start a line of its own. A tool should read `--json`: there the report is what follows the last empty
+line. All code of the file has run, and what it printed is written, before that line.
 
 ## Usage
 
@@ -167,7 +168,10 @@ each constant with the one that LeanForth's kernel checked. These have status 2:
 - `the public part of its module, which other modules import, has another constant of this name`, also when an `unsafe`
   constant is shown there as an axiom that is not `unsafe`;
 - `it uses 'x', which the public part of its module gives as another constant`;
-- `the public part of its module, which other modules import, has a constant of this name that the finished file lacks`.
+- `the public part of its module, which other modules import, has a constant of this name that the finished file lacks`;
+- ``error: the file's code changed what its own header says of `module`: nothing of it counts``. Whether a file has the header is read from
+  its text. Lean's writer asks the environment instead, where Lean code of the file can say otherwise. No declaration is
+  listed as accepted then.
 
 `check --olean` compares the parts of every module file it reads, and `--compare` those of the file it is given: when they differ in this
 way nothing is checked or compared, status 4. Not noticed in the file itself: a public constant that names one which the public part does not

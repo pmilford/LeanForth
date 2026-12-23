@@ -97,6 +97,9 @@ T{ 3 open-a dup 3 io-prim-handle-read ok-value dec dup io-prim-handle-truncate o
    name-a dup io-metadata ok-value 16 ctor-get-uint64 swap dec -> 0 box 3 }T
 T{ 1 open-a 0 box mk-empty-byte-array 65 byte-array-push 2dup io-prim-handle-write ok-value
    swap dec swap dup io-prim-handle-flush ok-value swap dec -> 0 box 0 box }T
+\ What an open file has in its buffer is written by io-flush-all.
+: size-a ( -- n ) name-a dup io-metadata ok-value 16 ctor-get-uint64 swap dec ;
+T{ 1 open-a dup s" abc" put size-a io-flush-all size-a rot dec -> 0 3 }T
 \ The last count of a handle closes its file (the finalizer), which writes what is buffered.
 T{ 1 open-a dup s" closed" put dec 0 open-a dup io-prim-handle-get-line ok-value s" closed" text=
    swap dec -> true }T

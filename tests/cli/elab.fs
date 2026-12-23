@@ -4,6 +4,7 @@
 \ nothing rests on an axiom outside the allowlist. Lean's front end is replaced by a double
 \ that adds the declarations of `file` through the real add path (bridge/add-decl.fs) and gives
 \ `final` back; the real one is tests/elab/elab_corpus.py's. Gforth 1.0 (>string-execute).
+include ../support/scratch.fs
 include ../support/heap-watch.fs
 include ../bridge/support.fs
 require ../../src/load/elab.fs   \ the command as bin/leanforth loads it
@@ -24,6 +25,8 @@ variable main   variable opts   \ what runFrontend was given
 \ `publics`, which stand in place of those of their names or beside them.
 variable publics   \ a List of ConstantInfos
 variable kept-public
+variable writer-header   \ the header that the finished file's Environment has, or 0
+defer in-writer ( -- )   \ code of the file that Lean's writer runs
 : in-publics? ( cinfo -- flag )
   cinfo-nm publics @ [: ( n c -- n c | n 0 ) dup cinfo-nm 2 pick name-eq 0= if drop 0 then ;] list-first nip 0<> ;
 : public-consts ( -- a )
@@ -51,8 +54,11 @@ get-current lean-code set-current
   12 0 do drop loop  main ! drop opts ! drop  file final @ 0 ctor-1 ;
 \ Lean's writer: the public part, asked for by its number and without entries.
 : Lean.mkModuleData ( env level opt w -- r )
-  drop 0 ctor-get 1 ctor-get array-size or abort" not the public part alone"
+  drop 0 ctor-get 1 ctor-get array-size or abort" not the public part alone"  in-writer
   dec public-md ref 0 ctor-1 ;
+\ (Its own copy of the header is the kernel's here, unless `writer-header` holds another.)
+: Lean.Environment.header ( env -- header )
+  writer-header @ ?dup if nip else 5 ctor-get then dup inc ;
 : Lean.privateToUserName ( name -- name )
   dup private? if name-last string-text nm then ;
 : Lean.Name.isInternalDetail ( name -- u8 )   \ (one that ends in a number: no)
@@ -96,7 +102,8 @@ set-order
 : ends-with ( n -- ) env @ swap newest-of 0 ended ;   \ n of them the file's own
 : failed ( -- ) 0 box final ! ;
 : fresh ( xt -- )
-  is file world{ 0 box publics ! compare-free ks-close recheck-free refusals-free el /el erase cli-start
+  is file world{ 0 box publics !  0 writer-header !  ['] noop is in-writer  header @ 0= if full-view' then
+  compare-free ks-close recheck-free refusals-free el /el erase cli-start
   s" f.lean" el el-file 2! strict? @ cli-strict-axioms! ;
 : ran ( -- n ) ['] elab-file catch ?dup if stopped else 0 then ;
 : elab-of ( xt -- n c-addr u ) fresh ['] ran >string-execute ;   \ the status, what is printed
@@ -401,6 +408,7 @@ T{ ' shadows s\" \nimp: not supported yet by LeanForth: the finished file has an
 \ ---- The public part of the file's module, which another `module` file imports, as Lean's
 \ writer would make it (ADR 0024 R9): a constant that it has otherwise than the kernel checked
 \ it is refused, with what rests on it.
+1 header !
 : published ( cinfo -- ) publics @ list-cons publics ! ;
 : p-other ( -- cinfo ) s" p" type0 prop prop all 1 def ci ;
 : p-axiom ( type unsafe -- ) >r >r s" p" r> r> ax ci published ;
@@ -447,8 +455,45 @@ T{ ' after-refusal s\" \ne: not supported yet by LeanForth: the public part of i
 : part-malformed ( -- ) p-q-r s" t" A A thm decl-val 9 ctor-1 published 0 ends ;
 T{ ' part-malformed s" is not one this command can check" says  ' part-malformed s" accepted" says
    -> 5 true 5 false }T
-: one-part ( -- ) full-view' p-q-r p-other published 0 ends ;
+: one-part ( -- ) p-q-r p-other published 0 ends ;
+0 header !
 T{ ' one-part s" accepted: 3 declarations; refused: 0" says -> 0 true }T
+1 header !
+\ Each copy of the header says what the file's text says of `module`, the writer's and the
+\ kernel's, or nothing of the file counts, with a header and without.
+: writer-says ( -- ) header' writer-header ! ;   \ as the module double's Environment is flagged
+: spoiled ( xt -- flag flag n )   \ said and nothing accepted; the status
+  >r r@ s\" \nerror: the file's code changed what its own header says of `module`: nothing" says nip
+  r> s" accepted" says 0= swap ;
+: writer-off ( -- ) p-q-r 0 ends  full-view' writer-says exported-view' ;
+: kernel-off ( -- ) writer-says full-view' p-q-r 0 ends ;
+: writer-on ( -- ) exported-view' writer-says full-view' p-q-r 0 ends ;
+: kernel-on ( -- ) full-view' writer-says exported-view' truth add 0 ends ;
+T{ ' writer-off spoiled  ' kernel-off spoiled -> true true 2 true true 2 }T
+0 header !
+T{ ' writer-on spoiled  ' kernel-on spoiled -> true true 2 true true 2 }T
+T{ ' writer-on s\" \n{\"format\":\"leanforth-elab-report\",\"version\":\"0.1\",\"stopped\":\"the file's code changed" by-json -> 2 true }T
+1 header !
+\ Code of the file that Lean's writer runs (a predicate of reserved names) runs before the
+\ report's first line, and with --json before its empty line; how it ends the run is said.
+: ends-itself ( -- ) 0 io-exit ;
+: raises ( -- ) s" the interpreter stopped" msg-new raise ;
+: spy ( -- ) ." s: accepted; axioms: none" cr ;
+: spied ( -- ) p-q-r 0 ends ['] spy is in-writer ;
+T{ ' spied s\" axioms: none\n\n---- LeanForth's report ----\np: accepted" says -> 0 true }T
+T{ ' spied s\" axioms: none\n\n{\"declaration\":\"p\"" by-json -> 0 true }T
+: writer-quits ( -- ) p-q-r 0 ends ['] ends-itself is in-writer ;
+T{ ' writer-quits s\" \n---- LeanForth's report ----\nerror: the file ended the process itself" says -> 2 true }T
+: writer-raises ( -- ) p-q-r 0 ends ['] raises is in-writer ;
+T{ ' writer-raises s\" \n---- LeanForth's report ----\nerror: uncaught exception: the interpreter stopped" says
+   ' writer-raises s" accepted" says -> 5 true 5 false }T
+0 header !
+\ What the file's code left in the buffer of a file still open is written before the report,
+\ since that file can be /dev/stdout.
+s" elab-late.txt" scratch-file 2constant late-file
+: late-size ( -- n ) late-file r/o open-file throw dup file-size throw drop swap close-file throw ;
+: late ( -- ) late-file w/o create-file throw s" late" rot write-file throw  truth add 0 ends ;
+T{ late-file w/o create-file throw close-file throw  ' late s" accepted: 1" says late-size -> 0 true 4 }T
 \ The finished file's map gives another import's constant under the name: both were checked.
 : import+ ( c-addr u value -- ) type0 swap 1 def decl-val 1 cinfo-new env+ ;
 : uses-both ( -- )
@@ -649,7 +694,6 @@ T{ ' errors-only s\" \"notCompared\":\"Lean reported errors\"}" json-beside -> 1
 T{ ' good beside-text s" not compared with tests/cli/elab.fs: " holds -> 4 true }T
 T{ ' good beside-text s" p: accepted" holds -> 4 true }T
 
-: ends-itself ( -- ) 0 io-exit ;
 : to-times-off ( x -- ) tm tm-on ! ;
 \ ---- --times: a line for each part, after all else and whatever became of the file; no
 \ verdict or status changes; the second check's parts only for a file with one.
@@ -706,7 +750,6 @@ T{ ' interprets s" not supported yet by LeanForth: the file runs Lean code" says
 T{ ' refuses-ir status-of -> 2 }T
 : deadlocks ( -- ) [ lf-rt >order ] rt-deadlock [ previous ] throw ;
 T{ ' deadlocks s" error: not supported yet by LeanForth: a task waits for what only a task waiting below it can" says -> 2 true }T
-: raises ( -- ) s" the interpreter stopped" msg-new raise ;
 T{ ' raises s" uncaught exception: the interpreter stopped; nothing" says -> 5 true }T
 T{ ' raises s\" \n---- LeanForth's report ----\nerror: uncaught exception" says -> 5 true }T
 T{ ' ends-itself s\" \n---- LeanForth's report ----\nerror: the file ended" says -> 2 true }T
@@ -954,7 +997,7 @@ T{ ' module-stops s" accepted" as-module  ' module-stops s\" \nw: rejected: " as
 \ file without the header that adds to such an Environment is refused.
 : other-view ( -- )
   s" hidA" hid-thm with-P false exported-view!  0 box env @ ref 1 environment
-  0 0 s" t" A s" hidT" cst thm 0 box add-decl drop  0 box env !  0 ends ;
+  0 0 s" t" A s" hidT" cst thm 0 box add-decl drop  0 box env !  full-view' 0 ends ;
 T{ ' other-view s" t: not supported yet by LeanForth: its imports were read without" says
    -> 2 true }T
 T{ ' other-view s" accepted: 0 declarations; refused: 1" says -> 2 true }T

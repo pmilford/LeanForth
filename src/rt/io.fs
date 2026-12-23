@@ -200,6 +200,9 @@ stderr std-handle constant stderr-handle
 : io-prim-handle-put-str ( h s -- r ) string-text rot fid write-file ior-result ;
 : io-prim-handle-write ( h a -- r ) sarray-span rot fid write-file ior-result ;
 : io-prim-handle-flush ( h -- r ) fid flush-file ior-result ;
+\ What Lean code left in the buffer of any open file, written now (C's fflush of no
+\ stream); else the process's end writes it, after all that is printed later.
+: io-flush-all ( -- ) 0 flush-file drop ;
 : io-prim-handle-rewind ( h -- r ) fid 0 0 rot reposition-file ior-result ;
 : io-prim-handle-truncate ( h -- r )
   fid dup file-position ?dup if nip nip nip ior-result exit then

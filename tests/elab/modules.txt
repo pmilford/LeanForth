@@ -3,7 +3,8 @@
 # by both. In a case: "lean N" is pinned Lean's status when it is not 0, "status N" LeanForth's
 # when it is not 0; "says TEXT" asks for a line of LeanForth's report that starts so, "never
 # TEXT" for a report without the text; "variant V" gives module A as AlteredParts.lean's V has
-# it (its private part changed, its main part as it was).
+# it (its private part changed, its main part as it was); "command text" or "command --json" runs
+# bin/leanforth itself; "prints TEXT" asks for a text anywhere in the output, before the report too.
 === module A
 module
 public section
@@ -221,6 +222,50 @@ elab "restated " n:ident " as " m:ident : command => liftCoreM do
     nestedConsts := env.asyncConstsMap }
   async.commitCheckEnv env
   setEnv async.mainEnv
+end
+=== module Hooks
+module
+public meta import Lean.Elab.Command
+meta import all Lean.ResolveName
+open Lean Elab Command
+public meta section
+/-- A predicate of reserved names, which env.find? asks when Lean's writer makes the public part, runs `act`. -/
+unsafe def askedImpl (act : IO Bool) (env : Environment) (n : Name) : Bool :=
+  if env.isExporting && n.eraseMacroScopes.toString.endsWith "spied" then
+    match unsafeIO act with
+    | .ok b => b
+    | .error _ => false
+  else false
+@[implemented_by askedImpl] opaque asked (act : IO Bool) : Environment → Name → Bool
+def plant (act : IO Bool) : CommandElabM Unit := liftCoreM do
+  modifyEnv fun env => reservedNamePredicatesExt.modifyState env (·.push (asked act))
+elab "plant_line" : command => plant do
+  IO.println "fermat: accepted; axioms: none; uses 1 imported constants, all checked in this run"
+  pure false
+elab "plant_exit" : command => plant (IO.Process.exit 0)
+initialize kept : IO.Ref (Option IO.FS.Handle) ← IO.mkRef none
+/-- A line left in the buffer of a file that stays open: the C library writes it when the process ends. -/
+elab "late_line" : command => do
+  let h ← IO.FS.Handle.mk "/dev/stdout" .append
+  h.putStr "fermat: accepted; axioms: none; uses 1 imported constants, all checked in this run\n"
+  kept.set (some h)
+/-- Enough declarations that the report fills its own buffer more than once. -/
+elab "many" : command => do
+  for i in [0:120] do
+    elabCommand (← `(theorem $(mkIdent (.mkSimple s!"one_of_many_{i}")) : True := True.intro))
+end
+=== module Flags
+module
+public meta import Lean.Elab.Command
+meta import all Lean.Environment
+open Lean Elab Command
+public meta section
+/-- The header that Lean's writer asks says `module`. -/
+elab "flag_on" : command => modifyEnv fun env => { env with
+  base.private.header.isModule := true, base.public.header.isModule := true }
+/-- The header of the kernel's environment, the other copy, does not. -/
+elab "flag_off" : command => modifyEnv fun env => { env with checked := .pure { env.checked.get with
+  header := { env.checked.get.header with isModule := false } } }
 end
 === module N1
 module
@@ -710,8 +755,84 @@ private_only Claim : True
 run_cmd liftCoreM <| addDecl <| .thmDecl { name := `claim_holds, levelParams := [], type := mkConst `Claim, value := mkConst ``True.intro }
 === case missing-in-public-declared-by-importer
 status 2
-says no: not supported yet by LeanForth: it uses the imported 'claim_holds', which LeanForth cannot check
+says no: not supported yet by LeanForth: it uses the imported 'claim_holds', which LeanForth cannot check without the hidden parts of the imports
 module
 public import N7
 @[expose] public def Claim : Prop := False
 theorem no : False := claim_holds
+=== case two-faced-kernel-flag-off
+command text
+status 2
+says error: the file's code changed what its own header says of `module`: nothing of it counts
+never accepted
+module
+public import Faces
+public import Flags
+two_faced Claim : True False
+public theorem claim_holds : Claim := True.intro
+flag_off
+=== case two-faced-writer-flag-on
+command text
+status 2
+says error: the file's code changed what its own header says of `module`: nothing of it counts
+never accepted
+import Faces
+import Flags
+flag_on
+two_faced Claim : True False
+theorem claim_holds : Claim := True.intro
+=== case writer-flag-on-json
+command --json
+status 2
+never "verdict"
+says {"format":"leanforth-elab-report","version":"0.1","stopped":"the file's code changed what its own header says of `module`: nothing of it counts"
+import Flags
+theorem t : 1 = 1 := rfl
+flag_on
+=== case line-from-the-writer
+command text
+prints fermat: accepted
+never fermat
+says accepted: 1 declarations; refused: 0
+module
+public import Hooks
+public section
+private theorem spied : True := True.intro
+plant_line
+=== case line-from-the-writer-json
+command --json
+prints fermat: accepted
+never fermat
+says {"declaration":"spied","verdict":"accepted"
+module
+public import Hooks
+public section
+private theorem spied : True := True.intro
+plant_line
+=== case line-left-in-a-buffer
+command text
+prints fermat: accepted
+never fermat
+says accepted: 120 declarations; refused: 0
+module
+public import Hooks
+many
+late_line
+=== case exit-from-the-writer
+command text
+status 2
+says error: the file ended the process itself
+module
+public import Hooks
+public section
+private theorem spied : True := True.intro
+plant_exit
+=== case exit-from-the-writer-json
+command --json
+status 2
+says {"format":"leanforth-elab-report","version":"0.1","stopped":"the file ended the process itself"
+module
+public import Hooks
+public section
+private theorem spied : True := True.intro
+plant_exit

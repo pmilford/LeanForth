@@ -6,14 +6,15 @@
 modules.txt's modules are compiled by pinned Lean, its cases run by `lean` and by LeanForth in the
 modules' folder, module A as AlteredParts.lean changed it when the case asks. A failure is any of:
 pinned Lean's status or LeanForth's is not the case's; no line of the report starts as a "says" line
-asks; the report has a "never" text; an accepted declaration's axioms are not those of Lean's
-`#print axioms` (not asked of an altered module: Lean reads the axioms its parts store).
+asks; the report has a "never" text; the output has none of a "prints" text; an accepted declaration's axioms are not those of Lean's
+`#print axioms` (not asked of an altered module: Lean reads the axioms its parts store). A case with a
+"command" line runs bin/leanforth itself, with that line's options: `text` for none, or `--json`.
 """
 import argparse, os, pathlib, re, shutil, subprocess, sys, tempfile, time
 
-from elab_corpus import BEGIN, HERE, Server, axiom_failures, lean_run, toolchain
+from elab_corpus import BEGIN, HERE, ROOT, Server, axiom_failures, lean_run, toolchain
 
-FIELDS = ("lean", "status", "says", "never", "variant")
+FIELDS = ("lean", "status", "says", "never", "prints", "variant", "command")
 
 
 def sections(path):
@@ -50,17 +51,27 @@ def compiled(lean, folder, parts):
                 shutil.copy(folder / f"A.{ending}", variant)
 
 
-def case_failures(server, lean, folder, path, fields):
+def command_run(gforth, path, options):
+    """(status, all that is printed) of the command itself."""
+    run = subprocess.run([ROOT / "bin" / "leanforth", "elab", *options, path.name], text=True, timeout=600,
+                         env=dict(os.environ, GFORTH=gforth), stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    return run.returncode, run.stdout
+
+
+def case_failures(server, gforth, lean, folder, path, fields):
     """(LeanForth's status, its report, what is wrong) of one case written to path."""
     lean_status, lean_text = lean_run(lean, path)
-    got, report = server.run(path.name)
+    command = [] if fields["command"] == ["text"] else fields["command"]
+    got, report = command_run(gforth, path, command) if fields["command"] else server.run(path.name)
     wanted_lean, wanted = (int((fields[f] or ["0"])[0]) for f in ("lean", "status"))
-    lines = report.split(BEGIN)[-1].splitlines()
+    # What a reader takes for the report: after the last first line or, of JSON, after the last empty one.
+    lines = report.split("\n\n" if "--json" in command else BEGIN)[-1].splitlines()
     bad = [] if lean_status == wanted_lean else [f"pinned Lean's status is {lean_status}: {lean_text}"]
     bad += [] if got == wanted else [f"LeanForth's status is {got}, not {wanted}"]
     bad += [f"no line of the report starts with: {start}" for start in fields["says"]
             if not any(line.startswith(start) for line in lines)]
     bad += [f"the report has: {text}" for text in fields["never"] if text in "\n".join(lines)]
+    bad += [f"the output has no: {text}" for text in fields["prints"] if text not in report]
     if got == 0 and not fields["variant"]:
         bad += axiom_failures(lean, path, path.read_text(), report)
     return got, report, bad
@@ -89,7 +100,7 @@ def main():
             if fields["variant"]:
                 altered.symlink_to(folder / fields["variant"][0])
             started, runs = time.time(), runs + 1
-            got, report, bad = case_failures(server, options.lean, folder, path, fields)
+            got, report, bad = case_failures(server, options.gforth, options.lean, folder, path, fields)
             print(f"{name}: status {got}, {time.time() - started:.1f} s" + (": FAILED" if bad else ""),
                   flush=True)
             if bad:

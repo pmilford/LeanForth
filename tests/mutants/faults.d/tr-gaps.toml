@@ -62,16 +62,16 @@ reason = "what the start-up was refused counts against the file"
 [[fault]]
 id = "gaps-module-first-check-accepted"
 file = "src/cli/elab.fs"
-old = '''exit-undecided = kss-open? and el el-module @ 0= and ;'''
-new = '''exit-undecided = kss-open? and ;'''
+old = '''el el-module @ el el-final @ or 0= and ;'''
+new = '''el el-final @ 0= and ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a run stopped in the first check calls what rests on hidden theorems accepted"
 
 [[fault]]
 id = "gaps-fault-reports-accepted"
 file = "src/cli/elab.fs"
-old = '''( n -- flag ) exit-undecided = kss-open? and'''
-new = '''( n -- flag ) drop kss-open?'''
+old = '''exit-undecided = kss-open? and  el el-module'''
+new = '''drop kss-open?  el el-module'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "after an internal fault the kernel's slots are read as verdicts"
 

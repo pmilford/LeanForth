@@ -51,12 +51,18 @@ Lean is 4.35.0; the lines are of `src/Lean/Environment.lean`.
   `env.setExporting true`, not from the kernel's environment, and Lean code of the file can put another constant there with public words
   (`addConstAsync`, `commitConst`). So for every constant that a public or server part holds, the one of the name *inside* it that the
   kernel checked must be the same (the object, or equal but for the names of binders), or be shown as an axiom of equal type and
-  universe parameters that is `unsafe` just when the constant is unsafe or partial (what `addDecl` writes for a hidden proof or body).
+  universe parameters that is `unsafe` just when the constant is unsafe or partial (as `addDecl` writes it for a hidden proof or body; any
+  constant shown so passes, since an axiom says less than the constant does).
   Else that declaration, and what rests on it, is refused:
   - by `elab`, over the part that Lean's own `mkModuleData` makes of the final environment, as not supported, status 2, as in R5: the
     file is one that Lean takes, and rebuilding it changes nothing;
   - by `check --olean`, for every module it reads, and by `elab --compare` for the module file named, as malformed, status 4, as in R6:
     the files given do not agree. `check --olean` then checks nothing, as after any other malformed module.
+
+  Whether the file is a `module` has one answer, read from its text before any of its code runs. Lean keeps two copies of it that count: the
+  writer and `setExporting` read `env.header` (`base.private.header`), and the kernel's environment (`checked`) has its own. When either
+  says otherwise at the end, Lean code of the file changed it, and nothing of the file counts, status 2. The public part is made while the file's
+  code is still let run, before the report: `mkModuleData` calls code that a file can register (`reservedNamePredicatesExt`).
 
   All 10,976 modules that Mathlib imports keep the rule (661,703 public constants: 203,566 the same object, 458,137 such axioms).
   What else an importer reads from the public part: its list of imports (`check --olean` asks that it is the private part's);

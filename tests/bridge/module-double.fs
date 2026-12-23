@@ -60,8 +60,8 @@ variable flagged'   \ EnvironmentHeader.isModule
   main ref region+  mk-empty-array mk-empty-array 1 md-of region+  p region+
   m 1 main listed+  main md-constants ['] sees array-each ;
 : header' ( -- header )
-  0 box 0 box regions' @ modules' @ 0 box
+  0 box 0 box regions' @ ref modules' @ ref 0 box
   whole' @ if modules' @ ref else mk-empty-array then
-  datas' @ 0 7 5 alloc-ctor
+  datas' @ ref 0 7 5 alloc-ctor
   6 field! 5 field! 4 field! 3 field! 2 field! 1 field! 0 field!
   7 cells 4 + flagged' @ flag-at ;

@@ -1278,7 +1278,7 @@ test-olean:
 # bin/leanforth elab (src/cli/elab.fs, docs/user/ELAB.md): its words over a double of Lean's
 # front end, and with SEED=DIR the corpus of tests/elab against pinned Lean.
 test-cli-elab:
-	$(RUN) $(GFORTH) tests/cli/elab.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/elab.fs
 # The corpus takes about 25 minutes of one core and 1.5 GB: five parts, side by side (on a
 # busy machine, on plain gforth, a third of it took more than half an hour).
 ELAB_PARTS := test-elab-1 test-elab-2 test-elab-3 test-elab-4 test-elab-5
