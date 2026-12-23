@@ -111,6 +111,11 @@ T{ lf-term-count @ -> count-before @ }T
 T{ 19 dup lf-term-identity drop 3000 lf-mixed-beta lf-mbeta-fuel @ ->
   -1 0 outcome-full 2362 }T
 T{ lf-term-count @ -> count-before @ }T
+\ A Pi applied is ill-typed, but no redex: only a lambda contracts.
+setup
+T{ 0 2 lf-term-pi -> 4 true }T
+T{ 4 0 lf-term-app -> 5 true }T
+T{ 5 term-serial 500 lf-mixed-beta -> 5 term-serial outcome-ok }T
 \ Capture avoidance under a binder preserves the constant annotation.
 setup
 T{ 1 lf-term-bvar -> 4 true }T

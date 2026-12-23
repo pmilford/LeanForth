@@ -80,3 +80,83 @@ old = '''[ $q = 0 ] && [ $v = 0 ] && [ $s = 0 ]'''
 new = '''[ $q = 0 ] && [ $s = 0 ]'''
 test = "python3 tests/scripts/test_tested_tree.py Push.test_failure_is_not_pushed"
 reason = "main is pushed though a commit changed the checker without a word about saved results"
+
+[[fault]]
+id = "shift-cutoff-variable-kept"
+file = "src/kernel/mixed-shift.fs"
+old = '''over lf-term-first@ over frame-context @ < if lf-rebuild-keep exit then'''
+new = '''over lf-term-first@ over frame-context @ 1+ < if lf-rebuild-keep exit then'''
+test = "$GFORTH tests/core/mixed-shift.fs"
+reason = "lift_loose_bvars keeps the variable at the cutoff, so a term put under a binder is captured by it"
+
+[[fault]]
+id = "inst-replacement-not-lifted"
+file = "src/kernel/mixed-instantiate.fs"
+old = '''dup lf-instjob-replacement @ over frame-context @ rot lf-mshift-inside ;'''
+new = '''dup lf-instjob-replacement @ 0 rot lf-mshift-inside ;'''
+test = "$GFORTH tests/core/mixed-instantiate.fs"
+reason = "instantiate puts the replacement under binders without raising its variables, which are then captured"
+
+[[fault]]
+id = "inst-outer-not-lowered"
+file = "src/kernel/mixed-instantiate.fs"
+old = ''': lf-minst-lower ( index -- result outcome ) 1- lf-term-bvar'''
+new = ''': lf-minst-lower ( index -- result outcome ) lf-term-bvar'''
+test = "$GFORTH tests/core/mixed-instantiate.fs"
+reason = "instantiate leaves an outer variable as it was, though the binder it was counted over is gone"
+
+[[fault]]
+id = "inst-target-one-off"
+file = "src/kernel/mixed-instantiate.fs"
+old = '''2dup frame-context @ < if 2drop outcome-ok else rot drop lf-minst-outer then ;'''
+new = '''2dup frame-context @ 1+ < if 2drop outcome-ok else rot drop lf-minst-outer then ;'''
+test = "$GFORTH tests/core/mixed-instantiate.fs"
+reason = "instantiate keeps the variable it is to replace, and replaces none"
+
+[[fault]]
+id = "beta-reduced-head-dropped"
+file = "src/kernel/mixed-beta.fs"
+old = '''else swap lf-mbeta-argument lf-term-app lf-rebuild-allocated then ;'''
+new = '''else drop outcome-ok then ;'''
+test = "$GFORTH tests/core/mixed-beta.fs"
+reason = "an application whose head reduced is given back as it was, its reduction lost"
+
+[[fault]]
+id = "beta-contractum-not-reduced"
+file = "src/kernel/mixed-beta.fs"
+old = '''r@ lf-mbeta-step dup ok? if drop r> ['] frame-return frame-call else r> 0 then ;'''
+new = '''r@ lf-mbeta-step r> 0 ;'''
+test = "$GFORTH tests/core/mixed-beta.fs"
+reason = "beta stops after one contraction, though the result is again a lambda applied"
+
+[[fault]]
+id = "beta-any-head-contracts"
+file = "src/kernel/mixed-beta.fs"
+old = ''': lf-mbeta-lambda? ( node -- flag ) lf-term-tag@ lf-tag-lam = ;'''
+new = ''': lf-mbeta-lambda? ( node -- flag ) lf-term-tag@ dup lf-tag-lam = swap lf-tag-pi = or ;'''
+test = "$GFORTH tests/core/mixed-beta.fs"
+reason = "an application of a Pi is contracted as if the Pi were a lambda"
+
+[[fault]]
+id = "form-leaf-is-prop"
+file = "src/core/unsupported-forms.fs"
+old = '''  lf-tag-unsupported swap 0 lf-term-add lf-hterm-result ;'''
+new = '''  drop lf-tag-sort 0 0 lf-term-add lf-hterm-result ;'''
+test = "$GFORTH tests/core/check-declaration.fs"
+reason = "trust boundary: a form the checker does not support is staged as Prop, so its declaration is checked with other content"
+
+[[fault]]
+id = "form-not-recorded"
+file = "src/core/unsupported-forms.fs"
+old = '''  lf-tag-unsupported swap 0 lf-term-add lf-hterm-result ;'''
+new = '''  drop lf-tag-unsupported lf-form-let 0 lf-term-add lf-hterm-result ;'''
+test = "$GFORTH tests/core/check-declaration.fs"
+reason = "every unsupported form is reported as a let"
+
+[[fault]]
+id = "form-any-number"
+file = "src/core/unsupported-forms.fs"
+old = ''': lf-form? ( form -- flag ) lf-form-let lf-form-proj between? ;'''
+new = ''': lf-form? ( form -- flag ) drop true ;'''
+test = "$GFORTH tests/core/check-declaration.fs"
+reason = "a number that names no form makes a leaf"

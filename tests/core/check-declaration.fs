@@ -361,6 +361,9 @@ fc-case form-recorded
 fc-decl check def safe withProjection 0 TYPE S s z VALUE Xproj
 : form-diag ( -- form ) check-run lf-diag@ 2drop drop env-done ;
 T{ form-diag -> lf-form-proj }T
+\ A number that names no form makes no leaf (core/unsupported-forms.fs).
+T{ lf-term-count @ 0 lf-hterm-unsupported 6 lf-hterm-unsupported -1 lf-hterm-unsupported
+   -> lf-term-count @ false false false }T
 
 \ ---------------------------------------------------------------------------
 \ Invalid. V1: a variable without a binder; a concrete Sort in a symbolic
