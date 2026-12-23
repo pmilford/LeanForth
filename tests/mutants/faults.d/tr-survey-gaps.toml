@@ -581,3 +581,43 @@ old = '''inferred? 0= e may-lack? or ;'''
 new = '''inferred? drop e may-lack? ;'''
 test = "$GFORTH tests/bridge/ask.fs"
 reason = "a second look that ended early is taken for one that found nothing"
+
+[[fault]]
+id = "closure-refusal-not-cleared"
+file = "src/bridge/closure.fs"
+old = '''  outcome-ok cl cl-status !  false cl cl-unit-refused ! ;'''
+new = '''  outcome-ok cl cl-status ! ;'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "after an import that the kernel rejected, what a question met and did not write counts as written (review M6)"
+
+[[fault]]
+id = "mdata-alike-forgotten"
+file = "src/bridge/mdata.fs"
+old = '''  if 0 box -rot alike cache-put true else'''
+new = '''  if 2drop true else'''
+test = "$GFORTH tests/bridge/mdata.fs"
+reason = "a term with shared parts is compared as a tree, in exponential time (review M7)"
+
+[[fault]]
+id = "mdata-alike-after-a-throw"
+file = "src/bridge/mdata.fs"
+old = '''['] lost-in? catch free-alike throw ;'''
+new = '''lost-in? free-alike ;'''
+test = "$GFORTH tests/bridge/mdata.fs"
+reason = "pairs of terms that are gone stay remembered after a THROW, for others at their addresses"
+
+[[fault]]
+id = "mdata-alike-kept"
+file = "src/bridge/mdata.fs"
+old = '''['] lost-in? catch free-alike throw ;'''
+new = '''['] lost-in? catch dup if free-alike then throw ;'''
+test = "$GFORTH tests/bridge/mdata.fs"
+reason = "pairs of terms that are gone stay remembered for the next answer"
+
+[[fault]]
+id = "question-mdata-leaked"
+file = "src/bridge/ask.fs"
+old = '''  lx-free  aq aq-met nmap-free  aq aq-mdata memo-free'''
+new = '''  lx-free  aq aq-met nmap-free'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "the table of the terms under an mdata is lost at each such question (review L10)"

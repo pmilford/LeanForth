@@ -316,7 +316,8 @@ lf-bridge set-current
 : cl-own-names! ( names -- ) cl cl-own ! ;
 : cl-again ( -- )
   cl-ok? if exit then
-  failure+ ['] failed-mark cl cl-marks memo-each outcome-ok cl cl-status ! ;
+  failure+ ['] failed-mark cl cl-marks memo-each
+  outcome-ok cl cl-status !  false cl cl-unit-refused ! ;
 : cl-forget ( -- )
   cl cl-unit-refused @ if cl-again exit then
   cl cl-why held-go  cl cl-about held-go  outcome-ok cl cl-status !

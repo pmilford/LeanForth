@@ -52,6 +52,17 @@ lf-bridge-private order+
   a0 marks-of drop  2 1 notes memo-once drop  b0 a0 expr-hash 0 notes memo! drop
   a0 0 notes note ;
 T{ collided notes memo-count a0 0 notes noted-at a0 lost? b0 lost? -> 2 2 true true true }T
+\ Terms with shared parts (n + 1 is n applied to n) take time as graphs: each pair once.
+: shared ( n -- e ) a0 swap 0 ?do dup dup inc swap app loop ;
+T{ 18 shared md fa marks-of 18 shared false notes lost-in? alike memo-count free-alike -> 1 true 19 }T
+T{ 60 shared md fa marks-of 60 shared lost? 59 shared fa lost? alike memo-live? -> 1 true false false }T
+\ Nothing stays after a THROW: an argument alike, then a function too deep.
+: tower ( n -- e ) a0 swap 0 ?do fa loop ;
+: deep ( -- e ) 200000 tower a0 app ;
+: throws? ( e -- flag ) ['] lost? catch dup if nip then 0<> ;
+a0 marks-of drop   2 1 notes memo-once throw   deep 0 notes note   deep constant deep-e
+T{ deep-e throws? alike memo-live? -> true false }T
+T{ :noname deep-e throws? drop ; leaked-by -> 0 }T
 previous
 T{ :noname a0 md fa dup marks-of drop dup lost? drop dec notes memo-free ; leaked-by -> 0 }T
 cr .( src/bridge/mdata.fs: all tests passed) cr
