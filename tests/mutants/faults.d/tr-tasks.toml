@@ -1,0 +1,122 @@
+# Planted faults of branch tr-tasks (plan 9.4.9a, slice S0): no other task runs while the kernel is at work
+# (src/rt/tasks.fs's unswitched, its three entries in src/bridge, and the report of src/cli/elab.fs).
+
+[[fault]]
+id = "pin-missing-add"
+file = "src/bridge/add-decl.fs"
+old = '''['] tried unswitched ;'''
+new = '''tried ;'''
+test = "$GFORTH tests/bridge/pinned.fs"
+reason = "an add lets another task's add run inside it"
+
+[[fault]]
+id = "pin-missing-question"
+file = "src/bridge/ask.fs"
+old = '''['] questioned unswitched ;'''
+new = '''questioned ;'''
+test = "$GFORTH tests/bridge/pinned.fs"
+reason = "a question lets another task's add run inside it"
+
+[[fault]]
+id = "pin-missing-recheck"
+file = "src/bridge/recheck.fs"
+old = '''['] checked-again unswitched ;'''
+new = '''checked-again ;'''
+test = "$GFORTH tests/bridge/pinned.fs"
+reason = "the second check, its session and what it reads included, lets another task run"
+
+[[fault]]
+id = "pin-wait-runs"
+file = "src/rt/tasks.fs"
+old = '''?unpinned work dup if'''
+new = '''work dup if'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "a wait inside unswitched runs the queue's tasks: only the count tells, after the harm"
+
+[[fault]]
+id = "pin-look-runs"
+file = "src/rt/tasks.fs"
+old = '''look-patience < pinned @ or if'''
+new = '''look-patience < if'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "the sixteenth look inside unswitched runs a task"
+
+[[fault]]
+id = "pin-sync-runs"
+file = "src/rt/tasks.fs"
+old = '''sync-prio = pinned @ 0= and if'''
+new = '''sync-prio = if'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "a sync task that a promise wakes runs inside unswitched"
+
+[[fault]]
+id = "pin-sync-freed"
+file = "src/rt/tasks.fs"
+old = '''sync-prio = pinned @ 0= and if'''
+new = '''sync-prio = if'''
+test = "$GFORTH tests/rt/sync.fs"
+reason = "the same for a promise that is only freed"
+
+[[fault]]
+id = "pin-sync-lost-level"
+file = "src/rt/tasks.fs"
+old = '''dup sync-prio = if drop dedicated then queue-at'''
+new = '''queue-at'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "a sync task is queued before the first level's queue"
+
+[[fault]]
+id = "pin-stays-after-throw"
+file = "src/rt/tasks.fs"
+old = '''true pinned cell-with ;'''
+new = '''true pinned ! execute false pinned ! ;'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "after a THROW out of a check every later wait is refused, and one check in another ends the pin"
+
+[[fault]]
+id = "pin-count-runs"
+file = "src/rt/tasks.fs"
+old = '''current-task @ = swap task-runs @ = and 0= if'''
+new = '''current-task @ = nip 0= if'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "a task that ran past the three refusals is not seen"
+
+[[fault]]
+id = "pin-count-current"
+file = "src/rt/tasks.fs"
+old = '''current-task @ = swap task-runs @ = and 0= if'''
+new = '''drop task-runs @ = 0= if'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "another task made current is not seen"
+
+[[fault]]
+id = "pin-alarm-unset"
+file = "src/rt/tasks.fs"
+old = '''true pin-broken ! internal-panic ;'''
+new = '''internal-panic ;'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "a THROW that somebody catches takes the alarm with it"
+
+[[fault]]
+id = "pin-own-throw-lost"
+file = "src/rt/tasks.fs"
+old = '''2r> ?none-ran throw ;'''
+new = '''2r> ?none-ran drop ;'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "a THROW of a check is swallowed"
+
+[[fault]]
+id = "pin-alarm-unread-report"
+file = "src/cli/elab.fs"
+old = '''.begin ?undisturbed all-refused'''
+new = '''.begin all-refused'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a file whose code went on after the refused wait gets verdicts"
+
+[[fault]]
+id = "pin-alarm-unread-stop"
+file = "src/cli/elab.fs"
+old = '''pin-broken? if drop disturbed else status-of-throw then'''
+new = '''status-of-throw'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a run that stopped for another reason reports what was accepted until then"

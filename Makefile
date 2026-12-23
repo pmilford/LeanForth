@@ -1254,6 +1254,7 @@ test-bridge:
 	$(RUN) $(GFORTH) tests/bridge/ask.fs
 	$(RUN) $(GFORTH) tests/bridge/mdata.fs
 	$(RUN) $(GFORTH) tests/bridge/recheck.fs
+	$(RUN) $(GFORTH) tests/bridge/pinned.fs
 	$(RUN) $(GFORTH) tests/bridge/compare.fs
 	$(RUN) $(GFORTH) tests/bridge/lctx.fs
 	$(RUN) $(GFORTH) tests/bridge/inductive.fs

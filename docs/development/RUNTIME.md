@@ -291,6 +291,11 @@ modules, then calls `lean_init_task_manager`, runs `main`, then
   finishes; `IO.checkCanceled` is the running task's flag, and true while the manager
   shuts down. `lean_finalize_task_manager` runs every task still queued.
 
+- **Work that no task may cut into** (LeanForth's, not Lean's): while `unswitched ( i*x xt -- j*x )` runs xt, no task runs.
+  A wait for a task not finished is an internal panic, a look only reads, and a `sync` task that is woken is
+  queued at the highest level, to run at the next wait. The kernel bridge runs each check so
+  ([BRIDGE.md](BRIDGE.md#no-other-task-runs-in-a-check)). `pin-broken?` says for good that one ran or was to run.
+
 **State.** The queues, the task being run and the manager's state are fields of the
 current context's `rt-heap` record (`heap.fs`), so two contexts (part P6's workers)
 schedule independently; a queue's block is made by `context-setup` and freed by

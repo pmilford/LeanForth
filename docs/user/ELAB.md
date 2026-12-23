@@ -370,7 +370,7 @@ not elaborate (`#guard_msgs (drop error) in`), Lean adds the theorem with `sorry
 | 2 | a part not supported yet, or a constant that Lean code added without the kernel |
 | 3 | a resource limit, also no memory left to list the axioms: nothing of the file counts then, not the lines already printed either |
 | 4 | a malformed command line, no seeds, a file that cannot be read, or a malformed import reached by a declaration (theorems that rest on each other, an inductive type without all its constructors, a name that is not its constant's, a safe constant that uses an `unsafe` or `partial` one) |
-| 5 | an internal fault, also when the axioms named for a declaration are not of the kinds that the kernel's check recorded for it (`propext`, `Classical.choice`, `Quot.sound`, any other) |
+| 5 | an internal fault, also when the axioms named for a declaration are not of the kinds that the kernel's check recorded for it (`propext`, `Classical.choice`, `Quot.sound`, any other), and when another of Lean's tasks was to run while the kernel was at work |
 | 6 | with `--strict-axioms`: accepted, but something is NOT PROVED |
 | 7 | with `--compare`: accepted, but the constants are not all those of Lean's module file |
 

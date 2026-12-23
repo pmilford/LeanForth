@@ -148,6 +148,12 @@ end-structure
 \ The run stops early, with the status n, for a reason that the report gives (.stop).
 : why! ( s -- ) el el-why held-go el el-why ! ;
 : fail ( c-addr u n -- ) >r msg-new why! r> elab-stop ;
+\ Lean's tasks ran inside a check, or were to (rt/tasks.fs's unswitched): the kernel's
+\ records may be another declaration's, so no verdict is given, whoever caught the THROW.
+: disturbed ( -- n )
+  s" internal fault: another task was to run while the kernel was at work; nothing of the"
+  msg-new s"  file counts" msg+ why! exit-fault ;
+: ?undisturbed ( -- ) pin-broken? if disturbed elab-stop then ;
 : cut-short? ( -- flag ) el el-why @ 0<> ;
 
 \ ---- The command line.
@@ -692,7 +698,7 @@ texts-end constant cmp-texts
   ?readable  ['] final-one ks-each  ['] stray-one strays-each  ['] audited own-each
   ?compared summary ;
 : report ( -- )
-  .begin all-refused ?broken  el el-env @ if accepted-all else errors then ;
+  .begin ?undisturbed all-refused ?broken  el el-env @ if accepted-all else errors then ;
 
 \ ---- The command.
 \ --times: a line for each part, whatever became of the file, after all else.
@@ -782,6 +788,8 @@ texts-end constant times-texts
   dup uncompiled? if drop uncompiled exit then
   dup deadlocked? if drop deadlock exit then
   dup rt-exception = if uncaught else drop fault then ;
+\ A disturbed check goes before all others: its records are not to be read.
+: status-of-stop ( code -- n ) pin-broken? if drop disturbed else status-of-throw then ;
 \ What the kernel had accepted until then. A file with a `module` header has only its
 \ first check then, which gives no verdict; one stopped when it was done (?own-header)
 \ counts for nothing. (Nor is a slot of a stopped session read: ?session-stopped.)
@@ -819,7 +827,7 @@ texts-end constant times-texts
   ['] j-stopped ['] t-stopped reported ;
 \ (A fault in that report is said, and is the status.)
 : stopped ( code -- n )
-  status-of-throw el el-ended @ if exit then  ?session-stopped
+  status-of-stop el el-ended @ if exit then  ?session-stopped
   ['] .stop catch if drop fault .stop then  cli-worst @ ;
 lf-bridge set-current
 : elab-run ( -- n ) ['] elab-cli catch ?dup if stopped else 0 then ?times 100 + ;

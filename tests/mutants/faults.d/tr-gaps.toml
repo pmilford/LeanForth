@@ -201,16 +201,16 @@ reason = "B1: a run cut short does not say that Lean's own errors were not shown
 [[fault]]
 id = "gaps-stopped-session-read"
 file = "src/cli/elab.fs"
-old = '''  status-of-throw el el-ended @ if exit then  ?session-stopped'''
-new = '''  status-of-throw el el-ended @ if exit then'''
+old = '''  status-of-stop el el-ended @ if exit then  ?session-stopped'''
+new = '''  status-of-stop el el-ended @ if exit then'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "M3: the slots of a stopped kernel session are read as verdicts"
 
 [[fault]]
 id = "gaps-second-report"
 file = "src/cli/elab.fs"
-old = '''  status-of-throw el el-ended @ if exit then  ?session-stopped'''
-new = '''  status-of-throw ?session-stopped'''
+old = '''  status-of-stop el el-ended @ if exit then  ?session-stopped'''
+new = '''  status-of-stop ?session-stopped'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "M3: a run that ended with a status is reported a second time, as one that stopped"
 

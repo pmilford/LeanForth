@@ -33,6 +33,12 @@
 \   IO.checkCanceled reads the running task's flag, true too while the manager shuts
 \   down; finalize-task-manager (lean_finalize_task_manager, after main) runs every
 \   task still queued, then there is no manager again.
+\ While xt of unswitched ( i*x xt -- j*x ) runs, no other task does (the kernel's checks,
+\ whose records are one per context: docs/development/BRIDGE.md, "No other task runs in a
+\ check"): a wait for a task not finished is an internal panic, a look only reads, and a
+\ sync task that a finished or freed promise wakes is queued instead. unswitched also
+\ compares the tasks run before and after, which does not rest on those three. Either
+\ alarm sets pin-broken?, which nothing clears, for a THROW can be caught on its way.
 \ A THROW out of a task's closure (a runtime word not written yet, an internal panic) ends
 \ the run in Lean's terms: the task stays running for ever, its closure gone; the task
 \ that was current, the waiter's heartbeat count and its streams are restored, so a caller
@@ -100,7 +106,8 @@ end-structure
 ' queues-init context-setup
 : queues-free ( -- ) #task-levels 0 do i queue-at fifo-free loop ;
 ' queues-free context-teardown
-: queue-of ( t -- fifo ) imp imp-prio @ queue-at ;
+\ (A sync task is queued only while unswitched runs, at the highest level.)
+: queue-of ( t -- fifo ) imp imp-prio @ dup sync-prio = if drop dedicated then queue-at ;
 : woken? ( t -- flag ) imp imp-woken @ ;
 : queued+ ( t -- ) dup dup queue-of fifo-push ok? 0= if out-of-memory then
   woken? if 1 woken-queued +! then ;
@@ -125,8 +132,9 @@ end-structure
 : value-own ( t -- v ) dup task-m-value @ dup inc swap dec ;
 
 defer run-task ( t -- )
-\ t queued, or run at once for sync (lean's enqueue_core).
-: enqueue ( t -- ) dup imp imp-prio @ sync-prio = if run-task exit then queued+ ;
+\ t queued, or run at once for sync (lean's enqueue_core), but not while unswitched runs.
+: enqueue ( t -- )
+  dup imp imp-prio @ sync-prio = pinned @ 0= and if run-task exit then queued+ ;
 \ t queued as one whose dependency has finished.
 : woken ( t -- ) true over imp imp-woken ! enqueue ;
 \ t2 to run once t1 has finished (lean's add_dep): queued now when t1 has.
@@ -176,6 +184,25 @@ defer run-task ( t -- )
   streams cell-triple@ {: in out err :}  0 0 0 streams cell-triple!
   ['] on-own-beats catch  streams-go in out err streams cell-triple!  throw ;
 
+\ ---- Work that no other task may cut into
+lf-rt set-current
+\ Whether a task ran, or was to run, inside unswitched, ever in this context.
+: pin-broken? ( -- flag ) pin-broken @ ;
+lf-rt-private set-current
+: pin-breaks ( c-addr u -- ) true pin-broken ! internal-panic ;
+\ Before any task leaves its queue to be run.
+: ?unpinned ( -- ) pinned @ if
+  s" a task was waited for while the kernel was at work" pin-breaks then ;
+\ The tasks run so far, and the running one, are still these.
+: ?none-ran ( runs task -- ) current-task @ = swap task-runs @ = and 0= if
+  s" a task ran while the kernel was at work" pin-breaks then ;
+: pinned-run ( i*x xt -- j*x ) true pinned cell-with ;
+lf-rt set-current
+\ xt run with no other task in between (header); a THROW of its own is passed on.
+: unswitched ( i*x xt -- j*x )
+  task-runs @ current-task @ 2>r ['] pinned-run catch 2r> ?none-ran throw ;
+lf-rt-private set-current
+
 \ ---- Freeing (kind-del!: object.fs's del of a task)
 \ The tasks waiting for a deactivated one, all deleted (each held it), freed.
 : free-dep ( x t -- x ) free-task ;
@@ -214,18 +241,19 @@ defer run-task ( t -- )
   woken-turn? if dequeue-woken ?dup if 1 woken-run +! exit then then
   0 woken-run ! dequeue ;
 \ One task run, the one demanded or the queue's next: false when there is none.
-: ran? ( t|0 -- flag ) work dup if run-worker true then ;
+: ran? ( t|0 -- flag ) ?unpinned work dup if run-worker true then ;
 : step ( t -- flag ) demand ran? ;
 \ A look at t (IO.getTaskState): Lean's only reads, and its workers run between looks.
 \ Here a look runs one step only after look-patience looks at unfinished tasks, over all
 \ tasks, with no task run since (review tr-p3c M1): a loop polling one task or several
 \ ends, and a program that looks a few times before making what the task waits for is
-\ read as Lean reads it. Any patience is a legal schedule; 16 is a judgment.
+\ read as Lean reads it. Any patience is a legal schedule; 16 is a judgment. While
+\ unswitched runs a look only reads.
 16 constant look-patience
 : looks-restart ( -- ) 0 idle-looks ! task-runs @ looked-runs ! ;
 : idle-looks+ ( -- n ) task-runs @ looked-runs @ <> if looks-restart then
   1 idle-looks +! idle-looks @ ;
-: poll ( t -- ) idle-looks+ look-patience < if drop exit then step drop ;
+: poll ( t -- ) idle-looks+ look-patience < pinned @ or if drop exit then step drop ;
 : task-deadlock ( -- ) s" deadlock: no task left to run can finish the task waited for"
   deadlocked ;
 \ Lean's panic for a wait inside a sync task (task_manager::wait_for), which then waits.
@@ -244,7 +272,7 @@ defer run-task ( t -- )
 : until-any ( tasks -- t ) begin dup ['] done list-first ?dup 0= while
   dup any-step 0= if task-deadlock then repeat nip ;
 \ Every task still queued run, the last that runs queueing more included (a pool's drain).
-: drain ( -- ) begin dequeue ?dup while run-worker repeat ;
+: drain ( -- ) begin 0 ran? while repeat ;
 
 \ ---- Lean's task words (lean.h 1547-1584, object.cpp 1184-1303, io.cpp 1545-1600)
 lf-rt set-current

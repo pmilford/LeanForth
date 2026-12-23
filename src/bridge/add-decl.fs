@@ -72,6 +72,7 @@
 \ only after.
 
 base @ decimal
+require ../rt/tasks.fs
 require ../lib/slab.fs
 require ../lib/find.fs
 require ../lib/exit-code.fs
@@ -741,9 +742,11 @@ lf-bridge-private set-current
 : thrown ( code -- exc false )
   dup deep? 0= if throw then drop closure-stopped
   exit-limit kd kd-code ! kexc-deep failed ;
-: guarded ( kenv decl fuel cancel lean-checks? -- r flag )
+: tried ( kenv decl fuel cancel lean-checks? -- r flag )
   kd kd-lean-checks !  [: ['] kadd during-own ;] catch ?dup if nip nip nip nip thrown then
   dup 0= if swap kept-refusal swap then ;
+\ No other task runs from the first write of kd to its last read (BRIDGE.md).
+: guarded ( kenv decl fuel cancel lean-checks? -- r flag ) ['] tried unswitched ;
 : as-except ( r flag -- except ) if except-ok else except-error then ;
 \ The add on an Environment, by its kernel environment.
 : elab-guarded ( env decl fuel cancel lean-checks? -- r ) {: env decl fuel cancel lean? :}

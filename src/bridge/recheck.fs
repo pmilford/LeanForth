@@ -55,6 +55,7 @@
 \ time in a context.
 
 base @ decimal
+require ../rt/tasks.fs
 require ../lib/slab.fs
 require ../lib/find.fs
 require ./module-parts.fs
@@ -416,10 +417,14 @@ lf-bridge-private set-current
 lf-bridge set-current
 : imports-paired ( env kenv -- outcome )
   rv rv-kenv ! rv rv-env !  ['] file-of ['] 2drop ['] 2drop mp-start  paired ;
-: recheck ( env kenv -- outcome )
+lf-bridge-private set-current
+: checked-again ( env kenv -- outcome )
   pass-free rv rv-kenv ! rv rv-env ! mk-empty-array rv rv-hidden !
   started dup ok? if drop imports-checked then
   dup ok? 0= if stopped-why exit then  units-checked ks-leave ;
+lf-bridge set-current
+\ (Its session, and what it reads of the imports, too: no other task runs in it.)
+: recheck ( env kenv -- outcome ) ['] checked-again unswitched ;
 : recheck-refused? ( cinfo -- flag )
   number-of dup 0< if drop false else unit@ refused? then ;
 : recheck-hidden# ( -- n )

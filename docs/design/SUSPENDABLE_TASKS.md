@@ -1,6 +1,6 @@
 # Suspendable tasks: a waiting task gives the one thread back
 
-Status (2026-12-23): **designed, revised after its review** (plan row 9.4.9a); no code of the stacks yet. Source references are to 6e2a41377. **M** measured (the output file is named; they are in `.claude/work/tasks/` of the main checkout),
+Status (2026-12-23): **designed, revised after its review** (plan row 9.4.9a); slice S0 written 2026-12-23, its Forth review open; no code of the stacks yet. Source references are to 6e2a41377. **M** measured (the output file is named; they are in `.claude/work/tasks/` of the main checkout),
 **R** read in the source, **E** estimated. The machine was busy: times are rough. Prototypes: `proto`, `proto2` there.
 
 ## 1. For the owner, in plain words

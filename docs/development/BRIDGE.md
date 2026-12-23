@@ -270,6 +270,26 @@ same; here such a question has no answer when the audit or a rule refuses it, ne
 - A constant Lean code inserted without a kernel check is checked when a declaration needs it,
   and refused if it is wrong, where Lean accepts it; `elab` reports each one left unchecked.
 
+### No other task runs in a check
+
+The records of an add and of a question (`kd`, `aq`), and the kernel's session, are one per context. Lean's tasks share
+the one thread ([RUNTIME.md](RUNTIME.md#tasks-on-one-thread)), so Lean code called inside a check could run another
+task, and that task could add a declaration of its own: until 2026-12-23 such an add ended the outer one with a fault, or had
+its refusal booked under the wrong name. No case was found where a wrong declaration was accepted, and no file that does it by itself.
+`unswitched` (`rt/tasks.fs`) now runs each entry into the kernel: the whole of `guarded` (every add), a
+question after `toKernelEnv`, and the whole of `recheck`.
+
+- **While it runs no task does.** A wait for a task not finished is refused before any task leaves its queue
+  (`INTERNAL PANIC: a task was waited for while the kernel was at work`); a look (`IO.hasFinished`) only reads, however often;
+  a `sync` task that a finished or freed promise wakes is queued, before all others, instead of run at once.
+- **A second lock that does not rest on these:** the number of tasks run and the running task are compared before and after.
+- **Either alarm stays set** (`pin-broken?`), since a THROW can be caught on its way: the reading back of an answer makes
+  one of any THROW (`answer-read`). `elab` asks for it before it reports anything: status 5, "another task was to run while the
+  kernel was at work; nothing of the file counts", whatever else happened.
+- What may wait comes before: `toKernelEnv`, whose task is another declaration's.
+
+A new entry into the kernel goes through `unswitched` too. Tests: `tests/bridge/pinned.fs`.
+
 ### The constants of the finished file
 
 Lean code of a file can add a constant, have a theorem checked over it, take the Environment back, add another constant
@@ -447,6 +467,9 @@ that Lean builds from projections instead, or none).
 
 ## Tests
 
+- **No other task in a check:** `tests/bridge/pinned.fs` (a wait planted at a call of Lean's inside each entry; a promise
+  freed in one), `tests/rt/tasks.fs`, `tests/rt/sync.fs`, and `tests/cli/elab.fs` for the status; faults in
+  `tests/mutants/faults.d/tr-tasks.toml`.
 - **casesOn:** `tests/bridge/cases-on.fs`, and `make test-recursors-bulk`; faults in
   `tests/mutants/faults.d/int-elab.toml`.
 - **Inductive blocks:** `tests/bridge/inductive.fs` (each sentence of a refusal, recursors

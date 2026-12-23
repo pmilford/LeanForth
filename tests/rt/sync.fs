@@ -98,6 +98,14 @@ T{ 6 box 1 ctor-1 option-get-or-block -> 6 box }T
 T{ taken -> true true 1 }T
 T{ 0 box ' option-get-or-block refused -> rt-deadlock }T
 
+\ A promise freed inside unswitched: its sync task is queued, and runs only afterwards.
+variable ran-7
+: seven ( v w -- v' ) 2drop 1 ran-7 +! 7 box ;
+: dependent ( p -- t ) task-of ['] seven 2 0 alloc-closure swap 0 box 1 io-map-task ;
+T{ io-promise-new dup dependent swap dec io-get-task-state ran-7 @ -> 2 1 }T
+T{ io-promise-new dup dependent swap ' dec unswitched  ran-7 @ over io-get-task-state pin-broken?
+   3 roll task-get-own ran-7 @ -> 1 0 false 7 box 2 }T
+
 \ The header's example.
 T{ io-basemutex-new dup io-basemutex-try-lock over io-basemutex-try-lock rot
    io-basemutex-unlock -> 1 0 0 box }T

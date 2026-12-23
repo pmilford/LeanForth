@@ -89,6 +89,8 @@ begin-structure /rt-heap
   field: heap-woken-queued              \ the queued tasks whose own wait is over
   field: heap-woken-run                 \ those run in a row by the present wait
   field: heap-first-marked              \ the first object Lean code marked persistent
+  field: heap-pinned                    \ true: no other task may run (unswitched)
+  field: heap-pin-broken                \ true, for good: one ran or was to run
 end-structure
 
 lf-rt set-current
@@ -124,6 +126,8 @@ rt-heap heap-looked-runs heap-field looked-runs
 rt-heap heap-woken-queued heap-field woken-queued
 rt-heap heap-woken-run heap-field woken-run
 rt-heap heap-first-marked heap-field first-marked
+rt-heap heap-pinned heap-field pinned
+rt-heap heap-pin-broken heap-field pin-broken
 lf-rt set-current
 \ Whether panics print their message (on at the start, as Lean's) and whether a panic
 \ ends the process (off): one of each for the process, as Lean's (lean_set_panic_messages

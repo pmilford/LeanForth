@@ -869,9 +869,31 @@ T{ ' spoils s\" \"stopped\":\"internal fault; nothing of the file counts\"" by-j
 T{ ' spoils-second s\" p: accepted" says mended -> 5 true }T
 T{ ' spoils-second s\" \"accepted\":0,\"acceptedAuxiliary\":0,\"notProved\":0,\"relaxed\":0,\"refused\":0,\"wrongAttempts\":0,\"status\":5}" by-json mended -> 5 true }T
 
+\ ---- A task that was to run while the kernel was at work (rt/tasks.fs's unswitched): no verdict
+\ at all, also when Lean's code went on, the THROW caught, and whatever ended the run then.
+lf-rt order+ lf-rt-private order+
+: waits-inside ( -- ) [: promised-task task-get drop ;] unswitched ;
+: unpin ( n flag -- n flag ) false pin-broken ! ;
+previous previous
+: wrong-w ( -- ) s" w" prop prop thm add ;
+: disturbed-now ( -- ) truth add wrong-w waits-inside ;
+: disturbed-on ( -- ) truth add wrong-w ['] waits-inside catch drop ;
+: disturbed-ends ( -- ) disturbed-on 0 ends ;
+: disturbed-fails ( -- ) disturbed-on failed ;
+: disturbed-stops ( -- ) disturbed-on no-word execute ;
+: disturbed-exits ( -- ) disturbed-on ends-itself ;
+: disturbed? ( xt -- n flag )
+  s" error: internal fault: another task was to run while the kernel was at work; nothing of the file counts" says unpin ;
+T{ ' disturbed-now disturbed?  ' disturbed-ends disturbed?  ' disturbed-fails disturbed?
+   ' disturbed-stops disturbed?  ' disturbed-exits disturbed?
+   -> 5 true 5 true 5 true 5 true 5 true }T
+T{ ' disturbed-ends s" p: accepted" says unpin  ' disturbed-ends s" w: rejected" says unpin
+   ' disturbed-ends s" accepted: 0 declarations" says unpin -> 5 false 5 false 5 false }T
+T{ ' disturbed-ends s\" \"accepted\":0,\"acceptedAuxiliary\":0,\"notProved\":0,\"relaxed\":0,\"refused\":0,\"wrongAttempts\":0,\"status\":5}" by-json unpin -> 5 true }T
+T{ ' disturbed-stops s" p: accepted" says unpin  ' good status-of -> 5 false 0 }T
+
 \ ---- An axiom that Lean puts in place of a refused declaration: the kernel takes the axiom,
 \ but the refused name is never called accepted, whether the run ends or stops.
-: wrong-w ( -- ) s" w" prop prop thm add ;
 : replaced ( -- ) wrong-w  s" w" prop 0 ax add ;
 : replaced-stops ( -- ) replaced no-word execute ;
 : replaced-ends ( -- ) replaced 0 ends ;
