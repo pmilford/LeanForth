@@ -1,6 +1,6 @@
 \ Terms of the kernel's stores read back as Lean 4.35.0's Expr objects: what a question to
-\ the kernel answers with (bridge/ask.fs), inside the check that found the term. Untrusted:
-\ the object is for Lean's elaborator, and nothing the kernel accepts comes of it.
+\ the kernel answers with (bridge/ask.fs), inside the check that found the term.
+\ Untrusted: the object is for Lean's elaborator; nothing the kernel accepts comes of it.
 \
 \ The stores have no binder names and no mdata: every binder read back is named x with
 \ the default binder info, and read-binders? then says that there was one.
@@ -21,7 +21,6 @@
 
 base @ decimal
 require ../kernel/mixed-infer.fs
-require ../core/let-terms.fs
 require ../lib/xt-table.fs
 require ./replace.fs
 
@@ -96,7 +95,8 @@ defer term>expr ( term -- e )
   dup lf-proj-leaf dup lf-proj-name id>name swap lf-proj-idx box
   rot lf-proj-struct term>expr expr-mk-proj ;
 lf-tag-annotation 1+ ' no-read xt-table: by-tag
-' sort-read lf-tag-symbolic-sort by-tag xt-table!  ' bvar-read lf-tag-bvar by-tag xt-table!
+' sort-read lf-tag-symbolic-sort by-tag xt-table!
+' bvar-read lf-tag-bvar by-tag xt-table!
 ' app-read lf-tag-app by-tag xt-table!   ' lam-read lf-tag-lam by-tag xt-table!
 ' pi-read lf-tag-pi by-tag xt-table!     ' const-read lf-tag-constant by-tag xt-table!
 ' nat-read lf-tag-lit by-tag xt-table!   ' str-read lf-tag-str by-tag xt-table!

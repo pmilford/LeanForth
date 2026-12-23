@@ -503,10 +503,11 @@ texts-end constant seed-files
 : operation-refused ( c-addr u -- )
   1 el el-operations +!  exit-undecided cli-code!
   ['] j-operation ['] t-operation reported ;
-\ An answer that lacks binder names is right, so the status stays; the file's code can show it.
+\ An answer that lacks binder names is right, so the status stays; the file's code can
+\ show it.
 : bare-verdict ( -- c-addr u ) s" answered without binder names" ;
 : bare-text ( -- c-addr u )
-  s" what LeanForth gave the file's code is equal to Lean's, but its binders are named x" ;
+  s" what LeanForth gave the file's code equals Lean's, but its binders are named x" ;
 : j-bare ( c-addr u -- )
   j-open s" operation" j-text  bare-verdict s" verdict" j-text
   bare-text s" reason" j-text j-close ;

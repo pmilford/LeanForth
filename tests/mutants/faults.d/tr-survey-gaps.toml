@@ -45,8 +45,8 @@ reason = "the bound variables under an arrow counted with the arrow's binder: T 
 [[fault]]
 id = "print-proj-from-zero"
 file = "src/bridge/print.fs"
-old = '''swap proj-idx nat-succ dup >r'''
-new = '''swap proj-idx dup inc dup >r'''
+old = '''swap proj-idx nat-succ tuck'''
+new = '''swap proj-idx dup inc tuck'''
 test = "$GFORTH -l 1M tests/bridge/report.fs"
 reason = "a projection's index printed from 0, not from 1"
 
@@ -128,15 +128,15 @@ reason = "a question's slot ends accepted: whatever Lean's code asks would count
 id = "question-verdict-by-kernel"
 file = "src/bridge/session.fs"
 old = '''  execute lf-meter-stop outcome-rejected lf-env-finish ;'''
-new = '''  execute lf-check-declaration ;'''
+new = '''  drop lf-check-declaration ;'''
 test = "$GFORTH tests/bridge/ask.fs"
 reason = "after a question the slot is judged as a declaration and can be accepted"
 
 [[fault]]
 id = "question-not-taken"
 file = "src/bridge/session.fs"
-old = '''ks ks-question dup @ 0 rot ! ?dup 0='''
-new = '''ks ks-question @ ?dup 0='''
+old = '''  0 ks ks-question !  execute lf-meter-stop'''
+new = '''  execute lf-meter-stop'''
 test = "$GFORTH tests/bridge/ask.fs"
 reason = "the question stays in its place while it runs"
 
@@ -159,16 +159,16 @@ reason = "the question's theorem has another type than Prop, the second reason w
 [[fault]]
 id = "question-notes-names"
 file = "src/bridge/session.fs"
-old = '''mine-hook @ >r  ['] none-pass mine!  catch'''
-new = '''mine-hook @ >r  catch'''
+old = '''  ['] none-pass mine!  catch'''
+new = '''  catch'''
 test = "$GFORTH tests/bridge/ask.fs"
 reason = "a question's names are noted as the meaning of the file's own, and the second check refuses an honest declaration"
 
 [[fault]]
 id = "question-hook-lost"
 file = "src/bridge/session.fs"
-old = '''catch  r> mine! throw ;'''
-new = '''catch  r> drop throw ;'''
+old = '''catch  before mine! throw ;'''
+new = '''catch  throw ;'''
 test = "$GFORTH tests/bridge/ask.fs"
 reason = "after a question the first check notes no meaning any more"
 
@@ -320,7 +320,7 @@ reason = "the copy of a let's body kept"
 [[fault]]
 id = "print-proj-index-leaked"
 file = "src/bridge/print.fs"
-old = '''nat-succ dup >r msg-nat+ r> dec ;'''
+old = '''nat-succ tuck msg-nat+ swap dec ;'''
 new = '''nat-succ msg-nat+ ;'''
 test = "$GFORTH tests/bridge/print.fs"
 reason = "a projection's index of more than a cell kept"

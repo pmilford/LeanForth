@@ -215,7 +215,7 @@ asks it in rings with a characteristic), `Lean.Kernel.whnf` (its weak head norma
 equal to Lean's, but it prints otherwise. The report then has a line, and the status stays as it was:
 
 ```
-Lean.Kernel.check: answered without binder names: what LeanForth gave the file's code is equal to Lean's, but its binders are named x
+Lean.Kernel.check: answered without binder names: what LeanForth gave the file's code equals Lean's, but its binders are named x
 ```
 
 A question that LeanForth cannot answer (a universe metavariable, a limit of fuel or memory, a normal form of a term that has no

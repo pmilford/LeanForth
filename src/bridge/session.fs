@@ -82,9 +82,10 @@
 \       and ask mine ( name -- flag ) of each name it uses itself (closure.fs's cl-mine!);
 \       a 0 for the rule above again (bridge/recheck.fs's check of a finished file);
 \   ks-keep ( -- )  ks-insert without an Environment: the ConstantInfos are inserted
-\   ks-ask ( cinfo fuel xt -- )  one step that always ends rejected (ADR 0012 Amendment 4):
-\       cinfo (borrowed) written over the slots of ks-enter's Environment, and xt ( -- ) run
-\       in the place of its check; what it finds it leaves in a cell of its own
+\   ks-ask ( cinfo fuel xt -- )  one step that always ends rejected (ADR 0012,
+\       Amendment 4):
+\       cinfo (borrowed) written over the slots of ks-enter's Environment, and xt ( -- )
+\       run in the place of its check; what it finds it leaves in a cell of its own
 \   ks-apart ( i*x xt -- j*x )  xt run with no name noted for ks-over!'s mine: what a
 \       question reaches says nothing of the file's declarations
 \   ks-busy? ( -- flag )  a call has the session, or a check runs: no question now
@@ -304,8 +305,8 @@ texts-end constant own-base
 \ The word that judges every slot of the session: a question's own, once, and the slot is
 \ then rejected whatever that found; else the kernel's check. The one place that says so.
 : judge-slot ( -- )
-  ks ks-question dup @ 0 rot ! ?dup 0= if lf-check-declaration exit then
-  execute lf-meter-stop outcome-rejected lf-env-finish ;
+  ks ks-question @ ?dup 0= if lf-check-declaration exit then
+  0 ks ks-question !  execute lf-meter-stop outcome-rejected lf-env-finish ;
 : base-checked ( -- outcome )
   library-fuel 64 lf-check-input nip  dup ok? if drop base-accepted then
   dup ok? if drop base-known! ['] judge-slot kss-ready then ;
@@ -421,7 +422,7 @@ lf-bridge set-current
   ks ks-question !  lf-check-budget  ks ks-asked !  lf-diag-clear
   ['] question-step catch  0 ks ks-question ! throw ;
 : ks-apart ( i*x xt -- j*x )
-  mine-hook @ >r  ['] none-pass mine!  catch  r> mine! throw ;
+  mine-hook @ {: before :}  ['] none-pass mine!  catch  before mine! throw ;
 
 \ ---- The insert: Lean's own map holds the ConstantInfos checked.
 lf-bridge-private set-current

@@ -114,7 +114,7 @@ defer expr+ ( s e -- s' )
   dup number-first? 0= if counted exit then
   dup counted swap name-root 0 box s" M" name-dot dup >r name-replace r> dec ;
 : mvar+ ( s e -- s' )
-  s" ?" before+ mvar-name fixed-name dup >r msg-name+ r> dec ;
+  s" ?" before+ mvar-name fixed-name tuck msg-name+ swap dec ;
 : sort+ ( s e -- s' )
   sort-level dup zero? if drop s" Prop" msg+ exit then
   dup one? if drop s" Type" msg+ exit then
@@ -156,12 +156,13 @@ defer binders+ ( s e k -- s' )
   dup let-nondep if s" have " else s" let " then before+
   dup dup let-body swap let-name named-body let-parts+ ;
 : lit+ ( s e -- s' )
-  lit-value dup hd swap ptr-tag if s\" \"" before+ escaped+ s\" \"" msg+ else msg-nat+ then ;
+  lit-value dup hd swap ptr-tag
+  if s\" \"" before+ escaped+ s\" \"" msg+ else msg-nat+ then ;
 : mdata+ ( s e -- s' )
   s" [mdata " before+ tuck mdata-data ['] entry+ list-each
   swap mdata-expr expr+ s" ]" msg+ ;
 : proj+ ( s e -- s' )   \ the index from 1
-  tuck proj-expr child+ s" ." msg+ swap proj-idx nat-succ dup >r msg-nat+ r> dec ;
+  tuck proj-expr child+ s" ." msg+ swap proj-idx nat-succ tuck msg-nat+ swap dec ;
 12 ' bvar+ xt-table: printers
 ' first-name+ k-fvar printers xt-table!     ' mvar+ k-mvar printers xt-table!
 ' sort+ k-sort printers xt-table!     ' const+ k-const printers xt-table!

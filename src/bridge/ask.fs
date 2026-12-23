@@ -1,29 +1,29 @@
 \ The questions of Lean's code to the kernel about a term that is no declaration
 \ (kernel/type_checker.cpp, library/elab_environment.cpp's lean_kernel_check,
 \ lean_kernel_whnf and lean_kernel_is_def_eq), over an Environment and a local context
-\ (docs/development/BRIDGE.md, "Questions to the kernel"; ADR 0012 Amendment 4). Untrusted:
-\ the answers are for Lean's elaborator.
+\ (docs/development/BRIDGE.md, "Questions to the kernel"; ADR 0012 Amendment 4).
+\ Untrusted: the answers are for Lean's elaborator.
 \
 \ kernel-check ( env lctx e -- r )       Lean.Kernel.check: e's type, all of e checked
 \ kernel-whnf ( env lctx e -- r )        Lean.Kernel.whnf: e's weak head normal form
 \ kernel-is-def-eq ( env lctx a b -- r ) Lean.Kernel.isDefEq: a Bool
-\     Every argument consumed (as the seeds' records say); r is Except.ok of the answer, or
-\     Except.error of a Kernel.Exception: Lean's own when Lean.Kernel.check refuses e, else
-\     `other "LeanForth: Lean.Kernel.X has no answer: ..."`, noted for elab's report
-\     (rt/io.fs's io-asked-noted), which then gives status 2. Lean's kernel can answer whnf
-\     and isDefEq of a term that check refuses; LeanForth says that it has no answer.
-\ kernel-bare-each ( xt -- )  xt ( c-addr u -- ) on the Lean name of each function that has,
-\     since kernel-bare-clear ( -- ), given an answer equal to Lean's but not the same: a
-\     binder's name and info, or an mdata, is missing in it
+\     Every argument consumed (as the seeds' records say); r is Except.ok of the answer,
+\     or Except.error of a Kernel.Exception: Lean's own when Lean.Kernel.check refuses e,
+\     else `other "LeanForth: Lean.Kernel.X has no answer: ..."`, noted for elab's report
+\     (rt/io.fs's io-asked-noted), which then gives status 2. Lean's kernel can answer
+\     whnf and isDefEq of a term that check refuses; LeanForth says that it has no answer.
+\ kernel-bare-each ( xt -- )  xt ( c-addr u -- ) on the Lean name of each function that
+\     has, since kernel-bare-clear ( -- ), given an answer equal to Lean's but not the
+\     same: a binder's name and info, or an mdata, is missing in it
 \
 \ How. The term is closed over the free variables that it reaches (through their types and
-\ values), fun for a local and let for a let variable (lctx.fs), and written as the value of
-\ a theorem whose type is Prop: one step of the session, which session.fs's judge-slot ends
-\ rejected whatever is found. The step's check audits the closed term, enters its binders
-\ without a check of them, as Lean has them in its context, does the question's job on the
-\ rest and leaves the answer, read back (read-back.fs), in a cell. The caller reads the
-\ cell and how the check ended, never the slot's outcome. The two terms of isDefEq go as one
-\ application, whose type nobody asks.
+\ values), fun for a local and let for a let variable (lctx.fs), and written as the value
+\ of a theorem whose type is Prop: one step of the session, which session.fs's judge-slot
+\ ends rejected whatever is found. The step's check audits the closed term, enters its
+\ binders without a check of them, as Lean has them in its context, does the question's
+\ job on the rest and leaves the answer, read back (read-back.fs), in a cell. The caller
+\ reads the cell and how the check ended, never the slot's outcome. The two terms of
+\ isDefEq go as one application, whose type nobody asks.
 \
 \ A question asked while a declaration is added or checked is refused before anything is
 \ touched: there is one context record a call (kd, lx, aq), and one step at a time.
@@ -67,7 +67,8 @@ lf-bridge set-current
 lf-bridge-private set-current
 : bare-noted ( -- ) 1 aq aq-ask @ lshift bare @ or bare ! ;
 
-\ ---- The answers without a result. Lean's own exceptions, and LeanForth's, which is noted.
+\ ---- The answers without a result. Lean's own exceptions, and LeanForth's, which is
+\ noted.
 : unanswered-of ( s ask -- r ) {: s ask :}
   ask io-asked-noted
   s" LeanForth: " msg-new ask io-asked-name msg+ s"  has no answer: " msg+
@@ -85,7 +86,8 @@ lf-bridge-private set-current
 defer reach-locals ( e -- )
 : local-new ( fvar ldecl -- ) {: x d :}
   d ldecl-type reach-locals  d ldecl-value ?dup if reach-locals then
-  d 2 ctor-get d ldecl-type  d ldecl-value ?dup if x known-let+ else 0 x known-local+ then ;
+  d 2 ctor-get d ldecl-type
+  d ldecl-value ?dup if x known-let+ else 0 x known-local+ then ;
 \ (The declaration is borrowed: aq-lctx holds it.)
 : met-new ( fvar -- )
   dup fvar-name {: x n :}
@@ -147,7 +149,8 @@ defer reach-locals ( e -- )
   kd kd-kenv @ ks-enter dup ok? if drop 0 exit then
   s" the kernel session did not open: " msg-new swap outcome-text msg+ unanswered ;
 
-\ ---- In the check: the closed term audited, its binders entered, the job done on the rest.
+\ ---- In the check: the closed term audited, its binders entered, the job done on the
+\ rest.
 : lam-entered ( node -- body outcome )
   dup lf-term-first@ lf-minfer-enter-binder swap lf-term-second@ swap ;
 : let-entered ( node -- body outcome )
@@ -180,8 +183,8 @@ defer reach-locals ( e -- )
   lf-check-begin ['] lf-check-audit ok-and ['] asked-of-rest ok-and
   lf-check-over aq aq-outcome ! ;
 
-\ ---- The step, and its answer. The theorem's name is a number no Lean file can write, and
-\ its type is Prop, which no theorem has.
+\ ---- The step, and its answer. The theorem's name is a number no Lean file can write,
+\ and its type is Prop, which no theorem has.
 : question-name ( -- name ) 0 box 1 box name-mk-num ;
 : question-type ( -- e ) 0 box expr-mk-sort ;
 : question-cinfo ( e -- cinfo )
@@ -240,6 +243,7 @@ defer reach-locals ( e -- )
 lf-rt set-current
 : kernel-check ( env lctx e -- r ) ['] check-job asked-check answered ;
 : kernel-whnf ( env lctx e -- r ) ['] whnf-job asked-whnf answered ;
-: kernel-is-def-eq ( env lctx a b -- r ) expr-mk-app ['] def-eq-job asked-def-eq answered ;
+: kernel-is-def-eq ( env lctx a b -- r )
+  expr-mk-app ['] def-eq-job asked-def-eq answered ;
 bridge-close
 base !

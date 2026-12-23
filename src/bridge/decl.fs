@@ -55,8 +55,8 @@
 \ are checked where they are read.
 \
 \ ind-new, ctorv-new, recv-new, rule-new and cval-new make the Vals of an inductive
-\ block from their fields (bridge/inductive.fs), in the layouts above; axiom-new and thm-new make an
-\ axiom's and a theorem's of a ConstantVal.
+\ block from their fields (bridge/inductive.fs), in the layouts above; axiom-new and
+\ thm-new make an axiom's and a theorem's of a ConstantVal.
 \
 \ Example: a declaration's name and kind.
 \   decl decl-kind dup simple-kind? if decl decl-val val-name then

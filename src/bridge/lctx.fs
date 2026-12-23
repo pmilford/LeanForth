@@ -24,8 +24,8 @@
 \   local-value ( i -- e | box0 )  a let's value
 \   local+ ( name type info -- )    a new local
 \   known-local+ ( name type info fvar -- )   known-let+ ( name type value fvar -- )
-\       a local for a free variable that the caller already has; one with a value is closed
-\       as a let, whatever xt close is given (C++'s mk_lambda)
+\       a local for a free variable that the caller already has; one with a value is
+\       closed as a let, whatever xt close is given (C++'s mk_lambda)
 \   open-pi ( pi -- body )          a local for the binder (its type without
 \       optParam, autoParam and outParam marks: C++'s mk_local_decl_for), and
 \       the body with it for bvar 0
