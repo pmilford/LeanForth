@@ -230,7 +230,9 @@ compiled callers.
 - `ShareCommon.shareCommon'` (`sharecommon-quick`) gives its argument itself, as its Lean
   definition (`a := a`) says; Lean's C++ also makes equal sub-objects one object, which
   only pointer equality (`ptrEq`, `ptrAddrUnsafe`) and the memory used can see (part P3c:
-  the elaborator's `shareCommonPreDefs` before each definition).
+  the elaborator's `shareCommonPreDefs` before each definition). `ShareCommon.State.shareCommon`
+  (`state-sharecommon`, behind `Lean.ShareCommon.shareCommon`, which `bv_decide` calls) gives
+  the object and the state as they are, again its Lean definition.
 - `cbrt`, `exp2`, `log2`, `ceil` and `round` are made of Gforth's float words; the Float32
   functions are computed in binary64 (above).
 

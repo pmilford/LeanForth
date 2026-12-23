@@ -1,0 +1,109 @@
+# Planted faults of branch tr-survey-gaps (plan 9.4.9zj): the printer behind Expr.dbgToString
+# (src/bridge/print.fs), the empty part of a name (src/bridge/kexc.fs), and
+# ShareCommon.State.shareCommon (src/rt/externs.fs).
+
+[[fault]]
+id = "print-name-clash-fvar"
+file = "src/bridge/print.fs"
+old = '''  over expr-kind k-fvar = if swap fvar-name name= else 2drop false then ;'''
+new = '''  2drop false ;'''
+test = "$GFORTH tests/bridge/print.fs"
+reason = "a binder named as a free variable of its body keeps its name: fun (x : T) => x x for two different x"
+
+[[fault]]
+id = "print-name-clash-whole-constant"
+file = "src/bridge/print.fs"
+old = '''const-name name-root name= exit then'''
+new = '''const-name name= exit then'''
+test = "$GFORTH -l 1M tests/bridge/report.fs"
+reason = "only a constant of the binder's very name clashes, not one whose name begins with it (x.y for x)"
+
+[[fault]]
+id = "print-name-second-clash"
+file = "src/bridge/print.fs"
+old = '''  n counted 0 begin over e swap name-used? while'''
+new = '''  n counted 0 begin over e swap name-used? over 0= and while'''
+test = "$GFORTH tests/bridge/print.fs"
+reason = "x_1 is taken for free without asking the body"
+
+[[fault]]
+id = "print-arrow-implicit"
+file = "src/bridge/print.fs"
+old = '''  dup binding-info if drop false exit then'''
+new = ''''''
+test = "$GFORTH -l 1M tests/bridge/report.fs"
+reason = "an implicit Pi without a use of its variable printed as an arrow"
+
+[[fault]]
+id = "print-arrow-body-not-lowered"
+file = "src/bridge/print.fs"
+old = '''swap binding-body 1 1 lower'''
+new = '''swap binding-body dup inc'''
+test = "$GFORTH tests/bridge/print.fs"
+reason = "the bound variables under an arrow counted with the arrow's binder: T -> #1 for T -> #0"
+
+[[fault]]
+id = "print-proj-from-zero"
+file = "src/bridge/print.fs"
+old = '''swap proj-idx nat-succ dup >r'''
+new = '''swap proj-idx dup inc dup >r'''
+test = "$GFORTH -l 1M tests/bridge/report.fs"
+reason = "a projection's index printed from 0, not from 1"
+
+[[fault]]
+id = "print-level-max-nested"
+file = "src/bridge/print.fs"
+old = '''  l level-rhs dup level-kind l level-kind = if recurse else level-child+ then ;'''
+new = '''  l level-rhs level-child+ ;'''
+test = "$GFORTH -l 1M tests/bridge/report.fs"
+reason = "max u (max v w) printed with parentheses, where C++ writes max u v w"
+
+[[fault]]
+id = "print-quote-unescaped"
+file = "src/bridge/print.fs"
+old = '''  a u [char] " before-char msg+ s\" \\\"" msg+'''
+new = '''  a u [char] " before-char msg+ s\" \"" msg+'''
+test = "$GFORTH tests/bridge/print.fs"
+reason = "a quote in a string literal printed without its backslash"
+
+[[fault]]
+id = "print-string-past-nul"
+file = "src/bridge/print.fs"
+old = '''string-text 0 before-char quoted+'''
+new = '''string-text quoted+'''
+test = "$GFORTH -l 1M tests/bridge/report.fs"
+reason = "a string literal printed past its first NUL, where the C++ ends"
+
+[[fault]]
+id = "print-mvar-number-root"
+file = "src/bridge/print.fs"
+old = '''  dup number-first? 0= if counted exit then
+  dup counted'''
+new = '''  counted exit
+  dup counted'''
+test = "$GFORTH tests/bridge/print.fs"
+reason = "a metavariable's name that begins with a number printed as it is, not with M"
+
+[[fault]]
+id = "print-body-leaked"
+file = "src/bridge/print.fs"
+old = '''  e n binder+ n dec b k binders+ b dec ;'''
+new = '''  e n binder+ n dec b k binders+ ;'''
+test = "$GFORTH tests/bridge/print.fs"
+reason = "the copy of a binder's body kept after it is printed"
+
+[[fault]]
+id = "kexc-name-empty-part"
+file = "src/bridge/kexc.fs"
+old = '''string-text dup 0= if 2drop s" «»" then'''
+new = '''string-text'''
+test = "$GFORTH tests/bridge/print.fs"
+reason = "an empty part of a name printed as nothing in a message, where the C++ writes «»"
+
+[[fault]]
+id = "state-sharecommon-swapped"
+file = "src/rt/externs.fs"
+old = ''': state-sharecommon ( tc s a -- p ) swap 0 ctor-2 nip ;'''
+new = ''': state-sharecommon ( tc s a -- p ) 0 ctor-2 nip ;'''
+test = "$GFORTH tests/rt/externs.fs"
+reason = "the state given in the object's place"

@@ -28,6 +28,7 @@ as the C signatures do. The two exceptions are `instantiate-expr-mvars` and
 | `expr-lt`, `expr-quick-lt` | `library/expr_lt.cpp` | `lt.fs` |
 | `replace-expr`, `find-expr`, `find-ext-expr` | `kernel/replace_fn.cpp`, `for_each_fn.cpp` | `replace.fs` |
 | `instantiate-expr-mvars`, `instantiate-level-mvars` | `library/instantiate_mvars.cpp`, `scope_cache.h` | `mvars.fs`, `scope.fs`, `names.fs` |
+| `expr-dbg-to-string` (`Expr.dbgToString`, which `toString` of an `Expr` gives) | `library/print.cpp`, `kernel/level.cpp` 344-384, `util/escaped.cpp` | `print.fs` |
 | `internal-get-option-overrides` (Lean's empty Options, by the export `lean_options_get_empty`; part P3a) | `util/options.cpp` 59-65 | `options.fs` |
 | `profileit` (the function run, as with the option `profiler` off, read through the export `lean_get_profiler`; with it on an internal panic; part P3a) | `library/time_task.cpp` 85-90 | `profile.fs` |
 
@@ -428,7 +429,7 @@ that Lean builds from projections instead, or none).
 - **Differential test:** `make test-bridge-e2e`, or by hand
   `GFORTH=... python3 tests/bridge/run-bridge.py`. `bin/leanforth run` of
   `BridgeTest.report` on `tests/bridge/fixtures/bridge.seed` must print pinned Lean's lines,
-  `bridge.expected`. Run on 2026-12-19, it printed `8892 of 8892 lines equal`:
+  `bridge.expected`. Run on 2026-12-23, it printed `9413 of 9413 lines equal`:
   - 375 terms (200 constants of Init, hand-made edges, the review's 111 probe cases and the
     re-check's 10), each through every function above;
   - 600 metavariable cases, 33 expressions and 9 levels in 8 contexts, with direct, delayed,
@@ -440,7 +441,10 @@ that Lean builds from projections instead, or none).
     of each (binder info, `KVMap` and data-value orders, bvars past 32 bits); the re-check's
     42 expressions and 6 levels (`nestExprs`, `nestLevels`): delayed chains three deep, a
     delayed mvar nested in its own argument (the result scopes that `scope_cache` merges),
-    pending values with a let, mdata and a projection, lifts to 1048574.
+    pending values with a let, mdata and a projection, lifts to 1048574;
+  - `dbgToString` of each of the 375 terms and of 146 more (`dbgExprs`): binders whose name a
+    constant or free variable of the body has, numbered and anonymous names, each binder info,
+    arrows, `have`, levels of every kind, literals with quotes and a NUL, mdata of every value.
 
   `python3 scripts/bridge_fixtures.py [LEAN]` remakes the fixtures from
   `tests/bridge/fixtures/Bridge.lean` and `tests/bridge/make_cases.lean`, in about 65 s.
@@ -448,6 +452,8 @@ that Lean builds from projections instead, or none).
   - `tests/bridge/data.fs`;
   - `terms.fs`: each extern's results, panics, arguments that are not scalars, stack effects
     and counts;
+  - `print.fs`: `dbgToString`'s text for each kind of expression, a binder's new name, counts
+    and refused allocations;
   - `maps.fs`: the name maps and the scope cache;
   - `mvars.fs`: write-backs, malformed nodes, the lift cache keyed by its input, and every
     allocation refused in turn (`heap-throw-sweep` of `tests/support/heap-watch.fs`, also in
@@ -480,7 +486,8 @@ that Lean builds from projections instead, or none).
   the imports. All were caught on 2026-12-19. `tr-4a.toml` plants 63 in the add path's
   trust boundary (the object writer, one or more for every field it writes, the verdict
   reading, the visible-set rule, the insert of the very objects written, the audits and the
-  record layer), all caught on 2026-12-19.
+  record layer), all caught on 2026-12-19. `tr-survey-gaps.toml` plants 12 in `print.fs` and
+  `kexc.fs`, all caught on 2026-12-23.
 
 ## Limits and not yet
 
@@ -491,4 +498,3 @@ that Lean builds from projections instead, or none).
 - Quotient declarations and unsafe inductive types are refused.
 - An unsafe or partial declaration that uses an imported unsafe or partial constant is refused as
   not supported.
-- `expr-dbg-to-string` is not ported. Init, Std and Lean use it once.

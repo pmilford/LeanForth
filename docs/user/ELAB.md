@@ -204,10 +204,14 @@ These are: starting a process (`IO.Process.spawn`, `output`, `run`) and waiting 
 error: not supported yet by LeanForth: the file runs Lean code that needs the runtime word 'fma', which is not written yet
 ```
 
-These are `Float.fma` and `Float32.fma`; `dbgStackTrace`; `timeit`, `allocprof`; `IO.Prim.setAccessRights`; `ShareCommon.State.shareCommon`,
-`ShareCommon.Object.eq` and `hash`; `Runtime.markMultiThreaded`; `IO.Process.Child.pid`; `Expr.dbgToString`; loading a native library;
+These are `Float.fma` and `Float32.fma`; `dbgStackTrace`; `timeit`, `allocprof`; `IO.Prim.setAccessRights`;
+`ShareCommon.Object.eq` and `hash`; `Runtime.markMultiThreaded`; `IO.Process.Child.pid`; loading a native library;
 writing a module file (`CompactedRegion.save`); the settings in `Lean.Internal` of `lean`'s own command line; everything of `Std.Internal.UV`
 (network, timers, signals, facts about the machine); the LLVM functions.
+
+**Questions to the kernel.** A third limit gives neither that status nor such a line: `Lean.Kernel.check`, `Lean.Kernel.whnf` and `Lean.Kernel.isDefEq` give the file's code
+an error, "is not available: LeanForth's kernel checks declarations, it gives no terms". A tactic can fail by that where Lean's does not
+(`grind` in rings with a characteristic), or go another way without a word: this refusal has no line of its own in the report.
 
 **A run that stops early** reports what the kernel had checked until then: first why it stopped (`error: ...`), then a line for each
 declaration, then `stopped early: this is what was checked until then, not the whole file` and the counts. That holds for a missing word,

@@ -66,13 +66,17 @@ defer level+ ( s l -- s' )
 : level-parts+ ( s l -- s' ) {: l :}
   l level-arg level-child+ s"  " msg+
   l level-rhs dup level-kind l level-kind = if recurse else level-child+ then ;
+: level-succ+ ( s l -- s' ) level-arg s" succ " before+ level-child+ ;
+: level-max+ ( s l -- s' ) s" max " before+ level-parts+ ;
+: level-imax+ ( s l -- s' ) s" imax " before+ level-parts+ ;
+: level-param+ ( s l -- s' ) level-id msg-name+ ;
+: level-mvar+ ( s l -- s' ) level-id s" ?" before+ msg-name+ ;
+6 ' level-param+ xt-table: level-texts
+' level-succ+ l-succ level-texts xt-table!  ' level-max+ l-max level-texts xt-table!
+' level-imax+ l-imax level-texts xt-table!  ' level-mvar+ l-mvar level-texts xt-table!
 : (level+) ( s l -- s' )
   dup level-explicit? if level-depth msg-u+ exit then
-  dup level-kind case l-succ of level-arg s" succ " before+ level-child+ endof
-    l-max of s" max " before+ level-parts+ endof
-    l-imax of s" imax " before+ level-parts+ endof
-    l-mvar of level-id s" ?" before+ msg-name+ endof
-    drop level-id msg-name+ 0 endcase ;
+  dup level-kind level-texts xt-table@ execute ;
 ' (level+) is level+
 
 \ ---- Literals, and mdata's values by their constructor's tag.

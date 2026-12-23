@@ -26,7 +26,10 @@
 \ go), runtime-mark-persistent ( o -- o ), runtime-forget ( o -- box0 ) (o kept, never
 \ freed),
 \ runtime-hold ( o -- box0 ) (o borrowed), expr-data ( e -- u ) (an Expr's cached data,
-\ the UInt64 after its object fields; e borrowed).
+\ the UInt64 after its object fields; e borrowed), state-sharecommon ( tc s a -- p )
+\ (ShareCommon.State.shareCommon, sharecommon.cpp: the pair (a, s), as its Lean definition
+\ says; tc borrowed. The C++ also makes equal sub-objects one and notes them in s, which
+\ only pointer equality and the memory used can see: object.fs's sharecommon-quick).
 \
 \ Initialisation (io.cpp 76-84): io-initializing ( -- u8 ), 1 while the modules'
 \ initialisers run, as IO.initializing, until io-mark-end-initialization ( -- ), which
@@ -106,6 +109,7 @@ lf-rt set-current
 : runtime-forget ( o -- box0 ) drop 0 box ;
 : runtime-hold ( o -- box0 ) drop 0 box ;
 : expr-data ( e -- u ) dup ctor-num-objs cells ctor-get-uint64 ;
+: state-sharecommon ( tc s a -- p ) swap 0 ctor-2 nip ;
 
 \ ---- initialisation
 lf-rt-private set-current
