@@ -119,6 +119,7 @@ begin-structure /el
   field: el-refused         \ declarations refused
   field: el-noted           \ wrong attempts Lean went on without
   field: el-audited         \ the file's own constants that the final environment has
+  /memo +field el-met       \ those constants, by address
   field: el-unlisted        \ of one slot: its axioms outside the allowlist
   field: el-elaborating     \ true from Lean's front end to the report's first line
   field: el-begun           \ true once the report has begun
@@ -396,6 +397,7 @@ texts-end constant seed-files
 : slot-text ( d xt -- s ) swap slot-lean-name {: xt name :} name xt execute name dec ;
 : unsettled ( d cinfo -- s | 0 ) {: d c :}
   d changed-under dup 0< 0= if ['] changed-text slot-text exit then drop
+  d foreign-under dup 0< 0= if ['] foreign-text slot-text exit then drop
   c info-name example? c in-final? 0= and if 0 exit then
   d dropped-under dup 0< if drop 0 else ['] dropped-text slot-text then ;
 : unsettled-one ( d cinfo s -- d ) {: c s :}
@@ -494,10 +496,13 @@ is node-each
 \ Before a line of the report is printed: each slot that the final environment has is one
 \ of the file's own constants there.
 : found+ ( n d cinfo -- n' ) nip in-final? if 1+ then ;
-: finished+ ( cinfo -- ) finished? if 1 el el-audited +! then ;
+\ (Lean writes a module file from the file's own map alone. One there twice would make up
+\ for one that only the imports' map has.)
+: once! ( cinfo -- ) 0 el el-met memo-claim ?room  dup @ if unreadable then  true swap ! ;
+: finished+ ( cinfo -- ) dup finished? if once!  1 el el-audited +! else drop then ;
 : ?readable ( -- )
   constants 2 cells ctor-get-uint8 if unreadable then
-  ['] finished+ own-each
+  1 1 el el-met memo-init ?room  ['] finished+ own-each  el el-met memo-free
   0 ['] found+ ks-each el el-audited @ <> if unreadable then ;
 
 \ ---- --compare: how the file's constants compare with those of Lean's module file.
@@ -602,9 +607,13 @@ texts-end constant cmp-texts
 : ?broken ( -- )
   ks-broken? if
     s" the kernel's session stopped: nothing counts as accepted" exit-fault fail then ;
+\ A file without the header: its imports beside what their modules hold.
+: ?paired ( -- )
+  el el-module @ if exit then
+  el el-final @ el el-env @ imports-paired ok? 0= if unreadable then ;
 \ (Without the view no slot can be read: axioms-each then throws, never says accepted.)
 : accepted-all ( -- )
-  kss-open? if lf-env-view drop  el el-env @ el el-module @ 0= settle then
+  kss-open? if lf-env-view drop  ?paired  el el-env @ el el-module @ 0= settle then
   ?readable  ['] final-one ks-each  ['] audited own-each  ?compared summary ;
 : report ( -- )
   .begin all-refused ?broken  el el-env @ if accepted-all else errors then ;

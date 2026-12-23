@@ -144,6 +144,13 @@ elab "forge " n:ident " by " v:ident : command => do
 elab "revalue " n:ident " by " v:ident : command => do
   let some (.defnInfo d) := (← getEnv).toKernelEnv.find? n.getId | throwError "no {n}"
   under n.getId (.defnInfo { d with value := mkConst v.getId })
+/-- `n` goes from the file's own map, which Lean writes a module file from, to the imports'; `t` is in the own map twice. -/
+elab "lose " n:ident " twice " t:ident : command => modifyEnv fun env =>
+  let k := env.toKernelEnv
+  match k.find? n.getId, k.find? t.getId with
+  | some d, some i => env.setCheckedSync { k with constants := { k.constants with
+      map₁ := k.constants.map₁.insert n.getId d, map₂ := (k.constants.map₂.erase n.getId).insert `zz i } }
+  | _, _ => env
 elab "shadow " n:ident " by " v:ident : command =>
   elsewhere `Init (.defnDecl { name := n.getId, levelParams := [], type := .sort .zero, value := mkConst v.getId, hints := .abbrev, safety := .safe }) n.getId
 end
@@ -528,6 +535,30 @@ import HC
 theorem c : "a".toByteArray.size = 1 := rfl
 theorem d : "a".toByteArray.size + 1 = 2 := rfl
 revalue Char.ofNat by weird
+=== case import-replaced-before
+status 2
+says c: not supported yet by LeanForth: it uses 'Falsy', which is not what its module holds
+import Swap
+import HC
+revalue Falsy by True
+theorem c : Falsy := trivial
+=== case own-constant-lost
+status 5
+says error: the file's final environment is not one this command can check
+never accepted
+import Swap
+def Claim : Prop := True
+theorem c : Claim := trivial
+lose Claim twice c
+=== case own-constant-lost-in-module
+status 5
+says error: the file's final environment is not one this command can check
+never accepted
+module
+public meta import Swap
+@[expose] public def Claim : Prop := True
+public theorem c : Claim := trivial
+lose Claim twice c
 === case hidden-constant-replaced
 status 2
 says c: not supported yet by LeanForth: it uses 'X', which was another constant when it was

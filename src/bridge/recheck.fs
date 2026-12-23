@@ -40,6 +40,11 @@
 \       recheck-why ( -- s | 0 ) says why. Each refusal is one of add-decl.fs's
 \       (refusal@), never as one of Lean's; the slots are the session's (ks-each).
 \   recheck-refused? ( cinfo -- flag )  pass 2 refused this constant of the file
+\   imports-paired ( env kenv -- outcome )  for a file without the header, after its run:
+\       the modules of the final environments (borrowed until recheck-free) with the data
+\       that Lean read; not ok when the two do not pair
+\   module-holds? ( name cinfo -- flag )  then: the import cinfo is the constant of that
+\       name in the module that Lean's environment names for it, or an equal one
 \   recheck-hidden# ( -- n )  the constants of the imports checked, hidden from the file
 \   recheck-free ( -- )  the session closed, then all that the check holds let go
 \   example? ( name -- flag )  the name of an `example`: _example, in a namespace after it
@@ -193,6 +198,16 @@ lf-bridge-private set-current
   header 0= if outcome-invalid exit then
   0 modules array-size 0 ?do i pair 0= if unloop outcome-invalid exit then loop
   drop outcome-ok ;
+
+\ ---- The imports of a file without the header: each is what its module holds, or not.
+\ (Of two equal theorems in two modules Lean keeps one, and names the other's module.)
+: held-as? ( cinfo real -- flag )
+  2dup one-constant? if 2drop true else same-theorem? then ;
+lf-bridge set-current
+: module-holds? ( name cinfo -- flag )
+  >r dup home dup mp-modules u< if mp-find-in else 2drop false then
+  r> swap if held-as? else drop false then ;
+lf-bridge-private set-current
 
 \ ---- An import's file, when Lean left the module out.
 : file-of ( mod -- s | 0 )
@@ -410,6 +425,8 @@ lf-bridge-private set-current
     s" the kernel's session for the imports' real constants did not open" msg-new then
   rv rv-why ! ;
 lf-bridge set-current
+: imports-paired ( env kenv -- outcome )
+  rv rv-kenv ! rv rv-env !  ['] file-of ['] 2drop ['] 2drop mp-start  paired ;
 : recheck ( env kenv -- outcome )
   pass-free rv rv-kenv ! rv rv-env ! mk-empty-array rv rv-hidden !
   started dup ok? if drop imports-checked then

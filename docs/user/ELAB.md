@@ -102,8 +102,13 @@ another. Pinned Lean accepts such a file, `theorem no : False` with it. LeanFort
 string literal stands for, `String.ofList` and `Char.ofNat`, count as used):
 
 - `it uses 'Claim', which was another constant when it was elaborated`, also when only something that it uses does;
+- `it uses 'Claim', which is not what its module holds`: Lean code gave an import another value (or added one that no module has).
+  The file agrees with itself, but whoever imports it gets the module's constant;
 - `it uses 'Claim', which is not in the finished file`. Not said of an `example`, which is in no finished file: one over a constant
   that the file added for it alone is checked over that constant.
+
+When a constant of the file is no longer among those that Lean would write into its module file, nothing is judged: status 5,
+`the file's final environment is not one this command can check`.
 
 Lean code of a file can also make a second environment for itself (`importModules`) and add declarations there. An imported
 constant that both environments have is checked once, if both have the same one. LeanForth's kernel keeps one imported constant a

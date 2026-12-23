@@ -112,6 +112,8 @@ lf-bridge-private set-current
 : about ( name c-addr u -- s ) msg-new s" '" msg+ swap msg-name+ s" '" msg+ ;
 : changed-text ( name -- s )
   s" it uses " about s" , which was another constant when it was elaborated" msg+ ;
+: foreign-text ( name -- s )
+  s" it uses " about s" , which is not what its module holds" msg+ ;
 : dropped-text ( name -- s )
   s" it uses " about s" , which is not in the finished file" msg+ ;
 : said ( name c-addr1 u1 c-addr2 u2 -- ) 2>r 2 pick blame about 2r> msg+ invalid ;

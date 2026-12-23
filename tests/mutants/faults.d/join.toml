@@ -443,3 +443,69 @@ old = '''  ks-inserted? if s" the finished file has'''
 new = '''  drop false if s" the finished file has'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a constant the kernel checked is told to have been put in without it"
+
+[[fault]]
+id = "settled-foreign-unasked"
+file = "src/bridge/settled.fs"
+old = '''  over foreign? if st'''
+new = '''  false if st'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust: an import replaced before it is used counts as what its module holds"
+
+[[fault]]
+id = "settled-foreign-one-level"
+file = "src/bridge/settled.fs"
+old = '''  2dup st st-changed passed-on  2dup st st-foreign passed-on'''
+new = '''  2dup st st-changed passed-on'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust: only the replaced import itself is told, not what rests on it"
+
+[[fault]]
+id = "imports-of-no-module"
+file = "src/bridge/recheck.fs"
+old = '''mp-find-in else 2drop false then
+  r> swap if held-as? else drop false then ;'''
+new = '''mp-find-in else 2drop false then
+  r> swap if held-as? else drop true then ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust: a constant put among the imports that no module holds counts as an import"
+
+[[fault]]
+id = "imports-any-proof"
+file = "src/bridge/recheck.fs"
+old = '''  2dup one-constant? if 2drop true else same-theorem? then ;'''
+new = '''  one-constant? ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "of two equal theorems in two modules the one that Lean keeps is refused"
+
+[[fault]]
+id = "imports-any-held"
+file = "src/bridge/recheck.fs"
+old = '''  2dup one-constant? if 2drop true else same-theorem? then ;'''
+new = '''  2drop true ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust: any constant of the name in the module counts as the import"
+
+[[fault]]
+id = "imports-unpaired"
+file = "src/cli/elab.fs"
+old = '''imports-paired ok? 0= if unreadable then ;'''
+new = '''imports-paired drop ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "modules that do not pair with their data are asked all the same"
+
+[[fault]]
+id = "own-map-twice"
+file = "src/cli/elab.fs"
+old = '''dup @ if unreadable then  true swap ! ;'''
+new = '''drop ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust: a constant that is in the own map twice hides that another is missing from it"
+
+[[fault]]
+id = "envs-base-unused-known"
+file = "src/bridge/session.fs"
+old = '''dup cl-written? if known! else drop then'''
+new = '''known!'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "a Quot that the small base does not use counts as checked, so its second use has no verdict"

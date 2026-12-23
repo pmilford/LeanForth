@@ -41,6 +41,14 @@ variable flagged'   \ EnvironmentHeader.isModule
   dup field-of scalar? 0= if drop exit then
   dup inc number box 0 ctor-2 homes @ list-cons homes ! ;
 : sees ( cinfo -- ) dup inc dup cinfo-nm home+ env @ list-cons env ! ;
+\ The one module of a file without the header: it holds what env has now.
+: env-array ( -- a )
+  mk-empty-array env @ begin dup scalar? 0= while
+    dup >r hd dup inc array-push r> tl repeat drop ;
+: imported ( -- )
+  0 box homes !  mk-empty-array regions' !  mk-empty-array modules' !  mk-empty-array datas' !
+  mk-empty-array env-array 0 md-of {: md :}  md ref region+  s" M" nm 1 md listed+
+  md md-constants [: ( cinfo -- ) cinfo-nm home+ ;] array-each ;
 \ The view of a `module` file (after world{), and that of any other.
 : exported-view' ( -- ) false whole' !  1 flagged' ! ;
 : full-view' ( -- ) true whole' !  0 flagged' ! ;

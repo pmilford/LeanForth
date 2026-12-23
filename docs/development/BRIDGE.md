@@ -231,6 +231,9 @@ that is reported, in files with and without a `module` header, before `elab` pri
   import's is compared in the same way with the constant its library slot was made of (`ks-library-of`). In pass 2 of
   a `module` file `recheck.fs` compared the imports that the file sees; one it does not see is changed when the
   finished file gives its name to another constant (an equal theorem is the same);
+- in a file without the header an import must also be what its own module holds (`module-holds?`, `recheck.fs`): the module that
+  `const2ModIdx` names, in the data that Lean read, or an equal theorem. Lean code can replace an import before it is used and leave
+  it so; whoever imports the file gets the module's constant. (With the header pass 2 checks over the modules' constants anyway.)
 - a slot rests on what the slots it uses rest on, those that the kernel looked up on its own account too
   (`ks-looked`): a string literal stands for `String.ofList [Char.ofNat 97]`, whose constants the declaration does not
   name; the members of a block or a mutual declaration count as one.
@@ -247,6 +250,10 @@ it, so the two agree all the way down. (Not where Lean code changed the map by h
 declaration is then checked over the first one, and what `settled.fs` finds at the end decides.) A constant of that name that is not
 equal is refused as not supported, and so is every declaration beside a library slot of a name that the file declares
 itself (`ks-clash`): the kernel admits no set with both, so it has judged nothing and nothing is called rejected.
+
+Lean writes a module file from the file's own map alone (`map₂`, `mkModuleData`), and `find?` looks in the imports' map first. So
+before a line is printed `elab` asks that the accepted constants found in the final Environment are those of the own map, each
+there once; else nothing is judged, status 5.
 
 ### A file with a module header
 

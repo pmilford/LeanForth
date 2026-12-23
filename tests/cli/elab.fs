@@ -127,7 +127,7 @@ T{ ' unasked s" y: accepted; axioms: none" says -> 0 true }T
 T{ ' unasked-wrong s" y: rejected: " says -> 1 true }T
 : by-import ( -- )
   s" bad" prop s" B" cst thm decl-val 2 cinfo-new
-  s" B" prop 0 ax decl-val 0 cinfo-new 0 box list-cons list-cons env !
+  s" B" prop 0 ax decl-val 0 cinfo-new 0 box list-cons list-cons env !  imported
   s" ub" prop s" bad" cst 1 def add 0 box env ! 0 ends ;
 T{ ' by-import s" ub: rejected: it uses the imported 'bad'" says -> 1 true }T
 \ A helper refused as not supported, the declaration itself accepted.
@@ -238,7 +238,7 @@ T{ ' made s" accepted: 1 declarations and 1 more the elaborator made for them" s
 T{ ' made s" lost" says -> 0 false }T
 \ Imported constants a declaration needs: in the environment, not added by the file.
 : imports ( -- )
-  s" imp" type0 prop 1 def decl-val 1 cinfo-new 0 box list-cons env !
+  s" imp" type0 prop 1 def decl-val 1 cinfo-new 0 box list-cons env !  imported
   s" u" type0 s" imp" nm 0 box expr-mk-const 1 def add 1 ends-with ;
 T{ ' imports s" u: accepted; axioms: none; uses 1 imported constants" says -> 0 true }T
 T{ ' imports s" imported constants: 1 reached and checked in this run; the other 899" says -> 0 true }T
@@ -246,7 +246,7 @@ T{ ' imports s" imported constants: 1 reached and checked in this run; the other
 : def-of ( c-addr u value -- decl ) >r type0 r> 1 def ;
 : imports2 ( -- )
   s" i1" prop def-of decl-val 1 cinfo-new
-  s" i2" s" i1" cst def-of decl-val 1 cinfo-new 0 box list-cons list-cons env !
+  s" i2" s" i1" cst def-of decl-val 1 cinfo-new 0 box list-cons list-cons env !  imported
   s" u" s" i1" cst s" i2" cst all def-of add 1 ends-with ;
 T{ ' imports2 s" u: accepted; axioms: none; uses 2 imported constants" says -> 0 true }T
 \ Two axioms: both named, in the order met.
@@ -256,6 +256,13 @@ T{ ' by-two s" NOT PROVED: depends on A, B; uses " says -> 6 true }T
 \ A constant twice in the final map: the audit's counts disagree, nothing is said for it.
 : twice ( -- ) truth add env @ hd dup inc env @ list-cons env ! 0 ends ;
 T{ ' twice s" is not one this command can check" says  ' twice s" p: accepted" says -> 5 true 5 false }T
+\ Nor does one there twice make up for one that only the imports' map has (Lean writes the
+\ module file from the file's own map).
+: lost-one ( -- )
+  truth add  s" q" type0 prop 1 def add
+  env @ hd dup inc dup dup inc 0 box list-cons list-cons 0 ended ;
+T{ ' lost-one s" is not one this command can check" says  ' lost-one s" accepted" says
+   -> 5 true 5 false }T
 \ ---- What the kernel checked is what the finished file says (bridge/settled.fs): every
 \ constant that an accepted declaration rests on, all the way down, is the file's at its end.
 \ C is A -> A while a file adds something over it; the file goes back, and puts it there again.
@@ -312,7 +319,7 @@ T{ ' other-import s\" \nu: not supported yet by LeanForth: it uses 'imp', which 
 \ other objects. One equal to what was checked under the name counts as that; another is not
 \ supported, and never called rejected.
 : imports-one ( value -- )   \ env: the one import, imp := value
-  >r s" imp" type0 r> 1 def decl-val 1 cinfo-new 0 box list-cons env ! ;
+  >r s" imp" type0 r> 1 def decl-val 1 cinfo-new 0 box list-cons env !  imported ;
 : uses-imp ( c-addr u -- ) type0 s" imp" cst 1 def add ;
 : env+ ( cinfo -- ) env @ list-cons env ! ;
 : newest ( -- cinfo ) env @ hd dup inc ;
@@ -355,13 +362,36 @@ T{ ' shadows s\" \nimp: not supported yet by LeanForth: the finished file has an
 \ The finished file's map gives another import's constant under the name: both were checked.
 : import+ ( c-addr u value -- ) type0 swap 1 def decl-val 1 cinfo-new env+ ;
 : uses-both ( -- )
-  0 box env !  s" i1" prop import+  s" i2" prop prop all import+
+  0 box env !  s" i1" prop import+  s" i2" prop prop all import+  imported
   s" u" type0 s" i1" cst 1 def add  s" u2" type0 s" i2" cst 1 def add  2 ends-with ;
 : under-other-name ( -- )
   uses-both  s" i1" nm forged-as !  env @ s" i2" nm scan-env forged ! ;
 T{ ' uses-both s" accepted: 2 declarations; refused: 0" says
    ' under-other-name s\" \nu: not supported yet by LeanForth: it uses 'i1', which was another" says  0 forged !
    -> 0 true 2 true }T
+\ An import that Lean code replaced before it was used, and left so: the finished file agrees
+\ with what was checked, but whoever imports the file gets what the module holds. The same of
+\ one that no module holds. (Two equal theorems of two modules are one, as for Lean.)
+: replaced ( -- )
+  prop imports-one  0 box env !  s" imp" prop prop all import+  s" u" uses-imp  1 ends-with ;
+T{ ' replaced s\" \nu: not supported yet by LeanForth: it uses 'imp', which is not what its module holds\n" says
+   -> 2 true }T
+: of-no-module ( -- )
+  prop imports-one  s" new" prop import+  s" w" type0 s" new" cst 1 def add  1 ends-with ;
+T{ ' of-no-module s\" \nw: not supported yet by LeanForth: it uses 'new', which is not what its module holds\n" says
+   -> 2 true }T
+: thm+ ( value -- )   \ theorem it : forall p : Prop, p -> p := value
+  >r s" it" prop 0 bv 1 bv all all r> thm decl-val 2 cinfo-new env+ ;
+: id-proof ( -- e ) prop 0 bv 0 bv lam lam ;
+: other-proof ( -- e ) prop 0 bv  1 bv 0 bv lam 0 bv app  lam lam ;
+: other-proofs ( -- )
+  0 box env !  id-proof thm+ imported  0 box env !  other-proof thm+
+  s" v" prop 0 bv 1 bv all all s" it" cst thm add  1 ends-with ;
+T{ ' other-proofs s\" \nv: accepted; axioms: none" says -> 0 true }T
+\ The modules and what Lean read of them do not pair: nothing is judged.
+: unpaired ( -- ) imports  s" M2" nm 1 mk-empty-array mk-empty-array 0 md-of listed+  1 ends-with ;
+T{ ' unpaired s" is not one this command can check" says  ' unpaired s" u: accepted" says
+   -> 5 true 5 false }T
 \ What the kernel makes of a string literal, "a" = String.ofList [Char.ofNat 97], counts as
 \ used, though no declaration names Char.ofNat: c : Q "a" := q, q : Q (String.ofList [ch]) by
 \ Char.ofNat := fun _ => ch. (d, of the same literal, is judged by its own slot.)
@@ -389,7 +419,7 @@ T{ ' uses-both s" accepted: 2 declarations; refused: 0" says
   s" ch" nm Ch ax+  s" ch2" nm Ch ax+  s" ch" cst ofNat!
   s" String" nm s" ofList" nm. Chs s" String" cst all ax+
   s" Q" nm s" String" cst prop all ax+
-  s" q" nm s" String" nm s" ofList" nm. 0 box expr-mk-const one-ch app Q ax+ ;
+  s" q" nm s" String" nm s" ofList" nm. 0 box expr-mk-const one-ch app Q ax+  imported ;
 : q-of ( c-addr u -- ) s" a" str-lit Q s" q" cst thm add ;
 : literal ( -- ) strings s" c" q-of s" d" q-of  2 ends-with ;
 : literal-changed ( -- )

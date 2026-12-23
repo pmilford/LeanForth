@@ -152,7 +152,6 @@ quot-type with quot-mk with quot-lift with quot-ind with constant odd
   r refusal-code @ r refusal-lean? r> ;
 T{ odd ks-enter kss-base# ks-leave -> outcome-ok 1 }T
 T{ odd ax-A added? -> true }T
-T{ s" Eq" nm known? -> false }T   \ met for the base and not used
 T{ odd s" e" prop s" Eq" nm zero cst1 thm added? s" it uses the imported 'Eq'" refused-for
    -> false exit-rejected false true }T
 T{ odd s" q" prop s" mk" Quot. zero cst1 thm added? s" it uses the imported 'Eq'" refused-for
@@ -162,6 +161,7 @@ ks-close
 none eq-ind with eq-refl with eq-rec with quot-type with
 s" mk" Quot. s" u" one prop 0 bv all 1 quot with quot-lift with quot-ind with constant forged
 T{ forged ax-A added? kss-base# -> true 1 }T
+T{ s" Quot" nm known? -> false }T   \ met by the small base, which does not use it
 T{ forged s" f" prop 0 bv all s" mk" Quot. zero cst1 thm added? s" it uses the imported 'Quot.mk'"
    refused-for -> false exit-rejected false true }T
 ks-close

@@ -245,9 +245,10 @@ lf-bridge-private set-current
 : library-step ( i*x n xt -- outcome )
   unit!  any-known? if all-same? if outcome-ok else other-known then exit then
   new-unit dup ok? if unit-known! then ;
-\ The base's constants, the first ones held: all of them written, since a base that was
-\ refused is let go with what it held.
-: base-known! ( -- ) ks ks-held @ ['] known! array-each ;
+\ The base's constants: of those held, the ones written (base-body can have met a Quot
+\ that it does not use).
+: base-known! ( -- )
+  ks ks-held @ [: ( cinfo -- ) dup cl-written? if known! else drop then ;] array-each ;
 
 \ The recursors of an inductive block (IndPredBelow.lean:227): T.rec for each of its
 \ types, First.rec_1 to rec_n for its n nested ones.
