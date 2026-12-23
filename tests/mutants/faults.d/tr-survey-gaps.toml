@@ -593,7 +593,7 @@ reason = "after an import that the kernel rejected, what a question met and did 
 [[fault]]
 id = "mdata-alike-forgotten"
 file = "src/bridge/mdata.fs"
-old = '''  if 0 box -rot alike cache-put true else'''
+old = '''  if alike! true else'''
 new = '''  if 2drop true else'''
 test = "$GFORTH tests/bridge/mdata.fs"
 reason = "a term with shared parts is compared as a tree, in exponential time (review M7)"

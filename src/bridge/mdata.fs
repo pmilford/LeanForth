@@ -85,9 +85,10 @@ defer like? ( e p -- flag )
 ' lit-like k-lit likes xt-table!       ' proj-like k-proj likes xt-table!
 : kinds-like? ( e p -- flag )   \ a loose variable is like anything
   expr-kind dup k-bvar = if 2drop true else swap expr-kind = then ;
+: alike! ( e p -- ) {: e p :} 0 box e p alike cache-put ;
 : walked-like? ( e p -- flag )
   2dup dup expr-kind likes xt-table@ execute
-  if 0 box -rot alike cache-put true else 2drop false then ;
+  if alike! true else 2drop false then ;
 :noname ( e p -- flag )
   peeled 2dup kinds-like? 0= if 2drop false exit then
   2dup alike cache-get if drop 2drop true else walked-like? then ;
