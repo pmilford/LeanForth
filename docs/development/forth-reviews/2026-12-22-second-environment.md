@@ -340,3 +340,12 @@ their own (the unnoticed fault ran `tests/cli/elab.fs` to exit 0), 0.7.3, a plai
 The owner should see S1's limit in plain words when he confirms R5.
 
 END OF SECOND RE-CHECK
+
+## Last read
+
+Range: `19d7c40f..9d1d7d84`, by reading only. No finding that stops the merge. ELAB.md, BRIDGE.md, ADR 0024 R5 and row 9.4.9zc state S1 and its limit rightly,
+the comment and the fault answer S2, and the LOG rows give my counts and outcomes rightly (that R1 is "older than the join" I now confirmed by reading: 7eb00efd compares the
+same two counts). Two small notes: BRIDGE.md's "`check --olean` ... does notice" and the row's "rejects such a module file" rest on one run, `F5` (a plain file); I did not run it on a forged
+file with a `module` header. And row 9.4.9zc names the files `F1` to `F6`, which exist only in a scratch folder (`/tmp/claude-1000/s/332615979086/scratchpad/rj/envs/h/`): keep them, with `C`, `C2`, `M`, `M2`, `Hh`, `Hi`, `Hj`, `Hm`, `Cp`, `C2p`, before it is cleared.
+
+END OF LAST READ
