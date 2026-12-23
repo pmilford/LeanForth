@@ -2403,6 +2403,16 @@ speed improvements by adding a flag to do the more unsafe one?"
   `QuasiCompact` it would leave about 160 of 1,365 CPU seconds. Off by default, and the report must say that the imports were not
   checked. Not built; plan row 9.4.9y, with a gate of its own. For rule 2 a switch would save no time worth naming, so none is planned.
 
+**Confirmed later** (2026-12-22): the four sentences added to rule R5 of the ADR after his yes, and the new rule R9. Owner: "yes to all 5".
+
+- R5: a declaration is refused when a constant it rests on, all the way down, is not the one the finished file has, in files without the header
+  too; there an equal constant counts as the same, and each import used must be what its own module holds. The limit: Lean code that forges the
+  list of imports is not noticed.
+- R9: each constant that a module file shows to the files that import it is the one the kernel checked, or a theorem or hidden body shown
+  as an axiom of equal type. Without it pinned Lean proves `False` in a file that imports a prepared one. As built it asks two things more, both
+  on the refusing side: the axiom is `unsafe` just when the constant is unsafe or partial, and `check --olean` wants one list of imports in all parts.
+- The yes covers these rules as stricter checks. Anything looser is reported to him first.
+
 ## Room for all of Mathlib in one `elab` run: the higher limit may merge (2026-12-22, approved with two conditions)
 
 Gate summary of branch tr-kmem ([ADR 0016](../adr/0016-compact-store.md), amended; [review](../development/forth-reviews/2026-12-22-session-room.md)).

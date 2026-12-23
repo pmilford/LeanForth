@@ -191,6 +191,12 @@ fills it from files; the second check of a file with a `module` header
 ([BRIDGE.md](BRIDGE.md#a-file-with-a-module-header)) from the parts Lean has mapped already
 (`mp-known`), and from files for the modules Lean left out (`mp-rest`).
 
+**The other parts** are what a `module` file that imports the module reads. Before a constant is written, every constant of the public and
+the server part of every module is held against the private part's (`parts-agree`, `src/bridge/module-export.fs`; rule R9 of
+[ADR 0024](../adr/0024-two-checks-of-a-module-file.md)): the same, or an axiom of its type in place of a proof or a body. Their import
+lists must be the private part's own. Else the run is refused, status 4. Extension entries, `extraConstNames` and `.ir` files are not
+compared. All of Mathlib's modules pass this rule by a scan with pinned Lean (10,976 modules, 661,703 public constants).
+
 **Order**, as lean4export's `dumpConstant` (the toolchain's `src/lean/LeanExport/Basic.lean`,
 lines 252-424): the constants by module, each module's in `constNames` order; a constant is
 marked when met and written after the constants its type and value use (in

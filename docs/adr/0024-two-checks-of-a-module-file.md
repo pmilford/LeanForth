@@ -37,8 +37,8 @@ Lean is 4.35.0; the lines are of `src/Lean/Environment.lean`.
   constant (all but the names of binders) counts as the same one, since Lean code can load an import twice (`importModules`); in a
   file with it the rule stays the very object. In a file without the header each import used must also be what its own module holds.
   The limit, for both kinds of file: the modules are those that the finished environment's own header names, so Lean code that forges
-  the header is not noticed; `check --olean` reads the module file itself. (These four sentences are of 2026-12-22, after the
-  owner's yes to this ADR: he confirms them with the merge.) An `example` over a constant that
+  the header is not noticed; `check --olean` reads the module file itself. (These four sentences are of 2026-12-22, later than
+  the owner's yes to this ADR; he confirmed them the same day.) An `example` over a constant that
   the finished file lacks is checked over the constant it was elaborated with.
 - **R6 The parts must agree.** What the file saw of an import is the same object as in the private part, or a theorem or a hidden
   body shown as an axiom of equal type and universe parameters. Else the module's files are not of one build: refused as
@@ -46,7 +46,7 @@ Lean is 4.35.0; the lines are of `src/Lean/Environment.lean`.
 - **R7 Two constants of one name** are one only as equal theorems (Lean's `subsumesInfo`). Any other two are refused as not
   supported, both modules named.
 - **R8 Relaxed declarations** ([ADR 0023](0023-relaxed-mode.md)) are checked in the relaxed mode in both passes and never accepted.
-- **R9 The file's own public part must agree too.** (2026-12-22, after the owner's yes: he confirms it with the merge.) Lean writes a
+- **R9 The file's own public part must agree too.** (2026-12-22; confirmed by the owner the same day.) Lean writes a
   `module` file in parts, and what another `module` file imports is the public one: `mkModuleData` (1859) takes its constants from
   `env.setExporting true`, not from the kernel's environment, and Lean code of the file can put another constant there with public words
   (`addConstAsync`, `commitConst`). So for every constant that a public or server part holds, the one of the name *inside* it that the

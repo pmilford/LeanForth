@@ -980,7 +980,9 @@ left out: 53 unsafe or partial constants, not checked: 32 partial definitions, 1
   `bin/leanforth check --snapshot prelude.lfsn --any-lean-version`.
 - **Refusals**: a missing file (`error: module files: object file 'DIR/No/Such.olean' of
   module No.Such does not exist`), a file the region reader refuses, an ill-formed name, an
-  import cycle, a safe constant that uses an unsafe or partial one, or a malformed or
+  import cycle, a safe constant that uses an unsafe or partial one, a module whose public or
+  server part has another constant than its private part, or one that this lacks
+  (`the exported and the private part of 'x' (module M) differ`), or other imports, or a malformed or
   inconsistent constant stop the run before anything is checked (status 4; 2 for something
   not supported, 3 when memory runs out). The reason is always printed, with the constant's
   name when there is one; when the reader of the records refused one, its own error follows

@@ -294,6 +294,16 @@ a theorem of equal type and universe parameters. One that the file does not see 
 parts, then in those of the modules Lean left out. Two constants of one name are one only as equal theorems
 (`subsumesInfo`); any other two are refused where they are used, both modules named.
 
+**The file's own public part** ([ADR 0024](../adr/0024-two-checks-of-a-module-file.md), R9). What a `module` file that imports this one reads is
+not the kernel's environment but what `mkModuleData` takes from `env.setExporting true`, and Lean code can give the two different
+constants. `cli/elab.fs` calls Lean's `mkModuleData` on the final environment at the exported level (`public-part`), and `settle`
+compares each constant with the one the finished file has under the name inside it (`shown-as?`, `compare.fs`): the same, or an axiom of the same type
+that is unsafe just when the constant is unsafe or partial (`hidden-as?`). A slot whose constant is shown otherwise is *misshown* and refused,
+status 2, with every slot that rests on it, relaxed ones and Lean's stand-ins included; a name that the finished file
+lacks, or gives to an import, has a line of its own (`strays-each`). A part that cannot be read leaves nothing judged, status 5.
+`module-export.fs` (`check --olean`, every module read) and `compare.fs` (`--compare`, the file named) ask the same of the
+parts on disk with `unlike-each`, before a constant is written or compared; there it is malformed, status 4.
+
 `module-parts.fs` reads the parts and holds the index; the writer of `check --olean` uses it too. The session takes
 pass 2's lookup, its rule of visible slots and its test of the names a declaration uses by `ks-over!`.
 
@@ -455,9 +465,12 @@ that Lean builds from projections instead, or none).
     name, a second context), every verdict code's heading, fuel, cancel and stack limits, and
     every allocation refused in turn in the add, the refusal and the writer;
   - `compare.fs` (`elab --compare`): each way two constants of one name can compare, those only one side has, the unsafe
-    and partial apart, malformed module data;
+    and partial apart, malformed module data; what a module's public part may show of a constant (`shown-as?`), and parts that differ;
   - the constants of the finished file (`settled.fs`): in `tests/cli/elab.fs` on the double, in `tests/elab/corpus.txt`
     (`swapped-constants`, `swapped-by-branches`) and `modules.txt` (`swapped-in-module`) with Lean's own code;
+  - the public part of a `module` file: `tests/cli/elab.fs` on a double of `mkModuleData`, `recheck.fs`, `modules.txt` (`two-faced`,
+    `restated`, `unsafe-shown-as-safe`, `missing-in-public`, each with an honest twin or an importer), `elab_compare.py` and
+    `tests/cli/test_olean.py`; faults in `tests/mutants/faults.d/tr-gaps-3.toml`;
   - `recheck.fs`: pass 2 on worlds of modules built in the test (`module-double.fs`), each outcome of a declaration
     and why; `tests/elab/elab_modules.py` has the real module files, altered ones among them.
 - **Planted faults:** `tests/mutants/faults.d/bridge.toml` plants 61 faults, one or more in
