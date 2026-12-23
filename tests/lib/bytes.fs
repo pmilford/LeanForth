@@ -273,12 +273,6 @@ T{ 65536 4096 open-with marked 15 to-line again? rd reader-position
 T{ line-20 2@ rd reader-near? 0 0 rd reader-near? 5000 0 rd reader-near? 0 1 rd reader-near?
    -> true true false false }T
 T{ line-20 2@ rd ' reader-seek rs-checked -> outcome-ok }T
-\ reader-again: the file exchanged for another one, or refused and kept; none open, nothing.
-: refuses ( fid -- fid 1 ) 1 ;
-: anew ( fid -- fid' ior ) close-file throw fixture r/o open-file ;
-T{ rd ' anew reader-again again? -> outcome-ok true }T
-T{ rd ' refuses reader-again again? -> outcome-invalid true }T
-T{ reader: none none ' refuses reader-again -> outcome-ok }T
 T{ finish 8 4096 open-with marked 15 to-line line-20 2@ rd reader-near? again?
    -> outcome-ok false true }T
 T{ 15 to-line rd reader-more? line-20 2@ rd reader-seek rd reader-more? rd reader-line#
@@ -287,6 +281,30 @@ T{ finish -> }T
 \ A file that cannot be positioned (closed): invalid.
 T{ 16 16 rd reader-init 5 0 rd reader-seek -> outcome-ok outcome-invalid }T
 T{ finish -> }T
+\ reader-whole: a text in memory and no file, the caller's block given back by reader-free;
+\ each line, the end, back to a line before; an offset outside; a last line with no line feed.
+variable whole-blocks
+: whole ( c-addr u -- ) reader-strict rd reader-rules!
+  dup allocate throw swap 2dup 2>r move 2r> rd reader-whole ;
+T{ live-blocks @ whole-blocks !  16 16 rd reader-init  s\" one\ntwo\nthree" whole
+   live-blocks @ whole-blocks @ - rd reader-fid @ -> outcome-ok 1 0 }T
+T{ rd reader-line -rot s" one" compare  rd reader-line -rot s" two" compare
+   rd reader-more? rd reader-line nip nip -> outcome-ok 0 outcome-ok 0 true outcome-invalid }T
+T{ 4 0 rd reader-seek rd reader-line -rot s" two" compare  rd reader-position
+   -> outcome-ok outcome-ok 0 4 0 1 }T
+T{ 14 0 rd reader-seek  0 1 rd reader-seek -> outcome-invalid outcome-invalid }T
+T{ s" " whole rd reader-more? rd reader-line nip nip -> false outcome-invalid }T
+T{ rd reader-free live-blocks @ whole-blocks @ - -> 0 }T
+\ lines-each: the lines of a text in memory, an empty one, a last one without a line feed;
+\ one that its word changes, and what the word keeps under it.
+create lines-put 40 allot
+: line-put ( n addr u c-addr u' -- n' addr u'' )
+  2>r rot 1+ -rot 2r> bytes-append s" |" bytes-append ;
+: lines$ ( c-addr u -- n c-addr u ) 2>r 0 lines-put 0 2r> ['] line-put lines-each ;
+T{ s\" a\n\nbc" lines$ s" a||bc|" compare  s\" a\n" lines$ s" a|" compare  s" " lines$ nip -> 3 0 1 0 0 0 }T
+create own-text char a c, lf-byte c, char b c,
+: emptied ( c-addr u -- ) lf-byte fill ;
+T{ own-text 3 ' emptied lines-each  own-text c@ own-text 2 + c@ -> lf-byte lf-byte }T
 \ reader-init again frees the earlier buffer first, and reader-free the
 \ last: the heap holds exactly as many blocks as before.
 variable blocks-before  variable first-buffer

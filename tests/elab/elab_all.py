@@ -66,11 +66,12 @@ def why(record):
 
 
 def shared(record):
-    """What both ways must say of a file."""
+    """What both ways must say of a file, whatever the order of its lines (docs/user/ELAB.md)."""
     lines = [{k: unordered(v) for k, v in line.items() if k not in ONLY_ONE_WAY}
              for line in record["report"]]
     if any("stopped" in line for line in lines):   # what was checked until then is one way's only
         return {"status": record["status"], "builtModule": record.get("builtModule")}
+    lines.sort(key=lambda line: json.dumps(line, sort_keys=True))
     return {"status": record["status"], "report": lines, "builtModule": record.get("builtModule"),
             "printed": record["printed"]}
 

@@ -85,6 +85,8 @@ end-structure
 \ A source: the xts of what the check asks for.
 begin-structure /source
   field: source-units       \ ( -- outcome )  the units made, the imports' index too
+  field: source-real        \ ( name -- cinfo | 0 )  the constant an import's name has,
+                            \ or a refusal
   field: source-seen        \ ( name -- cinfo | 0 )  the constant the file sees by a name
   field: source-home        \ ( name -- number | -1 )  the module of an import it sees
   field: source-mine        \ ( name -- flag )  a name of the unit being checked is no
@@ -401,7 +403,10 @@ lf-bridge-private set-current
   now-name counted r refusal-name !  now-names r refusal-names ! ;
 : twin-text ( -- s )
   now-name dup two-of s" this file and in " msg+ swap mp-home in-module ;
-: needs-text ( -- s ) cl-culprit if need-text else cl-reason counted then ;
+\ (A reason that says itself what is used stands alone, however deep it was met.)
+: says-use? ( -- flag ) cl-reason dup if string-text s" it uses '" string-prefix? then ;
+: needs-text ( -- s )
+  cl-culprit 0<> says-use? 0= and if need-text else cl-reason counted then ;
 : kernel-text ( outcome -- s )
   >r s" LeanForth's kernel refused it over the real constants of its imports (" msg-new
   r> ks-code ?dup if nip lf-diag-name else outcome-text then msg+ s" )" msg+ ;
@@ -435,11 +440,11 @@ lf-bridge-private set-current
   index-filled cl-outcome ;
 : env-units ( -- outcome ) units-made ks-close index-made ;
 create env-source   \ in /source's order
-  ' env-units , ' env-seen , ' env-home , ' env-mine? , ' env-needs ,
+  ' env-units , ' real , ' env-seen , ' env-home , ' env-mine? , ' env-needs ,
   ' env-twin , ' env-run ,
 : started ( -- outcome )
   0 source-units source perform dup ok? 0= if exit then drop
-  ['] real ['] visible-now? 0 source-mine source @ ks-over!  session-opened ;
+  0 source-real source @ ['] visible-now? 0 source-mine source @ ks-over!  session-opened ;
 : stopped-why ( -- )
   cl-reason ?dup if counted else
     s" the kernel's session for the imports' real constants did not open" msg-new then

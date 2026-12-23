@@ -64,7 +64,6 @@ require ../lib/bytes.fs    \ minus?: an option
 require ../lib/find.fs
 require ../lib/decimal.fs
 require ../lib/json-write.fs
-require ../lib/process.fs   \ file-again
 require ../lib/module.fs
 require ../core/axiom-allowlist.fs
 require ../rt/io.fs
@@ -88,8 +87,6 @@ lf-il-private order+
 : elab-loader ( -- rn ) new-run ;
 : elab-seed ( c-addr u rn -- ) load-one ;
 : elab-ready ( rn -- ) ready lean-code-seal ;
-: elab-files-again ( rn -- flag )   \ the seeds' files open with places of their own
-  rn-ld @ ['] file-again swap load-files-again ok? ;
 : elab-bodies-made ( rn -- ) rn-ld @ load-all ;   \ compiled now, not when first run
 : elab-stop ( n -- ) stop ;
 : elab-code? ( code -- n true | code false )   \ a status that elab-stop threw
@@ -127,7 +124,7 @@ begin-structure /el
   2 cells +field el-file    \ FILE.lean
   field: el-own             \ --compare: the final environment's own constants, an Array
   2 cells +field el-olean   \ --compare's module file, or nothing
-  field: el-loader          \ the seeds' loader (elab-files-again)
+  field: el-loader          \ the seeds' loader (elab-bodies-made)
   field: el-all             \ true: --all, a list of files (cli/elab-all.fs)
   field: el-text            \ the file's text, when it was read before, or 0
   field: el-handed          \ true: the report is on what another process handed over
@@ -885,9 +882,11 @@ defer elab-all ( -- )
 \ ---- The two halves of a check whose verdict another process gives (cli/elab-all.fs; ADR
 \ 0025, D1). The first runs the file's code and hands over what it declares; the second,
 \ in a process that ran none of it, checks that and reports.
+: unwritten ( -- )   \ (the words of a second check that cannot begin, ?rechecked)
+  recheck-why ?dup if string-text cl-outcome outcome>code fail then  unreadable ;
 : handed-over ( slab -- )
   {: slab :}  elaborated ?broken  el el-env @ if ?paired ?readable then
-  el el-final @ el el-env @ el el-public @ slab units-write 0= if unreadable then ;
+  el el-final @ el el-env @ el el-public @ slab units-write 0= if unwritten then ;
 : handed-stop-over ( slab code -- )
   over slab-clear  status-of-throw ?session-stopped {: slab n :}
   el el-why @ n el el-told @ slab units-stopped ;

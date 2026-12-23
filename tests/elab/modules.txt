@@ -148,6 +148,26 @@ elab "forge " n:ident " by " v:ident : command => do
 elab "revalue " n:ident " by " v:ident : command => do
   let some (.defnInfo d) := (← getEnv).toKernelEnv.find? n.getId | throwError "no {n}"
   under n.getId (.defnInfo { d with value := mkConst v.getId })
+/-- The command runs while the import `n` has the value `v`; then the map of the imports is as it was. -/
+elab "with_value " n:ident " by " v:ident c:command : command => do
+  let k := (← getEnv).toKernelEnv
+  let some (.defnInfo d) := k.find? n.getId | throwError "no {n}"
+  let imports := k.constants.map₁
+  under n.getId (.defnInfo { d with value := mkConst v.getId })
+  elabCommand c
+  modifyEnv fun env =>
+    let k := env.toKernelEnv
+    env.setCheckedSync { k with constants := { k.constants with map₁ := imports } }
+/-- The descriptors from 3 on that are of a mounted file system, so of no pipe. -/
+def filesOpen : IO (List Nat) := do
+  let mounts := (← IO.FS.lines "/proc/self/mountinfo").map fun line => (line.splitOn " ").head!
+  let mut found := #[]
+  for n in [3:64] do
+    let info ← IO.FS.lines s!"/proc/self/fdinfo/{n}" <|> pure #[]
+    if info.any fun line => line.startsWith "mnt_id:" && mounts.contains (line.splitOn "\t").getLast! then
+      found := found.push n
+  return found.toList
+elab "files_open" : command => do logInfo m!"files open: {← filesOpen}"
 /-- `n` goes from the file's own map, which Lean writes a module file from, to the imports'; `t` is in the own map twice. -/
 elab "lose " n:ident " twice " t:ident : command => modifyEnv fun env =>
   let k := env.toKernelEnv
@@ -162,6 +182,17 @@ end
 def Claim : Prop := True
 def Falsy : Prop := False
 def weird (_ : Nat) : Char := ⟨233, by decide⟩
+=== module HC2
+def Claim : Prop := True
+def Claim2 : Prop := Claim
+def Other : Prop := True ∧ True
+def Falsy : Prop := False
+=== module HM
+module
+@[expose] public def Claim : Prop := True
+@[expose] public def Claim2 : Prop := Claim
+@[expose] public def Other : Prop := True ∧ True
+@[expose] public def Falsy : Prop := False
 === module HF
 module
 @[expose] public def X : Prop := False
@@ -710,7 +741,6 @@ import HX
 theorem c : X := True.intro
 shadow X by False
 === case import-under-another-name
-listed-says c: not supported yet by LeanForth: it uses 'Claim', which was not this file's import when it was elaborated
 status 2
 says c: not supported yet by LeanForth: it uses 'Claim', which was another constant when it was elaborated
 says u: accepted; axioms: none;
@@ -720,8 +750,6 @@ theorem c : Claim := trivial
 def u : Prop := Falsy
 forge Claim by Falsy
 === case literal-under-another-ofNat
-listed-says c: not supported yet by LeanForth: it uses 'Char.ofNat', which was not this file's import when it was elaborated
-listed-says d: not supported yet by LeanForth: it uses 'Char.ofNat', which was not this file's import when it was elaborated
 status 2
 says c: not supported yet by LeanForth: it uses 'Char.ofNat', which was another constant when it was elaborated
 says d: not supported yet by LeanForth: it uses 'Char.ofNat', which was another constant when it was elaborated
@@ -731,13 +759,94 @@ theorem c : "a".toByteArray.size = 1 := rfl
 theorem d : "a".toByteArray.size + 1 = 2 := rfl
 revalue Char.ofNat by weird
 === case import-replaced-before
-listed-says c: not supported yet by LeanForth: it uses 'Falsy', which was not this file's import when it was elaborated
 status 2
 says c: not supported yet by LeanForth: it uses 'Falsy', which is not what its module holds
 import Swap
 import HC
 revalue Falsy by True
 theorem c : Falsy := trivial
+=== case no-file-of-leanforth-open
+status 0
+command text
+says t: accepted; axioms: none;
+prints files open: []
+import Swap
+files_open
+theorem t (p : Prop) (h : p) : p := h
+=== case import-replaced-below-later
+status 2
+says c: not supported yet by LeanForth: it uses 'Claim', which was another constant when it was elaborated
+import Swap
+import HC2
+theorem c : Claim2 := True.intro
+revalue Claim by Other
+=== case import-replaced-below-later-false
+status 2
+says c: not supported yet by LeanForth: it uses 'Claim', which was another constant when it was elaborated
+import Swap
+import HC2
+theorem c : Claim2 := True.intro
+revalue Claim by Falsy
+=== case import-replaced-below-later-in-module
+status 4
+says c: not checked: it uses the imported 'Claim2': the exported and the private part of 'Claim' (module HM) differ
+module
+public meta import Swap
+public import HM
+public theorem c : Claim2 := True.intro
+revalue Claim by Falsy
+=== case import-replaced-below-in-module
+status 4
+says c: not checked: it uses the imported 'Claim2': the exported and the private part of 'Claim' (module HM) differ
+module
+public meta import Swap
+public import HM
+revalue Claim by Other
+public theorem c (h : Claim2) : Claim2 := h
+=== case import-replaced-below
+status 2
+says c: not supported yet by LeanForth: it uses 'Claim', which is not what its module holds
+says c': not supported yet by LeanForth: it uses 'Claim', which is not what its module holds
+import Swap
+import HC2
+revalue Claim by Other
+theorem c : Claim2 := ⟨True.intro, True.intro⟩
+theorem c' (h : Claim2) : Claim2 := h
+=== case import-replaced-beside-another
+status 2
+says c: accepted; axioms: none;
+says d: not supported yet by LeanForth: it uses 'Falsy', which is not what its module holds
+import Swap
+import HC2
+revalue Falsy by True
+theorem c : Claim2 := True.intro
+def d : Prop := Falsy
+=== case import-replaced-below-and-back
+status 2
+says c: not supported yet by LeanForth: it uses 'Claim', which was another constant when it was elaborated
+says d: accepted; axioms: none;
+import Swap
+import HC2
+with_value Claim by Other theorem c : Claim2 := ⟨True.intro, True.intro⟩
+theorem d : Other := ⟨True.intro, True.intro⟩
+=== case import-replaced-in-module
+status 4
+says c: not checked: the exported and the private part of 'Claim' (module HM) differ
+says d: accepted; axioms: none;
+module
+public meta import Swap
+public import HM
+revalue Claim by Other
+public theorem c (h : Claim) : Claim := h
+public theorem d (h : Other) : Other := h
+=== case import-replaced-later-in-module
+status 2
+says c: not supported yet by LeanForth: it uses 'Claim', which was not this file's import when it was elaborated
+module
+public meta import Swap
+public import HM
+public theorem c : Claim := True.intro
+revalue Claim by Other
 === case own-constant-lost
 status 5
 says error: the file's final environment is not one this command can check

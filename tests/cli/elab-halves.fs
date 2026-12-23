@@ -2,6 +2,7 @@
 \ elab-first-half and elab-second-half): the first hands over what the file declares, and
 \ after everything of it is let go the second checks that. Status and report must be those
 \ of the plain check, line by line. Included at the end of elab.fs.
+include ../bridge/world-parts.fs
 create told /slab allot  told /slab erase   \ what the first half hands over
 : told-new ( -- ) told slab-free 1 1 28 lshift told slab-init throw ;
 create told-copy 1000000 allot   \ (reading changes the bytes)
@@ -12,8 +13,11 @@ create told-copy 1000000 allot   \ (reading changes the bytes)
   io-refused-clear  el /el erase cli-start  s" f.lean" el el-file 2!  strict? @ cli-strict-axioms! ;
 : no-modules ( -- ) mk-empty-array mp-imports ;
 : json-on ( -- ) true el el-json ! ;
-: second-half ( -- n ) told$ ['] no-modules elab-second-half ;
-: first-half ( xt -- ) fresh json-on told-new  [: told elab-first-half ;] >string-execute 2drop ;
+defer half-imports ( -- )  ' no-modules is half-imports
+: second-half ( -- n ) told$ ['] half-imports elab-second-half ;
+: first-half ( xt -- )
+  fresh json-on told-new  [: told elab-first-half ;] >string-execute 2drop
+  el el-env @ dup if counted then world-kenv ! ;
 : by-halves ( xt -- n c-addr u ) first-half second-begins json-on ['] second-half >string-execute ;
 : by-one ( xt -- n c-addr u ) fresh json-on ['] ran >string-execute ;
 
@@ -59,6 +63,29 @@ T{ ' part-malformed by-halves s\" \"verdict\":\"accepted" holds -> 5 false }T
 T{ ' shadows by-halves s\" \"declaration\":\"imp\",\"verdict\":\"not supported yet by LeanForth\",\"reason\":\"the finished file has another constant of this name" holds
    -> 2 true }T
 
+\ Imports: the second half reads their modules again. One that the finished file has
+\ otherwise is told by the first half, also when the file names it through another import
+\ alone (units.fs's line v): the same refusals, in the same words.
+' world-parts is half-imports
+T{ ' below-changed ' under-other-name ' below ' uses-both 4 all-same? -> true }T
+T{ ' replaced-import ' of-no-module ' literal ' literal-changed 4 all-same? -> true }T
+0 forged !
+\ A file with the header: the second half is told so by the text of the file. (d : Prop := A
+\ for the file, := hidA in the module; t : A := hidT, whose type d is, does not name it, and
+\ the map of the imports is the file's own, so nothing of d is handed over.)
+: file-now ( -- ) 0 box env @ ref 1 environment file! ;
+: other-d ( -- )
+  world{ true exported-view!  s" d" prop A 1 def ci {: d :}
+  s" P" nm ax-A ci d s" hidT" s" d" cst 0 ax ci 3 md-part
+  ax-A ci s" d" prop s" hidA" cst 1 def ci s" hidT" s" d" cst 0 ax ci s" hidA" prop 0 ax ci 4 md-part module+
+  file-now  by-hidT  1 ends-with  0 file! ;
+1 header !
+T{ ' other-d s\" \"reason\":\"it uses the imported 'hidT': the exported and the private part of 'd' (module P) differ" by-json
+   -> 4 true }T
+T{ ' good-module ' false-module ' other-d 3 all-same? -> true }T
+0 header !
+' no-modules is half-imports
+
 \ A run that stopped: its status, why, and what was refused, but nothing accepted (that was
 \ checked by the process that ran the file's code, whose word for it is not taken).
 : stops-same? ( xt -- flag ) {: xt :}
@@ -69,6 +96,8 @@ T{ ' ends-itself stops-same? ' ends-late stops-same? ' interprets-late stops-sam
    -> true true true true }T
 T{ ' faults-late stops-same? ' needs-word stops-same? ' deadlocks-late stops-same? -> true true true }T
 T{ ' twice by-halves 2drop ' stage1 by-halves 2drop -> 5 5 }T
+\ A session that broke, and modules that do not pair with what Lean read of them, are why, too.
+T{ ' broken-refused stops-same? ' broken-stops stops-same? ' unpaired stops-same? -> true true true }T
 \ No text of a whole file: nothing is accepted, whatever it says before the cut.
 : cut-text ( cut -- n c-addr u )
   ['] good first-half second-begins json-on  told$ rot - ['] no-modules ['] elab-second-half >string-execute ;

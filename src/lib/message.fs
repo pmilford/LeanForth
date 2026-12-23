@@ -25,8 +25,7 @@
 \   wire slab-data 9 3 1 message-from .  type  wire slab-data 1- 9 3 1 message-from .
 \   \ prints: 0 -1 2 lines0
 \
-\ State: one buffer for a line being written; one thread uses these words. Helpers are
-\ private in lf-lib-private. Cost: one pass over the text.
+\ State: none. Helpers are private in lf-lib-private. Cost: one pass over the text.
 
 base @ decimal
 require ./portability.fs
@@ -36,27 +35,25 @@ require ./slab.fs
 require ./module.fs
 
 lf-lib-private module-open
-\ A word and at most five numbers of 21 characters at most (a space, 20 digits).
-128 constant ml-room
-create ml-line ml-room allot
-: ml+ ( c-addr u c-addr2 u2 -- c-addr u' ) bytes-append ;
-: ml-number+ ( c-addr u n -- c-addr u' ) >r s"  " ml+ r> u>decimal ml+ ;
-: ml-numbers+ ( c-addr u run item copy -- c-addr u' )
-  {: run item copy :} run ml-number+ item ml-number+ copy ml-number+ ;
-: ml-feed+ ( c-addr u -- c-addr u' ) s\" \n" ml+ ;
-: ml-new ( -- c-addr 0 ) ml-line 0 ;
+\ A line goes part by part to a word xt ( i*x c-addr u -- j*x ), which writes the parts or
+\ finds them: so no line needs a place of its own.
+: ml-number ( i*x n xt -- j*x ) {: n xt :} s"  " xt execute  n u>decimal xt execute ;
+: ml-line ( i*x c-addr u run item copy n xt -- j*x )
+  {: run item copy n xt :}  xt execute
+  run xt ml-number  item xt ml-number  copy xt ml-number  n xt ml-number  s\" \n" xt execute ;
 \ The line before a text of length bytes, and the one after a text of some lines.
-: ml-head ( length run item copy -- c-addr u )
-  {: length run item copy :}  ml-new s" message 1" ml+
-  run item copy ml-numbers+  length ml-number+ ml-feed+ ;
-: ml-tail ( lines run item copy -- c-addr u )
-  {: lines run item copy :}  ml-new s" end" ml+
-  run item copy ml-numbers+  lines ml-number+ ml-feed+ ;
+: ml-head ( i*x run item copy length xt -- j*x )
+  {: run item copy length xt :}  s" message 1" run item copy length xt ml-line ;
+: ml-tail ( i*x run item copy lines xt -- j*x )
+  {: run item copy lines xt :}  s" end" run item copy lines xt ml-line ;
+: ml-written ( slab outcome c-addr u -- slab outcome' )
+  {: slab done a u :}  slab  done ok? if a u slab slab-append else done then ;
+\ The rest of a text after a part that it begins with; then false for all that follow.
+: ml-found ( c-addr u flag c-addr2 u2 -- c-addr' u' flag' )
+  {: a u found b v :}
+  found u v < 0= and if a v b v compare 0= else false then
+  if a u v /string true else a u false then ;
 : feeds ( c-addr u -- n ) 0 -rot bounds ?do i c@ 10 = - loop ;
-\ Whether a text begins with another: then the rest of it.
-: ml-after ( c-addr u c-addr2 u2 -- c-addr' u' true | false )
-  {: a2 u2 :} dup u2 < if 2drop false exit then
-  over u2 a2 u2 compare if 2drop false exit then u2 /string true ;
 \ The length that the first line names, its fifth number.
 : ml-length ( c-addr u -- n true | false )
   10 before-char 5 0 do bl after-char loop
@@ -65,16 +62,15 @@ create ml-line ml-room allot
 \ all. (n is the sender's word, but never negative: digits>u gives no such number.)
 : ml-ended? ( c-addr u n run item copy -- flag )
   {: a u n run item copy :}  u n < if false exit then
-  a n feeds run item copy ml-tail  a u n /string compare 0= ;
+  a u n /string true  run item copy a n feeds ['] ml-found ml-tail  swap 0= and nip ;
 lf-lib set-current
 : message-into ( c-addr u run item copy slab -- outcome )
   {: a u run item copy slab :}
-  u run item copy ml-head slab slab-append ?dup if exit then
-  a u slab slab-append ?dup if exit then
-  a u feeds run item copy ml-tail slab slab-append ;
+  slab outcome-ok  run item copy u ['] ml-written ml-head  a u ml-written
+  run item copy a u feeds ['] ml-written ml-tail  nip ;
 : message-from ( c-addr u run item copy -- c-addr' u' true | false )
   {: run item copy :}  2dup ml-length 0= if 2drop false exit then {: n :}
-  n run item copy ml-head ml-after 0= if false exit then
+  true run item copy n ['] ml-found ml-head 0= if 2drop false exit then
   2dup n run item copy ml-ended? if drop n true else 2drop false then ;
 module-close
 base !

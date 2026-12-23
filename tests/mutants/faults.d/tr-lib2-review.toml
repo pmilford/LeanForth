@@ -17,3 +17,182 @@ old = '''un un-answers 2@ kernel-told! ;'''
 new = '''kernel-bare-clear ;'''
 test = "$GFORTH -r 16M tests/cli/elab.fs"
 reason = "an answer that may lack metadata of Lean's is not told by the report of the checking copy: status 0"
+
+# ---- M2: an import that the finished file has otherwise, reached through another import.
+[[fault]]
+id = "trlib2r-replaced-slots-untold"
+file = "src/bridge/replaced.fs"
+old = '''else slots-replaced true then ;'''
+new = '''else drop true then ;'''
+test = "$GFORTH -r 16M tests/cli/elab.fs"
+reason = "an import that Lean code replaced is not told to the checking copy: --all accepts what elab FILE refuses"
+
+[[fault]]
+id = "trlib2r-replaced-modules-untold"
+file = "src/bridge/replaced.fs"
+old = '''if modules-replaced else'''
+new = '''if drop true else'''
+test = "$GFORTH -r 16M tests/bridge/units.fs"
+reason = "the same of a file with a module header"
+
+[[fault]]
+id = "trlib2r-imports-map-unasked"
+file = "src/bridge/replaced.fs"
+old = '''rv rv-kenv @ imports-of <>'''
+new = '''rv rv-kenv @ imports-of 2drop false'''
+test = "$GFORTH -r 16M tests/bridge/units.fs"
+reason = "another map of the imports is taken for the file's own"
+
+[[fault]]
+id = "trlib2r-import-name-unasked"
+file = "src/bridge/replaced.fs"
+old = '''info-name env-home 0< 0= or ;'''
+new = '''drop ;'''
+test = "$GFORTH -r 16M tests/bridge/units.fs"
+reason = "a constant of the file's under an import's name is not noticed"
+
+[[fault]]
+id = "trlib2r-replaced-used"
+file = "src/bridge/units-check.fs"
+old = '''?dup if replaced-refused else real then ;'''
+new = '''drop real ;'''
+test = "$GFORTH -r 16M tests/bridge/units.fs"
+reason = "what is told of a replaced import is not used"
+
+[[fault]]
+id = "trlib2r-replaced-words"
+file = "src/bridge/units-check.fs"
+old = '''swap handed-replaced 0<> and ;'''
+new = '''2drop false ;'''
+test = "$GFORTH -r 16M tests/bridge/units.fs"
+reason = "a replaced import is refused in other words than those of elab FILE"
+
+[[fault]]
+id = "trlib2r-foreign-later"
+file = "src/bridge/units-check.fs"
+old = '''meant-foreign box <> uc uc-exported @ 0= or'''
+new = '''drop true'''
+test = "$GFORTH -r 16M tests/bridge/units.fs"
+reason = "an import that was another when it was named gets the status of a module that does not agree"
+
+[[fault]]
+id = "trlib2r-replaced-any-state"
+file = "src/bridge/units.fs"
+old = '''state 1 state-apart 1+ within 0= ?bad'''
+new = '''state 0 state-apart 2 + within 0= ?bad'''
+test = "$GFORTH -r 16M tests/bridge/units.fs"
+reason = "a line with a state that does not exist is read"
+
+[[fault]]
+id = "trlib2r-reason-wrapped"
+file = "src/bridge/recheck.fs"
+old = '''cl-culprit 0<> says-use? 0= and if'''
+new = '''cl-culprit 0<> if'''
+test = "$GFORTH -r 16M tests/cli/elab.fs"
+reason = "it uses the imported 'X': it uses 'X', which was another constant"
+
+# ---- H1: no file of LeanForth's is open while a file's code runs.
+[[fault]]
+id = "trlib2r-seed-stays-open"
+file = "src/il/load.fs"
+old = '''  src-seed seed-open-whole ;'''
+new = '''  src-seed seed-open ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "the code of a file can write to a seed through /proc/self/fd"
+
+[[fault]]
+id = "trlib2r-whole-block-lost"
+file = "src/lib/bytes.fs"
+old = '''  >r  r@ reader-release  0 r@ reader-attach'''
+new = '''  >r  0 r@ reader-attach'''
+test = "$GFORTH tests/lib/bytes.fs"
+reason = "the buffer a reader had is not given back when it reads from memory"
+
+[[fault]]
+id = "trlib2r-results-left-open"
+file = "src/cli/elab-all.fs"
+old = '''  al al-file @ ?dup if close-file drop then ;'''
+new = ''' ;'''
+test = "$GFORTH -r 16M tests/cli/elab.fs"
+reason = "the results file is open where a file's code runs"
+
+# ---- M4: rules that no test held (faults of the review that had survived).
+[[fault]]
+id = "trlib2r-theorem-type"
+file = "src/bridge/units-check.fs"
+old = '''    i own# staged-theorem? unloop exit then then loop false ;'''
+new = '''    unloop true exit then then loop false ;'''
+test = "$GFORTH -r 16M tests/bridge/units.fs"
+reason = "a theorem of the file's stands for an import of its name with another type"
+
+[[fault]]
+id = "trlib2r-object-one-module"
+file = "src/bridge/units-check.fs"
+old = '''  n mp-home dup 0< if drop 0 else x n rot object-in then ;'''
+new = '''  0 ;'''
+test = "$GFORTH -r 16M tests/bridge/units.fs"
+reason = "of a theorem that two modules have, the object of the one under the name of the other is refused"
+
+[[fault]]
+id = "trlib2r-text-from-disk"
+file = "src/cli/elab-all.fs"
+old = '''dup it-text @ el el-text !'''
+new = ''''''
+test = "$GFORTH -r 16M tests/cli/elab.fs"
+reason = "the checking copy reads the source from the disk, which the file's code can have written over"
+
+[[fault]]
+id = "trlib2r-modules-not-only-kept"
+file = "src/cli/elab-all.fs"
+old = '''  regions-only-kept  k item-mark'''
+new = '''  k item-mark'''
+test = "$GFORTH -r 16M tests/cli/elab.fs"
+reason = "the checking copy reads a module file that a file's code can have written"
+
+[[fault]]
+id = "trlib2r-rest-unasked"
+file = "src/cli/elab-all.fs"
+old = '''  ?at-rest  fork-tries 0 do'''
+new = '''  fork-tries 0 do'''
+test = "$GFORTH -r 16M tests/cli/elab.fs"
+reason = "a copy is made while a session of the kernel is open"
+
+[[fault]]
+id = "trlib2r-header-untold"
+file = "src/cli/elab.fs"
+old = '''  el el-module @ units-check {: outcome :}'''
+new = '''  0 units-check {: outcome :}'''
+test = "$GFORTH -r 16M tests/cli/elab.fs"
+reason = "a file with the header is checked as one without: a public part that shows another constant goes unnoticed"
+
+[[fault]]
+id = "trlib2r-broken-handed"
+file = "src/cli/elab.fs"
+old = '''  {: slab :}  elaborated ?broken  el'''
+new = '''  {: slab :}  elaborated  el'''
+test = "$GFORTH -r 16M tests/cli/elab.fs"
+reason = "a kernel session that broke is not told"
+
+[[fault]]
+id = "trlib2r-unpaired-handed"
+file = "src/cli/elab.fs"
+old = '''if ?paired ?readable then'''
+new = '''if ?readable then'''
+test = "$GFORTH -r 16M tests/cli/elab.fs"
+reason = "modules that do not pair with what Lean read of them are not told"
+
+[[fault]]
+id = "trlib2r-names-unmet"
+file = "src/cli/elab.fs"
+old = '''  dup exported-pass  0= el el-handed @ and if named-pass then ;'''
+new = '''  exported-pass ;'''
+test = "$GFORTH -r 16M tests/cli/elab.fs"
+reason = "what the names of a file without the header meant is not kept"
+
+[[fault]]
+id = "trlib2r-path-raw"
+file = "src/cli/elab-all.fs"
+old = '''string-text s" file" jl-lossy'''
+new = '''string-text s" file" jl-text'''
+test = "$GFORTH -r 16M tests/cli/elab-all.fs"
+reason = "a path that is not UTF-8 makes a line that is no JSON"

@@ -118,10 +118,6 @@ end-structure
 : cannot ( c-addr u c-addr2 u2 n -- ) >r msg-new -rot msg+ s" '" msg+ r> status-fail ;
 \ The same of a file that the command line names; a-addr holds its name.
 : cannot-use ( c-addr u a-addr -- ) 2@ 2swap exit-malformed cannot ;
-\ (xt may change its line: json.fs decodes a text where it lies.)
-: lines-each ( c-addr u xt -- )   \ xt ( c-addr u -- )
-  {: xt :} begin dup
-  while 2dup 10 after-char 2>r 10 before-char xt execute 2r> repeat 2drop ;
 : list-text ( -- c-addr u )
   al al-list 2@ ['] slurp-file catch if
     s" cannot read the list '" al al-list cannot-use then ;
@@ -167,14 +163,22 @@ end-structure
 : way ( -- c-addr u ) al al-separate @ if s" with-file" else s" in-this-run" then ;
 : ms-since ( ud -- n ) utime 2swap d- 1000 um/mod nip ;
 : lossy ( c-addr u -- s ) mk-string-from-bytes ;   \ any bytes, as Lean reads a text
+: jl-lossy ( c-addr u key-addr key-u -- )   \ a path can have any bytes
+  jl jw-key  lossy dup string-text jl jw-string dec ;
 : string-of ( s|0 -- c-addr u ) ?dup if string-text else s" " then ;
+\ What stands for the list of a file's declarations being the whole one: the word of the
+\ process that ran its code, unless they were compared with a module file of Lean's.
+: handed-way ( item -- c-addr u )
+  it-built @ if s" compared with Lean's module file" else s" as the file's code handed them over" then ;
 : record-head ( item -- )
   {: it :}  s" leanforth-elab-file" s" format" jl-text  s" 0.1" s" version" jl-text
-  al al-run @ s" run" jl-n  way s" way" jl-text  it it-file @ string-text s" file" jl-text
+  al al-run @ s" run" jl-n  way s" way" jl-text  it it-file @ string-text s" file" jl-lossy
+  al al-separate @ 0= if it handed-way s" declarations" jl-text then
   it it-status @ s" status" jl-n  it it-begun 2@ ms-since s" wallMs" jl-n ;
 : record-built ( item -- )
-  al al-compare @ 0= if drop exit then  s" builtModule" jl jw-key
-  it-built @ ?dup if string-text jl jw-string else jl jw-null then ;
+  al al-compare @ 0= if drop exit then
+  it-built @ ?dup if string-text s" builtModule" jl-lossy
+  else s" builtModule" jl jw-key jl jw-null then ;
 : record-of ( report-addr report-u item -- )
   {: it :}  ['] byte+ jl jw-start  jl jw-open-object  it record-head  it record-built
   s" report" jl jw-key jl jw-open-array ['] line-copied lines-each jl jw-close-array
@@ -274,8 +278,7 @@ end-structure
     2dup al al-copies copy-start ok? if 2drop unloop exit then fork-pause-ms ms loop
   2drop s" the system refused to make a copy of the process" exit-limit fail ;
 : set-up ( -- )   \ in a copy: what is this process's alone
-  al al-file @ ?dup if close-file drop then
-  el el-loader @ elab-files-again 0= if 1 throw then ;
+  al al-file @ ?dup if close-file drop then ;
 : this-item ( k -- item )
   item dup it-file @ string-text el el-file 2!  dup it-text @ el el-text !
   dup it-built @ ?dup if string-text el el-olean 2! then ;
@@ -397,10 +400,15 @@ end-structure
 : .checked ( -- )
   ." ; each checked "
   al al-separate @ if ." in a process of its own" else ." in this run" then cr ;
+: uncompared# ( -- n ) 0 [: ( n item -- n' ) it-built @ 0= 1 and + ;] al al-items slab-each ;
+: .handed ( -- )
+  al al-separate @ if exit then  uncompared# ?dup if
+    ." declarations checked as the file's code handed them over, not compared with a module file of Lean's: "
+    .decimal ."  files" cr then ;
 : t-all ( -- )
   [: it-printed @ string-of type ;] al al-items slab-each
   cr ." ---- LeanForth's report ----" cr  ['] t-file al al-items slab-each
-  ." files: " items# .decimal ." ; with status 0: " 0 with-status .decimal .checked ;
+  ." files: " items# .decimal ." ; with status 0: " 0 with-status .decimal .checked .handed ;
 : j-all ( -- )
   [: it-record @ string-text type cr ;] al al-items slab-each
   j-open s" leanforth-elab-all" s" format" j-text s" 0.1" s" version" j-text
@@ -410,9 +418,11 @@ end-structure
   s" leanforth elab: this system makes no copies of a process: " stderr write-file drop
   s" each file is checked in one of its own" stderr write-line drop
   true al al-separate ! ;
+\ (The copies' messages have a number of their own: this run's is shown in F, which the
+\ code of a later file can read.)
 : ?copies ( -- )
   al al-separate @ if exit then
-  al al-jobs @ al al-run @ al al-copies copies-init ok? 0= if no-copies then ;
+  al al-jobs @ utime drop al al-copies copies-init ok? 0= if no-copies then ;
 : all-reported ( -- )
   worst-coded  true el el-ended !  ['] j-all ['] t-all reported
   cli-worst @ ?dup if elab-stop then ;

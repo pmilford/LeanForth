@@ -54,7 +54,7 @@ reason = "the stage goes back to its last read only: an earlier file's declarati
 [[fault]]
 id = "trlib2-message-any-run"
 file = "src/lib/message.fs"
-old = '''  n run item copy ml-head ml-after 0= if false exit then'''
+old = '''  true run item copy n ['] ml-found ml-head 0= if 2drop false exit then'''
 new = '''  10 after-char'''
 test = "$GFORTH tests/lib/message.fs"
 reason = "another run's, item's or copy's message is taken"
@@ -110,7 +110,7 @@ reason = "trust (ADR 0025 D3): the address that the file's process says is taken
 [[fault]]
 id = "trlib2-units-module-unasked"
 file = "src/bridge/units-check.fs"
-old = '''  m 0< if meant-foreign box exit then'''
+old = '''  m 0< if meant-unmatched box exit then'''
 new = '''  m 0 max to m'''
 test = "$GFORTH -r 16M tests/bridge/units.fs"
 reason = "trust (ADR 0025 D3): an object of a module that the header does not import is taken from another"
@@ -118,8 +118,8 @@ reason = "trust (ADR 0025 D3): an object of a module that the header does not im
 [[fault]]
 id = "trlib2-units-unsaid-name-passed"
 file = "src/bridge/units-check.fs"
-old = '''    swap changed-meant endcase true ;'''
-new = '''    nip endcase false ;'''
+old = '''swap changed-meant endcase true ;'''
+new = '''nip endcase false ;'''
 test = "$GFORTH -r 16M tests/bridge/units.fs"
 reason = "trust (ADR 0025 D3): a name whose meaning the file's process did not say is taken for an import's"
 
@@ -245,14 +245,6 @@ test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
 reason = "a module file is read again for each file"
 
 [[fault]]
-id = "trlib2-seeds-share-place"
-file = "src/il/load.fs"
-old = '''reader-again'''
-new = '''2drop outcome-ok'''
-test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
-reason = "two copies of the process read a seed through one place in the file"
-
-[[fault]]
 id = "trlib2-halves-stage-one-unseen"
 file = "src/cli/elab.fs"
 old = '''?paired ?readable then'''
@@ -359,9 +351,9 @@ reason = "a report without its last line is believed"
 
 [[fault]]
 id = "trlib2-all-line-split"
-file = "src/cli/elab-all.fs"
-old = '''while 2dup 10 after-char 2>r 10 before-char xt execute 2r> repeat 2drop ;'''
-new = '''while 2dup 2>r 10 before-char xt execute 2r> 10 after-char repeat 2drop ;'''
+file = "src/lib/bytes.fs"
+old = '''while 2dup lf-byte after-char 2>r lf-byte before-char xt execute 2r> repeat 2drop ;'''
+new = '''while 2dup 2>r lf-byte before-char xt execute 2r> lf-byte after-char repeat 2drop ;'''
 test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
 reason = "a reason of two lines cuts the report"
 
@@ -459,8 +451,8 @@ reason = "trust (ADR 0024 R9): elab --all accepts what the public part of the mo
 [[fault]]
 id = "trlib2-r9-names-not-written"
 file = "src/bridge/units.fs"
-old = '''  meant-lines units-written  ['] misshown-line misshown-each'''
-new = '''  meant-lines units-written'''
+old = '''  units-written  ['] misshown-line misshown-each'''
+new = '''  units-written'''
 test = "$GFORTH -r 16M tests/bridge/units.fs"
 reason = "trust (ADR 0024 R9): the misshown names that the file's process found are not told to the checking one"
 

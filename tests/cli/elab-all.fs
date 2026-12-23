@@ -59,7 +59,7 @@ T{ s" A.lean" listed drop  s" it was \n lost" msg-new exit-limit 0 item lost
 T{ s\" two\nA.lean: fine" msg-new exit-limit 0 item lost
    0 item it-short @ string-text s" stopped: two\nA.lean: fine" compare -> 0 }T
 T{ s" it was \n lost" msg-new exit-limit 0 item lost -> }T
-T{ 0 record s\" ,\"file\":\"A.lean\",\"status\":3,\"wallMs\":" holds
+T{ 0 record s\" ,\"file\":\"A.lean\",\"declarations\":\"as the file's code handed them over\",\"status\":3,\"wallMs\":" holds
    0 record s\" \"report\":[{\"format\":\"leanforth-elab-report\",\"version\":\"0.1\",\"stopped\":\"it was \\\\n lost\",\"leanErrorsShown\":false," holds
    0 record s\" \"accepted\":0," holds  0 record s\" ],\"printed\":\"\"}" holds -> true true true true }T
 \ A report's text with an escaped line end stays one line; bytes that are no text are shown.
@@ -67,6 +67,12 @@ T{ s" B.lean" listed drop  s\" a\xffb" lossy 0 item it-printed !
    s\" \n{\"x\":\"1\\n2\"}\n{\"y\":2}\n" 0 s" fine" 0 item item-done
    0 record s\" \"report\":[{\"x\":\"1\\n2\"},{\"y\":2}],\"printed\":\"a\xef\xbf\xbdb\"}" holds
    0 item it-short @ string-text s" fine" compare -> true 0 }T
+\ A path that is no text is shown as Lean reads its bytes; so is that of a module file.
+T{ s\" a\xff.lean" listed  true al al-compare !  s\" b\xfe.olean" msg-new 0 item it-built !
+   s" " 0 s" fine" 0 item item-done  0 record utf8-valid?
+   0 record s\" \"file\":\"a\xef\xbf\xbd.lean\"" holds  0 record s\" \"builtModule\":\"b\xef\xbf\xbd.olean\"" holds
+   -> 1 true true true }T
+T{ s" B.lean" listed -> 1 }T
 : broken-report ( -- ) s\" {\n" 0 s" fine" 0 item item-done ;
 T{ ' broken-report catch 0<> el el-why @ string-text s" the report of 'B.lean'" holds -> true true }T
 

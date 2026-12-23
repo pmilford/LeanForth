@@ -101,8 +101,8 @@ def without_users(report):
 def refusals(record):
     """The lines that `elab` prints as text for the refusals and the stop of a file's record."""
     lines = record.get("report", [])
-    return ([f"{line['declaration']}: {line['verdict']}: {without_user(line['reason'])}" for line in lines if "reason" in line
-             and "declaration" in line] + [f"error: {line['stopped']}" for line in lines if "stopped" in line])
+    return ([f"{line.get('declaration') or line['operation']}: {line['verdict']}: {without_user(line['reason'])}"
+             for line in lines if "reason" in line] + [f"error: {line['stopped']}" for line in lines if "stopped" in line])
 
 
 def listed_runs(gforth, folder, cases):

@@ -361,8 +361,9 @@ parts on disk with `unlike-each`, before a constant is written or compared; ther
 **Handed over** (`elab --all`, [ADR 0025](../adr/0025-library-checked-once.md)). The process that ran the file's code decides what its code alone can
 show, by the same words as `elab FILE.lean` and before it hands anything over: that no copy of the header was changed (`?own-header`), that the
 own map and the imports' modules are readable (`?paired`, `?readable`), and which names the public part misshows (`public-judged`). It hands over
-those names; the checking process marks its own slots of them (`units-settle`) and refuses as above. That word can only make a
-status worse; a file's code that forges it is found by `--compare-all`, which asks the parts of Lean's built module (`units-compare-with`).
+those names; the checking process marks its own slots of them (`units-settle`) and refuses as above. None of this makes
+a declaration accepted that the kernel refused. But it is the word of the process that ran the file's code: code that leaves such a name out, or a refusal, gets
+a better status for its file than it deserves. `--compare-all` finds that, as it asks the parts of Lean's built module (`units-compare-with`); without such a module the report says that the declarations were checked "as the file's code handed them over".
 
 `module-parts.fs` reads the parts and holds the index; the writer of `check --olean` uses it too. So does
 `library-session.fs` (`check --olean ... --session`, ADR 0025 slice 1), which checks a whole library with this session, each
@@ -385,9 +386,11 @@ the module file's private part, read by `module-parts.fs`'s `mp-file`, field by 
 
 - `units.fs` alone writes and reads the text between them. The writer runs after pass 1 and tells each unit `recheck.fs` would check, as the lines of its export; what each imported name
   meant, as the address of the object (all copies have the module files at the same addresses); the refusals; the names of constants no slot holds, or that stand beside an import; those that the public part misshows; and how many constants the file ended with.
-- `units-check.fs` is `recheck.fs`'s check over that text: `recheck-over` takes a *source*, a table of seven words, and Lean's Environment is one source and the text the other. Nothing in the text is believed: a name must mean the
+- `units-check.fs` is `recheck.fs`'s check over that text: `recheck-over` takes a *source*, a table of eight words, and Lean's Environment is one source and the text the other. Nothing in the text is believed: a name must mean the
   very object that one of the file's imports has for it, a declaration goes to the kernel as lines, and a text that is cut or of another form is refused whole.
   Of an imported constant that no unit names, but one that they name rests on, the text says nothing: in a `module` file it is compared with the exported part of its own module (R6), which the checking process has read itself.
+- `replaced.fs` says which imports the finished file has otherwise than their modules, by the question that `elab FILE.lean` asks (`own-state`, or `agrees?` in a file with the header). The text names each, and
+  `units-check.fs` refuses what rests on one (`handed-real`), also when the file names it only through another import. In a file with the header all constants of the imports are asked, but only when the file's code made another map of them (Lean's own map is one object from the import to the end) or declared an import's name.
 - `staged.fs` holds declarations as the numbers of a stage and compares them; `units-compare.fs` compares the file's constants with a module file so. What the lines lack (metadata, a `let`'s nondep mark) is not compared there.
 - `cli/elab.fs` has the two halves, `elab-first-half` and `elab-second-half`; `cli/elab-all.fs` makes the copies (`lib/copies.fs`). `rt/region.fs` keeps every module file read (`regions-keep`) and then refuses any other (`regions-only-kept`).
 

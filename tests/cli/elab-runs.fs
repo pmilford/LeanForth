@@ -17,11 +17,18 @@ s" elab-runs-results" scratch-file 2constant results$
 : named? ( c-addr u -- flag ) el el-file 2@ compare 0= ;
 : loops ( -- ) begin 0 until ;   \ (elab.fs has an AGAIN of its own)
 : signalled ( -- ) 0 39 call-1 16 62 call-2 drop ;   \ (one Gforth does not handle)
+\ The descriptors from 3 on that have a place in a file, so no pipe's (lseek); how many the
+\ process of the run had, noted once.
+: open# ( -- n ) 0 64 3 do i 0 1 8 call-3 0< 0= if 1+ then loop ;
+variable open-before   variable once  once off
+: first? ( -- flag ) once @ 0= once on ;
+: opens-noted ( -- ) first? if open# open-before ! then ;
 : by-name ( -- )
   s" wrong.lean" named? if errors-only exit then
   s" ends.lean" named? if ends-itself exit then
   s" dies.lean" named? if signalled exit then
   s" loops.lean" named? if loops exit then
+  s" peeks.lean" named? if open# 1+ open-before @ <> if ends-itself then then
   ." said by the file" cr good ;
 : listed{ ( c-addr u -- )   \ the list's text; then more options, and all-run
   list$ written  al-free  ['] by-name is file  world{ full-view'
@@ -44,16 +51,17 @@ T{ s\" # five\n\ngood.lean\r\nwrong.lean\nends.lean\ndies.lean\ngone.lean\n" lis
    ran$ -> 5 }T
 T{ s\" said by the file\n" told? s" good.lean: accepted: 3 declarations; refused: 0 (status 0)" told?
    s" wrong.lean: Lean reported errors; no declaration counts as accepted (status 1)" told? -> true true true }T
+T{ s\" \ndeclarations checked as the file's code handed them over, not compared with a module file of Lean's: 5 files\n" told? -> true }T
 T{ s" ends.lean: stopped: the file ended the process itself (status 2)" told?
    s" dies.lean: stopped: the process of this file was ended by signal 16 (status 5)" told?
    s" gone.lean: stopped: " told?  s" files: 5; with status 0: 1; each checked in this run" told?
    -> true true true true }T
 \ A limit ends one file, and its record says so; as JSON, and shown in F.
 : shown-good? ( -- flag )
-  results$ slurp-file over >r s\" \"file\":\"good.lean\",\"status\":0," holds r> free throw ;
+  results$ slurp-file over >r s\" \"file\":\"good.lean\",\"declarations\":\"as the file's code handed them over\",\"status\":0," holds r> free throw ;
 T{ s\" loops.lean\ngood.lean\n" listed{ s" --json" arg+ s" --results" arg+ results$ arg+
    s" --max-seconds" arg+ s" 3" arg+ s" --max-memory" arg+ s" 2000" arg+ ran$ -> 3 }T
-T{ s\" \"file\":\"loops.lean\",\"status\":3," told?
+T{ s\" handed them over\",\"status\":3," told?
    s\" \"format\":\"leanforth-elab-all\",\"version\":\"0.1\"" told?  s\" \"files\":2,\"status0\":1,\"status\":3}" told?
    shown-good?
    -> true true true true }T
@@ -76,8 +84,10 @@ T{ s" good.lean" listed{ s" --seeds" arg+ s" /nonexistent" arg+ ran$ -> 4 }T
 s" LEAN_PATH" s" tests/bridge/fixtures" 1 setenv drop
 : importing ( -- ) plain-imports imports' ! ;
 T{ s\" good.lean\nPlainModule.lean" listed{ s" --compare-all" arg+ s" --json" arg+ importing ran$ -> 7 }T
-T{ s\" \"file\":\"good.lean\",\"status\":0," told?  s\" \"builtModule\":null" told?
-   s\" \"file\":\"PlainModule.lean\",\"status\":7," told?  s\" \"onlyInLean\":{\"constants\":1,\"first\":[\"A\"]}" told?
+T{ s\" \"file\":\"good.lean\",\"declarations\":\"as the file's code handed them over\"," told?
+   s\" \"file\":\"PlainModule.lean\",\"declarations\":\"compared with Lean's module file\"," told? -> true true }T
+T{ s\" ,\"status\":0," told?  s\" \"builtModule\":null" told?
+   s\" Lean's module file\",\"status\":7," told?  s\" \"onlyInLean\":{\"constants\":1,\"first\":[\"A\"]}" told?
    -> true true true true }T
 imports' off
 
@@ -93,12 +103,32 @@ T{ s\" quits.lean\nmute.lean\ngood.lean" listed{ ran$ -> 5 }T
 T{ s" quits.lean: stopped: the process of this file ended without its whole message (status 5)" told?
    s" mute.lean: stopped: the process of this file ended without its whole message (status 5)" told?
    s" good.lean: accepted: 3 declarations; refused: 0 (status 0)" told? -> true true true }T
-\ A copy that cannot open the seeds anew does nothing: here the one that reads the headers,
-\ after this process closed them.
-: seeds-gone ( -- ) 20 3 do i fd-close loop ;   \ (and all else this run's process has open)
-' seeds-gone is path-read'
+\ The copy that reads the headers dies.
+: dies-reading ( -- ) 3 process-end ;
+' dies-reading is header-read'
 T{ s" good.lean" listed{ s" the headers of the files could not be read" refused-as -> 5 true }T
-' noop is path-read'  ' noop is header-read'
+' noop is header-read'
+\ The seeds loaded, no file is needed open any more: here all from 3 on are closed then,
+\ once (a copy asks for the path again, and has pipes of its own).
+: files-gone ( -- ) first? if 20 3 do i fd-close loop then ;
+' files-gone is path-read'
+T{ s" good.lean" listed{ s" good.lean: accepted: 3 declarations; refused: 0 (status 0)" refused-as -> 0 true }T
+' noop is path-read'
+\ The results file is not open where a file's code runs; a session open in the process of the
+\ run: no copy is made; the checking copy reads no file's text again, and no module that was
+\ not read before any file's code.
+' opens-noted is path-read'
+T{ s" peeks.lean" listed{ s" --results" arg+ results$ arg+ ran$ -> 0 }T
+: in-session ( -- ) first? if world{ full-view' good then ;
+' in-session is path-read'
+T{ s" good.lean" listed{ s" a copy was asked for while something was being done" refused-as -> 5 true }T
+' noop is path-read'
+T{ s" once.lean" listed{ ran$ -> 0 }T
+: imports-late ( -- ) s" late.lean" in-check? if plain-imports imports' ! then ;
+' imports-late is header-read'
+s" LEAN_PATH" s" tests/bridge/fixtures" 1 setenv drop
+T{ s" late.lean" listed{ s" late.lean: stopped: " refused-as nip -> true }T
+' noop is header-read'
 \ The system makes no process: asked for again, then said.
 : limits-of ( limit -- soft hard ) 0 swap 0 scratch-new nr-prlimit call-4 drop scratch cell-pair@ swap ;
 : no-processes ( -- ) 0 6 limits-of nip 6 process-limit! drop ;
@@ -130,7 +160,7 @@ T{ s" good.lean: fine (status 0)" told?  s" wrong.lean: not fine (status 1)" tol
    s" other.lean: stopped: the process of this file ended without its whole report, with status " told?
    s" files: 4; with status 0: 1; each checked in a process of its own" told? -> true true true true true }T
 T{ s\" a\zb.lean" separate{ s" a zero byte in an argument" refused-as -> 4 true }T
-T{ s" good.lean" separate{ s" --json" arg+ ran$ s\" \"way\":\"with-file\"" told? -> 0 true }T
+T{ s" good.lean" separate{ s" --json" arg+ ran$ s\" \"way\":\"with-file\"" told? s\" \"declarations\"" told? -> 0 true false }T
 s" LEANFORTH_LAUNCHER" unsetenv drop
 T{ s" good.lean" separate{ s" LEANFORTH_LAUNCHER does not name bin/leanforth" refused-as -> 4 true }T
 s" LEAN_PATH" unsetenv drop

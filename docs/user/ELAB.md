@@ -210,6 +210,14 @@ These are `Float.fma` and `Float32.fma`; `dbgStackTrace`; `timeit`, `allocprof`;
 writing a module file (`CompactedRegion.save`); the settings in `Lean.Internal` of `lean`'s own command line; everything of `Std.Internal.UV`
 (network, timers, signals, facts about the machine); the LLVM functions.
 
+**Files.** As in Lean, the code reads, writes, renames and removes files with your rights, by their path: your sources, module files
+(`.olean`), the seeds, a report of an earlier run. Nothing undoes that. The run that it happens in is safe from it in this much: the
+seeds are read into memory before the file's code starts, and with `--all` so are the texts of all files of the list; what becomes of
+those files later changes nothing of that run. No file of LeanForth's is open while the code runs, so there is none to be reached
+through `/proc/self/fd`. A later run reads what is there then. `scripts/dump_ir.lean` makes the seeds read-only (mode 444), which stops
+a write by mistake, not a program that removes the file and puts another one there. So keep the seeds where the user that runs
+files of others may not write, or compare their SHA-256 with `docs/development/SEED.md`.
+
 **Questions to the kernel.** Lean code can ask the kernel about a term that is no declaration: `Lean.Kernel.check` (its type; `grind`
 asks it in rings with a characteristic), `Lean.Kernel.whnf` (its weak head normal form; Mathlib's `echelon` asks it) and
 `Lean.Kernel.isDefEq`. LeanForth's kernel answers them. It keeps no binder names, so an answer with a binder has the name `x` there:
@@ -337,14 +345,18 @@ Failing.lean: Lean reported errors; no declaration counts as accepted (status 1)
 Dying.lean: stopped: the file ended the process itself (status 2)
 Module.lean: accepted: 1 declarations; refused: 0 (status 0)
 files: 5; with status 0: 3; each checked in this run
+declarations checked as the file's code handed them over, not compared with a module file of Lean's: 5 files
 ```
 
-The status is the most severe of the files'. Two ways of working, and the report's last line says which was used:
+The status is the most severe of the files'. Two ways of working, and the report's end says which was used:
 
 - **in this run** (the default; Linux on x86-64 only): one process loads the seeds and reads every module file that the files import, once,
   before any code of theirs runs. For each file it makes two copies of itself, one after the other: the first runs Lean's code on the file and hands over
   what the file declares; the second, which has run none of it, checks that with LeanForth's kernel and gives the report. So no file's code runs in a process that gives a verdict, and a file that
-  crashes, loops or ends its process costs only itself. The library's constants are still checked again for each file (checking them once a run is
+  crashes, loops or ends its process costs only itself. 
+  What the first copy hands over is the word of the process that ran the file's code. No declaration is accepted that the kernel refused, whatever that word is. But code made to deceive can keep a declaration, or a refusal, out of it
+  and so get a better status for its file. So the report says of a file that its declarations were checked "as the file's code handed them over" (`declarations` in the JSON), unless `--compare-all` compared them with Lean's module file.
+  The library's constants are still checked again for each file (checking them once a run is
   [ADR 0025](../adr/0025-library-checked-once.md)'s next step);
 - **`--separate`**: every file is checked from nothing by a process of its own, started anew, exactly as `elab FILE.lean` typed by hand, and shares nothing with
   another. It is the more conservative choice and slower: each process loads the seeds again. Where the system has no copies it is used without being asked, and a line says so. What it does not
@@ -357,6 +369,7 @@ The status is the most severe of the files'. Two ways of working, and the report
   modules are found also when nothing needs them;
 - in this run, a module that a file's own Lean code imports a second time (`importModules`) is the same object as before. A file with a `module` header whose declaration rests on it is accepted in this run, and refused as not
   supported with `--separate`. A file whose code changes what its header says of `module` inside the kernel's environment is refused in this run, where `--separate` accepts what does not count on it, marked NOT PROVED;
+- the lines of a file's declarations can stand in another order;
 - a declaration that is refused for more than one reason can be refused for another of them;
 - of a run that stopped early, only `--separate` lists what was accepted until then.
 

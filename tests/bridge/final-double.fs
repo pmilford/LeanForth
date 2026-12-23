@@ -2,8 +2,10 @@
 \ in map1, the file's own in map2 (bridge/settled.fs's own-constants-each reads it). Included
 \ after module-double.fs (header').
 : some-size ( n -- raw ) box 0 box 0 ctor-2 ;
-\ (The imports' map is one object in every Environment, as Lean's own.)
-900 some-size constant map1
+\ (The imports' map is one object in every Environment, as Lean's own, until Lean code of the
+\ file makes another one: imports-anew.)
+900 some-size value map1
+: imports-anew ( -- ) 900 some-size to map1 ;
 : entry ( cinfo -- e ) dup inc 0 box swap 0 ctor-2 ;
 \ The file's constants as a PersistentHashMap: the newest alone, the others in a node of a
 \ node, the oldest in a collision.

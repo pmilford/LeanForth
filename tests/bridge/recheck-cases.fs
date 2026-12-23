@@ -112,6 +112,16 @@ T{ ends s" t" verdict s" t" s" the exported and the private part of 'd' (module 
    -> outcome-ok 4 true }T
 seen-d ref indirect
 T{ ends s" t" verdict -> outcome-ok 0 }T
+\ Nor is it accepted when Lean code of the file put another d into the finished file's
+\ imports, which t reaches through hidT alone (review lib2 M2); as the real one, it is.
+: forged-d ( value -- )   \ Prop := value
+  >r s" d" prop r> 1 def ci forged !  s" d" nm forged-as !  imports-anew ;
+seen-d ref indirect  s" hidA" cst forged-d
+T{ ends s" t" verdict s" t" s" the exported and the private part of 'd' (module P) differ" why?
+   -> outcome-ok 4 true }T
+0 forged !
+seen-d ref indirect  imports-anew
+T{ ends s" t" verdict -> outcome-ok 0 }T
 \ A part that was imported whole (`import all`) is its own private part.
 world{ P a-info ref real-hidT hidA 3 md-part dup inc dup module+  s" t" by-hidT adds
 T{ ends s" t" verdict 0 hidden# -> outcome-ok 0 0 }T

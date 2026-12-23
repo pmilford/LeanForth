@@ -11,6 +11,8 @@
 \     process must have said which object it meant, and that object must be one that a
 \     module among the imports of the source's header has under that name, the real one or
 \     what its exported part shows of it (recheck.fs then asks that the two agree);
+\   - an import that the other process says its file's environment has otherwise is no
+\     constant: what rests on it is refused, however it is reached (replaced.fs);
 \   - no unit declares a name that any of those modules has, seen by the file or not, but
 \     for an equal theorem (recheck.fs's twins);
 \   - the finished file has one constant a name: two final units may not share one, and a
@@ -39,6 +41,7 @@ require ./units.fs
 
 bridge-open
 lf-bridge-private set-current
+meant-foreign 1+ constant meant-unmatched   \ an address that no such module has
 begin-structure /read-unit
   field: read-names         \ the names it uses that a constant's use can be, an Array
   field: read-records       \ its declaration lines
@@ -86,9 +89,9 @@ lf-bridge-private set-current
   n mp-home dup 0< if drop 0 else x n rot object-in then ;
 : import-row ( number object -- row ) dup inc swap box swap 0 ctor-2 ;
 : row-of ( x name mod -- row ) {: x n mod :}
-  x meant-foreign < if x box exit then
-  mod home-of {: m :}  m 0< if meant-foreign box exit then
-  x n m object-of dup if m swap import-row else drop meant-foreign box then ;
+  x meant-unmatched < if x box exit then
+  mod home-of {: m :}  m 0< if meant-unmatched box exit then
+  x n m object-of dup if m swap import-row else drop meant-unmatched box then ;
 : row+ ( triple -- ) {: t :}
   t 2 ctor-get unbox  t 0 ctor-get  t 1 ctor-get row-of  t 0 ctor-get uc uc-rows nmap! ;
 : rows-made ( -- ) handed-meant ['] row+ array-each ;
@@ -192,11 +195,25 @@ lf-bridge-private set-current
   seen-row dup import-row? if 1 ctor-get else drop 0 then ;
 : handed-home ( name -- number | -1 )
   seen-row dup import-row? if 0 ctor-get unbox else drop -1 then ;
+\ An import that the finished file has otherwise is refused as an import, in the words of
+\ `elab FILE` (handed-real). (A file with the header that has it as its module does by
+\ now, but had another when a declaration named it: that comes first.)
+: refused-later? ( name row -- flag )
+  meant-foreign box <> uc uc-exported @ 0= or  swap handed-replaced 0<> and ;
 : handed-mine? ( name -- flag )
   dup own-unit ?dup if own-passed exit then
-  dup row dup import-row? if 2drop false exit then case
+  dup row 2dup refused-later? over import-row? or if 2drop false exit then case
     meant-smuggled box of smuggled endof  meant-foreign box of foreign-meant endof
-    swap changed-meant endcase true ;
+    meant-unmatched box of foreign-meant endof  swap changed-meant endcase true ;
+: home-name ( name -- mod ) mp-home dup 0< if drop 0 box else mp-name@ then ;
+: replaced-text ( name state -- s ) case
+    state-dropped of dropped-text endof  state-foreign of foreign-text endof
+    drop changed-text 0 endcase ;
+: replaced-refused ( name state -- 0 )
+  dup state-apart = if drop dup home-name parts-differ exit then
+  replaced-text outcome-unsupported cl-refuse 0 ;
+: handed-real ( name -- cinfo | 0 )
+  dup handed-replaced ?dup if replaced-refused else real then ;
 : handed-needs ( -- ) rv rv-now @ read-unit read-names @ ks-need-names ;
 : lean-staged ( cinfo -- outcome )
   mk-empty-array swap counted array-push dup staged-cinfos swap dec ;
@@ -215,7 +232,7 @@ lf-bridge-private set-current
   now unit-cinfos @ default-fuel now unit-mutual @
   ['] now-lines rv rv-now @ read-unit read-records @ ks-run-lines ;
 create handed-source   \ in /source's order
-  ' handed-units , ' handed-seen , ' handed-home , ' handed-mine? , ' handed-needs ,
+  ' handed-units , ' handed-real , ' handed-seen , ' handed-home , ' handed-mine? , ' handed-needs ,
   ' handed-twin , ' handed-run ,
 \ How a slot's constant stands in the finished file. (An import's is another when the file
 \ gives its name to a constant of its own: a unit's, or one that no slot holds.)

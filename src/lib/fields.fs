@@ -76,9 +76,9 @@ lf-lib set-current
 : field-number ( f-addr f-u -- u true | false )
   2dup decimal-digits? if digits>u exit then 2drop false ;
 lf-lib-private set-current
-create escape char % c, 2 chars allot
 : plain-byte? ( c -- flag ) dup bl > swap dup 127 <> swap [char] % <> and and ;
-: escaped-byte ( c -- c-addr u ) escape char+ hex-byte! escape 3 ;
+: escaped-byte ( c -- c-addr u )   \ in the transient PAD
+  [char] % pad c!  pad char+ hex-byte!  pad 3 ;
 \ The first byte as it stands (borrowed) or as its escape.
 : byte-field ( c-addr -- c-addr' u )
   dup c@ dup plain-byte? if drop 1 else nip escaped-byte then ;

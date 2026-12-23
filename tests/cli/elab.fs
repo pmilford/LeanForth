@@ -39,9 +39,12 @@ defer in-writer ( -- )   \ code of the file that Lean's writer runs
     el el-env @ swap cinfo-nm scan-env ref kept-public held+ ;] own-each
   publics @ [: ( cinfo -- ) ref kept-public held+ ;] list-each  kept-public @ ;
 : public-md ( -- md ) mk-empty-array public-consts 1 md-of ;
+\ A file that is not there; one that is not there any more for a process with a mark.
+: unread? ( c-addr u -- flag )
+  2dup s" gone.lean" compare 0= -rot s" once.lean" compare 0= el el-mark 2@ nip 0<> and or ;
 get-current lean-code set-current
 : IO.FS.readBinFile ( name w -- r )
-  drop string-text s" gone.lean" compare 0=
+  drop string-text unread?
   if s" no such file" mk-string 18 ctor-1 1 ctor-1 else 1 0 0 alloc-sarray 0 ctor-1 then ;
 \ (The input is its text and the header's answer, a syntax boxed: `header` says whether it
 \ has the word `module`.)
@@ -564,12 +567,22 @@ T{ late-file w/o create-file throw close-file throw  ' late s" accepted: 1" says
 T{ ' uses-both s" accepted: 2 declarations; refused: 0" says
    ' under-other-name s\" \nu: not supported yet by LeanForth: it uses 'i1', which was another" says  0 forged !
    -> 0 true 2 true }T
+\ The same of an import that the file names only through another one.
+: below ( -- )
+  0 forged !  0 box env !  s" imp" prop import+  s" imp2" s" imp" cst import+  imported
+  s" w" type0 s" imp2" cst 1 def add  1 ends-with ;
+: forges ( c-addr u value -- )   \ the finished file has another constant of that name
+  >r 2dup type0 r> 1 def decl-val 1 cinfo-new forged !  nm forged-as ! ;
+: below-changed ( -- ) below  s" imp" prop prop all forges ;
+T{ ' below s" accepted: 1 declaration" says
+   ' below-changed s\" \nw: not supported yet by LeanForth: it uses 'imp', which was another constant when" says  0 forged !
+   -> 0 true 2 true }T
 \ An import that Lean code replaced before it was used, and left so: the finished file agrees
 \ with what was checked, but whoever imports the file gets what the module holds. The same of
 \ one that no module holds. (Two equal theorems of two modules are one, as for Lean.)
-: replaced ( -- )
+: replaced-import ( -- )
   prop imports-one  0 box env !  s" imp" prop prop all import+  s" u" uses-imp  1 ends-with ;
-T{ ' replaced s\" \nu: not supported yet by LeanForth: it uses 'imp', which is not what its module holds\n" says
+T{ ' replaced-import s\" \nu: not supported yet by LeanForth: it uses 'imp', which is not what its module holds\n" says
    -> 2 true }T
 : of-no-module ( -- )
   prop imports-one  s" new" prop import+  s" w" type0 s" new" cst 1 def add  1 ends-with ;

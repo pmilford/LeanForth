@@ -23,6 +23,9 @@
 \ once their shape is checked (SEED.md's table: M's count of imports, one
 \ name for I and L, two for X and B, Q's name and number, N's kind and two names, a Y's
 \ signature; any other letter is malformed). The loader checks the names.
+\ seed-open-whole ( c-addr u arena seed -- outcome ) reads the whole file into memory
+\ instead and closes it, for seed-seek ( ud seed -- outcome ) to any record's offset
+\ (seed-offset); full when it cannot be read or has no room.
 \ Outcomes: ok; invalid for a malformed record (seed-line# ( seed -- n ),
 \ the lines read, gives its line, also after seed-close), an index or count
 \ of 2^24 or more, an unknown format version, another Lean version or
@@ -308,6 +311,10 @@ lf-il set-current
   dup ok? 0= if r> seed-reader reader-free exit then drop r> header-read ;
 : seed-open ( c-addr u arena seed -- outcome )
   tuck seed-init dup ok? 0= if nip nip nip exit then drop seed-start ;
+: seed-open-whole ( c-addr u arena seed -- outcome )
+  dup >r seed-init dup ok? 0= if nip nip r> drop exit then drop
+  ['] slurp-file catch if 2drop r> seed-close outcome-full exit then
+  reader-strict r@ seed-reader reader-rules!  r> seed-reader reader-whole outcome-ok ;
 \ The next record's letter, 0 at the end line.
 : seed-record ( seed -- tag outcome )
   dup seed-arena @ il-empty 0 over seed-depth ! ['] record catch

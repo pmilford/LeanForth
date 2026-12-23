@@ -2,20 +2,24 @@
 \ checks them (ADR 0025, D14 and D17): the text that one writes and the other reads. This
 \ module alone knows the text's form. The writer runs beside the file's code, so nothing
 \ it says is believed: what is read says which declarations are to be checked and what was
-\ meant by their names, and can make the file's status worse, never a declaration
-\ accepted.
+\ meant by their names, and none is accepted that this process's kernel refused. But the
+\ text is the file's word for what the file is: code that leaves lines out of it (a
+\ refusal, a declaration, a name that the finished file has otherwise) can give the file a
+\ better status than it deserves. The report says so: "as the file's code handed them
+\ over".
 \
 \ Words (lf-bridge):
 \   units-write ( env kenv public|0 slab -- flag )  after pass 1 of the file
 \       (add-decl.fs), whose final Environment is env and its Kernel.Environment kenv
 \       (borrowed), the text at the end of a slab of bytes: every declaration that
 \       recheck.fs would check, as the lines of its export, with the units it uses; what
-\       each name of an import meant; the refusals of pass 1; the constants no slot
+\       each name of an import meant; the imports that the finished file has otherwise
+\       than its modules (replaced.fs); the refusals of pass 1; the constants no slot
 \       holds; the names that the public part of the file's module (its ModuleData,
-\       borrowed) misshows (settled.fs); the operations refused and the kernel's
-\       lesser answers. False: that part cannot
-\       be read. Without kenv (0: Lean reported errors) only the refusals and the
-\       operations
+\       borrowed) misshows (settled.fs); the operations refused and the kernel's lesser
+\       answers (io.fs, ask.fs). False: that part cannot be read, or the
+\       modules (then recheck-why says why, cl-outcome how). Without
+\       kenv (0: Lean reported errors) only the refusals and what was refused or lesser
 \   units-stopped ( s code told? slab -- )  the text of a run that stopped early: why (a
 \       String, borrowed), its status, whether Lean's messages were printed; with
 \       the refusals and the operations
@@ -33,6 +37,8 @@
 \   handed-meant ( -- a )  an Array of triples: a name, the name of the module that shows
 \       it (or box 0) and, boxed, the address of the object, or meant-smuggled,
 \       meant-changed or, for an import that the file sees, meant-foreign;
+\   handed-replaced ( name -- state | 0 )  how the finished file has an import otherwise
+\       (replaced.fs's states)
 \   handed-unowned ( -- a )  the names of the constants no slot holds;
 \       handed-beside? ( name -- flag )  such a one that the kernel did check, but that
 \       the finished file has another constant beside; handed-misshown ( -- a )  an Array
@@ -45,7 +51,8 @@
 \ "s PREFIX TEXT" or "n PREFIX NUMBER", numbered from 1 in their order, 0 the anonymous
 \ one. "u MUTUAL FINAL STATE USES..." begins a unit, its lines follow, each after "l ".
 \ "c COUNT" says how many constants of its own the file ended with, "a BESIDE NAME" is one
-\ that no slot holds, "p LACKING NAME" a name that the public part misshows.
+\ that no slot holds, "p LACKING NAME" a name that the public part misshows, "v STATE
+\ NAME" an import that the finished file has otherwise.
 \
 \ State: one context record, un.
 base @ decimal
@@ -55,6 +62,7 @@ require ../lib/decimal.fs
 require ./ask.fs
 require ./recheck.fs
 require ./settled.fs
+require ./replaced.fs
 
 bridge-open
 lf-bridge set-current
@@ -74,6 +82,7 @@ begin-structure /un
   field: un-meant  field: un-unowned  field: un-beside  field: un-misshown
   /slab +field un-units     \ /handed each
   /slab +field un-line      \ a copy of the line being given out
+  /memo +field un-replaced  \ reading: an import's name -> its state, boxed
   field: un-own             \ how many constants the file ended with; read: one more, or 0
   field: un-finished  field: un-told
   field: un-operations  2 cells +field un-answers   \ the masks of rt/io.fs and ask.fs
@@ -88,7 +97,7 @@ lf-bridge set-current
   ['] handed-free un un-units slab-free-each  un un-line slab-free  un un-names nmap-free
   un un-list held-go  un un-meant held-go  un un-unowned held-go
   un un-beside held-go  un un-misshown held-go  un un-why held-go
-  un un-numbers slab-free  un /un erase ;
+  un un-numbers slab-free  un un-replaced nmap-free  un /un erase ;
 ' units-let-go context-teardown
 : handed# ( -- n ) un un-units slab-count ;
 : handed@ ( k -- a-addr ) un un-units slab-at ;
@@ -98,6 +107,7 @@ lf-bridge set-current
 : handed-notes! ( -- )
   un un-operations @ io-refused-mask!  un un-answers 2@ kernel-told! ;
 : handed-meant ( -- a ) un un-meant @ ;
+: handed-replaced ( name -- state | 0 ) un un-replaced nmap@ if unbox else 0 then ;
 : handed-unowned ( -- a ) un un-unowned @ ;
 : handed-misshown ( -- a ) un un-misshown @ ;
 : named-same ( name1 name2 -- name1 name2 | name1 0 ) 2dup name-eq 0= if drop 0 then ;
@@ -180,11 +190,14 @@ lf-bridge-private set-current
   beside? if rv rv-kenv @ over ks-finds? if drop exit then then
   info-name beside? s" a" flagged-line ;
 : misshown-line ( name lacking? -- ) s" p" flagged-line ;
+: replaced-line ( name state -- )
+  swap name>number swap  s" v" put number+ number+ line. ;
 lf-bridge set-current
 : units-write ( env kenv public|0 slab -- flag )
   writing {: public :}  dup 0= if 2drop s" e" put line. true exit then
   recheck-units  rv rv-kenv @ public public-judged 0= if false exit then
-  meant-lines units-written  ['] misshown-line misshown-each
+  meant-lines  ['] replaced-line replaced-each 0= if false exit then
+  units-written  ['] misshown-line misshown-each
   ['] unowned-line rv rv-kenv @ own-constants-each  own#-line  s" f" put line.  true ;
 : units-stopped ( s code told? slab -- )
   writing  s" x" put flag+ number+ string-text text+ line. ;
@@ -226,6 +239,9 @@ lf-bridge-private set-current
 : misshown-read ( c-addr u -- )
   flag {: lacking? :} a-name counted {: n :} ended
   n lacking? 1 and box 0 ctor-2 un un-misshown held+ ;
+: replaced-read ( c-addr u -- )
+  number {: state :}  state 1 state-apart 1+ within 0= ?bad
+  a-name {: name :} ended  state box name un un-replaced nmap! ;
 : own#-read ( c-addr u -- ) number 1+ un un-own ! ended ;
 : last-handed ( -- handed ) handed# dup 0= ?bad 1- handed@ ;
 \ (A unit uses only units before it.)
@@ -250,6 +266,7 @@ create line-words   \ the first letter of a line, and who reads the rest
   char s , ' string-name-read ,  char n , ' number-name-read ,  char r , ' refusal-read ,
   char o , ' operations-read ,  char i , ' meant-read ,  char u , ' unit-read ,
   char a , ' unowned-read ,  char p , ' misshown-read ,
+  char v , ' replaced-read ,
   char c , ' own#-read ,  char f , ' finished-read ,
   char e , ' errors-read ,  char x , ' stop-read ,
 here line-words - 2 cells / constant #line-words
@@ -259,8 +276,7 @@ here line-words - 2 cells / constant #line-words
 : one-read ( c-addr u -- )
   un un-whole @ ?bad  2dup s" l " string-prefix? if line-read exit then
   field dup 1 <> ?bad drop c@ reader-of dup 0= ?bad execute ;
-: all-read ( c-addr u -- )
-  begin dup while 2dup 10 before-char 2>r 10 after-char 2r> one-read repeat 2drop ;
+: all-read ( c-addr u -- ) ['] one-read lines-each ;
 : lines-whole? ( c-addr u -- flag ) dup if + 1- c@ 10 = else nip then ;
 : read-begun ( -- )
   units-let-go  mk-empty-array un un-list !  mk-empty-array un un-meant !

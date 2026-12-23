@@ -23,7 +23,7 @@
 \       beside what it has when it is made, seconds of processor time, seconds by the
 \       clock; 0: none
 \   copies-setup! ( xt copies -- )  xt ( -- ) in each copy first, before it closes its
-\       memory: what the caller must close or open again (file-again)
+\       memory: what the caller must close
 \   copy-start ( item xt copies -- outcome )  a copy that does xt ( item slab -- ): its
 \       message at the end of a slab of bytes. A THROW out of xt: no message. Not ok: no
 \       copy
@@ -67,6 +67,7 @@ begin-structure /copy
   /slab +field copy-text
   /slab +field copy-output
 end-structure
+65536 constant copy-piece   \ bytes read at once
 lf-lib set-current
 begin-structure /copies
 lf-lib-private set-current
@@ -76,9 +77,9 @@ lf-lib-private set-current
   /slab +field cs-polls     \ two cells of poll-fd! for each
   /slab +field cs-work      \ in a copy: what it finds,
   /slab +field cs-frame     \ and that in its frame
+  copy-piece +field cs-piece   \ where a piece of what comes is read
 end-structure
 1 28 lshift constant copy-most    \ bytes of a message, and of a printed text
-65536 constant copy-piece         \ bytes read at once
 200 constant copy-look-ms         \ how often a copy that holds its pipes is looked for
 1000 constant copy-oom-score
 : jobs# ( copies -- n ) cs-copies slab-count ;
@@ -187,10 +188,10 @@ lf-lib set-current
   two-pipes 0= if outcome-full exit then
   item cs copy-given  xt swap copy-made ;
 lf-lib-private set-current
-create piece copy-piece allot
 \ A piece of what has come, if any: false at the end of the pipe.
 : piece-read ( fd slab copy -- more? )
-  {: slab c :} piece copy-piece rot fd-read dup 0> 0= if drop false exit then
+  {: slab c :} c copy-of @ cs-piece {: piece :}
+  piece copy-piece rot fd-read dup 0> 0= if drop false exit then
   piece swap slab slab-append if true c copy-long ! then true ;
 : fd-slab ( copy k -- a-addr slab )
   {: c k :} c copy-fds k cells +  c k if copy-output else copy-text then ;

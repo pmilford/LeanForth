@@ -217,7 +217,9 @@ def make_in(lean, source, stem, env, links):
     seed = FIX / f"{stem}.seed"
     if dump(lean, seed, source, *FLAGS.get(stem, ()), env=env):
         return 1
-    seed.write_bytes(without_words(stem, seed.read_bytes()))
+    text = without_words(stem, seed.read_bytes())
+    seed.unlink()    # (the dumper made it read-only)
+    seed.write_bytes(text)
     sigs = signatures(seed)
     cases = []
     for line in source.read_text(encoding="utf-8").splitlines():

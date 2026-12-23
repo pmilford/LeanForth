@@ -18,6 +18,15 @@ P-with-A  s" e" type0 s" A" cst 1 def adds
 T{ ends s" e" verdict s" e" s" two constants named 'A', in P and Plain" why?
    -> outcome-ok 2 true }T
 
+\ ---- When the imports of the finished file are asked for others than their modules' (a
+\ file with the header): another map of them than the first kernel call saw, or a constant
+\ of the file's under an import's name. Else none can differ.
+: touched? ( kenv -- flag ) rv rv-kenv !  imports-touched?  0 rv rv-kenv ! ;
+: with-own ( cinfo -- kenv ) env @ own-of list-cons env @ 0 environment ;
+seen-d ref indirect  view file!
+T{ kenv' touched?  seen-d ref with-own touched?  s" own" type0 0 ax ci with-own touched? -> false true false }T
+T{ imports-anew kenv' touched?  0 file! kenv' touched? -> true true }T
+
 \ ---- A text that is not whole is none: every cut of one, more after its end, and lines of
 \ another form.
 : fine-world ( -- ) real-hidT as-hidT  s" t" by-hidT adds  fine adds ;
@@ -36,6 +45,7 @@ fine-world written
 T{ out$ text? handed# handed-finished? handed-stop -> true 2 true 0 0 }T
 T{ cuts-read -> 0 }T
 T{ s" f" after-end  s" s 0 A" after-end  s" " after-end -> false false false }T
+: A-name ( -- name ) s" A" nm ;
 T{ s" o 0 0 0" lines?  s" u 1 0 2 0" lines? -> true true }T
 T{ s" u 0 1 0 1" lines?  s" u 0 1 0 2" lines?  s" u 0 1 3" lines?  s" u 2 1 0" lines? -> false false false false }T
 T{ s" u 0 1" lines?  s" i 1 0" lines?  s" i 2 0 5" lines?  s" i 1 0 -5" lines? -> false false false false }T
@@ -50,6 +60,10 @@ T{ s" a 0 1" lines? handed-unowned 0 array-uget-borrowed handed-beside? -> true 
 T{ s" p 1 1" lines? handed-misshown 0 array-uget-borrowed tl unbox  s" p 2 1" lines?  s" p 1" lines?
    -> true 1 false false }T
 T{ s" c 3" lines? handed-own#  s" u 0 1 0" lines? handed-own#  s" c" lines? -> true 3 true -1 false }T
+T{ s" v 1 1" lines? A-name handed-replaced  s" v 5 1" lines? A-name handed-replaced
+   s" c 3" lines? A-name handed-replaced -> true 1 true 5 true 0 }T
+T{ s" v 0 1" lines?  s" v 6 1" lines?  s" v 1" lines?  s" v 1 2" lines?  s" v 1 1 1" lines?  s" v x 1" lines?
+   -> false false false false false false }T
 T{ made{ s" l x" +l s" f" +l made? -> false }T                \ a line of no unit
 T{ made{ made?  s" e" +l made? handed-finished? -> false true false }T
 \ A run that stopped, with the refusals so far.
@@ -107,6 +121,35 @@ lie{ meant-A s" i 3 0 1" +l t-unit                  T{ t? s" t" other-text why? 
 lie{ meant-A s" i 3 0 3" +l t-unit                  T{ t? s" t" foreign-text why? -> outcome-ok 2 true }T
 lie{ meant-A s" i 3 0 2" +l t-unit
 T{ t? s" t" s" which Lean code put into the environment without the kernel" why? -> outcome-ok 2 true }T
+\ Two modules with one theorem: Lean keeps the object of the later, Q, and can name the
+\ earlier, P, as its module. So an address is looked for in the module said and in the one
+\ whose object is kept, in no other.
+: hidT-in-Q ( -- )
+  fine-world  s" Q" nm seen-hidT 1 md-part real-hidT 1 md-part module+  written
+  made{ s" s 0 P" +l s" s 0 A" +l s" s 0 hidT" +l s" s 0 t" +l s" s 0 Q" +l meant-A ;
+: hidT-at ( module# region -- )   \ that region's last constant of the name, said to be of a module
+  swap s" i 3 " +t u>decimal +t  regions' @ swap array-uget-borrowed 1 ctor-get
+  s" hidT" nm swap shown-in address+  t-unit ;
+hidT-in-Q 1 2 hidT-at                                T{ t? -> outcome-ok 0 }T
+hidT-in-Q 5 5 hidT-at                                T{ t? -> outcome-ok 0 }T
+hidT-in-Q 1 5 hidT-at                                T{ t? -> outcome-ok 0 }T
+hidT-in-Q 5 2 hidT-at                                T{ t? -> outcome-ok 2 }T
+hidT-in-Q 4 2 hidT-at                                T{ t? -> outcome-ok 2 }T
+\ An import that the other process says the finished file has otherwise is no constant: what
+\ rests on it is refused, in the words of a plain check, whatever is said of its address.
+: replaced-as ( state -- )   \ hidT, named by t with its own address
+  meant-A meant-hidT t-unit  s" v " +t u>decimal +t s"  3" +l ;
+: exported-differs ( -- c-addr u ) s" the exported and the private part of 'hidT' (module P) differ" ;
+lie{ state-changed replaced-as                       T{ t? s" t" other-text why? -> outcome-ok 2 true }T
+lie{ state-dropped replaced-as
+T{ t? s" t" s" 'hidT', which is not in the finished file" why? -> outcome-ok 2 true }T
+lie{ state-foreign replaced-as
+T{ t? s" t" s" 'hidT', which is not what its module holds" why? -> outcome-ok 2 true }T
+lie{ state-apart replaced-as                         T{ t? s" t" exported-differs why? -> outcome-ok 4 true }T
+lie{ meant-A s" i 3 1 8" +l t-unit s" v 5 3" +l         T{ t? s" t" exported-differs why? -> outcome-ok 4 true }T
+\ (An import that the file had replaced when it named it, and one that a unit does not reach.)
+lie{ meant-A s" i 3 0 3" +l t-unit s" v 5 3" +l         T{ t? s" t" foreign-text why? -> outcome-ok 2 true }T
+lie{ meant-A meant-hidT t-unit s" v 5 5" +l           T{ t? -> outcome-ok 0 }T
 \ An own constant that was refused, not named among the uses, or said to be an import.
 : false-u ( -- ) s" u 0 1 0" +l  s" u" s" A" proof-lines ;
 : t-by-u ( c-addr u -- ) +l  s" t" s" u" proof-lines ;
@@ -221,6 +264,9 @@ T{ s" A" nm 0 box shown-in  s" t" nm handed-seen  s" t" nm unit-hides?  s" none"
 : t-mine ( -- cinfo ) 0 unit@ unit-cinfos @ 0 array-uget-borrowed ;
 T{ t-mine s" t" hidT-proof theorem-beside?  t-mine ->u theorem-beside?
    t-mine s" t" s" x" fv s" hidT" cst thm ci theorem-beside? -> true false false }T
+\ (Beside one of its name and another type; one of its name and type is the same.)
+T{ t-mine s" t" prop s" hidT" cst thm ci theorem-beside?  t-mine s" t" A s" A" cst thm ci theorem-beside?
+   -> false true }T
 \ Constants side by side in the stage: none of the name, and one after another's.
 : staged-both ( c1 .. cn n -- ) staged-new exprs dup staged-cinfos ok? 0= abort" refused" dec ;
 T{ s" t" hidT-proof ->u 2 staged-both  0 1 how-beside  0 1 same-beside? -> cmp-different false }T
