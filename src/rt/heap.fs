@@ -6,7 +6,8 @@
 \ (object.fs), mark-persistent's stack (object.fs), the big-number arena (nat.fs), the
 \ apply frame (closure.fs), getLine's byte and the cached standard streams (io.fs), the
 \ task manager of one thread: its queues, the task it runs, its state, the tasks it ran
-\ and the looks of IO.getTaskState since a task last ran (tasks.fs)), but
+\ and the looks of IO.getTaskState since a task last ran (tasks.fs), the first object that
+\ Lean code marked persistent (externs.fs)), but
 \ four process-wide exceptions, as Lean keeps one of each for the process: the two
 \ panic switches below (object.cpp's g_panic_messages and g_exit_on_panic),
 \ IO.initializing (externs.fs, io.cpp's g_initializing), and the cells of the compiled
@@ -87,6 +88,7 @@ begin-structure /rt-heap
   field: heap-looked-runs               \ heap-task-runs when that count began
   field: heap-woken-queued              \ the queued tasks whose own wait is over
   field: heap-woken-run                 \ those run in a row by the present wait
+  field: heap-first-marked              \ the first object Lean code marked persistent
 end-structure
 
 lf-rt set-current
@@ -121,6 +123,7 @@ rt-heap heap-idle-looks heap-field idle-looks
 rt-heap heap-looked-runs heap-field looked-runs
 rt-heap heap-woken-queued heap-field woken-queued
 rt-heap heap-woken-run heap-field woken-run
+rt-heap heap-first-marked heap-field first-marked
 lf-rt set-current
 \ Whether panics print their message (on at the start, as Lean's) and whether a panic
 \ ends the process (off): one of each for the process, as Lean's (lean_set_panic_messages

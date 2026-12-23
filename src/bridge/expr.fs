@@ -54,6 +54,7 @@ import: expr-mk-lambda   Lean.Expr.lam._override       ( n t b bi -- e )
 import: expr-mk-forall   Lean.Expr.forallE._override   ( n t b bi -- e )
 import: expr-mk-let      Lean.Expr.letE._override      ( n t v b nondep -- e )
 import: expr-mk-mdata    Lean.Expr.mdata._override     ( m e -- e )
+import: expr-mk-lit      Lean.Expr.lit._override       ( l -- e )
 import: expr-mk-proj     Lean.Expr.proj._override      ( s i e -- e )
 import: level-mk-succ    Lean.Level.succ._override     ( l -- l' )
 import: level-mk-max     Lean.Level.max._override      ( l1 l2 -- l )
@@ -67,6 +68,8 @@ import: assign-mvar      -                             ( mctx mid e -- mctx' )
 
 import: expr-mk-fvar     Lean.Expr.fvar._override      ( n -- e )
 import: level-mk-param   Lean.Level.param._override    ( n -- l )
+\ (old and new are borrowed.)
+import: name-replace     Lean.Name.replacePrefix       ( n old new -- n' )
 
 lf-bridge set-current
 \ A borrowed object as one more reference to it.
@@ -103,6 +106,13 @@ lf-bridge set-current
 \ An application's head, and its number of arguments.
 : get-app-fn ( e -- f ) begin dup app? while app-fn repeat ;
 : app-args# ( e -- n ) 0 swap begin dup app? while app-fn swap 1+ swap repeat drop ;
+\ Seen through mdata: a node, and the head of e with its number of arguments.
+lf-bridge-private set-current
+: marked? ( e -- flag ) expr-kind k-mdata = ;
+: peeled ( e -- e' ) begin dup marked? while mdata-expr repeat ;
+: peeled-spine ( e -- head n )
+  0 swap begin peeled dup app? while app-fn swap 1+ swap repeat swap ;
+lf-bridge set-current
 
 \ ---- the cached data (rt's expr-data: the scalar past the objects, a level's too)
 : expr-hash ( e -- u ) expr-data u32-mask and ;
@@ -149,6 +159,9 @@ lf-bridge set-current
 : nat-shaped? ( x -- flag ) dup scalar? if drop true else ptr-tag tag-mpz = then ;
 : string-shaped? ( x -- flag ) dup scalar? if drop false else ptr-tag tag-string = then ;
 : object? ( x -- flag ) scalar? 0= ;
+\ The name of n's first part, borrowed; anonymous has none (Lean's Name.getRoot).
+: name-root ( n -- n' )
+  begin dup scalar? if exit then dup name-pre object? while name-pre repeat ;
 \ n's own link of a Name: str (tag 1) of a prefix and a String, or num (tag 2) of a
 \ prefix and a Nat, with its hash; the prefix is not looked at.
 : name-link? ( n -- flag )

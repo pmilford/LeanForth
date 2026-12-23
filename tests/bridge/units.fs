@@ -36,7 +36,7 @@ fine-world written
 T{ out$ text? handed# handed-finished? handed-stop -> true 2 true 0 0 }T
 T{ cuts-read -> 0 }T
 T{ s" f" after-end  s" s 0 A" after-end  s" " after-end -> false false false }T
-T{ s" o 0" lines?  s" u 1 0 2 0" lines? -> true true }T
+T{ s" o 0 0 0" lines?  s" u 1 0 2 0" lines? -> true true }T
 T{ s" u 0 1 0 1" lines?  s" u 0 1 0 2" lines?  s" u 0 1 3" lines?  s" u 2 1 0" lines? -> false false false false }T
 T{ s" u 0 1" lines?  s" i 1 0" lines?  s" i 2 0 5" lines?  s" i 1 0 -5" lines? -> false false false false }T
 T{ s" i 1 0 5 6" lines?  s" z" lines?  s" zz 1" lines?  s" s 0 A B" lines? -> false false false false }T

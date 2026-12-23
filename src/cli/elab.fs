@@ -72,6 +72,7 @@ require ../rt/tasks.fs
 require ../rt/interp.fs
 require ./tally.fs
 require ../bridge/add-decl.fs
+require ../bridge/ask.fs
 require ../bridge/recheck.fs
 require ../bridge/settled.fs
 require ../bridge/units.fs
@@ -305,7 +306,7 @@ texts-end constant seed-files
 : elaborated ( -- )
   file-text dup module-header? dup el el-module ! begin-pass ?main-name
   io-mk-world initializers-on drop search-path  true el el-elaborating !
-  io-refused-clear  front-end exit-fault io-value  true el el-told !
+  io-refused-clear kernel-bare-clear  front-end exit-fault io-value  true el el-told !
   finalize-task-manager final!  el el-final @ if ?own-header public! then ;
 \ How many constants a check had: kept, as the second check closes the first's session.
 : library# ( xt -- n )   \ xt ( d -- flag ): the imported constants' slots it is true of
@@ -346,7 +347,7 @@ texts-end constant seed-files
 \ readable. No memory for the list ends the report as a resource limit.
 : ?listed ( outcome -- )
   dup ok? if drop exit then  full-or-fault exit-limit <> if axioms-unread throw then
-  s" no memory left to list the axioms; nothing of the file is reported" exit-limit fail ;
+  s" no memory left to list the axioms; nothing of the file counts" exit-limit fail ;
 : axioms-each ( d xt -- ) lf-env-axiom-deps ?listed ;
 \ The kernel's own bits decide whether a slot is proved, as for `check`. The axioms named
 \ must be those of the same bits: a list that says otherwise is a fault, no verdict.
@@ -386,14 +387,19 @@ texts-end constant seed-files
   j-open s" declaration" j-text s" verdict" j-text s" reason" j-text ;
 : j-refused ( reason-addr reason-u verdict-addr verdict-u name-addr name-u -- )
   j-reason j-close ;
-: .axiom ( d -- )
-  el el-listed @ if ." , " then 1 el el-listed +! slot-name .text ;
+\ That text before the first name of a list, a comma before each other.
+: .before ( c-addr u -- ) el el-listed @ if 2drop s" , " then type  1 el el-listed +! ;
+: .named ( d c-addr u -- ) .before slot-name .text ;
+: .axiom ( d -- ) s" " .named ;
 : .unlisted ( d -- ) dup lf-env-unlisted? if .axiom else drop then ;
+\ The axioms of the allowlist that a NOT PROVED declaration rests on as well.
+: .also ( d -- ) dup lf-env-unlisted? if drop else s" ; also on " .named then ;
 : .axioms ( d xt -- )
   0 el el-listed ! axioms-each el el-listed @ 0= if ." none" then ;
 : .not-proved ( d -- d )
   ." : " cut-short? 0= if ." accepted; " then
-  ." NOT PROVED: depends on " dup ['] .unlisted .axioms ;
+  ." NOT PROVED: depends on " dup ['] .unlisted .axioms
+  0 el el-listed !  dup ['] .also axioms-each ;
 : t-accepted ( d -- )
   dup slot-name .text
   dup proved? if ." : accepted; axioms: " dup ['] .axiom .axioms else .not-proved then
@@ -534,15 +540,37 @@ texts-end constant seed-files
 \ an error Lean does not give, and went on from there.
 : operation-text ( -- c-addr u )
   s" LeanForth refused it to the file's code, whose run may differ from Lean's" ;
-: j-operation ( c-addr u -- )
+\ Its line, why ( -- c-addr u ) the reason.
+: j-unsupported ( c-addr u why -- ) {: why :}
   j-open s" operation" j-text  s" not supported yet by LeanForth" s" verdict" j-text
-  operation-text s" reason" j-text j-close ;
-: t-operation ( c-addr u -- )
-  type ." : not supported yet by LeanForth: " operation-text type cr ;
-: operation-refused ( c-addr u -- )
-  1 el el-operations +!  exit-undecided cli-code!
-  ['] j-operation ['] t-operation reported ;
-: all-refused ( -- ) refused-all ['] operation-refused io-refused-each ;
+  why execute s" reason" j-text j-close ;
+: t-unsupported ( c-addr u why -- )
+  {: why :} type ." : not supported yet by LeanForth: " why execute type cr ;
+: j-operation ( c-addr u -- ) ['] operation-text j-unsupported ;
+: t-operation ( c-addr u -- ) ['] operation-text t-unsupported ;
+\ Told by the two words for the two forms: the run may not be Lean's.
+: differs ( c-addr u json text -- )
+  1 el el-operations +!  exit-undecided cli-code!  reported ;
+: operation-refused ( c-addr u -- ) ['] j-operation ['] t-operation differs ;
+\ An answer that lacks binder names is right, so the status stays; the file's code can
+\ show it.
+: bare-verdict ( -- c-addr u ) s" answered without binder names" ;
+: bare-text ( -- c-addr u )
+  s" what LeanForth gave the file's code equals Lean's, but its binders are named x" ;
+: j-bare ( c-addr u -- )
+  j-open s" operation" j-text  bare-verdict s" verdict" j-text
+  bare-text s" reason" j-text j-close ;
+: t-bare ( c-addr u -- ) type ." : " bare-verdict type ." : " bare-text type cr ;
+: bare-told ( c-addr u -- ) ['] j-bare ['] t-bare reported ;
+\ One that may lack an mdata node is not known to be right: the run may differ.
+: lost-text ( -- c-addr u )
+  s" its answer can lack metadata of Lean's, so the file's run may differ from Lean's" ;
+: j-lost ( c-addr u -- ) ['] lost-text j-unsupported ;
+: t-lost ( c-addr u -- ) ['] lost-text t-unsupported ;
+: lost-told ( c-addr u -- ) ['] j-lost ['] t-lost differs ;
+: all-refused ( -- )
+  refused-all ['] operation-refused io-refused-each  ['] lost-told kernel-lost-each
+  ['] bare-told kernel-bare-each ;
 
 \ ---- The end audit: every constant of the final environment that is not an imported one
 \ is an object the session inserted. (bridge/settled.fs gives them; when it cannot tell
@@ -787,9 +815,9 @@ defer elab-all ( -- )
   0 el el-noted !  0 cli-not-proved ! ;
 : uncaught ( code -- n )
   s" uncaught exception: " msg-new swap caught-text string-text msg+
-  s" ; nothing of the file is reported" msg+ why! exit-fault ;
+  s" ; nothing of the file counts" msg+ why! exit-fault ;
 : fault ( -- n )
-  s" internal fault; nothing of the file is reported" msg-new why! exit-fault ;
+  s" internal fault; nothing of the file counts" msg-new why! exit-fault ;
 \ A stopped kernel session says nothing any more, in a run that stops as in one that ends.
 : ?session-stopped ( n -- n' )
   dup exit-undecided = ks-broken? and 0= if exit then
@@ -877,7 +905,7 @@ lf-bridge-private set-current
   handed-stop dup 0= if 2drop exit then
   swap counted why! handed-told? el el-told ! elab-stop ;
 : handed-report ( c-addr u xt -- )
-  {: xt :}  ?handed  handed-operations io-refused-mask!  true el el-elaborating !
+  {: xt :}  ?handed  handed-notes!  true el el-elaborating !
   ?handed-stop  file-text module-header? el el-module !  true el el-told !
   handed-finished? if xt handed-checked then
   report  cli-worst @ ?dup if elab-stop then ;

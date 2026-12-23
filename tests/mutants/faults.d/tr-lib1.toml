@@ -159,8 +159,8 @@ reason = "a session that did not open for want of memory is told as a constant's
 [[fault]]
 id = "trlib1-check-clock-off"
 file = "src/bridge/session.fs"
-old = '''['] lf-check-declaration step-check step-in'''
-new = '''lf-check-declaration'''
+old = '''['] judge-slot step-check step-in'''
+new = '''judge-slot'''
 test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
 reason = "the kernel's checks have no time of their own in the table"
 

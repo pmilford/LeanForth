@@ -40,7 +40,9 @@ T{ leaf dup is-exclusive-obj swap dup inc is-exclusive-obj -> 1 0 }T
 T{ leaf dup ptr-addr = -> true }T
 T{ heartbeats@ leaf void-mk heartbeats@ rot - -> 0 box 1 }T
 T{ leaf dup inc dup void-mk swap rc@ -> 0 box 1 }T
-T{ leaf runtime-mark-persistent dup rc@ swap dup dec rc@ -> 0 0 }T
+T{ runtime-first-marked leaf runtime-mark-persistent dup rc@ swap dup dec rc@ -> 0 0 0 }T
+\ The first object so marked is kept.
+T{ runtime-first-marked dup rc@ leaf runtime-mark-persistent over = rot runtime-first-marked = -> 0 false true }T
 \ Refused until part P6 (externs.fs): no such runtime word, so a seed's call of it is
 \ the loader's not-yet word, which names it (review tr-s1 L3).
 T{ s" runtime-mark-multi-threaded" lf-rt search-wordlist -> 0 }T
@@ -81,6 +83,12 @@ T{ 1 2 bytes2 0 2 slice 1 2 bytes2 0 1 slice byteslice-beq
 T{ expr2 expr-data 0 0 8 alloc-ctor dup 0 77 ctor-set-uint64 expr-data -> 123456789012345 77 }T
 T{ 0 box manual-get-root dup string-cstr swap string-size 1-
    s" https://lean-lang.org/doc/reference/4.35.0/" compare -> 0 }T
+\ ShareCommon.State.shareCommon: the pair of the object and the state, both consumed, the
+\ state factory only borrowed.
+0 0 0 alloc-ctor constant factory   0 0 0 alloc-ctor constant sc-state   0 0 0 alloc-ctor constant sc-object
+T{ factory sc-state sc-object ' state-sharecommon rs-checked
+   dup 0 ctor-get sc-object = over 1 ctor-get sc-state = rot ptr-tag -> true true 0 }T
+T{ factory rc@ sc-state rc@ sc-object rc@ -> 1 1 1 }T
 \ IO.initializing: true while the initialisers run, false once they are marked done.
 T{ io-initializing io-mark-end-initialization io-initializing -> 1 0 }T
 T{ 1 2 ' uint64-mix-hash rs-checked 0 box ' get-githash rs-checked drop -> 16582581243253999004 }T

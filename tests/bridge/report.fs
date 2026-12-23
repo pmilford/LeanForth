@@ -16,6 +16,7 @@ lean' BridgeTest.caseReport constant 'case-report
 lean' BridgeTest.mvarLines constant 'mvar-lines
 lean' BridgeTest.pairLines constant 'pair-lines
 lean' BridgeTest.probeLines constant 'probe-lines
+lean' BridgeTest.dbgLines constant 'dbg-lines
 s" tests/bridge/fixtures/bridge.expected" slurp-file 2constant want
 variable rest-a  variable rest-u  variable differ
 want rest-u ! rest-a !
@@ -25,8 +26,8 @@ want rest-u ! rest-a !
 : check-lines ( a -- )
   0 differ ! dup array-size 0 ?do
     take-line 2 pick i array-get-core string-text compare if 1 differ +! then loop dec ;
-\ A case's report: its header and caseLines' 20 lines (each case of bridge.expected has 21).
-21 constant case-lines
+\ A case's report: its header and caseLines' 21 lines (each case of bridge.expected has 22).
+22 constant case-lines
 \ A term too deep for this test's stacks: Gforth's locals stack overflow (-2058), or the
 \ invalid address (-9) a frame larger than its guard meets. run-bridge.py's run, with run's
 \ stacks, checks those cases; here their expected lines are skipped.
@@ -48,5 +49,7 @@ T{ 0 box 'mvar-lines execute dup array-size swap check-lines differ @ -> 600 0 }
 \ eqv, equal, lt, quickLt
 T{ 0 box 'pair-lines execute dup array-size swap check-lines differ @ -> 66 0 }T
 T{ 0 box 'probe-lines execute dup array-size swap check-lines differ @ -> 351 0 }T
+\ expr-dbg-to-string's branches (src/bridge/print.fs)
+T{ 0 box 'dbg-lines execute dup array-size swap check-lines differ @ -> 146 0 }T
 T{ rest-u @ -> 0 }T
 bye

@@ -78,7 +78,7 @@ line. All code of the file has run, and what it printed is written, before that 
 | Line | Result |
 |---|---|
 | `theorem`, `def`, `abbrev`, `opaque`, `example`, `instance` | checked: accepted, or `rejected` with the rule broken |
-| `axiom`, and anything that uses one or `sorry` | `accepted; NOT PROVED: depends on ...`; status 0 as Lean and `check`, 6 with `--strict-axioms` |
+| `axiom`, and anything that uses one or `sorry` | `accepted; NOT PROVED: depends on ...`, then `; also on ...` with the allowed axioms (`propext`, `Classical.choice`, `Quot.sound`) it rests on as well; status 0 as Lean and `check`, 6 with `--strict-axioms` |
 | `inductive`, `structure`, `class`, a `mutual` block of inductive types, `deriving DecidableEq` | checked: the types, constructors and recursors together, then each definition and theorem Lean makes about them, one line each |
 | `notation`, `macro`, `elab` | run as Lean code, compiled when it is first used; what they produce is checked |
 | `native_decide` | `accepted; NOT PROVED`: it rests on an axiom Lean adds (`t._native.native_decide.ax_1`) |
@@ -205,10 +205,44 @@ These are: starting a process (`IO.Process.spawn`, `output`, `run`) and waiting 
 error: not supported yet by LeanForth: the file runs Lean code that needs the runtime word 'fma', which is not written yet
 ```
 
-These are `Float.fma` and `Float32.fma`; `dbgStackTrace`; `timeit`, `allocprof`; `IO.Prim.setAccessRights`; `ShareCommon.State.shareCommon`,
-`ShareCommon.Object.eq` and `hash`; `Runtime.markMultiThreaded`; `IO.Process.Child.pid`; `Expr.dbgToString`; loading a native library;
+These are `Float.fma` and `Float32.fma`; `dbgStackTrace`; `timeit`, `allocprof`; `IO.Prim.setAccessRights`;
+`ShareCommon.Object.eq` and `hash`; `Runtime.markMultiThreaded`; `IO.Process.Child.pid`; loading a native library;
 writing a module file (`CompactedRegion.save`); the settings in `Lean.Internal` of `lean`'s own command line; everything of `Std.Internal.UV`
 (network, timers, signals, facts about the machine); the LLVM functions.
+
+**Questions to the kernel.** Lean code can ask the kernel about a term that is no declaration: `Lean.Kernel.check` (its type; `grind`
+asks it in rings with a characteristic), `Lean.Kernel.whnf` (its weak head normal form; Mathlib's `echelon` asks it) and
+`Lean.Kernel.isDefEq`. LeanForth's kernel answers them. It keeps no binder names, so an answer with a binder has the name `x` there:
+equal to Lean's, but it prints otherwise. The report then has a line, and the status stays as it was:
+
+```
+Lean.Kernel.check: answered without binder names: what LeanForth gave the file's code equals Lean's, but its binders are named x
+```
+
+A question that LeanForth cannot answer (a universe metavariable, a limit of fuel or memory, a normal form of a term that has no
+type) gives the file's code an error, "Lean.Kernel.whnf has no answer: ...", and the code may go on, so the report has the line
+
+```
+Lean.Kernel.whnf: not supported yet by LeanForth: LeanForth refused it to the file's code, whose run may differ from Lean's
+```
+
+and the status is 2. LeanForth answers for the file's own imports and declarations. A question about an environment that the file's
+code made itself, with other imports or with a constant that it put there without the kernel, gets that error too, unless its
+term needs no constant.
+
+LeanForth's kernel keeps no metadata (`mdata`, which Lean's elaborator leaves in some types and values) either. An answer that may
+have had some in Lean, from the question's term or from a constant it was made of, is given without it, and the report says so, status 2:
+
+```
+Lean.Kernel.whnf: not supported yet by LeanForth: its answer can lack metadata of Lean's, so the file's run may differ from Lean's
+```
+
+One case is not noticed: metadata around nothing but a parameter of a constant's definition (`@& α` in `f (x : @& α)`).
+
+A question never changes what LeanForth says of a later declaration. (One exception, never `rejected`: a file with a `module`
+header that declares a name which a hidden constant of an import has too, after a question that needed that constant; the
+declaration is `not supported yet by LeanForth`, as after a declaration that needs it.) An imported constant that a question needs is
+checked and counts among the imported ones of the report.
 
 **A run that stops early** reports what the kernel had checked until then: first why it stopped (`error: ...`), then a line for each
 declaration, then `stopped early: this is what was checked until then, not the whole file` and the counts. That holds for a missing word,
@@ -389,7 +423,7 @@ not elaborate (`#guard_msgs (drop error) in`), Lean adds the theorem with `sorry
 |---|---|
 | 1 | a declaration rejected, a false import reached by one, or an error reported by Lean |
 | 2 | a part not supported yet, or a constant that Lean code added without the kernel |
-| 3 | a resource limit, also no memory left to list the axioms: nothing of the file is reported then |
+| 3 | a resource limit, also no memory left to list the axioms: nothing of the file counts then, not the lines already printed either |
 | 4 | a malformed command line, no seeds, a file that cannot be read, or a malformed import reached by a declaration (theorems that rest on each other, an inductive type without all its constructors, a name that is not its constant's, a safe constant that uses an `unsafe` or `partial` one) |
 | 5 | an internal fault, also when the axioms named for a declaration are not of the kinds that the kernel's check recorded for it (`propext`, `Classical.choice`, `Quot.sound`, any other) |
 | 6 | with `--strict-axioms`: accepted, but something is NOT PROVED |

@@ -75,7 +75,7 @@ reason = "a new survey is filled from an older one"
 [[fault]]
 id = "survey-options-not-depended-on"
 file = "scripts/mathlib-survey.py"
-old = '''"code": self.version, "options": self.options,'''
+old = '''"code": self.version, "options": self.tree.options[root_of(path)],'''
 new = '''"code": self.version,'''
 test = "python3 tests/scripts/test_mathlib_survey.py Stale.test_changed_options"
 reason = "--resume keeps a result of other options"
@@ -326,8 +326,8 @@ reason = "the share with the machine's files as not equal leaves them out"
 [[fault]]
 id = "survey-mathlib-commit-not-read-again"
 file = "scripts/mathlib-survey.py"
-old = '''"Mathlib's commit" if mathlib_commit(self.mathlib) != self.mathlib_commit else None'''
-new = '''None'''
+old = '''if checkout_commit(folder) != self.commits[name]), None)'''
+new = '''if False), None)'''
 test = "python3 tests/scripts/test_mathlib_survey.py Stale.test_a_mathlib_commit_that_moves_during_the_survey_stops_it"
 reason = "results of two commits are counted as one"
 

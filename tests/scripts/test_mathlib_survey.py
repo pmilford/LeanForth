@@ -2,7 +2,8 @@
 """Unit tests of scripts/mathlib-survey.py and tests/support/bounded_run.py (no Lean, no seeds, no
 Gforth, no Mathlib): the sample and the order it runs in; the options; the verdict of every way a
 run can end, over a fake elab, a fake pinned Lean and a made-up Mathlib folder, through the
-script's own command line; the limits; what a stored result depends on and what --resume keeps;
+script's own command line; another library beside Mathlib (--library), made up, and what of it
+is refused; the limits; what a stored result depends on and what --resume keeps;
 the report, its intervals and its estimate.
 
 Usage (from the repository root): python3 tests/scripts/test_mathlib_survey.py
@@ -42,9 +43,11 @@ FAKE_ELAB = r'''
 import json, os, signal, subprocess, sys, time
 args, path = sys.argv[1:], sys.argv[-1]
 assert args[0] == "elab" and "--times" in args and "--json" in args, args
-assert os.getcwd().endswith("mathlib") and os.environ["GFORTH"], os.getcwd()
+assert os.getcwd().endswith(("mathlib", "toy")) and os.path.isfile(path) and os.environ["GFORTH"], os.getcwd()
 with open(os.environ["FAKE_LOG"], "a") as log:
     log.write(path + "\n")
+with open(os.environ["FAKE_LOG"] + ".args", "a") as log:
+    log.write(json.dumps({"program": "elab", "cwd": os.getcwd(), "args": args}) + "\n")
 kind = open(path).readline().split("fake:")[1].strip()
 olean = args[args.index("--compare") + 1]
 
@@ -127,13 +130,16 @@ elif kind == "not-exec":                   # the launcher's own line
           "threads, process limit 1200", file=sys.stderr)
     sys.exit(5)
 elif kind == "says-exec-failed":
-    stops(5, "uncaught exception: exec failed; nothing of the file is reported")
+    stops(5, "uncaught exception: exec failed; nothing of the file counts")
 elif kind == "panic-no-space":
     stops(5, "internal fault", "INTERNAL PANIC: No space left on device")
 elif kind == "ended-137":
     sys.exit(137)
 elif kind == "moves-mathlib":              # Mathlib's commit changes while the survey runs
     open(".git/HEAD", "w").write("e" * 40 + "\n")
+    report(0)
+elif kind == "moves-imports":              # the same from a library's folder, beside Mathlib's
+    open("../mathlib/.git/HEAD", "w").write("e" * 40 + "\n")
     report(0)
 elif kind == "not-same":
     report(0, same=False)
@@ -180,11 +186,11 @@ elif kind == "uncompiled":
              "nothing of it is reported",
           "leanforth: refused: the IR of Lean.Foo.bar\nleanforth: the reason: no such word")
 elif kind == "panic":
-    stops(5, "internal fault; nothing of the file is reported", "INTERNAL PANIC: unreachable code has been reached")
+    stops(5, "internal fault; nothing of the file counts", "INTERNAL PANIC: unreachable code has been reached")
 elif kind == "deadlock":
     stops(2, "not supported yet by LeanForth: a task waits for what only a task waiting below it can finish")
 elif kind == "uncaught":
-    stops(5, "uncaught exception: unknown constant 'x'; nothing of the file is reported")
+    stops(5, "uncaught exception: unknown constant 'x'; nothing of the file counts")
 elif kind == "crash":
     print("leanforth: internal fault: Gforth ended with status 139", file=sys.stderr)
     sys.exit(5)
@@ -220,7 +226,7 @@ elif kind == "forged":                     # the file prints a whole report of s
         report(0)
     except SystemExit:
         pass
-    stops(5, "internal fault; nothing of the file is reported")
+    stops(5, "internal fault; nothing of the file counts")
 elif kind == "no-report":
     sys.exit(0)
 elif kind == "edits-the-code":             # LeanForth's code changes while the survey runs
@@ -242,6 +248,9 @@ if "--version" in sys.argv:
 assert "--json" in sys.argv and "-D" in sys.argv and os.environ["LEAN_PATH"], sys.argv
 with open(os.environ["FAKE_LOG"] + ".lean", "a") as log:
     log.write(sys.argv[-1] + "\n")
+with open(os.environ["FAKE_LOG"] + ".args", "a") as log:
+    log.write(json.dumps({"program": "lean", "cwd": os.getcwd(), "args": sys.argv[1:],
+                          "path": os.environ["LEAN_PATH"]}) + "\n")
 status = 0
 for line in open(sys.argv[-1]):
     if line.startswith("-- lean-run:"):
@@ -303,14 +312,14 @@ CASES = {
     "Uncaught": ("uncaught", [], "stopped", ("exception", "unknown constant _")),
     "Crash": ("crash", [], "stopped", ("died", "Gforth ended with status 139")),
     "Signal": ("signal", [], "stopped", ("died", "signal 11")),
-    "Forged": ("forged", [], "stopped", ("died", "status N: internal fault; nothing of the file is reported")),
+    "Forged": ("forged", [], "stopped", ("died", "status N: internal fault; nothing of the file counts")),
     "NoReport": ("no-report", [], "stopped", ("died", "status 0 without a report")),
     "Killed": ("killed", [], "machine", ("machine", "signal 9, not sent by the survey")),
     "OomKilled": ("oom-killed", [], "machine", ("machine", "Gforth ended with status 137")),
     "NoMemory": ("no-memory", [], "stopped", ("unclear", "gforth: Cannot allocate memory")),
     "NoSpace": ("no-space", [], "stopped", ("unclear", "error: write failed: No space left on device")),
     "SaysExecFailed": ("says-exec-failed", [], "stopped",
-                       ("unclear", "error: uncaught exception: exec failed; nothing of the file is reported")),
+                       ("unclear", "error: uncaught exception: exec failed; nothing of the file counts")),
     "PanicNoSpace": ("panic-no-space", [], "stopped",
                      ("unclear", "INTERNAL PANIC: No space left on device")),
     "NotStarted": ("not-started", [], "machine",
@@ -327,6 +336,30 @@ abbrev mathlibLeanOptions := #[
     ⟨`weak.linter.unreachableTactic, false⟩,
   ] ++ mathlibOnlyLinters
 """
+
+
+PIN = (ROOT / "lean-toolchain").read_text(encoding="utf-8")
+# A made-up library that imports Mathlib, as Physlib does: two roots with options of their own.
+TOY_LAKEFILE = """name = "Toy"
+defaultTargets = ["Toy"]
+
+[[require]]
+name = "mathlib"
+rev = "v4.35.0"
+
+[[lean_lib]]
+name = "Toy"
+moreLeanArgs = ["-Dwarn.sorry=false", "-Dweak.says.verify=true"]
+
+[[lean_lib]]
+name = "ToyAlpha"
+moreLeanArgs = ["-Dwarn.sorry=true", "-Dweak.linter.x=true", "-Dlinter.y=false"]
+
+[[lean_exe]]
+name = "tool"
+srcDir = "scripts"
+"""
+TOY_OPTIONS = {"Toy": ["warn.sorry=false", "weak.says.verify=true"], "ToyAlpha": ["warn.sorry=true"]}
 
 
 def script(path, text):
@@ -356,24 +389,42 @@ class World:
         self.out = self.folder / "out"
         self.log = self.folder / "log"
 
-    def file(self, name, kind, lean=(), olean=True, lean_run=None):
-        path = f"Mathlib/{name}.lean"
+    def library(self):
+        """Makes the made-up library Toy beside Mathlib; argv names it from here on."""
+        self.toy = self.folder / "toy"
+        for root in TOY_OPTIONS:
+            (self.toy / root).mkdir(parents=True)
+        (self.toy / ".lake/build/lib/lean").mkdir(parents=True)
+        (self.toy / ".git").mkdir()
+        (self.toy / ".git/HEAD").write_text("b" * 40 + "\n")
+        (self.toy / "lakefile.toml").write_text(TOY_LAKEFILE, encoding="utf-8")
+        (self.toy / "lean-toolchain").write_text(PIN, encoding="utf-8")
+        (self.mathlib / "lean-toolchain").write_text(PIN, encoding="utf-8")
+        for built in (".lake/build/lib/lean", ".lake/packages/aux/.lake/build/lib/lean"):
+            (self.mathlib / built).mkdir(parents=True)
+        return self
+
+    def file(self, name, kind, lean=(), olean=True, lean_run=None, root="Mathlib"):
+        path = f"{root}/{name}.lean"
+        tree = self.mathlib if root == "Mathlib" else self.toy
         lines = [f"-- fake: {kind}", *[f"-- lean: {m}" for m in lean]]
         lines += [f"-- lean-run: {lean_run}"] if lean_run else []
-        (self.mathlib / path).parent.mkdir(parents=True, exist_ok=True)
-        (self.mathlib / path).write_text("\n".join([*lines, "theorem t : True := trivial"]) + "\n",
-                                         encoding="utf-8")
+        (tree / path).parent.mkdir(parents=True, exist_ok=True)
+        (tree / path).write_text("\n".join([*lines, "theorem t : True := trivial"]) + "\n",
+                                 encoding="utf-8")
         if olean:
-            self.build(name)
+            self.build(name, root=root)
         return path
 
-    def build(self, name, text=b"olean"):
-        built = self.mathlib / f".lake/build/lib/lean/Mathlib/{name}.olean"
+    def build(self, name, text=b"olean", root="Mathlib"):
+        tree = self.mathlib if root == "Mathlib" else self.toy
+        built = tree / f".lake/build/lib/lean/{root}/{name}.olean"
         built.parent.mkdir(parents=True, exist_ok=True)
         built.write_bytes(text)
 
     def argv(self, *more):
-        return ["--mathlib", str(self.mathlib), "--sample", str(self.sample), "--out", str(self.out),
+        library = ["--library", str(self.toy)] if hasattr(self, "toy") else []
+        return [*library, "--mathlib", str(self.mathlib), "--sample", str(self.sample), "--out", str(self.out),
                 "--seeds", str(self.folder / "seeds"), "--lean", str(self.lean), "--gforth", str(self.gforth),
                 "--leanforth", str(self.elab), "--poll", "0.02", "--free", "1", *more]
 
@@ -392,6 +443,11 @@ class World:
     def runs(self, suffix=""):
         file = pathlib.Path(str(self.log) + suffix)
         return file.read_text().split() if file.exists() else []
+
+    def commands(self, program):
+        """{file: how the fake program was run on it}."""
+        lines = pathlib.Path(str(self.log) + ".args").read_text().splitlines()
+        return {c["args"][-1]: c for c in map(json.loads, lines) if c["program"] == program}
 
     def data(self):
         newest = max(self.out.glob("*/report.json"), key=lambda f: f.stat().st_mtime_ns)
@@ -478,7 +534,7 @@ class Sample(unittest.TestCase):
         sets, totals = ms.read_sample(text)
         self.assertEqual(totals, {"files": 41, "without-declarations": 9, "with-declarations": 32})
         self.assertEqual((len(sets["size"]), len(sets["folder"])), (4, 6))
-        self.assertEqual({ms.top_folder(p) for p in sets["folder"]}, {"A", "B"})
+        self.assertEqual({ms.top_folder(p) for p in sets["folder"]}, {"Mathlib/A", "Mathlib/B"})
         empty = {p for p, _, one in files if not one}
         self.assertFalse(empty & set(sets["size"] + sets["folder"]))
         size = sets["size"]
@@ -494,6 +550,16 @@ class Sample(unittest.TestCase):
         self.assertEqual((len(sets["size"]), len(sets["folder"])), (100, 300))
         self.assertEqual(totals["files"], totals["with-declarations"] + totals["without-declarations"])
         self.assertEqual(len(set(sets["size"])), 100)
+
+    def test_the_committed_sample_of_physlib(self):
+        text = (ms.SAMPLES / "physlib-sample.txt").read_text(encoding="utf-8")
+        sets, totals = ms.read_sample(text)
+        self.assertEqual((len(sets["size"]), len(sets["folder"])), (100, 100))
+        self.assertEqual(totals["files"], totals["with-declarations"] + totals["without-declarations"])
+        self.assertEqual({p.split("/")[0] for p in sets["size"] + sets["folder"]},
+                         {"Physlib", "PhyslibAlpha", "QuantumInfo"})
+        for name in ms.SETS:
+            self.assertEqual(len(set(sets[name])), 100, name)
 
     def test_make_sample_from_the_command_line(self):
         world = World()
@@ -518,15 +584,15 @@ class Settings(unittest.TestCase):
         self.assertEqual(ms.mathlib_options(self.world.folder), list(ms.OPTIONS))
 
     def test_mathlibs_commit_is_read_from_its_files(self):
-        self.assertEqual(ms.mathlib_commit(self.world.mathlib), "a" * 40)
+        self.assertEqual(ms.checkout_commit(self.world.mathlib), "a" * 40)
         git = self.world.mathlib / ".git"
         (git / "HEAD").write_text("ref: refs/heads/main\n")
         (git / "packed-refs").write_text(f"{'b' * 40} refs/heads/main\n")
-        self.assertEqual(ms.mathlib_commit(self.world.mathlib), "b" * 40)
+        self.assertEqual(ms.checkout_commit(self.world.mathlib), "b" * 40)
         (git / "refs/heads").mkdir(parents=True)
         (git / "refs/heads/main").write_text("c" * 40 + "\n")
-        self.assertEqual(ms.mathlib_commit(self.world.mathlib), "c" * 40)
-        self.assertEqual(ms.mathlib_commit(self.world.folder), "unknown")
+        self.assertEqual(ms.checkout_commit(self.world.mathlib), "c" * 40)
+        self.assertEqual(ms.checkout_commit(self.world.folder), "unknown")
 
     def test_the_code_version_holds_the_seeds_and_gforth(self):
         world, seeds = self.world, self.world.folder / "seeds"
@@ -555,6 +621,194 @@ class Settings(unittest.TestCase):
             with self.assertRaises(SystemExit) as stop:
                 ms.main(["--mathlib", str(self.world.mathlib)])
         self.assertEqual(stop.exception.code, 2)
+
+
+def given(args, option):
+    """The values of each `option` in an argument list."""
+    return [args[i + 1] for i, word in enumerate(args[:-1]) if word == option]
+
+
+class Library(Surveyed):
+    """--library: another library beside Mathlib, which it imports; one code path."""
+    def setUp(self):
+        super().setUp()
+        self.world.library()
+
+    def two_files(self, kind="equal"):
+        paths = [self.world.file("A/One", kind, root="Toy"),
+                 self.world.file("B/Two", "equal", root="ToyAlpha")]
+        self.world.listed(paths)
+        return paths
+
+    def test_it_runs_from_the_library_with_each_roots_options_and_both_on_the_path(self):
+        paths = self.two_files()
+        status, said = self.world.run()
+        self.assertEqual((status, self.world.data()["verdicts"]["equal"]["files"]), (0, 2), said)
+        lean_lib = str(self.world.folder / "toolchains/pinned/lib/lean")
+        imports = [str(self.world.toy / ".lake/build/lib/lean"), str(self.world.mathlib / ".lake/build/lib/lean"),
+                   str(self.world.mathlib / ".lake/packages/aux/.lake/build/lib/lean")]
+        lean_path = os.pathsep.join([lean_lib, *imports])
+        for program in ("elab", "lean"):
+            for path, root in zip(paths, TOY_OPTIONS):
+                ran = self.world.commands(program)[path]
+                self.assertEqual((ran["cwd"], given(ran["args"], "-D")), (str(self.world.toy), TOY_OPTIONS[root]))
+        ran = self.world.commands("elab")[paths[0]]
+        self.assertEqual(given(ran["args"], "--lean-path"), [lean_path])
+        self.assertEqual(given(ran["args"], "--compare"),
+                         [str(self.world.toy / ".lake/build/lib/lean/Toy/A/One.olean")])
+        self.assertEqual(self.world.commands("lean")[paths[0]]["path"], lean_path)
+
+    def test_the_record_and_the_report_name_both_libraries(self):
+        paths = self.two_files()
+        said = self.world.run()[1]
+        depends = self.world.record(paths[1])["depends"]
+        library = {"name": "Toy", "commit": "b" * 40, "toolchain": PIN.strip(), "mathlibToolchain": PIN.strip()}
+        self.assertEqual((depends["mathlib"], depends["library"], depends["options"]),
+                         ("a" * 40, library, TOY_OPTIONS["ToyAlpha"]))
+        data = self.world.data()
+        self.assertEqual((data["library"], data["mathlibCommit"], data["options"]),
+                         (library, "a" * 40, TOY_OPTIONS))
+        text = self.world.text()
+        self.assertIn(f"Toy bbbbbbbbbbbb, Mathlib aaaaaaaaaaaa, options Toy: warn.sorry=false "
+                      f"weak.says.verify=true; ToyAlpha: warn.sorry=true\n", text)
+        self.assertTrue(text.startswith("Toy survey: LeanForth "), text)
+        self.assertIn("\nToy's files: 10; without any declaration", text)
+        self.assertIn("\nnot run: the rest of the sample and of Toy; Toy's linter options\n", text)
+        self.assertNotIn("Mathlib's", said)
+
+    def test_options_that_all_roots_share_are_said_once(self):
+        self.two_files()
+        same = TOY_LAKEFILE.replace('["-Dwarn.sorry=true", "-Dweak.linter.x=true", "-Dlinter.y=false"]',
+                                    '["-Dwarn.sorry=false", "-Dweak.says.verify=true"]')
+        (self.world.toy / "lakefile.toml").write_text(same)
+        self.world.run()
+        self.assertEqual(self.world.data()["options"], TOY_OPTIONS["Toy"])
+        self.assertIn(", options warn.sorry=false weak.says.verify=true\n", self.world.text())
+
+    def test_the_packages_options_come_before_each_roots(self):
+        paths = self.two_files()
+        lakefile = TOY_LAKEFILE.replace('name = "Toy"\n', 'name = "Toy"\nmoreLeanArgs = ["-Dp.q=1"]\n', 1)
+        (self.world.toy / "lakefile.toml").write_text(lakefile)
+        self.world.run()
+        self.assertEqual(given(self.world.commands("elab")[paths[1]]["args"], "-D"), ["p.q=1", "warn.sorry=true"])
+
+    def test_a_changed_import_or_library_is_never_resumed_over(self):
+        paths = self.two_files()
+        self.world.run()
+        changes = ((self.world.mathlib / ".git/HEAD", "d" * 40), (self.world.toy / ".git/HEAD", "c" * 40))
+        for n, (head, commit) in enumerate(changes):
+            head.write_text(commit + "\n")
+            self.world.run("--report-only")
+            self.assertEqual(sorted(self.world.data()["notRun"][ms.OUT_OF_DATE]), paths, head)
+            self.world.run("--resume")
+            for suffix in ("", ".lean"):
+                self.assertEqual(len(self.world.runs(suffix)), 2 * (n + 2), (head, suffix))
+
+    def test_an_option_of_one_root_outdates_that_roots_results(self):
+        paths = self.two_files()
+        self.world.run()
+        (self.world.toy / "lakefile.toml").write_text(TOY_LAKEFILE.replace("-Dwarn.sorry=true", "-Dwarn.sorry=1"))
+        self.world.run("--report-only")
+        self.assertEqual(self.world.data()["notRun"], {ms.OUT_OF_DATE: [paths[1]]})
+
+    def test_a_commit_that_moves_during_the_survey_stops_it(self):
+        for kind, name in (("moves-mathlib", "Toy"), ("moves-imports", "Mathlib")):
+            path = self.world.file(f"A/{name}", kind, root="Toy")
+            self.world.listed([path])
+            status, said = self.world.run("--jobs", "1")
+            self.assertEqual((status, self.world.record(path)), (3, None), said)
+            self.assertIn(f"the survey stopped: {name}'s commit changed during it", said)
+
+    def test_what_is_not_a_built_library_of_the_pinned_lean_is_refused(self):
+        toy, mathlib = self.world.toy, self.world.mathlib
+        self.two_files()
+        def lakefile(old, new):
+            return "lakefile.toml", TOY_LAKEFILE.replace(old, new, 1)
+        wrong = {
+            "no lakefile.toml in": [("lakefile.toml", None)],
+            "(a lakefile.lean is not read)": [("lakefile.toml", None), ("lakefile.lean", "package toy")],
+            "lakefile.toml: ": [("lakefile.toml", "name = \n")],
+            "has no name of letters": [lakefile('name = "Toy"', 'name = "../Toy"')],
+            "has no lean_lib": [("lakefile.toml", 'name = "Toy"\n')],
+            "a lean_lib has no name of letters": [lakefile('name = "ToyAlpha"', 'x = 1')],
+            "is Mathlib itself": [lakefile('name = "Toy"', 'name = "Mathlib"')],
+            "not read by the survey: leanOptions": [lakefile('name = "Toy"', 'name = "Toy"\nleanOptions = []')],
+            "not read by the survey: srcDir": [lakefile('name = "ToyAlpha"', 'name = "ToyAlpha"\nsrcDir = "x"')],
+            "not read by the survey: -j4": [lakefile("-Dwarn.sorry=true", "-j4")],
+            "not read by the survey: -D": [lakefile("-Dwarn.sorry=true", "-D")],
+            "no source folder for ToyBeta": [lakefile('name = "ToyAlpha"', 'name = "ToyBeta"')],
+            "toy is of leanprover/lean4:v4.34.0, not the pinned": [("lean-toolchain", "leanprover/lean4:v4.34.0\n")],
+            "toy is of no stated Lean": [("lean-toolchain", None)],
+        }
+        kept = {name: (toy / name).read_text() for name in ("lakefile.toml", "lean-toolchain")}
+        for text, edits in wrong.items():
+            for name, content in edits:
+                (toy / name).unlink() if content is None else (toy / name).write_text(content)
+            for more in ((), ("--make-sample",)):
+                status, said = self.world.run(*more)
+                self.assertEqual(status, 3, (text, said))
+                self.assertIn(text, said)
+            (toy / "lakefile.lean").unlink(missing_ok=True)
+            for name, content in kept.items():
+                (toy / name).write_text(content)
+        (mathlib / "lean-toolchain").write_text("leanprover/lean4:v4.36.0\n")
+        status, said = self.world.run()
+        self.assertEqual(status, 3, said)
+        self.assertIn("mathlib is of leanprover/lean4:v4.36.0, not the pinned", said)
+        (mathlib / "lean-toolchain").write_text(PIN)
+        for tree in (toy, mathlib):
+            (tree / ".lake/build/lib/lean").rename(tree / ".lake/build/lib/unbuilt")
+            status, said = self.world.run()
+            self.assertEqual(status, 3, said)
+            self.assertIn(f"{tree.name} is not built (no .lake/build/lib/lean)", said)
+            (tree / ".lake/build/lib/unbuilt").rename(tree / ".lake/build/lib/lean")
+        self.assertEqual(self.world.runs(), [])
+        self.assertFalse(self.world.out.exists())
+
+    def test_the_librarys_sample_is_of_all_its_roots_beside_mathlibs(self):
+        world = self.world
+        for root in TOY_OPTIONS:
+            for n in range(3):
+                world.file(f"A/F{n}", "equal", root=root, olean=False)
+        (world.toy / "Toy/All.lean").write_text("import Toy.A.F0\n")
+        (world.toy / "scripts").mkdir()
+        (world.toy / "scripts/Tool.lean").write_text("def main : IO Unit := pure ()\n")
+        argv = ["--library", str(world.toy), "--mathlib", str(world.mathlib), "--make-sample"]
+        with mock.patch.object(ms, "SAMPLES", world.folder), contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(ms.main(argv), 0)
+        text = (world.folder / "toy-sample.txt").read_text()
+        sets, totals = ms.read_sample(text)
+        self.assertEqual(totals, {"files": 7, "without-declarations": 1, "with-declarations": 6})
+        self.assertEqual((len(sets["size"]), len(sets["folder"])), (6, 6))
+        self.assertEqual({ms.top_folder(p) for p in sets["folder"]}, {"Toy/A", "ToyAlpha/A"})
+        self.assertIn("shared between Toy's top folders", text)
+
+    def test_the_folder_set_of_a_librarys_sample_has_a_hundred_files(self):
+        world = self.world
+        for n in range(130):
+            world.file(f"A/F{n:03}", "equal", root="Toy", olean=False)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(ms.main(world.argv("--make-sample")), 0)
+        sets, _ = ms.read_sample(world.sample.read_text())
+        self.assertEqual((len(sets["size"]), len(sets["folder"])), (100, 100))
+
+
+class Unchanged(Surveyed):
+    """Without --library, Mathlib's records, keys and report text are those of before it."""
+    def test_mathlib_alone_keeps_its_record_its_keys_and_its_report(self):
+        path = self.one("A", "equal")
+        self.world.run()
+        depends = self.world.record(path)["depends"]
+        self.assertNotIn("library", depends)
+        stored = json.loads((self.world.out / "lean" / f"{ms.slug(path)}.json").read_text())
+        key = [depends[k] for k in ("options", "source", "mathlib", "olean", "lean")]
+        self.assertEqual(stored["key"], ms.digest([json.dumps(key)]))
+        self.assertNotIn("library", self.world.data())
+        text = self.world.text()
+        self.assertTrue(text.startswith("Mathlib survey: LeanForth "), text)
+        self.assertIn("), Mathlib aaaaaaaaaaaa, options pp.unicode.fun=true autoImplicit=false "
+                      "maxSynthPendingDepth=3\nMathlib's files: 10;", text)
+        self.assertIn("\nnot run: the rest of the sample and of Mathlib; Mathlib's linter options\n", text)
 
 
 class Verdicts(unittest.TestCase):

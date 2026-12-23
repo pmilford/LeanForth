@@ -12,7 +12,8 @@
 \       recheck.fs would check, as the lines of its export, with the units it uses; what
 \       each name of an import meant; the refusals of pass 1; the constants no slot
 \       holds; the names that the public part of the file's module (its ModuleData,
-\       borrowed) misshows (settled.fs); the operations refused. False: that part cannot
+\       borrowed) misshows (settled.fs); the operations refused and the kernel's
+\       lesser answers. False: that part cannot
 \       be read. Without kenv (0: Lean reported errors) only the refusals and the
 \       operations
 \   units-stopped ( s code told? slab -- )  the text of a run that stopped early: why (a
@@ -27,7 +28,8 @@
 \   handed-finished? ( -- flag )  Lean reported no error
 \   handed-stop ( -- s code | 0 0 ), handed-told? ( -- flag )  units-stopped's
 \       (the refusals are added to add-decl.fs's as they are read)
-\   handed-operations ( -- mask )  rt/io.fs's
+\   handed-notes! ( -- )  what the other process noted of operations refused (rt/io.fs) and
+\       of the kernel's answers to its code (ask.fs) is now this one's
 \   handed-meant ( -- a )  an Array of triples: a name, the name of the module that shows
 \       it (or box 0) and, boxed, the address of the object, or meant-smuggled,
 \       meant-changed or, for an import that the file sees, meant-foreign;
@@ -50,6 +52,7 @@ base @ decimal
 require ../lib/slab.fs
 require ../lib/fields.fs
 require ../lib/decimal.fs
+require ./ask.fs
 require ./recheck.fs
 require ./settled.fs
 
@@ -72,7 +75,8 @@ begin-structure /un
   /slab +field un-units     \ /handed each
   /slab +field un-line      \ a copy of the line being given out
   field: un-own             \ how many constants the file ended with; read: one more, or 0
-  field: un-finished  field: un-told  field: un-operations
+  field: un-finished  field: un-told
+  field: un-operations  2 cells +field un-answers   \ the masks of rt/io.fs and ask.fs
   field: un-why  field: un-code
   field: un-whole           \ true: the last line was read
   /slab +field un-numbers   \ writing: a unit's number in the text
@@ -91,7 +95,8 @@ lf-bridge set-current
 : handed-finished? ( -- flag ) un un-finished @ ;
 : handed-told? ( -- flag ) un un-told @ ;
 : handed-stop ( -- s code | 0 0 ) un un-why @ un un-code @ ;
-: handed-operations ( -- mask ) un un-operations @ ;
+: handed-notes! ( -- )
+  un un-operations @ io-refused-mask!  un un-answers 2@ kernel-told! ;
 : handed-meant ( -- a ) un un-meant @ ;
 : handed-unowned ( -- a ) un un-unowned @ ;
 : handed-misshown ( -- a ) un un-misshown @ ;
@@ -127,7 +132,7 @@ lf-bridge-private set-current
 : writing ( slab -- )
   units-let-go un un-out !
   refusals 0 ?do i refusal@ refusal-line loop
-  s" o" put io-refused-mask@ number+ line. ;
+  s" o" put io-refused-mask@ number+ kernel-told@ swap number+ number+ line. ;
 
 \ What a name of an import meant: the module that shows it and the object, when they are
 \ the final Environment's too (recheck.fs's env-mine?).
@@ -202,7 +207,7 @@ lf-bridge-private set-current
 : name-list ( c-addr u -- list )
   mk-empty-array {: a :}
   begin dup while a-name counted a swap array-push to a repeat 2drop  a array-to-list ;
-: name-read ( c-addr u -- ) a-name counted {: p :} field p -rot mk-string name-mk-str
+: string-name-read ( c-addr u -- ) a-name counted {: p :} field p -rot mk-string name-mk-str
   un un-list held+ ended ;
 : number-name-read ( c-addr u -- )
   a-name counted {: p :} number p swap cell-to-nat name-mk-num un un-list held+ ended ;
@@ -210,7 +215,8 @@ lf-bridge-private set-current
   code {: k :} flag {: checked :} field mk-string {: text :} a-name {: name :}
   name-list  refusal+ {: r :}  r refusal-names !  name counted r refusal-name !
   text r refusal-text !  checked r refusal-checked !  k r refusal-code ! ;
-: operations-read ( c-addr u -- ) number un un-operations ! ended ;
+: operations-read ( c-addr u -- )
+  number un un-operations !  number {: bare :} number bare swap un un-answers 2! ended ;
 : meant-read ( c-addr u -- )
   a-name counted {: n :} a-name counted {: m :} number {: x :} ended
   n m x box 0 ctor-3 un un-meant held+ ;
@@ -241,7 +247,7 @@ lf-bridge-private set-current
 : finished-read ( c-addr u -- ) ended true un un-finished ! true un un-whole ! ;
 : errors-read ( c-addr u -- ) ended true un un-whole ! ;
 create line-words   \ the first letter of a line, and who reads the rest
-  char s , ' name-read ,  char n , ' number-name-read ,  char r , ' refusal-read ,
+  char s , ' string-name-read ,  char n , ' number-name-read ,  char r , ' refusal-read ,
   char o , ' operations-read ,  char i , ' meant-read ,  char u , ' unit-read ,
   char a , ' unowned-read ,  char p , ' misshown-read ,
   char c , ' own#-read ,  char f , ' finished-read ,
@@ -256,14 +262,14 @@ here line-words - 2 cells / constant #line-words
 : all-read ( c-addr u -- )
   begin dup while 2dup 10 before-char 2>r 10 after-char 2r> one-read repeat 2drop ;
 : lines-whole? ( c-addr u -- flag ) dup if + 1- c@ 10 = else nip then ;
-: reading ( -- )
+: read-begun ( -- )
   units-let-go  mk-empty-array un un-list !  mk-empty-array un un-meant !
   mk-empty-array un un-unowned !  mk-empty-array un un-beside !
   mk-empty-array un un-misshown !  /handed dup slab-limit-max un un-units slab-init ?room
   1 chars dup slab-limit-max un un-line slab-init ?room ;
 lf-bridge set-current
 : units-read ( c-addr u -- flag )
-  reading  2dup lines-whole? 0= if 2drop false exit then
+  read-begun  2dup lines-whole? 0= if 2drop false exit then
   ['] all-read catch dup units-malformed = if drop 2drop false exit then throw
   un un-whole @ ;
 lf-bridge-private set-current

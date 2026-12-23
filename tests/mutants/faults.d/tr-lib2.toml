@@ -288,7 +288,7 @@ reason = "what a process said before it died is checked as if it were all"
 [[fault]]
 id = "trlib2-halves-operations-lost"
 file = "src/cli/elab.fs"
-old = '''  handed-operations io-refused-mask!'''
+old = '''  handed-notes!'''
 new = '''  '''
 test = "$GFORTH -r 16M tests/cli/elab.fs"
 reason = "an operation refused to the file's code is not told by the second half"

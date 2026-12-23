@@ -6,6 +6,7 @@
 \ allocation refused in turn (the out-of-memory panic, never another answer).
 include ../support/heap-watch.fs
 include support.fs
+include leaks.fs
 create m /memo allot  m /memo erase
 : n-a ( -- n ) s" a" nm ;   : n-b ( -- n ) s" b" nm ;
 : put ( x c-addr u -- ) nm dup >r m nmap! r> dec ;
@@ -37,7 +38,7 @@ T{ ' fill-k rs-checked 0 probe 99 probe -> 1 box 100 box }T
 : blocks-after ( xt -- n ) live-blocks @ >r execute live-blocks @ r> - ;
 m nmap-free
 T{ ' fill-k blocks-after 0> -> true }T
-T{ ' fill-k blocks-after ' fill-k blocks-after -> 0 0 }T  \ the same keys again: nothing new
+T{ ' fill-k leaked-by -> 0 }T  \ the same keys again: nothing new
 m nmap-free
 T{ live-blocks @ ' fill-k execute m nmap-free live-blocks @ - -> 0 }T
 

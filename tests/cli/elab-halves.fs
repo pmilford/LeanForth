@@ -44,6 +44,8 @@ T{ ' over-block neither-accepts? ' other-ctor neither-accepts? -> true true }T
 T{ ' replaced-ends ' replaced-fails ' gap-ends ' example-ends ' again-good-ends ' group-ends ' groups
    ' ctors-refused ' own-axiom 9 all-same? -> true }T
 T{ ' catches ' uncaught-refusal ' wrong-hidden 3 all-same? -> true }T
+\ What the kernel answered to the file's code, or could not, is told by the second half too.
+T{ ' asks-fun ' asks-prop ' asks-lost ' asks-gap 4 all-same? -> true }T
 strict? off
 T{ ' by-axiom ' by-helper ' good 3 all-same? -> true }T
 strict? on

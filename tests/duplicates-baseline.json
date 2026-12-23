@@ -2107,10 +2107,11 @@
   "tokens": 8
  },
  "fe132db8322b": {
-  "copies": 3,
+  "copies": 4,
   "kind": "shape",
   "members": [
    "src/bridge/expr.fs:get-app-fn",
+   "src/bridge/expr.fs:peeled",
    "src/core/annotations.fs:lf-annot-strip",
    "src/present/proof-outline.fs:lf-ol-head"
   ],

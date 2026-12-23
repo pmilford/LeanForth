@@ -254,8 +254,9 @@ reason = "every THROW (the runtime's out-of-memory panic too) reported as deep r
 [[fault]]
 id = "tr4a-kexc-parts-reversed"
 file = "src/bridge/kexc.fs"
-old = '''  dup >r name-pre dup scalar? if drop else sep u recurse sep u msg+ then r> name-part+ ;'''
-new = '''  dup >r r> name-part+ swap name-pre dup scalar? if drop else sep u recurse then ;'''
+old = '''  dup >r name-pre dup scalar? if drop else sep u xt recurse sep u msg+ then
+  r> xt execute ;'''
+new = '''  tuck xt execute swap name-pre dup scalar? if drop else sep u xt recurse then ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a name's parts printed in the wrong order or not all (a.b.3 as 3)"
 

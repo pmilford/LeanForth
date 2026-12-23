@@ -142,7 +142,18 @@ def lean_run(lean, path, *options):
     return run.returncode, run.stdout + run.stderr
 
 
-ACCEPTED = re.compile(r"^(\S+): accepted(?:; axioms: |; NOT PROVED: depends on )([^;]*);", re.M)
+ACCEPTED = re.compile(r"^(\S+): accepted(?:; axioms: |; NOT PROVED: depends on )([^;]*)(?:; also on ([^;]*))?;",
+                      re.M)
+LINE = re.compile(r"^(\S+): accepted; (.*)", re.M)
+ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
+
+
+def well_placed(line):
+    """The allowed axioms, and they alone, stand after `axioms:` and `also on`."""
+    parts = [re.search(rf"(?:^|; ){word} ([^;]*);", line)
+             for word in ("axioms:", "NOT PROVED: depends on", "also on")]
+    proved, unproved, also = [set(m[1].split(", ")) if m else set() for m in parts]
+    return proved <= ALLOWED | {"none"} and also <= ALLOWED and not unproved & (ALLOWED | {"none"})
 
 
 def unprefixed(name):
@@ -152,8 +163,8 @@ def unprefixed(name):
 
 def axiom_failures(lean, path, text, report, options=()):
     """The declarations whose axioms Lean's #print axioms gives otherwise."""
-    listed = [(n, set() if a == "none" else set(a.split(", ")))
-              for n, a in ACCEPTED.findall(report) if n != "example" and "private" not in text]
+    listed = [(n, set() if a == "none" else set(a.split(", ")) | set(also.split(", ") if also else ()))
+              for n, a, also in ACCEPTED.findall(report) if n != "example" and "private" not in text]
     path.write_text(text + "".join(f"#print axioms {n}\n" for n, _ in listed))
     _, output = lean_run(lean, path, *options)
     lean_axioms = {}
@@ -161,11 +172,10 @@ def axiom_failures(lean, path, text, report, options=()):
         lean_axioms[unprefixed(name)] = {a.strip() for a in body.split(",")}
     for name in re.findall(r"'(\S+)' does not depend on any axioms", output):
         lean_axioms[unprefixed(name)] = set()
-    # A NOT PROVED line names only the axioms outside the allowlist.
-    allowed = {"propext", "Classical.choice", "Quot.sound"}
     return [f"axioms of {n}: LeanForth {sorted(a)}, Lean {sorted(lean_axioms.get(n, {'?'}))}"
-            for n, a in listed
-            if a != lean_axioms.get(n) and a != lean_axioms.get(n, set()) - allowed]
+            for n, a in listed if a != lean_axioms.get(n)] + \
+        [f"an axiom under the wrong heading: {n}: accepted; {line}"
+         for n, line in LINE.findall(report) if not well_placed(line)]
 
 
 def toolchain(lean):
@@ -198,7 +208,7 @@ def exported(lean, folder, path, names):
 def closure_failures(lean, folder, path, report):
     """The imported constants checked against pinned leanexport's closure. The session's base (Eq
     and the quotient) is always checked."""
-    own = {n for n, _ in ACCEPTED.findall(report)}
+    own = {n for n, *_ in ACCEPTED.findall(report)}
     checked = set(re.findall(r"(?m)^checked (.*)$", report))
     theorems = own - {"example"}
     wanted = {n for n in exported(lean, folder, path, sorted(theorems))

@@ -2466,6 +2466,29 @@ Forth review and the full tests are clean.
 **Added after the answer**, from the review: `check` ends with status 5, an internal fault, when the names and the marks disagree, as `elab`
 does. Before, it printed "depends on an axiom" with status 0. Only a fault of LeanForth's own can cause it.
 
+**Asked again and answered** (2026-12-23, morning): both points that the first summary did not name, `check`'s status 5 above, and that `elab` no longer
+says NOT PROVED of a theorem resting on Lean's own exact `Classical.choice` or `propext` when a file that imports nothing declares them (`check`
+never did). The owner: "ok, continue"; taken as yes to both, and told so.
+
+## Lean's own parser stays (2026-12-23)
+
+On 2026-12-18 (item 2 of the change of route) Lean's own parser reading the source was "not wanted". `elab` has used it since, compiled to Forth words
+like the rest of Lean's front end, without the owner having been asked; that was said plainly on 2026-12-23, with the question whether LeanForth may
+keep using it, for Mathlib's files and later for the LeanForth text (question 1 of the text's design, LEANFORTH_TEXT.md on branch tr-text-design).
+
+- **Recommendation given:** keep it. It knows every notation that Mathlib defines, and a parsing mistake cannot get a false theorem accepted. The
+  other way is our own Forth parser, about 600 lines more (estimate) and work at each new Lean version.
+- **Answer:** "ok, continue". So Lean's parser, running as Forth words, reads both. The rest of item 2 stands: no code from Lean's compiler in the
+  product but the one-time seed.
+
+## Mathlib before its rewriting as LeanForth text (2026-12-23)
+
+The owner asked to go on with the plan for Mathlib and to rewrite Mathlib as LeanForth text later, and whether the rewriting should come first as a way
+to get Mathlib done. Looked at that day: `bin/leanforth convert` stops at the first import of the two Mathlib files tried (`Order/Basic`,
+`Data/Nat/Factorial/Basic`; status 2), its grammar data cannot be made for `Mathlib.Order.Basic`, and the new text is a design without code. Rewritten
+text goes through the same elaborator and kernel, so it saves no time. **Answer:** "ok, continue" to the order recommended: check each library
+theorem once a run (ADR 0025), time 100 files, run all of Mathlib, then our own build and the LeanForth text.
+
 ## A library theorem checked once in a run of many files: approved for building (2026-12-22)
 
 [ADR 0025](../adr/0025-library-checked-once.md), plan 9.4.9zo. Asked with a plain summary of the design after its review and of slice 1's

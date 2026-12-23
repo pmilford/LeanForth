@@ -1,0 +1,19 @@
+# Planted faults of the answers to the review of stage A of ADR 0025 (branch tr-lib2-join,
+# 2026-12-23; docs/development/forth-reviews/2026-12-23-join-many-files.md). Read with
+# tests/mutants/faults.toml as one list.
+
+[[fault]]
+id = "trlib2r-questions-unhanded"
+file = "src/rt/io.fs"
+old = '''[ 1 #noted lshift 1- ] literal'''
+new = '''[ 1 #ops lshift 1- ] literal'''
+test = "$GFORTH -r 16M tests/cli/elab.fs"
+reason = "a question to the kernel without an answer is noted in the copy that ran the file's code, and the report of the other gives status 0"
+
+[[fault]]
+id = "trlib2r-lesser-answers-unhanded"
+file = "src/bridge/units.fs"
+old = '''un un-answers 2@ kernel-told! ;'''
+new = '''kernel-bare-clear ;'''
+test = "$GFORTH -r 16M tests/cli/elab.fs"
+reason = "an answer that may lack metadata of Lean's is not told by the report of the checking copy: status 0"

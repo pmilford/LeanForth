@@ -1246,6 +1246,7 @@ test: test-rt test-rt-exit
 test-bridge:
 	$(RUN) $(GFORTH) tests/bridge/data.fs
 	$(RUN) $(GFORTH) tests/bridge/terms.fs
+	$(RUN) $(GFORTH) tests/bridge/print.fs
 	$(RUN) $(GFORTH) tests/bridge/maps.fs
 	$(RUN) $(GFORTH) tests/bridge/mvars.fs
 	$(RUN) $(GFORTH) -l 1M tests/bridge/report.fs
@@ -1256,6 +1257,8 @@ test-bridge:
 	$(RUN) $(GFORTH) tests/bridge/closure.fs
 	$(RUN) $(GFORTH) tests/bridge/session.fs
 	$(RUN) $(GFORTH) tests/bridge/add-decl.fs
+	$(RUN) $(GFORTH) tests/bridge/ask.fs
+	$(RUN) $(GFORTH) tests/bridge/mdata.fs
 	$(RUN) $(GFORTH) tests/bridge/recheck.fs
 	$(RUN) $(GFORTH) tests/bridge/units.fs
 	$(RUN) $(GFORTH) tests/bridge/compare.fs

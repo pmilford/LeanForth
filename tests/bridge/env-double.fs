@@ -25,6 +25,10 @@ get-current lean-code set-current
   dec swap dec ;
 set-current
 bridge-bind
+\ The Environment that the file imported, as Lean's front end marks it (0 for none).
+lf-rt-private order+
+: file! ( env | 0 -- ) first-marked ! ;
+previous
 
 \ ---- Objects: names, values, declarations.
 : prop ( -- e ) zero sort ;

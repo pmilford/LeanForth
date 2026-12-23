@@ -226,6 +226,32 @@ elab "restated " n:ident " as " m:ident : command => liftCoreM do
   async.commitCheckEnv env
   setEnv async.mainEnv
 end
+=== module K
+def Claim : Prop := True
+def useC : Claim := trivial
+def k : Nat := (fun _ : Claim => 5) useC
+def k2 : Nat := k + 1
+=== module Forge
+module
+public meta import Lean
+meta import all Lean.Environment
+open Lean Elab Command Meta
+public meta section
+/-- The first name's value replaced by the second constant in the map of the imports. -/
+def forged (env : Environment) (n v : Name) : Environment := Id.run do
+  let k := env.toKernelEnv
+  let some (.defnInfo i) := k.find? n | return env
+  let j := ConstantInfo.defnInfo { i with value := mkConst v }
+  env.setCheckedSync { k with constants := { k.constants with map₁ := k.constants.map₁.insert n j } }
+elab "ask! " a:ident n:ident v:ident : command => liftTermElabM do
+  let r := Kernel.whnf (forged (← getEnv) n.getId v.getId) {} (mkConst a.getId)
+  IO.println s!"{r.toOption.map toString}"
+/-- An Environment without imports, with a constant that uses one nobody has. -/
+elab "ask_lacking!" : command => liftTermElabM do
+  let env ← mkEmptyEnvironment
+  let dd := .defnInfo { name := `dd, levelParams := [], type := .sort .zero, value := mkConst `Foo, hints := .abbrev, safety := .safe }
+  IO.println s!"{(Kernel.check (env.setCheckedSync (env.toKernelEnv.add dd)) {} (mkConst `dd)).toOption.isSome}"
+end
 === module Hooks
 module
 public meta import Lean.Elab.Command
@@ -294,6 +320,55 @@ public meta import Lean
 open Lean Elab Command
 private_only Claim : True
 run_cmd liftCoreM <| addDecl <| .thmDecl { name := `claim_holds, levelParams := [], type := mkConst `Claim, value := mkConst ``True.intro }
+=== case kernel-asked
+says t: accepted; axioms: none;
+says u: accepted; axioms: none;
+says accepted: 3 declarations
+prints t : true true
+module
+public meta import Lean
+meta import all Lean.Environment
+open Lean Meta
+public theorem t : 1 + 1 = 2 := rfl
+theorem hidden : 2 + 1 = 3 := rfl
+#eval show MetaM Unit from do
+  let env ← getEnv
+  let ok := fun (r : Except Kernel.Exception Expr) => r.toOption.isSome
+  IO.println s!"t : {ok (Kernel.check env {} (mkConst ``t))} {ok (Kernel.check env {} (mkConst ``hidden))}"
+public theorem u : 1 + 2 = 3 := by have := hidden; rfl
+=== case kernel-asked-of-another-constant
+status 2
+says u: accepted; axioms: none;
+says Lean.Kernel.check: not supported yet by LeanForth: LeanForth refused it
+module
+public meta import Lean
+meta import all Lean.Environment
+open Lean Meta
+#eval show MetaM Unit from do
+  let other := (← getEnv).toKernelEnv.add (.defnInfo { name := `u, levelParams := [], type := mkConst ``Nat, value := mkConst ``Nat.zero, hints := .abbrev, safety := .safe })
+  IO.println s!"{(Kernel.check ((← getEnv).setCheckedSync other) {} (mkConst `u)).toOption.isSome}"
+public theorem u : 1 + 2 = 3 := rfl
+=== case kernel-asked-of-a-forged-import
+status 2
+says honest: accepted; axioms: none;
+says honest2: accepted; axioms: none;
+says Lean.Kernel.whnf: not supported yet by LeanForth: LeanForth refused it
+never rejected
+import K
+import Forge
+ask! k Claim False
+theorem honest : k = k := rfl
+ask! Claim Claim False
+theorem honest2 : k2 = k2 := rfl
+=== case kernel-asked-first
+status 2
+says p: accepted; axioms: none;
+says Lean.Kernel.check: not supported yet by LeanForth: LeanForth refused it
+module
+public meta import Lean
+public meta import Forge
+ask_lacking!
+public theorem p (x : IO.Promise Nat) : x = x := rfl
 === case hidden-theorem
 says t1: accepted; axioms: none; uses
 says t2: accepted; NOT PROVED: depends on realAx; uses

@@ -119,6 +119,14 @@
   "shuffles": 4,
   "words": 116
  },
+ "src/bridge/ask.fs": {
+  "globals": 1,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 2,
+  "shuffles": 1,
+  "words": 64
+ },
  "src/bridge/closure.fs": {
   "globals": 1,
   "long lines": 0,
@@ -160,12 +168,12 @@
   "words": 40
  },
  "src/bridge/expr.fs": {
-  "globals": 22,
+  "globals": 24,
   "long lines": 0,
   "long words": 0,
   "rstack": 2,
   "shuffles": 1,
-  "words": 95
+  "words": 98
  },
  "src/bridge/inductive.fs": {
   "globals": 6,
@@ -223,6 +231,14 @@
   "shuffles": 0,
   "words": 1
  },
+ "src/bridge/print.fs": {
+  "globals": 4,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 10,
+  "shuffles": 0,
+  "words": 51
+ },
  "src/bridge/profile.fs": {
   "globals": 1,
   "long lines": 0,
@@ -230,6 +246,22 @@
   "rstack": 0,
   "shuffles": 0,
   "words": 3
+ },
+ "src/bridge/mdata.fs": {
+  "globals": 2,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 4,
+  "shuffles": 2,
+  "words": 26
+ },
+ "src/bridge/read-back.fs": {
+  "globals": 2,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 2,
+  "shuffles": 4,
+  "words": 34
  },
  "src/bridge/recheck.fs": {
   "globals": 3,

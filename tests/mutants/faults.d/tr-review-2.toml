@@ -260,3 +260,19 @@ old = '''  lf-env-axioms ok? if lf-env-unproved 0<> else drop true then ;'''
 new = '''  lf-env-axioms drop lf-env-unproved 0<> ;'''
 test = "$GFORTH tests/core/environment.fs"
 reason = "an axiom whose recorded bits cannot be read is left out of the names a theorem is not proved for"
+
+[[fault]]
+id = "elab-allowed-axioms-dropped"
+file = "src/cli/elab.fs"
+old = '''  0 el el-listed !  dup ['] .also axioms-each ;'''
+new = ''';'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a NOT PROVED line leaves out propext, Classical.choice and Quot.sound, on which the declaration rests as well"
+
+[[fault]]
+id = "elab-also-names-all"
+file = "src/cli/elab.fs"
+old = ''': .also ( d -- ) dup lf-env-unlisted? if drop else s" ; also on " .named then ;'''
+new = ''': .also ( d -- ) s" ; also on " .named ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the axioms that make a declaration NOT PROVED are named a second time among the allowed ones"

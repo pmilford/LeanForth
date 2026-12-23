@@ -28,6 +28,8 @@ as the C signatures do. The two exceptions are `instantiate-expr-mvars` and
 | `expr-lt`, `expr-quick-lt` | `library/expr_lt.cpp` | `lt.fs` |
 | `replace-expr`, `find-expr`, `find-ext-expr` | `kernel/replace_fn.cpp`, `for_each_fn.cpp` | `replace.fs` |
 | `instantiate-expr-mvars`, `instantiate-level-mvars` | `library/instantiate_mvars.cpp`, `scope_cache.h` | `mvars.fs`, `scope.fs`, `names.fs` |
+| `expr-dbg-to-string` (`Expr.dbgToString`, which `toString` of an `Expr` gives) | `library/print.cpp`, `kernel/level.cpp` 344-384, `util/escaped.cpp` | `print.fs` |
+| `kernel-check`, `kernel-whnf`, `kernel-is-def-eq` (`Lean.Kernel.check`, `whnf`, `isDefEq`) | `kernel/type_checker.cpp`, `library/elab_environment.cpp` 48-67 | `ask.fs`, `read-back.fs` |
 | `internal-get-option-overrides` (Lean's empty Options, by the export `lean_options_get_empty`; part P3a) | `util/options.cpp` 59-65 | `options.fs` |
 | `profileit` (the function run, as with the option `profiler` off, read through the export `lean_get_profiler`; with it on an internal panic; part P3a) | `library/time_task.cpp` 85-90 | `profile.fs` |
 
@@ -167,9 +169,60 @@ kernel is an exception, never an acceptance: fuel run out (from `maxHeartbeats`,
 Lean's `realizeConst` also sets itself while it makes `d.eq_1` for `simp [d]`, `rw [d]` or
 `split`) check the declaration like any other, with the default fuel. Lean never checked
 what they refuse, so such a refusal is never counted as one of Lean's.
-`kernel-whnf`, `kernel-is-def-eq` and `kernel-check` (`kernel-debug.fs`) give
-`other "LeanForth: Lean.Kernel.X is not available: LeanForth's kernel checks declarations,
-it gives no terms"`, never a term or a yes.
+
+### Questions to the kernel
+
+`ask.fs` answers the questions of Lean's code about a term over an Environment and a local context: `Lean.Kernel.check` (its
+type, the whole term checked), `Lean.Kernel.whnf` (its weak head normal form) and `Lean.Kernel.isDefEq` (of two terms, which go
+as one application, never typed). The kernel here checks one declaration in one slot, so a question takes a slot of its own that
+**always ends rejected** ([ADR 0012](../adr/0012-checked-environment.md), Amendment 4). `session.fs` alone says so: the
+session's check word is `judge-slot`, which takes a waiting question, runs it and ends the check with `rejected`.
+
+1. **Before the kernel.** `toKernelEnv`; then the refusals that touch nothing: the session at work (`ks-busy?`), hidden
+   parts of the imports not read. Lean's own refusals of a metavariable, a loose bound variable, an unknown free
+   variable, a missing or unsafe constant.
+2. **The term.** Closed over the locals it reaches, through types and let values, as `fun` and `let` (`lctx.fs`). The
+   rest of the context stays out: its types can hold metavariables. Every universe parameter met is declared.
+3. **The step.** `ks-ask` writes it as the value of a theorem whose type is `Prop`, which the ordinary check would
+   reject too. In the check the binders of the locals are entered without a check of their types, as Lean has them in
+   its context; the question's job is done on the rest (inference, `lf-whnf-on`, the comparison) and its result read back
+   (`read-back.fs`) as a Lean object into a cell. A no of `isDefEq` counts only when the kernel decided it.
+4. **The answer** is read from that cell and from how the check ended before it was rejected, never from the outcome.
+   Without one: for `check` Lean's exception when the kernel gives a rule, else `other "LeanForth: Lean.Kernel.X has no
+   answer: ..."`, noted (`rt/io.fs`'s `io-asked-noted`), so that `elab` ends with status 2. A THROW of a kernel word breaks the session, as in a
+   declaration's check; only the reading back is caught.
+
+What it leaves: the slot, without owner, and the imported constants it needed, checked and counted as a declaration's.
+**A question changes nothing for a later declaration** (`ks-apart`):
+
+- It is asked over the file's own imports. Lean's front end marks the Environment that it imported persistent before any code
+  of the file runs (`Environment.lean` 2403), and the runtime keeps the first object so marked (`runtime-first-marked`); every Environment
+  made by adding to it shares its map of the imports (`file-kenv`, `imports-of`). Over another map (one changed by hand,
+  or of `importModules` or `mkEmptyEnvironment`) only a term that needs no constant has an answer, also when the session
+  has the constant already: it would be the file's, not the asked Environment's.
+- A constant that the session does not know and the file did not import, put in without the kernel, is refused before it is
+  written (`strange?`). So each constant that a question adds rests on the file's imports alone, as a declaration would have added it.
+- After such a refusal, or a THROW, what was met and not written is forgotten (`cl-forget`). A refusal by the kernel is kept:
+  the import is at fault, for a declaration too.
+- The first check of a `module` file notes no name for it, and looks for hidden constants in the modules of the file's own
+  imports, whoever asks first (`parts-ready`).
+- A session that it opened over an Environment without the quotient is closed again.
+
+What is left: the room its slot takes among the session's expressions; and in a `module` file a hidden constant that a question
+needed counts as one that a declaration needed, so a declaration of the same name is then `not supported` (`ks-clash`).
+
+**Differences from Lean.** The stores have no binder names and no `mdata`: each binder of an answer is named `x`, with
+the default binder info, and `kernel-bare-each` then gives `elab` a line for its report; the status stays. An `mdata` counts for
+Lean's `==`, so an answer that may have lost one is noted apart (`kernel-lost-each`), and the status is 2. `mdata.fs` says when: the term under
+each mdata node of the term asked about, and of every constant that the check looked up by name (the only ones whose type, value or
+rules it can have copied: the check's candidate lists its look-ups), is a pattern (for `check`, when one matches, a second step infers
+the type without checking, and only what that looks up counts, not what was unfolded to compare two types), whose bound variables stand for anything, and
+the answer has a node that matches one (but for the head of a normal form, where Lean strips it). A match can be chance. Most
+mdata are the `@&` of a binder's type, matched with the types of binders alone. Not noticed: an mdata around nothing but a parameter
+of a constant (`@& α`, `inaccessible(n)`), which would match every answer. When a term has two faults the exception can be the other one, as
+metavariables and constants are looked for first. A universe metavariable, which Lean's kernel takes, is not answered.
+Lean's kernel puts a term that `check` refuses (a metavariable, an unknown constant, a wrong type) through `whnf` and `isDefEq` all the
+same; here such a question has no answer when the audit or a rule refuses it, never a `false`.
 
 **Differences from Lean** (each pinned by `tests/kernel-calls/differences.txt`, a unit test or a case of
 `tests/elab/corpus.txt`):
@@ -184,7 +237,7 @@ it gives no terms"`, never a term or a yes.
   Lean's exact text.
 - Where the type has a kernel error and the value an audit error (or a type error comes
   before an unknown constant in the same term), Lean may report the other one first.
-- Names are printed without Lean's `«»` escaping.
+- Names are printed without Lean's `«»` escaping, but an empty part is `«»`, as the C++ writes it.
 - A name part or a number too large for a cell ends the step without a verdict
   (`other "LeanForth: 'n' is not checked: the kernel's step ended without a verdict: unsupported"`).
 - Quotient declarations, unsafe inductive blocks and relaxed declarations over imported unsafe or
@@ -451,7 +504,7 @@ that Lean builds from projections instead, or none).
 - **Differential test:** `make test-bridge-e2e`, or by hand
   `GFORTH=... python3 tests/bridge/run-bridge.py`. `bin/leanforth run` of
   `BridgeTest.report` on `tests/bridge/fixtures/bridge.seed` must print pinned Lean's lines,
-  `bridge.expected`. Run on 2026-12-19, it printed `8892 of 8892 lines equal`:
+  `bridge.expected`. Run on 2026-12-23, it printed `9413 of 9413 lines equal`:
   - 375 terms (200 constants of Init, hand-made edges, the review's 111 probe cases and the
     re-check's 10), each through every function above;
   - 600 metavariable cases, 33 expressions and 9 levels in 8 contexts, with direct, delayed,
@@ -463,7 +516,10 @@ that Lean builds from projections instead, or none).
     of each (binder info, `KVMap` and data-value orders, bvars past 32 bits); the re-check's
     42 expressions and 6 levels (`nestExprs`, `nestLevels`): delayed chains three deep, a
     delayed mvar nested in its own argument (the result scopes that `scope_cache` merges),
-    pending values with a let, mdata and a projection, lifts to 1048574.
+    pending values with a let, mdata and a projection, lifts to 1048574;
+  - `dbgToString` of each of the 375 terms and of 146 more (`dbgExprs`): binders whose name a
+    constant or free variable of the body has, numbered and anonymous names, each binder info,
+    arrows, `have`, levels of every kind, literals with quotes and a NUL, mdata of every value.
 
   `python3 scripts/bridge_fixtures.py [LEAN]` remakes the fixtures from
   `tests/bridge/fixtures/Bridge.lean` and `tests/bridge/make_cases.lean`, in about 65 s.
@@ -471,6 +527,8 @@ that Lean builds from projections instead, or none).
   - `tests/bridge/data.fs`;
   - `terms.fs`: each extern's results, panics, arguments that are not scalars, stack effects
     and counts;
+  - `print.fs`: `dbgToString`'s text for each kind of expression, a binder's new name, counts
+    and refused allocations;
   - `maps.fs`: the name maps and the scope cache;
   - `mvars.fs`: write-backs, malformed nodes, the lift cache keyed by its input, and every
     allocation refused in turn (`heap-throw-sweep` of `tests/support/heap-watch.fs`, also in
@@ -488,6 +546,9 @@ that Lean builds from projections instead, or none).
     writer gives, each refusal and its exception, the visible set (backtracking, a replaced
     name, a second context), every verdict code's heading, fuel, cancel and stack limits, and
     every allocation refused in turn in the add, the refusal and the writer;
+  - `ask.fs`: a question's answers, Lean's refusals, the questions without an answer, and what one may not leave behind (above);
+    the same types node by node against pinned Lean: `kernel-types` of `tests/elab/corpus.txt`, 65 terms, and
+    `kernel-forms`, 51 normal forms and 28 comparisons;
   - `compare.fs` (`elab --compare`): each way two constants of one name can compare, those only one side has, the unsafe
     and partial apart, malformed module data; what a module's public part may show of a constant (`shown-as?`), and parts that differ;
   - the constants of the finished file (`settled.fs`): in `tests/cli/elab.fs` on the double, in `tests/elab/corpus.txt`
@@ -503,15 +564,15 @@ that Lean builds from projections instead, or none).
   the imports. All were caught on 2026-12-19. `tr-4a.toml` plants 63 in the add path's
   trust boundary (the object writer, one or more for every field it writes, the verdict
   reading, the visible-set rule, the insert of the very objects written, the audits and the
-  record layer), all caught on 2026-12-19.
+  record layer), all caught on 2026-12-19. `tr-survey-gaps.toml` plants 76 in `print.fs`,
+  `kexc.fs`, `ask.fs`, `mdata.fs`, `read-back.fs`, `closure.fs`, `session.fs`, `recheck.fs`, `elab.fs`,
+  `rt/nat.fs` and `rt/externs.fs`, all caught on 2026-12-23.
 
 ## Limits and not yet
 
 - `eval-const`, compacted regions and the LLVM bindings are outside P4a and
   slice 4a. They stay counted as missing runtime words (`bin/leanforth run --missing`).
-  `add-decl`, `elab-add-decl`, their without-checking twins and the three kernel-debug words
-  are written (slice 4a, above).
+  `add-decl`, `elab-add-decl`, their without-checking twins, `kernel-check`, `kernel-whnf` and `kernel-is-def-eq` are written.
 - Quotient declarations and unsafe inductive types are refused.
 - An unsafe or partial declaration that uses an imported unsafe or partial constant is refused as
   not supported.
-- `expr-dbg-to-string` is not ported. Init, Std and Lean use it once.

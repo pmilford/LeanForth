@@ -54,8 +54,8 @@ reason = "an operation LeanForth lacks is reported as the file's own error"
 [[fault]]
 id = "gaps-old-refusals-kept"
 file = "src/cli/elab.fs"
-old = '''io-refused-clear  front-end'''
-new = '''front-end'''
+old = '''io-refused-clear kernel-bare-clear  front-end'''
+new = '''kernel-bare-clear  front-end'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "what the start-up was refused counts against the file"
 
@@ -238,7 +238,7 @@ file = "src/cli/elab.fs"
 old = '''  dup exit-undecided <> if uncounted then  dup cli-code!'''
 new = '''  dup cli-code!'''
 test = "$GFORTH tests/cli/elab.fs"
-reason = "M2: the summary counts declarations beside `nothing of the file is reported`"
+reason = "M2: the summary counts declarations beside `nothing of the file counts`"
 
 [[fault]]
 id = "gaps-json-line-joined"

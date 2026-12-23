@@ -21,7 +21,11 @@
 \   lx-keep ( x -- x )              x (owned) kept, now borrowed
 \   locals# ( -- i )                locals so far: the next one's number
 \   local ( i -- fvar )   local-name local-type ( i -- x )   local-info ( i -- u8 )
+\   local-value ( i -- e | box0 )  a let's value
 \   local+ ( name type info -- )    a new local
+\   known-local+ ( name type info fvar -- )   known-let+ ( name type value fvar -- )
+\       a local for a free variable that the caller already has; one with a value is
+\       closed as a let, whatever xt close is given (C++'s mk_lambda)
 \   open-pi ( pi -- body )          a local for the binder (its type without
 \       optParam, autoParam and outParam marks: C++'s mk_local_decl_for), and
 \       the body with it for bvar 0
@@ -47,7 +51,7 @@ lf-bridge-private set-current
 begin-structure /lx
   field: lx-kept            \ every object the build made
   field: lx-fvars           \ local i's free variable (a telescope is its cells)
-  field: lx-decls           \ local i's name, type and binder info (boxed)
+  field: lx-decls           \ local i's name, type, binder info (boxed), and a let's value
 end-structure
 /lx context-record: lx
 : lx-cells ( -- end start ) lx /lx bounds ;
@@ -65,9 +69,15 @@ lf-bridge set-current
 : local-name ( i -- n ) 0 decl@ ;
 : local-type ( i -- e ) 1 decl@ ;
 : local-info ( i -- u8 ) 2 decl@ unbox ;
-: local+ ( name type info -- )
-  box >r counted swap counted swap r> 0 ctor-3 lx lx-decls held+
-  locals# fvar-new lx lx-fvars held+ ;
+: local-value ( i -- e | box0 ) 3 decl@ ;
+lf-bridge-private set-current
+\ (value and fvar owned, name and type borrowed)
+: decl+ ( name type info value fvar -- ) {: n t info v x :}
+  n counted t counted info box v 0 4 0 ctor-n lx lx-decls held+  x lx lx-fvars held+ ;
+lf-bridge set-current
+: local+ ( name type info -- ) 0 box locals# fvar-new decl+ ;
+: known-local+ ( name type info fvar -- ) counted 0 box swap decl+ ;
+: known-let+ ( name type value fvar -- ) counted >r counted 0 swap r> decl+ ;
 : open-pi ( pi -- body )
   dup binding-name over binding-domain counted consume-annotations lx-keep
   2 pick binding-info local+  binding-body locals# 1- local expr-instantiate1 lx-keep ;
@@ -83,7 +93,9 @@ lf-bridge-private set-current
 \ b (consumed) under the binder of local first + k, whose type may use those before it.
 : binder ( b first k xt -- b' ) {: b first k xt :}
   first k + {: i :}
-  i local-name counted  i local-type first k abstracted  b i local-info xt execute ;
+  i local-name counted  i local-type first k abstracted
+  i local-value dup object? if first k abstracted b 0 expr-mk-let exit then drop
+  b i local-info xt execute ;
 lf-bridge set-current
 : close ( e first n xt -- e' ) {: first n xt :}
   first n abstracted  n begin dup while 1- tuck first swap xt binder swap repeat drop

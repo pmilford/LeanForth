@@ -2,6 +2,8 @@
 \ in map1, the file's own in map2 (bridge/settled.fs's own-constants-each reads it). Included
 \ after module-double.fs (header').
 : some-size ( n -- raw ) box 0 box 0 ctor-2 ;
+\ (The imports' map is one object in every Environment, as Lean's own.)
+900 some-size constant map1
 : entry ( cinfo -- e ) dup inc 0 box swap 0 ctor-2 ;
 \ The file's constants as a PersistentHashMap: the newest alone, the others in a node of a
 \ node, the oldest in a collision.
@@ -11,7 +13,7 @@
   repeat drop ;
 : map2 ( list -- node ) mk-empty-array 2 box array-push swap entries+ 0 ctor-1 ;
 : smap ( list stage1 -- smap )
-  >r map2 900 some-size swap 0 2 1 alloc-ctor {: m1 m2 o :}
+  >r map2 map1 dup inc swap 0 2 1 alloc-ctor {: m1 m2 o :}
   o 0 m1 ctor-set o 1 m2 ctor-set o 16 r> ctor-set-uint8 o ;
 : environment ( own list stage1 -- kenv )   \ own: the file's own; list: all that find gives
   swap >r smap r> 0 box 0 box 0 box header' 2 6 0 alloc-ctor

@@ -225,12 +225,16 @@ compiled callers.
   is not the process's thread either; the elaborator keeps it only for its trace).
   `IO.Process.getPID` (`io-process-get-pid`) is the process id. Processes, directories and symbolic links give
   `unsupportedOperation`; each one refused is noted by its Lean name (`io-refused-each`, `io-refused-clear`, `io.fs`'s table
-  `missing-ops`), since Lean code can catch the error: `elab` reports it and gives 2 ([ELAB.md](../user/ELAB.md#what-a-files-code-can-do)). The
+  `missing-ops`), since Lean code can catch the error: `elab` reports it and gives 2 ([ELAB.md](../user/ELAB.md#what-a-files-code-can-do)).
+  The bridge notes a refused question to the kernel in the same list (`io-asked-noted`). The
   network has no words.
 - `ShareCommon.shareCommon'` (`sharecommon-quick`) gives its argument itself, as its Lean
   definition (`a := a`) says; Lean's C++ also makes equal sub-objects one object, which
   only pointer equality (`ptrEq`, `ptrAddrUnsafe`) and the memory used can see (part P3c:
-  the elaborator's `shareCommonPreDefs` before each definition).
+  the elaborator's `shareCommonPreDefs` before each definition). `ShareCommon.State.shareCommon`
+  (`state-sharecommon`, behind `Lean.ShareCommon.shareCommon`, which `bv_decide` calls) gives
+  the object and the state as they are, again its Lean definition; without the sharing a later walk
+  that remembers nodes by address can take longer.
 - `cbrt`, `exp2`, `log2`, `ceil` and `round` are made of Gforth's float words; the Float32
   functions are computed in binary64 (above).
 

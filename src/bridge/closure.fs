@@ -45,6 +45,11 @@
 \   cl-again ( -- )       after a refusal, the closure is ok again: the constants met and
 \       not written have failed, and a cl-dump that reaches one of them refuses with the
 \       same outcome, reason and culprit, writing nothing (a caller that goes on)
+\   cl-forget ( -- )      instead of cl-again, when what was asked for may leave no trace:
+\       a refusal of the emit hook is kept as cl-again keeps it (the constant itself is at
+\       fault), after any other the constants met and not written are met no more
+\   cl-new? ( cinfo -- flag )  true once for each object: the caller, who keeps what it
+\       gives to the closure alive, has it from now on
 \   cl-at-once ( i*x n xt -- outcome )  the emit hook of one export: a unit written at
 \   once cl-emit! ( emit -- )  another emit hook from now on; cl-done ( -- n ) the
 \   constants
@@ -85,8 +90,8 @@ begin-structure /cl
   field: cl-status          \ ok, or the first refusal
   field: cl-why             \ its reason, a Lean String, or 0
   field: cl-about           \ the constant it is about, a Name, or 0
-  /memo +field cl-marks     \ a ConstantInfo's address -> met (1), written (2) or
-                            \ failed (3 and more: with failure mark - 3)
+  /memo +field cl-marks     \ a ConstantInfo's address -> met (1), written (2),
+                            \ failed (3 and more: with failure mark - 3) or none (0)
   /slab +field cl-open      \ the constants met, but for the newest that are written
   /slab +field cl-failures  \ the refusals gone on after (cl-again): /failure each
   /sorter +field cl-sorter  \ a block's recursors, by their names' hashes
@@ -94,6 +99,7 @@ begin-structure /cl
   field: cl-mine-xt         \ the test of the names cl-deps passes by
   field: cl-pass-xt         \ the one in use: that, or none inside a constant
   field: cl-written         \ the constants written
+  field: cl-unit-refused    \ true: the emit hook refused the last unit
   field: cl-nat  field: cl-char  field: cl-string  field: cl-eq
   4 cells +field cl-quots   \ Names made for the closure: eight cells, from cl-nat
 end-structure
@@ -221,7 +227,8 @@ lf-bridge set-current
 lf-bridge-private set-current
 
 \ ---- dumpConstant, kind by kind (c a ConstantInfo).
-: emit ( i*x n xt -- ) cl cl-emit-xt @ execute refused ;
+: emit ( i*x n xt -- )
+  cl cl-emit-xt @ execute dup ok? 0= cl cl-unit-refused ! refused ;
 : simple-info ( c -- )
   dup cinfo-val dup val-type deps over cinfo-kind val-value ?dup if deps then
   cl-ok? if dup 1 ['] bx-cinfo emit cl-ok? if dup written! then then drop ;
@@ -321,16 +328,25 @@ lf-bridge-private set-current
 \ A constant met and not written: its mark is the newest failure's, 3 and its number.
 : failed-mark ( a-addr -- )
   @ dup mark 1 = if cl cl-failures slab-count 2 + swap mark! else drop then ;
+\ One met and not written is met no more; its entry stays (cl-new?).
+: met-off ( a-addr -- ) @ dup mark 1 = if 0 swap mark! else drop then ;
+: open-each ( xt -- ) cl cl-open slab-each  cl cl-open slab-clear ;
 lf-bridge set-current
 : cl-known? ( cinfo -- flag ) mark 0<> ;
+: cl-new? ( cinfo -- flag )
+  dup 0 cl cl-marks memo-at if drop false else 0 swap mark! true then ;
 : cl-hold ( cinfo -- ) 2 swap mark! ;
 : cl-done ( -- n ) cl cl-written @ ;
 : cl-emit! ( emit -- ) cl cl-emit-xt ! ;
 : cl-own-names! ( names -- ) cl cl-own ! ;
 : cl-again ( -- )
   cl-ok? if exit then
-  failure+ ['] failed-mark cl cl-open slab-each cl cl-open slab-clear
-  outcome-ok cl cl-status ! ;
+  failure+ ['] failed-mark open-each
+  outcome-ok cl cl-status !  false cl cl-unit-refused ! ;
+: cl-forget ( -- )
+  cl cl-unit-refused @ if cl-again exit then
+  cl cl-why held-go  cl cl-about held-go  outcome-ok cl cl-status !
+  ['] met-off open-each ;
 lf-bridge-private set-current
 : sorter-made ( -- )
   1 cells ['] sort-unsigned cl cl-sorter sorter-init drop

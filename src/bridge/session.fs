@@ -94,6 +94,17 @@
 \       and ask mine ( name -- flag ) of each name it uses itself (closure.fs's cl-mine!);
 \       a 0 for the rule above again (bridge/recheck.fs's check of a finished file);
 \   ks-keep ( -- )  ks-insert without an Environment: the ConstantInfos are inserted
+\   ks-ask ( cinfo fuel xt -- )  one step that always ends rejected (ADR 0012,
+\       Amendment 4):
+\       cinfo (borrowed) written over the slots of ks-enter's Environment, and xt ( -- )
+\       run in the place of its check; what it finds it leaves in a cell of its own
+\   ks-apart ( i*x kenv|0 xt -- j*x )  xt, a question, run so that a later declaration
+\       finds the session as without it: no name is noted for ks-over!'s mine, and a
+\       constant that the session does not know is refused (cl-refuse) before it is
+\       written, unless kenv, the Environment that the file imported, has that very
+\       object. With 0 every constant is refused
+\   ks-busy? ( -- flag )  a call has the session, or a check runs: no question now
+\   ks-own-base? ( -- flag )  the session is open over an Environment without the quotient
 \
 \ Example (the seeds of Lean loaded and bound):
 \   kenv ks-enter  decl decl-val val-type ks-need  cl-ok?
@@ -138,9 +149,16 @@ begin-structure /ks
   field: ks-records         \ how many declaration lines that one has
   field: ks-relaxed         \ true: the last run passed the relaxed check
   field: ks-no-quot         \ 0, or the outcome the Environment's own base had
+  field: ks-question        \ the xt of the question the next check is, or 0
+  field: ks-asked           \ its ConstantInfo (borrowed)
 end-structure
 /ks context-record: ks
 3 cells context-record: ks-over   \ the hooks of ks-over!, find, visible and mine, or 0
+begin-structure /apart
+  field: apart-on           \ true: a question is being asked (ks-apart)
+  field: apart-file         \ the file's Kernel.Environment (borrowed), or 0
+end-structure
+/apart context-record: apart
 : hold-cinfo ( cinfo -- ) counted ks ks-held held+ ;
 
 \ n cells of a slab of its own, all 0 (what it had is let go).
@@ -246,14 +264,28 @@ lf-bridge-private set-current
   dup ok? if drop unit-kept else nip nip with-reason then ;
 
 \ ---- The closure's other hooks, over the Environment of the call.
-: kenv-finds ( name -- cinfo | 0 )
-  counted ks ks-kenv @ counted swap environment-find option-held ;
+: found-in ( name kenv -- cinfo | 0 )
+  counted swap counted environment-find option-held ;
+: kenv-finds ( name -- cinfo | 0 ) ks ks-kenv @ found-in ;
 : kenv-has ( name -- cinfo true | false )
   ks-over @ ?dup if execute else kenv-finds then
-  dup 0= if exit then dup cl-known? 0= if dup hold-cinfo then true ;
+  dup 0= if exit then dup cl-new? if dup hold-cinfo then true ;
 : sound ( cinfo name -- cinfo true | false )
   over cinfo-shaped? if over swap named? dup 0= if nip then else 2drop false then ;
+\ A question's Environment has under that name what the session may not take: all of it
+\ when its imports are not the file's own; else a constant that neither the session knows
+\ nor the file imported. Refused before it is written, so that a later declaration finds
+\ the session as if nobody had asked.
+: strange? ( name -- flag )
+  apart apart-on @ 0= if drop false exit then
+  apart apart-file @ {: n file :}  file 0= if true exit then
+  n kenv-finds dup 0= if exit then
+  dup cl-known? if drop false else n file found-in <> then ;
+: strange ( name -- )
+  blame s" the environment asked about does not have it from the file's imports, or from"
+  msg-new s"  a declaration that the kernel accepted" msg+ outcome-unsupported cl-refuse ;
 : kenv-find ( name -- cinfo true | false )
+  dup strange? if strange false exit then
   dup kenv-has if swap sound else drop false then ;
 
 \ ---- The library slots' constants by name, and a unit met again in another environment.
@@ -328,7 +360,12 @@ texts-end constant own-base
 : base-accepted ( -- outcome )
   lf-env-view ok? slots-accepted? and lf-env-clear
   if outcome-ok else outcome-rejected then ;
-: session-check ( -- ) ['] lf-check-declaration step-check step-in ;
+\ The word that judges every slot of the session: a question's own, once, and the slot is
+\ then rejected whatever that found; else the kernel's check. The one place that says so.
+: judge-slot ( -- )
+  ks ks-question @ ?dup 0= if lf-check-declaration exit then
+  0 ks ks-question !  execute lf-meter-stop outcome-rejected lf-env-finish ;
+: session-check ( -- ) ['] judge-slot step-check step-in ;
 : base-checked ( -- outcome )
   library-fuel 64 lf-check-input nip  dup ok? if drop base-accepted then
   dup ok? if drop base-known! ['] session-check kss-ready then ;
@@ -442,13 +479,33 @@ lf-bridge set-current
   ks ks-cinfos @ ['] clash-of array-first ?dup if exit then
   lf-input-count kss-base# ?do i slot-clash ?dup if unloop exit then loop 0 ;
 
+\ ---- A question (bridge/ask.fs).
+lf-bridge-private set-current
+: question-lines ( -- outcome ) step-start ks ks-asked @ bx-cinfo bx-end ;
+: question-step ( -- )
+  ['] question-lines ['] user-set stepped drop 2drop ;
+: mine-hook ( -- a-addr ) ks-over 2 cells + ;
+: mine! ( xt | 0 -- ) dup mine-hook ! ?dup 0= if ['] listed-own? then cl-mine! ;
+\ (Another word than closure.fs's none-pass.)
+: nobody's ( name -- false ) none-pass ;
+lf-bridge set-current
+: ks-busy? ( -- flag ) ks ks-kenv @ 0<> context-in-job? or ;
+: ks-own-base? ( -- flag ) kss-open? if kss-base# 1 = else false then ;
+: ks-ask ( cinfo fuel xt -- )
+  ks ks-question !  lf-check-budget  ks ks-asked !  lf-diag-clear
+  ['] question-step catch  0 ks ks-question ! throw ;
+: ks-apart ( i*x kenv|0 xt -- j*x )
+  mine-hook @ {: before :}  swap apart apart-file !  true apart apart-on !
+  ['] nobody's mine!  catch  before mine!  apart /apart erase  throw ;
+
 \ ---- The insert: Lean's own map holds the ConstantInfos checked.
 lf-bridge-private set-current
 : inserted! ( cinfo d -- )
   over hold-cinfo over cl-hold over swap owner!
   1 0 ks ks-set memo-once ?room 0 ks ks-set memo-claim ?room drop ;
 lf-bridge set-current
-: ks-keep ( -- ) cinfos# 0 ?do i own@ ks-slot i + inserted! loop ;
+: ks-keep ( -- )
+  cinfos# 0 ?do i own@ ks-slot i + inserted! loop ;
 : ks-insert ( kenv -- kenv' ) ks-keep cinfos# 0 ?do i own@ counted environment-add loop ;
 : ks-deps ( i*x d xt -- j*x )
   swap lf-env lf-env-slot {: xt s :}
