@@ -110,7 +110,7 @@ T{ stdout-handle 1 io-prim-handle-try-lock ok-value stdout-handle io-prim-handle
    -> 1 box 0 box }T
 
 \ ---- Time, randomness, environment, heartbeats.
-T{ io-mono-ms-now io-mono-ms-now swap nat-le io-mono-nanos-now scalar? -> true true }T
+T{ io-mono-ms-now io-mono-ms-now nat-le  io-mono-nanos-now scalar? -> true true }T
 T{ get-current-time ok-value dup 0 ctor-get int-dec-nonneg swap 1 ctor-get int-dec-nonneg -> 1 1 }T
 T{ 16 io-get-random-bytes ok-value sarray-size 0 io-get-random-bytes ok-value sarray-size
    -> 16 0 }T
