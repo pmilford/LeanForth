@@ -801,6 +801,8 @@ theorem after : 1 + 1 = 2 := rfl
 theorem uses (α : Type u) (r : α → α → Prop) (a : α) : Quot.mk r a = Quot.mk r a := rfl
 === kernel-forms
 same-output
+status 2 operation
+says Lean.Kernel.whnf: not supported yet by LeanForth: its answer can lack metadata of Lean's
 says after: accepted; axioms: none;
 says Lean.Kernel.whnf: answered without binder names:
 import Lean.Meta.Check
