@@ -64,8 +64,10 @@ lf-bridge-private set-current
     module-datas swap array-uget-borrowed md-find 0= if 0 then else 2drop 0 then ;
 
 \ ---- Which slots are believed.
+\ An unsafe constant proves nothing: shown as an axiom, it stays one.
+: proof-like? ( cinfo -- flag ) dup axiom? swap cinfo-unsafe? or 0= ;
 : hides? ( name cinfo -- flag )
-  axiom? 0= if drop false exit then private-one dup if axiom? 0= then ;
+  axiom? 0= if drop false exit then private-one dup if proof-like? then ;
 : believed-mark ( d -- )
   dup ks-library? 0= if drop exit then
   dup slot-lean-name {: d n :}

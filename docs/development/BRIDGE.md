@@ -309,7 +309,7 @@ parts on disk with `unlike-each`, before a constant is written or compared; ther
 `imports-believed` (`believed.fs`) in its place, and the slots of pass 1 are the verdicts.
 
 - *Believed* is a library slot that is an axiom and whose constant in the private part of its module is none (`hides?`). Only the kind is read there.
-  A constant that is an axiom there, or that the part lacks, counts as an axiom, so a gap here gives NOT PROVED and not less. `believed?` is asked by
+  A constant that is an axiom or `unsafe` there, or that the part lacks, counts as an axiom, so a gap here gives NOT PROVED and not less. `believed?` is asked by
   every word that reads a slot's axioms (`unlisted?`, `.axiom`, `j-axiom`).
 - `settle` runs as for every file, with a rule of its own for the imports' slots (`imports-shown`; the other two are `imports-real` after pass 2 and
   `imports-whole` in a file without the header). The object that a declaration's name meant in pass 1 (`meant`) must be the final Environment's; the
@@ -488,6 +488,9 @@ that Lean builds from projections instead, or none).
     `tests/cli/test_olean.py`; faults in `tests/mutants/faults.d/tr-gaps-3.toml`;
   - `recheck.fs`: pass 2 on worlds of modules built in the test (`module-double.fs`), each outcome of a declaration
     and why; `tests/elab/elab_modules.py` has the real module files, altered ones among them.
+  - `--trust-imports` (`believed.fs`): `tests/cli/elab.fs` on the double, one case for each way out of a word; `tests/elab/elab_modules.py` runs every
+    case of `modules.txt` with a header a second time with the switch; `tests/elab/elab_compare.py` runs the command itself (JSON against the schema,
+    `--compare` refused, the switch in the environment or the file's text without effect).
 - **Planted faults:** `tests/mutants/faults.d/bridge.toml` plants 61 faults, one or more in
   each function (56 in the bridge, 4 in `lib/memo.fs`'s `memo-each` and `lib/bounds.fs`'s
   `finally`, 1 in `run`'s stack sizes), and `il.toml` two in `src/il`'s `il-find`, which binds

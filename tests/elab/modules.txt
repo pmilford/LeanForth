@@ -773,6 +773,8 @@ restated claim_holds as claim_holds
 === case restated-imported
 status 4
 says no: not checked: the exported and the private part of 'claim_holds' (module N4) differ
+trusted 6
+trusted-says no: accepted on trust; axioms seen: none; uses
 module
 public import N4
 theorem no : False := claim_holds
@@ -800,6 +802,8 @@ loose bad
 === case unsafe-shown-as-safe-imported
 status 4
 says no: not checked: the exported and the private part of 'bad' (module N6) differ
+trusted 6
+trusted-says no: accepted on trust; NOT PROVED: depends on bad; uses
 module
 public import N6
 theorem no : False := bad

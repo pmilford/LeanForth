@@ -1098,16 +1098,20 @@ T{ ' good-module s\" \nimported constants: 2 reached; 1 checked as the file sees
    -> 6 true }T
 T{ ' good-module s\" \naccepted on trust: 1 declarations, 1 of them NOT PROVED; refused: 0\n" trusted-says -> 6 true }T
 T{ ' false-module trusted 2drop ' gone-module trusted 2drop -> 6 6 }T
-\ The module's private part has an axiom behind it, or nothing: then it counts as an axiom.
+\ The module's private part has an axiom behind it, or an unsafe constant, or nothing: then it counts as an axiom.
 : hides-axiom ( -- )
   world{ true exported-view!  s" P" nm s" it" it-type 0 ax ci 1 md-part
   s" it" it-type 0 ax ci 1 md-part module+  by-it 1 ends-with ;
 : hides-nothing ( -- )
   world{ true exported-view!  s" P" nm s" it" it-type 0 ax ci 1 md-part
   0 md-part module+  by-it 1 ends-with ;
+: hides-unsafe ( -- )   \ an unsafe constant, which the module shows as a safe axiom
+  world{ true exported-view!  s" P" nm s" it" it-type 0 ax ci 1 md-part
+  s" it" it-type id-proof 0 def ci 1 md-part module+  by-it 1 ends-with ;
 T{ ' hides-axiom s" NOT PROVED: depends on it; uses 1 imported constants, 0 of them believed" trusted-says
    ' hides-nothing s" NOT PROVED: depends on it; uses 1 imported constants, 0 of them believed" trusted-says
-   -> 6 true 6 true }T
+   ' hides-unsafe s" NOT PROVED: depends on it; uses 1 imported constants, 0 of them believed" trusted-says
+   -> 6 true 6 true 6 true }T
 \ The file's own declarations are judged as ever: a wrong one, and an axiom and a helper.
 : own-wrong ( -- ) id-proof with-it  s" w" prop s" it" cst thm add failed ;
 T{ ' own-wrong s\" \nw: rejected: " trusted-says

@@ -117,7 +117,7 @@ reason = "a run cut short does not say so"
 [[fault]]
 id = "trust-axiom-unseen"
 file = "src/bridge/believed.fs"
-old = '''  axiom? 0= if drop false exit then private-one dup if axiom? 0= then ;'''
+old = '''  axiom? 0= if drop false exit then private-one dup if proof-like? then ;'''
 new = '''  axiom? 0= if drop false exit then drop true ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "trust: a true axiom of an import is taken for a hidden proof"
@@ -125,8 +125,8 @@ reason = "trust: a true axiom of an import is taken for a hidden proof"
 [[fault]]
 id = "trust-missing-hides"
 file = "src/bridge/believed.fs"
-old = '''private-one dup if axiom? 0= then ;'''
-new = '''private-one dup if axiom? 0= else drop true then ;'''
+old = '''private-one dup if proof-like? then ;'''
+new = '''private-one dup if proof-like? else drop true then ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "trust: an axiom that the private part lacks is taken for a hidden proof"
 
@@ -193,3 +193,11 @@ old = '''    if summary and summary.get("importsTrusted"):'''
 new = '''    if False:'''
 test = "python3 tests/scripts/test_mathlib_survey.py"
 reason = "trust: a stored output of a run that believed its imports is counted as equal to Lean's"
+
+[[fault]]
+id = "trust-unsafe-believed"
+file = "src/bridge/believed.fs"
+old = '''dup axiom? swap cinfo-unsafe? or 0= ;'''
+new = '''axiom? 0= ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust: an unsafe constant that its module shows as an axiom is taken for a hidden proof"

@@ -43,7 +43,7 @@ the same speed and with nothing trusted.
 - **T3 What is not checked:** the proof of any imported theorem; a body that a module hides; what those rest on; whether the exported and
   the private part of a module agree (R6); two hidden constants of one name (R7).
   (built) The private parts, which Lean has mapped already, are read for two things only. The kind of each constant that the file sees as
-  an axiom: only when it is no axiom there is it believed; one that is an axiom there, or missing, is named as an axiom. And the type of a
+  an axiom: only when it is no axiom there is it believed; one that is an axiom there, `unsafe`, or missing, is named as an axiom. And the type of a
   constant that a visible body names and the file does not see, as the first check has always read it. No proof or body is.
 - **T4 A false hidden proof** is not found. A theorem of the file that uses it is `accepted on trust`, even one that says `False`. A full check
   says `rejected`, status 1. A hidden `sorry` is not seen either; a full check says `NOT PROVED`.
