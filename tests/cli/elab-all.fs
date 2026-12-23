@@ -8,7 +8,7 @@ decimal
 lf-rt order+ lf-lib order+ lf-bridge order+ lf-bridge-private order+
 wordlist dup order+ set-current
 : holds ( c-addr u c-addr2 u2 -- flag ) search nip nip ;
-: fresh ( -- ) al-free  el /el erase  cli-start ;
+: fresh ( -- ) al-free  json-tools-made  el /el erase  cli-start ;
 \ An option and its value, as the command line gives them.
 : option? ( c-addr u -- flag ) (all-option) dup 0= if nip nip then ;
 T{ fresh s" --separate" option? s" --compare-all" option? al al-separate @ al al-compare @ s" --other" option?
@@ -51,7 +51,6 @@ T{ s\" \nleanforth-report 7 0\n{\"b\":2}\nleanforth-report 7 0 0 ok\n\nleanforth
    pk part-status @ pk part-report 2@ s\" {}\n" compare -> true 1 0 }T
 
 \ ---- A file whose process was lost: a record like any other, with the status and why.
-10 seen-json json-init drop
 : record ( k -- c-addr u ) item it-record @ string-text ;
 T{ s" A.lean" listed drop  s" it was \n lost" msg-new exit-limit 0 item lost
    0 item it-status @  0 item it-state @  cli-worst @ -> 3 it-done 0 }T

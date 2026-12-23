@@ -211,7 +211,7 @@ reason = "a file with sorry gives 6 without --strict-axioms, where Lean and chec
 [[fault]]
 id = "tr6a2-strict-unread"
 file = "src/cli/elab.fs"
-old = '''if 2drop true cli-strict-axioms! true exit then'''
-new = '''if 2drop true exit then'''
+old = '''if true cli-strict-axioms! true exit then'''
+new = '''if true exit then'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "--strict-axioms taken and not obeyed: a file with sorry gives 0"

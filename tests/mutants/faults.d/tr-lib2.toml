@@ -62,16 +62,16 @@ reason = "another run's, item's or copy's message is taken"
 [[fault]]
 id = "trlib2-message-cut"
 file = "src/lib/message.fs"
-old = '''  if 2drop false else drop n true then ;'''
-new = '''  drop drop n true ;'''
+old = '''ml-ended? if drop n true else 2drop false then ;'''
+new = '''ml-ended? drop drop n true ;'''
 test = "$GFORTH tests/lib/message.fs"
 reason = "a message without its end, or with more after it, is taken"
 
 [[fault]]
 id = "trlib2-limit-unread"
 file = "src/lib/process.fs"
-old = '''nr-prlimit call-4 0< if false exit then'''
-new = '''nr-prlimit call-4 0< if true exit then'''
+old = '''nr-prlimit call-4 0< if false else'''
+new = '''nr-prlimit call-4 0< if true else'''
 test = "$GFORTH tests/lib/process.fs"
 reason = "a limit the system refused is told as set"
 
@@ -142,8 +142,8 @@ reason = "trust: what a declaration that the file went back over rests on counts
 [[fault]]
 id = "trlib2-units-twin-unasked"
 file = "src/bridge/units-check.fs"
-old = '''if twin-stands else twin-other then else 2drop twin-other then ;'''
-new = '''if twin-stands else 0 then else 2drop 0 then ;'''
+old = '''if twin-stands else twin-other then ;'''
+new = '''if twin-stands else 0 then ;'''
 test = "$GFORTH -r 16M tests/bridge/units.fs"
 reason = "trust: a file's constant with the name of a hidden import is accepted beside it"
 
@@ -281,8 +281,8 @@ reason = "a constant that Lean code put into the file without the kernel is not 
 [[fault]]
 id = "trlib2-halves-cut-text-taken"
 file = "src/cli/elab.fs"
-old = '''  -rot units-read 0= if'''
-new = '''  -rot units-read drop false if'''
+old = '''  units-read ?exit'''
+new = '''  units-read drop exit'''
 test = "$GFORTH -r 16M tests/cli/elab.fs"
 reason = "what a process said before it died is checked as if it were all"
 
@@ -353,8 +353,8 @@ reason = "a report that the file's code printed counts before the real one"
 [[fault]]
 id = "trlib2-all-end-unasked"
 file = "src/cli/elab-all.fs"
-old = '''  l lu ma mu string-prefix? and'''
-new = '''  l lu ma mu 2drop 2drop'''
+old = '''l lu ma mu string-prefix? r> and'''
+new = '''r>'''
 test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
 reason = "a report without its last line is believed"
 
@@ -381,3 +381,27 @@ old = '''dup [char] ' = if drop s" '\''" else'''
 new = '''false if drop s" '\''" else'''
 test = "$GFORTH tests/lib/shell-word.fs"
 reason = "a path with a quote runs as a command"
+
+[[fault]]
+id = "trlib2-append-refusal-ok"
+file = "src/lib/slab.fs"
+old = '''u slab slab-claim dup ok? 0= if nip exit then'''
+new = '''u slab slab-claim dup ok? 0= if 2drop outcome-ok exit then'''
+test = "$GFORTH tests/lib/slab.fs"
+reason = "a text for which there was no room counts as put"
+
+[[fault]]
+id = "trlib2-append-bytes-not-units"
+file = "src/lib/slab.fs"
+old = '''swap u slab slab-unit * move ;'''
+new = '''swap u move ;'''
+test = "$GFORTH tests/lib/slab.fs"
+reason = "only as many bytes as units are put"
+
+[[fault]]
+id = "trlib2-message-length-signed"
+file = "src/lib/message.fs"
+old = '''u n u< if false exit then'''
+new = '''u n < if false exit then'''
+test = "$GFORTH tests/lib/message.fs"
+reason = "trust: a length past the largest signed cell makes the reader go out of the text"

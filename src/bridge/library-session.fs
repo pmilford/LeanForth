@@ -20,9 +20,10 @@
 \ counted as accepted is right even then, being the kernel's own count.
 \
 \ The session opens at the first constant, over Eq and the quotient if the modules read by
-\ then have them. The order counts: a right type is refused when a block that wrongly names
-\ it as its own comes before it, and is accepted when that block comes later. In a library whose first module has none of them (a prelude module that
-\ imports nothing, read before Init) the quotient is refused later, with what rests on it.
+\ then have them. The order counts: a right type is refused when a block that wrongly
+\ names it as its own comes before it, and is accepted when that block comes later. In a
+\ library whose first module has none of them (a prelude module that imports nothing, read
+\ before Init) the quotient is refused later, with what rests on it.
 \
 \ Words (lf-bridge):
 \   lib-run ( c-addr u path-addr path-u each -- outcome )  the module c-addr u (a dotted

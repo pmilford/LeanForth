@@ -152,8 +152,8 @@ lf-lib set-current
 : reader-open ( c-addr u reader -- outcome )
   >r r/o bin open-file r> swap
   if 2drop outcome-invalid else reader-attach outcome-ok then ;
-\ The open file exchanged for the one that xt ( fid -- fid' ior ) makes of it, the reader's
-\ place kept (a reader-seek must follow); invalid, as it was, when ior is not 0.
+\ The open file exchanged for the one that xt ( fid -- fid' ior ) makes of it, the
+\ reader's place kept (a reader-seek must follow); invalid, as it was, when ior is not 0.
 : reader-again ( reader xt -- outcome )
   over reader-fid @ dup 0= if 2drop drop outcome-ok exit then
   swap execute if 2drop outcome-invalid else swap reader-fid ! outcome-ok then ;

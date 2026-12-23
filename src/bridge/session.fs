@@ -44,10 +44,11 @@
 \       same for a mutual declaration's definitions, a line each.
 \       ks-run-lines ( cinfos fuel mutual? lines records -- outcome ) is the same for one
 \       that another writer wrote (bridge/units-check.fs): lines ( -- outcome ) gives its
-\       lines to step-line, of which records are declarations, and cinfos stand for them by
-\       their names; the kernel reads only the lines. ks-lines-to
-\       ( cinfos mutual? sink -- outcome ) gives sink the lines ks-run would check. An unsafe or partial
-\       declaration that passed Lean's relaxed check (ADR 0023) ends rejected, with
+\       lines to step-line, of which records are declarations, and cinfos stand for them
+\       by their names; the kernel reads only the lines. ks-lines-to
+\       ( cinfos mutual? sink -- outcome ) gives sink the lines ks-run would check. An
+\       unsafe or partial declaration that passed Lean's relaxed check (ADR 0023) ends
+\       rejected, with
 \       ks-relaxed? ( -- flag ) true (until the next run or ks-unjudged ( -- )): Lean's
 \       map takes it, but it proves nothing, and a caller that asks no further reports a
 \       refusal. Any other ends with the set's, the stage's, the feed's or the check's
@@ -120,7 +121,7 @@ begin-structure /ks
   field: ks-last            \ the last step's first slot, or -1
   field: ks-steps           \ the steps tried
   field: ks-mutual          \ true: they are a mutual declaration's
-  field: ks-lines           \ who writes their lines, xt ( -- outcome ); 0, the writer here
+  field: ks-lines           \ who writes their lines, xt ( -- outcome ); 0: the one here
   field: ks-records         \ how many declaration lines that one has
   field: ks-relaxed         \ true: the last run passed the relaxed check
   field: ks-no-quot         \ 0, or the outcome the Environment's own base had

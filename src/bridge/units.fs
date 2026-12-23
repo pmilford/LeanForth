@@ -28,11 +28,12 @@
 \   handed-meant ( -- a )  an Array of triples: a name, the name of the module that shows
 \       it (or box 0) and, boxed, the address of the object, or meant-smuggled or
 \       meant-changed;  handed-unowned ( -- a )  the names of the constants no slot holds;
-\       handed-own# ( -- n )  how many constants of its own the file ended with, -1 not said
+\       handed-own# ( -- n )  how many constants of its own the file ended with, -1 not
+\       said
 \
 \ The text: lines of fields (lib/fields.fs), a word first. Names are written once, as
-\ "s PREFIX TEXT" or "n PREFIX NUMBER", numbered from 1 in their order, 0 the anonymous one.
-\ "u MUTUAL FINAL STATE USES..." begins a unit, its lines follow, each after "l ".
+\ "s PREFIX TEXT" or "n PREFIX NUMBER", numbered from 1 in their order, 0 the anonymous
+\ one. "u MUTUAL FINAL STATE USES..." begins a unit, its lines follow, each after "l ".
 \ "c COUNT" says how many constants of its own the file ended with.
 \
 \ State: one context record, un.
@@ -60,7 +61,7 @@ begin-structure /un
   field: un-meant  field: un-unowned
   /slab +field un-units     \ /handed each
   /slab +field un-line      \ a copy of the line being given out
-  field: un-own             \ how many constants the file ended with, read: one more, 0 not said
+  field: un-own             \ how many constants the file ended with; read: one more, or 0
   field: un-finished  field: un-told  field: un-operations
   field: un-why  field: un-code
   field: un-whole           \ true: the last line was read
@@ -113,8 +114,8 @@ lf-bridge-private set-current
   refusals 0 ?do i refusal@ refusal-line loop
   s" o" put io-refused-mask@ number+ line. ;
 
-\ What a name of an import meant: the module that shows it and the object, when they are the
-\ final Environment's too (recheck.fs's env-mine?).
+\ What a name of an import meant: the module that shows it and the object, when they are
+\ the final Environment's too (recheck.fs's env-mine?).
 : meant-by ( name -- module|-1 x ) {: n :}
   n env-home {: h :}
   h 0< if -1 n env-seen if meant-smuggled else meant-changed then exit then
@@ -129,7 +130,8 @@ lf-bridge-private set-current
 \ The units recheck.fs would check, numbered in their order; and one of them.
 : numbers-made ( -- )
   units# un un-numbers cells-zeroed
-  0 units# 0 ?do i unit@ unit-wanted @ if dup i un un-numbers slab-at ! 1+ then loop drop ;
+  0 units# 0 ?do
+    i unit@ unit-wanted @ if dup i un un-numbers slab-at ! 1+ then loop drop ;
 : state-of ( cinfo -- state )
   dup info-name counted rv rv-kenv @ counted swap environment-find option-held
   dup 0= if 2drop state-dropped exit then
@@ -145,7 +147,8 @@ lf-bridge-private set-current
 : unit-written ( unit -- )
   dup unit-line  dup unit-cinfos @ swap unit-mutual @ ['] export-line ks-lines-to ?room ;
 : units-written ( -- )
-  numbers-made units# 0 ?do i unit@ dup unit-wanted @ if unit-written else drop then loop ;
+  numbers-made  units# 0 ?do
+    i unit@ dup unit-wanted @ if unit-written else drop then loop ;
 : own#-line ( -- )
   [: ( cinfo -- ) drop 1 un un-own +! ;] rv rv-kenv @ own-constants-each
   s" c" put un un-own @ number+ line. ;
@@ -175,8 +178,8 @@ lf-bridge-private set-current
   1- dup un un-list @ array-size u< 0= ?bad un un-list @ swap array-uget-borrowed ;
 : a-name ( c-addr u -- c-addr' u' name ) number name-of ;
 : name-list ( c-addr u -- list )
-  mk-empty-array {: a :} begin dup while a-name counted a swap array-push to a repeat 2drop
-  a array-to-list ;
+  mk-empty-array {: a :}
+  begin dup while a-name counted a swap array-push to a repeat 2drop  a array-to-list ;
 : name-read ( c-addr u -- ) a-name counted {: p :} field p -rot mk-string name-mk-str
   un un-list held+ ended ;
 : number-name-read ( c-addr u -- )
@@ -206,14 +209,15 @@ lf-bridge-private set-current
   t 2@ nip 0= if a 0 t 2! else t 2@ + 1+ a <> ?bad then
   t 2@ drop a u + over - t 2! ;
 : stop-read ( c-addr u -- )
-  flag un un-told ! code un un-code ! field mk-string un un-why ! ended  true un un-whole ! ;
+  flag un un-told !  code un un-code !  field mk-string un un-why !
+  ended  true un un-whole ! ;
 : finished-read ( c-addr u -- ) ended true un un-finished ! true un un-whole ! ;
 : errors-read ( c-addr u -- ) ended true un un-whole ! ;
 create line-words   \ the first letter of a line, and who reads the rest
   char s , ' name-read ,  char n , ' number-name-read ,  char r , ' refusal-read ,
   char o , ' operations-read ,  char i , ' meant-read ,  char u , ' unit-read ,
-  char a , ' unowned-read ,  char c , ' own#-read ,  char f , ' finished-read ,  char e , ' errors-read ,
-  char x , ' stop-read ,
+  char a , ' unowned-read ,  char c , ' own#-read ,  char f , ' finished-read ,
+  char e , ' errors-read ,  char x , ' stop-read ,
 here line-words - 2 cells / constant #line-words
 : reader-of ( char -- xt | 0 )
   #line-words 0 do dup i line-words pair-at 2@ rot = if nip unloop exit then drop loop
@@ -230,13 +234,17 @@ here line-words - 2 cells / constant #line-words
   1 chars dup slab-limit-max un un-line slab-init ?room ;
 lf-bridge set-current
 : units-read ( c-addr u -- flag )
-  reading  2dup lines-whole? 0= if 2drop false exit then ['] all-read catch dup units-malformed = if drop 2drop false exit then throw
+  reading  2dup lines-whole? 0= if 2drop false exit then
+  ['] all-read catch dup units-malformed = if drop 2drop false exit then throw
   un un-whole @ ;
+lf-bridge-private set-current
+: line-given ( c-addr u xt -- outcome )
+  {: xt :}  un un-line slab-clear  un un-line slab-append ?room
+  un un-line slab-data xt execute ;
+lf-bridge set-current
 : handed-lines ( handed xt -- outcome )
-  {: xt :} handed-text 2@
-  begin dup while
-    2dup 10 before-char 2 /string un un-line slab-clear un un-line slab-append ?room
-    un un-line slab-data xt execute dup ok? 0= if nip nip exit then drop
+  {: xt :}  handed-text 2@ begin dup while
+    2dup 10 before-char 2 /string xt line-given dup ok? 0= if nip nip exit then drop
     10 after-char repeat 2drop outcome-ok ;
 bridge-close
 base !

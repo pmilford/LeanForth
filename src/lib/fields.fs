@@ -85,7 +85,6 @@ create escape char % c, 2 chars allot
 lf-lib set-current
 : field-append ( c-addr u slab -- outcome )
   {: slab :} dup 0= if 2drop s" %" slab slab-append exit then
-  outcome-ok -rot bounds ?do
-    drop i byte-field slab slab-append dup ok? 0= ?leave loop ;
+  bounds ?do i byte-field slab slab-append ?dup if unloop exit then loop outcome-ok ;
 module-close
 base !   \ the BASE this file was loaded with

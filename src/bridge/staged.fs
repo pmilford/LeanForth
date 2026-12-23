@@ -2,9 +2,10 @@
 \ one stage of its own beside the kernel's session, into which the export lines of one
 \ declaration are read, and beside them, when asked, those of Lean's constants of the same
 \ names. Equal names, levels and expressions have one number in a stage, so two constants
-\ are compared by numbers. The stage gives nothing to the kernel. On the trust boundary for
-\ two answers: which constants a declaration names and declares (bridge/units-check.fs), and
-\ that it equals the one of Lean's module file (never that it is accepted).
+\ are compared by numbers. The stage gives nothing to the kernel. On the trust boundary
+\ for two answers: which constants a declaration names and declares
+\ (bridge/units-check.fs), and that it equals the one of Lean's module file (never that it
+\ is accepted).
 \
 \ Two constants compare as bridge/compare.fs has it, with its names for the results
 \ (cmp-equal to cmp-different), but for what the lines do not hold: metadata, and the mark
@@ -14,8 +15,8 @@
 \ Words (lf-bridge):
 \   staged-new ( -- )  the stage empty: made, or what it held let go
 \   staged-put ( xt -- outcome )  the lines that xt ( -- outcome ) gives to staged-line
-\       ( c-addr u -- outcome ) read into the stage, after what it holds. A line is changed
-\       while it is read. Any outcome but ok, or a THROW, leaves the stage empty
+\       ( c-addr u -- outcome ) read into the stage, after what it holds. A line is
+\       changed while it is read. Any outcome but ok, or a THROW, leaves the stage empty
 \   staged-cinfos ( cinfos -- outcome )  a Lean Array of ConstantInfos (borrowed) so
 \   staged# ( -- n )  the declarations held, numbered from 0; an inductive block is one
 \       (staged-block? ( d -- flag )), then each of its types, constructors and recursors
@@ -87,7 +88,8 @@ lf-bridge set-current
   held-stage stage-produce ;
 : staged-cinfos ( cinfos -- outcome )
   sd sd-cinfos !
-  [: ( -- outcome ) ['] staged-line bx-start sd sd-cinfos @ bx-cinfos bx-end ;] staged-put ;
+  [: ( -- outcome ) ['] staged-line bx-start sd sd-cinfos @ bx-cinfos bx-end ;]
+  staged-put ;
 
 \ ---- One declaration.
 : staged-block? ( d -- flag ) held-stage staged-kind@ kind-inductive = ;
@@ -156,8 +158,7 @@ lf-bridge-private set-current
 \ have not one number differ.
 1 constant lam-node  3 constant let-node  4 constant app-node
 : node-shape ( head -- u )
-  dup head-tag
-  dup binder-tag? if nip tag-lam - 2 rshift lam-node + exit then
+  dup head-tag  dup binder-tag? if nip tag-lam - 2 rshift lam-node + exit then
   dup let-tag? if 2drop let-node exit then
   dup tag-app = if 2drop app-node exit then
   tag-proj = and ;
@@ -185,13 +186,15 @@ is alike?
 staged-marked-bit 3 group-shift lshift or invert constant flags-kept
 3 hints-shift lshift invert constant hints-dropped
 : flags@ ( d -- u ) held-stage staged-flags@ flags-kept and ;
-: params@ ( d -- t ) held-stage staged-params@ ;   : type@ ( d -- e ) held-stage staged-type@ ;
-: value@ ( d -- e ) held-stage staged-value@ ;     : more@ ( d -- t ) held-stage staged-more@ ;
-: hint@ ( d -- u ) held-stage staged-hint@ ;
+\ The same field of both, by staged-params@ and the like.
+: both@ ( d1 d2 xt -- x1 x2 )
+  {: d1 d2 xt :}  d1 held-stage xt execute  d2 held-stage xt execute ;
+: same-parts? ( d1 d2 -- flag )   \ the type, the value and the other data
+  2dup ['] staged-type@ both@ = >r  2dup ['] staged-value@ both@ = >r
+  ['] staged-more@ both@ =  r> and r> and ;
 : same-by-all? ( d1 d2 -- flag )
-  2dup ['] flags@ 2each = >r  2dup ['] params@ 2each = >r  2dup ['] type@ 2each = >r
-  2dup ['] value@ 2each = >r  2dup ['] hint@ 2each = >r  ['] more@ 2each =
-  r> and r> and r> and r> and r> and ;
+  2dup same-parts? >r  2dup ['] flags@ 2each = >r  2dup ['] staged-hint@ both@ = >r
+  ['] staged-params@ both@ =  r> and r> and r> and ;
 \ The other data equal, a recursor's rules but for binders: rules are items of three, the
 \ last the expression.
 : tuple@ ( i t -- u ) held-stage stage-tuples tuple-item ;
@@ -206,27 +209,27 @@ staged-marked-bit 3 group-shift lshift or invert constant flags-kept
   >r 2dup r@ swap tuple@ swap r> swap tuple@ = ;
 : rules@ ( t -- t' ) more-rec-rules swap tuple@ ;
 : more-alike? ( d1 d2 -- flag )
-  2dup ['] more@ 2each = if 2drop true exit then
+  2dup ['] staged-more@ both@ = if 2drop true exit then
   dup held-stage staged-kind@ kind-recursor <> if 2drop false exit then
-  ['] more@ 2each more-rec-rules ['] item= all? 0= if 2drop false exit then
+  ['] staged-more@ both@ more-rec-rules ['] item= all? 0= if 2drop false exit then
   ['] rules@ 2each rules-alike? ;
+: same-heads? ( d1 d2 -- flag )
+  2dup [: flags@ hints-dropped and ;] 2each =  -rot ['] staged-params@ both@ = and ;
 : near? ( d1 d2 -- flag )
-  2dup [: flags@ hints-dropped and ;] 2each <> if 2drop false exit then
-  2dup ['] params@ 2each <> if 2drop false exit then
-  2dup ['] type@ 2each field-alike? 0= if 2drop false exit then
-  2dup ['] value@ 2each field-alike? 0= if 2drop false exit then
-  more-alike? ;
+  2dup same-heads? 0= if 2drop false exit then
+  2dup ['] staged-type@ both@ field-alike? 0= if 2drop false exit then
+  2dup ['] staged-value@ both@ field-alike? 0= if 2drop false exit then  more-alike? ;
 \ Two theorems with one "all" list and one list of universe parameters.
 : theorem-pair? ( d1 d2 -- flag )
   2dup [: staged-kind kind-thm = ;] 2each and >r
-  2dup ['] params@ 2each = >r  ['] more@ 2each =  r> and r> and ;
+  2dup ['] staged-params@ both@ = >r  ['] staged-more@ both@ =  r> and r> and ;
 lf-bridge set-current
 : staged-theorem? ( d1 d2 -- flag )
-  2dup theorem-pair? if ['] type@ 2each alike? else 2drop false then ;
+  2dup theorem-pair? if ['] staged-type@ both@ alike? else 2drop false then ;
 : staged-how ( d1 d2 -- how )
   2dup same-by-all? if 2drop cmp-equal exit then
   2dup near? if 2drop cmp-near exit then
-  2dup theorem-pair? if ['] type@ 2each = else 2drop false then
+  2dup theorem-pair? if ['] staged-type@ both@ = else 2drop false then
   if cmp-proof else cmp-different then ;
 bridge-close
 base !

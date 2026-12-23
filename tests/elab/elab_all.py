@@ -83,6 +83,9 @@ def differences(one, other):
 
 
 def main():
+    # No core files of what crashes here, gigabytes each: with a program that takes them, as WSL has,
+    # 1 byte says so and 0 does not.
+    resource.setrlimit(resource.RLIMIT_CORE, (1, 1))
     parser = argparse.ArgumentParser(description=__doc__)
     for option in ("--seeds", "--lean", "--gforth"):
         parser.add_argument(option, required=True)

@@ -43,6 +43,9 @@ T{ wire slab-data 8 3 1 message-from wire slab-data 9 4 1 message-from
 T{ s\" message 1 9 3 1 x\noneend 9 3 1 0\n" 9 3 1 message-from -> false }T
 T{ s\" message 1 9 3 1 03\noneend 9 3 1 0\n" 9 3 1 message-from -> false }T
 T{ s\" message 1 9 3 1 99999999999999999999\none" 9 3 1 message-from -> false }T
+\ Lengths that are negative numbers in a cell: the reader does not go out of the text.
+T{ s\" message 1 9 3 1 9223372036854775808\noneend 9 3 1 0\n" 9 3 1 message-from -> false }T
+T{ s\" message 1 9 3 1 18446744073709551615\noneend 9 3 1 0\n" 9 3 1 message-from -> false }T
 T{ s\" message 2 9 3 1 3\noneend 9 3 1 0\n" 9 3 1 message-from -> false }T
 T{ s" " 9 3 1 message-from s\" \n\n" 9 3 1 message-from -> false false }T
 \ No room: slab.fs's outcome, and nothing that could be read; the caller's stack.

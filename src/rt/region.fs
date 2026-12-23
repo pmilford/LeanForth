@@ -42,17 +42,18 @@
 \ then its object map (one bit a cell, set at each object's start), read when the region
 \ is a later file's dependency.
 \
-\ Regions kept (ADR 0025 D10): regions-keep ( flag -- ), true: each region read from now on
-\ is kept for its path, until the context ends. A later read of a path that has one gives that
-\ region, its objects at the same addresses, and does not look at the file; and freeing it
-\ frees nothing. region-kept ( fname -- region | 0 ) (both borrowed) is the one of a path.
+\ Regions kept (ADR 0025 D10): regions-keep ( flag -- ), true: each region read from now
+\ on is kept for its path, until the context ends. A later read of a path that has one
+\ gives that region, its objects at the same addresses, and does not look at the file; and
+\ freeing it frees nothing. region-kept ( fname -- region | 0 ) (both borrowed) is the one
+\ of a path.
 \ regions-only-kept ( -- ): from now on any other path is refused, the file not looked at.
 \ For one run over many files: what a copy of the process (lib/process.fs) reads by a path
 \ that the process has read is the same object in all of them.
 \
-\ State: one context record, kept; else none (a record per read, freed at its end). Requires io.fs, externs.fs (the
-\ build's githash), bits.fs, texts.fs and u32.fs. Example (Lean's userError hook set, as a
-\ seed's IO.userError sets it):
+\ State: one context record, kept; else none (a record per read, freed at its end).
+\ Requires io.fs, externs.fs (the build's githash), bits.fs, texts.fs and u32.fs. Example
+\ (Lean's userError hook set, as a seed's IO.userError sets it):
 \   s" Init/Prelude.olean" mk-string mk-empty-array compacted-region-read
 \   dup io-result-is-ok .  io-result-get-value 1 ctor-get compacted-region-free drop
 \   \ prints -1 (the file read and freed)
@@ -361,7 +362,8 @@ end-structure
 : kept-free ( -- ) kept kept-regions memo-free ;
 ' kept-free context-teardown
 : of-path? ( fname region -- flag )
-  cr-path ctor-get string-text rot string-text compare 0= ;
+  {: fname region :}
+  region cr-path ctor-get string-text  fname string-text compare 0= ;
 lf-rt set-current
 : region-kept ( fname -- region | 0 )
   dup string-hash 0 kept kept-regions memo@ 0= if drop 0 exit then
@@ -375,7 +377,8 @@ lf-rt-private set-current
   dup cr-path ctor-get dup region-kept if 2drop exit then
   over inc string-hash 0 kept kept-regions memo! ok? 0= if out-of-memory then ;
 : ?keep ( r -- r )
-  kept kept-more @ if dup io-result-is-ok if dup io-result-get-value 1 ctor-get keep then then ;
+  kept kept-more @ if
+    dup io-result-is-ok if dup io-result-get-value 1 ctor-get keep then then ;
 : read-kept ( region -- r )
   dup inc dup region-root@ swap 0 ctor-2 io-result-mk-ok ;
 : read-new ( fname deps -- r ) new-reading dup ['] read-parts catch

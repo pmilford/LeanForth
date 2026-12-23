@@ -1,7 +1,7 @@
-\ One text sent through a pipe by a process that may die half way: a frame that a reader can
-\ tell to be whole, the right one and the only one. A general tool with no Lean knowledge.
-\ On the trust boundary of a caller that believes the process: a text without its whole
-\ frame is never given out.
+\ One text sent through a pipe by a process that may die half way: a frame that a reader
+\ can tell to be whole, the right one and the only one. A general tool with no Lean
+\ knowledge. On the trust boundary of a caller that believes the process: a text without
+\ its whole frame is never given out.
 \
 \ The frame. A line of ASCII before the text, "message 1 RUN ITEM COPY LENGTH", with the
 \ numbers that sender and reader agree on and the text's length in bytes; the text; and a
@@ -49,9 +49,11 @@ create ml-line ml-room allot
 : ml-new ( -- c-addr 0 ) ml-line 0 ;
 \ The line before a text of length bytes, and the one after a text of some lines.
 : ml-head ( length run item copy -- c-addr u )
-  2>r >r ml-new s" message 1" ml+ r> 2r> ml-numbers+ rot ml-number+ ml-feed+ ;
+  {: length run item copy :}  ml-new s" message 1" ml+
+  run item copy ml-numbers+  length ml-number+ ml-feed+ ;
 : ml-tail ( lines run item copy -- c-addr u )
-  2>r >r ml-new s" end" ml+ r> 2r> ml-numbers+ rot ml-number+ ml-feed+ ;
+  {: lines run item copy :}  ml-new s" end" ml+
+  run item copy ml-numbers+  lines ml-number+ ml-feed+ ;
 : feeds ( c-addr u -- n ) 0 -rot bounds ?do i c@ 10 = - loop ;
 \ Whether a text begins with another: then the rest of it.
 : ml-after ( c-addr u c-addr2 u2 -- c-addr' u' true | false )
@@ -61,6 +63,11 @@ create ml-line ml-room allot
 : ml-length ( c-addr u -- n true | false )
   10 before-char 5 0 do bl after-char loop
   2dup decimal-digits? if digits>u else 2drop false then ;
+\ Whether, of what follows the first line, the text's n bytes and then its last line are
+\ all. (n is the sender's word, up to the largest cell: compared without a sign.)
+: ml-ended? ( c-addr u n run item copy -- flag )
+  {: a u n run item copy :}  u n u< if false exit then
+  a n feeds run item copy ml-tail  a u n /string compare 0= ;
 lf-lib set-current
 : message-into ( c-addr u run item copy slab -- outcome )
   {: a u run item copy slab :}
@@ -68,11 +75,8 @@ lf-lib set-current
   a u slab slab-append ?dup if exit then
   a u feeds run item copy ml-tail slab slab-append ;
 : message-from ( c-addr u run item copy -- c-addr' u' true | false )
-  {: run item copy | n :}
-  2dup ml-length 0= if 2drop false exit then to n
+  {: run item copy :}  2dup ml-length 0= if 2drop false exit then {: n :}
   n run item copy ml-head ml-after 0= if false exit then
-  dup n < if 2drop false exit then
-  2dup n /string  2over drop n feeds run item copy ml-tail compare
-  if 2drop false else drop n true then ;
+  2dup n run item copy ml-ended? if drop n true else 2drop false then ;
 module-close
 base !

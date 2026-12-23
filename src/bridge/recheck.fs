@@ -327,7 +327,8 @@ lf-bridge-private set-current
   dup info-name mp-find 0= if drop 0 exit then
   same-theorem? if twin-stands else twin-other then ;
 : twin! ( unit -- )
-  0 over unit-cinfos @ [: ( u cinfo -- u' ) 0 source-twin source perform max ;] array-each swap unit-twin ! ;
+  0 over unit-cinfos @ [: ( u cinfo -- u' ) 0 source-twin source perform max ;]
+  array-each swap unit-twin ! ;
 : twins-found ( -- ) ['] twin! rv rv-units slab-each ;
 
 \ ---- The imports' constants the units need, all of them before the first unit is
@@ -425,7 +426,8 @@ lf-bridge-private set-current
   index-filled cl-outcome ;
 : env-units ( -- outcome ) units-made ks-close index-made ;
 create env-source   \ in /source's order
-  ' env-units , ' env-seen , ' env-home , ' env-mine? , ' env-needs , ' env-twin , ' env-run ,
+  ' env-units , ' env-seen , ' env-home , ' env-mine? , ' env-needs ,
+  ' env-twin , ' env-run ,
 : started ( -- outcome )
   0 source-units source perform dup ok? 0= if exit then drop
   ['] real ['] visible-now? 0 source-mine source @ ks-over!  session-opened ;

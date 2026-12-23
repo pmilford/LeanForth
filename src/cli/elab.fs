@@ -150,13 +150,16 @@ begin-structure /el
 end-structure
 /el context-record: el
 : packed? ( -- flag ) el el-mark 2@ nip 0<> ;
-: json? ( -- flag ) el el-json @ packed? or ;   \ the report; Lean's messages only by --json
+\ The report as JSON. (Lean's messages only by --json.)
+: json? ( -- flag ) el el-json @ packed? or ;
 \ Lean's messages end and the report begins, once a run: its lines, an error's too, are
 \ those after the last such line, whatever the file printed before. (With --json an empty
 \ line: the file may have left its last line open. With --packed always its line.)
 : .begin ( -- )
-  el el-elaborating @ packed? or 0= if exit then  false el el-elaborating !  true el el-begun !
-  cr packed? if el el-mark 2@ type cr exit then  json? 0= if ." ---- LeanForth's report ----" cr then ;
+  el el-elaborating @ packed? or 0= if exit then
+  false el el-elaborating !  true el el-begun !
+  cr packed? if el el-mark 2@ type cr exit then  json? 0= if
+    ." ---- LeanForth's report ----" cr then ;
 \ The run stops early, with the status n, for a reason that the report gives (.stop).
 : why! ( s -- ) el el-why held-go el el-why ! ;
 : fail ( c-addr u n -- ) >r msg-new why! r> elab-stop ;
@@ -172,16 +175,19 @@ end-structure
 : define-arg ( c-addr u -- )
   2 /string dup 0= if 2drop value-arg then
   el el-defines @ 0= if mk-empty-array el el-defines ! then msg-new el el-defines held+ ;
+\ Whether an argument is an option that a value or nothing follows: then it is done with.
+: option-is ( c-addr u c-addr2 u2 -- true | c-addr u false )
+  {: a u b v :}  a u b v compare 0= if true else a u false then ;
 \ An option without a value, done.
 : flag-option ( c-addr u -- true | c-addr u false )
-  2dup s" --json" compare 0= if 2drop true el el-json ! true exit then
-  2dup s" --strict-axioms" compare 0= if 2drop true cli-strict-axioms! true exit then
-  2dup s" --times" compare 0= if 2drop times-on true exit then false ;
+  s" --json" option-is if true el el-json ! true exit then
+  s" --strict-axioms" option-is if true cli-strict-axioms! true exit then
+  s" --times" option-is if times-on true else false then ;
 defer all-option ( c-addr u -- true | c-addr u false )   \ cli/elab-all.fs's
 : one-option ( c-addr u -- )
   2dup s" -D" string-prefix? if define-arg exit then  flag-option ?exit  all-option ?exit
-  2dup s" --compare" compare 0= if 2drop value-arg el el-olean 2! exit then
-  2dup s" --packed" compare 0= if 2drop value-arg el el-mark 2! exit then
+  s" --compare" option-is if value-arg el el-olean 2! exit then
+  s" --packed" option-is if value-arg el el-mark 2! exit then
   s" --seeds" compare if usage then value-arg el el-seeds 2! ;
 : file-arg ( c-addr u -- ) el el-file 2@ nip if usage then el el-file 2! ;
 : command-line ( -- )
@@ -201,7 +207,8 @@ texts-end constant seed-files
 : seeds-loaded ( -- )
   el el-seeds 2@ nip 0= if
     s" no seeds: give --seeds DIR (docs/development/SEED.md)" exit-malformed fail then
-  elab-loader dup el el-loader ! 3 0 do i seed-path string-text 2 pick elab-seed loop elab-ready ;
+  elab-loader dup el el-loader !
+  3 0 do i seed-path string-text 2 pick elab-seed loop elab-ready ;
 
 \ ---- The file, elaborated.
 : file-name ( -- s ) el el-file 2@ msg-new ;
@@ -212,8 +219,8 @@ texts-end constant seed-files
 : file-text ( -- s )
   el el-text @ ?dup if counted exit then
   file-name io-mk-world read-bytes exit-malformed io-value decode-lossy-utf8 ;
-\ The header, a syntax, by the parser and the text that the front end reads it with: the two
-\ cannot differ. (It says what is wrong with a header, and stops.)
+\ The header, a syntax, by the parser and the text that the front end reads it with: the
+\ two cannot differ. (It says what is wrong with a header, and stops.)
 : header-syntax ( s -- stx ) {: s :}
   s counted file-name 1 s string-text nip box input-context
   io-mk-world header-read exit-fault io-value 0 ctor-get ;
@@ -264,8 +271,8 @@ texts-end constant seed-files
   el el-module @ 0= if exit then  main-name ?dup if dec exit then
   s" run a file with a `module` header from its package's folder, by its path below it"
   exit-malformed fail ;
-\ (What the names of a file with no `module` header mean matters only when its declarations
-\ are handed over.)
+\ (What the names of a file with no `module` header mean matters only when its
+\ declarations are handed over.)
 : begin-pass ( module? -- )
   dup exported-pass  0= el el-handed @ and if named-pass then ;
 : elaborated ( -- )
@@ -492,12 +499,12 @@ texts-end constant seed-files
 : all-refused ( -- ) refused-all ['] operation-refused io-refused-each ;
 
 \ ---- The end audit: every constant of the final environment that is not an imported one
-\ is an object the session inserted. (bridge/settled.fs tells them apart; when it cannot, that is a
-\ fault.)
+\ is an object the session inserted. (bridge/settled.fs tells them apart; when it cannot,
+\ that is a fault.)
 : unchecked-one ( name -- )
   1 el el-refused +! exit-undecided cli-code!
-  >r s" Lean code put it into the environment without LeanForth's kernel" s" not checked"
-  r> shown .refused ;
+  {: name :}  s" Lean code put it into the environment without LeanForth's kernel"
+  s" not checked"  name shown .refused ;
 : audited ( cinfo -- )
   dup ks-inserted? if drop 1 el el-audited +! exit then
   dup recheck-refused? if drop else info-name unchecked-one then ;
@@ -762,8 +769,8 @@ defer elab-all ( -- )
 : stopped ( code -- n )
   status-of-throw el el-ended @ if exit then  ?session-stopped
   ['] .stop catch if drop fault .stop then  cli-worst @ ;
-\ ---- A report for another process: the line of --packed, the report's JSON lines, and last
-\ that line's text again with the status and the report in a few words.
+\ ---- A report for another process: the line of --packed, the report's JSON lines, and
+\ last that line's text again with the status and the report in a few words.
 : .in-short ( -- )
   cut-short? el el-told @ 0= or if ." stopped: " stop-text .text exit then
   no-errors? 0= if ." Lean reported errors; no declaration counts as accepted" exit then
@@ -778,9 +785,9 @@ defer elab-all ( -- )
 \ 0025, D1). The first runs the file's code and hands over what it declares; the second,
 \ in a process that ran none of it, checks that and reports.
 : handed-over ( slab -- )
-  elaborated ?broken
+  {: slab :}  elaborated ?broken
   el el-env @ ?dup if own-constants? 0= if unreadable then then
-  el el-final @ el el-env @ rot units-write ;
+  el el-final @ el el-env @ slab units-write ;
 : handed-stop-over ( slab code -- )
   over slab-clear  status-of-throw ?session-stopped {: slab n :}
   el el-why @ n el el-told @ slab units-stopped ;
@@ -788,14 +795,19 @@ lf-bridge set-current
 : elab-imports ( -- ) file-text header-syntax 1 header-imports mp-imports ;
 lf-bridge-private set-current
 : handed-checked ( xt -- )
-  units-check dup ok? if drop exit then
-  outcome>code recheck-why string-text rot fail ;
+  units-check {: outcome :}  outcome ok? if exit then
+  recheck-why string-text outcome outcome>code fail ;
+\ The text of the first half, read; and that half's stop, which is this one's too.
+: ?handed ( c-addr u -- )
+  units-read ?exit
+  s" the file's process did not say all that it declares" exit-fault fail ;
+: ?handed-stop ( -- )
+  handed-stop dup 0= if 2drop exit then
+  swap counted why! handed-told? el el-told ! elab-stop ;
 : handed-report ( c-addr u xt -- )
-  -rot units-read 0= if s" the file's process did not say all that it declares" exit-fault fail then
-  handed-operations io-refused-mask!  true el el-elaborating !
-  handed-stop ?dup if swap counted why! handed-told? el el-told ! elab-stop then drop
-  file-text module-header? el el-module !
-  true el el-told !  handed-finished? if handed-checked else drop then
+  {: xt :}  ?handed  handed-operations io-refused-mask!  true el el-elaborating !
+  ?handed-stop  file-text module-header? el el-module !  true el el-told !
+  handed-finished? if xt handed-checked then
   report  cli-worst @ ?dup if elab-stop then ;
 lf-bridge set-current
 : elab-first-half ( slab -- )
@@ -803,7 +815,7 @@ lf-bridge set-current
   slab ['] handed-over catch ?dup if nip slab swap handed-stop-over then ;
 \ xt ( -- ) reads the modules that the file imports (elab-imports), by mp-imports.
 : elab-second-half ( c-addr u xt -- n )
-  true el el-handed !  ['] handed-report catch dup if >r 3drop r> then run-ended ;
+  true el el-handed !  ['] handed-report catch dup if nip nip nip then run-ended ;
 : elab-run ( -- n ) ['] elab-cli reported-run ?times 100 + ;
 bridge-close
 base !

@@ -69,7 +69,8 @@ lf-bridge-private set-current
   swap tally {: name t :}
   1 t tally-n +!  t tally-n @ names-most > if exit then
   name counted t tally-names held+ ;
-: tally+ ( cinfo how -- ) >r dup info-name swap left-out? r> tally-name+ ;
+: tally+ ( cinfo how -- )
+  {: cinfo how :}  cinfo info-name  cinfo left-out?  how tally-name+ ;
 
 \ ---- Two constants of one name.
 : same-e? ( e1 e2 -- flag ) cp cp-same @ same-by? ;

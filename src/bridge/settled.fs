@@ -28,13 +28,15 @@
 \   settle ( kenv imports? -- )  asks every slot of the open session about the final
 \       Kernel.Environment kenv (borrowed); imports? true: the imports' slots
 \       too (false after recheck.fs, whose state it then reads)
-\   settle-by ( xt -- )  the same, xt ( d -- state ) saying of each slot with a constant how
-\       that one stands in the finished file: state-same, state-changed or state-dropped
+\   settle-by ( xt -- )  the same, xt ( d -- state ) saying of each slot with a constant
+\       how that one stands in the finished file: state-same, state-changed or
+\       state-dropped
 \   changed-under ( d -- d2 | -1 )  a slot whose constant changed, that d rests on or is
 \   dropped-under ( d -- d2 | -1 )  the same for one that nothing has the name of
 \   slot-lean-name ( d -- name )  a slot's name, a new Lean Name
-\   own-constants-each ( xt kenv -- )  xt ( cinfo -- ) on each constant of a Kernel.Environment
-\       that is not an import's; own-constants? ( kenv -- flag ) false: it cannot tell them
+\   own-constants-each ( xt kenv -- )  xt ( cinfo -- ) on each constant of a
+\       Kernel.Environment that is not an import's; own-constants? ( kenv -- flag ) false:
+\       it cannot tell them
 \   settled-free ( -- )
 \
 \ Example (cli/elab.fs):  final-kenv true settle   d changed-under 0< if ... then

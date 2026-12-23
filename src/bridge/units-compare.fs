@@ -1,9 +1,9 @@
 \ Whether the constants that another process handed over (units.fs) are those Lean stored
 \ for the file's module: compare.fs's question, asked where the file's constants are the
-\ lines of an export and no objects (ADR 0025, D15). Untrusted, and no verdict. The module's
-\ constants of a unit's names are written as lines into the stage that holds the unit
-\ (staged.fs), and two of one name compare by the stage's numbers. So what the lines do not
-\ hold is not compared: metadata, and whether a `let` was written `have`.
+\ lines of an export and no objects (ADR 0025, D15). Untrusted, and no verdict. The
+\ module's constants of a unit's names are written as lines into the stage that holds the
+\ unit (staged.fs), and two of one name compare by the stage's numbers. So what the lines
+\ do not hold is not compared: metadata, and whether a `let` was written `have`.
 \
 \ Words (lf-bridge), after units-check (its units and names):
 \   units-compare ( md -- flag )  the finished file's constants beside a module's data;
@@ -34,7 +34,8 @@ lf-bridge-private set-current
 : loose-beside? ( d -- flag )
   dup staged-safe? if drop false exit then leans-of dup if left-out? else drop true then ;
 : how-of ( d own# read? -- how ) {: d own# read? :}
-  d leans-of 0= if cmp-here exit then  read? if d own# how-beside else cmp-different then ;
+  d leans-of 0= if cmp-here exit then
+  read? if d own# how-beside else cmp-different then ;
 : constants-compared ( own# read? -- ) {: own# read? :}
   own# 0 ?do i staged-block? 0= if
     i staged-name dup i loose-beside? i own# read? how-of tally-name+ dec then loop ;

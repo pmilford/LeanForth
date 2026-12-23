@@ -1,7 +1,7 @@
 \ Copies of the running process (Unix fork), the pipes between them and the limits a copy
-\ sets itself, on 64-bit Linux with an x86-64 processor and Gforth 1.0. A general tool with
-\ no Lean knowledge. On the trust boundary of a caller that takes a copy's word: the system
-\ keeps the memory of two processes apart, and these words only ask it to.
+\ sets itself, on 64-bit Linux with an x86-64 processor and Gforth 1.0. A general tool
+\ with no Lean knowledge. On the trust boundary of a caller that takes a copy's word: the
+\ system keeps the memory of two processes apart, and these words only ask it to.
 \
 \ Gforth has no word for most of this, and no C compiler may be needed: one machine-code
 \ word makes a system call. Its numbers and the layouts below are that processor's; on any
@@ -11,8 +11,8 @@
 \ status-code status-signal process-end pipe-open fd-close fd-onto fd-read fd-write-all
 \ file-fd file-again
 \ poll-fd! poll-ready? polls-wait process-dumpable! process-dumpable? process-limit!
-\ limit-memory limit-cpu limit-files process-alarm! process-oom-score! process-dies-with-parent
-\ process-signals-plain signal-kill signal-alarm signal-cpu.
+\ limit-memory limit-cpu limit-files process-alarm! process-oom-score!
+\ process-dies-with-parent process-signals-plain signal-kill signal-alarm signal-cpu.
 \ Requires portability.fs, bounds.fs, decimal.fs, module.fs and Gforth's unix/libc.fs.
 \   process-copies? ( -- flag )  this host can make them
 \   process-fork ( -- pid )  a copy of the process: 0 in the copy, its number in this one,
@@ -30,9 +30,9 @@
 \   fd-read ( c-addr u fd -- n )  what is there, at least one byte: 0 at the end, negative
 \       for an error;  fd-write-all ( c-addr u fd -- flag )  all of it, or false
 \   file-fd ( fileid -- fd )  the descriptor under a file of Gforth's;
-\       file-again ( fileid -- fileid2 ior )  the same file opened once more to be read, also
-\       when its name is gone, with a place of its own: a copy that goes on with the first
-\       would move the place of the process it was made from
+\       file-again ( fileid -- fileid2 ior )  the same file opened once more to be read,
+\       also when its name is gone, with a place of its own: a copy that goes on with the
+\       first would move the place of the process it was made from
 \   poll-fd! ( fd a-addr -- )  one cell of a list of descriptors to be read from (-1 is
 \       passed over);  polls-wait ( a-addr n ms -- n' )  waits until one of the n has
 \       something or its end (or for that long; -1, for ever), and gives how many;
@@ -184,12 +184,14 @@ lf-lib set-current
   pr-set-pdeathsig signal-kill nr-prctl call-2 0= ;
 0 constant limit-cpu  7 constant limit-files  9 constant limit-memory
 \ (Set, then asked for again: the system's word is what counts.)
-: process-limit! ( soft hard limit -- flag )
-  {: soft hard limit :}
-  soft hard scratch-new cell-pair!
-  0 limit scratch 0 nr-prlimit call-4 0< if false exit then
-  0 limit 0 scratch-new nr-prlimit call-4 0=
+lf-lib-private set-current
+: limit-is? ( soft hard limit -- flag )
+  {: soft hard limit :}  0 limit 0 scratch-new nr-prlimit call-4 0=
   scratch cell-pair@ hard = swap soft = and and ;
+lf-lib set-current
+: process-limit! ( soft hard limit -- flag )
+  {: soft hard limit :}  soft hard scratch-new cell-pair!
+  0 limit scratch 0 nr-prlimit call-4 0< if false else soft hard limit limit-is? then ;
 lf-lib-private set-current
 \ A struct sigaction of zeros: the system's own way with the signal.
 : signal-plain ( signal -- )
