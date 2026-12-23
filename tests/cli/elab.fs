@@ -1150,6 +1150,9 @@ T{ ' swapped-equal s\" \nt: not supported yet by LeanForth: it uses 'it', which 
 : of-none ( -- )
   id-proof with-it  s" no" prop 0 ax ci env+  s" v" prop s" no" cst 1 def add  1 ends-with ;
 T{ ' of-none s\" \nv: not supported yet by LeanForth: it uses 'no', which is not what its module holds\n" trusted-says -> 2 true }T
+\ The same when the Environment names a module for it, which does not have it.
+: of-none-said ( -- ) of-none s" no" nm dup home+ dec ;
+T{ ' of-none-said s\" \nv: not supported yet by LeanForth: it uses 'no', which is not what its module holds\n" trusted-says -> 2 true }T
 : lost-import ( -- ) id-proof with-it by-it  newest 0 box env ! env+  1 ends-with ;
 T{ ' lost-import s\" \nt: not supported yet by LeanForth: it uses 'it', which" trusted-says -> 2 true }T
 \ The same of an import that the file never names, under one that it does (sh := it).
