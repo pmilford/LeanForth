@@ -202,3 +202,11 @@ old = '''    no_core_dumps()
 new = ''''''
 test = "python3 tests/scripts/test_tested_tree.py NoCrashDumps"
 reason = "a crash in a recorded run leaves a dump"
+
+[[fault]]
+id = "cli-fault-read-as-limit"
+file = "src/cli/tally.fs"
+old = ''': full-or-fault ( outcome -- code ) outcome-full = if exit-limit else exit-fault then ;'''
+new = ''': full-or-fault ( outcome -- code ) drop exit-limit ;'''
+test = "$GFORTH tests/cli/leanforth.fs"
+reason = "an internal fault while the axioms are listed is reported as a want of room"

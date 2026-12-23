@@ -650,6 +650,10 @@ variable named   variable unnamed   variable wrong#
 T{ false refusals-seen true refusals-seen -> true true 0 true true 0 }T
 [then]
 cli-options
+\ The code of each outcome of asking for the axioms: only a full store is a resource limit.
+: listed ( outcome -- listed? code ) cli-start cli-axioms-listed cli-worst @ ;
+T{ outcome-ok listed outcome-full listed outcome-invalid listed ->
+   true exit-accepted false exit-limit false exit-fault }T
 
 \ "Accepted" is the kernel's test for every report (tally.fs
 \ decl-accepted?; reviews N1, PB2): an ok outcome on a slot that is not
