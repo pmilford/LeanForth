@@ -1,0 +1,182 @@
+# Planted faults of the public part of a `module` file held against what was checked (ADR 0024, R9), and of
+# the axiom that Lean's code puts in place of a declaration that is not supported, in a `prelude` file.
+
+[[fault]]
+id = "r9-hidden-of-any-type"
+file = "src/bridge/compare.fs"
+old = '''  if ['] val-params 2each name-lists= else same-type? then ;'''
+new = '''  if ['] val-params 2each name-lists= else 2drop true then ;'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "trust: a theorem is shown as an axiom of another statement"
+
+[[fault]]
+id = "r9-hidden-params-unasked"
+file = "src/bridge/compare.fs"
+old = '''  if ['] val-params 2each name-lists= else same-type? then ;'''
+new = '''  if 2drop true else same-type? then ;'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "trust: an axiom of other universe parameters, whose type is one object with the theorem's, passes"
+
+[[fault]]
+id = "r9-unsafe-as-safe"
+file = "src/bridge/compare.fs"
+old = '''2dup left-out? swap cinfo-unsafe? <> if 2drop false else same-statement? then'''
+new = '''same-statement?'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "trust: an unsafe constant is shown as a safe axiom"
+
+[[fault]]
+id = "r9-any-kind-hides"
+file = "src/bridge/compare.fs"
+old = '''  over axiom? 0= if 2drop false exit then
+  2dup left-out?'''
+new = '''  2dup left-out?'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "trust: another body, or another proof, of the same type passes"
+
+[[fault]]
+id = "r9-missing-passes"
+file = "src/bridge/compare.fs"
+old = '''  dup 0= if nip exit then
+  2dup one-constant?'''
+new = '''  dup 0= if 2drop true exit then
+  2dup one-constant?'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "trust: a constant that only the public part has passes"
+
+[[fault]]
+id = "r9-misnamed-passes"
+file = "src/bridge/compare.fs"
+old = '''  drop {: c n :}  c n well-named? 0= if exit then'''
+new = '''  drop {: c n :}'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "trust: a part lists a constant under a name that is not its own"
+
+[[fault]]
+id = "r9-compared-with-parts-apart"
+file = "src/bridge/compare.fs"
+old = '''outer-each drop cl-ok? ;'''
+new = '''outer-each drop true ;'''
+test = "$GFORTH tests/bridge/compare.fs"
+reason = "a comparison is made with a module file whose parts do not agree"
+
+[[fault]]
+id = "r9-first-outer-only"
+file = "src/bridge/module-parts.fs"
+old = '''  a array-size 0 ?do cl-ok? 0= ?leave a i array-uget-borrowed xt execute loop ;'''
+new = '''  a array-size 1 min 0 ?do cl-ok? 0= ?leave a i array-uget-borrowed xt execute loop ;'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "the server part is not compared"
+
+[[fault]]
+id = "r9-olean-unasked"
+file = "src/bridge/module-export.fs"
+old = '''  cl-ok? if parts-agree then'''
+new = ''''''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "trust: check --olean accepts a module whose importers get another constant"
+
+[[fault]]
+id = "r9-imports-unasked"
+file = "src/bridge/module-export.fs"
+old = '''2each <> if drop dup other-imports exit then'''
+new = '''2each 2drop'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/bridge/module-export.fs"
+reason = "an importer reads modules that were not checked"
+
+[[fault]]
+id = "r9-outers-not-kept"
+file = "src/bridge/module-parts.fs"
+old = '''  dup if main server 2 pick outers! then ;'''
+new = '''  ;'''
+test = "GFORTH=$GFORTH LEAN=$LEAN python3 tests/cli/test_olean.py Olean.test_made_modules"
+reason = "trust: the parts read from files are never compared"
+
+[[fault]]
+id = "r9-elab-unasked"
+file = "src/cli/elab.fs"
+old = '''  el el-env @ kenv-module? 0= if 0 exit then'''
+new = '''  0 exit'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust: elab accepts a constant that the file's module shows to others otherwise"
+
+[[fault]]
+id = "r9-one-part-asked"
+file = "src/cli/elab.fs"
+old = '''  el el-env @ kenv-module? 0= if 0 exit then'''
+new = ''''''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a file that Lean writes in one part is refused for a part it does not have"
+
+[[fault]]
+id = "r9-after-a-refusal"
+file = "src/bridge/settled.fs"
+old = '''  cl-again  0 swap ['] final-of'''
+new = '''  0 swap ['] final-of'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "trust: the public part is not read in a run that has refused something"
+
+[[fault]]
+id = "r9-unread-taken"
+file = "src/bridge/settled.fs"
+old = '''unlike-each drop  cl-ok? ;'''
+new = '''unlike-each drop  true ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust: a public part that cannot be read counts as one that agrees"
+
+[[fault]]
+id = "r9-user-accepted"
+file = "src/bridge/settled.fs"
+old = '''2dup st st-misshown passed-on'''
+new = ''''''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "what rests on a constant that the public part misshows is accepted"
+
+[[fault]]
+id = "r9-relaxed-unasked"
+file = "src/cli/elab.fs"
+old = '''  dup info-name misshown? if 2drop true exit then
+  stand-in?'''
+new = '''  stand-in?'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust: an unsafe constant that the public part shows as a safe axiom keeps status 0"
+
+[[fault]]
+id = "r9-stray-unsaid"
+file = "src/cli/elab.fs"
+old = '''  ['] stray-one strays-each'''
+new = ''''''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust: a constant that only the public part has is not reported, status 0"
+
+[[fault]]
+id = "gaps3-stand-in-rejected"
+file = "src/bridge/add-decl.fs"
+old = '''  sorry-axiom? 0= if exit then'''
+new = '''  drop exit'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "in a prelude file an inductive type that LeanForth does not support ends as rejected"
+
+[[fault]]
+id = "gaps3-any-refused-again"
+file = "src/bridge/add-decl.fs"
+old = '''  sorry-axiom? 0= if exit then'''
+new = '''  drop'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a wrong declaration with the name of one not supported is not called wrong"
+
+[[fault]]
+id = "gaps3-recursor-rejected"
+file = "src/bridge/add-decl.fs"
+old = '''if over name-pre over member? if 2drop true exit then then'''
+new = '''drop'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the recursor of a type that LeanForth does not support ends as rejected"
+
+[[fault]]
+id = "gaps3-any-recursor-spared"
+file = "src/bridge/add-decl.fs"
+old = '''if over name-pre over member? if 2drop true exit then then'''
+new = '''if 2drop true exit then'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a wrong use of any recursor is called not supported"

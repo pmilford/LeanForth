@@ -20,6 +20,18 @@ variable main   variable opts   \ what runFrontend was given
 \ A private name is _private.NAME here.
 : private? ( name -- flag )
   name-pre dup scalar? if drop false else name-last string-text s" _private" compare 0= then ;
+\ The public part of the file's module: what the kernel's map gives for each of its names, but for
+\ `publics`, which stand in place of those of their names or beside them.
+variable publics   \ a List of ConstantInfos
+variable kept-public
+: in-publics? ( cinfo -- flag )
+  cinfo-nm publics @ [: ( n c -- n c | n 0 ) dup cinfo-nm 2 pick name-eq 0= if drop 0 then ;] list-first nip 0<> ;
+: public-consts ( -- a )
+  mk-empty-array kept-public !
+  [: ( cinfo -- ) dup in-publics? if drop exit then
+    el el-env @ swap cinfo-nm scan-env ref kept-public held+ ;] own-each
+  publics @ [: ( cinfo -- ) ref kept-public held+ ;] list-each  kept-public @ ;
+: public-md ( -- md ) mk-empty-array public-consts 1 md-of ;
 get-current lean-code set-current
 : IO.FS.readBinFile ( name w -- r )
   drop string-text s" gone.lean" compare 0=
@@ -37,6 +49,10 @@ get-current lean-code set-current
 : Lean.enableInitializersExecution ( w -- u ) ;
 : Lean.Elab.runFrontend ( 16 args -- r )
   12 0 do drop loop  main ! drop opts ! drop  file final @ 0 ctor-1 ;
+\ Lean's writer: the public part, asked for by its number and without entries.
+: Lean.mkModuleData ( env level opt w -- r )
+  drop 0 ctor-get 1 ctor-get array-size or abort" not the public part alone"
+  dec public-md ref 0 ctor-1 ;
 : Lean.privateToUserName ( name -- name )
   dup private? if name-last string-text nm then ;
 : Lean.Name.isInternalDetail ( name -- u8 )   \ (one that ends in a number: no)
@@ -80,7 +96,7 @@ set-order
 : ends-with ( n -- ) env @ swap newest-of 0 ended ;   \ n of them the file's own
 : failed ( -- ) 0 box final ! ;
 : fresh ( xt -- )
-  is file world{ compare-free ks-close recheck-free refusals-free el /el erase cli-start
+  is file world{ 0 box publics ! compare-free ks-close recheck-free refusals-free el /el erase cli-start
   s" f.lean" el el-file 2! strict? @ cli-strict-axioms! ;
 : ran ( -- n ) ['] elab-file catch ?dup if stopped else 0 then ;
 : elab-of ( xt -- n c-addr u ) fresh ['] ran >string-execute ;   \ the status, what is printed
@@ -114,6 +130,25 @@ T{ ' dropped s" u: not supported yet by LeanForth: " says -> 2 true }T
 : over-dropped ( -- ) s" u" gap+  s" x" s" u" cst prop thm add  failed ;
 T{ ' over-dropped s\" \nx: not supported yet by LeanForth: it uses 'u', which LeanForth has not checked\n" says
    -> 2 true }T
+\ Nor is what Lean's code puts in its place, over a sorryAx that a `prelude` file lacks: an
+\ axiom of its name. In place of one that was rejected it is what Lean would say of it.
+: stand-in ( name -- ) none s" sorryAx" cst cval 0 axiom-val 0 decl add ;
+: stand-in-for ( c-addr u -- ) nm stand-in ;
+: in-place ( -- ) s" u" gap+  s" u" stand-in-for  failed ;
+T{ ' in-place s\" \nu: not supported yet by LeanForth: Lean's stand-in for a declaration that LeanForth has not checked\n" says
+   ' in-place s" rejected" says -> 2 true 2 false }T
+: u.rec ( -- name ) s" u" nm s" rec" nm. ;
+: rec-in-place ( -- )   \ the recursor's too, and what uses it
+  s" u" gap+  u.rec stand-in  s" x" u.rec 0 box expr-mk-const prop thm add  failed ;
+T{ ' rec-in-place s\" \nu.rec: not supported yet by LeanForth: Lean's stand-in for" says
+   ' rec-in-place s\" \nx: not supported yet by LeanForth: it uses 'u.rec', which LeanForth has not checked\n" says
+   ' rec-in-place s" rejected" says -> 2 true 2 true 2 false }T
+: other-recs ( -- )   \ of a type that nothing refused, and another member's name
+  s" u" gap+  s" v" nm s" rec" nm. stand-in  s" u" nm s" red" nm. stand-in  failed ;
+T{ ' other-recs s\" \nv.rec: rejected: it uses an unknown constant" says
+   ' other-recs s\" \nu.red: rejected: it uses an unknown constant" says -> 1 true 1 true }T
+: in-place-wrong ( -- ) wrong  s" w" stand-in-for  failed ;
+T{ ' in-place-wrong s\" \nw: rejected: it uses an unknown constant" says -> 1 true }T
 : over-wrong ( -- ) wrong s" x" s" w" cst prop thm add failed ;
 T{ ' over-wrong s\" \nx: rejected: it uses an unknown constant" says -> 1 true }T
 \ An add for which Lean's code asks for no check (debug.skipKernelTC) is checked like any
@@ -363,6 +398,57 @@ T{ ' declared-before s\" \np: not supported yet by LeanForth: LeanForth has chec
 T{ ' shadows s\" \nimp: not supported yet by LeanForth: the finished file has another constant of this name" says
    ' shadows s\" \nu: accepted; axioms: none" says -> 2 true 2 true }T
 
+\ ---- The public part of the file's module, which another `module` file imports, as Lean's
+\ writer would make it (ADR 0024 R9): a constant that it has otherwise than the kernel checked
+\ it is refused, with what rests on it.
+: published ( cinfo -- ) publics @ list-cons publics ! ;
+: p-other ( -- cinfo ) s" p" type0 prop prop all 1 def ci ;
+: p-axiom ( type unsafe -- ) >r >r s" p" r> r> ax ci published ;
+: p-q-r ( -- )
+  truth add  s" q" type0 s" p" cst 1 def add  s" r" type0 prop 1 def add ;
+: two-faced ( -- ) p-q-r p-other published 0 ends ;
+T{ ' two-faced s\" \np: not supported yet by LeanForth: the public part of its module, which other modules import, has another constant of this name\n" says
+   -> 2 true }T
+T{ ' two-faced s\" \nq: not supported yet by LeanForth: it uses 'p', which the public part of its module gives as another constant\n" says
+   -> 2 true }T
+T{ ' two-faced s\" \nr: accepted" says  ' two-faced s" accepted: 1 declarations; refused: 2" says
+   -> 2 true 2 true }T
+T{ ' two-faced s\" {\"declaration\":\"p\",\"verdict\":\"not supported yet by LeanForth\",\"reason\":" by-json
+   -> 2 true }T
+\ As Lean itself hides a body: an axiom of the same type. Of another type, or unsafe: refused.
+: hidden ( -- ) p-q-r type0 0 p-axiom 0 ends ;
+: retyped ( -- ) p-q-r prop 0 p-axiom 0 ends ;
+: unsafely ( -- ) p-q-r type0 1 p-axiom 0 ends ;
+T{ ' hidden s" accepted: 3 declarations; refused: 0" says -> 0 true }T
+T{ ' retyped s" accepted: 1 declarations; refused: 2" says -> 2 true }T
+T{ ' unsafely s" accepted: 1 declarations; refused: 2" says -> 2 true }T
+\ An unsafe declaration proves nothing, but not when the public part has it as a safe axiom.
+: loose ( unsafe -- ) s" p" type0 prop 0 def add  type0 swap p-axiom 0 ends ;
+: loose-safe ( -- ) 0 loose ;   : loose-unsafe ( -- ) 1 loose ;
+T{ ' loose-safe s\" \np: not supported yet by LeanForth: the public part of its module" says
+   ' loose-safe s" relaxed" says -> 2 true 2 false }T
+T{ ' loose-unsafe s\" \np: relaxed (unsafe); proves nothing\n" says -> 0 true }T
+\ The axiom that Lean put in place of a refused declaration, the same.
+: stood-in ( -- ) s" p" prop prop thm add  s" p" prop 0 ax add  type0 0 p-axiom 0 ends ;
+T{ ' stood-in s\" \np: not supported yet by LeanForth: the public part of its module" says -> 2 true }T
+\ A constant that the finished file does not have, and one of an import's name.
+: more ( -- ) p-q-r s" e" prop 0 ax ci published 0 ends ;
+T{ ' more s\" \ne: not supported yet by LeanForth: the public part of its module, which other modules import, has a constant of this name that the finished file lacks\n" says
+   -> 2 true }T
+T{ ' more s" accepted: 3 declarations; refused: 1" says -> 2 true }T
+: import-too ( -- )
+  prop imports-one  truth add  s" imp" type0 prop prop all 1 def ci published  1 ends-with ;
+T{ ' import-too s\" \nimp: not supported yet by LeanForth: the public part of its module, which other modules import, has another constant of this name\n" says
+   ' import-too s\" \np: accepted" says -> 2 true 2 true }T
+\ Asked also when the kernel's session has refused something before, last of all.
+: after-refusal ( -- ) s" e" prop 0 ax ci published  prop prop all two-envs ;
+T{ ' after-refusal s\" \ne: not supported yet by LeanForth: the public part of its module" says -> 2 true }T
+\ A part that cannot be read: nothing is judged. A file that Lean writes in one part has none.
+: part-malformed ( -- ) p-q-r s" t" A A thm decl-val 9 ctor-1 published 0 ends ;
+T{ ' part-malformed s" is not one this command can check" says  ' part-malformed s" accepted" says
+   -> 5 true 5 false }T
+: one-part ( -- ) full-view' p-q-r p-other published 0 ends ;
+T{ ' one-part s" accepted: 3 declarations; refused: 0" says -> 0 true }T
 \ The finished file's map gives another import's constant under the name: both were checked.
 : import+ ( c-addr u value -- ) type0 swap 1 def decl-val 1 cinfo-new env+ ;
 : uses-both ( -- )

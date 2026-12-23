@@ -34,6 +34,7 @@ LEANFORTH = ROOT / "bin" / "leanforth"
 TEST_LIMIT = int(os.environ.get("TEST_TIMEOUT", "1800"))
 LIB = subprocess.run([toolchain.lean(), "--print-prefix"], capture_output=True, text=True,
                      check=True).stdout.strip() + "/lib/lean"
+REBUILD = "; rebuild the module, and if this stays do not trust it"
 PARTS = [f"Init/Prelude.olean{part}" for part in ("", ".server", ".private")]
 
 
@@ -55,11 +56,11 @@ def identity(folder):
 
 
 class Parts:
-    """The three parts of a module's files as one memory, to change a constant in the last:
+    """The three parts of a module's files as one memory, to take a constant out:
     each part's base address is at its byte 80, its root's address at 88."""
 
     def __init__(self, folder):
-        self.path = folder / PARTS[2]
+        self.paths = [folder / part for part in PARTS]
         self.parts = [bytearray((folder / part).read_bytes()) for part in PARTS]
 
     def at(self, address):
@@ -88,17 +89,19 @@ class Parts:
         last = data[offset + 32:offset + 31 + self.cell(text, 1)].decode()
         return (self.name(self.cell(address, 1)) + "." + last).lstrip(".")
 
-    def drop(self, name):
+    def drop(self, name, parts=(0, 1, 2)):
         """The constant taken out of constNames and constants (the root's fields 1 and 2):
         the last entry in its place."""
-        root = struct.unpack_from("<Q", self.parts[2], 88)[0]
-        names, constants = self.cell(root, 2), self.cell(root, 3)
-        size = self.cell(names, 1)
-        at = [self.name(self.cell(names, 3 + i)) for i in range(size)].index(name)
-        for array in (names, constants):
-            self.set_cell(array, 3 + at, self.cell(array, 2 + size))
-            self.set_cell(array, 1, size - 1)
-        self.path.write_bytes(self.parts[2])
+        roots = [struct.unpack_from("<Q", self.parts[part], 88)[0] for part in parts]
+        # (A set: two parts can share an array.)
+        for names, constants in {(self.cell(root, 2), self.cell(root, 3)) for root in roots}:
+            size = self.cell(names, 1)
+            at = [self.name(self.cell(names, 3 + i)) for i in range(size)].index(name)
+            for array in (names, constants):
+                self.set_cell(array, 3 + at, self.cell(array, 2 + size))
+                self.set_cell(array, 1, size - 1)
+        for path, data in zip(self.paths, self.parts):
+            path.write_bytes(data)
 
 
 class Olean(unittest.TestCase):
@@ -143,7 +146,8 @@ class Olean(unittest.TestCase):
         self.assertEqual(self.saved_identity(self.snapshot), identity(LIB))
 
     def test_identity_of_a_changed_private_part(self):
-        """A theorem taken out of .olean.private, where the constants come from."""
+        """A theorem taken out of every part; one out of .olean.private alone, where the constants
+        come from, is refused, as the other parts still have it."""
         folder = pathlib.Path(self.folder.name) / "changed"
         (folder / "Init").mkdir(parents=True)
         for part in PARTS:
@@ -156,6 +160,10 @@ class Olean(unittest.TestCase):
         self.assertIn(": 2339 constants, ", r.stdout.splitlines()[0])
         self.assertEqual(self.saved_identity(snapshot), identity(folder))
         self.assertNotEqual(identity(folder), identity(LIB))
+        Parts(folder).drop("Eq.symm", parts=(2,))
+        r = check("--olean", "Init.Prelude", "--lean-path", str(folder))
+        self.assertEqual((r.returncode, r.stdout), (4, "error: module files: the private part of its "
+                         f"module Init.Prelude lacks Eq.symm{REBUILD}\n"))
 
     def test_made_modules(self):
         """A deep term and a long record checked; an unsafe axiom a safe theorem uses named."""
@@ -171,6 +179,22 @@ class Olean(unittest.TestCase):
         r = check("--olean", "UsesUnsafe", "--lean-path", str(folder))
         self.assertEqual((r.returncode, r.stdout), (4, "error: module files: the constant "
                          "'trick' is unsafe or partial, and a safe constant uses it\n"))
+
+        self.parts_agree(folder)
+
+    def parts_agree(self, folder):
+        """ADR 0024 R9: what the public and the server part say is what is checked."""
+        r = check("--olean", "Honest", "--lean-path", str(folder))
+        self.assertEqual(r.returncode, 0, r.stdout[-2000:] + r.stderr)
+        self.assertIn("\nclaim_holds: accepted", r.stdout)
+        for module, said in (
+                ("PublicOther", f"the exported and the private part of 'Claim' (module PublicOther) differ{REBUILD}"),
+                ("ServerOther", f"the exported and the private part of 'Claim' (module ServerOther) differ{REBUILD}"),
+                ("PublicMore", f"the private part of its module PublicMore lacks other{REBUILD}"),
+                ("PublicSafe", f"the exported and the private part of 'bad' (module PublicSafe) differ{REBUILD}"),
+                ("OtherImports", f"the parts of the module OtherImports import different modules{REBUILD}")):
+            r = check("--olean", module, "--lean-path", str(folder))
+            self.assertEqual((r.returncode, r.stdout), (4, f"error: module files: {said}\n"), module)
 
     def test_json(self):
         r = check("--olean", "Init.Prelude", "--lean-path", LIB, "--json")

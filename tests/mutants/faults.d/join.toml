@@ -28,8 +28,8 @@ reason = "a constant made again as it was is called another"
 [[fault]]
 id = "join-imports-unasked"
 file = "src/cli/elab.fs"
-old = '''el el-module @ 0= settle'''
-new = '''false settle'''
+old = '''el el-module @ 0= public-part'''
+new = '''false public-part'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "trust: an import that the finished file has another of is not noticed"
 
@@ -44,7 +44,7 @@ reason = "a theorem over a constant that the finished file lacks is accepted"
 [[fault]]
 id = "join-example-dropped"
 file = "src/cli/elab.fs"
-old = '''  c info-name example? c in-final? 0= and if 0 exit then
+old = '''  dup info-name example? swap in-final? 0= and if drop 0 exit then
 '''
 new = ''''''
 test = "$GFORTH tests/cli/elab.fs"
@@ -204,8 +204,8 @@ reason = "a name that ends in a number is not found"
 [[fault]]
 id = "join-example-kept"
 file = "src/cli/elab.fs"
-old = '''example? c in-final? 0= and if'''
-new = '''example? if'''
+old = '''example? swap in-final? 0= and if'''
+new = '''example? nip if'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "trust (review M1): a theorem named _example that the finished file holds is excused"
 

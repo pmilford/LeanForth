@@ -58,6 +58,7 @@ create m /memo allot  m /memo erase
 : n100 ( -- n ) s" a" nm two100 name-mk-num ;
 T{ 1 box n64 m nmap!  2 box n100 m nmap!  n64 m nmap@ n100 m nmap@ -> 1 box true 2 box true }T
 T{ s" b" nm m nmap@ -> false }T
+T{ n64 m nmap-of  s" b" nm m nmap-of -> 1 box 0 }T
 T{ m nmap-free -> }T
 
 \ ---- scope.fs: an entry whose scopes were all left and entered again, three levels down

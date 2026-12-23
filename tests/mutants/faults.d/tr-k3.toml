@@ -20,7 +20,7 @@ reason = "the constants of the main part (theorems as axioms) taken for the priv
 [[fault]]
 id = "k3-exported-axiom-stands"
 file = "src/bridge/recheck.fs"
-old = '''  n m mp-find-in 0= if n m part-missing exit then'''
+old = '''  n m mp-find-in 0= if n m mp-name@ part-lacks exit then'''
 new = '''  n m mp-find-in 0= if n seen exit then'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "what the file saw used when the private part lacks the constant"
@@ -35,18 +35,17 @@ reason = "pass 2 over the view of pass 1"
 
 [[fault]]
 id = "k3-types-unchecked"
-file = "src/bridge/recheck.fs"
-old = '''  ['] cinfo-val 2each same-type? ;'''
-new = '''  2drop true ;'''
+file = "src/bridge/compare.fs"
+old = '''  if ['] val-params 2each name-lists= else same-type? then ;'''
+new = '''  drop 2drop true ;'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "the exported and the private part of a constant with other types"
 
 [[fault]]
 id = "k3-bodies-unchecked"
 file = "src/bridge/recheck.fs"
-old = '''  over axiom? >r 2dup theorems? r> or 0= if 2drop false exit then
-'''
-new = ''''''
+old = '''  2dup theorems? if ['] cinfo-val 2each same-type? else 2drop false then ;'''
+new = '''  ['] cinfo-val 2each same-type? ;'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "another object than the file saw with its body taken as the same"
 
@@ -293,16 +292,16 @@ reason = "a file without the header adds to an Environment that shows hidden pro
 [[fault]]
 id = "k3-view-by-flag-alone"
 file = "src/bridge/add-decl.fs"
-old = '''  over 5 ctor-get array-size rot 3 ctor-get array-size < or ;'''
-new = '''  nip ;'''
+old = '''  dup 5 ctor-get array-size swap 3 ctor-get array-size < or ;'''
+new = '''  drop ;'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "an Environment whose code left isModule false shows hidden proofs as axioms"
 
 [[fault]]
 id = "k3-view-by-parts-alone"
 file = "src/bridge/add-decl.fs"
-old = '''  dup is-module ctor-get-uint8 0<>'''
-new = '''  false'''
+old = '''  dup kenv-module? swap kenv-header ?dup'''
+new = '''  false swap kenv-header ?dup'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "an Environment of the module system taken for one without it"
 

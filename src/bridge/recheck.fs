@@ -112,9 +112,6 @@ lf-bridge set-current
 : recheck-why ( -- s | 0 ) rv rv-why @ ;
 
 \ ---- Names.
-: last-part? ( name c-addr u -- flag ) {: name a u :}
-  name scalar? if false exit then
-  name name-str? if name name-last string-text a u compare 0= else false then ;
 : example? ( name -- flag ) s" _example" last-part? ;
 lf-bridge-private set-current
 : first-part ( name -- name' )
@@ -128,31 +125,22 @@ lf-bridge-private set-current
   counted rv rv-kenv @ counted swap environment-find option-held ;
 
 \ ---- Refusals of a name (closure.fs's; the closure names the constant).
-: malformed-parts ( s -- 0 ) s" ; rebuild the module" msg+ invalid 0 ;
-: with-module ( s number -- s' ) mp-name@ msg-name+ ;
-: parts-differ ( name number -- 0 )
-  >r s" the exported and the private part of " about s"  (module " msg+
-  r> with-module s" ) differ" msg+ malformed-parts ;
-: part-missing ( name number -- 0 )
-  >r s" the private part of its module " msg-new r> with-module s"  lacks " msg+
-  swap msg-name+ malformed-parts ;
+: in-module ( s number -- s' ) mp-name@ with-module ;
 : two-of ( name -- s ) s" two constants named " about s" , in " msg+ ;
 : clashing ( name -- 0 )
-  dup two-of over mp-home with-module s"  and " msg+
-  swap rv rv-clashes nmap@ drop unbox with-module outcome-unsupported cl-refuse 0 ;
+  dup two-of over mp-home in-module s"  and " msg+
+  swap rv rv-clashes nmap@ drop unbox in-module outcome-unsupported cl-refuse 0 ;
 : clash! ( name number -- ) box swap rv rv-clashes nmap!  1 rv rv-clashed +! ;
 
 \ ---- An import's constant, by its name.
-\ What the file saw of it is the real one: the same object, or of the same type a
-\ theorem's twin or a hidden body.
-: axiom? ( cinfo -- flag ) cinfo-kind kind-axiom = ;
+\ What the file saw of it is the real one: the same object, a hidden body, or of the same
+\ type a theorem's twin.
 : agrees? ( seen real -- flag )
-  2dup = if 2drop true exit then
-  over axiom? >r 2dup theorems? r> or 0= if 2drop false exit then
-  ['] cinfo-val 2each same-type? ;
+  2dup = if 2drop true exit then  2dup hidden-as? if 2drop true exit then
+  2dup theorems? if ['] cinfo-val 2each same-type? else 2drop false then ;
 : seen-one ( name number -- cinfo | 0 ) {: n m :}
-  n m mp-find-in 0= if n m part-missing exit then
-  n seen over agrees? if exit then drop n m parts-differ ;
+  n m mp-find-in 0= if n m mp-name@ part-lacks exit then
+  n seen over agrees? if exit then drop n m mp-name@ parts-differ ;
 : hidden+ ( cinfo -- cinfo ) dup counted rv rv-hidden held+ ;
 : rest-read ( -- )   \ once
   rv rv-rest @ if exit then true rv rv-rest !  mp-rest mp-index
@@ -385,7 +373,7 @@ lf-bridge-private set-current
   outcome>code r refusal-code !  r refusal-text !  false r refusal-checked !
   now-name counted r refusal-name !  now-names r refusal-names ! ;
 : twin-text ( -- s )
-  now-name dup two-of s" this file and in " msg+ swap mp-home with-module ;
+  now-name dup two-of s" this file and in " msg+ swap mp-home in-module ;
 : needs-text ( -- s ) cl-culprit if need-text else cl-reason counted then ;
 : kernel-text ( outcome -- s )
   >r s" LeanForth's kernel refused it over the real constants of its imports (" msg-new

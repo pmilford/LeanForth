@@ -222,7 +222,7 @@ lf-bridge-private set-current
 
 \ ---- The library slots' constants by name, and a unit met again in another environment.
 lf-bridge set-current
-: ks-library-of ( name -- cinfo | 0 ) ks ks-known nmap@ 0= if 0 then ;
+: ks-library-of ( name -- cinfo | 0 ) ks ks-known nmap-of ;
 lf-bridge-private set-current
 : known! ( cinfo -- ) dup counted swap info-name ks ks-known nmap! ;
 \ xt ( i*x val -- j*x ) on the Val of each constant of the unit.

@@ -65,6 +65,7 @@
 \ refusal@ ( k -- a-addr ) a /refusal record, refusals-free ( -- ).
 \ An Environment that shows its imports without their hidden parts is refused, unless
 \ exported-view! ( flag -- ) said that the file is one with a `module` header.
+\ kenv-module? ( kenv -- flag ): its header says so (Lean's writer goes by that).
 \ The kernel's environment is one a process, so a session of another
 \ context stops this one's (session.fs's ks-broken?).
 \ rules, block-rules and named-rules are tables laid down while loading, read
@@ -193,14 +194,26 @@ lf-bridge-private set-current
   if const-name uses-partial quoting text-exc else drop 0 then ;
 \ A constant can be missing because LeanForth gave no verdict on its declaration: then
 \ there is none on what uses it, and Lean's exception is told with that status and reason.
+\ The same of the axiom that Lean's code puts in its place (addAsAxiom), which has its
+\ name and a type over sorryAx, that a `prelude` file may lack.
+: of-names? ( name names -- flag )   \ one of them, or the recursor of one
+  over s" rec" last-part? if over name-pre over member? if 2drop true exit then then
+  member? ;
 : undecided-of? ( name k -- name flag )
   refusal@ {: r :}
-  dup r refusal-names @ member?  r refusal-code @ exit-rejected <> and ;
+  dup r refusal-names @ of-names?  r refusal-code @ exit-rejected <> and ;
+: undecided-as ( name -- k true | false ) refusals ['] undecided-of? find-index ;
+: undecided! ( s k -- ) refusal@ refusal-code @ kd kd-code ! kd kd-detail ! ;
+: sorry-axiom? ( name -- flag )
+  s" sorryAx" last-part? kd kd-decl @ decl-kind kind-axiom = and ;
+: unchecked-text ( name -- s )
+  s" it uses '" msg-new swap msg-name+ s" ', which LeanForth has not checked" msg+ ;
+: stand-in-noted ( missing -- )
+  sorry-axiom? 0= if exit then  kd kd-name @ undecided-as 0= if exit then
+  s" Lean's stand-in for a declaration that LeanForth has not checked" msg-new
+  swap undecided! ;
 : missing-noted ( name -- )
-  dup refusals ['] undecided-of? find-index 0= if drop exit then
-  refusal@ refusal-code @ kd kd-code !
-  s" it uses '" msg-new swap msg-name+ s" ', which LeanForth has not checked" msg+
-  kd kd-detail ! ;
+  dup undecided-as if swap unchecked-text swap undecided! else stand-in-noted then ;
 : unknown-exc ( e -- exc )
   const-name dup missing-noted kenv+ swap counted kexc-unknown ;
 : found-exc ( e cinfo -- exc | 0 )
@@ -684,12 +697,14 @@ lf-bridge set-current
   dup scalar? if drop 0 exit then  dup ctor-num-objs 6 = if 5 ctor-get else drop 0 then ;
 lf-bridge-private set-current
 7 cells 4 + constant is-module   \ EnvironmentHeader.isModule, after the trust level
+lf-bridge set-current
+: kenv-module? ( kenv -- flag ) kenv-header dup if is-module ctor-get-uint8 0<> then ;
+lf-bridge-private set-current
 \ (importAllModules, field 5, is all of modules, field 3, when every import was read
 \ whole; Lean code that imports the parts itself can leave isModule false.)
 : parts-hidden? ( kenv -- flag )
-  kenv-header dup 0= if exit then
-  dup is-module ctor-get-uint8 0<>
-  over 5 ctor-get array-size rot 3 ctor-get array-size < or ;
+  dup kenv-module? swap kenv-header ?dup 0= if exit then
+  dup 5 ctor-get array-size swap 3 ctor-get array-size < or ;
 : hidden-exc ( -- exc )
   s" its imports were read without their hidden parts, in a file without the header"
   msg-new s"  `module`" msg+ exit-undecided unchecked-exc ;

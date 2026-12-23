@@ -466,6 +466,13 @@ deriving Repr
 partial def count (n : Nat) : IO Unit := do
   if n < 3 then IO.println (toString n); count (n + 1)
 #eval count 0
+=== prelude-unsafe-inductive
+status 2 unsafe inductive type
+says Bad: not supported yet by LeanForth: unsafe inductive types are not supported yet
+says Bad.rec: not supported yet by LeanForth: Lean's stand-in for a declaration that LeanForth has not checked
+prelude
+unsafe inductive Bad : Type where
+  | mk : (Bad -> Bad) -> Bad
 === unsafe-cast
 status 2 imported unsafe constant
 says c: not supported yet by LeanForth: 

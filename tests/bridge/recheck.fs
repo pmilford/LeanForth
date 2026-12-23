@@ -83,7 +83,7 @@ T{ differ refused-with -> outcome-ok 4 true 4 true 0 }T
 with-param as-hidT                                             \ of other universe parameters
 T{ differ refused-with -> outcome-ok 4 true 4 true 0 }T
 hidA as-hidT                                                   \ not there
-T{ s" the private part of its module P lacks hidT; rebuild the module" refused-with
+T{ s" the private part of its module P lacks hidT; rebuild the module, and if this stays do not trust it" refused-with
    -> outcome-ok 4 true 4 true 0 }T
 s" hidT" A 0 ax ci as-hidT                                     \ an axiom there too
 T{ with-user s" t" verdict s" t" axioms# -> outcome-ok 0 2 }T
@@ -201,15 +201,32 @@ T{ ends s" v" verdict s" h" verdict s" t" verdict -> outcome-ok -1 0 0 }T
 \ without a constant of the name nothing changed.
 : rests-on-changed ( cinfo|0 -- outcome flag flag )
   real-hidT as-hidT  s" t" by-hidT adds  s" u" A s" t" cst thm adds  ?dup if put then
-  ends  final @ false settle
+  ends  final @ false 0 settle drop
   s" t" nm slot-of changed-under 0< 0=  s" u" nm slot-of changed-under 0< 0= ;
 T{ s" hidA" prop A 1 def ci rests-on-changed -> outcome-ok true true }T
 T{ 0 rests-on-changed -> outcome-ok false false }T
 : proof-hidden ( cinfo -- flag )   \ hidT := hid2 := hidA, and the file has the cinfo too
   {: c :}  s" hid2" A s" hidA" cst thm ci {: h :}
   world{ P main-P a-info ref hidA h s" hidT" A s" hid2" cst thm ci 4 md-part module+
-  s" t" by-hidT adds  c put  ends drop  final @ false settle
+  s" t" by-hidT adds  c put  ends drop  final @ false 0 settle drop
   s" t" nm slot-of changed-under 0< 0= ;
+\ The public part of the file's own module (ADR 0024 R9): t shown as the axiom that hides its
+\ proof, or of another type; then t, and u over it, are misshown. Read also after a refusal
+\ that nothing cleared; a part of another shape is not read.
+: settled-with ( md -- flag )
+  {: md :}  real-hidT as-hidT  s" t" by-hidT adds  s" u" A s" t" cst thm adds  ends drop
+  s" refused before" msg-new invalid  final @ false md settle ;
+: under? ( c-addr u -- flag ) nm slot-of misshown-under 0< 0= ;
+: with-public ( md -- flag t? u? )   \ settle's answer, then what t and u rest on
+  settled-with s" t" under? s" u" under? ;
+: t-shown ( type -- md ) >r s" t" r> 0 ax ci 1 md-part ;
+T{ A t-shown with-public  s" t" nm misshown? -> true false false false }T
+T{ prop t-shown with-public  s" t" nm misshown?  s" u" nm misshown? -> true true true true false }T
+T{ 3 box settled-with -> false }T
+\ Names that are no constant of the file's: one that nothing has, one of an import.
+: strays ( -- n ) 0 [: ( n name -- n' ) stray-lacking? if 10 else 1 then + ;] strays-each ;
+T{ s" e" A 0 ax ci s" hidT" prop 0 ax ci 2 md-part with-public 2drop strays -> true 11 }T
+T{ settled-free strays  s" t" nm misshown? -> 0 false }T
 \ A name that no module has is another constant's: refused, not taken.
 T{ s" nowhere" nm hidA other-there? -> true }T
 T{ s" hid2" A s" hidA" cst thm ci proof-hidden  s" hid2" prop A 1 def ci proof-hidden -> false true }T

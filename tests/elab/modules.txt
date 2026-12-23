@@ -181,6 +181,71 @@ public meta section
 elab "smuggle" : command => modifyEnv fun env =>
   env.setCheckedSync (env.toKernelEnv.add (.defnInfo { name := `X, levelParams := [], type := .sort .zero, value := mkConst ``False, hints := .abbrev, safety := .safe }))
 end
+=== module Faces
+module
+public meta import Lean.Elab.Command
+meta import all Lean.Environment
+open Lean Elab Command
+public meta section
+def dfn (name v : Name) : DefinitionVal :=
+  { name, levelParams := [], type := .sort .zero, value := mkConst v, hints := .abbrev, safety := .safe, all := [name] }
+/-- The declaration goes through the kernel; the module's public part has the constant `shown`, or none of the name. By Lean's public words. -/
+def faced (kind : ConstantKind) (name : Name) (d : Declaration) (shown : Option ConstantInfo) : CoreM Unit := do
+  let async ← (← getEnv).addConstAsync name kind (exportedKind? := shown.map .ofConstantInfo)
+  let env ← ofExceptKernelException (async.asyncEnv.addDeclCore 0 1000 d none)
+  async.commitConst env (exportedInfo? := shown)
+  async.commitCheckEnv env
+  setEnv async.mainEnv
+/-- `def n : Prop := a`; the public part says `b`. -/
+elab "two_faced " n:ident " : " a:ident b:ident : command => liftCoreM <|
+  faced .defn n.getId (.defnDecl (dfn n.getId a.getId)) (some (.defnInfo (dfn n.getId b.getId)))
+/-- `def n : Prop := a`; the public part has nothing of the name. -/
+elab "private_only " n:ident " : " a:ident : command => liftCoreM <|
+  faced .defn n.getId (.defnDecl (dfn n.getId a.getId)) none
+/-- `unsafe def n : False := n`; the public part has it as an axiom, `unsafe` or not. -/
+elab "loose " n:ident u:(&" unsafe")? : command => liftCoreM <|
+  let v : ConstantVal := { name := n.getId, levelParams := [], type := mkConst ``False }
+  faced .defn n.getId (.defnDecl { v with value := mkConst n.getId, hints := .opaque, safety := .unsafe })
+    (some (.axiomInfo { v with isUnsafe := u.isSome }))
+/-- `theorem n : True`; the public part says `axiom m : False`. -/
+elab "restated " n:ident " as " m:ident : command => liftCoreM do
+  let name := n.getId
+  let async ← (← getEnv).addConstAsync name .thm (exportedKind? := some .axiom)
+  let t : TheoremVal := { name, levelParams := [], type := mkConst ``True, value := mkConst ``True.intro, all := [name] }
+  let env ← ofExceptKernelException (async.asyncEnv.addDeclCore 0 1000 (.thmDecl t) none)
+  async.sigPromise.resolve t.toConstantVal
+  async.constPromise.resolve {
+    privateConstInfo := .thmInfo t
+    exportedConstInfo := .axiomInfo { name := m.getId, levelParams := [], type := mkConst ``False, isUnsafe := false }
+    exts := env.toKernelEnv.extensions
+    nestedConsts := env.asyncConstsMap }
+  async.commitCheckEnv env
+  setEnv async.mainEnv
+end
+=== module N1
+module
+public import Faces
+two_faced Claim : True False
+public theorem claim_holds : Claim := True.intro
+=== module N4
+module
+public import Faces
+restated claim_holds as claim_holds
+=== module N5
+module
+public import Faces
+restated claim_holds as other
+=== module N6
+module
+public import Faces
+loose bad
+=== module N7
+module
+public import Faces
+public meta import Lean
+open Lean Elab Command
+private_only Claim : True
+run_cmd liftCoreM <| addDecl <| .thmDecl { name := `claim_holds, levelParams := [], type := mkConst `Claim, value := mkConst ``True.intro }
 === case hidden-theorem
 says t1: accepted; axioms: none; uses
 says t2: accepted; NOT PROVED: depends on realAx; uses
@@ -568,3 +633,85 @@ import HY
 public meta import HW
 smuggle
 theorem c : Y := y
+=== case two-faced
+status 2
+says Claim: not supported yet by LeanForth: the public part of its module, which other modules import, has another constant of this name
+says claim_holds: not supported yet by LeanForth: it uses 'Claim', which the public part of its module gives as another constant
+says fine: accepted; axioms: none;
+module
+public import Faces
+two_faced Claim : True False
+public theorem claim_holds : Claim := True.intro
+public theorem fine : True := True.intro
+=== case two-faced-imported
+status 4
+says no: not checked: it uses the imported 'claim_holds': the exported and the private part of 'Claim' (module N1) differ
+module
+public import N1
+theorem no : False := claim_holds
+=== case two-faced-honest
+says Claim: accepted; axioms: none;
+says claim_holds: accepted; axioms: none;
+module
+public import Faces
+two_faced Claim : True True
+public theorem claim_holds : Claim := True.intro
+=== case restated
+status 2
+says claim_holds: not supported yet by LeanForth: the public part of its module, which other modules import, has another constant of this name
+says accepted: 0 declarations; refused: 1
+module
+public import Faces
+restated claim_holds as claim_holds
+=== case restated-imported
+status 4
+says no: not checked: the exported and the private part of 'claim_holds' (module N4) differ
+module
+public import N4
+theorem no : False := claim_holds
+=== case restated-under-another-name
+status 2
+says claim_holds: accepted; axioms: none;
+says other: not supported yet by LeanForth: the public part of its module, which other modules import, has a constant of this name that the finished file lacks
+module
+public import Faces
+restated claim_holds as other
+=== case restated-under-another-name-imported
+status 4
+says no: not checked: the private part of its module N5 lacks other
+module
+public import N5
+theorem no : False := other
+=== case unsafe-shown-as-safe
+status 2
+says bad: not supported yet by LeanForth: the public part of its module, which other modules import, has another constant of this name
+module
+public import Faces
+loose bad
+=== case unsafe-shown-as-safe-imported
+status 4
+says no: not checked: the exported and the private part of 'bad' (module N6) differ
+module
+public import N6
+theorem no : False := bad
+=== case unsafe-shown-as-unsafe
+says bad: relaxed (unsafe); proves nothing
+module
+public import Faces
+loose bad unsafe
+=== case missing-in-public
+says Claim: accepted; axioms: none;
+says claim_holds: accepted; axioms: none;
+module
+public import Faces
+public meta import Lean
+open Lean Elab Command
+private_only Claim : True
+run_cmd liftCoreM <| addDecl <| .thmDecl { name := `claim_holds, levelParams := [], type := mkConst `Claim, value := mkConst ``True.intro }
+=== case missing-in-public-declared-by-importer
+status 2
+says no: not supported yet by LeanForth: it uses the imported 'claim_holds', which LeanForth cannot check
+module
+public import N7
+@[expose] public def Claim : Prop := False
+theorem no : False := claim_holds

@@ -135,6 +135,35 @@ T{ s\" {\"quot\":{\"kind\":\"lift\"," holds? s\" {\"quot\":{\"kind\":\"ind\"," h
 T{ s\" \"str\":\"u\"" holds? s\" \"str\":\"p\"" holds? -> false false }T
 T{ world run as-pinned -> outcome-ok 0 }T
 
+\ ---- A module's public and server part beside its private one, before a line is written:
+\ parts-run writes the module M of the private part, its other two parts given.
+: parts-run ( public server private -- outcome ) {: p s m :}
+  0 lines# ! 0 sent !  ['] keep bx-start [ lf-bridge-private >order ]
+  0 0 reset  p s m outers!  s" M" nm m mp-known export-all ended [ previous ] ;
+\ (Lean's three parts have one array of imports.)
+mk-empty-array constant imports
+: module' ( c1 .. cn n -- md ) module dup 0 imports dup inc ctor-set ;
+: t-proof ( -- cinfo ) s" t" nm type1 type1 thm ;
+: t-axiom ( type -- cinfo ) s" t" nm swap 0 axiom ;
+: right ( -- md ) type1 t-axiom 1 module' ;
+: other ( -- md ) zero sort t-axiom 1 module' ;
+: private ( -- md ) t-proof 1 module' ;
+T{ right right private parts-run mx-written -> outcome-ok 1 }T
+: differ? ( outcome -- outcome flag n )
+  s" the exported and the private part of 't' (module M) differ; rebuild the module" says-part?
+  s\" \"thm\"" holds? ;
+T{ other right private parts-run differ? -> outcome-invalid true false }T
+T{ right other private parts-run differ? -> outcome-invalid true false }T   \ the server's alone
+\ A constant that the private part lacks, one of another name than the part says, two parts of
+\ different imports, and a part that has less than the private one, which is no fault.
+T{ type1 t-axiom s" e" ax 2 module' right private parts-run
+   s" the private part of its module M lacks e; rebuild the module" says-part? -> outcome-invalid true }T
+: misnamed' ( -- md ) right dup 1 s" u" nm 1 exprs ctor-set ;
+T{ misnamed' right private parts-run s" the constant 'u' is malformed" says? -> outcome-invalid true }T
+T{ right type1 t-axiom 1 module private parts-run
+   s" the parts of the module M import different modules; rebuild" says-part? -> outcome-invalid true }T
+T{ 0 module' right private parts-run mx-written -> outcome-ok 1 }T
+
 \ ---- A block's recursors by their names' hashes, unsigned: rec1's hash 2^64-1 after
 \ rec0's 1, though the module lists rec1 first; two of one hash refused.
 : U ( -- n ) s" U" nm ;

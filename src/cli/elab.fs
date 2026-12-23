@@ -16,6 +16,9 @@
 \     status stays as it is. The helpers the elaborator made (f._unsafe_rec, of a
 \     recursive f) are only counted;
 \   - every declaration refused, also when Lean's code went on after the refusal;
+\   - every constant that the public part of the file's module, which other `module` files
+\     import, would have otherwise than the kernel checked it (ADR 0024 R9): refused, with
+\     what rests on it;
 \   - every constant of the final environment that no accepted slot holds (the end audit:
 \     Lean code can put a constant into its map without asking the kernel);
 \   - how many imported constants were checked in this run, and how many were not.
@@ -101,6 +104,7 @@ import: initializers-on Lean.enableInitializersExecution
 import: run-frontend Lean.Elab.runFrontend
 import: user-name Lean.privateToUserName
 import: internal-name? Lean.Name.isInternalDetail
+import: make-module-data Lean.mkModuleData
 lf-bridge-private set-current
 begin-structure /el
   field: el-json            \ true: --json
@@ -391,20 +395,45 @@ texts-end constant seed-files
 : verdict-text ( code -- c-addr u )
   dup exit-rejected = if drop s" rejected" exit then
   exit-undecided = if s" not supported yet by LeanForth" else s" not checked" then ;
+\ The public part of the module file that Lean's writer would make of the file, by Lean's
+\ own function (ADR 0024 R9): what a `module` file that imports it reads. (The extensions'
+\ entries, which its caller gives it, say nothing of a constant: none.)
+0 constant exported-level   \ OLeanLevel.exported
+: no-entries ( -- opt )
+  mk-empty-array mk-empty-array mk-empty-array 0 ctor-3 option-some ;
+: public-part ( -- md | 0 )
+  el el-env @ kenv-module? 0= if 0 exit then
+  el el-final @ counted exported-level no-entries io-mk-world make-module-data
+  exit-fault io-value ;
+: public-text ( name -- s )   \ of the constant itself, which the public part misshows
+  s" the public part of its module, which other modules import, has " msg-new
+  swap stray-lacking? if s" a constant of this name that the finished file lacks"
+  else s" another constant of this name" then msg+ ;
 \ Why an accepted slot is not what the finished file says (bridge/settled.fs), a String,
 \ or 0. (No file holds an example, nor what was added for it alone; but Lean code can put
 \ a theorem of that name there.)
 : slot-text ( d xt -- s ) swap slot-lean-name {: xt name :} name xt execute name dec ;
+: misshown-text ( d cinfo -- s | 0 )   \ itself, or what it rests on
+  info-name dup misshown? if nip public-text exit then drop
+  misshown-under dup 0< if drop 0 else ['] published-text slot-text then ;
+: lacking-text ( d cinfo -- s | 0 )
+  dup info-name example? swap in-final? 0= and if drop 0 exit then
+  dropped-under dup 0< if drop 0 else ['] dropped-text slot-text then ;
 : unsettled ( d cinfo -- s | 0 ) {: d c :}
   d changed-under dup 0< 0= if ['] changed-text slot-text exit then drop
+  d c misshown-text ?dup if exit then
   d foreign-under dup 0< 0= if ['] foreign-text slot-text exit then drop
-  c info-name example? c in-final? 0= and if 0 exit then
-  d dropped-under dup 0< if drop 0 else ['] dropped-text slot-text then ;
-: unsettled-one ( d cinfo s -- d ) {: c s :}
+  d c lacking-text ;
+: unsettled-name ( s name -- ) {: s name :}
   1 el el-refused +!  exit-undecided cli-code!
-  s string-text exit-undecided verdict-text c info-name shown .refused  s dec ;
-\ One that proves nothing (relaxed, or Lean's axiom for a refused one) claims nothing.
-: claims? ( d cinfo -- flag ) stand-in? swap lf-env-relaxed or 0= ;
+  s string-text exit-undecided verdict-text name shown .refused  s dec ;
+: unsettled-one ( d cinfo s -- d ) swap info-name unsettled-name ;
+: stray-one ( name -- ) dup public-text swap unsettled-name ;
+\ One that proves nothing (relaxed, or Lean's axiom for a refused one) claims nothing, but
+\ the public part can show it as one that does.
+: claims? ( d cinfo -- flag )
+  dup info-name misshown? if 2drop true exit then
+  stand-in? swap lf-env-relaxed or 0= ;
 : listed-one ( d cinfo -- )
   2dup claims? 0= if held-one exit then
   2dup unsettled ?dup if unsettled-one drop else held-one then ;
@@ -614,8 +643,10 @@ texts-end constant cmp-texts
   el el-final @ el el-env @ imports-paired ok? 0= if unreadable then ;
 \ (Without the view no slot can be read: axioms-each then throws, never says accepted.)
 : accepted-all ( -- )
-  kss-open? if lf-env-view drop  ?paired  el el-env @ el el-module @ 0= settle then
-  ?readable  ['] final-one ks-each  ['] audited own-each  ?compared summary ;
+  kss-open? if lf-env-view drop  ?paired
+    el el-env @ el el-module @ 0= public-part settle 0= if unreadable then  then
+  ?readable  ['] final-one ks-each  ['] stray-one strays-each  ['] audited own-each
+  ?compared summary ;
 : report ( -- )
   .begin all-refused ?broken  el el-env @ if accepted-all else errors then ;
 

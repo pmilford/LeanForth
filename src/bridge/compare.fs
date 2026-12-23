@@ -18,7 +18,7 @@
 \   compare-with ( cinfos mod s -- flag )  the Lean Array cinfos (borrowed) beside the
 \       module whose main part is the file s (a new String, consumed); mod, a name for the
 \       messages; true: compared. False: compare-why ( -- s ) says why the file could not
-\       be read (borrowed)
+\       be read, or that its other parts do not agree with the private one (borrowed)
 \   compare-data ( cinfos md -- flag )  the same beside a module's data
 \   Results: how a constant compares is cmp-equal, cmp-near (equal but for binders or
 \   hints), cmp-proof (one statement, another proof), cmp-different, cmp-here (Lean has
@@ -28,6 +28,16 @@
 \       (a Lean Array, borrowed)
 \   compared-same? ( -- flag )  every one, the unsafe and partial too, is cmp-equal
 \   compare-free ( -- )
+\ and what a part of a module says of a constant beside the constant itself (ADR 0024's R6
+\ and R9; on the trust boundary):
+\   hidden-as? ( shown real -- flag )  shown is the axiom in place of a hidden proof or
+\       body real: of equal type and universe parameters, and unsafe just when real is
+\       unsafe or partial
+\   shown-as? ( shown real|0 -- flag )  that, or one constant with it; false for 0
+\   unlike-each ( x md find xt -- x )  on each constant of a part's data md that is not
+\       shown-as? what find ( x name -- x real|0 ) gives for its name: xt ( x name
+\       real|0 -- x ); md of another shape is refused (closure.fs's cl-ok? tells)
+\   unlike-refused ( mod name real|0 -- mod )  such an xt: the module mod is malformed
 \
 \ State: one context record, cp; the module's regions are module-parts.fs's, and stay
 \ until mp-free, before which compare-free must let go of what lies in them. One
@@ -51,6 +61,7 @@ begin-structure /cp
   #cmp 2* /tally * +field cp-tallies
   /memo +field cp-own       \ the file's constants, by name
   /memo +field cp-lean      \ the module file's
+  field: cp-find  field: cp-told   \ unlike-each's hooks
   field: cp-same            \ how two expressions compare: expr-equal or expr-eqv
 end-structure
 /cp context-record: cp
@@ -121,6 +132,23 @@ create val-fields
 \ One constant, whether in one object or two (binder names apart).
 : one-constant? ( c1 c2 -- flag )
   2dup = if 2drop true exit then ['] expr-eqv same? ;
+: axiom? ( cinfo -- flag ) cinfo-kind kind-axiom = ;
+\ (The type is mostly one object, in two parts of a module: not walked then.)
+: same-statement? ( shown real -- flag )
+  ['] cinfo-val 2each 2dup ['] val-type 2each =
+  if ['] val-params 2each name-lists= else same-type? then ;
+: hidden-as? ( shown real -- flag )
+  over axiom? 0= if 2drop false exit then
+  2dup left-out? swap cinfo-unsafe? <> if 2drop false else same-statement? then ;
+: shown-as? ( shown real|0 -- flag )
+  dup 0= if nip exit then
+  2dup one-constant? if 2drop true else hidden-as? then ;
+: unlike-one ( x cinfo name k -- x )
+  drop {: c n :}  c n well-named? 0= if exit then
+  n cp cp-find @ execute  c over shown-as? if drop else n swap cp cp-told @ execute then ;
+: unlike-each ( x md find xt -- x ) cp cp-told ! cp cp-find ! ['] unlike-one md-each ;
+: unlike-refused ( mod name real|0 -- mod )
+  if over parts-differ else over part-lacks then drop ;
 : other-proof? ( c1 c2 -- flag )   \ asked of two whose proofs differ
   ['] expr-equal cp cp-same !
   2dup same-theorem? if ['] cinfo-val 2each heads-same? else 2drop false then ;
@@ -138,19 +166,24 @@ create val-fields
 \ ---- The two sets.
 : by-name! ( cinfo memo -- ) >r dup counted swap info-name r> nmap! ;
 : own-known ( cinfo -- ) cp cp-own by-name! ;
-: twice ( name -- )
+: named-twice ( name -- )
   s" the module file has two constants '" msg-new swap msg-name+ s" '" msg+ invalid ;
 : lean-known ( cinfo name k -- )
   drop 2dup well-named? 0= if 2drop exit then
-  dup cp cp-lean nmap@ if drop twice drop else drop cp cp-lean by-name! then ;
+  dup cp cp-lean nmap@ if drop named-twice drop else drop cp cp-lean by-name! then ;
 : readable? ( md -- flag ) ['] lean-known md-each cl-ok? ;
+: lean-of ( x name -- x cinfo | x 0 ) cp cp-lean nmap-of ;
+: outer-like ( mod outer -- mod ) ['] lean-of ['] unlike-refused unlike-each ;
+\ The module file is Lean's of one build: its other parts agree with the private one.
+: outers-like? ( mod md -- flag ) ['] outer-like outer-each drop cl-ok? ;
 lf-bridge set-current
 : compare-data ( cinfos md -- flag )
   {: own md :} tallies-new  md readable? 0= if false exit then
   own ['] own-known array-each
   own ['] own-one array-each  md md-constants ['] lean-one array-each  true ;
 : compare-with ( cinfos mod s -- flag )
-  cl-again  mp-file dup if compare-data else nip then ;
+  cl-again  over swap mp-file {: mod md :}  md 0= if drop false exit then
+  md compare-data if mod md outers-like? else false then ;
 : compared ( how loose? -- n names ) tally cell-pair@ ;
 : compared-same? ( -- flag )
   true #cmp 1 ?do i false compared drop 0= and  i true compared drop 0= and loop ;

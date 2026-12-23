@@ -6,7 +6,9 @@
 A file compiled by pinned Lean, then the same file with one thing other, each compiled under the
 one module name. The command itself (scripts/leanforth-run.sh) elaborates the first: beside its
 own module file every constant is Lean's, status 0, as text and as JSON; beside an altered one the
-constants named are not, status 7. Every line of the JSON report is checked by its schema.
+constants named are not, status 7. A file with a `module` header, whose module file is in three
+parts: its own is Lean's; one whose public part has another constant than its private part is not
+compared, status 4. Every line of the JSON report is checked by its schema.
 """
 import argparse, json, os, pathlib, subprocess, sys, tempfile
 
@@ -40,10 +42,18 @@ ALTERED = [
 ]
 
 
-def compiled(lean, folder, text):
-    (folder / "M.lean").write_text(text)
-    subprocess.run([lean, "-R", ".", "-o", "M.olean", "M.lean"], check=True, cwd=folder)
-    return folder / "M.olean"
+PARTED = """module
+public section
+def hid : Nat := 3
+theorem hidT : hid = 3 := by rfl
+@[expose] def shown : Nat := 4
+"""
+
+
+def compiled(lean, folder, text, name="M"):
+    (folder / f"{name}.lean").write_text(text)
+    subprocess.run([lean, "-R", ".", "-o", f"{name}.olean", f"{name}.lean"], check=True, cwd=folder)
+    return folder / f"{name}.olean"
 
 
 def main():
@@ -68,11 +78,11 @@ def main():
         own, other = pathlib.Path(name, "own"), pathlib.Path(name, "other")
         own.mkdir(), other.mkdir()
 
-        def elab(olean, *more):
+        def elab(olean, *more, file="M.lean"):
             # --lean-path last: --compare takes its file, and the options go on after it.
             run = subprocess.run(
                 [ROOT / "bin" / "leanforth", "elab", "--seeds", options.seeds, *more, "--compare",
-                 olean, "--lean-path", library, "M.lean"],
+                 olean, "--lean-path", library, file],
                 cwd=own, env=environment, capture_output=True, text=True)
             return run.returncode, run.stdout
 
@@ -96,6 +106,15 @@ def main():
             first = found.get(part, {}).get(group, {}).get("first", [])
             expect(f"{new!r} for {old!r}: status 7 ({status}), {group} has {constant} ({first})",
                    status == 7 and found.get("same") is False and constant in first)
+        olean = compiled(lean, own, PARTED, "A")
+        subprocess.run([lean, "--run", ROOT / "tests" / "elab" / "AlteredParts.lean", own], check=True)
+        status, output = elab(olean, file="A.lean")
+        expect(f"a module in three parts: status 0 ({status})",
+               status == 0 and "the file's constants are all Lean's\n" in output)
+        status, output = elab(own / "shown-otherwise" / "A.olean", file="A.lean")
+        expect(f"one whose parts differ: status 4 ({status})\n{output}",
+               status == 4 and "all Lean's" not in output
+               and "part of 'shown' (module A) differ" in output)
     print(f"elab_compare: {len(failures)} failures")
     return 1 if failures else 0
 

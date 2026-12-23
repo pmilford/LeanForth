@@ -222,7 +222,7 @@ reason = "a constant of a malformed name, or of another than the file lists, com
 [[fault]]
 id = "s2-lean-name-twice"
 file = "src/bridge/compare.fs"
-old = '''if drop twice drop else drop cp cp-lean by-name! then ;'''
+old = '''if drop named-twice drop else drop cp cp-lean by-name! then ;'''
 new = '''if drop then drop cp cp-lean by-name! ;'''
 test = "$GFORTH tests/bridge/compare.fs"
 reason = "of two constants of one name in a module file one goes unsaid"

@@ -116,6 +116,8 @@ lf-rt set-current
 \ Array it holds (x consumed).
 : held-go ( a-addr -- ) dup @ ?dup if dec then 0 swap ! ;
 : held+ ( x a-addr -- ) {: a :} a @ swap array-push a ! ;
+\ xt ( i*x v -- j*x ) on each of that Array, borrowed; on nothing for 0.
+: held-each ( i*x a-addr xt -- j*x ) swap @ ?dup if swap array-each else drop then ;
 \ Every cell of a range (BOUNDS' order): its object let go; a new empty Array put there.
 : held-all-go ( end start -- ) ?do i held-go cell +loop ;
 : held-all-new ( end start -- ) 2dup held-all-go ?do mk-empty-array i ! cell +loop ;

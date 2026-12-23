@@ -35,8 +35,11 @@
 \ "ill-formed import"), a module file does not exist or its region is
 \ refused, the imports go round in a cycle (Lean recurses without end), a
 \ module's data, a ConstantInfo or a field the writer reads has another
-\ shape, a ConstantInfo's name is not its module's name for it, a constant
-\ used is in no module or is one of those left out (unsafe or partial), an
+\ shape, a module's public or server part imports other modules than its private part or
+\ has a constant that is not what the private part has of the name (compare.fs's
+\ shown-as?: what an importer gets is then not what is written here; ADR 0024 R9), a
+\ ConstantInfo's name is not its module's name for it, a constant used is in no
+\ module or is one of those left out (unsafe or partial), an
 \ inductive block names a constant of another kind or an unsafe one, an
 \ inductive type is named by no recursor (Lean makes one for every type), or a
 \ safe constant is left unwritten (a constructor its type does not list, a
@@ -80,6 +83,7 @@ require ./names.fs
 require ./export.fs
 require ./closure.fs
 require ./module-parts.fs
+require ./compare.fs
 
 bridge-open
 lf-bridge-private set-current
@@ -118,6 +122,19 @@ lf-bridge-private set-current
   drop s" the constant " about s"  is in two modules" msg+ outcome-unsupported cl-refuse ;
 : counted-in ( cinfo name -- ) drop 1 mx mx-total +! dup count-left recs+ ;
 
+\ ---- The parts of each module, before a constant is written: what an importer reads is
+\ what is checked.
+: real-in ( number name -- number cinfo | number 0 ) over mp-find-in 0= if 0 then ;
+: unlike-in ( number name real|0 -- number )
+  2>r dup mp-name@ 2r> unlike-refused drop ;
+: other-imports ( number -- )
+  s" the parts of the module " msg-new swap mp-name@ with-module
+  s"  import different modules" msg+ malformed-parts drop ;
+: outer-agrees ( number outer -- number )
+  over md@ over ['] md-imports 2each <> if drop dup other-imports exit then
+  ['] real-in ['] unlike-in unlike-each ;
+: parts-agree ( -- ) mp-modules 0 ?do i dup md@ ['] outer-agrees outer-each drop loop ;
+
 \ ---- The run: closure.fs writes each constant after what it needs.
 \ A module's own constant: one left out is only counted (count-left).
 : own-dump ( name -- ) dup const@ if left-out? if drop exit then then cl-dump ;
@@ -149,7 +166,8 @@ lf-bridge-private set-current
 : tallied ( -- ) mp-modules mx mx-read# ! mp-twins mx mx-twins ! ;
 : ended ( -- outcome ) tallied explained cl-outcome bx-end outcome-and ;
 : export-all ( -- )
-  cl-ok? if mp-index then cl-ok? if ['] export-data mp-each then complete ;
+  cl-ok? if mp-index then  cl-ok? if parts-agree then
+  cl-ok? if ['] export-data mp-each then complete ;
 lf-bridge set-current
 : mx-run ( c-addr u dir-addr dir-u sink -- outcome )
   bx-start reset root export-all ended ;

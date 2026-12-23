@@ -116,6 +116,9 @@ lf-bridge-private set-current
   s" it uses " about s" , which is not what its module holds" msg+ ;
 : dropped-text ( name -- s )
   s" it uses " about s" , which is not in the finished file" msg+ ;
+: published-text ( name -- s )
+  s" it uses " about s" , which the public part of its module gives as another constant"
+  msg+ ;
 : said ( name c-addr1 u1 c-addr2 u2 -- ) 2>r 2 pick blame about 2r> msg+ invalid ;
 \ An outcome without a reason (the caller's emit): the constant is the reason.
 : refused ( outcome -- ) cl cl-status outcome-first! ;
@@ -125,6 +128,9 @@ lf-bridge-private set-current
 : part+ ( n c-addr u -- n' c-addr' u' )
   2dup dotted-rest 2swap dotted-first mk-string >r rot r> name-mk-str -rot ;
 : dotted ( c-addr u -- n ) 0 box -rot begin dup while part+ repeat 2drop ;
+: last-part? ( name c-addr u -- flag )   \ the name's last part is that text
+  {: name a u :}  name scalar? if false exit then
+  name name-str? if name name-last string-text a u compare 0= else false then ;
 : made ( c-addr u a-addr -- ) >r dotted r> ! ;
 texts-begin texts+ Quot Quot.mk Quot.lift Quot.ind
 texts-end constant quot-texts

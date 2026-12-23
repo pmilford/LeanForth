@@ -45,6 +45,12 @@
 \   mp-each ( xt -- )  xt ( md -- ) on each module's data in order while nothing is
 \       refused; mp-first ( xt -- x | 0 )  xt ( md -- x | 0 ): the first x not 0;
 \   mp-each-file ( x xt -- x' )  xt ( x s -- x' ) on the path of each file read, in order;
+\   outer-each ( i*x md xt -- i*x )  xt ( i*x outer -- i*x ) on the data of the public and
+\       of the server part of the module whose private part's data is md, as they were
+\       read here, while nothing is refused; none for a file without a `module` header;
+\   md@ ( number -- md )  a module's data, borrowed;
+\   parts-differ ( name mod -- 0 ), part-lacks ( name mod -- 0 )  the refusal of two parts
+\       of the module mod that do not agree on a constant: another one behind it, or none;
 \   mp-free ( -- )  every region read here and every name let go.
 \ A refusal is bridge/closure.fs's (cl-refuse, cl-reason): invalid for a module name with
 \ an empty or number part (Lean's "ill-formed import"), a file that does not exist or
@@ -78,6 +84,7 @@ begin-structure /mp
   field: mp-datas           \ by number: a module's ModuleData (its private part's, or
                             \ the only one's), or box 0
   field: mp-mods            \ and its name, or box 0
+  /memo +field mp-outers    \ private part's data -> an Array of the other two parts' data
   /memo +field mp-states    \ module name -> box 1 (being read) or box 2 (known)
   /memo +field mp-places    \ constant name -> its place, boxed
   field: mp-indexed         \ the modules indexed
@@ -88,7 +95,7 @@ end-structure
 : regions-free ( list -- ) dup ['] region-free list-each dec ;
 lf-bridge set-current
 : mp-free ( -- )
-  mp mp-states nmap-free mp mp-places nmap-free
+  mp mp-states nmap-free mp mp-places nmap-free mp mp-outers cache-free
   mp mp-files held-go mp mp-datas held-go mp mp-mods held-go mp mp-deps held-go
   mp mp-regions @ ?dup if regions-free then mp /mp erase ;
 ' mp-free context-teardown
@@ -101,12 +108,21 @@ lf-bridge set-current
 : mp-name@ ( number -- mod ) mp mp-mods @ swap array-uget-borrowed ;
 : mp-each ( xt -- ) mp mp-datas @ swap ok-each ;
 : mp-first ( xt -- x | 0 ) mp mp-datas @ swap array-first ;
-: mp-each-file ( x xt -- x' ) mp mp-files @ ?dup if swap array-each else drop then ;
+: mp-each-file ( x xt -- x' ) mp mp-files swap held-each ;
 lf-bridge-private set-current
 
 \ ---- Refusals: closure.fs's, the first one's reason kept (s consumed).
 : malformed-in ( name -- ) s" the constant " s"  is malformed" said ;
 : of-module ( mod c-addr u -- ) msg-new swap msg-name+ invalid ;
+: with-module ( s mod -- s' ) msg-name+ ;
+: malformed-parts ( s -- 0 )
+  s" ; rebuild the module, and if this stays do not trust it" msg+ invalid 0 ;
+: parts-differ ( name mod -- 0 )
+  >r s" the exported and the private part of " about s"  (module " msg+
+  r> with-module s" ) differ" msg+ malformed-parts ;
+: part-lacks ( name mod -- 0 )
+  >r s" the private part of its module " msg-new r> with-module s"  lacks " msg+
+  swap msg-name+ malformed-parts ;
 
 \ ---- Reading the modules: ModuleData (imports, constNames, constants, extraConstNames,
 \ entries; isModule a byte).
@@ -141,19 +157,26 @@ lf-bridge-private set-current
 : data-part ( mod s -- md | 0 )
   over swap read-part ?dup if shaped-data else drop 0 then ;
 : beside ( s c-addr u -- s s' ) 2>r dup string-text msg-new 2r> msg+ ;
-: private-part ( mod s -- md | 0 ) {: mod s :}
-  deps+ mod s s" .server" beside nip read-part 0= if 0 exit then
-  deps+ mod s s" .private" beside nip data-part ;
+: outers! ( main server private -- )
+  >r mk-empty-array rot counted array-push swap counted array-push
+  dup r> 0 mp mp-outers cache-put dec ;
+: private-part ( mod s main -- md | 0 ) {: mod s main :}
+  deps+ mod s s" .server" beside nip data-part dup 0= if exit then {: server :}
+  deps+ mod s s" .private" beside nip data-part
+  dup if main server 2 pick outers! then ;
 \ readModuleDataPartsOfMod: the main part, then for a module its server and private parts;
 \ the module's data (the last part's), or 0 when refused.
 : parts-data ( mod s -- md | 0 ) {: mod s :}
   mk-empty-array mp mp-deps !  mod s counted data-part
-  dup if dup module? if drop mod s private-part then then  mp mp-deps held-go ;
+  dup if dup module? if mod s rot private-part then then  mp mp-deps held-go ;
 : file-data ( mod s -- md | 0 )
   dup there? 0= if no-file exit then tuck parts-data swap dec ;
 : module-data ( mod -- md | 0 )
   dup mp mp-path @ execute ?dup if file-data else drop 0 then ;
 lf-bridge set-current
+: outer-each ( i*x md xt -- i*x )
+  swap 0 mp mp-outers memo@ 0= if drop exit then {: xt a :}
+  a array-size 0 ?do cl-ok? 0= ?leave a i array-uget-borrowed xt execute loop ;
 : mp-file ( mod s -- md | 0 ) mp mp-files @ 0= if 0 0 0 mp-start then file-data ;
 lf-bridge-private set-current
 
@@ -200,7 +223,9 @@ lf-bridge-private set-current
 : place-of ( k number -- place ) place-bits lshift or 1+ box ;
 : place-parts ( place -- k number )
   unbox 1- dup 1 place-bits lshift 1- and swap place-bits rshift ;
+lf-bridge set-current
 : md@ ( number -- md ) mp mp-datas @ swap array-uget-borrowed ;
+lf-bridge-private set-current
 : placed ( place -- cinfo ) place-parts md@ md-constants swap array-uget-borrowed ;
 : place@ ( name -- place true | false ) mp mp-places nmap@ ;
 lf-bridge set-current

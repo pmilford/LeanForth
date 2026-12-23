@@ -150,6 +150,60 @@ T{ plain file cmp-lean false compared drop 0> compared-same? -> true true false 
 : own-of ( c-addr u -- cinfos ) msg-new s" M" nm swap mp-file md-constants ;
 T{ plain own-of plain msg-new s" M" nm swap compare-with compared-same?
    cmp-equal false compared drop 0> -> true true true }T
+\ ---- What a part of a module shows of a constant, beside the constant (ADR 0024 R9).
+: shows ( shown real -- flag ) shown-as? ;
+: t-real ( -- cinfo ) A s" p" cst t-of ;
+: t-ax ( type unsafe -- cinfo ) >r >r s" t" r> r> ax ci ;
+T{ t-real dup shows  t-real t-real shows  t-real 0 shows -> true true false }T
+\ An axiom in place of a proof or a body: of its type and safety.
+T{ A 0 t-ax t-real shows  prop 0 t-ax t-real shows  A 1 t-ax t-real shows -> true false false }T
+: d-as ( unsafe class -- flag ) >r >r s" d" type0 r> ax ci  r> d-class shows ;
+T{ 0 1 d-as 1 1 d-as  0 0 d-as 1 0 d-as  0 2 d-as 1 2 d-as -> true false false true false true }T
+T{ s" o" prop 0 ax ci s" o" prop A 0 opq ci shows  s" o" prop 0 ax ci s" o" prop A 1 opq ci shows
+   -> true false }T
+: u-ax ( list -- cinfo ) s" f" nm swap type0 cval 0 axiom-val 0 cinfo-new ;
+T{ s" u" u-list u-ax s" u" u-list with-params shows  s" v" u-list u-ax s" u" u-list with-params shows
+   -> true false }T
+\ (The type one object, as in two parts of a module: the parameters are asked all the same.)
+: one-type ( list1 list2 -- flag ) {: l1 l2 :}
+  type0 {: t :}  s" f" nm l1 t cval 0 axiom-val 0 cinfo-new
+  s" f" nm l2 t dup inc cval prop s" f" nm 0 box list-cons thm-val 2 cinfo-new shows ;
+T{ s" u" u-list s" u" u-list one-type  s" v" u-list s" u" u-list one-type -> true false }T
+\ Nothing else is hidden: another proof or body, a body for an axiom, an axiom for another.
+T{ A s" q" cst t-of t-real shows  t-real A 0 t-ax shows -> false false }T
+T{ s" d" prop d-of s" d" prop prop all d-of shows -> false }T
+T{ A 0 t-ax A 0 t-ax shows  A 0 t-ax A 1 t-ax shows  A 1 t-ax A 0 t-ax shows -> true false false }T
+T{ s" x" fv 0 t-ax s" x" fv s" p" cst t-of shows -> false }T   \ a type that cannot be walked
+
+\ unlike-each: each constant that is not shown as what find gives, what that is, in order; a
+\ misnamed one stops it.
+variable told
+: real-t ( x name -- x cinfo | x 0 )
+  s" t" nm name-eq if t-real else 0 then ;
+: told+ ( x name real|0 -- x ) nip 0<> 1 and 1+ told @ 10 * + told ! 1+ ;
+: unlike ( c1 .. cn n -- x told ok? )
+  cl-again 0 told !  >r r@ exprs >r 7 mk-empty-array r> 1 md-of ['] real-t ['] told+ unlike-each
+  r> drop told @ cl-ok? ;
+T{ A 0 t-ax 1 unlike -> 7 0 true }T
+T{ prop 0 t-ax s" e" prop 0 ax ci A 0 t-ax 3 unlike -> 9 21 true }T
+T{ cl-again 0 told !  7 3 box ' real-t ' told+ unlike-each cl-ok? told @ -> 7 false 0 }T
+T{ cl-again 7  s" e" nm 1 set A 0 t-ax 1 set data-with ' real-t ' told+ unlike-each cl-ok? told @
+   -> 7 false 0 }T
+
+\ The other parts of the module file beside its private one: the comparison is not made when
+\ they do not agree.
+: with-outers ( public server real -- flag )   \ each one constant
+  {: p s r :} cl-again  r 1 set mk-empty-array r 1 set 1 md-of {: own md :}
+  mk-empty-array p 1 set 1 md-of mk-empty-array s 1 set 1 md-of md outers!
+  own md compare-data  s" M" nm md outers-like? and ;
+' mp-find ' none-pass ' cl-at-once mp-start
+T{ A 0 t-ax A 0 t-ax t-real with-outers -> true }T
+T{ prop 0 t-ax A 0 t-ax t-real with-outers
+   s" the exported and the private part of 't' (module M) differ; rebuild the module" why? -> false true }T
+T{ A 0 t-ax prop 0 t-ax t-real with-outers s" of 't' (module M) differ" why? -> false true }T
+T{ A 0 t-ax s" e" prop 0 ax ci t-real with-outers
+   s" the private part of its module M lacks e; rebuild the module" why? -> false true }T
+mp-free
 \ Everything is given back but what module-parts.fs keeps until mp-free.
 T{ compare-free cp cp-own memo-live? cp cp-lean memo-live? cp @ -> false false 0 }T
 cr .( bridge/compare: done) cr bye
