@@ -169,8 +169,10 @@ reason = "an argument numbered from 0 in the refusal, where Lean numbers from 1"
 [[fault]]
 id = "tr4b1-binder-type-open"
 file = "src/bridge/lctx.fs"
-old = '''  i local-name counted  i local-type first k abstracted  b'''
-new = '''  i local-name counted  i local-type counted  b'''
+old = '''  i local-name counted  i local-type first k abstracted
+'''
+new = '''  i local-name counted  i local-type counted
+'''
 test = "$GFORTH tests/bridge/lctx.fs"
 reason = "a binder's type left with the free variables of the binders before it"
 

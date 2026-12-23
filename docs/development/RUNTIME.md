@@ -233,7 +233,8 @@ compiled callers.
   only pointer equality (`ptrEq`, `ptrAddrUnsafe`) and the memory used can see (part P3c:
   the elaborator's `shareCommonPreDefs` before each definition). `ShareCommon.State.shareCommon`
   (`state-sharecommon`, behind `Lean.ShareCommon.shareCommon`, which `bv_decide` calls) gives
-  the object and the state as they are, again its Lean definition.
+  the object and the state as they are, again its Lean definition; without the sharing a later walk
+  that remembers nodes by address can take longer.
 - `cbrt`, `exp2`, `log2`, `ceil` and `round` are made of Gforth's float words; the Float32
   functions are computed in binary64 (above).
 

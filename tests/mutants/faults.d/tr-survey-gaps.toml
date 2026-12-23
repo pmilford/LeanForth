@@ -61,8 +61,8 @@ reason = "max u (max v w) printed with parentheses, where C++ writes max u v w"
 [[fault]]
 id = "print-quote-unescaped"
 file = "src/bridge/print.fs"
-old = '''  a u [char] " before-char msg+ s\" \\\"" msg+'''
-new = '''  a u [char] " before-char msg+ s\" \"" msg+'''
+old = '''after-char 2>r s\" \\\"" msg+'''
+new = '''after-char 2>r s\" \"" msg+'''
 test = "$GFORTH tests/bridge/print.fs"
 reason = "a quote in a string literal printed without its backslash"
 
@@ -95,8 +95,8 @@ reason = "the copy of a binder's body kept after it is printed"
 [[fault]]
 id = "kexc-name-empty-part"
 file = "src/bridge/kexc.fs"
-old = '''string-text dup 0= if 2drop s" «»" then'''
-new = '''string-text'''
+old = '''  dup empty-part? if drop s" «»" msg+ else name-part+ then ;'''
+new = '''  name-part+ ;'''
 test = "$GFORTH tests/bridge/print.fs"
 reason = "an empty part of a name printed as nothing in a message, where the C++ writes «»"
 
@@ -300,3 +300,77 @@ old = '''io-refused-each bare-told ;'''
 new = '''io-refused-each ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "an answer without binder names is not told in the report"
+
+[[fault]]
+id = "print-arrow-body-leaked"
+file = "src/bridge/print.fs"
+old = '''if expr+ else child+ then r> dec ;'''
+new = '''if expr+ else child+ then r> drop ;'''
+test = "$GFORTH tests/bridge/print.fs"
+reason = "the lowered body of an arrow kept"
+
+[[fault]]
+id = "print-let-name-leaked"
+file = "src/bridge/print.fs"
+old = '''b expr+ n dec b dec ;'''
+new = '''b expr+ b dec ;'''
+test = "$GFORTH tests/bridge/print.fs"
+reason = "the name shown for a let kept"
+
+[[fault]]
+id = "print-let-body-leaked"
+file = "src/bridge/print.fs"
+old = '''b expr+ n dec b dec ;'''
+new = '''b expr+ n dec ;'''
+test = "$GFORTH tests/bridge/print.fs"
+reason = "the copy of a let's body kept"
+
+[[fault]]
+id = "print-proj-index-leaked"
+file = "src/bridge/print.fs"
+old = '''nat-succ dup >r msg-nat+ r> dec ;'''
+new = '''nat-succ msg-nat+ ;'''
+test = "$GFORTH tests/bridge/print.fs"
+reason = "a projection's index of more than a cell kept"
+
+[[fault]]
+id = "print-binder-variable-leaked"
+file = "src/bridge/print.fs"
+old = '''over expr-instantiate1 swap dec ;'''
+new = '''over expr-instantiate1 nip ;'''
+test = "$GFORTH tests/bridge/print.fs"
+reason = "the free variable put into a binder's body kept"
+
+[[fault]]
+id = "print-shown-name-leaked"
+file = "src/bridge/print.fs"
+old = '''over unused-name swap dec
+'''
+new = '''over unused-name nip
+'''
+test = "$GFORTH tests/bridge/print.fs"
+reason = "the name a binder had before a new one was looked for kept"
+
+[[fault]]
+id = "print-taken-name-leaked"
+file = "src/bridge/print.fs"
+old = '''    1+ swap dec n counted over'''
+new = '''    1+ nip n counted over'''
+test = "$GFORTH tests/bridge/print.fs"
+reason = "a name tried and taken kept"
+
+[[fault]]
+id = "print-mvar-root-leaked"
+file = "src/bridge/print.fs"
+old = '''name-dot dup >r name-replace r> dec ;'''
+new = '''name-dot name-replace ;'''
+test = "$GFORTH tests/bridge/print.fs"
+reason = "the name M of a metavariable named by a number kept"
+
+[[fault]]
+id = "module-path-empty-part"
+file = "src/bridge/kexc.fs"
+old = '''['] name-part+ joined+ ;'''
+new = '''['] shown-part+ joined+ ;'''
+test = "$GFORTH tests/bridge/print.fs"
+reason = "an empty part of a module's name written as «» in its file's path, where Lean's modToFilePath keeps it"

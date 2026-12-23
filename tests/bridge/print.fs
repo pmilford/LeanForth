@@ -1,10 +1,11 @@
 \ Unit tests of src/bridge/print.fs (expr-dbg-to-string), and of the empty part of a name in
 \ kexc.fs's msg-name+: a text for each kind of expression, the name a binder gets, the
-\ argument borrowed, every block given back, and each allocation refused in turn. The texts
+\ argument borrowed, every object given back, and each allocation refused in turn. The texts
 \ of 375 terms and of 146 more, one or more for each branch, are compared with pinned Lean's
 \ by report.fs and run-bridge.py (BridgeTest.dbg and dbgLines).
 include ../support/heap-watch.fs
 include support.fs
+include leaks.fs
 : c-T ( -- e ) s" T" cst ;
 \ The text of e, which is let go, is the one given; and e was only borrowed.
 : prints? ( e c-addr u -- flag )
@@ -43,15 +44,36 @@ T{ s" a" nm s" " nm. s" a.«»" name-text? -> true }T
 T{ s" " nm s" «»" name-text? -> true }T
 T{ s" a" nm 0 nm# s" a.0" name-text? -> true }T
 T{ 0 box s" [anonymous]" name-text? -> true }T
+\ In a module's path it stays as it is (Lean's modToFilePath).
+T{ s" " msg-new s" a" nm s" " nm. s" /" msg-parts+ string-text s" a/" compare -> 0 }T
 
-\ ---- counts, and each allocation refused in turn: the text or the panic, no other text
+\ A literal with many quotes: a loop, no depth.
+: quotes ( n -- e ) >r r@ allocate throw dup r@ [char] " fill dup r> str-lit swap free throw ;
+T{ 20000 quotes dup expr-dbg-to-string dup string-text nip swap dec swap dec -> 40002 }T
+
+\ ---- every object given back, by one expression of each kind
+variable printed
+: lost ( e -- n )
+  printed !  [: printed @ expr-dbg-to-string dec ;] leaked-by  printed @ dec ;
+T{ 3 bv lost s" h" fv lost s" m" mv lost -> 0 0 0 }T
+T{ 0 box 7 nm# s" b" nm. 'mvar execute lost 0 box 7 nm# 'mvar execute lost -> 0 0 }T
+T{ s" u" param s" v" param level-mk-max sort lost s" C" s" u" lmvar cst-u lost -> 0 0 }T
+T{ c-T c-T app lost 12 nat-lit lost s\" a\"b" str-lit lost -> 0 0 0 }T
+T{ c-T 0 bv lam lost c-T 0 bv all lost c-T c-T all lost -> 0 0 0 }T
+\ An arrow whose body is lowered, a let, a binder named by a number, a name that is taken.
+T{ c-T c-T 1 bv app all lost -> 0 }T
+: x-let ( -- e ) s" x" nm c-T s" a" cst 0 bv 0 expr-mk-let ;
+\ (Its name x taken, so that the name shown is one more object.)
+: x-let2 ( -- e ) s" x" nm c-T s" a" cst s" x" cst 0 bv app 0 expr-mk-let ;
+T{ x-let lost x-let2 lost -> 0 0 }T
+T{ 0 box 7 nm# c-T 0 bv 0 expr-mk-lambda lost -> 0 }T
+T{ c-T s" x" cst s" x_1" fv app 0 bv app lam lost -> 0 }T
+\ A projection's index above a cell's small numbers, and an mdata.
+: big ( -- nat ) -1 cell-to-nat ;
+T{ s" S" nm big s" a" cst expr-mk-proj lost 0 box c-T expr-mk-mdata lost -> 0 0 }T
+
+\ ---- each allocation refused in turn: the text or the panic, no other text
 c-T s" x" cst 0 bv app lam constant in-lam
-c-T c-T 0 bv 1 bv app all lam constant in-binders
-: blocks-of ( e -- n ) live-blocks @ >r expr-dbg-to-string dec live-blocks @ r> - ;
-in-lam blocks-of drop   \ (the first call may keep a block of the runtime's own)
-T{ in-lam blocks-of in-binders blocks-of -> 0 0 }T
-T{ s" m" mv dup blocks-of swap dec -> 0 }T
-T{ 0 box 7 nm# 'mvar execute dup blocks-of swap dec -> 0 }T
 : lam-text ( -- s ) in-lam expr-dbg-to-string ;
 : lam-text? ( s -- flag )
   dup string-text s" fun (x_1 : T) => x x_1" compare 0= swap dec ;

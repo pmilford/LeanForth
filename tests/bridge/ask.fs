@@ -6,6 +6,7 @@
 \ real ones: tests/kernel-calls, tests/elab).
 include ../support/heap-watch.fs
 include support.fs
+include leaks.fs
 require ../../src/bridge/ask.fs
 require ../../src/bridge/recheck.fs
 require ../../src/bridge/eq.fs

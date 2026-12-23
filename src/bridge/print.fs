@@ -31,8 +31,6 @@ import: name-index-after Lean.Name.appendIndexAfter ( n i -- n' )
 lf-bridge-private set-current
 
 \ ---- Names of binders.
-: name-root ( n -- n' )   \ the name of its first part; anonymous has none
-  begin dup scalar? if exit then dup name-pre object? while name-pre repeat ;
 : number-first? ( n -- flag ) name-root obj-tag 2 = ;
 \ The constant or free variable e has a name that a binder n would hide.
 : hides? ( e n -- flag )
@@ -83,15 +81,16 @@ defer level+ ( s l -- s' )
 ' (level+) is level+
 
 \ ---- Literals, and mdata's values by their constructor's tag.
-: nat+ ( s nat -- s' ) nat>decimal msg+ ;
+\ A text's part before its first c added; the text itself stays.
+: piece+ ( s c-addr u c -- s' c-addr u ) {: a u c :} a u c before-char msg+ a u ;
 \ A text with a backslash before each quote.
-: quoted+ ( s c-addr u -- s' ) {: a u :}
-  a u [char] " byte-index u = if a u msg+ exit then
-  a u [char] " before-char msg+ s\" \\\"" msg+ a u [char] " after-char recurse ;
+: quoted+ ( s c-addr u -- s' )
+  begin [char] " piece+ 2dup [char] " byte-scan nip while
+    [char] " after-char 2>r s\" \\\"" msg+ 2r> repeat 2drop ;
 : escaped+ ( s str -- s' ) string-text 0 before-char quoted+ ;
 : string-value+ ( s v -- s' ) hd escaped+ ;
 : bool-value+ ( s v -- s' ) 0 ctor-get-uint8 msg-u+ ;
-: nat-value+ ( s v -- s' ) hd nat+ ;
+: nat-value+ ( s v -- s' ) hd msg-nat+ ;
 4 ' drop xt-table: value-texts
 ' string-value+ 0 value-texts xt-table!  ' bool-value+ 1 value-texts xt-table!
 ' first-name+ 2 value-texts xt-table!    ' nat-value+ 3 value-texts xt-table!
@@ -109,11 +108,11 @@ defer expr+ ( s e -- s' )
   dup expr-kind k-pi <> if drop false exit then
   dup binding-info if drop false exit then
   binding-body 0 box expr-has-loose-bvar 0= ;
-: bvar+ ( s e -- s' ) s" #" before+ bvar-idx nat+ ;
+: bvar+ ( s e -- s' ) s" #" before+ bvar-idx msg-nat+ ;
 \ The name with M for a number it begins with (fix_name; counted).
 : fixed-name ( n -- n' )
   dup number-first? 0= if counted exit then
-  dup counted swap name-root 0 box s" M" name-dot name-replace ;
+  dup counted swap name-root 0 box s" M" name-dot dup >r name-replace r> dec ;
 : mvar+ ( s e -- s' )
   s" ?" before+ mvar-name fixed-name dup >r msg-name+ r> dec ;
 : sort+ ( s e -- s' )
@@ -157,12 +156,12 @@ defer binders+ ( s e k -- s' )
   dup let-nondep if s" have " else s" let " then before+
   dup dup let-body swap let-name named-body let-parts+ ;
 : lit+ ( s e -- s' )
-  lit-value dup hd swap ptr-tag if s\" \"" before+ escaped+ s\" \"" msg+ else nat+ then ;
+  lit-value dup hd swap ptr-tag if s\" \"" before+ escaped+ s\" \"" msg+ else msg-nat+ then ;
 : mdata+ ( s e -- s' )
   s" [mdata " before+ tuck mdata-data ['] entry+ list-each
   swap mdata-expr expr+ s" ]" msg+ ;
 : proj+ ( s e -- s' )   \ the index from 1
-  tuck proj-expr child+ s" ." msg+ swap proj-idx nat-succ dup >r nat+ r> dec ;
+  tuck proj-expr child+ s" ." msg+ swap proj-idx nat-succ dup >r msg-nat+ r> dec ;
 12 ' bvar+ xt-table: printers
 ' first-name+ k-fvar printers xt-table!     ' mvar+ k-mvar printers xt-table!
 ' sort+ k-sort printers xt-table!     ' const+ k-const printers xt-table!

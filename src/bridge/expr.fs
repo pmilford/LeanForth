@@ -68,7 +68,7 @@ import: assign-mvar      -                             ( mctx mid e -- mctx' )
 
 import: expr-mk-fvar     Lean.Expr.fvar._override      ( n -- e )
 import: level-mk-param   Lean.Level.param._override    ( n -- l )
-\ (old is borrowed.)
+\ (old and new are borrowed.)
 import: name-replace     Lean.Name.replacePrefix       ( n old new -- n' )
 
 lf-bridge set-current
@@ -152,6 +152,9 @@ lf-bridge set-current
 : nat-shaped? ( x -- flag ) dup scalar? if drop true else ptr-tag tag-mpz = then ;
 : string-shaped? ( x -- flag ) dup scalar? if drop false else ptr-tag tag-string = then ;
 : object? ( x -- flag ) scalar? 0= ;
+\ The name of n's first part, borrowed; anonymous has none (Lean's Name.getRoot).
+: name-root ( n -- n' )
+  begin dup scalar? if exit then dup name-pre object? while name-pre repeat ;
 \ n's own link of a Name: str (tag 1) of a prefix and a String, or num (tag 2) of a
 \ prefix and a Nat, with its hash; the prefix is not looked at.
 : name-link? ( n -- flag )

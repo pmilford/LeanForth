@@ -8,6 +8,7 @@
 \ differential test (run-bridge.py) compares the same functions with Lean's C++ on 254 terms.
 include ../support/heap-watch.fs
 include support.fs
+include leaks.fs
 : ex= ( e e' -- flag ) 2dup expr-equal >r dec dec r> 0<> ;
 : lv= ( l l' -- flag ) 2dup level-eq >r dec dec r> 0<> ;
 : c-A ( -- e ) s" A" cst ;   : c-B ( -- e ) s" B" cst ;   : c-T ( -- e ) s" T" cst ;
@@ -157,12 +158,11 @@ T{ ' lt-run ' zero? rt-internal-panic heap-throw-sweep -> 3 0 }T
 T{ ' replace-run ' int-y? rt-internal-panic heap-throw-sweep -> 3 0 }T
 
 \ ---- every block given back
-: blocks-after ( xt -- n ) live-blocks @ >r execute live-blocks @ r> - ;
 : run-inst ( -- ) c-T 1 bv lam 0 bv app ab ['] expr-instantiate on2 dec ;
 : run-eq ( -- ) shared-c c-T over dup inc lam ['] expr-equal on2 drop ;
 : run-replace ( -- ) 'swap-nat closure s" Nat" cst dup dup inc app ['] replace-expr on2 dec ;
 : run-find ( -- ) 'const-app? closure shared-c ['] find-expr on2 dec ;
 run-inst run-eq run-replace run-find
-T{ ' run-inst blocks-after ' run-eq blocks-after -> 0 0 }T
-T{ ' run-replace blocks-after ' run-find blocks-after -> 0 0 }T
+T{ ' run-inst leaked-by ' run-eq leaked-by -> 0 0 }T
+T{ ' run-replace leaked-by ' run-find leaked-by -> 0 0 }T
 bye

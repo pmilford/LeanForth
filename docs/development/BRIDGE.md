@@ -216,7 +216,7 @@ metavariables and constants are looked for first. A universe metavariable, which
   Lean's exact text.
 - Where the type has a kernel error and the value an audit error (or a type error comes
   before an unknown constant in the same term), Lean may report the other one first.
-- Names are printed without Lean's `«»` escaping.
+- Names are printed without Lean's `«»` escaping, but an empty part is `«»`, as the C++ writes it.
 - A name part or a number too large for a cell ends the step without a verdict
   (`other "LeanForth: 'n' is not checked: the kernel's step ended without a verdict: unsupported"`).
 - Quotient declarations, unsafe inductive blocks and relaxed declarations over imported unsafe or
@@ -519,8 +519,8 @@ that Lean builds from projections instead, or none).
   the imports. All were caught on 2026-12-19. `tr-4a.toml` plants 63 in the add path's
   trust boundary (the object writer, one or more for every field it writes, the verdict
   reading, the visible-set rule, the insert of the very objects written, the audits and the
-  record layer), all caught on 2026-12-19. `tr-survey-gaps.toml` plants 12 in `print.fs` and
-  `kexc.fs`, all caught on 2026-12-23.
+  record layer), all caught on 2026-12-19. `tr-survey-gaps.toml` plants 46 in `print.fs`,
+  `kexc.fs`, `ask.fs`, `read-back.fs`, `session.fs` and `elab.fs`, all caught on 2026-12-23.
 
 ## Limits and not yet
 

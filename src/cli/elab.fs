@@ -66,6 +66,7 @@ require ../rt/tasks.fs
 require ../rt/interp.fs
 require ./tally.fs
 require ../bridge/add-decl.fs
+require ../bridge/ask.fs
 require ../bridge/recheck.fs
 require ../bridge/settled.fs
 require ../bridge/compare.fs

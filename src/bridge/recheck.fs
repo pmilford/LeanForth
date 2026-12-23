@@ -114,9 +114,7 @@ lf-bridge set-current
 \ ---- Names.
 : example? ( name -- flag ) s" _example" last-part? ;
 lf-bridge-private set-current
-: first-part ( name -- name' )
-  begin dup scalar? if exit then dup name-pre dup scalar? 0= while nip repeat drop ;
-: private? ( name -- flag ) first-part s" _private" last-part? ;
+: private? ( name -- flag ) name-root s" _private" last-part? ;
 \ The module of an import's constant that Lean's environment names, or -1.
 : home ( name -- number | -1 )
   rv rv-env @ swap module-index option-held ?dup if unbox else -1 then ;
