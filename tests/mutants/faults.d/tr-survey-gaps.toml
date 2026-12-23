@@ -663,3 +663,11 @@ old = '''then  was aq aq-lost ! ;'''
 new = '''then ;'''
 test = "$GFORTH tests/bridge/ask.fs"
 reason = "a variable that only a local's type lacks is refused as Lean's unknown free variable, where Lean answers"
+
+[[fault]]
+id = "question-one-node-but-for-application"
+file = "src/bridge/ask.fs"
+old = '''  peeled expr-kind  dup k-app k-let 1+ within  swap k-proj = or 0= ;'''
+new = '''  peeled expr-kind k-app <> ;'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "a fault under a fun, a pi, a let or a projection is given as the one that Lean names, unsaid"

@@ -104,3 +104,31 @@ New general words: none. `alike!`, `walked-like?` use `cache-put`, `cache-get`, 
 - **N3** the texts say "be another error"; ask.fs, BRIDGE.md, ADR 0012 Amendment 4, ELAB.md, plan row 9.4.9zj and the done check's answers follow.
 - **N4** 81 planted faults.
 - **N5** the guard is gone: six tries of `whnf` found none that the kernel refuses by a rule, and if one exists its report has one line more. The phrase is `of-check?`.
+
+
+# Last look: ec0ba6946..b42aa3d81, 2026-12-23
+
+**Findings: 0 blocking, 0 medium, 3 low.** N1 to N5 are closed. No silent error of `check`, `whnf` or `isDefEq` found any more (by reading, and the unit tests).
+
+- **The two changes are right.** `reach-inner`: the same stores in the same order as proposed; nested locals save and restore `aq-lost` each for itself; a variable met first in a local's type and
+  again in the term is noted as "no answer", never silent. `astray-refused` is asked only when the term itself lacks none, as before the split.
+- **The guard dropped** (N5): isDefEq's bit is never listed (`told-each`), and a `whnf` refused by a rule would get a second true line and the same status 2. Fine.
+- **`kernel-types` with status 2** follows from its `bad-app`, a refusal by the kernel.
+
+Low:
+
+- **R1. `one-node?` is tested for an application alone** (`src/bridge/ask.fs:153`): with `peeled expr-kind k-app <> ;` in its place `tests/bridge/ask.fs` passes, and a fault under a `fun`, a pi, a `let`
+  or a projection would be silent again. These rows, after the one with the loose variable, pass on the head and fail with that fault:
+
+      : mv-below? ( e -- flag ) s" does not support meta variables" two-faults? ;
+      T{ bad s" ?" mv lam mv-below?  bad s" ?" mv all mv-below? -> true true }T
+      T{ s" x" nm bad s" ?" mv a0 0 expr-mk-let mv-below? -> true }T
+      T{ s" S" nm 0 box bad s" ?" mv app expr-mk-proj mv-below? -> true }T
+
+- **R2. A comment has lost its word** (`ask.fs:102`): "(The exceptions made here are check's ...)" belongs to `lean-refuses`, and `of-check?` now stands between. Move `of-check?` above it.
+- **R3. Plan row 9.4.9zj** says that the done check found both untold; it found the kernel's refusals, this review the two faults. Write "since the done check, MIXED, and the review found them untold".
+
+Run, Gforth 1.0: `tests/bridge/ask.fs` (exit 0); the four new planted faults, each caught; the fault and the rows of R1. The file has 81 planted faults, as BRIDGE.md says. `check-duplicates.py` 0; metrics of
+ask.fs: 85 words, none over 5 lines. Not run: `tests/cli/elab.fs`, the corpus cases, the other 77 faults, suites, 0.7.3.
+
+Answer: R1 to R3 taken as proposed; planted fault `question-one-node-but-for-application`.

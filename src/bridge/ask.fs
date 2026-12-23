@@ -99,8 +99,8 @@ lf-bridge-private set-current
   s string-text msg+ s dec  text-exc except-error ;
 : unanswered ( s -- r ) aq aq-ask @ unanswered-of ;
 : no-answer ( c-addr u -- r ) msg-new unanswered ;
-\ (The exceptions made here are check's; Lean may answer the others all the same.)
 : of-check? ( -- flag ) aq aq-ask @ asked-check = ;
+\ (The exceptions made here are check's; Lean may answer the others all the same.)
 : lean-refuses ( exc -- r )
   of-check? if except-error exit then
   dec s" Lean.Kernel.check refuses the term" no-answer ;

@@ -124,6 +124,10 @@ T{ bad s" nobody" fv app s" unknown free variable" two-faults? -> true }T
 T{ notes-off bad s" gone" cst app query dup exc# swap dec notes-now lost? -> 0 0 true }T
 T{ bad s" a" zero cst-u app s" incorrect number of universe levels" two-faults? -> true }T
 T{ s" ?" mv 0 bv app query s" does not support loose bound variables" lean-says? -> true }T
+: mv-below? ( e -- flag ) s" does not support meta variables" two-faults? ;
+T{ bad s" ?" mv lam mv-below?  bad s" ?" mv all mv-below? -> true true }T
+T{ s" x" nm bad s" ?" mv a0 0 expr-mk-let mv-below? -> true }T
+T{ s" S" nm 0 box bad s" ?" mv app expr-mk-proj mv-below? -> true }T
 T{ s" a" zero cst-u query s" incorrect number of universe levels" lean-says? -> true }T
 T{ s" un" prop A 0 def decl-val 1 cinfo-new env ref list-cons constant e-unsafe notes-now -> 0 }T
 T{ e-unsafe ref no-lctx s" un" cst kernel-check s" it uses unsafe declaration 'un'" lean-says? -> true }T
