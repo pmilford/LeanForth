@@ -276,7 +276,8 @@ variable refuse-at   variable limits#   variable zeros#
 : no-lists ( -- )
   lf-axd-rows given-back  lf-axd-row-of given-back  lf-axd-number given-back
   lf-axd-axioms given-back  0 lf-axd-state lf-axd-env ! ;
-: short ( -- ) by-axiom no-lists refuse-at @ heap-refusals ! ;
+\ (by-both: the list of the allowed axioms is refused memory too.)
+: short ( -- ) by-both no-lists refuse-at @ heap-refusals ! ;
 : short-seen ( n c-addr u -- ) {: n a u :}
   heap-refusals @ 0= n 0= and if 1 zeros# +! then
   a u s\" \nerror: no memory left to list the axioms; nothing of the file counts" holds

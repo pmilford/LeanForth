@@ -272,7 +272,7 @@ reason = "a NOT PROVED line leaves out propext, Classical.choice and Quot.sound,
 [[fault]]
 id = "elab-also-names-all"
 file = "src/cli/elab.fs"
-old = '''  dup lf-env-unlisted? if drop exit then  s" ; also on " .before slot-name .text ;'''
-new = '''  s" ; also on " .before slot-name .text ;'''
+old = ''': .also ( d -- ) dup lf-env-unlisted? if drop else s" ; also on " .named then ;'''
+new = ''': .also ( d -- ) s" ; also on " .named ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "the axioms that make a declaration NOT PROVED are named a second time among the allowed ones"

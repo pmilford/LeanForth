@@ -144,6 +144,16 @@ def lean_run(lean, path, *options):
 
 ACCEPTED = re.compile(r"^(\S+): accepted(?:; axioms: |; NOT PROVED: depends on )([^;]*)(?:; also on ([^;]*))?;",
                       re.M)
+LINE = re.compile(r"^(\S+): accepted; (.*)", re.M)
+ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
+
+
+def well_placed(line):
+    """The allowed axioms, and they alone, stand after `axioms:` and `also on`."""
+    parts = [re.search(rf"(?:^|; ){word} ([^;]*);", line)
+             for word in ("axioms:", "NOT PROVED: depends on", "also on")]
+    proved, unproved, also = [set(m[1].split(", ")) if m else set() for m in parts]
+    return proved <= ALLOWED | {"none"} and also <= ALLOWED and not unproved & (ALLOWED | {"none"})
 
 
 def unprefixed(name):
@@ -163,7 +173,9 @@ def axiom_failures(lean, path, text, report, options=()):
     for name in re.findall(r"'(\S+)' does not depend on any axioms", output):
         lean_axioms[unprefixed(name)] = set()
     return [f"axioms of {n}: LeanForth {sorted(a)}, Lean {sorted(lean_axioms.get(n, {'?'}))}"
-            for n, a in listed if a != lean_axioms.get(n)]
+            for n, a in listed if a != lean_axioms.get(n)] + \
+        [f"an axiom under the wrong heading: {n}: accepted; {line}"
+         for n, line in LINE.findall(report) if not well_placed(line)]
 
 
 def toolchain(lean):

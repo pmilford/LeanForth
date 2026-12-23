@@ -354,11 +354,11 @@ texts-end constant seed-files
   j-reason j-close ;
 \ That text before the first name of a list, a comma before each other.
 : .before ( c-addr u -- ) el el-listed @ if 2drop s" , " then type  1 el el-listed +! ;
-: .axiom ( d -- ) s" " .before slot-name .text ;
+: .named ( d c-addr u -- ) .before slot-name .text ;
+: .axiom ( d -- ) s" " .named ;
 : .unlisted ( d -- ) dup lf-env-unlisted? if .axiom else drop then ;
 \ The axioms of the allowlist that a NOT PROVED declaration rests on as well.
-: .also ( d -- )
-  dup lf-env-unlisted? if drop exit then  s" ; also on " .before slot-name .text ;
+: .also ( d -- ) dup lf-env-unlisted? if drop else s" ; also on " .named then ;
 : .axioms ( d xt -- )
   0 el el-listed ! axioms-each el el-listed @ 0= if ." none" then ;
 : .not-proved ( d -- d )

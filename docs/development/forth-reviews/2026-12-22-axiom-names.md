@@ -246,3 +246,71 @@ No module file whose import holds its own Nonempty; no Mathlib file; no gforth-f
 The refusal of memory in `elab` was tested only through the writer's sweep.
 
 Answer (2026-12-23): R2 and R3 done as proposed; R1 goes into the summary the owner reads before the merge.
+
+## Fix after the done check
+
+Range: `b4145e3ec..3ac54ec2d` (src/cli/elab.fs, +11/-6). Findings: **0 blocking, 0 high, 1 medium (a test), 3 low**. The new line is right on every path tried.
+
+### The line
+
+- **Finished and cut short**: run on a real file with `sorry`, an axiom `«B C»` and `Classical.em`, ended by `IO.Process.exit`. Text: "both: NOT PROVED: depends on
+  sorryAx; also on Classical.choice, propext, Quot.sound; uses 438 ...". `--json` names the same four axioms. Status 2.
+- **No memory between the two lists**: the second pass allocates nothing for the list, since `proved?` has already made its rows (by reading). Tried with the refusal
+  sweep over `by-both`: never status 0. In the two runs that were refused after "also on" had begun, both lists stood whole, the line stopped at "uses", a new line was
+  begun and the run ended with 5. The branch's own sweep has no allowed axiom (L1).
+- **Bits and names that disagree**: `proved?` stops with 5 before anything of the line is printed.
+- **Empty unproved list**: cannot happen after that. Bit 8 in the joined bits means that one named axiom has it, and `lf-env-unlisted?` is true of that one.
+- **Relaxed**: goes to `t-relaxed`, never here.
+
+### Medium
+
+#### F1. `elab_corpus.py` joins the two lists, so an axiom under the wrong heading passes
+`tests/elab/elab_corpus.py:145-166`. Asking for Lean's whole list is an improvement: a missing "also on", or one name missing, now fails (tried). But
+`axiom_failures` compares only the union. Tried with made-up reports against pinned Lean; both of these pass:
+
+    both: accepted; axioms: Classical.choice, propext, Quot.sound, sorryAx; uses 1         <- called proved
+    both: accepted; NOT PROVED: depends on propext; also on Classical.choice, sorryAx, Quot.sound; uses 1
+
+The strict run catches the first only when no other declaration of the file is NOT PROVED, and only for files of cause `sorry` or `axiom`. Older than this
+commit. Tried, and both then fail while the right line passes:
+
+    LINE = re.compile(r"^(\S+): accepted; (.*)", re.M)
+    ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
+
+    def well_placed(line):
+        """The allowed axioms, and they alone, stand after `axioms:` and `also on`."""
+        parts = [re.search(rf"(?:^|; ){word} ([^;]*);", line) for word in ("axioms:", "NOT PROVED: depends on", "also on")]
+        proved, unproved, also = [set(m[1].split(", ")) if m else set() for m in parts]
+        return proved <= ALLOWED | {"none"} and also <= ALLOWED and not unproved & (ALLOWED | {"none"})
+
+`axiom_failures` then also reports each line of `LINE.findall(report)` that is not `well_placed`. A later corpus file that declares its own `propext` with another
+statement would need an exception. Also not seen, as before: a declaration whose line is missing, a name with a space (`\S+`), examples, and files with the word `private`.
+
+### Low
+
+- **L1.** The refusal sweep (`shorts`) uses `by-axiom`, which has no allowed axiom, so the second list is never refused memory. Use `by-both` there (tried: passes).
+- **L2.** `tests/scripts/test_mathlib_survey.py:133` still imitates the old message, "nothing of the file is reported". The survey does not read that text, so nothing
+  breaks; the imitation should follow.
+- **L3. Style.** `.before slot-name .text` stands twice. Tried, `tests/cli/elab.fs` passes:
+
+      : .named ( d c-addr u -- ) .before slot-name .text ;
+      : .axiom ( d -- ) s" " .named ;
+      : .also ( d -- ) dup lf-env-unlisted? if drop else s" ; also on " .named then ;
+
+### Who reads the report
+
+`grep` over scripts/ and tests/ for "depends on", "axioms:", "also on", `ACCEPTED`: only `elab_corpus.py`, and `elab_modules.py` through its `axiom_failures`. Its two uses of
+the pattern take the third group. `mathlib-survey.py` does not read these lines. The JSON report and its schema are unchanged.
+
+### Reuse
+
+No word that `.before` copies. `cli-axiom-named` (leanforth.fs:404), `.item` (elab.fs:470), `cli-comma` (leanforth.fs:499) and `comma` (il/run.fs:196) each print a comma by
+their own counter or flag; none takes a first text. `check-duplicates.py` and `--new-words`: none new. No new state: `el-listed` was there.
+
+### Run
+
+`tests/cli/elab.fs` passes. The corpus case `sorry-and-allowed` passes with seeds and pinned Lean. The two new planted faults, and two of mine (no reset of `el-listed`; the prefix
+before every name), all fail their test. Not run: the rest of the corpus and `elab_modules.py` with the stricter comparison, 0.7.3, the full tier.
+
+**Answer** (coordinator, 2026-12-23): all four taken as the review gives them: `well_placed` in `tests/elab/elab_corpus.py`, the sweep over `by-both`, the
+imitated message, `.named`.

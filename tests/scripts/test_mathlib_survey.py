@@ -130,7 +130,7 @@ elif kind == "not-exec":                   # the launcher's own line
           "threads, process limit 1200", file=sys.stderr)
     sys.exit(5)
 elif kind == "says-exec-failed":
-    stops(5, "uncaught exception: exec failed; nothing of the file is reported")
+    stops(5, "uncaught exception: exec failed; nothing of the file counts")
 elif kind == "panic-no-space":
     stops(5, "internal fault", "INTERNAL PANIC: No space left on device")
 elif kind == "ended-137":
@@ -186,11 +186,11 @@ elif kind == "uncompiled":
              "nothing of it is reported",
           "leanforth: refused: the IR of Lean.Foo.bar\nleanforth: the reason: no such word")
 elif kind == "panic":
-    stops(5, "internal fault; nothing of the file is reported", "INTERNAL PANIC: unreachable code has been reached")
+    stops(5, "internal fault; nothing of the file counts", "INTERNAL PANIC: unreachable code has been reached")
 elif kind == "deadlock":
     stops(2, "not supported yet by LeanForth: a task waits for what only a task waiting below it can finish")
 elif kind == "uncaught":
-    stops(5, "uncaught exception: unknown constant 'x'; nothing of the file is reported")
+    stops(5, "uncaught exception: unknown constant 'x'; nothing of the file counts")
 elif kind == "crash":
     print("leanforth: internal fault: Gforth ended with status 139", file=sys.stderr)
     sys.exit(5)
@@ -226,7 +226,7 @@ elif kind == "forged":                     # the file prints a whole report of s
         report(0)
     except SystemExit:
         pass
-    stops(5, "internal fault; nothing of the file is reported")
+    stops(5, "internal fault; nothing of the file counts")
 elif kind == "no-report":
     sys.exit(0)
 elif kind == "edits-the-code":             # LeanForth's code changes while the survey runs
@@ -312,14 +312,14 @@ CASES = {
     "Uncaught": ("uncaught", [], "stopped", ("exception", "unknown constant _")),
     "Crash": ("crash", [], "stopped", ("died", "Gforth ended with status 139")),
     "Signal": ("signal", [], "stopped", ("died", "signal 11")),
-    "Forged": ("forged", [], "stopped", ("died", "status N: internal fault; nothing of the file is reported")),
+    "Forged": ("forged", [], "stopped", ("died", "status N: internal fault; nothing of the file counts")),
     "NoReport": ("no-report", [], "stopped", ("died", "status 0 without a report")),
     "Killed": ("killed", [], "machine", ("machine", "signal 9, not sent by the survey")),
     "OomKilled": ("oom-killed", [], "machine", ("machine", "Gforth ended with status 137")),
     "NoMemory": ("no-memory", [], "stopped", ("unclear", "gforth: Cannot allocate memory")),
     "NoSpace": ("no-space", [], "stopped", ("unclear", "error: write failed: No space left on device")),
     "SaysExecFailed": ("says-exec-failed", [], "stopped",
-                       ("unclear", "error: uncaught exception: exec failed; nothing of the file is reported")),
+                       ("unclear", "error: uncaught exception: exec failed; nothing of the file counts")),
     "PanicNoSpace": ("panic-no-space", [], "stopped",
                      ("unclear", "INTERNAL PANIC: No space left on device")),
     "NotStarted": ("not-started", [], "machine",
