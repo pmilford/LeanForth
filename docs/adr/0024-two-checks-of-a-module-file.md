@@ -46,6 +46,24 @@ Lean is 4.35.0; the lines are of `src/Lean/Environment.lean`.
 - **R7 Two constants of one name** are one only as equal theorems (Lean's `subsumesInfo`). Any other two are refused as not
   supported, both modules named.
 - **R8 Relaxed declarations** ([ADR 0023](0023-relaxed-mode.md)) are checked in the relaxed mode in both passes and never accepted.
+- **R9 The file's own public part must agree too.** (2026-12-22, after the owner's yes: he confirms it with the merge.) Lean writes a
+  `module` file in parts, and what another `module` file imports is the public one: `mkModuleData` (1859) takes its constants from
+  `env.setExporting true`, not from the kernel's environment, and Lean code of the file can put another constant there with public words
+  (`addConstAsync`, `commitConst`). So for every constant that a public or server part holds, the one of the name *inside* it that the
+  kernel checked must be the same (the object, or equal but for the names of binders), or be shown as an axiom of equal type and
+  universe parameters that is `unsafe` just when the constant is unsafe or partial (what `addDecl` writes for a hidden proof or body).
+  Else that declaration, and what rests on it, is refused:
+  - by `elab`, over the part that Lean's own `mkModuleData` makes of the final environment, as not supported, status 2, as in R5: the
+    file is one that Lean takes, and rebuilding it changes nothing;
+  - by `check --olean`, for every module it reads, and by `elab --compare` for the module file named, as malformed, status 4, as in R6:
+    the files given do not agree. `check --olean` then checks nothing, as after any other malformed module.
+
+  All 10,976 modules that Mathlib imports keep the rule (661,703 public constants: 203,566 the same object, 458,137 such axioms).
+  What else an importer reads from the public part: its list of imports (`check --olean` asks that it is the private part's);
+  extension entries (`#print axioms` in the importer is answered from them) and `extraConstNames`, which say nothing to a kernel and are
+  not compared; and `.ir`, which is code. **Open:** a public constant may name one that the public part lacks. A `module` file that
+  imports it can then declare that name itself, and Lean takes its constant for the missing one. Honest files have such names (Init 931
+  uses, Mathlib 5,265, helpers such as `match_1`), so they cannot be refused; `elab` refuses the importer (R7).
 
 ## Consequences
 
