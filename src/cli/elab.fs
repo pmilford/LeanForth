@@ -312,7 +312,7 @@ texts-end constant seed-files
 \ readable. No memory for the list ends the report as a resource limit.
 : ?listed ( outcome -- )
   dup ok? if drop exit then  full-or-fault exit-limit <> if axioms-unread throw then
-  s" no memory left to list the axioms; nothing of the file is reported" exit-limit fail ;
+  s" no memory left to list the axioms; nothing of the file counts" exit-limit fail ;
 : axioms-each ( d xt -- ) lf-env-axiom-deps ?listed ;
 \ The kernel's own bits decide whether a slot is proved, as for `check`. The axioms named
 \ must be those of the same bits: a list that says otherwise is a fault, no verdict.
@@ -352,14 +352,19 @@ texts-end constant seed-files
   j-open s" declaration" j-text s" verdict" j-text s" reason" j-text ;
 : j-refused ( reason-addr reason-u verdict-addr verdict-u name-addr name-u -- )
   j-reason j-close ;
-: .axiom ( d -- )
-  el el-listed @ if ." , " then 1 el el-listed +! slot-name .text ;
+\ That text before the first name of a list, a comma before each other.
+: .before ( c-addr u -- ) el el-listed @ if 2drop s" , " then type  1 el el-listed +! ;
+: .axiom ( d -- ) s" " .before slot-name .text ;
 : .unlisted ( d -- ) dup lf-env-unlisted? if .axiom else drop then ;
+\ The axioms of the allowlist that a NOT PROVED declaration rests on as well.
+: .also ( d -- )
+  dup lf-env-unlisted? if drop exit then  s" ; also on " .before slot-name .text ;
 : .axioms ( d xt -- )
   0 el el-listed ! axioms-each el el-listed @ 0= if ." none" then ;
 : .not-proved ( d -- d )
   ." : " cut-short? 0= if ." accepted; " then
-  ." NOT PROVED: depends on " dup ['] .unlisted .axioms ;
+  ." NOT PROVED: depends on " dup ['] .unlisted .axioms
+  0 el el-listed !  dup ['] .also axioms-each ;
 : t-accepted ( d -- )
   dup slot-name .text
   dup proved? if ." : accepted; axioms: " dup ['] .axiom .axioms else .not-proved then
@@ -740,9 +745,9 @@ texts-end constant times-texts
   0 el el-noted !  0 cli-not-proved ! ;
 : uncaught ( code -- n )
   s" uncaught exception: " msg-new swap caught-text string-text msg+
-  s" ; nothing of the file is reported" msg+ why! exit-fault ;
+  s" ; nothing of the file counts" msg+ why! exit-fault ;
 : fault ( -- n )
-  s" internal fault; nothing of the file is reported" msg-new why! exit-fault ;
+  s" internal fault; nothing of the file counts" msg-new why! exit-fault ;
 \ A stopped kernel session says nothing any more, in a run that stops as in one that ends.
 : ?session-stopped ( n -- n' )
   dup exit-undecided = ks-broken? and 0= if exit then

@@ -241,7 +241,7 @@ T{ ' by-axiom s" t: accepted; NOT PROVED: depends on A; uses " says -> 6 true }T
 : unnamed ( -- ) truth add 8 bits! 0 ends ;
 : unnamed-listed ( -- ) truth add 1 bits! 0 ends ;
 : named-only ( -- ) ax-A add thm-t add 0 bits! 0 ends ;
-T{ ' unnamed s\" \nerror: internal fault; nothing of the file is reported\n" says
+T{ ' unnamed s\" \nerror: internal fault; nothing of the file counts\n" says
    ' unnamed s" p: accepted" says -> 5 true 5 false }T
 T{ ' unnamed-listed s" p: accepted" says -> 5 false }T
 T{ ' named-only s" t: accepted" says  ' named-only s\" \"proved\":true" by-json -> 5 false 5 false }T
@@ -266,7 +266,7 @@ T{ ' named-only s" t: accepted" says  ' named-only s\" \"proved\":true" by-json 
   nonempty-decl add choice add ax-A add
   s" c" A zero non-empty A all  choice-nm zero at-level A app thm add  0 ends ;
 T{ ' by-choice s" choice: accepted; axioms: Classical.choice; uses " says -> 0 true }T
-T{ ' by-both s" c: accepted; NOT PROVED: depends on A; uses " says -> 6 true }T
+T{ ' by-both s" c: accepted; NOT PROVED: depends on A; also on Classical.choice; uses " says -> 6 true }T
 \ No memory for the list of axioms, or for anything else of the report: each allocation from
 \ the file's last declaration on refused in turn. Never status 0 then, and at least once the
 \ resource limit, with the reason and without a count of what was told before it.
@@ -279,7 +279,7 @@ variable refuse-at   variable limits#   variable zeros#
 : short ( -- ) by-axiom no-lists refuse-at @ heap-refusals ! ;
 : short-seen ( n c-addr u -- ) {: n a u :}
   heap-refusals @ 0= n 0= and if 1 zeros# +! then
-  a u s\" \nerror: no memory left to list the axioms; nothing of the file is reported" holds
+  a u s\" \nerror: no memory left to list the axioms; nothing of the file counts" holds
   n exit-limit = and if 1 limits# +! then ;
 : shorts ( -- limits? zeros )
   0 limits# ! 0 zeros# !  0 begin 1+ dup refuse-at !  ['] short elab-of short-seen
@@ -850,7 +850,7 @@ T{ ' ends-late s\" \np: accepted" says  ' deadlocks-late s\" \np: accepted" says
    ' raises-late s\" p: accepted" says -> 2 true 2 true 2 true 5 false 5 false }T
 \ Bits and named axioms that disagree are a fault there too.
 : unnamed-late ( -- ) truth add 8 bits! ends-itself ;
-T{ ' unnamed-late s\" \nerror: internal fault; nothing of the file is reported\n" says
+T{ ' unnamed-late s\" \nerror: internal fault; nothing of the file counts\n" says
    ' unnamed-late s" p: accepted" says -> 5 true 5 false }T
 \ Before anything was added there is no session to read.
 T{ ' ends-itself s" accepted" says -> 2 false }T
@@ -859,9 +859,9 @@ T{ ' ends-itself s" accepted" says -> 2 false }T
 : spoil ( cinfo -- ) ctor-obj-cptr dup @ over spoiled 2!  8 swap ! ;
 : mended ( -- ) spoiled 2@ ! ;
 : spoils ( -- ) truth add  env @ hd spoil  no-word execute ;
-T{ ' spoils s\" \nerror: internal fault; nothing of the file is reported\n" says mended -> 5 true }T
+T{ ' spoils s\" \nerror: internal fault; nothing of the file counts\n" says mended -> 5 true }T
 T{ ' spoils s" p: accepted" says mended -> 5 false }T
-T{ ' spoils s\" \"stopped\":\"internal fault; nothing of the file is reported\"" by-json mended -> 5 true }T
+T{ ' spoils s\" \"stopped\":\"internal fault; nothing of the file counts\"" by-json mended -> 5 true }T
 \ The line the fault cut off is ended first, and no count speaks of what was told before it.
 : spoils-second ( -- )
   truth add  s" q" type0 prop 1 def add  env @ hd spoil  no-word execute ;
@@ -1014,7 +1014,7 @@ T{ ' ends-itself s\" \"wrongAttempts\":0,\"status\":2}\n" by-json -> 2 true }T
 \ What the file printed without an end of line does not reach the first line of the report.
 : leaves-open ( -- ) ." {forged" good ;
 T{ ' leaves-open s\" {forged\n{\"declaration\":\"p\"" by-json -> 0 true }T
-T{ ' faults-late s\" \"stopped\":\"internal fault; nothing of the file is reported\",\"leanErrorsShown\":false,\"accepted\":0," by-json -> 5 true }T
+T{ ' faults-late s\" \"stopped\":\"internal fault; nothing of the file counts\",\"leanErrorsShown\":false,\"accepted\":0," by-json -> 5 true }T
 T{ ' raises s\" \"stopped\":\"uncaught exception: the interpreter stopped; nothing" by-json -> 5 true }T
 T{ ' ends-itself s" error:" by-json -> 2 false }T
 \ The comparison is not made.

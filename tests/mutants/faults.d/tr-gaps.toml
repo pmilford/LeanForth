@@ -238,7 +238,7 @@ file = "src/cli/elab.fs"
 old = '''  dup exit-undecided <> if uncounted then  dup cli-code!'''
 new = '''  dup cli-code!'''
 test = "$GFORTH tests/cli/elab.fs"
-reason = "M2: the summary counts declarations beside `nothing of the file is reported`"
+reason = "M2: the summary counts declarations beside `nothing of the file counts`"
 
 [[fault]]
 id = "gaps-json-line-joined"

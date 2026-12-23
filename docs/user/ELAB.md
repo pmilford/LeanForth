@@ -77,7 +77,7 @@ line. All code of the file has run, and what it printed is written, before that 
 | Line | Result |
 |---|---|
 | `theorem`, `def`, `abbrev`, `opaque`, `example`, `instance` | checked: accepted, or `rejected` with the rule broken |
-| `axiom`, and anything that uses one or `sorry` | `accepted; NOT PROVED: depends on ...`; status 0 as Lean and `check`, 6 with `--strict-axioms` |
+| `axiom`, and anything that uses one or `sorry` | `accepted; NOT PROVED: depends on ...`, then `; also on ...` with the allowed axioms (`propext`, `Classical.choice`, `Quot.sound`) it rests on as well; status 0 as Lean and `check`, 6 with `--strict-axioms` |
 | `inductive`, `structure`, `class`, a `mutual` block of inductive types, `deriving DecidableEq` | checked: the types, constructors and recursors together, then each definition and theorem Lean makes about them, one line each |
 | `notation`, `macro`, `elab` | run as Lean code, compiled when it is first used; what they produce is checked |
 | `native_decide` | `accepted; NOT PROVED`: it rests on an axiom Lean adds (`t._native.native_decide.ax_1`) |
@@ -334,7 +334,7 @@ not elaborate (`#guard_msgs (drop error) in`), Lean adds the theorem with `sorry
 |---|---|
 | 1 | a declaration rejected, a false import reached by one, or an error reported by Lean |
 | 2 | a part not supported yet, or a constant that Lean code added without the kernel |
-| 3 | a resource limit, also no memory left to list the axioms: nothing of the file is reported then |
+| 3 | a resource limit, also no memory left to list the axioms: nothing of the file counts then, not the lines already printed either |
 | 4 | a malformed command line, no seeds, a file that cannot be read, or a malformed import reached by a declaration (theorems that rest on each other, an inductive type without all its constructors, a name that is not its constant's, a safe constant that uses an `unsafe` or `partial` one) |
 | 5 | an internal fault, also when the axioms named for a declaration are not of the kinds that the kernel's check recorded for it (`propext`, `Classical.choice`, `Quot.sound`, any other) |
 | 6 | with `--strict-axioms`: accepted, but something is NOT PROVED |

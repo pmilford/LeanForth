@@ -294,6 +294,11 @@ namespace Foo
 axiom no : 1 = 2
 example : 1 = 2 := no
 end Foo
+=== sorry-and-allowed
+status 0 sorry
+says both: accepted; NOT PROVED: depends on sorryAx; also on Classical.choice, propext, Quot.sound;
+theorem left : 1 = 2 := sorry
+theorem both (p : Prop) : (p ∨ ¬p) ∧ 1 = 2 := ⟨Classical.em p, left⟩
 === private-sorry
 status 0 sorry
 says foo: accepted; NOT PROVED: depends on sorryAx;
