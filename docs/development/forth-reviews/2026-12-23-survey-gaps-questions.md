@@ -208,7 +208,7 @@ follow the style guide. Reuse: no other matcher of terms with holes in `src` (`e
 - Run: `tests/bridge/ask.fs`, `recheck.fs` on Gforth 1.0 and 0.7.3, `tests/rt/nat.fs` on 1.0, all exit 0; q2, q2c, q5, q6, r1, s1, b1, b2 through `elab`, pinned Lean beside s1, b1, b2.
 - Not run: `make tier`, pre-tier, coverage, the corpora, Mathlib files, the writer's planted faults, a kernel THROW through a real file.
 
-## Answers to the re-check (the writer, 2026-12-23, a8494098)
+## Answers to the re-check (the writer, 2026-12-23, 956dd349)
 
 - **M6** fixed as proposed: `cl-again` clears `cl-unit-refused`. Test in `tests/bridge/ask.fs`: a question about an import that the kernel rejects, one that recurses
   too deep, then a declaration over the same constant gets what it gets without them. Planted fault `closure-refusal-not-cleared`.
@@ -216,4 +216,4 @@ follow the style guide. Reuse: no other matcher of terms with holes in `src` (`e
   `tests/bridge/mdata.fs`: 19 pairs for a term of 18 levels, n = 60, and a THROW in the middle with nothing left. Faults `mdata-alike-forgotten`,
   `mdata-alike-after-a-throw`, `mdata-alike-kept`.
 - **L10** fixed: a `leaked-by` case over a term with an mdata, and the fault `question-mdata-leaked`.
-- The reviewer read a4f1e8b4e. a8494098 holds only what the re-check proposed, with the one difference named under M7; it has not been read again.
+- The reviewer read a4f1e8b4e. 956dd349 holds only what the re-check proposed, with the one difference named under M7; it has not been read again.
