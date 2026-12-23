@@ -815,7 +815,7 @@ each other).
   records; `lookup -- make GOALS` says whether they stand for a command.
 
 **Pushes.** `scripts/push.sh` keeps the progress check, the strict Forth
-review and style check and the refusal on any failure. Its suites are the
+review and style check, the verdict-version check and the refusal on any failure. Its suites are the
 tier of `origin/main..HEAD`, run as `make tier` runs them: what a record of
 HEAD's tree, or of an earlier commit for what the change since cannot
 reach, stands for is reused, the rest runs. A push runs only its own tier
@@ -1628,7 +1628,7 @@ which is what `make mutants` asks. The 2026-11-02 review's figure (90.7% of
 
 `scripts/pre-tier.sh` (2026-11-19) runs every cheap whole-repository check in one keep-going pass of about two
 minutes, then the branch's unit tests, and prints one line for each check: a clean tree, the test classes, duplicates, new small copies, the style ratchet and review
-log, library callers, the steps of the outcome chains, the progress check, the agents' definitions, the planted-fault table (stale entries, unnamed replacements, and a fault test naming `.tools/`), the layer entries (`scripts/check-layers.py`), the error catalogue
+log, what the branch does to saved results (below), library callers, the steps of the outcome chains, the progress check, the agents' definitions, the planted-fault table (stale entries, unnamed replacements, and a fault test naming `.tools/`), the layer entries (`scripts/check-layers.py`), the error catalogue
 (`docs/programming/LEANFORTH_WORDS.md` against the messages of `src/author/errors.fs`), the tactic and word
 registry's golden dump (`tests/front/check_registry.py`), documentation links
 and examples, portable Forth, the Lean source citations, the export list, the standalone libraries, no runner
@@ -1644,6 +1644,13 @@ tier is then never the first place such a failure shows. In a worktree without `
 `LEAN=` as absolute paths. The branch coverage check (`make cover-changed`) is not part of it: it took 29-73 s
 on the three branches measured on 2026-11-19 (below), so the tier runs it; run it while working to see the
 untested lines early.
+
+The verdict-version line (2026-12-22) is `python3 scripts/check-verdict-version.py --base "$BASE"`: a saved result is
+loaded by the number in `src/kernel/verdict-version.fs` alone (ADR 0020 D3), so each commit that changes code of a
+file the checker loads needs that number raised above the base's, or a line in its own message or a later commit's:
+`Verdict version kept: REASON` or `Verdict version kept for COMMIT: REASON`. The reason begins with `cannot change a
+verdict, `, `compared, ` or `older files refused, `; whether it is true is the Forth review's to judge. `push.sh` runs
+it against `origin/main`.
 
 The new-small-copies line is `python3 scripts/check-duplicates.py --new-words --base "$BASE"` (default `main`). The duplicate
 ratchet ignores bodies of fewer than six tokens, because over the whole tree they match by accident; this

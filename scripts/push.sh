@@ -2,7 +2,8 @@
 # The only way to push to main (owner, 2026-11-12): runs everything the rules require on HEAD, records the results in
 # .claude/work/ci/<hash>-result.txt, and pushes only when all pass.
 #   1. the progress check (scripts/check-progress.py: stage words, progress report, Now/next/later)
-#   2. the Forth review log and style ratchet, strict (scripts/check-forth-quality.py --strict)
+#   2. the Forth review log and style ratchet, strict (scripts/check-forth-quality.py --strict), and whether each
+#      commit that changes the checker says what it does to saved results (scripts/check-verdict-version.py)
 #   3. the suites of the change tier of origin/main..HEAD (owner, 2026-11-13, plan 9.4.6; scripts/test-tier.py), run
 #      and recorded by scripts/tested-tree.py tier, which reuses a recorded pass of each target whose inputs are
 #      unchanged (owner, 2026-11-17: per-target reuse). Every tier whose range adds or modifies a Forth file of
@@ -59,12 +60,13 @@ ps -eo pid,etimes,args | awk '$2 > 3600 && $3 ~ /gforth/ {print "push.sh: warnin
 export LF_TIMING_LOG="$PWD/$D/$H-timing.txt"; : > "$LF_TIMING_LOG"; : > "$D/$H-suites.txt"
 python3 scripts/check-progress.py origin/main; p=$?
 python3 scripts/check-forth-quality.py --strict; q=$?
+python3 scripts/check-verdict-version.py --base origin/main; v=$?
 "${TIER[@]}" --nice 10 --log-prefix "$D/$H-" --summary "$D/$H-suites.txt"; s=$?
 daily_out=$("${DAILY[@]}"); echo "$daily_out"; daily=$(head -1 <<<"$daily_out")
-line="progress $p; forth-quality $q; suites exit $s: $(cat "$D/$H-suites.txt" 2>/dev/null); $daily"
+line="progress $p; forth-quality $q; verdict-version $v; suites exit $s: $(cat "$D/$H-suites.txt" 2>/dev/null); $daily"
 echo "$line" | tee "$D/$H-result.txt"
 sort -k2 -n -r "$LF_TIMING_LOG" | head -8
-[ $p = 0 ] && [ $q = 0 ] && [ $s = 0 ] || { echo "push.sh: not pushed"; exit 1; }
+[ $p = 0 ] && [ $q = 0 ] && [ $v = 0 ] && [ $s = 0 ] || { echo "push.sh: not pushed"; exit 1; }
 # A tracked record of what was run (owner's rule: record commands, versions and CI status).
 gv=$(.tools/gforth/bin/gforth --version 2>&1 | head -1); lv=$(.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/lean --version 2>&1 | head -1)
 echo "$(date '+%Y-%m-%d %H:%M') $H $line; $gv; $lv" >> docs/development/ci-results.log

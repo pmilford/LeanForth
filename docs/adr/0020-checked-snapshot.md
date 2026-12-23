@@ -234,6 +234,12 @@ answers, warnings, recipe, shape and fuel used.
   makes the golden snapshots refused as stale, so the bump's commit must
   write them again. The guard catches only what the small exports reach;
   the comparison above covers the rest.
+- **A line in the commit** (2026-12-22, after a rule was changed on 2026-12-17
+  without the number or a word about it): `scripts/check-verdict-version.py`,
+  run by `scripts/pre-tier.sh` and `scripts/push.sh`, refuses a branch with a
+  commit that changes code the checker loads, unless the number is larger than
+  the base's or a commit says `Verdict version kept [for COMMIT]:` and why. It
+  sees that the question was answered, not that the answer is right.
 
 ### D4 Loading, and what a loaded snapshot vouches for
 

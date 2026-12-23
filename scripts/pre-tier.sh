@@ -17,6 +17,7 @@ run "test classes"              python3 scripts/test-classes.py
 run "duplicates"                python3 scripts/check-duplicates.py
 run "new small copies"          python3 scripts/check-duplicates.py --new-words --base "$B"
 run "forth quality + review log" python3 scripts/check-forth-quality.py
+run "verdict version"           python3 scripts/check-verdict-version.py --base "$B"
 run "library callers"           python3 scripts/check-lib-callers.py
 run "outcome steps"             python3 scripts/check-outcome-steps.py
 run "progress"                  python3 scripts/check-progress.py

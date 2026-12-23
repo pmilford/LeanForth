@@ -635,6 +635,8 @@ class Push(Base):
         self.repo.stub("scripts/check-progress.py", "import os, sys\nprint('progress stub')\n"
                        "sys.exit(int(os.environ.get('STUB_PROGRESS', '0')))\n")
         self.repo.stub("scripts/check-forth-quality.py", "print('quality stub')\n")
+        self.repo.stub("scripts/check-verdict-version.py", "import os, sys\nprint(' '.join(sys.argv[1:]))\n"
+                       "sys.exit(int(os.environ.get('STUB_VERDICT', '0')))\n")
         self.repo.write(".claude/work/CPU_MODE", "day\n")
         self.repo.commit("scripts")
         self.repo.git("remote", "add", "origin", str(self.remote))
@@ -729,7 +731,8 @@ class Push(Base):
         self.assertEqual(self.remote_head(), self.repo.git("rev-parse", "HEAD"))
         self.assertEqual(self.repo.git("log", "-1", "--format=%s"), f"Record the local CI of {tested_head[:7]}")
         line = (self.repo.path / "docs/development/ci-results.log").read_text().splitlines()[-1]
-        for text in ("progress 0; forth-quality 0; suites exit 0", "tier docs", "targets ran: exit 0",
+        self.assertIn("--base origin/main\n", out)
+        for text in ("progress 0; forth-quality 0; verdict-version 0; suites exit 0", "tier docs", "targets ran: exit 0",
                      "not run (tier docs does not reach them): test, testfast, check-rest",
                      "daily run: none recorded", "gforth 1.0.0 stub"):
             self.assertIn(text, line)
@@ -752,8 +755,9 @@ class Push(Base):
         self.assertIn("test ran: exit 2", out)
         self.assertIn("not pushed", out)
         self.assertEqual(self.remote_head(), before)
-        self.assertIn("not pushed", self.assertRan(self.push(STUB_PROGRESS="1"), 1))
-        self.assertEqual(self.remote_head(), before)
+        for stub in ("STUB_PROGRESS", "STUB_VERDICT"):
+            self.assertIn("not pushed", self.assertRan(self.push(**{stub: "1"}), 1))
+            self.assertEqual(self.remote_head(), before)
 
 
 if __name__ == "__main__":

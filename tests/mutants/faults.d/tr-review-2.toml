@@ -48,3 +48,35 @@ old = '''  0= if ."  (there was no room to list the names)" then ;'''
 new = '''  drop ;'''
 test = "$GFORTH tests/cli/leanforth.fs"
 reason = "check says depends on an axiom, not that its names could not be listed"
+
+[[fault]]
+id = "verdict-line-swallows-next"
+file = "scripts/check-verdict-version.py"
+old = '''(?:\n(?!\n|{KEPT}|[A-Z]'''
+new = '''(?:\n(?!\n|[A-Z]'''
+test = "python3 tests/scripts/test_check_verdict_version.py"
+reason = "of several lines that give reasons for commits only the first is read"
+
+[[fault]]
+id = "verdict-any-reason"
+file = "scripts/check-verdict-version.py"
+old = '''            if REASON.match(reason):'''
+new = '''            if reason:'''
+test = "python3 tests/scripts/test_check_verdict_version.py"
+reason = "a change to the checker's rules passes with a line that gives no reason"
+
+[[fault]]
+id = "verdict-same-number-passes"
+file = "scripts/check-verdict-version.py"
+old = '''    if new > old:'''
+new = '''    if new >= old:'''
+test = "python3 tests/scripts/test_check_verdict_version.py"
+reason = "a change to the checker without a new number loads results saved under other rules as current"
+
+[[fault]]
+id = "verdict-check-not-asked-at-push"
+file = "scripts/push.sh"
+old = '''[ $q = 0 ] && [ $v = 0 ] && [ $s = 0 ]'''
+new = '''[ $q = 0 ] && [ $s = 0 ]'''
+test = "python3 tests/scripts/test_tested_tree.py Push.test_failure_is_not_pushed"
+reason = "main is pushed though a commit changed the checker without a word about saved results"
