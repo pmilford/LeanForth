@@ -118,7 +118,8 @@ T{ e-unsafe ref no-lctx s" un" cst kernel-check s" it uses unsafe declaration 'u
 s" l" lmvar sort constant l-sort-of   : l-sort ( -- e ) l-sort-of ref ;
 
 \ ---- Not answered: noted, and never a made-up answer.
-: noted-name ( -- c-addr u ) ['] type [: io-refused-each ;] >string-execute ;
+2variable last-noted
+: noted-name ( -- c-addr u ) [: last-noted 2! ;] io-refused-each last-noted 2@ ;
 : unanswered-as? ( r c-addr u name-addr name-u -- flag )   \ said and notes-now under that name
   {: r c u n nu :}  notes-now 1 = noted-name n nu compare 0= and  io-refused-clear
   r n nu says? and  r s"  has no answer: " says? and  r c u says? and ;
