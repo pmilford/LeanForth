@@ -4,6 +4,7 @@
 include ../support/tester.fs
 require ../../src/lib/proc-status.fs
 require ../../src/lib/process.fs
+include ../support/copy-coverage.fs
 lf-lib order+ lf-lib-private order+
 decimal
 
@@ -108,6 +109,33 @@ T{ ' spins copied status-signal -> signal-cpu true }T
 : leaves ( -- n ) ['] orphan copy drop 200 ms 0 ;
 channel ' leaves copied drop to-us @ fd-close
 T{ heard nip -> 0 }T  from-it @ fd-close
+\ What the system refuses: no file may be opened (this process's own limit, put back).
+: limits-of ( limit -- soft hard ) 0 swap 0 scratch-new nr-prlimit call-4 drop scratch cell-pair@ swap ;
+: with-limit ( i*x xt soft limit -- j*x )
+  {: xt soft limit :}  limit limits-of {: old hard :}  soft hard limit process-limit! drop
+  xt catch  old hard limit process-limit! drop throw ;
+: no-files ( i*x xt -- j*x ) 0 limit-files with-limit ;
+T{ ' pipe-open no-files  ' linux? no-files  5 ' score-is? no-files  5 ' process-oom-score! no-files
+   -> false false false false }T
+T{ s" VmRSS:" ' proc-status no-files -> false }T
+T{ ' linux? execute -> true }T
+s" /dev/null" w/o open-file throw constant no-read
+T{ no-read score-in no-read close-file -> -1 0 }T
+\ A call that a signal cuts short is made again: signal 28, which Gforth handles, sent by a
+\ copy to this process while it waits. (Its handler lets a read go on by itself, not a wait
+\ for several; with the handler's flag SA_RESTART taken away, no call.)
+28 constant to-disturb   268435456 constant sa-restart
+: disturbs ( -- n )   \ its parent, by the number the system gives
+  50 ms  0 110 call-1 to-disturb 62 call-2 drop  50 ms  s" x" to-us @ fd-write-all drop 3 ;
+: action ( new old -- ) to-disturb -rot 8 nr-sigaction call-4 drop ;
+: no-restart ( -- )
+  0 scratch-new action  scratch cell+ dup @ sa-restart invert and swap !  scratch 0 action ;
+channel ' disturbs copy other !  from-it @ polls poll-fd!
+T{ polls 1 5000 polls-wait polls @ 32 rshift 0<> heard nip other @ process-ended status-code
+   -> 1 true 1 3 true }T
+no-restart
+: disturbed ( -- n flag ) ['] disturbs copy process-ended status-code ;
+T{ disturbed heard nip -> 3 true 1 }T  all-done
 \ No descriptor and no copy is left behind.
 : next-fd ( -- fd ) pipe-open drop dup fd-close over fd-close drop ;
 T{ next-fd channel all-done :noname 0 ; copied drop next-fd = -> true }T

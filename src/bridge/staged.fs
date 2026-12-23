@@ -84,7 +84,7 @@ lf-bridge set-current
 : staged# ( -- n ) held-stage stage-decls ;
 : staged-line ( c-addr u -- outcome ) held-stage stage-line ;
 : staged-put ( xt -- outcome )
-  staged# if held-stage stage-extend dup ok? 0= if nip exit then drop then
+  staged# if held-stage stage-extend ?room then
   held-stage stage-produce ;
 : staged-cinfos ( cinfos -- outcome )
   sd sd-cinfos !

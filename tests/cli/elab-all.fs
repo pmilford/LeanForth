@@ -79,6 +79,13 @@ T{ command-of s" ulimit -v 2048 && timeout 3 '" string-prefix?
    command-of s" -D 'x=1' " holds -> true true true true }T
 s" built/It.olean" msg-new 0 item it-built !
 T{ command-of s"  --compare 'built/It.olean' 'it" holds -> true }T
+\ Without seeds or a module file: neither is named.
+0 0 el el-seeds 2!  0 0 item it-built !
+T{ command-of s" --seeds" holds  command-of s" --compare" holds -> false false }T
+\ F that can no longer be written to; one that cannot be opened is no earlier run's.
+s" /dev/full" w/o open-file throw al al-file !
+T{ s" x" ' shown-in-file catch nip nip 0<>  s" none/such" results-like? -> true false }T
+al al-file @ close-file drop  0 al al-file !
 \ A limit of timeout is the file's limit; anything else that ends without a report is a fault.
 T{ 124 8 lshift process-loss nip  139 8 lshift process-loss nip  9 process-loss nip -> 3 5 5 }T
 fresh

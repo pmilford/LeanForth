@@ -178,8 +178,7 @@ lf-lib-private set-current
 lf-lib set-current
 : process-dumpable? ( -- flag ) pr-get-dumpable nr-prctl call-1 1 = ;
 : process-dumpable! ( flag -- flag' )
-  dup 1 and pr-set-dumpable swap nr-prctl call-2 0<
-  if drop false else 0<> process-dumpable? = then ;
+  dup 1 and pr-set-dumpable swap nr-prctl call-2 0=  swap 0<> process-dumpable? = and ;
 : process-dies-with-parent ( -- flag )
   pr-set-pdeathsig signal-kill nr-prctl call-2 0= ;
 0 constant limit-cpu  7 constant limit-files  9 constant limit-memory
@@ -204,10 +203,10 @@ lf-lib set-current
   itimer-real scratch 0 nr-setitimer call-3 0= ;
 lf-lib-private set-current
 : score-file ( -- c-addr u ) s" /proc/self/oom_score_adj" ;
+: score-in ( fid -- n )   \ -1: it cannot be read
+  scratch scratch-bytes rot read-line nip if drop -1 else scratch swap decimal>u then ;
 : score-is? ( n -- flag )
-  score-file r/o open-file if 2drop false exit then
-  >r scratch scratch-bytes r@ read-line nip 0= r> close-file drop
-  if scratch swap decimal>u = else 2drop false then ;
+  score-file r/o open-file if 2drop false exit then  dup score-in swap close-file drop = ;
 lf-lib set-current
 : process-oom-score! ( n -- flag )
   score-file w/o open-file if 2drop false exit then

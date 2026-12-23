@@ -17,6 +17,9 @@ wordlist dup order+ set-current
 variable final   defer file ( -- )   \ env is module-double.fs's
 variable header   variable strict?
 variable parsed-to   variable parsed-crlf   \ how the header was to be read
+variable imports'   \ the header's imports, or 0 for none
+defer header-read'   ' noop is header-read'   \ done when they are asked for
+defer path-read'   ' noop is path-read'       \ done when LEAN_PATH is
 variable main   variable opts   \ what runFrontend was given
 \ A private name is _private.NAME here.
 : private? ( name -- flag )
@@ -31,11 +34,12 @@ get-current lean-code set-current
   parsed-to ! parsed-crlf ! drop ;
 : Lean.Parser.parseHeader ( ctx w -- r ) 2drop header @ box 0 box 0 ctor-2 0 ctor-1 ;
 : Lean.Elab.HeaderSyntax.isModule ( stx -- u8 ) unbox ;
-: Lean.Elab.HeaderSyntax.imports ( stx init? -- imports ) 2drop mk-empty-array ;
+: Lean.Elab.HeaderSyntax.imports ( stx init? -- imports )
+  2drop header-read' imports' @ ?dup if counted else mk-empty-array then ;
 : _private.Lean.Shell.0.Lean.setConfigOption ( o s w -- r )   \ the texts, newest first
   drop dup string-text s" bad" compare 0=
   if nip 18 ctor-1 1 ctor-1 else swap list-cons 0 ctor-1 then ;
-: Lean.addSearchPathFromEnv ( sp w -- r ) drop 0 ctor-1 ;
+: Lean.addSearchPathFromEnv ( sp w -- r ) path-read' drop 0 ctor-1 ;
 : Lean.enableInitializersExecution ( w -- u ) ;
 : Lean.Elab.runFrontend ( 16 args -- r )
   12 0 do drop loop  main ! drop opts ! drop  file final @ 0 ctor-1 ;
@@ -779,7 +783,7 @@ T{ ' broken-stops s" is not written yet; and the kernel's session stopped: nothi
 T{ ' broken-stops s\" \"accepted\":0," by-json -> 5 true }T
 
 \ ---- The command line: next-arg's arguments replaced.
-create args 8 cells allot
+create args 24 cells allot
 : zstring ( c-addr u -- addr ) dup 1+ allocate throw dup >r 2dup + 0 swap c! swap move r> ;
 : arg+ ( c-addr u -- ) zstring args argc @ cells + ! 1 argc +! ;
 : arguments{ ( -- ) args argv ! 0 argc ! s" gforth" arg+ el /el erase cli-start ;
@@ -791,6 +795,8 @@ T{ arguments{ s" --json" arg+ s" --seeds" arg+ s" d" arg+ s" a.lean" arg+ parsed
 T{ arguments{ s" --compare" arg+ s" M.olean" arg+ s" a.lean" arg+ parsed-code compare?
    el el-olean 2@ s" M.olean" compare -> 0 true 0 }T
 T{ arguments{ s" a.lean" arg+ s" --compare" arg+ parsed-code -> 4 }T
+T{ arguments{ s" --packed" arg+ s" MARK 1" arg+ s" a.lean" arg+ parsed-code packed? el el-mark 2@ s" MARK 1" compare
+   -> 0 true 0 }T
 T{ arguments{ s" a.lean" arg+ parsed-code compare? times? -> 0 false false }T
 T{ arguments{ s" --times" arg+ s" a.lean" arg+ parsed-code times? 0 to-times-off -> 0 true }T
 \ A file to compare with that is not there: before the seeds are loaded.
@@ -827,6 +833,7 @@ T{ arguments{ s" --json" arg+ s" --seeds" arg+ s" /nonexistent" arg+ s" a.lean" 
    ' elab-run >string-execute s\" \"stopped\":\"the seeds could not be loaded\",\"leanErrorsShown\":false,\"accepted\":0," holds
    -> 104 true }T
 T{ s" No.Such" ' elab-constant catch nip nip 0<> -> true }T
+include elab-runs.fs   \ (before the seeds are loaded here: a process loads them once)
 \ Three seeds without a declaration, then the file.
 T{ arguments{ s" --seeds" arg+ s" tests/cli/elab-seeds" arg+ s" a.lean" arg+ ' good is file
    0 box env ! ks-close refusals-free ' elab-run elab-status-of -> 0 }T

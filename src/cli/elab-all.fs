@@ -373,7 +373,7 @@ end-structure
     s" the process of this file passed its limit of time" msg-new exit-limit exit then
   s" the process of this file ended without its whole report, with status " msg-new
   swap msg-u+ exit-fault ;
-: process-ended ( k -- )
+: process-heard ( k -- )
   dup item {: k it :}  it it-pipe @ dup slurp-fid {: a u :}  close-pipe drop {: st :}
   a u k packed-parts if
     pk part-printed 2@ lossy it it-printed held!  it reported-parts
@@ -386,7 +386,7 @@ end-structure
 : with-file ( -- )
   ?launcher  0 {: oldest :}  begin oldest items# < while
     begin oldest one-more? while repeat
-    oldest process-ended  oldest 1+ to oldest repeat ;
+    oldest process-heard  oldest 1+ to oldest repeat ;
 
 \ ---- The end of the run.
 : worst-coded ( -- ) [: it-status @ cli-code! ;] al al-items slab-each ;

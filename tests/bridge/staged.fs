@@ -144,6 +144,7 @@ T{ s" true" sorry-with sorry? s" false" sorry-with sorry? A sorry? prop sorry?
 T{ s" sorryAy" cst prop app s" Bool" nm s" true" nm. none expr-mk-const app sorry?
    s" x" nm s" sorryAx" nm. none expr-mk-const prop app s" Bool" nm s" true" nm. none expr-mk-const app
    sorry? s" sorryAx" cst prop app prop app sorry? -> false false false }T
+T{ prop prop app prop app sorry? -> false }T   \ (its head is no constant)
 
 \ ---- A refusal or a THROW empties the stage, which goes on; the lines come from anywhere.
 staged-new  s" d" prop d-of put 2drop
@@ -155,6 +156,17 @@ T{ s" d" prop d-of put -> 0 outcome-ok }T
 T{ ' no-line staged-put staged# -> outcome-invalid 0 }T
 T{ s" d" prop d-of put 2drop ' thrown ' staged-put catch nip staged# -> -77 0 }T
 T{ ' no-room staged-put staged# -> outcome-full 0 }T
+\ A field that only one of two has: not alike.
+1 32 lshift 1- constant nowhere   \ no number of an expression
+T{ staged-new s" d" prop d-of put' held-stage staged-value@ nowhere field-alike? nowhere nowhere field-alike? -> false true }T
+\ Each allocation refused in turn, of one put after another: full, never a wrong answer.
+: big ( -- e ) prop 0 bv lam 60 0 do s" x" cst app loop ;
+s" d" big d-of constant d1   s" d" big d-of constant d2
+: put-both ( -- n )   \ 1: both alike; 2: no room
+  staged-free staged-new  d1 ref put nip d2 ref put nip or if 2 exit then
+  0 1 staged-how cmp-equal = 1 and ;
+: right? ( n -- flag ) 0<> ;
+T{ ' put-both ' right? rt-internal-panic heap-throw-sweep nip -> 0 }T
 \ Many in turn: numbers of one are not another's, and all is let go.
 : many-in-turn ( -- flag ) true 200 0 do
     staged-new i 0 arrow swap 2 mod if A else prop then t-of dup inc dup put' swap put' staged-how

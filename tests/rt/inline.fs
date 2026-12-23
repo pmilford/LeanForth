@@ -7,6 +7,7 @@
 include ../support/tester.fs
 require ../../src/load/rt.fs
 lf-rt order+ lf-rt-private order+
+wordlist dup order+ set-current   \ this test's names before the runtime's private ones
 
 variable trial-seed  88172645463325252 trial-seed !
 : trial-rnd ( -- u )

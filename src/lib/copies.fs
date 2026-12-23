@@ -17,8 +17,8 @@
 \ copy-status copy-done.
 \ Requires process.fs, message.fs, proc-status.fs, slab.fs and module.fs.
 \   copies-init ( jobs run copies -- outcome )  at most jobs at once; run, a number that
-\       tells this run's messages from another's. Not made (invalid) where process-copies?
-\       is false or this process cannot close its memory to others, which it does here
+\       tells this run's messages from another's. Not made (unsupported) when
+\       process-copies? is false or its memory cannot be closed to others, done here
 \   copies-limits! ( memory cpu wall copies -- )  of each copy: the bytes it may take
 \       beside what it has when it is made, seconds of processor time, seconds by the
 \       clock; 0: none
@@ -102,15 +102,14 @@ lf-lib-private set-current
   dup /copies erase  tuck cs-run !  ['] noop swap cs-setup ! ;
 : copies-made ( jobs copies -- )
   {: cs :}  0 ?do cs copy-new cs cs-polls slab-claim-one throw drop loop ;
-: copies-tables ( copies -- outcome )
-  {: cs :}  /copy dup slab-limit-max cs cs-copies slab-init ?dup if exit then
-  2 cells dup slab-limit-max cs cs-polls slab-init ;
+: copies-tables ( copies -- )
+  {: cs :}  /copy dup slab-limit-max cs cs-copies slab-init throw
+  2 cells dup slab-limit-max cs cs-polls slab-init throw ;
 lf-lib set-current
 : copies-init ( jobs run copies -- outcome )
   {: jobs run cs :}  run cs copies-cleared
-  process-copies? if false process-dumpable! else false then
-  0= if outcome-unsupported exit then
-  cs copies-tables ?dup 0= if jobs cs copies-made outcome-ok then ;
+  false process-dumpable! 0= if outcome-unsupported exit then
+  cs copies-tables  jobs cs copies-made  outcome-ok ;
 : copies-limits! ( memory cpu wall copies -- )
   tuck cs-wall ! tuck cs-cpu ! cs-memory ! ;
 : copies-setup! ( xt copies -- ) cs-setup ! ;
@@ -164,9 +163,9 @@ lf-lib-private set-current
   ['] worked catch flushed if copy-failed-code else 0 then process-end ;
 
 \ ---- In the process that makes them.
-: free-copy ( copies -- copy )
-  {: cs :} cs jobs# 0 ?do i cs cs-copy dup copy-pid @ 0= if unloop exit then drop loop
-  true abort" no room for a copy" ;
+: free-copy ( copies -- copy | 0 )
+  {: cs :} cs jobs# 0 ?do
+    i cs cs-copy dup copy-pid @ 0= if unloop exit then drop loop 0 ;
 : two-pipes ( -- r1 w1 r2 w2 true | false )
   pipe-open 0= if false exit then
   pipe-open if true exit then fd-close fd-close false ;
@@ -184,7 +183,7 @@ lf-lib-private set-current
 lf-lib set-current
 : copy-start ( item xt copies -- outcome )
   {: item xt cs :}
-  one-thread? 0= if outcome-invalid exit then
+  one-thread? 0= cs free-copy 0= or if outcome-invalid exit then
   two-pipes 0= if outcome-full exit then
   item cs copy-given  xt swap copy-made ;
 lf-lib-private set-current

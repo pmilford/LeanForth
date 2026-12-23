@@ -295,6 +295,9 @@ T{ main-path mk-string region-kept main-path read-alone main-path read-alone roo
    -> 0 false }T
 T{ path$ region-kept main-path mk-string string-hash 0 kept kept-regions memo! main-path mk-string region-kept
    main-path read-alone root-of kept-root = -> outcome-ok 0 false }T
+\ That other one read while regions are kept does not take the first one's place.
+T{ true regions-keep main-path read-alone root-of kept-root = main-path mk-string region-kept
+   path-read root-of kept-root = false regions-keep -> false 0 true }T
 \ One that could not be read is not kept.
 T{ true regions-keep s" no-such.olean" read-alone io-result-is-ok s" no-such.olean" mk-string region-kept
    false regions-keep -> false 0 }T
@@ -321,5 +324,13 @@ variable sweep-bad
   rt-internal-panic <> 1 and sweep-bad +! repeat ;
 .( the INTERNAL PANIC lines that follow on stderr are expected) cr
 T{ sweep 3 > sweep-bad @ -> true 0 }T
+\ The same of a region that is kept, with nothing kept before.
+: main-read ( -- r ) kept-free true regions-keep main-path read-alone ;
+: sweep-read ( k -- code ) 0 allocs ! refuse-at ! ['] main-read catch dup 0= if nip then
+  0 refuse-at ! ;
+: sweep ( -- k ) 0 sweep-bad ! 0 begin 1+ dup sweep-read ?dup while
+  rt-internal-panic <> 1 and sweep-bad +! repeat ;
+T{ sweep 5 > sweep-bad @ -> true 0 }T
+kept-free
 cr .( src/rt/region.fs: all tests passed) cr
 bye

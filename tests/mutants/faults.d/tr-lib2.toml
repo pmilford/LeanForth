@@ -405,3 +405,38 @@ old = '''fid k ku ps-key-scan  fid close-file drop ;'''
 new = '''fid k ku ps-key-scan ;'''
 test = "$GFORTH tests/lib/proc-status.fs"
 reason = "each reading leaves a file open, until the process has no more"
+
+[[fault]]
+id = "trlib2-region-second-of-a-hash-kept"
+file = "src/rt/region.fs"
+old = '''  hash 0 kept kept-regions memo@ if drop exit then
+'''
+new = ''''''
+test = "$GFORTH tests/rt/region.fs"
+reason = "of two paths of one hash the later takes the first one's place, whose objects then have another address"
+
+[[fault]]
+id = "trlib2-copies-start-without-room"
+file = "src/lib/copies.fs"
+old = '''  one-thread? 0= cs free-copy 0= or if outcome-invalid exit then'''
+new = '''  one-thread? 0= if outcome-invalid exit then'''
+test = "$GFORTH tests/lib/copies.fs"
+reason = "a copy asked for without room for its record writes through address 0"
+
+[[fault]]
+id = "trlib2-copies-second-pipe-refused-leaks"
+file = "src/lib/copies.fs"
+old = '''fd-close fd-close false ;'''
+new = '''2drop false ;'''
+test = "$GFORTH tests/lib/copies.fs"
+reason = "the first pipe stays open when the system gives no second"
+
+[[fault]]
+id = "trlib2-planning-lost-unseen"
+file = "src/cli/elab-all.fs"
+old = '''  al al-copies copies-next dup copy-message 0= if
+    copy-done s" the headers of the files could not be read" exit-fault fail then'''
+new = '''  al al-copies copies-next dup copy-message 0= if
+    s" " then'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the copy that reads the headers died, and the run goes on without the modules read once"

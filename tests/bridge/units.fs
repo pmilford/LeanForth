@@ -154,6 +154,12 @@ lie{ meant-A meant-hidT s" u 0 1 0" +l meta          T{ }lie -> outcome-invalid 
 lie{ meant-A meant-hidT t-unit s" l {" +l
 T{ }lie recheck-why string-text s" handed over cannot be read" search nip nip -> outcome-invalid true }T
 lie{ meant-A meant-hidT s" u 0 1 0" +l s" t" s" A" proof-lines   T{ t? -> outcome-ok 1 }T
+\ (Such a unit is no other's equal, nor a theorem of Lean's.)
+: lean-t ( -- cinfo ) s" t" A s" hidT" cst thm ci ;
+lie{ meant-A meant-hidT t-unit t-unit s" l {" +l
+T{ }lie 0 1 equal-units? 1 0 equal-units? 0 0 equal-units? -> outcome-invalid false false true }T
+lean-t constant of-unit-1   of-unit-1 1 swap 0 rv rv-homes memo! drop
+T{ of-unit-1 lean-t theorem-beside? -> false }T
 \ (Said to be a mutual declaration of one: the kernel checks the same line.)
 lie{ meant-A meant-hidT s" u 1 1 0" +l s" t" s" hidT" proof-lines   T{ t? -> outcome-ok 0 }T
 : and-u ( -- ) s" t" s" hidT" proof-lines  4 in-line s" u" name-in  4 1 thm-line ;
@@ -173,10 +179,44 @@ lie{ meant-A s" s 0 Nat" +l s" i 7 0 1" +l             T{ names-of-n -> outcome-
   live-blocks @ r> - ;
 lie{ meant-A meant-hidT t-unit s" f" +l held-by drop
 T{ held-by -> 0 }T
+\ The words of the check asked alone: what a module's part or the file does not have.
+: ->u ( -- cinfo ) s" u" hidT-proof ;
+truth
+T{ s" A" nm 0 box shown-in  s" t" nm handed-seen  s" t" nm unit-hides?  s" none" nm unit-hides?
+   -> 0 0 false false }T
+\ (Its theorem beside one of another name, and beside one that has no lines.)
+: t-mine ( -- cinfo ) 0 unit@ unit-cinfos @ 0 array-uget-borrowed ;
+T{ t-mine s" t" hidT-proof theorem-beside?  t-mine ->u theorem-beside?
+   t-mine s" t" s" x" fv s" hidT" cst thm ci theorem-beside? -> true false false }T
+\ Constants side by side in the stage: none of the name, and one after another's.
+: staged-both ( c1 .. cn n -- ) staged-new exprs dup staged-cinfos ok? 0= abort" refused" dec ;
+T{ s" t" hidT-proof ->u 2 staged-both  0 1 how-beside  0 1 same-beside? -> cmp-different false }T
+T{ s" t" hidT-proof ->u s" t" hidT-proof 3 staged-both 0 1 how-beside  0 1 same-beside? -> cmp-equal true }T
+\ A constant that is unsafe and none of Lean's stands apart; so does one that Lean has as an
+\ auxiliary; a safe one does not.
+T{ s" w" type0 A 0 def ci 1 staged-both  0 loose-beside?  s" w" type0 A 1 def ci 1 staged-both 0 loose-beside?
+   -> true false }T
+truth
+T{ s" w" type0 A 0 def ci 1 beside drop 2drop 2drop 2drop
+   s" w" type0 A 0 def ci 1 staged-both 0 loose-beside? -> true }T
+\ What stands for a declaration that claims a refused one's place says sorry, any other not.
+: sorry-true ( -- e ) sorry-type ;
+T{ s" a" sorry-true 0 ax ci 1 staged-both  0 stand-for cinfo-val val-type app-args#
+   s" a" A 0 ax ci 1 staged-both  0 stand-for cinfo-val val-type app-args# -> 2 0 }T
+\ A text in a declaration needs Lean's words for texts, as a number needs Nat.
+: names-of-s ( -- outcome u )
+  s" u 0 1 0" +l meta  1 in-line s" n" name-in  2 in-line s" A" name-in  2 0 const-line
+  s\" l {\"ie\":1,\"strVal\":\"x\"}" +l  1 1 thm-line  }lie  0 read-unit read-names @ array-size ;
+lie{ meant-A                                         T{ names-of-s -> outcome-ok 1 }T
+\ An old unit of two constants, one of which the finished unit does not have.
+lie{ meant-A meant-hidT s" u 0 0 0" +l and-u t-unit  T{ first-state -> outcome-ok state-changed }T
 \ Each allocation refused in turn: accepted, not checked or no text, never rejected.
 : swept ( -- code )
   recheck-free refusals-free  made slab-data copied units-read 0= if exit-fault exit then
   ['] world-parts units-check drop  s" t" verdict ;
+T{ ' swept ' not-rejected? rt-internal-panic heap-throw-sweep nip -> 0 }T
+\ The same with an old unit to compare with the finished one.
+lie{ meant-A meant-hidT s" hidT" old-t t-unit s" f" +l
 T{ ' swept ' not-rejected? rt-internal-panic heap-throw-sweep nip -> 0 }T
 
 world{ ." bridge/units: done" cr bye

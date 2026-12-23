@@ -1694,6 +1694,11 @@ commands on a tiny Forth file with a known never-run branch):
    then checks the count over all of `make test`; a tier checks the branch's
    own changed lines (`make cover-changed`, below).
 
+**Copies of a process** (2026-12-22). A copy made by `src/lib/process.fs` ends by the system's call, so Gforth's
+BYE never writes its counts. A test whose copies do the work includes `tests/support/copy-coverage.fs` after
+`process.fs`: under coverage each copy then writes its counts as a run of its own; without coverage it does nothing.
+A copy ended by a signal has no counts.
+
 **Which unit tests** (`make cover` and `make cover-changed`; 2026-11-19). The
 unit test files that load a source file are the Forth files under `tests/`
 that the recipes of `make test`'s unit targets name (`make -n`;

@@ -1,0 +1,136 @@
+\ Whole runs of elab --all with the double of Lean's front end and three seeds without a
+\ declaration: every file in two copies of this process, or by a double of bin/leanforth
+\ (elab-all-launcher.sh). The real ones are tests/elab/elab_all.py's. Included in
+\ elab.fs, before that loads seeds: a process loads them once, so each run is in a copy of
+\ this one. Every copy ends by itself: none loops but one, which its limit ends.
+[undefined] setenv [if] require unix/libc.fs [then]
+mk-empty-array s" PlainModule" nm import-of array-push constant plain-imports
+\ (The test's words stay before the libraries' private ones.)
+lf-lib-private order+  lf-bridge-private order+  get-current order+
+include ../support/scratch.fs
+include ../support/copy-coverage.fs
+s" elab-runs-list" scratch-file 2constant list$
+s" elab-runs-results" scratch-file 2constant results$
+: written ( c-addr u c-addr2 u2 -- )
+  w/o create-file throw >r r@ write-file throw r> close-file throw ;
+\ What Lean's code does with a file, by its name.
+: named? ( c-addr u -- flag ) el el-file 2@ compare 0= ;
+: loops ( -- ) begin 0 until ;   \ (elab.fs has an AGAIN of its own)
+: signalled ( -- ) 0 39 call-1 16 62 call-2 drop ;   \ (one Gforth does not handle)
+: by-name ( -- )
+  s" wrong.lean" named? if errors-only exit then
+  s" ends.lean" named? if ends-itself exit then
+  s" dies.lean" named? if signalled exit then
+  s" loops.lean" named? if loops exit then
+  ." said by the file" cr good ;
+: listed{ ( c-addr u -- )   \ the list's text; then more options, and all-run
+  list$ written  al-free  ['] by-name is file  world{ compare-free ks-close recheck-free
+  refusals-free  arguments{ s" --seeds" arg+ s" tests/cli/elab-seeds" arg+ s" --all" arg+ list$ arg+ ;
+create printed 100000 allot   variable printed#
+: all-heard ( fd -- )   \ what comes until the end of the pipe, in printed
+  printed# off begin dup printed printed# @ + 100000 printed# @ - rot fd-read dup 0> while
+    printed# +! repeat drop fd-close ;
+\ The command run in a copy of this process: its status; what it said in printed.
+defer before-run   ' noop is before-run   \ what is done in the copy first
+: run-in ( fd -- ) dup 1 fd-onto drop fd-close  before-run  elab-run stdout flush-file drop 100 - process-end ;
+: ran$ ( -- n )
+  stdout flush-file drop  pipe-open drop {: from to :}  process-fork ?dup 0= if from fd-close to run-in then
+  to fd-close from all-heard process-ended status-code drop ;
+: told? ( c-addr u -- flag ) printed printed# @ 2swap holds ;
+
+\ ---- In this run: the good, the wrong, those that end the process, one that is not there.
+T{ s\" # five\n\ngood.lean\r\nwrong.lean\nends.lean\ndies.lean\ngone.lean\n" listed{ s" --jobs" arg+ s" 2" arg+
+   ran$ -> 5 }T
+T{ s\" said by the file\n" told? s" good.lean: accepted: 3 declarations; refused: 0 (status 0)" told?
+   s" wrong.lean: Lean reported errors; no declaration counts as accepted (status 1)" told? -> true true true }T
+T{ s" ends.lean: stopped: the file ended the process itself (status 2)" told?
+   s" dies.lean: stopped: the process of this file was ended by signal 16 (status 5)" told?
+   s" gone.lean: stopped: " told?  s" files: 5; with status 0: 1; each checked in this run" told?
+   -> true true true true }T
+\ A limit ends one file, and its record says so; as JSON, and shown in F.
+: shown-good? ( -- flag )
+  results$ slurp-file over >r s\" \"file\":\"good.lean\",\"status\":0," holds r> free throw ;
+T{ s\" loops.lean\ngood.lean\n" listed{ s" --json" arg+ s" --results" arg+ results$ arg+
+   s" --max-seconds" arg+ s" 3" arg+ s" --max-memory" arg+ s" 2000" arg+ ran$ -> 3 }T
+T{ s\" \"file\":\"loops.lean\",\"status\":3," told?
+   s\" \"format\":\"leanforth-elab-all\",\"version\":\"0.1\"" told?  s\" \"files\":2,\"status0\":1,\"status\":3}" told?
+   shown-good?
+   -> true true true true }T
+\ F that is another file, or in no folder; a list that is not there or names nothing; an
+\ option of one file; a copy asked for while something runs.
+: refused-as ( c-addr u -- n flag ) 2>r ran$ 2r> told? ;
+s" theorem" results$ written
+T{ s" good.lean" listed{ s" --results" arg+ results$ arg+ s" --results: there is another file '" refused-as
+   s" good.lean" listed{ s" --results" arg+ s" none/such" arg+ s" --results: cannot write '" refused-as
+   -> 4 true 4 true }T
+results$ delete-file throw
+T{ s\" # nothing\n" listed{ s" no file is named in '" refused-as
+   s" good.lean" listed{ list$ delete-file throw s" cannot read the list '" refused-as -> 4 true 4 true }T
+T{ s" good.lean" listed{ s" --times" arg+ s" usage: elab" refused-as
+   s" good.lean" listed{ s" --jobs" arg+ s" 0" arg+ s" usage: elab" refused-as
+   s" good.lean" listed{ s" --jobs" arg+ s" x" arg+ s" usage: elab" refused-as -> 4 true 4 true 4 true }T
+T{ s" good.lean" listed{ s" --seeds" arg+ s" /nonexistent" arg+ ran$ -> 4 }T
+
+\ ---- A module of Lean's that a file imports, and the module file made of the file itself.
+s" LEAN_PATH" s" tests/bridge/fixtures" 1 setenv drop
+: importing ( -- ) plain-imports imports' ! ;
+T{ s\" good.lean\nPlainModule.lean" listed{ s" --compare-all" arg+ s" --json" arg+ importing ran$ -> 7 }T
+T{ s\" \"file\":\"good.lean\",\"status\":0," told?  s\" \"builtModule\":null" told?
+   s\" \"file\":\"PlainModule.lean\",\"status\":7," told?  s\" \"onlyInLean\":{\"constants\":1,\"first\":[\"A\"]}" told?
+   -> true true true true }T
+imports' off
+
+\ A file that is not below this folder has no module's name.
+T{ s" /good.lean" listed{ s" --compare-all" arg+ ran$ -> 0 }T
+\ What the checking copy does wrong: it ends without its message; its text has no report.
+: in-check? ( c-addr u -- flag ) named? el el-mark 2@ nip 0<> and ;
+: misbehaves ( -- )
+  s" quits.lean" in-check? if 3 process-end then
+  s" mute.lean" in-check? if s" another mark" el el-mark 2! then ;
+' misbehaves is header-read'
+T{ s\" quits.lean\nmute.lean\ngood.lean" listed{ ran$ -> 5 }T
+T{ s" quits.lean: stopped: the process of this file ended without its whole message (status 5)" told?
+   s" mute.lean: stopped: the process of this file ended without its whole message (status 5)" told?
+   s" good.lean: accepted: 3 declarations; refused: 0 (status 0)" told? -> true true true }T
+\ A copy that cannot open the seeds anew does nothing: here the one that reads the headers,
+\ after this process closed them.
+: seeds-gone ( -- ) 20 3 do i fd-close loop ;   \ (and all else this run's process has open)
+' seeds-gone is path-read'
+T{ s" good.lean" listed{ s" the headers of the files could not be read" refused-as -> 5 true }T
+' noop is path-read'  ' noop is header-read'
+\ The system makes no process: asked for again, then said.
+: limits-of ( limit -- soft hard ) 0 swap 0 scratch-new nr-prlimit call-4 drop scratch cell-pair@ swap ;
+: no-processes ( -- ) 0 6 limits-of nip 6 process-limit! drop ;
+' no-processes is before-run
+T{ s" good.lean" listed{ s" the system refused to make a copy of the process" refused-as
+   s" good.lean" listed{ s" --separate" arg+ s" LEANFORTH_LAUNCHER" s" x" 1 setenv drop
+   s" the system refused to start a process" refused-as -> 3 true 3 true }T
+' noop is before-run
+\ Twelve files: Lean's code is compiled first.
+: twelve ( -- c-addr u ) s" " msg-new 12 0 do s\" gone.lean\n" msg+ loop string-text ;
+T{ twelve listed{ ran$ s" files: 12; with status 0: 0;" told? -> 4 true }T
+\ A header whose imports are no list is passed over; a copy is made only at rest; a system
+\ without copies.
+create names /slab allot  names /slab erase
+: planned-on ( -- )   \ a header whose imports are no objects
+  s" a.lean" listed{ json-tools-made list$ al al-list 2! list-read  s" " mk-string 0 item it-text !
+  1 1000 names slab-init drop  3 imports' !  names 0 one-planned  imports' off ;
+T{ planned-on names slab-count -> 0 }T
+T{ ' good status-of ' ?at-rest catch 0<> -> 0 true }T
+T{ al al-separate off no-copies al al-separate @ -> true }T
+
+\ ---- With the file: a process each, by the double of bin/leanforth.
+s" LEANFORTH_LAUNCHER" s" tests/cli/elab-all-launcher.sh" 1 setenv drop
+: separate{ ( c-addr u -- ) listed{ s" --separate" arg+ s" --jobs" arg+ s" 2" arg+ ;
+T{ s\" good.lean\nwrong.lean\nslow.lean\nother.lean" separate{ s" --strict-axioms" arg+ s" -Dx=1" arg+
+   s" --max-seconds" arg+ s" 20" arg+ s" --max-memory" arg+ s" 2000" arg+ ran$ -> 5 }T
+T{ s" good.lean: fine (status 0)" told?  s" wrong.lean: not fine (status 1)" told?
+   s" slow.lean: stopped: the process of this file passed its limit of time (status 3)" told?
+   s" other.lean: stopped: the process of this file ended without its whole report, with status " told?
+   s" files: 4; with status 0: 1; each checked in a process of its own" told? -> true true true true true }T
+T{ s\" a\zb.lean" separate{ s" a zero byte in an argument" refused-as -> 4 true }T
+T{ s" good.lean" separate{ s" --json" arg+ ran$ s\" \"way\":\"with-file\"" told? -> 0 true }T
+s" LEANFORTH_LAUNCHER" unsetenv drop
+T{ s" good.lean" separate{ s" LEANFORTH_LAUNCHER does not name bin/leanforth" refused-as -> 4 true }T
+s" LEAN_PATH" unsetenv drop
+list$ delete-file throw

@@ -374,8 +374,9 @@ lf-rt set-current
 lf-rt-private set-current
 : kept? ( region -- flag ) dup cr-path ctor-get region-kept = ;
 : keep ( region -- )
-  dup cr-path ctor-get dup region-kept if 2drop exit then
-  over inc string-hash 0 kept kept-regions memo! ok? 0= if out-of-memory then ;
+  dup cr-path ctor-get string-hash {: region hash :}
+  hash 0 kept kept-regions memo@ if drop exit then
+  region dup inc hash 0 kept kept-regions memo! ok? 0= if out-of-memory then ;
 : ?keep ( r -- r )
   kept kept-more @ if
     dup io-result-is-ok if dup io-result-get-value 1 ctor-get keep then then ;
