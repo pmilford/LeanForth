@@ -54,8 +54,9 @@
 \ file that cannot be opened or created), 5 an internal fault (a Forth
 \ exception, a check that threw, a publisher fault), 6 all accepted but
 \ some NOT PROVED, only with --strict-axioms: by default NOT PROVED keeps
-\ Lean's code (owner, 2026-11-04). When codes
-\ differ, the most severe wins, in the order 5, 4, 1, 3, 2, 6, 0. cli-main
+\ Lean's code (owner, 2026-11-04), 7 accepted, but other constants than
+\ those of Lean's module file (elab --compare). When codes
+\ differ, the most severe wins, in the order 5, 4, 1, 3, 2, 6, 7, 0. cli-main
 \ leaves the host with status 100 + code, so that bin/leanforth tells
 \ LeanForth's codes from the host's own failures (Gforth ends with 0 or 1
 \ after an uncaught error), and maps any other status to 5.
@@ -1813,8 +1814,9 @@ defer cli-convert-run ( -- code )
   ." exit status: 0 all accepted (or done), 1 something rejected," cr
   ."   2 unsupported or unknown, 3 a resource limit, 4 malformed input or" cr
   ."   command line, 5 an internal fault, 6 all accepted but some NOT PROVED" cr
-  ."   (with --strict-axioms; else 0, as Lean); the most severe of" cr
-  ."   5, 4, 1, 3, 2, 6 wins" cr ;
+  ."   (with --strict-axioms; else 0, as Lean), 7 accepted but not all as in" cr
+  ."   Lean's module file (elab --compare); the most severe of" cr
+  ."   5, 4, 1, 3, 2, 6, 7 wins" cr ;
 : help-command ( -- code ) cli-usage. cli-codes. exit-accepted ;
 
 \ ---------------------------------------------------------------------------

@@ -13888,8 +13888,8 @@ reason = "FRP C5: print --lf writes a declaration's value as its statement"
 [[fault]]
 id = "cli-codes-order-stale"
 file = "src/cli/leanforth.fs"
-old = '''  ."   5, 4, 1, 3, 2, 6 wins" cr ;'''
-new = '''  ."   5, 4, 3, 1, 2, 6 wins" cr ;'''
+old = '''  ."   5, 4, 1, 3, 2, 6, 7 wins" cr ;'''
+new = '''  ."   5, 4, 3, 1, 2, 6, 7 wins" cr ;'''
 test = "python3 tests/cli/test_leanforth.py Behaviour.test_informational"
 reason = "FRP C2: help states an order of severity that is not tally.fs's"
 
