@@ -157,7 +157,7 @@ create val-fields
 \ What the outer parts of a module (their data as read here) say, beside its private part.
 : real-in ( number name -- number cinfo | number 0 ) over mp-find-in 0= if 0 then ;
 : unlike-in ( number name real|0 -- number )
-  2>r dup mp-name@ 2r> unlike-refused drop ;
+  {: n real :} dup mp-name@ n real unlike-refused drop ;
 : other-imports ( number -- )
   s" the parts of the module " msg-new swap in-module
   s"  import different modules" msg+ malformed-parts drop ;

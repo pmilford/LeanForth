@@ -321,6 +321,9 @@ The status is the most severe of the files'. Two ways of working, and the report
 - how many imported constants were *not* reached (`importedNotChecked`), and which of those reached are hidden from a `module` file, only `--separate` tells;
 - in this run, a file one of whose imported modules cannot be read is refused whole, with `--separate` only the declarations that need it; and two different constants of one name in two imported
   modules are found also when nothing needs them;
+- in this run, a module that a file's own Lean code imports a second time (`importModules`) is the same object as before. A file with a `module` header whose declaration rests on it is accepted in this run, and refused as not
+  supported with `--separate`. A file whose code changes what its header says of `module` inside the kernel's environment is refused in this run, where `--separate` accepts what does not count on it, marked NOT PROVED;
+- a declaration that is refused for more than one reason can be refused for another of them;
 - of a run that stopped early, only `--separate` lists what was accepted until then.
 
 A run of 12 files or more first compiles all of Lean's code, once for all of them: about 25 s and 1.7 GB, and 2 s less for each file.

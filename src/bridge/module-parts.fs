@@ -42,7 +42,7 @@
 \   mp-main ( number -- md )  the data of that module's main part, what a file with a
 \       `module` header sees of it (of a module read here; else its data)
 \   mp-imports ( imports -- )  mp-read of each of a Lean Array of Imports (borrowed)
-\   mp-closure ( -- )  a closure (closure.fs) begins, over the constants that mp-find finds;
+\   mp-closure ( -- )  a closure (closure.fs) begins, over what mp-find finds;
 \   mp-home ( name -- number )  the module of the constant that mp-find finds;
 \   mp-name@ ( number -- mod )  a module's name, borrowed (box 0 without one);
 \   mp-modules ( -- n ), mp-twins ( -- n )  the modules known, and the theorems met again;
@@ -316,8 +316,8 @@ lf-bridge set-current
   md@ dup md-shaped? if md-constants ['] named-one array-first else drop 0 then
   nip dup if true then ;
 lf-bridge-private set-current
-\ Texts of a refusal: a module's name by its number; two constants of one name, in the module of the
-\ one mp-find finds and in that number.
+\ Texts of a refusal: a module's name by its number; two constants of one name, in the
+\ module of the one mp-find finds and in that number.
 : in-module ( s number -- s' ) mp-name@ with-module ;
 : two-of ( name -- s ) s" two constants named " about s" , in " msg+ ;
 : clash-text ( name number -- s )

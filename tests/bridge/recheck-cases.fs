@@ -102,6 +102,16 @@ T{ with-user s" t" verdict s" t" axioms# -> outcome-ok 0 2 }T
   >r world{ P a-info ref exposed 2 md-part a-info ref r> 2 md-part module+  s" e" prop s" d" cst 1 def adds ;
 exposed with-d
 T{ ends s" e" verdict s" e" s" part of 'd' (module P) differ" why? -> outcome-ok 4 true }T
+\ Also of a constant that the file does not name: hidT : d, and d is A for the file.
+s" d" prop A 1 def ci constant seen-d
+: indirect ( real -- )
+  >r world{ P a-info ref seen-d ref s" hidT" s" d" cst 0 ax ci 3 md-part
+  a-info ref r> s" hidT" s" d" cst 0 ax ci 3 md-part module+  s" t" by-hidT adds ;
+s" d" prop s" hidA" cst 1 def ci indirect
+T{ ends s" t" verdict s" t" s" the exported and the private part of 'd' (module P) differ" why?
+   -> outcome-ok 4 true }T
+seen-d ref indirect
+T{ ends s" t" verdict -> outcome-ok 0 }T
 \ A part that was imported whole (`import all`) is its own private part.
 world{ P a-info ref real-hidT hidA 3 md-part dup inc dup module+  s" t" by-hidT adds
 T{ ends s" t" verdict 0 hidden# -> outcome-ok 0 0 }T

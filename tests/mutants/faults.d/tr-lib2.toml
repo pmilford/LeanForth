@@ -118,7 +118,7 @@ reason = "trust (ADR 0025 D3): an object of a module that the header does not im
 [[fault]]
 id = "trlib2-units-unsaid-name-passed"
 file = "src/bridge/units-check.fs"
-old = '''    swap other-meant endcase true ;'''
+old = '''    swap changed-meant endcase true ;'''
 new = '''    nip endcase false ;'''
 test = "$GFORTH -r 16M tests/bridge/units.fs"
 reason = "trust (ADR 0025 D3): a name whose meaning the file's process did not say is taken for an import's"
@@ -495,3 +495,11 @@ old = ''': .stopped ( -- ) ." stopped: " stop-text .text ;'''
 new = ''': .stopped ( -- ) ." stopped: " stop-text type ;'''
 test = "$GFORTH -r 16M tests/cli/elab-all.fs"
 reason = "trust: a line end in the reason of one file starts a line of the report, which can look like another file's"
+
+[[fault]]
+id = "trlib2-r6-indirect-unasked"
+file = "src/bridge/units-check.fs"
+old = ''': seen-row ( name -- row ) dup row dup import-row? if nip else drop shown-row then ;'''
+new = ''': seen-row ( name -- row ) row ;'''
+test = "$GFORTH -r 16M tests/bridge/units.fs"
+reason = "trust (ADR 0024 R6): what the file saw of a constant that it does not name itself may be another than the real one"

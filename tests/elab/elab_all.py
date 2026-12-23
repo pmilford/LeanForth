@@ -70,8 +70,8 @@ def shared(record):
     lines = [{k: unordered(v) for k, v in line.items() if k not in ONLY_ONE_WAY}
              for line in record["report"]]
     if any("stopped" in line for line in lines):   # what was checked until then is one way's only
-        return {"status": record["status"], "builtModule": record["builtModule"]}
-    return {"status": record["status"], "report": lines, "builtModule": record["builtModule"],
+        return {"status": record["status"], "builtModule": record.get("builtModule")}
+    return {"status": record["status"], "report": lines, "builtModule": record.get("builtModule"),
             "printed": record["printed"]}
 
 

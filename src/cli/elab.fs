@@ -867,7 +867,7 @@ lf-bridge set-current
 : elab-imports ( -- ) file-text header-syntax 1 header-imports mp-imports ;
 lf-bridge-private set-current
 : handed-checked ( xt -- )
-  units-check {: outcome :}  outcome ok? if exit then
+  el el-module @ units-check {: outcome :}  outcome ok? if exit then
   recheck-why string-text outcome outcome>code fail ;
 \ The text of the first half, read; and that half's stop, which is this one's too.
 : ?handed ( c-addr u -- )
@@ -884,7 +884,8 @@ lf-bridge-private set-current
 lf-bridge set-current
 : elab-first-half ( slab -- )
   {: slab :}  true el el-handed !  ['] code-ended io-exit!
-  slab ['] handed-over catch ?dup if nip slab swap handed-stop-over then ;
+  slab ['] handed-over catch ?dup if nip slab swap handed-stop-over then
+  io-flush-all ;
 \ xt ( -- ) reads the modules that the file imports (elab-imports), by mp-imports.
 : elab-second-half ( c-addr u xt -- n )
   true el el-handed !  ['] handed-report catch dup if nip nip nip then run-ended ;

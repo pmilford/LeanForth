@@ -36,8 +36,8 @@
 \       the final Kernel.Environment kenv (borrowed); imports? true: the imports' slots
 \       too (false after recheck.fs, whose state it then reads); public: the ModuleData of
 \       its public part (borrowed), 0 for a file without one. False: it cannot be read
-\   settle-by ( xt -- )  the same after settle-begun, xt ( d -- state ) saying of each slot
-\       with a constant how that one stands in the finished file: state-same,
+\   settle-by ( xt -- )  the same after settle-begun, xt ( d -- state ) saying of each
+\       slot with a constant how that one stands in the finished file: state-same,
 \       state-changed, state-dropped, state-misshown or state-foreign
 \   settle-begun ( kenv|0 -- )  nothing asked yet; misshown! ( name lacking? stray? -- )
 \       then says of a name that the public part misshows it, that the finished file lacks

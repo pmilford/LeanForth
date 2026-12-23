@@ -64,7 +64,7 @@ refusals-free
 \ The names 1 to 6 are P, A, hidT, t, u and hidA; an address is an object's.
 : checked-made ( -- outcome )
   recheck-free refusals-free  made slab-data text? 0= abort" no text"
-  ['] world-parts units-check ;
+  ['] world-parts true units-check ;
 : lie{ ( -- )
   fine-world written  made{ s" s 0 P" +l s" s 0 A" +l s" s 0 hidT" +l s" s 0 t" +l s" s 0 u" +l
   s" s 0 hidA" +l ;
@@ -236,7 +236,7 @@ lie{ meant-A meant-hidT s" u 0 0 0" +l and-u t-unit  T{ first-state -> outcome-o
 \ Each allocation refused in turn: accepted, not checked or no text, never rejected.
 : swept ( -- code )
   recheck-free refusals-free  made slab-data copied units-read 0= if exit-fault exit then
-  ['] world-parts units-check drop  s" t" verdict ;
+  ['] world-parts true units-check drop  s" t" verdict ;
 T{ ' swept ' not-rejected? rt-internal-panic heap-throw-sweep nip -> 0 }T
 \ The same with an old unit to compare with the finished one.
 lie{ meant-A meant-hidT s" hidT" old-t t-unit s" f" +l

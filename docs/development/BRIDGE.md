@@ -331,9 +331,10 @@ the module file's private part, read by `module-parts.fs`'s `mp-file`, field by 
 `elab --all` ([ADR 0025](../adr/0025-library-checked-once.md)) runs a file's code in one copy of the process and checks what it declares in another.
 
 - `units.fs` alone writes and reads the text between them. The writer runs after pass 1 and tells each unit `recheck.fs` would check, as the lines of its export; what each imported name
-  meant, as the address of the object (all copies have the module files at the same addresses); the refusals; the names of constants no slot holds; and how many constants the file ended with.
+  meant, as the address of the object (all copies have the module files at the same addresses); the refusals; the names of constants no slot holds, or that stand beside an import; those that the public part misshows; and how many constants the file ended with.
 - `units-check.fs` is `recheck.fs`'s check over that text: `recheck-over` takes a *source*, a table of seven words, and Lean's Environment is one source and the text the other. Nothing in the text is believed: a name must mean the
   very object that one of the file's imports has for it, a declaration goes to the kernel as lines, and a text that is cut or of another form is refused whole.
+  Of an imported constant that no unit names, but one that they name rests on, the text says nothing: in a `module` file it is compared with the exported part of its own module (R6), which the checking process has read itself.
 - `staged.fs` holds declarations as the numbers of a stage and compares them; `units-compare.fs` compares the file's constants with a module file so. What the lines lack (metadata, a `let`'s nondep mark) is not compared there.
 - `cli/elab.fs` has the two halves, `elab-first-half` and `elab-second-half`; `cli/elab-all.fs` makes the copies (`lib/copies.fs`). `rt/region.fs` keeps every module file read (`regions-keep`) and then refuses any other (`regions-only-kept`).
 

@@ -391,8 +391,8 @@ reason = "a declaration that uses a rejected one is given another reason than Le
 [[fault]]
 id = "envs-module-reason"
 file = "src/bridge/recheck.fs"
-old = '''  dup home 0< if changed-text outcome-unsupported cl-refuse else foreign-meant then ;'''
-new = '''  changed-text outcome-unsupported cl-refuse ;'''
+old = ''': other-meant ( name -- ) dup home 0< if changed-meant else foreign-meant then ;'''
+new = ''': other-meant ( name -- ) changed-meant ;'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "an equal constant of a second environment is called another constant"
 

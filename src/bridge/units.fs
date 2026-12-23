@@ -6,9 +6,9 @@
 \ accepted.
 \
 \ Words (lf-bridge):
-\   units-write ( env kenv public|0 slab -- flag )  after pass 1 of the file (add-decl.fs), whose final
-\       Environment is env and its Kernel.Environment kenv (borrowed), the text at the end
-\       of a slab of bytes: every declaration that recheck.fs would check, as the lines
+\   units-write ( env kenv public|0 slab -- flag )  after pass 1 of the file
+\       (add-decl.fs), whose final Environment is env and its Kernel.Environment kenv (borrowed), the
+\       text at the end of a slab of bytes: every declaration that recheck.fs would check, as the lines
 \       of its export, with the units it uses; what each name of an import meant; the
 \       refusals of pass 1; the constants no slot holds; the names that the public part
 \       of the file's module (its ModuleData, borrowed) misshows (settled.fs); the
@@ -29,7 +29,8 @@
 \   handed-operations ( -- mask )  rt/io.fs's
 \   handed-meant ( -- a )  an Array of triples: a name, the name of the module that shows
 \       it (or box 0) and, boxed, the address of the object, or meant-smuggled,
-\       meant-changed or, for an import that the file sees, meant-foreign;  handed-unowned ( -- a )  the names of the constants no slot holds;
+\       meant-changed or, for an import that the file sees, meant-foreign;
+\   handed-unowned ( -- a )  the names of the constants no slot holds;
 \       handed-beside? ( name -- flag )  such a one that the kernel did check, but that
 \       the finished file has another constant beside; handed-misshown ( -- a )  an Array
 \       of pairs: a misshown name and, boxed, whether the finished file lacks it;
@@ -241,7 +242,8 @@ lf-bridge-private set-current
 create line-words   \ the first letter of a line, and who reads the rest
   char s , ' name-read ,  char n , ' number-name-read ,  char r , ' refusal-read ,
   char o , ' operations-read ,  char i , ' meant-read ,  char u , ' unit-read ,
-  char a , ' unowned-read ,  char p , ' misshown-read ,  char c , ' own#-read ,  char f , ' finished-read ,
+  char a , ' unowned-read ,  char p , ' misshown-read ,
+  char c , ' own#-read ,  char f , ' finished-read ,
   char e , ' errors-read ,  char x , ' stop-read ,
 here line-words - 2 cells / constant #line-words
 : reader-of ( char -- xt | 0 )

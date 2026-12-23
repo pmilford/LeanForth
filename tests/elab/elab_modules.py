@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Files with a `module` header: bin/leanforth elab against pinned Lean (make test-elab-modules).
 
-  python3 tests/elab/elab_modules.py --seeds DIR --lean LEAN --gforth GFORTH [--only CASE]...
+  python3 tests/elab/elab_modules.py --seeds DIR --lean LEAN --gforth GFORTH [--only CASE]... [--all]
 
 modules.txt's modules are compiled by pinned Lean, its cases run by `lean` and by LeanForth in the
 modules' folder, module A as AlteredParts.lean changed it when the case asks. A failure is any of:
@@ -9,12 +9,18 @@ pinned Lean's status or LeanForth's is not the case's; no line of the report sta
 asks; the report has a "never" text; the output has none of a "prints" text; an accepted declaration's axioms are not those of Lean's
 `#print axioms` (not asked of an altered module: Lean reads the axioms its parts store). A case with a
 "command" line runs bin/leanforth itself, with that line's options: `text` for none, or `--json`.
-"""
-import argparse, os, pathlib, re, shutil, subprocess, sys, tempfile, time
 
+With --all (make test-elab-all) each case is a file of a list instead, one list for each variant of A, and
+each list is run by `elab --all` in both its ways: from each a file has the case's status and its refusals ("says" lines
+with a reason), and the two reports are the same (elab_all.py's `shared`, reasons without "it uses the imported 'X': ").
+Where the files checked in one run have another answer, "listed-status" and "listed-says" lines give it.
+"""
+import argparse, json, os, pathlib, re, shutil, subprocess, sys, tempfile, time
+
+from elab_all import differences, shared
 from elab_corpus import BEGIN, HERE, ROOT, Server, axiom_failures, lean_run, toolchain
 
-FIELDS = ("lean", "status", "says", "never", "prints", "variant", "command")
+FIELDS = ("lean", "status", "says", "never", "prints", "variant", "command", "listed-status", "listed-says")
 
 
 def sections(path):
@@ -77,11 +83,92 @@ def case_failures(server, gforth, lean, folder, path, fields):
     return got, report, bad
 
 
+REASONED = re.compile(r": (rejected|not checked|not proved|not supported yet by LeanForth): ")
+
+
+def without_user(line):
+    """A reason without which import the name was met in: only the check of units handed over always says it."""
+    return re.sub(r"it uses the imported '[^']*': ", "", line)
+
+
+def without_users(report):
+    for line in report.get("report", []):
+        if "reason" in line:
+            line["reason"] = without_user(line["reason"])
+    return report
+
+
+def refusals(record):
+    """The lines that `elab` prints as text for the refusals and the stop of a file's record."""
+    lines = record.get("report", [])
+    return ([f"{line['declaration']}: {line['verdict']}: {without_user(line['reason'])}" for line in lines if "reason" in line
+             and "declaration" in line] + [f"error: {line['stopped']}" for line in lines if "stopped" in line])
+
+
+def listed_runs(gforth, folder, cases):
+    """(file, name, fields, {way: record}) of each case, a list for each variant, each list run in both ways."""
+    altered = folder / "altered"
+    for variant in sorted({v for _, fields, _ in cases for v in fields["variant"] or [""]}):
+        altered.unlink(missing_ok=True)
+        if variant:
+            altered.symlink_to(folder / variant)
+        files = {}
+        for name, fields, text in cases:
+            if (fields["variant"] or [""]) == [variant]:
+                file = "".join(word.capitalize() for word in name.split("-")) + ".lean"
+                (folder / file).write_text(text)
+                files[file] = (name, fields)
+        (folder / "list").write_text("".join(f"{file}\n" for file in files))
+        ways = {}
+        for way, *more in (("in-this-run",), ("with-file", "--separate")):
+            run = subprocess.run([ROOT / "bin" / "leanforth", "elab", "--all", "list", "--json", "--jobs", "2", *more],
+                                 text=True, env=dict(os.environ, GFORTH=gforth), capture_output=True)
+            records = [json.loads(line) for line in run.stdout.splitlines() if line.startswith('{"format"')]
+            ways[way] = {record["file"]: record for record in records if "file" in record}
+        yield from ((file, *files[file], {way: ways[way].get(file, {}) for way in ways}) for file in files)
+    altered.unlink(missing_ok=True)
+
+
+def listed_failures(file, fields, ways):
+    """What is wrong with the two reports of one file."""
+    module, bad = file.removesuffix(".lean"), []
+    apart = fields["listed-status"] + fields["listed-says"]
+    for way, record in ways.items():
+        listed = way == "in-this-run"
+        wanted = int(((listed and fields["listed-status"]) or fields["status"] or ["0"])[0])
+        bad += [] if record.get("status") == wanted else [f"{way}: status {record.get('status')}, not {wanted}"]
+        lines = refusals(record)
+        said = fields["listed-says"] if listed and apart else fields["says"]
+        bad += [f"{way}: no refusal starts with: {start}" for start in said
+                if (REASONED.search(start) or start.startswith("error: "))
+                and not any(line.startswith(without_user(start.replace("_private.Test.", f"_private.{module}.")))
+                            for line in lines)]
+    if all(ways.values()) and not apart:
+        bad += [f"the ways differ: {d}" for d in differences(*(without_users(shared(r)) for r in ways.values()))]
+    return bad
+
+
+def main_listed(gforth, folder, parts, only):
+    cases = [(name, fields, text) for kind, name, fields, text in parts
+             if kind == "case" and (not only or name in only)]
+    failures = []
+    for file, name, fields, ways in listed_runs(gforth, folder, cases):
+        bad = listed_failures(file, fields, ways)
+        print(f"{name}: status {', '.join(str(record.get('status')) for record in ways.values())}"
+              + (": FAILED" if bad else ""), flush=True)
+        if bad:
+            failures.append(name)
+            print("\n".join([*bad, *(f"{way}: {line}" for way in ways for line in refusals(ways[way]))]))
+    print(f"elab modules, listed: {len(cases)} cases, {len(failures)} failures {' '.join(failures)}")
+    return 1 if failures or not cases else 0
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for option in ("--seeds", "--lean", "--gforth"):
         parser.add_argument(option, required=True)
     parser.add_argument("--only", action="append")
+    parser.add_argument("--all", action="store_true")
     options = parser.parse_args()
     failures, runs, parts = [], 0, sections(HERE / "modules.txt")
     with tempfile.TemporaryDirectory() as folder:
@@ -90,6 +177,8 @@ def main():
         os.environ.update(LEANFORTH_SEEDS=options.seeds, LEAN_PATH=f"altered:{folder}:{library}")
         os.chdir(folder)
         compiled(options.lean, folder, parts)
+        if options.all:
+            return main_listed(options.gforth, folder, parts, options.only)
         server = Server(options.gforth, folder, folder)
         for kind, name, fields, text in parts:
             if kind != "case" or options.only and name not in options.only:

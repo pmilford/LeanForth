@@ -5,6 +5,9 @@
 # TEXT" for a report without the text; "variant V" gives module A as AlteredParts.lean's V has
 # it (its private part changed, its main part as it was); "command text" or "command --json" runs
 # bin/leanforth itself; "prints TEXT" asks for a text anywhere in the output, before the report too.
+# elab_modules.py --all runs the cases through `elab --all` too; "listed-status N" and "listed-says TEXT"
+# are what a file checked in one run with others has in place of "status" and "says". There a module that the file's
+# code imports once more is the same object, so it is that import; what was met is told by its address alone.
 === module A
 module
 public section
@@ -342,6 +345,8 @@ import E
 in_exported! Bad example : False := bad
 theorem fine : True := trivial
 === case forged-header
+listed-status 2
+listed-says example: not supported yet by LeanForth: it uses 'bad', which was another constant when it was elaborated
 says example: accepted; NOT PROVED: depends on bad; uses
 never axioms: none
 import F
@@ -432,6 +437,7 @@ import GM
 meta import S
 with_X! example : X = X ∧ ∃ n : Nat, n = 1 := ⟨rfl, m1⟩
 === case example-over-other-imports
+listed-says example: not supported yet by LeanForth: it uses 'X', which was another constant when it was elaborated
 status 2
 says example: not supported yet by LeanForth: it uses '
 module
@@ -595,6 +601,7 @@ import HX
 theorem first : X → X := id
 over HX theorem_ c : X
 === case second-environment-in-module
+listed-status 0
 status 2
 says first: not supported yet by LeanForth: it uses 'X', which was not this file's import when it was elaborated
 never rejected
@@ -628,6 +635,7 @@ import HX
 theorem c : X := True.intro
 shadow X by False
 === case import-under-another-name
+listed-says c: not supported yet by LeanForth: it uses 'Claim', which was not this file's import when it was elaborated
 status 2
 says c: not supported yet by LeanForth: it uses 'Claim', which was another constant when it was elaborated
 says u: accepted; axioms: none;
@@ -637,6 +645,8 @@ theorem c : Claim := trivial
 def u : Prop := Falsy
 forge Claim by Falsy
 === case literal-under-another-ofNat
+listed-says c: not supported yet by LeanForth: it uses 'Char.ofNat', which was not this file's import when it was elaborated
+listed-says d: not supported yet by LeanForth: it uses 'Char.ofNat', which was not this file's import when it was elaborated
 status 2
 says c: not supported yet by LeanForth: it uses 'Char.ofNat', which was another constant when it was elaborated
 says d: not supported yet by LeanForth: it uses 'Char.ofNat', which was another constant when it was elaborated
@@ -646,6 +656,7 @@ theorem c : "a".toByteArray.size = 1 := rfl
 theorem d : "a".toByteArray.size + 1 = 2 := rfl
 revalue Char.ofNat by weird
 === case import-replaced-before
+listed-says c: not supported yet by LeanForth: it uses 'Falsy', which was not this file's import when it was elaborated
 status 2
 says c: not supported yet by LeanForth: it uses 'Falsy', which is not what its module holds
 import Swap

@@ -283,8 +283,8 @@ lf-bridge-private set-current
 : foreign-meant ( name -- )
   s" it uses " about s" , which was not this file's import when it was elaborated" msg+
   outcome-unsupported cl-refuse ;
-: other-meant ( name -- )
-  dup home 0< if changed-text outcome-unsupported cl-refuse else foreign-meant then ;
+: changed-meant ( name -- ) changed-text outcome-unsupported cl-refuse ;
+: other-meant ( name -- ) dup home 0< if changed-meant else foreign-meant then ;
 \ (Every name asked for here was met in pass 1: one that was not is refused.)
 : as-met? ( name -- flag ) dup meant nmap@ if swap seen = else drop false then ;
 : env-mine? ( name -- flag )

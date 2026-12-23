@@ -23,7 +23,7 @@ variable world-kenv
   dup world-kenv !  s" refused before" msg-new invalid  out-new public' @ out units-write ;
 : checked ( -- outcome )
   recheck-free refusals-free  out$ copied units-read 0= abort" no text"
-  ['] world-parts units-check ;
+  ['] world-parts true units-check ;
 variable handed?   \ the last world's public part could be read
 : second-check ( env kenv -- outcome )
   handed dup handed? ! if checked else outcome-invalid then ;

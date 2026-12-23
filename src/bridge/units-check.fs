@@ -20,9 +20,10 @@
 \ Lean's built module.
 \
 \ Words (lf-bridge), after units-read:
-\   units-check ( xt -- outcome )  recheck.fs's recheck for the units read; xt ( -- )
-\       reads the file's imports (mp-imports) by the header of the source that this
-\       process has. Not ok: recheck-why; else each verdict as after recheck
+\   units-check ( xt exported? -- outcome )  recheck.fs's recheck for the units read; xt
+\       ( -- ) reads the file's imports (mp-imports) by the header of the source that this
+\       process has; exported?: it has the word `module`. Not ok:
+\       recheck-why; else each verdict as after recheck
 \   unit-final? ( cinfo -- flag )  a constant of the finished file; units-final# ( -- n )
 \       how many the units declare
 \   units-settle ( -- )  settled.fs's answers for the open session
@@ -44,18 +45,23 @@ begin-structure /read-unit
 end-structure
 begin-structure /uc
   field: uc-modules         \ units-check's xt
+  field: uc-exported        \ and its flag
   /memo +field uc-homes     \ a module's name -> its number (number-in)
   /memo +field uc-rows      \ a name used -> a pair of the module's number, boxed, and the
                             \ object meant; or, boxed, why there is none
+  /memo +field uc-shown     \ a name that no unit uses -> the same of what the file sees
+                            \ under it, or box 0
   /memo +field uc-final     \ the name of a constant of the finished file -> its unit's
   /slab +field uc-units     \ by unit: /read-unit
   field: uc-one             \ the unit whose lines are being read
 end-structure
 /uc context-record: uc
 : read-unit ( k -- a-addr ) uc uc-units slab-at ;
+\ (They hold objects of the modules read, so they go as soon as the check is over.)
+: rows-free ( -- ) uc uc-rows nmap-free  uc uc-shown nmap-free ;
 lf-bridge set-current
 : units-check-free ( -- )
-  uc uc-homes nmap-free  uc uc-rows nmap-free  uc uc-final nmap-free
+  uc uc-homes nmap-free  rows-free  uc uc-final nmap-free
   [: read-names held-go ;] uc uc-units slab-free-each  uc /uc erase ;
 ' units-check-free context-teardown
 lf-bridge-private set-current
@@ -171,14 +177,26 @@ lf-bridge-private set-current
   mp-closure  true rv rv-rest !
   ['] file-of ['] 2drop ['] clash! mp-start  uc uc-modules @ execute
   cl-ok? if mp-index then  cl-ok? if homes-made rows-made units-filled then  cl-outcome ;
-: handed-seen ( name -- cinfo | 0 ) row dup import-row? if 1 ctor-get else drop 0 then ;
+\ A name that no unit uses, but a constant they use does: a `module` file sees its
+\ module's exported part of it, which must be the real one (ADR 0024 R6). Asked of
+\ every module read, also of one that the file imports only privately, through another.
+: exported-row ( name -- row )
+  {: n :}  n mp-home {: m :}
+  uc uc-exported @ 0= m 0< or if 0 box exit then
+  n m mp-main shown-in ?dup if m swap import-row else 0 box then ;
+: shown-row ( name -- row )
+  dup uc uc-shown nmap@ if nip exit then
+  dup exported-row tuck swap uc uc-shown nmap! ;
+: seen-row ( name -- row ) dup row dup import-row? if nip else drop shown-row then ;
+: handed-seen ( name -- cinfo | 0 )
+  seen-row dup import-row? if 1 ctor-get else drop 0 then ;
 : handed-home ( name -- number | -1 )
-  row dup import-row? if 0 ctor-get unbox else drop -1 then ;
+  seen-row dup import-row? if 0 ctor-get unbox else drop -1 then ;
 : handed-mine? ( name -- flag )
   dup own-unit ?dup if own-passed exit then
   dup row dup import-row? if 2drop false exit then case
     meant-smuggled box of smuggled endof  meant-foreign box of foreign-meant endof
-    swap other-meant endcase true ;
+    swap changed-meant endcase true ;
 : handed-needs ( -- ) rv rv-now @ read-unit read-names @ ks-need-names ;
 : lean-staged ( cinfo -- outcome )
   mk-empty-array swap counted array-push dup staged-cinfos swap dec ;
@@ -217,8 +235,9 @@ create handed-source   \ in /source's order
   dup hd swap tl unbox 0<>  over dup uc uc-final number-in 0< swap unowned? 0= and
   misshown! ;
 lf-bridge set-current
-: units-check ( xt -- outcome )
-  units-check-free uc uc-modules !  0 0 handed-source recheck-over  staged-free ;
+: units-check ( xt exported? -- outcome )
+  units-check-free  uc uc-exported !  uc uc-modules !
+  0 0 handed-source recheck-over  rows-free staged-free ;
 : units-final# ( -- n ) uc uc-final memo-count ;
 : unit-final? ( cinfo -- flag ) handed-of handed-final @ ;
 : units-settle ( -- )

@@ -1315,7 +1315,8 @@ test-elab-modules:
 # elab --all: a list of files checked in one run, and each in a process of its own (--separate).
 test-elab-all: RUN := timeout 3600
 test-elab-all:
-	@$(needs-seed) $(RUN) python3 tests/elab/elab_all.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
+	@$(needs-seed) $(RUN) python3 tests/elab/elab_all.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) && \
+	  $(RUN) python3 tests/elab/elab_modules.py --all --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
 .PHONY: test-cli-elab test-elab $(ELAB_PARTS) test-elab-modules test-elab-all test-fork-server
 test: test-cli-elab test-fork-server
 test-differential: $(ELAB_PARTS) test-elab-modules test-elab-all
