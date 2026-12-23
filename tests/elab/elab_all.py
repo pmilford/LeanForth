@@ -10,7 +10,7 @@ that read the modules, and the one where each has a process of its own (--separa
 status it should have, and the same lines, axioms, constants and comparisons. Every line is
 checked by its schema.
 """
-import argparse, json, os, pathlib, re, subprocess, sys, tempfile
+import argparse, json, os, pathlib, re, resource, subprocess, sys, tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests" / "support"))

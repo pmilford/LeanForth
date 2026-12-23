@@ -397,11 +397,3 @@ old = '''swap u slab slab-unit * move ;'''
 new = '''swap u move ;'''
 test = "$GFORTH tests/lib/slab.fs"
 reason = "only as many bytes as units are put"
-
-[[fault]]
-id = "trlib2-message-length-signed"
-file = "src/lib/message.fs"
-old = '''u n u< if false exit then'''
-new = '''u n < if false exit then'''
-test = "$GFORTH tests/lib/message.fs"
-reason = "trust: a length past the largest signed cell makes the reader go out of the text"

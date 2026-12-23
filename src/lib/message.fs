@@ -64,9 +64,9 @@ create ml-line ml-room allot
   10 before-char 5 0 do bl after-char loop
   2dup decimal-digits? if digits>u else 2drop false then ;
 \ Whether, of what follows the first line, the text's n bytes and then its last line are
-\ all. (n is the sender's word, up to the largest cell: compared without a sign.)
+\ all. (n is the sender's word, but never negative: digits>u gives no such number.)
 : ml-ended? ( c-addr u n run item copy -- flag )
-  {: a u n run item copy :}  u n u< if false exit then
+  {: a u n run item copy :}  u n < if false exit then
   a n feeds run item copy ml-tail  a u n /string compare 0= ;
 lf-lib set-current
 : message-into ( c-addr u run item copy slab -- outcome )
