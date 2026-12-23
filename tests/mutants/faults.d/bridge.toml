@@ -435,8 +435,8 @@ reason = "a memo the heap refused ignored (no out-of-memory panic: C++'s bad_all
 [[fault]]
 id = "lib-memo-each-oldest"
 file = "src/lib/memo.fs"
-old = '''  dup memo-count 0 ?do 2dup i swap memo-value-at swap execute loop 2drop ;'''
-new = '''  dup memo-count 1 ?do 2dup i swap memo-value-at swap execute loop 2drop ;'''
+old = '''  memo memo-count 0 ?do i memo memo-value-at xt execute loop ;'''
+new = '''  memo memo-count 1 ?do i memo memo-value-at xt execute loop ;'''
 test = "$GFORTH tests/lib/memo.fs"
 reason = "memo-each: the oldest entry skipped (the bridge's caches would keep its Lean object counted)"
 
