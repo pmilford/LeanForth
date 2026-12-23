@@ -17,12 +17,15 @@
 \       true: e itself, a normal form, is not asked about
 \
 \ Example (n a memo): md n mdatas-in   answer false n mdata-lost? if say-so then
-\ State: none.
+\ Cost: a term is compared with each pattern as a graph: a pair found alike is remembered
+\ until the answer (one that is not ends its comparison). State: that memo, alike, one a
+\ context, empty between two calls, also after a THROW.
 
 base @ decimal
 require ../lib/memo.fs
 require ./replace.fs
 require ./eq.fs
+require ../lib/context.fs
 
 bridge-open
 lf-bridge-private set-current
@@ -57,6 +60,9 @@ lf-bridge set-current
 lf-bridge-private set-current
 
 \ ---- An expression e that matches the pattern p (e has no mdata).
+/memo context-record: alike    \ the pairs found alike
+: free-alike ( -- ) alike cache-free ;
+' free-alike context-teardown
 defer like? ( e p -- flag )
 : like-by ( e p xt -- flag ) 2each like? ;
 : any-like ( e p -- true ) 2drop true ;
@@ -79,8 +85,13 @@ defer like? ( e p -- flag )
 ' lit-like k-lit likes xt-table!       ' proj-like k-proj likes xt-table!
 : kinds-like? ( e p -- flag )   \ a loose variable is like anything
   expr-kind dup k-bvar = if 2drop true else swap expr-kind = then ;
+: alike! ( e p -- ) {: e p :} 0 box e p alike cache-put ;
+: walked-like? ( e p -- flag )
+  2dup dup expr-kind likes xt-table@ execute
+  if alike! true else 2drop false then ;
 :noname ( e p -- flag )
-  peeled 2dup kinds-like? if dup expr-kind likes xt-table@ execute else 2drop false then ;
+  peeled 2dup kinds-like? 0= if 2drop false exit then
+  2dup alike cache-get if drop 2drop true else walked-like? then ;
 is like?
 
 \ ---- A node asked about: itself with the terms noted (not the normal form, walk-f), the
@@ -95,9 +106,10 @@ is like?
 : lost-step ( e w -- flag ) {: e w :}
   w walk-n @ if false exit then
   e dup w walk-f @ <> and  e binder-type  w walk-s @ matched?  dup w walk-n !  0= ;
-lf-bridge set-current
-: mdata-lost? ( e whnf? notes -- flag ) {: e head? notes :}
+: lost-in? ( e whnf? notes -- flag ) {: e head? notes :}
   ['] lost-step walk-new walk-nodes walk-partial
   notes over walk-s !  head? if e over walk-f ! then  e swap walk-each ;
+lf-bridge set-current
+: mdata-lost? ( e whnf? notes -- flag ) ['] lost-in? catch free-alike throw ;
 bridge-close
 base !

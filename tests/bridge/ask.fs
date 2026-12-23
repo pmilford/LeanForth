@@ -400,6 +400,14 @@ T{ s" q4" A a0 thm deep-add obj-tag by-deep -> 1 15 }T
 ks-close
 T{ s" q4" A a0 thm deep-add obj-tag  e-deep ref no-lctx s" deep" cst kernel-check s" recursed too deep" not-answered?
    by-deep -> 1 true 15 }T
+\ The same after a question about an import that the kernel rejects (review M6).
+s" bad" prop s" a" cst thm decl-val 2 cinfo-new e-deep ref list-cons constant e-both
+: asks-both ( c-addr u -- r ) cst e-both ref no-lctx rot kernel-check ;
+: both-add ( decl -- r ) e-both ref swap add ;
+ks-close  e-both file!
+T{ s" q4" A a0 thm both-add obj-tag  s" bad" asks-both s" the imported 'bad'" not-answered?
+   s" deep" asks-both s" recursed too deep" not-answered?
+   s" q3" A s" deep" cst thm both-add exc# -> 1 true true 15 }T
 ks-close  env2 file!
 
 \ ---- Nothing is kept of a question, answered or not: every object is given back.
@@ -407,6 +415,7 @@ env2 file!  env ref s" p7" p-thm add dec
 T{ notes-off a0 query A answers? i0 whnf A 0 bv lam answers? d0 a0 same notes-now -> true true 1 0 }T
 T{ :noname a0 query dec ; leaked-by -> 0 }T
 T{ :noname P0 query dec ; leaked-by -> 0 }T
+T{ :noname P0 a0 marked app query dec ; leaked-by -> 0 }T
 T{ :noname lctx z query-in dec ; leaked-by -> 0 }T
 T{ :noname lctx P0 h app a0 lam z app query-in dec ; leaked-by -> 0 }T
 T{ :noname a0 a0 app query dec ; leaked-by -> 0 }T

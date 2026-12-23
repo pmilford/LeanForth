@@ -131,3 +131,89 @@ Missing cases: M3, M4, M5, L6, L7, L9.
   neither accepted nor called wrong.
 - The two real faults that went unnoticed are planted (`question-detail-leaked`, `question-no-from-exception`) and caught.
 - The fixes have had no independent review yet.
+
+# Re-check of the fixes: 951464e3..a4f1e8b4e
+
+Range: `951464e3..a4f1e8b4e` (7 commits), read and run from an export (`r3`).
+
+**Findings: 0 blocking, 2 medium (both need a small source change), 1 low.** No way was found to get a wrong declaration accepted.
+
+Probes: `/tmp/claude-1000/s/685752176226/scratchpad/p2/*.lean`, outputs in `p3/`; `u3` a copy with the tried fixes.
+
+## Medium
+
+- **M6. "The hook refused the last unit" is never cleared, so a question can leave constants met and unwritten** (`src/bridge/closure.fs:210`, `:317-323`).
+  `cl-unit-refused` changes only at the next emit. After any import that the hook refused, a question whose walk throws before an emit ("recursed
+  too deep") reaches `cl-forget` with the old flag: it calls `cl-again`, which returns at once, as the closure is ok. The marks stay 1. A
+  later declaration takes the constant for written and is refused. Shown in `u3/tests/bridge/zy2.fs`: an environment with a rejected import `bad` and a
+  right one `deep2` (400 applications deep); a question about `bad`; a question about `deep2` with 3,000 to 3,750 more cells on the return stack; then an honest
+  declaration over `deep2` from the ordinary depth: `'q3' is not checked: the kernel's step ended without a verdict: invalid`, code 4
+  (malformed). Without the question about `bad` it is accepted. `bin/leanforth` runs with stacks of 64 to 128 MB, so a real
+  file needs a far deeper term, or a THROW for lack of memory; I have none. It fails closed, but breaks "a question changes nothing". Fix, tried: the declaration is accepted at
+  every depth, `tests/bridge/ask.fs` passes:
+
+      : cl-again ( -- )
+        cl-ok? if exit then
+        failure+ ['] failed-mark cl cl-marks memo-each
+        outcome-ok cl cl-status !  false cl cl-unit-refused ! ;
+
+- **M7. Looking for a lost mdata takes exponential time on a shared term** (`src/bridge/mdata.fs`, `like?`). It walks two terms as trees. `whnf` of
+  `a (mdata t)` with `t(n+1) = t(n) t(n)` (`u3/tests/bridge/zd.fs`, gforth-fast): n = 16 9 ms, 20 141 ms, 22 530 ms, twice as much a level;
+  without the mdata 1 ms. A term of 45 nodes would take days, in a step that has no fuel, where Lean answers at once. Every pattern is compared
+  with every node, so any shared value under an mdata of a constant looked up is enough. One "no" ends a comparison, so only pairs found alike need
+  remembering. Tried: 0.5 ms at every n, `tests/bridge/ask.fs` passes:
+
+      /memo context-record: alike
+      : free-alike ( -- ) alike cache-free ;
+      ' free-alike context-teardown
+      : walked-like? ( e p -- flag )
+        2dup dup expr-kind likes xt-table@ execute dup if true 2over alike cache-put then nip nip ;
+      :noname ( e p -- flag )
+        peeled 2dup kinds-like? 0= if 2drop false exit then
+        2dup alike cache-get if drop 2drop true exit then  walked-like? ;
+      is like?
+
+  with `free-alike` at the end of `mdata-lost?`, and also after a THROW (`too deep`): `asked-free` is the place. A unit test with n = 60.
+
+## Low
+
+- **L10. A leak that no test sees**: without `aq aq-mdata memo-free` in `asked-free` (`ask.fs`) all tests pass. One `leaked-by` case over a term with an mdata, and a planted fault.
+
+## The questions
+
+1. **M3 and M4.** Closed, but for M6. `q2.lean`, `q2c.lean`: the question noted, status 2, the honest theorems accepted. The two attacks (`q5`, `q6`): the question noted, then
+   `rejected`, status 1, as without a question. `r1.lean` (an environment without modules, `module` file): accepted. `s1.lean`, all in one file: the
+   file's environment plus one definition put in without the kernel (terms of the file and imports are answered, `true true`; the foreign one is refused and noted),
+   a definition of the file replaced, forged imports, one after the other, then the same names declared: 11 of 11 declarations accepted. A tactic that makes an auxiliary theorem and asks about it at
+   once, inside another proof: answered, no note. `grind` over `UInt8` and `Fin 7`, `simp`, `omega`: accepted; I did not trace which of the file's notes they caused.
+   Is something needed forgotten? By reading: a mark 1 never outlives a declaration, written (2) and failed marks stay, held objects stay, and
+   `meant` is not touched (`nobody's`). The other way round, something kept that should be forgotten, is M6. A throw in a kernel word stops the session, as documented.
+2. **M5.** Works, but for M7. `b1.lean`: `check` and `whnf` of 77 constants of Nat, List, Array, Int, BitVec, String and others, of their types, and `check` of their values, 341 answers,
+   each compared with pinned Lean by the expression's hash and traced for its note: 320 equal without a note, 17 different and all noted, none different without a note, **4 equal but noted**
+   (`whnf` of `String.length`, `String.append`, `Int.natAbs`; `check` of `Int.emod_nonneg`). `b2.lean`: goals and hypotheses inside `constructor`, `induction`, `cases`,
+   `obtain`, `simp`, `omega` proofs, 72 answers equal, no note of lost mdata; 8 refused, noted, status 2: six where Lean's `check` refuses the goal too, two on a local
+   whose type in the context still has an assigned metavariable (documented). So about 1 in 80 questions about library constants gives an honest file a needless status 2; the text says "can lack", which is true.
+3. **Can a question change what a later honest declaration gets?** Only by M6 and the documented name clash in a `module` file. Nothing else found.
+4. **Closed**: B2 (`limbs>nat` in `rt/nat.fs`, `mpz-from` on the same word), L6, L7, L8, L9 and the two faults.
+
+## Forth style, reuse, tests
+
+No word longer than five lines, none without a stack comment. New state: `apart` and a field of the runtime's heap record; no plain global. The dispatch tables of `mdata.fs`
+follow the style guide. Reuse: no other matcher of terms with holes in `src` (`eq.fs` compares equal terms only); `memo-once`, `walked`, `cache-get` are used.
+`check-duplicates.py`, `check-lib-callers.py`, `check-layers.py` pass. Reference counts of the new words: right by reading (`look-mdata`, `file-kenv`, `found-in`, `cl-new?`).
+19 faults of mine in the new words: 18 noticed, L10 not. `tests/bridge/leaks.fs` now takes the smaller of two runs, so a leak in every second call goes unseen; acceptable, and its comment says why.
+
+## Run and not run
+
+- Run: `tests/bridge/ask.fs`, `recheck.fs` on Gforth 1.0 and 0.7.3, `tests/rt/nat.fs` on 1.0, all exit 0; q2, q2c, q5, q6, r1, s1, b1, b2 through `elab`, pinned Lean beside s1, b1, b2.
+- Not run: `make tier`, pre-tier, coverage, the corpora, Mathlib files, the writer's planted faults, a kernel THROW through a real file.
+
+## Answers to the re-check (the writer, 2026-12-23, 956dd349)
+
+- **M6** fixed as proposed: `cl-again` clears `cl-unit-refused`. Test in `tests/bridge/ask.fs`: a question about an import that the kernel rejects, one that recurses
+  too deep, then a declaration over the same constant gets what it gets without them. Planted fault `closure-refusal-not-cleared`.
+- **M7** fixed with the proposed memo of the pairs found alike. It is freed in `mdata-lost?` itself, also when that throws, not in `asked-free`: one place, on every path. Tests in
+  `tests/bridge/mdata.fs`: 19 pairs for a term of 18 levels, n = 60, and a THROW in the middle with nothing left. Faults `mdata-alike-forgotten`,
+  `mdata-alike-after-a-throw`, `mdata-alike-kept`.
+- **L10** fixed: a `leaked-by` case over a term with an mdata, and the fault `question-mdata-leaked`.
+- The reviewer read a4f1e8b4e. 956dd349 holds only what the re-check proposed, with the one difference named under M7; it has not been read again.
