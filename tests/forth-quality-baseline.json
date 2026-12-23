@@ -227,9 +227,9 @@
   "globals": 4,
   "long lines": 0,
   "long words": 0,
-  "rstack": 8,
+  "rstack": 10,
   "shuffles": 0,
-  "words": 52
+  "words": 51
  },
  "src/bridge/profile.fs": {
   "globals": 1,

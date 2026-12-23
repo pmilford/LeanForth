@@ -56,22 +56,25 @@ lf-bridge-private set-current
 
 \ A text put before that of x.
 : before+ ( s x c-addr u -- s' x ) 2>r swap 2r> msg+ swap ;
+\ What xt ( s x -- s' ) prints of x, in parentheses unless it is bare.
+: child-by+ ( s x bare? xt -- s' )
+  swap if execute exit then >r s" (" before+ r> execute s" )" msg+ ;
+\ The name in x's first field: a level parameter's, an fvar's, a DataValue.ofName's.
+: first-name+ ( s x -- s' ) hd msg-name+ ;
 
 \ ---- Levels: a number, else by kind; max and imax to the right without parentheses.
 defer level+ ( s l -- s' )
 : level-bare? ( l -- flag )
   dup level-explicit? if drop true exit then level-kind dup l-param = swap l-mvar = or ;
-: level-child+ ( s l -- s' )
-  dup level-bare? if level+ else s" (" before+ level+ s" )" msg+ then ;
+: level-child+ ( s l -- s' ) dup level-bare? ['] level+ child-by+ ;
 : level-parts+ ( s l -- s' ) {: l :}
   l level-arg level-child+ s"  " msg+
   l level-rhs dup level-kind l level-kind = if recurse else level-child+ then ;
 : level-succ+ ( s l -- s' ) level-arg s" succ " before+ level-child+ ;
 : level-max+ ( s l -- s' ) s" max " before+ level-parts+ ;
 : level-imax+ ( s l -- s' ) s" imax " before+ level-parts+ ;
-: level-param+ ( s l -- s' ) level-id msg-name+ ;
-: level-mvar+ ( s l -- s' ) level-id s" ?" before+ msg-name+ ;
-6 ' level-param+ xt-table: level-texts
+: level-mvar+ ( s l -- s' ) s" ?" before+ first-name+ ;
+6 ' first-name+ xt-table: level-texts
 ' level-succ+ l-succ level-texts xt-table!  ' level-max+ l-max level-texts xt-table!
 ' level-imax+ l-imax level-texts xt-table!  ' level-mvar+ l-mvar level-texts xt-table!
 : (level+) ( s l -- s' )
@@ -88,11 +91,10 @@ defer level+ ( s l -- s' )
 : escaped+ ( s str -- s' ) string-text 0 before-char quoted+ ;
 : string-value+ ( s v -- s' ) hd escaped+ ;
 : bool-value+ ( s v -- s' ) 0 ctor-get-uint8 msg-u+ ;
-: name-value+ ( s v -- s' ) hd msg-name+ ;
 : nat-value+ ( s v -- s' ) hd nat+ ;
 4 ' drop xt-table: value-texts
 ' string-value+ 0 value-texts xt-table!  ' bool-value+ 1 value-texts xt-table!
-' name-value+ 2 value-texts xt-table!    ' nat-value+ 3 value-texts xt-table!
+' first-name+ 2 value-texts xt-table!    ' nat-value+ 3 value-texts xt-table!
 : entry+ ( s pair -- s' )
   tuck hd msg-name+ s" :" msg+
   swap tl dup ptr-tag value-texts xt-table@ execute s"  " msg+ ;
@@ -102,14 +104,12 @@ defer expr+ ( s e -- s' )
 : no-parens? ( e -- flag )   \ printed without parentheses
   begin dup expr-kind k-proj = while proj-expr repeat
   expr-kind dup k-app k-lit within swap k-mdata = or 0= ;
-: child+ ( s e -- s' )
-  dup no-parens? if expr+ else s" (" before+ expr+ s" )" msg+ then ;
+: child+ ( s e -- s' ) dup no-parens? ['] expr+ child-by+ ;
 : arrow? ( e -- flag )
   dup expr-kind k-pi <> if drop false exit then
   dup binding-info if drop false exit then
   binding-body 0 box expr-has-loose-bvar 0= ;
 : bvar+ ( s e -- s' ) s" #" before+ bvar-idx nat+ ;
-: fvar+ ( s e -- s' ) fvar-name msg-name+ ;
 \ The name with M for a number it begins with (fix_name; counted).
 : fixed-name ( n -- n' )
   dup number-first? 0= if counted exit then
@@ -164,7 +164,7 @@ defer binders+ ( s e k -- s' )
 : proj+ ( s e -- s' )   \ the index from 1
   tuck proj-expr child+ s" ." msg+ swap proj-idx nat-succ dup >r nat+ r> dec ;
 12 ' bvar+ xt-table: printers
-' fvar+ k-fvar printers xt-table!     ' mvar+ k-mvar printers xt-table!
+' first-name+ k-fvar printers xt-table!     ' mvar+ k-mvar printers xt-table!
 ' sort+ k-sort printers xt-table!     ' const+ k-const printers xt-table!
 ' app+ k-app printers xt-table!       ' lambda+ k-lam printers xt-table!
 ' pi+ k-pi printers xt-table!         ' let+ k-let printers xt-table!
