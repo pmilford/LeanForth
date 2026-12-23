@@ -39,6 +39,25 @@ T{ f 2 0 ap-locals f = -> true }T
 T{ A f 0 2 ap-locals 1 ap-last dup app-args# swap app-arg 1 local same? -> 1 true }T
 T{ A f 0 2 ap-locals 0 ap-last A = -> true }T
 T{ f 0 2 ap-locals A re-head A 0 2 ap-locals same? -> true }T
+\ ---- Free variables that the caller has: one with a value is closed as a let, and a later
+\ binder's type may use both.
+lx-start
+: fv ( c-addr u -- e ) nm expr-mk-fvar ;
+s" p" fv constant fp   s" q" fv constant fq   s" r" fv constant fr
+f dup inc fp dup inc app constant f-p   f dup inc fq dup inc app constant f-q
+n A 1 fp known-local+   n A fp fq known-let+   n f-q 0 fr known-local+
+\ fun {n : A} => let n : A := bvar 0; fun (n : f (bvar 0)) => f (bvar 2)
+: closed-by-hand ( -- e )
+  n dup inc A dup inc
+  n dup inc A dup inc 0 bv
+  n dup inc f dup inc 0 bv app f dup inc 2 bv app 0 expr-mk-lambda
+  0 expr-mk-let 1 expr-mk-lambda ;
+closed-by-hand constant c1
+T{ locals# 1 local fq = 1 local-value fp = 0 local-value -> 3 true true 0 box }T
+T{ f-p 0 3 ' expr-mk-lambda close c1 same? -> true }T
+T{ fp rc@ fq rc@ -> 4 3 }T
+lx-start
+T{ fp rc@ fq rc@ -> 2 2 }T
 \ ---- A new build forgets the last; what the build kept is let go, its inputs are not.
 lx-start
 T{ locals# -> 0 }T

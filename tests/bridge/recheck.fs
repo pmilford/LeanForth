@@ -153,6 +153,34 @@ T{ s" t" verdict s" t" axioms# ends s" t" verdict s" t" axioms# -> 0 2 outcome-o
 T{ 0 box private?  s" x" nm s" _private" name-dot private?  s" _private" nm s" x" name-dot private?
    -> false false true }T
 
+\ ---- A question of Lean's code in pass 1 (bridge/ask.fs) changes nothing for the declarations:
+\ the hidden constants are looked for in the modules of the file's own imports, whoever asks
+\ first and whatever header the Environment asked about has.
+get-current lean-code set-current
+: Lean.LocalContext.find? ( lctx id -- opt ) dec dec 0 box ;
+set-current
+bridge-bind
+\ (A question lets go of its Environment, and that of the world's List.)
+: view ( -- kenv ) env @ inc kenv' ;
+: asked ( kenv c-addr u -- flag ) cst 0 box swap kernel-check obj-tag 0<> ;
+: constants! ( map kenv -- kenv ) tuck 0 rot ctor-set ;
+: without-modules ( -- kenv )
+  regions' @ modules' @ datas' @ {: r m d :}
+  mk-empty-array regions' !  mk-empty-array modules' !  mk-empty-array datas' !
+  view  r regions' !  m modules' !  d datas' ! ;
+with-e1  view file!
+T{ without-modules s" e1" asked  view by-e1 add obj-tag -> true 1 }T
+with-e1  view file!
+T{ view by-e1 add obj-tag  without-modules s" e1" asked -> 1 true }T
+\ One of other imports, told by their map: refused, and nothing is looked for; also when the
+\ session has the constant.
+: other-map ( -- kenv ) 1 box 0 box 0 ctor-2 view constants! ;
+with-e1  view file!
+T{ other-map s" e1" asked rv rv-hidden @ kss-open? -> false 0 false }T
+T{ view by-e1 add obj-tag  other-map s" e1" asked  other-map s" A" asked -> 1 false false }T
+T{ view s" e1" asked  0 box 0 box 0 ctor-2 imports-of  0 box imports-of  view imports-of -> true 0 0 0 box }T
+0 file!  io-refused-clear
+
 \ The kernel's own refusal in pass 2: the proof is changed after pass 1 accepted it.
 : changed ( -- ) env @ hd 0 ctor-get dup 1 ctor-get dec 1 prop ctor-set ;
 real-hidT as-hidT  s" t" by-hidT adds changed  s" u" A s" t" cst thm adds

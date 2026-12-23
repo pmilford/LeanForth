@@ -229,11 +229,11 @@ lf-lib set-current
 : memo-ready ( kcells vcells memo -- outcome )
   dup memo-live? 0= if memo-init exit then
   nip nip dup memo-empty memo-live? if outcome-ok else outcome-full then ;
-\ xt ( a-addr -- ) run on the value cells of every entry, oldest first, none
+\ xt ( i*x a-addr -- j*x ) run on the value cells of every entry, oldest first, none
 \ for a memo that is not live; xt must not change the memo (a caller that
 \ keeps counted objects in it lets them go this way before memo-free).
-: memo-each ( xt memo -- )
-  dup memo-count 0 ?do 2dup i swap memo-value-at swap execute loop 2drop ;
+: memo-each ( i*x xt memo -- j*x ) {: xt memo :}
+  memo memo-count 0 ?do i memo memo-value-at xt execute loop ;
 \ Take out the entries from the n-th on, newest first.
 : memo-cut ( n memo -- )
   swap 0 max swap begin 2dup memo-count < while dup memo-drop-last repeat 2drop ;

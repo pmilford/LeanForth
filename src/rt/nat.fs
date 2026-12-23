@@ -70,10 +70,11 @@ lf-rt-private set-current
 \ A Nat as a number of bignum.fs: a scalar made in the arena, an mpz object's own.
 : >big ( x -- big ) ?ck ck-num dup scalar? if unbox arena u>big ok! else mpz-count then ;
 : >bigs ( x y -- a b ) swap >big swap >big ;
-\ An mpz object of sign s and magnitude big (one heartbeat).
-: mpz-from ( s big -- o )
-  dup @ cells /mpz + tag-mpz 0 rot alloc-small tuck mpz-count over @ 1+ cells move
-  tuck mpz-sign ! ;
+\ An mpz object of sign s and the n limbs at addr (one heartbeat), or of magnitude big.
+: mpz-of ( s addr n -- o )
+  dup cells /mpz + tag-mpz 0 rot alloc-small {: s a n o :}
+  n o mpz-count !  a o mpz-count cell+ n cells move  s o mpz-sign !  o ;
+: mpz-from ( s big -- o ) dup cell+ swap @ mpz-of ;
 \ A result of bignum.fs as a Nat: boxed when it fits, else an mpz object.
 : >nat ( big -- x )
   dup big>u if dup max-small u> if drop 1 swap mpz-from else nip box then
@@ -108,6 +109,9 @@ lf-rt set-current
 \ An unsigned cell as a Nat (fixed.fs's usize-to-nat, uint64-to-nat ... are made from it).
 : cell-to-nat ( u -- x )
   dup max-small u> if arena-reset arena u>big ok! >nat else box then ;
+\ The Nat of n limbs, the lowest first, the top one not 0 (none for 0).
+: limbs>nat ( addr n -- x ) {: a n :}
+  n 2 < if n if a @ cell-to-nat else 0 box then else 1 a n mpz-of then ;
 
 \ ---- Nat (lean.h 1615-1825): the fast paths inline.
 macro: nat-add ( x y -- z )

@@ -204,10 +204,44 @@ These are: starting a process (`IO.Process.spawn`, `output`, `run`) and waiting 
 error: not supported yet by LeanForth: the file runs Lean code that needs the runtime word 'fma', which is not written yet
 ```
 
-These are `Float.fma` and `Float32.fma`; `dbgStackTrace`; `timeit`, `allocprof`; `IO.Prim.setAccessRights`; `ShareCommon.State.shareCommon`,
-`ShareCommon.Object.eq` and `hash`; `Runtime.markMultiThreaded`; `IO.Process.Child.pid`; `Expr.dbgToString`; loading a native library;
+These are `Float.fma` and `Float32.fma`; `dbgStackTrace`; `timeit`, `allocprof`; `IO.Prim.setAccessRights`;
+`ShareCommon.Object.eq` and `hash`; `Runtime.markMultiThreaded`; `IO.Process.Child.pid`; loading a native library;
 writing a module file (`CompactedRegion.save`); the settings in `Lean.Internal` of `lean`'s own command line; everything of `Std.Internal.UV`
 (network, timers, signals, facts about the machine); the LLVM functions.
+
+**Questions to the kernel.** Lean code can ask the kernel about a term that is no declaration: `Lean.Kernel.check` (its type; `grind`
+asks it in rings with a characteristic), `Lean.Kernel.whnf` (its weak head normal form; Mathlib's `echelon` asks it) and
+`Lean.Kernel.isDefEq`. LeanForth's kernel answers them. It keeps no binder names, so an answer with a binder has the name `x` there:
+equal to Lean's, but it prints otherwise. The report then has a line, and the status stays as it was:
+
+```
+Lean.Kernel.check: answered without binder names: what LeanForth gave the file's code equals Lean's, but its binders are named x
+```
+
+A question that LeanForth cannot answer (a universe metavariable, a limit of fuel or memory, a normal form of a term that has no
+type) gives the file's code an error, "Lean.Kernel.whnf has no answer: ...", and the code may go on, so the report has the line
+
+```
+Lean.Kernel.whnf: not supported yet by LeanForth: LeanForth refused it to the file's code, whose run may differ from Lean's
+```
+
+and the status is 2. LeanForth answers for the file's own imports and declarations. A question about an environment that the file's
+code made itself, with other imports or with a constant that it put there without the kernel, gets that error too, unless its
+term needs no constant.
+
+LeanForth's kernel keeps no metadata (`mdata`, which Lean's elaborator leaves in some types and values) either. An answer that may
+have had some in Lean, from the question's term or from a constant it was made of, is given without it, and the report says so, status 2:
+
+```
+Lean.Kernel.whnf: not supported yet by LeanForth: its answer can lack metadata of Lean's, so the file's run may differ from Lean's
+```
+
+One case is not noticed: metadata around nothing but a parameter of a constant's definition (`@& α` in `f (x : @& α)`).
+
+A question never changes what LeanForth says of a later declaration. (One exception, never `rejected`: a file with a `module`
+header that declares a name which a hidden constant of an import has too, after a question that needed that constant; the
+declaration is `not supported yet by LeanForth`, as after a declaration that needs it.) An imported constant that a question needs is
+checked and counts among the imported ones of the report.
 
 **A run that stops early** reports what the kernel had checked until then: first why it stopped (`error: ...`), then a line for each
 declaration, then `stopped early: this is what was checked until then, not the whole file` and the counts. That holds for a missing word,

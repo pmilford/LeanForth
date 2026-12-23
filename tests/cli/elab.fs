@@ -102,7 +102,7 @@ set-order
 : ends-with ( n -- ) env @ swap newest-of 0 ended ;   \ n of them the file's own
 : failed ( -- ) 0 box final ! ;
 : fresh ( xt -- )
-  is file world{ 0 box publics !  0 writer-header !  ['] noop is in-writer  header @ 0= if full-view' then
+  is file world{ 0 box file!  0 box publics !  0 writer-header !  ['] noop is in-writer  header @ 0= if full-view' then
   compare-free ks-close recheck-free refusals-free el /el erase cli-start
   s" f.lean" el el-file 2! strict? @ cli-strict-axioms! ;
 : ran ( -- n ) ['] elab-file catch ?dup if stopped else 0 then ;
@@ -1035,6 +1035,28 @@ T{ ' uncaught-refusal s" LeanForth does not support part of this file yet" says 
 : asks-then-stops ( -- ) asks no-word execute ;
 T{ ' asks-then-stops s\" \nIO.FS.realPath: not supported" says -> 2 true }T
 T{ asks ' good status-of -> 0 }T
+\ An answer of the kernel without binder names: said, the status as it was; not when it is of an
+\ earlier file.
+: asks-type ( e -- ) env @ dup inc 0 box rot kernel-check dec ;
+: asks-fun ( -- ) prop 0 bv lam asks-type good ;
+: asks-prop ( -- ) prop asks-type good ;
+T{ ' asks-fun s\" \nLean.Kernel.check: answered without binder names: what LeanForth gave" says -> 0 true }T
+T{ ' asks-fun s\" {\"operation\":\"Lean.Kernel.check\",\"verdict\":\"answered without binder names\"," by-json
+   -> 0 true }T
+T{ ' asks-prop s" Lean.Kernel.check" says ' good s" Lean.Kernel.check" says -> 0 false 0 false }T
+\ One that may lack an mdata of a constant (md := mdata Prop -> Prop): said, and 2.
+: asks-lost ( -- )
+  s" md" type0 0 box prop expr-mk-mdata prop all 1 def add  env @ dup inc 0 box s" md" cst kernel-whnf dec good ;
+T{ ' asks-lost s\" \nLean.Kernel.whnf: not supported yet by LeanForth: its answer can lack metadata of Lean's, so" says -> 2 true }T
+T{ ' asks-lost s\" {\"operation\":\"Lean.Kernel.whnf\",\"verdict\":\"not supported yet by LeanForth\",\"reason\":\"its answer" by-json
+   -> 2 true }T
+\ The report of a file that asked is that of the file that did not, line for line.
+2variable plain   variable plain-n
+: kept-text ( n c-addr u -- ) dup allocate throw swap 2dup plain 2! move plain-n ! ;
+T{ ' good elab-of kept-text  ' asks-prop elab-of plain 2@ compare swap plain-n @ = -> 0 true }T
+\ One that has no answer: a line of its own, and 2.
+: asks-gap ( -- ) s" l" lmvar sort asks-type good ;
+T{ ' asks-gap s\" \nLean.Kernel.check: not supported yet by LeanForth: " says -> 2 true }T
 
 \ ---- A file with a `module` header: its declarations are checked over what the private parts
 \ hold (bridge/recheck.fs, tests/bridge/recheck.fs), and the report is that check's alone.

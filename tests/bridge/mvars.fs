@@ -6,6 +6,7 @@
 \ Lean's own results for these contexts are in the differential test (run-bridge.py).
 include ../support/heap-watch.fs
 include support.fs
+include leaks.fs
 lean' BridgeTest.ctx constant 'ctx
 : ctx ( k -- mctx ) box 'ctx execute ;
 : c-A ( -- e ) s" A" cst ;   : c-B ( -- e ) s" B" cst ;
@@ -63,14 +64,13 @@ T{ ctx-p c-T s" dA" mv 0 f-z app lam instantiate-expr-mvars split swap dec
    c-T c-T c-T s" G" cst 2 f-z app lam lam lam ex~ -> true }T
 
 \ ---- every block given back (the inputs, the record, its caches and the pair)
-: blocks-after ( xt -- n ) live-blocks @ >r execute live-blocks @ r> - ;
 : run-a ( -- ) 1 ctx s" a" mv instantiate-expr-mvars dec ;
 : run-d1 ( -- ) 1 ctx d1-AB instantiate-expr-mvars dec ;
 : run-u ( -- ) 0 ctx s" u" lmvar dup dup inc level-mk-max instantiate-level-mvars dec ;
 run-a run-d1 run-u    \ first runs: Lean's constants made once
-T{ ' run-a blocks-after -> 0 }T
-T{ ' run-d1 blocks-after -> 0 }T
-T{ ' run-u blocks-after -> 0 }T
+T{ ' run-a leaked-by -> 0 }T
+T{ ' run-d1 leaked-by -> 0 }T
+T{ ' run-u leaked-by -> 0 }T
 
 \ ---- malformed: a bvar whose data claims an mvar, a level zero that does (the record freed)
 : forged-bvar ( -- e ) 0 1 8 alloc-ctor dup 0 0 box ctor-set dup 8 1 41 lshift ctor-set-uint64 ;
@@ -79,7 +79,7 @@ T{ 0 ctx forged-bvar ' instantiate-expr-mvars catch nip nip -> rt-internal-panic
 T{ 0 ctx forged-zero ' instantiate-level-mvars catch nip nip -> rt-internal-panic }T
 : bad-run ( -- ) 0 ctx forged-bvar dup >r ['] instantiate-expr-mvars catch drop 2drop r> dec ;
 bad-run
-T{ ' bad-run blocks-after -> 0 }T
+T{ ' bad-run leaked-by -> 0 }T
 
 \ ---- each allocation refused in turn (heap-throw-sweep): the answer or the out-of-memory
 \ panic, never another; the counts are the calls' allocations (2026-12-19). Inputs and

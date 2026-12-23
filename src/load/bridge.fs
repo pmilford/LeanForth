@@ -18,3 +18,4 @@ require ../bridge/options.fs
 require ../bridge/profile.fs
 require ../bridge/decl.fs
 require ../bridge/kexc.fs
+require ../bridge/print.fs

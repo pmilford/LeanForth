@@ -1,0 +1,583 @@
+# Planted faults of branch tr-survey-gaps (plan 9.4.9zj): the printer behind Expr.dbgToString
+# (src/bridge/print.fs), the empty part of a name (src/bridge/kexc.fs), and
+# ShareCommon.State.shareCommon (src/rt/externs.fs); the questions to the kernel (src/bridge/ask.fs,
+# read-back.fs, mdata.fs and what they use of session.fs and closure.fs).
+
+[[fault]]
+id = "print-name-clash-fvar"
+file = "src/bridge/print.fs"
+old = '''  over expr-kind k-fvar = if swap fvar-name name= else 2drop false then ;'''
+new = '''  2drop false ;'''
+test = "$GFORTH tests/bridge/print.fs"
+reason = "a binder named as a free variable of its body keeps its name: fun (x : T) => x x for two different x"
+
+[[fault]]
+id = "print-name-clash-whole-constant"
+file = "src/bridge/print.fs"
+old = '''const-name name-root name= exit then'''
+new = '''const-name name= exit then'''
+test = "$GFORTH -l 1M tests/bridge/report.fs"
+reason = "only a constant of the binder's very name clashes, not one whose name begins with it (x.y for x)"
+
+[[fault]]
+id = "print-name-second-clash"
+file = "src/bridge/print.fs"
+old = '''  n counted 0 begin over e swap name-used? while'''
+new = '''  n counted 0 begin over e swap name-used? over 0= and while'''
+test = "$GFORTH tests/bridge/print.fs"
+reason = "x_1 is taken for free without asking the body"
+
+[[fault]]
+id = "print-arrow-implicit"
+file = "src/bridge/print.fs"
+old = '''  dup binding-info if drop false exit then'''
+new = ''''''
+test = "$GFORTH -l 1M tests/bridge/report.fs"
+reason = "an implicit Pi without a use of its variable printed as an arrow"
+
+[[fault]]
+id = "print-arrow-body-not-lowered"
+file = "src/bridge/print.fs"
+old = '''swap binding-body 1 1 lower'''
+new = '''swap binding-body dup inc'''
+test = "$GFORTH tests/bridge/print.fs"
+reason = "the bound variables under an arrow counted with the arrow's binder: T -> #1 for T -> #0"
+
+[[fault]]
+id = "print-proj-from-zero"
+file = "src/bridge/print.fs"
+old = '''swap proj-idx nat-succ tuck'''
+new = '''swap proj-idx dup inc tuck'''
+test = "$GFORTH -l 1M tests/bridge/report.fs"
+reason = "a projection's index printed from 0, not from 1"
+
+[[fault]]
+id = "print-level-max-nested"
+file = "src/bridge/print.fs"
+old = '''  l level-rhs dup level-kind l level-kind = if recurse else level-child+ then ;'''
+new = '''  l level-rhs level-child+ ;'''
+test = "$GFORTH -l 1M tests/bridge/report.fs"
+reason = "max u (max v w) printed with parentheses, where C++ writes max u v w"
+
+[[fault]]
+id = "print-quote-unescaped"
+file = "src/bridge/print.fs"
+old = '''after-char 2>r s\" \\\"" msg+'''
+new = '''after-char 2>r s\" \"" msg+'''
+test = "$GFORTH tests/bridge/print.fs"
+reason = "a quote in a string literal printed without its backslash"
+
+[[fault]]
+id = "print-string-past-nul"
+file = "src/bridge/print.fs"
+old = '''string-text 0 before-char quoted+'''
+new = '''string-text quoted+'''
+test = "$GFORTH -l 1M tests/bridge/report.fs"
+reason = "a string literal printed past its first NUL, where the C++ ends"
+
+[[fault]]
+id = "print-mvar-number-root"
+file = "src/bridge/print.fs"
+old = '''  dup number-first? 0= if counted exit then
+  dup counted'''
+new = '''  counted exit
+  dup counted'''
+test = "$GFORTH tests/bridge/print.fs"
+reason = "a metavariable's name that begins with a number printed as it is, not with M"
+
+[[fault]]
+id = "print-body-leaked"
+file = "src/bridge/print.fs"
+old = '''  e n binder+ n dec b k binders+ b dec ;'''
+new = '''  e n binder+ n dec b k binders+ ;'''
+test = "$GFORTH tests/bridge/print.fs"
+reason = "the copy of a binder's body kept after it is printed"
+
+[[fault]]
+id = "kexc-name-empty-part"
+file = "src/bridge/kexc.fs"
+old = '''  dup empty-part? if drop s" «»" msg+ else name-part+ then ;'''
+new = '''  name-part+ ;'''
+test = "$GFORTH tests/bridge/print.fs"
+reason = "an empty part of a name printed as nothing in a message, where the C++ writes «»"
+
+[[fault]]
+id = "state-sharecommon-swapped"
+file = "src/rt/externs.fs"
+old = ''': state-sharecommon ( tc s a -- p ) swap 0 ctor-2 nip ;'''
+new = ''': state-sharecommon ( tc s a -- p ) 0 ctor-2 nip ;'''
+test = "$GFORTH tests/rt/externs.fs"
+reason = "the state given in the object's place"
+
+[[fault]]
+id = "asked-names-not-told"
+file = "src/rt/io.fs"
+old = '''  #noted 0 do i op-noted?'''
+new = '''  #ops 0 do i op-noted?'''
+test = "$GFORTH tests/rt/io.fs"
+reason = "a refused question to the kernel is noted but not reported"
+
+[[fault]]
+id = "question-ends-accepted"
+file = "src/bridge/session.fs"
+old = '''execute lf-meter-stop outcome-rejected lf-env-finish ;'''
+new = '''execute lf-meter-stop outcome-ok lf-env-finish ;'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "a question's slot ends accepted: whatever Lean's code asks would count as a declaration"
+
+[[fault]]
+id = "question-verdict-by-kernel"
+file = "src/bridge/session.fs"
+old = '''  execute lf-meter-stop outcome-rejected lf-env-finish ;'''
+new = '''  drop lf-check-declaration ;'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "after a question the slot is judged as a declaration and can be accepted"
+
+[[fault]]
+id = "question-not-taken"
+file = "src/bridge/session.fs"
+old = '''  0 ks ks-question !  execute lf-meter-stop'''
+new = '''  execute lf-meter-stop'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "the question stays in its place while it runs"
+
+[[fault]]
+id = "question-not-cleared"
+file = "src/bridge/session.fs"
+old = '''['] question-step catch  0 ks ks-question ! throw ;'''
+new = '''['] question-step catch  throw ;'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "a question that wrote nothing is run in the place of the next declaration's check"
+
+[[fault]]
+id = "question-type-not-prop"
+file = "src/bridge/ask.fs"
+old = ''': question-type ( -- e ) 0 box expr-mk-sort ;'''
+new = ''': question-type ( -- e ) aq aq-term @ counted ;'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "the question's theorem has another type than Prop, the second reason why it can never be accepted"
+
+[[fault]]
+id = "question-notes-names"
+file = "src/bridge/session.fs"
+old = '''  ['] nobody's mine!  catch'''
+new = '''  catch'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "a question's names are noted as the meaning of the file's own, and the second check refuses an honest declaration"
+
+[[fault]]
+id = "question-hook-lost"
+file = "src/bridge/session.fs"
+old = '''catch  before mine!  apart'''
+new = '''catch  apart'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "after a question the first check notes no meaning any more"
+
+[[fault]]
+id = "question-while-busy"
+file = "src/bridge/ask.fs"
+old = '''ks-busy? if busy-answer exit then'''
+new = ''''''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "a question while a declaration is added takes the session from under it"
+
+[[fault]]
+id = "question-own-base-kept"
+file = "src/bridge/ask.fs"
+old = '''  if ks-own-base? ks-broken? 0= and if ks-close then then ;'''
+new = '''  drop ;'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "a first question over an Environment without the quotient leaves its small base to the file"
+
+[[fault]]
+id = "question-throw-hidden"
+file = "src/bridge/session.fs"
+old = '''0 ks ks-question ! throw ;'''
+new = '''0 ks ks-question ! drop ;'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "a THROW of the step hidden from the caller"
+
+[[fault]]
+id = "question-not-noted"
+file = "src/bridge/ask.fs"
+old = '''  ask io-asked-noted
+'''
+new = ''''''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "a question without an answer is not told, and the file ends with status 0"
+
+[[fault]]
+id = "question-limit-as-type"
+file = "src/bridge/ask.fs"
+old = '''aq aq-outcome @ dup ok? if drop answer-given exit then nip'''
+new = '''aq aq-answer @ if answer-given exit then aq aq-outcome @ nip'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "a type found by a check that passed its memory limit is given out"
+
+[[fault]]
+id = "question-lost-local"
+file = "src/bridge/ask.fs"
+old = '''else true aq aq-lost ! then ;'''
+new = '''else drop then ;'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "a free variable that the context lacks is not refused as Lean does"
+
+[[fault]]
+id = "question-let-as-fun"
+file = "src/bridge/ask.fs"
+old = '''?dup if x known-let+ else 0 x known-local+ then ;'''
+new = '''?dup if drop then 0 x known-local+ ;'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "a let variable's value is forgotten"
+
+[[fault]]
+id = "question-params-missing"
+file = "src/bridge/ask.fs"
+old = '''aq aq-params @ kd kd-params !'''
+new = '''aq aq-params @ drop'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "a universe parameter in the term is not declared"
+
+[[fault]]
+id = "question-bare-not-said"
+file = "src/bridge/ask.fs"
+old = '''  mdata-in? read-binders? or if'''
+new = '''  mdata-in? if'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "an answer without its binder names is given without a word"
+
+[[fault]]
+id = "question-mdata-not-said"
+file = "src/bridge/ask.fs"
+old = '''  mdata-in? read-binders? or if'''
+new = '''  drop read-binders? if'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "an answer that lacks an mdata is given without a word"
+
+[[fault]]
+id = "read-back-const-levels"
+file = "src/bridge/read-back.fs"
+old = '''c n 1- i - lf-const-level@'''
+new = '''c i lf-const-level@'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "a constant's universe levels read back in the wrong order"
+
+[[fault]]
+id = "read-back-limbs"
+file = "src/rt/nat.fs"
+old = '''n if a @ cell-to-nat else'''
+new = '''n if a @ box else'''
+test = "$GFORTH tests/rt/nat.fs"
+reason = "a limb past the boxed range loses its top bit as a Nat"
+
+[[fault]]
+id = "read-back-unreadable"
+file = "src/bridge/read-back.fs"
+old = ''': no-read ( node -- ) unreadable throw ;'''
+new = ''': no-read ( node -- e ) drop 0 box expr-mk-bvar ;'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "a term that is no Lean expression is read as one"
+
+[[fault]]
+id = "elab-bare-not-cleared"
+file = "src/cli/elab.fs"
+old = '''io-refused-clear kernel-bare-clear'''
+new = '''io-refused-clear'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the note about binder names of an earlier file is told of the next"
+
+[[fault]]
+id = "elab-bare-not-told"
+file = "src/cli/elab.fs"
+old = '''  ['] bare-told kernel-bare-each ;'''
+new = ''' ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an answer without binder names is not told in the report"
+
+[[fault]]
+id = "print-arrow-body-leaked"
+file = "src/bridge/print.fs"
+old = '''if expr+ else child+ then r> dec ;'''
+new = '''if expr+ else child+ then r> drop ;'''
+test = "$GFORTH tests/bridge/print.fs"
+reason = "the lowered body of an arrow kept"
+
+[[fault]]
+id = "print-let-name-leaked"
+file = "src/bridge/print.fs"
+old = '''b expr+ n dec b dec ;'''
+new = '''b expr+ b dec ;'''
+test = "$GFORTH tests/bridge/print.fs"
+reason = "the name shown for a let kept"
+
+[[fault]]
+id = "print-let-body-leaked"
+file = "src/bridge/print.fs"
+old = '''b expr+ n dec b dec ;'''
+new = '''b expr+ n dec ;'''
+test = "$GFORTH tests/bridge/print.fs"
+reason = "the copy of a let's body kept"
+
+[[fault]]
+id = "print-proj-index-leaked"
+file = "src/bridge/print.fs"
+old = '''nat-succ tuck msg-nat+ swap dec ;'''
+new = '''nat-succ msg-nat+ ;'''
+test = "$GFORTH tests/bridge/print.fs"
+reason = "a projection's index of more than a cell kept"
+
+[[fault]]
+id = "print-binder-variable-leaked"
+file = "src/bridge/print.fs"
+old = '''over expr-instantiate1 swap dec ;'''
+new = '''over expr-instantiate1 nip ;'''
+test = "$GFORTH tests/bridge/print.fs"
+reason = "the free variable put into a binder's body kept"
+
+[[fault]]
+id = "print-shown-name-leaked"
+file = "src/bridge/print.fs"
+old = '''over unused-name swap dec
+'''
+new = '''over unused-name nip
+'''
+test = "$GFORTH tests/bridge/print.fs"
+reason = "the name a binder had before a new one was looked for kept"
+
+[[fault]]
+id = "print-taken-name-leaked"
+file = "src/bridge/print.fs"
+old = '''    1+ swap dec n counted over'''
+new = '''    1+ nip n counted over'''
+test = "$GFORTH tests/bridge/print.fs"
+reason = "a name tried and taken kept"
+
+[[fault]]
+id = "print-mvar-root-leaked"
+file = "src/bridge/print.fs"
+old = '''name-dot dup >r name-replace r> dec ;'''
+new = '''name-dot name-replace ;'''
+test = "$GFORTH tests/bridge/print.fs"
+reason = "the name M of a metavariable named by a number kept"
+
+[[fault]]
+id = "module-path-empty-part"
+file = "src/bridge/kexc.fs"
+old = '''['] name-part+ joined+ ;'''
+new = '''['] shown-part+ joined+ ;'''
+test = "$GFORTH tests/bridge/print.fs"
+reason = "an empty part of a module's name written as «» in its file's path, where Lean's modToFilePath keeps it"
+
+[[fault]]
+id = "question-no-from-limit"
+file = "src/bridge/ask.fs"
+old = '''  dup lf-minfer-no? if drop false flag-answer then ;'''
+new = '''  drop false flag-answer ;'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "isDefEq says no where the comparison met a limit or an exception"
+
+[[fault]]
+id = "question-whnf-typed"
+file = "src/bridge/ask.fs"
+old = '''['] whnf-job asked-whnf'''
+new = '''['] check-job asked-whnf'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "whnf gives the type"
+
+[[fault]]
+id = "question-refusal-as-leans"
+file = "src/bridge/ask.fs"
+old = '''  aq aq-ask @ asked-check = if except-error exit then
+'''
+new = '''  except-error exit
+'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "a refusal of check is given out as Lean's own for whnf and isDefEq, without a note"
+
+[[fault]]
+id = "question-bare-under-one-name"
+file = "src/bridge/ask.fs"
+old = '''1 aq aq-ask @ lshift over @ or swap !'''
+new = '''1 asked-check lshift over @ or swap !'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "an answer of whnf without names is told as check's"
+
+[[fault]]
+id = "question-over-other-imports"
+file = "src/bridge/ask.fs"
+old = '''imports-of <> if drop 0 then then ;'''
+new = '''imports-of <> if then then ;'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "a question over an Environment with other imports is answered over the file's own"
+
+[[fault]]
+id = "question-foreign-constant"
+file = "src/bridge/session.fs"
+old = '''if drop false else n file found-in <> then ;'''
+new = '''if drop false else drop false then ;'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "a constant put there without the kernel is written for a question, and an honest declaration is refused after it"
+
+[[fault]]
+id = "question-refusal-kept"
+file = "src/bridge/ask.fs"
+old = '''then need drop cl-forget unanswered'''
+new = '''then need drop cl-again unanswered'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "what a question met over a forged import counts as refused for the declarations after it (review M3)"
+
+[[fault]]
+id = "question-kernel-refusal-forgotten"
+file = "src/bridge/closure.fs"
+old = '''  cl cl-unit-refused @ if cl-again exit then
+'''
+new = ''''''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "an import that the kernel rejects is given to it again at each question, a slot each time"
+
+[[fault]]
+id = "question-throw-kept"
+file = "src/bridge/ask.fs"
+old = '''  kss-open? if cl-forget then  dup deep?'''
+new = '''  dup deep?'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "the constants met by a walk that went too deep count as met for a declaration, which is then written without them"
+
+[[fault]]
+id = "session-held-again"
+file = "src/bridge/session.fs"
+old = '''dup cl-new? if dup hold-cinfo then true ;'''
+new = '''dup hold-cinfo true ;'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "a constant is held once more at each look-up"
+
+[[fault]]
+id = "first-marked-is-last"
+file = "src/rt/externs.fs"
+old = '''first-marked @ 0= if dup first-marked ! then ;'''
+new = '''dup first-marked ! ;'''
+test = "$GFORTH tests/rt/externs.fs"
+reason = "an Environment that the file's code imports later passes for the file's own"
+
+[[fault]]
+id = "recheck-hidden-of-the-asker"
+file = "src/bridge/recheck.fs"
+old = '''  file-kenv ?dup 0= if ks ks-kenv @ then rv rv-kenv !'''
+new = '''  ks ks-kenv @ rv rv-kenv !'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "a question over a forged header fixes where hidden constants are looked for (review M4)"
+
+[[fault]]
+id = "question-detail-leaked"
+file = "src/bridge/ask.fs"
+old = '''  give-back asked-free kd kd-detail held-go
+'''
+new = '''  give-back asked-free
+'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "why a local's type has no verdict is lost at each such question (review L7)"
+
+[[fault]]
+id = "question-no-from-exception"
+file = "src/bridge/ask.fs"
+old = '''  dup lf-minfer-no? if drop false flag-answer then ;'''
+new = '''  dup outcome-rejected = if drop false flag-answer then ;'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "a comparison that ended in an exception of Lean's is answered no"
+
+[[fault]]
+id = "question-lost-not-noted"
+file = "src/bridge/ask.fs"
+old = '''  dup lost-mdata? if lost-noted then
+'''
+new = ''''''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "an answer that lacks an mdata of Lean's is given without a word (review M5)"
+
+[[fault]]
+id = "question-mdata-of-types"
+file = "src/bridge/ask.fs"
+old = '''  v val-type mdata-kept  v k'''
+new = '''  v k'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "an mdata of the type of a constant looked up is not known to be lost"
+
+[[fault]]
+id = "question-mdata-of-values"
+file = "src/bridge/ask.fs"
+old = '''?dup if mdata-kept then'''
+new = '''?dup if drop then'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "an mdata of an unfolded value is not known to be lost"
+
+[[fault]]
+id = "question-mdata-of-rules"
+file = "src/bridge/ask.fs"
+old = '''rule-rhs mdata-kept ;] list-each'''
+new = '''drop ;] list-each'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "an mdata of a recursor's rule is not known to be lost"
+
+[[fault]]
+id = "question-looks-lost"
+file = "src/bridge/ask.fs"
+old = '''  lf-env-cand lf-cand-lost @ if outcome-full else outcome-ok then ;'''
+new = '''  outcome-ok ;'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "an answer is given though the list of the constants it may come from is not whole"
+
+[[fault]]
+id = "mdata-parameter-exact"
+file = "src/bridge/mdata.fs"
+old = '''  expr-kind dup k-bvar = if 2drop true else'''
+new = '''  expr-kind dup k-bvar = if 2drop false else'''
+test = "$GFORTH tests/bridge/mdata.fs"
+reason = "an instance of a term with a bound variable is not seen as one"
+
+[[fault]]
+id = "mdata-binder-type-anywhere"
+file = "src/bridge/mdata.fs"
+old = '''  dup binding-domain 1 notes note-node'''
+new = '''  dup binding-domain 0 notes note-node'''
+test = "$GFORTH tests/bridge/mdata.fs"
+reason = "every answer that names Nat may have lost the @& of a binder"
+
+[[fault]]
+id = "mdata-one-of-a-hash"
+file = "src/bridge/mdata.fs"
+old = '''    -2 and e expr-eqv if true exit then 2 + repeat false ;'''
+new = '''    drop true exit repeat false ;'''
+test = "$GFORTH tests/bridge/mdata.fs"
+reason = "of two terms of one hash the second is not noted"
+
+[[fault]]
+id = "elab-lost-not-told"
+file = "src/cli/elab.fs"
+old = '''  ['] lost-told kernel-lost-each'''
+new = ''''''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an answer that may lack an mdata is not told in the report, and the status is 0"
+
+[[fault]]
+id = "question-lost-by-comparison"
+file = "src/bridge/ask.fs"
+old = '''  aq aq-ask @ asked-check <> if true exit then'''
+new = '''  true exit'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "a constant that check unfolds only to compare two types makes an honest file's status 2"
+
+[[fault]]
+id = "question-lost-second-look-empty"
+file = "src/bridge/ask.fs"
+old = '''    drop looked-mdata then then ;'''
+new = '''    drop outcome-ok then then ;'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "an mdata of a value that the type is made of is lost in silence"
+
+[[fault]]
+id = "question-lost-second-look-failed"
+file = "src/bridge/ask.fs"
+old = '''inferred? 0= e may-lack? or ;'''
+new = '''inferred? drop e may-lack? ;'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "a second look that ended early is taken for one that found nothing"

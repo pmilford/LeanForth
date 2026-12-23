@@ -321,7 +321,9 @@ lf-rt set-current
 \ ---- Operations this runtime does not have: Lean's IO error unsupportedOperation
 \ (tag 4), the arguments dropped. Lean code can catch that error and go on, so each one
 \ refused is noted in its context: io-refused-each ( xt -- ) runs xt ( c-addr u -- ) on
-\ the Lean names of those refused since io-refused-clear ( -- ), each once.
+\ the Lean names of those refused since io-refused-clear ( -- ), each once. The questions
+\ to the kernel are no IO: bridge/ask.fs gives their error and notes the refusal
+\ with io-asked-noted ( ask -- ), ask one of asked-check, asked-whnf, asked-def-eq.
 lf-rt-private set-current
 \ Three texts each: the runtime word, how many arguments it has, the Lean name.
 \ (IO.Process.Child.pid has no word: it gives a number, no IO result to refuse it with.)
@@ -346,22 +348,32 @@ texts-begin
 texts-end constant missing-ops
 : ops-counted ( -- n ) 0 begin dup missing-ops texts-at nip while 3 + repeat 3 / ;
 ops-counted constant #ops
+texts-begin
+  s" Lean.Kernel.check" text,  s" Lean.Kernel.whnf" text,  s" Lean.Kernel.isDefEq" text,
+texts-end constant asked-names
+#ops 3 + constant #noted
 : op-text ( op i -- c-addr u ) swap 3 * + missing-ops texts-at ;
 : op-args# ( op -- n ) 1 op-text drop c@ [char] 0 - ;
-#ops cell-bits >
+#noted cell-bits >
 [if] .( io.fs: more operations than bits of a cell) cr abort [then]
 : args-dropped ( i*x op -- op ) dup op-args# 0 ?do nip loop ;
+: op-note ( op -- ) 1 swap lshift io-state io-refused dup @ rot or swap ! ;
 : op-refused ( op -- r )
-  1 swap lshift io-state io-refused dup @ rot or swap !
+  op-note
   0 s" not supported by the LeanForth runtime" mk-string 4 code-error io-result-mk-error ;
 : op-word ( op -- )
   dup 0 op-text lf-rt ['] create named-in , does> ( i*x -- r ) @ args-dropped op-refused ;
 :noname ( -- ) #ops 0 do i op-word loop ; execute
 : op-noted? ( op -- flag ) io-state io-refused @ swap mask-bit? ;
+: op-name ( op -- c-addr u )
+  dup #ops < if 2 op-text else #ops - asked-names texts-at then ;
 lf-rt set-current
+#ops constant asked-check   #ops 1+ constant asked-whnf   #ops 2 + constant asked-def-eq
+: io-asked-noted ( ask -- ) op-note ;
+: io-asked-name ( ask -- c-addr u ) op-name ;   \ the function's Lean name
 : io-refused-clear ( -- ) 0 io-state io-refused ! ;
 : io-refused-each ( xt -- )
-  #ops 0 do i op-noted? if i 2 op-text 2 pick execute then loop drop ;
+  #noted 0 do i op-noted? if i op-name 2 pick execute then loop drop ;
 
 rt-close
 base !

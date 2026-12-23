@@ -1,6 +1,6 @@
 \ Lean 4.35.0's Kernel.Exception (Lean/Environment.lean) and Except as
 \ objects, the results the kernel bridge's add path gives Lean's code
-\ (bridge/add-decl.fs, kernel-debug.fs), at the seeds' layouts; and the
+\ (bridge/add-decl.fs, ask.fs), at the seeds' layouts; and the
 \ text of an `other` exception, built as the C++ kernel's messages are.
 \ Untrusted: an exception only refuses. LeanForth-specific: Lean's objects.
 \
@@ -26,10 +26,11 @@
 \ Messages, as a Lean String built piece by piece: msg-new ( c-addr u -- s ),
 \ msg+ ( s c-addr u -- s' ), msg-name+ ( s name -- s' ) the name as C++'s
 \ operator<< on a name writes it (kernel/../util/name.cpp: its parts joined
-\ by ".", numbers in decimal, no escaping; "[anonymous]" for the anonymous
-\ name), msg-parts+ ( s name c-addr u -- s' ) the same with the parts joined
-\ by the text c-addr u (a module's file path joins them by "/"), msg-u+
-\ ( s u -- s' ) a number in decimal; s consumed, name borrowed.
+\ by ".", numbers in decimal, no escaping but «» for an empty part;
+\ "[anonymous]" for the anonymous name), msg-parts+ ( s name c-addr u -- s' )
+\ the parts as they are, an empty one too, joined by the text c-addr u (a
+\ module's file path joins them by "/"), msg-u+ ( s u -- s' ) and msg-nat+
+\ ( s nat -- s' ) a number, a Lean Nat, in decimal; s consumed, the others borrowed.
 \ kexc-text ( c-addr u -- x ) is kexc-other of a fixed text.
 \
 \ Example: Lean's "(kernel) unknown constant 'n'" is made by Lean's own
@@ -57,16 +58,24 @@ lf-bridge set-current
 \ ---- Message texts.
 : msg-new ( c-addr u -- s ) mk-string ;
 : msg+ ( s c-addr u -- s' ) mk-string tuck string-append swap dec ;
-: msg-u+ ( s u -- s' ) box nat>decimal msg+ ;
+: msg-nat+ ( s nat -- s' ) nat>decimal msg+ ;
+: msg-u+ ( s u -- s' ) box msg-nat+ ;
 lf-bridge-private set-current
 : name-part+ ( s name -- s' )
-  dup name-str? if name-last string-text else name-last nat>decimal then msg+ ;
-: parts+ ( s name c-addr u -- s' ) {: sep u :}
-  dup >r name-pre dup scalar? if drop else sep u recurse sep u msg+ then r> name-part+ ;
+  dup name-last swap name-str? if string-text msg+ else msg-nat+ then ;
+: empty-part? ( name -- flag )
+  dup name-str? if name-last string-text nip 0= else drop false then ;
+: shown-part+ ( s name -- s' )
+  dup empty-part? if drop s" «»" msg+ else name-part+ then ;
+\ The parts of a name, each added by xt ( s name -- s' ), the text c-addr u between them.
+: parts+ ( s name c-addr u xt -- s' ) {: sep u xt :}
+  dup >r name-pre dup scalar? if drop else sep u xt recurse sep u msg+ then
+  r> xt execute ;
+: joined+ ( s name c-addr u xt -- s' )
+  3 pick scalar? if 2drop 2drop s" [anonymous]" msg+ else parts+ then ;
 lf-bridge set-current
-: msg-parts+ ( s name c-addr u -- s' )
-  2>r dup scalar? if drop s" [anonymous]" msg+ 2r> 2drop else 2r> parts+ then ;
-: msg-name+ ( s name -- s' ) s" ." msg-parts+ ;
+: msg-parts+ ( s name c-addr u -- s' ) ['] name-part+ joined+ ;
+: msg-name+ ( s name -- s' ) s" ." ['] shown-part+ joined+ ;
 : kexc-text ( c-addr u -- x ) msg-new kexc-other ;
 bridge-close
 base !

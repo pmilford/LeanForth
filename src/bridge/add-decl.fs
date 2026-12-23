@@ -695,6 +695,15 @@ lf-bridge set-current
 \ Lean.EnvironmentHeader, or 0 for an object that is no Kernel.Environment.
 : kenv-header ( kenv -- header | 0 )
   dup scalar? if drop 0 exit then  dup ctor-num-objs 6 = if 5 ctor-get else drop 0 then ;
+\ The map of its imports' constants (Environment.constants.map1), or 0: one object in
+\ every Environment that Lean makes of another by adding to it.
+: imports-of ( kenv -- map | 0 )
+  dup kenv-header 0= if drop 0 exit then
+  0 ctor-get dup object? if 0 ctor-get then ;
+\ The kernel environment that the file imported, or 0 when Lean's front end imported none
+\ (borrowed: the Environment lives as long as the run).
+: file-kenv ( -- kenv | 0 )
+  runtime-first-marked dup if counted to-kernel-env dup dec then ;
 lf-bridge-private set-current
 7 cells 4 + constant is-module   \ EnvironmentHeader.isModule, after the trust level
 lf-bridge set-current
