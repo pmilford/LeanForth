@@ -8,3 +8,19 @@ old = '''  dup lf-slot-usable? 0= if 2drop 0 outcome-ok exit then'''
 new = '''  dup lf-slot-accepted? 0= if 2drop 0 outcome-ok exit then'''
 test = "$GFORTH tests/core/check-block.fs"
 reason = "an axiom reached only through a block that B3 rejects is missing from the names a theorem rests on"
+
+[[fault]]
+id = "elab-proved-by-names"
+file = "src/cli/elab.fs"
+old = '''  dup el el-named @ <> if axioms-unread throw then  lf-env-unproved 0= ;'''
+new = '''  drop el el-named @ lf-env-unproved 0= ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "elab calls a theorem proved when the names of its axioms are missing, whatever the kernel's bits say"
+
+[[fault]]
+id = "elab-names-unlike-bits"
+file = "src/cli/elab.fs"
+old = '''  dup el el-named @ <> if axioms-unread throw then  lf-env-unproved 0= ;'''
+new = '''  lf-env-unproved 0= ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "elab gives a verdict for a slot whose named axioms are not those of its bits, instead of an internal fault"
