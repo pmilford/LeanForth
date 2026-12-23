@@ -234,6 +234,17 @@ T{ ' two s" w: rejected" says -> 1 true }T
 \ An axiom outside the allowlist: not proved, status 6; the axiom itself too.
 : by-axiom ( -- ) ax-A add thm-t add 0 ends ;
 T{ ' by-axiom s" t: accepted; NOT PROVED: depends on A; uses " says -> 6 true }T
+\ The kernel's bits decide, not the axioms named; where the two disagree the run is a fault
+\ and nothing is called accepted: bits changed after the check, in a slot that names no axiom
+\ and in one that names A (bit 8: an axiom outside the allowlist; 1: propext).
+: bits! ( bits -- ) ks-slot lf-env lf-env-slot lf-slot-axioms ! ;
+: unnamed ( -- ) truth add 8 bits! 0 ends ;
+: unnamed-listed ( -- ) truth add 1 bits! 0 ends ;
+: named-only ( -- ) ax-A add thm-t add 0 bits! 0 ends ;
+T{ ' unnamed s\" \nerror: internal fault; nothing of the file is reported\n" says
+   ' unnamed s" p: accepted" says -> 5 true 5 false }T
+T{ ' unnamed-listed s" p: accepted" says -> 5 false }T
+T{ ' named-only s" t: accepted" says  ' named-only s\" \"proved\":true" by-json -> 5 false 5 false }T
 \ In a namespace: an example Lean does not keep, by its last part; a private declaration and a
 \ helper that rest on an axiom, each with its own line.
 : deep-thm ( name -- decl ) {: n :}
@@ -784,6 +795,10 @@ T{ ' by-import-stops status-of -> 1 }T
 T{ ' ends-late s\" \np: accepted" says  ' deadlocks-late s\" \np: accepted" says
    ' interprets-late s\" \np: accepted" says  ' faults-late s\" p: accepted" says
    ' raises-late s\" p: accepted" says -> 2 true 2 true 2 true 5 false 5 false }T
+\ Bits and named axioms that disagree are a fault there too.
+: unnamed-late ( -- ) truth add 8 bits! ends-itself ;
+T{ ' unnamed-late s\" \nerror: internal fault; nothing of the file is reported\n" says
+   ' unnamed-late s" p: accepted" says -> 5 true 5 false }T
 \ Before anything was added there is no session to read.
 T{ ' ends-itself s" accepted" says -> 2 false }T
 \ A fault in that report itself (the newest constant without its name): said, and 5, never 2.

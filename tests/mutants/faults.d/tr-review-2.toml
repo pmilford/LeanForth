@@ -1,0 +1,212 @@
+# Faults of the standing review of 2026-12-22 (the axioms a report names, the saved results'
+# number, the index arithmetic and the unsupported forms).
+
+[[fault]]
+id = "axd-added-slot-empty"
+file = "src/kernel/environment.fs"
+old = '''  dup lf-slot-usable? 0= if 2drop 0 outcome-ok exit then'''
+new = '''  dup lf-slot-accepted? 0= if 2drop 0 outcome-ok exit then'''
+test = "$GFORTH tests/core/check-block.fs"
+reason = "an axiom reached only through a block that B3 rejects is missing from the names a theorem rests on"
+
+[[fault]]
+id = "elab-proved-by-names"
+file = "src/cli/elab.fs"
+old = '''  dup el el-named @ <> if axioms-unread throw then  lf-env-unproved 0= ;'''
+new = '''  drop el el-named @ lf-env-unproved 0= ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "elab calls a theorem proved when the names of its axioms are missing, whatever the kernel's bits say"
+
+[[fault]]
+id = "elab-names-unlike-bits"
+file = "src/cli/elab.fs"
+old = '''  dup el el-named @ <> if axioms-unread throw then  lf-env-unproved 0= ;'''
+new = '''  lf-env-unproved 0= ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "elab gives a verdict for a slot whose named axioms are not those of its bits, instead of an internal fault"
+
+[[fault]]
+id = "cli-unnamed-axioms-status-0"
+file = "src/cli/leanforth.fs"
+old = '''  ['] cli-axiom-named lf-env-axiom-deps cli-axioms-listed'''
+new = '''  ['] cli-axiom-named lf-env-axiom-deps ok?'''
+test = "$GFORTH tests/cli/leanforth.fs"
+reason = "with no room for the list of axioms check names none and still ends with status 0"
+
+[[fault]]
+id = "cli-json-unnamed-axioms-status-0"
+file = "src/cli/check-json.fs"
+old = '''['] cj-unlisted lf-env-axiom-deps cli-axioms-listed drop'''
+new = '''['] cj-unlisted lf-env-axiom-deps drop'''
+test = "$GFORTH tests/cli/leanforth.fs"
+reason = "with no room for the list of axioms the JSON report has an empty notProvedBy and status 0"
+
+[[fault]]
+id = "cli-unnamed-axioms-silent"
+file = "src/cli/leanforth.fs"
+old = '''  0= if ."  (there was no room to list the names)" then ;'''
+new = '''  drop ;'''
+test = "$GFORTH tests/cli/leanforth.fs"
+reason = "check says depends on an axiom, not that its names could not be listed"
+
+[[fault]]
+id = "verdict-line-swallows-next"
+file = "scripts/check-verdict-version.py"
+old = '''(?:\n(?!\n|{KEPT}|[A-Z]'''
+new = '''(?:\n(?!\n|[A-Z]'''
+test = "python3 tests/scripts/test_check_verdict_version.py"
+reason = "of several lines that give reasons for commits only the first is read"
+
+[[fault]]
+id = "verdict-any-reason"
+file = "scripts/check-verdict-version.py"
+old = '''            if REASON.match(reason):'''
+new = '''            if reason:'''
+test = "python3 tests/scripts/test_check_verdict_version.py"
+reason = "a change to the checker's rules passes with a line that gives no reason"
+
+[[fault]]
+id = "verdict-same-number-passes"
+file = "scripts/check-verdict-version.py"
+old = '''    if new > old:'''
+new = '''    if new >= old:'''
+test = "python3 tests/scripts/test_check_verdict_version.py"
+reason = "a change to the checker without a new number loads results saved under other rules as current"
+
+[[fault]]
+id = "verdict-check-not-asked-at-push"
+file = "scripts/push.sh"
+old = '''[ $q = 0 ] && [ $v = 0 ] && [ $s = 0 ]'''
+new = '''[ $q = 0 ] && [ $s = 0 ]'''
+test = "python3 tests/scripts/test_tested_tree.py Push.test_failure_is_not_pushed"
+reason = "main is pushed though a commit changed the checker without a word about saved results"
+
+[[fault]]
+id = "shift-cutoff-variable-kept"
+file = "src/kernel/mixed-shift.fs"
+old = '''over lf-term-first@ over frame-context @ < if lf-rebuild-keep exit then'''
+new = '''over lf-term-first@ over frame-context @ 1+ < if lf-rebuild-keep exit then'''
+test = "$GFORTH tests/core/mixed-shift.fs"
+reason = "lift_loose_bvars keeps the variable at the cutoff, so a term put under a binder is captured by it"
+
+[[fault]]
+id = "inst-replacement-not-lifted"
+file = "src/kernel/mixed-instantiate.fs"
+old = '''dup lf-instjob-replacement @ over frame-context @ rot lf-mshift-inside ;'''
+new = '''dup lf-instjob-replacement @ 0 rot lf-mshift-inside ;'''
+test = "$GFORTH tests/core/mixed-instantiate.fs"
+reason = "instantiate puts the replacement under binders without raising its variables, which are then captured"
+
+[[fault]]
+id = "inst-outer-not-lowered"
+file = "src/kernel/mixed-instantiate.fs"
+old = ''': lf-minst-lower ( index -- result outcome ) 1- lf-term-bvar'''
+new = ''': lf-minst-lower ( index -- result outcome ) lf-term-bvar'''
+test = "$GFORTH tests/core/mixed-instantiate.fs"
+reason = "instantiate leaves an outer variable as it was, though the binder it was counted over is gone"
+
+[[fault]]
+id = "inst-target-one-off"
+file = "src/kernel/mixed-instantiate.fs"
+old = '''2dup frame-context @ < if 2drop outcome-ok else rot drop lf-minst-outer then ;'''
+new = '''2dup frame-context @ 1+ < if 2drop outcome-ok else rot drop lf-minst-outer then ;'''
+test = "$GFORTH tests/core/mixed-instantiate.fs"
+reason = "instantiate keeps the variable it is to replace, and replaces none"
+
+[[fault]]
+id = "beta-reduced-head-dropped"
+file = "src/kernel/mixed-beta.fs"
+old = '''else swap lf-mbeta-argument lf-term-app lf-rebuild-allocated then ;'''
+new = '''else drop outcome-ok then ;'''
+test = "$GFORTH tests/core/mixed-beta.fs"
+reason = "an application whose head reduced is given back as it was, its reduction lost"
+
+[[fault]]
+id = "beta-contractum-not-reduced"
+file = "src/kernel/mixed-beta.fs"
+old = '''r@ lf-mbeta-step dup ok? if drop r> ['] frame-return frame-call else r> 0 then ;'''
+new = '''r@ lf-mbeta-step r> 0 ;'''
+test = "$GFORTH tests/core/mixed-beta.fs"
+reason = "beta stops after one contraction, though the result is again a lambda applied"
+
+[[fault]]
+id = "beta-any-head-contracts"
+file = "src/kernel/mixed-beta.fs"
+old = ''': lf-mbeta-lambda? ( node -- flag ) lf-term-tag@ lf-tag-lam = ;'''
+new = ''': lf-mbeta-lambda? ( node -- flag ) lf-term-tag@ dup lf-tag-lam = swap lf-tag-pi = or ;'''
+test = "$GFORTH tests/core/mixed-beta.fs"
+reason = "an application of a Pi is contracted as if the Pi were a lambda"
+
+[[fault]]
+id = "form-leaf-is-prop"
+file = "src/core/unsupported-forms.fs"
+old = '''  lf-tag-unsupported swap 0 lf-term-add lf-hterm-result ;'''
+new = '''  drop lf-tag-sort 0 0 lf-term-add lf-hterm-result ;'''
+test = "$GFORTH tests/core/check-declaration.fs"
+reason = "trust boundary: a form the checker does not support is staged as Prop, so its declaration is checked with other content"
+
+[[fault]]
+id = "form-not-recorded"
+file = "src/core/unsupported-forms.fs"
+old = '''  lf-tag-unsupported swap 0 lf-term-add lf-hterm-result ;'''
+new = '''  drop lf-tag-unsupported lf-form-let 0 lf-term-add lf-hterm-result ;'''
+test = "$GFORTH tests/core/check-declaration.fs"
+reason = "every unsupported form is reported as a let"
+
+[[fault]]
+id = "form-any-number"
+file = "src/core/unsupported-forms.fs"
+old = ''': lf-form? ( form -- flag ) lf-form-let lf-form-proj between? ;'''
+new = ''': lf-form? ( form -- flag ) drop true ;'''
+test = "$GFORTH tests/core/check-declaration.fs"
+reason = "a number that names no form makes a leaf"
+
+[[fault]]
+id = "core-limit-zero"
+file = "scripts/core_limit.py"
+old = '''resource.setrlimit(resource.RLIMIT_CORE, (1, 1))'''
+new = '''resource.setrlimit(resource.RLIMIT_CORE, (0, 0))'''
+test = "python3 tests/mutants/test_mutants.py RunnerTest.test_no_crash_dump"
+reason = "a limit of 0 does not stop a dump where core_pattern is a pipe: 7 GB on the owner's disk for each crash"
+
+[[fault]]
+id = "core-limit-not-for-faults"
+file = "scripts/mutants.py"
+old = '''    no_core_dumps()   # a planted fault may crash the engine it runs on
+'''
+new = ''''''
+test = "python3 tests/mutants/test_mutants.py RunnerTest.test_no_crash_dump"
+reason = "a planted fault that crashes the engine leaves a dump"
+
+[[fault]]
+id = "core-limit-not-in-make"
+file = "Makefile"
+old = '''NO_CORE_DUMPS := $(shell prlimit --core=1:1 --pid $$PPID 2>/dev/null)'''
+new = '''NO_CORE_DUMPS :='''
+test = "python3 tests/scripts/test_tested_tree.py NoCrashDumps"
+reason = "a crash under a plain make leaves a dump"
+
+[[fault]]
+id = "core-limit-not-in-pre-tier"
+file = "scripts/pre-tier.sh"
+old = '''prlimit --core=1:1 --pid $$ 2>/dev/null'''
+new = '''true'''
+test = "python3 tests/scripts/test_tested_tree.py NoCrashDumps"
+reason = "a crash in a check pre-tier.sh starts itself leaves a dump"
+
+[[fault]]
+id = "core-limit-not-in-records"
+file = "scripts/tested-tree.py"
+old = '''    no_core_dumps()
+'''
+new = ''''''
+test = "python3 tests/scripts/test_tested_tree.py NoCrashDumps"
+reason = "a crash in a recorded run leaves a dump"
+
+[[fault]]
+id = "cli-fault-read-as-limit"
+file = "src/cli/tally.fs"
+old = ''': full-or-fault ( outcome -- code ) outcome-full = if exit-limit else exit-fault then ;'''
+new = ''': full-or-fault ( outcome -- code ) drop exit-limit ;'''
+test = "$GFORTH tests/cli/leanforth.fs"
+reason = "an internal fault while the axioms are listed is reported as a want of room"

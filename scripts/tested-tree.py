@@ -98,6 +98,8 @@ import tempfile
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from core_limit import no_core_dumps  # noqa: E402
 _spec = importlib.util.spec_from_file_location("test_tier", os.path.join(HERE, "test-tier.py"))
 test_tier = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(test_tier)
@@ -778,6 +780,7 @@ def list_records(show_all):
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
+    no_core_dumps()
     # A recorded run never skips the Mathlib slice comparison for want of the export
     # (tests/front/check_mathlib_slice.py skips it only for a user's plain make check).
     os.environ["REQUIRE_MATHLIB"] = "1"

@@ -132,7 +132,8 @@ require ./check-run.fs
 \ the axioms outside the allowlist that make it so (notProvedBy).
 : cj-unlisted ( d -- ) dup lf-env-unlisted? if cj-name-text cj-string else drop then ;
 : cj-not-proved-by ( d -- )
-  s" notProvedBy" cj-key cj-array ['] cj-unlisted lf-env-axiom-deps drop cj-end-array ;
+  s" notProvedBy" cj-key cj-array ['] cj-unlisted lf-env-axiom-deps cli-axioms-listed drop
+  cj-end-array ;
 \ An accepted declaration's axioms, read as every report reads them
 \ (tally.fs decl-axioms: never unknown, an internal fault instead).
 : cj-axioms ( d -- )

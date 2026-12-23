@@ -626,8 +626,34 @@ T{ false planted true planted -> 0 1 6 1 }T
   planted-text planted-line says? >r s" axioms: 1 NOT PROVED" says? >r noted? nip nip
   r> r> swap rot ;
 T{ false planted-says true planted-says -> true true true true true false }T
+\ With no room for the list of names (review of 2026-12-22, L2) the line says so and the
+\ status is 3, never 0 with an axiom unnamed: a check of an axiom, as text and as JSON,
+\ with each allocation of the whole run refused in turn. named counts the reports that name
+\ it, unnamed those that say it is not, wrong those of status 0 without the name.
+variable named   variable unnamed   variable wrong#
+: axiom-check ( json? -- code ) cli-options cli-no-manifest if cli-json then postulate cli-check ;
+: refused-check ( json? k -- code c-addr u more? )   \ more?: the refusal was reached
+  context-new throw dup >r context-use  heap-refusals ! ['] axiom-check >string-execute
+  heap-refusals @ 0= 0 heap-refusals !  context-main context-use r> context-free throw ;
+: name-text ( json? -- c-addr u )
+  if s\" \"notProvedBy\":[\"composition\"]" else s" NOT PROVED: depends on composition" then ;
+: unnamed-text ( json? -- c-addr u ) if s\" \"notProvedBy\":[]" else
+  s" NOT PROVED: depends on an axiom (there was no room to list the names)" then ;
+: report-seen ( json? code c-addr u -- ) {: json? code a u :}
+  a u json? name-text says? nip nip {: name? :}  name? if 1 named +! then
+  code 0= name? 0= and if 1 wrong# +! then
+  a u json? unnamed-text says? nip nip if 1 unnamed +!  code exit-limit <> if 1 wrong# +! then then ;
+: refusals-seen ( json? -- named? unnamed? wrong )
+  {: json? :}  0 named ! 0 unnamed ! 0 wrong# !
+  0 begin 1+ dup >r json? r> refused-check {: more? :} json? -rot 2>r swap 2r> report-seen
+  more? 0= until drop  named @ 0> unnamed @ 0> wrong# @ ;
+T{ false refusals-seen true refusals-seen -> true true 0 true true 0 }T
 [then]
 cli-options
+\ The code of each outcome of asking for the axioms: only a full store is a resource limit.
+: listed ( outcome -- listed? code ) cli-start cli-axioms-listed cli-worst @ ;
+T{ outcome-ok listed outcome-full listed outcome-invalid listed ->
+   true exit-accepted false exit-limit false exit-fault }T
 
 \ "Accepted" is the kernel's test for every report (tally.fs
 \ decl-accepted?; reviews N1, PB2): an ok outcome on a slot that is not

@@ -1451,6 +1451,43 @@ class NoLabel(unittest.TestCase):
                                   "depends on an axiom"]))
 
 
+class ThroughRejectedBlock(unittest.TestCase):
+    """tests/cli/b3-axiom.ndjson: axioms A, B : Prop and b : B, an inductive T with T.mk : A -> T
+    whose recursor's field k was altered, so that B3 alone rejects the block and later
+    declarations may still use T, as in Lean. viaT rests on A through T only, viaTandB on A, B
+    and b: every report names all of them (2026-12-22: A was missing)."""
+
+    EXPORT = "tests/cli/b3-axiom.ndjson"
+    RESTS = {"viaT": ["A"], "viaTandB": ["A", "B", "b"]}
+
+    def named(self, *args):
+        """The axioms each of the two lines names, and the status."""
+        status, out, err = run("check", *args)
+        found = dict(re.findall(r"^(viaT\w*): accepted.*; NOT PROVED: depends on (.*)$", out, re.M))
+        return status, {name: axioms.split(", ") for name, axioms in found.items()}
+
+    def test_text(self):
+        for more in ([], ["--jobs", "2"], ["--strict-axioms"]):
+            self.assertEqual(self.named("--no-manifest", *more, self.EXPORT), (1, self.RESTS), more)
+
+    def in_json(self, *args):
+        status, got, _ = report(*args)
+        verdicts = [d["verdict"] for d in got["declarations"]]
+        self.assertEqual(verdicts, ["accepted"] * 3 + ["rejected"] * 3 + ["accepted"] * 3)
+        return status, {d["name"]: d["notProvedBy"] for d in got["declarations"][6:8]}
+
+    def test_json(self):
+        for more in ([], ["--jobs", "2"]):
+            self.assertEqual(self.in_json("--no-manifest", *more, self.EXPORT), (1, self.RESTS), more)
+
+    def test_snapshot(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = str(Path(folder) / "b3.lfsnap")
+            self.assertEqual(run("check", "--no-manifest", "--save-snapshot", path, self.EXPORT)[0], 1)
+            self.assertEqual(self.named("--snapshot", path), (1, self.RESTS))
+            self.assertEqual(self.in_json("--snapshot", path), (1, self.RESTS))
+
+
 CASES_ALL = [
     [COMPOSITION], [FIXTURE], [CHAIN], [INDUCTIVE], ["tests/cli/unfold.ndjson"],
     [f"{CASES}/composition-wrong-argument.ndjson"],

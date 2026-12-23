@@ -25,6 +25,7 @@ import contextlib
 import io
 import os
 import re
+import resource
 import sys
 import tempfile
 import time
@@ -180,6 +181,15 @@ class RunnerTest(unittest.TestCase):
         self.assertRegex(serial[1], r"(?m)^slow-first|^caught +slow-first")
         order = re.findall(r"(?m)^(?:caught|survived|SURVIVED|CAUGHT)[^\n]*?(\S+) +exit", serial[1])
         self.assertEqual(order, ["slow-first", "drops-alpha", "changes-beta", "unseen", "gap-but-caught"])
+
+    def test_no_crash_dump(self):
+        """Controls and faults run with a core limit of 1 byte (scripts/core_limit.py), whatever this test's own is."""
+        resource.setrlimit(resource.RLIMIT_CORE, (0, resource.getrlimit(resource.RLIMIT_CORE)[1]))
+        limit = "grep -q '^Max core file size  *1  *1 ' /proc/self/limits"
+        text = (entry("control-needs-the-limit", "alpha", "gamma", test=f"{limit} && sh check.sh") +
+                entry("fault-has-the-limit", "beta", "delta", test=f"{limit}", equivalent="only the limit is read"))
+        status, output = self.run_list(text)
+        self.assertEqual(status, 0, output)
 
     def test_faults_run_at_once_each_in_its_own_copy(self):
         """Two tests that both see their own fault planted, and each other's marker: only side

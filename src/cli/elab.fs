@@ -125,7 +125,7 @@ begin-structure /el
   field: el-noted           \ wrong attempts Lean went on without
   field: el-audited         \ the file's own constants that the final environment has
   /memo +field el-met       \ those constants, by address
-  field: el-unlisted        \ of one slot: its axioms outside the allowlist
+  field: el-named           \ of one slot: the bits of the axioms named for it, joined
   field: el-elaborating     \ true from Lean's front end to the report's first line
   field: el-begun           \ true once the report has begun
   field: el-told            \ true: Lean ended the file, so its messages were printed
@@ -312,8 +312,12 @@ texts-end constant seed-files
 \ ---- The axioms of a slot, each xt ( d -- ) once; an accepted slot's are always
 \ readable.
 : axioms-each ( d xt -- ) lf-env-axiom-deps ok? 0= if axioms-unread throw then ;
-: unlisted+ ( d -- ) lf-env-unlisted? if 1 el el-unlisted +! then ;
-: proved? ( d -- flag ) 0 el el-unlisted ! ['] unlisted+ axioms-each el el-unlisted @ 0= ;
+\ The kernel's own bits decide whether a slot is proved, as for `check`. The axioms named
+\ must join to the same bits: a list that says otherwise is a fault, no verdict.
+: named+ ( d -- ) decl-axioms el el-named lf-or! ;
+: proved? ( d -- flag )
+  0 el el-named !  dup ['] named+ axioms-each  decl-axioms
+  dup el el-named @ <> if axioms-unread throw then  lf-env-unproved 0= ;
 
 \ ---- Names.
 \ A name's text: an example's, and a private name without its module.

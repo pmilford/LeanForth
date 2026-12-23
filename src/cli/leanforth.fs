@@ -373,8 +373,6 @@ end-structure
 : cli-faulted? ( -- flag ) cli-ops ops-stopped? @ execute ;
 \ Verdicts only from the run's own environment, by identity.
 : cli-made? ( -- flag ) cli-ops ops-ours? @ execute lf-env-view ok? and ;
-\ No room is a resource limit; anything else is a fault.
-: full-or-fault ( outcome -- code ) outcome-full = if exit-limit else exit-fault then ;
 
 \ Counting: each declaration whose check began by the verdict its slot
 \ holds (skipped, or its outcome; and NOT PROVED apart), the rest not
@@ -398,14 +396,17 @@ end-structure
 : cli-why. ( d -- ) cli-kept cli-reason. ;
 \ An accepted declaration that depends on an axiom outside the allowlist
 \ is NOT PROVED, each such axiom named (in file order, separated by
-\ commas; cli-axioms-named counts the names printed).
+\ commas; cli-axioms-named counts the names printed), or, with no room for
+\ the list, that they are not named, and the status of a resource limit.
 : cli-axioms-named ( -- addr ) cli-state run-named ;
 : cli-axiom-named ( d -- )
   dup lf-env-unlisted? 0= if drop exit then
   cli-axioms-named @ if ." , " then 1 cli-axioms-named +! cli-name. ;
 : cli-depends. ( d -- )
   ." depends on " 0 cli-axioms-named !
-  ['] cli-axiom-named lf-env-axiom-deps drop cli-axioms-named @ 0= if ." an axiom" then ;
+  ['] cli-axiom-named lf-env-axiom-deps cli-axioms-listed
+  cli-axioms-named @ 0= if ." an axiom" then
+  0= if ."  (there was no room to list the names)" then ;
 : cli-not-proved. ( d -- )
   dup decl-outcome over decl-axioms not-proved?
   if ." ; NOT PROVED: " cli-depends. else drop then ;

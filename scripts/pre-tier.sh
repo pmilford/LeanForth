@@ -6,6 +6,7 @@
 # Exit 0 only if every check passed; prints one line per check, then runs the unit tests the branch
 # reaches since BASE on every Gforth (make test-hosts; minutes when a change reaches many).
 set -u
+prlimit --core=1:1 --pid $$ 2>/dev/null   # no crash dump of a test (scripts/core_limit.py)
 G=${GFORTH:-$PWD/.tools/gforth/bin/gforth}
 L=${LEAN:-$PWD/.tools/elan/toolchains/leanprover--lean4---v4.35.0/bin/lean}
 B=${BASE:-main}
@@ -17,6 +18,7 @@ run "test classes"              python3 scripts/test-classes.py
 run "duplicates"                python3 scripts/check-duplicates.py
 run "new small copies"          python3 scripts/check-duplicates.py --new-words --base "$B"
 run "forth quality + review log" python3 scripts/check-forth-quality.py
+run "verdict version"           python3 scripts/check-verdict-version.py --base "$B"
 run "library callers"           python3 scripts/check-lib-callers.py
 run "outcome steps"             python3 scripts/check-outcome-steps.py
 run "progress"                  python3 scripts/check-progress.py

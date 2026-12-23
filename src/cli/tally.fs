@@ -114,6 +114,12 @@ end-structure
 : cli-strict-axioms! ( flag -- ) cli-tally-state tallied-strict ! ;
 : cli-strict-axioms? ( -- flag ) cli-tally-state tallied-strict @ ;
 : cli-code! ( code -- ) cli-worst @ worse-code cli-worst ! ;
+\ No room is a resource limit; anything else is a fault.
+: full-or-fault ( outcome -- code ) outcome-full = if exit-limit else exit-fault then ;
+\ The outcome of asking for the axioms a declaration rests on (lf-env-axiom-deps, which
+\ gives all of them or none): a report that could not name them has that code.
+: cli-axioms-listed ( outcome -- listed? )
+  dup ok? tuck 0= if full-or-fault cli-code! else drop then ;
 \ Count a verdict (an outcome, or skipped), and its code.
 : cli-tally ( verdict -- ) dup verdict>code cli-code! cli-count-of 1 swap +! ;
 \ Whether a verdict with the axiom set bits is NOT PROVED: accepted, and

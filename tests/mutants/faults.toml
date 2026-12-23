@@ -12719,8 +12719,8 @@ quick = true
 [[fault]]
 id = "cov2-axiom-row-rejected-slot-fails"
 file = "src/kernel/environment.fs"
-old = '''  dup lf-slot-accepted? 0= if 2drop 0 outcome-ok exit then'''
-new = '''  dup lf-slot-accepted? 0= if 2drop 0 outcome-invalid exit then'''
+old = '''  dup lf-slot-usable? 0= if 2drop 0 outcome-ok exit then'''
+new = '''  dup lf-slot-usable? 0= if 2drop 0 outcome-invalid exit then'''
 test = "$GFORTH tests/core/check-block.fs"
 reason = "the axiom table stops at a rejected slot below an accepted declaration, so that declaration's axioms cannot be reported"
 

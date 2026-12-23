@@ -91,6 +91,10 @@ endif
 # A recipe's own run of Lean: refused by scripts/lean_pin.py before it starts.
 LEAN_CHECKED = python3 scripts/lean_pin.py check '$(LEAN)' && $(RUN) $(LEAN)
 
+# No crash dump of a test, whatever this make starts: its own core limit is set to 1 byte
+# (scripts/core_limit.py says why 1).
+NO_CORE_DUMPS := $(shell prlimit --core=1:1 --pid $$PPID 2>/dev/null)
+
 # Every test command is stopped after TEST_TIMEOUT seconds and then fails,
 # so a looping test cannot stall a local run or CI. Uses GNU timeout(1).
 TEST_TIMEOUT ?= 1800
@@ -226,7 +230,8 @@ check-portable-forth:
 # Forth review log and style ratchet (docs/development/forth-reviews/LOG.md,
 # tests/forth-quality-baseline.json): fails on main for an unreviewed Forth change; also the lib-caller and
 # duplicate checks (plan 9.4.8f), and the shape of each step given to ok-apply, ok-apply2 or ok-apply3
-# (scripts/check-outcome-steps.py; review of cleanup-families-3, H1).
+# (scripts/check-outcome-steps.py; review of cleanup-families-3, H1). Of scripts/check-verdict-version.py only
+# its tests: the check compares a branch with its base, in scripts/pre-tier.sh and push.sh.
 check-forth-quality:
 	$(RUN) python3 tests/scripts/test_check_forth_quality.py
 	$(RUN) python3 tests/scripts/test_forth_metrics.py
@@ -240,6 +245,7 @@ check-forth-quality:
 	$(RUN) python3 tests/scripts/test_small_copies.py
 	$(RUN) python3 tests/scripts/test_check_outcome_steps.py
 	$(RUN) python3 scripts/check-outcome-steps.py
+	$(RUN) python3 tests/scripts/test_check_verdict_version.py
 
 # Report-only Forth style metrics (word length, globals, locals, shuffling);
 # see docs/development/FORTH_STYLE.md. Never fails on style.

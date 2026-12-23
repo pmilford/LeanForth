@@ -1576,8 +1576,9 @@ end-structure
   lf-axd-state dup lf-axd-env @ lf-env lf-envh-identity @ =
   swap lf-axd-limit @ lf-env-limit = and ;
 : lf-axd-ready ( -- outcome ) lf-axd-current? if outcome-ok else lf-axd-reset then ;
-\ Slot j's row: the empty row when it is not accepted; else, in the free
-\ space above the rows, its dependencies' rows joined and its own bit,
+\ Slot j's row: the empty row when no later declaration may use it (a block
+\ that B3 alone rejects may be used, and carries its axioms' bits); else, in
+\ the free space above the rows, its dependencies' rows joined and its own bit,
 \ then shared with an equal row or kept.
 : lf-axd-or ( r -- )
   lf-axd-row lf-axd-top lf-axd-width@ cells bounds ?do
@@ -1604,7 +1605,7 @@ end-structure
 : lf-axd-add ( j slot -- r outcome ) tuck swap lf-axd-join lf-axd-shared lf-axd-row-for ;
 : lf-axd-made ( j -- r outcome )
   dup lf-env-readable 0= if drop 0 outcome-ok exit then
-  dup lf-slot-accepted? 0= if 2drop 0 outcome-ok exit then
+  dup lf-slot-usable? 0= if 2drop 0 outcome-ok exit then
   lf-axd-width@ lf-axd-rows slab-room ['] lf-axd-add ok-apply2 ;
 : lf-axd-unnumbered? ( j -- flag )
   dup lf-axd-axiom? if lf-axd-number slab-at @ 0< else drop false then ;
