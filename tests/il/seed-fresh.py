@@ -31,7 +31,7 @@ def fresh(lean, stem, sources):
                               "--file", source, *fixtures.FLAGS.get(stem, ())],
                              capture_output=True, text=True, cwd=ROOT, env=env)
         committed = (fixtures.FIX / f"{stem}.seed").read_bytes()
-        same = run.returncode == 0 and out.read_bytes() == committed
+        same = run.returncode == 0 and fixtures.without_words(stem, out.read_bytes()) == committed
     if not same:
         print(f"seed-fresh: {stem}.seed differs from the dumper's (exit {run.returncode})")
     return same

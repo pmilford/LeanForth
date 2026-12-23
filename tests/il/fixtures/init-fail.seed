@@ -364,7 +364,7 @@ L mkPanicMessage._closed_2
 L mkPanicMessage._closed_0
 L mkPanicMessage._closed_1
 L mkPanicMessageWithDecl._closed_0
-E dbgSleep tobj 3 1 0 erased 2 0 u32 3 0 tobj 1 standard all lean_dbg_sleep
+E dbgSleep tobj 3 1 0 erased 2 0 u32 3 0 tobj 1 standard all lean_il_test_gone
 F mkPanicMessage._closed_2 obj 0
 V 1 obj str :%20
 R 1

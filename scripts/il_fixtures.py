@@ -119,6 +119,9 @@ FLAGS = {"options": ("--reached",), "frontend": ("--own",), "import": ("--own",)
 # files (lib/lean; slice 5a: their `import Init`, and Import.lean's importModules, read them).
 SEEDS = {"frontend": "init std lean tests/il/fixtures/frontend.seed",
          "import": "init std lean tests/il/fixtures/import.seed"}
+# The C names a fixture's seed must hold no runtime word for, each with the made-up one it gets
+# there (pinned Lean, which prints the wants, has the real one).
+MISSING = {"init-fail": ((b"lean_dbg_sleep", b"lean_il_test_gone"),)}
 NATIVE_RUNS = 5
 RUN_LINE = re.compile(r"-- run: (\S+)(.*?)(?:\s+-- status (\d+))?$")
 
@@ -200,11 +203,21 @@ def make(lean, source, stem):
         return make_in(lean, source, stem, env, links)
 
 
+def without_words(stem, seed):
+    """The dumped seed (bytes) with the C names of MISSING changed to ones no runtime word has."""
+    for name, gone in MISSING.get(stem, ()):
+        if seed.count(name) != 1:
+            raise ValueError(f"{stem}.seed names {name} {seed.count(name)} times, not once")
+        seed = seed.replace(name, gone)
+    return seed
+
+
 def make_in(lean, source, stem, env, links):
     """make, with the imports compiled: env finds them, links are their C files."""
     seed = FIX / f"{stem}.seed"
     if dump(lean, seed, source, *FLAGS.get(stem, ()), env=env):
         return 1
+    seed.write_bytes(without_words(stem, seed.read_bytes()))
     sigs = signatures(seed)
     cases = []
     for line in source.read_text(encoding="utf-8").splitlines():

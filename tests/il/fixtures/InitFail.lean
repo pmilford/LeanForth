@@ -1,6 +1,7 @@
 /-
 Constants whose initialisers bin/leanforth run cannot complete (the review of slice S1 of
-2026-12-19, H1): each initialiser calls dbgSleep, whose runtime word src/rt lacks, so the
+2026-12-19, H1): each initialiser calls dbgSleep, which the seed gives a C name that no runtime word has
+(scripts/il_fixtures.py, MISSING: a word that is only not written yet may be written one day), so the
 run must stop with status 5 before NAME, as Lean's main stops before user code when an
 initialiser fails, never print a value made from a constant that holds none. Each
 `-- run: NAME ARG... -- status N` line is a run of `bin/leanforth run --seed

@@ -55,7 +55,7 @@ FIXTURES = (("run.expected", "run.seed"), ("init-fail.expected", "init-fail.seed
 # its four constants of Init that are not closed terms (System.Platform.numBits, Nat.reprArray, a
 # boxed constant, and IO.stdGenRef, whose initialiser every file seed holds: Lean's main runs every
 # imported module's, review tr-p3a M4), then k's initialiser fails (it reads its closed term, which
-# calls dbgSleep) and no later one runs (withErrRet); its 39 closed terms, the 28 that
+# calls dbgSleep, here without a runtime word) and no later one runs (withErrRet); its 39 closed terms, the 28 that
 # IO.Error.toString reads among them, are read at their first use, never initialised (M3); with --keep-going (a development aid
 # that departs from Lean on purpose) every later one runs too and each failure is listed, and the
 # run still exits 5.
@@ -66,7 +66,7 @@ FIXTURES = (("run.expected", "run.seed"), ("init-fail.expected", "init-fail.seed
 STATS = ((["--stats"], "init-fail.seed", ["initialised 4 failed 1"], 5),
          (["--keep-going", "--stats"], "init-fail.seed",
           ["initialised 4 failed 2",
-           "initialisation failed: kn (THROW -4410, runtime word not yet written: dbg-sleep)"], 5),
+           "initialisation failed: kn (THROW -4410, runtime word not yet written: il-test-gone)"], 5),
          (["--stats"], "run.seed", ["exports bound as runtime words 8", "runtime words missing 0 uses 0"],
           0))
 # A seed run with --keep-going and a NAME: it stops with status 5 before NAME, never a result.
