@@ -68,7 +68,7 @@ reason = "a type that check gives may lack a constant type's mdata, and nothing 
 [[fault]]
 id = "trkg-fault-pi-unasked"
 file = "src/bridge/fault.fs"
-old = '''f lf-iproj-pi? 0= if'''
+old = '''f pi-node? 0= if'''
 new = '''false if'''
 test = "$GFORTH -r 16M tests/bridge/ask.fs"
 reason = "what is no function is said to have a wrong argument"

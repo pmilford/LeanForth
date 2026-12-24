@@ -29,7 +29,6 @@
 
 base @ decimal
 require ../lib/xt-table.fs
-require ../kernel/infer-proj.fs
 require ./read-back.fs
 require ./guess.fs
 require ./kexc.fs
@@ -60,8 +59,9 @@ lf-bridge-private set-current
 : refuel ( -- ) default-fuel lf-minfer-fuel ! ;
 : typed? ( node -- type true | false ) refuel lf-minfer-walk ok? dup 0= if nip then ;
 : sort? ( type -- flag ) refuel 0 0 lf-minfer-sort-rule nip ok? ;
+: pi-node? ( node -- flag ) lf-minfer-pi? dup if nip nip then ;
 : pi-shown ( type -- type' )   \ ensure_pi_core: itself, or its normal form
-  dup lf-minfer-pi? if 2drop else refuel lf-minfer-whnf-job drop then ;
+  dup pi-node? 0= if refuel lf-minfer-whnf-job drop then ;
 : first@ ( node -- node' ) lf-term-first@ ;
 : second@ ( node -- node' ) lf-term-second@ ;
 
@@ -105,7 +105,7 @@ lf-bridge-private set-current
 : app-down ( e node -- e' node' true | exc|0 false ) {: e n :}
   n first@ typed? 0= if e app-fn n first@ true exit then
   pi-shown {: f :}
-  f lf-iproj-pi? 0= if e lf-diag-function-expected 5 thrown-at false exit then
+  f pi-node? 0= if e lf-diag-function-expected 5 thrown-at false exit then
   n second@ typed? if e f rot argument-apart false else e app-arg n second@ true then ;
 : binder-opened ( e node -- outcome )
   first@ lf-minfer-enter-binder  swap

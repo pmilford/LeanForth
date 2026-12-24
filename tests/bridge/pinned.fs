@@ -67,9 +67,15 @@ variable late   \ that sync task
   swap 0 box 1 io-map-task late !  base @ ref 2 ctor-2 ;
 : refused-one ( -- n flag )   \ how many refusals, and whether the first is of `wrong`
   refusals dup if 0 refusal@ refusal-name @ s" wrong" nm name-eq 0<> else false then ;
-T{ fresh promise-env s" wrong" bad-of add obj-tag  untouched? pin-broken? refused-one
+\ (One whose exception, unlike those with terms, does not hold the Environment.)
+: ill-of ( c-addr u -- decl ) A s" A" zero cst-u thm ;
+T{ fresh promise-env s" wrong" ill-of add obj-tag  untouched? pin-broken? refused-one
    -> 0 true false 1 true }T
 T{ late @ dup io-get-task-state swap task-get-own let-go refused-one -> 0 1 box 1 true }T
+\ An exception with terms has the Environment, after the question for them too: the task runs
+\ when the caller lets the exception go.
+T{ fresh promise-env s" wrong" bad-of add  untouched? pin-broken? rot dec
+   late @ io-get-task-state late @ task-get-own let-go -> true false 2 1 box }T
 
 \ ---- A question: Lean's find? for a constant and for a local variable; and the reading back of
 \ the answer, whose CATCH makes an answer of the THROW: the alarm alone tells of it.

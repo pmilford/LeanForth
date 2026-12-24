@@ -114,7 +114,7 @@ T{ 0 bv query s" does not support loose bound variables" lean-says? -> true }T
 T{ lctx s" nobody" fv query-in s" unknown free variable" lean-says? -> true }T
 : thrown ( r -- exc ) dup obj-tag abort" no exception" 0 ctor-get ;
 : exact-throw? ( r tag -- flag )   \ that constructor, nothing lacking
-  swap thrown obj-tag =  notes-now 0= and  lost? 0= and  kernel-bare? 0= and  notes-off ;
+  swap thrown obj-tag =  notes-now 0= and  kernel-bare? 0= and  lost? 0= and ;
 : thrown-term ( r k -- e ) swap thrown swap ctor-get ;
 : throws? ( e tag term -- flag )   \ with that term, in the third field
   {: e tag term :}  e ref query dup tag exact-throw?  swap 2 thrown-term term expr=? and ;
@@ -145,6 +145,8 @@ T{ s" S" nm 0 box bad expr-mk-proj 9 bad throws?  bad marked a0 app 9 bad throws
 : P-x ( -- e ) f0 P0 0 bv app app ;   \ f (P x), x : A
 T{ A P-x lam query dup 9 exact-throw? swap under -rot 0 entered-name? swap A expr=? -> true 1 true true }T
 T{ A P-x lam query 2 thrown-term app-arg app-arg fvar-name 0 entered-name? -> true }T
+\ (Its type is Lean's own, names and all, where it is the argument that does not fit.)
+T{ A A all f0 0 bv app lam query dup 9 exact-throw? swap 4 thrown-term A A all expr=? -> true true }T
 T{ A P-x all query under nip nip  A a0 all query dup 6 exact-throw? swap under nip nip -> 1 true 1 }T
 T{ A a0 P-x x-let query dup 9 exact-throw? swap under -rot 0 entered-name? swap A expr=? -> true 1 true true }T
 T{ lctx A f0 P0 h app app lam query-in under swap 1 entered-name? rot drop -> 5 true }T
