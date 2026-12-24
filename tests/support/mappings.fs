@@ -10,5 +10,6 @@
   s" /proc/sys/vm/max_map_count" r/o open-file throw >r
   pad 80 r@ read-line throw drop  r> close-file throw  pad swap evaluate ;
 : used-up ( room -- )
-  mappings-most mappings - swap - 2/ dup 2* pagesize * alloc-mmap throw
-  swap 0 ?do dup guardpage pagesize 2* + loop drop ;
+  mappings-most mappings - swap - dup 1+ pagesize * alloc-mmap throw swap
+  dup 1 and >r  2/ 0 ?do dup guardpage pagesize 2* + loop
+  r> if pagesize + guardpage else drop then ;   \ (at the block's end: one mapping more)
