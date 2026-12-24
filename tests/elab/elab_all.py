@@ -5,12 +5,13 @@
 
 One list with files that pass, one with a wrong proof, one that ends its process, one that
 never ends, one that is missing, one that imports another's module, and files beside their own and
-an altered module file of pinned Lean (--compare-all). Files over two proofs of one theorem too. The run where the files share a process
+an altered module file of pinned Lean (--compare-all). Files over two proofs of one theorem too, files
+that ask the kernel what it answers otherwise than Lean's, and Ctrl-C while files sleep. The run where the files share a process
 that read the modules, and the one where each has a process of its own (--separate), must give each file the
 status it should have, and the same lines, axioms, constants and comparisons. Every line is
 checked by its schema.
 """
-import argparse, json, os, pathlib, re, resource, shutil, subprocess, sys, tempfile
+import argparse, json, os, pathlib, re, resource, shutil, signal, subprocess, sys, tempfile, time
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests" / "support"))
@@ -38,6 +39,32 @@ FILES = [
     # The twelfth: from so many on all of Lean's code is compiled before the copies are made.
     ("Twelfth.lean", "theorem twelfth (p q : Prop) (h : p ∧ q) : q ∧ p := by\n  exact ⟨h.2, h.1⟩\n", 0),
 ]
+# Questions to the kernel over an empty Environment: one whose type can have, in Lean, the names of an equal
+# function (status 2: checked again, and the line stays), and one whose binder has no name (a line, status 0:
+# answered over the library).
+ASKS = """import Lean.Environment
+open Lean
+def B : Expr := .sort .zero
+def idf (n : Name) : Expr := .lam n B (.bvar 0) .default
+def ask (e : Expr) : IO Unit := do
+  match Kernel.check (← mkEmptyEnvironment) {} e with
+  | .ok (.forallE n _ _ _) => IO.println n
+  | _ => IO.println "no function's type"
+#eval ask (EXPRESSION)
+theorem beside : True := trivial
+"""
+TOLD = [   # the file, what it asks, its status, the verdict in its line, whether it is checked again
+    ("Told.lean", ".app (.lam `h (.forallE `x B B .default) (idf `second) .default) (idf `first)", 2,
+     "not supported yet by LeanForth", True),
+    ("Bare.lean", ".letE `x (.sort (.succ .zero)) B (idf `y) false", 0, "answered without binder names", False),
+]
+# Two that sleep until Ctrl-C, one of them in tasks.
+SLEEPS = {
+    "Sleeps.lean": '#eval show IO Unit from do\n  IO.FS.writeFile "asleep" ""\n  IO.sleep 600000\n',
+    "Tasks.lean": '#eval show IO Unit from do\n  let t ← IO.asTask (IO.sleep 600000)\n'
+                  '  let u ← IO.asTask (do IO.FS.writeFile "asleep" ""; IO.sleep 500000)\n'
+                  '  discard <| IO.wait t\n  discard <| IO.wait u\n',
+}
 SPINS = ("Spins.lean", "partial def spin (n : Nat) : IO Unit := spin (n + 1)\n#eval spin 0\n", 3)
 # Files whose code makes a module file and spoils one, then a file over each; one that writes over its
 # own source, and one over the next file's (each names one file of this test's folder).
@@ -199,6 +226,60 @@ def unlike_beside(expect, elab, compiled, folder):
     expect(f"all files of both orders in both ways ({len(told)})", len(told) == 12)
 
 
+def told_answers(expect, elab, compiled, folder):
+    """What is told of the kernel's answers: the same line and status in both ways."""
+    for file, asked, *_ in TOLD:
+        compiled(file.removesuffix(".lean"), ASKS.replace("EXPRESSION", asked))
+    (folder / "asks").write_text("".join(f"{file}\n" for file, *_ in TOLD))
+    ways = []
+    for way in ((), ("--separate",)):
+        run = elab("--all", "asks", "--json", "--jobs", "2", *way)
+        lines = map(json.loads, filter(lambda line: line.startswith("{"), run.stdout.splitlines()))
+        ways.append({line["file"]: line for line in lines if "file" in line})
+    for file, _, status, verdict, again in TOLD:
+        one, other = (way.get(file, {"report": []}) for way in ways)
+        lines = [[(line["operation"], line["verdict"]) for line in record["report"] if "operation" in line]
+                 for record in (one, other)]
+        expect(f"{file}: status {status} and its line, both ways ({why(one)}, {why(other)}) {lines}",
+               one.get("status") == status == other.get("status")
+               and lines == [[("Lean.Kernel.check", verdict)]] * 2)
+        found = differences(shared(one), shared(other)) if "status" in one and "status" in other else "no report"
+        expect(f"{file}: both ways say the same {found or ''}", not found)
+        expect(f"{file}: checked again {again}", ("checkedAgain" in one) == again)
+
+
+def in_group(pid):
+    """Whether a process of the group is left."""
+    try:
+        os.killpg(pid, 0)
+    except ProcessLookupError:
+        return False
+    return True
+
+
+def interrupted(expect, begun, folder):
+    """Ctrl-C ends a run whose files sleep, at once and with everything that it started."""
+    for file, text in SLEEPS.items():
+        (folder / file).write_text(text)
+        (folder / "sleepers").write_text(f"{file}\n")
+        for args in ([file], ["--all", "sleepers"]):
+            (folder / "asleep").unlink(missing_ok=True)
+            run, start = begun(*args), time.monotonic()
+            while not (folder / "asleep").exists() and run.poll() is None and time.monotonic() - start < AMPLE:
+                time.sleep(0.2)
+            os.killpg(run.pid, signal.SIGINT)
+            try:
+                run.communicate(timeout=60)
+            except subprocess.TimeoutExpired:
+                os.killpg(run.pid, signal.SIGKILL)
+                run.communicate()
+            left = time.monotonic() + 30
+            while in_group(run.pid) and time.monotonic() < left:
+                time.sleep(0.2)
+            expect(f"Ctrl-C while {' '.join(args)} sleeps in {file}: status 5 ({run.returncode}), nothing goes on",
+                   run.returncode == 5 and not in_group(run.pid))
+
+
 def main():
     # No core files of what crashes here, gigabytes each: with a program that takes them, as WSL has,
     # 1 byte says so and 0 does not.
@@ -246,6 +327,13 @@ def main():
                  "--lean-path", f"{built}:{library}", *more],
                 cwd=folder, env=environment, capture_output=True, text=True)
 
+        def begun(*more):
+            """In a process group of its own, as a shell starts it."""
+            return subprocess.Popen(
+                [ROOT / "bin" / "leanforth", "elab", "--seeds", options.seeds, "--lean-path", library, *more],
+                cwd=folder, env=environment, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT, start_new_session=True)
+
         def records(way, *more):
             """The records by file, checked; printed on standard output and in the results file."""
             run = elab("--all", "list", "--json", "--compare-all", "--jobs", "2",
@@ -290,6 +378,8 @@ def main():
                all(counts is None or counts[0] == 0 for counts in told.values()))
         two_proofs(expect, elab, compiled, lean, folder)
         unlike_beside(expect, elab, compiled, folder)
+        told_answers(expect, elab, compiled, folder)
+        interrupted(expect, begun, folder)
         # A file that never ends has status 3 in both ways; in one run the next file is checked.
         (folder / "endless").write_text("Spins.lean\nGood.lean\n")
         (folder / "alone").write_text("Spins.lean\n")
