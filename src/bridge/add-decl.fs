@@ -702,8 +702,9 @@ lf-bridge set-current
   dup kenv-header 0= if drop 0 exit then
   0 ctor-get dup object? if 0 ctor-get then ;
 \ The kernel environment that the file imported, or 0 when Lean's front end imported none
-\ (borrowed: the Environment lives as long as the run). toKernelEnv does not wait here, also
-\ inside unswitched: the import leaves the field `checked` its default, a finished task.
+\ (borrowed: the Environment lives as long as the run). toKernelEnv does not wait here,
+\ also inside unswitched: the import leaves the field `checked` its default, a finished
+\ task.
 : file-kenv ( -- kenv | 0 )
   runtime-first-marked dup if counted to-kernel-env dup dec then ;
 lf-bridge-private set-current
