@@ -175,8 +175,9 @@ lf-bridge-private set-current
 \ mp-find finds, else any that may be asked (the last can keep its own from the file).
 : held-in? ( x name number -- flag )
   dup 0< if 3drop false exit then  dup mp-sees? if object-in 0<> else 3drop false then ;
+: held-by? ( x name number -- x name flag ) {: m :} 2dup m held-in? ;
 : holder-among ( x name -- number | -1 )
-  {: x n :} mp-modules 0 ?do x n i held-in? if i unloop exit then loop -1 ;
+  mp-modules ['] held-by? find-index 0= if -1 then nip ;
 : holder ( x name number -- number | -1 ) {: x n m :}
   x n m held-in? if m exit then
   x n n mp-home held-in? if n mp-home else x n holder-among then ;

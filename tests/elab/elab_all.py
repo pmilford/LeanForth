@@ -61,13 +61,24 @@ PROOFS = {
     "T2": "axiom cheat : 1 + 1 = 2\ntheorem tw : 1 + 1 = 2 := cheat\n",
     "TM1": "module\npublic theorem tw : 1 + 1 = 2 := rfl\n",
     "TM2": "module\npublic axiom cheat : 1 + 1 = 2\npublic theorem tw : 1 + 1 = 2 := cheat\n",
+    "T3": "theorem tw : 1 + 1 = 2 := id rfl\n",
+    "MX": "module\nimport TM2\nimport TM1\npublic theorem tx : 1 + 1 = 2 := tw\n",
+    "V2": "module\nimport TM1\npublic theorem ty : 1 + 1 = 2 := tw\n",
+    "V1": "module\nimport TM2\npublic import V2\npublic theorem tv : 1 + 1 = 2 := tw\n",
 }
 OVER_BOTH = {   # the file: its header, the axioms of the proof that it rests on, those that Lean prints
     "G12.lean": ("import T1\nimport T2\n", ["cheat"], "does not depend on any axioms"),
     "G21.lean": ("import T2\nimport T1\n", [], "depends on axioms: [cheat]"),
     "H12.lean": ("module\nimport TM1\nimport TM2\n", ["cheat"], "does not depend on any axioms"),
     "H21.lean": ("module\nimport TM2\nimport TM1\n", [], "depends on axioms: [cheat]"),
+    # One of the two proofs only behind an import that Lean leaves out (re-check of 2026-12-24, R1).
+    "Y21.lean": ("module\nimport TM2\nimport MX\n", ["cheat"], ""),
+    "Y12.lean": ("module\nimport TM1\nimport MX\n", [], ""),
+    "Z.lean": ("module\nimport V1\n", ["cheat"], ""),
+    # Two proofs that rest on the same axioms: the file is answered over the library.
+    "S.lean": ("import T1\nimport T3\n", [], "does not depend on any axioms"),
 }
+BY = {"Y21.lean": "tx", "Y12.lean": "tx", "Z.lean": "(fun _ => tv : 1 + 1 = 2 → 1 + 1 = 2) ty"}   # else tw
 # What only one way can tell (docs/user/ELAB.md, "Many files").
 ONLY_ONE_WAY = ("importedNotChecked", "importedHidden", "importedChecked", "importedCheckedBefore")
 
@@ -120,7 +131,7 @@ def two_proofs(expect, elab, compiled, lean, folder):
     for module, text in PROOFS.items():
         compiled(module, text)
     for file, (header, _, _) in OVER_BOTH.items():
-        compiled(file.removesuffix(".lean"), header + "theorem g : 1 + 1 = 2 := tw\n#print axioms g\n")
+        compiled(file.removesuffix(".lean"), f"{header}theorem g : 1 + 1 = 2 := {BY.get(file, 'tw')}\n#print axioms g\n")
     (folder / "proofs").write_text("".join(f"{file}\n" for file in OVER_BOTH))
 
     def lines_of(*more):
@@ -143,9 +154,14 @@ def two_proofs(expect, elab, compiled, lean, folder):
                    told == [axioms] and status == (6 if axioms else 0))
             expect(f"{file} {way}: its own #print axioms says what Lean's does ({said.strip()})",
                    printed in said and said.strip() in text)
-        counts = checked_before(reports["in this run"])
-        expect(f"{file}: checked again without the library only when that is asked for {counts}",
-               counts is not None and counts[1] > 0 and (counts[0] == 0) == bool(axioms))
+        record = reports["in this run"]
+        counts, apart = checked_before(record), "different axioms" in record.get("checkedAgain", "")
+        if file == "S.lean":
+            expect(f"{file}: answered over the library {counts}", not apart and record.get("way") == "in-this-run"
+                   and counts is not None and 0 < counts[0] == counts[1])
+        else:
+            expect(f"{file}: checked by a process of its own, and the line says why",
+                   apart and record.get("way") == "with-file" and counts is None)
 
 
 def main():

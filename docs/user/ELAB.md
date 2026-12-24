@@ -428,7 +428,11 @@ axioms that its report names are those of that proof: the same for `elab FILE.le
 | `T2`, then `T1` | `rfl` | `'g' depends on axioms: [cheat]` | `g: accepted; axioms: none` (status 0) |
 
 A `#print axioms` in the file itself runs Lean's own code and prints exactly what Lean prints, so in such a file its line and LeanForth's report can differ. The report is the one that goes by the
-proof that was checked. In all of Mathlib 29 theorems stand in a second module with another proof.
+proof that was checked.
+
+In a run with `--all`, a file whose imports reach two proofs of one theorem that rest on *different* axioms, however indirectly, is checked by a process of its own, as with `--separate`. A file with a `module` header can reach one
+of them through a private import that Lean leaves out for it, and only the file's own process finds out which proof Lean has. Its line in the report has the way `with-file`, and `checkedAgain` says why. Such files cost as much as with
+`--separate`; two proofs that rest on the same axioms cost nothing. In all of Mathlib 18 theorems have a second proof in another module, and each time both rest on the same axioms (seen with pinned Lean, 2026-12-24), so there no file is set apart.
 
 ## Many files in one run
 
@@ -470,6 +474,7 @@ The status is the most severe of the files'. Two ways of working, and the report
   the one you see; `checkedAgain` says why. One exception: a file whose check passed a limit of time or memory keeps status 3 and is not checked again, as the second check takes longer. So a refusal is worded as by `--separate`, and a file with errors costs more than one without;
   with `--strict-axioms` that goes for every file with something NOT PROVED too (status 6). A file whose built module is not in `--lean-path` gets right answers too, more slowly (the five files above have none).
   Should the first process fail while it checks the imports or works out which are needed, as when memory runs out, every file without a report by then is checked as by `--separate`, and `libraryFault` is true;
+  Ctrl-C ends the whole run, with status 5 and without the report at the end (the files that were done are in `--results`);
 - **`--separate`**: every file is checked from nothing by a process of its own, started anew, exactly as `elab FILE.lean` typed by hand, and shares nothing with
   another. It is the more conservative choice and slower: each process loads the seeds again. Where the system has no copies it is used without being asked, and a line says so. What it does not
   give: a file's code runs in the process that gives that file's verdict, as with `elab FILE.lean`.

@@ -226,7 +226,28 @@ T{ s\" good.lean\nPlainModule.lean\nwrong.lean" listed{ s" --json" arg+ s" --res
 T{ s\" \"way\":\"with-file\",\"file\":\"wrong.lean\",\"status\":1," told?
    s\" \"file\":\"PlainModule.lean\"" told?  s\" \"libraryFault\":true" told?  results-lines
    -> true true true 3 }T
-parsed-imports off   ' noop is before-run   results$ delete-file throw
+\ Ctrl-C ends the run, with a status that is not 0 and no file checked in another way: sent
+\ to the process of the run while the library plans, and between two files.
+: signalled-self ( -- ) 0 39 call-1 2 62 call-2 drop ;
+: stopped-there ( -- ) signalled-self loops ;
+: in-plan ( md -- flag ) drop stopped-there false ;
+: plan-stopped ( -- ) ['] in-plan ['] view-made replace-word ;
+: no-report? ( -- flag ) s" with-file" told? s\" \"status0\"" told? or 0= ;
+' plan-stopped is before-run
+T{ s\" PlainModule.lean\ngood.lean" listed{ s" --json" arg+ importing ran$  no-report? -> 5 true }T
+variable served
+: second-served ( -- ) 1 served +!  served @ 2 = if stopped-there then ;
+: between-stopped ( -- ) served off  ['] second-served ['] copies-served replace-word ;
+' between-stopped is before-run   parsed-imports off
+T{ s\" good.lean\ngood.lean\ngood.lean" listed{ s" --json" arg+ ran$  no-report? -> 5 true }T
+\ A file that reaches two proofs of one theorem over other axioms is not answered by its
+\ check here, but by a process of its own; the library is not at fault.
+: two-proofs-seen ( -- ) [: true ;] ['] mp-two-proofs? replace-word ;
+' two-proofs-seen is before-run
+T{ s" good.lean" listed{ s" --json" arg+ ran$ -> 0 }T
+T{ s\" \"way\":\"with-file\",\"file\":\"good.lean\",\"checkedAgain\":\"two modules that it imports prove one theorem over different axioms\",\"status\":0," told?
+   s\" \"filesCheckedAgain\":1,\"libraryFault\":false" told? -> true true }T
+' noop is before-run   results$ delete-file throw
 T{ s\" a\zb.lean" separate{ s" a zero byte in an argument" refused-as -> 4 true }T
 T{ s" good.lean" separate{ s" --json" arg+ ran$ s\" \"way\":\"with-file\"" told? s\" \"declarations\"" told? -> 0 true false }T
 s" LEANFORTH_LAUNCHER" unsetenv drop

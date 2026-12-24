@@ -16,8 +16,9 @@
 \       after each step, when a copy of the process may be made. False: nothing was
 \       checked for it: its imports cannot be in a view, or have no Eq and quotient of
 \       Lean's to begin the session over
-\       What after throws is the caller's own and is thrown on; any other throw, as when
-\       memory is short, is caught here: false, and the library is broken
+\       What after throws is the caller's own and is thrown on, and so is Ctrl-C, also one
+\       that came in a check of the kernel; any other throw, as when memory is short, is
+\       caught here: false, and the library is broken
 \   library-broken? ( -- flag )  a check or a plan threw: nothing more is checked in this
 \       process, nor may a copy made from now on go on from it
 \   library-refused# ( -- n )  how often something needed was not taken into the library
@@ -89,12 +90,20 @@ lf-bridge-private set-current
 : plan-made ( md -- flag )
   dup view-made if session-begun? else false then 0= if drop false exit then
   after-set  md-constants ['] needs-checked array-each  true ;
+\ (Ctrl-C, which Gforth throws, is the user's, and no fault either. In a check of the
+\ kernel it is noted as what the check threw, which breaks the session.)
+-28 constant user-interrupt
+: not-ours? ( code -- flag ) user-interrupt =  lp lp-thrown @ 0<> or ;
 : plan-threw ( code -- false )
-  lp lp-thrown @ if throw then drop  true lp lp-fault !  false ;
+  dup not-ours? if throw then drop  true lp lp-fault !  false ;
+: check-stopped? ( -- flag )
+  library-broken?  ks-code lf-diag-publisher-fault = and
+  ks-numbers nip user-interrupt = and ;
 lf-bridge set-current
 : library-plan ( md after -- flag )
   library-broken? if 2drop false exit then
   lp lp-after !  0 lp lp-thrown !
-  ['] plan-made catch ?dup if nip plan-threw then  0 ks-after! ;
+  ['] plan-made catch ?dup if nip plan-threw then  0 ks-after!
+  check-stopped? if user-interrupt throw then ;
 bridge-close
 base !

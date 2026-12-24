@@ -95,6 +95,9 @@ T{ s\" {\"comparedWith\":\"x\",\"notCompared\":\"\\\"same\\\":true\"}\n" told-co
 T{ s" " told-compared -> false 1 }T
 \ (A line that is no object, which only a process that broke could send.)
 T{ s\" [\"same\",1]\n" told-compared -> false 1 }T
+\ A file set apart waits for a process of its own: no copy is made for it here.
+T{ s" A.lean" listed drop  0 item to-copy?  0 item set-apart  0 item to-copy? 0 item to-begin?
+   0 item to-check? -> true false true false }T
 T{ s" B.lean" listed -> 1 }T
 : broken-report ( -- ) s\" {\n" 0 s" fine" 0 item item-done ;
 T{ ' broken-report catch 0<> el el-why @ string-text s" the report of 'B.lean'" holds -> true true }T

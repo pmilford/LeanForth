@@ -230,6 +230,15 @@ T{ s" n" X-user 0 library-plan  library-refused# s" n" owner-of 0<> -> true 1 tr
 : refuses ( -- ) -4999 throw ;
 T{ Eq-A-hidT X-index  s" hidT" X-user ' refuses ' library-plan catch nip nip  library-broken? -> -4999 false }T
 T{ s" hidT" X-user 0 library-plan -> true }T
+\ Ctrl-C, which Gforth throws, outside a check and in one of the kernel: thrown on too. (A
+\ check that throws anything else breaks the library, and the plan has nothing for hidT.)
+: planned-under ( xt -- ior broken? )   \ hidT planned, each check of the kernel being xt
+  Eq-A-hidT X-index  s" A" X-user 0 library-plan drop  kss kss-check !
+  s" hidT" X-user 0 ['] library-plan catch dup 0= if nip else nip nip then  library-broken?
+  library-close  false lf-env-worker lf-worker-spent ! ;
+: ctrl-c ( -- ) -28 throw ;
+T{ ' ctrl-c planned-under ' refuses planned-under -> -28 true 0 true }T
+T{ -28 ' plan-threw catch nip library-broken? -> -28 false }T
 \ Memory that is short, at each request that a plan makes, the first to the last: the plan is
 \ false, the library broken, and nothing more is planned; let go, it can begin anew. (The
 \ word that every request goes through is replaced, which Gforth 1.0 can.)

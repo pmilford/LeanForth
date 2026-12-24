@@ -7,6 +7,7 @@ require ../../src/bridge/module-view.fs
 lf-bridge-private order+
 wordlist dup order+ set-current
 include module-double.fs
+include base-double.fs
 bridge-bind
 
 \ ---- The modules. A: n := Prop, t : Prop-typed theorem; B: another n; C imports A; D imports C
@@ -88,6 +89,38 @@ T{ mp-many? s" B" nm 1 view mp-view-free  s" n" home-is s" n" seen# mp-many? -> 
 \ Without mp-view-free: the index gone, there is no view of it.
 made
 T{ s" B" nm 1 view mp-many? mp-free mp-many? s" n" nm mp-find 0 mp-sees? -> true true false false true }T
+\ ---- Theorems that two modules prove otherwise. Base has the axioms pA and pT, a
+\ definition d that rests on pA, and an inductive type I with a constructor whose type names
+\ pA. P and Q prove t : A by one of these each, or by a constant that nobody has.
+: base-consts ( -- a )
+  s" A" prop 0 ax ci  s" pA" A 0 ax ci  s" pT" A 0 ax ci  s" d" A s" pA" cst 1 def ci
+  s" I" nm none type0 0 0  s" I" nm s" mk" nm. 0 box list-cons induct
+  s" I" nm s" mk" nm. none  s" I" cst s" pA" cst app  s" I" nm 0 0 ctor  6 consts ;
+: by ( proof-addr proof-u -- cinfo ) cst >r s" t" A r> thm ci ;
+: proving ( proof-addr proof-u c-addr u -- )   \ the module c-addr u, whose t is by that
+  2>r by  s" Base" nm 1 imports-of swap 1 consts 2r> known ;
+: proofs-known ( -- )
+  mp-closure 0 ['] 2drop ['] clash mp-start  no-import base-consts s" Base" known ;
+: two-by ( addr1 u1 addr2 u2 -- flag )   \ whether the axioms of these two differ
+  2>r 2>r proofs-known 2r> s" P" proving 2r> s" Q" proving
+  mp-index-all mp-proofs-compared  s" P" nm s" Q" nm 2 view drop mp-two-proofs? ;
+T{ s" pA" s" pA" two-by  s" pA" s" pT" two-by  s" pA" s" d" two-by  s" pT" s" d" two-by
+   -> false true false true }T
+T{ s" pA" s" I" two-by  s" pT" s" I" two-by -> false true }T
+\ What cannot be followed counts as other axioms, whichever of the two it is.
+T{ s" pA" s" nobody's" two-by  s" nobody's" s" pA" two-by  cl-ok? -> true true true }T
+\ Only in a view with both; and never without one, or before the comparison.
+T{ s" pA" s" pT" two-by  s" P" nm 1 view mp-two-proofs?  s" Q" nm 1 view mp-two-proofs?
+   mp-view-free mp-two-proofs? -> true true false true false false }T
+\ A theorem over one of two proofs is not judged by the axioms of either: R's t2 is by t, S's
+\ by pA, which one of t's proofs is too. Two that are both by t are alike.
+: over-t ( addr u addr2 u2 -- )   \ the module addr2 u2, whose t2 is by that
+  2>r cst >r s" t2" A r> thm ci  s" P" nm 1 imports-of swap 1 consts 2r> known ;
+: t2-by ( addr1 u1 addr2 u2 -- n )   \ how many theorems are unlike
+  2>r 2>r proofs-known s" pA" s" P" proving s" pT" s" Q" proving
+  2r> s" R" over-t 2r> s" S" over-t mp-index-all mp-proofs-compared vw vw-unlike @ array-size ;
+T{ s" t" s" pA" t2-by  s" pT" s" pA" t2-by -> 2 2 }T
+mp-view-free mp-free
 \ No module at all.
 T{ mp-closure 0 ' 2drop ' clash mp-start mp-index-all  0 view s" n" found? -> true false }T
 mp-view-free mp-free

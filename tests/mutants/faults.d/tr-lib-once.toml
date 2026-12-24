@@ -283,8 +283,8 @@ reason = "a library whose plan threw goes on"
 [[fault]]
 id = "libonce-caller-throw-kept"
 file = "src/bridge/library-plan.fs"
-old = '''lp lp-thrown @ if throw then drop'''
-new = '''drop'''
+old = '''user-interrupt =  lp lp-thrown @ 0<> or ;'''
+new = '''user-interrupt = ;'''
 test = "$GFORTH tests/bridge/units-library.fs"
 reason = "what the caller's word throws in a plan is taken for a fault of the library"
 
@@ -312,3 +312,99 @@ old = '''dup mp-sees? if object-in 0<> else 3drop false then ;'''
 new = '''object-in 0<> ;'''
 test = "$GFORTH tests/bridge/units-library.fs"
 reason = "an object of a module that the file does not import is taken for what a name meant"
+
+[[fault]]
+id = "libonce-interrupt-kept"
+file = "src/bridge/library-plan.fs"
+old = '''user-interrupt =  lp lp-thrown @ 0<> or ;'''
+new = '''drop lp lp-thrown @ 0<> ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "Ctrl-C while the library plans does not end the run: its files are checked one by one after it"
+
+[[fault]]
+id = "libonce-interrupt-in-check"
+file = "src/bridge/library-plan.fs"
+old = '''  check-stopped? if user-interrupt throw then ;'''
+new = ''' ;'''
+test = "$GFORTH tests/bridge/units-library.fs"
+reason = "Ctrl-C in a check of the library, where a plan spends its time, does not end the run"
+
+[[fault]]
+id = "libonce-any-check-throw-ends"
+file = "src/bridge/library-plan.fs"
+old = '''  ks-numbers nip user-interrupt = and ;'''
+new = ''' ;'''
+test = "$GFORTH tests/bridge/units-library.fs"
+reason = "any throw in a check of the library ends the run"
+
+[[fault]]
+id = "libonce-unlike-proofs-unseen"
+file = "src/bridge/module-view.fs"
+old = '''one-constant? if drop else vw vw-proofs noted-in then'''
+new = '''2drop drop'''
+test = "$GFORTH tests/bridge/module-view.fs"
+reason = "two proofs of one theorem over other axioms are never noticed: a file with a private import gets the axioms of either"
+quick = true
+
+[[fault]]
+id = "libonce-all-proofs-unlike"
+file = "src/bridge/module-view.fs"
+old = '''dup axioms-differ? if vw vw-unlike noted-in else drop then'''
+new = '''vw vw-unlike noted-in'''
+test = "$GFORTH tests/bridge/module-view.fs"
+reason = "every theorem of two proofs sets its files apart, which is nearly all of Mathlib"
+quick = true
+
+[[fault]]
+id = "libonce-unread-proof-alike"
+file = "src/bridge/module-view.fs"
+old = '''dup 0= if 2drop true exit then
+  true rot'''
+new = '''dup 0= if 2drop false exit then
+  true rot'''
+test = "$GFORTH tests/bridge/module-view.fs"
+reason = "a proof that cannot be followed counts as one of the same axioms"
+quick = true
+
+[[fault]]
+id = "libonce-twin-below-followed"
+file = "src/bridge/module-view.fs"
+old = '''dup ends-walk? if drop else gone-below then true ;'''
+new = '''gone-below true ;'''
+test = "$GFORTH tests/bridge/module-view.fs"
+reason = "a theorem over one of two proofs is judged by the axioms of one of them"
+quick = true
+
+[[fault]]
+id = "libonce-types-below-unasked"
+file = "src/bridge/module-view.fs"
+old = '''if val ctors-below then ;'''
+new = '''if then ;'''
+test = "$GFORTH tests/bridge/module-view.fs"
+reason = "an axiom that only the constructors of a type name is not found"
+quick = true
+
+[[fault]]
+id = "libonce-one-proof-apart"
+file = "src/bridge/module-view.fs"
+old = '''2 < if drop 0 then ;'''
+new = '''1 < if drop 0 then ;'''
+test = "$GFORTH tests/bridge/module-view.fs"
+reason = "a file that has one of two proofs is set apart"
+quick = true
+
+[[fault]]
+id = "libonce-apart-answered"
+file = "src/cli/elab-all.fs"
+old = '''mp-two-proofs? if true al al-apart ! then ;'''
+new = ''';'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a file with two proofs over other axioms is answered over the library"
+
+[[fault]]
+id = "libonce-apart-begun-here"
+file = "src/cli/elab-all.fs"
+old = '''dup to-begin? swap it-alone @ 0= and ;'''
+new = '''to-begin? ;'''
+test = "$GFORTH tests/cli/elab-all.fs"
+reason = "a file that was set apart is begun again in this run, for ever"

@@ -28,6 +28,11 @@
 \   mp-number ( mod -- number | -1 )  the number of a module of the index
 \   mp-seen-each ( i*x name xt -- j*x )  xt ( i*x cinfo number -- j*x ) on each constant
 \       that the view has for a name, with its module
+\   mp-proofs-compared ( -- )  notes, once after mp-index-all, of which theorems two
+\       modules have proofs that rest on other axioms (in a closure of its own)
+\   mp-two-proofs? ( -- flag )  the view has two modules with such a theorem. For a file
+\       with a `module` header Lean leaves out modules that a view has, so which of the
+\       two proofs Lean has is then not known here
 \   mp-view-free ( -- )  no view, and what this file holds let go (mp-free ends the view,
 \       but leaves that)
 \
@@ -37,8 +42,8 @@
 \
 \ State: one context record, vw, beside module-parts.fs's index, whose hooks it sets.
 \ Cost: a view, a map look-up for each import of the modules in it, and one pass over the
-\ names of several modules that are not one theorem. Recursion: as deep as the longest
-\ line of imports.
+\ names of several modules that are not one theorem; mp-proofs-compared, a walk over all
+\ that two unlike proofs rest on. Recursion: as deep as the longest line of imports.
 
 base @ decimal
 require ../lib/slab.fs
@@ -53,6 +58,9 @@ begin-structure /vw
   /memo +field vw-numbers   \ a module's name -> its number
   /memo +field vw-others    \ a name of several modules -> its places, last first (a List)
   field: vw-odd             \ those of them that are not one theorem, an Array, or 0
+  field: vw-proofs          \ those that are one, but with another proof, an Array, or 0
+  field: vw-unlike          \ and of these those whose proofs rest on other axioms
+  field: vw-axioms          \ while they are looked for: the axioms of one proof
   /slab +field vw-fit       \ by module: true when it can be in a view
   /slab +field vw-ranks     \ by module: its rank in the view, from 1; 0: not in it
   field: vw-last            \ the last rank given
@@ -61,7 +69,7 @@ end-structure
 lf-bridge set-current
 : mp-many? ( -- flag ) mp mp-more @ 0<> ;
 : mp-view-free ( -- )
-  vw vw-numbers nmap-free  vw vw-others nmap-free  vw vw-odd held-go
+  vw vw-numbers nmap-free  vw vw-others nmap-free  vw vw-odd 4 cells bounds held-all-go
   vw vw-fit slab-free  vw vw-ranks slab-free
   0 mp mp-sight !  0 mp mp-seen !  0 mp mp-more !  vw /vw erase ;
 ' mp-view-free context-teardown
@@ -74,10 +82,12 @@ lf-bridge-private set-current
 \ (The first place is module-parts.fs's until there is a second.)
 : places-so-far ( name -- list )
   dup places-of ?dup if nip counted else mp mp-places nmap-of 0 box list-cons then ;
-: odd+ ( name -- )
-  dup vw vw-odd @ named-in? if drop else counted vw vw-odd held+ then ;
+: noted-in ( name a-addr -- )
+  2dup @ named-in? if 2drop else swap counted swap held+ then ;
 : ?odd ( name place -- )   \ beside the first one of the name
-  placed over mp mp-places nmap-of placed same-theorem? if drop else odd+ then ;
+  placed over mp mp-places nmap-of placed
+  2dup same-theorem? 0= if 2drop vw vw-odd noted-in exit then
+  one-constant? if drop else vw vw-proofs noted-in then ;
 : place+ ( name k number -- )
   place-of 2dup ?odd
   over places-so-far list-cons swap vw vw-others nmap! ;
@@ -100,9 +110,43 @@ lf-bridge-private set-current
   m md@ md-shaped? if m indexed? m fit ! then ;
 lf-bridge set-current
 : mp-index-all ( -- )
-  mp-view-free  mk-empty-array vw vw-odd !  ['] place+ mp mp-more !
+  mp-view-free  mk-empty-array vw vw-odd !  mk-empty-array vw vw-proofs !
+  mk-empty-array vw vw-unlike !  ['] place+ mp mp-more !
   mp-modules dup vw vw-fit cells-zeroed  vw vw-ranks cells-zeroed
   mp-modules 0 ?do i module-viewed loop  mp-modules mp mp-indexed ! ;
+lf-bridge-private set-current
+
+\ ---- Two proofs of one theorem that rest on other axioms. The walk is closure.fs's: its
+\ hook does all, and nothing is written. A theorem of two proofs met on the way counts
+\ as an axiom: it is judged for itself, and which of its proofs is meant is not known.
+: ends-walk? ( cinfo -- flag ) info-name vw vw-proofs @ named-in? ;
+: ctors-below ( val -- ) ind-ctors listed ?dup if ['] cl-dump each-of then ;
+: gone-below ( cinfo -- )
+  dup cinfo-val swap cinfo-kind {: val kind :}  val val-type cl-deps
+  val kind val-value ?dup if cl-deps then  kind info-induct = if val ctors-below then ;
+: passed ( cinfo -- true )
+  dup cl-hold  dup axiom? over ends-walk? or if dup info-name vw vw-axioms noted-in then
+  dup ends-walk? if drop else gone-below then true ;
+: walk-begun ( -- )
+  ['] mp-find ['] none-pass ['] cl-at-once cl-start  ['] passed cl-had!
+  vw vw-axioms held-go  mk-empty-array vw vw-axioms ! ;
+: axioms-below ( place -- names | 0 )   \ a new Array; 0: something of it is refused
+  walk-begun  placed cinfo-val kind-thm val-value cl-deps
+  cl-ok? if vw vw-axioms @ counted else 0 then ;
+: each-in? ( names names' -- flag )
+  {: a b :} a array-size 0 ?do
+    i a swap array-uget-borrowed b named-in? 0= if false unloop exit then loop true ;
+: same-set? ( names names' -- flag )
+  2dup ['] array-size 2each = if each-in? else 2drop false then ;
+: as-first ( names flag place -- names flag' )
+  over 0= if drop exit then  nip axioms-below dup 0= if exit then
+  2dup same-set? swap dec ;
+: axioms-differ? ( name -- flag )
+  places-of dup hd axioms-below dup 0= if 2drop true exit then
+  true rot ['] as-first list-each  swap dec 0= ;
+: ?unlike ( name -- ) dup axioms-differ? if vw vw-unlike noted-in else drop then ;
+lf-bridge set-current
+: mp-proofs-compared ( -- ) vw vw-proofs @ ['] ?unlike array-each  mp-closure ;
 lf-bridge-private set-current
 
 \ ---- A view.
@@ -132,6 +176,13 @@ lf-bridge set-current
     n mp-find if n mp-home xt execute then exit then
   begin dup scalar? 0= while dup >r hd dup place-module dup mp-sees?
     if swap placed swap xt execute else 2drop then r> tl repeat drop ;
+lf-bridge-private set-current
+: one-more ( n cinfo number -- n+1 ) 2drop 1+ ;
+: seen-twice ( name -- name | 0 )
+  dup 0 swap ['] one-more mp-seen-each 2 < if drop 0 then ;
+lf-bridge set-current
+: mp-two-proofs? ( -- flag )
+  mp-many? if vw vw-unlike @ ['] seen-twice array-first 0<> else false then ;
 lf-bridge-private set-current
 \ The first one given stays, beside which each other is asked.
 : beside-first ( first|0 cinfo number -- first ) {: f c m :}

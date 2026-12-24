@@ -144,3 +144,73 @@ By the writer of the branch; the lines of the trust boundary that they change ar
 - **L1**: said in ELAB.md and the ADR; `may-stand?` is asked for 4 and 6 (fault for P8). **L2**: a case, and a fault for P13.
 - **L3**: P4 cannot matter, as a name has one slot in the library's session: a comment says so. P11 and P12 have a case and a fault each. **L4**: said in ELAB.md and the schemas.
 - **L5**: `ks-block-each` in `session.fs`, used by `taken.fs` and `elab.fs`. **L6**: listed in the ADR, to be measured on a large run.
+
+## Re-check: `110331614..ade221ed0`
+
+**Verdict: no way to a false acceptance found. Mergeable after R2 and R3 (a few lines), and R1 either repaired, or its three texts corrected and a plan row made.**
+Findings: 0 critical, 0 high, 1 medium (R1), 2 low (R2, blocking by the reuse rule; R3). M1 to M4, M6 and L1 to L6 are closed; M5 is closed but for R1.
+
+### Findings
+
+#### R1 (medium; what is left of M5). A `module` file that reaches a second proof only through a private import: the ways still differ, and `--strict-axioms` can give 0 in the run and 6 alone
+`units-check.fs:184` (`exported-row`: `mp-home`), `:215` (`handed-real`, by `real`); `module-view.fs:91-118`.
+Modules: `MA` (`tw` by the axiom `cheatA`), `MB` (`tw` by `rfl`), `MX` (`import MA`, `import MB`, `public theorem tx := tw`), all with the word `module`. The files have `theorem g : 1 + 1 = 2 := tx` and do not name `tw`:
+
+| File (`module`) | Lean reads for it | `elab --all` | `--all --separate` |
+|---|---|---|---|
+| `Y1`: `import MA`, `import MX` | MA, MX | no axioms, status 0 | `cheatA`, 6 |
+| `YB`: `import MB`, `import MX` | MB, MX | `cheatA`, 6 | no axioms, 0 |
+| `Z1`: `import V1`, below | V1, V2 | no axioms, 0 | `cheatA`, 6 |
+
+(Statuses with `--strict-axioms`. `V1`: `import MA`, `public import V2`, `tv := tw`; `V2`: `import MB`, `ty := tw`; `Z1` uses both.) 110331614 gives the same for `Y1` and `YB`. `YB` has the same axioms when it is checked without the library (0 of 43 constants from it), so the library's slots are not the cause.
+
+Cause: for a `module` file Lean leaves out what is imported only privately further down (`Environment.lean:2181`). Its environment then has the `tw` of `MA` (`Y1`). A unit that names `tw` hands that object over, and all is right (`Y2`, tried). When only an import names it, the checking copy asks the view, and that ranks *every* module that the imports reach, so the one left out wins if it comes later.
+In `Z1` neither `tw` is in the file's environment; the two ways then read the modules left out in different orders (`mp-rest`; the view's walk).
+
+Nothing false is accepted: the axioms reported are those of the proof that this run's kernel checked. But these say more than is so: ELAB.md "Two proofs of one theorem" ("the same for `elab FILE.lean`, `--all` and `--all --separate`, with or without a `module` header, and with the same status under `--strict-axioms`"), ADR 0025 B-k and D16. It also depends on luck: after a library fault `Z1` is checked alone and gets the other answer (seen).
+
+Repair (proposed, not tried): for a `module` file rank in two walks, so that a module that Lean reads is above every one that it leaves out, and those left out keep `mp-rest`'s order. The first walk goes from the file's imports only through an import with `isExported`, or any import of a module reached by `import all`; the second goes over the modules of the first in their order and ranks the rest, below.
+`mp-view` needs the flag (`module?` of the md for the library's plan, the file's header for a copy). Cases `Y1`, `YB`, `Z1` in `two_proofs` of `elab_all.py`. If not now: the three texts with this exception, and a plan row. By the writer's count 29 theorems of Mathlib have two proofs; I did not look which of them a file reaches so.
+
+#### R2 (low; blocking by the reuse rule). `holder-among` writes `find-index` again
+`recheck.fs:178`, the finding M2 once more; `find.fs` is already required there. Tried in my copy, `recheck.fs`, `units.fs` and `units-library.fs` pass:
+```forth
+: held-by? ( x name number -- x name flag ) >r 2dup r> held-in? ;
+: holder-among ( x name -- number | -1 )
+  mp-modules ['] held-by? find-index 0= if -1 then nip ;
+```
+
+#### R3 (low). Ctrl-C while the library plans no longer ends the run
+`library-plan.fs:91` (`plan-threw`). Gforth turns SIGINT into throw -28. The plan now catches it as a fault of the library: seen, with a plan that I held in a loop and one `kill -INT` to the process: the run went on, checked all four files with processes of their own, and ended with `libraryFault: true`, status 0. At 110331614 a throw in the plan ended the run (seen with a planted one, not with Ctrl-C). Pass it on, with a case and a fault:
+```forth
+-28 constant user-interrupt   \ Forth-2012's throw code
+: not-ours? ( code -- flag ) user-interrupt =  lp lp-thrown @ 0<> or ;
+: plan-threw ( code -- false ) dup not-ours? if throw then  drop  true lp lp-fault !  false ;
+```
+(Not run.)
+
+### The four questions
+
+1. **M1: closed.** A throw at the fifth constant of a plan, and one in the middle of the closure's walk (30th `plan-finds`): no file stood on the library; all four of the list were checked by processes of their own with the same answers as `--separate`, four lines in `--results`, `libraryFault: true`. A half-made session cannot be gone on from: the flag is set before anything else runs, `next-begun` then makes no copy, `?rest-alone` takes what is not done, and copies made earlier were made at rest.
+   A throw of the caller's word between two steps (the third copy refused): the run ends with **status 3** and `"stopped":"the system refused to make a copy of the process"`. Ending there is right: the process can make no copy, and that is no fault of the library. As before, that last report names no file; those done are in `--results` only.
+2. **M5.** *Fewer axioms than the checked proof uses*: no; they are read from the slots that the kernel checked, whichever object `real-module` picks, also when it falls back to the module named. *The proof that Lean's environment has*: yes in 19 of 20 files, the twentieth being `YB` of R1 (three modules in all six orders, without and with `module`; a twin whose axiom is not public; a theorem over a twin with the other twin before or after it), with the list in both orders so that the library served either twin first, and with `--strict-axioms`.
+   Truth was read from pinned Lean by walking the proofs of `importModules … (level := .private)`. For a `module` file whose twin is left out that is not the environment that Lean makes; there the ways differ: R1.
+   `env-main` reads `header-datas` at an index checked against `header-modules`; `paired` has read all of them so before, so nothing new.
+3. **The nine faults.** Caught now by unit tests: P1, P5, P6, P8, P9, P11, P12, P13. P4 passes and is rightly explained (`units-check.fs:242`): one name has one slot in the library's session. Seven new ones of mine: caught Q1 (`env-main` always `mp-main`), Q2 (always the last module), Q4 (`it-alone` not set), Q5 (compared said without a comparison), Q6 (`ks-block-each` cut short), Q7 (the base's step not as one). Not caught, and harmless: Q3 (`ks-after` left set after a plan; each plan sets it, and nothing steps after the last).
+4. **New or repeated:** R1, R2, R3. The hand merge is right: `record-head` has `checkedAgain` and no `declarations`, which now follow the report (`record-of`); `uncompared#` goes by `it-compared` over `items-with`; `j-all` has the empty line and the library's counts; `handed-way` goes by `it-compared`.
+
+### Style and reuse
+
+`forth-metrics.py`, 7 files: 842 words, 58 % of 1 to 2 lines, 41 % of 3 to 5, none longer, none without a stack comment, no new `VARIABLE` or `VALUE`. New state (`lp-after`, `lp-thrown`, `lp-fault`, `it-compared`) is in context records, written by the library process alone.
+Searched: `find.fs`, `grep` for `unloop exit then loop` and `mp-home` in `src/bridge`; `check-duplicates.py` (none new), `check-lib-callers.py`, `check-forth-quality.py` (warns of d96eff85a and 4704d5d61 until the row below is in). Found: R2. `ks-block-each` serves both places (L5).
+
+### Run
+
+Private copies of ade221ed0 and 110331614, own seeds. `recheck.fs`, `units.fs`, `taken.fs`, `units-library.fs`, `session.fs`, `closure.fs`, `module-view.fs`, `tests/cli/elab-all.fs`, `tests/cli/elab.fs` on Gforth 1.0: pass. Real runs with gforth-fast: the 20 files four ways, three more on both heads, the hidden-order file two ways, four planted plans.
+Not run: `elab_all.py`, `elab_modules.py`, any suite, Gforth 0.7.3, Mathlib files; no plan that ran out of real memory (the throw was planted).
+
+## Answers to the re-check (2026-12-24)
+
+- **R1**: repaired, by the coordinator's choice not with a second ranking but by asking no view where it cannot know: a file that reaches two proofs of one theorem over different axioms is checked by a process of its own (ADR 0025, B-k; `mp-proofs-compared`, `mp-two-proofs?` in `module-view.fs`, `set-apart` in `elab-all.fs`). The table's three files are in `elab_all.py` (`Y21`, `Y12`, `Z`), and one whose two proofs rest on the same axioms, which stays in the run.
+- **R2**: `find-index`, as proposed (without the return stack).
+- **R3**: as proposed, and one case more: most of a plan's time is in checks of the kernel, which catch every throw; there the code that the kernel noted is asked for after the plan. Tests send the signal to the process of the run, in a plan and between two files; the case in a check throws the code. A Ctrl-C there whose unit had noted a failure before it is still taken for a fault of the library.

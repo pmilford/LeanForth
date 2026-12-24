@@ -55,7 +55,7 @@ begin-structure /item
   field: it-printed         \ what its process printed, a String, or 0
   field: it-module          \ the data of the module Lean built of it (borrowed), or 0
   field: it-planned         \ true: what it needs was checked, or could not be planned
-  field: it-again           \ why it is checked with its imports, a String, or 0
+  field: it-again           \ why it is checked once more, a String, or 0
   field: it-alone           \ true: in a process of its own, started anew
   /slab +field it-units     \ what it declares (units.fs)
   field: it-compared        \ true: its constants were compared with it-built's
@@ -75,6 +75,7 @@ begin-structure /al
   field: al-compare         \ true: --compare-all
   field: al-megabytes  field: al-seconds   \ the limits of a file's process
   field: al-run             \ this run's number
+  field: al-apart           \ in a checking copy, true: its file is to be set apart
   field: al-file            \ F, open, or 0
   /slab +field al-items     \ /item each
   /slab +field al-bytes     \ a text being made
@@ -279,7 +280,7 @@ end-structure
 \ each file that needs it.)
 : modules-kept ( c-addr u -- )
   ['] file-of ['] 2drop ['] 2drop mp-start
-  ['] module-kept lines-each  mp-closure mp-index-all ;
+  ['] module-kept lines-each  mp-closure mp-index-all mp-proofs-compared ;
 \ The data of the module that Lean built of a file: one that another file imports, or read
 \ now, before any file's code can write to it; 0 for none.
 : built-data ( s -- md | 0 )
@@ -318,13 +319,18 @@ end-structure
 : this-item ( k -- item )
   item dup it-file @ string-text el el-file 2!  dup it-text @ el el-text !
   dup it-built @ ?dup if string-text el el-olean 2! then ;
+\ A file that reaches two proofs of one theorem over other axioms is not answered here:
+\ which of them Lean has for it, the process of its own finds out. Its check's message is
+\ then empty, whatever the check said.
+: item-imports ( -- ) elab-imports  mp-two-proofs? if true al al-apart ! then ;
+: ?apart ( c-addr u -- c-addr u' ) al al-apart @ if drop 0 then ;
 \ (The first copy needs nothing of the library, nor does one that checks a file again.)
 : first-copy ( k slab -- ) library-close  swap this-item drop elab-first-half ;
-: item-reported ( c-addr u -- ) ['] elab-imports elab-second-half drop ;
+: item-reported ( c-addr u -- ) ['] item-imports elab-second-half drop ;
 : second-copy ( k slab -- )
   swap {: slab k :}  regions-only-kept  k item-mark string-text el el-mark 2!
   k this-item dup it-again @ if library-close then
-  it-units slab-data ['] item-reported printed-text
+  it-units slab-data ['] item-reported printed-text ?apart
   slab slab-append ?room ;
 : file-begun ( k -- )
   dup item begun  dup ['] first-copy copy-made  it-runs swap item it-state ! ;
@@ -359,7 +365,14 @@ end-structure
 : doubted ( item -- )
   s" over the constants checked before it: " msg-new pk part-short 2@ msg+
   swap again-begun ;
+: left-alone ( item -- )
+  dup it-state @ it-done = if drop exit then
+  true over it-alone !  it-waits swap it-state ! ;
+: set-apart ( item -- )
+  s" two modules that it imports prove one theorem over different axioms" msg-new
+  over again-begun left-alone ;
 : checked ( copy -- )
+  dup copy-message drop nip 0= if copy-item item set-apart exit then
   dup copy-message drop 2 pick copy-item packed-parts 0= if copy-lost exit then
   copy-item item dup may-stand? if reported-parts else doubted then ;
 : copy-heard ( copy -- )   \ its message came
@@ -375,6 +388,7 @@ end-structure
 : first-item ( xt -- k | -1 ) items# ['] item-asked find-index 0= if -1 then ;
 : items-with ( xt -- n ) items# ['] item-asked count-index ;
 : to-begin? ( item -- flag ) it-state @ it-waits = ;
+: to-copy? ( item -- flag ) dup to-begin? swap it-alone @ 0= and ;
 : to-check? ( item -- flag ) dup it-state @ it-declared = swap it-planned @ 0<> and ;
 : on-its-way? ( item -- flag ) it-state @ dup it-runs = swap it-declared = or ;
 : begin-more? ( -- flag ) ['] on-its-way? items-with al al-jobs @ 2* < ;
@@ -382,7 +396,7 @@ end-structure
 : next-begun ( -- flag )
   library-broken? if false exit then
   ['] to-check? first-item dup 0< 0= if check-begun true exit then drop
-  begin-more? if ['] to-begin? first-item else -1 then
+  begin-more? if ['] to-copy? first-item else -1 then
   dup 0< 0= if file-begun true else drop false then ;
 : copies-filled ( -- )
   begin al al-copies copies-room? if next-begun else false then while repeat ;
@@ -463,12 +477,10 @@ end-structure
     begin oldest one-more? while repeat
     oldest item it-state @ it-runs = if oldest process-heard then
     oldest 1+ to oldest repeat ;
-\ What a run whose library broke has not checked.
-: left-alone ( item -- )
-  dup it-state @ it-done = if drop exit then
-  true over it-alone !  it-waits swap it-state ! ;
+\ What a run whose library broke has not checked, and the files set apart.
 : ?rest-alone ( -- )
-  library-broken? if ['] left-alone al al-items slab-each  with-file then ;
+  library-broken? if ['] left-alone al al-items slab-each then
+  ['] to-begin? items-with if with-file then ;
 
 \ ---- The end of the run.
 : worst-coded ( -- ) [: it-status @ cli-code! ;] al al-items slab-each ;
