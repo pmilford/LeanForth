@@ -12,8 +12,9 @@
 \
 \ For a closed term without a fault it is a lower bound: what whnf and the equality test
 \ add on top is not counted. It can be too high for a term with a bound variable that
-\ stands again below a further binder: Lean, which puts a free variable in its place, knows
-\ its type; here it is another term. And a fault can end Lean's check before the deep part.
+\ stands again below a further binder: Lean, which puts a free variable in its place,
+\ knows its type; here it is another term. And a fault can end Lean's check before the
+\ deep part.
 \
 \ Example (m a memo):  e 16 512 * m nests-past?   \ past the default limit of addDecl?
 \
