@@ -59,6 +59,29 @@ class Ends(unittest.TestCase):
         self.assertIn("allocate", error)
 
 
+MOST = pathlib.Path("/proc/sys/vm/max_map_count")
+
+
+@unittest.skipUnless(said("areas? .").stdout.startswith("-1"), "this Forth has no areas")
+@unittest.skipUnless(MOST.exists() and int(MOST.read_text()) < 1 << 21, "no limit on mappings that a test can reach")
+class Mappings(unittest.TestCase):
+    def made(self, room):
+        """The outcome of area-new when Linux gives the process only room mappings more."""
+        run = said(f"require {SOURCES.parent}/tests/support/mappings.fs "
+                   f": tries {room} used-up ['] noop 65536 dup dup dup area-new . 0<> . ; tries", memory=1 << 35)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        return run.stdout.split()
+
+    def test_an_area_without_all_its_guard_pages_is_refused(self):
+        # The engine makes the block and says nothing; with 8 only the last page has no guard.
+        for room in 0, 2, 4, 6, 8:
+            with self.subTest(room=room):
+                self.assertEqual(self.made(room), ["-4102", "0"])
+
+    def test_an_area_that_has_them_is_made(self):
+        self.assertEqual(self.made(30), ["0", "-1"])
+
+
 class Callers(unittest.TestCase):
     def test_one_word_of_the_sources_switches(self):
         """Switches are counted by the one word that calls area-go, in src/rt/tasks.fs."""

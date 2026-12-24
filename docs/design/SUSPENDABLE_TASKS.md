@@ -89,11 +89,11 @@ gives the newest of several). Where `areas?` is false, `suspend` is today's loop
 ## 5. Stack sizes and the life of an area
 
 - **As large as the main program's**: 64 MB data, 128 MB return, 64 MB locals, 1 MB float: addresses, not memory. A smaller size could make the kernel refuse in a task what it accepts in the main program ("recursed too deep").
-- **Cost** (M, `probe/t8.out`, `t9.out`): 10 ns a switch; 0.15 ms for a new area and about 40 KB (20 of stack, 19 of page tables); 1,000 areas reserve 263 GB of addresses. `WithSeminorms.lean` used at most 1.4 MB (M, `pws.out`).
-- **Limit:** 1,000 waiters (a judgment; Linux's older default of 65,530 mappings allows 6,500 areas). Beyond it, or when the system refuses an area, a message and **status 3**, no switch made.
+- **Cost** (M, `probe/t8.out`, `t9.out`): 10 ns a switch; 0.15 ms for a new area and about 40 KB (20 of stack, 19 of page tables); 4,000 areas reserve 1.05 TB of addresses and take 99 MB of memory (M, the review of the bound). `WithSeminorms.lean` used at most 1.4 MB (M, `pws.out`).
+- **Limit:** 4,000 waiters (a judgment; an area takes 10 of the 65,530 mappings of Linux's older default, and `WithSeminorms.lean` by itself has under 200, M). `area-new` looks at its guard pages, as the engine does not say that Linux refused one. Beyond it, or when the system refuses an area, a message and **status 3**, no switch made.
 - **Overflow** is a THROW with the main stacks' codes: -5 return, -3 data, -2058 locals, -44 float, -4 underflow (M, `t8.out`; the first four on the main stacks in `t7.out`).
-- **Never unmapped.** Idle areas are kept for reuse, newest first, until the process ends: the engine adds a signal stack whose size depends on the processor, and no Forth word tells the length. Most they can hold: 1,000 areas, so 263 GB of
-  addresses; of memory, until S2, each one's deepest use so far (about 40 KB if hardly used, 257 MB if its stacks were once full); from S2 on about 40 KB each, 40 MB in all. A context's teardown leaves its areas (only tests do that).
+- **Never unmapped.** Idle areas are kept for reuse, newest first, until the process ends: the engine adds a signal stack whose size depends on the processor, and no Forth word tells the length. Most they can hold: 4,000 areas, so 1.05 TB of
+  addresses; of memory, until S2, each one's deepest use so far (about 40 KB if hardly used, 257 MB if its stacks were once full); from S2 on about 40 KB each, 160 MB in all. A context's teardown leaves its areas (only tests do that).
 - **Waiters left over.** When the main program throws, or ends first, the others are dropped: nothing of them runs, their areas and what they held stay until the process ends; the slots they had written are whole, as each was written under
   one pin. `finalize-task-manager` returns only when the queue is empty *and no waiter is left*; one that can never go on is a deadlock, status 2 (Lean's own finalizer would hang). `recheck` refuses to begin while a waiter remains: status
   5, as `finalize-task-manager` has just promised that there is none.
@@ -101,7 +101,7 @@ gives the newest of several). Where `areas?` is false, `suspend` is today's loop
 ## 6. Order
 
 - **Nobody waits:** exactly as today. **Somebody waits:** the next task is chosen by today's rule for the newest waiter. Before each choice the waiters are asked, newest first, whether their wait is over; the first such goes on.
-- **Bounded** (S1): each choice that passes over the queue's head is counted: a waiter resumed, a task demanded, a woken one taken. After 1,024 of them (a judgment; the corpus will show whether it changes an order) the oldest ready waiter
+- **Bounded** (S1): each choice that passes over the queue's head is counted: a waiter resumed, a task demanded, a woken one taken. After 256 of them (a judgment, the value from before S1; 1,024, as first written, let a chain of tasks that each wait meet the limit, then 1,000, first; and from 2,000 waits on no woken task goes first) the oldest ready waiter
   goes on, and at the next choice the head has its turn; only then (or with an empty queue) does the count begin again. Without it two tasks that hand promises to and fro, or one that starts a task and waits for it again and again, keep all
   others waiting: a queued third one ran after 1,999 of 2,000 rounds (M, `review/c.fs`, `review/d.fs` on `proto2`). Both are tests of S1.
 - **An endless handshake** then runs for ever, as in Lean, where today it stops; the main program still ends if a queued task or a ready waiter can make what it waits for. After a million resumptions since a task last began, one line on
@@ -138,7 +138,7 @@ Three doors: a wait, which runs tasks on top of itself; the 16th look; and a `sy
 |---|---|---|---|
 | **S0** | section 7, points 1 to 4: pin, the three doors, count, sticky cell | **about 40**; tests 120 | no task's code can run inside a check; the elab corpus byte for byte as before; mergeable without S1 |
 | **S1** | two commits, each with its Forth review: (1) `lib/area.fs` 80; (2) `suspend`, waiters, loop, bound, limit, idle areas in `tasks.fs` 130, less 20 removed; `elab.fs`'s texts, status 3 and `recheck`'s refusal 15 | **about 205 to 225**; tests 300 | `WithSeminorms.lean` at `--compare` status 0; `chain`, `shake`, `two` at 0, `self` at 2; the corpus's verdicts unchanged |
-| **S2** | looks put aside; waits for a lock held by a waiting task, for a closed term being computed, for a reference taken by `ST.Ref.take` (today a fault, status 5) and for the recursive mutex (today it lets two tasks in, `sync.fs` 53); `area-trim`; 1,000 waiters | **about 60**; tests 150 | the review's probes and `Tasks.lean` equal to pinned Lean; `RUNTIME.md` lists the 16 looks as one legal order of tasks |
+| **S2** | looks put aside; waits for a lock held by a waiting task, for a closed term being computed, for a reference taken by `ST.Ref.take` (today a fault, status 5) and for the recursive mutex (today it lets two tasks in, `sync.fs` 53); `area-trim`; 4,000 waiters | **about 60**; tests 150 | the review's probes and `Tasks.lean` equal to pinned Lean; `RUNTIME.md` lists the 16 looks as one legal order of tasks |
 
 - Tests of S1: `tests/lib/area.fs` (switch, THROW and nested CATCH, every overflow, refusal, reuse, two contexts, another BASE), `tests/rt/tasks.fs` (order, streams, heartbeats, THROW to the newest waiter, limit, the bound's two cases, a
   waiter left), the four small files in the corpus. Documents with S1: ELAB.md, RUNTIME.md, the library lists.

@@ -295,7 +295,7 @@ defer chained ( x w -- v )
   drain passed !  waits !  false halt !  0 turns !  promised-task to tp
   ['] chain-waits c1 0 box task-spawn task-get-own  turns @ swap ;
 \ (With areas each wait in the chain also ends by a waiter that goes on, which counts.)
-areas? [if] 341 [else] 512 [then] constant with-waits
+passed-most areas? [if] 3 [else] 2 [then] / constant with-waits
 T{ false 0 turns-of true 0 turns-of -> passed-most 1- 6 box with-waits 6 box }T
 \ The same when each task of the chain waits for what only the spawned one keeps: a wait goes
 \ on from the count of the one it is inside of (here near the bound: a wait costs stack).

@@ -641,6 +641,72 @@ partial def poll (flag : IO.Ref Bool) (p : IO.Promise Unit) : BaseIO Unit := do
     IO.wait p.result!
   discard <| IO.ofExcept (← IO.wait t)
   IO.println "done"
+=== ten-woken-chains
+same-output
+partial def poll (flag : IO.Ref Bool) (p : IO.Promise Unit) : BaseIO Unit := do
+  unless (← flag.get) do
+    discard <| BaseIO.mapTask (fun _ => poll flag p) (Task.pure ())
+    IO.wait p.result!
+#eval show IO Unit from do
+  let ts ← (List.range 10).mapM fun _ => do
+    let flag ← IO.mkRef false
+    let p ← IO.Promise.new (α := Unit)
+    IO.asTask do
+      discard <| BaseIO.mapTask (fun _ => poll flag p) (Task.pure ())
+      discard <| IO.asTask (do flag.set true; p.resolve ())
+      IO.wait p.result!
+  for t in ts do discard <| IO.ofExcept (← IO.wait t)
+  IO.println "done"
+theorem t : 1 = 1 := rfl
+=== waiter-behind-lookers
+same-output
+partial def ball (flag : IO.Ref Bool) (fin never : IO.Promise Unit) (r : IO.Ref (IO.Promise Unit × IO.Promise Unit)) (i : Nat) : IO Unit := do
+  let (a, b) ← r.get
+  if i == 100 then fin.resolve ()
+  if ← flag.get then a.resolve (); return
+  if i % 50 == 49 then for _ in [0:17] do discard <| IO.hasFinished never.result!
+  let a' ← IO.Promise.new; let b' ← IO.Promise.new
+  r.set (a', b')
+  a.resolve ()
+  discard <| IO.wait b.result!
+  ball flag fin never r (i+1)
+partial def back (flag : IO.Ref Bool) (r : IO.Ref (IO.Promise Unit × IO.Promise Unit)) (ab : IO.Promise Unit × IO.Promise Unit) : IO Unit := do
+  discard <| IO.wait ab.1.result!
+  let n ← r.get
+  ab.2.resolve ()
+  if ← flag.get then return
+  back flag r n
+#eval show IO Unit from do
+  let flag ← IO.mkRef false
+  let fin : IO.Promise Unit ← IO.Promise.new
+  let never : IO.Promise Unit ← IO.Promise.new
+  let ab := ((← IO.Promise.new : IO.Promise Unit), (← IO.Promise.new : IO.Promise Unit))
+  let r ← IO.mkRef ab
+  let t ← IO.asTask (ball flag fin never r 0)
+  let u ← IO.asTask (back flag r ab)
+  discard <| IO.wait fin.result!
+  flag.set true
+  discard <| IO.wait t
+  discard <| IO.wait u
+  never.resolve ()
+  IO.println "done"
+theorem t : 1 = 1 := rfl
+=== waits-after-nested-waits
+same-output
+def step (i : Nat) : IO Unit := do
+  let p : IO.Promise Nat ← IO.Promise.new
+  discard <| BaseIO.mapTask (fun _ => p.resolve i) (Task.pure ())
+  discard <| IO.wait p.result!
+def inner : IO Unit := do
+  let ts ← (List.range 30).mapM fun i => IO.asTask (step i)
+  for t in ts do discard <| IO.wait t
+partial def deep : Nat → IO Unit
+  | 0 => inner
+  | n+1 => do discard <| IO.wait (← IO.asTask (deep n))
+#eval show IO Unit from do
+  deep 20
+  IO.println "done"
+theorem t : 1 = 1 := rfl
 === sync-task-looks
 same-output
 #eval show IO Unit from do

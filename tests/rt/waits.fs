@@ -144,6 +144,54 @@ T{ to-and-fro 0 passed-most within -> true }T
 \ (The main program's wait was over then, the oldest: it went on before the two had ended.)
 T{ round @ 0 2 passed-most * within waiters @ -> true 2 }T
 T{ drain round @ waiters @ -> rounds 1- 0 }T
+\ Chains in which each task, woken at once, starts the next and waits for what only a queued
+\ one can do: that one has its turn long before there are too many waiters, also when it is
+\ the last of twenty, queued behind the other chains.
+create ps 600 cells allot   create stopped 20 cells allot
+: p-of ( k -- p ) cells ps + @ ;   : stopped-of ( k -- addr ) cells stopped + ;
+defer polls ( k x w -- v )
+: polled ( k -- ) box ['] polls 3 fixed-1 0 box task-pure 0 box 0 io-map-task drop ;
+:noname ( k x w -- v ) 2drop unbox  waiters @ deepest @ max deepest !
+  dup stopped-of @ if drop else dup polled p-of await then 0 box ; is polls
+: stops-it ( k w -- v ) drop unbox  true over stopped-of !  p-of resolve  0 box ;
+: begins-chain ( k w -- v ) drop unbox  dup polled
+  dup box ['] stops-it 2 fixed-1 0 box task-spawn drop  p-of await  0 box ;
+: chains ( n -- deepest ) 0 passed !  0 deepest !  dup 0 ?do
+    io-promise-new i cells ps + !  false i stopped-of !
+    i box ['] begins-chain 2 fixed-1 0 box task-spawn drop
+  loop drop  drain  deepest @ ;
+\ (Raise passed-most only with waiters-most: a turn must come while there is room.)
+T{ passed-most 3 * waiters-most < -> true }T
+T{ 1 chains 0 passed-most 2* within  20 chains 0 waiters-most within  waiters @
+   -> true true 0 }T
+\ 510 nested waits, and then 600 tasks that each wait for what a woken one gives: Lean ends it.
+: gives ( k x w -- v ) 2drop unbox p-of resolve 0 box ;
+: asks ( k w -- v ) drop unbox
+  dup box ['] gives 3 fixed-1 0 box task-pure 0 box 0 io-map-task drop  p-of await 0 box ;
+create asked 600 cells allot
+: ask-all ( -- ) 600 0 do io-promise-new i cells ps + !
+    i box ['] asks 2 fixed-1 0 box task-spawn i cells asked + ! loop
+  600 0 do i cells asked + @ task-get drop loop ;
+: sinks ( n w -- v ) recursive drop unbox ?dup
+  if 1- box ['] sinks 2 fixed-1 0 box task-spawn task-get drop else ask-all then 0 box ;
+T{ 0 passed ! 510 box 0 box sinks unbox drain waiters @ -> 0 0 }T
+\ Two tasks that wake each other, one looking now and then at a task that never ends: the main
+\ program, which waits longest, goes on all the same.
+variable every   variable look-round   variable enough   io-promise-new constant never
+create as 2000 cells allot   create bs 2000 cells allot
+: pairs ( -- ) 2000 0 do io-promise-new as i cells + !  io-promise-new bs i cells + ! loop ;
+\ (Not in the first round: a look still runs a task on the looker's stack, slice S2.)
+: looks ( i -- ) every @ mod every @ 1- = if
+  17 0 do never promise-m-result @ io-get-task-state drop loop then ;
+: throws-ball ( w -- v ) drop 2000 0 do i look-round !  i 100 = if p1 resolve then
+    enough @ if as i cells + @ resolve leave then
+    i looks  as i cells + @ resolve  bs i cells + @ await loop 0 box ;
+: returns-ball ( w -- v ) drop 2000 0 do as i cells + @ await
+    enough @ if leave then  bs i cells + @ resolve loop 0 box ;
+: goes-on-at ( every -- round ) every !  promises pairs  false enough !  0 passed !
+  ['] throws-ball spawn drop  ['] returns-ball spawn drop
+  p1 await  true enough !  look-round @  drain ;
+T{ 50 goes-on-at 100 100 passed-most 2* + within -> true }T
 \ A task that starts another and waits for it, again and again.
 : nothing ( w -- v ) drop 0 box ;
 : starts ( w -- v ) drop

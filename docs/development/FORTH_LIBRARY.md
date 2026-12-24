@@ -890,7 +890,8 @@ that stopped inside `HEX` goes on in hexadecimal, and one stopped with its outpu
 **Limits.** The area's word never returns and lets no `THROW` out: either ends the process with
 status 1 and the error on stderr (`area-ended`, -4103, for a return); Gforth's own end of such a
 word has status 0. Areas are never unmapped, so a caller keeps them for the next use. One thread only.
-A guard page is one page: a larger local buffer can step over it, as on the main stacks. The dictionary, search
+A guard page is one page: a larger local buffer can step over it, as on the main stacks. `area-new` reads each guard page (9 µs in all) and
+refuses when one is missing: the engine does not say when Linux, at its limit on mappings (an area takes ten), refused it. The dictionary, search
 order, files, variables and the string of `>string-execute` are shared by all areas. One word of `src/` calls
 `area-go`, and counts there (held by `test_area.py`).
 

@@ -258,17 +258,18 @@ modules, then calls `lean_init_task_manager`, runs `main`, then
 - **Waiting** (`Task.get`, `IO.wait`, `IO.waitAny`; `suspend ( x test demand -- )`): the waiter keeps the stacks it is on, and
   a loop on stacks of its own ([lib/area.fs](FORTH_LIBRARY.md#areas)) goes on. It asks the waiters, the newest first, whether their wait
   is over, and goes back to the first such; else it runs a task, which can wait in its turn. So waits may end in any order, as with
-  Lean's threads, and there are as many areas as tasks that wait, at most 1,000 (`waiters-most`; beyond it, or without memory
+  Lean's threads, and there are as many areas as tasks that wait, at most 4,000 (`waiters-most`; beyond it, or without memory
   for one more, a message and the THROW `rt-many-waits`, status 3 of `elab`). An area has the sizes of the main program's stacks.
   The loops' areas are kept and used again.
 - **Which task** the loop runs: for the newest waiter the task waited for itself when it is queued, else the one it waits for
   (followed), else the next of the queues; for a wait inside a task the first one whose dependency has finished comes
   before those just spawned. Lean's threads give no order between the two; the woken one may
   be of a lower priority. Each choice that passes over the first of the queues counts: a task waited for, a woken one, a waiter that
-  goes on. After 1,024 of them (`passed-most`, a judgment) the waiter that has waited longest goes on, if its wait is over, and then the
+  goes on. After 256 of them (`passed-most`, a judgment, well under `waiters-most`) the waiter that has waited longest goes on, if its wait is over, and then the
   queues' first has its turn: a chain of tasks that map a finished one until a spawned task stops them, or two tasks that wake
-  each other by turns, would else keep it waiting for ever. (A look that runs a task counts too, and can use up the turn of the waiter that
-  has waited longest, which then waits one more round.) After a million waits ended with no task begun a line on standard error says so.
+  each other by turns, would else keep it waiting for ever. While 2,000 or more tasks wait (half of `waiters-most`) no woken task goes before
+  the queues' first: each task of such a chain can wait too, and several chains need several turns before there are too many waits. (A look that runs a task never takes the count back, so tasks that look now and then
+  do not keep the longest waiter waiting.) After a million waits ended with no task begun a line on standard error says so.
 - **What a task finds**: each runs as a pool worker would: its heartbeat
   count from 0 and on standard streams of its own (Lean's are per thread), the waiter's
   kept, `IO.checkCanceled` reading its flag. A THROW that a task does not catch goes to the newest waiter. With nothing left to run and
@@ -340,6 +341,17 @@ for p in LeanSearchClient Qq aesop batteries importGraph plausible proofwidgets;
 ```
 
 It ends with status 0 and `"same":true`, 187 constants `equal` and none `different`.
+
+**Another order of the tasks.** Any order is one that Lean's threads allow, so a file's status and constants must not depend on it. The elab corpus is
+run once more in a copy N of the repository in which the queues give their newest task first (a change for this test only):
+
+```sh
+mkdir "$N" && git archive HEAD | tar x -C "$N"
+sed -i 's/if fifo-pop dup unlisted/if dup [ lf-lib-private >order ] fifo-live [ previous ] 1- cells + @ dup rot fifo-remove drop dup unlisted/' "$N"/src/rt/tasks.fs
+for i in 1 2; do python3 "$N"/tests/elab/elab_corpus.py --seeds "$SEEDS" --lean "$LEAN" --gforth "$GFORTH" --part $i/2 > newest-$i.log 2>&1 & done; wait
+```
+
+A run that differs from the plain corpus must differ only in the order of what tasks print.
 
 ## Not here yet
 

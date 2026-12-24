@@ -343,7 +343,7 @@ So an error of the kernel in a task counts even when the file's own code catches
 thread; a task that waits is put aside, and others run until its wait is over. When every task waits and none is left to run, the
 run stops with status 2 and `tasks wait and no task is left to run that could end a wait`: in Lean the file would not end,
 or nobody waits for the task and Lean ends without it, or a task wants a lock that a waiting task holds, which Lean's several threads
-allow and LeanForth does not yet. (A reference that a waiting task is modifying stops the run with status 5, also where Lean goes on.) More than 1,000 tasks that
+allow and LeanForth does not yet. (A reference that a waiting task is modifying stops the run with status 5, also where Lean goes on.) More than 4,000 tasks that
 wait at once, also a chain of tasks each waiting for the next, stop it with status 3 where Lean goes on. Two tasks that wake each other for ever run for ever, as with `lean`; a line on standard error
 tells it after a million times.
 Every task the file started is run before the report, so that no refusal of the kernel in one is missed, also those Lean

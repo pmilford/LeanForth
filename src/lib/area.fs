@@ -13,11 +13,11 @@
 \ same THROW as on the main stacks (-3, -5, -44, -2058; -4 for an underflow).
 \
 \ area-new ( xt u-data u-return u-float u-locals -- area ior ) makes an area, its
-\ stacks of at least so many bytes; ior is area-refused when the host has no memory or
-\ no areas, or for a size below a page or too large for the host. The first area-go to
-\ it runs xt ( -- ) on empty stacks. xt never returns and lets no THROW out: either
-\ ends the process with status 1 and the error on stderr (area-ended for a return).
-\ area-go to the running area goes on at once.
+\ stacks of at least so many bytes; ior is area-refused when the host has no memory,
+\ no guard pages or no areas, or for a size below a page or too large for the host.
+\ The first area-go to it runs xt ( -- ) on empty stacks. xt never returns and lets no
+\ THROW out: either ends the process with status 1 and the error on stderr
+\ (area-ended for a return). area-go to the running area goes on at once.
 \
 \ User variables are an area's own, set when it is made as they were then: the context
 \ and its owner (lib/context.fs), BASE, STATE, where output goes, the input, the text
@@ -63,7 +63,7 @@ lf-lib set-current
 [defined] gforth_create_thread [defined] up! and [defined] up@ and [defined] 's and
 [defined] save-task and [defined] throw-entry and [defined] backtrace-rp0 and
 [defined] holdbufptr and [defined] create-input and [defined] op-vector and
-[defined] user' and [defined] $execstr-ptr and
+[defined] user' and [defined] $execstr-ptr and [defined] catch-nobt and
 constant areas? ( -- flag )
 lf-lib-private set-current
 
@@ -106,12 +106,27 @@ user area-xt
 : size? ( u -- flag ) pagesize -1 3 rshift within ;
 : sizes? ( u1 u2 u3 u4 -- u1 u2 u3 u4 flag )
   2over size? swap size? and >r  2dup size? swap size? and r> and ;
+: paged ( u -- u' ) pagesize naligned ;   \ to whole pages, as end-guard? takes them
 : area-made ( u-data u-return u-float u-locals -- area | 0 )
-  sizes? 0= if 2drop 2drop 0 exit then  >r swap r> gforth_create_thread ;
+  sizes? 0= if 2drop 2drop 0 exit then
+  2>r paged >r paged r> 2r> paged >r paged r>  >r swap r> gforth_create_thread ;
+\ The engine says nothing when the host refuses a guard page (Linux, when the process has
+\ too many mappings; an area takes ten), and an overflow would run into the next stack.
+\ So each is read: the one below the data stack, and one at the upper end of each stack.
+\ (catch-nobt: no backtrace is stored of that THROW, so the next one is told with its own.
+\ With room for 9 or 10 mappings the engine leaves a hole in place of the last guard page,
+\ which faults as well.)
+: guard? ( addr -- flag ) ['] @ catch-nobt nip 0<> ;
+\ (gforth-fast's stacks begin some bytes below the page's end.)
+: end-guard? ( user-addr area -- flag ) 's @ paged guard? ;
+: guarded? ( area -- flag ) {: area :}  area pagesize + guard?
+  sp0 area end-guard? and  rp0 area end-guard? and
+  fp0 area end-guard? and  lp0 area end-guard? and ;
+: if-guarded ( area | 0 -- area | 0 ) dup if dup guarded? and then ;
 lf-lib set-current
 : area-self ( -- area ) up@ ;
 : area-new ( xt u-data u-return u-float u-locals -- area ior )
-  area-made dup 0= if nip area-refused exit then  tuck area-set 0 ;
+  area-made if-guarded dup 0= if nip area-refused exit then  tuck area-set 0 ;
 : area-lend ( area -- )
   lf-context lent lf-owner lent base lent
   op-vector lent user' outfile-id up@ + lent $execstr-ptr lent drop ;

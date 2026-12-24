@@ -168,6 +168,29 @@ T{ ' noop 1 60 lshift dup dup dup area-new -> 0 area-refused }T
 T{ 0 room room room refused? room 1 room room refused? room room -1 room refused?
    room room room -4096 refused? -> true true true true }T
 T{ 1 62 lshift dup dup dup refused? -> true }T
+\ An area lacks a guard page (Linux refused it, test_area.py): each stack's is asked for.
+lf-lib-private >order
+' noop made constant lacking
+: lacks? ( user-addr -- flag )   \ the page at that stack's upper end taken for a readable one
+  lacking 's dup @ >r  pad over !  lacking if-guarded 0=  swap r> swap ! ;
+T{ lacking guarded? sp0 lacks? rp0 lacks? fp0 lacks? lp0 lacks? lacking guarded?
+   -> true true true true true true }T
+T{ pad guard? lp0 lacking end-guard? -> false true }T
+T{ 0 if-guarded lacking if-guarded -> 0 lacking }T
+\ The one below the data stack: a copy of the area's page of user variables has none after it.
+pagesize 3 * allocate throw pagesize naligned constant copied  lacking copied pagesize move
+T{ copied if-guarded -> 0 }T
+\ Sizes that are no whole pages (on gforth-fast some bytes at a stack's top are the engine's).
+T{ ' noop room 1+ room 1+ room 1+ room 1+ area-new nip -> 0 }T
+\ Reading them is no THROW to tell: no backtrace is stored of it, and of the next one it is.
+action-of store-backtrace constant storing   variable stores
+: counted-store ( -- ) 1 stores +! storing execute ;
+: guards-read ( -- flag ) 0 stores ! lacking guarded? stores @ 0= and ;
+: next-told ( -- n ) 0 stores ! ['] fails catch drop stores @ ;
+' counted-store is store-backtrace
+T{ guards-read next-told -> true 1 }T
+storing is store-backtrace
+previous
 : grid ( n -- ) 0 ?do ['] counts made area-go loop ;
 T{ 0 n ! 5000 grid n @ -> 5000 }T
 : turns ( n -- ) 0 ?do counter area-go loop ;

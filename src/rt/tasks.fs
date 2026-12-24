@@ -245,16 +245,23 @@ lf-rt-private set-current
 \ Each choice that passes over the queue's first counts: a task demanded, a woken one, a
 \ waiter that goes on. After passed-most of them the first has its turn, and the count
 \ begins again: a chain of tasks that map a finished one until a spawned task stops them,
-\ or two that wake each other for ever, would else keep it waiting. A judgment.
-1024 constant passed-most
+\ or two that wake each other for ever, would else keep it waiting. Each task of such a
+\ chain may itself wait, so passed-most lies well under waiters-most (tests/rt/waits.fs);
+\ and with half of the waits in use no woken one goes first any more, as several chains
+\ need several turns of the queue's first. Both numbers are judgments. An area takes
+\ 10 memory mappings, of the 65,530 that Linux gives a process by default; a run
+\ of Mathlib's WithSeminorms.lean has at most 181, its areas included (2026-12-23).
+4000 constant waiters-most
+256 constant passed-most
 : head-due? ( -- flag ) passed @ passed-most < 0= ;
 : passes ( t -- t ) 1 passed +! ;
+: woken-first? ( waiter|0 -- flag ) 0<> waiters @ waiters-most 2/ < and ;
 \ The next task to run for work toward a demand, for the waiting task waiter (0: none),
 \ out of its queue; 0 for none.
 : work ( t|0 waiter|0 -- t'|0 )
   head-due? if 2drop 0 0 then
   swap ?dup if nip dup unqueue passes exit then
-  if dequeue-woken ?dup if passes exit then then  0 passed ! dequeue ;
+  woken-first? if dequeue-woken ?dup if passes exit then then  0 passed ! dequeue ;
 \ One task run on this stack, the one demanded or the queue's next: false for none.
 : ran? ( t|0 -- flag ) current-task @ work dup if run-worker true then ;
 : step ( t -- flag ) demand ran? ;
@@ -263,12 +270,14 @@ lf-rt-private set-current
 \ tasks, with no task run since (review tr-p3c M1): a loop polling one task or several
 \ ends, and a program that looks a few times before making what the task waits for is
 \ read as Lean reads it. Any patience is a legal schedule; 16 is a judgment. While
-\ unswitched runs a look only reads.
+\ unswitched runs a look only reads. A look counts as a choice but never takes the count
+\ back: two tasks that wake each other and look would else keep the oldest waiter waiting.
 16 constant look-patience
 : looks-restart ( -- ) 0 idle-looks ! task-runs @ looked-runs ! ;
 : idle-looks+ ( -- n ) task-runs @ looked-runs @ <> if looks-restart then
   1 idle-looks +! idle-looks @ ;
-: poll ( t -- ) idle-looks+ look-patience < pinned @ or if drop exit then step drop ;
+: poll ( t -- ) idle-looks+ look-patience < pinned @ or if drop exit then
+  passed @ >r step drop  r> passed @ max passed-most min passed ! ;
 : task-deadlock ( -- ) s" deadlock: no task left to run can finish the task waited for"
   deadlocked ;
 \ Lean's panic for a wait inside a sync task (task_manager::wait_for), which then waits.
@@ -309,7 +318,6 @@ end-structure
 \ check in a task must not run out of stack where one in the main program does not.
 64 20 lshift constant data-room   128 20 lshift constant return-room
 1 20 lshift constant float-room   64 20 lshift constant locals-room
-1000 constant waiters-most
 
 \ The one word that switches (tests/lib/test_area.py).
 : go-to ( area -- ) 1 switches +! area-go ;

@@ -13,6 +13,7 @@ import subprocess
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+MOST = pathlib.Path("/proc/sys/vm/max_map_count")
 START = (f"require {ROOT}/src/rt/sync.fs lf-rt order+ lf-rt-private order+ init-task-manager "
          ": spawn ( xt -- t ) 1 0 alloc-closure 0 box task-spawn ; ")
 
@@ -34,6 +35,16 @@ class Waits(unittest.TestCase):
                    ": deep ( -- ) ['] deeper spawn task-get drop ; "
                    "' deep catch rt-many-waits = . waiters @ . current-task @ .",
                    lambda: resource.setrlimit(resource.RLIMIT_AS, (1 << 31, 1 << 31)))
+        self.assertEqual((run.returncode, run.stdout.split()), (0, ["-1", "0", "0"]), run.stderr)
+        self.assertIn("no room for the stacks of one more waiting task", run.stderr)
+
+    @unittest.skipUnless(MOST.exists() and int(MOST.read_text()) < 1 << 21, "no limit on mappings that a test can reach")
+    def test_no_more_mappings_is_a_refusal(self):
+        # Linux's limit on mappings, ten for an area: the seventh wait or so is refused, with a true message.
+        run = said(f"require {ROOT}/tests/support/mappings.fs "
+                   ": deeper ( w -- v ) recursive drop ['] deeper spawn task-get ; "
+                   ": deep ( -- ) 60 used-up ['] deeper spawn task-get drop ; "
+                   "' deep catch rt-many-waits = . waiters @ . current-task @ .")
         self.assertEqual((run.returncode, run.stdout.split()), (0, ["-1", "0", "0"]), run.stderr)
         self.assertIn("no room for the stacks of one more waiting task", run.stderr)
 

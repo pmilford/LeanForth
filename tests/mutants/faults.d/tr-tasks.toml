@@ -407,6 +407,78 @@ test = "GFORTH=$GFORTH python3 tests/rt/test_waits.py"
 reason = "re-check of S1, N1: a sync task that waits for a thunk prints Lean's panic for Task.get"
 
 [[fault]]
+id = "wait-bound-above-limit"
+file = "src/rt/tasks.fs"
+old = '''256 constant passed-most'''
+new = '''2048 constant passed-most'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "the queue's first has its turn only when there are too many waits"
+
+[[fault]]
+id = "wait-woken-first-always"
+file = "src/rt/tasks.fs"
+old = '''0<> waiters @ waiters-most 2/ < and ;'''
+new = '''0<> ;'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "twenty chains of waiting tasks, which Lean ends, stop with too many waits"
+
+[[fault]]
+id = "wait-limit-too-near"
+file = "src/rt/tasks.fs"
+old = '''4000 constant waiters-most'''
+new = '''1000 constant waiters-most'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "510 nested waits and 600 tasks that wait for a woken one, which Lean ends, stop with too many waits"
+
+[[fault]]
+id = "wait-look-takes-count-back"
+file = "src/rt/tasks.fs"
+old = '''r> passed @ max passed-most min passed ! ;'''
+new = '''r> drop ;'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "two tasks that wake each other and look now and then keep the main program waiting for ever"
+
+[[fault]]
+id = "area-guards-unasked"
+file = "src/lib/area.fs"
+old = '''area-made if-guarded dup'''
+new = '''area-made dup'''
+test = "GFORTH=$GFORTH python3 tests/lib/test_area.py"
+reason = "at the limit of mappings an area has no guard pages, and an overflow writes over the next stack"
+
+[[fault]]
+id = "area-guard-read-told-as-throw"
+file = "src/lib/area.fs"
+old = '''@ catch-nobt nip'''
+new = '''@ catch nip'''
+test = "$GFORTH tests/lib/area.fs"
+reason = "the read of a guard page is told as the first THROW, and run --trace-stop loses the path of the stop"
+
+[[fault]]
+id = "area-refusal-dropped-by-wait"
+file = "src/rt/tasks.fs"
+old = '''area-new ?wait-refused ;'''
+new = '''area-new drop ;'''
+test = "GFORTH=$GFORTH python3 tests/rt/test_waits.py"
+reason = "at the limit of mappings a wait goes to an area that is not there"
+
+[[fault]]
+id = "area-guard-below-data-unasked"
+file = "src/lib/area.fs"
+old = '''area pagesize + guard?'''
+new = '''true'''
+test = "$GFORTH tests/lib/area.fs"
+reason = "an area whose data stack can run into its user variables is taken for a good one"
+
+[[fault]]
+id = "area-guard-of-locals-unasked"
+file = "src/lib/area.fs"
+old = '''and  lp0 area end-guard? and ;'''
+new = '''and ;'''
+test = "$GFORTH tests/lib/area.fs"
+reason = "the last guard page, the first that Linux refuses, is not looked at"
+
+[[fault]]
 id = "wait-thunk-twice"
 file = "src/rt/io.fs"
 old = '''dup thunk-m-closure cell-take ?dup 0='''
