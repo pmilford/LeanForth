@@ -1590,7 +1590,10 @@ end-structure
 \ lf-env-view, which clears the check's mode); else, in
 \ the free space above the rows, its dependencies' rows joined and its own bit,
 \ then shared with an equal row or kept.
-: lf-axd-or ( r -- ) lf-axd-row lf-axd-top lf-axd-width@ bits-join ;
+: lf-axd-or ( r -- )
+  lf-axd-row lf-axd-top lf-axd-width@ cells bounds ?do
+    dup @ i @ or i ! cell+
+  1 cells +loop drop ;
 : lf-axd-bit! ( k -- ) lf-axd-top bit-on ;
 : lf-axd-deps-or ( slot -- )
   dup lf-slot-count @ 0 ?do i over lf-dep-at lf-axd-row-of@ lf-axd-or loop drop ;

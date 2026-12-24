@@ -39,6 +39,8 @@
 \   mp-find ( name -- cinfo true | false )  the constant of a name, borrowed; of two
 \       equal theorems (same-theorem?) in two modules the later, as Lean keeps it;
 \   mp-find-in ( name number -- cinfo true | false )  the one that module holds;
+\   mp-sees? ( number -- flag )  that module may be asked for: false for one that a view
+\       of the index (module-view.fs) does not have; then mp-find-in finds nothing in it;
 \   mp-main ( number -- md )  the data of that module's main part, what a file with a
 \       `module` header sees of it (of a module read here; else its data)
 \   mp-imports ( imports -- )  mp-read of each of a Lean Array of Imports (borrowed)
@@ -115,7 +117,9 @@ begin-structure /mp
   field: mp-first?          \ true: the first of two equal theorems keeps its place
   field: mp-more            \ ( name k number -- ) for each further place of a name, or 0
   field: mp-sight           \ ( name place -- place' true | false ), the place that a view
-                            \ has for it, or 0 (both module-view.fs's)
+                            \ has for it, or 0
+  field: mp-seen            \ ( number -- flag ), the view has that module, or 0 (these
+                            \ three are module-view.fs's)
 end-structure
 /mp context-record: mp
 lf-bridge set-current
@@ -307,6 +311,9 @@ lf-bridge set-current
   md@ dup 0 mp mp-outers memo@ if nip 0 array-uget-borrowed then ;
 lf-bridge-private set-current
 : placed ( place -- cinfo ) place-parts md@ md-constants swap array-uget-borrowed ;
+lf-bridge set-current
+: mp-sees? ( number -- flag ) mp mp-seen @ ?dup if execute else drop true then ;
+lf-bridge-private set-current
 : place@ ( name -- place true | false )
   dup mp mp-places nmap@ 0= if drop false exit then
   mp mp-sight @ ?dup if execute else nip true then ;
@@ -329,7 +336,8 @@ lf-bridge-private set-current
 : two-of ( name -- s ) s" two constants named " about s" , in " msg+ ;
 : clash-text ( name number -- s )
   >r dup two-of swap mp-home in-module s"  and " msg+ r> in-module ;
-: search-in ( name number -- cinfo true | false ) md@ md-find ;
+: search-in ( name number -- cinfo true | false )
+  dup mp-sees? if md@ md-find else 2drop false then ;
 lf-bridge set-current
 : mp-find-in ( name number -- cinfo true | false )
   over mp-home over = if drop mp-find else search-in then ;

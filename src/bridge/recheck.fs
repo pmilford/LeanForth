@@ -95,6 +95,8 @@ begin-structure /source
   field: source-needs       \ ( -- )  what the unit being checked needs, checked
   field: source-twin        \ ( cinfo -- u )  what an import of the same name is to it
   field: source-run         \ ( -- outcome )  the kernel's check of the unit
+  field: source-opened      \ ( -- outcome )  the kernel's session for the real constants
+                            \ open, before anything is asked of it
 end-structure
 1 constant twin-stands     \ an equal theorem, which stands for the name in the file
 2 constant twin-other      \ another constant: not supported
@@ -161,11 +163,6 @@ lf-bridge-private set-current
 : clash! ( name number -- ) box swap rv rv-clashes nmap!  1 rv rv-clashed +! ;
 
 \ ---- An import's constant, by its name.
-\ What the file saw of it is the real one: the same object, a hidden body, or of the same
-\ type a theorem's twin.
-: agrees? ( seen real -- flag )
-  2dup = if 2drop true exit then  2dup hidden-as? if 2drop true exit then
-  2dup theorems? if ['] cinfo-val 2each same-type? else 2drop false then ;
 : seen-one ( name number -- cinfo | 0 ) {: n m :}
   n m mp-find-in 0= if n m mp-name@ part-lacks exit then
   n seen over agrees? if exit then drop n m mp-name@ parts-differ ;
@@ -363,7 +360,8 @@ lf-bridge-private set-current
   units# 0 ?do i unit@ unit-wanted @ if i now! now-needs cl-again then loop ;
 \ What was checked before a name proved to be two constants' may rest on the wrong one: a
 \ session of its own for what comes after.
-: session-opened ( -- outcome ) rv rv-kenv @ ks-enter ;
+: env-opened ( -- outcome ) rv rv-kenv @ ks-enter ;
+: session-opened ( -- outcome ) 0 source-opened source perform ;
 : reopened ( -- outcome )
   ks-close  rv rv-real nmap-free
   rv rv-hidden held-go mk-empty-array rv rv-hidden !  session-opened ;
@@ -392,7 +390,8 @@ lf-bridge-private set-current
   false swap [: ( flag d -- flag' ) over-twin @ or ;] ks-deps ;
 : mark-over ( cinfo -- ) {: twin :}
   lf-input-count rv rv-over cells-zeroed
-  lf-input-count 0 ?do i ks-owner twin = i rests-over? or i over-twin ! loop ;
+  twin [: ( twin d -- twin )
+    2dup ks-owner = over rests-over? or swap over-twin ! ;] ks-slots-each drop ;
 : unit-reached? ( cinfo -- flag ) number-of dup 0< if drop false else reached @ then ;
 : visible-now? ( d -- flag )
   dup ks-library? if now stands? if over-twin @ 0= else drop true then exit then
@@ -450,7 +449,7 @@ lf-bridge-private set-current
 : env-units ( -- outcome ) units-made ks-close index-made ;
 create env-source   \ in /source's order
   ' env-units , ' real , ' env-seen , ' env-home , ' env-mine? , ' env-needs ,
-  ' env-twin , ' env-run ,
+  ' env-twin , ' env-run , ' env-opened ,
 : started ( -- outcome )
   0 source-units source perform dup ok? 0= if exit then drop
   0 source-real source @  ['] visible-now?  0 source-mine source @  ks-over!

@@ -33,6 +33,8 @@
 \   cl-known? ( cinfo -- flag )  this object was met before; cl-written? ( cinfo -- flag )
 \                         it was written
 \   cl-ok? ( -- flag )  cl-outcome ( -- outcome )  the first refusal stays;
+\       cl-quietly ( i*x xt -- j*x )  xt run; whatever it refuses is let go, and what was
+\       refused before stays (xt dumps nothing);
 \       cl-refuse ( s outcome -- ) refuses (s consumed), cl-reason ( -- s | 0 )
 \       is the first refusal's reason (0 when emit refused), cl-culprit
 \       ( -- name | 0 ) the constant it is about, both borrowed
@@ -136,6 +138,14 @@ lf-bridge-private set-current
 : said ( name c-addr1 u1 c-addr2 u2 -- ) 2>r 2 pick blame about 2r> msg+ invalid ;
 \ An outcome without a reason (the caller's emit): the constant is the reason.
 : refused ( outcome -- ) cl cl-status outcome-first! ;
+lf-bridge set-current
+: cl-quietly ( i*x xt -- j*x )
+  {: xt | st why about :}
+  cl cl-status @ to st  cl cl-why @ to why  cl cl-about @ to about
+  outcome-ok cl cl-status !  0 cl cl-why !  0 cl cl-about !  xt execute
+  cl cl-why held-go  cl cl-about held-go
+  st cl cl-status !  why cl cl-why !  about cl cl-about ! ;
+lf-bridge-private set-current
 
 \ ---- Names: from a dotted text, Lean's Name of its parts.
 \ The name n with the first part of the text appended; the rest of the text.

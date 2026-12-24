@@ -35,6 +35,8 @@
 \       body real: of equal type and universe parameters, and unsafe just when real is
 \       unsafe or partial
 \   shown-as? ( shown real|0 -- flag )  that, or one constant with it; false for 0
+\   agrees? ( seen real -- flag )  what a file saw of a constant can stand for real: that
+\       object, the axiom that hides it, or a theorem of the same statement
 \   unlike-each ( x md find xt -- x )  on each constant of a part's data md that is not
 \       shown-as? what find ( x name -- x real|0 ) gives for its name: xt ( x name
 \       real|0 -- x ); md of another shape is refused (closure.fs's cl-ok? tells)
@@ -146,6 +148,11 @@ create val-fields
 : hidden-as? ( shown real -- flag )
   over axiom? 0= if 2drop false exit then
   2dup left-out? swap cinfo-unsafe? <> if 2drop false else same-statement? then ;
+\ What the file saw of it is the real one: the same object, a hidden body, or of the same
+\ type a theorem's twin.
+: agrees? ( seen real -- flag )
+  2dup = if 2drop true exit then  2dup hidden-as? if 2drop true exit then
+  2dup theorems? if ['] cinfo-val 2each same-type? else 2drop false then ;
 : shown-as? ( shown real|0 -- flag )
   dup 0= if nip exit then
   2dup one-constant? if 2drop true else hidden-as? then ;

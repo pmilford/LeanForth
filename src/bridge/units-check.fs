@@ -30,6 +30,11 @@
 \       how many the units declare
 \   units-settle ( -- )  settled.fs's answers for the open session
 \   units-check-free ( -- )
+\ In a copy of a process that has one index of many modules (module-view.fs) the imports
+\ are a view of it, and when that process has a session too, the check goes on in it: the
+\ constants that it checked are not checked again (ADR 0025, B-e). A slot of it is used
+\ only when its object is the very one that this check would have given the kernel for its
+\ name; else, and when anything there is in doubt, units-check is not ok.
 \ A ConstantInfo here only stands for one that a unit declares: its name, its kind, and
 \ whether its type is a `sorry` (stand-in).
 \
@@ -38,6 +43,8 @@ base @ decimal
 require ../lib/slab.fs
 require ./staged.fs
 require ./units.fs
+require ./module-view.fs
+require ./taken.fs
 
 bridge-open
 lf-bridge-private set-current
@@ -71,7 +78,7 @@ lf-bridge-private set-current
 
 \ ---- What each name meant, checked.
 : homes-made ( -- )
-  mp-modules 0 ?do i i mp-name@ uc uc-homes number-put! loop ;
+  mp-modules 0 ?do i mp-sees? if i i mp-name@ uc uc-homes number-put! then loop ;
 : home-of ( mod -- number | -1 ) uc uc-homes number-in ;
 \ The object at address x, when that module has it under that name in either part.
 : object-in ( x name number -- cinfo | 0 ) {: x n m :}
@@ -172,15 +179,17 @@ lf-bridge-private set-current
 \ Every module any import reaches is read before the units, so none is left out.
 : handed-units ( -- outcome )
   mp-closure  true rv rv-rest !
-  ['] file-of ['] 2drop ['] clash! mp-start  uc uc-modules @ execute
+  ['] file-of ['] 2drop ['] clash! mp-view-again  uc uc-modules @ execute
   cl-ok? if mp-index then  cl-ok? if homes-made rows-made units-filled then  cl-outcome ;
 \ A name that no unit uses, but a constant they use does: a `module` file sees its
 \ module's exported part of it, which must be the real one (ADR 0024 R6). Asked of
 \ every module read, also of one that the file imports only privately, through another.
+: shown-of ( name number -- cinfo | 0 )   \ (in a view they agree: module-view.fs)
+  mp-many? if mp-find-in 0= if 0 then else mp-main shown-in then ;
 : exported-row ( name -- row )
   {: n :}  n mp-home {: m :}
   uc uc-exported @ 0= m 0< or if 0 box exit then
-  n m mp-main shown-in ?dup if m swap import-row else 0 box then ;
+  n m shown-of ?dup if m swap import-row else 0 box then ;
 : shown-row ( name -- row )
   dup uc uc-shown nmap@ if nip exit then
   dup exported-row tuck swap uc uc-shown nmap! ;
@@ -227,9 +236,28 @@ lf-bridge-private set-current
 : handed-run ( -- outcome )
   now unit-cinfos @ default-fuel now unit-mutual @
   ['] now-lines rv rv-now @ read-unit read-records @ ks-run-lines ;
+\ ---- A session made before, for many files, that this check goes on in.
+: over-library? ( -- flag ) mp-many? kss-open? and ;
+\ Slot d was made from the very object that this file's imports have for its name.
+: slot-real? ( d -- flag )
+  dup slot-lean-name {: d n :}
+  n ks-step-before if d step-of =  swap n ['] handed-real cl-quietly = and else false then
+  n dec ;
+: base-other ( -- outcome )
+  s" the file's imports have another Eq or quotient than this run's library" msg-new
+  outcome-unsupported tuck cl-refuse ;
+\ What the units need is asked for twice: first which steps they take, and then, over
+\ the set of these, the rest is checked.
+: steps-taken ( -- outcome )
+  false ['] take? ks-closure  library-needs  taken-listed  ks-set-ready
+  true ['] take? ks-closure ;
+: library-entered ( -- outcome )
+  ks-go-on  0 ks-enter dup ok? 0= if exit then drop
+  twins-found  ['] slot-real? taking  base-may? if steps-taken else base-other then ;
+: handed-opened ( -- outcome ) over-library? if library-entered else 0 ks-enter then ;
 create handed-source   \ in /source's order
   ' handed-units , ' handed-real , ' handed-seen , ' handed-home ,
-  ' handed-mine? , ' handed-needs , ' handed-twin , ' handed-run ,
+  ' handed-mine? , ' handed-needs , ' handed-twin , ' handed-run , ' handed-opened ,
 \ How a slot's constant stands in the finished file. (An import's is another when the file
 \ gives its name to a constant of its own: a unit's, or one that no slot holds.)
 : unowned? ( name -- flag ) handed-unowned named-in? ;

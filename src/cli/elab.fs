@@ -340,8 +340,9 @@ texts-end constant seed-files
   finalize-task-manager final!  el el-final @ if ?own-header public! then  ?none-waits ;
 \ How many constants a check had: kept, as the second check closes the first's session.
 : library# ( xt -- n )   \ xt ( d -- flag ): the imported constants' slots it is true of
-  {: xt :} 0 lf-input-count 0 ?do
-    i ks-library? if i xt execute if 1+ then then loop ;
+  0 swap [: ( n xt d -- n' xt )
+    dup ks-library? if over execute if swap 1+ swap then else drop then ;]
+  ks-slots-each drop ;
 : any-slot ( d -- true ) drop true ;
 : checked# ( -- imported own )
   kss-open? 0= if 0 0 exit then
@@ -1001,7 +1002,7 @@ defer elab-all ( -- )
   over slab-clear  status-of-stop ?session-stopped {: slab n :}
   el el-why @ n el el-told @ slab units-stopped ;
 lf-bridge set-current
-: elab-imports ( -- ) file-text header-syntax 1 syntax-imports mp-imports ;
+: elab-imports ( -- ) file-text header-syntax 1 syntax-imports mp-imports-only ;
 lf-bridge-private set-current
 : handed-checked ( xt -- )
   el el-module @ units-check {: outcome :}  outcome ok? if exit then

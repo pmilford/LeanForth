@@ -332,9 +332,12 @@ T{ ends s" t" verdict s" t" s" two constants named 'hidA', in P and Q" why? s" f
 
 \ ---- A module that Lean left out: read when a hidden constant is in none of the others.
 : hidD ( -- cinfo ) s" hidD" type0 s" A" cst 1 def ci ;
+\ (Both parts name the same imports, as Lean writes them.)
+: P-over-Plain ( main-consts private-consts -- )
+  {: main private :}  s" Plain" nm import-of 1 exprs {: i :}
+  P i counted main 1 md-of  i private 1 md-of module+ ;
 : left-out ( -- )
-  world{ P s" hidD" type0 0 ax ci 1 md-part
-  s" Plain" nm import-of 1 exprs hidD 1 exprs 1 md-of module+
+  world{ s" hidD" type0 0 ax ci 1 exprs  hidD 1 exprs P-over-Plain
   s" e" type0 s" hidD" cst 1 def adds  fine adds ;
 left-out
 T{ ends s" e" verdict s" e" axioms# 1 hidden# mp-modules -> outcome-ok 0 0 1 2 }T
@@ -347,7 +350,7 @@ lf-rt-private order+
 previous
 : by-plain-A ( -- )
   s" v" type0 s" A" cst 1 def ci {: v :}
-  world{ P v ref 1 md-part  s" Plain" nm import-of 1 exprs v ref 1 exprs 1 md-of module+
+  world{ v ref 1 exprs  v ref 1 exprs P-over-Plain
   s" e" type0 s" v" cst 1 def adds-seeing ;
 left-out
 T{ ends spoil-read recheck-free ks-close heap-spoiled -> outcome-ok 0 }T
@@ -363,8 +366,7 @@ T{ ends s" e" verdict s" e" s" no such module" why? s" fine" verdict -> outcome-
 \ without Eq the left-out modules are read as the session opens.)
 : consts ( list -- a ) mk-empty-array swap [: ( a cinfo -- a' ) dup inc array-push ;] list-each ;
 : over-Plain ( shared hidD -- ) {: shared d :}
-  world{ P mk-empty-array shared ref s" hidD" type0 0 ax ci with consts 1 md-of
-  s" Plain" nm import-of 1 exprs shared d with consts 1 md-of module+ ;
+  world{ shared ref s" hidD" type0 0 ax ci with consts  shared d with consts P-over-Plain ;
 : P-with-A ( -- )
   none quotient s" A" type0 0 ax ci with  s" hidD" type0 s" gone" cst 1 def ci over-Plain ;
 [undefined] by-hand-over [if]   \ (units.fs: refused, as every module is read first)

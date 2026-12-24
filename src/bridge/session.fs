@@ -103,6 +103,8 @@
 \       constant that the session does not know is refused (cl-refuse) before it is
 \       written, unless kenv, the Environment that the file imported, has that very
 \       object. With 0 every constant is refused
+\   ks-after! ( xt | 0 -- )  xt ( -- ) run in the open session after each library step, when
+\       a copy of the process may be made
 \   In a copy of a process that has a session (ADR 0025, stage B):
 \   ks-go-on ( -- )  the session goes on for one file: none of its library slots may be
 \       used but the base and those of ks-take; no constant is known; slots made from now
@@ -117,6 +119,7 @@
 \   ks-taken! ( cinfo -- )  the constant of this file's that a slot taken stands for
 \   ks-set-ready ( -- outcome )  the kernel admits the set of the slots taken
 \   ks-before? ( d -- flag )  the slot was made before ks-go-on
+\   ks-before# ( -- n )  how many such slots may be used here; 0 without ks-go-on
 \   ks-slots-each ( i*x xt -- j*x )  xt ( i*x d -- j*x ) on each slot that may be used here:
 \       the base, those taken, those made here; a unit after what it uses
 \   ks-busy? ( -- flag )  a call has the session, or a check runs: no question now
@@ -174,6 +177,7 @@ begin-structure /ks
   /memo +field ks-before    \ that one's ks-known
   /slab +field ks-taken     \ those of its slots that may be used here, in slot order
   field: ks-first           \ the first slot made here
+  field: ks-after           \ ( -- ) run after each library step, or 0
 end-structure
 /ks context-record: ks
 3 cells context-record: ks-over   \ the hooks of ks-over!, find, visible and mine, or 0
@@ -238,8 +242,9 @@ lf-bridge-private set-current
 : pick-each ( xt -- )   \ xt ( d -- flag ): the slots it is true of, in slot order
   ks ks-picked slab-clear  ['] pick-one later-each drop ;
 : picked-set ( pick last -- set outcome )
-  {: last :} pick-each ks ks-picked slab-data last @ kss-set
+  {: last :} pick-each ks ks-picked slab-data last @ ?dup 0= if ks ks-library-set @ then kss-set
   dup ok? if last @ kss-set-free over last ! then ;
+\ (The first set over the library's own is judged from where the two differ.)
 \ The step whose lines xt ( -- outcome ) writes, checked over a set:
 \ made ( -- set outcome ) makes that set.
 : (stepped) ( xt made -- first n outcome )
@@ -348,9 +353,11 @@ lf-bridge-private set-current
 \ The emit hook of a pass that only asks what is needed: nothing is written.
 : unit-passed ( i*x n xt -- outcome ) unit! outcome-ok ;
 \ (All that the unit uses was met before it, and is what the library slots have.)
-: library-step ( i*x n xt -- outcome )
-  unit!  any-known? if all-same? if outcome-ok else other-known then exit then
+: unit-step ( -- outcome )
+  any-known? if all-same? if outcome-ok else other-known then exit then
   new-unit dup ok? if unit-known! then ;
+: library-step ( i*x n xt -- outcome )
+  unit! unit-step  ks ks-after @ ?dup if execute then ;
 \ The base's constants: of those held, the ones written (base-body can have met a Quot
 \ that it does not use).
 : base-known! ( -- )
@@ -453,12 +460,16 @@ lf-bridge set-current
   ks ks-known ks ks-before /memo move  ks ks-known /memo erase
   1 1 ks ks-known memo-init ?room  mk-empty-array ks ks-held !
   1 cells dup slab-limit-max ks ks-taken slab-init ?room
-  0 ks ks-library-set !  0 ks ks-user-set !  lf-input-count ks ks-first ! ;
+  0 ks ks-library-set !  0 ks ks-user-set !  0 ks ks-after !
+  lf-input-count ks ks-first ! ;
+: ks-after! ( xt | 0 -- ) ks ks-after ! ;
 : ks-closure ( write? had -- )
   swap if ['] library-step else ['] unit-passed then closure-begun cl-had! ;
 : ks-step-before ( name -- cinfo first true | false )
   ks ks-before nmap@ 0= if false exit then
   dup 0 ks ks-steps-of memo@ if 1- true else drop false then ;
+: ks-before# ( -- n )   \ of those that may be used here
+  ks ks-first @ ?dup if drop kss-base# ks ks-taken slab-count + else 0 then ;
 : ks-before? ( d -- flag ) ks ks-first @ < ;
 : ks-take ( d -- ) ks ks-taken slab-push ?room ;
 : ks-taken! ( cinfo -- ) known! ;

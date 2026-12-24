@@ -198,7 +198,7 @@ lf-bridge-private set-current
 lf-bridge set-current
 : settle-by ( xt -- )
   st st-xt !  #states 1 ?do i founds st-slab loop
-  slots# 0 ?do i settle-one loop ;
+  slots# if ['] settle-one ks-slots-each then ;
 : public-judged ( kenv public|0 -- flag )
   swap settle-begun ?dup if public-read else true then ;
 : settle ( kenv rule public|0 -- flag )
