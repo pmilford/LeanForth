@@ -133,8 +133,8 @@ quick = true
 [[fault]]
 id = "p3b-wait-not-demand-first"
 file = "src/rt/tasks.fs"
-old = ''': work ( t|0 -- t'|0 ) ?dup if dup unqueue exit then'''
-new = ''': work ( t|0 -- t'|0 ) drop'''
+old = '''swap ?dup if nip dup unqueue passes exit then'''
+new = '''nip'''
 test = "$GFORTH tests/rt/tasks.fs"
 reason = "P3b: a wait runs the queues in order instead of the task it waits for first"
 quick = true

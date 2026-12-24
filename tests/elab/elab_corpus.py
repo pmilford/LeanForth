@@ -182,13 +182,15 @@ def axiom_failures(lean, path, text, report, options=()):
     listed = [(n, set() if a == "none" else set(a.split(", ")) | set(also.split(", ") if also else ()))
               for n, a, also in ACCEPTED.findall(report) if n != "example" and "private" not in text]
     path.write_text(text + "".join(f"#print axioms {quoted(n)}\n" for n, _ in listed))
-    _, output = lean_run(lean, path, *options)
+    status, output = lean_run(lean, path, *options)
     lean_axioms = {}
     for name, body in re.findall(r"'(.+?)' depends on axioms: \[([^\]]*)\]", output):
         lean_axioms[unprefixed(name)] = {a.strip() for a in body.split(",")}
     for name in re.findall(r"'(.+?)' does not depend on any axioms", output):
         lean_axioms[unprefixed(name)] = set()
-    return [f"axioms of {n}: LeanForth {sorted(a)}, Lean {sorted(lean_axioms.get(unprefixed(n), {'?'}))}"
+    unanswered = any(unprefixed(n) not in lean_axioms for n, _ in listed)
+    return [f"asked for the axioms, Lean ended with status {status} and said: {output}"] * unanswered + \
+        [f"axioms of {n}: LeanForth {sorted(a)}, Lean {sorted(lean_axioms.get(unprefixed(n), {'?'}))}"
             for n, a in listed if a != lean_axioms.get(unprefixed(n))] + \
         [f"an axiom under the wrong heading: {n}: accepted; {line}"
          for n, line in LINE.findall(report) if not well_placed(line)] + \

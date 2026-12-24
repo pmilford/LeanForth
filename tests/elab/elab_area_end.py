@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""A fault of the scheduler itself, below every CATCH, under bin/leanforth elab (make test-elab-modules).
+
+  python3 tests/elab/elab_area_end.py --seeds DIR --lean LEAN --gforth GFORTH
+
+Lean's tasks wait on stacks of their own (src/lib/area.fs). A THROW that nothing takes there ends
+Gforth with status 1, which under elab means "refused as Lean refuses". The launcher must make
+status 5 of it, and no declaration may be called accepted: the first task that the file starts is
+made to end so, by a word planted between the loading of src/load/elab.fs and its run.
+"""
+import argparse, os, pathlib, shlex, subprocess, sys, tempfile
+
+from elab_corpus import toolchain
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+PLANT = ("lf-rt order+ lf-rt-private order+ : dies ( -- ) -13 throw ; "
+         ": planted ( t -- ) drop ['] dies 65536 dup dup dup area-new throw go-to ; "
+         "' planted is run-task previous previous")
+TEXT = "theorem a : 1 = 1 := rfl\ntheorem b : 2 + 2 = 4 := by decide +kernel\n"
+
+
+def run(gforth, seeds, folder, plant):
+    double = folder / "gforth"
+    # The options of the entry's word come after it: the plant goes before the first -e.
+    double.write_text(f"""#!/bin/bash
+arguments=()
+for a in "$@"; do
+  if [ "$a" = -e ] && [ -z "$planted" ]; then planted=1; arguments+=(-e {shlex.quote(plant)}); fi
+  arguments+=("$a")
+done
+exec {shlex.quote(gforth)} "${{arguments[@]}}"
+""")
+    double.chmod(0o755)
+    (folder / "T.lean").write_text(TEXT)
+    done = subprocess.run([ROOT / "bin/leanforth", "elab", "--seeds", seeds, "T.lean"], cwd=folder, timeout=600,
+                          capture_output=True, text=True, env=dict(os.environ, GFORTH=str(double)))
+    return done.returncode, done.stdout, done.stderr
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for option in ("--seeds", "--lean", "--gforth"):
+        parser.add_argument(option, required=True)
+    options = parser.parse_args()
+    bad, os.environ["LEAN_PATH"] = [], str(toolchain(options.lean) / "lib/lean")
+    with tempfile.TemporaryDirectory() as folder:
+        folder = pathlib.Path(folder)
+        status, out, error = run(options.gforth, options.seeds, folder, "")
+        if status != 0 or "b: accepted" not in out:
+            bad.append(f"without the fault: status {status}\n{out}{error}")
+        status, out, error = run(options.gforth, options.seeds, folder, PLANT)
+        if status != 5 or "accepted" in out or "Undefined word" not in error:
+            bad.append(f"with the fault: status {status}, not 5, or a verdict, or another end\n{out}{error}")
+    print("\n".join(bad) or "elab area end: status 5 and no verdict")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

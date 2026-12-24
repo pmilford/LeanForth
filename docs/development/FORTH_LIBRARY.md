@@ -480,7 +480,7 @@ on a scratch copy; "most" gives the power of two that holds most calls.
 | `slab.fs` | one heap block doubled by RESIZE, with seals and a stack of marks | any unit size and limit | push amortized constant; up to twice the memory while doubling; a growth may move the block | 17,665 slabs; 143,787 growths, most below 1,024 units, the largest from 4,194,304; 3.6 million pushes |
 | `sort.fs` | insertion up to 32 records, bottom-up merge above ([below](#sorting)) | record size, the caller's order or key | n^2/4 below 32, n log n above, n records of scratch | 16.3 million sorts, 61% of 0 or 1 record, 92% below 32 (insertion), the largest 2,259 |
 | `fifo.fs` | the slab's units from a head on, the dead ones moved out when they are half ([below](#fifo-queues)) | cells | push, pop and the head's removal constant, amortised; another removal linear | the task queues of a run (`bin/leanforth run`): up to 1,000 cells on the Tasks fixture ([below](#fifo-queues)) |
-| `area.fs` | Gforth's own four stacks with guard pages per area, switched by the user pointer ([below](#areas)) | any word | a switch constant; an area about 40 KB until its stacks are used | `src/rt/tasks.fs`, from slice S1's second commit on |
+| `area.fs` | Gforth's own four stacks with guard pages per area, switched by the user pointer ([below](#areas)) | any word | a switch constant; an area about 40 KB until its stacks are used | the waits of `src/rt/tasks.fs` |
 | `pqueue.fs` | binary min-heap on a slab ([below](#priority-queues)) | the caller's order of cells | log n a step | only with `--jobs` above 1: one push a declaration (59,349 on `Init`) |
 | `bytes.fs` | the reader keeps whole lines in one buffer grown to a limit and finds line ends with Gforth's `scan`; UTF-8 decoded by hand, no tables | any file; framing rules; UTF-8 per RFC 3629 | linear; the buffer the longest line; a refill moves the tail | 6.45 million lines; 476,742 UTF-8 checks, most 4 to 15 bytes, the largest 230 |
 | `decimal.fs` | pictured numeric output and digit loops inside `in-base`, which restores `BASE` even after a THROW | any `BASE` at the caller | linear in digits | 20.3 million `digits>u` (export indices, most 4 to 7 digits); 13,011 numbers written |
@@ -897,7 +897,7 @@ order, files, variables and the string of `>string-execute` are shared by all ar
 **Scaling and speed** (2026-12-23, Gforth 1.0.0, WSL2, load 14): a round trip, two switches, about 31 ns
 on `gforth` and on `gforth-fast`; making an area of 1 MB stacks with its first round trip about 42 µs. An area takes about 40 KB of memory (1,000 areas), then what its stacks touch.
 
-**Callers**: none yet; `src/rt/tasks.fs` with the second commit of slice S1.
+**Callers**: `src/rt/tasks.fs` (`suspend`): one area for each task that waits, the scheduler's loops in them.
 
 **Tests** (`tests/lib/area.fs`, `tests/lib/test_area.py`, in `make test-lib`): the four stacks, frames and
 overflows of each stack, areas that go to each other, what is lent and what is an area's own, also over switches that are not nested, 5,000

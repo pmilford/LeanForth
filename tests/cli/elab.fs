@@ -814,7 +814,9 @@ T{ ' interprets s" not supported yet by LeanForth: the file runs Lean code" says
 : refuses-ir ( -- ) [ lf-il >order ] ir-refused-throw [ previous ] throw ;
 T{ ' refuses-ir status-of -> 2 }T
 : deadlocks ( -- ) [ lf-rt >order ] rt-deadlock [ previous ] throw ;
-T{ ' deadlocks s" error: not supported yet by LeanForth: a task waits for what only a task waiting below it can" says -> 2 true }T
+T{ ' deadlocks s" error: not supported yet by LeanForth: tasks wait and no task is left to run that could end a wait" says -> 2 true }T
+: crowds ( -- ) [ lf-rt >order ] rt-many-waits [ previous ] throw ;
+T{ ' crowds s" error: too many tasks wait at once for LeanForth" says -> 3 true }T
 T{ ' raises s" uncaught exception: the interpreter stopped; nothing" says -> 5 true }T
 T{ ' raises s\" \n---- LeanForth's report ----\nerror: uncaught exception" says -> 5 true }T
 T{ ' ends-itself s\" \n---- LeanForth's report ----\nerror: the file ended" says -> 2 true }T

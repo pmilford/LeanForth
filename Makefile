@@ -1214,6 +1214,8 @@ test-rt:
 	$(RUN) $(GFORTH) tests/rt/facts.fs
 	$(RUN) $(GFORTH) tests/rt/sync.fs
 	$(RUN) $(GFORTH) tests/rt/tasks.fs
+	$(RUN) $(GFORTH) tests/rt/waits.fs
+	GFORTH=$(GFORTH) $(RUN) python3 tests/rt/test_waits.py
 	$(RUN) $(SCRATCH) $(GFORTH) tests/rt/region.fs
 	$(RUN) $(GFORTH) tests/rt/interp.fs
 
@@ -1305,7 +1307,8 @@ test-fork-server:
 # --compare through bin/leanforth, beside module files of pinned Lean and altered ones.
 test-elab-modules:
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_modules.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) && \
-	  $(RUN) python3 tests/elab/elab_compare.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
+	  $(RUN) python3 tests/elab/elab_compare.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) && \
+	  $(RUN) python3 tests/elab/elab_area_end.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
 .PHONY: test-cli-elab test-elab $(ELAB_PARTS) test-elab-modules test-fork-server
 test: test-cli-elab test-fork-server
 test-differential: $(ELAB_PARTS) test-elab-modules

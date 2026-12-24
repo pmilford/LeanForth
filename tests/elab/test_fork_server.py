@@ -111,7 +111,9 @@ class AxiomNames(unittest.TestCase):
 
     def test_other_axioms_and_no_answer_are_failures(self):
         self.assertEqual(self.failures("commandTypes_,,: accepted; axioms: propext", "gone_,,: accepted; axioms: none"),
-                         ["axioms of commandTypes_,,: LeanForth ['propext'], Lean []",
+                         ["asked for the axioms, Lean ended with status 0 and said: '«commandTypes_,,»' does not "
+                          "depend on any axioms\nerror: Unknown constant `«gone_,,»`",
+                          "axioms of commandTypes_,,: LeanForth ['propext'], Lean []",
                           "axioms of gone_,,: LeanForth [], Lean ['?']"])
 
     def test_a_name_with_a_space_is_compared(self):

@@ -56,13 +56,13 @@ class Ends(unittest.TestCase):
 
 class Callers(unittest.TestCase):
     def test_one_word_of_the_sources_switches(self):
-        """Switches are counted by the one word that calls area-go: src/ has no second call."""
+        """Switches are counted by the one word that calls area-go, in src/rt/tasks.fs."""
         calls = []
         for path in sorted(SOURCES.rglob("*.fs")):
             if path != LIBRARY:
                 code = re.sub(r"(?m)(?:^|\s)\\\s.*$|\s\(\s[^)]*\)", " ", path.read_text(errors="replace"))
                 calls += [path.name] * code.lower().split().count("area-go")
-        self.assertLessEqual(len(calls), 1, calls)
+        self.assertEqual(calls, ["tasks.fs"])
 
 
 if __name__ == "__main__":

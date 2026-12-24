@@ -1,6 +1,6 @@
 # Suspendable tasks: a waiting task gives the one thread back
 
-Status (2026-12-23): **designed, reviewed twice (go for S1)** (plan row 9.4.9a); slice S0 written and reviewed 2026-12-23; no code of the stacks yet. Source references are to 6e2a41377. **M** measured (the output file is named; they are in
+Status (2026-12-23): **designed, reviewed twice (go for S1)** (plan row 9.4.9a); slices S0 and S1 written 2026-12-23, S1's Forth review open. Source references are to 6e2a41377. **M** measured (the output file is named; they are in
 `.claude/work/tasks/` of the main checkout), **R** read in the source, **E** estimated. Times are rough. Prototypes: `proto`, `proto2` there.
 
 ## 1. For the owner, in plain words
@@ -82,8 +82,8 @@ gives the newest of several). Where `areas?` is false, `suspend` is today's loop
 | `kd` `ks` `aq` `cl` `bx` `ib` `lx` `rb` `cp` `apart` `ks-over` `exported-view` `rv` `meant` `mp` `st` `mx` `bare` `alike` | the bridge's context records | not saved: used in a pinned check, or with no wait while in use (R, each entry read) |
 | `co` (with `lx`, in `mk-cases-on`), `program` and its emitter, `missing-last`, `io-state`, `exception`, the apply frame, `tm` | context records | not saved: only pure Lean functions, or no Lean code, run while they are in use; `tm` is time only |
 
-- **THROW** stays inside its area. One that no CATCH of the task takes goes to the newest waiter, as today: the `finally`s run, newest first, down to the main program. Ctrl-C (THROW -28) should go the same way (E; S1 tests it).
-- **Counts and frees:** a free can resolve a promise and run its `sync` dependent, which may wait (M, `review/a.fs`). The free's work list is on the stack, so it bears a switch, as it bears a nested run today.
+- **THROW** stays inside its area. One that no CATCH of the task takes goes to the newest waiter, as today: the `finally`s run, newest first, down to the main program. Ctrl-C (THROW -28) should go the same way (M, `tests/rt/test_waits.py`).
+- **Objects half done:** a thunk being computed has neither closure nor value; a second task that forces it waits for the value (S1: `thunk-wait`, `io.fs`). A reference that `ST.Ref.take` emptied, and a closed term, wait for S2 (a closed term is at worst computed twice, with the same value). **Counts and frees:** a free can resolve a promise and run its `sync` dependent, which may wait (M, `review/a.fs`). The free's work list is on the stack, so it bears a switch, as it bears a nested run today.
 - **Gforth 0.7.3** keeps today's way: the switch works there (M, `probe/p073.out`), but there are no guard pages, and a dictionary pointer per task sends code compiled at first use to the wrong place (R, `tasker.fs`). It gets S0's locks.
 
 ## 5. Stack sizes and the life of an area

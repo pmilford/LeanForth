@@ -27,8 +27,7 @@ reason = "a deadlock of the one thread reported as an internal fault"
 [[fault]]
 id = "s2-deadlock-unsaid"
 file = "src/cli/elab.fs"
-old = '''  dup deadlocked? if drop deadlock exit then
-'''
+old = '''  dup deadlocked? if drop deadlock exit then'''
 new = ''''''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "elab gives a deadlock no message of its own"

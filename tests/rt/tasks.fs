@@ -281,7 +281,7 @@ T{ promised-task to tp  ' add1 c1 0 box task-spawn to other
    ta ' task-get refused drop ta finished? -> true }T
 T{ ta task-get tb task-get 0 queued# -> 7 box 8 box 0 }T
 \ A chain that maps a finished task again until a spawned one stops it: the spawned one has
-\ its turn after woken-most of them, also when each task of the chain waits for a task of its
+\ its turn after passed-most choices, also when each task of the chain waits for a task of its
 \ own.
 variable halt   variable turns   variable waits
 defer chained ( x w -- v )
@@ -291,17 +291,18 @@ defer chained ( x w -- v )
 ' one-turn is chained
 : stops ( w -- v ) drop true halt ! 6 box tp task-resolve 0 box ;
 : chain-waits ( w -- v ) drop chain  ['] stops c1 0 box io-as-task dec  tp task-get ;
-: turns-of ( flag -- n v )   \ flag: each task of the chain waits for one of its own
-  waits !  false halt !  0 turns !  promised-task to tp
+: turns-of ( flag passed -- n v )   \ flag: each task of the chain waits for one of its own
+  drain passed !  waits !  false halt !  0 turns !  promised-task to tp
   ['] chain-waits c1 0 box task-spawn task-get-own  turns @ swap ;
-T{ false turns-of true turns-of -> woken-most 6 box woken-most 6 box }T
+\ (With areas each wait in the chain also ends by a waiter that goes on, which counts.)
+areas? [if] 341 [else] 512 [then] constant with-waits
+T{ false 0 turns-of true 0 turns-of -> passed-most 1- 6 box with-waits 6 box }T
 \ The same when each task of the chain waits for what only the spawned one keeps: a wait goes
 \ on from the count of the one it is inside of (here near the bound: a wait costs stack).
 : nested ( x w -- v ) 2drop 1 turns +!
   halt @ turns @ 30 > or 0= if chain tp task-get drop then 0 box ;
 ' nested is chained
-T{ woken-most 8 - woken-run !  false turns-of  woken-run @ -> 8 6 box woken-most 8 - }T
-0 woken-run !
+T{ false passed-most 8 - turns-of -> 7 6 box }T
 \ ---- unswitched: no other task runs while its xt does. Each case asks first that none ran (the
 \ count of them, the task still in its queue), then for the alarm.
 drain
@@ -358,7 +359,7 @@ T{ 1 0 spawned to ta  ' runs-ta-throws in-pin -> rt-internal-panic false true fa
 false pin-broken !
 
 \ No task is counted as woken once the queues are empty, nor with the shutdown's.
-T{ drain woken-queued @ woken-run @ -> 0 0 }T
+T{ drain woken-queued @ waiters @ -> 0 0 }T
 \ A level below the highest is looked through too; none is looked for when none is queued.
 : low-woken ( w -- v ) drop
   3 mark 7 box task-pure 3 box 0 task-map to other  4 9 spawned to tb
@@ -366,7 +367,7 @@ T{ drain woken-queued @ woken-run @ -> 0 0 }T
 T{ ' low-woken c1 0 box task-spawn task-get-own  other queued+ drain -> 1 box }T
 \ Outside a task the order stays first in, first out; none woken: the oldest.
 T{ log-clear 1 0 spawned drop 2 0 spawned drop 3 mark 7 box task-pure 0 box 0 task-map drop
-   0 work run-worker 0 work run-worker 0 work run-worker log@ 0 work -> 1 2 3 0 }T
+   0 0 work run-worker 0 0 work run-worker 0 0 work run-worker log@ 0 0 work -> 1 2 3 0 }T
 
 \ ---- The shutdown runs every task still queued, those it queues too, with canceled
 \ set; then there is no manager.

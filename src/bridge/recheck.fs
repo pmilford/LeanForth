@@ -423,8 +423,9 @@ lf-bridge-private set-current
   started dup ok? if drop imports-checked then
   dup ok? 0= if stopped-why exit then  units-checked ks-leave ;
 lf-bridge set-current
-\ (Its session, and what it reads of the imports, too: no other task runs in it.)
-: recheck ( env kenv -- outcome ) ['] checked-again unswitched ;
+\ (Its session, and what it reads of the imports, too: no other task runs in it, and none
+\ is left that waits.)
+: recheck ( env kenv -- outcome ) ?none-waits ['] checked-again unswitched ;
 : recheck-refused? ( cinfo -- flag )
   number-of dup 0< if drop false else unit@ refused? then ;
 : recheck-hidden# ( -- n )

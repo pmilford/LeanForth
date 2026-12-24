@@ -112,6 +112,9 @@ variable kenv'   0 file!
 : twice ( -- outcome ) kenv' @ dup recheck ;
 : second ( import -- code untouched? broken? ) >r fresh first-check ['] twice r> ran ;
 T{ 0 second let-go -> outcome-ok true false }T
+\ It does not begin while a task still waits (one is made up here).
+: with-waiter ( -- outcome ) 1 waiters ! twice ;
+T{ fresh first-check ' with-waiter 0 ran 0 waiters ! let-go -> rt-internal-panic true true }T
 T{ ' environment-find second let-go -> rt-internal-panic true true }T
 T{ ' module-index second let-go -> rt-internal-panic true true }T
 \ The last find? of all is one of units-checked, where the verdicts are made.

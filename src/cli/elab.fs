@@ -764,8 +764,12 @@ texts-end constant times-texts
   rt-last-missing msg+ s" ', which is not written yet" msg+ undecided ;
 : deadlocked? ( code -- flag ) [rt] rt-deadlock = ;
 : deadlock ( -- n )
-  s" a task waits for what only a task waiting below it can finish (a deadlock" msg-new
-  s"  on LeanForth's one thread, where Lean uses several)" msg+ undecided ;
+  s" tasks wait and no task is left to run that could end a wait (a deadlock;" msg-new
+  s"  Lean may end where one waits for a lock, or none for the task)" msg+ undecided ;
+: crowded? ( code -- flag ) [rt] rt-many-waits = ;
+: crowded ( -- n )
+  s" too many tasks wait at once for LeanForth to give each its stacks" msg-new why!
+  exit-limit ;
 : uncompiled ( -- n )
   s" the file runs Lean code that LeanForth cannot compile" msg-new undecided ;
 \ (After a fault, or a list of axioms that has no room, no count speaks of what was told
@@ -787,7 +791,7 @@ texts-end constant times-texts
 : status-of-throw ( code -- n )
   elab-code? if exit then  dup missing-word? if drop word-missing exit then
   dup uncompiled? if drop uncompiled exit then
-  dup deadlocked? if drop deadlock exit then
+  dup deadlocked? if drop deadlock exit then  dup crowded? if drop crowded exit then
   dup rt-exception = if uncaught else drop fault then ;
 \ A disturbed check goes before all others: its records are not to be read.
 : status-of-stop ( code -- n ) pin-broken? if drop disturbed else status-of-throw then ;

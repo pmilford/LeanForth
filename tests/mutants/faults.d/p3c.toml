@@ -127,8 +127,8 @@ quick = true
 [[fault]]
 id = "p3c-trace-store-always"
 file = "src/il/run.fs"
-old = ''': store-first ( -- ) stored-backtrace $@len 0= if gforth-store-backtrace execute then ;'''
-new = ''': store-first ( -- ) gforth-store-backtrace execute ;'''
+old = '''run-backtrace $@len if exit then  gforth-store-backtrace execute'''
+new = '''gforth-store-backtrace execute'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/run-cli.fs"
 reason = "P3c review L4: --trace-stop keeps the last THROW's backtrace, so a stop inside a task shows only the frames above the rethrow of its run"
 quick = true

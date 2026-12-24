@@ -653,9 +653,54 @@ same-output
   discard <| IO.wait late
   IO.println "done"
 theorem t : 1 = 1 := rfl
-=== task-deadlock
+=== lock-of-a-waiting-task
 status 2 deadlock
-says error: not supported yet by LeanForth: a task waits for what only a task waiting below
+says error: not supported yet by LeanForth: tasks wait and no task is left to run that could end a wait
+import Std.Sync.Mutex
+#eval show IO Unit from do
+  let m ← Std.Mutex.new 0
+  let p : IO.Promise Nat ← IO.Promise.new
+  let a ← IO.asTask (m.atomically do discard <| IO.wait p.result!)
+  let b ← IO.asTask (m.atomically (set 1))
+  IO.sleep 50
+  discard <| IO.hasFinished b
+  let c ← IO.asTask (do IO.sleep 100; p.resolve 2)
+  discard <| IO.wait a
+  discard <| IO.wait b
+  discard <| IO.wait c
+theorem t : 1 = 1 := rfl
+=== waits-by-turns
+same-output
+#eval show IO Unit from do
+  let q ← IO.Promise.new (α := Nat)
+  let r ← IO.Promise.new (α := Nat)
+  let t1 ← IO.asTask (do let a ← IO.wait q.result!; r.resolve (a + 1))
+  let t2 ← IO.asTask (do q.resolve 1; let b ← IO.wait r.result!; IO.println s!"{b}")
+  discard <| IO.wait t1
+  discard <| IO.wait t2
+theorem t : 1 = 1 := rfl
+=== nested-waits
+same-output
+def inner (n : Nat) : Nat := (Task.spawn fun _ => (Task.spawn fun _ => n + 1).get + 1).get
+#eval show IO Unit from do
+  let mut s := 0
+  for i in [0:1500] do s := s + (Task.spawn fun _ => inner i).get
+  IO.println s!"{s}"
+theorem t : 1 = 1 := rfl
+=== thunk-of-a-waiting-task
+same-output
+#eval show IO Unit from do
+  let p : IO.Promise Nat ← IO.Promise.new
+  let t : Thunk Nat := Thunk.mk fun _ => p.result!.get + 1
+  let a ← IO.asTask (do IO.sleep 1; IO.println s!"{t.get}")
+  let b ← IO.asTask (prio := .dedicated) (do IO.sleep 1; IO.println s!"{t.get}")
+  let c ← IO.asTask (do IO.sleep 100; p.resolve 2)
+  discard <| IO.wait a
+  discard <| IO.wait b
+  discard <| IO.wait c
+theorem t : 1 = 1 := rfl
+=== wait-for-what-the-waiter-makes
+same-output
 #eval show IO Unit from do
   let p : IO.Promise Nat ← IO.Promise.new
   let q : IO.Promise Nat ← IO.Promise.new

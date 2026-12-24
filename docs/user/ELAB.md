@@ -340,8 +340,12 @@ Give the options the module was built with. A file for which Lean reports errors
 LeanForth elaborates with `Elab.async` on, as Lean does by default: a theorem's proof and its check are a task of their own.
 So an error of the kernel in a task counts even when the file's own code catches the exception
 (`#eval try addDecl d catch _ => pure ()` with a wrong `d`): status 1, as with `lean`. LeanForth runs the tasks on one
-thread, one inside the other; in a wait those come first whose own wait is over. A task that waits for what only a task waiting below it can finish, which Lean's several
-threads allow, stops the run with status 2 and `a task waits for what only a task waiting below it can finish`.
+thread; a task that waits is put aside, and others run until its wait is over. When every task waits and none is left to run, the
+run stops with status 2 and `tasks wait and no task is left to run that could end a wait`: in Lean the file would not end,
+or nobody waits for the task and Lean ends without it, or a task wants a lock that a waiting task holds, which Lean's several threads
+allow and LeanForth does not yet. (A reference that a waiting task is modifying stops the run with status 5, also where Lean goes on.) More than 1,000 tasks that
+wait at once, also a chain of tasks each waiting for the next, stop it with status 3 where Lean goes on. Two tasks that wake each other for ever run for ever, as with `lean`; a line on standard error
+tells it after a million times.
 Every task the file started is run before the report, so that no refusal of the kernel in one is missed, also those Lean
 does not wait for when the file ends: a task that never ends, or that only waits in a loop for another task to change
 something, keeps LeanForth running where `lean` ends. Stop such a run yourself; it has reported nothing.
