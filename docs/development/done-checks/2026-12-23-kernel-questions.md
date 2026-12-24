@@ -76,3 +76,74 @@ or tried with `convert`, the question cost figure (1.1 ms) and the 65/79 answer 
   The review of that fix found two more of the kind before the kernel runs, a term with two faults and a local whose type lacks a variable: both are told too (cases `kernel-two-faults`, `tests/bridge/ask.fs`).
 - **Binder names and infos:** the line and ELAB.md now name both; the status stays, as Lean's `==` finds the answers equal. Keeping them is in row 9.4.9zj.
 - **Claim 4:** the sentences are corrected.
+
+# The last check of the same day, head af0c9d70b: MIXED for one sentence
+
+(The second check, on 2d06a9411, found two silent differences, metadata around a constant's parameter and around a local variable; the
+review [2026-12-23-survey-gaps-mdata.md](../forth-reviews/2026-12-23-survey-gaps-mdata.md) that followed found four more. This check is of the code with the fixes.)
+
+Claims 1, 3 and 4 hold. No silent other answer found. Not CLEAN for one sentence of claim 2 (ELAB.md:245), which says more than is true.
+
+Own `git archive af0c9d70b` (`int/done-survey-gaps/tree3`), own seeds (`done-survey-gaps/seeds`, SHA-256 equal to SEED.md of this head),
+cases and outputs in `done-survey-gaps/cases3` (`F.lean`, `F.lean.out` pinned Lean 4.35.0, `F.lf.out` elab; runner `run3.sh F.lean`,
+which runs `bin/leanforth elab --seeds ... --lean-path ... F.lean`). One job at a time, nice -n 10, ulimit -u 1200, load 8 to 16.
+No worktree written to, no suite run, nothing committed, nothing of mine still running.
+
+### 1. "A user can run `elab` on a file that asks the kernel questions; where LeanForth's answer is, or can be, another than Lean's the report says so and the status is 2 (binder names and kinds: a line, status unchanged; ELAB.md names what stays untold); no question makes a declaration count."
+**Holds. Stage: works end to end.**
+- `n10`, `n12` (my two findings): status 2 with `... its answer or its error can be another than Lean's: the run may differ`.
+- Reviewer's `s1` (check of a field and of a fun's variable), `a1` (stopped beta), `s2` (`have`): status 2 with that line.
+- `s2` and `n10`, `n12`: the theorem that pinned Lean rejects is still `accepted` under status 2, as after any told difference.
+- `e1` (error of `addDeclCore`, caught): status 0, the theorem on it accepted, Lean rejects it. A stated exception (ELAB.md:247).
+- `a4`: Lean lists 8 unfolded names, LeanForth `[]`, status 0. Stated exception.
+- Earlier q and n cases, statuses: q1 2, q2 2, q3 0, q4 2, q5 1, q6 2, q8 0, q9 2, q10 2, q11 0, q12 2, kw 0, n1 0, n2 2, n3 2,
+  n4 2, n5 0, n6 0, n7 2, n8 0, n9 0, n11 0. Outside the `Lean.Kernel` lines (and `_uniq` numbers) each report equals that of 2d06a9411,
+  where I had held them against Lean (only n10 and n12 changed, from 0 to 2).
+- New attempts: `p1` whnf of a `have` after theorems and an isDefEq had unfolded the constant: told, 2. `p2` metadata that only comes
+  out of a constant's value unfolded by check, after theorems unfolded it: told, 2. `p3` environments from before a declaration and two
+  that differ in one value: each answered from its own; the one question Lean answers and LeanForth does not: told, 2. `p4` unsafe and
+  partial constants, wrong level count: identical, 0. `p5` `let` and `have` locals: identical, 0. `p6` constructor type with metadata
+  between binders (Lean refuses the block): not supported, no declaration counts, 2.
+- Right files keeping 0: `r1` (check, whnf, isDefEq on user definitions; answers equal up to binder names), `p4`, `p5`, `kw`, `n5`.
+- `r2` (a right file, whnf/check over local `a`, `l`): **status 2 though all five answers equal Lean's** up to binder names. By its
+  shape the known needless telling (`@&` in constants' types); I did not prove the cause.
+- No acceptance by a question (`q5`): both false theorems `rejected`, status 1.
+
+### 2. "The new line and the pages (ELAB.md, BRIDGE.md, ADR 0012 A4, PLAN rows 9.4.9zj/zw/zx, PROJECT_PROGRESS.md) are true, no more than true, and clear."
+**Holds but for one sentence.** The line is true in every run and clear. BRIDGE.md, Amendment 4, rows zw and zx agree with the runs.
+The sentences of my last check are corrected.
+- **docs/user/ELAB.md:245** "(all rare, and none can make a declaration count)": a user reads that no false acceptance can come of
+  them. `e1` shows one: status 0 and `notSeen` accepted, which pinned Lean rejects (row 9.4.9zw says so itself). Replace the line by:
+  "Three differences are known that are not in the report, and the status stays 0 (all rare). None lets a refused declaration count,
+  but code that looks at one can declare something else than in Lean, and a theorem about that is then accepted where Lean rejects
+  the file:"  (This also makes the known "three are known" correction.)
+- Small, docs/project/PLAN_DRAFT.md:898 "found three more, told now; its re-check ... due": the review has four medium findings, and
+  the re-check is done (in .claude/work only). Write: "found four more: three are told now, the fourth is row 9.4.9zw".
+- Small, docs/project/PROJECT_PROGRESS.md:35 "Two need a runtime function we lack (plan 9.4.9zj)": "Two needed a runtime function
+  we then lacked (plan 9.4.9zj)".
+- Optional, ELAB.md:236 "or in the form that Lean's kernel reduces it to when no metadata is in the way" is hard to read:
+  "and can then be reduced further than in Lean".
+
+### 3. "`elab --compare`: TrapezoidalRule.lean status 0, 51 of 51; Stieltjes.lean status 0, 170 of 170."
+**Holds. Stage: works end to end.** `mathlib3.sh`, one after the other, this head, my seeds.
+- TrapezoidalRule: status 0; `the file's constants are all Lean's`, `equal: 51; ... different: 0`; `accepted: 14 declarations and 37
+  more ...; refused: 0`; 38,665 imported constants; 18 min 42 s wall; no `Lean.Kernel` line.
+- Stieltjes: status 0; `equal: 170; ... different: 0`; `accepted: 94 declarations and 76 more ...; refused: 0`; 19,622 imported
+  constants; 6 min 8 s wall; no `Lean.Kernel` line.
+
+### 4. The two points of done-axioms.md
+**Hold.** `c1.lean`: `both: accepted; NOT PROVED: depends on myA; also on Classical.choice, propext, Quot.sound; ...`, status 0. The
+memory message still reads `no memory left to list the axioms; nothing of the file counts` (src/cli/elab.fs:316), and ELAB.md says
+printed lines do not count; by reading only, the planted memory fault was not run again.
+
+### Not run
+Suites, corpus cases, coverage, planted faults, Gforth 0.7.3, `--json` of the question lines, `LEAN_NAT_MAX_SIZE`, the memory fault,
+`run --missing` and the Physlib statements. My first start of `n10` and the pinned-Lean run of `n12` died at the process limit
+(`fork: Resource temporarily unavailable`, the machine's other runs); both were run again.
+
+### Answer (the coordinator)
+
+- ELAB.md has the checker's sentence in place of the one that said too much, and the reworded line 236; the plan row and the progress page have the two small corrections.
+- `r2` (status 2 though the answers are Lean's) has the shape of plan row 9.4.9zx, its cause not proved, and ELAB.md says that the line is also there for some answers that are Lean's.
+
+**Verdict on 8fc391bb, with these texts: CLEAN** for the whole claim (the same checker, who read them and ran the sentence on `Nat.add x 3`: Lean's answer, status 2).

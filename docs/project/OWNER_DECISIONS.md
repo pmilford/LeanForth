@@ -2502,3 +2502,15 @@ measurement (100,000 library constants in one session).
 - **Question 3, open:** the machine for about two days of the full run, after slice 2's 100 files.
 - **Not approved yet: the merge.** Building on a branch was approved; merging slice 2, and slice 1's change to the kernel (`kss-set-grow`, a session's old
   pool blocks freed), is asked for separately, with the evidence of slice 2: the same verdicts, axioms and constants in both ways.
+
+## Questions to the kernel, merged with the list of axioms (2026-12-23)
+
+Told to the owner before the merge of branch int-axioms: it holds the approved change of the axioms a report names, and the work that lets a file's
+own code ask the kernel questions; when the tests and the user-level check are clean, it is merged and pushed. **Answer:** "ok, continue".
+
+- **What it does.** `elab` answers `Lean.Kernel.check`, `whnf` and `isDefEq`. No rule of what is accepted or rejected changes, and no question makes
+  a declaration count.
+- **Found on the way and told that day:** the first versions gave some answers other than Lean's without a word, so that a small test file which Lean rejects
+  ended with status 0. These are told now, status 2. Told as still open: names and kinds of bound variables are lost in an answer (a line, status 0).
+- **Known and not in the report** (ELAB.md, rows 9.4.9zw and 9.4.9zx): which error a refused `addDecl` gives to code that catches it, the counters of
+  `Kernel.getDiagnostics`, and `LEAN_NAT_MAX_SIZE`.

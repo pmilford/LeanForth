@@ -166,3 +166,97 @@ New general words: none. `fvar-like` is `const-like` for `fvar-name`, both one l
   **L4** 93 now. **L5**, **L6** row 9.4.9zx, and ELAB.md says both.
 - The report's line is now "its answer or its error can be another than Lean's: the run may differ", which is true of each of these.
 - Corpus: `kernel-have-and-field`, whose two lines can come from M1 and M2 alone.
+
+## Re-check of 705f408b9
+
+Range `fc4227ca8..705f408b9` (one commit). `af0c9d70b`, which is the branch head now (two lines in
+`tests/small-copies-allowed.txt`), was not reviewed.
+
+**Verdict: merge.** Blocking 0, medium 0, low 3. M1, M2 and M3 are answered: each of my cases for them ends with status 2 and a
+true line now. M4, L2, L5 and L6 are plan rows.
+
+### Findings
+
+- **R1, low, not new, cheap to mend: `whnf` is told needlessly because of the TYPES of constants** (`src/bridge/ask.fs:216-221`).
+  This, and not `fields-kept` or `have`, is what makes a common right file end with 2. `Nat.add`, `Nat.mul`, `Nat.beq` and others
+  have `@&` in their types, that is `mdata [borrowed] Nat` as a binder's type, so any open normal form with a `fun (_ : Nat)` in it
+  is told. `whnf (Nat.add x 3)` gives exactly Lean's term and status 2. By the paths below nothing of a constant's type can come into a normal
+  form, so the types need noting for `check` alone. Tried in `tree3-q`:
+
+      \ (A normal form has nothing of a constant's type: whnf infers types for K and structure
+      \ eta alone, whose parameters the rule drops.)
+      : type-kept ( v k -- )
+        over val-type mdata-kept  info-ctor = if val-type fields-kept else drop then ;
+      ... of-check? if v k type-kept then  v k val-value ?dup if mdata-kept then
+
+  On `a2` (9,051 questions): normal forms told 82 -> 30 of 220, `check` and `isDefEq` as before, all answers the same, and no
+  question that differs from Lean goes untold. `whnf` takes the place of the types of constants only: the question's own term and its locals
+  stay noted. One test needs a change with it: the `ctor-lost?` row of `tests/bridge/ask.fs` (line 256) looks at a constructor
+  outside any `check` question and fails in the variant. Needs a planted fault (types noted for `whnf` too). A plan row is enough.
+- **R2, low: ELAB.md:245 "Three differences are not in the report" is not the whole of my table.** Rows 14, 32 and 33 are there. Row 30
+  (whether an answer is the same object, `ptrEq`; only unsafe code sees it) and row 26 (Lean's `deepRecursion` where LeanForth
+  answers; never reached, so unproved) are not. Fix: "Three differences are known that ..." and half a sentence for row 30.
+- **R3, low: `mdatas-of-own` on the locals is more than Lean needs** (`src/bridge/ask.fs:266-269`). `infer_fvar` gives a local's type
+  as it stands and never infers it or the value, so the type of a `fun`'s variable inside a local's type or value reaches an answer
+  only as a binder type, which `mdatas-in` notes already. It can only tell needlessly, and rarely; leaving it is safe.
+
+### M2: is it right to leave out the values of constants? Yes
+
+By reading `type_checker.cpp`, `inductive.h`, `inductive.cpp:88-112`, `quot.h`:
+
+| path | what it infers | can the domain of a constant's `fun` get into the answer as a node? |
+|---|---|---|
+| `check` = `infer_type_core(e, false)` | nodes of the question's own term, opened | from the own term, yes: noted (`mdatas-of-own`) |
+| `infer_constant` | nothing: takes the declared type | no `fun` is inferred |
+| `infer_fvar` | nothing: takes the local's type | no |
+| `ensure_pi_core`, `ensure_sort_core`, `infer_proj` | `whnf` of a type; this is where values come in | the value comes in as it stands; its `fun` domains stay binder types: noted with use 1 |
+| `to_cnstr_when_K` | type of the major, infer-only | `mk_nullary_cnstr` takes parameters from that type; the rule drops them (`nparams = args - nfields`, only fields are applied) |
+| `to_cnstr_when_structure`, `expand_eta_struct` | type of the major | same; the fields are `proj i e`, with `e` itself |
+| `is_prop`, `is_def_eq*`, `try_eta_*`, unit-like | types | only a yes or no comes out |
+| `quot` reduction | nothing | no |
+
+A second reason for the `whnf` rows: `infer_app` in infer-only mode infers the head and not the arguments, and drops the domain of a `fun` head by
+`instantiate`, so a parameter of the major's type is never itself an inferred `fun` type.
+
+Tried in pinned Lean (`cases/k1.lean`): constants with `fun (x : mdata Nat) => ...` in their values as the major of `Eq.rec` (K) and of a
+structure's recursor (eta), applied and not. `check` had no mark in any of the 8 answers. `whnf` had one in 3, each time a piece of the
+value itself (`fun (x : [mdata] Nat) => x`), which is the noted case. On our side (`tree3/tests/bridge/zz6.fs`) `whnf vf` is told, and `check` of
+`vf a`, of a term whose type unfolds such a constant and of `fun y : F a => y` are not told, rightly. I found no counterexample; this is reading plus 8 terms, not a proof.
+
+### `fields-kept` and `have`
+
+- After `import Lean`: 4,769 constructors. None has a field whose type is marked at its root, none a field over a marked parameter; 2 have a
+  mark anywhere (`LawfulGetElem.mk` and a private one of `Std.Sat.AIG`), 5 a `have` (one private, four of `Std.Packages`). `fields-kept` cannot trouble a common
+  file of core Lean. Mathlib was not counted.
+- `a2` (9,051 questions), old head against new, question by question: 897 told before, 898 now, none lost. The new one is
+  `whnf` of `fun x => have y := x; F y`, where the answer does differ (nondep).
+- `a5` (121 functions, 605 questions): 66 before, 68 now. The two new ones are `whnf` and `whnf-1` of the value of `Classical.em`, which holds 13
+  `have`s, also in Lean's normal form. Both right. The hashes are equal because Lean's hash leaves the flag out.
+- In `a2`, no question whose answer differs from Lean's was left untold.
+
+### The new line
+
+True in the cases run, and it covers M1, where the answer and not only an error differs. `s2`: "its answer or its error can be another than Lean's", status 2; the
+theorem `haveNotSeen`, which Lean rejects, is still accepted, as any theorem over an evaluated answer is after a told difference.
+
+### Style, reuse, state, tests
+
+- `forth-metrics.py` on `ask.fs`, `mdata.fs`, `elab.fs`: 367 words, none over 5 lines, none without a stack comment, no line over 90 characters.
+- Reuse: `check-duplicates.py` none new or grown; `check-lib-callers.py` clean; `peeled`, `peeled-spine`, `mdatas-in` are used
+  again, no second walk was written. No new module-level state in `ask.fs` or `mdata.fs`.
+- Planted faults: the 7 new and 6 of the edited ones run, 13 of 13 caught. The file has 93, as `BRIDGE.md` says.
+
+### Run and not run
+
+- Run on private copies, Gforth 1.0: `tests/bridge/ask.fs`, `tests/bridge/mdata.fs`, `tests/cli/elab.fs` (pass); `zz3` (probes 1 to 4, silent before,
+  told now; the others as before), `zz4`, `zz5`, `zz6`; through `elab`: `s1`, `a1`, `s2`, `a2`, `a5` on the new head, `a2` and `a5` on the old, `a2` on the variant.
+- The `elab` runs used copies in which `lost-noted` also prints the question's number to stderr (`tree-p`, `tree3-p`, `tree3-q`); nothing else was changed in the first two.
+- The Lean outputs of `s1`, `a1`, `s2`, `a2`, `a5` are those of the first review.
+- Not run: any suite, `make tier`, coverage, gforth-fast, 0.7.3, `corpus` case `kernel-have-and-field` by itself, Mathlib.
+- This is an AI review; the owner's gate for what the checker answers stays open.
+
+### Answers to the re-check
+
+- **R1** plan row 9.4.9zx, with the code; ELAB.md says that the line is also there for some answers that are Lean's.
+- **R2** done in ELAB.md. **R3** left as it is: safe, and rarely told needlessly.
+- `af0c9d70b` adds two reasons to `tests/small-copies-allowed.txt` and changes no source.
