@@ -144,6 +144,18 @@ unfolding only, within one declaration (`m_unfold`, type_checker.cpp 574), and w
   the end of a pipe is seen as soon as its one writer is gone, however it died. (Channels made beforehand would be held open by the waiting copy, and the reader would wait for ever: M, second look.) Each message has one form: a mark, the run's number, the file,
   the copy's serial number, the length, the contents, their count and an end mark, once, and then the end of the pipe. Anything else (none, cut, two, another run's, file's or number's, too long) means "died", never accepted. The checking copy's record is sent last. The
   library process keeps the records in memory and writes the final report after the last file's code has ended. The results file on disk only shows progress: a file's code can write to it. `--resume` believes that file, so it is for development, and `--final` refuses it.
+  *What a copy still shares with the process that made it* (added 2026-12-23, after the re-check of stage A). The rule: a copy holds no descriptor that the library process reads or acts on, but the writing end of its own message, which is checked.
+
+  | Descriptor | In the copy, before the file's code runs | Why harmless |
+  |---|---|---|
+  | 0, standard input | the same as the library process's | that process never reads it: the list is a file, and `key` is not called. The file's code can use it up, as with `lean` |
+  | 1 and 2 | replaced by the copy's own pipe | the library process shows that text; it takes no decision from it |
+  | 3 and 4, Gforth's event pipe (`epiper`, `epipew` of its unix/pthread.fs; what is read from it is *executed*) | the numbers of a new pipe, made in the first words after the fork (`events-anew`, process.fs); a copy that cannot make it ends | nobody but the copy has it. Until this change the pipe was shared: the library process called Gforth's `ms`, which reads it, when the system refused it a process (elab-all.fs); it now waits by `poll` on nothing |
+  | the message's pipe | the writing end alone | the hand-over: read as D9 says |
+  | the other copies' pipes, the list, the results file, the seeds | closed | not there |
+  | what the caller of `bin/leanforth` had open | as it was | the library process does not know it, and neither reads nor writes it |
+
+  The numbers of the library process's own descriptors are out of reach through `/proc/PID/fd` (fact 10; not for the superuser, whom dumpable 0 does not stop: do not run files of others as root).
 - **D10 Nothing read is let go.** `mp-free` and Lean's `CompactedRegion.free` do nothing for a region of the library process, in every process: an address would else come to mean another object. The bytes of a module are read once, by the
   library process, before the first file's code runs, and hashed in memory as they are read; nothing is read from the disk again, so a file's code cannot change what a later file rests on. (Changed on building; the first text hashed all files before
   the run and compared later.) A module file *made* during the run, by a later slice that builds LeanForth's own, can only be read and hashed when it is made: what an earlier file's code could do to it is that slice's to answer.

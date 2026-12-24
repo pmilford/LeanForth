@@ -44,6 +44,54 @@ test = "$GFORTH -r 16M tests/bridge/units.fs"
 reason = "another map of the imports is taken for the file's own"
 
 [[fault]]
+id = "trlib2r-numbers-map-unasked"
+file = "src/bridge/replaced.fs"
+old = '''number-maps  d= 0='''
+new = '''number-maps  2drop 2drop false'''
+test = "$GFORTH -r 16M tests/bridge/units.fs"
+reason = "Lean code that only changed the numbers of the imports' modules is not noticed: --all accepts what elab FILE refuses"
+
+[[fault]]
+id = "trlib2r-numbers-believed"
+file = "src/bridge/replaced.fs"
+old = '''k m <> if n seen k elsewhere-state exit then'''
+new = '''k m <> if 0 exit then'''
+test = "$GFORTH -r 16M tests/bridge/units.fs"
+reason = "an import that Lean code gave no module, or another's number, is passed over: --all accepts what elab FILE refuses"
+
+[[fault]]
+id = "trlib2r-number-of-none-read"
+file = "src/bridge/recheck.fs"
+old = '''array-size u< 0= if drop -1 then ;'''
+new = '''array-size u< drop ;'''
+test = "$GFORTH -r 16M tests/bridge/units.fs"
+reason = "a module's number that Lean code wrote is used without a look at how many modules there are"
+
+[[fault]]
+id = "trlib2r-smuggled-later"
+file = "src/bridge/units-check.fs"
+old = '''meant-smuggled box = or  uc'''
+new = '''drop  uc'''
+test = "$GFORTH -r 16M tests/bridge/units.fs"
+reason = "a constant that Lean code put into the environment is refused in other words than those of elab FILE"
+
+[[fault]]
+id = "trlib2r-events-shared"
+file = "src/lib/process.fs"
+old = '''events-anew 0= if'''
+new = '''false if'''
+test = "$GFORTH tests/lib/copies.fs"
+reason = "a copy holds Gforth's event pipe of its maker: a file's code can have a word executed there and in later copies"
+
+[[fault]]
+id = "trlib2r-events-half-shared"
+file = "src/lib/process.fs"
+old = '''w epipew @ fd-moved  and'''
+new = '''w fd-close'''
+test = "$GFORTH tests/lib/copies.fs"
+reason = "the writing end of that pipe stays its maker's"
+
+[[fault]]
 id = "trlib2r-import-name-unasked"
 file = "src/bridge/replaced.fs"
 old = '''info-name env-home 0< 0= or ;'''
@@ -70,8 +118,8 @@ reason = "a replaced import is refused in other words than those of elab FILE"
 [[fault]]
 id = "trlib2r-foreign-later"
 file = "src/bridge/units-check.fs"
-old = '''meant-foreign box <> uc uc-exported @ 0= or'''
-new = '''drop true'''
+old = '''refused-first? 0= swap'''
+new = '''drop true swap'''
 test = "$GFORTH -r 16M tests/bridge/units.fs"
 reason = "an import that was another when it was named gets the status of a module that does not agree"
 

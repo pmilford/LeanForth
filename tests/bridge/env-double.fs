@@ -15,10 +15,16 @@ variable forged   variable forged-as
   2drop 0 ;
 : find-double ( env n -- opt )
   2dup scan-env dup if dup inc option-some else drop 0 box then >r dec dec r> ;
+\ An elaboration Environment as far as it is read as an object: its base, two views, which
+\ are the kernel's Environment twice (counted). Elsewhere the kernel's stands for it.
+: as-env ( kenv -- env ) dup inc dup inc dup 0 ctor-2 1 ctor-1 ;
+: as-env? ( x -- flag ) dup scalar? if drop false else dup ctor-num-objs 1 = swap obj-tag 1 = and then ;
+: base-of ( env -- kenv ) 0 ctor-get 0 ctor-get ;
 get-current lean-code set-current
 : Lean.Kernel.Environment.find? ( env n -- opt ) find-double ;
 : _private.Lean.Environment.0.Lean.Kernel.Environment.add ( env c -- env' ) swap list-cons ;
-: Lean.Environment.toKernelEnv ( env -- kenv ) ;
+: Lean.Environment.toKernelEnv ( env -- kenv )
+  dup as-env? if dup base-of dup inc swap dec then ;
 \ (A token here is a boxed Bool; the IO world is the compiled word's last argument.)
 : IO.CancelToken.isSet ( tk w -- u8 ) drop unbox ;
 : _private.Lean.Environment.0.Lean.Environment.updateBaseAfterKernelAdd ( env k d -- env' )
@@ -27,7 +33,7 @@ set-current
 bridge-bind
 \ The Environment that the file imported, as Lean's front end marks it (0 for none).
 lf-rt-private order+
-: file! ( env | 0 -- ) first-marked ! ;
+: file! ( kenv | 0 -- ) dup if as-env then first-marked ! ;
 previous
 
 \ ---- Objects: names, values, declarations.

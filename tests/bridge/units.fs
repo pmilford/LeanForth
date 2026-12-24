@@ -21,7 +21,9 @@ T{ ends s" e" verdict s" e" s" two constants named 'A', in P and Plain" why?
 \ ---- When the imports of the finished file are asked for others than their modules' (a
 \ file with the header): another map of them than the first kernel call saw, or a constant
 \ of the file's under an import's name. Else none can differ.
-: touched? ( kenv -- flag ) rv rv-kenv !  imports-touched?  0 rv rv-kenv ! ;
+: touched-in? ( env kenv -- flag )
+  rv rv-kenv ! rv rv-env !  imports-touched?  0 rv rv-kenv !  0 rv rv-env ! ;
+: touched? ( kenv -- flag ) dup as-env swap touched-in? ;
 : with-own ( cinfo -- kenv ) env @ own-of list-cons env @ 0 environment ;
 seen-d ref indirect  view file!
 T{ kenv' touched?  seen-d ref with-own touched?  s" own" type0 0 ax ci with-own touched? -> false true false }T
@@ -30,7 +32,35 @@ T{ kenv' touched?  seen-d ref with-own touched?  s" own" type0 0 ax ci with-own 
 s" d" prop s" hidA" cst 1 def ci indirect  view file!
 T{ ends s" t" verdict s" t" s" the exported and the private part of 'd' (module P) differ" why?
    out$ s\" \nv " search nip nip -> outcome-ok 4 true false }T
+\ Another map of the modules' numbers, in the private or in the public view.
+: numbers-anew ( kenv -- kenv ) dup 2 9 box ctor-set ;
+: seen-by ( private public -- env ) 0 ctor-2 1 ctor-1 ;
+T{ kenv' dup kenv' seen-by swap touched-in?  kenv' dup numbers-anew kenv' seen-by swap touched-in?
+   kenv' dup kenv' numbers-anew seen-by swap touched-in? -> false true true }T
 T{ imports-anew kenv' touched?  0 file! kenv' touched? -> true true }T
+\ What the map of the numbers says of d is asked about, not believed: that it is no import, or
+\ one of a module that has no d (P is module 0, None 1), or of no module at all. A constant that
+\ is the same as the real one is no reason to pass it: `elab FILE` does not.
+variable kept
+: homes-without ( name -- )
+  0 box kept !  homes @ [: ( name pair -- name )
+    2dup 0 ctor-get name-eq if drop else dup inc kept @ list-cons kept ! then ;] list-each drop
+  kept @ homes ! ;
+: home-is ( number c-addr u -- )
+  nm dup homes-without  swap box 0 ctor-2 homes @ list-cons homes ! ;
+: other-numbers ( -- )   \ t rests on d by way of hidT, and the finished file has another map
+  seen-d ref indirect  s" None" nm 0 md-part 0 md-part module+  0 file! ;
+: d-other ( -- c-addr u ) s" it uses 'd', which was another constant when it was elaborated" ;
+: d-lacks ( -- c-addr u ) s" the exported and the private part of 'd' (module P) differ" ;
+other-numbers                                        T{ ends s" t" verdict -> outcome-ok 0 }T
+other-numbers  s" d" nm homes-without                T{ ends s" t" verdict s" t" d-other why? -> outcome-ok 2 true }T
+other-numbers  1 s" d" home-is                       T{ ends s" t" verdict s" t" d-lacks why? -> outcome-ok 4 true }T
+other-numbers  99 s" d" home-is                      T{ ends s" t" verdict s" t" d-other why? -> outcome-ok 2 true }T
+\ An equal theorem of an import without a number is the same one, as for `elab FILE`.
+real-hidT as-hidT  mp-closure  kenv' rv rv-kenv !  index-filled
+T{ s" hidT" nm real-hidT homeless-state  s" hidT" nm seen-hidT homeless-state
+   s" nowhere" nm real-hidT homeless-state -> 0 state-changed state-changed }T
+recheck-free
 
 \ ---- A text that is not whole is none: every cut of one, more after its end, and lines of
 \ another form.

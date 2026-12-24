@@ -67,7 +67,7 @@ get-current lean-code set-current
   dec public-md ref 0 ctor-1 ;
 \ (Its own copy of the header is the kernel's here, unless `writer-header` holds another.)
 : Lean.Environment.header ( env -- header )
-  writer-header @ ?dup if nip else 5 ctor-get then dup inc ;
+  writer-header @ ?dup if nip else base-of 5 ctor-get then dup inc ;
 : Lean.privateToUserName ( name -- name )
   dup private? if name-last string-text nm then ;
 : Lean.Name.isInternalDetail ( name -- u8 )   \ (one that ends in a number: no)
@@ -88,7 +88,7 @@ set-order
 : add ( decl -- )
   >r env @ dup inc 0 0 r> 0 box add-decl
   dup obj-tag if 0 ctor-get env ! else drop then ;
-: ended ( own stage1 -- ) env @ swap environment option-some final ! ;
+: ended ( own stage1 -- ) env @ swap environment as-env option-some final ! ;
 : ends ( stage1 -- ) env @ swap ended ;
 : newest-of ( list n -- list' )
   dup 0= if 2drop 0 box exit then

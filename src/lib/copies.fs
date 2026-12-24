@@ -5,12 +5,13 @@
 \ believes a copy's message: it was sent by the copy of that item and serial number, whole
 \ and once.
 \
-\ Each copy is made with two new pipes of its own, holds no other's, and is alone: it has
-\ one thread, no other process of the user can read its memory (dumpable 0, asked before
-\ its work), the system ends it when its processor time, its time by the clock or its
-\ memory is over, and ends it before this process when memory is short. No number of a
-\ process is ever used to stop one. What a copy leaves behind (a process of its own that
-\ holds a pipe open) is not waited for.
+\ Each copy is made with two new pipes of its own, holds no other's (nor the pipe of
+\ Gforth's events, process.fs), and is alone: it has one thread, no other process of the
+\ user can read its memory (dumpable 0, asked before its work), the system ends it when
+\ its processor time, its time by the clock or its memory is over, and ends it before
+\ this process when memory is short. No number of a process is ever used to stop one.
+\ What a copy leaves behind (a process of its own that holds a pipe open) is not waited
+\ for.
 \
 \ Interface: /copies copies-init copies-free copies-limits! copies-setup! copies-room?
 \ copies-running copy-start copies-next copy-item copy-message copy-printed copy-over?
@@ -133,7 +134,6 @@ lf-lib set-current
 
 \ ---- In the copy.
 lf-lib-private set-current
-99 constant copy-failed-code
 : ?set ( flag -- ) 0= if copy-failed-code process-end then ;
 : memory-limited ( bytes -- )   \ beside what the copy has
   s" VmSize:" proc-status-bytes ?set + dup limit-memory process-limit! ?set ;

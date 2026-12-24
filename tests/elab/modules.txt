@@ -148,6 +148,13 @@ elab "forge " n:ident " by " v:ident : command => do
 elab "revalue " n:ident " by " v:ident : command => do
   let some (.defnInfo d) := (← getEnv).toKernelEnv.find? n.getId | throwError "no {n}"
   under n.getId (.defnInfo { d with value := mkConst v.getId })
+/-- What the environment says of the module of the import `n`: none, `v`'s, or a number of no module. -/
+def modules (f : Std.HashMap Name ModuleIdx → Std.HashMap Name ModuleIdx) : CommandElabM Unit := modifyEnv fun env =>
+  let k := env.toKernelEnv
+  env.setCheckedSync { k with const2ModIdx := f k.const2ModIdx }
+elab "no_module_of " n:ident : command => modules (·.erase n.getId)
+elab "module_of " n:ident " as_of " v:ident : command => modules fun m => m.insert n.getId (m.getD v.getId (0 : Nat))
+elab "module_of " n:ident " beyond" : command => modules (·.insert n.getId (2 ^ 70 : Nat))
 /-- The command runs while the import `n` has the value `v`; then the map of the imports is as it was. -/
 elab "with_value " n:ident " by " v:ident c:command : command => do
   let k := (← getEnv).toKernelEnv
@@ -817,6 +824,41 @@ public meta import Swap
 public import HM
 revalue Claim by Other
 public theorem c (h : Claim2) : Claim2 := h
+=== case import-replaced-without-module
+status 2
+says c: not supported yet by LeanForth: it uses 'Claim', which was another constant when it was elaborated
+module
+public meta import Swap
+public import HM
+public theorem c : Claim2 := True.intro
+revalue Claim by Other
+no_module_of Claim
+=== case import-replaced-of-other-module
+status 4
+says c: not checked: it uses the imported 'Claim2': the private part of its module Init.Prelude lacks Claim
+listed-says c: not checked: it uses the imported 'Claim2': the exported and the private part of 'Claim' (module HM) differ
+module
+public meta import Swap
+public import HM
+public theorem c : Claim2 := True.intro
+revalue Claim by Other
+module_of Claim as_of Nat
+=== case import-without-module
+status 2
+says c: not supported yet by LeanForth: it uses 'Claim', which was another constant when it was elaborated
+module
+public meta import Swap
+public import HM
+public theorem c : Claim2 := True.intro
+no_module_of Claim
+=== case import-of-no-such-module
+status 2
+says c: not supported yet by LeanForth: it uses 'Claim', which was another constant when it was elaborated
+module
+public meta import Swap
+public import HM
+public theorem c : Claim2 := True.intro
+module_of Claim beyond
 === case import-replaced-below
 status 2
 says c: not supported yet by LeanForth: it uses 'Claim', which is not what its module holds

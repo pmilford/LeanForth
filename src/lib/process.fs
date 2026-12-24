@@ -15,7 +15,8 @@
 \ Requires portability.fs, bounds.fs, decimal.fs, module.fs and Gforth's unix/libc.fs.
 \   process-copies? ( -- flag )  this host can make them
 \   process-fork ( -- pid )  a copy of the process: 0 in the copy, its number in this one,
-\       negative when the system refused. Only the calling thread goes on in the copy.
+\       negative when the system refused. Only the calling thread goes on in the copy. The
+\       copy has its own event pipe of Gforth's (or ends at once with exit code 99)
 \   process-ended ( pid -- status )  waits until that copy has ended and lets it go;
 \       process-ended-now ( pid -- status true | false ) does not wait. A negative status:
 \       there is no such copy
@@ -112,7 +113,6 @@ end-code
   {: a b c nr :} begin a b c nr call-3 dup cut-short = while drop repeat ;
 
 lf-lib set-current
-: process-fork ( -- pid ) fork() ;
 : process-end ( n -- ) nr-exit-group call-1 drop ;
 9 constant signal-kill  14 constant signal-alarm  24 constant signal-cpu
 lf-lib-private set-current
@@ -150,6 +150,26 @@ lf-lib set-current
   {: fd :} begin dup while
     2dup fd -rot nr-write again-3 dup 0> 0= if 3drop false exit then /string
   repeat 2drop true ;
+\ ---- A copy.
+\ Gforth 1.0 gives every task a pipe of events (unix/pthread.fs, epiper and epipew): what
+\ is read from it is executed, as an execution token, by ms, pause, key and stop. A copy
+\ has both ends of the pipe that its maker reads, and could so have words run there, and
+\ in every copy made later: its two descriptors become those of a new pipe.
+lf-lib-private set-current
+[defined] epiper [if]
+: fd-moved ( fd fid -- flag )   \ fid's number is now fd's, and fd is closed
+  {: fd fid :}  fd fid fileno fd-onto  fd fd-close ;
+: events-anew ( -- flag )
+  epiper @ 0= if true exit then   \ (Gforth was started without the pipe.)
+  pipe-open 0= if false exit then {: r w :}
+  r epiper @ fd-moved  w epipew @ fd-moved  and ;
+[else]
+: events-anew ( -- flag ) true ;
+[then]
+99 constant copy-failed-code   \ of a copy that could not be made what it must be
+lf-lib set-current
+: process-fork ( -- pid )
+  fork() dup 0= if events-anew 0= if copy-failed-code process-end then then ;
 lf-lib-private set-current
 \ A struct pollfd in one cell: the descriptor in the low half, then the events asked for
 \ and those that came, 16 bits each. One that is negative is passed over by the system.

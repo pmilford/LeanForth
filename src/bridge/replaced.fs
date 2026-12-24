@@ -11,8 +11,10 @@
 \   - of a file with one, recheck.fs's of every import that the finished file sees: does
 \     it agree with the private part of its module. All of them are asked, as the first
 \     check does not reach what the second will; but only when the file's code made
-\     another map of the imports, or gave an import's name to a constant of the file. Else
-\     none can differ: Lean's map is then the very object that it made of the modules.
+\     another map of the imports or of their modules' numbers (const2ModIdx), or gave an
+\     import's name to a constant of the file. Else none can differ: Lean's maps are then
+\     the very objects that it made of the modules. What the map of numbers says is asked
+\     about, never relied on: the constants are taken from the modules themselves.
 \ Untrusted: it runs beside the file's code.
 \
 \ Words (lf-bridge):
@@ -46,15 +48,39 @@ lf-bridge-private set-current
 
 \ ---- A file with one: the constants of its modules.
 : import-name? ( flag cinfo -- flag' ) info-name env-home 0< 0= or ;
+\ The map from a constant's name to its module's number (Kernel.Environment.const2ModIdx),
+\ and the two that getModuleIdxFor? asks: of the private and the public view, the two
+\ fields of an Environment's base.
+: numbers-of ( kenv -- map | 0 ) dup kenv-header if 2 ctor-get else drop 0 then ;
+: number-maps ( env -- map1 map2 )
+  0 ctor-get dup 0 ctor-get numbers-of swap 1 ctor-get numbers-of ;
+: maps-touched? ( -- flag )
+  runtime-first-marked ?dup 0= if true exit then
+  number-maps  rv rv-env @ number-maps  d= 0=
+  file-kenv imports-of  rv rv-kenv @ imports-of <>  or ;
 : imports-touched? ( -- flag )
-  file-kenv dup if imports-of then  rv rv-kenv @ imports-of <>
+  maps-touched?
   ['] import-name? rv rv-kenv @ own-constants-each ;
-\ (Of two modules with the name, the one that Lean's environment names is asked. An index
-\ that the first check made stays: the session holds constants of files behind it.)
+\ An import that the finished file sees and does not name the module m of. The other
+\ module it names is asked in its turn, when that has the name; when it does not, or when
+\ no module is named, the answer is the one of `elab FILE` (recheck.fs's part-lacks,
+\ settled.fs's shadowed?). A constant that the file declared under the name of an import
+\ it cannot see is told with its unit.
+: homeless-state ( name seen -- state | 0 )
+  dup number-of 0< 0= if 2drop 0 exit then
+  other-there? if state-changed else 0 then ;
+: elsewhere-state ( name seen number -- state | 0 )
+  dup 0< if drop homeless-state exit then
+  nip mp-find-in if drop 0 else state-apart then ;
+: import-state ( name seen real m -- state | 0 )
+  {: n seen real m :}  n env-home {: k :}
+  k m <> if n seen k elsewhere-state exit then
+  seen real agrees? if 0 else state-apart then ;
+\ (An index that the first check made stays: the session holds constants of files behind
+\ it.)
 : constant-replaced ( i*x xt m cinfo name k -- j*x xt m )
   drop {: xt m c n :}
-  n env-seen ?dup if c agrees? 0= if n env-home m = if
-    n state-apart xt execute then then then  xt m ;
+  n env-seen ?dup if n swap c m import-state ?dup if n swap xt execute then then  xt m ;
 : module-replaced ( i*x xt m -- j*x xt )
   dup md@ dup scalar? if 2drop else ['] constant-replaced md-each drop then ;
 : modules-replaced ( i*x xt -- j*x flag )

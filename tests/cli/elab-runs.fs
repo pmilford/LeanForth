@@ -109,8 +109,10 @@ T{ s" quits.lean: stopped: the process of this file ended without its whole mess
 T{ s" good.lean" listed{ s" the headers of the files could not be read" refused-as -> 5 true }T
 ' noop is header-read'
 \ The seeds loaded, no file is needed open any more: here all from 3 on are closed then,
-\ once (a copy asks for the path again, and has pipes of its own).
-: files-gone ( -- ) first? if 20 3 do i fd-close loop then ;
+\ once (a copy asks for the path again, and has pipes of its own), but for Gforth's event
+\ pipe, whose two numbers each copy gives to a new one.
+: event-end? ( fd -- flag ) dup epiper @ fileno = swap epipew @ fileno = or ;
+: files-gone ( -- ) first? if 20 3 do i event-end? 0= if i fd-close then loop then ;
 ' files-gone is path-read'
 T{ s" good.lean" listed{ s" good.lean: accepted: 3 declarations; refused: 0 (status 0)" refused-as -> 0 true }T
 ' noop is path-read'

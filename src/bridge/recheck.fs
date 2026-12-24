@@ -140,8 +140,12 @@ lf-bridge-private set-current
 : private? ( name -- flag ) name-root s" _private" last-part? ;
 \ The module of an import's constant that Lean's environment names, or -1.
 : home ( name -- number | -1 ) 0 source-home source perform ;
+\ (Lean code can write any number there: one that is no module's names none.)
+: module-number ( nat -- number | -1 )
+  dup scalar? 0= if drop -1 exit then
+  unbox  dup rv rv-kenv @ kenv-header 3 ctor-get array-size u< 0= if drop -1 then ;
 : env-home ( name -- number | -1 )
-  rv rv-env @ swap module-index option-held ?dup if unbox else -1 then ;
+  rv rv-env @ swap module-index option-held ?dup if module-number else -1 then ;
 \ The constant the file sees under a name, its own or an import's.
 : seen ( name -- cinfo | 0 ) 0 source-seen source perform ;
 : env-seen ( name -- cinfo | 0 )

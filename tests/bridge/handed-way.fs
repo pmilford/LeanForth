@@ -10,7 +10,7 @@ create copy 1000000 allot
 include world-parts.fs
 \ (A refusal that nothing cleared is of no matter to the reading of the public part.)
 : handed ( env kenv -- flag )
-  dup world-kenv !  s" refused before" msg-new invalid  out-new public' @ out units-write ;
+  dup world-kenv !  swap as-env swap  s" refused before" msg-new invalid  out-new public' @ out units-write ;
 : checked ( -- outcome )
   recheck-free refusals-free  out$ copied units-read 0= abort" no text"
   ['] world-parts true units-check ;

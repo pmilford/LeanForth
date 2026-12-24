@@ -78,6 +78,21 @@ T{ 1 ' sleeps start 2 ' square start next-is next-is -> 2 1 false 1 -1 true }T
 T{ 1 ' tells start told here place  2 ' sleeps start 3 ' tells start told here count compare -> 0 }T
 T{ kept c@ -> char 0 }T
 T{ next-is cs copies-next -> 2 -1 true 0 }T
+\ Gforth's own pipe of events, from which it executes what it reads, is not shared: what a
+\ copy puts into its own does not come to this process nor to a later copy, and what waits in
+\ this process's does not come to a copy. Each copy's works for itself.
+[defined] epiper [if]
+create events 1 cells allot   variable loud#   variable token
+: loud ( -- ) 1 loud# +! ;   ' loud token !
+: event-waits ( -- n ) epiper @ fileno events poll-fd! events 1 0 polls-wait ;
+: event+ ( -- ) token 1 cells epipew @ fileno fd-write-all drop ;
+: event-off ( -- ) event-waits if pad 1 cells epiper @ fileno fd-read drop then ;
+: sends ( n slab -- )   \ the events it finds, then those after one of its own
+  nip event-waits 10 * event+ event-waits + swap square ;
+: sent-is ( -- waits u flag ) event-waits 1 ['] sends start next-is 2drop drop kept$ s" 1" compare 0= ;
+T{ sent-is event-waits  1 ms loud# @ -> 0 true 0 0 }T
+T{ event+ sent-is event-waits event-off event-waits -> 1 true 1 0 }T
+[then]
 \ The set-up: done in the copy before its memory is closed, and there alone.
 variable set-up  0 set-up !
 :noname ( -- ) process-dumpable? if 6 set-up ! then ; cs copies-setup!

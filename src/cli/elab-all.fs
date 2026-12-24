@@ -271,11 +271,13 @@ end-structure
   kss-open? tasks-idle? 0= or if
     s" a copy was asked for while something was being done" exit-fault fail then ;
 \ (A process refused by the system is asked for again: the number of them may be at its
-\ limit for a moment.)
-10 constant fork-tries   500 constant fork-pause-ms
+\ limit for a moment. The wait is the system's, without Gforth's ms, which executes what
+\ it finds in the event pipe.)
+10 constant fork-tries
+: waited ( -- ) 0 0 500 polls-wait drop ;   \ milliseconds, for no descriptor
 : copy-made ( k xt -- )
   ?at-rest  fork-tries 0 do
-    2dup al al-copies copy-start ok? if 2drop unloop exit then fork-pause-ms ms loop
+    2dup al al-copies copy-start ok? if 2drop unloop exit then waited loop
   2drop s" the system refused to make a copy of the process" exit-limit fail ;
 : set-up ( -- )   \ in a copy: what is this process's alone
   al al-file @ ?dup if close-file drop then ;

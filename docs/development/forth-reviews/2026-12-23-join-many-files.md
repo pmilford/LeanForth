@@ -115,4 +115,23 @@ Left in review-a: `priv/` (private seeds and library, about 3 GB), `tree/`, `mut
 - Checks on the branch: pre-tier's unit tests, 300 files on three Gforths, 0 failed (its one failing check, a missing `require` in message.fs, was fixed and rerun alone); cover-changed found 8 blocks never run, 5 now have cases or are
   gone, 3 are the baseline's "unreachable" rows; 86 planted faults, 85 caught, the last one by a new case; `make test-elab-all`: `elab_all.py` 0 failures, 78 module cases with 1 failure, the wording above, since
   corrected and rerun alone. Not run: `make tier`, plain `make test-elab-modules` as a whole (`--separate` stands for it), Mathlib.
-- These answers have had no independent review yet.
+- These answers were re-checked by the first reviewer (a30161455..317a4c268), next section.
+
+## Re-check of 317a4c268 (the first reviewer, 2026-12-23), and the answers
+
+Verdict: H1, M1, M3, M4 and the low ones closed; the raised baselines accepted; nothing false was accepted, also when a `module` file replaced an import and hid that. Two medium findings and a note.
+
+- **R1** (a `module` file whose code takes a replaced import out of `const2ModIdx`, or gives it another module's number, had status 0 with `--all` and 2 or 4 with `elab FILE`). Fixed in `replaced.fs`: the constants come from
+  the modules, and the map of numbers is asked about, never relied on (`import-state`); a file whose code changed only that map is noticed (`maps-touched?`). A number of no module counts as none in both ways (`module-number`,
+  recheck.fs): plain `elab` ended such a file with an internal fault, status 5, and has status 2 now. No honest file has one. N1M, N2M, N3M and that fourth are cases of `tests/elab/modules.txt`, one status in the three
+  ways; the reason of N2M names another module's part in `--all`. Unit cases in `tests/bridge/units.fs`; faults `trlib2r-numbers-map-unasked`, `-numbers-believed`, `-number-of-none-read`, `-smuggled-later`.
+- **R2** (a copy shared Gforth's event pipe). It could be reached: the library process called `ms`, which executes what is in the pipe, when the system refused to make a process (`copy-made`, elab-all.fs). Found by reading; no
+  attack on the whole command was made. Fixed twice: `process-fork` gives the copy a new pipe under the same numbers before anything else, and that wait is `poll`'s now. The list of what the two processes still share, with the
+  reasons, is in ADR 0025, D9. Tests in `tests/lib/copies.fs`: what a copy puts into its pipe is not in its maker's, nor the other way round; faults `trlib2r-events-shared`, `-events-half-shared`. The answer to H1 above was
+  wrong in one point: it said that 0, 1, 2 and the hand-over's pipe are all that is open; Gforth's 3 and 4 are too.
+- **R3** noted; nothing to do.
+- **The same in plain `elab`**, where the file's code and the kernel share one process. ELAB.md says in its opening that code that sets out to do so can write into this process's memory, the kernel included, that then the output
+  means nothing, and that `elab` guards against mistakes, not against a file written to deceive; ADR 0025 (facts 10, "What an attacker can try") adds that `/proc` serves for it without `unsafe`. An ordinary write to the process's
+  own event pipe has the same effect and no greater one, so the promise is not broken. But it is an easier way than the documents name, and pinned Lean, of which ELAB.md says that it has the same weakness, has no such pipe.
+  So: plan row 9.4.9zv, with a recommendation; nothing is changed for it on this branch.
+- These last answers have had no independent review yet.

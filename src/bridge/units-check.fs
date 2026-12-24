@@ -196,10 +196,12 @@ lf-bridge-private set-current
 : handed-home ( name -- number | -1 )
   seen-row dup import-row? if 0 ctor-get unbox else drop -1 then ;
 \ An import that the finished file has otherwise is refused as an import, in the words of
-\ `elab FILE` (handed-real). (A file with the header that has it as its module does by
-\ now, but had another when a declaration named it: that comes first.)
+\ `elab FILE` (handed-real). (What was wrong with it in a file with the header when a
+\ declaration named it comes first: another object, or no import then.)
+: refused-first? ( row -- flag )
+  dup meant-foreign box = swap meant-smuggled box = or  uc uc-exported @ and ;
 : refused-later? ( name row -- flag )
-  meant-foreign box <> uc uc-exported @ 0= or  swap handed-replaced 0<> and ;
+  refused-first? 0= swap handed-replaced 0<> and ;
 : handed-mine? ( name -- flag )
   dup own-unit ?dup if own-passed exit then
   dup row 2dup refused-later? over import-row? or if 2drop false exit then case
