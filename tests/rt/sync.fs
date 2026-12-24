@@ -106,6 +106,14 @@ T{ io-promise-new dup dependent swap dec io-get-task-state ran-7 @ -> 2 1 }T
 T{ io-promise-new dup dependent swap ' dec unswitched  ran-7 @ over io-get-task-state pin-broken?
    3 roll task-get-own ran-7 @ -> 1 0 false 7 box 2 }T
 
+\ A reference has its new value before the old one is let go: a promise freed so runs its sync
+\ task, which reads the reference.
+0 value its-ref   variable read-8
+: reads-ref ( v w -- v' ) 2drop its-ref st-ref-get unbox read-8 ! 0 box ;
+: promise-in-ref ( -- t ) io-promise-new dup task-of ['] reads-ref 2 0 alloc-closure swap
+  0 box 1 io-map-task  swap st-mk-ref to its-ref ;
+T{ promise-in-ref its-ref 8 box st-ref-put swap io-get-task-state read-8 @ -> 0 box 2 8 }T
+
 \ The header's example.
 T{ io-basemutex-new dup io-basemutex-try-lock over io-basemutex-try-lock rot
    io-basemutex-unlock -> 1 0 0 box }T

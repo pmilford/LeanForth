@@ -765,7 +765,7 @@ texts-end constant times-texts
 : deadlocked? ( code -- flag ) [rt] rt-deadlock = ;
 : deadlock ( -- n )
   s" tasks wait and no task is left to run that could end a wait (a deadlock;" msg-new
-  s"  Lean may end where one waits for a lock, or none for the task)" msg+ undecided ;
+  s"  Lean may end where none waits for the task)" msg+ undecided ;
 : crowded? ( code -- flag ) [rt] rt-many-waits = ;
 : crowded ( -- n )
   s" too many tasks wait at once for LeanForth to give each its stacks" msg-new why!

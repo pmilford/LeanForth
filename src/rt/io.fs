@@ -61,6 +61,8 @@ lf-rt-private set-current
 defer fill-wait ( addr -- )
 :noname ( addr -- )
   drop s" a thunk or reference read while it has no value" internal-panic ; is fill-wait
+\ A cell was filled or a lock let go: a task that waits for it has its turn (tasks.fs).
+defer cell-given ( addr -- )   ' drop is cell-given
 lf-rt set-current
 \ lean_thunk_get_core: the closure run once on box 0, its result kept (borrowed).
 : thunk-get-core ( t -- v )
@@ -77,7 +79,9 @@ lf-rt set-current
 : st-mk-ref ( a -- r ) tag-ref 0 /ref alloc-small tuck ref-m-value ! ;
 : st-ref-get ( r -- a ) ref-cell @ dup inc ;
 : st-ref-take ( r -- a ) ref-cell cell-take ;
-: st-ref-put ( r a -- x ) over ref-m-value @ ?dup if dec then swap ref-m-value ! 0 box ;
+\ The old value is let go only then: that can run a task that reads r.
+: st-ref-put ( r a -- x ) over ref-m-value dup @ -rot !  ?dup if dec then
+  waiters @ if ref-m-value cell-given else drop then 0 box ;
 : st-ref-swap ( r a -- a' ) swap ref-cell dup @ -rot ! ;
 : st-ref-ptr-eq ( r1 r2 -- u8 ) = 1 and ;
 

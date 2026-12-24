@@ -188,8 +188,8 @@ reason = "a thunk's closure is run at every get: its value is computed again, or
 [[fault]]
 id = "rt-ref-put-leaks"
 file = "src/rt/io.fs"
-old = ''': st-ref-put ( r a -- x ) over ref-m-value @ ?dup if dec then swap ref-m-value ! 0 box ;'''
-new = ''': st-ref-put ( r a -- x ) swap ref-m-value ! 0 box ;'''
+old = '''dup @ -rot !  ?dup if dec then'''
+new = '''!'''
 test = "$GFORTH tests/rt/io.fs"
 reason = "ST.Ref.set never counts the old value down: every replaced value leaks"
 
