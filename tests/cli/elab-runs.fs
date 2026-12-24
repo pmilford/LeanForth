@@ -45,6 +45,7 @@ defer before-run   ' noop is before-run   \ what is done in the copy first
   stdout flush-file drop  pipe-open drop {: from to :}  process-fork ?dup 0= if from fd-close to run-in then
   to fd-close from all-heard process-ended status-code drop ;
 : told? ( c-addr u -- flag ) printed printed# @ 2swap holds ;
+: begins? ( c-addr u -- flag ) printed printed# @ 2swap string-prefix? ;
 
 \ ---- In this run: the good, the wrong, those that end the process, one that is not there.
 T{ s\" # five\n\ngood.lean\r\nwrong.lean\nends.lean\ndies.lean\ngone.lean\n" listed{ s" --jobs" arg+ s" 2" arg+
@@ -58,13 +59,13 @@ T{ s" ends.lean: stopped: the file ended the process itself (status 2)" told?
    -> true true true true }T
 \ A limit ends one file, and its record says so; as JSON, and shown in F.
 : shown-good? ( -- flag )
-  results$ slurp-file over >r s\" \"file\":\"good.lean\",\"declarations\":\"as the file's code handed them over\",\"status\":0," holds r> free throw ;
+  results$ slurp-file over >r s\" \"file\":\"good.lean\",\"status\":0," holds r> free throw ;
 T{ s\" loops.lean\ngood.lean\n" listed{ s" --json" arg+ s" --results" arg+ results$ arg+
    s" --max-seconds" arg+ s" 3" arg+ s" --max-memory" arg+ s" 2000" arg+ ran$ -> 3 }T
-T{ s\" handed them over\",\"status\":3," told?
+T{ s\" loops.lean\",\"status\":3," told?  s\" \n{\"format\":\"leanforth-elab-file\"," begins?
    s\" \"format\":\"leanforth-elab-all\",\"version\":\"0.1\"" told?  s\" \"files\":2,\"status0\":1,\"status\":3}" told?
    shown-good?
-   -> true true true true }T
+   -> true true true true true }T
 \ F that is another file, or in no folder; a list that is not there or names nothing; an
 \ option of one file; a copy asked for while something runs.
 : refused-as ( c-addr u -- n flag ) 2>r ran$ 2r> told? ;
@@ -84,10 +85,10 @@ T{ s" good.lean" listed{ s" --seeds" arg+ s" /nonexistent" arg+ ran$ -> 4 }T
 s" LEAN_PATH" s" tests/bridge/fixtures" 1 setenv drop
 : importing ( -- ) plain-imports parsed-imports ! ;
 T{ s\" good.lean\nPlainModule.lean" listed{ s" --compare-all" arg+ s" --json" arg+ importing ran$ -> 7 }T
-T{ s\" \"file\":\"good.lean\",\"declarations\":\"as the file's code handed them over\"," told?
-   s\" \"file\":\"PlainModule.lean\",\"declarations\":\"compared with Lean's module file\"," told? -> true true }T
+T{ s\" ],\"declarations\":\"as the file's code handed them over\"," told?
+   s\" ],\"declarations\":\"compared with Lean's module file\"," told? -> true true }T
 T{ s\" ,\"status\":0," told?  s\" \"builtModule\":null" told?
-   s\" Lean's module file\",\"status\":7," told?  s\" \"onlyInLean\":{\"constants\":1,\"first\":[\"A\"]}" told?
+   s\" \"file\":\"PlainModule.lean\",\"status\":7," told?  s\" \"onlyInLean\":{\"constants\":1,\"first\":[\"A\"]}" told?
    -> true true true true }T
 parsed-imports off
 

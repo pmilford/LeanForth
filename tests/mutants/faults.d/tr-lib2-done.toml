@@ -1,0 +1,32 @@
+# Planted faults of the fixes after the done check of `elab --all` (2026-12-24).
+[[fault]]
+id = "all-compared-by-file-alone"
+file = "src/cli/elab-all.fs"
+old = '''line-copied lines-each it it-compared !'''
+new = '''line-copied lines-each drop  it it-built @ 0<> it it-compared !'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
+reason = "a file that has a module file of Lean's is called compared though Lean reported errors or the run stopped"
+
+[[fault]]
+id = "all-compared-by-any-comparison-line"
+file = "src/cli/elab-all.fs"
+old = '''c" same" 0 seen-json json-find'''
+new = '''c" comparedWith" 0 seen-json json-find'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
+reason = "a report that says why nothing was compared counts as a comparison"
+
+[[fault]]
+id = "all-uncompared-uncounted"
+file = "src/cli/elab-all.fs"
+old = '''it-compared @ 0= 1 and +'''
+new = '''it-built @ 0= 1 and +'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
+reason = "the text report leaves a file out of those not compared though nothing of it was compared"
+
+[[fault]]
+id = "all-json-without-empty-line"
+file = "src/cli/elab-all.fs"
+old = '''  cr  [: it-record @ string-text type cr ;]'''
+new = '''  [: it-record @ string-text type cr ;]'''
+test = "$GFORTH -r 16M tests/cli/elab.fs"
+reason = "a line that a file's code wrote into the output passes for a record of the run"

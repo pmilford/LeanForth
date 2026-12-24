@@ -12,7 +12,8 @@
 \   - with the file (--separate, or where the system has no copies): `elab FILE.lean` in a
 \     process of its own, started anew, which shares nothing with any other.
 \ --compare-all: each file that has a module file made by Lean in LEAN_PATH is compared
-\ with it, as by --compare; no verdict rests on that.
+\ with it, as by --compare; no verdict rests on that. The report says so only of a file
+\ whose comparison was made: not when Lean reported errors or the run stopped.
 \ A file whose process dies or passes a limit has a report that says so, and the others go
 \ on. The reports are kept in this process and printed when the last file is done; F gets
 \ each as it is done, a JSON object a line (schemas/elab-all-0.1.schema.json), and only
@@ -46,6 +47,7 @@ begin-structure /item
   field: it-text            \ its text, a String, read once before any file's code; or 0
   field: it-printed         \ what its process printed, a String, or 0
   /slab +field it-units     \ what it declares (units.fs)
+  field: it-compared        \ true: its constants were compared with it-built's
   field: it-status
   field: it-short           \ the report in a few words, a String
   field: it-record          \ the report, a line of JSON, a String
@@ -161,9 +163,11 @@ end-structure
   json-depth seen-json json-init ?room  2 json-depth + 0 jl jw-init 0= throw ;
 : jl-text ( c-addr u key-addr key-u -- ) jl jw-key jl jw-string ;
 : jl-n ( n key-addr key-u -- ) jl jw-key jl jw-n ;
-: line-copied ( c-addr u -- )   \ (a report of a stop begins with an empty line)
-  dup 0= if 2drop exit then
-  seen-json json-parse ok? if 0 seen-json jl jw-copy
+\ Whether the line read is that of a comparison made (elab.fs's j-compared).
+: tells-same? ( -- flag ) c" same" 0 seen-json json-find dup if nip then ;
+: line-copied ( compared? c-addr u -- compared?' )
+  dup 0= if 2drop exit then   \ (a report of a stop begins with an empty line)
+  seen-json json-parse ok? if 0 seen-json jl jw-copy  tells-same? or
   else outcome-invalid jl jw-fail then ;
 : way ( -- c-addr u ) al al-separate @ if s" with-file" else s" in-this-run" then ;
 : ms-since ( ud -- n ) utime 2swap d- 1000 um/mod nip ;
@@ -172,21 +176,22 @@ end-structure
 \ What stands for the list of a file's declarations being the whole one: the word of the
 \ process that ran its code, unless they were compared with a module file of Lean's.
 : handed-way ( item -- c-addr u )
-  it-built @ if s" compared with Lean's module file"
+  it-compared @ if s" compared with Lean's module file"
   else s" as the file's code handed them over" then ;
 : record-way ( item -- )
   al al-separate @ if drop else handed-way s" declarations" jl-text then ;
 : record-head ( item -- )
   {: it :}  s" leanforth-elab-file" s" format" jl-text  s" 0.1" s" version" jl-text
   al al-run @ s" run" jl-n  way s" way" jl-text
-  it it-file @ string-text s" file" jl-text  it record-way
+  it it-file @ string-text s" file" jl-text
   it it-status @ s" status" jl-n  it it-begun 2@ ms-since s" wallMs" jl-n ;
 : record-built ( item -- )
   al al-compare @ 0= if drop exit then  s" builtModule" jl jw-key
   it-built @ ?dup if string-text jl jw-string else jl jw-null then ;
 : record-of ( report-addr report-u item -- )
   {: it :}  ['] byte+ jl jw-start  jl jw-open-object  it record-head  it record-built
-  s" report" jl jw-key jl jw-open-array ['] line-copied lines-each jl jw-close-array
+  s" report" jl jw-key jl jw-open-array
+  false -rot ['] line-copied lines-each it it-compared !  jl jw-close-array  it record-way
   it it-printed @ string-of s" printed" jl-text  jl jw-close-object ;
 : shown-in-file ( c-addr u -- )
   al al-file @ ?dup 0= if 2drop exit then
@@ -410,7 +415,7 @@ end-structure
   ." ; each checked "
   al al-separate @ if ." in a process of its own" else ." in this run" then cr ;
 : uncompared# ( -- n )
-  0 [: ( n item -- n' ) it-built @ 0= 1 and + ;] al al-items slab-each ;
+  0 [: ( n item -- n' ) it-compared @ 0= 1 and + ;] al al-items slab-each ;
 : .handed ( -- )
   al al-separate @ if exit then  uncompared# ?dup if
     ." declarations checked as the file's code handed them over, "
@@ -421,8 +426,9 @@ end-structure
   cr ." ---- LeanForth's report ----" cr  ['] t-file al al-items slab-each
   ." files: " items# .decimal ." ; with status 0: " 0 with-status .decimal
   .checked .handed ;
+\ (The empty line: code of a file can have written lines like these before them.)
 : j-all ( -- )
-  [: it-record @ string-text type cr ;] al al-items slab-each
+  cr  [: it-record @ string-text type cr ;] al al-items slab-each
   j-open s" leanforth-elab-all" s" format" j-text s" 0.1" s" version" j-text
   al al-run @ s" run" j-n  way s" way" j-text  items# s" files" j-n
   0 with-status s" status0" j-n  cli-worst @ s" status" j-n j-close ;

@@ -176,6 +176,11 @@ def main():
                    [line["status"] for line in lines] == statuses and run.returncode == 3)
         found = ways[0].get("N.lean", {}).get("report", [])
         first = next((line for line in found if "comparedWith" in line), {})
+        # Only a file whose comparison was made is called compared.
+        wrong = {file: record["declarations"] for file, record in ways[0].items()
+                 if record["declarations"].startswith("compared")
+                 != any("same" in part for part in record["report"])}
+        expect(f"called compared is what was compared {wrong}", not wrong)
         expect("N.lean: the constant that is another in the module file is named",
                first.get("checked", {}).get("different", {}).get("first") == ["imp"])
 
