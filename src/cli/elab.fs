@@ -180,8 +180,8 @@ end-structure
 : .begin ( -- )
   el el-elaborating @ packed? or 0= if exit then
   false el el-elaborating !  true el el-begun !
-  io-flush-all  cr packed? if el el-mark 2@ type cr exit then  json? 0= if
-    ." ---- LeanForth's report ----" cr then  .trust ;
+  io-flush-all  cr packed? if el el-mark 2@ type cr exit then
+  json? if cr else ." ---- LeanForth's report ----" cr then  .trust ;
 \ The run stops early, with the status n, for a reason that the report gives (.stop).
 : why! ( s -- ) el el-why held-go el el-why ! ;
 : fail ( c-addr u n -- ) >r msg-new why! r> elab-stop ;

@@ -10,8 +10,8 @@ reason = "a file that has a module file of Lean's is called compared though Lean
 [[fault]]
 id = "all-compared-by-any-comparison-line"
 file = "src/cli/elab-all.fs"
-old = '''c" same" 0 seen-json json-find'''
-new = '''c" comparedWith" 0 seen-json json-find'''
+old = '''c" same" 0 seen-json json-has?'''
+new = '''c" comparedWith" 0 seen-json json-has?'''
 test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
 reason = "a report that says why nothing was compared counts as a comparison"
 
@@ -26,7 +26,23 @@ reason = "the text report leaves a file out of those not compared though nothing
 [[fault]]
 id = "all-json-without-empty-line"
 file = "src/cli/elab-all.fs"
-old = '''  cr  [: it-record @ string-text type cr ;]'''
-new = '''  [: it-record @ string-text type cr ;]'''
+old = '''  cr cr  [: it-record @ string-text type cr ;]'''
+new = '''  cr  [: it-record @ string-text type cr ;]'''
 test = "$GFORTH -r 16M tests/cli/elab.fs"
-reason = "a line that a file's code wrote into the output passes for a record of the run"
+reason = "after a line left open no empty line comes, and a line that a file's code wrote into the output passes for a record of the run"
+
+[[fault]]
+id = "json-has-in-no-object"
+file = "src/lib/json.fs"
+old = '''  2dup json-object json-kind-at? if json-find dup if nip then else 3drop false then ;'''
+new = '''  json-find dup if nip then ;'''
+test = "$GFORTH tests/lib/json.fs"
+reason = "an array's string, or a token of a text read before, counts as an object's key"
+
+[[fault]]
+id = "json-report-after-open-line"
+file = "src/cli/elab.fs"
+old = '''  json? if cr else ." ---- LeanForth's report ----" cr then  .trust ;'''
+new = '''  json? 0= if ." ---- LeanForth's report ----" cr then  .trust ;'''
+test = "$GFORTH -r 16M tests/cli/elab.fs"
+reason = "with --json no empty line precedes the report when the file's code left its last line open, and lines it wrote pass for the report's"

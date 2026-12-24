@@ -62,7 +62,7 @@ T{ s" ends.lean: stopped: the file ended the process itself (status 2)" told?
   results$ slurp-file over >r s\" \"file\":\"good.lean\",\"status\":0," holds r> free throw ;
 T{ s\" loops.lean\ngood.lean\n" listed{ s" --json" arg+ s" --results" arg+ results$ arg+
    s" --max-seconds" arg+ s" 3" arg+ s" --max-memory" arg+ s" 2000" arg+ ran$ -> 3 }T
-T{ s\" loops.lean\",\"status\":3," told?  s\" \n{\"format\":\"leanforth-elab-file\"," begins?
+T{ s\" loops.lean\",\"status\":3," told?  s\" \n\n{\"format\":\"leanforth-elab-file\"," begins?
    s\" \"format\":\"leanforth-elab-all\",\"version\":\"0.1\"" told?  s\" \"files\":2,\"status0\":1,\"status\":3}" told?
    shown-good?
    -> true true true true true }T

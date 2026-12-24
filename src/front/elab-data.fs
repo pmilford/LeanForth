@@ -734,7 +734,7 @@ create ed-v3-kinds
 \ "?" may be absent (members a later version of a format adds: absent,
 \ not known); ed-member gives a key's value, -1 when absent.
 : ed-member ( value key -- index ) ed-dfile dfile-index ;
-: ed-holds? ( value key -- flag ) swap ed-view has-key? ;
+: ed-holds? ( value key -- flag ) swap ed-view json-has? ;
 : ed-key-mark? ( key -- flag ) count s" ?" compare 0= ;
 : ed-keys-end? ( key -- flag ) dup count nip 0= swap ed-key-mark? or ;
 \ The keys from key to the mark or the table's end, each held by value.

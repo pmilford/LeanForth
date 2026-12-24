@@ -125,6 +125,9 @@ def main():
 
         compiled("M", TEXT)
         compiled("N", TEXT.replace("a + b\nabbrev", "b + a\nabbrev"))
+        # Module files for one file that Lean refuses and one that ends its process: nothing is compared.
+        for file in ("Wrong", "Exits"):
+            shutil.copyfile(built / "M.olean", built / f"{file}.olean")
         for file, text, _ in [*FILES, SPINS]:
             if text is not None:
                 (folder / file).write_text(text)
@@ -181,6 +184,8 @@ def main():
                  if record["declarations"].startswith("compared")
                  != any("same" in part for part in record["report"])}
         expect(f"called compared is what was compared {wrong}", not wrong)
+        with_module = {file for file, record in ways[0].items() if record["builtModule"]}
+        expect(f"also of those with a module file {with_module}", {"Wrong.lean", "Exits.lean", "M.lean", "N.lean"} <= with_module)
         expect("N.lean: the constant that is another in the module file is named",
                first.get("checked", {}).get("different", {}).get("first") == ["imp"])
 

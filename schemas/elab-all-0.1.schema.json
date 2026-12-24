@@ -15,7 +15,7 @@
         "declarations": {"enum": ["as the file's code handed them over", "compared with Lean's module file"], "description": "only in-this-run: what says that the declarations checked are all that the file has. The first: the process that ran the file's code, which code that means to deceive can make say less, for a better status; no declaration is accepted that the kernel refused. The second only when the comparison was made (whatever it found): not when Lean reported errors or the run of the file stopped"},
         "status": {"type": "integer", "minimum": 0, "maximum": 7, "description": "what elab FILE ends with; 3 when the file's process passed a limit, 5 when it ended without its whole report"},
         "wallMs": {"type": "integer", "minimum": 0},
-        "builtModule": {"type": ["string", "null"], "description": "with --compare-all: Lean's module file to compare the file's constants with, or null when LEAN_PATH has none. Whether that was done the report's line with comparedWith says: it has same, or notCompared with the reason"},
+        "builtModule": {"type": ["string", "null"], "description": "with --compare-all: Lean's module file to compare the file's constants with, or null when LEAN_PATH has none. It was compared when the report has a line with comparedWith and same; a line with comparedWith and notCompared gives a reason why not, and without either nothing was compared"},
         "report": {"type": "array", "items": {"type": "object"}, "description": "each a line of elab --json: elab-report-0.1.schema.json"},
         "printed": {"type": "string", "description": "what Lean and the file's own code printed; not to be believed about any verdict"}
       }

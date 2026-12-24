@@ -164,7 +164,7 @@ end-structure
 : jl-text ( c-addr u key-addr key-u -- ) jl jw-key jl jw-string ;
 : jl-n ( n key-addr key-u -- ) jl jw-key jl jw-n ;
 \ Whether the line read is that of a comparison made (elab.fs's j-compared).
-: tells-same? ( -- flag ) c" same" 0 seen-json json-find dup if nip then ;
+: tells-same? ( -- flag ) c" same" 0 seen-json json-has? ;
 : line-copied ( compared? c-addr u -- compared?' )
   dup 0= if 2drop exit then   \ (a report of a stop begins with an empty line)
   seen-json json-parse ok? if 0 seen-json jl jw-copy  tells-same? or
@@ -426,9 +426,10 @@ end-structure
   cr ." ---- LeanForth's report ----" cr  ['] t-file al al-items slab-each
   ." files: " items# .decimal ." ; with status 0: " 0 with-status .decimal
   .checked .handed ;
-\ (The empty line: code of a file can have written lines like these before them.)
+\ (An empty line, also after a line left open: code of a file can have written lines like
+\ these before them.)
 : j-all ( -- )
-  cr  [: it-record @ string-text type cr ;] al al-items slab-each
+  cr cr  [: it-record @ string-text type cr ;] al al-items slab-each
   j-open s" leanforth-elab-all" s" format" j-text s" 0.1" s" version" j-text
   al al-run @ s" run" j-n  way s" way" j-text  items# s" files" j-n
   0 with-status s" status0" j-n  cli-worst @ s" status" j-n j-close ;

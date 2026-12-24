@@ -50,7 +50,8 @@ A wrong statement (`3 * n`) is not accepted: Lean's messages are printed and the
 Lean's own messages come first and may hold any text the file asks for. The report is what follows the last
 line `---- LeanForth's report ----`, also when the run stops with an `error:` line; a control character in a name is printed escaped there (`\n`), so no name can
 start a line of its own. A tool should read `--json`: there the report is what follows the last empty
-line. All code of the file has run, and what it printed is written, before that line.
+line. All code of the file has run, and what it printed is written, before that line. (With `> OUT` in the shell a file's code can also write further on in `OUT`, text that then stands after the report:
+for a file you do not trust use `>> OUT` on an empty file.)
 
 ## Usage
 
@@ -441,10 +442,10 @@ The status is the most severe of the files'. Two ways of working, and the report
   before any code of theirs runs. For each file it makes two copies of itself, one after the other: the first runs Lean's code on the file and hands over
   what the file declares; the second, which has run none of it, checks that with LeanForth's kernel and gives the report. So no file's code runs in a process that gives a verdict, and a file that
   crashes or ends its process costs only itself, and so does one that loops when `--max-seconds` ends it. Without that option a run with a file that never ends prints no report,
-  and only `--results` shows the other files.
+  and only `--results` shows the files that were done (with one job at a time, those before it in the list).
   What the first copy hands over is the word of a process that ran the file's code. Whatever it says, no declaration is accepted that the kernel refused. But code made to
   deceive can keep a declaration or a refusal out of it, and so get a better status for its file. The report therefore says that the declarations were checked "as the file's code
-  handed them over" (`declarations` in the JSON), unless `--compare-all` compared them with Lean's module file. (Where Lean reported errors or the file's run stopped nothing is compared, and the report says so.)
+  handed them over" (`declarations` in the JSON), unless `--compare-all` compared them with Lean's module file. (Where Lean reported errors, the file's run stopped or the module file cannot be read, nothing is compared, and it stays "as the file's code handed them over".)
   The library's constants are still checked again for each file (checking them once a run is
   [ADR 0025](../adr/0025-library-checked-once.md)'s next step);
 - **`--separate`**: every file is checked from nothing by a process of its own, started anew, exactly as `elab FILE.lean` typed by hand, and shares nothing with
@@ -477,7 +478,8 @@ current folder; a file without one is checked all the same, and its `builtModule
 one has status 3; but Lean code that finds no memory (`INTERNAL PANIC: out of memory`) gives status 5. In this run the memory is what a file takes beside what was loaded for all, and each of the two copies has the time; with `--separate` both limits count the loading
 of the seeds too (about 10 s and 2 GB of address space). The memory is address space: each task of the file that waits reserves
 257 MB of it for its stacks, though it uses little, so a file with many of them needs a wide limit or none (status 3, `too many tasks wait at once`). With `--json` the report is the lines after the last empty line: those of `F` and a last one with the totals. Lines before it can be a file's own code's,
-which can find this output and write there. A process that such code started and left running could write after it too; the exit status is not read from there
+which can find this output and write there. With `> OUT` in the shell a file's code can also write what then stands after the report; not so with `>> OUT` on an empty file ([why](#example)).
+A process that it started and left running could write after the report either way. The exit status rests on no output
 ([schema](../../schemas/elab-all-0.1.schema.json)): `report` holds the lines that `elab --json` gives, with the reason of each refusal, and `printed` what Lean and the file's code printed.
 
 What is not compared in this run, as declarations are handed over as lines of an export: metadata inside expressions, and whether a `let` was written `have`.
