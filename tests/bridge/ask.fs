@@ -431,9 +431,13 @@ T{ s" p" 1 takes  s" q" 2 takes outer two-funs outer doubted? -> true }T
 T{ s" p" 1 takes  s" q" 1 takes outer two-funs outer doubted? -> false }T
 T{ A s" p" 1 takes s" q" 1 takes two-funs all doubted?  A a0 s" p" 1 takes s" q" 1 takes two-funs x-let doubted?
    A s" p" fun-n s" q" fun-n x-let doubted?  s" p" fun-n A s" q" fun-n lam two-funs doubted? -> true true true true }T
+\ (Both in the type or the value of a let, or in the type of a fun's variable.)
+: two-of-a ( -- e ) s" p" fun-n s" q" fun-n two-funs ;
+T{ two-of-a a0 a0 x-let doubted?  A two-of-a a0 x-let doubted?  two-of-a a0 lam doubted? -> true true true }T
 T{ s" p" fun-n a0 s" q" fun-n x-let doubted?  s" p" fun-n marked s" q" fun-n marked two-funs doubted? -> true true }T
 : funs ( n -- e ) a0 swap 0 ?do outer loop ;
-T{ 200 funs doubted? 300 funs doubted? -> false true }T   \ (more than binders-most)
+: unlike-funs ( n -- e ) s" g" cst swap 0 ?do A i nat-lit lam app loop ;   \ side by side
+T{ binders-most unlike-funs doubted?  binders-most 1+ unlike-funs doubted? -> false true }T
 T{ lx-start 3 funs names-shared? locals# lx-free binders-met memo-live? -> false 0 false }T
 \ Said of an answer, and of a type in an exception: (fun h : A -> A => fun q : A => a)
 \ (fun p : A => a) has the type forall q : A, A.
@@ -590,6 +594,11 @@ T{ notes-off env ref no-lctx a0 ' leaf-job asked-check answered
 : lossy-job ( body -- outcome ) true lf-env-cand lf-cand-lost ! check-job ;
 T{ notes-off env ref no-lctx a0 ' lossy-job asked-check answered s" ended without one: full" not-answered?
    -> true }T
+\ (Of a refusal: Lean's exception all the same, told when it has a type that ours made.)
+: plain-let ( -- e ) A a0 A 0 bv lam x-let prop app ;
+: lossy-refused ( e -- tag lost? )
+  >r notes-off env ref no-lctx r> ['] lossy-job asked-check answered 0 ctor-get obj-tag lost? ;
+T{ notes-off plain-let query 0 ctor-get obj-tag lost?  plain-let lossy-refused -> 9 false 9 true }T
 T{ env ref s" p4" p-thm add obj-tag ran# @ -> 1 1 }T
 \ (A context in which a check threw is spent: one of its own.)
 context-new throw value spent-one   spent-one context-use

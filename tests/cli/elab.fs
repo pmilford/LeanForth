@@ -1110,6 +1110,8 @@ T{ ' asks-refused s\" \nLean.Kernel.check: not supported yet by LeanForth: its a
 : sized ( c-addr u -- ) nat-size-told 0 ends ;
 : sized-8 ( -- ) s" 8" sized ;   : sized-same ( -- ) s" 134217728" sized ;   : unsized ( -- ) 0 0 sized ;
 T{ ' sized-8 s" LEAN_NAT_MAX_SIZE: not supported yet by LeanForth: LeanForth's kernel keeps to Lean's default" says -> 2 true }T
+T{ ' sized-8 s\" {\"operation\":\"LEAN_NAT_MAX_SIZE\",\"verdict\":\"not supported yet by LeanForth\",\"reason\":\"LeanForth's kernel" by-json
+   -> 2 true }T
 T{ ' sized-same s" LEAN_NAT_MAX_SIZE" says  ' unsized s" LEAN_NAT_MAX_SIZE" says -> 0 false 0 false }T
 T{ ' asks-lost s\" {\"operation\":\"Lean.Kernel.whnf\",\"verdict\":\"not supported yet by LeanForth\",\"reason\":\"its answer" by-json
    -> 2 true }T
