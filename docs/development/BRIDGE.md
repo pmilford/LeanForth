@@ -170,6 +170,39 @@ Lean's `realizeConst` also sets itself while it makes `d.eq_1` for `simp [d]`, `
 `split`) check the declaration like any other, with the default fuel. Lean never checked
 what they refuse, so such a refusal is never counted as one of Lean's.
 
+### Lean's exceptions and Lean's names: the choices (2026-12-24, plan 9.4.9zw and zj)
+
+Two things that Lean's kernel gives back are lost here: the constructor of an exception with its terms and local context
+(`declTypeMismatch env decl givenType`, `appTypeMismatch env lctx app funType argType`, `funExpected`, `typeExpected`,
+`letTypeMismatch`, `invalidProj`), and the names and kinds of the binders of an answer. LeanForth's kernel writes a term into its stores
+without names, and a refusal leaves a code, a site and two numbers (the steps used, or one type), not the terms. The kernel and
+its stores stay as they are in every way below, and none of them can change a verdict: each starts after it.
+
+| Way | What it repeats of Lean | What it uses of ours | Lines of Forth | What it reaches |
+|---|---|---|---|---|
+| W. A walk in the order of `type_checker.cpp` | `infer_type_core` whole, `whnf_core`, `whnf`, `reduce_nat`, `inductive_reduce_rec`, `quot_reduce_rec`, `instantiate_lparams`, `mk_binding` | the kernel for `is_def_eq` alone | 500 to 550 (a draft) | every constructor in Lean's order, names, kinds, mdata; but it is a second type checker by hand |
+| a. The terms that a refusal has at hand | nothing | `ks-code`; the declaration; for the given type one question, `check` of the value | 30 to 40 | `declTypeMismatch`; not `appTypeMismatch`: which application it was is not in the record |
+| b. Names from the terms asked about | nothing | the patterns of `mdata.fs` (`like?`), `ks-looked`'s constants, `read-back.fs`'s answer | 50 to 60 | names and kinds where all binders that can be the source agree; else today's `x` and today's line |
+| c. The smallest refused part | the order of the children in `infer_type_core`, no inference and no reduction | `ask.fs`'s questions `check` and `whnf`; Lean's `LocalContext.mkLocalDecl` for the binders passed | 80 to 100 | all six constructors with their terms and context, in Lean's order |
+
+**b in more detail.** Every binder of Lean's answer comes, instantiated, from a binder of the term asked about, of its locals' types and
+values, or of a constant that the check looked up: the argument that `mdata.fs` rests on already. A binder of the answer is matched
+with each of those as a pattern whose loose variables stand for anything. When all that match have one name and one kind, these are
+Lean's; when they differ, nothing is guessed.
+
+**c in more detail.** A refused term is asked part by part, in Lean's order: of `f a` first `f`, then `a`; of a binder its domain,
+then the body with a new local variable; of a `let` its type, its value, its body; of a projection its structure. The first part that
+`check` refuses is taken next. When it has none, the fault is this node's own, and what the node is says which: an application whose function's
+type has the normal form of a `forall` is `appTypeMismatch`, else `funExpected`; a domain that is no type `typeExpected`; a `let` `letTypeMismatch`;
+a projection `invalidProj`; a constant, a level or a variable has the audit's own words. The types in the exception are
+the kernel's answers, named by b. A refused declaration goes the same way with its type, then its value; when both are accepted it is a's
+`declTypeMismatch`. The cost is at most two questions a level, each no dearer than the check that failed, with a limit on their
+number; past it, or when a question has no answer, today's `other` stays.
+
+**What is silent today** is the worst of it: `Environment.addDeclCore`'s `other` is told nowhere, so a file whose code catches it can end with
+status 0 on a theorem that Lean rejects. In every way an exception that is still another than Lean's gets the line and the
+status 2 that `Lean.Kernel.check`'s has. Recommended: a, b and c.
+
 ### Questions to the kernel
 
 `ask.fs` answers the questions of Lean's code about a term over an Environment and a local context: `Lean.Kernel.check` (its
