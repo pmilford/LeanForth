@@ -452,7 +452,7 @@ in_exported! Bad example : False := bad
 theorem fine : True := trivial
 === case forged-header
 listed-status 2
-listed-says example: not supported yet by LeanForth: it uses 'bad', which was another constant when it was elaborated
+listed-says example: not supported yet by LeanForth: it uses 'bad', which is not in the finished file
 says example: accepted; NOT PROVED: depends on bad; uses
 never axioms: none
 import F

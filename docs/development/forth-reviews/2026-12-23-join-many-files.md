@@ -109,4 +109,8 @@ Left in review-a: `priv/` (private seeds and library, about 3 GB), `tree/`, `mut
 - The gaps in the plan of stage B are in the notes of the branch, for the design of stage B.
 - Found on the way: `row-of` compared the object of a name in a way that took a replaced constant for one of no import; `replaced-later-in-module` had status 4 against 2.
 - Changed for a legitimate file in plain `elab`: nothing found; the wording of a reason that begins "it uses '" stands without a second "it uses the imported".
+- One reason became more exact: in the case `forged-header` (refused in this run before and after) 'bad' "is not in the finished file".
+- Checks on the branch: pre-tier's unit tests, 300 files on three Gforths, 0 failed (its one failing check, a missing `require` in message.fs, was fixed and rerun alone); cover-changed found 8 blocks never run, 5 now have cases or are
+  gone, 3 are the baseline's "unreachable" rows; 86 planted faults, 85 caught, the last one by a new case; `make test-elab-all`: `elab_all.py` 0 failures, 78 module cases with 1 failure, the wording above, since
+  corrected and rerun alone. Not run: `make tier`, plain `make test-elab-modules` as a whole (`--separate` stands for it), Mathlib.
 - These answers have had no independent review yet.
