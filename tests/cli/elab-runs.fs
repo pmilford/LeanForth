@@ -90,8 +90,8 @@ T{ s\" ,\"status\":0," told?  s\" \"builtModule\":null" told?
    s\" Lean's module file\",\"status\":7," told?  s\" \"onlyInLean\":{\"constants\":1,\"first\":[\"A\"]}" told?
    -> true true true true }T
 \ One that no file of the list imports is read for its own file.
-T{ s" PlainModule.lean" listed{ s" --compare-all" arg+ ran$ -> 7 }T
 parsed-imports off
+T{ s" PlainModule.lean" listed{ s" --compare-all" arg+ ran$ -> 7 }T
 
 \ A file that is not below this folder has no module's name.
 T{ s" /good.lean" listed{ s" --compare-all" arg+ ran$ -> 0 }T

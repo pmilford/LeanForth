@@ -153,6 +153,9 @@ T{ false-Eq X-index  s" hidA" X-user 0 library-plan kss-open? library-broken? ->
 \ A slot of a name that the library has not noted is nobody's.
 T{ Eq-A-hidT X-index  s" hidT" X-user 0 library-plan  kss-base# slot-real?
    ks ks-before nmap-free kss-base# slot-real? -> true false false }T
+\ Nor is a constant that the library knows and for which no step was noted.
+T{ Eq-A-hidT X-index  s" hidT" X-user 0 library-plan  s" stray" prop 0 ax ci known!  ks-go-on
+   s" stray" nm ks-step-before  s" hidT" nm ks-step-before nip nip -> true false true }T
 \ A check that threw between two constants of a module: the plan ends there. This process
 \ checks nothing more, and no file goes on in its session.
 : two-users ( -- md )
