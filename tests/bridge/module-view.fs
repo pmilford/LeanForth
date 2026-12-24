@@ -91,11 +91,12 @@ made
 T{ s" B" nm 1 view mp-many? mp-free mp-many? s" n" nm mp-find 0 mp-sees? -> true true false false true }T
 \ ---- Theorems that two modules prove otherwise. Base has the axioms pA and pT, a
 \ definition d that rests on pA, and an inductive type I with a constructor whose type names
-\ pA. P and Q prove t : A by one of these each, or by a constant that nobody has.
+\ pA. P and Q prove t : A by one of these each, or by a constant that nobody has. (e := A rests on A alone.)
 : base-consts ( -- a )
   s" A" prop 0 ax ci  s" pA" A 0 ax ci  s" pT" A 0 ax ci  s" d" A s" pA" cst 1 def ci
   s" I" nm none type0 0 0  s" I" nm s" mk" nm. 0 box list-cons induct
-  s" I" nm s" mk" nm. none  s" I" cst s" pA" cst app  s" I" nm 0 0 ctor  6 consts ;
+  s" I" nm s" mk" nm. none  s" I" cst s" pA" cst app  s" I" nm 0 0 ctor
+  s" e" prop A 1 def ci  7 consts ;
 : by ( proof-addr proof-u -- cinfo ) cst >r s" t" A r> thm ci ;
 : proving ( proof-addr proof-u c-addr u -- )   \ the module c-addr u, whose t is by that
   2>r by  s" Base" nm 1 imports-of swap 1 consts 2r> known ;
@@ -112,6 +113,24 @@ T{ s" pA" s" I" two-by  s" pT" s" I" two-by -> false true }T
   proofs-known s" pA" s" P" proving s" pT" s" Q" proving s" pA" s" R" proving
   mp-index-all mp-proofs-compared  vw vw-unlike @ array-size ;
 T{ three-by -> 1 }T
+\ A module read before both may have another constant of the name: they are compared all the
+\ same (second re-check of 2026-12-24, R4), and which of them a view has is asked of it.
+: other-first ( addr1 u1 addr2 u2 -- unlike? clashes )   \ t in O is no theorem of A
+  2>r 2>r proofs-known  no-import s" t" type0 0 ax ci 1 consts s" O" known
+  2r> s" P" proving 2r> s" Q" proving  mp-index-all mp-proofs-compared
+  s" P" nm s" Q" nm 2 view drop  mp-two-proofs? clashed @ ;
+T{ s" pA" s" pT" other-first  s" pA" s" pA" other-first -> true 0 false 0 }T
+T{ s" O" nm s" P" nm 2 view clashed @ -> true 1 }T
+\ So it is below a proof: P's t is by f, which an earlier module has otherwise. Which f is
+\ meant is not known, so P's axioms are not those of the f found, which are none.
+: f-by ( e c-addr u -- )   \ the module c-addr u, whose f : A is that
+  2>r >r s" f" A r> 1 def ci  s" Base" nm 1 imports-of swap 1 consts 2r> known ;
+: below-other ( addr u -- flag )   \ whether the axioms of t by f and of t by that differ
+  2>r proofs-known    no-import s" f" prop A 1 def ci 1 consts s" O" known
+  s" pA" cst s" OP" f-by
+  s" f" by 1 consts s" OP" nm 1 imports-of swap s" P" known  2r> s" Q" proving
+  mp-index-all mp-proofs-compared  s" P" nm s" Q" nm 2 view drop mp-two-proofs? ;
+T{ s" e" below-other  s" f" below-other -> true false }T
 \ What cannot be followed counts as other axioms, whichever of the two it is.
 T{ s" pA" s" nobody's" two-by  s" nobody's" s" pA" two-by  cl-ok? -> true true true }T
 \ Only in a view with both; and never without one, or before the comparison.

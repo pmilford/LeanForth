@@ -79,6 +79,19 @@ OVER_BOTH = {   # the file: its header, the axioms of the proof that it rests on
     # Two proofs that rest on the same axioms: the file is answered over the library.
     "S.lean": ("import T3\nimport T4\n", [], "does not depend on any axioms"),
 }
+# Another file of the list brings in another constant of the name first (second re-check, R4).
+UNLIKE = {
+    "OA": "module\npublic theorem foo : 1 + 1 = 2 ∧ True := ⟨rfl, trivial⟩\n",
+    "OB": "module\npublic axiom cheatB : 1 + 1 = 2\npublic theorem foo : 1 + 1 = 2 := cheatB\n",
+    "OC": "module\npublic theorem foo : 1 + 1 = 2 := rfl\n",
+    "OY": "module\nimport OB\nimport OC\npublic theorem ty : 1 + 1 = 2 := foo\n",
+    "OP": "module\nimport OB\npublic theorem uw : 1 + 1 = 2 := foo\n",
+    "OR": "module\npublic theorem uw : 1 + 1 = 2 := rfl\n",
+    "OX": "module\nimport OP\nimport OR\npublic theorem ux : 1 + 1 = 2 := uw\n",
+    "K0": "module\nimport OA\ntheorem k : 1 + 1 = 2 := foo.1\n",
+    "K1": "module\nimport OP\nimport OX\ntheorem g : 1 + 1 = 2 := ux\n",
+    "K2": "module\nimport OB\nimport OY\ntheorem g : 1 + 1 = 2 := ty\n",
+}
 BY = {"S.lean": "same", "Y21.lean": "tx", "Y12.lean": "tx", "Z.lean": "(fun _ => tv : 1 + 1 = 2 → 1 + 1 = 2) ty"}   # else tw
 # What only one way can tell (docs/user/ELAB.md, "Many files").
 ONLY_ONE_WAY = ("importedNotChecked", "importedHidden", "importedChecked", "importedCheckedBefore")
@@ -163,6 +176,27 @@ def two_proofs(expect, elab, compiled, lean, folder):
         else:
             expect(f"{file}: checked by a process of its own, and the line says why",
                    apart and record.get("way") == "with-file" and counts is None)
+
+
+def unlike_beside(expect, elab, compiled, folder):
+    """What a file's axioms and status are does not depend on what else is in the list, nor on its order."""
+    for module, text in UNLIKE.items():
+        compiled(module, text)
+    told = {}
+    for order in (["K0", "K1", "K2"], ["K2", "K1", "K0"]):
+        (folder / "beside").write_text("".join(f"{file}.lean\n" for file in order))
+        for way in ((), ("--separate",)):
+            run = elab("--all", "beside", "--json", "--strict-axioms", *way)
+            for line in map(json.loads, filter(lambda text: text.startswith("{"), run.stdout.splitlines())):
+                if "file" in line:
+                    axioms = [part["axioms"] for part in line["report"] if "declaration" in part]
+                    told[order[0], *way, line["file"]] = (line["status"], axioms, line["way"])
+    for (first, *way, file), (status, axioms, how) in told.items():
+        cheats = file != "K0.lean"
+        expect(f"{file} with {first} first {way}: axioms {axioms}, status {status}, {how}",
+               (status, axioms) == ((6, [["cheatB"]]) if cheats else (0, [[]]))
+               and how == ("with-file" if way or cheats else "in-this-run"))
+    expect(f"all files of both orders in both ways ({len(told)})", len(told) == 12)
 
 
 def main():
@@ -255,6 +289,7 @@ def main():
         expect(f"and those without anything that was checked before {told}",
                all(counts is None or counts[0] == 0 for counts in told.values()))
         two_proofs(expect, elab, compiled, lean, folder)
+        unlike_beside(expect, elab, compiled, folder)
         # A file that never ends has status 3 in both ways; in one run the next file is checked.
         (folder / "endless").write_text("Spins.lean\nGood.lean\n")
         (folder / "alone").write_text("Spins.lean\n")

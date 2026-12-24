@@ -340,8 +340,8 @@ reason = "any throw in a check of the library ends the run"
 [[fault]]
 id = "libonce-unlike-proofs-unseen"
 file = "src/bridge/module-view.fs"
-old = '''one-constant? if drop else vw vw-proofs noted-in then'''
-new = '''2drop drop'''
+old = '''0= if n vw vw-proofs noted-in then  n p ;'''
+new = '''drop  n p ;'''
 test = "$GFORTH tests/bridge/module-view.fs"
 reason = "two proofs of one theorem over other axioms are never noticed: a file with a private import gets the axioms of either"
 quick = true
@@ -416,4 +416,22 @@ old = '''  over 0= if drop exit then  nip axioms-below'''
 new = '''  nip axioms-below'''
 test = "$GFORTH tests/bridge/module-view.fs"
 reason = "of three proofs only the last one looked at counts"
+quick = true
+
+[[fault]]
+id = "libonce-beside-first-only"
+file = "src/bridge/module-view.fs"
+old = '''over places-so-far dup >r ['] place-compared list-each r> dec 2drop ;'''
+new = '''over mp mp-places nmap-of place-compared 2drop ;'''
+test = "$GFORTH tests/bridge/module-view.fs"
+reason = "two unlike proofs are not compared when an earlier module of the run has another constant of the name: a file's axioms depend on the rest of the list"
+quick = true
+
+[[fault]]
+id = "libonce-odd-below-followed"
+file = "src/bridge/module-view.fs"
+old = '''info-name dup odd? swap vw vw-proofs @ named-in? or ;'''
+new = '''info-name vw vw-proofs @ named-in? ;'''
+test = "$GFORTH tests/bridge/module-view.fs"
+reason = "a proof by a name that has several constants is judged by the first of them"
 quick = true

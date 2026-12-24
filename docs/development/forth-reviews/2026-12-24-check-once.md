@@ -214,3 +214,55 @@ Not run: `elab_all.py`, `elab_modules.py`, any suite, Gforth 0.7.3, Mathlib file
 - **R1**: repaired, by the coordinator's choice not with a second ranking but by asking no view where it cannot know: a file that reaches two proofs of one theorem over different axioms is checked by a process of its own (ADR 0025, B-k; `mp-proofs-compared`, `mp-two-proofs?` in `module-view.fs`, `set-apart` in `elab-all.fs`). The table's three files are in `elab_all.py` (`Y21`, `Y12`, `Z`), and one whose two proofs rest on the same axioms, which stays in the run.
 - **R2**: `find-index`, as proposed (without the return stack).
 - **R3**: as proposed, and one case more: most of a plan's time is in checks of the kernel, which catch every throw; there the code that the kernel noted is asked for after the plan. Tests send the signal to the process of the run, in a plan and between two files; the case in a check throws the code. A Ctrl-C there whose unit had noted a failure before it is still taken for a fault of the library.
+
+## Second re-check, 2026-12-24: the answers to R1 to R3, `ade221ed0..a6e63307f`
+
+**Verdict: no way to a false acceptance found. Mergeable after R4 (two small words, tried below) with its two cases.** R2 and R3 are closed. R1 is closed for the files of its table, but the comparison misses a pair when the run holds a *third* constant of a name.
+Findings: 0 critical, 0 high, 1 medium (R4), 0 low.
+
+### R4 (medium). Another constant of the name, brought in by another file of the list, hides two unlike proofs
+`module-view.fs:88` (`?odd`), `:123` (`ends-walk?`). All modules below have the word `module`; `OA`: `foo : 1 + 1 = 2 ∧ True`; `OB`: `axiom cheatB : 1 + 1 = 2`, `foo : 1 + 1 = 2 := cheatB`; `OC`: `foo : 1 + 1 = 2 := rfl`. `K0` imports `OA` and stands first in the list. With `--strict-axioms`:
+
+| File | `--all`, `K0` before it | `--all`, without `K0` | `--separate` |
+|---|---|---|---|
+| `K2`: `import OB`, `import OY`; `g := ty` (`OY`: `import OB`, `import OC`, `ty := foo`) | **no axioms, 0** | `cheatB`, 6 | `cheatB`, 6 |
+| `K1`: `import OP`, `import OX`; `g := tx` (`OP`: `import OB`, `tw := foo`; `OX`: `import OP`, `import MB`, `tx := tw`) | **no axioms, 0** | `cheatB`, 6 | `cheatB`, 6 |
+
+- `K2`: `?odd` compares each further place with the *first* of the name only. `OB`'s and `OC`'s `foo` are both "odd" beside `OA`'s and are never compared with each other, so `foo` is not in `vw-proofs`. The view of `K2` has just those two, which are one theorem, so there is no clash either.
+- `K1`: the walk below `OP`'s `tw` asks `mp-find` without a view, gets the first `foo`, `OA`'s, and finds no axiom, where `OP`'s own `foo` rests on `cheatB`. A name of several unlike constants must end the walk as one of two proofs does: which is meant is not known.
+
+As in R1, the axioms told are those of the proof that the kernel checked; but a file's status depends on what else is in the list, and ELAB.md says such a file is always set apart.
+
+Repair, tried in a private copy: both files are then set apart and get `cheatB`, 6; `module-view.fs`, `units-library.fs`, `recheck.fs` pass.
+```forth
+: beside ( name place earlier -- name place ) {: n p q :}
+  p placed q placed  2dup same-theorem? 0= if 2drop n vw vw-odd noted-in n p exit then
+  one-constant? 0= if n vw vw-proofs noted-in then  n p ;
+: ?odd ( name place -- )   \ beside each one of the name that was met before
+  over places-so-far dup >r ['] beside list-each r> dec 2drop ;
+: odd? ( name -- flag ) vw vw-odd @ named-in? ;
+: ends-walk? ( cinfo -- flag ) info-name dup odd? swap vw vw-proofs @ named-in? or ;
+```
+and `axioms-differ?` begins with `dup odd? if drop true exit then` (one of its places may be no theorem). Cases for `module-view.fs`: `t` of another type in a module known before `P` and `Q`; `P`'s proof by a name that an earlier module has otherwise. A fault for each.
+
+### The questions
+
+1. **R1.** `Y1`, `YB`, `Z1`: same axioms and status by `--all`, by `--separate` and alone (`cheatA` 6; none 0; `cheatA` 6); `checkedAgain` says why. Four more files over three proofs, and `Y2`: same as `--separate`.
+   *A twin reached only through another library theorem*: seen; it is asked of the view, not of what the file names (`Y1`, `Z1`), and in a walk a theorem of two proofs counts as an axiom. *Axioms not known*: a proof that is refused, or names what nobody has, or uses an unsafe constant, counts as different, whichever of the two it is (`axioms-below` 0; the test has both orders).
+   A module whose constants were refused can be in no view, so its files are not answered over one. What is missed is R4 alone, as far as I found.
+   The empty message that sets a file apart comes from the checking copy only, which runs none of the file's code; an empty message of the first copy is still "did not say all". A file set apart is begun once, by `with-file`, also when the library broke.
+2. **R3.** A real `kill -INT` to the process of a run while its kernel was at a slow `decide` of a library module: status 5, "internal fault; nothing of the file counts", no process left. In a plan outside a check, and between two files: the writer's tests send the signal; read, not repeated.
+   *What is left*: the diagnostic keeps the first note (`diagnostics.fs:178`), so a Ctrl-C after another note of the same unit reads as a library fault. **Status 0 is possible there, and is honest**: the library is broken, every file not done is checked from nothing by a process of its own, and `libraryFault` is true. So the user has to press Ctrl-C again; no answer is wrong. By reading, not run. No matter for the merge.
+3. **Cost at 800,000 constants, by reading.** Nothing passes over all constants. Once a run: for each further place of a name one comparison of two constants (with the repair, one with each earlier place), and for each name with two unlike proofs a walk over what each proof rests on, a new mark table each time, with a linear look through `vw-proofs` (and `vw-odd`) for each constant met.
+   So it is (proofs) x (constants reached) x (such names). With Mathlib's 18 names, 36 walks: 36 x reached x 18 name comparisons; even at 10,000 reached (my guess) 6.5 million, seconds. Each file: one look at the names of `vw-unlike`. It would hurt only with hundreds of such names, or a proof that reaches most of the library; then `vw-proofs` and `vw-odd` want a map. How many "odd" names Mathlib has is not known to me; count them before the full run.
+
+### Style, reuse, run
+
+`module-view.fs`, `library-plan.fs`, `recheck.fs`, `elab-all.fs`: 352 words, none over five lines, none without a stack comment, no new global; new fields are in `vw` and `al`, written while the index is made or by one copy for itself. `check-duplicates.py`: none new. `noted-in` replaces `odd+`; `holder-among` uses `find-index`; the walk is `closure.fs`'s. `each-in?` is an "all of an Array" loop; `array-first` with the test turned round would serve, no matter.
+Private copy of a6e63307f, own seeds: `module-view.fs`, `units-library.fs`, `recheck.fs`, `tests/cli/elab-all.fs` pass on Gforth 1.0; ten files by `--all` and `--separate`, three alone, both attacks without and with the repair, one interrupt, gforth-fast.
+Not run: `elab_all.py`, `tests/cli/elab.fs`, any suite, the new planted faults, Gforth 0.7.3, Mathlib.
+
+## Answer to the second re-check (2026-12-24)
+
+- **R4**: the reviewer's repair, with one name changed (`place-compared`; `beside` is a word of `module-parts.fs`). A case and a fault for each of the two words (`libonce-beside-first-only`, `libonce-odd-below-followed`); `K0`, `K1`, `K2` in both orders of the list and both ways in `elab_all.py`.
+- Counted by `mp-index-all` over all of Mathlib (10,976 modules): 0 names in `vw-odd`, 18 in `vw-proofs`, 0 in `vw-unlike`; `mp-proofs-compared` took 5 s. No map is needed.

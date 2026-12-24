@@ -85,10 +85,12 @@ lf-bridge-private set-current
   dup places-of ?dup if nip counted else mp mp-places nmap-of 0 box list-cons then ;
 : noted-in ( name a-addr -- )
   2dup @ named-in? if 2drop else swap counted swap held+ then ;
-: ?odd ( name place -- )   \ beside the first one of the name
-  placed over mp mp-places nmap-of placed
-  2dup same-theorem? 0= if 2drop vw vw-odd noted-in exit then
-  one-constant? if drop else vw vw-proofs noted-in then ;
+: place-compared ( name place earlier -- name place ) {: n p q :}
+  p placed q placed  2dup same-theorem? 0= if 2drop n vw vw-odd noted-in n p exit then
+  one-constant? 0= if n vw vw-proofs noted-in then  n p ;
+\ (Beside each: two that are one theorem can both be another than the first.)
+: ?odd ( name place -- )   \ beside each one of the name that was met before
+  over places-so-far dup >r ['] place-compared list-each r> dec 2drop ;
 : place+ ( name k number -- )
   place-of 2dup ?odd
   over places-so-far list-cons swap vw vw-others nmap! ;
@@ -119,8 +121,10 @@ lf-bridge-private set-current
 
 \ ---- Two proofs of one theorem that rest on other axioms. The walk is closure.fs's: its
 \ hook does all, and nothing is written. A theorem of two proofs met on the way counts
-\ as an axiom: it is judged for itself, and which of its proofs is meant is not known.
-: ends-walk? ( cinfo -- flag ) info-name vw vw-proofs @ named-in? ;
+\ as an axiom: it is judged for itself, and which of its proofs is meant is not known. So
+\ does a name of several constants that are not one theorem.
+: odd? ( name -- flag ) vw vw-odd @ named-in? ;
+: ends-walk? ( cinfo -- flag ) info-name dup odd? swap vw vw-proofs @ named-in? or ;
 : ctors-below ( val -- ) ind-ctors listed ?dup if ['] cl-dump each-of then ;
 : gone-below ( cinfo -- )
   dup cinfo-val swap cinfo-kind {: val kind :}  val val-type cl-deps
@@ -142,7 +146,8 @@ lf-bridge-private set-current
 : as-first ( names flag place -- names flag' )
   over 0= if drop exit then  nip axioms-below dup 0= if exit then
   2dup same-set? swap dec ;
-: axioms-differ? ( name -- flag )
+: axioms-differ? ( name -- flag )   \ (one of an odd name's places may be no theorem)
+  dup odd? if drop true exit then
   places-of dup hd axioms-below dup 0= if 2drop true exit then
   true rot ['] as-first list-each  swap dec 0= ;
 : ?unlike ( name -- ) dup axioms-differ? if vw vw-unlike noted-in else drop then ;
