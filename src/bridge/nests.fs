@@ -10,9 +10,10 @@
 \     first and freed by memo-free, whose terms must live as long.
 \ nests-within? ( e n -- flag )  true: surely not, by the depth that e has cached
 \
-\ It is a lower bound: what whnf and the equality test add on top is not counted, and a
-\ term under a binder is met again wherever it looks the same. It holds only for a term
-\ that Lean goes through: one with a fault can end the check before the deep part.
+\ For a closed term without a fault it is a lower bound: what whnf and the equality test
+\ add on top is not counted. It can be too high for a term with a bound variable that
+\ stands again below a further binder: Lean, which puts a free variable in its place, knows
+\ its type; here it is another term. And a fault can end Lean's check before the deep part.
 \
 \ Example (m a memo):  e 16 512 * m nests-past?   \ past the default limit of addDecl?
 \
