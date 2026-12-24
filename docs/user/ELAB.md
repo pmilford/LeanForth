@@ -432,7 +432,7 @@ Failing.lean: Lean reported errors; no declaration counts as accepted (status 1)
 Dying.lean: stopped: the file ended the process itself (status 2)
 Module.lean: accepted: 1 declarations; refused: 0 (status 0)
 files: 5; with status 0: 3; each checked in this run
-imported constants checked once for all files: 0; files checked again with all their imports: 1
+imported constants checked once for all files: 0; files checked again with all their imports: 2
 declarations checked as the file's code handed them over, not compared with a module file of Lean's: 5 files
 ```
 
