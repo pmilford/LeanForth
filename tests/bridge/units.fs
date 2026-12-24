@@ -150,6 +150,9 @@ lie{ meant-A s" i 3 1 8" +l t-unit s" v 5 3" +l         T{ t? s" t" exported-dif
 \ (An import that the file had replaced when it named it, and one that a unit does not reach.)
 lie{ meant-A s" i 3 0 3" +l t-unit s" v 5 3" +l         T{ t? s" t" foreign-text why? -> outcome-ok 2 true }T
 lie{ meant-A meant-hidT t-unit s" v 5 5" +l           T{ t? -> outcome-ok 0 }T
+\ (Or a constant of no module: the module is told as the anonymous name.)
+lie{ meant-A s" s 0 nowhere" +l s" u 0 1 0" +l s" t" s" nowhere" proof-lines s" v 5 7" +l
+T{ t? s" t" s" the exported and the private part of 'nowhere' (module [anonymous]) differ" why? -> outcome-ok 4 true }T
 \ An own constant that was refused, not named among the uses, or said to be an import.
 : false-u ( -- ) s" u 0 1 0" +l  s" u" s" A" proof-lines ;
 : t-by-u ( c-addr u -- ) +l  s" t" s" u" proof-lines ;

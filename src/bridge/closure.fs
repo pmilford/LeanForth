@@ -326,10 +326,10 @@ lf-bridge-private set-current
   cl-outcome over failure-status !  cl-reason over failure-why !
   cl-culprit swap failure-about !  0 cl cl-why !  0 cl cl-about ! ;
 \ A constant met and not written: its mark is the newest failure's, 3 and its number.
-: failed-mark ( a-addr -- )
-  @ dup mark 1 = if cl cl-failures slab-count 2 + swap mark! else drop then ;
+: open-mark! ( u a-addr -- ) @ dup mark 1 = if mark! else 2drop then ;
+: failed-mark ( a-addr -- ) cl cl-failures slab-count 2 + swap open-mark! ;
 \ One met and not written is met no more; its entry stays (cl-new?).
-: met-off ( a-addr -- ) @ dup mark 1 = if 0 swap mark! else drop then ;
+: met-off ( a-addr -- ) 0 swap open-mark! ;
 : open-each ( xt -- ) cl cl-open slab-each  cl cl-open slab-clear ;
 lf-bridge set-current
 : cl-known? ( cinfo -- flag ) mark 0<> ;

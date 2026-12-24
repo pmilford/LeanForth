@@ -99,6 +99,10 @@ T{ ' faults-late stops-same? ' needs-word stops-same? ' deadlocks-late stops-sam
 T{ ' twice by-halves 2drop ' stage1 by-halves 2drop -> 5 5 }T
 \ A session that broke, and modules that do not pair with what Lean read of them, are why, too.
 T{ ' broken-refused stops-same? ' broken-stops stops-same? ' unpaired stops-same? -> true true true }T
+1 header !
+\ (The first half that cannot ask which imports are others says why, as the second check does.)
+T{ ' unpaired-module stops-same? -> true }T
+0 header !
 \ No text of a whole file: nothing is accepted, whatever it says before the cut.
 : cut-text ( cut -- n c-addr u )
   ['] good first-half second-begins json-on  told$ rot - ['] no-modules ['] elab-second-half >string-execute ;

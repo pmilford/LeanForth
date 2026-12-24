@@ -16,5 +16,14 @@ T{ 1 open-refused heap-refusals @ -> outcome-full 0 }T
 T{ 0 open-refused dup ok? sd seed-close -> outcome-ok true }T
 \ The refusal is not left set: the next open succeeds, and no block is left held.
 T{ live-blocks @ 0 open-refused drop sd seed-close live-blocks @ = -> true }T
+\ seed-open-whole: the reader's buffer refused, or no such file, is full, and nothing is left
+\ held; with room the text is in memory and no file is open.
+: whole ( c-addr u k -- outcome ) heap-refusals ! ar sd seed-open-whole ;
+: run-whole ( k -- outcome ) >r s" tests/il/fixtures/run.seed" r> whole ;
+: none-whole ( -- outcome ) s" tests/il/fixtures/none.seed" 0 whole ;
+T{ 1 run-whole none-whole -> outcome-full outcome-full }T
+T{ live-blocks @  1 run-whole drop none-whole drop  live-blocks @ = -> true }T
+lf-lib-private order+
+T{ 0 run-whole sd seed-reader reader-fid @ sd seed-close -> outcome-ok 0 }T
 cr .( tests/il/seed-open.fs: all tests passed) cr
 bye
