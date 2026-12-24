@@ -337,7 +337,7 @@ texts-end constant seed-files
 : elaborated ( -- )
   file-text dup module-header? dup el el-module ! begin-pass ?main-name
   run-begun  front-end exit-fault io-value  true el el-told !
-  finalize-task-manager final!  el el-final @ if ?own-header public! then ;
+  finalize-task-manager final!  el el-final @ if ?own-header public! then  ?none-waits ;
 \ How many constants a check had: kept, as the second check closes the first's session.
 : library# ( xt -- n )   \ xt ( d -- flag ): the imported constants' slots it is true of
   {: xt :} 0 lf-input-count 0 ?do

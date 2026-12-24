@@ -297,6 +297,8 @@ ran the file's code reads the alarm below as well (`?undisturbed`), before it ha
 - What may wait comes before: `toKernelEnv`, whose task is another declaration's. A lock around it would refuse right files. The one call of it
   inside (`file-kenv`) is for the Environment that the import made: its `checked` is finished from the start (`Environment.lean`, the field's default).
 
+When Lean is done no task may still wait (`?none-waits`, at the end of `elaborated`, and again before a second check).
+
 A new entry into the kernel goes through `unswitched` too. Tests: `tests/bridge/pinned.fs`.
 
 ### The constants of the finished file

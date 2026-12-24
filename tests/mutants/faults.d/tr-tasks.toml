@@ -574,3 +574,11 @@ old = '''pinned @ or  state @ or'''
 new = '''pinned @ or'''
 test = "$GFORTH tests/rt/waits.fs"
 reason = "a look while Forth compiles sets the alarm"
+
+[[fault]]
+id = "pin-waiter-left-behind"
+file = "src/cli/elab.fs"
+old = '''public! then  ?none-waits ;'''
+new = '''public! then ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a file without the header is reported while a task of it still waits"
