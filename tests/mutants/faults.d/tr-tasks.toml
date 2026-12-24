@@ -170,3 +170,19 @@ old = '''#print axioms {quoted(n)}'''
 new = '''#print axioms {n}'''
 test = "GFORTH=$GFORTH python3 tests/elab/test_fork_server.py"
 reason = "Lean is asked for the axioms of a name that it cannot read, and a right file fails the corpus"
+
+[[fault]]
+id = "corpus-line-passed-over"
+file = "tests/elab/elab_corpus.py"
+old = '''if ": accepted" in line and not'''
+new = '''if ": accepted" not in line and not'''
+test = "GFORTH=$GFORTH python3 tests/elab/test_fork_server.py"
+reason = "a declaration whose line the harness cannot read is never compared with Lean, and nothing says so"
+
+[[fault]]
+id = "corpus-ended-at-once"
+file = "tests/elab/elab_corpus.py"
+old = '''while left and time.monotonic() < deadline:'''
+new = '''while False:'''
+test = "GFORTH=$GFORTH python3 tests/elab/test_fork_server.py"
+reason = "a run that ended a moment ago counts as never collected, and a right corpus run fails"

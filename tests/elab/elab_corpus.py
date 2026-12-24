@@ -71,11 +71,20 @@ def children(pid):
     return [int(child) for child in pathlib.Path(f"/proc/{pid}/task/{pid}/children").read_text().split()]
 
 
-def ended_children(pid):
-    """The children of process pid that have ended and that it has not collected."""
-    def state(child):
-        return pathlib.Path(f"/proc/{child}/stat").read_text().rsplit(")", 1)[1].split()[0]
-    return [child for child in children(pid) if state(child) == "Z"]
+def ended_children(pid, patience=1):
+    """The children of process pid that have ended and that it does not collect: still there when looked
+    at for `patience` seconds, as one that ends is there for a moment in any case."""
+    def ended(child):
+        try:
+            return pathlib.Path(f"/proc/{child}/stat").read_text().rsplit(")", 1)[1].split()[0] == "Z"
+        except (FileNotFoundError, ProcessLookupError):  # collected since
+            return False
+    deadline = time.monotonic() + patience
+    left = [child for child in children(pid) if ended(child)]
+    while left and time.monotonic() < deadline:
+        time.sleep(0.05)
+        left = [child for child in left if ended(child)]
+    return left
 
 
 class Server:
@@ -142,9 +151,9 @@ def lean_run(lean, path, *options):
     return run.returncode, run.stdout + run.stderr
 
 
-ACCEPTED = re.compile(r"^(\S+): accepted(?:; axioms: |; NOT PROVED: depends on )([^;]*)(?:; also on ([^;]*))?;",
+ACCEPTED = re.compile(r"^(.+?): accepted(?:; axioms: |; NOT PROVED: depends on )([^;]*)(?:; also on ([^;]*))?;",
                       re.M)
-LINE = re.compile(r"^(\S+): accepted; (.*)", re.M)
+LINE = re.compile(r"^(.+?): accepted; (.*)", re.M)
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 
 
@@ -168,20 +177,23 @@ def unprefixed(name):
 
 
 def axiom_failures(lean, path, text, report, options=()):
-    """The declarations whose axioms Lean's #print axioms gives otherwise."""
+    """The declarations whose axioms Lean's #print axioms gives otherwise, and the report's lines of
+    accepted ones that cannot be read, so that none is passed over without a word."""
     listed = [(n, set() if a == "none" else set(a.split(", ")) | set(also.split(", ") if also else ()))
               for n, a, also in ACCEPTED.findall(report) if n != "example" and "private" not in text]
     path.write_text(text + "".join(f"#print axioms {quoted(n)}\n" for n, _ in listed))
     _, output = lean_run(lean, path, *options)
     lean_axioms = {}
-    for name, body in re.findall(r"'(\S+)' depends on axioms: \[([^\]]*)\]", output):
+    for name, body in re.findall(r"'(.+?)' depends on axioms: \[([^\]]*)\]", output):
         lean_axioms[unprefixed(name)] = {a.strip() for a in body.split(",")}
-    for name in re.findall(r"'(\S+)' does not depend on any axioms", output):
+    for name in re.findall(r"'(.+?)' does not depend on any axioms", output):
         lean_axioms[unprefixed(name)] = set()
     return [f"axioms of {n}: LeanForth {sorted(a)}, Lean {sorted(lean_axioms.get(unprefixed(n), {'?'}))}"
             for n, a in listed if a != lean_axioms.get(unprefixed(n))] + \
         [f"an axiom under the wrong heading: {n}: accepted; {line}"
-         for n, line in LINE.findall(report) if not well_placed(line)]
+         for n, line in LINE.findall(report) if not well_placed(line)] + \
+        [f"a line that cannot be compared: {line}" for line in report.split(BEGIN)[-1].splitlines()
+         if ": accepted" in line and not ACCEPTED.match(line)]
 
 
 def toolchain(lean):

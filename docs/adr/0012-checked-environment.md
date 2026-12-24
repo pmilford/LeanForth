@@ -1028,8 +1028,8 @@ compared before and after. Either alarm sets a cell that nothing clears, and the
 the file, also when Lean's code or the bridge caught the THROW.
 
 **What it does not change.** No verdict, and no order of tasks outside a check but one: a `sync` task that the kernel's own freeing of a
-promise wakes runs at the next wait, not at once. Woken after the task manager has ended, that is in the second check of a `module` file, it never
-runs; no verdict rests on that, as the elaboration is over and Lean's own program would have ended. A wait inside a check that could never have ended
+promise wakes runs at the next wait, not at once. Woken after the task manager has ended, for example in the second check of a `module` file, it
+never runs; no verdict rests on that, as the elaboration is over and Lean's own program would have ended. A wait inside a check that could never have ended
 gave status 2 and gives 5 now. No Lean function that the bridge calls inside a check waits for a task.
 
 **Rejected alternatives.** Records saved and given back around each task (a session cannot be); a refusal of the inner add (it
