@@ -293,6 +293,45 @@ The second look, on that text:
 | C `prctl` instead of sockets and the `ptrace_scope` refusal | fact 10, D8, D9; tried from Gforth |
 | D the waiting copy holds channels made beforehand; a time limit by the clock; parts of a final run | D8, D9, D12, "Failure" |
 
+## Stage B as designed for building (2026-12-24)
+
+It settles what the review of stage A left open (loops over all slots, an index from a name to all its modules, a session that lives on, what "not in the library" means).
+Where it departs from D3 to D7 and D12, this section holds. No kernel rule changes; `kss-set-grow` (D11) is the only kernel word, built in slice 1.
+
+- **B-a The rule for a file, the simplest that can be trusted.** *Only a report of status 0 (or 7: accepted, but not as Lean's module) is ever given over the library's slots.* If anything else comes out of such a check - a refusal of any kind,
+  a set not admitted, a name with two meanings, a module that could not be used, an end without a whole message - that report is thrown away, and the library process makes a new checking copy that first closes the library's session and then
+  works as today, from nothing (`again`, counted, with the reason in the record). So every refusal is worded and judged as by `--separate`, nothing has to be undone inside a process, and a mistake that refuses too much costs time only.
+  A copy ended by its limits is not tried again: today's way takes longer.
+- **B-b What is checked beforehand: what the list's files reach, not all they import.** (A file imports E 300,000 constants and reaches 13,500; for ten files all of them would cost more than today.) Before the checking copy of a file is made, the
+  library process goes through the file's own built module, when LEAN_PATH has one (it was read with the others before any file's code ran), and checks every constant that its declarations use, each with what it needs,
+  if it has no slot yet. This is D7's plan: a missing or wrong built module costs time and nothing else. A file without one is checked over what the library happens to have, the rest with it.
+- **B-c One index, and a view of it.** `module-parts.fs` indexes all modules read once. A name in several modules keeps all its places (`mp-others`). Each module has a row of bits, the modules it reaches by any kind of import, itself included (11,000 modules: 15 MB).
+  `mp-view ( imports -- )` lets only the modules of some imports be seen from then on: `mp-find`, `mp-home`, `mp-find-in` and the numbers of modules answer for these alone, and the clash hook runs for each name whose visible constants are not one theorem (ADR 0024 R7).
+  The view is what `mp-read` of the same imports, alone, would have given; so `recheck.fs` and `units-check.fs` keep their words. A module that cannot be read or indexed, and every one that reaches it, cannot be in a view: then B-a.
+  D6's lookup "by the module of the constant" becomes "by the view of the file being planned or checked": a file's imports can be imported together, a module's imports are among them, and D3 is asked at the use, for each file anew.
+- **B-d The library's own steps.** Same words as `check --olean --session`: `library-step` over `library-set`, grown. The find hook answers from the view of the file being planned, and refuses a constant that its module's exported part shows otherwise (R6, once a constant).
+  A name has one library slot, the first that was accepted. Another object of the name, unless it is equal by `one-constant?` (as in a session today), is refused there, and so is what rests on it: that is "not in the library", a mark on objects, no verdict, told to nobody.
+  So are constants the kernel refused, did not support or found too costly: a file that needs one checks it itself, and gives today's answer. (D's "not tried again" is dropped: it saves time only for a library with refused constants, and Mathlib has none.)
+- **B-e The checking copy goes on in the library's session.** `ks-go-on` keeps the kernel's session, its slots and their owners, and begins anew what belongs to one closure: the marks of objects met, constants by name, last sets, the first slot of its own. It never closes the session, so `reopened` is not reached (all modules are read).
+  *Which library slots it takes* (new file `src/bridge/taken.fs`), by whole steps (a declaration or a block). A step may be taken only when, for each of its slots, D3 holds, and every step that a dependency or a recorded lookup of any of them leads to may be taken. D3 for slot d of name n, made from object o:
+  o is among the constants the view has for n; these are one theorem or only one; the exported part of each one's module shows it (R6); and the file's process did not say that the file has n otherwise (line `v`). The base is one step, asked first: if it fails, B-a.
+  The answer for a step is kept, so each is asked once a file. Nothing here trusts how the library looked a name up.
+- **B-f Two passes over the needs, one set.** First pass: the closure (closure.fs) runs over the names the units use, with an emit hook that writes nothing; a constant whose library step may be taken is taken with all it rests on and not gone into, any other is gone into as today.
+  Then the list of steps taken is complete, in slot order, and one set is made of it (rules (i) to (iv); not admitted: B-a). Second pass: the same closure with the real emit hook checks what is missing, over that set grown by each step. Then the file's declarations.
+  A list that is too short is caught by rule (iv) or by the kernel's "unknown constant"; one that holds a wrong slot is caught by nothing else than B-e, which gets the most faults.
+- **B-g Loops.** Everything that ran over all slots runs over the *file's slots*: the base, the steps taken, and the slots from the first of its own (`ks-slots-each`): picking a set, settling, `library#`, the twin's marks. The marks of `imported#` get a number for each declaration in place of being cleared. `ks-accepted#` stays the kernel's own count over the session, used by `check --session` alone.
+- **B-h Copies while the library works.** After each library step the kernel's session is at rest, and there (the emit hook) the library process looks after its copies without waiting: reads their pipes, takes ended ones, starts the next. `?at-rest` asks for a session that is closed or ready (`kss-ready?`).
+  The elaborating copy closes the library's session, index and hooks before it does anything else, so no slot of it can reach the first check. At most `2 x jobs` files wait elaborated for their plan, as each holds its message in memory.
+- **B-i A check that throws** breaks the kernel's session. The library process then closes it, notes the object (never tried again in the run), begins a new session from nothing and goes on with the plan: what later files need is checked again as they need it. This replaces D12's waiting copy at first; the waiting copy would save
+  that repeated work and a death by the memory killer, and is built only if the measurement says so. A THROW elsewhere in the plan (memory) ends the library for the run: every later file goes today's way, and the end of the report says why.
+- **B-j The report.** A declaration's line gets `importedCheckedBefore` beside `importedConstants`, the summary the same beside `importedChecked`; the file's record says `imports`: "checked before the file, in this run" or "checked with the file", in the second case with `why` if a check over the library was thrown away; the run's last line has
+  `libraryRun`: the run's number, the commit, the verdict version, the constants the library process accepted, how many it did not take in, and how many files were checked again. `importedChecked` counts the constants the file's needs reach by the names in them, as today, not what a lookup alone added.
+
+**What is trusted, new:** the view (B-c, E 60 lines), the taking of a step (B-e, E 60), `ks-go-on` (E 20). Not trusted: the plan, the library's lookups, the closure's passes, `again`.
+
+**Attacks, each a case with its right twin:** the section "The attack that the first text allowed" one and two steps deep, in a block, and in the base; the same reached by a lookup alone; an own `X := 2` beside the library's `X := 1`; two modules no file imports together, in both orders; a replaced import met only below a taken constant; an exported part that differs below one; a file that
+imports a module that cannot be read. **Planted faults:** only the first step asked; dependencies alone; members of a block not asked; the base not asked; the view ignored in D3; a second visible constant ignored; line `v` ignored below; R6 not asked; status 1 or 2 given over the library; the library's session left open in the elaborating copy; a copy made in the middle of a step; the list from all library slots.
+
 ## The two ways, with costs
 
 | For each file (mean of the trial: 13,500 constants) | Checked with the file (today) | Copy of the library process | Stored result |
