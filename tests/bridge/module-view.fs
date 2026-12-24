@@ -107,6 +107,11 @@ T{ s" B" nm 1 view mp-many? mp-free mp-many? s" n" nm mp-find 0 mp-sees? -> true
 T{ s" pA" s" pA" two-by  s" pA" s" pT" two-by  s" pA" s" d" two-by  s" pT" s" d" two-by
    -> false true false true }T
 T{ s" pA" s" I" two-by  s" pT" s" I" two-by -> false true }T
+\ An unlike one between two alike is not forgotten.
+: three-by ( -- n )
+  proofs-known s" pA" s" P" proving s" pT" s" Q" proving s" pA" s" R" proving
+  mp-index-all mp-proofs-compared  vw vw-unlike @ array-size ;
+T{ three-by -> 1 }T
 \ What cannot be followed counts as other axioms, whichever of the two it is.
 T{ s" pA" s" nobody's" two-by  s" nobody's" s" pA" two-by  cl-ok? -> true true true }T
 \ Only in a view with both; and never without one, or before the comparison.

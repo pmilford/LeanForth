@@ -408,3 +408,12 @@ old = '''dup to-begin? swap it-alone @ 0= and ;'''
 new = '''to-begin? ;'''
 test = "$GFORTH tests/cli/elab-all.fs"
 reason = "a file that was set apart is begun again in this run, for ever"
+
+[[fault]]
+id = "libonce-unlike-forgotten"
+file = "src/bridge/module-view.fs"
+old = '''  over 0= if drop exit then  nip axioms-below'''
+new = '''  nip axioms-below'''
+test = "$GFORTH tests/bridge/module-view.fs"
+reason = "of three proofs only the last one looked at counts"
+quick = true
