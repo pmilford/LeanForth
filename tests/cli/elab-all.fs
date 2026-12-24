@@ -77,6 +77,13 @@ T{ 0 record s\" ,\"file\":\"A.lean\",\"status\":3,\"wallMs\":" holds
 T{ s" C.lean" listed drop  12345678 0 item it-spent !  s" x" msg-new exit-limit 0 item lost
    0 record s\" ,\"cpuMs\":12345," holds  true 0 item it-alone !
    s" x" msg-new exit-limit 0 item lost  0 record s\" \"cpuMs\"" holds -> true false }T
+\ Of the memory of its copies the largest is told, whichever ended last; of their time the sum.
+create a-copy  lf-lib-private >order /copy previous allot
+: copy-took ( us pages -- )
+  [ lf-lib-private >order ] a-copy copy-pages-cell !  a-copy copy-spent-cell ! [ previous ]
+  a-copy 0 item measured ;
+T{ s" C.lean" listed drop  2000 512 copy-took  3000 768 copy-took  4000 256 copy-took
+   s" x" msg-new exit-limit 0 item lost  0 record s\" ,\"cpuMs\":9,\"ownMB\":3" holds -> true }T
 \ A report's text with an escaped line end stays one line; bytes that are no text are shown.
 T{ s" B.lean" listed drop  s\" a\xffb" lossy 0 item it-printed !
    s\" \n{\"x\":\"1\\n2\"}\n{\"y\":2}\n" 0 s" fine" 0 item item-done

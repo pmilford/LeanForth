@@ -584,6 +584,19 @@ class Settings(unittest.TestCase):
                          ["pp.unicode.fun=true", "autoImplicit=false", "maxSynthPendingDepth=3"])
         self.assertEqual(ms.mathlib_options(self.world.folder), list(ms.OPTIONS))
 
+    def test_the_commit_told_is_that_of_the_code(self):
+        """The checkout's own, never that of one around an unpacked copy."""
+        launcher = self.world.elab
+        self.assertEqual(ms.commit_of(launcher), "unknown")
+        git = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-C"]
+        around, own = self.world.folder, launcher.parent.parent
+        for folder, expected in ((around, "unknown"), (own, None)):
+            subprocess.run([*git, folder, "init", "-q"], check=True)
+            subprocess.run([*git, folder, "commit", "-q", "--allow-empty", "-m", "x"], check=True)
+            head = subprocess.run([*git, folder, "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout
+            told = ms.commit_of(launcher)
+            self.assertTrue(told == expected or not expected and head.startswith(told), (told, head))
+
     def test_mathlibs_commit_is_read_from_its_files(self):
         self.assertEqual(ms.checkout_commit(self.world.mathlib), "a" * 40)
         git = self.world.mathlib / ".git"

@@ -74,8 +74,8 @@ reason = "of a file's copies only the last one's time is told"
 [[fault]]
 id = "survey-one-run-believes-the-results-file"
 file = "scripts/survey_one_run.py"
-old = '''                self.store(line, False)'''
-new = '''                self.told.setdefault(path, line)'''
+old = '''            self.store(line, False)'''
+new = '''            self.told.setdefault(path, line)'''
 test = "python3 tests/scripts/test_survey_one_run.py OneRun.test_what_the_results_file_says_gives_way_to_the_end_of_the_run"
 reason = "a result is what --results says, which a file's code can write to"
 quick = true
@@ -172,3 +172,104 @@ new = '''0'''
 test = "python3 tests/scripts/test_survey_one_run.py Every.test_results_of_a_cut_run_are_told_beside_the_equal_ones"
 reason = "results that a file's code could have written count as equal without a word"
 quick = true
+
+[[fault]]
+id = "survey-end-by-any-status"
+file = "scripts/survey_one_run.py"
+old = '''end.get("status") != status or sorted'''
+new = '''sorted'''
+test = "python3 tests/scripts/test_survey_one_run.py OneRun.test_made_up_last_words_of_a_run_that_was_killed_confirm_nothing"
+reason = "a run that was killed counts by the last words that a file's code made up"
+quick = true
+
+[[fault]]
+id = "survey-end-of-other-files"
+file = "scripts/survey_one_run.py"
+old = '''end.get("status") != status or sorted(t["file"] for t in told) != sorted(files)'''
+new = '''end.get("status") != status'''
+test = "python3 tests/scripts/test_survey_one_run.py Words.test_the_last_words"
+reason = "an end of some of the files, or of others, passes for the run's"
+quick = true
+
+[[fault]]
+id = "survey-output-not-appended"
+file = "scripts/survey_one_run.py"
+old = '''fcntl.fcntl(file, fcntl.F_GETFL) | os.O_APPEND'''
+new = '''fcntl.fcntl(file, fcntl.F_GETFL)'''
+test = "python3 tests/scripts/test_survey_one_run.py OneRun.test_made_up_last_words_are_not_the_runs"
+reason = "last words that a file's code wrote far into the output stand behind the run's own"
+quick = true
+
+[[fault]]
+id = "survey-output-by-its-name"
+file = "scripts/survey_one_run.py"
+old = '''            said = out.read()
+        self.file(".out").write_bytes(said)'''
+new = '''            said = out.read()
+        said = self.file(".out").read_bytes() if self.file(".out").exists() else said
+        self.file(".out").write_bytes(said)'''
+test = "python3 tests/scripts/test_survey_one_run.py OneRun.test_made_up_last_words_are_not_the_runs"
+reason = "a file that a surveyed file's code put in the place of the output is read as the run's"
+quick = true
+
+[[fault]]
+id = "survey-confirms-by-changed-code"
+file = "scripts/survey_one_run.py"
+old = '''bounded_run.STOP.is_set() or self.survey.has_changed():
+            return None'''
+new = '''bounded_run.STOP.is_set():
+            return None'''
+test = "python3 tests/scripts/test_survey_one_run.py OneRun.test_code_that_changed_after_the_last_file_confirms_nothing"
+reason = "results are confirmed as those of a version that was not the one that ran to the end"
+quick = true
+
+[[fault]]
+id = "survey-malformed-line-read"
+file = "scripts/survey_one_run.py"
+old = '''    return bool(line) and line.get("format") == LINE and all('''
+new = '''    return bool(line) and line.get("format") == LINE or all('''
+test = "python3 tests/scripts/test_survey_one_run.py Words.test_the_last_words"
+reason = "a line without a file's name or with text for a time ends the survey"
+quick = true
+
+[[fault]]
+id = "survey-commit-of-the-folder-around"
+file = "scripts/mathlib-survey.py"
+old = '''    own = top and pathlib.Path(top).resolve() == folder'''
+new = '''    own = top'''
+test = "python3 tests/scripts/test_mathlib_survey.py Settings.test_the_commit_told_is_that_of_the_code"
+reason = "the report names a commit whose code was not the one that ran"
+quick = true
+
+[[fault]]
+id = "survey-clock-limit-not-told"
+file = "scripts/mathlib-survey.py"
+old = '''"wall": args.time if args.one_run else args.wall}'''
+new = '''"wall": args.wall}'''
+test = "python3 tests/scripts/test_survey_one_run.py OneRun.test_the_limit_by_the_clock_is_that_of_the_processor"
+reason = "the records tell a limit by the clock that no copy had"
+quick = true
+
+[[fault]]
+id = "elab-all-memory-of-the-last-copy"
+file = "src/cli/elab-all.fs"
+old = '''copy-own it it-own @ max it it-own !'''
+new = '''copy-own it it-own !'''
+test = "$GFORTH tests/cli/elab-all.fs"
+reason = "a file is told with the memory of its small copy, and the next run is planned by it"
+
+[[fault]]
+id = "elab-walk-of-another-session"
+file = "src/cli/elab.fs"
+old = ''': walk-key ( d -- d+1 id ) 1+ lf-env-id ;'''
+new = ''': walk-key ( d -- d+1 id ) 1+ 0 ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a slot is told with the axioms of the slot of its number in the session before"
+
+[[fault]]
+id = "elab-block-in-part"
+file = "src/cli/elab.fs"
+old = ''': reach ( d -- ) lf-env-first-of ['] reach-one ks-block-each ;'''
+new = ''': reach ( d -- ) reach-one ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "what only a constructor rests on is not told"

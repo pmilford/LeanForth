@@ -9,8 +9,16 @@ A file's record is the one of the other way, so that the verdicts, --resume and 
 output is what the run says of the file, put together as `elab FILE --json` prints it: what the file printed,
 then the lines of its report. It is stored as soon as --results has it, so that a run that is cut loses only
 the files under way (and the check of the library, which every run does anew: no check is kept for a later
-one). When the run ends well, each record is compared with what the run says at its end, which no code of a
-file can have written; until then it is marked `cut`, and the report counts those.
+one). When the run ends well, each record is replaced by what the run says at its end; until then it is marked
+`cut`, and the report counts those.
+
+What a file's own code can do to that. It can write into the run's output too, but not behind the end that the
+run writes: the output is a file without a name, so no other can take its place, and every process writes at its
+end. The end is taken only when it is of all the files of the list and its status is the one with which the run's
+process ended. A process that a file's code left running, outside the run's group, could still write behind it.
+And the code of a file runs as the user who surveys it, here and in pinned Lean's own run: one that means to can
+change any file of theirs, the records in OUT as well. So the survey measures files that are trusted not to; it
+is no judge of a file that wants to deceive. That is `elab` alone, read as docs/user/ELAB.md says.
 
 Files with other options of Lean's need runs of their own: one follows the other. Of each, VERSION/runs/NN
 keeps the list, all it printed, and NN.json what was measured: processor seconds of the library (its process:
@@ -19,10 +27,12 @@ time, and the most memory, an estimate: the library's process whole, and of each
 changed itself, as many as its minor faults at most. (`elab --all` closes its memory to other processes, so the
 system tells nobody how its pages are shared.)
 """
+import fcntl
 import json
 import os
 import pathlib
 import subprocess
+import tempfile
 import time
 
 import bounded_run
@@ -41,15 +51,34 @@ def parsed(line):
     return value if isinstance(value, dict) else None
 
 
-def last_words(stdout):
-    """(the lines of the files by path, the line of the whole run) at the end of the output of a whole run;
-    ({}, None) of one that was cut. What a file prints comes before them, whatever it looks like."""
+def output_file(folder):
+    """A file for the output of a run: without a name, and each write goes to its end, whoever writes."""
+    file = tempfile.TemporaryFile(dir=folder)
+    fcntl.fcntl(file, fcntl.F_SETFL, fcntl.fcntl(file, fcntl.F_GETFL) | os.O_APPEND)
+    return file
+
+
+FIELDS = {"file": str, "status": int, "way": str, "wallMs": int, "report": list, "printed": str}
+
+
+def of_file(line):
+    """Whether that is a file's line with all that is read of it (a file's code can write anything there)."""
+    return bool(line) and line.get("format") == LINE and all(isinstance(line.get(k), t) for k, t in FIELDS.items()) \
+        and all(isinstance(line.get(k, 0), int) for k in ("cpuMs", "ownMB"))
+
+
+def last_words(stdout, status, files):
+    """(the lines of the files by path, the line of the whole run) at the end of the output of a run over files
+    that ended by itself with that status; ({}, None) of any other. What a file's code wrote comes before them,
+    whatever it looks like (the text above)."""
     lines = stdout.splitlines()
     end = parsed(lines[-1]) if lines else None
     if not end or end.get("format") != END or not isinstance(end.get("files"), int):
         return {}, None
     told = [parsed(line) for line in lines[:-1][-end["files"]:]]
-    if len(told) != end["files"] or any(not t or t.get("format") != LINE or t.get("run") != end["run"] for t in told):
+    if len(told) != end["files"] or any(not of_file(t) or t.get("run") != end.get("run") for t in told):
+        return {}, None
+    if end.get("status") != status or sorted(t["file"] for t in told) != sorted(files):
         return {}, None
     return {t["file"]: t for t in told}, end
 
@@ -121,7 +150,7 @@ class Run:
         whole = text[:text.rfind(b"\n") + 1]
         self.at += len(whole)
         return [t for t in map(parsed, whole.decode("utf-8", "replace").splitlines())
-                if t and t.get("format") == LINE and t.get("file") in self.depends]
+                if of_file(t) and t["file"] in self.depends]
 
     def store(self, told, cut):
         """A file's record, unless the file or its module changed since the run began."""
@@ -164,14 +193,15 @@ class Run:
             process.returncode = os.waitstatus_to_exitcode(status)
         return process.returncode, usage.ru_utime + usage.ru_stime
 
-    def confirm(self):
-        """The records against the run's last words, which take their place where they differ."""
-        told, end = last_words(self.file(".out").read_text(encoding="utf-8", errors="replace"))
+    def confirm(self, said, status):
+        """The records replaced by the run's last words; its last line, or None when it has none to be taken."""
+        told, end = last_words(said, status, self.files)
+        if not end or bounded_run.STOP.is_set() or self.survey.has_changed():
+            return None
         for path, line in told.items():
-            if path in self.depends and not (bounded_run.STOP.is_set() or self.survey.has_changed()):
-                if path in self.told and self.told[path] != line:
-                    print(f"{path}: --results said something else than the run at its end", flush=True)
-                self.store(line, False)
+            if path in self.told and self.told[path] != line:
+                print(f"{path}: --results said something else than the run at its end", flush=True)
+            self.store(line, False)
         return end
 
     def run(self):
@@ -180,14 +210,17 @@ class Run:
         env = dict(os.environ, GFORTH=s.gforth, LEANFORTH_SEEDS=str(s.seeds))
         env.pop("LEAN_PATH", None)
         start = time.monotonic()
-        with open(self.file(".out"), "wb") as out, open(self.file(".err"), "wb") as err:
+        with output_file(self.folder) as out, open(self.file(".err"), "ab") as err:
             with bounded_run.LOCK:
                 process = subprocess.Popen(s.bounds(self.command()), cwd=s.tree.folder, env=env, stdin=subprocess.DEVNULL,
                                            stdout=out, stderr=err, start_new_session=True)
                 bounded_run.RUNNING[process.pid] = 0.0
             status, cpu = self.watched(process)
+            out.seek(0)
+            said = out.read()
+        self.file(".out").write_bytes(said)
         self.look(process.pid)
-        end = self.confirm() or {}
+        end = self.confirm(said.decode("utf-8", "replace"), status) or {}
         files = sum(told.get("cpuMs", 0) for told in self.told.values()) / 1e3
         s.save(self.file(".json"), {
             "files": len(self.files), "done": len(self.told), "status": status, "whole": bool(end),

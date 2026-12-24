@@ -413,6 +413,9 @@ lf-bridge-private set-current
 : library-named? ( name d -- flag )
   dup ks-library? if ks-owner else drop 0 then
   dup if info-name name-eq 0<> else nip then ;
+\ (mark-on? checks no slot number: it is asked only of slots that there were when the
+\ pass began. This walk meets no other; visible-now? asks it of the library's slots alone,
+\ which do not grow while a unit is checked; so does believed-reached# of cli/elab.fs.)
 : mark-over ( name -- )
   lf-input-count rv rv-over marks-start ?room
   [: ( name d -- name )

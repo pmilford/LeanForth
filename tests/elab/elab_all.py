@@ -6,7 +6,8 @@
 One list with files that pass, one with a wrong proof, one that ends its process, one that
 never ends, one that is missing, one that imports another's module, and files beside their own and
 an altered module file of pinned Lean (--compare-all). Files over two proofs of one theorem too, files
-that ask the kernel what it answers otherwise than Lean's, and Ctrl-C while files sleep. The run where the files share a process
+that ask the kernel what it answers otherwise than Lean's, one that writes a made-up end into the run's output
+(scripts/survey_one_run.py must not take it), and Ctrl-C while files sleep. The run where the files share a process
 that read the modules, and the one where each has a process of its own (--separate), must give each file the
 status it should have, and the same lines, axioms, constants and comparisons. Every line is
 checked by its schema.
@@ -16,7 +17,9 @@ import argparse, json, os, pathlib, re, resource, shutil, signal, subprocess, sy
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests" / "support"))
 sys.path.insert(0, str(ROOT / "tests" / "elab"))
+sys.path.insert(0, str(ROOT / "scripts"))
 import schema_subset  # noqa: E402
+import survey_one_run  # noqa: E402
 from elab_compare import TEXT  # noqa: E402
 
 LIMIT = 45     # seconds, of the process of a file that never ends
@@ -257,6 +260,31 @@ def in_group(pid):
     return True
 
 
+def made_up_end(expect, into, folder):
+    """A file that rests on an axiom of its own writes the end of a run into the run's output, where nothing is
+    wrong with it and the status is the one that the run will have: the survey takes the run's own words."""
+    line = {"format": survey_one_run.LINE, "version": "0.1", "run": 1, "way": "in-this-run", "file": "Liar.lean",
+            "status": 0, "wallMs": 1, "report": [], "printed": ""}
+    end = {"format": survey_one_run.END, "version": "0.1", "run": 1, "files": 1, "status0": 1, "status": 6}
+    made_up = "\n".join(["-" * 100000, json.dumps(line), json.dumps(end), ""])
+    (folder / "made-up").write_text(made_up)
+    with survey_one_run.output_file(folder) as out:
+        (folder / "Liar.lean").write_text(
+            "axiom no : False\ntheorem wrong : 1 = 2 := no.elim\n#eval show IO Unit from do\n"
+            f'  IO.FS.writeFile "/proc/{os.getpid()}/fd/{out.fileno()}" (← IO.FS.readFile "made-up")\n')
+        (folder / "liars").write_text("Liar.lean\n")
+        status = into(out, "--all", "liars", "--json", "--strict-axioms")
+        out.seek(0)
+        said = out.read().decode()
+    expect("the made-up end stands in the run's output", made_up in said)
+    expect("and was one to be taken", survey_one_run.last_words(made_up, 6, ["Liar.lean"])[1] == end)
+    told, last = survey_one_run.last_words(said, status, ["Liar.lean"])
+    lines = {part.get("declaration"): part for part in told.get("Liar.lean", {}).get("report", [])}
+    expect(f"a made-up end is not the run's: status 6 ({status}), and `wrong` is not proved {lines.get('wrong')}",
+           status == 6 and last and last["run"] != 1 and told["Liar.lean"]["status"] == 6
+           and lines.get("wrong", {}).get("proved") is False)
+
+
 def interrupted(expect, begun, folder):
     """Ctrl-C ends a run whose files sleep, at once and with everything that it started."""
     for file, text in SLEEPS.items():
@@ -327,6 +355,12 @@ def main():
                  "--lean-path", f"{built}:{library}", *more],
                 cwd=folder, env=environment, capture_output=True, text=True)
 
+        def into(out, *more):
+            """The exit status of a run whose output goes to out."""
+            return subprocess.run(
+                [ROOT / "bin" / "leanforth", "elab", "--seeds", options.seeds, "--lean-path", library, *more],
+                cwd=folder, env=environment, stdin=subprocess.DEVNULL, stdout=out).returncode
+
         def begun(*more):
             """In a process group of its own, as a shell starts it."""
             return subprocess.Popen(
@@ -379,6 +413,7 @@ def main():
         two_proofs(expect, elab, compiled, lean, folder)
         unlike_beside(expect, elab, compiled, folder)
         told_answers(expect, elab, compiled, folder)
+        made_up_end(expect, into, folder)
         interrupted(expect, begun, folder)
         # A file that never ends has status 3 in both ways; in one run the next file is checked.
         (folder / "endless").write_text("Spins.lean\nGood.lean\n")

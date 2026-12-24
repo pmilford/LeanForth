@@ -363,6 +363,12 @@ T{ ' imports s" imported constants: 1 reached and checked in this run; the other
   s" i2" s" i1" cst def-of decl-val 1 cinfo-new 0 box list-cons list-cons env !  imported
   s" u" s" i1" cst s" i2" cst all def-of add 1 ends-with ;
 T{ ' imports2 s" u: accepted; axioms: none; uses 2 imported constants" says -> 0 true }T
+\ What was walked in one session is not taken for the slot of that number in the next.
+: walked-key ( -- d+1 id ) 0 slots-walked  el el-walked 2@ ;
+: other-session ( -- n )   \ the count of its slot 0, beside the key and a count of the session before
+  walked-key  ['] imports elab-of 2drop drop  el el-walked 2!  99 el el-imported !  0 imported# ;
+T{ ' imports elab-of 2drop drop  0 imported#  other-session = -> true }T
+T{ walked-key el el-walked 2!  99 el el-imported !  0 imported# -> 99 }T
 \ Two axioms: both named, in the order met.
 : by-two ( -- )
   ax-A add s" B" prop 0 ax add s" ab" prop A s" B" cst all 1 def add 0 ends ;
@@ -687,6 +693,12 @@ T{ ' over-block s\" \nv: not supported yet by LeanForth: it uses 'C', which was 
 \ So does the other way: v is the file's own, its constructor another constant there.
 : other-ctor ( -- ) v+  true-claim  A s" v" nm s" a" nm. prop-named  put-back  0 ends ;
 T{ ' other-ctor s\" \nv: not supported yet by LeanForth: it uses 'v.a', which was another" says -> 2 true }T
+\ A constant of a block needs the whole block: v alone is named, its constructor, its recursor and the C that
+\ only the constructor names are counted too.
+: imports-block ( -- )
+  s" C" type0 prop 1 def add  v-over-c add  ks-close  imported   \ (a session over them as imports)
+  s" u" prop s" v" cst 1 def add 1 ends-with ;
+T{ ' imports-block s" u: accepted; axioms: none; uses 4 imported constants" says -> 0 true }T
 \ A name that ends in a number is found.
 : C.1 ( -- n ) s" C" nm 1 box name-mk-num ;
 : numbered ( value -- ) C.1 prop-named ;

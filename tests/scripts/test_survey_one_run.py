@@ -23,7 +23,10 @@ ms, one = base.ms, base.ms.survey_one_run
 
 # `elab --all`: each file by the fake elab below it. $FAKE_ALL (JSON) says what goes wrong: "cut" ends the run
 # with that status before the file of that number, "forge" has --results say status 0 of every file, "slow" waits
-# before that file, "apart" checks that file by a process of its own.
+# before that file, "apart" checks that file by a process of its own. "lies" is what a file's code does to the
+# run's output before the run writes its end: made-up last words, every file with status 0, written far into it
+# ("inside"), or into a file of its name ("name"); "killed" then ends the run by signal 9, "late" changes
+# LeanForth's code before the end.
 FAKE_ALL = r'''
 import json, os, pathlib, subprocess, sys, time
 args = sys.argv[1:]
@@ -67,10 +70,22 @@ for number, path in enumerate(files):
 with open(option("--results"), "a") as results:
     results.write('{"format":"leanforth-elab-file","file":"half')
 print('{"format":"leanforth-elab-all","files":1,"run":7}\n\n')
-for line in lines:
+end = {"format": "leanforth-elab-all", "version": "0.1", "run": 7, "way": "in-this-run", "files": len(files),
+       "libraryConstants": 1234, "libraryNotTaken": 5, "libraryFault": bool(wrong.get("fault")), "status": worst}
+if wrong.get("lies"):
+    made_up = [dict(x, status=0, report=[dict(r, **({"status": 0} if "status" in r else {})) for r in x["report"] if "reason" not in r])
+               for x in lines] + [dict(end, status=0)]
+    named = option("--results")[:-len(".results")] + ".out"
+    with (open(named, "wb") if wrong["lies"] == "name" else open("/proc/self/fd/1", "r+b")) as out:
+        out.seek(0 if wrong["lies"] == "name" else 100000)
+        out.write(("\n" + "".join(json.dumps(x) + "\n" for x in made_up)).encode())
+if wrong.get("killed"):
+    os.kill(os.getpid(), 9)
+if wrong.get("late"):
+    time.sleep(1)
+    open(sys.argv[0], "a").write("# changed\n")
+for line in lines + [end]:
     print(json.dumps(line))
-print(json.dumps({"format": "leanforth-elab-all", "version": "0.1", "run": 7, "way": "in-this-run", "files": len(files),
-                  "libraryConstants": 1234, "libraryNotTaken": 5, "libraryFault": bool(wrong.get("fault")), "status": worst}))
 sys.exit(worst)
 '''
 
@@ -162,6 +177,33 @@ class OneRun(Runs):
         self.assertIn("--results said something else", said)
         self.assertEqual(self.judged(path)[:2], ("stopped", "rejected"))
         self.assertFalse(self.world.record(path)["cut"])
+
+    def test_made_up_last_words_are_not_the_runs(self):
+        path = self.one("R", "rejected")
+        for lies in ("inside", "name"):
+            status, said = self.survey(lies=lies)
+            self.assertEqual(self.judged(path)[:2], ("stopped", "rejected"), (lies, said))
+            self.assertFalse(self.world.record(path)["cut"], lies)
+
+    def test_made_up_last_words_of_a_run_that_was_killed_confirm_nothing(self):
+        path = self.one("R", "rejected")
+        self.survey(lies="inside", killed=True)
+        self.assertEqual(self.judged(path)[:2], ("stopped", "rejected"))
+        self.assertTrue(self.world.record(path)["cut"])
+        self.assertFalse(self.world.data()["runs"][0]["whole"])
+
+    def test_code_that_changed_after_the_last_file_confirms_nothing(self):
+        path = self.one("A", "equal")
+        status, said = self.survey(late=True)
+        self.assertEqual(status, 3, said)
+        self.assertTrue(self.world.record(path)["cut"])
+
+    def test_the_limit_by_the_clock_is_that_of_the_processor(self):
+        path = self.one("A", "equal")
+        self.survey("--time", "70", "--wall", "900")
+        self.assertEqual(self.world.record(path)["limits"], {"cpu": 70, "memory": 8000, "wall": 70})
+        self.world.run("--time", "70", "--wall", "900")
+        self.assertEqual(self.world.record(path)["limits"]["wall"], 900)
 
     def test_both_ways_do_not_share_results(self):
         self.three()
@@ -276,12 +318,15 @@ class Every(Runs):
 
 class Words(unittest.TestCase):
     def test_the_last_words(self):
-        file = {"format": one.LINE, "run": 3, "file": "A", "status": 0}
-        end = {"format": one.END, "run": 3, "files": 1}
+        file = {"format": one.LINE, "run": 3, "file": "A", "status": 6, "way": "in-this-run", "wallMs": 1, "report": [], "printed": ""}
+        end = {"format": one.END, "run": 3, "files": 1, "status": 6}
         text = "\n".join(map(json.dumps, (dict(file, status=1), end, file, end)))
-        self.assertEqual(one.last_words(text), ({"A": file}, end))
-        for lines in ((), (file,), (file, dict(end, files=2)), (dict(file, run=4), end), (end, file)):
-            self.assertEqual(one.last_words("\n".join(map(json.dumps, lines))), ({}, None), lines)
+        self.assertEqual(one.last_words(text, 6, ["A"]), ({"A": file}, end))
+        for status, files in ((0, ["A"]), (-9, ["A"]), (6, ["B"]), (6, ["A", "B"]), (6, [])):
+            self.assertEqual(one.last_words(text, status, files), ({}, None), (status, files))
+        for lines in ((), (file,), (file, dict(end, files=2)), (file, dict(end, files=0)), (dict(file, run=4), end), (end, file),
+                      (dict(file, wallMs="x"), end), (dict(file, file=None), end), (dict(file, ownMB="x"), end)):
+            self.assertEqual(one.last_words("\n".join(map(json.dumps, lines)), 6, ["A"]), ({}, None), lines)
 
     def test_memory_counts_the_library_whole_and_of_a_copy_its_own_pages(self):
         import tempfile

@@ -38,7 +38,8 @@ beginning is spread over the set, so that a cut survey is not one of the smalles
 
 With --one-run the files go through one run of `elab --all --jobs N`, which checks each imported constant once
 for all of them (ADR 0025): far less time a file, one large library process, --time and --memory for each copy
-that it makes. survey_one_run.py has the text on what is stored of it, and when. Its results are kept apart from
+that it makes. There --time is the limit by the clock too (--wall is not used), and a file that passes it so counts as
+stopped by a limit: with as many copies as processors, or more, give a larger --time. survey_one_run.py has the text on what is stored of it, and when. Its results are kept apart from
 those of the way above, so each has its own report.
 
 --every takes every source file (those without a declaration too) in place of the sample, each after the files that it
@@ -473,9 +474,16 @@ def checkout_commit(folder):
 
 
 def commit_of(leanforth):
-    done = subprocess.run(["git", "-C", str(leanforth.resolve().parent.parent), "describe", "--always",
-                           "--dirty"], capture_output=True, text=True, stdin=subprocess.DEVNULL)
-    return done.stdout.strip() or "unknown"
+    """The commit of the checkout whose bin/leanforth that is; "unknown" for an unpacked copy, also one in a
+    folder of some checkout, whose commit says nothing of the copy (the version names its code)."""
+    folder = leanforth.resolve().parent.parent
+
+    def git(*words):
+        return subprocess.run(["git", "-C", str(folder), *words], capture_output=True, text=True,
+                              stdin=subprocess.DEVNULL).stdout.strip()
+    top = git("rev-parse", "--show-toplevel")
+    own = top and pathlib.Path(top).resolve() == folder
+    return own and git("describe", "--always", "--dirty") or "unknown"
 
 
 # ---- Running within limits (tests/support/bounded_run.py).
@@ -808,7 +816,8 @@ class Survey:
         self.gforth = str(pathlib.Path(args.gforth).resolve())
         self.leanforth = args.leanforth.resolve()
         self.args = args
-        self.limits = {"cpu": args.time, "memory": args.memory, "wall": args.wall}
+        # (`elab --all` ends each copy at --max-seconds by either clock.)
+        self.limits = {"cpu": args.time, "memory": args.memory, "wall": args.time if args.one_run else args.wall}
         self.version = self.version_now()
         self.commit = commit_of(self.leanforth)
         self.folder = self.out / self.version
