@@ -377,8 +377,8 @@ The status is the most severe of the files'. Two ways of working, and the report
 
 `make test-elab-all SEED=DIR` compares the two ways over a dozen files. They differ in this only:
 
-- how many imported constants were *not* reached (`importedNotChecked`), and which of those reached are hidden from a `module` file, only `--separate` tells; and the count of those checked (`importedChecked`) has there also what the file's code needed for its [questions to the kernel](#what-a-files-code-can-do): 7,316 against 17 for one
-  short file that asks two;
+- how many imported constants were *not* reached (`importedNotChecked`), and which of those reached are hidden from a `module` file, only `--separate` tells; and the count of those checked (`importedChecked`) has there also what a declaration needed that the
+  finished file no longer has, as the helper that Lean makes for `#eval` and drops again: 5,906 against 17 for a file of `#eval 1` and `theorem t : 1 = 1 := rfl`;
 - in this run, a file one of whose imported modules cannot be read is refused whole, with `--separate` only the declarations that need it; and two different constants of one name in two imported
   modules are found also when nothing needs them;
 - in this run, a module that a file's own Lean code imports a second time (`importModules`) is the same object as before. A file with a `module` header whose declaration rests on it is accepted in this run, and refused as not
