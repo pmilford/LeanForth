@@ -381,7 +381,7 @@ Results of a run that did not come to its end were read from a file that a surve
 `python3 scripts/mathlib-survey.py --mathlib DIR --out DIR --seeds DIR --lean LEAN --gforth GFORTH --one-run --every --jobs 8 --free 5500 [--limit N] [--resume]`.
 **Physlib, tried with it** (M, 2026-12-24, 261e1ab4a, `--jobs 2`, set `size` of `tests/elab/physlib-sample.txt`, another run beside it): 99 of 100 files equal to Lean's, one stopped with status 2 (an `unsafe` instance over an imported `unsafe` one, not supported yet). 10,698 processor seconds: 3,779 for the library (90,374 constants), 69 a file;
 89 minutes by the clock, E 10.3 GB at most. Of the 68 files that the survey with a process for each file had done, the 62 equal ones are equal again (3,199 s in place of 32,747, the library apart) and the 6 that had passed 1,800 s are now equal too.
-**Files checked again for a told status 2** (review point J3): that one, of 112 files of Physlib and Mathlib so far; both its checks and its elaboration took 11 s. No shorter way is needed.
+**Files checked again for a told status 2** (review point J3): that one, of 211 files of Physlib and Mathlib (100, 12 and the first 99 of set `size`); its elaboration and both its checks took 11 s together. No shorter way is needed.
 
 The report says how many of all files have a result, and that it is not a survey of all as long as one has none; it gives no interval and no estimate, as the first files in that order are no sample.
 
