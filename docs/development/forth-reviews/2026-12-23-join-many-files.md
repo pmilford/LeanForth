@@ -108,6 +108,8 @@ Left in review-a: `priv/` (private seeds and library, about 3 GB), `tree/`, `mut
 - **L5** measured: a file with the header that imports `Lean`, four theorems by omega, grind and simp: 1,553 walks, 0.57 s of the file's 40 s. Not measured on Mathlib.
 - The gaps in the plan of stage B are in the notes of the branch, for the design of stage B.
 - Found on the way: `row-of` compared the object of a name in a way that took a replaced constant for one of no import; `replaced-later-in-module` had status 4 against 2.
+- The raised baselines were looked at again: the three duplicate groups and the count of bytes.fs are taken back by small refactorings; what stays is one global each in recheck.fs and units-check.fs (the table of a source), units.fs (the
+  table of its lines, by `xt-table:` now), elab.fs (one more `import:`) and process.fs (`scratch`), all but the last written only at load.
 - Changed for a legitimate file in plain `elab`: nothing found; the wording of a reason that begins "it uses '" stands without a second "it uses the imported".
 - One reason became more exact: in the case `forged-header` (refused in this run before and after) 'bad' "is not in the finished file".
 - Checks on the branch: pre-tier's unit tests, 300 files on three Gforths, 0 failed (its one failing check, a missing `require` in message.fs, was fixed and rerun alone); cover-changed found 8 blocks never run, 5 now have cases or are
