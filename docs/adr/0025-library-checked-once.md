@@ -347,34 +347,35 @@ Lean's module files, none differs. 7,794 processor seconds in all: 4,166 for the
 the processes' own pages). No file was checked again. If the other files are like these and the library's cost grows with its constants (about 800,000), all
 8,423 files take about 85 + 8 = 93 processor hours (E), against about 750 before.
 
-### The run of all files (designed 2026-12-24; branch tr-all)
+### The run of all files (designed 2026-12-24, read once by an independent agent; branch tr-all)
 
 **What a file pays for the size of the library.** Three costs grew with it and are gone: the kernel's table of every slot's axioms, made again in each copy (3.5 µs a slot, 0.39 s at 111,000), is not used by `elab` any more: a
 declaration's axioms are those met on one walk of the slots it reaches, and must agree with the bits that the kernel itself recorded, or there is no report; marks for each declaration have a pass number in place of a clearing
 (`src/lib/marks.fs`); the first copy forgets the library without counting its objects down (`library-left`, 12 ms in place of 0.27 s; nothing of it can be found or used). Left (M at 111,000 slots, 8.1 GB): 35 ms with every slot
-taken, and 0.22 s to make and end each of the two copies, which goes by the memory in use. E at all of Mathlib: 0.2 s and 0.8 s, about 1 s a file, 2.3 h in all.
+taken, and 0.22 s to make and end each of the two copies, which goes by the memory in use; 0.08 s of that stops the library's process. E at all of Mathlib: 0.2 s and 0.8 s, about 1 s a file, 2.3 h in all.
 
-**How much there is.** Mathlib's 8,625 modules have 584,000 constants of their own and rest on 623,468 in all, Lean's included (pinned Lean's module files, unsafe ones left out). Memory of the library's process: E 13 to 14 GB
-(8.1 GB at 111,000 slots, of which 7.3 are the module files read; measurement running). A copy has E 1 to 2.5 GB of its own pages. So in 34 GB: **E 8 side by side**, which with the library's process is also what the 10 processors carry.
+**How much there is.** 8,625 source files, each with a module file; 8,423 have a declaration by their text, but some of the others make constants too, so a run of all takes them all. Mathlib's modules have 584,000 constants of their own and rest on 623,468 in all, Lean's included (counted in the
+module files by pinned Lean, unsafe ones left out). The library's process: E 13 to 14 GB (8.1 GB at 111,000 slots, 7.3 of them the module files, which reading does not write to).
 
-**Hours.** Files E 84 processor hours + 2.3; the library E 8, in one process, beside the copies; pinned Lean's answers E 14, once, kept and used again. At 8 side by side E 13 to 16 hours by the clock, Lean's E 2 included.
+**Side by side.** A copy's own pages are E 1 to 2.5 GB, not yet measured one by one (`ownMB` now tells it): **begin with 6 copies** in 34 GB and go to 8 when the largest are known. `--free MB` begins no copy beside others while the machine has less left; those that run go on. (The first design ended the
+whole run then, and with it hours of the library. The system, if it comes to that, ends a copy first: they have the higher score.) A copy that signal 9 ends is told as a failure of the machine and run again; until now it counted as over its own limit.
 
-**A stop in the middle** (power, memory, a limit) loses the files under way and the library: the next run checks again what the files that remain need, at most E 8 hours of one processor, beside which the copies go on. Results of files that are done are kept, each with what it depends on;
+**The order: each file after those that it imports.** Then the library grows with the files. M: the first 2,192 modules in that order need 116,798 slots and 2,237 s; 100 files spread over Mathlib needed 113,174 and 4,166 s before the last of them could end. So the copies do not wait for the library, and a run that stops
+early has checked little that its files did not need.
+
+**Hours** (E). Files: 84 processor hours by the 100 files, and 2.3 for the copies. But the 10 processors are 5 cores with two threads each, and with 8 at work a second of processor time does less (1.34 times as many are needed, COMMAND_LINE.md): 115 and the library 11. By the clock **16 hours with 8 copies, about 20 with 6**, pinned Lean's own answers
+(11 to 14 processor hours, once, kept) apart. The weakest of these numbers is the mean of the files: 5 of the 100 took a quarter of the time (95 % interval 34 to 56 s for what does not depend on the library, by the older survey). A file checked again with all its imports costs about 220 s: none of 100 was, which still allows 3 in 100, E 15 hours.
+
+**A stop in the middle** (power, memory, a limit) loses the files under way and the library: the next run checks again what the files that remain need, at most E 11 hours of one processor, beside which the copies go on. Results of files that are done are kept, each with what it depends on;
 that a *constant* was checked is written nowhere and believed by no later run. Keeping it would need a trusted stored form ("Rejected alternatives", and the third way of the table below) and is the owner's decision; it is not proposed.
+Results of a run that did not come to its end were read from a file that a surveyed file's own code could have written to: the report says beside the equal ones how many are such.
 
-**The cut.** What the parts rest on, together, against 623,468 for one run:
+**The cut.** What the parts rest on, together, against 623,468 for one run: in two (algebra and the rest; analysis, topology, geometry, probability) 755,000, 21 % more; in four by subject 953,000, 53 % more (E 4 to 6 hours of the library); by the 32 top folders 2,148,000, 3.4 times as many, as small folders rest on nearly all that large ones do.
+**Recommended: no cut by subject, but planned ends in the order of imports:** `--every --limit 3000`, then `--limit 6000 --resume`, then all. Each part ends by itself, so its results are confirmed, and fits a night; it pays the library again for what its files need (E 3 to 8 hours of one processor, beside the copies). One run without a cut is the shortest if the machine can be left alone for a day.
 
-| Cut | Constants checked, all parts | More than one run | Largest part |
-|---|---|---|---|
-| none | 623,000 | - | 8,625 modules, 623,000 constants |
-| 2: algebra and the rest; analysis, topology, geometry, probability | 755,000 | 21 %, E 1.7 h | 6,423; 518,000 |
-| **4: base; algebra; categories and algebraic geometry; analysis** | 953,000 | 53 %, E 4 h | 2,873; 292,000 |
-| 32: every top folder | 2,148,000 | 245 %, E 20 h | 1,380; 183,000 |
-
-**Recommended: the 4 parts, one after the other.** They cost E 4 more hours of a processor that would wait at the end anyway, E 1 by the clock; each fits a night (E 3 to 5 hours), needs E 3 GB less, and a stop costs one part's library at most. By folder is a waste: small folders rest on nearly all that large ones do.
-
-**What is built for it,** in `scripts/mathlib-survey.py` and nothing in Forth: `--every` takes each file with a declaration in place of the sample; `--folders A,B,...` only those of these top folders (with `--every`, a part); a run ends itself, to be resumed, when the machine has less than `--least` MB free, before the system ends processes at random.
-The report says for each run what it did and whether it was cut, and an incomplete survey is never told as a whole one (as now: `counted` of `chosen`).
+**The command** (from a checkout of its own: a change of LeanForth's code, or of Mathlib's commit, ends the run):
+`python3 scripts/mathlib-survey.py --mathlib DIR --out DIR --seeds DIR --lean LEAN --gforth GFORTH --one-run --every --jobs 6 --free 5500 [--limit N] [--resume]`.
+The report says how many of all files have a result, and that it is not a survey of all as long as one has none; it gives no interval and no estimate, as the first files in that order are no sample.
 
 **What is trusted, new:** the view (B-c, E 60 lines), the taking of a step (B-e, E 60), `ks-go-on` (E 20). Not trusted: the plan, the library's lookups, the closure's passes, `again`.
 
