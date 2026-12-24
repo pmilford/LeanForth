@@ -141,6 +141,15 @@ next-fd constant fd-before
     begin cs copies-room? 0= while next-is drop nip + repeat  i 1+ ['] square start loop
   begin cs copies-running while next-is drop nip + repeat ;
 T{ all-squares next-fd fd-before = -> 48 true }T
+\ For a caller with work of its own: none has ended, and no wait; then the one that has.
+: now-is ( -- item | 0 ) cs copies-now dup if dup copy-item swap copy-done then ;
+: soon-is ( -- item )   \ asked every 20 ms, at most 5 s
+  250 0 do now-is ?dup if unloop exit then 20 ms loop 0 ;
+T{ now-is  11 ' slow-square start now-is  soon-is now-is cs copies-running -> 0 0 11 0 0 }T
+\ The clock of a copy stops when its work is done: a message that is read late is whole.
+0 0 1 cs copies-limits!
+T{ 1 ' long start 2500 ms next-is -> 1 300000 false }T
+0 0 0 cs copies-limits!
 cs copies-free
 [else]
 T{ 2 9 cs copies-init -> outcome-unsupported }T

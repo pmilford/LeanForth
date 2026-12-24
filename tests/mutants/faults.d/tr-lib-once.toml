@@ -1,0 +1,172 @@
+# Planted faults of stage B of ADR 0025, each constant of the imports checked once in a run
+# (branch tr-lib-once, 2026-12-24). Read with tests/mutants/faults.toml as one list.
+
+[[fault]]
+id = "libonce-slot-by-name"
+file = "src/bridge/units-check.fs"
+old = '''swap n ['] handed-real cl-quietly = and'''
+new = '''swap n ['] handed-real cl-quietly 2drop'''
+test = "$GFORTH tests/bridge/units-library.fs"
+reason = "a slot is taken for its name alone: a file rests on another module's constant than it imports"
+quick = true
+
+[[fault]]
+id = "libonce-homes-unseen"
+file = "src/bridge/units-check.fs"
+old = '''i mp-sees? if i i mp-name@'''
+new = '''true if i i mp-name@'''
+test = "$GFORTH tests/bridge/units-library.fs"
+reason = "a module that the file does not import counts among its imports: its process can say that a name meant that module's constant"
+quick = true
+
+[[fault]]
+id = "libonce-base-unasked"
+file = "src/bridge/units-check.fs"
+old = '''base-may? if steps-taken'''
+new = '''true if steps-taken'''
+test = "$GFORTH tests/bridge/units-library.fs"
+reason = "a file goes on over another Eq or quotient than its imports have"
+
+[[fault]]
+id = "libonce-main-unasked"
+file = "src/bridge/module-view.fs"
+old = '''if main-agrees else drop then'''
+new = '''drop'''
+test = "$GFORTH tests/bridge/units-library.fs"
+reason = "what the main part of a module shows is not compared with the constant behind it, nor asked later"
+
+[[fault]]
+id = "libonce-view-of-any-module"
+file = "src/bridge/module-parts.fs"
+old = '''dup mp-sees? if md@ md-find'''
+new = '''true if md@ md-find'''
+test = "$GFORTH tests/bridge/module-view.fs"
+reason = "a constant of a module outside the view is found by the module's number"
+quick = true
+
+[[fault]]
+id = "libonce-view-first-twin"
+file = "src/bridge/module-view.fs"
+old = '''2 pick place-module rank @ > if nip'''
+new = '''2 pick place-module rank @ < if nip'''
+test = "$GFORTH tests/bridge/module-view.fs"
+reason = "of two equal theorems another is found than when only the file's imports are read"
+
+[[fault]]
+id = "libonce-view-clash-untold"
+file = "src/bridge/module-view.fs"
+old = '''dup if vw vw-odd @ ['] clash-asked array-each else'''
+new = '''dup if else'''
+test = "$GFORTH tests/bridge/module-view.fs"
+reason = "two different constants of one name among a file's imports are not told"
+quick = true
+
+[[fault]]
+id = "libonce-view-unfit"
+file = "src/bridge/module-view.fs"
+old = '''dup fit @ 0= if 2drop false exit then'''
+new = ''''''
+test = "$GFORTH tests/bridge/module-view.fs"
+reason = "a view has a module whose constants were refused or whose parts differ"
+quick = true
+
+[[fault]]
+id = "libonce-step-unasked"
+file = "src/bridge/taken.fs"
+old = '''dup tk tk-ask @ execute if'''
+new = '''dup tk tk-ask @ execute drop true if'''
+test = "$GFORTH tests/bridge/taken.fs"
+reason = "a step is taken whatever the caller says of its slots"
+quick = true
+
+[[fault]]
+id = "libonce-step-uses-unasked"
+file = "src/bridge/taken.fs"
+old = '''['] use-may? steps-under else'''
+new = '''drop else'''
+test = "$GFORTH tests/bridge/taken.fs"
+reason = "a step is taken though one that it uses may not be"
+quick = true
+
+[[fault]]
+id = "libonce-taken-late"
+file = "src/bridge/taken.fs"
+old = '''tk tk-listed @ if step-state'''
+new = '''false if step-state'''
+test = "$GFORTH tests/bridge/taken.fs"
+reason = "a step is taken after the session has the list, and is not in the set"
+
+[[fault]]
+id = "libonce-library-slots-all"
+file = "src/bridge/session.fs"
+old = '''lf-input-count ks ks-first @ kss-base# max ?do'''
+new = '''lf-input-count kss-base# ?do'''
+test = "$GFORTH tests/bridge/taken.fs"
+reason = "every slot of the library may be used by every file"
+quick = true
+
+[[fault]]
+id = "libonce-step-noted-in-copy"
+file = "src/bridge/session.fs"
+old = '''ks ks-first @ if drop else step-noted then'''
+new = '''step-noted'''
+test = "$GFORTH tests/bridge/taken.fs"
+reason = "a constant that the file checks itself is taken for a slot of the library"
+
+[[fault]]
+id = "libonce-library-goes-on-broken"
+file = "src/bridge/library-plan.fs"
+old = '''kss-open? if kss-ready? 0= else'''
+new = '''kss-open? if false else'''
+test = "$GFORTH tests/bridge/units-library.fs"
+reason = "the library is planned on after a check that threw"
+
+[[fault]]
+id = "libonce-quiet-refusal-kept"
+file = "src/bridge/closure.fs"
+old = '''st cl cl-status !  why'''
+new = '''why'''
+test = "$GFORTH tests/bridge/closure.fs"
+reason = "a refusal is forgotten when something is asked quietly after it"
+quick = true
+
+[[fault]]
+id = "libonce-had-unasked"
+file = "src/bridge/closure.fs"
+old = '''dup cl cl-had-xt @ execute if cl-hold else'''
+new = '''dup cl cl-had-xt @ execute if drop else'''
+test = "$GFORTH tests/bridge/closure.fs"
+reason = "a constant that the caller has does not count as written"
+
+[[fault]]
+id = "libonce-doubt-stands"
+file = "src/cli/elab-all.fs"
+old = '''pk part-status @ whole-status? or'''
+new = '''drop true'''
+test = "$GFORTH tests/cli/elab-all.fs"
+reason = "a report over the library that refuses something is given, not checked again without it"
+quick = true
+
+[[fault]]
+id = "libonce-check-unplanned"
+file = "src/cli/elab-all.fs"
+old = '''swap it-planned @ 0<> and'''
+new = '''nip'''
+test = "$GFORTH tests/cli/elab-all.fs"
+reason = "a file is checked before the library has what it needs, and checks it all itself"
+
+[[fault]]
+id = "libonce-files-pile-up"
+file = "src/cli/elab-all.fs"
+old = '''items-with al al-jobs @ 2* <'''
+new = '''items-with drop true'''
+test = "$GFORTH tests/cli/elab-all.fs"
+reason = "every file is elaborated before the first is checked: what they declared fills the memory"
+
+[[fault]]
+id = "libonce-clock-while-sending"
+file = "src/lib/copies.fs"
+old = '''0 process-alarm! drop  cs cs-work'''
+new = '''cs cs-work'''
+test = "$GFORTH tests/lib/copies.fs"
+reason = "a copy is ended by its clock while its message waits for this process"

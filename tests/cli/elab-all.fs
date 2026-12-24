@@ -87,6 +87,28 @@ T{ s" B.lean" listed -> 1 }T
 : broken-report ( -- ) s\" {\n" 0 s" fine" 0 item item-done ;
 T{ ' broken-report catch 0<> el el-why @ string-text s" the report of 'B.lean'" holds -> true true }T
 
+\ ---- Which copy comes next: a check only of a file whose imports the library has gone
+\ through, before another file; and no more files on their way than twice --jobs.
+: state! ( state k -- ) item it-state ! ;
+: next? ( -- check|-1 begin|-1 more? )
+  ['] to-check? first-item  ['] to-begin? first-item  begin-more? ;
+s\" a.lean\nb.lean\nc.lean" listed drop  1 al al-jobs !
+T{ next? -> -1 0 true }T
+it-declared 0 state!                          T{ next? -> -1 1 true }T
+true 0 item it-planned !                      T{ next? -> 0 1 true }T
+it-runs 1 state!                              T{ next? -> 0 2 false }T
+it-checks 0 state!                            T{ next? -> -1 2 true }T
+\ Whether a report stands: with all accepted (or compared and other than Lean's), or when
+\ the file was checked with its imports.
+: stands? ( status -- flag ) pk part-status !  2 item may-stand? ;
+T{ 0 stands? 7 stands? 1 stands? 2 stands? 3 stands? 5 stands? -> true true false false false false }T
+s" 2 refused" pk part-short 2!  2 item doubted
+T{ 1 stands? 2 stands? 2 item it-state @ 2 item it-again @ string-text
+   s" over the constants checked before it: 2 refused" compare -> true true it-declared 0 }T
+\ What is left when a check of the library threw: all that has no report, from its start.
+it-done 0 state!  ' left-alone al al-items slab-each
+T{ 0 item it-state @ 0 item it-alone @  2 item it-state @ 2 item it-alone @ -> it-done 0 it-waits true }T
+
 \ ---- The command of --separate: every argument one word, the limits before it.
 : command-of ( -- c-addr u ) 0 command ;
 s" it's.lean" listed drop  s" /s d" el el-seeds 2!
