@@ -46,6 +46,33 @@ variable X's-hidT
 : X-other-T ( -- ) a-info counted cheating 3 exprs X-known ;
 ' X-other-T ' X-planned run-of
 T{ file all-P's? s" t" axioms# s" cheat" owner-of -> outcome-ok 0 true 2 true 2 0 }T
+\ X's hidT is another object and the very same theorem, its proof too, over P's own A and
+\ hidA (as when X and P import both): it is taken, with all it rests on.
+hidA constant P's-hidA   variable same-T
+: X-same-T ( cinfo -- )   \ X has A, that hidA, and hidT over it
+  s" hidT" A s" hidA" cst thm ci dup same-T !  a-info counted -rot 3 exprs X-known ;
+: P-over ( hidT -- )
+  >r world{ P main-P a-info ref P's-hidA ref r> 3 md-part module+  s" t" by-hidT adds ;
+: same-file ( -- outcome code flag n )
+  stood? drop  real-hidT P-over ends s" t" verdict stood? taken# ;
+: X-same ( -- ) P's-hidA counted X-same-T ;
+' X-same ' X-planned run-of
+T{ same-file s" hidT" owner-of same-T @ = s" t" axioms# -> outcome-ok 0 true 3 true 2 }T
+\ Not when what it rests on is another constant there, though an equal axiom: only A is taken.
+: X-differs-below ( -- ) s" hidA" A 0 ax ci X-same-T ;
+' X-differs-below ' X-planned run-of
+T{ same-file s" hidT" owner-of same-T @ = -> outcome-ok 0 true 1 false }T
+\ The file has a theorem hidT of its own, which rests on the import's by way of w: the
+\ import's is hidden from it, though its slot is X's object. Refused, as without a library.
+: w ( -- cinfo ) s" w" A s" hidT" cst thm ci ;
+: loop-file ( -- outcome code )
+  world{ P a-info ref P's-hidA ref s" w" A 0 ax ci 3 md-part
+  a-info ref P's-hidA ref real-hidT w 4 md-part module+
+  s" hidT" A s" w" cst thm adds  ends s" hidT" verdict ;
+' noop ' noop run-of
+T{ loop-file -> outcome-ok 1 }T
+' X-same ' X-planned run-of
+T{ loop-file -> outcome-ok 1 }T
 \ A file that imports P and then Q, which has that theorem. P's was checked first. Which of
 \ the two Lean's environment names is the one checked, as without a library: P's is taken, or
 \ Q's is checked anew (a slot taken for its name alone would give the file P's axioms).

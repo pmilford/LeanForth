@@ -238,11 +238,18 @@ lf-bridge-private set-current
   ['] now-lines rv rv-now @ read-unit read-records @ ks-run-lines ;
 \ ---- A session made before, for many files, that this check goes on in.
 : over-library? ( -- flag ) mp-many? kss-open? and ;
-\ Slot d was made from the very object that this file's imports have for its name.
+\ Two objects of one declaration: the same, or theorems equal in all, the proof too (Lean
+\ makes `f.eq_1` in each module that needs it). Then the kernel's check of one is that of
+\ the other, over the same slots: taken.fs asks the same of all that it used.
+: one-declared? ( cinfo real|0 -- flag )
+  dup 0= if nip exit then  2dup = if 2drop true exit then
+  2dup theorems? if one-constant? else 2drop false then ;
+\ Slot d was made from what this file's imports have for its name.
 : slot-real? ( d -- flag )
   dup slot-lean-name {: d n :}
-  n ks-step-before if d step-of =  swap n ['] handed-real cl-quietly = and else false then
-  n dec ;
+  n ks-step-before if
+    d step-of =  swap n ['] handed-real cl-quietly one-declared? and
+  else false then  n dec ;
 : base-other ( -- outcome )
   s" the file's imports have another Eq or quotient than this run's library" msg-new
   outcome-unsupported tuck cl-refuse ;

@@ -388,10 +388,14 @@ lf-bridge-private set-current
 : over-twin ( d -- a-addr ) rv rv-over slab-at ;
 : rests-over? ( d -- flag )
   false swap [: ( flag d -- flag' ) over-twin @ or ;] ks-deps ;
-: mark-over ( cinfo -- ) {: twin :}
+\ (By its name: the slot can be another object's that is the very same theorem.)
+: library-named? ( name d -- flag )
+  dup ks-library? if ks-owner else drop 0 then
+  dup if info-name name-eq 0<> else nip then ;
+: mark-over ( name -- )
   lf-input-count rv rv-over cells-zeroed
-  twin [: ( twin d -- twin )
-    2dup ks-owner = over rests-over? or swap over-twin ! ;] ks-slots-each drop ;
+  [: ( name d -- name )
+    2dup library-named? over rests-over? or swap over-twin ! ;] ks-slots-each drop ;
 : unit-reached? ( cinfo -- flag ) number-of dup 0< if drop false else reached @ then ;
 : visible-now? ( d -- flag )
   dup ks-library? if now stands? if over-twin @ 0= else drop true then exit then
@@ -434,7 +438,7 @@ lf-bridge-private set-current
 : check-now ( -- )
   now unit-twin @ twin-other = if twin-text outcome-unsupported refuse-now exit then
   now-needs cl-ok? 0= if needs-text cl-outcome refuse-now cl-again exit then
-  reach-now  now stands? if now-name mp-find drop mark-over then
+  reach-now  now stands? if now-name mark-over then
   ['] verdict-now during-own ;
 : units-checked ( -- )
   units# 0 ?do ks-broken? ?leave i unit@ unit-wanted @ if i now! check-now then loop ;

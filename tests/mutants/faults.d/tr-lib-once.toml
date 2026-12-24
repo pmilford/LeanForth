@@ -4,7 +4,7 @@
 [[fault]]
 id = "libonce-slot-by-name"
 file = "src/bridge/units-check.fs"
-old = '''swap n ['] handed-real cl-quietly = and'''
+old = '''swap n ['] handed-real cl-quietly one-declared? and'''
 new = '''swap n ['] handed-real cl-quietly 2drop'''
 test = "$GFORTH tests/bridge/units-library.fs"
 reason = "a slot is taken for its name alone: a file rests on another module's constant than it imports"
@@ -170,3 +170,28 @@ old = '''0 process-alarm! drop  cs cs-work'''
 new = '''cs cs-work'''
 test = "$GFORTH tests/lib/copies.fs"
 reason = "a copy is ended by its clock while its message waits for this process"
+
+[[fault]]
+id = "libonce-other-proof"
+file = "src/bridge/units-check.fs"
+old = '''  2dup theorems? if one-constant? else'''
+new = '''  2dup theorems? if same-theorem? else'''
+test = "$GFORTH tests/bridge/units-library.fs"
+reason = "a slot is taken for a theorem of another proof, which nobody checked and which can rest on other axioms"
+quick = true
+
+[[fault]]
+id = "libonce-equal-any-kind"
+file = "src/bridge/units-check.fs"
+old = '''  2dup theorems? if one-constant? else 2drop false then ;'''
+new = '''  one-constant? ;'''
+test = "$GFORTH tests/bridge/units-library.fs"
+reason = "another module's axiom or definition is taken for the file's own import"
+
+[[fault]]
+id = "libonce-twin-by-object"
+file = "src/bridge/recheck.fs"
+old = '''  dup if info-name name-eq 0<> else nip then ;'''
+new = '''  2drop false ;'''
+test = "$GFORTH tests/bridge/units-library.fs"
+reason = "the import's theorem of the same name is shown to the check of the file's own"
