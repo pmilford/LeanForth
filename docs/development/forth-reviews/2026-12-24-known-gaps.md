@@ -1,0 +1,147 @@
+# Review of `tr-known-gaps`: Lean's exceptions, names and sleeps
+
+Range: `94bd64461..308cf9d12` (7 commits). Findings: **0 high, 7 medium, 9 low.** 24 December 2026.
+
+## Verdict
+
+**Do not merge yet: M1 to M7 first (all small, all in the untrusted bridge and `src/rt`).**
+
+1. **Can it change or skip a verdict of our kernel? No path found.** `src/kernel`, `src/core` and `src/import` are unchanged (empty diff).
+   The second look at a refused declaration starts after the refusal is noted (`kept-refusal`, then `refusal-settled`), as a question whose slot
+   `judge-slot` always ends rejected; it runs over the same environment, whose constants the add has already met. A THROW in it stops the run or the session (it fails closed).
+   The way the file's own import is found (`file-kenv`) was read: without a marked Environment `text-imports?` is false and nothing counts.
+2. **Can a file end with status 0 although its code saw another answer? Yes, in seven ways that I ran.** Pinned Lean rejects my file `c1.lean` (status 1, six
+   theorems); `elab` accepts all six, status 0, and its report does not say that an answer can be another than Lean's. No false theorem is
+   accepted: each is true of what the file's code declared here. Three of the ways (M1, M2) contradict `ELAB.md`, which says that such errors are told.
+3. **`IO.sleep` holds up**, with small points (L5, L6, L8).
+4. **Status 0 of `kernel-types` is right.** I ran its 65 types with metadata and `Expr.hash` printed too: all equal to Lean's. Two (t29, t34) have other binder names, and the report has the line for them.
+
+## Medium
+
+**M1. Refused mutual and inductive declarations are often not told (status 0).** `src/bridge/add-decl.fs:558` (`refused-exc`), `:362`, `:409`.
+`apart!` is set for the codes with a heading alone, after `own-text-exc` has already left. Seen against Lean, none told:
+
+| Declaration | Lean | LeanForth |
+|---|---|---|
+| a field in too big a universe | `other "universe level of type_of(arg #1) of 'W.mk' ..."` | `other "LeanForth: the universe level of a field ..."` |
+| a nested non-positive occurrence | `other "arg #1 of '_nested.List_1.cons' ..."` | `other "LeanForth: arg #1 of a nested occurrence's ..."` |
+| `A` with a type that is none, then a type named `Nat` | `typeExpected` | `alreadyDeclared` |
+| mutual: `m1` of a wrong type, `m2` with a metavariable | `declTypeMismatch` | `declHasMVars` |
+| mutual: the header of `m1` wrong, `m2` with a metavariable, or named `Nat` | `typeExpected` | `declHasMVars`, `alreadyDeclared` |
+
+`ELAB.md:320` and `BRIDGE.md:201` say that these are told. Repair, in `added`, for both kinds:
+
+```forth
+\ (Of several members Lean can come to another fault first, or say it in other words.)
+: told-apart ( r flag -- r flag ) dup 0= if apart! then ;
+```
+
+It also tells a few that are exact. If that is too many, leave out `alreadyDeclared` and `declHasMVars` of a block with one type and no constructor.
+
+**M2. A type of one node is taken for a right one (status 0).** `add-decl.fs:257` (`value-audit`). The value's fault is told only when the type has more than one node, but
+a constant or a literal can be no type. Lean against ours, none told: `def b : Nat.zero := ?m` `typeExpected`, `declHasMVars`; the same with an unknown constant as value `typeExpected`, `unknownConstant`;
+`theorem b : Nat := ?m` `thmTypeIsNotProp`, `declHasMVars`; a literal as type, and a loose variable as type, the same way. Repair (not tried): simple is only what is a type at sight.
+
+```forth
+: sort? ( e -- flag ) peeled expr-kind k-sort = ;
+: type-of-const ( e -- type | 0 ) const-name find+ dup if cinfo-val val-type then ;
+: plain-type? ( e -- flag )   \ a sort, or a constant whose type is one
+  peeled dup sort? if drop true exit then
+  dup expr-kind k-const = if type-of-const dup if sort? then else drop false then ;
+```
+
+For a theorem the constant's sort must be `Prop`, and a sort is never simple. (`tests/bridge/ask.fs` has a private `sort?`; choose the name.)
+
+**M3. The second look takes a limit for a refusal and can give a wrong exception as Lean's, untold.** `src/bridge/fault.fs:62-66, 127`. `typed?`, `sort?` and the let comparison ask `ok? 0=`, so
+"out of fuel" and "out of memory" count as "refused here"; `pi-shown` drops the outcome. The walk goes down into a right part and stops at a right application, where the code fits. Shown with the unit doubles: a function of 40
+applications given a wrong argument, the second look given 40 units of fuel: `appTypeMismatch` with an inner, right application as its term, `lost` 0. In use the second look has `default-fuel` (1e8), while the first
+has the caller's heartbeats (`fuel-of`; by reading 2e8 with Lean's default option, more with a larger `maxHeartbeats`). I ran no real file that needs that much. Repair, tried in my copy: unit tests pass, and the case above becomes `other`, told.
+
+```forth
+: passes? ( outcome -- flag )   \ true, or false for a refusal; a limit ends the look
+  dup ok? if drop true exit then  outcome-rejected = if false else unreadable throw then ;
+```
+
+Use it in `typed?`, `sort?` and `let-checked`, and `went` in `pi-shown`. Add the case as a test and a planted fault.
+
+**M4. The exception of an unsafe definition has the wrong environment (status 0).** `fault.fs:73` (`env-lctx`), `:146`. Lean checks the value of an unsafe definition in the environment that already has the definition
+(`environment.cpp`, `add_definition`), and gives that one: `declTypeMismatch env ..` with `env.find? 'u1` is true in Lean, false here; the same for `appTypeMismatch`. Cheapest repair: tell it, `mode 0=` in `settled-by` gives `lost-noted`.
+
+**M5. An exception's type can lack Lean's `mdata`, untold (status 0).** `fault.fs:81` (`type-read`). `ELAB.md` lists this, but it does let a file pass that Lean rejects (`saw2` in `c1.lean`: the value `let k := 0; fun x : mdata Nat => x`; Lean's
+type has 2 mdata, ours 0). `mdata.fs` already answers the question for `check`. Repair: `type-read` sets a flag when the guess does not fit; then ask `looked-mdata` and `mdata-lost?` of the read type and call `lost-noted`. Status 2 only when there was an mdata to lose.
+
+**M6. A name taken from Lean's cache of types is given as exact, and neither the report nor `ELAB.md` says so (status 0).** `guess.fs:57`. Lean's cache finds a term by `==`, which ignores binder names, so of two equal functions the
+second gets the first one's names and kinds. `fun h : (fun first => first) = (fun first => first) => mdata (fun {second} => second)`: Lean's type has `first`, explicit; ours `second`, implicit; no line "answered without binder names". `BRIDGE.md` admits it, `ELAB.md` does not.
+Repair: when the guess went through `fun-guess` and the term has another binder node that is `==` but not `expr-equal`, note it with `bare-noted` (the status stays 0); and a sentence in `ELAB.md`.
+
+**M7. Reuse (blocking by the project's rule): `nul-inside?`** (`src/rt/io.fs:294`) is a hand-written byte search. `src/lib/bytes.fs` has `byte-index ( addr u char -- n )`, which gives u when there is none:
+
+```forth
+: nul-inside? ( c-addr u -- flag ) tuck 0 byte-index <> ;
+```
+
+## Low
+
+- **L1. `getDiagnostics`: cheap to tell.** `g1.lean`: with `set_option diagnostics true` Lean counts 1 unfolding, we give 0; a theorem that says 0 is accepted with status 0, rejected by Lean. Lean's kernel asks `lean_kernel_diag_is_enabled` once an add; ask the same and note the function, status 2.
+- **L2. The second look is slow on deep terms.** `succ (succ ... "a")` 20,000 deep: 41.8 s, Lean 0.12 s. With the unit doubles 10.4 s, and 0.6 s with `fault-depth` 1, so the look is the cost: each of 1,000 levels types the rest again. Repair: one budget of fuel for the whole look, not a new one for each question; out of it is `other`, told.
+  (A slow comparison is not repeated: 1.3 s below 0, 20 and 200 applications.)
+- **L3. `_kernel_fresh.N`.** Can turn a file: code that takes the context of one exception and asks again under a new binder gets, in Lean, the same variable twice (`==` true), here two (`f1.lean`, `again`: true, false). A line each time would be noise, and Lean's N cannot be had without its whole run. Leave it, but `ELAB.md` should say that variables of two exceptions can be equal in one and not in the other.
+- **L4. `LEAN_NAT_MAX_SIZE`.** Not in a file's hand, but with it set low Lean rejects what we accept. One `getenv` at the start and a line, status 2, is cheap. (By reading.)
+- **L5. The sleep's clock can go back.** `src/rt/tasks.fs:283` uses `wall-clock`; Lean's `sleep_for` does not follow the system's time. Set back by an hour, a sleeper among other tasks sleeps an hour more; set forward, it wakes at once. Repair: `clock_gettime` (228) with the monotonic clock through `system-call`, else a line in `RUNTIME.md`. (By reading.)
+- **L6. A signal starts a sleep again from its beginning.** `process.fs:123` (`again-3`) repeats the whole wait after an interruption. Repair: work out the end first. (By reading.)
+- **L7. Tests: six of my eight planted faults survive the unit tests they name.** In `fault.fs`: the let's value in the exception's context replaced by its type; the binder's kind there always explicit; a function type that must be unfolded first not unfolded; the let's expected type left
+  with loose variables. In `guess.fs`: a `fun`'s binder kind lost. In `tasks.fs`: `0 max` in `rest-until` left out (needs a clock double). Caught: a stale `kd-apart`, microseconds for milliseconds. I ran only the two unit files, not the corpus. Missing too: M1 to M6. The corpus case `kernel-types` leaves metadata out of what it prints, so it cannot prove its new status by itself: print it, and the hash.
+- **L8. A test that depends on the machine's load.** `tests/rt/waits.fs:427` wants two naps of 60 ms over within 80 ms. It passed here at load 15, but nothing guarantees it. Compare with the sum of both, or give it a second.
+- **L9. `ELAB.md:320` "in rare cases"** should name what M1 to M6 leave open. "All rare" at line 330 is a judgment, not measured.
+
+## The other questions
+
+- **When is a guess equal?** Up to binder names and kinds, by Lean's `==` with the guess's metadata taken off. Levels, `have` marks and structure count. There is one guess a term, so two cannot compete; what can be wrong is a name (M6). A guess that throws is none (`exact?`).
+- **The order of the walk** agrees with `type_checker.cpp` for application, `fun`, `forall`, `let`, projection and the declaration. A place whose code does not fit gives `other`, told. Below 1,000 levels it is told (1,100 and 20,000 deep, `fun` and application). A context at 990 levels has Lean's 990 entries.
+- **Sleep**: 0 ms in a loop ends (the queue's first has its turn after 256 passes); two sleepers wake in order; a lock held over a sleep keeps the other task out; a `sync` task may sleep; 8 naps of 200 ms run together; at the end of the file sleeping tasks are waited for (Lean ends without them; `ELAB.md` says so). In `unswitched`, while Forth compiles, or at 4,000 waits it only sleeps.
+
+## Forth style
+
+`python3 scripts/forth-metrics.py --words 10` on the 12 changed files: 880 words; 71% of 1-2 lines, 28% of 3-5, none longer; no word without a stack comment; no line over 90; no `VARIABLE`. New state: the context record `ft` alone, `pf` and `ti` are gone. The table `downs` and `guesses` are written while loading.
+
+- `process.fs:210-214`: `16 + @`, `24 + @`, `48 + @`, `72 +`, `88 +` are raw offsets. Name them once with `begin-structure /stat` and `+field`.
+- `tests/forth-quality-baseline.json` allows `fault.fs` 5 deep shuffles and has 35 words; the script counts 3 and 37. Tighten it.
+- `fault.fs` is well factored: one word a node, a table by kind, no typing rule of its own.
+
+## Reuse
+
+Searched: `LIBRARY_WORDS.md` and all of `src/` for byte searches, walks, `instantiate-rev`, `enter-binder`, `let-bound`, array pops, `stat`, folders, sleeps and clocks. `check-duplicates.py`: 184 known groups, none new. `check-lib-callers.py`: clean.
+**The second walk is no copy.** It follows one path, asks `lf-minfer-walk`, `-compare` and `-whnf-job`, and uses `xt-table`, `expr-instantiate-rev`, `lctx.fs` and `read-back.fs`; `lib/walk` visits all nodes and does not fit. `ask.fs`'s `lam-entered` and `let-entered` share two kernel calls with it, not worth a word. The one finding is M7.
+
+## What I ran
+
+In `/home/peter/code/LeanForth/.claude/work/int/review-gaps/` (`tree`, `mut`, `seeds` are private copies; `lean/` the files, `out/` the outputs), Gforth 1.0.0, pinned Lean 4.35.0, nice 10, one after another:
+
+- With Lean and `elab`: `a1`, `b1` (five of my probe files joined, and deep terms), `c1`, `d1`, `e1`, `f1`, `g1`, `s1`, `s2`: nine runs with about 45 separate probes. `s1` agrees with Lean; its first two tries stopped on mistakes of mine (a type error in the file, then my own limits on threads and address space).
+- `tests/bridge/ask.fs` and `tests/rt/waits.fs` as they are (pass); eight planted faults (`plant.py`); the probe and the repair of M3 (`fix-fault.fs`); the cost of L2.
+- `forth-metrics`, `check-duplicates`, `check-lib-callers`, `check-forth-quality`, `check-portable-forth`: clean.
+
+Not run: the corpus, `tests/kernel-calls`, `make tier`, Gforth 0.7.3, `elab --all`, `--trust-imports`, a clock set back, signals. The order of checks was compared by reading and by the probes, not for every pair of faults. This is an AI review and does not replace the owner's.
+
+## Answers
+
+By the writer of the branch, 24 December 2026, in one round on 308cf9d12. A reviewer has not read these repairs. Every medium and low finding is taken; what differs from the
+proposed repair:
+
+- **M1.** Told in `ask.fs` (`with-own?`), where the exception is settled, and not by `apart!`: every refusal by Lean's rules of an inductive declaration, and of a mutual one once its
+  members are begun. The two sentences about the mutual definition itself (empty; not `unsafe` or `partial`) come first in Lean too and stay untold. A refusal of
+  LeanForth's own ("not supported") is not told a second time.
+- **M2.** `surely-type?` in `add-decl.fs`: a sort, or a constant whose type is a sort; for a theorem a constant of type `Prop`.
+- **M3, L2.** `passes?` as proposed; and one amount of fuel (`look-fuel`, 2,000,000) for the whole look. A comparison that says no leaves the job without fuel, so what it left is taken from
+  its own frames (`fuel-kept`). A test gives the look every amount from 0 to 199: the right place or none.
+- **M4.** Told: `kd-own` says that the Environment in Lean's exception has the definition.
+- **M5.** `fault-made` gives the types that no guess fitted; `made-lacks?` asks `mdata.fs` about each.
+- **M6.** `names-shared?` in `guess.fs`. It enters the binders as Lean does, so the same variable under more binders counts as the same; the plain comparison of the nodes would miss that. It is asked for exceptions too. Of more
+  than 256 different binders it says yes. The report's line now reads "its binders can have other names and kinds than Lean's (x, or an equal one's)".
+- **M7.** Done, both.
+- **L1, L4.** Told, status 2. `getDiagnostics` for each file that adds a declaration to an Environment with `diagnostics` on; `LEAN_NAT_MAX_SIZE` whenever it stands in the shell with another value than Lean's default.
+- **L3.** In `ELAB.md`.
+- **L5, L6.** `steady-us` and `sleep-until` in `lib/process.fs`; without the system's calls (Gforth 0.7.3) it is the wall clock, said in `RUNTIME.md`.
+- **L7.** The six faults are planted in `tr-known-gaps.toml` but for `0 max`, which is gone with `rest-until`: `sleep-until` waits only while time is left. `kernel-types` prints the metadata and the hash of each type.
+- **L8.** The two naps are 20 and 400 ms and the test asks for their order alone; no upper bound on the time.
+- **L9.** `ELAB.md` lists the cases; the judgment is gone.

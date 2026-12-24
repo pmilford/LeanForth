@@ -153,6 +153,20 @@ T{ lctx A f0 P0 h app app lam query-in under swap 1 entered-name? rot drop -> 5 
 \ A type of the kernel's own making can have other names than Lean's: said, not told lost.
 : made-type ( -- e ) A a0 f0 x-let ;   \ let x : A := a; f, of type A -> A
 T{ made-type prop app query dup obj-tag swap thrown obj-tag kernel-bare? lost? -> 0 9 true false }T
+\ What the context gives of a variable: its value, its kind; and a let's type, under the
+\ binders around it.
+: newest ( r -- ldecl ) 1 thrown-term hd ;
+T{ A a0 P-x x-let query newest 4 ctor-get a0 expr=? -> true }T
+: lam-as ( c-addr u t b info -- e ) {: a u t b i :} a u nm t b i expr-mk-lambda ;
+T{ s" x" A P-x 1 lam-as query newest 4 cells ctor-get-uint8 -> 1 }T
+T{ A P0 0 bv app a0 a0 x-let lam query dup 7 exact-throw?
+   swap 4 thrown-term dup has-loose-bvars? 0= swap app-arg fvar-name 0 entered-name? -> true true true }T
+\ The kind of a binder in a type is Lean's too.
+T{ s" x" A 0 bv 1 lam-as query s" x" nm A A 1 expr-mk-forall answers? kernel-bare? -> true false }T
+\ It can lack an mdata, of the term's own here (Lean takes the type of a fun's variable out of
+\ one, and guess.fs guesses no let): told.
+: made-marked ( -- e ) A a0 A marked 0 bv lam x-let ;
+T{ notes-off made-marked prop app query thrown obj-tag kernel-bare? lost? -> 9 true true }T
 \ Too deep: no place, and told.
 : deep-fault ( n -- e ) bad swap 0 ?do f0 swap app loop ;
 T{ notes-off 900 deep-fault 9 bad throws? -> true }T
@@ -188,8 +202,12 @@ T{ a0 a0 w-def adds dup 6 exact-throw? swap 2 thrown-term a0 expr=? -> true true
 T{ bad a0 w-def adds 9 exact-throw?  a0 bad w-def adds 6 exact-throw? -> true true }T
 T{ s" w" bad axm adds 9 exact-throw?  s" w" A prop thm adds 2 exact-throw? -> true true }T
 T{ s" w" A A all A 0 bv P0 swap app lam thm adds dup 2 exact-throw? swap 2 thrown-term A prop all expr=? -> true true }T
-T{ s" w" A A 0 def adds dup thrown obj-tag swap told-decl? nip -> 2 false }T
+\ (Lean's Environment in it has an unsafe definition whose value is wrong already, ours not:
+\ told.)
+T{ s" w" A A 0 def adds thrown obj-tag told-decl?  s" w" A s" ?" mv 0 def adds thrown obj-tag told-decl?
+   -> 2 true 3 true }T
 T{ notes-off prop made-type w-def adds thrown obj-tag kernel-bare? lost? -> 2 true false }T
+T{ notes-off prop made-marked w-def adds thrown obj-tag told-decl? -> 2 true }T
 T{ notes-off prop made-type w-def adds dec kernel-bare? bare-name 2@ s" Lean.Environment.addDeclCore" compare notes-off -> true 0 }T
 \ (Not found: a value that may name the declaration. The audit's before a type error.)
 T{ s" w" A s" w" cst prop app 0 def adds thrown obj-tag notes-now told-decl? -> 12 0 true }T
@@ -198,6 +216,41 @@ T{ A bad s" gone" cst app w-def adds thrown obj-tag told-decl? A s" gone" cst w-
 T{ s" w" P0 a0 app s" ?" mv thm adds thrown obj-tag told-decl?  s" w" A s" ?" mv thm adds 3 exact-throw?
    -> 3 true true }T
 T{ s" w9" A f0 a0 app thm adds obj-tag told-decl? -> 1 false }T
+\ Before the value the type must be one: known without the kernel of a sort and of a constant
+\ whose type is one, for a theorem of a constant of type Prop.
+: hole ( -- e ) s" ?" mv ;
+: hole-in ( decl -- tag told? ) env3 ref swap add thrown obj-tag told-decl? ;
+: Nat0 ( -- e ) s" Nat" cst ;
+T{ a0 hole w-def hole-in  7 nat-lit hole w-def hole-in  0 bv hole w-def hole-in -> 3 true 3 true 3 true }T
+T{ s" w" Nat0 hole thm hole-in  s" w" prop hole thm hole-in  s" w" a0 hole thm hole-in -> 3 true 3 true 3 true }T
+T{ Nat0 hole w-def hole-in  prop hole w-def hole-in  A hole w-def hole-in  s" w" A hole thm hole-in
+   -> 3 false 3 false 3 false 3 false }T
+\ Of a refused declaration with several members Lean can find another's fault first, or say it
+\ in other words: told, whatever was found. Not a refusal of LeanForth's own, nor an accepted one.
+: ind-of ( c-addr u type -- x ) >r nm r> 0 box 0 ctor-3 ;
+: inds ( x y unsafe -- decl )
+  >r 0 box list-cons list-cons none 0 box rot kind-induct 3 1 ctor-n r> swap 3 cells u8-field! ;
+T{ notes-off s" I1" a0 ind-of s" I2" hole ind-of 0 inds adds thrown obj-tag told-decl? -> 3 true }T
+T{ s" I1" type0 ind-of s" f" type0 ind-of 0 inds adds thrown obj-tag told-decl? -> 1 true }T
+T{ s" I1" type0 ind-of s" I2" type0 ind-of 1 inds adds thrown obj-tag told-decl? -> 12 false }T
+T{ s" I1" type0 ind-of s" I2" type0 ind-of 0 inds adds obj-tag told-decl? -> 1 false }T
+: pair-of ( value value' -- decl )
+  2>r s" m1" A 2r@ drop 2 def decl-val  s" m2" A 2r> nip 2 def decl-val
+  0 box list-cons list-cons kind-mutual ctor-1 ;
+T{ 0 box kind-mutual ctor-1 adds thrown obj-tag told-decl? -> 12 false }T   \ (its own rule, before any member)
+: headed ( type type' -- decl )
+  2>r s" m1" 2r@ drop a0 2 def decl-val  s" m2" 2r> nip a0 2 def decl-val  0 box list-cons list-cons kind-mutual ctor-1 ;
+T{ a0 hole headed adds thrown obj-tag told-decl? -> 3 true }T
+T{ prop hole pair-of adds thrown obj-tag told-decl?  a0 a0 pair-of adds obj-tag told-decl? -> 3 true 1 false }T
+\ With `diagnostics` Lean's kernel counts into the Environment that an add gives, ours not.
+: diag-env ( n -- kenv )   \ an Environment whose diagnostics are on (1) or off
+  >r 0 6 0 alloc-ctor 6 0 do dup i 0 box ctor-set loop
+  0 box 0 1 1 ctor-n dup 1 cells r> ctor-set-uint8  over 1 rot ctor-set ;
+lf-bridge-private order+
+: counted-told? ( kenv flag -- flag' ) add-settled drop dec lost? ;
+T{ 1 diag-env true counted-told? lost-name 2@ s" Lean.Kernel.getDiagnostics" compare -> true 0 }T
+T{ 0 diag-env true counted-told? 0 box true counted-told? -> false false }T
+previous
 
 s" l" lmvar sort constant l-sort-of   : l-sort ( -- e ) l-sort-of ref ;
 
@@ -351,6 +404,11 @@ s" gm" s" md" cst P0 a0 app all axm add took constant env6
 T{ s" md" cst s" pa" cst lam s" pa" cst app type6 P0 a0 app answers? lost?
    s" gm" cst s" pa" cst app type6 P0 a0 app answers? lost? -> true false true false }T
 T{ s" hf" cst a0 app type6 P0 a0 app answers? lost? -> true true }T
+\ A function whose type must be unfolded first: hg : G, G := A -> A. The exception has the
+\ unfolded one.
+env6 ref s" G" prop A A all 1 def add took s" hg" s" G" cst axm add took constant env8
+T{ env8 ref no-lctx s" hg" cst prop app kernel-check dup 3 thrown-term A A all expr=? swap 0 ctor-get obj-tag
+   kernel-bare? lost? -> true 9 true false }T
 \ (Also under a local.)
 T{ env6 ref 0 box s" h" s" md" cst loc swap list-cons
    P0 a0 app s" pa" cst lam s" h" fv app unguessed kernel-check P0 a0 app answers? lost? -> true false }T
@@ -359,6 +417,32 @@ T{ lx-start A 0 bv lam guess A A all expr=? locals# lx-free -> true 0 }T
 \ None of what has no type here: another variable, what is no function, an unknown constant.
 T{ lx-start env kd kd-kenv !  s" zz" fv guess  s" zz" fv a0 app guess  a0 a0 app guess
    s" gone" cst guess lx-free -> 0 0 0 0 }T
+\ Lean's cache of types gives a function the names of an equal one before it: two binders of
+\ the term that == takes for one, of other names or kinds, at any depth.
+: fun-n ( c-addr u -- e ) A 0 bv 0 lam-as ;
+: doubted? ( e -- flag ) lx-start names-shared? lx-free ;
+: two-funs ( e e' -- e'' ) s" g" cst rot app swap app ;
+T{ s" p" fun-n s" q" fun-n two-funs doubted?  s" p" fun-n s" p" fun-n two-funs doubted? -> true false }T
+T{ s" p" fun-n s" p" A 0 bv 1 lam-as two-funs doubted?  s" p" fun-n s" q" prop 0 bv 0 lam-as two-funs doubted?
+   -> true false }T
+: outer ( e -- e' ) A swap lam ;
+: takes ( c-addr u i -- e ) >r A r> bv 0 lam-as ;   \ fun NAME : A => the variable of that index
+T{ s" p" 1 takes  s" q" 2 takes outer two-funs outer doubted? -> true }T
+T{ s" p" 1 takes  s" q" 1 takes outer two-funs outer doubted? -> false }T
+T{ A s" p" 1 takes s" q" 1 takes two-funs all doubted?  A a0 s" p" 1 takes s" q" 1 takes two-funs x-let doubted?
+   A s" p" fun-n s" q" fun-n x-let doubted?  s" p" fun-n A s" q" fun-n lam two-funs doubted? -> true true true true }T
+T{ s" p" fun-n a0 s" q" fun-n x-let doubted?  s" p" fun-n marked s" q" fun-n marked two-funs doubted? -> true true }T
+: funs ( n -- e ) a0 swap 0 ?do outer loop ;
+T{ 200 funs doubted? 300 funs doubted? -> false true }T   \ (more than binders-most)
+T{ lx-start 3 funs names-shared? locals# lx-free binders-met memo-live? -> false 0 false }T
+\ Said of an answer, and of a type in an exception: (fun h : A -> A => fun q : A => a)
+\ (fun p : A => a) has the type forall q : A, A.
+: a-of ( c-addr u -- e ) A a0 0 lam-as ;
+: over-fun ( c-addr u -- e ) A A all s" q" a-of lam  -rot a-of app ;
+T{ notes-off s" p" over-fun query s" q" nm A A 0 expr-mk-forall answers? kernel-bare? lost? -> true true false }T
+T{ s" q" over-fun query s" q" nm A A 0 expr-mk-forall answers? kernel-bare? lost? -> true false false }T
+T{ s" p" over-fun prop app query 0 ctor-get obj-tag kernel-bare? lost?  s" q" over-fun prop app query 9 exact-throw?
+   -> 9 true false true }T
 \ A guess that has no end is none: the kernel's own answer, without names.
 : guess-fails ( xt -- )   \ xt while every guess throws
   action-of guess >r  [: -9 throw ;] is guess  execute  r> is guess ;
@@ -380,6 +464,26 @@ T{ a0 lf-diag-argument-apart misnamed?  A 0 bv lam lf-diag-argument-apart misnam
 : misnamed-decl ( decl -- tag ) {: d :}
   env ref d lf-diag-argument-apart decl-asked exc-tag  d dec ;
 T{ A A w-def misnamed-decl notes-off -> 12 }T
+\ With any fuel the place is the right one or none: a limit is never taken for a refusal.
+variable tight-fuel   variable tight-end   variable tight-e
+: tight-look ( e node -- exc | 0 ) tight-fuel @ lf-minfer-fuel !  way-down ;
+: tight-fault ( body -- outcome )
+  0 0 0 lf-diag-argument-apart lf-diag!
+  aq aq-term @ swap aq aq-lctx @ counted lf-diag-argument-apart ['] tight-look searched
+  dup tight-end ! if 2drop 0 then fault-kept  outcome-rejected ;
+: fueled ( fuel -- r )
+  tight-fuel !  env ref no-lctx tight-e @ ref ['] tight-fault asked-check answered notes-off ;
+: right-place? ( r -- flag ) 0 ctor-get dup obj-tag 9 = if 2 ctor-get bad expr=? else drop false then ;
+: honest-end? ( fuel -- flag )
+  fueled right-place? tight-end @ 0= and  tight-end @ unreadable = or ;
+: dishonest ( n -- k ) 0 swap 0 do i honest-end? 0= if 1+ then loop ;
+12 deep-fault tight-e !
+T{ 200 dishonest  0 fueled right-place?  look-fuel fueled right-place? -> 0 false true }T
+: sees ( -- 0 ) lf-minfer-fuel @ tight-end ! 0 ;
+T{ 0 box 0 ' sees searched tight-end @ -> 0 0 look-fuel }T
+\ (After a comparison that says no the look goes on with what it left.)
+T{ 0 lf-minfer-fuel !  5 lf-mconvert-frames frame-fuel !  outcome-rejected passes?  lf-minfer-fuel @
+   7 lf-minfer-fuel !  outcome-rejected passes?  lf-minfer-fuel @ -> false 5 false 7 }T
 \ What the kernel has no room for ends the search, as a type that cannot be read does (here
 \ of a variable that is not known, y in z : P y): no place.
 T{ outcome-ok went  outcome-full ' went catch nip -> unreadable }T

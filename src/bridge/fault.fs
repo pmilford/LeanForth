@@ -19,8 +19,15 @@
 \       diagnostic is put back; the scope and lctx.fs's locals grow.
 \   decl-fault ( e node decl code -- exc | 0 )  the same of a declaration: e is its type
 \       applied to its value (to the type again without one)
-\   fault-bare? ( -- flag )  the last exception has a type of LeanForth's making, with a
-\       binder whose name Lean may have otherwise
+\   fault-bare? ( -- flag )  the last exception has a type with a binder whose name Lean
+\       may have otherwise: the type is of LeanForth's making, or see guess.fs's
+\       names-shared?
+\   fault-made ( -- a )  an Array (borrowed) of its types that are of LeanForth's making,
+\       which can lack an mdata of Lean's
+\
+\ The whole look has one amount of fuel, look-fuel, about 4 s: each step down asks again
+\ about all that is left, so a term 20,000 deep would take 42 s (2026-12-24). Out of it no
+\ place is found.
 \
 \ Not Lean's: the numbers in the names _kernel_fresh.N of the variables that the way down
 \ entered. Lean counts all that its check made until then.
@@ -46,24 +53,32 @@ begin-structure /ft
   field: ft-lctx            \ the local context as far as the way down has come (owned)
   field: ft-code            \ the refusal's code (core/diagnostics.fs)
   field: ft-bare            \ true: fault-bare?
+  field: ft-named           \ true: a type with binders has the names of its guess
+  field: ft-made            \ fault-made (owned)
 end-structure
 /ft context-record: ft
-: ft-free ( -- ) ft ft-lctx held-go ;
+: ft-free ( -- ) ft ft-lctx held-go  ft ft-made held-go ;
 ' ft-free context-teardown
 1000 constant fault-depth   \ each step down asks again for the parts above it
+2000000 constant look-fuel
 lf-bridge set-current
 : fault-bare? ( -- flag ) ft ft-bare @ ;
+: fault-made ( -- a ) ft ft-made @ ;
 lf-bridge-private set-current
 
-\ ---- The kernel's answers. What it cannot do in this second look (memory) ends the look.
+\ ---- The kernel's answers. What it cannot do in this second look (fuel, memory) ends the
+\ look, and is never taken for a refusal.
 : went ( outcome -- ) ok? 0= if unreadable throw then ;
-\ A refusal leaves no fuel, so each question has its own.
-: refuel ( -- ) default-fuel lf-minfer-fuel ! ;
-: typed? ( node -- type true | false ) refuel lf-minfer-walk ok? dup 0= if nip then ;
-: sort? ( type -- flag ) refuel 0 0 lf-minfer-sort-rule nip ok? ;
+\ (A comparison that says no leaves the job no fuel, but its own frames what was left.)
+: fuel-kept ( -- )
+  lf-minfer-fuel @ 0= if lf-mconvert-frames frame-fuel @ lf-minfer-fuel ! then ;
+: passes? ( outcome -- flag )
+  dup outcome-rejected = if drop fuel-kept false else went true then ;
+: typed? ( node -- type true | false ) lf-minfer-walk passes? dup 0= if nip then ;
+: sort? ( type -- flag ) 0 0 lf-minfer-sort-rule nip passes? ;
 : pi-node? ( node -- flag ) lf-minfer-pi? dup if nip nip then ;
 : pi-shown ( type -- type' )   \ ensure_pi_core: itself, or its normal form
-  dup pi-node? 0= if refuel lf-minfer-whnf-job drop then ;
+  dup pi-node? 0= if lf-minfer-whnf-job went then ;
 : first@ ( node -- node' ) lf-term-first@ ;
 : second@ ( node -- node' ) lf-term-second@ ;
 
@@ -79,8 +94,9 @@ lf-bridge-private set-current
 : read ( node -- type )
   lx lx-fvars @ ['] read-back catch if 2drop unreadable throw then ;
 : type-read ( e node -- type )
-  read swap in-context lx-keep guess typed-as
-  0= read-binders? and if true ft ft-bare ! then ;
+  read swap in-context lx-keep guess typed-as {: t given? :}
+  read-binders? if true given? if ft ft-named else ft ft-bare then ! then
+  given? 0= if t counted ft ft-made held+ then  t ;
 : argument-apart ( e F A -- exc | 0 ) {: e f a :}
   lf-diag-argument-apart code? 0= if 0 exit then
   e app-fn f type-read  e app-arg a type-read {: tf ta :}
@@ -124,7 +140,7 @@ lf-bridge-private set-current
   e let-name  e let-type in-context lx-keep  e let-value in-context lx-keep  let-opened ;
 : let-checked ( V e node -- e' node' true | exc|0 false ) {: v e n :}
   n lf-let-type lf-minfer-close went {: t :}
-  refuel v t lf-minfer-compare ok? 0= if e v let-apart false exit then
+  v t lf-minfer-compare passes? 0= if e v let-apart false exit then
   e n t let-entered-too  e let-body n lf-let-body true ;
 : let-down ( e node -- e' node' true | exc|0 false ) {: e n :}
   e let-type n lf-let-type lf-diag-domain-type no-type? if exit then
@@ -153,15 +169,20 @@ lf-bridge-private set-current
   e app-arg n second@ way-down ;
 
 \ Only an unreadable term stops the search quietly: another THROW goes on. (lctx owned.)
+: search-new ( lctx code -- )
+  ft-free  ft ft-code ! ft ft-lctx !  mk-empty-array ft ft-made !
+  false ft ft-bare !  false ft ft-named !  look-fuel lf-minfer-fuel ! ;
 : searched ( i*x lctx code xt -- exc | 0 )
-  {: xt :} ft-free ft ft-code ! ft ft-lctx !  false ft ft-bare !
-  lf-diag@ 2>r 2>r  xt catch  2r> 2r> lf-diag! ;
+  {: xt :} search-new  lf-diag@ 2>r 2>r  xt catch  2r> 2r> lf-diag! ;
+\ e, the whole term, can make a name of its own another in Lean.
+: names-doubted ( e -- )
+  ft ft-named @ if names-shared? if true ft ft-bare ! then else drop then ;
 lf-bridge set-current
 : term-fault ( e node lctx code -- exc | 0 )
-  swap counted swap ['] way-down searched
-  dup unreadable = if drop 2drop 0 else throw then ;
+  {: e n lctx code :}  e n lctx counted code ['] way-down searched
+  dup unreadable = if drop 2drop 0 else throw then  e names-doubted ;
 : decl-fault ( e node decl code -- exc | 0 )
-  0 box empty-lctx swap ['] decl-down searched
-  dup unreadable = if 2drop 2drop 0 else throw then ;
+  {: e n decl code :}  e n decl 0 box empty-lctx code ['] decl-down searched
+  dup unreadable = if 2drop 2drop 0 else throw then  e names-doubted ;
 bridge-close
 base !

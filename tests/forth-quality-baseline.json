@@ -188,8 +188,8 @@
   "long lines": 0,
   "long words": 0,
   "rstack": 4,
-  "shuffles": 5,
-  "words": 35
+  "shuffles": 3,
+  "words": 41
  },
  "src/bridge/guess.fs": {
   "globals": 1,

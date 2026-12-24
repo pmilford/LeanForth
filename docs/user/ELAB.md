@@ -293,10 +293,11 @@ asks it in rings with a characteristic), `Lean.Kernel.whnf` (its weak head norma
 `Lean.Kernel.isDefEq`. LeanForth's kernel answers them. It keeps neither binder names nor whether an argument is explicit. LeanForth takes both
 from the term asked about where it can (the type of a constant, a variable, an application of one, a `fun` over these; a normal form that is the term itself); else a binder
 in an answer is named `x` and explicit: equal to Lean's by Lean's `==` as far as these two go, but it prints otherwise, and code that looks at these two can act
-otherwise than in Lean. The report then has a line, and the status stays as it was, so read that line when it is there:
+otherwise than in Lean. The same can happen where the term has two functions that are equal but for these two: Lean's kernel keeps the types it
+has found by `==`, so in the type of the second it can write the names of the first. The report then has a line, and the status stays as it was, so read that line when it is there:
 
 ```
-Lean.Kernel.check: answered without binder names: every binder in what LeanForth gave is explicit and named x
+Lean.Kernel.check: answered without binder names: its binders can have other names and kinds than Lean's (x, or an equal one's)
 ```
 
 A question that LeanForth cannot answer (a universe metavariable, a limit of fuel or memory, a normal form of a term with an unknown
@@ -317,9 +318,15 @@ is given without it, and can then be reduced further than in Lean. The report sa
 
 **Errors of the kernel.** Lean code that asks `Lean.Kernel.check`, or adds a declaration itself (`Lean.addDecl`, `Environment.addDeclCore`), and catches the error gets
 Lean's own exception with its terms and local context (`appTypeMismatch`, `declTypeMismatch`, `funExpected` ...). It can be another than Lean's
-in rare cases: a mutual or inductive declaration that the kernel refuses (then `Kernel.Exception.other` with
-the heading), a fault more than 1,000 levels deep, and an unknown constant, a metavariable or a wrong universe level in a term with a second fault, which
-Lean may name first. The report then has this line too, for `Lean.Environment.addDeclCore` or the function asked, and the status is 2 unless the file has errors anyway:
+in these cases:
+
+- a mutual or inductive declaration is refused: Lean may name another member's fault first, or word it otherwise;
+- an unknown constant, a metavariable or a wrong universe level stands in a term with a second fault, or in the value of a declaration whose type may be none: Lean may name the other fault first;
+- the fault is more than 1,000 levels deep, or in a term so large that LeanForth stops looking for it (after about 4 seconds): then `Kernel.Exception.other` with the heading;
+- the value of an `unsafe` definition is wrong: Lean's exception has an environment with the definition in it, LeanForth's one without;
+- a type in the exception was made by LeanForth's kernel and may have had an `mdata` in Lean.
+
+The report then has this line too, for `Lean.Environment.addDeclCore` or the function asked, and the status is 2 unless the file has errors anyway:
 
 ```
 Lean.Kernel.whnf: not supported yet by LeanForth: its answer or its error can be another than Lean's: the run may differ
@@ -327,14 +334,18 @@ Lean.Kernel.whnf: not supported yet by LeanForth: its answer or its error can be
 
 The line says "can be": it is also there for some answers that are Lean's, when a definition that the kernel unfolded has metadata at a like place.
 
-Some differences are known that are not in the report, and the status stays 0 (all rare). None lets a refused declaration count, but
-code that looks at one can declare something else than in Lean, and a theorem about that is then accepted where Lean rejects the file
-(beside them, only unsafe code can see whether an answer is the same object in memory as another term):
+Two more differences are told with status 2:
 
-- In an exception's local context the variables that the kernel made are named `_kernel_fresh.N` as in Lean, with another number N; and the
-  type that it gives may lack an `mdata` of Lean's.
-- `Lean.Kernel.getDiagnostics` after a declaration is empty: with `set_option diagnostics true` Lean counts what its kernel unfolded.
-- The variable `LEAN_NAT_MAX_SIZE` of the shell is not read.
+- `Lean.Kernel.getDiagnostics` after a declaration is empty: with `set_option diagnostics true` Lean counts what its kernel unfolded. The line has that name,
+  and it is there for every file that adds a declaration with that option on, as Lean's own code reads the counts then.
+- The variable `LEAN_NAT_MAX_SIZE` of the shell, with which Lean refuses larger or smaller numbers than those of 128 MiB, is not read:
+  `LEAN_NAT_MAX_SIZE: not supported yet by LeanForth: LeanForth's kernel keeps to Lean's default size of a number: the run may differ`. The line is there whenever the variable has another value.
+
+One difference is known that is not in the report, and the status stays 0. It lets no refused declaration count, but
+code that looks at it can declare something else than in Lean, and a theorem about that is then accepted where Lean rejects the file
+(beside it, only unsafe code can see whether an answer is the same object in memory as another term): in an exception's local context the
+variables that the kernel made are named `_kernel_fresh.N` as in Lean, with another number N, since Lean counts all that its check made until then. So
+two exceptions can have the same variable in Lean and two different ones here, or the other way round.
 
 A question never changes what LeanForth says of a later declaration. (One exception, never `rejected`: a file with a `module`
 header that declares a name which a hidden constant of an import has too, after a question that needed that constant; the

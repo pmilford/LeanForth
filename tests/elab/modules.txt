@@ -482,9 +482,9 @@ module
 public meta import Lean
 meta import all Lean.Environment
 open Lean Elab Command
--- Lean's error is appTypeMismatch, LeanForth's another: what the code makes of it differs.
+-- Lean comes to the wrong argument first, LeanForth to the metavariable: what the code makes of it differs.
 run_cmd liftCoreM do
-  let saw := match Kernel.check (← getEnv) {} (mkApp (mkConst ``Nat.succ) (mkStrLit "a")) with
+  let saw := match Kernel.check (← getEnv) {} (mkApp (mkApp (mkConst ``Nat.succ) (mkStrLit "a")) (.mvar ⟨`m⟩)) with
     | .error (.appTypeMismatch ..) => true
     | _ => false
   addDecl (.defnDecl { name := `sawMismatch, levelParams := [], type := mkConst ``Bool, value := mkConst (if saw then ``true else ``false), hints := .opaque, safety := .safe })

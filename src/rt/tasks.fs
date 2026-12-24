@@ -279,11 +279,8 @@ lf-rt-private set-current
 : no-demand ( x -- 0 ) drop 0 ;
 : any-queued? ( -- flag )
   false #task-levels 0 do i queue-at fifo-count 0<> or loop ;
-\ A sleep (IO.sleep) waits for a time, in microseconds.
-: now ( -- us ) wall-clock drop ;
-: time-up? ( us -- flag ) now u> 0= ;
-\ The process sleeps until then: nothing else is there to do.
-: rest-until ( us -- ) now - 0 max 999 + 1000 / sleep-ms ;
+\ A sleep (IO.sleep) waits for a time of lib/process.fs's clock, in microseconds.
+: time-up? ( us -- flag ) steady-us u> 0= ;
 
 \ suspend ( x test demand -- ) waits until test ( x -- flag ) holds, working toward the
 \ task that demand ( x -- t | 0 ) names.
@@ -359,7 +356,7 @@ end-structure
 \ The time of the sleeper that is due first, all bits set for none.
 : sooner ( us w -- us' ) dup wait-test @ ['] time-up? = if wait-x @ umin else drop then ;
 : next-due ( -- us ) -1 waiting begin @ ?dup while tuck sooner swap repeat ;
-: nothing-runs ( -- ) next-due dup -1 = if task-deadlock then rest-until ;
+: nothing-runs ( -- ) next-due dup -1 = if task-deadlock then sleep-until ;
 : loop-turn ( loop -- )
   next-over ?dup if passes ?only-waking goes-on exit then
   waiting @ step-for if drop exit then  newest-over if drop exit then
@@ -391,7 +388,7 @@ end-structure
 \ Without areas the task that is run runs on the waiter's stack, above it.
 \ One task run the one demanded or the queue's next: false for none.
 : ran? ( t|0 -- flag ) current-task @ work dup if run-worker true then ;
-: nothing-runs ( x test -- ) ['] time-up? = if rest-until else drop task-deadlock then ;
+: nothing-runs ( x test -- ) ['] time-up? = if sleep-until else drop task-deadlock then ;
 : suspend ( x test demand -- ) {: x test demand :}
   begin x test execute 0= while
     ?unpinned x demand execute ran? 0= if x test nothing-runs then
@@ -423,7 +420,7 @@ areas? [if]
 [then]
 : poll ( t -- ) only-reads? if drop else put-by then ;
 : sleeps ( ms -- ) may-switch? others? and
-  if 1000 * now + ['] time-up? wait-until else sleep-ms then ;
+  if 1000 * steady-us + ['] time-up? wait-until else sleep-ms then ;
 ' sleeps is sleep-wait
 : wait-for ( t -- )
   dup finished? if drop exit then  ?sync-get ['] finished? ['] demand suspend ;

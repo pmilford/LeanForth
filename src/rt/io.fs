@@ -49,6 +49,7 @@ require ../lib/texts.fs
 require ../lib/bounds.fs
 require ../lib/bits.fs
 require ../lib/process.fs
+require ../lib/bytes.fs
 
 rt-open
 lf-rt set-current
@@ -291,7 +292,7 @@ lf-rt-private set-current
   dup 32 st stat-mode file-type ctor-set-uint8
   st stat-accessed system-time swap 0 field!  st stat-modified system-time swap 1 field! ;
 \ (A Lean String ends in a 0; one with another inside names no file.)
-: nul-inside? ( c-addr u -- flag ) 0 -rot bounds ?do i c@ 0= or loop ;
+: nul-inside? ( c-addr u -- flag ) tuck 0 byte-index <> ;
 : nul-error ( fname -- r )
   22 s" string contains NUL bytes" mk-string 12 kind-error io-result-mk-error ;
 : stat-result ( fname follow? st -- r ) {: name follow? st :}
@@ -384,9 +385,9 @@ texts-end constant missing-ops
 ops-counted constant #ops
 texts-begin
   s" Lean.Kernel.check" text,  s" Lean.Kernel.whnf" text,  s" Lean.Kernel.isDefEq" text,
-  s" Lean.Environment.addDeclCore" text,
+  s" Lean.Environment.addDeclCore" text,  s" Lean.Kernel.getDiagnostics" text,
 texts-end constant asked-names
-#ops 4 + constant #noted
+#ops 5 + constant #noted
 : op-text ( op i -- c-addr u ) swap 3 * + missing-ops texts-at ;
 : op-args# ( op -- n ) 1 op-text drop c@ [char] 0 - ;
 #noted cell-bits >
@@ -404,7 +405,7 @@ texts-end constant asked-names
   dup #ops < if 2 op-text else #ops - asked-names texts-at then ;
 lf-rt set-current
 #ops constant asked-check   #ops 1+ constant asked-whnf   #ops 2 + constant asked-def-eq
-#ops 3 + constant asked-decl
+#ops 3 + constant asked-decl   #ops 4 + constant asked-counts
 : io-asked-noted ( ask -- ) op-note ;
 : io-asked-name ( ask -- c-addr u ) op-name ;   \ the function's Lean name
 : io-refused-clear ( -- ) 0 io-state io-refused ! ;

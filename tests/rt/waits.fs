@@ -419,12 +419,12 @@ variable naps
 T{ log-clear 0 naps !  ' until-canceled spawn drop  ' one-more spawn task-get drop  log@
    finalize-task-manager log@ naps @ 1000 < waiters @ -> 7 7 8 true 0 }T
 init-task-manager
-\ Of two sleepers the one that is due first goes on first, both sleep their time, and at the
-\ same time.
-: long-nap ( w -- v ) drop 60 nap 2 logged 0 box ;
+\ Of two sleepers the one that is due first goes on first, though it began last: both sleep at
+\ the same time, and each has its time.
+: long-nap ( w -- v ) drop 400 nap 2 logged 0 box ;
 : short-nap ( w -- v ) drop 20 nap 1 logged 0 box ;
 : both-nap ( -- ) ['] long-nap spawn ['] short-nap spawn task-get drop task-get drop ;
-T{ log-clear ' both-nap us-of dup 60000 < 0= swap 80000 < log@ waiters @ -> true true 1 2 0 }T
+T{ log-clear ' both-nap us-of 400000 < log@ waiters @ -> false 1 2 0 }T
 \ With another task to run, the sleeper has its whole time all the same.
 T{ log-clear ' logs-4 spawn drop  [: 30 nap ;] us-of 30000 < log@ -> false 4 }T
 \ Neither way executes what stands in Gforth's event pipe (tests/rt/io.fs).

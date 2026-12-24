@@ -29,7 +29,7 @@ get-current lean-code set-current
 \ and value; tag 1 for a let variable.)
 : Lean.LocalContext.mkEmpty ( unit -- lctx ) ;
 : Lean.LocalContext.mkLocalDecl ( lctx id name type info kind -- lctx' )
-  drop 0 {: l id n t i k :} 0 box id n t 0 4 2 ctor-n  l list-cons ;
+  {: l id n t i k :} 0 box id n t 0 4 2 ctor-n  dup 4 cells i ctor-set-uint8  l list-cons ;
 : Lean.LocalContext.mkLetDecl ( lctx id name type value nondep kind -- lctx' )
   2drop {: l id n t v :} 0 box id n t v 1 5 2 ctor-n  l list-cons ;
 \ (A token here is a boxed Bool; the IO world is the compiled word's last argument.)

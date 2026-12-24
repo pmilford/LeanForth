@@ -281,8 +281,8 @@ reason = "the note about binder names of an earlier file is told of the next"
 [[fault]]
 id = "elab-bare-not-told"
 file = "src/cli/elab.fs"
-old = '''  ['] bare-told kernel-bare-each ;'''
-new = ''' ;'''
+old = '''['] bare-told kernel-bare-each  s"'''
+new = '''s"'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "an answer without binder names is not told in the report"
 

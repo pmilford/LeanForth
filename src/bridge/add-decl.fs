@@ -253,10 +253,20 @@ lf-bridge-private set-current
 : declared ( -- exc | 0 ) kd kd-name @ taken ;
 : params-audit ( -- exc | 0 ) kd kd-params @ repeated dup if repeated-exc then ;
 : val-begun ( val -- ) dup val-name named! val-params kd kd-params ! ;
-\ (Lean checks the type before it looks at the value.)
+\ Lean checks the type before it looks at the value: whether it is one is known here of a
+\ sort, and of a constant whose type is one; a theorem's is a constant of type Prop.
+: is-sort? ( e -- flag ) peeled expr-kind k-sort = ;
+: is-prop? ( e -- flag )
+  peeled dup expr-kind k-sort = if sort-level zero? else drop false then ;
+: type-of-const ( e -- type | 0 )
+  peeled dup expr-kind k-const = if const-name find+ dup if cinfo-val val-type then
+  else drop 0 then ;
+: surely-type? ( e kind -- flag )
+  kind-thm = if type-of-const dup if is-prop? then exit then
+  dup is-sort? if drop true exit then  type-of-const dup if is-sort? then ;
 : value-audit ( val kind -- exc | 0 )
-  over val-type one-node? {: simple? :}
-  val-value dup if expr-audit then  dup simple? 0= and if apart! then ;
+  2dup swap val-type swap surely-type? {: right? :}
+  val-value dup if expr-audit then  dup right? 0= and if apart! then ;
 \ check_constant_val: the name, the universe parameters, the type.
 : head-audit ( val -- exc | 0 )
   dup val-begun declared ?dup if nip exit then
@@ -766,13 +776,13 @@ lf-bridge-private set-current
 : thrown ( code -- exc false )
   dup deep? 0= if throw then drop closure-stopped
   exit-limit kd kd-code ! kexc-deep failed ;
-\ Lean's own exception for it when that can be found, else a note that it is another
-\ (bridge/ask.fs, loaded later).
-defer refusal-settled ( exc -- exc' )
-' noop is refusal-settled
+\ Lean's own exception for a refusal when that can be found, else a note that it is
+\ another; and a note of what an add lacks that was taken (bridge/ask.fs, loaded later).
+defer add-settled ( r flag -- r' flag )
+' noop is add-settled
 : tried ( kenv decl fuel cancel lean-checks? -- r flag )
   kd kd-lean-checks !  [: ['] kadd during-own ;] catch ?dup if nip nip nip nip thrown then
-  dup 0= if swap kept-refusal refusal-settled swap then ;
+  dup 0= if swap kept-refusal swap then  add-settled ;
 \ No other task runs from the first write of kd to its last read (BRIDGE.md).
 : guarded ( kenv decl fuel cancel lean-checks? -- r flag ) ['] tried unswitched ;
 : as-except ( r flag -- except ) if except-ok else except-error then ;

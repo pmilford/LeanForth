@@ -190,8 +190,9 @@ comparison: down into the first part that is refused when all asked before it pa
 | declaration | its type; is it one; its value; else `declTypeMismatch` |
 
 A place counts only when its throw is the one that the code names; else, or below 1,000 levels, the exception stays `other` and is told. What
-passed is in the inference's cache, so a part costs about nothing the second time. The kernel's refusal of a declaration (`add-decl.fs`) is asked for so afterwards
-(`refusal-settled` in `ask.fs`): the type applied to the value is the term of a question of LeanForth's own, whose notes for the report are
+passed is in the inference's cache, so a part costs about nothing the second time; what is refused is asked again at each level, so the whole look has one amount of
+fuel (`look-fuel`, about 4 seconds; a term 20,000 deep took 42 before). Out of fuel or memory is never taken for a refusal: it ends the look without a place. The kernel's refusal of a declaration (`add-decl.fs`) is asked for so afterwards
+(`add-settled` in `ask.fs`): the type applied to the value is the term of a question of LeanForth's own, whose notes for the report are
 taken back. The report's own text of the refusal stays the heading.
 
 **The names** (`guess.fs`). The type of a variable, of a constant, of an application of one and of a `fun` over these is put together from the
@@ -199,11 +200,15 @@ Lean terms themselves, with their names, kinds and metadata. It is a guess: it i
 the kernel found, but for the metadata, which the guess has as Lean has it. A normal form that equals the term asked about is that term. Every other binder is `x` and explicit, and told.
 
 **What is told, and what is not.** `kernel-lost-each` has a fourth name, `Lean.Environment.addDeclCore`, for an exception that can be another
-than Lean's: a mutual or inductive declaration's, one whose place was not found, and an unknown constant or a wrong universe
-level in a term where Lean can come to a type error first. The status is then 2, unless Lean reported an error itself. `kernel-bare-each` has it for a given type with made-up names.
-Not told: the numbers in the names `_kernel_fresh.N` of the variables in an exception's context (Lean counts all that its
-check made), and an `mdata` that the given type of an exception may lack when the guess does not fit; and a name that Lean's
-cache of types takes from another subterm, equal but for its binders' names.
+than Lean's: every one of an inductive declaration and of a mutual one after its own rules (`with-own?`), as Lean goes through the members in another order and has
+sentences of its own; one whose place was not found; an unknown constant, a metavariable or a wrong universe
+level in a term where Lean can come to a type error first, or in a value whose type is not surely one (`surely-type?`: a sort, or a constant whose type is a sort, for a theorem `Prop`);
+that of an unsafe definition's value, whose Environment has the definition in Lean; and a type that the guess does not fit, when an `mdata` may have been in it (`made-lacks?`, by `mdata.fs`). The status is then 2,
+unless Lean reported an error itself. `kernel-bare-each` has it for a given type with made-up names. It has it, too, when the names are the guess's but the term has two binders that are equal by `==` and not the same
+(`names-shared?`): Lean's cache of types finds a term by `==`, so the second gets the names of the first. More is told than differs, in both.
+A fifth name, `Lean.Kernel.getDiagnostics`, is told when a declaration is added to an Environment whose `diagnostics` are on.
+Not told: the numbers in the names `_kernel_fresh.N` of the variables in an exception's context. Lean counts all that its
+check made until the throw, so the number needs Lean's whole run, with its caches.
 
 ### Questions to the kernel
 

@@ -17,7 +17,15 @@
 \ Example (a build of lctx.fs running, the Environment in kd):
 \   answer e guess typed-as if so-it-is-exact then
 \
-\ Recursion: the term's depth. State: none of its own.
+\   names-shared? ( e -- flag )  Lean's cache of types can give a part of e the names of
+\       another part: it finds a term by ==, which does not look at the names and kinds of
+\       binders, and e (borrowed) has two binders that are equal so and not the same.
+\       Each is looked at under variables for the binders around it, as Lean enters
+\       them; two of one depth count as one variable. Of more than binders-most
+\       different ones: true.
+\       The build of lctx.fs must be running, and keeps what is made.
+\
+\ Recursion: the term's depth. State: one memo, binders-met, empty between two calls.
 
 base @ decimal
 require ../lib/xt-table.fs
@@ -26,6 +34,7 @@ require ./lctx.fs
 require ./inductive.fs
 require ./add-decl.fs
 require ./lt.fs
+require ./mdata.fs
 
 bridge-open
 lf-bridge set-current
@@ -50,7 +59,38 @@ lf-bridge-private set-current
 ' local-guess k-fvar guesses xt-table!   ' const-guess k-const guesses xt-table!
 ' app-guess k-app guesses xt-table!   ' fun-guess k-lam guesses xt-table!
 :noname ( e -- type | 0 ) peeled dup expr-kind guesses xt-table@ execute ; is guess
+
+\ ---- names-shared?
+/memo context-record: binders-met
+: met-free ( -- ) binders-met memo-free ;
+' met-free context-teardown
+256 constant binders-most   \ each costs a walk of its body
+: let-opened-in ( let -- body ) dup let-name over let-type 0 local+ let-body ;
+: fun-opened-in ( fun -- body )
+  dup binding-name over binding-domain 0 local+ binding-body ;
+: opened-in ( binder -- body )   \ under one more local, for its variable
+  dup expr-kind k-let = if let-opened-in else fun-opened-in then
+  locals# 1- local expr-instantiate1 lx-keep ;
+defer names-met? ( e -- flag )
+: body-met? ( binder -- flag ) opened-in names-met? last-local-gone ;
+: parts-met? ( binder -- flag )
+  dup expr-kind k-let = if
+    dup let-type names-met? if drop true exit then  dup let-value names-met?
+  else dup binding-domain names-met? then
+  if drop true else body-met? then ;
+\ One met before is not looked into again, nor does Lean.
+: binder-met? ( binder -- flag )
+  binders-met memo-count binders-most = if drop true exit then
+  dup 0 binders-met noted-at if
+    over expr-hash swap binders-met memo@ drop expr-equal 0= exit then
+  drop  dup 0 binders-met note  parts-met? ;
+: names-step ( e w -- flag ) {: e w :}
+  w walk-n @ if false exit then
+  e expr-kind k-lam k-let 1+ within if e binder-met? w walk-n ! false else true then ;
+:noname ( e -- flag ) ['] names-step walk-new walk-nodes walk-partial walk-each ;
+is names-met?
 lf-bridge set-current
+: names-shared? ( e -- flag ) ['] names-met? catch met-free throw ;
 : as-equal ( answer e e' -- answer' flag )   \ e, when e' is what the answer is
   {: a e e' :} a e' expr= if e counted a dec true else a false then ;
 : named-as ( answer e|0 -- answer' flag ) dup if dup as-equal then ;

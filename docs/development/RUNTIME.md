@@ -216,7 +216,7 @@ compiled callers.
 - Tasks follow Lean's task manager on one thread ([below](#tasks-on-one-thread)). A thunk
   forced while another task computes it is waited for, as in Lean; one that forces itself is a deadlock (Lean's never ends).
 - IO: `isTty` is false; `lock` does nothing; `metadata` and `symlinkMetadata` ask the system's `stat`, as Lean does, and never open
-  the file (refused and noted on a host that is not x86-64 Linux); `IO.sleep` waits by the system's `poll`, since Gforth's
+  the file (refused and noted on a host that is not x86-64 Linux); `IO.sleep` waits by the system's `poll` and its monotonic clock (`sleep-until`), since Gforth's
   `ms` executes what stands in its event pipe; the monotonic clocks are the wall clock (Gforth's `ntime`); `getenv`'s
   empty value reads as unset; `get-stdout` and the other streams need Lean's
   `IO.FS.Stream.ofHandle` (`stream-of-handle`, a hook that the seed's export sets). `IO.getTID`
@@ -293,7 +293,8 @@ modules, then calls `lean_init_task_manager`, runs `main`, then
   server's loops poll.
 - **`IO.sleep`** outside `unswitched` puts the sleeper aside until its time is up (`sleeps`); others run meanwhile, and with nothing
   left to run the process sleeps until the first sleeper is due. So a loop that sleeps until another task has written something, or until
-  `IO.checkCanceled`, ends. Inside `unswitched`, or with no other task there, it only sleeps: by the system (`sleep-ms`), as Gforth's
+  `IO.checkCanceled`, ends. The time is the system's monotonic clock (`steady-us` in `lib/process.fs`): a clock set back or forward changes no sleep, and a signal does not start one again
+  (on a host without the system's calls, Gforth 0.7.3 among them, it is the wall clock). Inside `unswitched`, or with no other task there, it only sleeps: by the system (`sleep-ms`), as Gforth's
   `ms` would execute what stands in Gforth's event pipe. A sleep can be longer than asked, by what the others take.
 - **What a waiting task has**: a thunk it computes, a reference it has taken out (`ST.Ref.modify`), and a lock are waited for in the same way
   (`fill-wait` in `io.fs`, `sync.fs`). A recursive mutex knows the stack that has it, as one stack stands for one thread of Lean's: a `sync` task that runs on the holder's stack has it too, another task waits, and its `tryLock` gives false. (On Gforth 0.7.3, with one stack, it knows the task.)

@@ -9,8 +9,9 @@
 \
 \ Interface: process-copies? process-fork process-ended process-ended-now
 \ status-code status-signal process-end pipe-open fd-close fd-onto fd-read fd-write-all
-\ poll-fd! poll-ready? polls-wait sleep-ms /stat file-stat stat-links stat-mode stat-size
-\ stat-accessed stat-modified stat-folder? stat-plain? stat-link?
+\ poll-fd! poll-ready? polls-wait steady-us sleep-until sleep-ms /stat file-stat
+\ stat-links stat-mode stat-size stat-accessed stat-modified stat-folder? stat-plain?
+\ stat-link?
 \ process-dumpable! process-dumpable? process-limit! limit-memory limit-cpu limit-files
 \ process-alarm! process-oom-score!
 \ process-dies-with-parent process-signals-plain signal-kill signal-alarm signal-cpu.
@@ -35,8 +36,11 @@
 \       passed over);  polls-wait ( a-addr n ms -- n' )  waits until one of the n has
 \       something or its end (or for that long; -1, for ever), and gives how many;
 \       poll-ready? ( a-addr -- flag )  that one has
-\   sleep-ms ( u -- )  waits that long, by the system: Gforth's ms executes what stands
-\       in Gforth's event pipe; on a host without the calls it is ms
+\   steady-us ( -- us )  a clock that nobody sets back or forward, from an unknown start;
+\       on a host without the calls the wall clock
+\   sleep-until ( us -- )  waits until steady-us is there; sleep-ms ( u -- ) that many
+\       milliseconds, under 2^53. By the system: Gforth's ms executes what stands in
+\       Gforth's event pipe; on a host without the calls it is ms
 \   file-stat ( z-addr a-addr follow? -- errno | 0 )  what the system says of the file
 \       named by the characters at z-addr up to a 0, without opening it: a /stat record (a
 \       link itself unless follow?) with stat-size, stat-links, stat-mode, stat-accessed
@@ -117,7 +121,7 @@ end-code
 4 constant nr-stat  6 constant nr-lstat
 13 constant nr-sigaction  33 constant nr-dup2  38 constant nr-setitimer
 61 constant nr-wait4  157 constant nr-prctl  231 constant nr-exit-group
-293 constant nr-pipe2  302 constant nr-prlimit
+228 constant nr-clock-gettime  293 constant nr-pipe2  302 constant nr-prlimit
 \ A call that a signal cut short is made again.
 -4 constant cut-short
 : again-3 ( a1 a2 a3 nr -- r )
@@ -191,27 +195,48 @@ lf-lib set-current
 : poll-fd! ( fd a-addr -- ) swap low-32 and poll-in or swap ! ;
 : poll-ready? ( a-addr -- flag ) @ poll-came-shift rshift 0<> ;
 : polls-wait ( a-addr n ms -- n' ) nr-poll again-3 ;
-process-copies? [if]
-\ (The system's wait is a signed 32-bit number, so a long one is made in parts.)
+\ A clock in microseconds that nobody sets, from an unknown start (the system's monotonic
+\ one; elsewhere the wall clock, which can go back), and waits by it: a signal that ends
+\ the system's wait early does not start it again from its beginning.
 lf-lib-private set-current
+1 constant clock-monotonic
+\ (The system's wait is a signed 32-bit number, so a long one is made in parts.)
 1 31 lshift 1- constant wait-most
-: slept-part ( u -- u' ) {: u :}
-  u wait-most umin {: n :}  0 0 n polls-wait drop  u n - ;
+: wait-of ( us -- ms ) 999 + 1000 / wait-most min ;
+process-copies? [if]
+: waits ( ms -- ) {: ms :} 0 0 ms nr-poll call-3 drop ;
 lf-lib set-current
-: sleep-ms ( u -- ) begin slept-part dup 0= until drop ;
+: steady-us ( -- us )
+  clock-monotonic scratch-new nr-clock-gettime call-2 drop
+  scratch 2@ 1000000 * swap 1000 / + ;
 [else]
-: sleep-ms ( u -- ) ms ;
+: waits ( ms -- ) ms ;
+lf-lib set-current
+: steady-us ( -- us ) wall-clock drop ;
 [then]
+: sleep-until ( us -- )
+  begin dup steady-us - dup 0> while wait-of waits repeat 2drop ;
+: sleep-ms ( u -- ) 1000 * steady-us + sleep-until ;
 
 \ ---- What the system says of a file (struct stat of that processor).
-144 constant /stat
+begin-structure /stat
+  2 cells +field stat-which       \ the device and the file's number there
+  field: stat-link-count
+  field: stat-mode-half           \ the mode in the low half, then the owner
+  2 cells +field stat-group
+  field: stat-bytes
+  2 cells +field stat-blocks
+  2 cells +field stat-read-at     \ seconds, then nanoseconds
+  2 cells +field stat-written-at
+  5 cells +field stat-rest
+end-structure
 : file-stat ( z-addr a-addr follow? -- errno | 0 )
   if nr-stat else nr-lstat then call-2 negate ;
-: stat-links ( a-addr -- u ) 16 + @ ;
-: stat-mode ( a-addr -- u ) 24 + @ low-32 and ;
-: stat-size ( a-addr -- u ) 48 + @ ;
-: stat-accessed ( a-addr -- sec nsec ) 72 + 2@ swap ;
-: stat-modified ( a-addr -- sec nsec ) 88 + 2@ swap ;
+: stat-links ( a-addr -- u ) stat-link-count @ ;
+: stat-mode ( a-addr -- u ) stat-mode-half @ low-32 and ;
+: stat-size ( a-addr -- u ) stat-bytes @ ;
+: stat-accessed ( a-addr -- sec nsec ) stat-read-at cell-pair@ ;
+: stat-modified ( a-addr -- sec nsec ) stat-written-at cell-pair@ ;
 lf-lib-private set-current
 : of-type? ( mode type -- flag ) 12 lshift swap 15 12 lshift and = ;
 lf-lib set-current

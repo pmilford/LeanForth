@@ -1191,6 +1191,97 @@ elab "ask" : command => liftTermElabM do
   let value := mkConst (if sawIt (← getEnv) then ``true else ``false)
   addDecl (.defnDecl { name := `sawMismatch, levelParams := [], type := mkConst ``Bool, value, hints := .opaque, safety := .safe })
 ask
+=== kernel-told
+lean 1
+status 2 operation
+says Lean.Environment.addDeclCore: not supported yet by LeanForth: its answer or its error can be another than Lean's
+says t1: accepted; axioms: none;
+says t2: accepted; axioms: none;
+says t3: accepted; axioms: none;
+says t4: accepted; axioms: none;
+says t5: accepted; axioms: none;
+says t7: accepted; axioms: none;
+import Lean.Meta.Check
+import Lean.Elab.Command
+open Lean Elab Command Meta
+def nat := mkConst ``Nat
+def z := mkConst ``Nat.zero
+def str := mkStrLit "a"
+-- Exceptions that are not Lean's: each theorem is false in Lean, which rejects it.
+def dfn (n : Name) (type value : Expr) (safety : DefinitionSafety := .safe) : Declaration :=
+  .defnDecl { name := n, levelParams := [], type, value, hints := .opaque, safety }
+def keepB (n : Name) (b : Bool) : CommandElabM Unit := liftCoreM do addDecl (dfn n (mkConst ``Bool) (toExpr b))
+def one : Level := .succ .zero
+def mv : Expr := .mvar ⟨`m⟩
+def md (e : Expr) : Expr := .mdata (KVMap.setNat {} `k 1) e
+partial def mds (e : Expr) : Nat :=
+  match e with
+  | .mdata _ b => 1 + mds b
+  | .forallE _ t b _ => mds t + mds b
+  | _ => 0
+def add (d : Declaration) : CommandElabM (Except Kernel.Exception Environment) := do return (← getEnv).addDeclCore 0 1000 d none
+def ind (types : List InductiveType) : Declaration := .inductDecl [] 0 types false
+def ty := mkSort one
+-- 1 the environment of an unsafe definition's exception
+#eval do keepB `saw1 (match ← add (dfn `u1 nat str .unsafe) with | .error (.declTypeMismatch e ..) => (e.find? `u1).isSome | _ => false)
+-- 2 the metadata of a given type (a let: no guess)
+#eval do keepB `saw2 (match ← add (dfn `b2 (mkConst ``String) (.letE `k nat z (.lam `x (md nat) (.bvar 0) .default) false)) with | .error (.declTypeMismatch _ _ t) => mds t == 2 | _ => false)
+-- 3 two faults in one inductive declaration
+#eval do keepB `saw3 (match ← add (ind [⟨`A, z, []⟩, ⟨`Nat, ty, []⟩]) with | .error (.typeExpected ..) => true | _ => false)
+-- 4 the text of a refused inductive declaration
+#eval do keepB `saw4 (match ← add (ind [⟨`W, ty, [⟨`W.mk, .forallE `x ty (mkConst `W) .default⟩]⟩]) with | .error (.other m) => m.startsWith "universe" | _ => false)
+-- 5 two faults in a mutual definition
+#eval do keepB `saw5 (match ← add (.mutualDefnDecl [{ name := `m1, levelParams := [], type := nat, value := str, hints := .opaque, safety := .partial }, { name := `m2, levelParams := [], type := nat, value := mv, hints := .opaque, safety := .partial }]) with | .error (.declTypeMismatch ..) => true | _ => false)
+-- 7 a one-node type
+#eval do keepB `saw7 (match ← add (dfn `b7 z mv) with | .error (.typeExpected ..) => true | _ => false)
+theorem t1 : saw1 = false := rfl
+theorem t2 : saw2 = false := rfl
+theorem t3 : saw3 = false := rfl
+theorem t4 : saw4 = false := rfl
+theorem t5 : saw5 = false := rfl
+theorem t7 : saw7 = false := rfl
+=== kernel-lent-names
+lean 1
+says Lean.Kernel.check: answered without binder names:
+says saw6: accepted; axioms: none;
+import Lean.Meta.Check
+import Lean.Elab.Command
+open Lean Elab Command Meta
+def nat := mkConst ``Nat
+-- Lean's cache of types gives the second function the names of the first, which is equal to it.
+def dfn (n : Name) (type value : Expr) (safety : DefinitionSafety := .safe) : Declaration :=
+  .defnDecl { name := n, levelParams := [], type, value, hints := .opaque, safety }
+def keepB (n : Name) (b : Bool) : CommandElabM Unit := liftCoreM do addDecl (dfn n (mkConst ``Bool) (toExpr b))
+def one : Level := .succ .zero
+def nn := Expr.forallE `q nat nat .default
+def idf (n : Name) (i : BinderInfo := .default) : Expr := .lam n nat (.bvar 0) i
+partial def hasName (n : Name) : Expr → Bool
+  | .forallE m t b _ => m == n || hasName n t || hasName n b
+  | .mdata _ e => hasName n e
+  | _ => false
+#eval do keepB `saw6 (match Kernel.check (← getEnv) {} (.lam `h (mkApp3 (mkConst ``Eq [one]) nn (idf `first) (idf `first)) (.mdata {} (idf `second .implicit)) .default) with | .ok t => hasName `first t | _ => false)
+example : saw6 = false := rfl
+=== kernel-counts
+lean 1
+status 2 operation
+says Lean.Kernel.getDiagnostics: not supported yet by LeanForth: its answer or its error can be another than Lean's
+says t: accepted; axioms: none;
+import Lean.Elab.Command
+open Lean Elab Command Meta
+def nat := mkConst ``Nat
+def z := mkConst ``Nat.zero
+def dfn (n : Name) (type value : Expr) (safety : DefinitionSafety := .safe) : Declaration :=
+  .defnDecl { name := n, levelParams := [], type, value, hints := .opaque, safety }
+set_option diagnostics true
+-- what Lean's kernel counted
+def slowId (n : Nat) : Nat := n
+elab "count" : command => liftTermElabM do
+  addDecl (.thmDecl { name := `th, levelParams := [], type := mkApp3 (mkConst ``Eq [Level.one]) nat (mkApp (mkConst ``slowId) z) z, value := mkApp2 (mkConst ``Eq.refl [Level.one]) nat z })
+  let n := (Kernel.getDiagnostics (← getEnv)).unfoldCounter.toList.length
+  IO.println s!"{n}"
+  addDecl (dfn `sawCount (mkConst ``Bool) (toExpr (n == 0)))
+count
+theorem t : sawCount = true := rfl
 === kernel-types
 same-output
 says after: accepted; axioms: none;
@@ -1199,7 +1290,7 @@ says Lean.Kernel.check: answered without binder names:
 import Lean.Meta.Check
 import Lean.Elab.Command
 open Lean Meta Elab
-/-- An expression node by node, binder names and mdata left out. -/
+/-- An expression node by node, binder names left out. -/
 partial def nodes (c : LocalContext) (e : Expr) : String :=
   match e with
   | .bvar i => s!"#{i}"
@@ -1213,13 +1304,13 @@ partial def nodes (c : LocalContext) (e : Expr) : String :=
   | .letE _ t v b _ => s!"(let {nodes c t} {nodes c v} {nodes c b})"
   | .lit (.natVal n) => s!"(nat {n})"
   | .lit (.strVal s) => s!"(str {repr s})"
-  | .mdata _ e => nodes c e
+  | .mdata d e => s!"(mdata {d.entries.map (·.1)} {nodes c e})"
   | .proj s i e => s!"(proj {s} {i} {nodes c e})"
 def show1 (name : String) (e : Expr) : MetaM Unit := do
   match Kernel.check (← getEnv) (← getLCtx) e with
   | .ok t =>
     let same := e.hasExprMVar || (← isDefEq t (← inferType e))
-    IO.println s!"{name}: {nodes (← getLCtx) t} {same}"
+    IO.println s!"{name}: {nodes (← getLCtx) t} {same} {t.hash}"
   | .error (.unknownConstant _ n) => IO.println s!"{name}: unknown constant {n}"
   | .error _ => IO.println s!"{name}: refused"
 elab "types " ts:term,* : command => Command.liftTermElabM do

@@ -37,6 +37,15 @@ T{ 1 process-ended-now swap 0< -> true true }T
 \ sleep-ms and file-stat, by the system.
 : took ( u -- ms ) utime 2>r sleep-ms utime 2r> d- drop 1000 / ;
 T{ 30 took 30 1000 within 0 took 1000 < -> true true }T
+\ Its clock never goes back, and a time that is over is not waited for.
+T{ steady-us 2* utime drop u< -> true }T   \ (it began with the machine, not in 1970)
+T{ steady-us steady-us u> 0 sleep-until  steady-us 5000 + dup sleep-until steady-us u> -> false false }T
+\ Signals that cut the system's wait short do not begin it again: a copy sends one every 20 ms,
+\ for 4 s at the most, while this process sleeps 100 ms (Gforth handles SIGWINCH, 28).
+getpid constant me
+: signals ( -- n ) 200 0 do 20 sleep-ms  me 28 62 call-2 drop loop 0 ;
+T{ ' signals copy 100 took swap signal-kill 62 call-2 drop
+   dup 100 < 0= swap 3000 < -> true true }T
 create st /stat allot
 T{ s\" tests/lib\z" drop st true file-stat st stat-mode stat-folder? st stat-mode stat-plain?
    -> 0 true false }T

@@ -619,7 +619,7 @@ texts-end constant seed-files
 \ status stays; the file's code can look at them all the same.
 : bare-verdict ( -- c-addr u ) s" answered without binder names" ;
 : bare-text ( -- c-addr u )
-  s" every binder in what LeanForth gave is explicit and named x" ;
+  s" its binders can have other names and kinds than Lean's (x, or an equal one's)" ;
 : j-bare ( c-addr u -- )
   j-open s" operation" j-text  bare-verdict s" verdict" j-text
   bare-text s" reason" j-text j-close ;
@@ -632,9 +632,19 @@ texts-end constant seed-files
 : j-lost ( c-addr u -- ) ['] lost-text j-unsupported ;
 : t-lost ( c-addr u -- ) ['] lost-text t-unsupported ;
 : lost-told ( c-addr u -- ) ['] j-lost ['] t-lost differs ;
+\ Lean's kernel takes the most bytes that a number may have from the shell (128 MiB
+\ without it, type_checker.cpp's read_nat_size_env), LeanForth's does not: value is what
+\ stands there.
+: nat-size-text ( -- c-addr u )
+  s" LeanForth's kernel keeps to Lean's default size of a number: the run may differ" ;
+: j-nat-size ( c-addr u -- ) ['] nat-size-text j-unsupported ;
+: t-nat-size ( c-addr u -- ) ['] nat-size-text t-unsupported ;
+: nat-size-told ( value-addr value-u -- )
+  {: a u :}  u 0=  a u s" 134217728" compare 0=  or if exit then
+  s" LEAN_NAT_MAX_SIZE" ['] j-nat-size ['] t-nat-size differs ;
 : all-refused ( -- )
   refused-all ['] operation-refused io-refused-each  ['] lost-told kernel-lost-each
-  ['] bare-told kernel-bare-each ;
+  ['] bare-told kernel-bare-each  s" LEAN_NAT_MAX_SIZE" getenv nat-size-told ;
 
 \ ---- The end audit: every constant of the final environment that is not an imported one
 \ is an object the session inserted. (bridge/settled.fs gives them; when it cannot tell

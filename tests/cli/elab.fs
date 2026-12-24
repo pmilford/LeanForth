@@ -1092,7 +1092,7 @@ T{ asks ' good status-of -> 0 }T
 : asks-type ( e -- ) env @ dup inc 0 box rot kernel-check dec ;
 : asks-fun ( -- ) s" x" nm type0 prop prop 0 bv lam 0 expr-mk-let asks-type good ;
 : asks-prop ( -- ) prop asks-type good ;
-T{ ' asks-fun s\" \nLean.Kernel.check: answered without binder names: every binder in what" says -> 0 true }T
+T{ ' asks-fun s\" \nLean.Kernel.check: answered without binder names: its binders can have" says -> 0 true }T
 T{ ' asks-fun s\" {\"operation\":\"Lean.Kernel.check\",\"verdict\":\"answered without binder names\"," by-json
    -> 0 true }T
 T{ ' asks-prop s" Lean.Kernel.check" says ' good s" Lean.Kernel.check" says -> 0 false 0 false }T
@@ -1106,6 +1106,11 @@ T{ ' asks-lost s\" \nLean.Kernel.whnf: not supported yet by LeanForth: its answe
 : asks-exactly ( -- ) prop prop expr-mk-app asks-type good ;
 T{ ' asks-exactly s" Lean.Kernel.check" says -> 0 false }T
 T{ ' asks-refused s\" \nLean.Kernel.check: not supported yet by LeanForth: its answer or its error can be another than Lean's: the" says -> 2 true }T
+\ The shell's LEAN_NAT_MAX_SIZE, when it asks for another size than Lean's default.
+: sized ( c-addr u -- ) nat-size-told 0 ends ;
+: sized-8 ( -- ) s" 8" sized ;   : sized-same ( -- ) s" 134217728" sized ;   : unsized ( -- ) 0 0 sized ;
+T{ ' sized-8 s" LEAN_NAT_MAX_SIZE: not supported yet by LeanForth: LeanForth's kernel keeps to Lean's default" says -> 2 true }T
+T{ ' sized-same s" LEAN_NAT_MAX_SIZE" says  ' unsized s" LEAN_NAT_MAX_SIZE" says -> 0 false 0 false }T
 T{ ' asks-lost s\" {\"operation\":\"Lean.Kernel.whnf\",\"verdict\":\"not supported yet by LeanForth\",\"reason\":\"its answer" by-json
    -> 2 true }T
 \ The report of a file that asked is that of the file that did not, line for line.
