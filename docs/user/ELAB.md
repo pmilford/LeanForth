@@ -312,7 +312,7 @@ code made itself, with other imports or with a constant that it put there withou
 term needs no constant.
 
 LeanForth's kernel keeps no metadata (`mdata`, which Lean's elaborator leaves in some types and values) either, nor whether a `let`
-was written as `have`. An answer that may have had one of these in Lean, from the question's term or from a constant it was made of,
+was written as `have`; a type that could be taken from the term asked about, as above, has its metadata. Another answer that may have had one of these in Lean, from the question's term or from a constant it was made of,
 is given without it, and can then be reduced further than in Lean. The report says so, status 2.
 
 **Errors of the kernel.** Lean code that asks `Lean.Kernel.check`, or adds a declaration itself (`Lean.addDecl`, `Environment.addDeclCore`), and catches the error gets
@@ -325,7 +325,7 @@ Lean may name first. The report then has this line too, for `Lean.Environment.ad
 Lean.Kernel.whnf: not supported yet by LeanForth: its answer or its error can be another than Lean's: the run may differ
 ```
 
-The line says "can be": it is also there for some answers that are Lean's, such as the normal form of `Nat.add x 3` for a variable `x`.
+The line says "can be": it is also there for some answers that are Lean's, when a definition that the kernel unfolded has metadata at a like place.
 
 Some differences are known that are not in the report, and the status stays 0 (all rare). None lets a refused declaration count, but
 code that looks at one can declare something else than in Lean, and a theorem about that is then accepted where Lean rejects the file
