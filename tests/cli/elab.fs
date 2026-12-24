@@ -7,6 +7,10 @@
 include ../support/scratch.fs
 include ../support/heap-watch.fs
 include ../bridge/support.fs
+\ The shell's LEAN_NAT_MAX_SIZE is the test's: shell-size.
+2variable shell-size   0 0 shell-size 2!
+: getenv ( c-addr u -- c-addr' u' )
+  2dup s" LEAN_NAT_MAX_SIZE" compare 0= if 2drop shell-size 2@ else getenv then ;
 require ../../src/load/elab.fs   \ the command as bin/leanforth loads it
 
 lf-bridge-private order+  lf-il order+
@@ -1107,7 +1111,7 @@ T{ ' asks-lost s\" \nLean.Kernel.whnf: not supported yet by LeanForth: its answe
 T{ ' asks-exactly s" Lean.Kernel.check" says -> 0 false }T
 T{ ' asks-refused s\" \nLean.Kernel.check: not supported yet by LeanForth: its answer or its error can be another than Lean's: the" says -> 2 true }T
 \ The shell's LEAN_NAT_MAX_SIZE, when it asks for another size than Lean's default.
-: sized ( c-addr u -- ) nat-size-told 0 ends ;
+: sized ( c-addr u -- ) shell-size 2! good ;
 : sized-8 ( -- ) s" 8" sized ;   : sized-same ( -- ) s" 134217728" sized ;   : unsized ( -- ) 0 0 sized ;
 T{ ' sized-8 s" LEAN_NAT_MAX_SIZE: not supported yet by LeanForth: LeanForth's kernel keeps to Lean's default" says -> 2 true }T
 T{ ' sized-8 s\" {\"operation\":\"LEAN_NAT_MAX_SIZE\",\"verdict\":\"not supported yet by LeanForth\",\"reason\":\"LeanForth's kernel" by-json

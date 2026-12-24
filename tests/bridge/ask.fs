@@ -443,7 +443,7 @@ T{ lx-start 3 funs names-shared? locals# lx-free binders-met memo-live? -> false
 \ (fun p : A => a) has the type forall q : A, A.
 : a-of ( c-addr u -- e ) A a0 0 lam-as ;
 : over-fun ( c-addr u -- e ) A A all s" q" a-of lam  -rot a-of app ;
-T{ notes-off s" p" over-fun query s" q" nm A A 0 expr-mk-forall answers? kernel-bare? lost? -> true true false }T
+T{ notes-off s" p" over-fun query s" q" nm A A 0 expr-mk-forall answers? kernel-bare? lost? -> true false true }T
 T{ s" q" over-fun query s" q" nm A A 0 expr-mk-forall answers? kernel-bare? lost? -> true false false }T
 T{ s" p" over-fun prop app query 0 ctor-get obj-tag kernel-bare? lost?  s" q" over-fun prop app query 9 exact-throw?
    -> 9 true false true }T
@@ -469,19 +469,23 @@ T{ a0 lf-diag-argument-apart misnamed?  A 0 bv lam lf-diag-argument-apart misnam
   env ref d lf-diag-argument-apart decl-asked exc-tag  d dec ;
 T{ A A w-def misnamed-decl notes-off -> 12 }T
 \ With any fuel the place is the right one or none: a limit is never taken for a refusal.
-variable tight-fuel   variable tight-end   variable tight-e
+variable tight-fuel   variable tight-end   variable tight-e   variable tight-env
+variable tight-at   \ the application that the exception names
 : tight-look ( e node -- exc | 0 ) tight-fuel @ lf-minfer-fuel !  way-down ;
 : tight-fault ( body -- outcome )
   0 0 0 lf-diag-argument-apart lf-diag!
   aq aq-term @ swap aq aq-lctx @ counted lf-diag-argument-apart ['] tight-look searched
   dup tight-end ! if 2drop 0 then fault-kept  outcome-rejected ;
 : fueled ( fuel -- r )
-  tight-fuel !  env ref no-lctx tight-e @ ref ['] tight-fault asked-check answered notes-off ;
-: right-place? ( r -- flag ) 0 ctor-get dup obj-tag 9 = if 2 ctor-get bad expr=? else drop false then ;
+  tight-fuel !  tight-env @ ref no-lctx tight-e @ ref ['] tight-fault asked-check answered notes-off ;
+: right-place? ( r -- flag ) 0 ctor-get dup obj-tag 9 = if 2 ctor-get tight-at @ expr=? else drop false then ;
 : honest-end? ( fuel -- flag )
   fueled right-place? tight-end @ 0= and  tight-end @ unreadable = or ;
 : dishonest ( n -- k ) 0 swap 0 do i honest-end? 0= if 1+ then loop ;
-12 deep-fault tight-e !
+env tight-env !  bad tight-at !  12 deep-fault tight-e !
+T{ 200 dishonest  0 fueled right-place?  look-fuel fueled right-place? -> 0 false true }T
+\ (Nor where a function's type is unfolded first: hg : G.)
+env8 tight-env !  s" hg" cst prop app dup tight-at ! tight-e !
 T{ 200 dishonest  0 fueled right-place?  look-fuel fueled right-place? -> 0 false true }T
 : sees ( -- 0 ) lf-minfer-fuel @ tight-end ! 0 ;
 T{ 0 box 0 ' sees searched tight-end @ -> 0 0 look-fuel }T

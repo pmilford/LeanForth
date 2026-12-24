@@ -205,7 +205,7 @@ sentences of its own; one whose place was not found; an unknown constant, a meta
 level in a term where Lean can come to a type error first, or in a value whose type is not surely one (`surely-type?`: a sort, or a constant whose type is a sort, for a theorem `Prop`);
 that of an unsafe definition's value, whose Environment has the definition in Lean; and a type that the guess does not fit, when an `mdata` may have been in it (`made-lacks?`, by `mdata.fs`). The status is then 2,
 unless Lean reported an error itself. `kernel-bare-each` has it for a given type with made-up names. It has it, too, when the names are the guess's but the term has two binders that are equal by `==` and not the same
-(`names-shared?`): Lean's cache of types finds a term by `==`, so the second gets the names of the first. More is told than differs, in both.
+(`names-shared?`): Lean's cache of types finds a term by `==`, so the second gets the names of the first; but for the type that `Lean.Kernel.check` answers this counts as an answer that can be another (`kernel-lost-each`, status 2), since the code that asked is the file's own. More is told than differs, in both.
 A fifth name, `Lean.Kernel.getDiagnostics`, is told when a declaration is added to an Environment whose `diagnostics` are on.
 Not told: the numbers in the names `_kernel_fresh.N` of the variables in an exception's context. Lean counts all that its
 check made until the throw, so the number needs Lean's whole run, with its caches.

@@ -23,9 +23,9 @@
 \ and stderr-handle are persistent. get-stdout and the other streams hold a Lean
 \ IO.FS.Stream made from them by the hook stream-of-handle (lf-rt-hooks), which a seed's
 \ export of IO.FS.Stream.ofHandle (lean_stream_of_handle) sets. Approximations: is-tty is
-\ always false; lock and unlock do nothing; the monotonic clocks are the wall clock
-\ (Gforth's ntime); getenv's empty value reads as unset. Processes, folder listings and
-\ new links give unsupportedOperation (tag 4, details "not supported by the LeanForth
+\ always false; lock and unlock do nothing; the monotonic clocks count microseconds (the
+\ sleeps' clock, lib/process.fs's steady-us); getenv's empty value reads as unset. Processes,
+\ folder listings and new links give unsupportedOperation (tag 4, details "not supported by the LeanForth
 \ runtime") and are noted, as does metadata on a host without lib/process.fs's stat; the
 \ network has no words. dbg-sleep waits by the system: Gforth's ms executes what stands in
 \ Gforth's event pipe, where a file's code can write (/proc/self/fd).
@@ -309,8 +309,8 @@ process-copies? [if]
 : io-metadata ( fname -- r ) true asked-metadata ;
 : io-symlink-metadata ( fname -- r ) false asked-metadata ;
 [then]
-: io-mono-ms-now ( -- x ) now-ns 1000000 / cell-to-nat ;
-: io-mono-nanos-now ( -- x ) now-ns cell-to-nat ;
+: io-mono-ms-now ( -- x ) steady-us 1000 / cell-to-nat ;
+: io-mono-nanos-now ( -- x ) steady-us 1000 * cell-to-nat ;
 \ lean_get_current_time: seconds and nanoseconds since 1970, two Ints, as an IO result.
 : get-current-time ( -- r )
   now-ns 1000000000 /mod cell-to-int swap cell-to-int 0 ctor-2 io-result-mk-ok ;

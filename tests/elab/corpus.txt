@@ -1242,7 +1242,8 @@ theorem t5 : saw5 = false := rfl
 theorem t7 : saw7 = false := rfl
 === kernel-lent-names
 lean 1
-says Lean.Kernel.check: answered without binder names:
+status 2 operation
+says Lean.Kernel.check: not supported yet by LeanForth: its answer or its error can be another than Lean's
 says saw6: accepted; axioms: none;
 import Lean.Meta.Check
 import Lean.Elab.Command

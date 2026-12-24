@@ -145,3 +145,59 @@ proposed repair:
 - **L7.** The six faults are planted in `tr-known-gaps.toml` but for `0 max`, which is gone with `rest-until`: `sleep-until` waits only while time is left. `kernel-types` prints the metadata and the hash of each type.
 - **L8.** The two naps are 20 and 400 ms and the test asks for their order alone; no upper bound on the time.
 - **L9.** `ELAB.md` lists the cases; the judgment is gone.
+
+## Re-check of the answers
+
+Range: `308cf9d12..4931a6054` (2 commits, `0dc13a2e4` and `4931a6054`). Findings: **0 high, 0 medium, 3 low.** 24 December 2026.
+
+**Mergeable.** M1 to M7 and L1 to L9 are closed. The low findings can go in before the join or into one plan row. `src/kernel`, `src/core` and `src/import` are unchanged (empty diff).
+
+### The five questions
+
+1. **My files again.** Of those that pinned Lean rejects, none ends with status 0 any more: `c1`, `a1`, `g1` now have 2, each with its line. `d1` and `f1` stay 2, `s1` and `e1` 0 (as Lean). What is left with status 0 is `kernel-lent-names` alone (it has a line)
+   and N of `_kernel_fresh.N` (`ELAB.md` only). **For t6 I recommend status 2: it costs nothing that I could find** (R1).
+2. **The second look.** I found no way for it to end by a limit untold. 20,000 deep: 1.5 s in `elab` (41.8 before), about 5 s on plain `gforth`, then `other`, told; the same for a function that is none, a `fun`'s domain that is no type, and 20,000 `fun`s. At 900 deep the exact place, untold, as it should be.
+   I suspected that `fuel-kept` could take an old number from an earlier comparison: not so. Only a comparison that says no leaves the job at 0; other refusals leave the real rest (tried with 0, 3 and 1e8 in the frames; and with the first question of a file, `k1.lean`, equal to Lean's).
+   State afterwards: the diagnostic, the notes and the mask are put back by the code, each new question sets its own fuel, and the terms go with the question's slot. After a look that ended by its limit a right declaration is accepted, nothing noted, and the next wrong one gets its exact exception.
+3. **Told when it can matter?** `getDiagnostics`: the flag read is the one Lean's kernel reads, in the Environment of the add, so every add that Lean counts is told. `set_option diagnostics true in theorem ..` is told (`h1.lean`), and so is all that follows while the flag stands;
+   `set_option diagnostics true in #check a` is not (`h2`, `h3`: status 0). More is told than differs: `h1` prints exactly what Lean prints and has status 2, since nobody knows whether the counts are looked at. Mathlib pays nothing: none of its 8,624 files sets the option.
+   `LEAN_NAT_MAX_SIZE=8`: Lean rejects `n1.lean`, ours 2 with the line. A value that is no number (`abc`) is told too, though Lean takes its default: harmless. The `mdata` line: `saw2` is told; `e1` (65 types) has no needless one.
+4. **Sleep.** Right on Gforth 1.0: `clock_gettime` with the monotonic clock, the end worked out once, each wait of the system for what is left; the test with signals is a real one. Gforth 0.7.3 has the wall clock: said in `RUNTIME.md` and in the header of `process.fs`, not in `ELAB.md`, which is right, as `elab` needs 1.0's areas for tasks. Not run on 0.7.3.
+5. **New faults or copies:** none beyond R1 to R3.
+
+### Low
+
+- **R1. Names lent by Lean's cache: status 2 instead of 0** (`src/bridge/ask.fs:329`). Who asks for a type: in Lean's own source only `checkWithKernel`, called at two places of `grind`, which throws the type away; in Mathlib's source nobody (one file asks `whnf`); of 200 surveyed Mathlib files one reached `Kernel.check`.
+  Those types have no binder as a rule (`IsCharP ..` is a `Prop`), and then nothing is asked. So only code of a file that looks at the type itself would pay. Tried in my copy: `kernel-lent-names` ends with 2, `kernel-types`' 65 types stay 0, four `grind` examples over fields and `Rat` stay 0. One row of `tests/bridge/ask.fs` (`over-fun`, "p") and the corpus case change.
+
+  ```forth
+  \ (Lean's cache of types can still have given it the names of another part of the term: the
+  \ code that asked is the file's own, so it counts.)
+  : names-noted ( -- )
+    of-check? read-binders? and if aq aq-term @ names-shared? if lost-noted then then ;
+  ```
+
+  Leave `names-doubted` (the exceptions) at status 0: a refused `addDecl` that a tactic catches is ordinary, and large proofs do have equal functions with other names. `ELAB.md` and `BRIDGE.md` need the sentence changed.
+- **R2. Three of my seven new faults survive the unit file they reach.** (a) `src/bridge/fault.fs`, `pi-shown`: `drop` for `went`, so running out while a function's type is unfolded is no limit; the test with every fuel from 0 to 199 has no such function: run it for `hg` (`env8`) too. (b) `src/cli/elab.fs`, `all-refused`: the shell's variable is never asked; the test calls `nat-size-told` itself. One run of `elab` with the variable set would do.
+  (c) `search-new`: `ft-named` not cleared, which only tells too much. Caught: a question's locals forgotten in `own-kept`, `ft-made` never freed, a theorem's type of any sort, microseconds for milliseconds.
+- **R3. `IO.monoMsNow` and `IO.monoNanosNow` are still the wall clock** (`src/rt/io.fs:312`, said in `RUNTIME.md`), though `steady-us` is now in the library that `io.fs` loads. A file that measures its sleep sees another clock than the sleep has. Older than this branch; use `steady-us` (it counts microseconds), or a plan row.
+
+### Style, reuse
+
+`forth-metrics` on the 8 changed files: 1,032 words, 68% of 1-2 lines, 31% of 3-5, none longer, no word without a stack comment. New state: the context record `binders-met`, empty between two calls. `aq-lost` now has two meanings (its comment says so); a field of its own would read better.
+Reuse: searched `src/` and `LIBRARY_WORDS.md` for clocks, waits, `sort?`, `type-of-const`, binder openers. `fun-opened-in` looks like `lctx.fs`'s `open-pi`, which also takes annotations off the domain, so it is no copy; `steady-us` is the first such clock. `check-duplicates` (184 groups, none new), `check-lib-callers`, `check-forth-quality`, `check-portable-forth`: clean.
+Cost of `names-shared?`: 250 nested `fun`s that all use every variable, 20,000 applications below: 6.8 s and 0.2 GB; ordinary terms some milliseconds.
+
+### What I ran
+
+In private copies of 4931a6054 (`tree2`, and `mut2` for faults and the trial of R1): `elab` on `c1 a1 g1 f1 d1 s1 e1 h1 h2 h3 n1 k1`, and with R1's change `t6 e1 k2`; pinned Lean on the new ones (`h1 h2 h3 n1 k1 t6 k2`); `tests/bridge/{ask,add-decl}.fs`, `tests/rt/{waits,io}.fs`, `tests/lib/process.fs`, `tests/cli/elab.fs`: pass; seven planted faults (`plant2.py`); the probes `probe4.fs`, `probe5.fs`.
+Not run: the corpus and module suites, `tests/kernel-calls`, `elab --all`, `make tier`, Gforth 0.7.3, a clock that is set back. This is an AI review and does not replace the owner's.
+
+### Answers to R1 to R3
+
+By the writer of the branch, 24 December 2026; not read by a reviewer yet.
+
+- **R1.** As proposed: `names-noted` tells it by `lost-noted`, `kernel-lent-names` ends with status 2.
+- **R2.** (a) Every amount of fuel from 0 to 199 for `hg` too; (b) `tests/cli/elab.fs` gives the shell's variable itself and runs the whole report. Both faults are planted (`trkg-fault-fuel-lost-unfolding`, `trkg-nat-size-unasked`).
+  (c) tells too much and never too little: left.
+- **R3.** Both words read `steady-us`, in microseconds (`trkg-mono-by-the-wall-clock`).

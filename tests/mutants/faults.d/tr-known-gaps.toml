@@ -374,10 +374,10 @@ reason = "the same variable under more binders is taken for another one, and equ
 [[fault]]
 id = "trkg-answer-names-unsaid"
 file = "src/bridge/ask.fs"
-old = '''names-shared? if bare-noted then then ;'''
-new = '''drop then ;'''
+old = '''names-shared? if lost-noted then then ;'''
+new = '''names-shared? if bare-noted then then ;'''
 test = "$GFORTH -r 16M tests/bridge/ask.fs"
-reason = "check's type can have the names of an equal function, and nothing says so"
+reason = "check's type can have the names of an equal function, and the status is 0"
 
 [[fault]]
 id = "trkg-made-type-lacks-unsaid"
@@ -466,3 +466,27 @@ old = '''s" LEAN_NAT_MAX_SIZE" ['] j-nat-size ['] t-nat-size differs ;'''
 new = ''';'''
 test = "$GFORTH -r 16M tests/cli/elab.fs"
 reason = "Lean refuses a number for the size that the shell allows, LeanForth takes it, and nothing says so"
+
+[[fault]]
+id = "trkg-fault-fuel-lost-unfolding"
+file = "src/bridge/fault.fs"
+old = '''if lf-minfer-whnf-job went then ;'''
+new = '''if lf-minfer-whnf-job drop then ;'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "out of fuel while a function's type is unfolded is taken for a type that is no function's"
+
+[[fault]]
+id = "trkg-nat-size-unasked"
+file = "src/cli/elab.fs"
+old = '''kernel-bare-each  s" LEAN_NAT_MAX_SIZE" getenv nat-size-told ;'''
+new = '''kernel-bare-each ;'''
+test = "$GFORTH -r 16M tests/cli/elab.fs"
+reason = "the shell's LEAN_NAT_MAX_SIZE is never asked for, and a file that Lean rejects has status 0"
+
+[[fault]]
+id = "trkg-mono-by-the-wall-clock"
+file = "src/rt/io.fs"
+old = ''': io-mono-nanos-now ( -- x ) steady-us 1000 *'''
+new = ''': io-mono-nanos-now ( -- x ) now-ns'''
+test = "$GFORTH -r 16M tests/rt/io.fs"
+reason = "IO.monoNanosNow is a clock that can be set back, and another than IO.sleep's"

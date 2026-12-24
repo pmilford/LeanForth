@@ -293,8 +293,7 @@ asks it in rings with a characteristic), `Lean.Kernel.whnf` (its weak head norma
 `Lean.Kernel.isDefEq`. LeanForth's kernel answers them. It keeps neither binder names nor whether an argument is explicit. LeanForth takes both
 from the term asked about where it can (the type of a constant, a variable, an application of one, a `fun` over these; a normal form that is the term itself); else a binder
 in an answer is named `x` and explicit: equal to Lean's by Lean's `==` as far as these two go, but it prints otherwise, and code that looks at these two can act
-otherwise than in Lean. The same can happen where the term has two functions that are equal but for these two: Lean's kernel keeps the types it
-has found by `==`, so in the type of the second it can write the names of the first. The report then has a line, and the status stays as it was, so read that line when it is there:
+otherwise than in Lean. The report then has a line, and the status stays as it was, so read that line when it is there:
 
 ```
 Lean.Kernel.check: answered without binder names: its binders can have other names and kinds than Lean's (x, or an equal one's)
@@ -315,6 +314,10 @@ term needs no constant.
 LeanForth's kernel keeps no metadata (`mdata`, which Lean's elaborator leaves in some types and values) either, nor whether a `let`
 was written as `have`; a type that could be taken from the term asked about, as above, has its metadata. Another answer that may have had one of these in Lean, from the question's term or from a constant it was made of,
 is given without it, and can then be reduced further than in Lean. The report says so, status 2.
+
+Where a term has two functions that are equal but for binder names and kinds, Lean's kernel, which keeps the types it has found by `==`, can write the names of the first in the type of
+the second. LeanForth writes each one's own. An answer of `Lean.Kernel.check` to such a term has the line `Lean.Kernel.check: not supported yet by LeanForth: its answer or its error can be another than Lean's: the run may differ`
+and status 2; for a type in an exception it is the line `answered without binder names`, and the status stays.
 
 **Errors of the kernel.** Lean code that asks `Lean.Kernel.check`, or adds a declaration itself (`Lean.addDecl`, `Environment.addDeclCore`), and catches the error gets
 Lean's own exception with its terms and local context (`appTypeMismatch`, `declTypeMismatch`, `funExpected` ...). It can be another than Lean's

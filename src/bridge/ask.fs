@@ -25,7 +25,8 @@
 \     info are not known to be Lean's (guess.fs), for which Lean's == does not ask
 \ kernel-lost-each ( xt -- )  the same for each that gave an answer which may lack an
 \     mdata or the mark of a `have` that Lean's has, so that Lean's == can tell them apart
-\     (mdata.fs), or an error that can be another than Lean's;
+\     (mdata.fs), or a type with the names that Lean's cache lent it,
+\     or an error that can be another than Lean's;
 \     Lean.Environment.addDeclCore is a name too, for the exception of a declaration, and
 \     Lean.Kernel.getDiagnostics, for the counts that LeanForth's kernel does not make
 \ kernel-told@ ( -- bare lost ), kernel-told! ( bare lost -- )  both as masks of bits, for
@@ -324,9 +325,10 @@ defer reach-locals ( e -- )
   aq aq-term @  of-check? 0= if named-as exit then
   ['] guess catch if drop 0 then typed-as ;
 : exact? ( -- flag ) aq aq-answer @ lean-form  swap aq aq-answer ! ;
-\ (Lean's cache of types can still have given it the names of another part of the term.)
+\ (Lean's cache of types can still have given it the names of another part of the term:
+\ the code that asked is the file's own and can look at them, so it counts.)
 : names-noted ( -- )
-  of-check? read-binders? and if aq aq-term @ names-shared? if bare-noted then then ;
+  of-check? read-binders? and if aq aq-term @ names-shared? if lost-noted then then ;
 : answer-given ( e -- r )
   aq aq-answer @ object? if
     exact? if drop names-noted else differences-noted then else drop then
