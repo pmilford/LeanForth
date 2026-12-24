@@ -17,6 +17,20 @@ T{ false twice-in again-thm =  true twice-in one-thm =  mp-twins -> true true 1 
 mp-free
 
 \ ---- What only this way has.
+\ An object that no module has under its name, as Lean code can put one there, equal to what
+\ two modules show: the constant is that of the module named, the first, also when a module
+\ that Lean left out (Plain, for hidD) was read before. (From another process it is refused.)
+: B' ( -- e ) s" B'" cst ;
+: tw-shown ( -- cinfo ) s" tw" B' 0 ax ci ;
+: tw-in ( c-addr u -- )   \ the module of that name, whose tw is by an axiom named so
+  {: a u :}  a u nm  tw-shown 1 md-part
+  a u B' 0 ax ci  s" tw" B' a u cst thm ci  2 md-part module+ ;
+: tw-of-none ( -- )
+  left-out  s" Q0" nm s" B'" prop 0 ax ci 1 md-part dup inc dup module+
+  s" Q1" tw-in s" Q2" tw-in  tw-shown sees  s" t" B' s" tw" cst thm adds ;
+tw-of-none
+T{ ends s" e" verdict s" t" verdict  s" Q1" nm ks-library-of 0<>  s" Q2" nm ks-library-of 0<>
+   mp-modules -> outcome-ok 0 0 true false 5 }T
 \ ---- The session stopped by another context's while the units are checked: no verdict of any.
 : other-session ( -- )
   context-new throw {: c :} c context-use  0 box fine 0 0 rot 0 box add-decl drop
