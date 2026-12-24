@@ -156,24 +156,30 @@ def well_placed(line):
     return proved <= ALLOWED | {"none"} and also <= ALLOWED and not unproved & (ALLOWED | {"none"})
 
 
+def quoted(name):
+    """A printed name as Lean's parser reads it, whatever its parts: each but a number in «»."""
+    return name if "«" in name else ".".join(p if p.isdigit() else f"«{p}»" for p in name.split("."))
+
+
 def unprefixed(name):
-    """A private name as a report has it: every declaration of a `module` file not `public` is one."""
-    return re.sub(r"^_private\.\w+\.0\.", "", name)
+    """A name of Lean's answer as a report has it: without «», and a private one (every declaration of
+    a `module` file not `public` is one) without its prefix."""
+    return re.sub(r"^_private\.\w+\.0\.", "", re.sub("[«»]", "", name))
 
 
 def axiom_failures(lean, path, text, report, options=()):
     """The declarations whose axioms Lean's #print axioms gives otherwise."""
     listed = [(n, set() if a == "none" else set(a.split(", ")) | set(also.split(", ") if also else ()))
               for n, a, also in ACCEPTED.findall(report) if n != "example" and "private" not in text]
-    path.write_text(text + "".join(f"#print axioms {n}\n" for n, _ in listed))
+    path.write_text(text + "".join(f"#print axioms {quoted(n)}\n" for n, _ in listed))
     _, output = lean_run(lean, path, *options)
     lean_axioms = {}
     for name, body in re.findall(r"'(\S+)' depends on axioms: \[([^\]]*)\]", output):
         lean_axioms[unprefixed(name)] = {a.strip() for a in body.split(",")}
     for name in re.findall(r"'(\S+)' does not depend on any axioms", output):
         lean_axioms[unprefixed(name)] = set()
-    return [f"axioms of {n}: LeanForth {sorted(a)}, Lean {sorted(lean_axioms.get(n, {'?'}))}"
-            for n, a in listed if a != lean_axioms.get(n)] + \
+    return [f"axioms of {n}: LeanForth {sorted(a)}, Lean {sorted(lean_axioms.get(unprefixed(n), {'?'}))}"
+            for n, a in listed if a != lean_axioms.get(unprefixed(n))] + \
         [f"an axiom under the wrong heading: {n}: accepted; {line}"
          for n, line in LINE.findall(report) if not well_placed(line)]
 

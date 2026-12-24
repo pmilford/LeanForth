@@ -162,3 +162,11 @@ old = '''.begin ?undisturbed all-refused'''
 new = '''.begin all-refused ?undisturbed'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "refusals are printed of a file of which nothing counts"
+
+[[fault]]
+id = "corpus-names-unquoted"
+file = "tests/elab/elab_corpus.py"
+old = '''#print axioms {quoted(n)}'''
+new = '''#print axioms {n}'''
+test = "GFORTH=$GFORTH python3 tests/elab/test_fork_server.py"
+reason = "Lean is asked for the axioms of a name that it cannot read, and a right file fails the corpus"
