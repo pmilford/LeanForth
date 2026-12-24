@@ -15,9 +15,12 @@ create told-copy 1000000 allot   \ (reading changes the bytes)
 : json-on ( -- ) true el el-json ! ;
 defer half-imports ( -- )  ' no-modules is half-imports
 : second-half ( -- n ) told$ ['] half-imports elab-second-half ;
+\ (The second half reads the modules that the text names, whatever the file's code changed.)
+: text-kenv ( -- kenv | 0 )
+  file-kenv dup if dup kenv-header if exit then then drop  el el-env @ ;
 : first-half ( xt -- )
   fresh json-on told-new  [: told elab-first-half ;] >string-execute 2drop
-  el el-env @ dup if counted then world-kenv ! ;
+  text-kenv dup if counted then world-kenv ! ;
 : by-halves ( xt -- n c-addr u ) first-half second-begins json-on ['] second-half >string-execute ;
 : by-one ( xt -- n c-addr u ) fresh json-on ['] ran >string-execute ;
 

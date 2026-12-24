@@ -40,15 +40,6 @@ lf-bridge >order lf-bridge-private >order lf-lib-private >order
 T{ s" import" part-of -> 0 box }T
 times-on
 T{ s" import" part-of s" probe" part-of s" imports" part-of -> part-imports box part-rest box part-rest box }T
-\ after-import's word is run once, on what the next import gives: not on another category's
-\ value, nor on that of an import made inside it, nor on the one after.
-variable t-given
-: t-noted ( r -- ) t-given @ 10 * swap unbox + t-given ! ;
-: t-import-of ( xt -- r ) >r s" import" mk-string overrides r> 1 0 alloc-closure 0 box profileit ;
-: t-five ( unit -- r ) drop 5 box ;
-: t-around ( unit -- r ) drop ['] t-five t-import-of drop  t-given @ 0= 7 and box ;
-0 t-given !  ' t-noted after-import
-T{ s" probe" part-of t-given @ ' t-around t-import-of t-given @ ' t-five t-import-of t-given @ -> part-rest box 0 7 box 7 5 box 7 }T
 T{ tm tm-watch sw-part @ -> part-rest }T
 false tm tm-on ! previous previous previous
 \ category and options borrowed: their counts as before.

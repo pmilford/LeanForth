@@ -34,8 +34,8 @@ It would add an exception, only by a switch, to rules R1 and R2 of [ADR 0024](00
   (built) R9, the file's own public part, stays whole, and so does the one answer to whether the file is a `module`. An import that Lean code
   replaced or added must be what its module shows, by the data Lean read of it. For a name that a declaration uses the very object is
   asked for, as in a full check of such a file. An import that the first check refuses stays refused.
-  (review) The modules are those of the file's text: Lean's own import of them ends before the file's first command, and the header it makes is held
-  from then on (`after-import`, `imports-noted`). When the finished file's header, in its kernel's copy or in the one that Lean writes the module from, has another array of imports, modules, module data or regions, code of
+  (review) The modules are those of the file's text: Lean's own import of them ends before the file's first command, and its header is that of the first Environment
+  that the front end marks as persistent (`file-kenv`). When the finished file's header, in its kernel's copy or in the one that Lean writes the module from, has another array of imports, modules, module data or regions, code of
   the file changed them, and nothing counts, status 2: `the file's code changed or reloaded what the file imports`.
 - **T3 What is not checked:** the proof of any imported theorem; a body that a module hides; what those rest on; whether the exported and
   the private part of a module agree (R6) on a body that the file sees; two hidden constants of one name (R7).

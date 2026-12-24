@@ -68,4 +68,6 @@ T{ ' noop held-by drop  ' noop held-by  ' checked-again held-by - -> 0 }T
 : swept ( -- code )
   real-hidT as-hidT  s" t" by-hidT adds  ends drop  s" t" verdict ;
 T{ ' swept ' not-rejected? rt-internal-panic heap-throw-sweep nip -> 0 }T
+\ An Environment without a header has no numbers of its constants' modules.
+T{ 0 box numbers-of -> 0 }T
 world{ ." bridge/recheck: done" cr bye

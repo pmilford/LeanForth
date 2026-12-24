@@ -516,8 +516,13 @@ T{ m-level undeclared s" u" lv succ undeclared s" v" lv undeclared s" v" nm name
 T{ s" u" lv s" v" lv level-mk-imax undeclared s" v" nm name-eq -> 1 }T
 T{ s" v" lv s" u" lv level-mk-max undeclared s" v" nm name-eq -> 1 }T
 previous
-\ The slot of the last refusal (-1 for a run refused before its slots).
-T{ env1 ref s" q" A A thm add drop ks-slot lf-input-count 1- = -> true }T
+\ The slot of the last refusal (-1 for a run refused before its slots), before the question
+\ for Lean's exception (bridge/ask.fs), which takes a slot of its own.
+variable slot-seen
+: unsettled ( r flag -- r flag ) ks-slot slot-seen ! ;
+: slot-of-q ( -- d ) [ lf-bridge-private >order ] action-of add-settled >r  ['] unsettled is add-settled
+  env1 ref s" q" A A thm add drop  r> is add-settled [ previous ] slot-seen @ ;
+T{ slot-of-q lf-input-count 1- = -> true }T
 T{ env1 ref huge-name add drop ks-slot -> -1 }T
 
 \ ---- Two branches of one Environment that define c differently, and a proof over both

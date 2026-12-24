@@ -32,7 +32,7 @@ defer by-name'   ' noop is by-name'   \ a test's own
   s" peeks.lean" named? if open# 1+ open-before @ <> if ends-itself then then
   ." said by the file" cr good ;
 : listed{ ( c-addr u -- )   \ the list's text; then more options, and all-run
-  list$ written  al-free  ['] by-name is file  world{ full-view'
+  list$ written  al-free  ['] by-name is file  world{ full-view'  nothing-imported
   0 writer-header !  ['] noop is in-writer  compare-free ks-close recheck-free
   refusals-free  arguments{ s" --seeds" arg+ s" tests/cli/elab-seeds" arg+ s" --all" arg+ list$ arg+ ;
 create printed 100000 allot   variable printed#

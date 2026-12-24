@@ -7,6 +7,10 @@
 include ../support/scratch.fs
 include ../support/heap-watch.fs
 include ../bridge/support.fs
+\ The shell's LEAN_NAT_MAX_SIZE is the test's: shell-size.
+2variable shell-size   0 0 shell-size 2!
+: getenv ( c-addr u -- c-addr' u' )
+  2dup s" LEAN_NAT_MAX_SIZE" compare 0= if 2drop shell-size 2@ else getenv then ;
 require ../../src/load/elab.fs   \ the command as bin/leanforth loads it
 
 lf-bridge-private order+  lf-il order+
@@ -88,16 +92,17 @@ set-order
 : one-of ( name -- list ) dup inc 0 box list-cons ;
 : truth ( -- decl ) s" p" type0 prop 1 def ;
 \ ---- Files: words that add declarations to env, and the final environment made of it.
-\ Lean's importModules, as its profiler sees it: an Except of an Environment, or an error.
-\ (The error holds what would be read as the file's own header.)
+\ The import of the file's text: Lean marks the Environment that it makes, unless one is
+\ marked; an import that fails marks none, and there is no second.
 variable import-fails   import-fails off
-: import-answer ( unit -- r )
-  drop  0 box 0 box 0 box 0 box 0 box header' 2 6 0 alloc-ctor
-  5 field! 4 field! 3 field! 2 field! 1 field! 0 field!  import-fails @ 0= 1 and ctor-1 ;
-: no-options ( -- o ) 1 box 0 1 1 alloc-ctor 0 field! 1 cells 0 flag-at ;   \ Options.empty
-: import-with ( xt -- ) 1 0 alloc-closure {: fn :}
-  s" import" mk-string no-options fn 0 box profileit dec ;
-:noname ( -- ) ['] import-answer import-with ; is text-imported
+variable not-asked   \ what stands for the Environment until the import, or 0 after it
+: nothing-imported ( -- ) 0 box file!  runtime-first-marked not-asked ! ;
+: imported-kenv ( -- kenv )
+  0 box 0 box 0 box 0 box 0 box header' 2 6 0 alloc-ctor
+  5 field! 4 field! 3 field! 2 field! 1 field! 0 field! ;
+:noname ( -- )
+  runtime-first-marked not-asked @ <> if exit then  not-asked off
+  import-fails @ 0= if imported-kenv file! then ; is text-imported
 : add ( decl -- )
   >r env @ dup inc 0 0 r> 0 box add-decl
   dup obj-tag if 0 ctor-get env ! else drop then ;
@@ -109,8 +114,8 @@ variable import-fails   import-fails off
 : ends-with ( n -- ) env @ swap newest-of 0 ended ;   \ n of them the file's own
 : failed ( -- ) 0 box final ! ;
 : fresh ( xt -- )
-  is file world{ 0 box file!  0 box publics !  0 writer-header !  ['] noop is in-writer  header @ 0= if full-view' then
-  compare-free ks-close recheck-free text-imports-free refusals-free el /el erase cli-start
+  is file world{ nothing-imported  0 box publics !  0 writer-header !  ['] noop is in-writer  header @ 0= if full-view' then
+  compare-free ks-close recheck-free refusals-free el /el erase cli-start
   s" f.lean" el el-file 2! strict? @ cli-strict-axioms! ;
 : ran ( -- n ) ['] elab-file catch ?dup if stopped else 0 then ;
 : elab-of ( xt -- n c-addr u ) fresh ['] ran >string-execute ;   \ the status, what is printed
@@ -1089,9 +1094,9 @@ T{ asks ' good status-of -> 0 }T
 \ An answer of the kernel without binder names: said, the status as it was; not when it is of an
 \ earlier file.
 : asks-type ( e -- ) env @ dup inc 0 box rot kernel-check dec ;
-: asks-fun ( -- ) prop 0 bv lam asks-type good ;
+: asks-fun ( -- ) s" x" nm type0 prop prop 0 bv lam 0 expr-mk-let asks-type good ;
 : asks-prop ( -- ) prop asks-type good ;
-T{ ' asks-fun s\" \nLean.Kernel.check: answered without binder names: every binder in what" says -> 0 true }T
+T{ ' asks-fun s\" \nLean.Kernel.check: answered without binder names: its binders can have" says -> 0 true }T
 T{ ' asks-fun s\" {\"operation\":\"Lean.Kernel.check\",\"verdict\":\"answered without binder names\"," by-json
    -> 0 true }T
 T{ ' asks-prop s" Lean.Kernel.check" says ' good s" Lean.Kernel.check" says -> 0 false 0 false }T
@@ -1100,8 +1105,18 @@ T{ ' asks-prop s" Lean.Kernel.check" says ' good s" Lean.Kernel.check" says -> 0
 : asks-lost ( -- )
   s" md" type0 0 box prop expr-mk-mdata prop all 1 def add  env @ dup inc 0 box s" md" cst kernel-whnf dec good ;
 T{ ' asks-lost s\" \nLean.Kernel.whnf: not supported yet by LeanForth: its answer or its error can be another than Lean's: the" says -> 2 true }T
-: asks-refused ( -- ) prop prop expr-mk-app asks-type good ;
+: asks-refused ( -- ) prop s" gone" cst expr-mk-app asks-type good ;
+\ (Lean's own error, with its terms: nothing to say.)
+: asks-exactly ( -- ) prop prop expr-mk-app asks-type good ;
+T{ ' asks-exactly s" Lean.Kernel.check" says -> 0 false }T
 T{ ' asks-refused s\" \nLean.Kernel.check: not supported yet by LeanForth: its answer or its error can be another than Lean's: the" says -> 2 true }T
+\ The shell's LEAN_NAT_MAX_SIZE, when it asks for another size than Lean's default.
+: sized ( c-addr u -- ) shell-size 2! good ;
+: sized-8 ( -- ) s" 8" sized ;   : sized-same ( -- ) s" 134217728" sized ;   : unsized ( -- ) 0 0 sized ;
+T{ ' sized-8 s" LEAN_NAT_MAX_SIZE: not supported yet by LeanForth: LeanForth's kernel keeps to Lean's default" says -> 2 true }T
+T{ ' sized-8 s\" {\"operation\":\"LEAN_NAT_MAX_SIZE\",\"verdict\":\"not supported yet by LeanForth\",\"reason\":\"LeanForth's kernel" by-json
+   -> 2 true }T
+T{ ' sized-same s" LEAN_NAT_MAX_SIZE" says  ' unsized s" LEAN_NAT_MAX_SIZE" says -> 0 false 0 false }T
 T{ ' asks-lost s\" {\"operation\":\"Lean.Kernel.whnf\",\"verdict\":\"not supported yet by LeanForth\",\"reason\":\"its answer" by-json
    -> 2 true }T
 \ The report of a file that asked is that of the file that did not, line for line.
@@ -1330,12 +1345,6 @@ T{ ' over-seen-kept s\" \nu: accepted on trust; axioms seen: none; uses 2 import
    ' under-other s\" \nu: not supported yet by LeanForth: it uses 'it', which was another constant when it was elaborated\n" trusted-says
    ' under-lost s\" \nu: not supported yet by LeanForth: it uses 'it', which is not in the finished file\n" trusted-says
    -> 6 true 2 true 2 true }T
-\ The hidden constant behind a body was read for another Environment than the finished one.
-: other-reads ( -- )
-  over-hidden  mk-empty-array regions' @ [: ( a r -- a' ) dup inc array-push ;] array-each regions' !
-  1 ends-with ;
-T{ ' other-reads s\" \nerror: the file's code added to an environment of its own, with other imports than the finished file's\n" trusted-says
-   ' other-reads s\" \nu: " trusted-says -> 2 true 2 false }T
 T{ ' unpaired-module s\" \nerror: the modules of the final environment and their files do not pair\n" trusted-says -> 4 true }T
 \ The same when a hidden constant was asked for before the end: 4, no internal fault.
 : unpaired-early ( -- )
@@ -1373,17 +1382,16 @@ T{ ' other-written other-imports-said -> 2 true }T
 T{ ' other-text other-imports-said ' other-regions other-imports-said
    ' other-modules other-imports-said ' other-datas other-imports-said
    ' failed-import other-imports-said -> 2 true 2 true 2 true 2 true 2 true }T
-\ What the trust holds is let go: the two headers and the marks; the headers are the caller's
-\ as before.
+\ What the trust holds is let go: the marks; the header is the caller's as before.
 : final-whole ( -- env ) final @ 0 ctor-get ;
 : final-env ( -- kenv ) final-whole base-of ;
 : users ( kenv -- n ) kenv-header rc@ ;
-: trust-holds ( -- blocks users users outcome )
-  ['] honest trusted 3drop  pass-free mp-free  0 box import-answer dup 0 ctor-get {: r first :}
-  live-blocks @ final-env users first users {: b u v :}
-  r first-noted  final-whole final-env imports-believed  pass-free mp-free  >r
-  text-imports-free  live-blocks @ b -  final-env users u -  first users v -  r> ;
-T{ trust-holds -> 0 0 0 outcome-ok }T
+: trust-holds ( -- blocks users outcome )
+  ['] honest trusted 3drop  pass-free mp-free
+  live-blocks @ final-env users {: b u :}
+  final-whole final-env imports-believed  pass-free mp-free  >r
+  live-blocks @ b -  final-env users u -  r> ;
+T{ trust-holds -> 0 0 outcome-ok }T
 \ The same without the switch, in a `module` file and in any other (ADR 0024 R10): whatever the
 \ kernel accepted, nothing of the file counts; what it rejected is told and gives the status.
 : imports-spoiled ( xt -- flag flag n )   \ said and nothing accepted; the status

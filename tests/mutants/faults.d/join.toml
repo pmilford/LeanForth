@@ -391,8 +391,8 @@ reason = "an equal constant of a second environment is called another constant"
 [[fault]]
 id = "rt-clock-backwards"
 file = "src/rt/io.fs"
-old = ''': io-mono-ms-now ( -- x ) now-ns 1000000 / cell-to-nat ;'''
-new = ''': io-mono-ms-now ( -- x ) now-ns negate 1 rshift 1000000 / cell-to-nat 2000 ms ;'''
+old = ''': io-mono-ms-now ( -- x ) steady-us 1000 / cell-to-nat ;'''
+new = ''': io-mono-ms-now ( -- x ) steady-us negate 1 rshift 1000 / cell-to-nat 2000 ms ;'''
 test = "$GFORTH tests/rt/io.fs"
 reason = "the millisecond clock runs backwards"
 

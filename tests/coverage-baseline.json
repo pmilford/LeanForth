@@ -1040,7 +1040,7 @@
   "src/lib/process.fs": {
    "blocks": 108,
    "never_run": 1,
-   "reason": "unreachable: for the counter alone: process.fs:116, process-end's system call, which every copy runs: the process ends in it, so its count is never written (tests/support/copy-coverage.fs writes the others just before)"
+   "reason": "unreachable: for the counter alone: process.fs:127, process-end's system call, which every copy runs: the process ends in it, so its count is never written (tests/support/copy-coverage.fs writes the others just before)"
   },
   "src/lib/runs.fs": {
    "blocks": 141,

@@ -8,21 +8,27 @@
 \ kernel-whnf ( env lctx e -- r )        Lean.Kernel.whnf: e's weak head normal form
 \ kernel-is-def-eq ( env lctx a b -- r ) Lean.Kernel.isDefEq: a Bool
 \     Every argument consumed (as the seeds' records say); r is Except.ok of the answer,
-\     or Except.error of a Kernel.Exception. For check: Lean's own when the audit before
-\     the kernel refuses e and e is one node; else one that can be another than Lean's
-\     (told by kernel-lost-each): of two faults the audit can find the other one, and for
-\     the kernel's refusal it is `other` with Lean's heading, where Lean's has terms;
+\     or Except.error of a Kernel.Exception. For check: Lean's own (fault.fs's when the
+\     kernel refuses e), or one that can be another than Lean's (told by
+\     kernel-lost-each): of two faults the audit before the kernel can find the other
+\     one, and a place that fault.fs does not find gives `other` with Lean's heading;
 \     else `other "LeanForth: Lean.Kernel.X has no answer: ..."`, noted for elab's report
 \     (rt/io.fs's io-asked-noted), which then gives status 2. Lean's kernel can answer
 \     whnf and isDefEq of every term; LeanForth has no answer for one with a metavariable,
 \     an unknown or loose variable or an unknown constant, and can have one for another
 \     term that check refuses.
+\ It sets add-decl.fs's add-settled: the exception for a declaration that the kernel
+\     refused, asked for in the same way after the refusal; and what the add cannot give
+\     as Lean does is told.
 \ kernel-bare-each ( xt -- )  xt ( c-addr u -- ) on the Lean name of each function that
-\     has, since kernel-bare-clear ( -- ), given an answer without a binder's name and
-\     info, for which Lean's == does not ask
+\     has, since kernel-bare-clear ( -- ), given an answer with a binder whose name and
+\     info are not known to be Lean's (guess.fs), for which Lean's == does not ask
 \ kernel-lost-each ( xt -- )  the same for each that gave an answer which may lack an
 \     mdata or the mark of a `have` that Lean's has, so that Lean's == can tell them apart
-\     (mdata.fs), or an error that can be another than Lean's
+\     (mdata.fs), or a type with the names that Lean's cache lent it,
+\     or an error that can be another than Lean's;
+\     Lean.Environment.addDeclCore is a name too, for the exception of a declaration, and
+\     Lean.Kernel.getDiagnostics, for the counts that LeanForth's kernel does not make
 \ kernel-told@ ( -- bare lost ), kernel-told! ( bare lost -- )  both as masks of bits, for
 \     another process
 \
@@ -55,6 +61,8 @@ require ./add-decl.fs
 require ./lctx.fs
 require ./read-back.fs
 require ./mdata.fs
+require ./guess.fs
+require ./fault.fs
 require ../rt/io.fs
 require ../rt/tasks.fs
 
@@ -69,11 +77,15 @@ begin-structure /aq
   /memo +field aq-met       \ the names of the free variables met
   /memo +field aq-mdata     \ terms under an mdata node: the closed term's, and those of
                             \ the constants that the check looked up (mdata.fs)
-  field: aq-lost            \ true: the term has one that the context lacks
+  field: aq-lost            \ true: the term has one that the context lacks; of an
+                            \ exception found, a type in it may lack an mdata
   field: aq-astray          \ true: only a local's type or value has one
   field: aq-params          \ every universe parameter met, once, a List (owned)
   field: aq-outcome         \ how the check ended
-  field: aq-answer          \ the answer found, an Expr (owned) or a boxed flag, or 0
+  field: aq-answer          \ the answer found, an Expr (owned) or a boxed flag, or 0; of
+                            \ a refused term Lean's exception
+  field: aq-decl            \ a declaration that was refused (borrowed), and the code of
+  field: aq-code            \ its refusal
 end-structure
 /aq context-record: aq
 2 cells context-record: bare    \ a bit for each function (kernel-bare-each), and the
@@ -89,7 +101,8 @@ lf-bridge set-current
 lf-bridge-private set-current
 : told-one ( xt mask ask -- xt mask )
   2dup mask-bit? if io-asked-name 3 pick execute else drop then ;
-: told-each ( xt mask -- ) asked-check told-one asked-whnf told-one 2drop ;
+: told-each ( xt mask -- ) asked-check told-one asked-whnf told-one
+  asked-decl told-one asked-counts told-one 2drop ;
 lf-bridge set-current
 : kernel-bare-each ( xt -- ) bare @ told-each ;
 : kernel-lost-each ( xt -- ) bare cell+ @ told-each ;
@@ -107,6 +120,7 @@ lf-bridge-private set-current
 : unanswered ( s -- r ) aq aq-ask @ unanswered-of ;
 : no-answer ( c-addr u -- r ) msg-new unanswered ;
 : of-check? ( -- flag ) aq aq-ask @ asked-check = ;
+: of-whnf? ( -- flag ) aq aq-ask @ asked-whnf = ;
 \ (The exceptions made here are check's; Lean may answer the others all the same.)
 : lean-refuses ( exc -- r )
   of-check? if except-error exit then
@@ -157,8 +171,6 @@ defer reach-locals ( e -- )
   aq aq-term @ 0 locals# ['] expr-mk-lambda close ;
 : hidden? ( -- flag ) kd kd-kenv @ parts-hidden? exported-view @ 0= and ;
 : mvar-text ( -- c-addr u ) s" kernel type checker does not support meta variables" ;
-: one-node? ( e -- flag )
-  peeled expr-kind  dup k-app k-let 1+ within  swap k-proj = or 0= ;
 \ A fault that the audit found: Lean's own exception when the term is that one node; else
 \ Lean can come to another fault first, and it is told.
 : audit-refuses ( exc -- r )
@@ -218,10 +230,13 @@ defer reach-locals ( e -- )
 : fields-kept ( e -- )
   begin dup expr-kind k-pi = while
     dup binding-domain mdata-kept binding-body repeat drop ;
+\ (A normal form has nothing of a constant's type: whnf infers types for K and structure
+\ eta alone, whose parameters the rule drops.)
+: type-kept ( val kind -- )
+  over val-type mdata-kept  info-ctor = if val-type fields-kept else drop then ;
 : cinfo-mdata ( cinfo -- )
   dup cinfo-val swap cinfo-kind {: v k :}
-  k info-ctor = if v val-type fields-kept then
-  v val-type mdata-kept  v k val-value ?dup if mdata-kept then
+  of-whnf? 0= if v k type-kept then  v k val-value ?dup if mdata-kept then
   k info-rec = if v recv-rules [: ( rule -- ) rule-rhs mdata-kept ;] list-each then ;
 : look-mdata ( k -- )
   lf-look-at @ lf-look-name id>name  dup find+ ?dup if cinfo-mdata then  dec ;
@@ -233,8 +248,34 @@ defer reach-locals ( e -- )
 : answer-read ( term -- outcome )
   locals-array ['] read-back catch if 2drop outcome-unsupported exit then
   aq aq-answer !  looked-mdata ;
+\ What the question's own terms have under an mdata: its term and its locals' types and
+\ values, with the free variables that the answer has.
+: term-kept ( e -- ) aq aq-mdata mdatas-of-own ;
+: local-kept ( i -- )
+  dup local-type term-kept  local-value dup object? if term-kept else drop then ;
+\ (whnf drops the mdata at the head of the term, and of each function applied there.)
+: head-kept ( e -- )
+  peeled dup app? if dup app-arg term-kept app-fn recurse else term-kept then ;
+: asked-kept ( -- ) aq aq-term @ of-whnf? if head-kept else term-kept then ;
+: own-kept ( -- ) asked-kept  locals# 0 ?do i local-kept loop ;
+\ The kernel has refused the term: Lean's exception for it, if its place is found, and
+\ whether a type in it that LeanForth made may lack an mdata.
+: lacks? ( type -- flag ) false aq aq-mdata mdata-lost? ;
+: made-lacks? ( -- flag )
+  fault-made array-size 0= if false exit then
+  own-kept  looked-mdata ok? if fault-made ['] lacks? array-first 0<> else true then ;
+: fault-kept ( exc|0 -- )
+  dup aq aq-answer !  if made-lacks? aq aq-lost ! then ;
+: refused-there ( body outcome -- outcome )
+  dup outcome-rejected = if
+    swap aq aq-term @ swap aq aq-lctx @ ks-code term-fault fault-kept else nip then ;
+\ The same of a declaration refused before with aq-code; the term is decl-term's.
+: decl-job ( body -- outcome )
+  0 0 0 aq aq-code @ lf-diag!
+  aq aq-term @ swap aq aq-decl @ aq aq-code @ decl-fault fault-kept  outcome-rejected ;
 \ The jobs. whnf and isDefEq want the term with free variables in it, as Lean has it.
-: check-job ( body -- outcome ) lf-minfer-walk ok-then? if answer-read then ;
+: check-job ( body -- outcome )
+  dup lf-minfer-walk ok-then? if nip answer-read else refused-there then ;
 \ The same type without a check (Lean's infer_only): what it looks up is what the type
 \ is made of, without the constants that check unfolds to compare two types.
 : infer-job ( body -- outcome )
@@ -265,15 +306,10 @@ defer reach-locals ( e -- )
 : step-run ( e -- )
   outcome-unknown aq aq-outcome !
   question-cinfo dup default-fuel ['] question ks-ask dec ;
-\ The answer may lack an mdata that Lean's has: one of the question's own (of its term and
-\ its locals' types and values, with the free variables that the answer has), or of a
+\ The answer may lack an mdata that Lean's has: one of the question's own or of a
 \ constant. For check, only when it still may with the constants that its type is made of.
-: term-kept ( e -- ) aq aq-mdata mdatas-of-own ;
-: local-kept ( i -- )
-  dup local-type term-kept  local-value dup object? if term-kept else drop then ;
-: own-kept ( -- ) aq aq-term @ term-kept  locals# 0 ?do i local-kept loop ;
 : may-lack? ( -- flag )
-  own-kept  aq aq-answer @  aq aq-ask @ asked-whnf =  aq aq-mdata mdata-lost? ;
+  own-kept  aq aq-answer @  of-whnf?  aq aq-mdata mdata-lost? ;
 : inferred? ( e -- flag )
   aq aq-mdata memo-free  ['] infer-job aq aq-job !  step-run  aq aq-outcome @ ok? ;
 : lost-mdata? ( e -- flag ) {: e :}
@@ -283,11 +319,24 @@ defer reach-locals ( e -- )
 \ (A flag has no names or mdata to miss.)
 : differences-noted ( e -- )
   lost-mdata? if lost-noted then  read-binders? if bare-noted then ;
+\ The answer as Lean writes it, when that is known: the guess at the term's type
+\ (guess.fs), or for whnf the term itself, if the answer is equal to it.
+: lean-form ( answer -- answer' flag )
+  aq aq-term @  of-check? 0= if named-as exit then
+  ['] guess catch if drop 0 then typed-as ;
+: exact? ( -- flag ) aq aq-answer @ lean-form  swap aq aq-answer ! ;
+\ (Lean's cache of types can still have given it the names of another part of the term:
+\ the code that asked is the file's own and can look at them, so it counts.)
+: names-noted ( -- )
+  of-check? read-binders? and if aq aq-term @ names-shared? if lost-noted then then ;
 : answer-given ( e -- r )
-  aq aq-answer @ {: answer :}
-  answer object? if differences-noted else drop then  answer counted except-ok ;
-\ (The kernel does not give back the terms that Lean's exception has.)
+  aq aq-answer @ object? if
+    exact? if drop names-noted else differences-noted then else drop then
+  aq aq-answer @ counted except-ok ;
+: fault-noted ( -- ) fault-bare? if bare-noted then  aq aq-lost @ if lost-noted then ;
+\ (A place that was not found: Lean's exception has terms that nobody gave.)
 : kernel-refused ( -- r )
+  aq aq-answer @ ?dup if fault-noted  counted except-error exit then
   lost-noted  ks-code rule-msg text-exc lean-refuses ;
 : no-verdict-text ( -- s )
   ks-broken? if s" the kernel session has stopped" msg-new exit then
@@ -322,16 +371,59 @@ defer reach-locals ( e -- )
 \ The Environment that the file imported, when the question is about one made of it.
 : imported-here ( -- kenv | 0 )
   file-kenv dup if dup imports-of kd kd-kenv @ imports-of <> if drop 0 then then ;
+\ The Environment whose constants a question may bring into the session. (That of a
+\ refused declaration asks for nothing new: the add has met them all, over the same one.)
+: known-kenv ( -- kenv | 0 ) aq aq-decl @ if kd kd-kenv @ else imported-here then ;
 : cut-off ( code -- r 0 | code )
   kss-open? if cl-forget then  dup deep? if drop too-deep 0 then ;
 : guarded-asked ( -- r )
   kss-open? 0= {: new? :}
-  imported-here ['] reply ['] ks-apart catch dup if nip nip cut-off then
+  known-kenv ['] reply ['] ks-apart catch dup if nip nip cut-off then
   new? let-go-of throw ;
 : busy-answer ( kenv lctx e job ask -- r )   \ (aq is the running question's)
   nip >r dec dec dec s" the kernel is at work on a declaration" msg-new r> unanswered-of ;
 : questioned ( kenv lctx e job ask -- r )
   aq-start 0 box default-fuel call-start ['] guarded-asked during-own ;
+
+\ ---- Lean's exception for a declaration that the kernel refused (add-decl.fs): the
+\ question is LeanForth's own, so what it tells and notes is taken back.
+: decl-term ( decl -- e )   \ its type applied to its value, or to its type again
+  dup decl-val swap decl-kind {: v k :}
+  v val-type counted  v k val-value ?dup 0= if v val-type then counted expr-mk-app ;
+: decl-asked ( kenv decl code -- r ) {: decl code :}
+  0 box decl decl-term ['] decl-job asked-decl aq-start  decl aq aq-decl !
+  code aq aq-code !  0 box default-fuel call-start  ['] guarded-asked during-own ;
+: quietly ( i*x xt -- j*x )
+  kernel-told@ io-refused-mask@ {: b l m :}
+  execute  b l kernel-told!  m io-refused-mask! ;
+: its-own ( r -- exc | 0 )   \ not an `other`, nor a limit
+  dup 0 ctor-get {: r exc :}
+  r obj-tag 0= exc object? and if exc obj-tag 12 < else false then
+  if exc counted else 0 then  r dec ;
+: settled-by ( exc exc'|0 -- exc'' )
+  ?dup if swap dec fault-noted else lost-noted then ;
+: apart-settled ( exc -- exc' )
+  kd kd-asks @  0 kd kd-asks !
+  dup if kd kd-decl @ ks-code ['] decl-asked quietly its-own then
+  asked-decl aq aq-ask !  settled-by ;
+\ Lean's own refusal of several members can be of another one, or in other words (a mutual
+\ definition's own rules come before its members: kd-at 0); and the Environment in it has
+\ an unsafe definition whose value is wrong.
+: with-own? ( -- flag )
+  kd kd-decl @ decl-kind kind-induct =  kd kd-at @ 0<> or  kd kd-own @ 0<> or
+  kd kd-code @ exit-rejected = and ;
+: refusal-settled ( exc -- exc' )
+  asked-decl aq aq-ask !  with-own? if lost-noted then
+  kd kd-apart @ if apart-settled then ;
+\ With `set_option diagnostics true` Lean's kernel counts what it unfolds into the
+\ Environment that the add gives (Environment.diagnostics.enabled).
+: counts-wanted? ( kenv -- flag )
+  dup kenv-header if 1 ctor-get 1 cells ctor-get-uint8 0<> else drop false then ;
+:noname ( r flag -- r' flag )
+  dup 0= if swap refusal-settled swap exit then
+  over counts-wanted? if asked-counts aq aq-ask ! lost-noted then ;
+is add-settled
+
 \ (This toKernelEnv may wait for a task; what follows it may not: BRIDGE.md.)
 : answered ( env lctx e job ask -- r ) {: env lctx e job ask :}
   env to-kernel-env lctx e job ask

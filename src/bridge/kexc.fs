@@ -20,9 +20,7 @@
 \                                           deepRecursion 15, interrupted 16
 \                                           (boxes: no fields)
 \ The other constructors (funExpected 5 .. invalidProj 10) carry a local
-\ context and terms of the kernel's own run, which LeanForth's kernel does
-\ not give back; the add path reports those refusals as `other`
-\ (docs/development/BRIDGE.md, "Adding declarations").
+\ context and terms: fault.fs makes them, after the refusal.
 \ Messages, as a Lean String built piece by piece: msg-new ( c-addr u -- s ),
 \ msg+ ( s c-addr u -- s' ), msg-name+ ( s name -- s' ) the name as C++'s
 \ operator<< on a name writes it (kernel/../util/name.cpp: its parts joined

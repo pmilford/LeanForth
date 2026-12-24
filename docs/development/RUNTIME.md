@@ -215,8 +215,9 @@ compiled callers.
   unchanged without a message); `Array`'s print Lean's message.
 - Tasks follow Lean's task manager on one thread ([below](#tasks-on-one-thread)). A thunk
   forced while another task computes it is waited for, as in Lean; one that forces itself is a deadlock (Lean's never ends).
-- IO: `isTty` is false; `lock` does nothing; `metadata` has the size, one link, the type
-  file and time 0; the monotonic clocks are the wall clock (Gforth's `ntime`); `getenv`'s
+- IO: `isTty` is false; `lock` does nothing; `metadata` and `symlinkMetadata` ask the system's `stat`, as Lean does, and never open
+  the file (refused and noted on a host that is not x86-64 Linux); `IO.sleep` waits by the system's `poll` and its monotonic clock (`sleep-until`), since Gforth's
+  `ms` executes what stands in its event pipe; `IO.monoMsNow` and `IO.monoNanosNow` read the same clock, in microseconds; `getenv`'s
   empty value reads as unset; `get-stdout` and the other streams need Lean's
   `IO.FS.Stream.ofHandle` (`stream-of-handle`, a hook that the seed's export sets). `IO.getTID`
   (`io-get-tid`) is the process id in `main`, as Linux gives the main thread, and the
@@ -286,10 +287,15 @@ modules, then calls `lean_init_task_manager`, runs `main`, then
   or several in turn ends, and a program that looks fewer times before it makes what the
   task waits for reads what Lean reads. The looker is put aside for it like a waiter, until a task has run or another waiter has gone on, or nothing
   else is there to go on. So the 16 looks are one of the orders that Lean's threads can give: a task that a look began may wait for the looker. Still
-  different: a task that runs until it is canceled, begun by a look, runs for ever where Lean's poller goes on; and so does a loop that only reads a reference until another task writes it, as it neither waits nor looks. (On Gforth 0.7.3 the
+  different: a task that runs until it is canceled, begun by a look, runs for ever where Lean's poller goes on; and so does a loop that only reads a reference until another task writes it, as it neither waits, looks nor sleeps. (On Gforth 0.7.3 the
   task runs on the looker's own stack.) Lean's front end looks once and then waits or goes another way
   (`traceBlock`, `SnapshotTask.get?`, `AddConstAsyncResult.commitCheckEnv`); only the
   server's loops poll.
+- **`IO.sleep`** outside `unswitched` puts the sleeper aside until its time is up (`sleeps`); others run meanwhile, and with nothing
+  left to run the process sleeps until the first sleeper is due. So a loop that sleeps until another task has written something, or until
+  `IO.checkCanceled`, ends. The time is the system's monotonic clock (`steady-us` in `lib/process.fs`): a clock set back or forward changes no sleep, and a signal does not start one again
+  (on a host without the system's calls, Gforth 0.7.3 among them, it is the wall clock). Inside `unswitched`, or with no other task there, it only sleeps: by the system (`sleep-ms`), as Gforth's
+  `ms` would execute what stands in Gforth's event pipe. A sleep can be longer than asked, by what the others take.
 - **What a waiting task has**: a thunk it computes, a reference it has taken out (`ST.Ref.modify`), and a lock are waited for in the same way
   (`fill-wait` in `io.fs`, `sync.fs`). A recursive mutex knows the stack that has it, as one stack stands for one thread of Lean's: a `sync` task that runs on the holder's stack has it too, another task waits, and its `tryLock` gives false. (On Gforth 0.7.3, with one stack, it knows the task.)
   Who lets a lock go, or puts a reference back, steps aside if a task that waits for it could go on: he becomes one more who waits for it, and the one who has waited longest goes first. Else he could take it again at once, for ever (`steps-aside`; the whole rule: [SUSPENDABLE_TASKS.md](../design/SUSPENDABLE_TASKS.md), section 6). Two tasks that lock and unlock a million times by turns, while no task begins, bring the line `tasks only wake each other, and none begins` on standard error once; the run goes on, and no status depends on it. C++ promises no such order, but in Lean the other gets it in practice. `Condvar.wait` lets the lock

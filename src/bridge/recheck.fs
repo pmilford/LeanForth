@@ -115,7 +115,7 @@ begin-structure /rv
   field: rv-rest            \ true: the modules Lean left out were read
   field: rv-unread          \ why one of them could not be, a String, or 0
   field: rv-why             \ why the check could not begin, a String, or 0
-  field: rv-header          \ the header whose modules were paired (held), or 0
+  field: rv-paired          \ true: the modules were paired
   /slab +field rv-believed  \ by slot: true for a hidden proof or body (believed.fs)
   /slab +field rv-reached   \ by unit: true when the unit being checked rests on it
   /slab +field rv-over      \ by slot: true when it rests on the twin of the unit
@@ -133,7 +133,7 @@ end-structure
   rv rv-reached slab-free  rv rv-over slab-free  rv rv-believed slab-free ;
 : pass-free ( -- )   \ all but what the names meant in pass 1, and the modules read
   0 0 0 ks-over!  stores-free  rv rv-hidden held-go
-  rv rv-unread held-go  rv rv-why held-go  rv rv-header held-go
+  rv rv-unread held-go  rv rv-why held-go
   rv /rv erase ;
 : source ( a-addr -- a-addr' ) rv rv-source @ + ;   \ the xt's place, by its offset
 lf-bridge set-current
@@ -228,11 +228,10 @@ lf-bridge-private set-current
   modules k array-uget-borrowed dup has-data? 0= if drop 0 0 mp-known true exit then
   swap module-datas k array-uget-borrowed last-part
   dup if rot module-name swap mp-known true else nip then ;
-: header-kept ( -- ) rv rv-header held-go  header counted rv rv-header ! ;
 : paired ( -- outcome )
   header 0= if outcome-invalid exit then
   0 modules array-size 0 ?do i pair 0= if unloop outcome-invalid exit then loop
-  drop header-kept outcome-ok ;
+  drop  true rv rv-paired !  outcome-ok ;
 
 \ ---- The imports of a file without the header: each is what its module holds, or not.
 \ (Of two equal theorems in two modules Lean keeps one, and names the other's module.)

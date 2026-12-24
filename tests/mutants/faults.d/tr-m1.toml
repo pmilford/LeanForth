@@ -164,8 +164,8 @@ quick = true
 [[fault]]
 id = "tr-m1-folder-file"
 file = "src/rt/io.fs"
-old = '''folder? if drop 0 type-dir metadata-of'''
-new = '''folder? if drop 0 type-file metadata-of'''
+old = '''stat-folder? if drop 0 exit'''
+new = '''stat-folder? if drop 1 exit'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/io.fs"
 reason = "M1: a folder is reported as a file, so a package without a root module is not found"
 quick = true
@@ -285,15 +285,6 @@ old = '''dup @ if drop free-emitter else ! then ;'''
 new = '''dup @ if 2drop else ! then ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/program.fs"
 reason = "M1: the second emitter of a nested compile, 64 MB, is never freed"
-quick = true
-
-[[fault]]
-id = "tr-m1-folder-open"
-file = "src/rt/io.fs"
-old = '''close-dir drop true then ;'''
-new = '''drop true then ;'''
-test = "scripts/with-scratch.sh $GFORTH tests/rt/io.fs"
-reason = "M1: each folder asked about stays open until the process has no file left"
 quick = true
 
 [[fault]]
