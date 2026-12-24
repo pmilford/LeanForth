@@ -450,7 +450,8 @@ T{ s" p" over-fun prop app query 0 ctor-get obj-tag kernel-bare? lost?  s" q" ov
 \ A guess that has no end is none: the kernel's own answer, without names.
 : guess-fails ( xt -- )   \ xt while every guess throws
   action-of guess >r  [: -9 throw ;] is guess  execute  r> is guess ;
-T{ notes-off [: f0 query A A all answers? ;] guess-fails kernel-bare? lost? -> true true false }T
+: unnamed-f0 ( -- flag ) f0 query A A all answers? ;
+T{ notes-off ' unnamed-f0 guess-fails kernel-bare? lost? -> true true false }T
 \ A place that another refusal than the kernel's would have is none; nor is one found where
 \ nothing is wrong.
 : exc-tag ( r -- tag ) 0 ctor-get obj-tag ;   \ (thrown is the bridge's own word here)
