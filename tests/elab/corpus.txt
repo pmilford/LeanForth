@@ -1192,9 +1192,7 @@ elab "ask" : command => liftTermElabM do
   addDecl (.defnDecl { name := `sawMismatch, levelParams := [], type := mkConst ``Bool, value, hints := .opaque, safety := .safe })
 ask
 === kernel-types
-status 2 operation
 same-output
-says Lean.Kernel.check: not supported yet by LeanForth: its answer or its error can be another than Lean's
 says after: accepted; axioms: none;
 says uses: accepted; axioms: none;
 says Lean.Kernel.check: answered without binder names:
