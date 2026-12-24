@@ -24,11 +24,12 @@
 \ IO.FS.Stream made from them by the hook stream-of-handle (lf-rt-hooks), which a seed's
 \ export of IO.FS.Stream.ofHandle (lean_stream_of_handle) sets. Approximations: is-tty is
 \ always false; lock and unlock do nothing; the monotonic clocks count microseconds (the
-\ sleeps' clock, lib/process.fs's steady-us); getenv's empty value reads as unset. Processes,
-\ folder listings and new links give unsupportedOperation (tag 4, details "not supported by the LeanForth
-\ runtime") and are noted, as does metadata on a host without lib/process.fs's stat; the
-\ network has no words. dbg-sleep waits by the system: Gforth's ms executes what stands in
-\ Gforth's event pipe, where a file's code can write (/proc/self/fd).
+\ sleeps' clock, lib/process.fs's steady-us); getenv's empty value reads as unset.
+\ Processes, folder listings and new links give unsupportedOperation (tag 4, details "not
+\ supported by the LeanForth runtime") and are noted, as does metadata on a host without
+\ lib/process.fs's stat; the network has no words. dbg-sleep waits by the system: Gforth's
+\ ms executes what stands in Gforth's event pipe, where a file's code can write
+\ (/proc/self/fd).
 \
 \ State: the three standard handles (persistent) and the errno table, made while
 \ loading; the panic switches, the streams and a one-byte read buffer are fields of the
