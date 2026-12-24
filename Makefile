@@ -881,6 +881,7 @@ test: test-kernel-calls-unit
 # tool): its sample, verdicts, limits and report over a fake elab, without Lean, Gforth or Mathlib.
 test-mathlib-survey-unit:
 	$(RUN) python3 tests/scripts/test_mathlib_survey.py
+	$(RUN) python3 tests/scripts/test_survey_one_run.py
 .PHONY: test-mathlib-survey-unit
 test: test-mathlib-survey-unit
 test-differential: test-kernel-calls

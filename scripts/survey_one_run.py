@@ -1,0 +1,253 @@
+"""The way --one-run of scripts/mathlib-survey.py: the files without a kept result go through one run of
+`bin/leanforth elab --all`, which checks each constant of the imported library once for all of them
+(docs/adr/0025-library-checked-once.md), in place of a run of `elab` for each.
+
+    import survey_one_run
+    survey_one_run.run(survey, paths)     # survey: mathlib-survey.py's Survey, set_aside done
+
+A file's record is the one of the other way, so that the verdicts, --resume and the report are the same; its
+output is what the run says of the file, put together as `elab FILE --json` prints it: what the file printed,
+then the lines of its report. It is stored as soon as --results has it, so that a run that is cut loses only
+the files under way (and the check of the library, which every run does anew: no check is kept for a later
+one). When the run ends well, each record is compared with what the run says at its end, which no code of a
+file can have written; until then it is marked `cut`, and the report counts those.
+
+Files with other options of Lean's need runs of their own: one follows the other. Of each, VERSION/runs/NN
+keeps the list, all it printed, and NN.json what was measured: processor seconds of the library (its process:
+the seeds and module files read, the constants checked) and of the files (the copies made for them), the wall
+time, and the most memory, an estimate: the library's process whole, and of each copy the pages that it made or
+changed itself, as many as its minor faults at most. (`elab --all` closes its memory to other processes, so the
+system tells nobody how its pages are shared.)
+"""
+import json
+import os
+import pathlib
+import subprocess
+import time
+
+import bounded_run
+import parallel_runs
+
+PAGE = os.sysconf("SC_PAGE_SIZE")
+LINE, END = "leanforth-elab-file", "leanforth-elab-all"
+
+
+def parsed(line):
+    """The JSON object of a line, or None: a line that is none, or not wholly written yet."""
+    try:
+        value = json.loads(line) if line.startswith("{") else None
+    except ValueError:
+        value = None
+    return value if isinstance(value, dict) else None
+
+
+def last_words(stdout):
+    """(the lines of the files by path, the line of the whole run) at the end of the output of a whole run;
+    ({}, None) of one that was cut. What a file prints comes before them, whatever it looks like."""
+    lines = stdout.splitlines()
+    end = parsed(lines[-1]) if lines else None
+    if not end or end.get("format") != END or not isinstance(end.get("files"), int):
+        return {}, None
+    told = [parsed(line) for line in lines[:-1][-end["files"]:]]
+    if len(told) != end["files"] or any(not t or t.get("format") != LINE or t.get("run") != end["run"] for t in told):
+        return {}, None
+    return {t["file"]: t for t in told}, end
+
+
+def as_printed(told):
+    """What `elab FILE --json` would have printed, from a file's line."""
+    return told["printed"] + "\n" + "".join(json.dumps(line) + "\n" for line in told["report"])
+
+
+def memory(group, main, proc="/proc"):
+    """MB of a process group's own (the module's text); main is counted whole."""
+    total = 0
+    for stat in pathlib.Path(proc).glob("[0-9]*/stat"):
+        try:
+            fields = stat.read_bytes().rsplit(b")", 1)[1].split()
+            if int(fields[2]) == group:
+                resident = int(fields[21])
+                total += resident if int(stat.parent.name) == main else min(resident, int(fields[7]))
+        except (OSError, IndexError, ValueError):
+            continue
+    return total * PAGE / 1e6
+
+
+def largest(group, proc="/proc"):
+    """The oldest process of a group with the most memory: the library's, which the copies follow."""
+    found = []
+    for stat in pathlib.Path(proc).glob("[0-9]*/stat"):
+        try:
+            fields = stat.read_bytes().rsplit(b")", 1)[1].split()
+            if int(fields[2]) == group:
+                found.append((int(fields[19]), -int(fields[21]), int(stat.parent.name)))
+        except (OSError, IndexError, ValueError):
+            continue
+    # (bash's, timeout's and the launcher's are small)
+    big = [f for f in found if -f[1] * PAGE > 20e6]
+    return min(big)[2] if big else None
+
+
+class Run:
+    """One run of `elab --all` over files that have the same options."""
+    def __init__(self, survey, files):
+        self.survey, self.files = survey, files
+        self.folder = survey.folder / "runs"
+        self.folder.mkdir(parents=True, exist_ok=True)
+        self.name = self.folder / f"{len(list(self.folder.glob('*.list'))):03}"
+        self.depends = {path: survey.depends(path) for path in files}
+        self.told = {}          # path -> its line, as --results had it
+        self.at = 0             # bytes of --results read
+        self.peak, self.least = 0.0, bounded_run.available()
+
+    def file(self, end):
+        return self.name.with_suffix(end)
+
+    def command(self):
+        s, a = self.survey, self.survey.args
+        return [str(s.leanforth), "elab", *s.defines(self.files[0]), "--seeds", str(s.seeds), "--lean-path", s.path,
+                "--json", "--all", str(self.file(".list")), "--compare-all", "--jobs", str(a.jobs),
+                "--max-seconds", str(int(a.time)), "--max-memory", str(int(a.memory)),
+                "--results", str(self.file(".results"))]
+
+    def new_lines(self):
+        """The lines that --results has more, whole ones only."""
+        try:
+            with open(self.file(".results"), "rb") as file:
+                file.seek(self.at)
+                text = file.read()
+        except FileNotFoundError:
+            return []
+        whole = text[:text.rfind(b"\n") + 1]
+        self.at += len(whole)
+        return [t for t in map(parsed, whole.decode("utf-8", "replace").splitlines())
+                if t and t.get("format") == LINE and t.get("file") in self.depends]
+
+    def store(self, told, cut):
+        """A file's record, unless the file or its module changed since the run began."""
+        s, path = self.survey, told["file"]
+        if s.depends(path) != self.depends[path]:
+            s.record_file(path).unlink(missing_ok=True)
+            print(f"{path}: not stored: the file or its module file changed during the run", flush=True)
+            return
+        self.told[path] = told
+        wall = told["wallMs"] / 1e3
+        s.keep(path, self.depends[path], as_printed(told), "", {
+            "status": told["status"], "limit": None, "cpu": told.get("cpuMs", told["wallMs"]) / 1e3, "wall": wall,
+            "peakMB": 0, "lean": s.answers[path], "run": self.name.name, "cut": cut,
+            "way": told["way"], "checkedAgain": told.get("checkedAgain")})
+
+    def look(self, group):
+        """What came since the last look; false when the run must end: what is surveyed changed."""
+        main = largest(group)
+        self.peak = max(self.peak, memory(group, main))
+        self.least = min(self.least, bounded_run.available())
+        lines = self.new_lines()
+        if lines and self.survey.has_changed():
+            return False
+        for told in lines:
+            self.store(told, True)
+        return True
+
+    def watched(self, process):
+        """Until the run ends, or is ended: its status and the processor seconds of all its processes."""
+        try:
+            while not os.waitid(os.P_PID, process.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT):
+                if bounded_run.STOP.is_set() or not self.look(process.pid):
+                    break
+                time.sleep(self.survey.args.poll)
+        finally:
+            bounded_run.kill_group(process.pid)
+            with bounded_run.LOCK:
+                bounded_run.RUNNING.pop(process.pid, None)
+            _, status, usage = os.wait4(process.pid, 0)
+            process.returncode = os.waitstatus_to_exitcode(status)
+        return process.returncode, usage.ru_utime + usage.ru_stime
+
+    def confirm(self):
+        """The records against the run's last words, which take their place where they differ."""
+        told, end = last_words(self.file(".out").read_text(encoding="utf-8", errors="replace"))
+        for path, line in told.items():
+            if path in self.depends and not (bounded_run.STOP.is_set() or self.survey.has_changed()):
+                if path in self.told and self.told[path] != line:
+                    print(f"{path}: --results said something else than the run at its end", flush=True)
+                self.store(line, False)
+        return end
+
+    def run(self):
+        s = self.survey
+        self.file(".list").write_text("".join(f"{path}\n" for path in self.files), encoding="utf-8")
+        env = dict(os.environ, GFORTH=s.gforth, LEANFORTH_SEEDS=str(s.seeds))
+        env.pop("LEAN_PATH", None)
+        start = time.monotonic()
+        with open(self.file(".out"), "wb") as out, open(self.file(".err"), "wb") as err:
+            with bounded_run.LOCK:
+                process = subprocess.Popen(s.bounds(self.command()), cwd=s.tree.folder, env=env, stdin=subprocess.DEVNULL,
+                                           stdout=out, stderr=err, start_new_session=True)
+                bounded_run.RUNNING[process.pid] = 0.0
+            status, cpu = self.watched(process)
+        self.look(process.pid)
+        end = self.confirm() or {}
+        files = sum(told.get("cpuMs", 0) for told in self.told.values()) / 1e3
+        s.save(self.file(".json"), {
+            "files": len(self.files), "done": len(self.told), "status": status, "whole": bool(end),
+            "wall": round(time.monotonic() - start, 1), "cpu": round(cpu, 1), "filesCpu": round(files, 1),
+            "libraryCpu": round(max(0.0, cpu - files), 1), "peakMB": round(self.peak), "leastAvailableMB": round(self.least),
+            **{key: end.get(key) for key in ("libraryConstants", "libraryNotTaken", "libraryFault")}})
+        return status
+
+
+def lists(survey, paths):
+    """The files to run, a list for each set of options, each in the order of paths."""
+    found = {}
+    for path in paths:
+        if survey.record_file(path).is_file():
+            continue                    # kept: set_aside left it
+        if survey.has_module(path):
+            found.setdefault(tuple(survey.defines(path)), []).append(path)
+    return list(found.values())
+
+
+def run(survey, paths):
+    todo = lists(survey, paths)
+    files = [path for part in todo for path in part]
+    survey.ask_lean(files)
+    for part in todo:
+        if bounded_run.STOP.is_set():
+            return
+        part = [path for path in part if path in survey.answers]
+        if part:
+            one = Run(survey, part)
+            print(f"{len(part)} files in one run; {one.file('.results')} grows as they are done", flush=True)
+            one.run()
+
+
+# ---- The report.
+
+def measured(folder):
+    """What NN.json has of each run, in order."""
+    return [json.loads(file.read_text(encoding="utf-8")) for file in sorted((folder / "runs").glob("*.json"))]
+
+
+def said(runs, records):
+    """The lines of the report about them."""
+    if not runs:
+        return []
+    lines = ["", "runs of elab --all, each with the library checked anew (processor s of the library's process, of the files' "
+             "copies; wall s; peak MB, estimated):"]
+    for number, r in enumerate(runs):
+        lines.append(f"  {number:03}: {r['done']} of {r['files']} files, status {r['status']}"
+                     + ("" if r["whole"] else ", cut") + f"; {r['libraryCpu']:.0f}, {r['filesCpu']:.0f}; {r['wall']:.0f}; {r['peakMB']}"
+                     + (f"; library constants {r['libraryConstants']}, not taken {r['libraryNotTaken']}" if r["whole"] else "")
+                     + ("; the library ended in a FAULT" if r["libraryFault"] else ""))
+    done = sum(r["done"] for r in runs)
+    lines.append(f"  all: library {sum(r['libraryCpu'] for r in runs):.0f}, files {sum(r['filesCpu'] for r in runs):.0f}"
+                 + (f" ({sum(r['filesCpu'] for r in runs) / done:.1f} a file)" if done else "") + f"; wall {sum(r['wall'] for r in runs):.0f}")
+    again = [r for r in records if r.get("checkedAgain") or r.get("way") == "with-file"]
+    lines.append(f"  files checked again, or by a process of their own: {len(again)}")
+    lines += [f"    {r['file']}: {r.get('checkedAgain') or 'after a fault of the library'}" for r in again[:20]]
+    cut = [r["file"] for r in records if r.get("cut")]
+    if cut:
+        lines.append(f"  results of a run that was cut, read from a file that a surveyed file's own code could have "
+                     f"written to: {len(cut)} (first {cut[0]})")
+    return lines

@@ -93,6 +93,7 @@ from core_limit import no_core_dumps  # noqa: E402
 import bounded_run  # noqa: E402  (bounded: the limits and the measuring; STOP, interrupted)
 import lean_pin  # noqa: E402  (pinned_lean: never an elan proxy)
 import parallel_runs  # noqa: E402  (run_all, patient_run)
+import survey_one_run  # noqa: E402  (--one-run)
 
 SAMPLES = ROOT / "tests/elab"          # <name of the library>-sample.txt
 SAMPLE = SAMPLES / "mathlib-sample.txt"
@@ -563,6 +564,11 @@ UNCLEAR_TEXTS = ("Cannot allocate memory", "No space left on device", "Disk quot
 IDLE = 0.1      # processor time under this share of the wall time: the run only waited
 
 
+# A copy of `elab --all` that a signal nobody of ours sends ended (its limits have words of their own).
+ENDED_OUTSIDE = re.compile(r"the process of this file was ended by signal (?:9|15)\b")
+PASSED = "the process of this file passed its limit of time or memory"
+
+
 def machine_cause(status, stderr):
     """The cause of a run without a report that the system did not start or ended, or None."""
     if status in (-signal.SIGKILL, -signal.SIGTERM):
@@ -713,6 +719,8 @@ def classify(status, limit, stdout, stderr, lean, idle=False):
             return stopped(cause("died", "status 0 without a report"))
         return stopped(stopped_cause(status, stdout, stderr))
     if "stopped" in summary:    # cut short: the reason is there, and what it refused is no verdict
+        if ENDED_OUTSIDE.search(summary["stopped"]):
+            return stopped(cause("machine", summary["stopped"]))
         return stopped(stopped_cause(status, f"error: {summary['stopped']}", stderr))
     first = first_refusal(report["declarations"])
     if first:
@@ -791,6 +799,7 @@ class Survey:
             "name": self.tree.name, "commit": self.commits[self.tree.name],
             "toolchain": toolchain_of(self.tree.folder), "mathlibToolchain": toolchain_of(self.mathlib)}
         self.failed = {}          # path -> why the script itself failed on it
+        self.answers = {}         # --one-run: path -> pinned Lean's answer
         self.changed = None       # what changed under the survey and stopped it
         prefix = pathlib.Path(self.lean).parent.parent
         imports = dict.fromkeys([str(self.tree.folder / BUILT), *library_path(self.mathlib)])
@@ -814,7 +823,7 @@ class Survey:
         return {"code": self.version, "options": self.tree.options[root_of(path)],
                 "source": hashlib.sha256((self.tree.folder / path).read_bytes()).hexdigest(),
                 "mathlib": self.commits["Mathlib"], "olean": self.module_files(path), **of_library,
-                **self.programs}
+                **({"way": "one run"} if self.args.one_run else {}), **self.programs}
 
     def record_file(self, path):
         return self.folder / "files" / f"{slug(path)}.json"
@@ -841,6 +850,8 @@ class Survey:
             return False
         if why and why["kind"] == "limit" and why["name"] in ("cpu", "memory"):
             return record["limits"][why["name"]] >= self.limits[why["name"]]
+        if why and why["kind"] == "limit" and why["name"].startswith(PASSED):
+            return all(record["limits"][name] >= self.limits[name] for name in ("cpu", "memory"))
         return True
 
     def set_aside(self, paths):
@@ -855,6 +866,12 @@ class Survey:
             except Exception:  # noqa: BLE001  (an unreadable record is run again)
                 pass
             os.replace(record, record.with_name(f"{slug(path)}.previous.json"))
+
+    save = staticmethod(save)
+
+    def bounds(self, command):
+        """command for a run of any length, whose files have limits of their own."""
+        return limited(command, self.args.nproc, self.args.nice, math.inf)
 
     def bounded(self, command, env):
         a = self.args
@@ -905,12 +922,51 @@ class Survey:
         return next((f"{name}'s commit" for name, folder in self.checkouts.items()
                      if checkout_commit(folder) != self.commits[name]), None)
 
+    def has_module(self, path):
+        if self.olean(path).is_file():
+            return True
+        print(f"{path}: not run: {NO_MODULE}", flush=True)
+        return False
+
+    def has_changed(self):
+        """Whether what every result rests on changed under the survey, which that ends."""
+        changed = "LeanForth's code" if self.version_now() != self.version else self.moved()
+        if changed:
+            self.changed = changed
+            bounded_run.interrupted()
+            print(f"{changed} changed during the survey; stopping, what came last is not stored", flush=True)
+        return bool(changed)
+
+    def ask_lean(self, paths):
+        """Pinned Lean's answer for each path, before a run of them all; none for one that failed."""
+        def ask(path):
+            try:
+                if not bounded_run.STOP.is_set():
+                    self.answers[path] = self.lean_answer(path, self.depends(path))
+            except BlockingIOError:
+                print(f"{path}: {NEVER}", flush=True)
+            except Exception as error:  # noqa: BLE001  (as in one)
+                self.failed[path] = f"{type(error).__name__}: {error}"
+        for _ in parallel_runs.run_all(paths, jobs=self.args.jobs, run=ask):
+            pass
+
+    def keep(self, path, depends, out, err, measured):
+        """The output of a run of path and its record, with what was measured."""
+        self.log_file(path, "out").parent.mkdir(parents=True, exist_ok=True)
+        self.log_file(path, "out").write_text(out, encoding="utf-8")
+        self.log_file(path, "err").write_text(err, encoding="utf-8")
+        record = {"file": path, "depends": depends, "commit": self.commit, "limits": self.limits, **measured}
+        save(self.record_file(path), record)
+        found = self.judge(record)
+        why = found["cause"]
+        print(f"{path}: {found['verdict']}" + (f": {why['kind']}: {why['name']}" if why else "") +
+              f" ({record['wall']:.0f} s)", flush=True)
+
     def run_file(self, path):
         depends = self.depends(path)
         if self.record_file(path).is_file():
             return                  # kept: set_aside left it
-        if not self.olean(path).is_file():
-            print(f"{path}: not run: {NO_MODULE}", flush=True)
+        if not self.has_module(path):
             return
         lean = self.lean_answer(path, depends)
         env = dict(os.environ, GFORTH=self.gforth, LEANFORTH_SEEDS=str(self.seeds))
@@ -923,26 +979,14 @@ class Survey:
             return
         if run.returncode == parallel_runs.REFUSED:
             raise BlockingIOError(NEVER)
-        changed = "LeanForth's code" if self.version_now() != self.version else self.moved()
-        if changed:
-            self.changed = changed
-            bounded_run.interrupted()
-            print(f"{path}: not stored: {changed} changed during the survey; stopping", flush=True)
+        if self.has_changed():
             return
         if self.depends(path) != depends:
             print(f"{path}: not stored: the file or its module file changed during its run", flush=True)
             return
-        self.log_file(path, "out").parent.mkdir(parents=True, exist_ok=True)
-        self.log_file(path, "out").write_text(run.stdout, encoding="utf-8")
-        self.log_file(path, "err").write_text(run.stderr, encoding="utf-8")
-        record = {"file": path, "depends": depends, "commit": self.commit, "limits": self.limits,
-                  "status": run.returncode, "limit": run.limit, "cpu": run.cpu, "wall": run.wall,
-                  "peakMB": run.peak, "lean": lean}
-        save(self.record_file(path), record)
-        found = self.judge(record)
-        why = found["cause"]
-        print(f"{path}: {found['verdict']}" + (f": {why['kind']}: {why['name']}" if why else "") +
-              f" ({run.wall:.0f} s)", flush=True)
+        self.keep(path, depends, run.stdout, run.stderr, {
+            "status": run.returncode, "limit": run.limit, "cpu": run.cpu, "wall": run.wall,
+            "peakMB": run.peak, "lean": lean})
 
     def results(self, paths):
         """(the results that count, {why: paths without one}, the results of machine failures)."""
@@ -1198,9 +1242,11 @@ def write_report(survey, paths, sets, totals, selection):
         "commit": survey.commit, "codeVersion": survey.version, "mathlibCommit": survey.commits["Mathlib"],
         "options": next(iter(roots.values())) if shared else roots, "selection": selection,
         "scriptFailures": survey.failed, "changed": survey.changed,
-        **({"library": survey.library} if survey.library else {})})
+        **({"library": survey.library} if survey.library else {}),
+        **({"runs": survey_one_run.measured(survey.folder)} if survey.args.one_run else {})})
     save(survey.folder / "report.json", data)
-    text = report_text(data)
+    text = report_text(data) + "".join(
+        line + "\n" for line in survey_one_run.said(data.get("runs", []), counted + machine))
     (survey.folder / "report.txt").write_text(text, encoding="utf-8")
     return text
 
@@ -1220,6 +1266,8 @@ def arguments(argv):
     parser.add_argument("--spread", type=int, default=0, help="N files evenly spaced over those chosen")
     parser.add_argument("--limit", type=int, default=0, help="the first N of those chosen, in running order")
     parser.add_argument("--jobs", type=int, default=3)
+    parser.add_argument("--one-run", action="store_true",
+                        help="all files by one elab --all: each imported constant is checked once")
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--report-only", action="store_true")
     parser.add_argument("--time", type=float, default=1800, help="processor seconds a run")
@@ -1278,8 +1326,11 @@ def main(argv=None):
         survey.set_aside(paths)
         print(f"{len(paths)} files, {args.jobs} at a time; results in {survey.folder}", flush=True)
         with bounded_run.ended_by_signals():
-            for _ in parallel_runs.run_all(paths, jobs=args.jobs, run=survey.one):
-                pass
+            if args.one_run:
+                survey_one_run.run(survey, paths)
+            else:
+                for _ in parallel_runs.run_all(paths, jobs=args.jobs, run=survey.one):
+                    pass
     names = SETS if args.set == "all" else (args.set,)
     print(write_report(survey, paths, {n: sets[n] for n in names}, totals, selection), end="")
     print(f"report: {survey.folder}/report.txt and report.json")
