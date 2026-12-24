@@ -200,6 +200,10 @@ T{ s" late.lean" listed{ s" late.lean: stopped: " refused-as nip -> true }T
 ' noop is header-read'
 \ The system makes no process: asked for again, then said.
 : limits-of ( limit -- soft hard ) 0 swap 0 scratch-new nr-prlimit call-4 drop scratch cell-pair@ swap ;
+: free-unknown ( -- flag )   \ --free where the system does not tell what it has left
+  limit-files limits-of {: soft hard :}  0 hard limit-files process-limit! drop
+  1000000000 al al-spare !  memory-free?  soft hard limit-files process-limit! drop ;
+T{ al-free free-unknown memory-free? -> true false }T   al-free
 : no-processes ( -- ) 0 6 limits-of nip 6 process-limit! drop ;
 ' no-processes is before-run
 T{ s" good.lean" listed{ s" the system refused to make a copy of the process" refused-as

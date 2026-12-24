@@ -35,17 +35,16 @@ lf-lib-private set-current
   /slab +field marks-passes   \ by number: the pass that marked it last
   field: marks-pass           \ the present one; -1: none any more
 end-structure
-: marks-made ( marks -- outcome )
-  marks-passes {: passes :}  passes slab-live? if outcome-ok exit then
-  1 cells dup slab-limit-max passes slab-init ;
+: marks-made ( marks -- )   \ (its slab: of a sound shape, and still without memory)
+  marks-passes {: passes :}  passes slab-live? if exit then
+  1 cells dup slab-limit-max passes slab-init throw ;
 \ k more numbers, none of them marked by any pass.
 : marks-more ( k marks -- outcome )
   marks-passes 2dup slab-claim ok-then? if swap slab-at swap cells erase outcome-ok
   else nip nip then ;
 : marks-room ( n marks -- outcome )
   tuck marks-passes slab-count - dup 0> if swap marks-more else 2drop outcome-ok then ;
-: marks-up-to ( n marks -- outcome )
-  dup marks-made dup ok? if drop marks-room else nip nip then ;
+: marks-up-to ( n marks -- outcome ) dup marks-made marks-room ;
 : marks-next ( marks -- outcome )
   marks-pass dup @ epoch+ over !  @ 0> if outcome-ok else outcome-full then ;
 : mark-at ( i marks -- a-addr ) marks-passes slab-at ;

@@ -2,7 +2,6 @@
 \ in the next one, no room, the last pass, and the memory given back.
 include ../support/tester.fs
 require ../../src/lib/marks.fs
-include ../support/copy-coverage.fs
 lf-lib order+ lf-lib-private order+
 decimal
 
