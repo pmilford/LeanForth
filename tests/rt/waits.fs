@@ -284,6 +284,16 @@ T{ ' writes held-first ' write-wanted spawn drop ' frees-2 spawn drop ' frees sp
 T{ ' writes held-first ' read-kept spawn drop ' frees spawn drop p1 await
    ' writes-3 spawn drop ' frees-2 spawn drop drain waiters @ log@ m state @ -> 0 1 1 2 3 0 }T
 
+\ Written, while a reader, a writer and a reader wait in that order: after the first reader
+\ the second reads too, and the writer, though older than he, comes after both.
+: reads-kept ( w -- v ) drop m io-basesharedmutex-read drop  p2 await
+  m state @ got  m io-basesharedmutex-unlock-read drop ;
+: writes-9 ( w -- v ) drop m io-basesharedmutex-write drop
+  m state @ 10 + got  m io-basesharedmutex-unlock-write drop ;
+T{ io-basesharedmutex-new to m  ' writes held-first ' reads-kept spawn drop ' writes-9 spawn drop
+   ' reads-kept spawn drop ' frees spawn drop p1 await ' frees-2 spawn drop
+   drain waiters @ log@ m state @ -> 0 1 2 1 9 0 }T
+
 \ ---- Who gives back what another waits for, and wants it again at once, lets him have it: a
 \ lock of each kind and a reference. Before each time he ends the wait of a partner, whose
 \ turn is not the other's; and what he waits for comes from the queue, so passed-most does

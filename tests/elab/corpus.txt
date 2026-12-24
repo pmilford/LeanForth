@@ -793,6 +793,26 @@ partial def spin (m : Std.BaseMutex) (flag : IO.Ref Bool) (n : Nat) : IO Unit :=
   discard <| IO.wait b
   IO.println "done"
 theorem t : 1 = 1 := rfl
+=== lock-asked-until-the-giver-writes
+same-output
+import Std.Sync.Mutex
+#eval show IO Unit from do
+  let m ← Std.Mutex.new false
+  let begun : IO.Promise Unit ← IO.Promise.new
+  let go : IO.Promise Unit ← IO.Promise.new
+  let g ← IO.asTask (prio := .dedicated) do
+    m.atomically do
+      begun.resolve ()
+      discard <| IO.wait go.result!
+    m.atomically (set true)
+  discard <| IO.wait begun.result!
+  let w ← IO.asTask (prio := .dedicated) do
+    while !(← m.atomically get) do IO.sleep 1
+  discard <| IO.asTask (prio := .dedicated) (do IO.sleep 20; go.resolve ())
+  discard <| IO.wait w
+  discard <| IO.wait g
+  IO.println "done"
+theorem t : 1 = 1 := rfl
 === ref-wanted-again-at-once
 same-output
 partial def hold (r : IO.Ref Nat) (flag : IO.Ref Bool) : IO Unit := do

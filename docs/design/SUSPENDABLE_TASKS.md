@@ -98,18 +98,32 @@ gives the newest of several). Where `areas?` is false, `suspend` is today's loop
   one pin. `finalize-task-manager` returns only when the queue is empty *and no waiter is left*; one that can never go on is a deadlock, status 2 (Lean's own finalizer would hang). `recheck` refuses to begin while a waiter remains: status
   5, as `finalize-task-manager` has just promised that there is none.
 
-## 6. Order
+## 6. Order: who goes next
 
-- **Nobody waits:** exactly as today. **Somebody waits:** the next task is chosen by today's rule for the newest waiter. Before each choice the waiters are asked, newest first, whether their wait is over; the first such goes on.
-- **Bounded** (S1): each choice that passes over the queue's head is counted: a waiter resumed, a task demanded, a woken one taken. After 256 of them (a judgment, the value from before S1; 1,024, as first written, let a chain of tasks that each wait meet the limit, then 1,000, first; and from 2,000 waits on no woken task goes first) the oldest ready waiter
-  goes on, and at the next choice the head has its turn; only then (or with an empty queue) does the count begin again. Without it two tasks that hand promises to and fro, or one that starts a task and waits for it again and again, keep all
-  others waiting: a queued third one ran after 1,999 of 2,000 rounds (M, `review/c.fs`, `review/d.fs` on `proto2`). Both are tests of S1.
-- **An endless handshake** then runs for ever, as in Lean, where today it stops; the main program still ends if a queued task or a ready waiter can make what it waits for. After a million resumptions since a task last began, one line on
+**The rule.** One task runs until it waits, looks for the 16th time, gives back what another waits for, or ends. Then the loop chooses (`loop-turn` in `tasks.fs`):
+
+1. *The newest waiter whose wait is over.* It is nearest to what the others wait for, and stacks are freed soonest.
+2. *Else a task for the newest waiter:* the one it waits for, as far as it has not begun; else, inside a task, a woken one (its own wait is over); else the queue's first.
+3. *Else* one who only looks goes on, as his look needs no answer; and with none of those it is a real deadlock: a message, status 2, where Lean would wait for ever.
+
+**The exceptions**, each for a file that else never ended or was stopped:
+
+- *Every 256th choice* that passes over the queue's first goes to the oldest waiter whose wait is over, and the next to the queue's first; then the count begins again (`passed-most`). Else two tasks that wake each other, or one that starts a task and
+  waits for it again and again, keep all others waiting (M, `review/c.fs`, `review/d.fs`: a third ran after 1,999 of 2,000 rounds). With 1,024, as first written, a chain of tasks that each wait met the limit on waits first.
+- *From 2,000 waits on* no woken task goes before the queue's first (`woken-first?`): several chains need several of its turns before the limit of 4,000.
+- *Of several who wait for one lock or reference the oldest goes first*, not the newest (`its-oldest`): else two who take it by turns keep it from a third. Only one who could go on counts: a reader may pass a writer who still has to wait.
+- *Who gives a lock or a reference back goes to the end of that line* (`steps-aside`), if someone in it could go on: no other task runs between giving and taking again, so he would have it for ever. To wait only until anything went on is not enough: a third
+  task's turn would do for that. He wants nothing but his turn, so his wait is always over, and when the others have had theirs he goes on.
+- *One who gave it back before him is in the line too* (`taker?`): the other may ask through the lock, again and again, for what that one writes next.
+- *A looker* is put aside until something else went on (`went-on?`), so a task that his looks began may wait for him.
+- *Nobody is put aside* for a lock or a look while a declaration is checked, while Forth compiles, or at 4,000 waits (`may-switch?`): it is a courtesy, and there it would stop the run. A wait that is needed is refused there (section 7).
+
+What the rule does not reach: a task that neither waits, looks nor gives back keeps the thread (9.4.9w), also a loop that only reads a reference. A further order in which a file only waits longer than in Lean is a plan row.
+
+- **An endless handshake** runs for ever, as in Lean, where today it stops; the main program still ends if a queued task or a ready waiter can make what it waits for. After a million resumptions since a task last began, one line on
   standard error says that tasks only wake each other. ELAB.md names the case.
 - **Bytes:** the report lists declarations in the order they were accepted, and that can change for a file that passes today when an older waiter is ready first. The proof is the elab corpus on S1's own code, each difference explained.
 - **What Lean promises** (R, `object.cpp` 1020-1042): higher priority starts first, and a waiting pool task makes room for one more worker. Every order above is one its threads could take.
-- **No busy waiting:** no waiter ready and no task to run is a real deadlock: message (Lean would wait for ever too), status 2. **Looks** (`IO.hasFinished`): the looker is put aside after 16 looks until something went on, so a task begun
-  that way may wait for the looker. A task that never waits and never ends still keeps the thread (9.4.9w).
 
 ## 7. Trust: no other task runs while the kernel is at work
 

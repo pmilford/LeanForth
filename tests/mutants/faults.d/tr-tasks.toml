@@ -692,3 +692,25 @@ old = '''dup @ -rot !  ?dup if dec then'''
 new = '''dup @ ?dup if dec then !'''
 test = "$GFORTH tests/rt/sync.fs"
 reason = "a promise freed by a put runs its sync task, which reads the freed object (review S2 L1)"
+
+# The last look at S2: a reader passes a writer who still waits (L7); an earlier giver is in the line.
+[[fault]]
+id = "wait-oldest-though-not-over"
+file = "src/rt/tasks.fs"
+old = '''tuck wait-x @ = if over? else drop false then ;'''
+new = '''wait-x @ = ;'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "a writer is let in beside a reader"
+
+[[fault]]
+id = "wait-earlier-giver-not-next"
+file = "src/rt/tasks.fs"
+old = ''': taker? ( addr -- flag )
+  waiting begin @ dup while 2dup could-take? if 2drop true exit then repeat nip ;
+: in-turn ( addr -- true ) drop true ;'''
+new = ''': in-turn ( addr -- true ) drop true ;
+: taker? ( addr -- flag )
+  waiting begin @ dup while 2dup could-take? over wait-test @ ['] in-turn <> and
+  if 2drop true exit then repeat nip ;'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "who asks through a lock for what its earlier giver does next asks for ever"
