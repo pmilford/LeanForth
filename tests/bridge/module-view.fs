@@ -113,13 +113,14 @@ T{ s" pA" s" nobody's" two-by  s" nobody's" s" pA" two-by  cl-ok? -> true true t
 T{ s" pA" s" pT" two-by  s" P" nm 1 view mp-two-proofs?  s" Q" nm 1 view mp-two-proofs?
    mp-view-free mp-two-proofs? -> true true false true false false }T
 \ A theorem over one of two proofs is not judged by the axioms of either: R's t2 is by t, S's
-\ by pA, which one of t's proofs is too. Two that are both by t are alike.
-: over-t ( addr u addr2 u2 -- )   \ the module addr2 u2, whose t2 is by that
-  2>r cst >r s" t2" A r> thm ci  s" P" nm 1 imports-of swap 1 consts 2r> known ;
-: t2-by ( addr1 u1 addr2 u2 -- n )   \ how many theorems are unlike
-  2>r 2>r proofs-known s" pA" s" P" proving s" pT" s" Q" proving
-  2r> s" R" over-t 2r> s" S" over-t mp-index-all mp-proofs-compared vw vw-unlike @ array-size ;
-T{ s" t" s" pA" t2-by  s" pT" s" pA" t2-by -> 2 2 }T
+\ by pA, which one of t's proofs is too, or by t and pA (by way of d).
+: over-t ( e addr u -- )   \ the module addr u, whose t2 is by e
+  2>r >r s" t2" A r> thm ci  s" P" nm 1 imports-of swap 1 consts 2r> known ;
+: t2-by ( e1 e2 -- n )   \ how many theorems are unlike
+  2>r proofs-known s" pA" s" P" proving s" pT" s" Q" proving
+  2r> swap s" R" over-t s" S" over-t mp-index-all mp-proofs-compared vw vw-unlike @ array-size ;
+T{ s" t" cst s" pA" cst t2-by  s" pT" cst s" pA" cst t2-by  s" t" cst s" t" cst s" d" cst app t2-by
+   -> 2 2 2 }T
 mp-view-free mp-free
 \ No module at all.
 T{ mp-closure 0 ' 2drop ' clash mp-start mp-index-all  0 view s" n" found? -> true false }T

@@ -30,7 +30,8 @@
 \       that the view has for a name, with its module
 \   mp-proofs-compared ( -- )  notes, once after mp-index-all, of which theorems two
 \       modules have proofs that rest on other axioms (in a closure of its own)
-\   mp-two-proofs? ( -- flag )  the view has two modules with such a theorem. For a file
+\   mp-two-proofs? ( -- flag )  the view has two modules with such a theorem (also when
+\       the proof over other axioms is a third one, which it does not have). For a file
 \       with a `module` header Lean leaves out modules that a view has, so which of the
 \       two proofs Lean has is then not known here
 \   mp-view-free ( -- )  no view, and what this file holds let go (mp-free ends the view,

@@ -61,7 +61,8 @@ PROOFS = {
     "T2": "axiom cheat : 1 + 1 = 2\ntheorem tw : 1 + 1 = 2 := cheat\n",
     "TM1": "module\npublic theorem tw : 1 + 1 = 2 := rfl\n",
     "TM2": "module\npublic axiom cheat : 1 + 1 = 2\npublic theorem tw : 1 + 1 = 2 := cheat\n",
-    "T3": "theorem tw : 1 + 1 = 2 := id rfl\n",
+    "T3": "theorem same : 1 + 1 = 2 := rfl\n",
+    "T4": "theorem same : 1 + 1 = 2 := id rfl\n",
     "MX": "module\nimport TM2\nimport TM1\npublic theorem tx : 1 + 1 = 2 := tw\n",
     "V2": "module\nimport TM1\npublic theorem ty : 1 + 1 = 2 := tw\n",
     "V1": "module\nimport TM2\npublic import V2\npublic theorem tv : 1 + 1 = 2 := tw\n",
@@ -76,9 +77,9 @@ OVER_BOTH = {   # the file: its header, the axioms of the proof that it rests on
     "Y12.lean": ("module\nimport TM1\nimport MX\n", [], ""),
     "Z.lean": ("module\nimport V1\n", ["cheat"], ""),
     # Two proofs that rest on the same axioms: the file is answered over the library.
-    "S.lean": ("import T1\nimport T3\n", [], "does not depend on any axioms"),
+    "S.lean": ("import T3\nimport T4\n", [], "does not depend on any axioms"),
 }
-BY = {"Y21.lean": "tx", "Y12.lean": "tx", "Z.lean": "(fun _ => tv : 1 + 1 = 2 → 1 + 1 = 2) ty"}   # else tw
+BY = {"S.lean": "same", "Y21.lean": "tx", "Y12.lean": "tx", "Z.lean": "(fun _ => tv : 1 + 1 = 2 → 1 + 1 = 2) ty"}   # else tw
 # What only one way can tell (docs/user/ELAB.md, "Many files").
 ONLY_ONE_WAY = ("importedNotChecked", "importedHidden", "importedChecked", "importedCheckedBefore")
 
