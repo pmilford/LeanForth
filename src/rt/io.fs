@@ -4,7 +4,8 @@
 \ (docs/development/RUNTIME.md); its tasks are tasks.fs's. Untrusted.
 \
 \ Thunks (tag 251) hold a value or a closure run once on box 0 (lean_thunk_get_core); a
-\ thunk forced again while it runs is an internal panic (Lean's other thread would wait).
+\ thunk forced again while it runs is an internal panic until tasks.fs is loaded, which
+\ waits for it, as Lean's other thread would.
 \ References (tag 253) hold one value; single-threaded (the multi-threaded path of io.cpp
 \ comes with part P6). Panics print a String's text and a newline on stderr unless
 \ messages are off (set-panic-messages), exit 1 when asked (set-exit-on-panic), and give
@@ -55,12 +56,14 @@ lf-rt set-current
 : thunk-pure ( v -- t )
   tag-thunk 0 /thunk alloc-small tuck thunk-m-value ! 0 over thunk-m-closure ! ;
 lf-rt-private set-current
-: take-closure ( t -- c ) thunk-m-closure cell-take dup 0= if
-  s" thunk forced while it runs" internal-panic then ;
+\ Waits until thunk t, being computed, has its value.
+defer thunk-wait ( t -- )
+:noname ( t -- ) s" thunk forced while it runs" internal-panic ; is thunk-wait
 lf-rt set-current
 \ lean_thunk_get_core: the closure run once on box 0, its result kept (borrowed).
 : thunk-get-core ( t -- v )
-  dup take-closure apply-unit tuck swap thunk-m-value ! ;
+  dup thunk-m-closure cell-take ?dup 0= if dup thunk-wait thunk-m-value @ exit then
+  apply-unit tuck swap thunk-m-value ! ;
 : thunk-get ( t -- v ) dup thunk-m-value @ ?dup if nip else thunk-get-core then ;
 : thunk-get-own ( t -- v ) thunk-get dup inc ;
 

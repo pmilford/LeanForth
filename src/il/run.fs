@@ -317,11 +317,15 @@ end-structure
 \ there, so a function called directly is named, one entered by EXECUTE (NAME itself, a
 \ closure's or a task's function) is not, its own callees are. While NAME runs, Gforth's
 \ store-backtrace keeps the first THROW's (the deepest), which a CATCH that throws again
-\ (lib/bounds.fs's finally, around each task's run) would otherwise replace.
+\ (lib/bounds.fs's finally, around each task's run) would otherwise replace. A task that
+\ throws on stacks of its own (lib/area.fs) stores it there: it is copied to the main
+\ program's, and names what that task was in, not what waits for it.
 [defined] stored-backtrace [defined] >bt-entry and [if]
 action-of store-backtrace constant gforth-store-backtrace
+stored-backtrace constant run-backtrace   \ the main program's, which loads this file
 \ store-backtrace while NAME runs: only the first THROW's is stored.
-: store-first ( -- ) stored-backtrace $@len 0= if gforth-store-backtrace execute then ;
+: store-first ( -- ) run-backtrace $@len if exit then  gforth-store-backtrace execute
+  stored-backtrace run-backtrace <> if stored-backtrace $@ run-backtrace $! then ;
 : keep-first-backtrace ( -- )
   stored-backtrace $free ['] store-first is store-backtrace nothrow ;
 : lean-word? ( nt -- flag ) dup name>string lean-code search-wordlist

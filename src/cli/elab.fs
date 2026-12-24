@@ -167,6 +167,12 @@ end-structure
 \ The run stops early, with the status n, for a reason that the report gives (.stop).
 : why! ( s -- ) el el-why held-go el el-why ! ;
 : fail ( c-addr u n -- ) >r msg-new why! r> elab-stop ;
+\ Lean's tasks ran inside a check, or were to (rt/tasks.fs's unswitched): the kernel's
+\ records may be another declaration's, so no verdict is given, whoever caught the THROW.
+: disturbed ( -- n )
+  s" internal fault: another task was to run while the kernel was at work; nothing of the"
+  msg-new s"  file counts" msg+ why! exit-fault ;
+: ?undisturbed ( -- ) pin-broken? if disturbed elab-stop then ;
 : cut-short? ( -- flag ) el el-why @ 0<> ;
 
 \ ---- The command line.
@@ -735,7 +741,7 @@ texts-end constant cmp-texts
   el el-handed @ if ?handed-readable else ?readable then
   ['] final-one ks-each  ['] stray-one strays-each  audit-all  ?compared summary ;
 : report ( -- )
-  .begin all-refused ?broken  no-errors? if accepted-all else errors then ;
+  .begin ?undisturbed all-refused ?broken  no-errors? if accepted-all else errors then ;
 
 \ ---- The command.
 \ --times: a line for each part, whatever became of the file, after all else.
@@ -802,8 +808,12 @@ defer elab-all ( -- )
   rt-last-missing msg+ s" ', which is not written yet" msg+ undecided ;
 : deadlocked? ( code -- flag ) [rt] rt-deadlock = ;
 : deadlock ( -- n )
-  s" a task waits for what only a task waiting below it can finish (a deadlock" msg-new
-  s"  on LeanForth's one thread, where Lean uses several)" msg+ undecided ;
+  s" tasks wait and no task is left to run that could end a wait (a deadlock;" msg-new
+  s"  Lean may end where one waits for a lock, or none for the task)" msg+ undecided ;
+: crowded? ( code -- flag ) [rt] rt-many-waits = ;
+: crowded ( -- n )
+  s" too many tasks wait at once for LeanForth to give each its stacks" msg-new why!
+  exit-limit ;
 : uncompiled ( -- n )
   s" the file runs Lean code that LeanForth cannot compile" msg-new undecided ;
 \ (After a fault, or a list of axioms that has no room, no count speaks of what was told
@@ -825,8 +835,10 @@ defer elab-all ( -- )
 : status-of-throw ( code -- n )
   elab-code? if exit then  dup missing-word? if drop word-missing exit then
   dup uncompiled? if drop uncompiled exit then
-  dup deadlocked? if drop deadlock exit then
+  dup deadlocked? if drop deadlock exit then  dup crowded? if drop crowded exit then
   dup rt-exception = if uncaught else drop fault then ;
+\ A disturbed check goes before all others: its records are not to be read.
+: status-of-stop ( code -- n ) pin-broken? if drop disturbed else status-of-throw then ;
 \ What the kernel had accepted until then. A file with a `module` header has only its
 \ first check then, which gives no verdict; one stopped when it was done (?own-header)
 \ counts for nothing. (Nor is a slot of a stopped session read: ?session-stopped.)
@@ -865,7 +877,7 @@ defer elab-all ( -- )
   ['] j-stopped ['] t-stopped reported ;
 \ (A fault in that report is said, and is the status.)
 : stopped ( code -- n )
-  status-of-throw el el-ended @ if exit then  ?session-stopped
+  status-of-stop el el-ended @ if exit then  ?session-stopped
   ['] .stop catch if drop fault .stop then  cli-worst @ ;
 \ ---- A report for another process: the line of --packed, the report's JSON lines, and
 \ last that line's text again with the status and the report in a few words.
@@ -886,10 +898,10 @@ defer elab-all ( -- )
 : unwritten ( -- )   \ (the words of a second check that cannot begin, ?rechecked)
   recheck-why ?dup if string-text cl-outcome outcome>code fail then  unreadable ;
 : handed-over ( slab -- )
-  {: slab :}  elaborated ?broken  el el-env @ if ?paired ?readable then
+  {: slab :}  elaborated ?undisturbed ?broken  el el-env @ if ?paired ?readable then
   el el-final @ el el-env @ el el-public @ slab units-write 0= if unwritten then ;
 : handed-stop-over ( slab code -- )
-  over slab-clear  status-of-throw ?session-stopped {: slab n :}
+  over slab-clear  status-of-stop ?session-stopped {: slab n :}
   el el-why @ n el el-told @ slab units-stopped ;
 lf-bridge set-current
 : elab-imports ( -- ) file-text header-syntax 1 header-imports mp-imports ;

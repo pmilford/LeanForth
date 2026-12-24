@@ -55,6 +55,7 @@ re-measures the speeds).
 | Bits and binary search | `src/lib/bits.fs` | `cell-bits` (a constant, counted, never `1 cells 8 *`), `log2-ceiling` (public, from `htab.fs`), `bits>cells`, `bit@`, `bit-on`, `bit-off ( i a-addr -- … )`, `bits-agree ( a1 a2 n -- i )` (the first of n bits in which two sets differ, or n), `lower-bound ( i*x lo hi xt -- i*x k )` (the first index whose element is not below, by the caller's test, over any signed range) ([below](#decimal-numbers-bits-and-heap-blocks)) | New 2026-11-13 (batch `reuse-out`, plan 9.4.8d) in place of 7 cell-width counts (`bignum.fs`'s `limb-bits` since review reuse-out B2), 3 log2 loops, 3 bit sets and 2 binary searches; `tests/lib/bits.fs`, 5 planted faults each caught |
 | Heap blocks in a cell | `src/lib/blocks.fs` | `allocate0 ( u -- addr ior )` (ALLOCATE of zeroed memory, from `store.fs` in ROUT3; `store.fs`, `htab.fs`, `context.fs`, `task.fs` and three modules call it), `block-zeroed ( u a-addr -- outcome )` (on `allocate0`), `block-resize ( u a-addr -- outcome )` (full leaves the cell as it was), `heap-claim`, `heap-release` (moved from `bytes.fs`) ([below](#decimal-numbers-bits-and-heap-blocks)); `block-reused ( u a-addr -- flag )` and `block-free ( a-addr -- ior )`, a module's block kept for reuse and given back (reuse-out-2: log-view.fs and proof-outline.fs) | New 2026-11-13 (batch `reuse-out`, plan 9.4.8b) in place of 13 hand-written allocate-erase-store and resize-or-allocate copies, kernel included (`env-layers.fs`'s `starts-grow` since review reuse-out B2); `tests/lib/blocks.fs`, 3 planted faults each caught |
 | FIFO queues | `src/lib/fifo.fs` | `fifo-init ( limit fifo -- outcome )`, `fifo-push`, `fifo-pop`, `fifo-count`, `fifo-remove ( x fifo -- flag )`, `fifo-first ( fifo xt -- x \| 0 )`, `fifo-clear`, `fifo-free`: cells out in the order they went in, on a slab, one taken out of turn by value ([below](#fifo-queues)) | New 2026-12-19 (translation route, part P3b); the runtime's task queues of one thread, one per priority (`src/rt/tasks.fs`); `tests/lib/fifo.fs`, 4 planted faults each caught |
+| Stacks of their own (coroutines) | `src/lib/area.fs` | `area-new ( xt u-data u-return u-float u-locals -- area ior )`, `area-go ( area -- )`, `area-lend ( area -- )`, `area-self ( -- area )`, `areas?`: a word stops in the middle and goes on later, on Gforth 1.0; 0.7.3 refuses ([below](#areas)) |
 | Stopwatches | `src/lib/stopwatch.fs` | `/stopwatch ( parts -- bytes )`, `sw-start ( part sw -- )`, `sw-in ( i*x xt part sw -- j*x )`, `sw-lap ( sw -- )`, `sw-time ( part sw -- cpu wall )`: the time a program spends in each of its parts, one inside another ([below](#stopwatches)) | New 2026-12-22 (Mathlib at scale, S2); `bin/leanforth elab --times` (`src/bridge/times.fs`); `timed` (bounds.fs) times one word and cannot leave out a part inside it; `tests/lib/stopwatch.fs`, 2 planted faults each caught |
 | Priority queues | `src/lib/pqueue.fs` | `pq-init ( order pq -- outcome )`, `pq-push`, `pq-pop`, `pq-min`, `pq-count`, `pq-clear`, `pq-free`: a binary min-heap of cells on a slab by the caller's order ([below](#priority-queues)) | New 2026-11-13 (branch `reuse-k1`); the parallel scheduler's two ready queues (`env-schedule.fs`); `tests/lib/pqueue.fs`, 6 planted faults each caught |
 | Hash tables | `src/lib/htab.fs` | Open addressing over 32-bit slots, hooks for rehashing and comparing, growth at 3/4, removal by Algorithm R, `htab-base ( htab -- addr )` (the slots' block, new after any growth, `htab-spread` or `htab-renew`: `cli/check-run.fs` watches it in a `--jobs` run, 2026-11-18), `htab-spread` and `htab-presize` ([below](#the-compact-store)); `htab-renew ( htab xt -- )`, a reset that clears a table of at most `htab-small-slots` (1,024) slots and makes a larger one again by xt, with its test `htab-small? ( htab -- flag )` ([below](#resetting-a-hash-table); reuse-out-2 and ROUT3: the term, level and reference tables, the audit's pair set, the comparison's pair set; `memo.fs`'s `memo-small` is the same constant) | New 2026-11-03; `tests/lib/htab.fs` |
@@ -109,6 +110,7 @@ LeanForth, unless coupling gains a lot. Audit of `src/lib/` on 2026-11-03:
 | `memo.fs` (keyed memo tables) | yes, written to this rule (2026-11-13) | requires `portability.fs`, `bounds.fs`, `outcome.fs`, `u32.fs`, `hash32.fs`, `slab.fs`, `htab.fs` and `module.fs`; helpers in `lf-lib-private`, 17 public words, all named `memo…`; an example in its header, run by `tests/lib/memo.fs` without the checker |
 | `fifo.fs` (FIFO queues) | yes, written to this rule (2026-12-19) | requires `portability.fs`, `slab.fs` and `module.fs`; helpers in `lf-lib-private`, 8 public words, all named `fifo…` or `/fifo`; an example in its header, run by `tests/lib/fifo.fs` without the checker |
 | `process.fs`, `message.fs`, `proc-status.fs`, `copies.fs`, `shell-word.fs` | yes, written to this rule (2026-12-22) | each requires what its header names, helpers in `lf-lib-private`; `process.fs` works on Linux x86-64 only and says so by `process-copies?`; tests in `tests/lib/` without the checker |
+| `area.fs` (areas) | yes, written to this rule (2026-12-23) | requires `portability.fs`, `context.fs` and `module.fs`; helpers in `lf-lib-private`, 7 public words, all named `area…`; an example in its header |
 | `stopwatch.fs` (stopwatches) | yes, written to this rule (2026-12-22) | requires `portability.fs`, `bounds.fs` and `module.fs`; helpers in `lf-lib-private`, 5 public words, all named `sw-…` or `/stopwatch`; an example in its header |
 | `pqueue.fs` (priority queues) | yes, written to this rule (2026-11-13) | requires `portability.fs`, `outcome.fs`, `slab.fs` and `module.fs`; helpers in `lf-lib-private`, 8 public words, all named `pq…` or `/pqueue`; an example in its header, run by `tests/lib/pqueue.fs` without the checker |
 | `text-rule.fs` (visible text) | yes, written to this rule (2026-11-03): a UTF-8 hygiene rule with nothing of Lean | requires `bounds.fs`, `bytes.fs` and `module.fs`; helpers in `lf-lib-private`, three public words (`tr-banned?` since 2026-11-04, for callers that decode text themselves); an example in its header; `tests/lib/text-rule.fs` runs without the checker |
@@ -484,6 +486,7 @@ on a scratch copy; "most" gives the power of two that holds most calls.
 | `slab.fs` | one heap block doubled by RESIZE, with seals and a stack of marks | any unit size and limit | push amortized constant; up to twice the memory while doubling; a growth may move the block | 17,665 slabs; 143,787 growths, most below 1,024 units, the largest from 4,194,304; 3.6 million pushes |
 | `sort.fs` | insertion up to 32 records, bottom-up merge above ([below](#sorting)) | record size, the caller's order or key | n^2/4 below 32, n log n above, n records of scratch | 16.3 million sorts, 61% of 0 or 1 record, 92% below 32 (insertion), the largest 2,259 |
 | `fifo.fs` | the slab's units from a head on, the dead ones moved out when they are half ([below](#fifo-queues)) | cells | push, pop and the head's removal constant, amortised; another removal linear | the task queues of a run (`bin/leanforth run`): up to 1,000 cells on the Tasks fixture ([below](#fifo-queues)) |
+| `area.fs` | Gforth's own four stacks with guard pages per area, switched by the user pointer ([below](#areas)) | any word | a switch constant; an area about 40 KB until its stacks are used | the waits of `src/rt/tasks.fs` |
 | `pqueue.fs` | binary min-heap on a slab ([below](#priority-queues)) | the caller's order of cells | log n a step | only with `--jobs` above 1: one push a declaration (59,349 on `Init`) |
 | `bytes.fs` | the reader keeps whole lines in one buffer grown to a limit and finds line ends with Gforth's `scan`; UTF-8 decoded by hand, no tables | any file; framing rules; UTF-8 per RFC 3629 | linear; the buffer the longest line; a refill moves the tail | 6.45 million lines; 476,742 UTF-8 checks, most 4 to 15 bytes, the largest 230 |
 | `decimal.fs` | pictured numeric output and digit loops inside `in-base`, which restores `BASE` even after a THROW | any `BASE` at the caller | linear in digits | 20.3 million `digits>u` (export indices, most 4 to 7 digits); 13,011 numbers written |
@@ -861,6 +864,52 @@ example; a pop of an empty queue; order; the return stack checked; the limit wit
 units counted; a heap refusal at the 17th cell (full, nothing changed); memory under churn
 (the slab never past twice the cells queued); a 5,000-step random model. 4 planted faults
 (`p3b-fifo-…`) each caught, and 1 of `fifo-first` (`join-fifo-first-newest`, 2026-12-22).
+
+## Areas
+
+`src/lib/area.fs` (2026-12-23, plan 9.4.9a, slice S1): stacks of their own for a word, which
+stops in the middle with `area-go` and goes on there later. Knows nothing of Lean.
+
+```forth
+require src/lib/area.fs
+area-self constant home   variable n
+: counts ( -- ) begin 1 n +! home area-go again ;
+' counts 65536 65536 65536 65536 area-new throw constant a
+a area-go  a area-go  n @ .   \ 2
+```
+
+| Word | Stack | Meaning |
+| --- | --- | --- |
+| `areas?` | `( -- flag )` | whether this Forth has areas: Gforth 1.0 has, 0.7.3 has not |
+| `area-new` | `( xt u-data u-return u-float u-locals -- area ior )` | an area whose first `area-go` runs xt on empty stacks of at least so many bytes; `area-refused` (-4102) without the memory, without areas, or for a size below a page or too large |
+| `area-go` | `( area -- )` | stop here, go on in that area; the running area itself goes on at once |
+| `area-lend` | `( area -- )` | give a new or idle area, before every use of it, the running area's context, its owner, `BASE` and output |
+| `area-self` | `( -- area )` | the running area |
+
+**Algorithm and why.** `gforth_create_thread` lays out a thread's four stacks with a guard page
+each and its user variables; no thread is started. `area-go` keeps the stack pointers and the
+`THROW` frame on the data stack and moves the user pointer. `lib/task.fs` does not serve: its
+jobs run to their end. An overflow is the `THROW` of the main stacks, caught in its own area.
+An area keeps its own context, `BASE` and output over a switch, since switches need not be nested: a word
+that stopped inside `HEX` goes on in hexadecimal, and one stopped with its output in a file writes there.
+
+**Limits.** The area's word never returns and lets no `THROW` out: either ends the process with
+status 1 and the error on stderr (`area-ended`, -4103, for a return); Gforth's own end of such a
+word has status 0. Areas are never unmapped, so a caller keeps them for the next use. One thread only.
+A guard page is one page: a larger local buffer can step over it, as on the main stacks. `area-new` reads each guard page (9 µs in all) and
+refuses when one is missing: the engine does not say when Linux, at its limit on mappings (an area takes ten), refused it. The dictionary, search
+order, files, variables and the string of `>string-execute` are shared by all areas. One word of `src/` calls
+`area-go`, and counts there (held by `test_area.py`).
+
+**Scaling and speed** (2026-12-23, Gforth 1.0.0, WSL2, load 14): a round trip, two switches, about 31 ns
+on `gforth` and on `gforth-fast`; making an area of 1 MB stacks with its first round trip about 42 µs. An area takes about 40 KB of memory (1,000 areas), then what its stacks touch.
+
+**Callers**: `src/rt/tasks.fs` (`suspend`): one area for each task that waits, the scheduler's loops in them.
+
+**Tests** (`tests/lib/area.fs`, `tests/lib/test_area.py`, in `make test-lib`): the four stacks, frames and
+overflows of each stack, areas that go to each other, what is lent and what is an area's own, also over switches that are not nested, 5,000
+areas, a million switches, the refusals of a Forth without areas, the ends with status 1, also without memory at the first switch. 17
+planted faults (`area-…`), each caught.
 
 ## Priority queues
 

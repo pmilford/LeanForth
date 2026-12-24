@@ -135,17 +135,17 @@ reason = "M3: a wrong attempt is counted as refused when the second check stoppe
 [[fault]]
 id = "join-woken-not-first"
 file = "src/rt/tasks.fs"
-old = '''woken-turn? if dequeue-woken'''
-new = '''false if dequeue-woken'''
+old = '''if dequeue-woken ?dup if passes'''
+new = '''if 0 ?dup if passes'''
 test = "$GFORTH tests/rt/tasks.fs"
 reason = "two theorems by decide +kernel after another declaration end in a false deadlock"
 
 [[fault]]
 id = "join-woken-first-outside"
 file = "src/rt/tasks.fs"
-old = '''current-task @ 0<> woken-run @'''
-new = '''true woken-run @'''
-test = "$GFORTH tests/rt/tasks.fs"
+old = '''swap wait-task @ work'''
+new = '''swap true work'''
+test = "$GFORTH tests/rt/waits.fs"
 reason = "outside a task the queue is no longer first in, first out"
 
 [[fault]]
@@ -228,18 +228,10 @@ reason = "a refused block is said to declare its recursors"
 [[fault]]
 id = "join-woken-unbounded"
 file = "src/rt/tasks.fs"
-old = '''current-task @ 0<> woken-run @ woken-most < and'''
-new = '''current-task @ 0<>'''
+old = '''passed @ passed-most < 0= ;'''
+new = '''false ;'''
 test = "$GFORTH tests/rt/tasks.fs"
 reason = "review H1: a chain of woken tasks starves the spawned one that ends it"
-
-[[fault]]
-id = "join-woken-run-shared"
-file = "src/rt/tasks.fs"
-old = '''?sync-get ['] until-done woken-run @ woken-run cell-with'''
-new = '''?sync-get ['] until-done 0 woken-run cell-with'''
-test = "$GFORTH tests/rt/tasks.fs"
-reason = "re-check N2: a wait inside a wait counts from 0, and a chain whose tasks each wait never ends"
 
 [[fault]]
 id = "join-woken-one-level"

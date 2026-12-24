@@ -397,6 +397,8 @@ test-lib:
 	$(RUN) $(GFORTH) tests/lib/ucell.fs
 	$(RUN) $(GFORTH) tests/lib/memo.fs
 	$(RUN) $(GFORTH) tests/lib/fifo.fs
+	$(RUN) $(GFORTH) tests/lib/area.fs
+	GFORTH=$(GFORTH) $(RUN) python3 tests/lib/test_area.py
 	$(RUN) $(GFORTH) tests/lib/stopwatch.fs
 	$(RUN) $(GFORTH) tests/lib/proc-status.fs
 	$(RUN) $(GFORTH) tests/lib/process.fs
@@ -1217,6 +1219,8 @@ test-rt:
 	$(RUN) $(GFORTH) tests/rt/facts.fs
 	$(RUN) $(GFORTH) tests/rt/sync.fs
 	$(RUN) $(GFORTH) tests/rt/tasks.fs
+	$(RUN) $(GFORTH) tests/rt/waits.fs
+	GFORTH=$(GFORTH) $(RUN) python3 tests/rt/test_waits.py
 	$(RUN) $(SCRATCH) $(GFORTH) tests/rt/region.fs
 	$(RUN) $(GFORTH) tests/rt/interp.fs
 
@@ -1261,6 +1265,7 @@ test-bridge:
 	$(RUN) $(GFORTH) tests/bridge/mdata.fs
 	$(RUN) $(GFORTH) tests/bridge/recheck.fs
 	$(RUN) $(GFORTH) tests/bridge/units.fs
+	$(RUN) $(GFORTH) tests/bridge/pinned.fs
 	$(RUN) $(GFORTH) tests/bridge/compare.fs
 	$(RUN) $(GFORTH) tests/bridge/staged.fs
 	$(RUN) $(GFORTH) tests/bridge/lctx.fs
@@ -1314,7 +1319,8 @@ test-fork-server:
 # --compare through bin/leanforth, beside module files of pinned Lean and altered ones.
 test-elab-modules:
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_modules.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) && \
-	  $(RUN) python3 tests/elab/elab_compare.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
+	  $(RUN) python3 tests/elab/elab_compare.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) && \
+	  $(RUN) python3 tests/elab/elab_area_end.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
 # elab --all: a list of files checked in one run, and each in a process of its own (--separate).
 test-elab-all: RUN := timeout 3600
 test-elab-all:

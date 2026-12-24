@@ -87,8 +87,16 @@ begin-structure /rt-heap
   field: heap-idle-looks                \ looks at unfinished tasks since a task last ran
   field: heap-looked-runs               \ heap-task-runs when that count began
   field: heap-woken-queued              \ the queued tasks whose own wait is over
-  field: heap-woken-run                 \ those run in a row by the present wait
+  field: heap-passed                    \ choices since the queue's first had its turn
+  field: heap-waiting                   \ the newest waiter's record, or 0
+  field: heap-waiters                   \ how many wait
+  field: heap-idle-loops                \ the scheduler's loops that are stopped, or 0
+  field: heap-wait-ior                  \ a THROW on its way to the newest waiter
+  field: heap-switches                  \ the area-go's so far
+  field: heap-handovers                 \ waits ended since a task last began
   field: heap-first-marked              \ the first object Lean code marked persistent
+  field: heap-pinned                    \ true: no other task may run (unswitched)
+  field: heap-pin-broken                \ true, for good: one ran or was to run
 end-structure
 
 lf-rt set-current
@@ -122,8 +130,16 @@ rt-heap heap-task-runs heap-field task-runs
 rt-heap heap-idle-looks heap-field idle-looks
 rt-heap heap-looked-runs heap-field looked-runs
 rt-heap heap-woken-queued heap-field woken-queued
-rt-heap heap-woken-run heap-field woken-run
+rt-heap heap-passed heap-field passed
+rt-heap heap-waiting heap-field waiting
+rt-heap heap-waiters heap-field waiters
+rt-heap heap-idle-loops heap-field idle-loops
+rt-heap heap-wait-ior heap-field wait-ior
+rt-heap heap-switches heap-field switches
+rt-heap heap-handovers heap-field handovers
 rt-heap heap-first-marked heap-field first-marked
+rt-heap heap-pinned heap-field pinned
+rt-heap heap-pin-broken heap-field pin-broken
 lf-rt set-current
 \ Whether panics print their message (on at the start, as Lean's) and whether a panic
 \ ends the process (off): one of each for the process, as Lean's (lean_set_panic_messages

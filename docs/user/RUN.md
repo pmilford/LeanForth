@@ -91,7 +91,8 @@ bin/leanforth run [--lean-path DIR] [--seed FILE]... [--no-init] [--stats] [--mi
   yet, a panic), the run prints `leanforth run: the Lean declarations on the return path:`
   and then, innermost first, each compiled Lean function called directly on the way to
   the stop (Gforth's backtrace of the run's first THROW; a function entered through a
-  closure or a task, and NAME itself, is not named, its callees are). It needs Gforth
+  closure or a task, and NAME itself, is not named, its callees are; a stop in a task
+  names what that task called, not what waits for it). It needs Gforth
   1.0's backtrace; on an engine without it the run says so.
 - `NAME` is a declaration with a signature the seed records (its `Y` record): its
   arguments and result are of the types Nat and Int (of any size), Bool, String, Char, UInt8, UInt16,

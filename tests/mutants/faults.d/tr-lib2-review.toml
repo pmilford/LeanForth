@@ -232,7 +232,7 @@ reason = "a file with the header is checked as one without: a public part that s
 [[fault]]
 id = "trlib2r-broken-handed"
 file = "src/cli/elab.fs"
-old = '''  {: slab :}  elaborated ?broken  el'''
+old = '''  {: slab :}  elaborated ?undisturbed ?broken  el'''
 new = '''  {: slab :}  elaborated  el'''
 test = "$GFORTH -r 16M tests/cli/elab.fs"
 reason = "a kernel session that broke is not told"
@@ -252,3 +252,19 @@ old = '''  dup exported-pass  0= el el-handed @ and if named-pass then ;'''
 new = '''  exported-pass ;'''
 test = "$GFORTH -r 16M tests/cli/elab.fs"
 reason = "what the names of a file without the header meant is not kept"
+
+[[fault]]
+id = "trlib2r-first-half-tasks-unread"
+file = "src/cli/elab.fs"
+old = ''' elaborated ?undisturbed ?broken'''
+new = ''' elaborated ?broken'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a file in a list, whose code went on after a task was to run inside the kernel, is checked and accepted"
+
+[[fault]]
+id = "trlib2r-first-half-stop-by-throw"
+file = "src/cli/elab.fs"
+old = '''over slab-clear  status-of-stop'''
+new = '''over slab-clear  status-of-throw'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a file in a list that stopped after a task was to run inside the kernel gets another status than alone"

@@ -90,6 +90,10 @@ def run(engine, folder, program):
     return out.returncode, out.stdout.decode(errors="replace"), out.stderr.decode(errors="replace")
 
 
+# A library whose example runs only on a host that has this word; its own tests cover the other hosts.
+HOST_WORDS = {"area.fs": "gforth_create_thread"}
+
+
 class Standalone(unittest.TestCase):
     def engines(self):
         found = [GFORTH] + ([FAST] if shutil.which(FAST) or Path(FAST).exists() else [])
@@ -107,7 +111,7 @@ class Standalone(unittest.TestCase):
 
     def test_every_file_loads_alone_and_restores_the_interpreter(self):
         files = sorted(p.name for p in LIB.glob("*.fs"))
-        self.assertEqual(len(files), 51)
+        self.assertEqual(len(files), 52)
         for name in files:
             folder = self.folder(name)
             # Ends in decimal: under make coverage Gforth writes its block counts with "."
@@ -161,6 +165,8 @@ class Standalone(unittest.TestCase):
             program, expected = example(name)
             folder = self.folder(name, EXAMPLE_REQUIRE.findall(program))
             for engine in self.engines():
+                if name in HOST_WORDS and run(engine, folder, f"[defined] {HOST_WORDS[name]} .")[1].split() == ["0"]:
+                    continue
                 with self.subTest(file=name, engine=Path(engine).name):
                     code, out, err = run(engine, folder,
                                          f"7 base ! require lib/{name}\ndecimal\n" + program + "decimal\n")

@@ -1,0 +1,263 @@
+\ Unit tests of waiting on stacks of its own (src/rt/tasks.fs, "suspend"; plan 9.4.9a, slice
+\ S1), in the classes of docs/development/TEST_COVERAGE_REVIEW.md, beside tests/rt/tasks.fs,
+\ which has the rules that hold on every host. Results: waits that end in another order than
+\ they began, which one stack cannot do; 300 promises in a chain, 900 waits one in the other,
+\ the bound at each place in five; a thunk waited for; the order of tasks and waiters, and
+\ both ways in which a task could be kept waiting for ever. State: what is a waiter's own
+\ given back (its task, heartbeats and streams, BASE, the context), the loops'
+\ areas used again, no waiter left by the shutdown. Refusals: a THROW that goes to the newest
+\ waiter, a deadlock, one waiter too many, a wait while the kernel is at work though an
+\ older waiter could go on, or while Forth compiles, a waiter left before the second check.
+\ No memory for an area, Ctrl-C and the line on standard error: tests/rt/test_waits.py.
+\ A host without areas (Gforth 0.7.3) has one stack: nothing to test here.
+include ../support/tester.fs
+include ../support/checks.fs
+: lf-rt-check ( -- ) ;
+require ../../src/rt/sync.fs
+lf-rt order+ lf-rt-private order+
+areas? 0= [if] cr .( tests/rt/waits.fs: no areas on this host, nothing tested) cr bye [then]
+
+: refused ( i*x xt -- code ) catch >r depth 0 ?do drop loop r> ;
+: spawn ( xt -- t ) 1 0 alloc-closure 0 box task-spawn ;
+create log 64 cells allot   variable log#
+: log-clear ( -- ) 0 log# ! ;
+: logged ( n -- ) log# @ cells log + ! 1 log# +! ;
+: log@ ( -- n1 .. nk ) log# @ 0 ?do i cells log + @ loop ;
+: resolve ( p -- ) 0 box swap io-promise-resolve drop ;
+: await ( p -- ) promise-m-result @ wait-for ;
+: length ( list -- n ) 0 swap begin @ ?dup while swap 1+ swap repeat ;
+0 value p1  0 value p2  0 value p3  0 value ta  0 value tb
+: promises ( -- ) io-promise-new to p1 io-promise-new to p2 io-promise-new to p3 ;
+init-task-manager
+
+\ ---- Two tasks that wait for each other by turns: neither wait is inside the other.
+: first-of-two ( w -- v ) drop 1 logged p1 await 3 logged p2 resolve 5 box ;
+: second-of-two ( w -- v ) drop 2 logged p1 resolve p2 await 4 logged 6 box ;
+: two ( -- v1 v2 ) promises log-clear
+  ['] first-of-two spawn to ta ['] second-of-two spawn to tb
+  ta task-get tb task-get ;
+T{ two log@ waiters @ -> 5 box 6 box 1 2 3 4 0 }T
+\ The areas stopped are used again.
+T{ idle-loops length two 2drop idle-loops length = -> true }T
+
+\ ---- 300 tasks, each waiting for the next one's promise; the last is resolved by none of
+\ them, so all wait at once.
+300 constant many
+create chain many 1+ cells allot
+: link ( n -- p ) cells chain + @ ;
+variable deepest
+: linked ( n w -- v ) drop unbox  waiters @ deepest @ max deepest !
+  dup 1+ link await  link resolve  0 box ;
+: links ( -- ) many 1+ 0 do io-promise-new chain i cells + ! loop
+  many 0 do i box ['] linked 2 fixed-1 0 box task-spawn drop loop ;
+: last-link ( w -- v ) drop many link resolve 0 box ;
+T{ 0 deepest !  links ' last-link spawn drop  0 link await  deepest @ waiters @ -> many 0 }T
+
+\ ---- A task that spawns the next one and waits for it, 900 deep: each such wait passes over
+\ the queue's first twice, so the bound comes in the middle, where a wait is over and has to
+\ let the queue go first. And 5 deep, with the bound at each place in it.
+: nested ( n w -- v ) recursive drop unbox ?dup if
+  1- box ['] nested 2 fixed-1 0 box task-spawn task-get-own drop then 0 box ;
+: nest ( n -- ) box 0 box nested drop ;
+T{ 0 passed ! 900 nest waiters @ -> 0 }T
+: nests ( -- ) passed-most 5 + passed-most 24 - do i passed ! 5 nest loop ;
+T{ nests waiters @ -> 0 }T
+
+\ ---- What is a waiter's own comes back, whatever ran meanwhile.
+variable own-task  variable own-beats  variable own-base  variable own-stream  variable main-beats
+: owner ( w -- v ) drop  55 heartbeats!  7 box streams !  hex  p1 await
+  current-task @ own-task !  heartbeats@ own-beats !  base @ own-base !
+  streams @ own-stream !  decimal  0 streams !  0 box ;
+: meddler ( w -- v ) drop  99 heartbeats!  9 box streams !  p1 resolve  p2 await
+  0 streams !  0 box ;
+: ends ( w -- v ) drop p2 resolve 0 box ;
+: owned ( -- ) promises ['] owner spawn to ta ['] meddler spawn to tb ['] ends spawn drop
+  33 heartbeats!  ta wait-for  heartbeats@ main-beats !  tb task-get drop ;
+T{ 3 box streams !  owned
+   own-task @ ta = own-beats @ own-base @ own-stream @ -> true 55 16 7 box }T
+T{ streams @ main-beats @ current-task @ base @ -> 3 box 33 0 10 }T
+0 streams !
+\ A task begins with the BASE and the context of the waiter, also in an area used before.
+1 cells context-record: mine
+variable seen-base  variable seen-mine
+: reads ( w -- v ) drop base @ seen-base ! mine @ seen-mine ! 0 box ;
+: read-hex ( -- ) hex ['] reads spawn task-get drop decimal ;
+T{ 5 mine ! read-hex seen-base @ seen-mine @ -> 16 5 }T
+\ A task that begins ends the count of waits ended without one; the end of this wait is the first.
+: begins ( w -- v ) drop 0 box ;
+T{ 5 handovers ! ' begins spawn task-get drop handovers @ -> 1 }T
+\ After handovers-most such ends in a row a line on standard error, seen here on the screen
+\ (its text: tests/rt/test_waits.py).
+: stuck ( w -- v ) drop handovers-most 1- handovers ! p1 resolve 0 box ;
+T{ promises ' stuck spawn drop p1 await handovers @ handovers-most = -> true }T
+\ And with streams of its own: none yet.
+: no-stream ( w -- v ) drop streams @ own-stream ! 0 box ;
+T{ 3 box streams ! ' no-stream spawn task-get drop own-stream @ streams @ -> 0 3 box }T
+0 streams !
+
+\ ---- A THROW out of a task goes to the newest waiter, though an older one waits too; that
+\ one goes on when its own wait is over.
+: thrower ( w -- v ) drop 77 throw ;
+: catcher ( w -- v ) drop
+  ['] thrower spawn ['] task-get catch nip logged  p1 resolve 0 box ;
+T{ promises log-clear ' catcher spawn drop p1 await log@ waiters @ wait-ior @ -> 77 0 0 }T
+\ None takes it: it comes to the main program through the task between.
+: passes-on ( w -- v ) drop ['] thrower spawn task-get ;
+T{ ' passes-on spawn ' task-get refused waiters @ current-task @ -> 77 0 0 }T
+
+\ ---- The order. While one waits as before: the queue's first. The newest waiter whose wait
+\ is over goes on before an older one, and before a task is begun.
+: waits-1 ( w -- v ) drop p1 await 1 logged 0 box ;
+: waits-2 ( w -- v ) drop p1 await 2 logged 0 box ;
+: frees ( w -- v ) drop p1 resolve 0 box ;
+: logs-4 ( w -- v ) drop 4 logged p2 resolve 0 box ;
+T{ promises log-clear ' waits-1 spawn drop ' waits-2 spawn drop ' frees spawn drop
+   ' logs-4 spawn drop  p2 await drain log@ -> 2 1 4 }T
+\ Outside a task the queue goes first in, first out, a woken one in its place.
+: logs-2 ( w -- v ) drop 2 logged 0 box ;
+: logs-3 ( x w -- v ) 2drop 3 logged 0 box ;
+T{ promises log-clear ' logs-2 spawn drop
+   ' logs-3 2 0 alloc-closure 0 box task-pure 0 box 0 io-map-task drop ' logs-4 spawn drop
+   p2 await log@ -> 2 3 4 }T
+\ That is asked of the waiter, not of current-task, which in a loop used again is the task of
+\ a waiter gone on before: here opens's, when the main program is the only waiter left.
+: opens ( w -- v ) drop p2 await p3 resolve 0 box ;
+: ends-3 ( x w -- v ) 2drop 3 logged p1 resolve 0 box ;
+: queues ( w -- v ) drop p3 await  ['] logs-2 spawn drop
+  ['] ends-3 2 0 alloc-closure 0 box task-pure 0 box 0 io-map-task drop 0 box ;
+T{ promises log-clear ' opens spawn drop ' queues spawn drop ' logs-4 spawn drop
+   p1 await drain log@ -> 4 2 3 }T
+\ Two tasks that hand promises to and fro, 5,000 times: a queued third one has its turn after
+\ passed-most choices, and so has the one that waits longest.
+5000 constant rounds
+create as rounds cells allot   create bs rounds cells allot   variable round  variable third
+: a-of ( n -- addr ) cells as + ;   : b-of ( n -- addr ) cells bs + ;
+: balls ( -- ) rounds 0 do io-promise-new i a-of ! io-promise-new i b-of ! loop ;
+: hands ( w -- v ) drop
+  rounds 0 do i round ! i a-of @ resolve i b-of @ await loop 0 box ;
+: gives-back ( w -- v ) drop rounds 0 do i a-of @ await i b-of @ resolve loop 0 box ;
+: third-one ( w -- v ) drop round @ third ! p1 resolve 0 box ;
+: to-and-fro ( -- round ) promises balls 0 passed !
+  ['] hands spawn drop ['] gives-back spawn drop ['] third-one spawn drop
+  p1 await third @ ;
+T{ to-and-fro 0 passed-most within -> true }T
+\ (The main program's wait was over then, the oldest: it went on before the two had ended.)
+T{ round @ 0 2 passed-most * within waiters @ -> true 2 }T
+T{ drain round @ waiters @ -> rounds 1- 0 }T
+\ Chains in which each task, woken at once, starts the next and waits for what only a queued
+\ one can do: that one has its turn long before there are too many waiters, also when it is
+\ the last of twenty, queued behind the other chains.
+create ps 600 cells allot   create stopped 20 cells allot
+: p-of ( k -- p ) cells ps + @ ;   : stopped-of ( k -- addr ) cells stopped + ;
+defer polls ( k x w -- v )
+: polled ( k -- ) box ['] polls 3 fixed-1 0 box task-pure 0 box 0 io-map-task drop ;
+:noname ( k x w -- v ) 2drop unbox  waiters @ deepest @ max deepest !
+  dup stopped-of @ if drop else dup polled p-of await then 0 box ; is polls
+: stops-it ( k w -- v ) drop unbox  true over stopped-of !  p-of resolve  0 box ;
+: begins-chain ( k w -- v ) drop unbox  dup polled
+  dup box ['] stops-it 2 fixed-1 0 box task-spawn drop  p-of await  0 box ;
+: chains ( n -- deepest ) 0 passed !  0 deepest !  dup 0 ?do
+    io-promise-new i cells ps + !  false i stopped-of !
+    i box ['] begins-chain 2 fixed-1 0 box task-spawn drop
+  loop drop  drain  deepest @ ;
+\ (Raise passed-most only with waiters-most: a turn must come while there is room.)
+T{ passed-most 3 * waiters-most < -> true }T
+T{ 1 chains 0 passed-most 2* within  20 chains 0 waiters-most within  waiters @
+   -> true true 0 }T
+\ 510 nested waits, and then 600 tasks that each wait for what a woken one gives: Lean ends it.
+: gives ( k x w -- v ) 2drop unbox p-of resolve 0 box ;
+: asks ( k w -- v ) drop unbox
+  dup box ['] gives 3 fixed-1 0 box task-pure 0 box 0 io-map-task drop  p-of await 0 box ;
+create asked 600 cells allot
+: ask-all ( -- ) 600 0 do io-promise-new i cells ps + !
+    i box ['] asks 2 fixed-1 0 box task-spawn i cells asked + ! loop
+  600 0 do i cells asked + @ task-get drop loop ;
+: sinks ( n w -- v ) recursive drop unbox ?dup
+  if 1- box ['] sinks 2 fixed-1 0 box task-spawn task-get drop else ask-all then 0 box ;
+T{ 0 passed ! 510 box 0 box sinks unbox drain waiters @ -> 0 0 }T
+\ Two tasks that wake each other, one looking now and then at a task that never ends: the main
+\ program, which waits longest, goes on all the same.
+variable every   variable look-round   variable enough   io-promise-new constant never
+create as 2000 cells allot   create bs 2000 cells allot
+: pairs ( -- ) 2000 0 do io-promise-new as i cells + !  io-promise-new bs i cells + ! loop ;
+\ (Not in the first round: a look still runs a task on the looker's stack, slice S2.)
+: looks ( i -- ) every @ mod every @ 1- = if
+  17 0 do never promise-m-result @ io-get-task-state drop loop then ;
+: throws-ball ( w -- v ) drop 2000 0 do i look-round !  i 100 = if p1 resolve then
+    enough @ if as i cells + @ resolve leave then
+    i looks  as i cells + @ resolve  bs i cells + @ await loop 0 box ;
+: returns-ball ( w -- v ) drop 2000 0 do as i cells + @ await
+    enough @ if leave then  bs i cells + @ resolve loop 0 box ;
+: goes-on-at ( every -- round ) every !  promises pairs  false enough !  0 passed !
+  ['] throws-ball spawn drop  ['] returns-ball spawn drop
+  p1 await  true enough !  look-round @  drain ;
+T{ 50 goes-on-at 100 100 passed-most 2* + within -> true }T
+\ A task that starts another and waits for it, again and again.
+: nothing ( w -- v ) drop 0 box ;
+: starts ( w -- v ) drop
+  rounds 0 do i round ! ['] nothing spawn task-get-own drop loop 0 box ;
+T{ promises 0 passed ! ' starts spawn drop ' third-one spawn drop p1 await
+   third @ 0 passed-most within  round @ 0 2 passed-most * within -> true true }T
+drain
+
+\ ---- A thunk that a waiting task computes: a second task waits for it, and it runs once. One
+\ that forces itself can never be computed.
+0 value lazy   variable lazy-runs
+: computes ( w -- v ) drop 1 lazy-runs +! p1 await 3 box ;
+: forces ( w -- v ) drop lazy thunk-get unbox logged 0 box ;
+: thunk-of ( xt -- ) 1 0 alloc-closure mk-thunk to lazy ;
+T{ promises log-clear 0 lazy-runs ! ' computes thunk-of ' forces spawn drop ' forces spawn drop
+   ' frees spawn drop drain log@ lazy-runs @ waiters @ -> 3 3 1 0 }T
+: selfish ( w -- v ) drop lazy thunk-get ;
+T{ ' selfish thunk-of lazy ' thunk-get refused waiters @ -> rt-deadlock 0 }T
+\ A computation that ends with a THROW, while another task waits for the thunk: the THROW
+\ goes out as it is. When the computing task catches it, the thunk never has a value.
+: fails ( w -- v ) drop p1 await 77 throw ;
+: catches ( w -- v ) drop lazy ['] thunk-get catch nip logged 0 box ;
+: thunk-fails ( xt -- ) >r promises log-clear ['] fails thunk-of
+  r> spawn drop ['] forces spawn drop ['] frees spawn drop ;
+T{ ' forces thunk-fails ' drain refused log@ waiters @ wait-ior @ -> 77 0 0 }T
+T{ ' catches thunk-fails ' drain refused log@ waiters @ wait-ior @ -> rt-deadlock 77 0 0 }T
+
+\ ---- The shutdown: tasks that wait go on to their end; one that never can is a deadlock.
+T{ promises log-clear ' first-of-two spawn drop ' second-of-two spawn drop
+   finalize-task-manager log@ waiters @ -> 1 2 3 4 0 }T
+init-task-manager
+T{ promises ' waits-1 spawn drop ' finalize-task-manager refused waiters @ -> rt-deadlock 0 }T
+init-task-manager
+
+\ ---- One waiter too many: refused before anything has changed.
+: at-most ( xt -- code ) waiters @ >r waiters-most waiters ! refused r> waiters ! ;
+variable before
+: loops ( -- n ) idle-loops length ;
+variable loops-before
+T{ loops loops-before ! promises switches @ before ! ' frees spawn drop p1 promise-m-result @ ' wait-for
+   at-most loops loops-before @ = waiting @ switches @ before @ = -> rt-many-waits true 0 true }T
+T{ p1 await waiters @ -> 0 }T
+
+\ ---- The locks. An older waiter could go on (its wait is over), no task is queued: no switch
+\ is made while unswitched runs, and the alarm is set.
+: pinned-wait ( -- ) p2 await ;
+: checks ( w -- v ) drop  p1 resolve  switches @ before !  loops
+  ['] pinned-wait ['] unswitched catch nip logged
+  loops = logged  switches @ before @ = logged  pin-broken? logged  0 box ;
+T{ promises log-clear ' checks spawn drop p1 await drain log@
+   -> rt-internal-panic true true true }T
+false pin-broken !
+\ The count sees a switch, too, that is made past the first lock.
+: past-it ( -- ) false pinned ! p1 await ;
+: frees-now ( w -- v ) drop 0 task-runs ! p1 resolve 0 box ;
+T{ promises 0 task-runs !  ' frees-now spawn drop ' past-it ' unswitched refused pin-broken?
+   -> rt-internal-panic true }T
+false pin-broken !
+\ While Forth compiles.
+: compiling ( -- ) ] ['] pinned-wait catch postpone [ throw ;
+T{ promises ' compiling refused pin-broken? waiters @ -> rt-internal-panic true 0 }T
+false pin-broken !
+\ Before the second check none may wait.
+T{ ?none-waits pin-broken? -> false }T
+T{ 1 waiters ! ' ?none-waits refused pin-broken? -> rt-internal-panic true }T
+0 waiters !  false pin-broken !
+
+cr .( tests/rt/waits.fs: all tests passed) cr
+bye

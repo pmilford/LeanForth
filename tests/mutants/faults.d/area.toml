@@ -1,0 +1,146 @@
+# Planted faults of src/lib/area.fs (stacks of their own for a word).
+
+[[fault]]
+id = "area-status"
+file = "src/lib/area.fs"
+old = '''1 (bye) ;'''
+new = '''0 (bye) ;'''
+test = "GFORTH=$GFORTH python3 tests/lib/test_area.py"
+reason = "an uncaught THROW in an area ends the process as a success"
+
+[[fault]]
+id = "area-error-untold"
+file = "src/lib/area.fs"
+old = '''['] error-said catch 1 (bye)'''
+new = '''error-said 1 (bye)'''
+test = "GFORTH=$GFORTH python3 tests/lib/test_area.py"
+reason = "an area's error whose telling fails ends the process as a success"
+
+[[fault]]
+id = "area-frame"
+file = "src/lib/area.fs"
+old = '''>r  handler @ rp@'''
+new = '''>r  0 rp@'''
+test = "$GFORTH tests/lib/area.fs"
+reason = "an area that goes on has lost the THROW frame it had"
+
+[[fault]]
+id = "area-digits"
+file = "src/lib/area.fs"
+old = ''' dup digits-own'''
+new = ''''''
+test = "$GFORTH tests/lib/area.fs"
+reason = "two areas write the text of <# #> into one buffer"
+
+[[fault]]
+id = "area-input"
+file = "src/lib/area.fs"
+old = '''current-input off create-input  area-xt'''
+new = '''area-xt'''
+test = "$GFORTH tests/lib/area.fs"
+reason = "an area reads the input that was open when it was made, memory freed since"
+
+[[fault]]
+id = "area-lend-context"
+file = "src/lib/area.fs"
+old = '''lf-context lent'''
+new = ''''''
+test = "$GFORTH tests/lib/area.fs"
+reason = "a word in a reused area works in the context of an earlier one"
+
+[[fault]]
+id = "area-lend-base"
+file = "src/lib/area.fs"
+old = '''base lent'''
+new = ''''''
+test = "$GFORTH tests/lib/area.fs"
+reason = "a word in a reused area has an old BASE"
+
+[[fault]]
+id = "area-lend-output"
+file = "src/lib/area.fs"
+old = '''op-vector lent user''''
+new = "user'"
+test = "$GFORTH tests/lib/area.fs"
+reason = "an area's text goes past the string that collects it"
+
+[[fault]]
+id = "area-lend-string"
+file = "src/lib/area.fs"
+old = '''$execstr-ptr lent'''
+new = ''''''
+test = "$GFORTH tests/lib/area.fs"
+reason = "an area's text goes into another area's string"
+
+[[fault]]
+id = "area-lend-file"
+file = "src/lib/area.fs"
+old = '''user' outfile-id up@ + lent'''
+new = ''''''
+test = "$GFORTH tests/lib/area.fs"
+reason = "an area's text goes to an earlier file"
+
+[[fault]]
+id = "area-refused"
+file = "src/lib/area.fs"
+old = '''nip area-refused exit'''
+new = '''nip 0 exit'''
+test = "$GFORTH tests/lib/area.fs"
+reason = "an area that the host refused is given as made"
+
+[[fault]]
+id = "area-lend-owner"
+file = "src/lib/area.fs"
+old = '''lf-owner lent'''
+new = ''''''
+test = "$GFORTH tests/lib/area.fs"
+reason = "a word in another area has the owner of an earlier job, so its context is refused or a wrong one allowed"
+
+[[fault]]
+id = "area-input-uncaught"
+file = "src/lib/area.fs"
+old = '''['] area-runs catch area-died'''
+new = '''current-input off create-input  ['] area-runs catch area-died'''
+test = "GFORTH=$GFORTH python3 tests/lib/test_area.py"
+reason = "no memory at the first switch ends the process as a success"
+
+[[fault]]
+id = "area-lends-always"
+file = "src/lib/area.fs"
+old = '''  >r  handler'''
+new = '''  dup area-lend  >r  handler'''
+test = "$GFORTH tests/lib/area.fs"
+reason = "a word that goes on finds the BASE and the output of another one"
+
+[[fault]]
+id = "area-sizes-swapped"
+file = "src/lib/area.fs"
+old = '''>r swap r> gforth_create_thread'''
+new = '''gforth_create_thread'''
+test = "$GFORTH tests/lib/area.fs"
+reason = "a task's return stack has the size of its float stack, and a deep check fails there only"
+
+[[fault]]
+id = "area-strings-shared"
+file = "src/lib/area.fs"
+old = ''' dup blocks-own'''
+new = ''''''
+test = "$GFORTH tests/lib/area.fs"
+reason = "two areas hold one string of a THROW, and each frees it"
+
+[[fault]]
+id = "area-size-unchecked"
+file = "src/lib/area.fs"
+old = '''  sizes? 0= if 2drop 2drop 0 exit then'''
+new = ''''''
+test = "$GFORTH tests/lib/area.fs"
+reason = "a size of no page or a negative one is taken, and the first switch ends the process"
+
+[[fault]]
+id = "area-second-caller"
+file = "src/lib/fifo.fs"
+old = ''': fifo-clear ( fifo -- )'''
+new = '''defer area-go ( area -- )  : fifo-goes ( area -- ) area-go ;
+: fifo-clear ( fifo -- )'''
+test = "GFORTH=$GFORTH python3 tests/lib/test_area.py"
+reason = "a second word of the sources switches, past the count and past the lock of the kernel's checks"

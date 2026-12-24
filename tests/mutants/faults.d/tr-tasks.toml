@@ -1,0 +1,487 @@
+# Planted faults of branch tr-tasks (plan 9.4.9a, slice S0): no other task runs while the kernel is at work
+# (src/rt/tasks.fs's unswitched, its three entries in src/bridge, and the report of src/cli/elab.fs).
+
+[[fault]]
+id = "pin-missing-add"
+file = "src/bridge/add-decl.fs"
+old = '''['] tried unswitched ;'''
+new = '''tried ;'''
+test = "$GFORTH tests/bridge/pinned.fs"
+reason = "an add lets another task's add run inside it"
+
+[[fault]]
+id = "pin-missing-question"
+file = "src/bridge/ask.fs"
+old = '''['] questioned unswitched ;'''
+new = '''questioned ;'''
+test = "$GFORTH tests/bridge/pinned.fs"
+reason = "a question lets another task's add run inside it"
+
+[[fault]]
+id = "pin-missing-recheck"
+file = "src/bridge/recheck.fs"
+old = '''['] checked-again unswitched ;'''
+new = '''checked-again ;'''
+test = "$GFORTH tests/bridge/pinned.fs"
+reason = "the second check, its session and what it reads included, lets another task run"
+
+[[fault]]
+id = "pin-wait-runs"
+file = "src/rt/tasks.fs"
+old = '''  ?unpinned ?interpreted'''
+new = '''  ?interpreted'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "a wait inside unswitched goes on with an older waiter or runs a task: only the count tells, after the harm"
+
+[[fault]]
+id = "pin-look-runs"
+file = "src/rt/tasks.fs"
+old = '''look-patience < pinned @ or if'''
+new = '''look-patience < if'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "the sixteenth look inside unswitched runs a task"
+
+[[fault]]
+id = "pin-sync-runs"
+file = "src/rt/tasks.fs"
+old = '''sync-prio = pinned @ 0= and if'''
+new = '''sync-prio = if'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "a sync task that a promise wakes runs inside unswitched"
+
+[[fault]]
+id = "pin-sync-freed"
+file = "src/rt/tasks.fs"
+old = '''sync-prio = pinned @ 0= and if'''
+new = '''sync-prio = if'''
+test = "$GFORTH tests/rt/sync.fs"
+reason = "the same for a promise that is only freed"
+
+[[fault]]
+id = "pin-sync-lost-level"
+file = "src/rt/tasks.fs"
+old = '''dup sync-prio = if drop dedicated then queue-at'''
+new = '''queue-at'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "a sync task is queued before the first level's queue"
+
+[[fault]]
+id = "pin-stays-after-throw"
+file = "src/rt/tasks.fs"
+old = '''true pinned cell-with ;'''
+new = '''true pinned ! execute false pinned ! ;'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "after a THROW out of a check every later wait is refused, and one check in another ends the pin"
+
+[[fault]]
+id = "pin-count-runs"
+file = "src/rt/tasks.fs"
+old = '''current-task @ = swap run-count = and 0= if'''
+new = '''current-task @ = nip 0= if'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "a task that ran past the three refusals is not seen"
+
+[[fault]]
+id = "pin-count-current"
+file = "src/rt/tasks.fs"
+old = '''current-task @ = swap run-count = and 0= if'''
+new = '''drop run-count = 0= if'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "another task made current is not seen"
+
+[[fault]]
+id = "pin-alarm-unset"
+file = "src/rt/tasks.fs"
+old = '''true pin-broken ! internal-panic ;'''
+new = '''internal-panic ;'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "a THROW that somebody catches takes the alarm with it"
+
+[[fault]]
+id = "pin-own-throw-lost"
+file = "src/rt/tasks.fs"
+old = '''2r> ?none-ran throw ;'''
+new = '''2r> ?none-ran drop ;'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "a THROW of a check is swallowed"
+
+[[fault]]
+id = "pin-alarm-unread-report"
+file = "src/cli/elab.fs"
+old = '''.begin ?undisturbed all-refused'''
+new = '''.begin all-refused'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a file whose code went on after the refused wait gets verdicts"
+
+[[fault]]
+id = "pin-alarm-unread-stop"
+file = "src/cli/elab.fs"
+old = '''pin-broken? if drop disturbed else status-of-throw then'''
+new = '''status-of-throw'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a run that stopped for another reason reports what was accepted until then"
+
+[[fault]]
+id = "pin-too-wide-question"
+file = "src/bridge/ask.fs"
+old = '''  env to-kernel-env lctx e job ask
+  ks-busy? if busy-answer exit then  ['] questioned unswitched ;'''
+new = '''  env ['] to-kernel-env unswitched lctx e job ask
+  ks-busy? if busy-answer exit then  ['] questioned unswitched ;'''
+test = "$GFORTH tests/bridge/pinned.fs"
+reason = "a question refuses to wait for the declaration that its Environment still checks: a right file ends with 5"
+
+[[fault]]
+id = "pin-too-wide-add"
+file = "src/bridge/add-decl.fs"
+old = '''env counted to-kernel-env decl fuel'''
+new = '''env counted ['] to-kernel-env unswitched decl fuel'''
+test = "$GFORTH tests/bridge/pinned.fs"
+reason = "an add refuses to wait for the declaration before it: a right file ends with 5"
+
+[[fault]]
+id = "pin-question-end-open"
+file = "src/bridge/ask.fs"
+old = '''new? let-go-of throw ;'''
+new = '''new? [ lf-rt-private >order ] pinned off [ previous ] let-go-of throw ;'''
+test = "$GFORTH tests/bridge/pinned.fs"
+reason = "the freeing at a question's end lets a sync task run"
+
+[[fault]]
+id = "pin-recheck-units-open"
+file = "src/bridge/recheck.fs"
+old = '''if stopped-why exit then  units-checked ks-leave ;'''
+new = '''if stopped-why exit then  [ lf-rt-private >order ] pinned off [ previous ]  units-checked ks-leave ;'''
+test = "$GFORTH tests/bridge/pinned.fs"
+reason = "the second check's verdicts are made with other tasks let in"
+
+[[fault]]
+id = "pin-refusals-before-alarm"
+file = "src/cli/elab.fs"
+old = '''.begin ?undisturbed all-refused'''
+new = '''.begin all-refused ?undisturbed'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "refusals are printed of a file of which nothing counts"
+
+[[fault]]
+id = "corpus-names-escaped"
+file = "tests/elab/elab_corpus.py"
+old = '''    name = json.loads(f'"{name}"')
+'''
+new = ''''''
+test = "GFORTH=$GFORTH python3 tests/elab/test_fork_server.py"
+reason = "Lean is asked for a name as the report escapes it, and a right file whose name has a newline fails the corpus"
+
+[[fault]]
+id = "corpus-names-unquoted"
+file = "tests/elab/elab_corpus.py"
+old = '''#print axioms {quoted(n)}'''
+new = '''#print axioms {n}'''
+test = "GFORTH=$GFORTH python3 tests/elab/test_fork_server.py"
+reason = "Lean is asked for the axioms of a name that it cannot read, and a right file fails the corpus"
+
+[[fault]]
+id = "corpus-line-passed-over"
+file = "tests/elab/elab_corpus.py"
+old = '''if ": accepted" in line and not'''
+new = '''if ": accepted" not in line and not'''
+test = "GFORTH=$GFORTH python3 tests/elab/test_fork_server.py"
+reason = "a declaration whose line the harness cannot read is never compared with Lean, and nothing says so"
+
+[[fault]]
+id = "corpus-ended-at-once"
+file = "tests/elab/elab_corpus.py"
+old = '''while left and time.monotonic() < deadline:'''
+new = '''while False:'''
+test = "GFORTH=$GFORTH python3 tests/elab/test_fork_server.py"
+reason = "a run that ended a moment ago counts as never collected, and a right corpus run fails"
+
+# Slice S1: a task that waits keeps its stacks (suspend, src/rt/tasks.fs).
+
+[[fault]]
+id = "wait-not-lent"
+file = "src/rt/tasks.fs"
+old = '''area area-lend  area go-to'''
+new = '''area go-to'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "a task begins with the BASE and the context that an earlier waiter had"
+
+[[fault]]
+id = "wait-throw-lost"
+file = "src/rt/tasks.fs"
+old = '''wait-ior cell-take ?dup if throw then'''
+new = '''0 wait-ior !'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "a THROW out of a task is lost, and the waiter goes on without what it waits for"
+
+[[fault]]
+id = "wait-oldest-never"
+file = "src/rt/tasks.fs"
+old = '''if oldest-over else'''
+new = '''if 0 else'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "two tasks that wake each other keep an older waiter waiting for ever"
+
+[[fault]]
+id = "wait-oldest-is-newest"
+file = "src/rt/tasks.fs"
+old = '''nip dup then @'''
+new = '''over 0= if nip dup then then @'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "the waiter that goes on when one is due is the newest, not the oldest"
+
+[[fault]]
+id = "wait-newest-is-oldest"
+file = "src/rt/tasks.fs"
+old = '''< if newest-over exit'''
+new = '''< if oldest-over exit'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "waiters go on in another order than the design's"
+
+[[fault]]
+id = "wait-task-not-back"
+file = "src/rt/tasks.fs"
+old = '''dup wait-task @ current-task !'''
+new = ''''''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "a waiter goes on as no task, or as another's"
+
+[[fault]]
+id = "wait-beats-not-back"
+file = "src/rt/tasks.fs"
+old = '''dup wait-beats @ heartbeats!'''
+new = ''''''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "a waiter goes on with another task's heartbeats, and stops too early or never"
+
+[[fault]]
+id = "wait-streams-not-back"
+file = "src/rt/tasks.fs"
+old = '''wait-streams streams 3 cells move'''
+new = '''drop'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "a waiter writes to another task's streams"
+
+[[fault]]
+id = "wait-no-room-check"
+file = "src/rt/tasks.fs"
+old = '''?interpreted ?wait-room'''
+new = '''?interpreted'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "no limit on the stacks of waiting tasks"
+
+[[fault]]
+id = "wait-while-compiling"
+file = "src/rt/tasks.fs"
+old = '''?unpinned ?interpreted'''
+new = '''?unpinned'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "a switch in the middle of a compiled word"
+
+[[fault]]
+id = "wait-switch-uncounted"
+file = "src/rt/tasks.fs"
+old = '''1 switches +! area-go'''
+new = '''area-go'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "a waiter that goes on inside a check past the first lock is not seen"
+
+[[fault]]
+id = "wait-waiter-left"
+file = "src/rt/tasks.fs"
+old = '''any-queued? waiters @ 1 > or 0='''
+new = '''any-queued? 0='''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "the shutdown leaves a task that waits, and its declaration is missed"
+
+[[fault]]
+id = "wait-waiter-left-alone"
+file = "src/rt/tasks.fs"
+old = '''any-queued? waiters @ or if'''
+new = '''any-queued? if'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "the shutdown looks at no waiter when the queues are empty"
+
+[[fault]]
+id = "wait-loops-not-reused"
+file = "src/rt/tasks.fs"
+old = '''idle-loops @ if'''
+new = '''false if'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "every wait takes 257 MB of addresses anew"
+
+[[fault]]
+id = "wait-room-unsaid"
+file = "src/rt/tasks.fs"
+old = '''area-new ?wait-refused'''
+new = '''area-new drop'''
+test = "GFORTH=$GFORTH python3 tests/rt/test_waits.py"
+reason = "without memory for an area the switch goes to address 0"
+
+[[fault]]
+id = "wait-waking-unsaid"
+file = "src/rt/tasks.fs"
+old = '''handovers @ handovers-most ='''
+new = '''false'''
+test = "GFORTH=$GFORTH python3 tests/rt/test_waits.py"
+reason = "a run that never ends says nothing"
+
+[[fault]]
+id = "wait-begun-unnoticed"
+file = "src/rt/tasks.fs"
+old = '''0 handovers !'''
+new = ''''''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "tasks that begin count as none, and a right run is told to be stuck"
+
+[[fault]]
+id = "wait-second-check"
+file = "src/bridge/recheck.fs"
+old = '''?none-waits ['] checked-again'''
+new = '''['] checked-again'''
+test = "$GFORTH tests/bridge/pinned.fs"
+reason = "the second check begins while a task could still add a declaration"
+
+[[fault]]
+id = "wait-crowd-is-fault"
+file = "src/cli/elab.fs"
+old = '''dup crowded? if drop crowded exit then'''
+new = ''''''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a limit of LeanForth is told as a fault"
+
+[[fault]]
+id = "wait-trace-of-area"
+file = "src/il/run.fs"
+old = '''  stored-backtrace run-backtrace <> if stored-backtrace $@ run-backtrace $! then ;'''
+new = ''';'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/run-cli.fs"
+reason = "--trace-stop names what the waiter was in, not the task that stopped"
+
+[[fault]]
+id = "wait-over-demanded"
+file = "src/rt/tasks.fs"
+old = '''dup over? if drop 0 exit then  dup wait-demand'''
+new = '''dup wait-demand'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "review S1 B1: past the bound a right file with nested waits stops with a memory fault"
+
+[[fault]]
+id = "wait-by-current-task"
+file = "src/rt/tasks.fs"
+old = '''swap wait-task @ work'''
+new = '''nip current-task @ work'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "review S1 L3: the next task is chosen for a waiter gone on long ago"
+
+[[fault]]
+id = "wait-refused-loses-loop"
+file = "src/rt/tasks.fs"
+old = '''?interpreted ?wait-room  loop-area'''
+new = '''?interpreted loop-area ?wait-room'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "review S1 L2: each wait that is one too many loses an area"
+
+[[fault]]
+id = "wait-pinned-loses-loop"
+file = "src/rt/tasks.fs"
+old = '''?unpinned ?interpreted ?wait-room  loop-area'''
+new = '''?interpreted ?wait-room loop-area ?unpinned'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "review S1 L2: each wait refused while the kernel is at work loses an area"
+
+[[fault]]
+id = "wait-thunk-refused"
+file = "src/rt/tasks.fs"
+old = '''' thunk-awaited is thunk-wait'''
+new = ''''''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "review S1 M1: a second task that forces a thunk being computed stops the run"
+
+[[fault]]
+id = "wait-thunk-sync-panic"
+file = "src/rt/tasks.fs"
+old = '''thunk-awaited ( thunk -- ) [']'''
+new = '''thunk-awaited ( thunk -- ) ?sync-get [']'''
+test = "GFORTH=$GFORTH python3 tests/rt/test_waits.py"
+reason = "re-check of S1, N1: a sync task that waits for a thunk prints Lean's panic for Task.get"
+
+[[fault]]
+id = "wait-bound-above-limit"
+file = "src/rt/tasks.fs"
+old = '''256 constant passed-most'''
+new = '''2048 constant passed-most'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "the queue's first has its turn only when there are too many waits"
+
+[[fault]]
+id = "wait-woken-first-always"
+file = "src/rt/tasks.fs"
+old = '''0<> waiters @ waiters-most 2/ < and ;'''
+new = '''0<> ;'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "twenty chains of waiting tasks, which Lean ends, stop with too many waits"
+
+[[fault]]
+id = "wait-limit-too-near"
+file = "src/rt/tasks.fs"
+old = '''4000 constant waiters-most'''
+new = '''1000 constant waiters-most'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "510 nested waits and 600 tasks that wait for a woken one, which Lean ends, stop with too many waits"
+
+[[fault]]
+id = "wait-look-takes-count-back"
+file = "src/rt/tasks.fs"
+old = '''r> passed @ max passed-most min passed ! ;'''
+new = '''r> drop ;'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "two tasks that wake each other and look now and then keep the main program waiting for ever"
+
+[[fault]]
+id = "area-guards-unasked"
+file = "src/lib/area.fs"
+old = '''area-made if-guarded dup'''
+new = '''area-made dup'''
+test = "GFORTH=$GFORTH python3 tests/lib/test_area.py"
+reason = "at the limit of mappings an area has no guard pages, and an overflow writes over the next stack"
+
+[[fault]]
+id = "area-guard-read-told-as-throw"
+file = "src/lib/area.fs"
+old = '''@ catch-nobt nip'''
+new = '''@ catch nip'''
+test = "$GFORTH tests/lib/area.fs"
+reason = "the read of a guard page is told as the first THROW, and run --trace-stop loses the path of the stop"
+
+[[fault]]
+id = "area-refusal-dropped-by-wait"
+file = "src/rt/tasks.fs"
+old = '''area-new ?wait-refused ;'''
+new = '''area-new drop ;'''
+test = "GFORTH=$GFORTH python3 tests/rt/test_waits.py"
+reason = "at the limit of mappings a wait goes to an area that is not there"
+
+[[fault]]
+id = "area-guard-below-data-unasked"
+file = "src/lib/area.fs"
+old = '''area pagesize + guard?'''
+new = '''true'''
+test = "$GFORTH tests/lib/area.fs"
+reason = "an area whose data stack can run into its user variables is taken for a good one"
+
+[[fault]]
+id = "area-guard-of-locals-unasked"
+file = "src/lib/area.fs"
+old = '''and  lp0 area end-guard? and ;'''
+new = '''and ;'''
+test = "$GFORTH tests/lib/area.fs"
+reason = "the last guard page, the first that Linux refuses, is not looked at"
+
+[[fault]]
+id = "wait-thunk-twice"
+file = "src/rt/io.fs"
+old = '''dup thunk-m-closure cell-take ?dup 0='''
+new = '''dup thunk-m-closure @ ?dup 0='''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "a thunk whose computation waits is computed again by the next task"

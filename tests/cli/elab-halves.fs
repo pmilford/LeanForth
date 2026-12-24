@@ -9,7 +9,7 @@ create told-copy 1000000 allot   \ (reading changes the bytes)
 : told$ ( -- c-addr u ) told slab-data tuck told-copy swap move told-copy swap ;
 \ (Nothing of the first half is left but the text.)
 : second-begins ( -- )
-  ks-close recheck-free units-check-free units-let-go refusals-free compare-free
+  unpin  ks-close recheck-free units-check-free units-let-go refusals-free compare-free
   io-refused-clear  el /el erase cli-start  s" f.lean" el el-file 2!  strict? @ cli-strict-axioms! ;
 : no-modules ( -- ) mk-empty-array mp-imports ;
 : json-on ( -- ) true el el-json ! ;
@@ -96,6 +96,10 @@ T{ ' other-d first-half told slab-data s\" \nv " holds -> false }T   \ (the firs
 T{ ' ends-itself stops-same? ' ends-late stops-same? ' interprets-late stops-same? ' raises stops-same?
    -> true true true true }T
 T{ ' faults-late stops-same? ' needs-word stops-same? ' deadlocks-late stops-same? -> true true true }T
+\ Another task was to run while the kernel was at work for the file's code, which the first half
+\ alone can know; and more tasks wait than there are stacks for.
+T{ ' disturbed-now stops-same? ' disturbed-ends stops-same? ' disturbed-fails stops-same? -> true true true }T
+T{ ' disturbed-stops stops-same? ' disturbed-exits stops-same? ' crowds stops-same? unpin -> true true true }T
 T{ ' twice by-halves 2drop ' stage1 by-halves 2drop -> 5 5 }T
 \ A session that broke, and modules that do not pair with what Lean read of them, are why, too.
 T{ ' broken-refused stops-same? ' broken-stops stops-same? ' unpaired stops-same? -> true true true }T

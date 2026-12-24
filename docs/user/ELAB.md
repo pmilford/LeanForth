@@ -399,7 +399,8 @@ is; only an empty file or an earlier run's is written over. A file's code could 
 own memory after the last file, is the one to believe. `--compare-all` compares each file with [Lean's module file](#the-same-constants-as-leans) where `--lean-path` has one, found by the file's path below the
 current folder; a file without one is checked all the same, and its `builtModule` is `null`. `--max-memory MB` and `--max-seconds S` limit a file's process (processor time and time by the clock, each); a file that passes
 one has status 3. In this run the memory is what a file takes beside what was loaded for all, and each of the two copies has the time; with `--separate` both limits count the loading
-of the seeds too (about 10 s and 2 GB of address space). With `--json` the report is the lines of `F` and a last one with the totals
+of the seeds too (about 10 s and 2 GB of address space). The memory is address space: each task of the file that waits reserves
+257 MB of it for its stacks, though it uses little, so a file with many of them needs a wide limit or none (status 3, `too many tasks wait at once`). With `--json` the report is the lines of `F` and a last one with the totals
 ([schema](../../schemas/elab-all-0.1.schema.json)): `report` holds the lines that `elab --json` gives, with the reason of each refusal, and `printed` what Lean and the file's code printed.
 
 What is not compared in this run, as declarations are handed over as lines of an export: metadata inside expressions, and whether a `let` was written `have`.
@@ -423,8 +424,12 @@ What is not compared in this run, as declarations are handed over as lines of an
 LeanForth elaborates with `Elab.async` on, as Lean does by default: a theorem's proof and its check are a task of their own.
 So an error of the kernel in a task counts even when the file's own code catches the exception
 (`#eval try addDecl d catch _ => pure ()` with a wrong `d`): status 1, as with `lean`. LeanForth runs the tasks on one
-thread, one inside the other; in a wait those come first whose own wait is over. A task that waits for what only a task waiting below it can finish, which Lean's several
-threads allow, stops the run with status 2 and `a task waits for what only a task waiting below it can finish`.
+thread; a task that waits is put aside, and others run until its wait is over. When every task waits and none is left to run, the
+run stops with status 2 and `tasks wait and no task is left to run that could end a wait`: in Lean the file would not end,
+or nobody waits for the task and Lean ends without it, or a task wants a lock that a waiting task holds, which Lean's several threads
+allow and LeanForth does not yet. (A reference that a waiting task is modifying stops the run with status 5, also where Lean goes on.) More than 4,000 tasks that
+wait at once, also a chain of tasks each waiting for the next, stop it with status 3 where Lean goes on. Two tasks that wake each other for ever run for ever, as with `lean`; a line on standard error
+tells it after a million times.
 Every task the file started is run before the report, so that no refusal of the kernel in one is missed, also those Lean
 does not wait for when the file ends: a task that never ends, or that only waits in a loop for another task to change
 something, keeps LeanForth running where `lean` ends. Stop such a run yourself; it has reported nothing.
@@ -457,7 +462,7 @@ not elaborate (`#guard_msgs (drop error) in`), Lean adds the theorem with `sorry
 | 2 | a part not supported yet, or a constant that Lean code added without the kernel |
 | 3 | a resource limit, also no memory left to list the axioms: nothing of the file counts then, not the lines already printed either |
 | 4 | a malformed command line, no seeds, a file that cannot be read, or a malformed import reached by a declaration (theorems that rest on each other, an inductive type without all its constructors, a name that is not its constant's, a safe constant that uses an `unsafe` or `partial` one) |
-| 5 | an internal fault, also when the axioms named for a declaration are not of the kinds that the kernel's check recorded for it (`propext`, `Classical.choice`, `Quot.sound`, any other) |
+| 5 | an internal fault, also when the axioms named for a declaration are not of the kinds that the kernel's check recorded for it (`propext`, `Classical.choice`, `Quot.sound`, any other), and when another of Lean's tasks was to run while the kernel was at work |
 | 6 | with `--strict-axioms`: accepted, but something is NOT PROVED |
 | 7 | with `--compare`: accepted, but the constants are not all those of Lean's module file |
 

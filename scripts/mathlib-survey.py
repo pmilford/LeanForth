@@ -631,8 +631,8 @@ def stopped_cause(status, stdout, stderr):
     panic = re.search(r"INTERNAL PANIC: (.*)", stderr)
     if panic:
         return cause("panic", mask(panic[1]), panic[0])
-    if "a task waits for what only a task" in last:
-        return cause("deadlock", "a task waits below what it needs", last)
+    if "tasks wait and no task is left to run" in last:
+        return cause("deadlock", "no task is left to run", last)
     for pattern in NO_CODE:
         found = pattern.search(stderr)
         if found:

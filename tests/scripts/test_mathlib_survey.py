@@ -188,7 +188,7 @@ elif kind == "uncompiled":
 elif kind == "panic":
     stops(5, "internal fault; nothing of the file counts", "INTERNAL PANIC: unreachable code has been reached")
 elif kind == "deadlock":
-    stops(2, "not supported yet by LeanForth: a task waits for what only a task waiting below it can finish")
+    stops(2, "not supported yet by LeanForth: tasks wait and no task is left to run that could end a wait (a deadlock")
 elif kind == "uncaught":
     stops(5, "uncaught exception: unknown constant 'x'; nothing of the file counts")
 elif kind == "crash":
@@ -308,7 +308,7 @@ CASES = {
     "ImportReason": ("import-reason", [], "stopped", ("import-refused", "A.mk': application type mismatch in _")),
     "Uncompiled": ("uncompiled", [], "stopped", ("no-code", "Lean.Foo.bar")),
     "Panic": ("panic", [], "stopped", ("panic", "unreachable code has been reached")),
-    "Deadlock": ("deadlock", [], "stopped", ("deadlock", "a task waits below what it needs")),
+    "Deadlock": ("deadlock", [], "stopped", ("deadlock", "no task is left to run")),
     "Uncaught": ("uncaught", [], "stopped", ("exception", "unknown constant _")),
     "Crash": ("crash", [], "stopped", ("died", "Gforth ended with status 139")),
     "Signal": ("signal", [], "stopped", ("died", "signal 11")),
@@ -940,7 +940,7 @@ class Numbers(unittest.TestCase):
                          ("not-supported", "the file ended the process itself"))
         self.assertEqual(cause_of(2, "... needs the runtime word 'fma', which ...",
                                   "runtime word not yet written: fma"), ("no-code", "fma"))
-        self.assertEqual(cause_of(2, "... a task waits for what only a task waiting below ...")[0], "deadlock")
+        self.assertEqual(cause_of(2, "... tasks wait and no task is left to run that could end a wait ...")[0], "deadlock")
         self.assertEqual(cause_of(5, "uncaught exception: bad; nothing of ...."), ("exception", "bad"))
 
     def test_lean_without_an_answer(self):

@@ -641,6 +641,72 @@ partial def poll (flag : IO.Ref Bool) (p : IO.Promise Unit) : BaseIO Unit := do
     IO.wait p.result!
   discard <| IO.ofExcept (← IO.wait t)
   IO.println "done"
+=== ten-woken-chains
+same-output
+partial def poll (flag : IO.Ref Bool) (p : IO.Promise Unit) : BaseIO Unit := do
+  unless (← flag.get) do
+    discard <| BaseIO.mapTask (fun _ => poll flag p) (Task.pure ())
+    IO.wait p.result!
+#eval show IO Unit from do
+  let ts ← (List.range 10).mapM fun _ => do
+    let flag ← IO.mkRef false
+    let p ← IO.Promise.new (α := Unit)
+    IO.asTask do
+      discard <| BaseIO.mapTask (fun _ => poll flag p) (Task.pure ())
+      discard <| IO.asTask (do flag.set true; p.resolve ())
+      IO.wait p.result!
+  for t in ts do discard <| IO.ofExcept (← IO.wait t)
+  IO.println "done"
+theorem t : 1 = 1 := rfl
+=== waiter-behind-lookers
+same-output
+partial def ball (flag : IO.Ref Bool) (fin never : IO.Promise Unit) (r : IO.Ref (IO.Promise Unit × IO.Promise Unit)) (i : Nat) : IO Unit := do
+  let (a, b) ← r.get
+  if i == 100 then fin.resolve ()
+  if ← flag.get then a.resolve (); return
+  if i % 50 == 49 then for _ in [0:17] do discard <| IO.hasFinished never.result!
+  let a' ← IO.Promise.new; let b' ← IO.Promise.new
+  r.set (a', b')
+  a.resolve ()
+  discard <| IO.wait b.result!
+  ball flag fin never r (i+1)
+partial def back (flag : IO.Ref Bool) (r : IO.Ref (IO.Promise Unit × IO.Promise Unit)) (ab : IO.Promise Unit × IO.Promise Unit) : IO Unit := do
+  discard <| IO.wait ab.1.result!
+  let n ← r.get
+  ab.2.resolve ()
+  if ← flag.get then return
+  back flag r n
+#eval show IO Unit from do
+  let flag ← IO.mkRef false
+  let fin : IO.Promise Unit ← IO.Promise.new
+  let never : IO.Promise Unit ← IO.Promise.new
+  let ab := ((← IO.Promise.new : IO.Promise Unit), (← IO.Promise.new : IO.Promise Unit))
+  let r ← IO.mkRef ab
+  let t ← IO.asTask (ball flag fin never r 0)
+  let u ← IO.asTask (back flag r ab)
+  discard <| IO.wait fin.result!
+  flag.set true
+  discard <| IO.wait t
+  discard <| IO.wait u
+  never.resolve ()
+  IO.println "done"
+theorem t : 1 = 1 := rfl
+=== waits-after-nested-waits
+same-output
+def step (i : Nat) : IO Unit := do
+  let p : IO.Promise Nat ← IO.Promise.new
+  discard <| BaseIO.mapTask (fun _ => p.resolve i) (Task.pure ())
+  discard <| IO.wait p.result!
+def inner : IO Unit := do
+  let ts ← (List.range 30).mapM fun i => IO.asTask (step i)
+  for t in ts do discard <| IO.wait t
+partial def deep : Nat → IO Unit
+  | 0 => inner
+  | n+1 => do discard <| IO.wait (← IO.asTask (deep n))
+#eval show IO Unit from do
+  deep 20
+  IO.println "done"
+theorem t : 1 = 1 := rfl
 === sync-task-looks
 same-output
 #eval show IO Unit from do
@@ -653,9 +719,54 @@ same-output
   discard <| IO.wait late
   IO.println "done"
 theorem t : 1 = 1 := rfl
-=== task-deadlock
+=== lock-of-a-waiting-task
 status 2 deadlock
-says error: not supported yet by LeanForth: a task waits for what only a task waiting below
+says error: not supported yet by LeanForth: tasks wait and no task is left to run that could end a wait
+import Std.Sync.Mutex
+#eval show IO Unit from do
+  let m ← Std.Mutex.new 0
+  let p : IO.Promise Nat ← IO.Promise.new
+  let a ← IO.asTask (m.atomically do discard <| IO.wait p.result!)
+  let b ← IO.asTask (m.atomically (set 1))
+  IO.sleep 50
+  discard <| IO.hasFinished b
+  let c ← IO.asTask (do IO.sleep 100; p.resolve 2)
+  discard <| IO.wait a
+  discard <| IO.wait b
+  discard <| IO.wait c
+theorem t : 1 = 1 := rfl
+=== waits-by-turns
+same-output
+#eval show IO Unit from do
+  let q ← IO.Promise.new (α := Nat)
+  let r ← IO.Promise.new (α := Nat)
+  let t1 ← IO.asTask (do let a ← IO.wait q.result!; r.resolve (a + 1))
+  let t2 ← IO.asTask (do q.resolve 1; let b ← IO.wait r.result!; IO.println s!"{b}")
+  discard <| IO.wait t1
+  discard <| IO.wait t2
+theorem t : 1 = 1 := rfl
+=== nested-waits
+same-output
+def inner (n : Nat) : Nat := (Task.spawn fun _ => (Task.spawn fun _ => n + 1).get + 1).get
+#eval show IO Unit from do
+  let mut s := 0
+  for i in [0:1500] do s := s + (Task.spawn fun _ => inner i).get
+  IO.println s!"{s}"
+theorem t : 1 = 1 := rfl
+=== thunk-of-a-waiting-task
+same-output
+#eval show IO Unit from do
+  let p : IO.Promise Nat ← IO.Promise.new
+  let t : Thunk Nat := Thunk.mk fun _ => p.result!.get + 1
+  let a ← IO.asTask (do IO.sleep 1; IO.println s!"{t.get}")
+  let b ← IO.asTask (prio := .dedicated) (do IO.sleep 1; IO.println s!"{t.get}")
+  let c ← IO.asTask (do IO.sleep 100; p.resolve 2)
+  discard <| IO.wait a
+  discard <| IO.wait b
+  discard <| IO.wait c
+theorem t : 1 = 1 := rfl
+=== wait-for-what-the-waiter-makes
+same-output
 #eval show IO Unit from do
   let p : IO.Promise Nat ← IO.Promise.new
   let q : IO.Promise Nat ← IO.Promise.new

@@ -56,6 +56,7 @@ require ./lctx.fs
 require ./read-back.fs
 require ./mdata.fs
 require ../rt/io.fs
+require ../rt/tasks.fs
 
 bridge-open
 import: local-decl-find Lean.LocalContext.find? ( lctx fvar-id -- option )
@@ -329,9 +330,12 @@ defer reach-locals ( e -- )
   new? let-go-of throw ;
 : busy-answer ( kenv lctx e job ask -- r )   \ (aq is the running question's)
   nip >r dec dec dec s" the kernel is at work on a declaration" msg-new r> unanswered-of ;
-: answered ( env lctx e job ask -- r ) {: env lctx e job ask :}
-  env to-kernel-env lctx e job ask  ks-busy? if busy-answer exit then
+: questioned ( kenv lctx e job ask -- r )
   aq-start 0 box default-fuel call-start ['] guarded-asked during-own ;
+\ (This toKernelEnv may wait for a task; what follows it may not: BRIDGE.md.)
+: answered ( env lctx e job ask -- r ) {: env lctx e job ask :}
+  env to-kernel-env lctx e job ask
+  ks-busy? if busy-answer exit then  ['] questioned unswitched ;
 lf-rt set-current
 : kernel-check ( env lctx e -- r ) ['] check-job asked-check answered ;
 : kernel-whnf ( env lctx e -- r ) ['] whnf-job asked-whnf answered ;

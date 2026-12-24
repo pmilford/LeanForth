@@ -98,6 +98,7 @@ macro: obj-tag ( x -- tag ) dup 1 and if 1 rshift else @ 56 rshift then ;macro
 -4308 constant rt-no-room       \ a write past an object's capacity
 -4310 constant rt-internal-panic
 -4317 constant rt-deadlock      \ a wait that the one thread can never end
+-4318 constant rt-many-waits    \ more waiting tasks than there is room for
 lf-rt-private set-current
 \ A text on standard error (array.fs's panics use it too).
 : err-type ( addr u -- ) stderr write-file throw ;
@@ -107,6 +108,8 @@ lf-rt-private set-current
 : panic-said ( addr u -- ) s" INTERNAL PANIC: " err-type err-type s\" \n" err-type ;
 \ Lean's threads would go on, or sleep for ever: a code of its own (tasks.fs, sync.fs).
 : deadlocked ( addr u -- ) panic-said rt-deadlock throw ;
+: no-wait-room ( -- )
+  s" no room for the stacks of one more waiting task" panic-said rt-many-waits throw ;
 lf-rt set-current
 : internal-panic ( addr u -- ) panic-said rt-internal-panic throw ;
 \ lean_internal_panic_out_of_memory, as Lean meets a failed malloc or a size too large.
