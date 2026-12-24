@@ -233,7 +233,7 @@ term needs no constant.
 
 LeanForth's kernel keeps no metadata (`mdata`, which Lean's elaborator leaves in some types and values) either, nor whether a `let`
 was written as `have`. An answer that may have had one of these in Lean, from the question's term or from a constant it was made of,
-is given without it, or in the form that Lean's kernel reduces it to when no metadata is in the way. And the error of a
+is given without it, and can then be reduced further than in Lean. And the error of a
 `Lean.Kernel.check` can be another than Lean's: when the kernel itself refuses the term (an application type mismatch, a function or a type
 expected, an invalid projection ...), Lean's error has a constructor of its own with the terms concerned, LeanForth's is `Kernel.Exception.other`
 with the heading; and of two faults in one term LeanForth can name the other one. The report says so in each case, status 2:
@@ -244,8 +244,9 @@ Lean.Kernel.whnf: not supported yet by LeanForth: its answer or its error can be
 
 The line says "can be": it is also there for some answers that are Lean's, such as the normal form of `Nat.add x 3` for a variable `x`.
 
-Three differences are known that the report does not tell, and the status stays 0 (all rare, and none can make a declaration count;
-beside them, only unsafe code can see whether an answer is the same object in memory as another term):
+Three differences are known that are not in the report, and the status stays 0 (all rare). None lets a refused declaration count, but
+code that looks at one can declare something else than in Lean, and a theorem about that is then accepted where Lean rejects the file
+(beside them, only unsafe code can see whether an answer is the same object in memory as another term):
 
 - Lean code that adds a declaration itself (`Lean.addDecl`, `Environment.addDeclCore`), has it refused, catches the error and looks at
   which one it is: LeanForth gives most errors of the kernel as `Kernel.Exception.other` with Lean's heading. The refused declaration
