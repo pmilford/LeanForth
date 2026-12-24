@@ -16,7 +16,8 @@
 \       each name of an import meant; the imports that the finished file has otherwise
 \       than its modules (replaced.fs); the refusals of pass 1; the constants no slot
 \       holds; the names that the public part of the file's module (its ModuleData,
-\       borrowed) misshows (settled.fs); the operations refused and the kernel's lesser
+\       borrowed) misshows (settled.fs); whether the file still has the imports of its
+\       text (text-imports.fs); the operations refused and the kernel's lesser
 \       answers (io.fs, ask.fs). False: that part cannot be read, or the
 \       modules (then recheck-why says why, cl-outcome how). Without
 \       kenv (0: Lean reported errors) only the refusals and what was refused or lesser
@@ -29,7 +30,8 @@
 \   handed# ( -- n )  the units, in order; handed@ ( k -- a-addr ) a /handed record
 \   handed-lines ( handed xt -- outcome )  xt ( c-addr u -- outcome ) on each export line
 \       of a unit, from the first until one is not ok (the line is the reader's copy)
-\   handed-finished? ( -- flag )  Lean reported no error
+\   handed-finished? ( -- flag )  Lean reported no error; handed-text-imports? ( -- flag )
+\       such a file has the imports of its text
 \   handed-stop ( -- s code | 0 0 ), handed-told? ( -- flag )  units-stopped's
 \       (the refusals are added to add-decl.fs's as they are read)
 \   handed-notes! ( -- )  what the other process noted of operations refused (rt/io.fs)
@@ -52,7 +54,8 @@
 \ one. "u MUTUAL FINAL STATE USES..." begins a unit, its lines follow, each after "l ".
 \ "c COUNT" says how many constants of its own the file ended with, "a BESIDE NAME" is one
 \ that no slot holds, "p LACKING NAME" a name that the public part misshows, "v STATE
-\ NAME" an import that the finished file has otherwise.
+\ NAME" an import that the finished file has otherwise. The last line of a file without an
+\ error is "f IMPORTS", 1 when it has the imports of its text.
 \
 \ State: one context record, un.
 base @ decimal
@@ -64,6 +67,7 @@ require ./ask.fs
 require ./recheck.fs
 require ./settled.fs
 require ./replaced.fs
+require ./text-imports.fs
 
 bridge-open
 lf-bridge set-current
@@ -86,6 +90,7 @@ begin-structure /un
   /memo +field un-replaced  \ reading: an import's name -> its state, boxed
   field: un-own             \ how many constants the file ended with; read: one more, or 0
   field: un-finished  field: un-told
+  field: un-text-imports    \ read: true: the last line says so
   field: un-operations  2 cells +field un-answers   \ the masks of rt/io.fs and ask.fs
   field: un-code  field: un-why     \ units-stopped's, side by side (handed-stop)
   field: un-whole           \ true: the last line was read
@@ -103,6 +108,7 @@ lf-bridge set-current
 : handed# ( -- n ) un un-units slab-count ;
 : handed@ ( k -- a-addr ) un un-units slab-at ;
 : handed-finished? ( -- flag ) un un-finished @ ;
+: handed-text-imports? ( -- flag ) un un-text-imports @ ;
 : handed-told? ( -- flag ) un un-told @ ;
 : handed-stop ( -- s code | 0 0 ) un un-code 2@ ;
 : handed-notes! ( -- )
@@ -200,10 +206,12 @@ lf-bridge-private set-current
 : own-told ( -- )
   units-written  ['] misshown-line misshown-each
   ['] unowned-line rv rv-kenv @ own-constants-each  own#-line ;
+: finished-line ( -- )
+  s" f" put  rv rv-env @ rv rv-kenv @ text-imports? flag+ line. ;
 lf-bridge set-current
 : units-write ( env kenv public|0 slab -- flag )
   writing {: public :}  dup 0= if 2drop s" e" put line. true exit then
-  recheck-units  public imports-told dup if own-told s" f" put line. then ;
+  recheck-units  public imports-told dup if own-told finished-line then ;
 : units-stopped ( s code told? slab -- )
   writing  s" x" put flag+ number+ string-text text+ line. ;
 
@@ -265,7 +273,8 @@ lf-bridge-private set-current
 : stop-read ( c-addr u -- )
   flag un un-told !  code un un-code !  field mk-string un un-why !
   ended  true un un-whole ! ;
-: finished-read ( c-addr u -- ) ended true un un-finished ! true un un-whole ! ;
+: finished-read ( c-addr u -- )
+  flag un un-text-imports !  ended  true un un-finished ! true un un-whole ! ;
 : errors-read ( c-addr u -- ) ended true un un-whole ! ;
 \ Who reads the rest of a line, by its first letter; any other is of no text.
 : unknown-read ( c-addr u -- ) true ?bad ;

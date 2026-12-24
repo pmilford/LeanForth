@@ -108,8 +108,8 @@ reason = "a THROW of a check is swallowed"
 [[fault]]
 id = "pin-alarm-unread-report"
 file = "src/cli/elab.fs"
-old = '''.begin ?undisturbed all-refused'''
-new = '''.begin all-refused'''
+old = '''  ?undisturbed all-refused'''
+new = '''  all-refused'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a file whose code went on after the refused wait gets verdicts"
 
@@ -158,8 +158,8 @@ reason = "the second check's verdicts are made with other tasks let in"
 [[fault]]
 id = "pin-refusals-before-alarm"
 file = "src/cli/elab.fs"
-old = '''.begin ?undisturbed all-refused'''
-new = '''.begin all-refused ?undisturbed'''
+old = '''  ?undisturbed all-refused'''
+new = '''  all-refused ?undisturbed'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "refusals are printed of a file of which nothing counts"
 

@@ -2514,3 +2514,18 @@ own code ask the kernel questions; when the tests and the user-level check are c
   ended with status 0. These are told now, status 2. Told as still open: names and kinds of bound variables are lost in an answer (a line, status 0).
 - **Known and not in the report** (ELAB.md, rows 9.4.9zw and 9.4.9zx): which error a refused `addDecl` gives to code that catches it, the counters of
   `Kernel.getDiagnostics`, and `LEAN_NAT_MAX_SIZE`.
+
+## `elab --trust-imports`: building approved, the merge is asked again (2026-12-22)
+
+[ADR 0026](../adr/0026-trusting-the-imports-of-a-module-file.md); plan 9.4.9y; branch tr-trust-imports. He had asked for such a switch when he
+approved the two checks of a `module` file, the same day (above).
+
+**What was asked.** A switch, off by default, that leaves the second check out: the file's own proofs are checked by our kernel, and what its imports hide is
+believed, as Lean does. "May we build `elab --trust-imports`, off by default, which says `accepted on trust` and never ends with status 0?"
+Risk given: a wrong hidden proof, or a `sorry`, is not noticed, and the result could later be taken for a full check. Recommendation given: yes.
+
+**Answered** (2026-12-22, about 22:20). Owner, to a list of questions of which this was the third: "yes to 3".
+
+- Building it on a branch is approved. The merge is asked again.
+- Since then an independent review found that code of the file itself could supply a false hidden proof. That was not in the risk he was told of. It
+  is refused now; what remains is in the ADR's summary, which goes to him with the question of the merge.

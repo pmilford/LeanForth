@@ -13,6 +13,16 @@ wordlist dup order+ set-current
 : option? ( c-addr u -- flag ) (all-option) dup 0= if nip nip then ;
 T{ fresh s" --separate" option? s" --compare-all" option? al al-separate @ al al-compare @ s" --other" option?
    -> true true true true false }T
+\ --trust-imports only with --separate, and never beside --compare-all.
+: trusted-by ( separate? compare? -- n c-addr u )   \ the status (0: taken) and what is said
+  fresh  true el el-trust !  al al-compare !  al al-separate !
+  ['] ?options catch dup if status-of-throw then  el el-why @ dup if string-text else 0 then ;
+: refused-by ( separate? compare? c-addr u -- n flag ) 2>r trusted-by 2r> holds ;
+T{ true false trusted-by nip   true false trusted-by 2drop
+   -> 0 0 0 }T
+T{ false false s" --all takes --trust-imports only with --separate" refused-by
+   true true s" --compare is not given with --trust-imports" refused-by -> 4 true 4 true }T
+fresh
 
 \ ---- The list: a path a line; empty lines, comments and a carriage return.
 : listed ( c-addr u -- n )
@@ -83,16 +93,19 @@ s" it's.lean" listed drop  s" /s d" el el-seeds 2!
 s" /l f/leanforth" al al-launcher 2!
 T{ command-of s" '/l f/leanforth' elab --packed 'leanforth-report 0 0' --seeds '/s d' 'it'\''s.lean' 2>&1 </dev/null" holds
    -> true }T
-3 al al-seconds !  2 al al-megabytes !  true el el-json !  true cli-strict-axioms!
+3 al al-seconds !  2 al al-megabytes !  true el el-json !  true cli-strict-axioms!  true el el-trust !
 s" -Dx=1" define-arg
 T{ command-of s" ulimit -v 2048 && timeout 3 '" string-prefix?
    command-of s"  --json " holds command-of s"  --strict-axioms " holds
-   command-of s" -D 'x=1' " holds -> true true true true }T
+   command-of s" --trust-imports " holds
+   command-of s" -D 'x=1' " holds -> true true true true true }T
 s" built/It.olean" msg-new 0 item it-built !
 T{ command-of s"  --compare 'built/It.olean' 'it" holds -> true }T
 \ Without seeds or a module file: neither is named.
 0 0 el el-seeds 2!  0 0 item it-built !
 T{ command-of s" --seeds" holds  command-of s" --compare" holds -> false false }T
+false el el-trust !
+T{ command-of s" --trust-imports" holds -> false }T
 \ F that can no longer be written to; one that cannot be opened is no earlier run's.
 s" /dev/full" w/o open-file throw al al-file !
 T{ s" x" ' shown-in-file catch nip nip 0<>  s" none/such" results-like? -> true false }T

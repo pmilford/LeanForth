@@ -100,6 +100,14 @@ T{ ' faults-late stops-same? ' needs-word stops-same? ' deadlocks-late stops-sam
 \ alone can know; and more tasks wait than there are stacks for.
 T{ ' disturbed-now stops-same? ' disturbed-ends stops-same? ' disturbed-fails stops-same? -> true true true }T
 T{ ' disturbed-stops stops-same? ' disturbed-exits stops-same? ' crowds stops-same? unpin -> true true true }T
+\ A file whose code changed the imports of its text: the first half says so on its last line (ADR
+\ 0024 R10), and the second accepts nothing; what the kernel rejected is told and gives the status.
+T{ ' plain-text stops-same? ' plain-regions stops-same? ' plain-written stops-same? -> true true true }T
+T{ ' plain-kernel stops-same? ' plain-wrong stops-same? ' other-failed same? -> true true true }T
+1 header !  ' world-parts is half-imports
+T{ ' other-text stops-same? ' other-written stops-same? ' hidden-wrong stops-same? -> true true true }T
+T{ ' other-text by-halves 2drop ' hidden-wrong by-halves 2drop -> 2 1 }T
+0 header !  ' no-modules is half-imports
 T{ ' twice by-halves 2drop ' stage1 by-halves 2drop -> 5 5 }T
 \ A session that broke, and modules that do not pair with what Lean read of them, are why, too.
 T{ ' broken-refused stops-same? ' broken-stops stops-same? ' unpaired stops-same? -> true true true }T

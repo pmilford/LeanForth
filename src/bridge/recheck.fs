@@ -111,6 +111,8 @@ begin-structure /rv
   field: rv-rest            \ true: the modules Lean left out were read
   field: rv-unread          \ why one of them could not be, a String, or 0
   field: rv-why             \ why the check could not begin, a String, or 0
+  field: rv-header          \ the header whose modules were paired (held), or 0
+  /slab +field rv-believed  \ by slot: true for a hidden proof or body (believed.fs)
   /slab +field rv-reached   \ by unit: true when the unit being checked rests on it
   /slab +field rv-over      \ by slot: true when it rests on the twin of the unit
 end-structure
@@ -124,16 +126,23 @@ end-structure
 : units-free ( -- ) ['] unit-free rv rv-units slab-free-each ;
 : stores-free ( -- )
   units-free  rv rv-homes memo-free  rv rv-real nmap-free  rv rv-clashes nmap-free
-  rv rv-reached slab-free  rv rv-over slab-free ;
+  rv rv-reached slab-free  rv rv-over slab-free  rv rv-believed slab-free ;
 : pass-free ( -- )   \ all but what the names meant in pass 1, and the modules read
   0 0 0 ks-over!  stores-free  rv rv-hidden held-go
-  rv rv-unread held-go  rv rv-why held-go  rv /rv erase ;
+  rv rv-unread held-go  rv rv-why held-go  rv rv-header held-go
+  rv /rv erase ;
 : source ( a-addr -- a-addr' ) rv rv-source @ + ;   \ the xt's place, by its offset
 lf-bridge set-current
 \ (The modules' memory last: the session counts down the constants it holds as it closes.)
 : recheck-free ( -- ) ks-close pass-free meant nmap-free mp-free ;
 ' recheck-free context-teardown
 : recheck-why ( -- s | 0 ) rv rv-why @ ;
+
+\ ---- The fields of an EnvironmentHeader that are read here and in text-imports.fs.
+: header-imports ( header -- a ) 1 ctor-get ;
+: header-regions ( header -- a ) 2 ctor-get ;
+: header-modules ( header -- a ) 3 ctor-get ;
+: header-datas ( header -- a ) 6 ctor-get ;
 
 \ ---- Names.
 : example? ( name -- flag ) s" _example" last-part? ;
@@ -144,7 +153,7 @@ lf-bridge-private set-current
 \ (Lean code can write any number there: one that is no module's names none.)
 : module-number ( nat -- number | -1 )
   dup scalar? 0= if drop -1 exit then
-  unbox  dup rv rv-kenv @ kenv-header 3 ctor-get array-size u< 0= if drop -1 then ;
+  unbox  dup rv rv-kenv @ kenv-header header-modules array-size u< 0= if drop -1 then ;
 : env-home ( name -- number | -1 )
   rv rv-env @ swap module-index option-held ?dup if module-number else -1 then ;
 \ The constant the file sees under a name, its own or an import's.
@@ -189,9 +198,9 @@ lf-bridge-private set-current
 \ ---- The modules Lean has read, paired with its regions by their order: the parts of
 \ each module that has data (Environment.lean 2372), three for a `module`, else one.
 : header ( -- header ) rv rv-kenv @ kenv-header ;
-: regions ( -- a ) header 2 ctor-get ;
-: modules ( -- a ) header 3 ctor-get ;
-: module-datas ( -- a ) header 6 ctor-get ;
+: regions ( -- a ) header header-regions ;
+: modules ( -- a ) header header-modules ;
+: module-datas ( -- a ) header header-datas ;
 : root-at ( k -- md | 0 )
   regions array-size over u> if regions swap array-uget-borrowed 1 ctor-get
     dup md-shaped? if exit then then drop 0 ;
@@ -207,10 +216,11 @@ lf-bridge-private set-current
   modules k array-uget-borrowed dup has-data? 0= if drop 0 0 mp-known true exit then
   swap module-datas k array-uget-borrowed last-part
   dup if rot module-name swap mp-known true else nip then ;
+: header-kept ( -- ) rv rv-header held-go  header counted rv rv-header ! ;
 : paired ( -- outcome )
   header 0= if outcome-invalid exit then
   0 modules array-size 0 ?do i pair 0= if unloop outcome-invalid exit then loop
-  drop outcome-ok ;
+  drop header-kept outcome-ok ;
 
 \ ---- The imports of a file without the header: each is what its module holds, or not.
 \ (Of two equal theorems in two modules Lean keeps one, and names the other's module.)
@@ -232,11 +242,11 @@ lf-bridge-private set-current
 \ file sees every hidden proof. The one kind of proof that the file does see, a private
 \ theorem's (backward.privateInPublic), may need a hidden body: that theorem is an axiom
 \ here too.
+: unpaired-text ( -- s )
+  s" the modules of the final environment and their files do not pair" msg-new ;
 : index-filled ( -- )
   ['] file-of ['] 2drop ['] clash! mp-start
-  paired ok? if mp-index else
-    s" the modules of the final environment and their files do not pair" msg-new invalid
-  then ;
+  paired ok? if mp-index else unpaired-text invalid then ;
 \ (Of the file's own imports, whoever asks first: a declaration, or a question over an
 \ Environment that the file's code made.)
 : parts-ready ( -- )   \ once

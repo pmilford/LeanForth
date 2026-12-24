@@ -8,6 +8,11 @@
 create copy 1000000 allot
 : copied ( c-addr u -- c-addr' u ) tuck copy swap move copy swap ;
 include world-parts.fs
+\ (Of an Environment as as-env makes it; what Lean's writer has of the header is the kernel's.)
+get-current lean-code set-current
+: Lean.Environment.header ( env -- header ) dup 0 ctor-get 0 ctor-get kenv-header dup inc swap dec ;
+set-current
+bridge-bind
 \ (A refusal that nothing cleared is of no matter to the reading of the public part.)
 : handed ( env kenv -- flag )
   dup world-kenv !  swap as-env swap  s" refused before" msg-new invalid  out-new public' @ out units-write ;

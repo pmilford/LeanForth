@@ -196,6 +196,7 @@ approval; the others are proposals.
 [0023](adr/0023-relaxed-mode.md) Lean's relaxed mode: `unsafe` and `partial` definitions checked in full but for the ban on using themselves, marked apart, never accepted, invisible to ordinary checks (accepted 2026-12-21) ·
 [0024](adr/0024-two-checks-of-a-module-file.md) a file with a `module` header checked twice: once for Lean's code over what the file sees, once over the imports' hidden proofs, and only the second counts (approved 2026-12-22, plan 9.4.9s) ·
 [0025](adr/0025-library-checked-once.md) an imported constant checked once in a run: one process checks the library, one copy of it elaborates each file and a second, clean one checks it, and every constant it rests on must be the very object its imports give (accepted for building 2026-12-22, slice S4 of Mathlib at scale).
+[0026](adr/0026-trusting-the-imports-of-a-module-file.md) `elab --trust-imports`: the second check left out and the imports' hidden proofs believed, said in every line and never status 0 (building approved 2026-12-22, the merge is asked again, plan 9.4.9y).
 
 ## `reviews/` — review packets and records
 

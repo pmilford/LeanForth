@@ -32,10 +32,12 @@
 \ and a mutual declaration's, count as one.
 \
 \ Words (lf-bridge):
-\   settle ( kenv imports? public|0 -- flag )  asks every slot of the open session about
-\       the final Kernel.Environment kenv (borrowed); imports? true: the imports' slots
-\       too (false after recheck.fs, whose state it then reads); public: the ModuleData of
-\       its public part (borrowed), 0 for a file without one. False: it cannot be read
+\   settle ( kenv rule public|0 -- flag )  asks every slot of the open session about
+\       the final Kernel.Environment kenv (borrowed); rule ( d -- state ) is what is asked
+\       of an import's slot: imports-real after recheck.fs, whose state it then reads;
+\       imports-whole in a file without the header; believed.fs has a third; public: the
+\       ModuleData of its public part (borrowed), 0 for a file without one. False: it
+\       cannot be read
 \   settle-by ( xt -- )  the same after settle-begun, xt ( d -- state ) saying of each
 \       slot with a constant how that one stands in the finished file: state-same,
 \       state-changed, state-dropped, state-misshown or state-foreign
@@ -59,7 +61,8 @@
 \       false: it cannot tell them
 \   settled-free ( -- )
 \
-\ Example (cli/elab.fs):  final-kenv true 0 settle drop   d changed-under 0< if ... then
+\ Example (cli/elab.fs):
+\   final-kenv ['] imports-whole 0 settle drop   d changed-under 0< if ... then
 \
 \ State: one context record, st; its answers hold until a slot is added.
 
@@ -77,7 +80,7 @@ lf-bridge set-current
 lf-bridge-private set-current
 begin-structure /st
   field: st-kenv            \ the final Kernel.Environment (borrowed, until settled-free)
-  field: st-imports         \ true: the imports' slots are asked too
+  field: st-rule            \ what is asked of an import's slot, ( d -- state )
   field: st-xt              \ the xt of settle-by or misshown-each, while it runs
   #states 1- /slab * +field st-founds   \ for each state but state-same, by a step's
                             \ first slot: 1 + the slot found in that state, or 0
@@ -153,16 +156,18 @@ lf-bridge-private set-current
   over swap same-in? 0= if drop state-changed exit then
   dup slot-misshown? if drop state-misshown exit then
   foreign? if state-foreign else state-same then ;
-: asked? ( d -- flag ) ks-library? 0= st st-imports @ or ;
 \ In a `module` file: an import the file cannot see, whose name it gives to another.
 : other-there? ( name final -- flag )
   swap mp-find if same-theorem? 0= else drop true then ;
 : file's-own ( name -- cinfo | 0 ) dup home 0< if counted in-final else drop 0 then ;
 : shadowed? ( d -- flag )
   slot-lean-name {: n :}  n file's-own dup if n swap other-there? then  n dec ;
+lf-bridge set-current
+: imports-whole ( d -- state ) own-state ;
+: imports-real ( d -- state ) shadowed? if state-changed else state-same then ;
+lf-bridge-private set-current
 : slot-state ( d -- state )
-  dup asked? if own-state exit then
-  shadowed? if state-changed else state-same then ;
+  dup ks-library? if st st-rule @ execute else own-state then ;
 : settled! ( d state -- ) ?dup if founds over swap found! else drop then ;
 : accepted-slot? ( d -- flag ) dup ks-library? swap ks-owner 0<> or ;
 
@@ -196,8 +201,8 @@ lf-bridge set-current
   slots# 0 ?do i settle-one loop ;
 : public-judged ( kenv public|0 -- flag )
   swap settle-begun ?dup if public-read else true then ;
-: settle ( kenv imports? public|0 -- flag )
-  swap >r public-judged r> st st-imports !
+: settle ( kenv rule public|0 -- flag )
+  swap >r public-judged r> st st-rule !
   dup if ['] slot-state settle-by then ;
 : changed-under ( d -- d2 | -1 ) state-changed founds found-under ;
 : foreign-under ( d -- d2 | -1 ) state-foreign founds found-under ;

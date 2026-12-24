@@ -21,7 +21,7 @@ include env-double.fs
 
 \ ---- A world: its modules, what the file sees of them (env), then the file's own.
 variable env
-variable regions'   variable modules'   variable datas'
+variable imports'   variable regions'   variable modules'   variable datas'
 variable whole'     \ true: every import was read whole (EnvironmentHeader.importAllModules)
 variable flagged'   \ EnvironmentHeader.isModule
 : ci ( decl -- cinfo ) dup obj-tag swap decl-val swap cinfo-new ;
@@ -46,7 +46,7 @@ variable flagged'   \ EnvironmentHeader.isModule
   mk-empty-array env @ begin dup scalar? 0= while
     dup >r hd dup inc array-push r> tl repeat drop ;
 : imported ( -- )
-  0 box homes !  mk-empty-array regions' !  mk-empty-array modules' !  mk-empty-array datas' !
+  0 box homes !  mk-empty-array imports' !  mk-empty-array regions' !  mk-empty-array modules' !  mk-empty-array datas' !
   mk-empty-array env-array 0 md-of {: md :}  md ref region+  s" M" nm 1 md listed+
   md md-constants [: ( cinfo -- ) cinfo-nm home+ ;] array-each ;
 \ The view of a `module` file (after world{), and that of any other.
@@ -54,13 +54,14 @@ variable flagged'   \ EnvironmentHeader.isModule
 : full-view' ( -- ) true whole' !  0 flagged' ! ;
 : world{ ( -- )
   exported-view'  0 box env !  0 box homes !  missing off
+  mk-empty-array imports' !
   mk-empty-array regions' !  mk-empty-array modules' !  mk-empty-array datas' ! ;
 \ A module, by its main and its private part; the file sees what the main part has.
 : module+ ( mod main private -- ) {: m main p :}
   main ref region+  mk-empty-array mk-empty-array 1 md-of region+  p region+
   m 1 main listed+  main md-constants ['] sees array-each ;
 : header' ( -- header )
-  0 box 0 box regions' @ ref modules' @ ref 0 box
+  0 box imports' @ ref regions' @ ref modules' @ ref 0 box
   whole' @ if modules' @ ref else mk-empty-array then
   datas' @ ref 0 7 5 alloc-ctor
   6 field! 5 field! 4 field! 3 field! 2 field! 1 field! 0 field!

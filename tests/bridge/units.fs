@@ -78,11 +78,15 @@ recheck-free
 : made? ( -- flag ) made slab-data text? ;
 : after-end ( c-addr u -- flag ) made{ out$ +t +l made? ;
 \ A text of these lines before the last, f.
-: lines? ( c-addr u -- flag ) made{ s" s 0 A" +l s" u 0 1 0" +l s" l x" +l +l s" f" +l made? ;
+: lines? ( c-addr u -- flag ) made{ s" s 0 A" +l s" u 0 1 0" +l s" l x" +l +l s" f 1" +l made? ;
 fine-world written
 T{ out$ text? handed# handed-finished? handed-stop -> true 2 true 0 0 }T
 T{ cuts-read -> 0 }T
-T{ s" f" after-end  s" s 0 A" after-end  s" " after-end -> false false false }T
+\ The last line says whether the file has the imports of its text: 1 or 0, nothing else.
+: last-line? ( c-addr u -- flag ) made{ +l made? ;
+T{ s" f 1" last-line? handed-text-imports?  s" f 0" last-line? handed-text-imports? -> true true true false }T
+T{ s" f" last-line?  s" f 2" last-line?  s" f 1 1" last-line? -> false false false }T
+T{ s" f 1" after-end  s" s 0 A" after-end  s" " after-end -> false false false }T
 : A-name ( -- name ) s" A" nm ;
 T{ s" o 0 0 0" lines?  s" u 1 0 2 0" lines? -> true true }T
 T{ s" u 0 1 0 1" lines?  s" u 0 1 0 2" lines?  s" u 0 1 3" lines?  s" u 2 1 0" lines? -> false false false false }T
@@ -102,7 +106,7 @@ T{ s" v 1 1" lines? A-name handed-replaced  s" v 5 1" lines? A-name handed-repla
    s" c 3" lines? A-name handed-replaced -> true 1 true 5 true 0 }T
 T{ s" v 0 1" lines?  s" v 6 1" lines?  s" v 1" lines?  s" v 1 2" lines?  s" v 1 1 1" lines?  s" v x 1" lines?
    -> false false false false false false }T
-T{ made{ s" l x" +l s" f" +l made? -> false }T                \ a line of no unit
+T{ made{ s" l x" +l s" f 1" +l made? -> false }T                \ a line of no unit
 T{ made{ made?  s" e" +l made? handed-finished? -> false true false }T
 \ A run that stopped, with the refusals so far.
 : stopped-text ( -- ) out-new  s" it stopped" mk-string 3 true out units-stopped ;
@@ -120,7 +124,7 @@ refusals-free
 : lie{ ( -- )
   fine-world written  made{ s" s 0 P" +l s" s 0 A" +l s" s 0 hidT" +l s" s 0 t" +l s" s 0 u" +l
   s" s 0 hidA" +l ;
-: }lie ( -- outcome ) s" f" +l checked-made ;
+: }lie ( -- outcome ) s" f 1" +l checked-made ;
 : address+ ( x -- ) s"  " +t u>decimal +l ;
 : in-main ( c-addr u -- cinfo ) nm env @ swap scan-env ;
 : in-private ( k -- cinfo )
@@ -294,7 +298,7 @@ lie{ meant-A s" s 0 Nat" +l s" i 7 0 1" +l             T{ names-of-n -> outcome-
 : held-by ( -- n )
   live-blocks @ >r checked-made drop  recheck-free units-check-free units-let-go refusals-free
   live-blocks @ r> - ;
-lie{ meant-A meant-hidT t-unit s" f" +l held-by drop
+lie{ meant-A meant-hidT t-unit s" f 1" +l held-by drop
 T{ held-by -> 0 }T
 \ The words of the check asked alone: what a module's part or the file does not have.
 : ->u ( -- cinfo ) s" u" hidT-proof ;
@@ -336,7 +340,7 @@ lie{ meant-A meant-hidT s" u 0 0 0" +l and-u t-unit  T{ first-state -> outcome-o
   ['] world-parts true units-check drop  s" t" verdict ;
 T{ ' swept ' not-rejected? rt-internal-panic heap-throw-sweep nip -> 0 }T
 \ The same with an old unit to compare with the finished one.
-lie{ meant-A meant-hidT s" hidT" old-t t-unit s" f" +l
+lie{ meant-A meant-hidT s" hidT" old-t t-unit s" f 1" +l
 T{ ' swept ' not-rejected? rt-internal-panic heap-throw-sweep nip -> 0 }T
 
 world{ ." bridge/units: done" cr bye

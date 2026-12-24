@@ -65,6 +65,8 @@ line. All code of the file has run, and what it printed is written, before that 
   neither Lean nor an import of the file knows is an error of Lean's in the file (status 1), unless it is
   written `-Dweak.NAME=VALUE`, which then does nothing. `max_memory` and `timeout`, limits of the program `lean`, have no effect.
 - `--strict-axioms`: as for `check`, status 6 instead of Lean's 0 when something accepted is NOT PROVED.
+- `--trust-imports`: for a file with a `module` header, [believe what its imports hide](#trusting-the-imports). Much faster, and no
+  full check: status 6 at best. Not with `--compare`.
 - `--times`: at the end, where the [time](#where-the-time-goes) went.
 - `--compare FILE.olean`: whether the file's constants [are those Lean made of it](#the-same-constants-as-leans).
 - `--json`: Lean's messages as `lean --json` prints them, then one JSON object a declaration and a
@@ -106,11 +108,18 @@ string literal stands for, `String.ofList` and `Char.ofNat`, count as used):
 
 - `it uses 'Claim', which was another constant when it was elaborated`, also when only something that it uses does;
 - `it uses 'Claim', which is not what its module holds`: Lean code gave an import another value (or added one that no module has).
-  The file agrees with itself, but whoever imports it gets the module's constant. (Which modules those are is read from the finished
-  environment's list of imports. Lean code of the file can change that list, and this is not noticed: see
-  [What other modules see](#what-other-modules-see-of-the-file));
+  The file agrees with itself, but whoever imports it gets the module's constant;
 - `it uses 'Claim', which is not in the finished file`. Not said of an `example`, which is in no finished file: one over a constant
   that the file added for it alone is checked over that constant.
+
+Lean code of a file can also change what the file imports: the list that Lean writes into its module file, or what the imported modules hold
+in memory. The theorems then mean something else to whoever imports the file. Pinned Lean accepts that; LeanForth ends with status 2, `the file's code changed or reloaded what the
+file imports: nothing of it counts`, with or without the word `module`, and tells only what it refused. Code may import modules for its own use, as long as
+the file goes on in the environment that Lean made for its text; one that goes on in an environment read again is refused too, though its imports are the same.
+Code that writes into the memory of the process gets round this, and so may an import whose own code runs while it is read (`initialize`). Two more ways need no
+such means, and `elab` gives status 0 for both: code that acts otherwise in LeanForth than in Lean (it can ask which program runs it) and changes the list only when Lean
+builds the file; and code that replaces an import's file on disk during the run, after it was read. Use
+[`check --olean`](COMMAND_LINE.md) on the module file for a file you do not trust: it runs none of the file's code.
 
 When a constant of the file is no longer among those that Lean would write into its module file, nothing is judged: status 5,
 `the file's final environment is not one this command can check`.
@@ -158,6 +167,68 @@ The last line then says how many of the imported constants checked are hidden fr
   environment of its own with that view (`importModules` with `level := .exported`). LeanForth checks nothing over it,
   as an imported theorem would count as an axiom. Status 2.
 
+### Trusting the imports
+
+`elab --trust-imports FILE.lean` leaves the second check out ([ADR 0026](../adr/0026-trusting-the-imports-of-a-module-file.md)). It is for one file at a
+time: to see quickly whether it runs and what stops it.
+
+**The risk first.** An import can hide a wrong proof, or a `sorry`. Then every theorem that uses it can be wrong, even one that says `False`, and this
+run does not notice. A `sorry` in another file of your own project is the likely case. Nor is it a way to judge a file that you do not trust: Lean code that the
+file runs cannot add an import or a made-up proof to what is believed (such a run ends with status 2), but code that writes into memory could. So the report never says `accepted` alone, the
+status is never 0, and the result counts nowhere as a check. To know, run the file again without the switch.
+
+What is still checked, by the same kernel: every declaration and `example` of the file; every imported definition they reach whose body
+the file sees; that the finished file says what was checked, and that [its public part](#what-other-modules-see-of-the-file) does. What is believed: the proof of every
+imported theorem, and every definition that a module keeps to itself. A theorem that its module shows with another statement than it proved is an axiom here: NOT PROVED. That the bodies that the
+file sees are the module's own is not asked.
+
+With `A.lean` in the same folder, compiled by Lean,
+
+```lean
+module
+public section
+def hid : Nat := 3
+theorem hidT : hid = 3 := by rfl
+```
+
+and the file `T.lean`,
+
+```lean
+module
+import A
+theorem t : hid = 3 := hidT
+```
+
+the report is
+
+```
+---- LeanForth's report ----
+TRUSTED IMPORTS (--trust-imports): what the imports hide was not checked; this is not a full check
+t: accepted on trust; axioms seen: none; uses 14 imported constants, 2 of them believed, not checked
+accepted on trust: 1 declarations; refused: 0
+imported constants: 18 reached; 16 checked as the file sees them, 2 believed, not checked
+```
+
+- `axioms seen`: the axioms that the file sees. Those that a hidden proof rests on are not known. A `sorry` or an axiom of the file, or one it
+  sees in an import, is NOT PROVED as ever: `accepted on trust; NOT PROVED: depends on ...`.
+- `believed, not checked`: the imported constants of which only the statement was used.
+- The status is 6 where a full check could give 0. The others stay: 1 for a wrong theorem of the file, 2 for what is not supported, or when code of the file
+  changed what the file imports, or reloaded it.
+- A run that stops early tells what was refused until then, and nothing that was accepted.
+- With `--json`: `"verdict":"accepted on trust"`, `"proved":false`, `"axiomsSeen"` in place of `"axioms"`, `"importedBelieved"`; in the last object
+  `"importsTrusted":true`, `"accepted":0` and `"acceptedOnTrust"`.
+- With `--compare` the command is refused, status 4: "all constants are Lean's" beside unchecked imports would read as a full check.
+- In a file without the header the switch changes nothing, and a line says so.
+- Only the command line gives it: no environment variable, option or text of the file does.
+
+Processor seconds, 2026-12-23, one run each on gforth-fast, on a shared machine, loading included:
+
+| File of Mathlib | Full check | With `--trust-imports` |
+|---|---:|---:|
+| `Order/Monotone/Basic.lean` (139 declarations) | 49 | 26 |
+| `Data/Nat/Choose/Sum.lean` (24) | 92 | 33 |
+| `AlgebraicGeometry/Morphisms/QuasiCompact.lean` (39) | 905 | 115 |
+
 ### What other modules see of the file
 
 Lean writes a module file with a `module` header in parts, and another `module` file that imports it reads the public one. There a
@@ -177,10 +248,9 @@ each constant with the one that LeanForth's kernel checked. These have status 2:
 `check --olean` compares the parts of every module file it reads, and `--compare` those of the file it is given: when they differ in this
 way nothing is checked or compared, status 4. Not noticed in the file itself: a public constant that names one which the public part does not
 have. Files that Lean writes have such names, so it is no fault; but a `module` file that imports it can declare the
-name with another meaning, and pinned Lean then takes that one. `elab` refuses the importing file, status 2. Also not noticed: Lean code of
-the file that changes the list of imports that Lean writes into the module file, with or without the word `module`. `elab` can then end with
-status 0, and a file that imports it can prove `False` in pinned Lean. `check --olean` on the module file reads that list itself; it rejected
-the three such files we tried. Use it for a file you do not trust. What
+name with another meaning, and pinned Lean then takes that one. `elab` refuses the importing file, status 2. Lean code of the file that changes the list of its imports
+is noticed: status 2, `the file's code changed or reloaded what the file imports: nothing of it counts`. Code that does so only when Lean itself builds the file is not, nor
+code that replaces an import's file on disk: for a file you do not trust use `check --olean`, which reads the module file that Lean wrote. What
 `#print axioms` says in an importing file comes from other data in the public part, which nothing here compares.
 
 ### What a file's code can do
@@ -339,7 +409,8 @@ Run the file from its package's folder, as below for a module: Lean puts the mod
 bound variables, so under another path they differ.
 `unsafe` and `partial` constants, which prove nothing, have a line of their own. When anything is not equal, the
 status is 7, unless something else gives another. The comparison comes after the verdicts and changes none; it does not say that a
-constant is right. It covers constants only, not simp sets, instances or other attributes that a later file reads.
+constant is right. It covers constants only: not the list of what the module imports, nor simp sets, instances or other attributes that a later file reads.
+So `all Lean's` does not say that Lean's module file imports what the file's text does.
 Give the options the module was built with. A file for which Lean reports errors is not compared.
 
 ## Many files in one run
@@ -396,7 +467,8 @@ A run of 12 files or more first compiles all of Lean's code, once for all of the
 
 Options: `--jobs N`, how many files at once (1 without it; each needs memory and a processor of its own). `--results F` writes each file's report into `F` as it is done, one JSON object a line, and says how far the run
 is; only an empty file or an earlier run's is written over. A file's code could write into `F` too, so the report at the end, which the first process prints from its
-own memory after the last file, is the one to believe. `--compare-all` compares each file with [Lean's module file](#the-same-constants-as-leans) where `--lean-path` has one, found by the file's path below the
+own memory after the last file, is the one to believe. `--trust-imports` is taken only together with `--separate`, and never with `--compare-all`; the command is refused otherwise,
+status 4: in this run every file is checked over the real constants of its imports. `--compare-all` compares each file with [Lean's module file](#the-same-constants-as-leans) where `--lean-path` has one, found by the file's path below the
 current folder; a file without one is checked all the same, and its `builtModule` is `null`. `--max-memory MB` and `--max-seconds S` limit a file's process (processor time and time by the clock, each); a file that passes
 one has status 3. In this run the memory is what a file takes beside what was loaded for all, and each of the two copies has the time; with `--separate` both limits count the loading
 of the seeds too (about 10 s and 2 GB of address space). The memory is address space: each task of the file that waits reserves
@@ -407,7 +479,7 @@ What is not compared in this run, as declarations are handed over as lines of an
 
 ## Exit status
 
-0 is given exactly when all of these hold:
+0 is given exactly when all of these hold (never to a `module` file with [`--trust-imports`](#trusting-the-imports)):
 
 1. Lean reports no error;
 2. LeanForth's kernel accepted, in this run, every constant of the file in the final environment, and every
@@ -463,7 +535,7 @@ not elaborate (`#guard_msgs (drop error) in`), Lean adds the theorem with `sorry
 | 3 | a resource limit, also no memory left to list the axioms: nothing of the file counts then, not the lines already printed either |
 | 4 | a malformed command line, no seeds, a file that cannot be read, or a malformed import reached by a declaration (theorems that rest on each other, an inductive type without all its constructors, a name that is not its constant's, a safe constant that uses an `unsafe` or `partial` one) |
 | 5 | an internal fault, also when the axioms named for a declaration are not of the kinds that the kernel's check recorded for it (`propext`, `Classical.choice`, `Quot.sound`, any other), and when another of Lean's tasks was to run while the kernel was at work |
-| 6 | with `--strict-axioms`: accepted, but something is NOT PROVED |
+| 6 | with `--strict-axioms`: accepted, but something is NOT PROVED; with `--trust-imports`: accepted, but on trust |
 | 7 | with `--compare`: accepted, but the constants are not all those of Lean's module file |
 
 The most severe wins, as for [`check`](COMMAND_LINE.md#exit-status), and each has a line that names its cause.

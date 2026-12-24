@@ -10,17 +10,20 @@ asks; the report has a "never" text; the output has none of a "prints" text; an 
 `#print axioms` (not asked of an altered module: Lean reads the axioms its parts store). A case with a
 "command" line runs bin/leanforth itself, with that line's options: `text` for none, or `--json`.
 
-With --all (make test-elab-all) each case is a file of a list instead, one list for each variant of A, and
-each list is run by `elab --all` in both its ways: from each a file has the case's status and its refusals ("says" lines
-with a reason), and the two reports are the same (elab_all.py's `shared`, reasons without "it uses the imported 'X': ").
-Where the files checked in one run have another answer, "listed-status" and "listed-says" lines give it.
+
+Each case with a `module` header is then run with --trust-imports too, but not with --all (ADR 0026): status 6 for 0, else
+the same one, but where a "trusted" line gives another; "trusted-says" and "trusted-never" are as "says"
+and "never". Of every such report: its first line says that it is no full check, it has no "accepted" that is not
+"accepted on trust", and its status is not 0.
 """
 import argparse, json, os, pathlib, re, shutil, subprocess, sys, tempfile, time
 
 from elab_all import differences, shared
 from elab_corpus import BEGIN, HERE, ROOT, Server, axiom_failures, lean_run, toolchain
 
-FIELDS = ("lean", "status", "says", "never", "prints", "variant", "command", "listed-status", "listed-says")
+FIELDS = ("lean", "status", "says", "never", "prints", "variant", "command", "listed-status", "listed-says",
+          "trusted", "trusted-says", "trusted-never")
+FIRST = "TRUSTED IMPORTS (--trust-imports): what the imports hide was not checked; this is not a full check"
 
 
 def sections(path):
@@ -64,15 +67,41 @@ def command_run(gforth, path, options):
     return run.returncode, run.stdout
 
 
+def report_lines(output, command):
+    """What a reader takes for the report: after the last first line or, of JSON, after the last empty one."""
+    return output.split("\n\n" if "--json" in command else BEGIN)[-1].splitlines()
+
+
+def trusted_failures(server, gforth, path, fields):
+    """(LeanForth's status, its report, what is wrong) of the case with --trust-imports."""
+    command = [] if fields["command"] == ["text"] else fields["command"]
+    got, report = command_run(gforth, path, [*command, "--trust-imports"]) if fields["command"] \
+        else server.run(f"trust {path.name}")
+    plain = int((fields["status"] or ["0"])[0])
+    wanted = int((fields["trusted"] or [plain or 6])[0])
+    lines = report_lines(report, command)
+    text = "\n".join(lines)
+    bad = [] if got == wanted and got != 0 else [f"with --trust-imports the status is {got}, not {wanted}"]
+    if "--json" in command:
+        bad += [] if '"importsTrusted":true' in text and '"accepted":0,' in text else ["not said to be on trust"]
+    elif lines[:1] != [FIRST]:
+        bad.append("the report does not begin with the line of --trust-imports")
+    bare = [line for line in lines if re.search(r"\baccepted\b(?! on trust)", line)
+            and '"accepted":0' not in line and not line.startswith("error: ")]
+    bad += [f"accepted without `on trust`: {line}" for line in bare]
+    bad += [f"no line of the report starts with: {start}" for start in fields["trusted-says"]
+            if not any(line.startswith(start) for line in lines)]
+    bad += [f"the report has: {held}" for held in fields["trusted-never"] if held in text]
+    return got, report, bad
+
+
 def case_failures(server, gforth, lean, folder, path, fields):
     """(LeanForth's status, its report, what is wrong) of one case written to path."""
     lean_status, lean_text = lean_run(lean, path)
     command = [] if fields["command"] == ["text"] else fields["command"]
     got, report = command_run(gforth, path, command) if fields["command"] else server.run(path.name)
     wanted_lean, wanted = (int((fields[f] or ["0"])[0]) for f in ("lean", "status"))
-    # What a reader takes for the report: after the last first line or, of JSON, after the last empty one.
-    said = report.split("\n\n" if "--json" in command else BEGIN)[-1]
-    lines = said.splitlines()
+    lines = report_lines(report, command)
     bad = [] if lean_status == wanted_lean else [f"pinned Lean's status is {lean_status}: {lean_text}"]
     bad += [] if got == wanted else [f"LeanForth's status is {got}, not {wanted}"]
     bad += [f"no line of the report starts with: {start}" for start in fields["says"]
@@ -80,7 +109,7 @@ def case_failures(server, gforth, lean, folder, path, fields):
     bad += [f"the report has: {text}" for text in fields["never"] if text in "\n".join(lines)]
     bad += [f"the output has no: {text}" for text in fields["prints"] if text not in report]
     if got == 0 and not fields["variant"]:
-        bad += axiom_failures(lean, path, path.read_text(), said)   # not of a line that the file's code wrote
+        bad += axiom_failures(lean, path, path.read_text(), "\n".join(lines))   # not of a line that the file's code wrote
     return got, report, bad
 
 
@@ -189,13 +218,17 @@ def main():
             altered.unlink(missing_ok=True)
             if fields["variant"]:
                 altered.symlink_to(folder / fields["variant"][0])
-            started, runs = time.time(), runs + 1
-            got, report, bad = case_failures(server, options.gforth, options.lean, folder, path, fields)
-            print(f"{name}: status {got}, {time.time() - started:.1f} s" + (": FAILED" if bad else ""),
-                  flush=True)
-            if bad:
-                failures.append(name)
-                print("\n".join(bad) + "\n" + report)
+            tried = [(name, lambda: case_failures(server, options.gforth, options.lean, folder, path, fields)),
+                     (f"{name} --trust-imports", lambda: trusted_failures(server, options.gforth, path, fields))]
+            for what, failures_of in tried if text.startswith("module\n") else tried[:1]:
+                path.write_text(text)       # axiom_failures adds lines of its own to the file
+                started, runs = time.time(), runs + 1
+                got, report, bad = failures_of()
+                print(f"{what}: status {got}, {time.time() - started:.1f} s" + (": FAILED" if bad else ""),
+                      flush=True)
+                if bad:
+                    failures.append(what)
+                    print("\n".join(bad) + "\n" + report)
         server.close()
     print(f"elab modules: {runs} cases, {len(failures)} failures {' '.join(failures)}")
     return 1 if failures or not runs else 0

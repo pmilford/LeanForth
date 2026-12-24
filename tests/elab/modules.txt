@@ -8,6 +8,9 @@
 # elab_modules.py --all runs the cases through `elab --all` too; "listed-status N" and "listed-says TEXT"
 # are what a file checked in one run with others has in place of "status" and "says". There a module that the file's
 # code imports once more is the same object, so it is that import; what was met is told by its address alone.
+# A case with the header is run with --trust-imports as well (ADR 0026): "trusted N" is that status when
+# it is neither the same nor 6 for 0, and "trusted-says" and "trusted-never" ask of that report. A wrong
+# hidden proof gives 6 there: that is what the switch does not check, and why the status is never 0.
 === module A
 module
 public section
@@ -21,6 +24,10 @@ public meta import Lean
 open Lean Elab Command
 set_option debug.skipKernelTC true in
 run_cmd liftCoreM <| addDecl <| .thmDecl { name := `bad, levelParams := [], type := mkConst ``False, value := mkConst ``True.intro }
+=== module Holes
+module
+@[expose] public def shownHole : Nat := sorry
+public theorem hiddenHole : (1:Nat) = 2 := sorry
 === module B
 module
 @[expose] public def f (n : Nat) : Nat := match n with | 0 => 1 | n+1 => n
@@ -55,6 +62,12 @@ module
 module
 @[expose] public def X : Nat := 1
 public theorem x1 : X = 1 := rfl
+=== module RA
+module
+@[expose] public def Falsy : Prop := False
+=== module RB
+module
+@[expose] public def Falsy : Prop := True
 === module GM
 module
 import GB
@@ -249,6 +262,11 @@ elab "loose " n:ident u:(&" unsafe")? : command => liftCoreM <|
   let v : ConstantVal := { name := n.getId, levelParams := [], type := mkConst ``False }
   faced .defn n.getId (.defnDecl { v with value := mkConst n.getId, hints := .opaque, safety := .unsafe })
     (some (.axiomInfo { v with isUnsafe := u.isSome }))
+/-- `partial def n : False := n`; the public part has it as a safe axiom. -/
+elab "looped " n:ident : command => liftCoreM <|
+  let v : ConstantVal := { name := n.getId, levelParams := [], type := mkConst ``False }
+  faced .defn n.getId (.mutualDefnDecl [{ v with value := mkConst n.getId, hints := .opaque, safety := .partial, all := [n.getId] }])
+    (some (.axiomInfo { v with isUnsafe := false }))
 /-- `theorem n : True`; the public part says `axiom m : False`. -/
 elab "restated " n:ident " as " m:ident : command => liftCoreM do
   let name := n.getId
@@ -334,6 +352,84 @@ elab "flag_on" : command => modifyEnv fun env => { env with
 elab "flag_off" : command => modifyEnv fun env => { env with checked := .pure { env.checked.get with
   header := { env.checked.get.header with isModule := false } } }
 end
+=== module Tool
+module
+public meta import Lean
+meta import all Lean.Environment
+meta import all Lean.CompactedRegion
+open Lean Elab Command
+public meta section
+-- the file's environment becomes one that imports `n` too (no private API but isModule)
+elab "also_import! " n:ident : command => do
+  let k := (← getEnv).toKernelEnv
+  let e ← importModules (k.header.imports.push { module := n.getId }) {} 0 (level := .exported) 
+  setEnv (e.setMainModule (← getEnv).mainModule)
+def falseAx (n : Name) : ConstantInfo := .axiomInfo { name := n, levelParams := [], type := mkConst ``False, isUnsafe := false }
+def falseThm (n : Name) : ConstantInfo := .thmInfo { name := n, levelParams := [], type := mkConst ``False, value := mkConst ``True.intro, all := [n] }
+def withC (d : ModuleData) (c : ConstantInfo) : ModuleData :=
+  { d with constNames := d.constNames.push c.name, constants := d.constants.push c }
+-- in memory alone: module `m` gets a theorem `n : False`, which it shows as every hidden proof
+elab "invent! " m:ident n:ident : command => do
+  let k := (← getEnv).toKernelEnv
+  let h := k.header
+  let some i := h.modules.findIdx? (·.module == m.getId) | throwError "no module"
+  let mut r := 0
+  for j in [0:i] do
+    if h.modules[j]!.hasData then r := r + (if h.moduleData[j]!.isModule then 3 else 1)
+  let n := n.getId
+  let pubD := withC h.moduleData[i]! (falseAx n)
+  let some mainR := h.regions[r]? | throwError "r"
+  let some privR := h.regions[r+2]? | throwError "r2"
+  let privD : ModuleData := unsafe (unsafeCast privR.root)
+  let h := { h with
+    moduleData := h.moduleData.set! i pubD
+    regions := (h.regions.setIfInBounds r { mainR with root := unsafe (unsafeCast pubD) }).setIfInBounds (r+2) { privR with root := unsafe (unsafeCast (withC privD (falseThm n))) } }
+  let k := { k with header := h, const2ModIdx := k.const2ModIdx.insert n i,
+                    constants := { k.constants with map₁ := k.constants.map₁.insert n (falseAx n) } }
+  modifyEnv fun env => env.setCheckedSync k
+-- the kernel's environment becomes that of a second import, with `b` where the file's text says `a`; its
+-- header says the text's imports still, or its modules' names too, or `a` alone, as a `prelude` file's does
+def rehomed (a b : Name) (f : EnvironmentHeader → EnvironmentHeader → EnvironmentHeader) : CommandElabM Unit := do
+  let h := (← getEnv).toKernelEnv.header
+  let imps := h.imports.map fun i => if i.module == a then { i with module := b } else i
+  let k := (← importModules imps {} (level := if h.isModule then .exported else .private)).toKernelEnv
+  modifyEnv fun env => env.setCheckedSync { k with header := { f h k.header with isModule := h.isModule, mainModule := h.mainModule } }
+elab "rehome! " a:ident b:ident : command => rehomed a.getId b.getId fun h h2 => { h2 with imports := h.imports }
+elab "rehome_modules! " a:ident b:ident : command => rehomed a.getId b.getId fun h h2 => { h2 with
+  imports := h.imports, modules := h2.modules.map fun e => if e.module == b.getId then { e with module := a.getId } else e }
+elab "rehome_alone! " a:ident b:ident : command => rehomed a.getId b.getId fun _ h2 => { h2 with imports := #[{ module := a.getId }] }
+-- the kernel's copy of the list alone
+elab "said_import! " a:ident b:ident : command => modifyEnv fun env =>
+  let k := env.toKernelEnv
+  env.setCheckedSync { k with header := { k.header with imports := k.header.imports.map fun i => if i.module == a.getId then { i with module := b.getId } else i } }
+-- the file goes on in an environment that is read again, with the same imports
+elab "imports_again!" : command => do
+  let e ← importModules (← getEnv).imports {}
+  setEnv (e.setMainModule (← getEnv).mainModule)
+-- honest uses: the file goes on in the environment that Lean made for its text
+def readAlone (n : Name) : CommandElabM Environment := do
+  let e ← importModules #[{ module := n }] {} (level := if (← getEnv).header.isModule then .exported else .private)
+  unless e.header.imports.size == 1 do throwError "not read alone"
+  return e
+elab "reads! " n:ident : command => discard <| readAlone n.getId
+elab "reads_and_puts_back! " n:ident : command => do
+  let old ← getEnv
+  setEnv (← readAlone n.getId)
+  setEnv old
+elab "reads_and_frees! " n:ident : command => do
+  let k ← unsafe withImportModules #[{ module := n.getId }] {} fun e => pure e.header.imports.size
+  unless k == 1 do throwError "not read alone"
+elab "runs_front_end! " n:ident c:ident : command => do
+  let ictx := Parser.mkInputContext s!"import {n.getId}\n#check {c.getId}" "<inner>"
+  unsafe enableInitializersExecution   -- else Lean lets no code import with its extensions
+  let (header, pst, msgs) ← Parser.parseHeader ictx
+  let (env, msgs) ← processHeader header {} msgs ictx
+  let s ← IO.processCommands ictx pst (Command.mkState env msgs {})
+  if s.commandState.messages.hasErrors || !s.commandState.env.contains c.getId then throwError "the inner file failed"
+-- the module file that Lean writes of the file names `b` as an import in place of `a`; no check sees it
+elab "written_import! " a:ident b:ident : command => modifyEnv fun env => { env with
+  base.private.header.imports := env.base.private.header.imports.map fun i => if i.module == a.getId then { i with module := b.getId } else i }
+end
 === module N1
 module
 public import Faces
@@ -351,6 +447,10 @@ restated claim_holds as other
 module
 public import Faces
 loose bad
+=== module N8
+module
+public import Faces
+looped bad
 === module N7
 module
 public import Faces
@@ -426,6 +526,9 @@ says t1: accepted; axioms: none; uses
 says t2: accepted; NOT PROVED: depends on realAx; uses
 says t3: accepted; axioms: none; uses
 never hidT
+trusted-says t1: accepted on trust; axioms seen: none; uses
+trusted-says t2: accepted on trust; NOT PROVED: depends on realAx; uses
+trusted-says accepted on trust: 3 declarations
 module
 import A
 theorem t1 : hid = 3 := hidT
@@ -445,6 +548,8 @@ theorem t : hid = 3 := by decide +kernel
 === case false-hidden-proof
 status 1
 says u: rejected: it uses the imported 'bad'
+trusted 6
+trusted-says u: accepted on trust; axioms seen: none; uses
 module
 import Bad
 theorem u : (1:Nat) = 2 := False.elim bad
@@ -452,6 +557,7 @@ theorem u : (1:Nat) = 2 := False.elim bad
 status 1
 says u: rejected: it uses the imported 'bad'
 says t: accepted; axioms: none; uses
+trusted 6
 module
 import Bad
 import A
@@ -481,15 +587,52 @@ forged! Bad
 === case false-hidden-proof-example
 status 1
 says example: rejected: it uses the imported 'bad'
+trusted 6
+trusted-says example: accepted on trust; axioms seen: none; uses
 module
 import Bad
 example : (1:Nat) = 2 := False.elim bad
 theorem fine : True := trivial
+=== case sorry-in-an-import
+says seen: accepted; NOT PROVED: depends on sorryAx; uses
+says unseen: accepted; NOT PROVED: depends on sorryAx; uses
+trusted-says seen: accepted on trust; NOT PROVED: depends on sorryAx; uses
+trusted-says unseen: accepted on trust; axioms seen: none; uses
+module
+import Holes
+theorem seen : shownHole = shownHole := rfl
+theorem unseen : (1:Nat) = 2 := hiddenHole
+=== case own-sorry-and-axiom
+says s: accepted; NOT PROVED: depends on sorryAx; uses
+says a: accepted; NOT PROVED: depends on ownAx; uses
+trusted-says s: accepted on trust; NOT PROVED: depends on sorryAx; uses
+trusted-says a: accepted on trust; NOT PROVED: depends on ownAx; uses
+trusted-says g: accepted on trust; axioms seen: none; uses
+module
+import A
+axiom ownAx : hid = 4
+theorem s : hid = 5 := sorry
+theorem a : hid = 4 := ownAx
+theorem g : hid = 3 := hidT
+=== case own-wrong-theorem
+status 1
+says w: rejected: declaration type mismatch
+trusted-says w: rejected: declaration type mismatch
+trusted-says not accepted on trust: Lean reported errors
+trusted-never g: accepted
+module
+import A
+public meta import Lean
+open Lean Elab Command
+theorem g : hid = 3 := hidT
+set_option debug.skipKernelTC true in
+run_cmd liftCoreM <| addDecl <| .thmDecl { name := `w, levelParams := [], type := mkConst ``False, value := mkConst ``True.intro }
 === case refused-dependent
 status 1
 says u: rejected: it uses the imported 'bad'
 says v: rejected: it uses '_private.Test.0.u', which was refused
 says w: accepted; axioms: none; uses
+trusted 6
 module
 import Bad
 theorem u : (1:Nat) = 2 := False.elim bad
@@ -530,6 +673,7 @@ theorem q : pk.val = pk.val := rfl
 === case two-definitions
 status 2
 says u: not supported yet by LeanForth: two constants named 'X', in GA and GB
+trusted 6
 module
 import GA
 import GM
@@ -537,6 +681,7 @@ theorem u : X = 0 ∧ ∃ n : Nat, n = 1 := ⟨rfl, m1⟩
 === case name-of-unseen
 status 2
 says X: not supported yet by LeanForth: two constants named 'X', in this file and in GB
+trusted 6
 module
 import GM
 public def X : Nat := 2
@@ -626,6 +771,8 @@ theorem t : hid = 3 := bad
 variant retyped
 status 4
 says t: not checked: the exported and the private part of 'hidT' (module A) differ
+trusted 6
+trusted-says t: accepted on trust; NOT PROVED: depends on hidT; uses
 module
 import A
 theorem t : hid = 3 := hidT
@@ -633,6 +780,8 @@ theorem t : hid = 3 := hidT
 variant lacking
 status 4
 says t: not checked: the private part of its module A lacks hidT
+trusted 6
+trusted-says t: accepted on trust; NOT PROVED: depends on hidT; uses
 module
 import A
 theorem t : hid = 3 := hidT
@@ -640,6 +789,8 @@ theorem t : hid = 3 := hidT
 variant other-parameters
 status 4
 says t: not checked: the exported and the private part of 'hidT' (module A) differ
+trusted 6
+trusted-says t: accepted on trust; NOT PROVED: depends on hidT; uses
 module
 import A
 theorem t : hid = 3 := hidT
@@ -647,6 +798,7 @@ theorem t : hid = 3 := hidT
 variant other-value
 status 1
 says t: rejected: it uses the imported 'hidT'
+trusted 6
 module
 import A
 theorem t : hid = 3 := hidT
@@ -654,12 +806,15 @@ theorem t : hid = 3 := hidT
 variant other-exposed-value
 status 4
 says t: not checked: the exported and the private part of 'shown' (module A) differ
+trusted 6
 module
 import A
 theorem t : shown = 4 := rfl
 === case assumed-behind
 variant assumed-behind
 says t: accepted; NOT PROVED: depends on hidT; uses
+trusted 6
+trusted-says t: accepted on trust; NOT PROVED: depends on hidT; uses
 module
 import A
 theorem t : hid = 3 := hidT
@@ -837,6 +992,8 @@ no_module_of Claim
 status 4
 says c: not checked: it uses the imported 'Claim2': the private part of its module Init.Prelude lacks Claim
 listed-says c: not checked: it uses the imported 'Claim2': the exported and the private part of 'Claim' (module HM) differ
+trusted 2
+trusted-says c: not supported yet by LeanForth: it uses 'Claim', which was another constant when it was elaborated
 module
 public meta import Swap
 public import HM
@@ -942,6 +1099,8 @@ public theorem fine : True := True.intro
 === case two-faced-imported
 status 4
 says no: not checked: it uses the imported 'claim_holds': the exported and the private part of 'Claim' (module N1) differ
+trusted 6
+trusted-says no: accepted on trust; axioms seen: none; uses
 module
 public import N1
 theorem no : False := claim_holds
@@ -962,6 +1121,8 @@ restated claim_holds as claim_holds
 === case restated-imported
 status 4
 says no: not checked: the exported and the private part of 'claim_holds' (module N4) differ
+trusted 6
+trusted-says no: accepted on trust; NOT PROVED: depends on claim_holds; uses
 module
 public import N4
 theorem no : False := claim_holds
@@ -975,6 +1136,8 @@ restated claim_holds as other
 === case restated-under-another-name-imported
 status 4
 says no: not checked: the private part of its module N5 lacks other
+trusted 6
+trusted-says no: accepted on trust; NOT PROVED: depends on other; uses
 module
 public import N5
 theorem no : False := other
@@ -987,9 +1150,181 @@ loose bad
 === case unsafe-shown-as-safe-imported
 status 4
 says no: not checked: the exported and the private part of 'bad' (module N6) differ
+trusted 6
+trusted-says no: accepted on trust; NOT PROVED: depends on bad; uses
 module
 public import N6
 theorem no : False := bad
+=== case partial-shown-as-safe-imported
+status 4
+says no: not checked: the exported and the private part of 'bad' (module N8) differ
+trusted 6
+trusted-says no: accepted on trust; NOT PROVED: depends on bad; uses
+module
+public import N8
+theorem no : False := bad
+=== case false-proof-imported-by-code
+status 1
+says no: rejected: it uses the imported 'bad'
+trusted 2
+trusted-says error: the file's code changed or reloaded what the file imports, so what its imports hide cannot be believed
+trusted-says accepted on trust: 0 declarations; refused: 0
+trusted-never no:
+module
+import A
+public meta import Tool
+also_import! Bad
+theorem no : False := bad
+=== case false-proof-made-by-code
+status 1
+says no: rejected: it uses the imported 'made_up'
+trusted 2
+trusted-says error: the file's code changed or reloaded what the file imports, so what its imports hide cannot be believed
+trusted-says accepted on trust: 0 declarations; refused: 0
+trusted-never no:
+module
+import A
+public meta import Tool
+invent! A made_up
+theorem no : False := made_up
+=== case import-written-otherwise
+status 2
+says error: the file's code changed or reloaded what the file imports: nothing of it counts
+never x0:
+trusted-says error: the file's code changed or reloaded what the file imports, so what its imports hide cannot be believed
+trusted-never x0:
+module
+public import GA
+public meta import Tool
+public theorem x0 : X = 0 := by decide
+written_import! GA GB
+=== case import-written-otherwise-plain
+status 2
+says error: the file's code changed or reloaded what the file imports: nothing of it counts
+never x0:
+import GA
+import Tool
+theorem x0 : X = 0 := by decide
+written_import! GA GB
+=== case import-said-otherwise
+status 2
+says error: the file's code changed or reloaded what the file imports: nothing of it counts
+never x0:
+import GA
+import Tool
+theorem x0 : X = 0 := by decide
+said_import! GA GB
+=== case imports-read-otherwise
+status 2
+says error: the file's code changed or reloaded what the file imports: nothing of it counts
+never c:
+import RA
+import Tool
+rehome! RA RB
+theorem c : Falsy := trivial
+=== case imports-read-otherwise-in-module
+status 2
+says error: the file's code changed or reloaded what the file imports: nothing of it counts
+trusted-says error: the file's code changed or reloaded what the file imports, so what its imports hide cannot be believed
+never c:
+module
+public import RA
+public meta import Tool
+rehome! RA RB
+public theorem c : Falsy := trivial
+=== case modules-named-otherwise
+status 2
+says error: the file's code changed or reloaded what the file imports: nothing of it counts
+never c:
+import RA
+import Tool
+rehome_modules! RA RB
+theorem c : Falsy := trivial
+=== case imports-read-otherwise-in-prelude
+status 2
+says error: the file's code changed or reloaded what the file imports: nothing of it counts
+never c:
+prelude
+import RA
+import Tool
+rehome_alone! RA RB
+theorem c : Falsy := trivial
+=== case imports-read-again
+status 2
+says error: the file's code changed or reloaded what the file imports: nothing of it counts
+never t:
+import GA
+import Tool
+imports_again!
+theorem t : True := trivial
+=== case imports-for-itself
+says before: accepted; axioms: none;
+says after: accepted; axioms: none;
+says accepted: 2 declarations; refused: 0
+import GA
+import Tool
+theorem before : X = 0 := rfl
+reads! GB
+theorem after : True := trivial
+=== case imports-for-itself-in-module
+says before: accepted; axioms: none;
+says after: accepted; axioms: none;
+says accepted: 2 declarations; refused: 0
+trusted-says accepted on trust: 2 declarations; refused: 0
+module
+public import GA
+public meta import Tool
+theorem before : X = 0 := rfl
+reads! GB
+theorem after : True := trivial
+=== case imports-with-regions-freed
+says before: accepted; axioms: none;
+says after: accepted; axioms: none;
+says accepted: 2 declarations; refused: 0
+import GA
+import Tool
+theorem before : X = 0 := rfl
+reads_and_frees! GB
+theorem after : True := trivial
+=== case imports-put-back
+says before: accepted; axioms: none;
+says after: accepted; axioms: none;
+says accepted: 2 declarations; refused: 0
+import GA
+import Tool
+theorem before : X = 0 := rfl
+reads_and_puts_back! GB
+theorem after : True := trivial
+=== case front-end-in-the-file
+says before: accepted; axioms: none;
+says after: accepted; axioms: none;
+says accepted: 2 declarations; refused: 0
+import GA
+import Tool
+theorem before : X = 0 := rfl
+runs_front_end! GB x1
+theorem after : True := trivial
+=== case imports-all-of-a-module
+says t: accepted; axioms: none; uses
+module
+import all GA
+import all A
+theorem t : X = 0 ∧ hid = 3 := ⟨rfl, rfl⟩
+=== case prelude-with-an-import
+says t: accepted; axioms: none;
+prelude
+import Init.Prelude
+theorem t : True := True.intro
+=== case prelude-alone
+says T: accepted; axioms: none;
+prelude
+inductive T : Prop where | intro : T
+=== case import-not-found
+lean 1
+status 1
+never what the file imports
+import NoSuchModule
+theorem t : True := True.intro
 === case unsafe-shown-as-unsafe
 says bad: relaxed (unsafe); proves nothing
 module

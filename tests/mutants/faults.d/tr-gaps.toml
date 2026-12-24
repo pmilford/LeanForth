@@ -54,15 +54,15 @@ reason = "an operation LeanForth lacks is reported as the file's own error"
 [[fault]]
 id = "gaps-old-refusals-kept"
 file = "src/cli/elab.fs"
-old = '''io-refused-clear kernel-bare-clear  front-end'''
-new = '''kernel-bare-clear  front-end'''
+old = '''  io-refused-clear kernel-bare-clear  imports-noted'''
+new = '''  kernel-bare-clear  imports-noted'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "what the start-up was refused counts against the file"
 
 [[fault]]
 id = "gaps-module-first-check-accepted"
 file = "src/cli/elab.fs"
-old = '''el el-module @ el el-final @ or 0= and ;'''
+old = '''el el-module @ no-errors? or 0= and ;'''
 new = '''el el-final @ 0= and ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a run stopped in the first check calls what rests on hidden theorems accepted"
@@ -169,7 +169,7 @@ reason = "B1: a run cut short counts a refusal as one Lean went on without, whic
 [[fault]]
 id = "gaps-sorry-called-accepted"
 file = "src/cli/elab.fs"
-old = '''  ." : " cut-short? 0= if ." accepted; " then'''
+old = '''  ." : " cut-short? 0= if accepted-text type ." ; " then'''
 new = '''  ." : accepted; "'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "B1: a theorem whose error Lean never printed is called accepted"
@@ -177,7 +177,7 @@ reason = "B1: a theorem whose error Lean never printed is called accepted"
 [[fault]]
 id = "gaps-json-sorry-accepted"
 file = "src/cli/elab.fs"
-old = '''  proved? cut-short? 0= or if s" accepted" else s" not proved" then ;'''
+old = '''  proved? cut-short? 0= or if accepted-text else s" not proved" then ;'''
 new = '''  drop s" accepted" ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "B1, the same with --json"

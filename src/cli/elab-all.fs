@@ -104,9 +104,14 @@ end-structure
   s" --max-memory" option-is if number-arg al al-megabytes ! true exit then
   s" --max-seconds" option-is if number-arg al al-seconds ! true else false then ;
 ' (all-option) is all-option
+\ (In this run the verdicts rest on the imports' real constants: nothing to trust.)
+: ?trust-apart ( -- )
+  el el-trust @ al al-separate @ 0= and 0= if exit then
+  s" --all takes --trust-imports only with --separate" exit-malformed fail ;
 \ (What belongs to one file has no place here.)
 : ?options ( -- )
-  times? compare? or packed? or if usage then  al al-jobs @ 0= if 1 al al-jobs ! then ;
+  times? compare? or packed? or if usage then  al al-compare @ ?untrusted  ?trust-apart
+  al al-jobs @ 0= if 1 al al-jobs ! then ;
 
 \ ---- The files.
 : item+ ( c-addr u -- )
@@ -242,7 +247,7 @@ end-structure
   import-of ?dup if spelled 2 pick slab-append ?room
     s\" \n" 2 pick slab-append ?room then ;
 : header-names ( slab text -- slab )
-  header-syntax 1 header-imports ['] import-name+ array-each ;
+  header-syntax 1 syntax-imports ['] import-name+ array-each ;
 \ (A header that is wrong is its own file's to report.)
 : one-planned ( slab k -- )
   item dup it-file @ string-text el el-file 2!  it-text @ ?dup 0= if drop exit then
@@ -357,10 +362,12 @@ end-structure
 : limits+ ( -- )
   al al-megabytes @ ?dup if s" ulimit -v " byte+ 10 lshift count+ s"  && " byte+ then
   al al-seconds @ ?dup if s" timeout " byte+ count+ s"  " byte+ then ;
-: options+ ( -- )   \ those of elab that every file has
-  el el-seeds 2@ dup if s" --seeds " byte+ word+ else 2drop then
+: flags+ ( -- )
   json? if s" --json " byte+ then
   cli-tally-state tallied-strict @ if s" --strict-axioms " byte+ then
+  el el-trust @ if s" --trust-imports " byte+ then ;
+: options+ ( -- )   \ those of elab that every file has
+  el el-seeds 2@ dup if s" --seeds " byte+ word+ else 2drop then  flags+
   el el-defines @ ?dup if [: s" -D " byte+ string-text word+ ;] array-each then ;
 : command ( k -- c-addr u )
   bytes-new limits+ al al-launcher 2@ word+ s" elab --packed " byte+

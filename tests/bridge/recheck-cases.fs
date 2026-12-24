@@ -29,7 +29,7 @@ variable final   variable public'   \ and the public part of its module, or 0
   : second-check ( env kenv -- outcome ) recheck ;
   : hidden# ( n -- n' ) drop recheck-hidden# ;   \ n: what it must be
   : settled ( -- flag )
-    s" refused before" msg-new invalid  final @ false public' @ settle ;
+    s" refused before" msg-new invalid  final @ ['] imports-real public' @ settle ;
   false constant equal-put-differs?
 [then]
 : ends ( -- outcome ) kenv' final ! final @ dup second-check ;

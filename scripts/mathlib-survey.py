@@ -58,6 +58,8 @@ the report at the END of the JSON output only (never from what the file prints):
                 by the script, status 126, 127, 137 or 143, a failed `ulimit`, the launcher's line
                 that Gforth was not started or was ended so, the wall guard on a working run. In
                 no share (the report gives the equal share with them counted as not equal too)
+  trusted       the output of a run with `elab --trust-imports`, which this script never asks for: no
+                full check, so in no share and listed as not run
 
 --resume keeps the results that still hold, but not a `machine` or `unclear` one, not one without
 an answer of pinned Lean's, and not one stopped by a smaller --time or --memory. Without it the
@@ -107,6 +109,7 @@ REPORT_FORMAT = "leanforth-elab-report"
 NEVER = "no result: the system refused to start the run"
 COUNTED = ("equal", "differs", "lean-differs", "stopped")     # the verdicts shares are made of
 NO_MODULE, OUT_OF_DATE, NO_RESULT = "no built module file", "stored result out of date", "no result"
+TRUSTED = "a run with --trust-imports, which is no full check"
 
 
 def module(name, path):
@@ -688,6 +691,8 @@ def classify(status, limit, stdout, stderr, lean, idle=False):
     def stopped(why):
         return given("machine" if why["kind"] == "machine" else "stopped", why)
 
+    if summary and summary.get("importsTrusted"):
+        return given("trusted", cause("trusted", TRUSTED))
     unanswered = cause("machine", f"no answer of pinned Lean's: {lean.get('missing')}")
     if limit == "wall" and idle:
         return stopped(cause("unclear", "the wall-time guard ended a run that used little processor time"))
@@ -830,6 +835,8 @@ class Survey:
             return False
         found = self.judge(record)
         why = found["cause"]
+        if found["verdict"] == "trusted":
+            return False
         if found["verdict"] == "machine" or why and why["kind"] == "unclear":
             return False
         if why and why["kind"] == "limit" and why["name"] in ("cpu", "memory"):
@@ -946,6 +953,8 @@ class Survey:
             except Exception as error:  # noqa: BLE001
                 why, result = f"unreadable: {type(error).__name__}", None
                 self.failed[path] = f"{type(error).__name__}: {error}"
+            if result and result["verdict"] == "trusted":
+                why = TRUSTED
             if why:
                 not_run.setdefault(why, []).append(path)
             else:

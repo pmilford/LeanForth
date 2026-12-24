@@ -9,6 +9,8 @@ own module file every constant is Lean's, status 0, as text and as JSON; beside 
 constants named are not, status 7. A file with a `module` header, whose module file is in three
 parts: its own is Lean's; one whose public part has another constant than its private part is not
 compared, status 4. Every line of the JSON report is checked by its schema.
+Then --trust-imports (ADR 0026) through the command: its JSON report by the schema, never with --compare,
+and given by the command line alone.
 """
 import argparse, json, os, pathlib, subprocess, sys, tempfile
 
@@ -50,6 +52,14 @@ theorem hidT : hid = 3 := by rfl
 """
 
 
+# Its first line is a comment for Lean, and no option of the command's.
+TRUSTING = """--trust-imports
+module
+import A
+theorem t : hid = 3 := hidT
+"""
+
+
 def compiled(lean, folder, text, name="M"):
     (folder / f"{name}.lean").write_text(text)
     subprocess.run([lean, "-R", ".", "-o", f"{name}.olean", f"{name}.lean"], check=True, cwd=folder)
@@ -78,21 +88,27 @@ def main():
         own, other = pathlib.Path(name, "own"), pathlib.Path(name, "other")
         own.mkdir(), other.mkdir()
 
-        def elab(olean, *more, file="M.lean"):
+        def command(*more, file="M.lean", **variables):
             # --lean-path last: --compare takes its file, and the options go on after it.
             run = subprocess.run(
-                [ROOT / "bin" / "leanforth", "elab", "--seeds", options.seeds, *more, "--compare",
-                 olean, "--lean-path", library, file],
-                cwd=own, env=environment, capture_output=True, text=True)
+                [ROOT / "bin" / "leanforth", "elab", "--seeds", options.seeds, *more, "--lean-path",
+                 f"{library}:{own}", file],
+                cwd=own, env={**environment, **variables}, capture_output=True, text=True)
             return run.returncode, run.stdout
+
+        def elab(olean, *more, file="M.lean"):
+            return command(*more, "--compare", olean, file=file)
+
+        def lines_of(output):
+            lines = [json.loads(line) for line in output.splitlines() if line.startswith("{")]
+            wrong = [line for line in lines if validator.errors(line)]
+            expect(f"the JSON lines follow the schema: {wrong[:3]}", lines and not wrong)
+            return lines
 
         def report(olean):
             """The status and the comparison's object."""
             status, output = elab(olean, "--json")
-            lines = [json.loads(line) for line in output.splitlines() if line.startswith("{")]
-            wrong = [line for line in lines if validator.errors(line)]
-            expect(f"the JSON lines follow the schema: {wrong[:3]}", lines and not wrong)
-            return status, next((line for line in lines if "comparedWith" in line), {})
+            return status, next((line for line in lines_of(output) if "comparedWith" in line), {})
 
         olean = compiled(lean, own, TEXT)
         status, output = elab(olean)
@@ -116,6 +132,19 @@ def main():
         expect(f"one whose parts differ: status 4 ({status})\n{output}",
                status == 4 and "all Lean's" not in output
                and "part of 'shown' (module A) differ" in output)
+        (own / "T.lean").write_text(TRUSTING)
+        status, output = command("--trust-imports", "--json", file="T.lean")
+        lines = lines_of(output)
+        said = [(line["declaration"], line["verdict"], line["axiomsSeen"]) for line in lines if "axiomsSeen" in line]
+        expect(f"--trust-imports: status 6 ({status}), t on trust ({said})",
+               status == 6 and said == [("t", "accepted on trust", [])])
+        expect(f"its summary: {lines[-1]}", lines[-1].get("importsTrusted") is True and lines[-1]["accepted"] == 0
+               and lines[-1]["acceptedOnTrust"] == 1 and lines[-1]["importedBelieved"] > 0)
+        status, output = elab(olean, "--trust-imports", file="A.lean")
+        expect(f"never with --compare: status 4 ({status})", status == 4 and "accepted" not in output)
+        status, output = command(file="T.lean", LEANFORTH_TRUST_IMPORTS="1", LEANFORTH_ELAB="--trust-imports")
+        expect(f"nothing but the command line gives it: status 0 ({status})",
+               status == 0 and "\nt: accepted; axioms: none; " in output and "rust" not in output)
     print(f"elab_compare: {len(failures)} failures")
     return 1 if failures else 0
 

@@ -435,7 +435,7 @@ wrong word builds a different term, which the checker checks as it is.
 | `check [--no-manifest] [--fuel N] [--checked] [--strict-axioms] --record RECORD EXPORT` | Check a small export (read straight into the checker's stores) and also write its [run record](#run-records-and-replay) |
 | `replay [--no-manifest] [--fuel N] [--checked] EXPORT RECORD` | Check the export again and compare the new run record with RECORD; print the replay report |
 | `print [--no-manifest] [--fuel N] [--checked] [--detail] [--name NAME] [--latex] [--statement FORMS] [--kernel] [--any-lean-version] EXPORT`, or `print --lf [--no-manifest] [--fuel N] [--checked] [--any-lean-version] EXPORT` | Check the export and print each accepted declaration's [readable proof](#printing-a-readable-proof), or with `--detail` every step of the checker's log; `--name` prints one declaration; `--lf` writes the whole export as one [LeanForth text](#writing-an-export-as-leanforth-text) |
-| `elab [--seeds DIR] [--lean-path DIR] [-D NAME=VALUE] [--strict-axioms] [--json] [--times] [--compare FILE.olean] FILE.lean` | Elaborate a Lean file with Lean 4.35.0's own front end, compiled to Forth, and check every declaration it makes and the imported constants they rest on; one report line each. Needs the seeds and Lean's module files; status 7 with `--compare` when the constants are not Lean's. `bin/leanforth` only. The manual is [ELAB.md](ELAB.md) |
+| `elab [--seeds DIR] [--lean-path DIR] [-D NAME=VALUE] [--strict-axioms] [--trust-imports] [--json] [--times] [--compare FILE.olean] FILE.lean` | Elaborate a Lean file with Lean 4.35.0's own front end, compiled to Forth, and check every declaration it makes and the imported constants they rest on; one report line each. Needs the seeds and Lean's module files; status 7 with `--compare` when the constants are not Lean's, 6 at best with `--trust-imports`, which believes what the imports hide. `bin/leanforth` only. The manual is [ELAB.md](ELAB.md) |
 | `elab --all LIST [--jobs N] [--results F] [--separate] [--compare-all] [--max-memory MB] [--max-seconds S] [options of elab]` | The same for every file that `LIST` names, one path a line, in one run that reads Lean's module files once; with `--separate` each file is checked from nothing by a process of its own. A file that crashes or passes a limit costs only itself. The status is the most severe of the files'. `bin/leanforth` only. [Many files in one run](ELAB.md#many-files-in-one-run) |
 | `parse FILE.lean --syntax SYNTAX.ndjson [--all]` | Print Lean's syntax tree of each theorem command of a Lean source file (every command with `--all`), node for node as pinned Lean parses it, from the [syntax data](../programming/SYNTAX_DATA.md) SYNTAX; errors with Lean's line and column, exit 4; forms not parsed yet exit 2. `bin/leanforth` only. The manual is [PARSE.md](PARSE.md) |
 | `convert FILE.lean --syntax SYNTAX.ndjson (--env EXPORT \| --snapshot SNAP) [--elab-data ELAB] [-o FILE.lf] [--decl NAME]` | Write each theorem of a Lean source file as LeanForth text for `check`, from the syntax data and the library; a theorem it cannot write is a comment line and a line on standard error naming why, the form and where (exit 2), never a guess. `bin/leanforth` only. The manual is [CONVERT.md](CONVERT.md) |
@@ -527,12 +527,14 @@ Options:
 
 ### Lean files (`elab`)
 
-`bin/leanforth elab [-D NAME=VALUE]... [--lean-path DIR]... [--seeds DIR] [--strict-axioms] [--json] [--times] [--compare FILE.olean] FILE.lean` elaborates a Lean file
+`bin/leanforth elab [-D NAME=VALUE]... [--lean-path DIR]... [--seeds DIR] [--strict-axioms] [--trust-imports] [--json] [--times] [--compare FILE.olean] FILE.lean` elaborates a Lean file
 with Lean's own code and checks its declarations with LeanForth's kernel: [ELAB.md](ELAB.md).
 `bin/leanforth elab --all LIST` does so for many files ([options](ELAB.md#many-files-in-one-run)).
 What is not supported yet ends with status 2; a file is accepted only when all its
 declarations are (status 0). As for `check`, a
 declaration that rests on an axiom or `sorry` is marked NOT PROVED, and gives 6 with `--strict-axioms`.
+`--trust-imports` leaves the hidden proofs of a `module` file's imports unchecked: faster, but no full check, so each line says
+`accepted on trust` and the status is 6 at best ([the risk](ELAB.md#trusting-the-imports)).
 
 ### The engine
 
@@ -2030,7 +2032,7 @@ both reads check it.
 | 3 | A resource limit: out of fuel or out of room, also a Forth stack, the dictionary or the heap running out inside a LeanForth text's run (error 300) | *exhausted*, *full* |
 | 4 | Malformed input: a broken export, a missing or wrong manifest, a file that cannot be opened or created, or a malformed command line | *invalid* |
 | 5 | An internal fault: a Forth exception (also inside a LeanForth text's run, error 41: never "invalid text"), a check that threw, a failed publication, or Gforth ending in an unexpected way | — |
-| 6 | Only with `--strict-axioms`: every declaration accepted, but some NOT PROVED (they depend on an axiom) | *ok* with an axiom |
+| 6 | Only with `--strict-axioms`: every declaration accepted, but some NOT PROVED (they depend on an axiom); or with `elab --trust-imports`: accepted on trust | *ok* with an axiom |
 | 7 | Only with `elab --compare`: accepted, but the constants are not all those of Lean's module file | — |
 
 ### Files written are never files read

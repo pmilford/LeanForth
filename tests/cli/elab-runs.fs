@@ -82,14 +82,14 @@ T{ s" good.lean" listed{ s" --seeds" arg+ s" /nonexistent" arg+ ran$ -> 4 }T
 
 \ ---- A module of Lean's that a file imports, and the module file made of the file itself.
 s" LEAN_PATH" s" tests/bridge/fixtures" 1 setenv drop
-: importing ( -- ) plain-imports imports' ! ;
+: importing ( -- ) plain-imports parsed-imports ! ;
 T{ s\" good.lean\nPlainModule.lean" listed{ s" --compare-all" arg+ s" --json" arg+ importing ran$ -> 7 }T
 T{ s\" \"file\":\"good.lean\",\"declarations\":\"as the file's code handed them over\"," told?
    s\" \"file\":\"PlainModule.lean\",\"declarations\":\"compared with Lean's module file\"," told? -> true true }T
 T{ s\" ,\"status\":0," told?  s\" \"builtModule\":null" told?
    s\" Lean's module file\",\"status\":7," told?  s\" \"onlyInLean\":{\"constants\":1,\"first\":[\"A\"]}" told?
    -> true true true true }T
-imports' off
+parsed-imports off
 
 \ A file that is not below this folder has no module's name.
 T{ s" /good.lean" listed{ s" --compare-all" arg+ ran$ -> 0 }T
@@ -126,7 +126,7 @@ T{ s" peeks.lean" listed{ s" --results" arg+ results$ arg+ ran$ -> 0 }T
 T{ s" good.lean" listed{ s" a copy was asked for while something was being done" refused-as -> 5 true }T
 ' noop is path-read'
 T{ s" once.lean" listed{ ran$ -> 0 }T
-: imports-late ( -- ) s" late.lean" in-check? if plain-imports imports' ! then ;
+: imports-late ( -- ) s" late.lean" in-check? if plain-imports parsed-imports ! then ;
 ' imports-late is header-read'
 s" LEAN_PATH" s" tests/bridge/fixtures" 1 setenv drop
 T{ s" late.lean" listed{ s" late.lean: stopped: " refused-as nip -> true }T
@@ -147,7 +147,7 @@ T{ twelve listed{ ran$ s" files: 12; with status 0: 0;" told? -> 4 true }T
 create names /slab allot  names /slab erase
 : planned-on ( -- )   \ a header whose imports are no objects
   s" a.lean" listed{ json-tools-made list$ al al-list 2! list-read  s" " mk-string 0 item it-text !
-  1 1000 names slab-init drop  3 imports' !  names 0 one-planned  imports' off ;
+  1 1000 names slab-init drop  3 parsed-imports !  names 0 one-planned  parsed-imports off ;
 T{ planned-on names slab-count -> 0 }T
 T{ ' good status-of ' ?at-rest catch 0<> -> 0 true }T
 T{ al al-separate off no-copies al al-separate @ -> true }T

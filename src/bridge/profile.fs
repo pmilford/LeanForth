@@ -11,11 +11,17 @@
 \ so it is an internal panic, not a run without it. category and opts are borrowed, fn
 \ and decl owned.
 \
-\ State: none of its own (the import's xt, bound by bridge-bind). Example, the seeds of
+\ after-import ( xt -- )  xt ( r -- ) is run once, on what the next import gives (an
+\ Except, borrowed), not on one made inside it. A file's own import, which its text asks
+\ for, is the first of its run, and ends before the file's first command.
+\
+\ State: one context record, pf: the xt that waits. Example, the seeds of
 \ Lean loaded, OPTS an Options and F a closure of one argument:
 \   s" x" mk-string OPTS F 0 box profileit   \ F's value at Unit
 
 base @ decimal
+require ../lib/bounds.fs   \ cell-take
+require ../lib/context.fs
 require ./words.fs
 require ./times.fs
 require ../rt/closure.fs
@@ -29,9 +35,18 @@ lf-bridge-private set-current
 : unsupported ( -- )
   s" profileit: the profiler's report is not written yet" internal-panic ;
 : import? ( category -- flag ) string-text s" import" compare 0= ;
+begin-structure /pf
+  field: pf-then            \ what waits for the next import, or 0
+end-structure
+/pf context-record: pf
+\ (Taken before the import runs: one made inside it finds nothing.)
+: import-run ( fn -- r )
+  pf pf-then cell-take swap apply-unit  swap ?dup if over swap execute then ;
+lf-bridge set-current
+: after-import ( xt -- ) pf pf-then ! ;
 lf-rt set-current
 : profileit ( category opts fn decl -- r )
   dec swap profiler? if unsupported then
-  swap import? if ['] apply-unit part-imports during else apply-unit then ;
+  swap import? if ['] import-run part-imports during else apply-unit then ;
 bridge-close
 base !

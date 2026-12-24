@@ -284,7 +284,8 @@ the one thread ([RUNTIME.md](RUNTIME.md#tasks-on-one-thread)), so Lean code call
 task, and that task could add a declaration of its own: until 2026-12-23 such an add ended the outer one with a fault, or had
 its refusal booked under the wrong name. No case was found where a wrong declaration was accepted, and no file that does it by itself.
 `unswitched` (`rt/tasks.fs`) now runs each entry into the kernel: the whole of `guarded` (every add), a
-question after `toKernelEnv`, and the whole of `recheck`.
+question after `toKernelEnv`, and the whole of `recheck-over`: the second check of a `module` file, and with `elab --all` the check of every file handed over. There the copy that
+ran the file's code reads the alarm below as well (`?undisturbed`), before it hands anything over, and says it on the stop's line.
 
 - **While it runs no task does.** A wait for a task not finished is refused before any task leaves its queue
   (`INTERNAL PANIC: a task was waited for while the kernel was at work`); a look (`IO.hasFinished`) only reads, however often;
@@ -315,9 +316,7 @@ that is reported, in files with and without a `module` header, before `elab` pri
 - in a file without the header an import must also be what its own module holds (`module-holds?`, `recheck.fs`): the module that
   `const2ModIdx` names, in the data that Lean read, or an equal theorem. Lean code can replace an import before it is used and leave
   it so; whoever imports the file gets the module's constant. (With the header pass 2 checks over the modules' constants anyway.)
-  **The limit of both:** the modules are those that the finished environment's own header names. Lean code that forges the header
-  (`header.imports`, or the whole header of a second environment) is not noticed; `check --olean` on the module file does notice.
-  Plan row 9.4.9zc has the smallest rule that would;
+  The modules of both are those of the file's text (below, "The imports of the file's text");
 - a slot rests on what the slots it uses rest on, those that the kernel looked up on its own account too
   (`ks-looked`): a string literal stands for `String.ofList [Char.ofNat 97]`, whose constants the declaration does not
   name; the members of a block or a mutual declaration count as one.
@@ -338,6 +337,13 @@ itself (`ks-clash`): the kernel admits no set with both, so it has judged nothin
 Lean writes a module file from the file's own map alone (`map₂`, `mkModuleData`), and `find?` looks in the imports' map first. So
 before a line is printed `elab` asks that the accepted constants found in the final Environment are those of the own map, each
 there once; else nothing is judged, status 5.
+
+**The imports of the file's text** ([ADR 0024](../adr/0024-two-checks-of-a-module-file.md), R10; proposed). Lean code of a file can change the header of its environment, the
+list of what it imports among it, or put the whole environment of a second import in place. `text-imports.fs` holds the header that Lean's import of the file's text
+makes: `after-import` (`profile.fs`) runs a word once on what the next `importModules` gives, known by the profiler's category `import`; the first of a run is that of the file's text, over before its
+first command. `text-imports?` asks that the finished file has the very same arrays of imports, modules, data and regions, in the kernel's copy of the header and in `env.header`, which
+Lean's writer reads. `?text-imports` (`cli/elab.fs`) asks it after the second check, so that a rejected proof is told; else nothing counts, status 2. Not covered: code that writes into memory, code that an
+import runs while it is read, module files changed on disk (by the file's own code during the run too), code that acts otherwise here than in Lean.
 
 ### A file with a module header
 
@@ -388,10 +394,26 @@ parts on disk with `unlike-each`, before a constant is written or compared; ther
 
 **Handed over** (`elab --all`, [ADR 0025](../adr/0025-library-checked-once.md)). The process that ran the file's code decides what its code alone can
 show, by the same words as `elab FILE.lean` and before it hands anything over: that no copy of the header was changed (`?own-header`), that the
-own map and the imports' modules are readable (`?paired`, `?readable`), and which names the public part misshows (`public-judged`). It hands over
-those names; the checking process marks its own slots of them (`units-settle`) and refuses as above. None of this makes
+own map and the imports' modules are readable (`?paired`, `?readable`), which names the public part misshows (`public-judged`), and whether the file still has the imports of its text (`text-imports?`). It hands over
+those names, and that answer on its last line; the checking process marks its own slots of the names (`units-settle`) and refuses as above, and asks the answer after its check
+(`?text-imports`), so that a rejected proof is told in either way. None of this makes
 a declaration accepted that the kernel refused. But it is the word of the process that ran the file's code: code that leaves such a name out, or a refusal, gets
 a better status for its file than it deserves. `--compare-all` finds that, as it asks the parts of Lean's built module (`units-compare-with`); without such a module the report says that the declarations were checked "as the file's code handed them over".
+
+**With `--trust-imports`** ([ADR 0026](../adr/0026-trusting-the-imports-of-a-module-file.md)) there is no pass 2: `imports-judged` (`cli/elab.fs`) calls
+`imports-believed` (`believed.fs`) in its place, and the slots of pass 1 are the verdicts.
+
+- *Believed* is a library slot that is an axiom and whose constant in the private part of its module is none and has the same statement (`hides-proof?`, by `shown-as?`).
+  A constant that is an axiom there, `unsafe` or `partial` behind a safe axiom, of another statement, or missing, counts as an axiom, so a gap here gives NOT PROVED and not less. `believed?` is asked by
+  every word that reads a slot's axioms (`unlisted?`, `.axiom`, `j-axiom`).
+- `settle` runs as for every file, with a rule of its own for the imports' slots (`imports-shown`; the other two are `imports-real` after pass 2 and
+  `imports-whole` in a file without the header). The object that a declaration's name meant in pass 1 (`meant`) must be the final Environment's; the
+  slot's constant must be what the module's data shows, the data that Lean read (header field 6), or the axiom in place of it; a slot that the file does not
+  see must be the axiom in place of the private part's constant.
+- The modules are those of the file's text: `imports-believed` asks `text-imports?` (above) before it reads one, else status 2.
+- The index of the modules is that of pass 1, which its hidden constants came from. When the final Environment's header has other arrays of regions,
+  modules or data, nothing counts, status 2 (`same-reads?`): Lean code of the file had added to an environment with other imports.
+- The report has its words from one place (`accepted-text`), and `report` sets status 6 before the first line, so that no path gives 0.
 
 `module-parts.fs` reads the parts and holds the index; the writer of `check --olean` uses it too. So does
 `library-session.fs` (`check --olean ... --session`, ADR 0025 slice 1), which checks a whole library with this session, each
@@ -592,6 +614,11 @@ that Lean builds from projections instead, or none).
     `tests/cli/test_olean.py`; faults in `tests/mutants/faults.d/tr-gaps-3.toml`;
   - `recheck.fs`: pass 2 on worlds of modules built in the test (`module-double.fs`), each outcome of a declaration
     and why; `tests/elab/elab_modules.py` has the real module files, altered ones among them.
+  - the imports of the file's text (`text-imports.fs`): `tests/cli/elab.fs`, each of the four arrays and each copy of the header changed alone, in both kinds of file, and a
+    rejected proof beside it; `modules.txt`, the forged headers (`import-written-otherwise` to `imports-read-again`) and files that import for their own use (`imports-for-itself` to `front-end-in-the-file`);
+  - `--trust-imports` (`believed.fs`): `tests/cli/elab.fs` on the double, one case for each way out of a word; `tests/elab/elab_modules.py` runs every
+    case of `modules.txt` with a header a second time with the switch; `tests/elab/elab_compare.py` runs the command itself (JSON against the schema,
+    `--compare` refused, the switch in the environment or the file's text without effect).
 - **Planted faults:** `tests/mutants/faults.d/bridge.toml` plants 61 faults, one or more in
   each function (56 in the bridge, 4 in `lib/memo.fs`'s `memo-each` and `lib/bounds.fs`'s
   `finally`, 1 in `run`'s stack sizes), and `il.toml` two in `src/il`'s `il-find`, which binds

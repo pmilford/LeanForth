@@ -35,6 +35,8 @@ they hold whatever a tool is asked to do.
    Allowed axioms are decided by the owner only.
 6. **Quote an accepted result with its axiom list**, and with NOT PROVED
    when its line says so.
+   `accepted on trust` ([`elab --trust-imports`](ELAB.md#trusting-the-imports)) is
+   no accepted result: never quote, count or store it as one.
 7. **Stop at a review gate.** Checker rules, import, certificate formats,
    axioms and runtime assumptions need the owner's approval; ask in plain
    language with a recommendation.
@@ -86,7 +88,7 @@ success.
 | Program receipt, schema 0.3 (`schemas/program-receipt-0.3.schema.json`: 0.2 without `check.label`, owner's [format] decision of 2026-11-12; 0.2, approved 2026-11-03, still read; the superseded draft 0.1 kept as a record and refused by the reader) | Exists, with valid and invalid examples, a standard-library validator and a strict reader; the clamp receipt is generated (tasks 2.5.6 and 5.5.1, [`lf-clamp.json`](../../tests/program/receipts/generated/lf-clamp.json)): Lean wrote the proofs, its exporter wrote them with their 4,277-declaration closure, and LeanForth's checker re-checked that export and accepted it (`accepted-by-leanforth`); obligations discharged; runtime-tested. Lean wrote the proofs, not LeanForth |
 | JSON reader in Forth (`src/lib/json.fs`) | Exists; reads Lean's exports, and will read API requests |
 | Run records with input hashes and verdicts, replay | Exist, task 2.2.5 ([run records](../programming/RUN_RECORDS.md)): `bin/leanforth check --record RECORD EXPORT` and `bin/leanforth replay EXPORT RECORD`, whose report is JSON (exit 0 confirmed, 1 refused, 4 not comparable); the format awaits the *[format]* gate |
-| `leanforth` command with fixed exit codes (0 all accepted, 1 something rejected, 2 unsupported or unknown, 3 resource limit, 4 malformed input, 5 internal fault, 6 all accepted but some NOT PROVED, with `--strict-axioms`, 7 accepted but not all as in Lean's module file, with `elab --compare`) | Version 0 exists (tasks 3.4.1–3.4.3, [the command line](COMMAND_LINE.md)), with `check --json` and its schema `schemas/check-report-0.4.schema.json`; NOT PROVED keeps Lean's 0 by default and gforth-fast is the default engine, `--checked` the opt-in (owner, 2026-11-11); the report format awaits the *[format]* gate |
+| `leanforth` command with fixed exit codes (0 all accepted, 1 something rejected, 2 unsupported or unknown, 3 resource limit, 4 malformed input, 5 internal fault, 6 all accepted but some NOT PROVED, with `--strict-axioms`, or accepted on trust alone, with `elab --trust-imports`, 7 accepted but not all as in Lean's module file, with `elab --compare`) | Version 0 exists (tasks 3.4.1–3.4.3, [the command line](COMMAND_LINE.md)), with `check --json` and its schema `schemas/check-report-0.4.schema.json`; NOT PROVED keeps Lean's 0 by default and gforth-fast is the default engine, `--checked` the opt-in (owner, 2026-11-11); the report format awaits the *[format]* gate |
 | JSON-RPC 2.0 over standard input and output: `system.capabilities`, `proof.check`, `proof.pretty`, `program.receipt`, with schemas and golden examples | Planned, tasks 3.5.1–3.5.3 ([design](../programming/INTERFACE_CONTRACTS.md)) |
 | Error-code catalogue and an LLM guide | Planned, task 3.5.4 |
 | The same schemas as MCP tools | Planned, task 8.5.1; needs the owner's approval of the dependency |

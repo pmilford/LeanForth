@@ -201,7 +201,7 @@ reason = "trust: code of the file changes the flag in the kernel's Environment a
 [[fault]]
 id = "r9-spoiled-listed"
 file = "src/cli/elab.fs"
-old = '''el el-module @ el el-final @ or 0= and ;'''
+old = '''el el-module @ no-errors? or 0= and ;'''
 new = '''el el-module @ 0= and ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "declarations of a file whose code changed its own header are listed as accepted"
@@ -209,8 +209,8 @@ reason = "declarations of a file whose code changed its own header are listed as
 [[fault]]
 id = "r9-public-after-banner"
 file = "src/cli/elab.fs"
-old = '''el el-module @ 0= el el-public @ settle'''
-new = '''el el-module @ 0= public! el el-public @ settle'''
+old = '''import-rule el el-public @ settle'''
+new = '''import-rule public! el el-public @ settle'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "trust: code of the file that Lean's writer runs prints lines into the report, or ends the process with status 0"
 

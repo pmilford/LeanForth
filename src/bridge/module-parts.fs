@@ -43,6 +43,7 @@
 \       `module` header sees of it (of a module read here; else its data)
 \   mp-imports ( imports -- )  mp-read of each of a Lean Array of Imports (borrowed)
 \   mp-closure ( -- )  a closure (closure.fs) begins, over what mp-find finds;
+\   md-find ( name md -- cinfo true | false )  the one that a module's data md has;
 \   mp-home ( name -- number )  the module of the constant that mp-find finds;
 \   mp-name@ ( number -- mod )  a module's name, borrowed (box 0 without one);
 \   mp-modules ( -- n ), mp-twins ( -- n )  the modules known, and the theorems met again;
@@ -312,8 +313,8 @@ lf-bridge set-current
 \ (A name is in two modules only when it is a theorem's made on demand, or by a mistake:
 \ the search is rare.)
 : named-one ( name cinfo -- name cinfo | name 0 ) dup 2 pick named? 0= if drop 0 then ;
-: search-in ( name number -- cinfo true | false )
-  md@ dup md-shaped? if md-constants ['] named-one array-first else drop 0 then
+: md-find ( name md -- cinfo true | false )
+  dup md-shaped? if md-constants ['] named-one array-first else drop 0 then
   nip dup if true then ;
 lf-bridge-private set-current
 \ Texts of a refusal: a module's name by its number; two constants of one name, in the
@@ -322,6 +323,7 @@ lf-bridge-private set-current
 : two-of ( name -- s ) s" two constants named " about s" , in " msg+ ;
 : clash-text ( name number -- s )
   >r dup two-of swap mp-home in-module s"  and " msg+ r> in-module ;
+: search-in ( name number -- cinfo true | false ) md@ md-find ;
 lf-bridge set-current
 : mp-find-in ( name number -- cinfo true | false )
   over mp-home over = if drop mp-find else search-in then ;
