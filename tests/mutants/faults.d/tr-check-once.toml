@@ -65,6 +65,14 @@ test = "$GFORTH -r 16M tests/bridge/ask.fs"
 reason = "a walk that overflows the stacks ends the file, after a right declaration"
 
 [[fault]]
+id = "trco-depth-fault-as-depth"
+file = "src/bridge/ask.fs"
+old = '''if dup deep? 0= if throw then drop true then  swap heartbeats!'''
+new = '''if drop true then  swap heartbeats!'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "any fault of the walk is told as a declaration too deep, and the run goes on"
+
+[[fault]]
 id = "trco-depth-heartbeats"
 file = "src/bridge/ask.fs"
 old = '''drop true then  swap heartbeats!'''

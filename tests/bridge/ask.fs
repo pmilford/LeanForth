@@ -313,6 +313,9 @@ T{ 200000 deep-def 100000 add-within obj-tag told-decl? -> 0 true }T
 lf-bridge-private order+
 T{ -3 deep? -5 deep? -2058 deep? -4 deep? -> true true true false }T
 T{ 13 have-shape 1 add-within drop heartbeats@ too-deep-for-lean? heartbeats@ rot = notes-off -> false true }T
+\ Any other THROW is passed on.
+: no-decl ( -- flag ) 0 kd kd-decl !  ['] too-deep-for-lean? catch 0<> ;
+T{ no-decl 0 kd kd-rec-depth ! -> true }T
 previous
 \ (The last one leaves no limit behind.)
 T{ 1 deep-def 0 add-within obj-tag told-decl? -> 1 false }T
