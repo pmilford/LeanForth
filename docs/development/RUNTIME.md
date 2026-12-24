@@ -352,7 +352,9 @@ sed -i 's/if fifo-pop dup unlisted/if dup [ lf-lib-private >order ] fifo-live [ 
 for i in 1 2; do python3 "$N"/tests/elab/elab_corpus.py --seeds "$SEEDS" --lean "$LEAN" --gforth "$GFORTH" --part $i/2 > newest-$i.log 2>&1 & done; wait
 ```
 
-A run that differs from the plain corpus must differ only in the order of what tasks print.
+A run that differs from the plain corpus must differ only in the order of what tasks print. One case is expected to end
+otherwise: `woken-chain-that-waits` makes a new task at every look and ends only when an older one has run, which this order never
+reaches; it stops with status 3, too many tasks waiting at once (2026-12-24).
 
 ## Not here yet
 
