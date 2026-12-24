@@ -160,8 +160,8 @@ T{ Eq-A-hidT X-index  s" hidT" X-user 0 library-plan  s" stray" prop 0 ax ci kno
 \ checks nothing more, and no file goes on in its session.
 : two-users ( -- md )
   s" X" nm import-of 1 exprs  s" u" s" A" cst 0 ax ci  s" v" s" hidT" cst 0 ax ci 2 exprs 0 md-of ;
-T{ Eq-A-hidT X-index  two-users ' lf-env-spend library-plan  s" A" owner-of 0<> s" hidT" owner-of
-   library-entered ok? cl-again -> true true 0 false }T
+T{ Eq-A-hidT X-index  two-users ' lf-env-spend library-plan  kss-open? library-broken?
+   s" A" owner-of 0<> s" hidT" owner-of  library-entered ok? cl-again -> true true true true 0 false }T
 library-close
 T{ lf-env-spend library-broken? s" A" X-user 0 library-plan -> true false }T
 cr .( tests/bridge/units-library.fs: done) cr bye
