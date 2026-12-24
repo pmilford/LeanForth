@@ -20,6 +20,7 @@
 \       nor does that of a copy made from now on
 \   library-refused# ( -- n )  how often something needed was not taken into the library
 \       (refused, or two modules' constants of one name)
+\   library-taken# ( -- n )  the constants it has accepted, those of the base with them
 \   library-close ( -- )  the session closed, the index let go
 \
 \ Example (cli/elab-all.fs):  number md@ ' copies-looked library-plan drop
@@ -39,6 +40,7 @@ end-structure
 /lp context-record: lp
 lf-bridge set-current
 : library-refused# ( -- n ) lp lp-refused @ ;
+: library-taken# ( -- n ) ks-accepted# ;
 : library-broken? ( -- flag ) kss-open? if kss-ready? 0= else lf-env-spent? then ;
 : library-close ( -- )
   ks-close 0 0 0 ks-over! mp-view-free mp-free  lp lp-clashes nmap-free  lp /lp erase ;

@@ -14,7 +14,7 @@
 \ for.
 \
 \ Interface: /copies copies-init copies-free copies-limits! copies-setup! copies-room?
-\ copies-running copy-start copies-next copy-item copy-message copy-printed copy-over?
+\ copies-running copy-start copies-next copies-now copy-item copy-message copy-printed copy-over?
 \ copy-status copy-done.
 \ Requires process.fs, message.fs, proc-status.fs, slab.fs and module.fs.
 \   copies-init ( jobs run copies -- outcome )  at most jobs at once; run, a number that
@@ -22,12 +22,15 @@
 \       process-copies? is false or its memory cannot be closed to others, done here
 \   copies-limits! ( memory cpu wall copies -- )  of each copy: the bytes it may take
 \       beside what it has when it is made, seconds of processor time, seconds by the
-\       clock; 0: none
+\       clock (its work alone: not while its message is sent); 0: none
 \   copies-setup! ( xt copies -- )  xt ( -- ) in each copy first, before it closes its
 \       memory: what the caller must close
 \   copy-start ( item xt copies -- outcome )  a copy that does xt ( item slab -- ): its
 \       message at the end of a slab of bytes. A THROW out of xt: no message. Not ok: no
 \       copy
+\   copies-now ( copies -- copy | 0 )  one that has ended, without a wait; 0: none yet. For
+\       a caller with work of its own, who asks often: a copy whose message is longer than
+\       a pipe holds waits until it is read
 \   copies-next ( copies -- copy | 0 )  waits until one has ended; 0: none runs. Then
 \   copy-item ( copy -- item ), copy-message ( copy -- c-addr u true | false ),
 \   copy-printed ( copy -- c-addr u ), copy-status ( copy -- status ) process.fs's,
@@ -153,7 +156,7 @@ lf-lib-private set-current
 : worked ( xt copy fd -- )
   {: xt c fd :}  c copy-of @ {: cs :}
   1 copy-most cs cs-work slab-init throw
-  cs apart  c copy-item cs cs-work xt execute  cs cs-work c fd sent ;
+  cs apart  c copy-item cs cs-work xt execute  0 process-alarm! drop  cs cs-work c fd sent ;
 : flushed ( -- ) stdout flush-file drop stderr flush-file drop ;
 \ Does not come back. (The copy's own record has no process number here, so copies-each
 \ passes it over.)
@@ -220,6 +223,7 @@ lf-lib-private set-current
   {: cs :} cs jobs# 0 ?do
     i cs cs-copy dup copy-pid @ if dup copy-ended? if unloop exit then then drop loop 0 ;
 lf-lib set-current
+: copies-now ( copies -- copy | 0 ) 0 over looked ended-one ;
 : copies-next ( copies -- copy | 0 )
   begin dup copies-running while
     dup ended-one ?dup if nip exit then  copy-look-ms over looked repeat drop 0 ;

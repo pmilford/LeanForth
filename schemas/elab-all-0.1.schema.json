@@ -13,6 +13,7 @@
         "way": {"enum": ["in-this-run", "with-file"], "description": "in-this-run: the module files were read once for all files of the run, and a verdict is given by a process that ran none of the file's code; with-file: the file was checked by a process of its own that shares nothing (--separate)"},
         "file": {"type": "string", "description": "its path as the list has it"},
         "declarations": {"enum": ["as the file's code handed them over", "compared with Lean's module file"], "description": "only in-this-run: what says that the declarations checked are all that the file has. The first: the process that ran the file's code, which code that means to deceive can make say less, for a better status; no declaration is accepted that the kernel refused"},
+        "checkedAgain": {"type": "string", "description": "only in-this-run: why the file was checked once more with all its imports, as if none had been checked before; the report is that check's. Without it the imported constants that the run's library process had checked were not checked again"},
         "status": {"type": "integer", "minimum": 0, "maximum": 7, "description": "what elab FILE ends with; 3 when the file's process passed a limit, 5 when it ended without its whole report"},
         "wallMs": {"type": "integer", "minimum": 0},
         "builtModule": {"type": ["string", "null"], "description": "with --compare-all: Lean's module file that the file's constants were compared with, or null when LEAN_PATH has none"},
@@ -30,6 +31,10 @@
         "run": {"type": "integer"},
         "way": {"enum": ["in-this-run", "with-file"]},
         "files": {"type": "integer", "minimum": 1},
+        "libraryConstants": {"type": "integer", "minimum": 0, "description": "only in-this-run: the imported constants that the run's library process checked, each once for all files"},
+        "libraryNotTaken": {"type": "integer", "minimum": 0, "description": "how often it did not take in one that a file needs (refused, or two constants of one name): such a file checks it itself"},
+        "filesCheckedAgain": {"type": "integer", "minimum": 0, "description": "the files with checkedAgain"},
+        "libraryFault": {"type": "boolean", "description": "a check of the library ended in a fault: the files left were checked each in a process of its own (way with-file in their lines)"},
         "status0": {"type": "integer", "minimum": 0, "description": "how many of them ended with status 0"},
         "status": {"type": "integer", "minimum": 0, "maximum": 7}
       }

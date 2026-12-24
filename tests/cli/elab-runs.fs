@@ -103,6 +103,15 @@ T{ s\" quits.lean\nmute.lean\ngood.lean" listed{ ran$ -> 5 }T
 T{ s" quits.lean: stopped: the process of this file ended without its whole message (status 5)" told?
    s" mute.lean: stopped: the process of this file ended without its whole message (status 5)" told?
    s" good.lean: accepted: 3 declarations; refused: 0 (status 0)" told? -> true true true }T
+\ A report over the library that does not accept the whole file is none: it is checked again,
+\ and its line says why; so is one whose first check died. A good one is not.
+T{ s\" good.lean\nwrong.lean\nquits.lean" listed{ s" --json" arg+ ran$ -> 5 }T
+T{ s\" \"file\":\"good.lean\",\"declarations\":\"as the file's code handed them over\",\"status\":0," told?
+   s\" \"checkedAgain\":\"over the constants checked before it: Lean reported errors; no declaration counts as accepted\",\"status\":1," told?
+   s\" \"checkedAgain\":\"the process of this file ended without its whole message\",\"status\":5," told?
+   s\" \"libraryConstants\":0,\"libraryNotTaken\":0,\"filesCheckedAgain\":2,\"libraryFault\":false,\"files\":3," told?
+   -> true true true true }T
+\ (Once is enough: the second check that dies is the file's own loss.)
 \ The copy that reads the headers dies.
 : dies-reading ( -- ) 3 process-end ;
 ' dies-reading is header-read'
@@ -116,12 +125,12 @@ T{ s" good.lean" listed{ s" the headers of the files could not be read" refused-
 ' files-gone is path-read'
 T{ s" good.lean" listed{ s" good.lean: accepted: 3 declarations; refused: 0 (status 0)" refused-as -> 0 true }T
 ' noop is path-read'
-\ The results file is not open where a file's code runs; a session open in the process of the
-\ run: no copy is made; the checking copy reads no file's text again, and no module that was
+\ The results file is not open where a file's code runs; a session of the
+\ kernel in which a check threw, open in the process of the run: no copy is made; the checking copy reads no file's text again, and no module that was
 \ not read before any file's code.
 ' opens-noted is path-read'
 T{ s" peeks.lean" listed{ s" --results" arg+ results$ arg+ ran$ -> 0 }T
-: in-session ( -- ) first? if world{ full-view' good then ;
+: in-session ( -- ) first? if world{ full-view' good lf-env-spend then ;
 ' in-session is path-read'
 T{ s" good.lean" listed{ s" a copy was asked for while something was being done" refused-as -> 5 true }T
 ' noop is path-read'
@@ -149,7 +158,9 @@ create names /slab allot  names /slab erase
   s" a.lean" listed{ json-tools-made list$ al al-list 2! list-read  s" " mk-string 0 item it-text !
   1 1000 names slab-init drop  3 parsed-imports !  names 0 one-planned  parsed-imports off ;
 T{ planned-on names slab-count -> 0 }T
-T{ ' good status-of ' ?at-rest catch 0<> -> 0 true }T
+\ (A session at rest may be copied: the library's; one in which a check threw may not.)
+: spent! ( flag -- ) lf-env-worker lf-worker-spent ! ;
+T{ ' good status-of ' ?at-rest catch  true spent! ' ?at-rest catch 0<>  false spent! -> 0 0 true }T
 T{ al al-separate off no-copies al al-separate @ -> true }T
 
 \ ---- With the file: a process each, by the double of bin/leanforth.
@@ -161,6 +172,15 @@ T{ s" good.lean: fine (status 0)" told?  s" wrong.lean: not fine (status 1)" tol
    s" slow.lean: stopped: the process of this file passed its limit of time (status 3)" told?
    s" other.lean: stopped: the process of this file ended without its whole report, with status " told?
    s" files: 4; with status 0: 1; each checked in a process of its own" told? -> true true true true true }T
+\ A check of the library threw: what has no report yet is checked by processes of its own.
+: throws-once ( -- ) first? if true spent! then ;
+' throws-once is path-read'
+T{ s\" good.lean\nwrong.lean\ngone.lean" listed{ s" --json" arg+ s" --jobs" arg+ s" 2" arg+ ran$ -> 4 }T
+' noop is path-read'
+T{ s\" \"way\":\"with-file\",\"file\":\"good.lean\",\"status\":0," told?
+   s\" \"way\":\"with-file\",\"file\":\"wrong.lean\",\"status\":1," told?
+   s\" \"way\":\"in-this-run\",\"file\":\"gone.lean\"" told?  s\" \"libraryFault\":true" told?
+   -> true true true true }T
 T{ s\" a\zb.lean" separate{ s" a zero byte in an argument" refused-as -> 4 true }T
 T{ s" good.lean" separate{ s" --json" arg+ ran$ s\" \"way\":\"with-file\"" told? s\" \"declarations\"" told? -> 0 true false }T
 s" LEANFORTH_LAUNCHER" unsetenv drop

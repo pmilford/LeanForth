@@ -55,7 +55,7 @@ ATTACKS = [
 SPOILS_SEED = ('#eval IO.FS.writeFile "seeds/lean.seed" "gone"\n'
                'theorem after (a b : Nat) (h : a < b) : a + 1 ≤ b := by omega\n')
 # What only one way can tell (docs/user/ELAB.md, "Many files").
-ONLY_ONE_WAY = ("importedNotChecked", "importedHidden", "importedChecked")
+ONLY_ONE_WAY = ("importedNotChecked", "importedHidden", "importedChecked", "importedCheckedBefore")
 
 
 def unordered(thing):
