@@ -185,7 +185,7 @@ lf-bridge-private set-current
 \ module's exported part of it, which must be the real one (ADR 0024 R6). Asked of
 \ every module read, also of one that the file imports only privately, through another.
 : shown-of ( name number -- cinfo | 0 )   \ (in a view they agree: module-view.fs)
-  mp-many? if mp-find-in 0= if 0 then else mp-main shown-in then ;
+  mp-many? if swap real-in nip else mp-main shown-in then ;
 : exported-row ( name -- row )
   {: n :}  n mp-home {: m :}
   uc uc-exported @ 0= m 0< or if 0 box exit then

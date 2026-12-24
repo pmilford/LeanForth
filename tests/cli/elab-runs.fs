@@ -89,6 +89,8 @@ T{ s\" \"file\":\"good.lean\",\"declarations\":\"as the file's code handed them 
 T{ s\" ,\"status\":0," told?  s\" \"builtModule\":null" told?
    s\" Lean's module file\",\"status\":7," told?  s\" \"onlyInLean\":{\"constants\":1,\"first\":[\"A\"]}" told?
    -> true true true true }T
+\ One that no file of the list imports is read for its own file.
+T{ s" PlainModule.lean" listed{ s" --compare-all" arg+ ran$ -> 7 }T
 parsed-imports off
 
 \ A file that is not below this folder has no module's name.
@@ -181,6 +183,11 @@ T{ s\" \"way\":\"with-file\",\"file\":\"good.lean\",\"status\":0," told?
    s\" \"way\":\"with-file\",\"file\":\"wrong.lean\",\"status\":1," told?
    s\" \"way\":\"in-this-run\",\"file\":\"gone.lean\"" told?  s\" \"libraryFault\":true" told?
    -> true true true true }T
+' throws-once is path-read'   once off
+T{ s" good.lean" listed{ ran$  s" files: 1; with status 0: 1; each checked in this run" told?
+   s" a check of the library ended in a fault: the files after it were checked each in a process of its own" told?
+   -> 0 true true }T
+' noop is path-read'
 T{ s\" a\zb.lean" separate{ s" a zero byte in an argument" refused-as -> 4 true }T
 T{ s" good.lean" separate{ s" --json" arg+ ran$ s\" \"way\":\"with-file\"" told? s\" \"declarations\"" told? -> 0 true false }T
 s" LEANFORTH_LAUNCHER" unsetenv drop

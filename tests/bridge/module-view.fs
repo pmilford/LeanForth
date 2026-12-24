@@ -23,7 +23,7 @@ bridge-bind
 variable clashed   variable clash-at
 : clash ( name number -- ) clash-at ! drop 1 clashed +! ;
 : no-import ( -- imports ) 0 imports-of ;
-: made ( -- )
+: all-known ( -- )
   mp-closure  0 ['] 2drop ['] clash mp-start  0 clashed !
   no-import nam-A tA 2 consts s" A" known
   no-import nam-B 1 consts s" B" known
@@ -36,8 +36,8 @@ variable clashed   variable clash-at
 
   mk-empty-array s" z" nm array-push  s" y" type0 prop 1 def ci 1 consts
   no-import -rot  mk-empty-array mk-empty-array 0 5 1 alloc-ctor
-  4 field! 3 field! 2 field! 1 field! 0 field! 5 cells 0 flag-at s" H" nm swap mp-known
-  mp-index-all ;
+  4 field! 3 field! 2 field! 1 field! 0 field! 5 cells 0 flag-at s" H" nm swap mp-known ;
+: made ( -- ) all-known mp-index-all ;
 : view ( mod1 .. modn n -- flag ) 0 clashed !  imports-of mp-view ;
 : A? ( c-addr u -- mod ) nm ;
 : home-is ( c-addr u -- number ) nm mp-home ;
@@ -69,6 +69,20 @@ T{ s" Nowhere" nm 1 view  s" F" nm 1 view  s" G" nm 1 view  s" H" nm 1 view -> f
 T{ s" A" nm s" F" nm 2 view  s" n" found? s" t" found? 0 mp-sees? -> false false false false }T
 T{ 5 box mp-view  mk-empty-array 5 box array-push mp-view -> false false }T
 T{ 0 view s" n" found? -> true false }T
+\ A module met twice on the way is gone into once; a name of three modules keeps three
+\ places, and is told once in a view however many of them differ.
+: three ( -- )
+  all-known  no-import s" n" type0 prop 1 def ci tT 2 consts s" I" known
+  s" A" nm s" C" nm s" B" nm s" I" nm 4 imports-of 0 consts s" J" known  mp-index-all ;
+three
+T{ s" J" nm 1 view  s" n" seen# s" t" seen# s" t" home-is  -> true 3 2 9 }T
+T{ s" C" nm s" A" nm 2 view s" t" seen# s" n" home-is clashed @ -> true 1 0 0 }T
+\ A constant of the main part that the module does not have is refused here too, though
+\ module-agrees has asked before.
+: main-lacks ( -- )   \ module 0 has n, its main part another name
+  made  s" z" type0 prop 1 def ci 1 consts no-import swap 0 md-of dup counted 0 md@ outers! ;
+T{ main-lacks 0 mp-main 0 md@ = cl-ok? 0 main-agrees cl-ok? cl-again -> false true false }T
+made
 \ The view ends: all again; let go: the index of module-parts.fs alone.
 T{ mp-many? s" B" nm 1 view mp-view-free  s" n" home-is s" n" seen# mp-many? -> true true 0 1 false }T
 \ Without mp-view-free: the index gone, there is no view of it.

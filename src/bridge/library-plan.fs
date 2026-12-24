@@ -69,7 +69,7 @@ lf-bridge-private set-current
 \ (Over the small base of a file without them no other file could go on.)
 : begun-over? ( -- flag )
   ['] plan-finds ['] ks-library? ['] plan-mine? ks-over!
-  0 ks-enter ok? if ks-own-base? 0= else false then ;
+  0 ks-enter ok?  ks-own-base? 0= and ;
 : session-begun? ( -- flag )
   kss-open? if true exit then
   s" Eq" in-view? s" Quot" in-view? and 0= if false exit then

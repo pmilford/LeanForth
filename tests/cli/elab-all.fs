@@ -98,6 +98,17 @@ it-declared 0 state!                          T{ next? -> -1 1 true }T
 true 0 item it-planned !                      T{ next? -> 0 1 true }T
 it-runs 1 state!                              T{ next? -> 0 2 false }T
 it-checks 0 state!                            T{ next? -> -1 2 true }T
+\ Nothing to make though there is room: both files on their way wait for the library.
+s\" a.lean\nb.lean\nc.lean" listed drop  1 al al-jobs !  it-declared 0 state!  it-declared 1 state!
+T{ next-begun -> false }T
+\ A copy that ended while the library was at work is taken in, and no other is made.
+: soon-served ( -- )   \ asked every half second, at most ten times
+  10 0 do copies-served 0 item it-state @ it-done = if unloop exit then waited loop ;
+: dies ( k slab -- ) 2drop 3 process-end ;
+T{ 1 7 al al-copies copies-init  0 item begun  0 ' dies copy-made  it-runs 0 state!
+   it-done 1 state! it-done 2 state!  soon-served  0 item it-state @ 0 item it-status @
+   al al-copies copies-running -> outcome-ok it-done 5 0 }T
+s\" a.lean\nb.lean\nc.lean" listed drop  1 al al-jobs !
 \ Whether a report stands: with all accepted (or compared and other than Lean's), or when
 \ the file was checked with its imports.
 : stands? ( status -- flag ) pk part-status !  2 item may-stand? ;

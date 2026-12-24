@@ -143,6 +143,22 @@ T{ s" Nowhere" nm prop one-of 0 library-plan kss-open? -> false true }T
 : with-false ( -- cinfos ) Eq-A-hidT  s" no" prop s" hidA" cst thm ci array-push ;
 T{ with-false X-index  s" no" X-user 0 library-plan library-refused#  s" hidT" X-user 0 library-plan
    s" hidT" owner-of 0<>  s" no" owner-of -> true 1 true true 0 }T
-\ A check that threw: this process checks nothing more.
+\ A constant of the module's own that another of it uses is not looked for in the imports.
+: own-user ( -- md )   \ v : u, u : Prop
+  s" X" nm import-of 1 exprs  s" u" prop 0 ax ci  s" v" s" u" cst 0 ax ci 2 exprs 0 md-of ;
+T{ Eq-A-hidT X-index  own-user 0 library-plan library-refused# library-taken# kss-base# - -> true 0 0 }T
+\ An Eq that is not Lean's: no session is kept, as every file has its own small base then.
+: false-Eq ( -- cinfos ) s" Eq" prop 0 ax ci s" Quot" prop 0 ax ci hidA 3 exprs ;
+T{ false-Eq X-index  s" hidA" X-user 0 library-plan kss-open? library-broken? -> false false false }T
+\ A slot of a name that the library has not noted is nobody's.
+T{ Eq-A-hidT X-index  s" hidT" X-user 0 library-plan  kss-base# slot-real?
+   ks ks-before nmap-free kss-base# slot-real? -> true false false }T
+\ A check that threw between two constants of a module: the plan ends there. This process
+\ checks nothing more, and no file goes on in its session.
+: two-users ( -- md )
+  s" X" nm import-of 1 exprs  s" u" s" A" cst 0 ax ci  s" v" s" hidT" cst 0 ax ci 2 exprs 0 md-of ;
+T{ Eq-A-hidT X-index  two-users ' lf-env-spend library-plan  s" A" owner-of 0<> s" hidT" owner-of
+   library-entered ok? cl-again -> true true 0 false }T
+library-close
 T{ lf-env-spend library-broken? s" A" X-user 0 library-plan -> true false }T
 cr .( tests/bridge/units-library.fs: done) cr bye
