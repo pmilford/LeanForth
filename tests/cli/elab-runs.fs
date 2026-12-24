@@ -157,6 +157,13 @@ T{ s" good.lean" listed{ s" the headers of the files could not be read" refused-
 ' files-gone is path-read'
 T{ s" good.lean" listed{ s" good.lean: accepted: 3 declarations; refused: 0 (status 0)" refused-as -> 0 true }T
 ' noop is path-read'
+\ A file whose code asked for something that can differ from Lean: its line says why the status is 2.
+: asks-kernel ( -- ) s" asks.lean" named? if 1 io-refused-mask! then ;
+' asks-kernel is by-name'
+T{ s" asks.lean" listed{
+   s" asks.lean: accepted: 3 declarations; refused: 0; not supported, or can differ from Lean: 1 (status 2)" refused-as
+   -> 2 true }T
+' noop is by-name'
 \ The results file is not open where a file's code runs; a session of the
 \ kernel in which a check threw, open in the process of the run: no copy is made; the checking copy reads no file's text again, and no module that was
 \ not read before any file's code.
