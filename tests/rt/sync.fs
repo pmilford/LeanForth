@@ -55,7 +55,7 @@ T{ io-basesharedmutex-new dup io-basesharedmutex-try-read drop dup
 T{ io-basesharedmutex-new ' io-basesharedmutex-try-write rs-checked
    -> 1 }T
 
-\ ---- condition variables: notify does nothing, wait is a deadlock
+\ ---- condition variables: a wait that none can end (those that end: tests/rt/waits.fs)
 T{ io-condvar-new dup io-condvar-notify-one over io-condvar-notify-all rot rc@
    -> 0 box 0 box 1 }T
 T{ io-condvar-new io-basemutex-new ' io-condvar-wait refused -> rt-deadlock }T

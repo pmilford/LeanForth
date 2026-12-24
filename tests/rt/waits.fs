@@ -180,14 +180,13 @@ T{ 0 passed ! 510 box 0 box sinks unbox drain waiters @ -> 0 0 }T
 variable every   variable look-round   variable enough   io-promise-new constant never
 create as 2000 cells allot   create bs 2000 cells allot
 : pairs ( -- ) 2000 0 do io-promise-new as i cells + !  io-promise-new bs i cells + ! loop ;
-\ (Not in the first round: a look still runs a task on the looker's stack, slice S2.)
-: looks ( i -- ) every @ mod every @ 1- = if
+: looks ( i -- ) every @ mod 0= if
   17 0 do never promise-m-result @ io-get-task-state drop loop then ;
 : throws-ball ( w -- v ) drop 2000 0 do i look-round !  i 100 = if p1 resolve then
     enough @ if as i cells + @ resolve leave then
     i looks  as i cells + @ resolve  bs i cells + @ await loop 0 box ;
 : returns-ball ( w -- v ) drop 2000 0 do as i cells + @ await
-    enough @ if leave then  bs i cells + @ resolve loop 0 box ;
+    bs i cells + @ resolve  enough @ if leave then loop 0 box ;
 : goes-on-at ( every -- round ) every !  promises pairs  false enough !  0 passed !
   ['] throws-ball spawn drop  ['] returns-ball spawn drop
   p1 await  true enough !  look-round @  drain ;
@@ -218,6 +217,85 @@ T{ ' selfish thunk-of lazy ' thunk-get refused waiters @ -> rt-deadlock 0 }T
   r> spawn drop ['] forces spawn drop ['] frees spawn drop ;
 T{ ' forces thunk-fails ' drain refused log@ waiters @ wait-ior @ -> 77 0 0 }T
 T{ ' catches thunk-fails ' drain refused log@ waiters @ wait-ior @ -> rt-deadlock 77 0 0 }T
+
+\ ---- A reference that a waiting task has taken: get, take and swap wait until it is back.
+0 value ref
+: ref-held ( w -- v ) drop ref st-ref-take unbox  p1 await  1+ box ref swap st-ref-put ;
+: ref-got ( w -- v ) drop ref st-ref-get unbox logged 0 box ;
+: ref-modified ( w -- v ) drop ref dup st-ref-take unbox 10 * box st-ref-put ;
+: ref-swapped ( w -- v ) drop ref 7 box st-ref-swap unbox logged 0 box ;
+: held-first ( xt -- ) promises log-clear spawn drop ;
+: then-freed ( -- n ) ['] frees spawn drop drain waiters @ ;
+T{ 5 box st-mk-ref to ref  ' ref-held held-first ' ref-got spawn drop then-freed log@ -> 0 6 }T
+T{ ' ref-held held-first ' ref-modified spawn drop then-freed ref st-ref-get unbox -> 0 70 }T
+T{ ' ref-held held-first ' ref-swapped spawn drop then-freed log@ ref st-ref-get unbox
+   -> 0 71 7 }T
+\ One that takes what it has taken itself: nobody can put it back.
+T{ ref st-ref-take drop ref ' st-ref-get refused waiters @ ref 5 box st-ref-put -> rt-deadlock 0 0 box }T
+
+\ ---- Locks that a waiting task has. Each log is in the order in which they are had.
+0 value m   0 value cv
+: got ( n -- 0box ) logged 0 box ;
+: unlocks ( -- ) m io-basemutex-unlock drop ;
+: lock-held ( w -- v ) drop m io-basemutex-lock drop  p1 await  1 got unlocks ;
+: lock-wanted ( w -- v ) drop m io-basemutex-lock drop  2 got unlocks ;
+T{ io-basemutex-new to m  ' lock-held held-first ' lock-wanted spawn drop ' lock-wanted spawn drop
+   then-freed log@ m state @ -> 0 1 2 2 0 }T
+\ A recursive one: had twice by its task, not by another; the try of another gets nothing.
+: rec-unlocks ( -- ) m io-baserecmutex-unlock drop ;
+: rec-held ( w -- v ) drop m io-baserecmutex-lock drop m io-baserecmutex-lock drop
+  p1 await  rec-unlocks  m io-baserecmutex-try-lock got  rec-unlocks rec-unlocks ;
+: rec-tried ( w -- v ) drop m io-baserecmutex-try-lock 10 + got ;
+: rec-wanted ( w -- v ) drop m io-baserecmutex-lock drop  2 got rec-unlocks ;
+T{ io-baserecmutex-new to m  ' rec-held held-first ' rec-tried spawn drop ' rec-wanted spawn drop
+   then-freed log@ m state @ -> 0 10 1 2 0 }T
+T{ m io-baserecmutex-try-lock m io-baserecmutex-try-lock m state @ rec-unlocks rec-unlocks -> 1 1 2 }T
+\ A shared one: a second reader has it at once, a writer after both, a reader after him.
+: read-held ( w -- v ) drop m io-basesharedmutex-read drop  p1 await
+  1 got  m io-basesharedmutex-unlock-read drop ;
+: read-wanted ( w -- v ) drop m io-basesharedmutex-read drop
+  2 got  m io-basesharedmutex-unlock-read drop ;
+: write-wanted ( w -- v ) drop m io-basesharedmutex-write drop  p2 await
+  3 got  m io-basesharedmutex-unlock-write drop ;
+: frees-2 ( w -- v ) drop p2 resolve 0 box ;
+T{ io-basesharedmutex-new to m  ' read-held held-first ' read-wanted spawn drop
+   ' write-wanted spawn drop ' frees spawn drop ' read-wanted spawn drop ' frees-2 spawn drop
+   drain waiters @ log@ m state @ -> 0 2 1 3 2 0 }T
+
+\ ---- A condition variable: a wait lets the lock go and has it again after a notification.
+variable made-n
+: consumes ( w -- v ) drop m io-basemutex-lock drop
+  begin made-n @ 2 < while cv m io-condvar-wait drop repeat
+  -2 made-n +!  m state @ got unlocks ;
+: produces ( w -- v ) drop m io-basemutex-lock drop
+  1 made-n +!  cv io-condvar-notify-one drop  unlocks 0 box ;
+: producers ( n -- ) 0 ?do ['] produces spawn drop loop ;
+T{ io-basemutex-new to m  io-condvar-new to cv  0 made-n !
+   ' consumes held-first ' consumes spawn drop  4 producers
+   drain waiters @ log@ made-n @ m state @ -> 0 1 1 0 0 }T
+\ None notifies: a deadlock, the lock free.
+T{ promises m io-basemutex-lock drop cv m ' io-condvar-wait refused waiters @ m state @
+   -> rt-deadlock 0 0 }T
+
+\ ---- Looks: the looker is put aside, so a task that its looks began can wait for what it
+\ makes after them.
+: look-at ( t n -- ) 0 ?do dup io-get-task-state drop loop drop ;
+: asks-looker ( w -- v ) drop 1 logged p1 await 2 got ;
+T{ promises log-clear ' asks-looker spawn dup to ta 40 look-at 5 logged p1 resolve ta task-get drop
+   log@ waiters @ -> 1 5 2 0 }T
+\ Two that look at each other until each has said that it goes on.
+variable a-on   variable b-on
+: looks-until ( flag-addr -- ) begin dup @ 0= while never promise-m-result @ io-get-task-state drop
+  repeat drop ;
+: looks-a ( w -- v ) drop p1 await  b-on looks-until  true a-on ! 1 got ;
+: looks-b ( w -- v ) drop p1 await  true b-on !  a-on looks-until 2 got ;
+T{ promises log-clear false a-on ! false b-on ! ' looks-a spawn drop ' looks-b spawn drop
+   then-freed log@ -> 0 1 2 }T
+\ With nothing else there, or while Forth compiles, a look only reads.
+T{ switches @ never promise-m-result @ 100 look-at switches @ = -> true }T
+: compiled-looks ( -- ) ] ta 40 look-at postpone [ ;
+T{ promises log-clear ' asks-looker spawn to ta compiled-looks log# @ pin-broken?
+   p1 resolve drain log@ -> 0 false 1 2 }T
 
 \ ---- The shutdown: tasks that wait go on to their end; one that never can is a deadlock.
 T{ promises log-clear ' first-of-two spawn drop ' second-of-two spawn drop

@@ -720,8 +720,7 @@ same-output
   IO.println "done"
 theorem t : 1 = 1 := rfl
 === lock-of-a-waiting-task
-status 2 deadlock
-says error: not supported yet by LeanForth: tasks wait and no task is left to run that could end a wait
+same-output
 import Std.Sync.Mutex
 #eval show IO Unit from do
   let m ← Std.Mutex.new 0
@@ -734,6 +733,107 @@ import Std.Sync.Mutex
   discard <| IO.wait a
   discard <| IO.wait b
   discard <| IO.wait c
+theorem t : 1 = 1 := rfl
+=== locks-of-waiting-tasks
+same-output
+import Std.Sync.Mutex
+import Std.Sync.RecursiveMutex
+import Std.Sync.SharedMutex
+def looks (t : Task α) : IO Unit := do for _ in [0:20] do discard <| IO.hasFinished t; IO.sleep 5
+-- Two tasks want one lock; the first waits while it has it.
+#eval show IO Unit from do
+  let m ← Std.Mutex.new 0
+  let p : IO.Promise Nat ← IO.Promise.new
+  let a ← IO.asTask (m.atomically do let n ← IO.wait p.result!; modify (· + n))
+  looks a
+  let b ← IO.asTask (m.atomically (modify (· * 10)))
+  looks b
+  p.resolve 2
+  discard <| IO.wait a
+  discard <| IO.wait b
+  IO.println s!"mutex {← m.atomically get}"
+-- A recursive lock: its task has it twice, another task waits.
+#eval show IO Unit from do
+  let m ← Std.RecursiveMutex.new 1
+  let p : IO.Promise Nat ← IO.Promise.new
+  let a ← IO.asTask (m.atomically do
+    m.atomically (modify (· + 1))
+    let n ← IO.wait p.result!
+    modify (· + n))
+  looks a
+  let tried ← m.tryAtomically (modify (· + 100))
+  let b ← IO.asTask (m.atomically (modify (· * 10)))
+  looks b
+  p.resolve 3
+  discard <| IO.wait a
+  discard <| IO.wait b
+  IO.println s!"recursive {tried.isSome} {← m.atomically get}"
+-- A shared lock: two readers at once, the writer after them.
+#eval show IO Unit from do
+  let m ← Std.SharedMutex.new 1
+  let p : IO.Promise Nat ← IO.Promise.new
+  let sum : IO Nat := m.atomicallyRead do let n ← IO.wait p.result!; return (← read) + n
+  let a ← IO.asTask sum
+  let b ← IO.asTask sum
+  looks a; looks b
+  let w ← IO.asTask (m.atomically (set 50))
+  looks w
+  p.resolve 4
+  IO.println s!"shared {← IO.ofExcept (← IO.wait a)} {← IO.ofExcept (← IO.wait b)}"
+  discard <| IO.wait w
+  IO.println s!"written {← sum}"
+-- A condition variable: the consumer waits until the producer has made something.
+#eval show IO Unit from do
+  let m ← Std.Mutex.new (0 : Nat)
+  let c ← Std.Condvar.new
+  let consumer ← IO.asTask (m.atomicallyOnce c (return (← get) ≥ 3) (do let n ← get; set 0; return n))
+  looks consumer
+  for _ in [0:3] do
+    m.atomically (modify (· + 1))
+    c.notifyOne
+  IO.println s!"consumed {← IO.ofExcept (← IO.wait consumer)}"
+theorem t : 1 = 1 := rfl
+=== ref-of-a-waiting-task
+same-output
+-- A task takes a reference and waits in the function that modifies it; others want the reference.
+def looks (t : Task α) : IO Unit := do for _ in [0:20] do discard <| IO.hasFinished t; IO.sleep 5
+#eval show IO Unit from do
+  let r ← IO.mkRef 1
+  let p : IO.Promise Nat ← IO.Promise.new
+  let a ← IO.asTask (r.modify fun n => n + p.result!.get)
+  looks a
+  let got ← IO.asTask (do let n ← r.get; IO.println s!"after the first {decide (n ≥ 3)}")
+  looks got
+  let c ← IO.asTask (do IO.sleep 50; p.resolve 2)
+  r.modify (· * 10)
+  discard <| IO.wait a
+  discard <| IO.wait got
+  discard <| IO.wait c
+  IO.println s!"end {← r.get}"
+theorem t : 1 = 1 := rfl
+=== look-at-a-task-that-waits-for-the-looker
+same-output
+-- The looks begin a task that waits for what the looker makes after them.
+#eval show IO Unit from do
+  let p : IO.Promise Nat ← IO.Promise.new
+  let begun ← IO.mkRef false
+  let a ← IO.asTask (do begun.set true; let n ← IO.wait p.result!; return n)
+  let mut rounds := 0
+  while !(← begun.get) do
+    discard <| IO.hasFinished a
+    rounds := rounds + 1
+  for _ in [0:40] do discard <| IO.hasFinished a
+  p.resolve 7
+  let n ← IO.ofExcept (← IO.wait a)
+  IO.println s!"{n}"
+theorem t : 1 = 1 := rfl
+=== task-that-waits-for-itself
+status 2 deadlock
+says error: not supported yet by LeanForth: tasks wait and no task is left to run that could end a wait
+#eval show IO Unit from do
+  let p : IO.Promise Nat ← IO.Promise.new
+  discard <| IO.asTask (do discard <| IO.wait p.result!; p.resolve 1)
+  IO.println "done"
 theorem t : 1 = 1 := rfl
 === waits-by-turns
 same-output

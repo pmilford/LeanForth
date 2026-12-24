@@ -67,7 +67,7 @@ shadowed and 223 exports are bound:
 | `tasks.fs` | Lean's task manager run by one thread (part P3b): `Task.spawn`, `map`, `bind`, `get`, `IO.asTask`, `mapTask`, `bindTask`, `wait`, `waitAny`, `cancel`, `checkCanceled`, `getTaskState`, with their priorities, dependents, deletion and cancellation, and the manager's start and end around `main` ([below](#tasks-on-one-thread)); against pinned Lean's compiled program by `tests/il/fixtures/Tasks.lean` | object.cpp 722-1303, io.cpp 1545-1600, EmitC's main |
 | `region.fs` | Lean's compacted regions, the memory image of a module file (`.olean`, slice 5a): `compacted-region-read` and `-free`; the header's checks with Lean's IO errors, the parts' base addresses, the one walk over a file's objects that relocates their pointers and rewrites big numbers from GMP's layout, and every malformed file refused with a userError; the format's facts once, for the writer to come ([MODULE_FILES.md](MODULE_FILES.md)); against pinned Lean's answers by `tests/rt/region_fixture.py` | compact.cpp 472-686, module.cpp 106-206 and 440-660 |
 | `interp.fs` | the IR interpreter's exports that an import reaches (slice 5a): `run-mod-init-core` (a module's initialiser compiled in the program: the seed's `I` records) and `eval-const` (a constant's value or a function's closure, from the program image, `src/il/image.fs`, or compiled from the environment's IR at its first call, `src/il/program.fs`, slice M1) and `run-init` (an imported `[init]` declaration run and its value kept), with Lean's errors as exceptions that carry their text (`rt-exception`, -4315: a `sorry`, an unknown declaration, an `extern` without native code when called, and when read as a constant, an `[init]` value read too early, a struct's "not implemented yet"); the option `interpreter.prefer_native=false` is refused by name (`rt-not-native`, -4316); without a loaded image, code is refused (`rt-no-interpreter`, -4313); so is the initialiser of a module whose `--reached` seed cut it (a `P` record: `rt-init-cut`, -4314) | ir_interpreter.cpp 273 (`box_t`), 1160-1200 (`run_boxed`, `lean_eval_const`, `lean_run_mod_init_core`) |
-| `sync.fs` | mutexes (base, recursive, shared), condition variables and promises for one thread (part P3a): a lock's state in its external object; a lock the one thread would wait for forever, a condition variable's wait, `IO.Promise.new` while the initialisers run and a dropped promise's `result!` are internal panics; a promise's task is a task of `tasks.fs` that is never queued (Lean's promised state), resolved once, with `none` when the promise is freed unresolved (`del-promise`); against pinned Lean by `tests/il/fixtures/Sync.lean` | mutex.cpp, object.cpp 1305-1352, io.cpp 1637-1649 |
+| `sync.fs` | mutexes (base, recursive, shared), condition variables and promises for one thread (part P3a): a lock's state in its external object; a held lock and a condition are waited for like a task; a wait that nothing can end, `IO.Promise.new` while the initialisers run and a dropped promise's `result!` are internal panics; a promise's task is a task of `tasks.fs` that is never queued (Lean's promised state), resolved once, with `none` when the promise is freed unresolved (`del-promise`); against pinned Lean by `tests/il/fixtures/Sync.lean` | mutex.cpp, object.cpp 1305-1352, io.cpp 1637-1649 |
 
 ## Objects and memory
 
@@ -284,14 +284,16 @@ modules, then calls `lean_init_task_manager`, runs `main`, then
   So after `look-patience` (16) looks at unfinished tasks, of any task, with no task run
   since, a look runs one step of the queues (review tr-p3c M1): a loop polling one task
   or several in turn ends, and a program that looks fewer times before it makes what the
-  task waits for reads what Lean reads. This is an **approximation** of Lean's workers,
-  forced by one thread, and it can still differ: a task stepped
-  at the 16th look runs on the poller's own stack, and when it then waits for what only the poller would make after it, that is a
-  deadlock (status 5 of `run`, 2 of `elab`), where Lean finishes (the poller will be put aside like a waiter: plan 9.4.9a, slice S2);
-  and a task that runs until
-  it is canceled, stepped by a look, runs for ever where Lean's poller goes on. Lean's front end looks once and then waits or goes another way
+  task waits for reads what Lean reads. The looker is put aside for it like a waiter, until a task has run or another waiter has gone on, or nothing
+  else is there to go on. So the 16 looks are one of the orders that Lean's threads can give: a task that a look began may wait for the looker. Still
+  different: a task that runs until it is canceled, begun by a look, runs for ever where Lean's poller goes on. (On Gforth 0.7.3 the
+  task runs on the looker's own stack.) Lean's front end looks once and then waits or goes another way
   (`traceBlock`, `SnapshotTask.get?`, `AddConstAsyncResult.commitCheckEnv`); only the
   server's loops poll.
+- **What a waiting task has**: a thunk it computes, a reference it has taken out (`ST.Ref.modify`), and a lock are waited for in the same way
+  (`fill-wait` in `io.fs`, `sync.fs`). A recursive mutex knows its task: another one waits, and its `tryLock` gives false. `Condvar.wait` lets the lock
+  go, waits for the next notification and takes the lock again; `notifyOne` ends every wait, which C++ allows (Lean's callers ask
+  their condition again). A closed term is not waited for: two tasks at once compute it twice, with the same value, where Lean's second one waits. A wait there would be refused inside a kernel check.
 - **Deletion and cancellation**: a task whose last count goes before it finished is
   canceled and its closure let go unrun (unless it keeps itself alive: `IO.asTask`,
   `mapTask`, `bindTask`); its record is freed when its queue, its dependency or its run
@@ -317,9 +319,7 @@ them.
 **Where a multi-threaded Lean may differ.** A result that depends on timing: the order
 in which two tasks' effects happen (two tasks printing), a state read while a task runs
 (`IO.getTaskState` gives running only for the task being run, never for a queued one a
-worker has started), and how far a canceled task got before it checked. And one thread
-stops where Lean's finishes when a task wants what a waiting task has: a lock (a deadlock), or the value of a reference that `modify` has
-taken out (an internal fault, status 5). Such a wait is not yet a wait like the others (slice S2).
+worker has started), and how far a canceled task got before it checked.
 Demand-first waiting (the task waited for run out of turn) gives an order that some Lean run
 can give, but only a Lean with at least as many workers as tasks queued ahead of it; Lean's
 default is the hardware's concurrency, so a program may print what its usual run does not

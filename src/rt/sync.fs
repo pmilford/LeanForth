@@ -1,16 +1,18 @@
-\ Lean 4.35.0's mutexes, condition variables and promises for a runtime of one thread
+\ Lean 4.35.0's mutexes, condition variables and promises for tasks on one thread
 \ (part P3a of the translation route; docs/development/RUNTIME.md): runtime/mutex.cpp and
 \ object.cpp's promises, under their rule names (lean_io_basemutex_new is
 \ io-basemutex-new). Untrusted.
 \
 \ Mutexes are external objects, as Lean's (lean_alloc_external), whose data cell is the
-\ lock's state: a base mutex 0 free or 1 held; a recursive one the count of locks (one
-\ thread holds them all); a shared one 0 free, -1 written, n > 0 read n times. Lean's lock
-\ of a held lock blocks until another thread lets it go; with one thread nothing ever
-\ does, so it is an internal panic (deadlock), as is a condition variable's wait (no other
-\ thread can notify it). try-lock, try-write and try-read answer 0 on a held lock, as
-\ Lean's do; notify does nothing. Each is ( m -- box0 ), ( m -- u8 ) for the tries, and
-\ ( -- m ) for new (BaseIO: no world, the value itself).
+\ lock's state: a base mutex 0 free or 1 held; a recursive one the count of locks, and
+\ beside it the task that has them (0 the main program); a shared one 0 free, -1 written,
+\ n > 0 read n times. A task that wants a held lock waits until it is free (tasks.fs's
+\ suspend), as a thread of Lean's does; when no other task can go on, that is a deadlock.
+\ A condition variable counts its notifications: a wait lets the mutex go, waits for the
+\ next one and takes the mutex again. Notify-one ends every wait, as C++ lets a wait end
+\ without a cause (Lean's callers ask their condition again). try-lock, try-write and
+\ try-read answer 0 on a lock they cannot have, as Lean's do. Each is ( m -- box0 ), ( m
+\ -- u8 ) for the tries, and ( -- m ) for new (BaseIO: no world, the value itself).
 \
 \ Promises (object.cpp 1305-1352): a promise (tag 244) holds a task of tasks.fs that has
 \ no closure and is never queued (Lean's promised state); io-promise-resolve
@@ -38,32 +40,57 @@ lf-rt-private set-current
 here ' drop , ' drop , constant sync-class   \ ( finalize-xt foreach-xt ): nothing to free
 : sync-new ( state -- o ) sync-class swap alloc-external ;
 : state ( o -- addr ) external-m-data ;
-: deadlock ( -- ) s" deadlock: a lock held by the one thread that runs" deadlocked ;
 \ The state set to n when it is 0 (true), else left (false).
 : take ( addr n -- flag ) over @ if 2drop false exit then swap ! true ;
-: take! ( addr n -- ) take 0= if deadlock then ;
+: free? ( addr -- flag ) @ 0= ;
+: take! ( addr n -- ) 2dup take if 2drop exit then
+  over ['] free? ['] no-demand suspend  swap ! ;
 \ One more reader, unless written.
 : reader ( addr -- flag ) dup @ 0< if drop false exit then 1 swap +! true ;
+: unwritten? ( addr -- flag ) @ 0< 0= ;
+: reader! ( addr -- ) dup reader if drop exit then
+  dup ['] unwritten? ['] no-demand suspend  1 swap +! ;
+\ One lock or one reader less.
+: one-less ( addr -- ) dup @ 1- 0 max swap ! ;
+\ A recursive mutex: an external object with its owner after the data.
+/external field: rec-owner constant /rec-mutex
+: rec-new ( -- m ) tag-external 0 /rec-mutex alloc-small
+  sync-class over external-m-class !  0 over state !  0 over rec-owner ! ;
+: rec-mine? ( m -- flag )
+  dup state @ 0= swap rec-owner @ current-task @ = or ;
+: rec-more ( m -- ) current-task @ over rec-owner !  1 swap state +! ;
 lf-rt set-current
 : io-basemutex-new ( -- m ) 0 sync-new ;
 : io-basemutex-lock ( m -- box0 ) state 1 take! 0 box ;
 : io-basemutex-try-lock ( m -- u8 ) state 1 take 1 and ;
 : io-basemutex-unlock ( m -- box0 ) state 0 swap ! 0 box ;
-synonym io-baserecmutex-new io-basemutex-new ( -- m )
-: io-baserecmutex-lock ( m -- box0 ) state 1 swap +! 0 box ;
-: io-baserecmutex-try-lock ( m -- u8 ) state 1 swap +! 1 ;
-: io-baserecmutex-unlock ( m -- box0 ) state dup @ 1- 0 max swap ! 0 box ;
+: io-baserecmutex-new ( -- m ) rec-new ;
+: io-baserecmutex-lock ( m -- box0 )
+  dup rec-mine? 0= if dup state ['] free? ['] no-demand suspend then  rec-more 0 box ;
+: io-baserecmutex-try-lock ( m -- u8 )
+  dup rec-mine? if rec-more 1 else drop 0 then ;
+: io-baserecmutex-unlock ( m -- box0 ) state one-less 0 box ;
 synonym io-basesharedmutex-new io-basemutex-new ( -- m )
 : io-basesharedmutex-write ( m -- box0 ) state -1 take! 0 box ;
 : io-basesharedmutex-try-write ( m -- u8 ) state -1 take 1 and ;
 synonym io-basesharedmutex-unlock-write io-basemutex-unlock ( m -- box0 )
-: io-basesharedmutex-read ( m -- box0 ) state reader 0= if deadlock then 0 box ;
+: io-basesharedmutex-read ( m -- box0 ) state reader! 0 box ;
 : io-basesharedmutex-try-read ( m -- u8 ) state reader 1 and ;
 synonym io-basesharedmutex-unlock-read io-baserecmutex-unlock ( m -- box0 )
+lf-rt-private set-current
+\ Whether the count at an address is another than the one read before.
+: notified? ( seen -- flag ) 2@ @ <> ;
+lf-rt set-current
 synonym io-condvar-new io-basemutex-new ( -- c )
+areas? [if]
+: io-condvar-wait ( c m -- box0 ) {: c m | seen[ 2 cells ] :}
+  c state dup @ swap seen[ 2!  m io-basemutex-unlock drop
+  seen[ ['] notified? ['] no-demand suspend  m io-basemutex-lock ;
+[else]
 : io-condvar-wait ( c m -- box0 )
-  2drop s" deadlock: Condvar.wait with no other thread to notify it" deadlocked ;
-: io-condvar-notify-one ( c -- box0 ) drop 0 box ;
+  2drop s" deadlock: Condvar.wait on a Forth with one stack" deadlocked ;
+[then]
+: io-condvar-notify-one ( c -- box0 ) state 1 swap +! 0 box ;
 synonym io-condvar-notify-all io-condvar-notify-one ( c -- box0 )
 
 \ ---- promises
