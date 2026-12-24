@@ -28,7 +28,7 @@
 base @ decimal
 require ../lib/context.fs
 require ./profile.fs
-require ./recheck.fs   \ header-imports and the other fields
+require ./recheck.fs
 
 bridge-open
 import: environment-header Lean.Environment.header   ( env -- header )

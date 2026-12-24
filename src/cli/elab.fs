@@ -357,8 +357,16 @@ texts-end constant seed-files
 \ (With --trust-imports the first check's slots stay, those of hidden proofs marked.)
 : imports-judged ( -- outcome )
   trusting? if el el-final @ el el-env @ imports-believed else second-check then ;
+\ The modules that Lean's writer would name are those that the file's text imports (ADR
+\ 0024 R10). When a check cannot read the modules any more, that is asked for why.
+: text-imports-now? ( -- flag ) el el-final @ el el-env @ text-imports? ;
+: imports-changed ( -- )
+  s" the file's code changed or reloaded what the file imports: nothing of it counts"
+  exit-undecided fail ;
+: ?imports-changed ( -- ) text-imports-now? 0= if imports-changed then ;
 : ?rechecked ( -- )
   twice? 0= if exit then  imports-judged dup ok? if drop exit then
+  trusting? 0= if ?imports-changed then
   outcome>code {: code :} recheck-why string-text code fail ;
 
 \ ---- What a declaration rests on: the library slots its slot reaches, blocks whole.
@@ -800,7 +808,7 @@ texts-end constant cmp-texts
 \ Without a session there was no pass 2.)
 : ?paired ( -- )
   el el-module @ kss-open? and if exit then
-  el el-final @ el el-env @ imports-paired ok? 0= if unreadable then ;
+  el el-final @ el el-env @ imports-paired ok? 0= if ?imports-changed unreadable then ;
 \ What is asked of the imports' slots, by how they were checked.
 : import-rule ( -- xt )
   el el-module @ 0= if ['] imports-whole exit then
@@ -819,15 +827,11 @@ texts-end constant cmp-texts
   .begin  trusting? if exit-not-proved cli-code! then
   ?undisturbed all-refused ?broken  no-errors? if accepted-all else errors then ;
 
-\ The modules that Lean's writer would name are those that the file's text imports (ADR
-\ 0024 R10). Asked last, so that what the checks rejected is told and gives the status.
+\ (Asked last, so that what the checks rejected is told and gives the status.)
 : text-imports-kept? ( -- flag )
-  el el-handed @ if handed-text-imports? exit then
-  el el-final @ el el-env @ text-imports? ;
+  el el-handed @ if handed-text-imports? else text-imports-now? then ;
 : ?text-imports ( -- )
-  no-errors? if text-imports-kept? else true then ?exit
-  s" the file's code changed or reloaded what the file imports: nothing of it counts"
-  exit-undecided fail ;
+  no-errors? if text-imports-kept? else true then ?exit  imports-changed ;
 
 \ ---- The command.
 \ --times: a line for each part, whatever became of the file, after all else.
@@ -988,6 +992,7 @@ defer elab-all ( -- )
 \ 0025, D1). The first runs the file's code and hands over what it declares; the second,
 \ in a process that ran none of it, checks that and reports.
 : unwritten ( -- )   \ (the words of a second check that cannot begin, ?rechecked)
+  ?imports-changed
   recheck-why ?dup if string-text cl-outcome outcome>code fail then  unreadable ;
 : handed-over ( slab -- )
   {: slab :}  elaborated ?undisturbed ?broken  el el-env @ if ?paired ?readable then

@@ -711,12 +711,17 @@ lf-bridge-private set-current
 7 cells 4 + constant is-module   \ EnvironmentHeader.isModule, after the trust level
 lf-bridge set-current
 : header-module? ( header -- flag ) is-module ctor-get-uint8 0<> ;
+: header-imports ( header -- a ) 1 ctor-get ;
+: header-regions ( header -- a ) 2 ctor-get ;
+: header-modules ( header -- a ) 3 ctor-get ;
+: header-datas ( header -- a ) 6 ctor-get ;
+: header-whole ( header -- a ) 5 ctor-get ;   \ importAllModules
 lf-bridge-private set-current
-\ (importAllModules, field 5, is all of modules, field 3, when every import was read
-\ whole; Lean code that imports the parts itself can leave isModule false.)
+\ (importAllModules is all of modules when every import was read whole; Lean code that
+\ imports the parts itself can leave isModule false.)
 : parts-hidden? ( kenv -- flag )
   kenv-header dup 0= if exit then
-  dup header-module?  over 5 ctor-get array-size rot 3 ctor-get array-size < or ;
+  dup header-module?  over header-whole array-size rot header-modules array-size < or ;
 : hidden-exc ( -- exc )
   s" its imports were read without their hidden parts, in a file without the header"
   msg-new s"  `module`" msg+ exit-undecided unchecked-exc ;

@@ -316,6 +316,7 @@ lf-bridge set-current
 : md-find ( name md -- cinfo true | false )
   dup md-shaped? if md-constants ['] named-one array-first else drop 0 then
   nip dup if true then ;
+: shown-in ( name md -- cinfo | 0 ) md-find 0= if 0 then ;   \ the same in one cell
 lf-bridge-private set-current
 \ Texts of a refusal: a module's name by its number; two constants of one name, in the
 \ module of the one mp-find finds and in that number.

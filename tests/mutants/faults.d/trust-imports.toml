@@ -402,3 +402,11 @@ old = '''  el el-trust @ if s" --trust-imports " byte+ then ;'''
 new = ''' ;'''
 test = "$GFORTH tests/cli/elab-all.fs"
 reason = "--separate drops --trust-imports without a word"
+
+[[fault]]
+id = "trust-tasks-unread"
+file = "src/cli/elab.fs"
+old = '''  ?undisturbed all-refused'''
+new = '''  trusting? 0= if ?undisturbed then all-refused'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust: verdicts on trust of a file whose task was to run inside the kernel"

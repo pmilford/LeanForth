@@ -74,3 +74,19 @@ old = '''el el-module @ no-errors? or 0= and ;'''
 new = '''el el-module @ el el-final @ or 0= and ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "trust: in a list, a file whose code changed its imports has declarations reported as accepted"
+
+[[fault]]
+id = "imports-list-unread-plain"
+file = "src/cli/elab.fs"
+old = '''if ?imports-changed unreadable then'''
+new = '''if unreadable then'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a file whose code emptied its list of regions is told as a fault of LeanForth, status 5"
+
+[[fault]]
+id = "imports-list-unread-module"
+file = "src/cli/elab.fs"
+old = '''  trusting? 0= if ?imports-changed then'''
+new = '''  '''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "such a file with the header has another status alone than in a list"

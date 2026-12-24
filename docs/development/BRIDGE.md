@@ -413,8 +413,9 @@ a better status for its file than it deserves. `--compare-all` finds that, as it
   slot's constant must be what the module's data shows, the data that Lean read (header field 6), or the axiom in place of it; a slot that the file does not
   see must be the axiom in place of the private part's constant.
 - The modules are those of the file's text: `imports-believed` asks `text-imports?` (above) before it reads one, else status 2.
-- The index of the modules is that of pass 1, which its hidden constants came from. When the final Environment's header has other arrays of regions,
-  modules or data, nothing counts, status 2 (`same-reads?`): Lean code of the file had added to an environment with other imports.
+- The index of the modules is made once, over the Environment that the file's own import made (`parts-ready`, `file-kenv`), so an environment that Lean code of the file imports itself
+  does not come into it. The final Environment's header must have the arrays of regions, modules and data that were indexed (`same-reads?`), else nothing counts, status 2. Since `text-imports?` is
+  asked before, that is a second lock (plan row 9.4.9zy).
 - The report has its words from one place (`accepted-text`), and `report` sets status 6 before the first line, so that no path gives 0.
 
 `module-parts.fs` reads the parts and holds the index; the writer of `check --olean` uses it too. So does

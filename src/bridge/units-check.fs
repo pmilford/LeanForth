@@ -77,8 +77,6 @@ lf-bridge-private set-current
 : homes-made ( -- )
   mp-modules 0 ?do i i mp-name@ uc uc-homes number-put! loop ;
 : home-of ( mod -- number | -1 ) uc uc-homes number-in ;
-: shown-in ( name md -- cinfo | 0 )   \ what a part of a module has under a name
-  dup md-shaped? if md-constants ['] named-one array-first nip else 2drop 0 then ;
 \ The object at address x, when that module has it under that name in either part.
 : object-in ( x name number -- cinfo | 0 ) {: x n m :}
   n m mp-find-in if dup x = if exit then drop then

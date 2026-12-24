@@ -73,7 +73,7 @@ lf-bridge-private set-current
   dup dup home tuck shown-in? if mp-find-in else drop mp-find then 0= if 0 then ;
 : data-one ( name -- cinfo | 0 )
   dup home dup modules array-size u< if
-    module-datas swap array-uget-borrowed md-find 0= if 0 then else 2drop 0 then ;
+    module-datas swap array-uget-borrowed shown-in else 2drop 0 then ;
 
 \ ---- Which slots are believed.
 \ (shown-as? is false for an axiom that says something else than the constant behind it,

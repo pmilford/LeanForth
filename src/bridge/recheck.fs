@@ -138,12 +138,6 @@ lf-bridge set-current
 ' recheck-free context-teardown
 : recheck-why ( -- s | 0 ) rv rv-why @ ;
 
-\ ---- The fields of an EnvironmentHeader that are read here and in text-imports.fs.
-: header-imports ( header -- a ) 1 ctor-get ;
-: header-regions ( header -- a ) 2 ctor-get ;
-: header-modules ( header -- a ) 3 ctor-get ;
-: header-datas ( header -- a ) 6 ctor-get ;
-
 \ ---- Names.
 : example? ( name -- flag ) s" _example" last-part? ;
 lf-bridge-private set-current

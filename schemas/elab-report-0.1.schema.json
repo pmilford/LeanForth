@@ -104,7 +104,7 @@
       "properties": {
         "format": {"const": "leanforth-elab-report"},
         "version": {"const": "0.1"},
-        "importsTrusted": {"type": "boolean", "description": "only with --trust-imports; true: what the imports hide was believed, and this is no full check: accepted is 0 and the status never 0. false: the file has no module header, or the run stopped before its header was read"},
+        "importsTrusted": {"type": "boolean", "description": "only with --trust-imports; true: what the imports hide was believed, and this is no full check: accepted is 0 and the status never 0. false: the file has no module header, or the report does not know it: the run stopped before its header was read, or its process was ended from outside"},
         "leanErrors": {"type": "boolean"},
         "stopped": {"type": "string", "description": "why the run stopped before the file was checked to its end; the counts are those until then"},
         "leanErrorsShown": {"type": "boolean", "description": "whether Lean ended the file and so printed its messages before the run stopped"},

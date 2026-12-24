@@ -103,9 +103,11 @@ T{ ' disturbed-stops stops-same? ' disturbed-exits stops-same? ' crowds stops-sa
 \ A file whose code changed the imports of its text: the first half says so on its last line (ADR
 \ 0024 R10), and the second accepts nothing; what the kernel rejected is told and gives the status.
 T{ ' plain-text stops-same? ' plain-regions stops-same? ' plain-written stops-same? -> true true true }T
+T{ ' no-regions stops-same? ' no-datas stops-same? -> true true }T
 T{ ' plain-kernel stops-same? ' plain-wrong stops-same? ' other-failed same? -> true true true }T
 1 header !  ' world-parts is half-imports
 T{ ' other-text stops-same? ' other-written stops-same? ' hidden-wrong stops-same? -> true true true }T
+T{ ' unread-regions stops-same? ' unread-datas stops-same? -> true true }T
 T{ ' other-text by-halves 2drop ' hidden-wrong by-halves 2drop -> 2 1 }T
 0 header !  ' no-modules is half-imports
 T{ ' twice by-halves 2drop ' stage1 by-halves 2drop -> 5 5 }T

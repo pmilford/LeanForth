@@ -1404,6 +1404,14 @@ T{ ' plain-text imports-spoiled ' plain-regions imports-spoiled ' plain-modules 
 : plain-kernel ( -- ) p-q-r text-imported header' writer-header !  imports' copied  0 ends ;
 T{ ' plain-datas imports-spoiled ' plain-written imports-spoiled ' plain-kernel imports-spoiled
    -> true true 2 true true 2 true true 2 }T
+\ Also when the header is changed so that the modules can no longer be read by it.
+: emptied ( a-addr -- ) >r mk-empty-array r> ! ;
+: plain-emptied ( a-addr -- ) full-view' p-q-r text-imported emptied 0 ends ;
+: no-regions ( -- ) regions' plain-emptied ;     : no-datas ( -- ) datas' plain-emptied ;
+: with-emptied ( a-addr -- ) id-proof with-it text-imported by-it emptied 1 ends-with ;
+: unread-regions ( -- ) regions' with-emptied ;  : unread-datas ( -- ) datas' with-emptied ;
+T{ ' no-regions imports-spoiled ' no-datas imports-spoiled -> true true 2 true true 2 }T
+T{ ' unread-regions spoiled-as-module ' unread-datas spoiled-as-module -> true true 2 true true 2 }T
 T{ ' plain-text s\" \"stopped\":\"the file's code changed or reloaded what the file imports: nothing of it counts\"" by-json -> 2 true }T
 \ What the kernel rejected is told: in the first check, where Lean's kernel refuses it too, and in
 \ the second, over a hidden proof.
@@ -1422,6 +1430,13 @@ T{ ' empty s\" \naccepted on trust: 0 declarations; refused: 0\n" trusted-says
    ' stopped-session trusted 2drop -> 6 true 5 }T
 \ A run cut short has no verdict but its refusals.
 : honest-stops ( -- ) id-proof with-it by-it  s" w" prop prop thm add  no-word execute ;
+\ A task that was to run while the kernel was at work: no verdict on trust either.
+: disturbed-trusted? ( xt -- n flag )
+  s" error: internal fault: another task was to run while the kernel was at work; nothing of the file counts" trusted-says
+  unpin ;
+T{ ' disturbed-ends disturbed-trusted? ' disturbed-fails disturbed-trusted? -> 5 true 5 true }T
+T{ ' disturbed-stops disturbed-trusted? ' disturbed-exits disturbed-trusted? -> 5 true 5 true }T
+T{ ' disturbed-ends s" accepted" trusted-says unpin -> 5 false }T
 T{ ' honest-stops s\" full check\nerror: not supported yet by LeanForth: the file runs" trusted-says
    ' honest-stops s\" \nw: rejected: " trusted-says
    ' honest-stops s\" \nstopped early: only what was refused until then is told\nLean's own messages were not printed: its errors, if any, are not known\naccepted on trust: 0 declarations; refused: 1\n" trusted-says
