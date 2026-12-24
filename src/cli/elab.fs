@@ -988,10 +988,13 @@ defer elab-all ( -- )
 \ ---- A report for another process: the line of --packed, the report's JSON lines, and
 \ last that line's text again with the status and the report in a few words.
 : .stopped ( -- ) ." stopped: " stop-text .text ;
+: .not-leans ( -- )   \ the lines that alone can make the status 2
+  el el-operations @ ?dup if
+    ." ; not supported, or can differ from Lean: " .decimal then ;
 : .in-short ( -- )
   cut-short? el el-told @ 0= or if .stopped exit then
   no-errors? 0= if ." Lean reported errors; no declaration counts as accepted" exit then
-  t-accepted# ." ; refused: " el el-refused @ .decimal ;
+  t-accepted# ." ; refused: " el el-refused @ .decimal .not-leans ;
 : .packed-end ( -- )
   el el-mark 2@ type space cli-worst @ .decimal space .in-short cr ;
 : ?packed-end ( -- ) packed? if .packed-end then ;

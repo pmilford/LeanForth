@@ -330,7 +330,7 @@ in these cases:
 - the value of an `unsafe` definition is wrong: Lean's exception has an environment with the definition in it, LeanForth's one without;
 - a type in the exception was made by LeanForth's kernel and may have had an `mdata` in Lean.
 
-The report then has this line too, for `Lean.Environment.addDeclCore` or the function asked, and the status is 2 unless the file has errors anyway:
+The report then has this line too, for `Lean.Environment.addDeclCore` or the function asked, and the status is 2, also when Lean reports an error in the file, which the other answer can have caused (1 only when a declaration of the file is itself rejected):
 
 ```
 Lean.Kernel.whnf: not supported yet by LeanForth: its answer or its error can be another than Lean's: the run may differ

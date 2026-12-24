@@ -21505,3 +21505,11 @@ old = '''    return bool(recipe) and all(line.startswith("@echo ") for line in r
 new = '''    return bool(recipe)'''
 test = "python3 tests/scripts/test_test_tier.py RealTree.test_a_rule_that_only_announces_is_no_test_target"
 reason = "clear endings, 2026-11-20: every rule with a recipe counts as only announcing, so no target is a test target and a tier would run nothing"
+
+[[fault]]
+id = "trnext-short-without-why"
+file = "src/cli/elab.fs"
+old = '''el el-refused @ .decimal .not-leans ;'''
+new = '''el el-refused @ .decimal ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "join of 2026-12-24 (J1): the line of a file in a list does not say why its status is 2 though nothing of it was refused"

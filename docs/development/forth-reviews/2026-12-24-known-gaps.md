@@ -201,3 +201,64 @@ By the writer of the branch, 24 December 2026; not read by a reviewer yet.
 - **R2.** (a) Every amount of fuel from 0 to 199 for `hg` too; (b) `tests/cli/elab.fs` gives the shell's variable itself and runs the whole report. Both faults are planted (`trkg-fault-fuel-lost-unfolding`, `trkg-nat-size-unasked`).
   (c) tells too much and never too little: left.
 - **R3.** Both words read `steady-us`, in microseconds (`trkg-mono-by-the-wall-clock`).
+
+## Re-check of the low points, and of the join
+
+Range: `4931a6054..dd1509b6c` (src: `531b471ce`, `b663e4207`, `dd1509b6c`) and the join `20e59b42c..30d985d94` (branch tr-next), of which the check once itself was reviewed by another reviewer (`review-once.md`). Findings: **0 high, 0 medium, 3 low.** 24 December 2026.
+
+**Mergeable.** No told status 2 gets lost in the join, and I found no file that stands on the library with status 0 although its code was told something of status 2.
+
+1. **R1 to R3: done as asked.** Lent names are status 2 for `Kernel.check`'s answers alone; the two test gaps have a test and a planted fault each; `IO.monoMsNow` and `monoNanosNow` read `steady-us`. The nine field words of `process.fs` are private and nobody outside uses them (searched in `src`, `tests`, `scripts`); `/stat` stays public for `io.fs` and the test.
+2. **The join.** I made the merges again in a private object store: `src` is what git gives in all three merges of tr-known-gaps and in that of tr-lib-once. (By hand: `LOG.md`, `ELAB.md`, `PLAN_DRAFT.md`, the coverage baseline. An older merge inside tr-lib-once, `ade221ed0`, did change `src/cli/elab-all.fs` by hand; it was reviewed, LOG row `110331614..ade221ed0`, and I read it: both sides are kept.)
+   *The meaning.* The elaborating copy closes the library first and asks in sessions of its own. The notes are two masks (`io-refused-mask@`, `kernel-told@`), written with the declarations after all tasks have ended, and by a run that stopped too. The checking copy takes them over before it checks, so its status is 2, and `may-stand?` lets a report over the library stand with 0 or 7 only.
+   2 is more severe than 7, so a comparison cannot hide it. The third copy reads the same notes. `LEAN_NAT_MAX_SIZE` is asked in the checking copy itself.
+   *Run*, one job, pinned Lean beside it:
+
+   | File: its code | alone | `--all` | `--separate` |
+   |---|---|---|---|
+   | `Told`: lent names | 2 | 2, checked again | not run |
+   | `Bare`: a binder without a name | 0, line | 0, line, over the library | not run |
+   | `Unsafe`: catches the refusal of an unsafe definition | 2 | 2, checked again | 2 |
+   | `Exit`: asks, then ends the process | 2 | 2, checked again | 2 |
+   | `Late`: asks in a task that nobody waits for | 2 | 2, checked again | 2 |
+   | `Wrong`: asks, and has a wrong theorem | 2 | 2, checked again | 2 |
+   | `Diag`: `set_option diagnostics true in` | 2 | 2, checked again | 2 |
+
+   Each has the same line in each way; the other lines, verdicts and axioms are the same too (`Exit` alone lists its declarations only with `--separate`). As before, what the file's code hands over is its own word: code made to deceive can leave a line out, as `ELAB.md` says of refusals.
+3. **"Verdict version kept": true.** `ef7d21524` takes back `9bfb8fc7c` in `environment.fs` and `bits.fs` letter by letter; the diff `0eea7d3ef..30d985d94` over `src/kernel`, `src/core`, `src/import` and `bits.fs` is empty, and no other commit touches them. In between only the loop of `lf-axd-or` had moved into `bits-join`, the same loop. `check-verdict-version.py --base 20e59b42c` passes (run on fac154f7b, two texts later).
+4. **`checkedAgain`** should end with the reason: `...; refused: 0; not supported, or can differ from Lean: 1`. The place is `.in-short` in `src/cli/elab.fs`, not `doubted`: then the line of each file in the text of `--all` says it too, which now reads `accepted: 1 declarations; refused: 0 (status 2)`. Tried in my copy: both come out so, and `tests/cli/elab.fs` and `elab-all.fs` pass as they are.
+
+   ```forth
+   : .not-leans ( -- )   \ the lines that alone can make the status 2
+     el el-operations @ ?dup if ." ; not supported, or can differ from Lean: " .decimal then ;
+   : .in-short ( -- )
+     cut-short? el el-told @ 0= or if .stopped exit then
+     no-errors? 0= if ." Lean reported errors; no declaration counts as accepted" exit then
+     t-accepted# ." ; refused: " el el-refused @ .decimal .not-leans ;
+   ```
+
+### Low
+
+- **J1.** The line of question 4, with a row in `tests/cli/elab-runs.fs` and a planted fault.
+- **J2. `ELAB.md:333` and `BRIDGE.md:207` say that the status is 2 "unless the file has errors anyway".** It is 2 then as well: `Wrong.lean` has 1 in Lean, 2 here, all three ways ("LeanForth does not support part of this file yet; that can be what caused them"). The code (`errors`) is right and older than this branch, as the other answer can have caused the error; correct the two sentences. Only a declaration of the file that is itself rejected gives 1.
+- **J3. A told file is dear by `--all`.** `Unsafe` and `Late` took 396 s each, 145 s with `--separate`: they are checked over the library, then again with all imports, though a status 2 that comes from the handed notes alone must come out the same. The second check is the rule of ADR 0025 (B-a) and safe, so nothing for this merge. If told files turn out to be common in Mathlib (one of 200 surveyed asked `Kernel.check`), a plan row: with such a note in the text, go to the check with all imports at once, or let a report stand that accepts everything and has 2 from notes alone.
+
+### Style, reuse, run
+
+`forth-metrics` on `ask.fs`, `process.fs`, `io.fs`: 299 words, 74% of 1-2 lines, none over 5, none without a stack comment; no new state. `check-duplicates`, `check-lib-callers`, `check-forth-quality`, `check-portable-forth`: clean. No new general word in the answers; `steady-us` is used instead of a second clock.
+In private copies of 30d985d94 (`tree3`; `mut3` with question 4's lines): the runs above (`ways.sh`, `ways2.sh`, `join/`), `tests/bridge/ask.fs`, `tests/cli/{elab,elab-all}.fs`, `tests/lib/process.fs`, `tests/rt/{io,waits}.fs`: pass. My first run of `--all` was cut off by my own limit of 900 s after two files (`Told`, `Bare`); the other five ran in a second one.
+Not run: `elab_all.py`, the corpus, any suite, the new planted faults, `--compare-all` with a told file (read), more than one job, Gforth 0.7.3. This is an AI review and does not replace the owner's.
+
+### The row for LOG.md
+
+```
+| 2026-12-24 | `4931a6054..dd1509b6c` (branch tr-known-gaps) and the join `20e59b42c..30d985d94` (branch tr-next) | the answers to R1 to R3: src/bridge/ask.fs, src/lib/process.fs, src/rt/io.fs; how the notes on the kernel's answers go through the check once: src/bridge/units.fs, src/cli/{elab,elab-all}.fs, read and run in three ways; the two "Verdict version kept" lines | Forth reviewer (AI), second re-check | [2026-12-24-known-gaps.md](2026-12-24-known-gaps.md) ("Re-check of the low points, and of the join") | mergeable: R1 to R3 closed; 0 high, 0 medium, 3 low (J1 the short report does not say why the status is 2, J2 a sentence in ELAB.md and BRIDGE.md, J3 the cost of a told file by `--all`) | 3 low |
+```
+
+### Answers to J1 to J3
+
+By the coordinator, 24 December 2026.
+
+- **J1.** The reviewer's lines, in `src/cli/elab.fs`; a row in `tests/cli/elab-runs.fs`, fault `trnext-short-without-why`.
+- **J2.** Both sentences corrected.
+- **J3.** Not changed; to be counted in the run of all of Mathlib (plan row 9.4.9zo).
