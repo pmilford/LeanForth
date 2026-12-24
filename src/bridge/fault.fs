@@ -55,7 +55,9 @@ lf-bridge set-current
 : fault-bare? ( -- flag ) ft ft-bare @ ;
 lf-bridge-private set-current
 
-\ ---- The kernel's answers. A refusal leaves no fuel, so each question has its own.
+\ ---- The kernel's answers. What it cannot do in this second look (memory) ends the look.
+: went ( outcome -- ) ok? 0= if unreadable throw then ;
+\ A refusal leaves no fuel, so each question has its own.
 : refuel ( -- ) default-fuel lf-minfer-fuel ! ;
 : typed? ( node -- type true | false ) refuel lf-minfer-walk ok? dup 0= if nip then ;
 : sort? ( type -- flag ) refuel 0 0 lf-minfer-sort-rule nip ok? ;
@@ -81,11 +83,12 @@ lf-bridge-private set-current
   0= read-binders? and if true ft ft-bare ! then ;
 : argument-apart ( e F A -- exc | 0 ) {: e f a :}
   lf-diag-argument-apart code? 0= if 0 exit then
-  env-lctx e in-context  e app-fn f type-read  e app-arg a type-read  9 5 0 ctor-n ;
+  e app-fn f type-read  e app-arg a type-read {: tf ta :}
+  env-lctx e in-context tf ta 9 5 0 ctor-n ;
 : let-apart ( e V -- exc | 0 ) {: e v :}
   lf-diag-let-value-apart code? 0= if 0 exit then
-  env-lctx e let-name counted  e let-value v type-read  e let-type in-context
-  7 5 0 ctor-n ;
+  e let-value v type-read {: tv :}
+  env-lctx e let-name counted tv e let-type in-context 7 5 0 ctor-n ;
 
 \ ---- One step down: the part to go on with, or the end.
 : entered-name ( -- name ) 0 box s" _kernel_fresh" name-dot locals# box name-mk-num ;
@@ -107,22 +110,22 @@ lf-bridge-private set-current
   pi-shown {: f :}
   f pi-node? 0= if e lf-diag-function-expected 5 thrown-at false exit then
   n second@ typed? if e f rot argument-apart false else e app-arg n second@ true then ;
-: binder-opened ( e node -- outcome )
-  first@ lf-minfer-enter-binder  swap
+: binder-opened ( e node -- )
+  first@ lf-minfer-enter-binder went
   dup binding-name over binding-domain in-context lx-keep rot binding-info local-opened ;
 : fun-down ( e node -- e' node' true | exc|0 false ) {: e n :}
   e binding-domain n first@ lf-diag-domain-type no-type? if exit then
-  e n binder-opened ok? if e binding-body n second@ true else 0 false then ;
+  e n binder-opened  e binding-body n second@ true ;
 : pi-down ( e node -- e' node' true | exc|0 false )
   fun-down dup 0= if exit then drop
   lf-diag-body-type no-type? 0= if 0 false then ;
-: let-entered-too ( e node Tc -- outcome ) {: e n t :}
-  t n lf-let-value lf-minfer-let-bound
+: let-entered-too ( e node Tc -- ) {: e n t :}
+  t n lf-let-value lf-minfer-let-bound went
   e let-name  e let-type in-context lx-keep  e let-value in-context lx-keep  let-opened ;
 : let-checked ( V e node -- e' node' true | exc|0 false ) {: v e n :}
-  n lf-let-type lf-minfer-close ok-then? 0= if drop 0 false exit then {: t :}
+  n lf-let-type lf-minfer-close went {: t :}
   refuel v t lf-minfer-compare ok? 0= if e v let-apart false exit then
-  e n t let-entered-too ok? if e let-body n lf-let-body true else 0 false then ;
+  e n t let-entered-too  e let-body n lf-let-body true ;
 : let-down ( e node -- e' node' true | exc|0 false ) {: e n :}
   e let-type n lf-let-type lf-diag-domain-type no-type? if exit then
   n lf-let-value typed? if e n let-checked else e let-value n lf-let-value true then ;
@@ -142,7 +145,7 @@ lf-bridge-private set-current
 \ ---- The declaration: its type, that it is one, its value.
 : value-apart ( decl e V -- exc | 0 )
   lf-diag-value-apart code? 0= if 2drop drop 0 exit then
-  rot kenv+ swap counted 2swap type-read kexc-mismatch ;
+  type-read {: decl t :} kenv+ decl counted t kexc-mismatch ;
 : decl-down ( e node decl -- exc | 0 ) {: e n decl :}
   e app-fn n first@ lf-diag-type-expected no-type?
   if if way-down then exit then

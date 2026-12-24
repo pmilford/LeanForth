@@ -11,11 +11,11 @@ reason = "IO.sleep executes what a file's code wrote into Gforth's event pipe"
 [[fault]]
 id = "trkg-sleep-long-forever"
 file = "src/lib/process.fs"
-old = '''ms# 31 rshift if ms# 1 rshift dup recurse recurse exit then'''
-new = ''''''
+old = '''u wait-most umin'''
+new = '''u'''
 test = "$GFORTH -r 16M tests/lib/process.fs"
 reason = "a sleep of more than 2^31 ms is a negative wait of the system's, for ever"
-equivalent = "no test waits 24 days: the halves are read, not run"
+equivalent = "no test waits 24 days: the parts are read, not run"
 
 [[fault]]
 id = "trkg-stat-follows-links"
@@ -268,3 +268,19 @@ old = '''aq aq-decl @ if kd kd-kenv @ else imported-here then ;'''
 new = '''imported-here ;'''
 test = "$GFORTH -r 16M tests/bridge/ask.fs"
 reason = "a declaration refused in an environment that is not the file's gets `other` in place of Lean's exception"
+
+[[fault]]
+id = "trkg-fault-went-on"
+file = "src/bridge/fault.fs"
+old = '''ok? 0= if unreadable throw then ;'''
+new = '''drop ;'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "the way goes on under a binder that the kernel had no room to enter"
+
+[[fault]]
+id = "trkg-fault-names-unsaid-of-a-declaration"
+file = "src/bridge/ask.fs"
+old = '''fault-bare? if bare-noted then else lost-noted then ;'''
+new = '''else lost-noted then ;'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "the exception of a refused declaration has made-up names, and nothing says so"

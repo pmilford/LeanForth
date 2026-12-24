@@ -189,6 +189,8 @@ T{ bad a0 w-def adds 9 exact-throw?  a0 bad w-def adds 6 exact-throw? -> true tr
 T{ s" w" bad axm adds 9 exact-throw?  s" w" A prop thm adds 2 exact-throw? -> true true }T
 T{ s" w" A A all A 0 bv P0 swap app lam thm adds dup 2 exact-throw? swap 2 thrown-term A prop all expr=? -> true true }T
 T{ s" w" A A 0 def adds dup thrown obj-tag swap told-decl? nip -> 2 false }T
+T{ notes-off prop made-type w-def adds thrown obj-tag kernel-bare? lost? -> 2 true false }T
+T{ notes-off prop made-type w-def adds dec kernel-bare? bare-name 2@ s" Lean.Environment.addDeclCore" compare notes-off -> true 0 }T
 \ (Not found: a value that may name the declaration. The audit's before a type error.)
 T{ s" w" A s" w" cst prop app 0 def adds thrown obj-tag notes-now told-decl? -> 12 0 true }T
 T{ A bad s" gone" cst app w-def adds thrown obj-tag told-decl? A s" gone" cst w-def adds 0 exact-throw?
@@ -354,11 +356,37 @@ T{ env6 ref 0 box s" h" s" md" cst loc swap list-cons
    P0 a0 app s" pa" cst lam s" h" fv app unguessed kernel-check P0 a0 app answers? lost? -> true false }T
 \ A guess at a type leaves no variable behind, and one that is not the answer is not taken.
 T{ lx-start A 0 bv lam guess A A all expr=? locals# lx-free -> true 0 }T
-\ A place that another refusal than the kernel's would have is none.
+\ None of what has no type here: another variable, what is no function, an unknown constant.
+T{ lx-start env kd kd-kenv !  s" zz" fv guess  s" zz" fv a0 app guess  a0 a0 app guess
+   s" gone" cst guess lx-free -> 0 0 0 0 }T
+\ A guess that has no end is none: the kernel's own answer, without names.
+: guess-fails ( xt -- )   \ xt while every guess throws
+  action-of guess >r  [: -9 throw ;] is guess  execute  r> is guess ;
+T{ notes-off [: f0 query A A all answers? ;] guess-fails kernel-bare? lost? -> true true false }T
+\ A place that another refusal than the kernel's would have is none; nor is one found where
+\ nothing is wrong.
+: exc-tag ( r -- tag ) 0 ctor-get obj-tag ;   \ (thrown is the bridge's own word here)
+variable wrong-code
 : misnamed-job ( body -- outcome )
-  0 0 0 lf-diag-argument-apart lf-diag!
-  aq aq-term @ swap aq aq-lctx @ lf-diag-argument-apart term-fault fault-kept  outcome-rejected ;
-T{ env ref no-lctx a0 a0 app ' misnamed-job asked-check answered s" application type mismatch" heading-only? -> true }T
+  0 0 0 wrong-code @ lf-diag!
+  aq aq-term @ swap aq aq-lctx @ wrong-code @ term-fault fault-kept  outcome-rejected ;
+: misnamed? ( e code -- flag )
+  wrong-code !  env ref no-lctx rot ['] misnamed-job asked-check answered
+  exc-tag 12 =  lost? and ;
+T{ a0 a0 app lf-diag-argument-apart misnamed?  bad lf-diag-function-expected misnamed?
+   A prop a0 x-let lf-diag-argument-apart misnamed? -> true true true }T
+T{ a0 lf-diag-argument-apart misnamed?  A 0 bv lam lf-diag-argument-apart misnamed?
+   A A all lf-diag-argument-apart misnamed? -> true true true }T
+: misnamed-decl ( decl -- tag ) {: d :}
+  env ref d lf-diag-argument-apart decl-asked exc-tag  d dec ;
+T{ A A w-def misnamed-decl notes-off -> 12 }T
+\ What the kernel has no room for ends the search, as a type that cannot be read does (here
+\ of a variable that is not known, y in z : P y): no place.
+T{ outcome-ok went  outcome-full ' went catch nip -> unreadable }T
+: short-job ( body -- outcome ) last-local-gone last-local-gone check-job ;
+T{ env ref lctx f0 z app ' short-job asked-check answered exc-tag lost? -> 12 true }T
+\ The check's other ends are none of its refusals; an exception without terms is not taken.
+T{ a0 outcome-full refused-there  kexc-deep except-error its-own -> outcome-full 0 }T
 \ When the second look has no end, the answer may lack one.
 : tight-job ( body -- outcome ) check-job 1 lf-meter-limit! ;
 T{ env6 ref no-lctx s" gm" cst s" pa" cst app unguessed ' tight-job asked-check answered  0 lf-meter-limit!

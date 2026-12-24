@@ -192,9 +192,13 @@ lf-lib set-current
 : poll-ready? ( a-addr -- flag ) @ poll-came-shift rshift 0<> ;
 : polls-wait ( a-addr n ms -- n' ) nr-poll again-3 ;
 process-copies? [if]
-\ (The system's wait is a signed 32-bit number, so a long one is made in halves.)
-: sleep-ms ( u -- ) {: ms# :}
-  ms# 31 rshift if ms# 1 rshift dup recurse recurse exit then  0 0 ms# polls-wait drop ;
+\ (The system's wait is a signed 32-bit number, so a long one is made in parts.)
+lf-lib-private set-current
+1 31 lshift 1- constant wait-most
+: slept-part ( u -- u' ) {: u :}
+  u wait-most umin {: n :}  0 0 n polls-wait drop  u n - ;
+lf-lib set-current
+: sleep-ms ( u -- ) begin slept-part dup 0= until drop ;
 [else]
 : sleep-ms ( u -- ) ms ;
 [then]

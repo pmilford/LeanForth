@@ -265,8 +265,6 @@ lf-rt-private set-current
   head-due? if 2drop 0 0 then
   swap ?dup if nip dup unqueue passes exit then
   woken-first? if dequeue-woken ?dup if passes exit then then  0 passed ! dequeue ;
-\ One task run on this stack, the one demanded or the queue's next: false for none.
-: ran? ( t|0 -- flag ) current-task @ work dup if run-worker true then ;
 : task-deadlock ( -- ) s" deadlock: no task left to run can end the wait"
   deadlocked ;
 \ Lean's panic for a wait inside a sync task (task_manager::wait_for), which then waits.
@@ -391,6 +389,8 @@ end-structure
   w[ wait-x cell-triple!  w[ put-aside  area area-lend  area go-to  w[ own-back  ?thrown ;
 [else]
 \ Without areas the task that is run runs on the waiter's stack, above it.
+\ One task run the one demanded or the queue's next: false for none.
+: ran? ( t|0 -- flag ) current-task @ work dup if run-worker true then ;
 : nothing-runs ( x test -- ) ['] time-up? = if rest-until else drop task-deadlock then ;
 : suspend ( x test demand -- ) {: x test demand :}
   begin x test execute 0= while
