@@ -66,6 +66,7 @@
 base @ decimal
 require ../rt/tasks.fs
 require ../lib/slab.fs
+require ../lib/marks.fs
 require ../lib/find.fs
 require ./module-parts.fs
 require ./add-decl.fs
@@ -118,7 +119,7 @@ begin-structure /rv
   field: rv-paired          \ true: the modules were paired
   /slab +field rv-believed  \ by slot: true for a hidden proof or body (believed.fs)
   /slab +field rv-reached   \ by unit: true when the unit being checked rests on it
-  /slab +field rv-over      \ by slot: true when it rests on the twin of the unit
+  /marks +field rv-over     \ the slots that rest on the twin of the unit
 end-structure
 /rv context-record: rv
 /memo context-record: meant \ a name that a declaration of the file uses -> the constant
@@ -130,7 +131,7 @@ end-structure
 : units-free ( -- ) ['] unit-free rv rv-units slab-free-each ;
 : stores-free ( -- )
   units-free  rv rv-homes memo-free  rv rv-real nmap-free  rv rv-clashes nmap-free
-  rv rv-reached slab-free  rv rv-over slab-free  rv rv-believed slab-free ;
+  rv rv-reached slab-free  rv rv-over marks-free  rv rv-believed slab-free ;
 : pass-free ( -- )   \ all but what the names meant in pass 1, and the modules read
   0 0 0 ks-over!  stores-free  rv rv-hidden held-go
   rv rv-unread held-go  rv rv-why held-go
@@ -405,20 +406,21 @@ lf-bridge-private set-current
 : reach-now ( -- )
   units# rv rv-reached cells-zeroed  rv rv-now @ dup reach-uses
   0 swap ?do i reach-from -1 +loop ;
-: over-twin ( d -- a-addr ) rv rv-over slab-at ;
+: over-twin? ( d -- flag ) rv rv-over mark-on? ;
 : rests-over? ( d -- flag )
-  false swap [: ( flag d -- flag' ) over-twin @ or ;] ks-deps ;
+  false swap [: ( flag d -- flag' ) over-twin? or ;] ks-deps ;
 \ (By its name: the slot can be another object's that is the very same theorem.)
 : library-named? ( name d -- flag )
   dup ks-library? if ks-owner else drop 0 then
   dup if info-name name-eq 0<> else nip then ;
 : mark-over ( name -- )
-  lf-input-count rv rv-over cells-zeroed
+  lf-input-count rv rv-over marks-start ?room
   [: ( name d -- name )
-    2dup library-named? over rests-over? or swap over-twin ! ;] ks-slots-each drop ;
+    2dup library-named? over rests-over? or if rv rv-over mark-on else drop then ;]
+  ks-slots-each drop ;
 : unit-reached? ( cinfo -- flag ) number-of dup 0< if drop false else reached @ then ;
 : visible-now? ( d -- flag )
-  dup ks-library? if now stands? if over-twin @ 0= else drop true then exit then
+  dup ks-library? if now stands? if over-twin? 0= else drop true then exit then
   ks-owner unit-reached? ;
 
 \ ---- A unit's check.

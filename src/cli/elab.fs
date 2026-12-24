@@ -64,6 +64,7 @@
 
 base @ decimal
 require ../lib/slab.fs
+require ../lib/marks.fs
 require ../lib/bytes.fs    \ minus?: an option
 require ../lib/find.fs
 require ../lib/decimal.fs
@@ -155,7 +156,7 @@ begin-structure /el
   field: el-operations      \ operations of the runtime's refused
   field: el-why             \ why the run stopped early, a String, or 0
   field: el-ended           \ true: the summary was given
-  /slab +field el-marks     \ per slot: true once reached
+  /marks +field el-marks    \ the slots reached
   /slab +field el-todo      \ slots reached, their dependencies not yet
 end-structure
 /el context-record: el
@@ -371,14 +372,15 @@ texts-end constant seed-files
   outcome>code {: code :} recheck-why string-text code fail ;
 
 \ ---- What a declaration rests on: the library slots its slot reaches, blocks whole.
-: reached? ( d -- flag ) el el-marks slab-at @ ;
+: reached? ( d -- flag ) el el-marks mark-on? ;
 : reach-one ( d -- )
   dup reached? if drop exit then
-  true over el el-marks slab-at ! el el-todo slab-push ?room ;
+  dup el el-marks mark-on  el el-todo slab-push ?room ;
 : reach ( d -- ) lf-env-first-of ['] reach-one ks-block-each ;
-: marks-new ( -- ) lf-input-count el el-marks cells-zeroed 0 el el-todo cells-zeroed ;
+: none-reached ( -- )
+  lf-input-count el el-marks marks-start ?room  0 el el-todo cells-zeroed ;
 : imported# ( d -- n )
-  marks-new reach
+  none-reached reach
   begin el el-todo slab-count while el el-todo slab-pop ['] reach ks-deps repeat
   ['] reached? library# ;
 

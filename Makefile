@@ -399,6 +399,7 @@ test-lib:
 	$(RUN) $(GFORTH) tests/lib/fifo.fs
 	$(RUN) $(GFORTH) tests/lib/area.fs
 	GFORTH=$(GFORTH) $(RUN) python3 tests/lib/test_area.py
+	$(RUN) $(GFORTH) tests/lib/marks.fs
 	$(RUN) $(GFORTH) tests/lib/stopwatch.fs
 	$(RUN) $(GFORTH) tests/lib/proc-status.fs
 	$(RUN) $(GFORTH) tests/lib/process.fs

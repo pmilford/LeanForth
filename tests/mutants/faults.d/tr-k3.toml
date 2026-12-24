@@ -374,8 +374,8 @@ reason = "a name of the file's in a module read late is not found"
 [[fault]]
 id = "k3-over-twin-alone"
 file = "src/bridge/recheck.fs"
-old = '''    2dup library-named? over rests-over? or swap over-twin ! ;] ks-slots-each drop ;'''
-new = '''    2dup library-named? swap over-twin ! ;] ks-slots-each drop ;'''
+old = '''    2dup library-named? over rests-over? or if rv rv-over mark-on else drop then ;]'''
+new = '''    2dup library-named? if rv rv-over mark-on else drop then ;]'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "what rests on an import's twin shown to the file's check of its own"
 

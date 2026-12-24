@@ -73,6 +73,10 @@ T{ 0 record s\" ,\"file\":\"A.lean\",\"status\":3,\"wallMs\":" holds
    0 record s\" \"report\":[{\"format\":\"leanforth-elab-report\",\"version\":\"0.1\",\"stopped\":\"it was \\\\n lost\",\"leanErrorsShown\":false," holds
    0 record s\" \"accepted\":0," holds  0 record s\" ],\"declarations\":\"as the file's code handed them over\",\"printed\":\"\"}" holds
    -> true true true true }T
+\ The processor time of its copies, in milliseconds; none for one in a process of its own.
+T{ s" C.lean" listed drop  12345678 0 item it-spent !  s" x" msg-new exit-limit 0 item lost
+   0 record s\" ,\"cpuMs\":12345," holds  true 0 item it-alone !
+   s" x" msg-new exit-limit 0 item lost  0 record s\" \"cpuMs\"" holds -> true false }T
 \ A report's text with an escaped line end stays one line; bytes that are no text are shown.
 T{ s" B.lean" listed drop  s\" a\xffb" lossy 0 item it-printed !
    s\" \n{\"x\":\"1\\n2\"}\n{\"y\":2}\n" 0 s" fine" 0 item item-done

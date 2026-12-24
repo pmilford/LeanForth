@@ -7,7 +7,7 @@
 \ word makes a system call. Its numbers and the layouts below are that processor's; on any
 \ other host process-copies? is false and every word that would ask the system refuses.
 \
-\ Interface: process-copies? process-fork process-ended process-ended-now
+\ Interface: process-copies? process-fork process-ended process-ended-now process-spent
 \ status-code status-signal process-end pipe-open fd-close fd-onto fd-read fd-write-all
 \ poll-fd! poll-ready? polls-wait steady-us sleep-until sleep-ms /stat file-stat
 \ stat-links stat-mode stat-size stat-accessed stat-modified stat-folder? stat-plain?
@@ -23,6 +23,9 @@
 \   process-ended ( pid -- status )  waits until that copy has ended and lets it go;
 \       process-ended-now ( pid -- status true | false ) does not wait. A negative status:
 \       there is no such copy
+\   process-spent ( -- us )  the microseconds of processor time that the copy which one of
+\       these two has just let go took, with those of its own copies that it let go; to be
+\       asked before any other word of this file
 \   status-code ( status -- n true | false )  the exit code, if it ended by itself;
 \   status-signal ( status -- n true | false )  the signal that ended it, if one did
 \   process-end ( n -- )  ends this process at once with exit code n: nothing is flushed,
@@ -68,7 +71,7 @@
 \   sum 1 cells from-it fd-read .  process-ended status-code . .  sum @ .
 \   \ prints: 8 -1 0 7
 \
-\ State: scratch, four cells that a call and its reply pass through; one thread uses these
+\ State: scratch, some cells that a call and its reply pass through; one thread uses these
 \ words. Helpers are private in lf-lib-private. Before process-fork the
 \ caller must see to it that no other thread runs and no output waits in a buffer: a copy
 \ has neither the thread nor a way to know that the output is not its own.
@@ -81,9 +84,10 @@ require ./module.fs
 
 lf-lib-private module-open
 lf-lib-private set-current
-4 cells constant scratch-bytes
+19 cells constant scratch-bytes   \ the longest: a status and Linux's struct rusage
 \ (Not a record of the caller's: a call reads and writes it by its address, words without
-\ any record use it, and nothing in it is needed after the word that filled it.)
+\ any record use it, and nothing in it is needed after the word that filled it, but for
+\ process-spent.)
 create scratch scratch-bytes allot   \ what a call is given by address or gives back
 : scratch-new ( -- a-addr ) scratch scratch-bytes erase scratch ;
 \ Whether this is such a host: a Forth with an assembler for x86-64, and Linux.
@@ -136,13 +140,16 @@ lf-lib-private set-current
 \ The status is a 32-bit number, which the system writes into the low half of a cell of 0.
 : ended ( pid options -- pid' status )
   {: pid options :} scratch-new drop
-  begin pid scratch options 0 nr-wait4 call-4 dup cut-short = while drop repeat
+  begin pid scratch options scratch cell+ nr-wait4 call-4 dup cut-short = while drop repeat
   scratch @ ;
 : status-of ( pid' status -- status' ) over 0< if drop else nip then ;
+: seconds-us ( a-addr -- us ) dup @ 1000000 * swap cell+ @ + ;   \ a struct timeval
 lf-lib set-current
 : process-ended ( pid -- status ) 0 ended status-of ;
 : process-ended-now ( pid -- status true | false )
   no-hang ended over 0= if 2drop false else status-of true then ;
+: process-spent ( -- us )   \ user, then system
+  scratch cell+ dup seconds-us swap 2 cells + seconds-us + ;
 \ The low 7 bits are the signal, 0 for none; the next byte the exit code.
 : status-signal ( status -- n true | false )
   dup 0< if drop false exit then 127 and dup 0<> dup 0= if nip then ;

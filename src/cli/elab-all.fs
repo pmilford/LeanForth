@@ -63,6 +63,7 @@ begin-structure /item
   field: it-short           \ the report in a few words, a String
   field: it-record          \ the report, a line of JSON, a String
   2 cells +field it-begun   \ when it began, in microseconds
+  field: it-spent           \ the processor time of its copies, in microseconds
   field: it-pipe            \ --separate: its process's output, a fileid
 end-structure
 10 constant json-depth   \ of a line of a report
@@ -195,11 +196,14 @@ end-structure
   dup in-run? if handed-way s" declarations" jl-text else drop then ;
 : record-again ( item -- )
   it-again @ ?dup if string-text s" checkedAgain" jl-text then ;
+: record-spent ( item -- )   \ (That of a process of its own is not measured.)
+  dup in-run? if it-spent @ 1000 / s" cpuMs" jl-n else drop then ;
 : record-head ( item -- )
   {: it :}  s" leanforth-elab-file" s" format" jl-text  s" 0.1" s" version" jl-text
   al al-run @ s" run" jl-n  it in-run? way-of s" way" jl-text
   it it-file @ string-text s" file" jl-text  it record-again
-  it it-status @ s" status" jl-n  it it-begun 2@ ms-since s" wallMs" jl-n ;
+  it it-status @ s" status" jl-n  it it-begun 2@ ms-since s" wallMs" jl-n
+  it record-spent ;
 : record-built ( item -- )
   al al-compare @ 0= if drop exit then  s" builtModule" jl jw-key
   it-built @ ?dup if string-text jl jw-string else jl jw-null then ;
@@ -378,7 +382,7 @@ end-structure
 : copy-heard ( copy -- )   \ its message came
   dup copy-item item it-state @ it-runs = if has-declared else checked then ;
 : copy-ended ( copy -- )
-  dup copy-item item {: it :}
+  dup copy-item item {: it :}  dup copy-spent it it-spent +!
   it it-state @ it-runs = if dup copy-printed lossy it it-printed held! then
   dup copy-message if 2drop dup copy-heard else dup copy-lost then copy-done ;
 \ The next copy to make: the check of a file that has declared all, once the library has

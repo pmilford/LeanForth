@@ -63,6 +63,8 @@ copy-most copy-most rooms!  T{ 4 ' talks start next-is -> 4 2 false }T
 : fits ( n slab -- ) 1000000 allocate throw drop square ;
 50000000 1 0 cs copies-limits!
 T{ 1 ' spins start next-is -> 1 -1 true }T
+T{ 1 ' spins start 2 ' square start cs copies-next dup copy-spent swap copy-done 500000 <
+   cs copies-next dup copy-spent swap copy-done 900000 2000000 within -> true true }T
 T{ 1 ' grows start cs copies-next dup copy-status status-code rot copy-done -> 99 true }T
 T{ 1 ' fits start next-is -> 1 1 false }T
 0 0 1 cs copies-limits!

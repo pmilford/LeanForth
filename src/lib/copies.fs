@@ -15,7 +15,7 @@
 \
 \ Interface: /copies copies-init copies-free copies-limits! copies-setup! copies-room?
 \ copies-running copy-start copies-next copies-now copy-item copy-message copy-printed
-\ copy-over? copy-status copy-done.
+\ copy-over? copy-status copy-spent copy-done.
 \ Requires process.fs, message.fs, proc-status.fs, slab.fs and module.fs.
 \   copies-init ( jobs run copies -- outcome )  at most jobs at once; run, a number that
 \       tells this run's messages from another's. Not made (unsupported) when
@@ -34,6 +34,7 @@
 \   copies-next ( copies -- copy | 0 )  waits until one has ended; 0: none runs. Then
 \   copy-item ( copy -- item ), copy-message ( copy -- c-addr u true | false ),
 \   copy-printed ( copy -- c-addr u ), copy-status ( copy -- status ) process.fs's,
+\   copy-spent ( copy -- us )  the processor time it took, in microseconds,
 \   copy-over? ( copy -- flag )  ended by a limit, a message too long included,
 \   until copy-done ( copy -- ), which makes room for another
 \   copies-free ( copies -- )  when none runs
@@ -66,6 +67,7 @@ begin-structure /copy
   field: copy-serial
   field: copy-item-cell
   field: copy-status-cell
+  field: copy-spent-cell
   field: copy-long          \ true: more came than there is room for
   2 cells +field copy-fds   \ what it is read from: the message's pipe, the printed text's
   /slab +field copy-text
@@ -122,6 +124,7 @@ lf-lib set-current
 : copies-room? ( copies -- flag ) dup copies-running swap jobs# < ;
 : copy-item ( copy -- item ) copy-item-cell @ ;
 : copy-status ( copy -- status ) copy-status-cell @ ;
+: copy-spent ( copy -- us ) copy-spent-cell @ ;
 : copy-printed ( copy -- c-addr u ) copy-output slab-data ;
 : copy-message ( copy -- c-addr u true | false )
   dup copy-long @ if drop false exit then
@@ -218,7 +221,8 @@ lf-lib-private set-current
 : drained ( copy -- )
   2 0 do begin dup i more-to-read? while dup i one-read repeat loop copy-shut ;
 : copy-ended? ( copy -- flag )
-  dup copy-pid @ process-ended-now if over copy-status-cell ! drained true
+  dup copy-pid @ process-ended-now if
+    over copy-status-cell !  process-spent over copy-spent-cell !  drained true
   else drop false then ;
 : ended-one ( copies -- copy | 0 )
   {: cs :} cs jobs# 0 ?do

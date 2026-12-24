@@ -31,6 +31,14 @@ T{ ' killed copied dup status-signal rot status-code -> signal-alarm true false 
 T{ ' killed copy dup process-ended-now swap process-ended status-signal -> false signal-alarm true }T
 : over-now ( pid -- status ) begin dup process-ended-now 0= while 10 ms repeat nip ;
 T{ :noname 3 ; copy over-now status-code -> 3 true }T
+\ The processor time that a copy took, with that of a copy of its own, and not the time it
+\ slept; asked of the last one let go.
+: burns ( ms -- 0 ) 1000 * cputime d+ d>s + begin cputime d+ d>s over < while repeat drop 0 ;
+: spent-ms ( xt -- ms ) copied drop process-spent 1000 / ;
+T{ :noname 300 burns ; spent-ms 290 600 within  :noname 300 ms 0 ; spent-ms 100 < -> true true }T
+: burnt ( -- 0 ) 300 burns ;
+: burnt-below ( -- 0 ) ['] burnt copied drop 0 ;
+T{ ' burnt-below spent-ms 290 600 within -> true }T
 \ No such copy: a negative status, which is neither.
 T{ 1 process-ended dup 0< swap dup status-code swap status-signal -> true false false }T
 T{ 1 process-ended-now swap 0< -> true true }T
