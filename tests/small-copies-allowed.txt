@@ -146,3 +146,4 @@ src/bridge/decl.fs:thm-new  a TheoremVal of its three fields, beside cval-new th
 src/bridge/mdata.fs:fvar-like  one line of the table likes: const-like reads another field; the shared part is 2each name-eq already
 src/bridge/mdata.fs:const-like  the other of the two, see fvar-like
 src/rt/sync.fs:unwritten?  a shared lock's state (-1 written), not a line of a run record; the runtime does not load the importer
+src/bridge/add-decl.fs:header-whole  an EnvironmentHeader's importAllModules (field 5), beside the header's other fields: not a count of an inductive type or a recursor
