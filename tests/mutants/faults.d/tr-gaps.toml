@@ -243,8 +243,10 @@ reason = "M2: the summary counts declarations beside `nothing of the file counts
 [[fault]]
 id = "gaps-json-line-joined"
 file = "src/cli/elab.fs"
-old = '''  cr packed? if el el-mark 2@ type cr exit then  json? 0= if'''
-new = '''  packed? if cr el el-mark 2@ type cr exit then  json? 0= if cr'''
+old = '''  cr packed? if el el-mark 2@ type cr exit then
+  json? if cr else ."'''
+new = '''  packed? if cr el el-mark 2@ type cr exit then
+  json? 0= if cr ."'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "M2: the report's first JSON line stands on a line the file left open"
 

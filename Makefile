@@ -1311,7 +1311,9 @@ test-cli-elab:
 # The corpus takes about 25 minutes of one core and 1.5 GB: five parts, side by side (on a
 # busy machine, on plain gforth, a third of it took more than half an hour).
 ELAB_PARTS := test-elab-1 test-elab-2 test-elab-3 test-elab-4 test-elab-5
-$(ELAB_PARTS) test-elab-modules: RUN := timeout 3600
+$(ELAB_PARTS): RUN := timeout 3600
+# 106 cases, a run of `elab` each: 20 to 30 seconds a case beside other work.
+test-elab-modules: RUN := timeout 7200
 test-elab: $(ELAB_PARTS)
 $(ELAB_PARTS):
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_corpus.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --part $(@:test-elab-%=%)/$(words $(ELAB_PARTS))

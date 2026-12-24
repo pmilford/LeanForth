@@ -180,8 +180,8 @@ end-structure
 : .begin ( -- )
   el el-elaborating @ packed? or 0= if exit then
   false el el-elaborating !  true el el-begun !
-  io-flush-all  cr packed? if el el-mark 2@ type cr exit then  json? 0= if
-    ." ---- LeanForth's report ----" cr then  .trust ;
+  io-flush-all  cr packed? if el el-mark 2@ type cr exit then
+  json? if cr else ." ---- LeanForth's report ----" cr then  .trust ;
 \ The run stops early, with the status n, for a reason that the report gives (.stop).
 : why! ( s -- ) el el-why held-go el el-why ! ;
 : fail ( c-addr u n -- ) >r msg-new why! r> elab-stop ;
@@ -899,7 +899,7 @@ defer elab-all ( -- )
 : deadlocked? ( code -- flag ) [rt] rt-deadlock = ;
 : deadlock ( -- n )
   s" tasks wait and no task is left to run that could end a wait (a deadlock;" msg-new
-  s"  Lean may end where one waits for a lock, or none for the task)" msg+ undecided ;
+  s"  Lean may end where none waits for the task)" msg+ undecided ;
 : crowded? ( code -- flag ) [rt] rt-many-waits = ;
 : crowded ( -- n )
   s" too many tasks wait at once for LeanForth to give each its stacks" msg-new why!

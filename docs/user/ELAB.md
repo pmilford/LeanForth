@@ -50,7 +50,8 @@ A wrong statement (`3 * n`) is not accepted: Lean's messages are printed and the
 Lean's own messages come first and may hold any text the file asks for. The report is what follows the last
 line `---- LeanForth's report ----`, also when the run stops with an `error:` line; a control character in a name is printed escaped there (`\n`), so no name can
 start a line of its own. A tool should read `--json`: there the report is what follows the last empty
-line. All code of the file has run, and what it printed is written, before that line.
+line. All code of the file has run, and what it printed is written, before that line. (With `> OUT` in the shell a file's code can also write further on in `OUT`, text that then stands after the report:
+for a file you do not trust use `>> OUT` on an empty file. A process that such code left running could write after the report either way.)
 
 ## Usage
 
@@ -113,8 +114,8 @@ string literal stands for, `String.ofList` and `Char.ofNat`, count as used):
   that the file added for it alone is checked over that constant.
 
 Lean code of a file can also change what the file imports: the list that Lean writes into its module file, or what the imported modules hold
-in memory. The theorems then mean something else to whoever imports the file. Pinned Lean accepts that; LeanForth ends with status 2, `the file's code changed or reloaded what the
-file imports: nothing of it counts`, with or without the word `module`, and tells only what it refused. Code may import modules for its own use, as long as
+in memory. The theorems then mean something else to whoever imports the file. Pinned Lean accepts that; LeanForth accepts nothing of it, status 2, `the file's code changed or reloaded what the
+file imports: nothing of it counts`, with or without the word `module`, and tells only what it refused. (Status 1 when a declaration is also refused as wrong; the report then need not name the list.) Code may import modules for its own use, as long as
 the file goes on in the environment that Lean made for its text; one that goes on in an environment read again is refused too, though its imports are the same.
 Code that writes into the memory of the process gets round this, and so may an import whose own code runs while it is read (`initialize`). Two more ways need no
 such means, and `elab` gives status 0 for both: code that acts otherwise in LeanForth than in Lean (it can ask which program runs it) and changes the list only when Lean
@@ -212,8 +213,8 @@ imported constants: 18 reached; 16 checked as the file sees them, 2 believed, no
 - `axioms seen`: the axioms that the file sees. Those that a hidden proof rests on are not known. A `sorry` or an axiom of the file, or one it
   sees in an import, is NOT PROVED as ever: `accepted on trust; NOT PROVED: depends on ...`.
 - `believed, not checked`: the imported constants of which only the statement was used.
-- The status is 6 where a full check could give 0. The others stay: 1 for a wrong theorem of the file, 2 for what is not supported, or when code of the file
-  changed what the file imports, or reloaded it.
+- The status is 6 where a full check could give 0, and also where only the hidden parts show what is wrong (1, 2 or 4 there). A file whose code gave an import's constant another value can have
+  2 here and 4 there. A wrong theorem of the file is 1, and what is not supported, or a changed list of imports, 2, as without the switch.
 - A run that stops early tells what was refused until then, and nothing that was accepted.
 - With `--json`: `"verdict":"accepted on trust"`, `"proved":false`, `"axiomsSeen"` in place of `"axioms"`, `"importedBelieved"`; in the last object
   `"importsTrusted":true`, `"accepted":0` and `"acceptedOnTrust"`.
@@ -457,10 +458,11 @@ The status is the most severe of the files'. Two ways of working, and the report
 - **in this run** (the default; Linux on x86-64 only): one process loads the seeds and reads every module file that the files import, once,
   before any code of theirs runs. For each file it makes two copies of itself, one after the other: the first runs Lean's code on the file and hands over
   what the file declares; the second, which has run none of it, checks that with LeanForth's kernel and gives the report. So no file's code runs in a process that gives a verdict, and a file that
-  crashes, loops or ends its process costs only itself.
+  crashes or ends its process costs only itself, and so does one that loops when `--max-seconds` ends it. Without that option a run with a file that never ends prints no report,
+  and only `--results` shows the files that were done (with one job at a time, those before it in the list).
   What the first copy hands over is the word of a process that ran the file's code. Whatever it says, no declaration is accepted that the kernel refused. But code made to
   deceive can keep a declaration or a refusal out of it, and so get a better status for its file. The report therefore says that the declarations were checked "as the file's code
-  handed them over" (`declarations` in the JSON), unless `--compare-all` compared them with Lean's module file.
+  handed them over" (`declarations` in the JSON), unless `--compare-all` compared them with Lean's module file. (Where Lean reported errors, the file's run stopped or the module file cannot be read, nothing is compared, and it stays "as the file's code handed them over".)
   **Each constant of the imports is checked once in the run** ([ADR 0025](../adr/0025-library-checked-once.md)): before a file's second copy is made, the
   first process checks with LeanForth's kernel what the file's own built module needs of its imports, if it has not done so for a file before; the second copy goes on from there. It uses such a constant only when it is
   the very one that this file's imports have under that name (or a theorem with the same statement and the same proof, which Lean puts into several modules), and so is all that it rests on; anything else it checks itself. `importedCheckedBefore` in the summary says how many of `importedChecked` were known so. (Both, and `libraryConstants` at the end, count what every session of the kernel begins with too: Lean's `Eq` with its constructor and recursor, and the four constants of the quotient.)
@@ -484,6 +486,8 @@ The status is the most severe of the files'. Two ways of working, and the report
 - a declaration that is refused for more than one reason can be refused for another of them; so a file whose code both replaces an import and falsifies which module it is of, with a theorem that is wrong over the
   real import, ended with status 2 in this run and 1 with `--separate`, refused in both. So did a file with a wrong theorem over a constant that
   only its code had imported or made: in this run no module is read that the file's text does not import;
+- a file with a wrong theorem that is refused because its code changed the list of its imports (status 2 both ways) can have that theorem as `rejected`, counted as refused, in this run and as `wrong as written` with
+  `--separate`, and names of its declarations can stand in this run's report where `--separate` gives the reason alone;
 - of a run that stopped early, only `--separate` lists what was accepted until then.
 
 A run of 12 files or more first compiles all of Lean's code, once for all of them: about 25 s and 1.7 GB, and 2 s less for each file.
@@ -493,9 +497,11 @@ is; only an empty file or an earlier run's is written over. A file's code could 
 own memory after the last file, is the one to believe. `--trust-imports` is taken only together with `--separate`, and never with `--compare-all`; the command is refused otherwise,
 status 4: in this run every file is checked over the real constants of its imports. `--compare-all` compares each file with [Lean's module file](#the-same-constants-as-leans) where `--lean-path` has one, found by the file's path below the
 current folder; a file without one is checked all the same, and its `builtModule` is `null`. `--max-memory MB` and `--max-seconds S` limit a file's process (processor time and time by the clock, each); a file that passes
-one has status 3. In this run the memory is what a file takes beside what was loaded for all, and each of the two copies has the time; with `--separate` both limits count the loading
+one has status 3; but Lean code that finds no memory (`INTERNAL PANIC: out of memory`) gives status 5. In this run the memory is what a file takes beside what was loaded for all, and each of the two copies has the time; with `--separate` both limits count the loading
 of the seeds too (about 10 s and 2 GB of address space). The memory is address space: each task of the file that waits reserves
-257 MB of it for its stacks, though it uses little, so a file with many of them needs a wide limit or none (status 3, `too many tasks wait at once`). With `--json` the report is the lines of `F` and a last one with the totals
+257 MB of it for its stacks, though it uses little, so a file with many of them needs a wide limit or none (status 3, `too many tasks wait at once`). With `--json` the report is the lines after the last empty line: those of `F` and a last one with the totals. Lines before it can be a file's own code's,
+which can find this output and write there. With `> OUT` in the shell a file's code can also write what then stands after the report; not so with `>> OUT` on an empty file ([why](#example)).
+A process that it started and left running could write after the report either way. The exit status is not read from `OUT`
 ([schema](../../schemas/elab-all-0.1.schema.json)): `report` holds the lines that `elab --json` gives, with the reason of each refusal, and `printed` what Lean and the file's code printed.
 
 What is not compared in this run, as declarations are handed over as lines of an export: metadata inside expressions, and whether a `let` was written `have`.
@@ -527,6 +533,8 @@ tells it after a million times.
 Every task the file started is run before the report, so that no refusal of the kernel in one is missed, also those Lean
 does not wait for when the file ends: a task that never ends, or that only waits in a loop for another task to change
 something, keeps LeanForth running where `lean` ends. Stop such a run yourself; it has reported nothing.
+The same for a loop in the file's own code, `#eval` too, that reads a reference until a task writes it, also with `IO.sleep` between (the task does not run meanwhile), and for a task
+that nobody waits for and that loops until it is cancelled, as `lean` does when the file ends.
 `set_option Elab.async false in` works, and so does `-DElab.async=false`.
 
 LeanForth ignores the option `debug.skipKernelTC` and always checks. Lean sets it itself for the lemmas that

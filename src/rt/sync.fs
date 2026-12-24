@@ -5,9 +5,10 @@
 \
 \ Mutexes are external objects, as Lean's (lean_alloc_external), whose data cell is the
 \ lock's state: a base mutex 0 free or 1 held; a recursive one the count of locks, and
-\ beside it the task that has them (0 the main program); a shared one 0 free, -1 written,
+\ beside it the stack that has them; a shared one 0 free, -1 written,
 \ n > 0 read n times. A task that wants a held lock waits until it is free (tasks.fs's
-\ suspend), as a thread of Lean's does; when no other task can go on, that is a deadlock.
+\ wait-until), as a thread of Lean's does; if no other task can go on, that is a deadlock.
+\ Who lets a lock go steps aside for one who waits for it (tasks.fs's steps-aside).
 \ A condition variable counts its notifications: a wait lets the mutex go, waits for the
 \ next one and takes the mutex again. Notify-one ends every wait, as C++ lets a wait end
 \ without a cause (Lean's callers ask their condition again). try-lock, try-write and
@@ -44,32 +45,37 @@ here ' drop , ' drop , constant sync-class   \ ( finalize-xt foreach-xt ): nothi
 : take ( addr n -- flag ) over @ if 2drop false exit then swap ! true ;
 : free? ( addr -- flag ) @ 0= ;
 : take! ( addr n -- ) 2dup take if 2drop exit then
-  over ['] free? ['] no-demand suspend  swap ! ;
+  over ['] free? wait-until  swap ! ;
 \ One more reader, unless written.
 : reader ( addr -- flag ) dup @ 0< if drop false exit then 1 swap +! true ;
 : unwritten? ( addr -- flag ) @ 0< 0= ;
 : reader! ( addr -- ) dup reader if drop exit then
-  dup ['] unwritten? ['] no-demand suspend  1 swap +! ;
+  dup ['] unwritten? wait-until  1 swap +! ;
 \ One lock or one reader less.
 : one-less ( addr -- ) dup @ 1- 0 max swap ! ;
 \ A recursive mutex: an external object with its owner after the data.
 /external field: rec-owner constant /rec-mutex
+\ Its owner is a stack, as one stands for one thread of Lean's: a sync task runs on the
+\ stack of the one that finished what it waited for, and may take the lock again.
+areas? [if] synonym thread-self area-self ( -- x )
+[else] : thread-self ( -- x ) current-task @ ; [then]
 : rec-new ( -- m ) tag-external 0 /rec-mutex alloc-small
   sync-class over external-m-class !  0 over state !  0 over rec-owner ! ;
 : rec-mine? ( m -- flag )
-  dup state @ 0= swap rec-owner @ current-task @ = or ;
-: rec-more ( m -- ) current-task @ over rec-owner !  1 swap state +! ;
+  dup state @ 0= swap rec-owner @ thread-self = or ;
+: rec-more ( m -- ) thread-self over rec-owner !  1 swap state +! ;
 lf-rt set-current
 : io-basemutex-new ( -- m ) 0 sync-new ;
 : io-basemutex-lock ( m -- box0 ) state 1 take! 0 box ;
 : io-basemutex-try-lock ( m -- u8 ) state 1 take 1 and ;
-: io-basemutex-unlock ( m -- box0 ) state 0 swap ! 0 box ;
+: io-basemutex-unlock ( m -- box0 ) state 0 over ! cell-given 0 box ;
 : io-baserecmutex-new ( -- m ) rec-new ;
 : io-baserecmutex-lock ( m -- box0 )
-  dup rec-mine? 0= if dup state ['] free? ['] no-demand suspend then  rec-more 0 box ;
+  dup rec-mine? 0= if dup state ['] free? wait-until then  rec-more 0 box ;
 : io-baserecmutex-try-lock ( m -- u8 )
   dup rec-mine? if rec-more 1 else drop 0 then ;
-: io-baserecmutex-unlock ( m -- box0 ) state one-less 0 box ;
+: io-baserecmutex-unlock ( m -- box0 )
+  state dup one-less dup @ if drop else cell-given then 0 box ;
 synonym io-basesharedmutex-new io-basemutex-new ( -- m )
 : io-basesharedmutex-write ( m -- box0 ) state -1 take! 0 box ;
 : io-basesharedmutex-try-write ( m -- u8 ) state -1 take 1 and ;
@@ -85,7 +91,7 @@ synonym io-condvar-new io-basemutex-new ( -- c )
 areas? [if]
 : io-condvar-wait ( c m -- box0 ) {: c m | seen[ 2 cells ] :}
   c state dup @ swap seen[ 2!  m io-basemutex-unlock drop
-  seen[ ['] notified? ['] no-demand suspend  m io-basemutex-lock ;
+  seen[ ['] notified? wait-until  m io-basemutex-lock ;
 [else]
 : io-condvar-wait ( c m -- box0 )
   2drop s" deadlock: Condvar.wait on a Forth with one stack" deadlocked ;

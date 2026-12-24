@@ -107,6 +107,9 @@ T{ world{ P-hidT+ Q-cheating+ P-or-Q X's-hidT @ = taken# same-alone?   \ (A and 
   s" t" s" which was not this file's import when it was elaborated" why? ;
 T{ ' P's-lie lied -> outcome-ok 2 true }T
 T{ ' X's-lie lied -> outcome-ok 2 true }T
+\ So it is when the text names X for P's own hidT: no module that the file imports is X.
+: home-lie ( -- ) out$ s\" s 0 P\n" s\" s 0 X\n" replaced units-read 0= abort" no text" ;
+T{ ' home-lie lied -> outcome-ok 2 true }T
 ' out-again is text-again
 
 \ ---- One object in both modules over a constant that is another in each (the attacks of the

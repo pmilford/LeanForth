@@ -557,7 +557,7 @@ T{ ' writer-on s\" \n{\"format\":\"leanforth-elab-report\",\"version\":\"0.1\",\
 : spy ( -- ) ." s: accepted; axioms: none" cr ;
 : spied ( -- ) p-q-r 0 ends ['] spy is in-writer ;
 T{ ' spied s\" axioms: none\n\n---- LeanForth's report ----\np: accepted" says -> 0 true }T
-T{ ' spied s\" axioms: none\n\n{\"declaration\":\"p\"" by-json -> 0 true }T
+T{ ' spied s\" axioms: none\n\n\n{\"declaration\":\"p\"" by-json -> 0 true }T
 : writer-quits ( -- ) p-q-r 0 ends ['] ends-itself is in-writer ;
 T{ ' writer-quits s\" \n---- LeanForth's report ----\nerror: the file ended the process itself" says -> 2 true }T
 : writer-raises ( -- ) p-q-r 0 ends ['] raises is in-writer ;
@@ -1065,7 +1065,7 @@ T{ ' ends-late s\" {\"format\":\"leanforth-elab-report\",\"version\":\"0.1\",\"s
 T{ ' ends-itself s\" \"wrongAttempts\":0,\"status\":2}\n" by-json -> 2 true }T
 \ What the file printed without an end of line does not reach the first line of the report.
 : leaves-open ( -- ) ." {forged" good ;
-T{ ' leaves-open s\" {forged\n{\"declaration\":\"p\"" by-json -> 0 true }T
+T{ ' leaves-open s\" {forged\n\n{\"declaration\":\"p\"" by-json -> 0 true }T
 T{ ' faults-late s\" \"stopped\":\"internal fault; nothing of the file counts\",\"leanErrorsShown\":false,\"accepted\":0," by-json -> 5 true }T
 T{ ' raises s\" \"stopped\":\"uncaught exception: the interpreter stopped; nothing" by-json -> 5 true }T
 T{ ' ends-itself s" error:" by-json -> 2 false }T

@@ -44,7 +44,7 @@
 \ json-string-limit json-digit-limit json-why; json-parse json-offset
 \ json-reason; reading the tape: json-kind@ json-text@ json-items@
 \ json-kind-at json-kind-at? json-string-at? json-string-of json-items-of json-next
-\ json-contents json-find json-find-last json-bool json-natural json-u;
+\ json-contents json-find json-has? json-find-last json-bool json-natural json-u;
 \ digits: canonical-natural?
 \ digits-end. Requires portability.fs, bounds.fs, outcome.fs, store.fs
 \ (store-zeroed,), blocks.fs (heap-claim, heap-release), bytes.fs (UTF-8),
@@ -471,7 +471,10 @@ lf-lib set-current
   begin dup 2r@ drop < while
     2dup 2r@ nip json-key= if nip 1+ true 2r> 2drop exit then 2r@ nip json-member-next
   repeat 2drop 2r> 2drop false ;
-\ The same for the last member with the key: a repeated key then reads as
+\ Whether the token at any index is an object with a member of that key.
+: json-has? ( c-addr index view -- flag )
+  2dup json-object json-kind-at? if json-find dup if nip then else 3drop false then ;
+\ json-find for the last member with the key: a repeated key then reads as
 \ its last value, as in a parser that overwrites on insert.
 : json-find-last ( c-addr object view -- value true | false )
   tuck json-contents -rot swap 2>r 0

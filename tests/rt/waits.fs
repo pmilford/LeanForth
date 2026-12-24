@@ -18,6 +18,8 @@ lf-rt order+ lf-rt-private order+
 areas? 0= [if] cr .( tests/rt/waits.fs: no areas on this host, nothing tested) cr bye [then]
 
 : refused ( i*x xt -- code ) catch >r depth 0 ?do drop loop r> ;
+\ xt run with as many waits as there may be.
+: at-most ( xt -- code ) waiters @ >r waiters-most waiters ! refused r> waiters ! ;
 : spawn ( xt -- t ) 1 0 alloc-closure 0 box task-spawn ;
 create log 64 cells allot   variable log#
 : log-clear ( -- ) 0 log# ! ;
@@ -250,6 +252,14 @@ T{ io-basemutex-new to m  ' lock-held held-first ' lock-wanted spawn drop ' lock
 T{ io-baserecmutex-new to m  ' rec-held held-first ' rec-tried spawn drop ' rec-wanted spawn drop
    then-freed log@ m state @ -> 0 10 1 2 0 }T
 T{ m io-baserecmutex-try-lock m io-baserecmutex-try-lock m state @ rec-unlocks rec-unlocks -> 1 1 2 }T
+\ A sync task runs on the stack of the one that ends its wait, so it has the lock too, in the
+\ main program and in a task; a task on other stacks has not.
+: rec-again ( x w -- v ) 2drop m io-baserecmutex-lock drop  m state @ got  rec-unlocks ;
+: sync-of ( xt p -- ) >r 2 0 alloc-closure r> io-promise-result-opt 0 box 1 io-map-task drop ;
+: rec-under ( -- ) m io-baserecmutex-lock drop  p2 resolve  1 logged rec-unlocks ;
+: rec-under-task ( w -- v ) drop rec-under 0 box ;
+T{ promises log-clear ' rec-again p2 sync-of rec-under log@ m state @ -> 2 1 0 }T
+T{ ' rec-under-task held-first ' rec-again p2 sync-of drain log@ m state @ waiters @ -> 2 1 0 0 }T
 \ A shared one: a second reader has it at once, a writer after both, a reader after him.
 : read-held ( w -- v ) drop m io-basesharedmutex-read drop  p1 await
   1 got  m io-basesharedmutex-unlock-read drop ;
@@ -261,6 +271,96 @@ T{ m io-baserecmutex-try-lock m io-baserecmutex-try-lock m state @ rec-unlocks r
 T{ io-basesharedmutex-new to m  ' read-held held-first ' read-wanted spawn drop
    ' write-wanted spawn drop ' frees spawn drop ' read-wanted spawn drop ' frees-2 spawn drop
    drain waiters @ log@ m state @ -> 0 2 1 3 2 0 }T
+\ A second writer waits for the first; a reader who has waited is counted, so a writer after
+\ him waits until he lets go.
+: writes ( w -- v ) drop m io-basesharedmutex-write drop  p1 await
+  1 got  m io-basesharedmutex-unlock-write drop ;
+T{ ' writes held-first ' write-wanted spawn drop ' frees-2 spawn drop ' frees spawn drop
+   drain waiters @ log@ m state @ -> 0 1 3 0 }T
+: read-kept ( w -- v ) drop m io-basesharedmutex-read drop  m state @ logged  p2 await
+  2 got  m io-basesharedmutex-unlock-read drop ;
+: writes-3 ( w -- v ) drop m io-basesharedmutex-write drop
+  3 got  m io-basesharedmutex-unlock-write drop ;
+T{ ' writes held-first ' read-kept spawn drop ' frees spawn drop p1 await
+   ' writes-3 spawn drop ' frees-2 spawn drop drain waiters @ log@ m state @ -> 0 1 1 2 3 0 }T
+
+\ Written, while a reader, a writer and a reader wait in that order: after the first reader
+\ the second reads too, and the writer, though older than he, comes after both.
+: reads-kept ( w -- v ) drop m io-basesharedmutex-read drop  p2 await
+  m state @ got  m io-basesharedmutex-unlock-read drop ;
+: writes-9 ( w -- v ) drop m io-basesharedmutex-write drop
+  m state @ 10 + got  m io-basesharedmutex-unlock-write drop ;
+T{ io-basesharedmutex-new to m  ' writes held-first ' reads-kept spawn drop ' writes-9 spawn drop
+   ' reads-kept spawn drop ' frees spawn drop p1 await ' frees-2 spawn drop
+   drain waiters @ log@ m state @ -> 0 1 2 1 9 0 }T
+
+\ ---- Who gives back what another waits for, and wants it again at once, lets him have it: a
+\ lock of each kind and a reference. Before each time he ends the wait of a partner, whose
+\ turn is not the other's; and what he waits for comes from the queue, so passed-most does
+\ not end it. turns-most: the wanter never had it.
+1000 constant turns-most
+defer grab ( -- )   defer lets-go ( -- )   variable got-it   variable turns   0 value news
+: opens-it ( p w -- v ) drop resolve 0 box ;
+: works-a-while ( -- ) io-promise-new dup inc  dup ['] opens-it 2 fixed-1 0 box task-spawn drop
+  await ;
+: tells ( -- ) news io-promise-new to news resolve ;
+: enough? ( -- flag ) got-it @ turns @ turns-most >= or ;
+: turn ( -- ) works-a-while tells lets-go ;
+: takes-turns ( w -- v ) drop grab p1 await  turn
+  begin enough? 0= while 1 turns +! grab turn repeat tells 0 box ;
+: partner ( w -- v ) drop begin news await enough? until 0 box ;
+: wanter ( w -- v ) drop grab true got-it ! lets-go 0 box ;
+: fair-with ( grab-xt lets-go-xt -- turns waiters ) is lets-go is grab
+  io-promise-new to news  false got-it !  0 turns !  ['] takes-turns held-first
+  ['] wanter spawn drop ['] partner spawn drop then-freed turns @ swap ;
+: base-locks ( -- ) m io-basemutex-lock drop ;
+: rec-locks ( -- ) m io-baserecmutex-lock drop ;
+: write-locks ( -- ) m io-basesharedmutex-write drop ;
+: write-unlocks ( -- ) m io-basesharedmutex-unlock-write drop ;
+: ref-takes ( -- ) ref st-ref-take drop ;
+: ref-puts ( -- ) ref 5 box st-ref-put drop ;
+T{ io-basemutex-new to m ' base-locks ' unlocks fair-with -> 0 0 }T
+T{ io-baserecmutex-new to m ' rec-locks ' rec-unlocks fair-with -> 0 0 }T
+T{ io-basesharedmutex-new to m ' write-locks ' write-unlocks fair-with -> 0 0 }T
+T{ ' ref-takes ' ref-puts fair-with -> 0 0 }T
+\ He who has it now asks for it again and again until the giver, who goes on after unlock,
+\ has told him to end: the giver has his turn, though the lock is free each time.
+: spins ( w -- v ) drop
+  begin grab lets-go enough? 0= while 1 turns +! repeat 0 box ;
+: gives-then-tells ( w -- v ) drop grab p1 await lets-go true got-it ! 0 box ;
+: spin-with ( grab-xt lets-go-xt -- turns waiters ) is lets-go is grab
+  false got-it !  0 turns !  ['] gives-then-tells held-first  ['] spins spawn drop
+  then-freed turns @ swap ;
+T{ io-basemutex-new to m ' base-locks ' unlocks spin-with -> 0 0 }T
+T{ io-baserecmutex-new to m ' rec-locks ' rec-unlocks spin-with -> 0 0 }T
+T{ io-basesharedmutex-new to m ' write-locks ' write-unlocks spin-with -> 0 0 }T
+T{ ' ref-takes ' ref-puts spin-with -> 0 0 }T
+\ Two that take it by turns, and a third who waited before either came back for it.
+\ (The second turn is of the one who had begun to wait.)
+: takes-again ( w -- v ) drop
+  begin enough? 0= while grab 1 turns +! works-a-while lets-go repeat 0 box ;
+: third-waits ( -- turns waiters ) false got-it !  0 turns !
+  ['] takes-again held-first ['] wanter spawn drop ['] takes-again spawn drop
+  then-freed turns @ swap ;
+T{ io-basemutex-new to m ' base-locks is grab ' unlocks is lets-go third-waits -> 2 0 }T
+\ He goes on without a switch while unswitched runs, while Forth compiles, and with no room
+\ for one more wait.
+: lock-waited ( -- ) io-basemutex-new to m  promises log-clear  base-locks
+  ['] lock-wanted spawn drop ['] frees spawn drop  p1 await ;
+: no-switch ( xt -- code same broken ) switches @ >r execute switches @ r> = pin-broken? ;
+: lets-go-pinned ( -- code ) ['] unlocks ['] unswitched refused ;
+: lets-go-compiling ( -- code ) ] ['] unlocks refused postpone [ ;
+: lets-go-full ( -- code ) ['] unlocks at-most ;
+T{ lock-waited ' lets-go-pinned no-switch drain log@ -> 0 true false 2 }T
+T{ lock-waited ' lets-go-compiling no-switch drain log@ -> 0 true false 2 }T
+T{ lock-waited ' lets-go-full no-switch drain log@ -> 0 true false 2 }T
+\ Else at once: the other has had the lock before unlock comes back, and has stepped aside
+\ in his turn.
+T{ lock-waited unlocks log@ m state @ waiters @ drain waiters @ -> 2 0 1 0 }T
+\ A THROW of the one who has it comes to him who gave it.
+: takes-and-throws ( w -- v ) drop base-locks 77 throw ;
+T{ io-basemutex-new to m promises base-locks ' takes-and-throws spawn drop ' frees spawn drop
+   p1 await ' unlocks refused m state @ waiters @ -> 77 1 0 }T
 
 \ ---- A condition variable: a wait lets the lock go and has it again after a notification.
 variable made-n
@@ -296,6 +396,9 @@ T{ switches @ never promise-m-result @ 100 look-at switches @ = -> true }T
 : compiled-looks ( -- ) ] ta 40 look-at postpone [ ;
 T{ promises log-clear ' asks-looker spawn to ta compiled-looks log# @ pin-broken?
    p1 resolve drain log@ -> 0 false 1 2 }T
+\ Nor does one stop the run where there is no room for one more wait.
+: looks-full ( -- code ) looks-restart [: never promise-m-result @ 40 look-at ;] at-most ;
+T{ lock-waited ' looks-full no-switch unlocks drain log@ -> 0 true false 2 }T
 
 \ ---- The shutdown: tasks that wait go on to their end; one that never can is a deadlock.
 T{ promises log-clear ' first-of-two spawn drop ' second-of-two spawn drop
@@ -305,7 +408,6 @@ T{ promises ' waits-1 spawn drop ' finalize-task-manager refused waiters @ -> rt
 init-task-manager
 
 \ ---- One waiter too many: refused before anything has changed.
-: at-most ( xt -- code ) waiters @ >r waiters-most waiters ! refused r> waiters ! ;
 variable before
 : loops ( -- n ) idle-loops length ;
 variable loops-before

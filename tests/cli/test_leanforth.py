@@ -1211,6 +1211,7 @@ class Behaviour(unittest.TestCase):
         self.capabilities_match_facts(out)
         status, out, _ = run("help")
         self.assertEqual((status, run("--help")[1], run("-h")[1]), (0, out, out))
+        self.assertIn("\n  elab --all LIST [--jobs N] ", out)
         self.help_codes_match_tally(out)
 
     def test_verify_listed(self):

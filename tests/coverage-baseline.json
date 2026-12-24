@@ -95,7 +95,7 @@
   "src/cli/elab-all.fs": {
    "blocks": 506,
    "never_run": 1,
-   "reason": "unreachable: elab-all.fs:430, no copies on this system: Gforth 1.0 on x86-64 Linux, where coverage is measured, has them; no-copies itself is tested by a direct call (tests/cli/elab-runs.fs)"
+   "reason": "unreachable: elab-all.fs:444, no copies on this system: Gforth 1.0 on x86-64 Linux, where coverage is measured, has them; no-copies itself is tested by a direct call (tests/cli/elab-runs.fs)"
   },
   "src/cli/leanforth-convert.fs": {
    "blocks": 164,
@@ -1246,6 +1246,11 @@
    "blocks": 271,
    "never_run": 1,
    "reason": "unreachable: string.fs:284 name-part: equal hashes of two names whose parents differ in being the anonymous name would need a collision of Name.hash (mix-hash of 1723 against that of a non-anonymous parent); equal hashes with different parts are tested"
+  },
+  "src/rt/tasks.fs": {
+   "blocks": 409,
+   "never_run": 3,
+   "reason": "unreachable: tasks.fs:266 ran? is called only where Gforth makes no areas (0.7.3); coverage is measured on Gforth 1.0, which has them. tests/rt/tasks.fs on 0.7.3 (make test-hosts) runs it: broken there, wait-for and task-get fail (2026-12-24)"
   }
  },
  "runs": 2759

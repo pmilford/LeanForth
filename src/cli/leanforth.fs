@@ -1803,11 +1803,15 @@ defer cli-convert-run ( -- code )
 : cli-elab-trust. ( -- )
   ."       --trust-imports believes what a `module` file's imports hide: faster," cr
   ."       no full check, `accepted on trust` and exit 6 at best" cr ;
+: cli-elab-all. ( -- )
+  ."   elab --all LIST [--jobs N] [--results F] [--separate] [--compare-all]" cr
+  ."         [--max-memory MB] [--max-seconds S] [option of elab]..." cr
+  ."       the same for each file that LIST names, a path a line, in one run" cr ;
 : cli-elab-usage. ( -- )
   cli-elab-form.
   ."       run Lean's own front end on a Lean file and check each declaration;" cr
   ."       exit 7: with --compare, not Lean's constants (docs/user/ELAB.md)" cr
-  cli-elab-trust. ;
+  cli-elab-trust. cli-elab-all. ;
 : cli-verify-usage. ( -- )
   ."   verify SOURCE.fs --contract CONTRACT [--out DIR] [--json] [--detail]" cr
   ."         [--write-ir]" cr

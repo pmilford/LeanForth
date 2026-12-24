@@ -264,7 +264,7 @@ lf-rt-private set-current
   woken-first? if dequeue-woken ?dup if passes exit then then  0 passed ! dequeue ;
 \ One task run on this stack, the one demanded or the queue's next: false for none.
 : ran? ( t|0 -- flag ) current-task @ work dup if run-worker true then ;
-: task-deadlock ( -- ) s" deadlock: no task left to run can finish the task waited for"
+: task-deadlock ( -- ) s" deadlock: no task left to run can end the wait"
   deadlocked ;
 \ Lean's panic for a wait inside a sync task (task_manager::wait_for), which then waits.
 : in-sync? ( -- flag ) current-task @ dup if imp imp-prio @ sync-prio = then ;
@@ -316,9 +316,16 @@ end-structure
 \ (Past the bound a wait can be over and passed over: it demands nothing, as demand takes
 \ no finished task.)
 : demanded ( w -- t | 0 ) dup over? if drop 0 exit then  dup wait-demand @ of-x ;
+\ Whether w waits for x and could go on.
+: could-take? ( x w -- flag ) tuck wait-x @ = if over? else drop false then ;
+\ Of the waits for the cell or lock that list's waiter waits for, the oldest that is over:
+\ else two that want it by turns would keep it from a third.
+: its-oldest ( list -- list' ) dup @ wait-x @ {: x :}
+  dup begin @ dup @ while x over @ could-take? if nip dup then repeat drop ;
 \ The list cell that names the newest waiter whose wait is over, or the oldest such; or 0.
 : newest-over ( -- list | 0 )
-  waiting begin dup @ while dup @ over? if exit then @ repeat drop 0 ;
+  waiting begin dup @ while dup @ over? if
+    dup @ wait-demand @ ['] no-demand = if its-oldest then exit then @ repeat drop 0 ;
 : oldest-over ( -- list | 0 )
   0 waiting begin dup @ while dup @ over? if nip dup then @ repeat drop ;
 \ The queue's first and the oldest waiter have a turn when they are due (passed-most).
@@ -377,18 +384,21 @@ end-structure
     ?unpinned x demand execute ran? 0= if task-deadlock then
   repeat ;
 [then]
+\ The same for what no task can be named for.
+: wait-until ( x test -- ) ['] no-demand suspend ;
 \ A look at t (IO.getTaskState): Lean's only reads, and its workers run between looks.
 \ Here the looker is put aside for one step, only after look-patience looks at unfinished
 \ tasks, over all tasks, with no task run since (review tr-p3c M1): a loop polling one
 \ task or several ends, and a program that looks a few times before making what the task
 \ waits for is read as Lean reads it. Any patience is a legal schedule; 16 is a judgment.
-\ While unswitched runs, or Forth compiles, a look only reads, as when nothing else is
-\ there to go on.
+\ While unswitched runs, or Forth compiles, or with no room for one more wait, a look only
+\ reads, as when nothing else is there to go on.
 16 constant look-patience
 : looks-restart ( -- ) 0 idle-looks ! task-runs @ looked-runs ! ;
 : idle-looks+ ( -- n ) task-runs @ looked-runs @ <> if looks-restart then
   1 idle-looks +! idle-looks @ ;
-: only-reads? ( -- flag ) idle-looks+ look-patience <  pinned @ or  state @ or
+: may-switch? ( -- flag ) pinned @ state @ or 0=  waiters @ waiters-most < and ;
+: only-reads? ( -- flag ) idle-looks+ look-patience <  may-switch? 0= or
   any-queued? waiters @ or 0= or ;
 areas? [if]
 : looked ( look -- t | 0 ) @ demand ;
@@ -403,8 +413,21 @@ areas? [if]
 \ A thunk that a waiting task computes, or a reference it has taken, is waited for like a
 \ task.
 : filled? ( addr -- flag ) @ 0<> ;
-: fill-awaited ( addr -- ) ['] filled? ['] no-demand suspend ;
+: fill-awaited ( addr -- ) ['] filled? wait-until ;
 ' fill-awaited is fill-wait
+areas? [if]
+\ Who gives a cell or a lock back may want it again at once, and no other task runs in
+\ between: he steps aside as one more who waits for it, and has his turn after those who
+\ waited before him (its-oldest). He does not wait until all of them are done: one may
+\ wait for what he does next. The walk is short: WithSeminorms.lean puts 8 million
+\ references back, with 4 waiters at most (2026-12-23).
+: taker? ( addr -- flag )
+  waiting begin @ dup while 2dup could-take? if 2drop true exit then repeat nip ;
+: in-turn ( addr -- true ) drop true ;
+: steps-aside ( addr -- )
+  dup taker? may-switch? and if ['] in-turn wait-until else drop then ;
+' steps-aside is cell-given
+[then]
 : any-done? ( tasks -- flag ) any-done 0<> ;
 : until-any ( tasks -- t )
   dup any-done? 0= if dup ['] any-done? ['] any-demand suspend then any-done ;
@@ -412,7 +435,7 @@ areas? [if]
 \ and every other waiter gone on to its end.
 : drained? ( x -- flag ) drop any-queued? waiters @ 1 > or 0= ;
 : drain ( -- )
-  any-queued? waiters @ or if 0 ['] drained? ['] no-demand suspend then ;
+  any-queued? waiters @ or if 0 ['] drained? wait-until then ;
 
 lf-rt set-current
 \ No task runs and none waits to run: what a copy of the process needs.
