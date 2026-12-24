@@ -1,7 +1,7 @@
 # Suspendable tasks: a waiting task gives the one thread back
 
-Status (2026-12-23): **designed, revised after its review** (plan row 9.4.9a); slice S0 written 2026-12-23, its Forth review open; no code of the stacks yet. Source references are to 6e2a41377. **M** measured (the output file is named; they are in `.claude/work/tasks/` of the main checkout),
-**R** read in the source, **E** estimated. The machine was busy: times are rough. Prototypes: `proto`, `proto2` there.
+Status (2026-12-23): **designed, reviewed twice (go for S1)** (plan row 9.4.9a); slice S0 written and reviewed 2026-12-23; no code of the stacks yet. Source references are to 6e2a41377. **M** measured (the output file is named; they are in
+`.claude/work/tasks/` of the main checkout), **R** read in the source, **E** estimated. Times are rough. Prototypes: `proto`, `proto2` there.
 
 ## 1. For the owner, in plain words
 
@@ -9,8 +9,8 @@ Lean runs a file's proofs as separate tasks on several threads. We run them on o
 have ended. In `WithSeminorms.lean` the upper task needs a result of the lower one: neither moves, and we stop with status 2. Lean has no such stop. The cure is the classic Forth one: a waiting task keeps its own stacks and we switch to
 another task, as PAUSE does. A prototype of about 70 lines does this, and with it the file ends with status 0, every constant equal to Lean's. The kernel's verdicts must not depend on it: while a declaration is being checked no other task
 runs at all, with or without a switch; if one does, the whole run counts for nothing (section 7). Tasks still take turns; nothing runs in parallel, nothing gets faster.
-**Recommendation:** build it in three slices, about 310 lines of Forth (E): S0 the locks around the kernel, useful today, S1 the stacks, ending with that file at status 0, S2 the rest. No question for you now. On Gforth 0.7.3 the old way
-and its stop stay: it lacks guarded task stacks.
+**Recommendation:** build it in three slices, about 310 lines of Forth (E): S0 the locks around the kernel, useful today, S1 the stacks, ending with that file at status 0, S2 the rest. No question for you now. On Gforth 0.7.3 the stop
+stays: no guarded stacks.
 
 ## 2. The deadlock, shown
 
@@ -64,10 +64,11 @@ many as tasks waiting at once plus one (M: 4 for 11,071 tasks run), not one per 
 | `areas? ( -- flag )` | the host has guarded areas: each experimental word it uses is tested (Gforth 1.0) |
 | `area-new ( xt u-data u-return u-float u-locals -- area ior )` | stacks with guard pages by `gforth_create_thread`, no thread, no pipe; the number buffer and the start values that `newtask4` and `thread-init` give; xt runs at the first switch and never returns |
 | `area-go ( area -- )` | the switch: `handler`, rp, fp, lp and sp saved, the carried user variables copied over, `up!`, the other's restored; counted |
-| `area-self ( -- area )`, `area-trim ( area -- )`, `area-free ( area -- )` | the one running; an idle one's used pages given back (`madvise`, S2); all of it given back (`munmap`) |
+| `area-self ( -- area )`, `area-trim ( area -- )` | the one running; an idle one's used pages given back (`madvise` over the four stacks, S2) |
 
-**Runtime, `src/rt/tasks.fs`.** One word replaces the three waiting loops: `suspend ( x test demand -- )` waits until `test ( x -- flag )` holds, working toward `demand ( x -- t|0 )`. `work`, `demand`, `run-worker` and the queues stay. The
-waiters are a list linked through their records, newest first (no library word gives the newest of several). Where `areas?` is false, `suspend` is today's loop.
+**Runtime, `src/rt/tasks.fs`.** One word replaces the three waiting loops: `suspend ( x test demand -- )` waits until `test ( x -- flag )` holds, working toward `demand ( x -- t|0 )`. It tests `pinned` first, before it saves anything: else
+it could go on with an older waiter that is ready, inside a check and without a task leaving its queue. `work`, `demand`, `run-worker` and the queues stay. The waiters are a list linked through their records, newest first (no library word
+gives the newest of several). Where `areas?` is false, `suspend` is today's loop.
 
 | State | Where it is | At a switch |
 |---|---|---|
@@ -78,8 +79,8 @@ waiters are a list linked through their records, newest first (no library word g
 | current task, heartbeat count, streams, `woken-run` | the runtime's context record | saved in the waiter's record and given back |
 | queues, counts, waiters, idle areas | the same record | shared by a context's tasks on purpose |
 | `el` | context record | in use for the whole run, by the main program only |
-| `kd` `ks` `aq` `cl` `bx` `ib` `lx` `rb` `cp` `apart` `ks-over` `exported-view` `rv` `meant` `mp` `st` `mx` `bare` | the bridge's context records | not saved: used in a pinned check, or with no wait while in use (R, each entry read) |
-| `co` (with `lx`, in `mk-cases-on`), `program` and its emitter, `io-state`, `exception`, the apply frame, `tm` | context records | not saved: only pure Lean functions, or no Lean code, run while they are in use; `tm` is time only |
+| `kd` `ks` `aq` `cl` `bx` `ib` `lx` `rb` `cp` `apart` `ks-over` `exported-view` `rv` `meant` `mp` `st` `mx` `bare` `alike` | the bridge's context records | not saved: used in a pinned check, or with no wait while in use (R, each entry read) |
+| `co` (with `lx`, in `mk-cases-on`), `program` and its emitter, `missing-last`, `io-state`, `exception`, the apply frame, `tm` | context records | not saved: only pure Lean functions, or no Lean code, run while they are in use; `tm` is time only |
 
 - **THROW** stays inside its area. One that no CATCH of the task takes goes to the newest waiter, as today: the `finally`s run, newest first, down to the main program. Ctrl-C (THROW -28) should go the same way (E; S1 tests it).
 - **Counts and frees:** a free can resolve a promise and run its `sync` dependent, which may wait (M, `review/a.fs`). The free's work list is on the stack, so it bears a switch, as it bears a nested run today.
@@ -88,25 +89,25 @@ waiters are a list linked through their records, newest first (no library word g
 ## 5. Stack sizes and the life of an area
 
 - **As large as the main program's**: 64 MB data, 128 MB return, 64 MB locals, 1 MB float: addresses, not memory. A smaller size could make the kernel refuse in a task what it accepts in the main program ("recursed too deep").
-- **Cost** (M, `probe/t8.out`, `t9.out`): 10 ns a switch; 0.15 ms for a new area and about 40 KB (20 of stack, 19 of page tables); 1,000 areas reserve 263 GB of addresses; 5,000 work. The most used in `WithSeminorms.lean` was 1.4 MB of
-  locals (M, `pws.out`).
+- **Cost** (M, `probe/t8.out`, `t9.out`): 10 ns a switch; 0.15 ms for a new area and about 40 KB (20 of stack, 19 of page tables); 1,000 areas reserve 263 GB of addresses. `WithSeminorms.lean` used at most 1.4 MB (M, `pws.out`).
 - **Limit:** 1,000 waiters (a judgment; Linux's older default of 65,530 mappings allows 6,500 areas). Beyond it, or when the system refuses an area, a message and **status 3**, no switch made.
-- **Overflow** is a THROW with the main stacks' codes: -5 return, -3 data, -2058 locals, -44 float, -4 underflow (M, `t8.out`; the first four on the main stacks in `t7.out`). Of the locals it is no "deep recursion" to `addDecl` and ends in
-  status 5, as today.
-- **Freeing.** Idle areas are reused, newest first; `context-teardown` frees them with `munmap`: 2,000 areas made, used and freed left no memory, address or mapping behind (M, `probe/t15.out`).
-- **Waiters left over.** When the main program throws, or ends first, the others are dropped: nothing of them runs, their area is freed, what they held stays until the process ends; the slots they had written are whole, as each was written
-  under one pin. `finalize-task-manager` returns only when the queue is empty *and no waiter is left*; one that can never go on is a deadlock, status 2 (Lean's own finalizer would hang). `recheck` refuses to begin while a waiter remains.
+- **Overflow** is a THROW with the main stacks' codes: -5 return, -3 data, -2058 locals, -44 float, -4 underflow (M, `t8.out`; the first four on the main stacks in `t7.out`).
+- **Never unmapped.** Idle areas are kept for reuse, newest first, until the process ends: the engine adds a signal stack whose size depends on the processor, and no Forth word tells the length. Most they can hold: 1,000 areas, so 263 GB of
+  addresses; of memory, until S2, each one's deepest use so far (about 40 KB if hardly used, 257 MB if its stacks were once full); from S2 on about 40 KB each, 40 MB in all. A context's teardown leaves its areas (only tests do that).
+- **Waiters left over.** When the main program throws, or ends first, the others are dropped: nothing of them runs, their areas and what they held stay until the process ends; the slots they had written are whole, as each was written under
+  one pin. `finalize-task-manager` returns only when the queue is empty *and no waiter is left*; one that can never go on is a deadlock, status 2 (Lean's own finalizer would hang). `recheck` refuses to begin while a waiter remains: status
+  5, as `finalize-task-manager` has just promised that there is none.
 
 ## 6. Order
 
 - **Nobody waits:** exactly as today. **Somebody waits:** the next task is chosen by today's rule for the newest waiter. Before each choice the waiters are asked, newest first, whether their wait is over; the first such goes on.
-- **Bounded** (S1): after 256 resumptions in a row the oldest ready waiter, then the queue's next, has its turn. Else two tasks that hand promises to and fro keep all others waiting: a queued third one ran after 1,999 of 2,000 rounds (M,
-  `review/c.fs` on `proto2`; today's runtime stops there with status 2).
-- **An endless handshake** then runs for ever, as in Lean, where today it stops; the main program still ends if what it waits for can be made. After a million resumptions with no other task run, one line on standard error says that tasks
-  only wake each other. ELAB.md names the case.
-- **Bytes:** the report lists declarations in the order they were accepted, and that can change for a file that passes today when an older waiter is ready first. Shown equal: `two.lean` (M). So S1 begins with the elab corpus on `proto2`,
-  compared byte for byte.
-- **What Lean promises** (R, `object.cpp` 1020-1042): higher priority starts first, and a waiting pool task makes room for one more worker. No order between tasks; every order above is one its threads could take.
+- **Bounded** (S1): each choice that passes over the queue's head is counted: a waiter resumed, a task demanded, a woken one taken. After 1,024 of them (a judgment; the corpus will show whether it changes an order) the oldest ready waiter
+  goes on, and at the next choice the head has its turn; only then (or with an empty queue) does the count begin again. Without it two tasks that hand promises to and fro, or one that starts a task and waits for it again and again, keep all
+  others waiting: a queued third one ran after 1,999 of 2,000 rounds (M, `review/c.fs`, `review/d.fs` on `proto2`). Both are tests of S1.
+- **An endless handshake** then runs for ever, as in Lean, where today it stops; the main program still ends if a queued task or a ready waiter can make what it waits for. After a million resumptions since a task last began, one line on
+  standard error says that tasks only wake each other. ELAB.md names the case.
+- **Bytes:** the report lists declarations in the order they were accepted, and that can change for a file that passes today when an older waiter is ready first. The proof is the elab corpus on S1's own code, each difference explained.
+- **What Lean promises** (R, `object.cpp` 1020-1042): higher priority starts first, and a waiting pool task makes room for one more worker. Every order above is one its threads could take.
 - **No busy waiting:** no waiter ready and no task to run is a real deadlock: message (Lean would wait for ever too), status 2. **Looks** (`IO.hasFinished`): in S2 the looker is put aside after 16 looks for one task's run, so a task begun
   that way may wait for the looker. A task that never waits and never ends still keeps the thread (9.4.9w).
 
@@ -117,18 +118,18 @@ Three doors: a wait, which runs tasks on top of itself; the 16th look; and a `sy
 
 1. **The pin.** `unswitched ( i*x xt -- j*x )` runs xt with the context's `pinned` cell true and gives the old value back, after a THROW too. It goes around every entry of the bridge into the kernel: the whole of `guarded` (every
    `addDecl`), a question from `aq-start` on, and **the whole of `recheck`**, whose session and imports' checks decide a `module` file's verdicts too. `toKernelEnv`, the one call meant to wait, precedes it.
-2. **While pinned nothing runs.** A wait for an unfinished task is refused before a task leaves its queue: an internal panic. A look only reads. A `sync` task is queued at the highest level instead of run; file code could notice that only
-   by asking, right after the call, whether that task has finished.
+2. **While pinned nothing runs.** A wait for an unfinished task is refused before a task leaves its queue: an internal panic. A look only reads. A `sync` task is queued at the highest level instead of run; a known difference: in Lean that
+   task has run when `addDecl` returns, here it runs at the next wait, which file code could see by asking or by the task's effect.
 3. **The count, independent of the pin.** `unswitched` compares the number of tasks run (from S1 also of switches) and the current task before and after. As nothing runs in a pin, a difference is a pure alarm.
 4. **The fault sticks.** Some CATCHes swallow a THROW: `answer-read` in a question (the file then goes on), the kernel's own guard. So a refusal and a wrong count set a cell of the context that nothing clears, and the report and `.stop`
    test it before they print a verdict: status 5, "nothing of the file counts", whoever caught the THROW.
 5. **Between two checks** another task may add declarations, today and in Lean: each call brings its own environment, the session checks over the constants visible in that one, and a name clash is refused. A `module` file is judged by its
-   second check, after the last task and the last waiter.
+   second check, after the last task and waiter.
 6. S1 also refuses a switch while Forth compiles (`state`), with the sticky cell, as `emit.fs` turns a THROW into "does not compile".
 - **How a test sees it broken.** Every test asks that *no task ran* (`task-runs`, the task still queued) and only then for the status; else the count hides a missing pin. *Runtime:* a wait, a wait for any of several, 16 looks, a resolved
   and a freed promise with a `sync` dependent. *Bridge:* a wait planted in a Lean function that each entry calls (for `recheck` a hook of its own, as it sets `ks-over!`'s itself).
-- *Planted faults:* the pin missing at each entry; each of the three tests of point 2; `pinned` not given back after a THROW; the count not compared; the cell not set, not tested. In S1: `handler`, the context or BASE not carried, the
-  bound, a waiter left over.
+- *Planted faults:* the pin missing at each entry; each of the three tests of point 2; `pinned` not given back after a THROW; the count not compared; the cell not set, not tested. In S1: `suspend`'s test of `pinned` missing (an older waiter
+  ready, no task queued, a wait in a pin), `handler`, the context or BASE not carried, the bound, a waiter left over.
 - *Order:* the corpus once more with a test-only scheduler that takes the newest queued task first: verdicts, axioms and `--compare` the same (S1).
 
 ## 8. Slices
@@ -136,14 +137,14 @@ Three doors: a wait, which runs tasks on top of itself; the 16th look; and a `sy
 | | Contents | Forth lines (E, code) | Ends with |
 |---|---|---|---|
 | **S0** | section 7, points 1 to 4: pin, the three doors, count, sticky cell | **about 40**; tests 120 | no task's code can run inside a check; the elab corpus byte for byte as before; mergeable without S1 |
-| **S1** | corpus on `proto2` first; `lib/area.fs` 85; `suspend`, waiters, loop, bound, limit, life of an area in `tasks.fs` 130, less 20 removed; `elab.fs`'s texts, status 3 and `recheck`'s refusal 15 | **about 210 to 230**; tests 300 | `WithSeminorms.lean` at `--compare` status 0; `chain`, `shake`, `two` at 0, `self` at 2; the corpus's verdicts unchanged |
+| **S1** | two commits, each with its Forth review: (1) `lib/area.fs` 80; (2) `suspend`, waiters, loop, bound, limit, idle areas in `tasks.fs` 130, less 20 removed; `elab.fs`'s texts, status 3 and `recheck`'s refusal 15 | **about 205 to 225**; tests 300 | `WithSeminorms.lean` at `--compare` status 0; `chain`, `shake`, `two` at 0, `self` at 2; the corpus's verdicts unchanged |
 | **S2** | looks put aside; waits for a lock held by a waiting task, for a closed term being computed, for a reference taken by `ST.Ref.take` (today a fault, status 5) and for the recursive mutex (today it lets two tasks in, `sync.fs` 53); `area-trim`; 1,000 waiters | **about 60**; tests 150 | the review's probes and `Tasks.lean` equal to pinned Lean; `RUNTIME.md` lists the 16 looks as one legal order of tasks |
 
-- Tests of S1: `tests/lib/area.fs` (switch, THROW and nested CATCH, every overflow, refusal, freeing, two contexts, another BASE), `tests/rt/tasks.fs` (order, streams, heartbeats, THROW to the newest waiter, limit, the handshake, a waiter
-  left), the four small files in the corpus. Documents with S1: ELAB.md, RUNTIME.md, the library lists.
+- Tests of S1: `tests/lib/area.fs` (switch, THROW and nested CATCH, every overflow, refusal, reuse, two contexts, another BASE), `tests/rt/tasks.fs` (order, streams, heartbeats, THROW to the newest waiter, limit, the bound's two cases, a
+  waiter left), the four small files in the corpus. Documents with S1: ELAB.md, RUNTIME.md, the library lists.
 
 ## 9. Risks
 
-1. **Gforth's internals** are marked experimental. Gforth is pinned at 1.0.0; without one of the words the old way stays. A new Gforth needs `tests/lib/area.fs` first.
+1. **Gforth's internals** are marked experimental. Gforth is pinned at 1.0.0; without one of the words the old way stays.
 2. **State changed and put back in last-in-first-out order** breaks, because a lower waiter may go on before an upper one. Section 4's table lists every record of today; a new one must be added. The newest-first test looks for a missed one.
-3. **Measured on one large file** and small ones, with prototypes without the locks of section 7 (`proto`) or with one pin (`proto2`, never fired on the small files).
+3. **Measured on one large file** and small ones, with prototypes that lack the locks of section 7 or have one pin.
