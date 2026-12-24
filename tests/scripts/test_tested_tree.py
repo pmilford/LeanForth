@@ -614,7 +614,8 @@ class DataOutsideGit(unittest.TestCase):
     recorded for it."""
     NEED = {"test-il-init": "SEED", "test-il-lean": "SEED", "test-il-frontend": "SEED", "test-il-import": "SEED",
             "test-kernel-calls": "SEED", **{f"test-elab-{part}": "SEED" for part in range(1, 6)},
-            "test-elab-modules": "SEED", "test-il-mathlib": "MATHLIB", "reference-mathlib-imports": "MATHLIB"}
+            "test-elab-modules": "SEED", "test-elab-all": "SEED", "test-il-mathlib": "MATHLIB",
+            "reference-mathlib-imports": "MATHLIB"}
 
     def make(self, target, missing, required):
         env = {k: v for k, v in os.environ.items() if not k.startswith(("MAKE", "MFLAGS", "REQUIRE_"))}
