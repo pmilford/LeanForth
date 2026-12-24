@@ -660,30 +660,30 @@ partial def poll (flag : IO.Ref Bool) (p : IO.Promise Unit) : BaseIO Unit := do
 theorem t : 1 = 1 := rfl
 === waiter-behind-lookers
 same-output
-partial def ball (flag : IO.Ref Bool) (fin never : IO.Promise Unit) (r : IO.Ref (IO.Promise Unit × IO.Promise Unit)) (i : Nat) : IO Unit := do
+partial def ball (flag : IO.Ref Bool) (fin never : IO.Promise Unit) (r : IO.Ref (IO.Promise Bool × IO.Promise Unit)) (i : Nat) : IO Unit := do
   let (a, b) ← r.get
   if i == 100 then fin.resolve ()
-  if ← flag.get then a.resolve (); return
+  if ← flag.get then a.resolve true; return
   if i % 50 == 49 then for _ in [0:17] do discard <| IO.hasFinished never.result!
   let a' ← IO.Promise.new; let b' ← IO.Promise.new
   r.set (a', b')
-  a.resolve ()
+  a.resolve false
   discard <| IO.wait b.result!
   ball flag fin never r (i+1)
-partial def back (flag : IO.Ref Bool) (r : IO.Ref (IO.Promise Unit × IO.Promise Unit)) (ab : IO.Promise Unit × IO.Promise Unit) : IO Unit := do
-  discard <| IO.wait ab.1.result!
+partial def back (r : IO.Ref (IO.Promise Bool × IO.Promise Unit)) (ab : IO.Promise Bool × IO.Promise Unit) : IO Unit := do
+  let last ← IO.wait ab.1.result!
   let n ← r.get
   ab.2.resolve ()
-  if ← flag.get then return
-  back flag r n
+  if last then return
+  back r n
 #eval show IO Unit from do
   let flag ← IO.mkRef false
   let fin : IO.Promise Unit ← IO.Promise.new
   let never : IO.Promise Unit ← IO.Promise.new
-  let ab := ((← IO.Promise.new : IO.Promise Unit), (← IO.Promise.new : IO.Promise Unit))
+  let ab := ((← IO.Promise.new : IO.Promise Bool), (← IO.Promise.new : IO.Promise Unit))
   let r ← IO.mkRef ab
   let t ← IO.asTask (ball flag fin never r 0)
-  let u ← IO.asTask (back flag r ab)
+  let u ← IO.asTask (back r ab)
   discard <| IO.wait fin.result!
   flag.set true
   discard <| IO.wait t
@@ -706,6 +706,109 @@ partial def deep : Nat → IO Unit
 #eval show IO Unit from do
   deep 20
   IO.println "done"
+theorem t : 1 = 1 := rfl
+=== recursive-lock-in-a-sync-task
+same-output
+import Std.Sync.RecursiveMutex
+#eval show IO Unit from do
+  let m ← Std.BaseRecursiveMutex.new
+  let p : IO.Promise Nat ← IO.Promise.new
+  let s ← BaseIO.mapTask (sync := true) (t := p.result?) fun _ => do
+    m.lock
+    m.unlock
+  m.lock
+  p.resolve 1
+  m.unlock
+  IO.wait s
+  IO.println "done"
+theorem t : 1 = 1 := rfl
+=== lock-wanted-again-at-once
+same-output
+import Std.Sync.Mutex
+partial def hold (m : Std.BaseMutex) (flag : IO.Ref Bool) : IO Unit := do
+  unless ← flag.get do
+    m.lock
+    discard <| IO.wait (← IO.asTask (prio := .dedicated) (IO.sleep 1))
+    m.unlock
+    hold m flag
+#eval show IO Unit from do
+  let m ← Std.BaseMutex.new
+  let flag ← IO.mkRef false
+  let begun : IO.Promise Unit ← IO.Promise.new
+  let a ← IO.asTask (prio := .dedicated) (do m.lock; begun.resolve (); discard <| IO.wait (← IO.asTask (prio := .dedicated) (IO.sleep 5)); m.unlock; hold m flag)
+  discard <| IO.wait begun.result!
+  m.lock
+  flag.set true
+  m.unlock
+  discard <| IO.wait a
+  IO.println "done"
+theorem t : 1 = 1 := rfl
+=== lock-wanted-again-with-a-partner
+same-output
+import Std.Sync.Mutex
+partial def hold (m : Std.BaseMutex) (flag : IO.Ref Bool) (news : IO.Promise Bool) : IO Unit := do
+  m.lock
+  let p : IO.Promise Unit ← IO.Promise.new
+  discard <| IO.asTask (prio := .dedicated) (do IO.sleep 1; p.resolve ())
+  discard <| IO.wait p.result!
+  let next : IO.Promise Bool ← IO.Promise.new
+  let last ← flag.get
+  let partner ← IO.mapTask (prio := .dedicated) (fun _ => IO.wait next.result!) news.result!
+  news.resolve last
+  m.unlock
+  if last then
+    next.resolve true
+    discard <| IO.wait partner
+  else hold m flag next
+#eval show IO Unit from do
+  let m ← Std.BaseMutex.new
+  let flag ← IO.mkRef false
+  let begun : IO.Promise Unit ← IO.Promise.new
+  let a ← IO.asTask (prio := .dedicated) (do begun.resolve (); hold m flag (← IO.Promise.new))
+  discard <| IO.wait begun.result!
+  discard <| IO.wait (← IO.asTask (prio := .dedicated) (IO.sleep 5))
+  m.lock
+  flag.set true
+  m.unlock
+  discard <| IO.wait a
+  IO.println "done"
+theorem t : 1 = 1 := rfl
+=== ref-wanted-again-at-once
+same-output
+partial def hold (r : IO.Ref Nat) (flag : IO.Ref Bool) : IO Unit := do
+  unless ← flag.get do
+    let p : IO.Promise Nat ← IO.Promise.new
+    discard <| IO.asTask (prio := .dedicated) (do IO.sleep 1; p.resolve 1)
+    r.modify fun n => n + p.result!.get
+    hold r flag
+#eval show IO Unit from do
+  let r ← IO.mkRef 0
+  let flag ← IO.mkRef false
+  let a ← IO.asTask (prio := .dedicated) (hold r flag)
+  for _ in [0:20] do discard <| IO.hasFinished a; IO.sleep 5
+  discard <| IO.wait (← IO.asTask (prio := .dedicated) (IO.sleep 5))
+  discard <| r.get
+  flag.set true
+  discard <| IO.wait a
+  IO.println "done"
+theorem t : 1 = 1 := rfl
+=== condvar-of-four-waiting-tasks
+same-output
+import Std.Sync.Mutex
+#eval show IO Unit from do
+  let m ← Std.Mutex.new (0 : Nat)
+  let c ← Std.Condvar.new
+  let mut ts := #[]
+  for _ in [0:4] do
+    ts := ts.push (← IO.asTask (m.atomicallyOnce c (return (← get) > 0) (modify (· - 1))))
+    IO.sleep 5
+  for i in [0:4] do
+    m.atomically (modify (· + 1))
+    if i % 2 = 0 then c.notifyOne else c.notifyAll
+  m.atomically (pure ())
+  c.notifyAll
+  for t in ts do discard <| IO.wait t
+  IO.println s!"left {← m.atomically get}"
 theorem t : 1 = 1 := rfl
 === sync-task-looks
 same-output

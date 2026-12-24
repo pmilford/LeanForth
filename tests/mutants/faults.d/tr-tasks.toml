@@ -36,8 +36,8 @@ reason = "a wait inside unswitched goes on with an older waiter or runs a task: 
 [[fault]]
 id = "pin-look-runs"
 file = "src/rt/tasks.fs"
-old = '''look-patience <  pinned @ or'''
-new = '''look-patience <'''
+old = '''pinned @ state @ or 0=  waiters @'''
+new = '''state @ 0=  waiters @'''
 test = "$GFORTH tests/rt/tasks.fs"
 reason = "the sixteenth look inside unswitched runs a task"
 
@@ -489,7 +489,7 @@ reason = "a reference that a waiting task modifies is read empty"
 [[fault]]
 id = "wait-lock-not-waited"
 file = "src/rt/sync.fs"
-old = '''over ['] free? ['] no-demand suspend  swap ! ;'''
+old = '''over ['] free? wait-until  swap ! ;'''
 new = '''swap ! ;'''
 test = "$GFORTH tests/rt/waits.fs"
 reason = "two tasks have one lock"
@@ -497,7 +497,7 @@ reason = "two tasks have one lock"
 [[fault]]
 id = "wait-reader-not-waited"
 file = "src/rt/sync.fs"
-old = '''dup ['] unwritten? ['] no-demand suspend  1 swap +! ;'''
+old = '''dup ['] unwritten? wait-until  1 swap +! ;'''
 new = '''1 swap +! ;'''
 test = "$GFORTH tests/rt/waits.fs"
 reason = "a reader has the lock with the writer"
@@ -505,7 +505,7 @@ reason = "a reader has the lock with the writer"
 [[fault]]
 id = "wait-recursive-owner"
 file = "src/rt/sync.fs"
-old = '''rec-owner @ current-task @ = or ;'''
+old = '''rec-owner @ thread-self = or ;'''
 new = '''rec-owner @ 0= or ;'''
 test = "$GFORTH tests/rt/waits.fs"
 reason = "a task does not know its own recursive lock, or another gets it"
@@ -530,8 +530,8 @@ reason = "a wait for a condition keeps the lock, and nobody can make it true"
 [[fault]]
 id = "wait-condvar-without-lock"
 file = "src/rt/sync.fs"
-old = '''suspend  m io-basemutex-lock ;'''
-new = '''suspend  0 box ;'''
+old = '''wait-until  m io-basemutex-lock ;'''
+new = '''wait-until  0 box ;'''
 test = "$GFORTH tests/rt/waits.fs"
 reason = "after the wait the lock is not had"
 
@@ -570,8 +570,8 @@ reason = "a task that only looks is told as a deadlock"
 [[fault]]
 id = "wait-look-while-compiling"
 file = "src/rt/tasks.fs"
-old = '''pinned @ or  state @ or'''
-new = '''pinned @ or'''
+old = '''pinned @ state @ or 0=  waiters @'''
+new = '''pinned @ 0=  waiters @'''
 test = "$GFORTH tests/rt/waits.fs"
 reason = "a look while Forth compiles sets the alarm"
 
@@ -582,3 +582,102 @@ old = '''public! then  ?none-waits ;'''
 new = '''public! then ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a file without the header is reported while a task of it still waits"
+
+# The repair after the review of S2.
+[[fault]]
+id = "wait-recursive-owner-a-task"
+file = "src/rt/sync.fs"
+old = '''synonym thread-self area-self ( -- x )'''
+new = ''': thread-self ( -- x ) current-task @ ;'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "a sync task on the holder's stack is shut out of a recursive lock (review S2 H1)"
+
+[[fault]]
+id = "wait-second-writer-let-in"
+file = "src/rt/sync.fs"
+old = ''': free? ( addr -- flag ) @ 0= ;'''
+new = ''': free? ( addr -- flag ) @ 1 < ;'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "a writer who waited has the lock with another writer (review S2 L3)"
+
+[[fault]]
+id = "wait-reader-not-counted"
+file = "src/rt/sync.fs"
+old = '''['] unwritten? wait-until  1 swap +! ;'''
+new = '''['] unwritten? wait-until  drop ;'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "a writer has the lock while a reader who waited reads (review S2 L3)"
+
+[[fault]]
+id = "wait-unlock-not-given"
+file = "src/rt/sync.fs"
+old = '''state 0 over ! cell-given 0 box ;'''
+new = '''state 0 swap ! 0 box ;'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "who unlocks and locks again at once keeps the lock for ever (review S2 M1)"
+
+[[fault]]
+id = "wait-recursive-unlock-not-given"
+file = "src/rt/sync.fs"
+old = '''dup @ if drop else cell-given then 0 box ;'''
+new = '''drop 0 box ;'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "the same with a recursive lock"
+
+[[fault]]
+id = "wait-put-not-given"
+file = "src/rt/io.fs"
+old = '''waiters @ if ref-m-value cell-given else drop then 0 box ;'''
+new = '''drop 0 box ;'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "who takes a reference again at once keeps it for ever (review S2 M1)"
+
+[[fault]]
+id = "wait-giver-any-turn-will-do"
+file = "src/rt/tasks.fs"
+old = '''{: | given[ 1 cells ] :}
+  given[ !  given[ ['] no-taker? wait-until ;'''
+new = '''drop {: | given[ 2 cells ] :}
+  run-count 0 given[ 2!  given[ ['] went-on? wait-until ;'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "a third task's turn ends the step aside, and the one who waits never has the lock"
+
+[[fault]]
+id = "wait-giver-first-again"
+file = "src/rt/tasks.fs"
+old = ''': no-taker? ( given -- flag ) @ taker? 0= ;'''
+new = ''': no-taker? ( given -- flag ) drop true ;'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "the step aside comes back before the other had the lock"
+
+[[fault]]
+id = "wait-newest-taker-first"
+file = "src/rt/tasks.fs"
+old = '''= if its-oldest then exit then @ repeat drop 0 ;'''
+new = '''= drop exit then @ repeat drop 0 ;'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "two who take a lock by turns keep it from a third"
+
+[[fault]]
+id = "wait-giver-steps-aside-anywhere"
+file = "src/rt/tasks.fs"
+old = '''dup taker? may-switch? and if'''
+new = '''dup taker? if'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "an unlock while unswitched runs sets the alarm"
+
+[[fault]]
+id = "wait-switch-with-no-room"
+file = "src/rt/tasks.fs"
+old = '''waiters @ waiters-most < and ;'''
+new = ''';'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "a look or an unlock with 4,000 waits stops the run (review S2 L2)"
+
+[[fault]]
+id = "wait-put-lets-go-first"
+file = "src/rt/io.fs"
+old = '''dup @ -rot !  ?dup if dec then'''
+new = '''dup @ ?dup if dec then !'''
+test = "$GFORTH tests/rt/sync.fs"
+reason = "a promise freed by a put runs its sync task, which reads the freed object (review S2 L1)"

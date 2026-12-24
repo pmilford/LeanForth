@@ -291,9 +291,10 @@ modules, then calls `lean_init_task_manager`, runs `main`, then
   (`traceBlock`, `SnapshotTask.get?`, `AddConstAsyncResult.commitCheckEnv`); only the
   server's loops poll.
 - **What a waiting task has**: a thunk it computes, a reference it has taken out (`ST.Ref.modify`), and a lock are waited for in the same way
-  (`fill-wait` in `io.fs`, `sync.fs`). A recursive mutex knows its task: another one waits, and its `tryLock` gives false. `Condvar.wait` lets the lock
-  go, waits for the next notification and takes the lock again; `notifyOne` ends every wait, which C++ allows (Lean's callers ask
-  their condition again). A closed term is not waited for: two tasks at once compute it twice, with the same value, where Lean's second one waits. A wait there would be refused inside a kernel check.
+  (`fill-wait` in `io.fs`, `sync.fs`). A recursive mutex knows the stack that has it, as one stack stands for one thread of Lean's: a `sync` task that runs on the holder's stack has it too, another task waits, and its `tryLock` gives false. (On Gforth 0.7.3, with one stack, it knows the task.)
+  Who lets a lock go, or puts a reference back, steps aside while a task that waits for it could go on, the one that has waited longest first: else he could take it again at once, for ever (`steps-aside`). C++ promises no such order, but in Lean the other gets it in practice. `Condvar.wait` lets the lock
+  go, waits for the next notification and takes the lock again; `notifyOne` ends every wait, which C++ allows: Lean's callers ask
+  their condition again, and a program that calls `wait` without asking can see the difference. A closed term is not waited for: two tasks at once compute it twice, with the same value, where Lean's second one waits. A wait there would be refused inside a kernel check.
 - **Deletion and cancellation**: a task whose last count goes before it finished is
   canceled and its closure let go unrun (unless it keeps itself alive: `IO.asTask`,
   `mapTask`, `bindTask`); its record is freed when its queue, its dependency or its run
