@@ -332,7 +332,7 @@ Where it departs from D3 to D7 and D12, this section holds. No kernel rule chang
 
 **Measured, 2026-12-24** (gforth-fast, load 13 to 16 on 10 processors, `--jobs 1 --compare-all`): ten files of the Mathlib survey, one from each tenth of those that took under 700 s. Processor time 1,035 s against 1,229 s with `--separate`, largest process 4.4 GB against 3.9 GB; all 623 report lines the same. The library process took about 460 s of it, for
 26,126 constants, which more files would share; a file's second copy took 0.1 to 7 s in eight files, 15 and 45 s in two (its own declarations). In that copy, taking the slots costs 0.1 to 2.8 s, and closing the library in the first copy 0.1 s. The kernel's axiom table, made again in each copy, and that closing grow with the library (E 5 s a file at 800,000 slots): look again when a run is that large.
-Memory of one session over Mathlib's first constants (nothing refused, no throw): 129 MB at 10,000, 692 at 50,000, 1,159 at 100,000, 1,288 at 110,000: a straight line, E 9.5 GB at 800,000; all module files read are 7.3 GB more (M). The waiting copy (D12) is not built: no check threw.
+Memory of one session over Mathlib's first constants (nothing refused, no throw): 129 MB at 10,000, 692 at 50,000, 1,159 at 100,000, 1,359 at 120,000, 1,280 at 140,000 (then ended): no worse than a straight line, so E at most 9.5 GB at 800,000; all module files read are 7.3 GB more (M). The waiting copy (D12) is not built: no check threw.
 
 **What is trusted, new:** the view (B-c, E 60 lines), the taking of a step (B-e, E 60), `ks-go-on` (E 20). Not trusted: the plan, the library's lookups, the closure's passes, `again`.
 

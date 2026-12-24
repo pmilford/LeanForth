@@ -432,6 +432,7 @@ Failing.lean: Lean reported errors; no declaration counts as accepted (status 1)
 Dying.lean: stopped: the file ended the process itself (status 2)
 Module.lean: accepted: 1 declarations; refused: 0 (status 0)
 files: 5; with status 0: 3; each checked in this run
+imported constants checked once for all files: 0; files checked again with all their imports: 1
 declarations checked as the file's code handed them over, not compared with a module file of Lean's: 5 files
 ```
 
@@ -446,9 +447,9 @@ The status is the most severe of the files'. Two ways of working, and the report
   handed them over" (`declarations` in the JSON), unless `--compare-all` compared them with Lean's module file.
   **Each constant of the imports is checked once in the run** ([ADR 0025](../adr/0025-library-checked-once.md)): before a file's second copy is made, the
   first process checks with LeanForth's kernel what the file's own built module needs of its imports, if it has not done so for a file before; the second copy goes on from there. It uses such a constant only when it is
-  the very one that this file's imports have under that name, and so is all that it rests on; anything else it checks itself. `importedCheckedBefore` in the summary says how many of `importedChecked` were known so.
+  the very one that this file's imports have under that name (or a theorem with the same statement and the same proof, which Lean puts into several modules), and so is all that it rests on; anything else it checks itself. `importedCheckedBefore` in the summary says how many of `importedChecked` were known so.
   Only a report that accepts the whole file is given that way (status 0, or 7 of the comparison). After any other, the file is checked once more with all its imports, as if none had been checked before, and that second report is
-  the one you see; `checkedAgain` says why. So a refusal is worded as by `--separate`, and a file with errors costs more than one without. A file whose built module is not in `--lean-path` gets right answers too, more slowly.
+  the one you see; `checkedAgain` says why. So a refusal is worded as by `--separate`, and a file with errors costs more than one without. A file whose built module is not in `--lean-path` gets right answers too, more slowly (the five files above have none).
   Should a check of the imports end in a fault, the files left are checked as by `--separate`, and `libraryFault` is true;
 - **`--separate`**: every file is checked from nothing by a process of its own, started anew, exactly as `elab FILE.lean` typed by hand, and shares nothing with
   another. It is the more conservative choice and slower: each process loads the seeds again. Where the system has no copies it is used without being asked, and a line says so. What it does not
