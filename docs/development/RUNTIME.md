@@ -292,7 +292,7 @@ modules, then calls `lean_init_task_manager`, runs `main`, then
   server's loops poll.
 - **What a waiting task has**: a thunk it computes, a reference it has taken out (`ST.Ref.modify`), and a lock are waited for in the same way
   (`fill-wait` in `io.fs`, `sync.fs`). A recursive mutex knows the stack that has it, as one stack stands for one thread of Lean's: a `sync` task that runs on the holder's stack has it too, another task waits, and its `tryLock` gives false. (On Gforth 0.7.3, with one stack, it knows the task.)
-  Who lets a lock go, or puts a reference back, steps aside while a task that waits for it could go on, the one that has waited longest first: else he could take it again at once, for ever (`steps-aside`). C++ promises no such order, but in Lean the other gets it in practice. `Condvar.wait` lets the lock
+  Who lets a lock go, or puts a reference back, steps aside if a task that waits for it could go on: he becomes one more who waits for it, and the one who has waited longest goes first. Else he could take it again at once, for ever (`steps-aside`). C++ promises no such order, but in Lean the other gets it in practice. `Condvar.wait` lets the lock
   go, waits for the next notification and takes the lock again; `notifyOne` ends every wait, which C++ allows: Lean's callers ask
   their condition again, and a program that calls `wait` without asking can see the difference. A closed term is not waited for: two tasks at once compute it twice, with the same value, where Lean's second one waits. A wait there would be refused inside a kernel check.
 - **Deletion and cancellation**: a task whose last count goes before it finished is

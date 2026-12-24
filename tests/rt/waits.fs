@@ -313,6 +313,18 @@ T{ io-basemutex-new to m ' base-locks ' unlocks fair-with -> 0 0 }T
 T{ io-baserecmutex-new to m ' rec-locks ' rec-unlocks fair-with -> 0 0 }T
 T{ io-basesharedmutex-new to m ' write-locks ' write-unlocks fair-with -> 0 0 }T
 T{ ' ref-takes ' ref-puts fair-with -> 0 0 }T
+\ He who has it now asks for it again and again until the giver, who goes on after unlock,
+\ has told him to end: the giver has his turn, though the lock is free each time.
+: spins ( w -- v ) drop
+  begin grab lets-go enough? 0= while 1 turns +! repeat 0 box ;
+: gives-then-tells ( w -- v ) drop grab p1 await lets-go true got-it ! 0 box ;
+: spin-with ( grab-xt lets-go-xt -- turns waiters ) is lets-go is grab
+  false got-it !  0 turns !  ['] gives-then-tells held-first  ['] spins spawn drop
+  then-freed turns @ swap ;
+T{ io-basemutex-new to m ' base-locks ' unlocks spin-with -> 0 0 }T
+T{ io-baserecmutex-new to m ' rec-locks ' rec-unlocks spin-with -> 0 0 }T
+T{ io-basesharedmutex-new to m ' write-locks ' write-unlocks spin-with -> 0 0 }T
+T{ ' ref-takes ' ref-puts spin-with -> 0 0 }T
 \ Two that take it by turns, and a third who waited before either came back for it.
 \ (The second turn is of the one who had begun to wait.)
 : takes-again ( w -- v ) drop
@@ -332,8 +344,9 @@ T{ io-basemutex-new to m ' base-locks is grab ' unlocks is lets-go third-waits -
 T{ lock-waited ' lets-go-pinned no-switch drain log@ -> 0 true false 2 }T
 T{ lock-waited ' lets-go-compiling no-switch drain log@ -> 0 true false 2 }T
 T{ lock-waited ' lets-go-full no-switch drain log@ -> 0 true false 2 }T
-\ Else at once: the other has had the lock before unlock comes back, with no other wait.
-T{ lock-waited unlocks log@ m state @ waiters @ -> 2 0 0 }T
+\ Else at once: the other has had the lock before unlock comes back, and has stepped aside
+\ in his turn.
+T{ lock-waited unlocks log@ m state @ waiters @ drain waiters @ -> 2 0 1 0 }T
 \ A THROW of the one who has it comes to him who gave it.
 : takes-and-throws ( w -- v ) drop base-locks 77 throw ;
 T{ io-basemutex-new to m promises base-locks ' takes-and-throws spawn drop ' frees spawn drop

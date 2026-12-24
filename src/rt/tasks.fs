@@ -417,15 +417,15 @@ areas? [if]
 ' fill-awaited is fill-wait
 areas? [if]
 \ Who gives a cell or a lock back may want it again at once, and no other task runs in
-\ between: he steps aside until no waiter for it could go on. (Until anything went on is
-\ not enough: a third task's turn would do.) The walk is short: WithSeminorms.lean puts 8
-\ million references back, with 4 waiters at most (2026-12-23).
+\ between: he steps aside as one more who waits for it, and has his turn after those who
+\ waited before him (its-oldest). He does not wait until all of them are done: one may
+\ wait for what he does next. The walk is short: WithSeminorms.lean puts 8 million
+\ references back, with 4 waiters at most (2026-12-23).
 : taker? ( addr -- flag )
   waiting begin @ dup while 2dup could-take? if 2drop true exit then repeat nip ;
-: no-taker? ( given -- flag ) @ taker? 0= ;
-: until-taken ( addr -- ) {: | given[ 1 cells ] :}
-  given[ !  given[ ['] no-taker? wait-until ;
-: steps-aside ( addr -- ) dup taker? may-switch? and if until-taken else drop then ;
+: in-turn ( addr -- true ) drop true ;
+: steps-aside ( addr -- )
+  dup taker? may-switch? and if ['] in-turn wait-until else drop then ;
 ' steps-aside is cell-given
 [then]
 : any-done? ( tasks -- flag ) any-done 0<> ;

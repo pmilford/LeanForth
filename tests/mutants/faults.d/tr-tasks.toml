@@ -635,20 +635,31 @@ reason = "who takes a reference again at once keeps it for ever (review S2 M1)"
 [[fault]]
 id = "wait-giver-any-turn-will-do"
 file = "src/rt/tasks.fs"
-old = '''{: | given[ 1 cells ] :}
-  given[ !  given[ ['] no-taker? wait-until ;'''
-new = '''drop {: | given[ 2 cells ] :}
-  run-count 0 given[ 2!  given[ ['] went-on? wait-until ;'''
+old = '''and if ['] in-turn wait-until else drop then ;'''
+new = '''and if drop {: | given[ 2 cells ] :}
+  run-count 0 given[ 2!  given[ ['] went-on? wait-until else drop then ;'''
 test = "$GFORTH tests/rt/waits.fs"
 reason = "a third task's turn ends the step aside, and the one who waits never has the lock"
 
 [[fault]]
 id = "wait-giver-first-again"
 file = "src/rt/tasks.fs"
-old = ''': no-taker? ( given -- flag ) @ taker? 0= ;'''
-new = ''': no-taker? ( given -- flag ) drop true ;'''
+old = '''if ['] in-turn wait-until'''
+new = '''if drop 0 ['] in-turn wait-until'''
 test = "$GFORTH tests/rt/waits.fs"
 reason = "the step aside comes back before the other had the lock"
+
+[[fault]]
+id = "wait-giver-until-none-could"
+file = "src/rt/tasks.fs"
+old = ''': steps-aside ( addr -- )
+  dup taker? may-switch? and if ['] in-turn wait-until else drop then ;'''
+new = ''': no-taker? ( given -- flag ) @ taker? 0= ;
+: until-taken ( addr -- ) {: | given[ 1 cells ] :}
+  given[ !  given[ ['] no-taker? wait-until ;
+: steps-aside ( addr -- ) dup taker? may-switch? and if until-taken else drop then ;'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "who has the lock asks again and again until the giver tells him to end, and the giver never goes on"
 
 [[fault]]
 id = "wait-newest-taker-first"

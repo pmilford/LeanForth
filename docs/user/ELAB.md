@@ -462,6 +462,8 @@ The status is the most severe of the files'. Two ways of working, and the report
 - a declaration that is refused for more than one reason can be refused for another of them; so a file whose code both replaces an import and falsifies which module it is of, with a theorem that is wrong over the
   real import, ended with status 2 in this run and 1 with `--separate`, refused in both. So did a file with a wrong theorem over a constant that
   only its code had imported or made: in this run no module is read that the file's text does not import;
+- a file with a wrong theorem that is refused because its code changed the list of its imports (status 2 both ways) can have that theorem as `rejected`, counted as refused, in this run and as `wrong as written` with
+  `--separate`, and names of its declarations can stand in this run's report where `--separate` gives the reason alone;
 - of a run that stopped early, only `--separate` lists what was accepted until then.
 
 A run of 12 files or more first compiles all of Lean's code, once for all of them: about 25 s and 1.7 GB, and 2 s less for each file.
