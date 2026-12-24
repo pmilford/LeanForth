@@ -219,7 +219,8 @@ lf-lib set-current
 : sleep-ms ( u -- ) 1000 * steady-us + sleep-until ;
 
 \ ---- What the system says of a file (struct stat of that processor).
-begin-structure /stat
+lf-lib-private set-current
+begin-structure /stat-fields
   2 cells +field stat-which       \ the device and the file's number there
   field: stat-link-count
   field: stat-mode-half           \ the mode in the low half, then the owner
@@ -230,6 +231,8 @@ begin-structure /stat
   2 cells +field stat-written-at
   5 cells +field stat-rest
 end-structure
+lf-lib set-current
+/stat-fields constant /stat
 : file-stat ( z-addr a-addr follow? -- errno | 0 )
   if nr-stat else nr-lstat then call-2 negate ;
 : stat-links ( a-addr -- u ) stat-link-count @ ;
