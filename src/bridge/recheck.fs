@@ -18,8 +18,8 @@
 \   - An import's constant that the file sees is the one in the private part of exactly
 \     the module that Lean's environment names (const2ModIdx), or, of equal theorems in
 \     several modules, of the one whose object the environment has. It must be what the
-\     file saw: the same object, or a theorem or a hidden body shown as an axiom, of equal type
-\     and universe parameters; else the parts differ, and it is refused as malformed.
+\     file saw: the same object, or a theorem or a hidden body shown as an axiom, of equal
+\     type and universe parameters; else the parts differ, and it is refused as malformed.
 \   - One that the file does not see is found by its name in all the private parts: those
 \     Lean has read, then, when it is in none of them, those of every module they import
 \     that Lean left out, read once.
@@ -171,8 +171,8 @@ lf-bridge-private set-current
   n m 0 source-main source perform shown-in dup x <> if drop 0 then ;
 \ Of equal theorems in several modules Lean's environment has the last that it read, but
 \ names the module of the first (finalizeImport, Environment.lean 2338-2345). The one that
-\ it has is the file's, so the module that holds it is asked: the one named, the one mp-find
-\ finds, else any that may be asked (the last can keep its own from the file).
+\ it has is the file's, so the module that holds it is asked: the one named, the one
+\ mp-find finds, else any that may be asked (the last can keep its own from the file).
 : held-in? ( x name number -- flag )
   dup 0< if 3drop false exit then  dup mp-sees? if object-in 0<> else 3drop false then ;
 : holder-among ( x name -- number | -1 )
