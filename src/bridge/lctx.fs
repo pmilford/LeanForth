@@ -26,6 +26,7 @@
 \   known-local+ ( name type info fvar -- )   known-let+ ( name type value fvar -- )
 \       a local for a free variable that the caller already has; one with a value is
 \       closed as a let, whatever xt close is given (C++'s mk_lambda)
+\   last-local-gone ( -- )          the newest local is none any more
 \   open-pi ( pi -- body )          a local for the binder (its type without
 \       optParam, autoParam and outParam marks: C++'s mk_local_decl_for), and
 \       the body with it for bvar 0
@@ -63,6 +64,7 @@ lf-bridge set-current
 : locals# ( -- i ) lx lx-fvars @ array-size ;
 : local ( i -- fvar ) lx lx-fvars @ swap array-uget-borrowed ;
 lf-bridge-private set-current
+: held-pop ( a-addr -- ) dup @ array-pop swap ! ;
 : decl@ ( i k -- x ) lx lx-decls @ rot array-uget-borrowed swap ctor-get ;
 : fvar-new ( i -- fvar ) 0 box swap box name-mk-num expr-mk-fvar ;
 lf-bridge set-current
@@ -78,6 +80,7 @@ lf-bridge set-current
 : local+ ( name type info -- ) 0 box locals# fvar-new decl+ ;
 : known-local+ ( name type info fvar -- ) counted 0 box swap decl+ ;
 : known-let+ ( name type value fvar -- ) counted >r counted 0 swap r> decl+ ;
+: last-local-gone ( -- ) lx lx-fvars held-pop  lx lx-decls held-pop ;
 : open-pi ( pi -- body )
   dup binding-name over binding-domain counted consume-annotations lx-keep
   2 pick binding-info local+  binding-body locals# 1- local expr-instantiate1 lx-keep ;

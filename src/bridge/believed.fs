@@ -25,14 +25,14 @@
 \   imports-believed ( env kenv -- outcome )  after the first check of the file whose
 \       final environments these are (borrowed until recheck-free), its session still
 \       open: the slots marked. Not ok when the parts of the modules do not pair
-\       (invalid), when the finished file's imports are not those of its text, or when the
-\       first check read those of others (unsupported); recheck-why says why
+\       (invalid), or when the finished file's imports are not those of its text
+\       (unsupported); recheck-why says why
 \   believed? ( d -- flag )  the slot d is a hidden proof or body, not checked; false for
 \       every slot when imports-believed was not run
 \   imports-shown ( d -- state )  settle's rule for an import's slot
 \
 \ Example (cli/elab.fs):
-\   imports-noted ... front-end ...
+\   ... front-end ...
 \   env kenv imports-believed ok? if kenv ['] imports-shown public settle ... then
 \
 \ State: recheck.fs's context record (rv-believed, a cell a slot) and settled.fs's.
@@ -48,23 +48,18 @@ lf-bridge-private set-current
 : not-first-text ( -- s )
   s" the file's code changed or reloaded what the file imports, so what its imports hide "
   msg-new s" cannot be believed" msg+ ;
-\ The first check indexed the modules when it first needed a hidden constant, or never.
+\ The first check indexed the modules of the text when it first needed a hidden constant
+\ (recheck.fs's parts-ready), or never.
 : not-begun ( outcome s -- outcome ) rv rv-why ! ;
 : imports-kept ( -- outcome )
   rv rv-env @ rv rv-kenv @ text-imports?
   if outcome-ok else outcome-unsupported not-first-text not-begun then ;
-: other-reads-text ( -- s )
-  s" the file's code added to an environment of its own, with other imports than the "
-  msg-new s" finished file's" msg+ ;
-: same-as-read ( -- outcome )
-  rv rv-header @ header same-reads?
-  if outcome-ok else outcome-unsupported other-reads-text not-begun then ;
 : paired-now ( env kenv -- outcome )
   imports-paired dup ok? 0= if unpaired-text not-begun then ;
 : parts-known ( env kenv -- outcome )
   env-source rv rv-source !  2dup rv rv-kenv ! rv rv-env !
   imports-kept dup ok? 0= if nip nip exit then drop
-  rv rv-header @ if 2drop same-as-read else paired-now then ;
+  rv rv-paired @ if 2drop outcome-ok else paired-now then ;
 
 \ ---- A constant as its module has it: in its private part, and as Lean read it.
 \ (The number is Lean's word for it: it need not be one of a module.)

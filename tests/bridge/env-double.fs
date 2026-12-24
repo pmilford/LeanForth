@@ -25,6 +25,13 @@ get-current lean-code set-current
 : _private.Lean.Environment.0.Lean.Kernel.Environment.add ( env c -- env' ) swap list-cons ;
 : Lean.Environment.toKernelEnv ( env -- kenv )
   dup as-env? if dup base-of dup inc swap dec then ;
+\ (A LocalContext: a List of LocalDecls, index, free variable's name, user's name, type
+\ and value; tag 1 for a let variable.)
+: Lean.LocalContext.mkEmpty ( unit -- lctx ) ;
+: Lean.LocalContext.mkLocalDecl ( lctx id name type info kind -- lctx' )
+  drop 0 {: l id n t i k :} 0 box id n t 0 4 2 ctor-n  l list-cons ;
+: Lean.LocalContext.mkLetDecl ( lctx id name type value nondep kind -- lctx' )
+  2drop {: l id n t v :} 0 box id n t v 1 5 2 ctor-n  l list-cons ;
 \ (A token here is a boxed Bool; the IO world is the compiled word's last argument.)
 : IO.CancelToken.isSet ( tk w -- u8 ) drop unbox ;
 : _private.Lean.Environment.0.Lean.Environment.updateBaseAfterKernelAdd ( env k d -- env' )

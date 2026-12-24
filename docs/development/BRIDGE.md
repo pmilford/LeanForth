@@ -170,38 +170,40 @@ Lean's `realizeConst` also sets itself while it makes `d.eq_1` for `simp [d]`, `
 `split`) check the declaration like any other, with the default fuel. Lean never checked
 what they refuse, so such a refusal is never counted as one of Lean's.
 
-### Lean's exceptions and Lean's names: the choices (2026-12-24, plan 9.4.9zw and zj)
+### Lean's exceptions and Lean's names
 
-Two things that Lean's kernel gives back are lost here: the constructor of an exception with its terms and local context
-(`declTypeMismatch env decl givenType`, `appTypeMismatch env lctx app funType argType`, `funExpected`, `typeExpected`,
-`letTypeMismatch`, `invalidProj`), and the names and kinds of the binders of an answer. LeanForth's kernel writes a term into its stores
-without names, and a refusal leaves a code, a site and two numbers (the steps used, or one type), not the terms. The kernel and
-its stores stay as they are in every way below, and none of them can change a verdict: each starts after it.
+LeanForth's kernel writes a term into its stores without names, and a refusal leaves a code, not the terms. Two untrusted files give Lean's
+code back what Lean's kernel has there. Neither changes a verdict: both start after one. (Built 2026-12-24, plan 9.4.9zw and zj, from a design
+of four ways that an architect read; a walk in the whole order of `type_checker.cpp` was dropped as a second type checker by hand.)
 
-| Way | What it repeats of Lean | What it uses of ours | Lines of Forth | What it reaches |
-|---|---|---|---|---|
-| W. A walk in the order of `type_checker.cpp` | `infer_type_core` whole, `whnf_core`, `whnf`, `reduce_nat`, `inductive_reduce_rec`, `quot_reduce_rec`, `instantiate_lparams`, `mk_binding` | the kernel for `is_def_eq` alone | 500 to 550 (a draft) | every constructor in Lean's order, names, kinds, mdata; but it is a second type checker by hand |
-| a. The terms that a refusal has at hand | nothing | `ks-code`; the declaration; for the given type one question, `check` of the value | 30 to 40 | `declTypeMismatch`; not `appTypeMismatch`: which application it was is not in the record |
-| b. Names from the terms asked about | nothing | the patterns of `mdata.fs` (`like?`), `ks-looked`'s constants, `read-back.fs`'s answer | 50 to 60 | names and kinds where all binders that can be the source agree; else today's `x` and today's line |
-| c. The smallest refused part | the order of the children in `infer_type_core`, no inference and no reduction | `ask.fs`'s questions `check` and `whnf`; Lean's `LocalContext.mkLocalDecl` for the binders passed | 80 to 100 | all six constructors with their terms and context, in Lean's order |
+**The exception** (`fault.fs`). `declTypeMismatch`, `funExpected`, `typeExpected`, `letTypeMismatch`, `appTypeMismatch` and `invalidProj` carry
+terms and a local context. The kernel's code already says which of them it is, as it checks in Lean's order. So the refused term is taken
+apart in the same step of the session, the Lean expression beside the stored node, and each part is put to the kernel's own inference, whnf and
+comparison: down into the first part that is refused when all asked before it pass. No rule of typing is in the file, only the order of the parts:
 
-**b in more detail.** Every binder of Lean's answer comes, instantiated, from a binder of the term asked about, of its locals' types and
-values, or of a constant that the check looked up: the argument that `mdata.fs` rests on already. A binder of the answer is matched
-with each of those as a pattern whose loose variables stand for anything. When all that match have one name and one kind, these are
-Lean's; when they differ, nothing is guessed.
+| Node | Order |
+|---|---|
+| `f a` | `f`; is its type a `forall` (`funExpected`, with the whole application); `a`; else `appTypeMismatch` |
+| `fun`, `forall` | the domain; is it a type (`typeExpected`); the body, with a new local variable; of a `forall`, is that a type |
+| `let` | the type; is it one; the value; its type against the let's (`letTypeMismatch`); the body |
+| projection | its structure; else `invalidProj` |
+| declaration | its type; is it one; its value; else `declTypeMismatch` |
 
-**c in more detail.** A refused term is asked part by part, in Lean's order: of `f a` first `f`, then `a`; of a binder its domain,
-then the body with a new local variable; of a `let` its type, its value, its body; of a projection its structure. The first part that
-`check` refuses is taken next. When it has none, the fault is this node's own, and what the node is says which: an application whose function's
-type has the normal form of a `forall` is `appTypeMismatch`, else `funExpected`; a domain that is no type `typeExpected`; a `let` `letTypeMismatch`;
-a projection `invalidProj`; a constant, a level or a variable has the audit's own words. The types in the exception are
-the kernel's answers, named by b. A refused declaration goes the same way with its type, then its value; when both are accepted it is a's
-`declTypeMismatch`. The cost is at most two questions a level, each no dearer than the check that failed, with a limit on their
-number; past it, or when a question has no answer, today's `other` stays.
+A place counts only when its throw is the one that the code names; else, or below 1,000 levels, the exception stays `other` and is told. What
+passed is in the inference's cache, so a part costs about nothing the second time. The kernel's refusal of a declaration (`add-decl.fs`) is asked for so afterwards
+(`refusal-settled` in `ask.fs`): the type applied to the value is the term of a question of LeanForth's own, whose notes for the report are
+taken back. The report's own text of the refusal stays the heading.
 
-**What is silent today** is the worst of it: `Environment.addDeclCore`'s `other` is told nowhere, so a file whose code catches it can end with
-status 0 on a theorem that Lean rejects. In every way an exception that is still another than Lean's gets the line and the
-status 2 that `Lean.Kernel.check`'s has. Recommended: a, b and c.
+**The names** (`guess.fs`). The type of a variable, of a constant, of an application of one and of a `fun` over these is put together from the
+Lean terms themselves, with their names, kinds and metadata. It is a guess: it is given only when Lean's `==` says that it equals what
+the kernel found, but for the metadata, which the guess has as Lean has it. A normal form that equals the term asked about is that term. Every other binder is `x` and explicit, and told.
+
+**What is told, and what is not.** `kernel-lost-each` has a fourth name, `Lean.Environment.addDeclCore`, for an exception that can be another
+than Lean's: a mutual or inductive declaration's, one whose place was not found, and an unknown constant or a wrong universe
+level in a term where Lean can come to a type error first. The status is then 2, unless Lean reported an error itself. `kernel-bare-each` has it for a given type with made-up names.
+Not told: the numbers in the names `_kernel_fresh.N` of the variables in an exception's context (Lean counts all that its
+check made), and an `mdata` that the given type of an exception may lack when the guess does not fit; and a name that Lean's
+cache of types takes from another subterm, equal but for its binders' names.
 
 ### Questions to the kernel
 
@@ -223,8 +225,8 @@ session's check word is `judge-slot`, which takes a waiting question, runs it an
    its context; the question's job is done on the rest (inference, `lf-whnf-on`, the comparison) and its result read back
    (`read-back.fs`) as a Lean object into a cell. A no of `isDefEq` counts only when the kernel decided it.
 4. **The answer** is read from that cell and from how the check ended before it was rejected, never from the outcome.
-   Without one: for `check`, when the kernel gives a rule, `other` with Lean's heading alone, told as an error that can be
-   another than Lean's (`kernel-lost-each`, status 2; Lean's exception carries terms); else `other "LeanForth: Lean.Kernel.X has no
+   Without one: for `check`, when the kernel gives a rule, Lean's exception with its terms (above), or, when its place is not found,
+   `other` with Lean's heading, told as an error that can be another than Lean's (`kernel-lost-each`, status 2); else `other "LeanForth: Lean.Kernel.X has no
    answer: ..."`, noted (`rt/io.fs`'s `io-asked-noted`), so that `elab` ends with status 2. A THROW of a kernel word breaks the session, as in a
    declaration's check; only the reading back is caught.
 
@@ -247,13 +249,13 @@ What it leaves: the slot, without owner, and the imported constants it needed, c
 What is left: the room its slot takes among the session's expressions; and in a `module` file a hidden constant that a question
 needed counts as one that a declaration needed, so a declaration of the same name is then `not supported` (`ks-clash`).
 
-**Differences from Lean.** The stores have no binder names and no `mdata`: each binder of an answer is named `x`, with
+**Differences from Lean.** The stores have no binder names and no `mdata`: each binder of an answer that `guess.fs` cannot name is `x`, with
 the default binder info, and `kernel-bare-each` then gives `elab` a line for its report; the status stays. An `mdata` counts for
 Lean's `==`, so an answer that may have lost one is noted apart (`kernel-lost-each`), and the status is 2. `mdata.fs` says when: the term under
 each mdata node of the term asked about (with its free variables, and of its locals' types and values), and of every constant that the check looked up by name (the only ones whose type, value or
-rules it can have copied: the check's candidate lists its look-ups), is a pattern (for `check`, when one matches, a second step infers
+rules it can have copied: the check's candidate lists its look-ups; a constant's type for `check` alone, as `whnf` copies none), is a pattern (for `check`, when one matches, a second step infers
 the type without checking, and only what that looks up counts, not what was unfolded to compare two types), whose bound variables stand for anything, and
-the answer has a node that matches one (but for the head of a normal form, where Lean strips it). A match can be chance. Most
+the answer has a node that matches one (but for the head of a normal form and of the term it is of, where Lean strips it). A match can be chance. Most
 mdata are the `@&` of a binder's type, matched with the types of binders alone. One around nothing but a
 parameter (`@& α`, `inaccessible(n)`) matches every node of an answer, so each answer made of such a constant is told; and one around a
 `fun`, or around one applied, since it stops Lean's `cheap_beta_reduce`. Two binder types leave their binder and are matched with every node: that
@@ -267,16 +269,13 @@ loose variable or an unknown constant, while a wrong type that the reduction doe
 **Differences from Lean** (each pinned by `tests/kernel-calls/differences.txt`, a unit test or a case of
 `tests/elab/corpus.txt`):
 
-- Lean's exceptions that carry terms (`declTypeMismatch`, `funExpected`, `typeExpected`,
-  `letTypeMismatch`, `exprTypeMismatch`, `appTypeMismatch`, `invalidProj`) are `other` with
-  Lean's heading and the declaration's name, such as `"declaration type mismatch in
-  declaration 'W4'"`: LeanForth's kernel gives a diagnostic code, not the terms (Q4). The
-  front end prints Lean's own error for the same input where the elaborator finds it first;
-  a kernel-only refusal prints this text instead of Lean's.
+- The kernel's refusal of a mutual or inductive declaration, and one whose place is not found, is `other` with
+  Lean's heading and the declaration's name, such as `"declaration type mismatch in declaration
+  'W4'"`, where Lean's exception has terms: told, status 2 (above).
 - `thmTypeIsNotProp` is given with Lean's constructor; the loose bound variable refusal with
   Lean's exact text.
 - Where the type has a kernel error and the value an audit error (or a type error comes
-  before an unknown constant in the same term), Lean may report the other one first.
+  before an unknown constant in the same term), Lean may report the other one first: told, status 2.
 - Names are printed without Lean's `«»` escaping, but an empty part is `«»`, as the C++ writes it.
 - A name part or a number too large for a cell ends the step without a verdict
   (`other "LeanForth: 'n' is not checked: the kernel's step ended without a verdict: unsupported"`).
@@ -374,8 +373,8 @@ before a line is printed `elab` asks that the accepted constants found in the fi
 there once; else nothing is judged, status 5.
 
 **The imports of the file's text** ([ADR 0024](../adr/0024-two-checks-of-a-module-file.md), R10; proposed). Lean code of a file can change the header of its environment, the
-list of what it imports among it, or put the whole environment of a second import in place. `text-imports.fs` holds the header that Lean's import of the file's text
-makes: `after-import` (`profile.fs`) runs a word once on what the next `importModules` gives, known by the profiler's category `import`; the first of a run is that of the file's text, over before its
+list of what it imports among it, or put the whole environment of a second import in place. `text-imports.fs` compares with the header that Lean's import of the file's text
+made: that of `file-kenv`, the first Environment that Lean's front end marks persistent, before the file's
 first command. `text-imports?` asks that the finished file has the very same arrays of imports, modules, data and regions, in the kernel's copy of the header and in `env.header`, which
 Lean's writer reads. `?text-imports` (`cli/elab.fs`) asks it after the second check, so that a rejected proof is told; else nothing counts, status 2. Not covered: code that writes into memory, code that an
 import runs while it is read, module files changed on disk (by the file's own code during the run too), code that acts otherwise here than in Lean.
@@ -641,6 +640,10 @@ that Lean builds from projections instead, or none).
   - `ask.fs`: a question's answers, Lean's refusals, the questions without an answer, and what one may not leave behind (above);
     the same types node by node against pinned Lean: `kernel-types` of `tests/elab/corpus.txt`, 65 terms, and
     `kernel-forms`, 51 normal forms and 28 comparisons;
+  - Lean's exceptions and names (`fault.fs`, `guess.fs`): `tests/bridge/ask.fs`, each throw at each place, two orders of two faults, a type that is
+    none, a wrong part under `fun`, `forall` and `let`; against pinned Lean the cases `kernel-refuses` (each constructor printed with its terms and
+    context, and a theorem that rests on which one it was) and `kernel-names`, and 20 of the hand-built declarations of `tests/kernel-calls`;
+    faults in `tests/mutants/faults.d/tr-known-gaps.toml`;
   - `compare.fs` (`elab --compare`): each way two constants of one name can compare, those only one side has, the unsafe
     and partial apart, malformed module data; what a module's public part may show of a constant (`shown-as?`), and parts that differ;
   - the constants of the finished file (`settled.fs`): in `tests/cli/elab.fs` on the double, in `tests/elab/corpus.txt`

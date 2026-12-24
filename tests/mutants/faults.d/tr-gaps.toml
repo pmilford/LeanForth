@@ -54,8 +54,8 @@ reason = "an operation LeanForth lacks is reported as the file's own error"
 [[fault]]
 id = "gaps-old-refusals-kept"
 file = "src/cli/elab.fs"
-old = '''  io-refused-clear kernel-bare-clear  imports-noted'''
-new = '''  kernel-bare-clear  imports-noted'''
+old = '''  io-refused-clear kernel-bare-clear ;'''
+new = '''  kernel-bare-clear ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "what the start-up was refused counts against the file"
 
@@ -251,7 +251,7 @@ reason = "M2: the report's first JSON line stands on a line the file left open"
 [[fault]]
 id = "gaps-sleep-none"
 file = "src/rt/io.fs"
-old = ''': dbg-sleep ( ms fn -- x ) swap ms apply-unit ;'''
+old = ''': dbg-sleep ( ms fn -- x ) swap sleep-wait apply-unit ;'''
 new = ''': dbg-sleep ( ms fn -- x ) nip apply-unit ;'''
 test = "$GFORTH tests/rt/io.fs"
 reason = "L1: dbgSleep does not sleep"

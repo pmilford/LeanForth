@@ -103,6 +103,9 @@ begin-structure /kd
   field: kd-at              \ definitions of a mutual one already begun
   field: kd-code            \ the call's exit code, should it refuse (lib/exit-code.fs)
   field: kd-lean-checks     \ true: Lean's code asked for the check
+  field: kd-apart           \ true: the exception can be another than Lean's
+  field: kd-asks            \ the Kernel.Environment (owned) to ask for the terms of the
+                            \ kernel's refusal in, or 0 (bridge/ask.fs)
   field: kd-detail          \ why LeanForth did not check it, a String, or 0
   /slab +field kd-refused   \ the refusals so far: /refusal each
 end-structure
@@ -235,7 +238,13 @@ lf-bridge-private set-current
 : holes ( name e -- exc | 0 ) {: n e :}
   e has-mvar? if kenv+ n counted e counted kexc-mvars exit then
   e has-fvar? if kenv+ n counted e counted kexc-fvars exit then 0 ;
-: expr-audit ( e -- exc | 0 ) kd kd-name @ over holes ?dup if nip exit then scan ;
+\ (Of a term of one node, or of its metavariables, Lean finds the same fault first.)
+: one-node? ( e -- flag )
+  peeled expr-kind  dup k-app k-let 1+ within  swap k-proj = or 0= ;
+: apart! ( -- ) true kd kd-apart ! ;
+: expr-audit ( e -- exc | 0 )
+  kd kd-name @ over holes ?dup if nip exit then
+  dup scan dup if swap one-node? 0= if apart! then else nip then ;
 
 \ ---- A declaration of one Val.
 : named! ( name -- ) kd kd-name ! ;
@@ -244,8 +253,10 @@ lf-bridge-private set-current
 : declared ( -- exc | 0 ) kd kd-name @ taken ;
 : params-audit ( -- exc | 0 ) kd kd-params @ repeated dup if repeated-exc then ;
 : val-begun ( val -- ) dup val-name named! val-params kd kd-params ! ;
+\ (Lean checks the type before it looks at the value.)
 : value-audit ( val kind -- exc | 0 )
-  val-value ?dup if expr-audit else 0 then ;
+  over val-type one-node? {: simple? :}
+  val-value dup if expr-audit then  dup simple? 0= and if apart! then ;
 \ check_constant_val: the name, the universe parameters, the type.
 : head-audit ( val -- exc | 0 )
   dup val-begun declared ?dup if nip exit then
@@ -540,9 +551,14 @@ lf-diag-non-valid 1+ ' no-exc xt-table: named-rules
   case lf-diag-not-proposition of not-prop-exc endof
     lf-diag-out-of-scope of loose-exc endof
     block-exc 0 endcase ;
+\ The terms that Lean's exception has are asked for afterwards, of a declaration alone.
+: asks! ( -- )
+  kd kd-decl @ decl-kind simple-kind?  kd kd-lean-checks @ and
+  if kenv+ kd kd-asks ! then ;
 : refused-exc ( -- exc )
   ks-code own-text-exc ?dup if exit then
   ks-code ruled? 0= if own-exc exit then
+  apart!  asks!
   ks-code rule-msg s"  in declaration '" msg+ kd kd-name @ msg-name+ s" '" msg+ text-exc ;
 : no-verdict ( outcome -- exc )
   s" the kernel's step ended without a verdict: " msg-new over outcome-text msg+
@@ -684,7 +700,8 @@ texts-end constant exc-reasons
 : call-start ( kenv decl fuel -- )
   ks-unjudged
   kd kd-fuel ! dup kd kd-decl ! decl-name named! kd kd-kenv ! 0 box kd kd-types !
-  exit-rejected kd kd-code ! 0 kd kd-detail ! 1 kd kd-mode ! 0 kd kd-own ! 0 kd kd-at ! ;
+  exit-rejected kd kd-code ! 0 kd kd-detail ! 1 kd kd-mode ! 0 kd kd-own ! 0 kd kd-at !
+  0 kd kd-apart ! 0 kd kd-asks ! ;
 : interrupted ( -- exc false ) exit-limit kd kd-code ! kexc-interrupted failed ;
 : added ( decl -- r flag )
   dup decl-kind simple-kind? if simple exit then
@@ -749,9 +766,13 @@ lf-bridge-private set-current
 : thrown ( code -- exc false )
   dup deep? 0= if throw then drop closure-stopped
   exit-limit kd kd-code ! kexc-deep failed ;
+\ Lean's own exception for it when that can be found, else a note that it is another
+\ (bridge/ask.fs, loaded later).
+defer refusal-settled ( exc -- exc' )
+' noop is refusal-settled
 : tried ( kenv decl fuel cancel lean-checks? -- r flag )
   kd kd-lean-checks !  [: ['] kadd during-own ;] catch ?dup if nip nip nip nip thrown then
-  dup 0= if swap kept-refusal swap then ;
+  dup 0= if swap kept-refusal refusal-settled swap then ;
 \ No other task runs from the first write of kd to its last read (BRIDGE.md).
 : guarded ( kenv decl fuel cancel lean-checks? -- r flag ) ['] tried unswitched ;
 : as-except ( r flag -- except ) if except-ok else except-error then ;

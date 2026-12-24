@@ -266,8 +266,8 @@ IO.Process.spawn: not supported yet by LeanForth: LeanForth refused it to the fi
 ```
 
 These are: starting a process (`IO.Process.spawn`, `output`, `run`) and waiting for one, so also `bv_decide`; the current folder
-(`IO.currentDir`, `IO.Process.getCurrentDir`, `setCurrentDir`); `IO.appPath`; `realPath`, `readDir`, `createDir`, `removeDir`, `hardLink`,
-`symlinkMetadata`; temporary files and folders. The declarations are checked all the same, and those lines hold.
+(`IO.currentDir`, `IO.Process.getCurrentDir`, `setCurrentDir`); `IO.appPath`; `realPath`, `readDir`, `createDir`, `removeDir`, `hardLink`;
+temporary files and folders; on a machine that is not x86-64 Linux also `metadata` and `symlinkMetadata`. The declarations are checked all the same, and those lines hold.
 
 **A function that LeanForth has no word for.** The run stops there:
 
@@ -290,7 +290,8 @@ files of others may not write, or compare their SHA-256 with `docs/development/S
 
 **Questions to the kernel.** Lean code can ask the kernel about a term that is no declaration: `Lean.Kernel.check` (its type; `grind`
 asks it in rings with a characteristic), `Lean.Kernel.whnf` (its weak head normal form; Mathlib's `echelon` asks it) and
-`Lean.Kernel.isDefEq`. LeanForth's kernel answers them. It keeps neither binder names nor whether an argument is explicit, so a binder
+`Lean.Kernel.isDefEq`. LeanForth's kernel answers them. It keeps neither binder names nor whether an argument is explicit. LeanForth takes both
+from the term asked about where it can (the type of a constant, a variable, an application of one, a `fun` over these; a normal form that is the term itself); else a binder
 in an answer is named `x` and explicit: equal to Lean's by Lean's `==` as far as these two go, but it prints otherwise, and code that looks at these two can act
 otherwise than in Lean. The report then has a line, and the status stays as it was, so read that line when it is there:
 
@@ -312,10 +313,13 @@ term needs no constant.
 
 LeanForth's kernel keeps no metadata (`mdata`, which Lean's elaborator leaves in some types and values) either, nor whether a `let`
 was written as `have`. An answer that may have had one of these in Lean, from the question's term or from a constant it was made of,
-is given without it, and can then be reduced further than in Lean. And the error of a
-`Lean.Kernel.check` can be another than Lean's: when the kernel itself refuses the term (an application type mismatch, a function or a type
-expected, an invalid projection ...), Lean's error has a constructor of its own with the terms concerned, LeanForth's is `Kernel.Exception.other`
-with the heading; and of two faults in one term LeanForth can name the other one. The report says so in each case, status 2:
+is given without it, and can then be reduced further than in Lean. The report says so, status 2.
+
+**Errors of the kernel.** Lean code that asks `Lean.Kernel.check`, or adds a declaration itself (`Lean.addDecl`, `Environment.addDeclCore`), and catches the error gets
+Lean's own exception with its terms and local context (`appTypeMismatch`, `declTypeMismatch`, `funExpected` ...). It can be another than Lean's
+in rare cases: a mutual or inductive declaration that the kernel refuses (then `Kernel.Exception.other` with
+the heading), a fault more than 1,000 levels deep, and an unknown constant, a metavariable or a wrong universe level in a term with a second fault, which
+Lean may name first. The report then has this line too, for `Lean.Environment.addDeclCore` or the function asked, and the status is 2 unless the file has errors anyway:
 
 ```
 Lean.Kernel.whnf: not supported yet by LeanForth: its answer or its error can be another than Lean's: the run may differ
@@ -323,13 +327,12 @@ Lean.Kernel.whnf: not supported yet by LeanForth: its answer or its error can be
 
 The line says "can be": it is also there for some answers that are Lean's, such as the normal form of `Nat.add x 3` for a variable `x`.
 
-Three differences are known that are not in the report, and the status stays 0 (all rare). None lets a refused declaration count, but
+Some differences are known that are not in the report, and the status stays 0 (all rare). None lets a refused declaration count, but
 code that looks at one can declare something else than in Lean, and a theorem about that is then accepted where Lean rejects the file
 (beside them, only unsafe code can see whether an answer is the same object in memory as another term):
 
-- Lean code that adds a declaration itself (`Lean.addDecl`, `Environment.addDeclCore`), has it refused, catches the error and looks at
-  which one it is: LeanForth gives most errors of the kernel as `Kernel.Exception.other` with Lean's heading. The refused declaration
-  has its line, "wrong as written", and is counted among the wrong attempts.
+- In an exception's local context the variables that the kernel made are named `_kernel_fresh.N` as in Lean, with another number N; and the
+  type that it gives may lack an `mdata` of Lean's.
 - `Lean.Kernel.getDiagnostics` after a declaration is empty: with `set_option diagnostics true` Lean counts what its kernel unfolded.
 - The variable `LEAN_NAT_MAX_SIZE` of the shell is not read.
 
@@ -505,8 +508,8 @@ or nobody waits for the task and Lean ends without it. More than 4,000 tasks tha
 wait at once, also a chain of tasks each waiting for the next, stop it with status 3 where Lean goes on. Two tasks that wake each other for ever run for ever, as with `lean`; a line on standard error
 tells it after a million times.
 Every task the file started is run before the report, so that no refusal of the kernel in one is missed, also those Lean
-does not wait for when the file ends: a task that never ends, or that only waits in a loop for another task to change
-something, keeps LeanForth running where `lean` ends. Stop such a run yourself; it has reported nothing.
+does not wait for when the file ends: a task that never ends keeps LeanForth running where `lean` ends, and so does a loop, in a task or in the file's own `#eval`, that reads
+a reference until another task writes it and neither waits nor sleeps (`IO.sleep`, `IO.wait` and `IO.hasFinished` let the others run). Stop such a run yourself; it has reported nothing.
 `set_option Elab.async false in` works, and so does `-DElab.async=false`.
 
 LeanForth ignores the option `debug.skipKernelTC` and always checks. Lean sets it itself for the lemmas that

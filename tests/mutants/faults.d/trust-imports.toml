@@ -138,14 +138,6 @@ test = "$GFORTH tests/cli/elab.fs"
 reason = "a constant checked with its body is counted as believed"
 
 [[fault]]
-id = "trust-other-reads"
-file = "src/bridge/believed.fs"
-old = '''  rv rv-header @ if 2drop same-as-read else paired-now then ;'''
-new = '''  rv rv-header @ if 2drop outcome-ok else paired-now then ;'''
-test = "$GFORTH tests/cli/elab.fs"
-reason = "trust: hidden constants of other imports than the finished file's are believed"
-
-[[fault]]
 id = "trust-unpaired"
 file = "src/bridge/believed.fs"
 old = '''  imports-paired dup ok? 0= if unpaired-text not-begun then ;'''
@@ -235,14 +227,6 @@ test = "$GFORTH tests/cli/elab.fs"
 reason = "trust: without the import that the text asks for, any imports are believed"
 
 [[fault]]
-id = "trust-first-late"
-file = "src/cli/elab.fs"
-old = '''io-refused-clear kernel-bare-clear  imports-noted ;'''
-new = '''io-refused-clear kernel-bare-clear ;'''
-test = "$GFORTH tests/cli/elab.fs"
-reason = "the file's own imports are not noted: no file is ever accepted"
-
-[[fault]]
 id = "trust-same-imports"
 file = "src/bridge/text-imports.fs"
 old = '''h g ['] header-imports 2each =  h'''
@@ -275,38 +259,6 @@ test = "$GFORTH tests/cli/elab.fs"
 reason = "trust: a module's private part is changed in memory unnoticed"
 
 [[fault]]
-id = "trust-first-unheld"
-file = "src/bridge/text-imports.fs"
-old = '''dup kenv-header ?dup if counted ti ti-first ! then dec ;'''
-new = '''dup kenv-header ?dup if ti ti-first ! then dec ;'''
-test = "$GFORTH tests/cli/elab.fs"
-reason = "the first header is let go while it is still compared"
-
-[[fault]]
-id = "trust-first-leaks"
-file = "src/bridge/text-imports.fs"
-old = '''( -- ) ti ti-first held-go ;'''
-new = '''( -- ) 0 ti ti-first ! ;'''
-test = "$GFORTH tests/cli/elab.fs"
-reason = "the first header is never let go"
-
-[[fault]]
-id = "trust-header-unheld"
-file = "src/bridge/recheck.fs"
-old = '''rv rv-header held-go  header counted rv rv-header ! ;'''
-new = '''rv rv-header held-go  header rv rv-header ! ;'''
-test = "$GFORTH tests/cli/elab.fs"
-reason = "the paired header is let go while it is still compared"
-
-[[fault]]
-id = "trust-header-leaks"
-file = "src/bridge/recheck.fs"
-old = '''rv rv-why held-go  rv rv-header held-go'''
-new = '''rv rv-why held-go'''
-test = "$GFORTH tests/cli/elab.fs"
-reason = "the paired header is never let go"
-
-[[fault]]
 id = "trust-marks-leak"
 file = "src/bridge/recheck.fs"
 old = '''  rv rv-believed slab-free ;'''
@@ -317,7 +269,7 @@ reason = "the marks of the believed slots are never let go"
 [[fault]]
 id = "trust-unpaired-kept"
 file = "src/bridge/recheck.fs"
-old = '''  drop header-kept outcome-ok ;'''
+old = '''  drop  true rv rv-paired !  outcome-ok ;'''
 new = '''  drop outcome-ok ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "the first check's pairing is not known at the end"
@@ -339,22 +291,6 @@ test = "$GFORTH tests/cli/elab.fs"
 reason = "a number that Lean code gives is read as a module's place"
 
 [[fault]]
-id = "import-then-nested"
-file = "src/bridge/profile.fs"
-old = '''pf pf-then cell-take swap apply-unit  swap'''
-new = '''apply-unit  pf pf-then cell-take'''
-test = "$GFORTH tests/il/bridge-calls.fs"
-reason = "an import made by an import's own code is taken for the file's"
-
-[[fault]]
-id = "import-then-stays"
-file = "src/bridge/profile.fs"
-old = '''pf pf-then cell-take swap'''
-new = '''pf pf-then @ swap'''
-test = "$GFORTH tests/il/bridge-calls.fs"
-reason = "a later import is taken for the file's"
-
-[[fault]]
 id = "trust-written-unasked"
 file = "src/bridge/text-imports.fs"
 old = '''kenv-header first-reads? swap written-reads? and ;'''
@@ -369,15 +305,6 @@ old = '''environment-header dup first-reads? swap dec ;'''
 new = '''environment-header first-reads? ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "the writer's copy of the header is never let go"
-
-[[fault]]
-id = "trust-first-of-error"
-file = "src/bridge/text-imports.fs"
-old = '''  dup obj-tag 1 <> if drop exit then
-  0 ctor-get counted to-kernel-env'''
-new = '''  0 ctor-get counted to-kernel-env'''
-test = "$GFORTH tests/cli/elab.fs"
-reason = "the error of an import that failed is read as an Environment"
 
 [[fault]]
 id = "trust-in-one-run"

@@ -333,7 +333,7 @@ texts-end constant seed-files
   dup exported-pass  0= el el-handed @ and if named-pass then ;
 : run-begun ( -- )   \ all but the front end, which runs the file's code
   io-mk-world initializers-on drop search-path  true el el-elaborating !
-  io-refused-clear kernel-bare-clear  imports-noted ;
+  io-refused-clear kernel-bare-clear ;
 : elaborated ( -- )
   file-text dup module-header? dup el el-module ! begin-pass ?main-name
   run-begun  front-end exit-fault io-value  true el el-told !

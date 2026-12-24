@@ -1088,14 +1088,14 @@ open Lean Meta
 theorem t : 1 = 1 := rfl
 === kernel-variable-mdata
 status 2 operation
-says Lean.Kernel.check: not supported yet by LeanForth: its answer or its error can be another than Lean's
+never Lean.Kernel.check: not supported yet
 says Lean.Kernel.whnf: not supported yet by LeanForth: its answer or its error can be another than Lean's
 says t: accepted; axioms: none;
 import Lean.Meta.Check
 open Lean Meta
 def g {α : Type} (x : α) : @& α := x
 #eval show MetaM Unit from do
-  -- metadata around nothing but a parameter of a constant's type
+  -- metadata around nothing but a parameter of a constant's type: Lean's own answer
   let e := mkApp2 (mkConst ``g) (mkConst ``Nat) (mkRawNatLit 1)
   IO.println s!"{(Kernel.check (← getEnv) {} e).toOption.map (·.isMData)}"
   -- and around a local variable of the question's own term
@@ -1126,21 +1126,55 @@ def isHave : Expr → Bool
     IO.println s!"{(Kernel.check (← getEnv) (← getLCtx) (.proj ``S 0 s)).toOption.map (·.isMData)}"
 theorem t : 1 = 1 := rfl
 === kernel-refuses
-status 2 operation
-says Lean.Kernel.check: not supported yet by LeanForth: its answer or its error can be another than Lean's
-says sawMismatch: accepted; axioms: none;
+same-output
+says bad: wrong as written: declaration type mismatch in declaration 'bad'
+says sawIt: accepted; axioms: none;
 import Lean.Meta.Check
 import Lean.Elab.Command
 open Lean Elab Command
--- Lean's error is appTypeMismatch, LeanForth's another: what the code makes of it differs
-def sawIt (env : Environment) : Bool :=
-  match Kernel.check env {} (mkApp (mkConst ``Nat.succ) (mkStrLit "a")) with
-  | .error (.appTypeMismatch ..) => true
-  | _ => false
-elab "ask" : command => liftTermElabM do
-  let value := mkConst (if sawIt (← getEnv) then ``true else ``false)
-  addDecl (.defnDecl { name := `sawMismatch, levelParams := [], type := mkConst ``Bool, value, hints := .opaque, safety := .safe })
-ask
+-- Lean's own exceptions, with their terms, contexts and names of binders
+def name : Kernel.Exception → String
+  | .declTypeMismatch .. => "declTypeMismatch" | .funExpected .. => "funExpected"
+  | .typeExpected .. => "typeExpected" | .letTypeMismatch .. => "letTypeMismatch"
+  | .appTypeMismatch .. => "appTypeMismatch" | .invalidProj .. => "invalidProj"
+  | .other m => s!"other {m}" | _ => "another"
+def tell {α : Type} (r : Except Kernel.Exception α) : CommandElabM Unit := do
+  match r with
+  | .ok _ => IO.println "accepted"
+  | .error ex => IO.println s!"{name ex}: {← (ex.toMessageData {}).toString}"
+def nat := mkConst ``Nat
+def z := mkConst ``Nat.zero
+def succ := mkConst ``Nat.succ
+def str := mkStrLit "a"
+def wrong := mkApp succ str
+def ask (e : Expr) : CommandElabM Unit := do tell (Kernel.check (← getEnv) {} e)
+def add (type value : Expr) : CommandElabM Unit := do
+  let d := .defnDecl { name := `bad, levelParams := [], type, value, hints := .opaque, safety := .safe }
+  tell ((← getEnv).addDeclCore 0 1000 d none)
+#eval ask (wrong)
+#eval ask (mkApp z wrong)
+#eval ask (.lam `n z nat .default)
+#eval ask (.lam `n nat (.lam `s (mkConst ``String) (mkApp succ (.bvar 0)) .implicit) .instImplicit)
+#eval ask (.forallE `n nat (.bvar 0) .default)
+#eval ask (.letE `k nat str z false)
+#eval ask (.letE `k nat z (mkApp (.bvar 0) z) false)
+#eval ask (.proj ``Nat 0 z)
+#eval ask (mkApp (.lam `first nat (.lam `second nat (.bvar 1) .implicit) .default) str)
+#eval add nat str
+#eval add (mkConst ``String) (.lam `first nat (.lam `second nat (.bvar 1) .implicit) .default)
+#eval add (.forallE `q nat nat .default) (.lam `q nat (mkApp succ str) .default)
+#eval add z z
+#eval add nat (mkApp z z)
+-- what the file makes of the error that it caught: Lean's kernel accepts sawIt as `true` alone
+elab "ask_add" : command => liftTermElabM do
+  let d := .thmDecl { name := `bad, levelParams := [], type := mkConst ``True, value := z }
+  let saw := match (← getEnv).addDeclCore 0 1000 d none with
+    | .error (.declTypeMismatch _ _ t) => t == nat
+    | _ => false
+  addDecl (.defnDecl { name := `sawIt, levelParams := [], type := mkConst ``Bool, value := toExpr saw, hints := .opaque, safety := .safe })
+ask_add
+theorem saw : sawIt = true := rfl
+twin theorem saw : sawIt = true => theorem saw : sawIt = false
 === kernel-two-faults
 status 2 operation
 says Lean.Kernel.check: not supported yet by LeanForth: its answer or its error can be another than Lean's
@@ -1323,6 +1357,68 @@ open Lean Meta
   IO.println s!"{(Kernel.check none {} (.sort .zero)).toOption.map (· == .sort (.succ .zero))}"
   IO.println s!"{(Kernel.check none {} (mkConst ``Nat)).toOption.isSome}"
 theorem q (r : Nat → Nat → Prop) (h : r 1 2) : Quot.mk r 1 = Quot.mk r 2 := Quot.sound h
+=== kernel-names
+same-output
+says t: accepted; axioms: none;
+never answered without binder names
+never can be another than Lean's
+import Lean.Meta.Check
+open Lean Meta
+/-- An expression's binders: names, kinds and metadata. -/
+partial def binders (e : Expr) : String :=
+  match e with
+  | .lam n t b i => s!"(fun {n} {repr i} {binders t} {binders b})"
+  | .forallE n t b i => s!"(pi {n} {repr i} {binders t} {binders b})"
+  | .app f a => s!"{binders f}{binders a}"
+  | .mdata _ e => s!"[{binders e}]"
+  | _ => "."
+def keeps {α : Type u} [Inhabited α] (first : α) ⦃second : α⦄ (h : first = second) : @& α := (fun _ => first) h
+#eval show MetaM Unit from do
+  let nat := mkConst ``Nat
+  let k := mkConst ``keeps [0]
+  let ask (e : Expr) : MetaM Unit := do
+    let env ← getEnv
+    let lctx ← getLCtx
+    IO.println s!"{(Kernel.check env lctx e).toOption.map binders}"
+  ask k
+  ask (mkApp k nat)
+  ask (.lam `it nat (mkApp2 k nat (mkConst ``instInhabitedNat)) .implicit)
+  withLocalDecl `f .default (.forallE `one nat (.forallE `two nat nat .instImplicit) .strictImplicit) fun f => do
+    ask f
+    ask (mkApp f (mkNatLit 1))
+    IO.println s!"{(Kernel.whnf (← getEnv) (← getLCtx) (mkApp f (mkNatLit 1))).toOption.map (·.getAppFn == f)}"
+theorem t : 1 = 1 := rfl
+=== metadata-of-files
+same-output
+says t: accepted; axioms: none;
+def kind (f : System.FilePath) (link : Bool) : IO String := do
+  let m ← if link then f.symlinkMetadata else f.metadata
+  return match m.type with | .dir => "dir" | .file => "file" | .symlink => "symlink" | .other => "other"
+#eval do
+  IO.println s!"{← kind "/" false} {← kind "/dev/null" false} {← kind "/etc/passwd" false} {← kind "/proc/self/exe" true}"
+  IO.println s!"{(← System.FilePath.metadata "/dev/null").byteSize} {(← System.FilePath.metadata "/etc/passwd").numLinks}"
+  try discard <| System.FilePath.metadata "/nowhere/at-all" catch e => IO.println e
+  try discard <| System.FilePath.metadata "/etc\x00/x" catch e => IO.println e
+  IO.println s!"{(← System.FilePath.metadata "/etc/passwd").modified.sec}"
+theorem t : 1 = 1 := rfl
+=== sleep-until-written
+same-output
+says t: accepted; axioms: none;
+#eval show IO Unit from do
+  let r ← IO.mkRef false
+  let t ← IO.asTask (prio := .dedicated) (r.set true)
+  while !(← r.get) do IO.sleep 1
+  discard <| IO.wait t
+  IO.println "done"
+theorem t : 1 = 1 := rfl
+=== sleep-until-canceled
+same-output
+says t: accepted; axioms: none;
+#eval show IO Unit from do
+  discard <| IO.asTask (prio := .dedicated) do
+    while !(← IO.checkCanceled) do IO.sleep 1
+  IO.println "done"
+theorem t : 1 = 1 := rfl
 === word-missing
 status 2 word
 says error: not supported yet by LeanForth: the file runs Lean code that needs the runtime word 'fma'

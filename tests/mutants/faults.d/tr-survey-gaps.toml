@@ -488,8 +488,8 @@ reason = "an answer that lacks an mdata of Lean's is given without a word (revie
 [[fault]]
 id = "question-mdata-of-types"
 file = "src/bridge/ask.fs"
-old = '''  v val-type mdata-kept  v k'''
-new = '''  v k'''
+old = '''over val-type mdata-kept  info-ctor'''
+new = '''info-ctor'''
 test = "$GFORTH tests/bridge/ask.fs"
 reason = "an mdata of the type of a constant looked up is not known to be lost"
 
@@ -631,7 +631,7 @@ reason = "the audit's fault below the root is given as the one that Lean names, 
 
 [[fault]]
 id = "question-one-node-told"
-file = "src/bridge/ask.fs"
+file = "src/bridge/add-decl.fs"
 old = '''  peeled expr-kind  dup k-app k-let 1+ within  swap k-proj = or 0= ;'''
 new = '''  drop false ;'''
 test = "$GFORTH tests/bridge/ask.fs"
@@ -657,7 +657,7 @@ reason = "a variable that only a local's type lacks is refused as Lean's unknown
 
 [[fault]]
 id = "question-one-node-but-for-application"
-file = "src/bridge/ask.fs"
+file = "src/bridge/add-decl.fs"
 old = '''  peeled expr-kind  dup k-app k-let 1+ within  swap k-proj = or 0= ;'''
 new = '''  peeled expr-kind k-app <> ;'''
 test = "$GFORTH tests/bridge/ask.fs"
@@ -684,7 +684,7 @@ reason = "an answer with another free variable is said to lack an mdata"
 [[fault]]
 id = "question-mdata-of-own-term"
 file = "src/bridge/ask.fs"
-old = '''own-kept ( -- ) aq aq-term @ term-kept  locals#'''
+old = '''own-kept ( -- ) asked-kept  locals#'''
 new = '''own-kept ( -- ) locals#'''
 test = "$GFORTH tests/bridge/ask.fs"
 reason = "an mdata of the question's own term is lost in silence (done check, n12)"
@@ -748,9 +748,8 @@ reason = "an mdata of the type of a fun's variable is lost in silence (M2)"
 [[fault]]
 id = "question-mdata-of-fields"
 file = "src/bridge/ask.fs"
-old = '''  k info-ctor = if v val-type fields-kept then
-'''
-new = ''''''
+old = '''if val-type fields-kept else drop then'''
+new = '''2drop'''
 test = "$GFORTH tests/bridge/ask.fs"
 reason = "an mdata of a field's type is lost in silence (M2)"
 

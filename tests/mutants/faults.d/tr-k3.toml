@@ -423,9 +423,9 @@ reason = "the session counts down constants in memory that was already let go"
 [[fault]]
 id = "k3-regions-before-first-session"
 file = "src/bridge/recheck.fs"
-old = '''rv rv-header held-go
+old = '''rv rv-why held-go
   rv /rv erase ;'''
-new = '''rv rv-header held-go
+new = '''rv rv-why held-go
   mp-free  rv /rv erase ;'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "a module read in the first check is let go while that check's session still holds its constants"

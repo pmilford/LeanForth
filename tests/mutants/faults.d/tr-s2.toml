@@ -75,7 +75,7 @@ reason = "the check of the imported constants counted as the file's own"
 [[fault]]
 id = "s2-import-uncharged"
 file = "src/bridge/profile.fs"
-old = '''  swap import? if ['] import-run part-imports during else apply-unit then ;'''
+old = '''  swap import? if ['] apply-unit part-imports during else apply-unit then ;'''
 new = '''  nip apply-unit ;'''
 test = "$GFORTH tests/il/bridge-calls.fs"
 reason = "reading the imports counted as Lean's code"

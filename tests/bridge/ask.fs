@@ -50,8 +50,8 @@ s" P" A prop all axm add took  thm-t add took  constant env   env file!
 T{ notes-off a0 query A answers? A query prop answers? prop query type0 answers? -> true true true }T
 T{ f0 a0 app query A answers? P0 a0 app query prop answers? kernel-bare? notes-now -> true true false 0 }T
 T{ type0 query zero succ succ sort answers? -> true }T
-\ A constant's own type has a binder: equal, its name x; and it is said.
-T{ notes-off f0 query A A all answers? kernel-bare? notes-now -> true true 0 }T
+\ The type of a constant is given as it was written, with its binder's name.
+T{ notes-off f0 query A A all answers? kernel-bare? notes-now -> true false 0 }T
 T{ A 0 bv lam query A A all answers? A P0 0 bv app all query prop answers? -> true true }T
 \ Universe levels, as mk_imax simplifies them; a parameter nobody declared.
 : u-sort ( -- e ) s" u" param sort ;
@@ -101,23 +101,63 @@ T{ 0 nat-lit N-of holds-type? 7 nat-lit N-of holds-type? -1 cell-to-nat 0 ctor-1
    holds-type? two-limbs N-of holds-type? -> true true true true }T
 T{ s" S" cst s\" a\"b\n" str-lit app holds-type? s" S" cst s" " str-lit app holds-type? -> true true }T
 : let-type-e ( -- e ) s" x" nm prop A 0 bv 0 expr-mk-let ;
-T{ notes-off let-type-e holds-type? kernel-bare? notes-now -> true true 0 }T
+T{ notes-off let-type-e holds-type? kernel-bare? notes-now -> true false 0 }T
 
-\ ---- Lean's refusals. Its own exception: not noted. The kernel's: `other` with the heading,
-\ without the terms that Lean's has, so it is told as an answer that lacks something.
+\ ---- Lean's refusals. Its own exception: not noted. The kernel's: Lean's constructor with
+\ its terms (bridge/fault.fs); only when the place is not found `other` with the heading,
+\ told as an answer that lacks something.
 : lean-says? ( r c-addr u -- flag ) says? notes-now 0= and lost? 0= and ;
 : heading-only? ( r c-addr u -- flag ) says? notes-now 0= and lost? and ;
 T{ notes-off s" gone" cst query dup exc# swap type-of notes-now -> 0 0 0 }T
 T{ s" ?" mv query s" does not support meta variables" lean-says? -> true }T
 T{ 0 bv query s" does not support loose bound variables" lean-says? -> true }T
 T{ lctx s" nobody" fv query-in s" unknown free variable" lean-says? -> true }T
-T{ f0 prop app query s" application type mismatch" heading-only? -> true }T
-T{ a0 a0 app query s" function expected" heading-only? -> true }T
-T{ a0 a0 lam query s" type expected" heading-only? -> true }T
-T{ A 0 bv lam prop app query s" application type mismatch" heading-only? -> true }T
+: thrown ( r -- exc ) dup obj-tag abort" no exception" 0 ctor-get ;
+: exact-throw? ( r tag -- flag )   \ that constructor, nothing lacking
+  swap thrown obj-tag =  notes-now 0= and  lost? 0= and  kernel-bare? 0= and  notes-off ;
+: thrown-term ( r k -- e ) swap thrown swap ctor-get ;
+: throws? ( e tag term -- flag )   \ with that term, in the third field
+  {: e tag term :}  e ref query dup tag exact-throw?  swap 2 thrown-term term expr=? and ;
+: bad ( -- e ) f0 prop app ;
+T{ bad 9 bad throws?  a0 a0 app 5 a0 a0 app throws?  a0 a0 lam 6 a0 throws? -> true true true }T
+T{ bad query 3 thrown-term A A all expr=?  bad query 4 thrown-term type0 expr=? -> true true }T
+T{ A 0 bv lam prop app dup 9 rot throws? -> true }T
+T{ s" S" nm 0 box a0 expr-mk-proj dup 10 rot throws? -> true }T
+\ In Lean's order: what an application's function is comes before its argument, what a
+\ binder's type is before the body, a let's type, then its value, before the body.
+T{ a0 bad app dup 5 rot throws?  a0 bad all 6 a0 throws?  a0 bad lam 6 a0 throws? -> true true true }T
+: x-let ( type value body -- e ) {: t v b :} s" x" nm t v b 0 expr-mk-let ;
+T{ a0 bad bad x-let 6 a0 throws?  A bad prop x-let 9 bad throws?  A a0 bad x-let 9 bad throws?
+   -> true true true }T
+: let-throws? ( -- flag )
+  A prop bad x-let query dup 7 exact-throw? {: r ok :}
+  r 2 thrown-term s" x" nm name-eq 0<>  r 3 thrown-term type0 expr=? and  r 4 thrown-term A expr=? and ok and ;
+T{ let-throws? -> true }T
+\ (A part that is refused itself: of an application either, a type, a projection's term.)
+T{ bad a0 app 9 bad throws?  f0 bad app 9 bad throws?  bad A all 9 bad throws? -> true true true }T
+T{ s" S" nm 0 box bad expr-mk-proj 9 bad throws?  bad marked a0 app 9 bad throws? -> true true }T
+\ Under a binder the term has a variable, which the exception's context declares as Lean's
+\ does, beside those of the question.
+: under ( r -- type|0 var-name u )   \ the newest local's type, its name, the context's length
+  1 thrown-term dup list-length {: u :}
+  dup scalar? if drop 0 0 u exit then hd dup 3 ctor-get swap 1 ctor-get u ;
+: entered-name? ( name k -- flag ) 0 box s" _kernel_fresh" name-dot swap nm# name-eq 0<> ;
+: P-x ( -- e ) f0 P0 0 bv app app ;   \ f (P x), x : A
+T{ A P-x lam query dup 9 exact-throw? swap under -rot 0 entered-name? swap A expr=? -> true 1 true true }T
+T{ A P-x lam query 2 thrown-term app-arg app-arg fvar-name 0 entered-name? -> true }T
+T{ A P-x all query under nip nip  A a0 all query dup 6 exact-throw? swap under nip nip -> 1 true 1 }T
+T{ A a0 P-x x-let query dup 9 exact-throw? swap under -rot 0 entered-name? swap A expr=? -> true 1 true true }T
+T{ lctx A f0 P0 h app app lam query-in under swap 1 entered-name? rot drop -> 5 true }T
+\ A type of the kernel's own making can have other names than Lean's: said, not told lost.
+: made-type ( -- e ) A a0 f0 x-let ;   \ let x : A := a; f, of type A -> A
+T{ made-type prop app query dup obj-tag swap thrown obj-tag kernel-bare? lost? -> 0 9 true false }T
+\ Too deep: no place, and told.
+: deep-fault ( n -- e ) bad swap 0 ?do f0 swap app loop ;
+T{ notes-off 900 deep-fault 9 bad throws? -> true }T
+T{ 1100 deep-fault query s" application type mismatch" heading-only? -> true }T
+T{ a0 query A answers? -> true }T
 \ Of two faults Lean names the first it comes to, the audit perhaps the other: told, unless
 \ the term is one node (the rows above). A loose variable goes first, as in Lean.
-: bad ( -- e ) f0 prop app ;
 : two-faults? ( e c-addr u -- flag ) 2>r query 2r> heading-only? ;
 T{ bad s" ?" mv app s" does not support meta variables" two-faults? -> true }T
 T{ bad s" nobody" fv app s" unknown free variable" two-faults? -> true }T
@@ -131,6 +171,29 @@ T{ s" S" nm 0 box bad s" ?" mv app expr-mk-proj mv-below? -> true }T
 T{ s" a" zero cst-u query s" incorrect number of universe levels" lean-says? -> true }T
 T{ s" un" prop A 0 def decl-val 1 cinfo-new env ref list-cons constant e-unsafe notes-now -> 0 }T
 T{ e-unsafe ref no-lctx s" un" cst kernel-check s" it uses unsafe declaration 'un'" lean-says? -> true }T
+
+\ ---- A declaration that the kernel refuses (add-decl.fs) gets the same, and what is not
+\ Lean's is told under the function's name; the report's text stays.
+: adds ( decl -- r ) env ref swap add ;
+: told-decl? ( -- flag ) lost? lost-name 2@ s" Lean.Environment.addDeclCore" compare 0= and ;
+: w-def ( type value -- decl ) 2>r s" w" 2r> 1 def ;
+T{ notes-off A A w-def dup inc dup adds dup 2 exact-throw? over 2 thrown-term prop expr=? rot 1 thrown-term 3 roll =
+   -> true true true }T
+T{ refusals 1- refusal@ refusal-text @ string-text s" declaration type mismatch in declaration 'w'" compare
+   -> 0 }T
+T{ A bad w-def adds dup 9 exact-throw? swap 2 thrown-term bad expr=? -> true true }T
+T{ a0 a0 w-def adds dup 6 exact-throw? swap 2 thrown-term a0 expr=? -> true true }T
+T{ bad a0 w-def adds 9 exact-throw?  a0 bad w-def adds 6 exact-throw? -> true true }T
+T{ s" w" bad axm adds 9 exact-throw?  s" w" A prop thm adds 2 exact-throw? -> true true }T
+T{ s" w" A A all A 0 bv P0 swap app lam thm adds dup 2 exact-throw? swap 2 thrown-term A prop all expr=? -> true true }T
+T{ s" w" A A 0 def adds dup thrown obj-tag swap told-decl? nip -> 2 false }T
+\ (Not found: a value that may name the declaration. The audit's before a type error.)
+T{ s" w" A s" w" cst prop app 0 def adds thrown obj-tag notes-now told-decl? -> 12 0 true }T
+T{ A bad s" gone" cst app w-def adds thrown obj-tag told-decl? A s" gone" cst w-def adds 0 exact-throw?
+   -> 0 true true }T
+T{ s" w" P0 a0 app s" ?" mv thm adds thrown obj-tag told-decl?  s" w" A s" ?" mv thm adds 3 exact-throw?
+   -> 3 true true }T
+T{ s" w9" A f0 a0 app thm adds obj-tag told-decl? -> 1 false }T
 
 s" l" lmvar sort constant l-sort-of   : l-sort ( -- e ) l-sort-of ref ;
 
@@ -191,8 +254,10 @@ T{ notes-off d0 whnf a0 answers? i0 d0 app whnf a0 answers? o0 whnf o0 answers? 
 \ Only the head: the argument stays as it is, and an ill-typed term is not refused.
 T{ f0 d0 app whnf f0 d0 app answers? P0 prop app whnf P0 prop app answers? -> true true }T
 T{ type0 whnf type0 answers? kernel-bare? notes-now -> true false 0 }T
+T{ A 0 bv lam whnf A 0 bv lam answers? kernel-bare? -> true false }T
 T{ i0 whnf A 0 bv lam answers? kernel-bare? bare-name 2@ s" Lean.Kernel.whnf" compare notes-off
    -> true true 0 }T
+\ (The term itself, so with its own names.)
 \ A let variable is its value, a local stays, as Lean's own variables.
 T{ lctx y whnf-in h answers? lctx h whnf-in h answers? lctx i0 z app whnf-in z answers? notes-now
    -> true true true 0 }T
@@ -233,14 +298,21 @@ T{ P0 a0 marked app whnf4 P0 a0 app answers? lost? env4 ref no-lctx P0 o0 marked
   s" v" A s" h" fv marked let-loc swap list-cons
   s" w" P0 s" h" fv marked app loc swap list-cons  s" h" A loc swap list-cons ;
 : whnf-md ( e -- r ) env4 ref lctx-md rot kernel-whnf ;
-: check-md ( e -- r ) env4 ref lctx-md rot kernel-check ;
+\ (Under a let, whose type guess.fs does not guess: that would be Lean's own.)
+: unguessed ( e -- e' ) A a0 rot x-let ;
+: check-md ( e -- r ) unguessed env4 ref lctx-md rot kernel-check ;
 T{ P0 h marked app whnf-md P0 h app answers? lost? h marked whnf-md h answers? lost? -> true true true false }T
 T{ P0 h app whnf-md P0 h app answers? lost? P0 h marked app check-md prop answers? lost? -> true false true false }T
 T{ s" w" fv check-md P0 h app answers? lost? s" v" fv check-md A answers? lost? -> true true true false }T
 T{ s" q" fv whnf-md P0 h app answers? lost? P0 s" v" fv app a0 lam s" w" fv app check-md A answers? lost?
    -> true true true false }T
+\ (Dropped with the function at the head of an application, not with an argument.)
+T{ P0 marked h app whnf-md P0 h app answers? lost?  P0 marked h marked app whnf-md P0 h app answers? lost?
+   -> true false true true }T
 \ The type of a fun's variable comes out of its binder: (fun x : mdata A => x) a.
-T{ env4 ref no-lctx A marked 0 bv lam a0 app kernel-check A answers? lost? -> true true }T
+: fun-md ( -- e ) A marked 0 bv lam a0 app ;
+T{ env4 ref no-lctx fun-md unguessed kernel-check A answers? lost? -> true true }T
+T{ env4 ref no-lctx fun-md kernel-check A marked answers? lost? -> true false }T
 \ An mdata stops Lean's reduction in the type of a fun's body: r : (mdata fun x : A => A) a.
 : lctx-red ( ty -- lctx ) >r 0 box s" r" r> loc swap list-cons ;
 : red-lost? ( ty -- flag )
@@ -251,31 +323,43 @@ T{ A A lam marked a0 app red-lost? A A lam a0 app marked red-lost? A A lam a0 ap
 env4 ref s" hv" prop prop all 1 hv-value 1 def add took s" lt" prop prop all 0 hv-value 1 def add took constant env7
 : whnf7 ( c-addr u -- r ) cst env7 ref no-lctx rot kernel-whnf ;
 T{ s" hv" whnf7 0 hv-value answers? lost? s" lt" whnf7 0 hv-value answers? lost? -> true true true false }T
-\ The type of a field comes out of the constructor's.
-: ctor-lost? ( type -- flag )
-  {: t :}  5 1 blank  dup 0 s" S.mk" nm none t cval ctor-set  info-ctor cinfo-new cinfo-mdata
+\ The type of a field comes out of the constructor's, in a type that check gives; a normal
+\ form has nothing of a constant's type.
+: ctor-lost-in? ( type ask -- flag )
+  aq aq-ask !  {: t :}  5 1 blank  dup 0 s" S.mk" nm none t cval ctor-set  info-ctor cinfo-new cinfo-mdata
   A false aq aq-mdata mdata-lost?  aq aq-mdata memo-free ;
+: ctor-lost? ( type -- flag ) asked-check ctor-lost-in? ;
+T{ A marked s" S" cst all asked-whnf ctor-lost-in? -> false }T
 T{ A marked s" S" cst all ctor-lost? A s" S" cst all ctor-lost? prop A marked s" S" cst all all ctor-lost? -> true false true }T
 \ That of a constant's type; only of the constants that the check looked up: pa : P a says
 \ nothing of md. (md is in the session, and stays there.)
 env4 ref s" mt" P0 a0 marked app axm add took s" pa" P0 a0 app axm add took constant env5
-: type5 ( c-addr u -- r ) cst env5 ref no-lctx rot kernel-check ;
+: type5 ( c-addr u -- r ) cst unguessed env5 ref no-lctx rot kernel-check ;
 T{ s" mt" type5 P0 a0 app answers? lost? s" pa" type5 P0 a0 app answers? lost? -> true true true false }T
+\ Lean's own type has it, and a guess at the type gives it.
+T{ env5 ref no-lctx s" mt" cst kernel-check P0 a0 marked app answers? lost? -> true false }T
 \ What check unfolds only to compare two types is no part of the type it gives: pa : P a is
 \ taken as an md, whose value has the mdata. What it unfolds to find a function's type is:
 \ hf : Fn, Fn := A -> P (mdata a).
 env5 ref s" Fn" prop A P0 a0 marked app all 1 def add took s" hf" s" Fn" cst axm add took
 s" gm" s" md" cst P0 a0 app all axm add took constant env6
-: type6 ( e -- r ) env6 ref no-lctx rot kernel-check ;
+: type6 ( e -- r ) unguessed env6 ref no-lctx rot kernel-check ;
 T{ s" md" cst s" pa" cst lam s" pa" cst app type6 P0 a0 app answers? lost?
    s" gm" cst s" pa" cst app type6 P0 a0 app answers? lost? -> true false true false }T
 T{ s" hf" cst a0 app type6 P0 a0 app answers? lost? -> true true }T
 \ (Also under a local.)
 T{ env6 ref 0 box s" h" s" md" cst loc swap list-cons
-   P0 a0 app s" pa" cst lam s" h" fv app kernel-check P0 a0 app answers? lost? -> true false }T
+   P0 a0 app s" pa" cst lam s" h" fv app unguessed kernel-check P0 a0 app answers? lost? -> true false }T
+\ A guess at a type leaves no variable behind, and one that is not the answer is not taken.
+T{ lx-start A 0 bv lam guess A A all expr=? locals# lx-free -> true 0 }T
+\ A place that another refusal than the kernel's would have is none.
+: misnamed-job ( body -- outcome )
+  0 0 0 lf-diag-argument-apart lf-diag!
+  aq aq-term @ swap aq aq-lctx @ lf-diag-argument-apart term-fault fault-kept  outcome-rejected ;
+T{ env ref no-lctx a0 a0 app ' misnamed-job asked-check answered s" application type mismatch" heading-only? -> true }T
 \ When the second look has no end, the answer may lack one.
 : tight-job ( body -- outcome ) check-job 1 lf-meter-limit! ;
-T{ env6 ref no-lctx s" gm" cst s" pa" cst app ' tight-job asked-check answered  0 lf-meter-limit!
+T{ env6 ref no-lctx s" gm" cst s" pa" cst app unguessed ' tight-job asked-check answered  0 lf-meter-limit!
    P0 a0 app answers? lost? -> true true }T
 \ That of a recursor's rule.
 : rhs-rule ( rhs -- rule ) >r 0 box 0 box r> 0 3 0 alloc-ctor 2 field! 1 field! 0 field! ;
@@ -437,6 +521,9 @@ T{ q2-put no-lctx s" q2" cst kernel-check made-elsewhere? s" q2" A a0 thm added?
 \ constant is asked.
 0 file!
 T{ s" cl" asks-forged made-elsewhere? prop query type0 answers? notes-now -> true true 0 }T
+\ But the exception of a declaration refused there is found, as the add has met its constants.
+T{ notes-off  s" q5" P0 a0 app s" cl" cst thm honest ref swap add dup 2 exact-throw?
+   swap 2 thrown-term s" Cl" cst expr=? -> true true }T
 \ A walk too deep in a question, whose names a declaration then uses.
 ks-close  honest file!
 T{ honest ref no-lctx a0 200000 tower kernel-check obj-tag by-cl added? notes-off -> 0 1 }T
