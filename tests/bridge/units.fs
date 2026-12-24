@@ -25,6 +25,11 @@ T{ ends s" e" verdict s" e" s" two constants named 'A', in P and Plain" why?
 : with-own ( cinfo -- kenv ) env @ own-of list-cons env @ 0 environment ;
 seen-d ref indirect  view file!
 T{ kenv' touched?  seen-d ref with-own touched?  s" own" type0 0 ax ci with-own touched? -> false true false }T
+\ (Where nothing says that an import is another, the exported part of d is still asked: with
+\ the map of the first kernel call no line v is written, though d's two parts differ.)
+s" d" prop s" hidA" cst 1 def ci indirect  view file!
+T{ ends s" t" verdict s" t" s" the exported and the private part of 'd' (module P) differ" why?
+   out$ s\" \nv " search nip nip -> outcome-ok 4 true false }T
 T{ imports-anew kenv' touched?  0 file! kenv' touched? -> true true }T
 
 \ ---- A text that is not whole is none: every cut of one, more after its end, and lines of
