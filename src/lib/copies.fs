@@ -15,7 +15,8 @@
 \
 \ Interface: /copies copies-init copies-free copies-limits! copies-setup! copies-room?
 \ copies-running copy-start copies-next copies-now copy-item copy-message copy-printed
-\ copy-over? copy-status copy-spent copy-done.
+\ copy-over? copy-status copy-spent copy-own
+\ copy-done.
 \ Requires process.fs, message.fs, proc-status.fs, slab.fs and module.fs.
 \   copies-init ( jobs run copies -- outcome )  at most jobs at once; run, a number that
 \       tells this run's messages from another's. Not made (unsupported) when
@@ -35,6 +36,8 @@
 \   copy-item ( copy -- item ), copy-message ( copy -- c-addr u true | false ),
 \   copy-printed ( copy -- c-addr u ), copy-status ( copy -- status ) process.fs's,
 \   copy-spent ( copy -- us )  the processor time it took, in microseconds,
+\   copy-own ( copy -- bytes )  the memory it had to itself, at most: what it took or
+\       changed, given back or not,
 \   copy-over? ( copy -- flag )  ended by a limit, a message too long included,
 \   until copy-done ( copy -- ), which makes room for another
 \   copies-free ( copies -- )  when none runs
@@ -68,6 +71,7 @@ begin-structure /copy
   field: copy-item-cell
   field: copy-status-cell
   field: copy-spent-cell
+  field: copy-pages-cell
   field: copy-long          \ true: more came than there is room for
   2 cells +field copy-fds   \ what it is read from: the message's pipe, the printed text's
   /slab +field copy-text
@@ -125,16 +129,25 @@ lf-lib set-current
 : copy-item ( copy -- item ) copy-item-cell @ ;
 : copy-status ( copy -- status ) copy-status-cell @ ;
 : copy-spent ( copy -- us ) copy-spent-cell @ ;
+: copy-own ( copy -- bytes ) copy-pages-cell @ 12 lshift ;
 : copy-printed ( copy -- c-addr u ) copy-output slab-data ;
 : copy-message ( copy -- c-addr u true | false )
   dup copy-long @ if drop false exit then
   dup copy-status status-code if 0<> if drop false exit then else drop false exit then
   {: c :} c copy-text slab-data
   c copy-of @ cs-run @ c copy-item c copy-serial @ message-from ;
+lf-lib-private set-current
+\ (A copy that goes on past its processor time is ended by signal 9; but so is one that
+\ the system ends for want of memory, or another program: that is no limit of its own.)
+: time-used-up? ( copy -- flag )
+  dup copy-of @ cs-cpu @ dup 0= if nip exit then  1000000 * swap copy-spent > 0= ;
+: over-signal? ( copy signal -- flag )
+  dup signal-cpu = over signal-alarm = or if 2drop true exit then
+  signal-kill = if time-used-up? else drop false then ;
+lf-lib set-current
 : copy-over? ( copy -- flag )
   dup copy-long @ if drop true exit then
-  copy-status status-signal dup if drop
-    dup signal-cpu = over signal-alarm = or swap signal-kill = or then ;
+  dup copy-status status-signal if over-signal? else drop false then ;
 : copy-done ( copy -- )
   dup copy-text slab-clear dup copy-output slab-clear  0 swap copy-pid ! ;
 
@@ -220,9 +233,11 @@ lf-lib-private set-current
 \ What an ended copy had written before its end.
 : drained ( copy -- )
   2 0 do begin dup i more-to-read? while dup i one-read repeat loop copy-shut ;
+: copy-measured ( copy -- )
+  process-spent over copy-spent-cell !  process-pages swap copy-pages-cell ! ;
 : copy-ended? ( copy -- flag )
   dup copy-pid @ process-ended-now if
-    over copy-status-cell !  process-spent over copy-spent-cell !  drained true
+    over copy-status-cell !  dup copy-measured  drained true
   else drop false then ;
 : ended-one ( copies -- copy | 0 )
   {: cs :} cs jobs# 0 ?do

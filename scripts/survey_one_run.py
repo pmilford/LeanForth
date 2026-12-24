@@ -108,7 +108,7 @@ class Run:
         return [str(s.leanforth), "elab", *s.defines(self.files[0]), "--seeds", str(s.seeds), "--lean-path", s.path,
                 "--json", "--all", str(self.file(".list")), "--compare-all", "--jobs", str(a.jobs),
                 "--max-seconds", str(int(a.time)), "--max-memory", str(int(a.memory)),
-                "--results", str(self.file(".results"))]
+                "--free", str(max(1, int(a.free))), "--results", str(self.file(".results"))]
 
     def new_lines(self):
         """The lines that --results has more, whole ones only."""
@@ -134,7 +134,7 @@ class Run:
         wall = told["wallMs"] / 1e3
         s.keep(path, self.depends[path], as_printed(told), "", {
             "status": told["status"], "limit": None, "cpu": told.get("cpuMs", told["wallMs"]) / 1e3, "wall": wall,
-            "peakMB": 0, "lean": s.answers[path], "run": self.name.name, "cut": cut,
+            "peakMB": told.get("ownMB", 0), "lean": s.answers[path], "run": self.name.name, "cut": cut,
             "way": told["way"], "checkedAgain": told.get("checkedAgain")})
 
     def look(self, group):
@@ -192,7 +192,8 @@ class Run:
         s.save(self.file(".json"), {
             "files": len(self.files), "done": len(self.told), "status": status, "whole": bool(end),
             "wall": round(time.monotonic() - start, 1), "cpu": round(cpu, 1), "filesCpu": round(files, 1),
-            "libraryCpu": round(max(0.0, cpu - files), 1), "peakMB": round(self.peak), "leastAvailableMB": round(self.least),
+            "libraryCpu": round(max(0.0, cpu - files), 1), "peakMB": round(self.peak),
+            "largestCopyMB": max((told.get("ownMB", 0) for told in self.told.values()), default=0), "leastAvailableMB": round(self.least),
             **{key: end.get(key) for key in ("libraryConstants", "libraryNotTaken", "libraryFault")}})
         return status
 
@@ -234,10 +235,10 @@ def said(runs, records):
     if not runs:
         return []
     lines = ["", "runs of elab --all, each with the library checked anew (processor s of the library's process, of the files' "
-             "copies; wall s; peak MB, estimated):"]
+             "copies; wall s; peak MB, estimated; the most that one copy had to itself):"]
     for number, r in enumerate(runs):
         lines.append(f"  {number:03}: {r['done']} of {r['files']} files, status {r['status']}"
-                     + ("" if r["whole"] else ", cut") + f"; {r['libraryCpu']:.0f}, {r['filesCpu']:.0f}; {r['wall']:.0f}; {r['peakMB']}"
+                     + ("" if r["whole"] else ", cut") + f"; {r['libraryCpu']:.0f}, {r['filesCpu']:.0f}; {r['wall']:.0f}; {r['peakMB']}; {r.get('largestCopyMB', '?')}"
                      + (f"; library constants {r['libraryConstants']}, not taken {r['libraryNotTaken']}" if r["whole"] else "")
                      + ("; the library ended in a FAULT" if r["libraryFault"] else ""))
     done = sum(r["done"] for r in runs)

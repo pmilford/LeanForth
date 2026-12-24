@@ -8,6 +8,7 @@
 \ other host process-copies? is false and every word that would ask the system refuses.
 \
 \ Interface: process-copies? process-fork process-ended process-ended-now process-spent
+\ process-pages
 \ status-code status-signal process-end pipe-open fd-close fd-onto fd-read fd-write-all
 \ poll-fd! poll-ready? polls-wait steady-us sleep-until sleep-ms /stat file-stat
 \ stat-links stat-mode stat-size stat-accessed stat-modified stat-folder? stat-plain?
@@ -26,6 +27,8 @@
 \   process-spent ( -- us )  the microseconds of processor time that the copy which one of
 \       these two has just let go took, with those of its own copies that it let go; to be
 \       asked before any other word of this file
+\   process-pages ( -- n )  the same of the pages of memory, 4,096 bytes each, that it had
+\       to itself: those it took or changed, one counted again when it came back
 \   status-code ( status -- n true | false )  the exit code, if it ended by itself;
 \   status-signal ( status -- n true | false )  the signal that ended it, if one did
 \   process-end ( n -- )  ends this process at once with exit code n: nothing is flushed,
@@ -151,6 +154,7 @@ lf-lib set-current
   no-hang ended over 0= if 2drop false else status-of true then ;
 : process-spent ( -- us )   \ user, then system
   scratch cell+ dup seconds-us swap 2 cells + seconds-us + ;
+: process-pages ( -- n ) scratch 9 cells + @ ;   \ ru_minflt
 \ The low 7 bits are the signal, 0 for none; the next byte the exit code.
 : status-signal ( status -- n true | false )
   dup 0< if drop false exit then 127 and dup 0<> dup 0= if nip then ;

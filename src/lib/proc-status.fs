@@ -2,8 +2,8 @@
 \ /proc/self/status, such as its memory and its threads. A general tool with no Lean
 \ knowledge; untrusted.
 \
-\ Interface: proc-status proc-status-bytes resident-bytes peak-bytes. Requires
-\ portability.fs and module.fs.
+\ Interface: proc-status proc-status-bytes resident-bytes peak-bytes available-bytes.
+\ Requires portability.fs and module.fs.
 \   proc-status ( key-addr key-u -- u true | false )  the number of the line that begins
 \       with the key, colon included; false where the host has no such file, line or
 \       number
@@ -11,6 +11,8 @@
 \       bytes
 \   resident-bytes ( -- u true | false )   the physical memory the process holds now
 \   peak-bytes ( -- u true | false )       the most it ever held
+\   available-bytes ( -- u true | false )  what the machine has left for programs, by the
+\       system's own estimate (MemAvailable of /proc/meminfo)
 \
 \ Example (the process's memory now, and how many threads it has):
 \   s" VmRSS:" proc-status-bytes [if] 0> . [then]   s" Threads:" proc-status [if] . [then]
@@ -39,13 +41,17 @@ lf-lib-private module-open
 : ps-key-scan ( fid key-addr key-u -- u true | false )
   {: fid k ku :}  begin fid ps-line-read while
     pad swap k ku ps-key-number if true exit then repeat drop false ;
-lf-lib set-current
-: proc-status ( key-addr key-u -- u true | false )
-  s" /proc/self/status" r/o open-file if drop 2drop false exit then {: k ku fid :}
+: ps-of-file ( key-addr key-u c-addr u -- u true | false )
+  r/o open-file if drop 2drop false exit then {: k ku fid :}
   fid k ku ps-key-scan  fid close-file drop ;
+: ps-bytes ( u true | false -- u' true | false ) dup if swap 1024 * swap then ;
+lf-lib set-current
+: proc-status ( key-addr key-u -- u true | false ) s" /proc/self/status" ps-of-file ;
 : proc-status-bytes ( key-addr key-u -- u true | false )
-  proc-status dup if swap 1024 * swap then ;
+  proc-status ps-bytes ;
 : resident-bytes ( -- u true | false ) s" VmRSS:" proc-status-bytes ;
 : peak-bytes ( -- u true | false ) s" VmHWM:" proc-status-bytes ;
+: available-bytes ( -- u true | false )
+  s" MemAvailable:" s" /proc/meminfo" ps-of-file ps-bytes ;
 module-close
 base !

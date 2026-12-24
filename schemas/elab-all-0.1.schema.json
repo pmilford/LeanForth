@@ -17,6 +17,7 @@
         "status": {"type": "integer", "minimum": 0, "maximum": 7, "description": "what elab FILE ends with; 3 when the file's process passed a limit, 5 when it ended without its whole report"},
         "wallMs": {"type": "integer", "minimum": 0},
         "cpuMs": {"type": "integer", "minimum": 0, "description": "only in-this-run: the processor time of the processes made for the file, without that of the library process, which checks the imported constants for all files"},
+        "ownMB": {"type": "integer", "minimum": 0, "description": "only in-this-run: the memory that the largest of the processes made for the file had to itself, at most: what it took or changed, also what it gave back"},
         "builtModule": {"type": ["string", "null"], "description": "with --compare-all: Lean's module file to compare the file's constants with, or null when LEAN_PATH has none. It was compared when the report has a line with comparedWith and same; a line with comparedWith and notCompared gives a reason why not, and without either nothing was compared"},
         "report": {"type": "array", "items": {"type": "object"}, "description": "each a line of elab --json: elab-report-0.1.schema.json"},
         "printed": {"type": "string", "description": "what Lean and the file's own code printed; not to be believed about any verdict"}

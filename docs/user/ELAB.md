@@ -454,7 +454,7 @@ of them through a private import that Lean leaves out for it, and only the file'
 ## Many files in one run
 
 ```
-bin/leanforth elab --all LIST [--jobs N] [--results F] [--separate] [--compare-all] [--max-memory MB] [--max-seconds S] [options of elab]
+bin/leanforth elab --all LIST [--jobs N] [--results F] [--separate] [--compare-all] [--max-memory MB] [--max-seconds S] [--free MB] [options of elab]
 ```
 
 `LIST` is a text with the path of a file a line; empty lines and lines that begin with `#` are passed over. Each file gets the
@@ -514,11 +514,11 @@ The status is the most severe of the files'. Two ways of working, and the report
 
 A run of 12 files or more first compiles all of Lean's code, once for all of them: about 25 s and 1.7 GB, and 2 s less for each file.
 
-Options: `--jobs N`, how many files at once (1 without it; each needs memory and a processor of its own). `--results F` writes each file's report into `F` as it is done, one JSON object a line (`cpuMs` in it is the processor time of the copies made for that file, without the library's), and says how far the run
+Options: `--jobs N`, how many files at once (1 without it; each needs memory and a processor of its own). `--results F` writes each file's report into `F` as it is done, one JSON object a line (in it `cpuMs` is the processor time of the copies made for that file, without the library's, and `ownMB` the most memory that one of them had to itself), and says how far the run
 is; only an empty file or an earlier run's is written over. A file's code could write into `F` too, so the report at the end, which the first process prints from its
 own memory after the last file, is the one to believe. `--trust-imports` is taken only together with `--separate`, and never with `--compare-all`; the command is refused otherwise,
 status 4: in this run every file is checked over the real constants of its imports. `--compare-all` compares each file with [Lean's module file](#the-same-constants-as-leans) where `--lean-path` has one, found by the file's path below the
-current folder; a file without one is checked all the same, and its `builtModule` is `null`. `--max-memory MB` and `--max-seconds S` limit a file's process (processor time and time by the clock, each); a file that passes
+current folder; a file without one is checked all the same, and its `builtModule` is `null`. `--free MB` begins no further file, nor its check, while the machine has less memory left than that (one always runs; not for the files that get a process of their own): with several at once give it, as the system else ends the largest. `--max-memory MB` and `--max-seconds S` limit a file's process (processor time and time by the clock, each); a file that passes
 one has status 3; but Lean code that finds no memory (`INTERNAL PANIC: out of memory`) gives status 5. In this run the memory is what a file takes beside what was loaded for all, and each of the two copies has the time; with `--separate` both limits count the loading
 of the seeds too (about 10 s and 2 GB of address space). The memory is address space: each task of the file that waits reserves
 257 MB of it for its stacks, though it uses little, so a file with many of them needs a wide limit or none (status 3, `too many tasks wait at once`). With `--json` the report is the lines after the last empty line: those of `F` and a last one with the totals. Lines before it can be a file's own code's,

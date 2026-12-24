@@ -1,8 +1,8 @@
 \ bin/leanforth elab --all LIST [--jobs N] [--results F] [--separate] [--compare-all]
-\ [--max-memory MB] [--max-seconds S] [the options of elab]: many Lean files in one run
-\ (ADR 0025; docs/user/ELAB.md). LIST has a path a line; an empty line and one that begins
-\ with # are passed over. Each file gets the verdict and the report of `elab FILE.lean`,
-\ in one of two ways:
+\ [--max-memory MB] [--max-seconds S] [--free MB] [the options of elab]: many Lean files
+\ in one run (ADR 0025; docs/user/ELAB.md). LIST has a path a line; an empty
+\ line and one that begins with # are passed over. Each file gets the verdict and the
+\ report of `elab FILE.lean`, in one of two ways:
 \   - in this run: this process loads the seeds and reads every module file the list's
 \     files import, and runs no code of theirs. For each file it makes two copies of
 \     itself, one after the other (lib/copies.fs): the first runs Lean's code on the file
@@ -64,6 +64,7 @@ begin-structure /item
   field: it-record          \ the report, a line of JSON, a String
   2 cells +field it-begun   \ when it began, in microseconds
   field: it-spent           \ the processor time of its copies, in microseconds
+  field: it-own             \ the most memory that one of them had to itself, in bytes
   field: it-pipe            \ --separate: its process's output, a fileid
 end-structure
 10 constant json-depth   \ of a line of a report
@@ -75,6 +76,7 @@ begin-structure /al
   2 cells +field al-launcher   \ bin/leanforth, which it starts
   field: al-compare         \ true: --compare-all
   field: al-megabytes  field: al-seconds   \ the limits of a file's process
+  field: al-spare           \ --free: MB free before another copy is begun, or 0
   field: al-run             \ this run's number
   field: al-apart           \ in a checking copy, true: its file is to be set apart
   field: al-file            \ F, open, or 0
@@ -113,11 +115,13 @@ end-structure
   s" --compare-all" option-is if true al al-compare ! true exit then
   s" --results" option-is if value-arg al al-results 2! true exit then
   s" --all" option-is if true el el-all !  value-arg al al-list 2! true else false then ;
+: all-number ( c-addr u -- a-addr true | c-addr u false )   \ where its number goes
+  s" --jobs" option-is if al al-jobs true exit then
+  s" --max-memory" option-is if al al-megabytes true exit then
+  s" --max-seconds" option-is if al al-seconds true exit then
+  s" --free" option-is if al al-spare true else false then ;
 : (all-option) ( c-addr u -- true | c-addr u false )
-  all-word if true exit then
-  s" --jobs" option-is if number-arg al al-jobs ! true exit then
-  s" --max-memory" option-is if number-arg al al-megabytes ! true exit then
-  s" --max-seconds" option-is if number-arg al al-seconds ! true else false then ;
+  all-word if true exit then  all-number if number-arg swap ! true else false then ;
 ' (all-option) is all-option
 \ (In this run the verdicts rest on the imports' real constants: nothing to trust.)
 : ?trust-apart ( -- )
@@ -198,7 +202,8 @@ end-structure
   it-again @ ?dup if string-text s" checkedAgain" jl-text then ;
 : record-times ( item -- )   \ (A process of its own is not measured.)
   dup it-begun 2@ ms-since s" wallMs" jl-n
-  dup in-run? if it-spent @ 1000 / s" cpuMs" jl-n else drop then ;
+  dup in-run? 0= if drop exit then
+  dup it-spent @ 1000 / s" cpuMs" jl-n  it-own @ 20 rshift s" ownMB" jl-n ;
 : record-head ( item -- )
   {: it :}  s" leanforth-elab-file" s" format" jl-text  s" 0.1" s" version" jl-text
   al al-run @ s" run" jl-n  it in-run? way-of s" way" jl-text
@@ -381,8 +386,10 @@ end-structure
   copy-item item dup may-stand? if reported-parts else doubted then ;
 : copy-heard ( copy -- )   \ its message came
   dup copy-item item it-state @ it-runs = if has-declared else checked then ;
+: measured ( copy item -- )
+  {: it :} dup copy-spent it it-spent +!  copy-own it it-own @ max it it-own ! ;
 : copy-ended ( copy -- )
-  dup copy-item item {: it :}  dup copy-spent it it-spent +!
+  dup copy-item item {: it :}  dup it measured
   it it-state @ it-runs = if dup copy-printed lossy it it-printed held! then
   dup copy-message if 2drop dup copy-heard else dup copy-lost then copy-done ;
 \ The next copy to make: the check of a file that has declared all, once the library has
@@ -402,8 +409,15 @@ end-structure
   ['] to-check? first-item dup 0< 0= if check-begun true exit then drop
   begin-more? if ['] to-copy? first-item else -1 then
   dup 0< 0= if file-begun true else drop false then ;
-: copies-filled ( -- )
-  begin al al-copies copies-room? if next-begun else false then while repeat ;
+\ With --free no copy is begun while the machine has less memory left than that, unless
+\ none runs: those that run go on, and give theirs back.
+: memory-free? ( -- flag )
+  al al-spare @ dup 0= if 0= exit then
+  available-bytes if 20 rshift > 0= else drop true then ;
+: copy-room? ( -- flag )
+  al al-copies copies-room? 0= if false exit then
+  al al-copies copies-running 0= memory-free? or ;
+: copies-filled ( -- ) begin copy-room? if next-begun else false then while repeat ;
 : all-copied ( -- )
   begin copies-filled al al-copies copies-next ?dup while copy-ended repeat ;
 \ The library, file after file, while the copies run; they are looked after between two

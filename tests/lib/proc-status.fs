@@ -17,6 +17,10 @@ T{ 5 s" Threads:" proc-status -> 5 1 true }T
 T{ s" VmRSS:" proc-status-bytes swap 1024 mod -> true 0 }T
 T{ s" VmRSS:" proc-status swap s" VmRSS:" proc-status-bytes drop 512 / < -> true true }T
 T{ s" NoSuch:" proc-status -> false }T
+\ The machine's memory: some is left, and less than there is.
+T{ available-bytes swap 1048576 u> -> true true }T
+T{ available-bytes drop s" MemTotal:" s" /proc/meminfo" ps-of-file drop 1024 * u< -> true }T
+T{ s" MemTotal:" s" /none/such" ps-of-file -> false }T
 T{ s" NoSuch:" proc-status-bytes -> false }T
 T{ s" Name:" proc-status -> false }T
 \ A line that cannot be read (a file open for writing alone) ends the search.

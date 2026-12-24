@@ -131,6 +131,19 @@ T{ s\" \"checkedAgain\"" told?  s\" \"filesCheckedAgain\":0," told? -> false tru
 ' code-works is by-name'
 T{ s" works.lean" listed{ s" --json" arg+ ran$  s\" \"cpuMs\":" told-number 199 > -> 0 true }T
 ' noop is by-name'
+\ --free: with less memory left no copy is begun beside another; one alone always is.
+: naps ( k slab -- ) 2drop 10000 ms ;
+: nap-ended ( -- )
+  al al-copies cs-copies slab-base copy-pid @ signal-kill 62 call-2 drop
+  al al-copies copies-next copy-done ;
+: rooms ( spare -- alone? beside? )
+  al al-spare !  copy-room?  0 ['] naps al al-copies copy-start throw  copy-room?  nap-ended ;
+: rooms-of ( spare -- alone? beside? )
+  world{ al-free  2 7 al al-copies copies-init throw  rooms  al-free ;
+T{ 1000000000 rooms-of 1 rooms-of 0 rooms-of -> true false true true true true }T
+T{ s\" good.lean\nwrong.lean" listed{ s" --jobs" arg+ s" 2" arg+ s" --free" arg+ s" 1000000000" arg+ ran$
+   s" good.lean: accepted: 3 declarations; refused: 0 (status 0)" told? -> 1 true }T
+T{ s" good.lean" listed{ s" --free" arg+ s" 0" arg+ s" usage: elab" refused-as -> 4 true }T
 \ The copy that reads the headers dies.
 : dies-reading ( -- ) 3 process-end ;
 ' dies-reading is header-read'

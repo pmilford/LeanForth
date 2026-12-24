@@ -75,7 +75,7 @@ sys.exit(worst)
 '''
 
 
-class OneRun(base.Surveyed):
+class Runs(base.Surveyed):
     def setUp(self):
         super().setUp()
         base.script(self.world.elab, FAKE_ALL)
@@ -95,6 +95,8 @@ class OneRun(base.Surveyed):
         file = pathlib.Path(str(self.world.log) + ".all")
         return [json.loads(line) for line in file.read_text().splitlines()] if file.exists() else []
 
+
+class OneRun(Runs):
     def test_every_ending_with_a_report_has_the_verdict_of_the_other_way(self):
         ends_without = {"Uncompiled", "Panic", "Deadlock", "Uncaught", "Crash", "Signal", "Forged", "NoReport", "Killed", "Noisy",
                         "OomKilled", "NoMemory", "NoSpace", "SaysExecFailed", "PanicNoSpace", "NotStarted", "Ended137", "NotExec",
@@ -224,6 +226,52 @@ class OneRun(base.Surveyed):
         self.assertEqual(len(self.alls()), len(sets), said)
         self.assertEqual(self.world.data()["verdicts"]["equal"]["files"], len(paths))
         self.assertTrue(self.alls()[0]["cwd"].endswith("toy"))
+
+
+class Every(Runs):
+    """--every: all source files, each after what it imports; what the report may then say."""
+    def chain(self):
+        """A imports C, C imports B (through words that are no import too); D nothing, and has no module file."""
+        for name, text in (("A", "module\n/- import Mathlib.D -/\npublic import Mathlib.C"), ("B", "prelude"),
+                           ("C", "public meta import all Mathlib.B\nimport Init"), ("D", "")):
+            path = self.world.mathlib / self.world.file(name, "equal", olean=name != "D")
+            path.write_text(path.read_text().replace("theorem t", f"{text}\ntheorem t"))
+        return [f"Mathlib/{name}.lean" for name in "BCAD"]
+
+    def test_the_order_is_that_of_the_imports_and_the_report_counts_all(self):
+        paths = self.chain()
+        status, said = self.survey("--every")
+        self.assertEqual(status, 0, said)
+        self.assertEqual(pathlib.Path(self.option("--all")).read_text().split(), paths[:3])
+        self.assertIn("every source file of Mathlib, 4, in the order of their imports: 3 of 4 have a result here, so this "
+                      "is NOT a survey of all", said)
+        self.assertIn("not run: no built module file: 1 (first Mathlib/D.lean)", said)
+        self.assertIn("equal to Lean's: 3; ", said)
+        self.assertNotIn("95 %", said)
+        self.assertNotIn("processor hours of elab for all", said)
+
+    def test_parts_go_on_where_the_last_one_ended(self):
+        paths = self.chain()
+        self.assertIn("1 of 4 have a result", self.survey("--every", "--limit", "1")[1])
+        said = self.survey("--every", "--limit", "3", "--resume")[1]
+        self.assertIn("3 of 4 have a result", said)
+        lists = sorted((self.world.folder / "out").glob("*/runs/*.list"))
+        self.assertEqual([file.read_text().split() for file in lists], [paths[:1], paths[1:3]])
+
+    def test_results_of_a_cut_run_are_told_beside_the_equal_ones(self):
+        self.chain()
+        said = self.survey("--every", cut=2)[1]
+        self.assertIn("  equal, but not confirmed by the end of their run, which was cut: 2\n", said)
+        self.assertNotIn("not confirmed", self.survey("--every")[1])
+
+    def option(self, name):
+        args = self.alls()[-1]["args"]
+        return args[args.index(name) + 1]
+
+    def test_the_memory_that_must_be_free_is_handed_on(self):
+        self.three()
+        self.survey("--free", "7000")
+        self.assertEqual(self.option("--free"), "7000")
 
 
 class Words(unittest.TestCase):

@@ -67,6 +67,20 @@ T{ 1 ' spins start 2 ' square start cs copies-next dup copy-spent swap copy-done
    cs copies-next dup copy-spent swap copy-done 900000 2000000 within -> true true }T
 T{ 1 ' grows start cs copies-next dup copy-status status-code rot copy-done -> 99 true }T
 T{ 1 ' fits start next-is -> 1 1 false }T
+\ Signal 9 that this process did not send is no limit of the copy's own, unless its
+\ processor time was used up (the system's last word on that is signal 9 too).
+: killed ( n slab -- ) 2drop 0 39 call-1 signal-kill 62 call-2 drop ;
+: killed-after ( us -- over? )   \ told to have worked so long
+  1 ['] killed start cs copies-next {: c :}  c copy-spent-cell !  c copy-over?  c copy-done ;
+T{ 1 ' killed start next-is -> 1 -1 false }T
+T{ 999999 killed-after 1000000 killed-after -> false true }T
+0 0 0 cs copies-limits!
+T{ 1000000 killed-after -> false }T
+\ What a copy took for itself is told, and not what it has from this process.
+: takes ( n slab -- ) 2drop 40000000 allocate throw 40000000 1 fill ;
+60000000 allocate throw constant of-ours  of-ours 60000000 1 fill
+T{ 1 ' takes start cs copies-next dup copy-own swap copy-done 40000000 55000000 within -> true }T
+of-ours free throw
 0 0 1 cs copies-limits!
 T{ 1 ' sleeps start 2 ' square start next-is next-is -> 2 1 false 1 -1 true }T
 0 0 2 cs copies-limits!

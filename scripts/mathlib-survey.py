@@ -9,6 +9,7 @@ equal to Lean's, most frequent first.
   python3 scripts/mathlib-survey.py --mathlib DIR --out DIR --seeds DIR --lean LEAN --gforth GFORTH
       [--set size|folder|all] [--spread N] [--limit N] [--jobs 3] [--resume] [--report-only]
       [--time 1800] [--memory 8000] [--free 5500] [--one-run]
+  python3 scripts/mathlib-survey.py --mathlib DIR ... --one-run --every [--limit N] [--resume]
   python3 scripts/mathlib-survey.py --library DIR --mathlib DIR ... (the same)
 
 --library DIR surveys another built library of the pinned Lean, such as Physlib: all below holds
@@ -39,6 +40,11 @@ With --one-run the files go through one run of `elab --all --jobs N`, which chec
 for all of them (ADR 0025): far less time a file, one large library process, --time and --memory for each copy
 that it makes. survey_one_run.py has the text on what is stored of it, and when. Its results are kept apart from
 those of the way above, so each has its own report.
+
+--every takes every source file (those without a declaration too) in place of the sample, each after the files that it
+imports, so that the library that --one-run checks grows with them; --limit N takes the first N. To do them in
+parts: --limit 2000, then --limit 4000 --resume, and so on, and at last without a limit; each part checks the library
+that its files need anew. The report says how many of all have a result, and gives no interval and no estimate.
 
 What is stored is what was run and measured (OUT/VERSION/files/*.json, logs/), with all a result
 depends on: VERSION names LeanForth's source, the launchers, Gforth and the seeds; the record
@@ -96,6 +102,7 @@ sys.path.insert(0, str(ROOT / "tests/support"))
 sys.path.insert(0, str(ROOT / "scripts"))
 from core_limit import no_core_dumps  # noqa: E402
 import bounded_run  # noqa: E402  (bounded: the limits and the measuring; STOP, interrupted)
+import import_order  # noqa: E402  (in_order: --every)
 import lean_pin  # noqa: E402  (pinned_lean: never an elan proxy)
 import parallel_runs  # noqa: E402  (run_all, patient_run)
 import survey_one_run  # noqa: E402  (--one-run)
@@ -277,6 +284,14 @@ def chosen(sets, which, spread=0, limit=0):
     else:
         paths = list(dict.fromkeys(p for name in names for p in spread_order(sets[name])))
     return paths[:limit] if limit else paths
+
+
+def every_file(folder, roots):
+    """All source files below the roots of a checkout, in the order of their imports."""
+    files = [file for root in roots for file in (folder / root).rglob("*.lean")]
+    files += [file for root in roots if (file := folder / f"{root}.lean").is_file()]
+    return import_order.in_order({file.relative_to(folder).as_posix(): code_only(file.read_text(encoding="utf-8"))
+                                  for file in files})
 
 
 # ---- What is surveyed, its options and the code version.
@@ -1137,6 +1152,7 @@ def report(counted, not_run, machine, paths, sets, totals, meta):
         "perSet": {name: {"of": len(of), "counted": len(by_set[name]),
                           "equal": share(sum(r["verdict"] == "equal" for r in by_set[name]), len(by_set[name]))}
                    for name, of in sets.items()},
+        "unconfirmed": sum(r["verdict"] == "equal" and bool(r.get("cut")) for r in counted),
         "equalNotProved": [r["file"] for r in counted
                            if r["verdict"] == "equal" and r["counts"]["notProved"]],
         "leanRuns": {"answered": len(answered), "status0": sum(r["leanStatus"] == 0 for r in answered),
@@ -1145,6 +1161,13 @@ def report(counted, not_run, machine, paths, sets, totals, meta):
         "estimate": estimate(counted, sets, totals, not_run.get(NO_MODULE, [])),
         "peakMB": round(max((r["peakMB"] for r in counted), default=0)),
     }
+
+
+def without_intervals(data):
+    """data with no interval in it: the files are not a random sample."""
+    if isinstance(data, dict):
+        return {key: None if key in ("low", "high") else without_intervals(value) for key, value in data.items()}
+    return [without_intervals(value) for value in data] if isinstance(data, list) else data
 
 
 def said_share(s):
@@ -1166,9 +1189,12 @@ def report_text(data):
         name = data["library"]["name"]
         commits = f"{name} {data['library']['commit'][:12]}, {commits}"
     limits = "; ".join(f"{g['cpu']:g} CPU s, {g['memory']:g} MB, {g['wall']:g} s wall" for g in data["limits"])
+    every = data.get("every")
     lines = [
         f"{name} survey: LeanForth {data['commit']} (version {data['codeVersion']}), {commits}, "
         f"options {said_options(data['options'])}",
+        f"every source file of {name}, {every}, in the order of their imports: {data['counted']} of {every} have a "
+        f"result here" + ("" if data["counted"] == every else ", so this is NOT a survey of all") if every else
         f"{name}'s files: {data['mathlib'].get('files', '?')}; without any declaration, judged by their text "
         f"(not in the sample): {data['mathlib'].get('without-declarations', '?')}",
         f"results: {data['counted']} of the {data['chosen']} files chosen ({data['selection']}); "
@@ -1184,19 +1210,23 @@ def report_text(data):
     if data["changed"]:
         lines.append(f"the survey stopped: {data['changed']} changed during it")
     lines += [
+        f"not run: {name}'s linter options" if every else
         f"not run: the rest of the sample and of {name}; {name}'s linter options",
         "",
+        "(the first files in the order of imports: no sample, so nothing follows for others)" if every else
         "(in brackets the 95 % interval of a share, as of a random sample)",
         f"equal to Lean's: {said_share(v['equal'])}; accepted, constants differ: {said_share(v['differs'])}; "
         f"accepted, pinned Lean's run differs: {said_share(v['lean-differs'])}; stopped: "
         f"{said_share(v['stopped'])}",
     ]
+    if data["unconfirmed"]:
+        lines.append(f"  equal, but not confirmed by the end of their run, which was cut: {data['unconfirmed']}")
     low = data["equalWithMachineAsNot"]
     if low["of"]:
         percent = round(100 * low['files'] / low['of'])
         lines.append(f"  left out of these shares as machine: {len(data['machine'])}; with those counted as "
-                     f"not equal, equal: {low['files']} of {low['of']} = {percent} % "
-                     f"({low['low']} to {low['high']} %)")
+                     f"not equal, equal: {low['files']} of {low['of']} = {percent} %"
+                     + (f" ({low['low']} to {low['high']} %)" if low["low"] is not None else ""))
     for name, s in data["perSet"].items():
         lines.append(f"  set {name}: {s['counted']} of {s['of']} with a result, equal {said_share(s['equal'])}")
     if data["equalNotProved"]:
@@ -1209,7 +1239,8 @@ def report_text(data):
     lines += ["", "what stops the others, most frequent first (files, cause, example):"]
     for c in data["causes"]:
         lines.append(f"  {c['files']:4}  {c['kind']}: {c['name']}")
-        lines.append(f"        ({c['share']['low']} to {c['share']['high']} %) e.g. {c['example']}")
+        lines.append("        " + (f"({c['share']['low']} to {c['share']['high']} %) " if c["share"]["low"] is not None
+                                   else "") + f"e.g. {c['example']}")
     if not data["causes"]:
         lines.append("  nothing")
     lines += ["", "seconds in the parts of --times, processor (wall), over the results that have them:",
@@ -1221,6 +1252,8 @@ def report_text(data):
             lines.append(f"  {part:26}{t['cpu']['files']:6}{total:>18}{median:>16}")
     lines += ["", "slowest runs (processor s, wall s, peak MB), the whole process:"]
     lines += [f"  {s['cpu']:8}{s['wall']:8}{s['peakMB']:7}  {s['file']}" for s in data["slowest"]]
+    if every:
+        return "\n".join(lines) + "\n"
     lines += ["", f"processor hours of elab for all {data['mathlib'].get('with-declarations', '?')} files with a "
               "declaration (mean of a complete set x files; a run that stopped cost less than a full "
               "check will, so this is low while files stop;",
@@ -1239,7 +1272,7 @@ def report_text(data):
     return "\n".join(lines) + "\n"
 
 
-def write_report(survey, paths, sets, totals, selection):
+def write_report(survey, paths, sets, totals, selection, every=0):
     counted, not_run, machine = survey.results(paths)
     roots = survey.tree.options
     shared = len({tuple(found) for found in roots.values()}) == 1
@@ -1249,6 +1282,8 @@ def write_report(survey, paths, sets, totals, selection):
         "scriptFailures": survey.failed, "changed": survey.changed,
         **({"library": survey.library} if survey.library else {}),
         **({"runs": survey_one_run.measured(survey.folder)} if survey.args.one_run else {})})
+    if every:
+        data = without_intervals({**data, "every": every})
     save(survey.folder / "report.json", data)
     text = report_text(data) + "".join(
         line + "\n" for line in survey_one_run.said(data.get("runs", []), counted + machine))
@@ -1273,6 +1308,8 @@ def arguments(argv):
     parser.add_argument("--jobs", type=int, default=3)
     parser.add_argument("--one-run", action="store_true",
                         help="all files by one elab --all: each imported constant is checked once")
+    parser.add_argument("--every", action="store_true",
+                        help="every source file in the order of imports, in place of a sample")
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--report-only", action="store_true")
     parser.add_argument("--time", type=float, default=1800, help="processor seconds a run")
@@ -1291,6 +1328,8 @@ def arguments(argv):
         for name in ("out", "seeds", "gforth"):
             if not getattr(args, name):
                 parser.error(f"--{name} is needed")
+    if args.every and (args.make_sample or args.spread):
+        parser.error("--every takes no sample")
     if args.jobs < 1:
         parser.error("--jobs is at least 1")
     args.wall = args.wall or 5 * args.time
@@ -1314,15 +1353,19 @@ def main(argv=None):
         print(f"{args.sample}: {totals['files']} files, {totals['without-declarations']} without a "
               f"declaration; {len(sets['size'])} by size, {len(sets['folder'])} by folder")
         return 0
-    if not args.sample.is_file():
+    if not args.every and not args.sample.is_file():
         print(f"mathlib-survey: no sample {args.sample} (--make-sample)", file=sys.stderr)
         return 3
     if ".tools" in args.out.resolve().parts:
         print("mathlib-survey: --out is below .tools, which is not written to", file=sys.stderr)
         return 3
-    sets, totals = read_sample(args.sample.read_text(encoding="utf-8"))
-    paths = chosen(sets, args.set, args.spread, args.limit)
-    selection = f"set {args.set}" + (f", {args.spread} spread" if args.spread else "") + \
+    if args.every:
+        files = every_file(tree.folder, tree.options)
+        args.set, sets, totals = "every", {"every": files[:args.limit or None]}, {"files": len(files)}
+    else:
+        sets, totals = read_sample(args.sample.read_text(encoding="utf-8"))
+    paths = sets["every"] if args.every else chosen(sets, args.set, args.spread, args.limit)
+    selection = ("every file" if args.every else f"set {args.set}") + (f", {args.spread} spread" if args.spread else "") + \
         (f", first {args.limit}" if args.limit else "")
     args.lean_checked = lean_pin.pinned_lean(args.lean)
     survey = Survey(args)
@@ -1337,7 +1380,8 @@ def main(argv=None):
                 for _ in parallel_runs.run_all(paths, jobs=args.jobs, run=survey.one):
                     pass
     names = SETS if args.set == "all" else (args.set,)
-    print(write_report(survey, paths, {n: sets[n] for n in names}, totals, selection), end="")
+    print(write_report(survey, paths, {n: sets[n] for n in names}, totals, selection,
+                       len(files) if args.every else 0), end="")
     print(f"report: {survey.folder}/report.txt and report.json")
     if survey.changed:
         return 3

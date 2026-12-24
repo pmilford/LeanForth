@@ -115,3 +115,60 @@ new = '''  lp lp-clashes /memo erase ;'''
 test = "$GFORTH tests/bridge/units-library.fs"
 reason = "a file's code runs in a process with the library's session open"
 quick = true
+
+[[fault]]
+id = "copies-signal-9-is-a-limit"
+file = "src/lib/copies.fs"
+old = '''signal-kill = if time-used-up? else drop false then ;'''
+new = '''signal-kill = nip ;'''
+test = "$GFORTH tests/lib/copies.fs"
+reason = "a copy that the system ends for want of memory is told as one over its own limit, and not run again"
+quick = true
+
+[[fault]]
+id = "elab-all-free-not-asked"
+file = "src/cli/elab-all.fs"
+old = '''copies-running 0= memory-free? or ;'''
+new = '''copies-running drop true ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "copies are begun while the machine has less memory than --free"
+
+[[fault]]
+id = "elab-all-free-stands-still"
+file = "src/cli/elab-all.fs"
+old = '''copies-running 0= memory-free? or ;'''
+new = '''copies-running drop memory-free? ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "with too little memory from the start no file is ever done"
+
+[[fault]]
+id = "import-order-needs-later"
+file = "scripts/import_order.py"
+old = '''            if done:
+                order.append(path)
+            elif path not in seen:
+                seen.add(path)'''
+new = '''            if path not in seen:
+                order.append(path)
+                seen.add(path)'''
+test = "python3 tests/scripts/test_survey_one_run.py Every.test_the_order_is_that_of_the_imports_and_the_report_counts_all"
+reason = "a file runs before what it imports, so the first ones need most of the library"
+quick = true
+
+[[fault]]
+id = "survey-every-part-as-whole"
+file = "scripts/mathlib-survey.py"
+old = '''("" if data["counted"] == every else ", so this is NOT a survey of all")'''
+new = '''""'''
+test = "python3 tests/scripts/test_survey_one_run.py Every.test_the_order_is_that_of_the_imports_and_the_report_counts_all"
+reason = "a survey of some files reads as one of all"
+quick = true
+
+[[fault]]
+id = "survey-cut-results-as-any-other"
+file = "scripts/mathlib-survey.py"
+old = '''sum(r["verdict"] == "equal" and bool(r.get("cut")) for r in counted)'''
+new = '''0'''
+test = "python3 tests/scripts/test_survey_one_run.py Every.test_results_of_a_cut_run_are_told_beside_the_equal_ones"
+reason = "results that a file's code could have written count as equal without a word"
+quick = true

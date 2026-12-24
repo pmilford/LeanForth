@@ -1805,7 +1805,8 @@ defer cli-convert-run ( -- code )
   ."       no full check, `accepted on trust` and exit 6 at best" cr ;
 : cli-elab-all. ( -- )
   ."   elab --all LIST [--jobs N] [--results F] [--separate] [--compare-all]" cr
-  ."         [--max-memory MB] [--max-seconds S] [option of elab]..." cr
+  ."         [--max-memory MB] [--max-seconds S] [--free MB]" cr
+  ."         [option of elab]..." cr
   ."       the same for each file that LIST names, a path a line, in one run" cr ;
 : cli-elab-usage. ( -- )
   cli-elab-form.
