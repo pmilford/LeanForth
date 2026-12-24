@@ -86,12 +86,12 @@ class EndedChildren(unittest.TestCase):
 class AxiomNames(unittest.TestCase):
     """axiom_failures over a double of Lean that knows the names of `axioms`, and reads a part of a name
     that is no identifier only in «», as pinned Lean does (run 2026-12-23)."""
-    axioms = {"t": "", "T.end": "propext", "commandTypes_,,": "", "x y": ""}
+    axioms = {"t": "", "T.end": "propext", "commandTypes_,,": "", "x y": "", "x\ny": ""}
 
     def failures(self, *lines):
         def lean(_, path, *options):
             out = []
-            for asked in re.findall(r"#print axioms (.*)", path.read_text()):
+            for asked in re.findall(r"#print axioms ((?:«[^»]*»|[^«\n])*)", path.read_text()):
                 parts = re.fullmatch(r"(?:(?:\w+|«[^»]*»)\.)*(?:\w+|«[^»]*»)", asked)
                 name = re.sub("[«»]", "", asked)
                 if not parts or name not in self.axioms:
@@ -123,6 +123,11 @@ class AxiomNames(unittest.TestCase):
                          ["axioms of x y: LeanForth ['choice2'], Lean []",
                           "an axiom under the wrong heading: x y: accepted; axioms: choice2; "
                           "uses 1 imported constants"])
+
+    def test_a_name_with_a_newline_is_asked_for_as_it_is(self):
+        self.assertEqual(self.failures(r"x\ny: accepted; axioms: none"), [])
+        self.assertEqual(self.failures(r"x\ny: accepted; axioms: propext"),
+                         [r"axioms of x\ny: LeanForth ['propext'], Lean []"])
 
     def test_an_accepted_line_that_cannot_be_read_is_a_failure(self):
         self.assertEqual(self.failures("t: accepted; axioms: none", "t: accepted, no axioms"),

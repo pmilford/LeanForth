@@ -164,6 +164,15 @@ test = "$GFORTH tests/cli/elab.fs"
 reason = "refusals are printed of a file of which nothing counts"
 
 [[fault]]
+id = "corpus-names-escaped"
+file = "tests/elab/elab_corpus.py"
+old = '''    name = json.loads(f'"{name}"')
+'''
+new = ''''''
+test = "GFORTH=$GFORTH python3 tests/elab/test_fork_server.py"
+reason = "Lean is asked for a name as the report escapes it, and a right file whose name has a newline fails the corpus"
+
+[[fault]]
 id = "corpus-names-unquoted"
 file = "tests/elab/elab_corpus.py"
 old = '''#print axioms {quoted(n)}'''

@@ -166,7 +166,9 @@ def well_placed(line):
 
 
 def quoted(name):
-    """A printed name as Lean's parser reads it, whatever its parts: each but a number in «»."""
+    """A name of the report, which escapes it as JSON does, as Lean's parser reads it, whatever its
+    parts: each but a number in «»."""
+    name = json.loads(f'"{name}"')
     return name if "«" in name else ".".join(p if p.isdigit() else f"«{p}»" for p in name.split("."))
 
 
@@ -183,6 +185,7 @@ def axiom_failures(lean, path, text, report, options=()):
               for n, a, also in ACCEPTED.findall(report) if n != "example" and "private" not in text]
     path.write_text(text + "".join(f"#print axioms {quoted(n)}\n" for n, _ in listed))
     status, output = lean_run(lean, path, *options)
+    output = re.sub("«[^»]*»", lambda part: json.dumps(part[0], ensure_ascii=False)[1:-1], output)
     lean_axioms = {}
     for name, body in re.findall(r"'(.+?)' depends on axioms: \[([^\]]*)\]", output):
         lean_axioms[unprefixed(name)] = {a.strip() for a in body.split(",")}
