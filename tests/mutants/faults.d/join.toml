@@ -127,8 +127,8 @@ reason = "M3: a run stopped after Lean's messages says they were not shown"
 [[fault]]
 id = "join-noted-in-a-cut"
 file = "src/cli/elab.fs"
-old = '''no-errors? if wrong-for-lean? else'''
-new = '''no-errors? cut-short? 0= and if wrong-for-lean? else'''
+old = '''wrong-for-lean? no-errors? and ;'''
+new = '''wrong-for-lean? no-errors? cut-short? 0= and and ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "M3: a wrong attempt is counted as refused when the second check stopped"
 
