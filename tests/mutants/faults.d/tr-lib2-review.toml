@@ -78,8 +78,8 @@ reason = "a constant that Lean code put into the environment is refused in other
 [[fault]]
 id = "trlib2r-events-shared"
 file = "src/lib/process.fs"
-old = '''events-anew 0= if'''
-new = '''false if'''
+old = '''events-anew ?set'''
+new = ''''''
 test = "$GFORTH tests/lib/copies.fs"
 reason = "a copy holds Gforth's event pipe of its maker: a file's code can have a word executed there and in later copies"
 

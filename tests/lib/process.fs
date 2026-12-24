@@ -109,6 +109,7 @@ T{ heard nip -> 0 }T  from-it @ fd-close
 T{ ' pipe-open no-files  ' linux? no-files  5 ' score-is? no-files  5 ' process-oom-score! no-files
    -> false false false false }T
 T{ s" VmRSS:" ' proc-status no-files -> false }T
+[defined] epiper [if]  T{ ' events-anew no-files -> false }T  [then]
 T{ ' linux? execute -> true }T
 s" /dev/null" w/o open-file throw constant no-read
 T{ no-read score-in no-read close-file -> -1 0 }T

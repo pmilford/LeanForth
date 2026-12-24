@@ -166,10 +166,11 @@ lf-lib-private set-current
 [else]
 : events-anew ( -- flag ) true ;
 [then]
-99 constant copy-failed-code   \ of a copy that could not be made what it must be
+99 constant copy-failed-code
+: ?set ( flag -- )   \ false: the copy could not be made what it must be, and ends
+  0= if copy-failed-code process-end then ;
 lf-lib set-current
-: process-fork ( -- pid )
-  fork() dup 0= if events-anew 0= if copy-failed-code process-end then then ;
+: process-fork ( -- pid ) fork() dup 0= if events-anew ?set then ;
 lf-lib-private set-current
 \ A struct pollfd in one cell: the descriptor in the low half, then the events asked for
 \ and those that came, 16 bits each. One that is negative is passed over by the system.

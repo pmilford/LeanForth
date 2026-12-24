@@ -134,7 +134,6 @@ lf-lib set-current
 
 \ ---- In the copy.
 lf-lib-private set-current
-: ?set ( flag -- ) 0= if copy-failed-code process-end then ;
 : memory-limited ( bytes -- )   \ beside what the copy has
   s" VmSize:" proc-status-bytes ?set + dup limit-memory process-limit! ?set ;
 : limited ( copies -- )
