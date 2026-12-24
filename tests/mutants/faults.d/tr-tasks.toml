@@ -297,8 +297,8 @@ reason = "the shutdown leaves a task that waits, and its declaration is missed"
 [[fault]]
 id = "wait-waiter-left-alone"
 file = "src/rt/tasks.fs"
-old = '''any-queued? waiters @ or if'''
-new = '''any-queued? if'''
+old = '''others? if 0'''
+new = '''any-queued? if 0'''
 test = "$GFORTH tests/rt/waits.fs"
 reason = "the shutdown looks at no waiter when the queues are empty"
 
@@ -562,8 +562,8 @@ reason = "a look goes on before any task ran, and a loop that looks never ends"
 [[fault]]
 id = "wait-lookers-forgotten"
 file = "src/rt/tasks.fs"
-old = '''newest-looker ?dup 0= if task-deadlock then goes-on ;'''
-new = '''drop task-deadlock ;'''
+old = '''newest-looker ?dup if goes-on exit then'''
+new = ''''''
 test = "$GFORTH tests/rt/waits.fs"
 reason = "a task that only looks is told as a deadlock"
 

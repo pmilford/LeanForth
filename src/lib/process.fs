@@ -9,8 +9,10 @@
 \
 \ Interface: process-copies? process-fork process-ended process-ended-now
 \ status-code status-signal process-end pipe-open fd-close fd-onto fd-read fd-write-all
-\ poll-fd! poll-ready? polls-wait process-dumpable! process-dumpable? process-limit!
-\ limit-memory limit-cpu limit-files process-alarm! process-oom-score!
+\ poll-fd! poll-ready? polls-wait sleep-ms /stat file-stat stat-links stat-mode stat-size
+\ stat-accessed stat-modified stat-folder? stat-plain? stat-link?
+\ process-dumpable! process-dumpable? process-limit! limit-memory limit-cpu limit-files
+\ process-alarm! process-oom-score!
 \ process-dies-with-parent process-signals-plain signal-kill signal-alarm signal-cpu.
 \ Requires portability.fs, bounds.fs, decimal.fs, module.fs and Gforth's unix/libc.fs.
 \   process-copies? ( -- flag )  this host can make them
@@ -33,6 +35,14 @@
 \       passed over);  polls-wait ( a-addr n ms -- n' )  waits until one of the n has
 \       something or its end (or for that long; -1, for ever), and gives how many;
 \       poll-ready? ( a-addr -- flag )  that one has
+\   sleep-ms ( u -- )  waits that long, by the system: Gforth's ms executes what stands
+\       in Gforth's event pipe; on a host without the calls it is ms
+\   file-stat ( z-addr a-addr follow? -- errno | 0 )  what the system says of the file
+\       named by the characters at z-addr up to a 0, without opening it: a /stat record (a
+\       link itself unless follow?) with stat-size, stat-links, stat-mode, stat-accessed
+\       and stat-modified ( a-addr -- .. ), the last two as seconds and nanoseconds; of
+\       the mode stat-folder?, stat-plain? and stat-link? ( mode -- flag ) say what the
+\       file is
 \   process-dumpable! ( flag -- flag' )  whether other processes of the same user may read
 \       this one through /proc; true when the system says it is so now.
 \       process-dumpable? ( -- flag )  the system's word
@@ -104,6 +114,7 @@ end-code
 : call-4 ( a1 a2 a3 a4 nr -- r ) >r 0 r> system-call ;
 \ The calls used, by number.
 0 constant nr-read  1 constant nr-write  3 constant nr-close  7 constant nr-poll
+4 constant nr-stat  6 constant nr-lstat
 13 constant nr-sigaction  33 constant nr-dup2  38 constant nr-setitimer
 61 constant nr-wait4  157 constant nr-prctl  231 constant nr-exit-group
 293 constant nr-pipe2  302 constant nr-prlimit
@@ -180,6 +191,29 @@ lf-lib set-current
 : poll-fd! ( fd a-addr -- ) swap low-32 and poll-in or swap ! ;
 : poll-ready? ( a-addr -- flag ) @ poll-came-shift rshift 0<> ;
 : polls-wait ( a-addr n ms -- n' ) nr-poll again-3 ;
+process-copies? [if]
+\ (The system's wait is a signed 32-bit number, so a long one is made in halves.)
+: sleep-ms ( u -- ) {: ms# :}
+  ms# 31 rshift if ms# 1 rshift dup recurse recurse exit then  0 0 ms# polls-wait drop ;
+[else]
+: sleep-ms ( u -- ) ms ;
+[then]
+
+\ ---- What the system says of a file (struct stat of that processor).
+144 constant /stat
+: file-stat ( z-addr a-addr follow? -- errno | 0 )
+  if nr-stat else nr-lstat then call-2 negate ;
+: stat-links ( a-addr -- u ) 16 + @ ;
+: stat-mode ( a-addr -- u ) 24 + @ low-32 and ;
+: stat-size ( a-addr -- u ) 48 + @ ;
+: stat-accessed ( a-addr -- sec nsec ) 72 + 2@ swap ;
+: stat-modified ( a-addr -- sec nsec ) 88 + 2@ swap ;
+lf-lib-private set-current
+: of-type? ( mode type -- flag ) 12 lshift swap 15 12 lshift and = ;
+lf-lib set-current
+: stat-folder? ( mode -- flag ) 4 of-type? ;
+: stat-plain? ( mode -- flag ) 8 of-type? ;
+: stat-link? ( mode -- flag ) 10 of-type? ;
 
 \ ---- What a process says of itself.
 lf-lib-private set-current

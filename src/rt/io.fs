@@ -23,16 +23,17 @@
 \ and stderr-handle are persistent. get-stdout and the other streams hold a Lean
 \ IO.FS.Stream made from them by the hook stream-of-handle (lf-rt-hooks), which a seed's
 \ export of IO.FS.Stream.ofHandle (lean_stream_of_handle) sets. Approximations: is-tty is
-\ always false; lock and unlock do nothing; metadata gives the size (a folder's as 0), the
-\ type file or dir, one link and time 0 (Gforth has no stat); the monotonic clocks are the
-\ wall clock (Gforth's ntime); getenv's empty value reads as unset. Processes, folder
-\ listings and symbolic links give unsupportedOperation (tag 4, details "not supported by
-\ the LeanForth runtime") and are noted; the network has no words.
+\ always false; lock and unlock do nothing; the monotonic clocks are the wall clock
+\ (Gforth's ntime); getenv's empty value reads as unset. Processes, folder listings and
+\ new links give unsupportedOperation (tag 4, details "not supported by the LeanForth
+\ runtime") and are noted, as does metadata on a host without lib/process.fs's stat; the
+\ network has no words. dbg-sleep waits by the system: Gforth's ms executes what stands in
+\ Gforth's event pipe, where a file's code can write (/proc/self/fd).
 \
 \ State: the three standard handles (persistent) and the errno table, made while
 \ loading; the panic switches, the streams and a one-byte read buffer are fields of the
 \ current task's record (heap.fs). Requires object.fs, ctor.fs, closure.fs, nat.fs,
-\ array.fs, string.fs and texts.fs.
+\ array.fs, string.fs, texts.fs and process.fs.
 \ Example: a reference and a thunk.
 \   5 box st-mk-ref dup 7 box st-ref-put drop st-ref-get unbox .
 \   ' 1+ 1 0 alloc-closure mk-thunk thunk-get unbox .   \ prints: 7 1
@@ -47,6 +48,7 @@ require ./string.fs
 require ../lib/texts.fs
 require ../lib/bounds.fs
 require ../lib/bits.fs
+require ../lib/process.fs
 
 rt-open
 lf-rt set-current
@@ -249,7 +251,11 @@ lf-rt-private set-current
 : err-line ( s -- ) io-eprintln dec ;
 lf-rt set-current
 : dbg-trace ( s fn -- x ) swap err-line apply-unit ;
-: dbg-sleep ( ms fn -- x ) swap ms apply-unit ;
+\ How a sleep waits: other tasks run meanwhile (set by tasks.fs, the layer above).
+lf-rt-private set-current
+defer sleep-wait ( ms -- )   ' sleep-ms is sleep-wait
+lf-rt set-current
+: dbg-sleep ( ms fn -- x ) swap sleep-wait apply-unit ;
 \ (An object of the seeds counts as shared, as Lean's persistent ones do. s is borrowed.)
 : dbg-trace-if-shared ( s a -- a )
   dup scalar? if nip exit then  dup is-exclusive if nip exit then
@@ -272,24 +278,36 @@ lf-rt set-current
 : io-remove-file ( fname -- r ) dup string-text delete-file name-result ;
 : io-rename ( from to -- r ) over string-text rot string-text rename-file name-result ;
 lf-rt-private set-current
-\ IO.FS.SystemTime and Metadata (io.cpp metadata_core): size, type, one link, time 0.
+\ IO.FS.SystemTime, FileType and Metadata (io.cpp metadata_core): when last read and
+\ written, size, links, type. The system is asked (stat) and the file never opened: to
+\ open a pipe waits for its other end. A host without that call refuses both below.
 : system-time ( sec nsec -- t )
   swap cell-to-int swap 0 1 4 alloc-ctor 8 u32-field! 0 field! ;
-0 constant type-dir  1 constant type-file   \ IO.FS.FileType's dir and file
-: metadata-of ( size type -- m )
-  swap 0 2 17 alloc-ctor 16 u64-field! dup 24 1 ctor-set-uint64 tuck 32 rot ctor-set-uint8
-  0 0 system-time swap 0 field! 0 0 system-time swap 1 field! ;
+: file-type ( mode -- u8 )
+  dup stat-folder? if drop 0 exit then  dup stat-plain? if drop 1 exit then
+  stat-link? if 2 else 3 then ;
+: metadata-of ( stat -- m ) {: st :}
+  0 2 17 alloc-ctor  st stat-size swap 16 u64-field!  st stat-links swap 24 u64-field!
+  dup 32 st stat-mode file-type ctor-set-uint8
+  st stat-accessed system-time swap 0 field!  st stat-modified system-time swap 1 field! ;
+\ (A Lean String ends in a 0; one with another inside names no file.)
+: nul-inside? ( c-addr u -- flag ) 0 -rot bounds ?do i c@ 0= or loop ;
+: nul-error ( fname -- r )
+  22 s" string contains NUL bytes" mk-string 12 kind-error io-result-mk-error ;
+: stat-result ( fname follow? st -- r ) {: name follow? st :}
+  name string-text drop st follow? file-stat ?dup
+  if name decode-io-error io-result-mk-error else st metadata-of io-result-mk-ok then ;
+: asked-metadata ( fname follow? -- r )
+  over string-text nul-inside? if drop nul-error exit then
+  /stat allocate throw {: st :}  st stat-result  st free drop ;
 \ Nanoseconds since 1970: Gforth 1.0's ntime, else (Gforth 0.7.3) utime's microseconds.
 [defined] ntime [if] : now-ns ( -- u ) ntime drop ;
 [else] : now-ns ( -- u ) utime drop 1000 * ; [then]
-\ Whether a folder has the name (Gforth opens one as a file too).
-: folder? ( c-addr u -- flag ) open-dir if drop false else close-dir drop true then ;
 lf-rt set-current
-\ A folder's size is given as 0.
-: io-metadata ( fname -- r )
-  dup string-text folder? if drop 0 type-dir metadata-of io-result-mk-ok exit then
-  dup string-text open-read ?dup if nip swap io-error exit then
-  nip dup file-size drop d>s swap close-fid type-file metadata-of io-result-mk-ok ;
+process-copies? [if]
+: io-metadata ( fname -- r ) true asked-metadata ;
+: io-symlink-metadata ( fname -- r ) false asked-metadata ;
+[then]
 : io-mono-ms-now ( -- x ) now-ns 1000000 / cell-to-nat ;
 : io-mono-nanos-now ( -- x ) now-ns cell-to-nat ;
 \ lean_get_current_time: seconds and nanoseconds since 1970, two Ints, as an IO result.
@@ -352,7 +370,10 @@ texts-begin
   s" io-create-dir" text,  s" 1" text,  s" IO.FS.createDir" text,
   s" io-remove-dir" text,  s" 1" text,  s" IO.FS.removeDir" text,
   s" io-hard-link" text,  s" 2" text,  s" IO.FS.hardLink" text,
+process-copies? 0= [if]
+  s" io-metadata" text,  s" 1" text,  s" System.FilePath.metadata" text,
   s" io-symlink-metadata" text,  s" 1" text,  s" System.FilePath.symlinkMetadata" text,
+[then]
   s" io-realpath" text,  s" 1" text,  s" IO.FS.realPath" text,
   s" io-current-dir" text,  s" 0" text,  s" IO.currentDir" text,
   s" io-app-path" text,  s" 0" text,  s" IO.appPath" text,
@@ -363,8 +384,9 @@ texts-end constant missing-ops
 ops-counted constant #ops
 texts-begin
   s" Lean.Kernel.check" text,  s" Lean.Kernel.whnf" text,  s" Lean.Kernel.isDefEq" text,
+  s" Lean.Environment.addDeclCore" text,
 texts-end constant asked-names
-#ops 3 + constant #noted
+#ops 4 + constant #noted
 : op-text ( op i -- c-addr u ) swap 3 * + missing-ops texts-at ;
 : op-args# ( op -- n ) 1 op-text drop c@ [char] 0 - ;
 #noted cell-bits >
@@ -382,6 +404,7 @@ texts-end constant asked-names
   dup #ops < if 2 op-text else #ops - asked-names texts-at then ;
 lf-rt set-current
 #ops constant asked-check   #ops 1+ constant asked-whnf   #ops 2 + constant asked-def-eq
+#ops 3 + constant asked-decl
 : io-asked-noted ( ask -- ) op-note ;
 : io-asked-name ( ask -- c-addr u ) op-name ;   \ the function's Lean name
 : io-refused-clear ( -- ) 0 io-state io-refused ! ;

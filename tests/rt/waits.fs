@@ -400,6 +400,47 @@ T{ promises log-clear ' asks-looker spawn to ta compiled-looks log# @ pin-broken
 : looks-full ( -- code ) looks-restart [: never promise-m-result @ 40 look-at ;] at-most ;
 T{ lock-waited ' looks-full no-switch unlocks drain log@ -> 0 true false 2 }T
 
+\ ---- A sleep outside unswitched is a place where other tasks run (IO.sleep).
+: rested ( w -- v ) drop 0 box ;
+: nap ( ms -- ) ['] rested 1 0 alloc-closure dbg-sleep drop ;
+: us-of ( xt -- us ) utime 2>r execute utime 2r> d- drop ;
+\ A loop of the file's own that sleeps until its task has written something: P1 of the done
+\ check of 2026-12-24. (100 rounds are the test's bound, for a loop that would not end.)
+variable written
+: writes ( w -- v ) drop true written ! 0 box ;
+: until-written ( -- rounds ) 0 begin written @ 0= over 100 < and while 1 nap 1+ repeat ;
+T{ false written !  ' writes spawn  until-written 100 <  swap task-get drop  waiters @ -> true 0 }T
+\ A dropped task that sleeps until it is canceled, by the shutdown at the latest, for it holds
+\ itself as Lean's does: others go on meanwhile (K2 there).
+variable naps
+: until-canceled ( w -- v ) drop
+  begin io-check-canceled 0= naps @ 1000 < and while 1 naps +! 1 nap repeat  8 logged 0 box ;
+: one-more ( w -- v ) drop 1 nap 7 logged 0 box ;
+T{ log-clear 0 naps !  ' until-canceled spawn drop  ' one-more spawn task-get drop  log@
+   finalize-task-manager log@ naps @ 1000 < waiters @ -> 7 7 8 true 0 }T
+init-task-manager
+\ Of two sleepers the one that is due first goes on first, both sleep their time, and at the
+\ same time.
+: long-nap ( w -- v ) drop 60 nap 2 logged 0 box ;
+: short-nap ( w -- v ) drop 20 nap 1 logged 0 box ;
+: both-nap ( -- ) ['] long-nap spawn ['] short-nap spawn task-get drop task-get drop ;
+T{ log-clear ' both-nap us-of dup 60000 < 0= swap 80000 < log@ waiters @ -> true true 1 2 0 }T
+\ With another task to run, the sleeper has its whole time all the same.
+T{ log-clear ' logs-4 spawn drop  [: 30 nap ;] us-of 30000 < log@ -> false 4 }T
+\ Neither way executes what stands in Gforth's event pipe (tests/rt/io.fs).
+[defined] epiper process-copies? and [if]
+variable from-pipe   : planted ( -- ) 1 from-pipe +! ;   create token ' planted ,
+: with-token ( xt -- n ) token 1 cells epipew @ fileno fd-write-all drop
+  execute from-pipe @  1 ms ;
+T{ 0 from-pipe !  [: 5 nap ;] with-token  ' both-nap with-token  from-pipe @ -> 0 1 2 }T
+[then]
+\ Alone, while unswitched runs, or with no room for one more wait, it only sleeps.
+: only-slept ( xt -- slept? switched? ) switches @ >r us-of 9000 < 0= switches @ r> <> ;
+T{ [: 10 nap ;] only-slept -> true false }T
+T{ log-clear ' logs-4 spawn drop  [: [: 10 nap ;] unswitched ;] only-slept log@ pin-broken?
+   -> true false false }T
+T{ [: [: 10 nap ;] at-most drop ;] only-slept log@ drain log@ -> true false 4 }T
+
 \ ---- The shutdown: tasks that wait go on to their end; one that never can is a deadlock.
 T{ promises log-clear ' first-of-two spawn drop ' second-of-two spawn drop
    finalize-task-manager log@ waiters @ -> 1 2 3 4 0 }T

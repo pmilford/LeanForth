@@ -89,16 +89,15 @@ T{ 0 open-a dup 100 io-prim-handle-read ok-value dup sarray-size swap dec over
    io-prim-handle-is-eof rot dec -> 13 1 }T
 T{ 0 open-a dup 3 io-prim-handle-read ok-value sarray-size over io-prim-handle-rewind ok-value
    2 pick 0 io-prim-handle-read ok-value sarray-size 3 roll dec -> 3 0 box 0 }T
-T{ 4 open-a dup s" +more" put dec name-a dup io-metadata ok-value dup 16 ctor-get-uint64 swap
-   32 ctor-get-uint8 rot dec -> 18 1 }T                      \ append mode
+: size-a ( -- n ) file-a r/o open-file throw dup file-size throw d>s swap close-file throw ;
+T{ 4 open-a dup s" +more" put dec size-a -> 18 }T                      \ append mode
 T{ name-a dup 2 io-prim-handle-mk dup io-result-is-error swap io-result-get-error ptr-tag rot dec
    -> true 0 }T                                             \ writeNew on an existing file
 T{ 3 open-a dup 3 io-prim-handle-read ok-value dec dup io-prim-handle-truncate ok-value swap dec
-   name-a dup io-metadata ok-value 16 ctor-get-uint64 swap dec -> 0 box 3 }T
+   size-a -> 0 box 3 }T
 T{ 1 open-a 0 box mk-empty-byte-array 65 byte-array-push 2dup io-prim-handle-write ok-value
    swap dec swap dup io-prim-handle-flush ok-value swap dec -> 0 box 0 box }T
 \ What an open file has in its buffer is written by io-flush-all.
-: size-a ( -- n ) name-a dup io-metadata ok-value 16 ctor-get-uint64 swap dec ;
 T{ 1 open-a dup s" abc" put size-a io-flush-all size-a rot dec -> 0 3 }T
 \ The last count of a handle closes its file (the finalizer), which writes what is buffered.
 T{ 1 open-a dup s" closed" put dec 0 open-a dup io-prim-handle-get-line ok-value s" closed" text=
@@ -156,10 +155,11 @@ T{ io-refused-clear get-stdout drop s" PATH" str io-getenv drop noted-ops -> 0 }
   >r r@ op-args# args r@ 0 op-text lf-rt search-wordlist drop execute
   io-result-get-error ptr-tag 4 =  r> op-noted? and ;
 : all-refuse? ( -- flag ) true #ops 0 do i op-refuses? and loop ;
-T{ io-refused-clear all-refuse? noted-ops #ops -> true 17 17 }T
+process-copies? [if] 16 [else] 18 [then] constant all-ops   \ (metadata only without stat)
+T{ io-refused-clear all-refuse? noted-ops #ops -> true all-ops dup }T
 \ The questions to the kernel are noted by hand (bridge/ask.fs), each with its own name
 \ and a bit apart from the operations'.
-T{ asked-whnf io-asked-noted noted-ops noted 2@ s" Lean.Kernel.whnf" compare -> 18 0 }T
+T{ asked-whnf io-asked-noted noted-ops noted 2@ s" Lean.Kernel.whnf" compare -> all-ops 1+ 0 }T
 T{ io-refused-clear asked-check io-asked-noted noted-ops noted 2@ s" Lean.Kernel.check" compare
    -> 1 0 }T
 T{ io-refused-clear asked-def-eq io-asked-noted noted-ops noted 2@ s" Lean.Kernel.isDefEq" compare
@@ -180,6 +180,12 @@ T{ 0 thunk42 thunk-m-closure @ dbg-sleep said# @ -> 42 box 0 }T
 T{ s" hello" str lines-fn dbg-trace s" hello" said? -> 1 box true }T
 : slept ( ms -- us ) utime 2>r lines-fn dbg-sleep drop utime 2r> d- drop ;
 T{ 40 slept 40000 < -> false }T
+\ A sleep executes nothing that stands in Gforth's event pipe, as Gforth's own ms does.
+[defined] epiper process-copies? and [if]
+variable run-from-pipe   : planted ( -- ) 1 run-from-pipe +! ;   create token ' planted ,
+T{ token 1 cells epipew @ fileno fd-write-all 5 slept 5000 < run-from-pipe @ -> true false 0 }T
+T{ 1 ms run-from-pipe @ -> 1 }T
+[then]
 \ A value that others hold too is told of, and one of the seeds (count 0); a scalar or one
 \ held once is not. The value is given back as it was; the text is borrowed.
 : if-shared ( x -- x n ) s" v" str tuck swap dbg-trace-if-shared swap rc@ ;
@@ -222,13 +228,46 @@ T{ 0 open-a dup put-fails? swap dec -> true }T
 T{ 1 open-a dup 5 io-prim-handle-read io-result-is-error swap dec -> true }T
 T{ 3 open-a dup dup fid close-fid io-prim-handle-truncate io-result-is-error nip -> true }T   \ the handle is not freed: its file is closed already
 T{ 3 open-a dup 1 io-prim-handle-lock ok-value swap dec -> 0 box }T
-\ A folder's metadata: type dir (0), a file's type file (1).
-: type-of ( c-addr u -- n ) str dup io-metadata ok-value swap dec 32 ctor-get-uint8 ;
-T{ s" tests/rt" type-of s" tests/rt/io.fs" type-of -> 0 1 }T
+\ Metadata, as stat gives it: type dir 0, file 1, symlink 2, other 3; the size, the links and
+\ when it was written. A pipe is never opened, which would wait for its other end.
+: asked-by ( c-addr u xt -- m ) >r str dup r> execute ok-value swap dec ;
+: type-of ( c-addr u -- n ) ['] io-metadata asked-by 32 ctor-get-uint8 ;
+: link-type ( c-addr u -- n ) ['] io-symlink-metadata asked-by 32 ctor-get-uint8 ;
+: made-by ( c-addr u -- ) system $? abort" a shell command failed" ;
+: size-links ( c-addr u -- size links )
+  ['] io-metadata asked-by dup 16 ctor-get-uint64 swap 24 ctor-get-uint64 ;
+: written-at ( c-addr u -- sec nsec )
+  ['] io-metadata asked-by 1 ctor-get dup 0 ctor-get int-unbox swap 8 ctor-get-uint32 ;
+process-copies? [if]
+T{ s" tests/rt" type-of s" tests/rt/io.fs" type-of s" /dev/null" type-of -> 0 1 3 }T
+s" rt-io-p" scratch-file 2constant pipe-p   s" rt-io-l" scratch-file 2constant link-l
+s" rt-io-h" scratch-file 2constant link-h
+: shell ( c-addr1 u1 c-addr2 u2 -- ) s+ made-by ;   \ a command on a name
+: gone ( c-addr u -- ) delete-file drop ;
+pipe-p gone link-l gone link-h gone  s" 12345" write-a
+s" mkfifo " pipe-p shell
+T{ pipe-p type-of pipe-p size-links drop -> 3 0 }T
+s" ln -s io.fs " link-l shell  s" ln -s rt-io-nowhere " link-h shell
+T{ link-l link-type link-h link-type s" tests/rt" link-type -> 2 2 0 }T
+T{ link-h str dup io-metadata io-result-is-error swap dec -> true }T
+link-h gone
+T{ file-a size-links -> 5 1 }T
+s" ln " file-a s+ s"  " s+ link-h shell
+T{ file-a size-links -> 5 2 }T
+s" touch -m -d @1234567890.25 " file-a shell
+T{ file-a written-at -> 1234567890 250000000 }T
+pipe-p gone link-l gone link-h gone
+\ A name with a NUL is no name (Lean: invalidArgument, tag 12), whatever stands before it.
+T{ s\" tests/rt\zx" str dup io-metadata dup io-result-get-error ptr-tag nip swap dec -> 12 }T
+[else]
+T{ io-refused-clear name-a dup io-metadata io-result-is-error swap dec noted-ops -> true 1 }T
+io-refused-clear
+[then]
 \ A folder or a file asked about is closed again (Linux: the process's open files, counted).
 : open-files ( -- n ) s" /proc/self/fd" open-dir if drop 0 exit then >r 0
   begin pad 256 r@ read-dir throw nip while 1+ repeat r> close-dir throw ;
-T{ open-files s" tests/rt" type-of drop s" tests/rt/io.fs" type-of drop open-files - -> 0 }T
+: looked-at ( c-addr u -- ) str dup io-metadata dec dec ;
+T{ open-files s" tests/rt" looked-at s" tests/rt/io.fs" looked-at open-files - -> 0 }T
 \ metadata of a file that is not there.
 T{ s" /nonexistent/m" str dup io-metadata io-result-is-error swap dec -> true }T
 \ The standard streams, made by the stream-of-handle set above; each get-set gives the old one.

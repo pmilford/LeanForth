@@ -34,6 +34,19 @@ T{ :noname 3 ; copy over-now status-code -> 3 true }T
 \ No such copy: a negative status, which is neither.
 T{ 1 process-ended dup 0< swap dup status-code swap status-signal -> true false false }T
 T{ 1 process-ended-now swap 0< -> true true }T
+\ sleep-ms and file-stat, by the system.
+: took ( u -- ms ) utime 2>r sleep-ms utime 2r> d- drop 1000 / ;
+T{ 30 took 30 1000 within 0 took 1000 < -> true true }T
+create st /stat allot
+T{ s\" tests/lib\z" drop st true file-stat st stat-mode stat-folder? st stat-mode stat-plain?
+   -> 0 true false }T
+T{ s\" tests/lib/process.fs\z" drop st false file-stat st stat-mode stat-plain? st stat-size 1000 >
+   st stat-links 0> -> 0 true true true }T
+T{ s\" /proc/self/exe\z" drop st false file-stat st stat-mode stat-link? -> 0 true }T
+T{ s\" /proc/self/exe\z" drop st true file-stat st stat-mode stat-link? -> 0 false }T
+T{ s\" /nonexistent\z" drop st true file-stat -> 2 }T
+T{ st stat-modified nip st stat-accessed nip 1000000000 u< swap 1000000000 u< -> true true }T
+
 \ A copy has the memory of the moment; what either writes the other never sees.
 variable shared 1 shared !
 T{ :noname 5 shared +! shared @ ; copied status-code shared @ -> 6 true 1 }T

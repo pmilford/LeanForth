@@ -29,6 +29,9 @@
 \   after look-patience looks at unfinished tasks, of any task, with no task run since, a
 \   look puts the looker aside until something went on: Lean's workers run between looks,
 \   so a loop polling tasks ends;
+\ - IO.sleep outside unswitched puts the sleeper aside until its time is up, so that a
+\   loop that sleeps until another task has done something ends; with nothing to run
+\   until the first sleeper's time, the process sleeps;
 \ - a task whose last count goes before it finished is deleted and canceled (its
 \   closure let go, never run, unless it keeps itself alive: IO.asTask, mapTask and
 \   bindTask do), and freed when its queue, its dependency or its run reaches it;
@@ -278,6 +281,11 @@ lf-rt-private set-current
 : no-demand ( x -- 0 ) drop 0 ;
 : any-queued? ( -- flag )
   false #task-levels 0 do i queue-at fifo-count 0<> or loop ;
+\ A sleep (IO.sleep) waits for a time, in microseconds.
+: now ( -- us ) wall-clock drop ;
+: time-up? ( us -- flag ) now u> 0= ;
+\ The process sleeps until then: nothing else is there to do.
+: rest-until ( us -- ) now - 0 max 999 + 1000 / sleep-ms ;
 
 \ suspend ( x test demand -- ) waits until test ( x -- flag ) holds, working toward the
 \ task that demand ( x -- t | 0 ) names.
@@ -350,10 +358,14 @@ end-structure
 : newest-looker ( -- list | 0 )
   waiting begin dup @ while
     dup @ wait-test @ ['] went-on? = if exit then @ repeat drop 0 ;
+\ The time of the sleeper that is due first, all bits set for none.
+: sooner ( us w -- us' ) dup wait-test @ ['] time-up? = if wait-x @ umin else drop then ;
+: next-due ( -- us ) -1 waiting begin @ ?dup while tuck sooner swap repeat ;
+: nothing-runs ( -- ) next-due dup -1 = if task-deadlock then rest-until ;
 : loop-turn ( loop -- )
   next-over ?dup if passes ?only-waking goes-on exit then
   waiting @ step-for if drop exit then  newest-over if drop exit then
-  newest-looker ?dup 0= if task-deadlock then goes-on ;
+  newest-looker ?dup if goes-on exit then  drop nothing-runs ;
 : turns-on ( loop -- ) begin dup loop-turn again ;
 \ A THROW out of a task goes to the newest waiter, as to the word that called it.
 : waits-loop ( -- ) {: | loop[ /seat ] :}  area-self loop[ seat-area !
@@ -379,9 +391,10 @@ end-structure
   w[ wait-x cell-triple!  w[ put-aside  area area-lend  area go-to  w[ own-back  ?thrown ;
 [else]
 \ Without areas the task that is run runs on the waiter's stack, above it.
+: nothing-runs ( x test -- ) ['] time-up? = if rest-until else drop task-deadlock then ;
 : suspend ( x test demand -- ) {: x test demand :}
   begin x test execute 0= while
-    ?unpinned x demand execute ran? 0= if task-deadlock then
+    ?unpinned x demand execute ran? 0= if x test nothing-runs then
   repeat ;
 [then]
 \ The same for what no task can be named for.
@@ -398,8 +411,9 @@ end-structure
 : idle-looks+ ( -- n ) task-runs @ looked-runs @ <> if looks-restart then
   1 idle-looks +! idle-looks @ ;
 : may-switch? ( -- flag ) pinned @ state @ or 0=  waiters @ waiters-most < and ;
-: only-reads? ( -- flag ) idle-looks+ look-patience <  may-switch? 0= or
-  any-queued? waiters @ or 0= or ;
+: others? ( -- flag ) any-queued? waiters @ 0<> or ;
+: only-reads? ( -- flag )
+  idle-looks+ look-patience <  may-switch? 0= or  others? 0= or ;
 areas? [if]
 : looked ( look -- t | 0 ) @ demand ;
 : put-by ( t -- ) {: | look[ 2 cells ] :}
@@ -408,6 +422,9 @@ areas? [if]
 : put-by ( t -- ) demand ran? drop ;   \ one step on the looker's stack
 [then]
 : poll ( t -- ) only-reads? if drop else put-by then ;
+: sleeps ( ms -- ) may-switch? others? and
+  if 1000 * now + ['] time-up? wait-until else sleep-ms then ;
+' sleeps is sleep-wait
 : wait-for ( t -- )
   dup finished? if drop exit then  ?sync-get ['] finished? ['] demand suspend ;
 \ A thunk that a waiting task computes, or a reference it has taken, is waited for like a
@@ -435,7 +452,7 @@ areas? [if]
 \ and every other waiter gone on to its end.
 : drained? ( x -- flag ) drop any-queued? waiters @ 1 > or 0= ;
 : drain ( -- )
-  any-queued? waiters @ or if 0 ['] drained? wait-until then ;
+  others? if 0 ['] drained? wait-until then ;
 
 lf-rt set-current
 \ No task runs and none waits to run: what a copy of the process needs.
