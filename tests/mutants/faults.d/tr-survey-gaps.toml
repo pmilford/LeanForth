@@ -387,7 +387,7 @@ reason = "whnf gives the type"
 [[fault]]
 id = "question-refusal-as-leans"
 file = "src/bridge/ask.fs"
-old = '''  aq aq-ask @ asked-check = if except-error exit then
+old = '''  of-check? if except-error exit then
 '''
 new = '''  except-error exit
 '''
@@ -561,7 +561,7 @@ reason = "an answer that may lack an mdata is not told in the report, and the st
 [[fault]]
 id = "question-lost-by-comparison"
 file = "src/bridge/ask.fs"
-old = '''  aq aq-ask @ asked-check <> if true exit then'''
+old = '''  of-check? 0= if true exit then'''
 new = '''  true exit'''
 test = "$GFORTH tests/bridge/ask.fs"
 reason = "a constant that check unfolds only to compare two types makes an honest file's status 2"
@@ -621,3 +621,53 @@ old = '''  lx-free  aq aq-met nmap-free  aq aq-mdata memo-free'''
 new = '''  lx-free  aq aq-met nmap-free'''
 test = "$GFORTH tests/bridge/ask.fs"
 reason = "the table of the terms under an mdata is lost at each such question (review L10)"
+
+[[fault]]
+id = "question-refusal-untold"
+file = "src/bridge/ask.fs"
+old = '''  lost-noted  ks-code'''
+new = '''  ks-code'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "the kernel's refusal without the terms of Lean's exception is given as Lean's own, and the file ends with status 0"
+
+[[fault]]
+id = "question-second-fault-untold"
+file = "src/bridge/ask.fs"
+old = '''aq aq-term @ one-node? 0= and if lost-noted then'''
+new = '''aq aq-term @ one-node? 0= and drop'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "the audit's fault below the root is given as the one that Lean names, unsaid"
+
+[[fault]]
+id = "question-one-node-told"
+file = "src/bridge/ask.fs"
+old = '''  peeled expr-kind  dup k-app k-let 1+ within  swap k-proj = or 0= ;'''
+new = '''  drop false ;'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "Lean's own exception of a term of one node is said to be perhaps another"
+
+[[fault]]
+id = "question-loose-after-mvar"
+file = "src/bridge/ask.fs"
+old = '''  dup has-loose-bvars? if drop loose-exc lean-refuses exit then
+  dup has-expr-mvar? if drop mvar-text kexc-text audit-refuses exit then'''
+new = '''  dup has-expr-mvar? if drop mvar-text kexc-text audit-refuses exit then
+  dup has-loose-bvars? if drop loose-exc lean-refuses exit then'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "of a loose variable and a metavariable the second is named, Lean names the first"
+
+[[fault]]
+id = "question-astray-as-lost"
+file = "src/bridge/ask.fs"
+old = '''then  was aq aq-lost ! ;'''
+new = '''then ;'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "a variable that only a local's type lacks is refused as Lean's unknown free variable, where Lean answers"
+
+[[fault]]
+id = "question-one-node-but-for-application"
+file = "src/bridge/ask.fs"
+old = '''  peeled expr-kind  dup k-app k-let 1+ within  swap k-proj = or 0= ;'''
+new = '''  peeled expr-kind k-app <> ;'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "a fault under a fun, a pi, a let or a projection is given as the one that Lean names, unsaid"

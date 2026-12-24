@@ -180,7 +180,9 @@ session's check word is `judge-slot`, which takes a waiting question, runs it an
 
 1. **Before the kernel.** `toKernelEnv`; then the refusals that touch nothing: the session at work (`ks-busy?`), hidden
    parts of the imports not read. Lean's own refusals of a metavariable, a loose bound variable, an unknown free
-   variable, a missing or unsafe constant.
+   variable, a missing or unsafe constant: exactly Lean's when the term is that one node, else told as an error that can be
+   another (`audit-refuses`), as Lean names the first fault it comes to. A free variable that only a local's type or value has and the
+   context lacks: no answer, as Lean's `check` never looks there.
 2. **The term.** Closed over the locals it reaches, through types and let values, as `fun` and `let` (`lctx.fs`). The
    rest of the context stays out: its types can hold metavariables. Every universe parameter met is declared.
 3. **The step.** `ks-ask` writes it as the value of a theorem whose type is `Prop`, which the ordinary check would
@@ -188,7 +190,8 @@ session's check word is `judge-slot`, which takes a waiting question, runs it an
    its context; the question's job is done on the rest (inference, `lf-whnf-on`, the comparison) and its result read back
    (`read-back.fs`) as a Lean object into a cell. A no of `isDefEq` counts only when the kernel decided it.
 4. **The answer** is read from that cell and from how the check ended before it was rejected, never from the outcome.
-   Without one: for `check` Lean's exception when the kernel gives a rule, else `other "LeanForth: Lean.Kernel.X has no
+   Without one: for `check`, when the kernel gives a rule, `other` with Lean's heading alone, told as an error that can be
+   another than Lean's (`kernel-lost-each`, status 2; Lean's exception carries terms); else `other "LeanForth: Lean.Kernel.X has no
    answer: ..."`, noted (`rt/io.fs`'s `io-asked-noted`), so that `elab` ends with status 2. A THROW of a kernel word breaks the session, as in a
    declaration's check; only the reading back is caught.
 
@@ -220,7 +223,7 @@ the type without checking, and only what that looks up counts, not what was unfo
 the answer has a node that matches one (but for the head of a normal form, where Lean strips it). A match can be chance. Most
 mdata are the `@&` of a binder's type, matched with the types of binders alone. Not noticed: an mdata around nothing but a parameter
 of a constant (`@& α`, `inaccessible(n)`), which would match every answer. When a term has two faults the exception can be the other one, as
-metavariables and constants are looked for first. A universe metavariable, which Lean's kernel takes, is not answered.
+metavariables and constants are looked for first (told, status 2). A universe metavariable, which Lean's kernel takes, is not answered.
 Lean's kernel puts a term that `check` refuses (a metavariable, an unknown constant, a wrong type) through `whnf` and `isDefEq` all the
 same; here such a question has no answer when the audit or a rule refuses it, never a `false`.
 
@@ -567,7 +570,7 @@ that Lean builds from projections instead, or none).
   the imports. All were caught on 2026-12-19. `tr-4a.toml` plants 63 in the add path's
   trust boundary (the object writer, one or more for every field it writes, the verdict
   reading, the visible-set rule, the insert of the very objects written, the audits and the
-  record layer), all caught on 2026-12-19. `tr-survey-gaps.toml` plants 76 in `print.fs`,
+  record layer), all caught on 2026-12-19. `tr-survey-gaps.toml` plants 82 in `print.fs`,
   `kexc.fs`, `ask.fs`, `mdata.fs`, `read-back.fs`, `closure.fs`, `session.fs`, `recheck.fs`, `elab.fs`,
   `rt/nat.fs` and `rt/externs.fs`, all caught on 2026-12-23.
 

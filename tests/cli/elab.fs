@@ -1052,10 +1052,13 @@ T{ ' asks-fun s\" \nLean.Kernel.check: answered without binder names: what LeanF
 T{ ' asks-fun s\" {\"operation\":\"Lean.Kernel.check\",\"verdict\":\"answered without binder names\"," by-json
    -> 0 true }T
 T{ ' asks-prop s" Lean.Kernel.check" says ' good s" Lean.Kernel.check" says -> 0 false 0 false }T
-\ One that may lack an mdata of a constant (md := mdata Prop -> Prop): said, and 2.
+\ One that may lack an mdata of a constant (md := mdata Prop -> Prop), or an error that is
+\ not Lean's: said, and 2.
 : asks-lost ( -- )
   s" md" type0 0 box prop expr-mk-mdata prop all 1 def add  env @ dup inc 0 box s" md" cst kernel-whnf dec good ;
-T{ ' asks-lost s\" \nLean.Kernel.whnf: not supported yet by LeanForth: its answer can lack metadata of Lean's, so" says -> 2 true }T
+T{ ' asks-lost s\" \nLean.Kernel.whnf: not supported yet by LeanForth: its answer can lack metadata or be another error: the" says -> 2 true }T
+: asks-refused ( -- ) prop prop expr-mk-app asks-type good ;
+T{ ' asks-refused s\" \nLean.Kernel.check: not supported yet by LeanForth: its answer can lack metadata or be another error: the" says -> 2 true }T
 T{ ' asks-lost s\" {\"operation\":\"Lean.Kernel.whnf\",\"verdict\":\"not supported yet by LeanForth\",\"reason\":\"its answer" by-json
    -> 2 true }T
 \ The report of a file that asked is that of the file that did not, line for line.
