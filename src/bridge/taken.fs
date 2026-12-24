@@ -42,9 +42,8 @@ end-structure
 : step-state ( first -- a-addr ) tk tk-steps slab-at ;
 : step-of ( d -- first ) dup kss-base# < if drop 0 else lf-env-first-of then ;
 \ xt ( i*x d -- j*x ) on each slot of a step.
-: step-each ( i*x first xt -- j*x )
-  {: first xt :} lf-input-count first ?do
-    i step-of first <> if leave then i xt execute loop ;
+: base-each ( i*x xt -- j*x ) {: xt :} kss-base# 0 ?do i xt execute loop ;
+: step-each ( i*x first xt -- j*x ) over if ks-block-each else nip base-each then ;
 \ xt ( i*x first -- j*x ) on each step that slot d uses or was looked up for it.
 : steps-under ( i*x d xt -- j*x ) {: d xt :} d xt ks-deps d xt ks-looked ;
 

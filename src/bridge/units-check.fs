@@ -80,14 +80,9 @@ lf-bridge-private set-current
 : homes-made ( -- )
   mp-modules 0 ?do i mp-sees? if i i mp-name@ uc uc-homes number-put! then loop ;
 : home-of ( mod -- number | -1 ) uc uc-homes number-in ;
-\ The object at address x, when that module has it under that name in either part.
-: object-in ( x name number -- cinfo | 0 ) {: x n m :}
-  n m mp-find-in if dup x = if exit then drop then
-  n m mp-main shown-in dup x <> if drop 0 then ;
-\ (Of two equal theorems Lean may show the one and name the module of the other.)
+\ (Of two equal theorems Lean shows the one and may name the module of the other.)
 : object-of ( x name number -- cinfo | 0 ) {: x n m :}
-  x n m object-in ?dup if exit then
-  n mp-home dup 0< if drop 0 else x n rot object-in then ;
+  x n m holder dup 0< if drop 0 else x n rot object-in then ;
 : import-row ( number object -- row ) dup inc swap box swap 0 ctor-2 ;
 : row-of ( x name mod -- row ) {: x n mod :}
   x meant-unmatched < if x box exit then
@@ -244,7 +239,8 @@ lf-bridge-private set-current
 : one-declared? ( cinfo real|0 -- flag )
   dup 0= if nip exit then  2dup = if 2drop true exit then
   2dup theorems? if one-constant? else 2drop false then ;
-\ Slot d was made from what this file's imports have for its name.
+\ Slot d was made from what this file's imports have for its name. (That it is the slot
+\ noted for the name is asked besides: one name has one slot here, so it is always so.)
 : slot-real? ( d -- flag )
   dup slot-lean-name {: d n :}
   n ks-step-before if
@@ -265,6 +261,7 @@ lf-bridge-private set-current
 create handed-source   \ in /source's order
   ' handed-units , ' handed-real , ' handed-seen , ' handed-home ,
   ' handed-mine? , ' handed-needs , ' handed-twin , ' handed-run , ' handed-opened ,
+  ' mp-main ,
 \ How a slot's constant stands in the finished file. (An import's is another when the file
 \ gives its name to a constant of its own: a unit's, or one that no slot holds.)
 : unowned? ( name -- flag ) handed-unowned named-in? ;

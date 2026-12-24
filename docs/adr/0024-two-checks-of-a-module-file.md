@@ -29,7 +29,7 @@ Lean is 4.35.0; the lines are of `src/Lean/Environment.lean`.
 - **R3 The exported view needs pass 2.** Whether the file has the header is read with the front end's own parser. In any other file
   the add path refuses an environment whose own header says that its imports were read without their hidden parts.
 - **R4 Which constant a name means** goes by who uses it. In an imported constant: an import's. In a declaration of the file: the
-  file's own when pass 1 rested on that object, else the import's in the private part of the module that Lean's environment names.
+  file's own when pass 1 rested on that object, else the import's in the private part of the module that Lean's environment names (of a theorem that several modules prove, of the module whose object it has: [ADR 0025](0025-library-checked-once.md), B-k, 2026-12-24).
 - **R5 The same constant in both passes.** The final environment must have, for each name a declaration uses, the very object that it had
   when the declaration was elaborated. Else the declaration is refused as not supported. This holds all the way down, for the constants
   that those rest on too, and in files without the header as well (`src/bridge/settled.fs`, 2026-12-22): until then a theorem put

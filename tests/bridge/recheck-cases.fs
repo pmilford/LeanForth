@@ -325,6 +325,21 @@ T{ s" hidT" one thm-with s" hidT" one thm-with same-theorem?
 \ module where the file sees it.
 real-hidT as-hidT  Q 0 md-part s" hidT" A prop thm ci 1 md-part module+  s" t" by-hidT adds
 T{ ends s" t" verdict s" t" axioms# -> outcome-ok 0 2 }T
+\ Two proofs of one theorem, P's by the axiom hidA and Q's by the axiom cheat: the file rests
+\ on that of the object that Lean's environment has, the last read, though its map of the
+\ modules' numbers names the first (ADR 0025, B-k). So the axioms are that one's.
+: P-hidT+ ( -- ) P main-P a-info ref hidA real-hidT 3 md-part module+ ;
+: cheat-proof ( -- cinfo1 cinfo2 ) s" cheat" A 0 ax ci  s" hidT" A s" cheat" cst thm ci ;
+: Q-hidT+ ( -- ) Q seen-hidT 1 md-part cheat-proof 2 md-part module+ ;
+: rests-on ( -- P's? Q's? ) s" hidA" nm ks-library-of 0<>  s" cheat" nm ks-library-of 0<> ;
+: two-proofs ( -- outcome code P's? Q's? )
+  s" t" by-hidT adds  ends s" t" verdict rests-on ;
+T{ world{ P-hidT+ Q-hidT+ two-proofs -> outcome-ok 0 false true }T
+T{ world{ Q-hidT+ P-hidT+ two-proofs -> outcome-ok 0 true false }T
+\ A third module has it too, and does not show it: the file has the second's.
+: R-hidT+ ( -- ) s" R" nm 0 md-part s" hidR" A 0 ax ci s" hidT" A s" hidR" cst thm ci 2 md-part module+ ;
+T{ world{ P-hidT+ Q-hidT+ R-hidT+ two-proofs -> outcome-ok 0 false true }T
+T{ world{ Q-hidT+ P-hidT+ R-hidT+ two-proofs -> outcome-ok 0 true false }T
 \ In two modules the file does not see: refused where the name is used, both named.
 real-hidT as-hidT  Q 0 md-part s" hidA" prop A 1 def ci 1 md-part module+  s" t" by-hidT adds  fine adds
 T{ ends s" t" verdict s" t" s" two constants named 'hidA', in P and Q" why? s" fine" verdict

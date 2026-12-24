@@ -154,7 +154,7 @@ The last line then says how many of the imported constants checked are hidden fr
   files are not of one build. Status 4; build it again. Lean does not compare them. Files that two real builds made are mostly
   refused earlier, when they are read: Lean's own message, `error: ... malformed region`, and status 1. The cure is the same.
 - `two constants named 'x', in this file and in M`: the file cannot see that an import has the name already. Two equal
-  theorems are taken as one, as Lean does. Two others give status 2 when a proof or definition of the file needs the
+  theorems are taken as one, as Lean does ([which proof counts](#two-proofs-of-one-theorem)). Two others give status 2 when a proof or definition of the file needs the
   import's; when nothing needs it, its module is not read and the file is accepted. Lean accepts both until something
   imports the two.
 - `it uses the imported 'x', which LeanForth cannot check without the hidden parts of the imports`: during the first
@@ -413,6 +413,22 @@ constant is right. It covers constants only: not the list of what the module imp
 So `all Lean's` does not say that Lean's module file imports what the file's text does.
 Give the options the module was built with. A file for which Lean reports errors is not compared.
 
+## Two proofs of one theorem
+
+Two modules may each prove a theorem of the same name and statement, and a file may import both. Lean keeps the proof of the module that it read last. LeanForth checks that proof, and the
+axioms that its report names are those of that proof: the same for `elab FILE.lean`, `--all` and `--all --separate`, with or without a `module` header, and with the same status under `--strict-axioms`.
+
+**Lean's `#print axioms` can say something else there.** It looks the axioms up under the module that had the name *first*. With `T1` proving `tw : 1 + 1 = 2` by `rfl` and `T2` proving it by an axiom
+`cheat : 1 + 1 = 2`, and a file with `theorem g : 1 + 1 = 2 := tw` and `#print axioms g` (run on pinned Lean 4.35.0, 2026-12-24):
+
+| The file imports | Proof of `tw` that Lean keeps | `#print axioms g` | LeanForth's report |
+|---|---|---|---|
+| `T1`, then `T2` | `cheat` | `'g' does not depend on any axioms` | `g: accepted; NOT PROVED: depends on cheat` (status 6 with `--strict-axioms`) |
+| `T2`, then `T1` | `rfl` | `'g' depends on axioms: [cheat]` | `g: accepted; axioms: none` (status 0) |
+
+A `#print axioms` in the file itself runs Lean's own code and prints exactly what Lean prints, so in such a file its line and LeanForth's report can differ. The report is the one that goes by the
+proof that was checked. In all of Mathlib 29 theorems stand in a second module with another proof.
+
 ## Many files in one run
 
 ```
@@ -447,10 +463,11 @@ The status is the most severe of the files'. Two ways of working, and the report
   handed them over" (`declarations` in the JSON), unless `--compare-all` compared them with Lean's module file.
   **Each constant of the imports is checked once in the run** ([ADR 0025](../adr/0025-library-checked-once.md)): before a file's second copy is made, the
   first process checks with LeanForth's kernel what the file's own built module needs of its imports, if it has not done so for a file before; the second copy goes on from there. It uses such a constant only when it is
-  the very one that this file's imports have under that name (or a theorem with the same statement and the same proof, which Lean puts into several modules), and so is all that it rests on; anything else it checks itself. `importedCheckedBefore` in the summary says how many of `importedChecked` were known so.
+  the very one that this file's imports have under that name (or a theorem with the same statement and the same proof, which Lean puts into several modules), and so is all that it rests on; anything else it checks itself. `importedCheckedBefore` in the summary says how many of `importedChecked` were known so. (Both, and `libraryConstants` at the end, count what every session of the kernel begins with too: Lean's `Eq` with its constructor and recursor, and the four constants of the quotient.)
   Only a report that accepts the whole file is given that way (status 0, or 7 of the comparison). After any other, the file is checked once more with all its imports, as if none had been checked before, and that second report is
-  the one you see; `checkedAgain` says why. So a refusal is worded as by `--separate`, and a file with errors costs more than one without. A file whose built module is not in `--lean-path` gets right answers too, more slowly (the five files above have none).
-  Should a check of the imports end in a fault, the files left are checked as by `--separate`, and `libraryFault` is true;
+  the one you see; `checkedAgain` says why. One exception: a file whose check passed a limit of time or memory keeps status 3 and is not checked again, as the second check takes longer. So a refusal is worded as by `--separate`, and a file with errors costs more than one without;
+  with `--strict-axioms` that goes for every file with something NOT PROVED too (status 6). A file whose built module is not in `--lean-path` gets right answers too, more slowly (the five files above have none).
+  Should the first process fail while it checks the imports or works out which are needed, as when memory runs out, every file without a report by then is checked as by `--separate`, and `libraryFault` is true;
 - **`--separate`**: every file is checked from nothing by a process of its own, started anew, exactly as `elab FILE.lean` typed by hand, and shares nothing with
   another. It is the more conservative choice and slower: each process loads the seeds again. Where the system has no copies it is used without being asked, and a line says so. What it does not
   give: a file's code runs in the process that gives that file's verdict, as with `elab FILE.lean`.

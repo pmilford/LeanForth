@@ -580,6 +580,10 @@ lf-bridge set-current
 : ks-deps ( i*x d xt -- j*x )
   swap lf-env lf-env-slot {: xt s :}
   s lf-slot-count @ 0 ?do i s lf-dep-at xt execute loop ;
+\ xt ( i*x d -- j*x ) on each slot of the declaration or block whose first slot is first.
+: ks-block-each ( i*x first xt -- j*x )
+  {: first xt :} lf-input-count first ?do
+    i lf-env-first-of first <> if leave then i xt execute loop ;
 \ (A string literal's Char.ofNat is looked up, and named by nothing.)
 : ks-looked ( i*x d xt -- j*x )
   swap lf-env lf-env-slot {: xt s :}

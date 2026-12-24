@@ -375,10 +375,7 @@ texts-end constant seed-files
 : reach-one ( d -- )
   dup reached? if drop exit then
   true over el el-marks slab-at ! el el-todo slab-push ?room ;
-: same-block? ( first d -- flag )
-  dup lf-input-count < if lf-env-first-of = else 2drop false then ;
-: reach ( d -- )
-  lf-env-first-of dup begin 2dup same-block? while dup reach-one 1+ repeat 2drop ;
+: reach ( d -- ) lf-env-first-of ['] reach-one ks-block-each ;
 : marks-new ( -- ) lf-input-count el el-marks cells-zeroed 0 el el-todo cells-zeroed ;
 : imported# ( d -- n )
   marks-new reach

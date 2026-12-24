@@ -195,3 +195,120 @@ old = '''  dup if info-name name-eq 0<> else nip then ;'''
 new = '''  2drop false ;'''
 test = "$GFORTH tests/bridge/units-library.fs"
 reason = "the import's theorem of the same name is shown to the check of the file's own"
+
+[[fault]]
+id = "libonce-lookups-unasked"
+file = "src/bridge/taken.fs"
+old = '''d xt ks-deps d xt ks-looked ;'''
+new = '''d xt ks-deps ;'''
+test = "$GFORTH tests/bridge/taken.fs"
+reason = "a step is taken without what the kernel looked up for it: no set of it is admitted, and the file is checked twice"
+quick = true
+
+[[fault]]
+id = "libonce-code-over-library"
+file = "src/cli/elab-all.fs"
+old = ''': first-copy ( k slab -- ) library-close  swap'''
+new = ''': first-copy ( k slab -- ) swap'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a file's code runs in a process with the library's session open"
+
+[[fault]]
+id = "libonce-again-over-library"
+file = "src/cli/elab-all.fs"
+old = '''dup it-again @ if library-close then'''
+new = ''''''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a file checked again goes on in the library that the first check was doubted over"
+
+[[fault]]
+id = "libonce-not-proved-stands"
+file = "src/cli/elab-all.fs"
+old = '''dup 0= swap exit-not-leans = or ;'''
+new = '''dup 0= over exit-not-leans = or swap exit-not-proved = or ;'''
+test = "$GFORTH tests/cli/elab-all.fs"
+reason = "a report with status 6 is given over the library"
+quick = true
+
+[[fault]]
+id = "libonce-limit-again"
+file = "src/cli/elab-all.fs"
+old = '''swap copy-over? 0= and ;'''
+new = '''nip ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a check that passed its limit is made once more, to pass it again"
+
+[[fault]]
+id = "libonce-set-unadmitted"
+file = "src/bridge/units-check.fs"
+old = '''taken-listed  ks-set-ready
+'''
+new = '''taken-listed  ks-set-ready drop outcome-ok
+'''
+test = "$GFORTH tests/bridge/units-library.fs"
+reason = "a set of steps that the kernel does not admit is no matter"
+
+[[fault]]
+id = "libonce-plan-clash-unasked"
+file = "src/bridge/library-plan.fs"
+old = '''dup lp lp-clashes nmap@ if drop two-refused exit then'''
+new = ''''''
+test = "$GFORTH tests/bridge/units-library.fs"
+reason = "the library checks one of two constants that a file's imports have under one name"
+
+[[fault]]
+id = "libonce-hook-in-copy"
+file = "src/bridge/session.fs"
+old = '''0 ks ks-user-set !  0 ks ks-after !'''
+new = '''0 ks ks-user-set !'''
+test = "$GFORTH tests/bridge/taken.fs"
+reason = "a checking copy looks after the copies of the process it was made from"
+
+[[fault]]
+id = "libonce-plan-throws"
+file = "src/bridge/library-plan.fs"
+old = '''if throw then drop  true lp lp-fault !  false ;'''
+new = '''drop throw ;'''
+test = "$GFORTH tests/bridge/units-library.fs"
+reason = "memory that is short while the library plans ends the run, and no file has a report"
+
+[[fault]]
+id = "libonce-fault-forgotten"
+file = "src/bridge/library-plan.fs"
+old = '''lp lp-fault @ if true exit then  kss-open?'''
+new = '''kss-open?'''
+test = "$GFORTH tests/bridge/units-library.fs"
+reason = "a library whose plan threw goes on"
+
+[[fault]]
+id = "libonce-caller-throw-kept"
+file = "src/bridge/library-plan.fs"
+old = '''lp lp-thrown @ if throw then drop'''
+new = '''drop'''
+test = "$GFORTH tests/bridge/units-library.fs"
+reason = "what the caller's word throws in a plan is taken for a fault of the library"
+
+[[fault]]
+id = "libonce-first-proof"
+file = "src/bridge/recheck.fs"
+old = '''over swap real-module {: n m :}'''
+new = '''{: n m :}'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "of two proofs of one theorem the first module's is checked, not the one that Lean's environment has: other axioms are reported"
+quick = true
+
+[[fault]]
+id = "libonce-holder-named-only"
+file = "src/bridge/recheck.fs"
+old = '''if n mp-home else x n holder-among then ;'''
+new = '''if n mp-home else -1 then ;'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "a proof that neither the first nor the last module has is taken for the first"
+
+[[fault]]
+id = "libonce-holder-unseen"
+file = "src/bridge/recheck.fs"
+old = '''dup mp-sees? if object-in 0<> else 3drop false then ;'''
+new = '''object-in 0<> ;'''
+test = "$GFORTH tests/bridge/units-library.fs"
+reason = "an object of a module that the file does not import is taken for what a name meant"

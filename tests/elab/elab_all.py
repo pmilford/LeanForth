@@ -5,7 +5,7 @@
 
 One list with files that pass, one with a wrong proof, one that ends its process, one that
 never ends, one that is missing, one that imports another's module, and files beside their own and
-an altered module file of pinned Lean (--compare-all). The run where the files share a process
+an altered module file of pinned Lean (--compare-all). Files over two proofs of one theorem too. The run where the files share a process
 that read the modules, and the one where each has a process of its own (--separate), must give each file the
 status it should have, and the same lines, axioms, constants and comparisons. Every line is
 checked by its schema.
@@ -54,6 +54,20 @@ ATTACKS = [
 # One that writes over a seed, a copy in this test's folder, before most of Lean's code was needed.
 SPOILS_SEED = ('#eval IO.FS.writeFile "seeds/lean.seed" "gone"\n'
                'theorem after (a b : Nat) (h : a < b) : a + 1 ≤ b := by omega\n')
+# One theorem with two proofs, one of them an axiom; files that import both in each order, without and with
+# a `module` header. Lean's environment has the proof read last; its `#print axioms` tells of the first.
+PROOFS = {
+    "T1": "theorem tw : 1 + 1 = 2 := rfl\n",
+    "T2": "axiom cheat : 1 + 1 = 2\ntheorem tw : 1 + 1 = 2 := cheat\n",
+    "TM1": "module\npublic theorem tw : 1 + 1 = 2 := rfl\n",
+    "TM2": "module\npublic axiom cheat : 1 + 1 = 2\npublic theorem tw : 1 + 1 = 2 := cheat\n",
+}
+OVER_BOTH = {   # the file: its header, the axioms of the proof that it rests on, those that Lean prints
+    "G12.lean": ("import T1\nimport T2\n", ["cheat"], "does not depend on any axioms"),
+    "G21.lean": ("import T2\nimport T1\n", [], "depends on axioms: [cheat]"),
+    "H12.lean": ("module\nimport TM1\nimport TM2\n", ["cheat"], "does not depend on any axioms"),
+    "H21.lean": ("module\nimport TM2\nimport TM1\n", [], "depends on axioms: [cheat]"),
+}
 # What only one way can tell (docs/user/ELAB.md, "Many files").
 ONLY_ONE_WAY = ("importedNotChecked", "importedHidden", "importedChecked", "importedCheckedBefore")
 
@@ -85,6 +99,12 @@ def shared(record):
             "printed": record["printed"]}
 
 
+def checked_before(record):
+    """Of the imported constants checked for a file, how many before it, and how many in all; None: not told."""
+    last = record.get("report", [{}])[-1]
+    return (last["importedCheckedBefore"], last["importedChecked"]) if "importedCheckedBefore" in last else None
+
+
 def differences(one, other):
     """Where two things of one shape differ, a few of them, short."""
     if isinstance(one, dict) and isinstance(other, dict):
@@ -92,6 +112,40 @@ def differences(one, other):
     if isinstance(one, list) and isinstance(other, list) and len(one) == len(other):
         return [d for a, b in zip(one, other) for d in differences(a, b)][:5]
     return [] if one == other else [f"{str(one)[:150]} | {str(other)[:150]}"]
+
+
+def two_proofs(expect, elab, compiled, lean, folder):
+    """The axioms are those of the proof that Lean's environment has, whichever way it is checked, and the
+    status goes by them; what the file itself prints is what pinned Lean prints."""
+    for module, text in PROOFS.items():
+        compiled(module, text)
+    for file, (header, _, _) in OVER_BOTH.items():
+        compiled(file.removesuffix(".lean"), header + "theorem g : 1 + 1 = 2 := tw\n#print axioms g\n")
+    (folder / "proofs").write_text("".join(f"{file}\n" for file in OVER_BOTH))
+
+    def lines_of(*more):
+        run = elab("--json", "--strict-axioms", *more)
+        return run, [json.loads(line) for line in run.stdout.splitlines() if line.startswith("{")]
+
+    runs = {way: {line["file"]: line for line in lines_of("--all", "proofs", *more)[1] if "file" in line}
+            for way, *more in (("in this run",), ("--separate", "--separate"))}
+    for file, (_, axioms, printed) in OVER_BOTH.items():
+        said = subprocess.run([lean, file], cwd=folder, capture_output=True, text=True,
+                              env=dict(os.environ, LEAN_PATH=str(folder / "built"))).stdout
+        run, alone = lines_of(file)
+        reports = {way: records.get(file, {}) for way, records in runs.items()}
+        found = {way: (record.get("status"), record.get("report", []), record.get("printed", ""))
+                 for way, record in reports.items()}
+        found["alone"] = (run.returncode, alone, run.stdout)
+        for way, (status, report, text) in found.items():
+            told = [line.get("axioms") for line in report if "declaration" in line]
+            expect(f"{file} {way}: the axioms of the proof that Lean's environment has {told}, status {status}",
+                   told == [axioms] and status == (6 if axioms else 0))
+            expect(f"{file} {way}: its own #print axioms says what Lean's does ({said.strip()})",
+                   printed in said and said.strip() in text)
+        counts = checked_before(reports["in this run"])
+        expect(f"{file}: checked again without the library only when that is asked for {counts}",
+               counts is not None and counts[1] > 0 and (counts[0] == 0) == bool(axioms))
 
 
 def main():
@@ -123,7 +177,7 @@ def main():
         def compiled(module, text):
             (folder / f"{module}.lean").write_text(text)
             subprocess.run([lean, "-R", ".", "-o", f"built/{module}.olean", f"{module}.lean"],
-                           check=True, cwd=folder)
+                           check=True, cwd=folder, env=dict(environment, LEAN_PATH=str(built)))
 
         compiled("M", TEXT)
         compiled("N", TEXT.replace("a + b\nabbrev", "b + a\nabbrev"))
@@ -177,6 +231,10 @@ def main():
         again = {file for file, line in ways[0].items() if "checkedAgain" in line}
         expect(f"only files that are not accepted whole were checked again {sorted(again)}",
                "Wrong.lean" in again and all(ways[0][file]["status"] not in (0, 7) for file in again))
+        told = {file: checked_before(ways[0][file]) for file in sorted(again)}
+        expect(f"and those without anything that was checked before {told}",
+               all(counts is None or counts[0] == 0 for counts in told.values()))
+        two_proofs(expect, elab, compiled, lean, folder)
         # A file that never ends has status 3 in both ways; in one run the next file is checked.
         (folder / "endless").write_text("Spins.lean\nGood.lean\n")
         (folder / "alone").write_text("Spins.lean\n")

@@ -378,7 +378,7 @@ kernel is refused, whether it is still there at the end or not. For the second c
 declaration uses, and pass 2 asks that the final Environment has the same: file code can add a constant, or take
 another Environment, for one declaration and go back.
 In an imported constant it is always an import's. An import's constant that the file sees comes from the private part
-of exactly the module that `const2ModIdx` names, and must be what the file saw: the same object, or an axiom or
+of exactly the module that `const2ModIdx` names (of a theorem that several modules prove, the module whose object the environment has: ADR 0025, B-k), and must be what the file saw: the same object, or an axiom or
 a theorem of equal type and universe parameters. One that the file does not see is found by name in all the private
 parts, then in those of the modules Lean left out. Two constants of one name are one only as equal theorems
 (`subsumesInfo`); any other two are refused where they are used, both modules named.

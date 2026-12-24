@@ -16,8 +16,9 @@
 \     constant, or take another Environment, for one declaration, and go back.)
 \   - In an import's constant, always an import's: never the file's.
 \   - An import's constant that the file sees is the one in the private part of exactly
-\     the module that Lean's environment names (const2ModIdx). It must be what the file
-\     saw: the same object, or a theorem or a hidden body shown as an axiom, of equal type
+\     the module that Lean's environment names (const2ModIdx), or, of equal theorems in
+\     several modules, of the one whose object the environment has. It must be what the
+\     file saw: the same object, or a theorem or a hidden body shown as an axiom, of equal type
 \     and universe parameters; else the parts differ, and it is refused as malformed.
 \   - One that the file does not see is found by its name in all the private parts: those
 \     Lean has read, then, when it is in none of them, those of every module they import
@@ -97,6 +98,7 @@ begin-structure /source
   field: source-run         \ ( -- outcome )  the kernel's check of the unit
   field: source-opened      \ ( -- outcome )  the kernel's session for the real constants
                             \ open, before anything is asked of it
+  field: source-main        \ ( number -- md )  the data of a module's main part
 end-structure
 1 constant twin-stands     \ an equal theorem, which stands for the name in the file
 2 constant twin-other      \ another constant: not supported
@@ -163,7 +165,25 @@ lf-bridge-private set-current
 : clash! ( name number -- ) box swap rv rv-clashes nmap!  1 rv rv-clashed +! ;
 
 \ ---- An import's constant, by its name.
-: seen-one ( name number -- cinfo | 0 ) {: n m :}
+\ The object at address x, when that module has it under that name in either part.
+: object-in ( x name number -- cinfo | 0 ) {: x n m :}
+  n m mp-find-in if dup x = if exit then drop then
+  n m 0 source-main source perform shown-in dup x <> if drop 0 then ;
+\ Of equal theorems in several modules Lean's environment has the last that it read, but
+\ names the module of the first (finalizeImport, Environment.lean 2338-2345). The one that
+\ it has is the file's, so the module that holds it is asked: the one named, the one mp-find
+\ finds, else any that may be asked (the last can keep its own from the file).
+: held-in? ( x name number -- flag )
+  dup 0< if 3drop false exit then  dup mp-sees? if object-in 0<> else 3drop false then ;
+: holder-among ( x name -- number | -1 )
+  {: x n :} mp-modules 0 ?do x n i held-in? if i unloop exit then loop -1 ;
+: holder ( x name number -- number | -1 ) {: x n m :}
+  x n m held-in? if m exit then
+  x n n mp-home held-in? if n mp-home else x n holder-among then ;
+\ (Most names are in one module, which is then the one found.)
+: real-module ( name number -- number' ) {: n m :}
+  n mp-home m = if m exit then  n seen n m holder dup 0< if drop m then ;
+: seen-one ( name number -- cinfo | 0 ) over swap real-module {: n m :}
   n m mp-find-in 0= if n m mp-name@ part-lacks exit then
   n seen over agrees? if exit then drop n m mp-name@ parts-differ ;
 : hidden+ ( cinfo -- cinfo ) dup counted rv rv-hidden held+ ;
@@ -451,9 +471,12 @@ lf-bridge-private set-current
   mp-closure
   index-filled cl-outcome ;
 : env-units ( -- outcome ) units-made ks-close index-made ;
+\ (Lean read the main part; one that it left out has only what was read here.)
+: env-main ( number -- md )
+  dup modules array-size u< if module-datas swap array-uget-borrowed else mp-main then ;
 create env-source   \ in /source's order
   ' env-units , ' real , ' env-seen , ' env-home , ' env-mine? , ' env-needs ,
-  ' env-twin , ' env-run , ' env-opened ,
+  ' env-twin , ' env-run , ' env-opened , ' env-main ,
 : started ( -- outcome )
   0 source-units source perform dup ok? 0= if exit then drop
   0 source-real source @  ['] visible-now?  0 source-mine source @  ks-over!

@@ -16,8 +16,10 @@
 \       after each step, when a copy of the process may be made. False: nothing was
 \       checked for it: its imports cannot be in a view, or have no Eq and quotient of
 \       Lean's to begin the session over
-\   library-broken? ( -- flag )  a check threw: this process's kernel takes nothing more,
-\       nor does that of a copy made from now on
+\       What after throws is the caller's own and is thrown on; any other throw, as when
+\       memory is short, is caught here: false, and the library is broken
+\   library-broken? ( -- flag )  a check or a plan threw: nothing more is checked in this
+\       process, nor may a copy made from now on go on from it
 \   library-refused# ( -- n )  how often something needed was not taken into the library
 \       (refused, or two modules' constants of one name)
 \   library-taken# ( -- n )  the constants it has accepted, those of the base with them
@@ -36,12 +38,16 @@ lf-bridge-private set-current
 begin-structure /lp
   /memo +field lp-clashes   \ a name that the view has two constants of -> box 1
   field: lp-refused
+  field: lp-after           \ library-plan's after, while it runs
+  field: lp-thrown          \ what that threw, or 0
+  field: lp-fault           \ true: a plan threw
 end-structure
 /lp context-record: lp
 lf-bridge set-current
 : library-refused# ( -- n ) lp lp-refused @ ;
 : library-taken# ( -- n ) ks-accepted# ;
-: library-broken? ( -- flag ) kss-open? if kss-ready? 0= else lf-env-spent? then ;
+: library-broken? ( -- flag )
+  lp lp-fault @ if true exit then  kss-open? if kss-ready? 0= else lf-env-spent? then ;
 : library-close ( -- )
   ks-close 0 0 0 ks-over! mp-view-free mp-free  lp lp-clashes nmap-free  lp /lp erase ;
 ' library-close context-teardown
@@ -77,10 +83,18 @@ lf-bridge-private set-current
 : needs-checked ( cinfo -- )
   library-broken? if drop exit then
   term-needs  cl-ok? 0= if 1 lp lp-refused +! cl-again then ;
+\ (What the caller's word throws ends the plan, and is told apart from a fault of it.)
+: after-step ( -- ) lp lp-after @ catch dup lp lp-thrown !  throw ;
+: after-set ( -- ) lp lp-after @ if ['] after-step else 0 then ks-after! ;
+: plan-made ( md -- flag )
+  dup view-made if session-begun? else false then 0= if drop false exit then
+  after-set  md-constants ['] needs-checked array-each  true ;
+: plan-threw ( code -- false )
+  lp lp-thrown @ if throw then drop  true lp lp-fault !  false ;
 lf-bridge set-current
 : library-plan ( md after -- flag )
   library-broken? if 2drop false exit then
-  over view-made if session-begun? else false then 0= if 2drop false exit then
-  ks-after!  md-constants ['] needs-checked array-each  0 ks-after!  true ;
+  lp lp-after !  0 lp lp-thrown !
+  ['] plan-made catch ?dup if nip plan-threw then  0 ks-after! ;
 bridge-close
 base !

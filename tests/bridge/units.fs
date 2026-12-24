@@ -157,8 +157,8 @@ lie{ meant-A s" i 3 0 3" +l t-unit                  T{ t? s" t" foreign-text why
 lie{ meant-A s" i 3 0 2" +l t-unit
 T{ t? s" t" s" which Lean code put into the environment without the kernel" why? -> outcome-ok 2 true }T
 \ Two modules with one theorem: Lean keeps the object of the later, Q, and can name the
-\ earlier, P, as its module. So an address is looked for in the module said and in the one
-\ whose object is kept, in no other.
+\ earlier, P, as its module. So an address is looked for in the module said, in the one
+\ whose object is kept, then in the others that the file imports.
 : hidT-in-Q ( -- )
   fine-world  s" Q" nm seen-hidT 1 md-part real-hidT 1 md-part module+  written
   made{ s" s 0 P" +l s" s 0 A" +l s" s 0 hidT" +l s" s 0 t" +l s" s 0 Q" +l meant-A ;
@@ -168,7 +168,7 @@ T{ t? s" t" s" which Lean code put into the environment without the kernel" why?
 hidT-in-Q 1 2 hidT-at                                T{ t? -> outcome-ok 0 }T
 hidT-in-Q 5 5 hidT-at                                T{ t? -> outcome-ok 0 }T
 hidT-in-Q 1 5 hidT-at                                T{ t? -> outcome-ok 0 }T
-hidT-in-Q 5 2 hidT-at                                T{ t? -> outcome-ok 2 }T
+hidT-in-Q 5 2 hidT-at                                T{ t? -> outcome-ok 0 }T
 hidT-in-Q 4 2 hidT-at                                T{ t? -> outcome-ok 2 }T
 \ An import that the other process says the finished file has otherwise is no constant: what
 \ rests on it is refused, in the words of a plain check, whatever is said of its address.

@@ -31,10 +31,10 @@
         "run": {"type": "integer"},
         "way": {"enum": ["in-this-run", "with-file"]},
         "files": {"type": "integer", "minimum": 1},
-        "libraryConstants": {"type": "integer", "minimum": 0, "description": "only in-this-run: the imported constants that the run's library process checked, each once for all files"},
+        "libraryConstants": {"type": "integer", "minimum": 0, "description": "only in-this-run: the imported constants that the run's library process checked, each once for all files, with the seven of Eq and the quotient that its session begins with"},
         "libraryNotTaken": {"type": "integer", "minimum": 0, "description": "how often it did not take in one that a file needs (refused, or two constants of one name): such a file checks it itself"},
         "filesCheckedAgain": {"type": "integer", "minimum": 0, "description": "the files with checkedAgain"},
-        "libraryFault": {"type": "boolean", "description": "a check of the library ended in a fault: the files left were checked each in a process of its own (way with-file in their lines)"},
+        "libraryFault": {"type": "boolean", "description": "the check of the library, or the planning of it, ended in a fault: the files without a report by then were checked each in a process of its own (way with-file in their lines)"},
         "status0": {"type": "integer", "minimum": 0, "description": "how many of them ended with status 0"},
         "status": {"type": "integer", "minimum": 0, "maximum": 7}
       }

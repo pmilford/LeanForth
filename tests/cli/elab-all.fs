@@ -112,7 +112,8 @@ s\" a.lean\nb.lean\nc.lean" listed drop  1 al al-jobs !
 \ Whether a report stands: with all accepted (or compared and other than Lean's), or when
 \ the file was checked with its imports.
 : stands? ( status -- flag ) pk part-status !  2 item may-stand? ;
-T{ 0 stands? 7 stands? 1 stands? 2 stands? 3 stands? 5 stands? -> true true false false false false }T
+T{ 0 stands? 7 stands? 1 stands? 2 stands? 3 stands? -> true true false false false }T
+T{ 4 stands? 5 stands? 6 stands? -> false false false }T
 s" 2 refused" pk part-short 2!  2 item doubted
 T{ 1 stands? 2 stands? 2 item it-state @ 2 item it-again @ string-text
    s" over the constants checked before it: 2 refused" compare -> true true it-declared 0 }T

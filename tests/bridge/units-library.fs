@@ -73,18 +73,18 @@ T{ same-file s" hidT" owner-of same-T @ = -> outcome-ok 0 true 1 false }T
 T{ loop-file -> outcome-ok 1 }T
 ' X-same ' X-planned run-of
 T{ loop-file -> outcome-ok 1 }T
-\ A file that imports P and then Q, which has that theorem. P's was checked first. Which of
-\ the two Lean's environment names is the one checked, as without a library: P's is taken, or
-\ Q's is checked anew (a slot taken for its name alone would give the file P's axioms).
-: P-Q-world ( home -- )
-  real-hidT as-hidT  s" Q" nm seen-hidT 1 md-part  cheating 2 md-part module+
-  s" hidT" home-is  s" t" by-hidT adds ;
-: P-or-Q ( home -- outcome code flag cinfo )
-  stood? drop P-Q-world ends s" t" verdict stood? s" hidT" owner-of ;
+\ A file that imports P and Q, which has that theorem. P's was checked first. The one that
+\ Lean's environment has, the later, is the one checked, as without a library: P's is taken,
+\ or Q's is checked anew (a slot taken for its name alone would give the file P's axioms).
+: Q-cheating+ ( -- ) Q seen-hidT 1 md-part  cheating 2 md-part module+ ;
+: P-or-Q ( -- outcome code flag cinfo )
+  s" t" by-hidT adds  stood? drop ends s" t" verdict stood? s" hidT" owner-of ;
 : same-alone? ( -- flag ) s" hidT" owner-of alone drop s" hidT" owner-of = ;
 ' noop ' P-planned run-of
-T{ 0 P-or-Q s" hidT" 0 in-module# = taken# same-alone? -> outcome-ok 0 true true 3 true }T
-T{ 1 P-or-Q X's-hidT @ = taken# same-alone? -> outcome-ok 0 true true 2 true }T   \ (A and cheat)
+T{ world{ Q-cheating+ P-hidT+ P-or-Q s" hidT" 1 in-module# = taken# same-alone?
+   -> outcome-ok 0 true true 3 true }T
+T{ world{ P-hidT+ Q-cheating+ P-or-Q X's-hidT @ = taken# same-alone?   \ (A and cheat)
+   -> outcome-ok 0 true true 2 true }T
 
 \ ---- A lying process: the file imports P, and its text says that its hidT was X's, an equal
 \ theorem that the run has but the file does not import. Refused, as without a library.
@@ -108,6 +108,61 @@ T{ 1 P-or-Q X's-hidT @ = taken# same-alone? -> outcome-ok 0 true true 2 true }T 
 T{ ' P's-lie lied -> outcome-ok 2 true }T
 T{ ' X's-lie lied -> outcome-ok 2 true }T
 ' out-again is text-again
+
+\ ---- One object in both modules over a constant that is another in each (the attacks of the
+\ review of 2026-12-24): n is B in P, which the file imports, and A in X, and XX := n is the
+\ same object. t : XX is right by hidB, and only over X's n by hidA. Asked of the library's
+\ way alone, without falling back.
+: lib-way ( c-addr u -- outcome code flag )   \ the flag: all accepted
+  2>r kenv' dup handed drop over-library dup ok? if 2r> verdict else 2rdrop -9 then
+  over all-accepted? ;
+s" B" prop 0 ax ci constant b-info
+s" hidA" A 0 ax ci constant is-A   s" hidB" s" B" cst 0 ax ci constant is-B
+s" XX" prop s" n" cst 1 def ci constant XX-info
+: with-rest ( cinfo n -- cinfo c1 .. c5 n' ) >r a-info ref b-info ref is-A ref is-B ref r> 4 + ;
+: n:= ( e -- cinfo ) >r s" n" prop r> 1 def ci ;
+: both-known ( -- )   \ the file names hidA and hidB, whichever t goes by
+  s" ka" A s" hidA" cst thm adds  s" kb" s" B" cst s" hidB" cst thm adds ;
+: proof! ( e -- ) >r env @ hd 0 ctor-get dup 1 ctor-get dec 1 r> ctor-set ;   \ the last theorem's
+: n-world ( -- )
+  world{ P s" B" cst n:= XX-info ref 2 with-rest md-part dup inc dup module+  both-known
+  s" t" s" XX" cst s" hidB" cst thm adds ;
+: X-other-n ( -- ) A n:= XX-info ref 2 with-rest exprs X-known ;
+' X-other-n ' X-planned run-of
+T{ n-world s" t" lib-way  taken# s" XX" owner-of XX-info = -> outcome-ok 0 true 4 true }T   \ (its own slot)
+T{ n-world s" hidA" cst proof! s" t" lib-way -> outcome-ok 1 false }T
+\ An own n2 := B of the file beside the library's n2 := A, which no import of the file has.
+: rest-world ( -- )
+  world{ P a-info ref b-info ref is-A ref is-B ref 4 md-part dup inc dup module+  both-known ;
+: X-own-n2 ( -- )
+  s" n2" prop A 1 def ci  s" YY" prop s" n2" cst 1 def ci  2 with-rest exprs X-known ;
+: own-n2 ( -- )
+  rest-world  s" n2" prop s" B" cst 1 def adds  s" t" s" n2" cst s" hidB" cst thm adds ;
+' X-own-n2 ' X-planned run-of
+T{ own-n2 s" t" lib-way s" n2" owner-of -> outcome-ok 0 true 0 }T
+T{ own-n2 s" hidA" cst proof! s" t" lib-way -> outcome-ok 1 false }T
+\ A name that only the library has.
+T{ rest-world s" t" A s" hidA" cst thm adds s" YY" cst proof! s" t" lib-way nip -> outcome-ok false }T
+\ ---- A block of which one member is another object in X: nothing of it is taken.
+: Unit ( -- e ) s" Unit" cst ;   : Unit.mk ( -- n ) s" Unit" nm s" mk" nm. ;
+: mk' ( -- e ) Unit.mk none expr-mk-const ;
+: Unit-ind ( -- cinfo ) s" Unit" nm none type0 0 0 Unit.mk 0 box list-cons induct ;
+: Unit-ctor ( -- cinfo ) Unit.mk none Unit s" Unit" nm 0 0 ctor ;
+: motive ( -- e ) Unit u sort all ;
+: Unit-rec ( -- cinfo )
+  s" Unit" nm s" rec" nm. s" u" one  motive 0 bv mk' app Unit 2 bv 0 bv app all all all
+  s" Unit" nm 0 0  Unit.mk 0 motive 0 bv mk' app 0 bv lam lam rule 0 recursor ;
+Unit-ind constant ind-info   Unit-ctor constant ctor-info   Unit-rec constant rec-info
+: Unit-world ( -- )
+  world{ P ind-info ref ctor-info ref rec-info ref 3 md-part dup inc dup module+
+  s" t" Unit mk' 1 def adds ;
+: X-Unit ( rec -- ) >r ind-info ref ctor-info ref r> 3 exprs X-known ;
+: X-same-block ( -- ) rec-info ref X-Unit ;   : X-other-rec ( -- ) Unit-rec X-Unit ;
+' X-same-block ' X-planned run-of
+T{ Unit-world s" t" lib-way taken# -> outcome-ok 0 true 3 }T
+' X-other-rec ' X-planned run-of
+T{ Unit-world s" t" lib-way taken# -> outcome-ok 0 true 0 }T
+' noop ' noop run-of
 
 \ ---- Whole, or not at all: a library that began over another Eq than the file has is not
 \ used, and says why; without it the file is good.
@@ -156,6 +211,45 @@ T{ Eq-A-hidT X-index  s" hidT" X-user 0 library-plan  kss-base# slot-real?
 \ Nor is a constant that the library knows and for which no step was noted.
 T{ Eq-A-hidT X-index  s" hidT" X-user 0 library-plan  s" stray" prop 0 ax ci known!  ks-go-on
    s" stray" nm ks-step-before  s" hidT" nm ks-step-before nip nip -> true false true }T
+\ Two constants of one name in the plan's view: neither is taken, and nothing else is hurt.
+: Eq-n ( -- cinfos ) Eq-A-hidT A n:= array-push ;
+: X-Y-index ( -- )
+  library-close mp-closure 0 ['] 2drop ['] 2drop mp-start  Eq-n X-known
+  mk-empty-array A A all n:= 1 exprs 0 md-of  s" Y" nm swap mp-known  mp-index-all ;
+: over-both ( e -- md )   \ a module over X and Y whose constant has the type e
+  s" u" rot 0 ax ci 1 exprs {: cs :}  s" X" nm import-of s" Y" nm import-of 2 exprs cs 0 md-of ;
+T{ X-Y-index  s" n" cst over-both 0 library-plan  library-refused# s" n" owner-of -> true 1 0 }T
+T{ s" hidT" cst over-both 0 library-plan  library-refused# s" hidT" owner-of 0<> -> true 1 true }T
+T{ s" n" X-user 0 library-plan  library-refused# s" n" owner-of 0<> -> true 1 true }T   \ (X alone has one)
+
+\ ---- What throws outside a check of the kernel. The caller's own word: thrown on, and no
+\ fault of the library.
+: refuses ( -- ) -4999 throw ;
+T{ Eq-A-hidT X-index  s" hidT" X-user ' refuses ' library-plan catch nip nip  library-broken? -> -4999 false }T
+T{ s" hidT" X-user 0 library-plan -> true }T
+\ Memory that is short, at each request that a plan makes, the first to the last: the plan is
+\ false, the library broken, and nothing more is planned; let go, it can begin anew. (The
+\ word that every request goes through is replaced, which Gforth 1.0 can.)
+[defined] replace-word [if]
+variable requests   \ those that are still granted
+: ?granted ( outcome -- )
+  -1 requests +!  ok? 0= requests @ 0= or if rt-internal-panic throw then ;
+' ?granted ' ?room replace-word
+: planned-with ( n -- flag broken? )
+  0 requests !  Eq-A-hidT X-index  requests !
+  s" hidT" X-user 0 library-plan library-broken?  0 requests ! ;
+: again? ( -- flag ) s" A" X-user 0 library-plan ;
+: all-caught ( -- n flag )   \ how many requests; the flag: each that failed was caught
+  1 true begin over planned-with swap 0= while
+    again? 0= and and  swap 1+ swap repeat drop ;
+T{ all-caught swap 20 > -> true true }T
+T{ library-broken? s" hidT" owner-of 0<> -> false true }T
+[then]
+\ A set of the steps taken that the kernel does not admit ends that way, as nothing does.
+: set-refused ( -- outcome )
+  ks-go-on 0 ks-enter drop  ['] slot-real? taking  base-may? drop  lf-env-spend steps-taken cl-again
+  false lf-env-worker lf-worker-spent ! ;
+T{ Eq-A-hidT X-index  s" hidT" X-user 0 library-plan  set-refused ok? -> true false }T
 \ A check that threw between two constants of a module: the plan ends there. This process
 \ checks nothing more, and no file goes on in its session.
 : two-users ( -- md )

@@ -32,6 +32,7 @@ require ../lib/slab.fs
 require ../lib/bytes.fs
 require ../lib/decimal.fs
 require ../lib/fields.fs   \ field-number
+require ../lib/find.fs
 require ../lib/json.fs
 require ../lib/json-write.fs
 require ../lib/copies.fs
@@ -365,15 +366,14 @@ end-structure
 \ The next copy to make: the check of a file that has declared all, once the library has
 \ what it needs, else the next file. No more files wait for their check than twice the
 \ copies that run at once: each holds what it declared.
-: first-item ( xt -- k | -1 )   \ xt ( item -- flag )
-  items# 0 ?do i item over execute if drop i unloop exit then loop drop -1 ;
-: items-with ( xt -- n )
-  0 swap items# 0 ?do i item over execute if swap 1+ swap then loop drop ;
+: item-asked ( xt k -- xt flag ) item over execute ;   \ xt ( item -- flag )
+: first-item ( xt -- k | -1 ) items# ['] item-asked find-index 0= if -1 then ;
+: items-with ( xt -- n ) items# ['] item-asked count-index ;
 : to-begin? ( item -- flag ) it-state @ it-waits = ;
 : to-check? ( item -- flag ) dup it-state @ it-declared = swap it-planned @ 0<> and ;
 : on-its-way? ( item -- flag ) it-state @ dup it-runs = swap it-declared = or ;
 : begin-more? ( -- flag ) ['] on-its-way? items-with al al-jobs @ 2* < ;
-\ (A copy of a process in which a check threw can check nothing: with-file does the rest.)
+\ (Once the library is broken no copy goes on from this process: with-file does the rest.)
 : next-begun ( -- flag )
   library-broken? if false exit then
   ['] to-check? first-item dup 0< 0= if check-begun true exit then drop
@@ -458,7 +458,7 @@ end-structure
     begin oldest one-more? while repeat
     oldest item it-state @ it-runs = if oldest process-heard then
     oldest 1+ to oldest repeat ;
-\ What a run in which a check threw has not checked.
+\ What a run whose library broke has not checked.
 : left-alone ( item -- )
   dup it-state @ it-done = if drop exit then
   true over it-alone !  it-waits swap it-state ! ;
@@ -468,7 +468,7 @@ end-structure
 \ ---- The end of the run.
 : worst-coded ( -- ) [: it-status @ cli-code! ;] al al-items slab-each ;
 : with-status ( n -- u )
-  0 items# 0 ?do over i item it-status @ = if 1+ then loop nip ;
+  items# [: ( n k -- n flag ) item it-status @ over = ;] count-index ;
 : t-file ( item -- )
   {: it :}  it it-file @ string-text .text ." : " it it-short @ string-text type
   ."  (status " it it-status @ .decimal ." )" cr ;
@@ -477,15 +477,14 @@ end-structure
   al al-separate @ if ." in a process of its own" else ." in this run" then cr ;
 : again# ( -- n ) [: it-again @ 0<> ;] items-with ;
 : .fault ( -- )
-  ." a check of the library ended in a fault: the files after it were checked each in a "
-  ." process of its own" cr ;
+  ." the check of the library ended in a fault: the files after it were checked each in "
+  ." a process of its own" cr ;
 : .library ( -- )
   al al-separate @ if exit then
   ." imported constants checked once for all files: " library-taken# .decimal
   ." ; files checked again with all their imports: " again# .decimal cr
   library-broken? if .fault then ;
-: uncompared# ( -- n )
-  0 [: ( n item -- n' ) it-built @ 0= 1 and + ;] al al-items slab-each ;
+: uncompared# ( -- n ) [: it-built @ 0= ;] items-with ;
 : .handed ( -- )
   al al-separate @ if exit then  uncompared# ?dup if
     ." declarations checked as the file's code handed them over, "
