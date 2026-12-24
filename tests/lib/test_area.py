@@ -16,17 +16,17 @@ LIBRARY = SOURCES / "lib/area.fs"
 MADE = ": made ( xt -- area ) 65536 dup dup dup area-new throw ; "
 
 
-def said(program, memory=1 << 31):
-    return subprocess.run([os.environ["GFORTH"], "-e", f"require {LIBRARY} {program} bye"], stdin=subprocess.DEVNULL,
+def said(program, first="", memory=1 << 31):
+    return subprocess.run([os.environ["GFORTH"], "-e", f"{first} require {LIBRARY} {program} bye"], stdin=subprocess.DEVNULL,
                           capture_output=True, text=True, timeout=30,
                           preexec_fn=lambda: resource.setrlimit(resource.RLIMIT_AS, (memory, memory)))
 
 
 @unittest.skipUnless(said("areas? .").stdout.startswith("-1"), "this Forth has no areas")
 class Ends(unittest.TestCase):
-    def ended(self, word, before=""):
+    def ended(self, word, before="", first=""):
         run = said(f"{MADE} : body {word} ; ' body made constant a "
-                   f": goes {before} a area-go ; ' goes catch .( went on)")
+                   f": goes {before} a area-go ; ' goes catch .( went on)", first)
         self.assertNotIn("went on", run.stdout + run.stderr)
         # Gforth's own end, with status 0, which scripts/gforth-strict.sh would turn into 1.
         self.assertNotIn("uncaught exception", run.stderr)
@@ -41,6 +41,11 @@ class Ends(unittest.TestCase):
         status, error = self.ended("-13 throw")
         self.assertEqual(status, 1)
         self.assertIn("Undefined word", error)
+
+    def test_a_throw_while_the_error_is_told(self):
+        # The host's word for an error's text, as the library finds it, THROWs.
+        status, _ = self.ended("-13 throw", first=": .error-string ( error -- ) drop -37 throw ;")
+        self.assertEqual(status, 1)
 
     def test_a_throw_let_out_of_an_area_begun_in_an_area(self):
         status, error = self.ended("[: -13 throw ;] made area-go .\" went on\"")

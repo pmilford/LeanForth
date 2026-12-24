@@ -172,6 +172,10 @@ T{ 1 62 lshift dup dup dup refused? -> true }T
 T{ 0 n ! 5000 grid n @ -> 5000 }T
 : turns ( n -- ) 0 ?do counter area-go loop ;
 T{ 0 n ! 1000000 turns n @ -> 1000000 }T
+\ What an area says before it ends the process (which test_area.py lets it do): here a line on
+\ standard error, and the program goes on.
+lf-lib-private >order ' error-said previous constant says
+T{ -13 says execute -> }T
 [else]
 \ ---- A host without areas: refusals, nothing left on the stack.
 T{ area-self ' noop 1 2 3 4 area-new -> 0 0 area-refused }T

@@ -304,8 +304,8 @@ reason = "every wait takes 257 MB of addresses anew"
 [[fault]]
 id = "wait-room-unsaid"
 file = "src/rt/tasks.fs"
-old = '''if drop no-wait-room then'''
-new = '''drop'''
+old = '''area-new ?wait-refused'''
+new = '''area-new drop'''
 test = "GFORTH=$GFORTH python3 tests/rt/test_waits.py"
 reason = "without memory for an area the switch goes to address 0"
 

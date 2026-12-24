@@ -9,6 +9,14 @@ test = "GFORTH=$GFORTH python3 tests/lib/test_area.py"
 reason = "an uncaught THROW in an area ends the process as a success"
 
 [[fault]]
+id = "area-error-untold"
+file = "src/lib/area.fs"
+old = '''['] error-said catch 1 (bye)'''
+new = '''error-said 1 (bye)'''
+test = "GFORTH=$GFORTH python3 tests/lib/test_area.py"
+reason = "an area's error whose telling fails ends the process as a success"
+
+[[fault]]
 id = "area-frame"
 file = "src/lib/area.fs"
 old = '''>r  handler @ rp@'''

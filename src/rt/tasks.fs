@@ -350,10 +350,10 @@ end-structure
 : waits-loop ( -- ) {: | loop[ /seat ] :}  area-self loop[ seat-area !
   begin loop[ ['] turns-on catch nip wait-ior !  loop[ waiting goes-on again ;
 
+: ?wait-refused ( flag -- ) if no-wait-room then ;   \ not 0: no area can be had
 \ The area of a loop that is stopped, or of a new one.
 : loop-area ( -- area ) idle-loops @ if idle-loops seat- seat-area @ exit then
-  ['] waits-loop data-room return-room float-room locals-room area-new
-  if drop no-wait-room then ;
+  ['] waits-loop data-room return-room float-room locals-room area-new ?wait-refused ;
 \ What the waiter keeps of its task; run-worker gives the loop's tasks their own.
 : own-kept ( w -- ) current-task @ over wait-task !  heartbeats@ over wait-beats !
   streams swap wait-streams 3 cells move ;
@@ -361,7 +361,7 @@ end-structure
   wait-streams streams 3 cells move ;
 : ?interpreted ( -- ) state @ if
   s" a task was waited for while Forth compiles" pin-breaks then ;
-: ?wait-room ( -- ) waiters @ waiters-most < 0= if no-wait-room then ;
+: ?wait-room ( -- ) waiters @ waiters-most < 0= ?wait-refused ;
 : put-aside ( w -- )
   area-self over seat-area !  dup own-kept  waiting seat+  1 waiters +! ;
 : ?thrown ( -- ) wait-ior cell-take ?dup if throw then ;

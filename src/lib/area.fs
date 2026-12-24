@@ -70,7 +70,8 @@ lf-lib-private set-current
 areas? [if]
 user area-xt
 \ The end of the process, with status 1: the host's own end of a thread gives 0.
-: area-died ( error -- ) [: .error-string cr ;] stderr outfile-execute 1 (bye) ;
+: error-said ( error -- ) [: .error-string cr ;] stderr outfile-execute ;
+: area-died ( error -- ) ['] error-said catch 1 (bye) ;
 \ The area's word, on an input of its own: the one open now is freed one day.
 : area-runs ( -- )
   current-input off create-input  area-xt @ execute  area-ended throw ;

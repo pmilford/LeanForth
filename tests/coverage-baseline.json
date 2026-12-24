@@ -922,6 +922,11 @@
    "never_run": 49,
    "reason": "COV2 2026-11-12, unreachable by design: the defaults main.fs replaces whenever the checker loads -- lf-whnf-known's (235) and its answer (243: caches.fs's hook answers only for a node with a data word, which lf-whnf-word answers first), and the default iota hook lf-whnf-recursor?, lf-whnf-iota-const and lf-whnf-iota-head's constant branch (442-453, iota.fs's lf-iota replaces it); lf-whnf-ended (469) is used nowhere. The other failure exits are not yet reviewed"
   },
+  "src/lib/area.fs": {
+   "blocks": 44,
+   "never_run": 1,
+   "reason": "unreachable: in a process that lives to be counted: area.fs:74 area-died ends the process with status 1 (bye), and the counts go with it; tests/lib/test_area.py runs it in processes of its own and asks for that status, planted fault area-status"
+  },
   "src/lib/bigint.fs": {
    "blocks": 289,
    "never_run": 0

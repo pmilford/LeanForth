@@ -86,6 +86,10 @@ T{ 5 mine ! read-hex seen-base @ seen-mine @ -> 16 5 }T
 \ A task that begins ends the count of waits ended without one; the end of this wait is the first.
 : begins ( w -- v ) drop 0 box ;
 T{ 5 handovers ! ' begins spawn task-get drop handovers @ -> 1 }T
+\ After handovers-most such ends in a row a line on standard error, seen here on the screen
+\ (its text: tests/rt/test_waits.py).
+: stuck ( w -- v ) drop handovers-most 1- handovers ! p1 resolve 0 box ;
+T{ promises ' stuck spawn drop p1 await handovers @ handovers-most = -> true }T
 \ And with streams of its own: none yet.
 : no-stream ( w -- v ) drop streams @ own-stream ! 0 box ;
 T{ 3 box streams ! ' no-stream spawn task-get drop own-stream @ streams @ -> 0 3 box }T
