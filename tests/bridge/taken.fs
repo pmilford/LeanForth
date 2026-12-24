@@ -49,7 +49,7 @@ T{ slots-usable s" a" known? 7 ks-before? 12 ks-before? 13 ks-before? -> 7 false
 \ asked once, and a theorem over r is accepted.
 T{ -1 file lf-input-count slots-usable asked# @ -> outcome-ok 13 12 5 }T
 T{ s" a" taken? s" q" taken? s" r" taken? s" s" taken? s" z" taken? -> true true true true false }T
-T{ s" r" known? s" s" known? s" z" known? -> true true false }T
+T{ s" r" known? s" p" known? s" Eq" known? s" z" known? -> true true true false }T
 T{ proof added? lf-input-count slots-usable -> true 14 13 }T
 \ What the kernel has but the file did not take is checked anew when it is needed after all.
 T{ -1 file s" z" needs cl-outcome lf-input-count s" z" first-of usable? 13 usable? -> outcome-ok outcome-ok 14 false true }T

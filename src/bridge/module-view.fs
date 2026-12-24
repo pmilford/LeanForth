@@ -16,7 +16,7 @@
 \ Words (lf-bridge), after mp-start and mp-read, in a closure:
 \   mp-index-all ( -- )  every module known put in the index. Without a view all of them
 \       are found, the first of a name's constants
-\   mp-many? ( -- flag )  mp-index-all was called, and mp-view-free was not
+\   mp-many? ( -- flag )  there is such an index: no mp-view-free, mp-start or mp-free since
 \   mp-view ( imports -- flag )  from now on only what a Lean Array of Imports (borrowed)
 \       reaches is found; mp-start's clash hook is run for each name of which the view has
 \       two constants that are not one theorem. False: one of the modules can be in no
@@ -28,7 +28,8 @@
 \   mp-number ( mod -- number | -1 )  the number of a module of the index
 \   mp-seen-each ( i*x name xt -- j*x )  xt ( i*x cinfo number -- j*x ) on each constant that
 \       the view has for a name, with its module
-\   mp-view-free ( -- )  no view, and what this file holds let go (mp-free does not)
+\   mp-view-free ( -- )  no view, and what this file holds let go (mp-free ends the view,
+\       but leaves that)
 \
 \ Example (one module more than the file imports):
 \   mp-closure  mod-a mp-read  mod-b mp-read  mp-index-all
@@ -57,7 +58,7 @@ begin-structure /vw
 end-structure
 /vw context-record: vw
 lf-bridge set-current
-: mp-many? ( -- flag ) vw vw-odd @ 0<> ;
+: mp-many? ( -- flag ) mp mp-more @ 0<> ;
 : mp-view-free ( -- )
   vw vw-numbers nmap-free  vw vw-others nmap-free  vw vw-odd held-go
   vw vw-fit slab-free  vw vw-ranks slab-free

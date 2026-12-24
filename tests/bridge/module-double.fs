@@ -60,6 +60,14 @@ mk-empty-array constant no-imports   \ (one Array for all parts of a module, as 
 : module+ ( mod main private -- ) {: m main p :}
   main ref region+  no-imports counted mk-empty-array 1 md-of region+  p region+
   m 1 main listed+  main md-constants ['] sees array-each ;
+\ Lean's map of the modules' numbers without a name, or with another number for it.
+variable kept
+: homes-without ( name -- )
+  0 box kept !  homes @ [: ( name pair -- name )
+    2dup 0 ctor-get name-eq if drop else dup inc kept @ list-cons kept ! then ;] list-each drop
+  kept @ homes ! ;
+: home-is ( number c-addr u -- )
+  nm dup homes-without  swap box 0 ctor-2 homes @ list-cons homes ! ;
 : header' ( -- header )
   0 box imports' @ ref regions' @ ref modules' @ ref 0 box
   whole' @ if modules' @ ref else mk-empty-array then

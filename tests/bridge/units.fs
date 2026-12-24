@@ -41,13 +41,6 @@ T{ imports-anew kenv' touched?  0 file! kenv' touched? -> true true }T
 \ What the map of the numbers says of d is asked about, not believed: that it is no import, or
 \ one of a module that has no d (P is module 0, None 1), or of no module at all. A constant that
 \ is the same as the real one is no reason to pass it: `elab FILE` does not.
-variable kept
-: homes-without ( name -- )
-  0 box kept !  homes @ [: ( name pair -- name )
-    2dup 0 ctor-get name-eq if drop else dup inc kept @ list-cons kept ! then ;] list-each drop
-  kept @ homes ! ;
-: home-is ( number c-addr u -- )
-  nm dup homes-without  swap box 0 ctor-2 homes @ list-cons homes ! ;
 : other-numbers ( -- )   \ t rests on d by way of hidT, and the finished file has another map
   seen-d ref indirect  s" None" nm 0 md-part 0 md-part module+  0 file! ;
 : d-other ( -- c-addr u ) s" it uses 'd', which was another constant when it was elaborated" ;

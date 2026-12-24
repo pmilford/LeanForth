@@ -71,6 +71,9 @@ T{ 5 box mp-view  mk-empty-array 5 box array-push mp-view -> false false }T
 T{ 0 view s" n" found? -> true false }T
 \ The view ends: all again; let go: the index of module-parts.fs alone.
 T{ mp-many? s" B" nm 1 view mp-view-free  s" n" home-is s" n" seen# mp-many? -> true true 0 1 false }T
+\ Without mp-view-free: the index gone, there is no view of it.
+made
+T{ s" B" nm 1 view mp-many? mp-free mp-many? s" n" nm mp-find 0 mp-sees? -> true true false false true }T
 \ No module at all.
 T{ mp-closure 0 ' 2drop ' clash mp-start mp-index-all  0 view s" n" found? -> true false }T
 mp-view-free mp-free

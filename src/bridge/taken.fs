@@ -13,7 +13,8 @@
 \   take? ( cinfo -- flag )  closure.fs's hook (cl-had!): the constant has a slot whose step
 \       may be taken; then it is, with all it rests on
 \   taken-listed ( -- )  every step taken so far given to the session (ks-take), in slot
-\       order; from then on take? is true of these alone
+\       order, and their constants with those of the base known by name (ks-library-of);
+\       from then on take? is true of these alone
 \   taking-free ( -- )
 \
 \ Example (bridge/units-check.fs):
@@ -25,6 +26,7 @@
 base @ decimal
 require ../lib/slab.fs
 require ./session.fs
+require ./settled.fs    \ slot-lean-name
 
 bridge-open
 lf-bridge-private set-current
@@ -65,7 +67,10 @@ defer step-take ( first -- )
   dup step-state @ step-in-use = if drop exit then
   step-in-use over step-state !  ['] slot-take step-each ;
 is step-take
-: taken-one ( d -- ) dup step-of step-state @ step-in-use = if ks-take else drop then ;
+: known-by-slot ( d -- )
+  slot-lean-name dup ks-step-before if drop ks-taken! then dec ;
+: taken-one ( d -- )
+  dup step-of step-state @ step-in-use = if dup ks-take known-by-slot else drop then ;
 : may-take? ( first -- flag )
   tk tk-listed @ if step-state @ step-in-use = else step-may? then ;
 lf-bridge set-current
@@ -74,8 +79,10 @@ lf-bridge set-current
 : taking ( ask -- ) false tk tk-listed !  lf-input-count tk tk-steps cells-zeroed  tk tk-ask ! ;
 : base-may? ( -- flag ) 0 step-may? ;
 : take? ( cinfo -- flag )
-  dup info-name ks-step-before 0= if drop false exit then nip
-  dup may-take? 0= if 2drop false exit then  step-take ks-taken! true ;
-: taken-listed ( -- ) lf-input-count kss-base# ?do i taken-one loop  true tk tk-listed ! ;
+  info-name ks-step-before 0= if false exit then nip
+  dup may-take? if step-take true else drop false then ;
+: taken-listed ( -- )
+  kss-base# 0 ?do i known-by-slot loop
+  lf-input-count kss-base# ?do i taken-one loop  true tk tk-listed ! ;
 bridge-close
 base !
