@@ -340,6 +340,14 @@ Where it departs from D3 to D7 and D12, this section holds. No kernel rule chang
 26,126 constants, which more files would share; a file's second copy took 0.1 to 7 s in eight files, 15 and 45 s in two (its own declarations). In that copy, taking the slots costs 0.1 to 2.8 s, and closing the library in the first copy 0.1 s. The kernel's axiom table, made again in each copy, and that closing grow with the library (E 5 s a file at 800,000 slots): look again when a run is that large; so do `taken-listed`, `taking`, `settle-by`, `mark-over` and `marks-new`, which pass over or clear a cell for every slot, the last for each declaration (E 6 MB a time at 800,000 slots).
 Memory of one session over Mathlib's first constants (nothing refused, no throw): 129 MB at 10,000, 692 at 50,000, 1,159 at 100,000, 1,359 at 120,000, 1,280 at 140,000 (then ended): no worse than a straight line, so E at most 9.5 GB at 800,000; all module files read are 7.3 GB more (M). The waiting copy (D12) is not built: no check threw.
 
+**Measured on 100 files, 2026-12-24** (90a624ed8, gforth-fast, `--jobs 2 --compare-all`, load 2.5 to 3.5 on 10 processors, a few small runs beside it):
+the set `size` of `tests/elab/mathlib-sample.txt`, the same 100 files as the survey of 2026-12-22. All 100 have status 0; 7,064 constants are equal to those of
+Lean's module files, none differs. 7,794 processor seconds in all: 4,166 for the library (113,174 constants checked once, each kind of reading included) and
+3,627 for the files, so 36 s a file, where the survey took 320 s a file with every import checked again. 72 minutes by the clock, 9.9 GB at most (estimated from
+the processes' own pages). No file was checked again. If the other files are like these and the library's cost grows with its constants (about 800,000), all
+8,423 files take about 85 + 8 = 93 processor hours (E), against about 750 before. The costs that
+grow with the number of slots (above) come on top: E 5 to 10 s a file at 800,000, so 12 to 24 hours, unless they are removed first.
+
 **What is trusted, new:** the view (B-c, E 60 lines), the taking of a step (B-e, E 60), `ks-go-on` (E 20). Not trusted: the plan, the library's lookups, the closure's passes, `again`.
 
 **Attacks, each a case with its right twin:** the section "The attack that the first text allowed" one and two steps deep, in a block, and in the base; the same reached by a lookup alone; an own `X := 2` beside the library's `X := 1`; two modules no file imports together, in both orders; a replaced import met only below a taken constant; an exported part that differs below one; a file that
