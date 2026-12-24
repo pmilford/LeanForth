@@ -43,3 +43,15 @@ The same reviewer read `01bfdca47`, `a074f318a` and `e8452d7c6` (the answers abo
 
 **Re-check of `cb9cb113f`: mergeable.** Two tasks that only lock and unlock do not shut out a third waiter or the queue: both had their turn after 23 rounds, in a run of 1.2 million. One low point: such a run can now reach `handovers-most` and print once that tasks only wake each other;
 no status depends on it (RUNTIME.md says so). Not run by the reviewer: the corpus, the planted faults, Gforth 0.7.3, Mathlib files.
+
+## After the done check (2026-12-24)
+
+Another reviewer (Forth reviewer, AI, Opus) read `fac1ac604`, the answers to the done check, and then `8e412407c`, the answers to this review. No verdict is affected by either.
+
+- **Blocking, reuse:** whether an object has a key was written a third time. Now `json-has?` in src/lib/json.fs, which asks first whether it is an object; the copies in manifest.fs and elab-data.fs are gone. By reading, their callers ask for an object before or beside it, so no answer changed.
+- **Medium, shown:** one line end makes no empty line when a file's code left its last line open, so lines that it wrote could pass for the report's: with `--all --json`, and since before this batch with `elab --json`. Two are written now. Faults `all-json-without-empty-line`, `json-report-after-open-line`.
+- **Medium, shown:** with `> OUT` a file's code can write further on in `OUT`, and that stands after the report. ELAB.md says so, and that `>> OUT` on an empty file prevents it.
+- **Low:** a key was looked for in lines that are no object (fault `json-has-in-no-object`); when a report has no `comparedWith` line (schema, ELAB.md); which files `--results` shows before one that never ends; no end-to-end case had a file that fails and has a module file (`Wrong.olean`, `Exits.olean` in tests/elab/elab_all.py).
+- **Re-check:** all seven closed; one low, "the exit status rests on no output" was false for `--separate`, corrected after it.
+
+Not run by the reviewer: the suites, the planted faults, Lean, Gforth 0.7.3.
