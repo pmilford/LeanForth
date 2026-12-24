@@ -365,7 +365,7 @@ whole run then, and with it hours of the library. The system, if it comes to tha
 early has checked little that its files did not need.
 
 **Hours** (E). Files: 84 processor hours by the 100 files, and 2.3 for the copies. But the 10 processors are 5 cores with two threads each, and with 8 at work a second of processor time does less (1.34 times as many are needed, COMMAND_LINE.md): 115 and the library 11. By the clock **16 hours with 8 copies**, pinned Lean's own answers
-(11 to 14 processor hours, once, kept) apart. The weakest of these numbers is the mean of the files: 5 of the 100 took a quarter of the time (95 % interval 34 to 56 s for what does not depend on the library, by the older survey). A file checked again with all its imports costs about 220 s: none of 100 was, which still allows 3 in 100, E 15 hours.
+(11 to 14 processor hours, once, kept) apart. The library's 11 are uncertain, and more so than the reading of this text supposed: its first 215,000 constants took 2.8 hours, 47 ms each, but the last 5,000 of them 0.27 s each (category theory); the measurement goes on, and if its later constants are like these last ones it is the library that decides the hours. Weak, too, is the mean of the files: 5 of the 100 took a quarter of the time (95 % interval 34 to 56 s for what does not depend on the library, by the older survey). A file checked again with all its imports costs about 220 s: none of 100 was, which still allows 3 in 100, E 15 hours.
 
 **What Mathlib has that is not taken into the library.** Of the first 200,000 constants (M; the measurement goes on) two are not: `PresheafOfModules.freeObj._proof_2` and `Polynomial.iterate_derivative_derivative_mul_X` need more than the 100,000,000 units of work that a check gets (188 and 167 million, ADR 0014, which names four more such). They are right, and accepted with more;
 but a file that reaches one stops today, in either way of the command. Each file or module that needs one tries it again, E 15 s a time. Everything else that was refused is `unsafe`, and is needed by `unsafe` definitions alone.
@@ -379,9 +379,10 @@ Results of a run that did not come to its end were read from a file that a surve
 
 **The command** (from a checkout of its own: a change of LeanForth's code, or of Mathlib's commit, ends the run):
 `python3 scripts/mathlib-survey.py --mathlib DIR --out DIR --seeds DIR --lean LEAN --gforth GFORTH --one-run --every --jobs 8 --free 5500 [--limit N] [--resume]`.
+**Set `size` of Mathlib by it** (M, 2026-12-24, 381a7629a, `--jobs 4`): 100 of 100 files equal, each declaration's line as in the run of 90a624ed8; 8,069 processor seconds (library 4,161, files 39 each), 71 minutes, E 11.0 GB at most, the largest copy 1.0 GB of its own. In that spread order 4 copies are hardly quicker than 2 (72 minutes): they wait for the library.
 **Physlib, tried with it** (M, 2026-12-24, 261e1ab4a, `--jobs 2`, set `size` of `tests/elab/physlib-sample.txt`, another run beside it): 99 of 100 files equal to Lean's, one stopped with status 2 (an `unsafe` instance over an imported `unsafe` one, not supported yet). 10,698 processor seconds: 3,779 for the library (90,374 constants), 69 a file;
 89 minutes by the clock, E 10.3 GB at most. Of the 68 files that the survey with a process for each file had done, the 62 equal ones are equal again (3,199 s in place of 32,747, the library apart) and the 6 that had passed 1,800 s are now equal too.
-**Files checked again for a told status 2** (review point J3): that one, of 211 files of Physlib and Mathlib (100, 12 and the first 99 of set `size`); its elaboration and both its checks took 11 s together. No shorter way is needed.
+**Files checked again for a told status 2** (review point J3): that one, of 212 files of Physlib and Mathlib (100, 12 and the 100 of set `size`), so under one in a hundred; its elaboration and both its checks took 11 s together. No shorter way is needed.
 
 The report says how many of all files have a result, and that it is not a survey of all as long as one has none; it gives no interval and no estimate, as the first files in that order are no sample.
 
