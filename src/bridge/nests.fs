@@ -1,30 +1,38 @@
-\ How deep Lean's kernel goes into a term to infer its type, for the recursion depth that
-\ Lean.Environment.addDeclCore is given (docs/development/BRIDGE.md, "Lean's exceptions and
-\ Lean's names"). Untrusted: for the report alone.
+\ How deep Lean's kernel goes into terms to infer their types, for the recursion depth
+\ that Lean.Environment.addDeclCore is given (docs/development/BRIDGE.md, "Lean's
+\ exceptions and Lean's names"). Untrusted: for the report alone.
 \
-\ nests-past? ( e n -- flag )  true: infer_type_core (type_checker.cpp), checking e, is
-\     more than n (unsigned) calls deep in itself. A call for each node on the way down,
-\     but one for a whole row of `fun`, of arrows or of `let`, which it takes in a loop;
-\     none into a node that it met before, whose type it has. What its whnf and its
-\     equality test add on top is not counted, so false does not say that Lean's limit
-\     holds.
+\ nests-past? ( e n notes -- flag )  true: infer_type_core (type_checker.cpp), checking e,
+\     is more than n (unsigned) calls deep in itself. A call for each node on the way
+\     down, but one for a whole row of `fun`, of arrows or of `let`, which it takes in a
+\     loop. A node equal by Lean's == to one in notes is not gone into, as its type is
+\     known; every node gone into is noted. notes is a /memo of the caller's, zeroed at
+\     first and freed by memo-free, whose terms must live as long.
+\ nests-within? ( e n -- flag )  true: surely not, by the depth that e has cached
 \
-\ Example:  e 16 512 * nests-past?   \ past the default limit of Lean's addDecl?
+\ It is a lower bound: what whnf and the equality test add on top is not counted, and a
+\ term under a binder is met again wherever it looks the same. It holds only for a term
+\ that Lean goes through: one with a fault can end the check before the deep part.
 \
-\ The time is a walk over e until n is passed (replace.fs's for each), and none for a term
-\ whose cached depth says that it is shallow. State: none.
+\ Example (m a memo):  e 16 512 * m nests-past?   \ past the default limit of addDecl?
+\
+\ The time is a walk over e until n is passed (replace.fs's for each), with a look into
+\ the notes at each node. State: none.
 
 base @ decimal
 require ./data.fs
 require ./expr.fs
 require ./replace.fs
+require ./mdata.fs
 require ../rt/externs.fs
 
 bridge-open
 lf-bridge-private set-current
-\ The cached depth counts every node, and stops at 255.
-: shallow? ( e n -- flag ) >r expr-data approx-depth dup 255 u< swap r> u< and ;
-: calls-left+ ( n w -- ) walk-s +! ;   \ walk-s: how many calls are left
+\ Of the walk's record: walk-s, how many calls are left; walk-f, the notes.
+: calls-left+ ( n w -- ) walk-s +! ;
+: type-known? ( e w -- flag )   \ else noted
+  walk-f @ {: e notes :}
+  e 0 notes noted-at nip dup 0= if e 0 notes note then ;
 \ A body of its binder's own kind is taken in the same call.
 : row-visit ( e w body-xt -- )
   {: e w body :}  e body execute expr-kind e expr-kind = 1 and {: row :}
@@ -32,18 +40,22 @@ lf-bridge-private set-current
 : let-visit ( e w -- )
   2dup ['] let-type visit 2dup ['] let-value visit ['] let-body row-visit ;
 : binder-visit ( e w -- ) 2dup ['] binding-domain visit ['] binding-body row-visit ;
-: parts-visit ( e w -- )
-  over expr-kind {: k :}
-  k k-let = if let-visit exit then  k k-lam = k k-pi = or if binder-visit exit then
-  k children xt-table@ execute ;
+\ (No locals from here on: their stack is the smallest, and an application recurses.)
+: parts-visit ( e w -- )   \ let and the binders apart, the rest as in every walk
+  over expr-kind dup k-let = if drop let-visit exit then
+  dup k-lam = over k-pi = or if drop binder-visit exit then
+  children xt-table@ execute ;
+: parts-called ( e w -- ) tuck -1 over calls-left+ parts-visit  1 swap calls-left+ ;
 \ The walk's step visits the parts itself: walk-n becomes true where no call is left.
+\ (Lean counts the call before it looks whether the type is known.)
 : call-step ( e w -- false )
-  {: w :}  w walk-n @ if drop false exit then
-  w walk-s @ 0= if drop true w walk-n ! false exit then
-  -1 w calls-left+  w parts-visit  1 w calls-left+  false ;
+  dup walk-n @ if 2drop false exit then
+  dup walk-s @ 0= if nip true swap walk-n ! false exit then
+  2dup type-known? if 2drop else parts-called then  false ;
 lf-bridge set-current
-: nests-past? ( e n -- flag )
-  2dup shallow? if 2drop false exit then
-  ['] call-step walk-new walk-nodes walk-partial tuck walk-s ! walk-each 0<> ;
+\ (The cached depth counts every node, and stops at 255.)
+: nests-within? ( e n -- flag ) >r expr-data approx-depth dup 255 u< swap r> u< and ;
+: nests-past? ( e n notes -- flag )
+  ['] call-step walk-new walk-partial tuck walk-f ! tuck walk-s ! walk-each 0<> ;
 bridge-close
 base !

@@ -598,8 +598,8 @@ lf-diag-non-valid 1+ ' no-exc xt-table: named-rules
 : outcome-exc ( outcome -- exc )
   ks-broken? if drop broken-exc exit then
   dup limited ?dup if nip exit then verdict-exc ;
-\ A THROW of the data or return stack's overflow is Lean's deep recursion.
-: deep? ( code -- flag ) dup -3 = swap -5 = or ;
+\ A THROW of the data, return or locals stack's overflow is Lean's deep recursion.
+: deep? ( code -- flag ) dup -3 = over -5 = or swap -2058 = or ;
 
 \ ---- The refusals, kept for the command's report (cli/elab.fs): a refusal that
 \ Lean's own code goes on after is still one.

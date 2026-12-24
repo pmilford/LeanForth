@@ -252,21 +252,30 @@ T{ 1 diag-env true counted-told? lost-name 2@ s" Lean.Kernel.getDiagnostics" com
 T{ 0 diag-env true counted-told? 0 box true counted-told? -> false false }T
 previous
 \ How deep Lean's kernel goes into a term: a call for each node, one for a row of binders,
-\ none for a node met before; exact on both sides, also past the cached depth's 255.
+\ none into a term met before, which is equal by ==; exact on both sides.
 : tower ( e n -- e' ) 0 ?do f0 swap app loop ;
+create walked /memo allot   walked /memo erase
+: past? ( e n -- flag ) walked nests-past? walked memo-free ;
 : calls? ( e n -- flag )   \ exactly n
-  {: e n :}  e n nests-past? 0=  e n 1- nests-past? and  e dec ;
+  {: e n :}  e n past? 0=  e n 1- past? and  e dec ;
 T{ a0 1 calls?  a0 5 tower 6 calls?  a0 254 tower 255 calls?  a0 300 tower 301 calls? -> true true true true }T
 : rows ( e n xt -- e' ) {: xt :} 0 ?do A swap xt execute loop ;
 : let-of ( type body -- e ) s" x" nm -rot a0 swap 0 expr-mk-let ;
 T{ a0 3 tower 40 ' lam rows 5 calls?  A 40 ' all rows 2 calls?  a0 40 ' let-of rows 2 calls? -> true true true }T
 \ (Another kind of binder is a call of its own; a deep type or value counts as a body does.)
 T{ a0 A swap lam A swap all A swap lam 4 calls?  a0 5 tower a0 lam 7 calls? -> true true }T
+T{ a0 5 tower a0 let-of 7 calls?  s" x" nm A a0 5 tower a0 0 expr-mk-let 7 calls? -> true true }T
 : met-before ( -- e )   \ h x (f .. (f x)): x is first met near the top
   a0 10 tower dup inc {: x :}  s" h" cst x app  x 8 tower app ;
-T{ met-before 13 calls? -> true }T
+: met-alike ( -- e )   \ the same, x made twice
+  s" h" cst a0 10 tower app  a0 18 tower app ;
+T{ met-before 13 calls?  met-alike 13 calls? -> true true }T
 T{ a0 marked 2 calls?  s" S" nm 0 box a0 5 tower expr-mk-proj 7 calls? -> true true }T
-T{ a0 300 tower dup -1 nests-past? swap dec -> false }T
+T{ a0 300 tower dup -1 past? swap dec -> false }T
+\ Without a walk: within 16 calls surely, or not known; the cached depth stops at 255.
+: within? ( e n -- flag ) over >r nests-within? r> dec ;
+T{ a0 15 tower 16 within?  a0 16 tower 16 within?  a0 254 tower 300 within?  a0 300 tower 300 within?
+   a0 40 ' let-of rows 16 within? -> true false true false false }T
 \ A declaration that nests deeper than 16 times the recursion depth that Lean's kernel was
 \ given is told, accepted or not; without a limit, or within it, it is not.
 : add-within ( decl rec -- r ) {: d rec :} env ref 0 rec d 0 box add-decl ;
@@ -287,6 +296,24 @@ T{ 13 over-deep with-I2 1 add-within obj-tag told-decl?  16 over-deep with-I2 1 
    s" I1" P0 a0 16 tower app type0 all ind-of with-I2 1 add-within obj-tag told-decl? -> 1 false 1 true 1 true }T
 \ (The quotient, which is no object, is refused by LeanForth alone.)
 T{ kind-quot box 1 add-within obj-tag told-decl? -> 0 false }T
+\ A term that the type has is not gone into again in the value, however deep it is there:
+\ s : P x -> Prop := fun h => (fun y : P x -> Prop => y h) (fun _ : P x => P x), x = f .. (f a).
+: Px ( n -- e ) >r P0 a0 r> tower app ;
+: have-shape ( n -- decl )
+  {: n :}  s" s" n Px prop all
+  n Px  n Px prop all 0 bv 1 bv app lam  n Px n Px lam  app lam  1 def ;
+T{ 13 have-shape 1 add-within obj-tag told-decl?  14 have-shape 1 add-within obj-tag told-decl? -> 1 false 1 true }T
+\ An axiom has no value; a name that is taken is Lean's refusal before any depth.
+T{ s" ax1" P0 a0 9 tower app axm 1 add-within obj-tag told-decl?
+   s" ax1" P0 a0 16 tower app axm 1 add-within obj-tag told-decl? -> 1 false 1 true }T
+T{ s" a" A a0 40 tower 1 def 1 add-within exc# told-decl? -> 1 false }T
+\ A walk that overflows the stacks counts as too deep; the heartbeats of its comparisons are
+\ not Lean's.
+T{ 200000 deep-def 100000 add-within obj-tag told-decl? -> 0 true }T
+lf-bridge-private order+
+T{ -3 deep? -5 deep? -2058 deep? -4 deep? -> true true true false }T
+T{ 13 have-shape 1 add-within drop heartbeats@ too-deep-for-lean? heartbeats@ rot = notes-off -> false true }T
+previous
 \ (The last one leaves no limit behind.)
 T{ 1 deep-def 0 add-within obj-tag told-decl? -> 1 false }T
 

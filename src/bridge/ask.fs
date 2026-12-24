@@ -79,6 +79,7 @@ begin-structure /aq
   /memo +field aq-met       \ the names of the free variables met
   /memo +field aq-mdata     \ terms under an mdata node: the closed term's, and those of
                             \ the constants that the check looked up (mdata.fs)
+  /memo +field aq-walked    \ of a declaration: the terms gone into for its depth
   field: aq-lost            \ true: the term has one that the context lacks; of an
                             \ exception found, a type in it may lack an mdata
   field: aq-astray          \ true: only a local's type or value has one
@@ -93,7 +94,7 @@ end-structure
 2 cells context-record: bare    \ a bit for each function (kernel-bare-each), and the
                                 \ same for kernel-lost-each
 : asked-free ( -- )
-  lx-free  aq aq-met nmap-free  aq aq-mdata memo-free
+  lx-free  aq aq-met nmap-free  aq aq-mdata memo-free  aq aq-walked memo-free
   aq aq-lctx held-go  aq aq-term held-go  aq aq-params held-go  aq aq-answer held-go ;
 ' asked-free context-teardown
 lf-bridge set-current
@@ -425,23 +426,35 @@ defer reach-locals ( e -- )
 \ times as deep in its own calls (interrupt.cpp's scope_rec_depth), whatever is found
 \ here. (Its addDecl gives the option maxRecDepth; a file's code can give any number.) A
 \ walk that overflows the stacks counts as too deep.
-: past-limit? ( e -- flag ) kd kd-rec-depth @ 4 lshift nests-past? ;
-: member-past? ( ind-type|ctor -- flag ) 1 ctor-get past-limit? ;
-: type-past? ( ind-type -- flag )
-  dup member-past? if drop true else 2 ctor-get ['] member-past? list-first then ;
-: val-past? ( val kind -- flag )
-  over val-type past-limit? if 2drop true exit then
-  val-value dup if past-limit? then ;
-: def-past? ( val -- flag ) kind-defn val-past? ;
-: decl-past? ( -- flag )
+\ how ( e -- flag ) is asked of each of the declaration's terms until one has it.
+: calls-allowed ( -- u ) kd kd-rec-depth @ 4 lshift ;
+: may-pass? ( e -- flag ) calls-allowed nests-within? 0= ;
+: goes-past? ( e -- flag ) calls-allowed aq aq-walked nests-past? ;
+: member-has? ( how ind-type|ctor -- how flag ) 1 ctor-get over execute ;
+: type-has? ( how ind-type -- how flag )
+  tuck member-has? if nip true exit then
+  swap 2 ctor-get ['] member-has? list-first ;
+: val-has? ( how val kind -- how flag )
+  {: v k :}  v val-type over execute if true exit then
+  v k val-value dup if over execute then ;
+: def-has? ( how val -- how flag ) kind-defn val-has? ;
+: decl-has? ( how -- flag )
   kd kd-decl @ dup decl-kind {: d k :}
-  k kind-induct = if ind-decl-types ['] type-past? list-first exit then
-  k kind-mutual = if d decl-defs ['] def-past? list-first exit then
-  d sessioned? if d decl-val k val-past? else false then ;
+  k kind-induct = if ind-decl-types ['] type-has? list-first nip exit then
+  k kind-mutual = if d decl-defs ['] def-has? list-first nip exit then
+  d sessioned? if d decl-val k val-has? nip else drop false then ;
+: decl-passes? ( -- flag )
+  ['] may-pass? decl-has? if ['] goes-past? decl-has? else false then ;
+\ (The comparisons count heartbeats, which are not Lean's.)
 : too-deep-for-lean? ( -- flag )
   kd kd-rec-depth @ 0= if false exit then
-  ['] decl-past? catch ?dup if dup deep? 0= if throw then drop true then ;
-: depth-settled ( -- ) too-deep-for-lean? if asked-decl aq aq-ask ! lost-noted then ;
+  heartbeats@  ['] decl-passes? catch  aq aq-walked memo-free
+  ?dup if dup deep? 0= if throw then drop true then  swap heartbeats! ;
+\ (Of a name that is taken Lean's kernel says so before it looks at a term.)
+: name-taken? ( r flag -- flag' ) if drop false else obj-tag 1 = then ;
+: depth-settled ( r flag -- r flag )
+  2dup name-taken? if exit then
+  too-deep-for-lean? if asked-decl aq aq-ask ! lost-noted then ;
 :noname ( r flag -- r' flag )
   depth-settled  dup 0= if swap refusal-settled swap exit then
   over counts-wanted? if asked-counts aq aq-ask ! lost-noted then ;

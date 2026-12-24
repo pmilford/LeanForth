@@ -41,10 +41,58 @@ test = "$GFORTH -r 16M tests/bridge/ask.fs"
 reason = "Lean's kernel goes 16 times as deep as the number it is given: files that it accepts are told"
 
 [[fault]]
+id = "trco-depth-block-unseen"
+file = "src/bridge/ask.fs"
+old = '''ind-decl-types ['] type-has? list-first nip'''
+new = '''drop false'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "an inductive type that nests deeper than Lean's kernel goes is not told"
+
+[[fault]]
+id = "trco-depth-axiom-value"
+file = "src/bridge/ask.fs"
+old = '''v k val-value dup if over execute then'''
+new = '''v k val-value over execute'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "the value that an axiom lacks is walked"
+
+[[fault]]
+id = "trco-depth-overflow-uncaught"
+file = "src/bridge/ask.fs"
+old = '''if dup deep? 0= if throw then drop true then  swap heartbeats!'''
+new = '''if throw then  swap heartbeats!'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "a walk that overflows the stacks ends the file, after a right declaration"
+
+[[fault]]
+id = "trco-depth-heartbeats"
+file = "src/bridge/ask.fs"
+old = '''drop true then  swap heartbeats!'''
+new = '''drop true then  nip'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "the comparisons count as heartbeats of the file's: Lean's own limits come sooner"
+
+[[fault]]
+id = "trco-depth-name-taken-told"
+file = "src/bridge/ask.fs"
+old = '''  2dup name-taken? if exit then'''
+new = ''''''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "a refusal that Lean gives before any depth is told"
+
+[[fault]]
+id = "trco-depth-locals-stack"
+file = "src/bridge/add-decl.fs"
+old = '''over -5 = or swap -2058 = or'''
+new = '''swap -5 = or'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "an overflow of the locals stack is a fault of the run, not a recursion too deep"
+
+[[fault]]
 id = "trco-depth-one-call-off"
 file = "src/bridge/nests.fs"
-old = '''w walk-s @ 0= if'''
-new = '''w walk-s @ 1 = if'''
+old = '''dup walk-s @ 0= if'''
+new = '''dup walk-s @ 1 = if'''
 test = "$GFORTH -r 16M tests/bridge/ask.fs"
 reason = "a declaration exactly as deep as Lean's kernel goes is told"
 
@@ -59,26 +107,34 @@ reason = "a long row of binders, which Lean's kernel takes in a loop, counts as 
 [[fault]]
 id = "trco-depth-capped"
 file = "src/bridge/nests.fs"
-old = '''dup 255 u< swap r> u< and ;'''
-new = '''r> u< ;'''
+old = '''dup 255 u< swap r> u< and'''
+new = '''r> u<'''
 test = "$GFORTH -r 16M tests/bridge/ask.fs"
 reason = "the cached depth stops at 255: every deeper term counts as shallow, whatever Lean allows"
 
 [[fault]]
 id = "trco-depth-met-again"
 file = "src/bridge/nests.fs"
-old = '''walk-new walk-nodes walk-partial'''
-new = '''walk-new walk-partial'''
+old = '''2dup type-known? if'''
+new = '''2dup 2drop false if'''
 test = "$GFORTH -r 16M tests/bridge/ask.fs"
-reason = "a shared term is gone into at every place, where Lean has its type: told for nothing, in exponential time"
+reason = "a term is gone into at every place, where Lean has its type: told for nothing, in exponential time"
 
 [[fault]]
-id = "trco-depth-block-unseen"
-file = "src/bridge/ask.fs"
-old = '''ind-decl-types ['] type-past? list-first'''
-new = '''false'''
+id = "trco-depth-let-type"
+file = "src/bridge/nests.fs"
+old = '''2dup ['] let-type visit '''
+new = ''''''
 test = "$GFORTH -r 16M tests/bridge/ask.fs"
-reason = "an inductive type that nests deeper than Lean's kernel goes is not told"
+reason = "a let with a deep type is not told"
+
+[[fault]]
+id = "trco-depth-let-value"
+file = "src/bridge/nests.fs"
+old = '''2dup ['] let-value visit '''
+new = ''''''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "a let with a deep value is not told"
 
 [[fault]]
 id = "trco-survey-cut-is-zero"
