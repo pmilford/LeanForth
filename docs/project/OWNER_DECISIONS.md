@@ -2488,3 +2488,15 @@ to get Mathlib done. Looked at that day: `bin/leanforth convert` stops at the fi
 `Data/Nat/Factorial/Basic`; status 2), its grammar data cannot be made for `Mathlib.Order.Basic`, and the new text is a design without code. Rewritten
 text goes through the same elaborator and kernel, so it saves no time. **Answer:** "ok, continue" to the order recommended: check each library
 theorem once a run (ADR 0025), time 100 files, run all of Mathlib, then our own build and the LeanForth text.
+
+## Questions to the kernel, merged with the list of axioms (2026-12-23)
+
+Told to the owner before the merge of branch int-axioms: it holds the approved change of the axioms a report names, and the work that lets a file's
+own code ask the kernel questions; when the tests and the user-level check are clean, it is merged and pushed. **Answer:** "ok, continue".
+
+- **What it does.** `elab` answers `Lean.Kernel.check`, `whnf` and `isDefEq`. No rule of what is accepted or rejected changes, and no question makes
+  a declaration count.
+- **Found on the way and told that day:** the first versions gave some answers other than Lean's without a word, so that a small test file which Lean rejects
+  ended with status 0. These are told now, status 2. Told as still open: names and kinds of bound variables are lost in an answer (a line, status 0).
+- **Known and not in the report** (ELAB.md, rows 9.4.9zw and 9.4.9zx): which error a refused `addDecl` gives to code that catches it, the counters of
+  `Kernel.getDiagnostics`, and `LEAN_NAT_MAX_SIZE`.

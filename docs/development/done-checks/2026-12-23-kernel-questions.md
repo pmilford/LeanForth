@@ -144,4 +144,6 @@ Suites, corpus cases, coverage, planted faults, Gforth 0.7.3, `--json` of the qu
 ### Answer (the coordinator)
 
 - ELAB.md has the checker's sentence in place of the one that said too much, and the reworded line 236; the plan row and the progress page have the two small corrections.
-- `r2` (status 2 though the answers are Lean's) is plan row 9.4.9zx, and ELAB.md says that the line is also there for some answers that are Lean's.
+- `r2` (status 2 though the answers are Lean's) has the shape of plan row 9.4.9zx, its cause not proved, and ELAB.md says that the line is also there for some answers that are Lean's.
+
+**Verdict on 8fc391bb, with these texts: CLEAN** for the whole claim (the same checker, who read them and ran the sentence on `Nat.add x 3`: Lean's answer, status 2).
