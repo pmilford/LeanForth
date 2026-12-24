@@ -69,10 +69,6 @@ lf-bridge set-current
 ' units-check-free context-teardown
 lf-bridge-private set-current
 
-\ A number by a name, one more than it in a box: names.fs's maps take box 0 for nothing.
-: number-put! ( k name map -- ) 2>r 1+ box 2r> nmap! ;
-: number-in ( name map -- k | -1 ) nmap-number 1- ;
-
 \ ---- What each name meant, checked.
 : homes-made ( -- )
   mp-modules 0 ?do i i mp-name@ uc uc-homes number-put! loop ;

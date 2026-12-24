@@ -131,6 +131,13 @@ T{ 0 misses ! 2000 searches misses @ -> 0 }T
 create seen 100 bits>cells cells allot  seen 100 bits>cells cells erase
 5 seen bit-on
 T{ 5 seen bit@ 6 seen bit@ 1000 log2-ceiling -> true false 10 }T
+\ bits-join: the bits of both, in the second; the cell after it is not touched.
+create two 200 bits>cells 1+ cells allot  two 200 bits>cells 1+ cells erase
+create one 200 bits>cells cells allot  one 200 bits>cells cells erase
+3 one bit-on  199 one bit-on  4 two bit-on  -1 two 200 bits>cells cells + !
+T{ one two 200 bits>cells bits-join  3 two bit@ 4 two bit@ 199 two bit@ 5 two bit@ 4 one bit@
+   two 200 bits>cells cells + @ -> true true true false false -1 }T
+T{ one two 0 bits-join 3 two bit@ -> true }T
 \ u-order: unsigned comparison as -1, 0 or 1 (the high bit is large).
 T{ 1 2 u-order 2 1 u-order 3 3 u-order -1 1 u-order 0 -1 u-order -> -1 1 0 1 -1 }T
 

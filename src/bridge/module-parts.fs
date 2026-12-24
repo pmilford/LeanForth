@@ -113,6 +113,9 @@ begin-structure /mp
   field: mp-again           \ the theorems met in two modules
   field: mp-after           \ xt after each module read, or 0
   field: mp-first?          \ true: the first of two equal theorems keeps its place
+  field: mp-more            \ ( name k number -- ) for each further place of a name, or 0
+  field: mp-sight           \ ( name place -- place' true | false ), the place that a view
+                            \ has for it, or 0 (both module-view.fs's)
 end-structure
 /mp context-record: mp
 lf-bridge set-current
@@ -304,7 +307,9 @@ lf-bridge set-current
   md@ dup 0 mp mp-outers memo@ if nip 0 array-uget-borrowed then ;
 lf-bridge-private set-current
 : placed ( place -- cinfo ) place-parts md@ md-constants swap array-uget-borrowed ;
-: place@ ( name -- place true | false ) mp mp-places nmap@ ;
+: place@ ( name -- place true | false )
+  dup mp mp-places nmap@ 0= if drop false exit then
+  mp mp-sight @ ?dup if execute else nip true then ;
 \ Whether a name stands for the k-th constant of the module of that number.
 : placed-at? ( name k number -- flag ) place-of swap place@ if = else drop false then ;
 lf-bridge set-current
@@ -423,6 +428,7 @@ lf-bridge set-current
 lf-bridge-private set-current
 : place! ( name k number -- ) place-of swap mp mp-places nmap! ;
 : again ( cinfo name k number prev -- ) {: c name k m prev :}
+  mp mp-more @ ?dup if >r name k m r> execute exit then
   c prev same-theorem? if 1 mp mp-again +!
     mp mp-first? @ 0= if name k m place! then
   else name m mp mp-clash @ execute then ;

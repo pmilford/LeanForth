@@ -1,0 +1,78 @@
+\ Unit tests of src/bridge/module-view.fs: one index over modules made here, and what a view
+\ of it finds, beside what module-parts.fs finds when only those modules are read.
+include ../support/heap-watch.fs
+include support.fs
+require ../../src/bridge/recheck.fs
+require ../../src/bridge/module-view.fs
+lf-bridge-private order+
+wordlist dup order+ set-current
+include module-double.fs
+bridge-bind
+
+\ ---- The modules. A: n := Prop, t : Prop-typed theorem; B: another n; C imports A; D imports C
+\ and T, which has the theorem t again; E imports B and D; F imports a module nobody has; G
+\ imports F; H has a constant under another's name.
+: imports-of ( mod1 .. modn n -- a )
+  mk-empty-array {: a :} 0 ?do import-of a swap array-push to a loop a ;
+: consts ( c1 .. cn n -- a ) exprs ;
+: known ( imports consts c-addr u -- ) 2>r 0 md-of 2r> nm swap mp-known ;
+: nam-A ( -- c ) s" n" type0 prop 1 def ci ;
+: nam-B ( -- c ) s" n" type0 A 1 def ci ;
+: tA ( -- c ) s" t" A s" pA" cst thm ci ;
+: tT ( -- c ) s" t" A s" pT" cst thm ci ;
+variable clashed   variable clash-at
+: clash ( name number -- ) clash-at ! drop 1 clashed +! ;
+: no-import ( -- imports ) 0 imports-of ;
+: made ( -- )
+  mp-closure  0 ['] 2drop ['] clash mp-start  0 clashed !
+  no-import nam-A tA 2 consts s" A" known
+  no-import nam-B 1 consts s" B" known
+  s" A" nm 1 imports-of s" c" type0 prop 1 def ci 1 consts s" C" known
+  no-import tT 1 consts s" T" known
+  s" C" nm s" T" nm 2 imports-of 0 consts s" D" known
+  s" B" nm s" D" nm 2 imports-of 0 consts s" E" known
+  s" Nowhere" nm 1 imports-of s" f" type0 prop 1 def ci 1 consts s" F" known
+  s" F" nm 1 imports-of 0 consts s" G" known
+
+  mk-empty-array s" z" nm array-push  s" y" type0 prop 1 def ci 1 consts
+  no-import -rot  mk-empty-array mk-empty-array 0 5 1 alloc-ctor
+  4 field! 3 field! 2 field! 1 field! 0 field! 5 cells 0 flag-at s" H" nm swap mp-known
+  mp-index-all ;
+: view ( mod1 .. modn n -- flag ) 0 clashed !  imports-of ['] clash mp-view ;
+: A? ( c-addr u -- mod ) nm ;
+: home-is ( c-addr u -- number ) nm mp-home ;
+: found? ( c-addr u -- flag ) nm mp-find dup if nip then ;
+: seen# ( c-addr u -- n ) 0 -rot nm [: ( n cinfo number -- n' ) 2drop 1+ ;] mp-seen-each ;
+
+made
+T{ mp-modules  s" n" home-is  s" n" seen#  0 mp-sees? -> 9 0 2 true }T   \ no view: all, the first found
+\ A module's imports and what they reach, by whatever way.
+T{ s" A" nm 1 view  s" n" home-is s" t" home-is s" c" found?  clashed @ -> true 0 0 false 0 }T
+T{ s" B" nm 1 view  s" n" home-is s" t" found?  s" n" seen# -> true 1 false 1 }T
+T{ s" C" nm 1 view  s" n" home-is s" c" home-is  1 mp-sees? 2 mp-sees? -> true 0 2 false true }T
+\ Two equal theorems: the last one, both seen, no clash.
+T{ s" D" nm 1 view  s" t" home-is s" t" seen#  clashed @ -> true 3 2 0 }T
+\ Two others of one name: told once, with a module of the second.
+T{ s" E" nm 1 view  s" n" seen#  clashed @ clash-at @ -> true 2 1 0 }T
+T{ s" A" nm s" B" nm 2 view clashed @ -> true 1 }T
+\ What is in no view: a module nobody has, one that imports it, one that reaches it, one whose
+\ constants are refused, and what is no array or no import. Then nothing is found.
+T{ s" Nowhere" nm 1 view  s" F" nm 1 view  s" G" nm 1 view  s" H" nm 1 view -> false false false false }T
+T{ s" A" nm s" F" nm 2 view  s" n" found? s" t" found? 0 mp-sees? -> false false false false }T
+T{ 5 box ' clash mp-view  mk-empty-array 5 box array-push ' clash mp-view -> false false }T
+T{ 0 view s" n" found? -> true false }T
+\ The view ends: all again; let go: the index of module-parts.fs alone.
+T{ s" B" nm 1 view mp-view-free  s" n" home-is s" n" seen# -> true 0 1 }T
+\ No module at all.
+T{ mp-closure 0 ' 2drop ' clash mp-start mp-index-all  0 view s" n" found? -> true false }T
+mp-view-free mp-free
+\ More modules than a cell has bits, each importing the one before: the last reaches all.
+: chain ( n -- )
+  mp-closure 0 ['] 2drop ['] clash mp-start
+  0 ?do i if s" M" nm i 1- box name-mk-num 1 imports-of else no-import then
+    0 consts 0 md-of s" M" nm i box name-mk-num swap mp-known loop mp-index-all ;
+T{ 200 chain  s" M" nm 199 box name-mk-num 1 view  0 mp-sees? 130 mp-sees? 199 mp-sees?
+   s" M" nm 100 box name-mk-num 1 view  100 mp-sees? 101 mp-sees? 199 mp-sees?
+   -> true true true true true true false false }T
+mp-view-free mp-free cl-free
+cr .( tests/bridge/module-view.fs: all tests passed) cr bye

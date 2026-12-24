@@ -36,7 +36,7 @@
 \   \ prints: 10 -1 -1 0 2 3
 \
 \ Interface: cell-bits log2-ceiling bits>cells mask-bit? bit@ bit-on bit-off
-\ bits-agree lower-bound u-order.
+\ bits-join bits-agree lower-bound u-order.
 \ State: none (cell-bits is a constant). Requires
 \ portability.fs and module.fs; helpers private in lf-lib-private (ADR
 \ 0010). Loads in decimal whatever BASE is, then restores it.
@@ -66,6 +66,8 @@ lf-lib set-current
 : bit@ ( i a-addr -- flag ) bit-cell swap @ and 0<> ;
 : bit-on ( i a-addr -- ) bit-cell over @ or swap ! ;
 : bit-off ( i a-addr -- ) bit-cell invert over @ and swap ! ;
+\ The bits of the set at a1, of n cells, set in the one at a2 too.
+: bits-join ( a1 a2 n -- ) cells bounds ?do dup @ i @ or i ! cell+ 1 cells +loop drop ;
 lf-lib-private set-current
 \ The lowest set bit of u, which is not 0.
 : low-bit ( u -- k ) 0 swap begin dup 1 and 0= while 1 rshift swap 1+ swap repeat drop ;
