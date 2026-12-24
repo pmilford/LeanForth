@@ -1048,9 +1048,9 @@ T{ ' asks-prop s" Lean.Kernel.check" says ' good s" Lean.Kernel.check" says -> 0
 \ not Lean's: said, and 2.
 : asks-lost ( -- )
   s" md" type0 0 box prop expr-mk-mdata prop all 1 def add  env @ dup inc 0 box s" md" cst kernel-whnf dec good ;
-T{ ' asks-lost s\" \nLean.Kernel.whnf: not supported yet by LeanForth: its answer can lack metadata or be another error: the" says -> 2 true }T
+T{ ' asks-lost s\" \nLean.Kernel.whnf: not supported yet by LeanForth: its answer or its error can be another than Lean's: the" says -> 2 true }T
 : asks-refused ( -- ) prop prop expr-mk-app asks-type good ;
-T{ ' asks-refused s\" \nLean.Kernel.check: not supported yet by LeanForth: its answer can lack metadata or be another error: the" says -> 2 true }T
+T{ ' asks-refused s\" \nLean.Kernel.check: not supported yet by LeanForth: its answer or its error can be another than Lean's: the" says -> 2 true }T
 T{ ' asks-lost s\" {\"operation\":\"Lean.Kernel.whnf\",\"verdict\":\"not supported yet by LeanForth\",\"reason\":\"its answer" by-json
    -> 2 true }T
 \ The report of a file that asked is that of the file that did not, line for line.

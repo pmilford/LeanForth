@@ -33,7 +33,8 @@ T{ a0 0 bv fa md lam marks-of a0 fa lost? b0 a0 app lost? a0 fa fa lost? -> 1 tr
 T{ s" c" zero cst-u md fa marks-of s" c" zero succ cst-u lost? s" d" zero cst-u lost? -> 1 true false }T
 T{ zero sort md fa marks-of zero succ sort lost? a0 lost? -> 1 true false }T
 T{ 3 nat-lit md fa marks-of 3 nat-lit fa lost? 4 nat-lit fa lost? s" 3" str-lit lost? -> 1 true false false }T
-T{ a0 b0 lam md fa marks-of a0 b0 lam lost? b0 b0 lam lost? a0 a0 lam lost? a0 b0 all lost? -> 1 true false false false }T
+T{ a0 b0 lam fa md fa marks-of a0 b0 lam fa lost? b0 b0 lam fa lost? a0 a0 lam fa lost? a0 b0 all fa lost?
+   -> 1 true false false false }T
 T{ a0 b0 all md fa marks-of a0 b0 all lost? a0 a0 all lost? -> 1 true false }T
 : let-e ( t v b -- e ) >r >r s" x" nm swap r> r> 0 expr-mk-let ;
 T{ a0 b0 f0 let-e md fa marks-of a0 b0 f0 let-e lost? b0 b0 f0 let-e lost? a0 a0 f0 let-e lost? a0 b0 b0 let-e lost?
@@ -50,6 +51,18 @@ T{ a0 md b0 all marks-of a0 b0 all fa lost-nf? a0 b0 all lost-nf? a0 lost? -> 1 
 T{ a0 0 bv md lam marks-of a0 lost? a0 lost-nf? a0 fa lost-nf? -> 1 true false true }T
 T{ a0 0 bv md b0 all lam marks-of a0 fa lost? a0 b0 all lost? -> 1 false true }T
 T{ s" v" fv md fa marks-of s" v" fv fa lost? s" w" fv fa lost? a0 fa lost? -> 1 true false false }T
+\ An mdata around a fun, or around one applied, stops a reduction of Lean's: any node.
+T{ a0 b0 lam md a0 app marks-of b0 lost? a0 b0 lam a0 app md fa marks-of b0 lost? b0 lost-nf? -> 1 true 1 true false }T
+\ A `have` is noted, a plain let not; it is no other let.
+: have-e ( t v b -- e ) >r >r s" x" nm swap r> r> 1 expr-mk-let ;
+T{ a0 b0 f0 let-e marks-of a0 b0 f0 have-e marks-of a0 b0 f0 let-e lost? a0 a0 f0 let-e lost? a0 lost?
+   -> 0 1 true false false }T
+T{ a0 b0 f0 have-e fa marks-of a0 b0 f0 let-e fa lost? a0 a0 b0 f0 have-e lam marks-of -> 1 true 1 }T
+\ In a term whose type is inferred the type of a fun's variable leaves its binder, that of a
+\ Pi's does not.
+: own-marks ( e -- n ) notes memo-free notes /memo erase  notes mdatas-of-own  notes memo-count ;
+T{ a0 md b0 lam marks-of a0 lost? a0 md b0 lam own-marks a0 lost? a0 md b0 all own-marks a0 lost?
+   -> 1 false 2 true 1 false }T
 \ Nothing noted: nothing lost; and two terms of one hash are both kept.
 T{ a0 marks-of a0 fa lost? -> 0 false }T
 lf-bridge-private order+

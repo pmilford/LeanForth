@@ -19,10 +19,10 @@
 \     term that check refuses.
 \ kernel-bare-each ( xt -- )  xt ( c-addr u -- ) on the Lean name of each function that
 \     has, since kernel-bare-clear ( -- ), given an answer without a binder's name and
-\     info, for which Lean's == does not ask, or one for a term with mdata
+\     info, for which Lean's == does not ask
 \ kernel-lost-each ( xt -- )  the same for each that gave an answer which may lack an
-\     mdata that Lean's has, so that Lean's == can tell them apart (mdata.fs), or an
-\     error that can be another than Lean's
+\     mdata or the mark of a `have` that Lean's has, so that Lean's == can tell them apart
+\     (mdata.fs), or an error that can be another than Lean's
 \
 \ How. The term is closed over the free variables that it reaches (through their types and
 \ values), fun for a local and let for a let variable (lctx.fs), and written as the value
@@ -209,8 +209,13 @@ defer reach-locals ( e -- )
 \ have copied into the answer: it looked it up by its name for that, and the check's
 \ candidate has each look-up (kernel/environment.fs; one it had no room for: no answer).
 : mdata-kept ( e -- ) aq aq-mdata mdatas-in ;
+\ (The type of a projection is that of a field, out of its binder in the constructor's.)
+: fields-kept ( e -- )
+  begin dup expr-kind k-pi = while
+    dup binding-domain mdata-kept binding-body repeat drop ;
 : cinfo-mdata ( cinfo -- )
   dup cinfo-val swap cinfo-kind {: v k :}
+  k info-ctor = if v val-type fields-kept then
   v val-type mdata-kept  v k val-value ?dup if mdata-kept then
   k info-rec = if v recv-rules [: ( rule -- ) rule-rhs mdata-kept ;] list-each then ;
 : look-mdata ( k -- )
@@ -255,13 +260,13 @@ defer reach-locals ( e -- )
 : step-run ( e -- )
   outcome-unknown aq aq-outcome !
   question-cinfo dup default-fuel ['] question ks-ask dec ;
-: mdata-in? ( e -- flag ) ['] mark-step walked 0<> ;
 \ The answer may lack an mdata that Lean's has: one of the question's own (of its term and
 \ its locals' types and values, with the free variables that the answer has), or of a
 \ constant. For check, only when it still may with the constants that its type is made of.
+: term-kept ( e -- ) aq aq-mdata mdatas-of-own ;
 : local-kept ( i -- )
-  dup local-type mdata-kept  local-value dup object? if mdata-kept else drop then ;
-: own-kept ( -- ) aq aq-term @ mdata-kept  locals# 0 ?do i local-kept loop ;
+  dup local-type term-kept  local-value dup object? if term-kept else drop then ;
+: own-kept ( -- ) aq aq-term @ term-kept  locals# 0 ?do i local-kept loop ;
 : may-lack? ( -- flag )
   own-kept  aq aq-answer @  aq aq-ask @ asked-whnf =  aq aq-mdata mdata-lost? ;
 : inferred? ( e -- flag )
@@ -272,8 +277,7 @@ defer reach-locals ( e -- )
   e inferred? 0= may-lack? or ;
 \ (A flag has no names or mdata to miss.)
 : differences-noted ( e -- )
-  dup lost-mdata? if lost-noted then
-  mdata-in? read-binders? or if bare-noted then ;
+  lost-mdata? if lost-noted then  read-binders? if bare-noted then ;
 : answer-given ( e -- r )
   aq aq-answer @ {: answer :}
   answer object? if differences-noted else drop then  answer counted except-ok ;

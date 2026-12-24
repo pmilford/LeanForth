@@ -222,7 +222,10 @@ rules it can have copied: the check's candidate lists its look-ups), is a patter
 the type without checking, and only what that looks up counts, not what was unfolded to compare two types), whose bound variables stand for anything, and
 the answer has a node that matches one (but for the head of a normal form, where Lean strips it). A match can be chance. Most
 mdata are the `@&` of a binder's type, matched with the types of binders alone. One around nothing but a
-parameter (`@& α`, `inaccessible(n)`) matches every node of an answer, so each answer made of such a constant is told. When a term has two faults the exception can be the other one, as
+parameter (`@& α`, `inaccessible(n)`) matches every node of an answer, so each answer made of such a constant is told; and one around a
+`fun`, or around one applied, since it stops Lean's `cheap_beta_reduce`. Two binder types leave their binder and are matched with every node: that
+of a `fun`'s variable in the question's own term (`infer_lambda`; types of a constant's own terms are never inferred), and a field's
+in its constructor (`infer_proj`). The stores have no nondep flag either: a `have` is a pattern like the term under an mdata. When a term has two faults the exception can be the other one, as
 metavariables and constants are looked for first (told, status 2). A universe metavariable, which Lean's kernel takes, is not answered.
 Lean's kernel puts a term that `check` refuses (a metavariable, an unknown constant, a wrong type) through `whnf` and `isDefEq` all the
 same; here such a question has no answer when the audit or a rule refuses it, never a `false`: always for a metavariable, an unknown or
@@ -545,7 +548,7 @@ that Lean builds from projections instead, or none).
   the imports. All were caught on 2026-12-19. `tr-4a.toml` plants 63 in the add path's
   trust boundary (the object writer, one or more for every field it writes, the verdict
   reading, the visible-set rule, the insert of the very objects written, the audits and the
-  record layer), all caught on 2026-12-19. `tr-survey-gaps.toml` plants 82 in `print.fs`,
+  record layer), all caught on 2026-12-19. `tr-survey-gaps.toml` plants 93 in `print.fs`,
   `kexc.fs`, `ask.fs`, `mdata.fs`, `read-back.fs`, `closure.fs`, `session.fs`, `recheck.fs`, `elab.fs`,
   `rt/nat.fs` and `rt/externs.fs`, all caught on 2026-12-23.
 

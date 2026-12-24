@@ -1005,7 +1005,9 @@ keep, is given with such a line and that status; so is an error of `check` that 
 Lean's: a refusal by the kernel itself, whose terms Lean's exception has, and a fault that the audit finds below the term's root,
 where Lean can come to another one first (2026-12-23, after the done check and the review: these were given as Lean's own, unsaid,
 and a file could act on them). An `mdata` around nothing but a parameter of a constant or a local variable of the question's own term is
-told like any other since the second done check of that day; the answers before said nothing of it.
+told like any other since the second done check of that day; so are, since the [review](../development/forth-reviews/2026-12-23-survey-gaps-mdata.md)
+that listed every way in which an answer can differ, a `have` (the stores keep no nondep flag), the type of a `fun`'s variable or of a
+field that comes out of its binder, and metadata that stops a reduction of Lean's (`cheap_beta_reduce`).
 
 **Rejected alternatives.** A kernel entry that answers without a slot (a second way into the kernel beside the
 publisher); a definition whose missing type is filled in (it could be accepted); an answer read from the

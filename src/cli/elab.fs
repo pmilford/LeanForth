@@ -525,10 +525,10 @@ texts-end constant seed-files
   bare-text s" reason" j-text j-close ;
 : t-bare ( c-addr u -- ) type ." : " bare-verdict type ." : " bare-text type cr ;
 : bare-told ( c-addr u -- ) ['] j-bare ['] t-bare reported ;
-\ One that may lack an mdata node, or an error that can be another than Lean's, is not
-\ known to be right: the run may differ.
+\ One that may lack an mdata node or the mark of a `have`, or an error that can be another
+\ than Lean's, is not known to be right: the run may differ.
 : lost-text ( -- c-addr u )
-  s" its answer can lack metadata or be another error: the run may differ from Lean's" ;
+  s" its answer or its error can be another than Lean's: the run may differ" ;
 : j-lost ( c-addr u -- ) ['] lost-text j-unsupported ;
 : t-lost ( c-addr u -- ) ['] lost-text t-unsupported ;
 : lost-told ( c-addr u -- ) ['] j-lost ['] t-lost differs ;
