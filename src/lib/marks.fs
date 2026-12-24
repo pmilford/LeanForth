@@ -23,6 +23,7 @@
 \ State: the caller's record. Helpers are private in lf-lib-private.
 
 base @ decimal
+require ./portability.fs
 require ./bounds.fs     \ epoch+
 require ./outcome.fs
 require ./slab.fs
