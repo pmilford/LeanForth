@@ -104,6 +104,10 @@ T{ ' disturbed-stops stops-same? ' disturbed-exits stops-same? ' crowds stops-sa
 \ 0024 R10), and the second accepts nothing; what the kernel rejected is told and gives the status.
 T{ ' plain-text stops-same? ' plain-regions stops-same? ' plain-written stops-same? -> true true true }T
 T{ ' no-regions stops-same? ' no-datas stops-same? -> true true }T
+\ (With a module, whose data no region holds any more: the first half finds that first.)
+: module-unread ( -- )
+  id-proof with-it full-view' text-imported by-it regions' emptied 1 ends-with ;
+T{ ' module-unread stops-same? ' module-unread by-halves 2drop -> true 2 }T
 T{ ' plain-kernel stops-same? ' plain-wrong stops-same? ' other-failed same? -> true true true }T
 1 header !  ' world-parts is half-imports
 T{ ' other-text stops-same? ' other-written stops-same? ' hidden-wrong stops-same? -> true true true }T
