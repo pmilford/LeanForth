@@ -76,7 +76,7 @@ def why(record):
 
 def shared(record):
     """What both ways must say of a file, whatever the order of its lines (docs/user/ELAB.md)."""
-    lines = [{k: unordered(v) for k, v in line.items() if k not in ONLY_ONE_WAY}
+    lines = [unordered({k: v for k, v in line.items() if k not in ONLY_ONE_WAY})
              for line in record["report"]]
     if any("stopped" in line for line in lines):   # what was checked until then is one way's only
         return {"status": record["status"], "builtModule": record.get("builtModule")}
@@ -168,6 +168,15 @@ def main():
             if one and other:
                 found = differences(shared(one), shared(other))
                 expect(f"{file}: both ways say the same {found or ''}", not found)
+        # The imports: checked once for the files whose built module says what they need, and once
+        # more for a file with a refusal alone.
+        counts = ways[0].get("M.lean", {}).get("report", [{}])[-1]
+        expect("M.lean: its imported constants were checked before it, once for all files "
+               f"({counts.get('importedCheckedBefore')} of {counts.get('importedChecked')})",
+               counts.get("importedCheckedBefore") == counts.get("importedChecked") != 0)
+        again = {file for file, line in ways[0].items() if "checkedAgain" in line}
+        expect(f"only files that are not accepted whole were checked again {sorted(again)}",
+               "Wrong.lean" in again and all(ways[0][file]["status"] not in (0, 7) for file in again))
         # A file that never ends has status 3 in both ways; in one run the next file is checked.
         (folder / "endless").write_text("Spins.lean\nGood.lean\n")
         (folder / "alone").write_text("Spins.lean\n")
