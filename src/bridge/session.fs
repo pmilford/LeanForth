@@ -102,8 +102,8 @@
 \       constant that the session does not know is refused (cl-refuse) before it is
 \       written, unless kenv, the Environment that the file imported, has that very
 \       object. With 0 every constant is refused
-\   ks-after! ( xt | 0 -- )  xt ( -- ) run in the open session after each library step, when
-\       a copy of the process may be made
+\   ks-after! ( xt | 0 -- )  xt ( -- ) run in the open session after each library step,
+\       when a copy of the process may be made
 \   In a copy of a process that has a session (ADR 0025, stage B):
 \   ks-go-on ( -- )  the session goes on for one file: none of its library slots may be
 \       used but the base and those of ks-take; no constant is known; slots made from now
@@ -119,7 +119,7 @@
 \   ks-set-ready ( -- outcome )  the kernel admits the set of the slots taken
 \   ks-before? ( d -- flag )  the slot was made before ks-go-on
 \   ks-before# ( -- n )  how many such slots may be used here; 0 without ks-go-on
-\   ks-slots-each ( i*x xt -- j*x )  xt ( i*x d -- j*x ) on each slot that may be used here:
+\   ks-slots-each ( i*x xt -- j*x )  xt ( i*x d -- j*x ) on each slot of this file:
 \       the base, those taken, those made here; a unit after what it uses
 \   ks-busy? ( -- flag )  a call has the session, or a check runs: no question now
 \   ks-own-base? ( -- flag )  the session is open over an Environment without the quotient
@@ -170,7 +170,7 @@ begin-structure /ks
   field: ks-question        \ the xt of the question the next check is, or 0
   field: ks-asked           \ its ConstantInfo (borrowed)
   field: ks-unit            \ the first slot of the last unit accepted
-  /memo +field ks-steps-of  \ a library slot's constant, by address -> 1 + its unit's first
+  /memo +field ks-steps-of  \ a library slot's constant's address -> 1 + its unit's first
                             \ slot (the base's: slot 0)
   \ In a process that goes on in another's session (ks-go-on):
   /memo +field ks-before    \ that one's ks-known
@@ -193,7 +193,8 @@ end-structure
   {: xt :}  ks ks-taken slab-count 0 ?do i ks ks-taken slab-at @ xt execute loop
   lf-input-count ks ks-first @ kss-base# max ?do i xt execute loop ;
 lf-bridge set-current
-: ks-slots-each ( i*x xt -- j*x ) {: xt :} kss-base# 0 ?do i xt execute loop  xt later-each ;
+: ks-slots-each ( i*x xt -- j*x )
+  {: xt :}  kss-base# 0 ?do i xt execute loop  xt later-each ;
 lf-bridge-private set-current
 
 \ ---- The slots' owners.
@@ -232,11 +233,13 @@ lf-bridge-private set-current
   ks-over cell+ @ ?dup if execute exit then
   dup ks-library? if drop true exit then
   ks-owner dup if ks ks-kenv @ swap ks-finds? then ;
-: pick-one ( xt d -- xt ) tuck over execute if swap ks ks-picked slab-push ?room else nip then ;
+: pick-one ( xt d -- xt )
+  tuck over execute if swap ks ks-picked slab-push ?room else nip then ;
 : pick-each ( xt -- )   \ xt ( d -- flag ): the slots it is true of, in slot order
   ks ks-picked slab-clear  ['] pick-one later-each drop ;
 : picked-set ( pick last -- set outcome )
-  {: last :} pick-each ks ks-picked slab-data last @ ?dup 0= if ks ks-library-set @ then kss-set
+  {: last :} pick-each  ks ks-picked slab-data
+  last @ ?dup 0= if ks ks-library-set @ then kss-set
   dup ok? if last @ kss-set-free over last ! then ;
 \ (The first set over the library's own is judged from where the two differ.)
 \ The step whose lines xt ( -- outcome ) writes, checked over a set:
@@ -286,7 +289,8 @@ lf-bridge-private set-current
   ok? 0= if kss-set-free 0 then ks ks-library-set ! ;
 : library-set+ ( first n -- ) ['] (library-set+) step-set step-in ;
 : unit-kept ( first n -- outcome )
-  over ks ks-unit !  2dup unit-verdict dup ok? if drop library-set+ outcome-ok else nip nip then ;
+  over ks ks-unit !  2dup unit-verdict
+  dup ok? if drop library-set+ outcome-ok else nip nip then ;
 : new-unit ( -- outcome )
   ks ks-xt @ ['] bx-quot = if no-quot exit then
   library-fuel lf-check-budget lf-diag-clear
@@ -354,9 +358,10 @@ lf-bridge-private set-current
   unit! unit-step  ks ks-after @ ?dup if execute then ;
 \ The base's constants: of those held, the ones written (base-body can have met a Quot
 \ that it does not use).
+: written-known! ( cinfo -- ) dup cl-written? if made-known! else drop then ;
 : base-known! ( -- )
   0 ks ks-unit !
-  ks ks-held @ [: ( cinfo -- ) dup cl-written? if made-known! else drop then ;] array-each ;
+  ks ks-held @ ['] written-known! array-each ;
 
 \ The recursors of an inductive block (IndPredBelow.lean:227): T.rec for each of its
 \ types, First.rec_1 to rec_n for its n nested ones.
@@ -410,7 +415,8 @@ texts-end constant own-base
   library-fuel 64 lf-check-input nip  dup ok? if drop base-accepted then
   dup ok? if drop base-known! ['] session-check kss-ready then ;
 : closure-begun ( emit -- )
-  ['] kenv-find ['] block-recs rot cl-start  ks-over 2 cells + @ ?dup if cl-mine! then ;
+  {: emit :}  ['] kenv-find ['] block-recs emit cl-start
+  ks-over 2 cells + @ ?dup if cl-mine! then ;
 : opened-once ( -- outcome )
   ['] cl-at-once closure-begun
   base-staged dup ok? if drop ks ks-base kss-open then
@@ -450,10 +456,11 @@ lf-bridge set-current
 
 \ ---- A session that goes on in a copy of the process that made it (ADR 0025, B-e).
 \ What belongs to that one's closure is left behind, not let go: the copy ends soon.
-: ks-go-on ( -- )
+: closure-left ( -- )
   ks ks-known ks ks-before /memo move  ks ks-known /memo erase
-  1 1 ks ks-known memo-init ?room  mk-empty-array ks ks-held !
-  1 cells dup slab-limit-max ks ks-taken slab-init ?room
+  1 1 ks ks-known memo-init ?room  mk-empty-array ks ks-held ! ;
+: ks-go-on ( -- )
+  closure-left  1 cells dup slab-limit-max ks ks-taken slab-init ?room
   0 ks ks-library-set !  0 ks ks-user-set !  0 ks ks-after !
   lf-input-count ks ks-first ! ;
 : ks-after! ( xt | 0 -- ) ks ks-after ! ;
@@ -579,8 +586,7 @@ lf-bridge set-current
   s lf-slot-looked @ 0 ?do
     i s lf-slot-look nip lf-look-slot+1 ?dup if 1- xt execute then loop ;
 : user-given ( i*x xt d -- j*x xt )
-  dup ks-library? if drop exit then  dup ks-owner ?dup 0= if drop exit then
-  rot dup >r execute r> ;
+  {: xt d :}  d ks-library? 0= if d ks-owner ?dup if d swap xt execute then then  xt ;
 : ks-each ( xt -- ) ['] user-given later-each drop ;
 bridge-close
 base !

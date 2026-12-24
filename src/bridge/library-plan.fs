@@ -1,11 +1,11 @@
-\ The library checked once for the files of a run (ADR 0025, "Stage B", B-b and B-d): in the
+\ The library checked once for the files of a run (ADR 0025, "Stage B", B-b, B-d): in the
 \ process that has one index of all the modules those files import (module-view.fs), the
 \ constants that a file will need are checked before the file's own check asks for them,
 \ in one session of the kernel that goes on from file to file. Which they are is read from
 \ the module that Lean built of the file: all that its constants use of its imports. A
 \ guess, no more: what the file's check then finds missing it checks itself. No code of a
 \ module is run, and nothing that a file's code wrote is read.
-\ On the trust boundary as library-session.fs is: a constant is accepted only by the kernel,
+\ On the trust boundary as library-session.fs is: only the kernel accepts a constant,
 \ over what one file's imports, or one module's, have under each name. Whether another
 \ file's imports have the same is asked for every slot by that file's check
 \ (units-check.fs).
@@ -47,7 +47,7 @@ lf-bridge set-current
 ' library-close context-teardown
 
 lf-bridge-private set-current
-\ ---- What a name means in the view: the object that has a slot already, when the view has
+\ ---- What a name means in the view: the object that has a slot already, if the view has
 \ it, so that no equal theorem is checked beside it.
 : two-constants ( name number -- ) drop 1 box swap lp lp-clashes nmap! ;
 : this-one ( cinfo flag cinfo' number -- cinfo flag' ) drop 2 pick = or ;
@@ -67,21 +67,20 @@ lf-bridge-private set-current
   md-imports mp-view ;
 : in-view? ( c-addr u -- flag ) dotted dup mp-find dup if nip then swap dec ;
 \ (Over the small base of a file without them no other file could go on.)
+: begun-over? ( -- flag )
+  ['] plan-finds ['] ks-library? ['] plan-mine? ks-over!
+  0 ks-enter ok? if ks-own-base? 0= else false then ;
 : session-begun? ( -- flag )
   kss-open? if true exit then
   s" Eq" in-view? s" Quot" in-view? and 0= if false exit then
-  ['] plan-finds ['] ks-library? ['] plan-mine? ks-over!
-  0 ks-enter ok? if ks-own-base? 0= else false then
-  dup 0= if ks-close then ;
+  begun-over? dup 0= if ks-close then ;
 : needs-checked ( cinfo -- )
   library-broken? if drop exit then
   term-needs  cl-ok? 0= if 1 lp lp-refused +! cl-again then ;
 lf-bridge set-current
 : library-plan ( md after -- flag )
-  {: md after :}
-  library-broken? if false exit then
-  md view-made 0= if false exit then  session-begun? 0= if false exit then
-  after ks-after!  md md-constants ['] needs-checked array-each  0 ks-after!
-  true ;
+  library-broken? if 2drop false exit then
+  over view-made if session-begun? else false then 0= if 2drop false exit then
+  ks-after!  md-constants ['] needs-checked array-each  0 ks-after!  true ;
 bridge-close
 base !

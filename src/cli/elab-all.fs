@@ -52,7 +52,7 @@ begin-structure /item
   field: it-text            \ its text, a String, read once before any file's code; or 0
   field: it-printed         \ what its process printed, a String, or 0
   field: it-module          \ the data of the module Lean built of it (borrowed), or 0
-  field: it-planned         \ true: what it needs of its imports was checked, or not planned
+  field: it-planned         \ true: what it needs was checked, or could not be planned
   field: it-again           \ why it is checked with its imports, a String, or 0
   field: it-alone           \ true: in a process of its own, started anew
   /slab +field it-units     \ what it declares (units.fs)
@@ -317,7 +317,8 @@ end-structure
 : item-reported ( c-addr u -- ) ['] elab-imports elab-second-half drop ;
 : second-copy ( k slab -- )
   swap {: slab k :}  regions-only-kept  k item-mark string-text el el-mark 2!
-  k this-item dup it-again @ if library-close then  it-units slab-data ['] item-reported printed-text
+  k this-item dup it-again @ if library-close then
+  it-units slab-data ['] item-reported printed-text
   slab slab-append ?room ;
 : file-begun ( k -- )
   dup item begun  dup ['] first-copy copy-made  it-runs swap item it-state ! ;
@@ -350,7 +351,8 @@ end-structure
 : whole-status? ( n -- flag ) dup 0= swap exit-not-leans = or ;
 : may-stand? ( item -- flag ) it-again @ 0<>  pk part-status @ whole-status? or ;
 : doubted ( item -- )
-  s" over the constants checked before it: " msg-new pk part-short 2@ msg+ swap again-begun ;
+  s" over the constants checked before it: " msg-new pk part-short 2@ msg+
+  swap again-begun ;
 : checked ( copy -- )
   dup copy-message drop 2 pick copy-item packed-parts 0= if copy-lost exit then
   copy-item item dup may-stand? if reported-parts else doubted then ;
@@ -371,7 +373,7 @@ end-structure
 : to-check? ( item -- flag ) dup it-state @ it-declared = swap it-planned @ 0<> and ;
 : on-its-way? ( item -- flag ) it-state @ dup it-runs = swap it-declared = or ;
 : begin-more? ( -- flag ) ['] on-its-way? items-with al al-jobs @ 2* < ;
-\ (A copy of a process in which a check threw could check nothing: with-file does the rest.)
+\ (A copy of a process in which a check threw can check nothing: with-file does the rest.)
 : next-begun ( -- flag )
   library-broken? if false exit then
   ['] to-check? first-item dup 0< 0= if check-begun true exit then drop
@@ -474,12 +476,14 @@ end-structure
   ." ; each checked "
   al al-separate @ if ." in a process of its own" else ." in this run" then cr ;
 : again# ( -- n ) [: it-again @ 0<> ;] items-with ;
+: .fault ( -- )
+  ." a check of the library ended in a fault: the files after it were checked each in a "
+  ." process of its own" cr ;
 : .library ( -- )
   al al-separate @ if exit then
   ." imported constants checked once for all files: " library-taken# .decimal
   ." ; files checked again with all their imports: " again# .decimal cr
-  library-broken? if ." a check of the library ended in a fault: the files after it were "
-    ." checked in processes of their own" cr then ;
+  library-broken? if .fault then ;
 : uncompared# ( -- n )
   0 [: ( n item -- n' ) it-built @ 0= 1 and + ;] al al-items slab-each ;
 : .handed ( -- )
@@ -497,11 +501,14 @@ end-structure
   library-taken# s" libraryConstants" j-n  library-refused# s" libraryNotTaken" j-n
   again# s" filesCheckedAgain" j-n
   s" libraryFault" jw jw-key library-broken? jw jw-bool ;
+: j-counts-all ( -- )
+  j-library  items# s" files" j-n  0 with-status s" status0" j-n
+  cli-worst @ s" status" j-n ;
 : j-all ( -- )
   [: it-record @ string-text type cr ;] al al-items slab-each
   j-open s" leanforth-elab-all" s" format" j-text s" 0.1" s" version" j-text
   al al-run @ s" run" j-n  al al-separate @ 0= way-of s" way" j-text
-  j-library  items# s" files" j-n  0 with-status s" status0" j-n  cli-worst @ s" status" j-n j-close ;
+  j-counts-all  j-close ;
 : no-copies ( -- )
   s" leanforth elab: this system makes no copies of a process: " stderr write-file drop
   s" each file is checked in one of its own" stderr write-line drop

@@ -444,8 +444,12 @@ The status is the most severe of the files'. Two ways of working, and the report
   What the first copy hands over is the word of a process that ran the file's code. Whatever it says, no declaration is accepted that the kernel refused. But code made to
   deceive can keep a declaration or a refusal out of it, and so get a better status for its file. The report therefore says that the declarations were checked "as the file's code
   handed them over" (`declarations` in the JSON), unless `--compare-all` compared them with Lean's module file.
-  The library's constants are still checked again for each file (checking them once a run is
-  [ADR 0025](../adr/0025-library-checked-once.md)'s next step);
+  **Each constant of the imports is checked once in the run** ([ADR 0025](../adr/0025-library-checked-once.md)): before a file's second copy is made, the
+  first process checks with LeanForth's kernel what the file's own built module needs of its imports, if it has not done so for a file before; the second copy goes on from there. It uses such a constant only when it is
+  the very one that this file's imports have under that name, and so is all that it rests on; anything else it checks itself. `importedCheckedBefore` in the summary says how many of `importedChecked` were known so.
+  Only a report that accepts the whole file is given that way (status 0, or 7 of the comparison). After any other, the file is checked once more with all its imports, as if none had been checked before, and that second report is
+  the one you see; `checkedAgain` says why. So a refusal is worded as by `--separate`, and a file with errors costs more than one without. A file whose built module is not in `--lean-path` gets right answers too, more slowly.
+  Should a check of the imports end in a fault, the files left are checked as by `--separate`, and `libraryFault` is true;
 - **`--separate`**: every file is checked from nothing by a process of its own, started anew, exactly as `elab FILE.lean` typed by hand, and shares nothing with
   another. It is the more conservative choice and slower: each process loads the seeds again. Where the system has no copies it is used without being asked, and a line says so. What it does not
   give: a file's code runs in the process that gives that file's verdict, as with `elab FILE.lean`.
@@ -458,7 +462,7 @@ The status is the most severe of the files'. Two ways of working, and the report
   modules are found also when nothing needs them;
 - in this run, a module that a file's own Lean code imports a second time (`importModules`) is the same object as before. A file with a `module` header whose declaration rests on it is accepted in this run, and refused as not
   supported with `--separate`. A file whose code changes what its header says of `module` inside the kernel's environment is refused in this run, where `--separate` accepts what does not count on it, marked NOT PROVED;
-- the lines of a file's declarations can stand in another order;
+- the lines of a file's declarations can stand in another order, and so can the axioms of one declaration: they come in the order in which the kernel took them in;
 - a declaration that is refused for more than one reason can be refused for another of them; so a file whose code both replaces an import and falsifies which module it is of, with a theorem that is wrong over the
   real import, ended with status 2 in this run and 1 with `--separate`, refused in both. So did a file with a wrong theorem over a constant that
   only its code had imported or made: in this run no module is read that the file's text does not import;

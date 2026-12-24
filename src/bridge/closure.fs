@@ -39,8 +39,8 @@
 \       is the first refusal's reason (0 when emit refused), cl-culprit
 \       ( -- name | 0 ) the constant it is about, both borrowed
 \   cl-hold ( cinfo -- )  this object counts as written: the caller has it already
-\   cl-had! ( xt -- )     xt ( cinfo -- flag ) asked of each constant met for the first time,
-\       before what it uses: true, the caller has it, and all it uses, already (cl-start: none)
+\   cl-had! ( xt -- )     xt ( cinfo -- flag ) asked of each constant met first,
+\       before what it uses: true, the caller has it and all it uses (cl-start: none)
 \   cl-own-names! ( names -- )  the names of a block being added, a List (borrowed
 \       until the next call; none is box 0): cl-deps passes them by in e itself, though
 \       find does not know them; a constant that e needs may not use them
@@ -138,12 +138,11 @@ lf-bridge-private set-current
 : said ( name c-addr1 u1 c-addr2 u2 -- ) 2>r 2 pick blame about 2r> msg+ invalid ;
 \ An outcome without a reason (the caller's emit): the constant is the reason.
 : refused ( outcome -- ) cl cl-status outcome-first! ;
+: no-refusal ( -- ) outcome-ok cl cl-status !  0 cl cl-why !  0 cl cl-about ! ;
 lf-bridge set-current
 : cl-quietly ( i*x xt -- j*x )
-  {: xt | st why about :}
-  cl cl-status @ to st  cl cl-why @ to why  cl cl-about @ to about
-  outcome-ok cl cl-status !  0 cl cl-why !  0 cl cl-about !  xt execute
-  cl cl-why held-go  cl cl-about held-go
+  cl cl-status @ cl cl-why @ cl cl-about @ {: xt st why about :}
+  no-refusal xt execute  cl cl-why held-go  cl cl-about held-go
   st cl cl-status !  why cl cl-why !  about cl cl-about ! ;
 lf-bridge-private set-current
 
@@ -377,6 +376,7 @@ lf-bridge set-current
 ' cl-free context-teardown
 : cl-start ( find recs emit -- )
   cl-free cl /cl erase cl-emit! cl cl-recs-xt ! cl cl-find-xt !
-  0 box cl-own-names! ['] listed-own? cl-mine! ['] none-pass cl-had! names-made stores-made ;
+  0 box cl-own-names! ['] listed-own? cl-mine!  ['] none-pass cl-had!
+  names-made stores-made ;
 bridge-close
 base !

@@ -14,8 +14,8 @@
 \ for.
 \
 \ Interface: /copies copies-init copies-free copies-limits! copies-setup! copies-room?
-\ copies-running copy-start copies-next copies-now copy-item copy-message copy-printed copy-over?
-\ copy-status copy-done.
+\ copies-running copy-start copies-next copies-now copy-item copy-message copy-printed
+\ copy-over? copy-status copy-done.
 \ Requires process.fs, message.fs, proc-status.fs, slab.fs and module.fs.
 \   copies-init ( jobs run copies -- outcome )  at most jobs at once; run, a number that
 \       tells this run's messages from another's. Not made (unsupported) when
@@ -28,7 +28,7 @@
 \   copy-start ( item xt copies -- outcome )  a copy that does xt ( item slab -- ): its
 \       message at the end of a slab of bytes. A THROW out of xt: no message. Not ok: no
 \       copy
-\   copies-now ( copies -- copy | 0 )  one that has ended, without a wait; 0: none yet. For
+\   copies-now ( copies -- copy | 0 )  one that has ended; no wait; 0: none yet. For
 \       a caller with work of its own, who asks often: a copy whose message is longer than
 \       a pipe holds waits until it is read
 \   copies-next ( copies -- copy | 0 )  waits until one has ended; 0: none runs. Then
@@ -156,7 +156,8 @@ lf-lib-private set-current
 : worked ( xt copy fd -- )
   {: xt c fd :}  c copy-of @ {: cs :}
   1 copy-most cs cs-work slab-init throw
-  cs apart  c copy-item cs cs-work xt execute  0 process-alarm! drop  cs cs-work c fd sent ;
+  cs apart  c copy-item cs cs-work xt execute
+  0 process-alarm! drop  cs cs-work c fd sent ;
 : flushed ( -- ) stdout flush-file drop stderr flush-file drop ;
 \ Does not come back. (The copy's own record has no process number here, so copies-each
 \ passes it over.)

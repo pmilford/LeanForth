@@ -737,7 +737,7 @@ texts-end constant cmp-texts
 : counts ( -- checked all ) reached# constants map-size ;
 \ (A constant checked that the file cannot see is none of those it could reach.)
 : unreached ( -- n ) counts swap - recheck-hidden# + ;
-\ (Of those, the ones that this run's library process checked before the file: cli/elab-all.fs.)
+\ (Of those, the ones that this run's library process checked before: cli/elab-all.fs.)
 : .before# ( -- ) ks-before# s" importedCheckedBefore" j-n ;
 : j-counts ( -- )   \ (how many there are is not handed over)
   el el-handed @ if reached# s" importedChecked" j-n .before# exit then

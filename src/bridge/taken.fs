@@ -1,8 +1,8 @@
-\ Which slots of the library's session a file takes over (ADR 0025, "Stage B", B-e and B-f):
-\ in a copy of the library process that goes on in its session (session.fs's ks-go-on), the
-\ constants that the file needs are looked for among those the kernel accepted before. A
+\ Which slots of the library's session a file takes over (ADR 0025, "Stage B", B-e, B-f):
+\ in a copy of the library process that goes on in its session (session.fs's ks-go-on),
+\ the constants that the file needs are looked for among those accepted before. A
 \ step of the session (a declaration, or an inductive block whole; the base is one) may be
-\ taken only when the caller says yes to each of its slots, and every step that one of them
+\ taken only when the caller says yes to each of its slots, and each step that one of them
 \ uses, or that the kernel looked up while it checked them, may be taken too. On the trust
 \ boundary: a slot that is wrongly taken is found by nothing after this; one too few is
 \ (the kernel then misses a constant, or does not admit the set).
@@ -10,8 +10,8 @@
 \ Words (lf-bridge):
 \   taking ( ask -- )  nothing asked yet; ask ( d -- flag ): slot d itself may be taken
 \   base-may? ( -- flag )  the base may be used
-\   take? ( cinfo -- flag )  closure.fs's hook (cl-had!): the constant has a slot whose step
-\       may be taken; then it is, with all it rests on
+\   take? ( cinfo -- flag )  closure.fs's hook (cl-had!): the constant has a slot whose
+\       step may be taken; then it is, with all it rests on
 \   taken-listed ( -- )  every step taken so far given to the session (ks-take), in slot
 \       order, and their constants with those of the base known by name (ks-library-of);
 \       from then on take? is true of these alone
@@ -19,10 +19,10 @@
 \
 \ Example (bridge/units-check.fs):
 \   ks-go-on  ' slot-means? taking
-\   false ' take? ks-closure  ... taken-listed  ks-set-ready .  true ' take? ks-closure ...
+\   false ' take? ks-closure  ... taken-listed ks-set-ready .  true ' take? ks-closure ...
 \
-\ State: one context record, tk. Recursion: a step asks those it uses, on the return stack,
-\ as deep as the longest chain of dependencies (a few hundred in Mathlib).
+\ State: one context record, tk. Recursion: a step asks those it uses, on the return
+\ stack, as deep as the longest chain of dependencies (a few hundred in Mathlib).
 base @ decimal
 require ../lib/slab.fs
 require ./session.fs
@@ -76,7 +76,8 @@ is step-take
 lf-bridge set-current
 : taking-free ( -- ) tk tk-steps slab-free  tk /tk erase ;
 ' taking-free context-teardown
-: taking ( ask -- ) false tk tk-listed !  lf-input-count tk tk-steps cells-zeroed  tk tk-ask ! ;
+: taking ( ask -- )
+  false tk tk-listed !  lf-input-count tk tk-steps cells-zeroed  tk tk-ask ! ;
 : base-may? ( -- flag ) 0 step-may? ;
 : take? ( cinfo -- flag )
   info-name ks-step-before 0= if false exit then nip

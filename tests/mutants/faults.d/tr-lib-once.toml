@@ -38,8 +38,8 @@ reason = "what the main part of a module shows is not compared with the constant
 [[fault]]
 id = "libonce-view-of-any-module"
 file = "src/bridge/module-parts.fs"
-old = '''dup mp-sees? if md@ md-find'''
-new = '''true if md@ md-find'''
+old = '''dup mp-sees? 0= if 2drop false exit then  md@ md-find'''
+new = '''md@ md-find'''
 test = "$GFORTH tests/bridge/module-view.fs"
 reason = "a constant of a module outside the view is found by the module's number"
 quick = true

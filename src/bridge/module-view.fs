@@ -10,13 +10,13 @@
 \ that was not read, whose constants were refused, or of which a part does not agree with
 \ the private one (compare.fs's module-agrees; and each constant of the main part agrees?,
 \ as recheck.fs asks of those that a file sees) can be in no view, nor can one that
-\ reaches it. mp-find, mp-home, mp-find-in and mp-sees? (module-parts.fs) go by the view; a module's
-\ number still gives its data and its name, whatever the view.
+\ reaches it. mp-find, mp-home, mp-find-in and mp-sees? (module-parts.fs) go by the view;
+\ a module's number still gives its data and its name, whatever the view.
 \
 \ Words (lf-bridge), after mp-start and mp-read, in a closure:
 \   mp-index-all ( -- )  every module known put in the index. Without a view all of them
 \       are found, the first of a name's constants
-\   mp-many? ( -- flag )  there is such an index: no mp-view-free, mp-start or mp-free since
+\   mp-many? ( -- flag )  there is one: no mp-view-free, mp-start or mp-free since
 \   mp-view ( imports -- flag )  from now on only what a Lean Array of Imports (borrowed)
 \       reaches is found; mp-start's clash hook is run for each name of which the view has
 \       two constants that are not one theorem. False: one of the modules can be in no
@@ -26,8 +26,8 @@
 \   mp-imports-only ( imports -- )  mp-view, refused when it is false; without such an
 \       index mp-imports
 \   mp-number ( mod -- number | -1 )  the number of a module of the index
-\   mp-seen-each ( i*x name xt -- j*x )  xt ( i*x cinfo number -- j*x ) on each constant that
-\       the view has for a name, with its module
+\   mp-seen-each ( i*x name xt -- j*x )  xt ( i*x cinfo number -- j*x ) on each constant
+\       that the view has for a name, with its module
 \   mp-view-free ( -- )  no view, and what this file holds let go (mp-free ends the view,
 \       but leaves that)
 \
@@ -37,8 +37,8 @@
 \
 \ State: one context record, vw, beside module-parts.fs's index, whose hooks it sets.
 \ Cost: a view, a map look-up for each import of the modules in it, and one pass over the
-\ names of several modules that are not one theorem. Recursion: as deep as the longest chain
-\ of imports.
+\ names of several modules that are not one theorem. Recursion: as deep as the longest
+\ line of imports.
 
 base @ decimal
 require ../lib/slab.fs
@@ -51,7 +51,7 @@ bridge-open
 lf-bridge-private set-current
 begin-structure /vw
   /memo +field vw-numbers   \ a module's name -> its number
-  /memo +field vw-others    \ a name of several modules -> its places, a List, the last first
+  /memo +field vw-others    \ a name of several modules -> its places, last first (a List)
   field: vw-odd             \ those of them that are not one theorem, an Array, or 0
   /slab +field vw-fit       \ by module: true when it can be in a view
   /slab +field vw-ranks     \ by module: its rank in the view, from 1; 0: not in it

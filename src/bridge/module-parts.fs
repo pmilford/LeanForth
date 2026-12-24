@@ -337,7 +337,7 @@ lf-bridge-private set-current
 : clash-text ( name number -- s )
   >r dup two-of swap mp-home in-module s"  and " msg+ r> in-module ;
 : search-in ( name number -- cinfo true | false )
-  dup mp-sees? if md@ md-find else 2drop false then ;
+  dup mp-sees? 0= if 2drop false exit then  md@ md-find ;
 lf-bridge set-current
 : mp-find-in ( name number -- cinfo true | false )
   over mp-home over = if drop mp-find else search-in then ;
