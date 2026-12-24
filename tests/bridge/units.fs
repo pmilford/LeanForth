@@ -58,7 +58,9 @@ other-numbers  1 s" d" home-is                       T{ ends s" t" verdict s" t"
 other-numbers  99 s" d" home-is                      T{ ends s" t" verdict s" t" d-other why? -> outcome-ok 2 true }T
 \ An equal theorem of an import without a number is the same one, as for `elab FILE`.
 real-hidT as-hidT  mp-closure  kenv' rv rv-kenv !  index-filled
-T{ 0 box module-number  1 box module-number  prop module-number -> 0 -1 -1 }T
+\ (A Nat too large for a scalar is an object, whose address the bound alone would refuse too.)
+: big-nat ( -- nat ) 1 62 lshift 1- box dup nat-mul ;
+T{ 0 box module-number  1 box module-number  big-nat dup scalar? swap module-number -> 0 -1 false -1 }T
 T{ s" hidT" nm real-hidT homeless-state  s" hidT" nm seen-hidT homeless-state
    s" nowhere" nm real-hidT homeless-state -> 0 state-changed state-changed }T
 recheck-free

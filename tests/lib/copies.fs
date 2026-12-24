@@ -120,12 +120,13 @@ T{ 0 with-files 1 with-files 2 with-files ' tried 0 limit-processes with-limit n
 T{ tried tried tried next-is next-is next-fd -> outcome-ok outcome-ok outcome-invalid 1 1 false 1 1 false next-fd }T
 \ One that can have no event pipe of its own ends before its work: here two pipes are what
 \ this process may still have. Without Gforth's pipe there is none to make.
+: message? ( copy -- flag ) copy-message dup if nip nip then ;
 [defined] epiper [if]
-T{ 4 with-files  cs copies-next dup copy-message swap dup copy-status status-code rot copy-done
+T{ 4 with-files  cs copies-next dup message? swap dup copy-status status-code rot copy-done
    -> outcome-ok false 99 true }T
 T{ 6 with-files next-is -> outcome-ok 1 1 false }T
 : without-pipe ( -- flag n )   \ n: how many descriptors it took
-  epiper @ epiper off  next-fd events-anew swap next-fd - rot epiper ! ;
+  epiper @ epiper off  next-fd events-anew next-fd rot - rot epiper ! ;
 T{ without-pipe -> true 0 }T
 [then]
 \ A limit that the system does not let a copy set: no message.

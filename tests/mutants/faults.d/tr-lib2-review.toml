@@ -84,6 +84,22 @@ test = "$GFORTH tests/lib/copies.fs"
 reason = "a copy holds Gforth's event pipe of its maker: a file's code can have a word executed there and in later copies"
 
 [[fault]]
+id = "trlib2r-events-failure-ignored"
+file = "src/lib/process.fs"
+old = '''events-anew ?set'''
+new = '''events-anew drop'''
+test = "$GFORTH tests/lib/copies.fs"
+reason = "a copy that can have no event pipe of its own works on with its maker's"
+
+[[fault]]
+id = "trlib2r-events-left-open"
+file = "src/lib/process.fs"
+old = '''fd fid fileno fd-onto  fd fd-close ;'''
+new = '''fd fid fileno fd-onto ;'''
+test = "$GFORTH tests/lib/process.fs"
+reason = "a copy keeps a second number of each end of its event pipe"
+
+[[fault]]
 id = "trlib2r-events-half-shared"
 file = "src/lib/process.fs"
 old = '''w epipew @ fd-moved  and'''

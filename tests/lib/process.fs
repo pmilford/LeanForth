@@ -128,8 +128,10 @@ T{ polls 1 5000 polls-wait polls @ 32 rshift 0<> heard nip other @ process-ended
 no-restart
 : disturbed ( -- n flag ) ['] disturbs copy process-ended status-code ;
 T{ disturbed heard nip -> 3 true 1 }T  all-done
-\ No descriptor and no copy is left behind.
+\ No descriptor and no copy is left behind, nor one of the event pipe's in a copy.
 : next-fd ( -- fd ) pipe-open drop dup fd-close over fd-close drop ;
+: taken ( -- n ) next-fd events-anew drop next-fd swap - ;
+T{ ' taken copied status-code -> 0 true }T
 T{ next-fd channel all-done :noname 0 ; copied drop next-fd = -> true }T
 [else]
 T{ process-fork 0< pipe-open 0 process-ended 0< -> true false true }T

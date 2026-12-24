@@ -86,7 +86,7 @@ Left in review-a: `priv/` (private seeds and library, about 3 GB), `tree/`, `mut
 - **H1** fixed, for plain `elab` and `run` too. Each seed's text is read into memory (`reader-whole` in `src/lib/bytes.fs`, `seed-open-whole` in `src/il/seed-read.fs`, about 14 lines; `file-again`, `file-fd`,
   `reader-again` and the second opening of the seeds are gone) and no seed file stays open. The results file is closed in every copy before a file's code runs, as before; the list and the sources are closed when they are
   read. What stays open for a file's code: 0, 1 and 2, and with `--all` the writing end of its own hand-over's pipe. No mapping of the file: Gforth 1.0 and 0.7.3 have no word for a private one, `mmap` takes six arguments
-  (`system-call` gives three), later writes to the file can show in pages not yet read, and a file cut short ends the process by SIGBUS. In memory, what becomes of the file has no effect.
+  (`system-call` takes five), later writes to the file can show in pages not yet read, and a file cut short ends the process by SIGBUS. In memory, what becomes of the file has no effect.
   Cost for `elab` of a file that imports Init: 10.2-10.5 s against 10.3-10.6 s, peak memory 1,174 MB against 949 MB. The copies of `--all` share the text (fork).
   `dump_ir.lean` writes a seed beside its place, read-only (444), and renames it. ELAB.md, "Files", says what code can still do by path. Tests: `no-file-of-leanforth-open` in `tests/elab/modules.txt` (the file's own code
   lists what is open), `files-gone` in `tests/cli/elab-runs.fs`, two runs of `tests/elab/elab_all.py` that write over a private `lean.seed`; fault `trlib2r-seed-stays-open`.
@@ -153,3 +153,15 @@ Verdict: H1, M1, M3, M4 and the low ones closed; the raised baselines accepted; 
 **Trust: HELD.** No false theorem accepted in any case; every hiding attempt whose theorem is unsound over the real imports is refused in both ways, because the checking copy's recheck over the real imported constants remains the gate and does not trust `const2ModIdx` or the hand-over.
 
 Run (tree3, private seeds/library): `--all`, `--separate` and plain `elab` on N1M..N4M, H1M..H4M, Clean; events3.fs; two new planted faults; the five static checks; forth-metrics. Not run: the recorded suites (pre-tier, cover-changed, test-elab-all/modules, tier), pinned-Lean comparison, Mathlib, the int-axioms content of the merge.
+
+## The last additions, `3a1c95cf9..01490319c` (another Forth reviewer (AI), 2026-12-23), and the answers
+
+Read: `3aa60f0d3` (`?set` in process.fs, a copy that can have no event pipe), `01490319c` (`JOBS` in pre-tier.sh) and the resolutions of the merge `066aa00a4`; not what the merge took from int-axioms.
+**Verdict: mergeable; 0 blocking, 0 medium, 5 low.** `process-fork` fails closed; `?set` behaves as before; no general word is new; three unit test files on three Gforths pass; of 10 different planted faults 2 survived (L2, L4).
+Not run by the reviewer: the recorded suites, `elab --all` on real files, pinned Lean, Mathlib. All five are answered, in tests and texts alone; these answers were not reviewed again:
+
+- **L1** (the rule that such a copy ends had no fault of its own): `trlib2r-events-failure-ignored`; the test asks for a flag, so that a fault gives a plain mismatch.
+- **L2** (a descriptor left open in the copy went unnoticed): the reviewer's test is in `tests/lib/process.fs`, with fault `trlib2r-events-left-open`.
+- **L3** (the sign in `without-pipe`): the word now gives what its comment says.
+- **L4** (the case of a number that is no scalar held nothing): it uses a real big Nat, and the comment says that the bound alone would refuse it too. The guard stays, as its removal would change the source for nothing.
+- **L5** (`system-call` takes five arguments, not three): corrected here and in plan row 9.4.9zu.
