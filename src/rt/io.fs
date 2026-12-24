@@ -56,25 +56,29 @@ lf-rt set-current
 : thunk-pure ( v -- t )
   tag-thunk 0 /thunk alloc-small tuck thunk-m-value ! 0 over thunk-m-closure ! ;
 lf-rt-private set-current
-\ Waits until thunk t, being computed, has its value.
-defer thunk-wait ( t -- )
-:noname ( t -- ) s" thunk forced while it runs" internal-panic ; is thunk-wait
+\ Waits until the cell at addr is filled: the value of a thunk that another task is
+\ computing, or of a reference that one has taken and will put back (tasks.fs).
+defer fill-wait ( addr -- )
+:noname ( addr -- )
+  drop s" a thunk or reference read while it has no value" internal-panic ; is fill-wait
 lf-rt set-current
 \ lean_thunk_get_core: the closure run once on box 0, its result kept (borrowed).
 : thunk-get-core ( t -- v )
-  dup thunk-m-closure cell-take ?dup 0= if dup thunk-wait thunk-m-value @ exit then
+  dup thunk-m-closure cell-take ?dup 0= if thunk-m-value dup fill-wait @ exit then
   apply-unit tuck swap thunk-m-value ! ;
 : thunk-get ( t -- v ) dup thunk-m-value @ ?dup if nip else thunk-get-core then ;
 : thunk-get-own ( t -- v ) thunk-get dup inc ;
 
-\ ---- References (io.cpp 1435-1545), single-threaded; ST and IO alike.
+\ ---- References (io.cpp 1435-1545); ST and IO alike. One that is taken (0) is waited
+\ for, as Lean does for a reference that several threads can reach.
+lf-rt-private set-current
+: ref-cell ( r -- addr ) ref-m-value dup @ 0= if dup fill-wait then ;
+lf-rt set-current
 : st-mk-ref ( a -- r ) tag-ref 0 /ref alloc-small tuck ref-m-value ! ;
-: st-ref-get ( r -- a ) ref-m-value @ dup inc ;
-: st-ref-take ( r -- a ) dup ref-m-value @ 0 rot ref-m-value ! ;
+: st-ref-get ( r -- a ) ref-cell @ dup inc ;
+: st-ref-take ( r -- a ) ref-cell cell-take ;
 : st-ref-put ( r a -- x ) over ref-m-value @ ?dup if dec then swap ref-m-value ! 0 box ;
-: st-ref-swap ( r a -- a' )
-  over ref-m-value @ dup 0= if s" null reference read" internal-panic then
-  -rot swap ref-m-value ! ;
+: st-ref-swap ( r a -- a' ) swap ref-cell dup @ -rot ! ;
 : st-ref-ptr-eq ( r1 r2 -- u8 ) = 1 and ;
 
 \ ---- Panics (object.cpp 115-210)

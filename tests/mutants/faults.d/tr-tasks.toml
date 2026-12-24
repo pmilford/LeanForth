@@ -36,8 +36,8 @@ reason = "a wait inside unswitched goes on with an older waiter or runs a task: 
 [[fault]]
 id = "pin-look-runs"
 file = "src/rt/tasks.fs"
-old = '''look-patience < pinned @ or if'''
-new = '''look-patience < if'''
+old = '''look-patience <  pinned @ or'''
+new = '''look-patience <'''
 test = "$GFORTH tests/rt/tasks.fs"
 reason = "the sixteenth look inside unswitched runs a task"
 
@@ -393,7 +393,7 @@ reason = "review S1 L2: each wait refused while the kernel is at work loses an a
 [[fault]]
 id = "wait-thunk-refused"
 file = "src/rt/tasks.fs"
-old = '''' thunk-awaited is thunk-wait'''
+old = '''' fill-awaited is fill-wait'''
 new = ''''''
 test = "$GFORTH tests/rt/waits.fs"
 reason = "review S1 M1: a second task that forces a thunk being computed stops the run"
@@ -401,8 +401,8 @@ reason = "review S1 M1: a second task that forces a thunk being computed stops t
 [[fault]]
 id = "wait-thunk-sync-panic"
 file = "src/rt/tasks.fs"
-old = '''thunk-awaited ( thunk -- ) [']'''
-new = '''thunk-awaited ( thunk -- ) ?sync-get [']'''
+old = '''fill-awaited ( addr -- ) [']'''
+new = '''fill-awaited ( addr -- ) ?sync-get [']'''
 test = "GFORTH=$GFORTH python3 tests/rt/test_waits.py"
 reason = "re-check of S1, N1: a sync task that waits for a thunk prints Lean's panic for Task.get"
 
@@ -429,14 +429,6 @@ old = '''4000 constant waiters-most'''
 new = '''1000 constant waiters-most'''
 test = "$GFORTH tests/rt/waits.fs"
 reason = "510 nested waits and 600 tasks that wait for a woken one, which Lean ends, stop with too many waits"
-
-[[fault]]
-id = "wait-look-takes-count-back"
-file = "src/rt/tasks.fs"
-old = '''r> passed @ max passed-most min passed ! ;'''
-new = '''r> drop ;'''
-test = "$GFORTH tests/rt/waits.fs"
-reason = "two tasks that wake each other and look now and then keep the main program waiting for ever"
 
 [[fault]]
 id = "area-guards-unasked"
@@ -485,3 +477,100 @@ old = '''dup thunk-m-closure cell-take ?dup 0='''
 new = '''dup thunk-m-closure @ ?dup 0='''
 test = "$GFORTH tests/rt/waits.fs"
 reason = "a thunk whose computation waits is computed again by the next task"
+
+[[fault]]
+id = "wait-ref-not-waited"
+file = "src/rt/io.fs"
+old = '''dup @ 0= if dup fill-wait then ;'''
+new = ''';'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "a reference that a waiting task modifies is read empty"
+
+[[fault]]
+id = "wait-lock-not-waited"
+file = "src/rt/sync.fs"
+old = '''over ['] free? ['] no-demand suspend  swap ! ;'''
+new = '''swap ! ;'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "two tasks have one lock"
+
+[[fault]]
+id = "wait-reader-not-waited"
+file = "src/rt/sync.fs"
+old = '''dup ['] unwritten? ['] no-demand suspend  1 swap +! ;'''
+new = '''1 swap +! ;'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "a reader has the lock with the writer"
+
+[[fault]]
+id = "wait-recursive-owner"
+file = "src/rt/sync.fs"
+old = '''rec-owner @ current-task @ = or ;'''
+new = '''rec-owner @ 0= or ;'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "a task does not know its own recursive lock, or another gets it"
+
+[[fault]]
+id = "wait-recursive-let-in"
+file = "src/rt/sync.fs"
+old = '''if rec-more 1 else drop 0 then ;'''
+new = '''drop rec-more 1 ;'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "the try of a recursive lock lets a second task in, as before slice S2"
+
+[[fault]]
+id = "wait-condvar-keeps-lock"
+file = "src/rt/sync.fs"
+old = '''m io-basemutex-unlock drop
+  seen['''
+new = '''seen['''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "a wait for a condition keeps the lock, and nobody can make it true"
+
+[[fault]]
+id = "wait-condvar-without-lock"
+file = "src/rt/sync.fs"
+old = '''suspend  m io-basemutex-lock ;'''
+new = '''suspend  0 box ;'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "after the wait the lock is not had"
+
+[[fault]]
+id = "wait-notify-lost"
+file = "src/rt/sync.fs"
+old = '''io-condvar-notify-one ( c -- box0 ) state 1 swap +! 0 box ;'''
+new = '''io-condvar-notify-one ( c -- box0 ) drop 0 box ;'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "no wait for a condition ends"
+
+[[fault]]
+id = "wait-look-on-own-stack"
+file = "src/rt/tasks.fs"
+old = '''run-count swap look[ 2!  look[ ['] went-on? ['] looked suspend ;'''
+new = '''demand ran? drop ;'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "a task that looks began cannot wait for the looker"
+
+[[fault]]
+id = "wait-look-counts-itself"
+file = "src/rt/tasks.fs"
+old = '''cell+ @ 1+ run-count < ;'''
+new = '''cell+ @ run-count < ;'''
+test = "$GFORTH tests/rt/tasks.fs"
+reason = "a look goes on before any task ran, and a loop that looks never ends"
+
+[[fault]]
+id = "wait-lookers-forgotten"
+file = "src/rt/tasks.fs"
+old = '''newest-looker ?dup 0= if task-deadlock then goes-on ;'''
+new = '''drop task-deadlock ;'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "a task that only looks is told as a deadlock"
+
+[[fault]]
+id = "wait-look-while-compiling"
+file = "src/rt/tasks.fs"
+old = '''pinned @ or  state @ or'''
+new = '''pinned @ or'''
+test = "$GFORTH tests/rt/waits.fs"
+reason = "a look while Forth compiles sets the alarm"

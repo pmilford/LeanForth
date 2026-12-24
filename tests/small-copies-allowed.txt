@@ -145,3 +145,4 @@ src/bridge/ask.fs:ldecl-type  a LocalDecl's type (field 3), beside other objects
 src/bridge/decl.fs:thm-new  a TheoremVal of its three fields, beside cval-new the ConstantVal: two Lean structures, one word each
 src/bridge/mdata.fs:fvar-like  one line of the table likes: const-like reads another field; the shared part is 2each name-eq already
 src/bridge/mdata.fs:const-like  the other of the two, see fvar-like
+src/rt/sync.fs:unwritten?  a shared lock's state (-1 written), not a line of a run record; the runtime does not load the importer

@@ -58,8 +58,8 @@ quick = true
 [[fault]]
 id = "p3a-recursive-unlock-negative"
 file = "src/rt/sync.fs"
-old = ''': io-baserecmutex-unlock ( m -- box0 ) state dup @ 1- 0 max swap ! 0 box ;'''
-new = ''': io-baserecmutex-unlock ( m -- box0 ) state dup @ 1- swap ! 0 box ;'''
+old = ''': one-less ( addr -- ) dup @ 1- 0 max swap ! ;'''
+new = ''': one-less ( addr -- ) dup @ 1- swap ! ;'''
 test = "$GFORTH tests/rt/sync.fs"
 reason = "P3a: an unlock too many leaves a recursive mutex's count below 0"
 quick = true

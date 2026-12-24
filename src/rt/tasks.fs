@@ -27,8 +27,8 @@
 \   stack, where a task that waits for what only a waiter below it would do is a deadlock;
 \ - IO.getTaskState (IO.hasFinished, Promise.isResolved) only reads, as Lean's does, but
 \   after look-patience looks at unfinished tasks, of any task, with no task run since, a
-\   look runs one such step: Lean's workers run between looks, so a loop polling tasks
-\   ends (an approximation forced by one thread: RUNTIME.md);
+\   look puts the looker aside until something went on: Lean's workers run between looks,
+\   so a loop polling tasks ends;
 \ - a task whose last count goes before it finished is deleted and canceled (its
 \   closure let go, never run, unless it keeps itself alive: IO.asTask, mapTask and
 \   bindTask do), and freed when its queue, its dependency or its run reaches it;
@@ -49,8 +49,8 @@
 \ that catches it goes on in a consistent scheduler. The THROW goes to the newest waiter.
 \ A multi-threaded Lean may legitimately differ where a result depends on timing (the
 \ order of two tasks' effects, a state read while a task runs, an order only a Lean with
-\ as many workers as tasks queued would give), and one thread stops with a deadlock
-\ where Lean's would finish when a task wants a lock that a waiting task holds (sync.fs).
+\ as many workers as tasks queued would give). Thunks being computed, references taken out
+\ (io.fs) and locks (sync.fs) that a waiting task has are waited for with suspend too.
 \
 \ State: the queues (lib/fifo.fs, one per priority), the task being run and the
 \ manager's state are fields of the current context's record (heap.fs), so two
@@ -264,20 +264,6 @@ lf-rt-private set-current
   woken-first? if dequeue-woken ?dup if passes exit then then  0 passed ! dequeue ;
 \ One task run on this stack, the one demanded or the queue's next: false for none.
 : ran? ( t|0 -- flag ) current-task @ work dup if run-worker true then ;
-: step ( t -- flag ) demand ran? ;
-\ A look at t (IO.getTaskState): Lean's only reads, and its workers run between looks.
-\ Here a look runs one step only after look-patience looks at unfinished tasks, over all
-\ tasks, with no task run since (review tr-p3c M1): a loop polling one task or several
-\ ends, and a program that looks a few times before making what the task waits for is
-\ read as Lean reads it. Any patience is a legal schedule; 16 is a judgment. While
-\ unswitched runs a look only reads. A look counts as a choice but never takes the count
-\ back: two tasks that wake each other and look would else keep the oldest waiter waiting.
-16 constant look-patience
-: looks-restart ( -- ) 0 idle-looks ! task-runs @ looked-runs ! ;
-: idle-looks+ ( -- n ) task-runs @ looked-runs @ <> if looks-restart then
-  1 idle-looks +! idle-looks @ ;
-: poll ( t -- ) idle-looks+ look-patience < pinned @ or if drop exit then
-  passed @ >r step drop  r> passed @ max passed-most min passed ! ;
 : task-deadlock ( -- ) s" deadlock: no task left to run can finish the task waited for"
   deadlocked ;
 \ Lean's panic for a wait inside a sync task (task_manager::wait_for), which then waits.
@@ -350,9 +336,17 @@ end-structure
 \ One task run for the newest waiter; false when there is none to run.
 : step-for ( w -- flag ) dup demanded swap wait-task @ work dup if
   0 handovers !  run-worker true then ;
+\ A task that looks (below) is put aside until something went on since: its own switch to
+\ the loop is one, a second is another waiter's, or a task ran.
+: went-on? ( look -- flag ) cell+ @ 1+ run-count < ;
+\ The newest such one, which goes on also when nothing did and nothing can.
+: newest-looker ( -- list | 0 )
+  waiting begin dup @ while
+    dup @ wait-test @ ['] went-on? = if exit then @ repeat drop 0 ;
 : loop-turn ( loop -- )
-  next-over ?dup if passes ?only-waking goes-on exit then drop
-  waiting @ step-for 0= if newest-over 0= if task-deadlock then then ;
+  next-over ?dup if passes ?only-waking goes-on exit then
+  waiting @ step-for if drop exit then  newest-over if drop exit then
+  newest-looker ?dup 0= if task-deadlock then goes-on ;
 : turns-on ( loop -- ) begin dup loop-turn again ;
 \ A THROW out of a task goes to the newest waiter, as to the word that called it.
 : waits-loop ( -- ) {: | loop[ /seat ] :}  area-self loop[ seat-area !
@@ -383,12 +377,34 @@ end-structure
     ?unpinned x demand execute ran? 0= if task-deadlock then
   repeat ;
 [then]
+\ A look at t (IO.getTaskState): Lean's only reads, and its workers run between looks.
+\ Here the looker is put aside for one step, only after look-patience looks at unfinished
+\ tasks, over all tasks, with no task run since (review tr-p3c M1): a loop polling one
+\ task or several ends, and a program that looks a few times before making what the task
+\ waits for is read as Lean reads it. Any patience is a legal schedule; 16 is a judgment.
+\ While unswitched runs, or Forth compiles, a look only reads, as when nothing else is
+\ there to go on.
+16 constant look-patience
+: looks-restart ( -- ) 0 idle-looks ! task-runs @ looked-runs ! ;
+: idle-looks+ ( -- n ) task-runs @ looked-runs @ <> if looks-restart then
+  1 idle-looks +! idle-looks @ ;
+: only-reads? ( -- flag ) idle-looks+ look-patience <  pinned @ or  state @ or
+  any-queued? waiters @ or 0= or ;
+areas? [if]
+: looked ( look -- t | 0 ) @ demand ;
+: put-by ( t -- ) {: | look[ 2 cells ] :}
+  run-count swap look[ 2!  look[ ['] went-on? ['] looked suspend ;
+[else]
+: put-by ( t -- ) demand ran? drop ;   \ one step on the looker's stack
+[then]
+: poll ( t -- ) only-reads? if drop else put-by then ;
 : wait-for ( t -- )
   dup finished? if drop exit then  ?sync-get ['] finished? ['] demand suspend ;
-\ A thunk that a waiting task computes is waited for like a task.
-: computed? ( thunk -- flag ) thunk-m-value @ 0<> ;
-: thunk-awaited ( thunk -- ) ['] computed? ['] no-demand suspend ;
-' thunk-awaited is thunk-wait
+\ A thunk that a waiting task computes, or a reference it has taken, is waited for like a
+\ task.
+: filled? ( addr -- flag ) @ 0<> ;
+: fill-awaited ( addr -- ) ['] filled? ['] no-demand suspend ;
+' fill-awaited is fill-wait
 : any-done? ( tasks -- flag ) any-done 0<> ;
 : until-any ( tasks -- t )
   dup any-done? 0= if dup ['] any-done? ['] any-demand suspend then any-done ;
