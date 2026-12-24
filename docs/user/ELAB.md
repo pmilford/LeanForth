@@ -460,7 +460,8 @@ The status is the most severe of the files'. Two ways of working, and the report
   supported with `--separate`. A file whose code changes what its header says of `module` inside the kernel's environment is refused in this run, where `--separate` accepts what does not count on it, marked NOT PROVED;
 - the lines of a file's declarations can stand in another order;
 - a declaration that is refused for more than one reason can be refused for another of them; so a file whose code both replaces an import and falsifies which module it is of, with a theorem that is wrong over the
-  real import, ended with status 2 in this run and 1 with `--separate`, refused in both;
+  real import, ended with status 2 in this run and 1 with `--separate`, refused in both. So did a file with a wrong theorem over a constant that
+  only its code had imported or made: in this run no module is read that the file's text does not import;
 - of a run that stopped early, only `--separate` lists what was accepted until then.
 
 A run of 12 files or more first compiles all of Lean's code, once for all of them: about 25 s and 1.7 GB, and 2 s less for each file.

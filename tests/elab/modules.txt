@@ -966,6 +966,8 @@ revalue Claim by Falsy
 === case import-replaced-below-later-in-module
 status 4
 says c: not checked: it uses the imported 'Claim2': the exported and the private part of 'Claim' (module HM) differ
+trusted 2
+trusted-says c: not supported yet by LeanForth: it uses 'Claim', which was another constant when it was elaborated
 module
 public meta import Swap
 public import HM
@@ -974,6 +976,8 @@ revalue Claim by Falsy
 === case import-replaced-below-in-module
 status 4
 says c: not checked: it uses the imported 'Claim2': the exported and the private part of 'Claim' (module HM) differ
+trusted 2
+trusted-says c: not supported yet by LeanForth: it uses 'Claim', which is not what its module holds
 module
 public meta import Swap
 public import HM
@@ -1046,6 +1050,8 @@ theorem d : Other := ⟨True.intro, True.intro⟩
 status 4
 says c: not checked: the exported and the private part of 'Claim' (module HM) differ
 says d: accepted; axioms: none;
+trusted 2
+trusted-says c: not supported yet by LeanForth: it uses 'Claim', which is not what its module holds
 module
 public meta import Swap
 public import HM
@@ -1170,6 +1176,8 @@ trusted 2
 trusted-says error: the file's code changed or reloaded what the file imports, so what its imports hide cannot be believed
 trusted-says accepted on trust: 0 declarations; refused: 0
 trusted-never no:
+listed-status 2
+listed-says no: not supported yet by LeanForth: it uses 'bad', which was not this file's import when it was elaborated
 module
 import A
 public meta import Tool
@@ -1182,6 +1190,8 @@ trusted 2
 trusted-says error: the file's code changed or reloaded what the file imports, so what its imports hide cannot be believed
 trusted-says accepted on trust: 0 declarations; refused: 0
 trusted-never no:
+listed-status 2
+listed-says no: not supported yet by LeanForth: it uses 'made_up', which was not this file's import when it was elaborated
 module
 import A
 public meta import Tool
