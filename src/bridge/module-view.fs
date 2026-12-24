@@ -42,6 +42,7 @@
 
 base @ decimal
 require ../lib/slab.fs
+require ./words.fs
 require ./names.fs
 require ./module-parts.fs
 require ./compare.fs

@@ -497,8 +497,8 @@ reason = "trust: a constant that is in the own map twice hides that another is m
 [[fault]]
 id = "envs-base-unused-known"
 file = "src/bridge/session.fs"
-old = '''dup cl-written? if known! else drop then'''
-new = '''known!'''
+old = '''dup cl-written? if made-known! else drop then'''
+new = '''made-known!'''
 test = "$GFORTH tests/bridge/session.fs"
 reason = "a Quot that the small base does not use counts as checked, so its second use has no verdict"
 

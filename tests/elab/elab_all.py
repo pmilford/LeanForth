@@ -59,11 +59,13 @@ ONLY_ONE_WAY = ("importedNotChecked", "importedHidden", "importedChecked", "impo
 
 
 def unordered(thing):
-    """A comparison's few names stand in another order in each way: all of them sorted, or none."""
+    """What stands in another order in each way: a comparison's few names, all of them sorted or
+    none; a declaration's axioms, which come in the order in which the kernel took them in."""
     if isinstance(thing, dict) and set(thing) == {"constants", "first"}:
         names = sorted(thing["first"]) if thing["constants"] == len(thing["first"]) else None
         return {"constants": thing["constants"], "first": names}
-    return {k: unordered(v) for k, v in thing.items()} if isinstance(thing, dict) else thing
+    return {k: sorted(v) if k in ("axioms", "axiomsSeen") else unordered(v)
+            for k, v in thing.items()} if isinstance(thing, dict) else thing
 
 
 def why(record):
