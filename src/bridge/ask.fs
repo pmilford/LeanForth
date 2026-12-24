@@ -27,7 +27,8 @@
 \     mdata or the mark of a `have` that Lean's has, so that Lean's == can tell them apart
 \     (mdata.fs), or a type with the names that Lean's cache lent it,
 \     or an error that can be another than Lean's;
-\     Lean.Environment.addDeclCore is a name too, for the exception of a declaration, and
+\     Lean.Environment.addDeclCore is a name too, for the exception of a declaration and
+\     for one that nests deeper than Lean's kernel was to go, and
 \     Lean.Kernel.getDiagnostics, for the counts that LeanForth's kernel does not make
 \ kernel-told@ ( -- bare lost ), kernel-told! ( bare lost -- )  both as masks of bits, for
 \     another process
@@ -63,6 +64,7 @@ require ./read-back.fs
 require ./mdata.fs
 require ./guess.fs
 require ./fault.fs
+require ./nests.fs
 require ../rt/io.fs
 require ../rt/tasks.fs
 
@@ -419,8 +421,29 @@ defer reach-locals ( e -- )
 \ Environment that the add gives (Environment.diagnostics.enabled).
 : counts-wanted? ( kenv -- flag )
   dup kenv-header if 1 ctor-get 1 cells ctor-get-uint8 0<> else drop false then ;
+\ Lean's kernel, given a recursion depth, throws deepRecursion when it is more than 16
+\ times as deep in its own calls (interrupt.cpp's scope_rec_depth), whatever is found
+\ here. (Its addDecl gives the option maxRecDepth; a file's code can give any number.) A
+\ walk that overflows the stacks counts as too deep.
+: past-limit? ( e -- flag ) kd kd-rec-depth @ 4 lshift nests-past? ;
+: member-past? ( ind-type|ctor -- flag ) 1 ctor-get past-limit? ;
+: type-past? ( ind-type -- flag )
+  dup member-past? if drop true else 2 ctor-get ['] member-past? list-first then ;
+: val-past? ( val kind -- flag )
+  over val-type past-limit? if 2drop true exit then
+  val-value dup if past-limit? then ;
+: def-past? ( val -- flag ) kind-defn val-past? ;
+: decl-past? ( -- flag )
+  kd kd-decl @ dup decl-kind {: d k :}
+  k kind-induct = if ind-decl-types ['] type-past? list-first exit then
+  k kind-mutual = if d decl-defs ['] def-past? list-first exit then
+  d sessioned? if d decl-val k val-past? else false then ;
+: too-deep-for-lean? ( -- flag )
+  kd kd-rec-depth @ 0= if false exit then
+  ['] decl-past? catch ?dup if dup deep? 0= if throw then drop true then ;
+: depth-settled ( -- ) too-deep-for-lean? if asked-decl aq aq-ask ! lost-noted then ;
 :noname ( r flag -- r' flag )
-  dup 0= if swap refusal-settled swap exit then
+  depth-settled  dup 0= if swap refusal-settled swap exit then
   over counts-wanted? if asked-counts aq aq-ask ! lost-noted then ;
 is add-settled
 

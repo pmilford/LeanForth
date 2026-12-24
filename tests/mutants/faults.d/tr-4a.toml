@@ -236,7 +236,7 @@ reason = "a declaration the kernel refused inserted into Lean's map"
 [[fault]]
 id = "tr4a-add-no-check-adds"
 file = "src/bridge/add-decl.fs"
-old = '''  default-fuel 0 box false guarded as-except ;'''
+old = '''  default-fuel 0 box 0 false guarded as-except ;'''
 new = '''  drop except-ok ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a declaration added without LeanForth's kernel check"

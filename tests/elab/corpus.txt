@@ -1283,6 +1283,25 @@ elab "count" : command => liftTermElabM do
   addDecl (dfn `sawCount (mkConst ``Bool) (toExpr (n == 0)))
 count
 theorem t : sawCount = true := rfl
+=== kernel-depth
+lean 1
+status 2 operation
+says Lean.Environment.addDeclCore: not supported yet by LeanForth: its answer or its error can be another than Lean's
+says t: accepted; axioms: none;
+import Lean.Elab.Command
+open Lean Elab Command
+-- a declaration that nests deeper than Lean's kernel, given a recursion depth of 100, goes: 16 times as deep
+def deep (n : Nat) : Declaration :=
+  let v := n.fold (fun _ _ e => mkApp (mkConst ``Nat.succ) e) (mkConst ``Nat.zero)
+  .defnDecl { name := `h, levelParams := [], type := mkConst ``Nat, value := v, hints := .abbrev, safety := .safe }
+def refused (depth n : Nat) : CommandElabM Bool := do
+  match (← getEnv).addDeclCore 0 depth.toUSize (deep n) none with
+  | .error .deepRecursion => return true
+  | _ => return false
+run_cmd do
+  let r := (← refused 100 1600) && !(← refused 100 1590)
+  elabCommand (← `(def $(mkIdent `limitReached) : Bool := $(mkIdent (if r then ``true else ``false))))
+theorem t : limitReached = false := rfl
 === kernel-types
 same-output
 says after: accepted; axioms: none;
@@ -1354,6 +1373,9 @@ types 2 + 3, (fun n : Nat => n + 1), (∀ n : Nat, n = n), "a\"b\n", 'c', [1, 2,
         show1 "hyp-symm" (← mkEqSymm h)
   for i in [0:3] do
     IO.println s!"again {i}: {(Kernel.check (← getEnv) (← getLCtx) (mkNatLit i)).toOption.map (nodes {})}"
+-- Lean's own addDecl gives its kernel the option's depth, enough for this: nothing to say
+set_option maxRecDepth 200 in
+run_cmd Command.liftCoreM <| addDecl (.defnDecl { name := `nests, levelParams := [], type := mkConst ``Nat, value := (List.range 2500).foldl (fun e _ => mkApp (mkConst ``Nat.succ) e) (mkConst ``Nat.zero), hints := .abbrev, safety := .safe })
 theorem after : 1 + 1 = 2 := rfl
 theorem uses (α : Type u) (r : α → α → Prop) (a : α) : Quot.mk r a = Quot.mk r a := rfl
 === kernel-forms

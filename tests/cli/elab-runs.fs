@@ -29,6 +29,7 @@ defer by-name'   ' noop is by-name'   \ a test's own
   s" ends.lean" named? if ends-itself exit then
   s" dies.lean" named? if signalled exit then
   s" loops.lean" named? if loops exit then
+  s" bare.lean" named? if asks-fun exit then
   s" peeks.lean" named? if open# 1+ open-before @ <> if ends-itself then then
   ." said by the file" cr good ;
 : listed{ ( c-addr u -- )   \ the list's text; then more options, and all-run
@@ -58,6 +59,10 @@ T{ s" ends.lean: stopped: the file ended the process itself (status 2)" told?
    s" dies.lean: stopped: the process of this file was ended by signal 16 (status 5)" told?
    s" gone.lean: stopped: " told?  s" files: 5; with status 0: 1; each checked in this run" told?
    -> true true true true }T
+\ An answer without binder names has its line here too, and leaves the status.
+T{ s\" bare.lean\ngood.lean\n" listed{ ran$ -> 0 }T
+T{ s\" ; refused: 0; Lean.Kernel.check: answered without binder names: its binders can have other names and kinds than Lean's (x, or an equal one's) (status 0)\n" told?
+   s" good.lean: accepted: 3 declarations; refused: 0 (status 0)" told? -> true true }T
 \ A limit ends one file, and its record says so; as JSON, and shown in F.
 : shown-good? ( -- flag )
   results$ slurp-file over >r s\" \"file\":\"good.lean\",\"status\":0," holds r> free throw ;

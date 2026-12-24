@@ -165,8 +165,10 @@ class OneRun(Runs):
         self.assertEqual([bool(self.world.record(p)) for p in paths], [True, True, False])
         self.assertTrue(self.world.record(paths[0])["cut"])
         self.assertIn("read from a file that a surveyed file's own code could have written to: 2", self.world.text())
-        self.assertIn("2 of 3 files, status 5, cut", self.world.text())
+        self.assertIn("2 of 3 files, status 5, cut; not measured, 6; ", self.world.text())
+        self.assertIn("all: library not measured, files 6 ", self.world.text())
         self.survey("--resume")
+        self.assertRegex(self.world.text(), r"all: library \d+ \(of 1 of the 2 runs; the others were cut\), files 9 ")
         self.assertEqual(self.world.runs()[2:], [paths[2]])
         self.assertEqual(self.world.data()["verdicts"]["equal"]["files"], 3)
         self.assertEqual([r["done"] for r in self.world.data()["runs"]], [2, 1])
@@ -250,6 +252,8 @@ class OneRun(Runs):
                      "files checked again, or by a process of their own: 1", f"{paths[1]}: two proofs"):
             self.assertIn(text, self.world.text())
         self.assertNotIn("FAULT", self.world.text())
+        self.assertNotIn("not measured", self.world.text())
+        self.assertRegex(self.world.text(), r"all: library \d+, files 6 ")
 
     def test_a_fault_of_the_library_is_said(self):
         self.three()

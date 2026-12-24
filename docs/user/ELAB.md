@@ -294,7 +294,7 @@ asks it in rings with a characteristic), `Lean.Kernel.whnf` (its weak head norma
 `Lean.Kernel.isDefEq`. LeanForth's kernel answers them. It keeps neither binder names nor whether an argument is explicit. LeanForth takes both
 from the term asked about where it can (the type of a constant, a variable, an application of one, a `fun` over these; a normal form that is the term itself); else a binder
 in an answer is named `x` and explicit: equal to Lean's by Lean's `==` as far as these two go, but it prints otherwise, and code that looks at these two can act
-otherwise than in Lean. The report then has a line, and the status stays as it was, so read that line when it is there:
+otherwise than in Lean. The report then has a line, and the status stays as it was, so read that line when it is there (with `--all` it ends the file's line in the report):
 
 ```
 Lean.Kernel.check: answered without binder names: its binders can have other names and kinds than Lean's (x, or an equal one's)
@@ -338,18 +338,24 @@ Lean.Kernel.whnf: not supported yet by LeanForth: its answer or its error can be
 
 The line says "can be": it is also there for some answers that are Lean's, when a definition that the kernel unfolded has metadata at a like place.
 
-Two more differences are told with status 2:
+Three more differences are told with status 2:
 
 - `Lean.Kernel.getDiagnostics` after a declaration is empty: with `set_option diagnostics true` Lean counts what its kernel unfolded. The line has that name,
   and it is there for every file that adds a declaration with that option on, as Lean's own code reads the counts then.
 - The variable `LEAN_NAT_MAX_SIZE` of the shell, with which Lean refuses larger or smaller numbers than those of 128 MiB, is not read:
   `LEAN_NAT_MAX_SIZE: not supported yet by LeanForth: LeanForth's kernel keeps to Lean's default size of a number: the run may differ`. The line is there whenever the variable has another value.
+- A declaration that nests deeper than Lean's kernel, with the recursion depth it was given, goes: 16 times that depth, and Lean's kernel then says
+  `deepRecursion`. LeanForth accepts the declaration if it is right, and the line has the name `Lean.Environment.addDeclCore`. Lean's own `addDecl` gives
+  the option `maxRecDepth` (512 unless it is set, enough for ordinary files); code that calls `addDeclCore` itself can give any number.
 
-One difference is known that is not in the report, and the status stays 0. It lets no refused declaration count, but
-code that looks at it can declare something else than in Lean, and a theorem about that is then accepted where Lean rejects the file
-(beside it, only unsafe code can see whether an answer is the same object in memory as another term): in an exception's local context the
+Two differences are known that are not in the report, and the status stays 0. They let no refused declaration count, but
+code that looks at them can declare something else than in Lean, and a theorem about that is then accepted where Lean rejects the file.
+The first is what is left of the limits that code gives to `addDeclCore`: Lean's kernel can also pass the recursion depth while it computes, in a declaration that
+does not nest deep, and LeanForth does not count that; and the time limit is counted otherwise, so one of the two can say
+`deterministicTimeout` where the other accepts. The second: in an exception's local context the
 variables that the kernel made are named `_kernel_fresh.N` as in Lean, with another number N, since Lean counts all that its check made until then. So
-two exceptions can have the same variable in Lean and two different ones here, or the other way round.
+two exceptions can have the same variable in Lean and two different ones here, or the other way round. (Beside these two, only unsafe
+code can see whether an answer is the same object in memory as another term.)
 
 A question never changes what LeanForth says of a later declaration. (One exception, never `rejected`: a file with a `module`
 header that declares a name which a hidden constant of an import has too, after a question that needed that constant; the

@@ -120,6 +120,23 @@ class Options(unittest.TestCase):
         self.assertEqual(launched.stdout,
                          f"args: {options} {ROOT}/src/main.fs -e cli-main check x.lf\n")
 
+    def test_every_option_with_a_value_may_stand_before_lean_path(self):
+        """The launcher takes --lean-path itself, among the leading options: it must know which of
+        elab's take a value. Those are read here from the words that take one."""
+        source = "".join((ROOT / "src/cli" / name).read_text(encoding="utf-8") for name in ("elab.fs", "elab-all.fs"))
+        named = r'^  s" (--[a-z-]+)" option-is if (?:.*\bvalue-arg\b|al al-\w+ true)'
+        valued = sorted({*re.findall(named, source, re.M), "--seeds"})
+        self.assertLessEqual({"--all", "--jobs", "--free", "--results", "--compare", "--packed"}, set(valued))
+        with tempfile.TemporaryDirectory() as folder:
+            fake = Path(folder) / "gforth"
+            fake.write_text('#!/bin/sh\nshift 11\necho "$LEAN_PATH: $*"\nexit 100\n', encoding="utf-8")
+            fake.chmod(0o755)
+            for option in (*valued, "-D"):
+                run = subprocess.run([str(ROOT / "bin/leanforth"), "elab", option, "7", "--lean-path", "/built", "--json", "f"],
+                                     env={**os.environ, "GFORTH": str(fake), "LEAN_PATH": "/before"},
+                                     capture_output=True, text=True, timeout=60)
+                self.assertEqual((run.returncode, run.stdout), (0, f"/built:/before: {option} 7 --json f\n"), option)
+
 
 class RefusedFork(unittest.TestCase):
     def test_leanforth_says_gforth_could_not_start(self):

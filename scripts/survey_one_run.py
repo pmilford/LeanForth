@@ -225,7 +225,7 @@ class Run:
         s.save(self.file(".json"), {
             "files": len(self.files), "done": len(self.told), "status": status, "whole": bool(end),
             "wall": round(time.monotonic() - start, 1), "cpu": round(cpu, 1), "filesCpu": round(files, 1),
-            "libraryCpu": round(max(0.0, cpu - files), 1), "peakMB": round(self.peak),
+            "libraryCpu": round(max(0.0, cpu - files), 1) if end else None, "peakMB": round(self.peak),
             "largestCopyMB": max((told.get("ownMB", 0) for told in self.told.values()), default=0), "leastAvailableMB": round(self.least),
             **{key: end.get(key) for key in ("libraryConstants", "libraryNotTaken", "libraryFault")}})
         return status
@@ -267,15 +267,22 @@ def said(runs, records):
     """The lines of the report about them."""
     if not runs:
         return []
+    def library(run):
+        """A run that was ended did not say what its files' copies took, so the library's share is not known."""
+        return f"{run['libraryCpu']:.0f}" if run["whole"] else "not measured"
+
     lines = ["", "runs of elab --all, each with the library checked anew (processor s of the library's process, of the files' "
              "copies; wall s; peak MB, estimated; the most that one copy had to itself):"]
     for number, r in enumerate(runs):
         lines.append(f"  {number:03}: {r['done']} of {r['files']} files, status {r['status']}"
-                     + ("" if r["whole"] else ", cut") + f"; {r['libraryCpu']:.0f}, {r['filesCpu']:.0f}; {r['wall']:.0f}; {r['peakMB']}; {r.get('largestCopyMB', '?')}"
+                     + ("" if r["whole"] else ", cut") + f"; {library(r)}, {r['filesCpu']:.0f}; {r['wall']:.0f}; {r['peakMB']}; {r.get('largestCopyMB', '?')}"
                      + (f"; library constants {r['libraryConstants']}, not taken {r['libraryNotTaken']}" if r["whole"] else "")
                      + ("; the library ended in a FAULT" if r["libraryFault"] else ""))
     done = sum(r["done"] for r in runs)
-    lines.append(f"  all: library {sum(r['libraryCpu'] for r in runs):.0f}, files {sum(r['filesCpu'] for r in runs):.0f}"
+    whole = [r for r in runs if r["whole"]]
+    total = f"{sum(r['libraryCpu'] for r in whole):.0f}" if whole else "not measured"
+    left_out = f" (of {len(whole)} of the {len(runs)} runs; the others were cut)" if 0 < len(whole) < len(runs) else ""
+    lines.append(f"  all: library {total}{left_out}, files {sum(r['filesCpu'] for r in runs):.0f}"
                  + (f" ({sum(r['filesCpu'] for r in runs) / done:.1f} a file)" if done else "") + f"; wall {sum(r['wall'] for r in runs):.0f}")
     again = [r for r in records if r.get("checkedAgain") or r.get("way") == "with-file"]
     lines.append(f"  files checked again, or by a process of their own: {len(again)}")

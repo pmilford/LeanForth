@@ -206,6 +206,9 @@ level in a term where Lean can come to a type error first, or in a value whose t
 that of an unsafe definition's value, whose Environment has the definition in Lean; and a type that the guess does not fit, when an `mdata` may have been in it (`made-lacks?`, by `mdata.fs`). The status is then 2,
 also when Lean reported an error, which the other answer can have caused; 1 only when a declaration of the file is itself rejected. `kernel-bare-each` has it for a given type with made-up names. It has it, too, when the names are the guess's but the term has two binders that are equal by `==` and not the same
 (`names-shared?`): Lean's cache of types finds a term by `==`, so the second gets the names of the first; but for the type that `Lean.Kernel.check` answers this counts as an answer that can be another (`kernel-lost-each`, status 2), since the code that asked is the file's own. More is told than differs, in both.
+The fourth name is told, too, for a declaration, accepted or refused, that nests deeper than 16 times the recursion depth given to `addDeclCore` (`depth-settled`): Lean's kernel counts its calls of `infer_type_core`, `whnf_core`
+and `is_def_eq_core` in each other (`scope_rec_depth`), LeanForth's counts none (BEYOND_LEAN BL-9). `nests-past?` (`nests.fs`) counts the calls of the first alone, a lower bound: a tower of `Nat.succ` is told from the very depth at which pinned Lean refuses it (320 at depth 20, 1,600 at 100). Not told: a depth that only `whnf` or the equality test reaches, and a
+heartbeat limit that ends one kernel and not the other (plan 9.4.9zz).
 A fifth name, `Lean.Kernel.getDiagnostics`, is told when a declaration is added to an Environment whose `diagnostics` are on.
 Not told: the numbers in the names `_kernel_fresh.N` of the variables in an exception's context. Lean counts all that its
 check made until the throw, so the number needs Lean's whole run, with its caches.
@@ -648,6 +651,7 @@ that Lean builds from projections instead, or none).
   - `ask.fs`: a question's answers, Lean's refusals, the questions without an answer, and what one may not leave behind (above);
     the same types node by node against pinned Lean: `kernel-types` of `tests/elab/corpus.txt`, 65 terms, and
     `kernel-forms`, 51 normal forms and 28 comparisons;
+  - the depth of a declaration (`nests.fs`): `tests/bridge/ask.fs`, one call more and one less for each kind of node; against pinned Lean the case `kernel-depth`;
   - Lean's exceptions and names (`fault.fs`, `guess.fs`): `tests/bridge/ask.fs`, each throw at each place, two orders of two faults, a type that is
     none, a wrong part under `fun`, `forall` and `let`; against pinned Lean the cases `kernel-refuses` (each constructor printed with its terms and
     context, and a theorem that rests on which one it was) and `kernel-names`, and 20 of the hand-built declarations of `tests/kernel-calls`;

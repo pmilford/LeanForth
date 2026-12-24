@@ -154,6 +154,7 @@ begin-structure /el
   field: el-unlisted        \ unlisted axioms of one that rests on trust
   field: el-listed          \ names printed so far in a list
   field: el-operations      \ operations of the runtime's refused
+  field: el-bare            \ answers told as lacking binder names
   field: el-why             \ why the run stopped early, a String, or 0
   field: el-ended           \ true: the summary was given
   /marks +field el-marks    \ the slots reached
@@ -644,8 +645,9 @@ texts-end constant seed-files
 : j-bare ( c-addr u -- )
   j-open s" operation" j-text  bare-verdict s" verdict" j-text
   bare-text s" reason" j-text j-close ;
-: t-bare ( c-addr u -- ) type ." : " bare-verdict type ." : " bare-text type cr ;
-: bare-told ( c-addr u -- ) ['] j-bare ['] t-bare reported ;
+: .bare ( c-addr u -- ) type ." : " bare-verdict type ." : " bare-text type ;
+: t-bare ( c-addr u -- ) .bare cr ;
+: bare-told ( c-addr u -- ) 1 el el-bare +!  ['] j-bare ['] t-bare reported ;
 \ One that may lack an mdata node or the mark of a `have`, or an error that can be another
 \ than Lean's, is not known to be right: the run may differ.
 : lost-text ( -- c-addr u )
@@ -1018,8 +1020,11 @@ defer elab-all ( -- )
   cut-short? el el-told @ 0= or if .stopped exit then
   no-errors? 0= if ." Lean reported errors; no declaration counts as accepted" exit then
   t-accepted# ." ; refused: " el el-refused @ .decimal .not-leans ;
+\ (The status does not show that an answer lacks binder names: the line itself, then.)
+: also-bare ( c-addr u -- ) ." ; " .bare ;
+: .also-bare ( -- ) el el-bare @ if ['] also-bare kernel-bare-each then ;
 : .packed-end ( -- )
-  el el-mark 2@ type space cli-worst @ .decimal space .in-short cr ;
+  el el-mark 2@ type space cli-worst @ .decimal space .in-short .also-bare cr ;
 : ?packed-end ( -- ) packed? if .packed-end then ;
 : run-ended ( code -- n ) dup if stopped then ?packed-end ;
 : reported-run ( xt -- n ) catch run-ended ;

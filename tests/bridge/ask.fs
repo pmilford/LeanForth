@@ -251,6 +251,44 @@ lf-bridge-private order+
 T{ 1 diag-env true counted-told? lost-name 2@ s" Lean.Kernel.getDiagnostics" compare -> true 0 }T
 T{ 0 diag-env true counted-told? 0 box true counted-told? -> false false }T
 previous
+\ How deep Lean's kernel goes into a term: a call for each node, one for a row of binders,
+\ none for a node met before; exact on both sides, also past the cached depth's 255.
+: tower ( e n -- e' ) 0 ?do f0 swap app loop ;
+: calls? ( e n -- flag )   \ exactly n
+  {: e n :}  e n nests-past? 0=  e n 1- nests-past? and  e dec ;
+T{ a0 1 calls?  a0 5 tower 6 calls?  a0 254 tower 255 calls?  a0 300 tower 301 calls? -> true true true true }T
+: rows ( e n xt -- e' ) {: xt :} 0 ?do A swap xt execute loop ;
+: let-of ( type body -- e ) s" x" nm -rot a0 swap 0 expr-mk-let ;
+T{ a0 3 tower 40 ' lam rows 5 calls?  A 40 ' all rows 2 calls?  a0 40 ' let-of rows 2 calls? -> true true true }T
+\ (Another kind of binder is a call of its own; a deep type or value counts as a body does.)
+T{ a0 A swap lam A swap all A swap lam 4 calls?  a0 5 tower a0 lam 7 calls? -> true true }T
+: met-before ( -- e )   \ h x (f .. (f x)): x is first met near the top
+  a0 10 tower dup inc {: x :}  s" h" cst x app  x 8 tower app ;
+T{ met-before 13 calls? -> true }T
+T{ a0 marked 2 calls?  s" S" nm 0 box a0 5 tower expr-mk-proj 7 calls? -> true true }T
+T{ a0 300 tower dup -1 nests-past? swap dec -> false }T
+\ A declaration that nests deeper than 16 times the recursion depth that Lean's kernel was
+\ given is told, accepted or not; without a limit, or within it, it is not.
+: add-within ( decl rec -- r ) {: d rec :} env ref 0 rec d 0 box add-decl ;
+: deep-def ( n -- decl ) >r s" td" A a0 r> tower 1 def ;
+T{ notes-off 15 deep-def 1 add-within obj-tag told-decl?  16 deep-def 1 add-within obj-tag told-decl?
+   -> 1 false 1 true }T
+T{ 16 deep-def 0 add-within obj-tag told-decl?  300 deep-def 512 add-within obj-tag told-decl? -> 1 false 1 false }T
+T{ s" td" P0 a0 16 tower app a0 thm 1 add-within obj-tag told-decl?
+   s" td" A P0 a0 16 tower app 1 def 1 add-within obj-tag told-decl? -> 0 true 0 true }T
+T{ a0 a0 16 tower pair-of 1 add-within obj-tag told-decl?  a0 a0 pair-of 1 add-within obj-tag told-decl?
+   -> 1 true 1 false }T
+\ Of a block a type of it and a constructor's type.
+: ctor-of ( c-addr u type -- list ) >r nm r> 0 2 0 ctor-n 0 box list-cons ;
+: over-deep ( n -- ind )   \ I1 : Type with I1.c : P (f .. (f a)) -> I1
+  >r s" I1" nm type0  s" I1.c" P0 a0 r> tower app s" I1" cst all ctor-of  0 ctor-3 ;
+: with-I2 ( ind -- decl ) s" I2" type0 ind-of 0 inds ;
+T{ 13 over-deep with-I2 1 add-within obj-tag told-decl?  16 over-deep with-I2 1 add-within obj-tag told-decl?
+   s" I1" P0 a0 16 tower app type0 all ind-of with-I2 1 add-within obj-tag told-decl? -> 1 false 1 true 1 true }T
+\ (The quotient, which is no object, is refused by LeanForth alone.)
+T{ kind-quot box 1 add-within obj-tag told-decl? -> 0 false }T
+\ (The last one leaves no limit behind.)
+T{ 1 deep-def 0 add-within obj-tag told-decl? -> 1 false }T
 
 s" l" lmvar sort constant l-sort-of   : l-sort ( -- e ) l-sort-of ref ;
 
@@ -296,7 +334,6 @@ T{ env ks-enter drop no-lctx a0 env ref -rot kernel-whnf s" at work" s" Lean.Ker
 : module-view ( -- kenv ) 6 0 blank dup 5 module-header ctor-set ;
 T{ module-view no-lctx a0 kernel-check s" without their hidden parts" not-answered? -> true }T
 \ The walk too deep, or fuel gone: a limit.
-: tower ( e n -- e' ) 0 ?do f0 swap app loop ;
 T{ a0 200000 tower query s" has no answer: " not-answered? a0 query A answers? -> true true }T
 
 \ ---- whnf and isDefEq. d : A := a, i := fun x : A => x, o : A opaque.

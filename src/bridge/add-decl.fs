@@ -14,7 +14,8 @@
 \ add-decl ( kenv hb rec decl cancel -- r ) lean_add_decl, the same on a
 \ Kernel.Environment. decl and cancel (an Option IO.CancelToken) are
 \ borrowed; hb is the heartbeat limit (a raw USize; 0 for none), each
-\ check's fuel (100,000,000 for 0); rec, the recursion depth, is not used.
+\ check's fuel (100,000,000 for 0); rec, the recursion depth, limits nothing
+\ here: bridge/ask.fs tells when the declaration nests deeper.
 \ elab-add-decl-without-checking ( env decl -- r ) and
 \ add-decl-without-checking ( kenv decl -- r ): Lean's code asks for no check
 \ (debug.skipKernelTC, which Lean sets itself while it makes an equation lemma),
@@ -102,6 +103,7 @@ begin-structure /kd
   field: kd-own             \ the declaration whose own names the audit knows, or 0
   field: kd-at              \ definitions of a mutual one already begun
   field: kd-code            \ the call's exit code, should it refuse (lib/exit-code.fs)
+  field: kd-rec-depth       \ the recursion depth that Lean's kernel was to keep to, or 0
   field: kd-lean-checks     \ true: Lean's code asked for the check
   field: kd-apart           \ true: the exception can be another than Lean's
   field: kd-asks            \ the Kernel.Environment (owned) to ask for the terms of the
@@ -780,27 +782,29 @@ lf-bridge-private set-current
 \ another; and a note of what an add lacks that was taken (bridge/ask.fs, loaded later).
 defer add-settled ( r flag -- r' flag )
 ' noop is add-settled
-: tried ( kenv decl fuel cancel lean-checks? -- r flag )
-  kd kd-lean-checks !  [: ['] kadd during-own ;] catch ?dup if nip nip nip nip thrown then
+: tried ( kenv decl fuel cancel rec lean-checks? -- r flag )
+  kd kd-lean-checks !  kd kd-rec-depth !
+  [: ['] kadd during-own ;] catch ?dup if nip nip nip nip thrown then
   dup 0= if swap kept-refusal swap then  add-settled ;
 \ No other task runs from the first write of kd to its last read (BRIDGE.md).
-: guarded ( kenv decl fuel cancel lean-checks? -- r flag ) ['] tried unswitched ;
+: guarded ( kenv decl fuel cancel rec lean-checks? -- r flag ) ['] tried unswitched ;
 : as-except ( r flag -- except ) if except-ok else except-error then ;
 \ The add on an Environment, by its kernel environment.
-: elab-guarded ( env decl fuel cancel lean-checks? -- r ) {: env decl fuel cancel lean? :}
-  env counted to-kernel-env decl fuel cancel lean? guarded
+: elab-guarded ( env decl fuel cancel rec lean-checks? -- r )
+  {: env decl fuel cancel rec lean? :}
+  env counted to-kernel-env decl fuel cancel rec lean? guarded
   if env swap decl counted update-base except-ok else env dec except-error then ;
 
-\ Lean's recursion depth is not used, its heartbeats are the check's fuel.
-: check-args ( hb rec decl cancel -- decl fuel cancel )
-  {: hb rec decl cancel :} decl hb fuel-of cancel ;
+\ Lean's heartbeats are the check's fuel.
+: check-args ( hb rec decl cancel -- decl fuel cancel rec )
+  {: hb rec decl cancel :} decl hb fuel-of cancel rec ;
 lf-rt set-current
 : add-decl ( kenv hb rec decl cancel -- r )
   check-args true guarded as-except ;
 : elab-add-decl ( env hb rec decl cancel -- r ) check-args true elab-guarded ;
 : add-decl-without-checking ( kenv decl -- r )
-  default-fuel 0 box false guarded as-except ;
+  default-fuel 0 box 0 false guarded as-except ;
 : elab-add-decl-without-checking ( env decl -- r )
-  default-fuel 0 box false elab-guarded ;
+  default-fuel 0 box 0 false elab-guarded ;
 bridge-close
 base !
