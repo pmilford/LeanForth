@@ -196,14 +196,14 @@ end-structure
   dup in-run? if handed-way s" declarations" jl-text else drop then ;
 : record-again ( item -- )
   it-again @ ?dup if string-text s" checkedAgain" jl-text then ;
-: record-spent ( item -- )   \ (That of a process of its own is not measured.)
+: record-times ( item -- )   \ (A process of its own is not measured.)
+  dup it-begun 2@ ms-since s" wallMs" jl-n
   dup in-run? if it-spent @ 1000 / s" cpuMs" jl-n else drop then ;
 : record-head ( item -- )
   {: it :}  s" leanforth-elab-file" s" format" jl-text  s" 0.1" s" version" jl-text
   al al-run @ s" run" jl-n  it in-run? way-of s" way" jl-text
   it it-file @ string-text s" file" jl-text  it record-again
-  it it-status @ s" status" jl-n  it it-begun 2@ ms-since s" wallMs" jl-n
-  it record-spent ;
+  it it-status @ s" status" jl-n  it record-times ;
 : record-built ( item -- )
   al al-compare @ 0= if drop exit then  s" builtModule" jl jw-key
   it-built @ ?dup if string-text jl jw-string else jl jw-null then ;
@@ -329,11 +329,11 @@ end-structure
 : item-imports ( -- ) elab-imports  mp-two-proofs? if true al al-apart ! then ;
 : ?apart ( c-addr u -- c-addr u' ) al al-apart @ if drop 0 then ;
 \ (The first copy needs nothing of the library, nor does one that checks a file again.)
-: first-copy ( k slab -- ) library-close  swap this-item drop elab-first-half ;
+: first-copy ( k slab -- ) library-left  swap this-item drop elab-first-half ;
 : item-reported ( c-addr u -- ) ['] item-imports elab-second-half drop ;
 : second-copy ( k slab -- )
   swap {: slab k :}  regions-only-kept  k item-mark string-text el el-mark 2!
-  k this-item dup it-again @ if library-close then
+  k this-item dup it-again @ if library-left then
   it-units slab-data ['] item-reported printed-text ?apart
   slab slab-append ?room ;
 : file-begun ( k -- )

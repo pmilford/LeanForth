@@ -262,6 +262,16 @@ T{ library-broken? s" hidT" owner-of 0<> -> false true }T
   ks-go-on 0 ks-enter drop  ['] slot-real? taking  base-may? drop  lf-env-spend steps-taken cl-again
   false lf-env-worker lf-worker-spent ! ;
 T{ Eq-A-hidT X-index  s" hidT" X-user 0 library-plan  set-refused ok? -> true false }T
+\ Left behind, not let go: no session, no index, no name known, though what it knew is still
+\ held (its count is not 0 after our own hold); then another library can begin.
+variable known-one
+: left-behind ( -- open? many? modules found? )
+  s" hidT" owner-of known-one !  library-left
+  kss-open? mp-many? mp-modules  s" hidT" nm dup ks-library-of swap dec ;
+T{ Eq-A-hidT X-index  s" hidT" X-user 0 library-plan  left-behind -> true false false 0 0 }T
+T{ known-one @ info-name s" hidT" nm name-eq 0<>  library-taken# library-refused# library-broken?
+   -> true 0 0 false }T
+T{ Eq-A-hidT X-index  s" hidT" X-user 0 library-plan  s" hidT" owner-of 0<> -> true true }T
 \ A check that threw between two constants of a module: the plan ends there. This process
 \ checks nothing more, and no file goes on in its session.
 : two-users ( -- md )

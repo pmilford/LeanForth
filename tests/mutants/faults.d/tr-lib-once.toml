@@ -208,7 +208,7 @@ quick = true
 [[fault]]
 id = "libonce-code-over-library"
 file = "src/cli/elab-all.fs"
-old = ''': first-copy ( k slab -- ) library-close  swap'''
+old = ''': first-copy ( k slab -- ) library-left  swap'''
 new = ''': first-copy ( k slab -- ) swap'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a file's code runs in a process with the library's session open"
@@ -216,7 +216,7 @@ reason = "a file's code runs in a process with the library's session open"
 [[fault]]
 id = "libonce-again-over-library"
 file = "src/cli/elab-all.fs"
-old = '''dup it-again @ if library-close then'''
+old = '''dup it-again @ if library-left then'''
 new = ''''''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a file checked again goes on in the library that the first check was doubted over"

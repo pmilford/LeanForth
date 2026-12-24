@@ -25,6 +25,9 @@
 \       (refused, or two modules' constants of one name)
 \   library-taken# ( -- n )  the constants it has accepted, those of the base with them
 \   library-close ( -- )  the session closed, the index let go
+\   library-left ( -- )  the same in a copy of the process that ends soon: nothing of
+\       either can be found or used any more, but the memory stays taken. (To let go of
+\       each of the hundred thousands of objects would first copy the memory it is in.)
 \
 \ Example (cli/elab-all.fs):  number md@ ' copies-looked library-plan drop
 \
@@ -52,6 +55,7 @@ lf-bridge set-current
 : library-close ( -- )
   ks-close 0 0 0 ks-over! mp-view-free mp-free  lp lp-clashes nmap-free  lp /lp erase ;
 ' library-close context-teardown
+: library-left ( -- ) ks-left mp-view-left  lp lp-clashes /memo erase  library-close ;
 
 lf-bridge-private set-current
 \ ---- What a name means in the view: the object that has a slot already, if the view has

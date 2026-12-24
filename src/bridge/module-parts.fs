@@ -144,6 +144,7 @@ lf-bridge set-current
   mp mp-datas held-go mp mp-mods held-go mp mp-deps held-go
   mp mp-regions @ ?dup if regions-free then mp /mp erase ;
 ' mp-free context-teardown
+: mp-left ( -- ) mp /mp erase ;
 : mp-start ( path met clash -- )
   mp-free mp mp-clash ! mp mp-met ! mp mp-path !
   mk-empty-array mp mp-files !  mk-empty-array mp mp-folders !

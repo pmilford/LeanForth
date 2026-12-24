@@ -1341,8 +1341,13 @@ another built library that imports Mathlib in the same way: Physlib, whose sampl
 `tests/elab/physlib-sample.txt` (100 by size, 100 by folder, over its roots `Physlib`, `PhyslibAlpha` and
 `QuantumInfo`). The command, what is read from a library's `lakefile.toml`, the verdicts, what a stored result depends
 on, `--resume` and the exit statuses are in the script's own text. Its unit target is `test-mathlib-survey-unit` and
-its planted faults are `tests/mutants/faults.d/tr-s1-survey.toml` and `tr-survey-library.toml`; both run without
-Lean, Gforth, Mathlib or Physlib.
+its planted faults are `tests/mutants/faults.d/tr-s1-survey.toml`, `tr-survey-library.toml` and `tr-all.toml`; both run
+without Lean, Gforth, Mathlib or Physlib.
+
+With `--one-run` the files go through one run of `elab --all`, which checks each imported constant once for all of them
+(ADR 0025), in place of an `elab` for each: `scripts/survey_one_run.py`, whose text says what is stored and measured.
+Verdicts, `--resume` and the report are the same, with the seconds of the library and of the files at its end. A run that
+is cut loses only the files under way, but the next one checks the library again.
 
 ## Failure paths and allocation-failure injection (plan tasks 2.2.4, 1.4.6)
 

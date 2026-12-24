@@ -1,0 +1,117 @@
+# Planted faults of what a run over all of Mathlib needs (branch tr-all, 2026-12-24): marks that a new pass
+# takes off at once, the axioms found among the slots reached, the time of a file's copies, and the survey's way
+# --one-run. Read with tests/mutants/faults.toml as one list.
+
+[[fault]]
+id = "marks-next-stays"
+file = "src/lib/marks.fs"
+old = '''marks-pass dup @ epoch+ over !'''
+new = '''marks-pass dup @ 1 max over !'''
+test = "$GFORTH tests/lib/marks.fs"
+reason = "a new pass keeps the marks of the last one"
+quick = true
+
+[[fault]]
+id = "marks-more-not-cleared"
+file = "src/lib/marks.fs"
+old = '''if swap slab-at swap cells erase outcome-ok'''
+new = '''if swap slab-at swap drop 1 swap ! outcome-ok'''
+test = "$GFORTH tests/lib/marks.fs"
+reason = "numbers that come later are not free of marks"
+quick = true
+
+[[fault]]
+id = "marks-last-pass-reused"
+file = "src/lib/marks.fs"
+old = '''@ 0> if outcome-ok else outcome-full then'''
+new = '''@ drop outcome-ok'''
+test = "$GFORTH tests/lib/marks.fs"
+reason = "after the last pass number the marks stay from pass to pass"
+quick = true
+
+[[fault]]
+id = "elab-axioms-of-the-last-asked"
+file = "src/cli/elab.fs"
+old = '''  dup walk-key el el-walked 2@ d= if drop exit then'''
+new = '''  el el-walked 2@ or if drop exit then'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a declaration is told with the axioms of the one before it"
+
+[[fault]]
+id = "elab-axiom-not-told"
+file = "src/cli/elab.fs"
+old = '''  dup lf-axd-axiom? if el el-axioms slab-push ?listed else drop then ;'''
+new = '''  dup lf-axd-axiom? over ks-library? 0= and if el el-axioms slab-push ?listed else drop then ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an axiom of the imports is not listed"
+
+[[fault]]
+id = "elab-axioms-unreadable-slot"
+file = "src/cli/elab.fs"
+old = '''  over lf-env-accepted nip ok? 0= if 2drop outcome-invalid exit then
+  swap slots-walked'''
+new = '''  swap slots-walked'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a slot that cannot be read is told as one without axioms"
+
+[[fault]]
+id = "process-spent-user-alone"
+file = "src/lib/process.fs"
+old = '''scratch cell+ dup seconds-us swap 2 cells + seconds-us + ;'''
+new = '''scratch cell+ 2 cells + seconds-us ;'''
+test = "$GFORTH tests/lib/process.fs"
+reason = "the time that a copy worked in its own code is not counted"
+quick = true
+
+[[fault]]
+id = "elab-all-spent-last-copy"
+file = "src/cli/elab-all.fs"
+old = '''dup copy-spent it it-spent +!'''
+new = '''dup copy-spent it it-spent !'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "of a file's copies only the last one's time is told"
+
+[[fault]]
+id = "survey-one-run-believes-the-results-file"
+file = "scripts/survey_one_run.py"
+old = '''                self.store(line, False)'''
+new = '''                self.told.setdefault(path, line)'''
+test = "python3 tests/scripts/test_survey_one_run.py OneRun.test_what_the_results_file_says_gives_way_to_the_end_of_the_run"
+reason = "a result is what --results says, which a file's code can write to"
+quick = true
+
+[[fault]]
+id = "survey-one-run-early-last-words"
+file = "scripts/survey_one_run.py"
+old = '''    if len(told) != end["files"] or any('''
+new = '''    if any('''
+test = "python3 tests/scripts/test_survey_one_run.py Words.test_the_last_words"
+reason = "a cut run's output passes for a whole one's"
+quick = true
+
+[[fault]]
+id = "survey-one-run-killed-copy-counts"
+file = "scripts/mathlib-survey.py"
+old = '''        if ENDED_OUTSIDE.search(summary["stopped"]):'''
+new = '''        if False:'''
+test = "python3 tests/scripts/test_survey_one_run.py OneRun.test_a_copy_that_was_killed_is_the_machines_and_one_over_its_limit_is_not"
+reason = "a process that the system ended for want of memory counts against LeanForth, and is not run again"
+quick = true
+
+[[fault]]
+id = "survey-one-run-same-results-as-the-other-way"
+file = "scripts/mathlib-survey.py"
+old = '''**({"way": "one run"} if self.args.one_run else {}), '''
+new = ''''''
+test = "python3 tests/scripts/test_survey_one_run.py OneRun.test_both_ways_do_not_share_results"
+reason = "times of the two ways are mixed in one report"
+quick = true
+
+[[fault]]
+id = "library-left-open"
+file = "src/bridge/library-plan.fs"
+old = '''  lp lp-clashes /memo erase  library-close ;'''
+new = '''  lp lp-clashes /memo erase ;'''
+test = "$GFORTH tests/bridge/units-library.fs"
+reason = "a file's code runs in a process with the library's session open"
+quick = true

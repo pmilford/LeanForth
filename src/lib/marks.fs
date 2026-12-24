@@ -1,6 +1,6 @@
 \ Marks on the numbers 0 .. n-1 that are all taken off at once, whatever n is: for a pass
-\ made again and again over a large numbered set of which it reaches little. A general tool
-\ with no Lean knowledge; on the trust boundary of a caller that believes a mark.
+\ made again and again over a large numbered set of which it reaches little. A general
+\ tool with no Lean knowledge; on the trust boundary of a caller that believes a mark.
 \
 \ The method. Each number has a cell, the number of the pass that marked it last (0:
 \ none); marked is what the present pass has marked. So a new pass clears nothing: it
@@ -31,13 +31,13 @@ require ./module.fs
 lf-lib-private module-open
 lf-lib set-current
 begin-structure /marks
+lf-lib-private set-current
   /slab +field marks-passes   \ by number: the pass that marked it last
   field: marks-pass           \ the present one; -1: none any more
 end-structure
-lf-lib-private set-current
 : marks-made ( marks -- outcome )
-  marks-passes dup slab-live? if drop outcome-ok exit then
-  1 cells dup slab-limit-max rot slab-init ;
+  marks-passes {: passes :}  passes slab-live? if outcome-ok exit then
+  1 cells dup slab-limit-max passes slab-init ;
 \ k more numbers, none of them marked by any pass.
 : marks-more ( k marks -- outcome )
   marks-passes 2dup slab-claim ok-then? if swap slab-at swap cells erase outcome-ok
@@ -47,11 +47,12 @@ lf-lib-private set-current
 : marks-up-to ( n marks -- outcome )
   dup marks-made dup ok? if drop marks-room else nip nip then ;
 : marks-next ( marks -- outcome )
-  marks-pass dup @ epoch+ dup rot !  0> if outcome-ok else outcome-full then ;
+  marks-pass dup @ epoch+ over !  @ 0> if outcome-ok else outcome-full then ;
+: mark-at ( i marks -- a-addr ) marks-passes slab-at ;
 lf-lib set-current
 : marks-start ( n marks -- outcome ) tuck marks-up-to ['] marks-next ok-with nip ;
-: mark-on ( i marks -- ) dup marks-pass @ -rot marks-passes slab-at ! ;
-: mark-on? ( i marks -- flag ) dup marks-pass @ -rot marks-passes slab-at @ = ;
+: mark-on ( i marks -- ) tuck mark-at swap marks-pass @ swap ! ;
+: mark-on? ( i marks -- flag ) tuck mark-at @ swap marks-pass @ = ;
 : marks-free ( marks -- ) dup marks-passes slab-free  /marks erase ;
 module-close
 base !

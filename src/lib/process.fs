@@ -140,7 +140,8 @@ lf-lib-private set-current
 \ The status is a 32-bit number, which the system writes into the low half of a cell of 0.
 : ended ( pid options -- pid' status )
   {: pid options :} scratch-new drop
-  begin pid scratch options scratch cell+ nr-wait4 call-4 dup cut-short = while drop repeat
+  begin pid scratch options scratch cell+ nr-wait4 call-4 dup cut-short =
+  while drop repeat
   scratch @ ;
 : status-of ( pid' status -- status' ) over 0< if drop else nip then ;
 : seconds-us ( a-addr -- us ) dup @ 1000000 * swap cell+ @ + ;   \ a struct timeval

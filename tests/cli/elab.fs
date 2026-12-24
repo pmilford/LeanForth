@@ -283,13 +283,8 @@ T{ ' by-both s" c: accepted; NOT PROVED: depends on A; also on Classical.choice;
 \ the file's last declaration on refused in turn. Never status 0 then, and at least once the
 \ resource limit, with the reason and without a count of what was told before it.
 variable refuse-at   variable limits#   variable zeros#
-\ (The lists' stores are given back first: those of the checks above would be large enough.)
-: given-back ( slab -- ) dup slab-free  1 cells 1048576 rot slab-init drop ;
-: no-lists ( -- )
-  lf-axd-rows given-back  lf-axd-row-of given-back  lf-axd-number given-back
-  lf-axd-axioms given-back  0 lf-axd-state lf-axd-env ! ;
 \ (by-both: the list of the allowed axioms is refused memory too.)
-: short ( -- ) by-both no-lists refuse-at @ heap-refusals ! ;
+: short ( -- ) by-both refuse-at @ heap-refusals ! ;
 : short-seen ( n c-addr u -- ) {: n a u :}
   heap-refusals @ 0= n 0= and if 1 zeros# +! then
   a u s\" \nerror: no memory left to list the axioms; nothing of the file counts" holds
@@ -301,7 +296,7 @@ T{ shorts -> true 0 }T
 \ Of forty axioms the list grows while they are told: those told before it had no room are
 \ not counted either.
 : forty ( -- ) 40 0 do i 0 <# # # [char] x hold #> prop 0 ax add loop ;
-: short-forty ( -- ) forty 0 ends no-lists refuse-at @ heap-refusals ! ;
+: short-forty ( -- ) forty 0 ends refuse-at @ heap-refusals ! ;
 : short-json ( k -- n c-addr u )
   refuse-at ! ['] short-forty fresh true el el-json !
   ['] ran >string-execute  0 heap-refusals ! ;

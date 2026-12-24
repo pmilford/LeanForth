@@ -158,6 +158,9 @@ begin-structure /el
   field: el-ended           \ true: the summary was given
   /marks +field el-marks    \ the slots reached
   /slab +field el-todo      \ slots reached, their dependencies not yet
+  2 cells +field el-walked  \ whose they are: 1 + the slot, and its environment; or 0 0
+  field: el-imported        \ how many of them are the imports'
+  /slab +field el-axioms    \ those of them that are axioms, in slot order
 end-structure
 /el context-record: el
 : packed? ( -- flag ) el el-mark 2@ nip 0<> ;
@@ -371,29 +374,47 @@ texts-end constant seed-files
   trusting? 0= if ?imports-changed then
   outcome>code {: code :} recheck-why string-text code fail ;
 
-\ ---- What a declaration rests on: the library slots its slot reaches, blocks whole.
+\ No memory for a list of what a declaration rests on ends the report as a resource limit.
+: ?listed ( outcome -- )
+  dup ok? if drop exit then  full-or-fault exit-limit <> if axioms-unread throw then
+  s" no memory left to list the axioms; nothing of the file counts" exit-limit fail ;
+
+\ ---- What a declaration rests on: the slots its own reaches, blocks whole.
 : reached? ( d -- flag ) el el-marks mark-on? ;
 : reach-one ( d -- )
   dup reached? if drop exit then
   dup el el-marks mark-on  el el-todo slab-push ?room ;
 : reach ( d -- ) lf-env-first-of ['] reach-one ks-block-each ;
 : none-reached ( -- )
-  lf-input-count el el-marks marks-start ?room  0 el el-todo cells-zeroed ;
-: imported# ( d -- n )
+  0 0 el el-walked 2!  0 el el-imported !  lf-input-count el el-marks marks-start ?listed
+  0 el el-todo cells-zeroed  0 el el-axioms cells-zeroed ;
+: reached-told ( d -- )
+  dup reached? 0= if drop exit then
+  dup ks-library? if 1 el el-imported +! then
+  dup lf-axd-axiom? if el el-axioms slab-push ?listed else drop then ;
+: slots-walk ( d -- )
   none-reached reach
   begin el el-todo slab-count while el el-todo slab-pop ['] reach ks-deps repeat
-  ['] reached? library# ;
+  ['] reached-told ks-slots-each ;
+\ (A declaration's line asks several things of one slot: one walk is for all.)
+: walk-key ( d -- d+1 id ) 1+ lf-env-id ;
+: slots-walked ( d -- )
+  dup walk-key el el-walked 2@ d= if drop exit then
+  dup slots-walk  walk-key el el-walked 2! ;
+: imported# ( d -- n ) slots-walked el el-imported @ ;
 
-\ How many of the slots that imported# has just reached are believed.
+\ How many of the slots that were reached last are believed.
 : believed-reached# ( -- n )
   [: ( d -- flag ) dup reached? swap believed? and ;] library# ;
 
-\ ---- The axioms of a slot, each xt ( d -- ) once; an accepted slot's are always
-\ readable. No memory for the list ends the report as a resource limit.
-: ?listed ( outcome -- )
-  dup ok? if drop exit then  full-or-fault exit-limit <> if axioms-unread throw then
-  s" no memory left to list the axioms; nothing of the file counts" exit-limit fail ;
-: axioms-each ( d xt -- ) lf-env-axiom-deps ?listed ;
+\ ---- The axioms of a slot, each xt ( d -- ) once, in slot order; an accepted slot's are
+\ always readable. (Not the kernel's lf-env-axiom-deps, which makes a table of all slots:
+\ a process that goes on in a library's session has hundreds of thousands, and uses few.)
+: axiom-given ( xt a-addr -- xt ) @ over execute ;
+: axioms-under ( d xt -- outcome )
+  over lf-env-accepted nip ok? 0= if 2drop outcome-invalid exit then
+  swap slots-walked  ['] axiom-given el el-axioms slab-each drop  outcome-ok ;
+: axioms-each ( d xt -- ) axioms-under ?listed ;
 \ The kernel's own bits decide whether a slot is proved, as for `check`. The axioms named
 \ must be those of the same bits: a list that says otherwise is a fault, no verdict. With
 \ --trust-imports an axiom that hides an import's proof is not counted (believed.fs).
@@ -402,7 +423,7 @@ texts-end constant seed-files
 : seen-proved? ( d -- flag )
   0 el el-unlisted ! ['] unlisted+ axioms-each el el-unlisted @ 0= ;
 : proved? ( d -- flag )
-  dup decl-axioms-agree ?listed
+  dup ['] axioms-under decl-axioms-agree ?listed
   trusting? if seen-proved? else decl-axioms lf-env-unproved 0= then ;
 
 \ ---- Names.

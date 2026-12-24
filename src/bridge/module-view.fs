@@ -36,6 +36,8 @@
 \       two proofs Lean has is then not known here
 \   mp-view-free ( -- )  no view, and what this file holds let go (mp-free ends the view,
 \       but leaves that)
+\   mp-view-left ( -- )  the same, and the modules and their index forgotten, in a copy of
+\       the process that ends soon: their memory stays taken (session.fs's ks-left)
 \
 \ Example (one module more than the file imports):
 \   mp-closure  mod-a mp-read  mod-b mp-read  mp-index-all
@@ -74,6 +76,7 @@ lf-bridge set-current
   vw vw-fit slab-free  vw vw-ranks slab-free
   0 mp mp-sight !  0 mp mp-seen !  0 mp mp-more !  vw /vw erase ;
 ' mp-view-free context-teardown
+: mp-view-left ( -- ) vw /vw erase  mp-left ;
 : mp-number ( mod -- number | -1 ) vw vw-numbers number-in ;
 lf-bridge-private set-current
 

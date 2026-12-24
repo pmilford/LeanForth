@@ -102,6 +102,9 @@
 \       constant that the session does not know is refused (cl-refuse) before it is
 \       written, unless kenv, the Environment that the file imported, has that very
 \       object. With 0 every constant is refused
+\   ks-left ( -- )  the constants that the session holds stay held for good, also when
+\       it closes: for a copy of the process that ends soon, as counting each down would
+\       first copy the memory it is in
 \   ks-after! ( xt | 0 -- )  xt ( -- ) run in the open session after each library step,
 \       when a copy of the process may be made
 \   In a copy of a process that has a session (ADR 0025, stage B):
@@ -428,6 +431,8 @@ lf-bridge set-current
   ks ks-set memo-free  ks ks-owners slab-free  ks ks-picked slab-free
   ks ks-steps-of memo-free  ks ks-before nmap-free  ks ks-taken slab-free  ks /ks erase ;
 ' ks-close context-teardown
+: ks-left ( -- )
+  ks ks-known /memo erase  ks ks-before /memo erase  0 ks ks-held ! ;
 lf-bridge-private set-current
 : ks-made ( -- )
   mk-empty-array ks ks-held !  1 1 ks ks-known memo-init ?room
