@@ -8,7 +8,7 @@ equal to Lean's, most frequent first.
   python3 scripts/mathlib-survey.py --mathlib DIR --make-sample
   python3 scripts/mathlib-survey.py --mathlib DIR --out DIR --seeds DIR --lean LEAN --gforth GFORTH
       [--set size|folder|all] [--spread N] [--limit N] [--jobs 3] [--resume] [--report-only]
-      [--time 1800] [--memory 8000] [--free 3500]
+      [--time 1800] [--memory 8000] [--free 5500] [--one-run]
   python3 scripts/mathlib-survey.py --library DIR --mathlib DIR ... (the same)
 
 --library DIR surveys another built library of the pinned Lean, such as Physlib: all below holds
@@ -34,6 +34,11 @@ as a guard against a run that only waits, of wall time (--wall, 5 times --time)
 system refused is no result (patient_run tries again). Pinned Lean runs the same file with the
 same options once; its answer is kept in OUT/lean. The files run in an order in which every
 beginning is spread over the set, so that a cut survey is not one of the smallest files only.
+
+With --one-run the files go through one run of `elab --all --jobs N`, which checks each imported constant once
+for all of them (ADR 0025): far less time a file, one large library process, --time and --memory for each copy
+that it makes. survey_one_run.py has the text on what is stored of it, and when. Its results are kept apart from
+those of the way above, so each has its own report.
 
 What is stored is what was run and measured (OUT/VERSION/files/*.json, logs/), with all a result
 depends on: VERSION names LeanForth's source, the launchers, Gforth and the seeds; the record
