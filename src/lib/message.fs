@@ -28,6 +28,7 @@
 \ State: none. Helpers are private in lf-lib-private. Cost: one pass over the text.
 
 base @ decimal
+require ./outcome.fs
 require ./portability.fs
 require ./bytes.fs
 require ./decimal.fs
