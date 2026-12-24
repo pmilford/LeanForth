@@ -33,10 +33,14 @@
 \   cl-known? ( cinfo -- flag )  this object was met before; cl-written? ( cinfo -- flag )
 \                         it was written
 \   cl-ok? ( -- flag )  cl-outcome ( -- outcome )  the first refusal stays;
+\       cl-quietly ( i*x xt -- j*x )  xt run; whatever it refuses is let go, and what was
+\       refused before stays (xt dumps nothing);
 \       cl-refuse ( s outcome -- ) refuses (s consumed), cl-reason ( -- s | 0 )
 \       is the first refusal's reason (0 when emit refused), cl-culprit
 \       ( -- name | 0 ) the constant it is about, both borrowed
 \   cl-hold ( cinfo -- )  this object counts as written: the caller has it already
+\   cl-had! ( xt -- )     xt ( cinfo -- flag ) asked of each constant met first,
+\       before what it uses: true, the caller has it and all it uses (cl-start: none)
 \   cl-own-names! ( names -- )  the names of a block being added, a List (borrowed
 \       until the next call; none is box 0): cl-deps passes them by in e itself, though
 \       find does not know them; a constant that e needs may not use them
@@ -98,6 +102,7 @@ begin-structure /cl
   field: cl-own             \ the names of the block being added, a List (borrowed)
   field: cl-mine-xt         \ the test of the names cl-deps passes by
   field: cl-pass-xt         \ the one in use: that, or none inside a constant
+  field: cl-had-xt          \ whether the caller has a constant already
   field: cl-written         \ the constants written
   field: cl-unit-refused    \ true: the emit hook refused the last unit
   field: cl-nat  field: cl-char  field: cl-string  field: cl-eq
@@ -133,6 +138,13 @@ lf-bridge-private set-current
 : said ( name c-addr1 u1 c-addr2 u2 -- ) 2>r 2 pick blame about 2r> msg+ invalid ;
 \ An outcome without a reason (the caller's emit): the constant is the reason.
 : refused ( outcome -- ) cl cl-status outcome-first! ;
+: no-refusal ( -- ) outcome-ok cl cl-status !  0 cl cl-why !  0 cl cl-about ! ;
+lf-bridge set-current
+: cl-quietly ( i*x xt -- j*x )
+  cl cl-status @ cl cl-why @ cl cl-about @ {: xt st why about :}
+  no-refusal xt execute  cl cl-why held-go  cl cl-about held-go
+  st cl cl-status !  why cl cl-why !  about cl cl-about ! ;
+lf-bridge-private set-current
 
 \ ---- Names: from a dotted text, Lean's Name of its parts.
 \ The name n with the first part of the text appended; the rest of the text.
@@ -169,6 +181,7 @@ texts-end constant quot-texts
 : mark! ( u cinfo -- ) 0 cl cl-marks memo! ?room ;
 lf-bridge set-current
 : cl-written? ( cinfo -- flag ) mark 2 = ;
+: cl-hold ( cinfo -- ) 2 swap mark! ;
 lf-bridge-private set-current
 \ (One already written stays so, when a later block names it as its own.)
 : met! ( cinfo -- )
@@ -303,8 +316,9 @@ lf-bridge-private set-current
 : dump-kind ( cinfo -- )
   dup met! dup dup cinfo-kind by-kind xt-table@ execute  dup must-be-written
   cl-ok? if drop else info-name blame then ;
+: dump-new ( cinfo -- ) dup cl cl-had-xt @ execute if cl-hold else dump-kind then ;
 : dump-info ( cinfo -- )
-  dup mark ?dup 0= if dump-kind exit then
+  dup mark ?dup 0= if dump-new exit then
   3 - dup 0< if 2drop else failed-again info-name blame then ;
 : (dump) ( name -- )
   cl-ok? 0= if drop exit then
@@ -335,10 +349,10 @@ lf-bridge set-current
 : cl-known? ( cinfo -- flag ) mark 0<> ;
 : cl-new? ( cinfo -- flag )
   dup 0 cl cl-marks memo-at if drop false else 0 swap mark! true then ;
-: cl-hold ( cinfo -- ) 2 swap mark! ;
 : cl-done ( -- n ) cl cl-written @ ;
 : cl-emit! ( emit -- ) cl cl-emit-xt ! ;
 : cl-own-names! ( names -- ) cl cl-own ! ;
+: cl-had! ( xt -- ) cl cl-had-xt ! ;
 : cl-again ( -- )
   cl-ok? if exit then
   failure+ ['] failed-mark open-each
@@ -362,6 +376,7 @@ lf-bridge set-current
 ' cl-free context-teardown
 : cl-start ( find recs emit -- )
   cl-free cl /cl erase cl-emit! cl cl-recs-xt ! cl cl-find-xt !
-  0 box cl-own-names! ['] listed-own? cl-mine! names-made stores-made ;
+  0 box cl-own-names! ['] listed-own? cl-mine!  ['] none-pass cl-had!
+  names-made stores-made ;
 bridge-close
 base !

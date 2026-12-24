@@ -18,8 +18,8 @@ reason = "a report that says why nothing was compared counts as a comparison"
 [[fault]]
 id = "all-uncompared-uncounted"
 file = "src/cli/elab-all.fs"
-old = '''it-compared @ 0= 1 and +'''
-new = '''it-built @ 0= 1 and +'''
+old = '''it-compared @ 0= ;] items-with'''
+new = '''it-built @ 0= ;] items-with'''
 test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
 reason = "the text report leaves a file out of those not compared though nothing of it was compared"
 

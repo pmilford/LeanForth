@@ -9,7 +9,9 @@
 \ nmap-of ( name map -- x | 0 ) too, nmap-number ( name map -- n | 0 ) as a number;
 \ nmap! ( x name map -- ) puts x (consumed; the name, borrowed, counted
 \ once more for a new pair), box 0 to take the entry out; nmap-free
-\ ( map -- ) lets every bucket go.
+\ ( map -- ) lets every bucket go. A number from 0 on by a name: number-put!
+\ ( k name map -- ), number-in ( name map -- k | -1 ).
+\ named-in? ( name a -- flag )  a name in a Lean Array of them, one after another.
 \
 \ Example (with the runtime loaded):
 \   create m /memo allot  m /memo erase
@@ -39,5 +41,10 @@ lf-bridge set-current
   name map nmap-entry ?dup if dup tl dec 1 x ctor-set exit then
   name dup inc x 0 ctor-2  name map bucket 1 ctor-2 map bucket! ;
 : nmap-free ( map -- ) cache-free ;
+\ (Kept as one more than it in a box: box 0 is no entry.)
+: number-put! ( k name map -- ) 2>r 1+ box 2r> nmap! ;
+: number-in ( name map -- k | -1 ) nmap-number 1- ;
+: named-same ( name1 name2 -- name1 name2 | name1 0 ) 2dup name-eq 0= if drop 0 then ;
+: named-in? ( name a -- flag ) ['] named-same array-first nip 0<> ;
 bridge-close
 base !

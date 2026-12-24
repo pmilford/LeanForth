@@ -24,13 +24,13 @@ variable env
 variable imports'   variable regions'   variable modules'   variable datas'
 variable whole'     \ true: every import was read whole (EnvironmentHeader.importAllModules)
 variable flagged'   \ EnvironmentHeader.isModule
-: ci ( decl -- cinfo ) dup obj-tag swap decl-val swap cinfo-new ;
 : names-of ( consts -- names )
   mk-empty-array swap [: ( a cinfo -- a' ) cinfo-nm dup inc array-push ;] array-each ;
 : md-of ( imports consts module? -- md ) {: i c m :}
   i c names-of c mk-empty-array mk-empty-array 0 5 1 alloc-ctor
   4 field! 3 field! 2 field! 1 field! 0 field! 5 cells m flag-at ;
-: md-part ( c1 .. cn n -- md ) exprs mk-empty-array swap 1 md-of ;   \ a part of a `module`
+mk-empty-array constant no-imports   \ (one Array for all parts of a module, as Lean writes them)
+: md-part ( c1 .. cn n -- md ) exprs no-imports counted swap 1 md-of ;   \ a part of a `module`
 : import-of ( mod -- import ) 0 1 3 alloc-ctor 0 field! ;
 : held, ( x a-addr -- ) dup >r @ swap array-push r> ! ;
 : region+ ( md -- ) s" r" mk-string swap 0 2 0 alloc-ctor 1 field! 0 field! regions' held, ;
@@ -58,8 +58,16 @@ variable flagged'   \ EnvironmentHeader.isModule
   mk-empty-array regions' !  mk-empty-array modules' !  mk-empty-array datas' ! ;
 \ A module, by its main and its private part; the file sees what the main part has.
 : module+ ( mod main private -- ) {: m main p :}
-  main ref region+  mk-empty-array mk-empty-array 1 md-of region+  p region+
+  main ref region+  no-imports counted mk-empty-array 1 md-of region+  p region+
   m 1 main listed+  main md-constants ['] sees array-each ;
+\ Lean's map of the modules' numbers without a name, or with another number for it.
+variable kept
+: homes-without ( name -- )
+  0 box kept !  homes @ [: ( name pair -- name )
+    2dup 0 ctor-get name-eq if drop else dup inc kept @ list-cons kept ! then ;] list-each drop
+  kept @ homes ! ;
+: home-is ( number c-addr u -- )
+  nm dup homes-without  swap box 0 ctor-2 homes @ list-cons homes ! ;
 : header' ( -- header )
   0 box imports' @ ref regions' @ ref modules' @ ref 0 box
   whole' @ if modules' @ ref else mk-empty-array then

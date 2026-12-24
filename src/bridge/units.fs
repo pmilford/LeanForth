@@ -45,7 +45,6 @@
 \       handed-beside? ( name -- flag )  such a one that the kernel did check, but that
 \       the finished file has another constant beside; handed-misshown ( -- a )  an Array
 \       of pairs: a misshown name and, boxed, whether the finished file lacks it;
-\       named-in? ( name a -- flag )  a name in an Array of them;
 \       handed-own# ( -- n )  how many constants of its own the file ended with, -1 not
 \       said
 \
@@ -117,8 +116,6 @@ lf-bridge set-current
 : handed-replaced ( name -- state | 0 ) un un-replaced nmap-number ;
 : handed-unowned ( -- a ) un un-unowned @ ;
 : handed-misshown ( -- a ) un un-misshown @ ;
-: named-same ( name1 name2 -- name1 name2 | name1 0 ) 2dup name-eq 0= if drop 0 then ;
-: named-in? ( name a -- flag ) ['] named-same array-first nip 0<> ;
 : handed-beside? ( name -- flag ) un un-beside @ named-in? ;
 : handed-own# ( -- n ) un un-own @ 1- ;
 

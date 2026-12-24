@@ -16,9 +16,13 @@ bridge-bind
 \ (A refusal that nothing cleared is of no matter to the reading of the public part.)
 : handed ( env kenv -- flag )
   dup world-kenv !  swap as-env swap  s" refused before" msg-new invalid  out-new public' @ out units-write ;
+[defined] by-library [if]   \ units-library.fs
+  include library-way.fs
+[else]
 : checked ( -- outcome )
   recheck-free refusals-free  out$ copied units-read 0= abort" no text"
   ['] world-parts true units-check ;
+[then]
 variable handed?   \ the last world's public part could be read
 : second-check ( env kenv -- outcome )
   handed dup handed? ! if checked else ks-close outcome-invalid then ;

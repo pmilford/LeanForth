@@ -10,7 +10,6 @@ include env-double.fs
 
 /memo context-record: world        \ a name -> its constant
 variable emitted   variable visited
-: ci ( decl -- cinfo ) dup obj-tag swap decl-val swap cinfo-new ;
 : world+ ( decl -- ) ci dup info-name world nmap! ;
 : find-in ( name -- cinfo true | false ) world nmap@ ;
 : emitted+ ( cinfo n xt -- outcome ) 2drop drop 1 emitted +! outcome-ok ;
@@ -49,5 +48,21 @@ T{ 100 visits emitted @ 2000 visits emitted @ -> 40 100 40 2000 }T
 begun  1 good 1 bad
 T{ 1 s" bad" numbered find-in drop met! 1 s" good" numbered dump cl cl-open slab-count
    -> outcome-ok 1 }T
+\ What is asked quietly refuses nothing, and a refusal from before stays as it was.
+: refuses ( n -- n+1 ) 1+ s" not this" msg-new outcome-rejected cl-refuse s" x" nm blame ;
+: reason= ( c-addr u -- flag ) cl-reason ?dup if string-text compare 0= else 2drop false then ;
+begun
+T{ 4 ' refuses cl-quietly cl-outcome cl-reason cl-culprit -> 5 outcome-ok 0 0 }T
+s" the first" msg-new outcome-invalid cl-refuse
+T{ 4 ' refuses cl-quietly cl-outcome s" the first" reason= cl-culprit -> 5 outcome-invalid true 0 }T
+cl-again
+\ A constant that the caller has is asked for once, before what it uses (bad uses one that
+\ does not exist), and counts as written; what uses it is written.
+variable had#
+: have-bad? ( cinfo -- flag )
+  1 had# +!  info-name name-pre s" bad" nm name-eq 0<> ;
+begun 0 had# !  ' have-bad? cl-had!  0 good 0 bad 0 user
+T{ 0 s" user" numbered dump 0 s" bad" numbered dump emitted @ had# @
+   0 s" bad" numbered find-in drop cl-written? -> outcome-ok outcome-ok 1 2 true }T
 T{ cl-free cl cl-open slab-count world nmap-free -> 0 }T
 cr .( bridge/closure: done) cr bye

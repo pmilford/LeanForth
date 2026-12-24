@@ -51,6 +51,7 @@ previous
 : opaque-val ( cval value all unsafe -- val )
   >r 0 3 1 alloc-ctor 2 field! 1 field! 0 field! 3 cells r> flag-at ;
 : decl ( val kind -- decl ) ctor-1 ;
+: ci ( decl -- cinfo ) dup obj-tag swap decl-val swap cinfo-new ;   \ its constant, as an environment has it
 s" A" nm constant nA
 : A ( -- e ) nA dup inc 0 box expr-mk-const ;
 \ The "all" list of a declaration: its own name, shared.

@@ -118,6 +118,7 @@
         "wrongAttempts": {"type": "integer", "minimum": 0},
         "importedNotChecked": {"type": "integer", "minimum": 0},
         "importedChecked": {"type": "integer", "minimum": 0},
+        "importedCheckedBefore": {"type": "integer", "minimum": 0, "description": "in a run of elab --all: how many of importedChecked the run's library process had checked before the file, once for all files (with those of Eq and the quotient that its session begins with)"},
         "importedHidden": {"type": "integer", "minimum": 0},
         "importedBelieved": {"type": "integer", "minimum": 0, "description": "with importsTrusted true: the imported constants reached whose hidden proof or body was not checked; not among importedChecked"},
         "status": {"type": "integer", "minimum": 0, "maximum": 7}

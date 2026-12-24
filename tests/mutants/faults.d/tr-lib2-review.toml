@@ -191,9 +191,9 @@ reason = "a theorem of the file's stands for an import of its name with another 
 
 [[fault]]
 id = "trlib2r-object-one-module"
-file = "src/bridge/units-check.fs"
-old = '''  n mp-home dup 0< if drop 0 else x n rot object-in then ;'''
-new = '''  0 ;'''
+file = "src/bridge/recheck.fs"
+old = '''  x n n mp-home held-in? if n mp-home else x n holder-among then ;'''
+new = '''  -1 ;'''
 test = "$GFORTH -r 16M tests/bridge/units.fs"
 reason = "of a theorem that two modules have, the object of the one under the name of the other is refused"
 

@@ -23,7 +23,8 @@ s" elab-runs-results" scratch-file 2constant results$
 variable open-before   variable once  once off
 : first? ( -- flag ) once @ 0= once on ;
 : opens-noted ( -- ) first? if open# open-before ! then ;
-: by-name ( -- )
+defer by-name'   ' noop is by-name'   \ a test's own
+: by-name ( -- )  by-name'
   s" wrong.lean" named? if errors-only exit then
   s" ends.lean" named? if ends-itself exit then
   s" dies.lean" named? if signalled exit then
@@ -90,7 +91,9 @@ T{ s\" ],\"declarations\":\"as the file's code handed them over\"," told?
 T{ s\" ,\"status\":0," told?  s\" \"builtModule\":null" told?
    s\" \"file\":\"PlainModule.lean\",\"status\":7," told?  s\" \"onlyInLean\":{\"constants\":1,\"first\":[\"A\"]}" told?
    -> true true true true }T
+\ One that no file of the list imports is read for its own file.
 parsed-imports off
+T{ s" PlainModule.lean" listed{ s" --compare-all" arg+ ran$ -> 7 }T
 
 \ A file that is not below this folder has no module's name.
 T{ s" /good.lean" listed{ s" --compare-all" arg+ ran$ -> 0 }T
@@ -104,6 +107,20 @@ T{ s\" quits.lean\nmute.lean\ngood.lean" listed{ ran$ -> 5 }T
 T{ s" quits.lean: stopped: the process of this file ended without its whole message (status 5)" told?
    s" mute.lean: stopped: the process of this file ended without its whole message (status 5)" told?
    s" good.lean: accepted: 3 declarations; refused: 0 (status 0)" told? -> true true true }T
+\ A report over the library that does not accept the whole file is none: it is checked again,
+\ and its line says why; so is one whose first check died. A good one is not.
+T{ s\" good.lean\nwrong.lean\nquits.lean" listed{ s" --json" arg+ ran$ -> 5 }T
+T{ s\" \"file\":\"good.lean\",\"status\":0," told?
+   s\" \"checkedAgain\":\"over the constants checked before it: Lean reported errors; no declaration counts as accepted\",\"status\":1," told?
+   s\" \"checkedAgain\":\"the process of this file ended without its whole message\",\"status\":5," told?
+   s\" \"libraryConstants\":0,\"libraryNotTaken\":0,\"filesCheckedAgain\":2,\"libraryFault\":false,\"files\":3," told?
+   -> true true true true }T
+\ (Once is enough: the second check that dies is the file's own loss.) A check over its
+\ limit is not made again: it would only pass it again.
+: check-loops ( -- ) s" long.lean" in-check? if loops then ;
+' check-loops is header-read'
+T{ s" long.lean" listed{ s" --json" arg+ s" --max-seconds" arg+ s" 3" arg+ ran$ -> 3 }T
+T{ s\" \"checkedAgain\"" told?  s\" \"filesCheckedAgain\":0," told? -> false true }T
 \ The copy that reads the headers dies.
 : dies-reading ( -- ) 3 process-end ;
 ' dies-reading is header-read'
@@ -117,16 +134,35 @@ T{ s" good.lean" listed{ s" the headers of the files could not be read" refused-
 ' files-gone is path-read'
 T{ s" good.lean" listed{ s" good.lean: accepted: 3 declarations; refused: 0 (status 0)" refused-as -> 0 true }T
 ' noop is path-read'
-\ The results file is not open where a file's code runs; a session open in the process of the
-\ run: no copy is made; the checking copy reads no file's text again, and no module that was
+\ The results file is not open where a file's code runs; a session of the
+\ kernel in which a check threw, open in the process of the run: no copy is made; the checking copy reads no file's text again, and no module that was
 \ not read before any file's code.
 ' opens-noted is path-read'
 T{ s" peeks.lean" listed{ s" --results" arg+ results$ arg+ ran$ -> 0 }T
-: in-session ( -- ) first? if world{ full-view' good then ;
+: in-session ( -- ) first? if world{ full-view' good lf-env-spend then ;
 ' in-session is path-read'
 T{ s" good.lean" listed{ s" a copy was asked for while something was being done" refused-as -> 5 true }T
 ' noop is path-read'
 T{ s" once.lean" listed{ ran$ -> 0 }T
+\ The library's session, open and at rest, is closed in the copy that runs a file's code, and
+\ in the one that checks a file again, but not in the first check, which here ends then.
+\ (The session has the double's p and q already: so 2, and 5 had the second check ended too.)
+: session-open ( -- ) first? if world{ full-view' good then ;
+: ends-open ( -- ) s" keeps.lean" in-check? kss-open? and if 3 process-end then ;
+: code-closed ( -- ) s" code.lean" named? kss-open? and if ends-itself then ;
+' session-open is path-read'   ' ends-open is header-read'   ' code-closed is by-name'
+T{ s" keeps.lean" listed{ s" --json" arg+ ran$ -> 2 }T
+T{ s\" \"checkedAgain\":\"the process of this file ended without its whole message\",\"status\":2," told? -> true }T
+T{ s" code.lean" listed{ ran$ s" ended the process itself" told? -> 2 false }T
+' noop is path-read'   ' noop is header-read'   ' noop is by-name'
+\ In the middle of a step of the kernel no copy is made.
+variable at-rest   \ what ?at-rest threw there
+: rest-asked ( -- outcome ) ['] ?at-rest catch at-rest !  outcome-invalid ;
+: asked-within ( -- )   \ while a step's lines are written
+  world{ full-view' good  0 [: drop false ;] 0 ks-over!
+  s" m" type0 prop 1 def ci 1 exprs default-fuel 0 ['] rest-asked 1 ks-run-lines drop
+  0 0 0 ks-over! ;
+T{ at-rest off  asked-within  at-rest @ 0<>  ks-close ' ?at-rest catch -> true 0 }T
 : imports-late ( -- ) s" late.lean" in-check? if plain-imports parsed-imports ! then ;
 ' imports-late is header-read'
 s" LEAN_PATH" s" tests/bridge/fixtures" 1 setenv drop
@@ -150,7 +186,9 @@ create names /slab allot  names /slab erase
   s" a.lean" listed{ json-tools-made list$ al al-list 2! list-read  s" " mk-string 0 item it-text !
   1 1000 names slab-init drop  3 parsed-imports !  names 0 one-planned  parsed-imports off ;
 T{ planned-on names slab-count -> 0 }T
-T{ ' good status-of ' ?at-rest catch 0<> -> 0 true }T
+\ (A session at rest may be copied: the library's; one in which a check threw may not.)
+: spent! ( flag -- ) lf-env-worker lf-worker-spent ! ;
+T{ ' good status-of ' ?at-rest catch  true spent! ' ?at-rest catch 0<>  false spent! -> 0 0 true }T
 T{ al al-separate off no-copies al al-separate @ -> true }T
 
 \ ---- With the file: a process each, by the double of bin/leanforth.
@@ -162,6 +200,54 @@ T{ s" good.lean: fine (status 0)" told?  s" wrong.lean: not fine (status 1)" tol
    s" slow.lean: stopped: the process of this file passed its limit of time (status 3)" told?
    s" other.lean: stopped: the process of this file ended without its whole report, with status " told?
    s" files: 4; with status 0: 1; each checked in a process of its own" told? -> true true true true true }T
+\ A check of the library threw: what has no report yet is checked by processes of its own.
+: throws-once ( -- ) first? if true spent! then ;
+' throws-once is path-read'
+T{ s\" good.lean\nwrong.lean\ngone.lean" listed{ s" --json" arg+ s" --jobs" arg+ s" 2" arg+ ran$ -> 4 }T
+' noop is path-read'
+T{ s\" \"way\":\"with-file\",\"file\":\"good.lean\",\"status\":0," told?
+   s\" \"way\":\"with-file\",\"file\":\"wrong.lean\",\"status\":1," told?
+   s\" \"way\":\"in-this-run\",\"file\":\"gone.lean\"" told?  s\" \"libraryFault\":true" told?
+   -> true true true true }T
+' throws-once is path-read'   once off
+T{ s" good.lean" listed{ ran$  s" files: 1; with status 0: 1; each checked in this run" told?
+   s" the check of the library ended in a fault: the files after it were checked each in a process of its own" told?
+   -> 0 true true }T
+' noop is path-read'
+\ Memory that runs out while the library plans, outside any check of the kernel: the same,
+\ and every file has its line in F.
+: no-memory ( md -- flag ) drop out-of-memory false ;
+: plan-fails ( -- ) ['] no-memory ['] view-made replace-word ;
+: results-lines ( -- n )
+  results$ slurp-file over >r 0 -rot [: ( n c-addr u -- n' ) 2drop 1+ ;] lines-each r> free throw ;
+s" LEAN_PATH" s" tests/bridge/fixtures" 1 setenv drop   ' plan-fails is before-run
+T{ s\" good.lean\nPlainModule.lean\nwrong.lean" listed{ s" --json" arg+ s" --results" arg+ results$ arg+
+   importing ran$ -> 5 }T
+T{ s\" \"way\":\"with-file\",\"file\":\"wrong.lean\",\"status\":1," told?
+   s\" \"file\":\"PlainModule.lean\"" told?  s\" \"libraryFault\":true" told?  results-lines
+   -> true true true 3 }T
+\ Ctrl-C ends the run, with a status that is not 0 and no file checked in another way: sent
+\ to the process of the run while the library plans, and between two files.
+: signalled-self ( -- ) 0 39 call-1 2 62 call-2 drop ;
+: stopped-there ( -- ) signalled-self loops ;
+: in-plan ( md -- flag ) drop stopped-there false ;
+: plan-stopped ( -- ) ['] in-plan ['] view-made replace-word ;
+: no-report? ( -- flag ) s" with-file" told? s\" \"status0\"" told? or 0= ;
+' plan-stopped is before-run
+T{ s\" PlainModule.lean\ngood.lean" listed{ s" --json" arg+ importing ran$  no-report? -> 5 true }T
+variable served
+: second-served ( -- ) 1 served +!  served @ 2 = if stopped-there then ;
+: between-stopped ( -- ) served off  ['] second-served ['] copies-served replace-word ;
+' between-stopped is before-run   parsed-imports off
+T{ s\" good.lean\ngood.lean\ngood.lean" listed{ s" --json" arg+ ran$  no-report? -> 5 true }T
+\ A file that reaches two proofs of one theorem over other axioms is not answered by its
+\ check here, but by a process of its own; the library is not at fault.
+: two-proofs-seen ( -- ) [: true ;] ['] mp-two-proofs? replace-word ;
+' two-proofs-seen is before-run
+T{ s" good.lean" listed{ s" --json" arg+ ran$ -> 0 }T
+T{ s\" \"way\":\"with-file\",\"file\":\"good.lean\",\"checkedAgain\":\"two modules that it imports prove one theorem over different axioms\",\"status\":0," told?
+   s\" \"filesCheckedAgain\":1,\"libraryFault\":false" told? -> true true }T
+' noop is before-run   results$ delete-file throw
 T{ s\" a\zb.lean" separate{ s" a zero byte in an argument" refused-as -> 4 true }T
 T{ s" good.lean" separate{ s" --json" arg+ ran$ s\" \"way\":\"with-file\"" told? s\" \"declarations\"" told? -> 0 true false }T
 s" LEANFORTH_LAUNCHER" unsetenv drop

@@ -5,7 +5,7 @@
 
 One list with files that pass, one with a wrong proof, one that ends its process, one that
 never ends, one that is missing, one that imports another's module, and files beside their own and
-an altered module file of pinned Lean (--compare-all). The run where the files share a process
+an altered module file of pinned Lean (--compare-all). Files over two proofs of one theorem too. The run where the files share a process
 that read the modules, and the one where each has a process of its own (--separate), must give each file the
 status it should have, and the same lines, axioms, constants and comparisons. Every line is
 checked by its schema.
@@ -54,16 +54,57 @@ ATTACKS = [
 # One that writes over a seed, a copy in this test's folder, before most of Lean's code was needed.
 SPOILS_SEED = ('#eval IO.FS.writeFile "seeds/lean.seed" "gone"\n'
                'theorem after (a b : Nat) (h : a < b) : a + 1 ≤ b := by omega\n')
+# One theorem with two proofs, one of them an axiom; files that import both in each order, without and with
+# a `module` header. Lean's environment has the proof read last; its `#print axioms` tells of the first.
+PROOFS = {
+    "T1": "theorem tw : 1 + 1 = 2 := rfl\n",
+    "T2": "axiom cheat : 1 + 1 = 2\ntheorem tw : 1 + 1 = 2 := cheat\n",
+    "TM1": "module\npublic theorem tw : 1 + 1 = 2 := rfl\n",
+    "TM2": "module\npublic axiom cheat : 1 + 1 = 2\npublic theorem tw : 1 + 1 = 2 := cheat\n",
+    "T3": "theorem same : 1 + 1 = 2 := rfl\n",
+    "T4": "theorem same : 1 + 1 = 2 := id rfl\n",
+    "MX": "module\nimport TM2\nimport TM1\npublic theorem tx : 1 + 1 = 2 := tw\n",
+    "V2": "module\nimport TM1\npublic theorem ty : 1 + 1 = 2 := tw\n",
+    "V1": "module\nimport TM2\npublic import V2\npublic theorem tv : 1 + 1 = 2 := tw\n",
+}
+OVER_BOTH = {   # the file: its header, the axioms of the proof that it rests on, those that Lean prints
+    "G12.lean": ("import T1\nimport T2\n", ["cheat"], "does not depend on any axioms"),
+    "G21.lean": ("import T2\nimport T1\n", [], "depends on axioms: [cheat]"),
+    "H12.lean": ("module\nimport TM1\nimport TM2\n", ["cheat"], "does not depend on any axioms"),
+    "H21.lean": ("module\nimport TM2\nimport TM1\n", [], "depends on axioms: [cheat]"),
+    # One of the two proofs only behind an import that Lean leaves out (re-check of 2026-12-24, R1).
+    "Y21.lean": ("module\nimport TM2\nimport MX\n", ["cheat"], ""),
+    "Y12.lean": ("module\nimport TM1\nimport MX\n", [], ""),
+    "Z.lean": ("module\nimport V1\n", ["cheat"], ""),
+    # Two proofs that rest on the same axioms: the file is answered over the library.
+    "S.lean": ("import T3\nimport T4\n", [], "does not depend on any axioms"),
+}
+# Another file of the list brings in another constant of the name first (second re-check, R4).
+UNLIKE = {
+    "OA": "module\npublic theorem foo : 1 + 1 = 2 ∧ True := ⟨rfl, trivial⟩\n",
+    "OB": "module\npublic axiom cheatB : 1 + 1 = 2\npublic theorem foo : 1 + 1 = 2 := cheatB\n",
+    "OC": "module\npublic theorem foo : 1 + 1 = 2 := rfl\n",
+    "OY": "module\nimport OB\nimport OC\npublic theorem ty : 1 + 1 = 2 := foo\n",
+    "OP": "module\nimport OB\npublic theorem uw : 1 + 1 = 2 := foo\n",
+    "OR": "module\npublic theorem uw : 1 + 1 = 2 := rfl\n",
+    "OX": "module\nimport OP\nimport OR\npublic theorem ux : 1 + 1 = 2 := uw\n",
+    "K0": "module\nimport OA\ntheorem k : 1 + 1 = 2 := foo.1\n",
+    "K1": "module\nimport OP\nimport OX\ntheorem g : 1 + 1 = 2 := ux\n",
+    "K2": "module\nimport OB\nimport OY\ntheorem g : 1 + 1 = 2 := ty\n",
+}
+BY = {"S.lean": "same", "Y21.lean": "tx", "Y12.lean": "tx", "Z.lean": "(fun _ => tv : 1 + 1 = 2 → 1 + 1 = 2) ty"}   # else tw
 # What only one way can tell (docs/user/ELAB.md, "Many files").
-ONLY_ONE_WAY = ("importedNotChecked", "importedHidden", "importedChecked")
+ONLY_ONE_WAY = ("importedNotChecked", "importedHidden", "importedChecked", "importedCheckedBefore")
 
 
 def unordered(thing):
-    """A comparison's few names stand in another order in each way: all of them sorted, or none."""
+    """What stands in another order in each way: a comparison's few names, all of them sorted or
+    none; a declaration's axioms, which come in the order in which the kernel took them in."""
     if isinstance(thing, dict) and set(thing) == {"constants", "first"}:
         names = sorted(thing["first"]) if thing["constants"] == len(thing["first"]) else None
         return {"constants": thing["constants"], "first": names}
-    return {k: unordered(v) for k, v in thing.items()} if isinstance(thing, dict) else thing
+    return {k: sorted(v) if k in ("axioms", "axiomsSeen") else unordered(v)
+            for k, v in thing.items()} if isinstance(thing, dict) else thing
 
 
 def why(record):
@@ -74,13 +115,19 @@ def why(record):
 
 def shared(record):
     """What both ways must say of a file, whatever the order of its lines (docs/user/ELAB.md)."""
-    lines = [{k: unordered(v) for k, v in line.items() if k not in ONLY_ONE_WAY}
+    lines = [unordered({k: v for k, v in line.items() if k not in ONLY_ONE_WAY})
              for line in record["report"]]
     if any("stopped" in line for line in lines):   # what was checked until then is one way's only
         return {"status": record["status"], "builtModule": record.get("builtModule")}
     lines.sort(key=lambda line: json.dumps(line, sort_keys=True))
     return {"status": record["status"], "report": lines, "builtModule": record.get("builtModule"),
             "printed": record["printed"]}
+
+
+def checked_before(record):
+    """Of the imported constants checked for a file, how many before it, and how many in all; None: not told."""
+    last = record.get("report", [{}])[-1]
+    return (last["importedCheckedBefore"], last["importedChecked"]) if "importedCheckedBefore" in last else None
 
 
 def differences(one, other):
@@ -90,6 +137,66 @@ def differences(one, other):
     if isinstance(one, list) and isinstance(other, list) and len(one) == len(other):
         return [d for a, b in zip(one, other) for d in differences(a, b)][:5]
     return [] if one == other else [f"{str(one)[:150]} | {str(other)[:150]}"]
+
+
+def two_proofs(expect, elab, compiled, lean, folder):
+    """The axioms are those of the proof that Lean's environment has, whichever way it is checked, and the
+    status goes by them; what the file itself prints is what pinned Lean prints."""
+    for module, text in PROOFS.items():
+        compiled(module, text)
+    for file, (header, _, _) in OVER_BOTH.items():
+        compiled(file.removesuffix(".lean"), f"{header}theorem g : 1 + 1 = 2 := {BY.get(file, 'tw')}\n#print axioms g\n")
+    (folder / "proofs").write_text("".join(f"{file}\n" for file in OVER_BOTH))
+
+    def lines_of(*more):
+        run = elab("--json", "--strict-axioms", *more)
+        return run, [json.loads(line) for line in run.stdout.splitlines() if line.startswith("{")]
+
+    runs = {way: {line["file"]: line for line in lines_of("--all", "proofs", *more)[1] if "file" in line}
+            for way, *more in (("in this run",), ("--separate", "--separate"))}
+    for file, (_, axioms, printed) in OVER_BOTH.items():
+        said = subprocess.run([lean, file], cwd=folder, capture_output=True, text=True,
+                              env=dict(os.environ, LEAN_PATH=str(folder / "built"))).stdout
+        run, alone = lines_of(file)
+        reports = {way: records.get(file, {}) for way, records in runs.items()}
+        found = {way: (record.get("status"), record.get("report", []), record.get("printed", ""))
+                 for way, record in reports.items()}
+        found["alone"] = (run.returncode, alone, run.stdout)
+        for way, (status, report, text) in found.items():
+            told = [line.get("axioms") for line in report if "declaration" in line]
+            expect(f"{file} {way}: the axioms of the proof that Lean's environment has {told}, status {status}",
+                   told == [axioms] and status == (6 if axioms else 0))
+            expect(f"{file} {way}: its own #print axioms says what Lean's does ({said.strip()})",
+                   printed in said and said.strip() in text)
+        record = reports["in this run"]
+        counts, apart = checked_before(record), "different axioms" in record.get("checkedAgain", "")
+        if file == "S.lean":
+            expect(f"{file}: answered over the library {counts}", not apart and record.get("way") == "in-this-run"
+                   and counts is not None and 0 < counts[0] == counts[1])
+        else:
+            expect(f"{file}: checked by a process of its own, and the line says why",
+                   apart and record.get("way") == "with-file" and counts is None)
+
+
+def unlike_beside(expect, elab, compiled, folder):
+    """What a file's axioms and status are does not depend on what else is in the list, nor on its order."""
+    for module, text in UNLIKE.items():
+        compiled(module, text)
+    told = {}
+    for order in (["K0", "K1", "K2"], ["K2", "K1", "K0"]):
+        (folder / "beside").write_text("".join(f"{file}.lean\n" for file in order))
+        for way in ((), ("--separate",)):
+            run = elab("--all", "beside", "--json", "--strict-axioms", *way)
+            for line in map(json.loads, filter(lambda text: text.startswith("{"), run.stdout.splitlines())):
+                if "file" in line:
+                    axioms = [part["axioms"] for part in line["report"] if "declaration" in part]
+                    told[order[0], *way, line["file"]] = (line["status"], axioms, line["way"])
+    for (first, *way, file), (status, axioms, how) in told.items():
+        cheats = file != "K0.lean"
+        expect(f"{file} with {first} first {way}: axioms {axioms}, status {status}, {how}",
+               (status, axioms) == ((6, [["cheatB"]]) if cheats else (0, [[]]))
+               and how == ("with-file" if way or cheats else "in-this-run"))
+    expect(f"all files of both orders in both ways ({len(told)})", len(told) == 12)
 
 
 def main():
@@ -121,7 +228,7 @@ def main():
         def compiled(module, text):
             (folder / f"{module}.lean").write_text(text)
             subprocess.run([lean, "-R", ".", "-o", f"built/{module}.olean", f"{module}.lean"],
-                           check=True, cwd=folder)
+                           check=True, cwd=folder, env=dict(environment, LEAN_PATH=str(built)))
 
         compiled("M", TEXT)
         compiled("N", TEXT.replace("a + b\nabbrev", "b + a\nabbrev"))
@@ -169,6 +276,20 @@ def main():
             if one and other:
                 found = differences(shared(one), shared(other))
                 expect(f"{file}: both ways say the same {found or ''}", not found)
+        # The imports: checked once for the files whose built module says what they need, and once
+        # more for a file with a refusal alone.
+        counts = ways[0].get("M.lean", {}).get("report", [{}])[-1]
+        expect("M.lean: its imported constants were checked before it, once for all files "
+               f"({counts.get('importedCheckedBefore')} of {counts.get('importedChecked')})",
+               counts.get("importedCheckedBefore") == counts.get("importedChecked") != 0)
+        again = {file for file, line in ways[0].items() if "checkedAgain" in line}
+        expect(f"only files that are not accepted whole were checked again {sorted(again)}",
+               "Wrong.lean" in again and all(ways[0][file]["status"] not in (0, 7) for file in again))
+        told = {file: checked_before(ways[0][file]) for file in sorted(again)}
+        expect(f"and those without anything that was checked before {told}",
+               all(counts is None or counts[0] == 0 for counts in told.values()))
+        two_proofs(expect, elab, compiled, lean, folder)
+        unlike_beside(expect, elab, compiled, folder)
         # A file that never ends has status 3 in both ways; in one run the next file is checked.
         (folder / "endless").write_text("Spins.lean\nGood.lean\n")
         (folder / "alone").write_text("Spins.lean\n")

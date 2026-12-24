@@ -325,6 +325,21 @@ T{ s" hidT" one thm-with s" hidT" one thm-with same-theorem?
 \ module where the file sees it.
 real-hidT as-hidT  Q 0 md-part s" hidT" A prop thm ci 1 md-part module+  s" t" by-hidT adds
 T{ ends s" t" verdict s" t" axioms# -> outcome-ok 0 2 }T
+\ Two proofs of one theorem, P's by the axiom hidA and Q's by the axiom cheat: the file rests
+\ on that of the object that Lean's environment has, the last read, though its map of the
+\ modules' numbers names the first (ADR 0025, B-k). So the axioms are that one's.
+: P-hidT+ ( -- ) P main-P a-info ref hidA real-hidT 3 md-part module+ ;
+: cheat-proof ( -- cinfo1 cinfo2 ) s" cheat" A 0 ax ci  s" hidT" A s" cheat" cst thm ci ;
+: Q-hidT+ ( -- ) Q seen-hidT 1 md-part cheat-proof 2 md-part module+ ;
+: rests-on ( -- P's? Q's? ) s" hidA" nm ks-library-of 0<>  s" cheat" nm ks-library-of 0<> ;
+: two-proofs ( -- outcome code P's? Q's? )
+  s" t" by-hidT adds  ends s" t" verdict rests-on ;
+T{ world{ P-hidT+ Q-hidT+ two-proofs -> outcome-ok 0 false true }T
+T{ world{ Q-hidT+ P-hidT+ two-proofs -> outcome-ok 0 true false }T
+\ A third module has it too, and does not show it: the file has the second's.
+: R-hidT+ ( -- ) s" R" nm 0 md-part s" hidR" A 0 ax ci s" hidT" A s" hidR" cst thm ci 2 md-part module+ ;
+T{ world{ P-hidT+ Q-hidT+ R-hidT+ two-proofs -> outcome-ok 0 false true }T
+T{ world{ Q-hidT+ P-hidT+ R-hidT+ two-proofs -> outcome-ok 0 true false }T
 \ In two modules the file does not see: refused where the name is used, both named.
 real-hidT as-hidT  Q 0 md-part s" hidA" prop A 1 def ci 1 md-part module+  s" t" by-hidT adds  fine adds
 T{ ends s" t" verdict s" t" s" two constants named 'hidA', in P and Q" why? s" fine" verdict
@@ -332,9 +347,12 @@ T{ ends s" t" verdict s" t" s" two constants named 'hidA', in P and Q" why? s" f
 
 \ ---- A module that Lean left out: read when a hidden constant is in none of the others.
 : hidD ( -- cinfo ) s" hidD" type0 s" A" cst 1 def ci ;
+\ (Both parts name the same imports, as Lean writes them.)
+: P-over-Plain ( main-consts private-consts -- )
+  {: main private :}  s" Plain" nm import-of 1 exprs {: i :}
+  P i counted main 1 md-of  i private 1 md-of module+ ;
 : left-out ( -- )
-  world{ P s" hidD" type0 0 ax ci 1 md-part
-  s" Plain" nm import-of 1 exprs hidD 1 exprs 1 md-of module+
+  world{ s" hidD" type0 0 ax ci 1 exprs  hidD 1 exprs P-over-Plain
   s" e" type0 s" hidD" cst 1 def adds  fine adds ;
 left-out
 T{ ends s" e" verdict s" e" axioms# 1 hidden# mp-modules -> outcome-ok 0 0 1 2 }T
@@ -347,7 +365,7 @@ lf-rt-private order+
 previous
 : by-plain-A ( -- )
   s" v" type0 s" A" cst 1 def ci {: v :}
-  world{ P v ref 1 md-part  s" Plain" nm import-of 1 exprs v ref 1 exprs 1 md-of module+
+  world{ v ref 1 exprs  v ref 1 exprs P-over-Plain
   s" e" type0 s" v" cst 1 def adds-seeing ;
 left-out
 T{ ends spoil-read recheck-free ks-close heap-spoiled -> outcome-ok 0 }T
@@ -363,8 +381,7 @@ T{ ends s" e" verdict s" e" s" no such module" why? s" fine" verdict -> outcome-
 \ without Eq the left-out modules are read as the session opens.)
 : consts ( list -- a ) mk-empty-array swap [: ( a cinfo -- a' ) dup inc array-push ;] list-each ;
 : over-Plain ( shared hidD -- ) {: shared d :}
-  world{ P mk-empty-array shared ref s" hidD" type0 0 ax ci with consts 1 md-of
-  s" Plain" nm import-of 1 exprs shared d with consts 1 md-of module+ ;
+  world{ shared ref s" hidD" type0 0 ax ci with consts  shared d with consts P-over-Plain ;
 : P-with-A ( -- )
   none quotient s" A" type0 0 ax ci with  s" hidD" type0 s" gone" cst 1 def ci over-Plain ;
 [undefined] by-hand-over [if]   \ (units.fs: refused, as every module is read first)

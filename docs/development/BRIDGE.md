@@ -378,7 +378,7 @@ kernel is refused, whether it is still there at the end or not. For the second c
 declaration uses, and pass 2 asks that the final Environment has the same: file code can add a constant, or take
 another Environment, for one declaration and go back.
 In an imported constant it is always an import's. An import's constant that the file sees comes from the private part
-of exactly the module that `const2ModIdx` names, and must be what the file saw: the same object, or an axiom or
+of exactly the module that `const2ModIdx` names (of a theorem that several modules prove, the module whose object the environment has: ADR 0025, B-k), and must be what the file saw: the same object, or an axiom or
 a theorem of equal type and universe parameters. One that the file does not see is found by name in all the private
 parts, then in those of the modules Lean left out. Two constants of one name are one only as equal theorems
 (`subsumesInfo`); any other two are refused where they are used, both modules named.
@@ -445,6 +445,9 @@ the module file's private part, read by `module-parts.fs`'s `mp-file`, field by 
 - `replaced.fs` says which imports the finished file has otherwise than their modules, by the question that `elab FILE.lean` asks (`own-state`, or `agrees?` in a file with the header). The text names each, and
   `units-check.fs` refuses what rests on one (`handed-real`), also when the file names it only through another import. In a file with the header all constants of the imports are asked, but only when the file's code made another map of them or of their modules' numbers (`const2ModIdx`; Lean's own maps are the same objects from the import to the end) or declared an import's name. The constants come from the modules themselves: an import that the map of numbers gives no module, or one without that constant, is told as well.
 - `staged.fs` holds declarations as the numbers of a stage and compares them; `units-compare.fs` compares the file's constants with a module file so. What the lines lack (metadata, a `let`'s nondep mark) is not compared there.
+- `module-view.fs` lets one index of every module read answer for the imports of one file (`mp-view`): the same constant for a name as if only these had been read.
+- `library-plan.fs` checks, in the process of the run, what a file's built module needs (`library-plan`); it decides about time only. `taken.fs` says which of these slots a file's check may go on over: whole steps, each slot
+  the object that `handed-real` gives this file for its name, and all that it rests on likewise. `session.fs`'s `ks-go-on`, `ks-take` and `ks-slots-each` are the session's side: from then on no other slot of the library is seen by a loop or a set. The kernel itself asks for each set that all it rests on is in it.
 - `cli/elab.fs` has the two halves, `elab-first-half` and `elab-second-half`; `cli/elab-all.fs` makes the copies (`lib/copies.fs`). `rt/region.fs` keeps every module file read (`regions-keep`) and then refuses any other (`regions-only-kept`).
 
 ## Building recursors

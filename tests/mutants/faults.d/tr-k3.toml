@@ -43,7 +43,7 @@ reason = "the exported and the private part of a constant with other types"
 
 [[fault]]
 id = "k3-bodies-unchecked"
-file = "src/bridge/recheck.fs"
+file = "src/bridge/compare.fs"
 old = '''  2dup theorems? if ['] cinfo-val 2each same-type? else 2drop false then ;'''
 new = '''  ['] cinfo-val 2each same-type? ;'''
 test = "$GFORTH tests/bridge/recheck.fs"
@@ -341,9 +341,8 @@ reason = "pass 1 looks for the block's own names in the Environment"
 [[fault]]
 id = "k3-mine-hook-lost"
 file = "src/bridge/session.fs"
-old = '''  ks-over 2 cells + @ ?dup if cl-mine! then
-'''
-new = ''''''
+old = '''  ks-over 2 cells + @ ?dup if cl-mine! then ;'''
+new = ''' ;'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "the names a declaration uses are looked up by their text alone"
 
@@ -375,8 +374,8 @@ reason = "a name of the file's in a module read late is not found"
 [[fault]]
 id = "k3-over-twin-alone"
 file = "src/bridge/recheck.fs"
-old = '''  lf-input-count 0 ?do i ks-owner twin = i rests-over? or i over-twin ! loop ;'''
-new = '''  lf-input-count 0 ?do i ks-owner twin = i over-twin ! loop ;'''
+old = '''    2dup library-named? over rests-over? or swap over-twin ! ;] ks-slots-each drop ;'''
+new = '''    2dup library-named? swap over-twin ! ;] ks-slots-each drop ;'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "what rests on an import's twin shown to the file's check of its own"
 

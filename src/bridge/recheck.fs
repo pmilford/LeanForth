@@ -16,9 +16,10 @@
 \     constant, or take another Environment, for one declaration, and go back.)
 \   - In an import's constant, always an import's: never the file's.
 \   - An import's constant that the file sees is the one in the private part of exactly
-\     the module that Lean's environment names (const2ModIdx). It must be what the file
-\     saw: the same object, or a theorem or a hidden body shown as an axiom, of equal type
-\     and universe parameters; else the parts differ, and it is refused as malformed.
+\     the module that Lean's environment names (const2ModIdx), or, of equal theorems in
+\     several modules, of the one whose object the environment has. It must be what the
+\     file saw: the same object, or a theorem or a hidden body shown as an axiom, of equal
+\     type and universe parameters; else the parts differ, and it is refused as malformed.
 \   - One that the file does not see is found by its name in all the private parts: those
 \     Lean has read, then, when it is in none of them, those of every module they import
 \     that Lean left out, read once.
@@ -95,6 +96,9 @@ begin-structure /source
   field: source-needs       \ ( -- )  what the unit being checked needs, checked
   field: source-twin        \ ( cinfo -- u )  what an import of the same name is to it
   field: source-run         \ ( -- outcome )  the kernel's check of the unit
+  field: source-opened      \ ( -- outcome )  the kernel's session for the real constants
+                            \ open, before anything is asked of it
+  field: source-main        \ ( number -- md )  the data of a module's main part
 end-structure
 1 constant twin-stands     \ an equal theorem, which stands for the name in the file
 2 constant twin-other      \ another constant: not supported
@@ -161,12 +165,26 @@ lf-bridge-private set-current
 : clash! ( name number -- ) box swap rv rv-clashes nmap!  1 rv rv-clashed +! ;
 
 \ ---- An import's constant, by its name.
-\ What the file saw of it is the real one: the same object, a hidden body, or of the same
-\ type a theorem's twin.
-: agrees? ( seen real -- flag )
-  2dup = if 2drop true exit then  2dup hidden-as? if 2drop true exit then
-  2dup theorems? if ['] cinfo-val 2each same-type? else 2drop false then ;
-: seen-one ( name number -- cinfo | 0 ) {: n m :}
+\ The object at address x, when that module has it under that name in either part.
+: object-in ( x name number -- cinfo | 0 ) {: x n m :}
+  n m mp-find-in if dup x = if exit then drop then
+  n m 0 source-main source perform shown-in dup x <> if drop 0 then ;
+\ Of equal theorems in several modules Lean's environment has the last that it read, but
+\ names the module of the first (finalizeImport, Environment.lean 2338-2345). The one that
+\ it has is the file's, so the module that holds it is asked: the one named, the one
+\ mp-find finds, else any that may be asked (the last can keep its own from the file).
+: held-in? ( x name number -- flag )
+  dup 0< if 3drop false exit then  dup mp-sees? if object-in 0<> else 3drop false then ;
+: held-by? ( x name number -- x name flag ) {: m :} 2dup m held-in? ;
+: holder-among ( x name -- number | -1 )
+  mp-modules ['] held-by? find-index 0= if -1 then nip ;
+: holder ( x name number -- number | -1 ) {: x n m :}
+  x n m held-in? if m exit then
+  x n n mp-home held-in? if n mp-home else x n holder-among then ;
+\ (Most names are in one module, which is then the one found.)
+: real-module ( name number -- number' ) {: n m :}
+  n mp-home m = if m exit then  n seen n m holder dup 0< if drop m then ;
+: seen-one ( name number -- cinfo | 0 ) over swap real-module {: n m :}
   n m mp-find-in 0= if n m mp-name@ part-lacks exit then
   n seen over agrees? if exit then drop n m mp-name@ parts-differ ;
 : hidden+ ( cinfo -- cinfo ) dup counted rv rv-hidden held+ ;
@@ -363,7 +381,8 @@ lf-bridge-private set-current
   units# 0 ?do i unit@ unit-wanted @ if i now! now-needs cl-again then loop ;
 \ What was checked before a name proved to be two constants' may rest on the wrong one: a
 \ session of its own for what comes after.
-: session-opened ( -- outcome ) rv rv-kenv @ ks-enter ;
+: env-opened ( -- outcome ) rv rv-kenv @ ks-enter ;
+: session-opened ( -- outcome ) 0 source-opened source perform ;
 : reopened ( -- outcome )
   ks-close  rv rv-real nmap-free
   rv rv-hidden held-go mk-empty-array rv rv-hidden !  session-opened ;
@@ -390,9 +409,14 @@ lf-bridge-private set-current
 : over-twin ( d -- a-addr ) rv rv-over slab-at ;
 : rests-over? ( d -- flag )
   false swap [: ( flag d -- flag' ) over-twin @ or ;] ks-deps ;
-: mark-over ( cinfo -- ) {: twin :}
+\ (By its name: the slot can be another object's that is the very same theorem.)
+: library-named? ( name d -- flag )
+  dup ks-library? if ks-owner else drop 0 then
+  dup if info-name name-eq 0<> else nip then ;
+: mark-over ( name -- )
   lf-input-count rv rv-over cells-zeroed
-  lf-input-count 0 ?do i ks-owner twin = i rests-over? or i over-twin ! loop ;
+  [: ( name d -- name )
+    2dup library-named? over rests-over? or swap over-twin ! ;] ks-slots-each drop ;
 : unit-reached? ( cinfo -- flag ) number-of dup 0< if drop false else reached @ then ;
 : visible-now? ( d -- flag )
   dup ks-library? if now stands? if over-twin @ 0= else drop true then exit then
@@ -435,7 +459,7 @@ lf-bridge-private set-current
 : check-now ( -- )
   now unit-twin @ twin-other = if twin-text outcome-unsupported refuse-now exit then
   now-needs cl-ok? 0= if needs-text cl-outcome refuse-now cl-again exit then
-  reach-now  now stands? if now-name mp-find drop mark-over then
+  reach-now  now stands? if now-name mark-over then
   ['] verdict-now during-own ;
 : units-checked ( -- )
   units# 0 ?do ks-broken? ?leave i unit@ unit-wanted @ if i now! check-now then loop ;
@@ -448,9 +472,12 @@ lf-bridge-private set-current
   mp-closure
   index-filled cl-outcome ;
 : env-units ( -- outcome ) units-made ks-close index-made ;
+\ (Lean read the main part; one that it left out has only what was read here.)
+: env-main ( number -- md )
+  dup modules array-size u< if module-datas swap array-uget-borrowed else mp-main then ;
 create env-source   \ in /source's order
   ' env-units , ' real , ' env-seen , ' env-home , ' env-mine? , ' env-needs ,
-  ' env-twin , ' env-run ,
+  ' env-twin , ' env-run , ' env-opened , ' env-main ,
 : started ( -- outcome )
   0 source-units source perform dup ok? 0= if exit then drop
   0 source-real source @  ['] visible-now?  0 source-mine source @  ks-over!
