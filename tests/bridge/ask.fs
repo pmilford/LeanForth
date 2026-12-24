@@ -65,9 +65,9 @@ T{ s" u" param s" v" param level-mk-imax sort query
 T{ numbered-u sort query numbered-u succ sort answers? -> true }T
 \ A parameter met twice is listed once.
 T{ s" u" param s" u" param succ level-mk-max sort query exc# -> -1 }T
-\ An mdata in the term is missing in what comes of it, and that is said too.
+\ An mdata in the term that is not in the type is no matter; nor is a binder's name there.
 : marked ( e -- e' ) 0 box swap expr-mk-mdata ;
-T{ notes-off a0 marked query A answers? kernel-bare? -> true true }T
+T{ notes-off a0 marked query A answers? kernel-bare? lost? -> true false false }T
 T{ kernel-bare-clear kernel-bare? -> false }T
 
 \ ---- Local variables: only those the term reaches, through types and values.
@@ -225,6 +225,37 @@ T{ env4 ref no-lctx s" md" cst P0 a0 app kernel-is-def-eq type-of unbox lost? ->
 T{ P0 o0 app whnf4 P0 o0 app answers? lost? a0 marked whnf4 a0 answers? lost? -> true false true false }T
 \ The term's own.
 T{ P0 a0 marked app whnf4 P0 a0 app answers? lost? env4 ref no-lctx P0 o0 marked app kernel-check prop answers? lost? -> true true true false }T
+\ Also around a local variable (h : A; w : P (mdata h); v : A := mdata h; q : Prop := P
+\ (mdata h)): lost where the answer has that variable, not in A or Prop, nor at the head of
+\ a normal form.
+: lctx-md ( -- lctx )
+  0 box  s" q" prop P0 s" h" fv marked app let-loc swap list-cons
+  s" v" A s" h" fv marked let-loc swap list-cons
+  s" w" P0 s" h" fv marked app loc swap list-cons  s" h" A loc swap list-cons ;
+: whnf-md ( e -- r ) env4 ref lctx-md rot kernel-whnf ;
+: check-md ( e -- r ) env4 ref lctx-md rot kernel-check ;
+T{ P0 h marked app whnf-md P0 h app answers? lost? h marked whnf-md h answers? lost? -> true true true false }T
+T{ P0 h app whnf-md P0 h app answers? lost? P0 h marked app check-md prop answers? lost? -> true false true false }T
+T{ s" w" fv check-md P0 h app answers? lost? s" v" fv check-md A answers? lost? -> true true true false }T
+T{ s" q" fv whnf-md P0 h app answers? lost? P0 s" v" fv app a0 lam s" w" fv app check-md A answers? lost?
+   -> true true true false }T
+\ The type of a fun's variable comes out of its binder: (fun x : mdata A => x) a.
+T{ env4 ref no-lctx A marked 0 bv lam a0 app kernel-check A answers? lost? -> true true }T
+\ An mdata stops Lean's reduction in the type of a fun's body: r : (mdata fun x : A => A) a.
+: lctx-red ( ty -- lctx ) >r 0 box s" r" r> loc swap list-cons ;
+: red-lost? ( ty -- flag )
+  >r env4 ref r> lctx-red A s" r" fv lam kernel-check  A A all answers?  lost? and ;
+T{ A A lam marked a0 app red-lost? A A lam a0 app marked red-lost? A A lam a0 app red-lost? -> true true false }T
+\ A `have` comes back as a plain let: hv : Prop -> Prop := fun p => have x : A := a; p.
+: hv-value ( n -- e ) >r prop s" x" nm A a0 1 bv r> expr-mk-let lam ;
+env4 ref s" hv" prop prop all 1 hv-value 1 def add took s" lt" prop prop all 0 hv-value 1 def add took constant env7
+: whnf7 ( c-addr u -- r ) cst env7 ref no-lctx rot kernel-whnf ;
+T{ s" hv" whnf7 0 hv-value answers? lost? s" lt" whnf7 0 hv-value answers? lost? -> true true true false }T
+\ The type of a field comes out of the constructor's.
+: ctor-lost? ( type -- flag )
+  {: t :}  5 1 blank  dup 0 s" S.mk" nm none t cval ctor-set  info-ctor cinfo-new cinfo-mdata
+  A false aq aq-mdata mdata-lost?  aq aq-mdata memo-free ;
+T{ A marked s" S" cst all ctor-lost? A s" S" cst all ctor-lost? prop A marked s" S" cst all all ctor-lost? -> true false true }T
 \ That of a constant's type; only of the constants that the check looked up: pa : P a says
 \ nothing of md. (md is in the session, and stays there.)
 env4 ref s" mt" P0 a0 marked app axm add took s" pa" P0 a0 app axm add took constant env5

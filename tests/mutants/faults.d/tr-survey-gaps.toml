@@ -241,18 +241,10 @@ reason = "a universe parameter in the term is not declared"
 [[fault]]
 id = "question-bare-not-said"
 file = "src/bridge/ask.fs"
-old = '''  mdata-in? read-binders? or if'''
-new = '''  mdata-in? if'''
+old = '''  read-binders? if bare-noted then ;'''
+new = ''' ;'''
 test = "$GFORTH tests/bridge/ask.fs"
 reason = "an answer without its binder names is given without a word"
-
-[[fault]]
-id = "question-mdata-not-said"
-file = "src/bridge/ask.fs"
-old = '''  mdata-in? read-binders? or if'''
-new = '''  drop read-binders? if'''
-test = "$GFORTH tests/bridge/ask.fs"
-reason = "an answer that lacks an mdata is given without a word"
 
 [[fault]]
 id = "read-back-const-levels"
@@ -488,9 +480,8 @@ reason = "a comparison that ended in an exception of Lean's is answered no"
 [[fault]]
 id = "question-lost-not-noted"
 file = "src/bridge/ask.fs"
-old = '''  dup lost-mdata? if lost-noted then
-'''
-new = ''''''
+old = '''  lost-mdata? if lost-noted then'''
+new = '''  drop'''
 test = "$GFORTH tests/bridge/ask.fs"
 reason = "an answer that lacks an mdata of Lean's is given without a word (review M5)"
 
@@ -577,8 +568,8 @@ reason = "an mdata of a value that the type is made of is lost in silence"
 [[fault]]
 id = "question-lost-second-look-failed"
 file = "src/bridge/ask.fs"
-old = '''inferred? 0= e may-lack? or ;'''
-new = '''inferred? drop e may-lack? ;'''
+old = '''inferred? 0= may-lack? or ;'''
+new = '''inferred? drop may-lack? ;'''
 test = "$GFORTH tests/bridge/ask.fs"
 reason = "a second look that ended early is taken for one that found nothing"
 
@@ -671,3 +662,102 @@ old = '''  peeled expr-kind  dup k-app k-let 1+ within  swap k-proj = or 0= ;'''
 new = '''  peeled expr-kind k-app <> ;'''
 test = "$GFORTH tests/bridge/ask.fs"
 reason = "a fault under a fun, a pi, a let or a projection is given as the one that Lean names, unsaid"
+
+[[fault]]
+id = "mdata-parameter-skipped"
+file = "src/bridge/mdata.fs"
+old = '''  dup marked? over have? or if peeled u notes note else drop then ;'''
+new = '''  dup marked? over have? or 0= if drop exit then
+  peeled dup expr-kind k-bvar = if drop else u notes note then ;'''
+test = "$GFORTH tests/bridge/mdata.fs"
+reason = "an mdata around a parameter alone is lost in silence (done check, n10)"
+
+[[fault]]
+id = "mdata-free-variable-any"
+file = "src/bridge/mdata.fs"
+old = '''' fvar-like k-fvar likes xt-table!
+'''
+new = ''''''
+test = "$GFORTH tests/bridge/mdata.fs"
+reason = "an answer with another free variable is said to lack an mdata"
+
+[[fault]]
+id = "question-mdata-of-own-term"
+file = "src/bridge/ask.fs"
+old = '''own-kept ( -- ) aq aq-term @ term-kept  locals#'''
+new = '''own-kept ( -- ) locals#'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "an mdata of the question's own term is lost in silence (done check, n12)"
+
+[[fault]]
+id = "question-mdata-of-local-types"
+file = "src/bridge/ask.fs"
+old = '''  dup local-type term-kept  local-value'''
+new = '''  local-value'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "an mdata of a local variable's type is lost in silence"
+
+[[fault]]
+id = "question-mdata-of-local-values"
+file = "src/bridge/ask.fs"
+old = '''dup object? if term-kept else drop then ;'''
+new = '''drop ;'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "an mdata of a let variable's value is lost in silence"
+
+[[fault]]
+id = "mdata-have-not-noted"
+file = "src/bridge/mdata.fs"
+old = '''  dup marked? over have? or if'''
+new = '''  dup marked? if'''
+test = "$GFORTH tests/bridge/mdata.fs"
+reason = "a have comes back as a plain let in silence (review of 2026-12-23, M1)"
+
+[[fault]]
+id = "mdata-have-every-let"
+file = "src/bridge/mdata.fs"
+old = '''if let-nondep 0<> else'''
+new = '''if drop true else'''
+test = "$GFORTH tests/bridge/mdata.fs"
+reason = "every let is said to lack the mark of a have"
+
+[[fault]]
+id = "mdata-beta-not-stopped"
+file = "src/bridge/mdata.fs"
+old = '''dup stops-beta? if 2drop true else like? then ;'''
+new = '''like? ;'''
+test = "$GFORTH tests/bridge/mdata.fs"
+reason = "an answer that Lean's reduction did not touch is given another shape in silence (M3)"
+
+[[fault]]
+id = "mdata-beta-one-applied"
+file = "src/bridge/mdata.fs"
+old = ''': stops-beta? ( p -- flag ) peeled-spine drop expr-kind'''
+new = ''': stops-beta? ( p -- flag ) expr-kind'''
+test = "$GFORTH tests/bridge/mdata.fs"
+reason = "an mdata around a fun applied is not seen to stop the reduction (M3)"
+
+[[fault]]
+id = "question-mdata-of-variable-types"
+file = "src/bridge/ask.fs"
+old = ''': term-kept ( e -- ) aq aq-mdata mdatas-of-own ;'''
+new = ''': term-kept ( e -- ) aq aq-mdata mdatas-in ;'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "an mdata of the type of a fun's variable is lost in silence (M2)"
+
+[[fault]]
+id = "question-mdata-of-fields"
+file = "src/bridge/ask.fs"
+old = '''  k info-ctor = if v val-type fields-kept then
+'''
+new = ''''''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "an mdata of a field's type is lost in silence (M2)"
+
+[[fault]]
+id = "mdata-of-own-every-binder"
+file = "src/bridge/mdata.fs"
+old = '''over expr-kind k-lam = if var-noted'''
+new = '''over expr-kind k-lam k-pi 1+ within if var-noted'''
+test = "$GFORTH tests/bridge/mdata.fs"
+reason = "the @& of a Pi's domain is said to be lost in every answer"

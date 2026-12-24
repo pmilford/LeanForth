@@ -221,15 +221,16 @@ files of others may not write, or compare their SHA-256 with `docs/development/S
 **Questions to the kernel.** Lean code can ask the kernel about a term that is no declaration: `Lean.Kernel.check` (its type; `grind`
 asks it in rings with a characteristic), `Lean.Kernel.whnf` (its weak head normal form; Mathlib's `echelon` asks it) and
 `Lean.Kernel.isDefEq`. LeanForth's kernel answers them. It keeps neither binder names nor whether an argument is explicit, so a binder
-in an answer is named `x` and explicit: equal to Lean's by Lean's `==`, but it prints otherwise, and code that looks at these two can act
+in an answer is named `x` and explicit: equal to Lean's by Lean's `==` as far as these two go, but it prints otherwise, and code that looks at these two can act
 otherwise than in Lean. The report then has a line, and the status stays as it was, so read that line when it is there:
 
 ```
-Lean.Kernel.check: answered without binder names: what LeanForth gave equals Lean's, but its binders are explicit and named x
+Lean.Kernel.check: answered without binder names: every binder in what LeanForth gave is explicit and named x
 ```
 
-A question that LeanForth cannot answer (a universe metavariable, a limit of fuel or memory, a normal form of a term that has no
-type) gives the file's code an error, "Lean.Kernel.whnf has no answer: ...", and the code may go on, so the report has the line
+A question that LeanForth cannot answer (a universe metavariable, a limit of fuel or memory, a normal form of a term with an unknown
+constant or a loose variable) gives the file's code an error, "Lean.Kernel.whnf has no answer: ...", and the code may go on, so the
+report has the line
 
 ```
 Lean.Kernel.whnf: not supported yet by LeanForth: LeanForth refused it to the file's code, whose run may differ from Lean's
@@ -239,17 +240,24 @@ and the status is 2. LeanForth answers for the file's own imports and declaratio
 code made itself, with other imports or with a constant that it put there without the kernel, gets that error too, unless its
 term needs no constant.
 
-LeanForth's kernel keeps no metadata (`mdata`, which Lean's elaborator leaves in some types and values) either. An answer that may
-have had some in Lean, from the question's term or from a constant it was made of, is given without it. And the error of a
+LeanForth's kernel keeps no metadata (`mdata`, which Lean's elaborator leaves in some types and values) either, nor whether a `let`
+was written as `have`. An answer that may have had one of these in Lean, from the question's term or from a constant it was made of,
+is given without it, or in the form that Lean's kernel reduces it to when no metadata is in the way. And the error of a
 `Lean.Kernel.check` can be another than Lean's: when the kernel itself refuses the term (an application type mismatch, a function or a type
 expected, an invalid projection ...), Lean's error has a constructor of its own with the terms concerned, LeanForth's is `Kernel.Exception.other`
 with the heading; and of two faults in one term LeanForth can name the other one. The report says so in each case, status 2:
 
 ```
-Lean.Kernel.whnf: not supported yet by LeanForth: its answer can lack metadata or be another error: the run may differ from Lean's
+Lean.Kernel.whnf: not supported yet by LeanForth: its answer or its error can be another than Lean's: the run may differ
 ```
 
-One case is not noticed: metadata around nothing but a parameter of a constant's definition (`@& α` in `f (x : @& α)`).
+Three differences are not in the report, and the status stays 0 (all rare, and none can make a declaration count):
+
+- Lean code that adds a declaration itself (`Lean.addDecl`, `Environment.addDeclCore`), has it refused, catches the error and looks at
+  which one it is: LeanForth gives most errors of the kernel as `Kernel.Exception.other` with Lean's heading. The refused declaration
+  has its line, "wrong as written", and is counted among the wrong attempts.
+- `Lean.Kernel.getDiagnostics` after a declaration is empty: with `set_option diagnostics true` Lean counts what its kernel unfolded.
+- The variable `LEAN_NAT_MAX_SIZE` of the shell is not read.
 
 A question never changes what LeanForth says of a later declaration. (One exception, never `rejected`: a file with a `module`
 header that declares a name which a hidden constant of an import has too, after a question that needed that constant; the
@@ -375,7 +383,8 @@ The status is the most severe of the files'. Two ways of working, and the report
 - in this run, a module that a file's own Lean code imports a second time (`importModules`) is the same object as before. A file with a `module` header whose declaration rests on it is accepted in this run, and refused as not
   supported with `--separate`. A file whose code changes what its header says of `module` inside the kernel's environment is refused in this run, where `--separate` accepts what does not count on it, marked NOT PROVED;
 - the lines of a file's declarations can stand in another order;
-- a declaration that is refused for more than one reason can be refused for another of them;
+- a declaration that is refused for more than one reason can be refused for another of them; so a file whose code both replaces an import and falsifies which module it is of, with a theorem that is wrong over the
+  real import, ended with status 2 in this run and 1 with `--separate`, refused in both;
 - of a run that stopped early, only `--separate` lists what was accepted until then.
 
 A run of 12 files or more first compiles all of Lean's code, once for all of them: about 25 s and 1.7 GB, and 2 s less for each file.
