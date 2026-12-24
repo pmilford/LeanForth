@@ -337,7 +337,7 @@ Where it departs from D3 to D7 and D12, this section holds. No kernel rule chang
   two proofs (`List.take.eq_def`, `Nat.factorial.eq_def`), which nearly every file reaches, and in all 18 the axioms are the same (pinned Lean, 2026-12-24); no name has two constants that are not one theorem, so the lists of such names are short and searched one by one, and the whole comparison takes 5 s of the 34 s that reading and indexing all of Mathlib take. The other repair, a view that ranks as Lean does for such a file, would save the second check, and has nothing to save in Mathlib.
 
 **Measured, 2026-12-24** (gforth-fast, load 13 to 16 on 10 processors, `--jobs 1 --compare-all`): ten files of the Mathlib survey, one from each tenth of those that took under 700 s. Processor time 1,035 s against 1,229 s with `--separate`, largest process 4.4 GB against 3.9 GB; all 623 report lines the same. The library process took about 460 s of it, for
-26,126 constants, which more files would share; a file's second copy took 0.1 to 7 s in eight files, 15 and 45 s in two (its own declarations). In that copy, taking the slots costs 0.1 to 2.8 s, and closing the library in the first copy 0.1 s. The kernel's axiom table, made again in each copy, and that closing grow with the library (E 5 s a file at 800,000 slots): look again when a run is that large; so do `taken-listed`, `taking`, `settle-by`, `mark-over` and `marks-new`, which pass over or clear a cell for every slot, the last for each declaration (E 6 MB a time at 800,000 slots).
+26,126 constants, which more files would share; a file's second copy took 0.1 to 7 s in eight files, 15 and 45 s in two (its own declarations). In that copy, taking the slots costs 0.1 to 2.8 s, and closing the library in the first copy 0.1 s. What of this grew with the library is gone or small since (below, "The run of all files").
 Memory of one session over Mathlib's first constants (nothing refused, no throw): 129 MB at 10,000, 692 at 50,000, 1,159 at 100,000, 1,359 at 120,000, 1,280 at 140,000 (then ended): no worse than a straight line, so E at most 9.5 GB at 800,000; all module files read are 7.3 GB more (M). The waiting copy (D12) is not built: no check threw.
 
 **Measured on 100 files, 2026-12-24** (90a624ed8, gforth-fast, `--jobs 2 --compare-all`, load 2.5 to 3.5 on 10 processors, a few small runs beside it):
@@ -345,8 +345,36 @@ the set `size` of `tests/elab/mathlib-sample.txt`, the same 100 files as the sur
 Lean's module files, none differs. 7,794 processor seconds in all: 4,166 for the library (113,174 constants checked once, each kind of reading included) and
 3,627 for the files, so 36 s a file, where the survey took 320 s a file with every import checked again. 72 minutes by the clock, 9.9 GB at most (estimated from
 the processes' own pages). No file was checked again. If the other files are like these and the library's cost grows with its constants (about 800,000), all
-8,423 files take about 85 + 8 = 93 processor hours (E), against about 750 before. The costs that
-grow with the number of slots (above) come on top: E 5 to 10 s a file at 800,000, so 12 to 24 hours, unless they are removed first.
+8,423 files take about 85 + 8 = 93 processor hours (E), against about 750 before.
+
+### The run of all files (designed 2026-12-24; branch tr-all)
+
+**What a file pays for the size of the library.** Three costs grew with it and are gone: the kernel's table of every slot's axioms, made again in each copy (3.5 µs a slot, 0.39 s at 111,000), is not used by `elab` any more: a
+declaration's axioms are those met on one walk of the slots it reaches, and must agree with the bits that the kernel itself recorded, or there is no report; marks for each declaration have a pass number in place of a clearing
+(`src/lib/marks.fs`); the first copy forgets the library without counting its objects down (`library-left`, 12 ms in place of 0.27 s; nothing of it can be found or used). Left (M at 111,000 slots, 8.1 GB): 35 ms with every slot
+taken, and 0.22 s to make and end each of the two copies, which goes by the memory in use. E at all of Mathlib: 0.2 s and 0.8 s, about 1 s a file, 2.3 h in all.
+
+**How much there is.** Mathlib's 8,625 modules have 584,000 constants of their own and rest on 623,468 in all, Lean's included (pinned Lean's module files, unsafe ones left out). Memory of the library's process: E 13 to 14 GB
+(8.1 GB at 111,000 slots, of which 7.3 are the module files read; measurement running). A copy has E 1 to 2.5 GB of its own pages. So in 34 GB: **E 8 side by side**, which with the library's process is also what the 10 processors carry.
+
+**Hours.** Files E 84 processor hours + 2.3; the library E 8, in one process, beside the copies; pinned Lean's answers E 14, once, kept and used again. At 8 side by side E 13 to 16 hours by the clock, Lean's E 2 included.
+
+**A stop in the middle** (power, memory, a limit) loses the files under way and the library: the next run checks again what the files that remain need, at most E 8 hours of one processor, beside which the copies go on. Results of files that are done are kept, each with what it depends on;
+that a *constant* was checked is written nowhere and believed by no later run. Keeping it would need a trusted stored form ("Rejected alternatives", and the third way of the table below) and is the owner's decision; it is not proposed.
+
+**The cut.** What the parts rest on, together, against 623,468 for one run:
+
+| Cut | Constants checked, all parts | More than one run | Largest part |
+|---|---|---|---|
+| none | 623,000 | - | 8,625 modules, 623,000 constants |
+| 2: algebra and the rest; analysis, topology, geometry, probability | 755,000 | 21 %, E 1.7 h | 6,423; 518,000 |
+| **4: base; algebra; categories and algebraic geometry; analysis** | 953,000 | 53 %, E 4 h | 2,873; 292,000 |
+| 32: every top folder | 2,148,000 | 245 %, E 20 h | 1,380; 183,000 |
+
+**Recommended: the 4 parts, one after the other.** They cost E 4 more hours of a processor that would wait at the end anyway, E 1 by the clock; each fits a night (E 3 to 5 hours), needs E 3 GB less, and a stop costs one part's library at most. By folder is a waste: small folders rest on nearly all that large ones do.
+
+**What is built for it,** in `scripts/mathlib-survey.py` and nothing in Forth: `--every` takes each file with a declaration in place of the sample; `--folders A,B,...` only those of these top folders (with `--every`, a part); a run ends itself, to be resumed, when the machine has less than `--least` MB free, before the system ends processes at random.
+The report says for each run what it did and whether it was cut, and an incomplete survey is never told as a whole one (as now: `counted` of `chosen`).
 
 **What is trusted, new:** the view (B-c, E 60 lines), the taking of a step (B-e, E 60), `ks-go-on` (E 20). Not trusted: the plan, the library's lookups, the closure's passes, `again`.
 
