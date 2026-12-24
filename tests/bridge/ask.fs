@@ -225,6 +225,20 @@ T{ env4 ref no-lctx s" md" cst P0 a0 app kernel-is-def-eq type-of unbox lost? ->
 T{ P0 o0 app whnf4 P0 o0 app answers? lost? a0 marked whnf4 a0 answers? lost? -> true false true false }T
 \ The term's own.
 T{ P0 a0 marked app whnf4 P0 a0 app answers? lost? env4 ref no-lctx P0 o0 marked app kernel-check prop answers? lost? -> true true true false }T
+\ Also around a local variable (h : A; w : P (mdata h); v : A := mdata h; q : Prop := P
+\ (mdata h)): lost where the answer has that variable, not in A or Prop, nor at the head of
+\ a normal form.
+: lctx-md ( -- lctx )
+  0 box  s" q" prop P0 s" h" fv marked app let-loc swap list-cons
+  s" v" A s" h" fv marked let-loc swap list-cons
+  s" w" P0 s" h" fv marked app loc swap list-cons  s" h" A loc swap list-cons ;
+: whnf-md ( e -- r ) env4 ref lctx-md rot kernel-whnf ;
+: check-md ( e -- r ) env4 ref lctx-md rot kernel-check ;
+T{ P0 h marked app whnf-md P0 h app answers? lost? h marked whnf-md h answers? lost? -> true true true false }T
+T{ P0 h app whnf-md P0 h app answers? lost? P0 h marked app check-md prop answers? lost? -> true false true false }T
+T{ s" w" fv check-md P0 h app answers? lost? s" v" fv check-md A answers? lost? -> true true true false }T
+T{ s" q" fv whnf-md P0 h app answers? lost? P0 s" v" fv app a0 lam s" w" fv app check-md A answers? lost?
+   -> true true true false }T
 \ That of a constant's type; only of the constants that the check looked up: pa : P a says
 \ nothing of md. (md is in the session, and stays there.)
 env4 ref s" mt" P0 a0 marked app axm add took s" pa" P0 a0 app axm add took constant env5

@@ -217,15 +217,16 @@ needed counts as one that a declaration needed, so a declaration of the same nam
 **Differences from Lean.** The stores have no binder names and no `mdata`: each binder of an answer is named `x`, with
 the default binder info, and `kernel-bare-each` then gives `elab` a line for its report; the status stays. An `mdata` counts for
 Lean's `==`, so an answer that may have lost one is noted apart (`kernel-lost-each`), and the status is 2. `mdata.fs` says when: the term under
-each mdata node of the term asked about, and of every constant that the check looked up by name (the only ones whose type, value or
+each mdata node of the term asked about (with its free variables, and of its locals' types and values), and of every constant that the check looked up by name (the only ones whose type, value or
 rules it can have copied: the check's candidate lists its look-ups), is a pattern (for `check`, when one matches, a second step infers
 the type without checking, and only what that looks up counts, not what was unfolded to compare two types), whose bound variables stand for anything, and
 the answer has a node that matches one (but for the head of a normal form, where Lean strips it). A match can be chance. Most
-mdata are the `@&` of a binder's type, matched with the types of binders alone. Not noticed: an mdata around nothing but a parameter
-of a constant (`@& α`, `inaccessible(n)`), which would match every answer. When a term has two faults the exception can be the other one, as
+mdata are the `@&` of a binder's type, matched with the types of binders alone. One around nothing but a
+parameter (`@& α`, `inaccessible(n)`) matches every node of an answer, so each answer made of such a constant is told. When a term has two faults the exception can be the other one, as
 metavariables and constants are looked for first (told, status 2). A universe metavariable, which Lean's kernel takes, is not answered.
 Lean's kernel puts a term that `check` refuses (a metavariable, an unknown constant, a wrong type) through `whnf` and `isDefEq` all the
-same; here such a question has no answer when the audit or a rule refuses it, never a `false`.
+same; here such a question has no answer when the audit or a rule refuses it, never a `false`: always for a metavariable, an unknown or
+loose variable or an unknown constant, while a wrong type that the reduction does not meet leaves the answer Lean gives.
 
 **Differences from Lean** (each pinned by `tests/kernel-calls/differences.txt`, a unit test or a case of
 `tests/elab/corpus.txt`):

@@ -732,6 +732,24 @@ open Lean Meta
   addDecl (.defnDecl { name := `md, levelParams := [], hints := .abbrev, safety := .safe, type := mkApp2 (mkConst ``Prod l) nat nat, value := v })
   IO.println s!"{(Kernel.whnf (← getEnv) {} (mkConst `md)).toOption.map (· == v)}"
 theorem t : 1 = 1 := rfl
+=== kernel-variable-mdata
+status 2 operation
+says Lean.Kernel.check: not supported yet by LeanForth: its answer can lack metadata or be another error
+says Lean.Kernel.whnf: not supported yet by LeanForth: its answer can lack metadata or be another error
+says t: accepted; axioms: none;
+import Lean.Meta.Check
+open Lean Meta
+def g {α : Type} (x : α) : @& α := x
+#eval show MetaM Unit from do
+  -- metadata around nothing but a parameter of a constant's type
+  let e := mkApp2 (mkConst ``g) (mkConst ``Nat) (mkRawNatLit 1)
+  IO.println s!"{(Kernel.check (← getEnv) {} e).toOption.map (·.isMData)}"
+  -- and around a local variable of the question's own term
+  withLocalDeclD `f (.forallE `n (mkConst ``Nat) (mkConst ``Nat) .default) fun f =>
+    withLocalDeclD `m (mkConst ``Nat) fun m => do
+      let e := mkApp f (.mdata (KVMap.setNat {} `k 1) m)
+      IO.println s!"{(Kernel.whnf (← getEnv) (← getLCtx) e).toOption.map (·.appArg!.isMData)}"
+theorem t : 1 = 1 := rfl
 === kernel-refuses
 status 2 operation
 says Lean.Kernel.check: not supported yet by LeanForth: its answer can lack metadata or be another error

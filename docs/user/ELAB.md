@@ -216,11 +216,12 @@ in an answer is named `x` and explicit: equal to Lean's by Lean's `==`, but it p
 otherwise than in Lean. The report then has a line, and the status stays as it was, so read that line when it is there:
 
 ```
-Lean.Kernel.check: answered without binder names: what LeanForth gave equals Lean's, but its binders are explicit and named x
+Lean.Kernel.check: answered without binder names: every binder in what LeanForth gave is explicit and named x
 ```
 
-A question that LeanForth cannot answer (a universe metavariable, a limit of fuel or memory, a normal form of a term that has no
-type) gives the file's code an error, "Lean.Kernel.whnf has no answer: ...", and the code may go on, so the report has the line
+A question that LeanForth cannot answer (a universe metavariable, a limit of fuel or memory, a normal form of a term with an unknown
+constant or a loose variable) gives the file's code an error, "Lean.Kernel.whnf has no answer: ...", and the code may go on, so the
+report has the line
 
 ```
 Lean.Kernel.whnf: not supported yet by LeanForth: LeanForth refused it to the file's code, whose run may differ from Lean's
@@ -239,8 +240,6 @@ with the heading; and of two faults in one term LeanForth can name the other one
 ```
 Lean.Kernel.whnf: not supported yet by LeanForth: its answer can lack metadata or be another error: the run may differ from Lean's
 ```
-
-One case is not noticed: metadata around nothing but a parameter of a constant's definition (`@& α` in `f (x : @& α)`).
 
 A question never changes what LeanForth says of a later declaration. (One exception, never `rejected`: a file with a `module`
 header that declares a name which a hidden constant of an import has too, after a question that needed that constant; the

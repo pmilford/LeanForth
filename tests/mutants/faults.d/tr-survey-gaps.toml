@@ -577,8 +577,8 @@ reason = "an mdata of a value that the type is made of is lost in silence"
 [[fault]]
 id = "question-lost-second-look-failed"
 file = "src/bridge/ask.fs"
-old = '''inferred? 0= e may-lack? or ;'''
-new = '''inferred? drop e may-lack? ;'''
+old = '''inferred? 0= may-lack? or ;'''
+new = '''inferred? drop may-lack? ;'''
 test = "$GFORTH tests/bridge/ask.fs"
 reason = "a second look that ended early is taken for one that found nothing"
 
@@ -671,3 +671,44 @@ old = '''  peeled expr-kind  dup k-app k-let 1+ within  swap k-proj = or 0= ;'''
 new = '''  peeled expr-kind k-app <> ;'''
 test = "$GFORTH tests/bridge/ask.fs"
 reason = "a fault under a fun, a pi, a let or a projection is given as the one that Lean names, unsaid"
+
+[[fault]]
+id = "mdata-parameter-skipped"
+file = "src/bridge/mdata.fs"
+old = '''  dup marked? if peeled u notes note else drop then ;'''
+new = '''  dup marked? if peeled dup expr-kind k-bvar = if drop else u notes note then else drop then ;'''
+test = "$GFORTH tests/bridge/mdata.fs"
+reason = "an mdata around a parameter alone is lost in silence (done check, n10)"
+
+[[fault]]
+id = "mdata-free-variable-any"
+file = "src/bridge/mdata.fs"
+old = '''' fvar-like k-fvar likes xt-table!
+'''
+new = ''''''
+test = "$GFORTH tests/bridge/mdata.fs"
+reason = "an answer with another free variable is said to lack an mdata"
+
+[[fault]]
+id = "question-mdata-of-own-term"
+file = "src/bridge/ask.fs"
+old = '''own-kept ( -- ) aq aq-term @ mdata-kept  locals#'''
+new = '''own-kept ( -- ) locals#'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "an mdata of the question's own term is lost in silence (done check, n12)"
+
+[[fault]]
+id = "question-mdata-of-local-types"
+file = "src/bridge/ask.fs"
+old = '''  dup local-type mdata-kept  local-value'''
+new = '''  local-value'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "an mdata of a local variable's type is lost in silence"
+
+[[fault]]
+id = "question-mdata-of-local-values"
+file = "src/bridge/ask.fs"
+old = '''dup object? if mdata-kept else drop then ;'''
+new = '''drop ;'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "an mdata of a let variable's value is lost in silence"

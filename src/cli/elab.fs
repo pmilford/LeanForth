@@ -515,11 +515,11 @@ texts-end constant seed-files
 : differs ( c-addr u json text -- )
   1 el el-operations +!  exit-undecided cli-code!  reported ;
 : operation-refused ( c-addr u -- ) ['] j-operation ['] t-operation differs ;
-\ An answer that lacks binder names and infos is right by Lean's ==, so the status stays;
-\ the file's code can look at them all the same.
+\ An answer that lacks no more than binder names and infos is right by Lean's ==, so the
+\ status stays; the file's code can look at them all the same.
 : bare-verdict ( -- c-addr u ) s" answered without binder names" ;
 : bare-text ( -- c-addr u )
-  s" what LeanForth gave equals Lean's, but its binders are explicit and named x" ;
+  s" every binder in what LeanForth gave is explicit and named x" ;
 : j-bare ( c-addr u -- )
   j-open s" operation" j-text  bare-verdict s" verdict" j-text
   bare-text s" reason" j-text j-close ;

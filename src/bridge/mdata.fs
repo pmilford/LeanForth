@@ -5,8 +5,8 @@
 \
 \ A term noted is a pattern: its loose bound variables stand for anything, as an
 \ instantiation puts anything there, and its universe levels are not looked at. So a node
-\ asked about can match by chance: "may have had one". Not noted: a parameter alone under
-\ its mdata, or applied (`@& x` for a bound x), whose pattern everything matches. The
+\ asked about can match by chance: "may have had one"; a parameter alone under its mdata
+\ (`@& x` for a bound x) matches everything. A free variable stands for itself. The
 \ mdata of a binder's type (`@& Nat`, by far the most) stays the type of a binder, so it
 \ is matched with those alone.
 \
@@ -39,8 +39,7 @@ lf-bridge-private set-current
   2 1 notes memo-once ?room  e u notes noted-at if drop exit then
   e u 1 and or  e expr-hash  rot notes memo! ?room ;
 : note-node ( e use notes -- ) {: u notes :}
-  dup marked? 0= if drop exit then
-  peeled dup peeled-spine drop expr-kind k-bvar = if drop else u notes note then ;
+  dup marked? if peeled u notes note else drop then ;
 : two-noted ( e1 e2 notes -- ) {: notes :} 0 notes note-node 0 notes note-node ;
 : app-noted ( e notes -- ) >r dup app-fn swap app-arg r> two-noted ;
 : binding-noted ( e notes -- ) {: notes :}
@@ -68,6 +67,7 @@ defer like? ( e p -- flag )
 : any-like ( e p -- true ) 2drop true ;
 : sort-like ( e p -- flag ) ['] expr-kind 2each = ;
 : const-like ( e p -- flag ) ['] const-name 2each name-eq 0<> ;
+: fvar-like ( e p -- flag ) ['] fvar-name 2each name-eq 0<> ;
 : lit-like ( e p -- flag ) ['] lit-value 2each literal= ;
 : app-like ( e p -- flag )
   2dup ['] app-arg like-by if ['] app-fn like-by else 2drop false then ;
@@ -80,6 +80,7 @@ defer like? ( e p -- flag )
   2dup ['] proj-idx 2each nat-eq if ['] proj-expr like-by else 2drop false then ;
 12 ' any-like xt-table: likes
 ' sort-like k-sort likes xt-table!     ' const-like k-const likes xt-table!
+' fvar-like k-fvar likes xt-table!
 ' app-like k-app likes xt-table!       ' binding-like k-lam likes xt-table!
 ' binding-like k-pi likes xt-table!    ' let-like k-let likes xt-table!
 ' lit-like k-lit likes xt-table!       ' proj-like k-proj likes xt-table!

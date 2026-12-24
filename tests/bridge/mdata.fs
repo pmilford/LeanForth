@@ -19,8 +19,8 @@ T{ a0 marks-of a0 md marks-of a0 md md marks-of a0 fa marks-of -> 0 1 1 0 }T
 T{ a0 md fa marks-of f0 md a0 app marks-of f0 a0 md app b0 md app marks-of -> 1 1 2 }T
 T{ f0 a0 md app a0 md app marks-of a0 md a0 md lam marks-of a0 md b0 md all marks-of -> 1 2 2 }T
 T{ s" x" nm a0 md b0 md f0 md 0 expr-mk-let marks-of s" S" nm 0 box a0 md expr-mk-proj marks-of -> 3 1 }T
-\ Not a parameter alone or applied, whose pattern is everything.
-T{ a0 0 bv md lam marks-of a0 0 bv a0 app md lam marks-of a0 0 bv md a0 app md lam marks-of -> 0 0 0 }T
+\ Also a parameter alone or applied.
+T{ a0 0 bv md lam marks-of a0 0 bv a0 app md lam marks-of a0 0 bv md a0 app md lam marks-of -> 1 1 2 }T
 T{ a0 0 bv fa md lam marks-of -> 1 }T
 
 \ ---- What may have lost one: a node equal to a term noted, wherever it is.
@@ -45,6 +45,11 @@ T{ a0 md fa md f0 swap app marks-of a0 fa lost? b0 fa lost? -> 2 true false }T
 \ The type of a binder is matched with those alone, by lambda and Pi.
 T{ a0 md b0 all marks-of a0 fa lost? a0 b0 all lost? a0 b0 lam lost? b0 a0 all lost? -> 1 false true true false }T
 T{ a0 md b0 all marks-of a0 b0 all fa lost-nf? a0 b0 all lost-nf? a0 lost? -> 1 true true false }T
+\ A parameter alone is any node, but for the head of a normal form; as the type of a binder
+\ any such type. A free variable is itself alone.
+T{ a0 0 bv md lam marks-of a0 lost? a0 lost-nf? a0 fa lost-nf? -> 1 true false true }T
+T{ a0 0 bv md b0 all lam marks-of a0 fa lost? a0 b0 all lost? -> 1 false true }T
+T{ s" v" fv md fa marks-of s" v" fv fa lost? s" w" fv fa lost? a0 fa lost? -> 1 true false false }T
 \ Nothing noted: nothing lost; and two terms of one hash are both kept.
 T{ a0 marks-of a0 fa lost? -> 0 false }T
 lf-bridge-private order+
