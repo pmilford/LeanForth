@@ -10,7 +10,6 @@ include env-double.fs
 
 /memo context-record: world        \ a name -> its constant
 variable emitted   variable visited
-: ci ( decl -- cinfo ) dup obj-tag swap decl-val swap cinfo-new ;
 : world+ ( decl -- ) ci dup info-name world nmap! ;
 : find-in ( name -- cinfo true | false ) world nmap@ ;
 : emitted+ ( cinfo n xt -- outcome ) 2drop drop 1 emitted +! outcome-ok ;

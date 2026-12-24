@@ -24,7 +24,6 @@ variable env
 variable imports'   variable regions'   variable modules'   variable datas'
 variable whole'     \ true: every import was read whole (EnvironmentHeader.importAllModules)
 variable flagged'   \ EnvironmentHeader.isModule
-: ci ( decl -- cinfo ) dup obj-tag swap decl-val swap cinfo-new ;
 : names-of ( consts -- names )
   mk-empty-array swap [: ( a cinfo -- a' ) cinfo-nm dup inc array-push ;] array-each ;
 : md-of ( imports consts module? -- md ) {: i c m :}
