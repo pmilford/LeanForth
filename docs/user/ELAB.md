@@ -242,7 +242,10 @@ with the heading; and of two faults in one term LeanForth can name the other one
 Lean.Kernel.whnf: not supported yet by LeanForth: its answer or its error can be another than Lean's: the run may differ
 ```
 
-Three differences are not in the report, and the status stays 0 (all rare, and none can make a declaration count):
+The line says "can be": it is also there for some answers that are Lean's, such as the normal form of `Nat.add x 3` for a variable `x`.
+
+Three differences are known that the report does not tell, and the status stays 0 (all rare, and none can make a declaration count;
+beside them, only unsafe code can see whether an answer is the same object in memory as another term):
 
 - Lean code that adds a declaration itself (`Lean.addDecl`, `Environment.addDeclCore`), has it refused, catches the error and looks at
   which one it is: LeanForth gives most errors of the kernel as `Kernel.Exception.other` with Lean's heading. The refused declaration
