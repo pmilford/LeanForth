@@ -59,6 +59,7 @@ base @ decimal
 require ../lib/slab.fs
 require ../lib/fields.fs
 require ../lib/decimal.fs
+require ../lib/xt-table.fs
 require ./ask.fs
 require ./recheck.fs
 require ./settled.fs
@@ -86,7 +87,7 @@ begin-structure /un
   field: un-own             \ how many constants the file ended with; read: one more, or 0
   field: un-finished  field: un-told
   field: un-operations  2 cells +field un-answers   \ the masks of rt/io.fs and ask.fs
-  field: un-why  field: un-code
+  field: un-code  field: un-why     \ units-stopped's, side by side (handed-stop)
   field: un-whole           \ true: the last line was read
   /slab +field un-numbers   \ writing: a unit's number in the text
 end-structure
@@ -103,7 +104,7 @@ lf-bridge set-current
 : handed@ ( k -- a-addr ) un un-units slab-at ;
 : handed-finished? ( -- flag ) un un-finished @ ;
 : handed-told? ( -- flag ) un un-told @ ;
-: handed-stop ( -- s code | 0 0 ) un un-why @ un un-code @ ;
+: handed-stop ( -- s code | 0 0 ) un un-code 2@ ;
 : handed-notes! ( -- )
   un un-operations @ io-refused-mask!  un un-answers 2@ kernel-told! ;
 : handed-meant ( -- a ) un un-meant @ ;
@@ -266,20 +267,19 @@ lf-bridge-private set-current
   ended  true un un-whole ! ;
 : finished-read ( c-addr u -- ) ended true un un-finished ! true un un-whole ! ;
 : errors-read ( c-addr u -- ) ended true un un-whole ! ;
-create line-words   \ the first letter of a line, and who reads the rest
-  char s , ' string-name-read ,  char n , ' number-name-read ,  char r , ' refusal-read ,
-  char o , ' operations-read ,  char i , ' meant-read ,  char u , ' unit-read ,
-  char a , ' unowned-read ,  char p , ' misshown-read ,
-  char v , ' replaced-read ,
-  char c , ' own#-read ,  char f , ' finished-read ,
-  char e , ' errors-read ,  char x , ' stop-read ,
-here line-words - 2 cells / constant #line-words
-: reader-of ( char -- xt | 0 )
-  #line-words 0 do dup i line-words pair-at 2@ rot = if nip unloop exit then drop loop
-  drop 0 ;
+\ Who reads the rest of a line, by its first letter; any other is of no text.
+: unknown-read ( c-addr u -- ) true ?bad ;
+: letter ( char -- i ) [char] a - ;
+26 ' unknown-read xt-table: line-words
+: by-letter ( xt "letter" -- ) char letter line-words xt-table! ;
+' string-name-read by-letter s   ' number-name-read by-letter n
+' refusal-read by-letter r   ' operations-read by-letter o   ' meant-read by-letter i
+' unit-read by-letter u   ' unowned-read by-letter a   ' misshown-read by-letter p
+' replaced-read by-letter v   ' own#-read by-letter c   ' finished-read by-letter f
+' errors-read by-letter e   ' stop-read by-letter x
 : one-read ( c-addr u -- )
   un un-whole @ ?bad  2dup s" l " string-prefix? if line-read exit then
-  field dup 1 <> ?bad drop c@ reader-of dup 0= ?bad execute ;
+  field 1 <> ?bad c@ letter line-words xt-table@ execute ;
 : all-read ( c-addr u -- ) ['] one-read lines-each ;
 : lines-whole? ( c-addr u -- flag ) dup if + 1- c@ 10 = else nip then ;
 : read-begun ( -- )

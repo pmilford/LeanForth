@@ -2145,11 +2145,11 @@
  },
  "src/lib/bytes.fs": {
   "globals": 2,
-  "long lines": 0,
+  "long lines": 1,
   "long words": 0,
-  "rstack": 38,
+  "rstack": 36,
   "shuffles": 16,
-  "words": 95
+  "words": 74
  },
  "src/lib/cons.fs": {
   "globals": 0,

@@ -1499,10 +1499,9 @@
   "tokens": 6
  },
  "b441222231c7": {
-  "copies": 30,
+  "copies": 29,
   "kind": "shape",
   "members": [
-   "src/bridge/staged.fs:staged-new",
    "src/cli/leanforth-convert.fs:cvl-other",
    "src/cli/leanforth.fs:cli-fed-report",
    "src/cli/leanforth.fs:cli-reexported",
@@ -1533,7 +1532,7 @@
    "src/program/verify-semantics.fs:pv-lit",
    "src/program/verify-semantics.fs:pv-prim"
   ],
-  "reason": "false positive: the idiom `a? if b else c then`, a two-way choice between different words in every copy (23 copies in 15 files, each test and each arm its own); a shared word taking three xts would be longer to read than the choice itself (cleanup-families-1; dd-pair and dd-pd-both, unfoldBoth's two callers in defeq-delta.fs, added by simp-match-close: each chooses its own pair of continuations; reader.fs's lfn-library-count and lfn-name-apply, simp batch 8: after @, the full binder count and the explicit application); staged-new, ADR 0025: a new stage when none is there, else its rollback",
+  "reason": "false positive: the idiom `a? if b else c then`, a two-way choice between different words in every copy (23 copies in 15 files, each test and each arm its own); a shared word taking three xts would be longer to read than the choice itself (cleanup-families-1; dd-pair and dd-pd-both, unfoldBoth's two callers in defeq-delta.fs, added by simp-match-close: each chooses its own pair of continuations; reader.fs's lfn-library-count and lfn-name-apply, simp batch 8: after @, the full binder count and the explicit application)",
   "tokens": 6
  },
  "b4a319894071": {
@@ -1557,10 +1556,9 @@
   "tokens": 8
  },
  "b69e73b09f8a": {
-  "copies": 7,
+  "copies": 6,
   "kind": "shape",
   "members": [
-   "src/bridge/units.fs:handed-stop",
    "src/cli/leanforth.fs:cli-seen",
    "src/front/elab-pending.fs:lf-elab-error",
    "src/front/meta-tactic/rewrite.fs:mrw-sides",
@@ -1568,7 +1566,7 @@
    "src/front/tactics/change.fs:tsh-error",
    "src/syntax/module.fs:md-sought@"
   ],
-  "reason": "false positive: two fields of one record read (the arguments seen, an elaboration error, show's error printer and code, a rewrite's two sides, the name an open seeks); equal shape, unrelated meaning; handed-stop: why the other process stopped, and its status",
+  "reason": "false positive: two fields of one record read (the arguments seen, an elaboration error, show's error printer and code, a rewrite's two sides, the name an open seeks); equal shape, unrelated meaning",
   "tokens": 6
  },
  "bb4de2499c6d": {
@@ -1959,16 +1957,15 @@
   "tokens": 11
  },
  "eba24912d740": {
-  "copies": 5,
+  "copies": 4,
   "kind": "shape",
   "members": [
    "src/cli/check-run.fs:ck-carried?",
-   "src/cli/elab.fs:noted?",
    "src/core/terms.fs:lf-term-root?",
    "src/front/simp/main.fs:sm-ctx-arrow?",
    "src/present/print-forth.fs:lf-pf-capturable?"
   ],
-  "reason": "false positive: the guarded test `dup a? if b else drop false then` (or with 2dup/2drop) of two different words; noted?: a refusal that Lean went on without, asked only when Lean reported no error",
+  "reason": "false positive: the guarded test `dup a? if b else drop false then` (or with 2dup/2drop) of two different words",
   "tokens": 7
  },
  "ebb55a6636f0": {

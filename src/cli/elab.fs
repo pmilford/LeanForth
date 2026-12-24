@@ -514,7 +514,7 @@ texts-end constant seed-files
   dup refusal-lean? swap refusal-name @ example? 0= and ;
 : no-errors? ( -- flag )   \ Lean reported none
   el el-handed @ if handed-finished? else el el-env @ 0<> then ;
-: noted? ( refusal -- flag ) no-errors? if wrong-for-lean? else drop false then ;
+: noted? ( refusal -- flag ) wrong-for-lean? no-errors? and ;
 : refused-one ( refusal -- )
   1 el el-refused +!  dup refusal-code @
   over wrong-for-lean? cut-short? and 0= if dup cli-code! then verdict-text refused-line ;

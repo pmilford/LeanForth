@@ -352,8 +352,8 @@ reason = "a report without its last line is believed"
 [[fault]]
 id = "trlib2-all-line-split"
 file = "src/lib/bytes.fs"
-old = '''while 2dup lf-byte after-char 2>r lf-byte before-char xt execute 2r> repeat 2drop ;'''
-new = '''while 2dup 2>r lf-byte before-char xt execute 2r> lf-byte after-char repeat 2drop ;'''
+old = '''    2dup lf-byte after-char to n to rest  lf-byte before-char xt execute'''
+new = '''    2dup lf-byte after-char to n to rest  xt execute'''
 test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
 reason = "a reason of two lines cuts the report"
 

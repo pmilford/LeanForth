@@ -186,8 +186,9 @@ s" gforth" environment? [if] 2drop
 \ xt ( i*x c-addr u -- j*x ) on each line of a text in memory, without its line feed; a
 \ last one without a line feed is a line. (xt may change the line where it lies.)
 : lines-each ( i*x addr u xt -- j*x )
-  {: xt :} begin dup
-  while 2dup lf-byte after-char 2>r lf-byte before-char xt execute 2r> repeat 2drop ;
+  0 0 {: xt rest n :}  begin dup while
+    2dup lf-byte after-char to n to rest  lf-byte before-char xt execute
+    rest n repeat  2drop ;
 \ Whether a text starts with a minus sign (a number's, or an option's).
 : minus? ( addr u -- flag ) 1 min s" -" compare 0= ;
 \ A dotted text's parent: addr u up to its last ".", left out; u' is 0

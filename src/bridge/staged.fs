@@ -70,17 +70,18 @@ lf-bridge set-current
   held-stage stage-free sd sd-pairs memo-free sd sd-seen memo-free sd /sd erase ;
 ' staged-free context-teardown
 lf-bridge-private set-current
-: stage-made ( -- )
+: stage-there? ( -- flag ) held-stage stage-state @ staging-blank <> ;
+: stage-made ( -- )   \ once
+  stage-there? if exit then
   sd-log2 held-stage stage-init ?room  true held-stage stage-any-version!
   held-stage stage-start sd sd-start /tier-mark move
   2 0 sd sd-pairs memo-init ?room  1 0 sd sd-seen memo-init ?room ;
-: stage-there? ( -- flag ) held-stage stage-state @ staging-blank <> ;
 \ (Back to the mark of the empty stage: a later read took marks of its own.)
 : stage-emptied ( -- )
   sd sd-start held-stage stage-start /tier-mark move  held-stage stage-rollback ?room
   sd sd-pairs memo-empty ;
 lf-bridge set-current
-: staged-new ( -- ) stage-there? if stage-emptied else stage-made then ;
+: staged-new ( -- ) stage-made stage-emptied ;
 : staged# ( -- n ) held-stage stage-decls ;
 : staged-line ( c-addr u -- outcome ) held-stage stage-line ;
 : staged-put ( xt -- outcome )
