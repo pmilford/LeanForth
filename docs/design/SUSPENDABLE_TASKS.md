@@ -63,7 +63,7 @@ many as tasks waiting at once plus one (M: 4 for 11,071 tasks run), not one per 
 |---|---|
 | `areas? ( -- flag )` | the host has guarded areas: each experimental word it uses is tested (Gforth 1.0) |
 | `area-new ( xt u-data u-return u-float u-locals -- area ior )` | stacks with guard pages by `gforth_create_thread`, no thread, no pipe; the number buffer and the start values that `newtask4` and `thread-init` give; xt runs at the first switch and never returns |
-| `area-go ( area -- )` | the switch: `handler`, rp, fp, lp and sp saved, the carried user variables copied over, `up!`, the other's restored; counted |
+| `area-go`, `area-lend ( area -- )` | `area-lend` gives an idle area the running one's context, owner, BASE and output, before new work goes to it. `area-go` is the switch: `handler`, rp, fp, lp and sp saved, `up!`, the other's restored. Not counted here (that would be module state): one word of `tasks.fs`, used by `suspend` and by the loop, calls it and counts, and a test asks that `src/` has no second call |
 | `area-self ( -- area )`, `area-trim ( area -- )` | the one running; an idle one's used pages given back (`madvise` over the four stacks, S2) |
 
 **Runtime, `src/rt/tasks.fs`.** One word replaces the three waiting loops: `suspend ( x test demand -- )` waits until `test ( x -- flag )` holds, working toward `demand ( x -- t|0 )`. It tests `pinned` first, before it saves anything: else
@@ -74,7 +74,7 @@ gives the newest of several). Where `areas?` is false, `suspend` is today's loop
 |---|---|---|
 | data, return, float, locals stacks | the area | the four pointers saved; compiled Lean code keeps its variables on the locals stack |
 | sp0, rp0, fp0, lp0, backtrace, `tmp$[]`, number buffer | Gforth's user area, one per area | move with `up!`; the engine needs the first four to name an overflow |
-| `lf-context`, `lf-owner`, BASE | the user area too, a **copy from when the area was made** (M, `review/b.fs`: a reused area works in the wrong context) | carried over by `area-go` at every switch |
+| `lf-context`, `lf-owner`, BASE, output | the user area too, a **copy from when the area was made** (M, `review/b.fs`: a reused area works in the wrong context) | each area keeps its own; the scheduler calls `area-lend` before it starts new work in an idle area. Not copied at every switch, as first planned: an older waiter may go on while a newer one waits, and would get the newer one's BASE or output (M, `review-s1a/probe/lifo.fs`) |
 | the THROW frame (`handler`) | the engine, **not** the user area (M, `t11.out`) | saved by hand; else a THROW lands in another task's CATCH. Beside it `first-throw` decides only about a backtrace and `wraphandler` serves callbacks from C, which we have none of: not carried |
 | current task, heartbeat count, streams, `woken-run` | the runtime's context record | saved in the waiter's record and given back |
 | queues, counts, waiters, idle areas | the same record | shared by a context's tasks on purpose |
@@ -129,7 +129,7 @@ Three doors: a wait, which runs tasks on top of itself; the 16th look; and a `sy
 - **How a test sees it broken.** Every test asks that *no task ran* (`task-runs`, the task still queued) and only then for the status; else the count hides a missing pin. *Runtime:* a wait, a wait for any of several, 16 looks, a resolved
   and a freed promise with a `sync` dependent. *Bridge:* a wait planted in a Lean function that each entry calls (for `recheck` a hook of its own, as it sets `ks-over!`'s itself).
 - *Planted faults:* the pin missing at each entry; each of the three tests of point 2; `pinned` not given back after a THROW; the count not compared; the cell not set, not tested. In S1: `suspend`'s test of `pinned` missing (an older waiter
-  ready, no task queued, a wait in a pin), `handler`, the context or BASE not carried, the bound, a waiter left over.
+  ready, no task queued, a wait in a pin), `handler`, the context or BASE not lent, the bound, a waiter left over.
 - *Order:* the corpus once more with a test-only scheduler that takes the newest queued task first: verdicts, axioms and `--compare` the same (S1).
 
 ## 8. Slices

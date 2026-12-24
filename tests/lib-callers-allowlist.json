@@ -1,2 +1,6 @@
 {
+  "src/lib/area.fs": {
+    "plan": "9.4.9a",
+    "reason": "its caller, src/rt/tasks.fs, comes with the second commit of slice S1"
+  }
 }
