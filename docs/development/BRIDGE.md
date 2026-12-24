@@ -281,12 +281,13 @@ question after `toKernelEnv`, and the whole of `recheck`.
 
 - **While it runs no task does.** A wait for a task not finished is refused before any task leaves its queue
   (`INTERNAL PANIC: a task was waited for while the kernel was at work`); a look (`IO.hasFinished`) only reads, however often;
-  a `sync` task that a finished or freed promise wakes is queued, before all others, instead of run at once.
+  a `sync` task that a finished or freed promise wakes is queued at the highest level instead of run at once.
 - **A second lock that does not rest on these:** the number of tasks run and the running task are compared before and after.
 - **Either alarm stays set** (`pin-broken?`), since a THROW can be caught on its way: the reading back of an answer makes
   one of any THROW (`answer-read`). `elab` asks for it before it reports anything: status 5, "another task was to run while the
   kernel was at work; nothing of the file counts", whatever else happened.
-- What may wait comes before: `toKernelEnv`, whose task is another declaration's.
+- What may wait comes before: `toKernelEnv`, whose task is another declaration's. A lock around it would refuse right files. The one call of it
+  inside (`file-kenv`) is for the Environment that the import made: its `checked` is finished from the start (`Environment.lean`, the field's default).
 
 A new entry into the kernel goes through `unswitched` too. Tests: `tests/bridge/pinned.fs`.
 

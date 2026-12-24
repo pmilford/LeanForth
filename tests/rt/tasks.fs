@@ -337,7 +337,7 @@ T{ context-new throw to other other context-use pin-broken? context-main context
 : looks-40 ( -- ) 40 looks-on ;
 T{ ' looks-40 in-pin 0 queued# -> 0 true false false 1 }T
 T{ ta io-get-task-state log@ ta task-get-own -> 2 1 1 box }T
-\ A sync task that a finished promise wakes is queued, before all others, and runs at the next
+\ A sync task that a finished promise wakes is queued at the highest level, and runs at the next
 \ wait; without unswitched it runs at once. (A freed promise: tests/rt/sync.fs.)
 : sync-on ( t id -- t' ) mark swap 0 box 1 task-map ;
 : resolves ( -- ) 0 box tp task-resolve ;

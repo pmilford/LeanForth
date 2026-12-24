@@ -887,8 +887,9 @@ previous previous
 T{ ' disturbed-now disturbed?  ' disturbed-ends disturbed?  ' disturbed-fails disturbed?
    ' disturbed-stops disturbed?  ' disturbed-exits disturbed?
    -> 5 true 5 true 5 true 5 true 5 true }T
-T{ ' disturbed-ends s" p: accepted" says unpin  ' disturbed-ends s" w: rejected" says unpin
+T{ ' disturbed-ends s" p: accepted" says unpin  ' disturbed-ends s" w: wrong as written" says unpin
    ' disturbed-ends s" accepted: 0 declarations" says unpin -> 5 false 5 false 5 false }T
+T{ ' disturbed-fails s" w: rejected" says unpin -> 5 false }T
 T{ ' disturbed-ends s\" \"accepted\":0,\"acceptedAuxiliary\":0,\"notProved\":0,\"relaxed\":0,\"refused\":0,\"wrongAttempts\":0,\"status\":5}" by-json unpin -> 5 true }T
 T{ ' disturbed-stops s" p: accepted" says unpin  ' good status-of -> 5 false 0 }T
 

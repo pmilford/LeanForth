@@ -296,7 +296,7 @@ defer reach-locals ( e -- )
   nip >r dec dec dec s" the kernel is at work on a declaration" msg-new r> unanswered-of ;
 : questioned ( kenv lctx e job ask -- r )
   aq-start 0 box default-fuel call-start ['] guarded-asked during-own ;
-\ (toKernelEnv may wait for a task; what follows it may not: BRIDGE.md.)
+\ (This toKernelEnv may wait for a task; what follows it may not: BRIDGE.md.)
 : answered ( env lctx e job ask -- r ) {: env lctx e job ask :}
   env to-kernel-env lctx e job ask
   ks-busy? if busy-answer exit then  ['] questioned unswitched ;

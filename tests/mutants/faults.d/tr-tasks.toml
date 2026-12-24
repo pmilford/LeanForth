@@ -120,3 +120,45 @@ old = '''pin-broken? if drop disturbed else status-of-throw then'''
 new = '''status-of-throw'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a run that stopped for another reason reports what was accepted until then"
+
+[[fault]]
+id = "pin-too-wide-question"
+file = "src/bridge/ask.fs"
+old = '''  env to-kernel-env lctx e job ask
+  ks-busy? if busy-answer exit then  ['] questioned unswitched ;'''
+new = '''  env ['] to-kernel-env unswitched lctx e job ask
+  ks-busy? if busy-answer exit then  ['] questioned unswitched ;'''
+test = "$GFORTH tests/bridge/pinned.fs"
+reason = "a question refuses to wait for the declaration that its Environment still checks: a right file ends with 5"
+
+[[fault]]
+id = "pin-too-wide-add"
+file = "src/bridge/add-decl.fs"
+old = '''env counted to-kernel-env decl fuel'''
+new = '''env counted ['] to-kernel-env unswitched decl fuel'''
+test = "$GFORTH tests/bridge/pinned.fs"
+reason = "an add refuses to wait for the declaration before it: a right file ends with 5"
+
+[[fault]]
+id = "pin-question-end-open"
+file = "src/bridge/ask.fs"
+old = '''new? let-go-of throw ;'''
+new = '''new? [ lf-rt-private >order ] pinned off [ previous ] let-go-of throw ;'''
+test = "$GFORTH tests/bridge/pinned.fs"
+reason = "the freeing at a question's end lets a sync task run"
+
+[[fault]]
+id = "pin-recheck-units-open"
+file = "src/bridge/recheck.fs"
+old = '''if stopped-why exit then  units-checked ks-leave ;'''
+new = '''if stopped-why exit then  [ lf-rt-private >order ] pinned off [ previous ]  units-checked ks-leave ;'''
+test = "$GFORTH tests/bridge/pinned.fs"
+reason = "the second check's verdicts are made with other tasks let in"
+
+[[fault]]
+id = "pin-refusals-before-alarm"
+file = "src/cli/elab.fs"
+old = '''.begin ?undisturbed all-refused'''
+new = '''.begin all-refused ?undisturbed'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "refusals are printed of a file of which nothing counts"
