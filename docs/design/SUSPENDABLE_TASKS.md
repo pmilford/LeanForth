@@ -1,6 +1,6 @@
 # Suspendable tasks: a waiting task gives the one thread back
 
-Status (2026-12-23): **designed, reviewed twice (go for S1)** (plan row 9.4.9a); slices S0 and S1 written 2026-12-23, S1's Forth review open. Source references are to 6e2a41377. **M** measured (the output file is named; they are in
+Status (2026-12-23): **designed, reviewed twice (go for S1)** (plan row 9.4.9a); slices S0 and S1 written and reviewed 2026-12-23. Source references are to 6e2a41377. **M** measured (the output file is named; they are in
 `.claude/work/tasks/` of the main checkout), **R** read in the source, **E** estimated. Times are rough. Prototypes: `proto`, `proto2` there.
 
 ## 1. For the owner, in plain words
