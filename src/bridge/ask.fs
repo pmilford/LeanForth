@@ -8,7 +8,10 @@
 \ kernel-whnf ( env lctx e -- r )        Lean.Kernel.whnf: e's weak head normal form
 \ kernel-is-def-eq ( env lctx a b -- r ) Lean.Kernel.isDefEq: a Bool
 \     Every argument consumed (as the seeds' records say); r is Except.ok of the answer,
-\     or Except.error of a Kernel.Exception: Lean's own when Lean.Kernel.check refuses e,
+\     or Except.error of a Kernel.Exception. For check: Lean's own when the audit before
+\     the kernel refuses e and e is one node; else one that can be another than Lean's
+\     (told by kernel-lost-each): of two faults the audit can find the other one, and for
+\     the kernel's refusal it is `other` with Lean's heading, where Lean's has terms;
 \     else `other "LeanForth: Lean.Kernel.X has no answer: ..."`, noted for elab's report
 \     (rt/io.fs's io-asked-noted), which then gives status 2. Lean's kernel can answer
 \     whnf and isDefEq of a term that check refuses; LeanForth says that it has no answer.
@@ -16,7 +19,8 @@
 \     has, since kernel-bare-clear ( -- ), given an answer without a binder's name and
 \     info, for which Lean's == does not ask, or one for a term with mdata
 \ kernel-lost-each ( xt -- )  the same for each that gave an answer which may lack an
-\     mdata that Lean's has, so that Lean's == can tell them apart (mdata.fs)
+\     mdata that Lean's has, so that Lean's == can tell them apart (mdata.fs), or an
+\     error that can be another than Lean's
 \
 \ How. The term is closed over the free variables that it reaches (through their types and
 \ values), fun for a local and let for a let variable (lctx.fs), and written as the value
@@ -62,6 +66,7 @@ begin-structure /aq
   /memo +field aq-mdata     \ terms under an mdata node: the closed term's, and those of
                             \ the constants that the check looked up (mdata.fs)
   field: aq-lost            \ true: the term has one that the context lacks
+  field: aq-astray          \ true: only a local's type or value has one
   field: aq-params          \ every universe parameter met, once, a List (owned)
   field: aq-outcome         \ how the check ended
   field: aq-answer          \ the answer found, an Expr (owned) or a boxed flag, or 0
@@ -95,17 +100,21 @@ lf-bridge-private set-current
   s string-text msg+ s dec  text-exc except-error ;
 : unanswered ( s -- r ) aq aq-ask @ unanswered-of ;
 : no-answer ( c-addr u -- r ) msg-new unanswered ;
+: of-check? ( -- flag ) aq aq-ask @ asked-check = ;
 \ (The exceptions made here are check's; Lean may answer the others all the same.)
 : lean-refuses ( exc -- r )
-  aq aq-ask @ asked-check = if except-error exit then
+  of-check? if except-error exit then
   dec s" Lean.Kernel.check refuses the term" no-answer ;
 
 \ ---- The locals the term reaches, each after those its type and value use.
 : ldecl-type ( ldecl -- e ) 3 ctor-get ;
 : ldecl-value ( ldecl -- e | 0 ) dup obj-tag if 4 ctor-get else drop 0 then ;
 defer reach-locals ( e -- )
+: reach-inner ( e -- )   \ of a local's type or value, which Lean's check never looks at
+  aq aq-lost @ {: e was :}  e reach-locals
+  aq aq-lost @ was <> if true aq aq-astray ! then  was aq aq-lost ! ;
 : local-new ( fvar ldecl -- ) {: x d :}
-  d ldecl-type reach-locals  d ldecl-value ?dup if reach-locals then
+  d ldecl-type reach-inner  d ldecl-value ?dup if reach-inner then
   d 2 ctor-get d ldecl-type
   d ldecl-value ?dup if x known-let+ else 0 x known-local+ then ;
 \ (The declaration is borrowed: aq-lctx holds it.)
@@ -142,15 +151,27 @@ defer reach-locals ( e -- )
   aq aq-term @ 0 locals# ['] expr-mk-lambda close ;
 : hidden? ( -- flag ) kd kd-kenv @ parts-hidden? exported-view @ 0= and ;
 : mvar-text ( -- c-addr u ) s" kernel type checker does not support meta variables" ;
+: one-node? ( e -- flag )
+  peeled expr-kind  dup k-app k-let 1+ within  swap k-proj = or 0= ;
+\ A fault that the audit found: Lean's own exception when the term is that one node; else
+\ Lean can come to another fault first, and it is told.
+: audit-refuses ( exc -- r )
+  of-check?  aq aq-term @ one-node? 0= and if lost-noted then  lean-refuses ;
+: astray-refused ( -- r | 0 )
+  aq aq-astray @ dup if
+    drop s" a local variable's type or value has a free variable that the context lacks"
+    no-answer then ;
+: locals-refused ( e -- r | 0 )
+  reach-locals  aq aq-lost @ 0= if astray-refused exit then
+  s" unknown free variable" kexc-text audit-refuses ;
 : term-refused ( e -- r | 0 )
-  dup has-expr-mvar? if drop mvar-text kexc-text lean-refuses exit then
   dup has-loose-bvars? if drop loose-exc lean-refuses exit then
-  reach-locals aq aq-lost @ dup if
-    drop s" unknown free variable" kexc-text lean-refuses then ;
+  dup has-expr-mvar? if drop mvar-text kexc-text audit-refuses exit then
+  locals-refused ;
 \ Lean's refusal, or LeanForth's when the constant is missing because LeanForth gave no
 \ verdict on its declaration (add-decl.fs's missing-noted).
 : missing-refused ( exc -- r )
-  kd kd-detail @ ?dup 0= if lean-refuses exit then
+  kd kd-detail @ ?dup 0= if audit-refuses exit then
   0 kd kd-detail !  swap dec unanswered ;
 \ (The term's constants are Lean's to refuse; its locals' types Lean never checks.)
 : const-refused ( e -- r | 0 )
@@ -242,7 +263,7 @@ defer reach-locals ( e -- )
   aq aq-mdata memo-free  ['] infer-job aq aq-job !  step-run  aq aq-outcome @ ok? ;
 : lost-mdata? ( e -- flag ) {: e :}
   e may-lack? 0= if false exit then
-  aq aq-ask @ asked-check <> if true exit then
+  of-check? 0= if true exit then
   e inferred? 0= e may-lack? or ;
 \ (A flag has no names or mdata to miss.)
 : differences-noted ( e -- )
@@ -251,8 +272,9 @@ defer reach-locals ( e -- )
 : answer-given ( e -- r )
   aq aq-answer @ {: answer :}
   answer object? if differences-noted else drop then  answer counted except-ok ;
+\ (The kernel does not give back the terms that Lean's exception has.)
 : kernel-refused ( -- r )
-  ks-code rule-msg text-exc lean-refuses ;
+  lost-noted  ks-code rule-msg text-exc lean-refuses ;
 : no-verdict-text ( -- s )
   ks-broken? if s" the kernel session has stopped" msg-new exit then
   s" its check ended without one: " msg-new aq aq-outcome @ outcome-text msg+ ;

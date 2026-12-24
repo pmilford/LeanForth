@@ -521,19 +521,20 @@ texts-end constant seed-files
 : differs ( c-addr u json text -- )
   1 el el-operations +!  exit-undecided cli-code!  reported ;
 : operation-refused ( c-addr u -- ) ['] j-operation ['] t-operation differs ;
-\ An answer that lacks binder names is right, so the status stays; the file's code can
-\ show it.
+\ An answer that lacks binder names and infos is right by Lean's ==, so the status stays;
+\ the file's code can look at them all the same.
 : bare-verdict ( -- c-addr u ) s" answered without binder names" ;
 : bare-text ( -- c-addr u )
-  s" what LeanForth gave the file's code equals Lean's, but its binders are named x" ;
+  s" what LeanForth gave equals Lean's, but its binders are explicit and named x" ;
 : j-bare ( c-addr u -- )
   j-open s" operation" j-text  bare-verdict s" verdict" j-text
   bare-text s" reason" j-text j-close ;
 : t-bare ( c-addr u -- ) type ." : " bare-verdict type ." : " bare-text type cr ;
 : bare-told ( c-addr u -- ) ['] j-bare ['] t-bare reported ;
-\ One that may lack an mdata node is not known to be right: the run may differ.
+\ One that may lack an mdata node, or an error that can be another than Lean's, is not
+\ known to be right: the run may differ.
 : lost-text ( -- c-addr u )
-  s" its answer can lack metadata of Lean's, so the file's run may differ from Lean's" ;
+  s" its answer can lack metadata or be another error: the run may differ from Lean's" ;
 : j-lost ( c-addr u -- ) ['] lost-text j-unsupported ;
 : t-lost ( c-addr u -- ) ['] lost-text t-unsupported ;
 : lost-told ( c-addr u -- ) ['] j-lost ['] t-lost differs ;

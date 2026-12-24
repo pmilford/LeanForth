@@ -211,11 +211,12 @@ writing a module file (`CompactedRegion.save`); the settings in `Lean.Internal` 
 
 **Questions to the kernel.** Lean code can ask the kernel about a term that is no declaration: `Lean.Kernel.check` (its type; `grind`
 asks it in rings with a characteristic), `Lean.Kernel.whnf` (its weak head normal form; Mathlib's `echelon` asks it) and
-`Lean.Kernel.isDefEq`. LeanForth's kernel answers them. It keeps no binder names, so an answer with a binder has the name `x` there:
-equal to Lean's, but it prints otherwise. The report then has a line, and the status stays as it was:
+`Lean.Kernel.isDefEq`. LeanForth's kernel answers them. It keeps neither binder names nor whether an argument is explicit, so a binder
+in an answer is named `x` and explicit: equal to Lean's by Lean's `==`, but it prints otherwise, and code that looks at these two can act
+otherwise than in Lean. The report then has a line, and the status stays as it was, so read that line when it is there:
 
 ```
-Lean.Kernel.check: answered without binder names: what LeanForth gave the file's code equals Lean's, but its binders are named x
+Lean.Kernel.check: answered without binder names: what LeanForth gave equals Lean's, but its binders are explicit and named x
 ```
 
 A question that LeanForth cannot answer (a universe metavariable, a limit of fuel or memory, a normal form of a term that has no
@@ -230,10 +231,13 @@ code made itself, with other imports or with a constant that it put there withou
 term needs no constant.
 
 LeanForth's kernel keeps no metadata (`mdata`, which Lean's elaborator leaves in some types and values) either. An answer that may
-have had some in Lean, from the question's term or from a constant it was made of, is given without it, and the report says so, status 2:
+have had some in Lean, from the question's term or from a constant it was made of, is given without it. And the error of a
+`Lean.Kernel.check` can be another than Lean's: when the kernel itself refuses the term (an application type mismatch, a function or a type
+expected, an invalid projection ...), Lean's error has a constructor of its own with the terms concerned, LeanForth's is `Kernel.Exception.other`
+with the heading; and of two faults in one term LeanForth can name the other one. The report says so in each case, status 2:
 
 ```
-Lean.Kernel.whnf: not supported yet by LeanForth: its answer can lack metadata of Lean's, so the file's run may differ from Lean's
+Lean.Kernel.whnf: not supported yet by LeanForth: its answer can lack metadata or be another error: the run may differ from Lean's
 ```
 
 One case is not noticed: metadata around nothing but a parameter of a constant's definition (`@& α` in `f (x : @& α)`).
