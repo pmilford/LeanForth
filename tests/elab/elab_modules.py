@@ -65,7 +65,8 @@ def case_failures(server, gforth, lean, folder, path, fields):
     got, report = command_run(gforth, path, command) if fields["command"] else server.run(path.name)
     wanted_lean, wanted = (int((fields[f] or ["0"])[0]) for f in ("lean", "status"))
     # What a reader takes for the report: after the last first line or, of JSON, after the last empty one.
-    lines = report.split("\n\n" if "--json" in command else BEGIN)[-1].splitlines()
+    said = report.split("\n\n" if "--json" in command else BEGIN)[-1]
+    lines = said.splitlines()
     bad = [] if lean_status == wanted_lean else [f"pinned Lean's status is {lean_status}: {lean_text}"]
     bad += [] if got == wanted else [f"LeanForth's status is {got}, not {wanted}"]
     bad += [f"no line of the report starts with: {start}" for start in fields["says"]
@@ -73,7 +74,7 @@ def case_failures(server, gforth, lean, folder, path, fields):
     bad += [f"the report has: {text}" for text in fields["never"] if text in "\n".join(lines)]
     bad += [f"the output has no: {text}" for text in fields["prints"] if text not in report]
     if got == 0 and not fields["variant"]:
-        bad += axiom_failures(lean, path, path.read_text(), report)
+        bad += axiom_failures(lean, path, path.read_text(), said)   # not of a line that the file's code wrote
     return got, report, bad
 
 
