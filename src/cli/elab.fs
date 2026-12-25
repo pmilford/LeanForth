@@ -390,8 +390,11 @@ texts-end constant seed-files
 : none-reached ( -- )
   0 0 el el-walked 2!  0 el el-imported !  lf-input-count el el-marks marks-start ?listed
   0 el el-todo cells-zeroed  0 el el-axioms cells-zeroed ;
+\ (No accepted slot rests on a relaxed one: the kernel's look-up sees to that. One found
+\ here all the same is a fault, and nothing of the file counts.)
 : reached-told ( d -- )
   dup reached? 0= if drop exit then
+  dup lf-env-relaxed if axioms-unread throw then
   dup ks-library? if 1 el el-imported +! then
   dup lf-axd-axiom? if el el-axioms slab-push ?listed else drop then ;
 : slots-walk ( d -- )
@@ -767,14 +770,21 @@ texts-end constant cmp-texts
 \ ---- The summary and the status.
 : reached# ( -- n ) ['] any-slot library# ;
 : believed# ( -- n ) ['] believed? library# ;
+\ The unsafe and partial ones, for the file's own unsafe code; they prove nothing.
+: relaxed# ( -- n ) [: ( d -- flag ) lf-env-relaxed 0<> ;] library# ;
+: j-reached# ( n -- )
+  s" importedChecked" j-n  relaxed# ?dup if s" importedRelaxed" j-n then ;
+: t-relaxed# ( -- )
+  relaxed# ?dup if
+    ." , " .decimal ."  of them unsafe or partial (relaxed: they prove nothing)" then ;
 : counts ( -- checked all ) reached# constants map-size ;
 \ (A constant checked that the file cannot see is none of those it could reach.)
 : unreached ( -- n ) counts swap - recheck-hidden# + ;
 \ (Of those, the ones that this run's library process checked before: cli/elab-all.fs.)
 : .before# ( -- ) ks-before# s" importedCheckedBefore" j-n ;
 : j-counts ( -- )   \ (how many there are is not handed over)
-  el el-handed @ if reached# s" importedChecked" j-n .before# exit then
-  unreached s" importedNotChecked" j-n  counts drop believed# - s" importedChecked" j-n
+  el el-handed @ if reached# j-reached# .before# exit then
+  unreached s" importedNotChecked" j-n  counts drop believed# - j-reached#
   el el-module @ if recheck-hidden# s" importedHidden" j-n then
   trusting? if believed# s" importedBelieved" j-n then ;
 \ (A tool that counts what was accepted counts nothing of a run that trusted its imports.)
@@ -811,11 +821,12 @@ texts-end constant cmp-texts
   el el-noted @ ?dup if ." ; wrong attempts Lean went on without: " .decimal then cr ;
 : t-believed ( -- )
   ." imported constants: " counts drop dup .decimal ."  reached; " believed# tuck -
-  .decimal ."  checked as the file sees them, " .decimal ."  believed, not checked" cr ;
+  .decimal ."  checked as the file sees them" t-relaxed#
+  ." , " .decimal ."  believed, not checked" cr ;
 : t-counts ( -- )
   ." imported constants: " counts drop .decimal ."  reached and checked in this run"
   el el-module @ if
-    ." , " recheck-hidden# .decimal ."  of them hidden from this file" then
+    ." , " recheck-hidden# .decimal ."  of them hidden from this file" then  t-relaxed#
   ." ; the other " unreached .decimal ."  were not reached and not checked" cr ;
 \ (The note is of a status that a run that trusts its imports never gives.)
 : t-summary ( -- )
@@ -982,7 +993,7 @@ defer elab-all ( -- )
   el el-why @ ?dup if string-text else s" the seeds could not be loaded" then ;
 : j-stopped ( partial? -- )
   j-report stop-text s" stopped" j-text  j-told  j-totals
-  if reached# s" importedChecked" j-n then
+  if reached# j-reached# then
   cli-worst @ s" status" j-n j-close ;
 : t-untold ( -- )
   el el-told @ if exit then
@@ -992,7 +1003,7 @@ defer elab-all ( -- )
 : t-stopped ( partial? -- )
   0= if exit then  t-cut-short t-declared
   ." imported constants: " ['] any-slot library# .decimal
-  ."  reached and checked in this run" cr ;
+  ."  reached and checked in this run" t-relaxed# cr ;
 \ (Once the report has begun a new line is begun: a fault may have cut one off.)
 : .why ( -- )
   el el-begun @ if cr else .begin then  json? if exit then

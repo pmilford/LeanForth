@@ -195,6 +195,15 @@ lie{ meant-A s" i 5 1" +t s" hidT" in-main address+ false-u s" u 0 1 0" t-by-u  
 lie{ meant-A meant-hidT s" u 0 1 0" +l s" hidA" s" hidT" proof-lines
 T{ }lie s" hidA" verdict s" hidA" s" two constants named 'hidA', in this file and in P" why?
    -> outcome-ok 2 true }T
+\ A safe declaration over an import's unsafe constant, which the other process should never
+\ hand over: the kernel alone says no, also when it is said to be a mutual declaration.
+: bad-lie{ ( -- )
+  0 bad-def bad-seen written  made{ s" s 0 P" +l s" s 0 A" +l s" s 0 bad" +l s" s 0 t" +l
+  meant-A s" i 3 1" +t s" bad" in-main address+ ;
+: t-by-bad ( -- outcome code flag )
+  s" t" s" bad" proof-lines  t? s" t" s" refused it over the real constants" why? ;
+bad-lie{ s" u 0 1 0" +l  T{ t-by-bad ks-code -> outcome-ok 1 true lf-diag-uses-unsafe }T
+bad-lie{ s" u 1 1 0" +l  T{ t-by-bad ks-code -> outcome-ok 1 true lf-diag-uses-unsafe }T
 \ Two constants of the finished file with one name.
 lie{ meant-A meant-hidT t-unit t-unit
 T{ }lie recheck-why string-text s" has two declarations of one name, 't'" search nip nip s" t" verdict

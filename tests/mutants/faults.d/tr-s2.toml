@@ -67,8 +67,8 @@ reason = "the file's own declarations of the second check counted as its imports
 [[fault]]
 id = "s2-imports-uncharged"
 file = "src/bridge/session.fs"
-old = ''': ks-need ( e -- ) ['] cl-deps during-imported ;'''
-new = ''': ks-need ( e -- ) cl-deps ;'''
+old = ''': ks-need-for ( e marked? -- ) cl-asking! ['] cl-deps during-imported ;'''
+new = ''': ks-need-for ( e marked? -- ) cl-asking! cl-deps ;'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "the check of the imported constants counted as the file's own"
 

@@ -229,37 +229,35 @@ T{ s" uz" uses-bad2 says-Z? s" uz2" uses-bad2 says-Z? lf-input-count -> true tru
 s" odd" prop 0 ax decl-val 7 cinfo-new env1 ref list-cons constant k-odd
 T{ k-odd ref s" uo2" prop s" odd" cst 1 def add s" 'uo2' is not checked: it uses the imported 'odd'" says?
    -> true }T
-\ An imported constant that is itself unsafe or partial, which a declaration of that mode
-\ may use in Lean: not supported yet, never called refused.
+\ An imported constant that is itself unsafe, for a declaration of that mode: checked too, and
+\ here refused, as its type is wrong. (tests/bridge/unsafe-imports.fs has those that pass.)
 : k-left ( safety -- kenv ) >r
   s" lo" prop prop r> def decl-val 1 cinfo-new env1 ref list-cons ;
 T{ 0 k-left ref s" ul" prop s" lo" cst 0 def add
-   s" it uses the imported 'lo', which is unsafe or partial: not supported yet" says? -> true }T
+   s" it uses the imported 'lo', which LeanForth's kernel rejected" says? -> true }T
 T{ 0 k-left ref s" ul2" prop s" lo" cst 0 def add exc# -> 12 }T
 T{ 0 k-left ref s" sl" prop s" lo" cst 1 def add s" it uses unsafe declaration 'lo'" says? -> true }T
 \ A safe imported theorem that rests on lo: a wrong import, malformed, also for an unsafe
-\ declaration that uses the theorem and does not name lo; named in the type alone it is lo again.
+\ declaration that uses the theorem and does not name lo.
 : k-lie ( -- kenv )
   s" lie" prop s" lo" cst thm decl-val 2 cinfo-new 0 k-left list-cons ;
 : refused-as? ( decl c-addr u code -- flag ) {: code :}
   2>r k-lie swap add 2r> says? refusals 1- refusal@ refusal-code @ code = and ;
 : wrong-import ( -- c-addr u )
   s" uses the imported 'lo': the constant 'lo' is unsafe or partial, and a safe constant uses it" ;
-: unsupported ( -- c-addr u ) s" uses the imported 'lo', which is unsafe or partial: not supported yet" ;
 T{ s" sw" prop s" lie" cst 1 def wrong-import exit-malformed refused-as? -> true }T
 T{ s" uw" prop s" lie" cst 0 def wrong-import exit-malformed refused-as? -> true }T
-T{ s" uv" prop s" lo" cst 0 def unsupported exit-undecided refused-as? -> true }T
-T{ s" ut" s" lo" cst s" lie" cst 0 def unsupported exit-undecided refused-as? -> true }T
 \ So also over a view without the imports' hidden parts, where any other refusal of an import is
 \ LeanForth's limit: the module itself says what is unsafe.
 : viewed ( xt -- flag ) true exported-view! execute false exported-view! ;
+: limit ( -- c-addr u ) s" ', which LeanForth cannot check without the hidden parts of the imports" ;
 : Z-limit? ( -- flag )
-  k-bad2 ref s" uz3" uses-bad2 add
-  s" it uses the imported 'Z', which LeanForth cannot check without the hidden parts of the imports" says?
-  refusals 1- refusal@ refusal-code @ exit-undecided = and ;
+  k-bad2 ref s" uz3" uses-bad2 add  s" it uses the imported 'Z" says?
+  refusals 1- refusal@ dup refusal-text @ string-text limit search nip nip
+  swap refusal-code @ exit-undecided = and and ;
 : sv-wrong? ( -- flag ) s" sv" prop s" lie" cst 1 def wrong-import exit-malformed refused-as? ;
 : vv-wrong? ( -- flag ) s" vv" prop s" lie" cst 0 def wrong-import exit-malformed refused-as? ;
-: lo-limit? ( -- flag ) s" vl" prop s" lo" cst 0 def unsupported exit-undecided refused-as? ;
+: lo-limit? ( -- flag ) s" vl" prop s" lo" cst 0 def limit exit-undecided refused-as? ;
 T{ ' sv-wrong? viewed ' vv-wrong? viewed ' lo-limit? viewed ' Z-limit? viewed
    -> true true true true }T
 \ Backtracked: env1 does not have t, which env2 added.

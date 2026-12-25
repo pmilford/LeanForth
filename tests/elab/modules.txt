@@ -482,6 +482,27 @@ run_cmd liftCoreM do
   exposed `lax_loops (mkConst ``Nat) (mkApp (← hidden `loops._unsafe_rec) (mkRawNatLit 0))
   exposed `lax_seen (mkConst ``False) (mkConst `seen)
   addDecl <| .thmDecl { name := `lax_thm, levelParams := [], type := mkConst ``False, value := ← hidden `h }
+=== module Loose
+module
+public meta import Lean
+public import Lean.Util.FoldConsts
+public meta import Lax
+open Lean Elab Command
+public unsafe axiom anything {p : Prop} : p
+public unsafe def ucast (n : Nat) : Nat := unsafeCast n
+unsafe def behind (n : Nat) : Nat := ucast (n + 1)
+run_cmd liftCoreM do exposed `visible (← mkArrow (mkConst ``Nat) (mkConst ``Nat)) (← hidden `behind) .unsafe
+public unsafe opaque addr (n : Nat) : USize
+public partial def spin (n : Nat) : Nat := spin (n + 1)
+mutual
+public unsafe def ping (n : Nat) : Nat := pong n
+public unsafe def pong (n : Nat) : Nat := ping n
+end
+public unsafe def overState (_ : Lean.Expr.FoldConstsImpl.State) : Nat := 3
+public meta def loosely (name : Name) (type value : Expr) : CoreM Unit :=
+  addDecl <| .defnDecl { name, levelParams := [], type, value, hints := .opaque, safety := .unsafe }
+set_option debug.skipKernelTC true in
+run_cmd liftCoreM <| loosely `wrongly (mkConst ``Nat) (mkConst ``True.intro)
 === module Twice1
 module
 public import Faces
@@ -1538,6 +1559,55 @@ module
 import HidesA
 import OverUnsafeA
 theorem t : v = v := rfl
+=== case unsafe-imports-used
+says a: relaxed (unsafe); proves nothing
+says b: relaxed (unsafe); proves nothing
+says t: accepted; axioms: none; uses
+trusted-says a: relaxed (unsafe); proves nothing
+trusted-says b: relaxed (unsafe); proves nothing
+prints  of them unsafe or partial (relaxed: they prove nothing)
+module
+import Loose
+unsafe def a : 1 = 2 := anything
+noncomputable unsafe def b (n : Nat) : Bool := visible n == ucast n && addr n == addr 3
+theorem t : (1:Nat) = 1 := rfl
+=== case unsafe-imports-used-plainly
+says a: relaxed (unsafe); proves nothing
+says b: relaxed (unsafe); proves nothing
+prints  of them unsafe or partial (relaxed: they prove nothing)
+import Loose
+unsafe def a : 1 = 2 := anything
+noncomputable unsafe def b (n : Nat) : Bool := visible n == ucast n && addr n == addr 3
+=== case partial-import-used
+says a: relaxed (unsafe); proves nothing
+import Loose
+open Lean Elab Command
+run_cmd liftCoreM <| loosely `a (mkConst ``Nat) (mkApp (mkConst ``spin._unsafe_rec) (mkRawNatLit 3))
+=== case unsafe-import-wrong
+status 1
+says a: rejected: it uses the imported 'wrongly', which LeanForth's kernel rejected
+trusted 6
+trusted-says a: relaxed (unsafe); proves nothing
+module
+import Loose
+noncomputable unsafe def a : Nat := wrongly
+=== case unsafe-import-mutual
+status 2
+says a: not supported yet by LeanForth: it uses the imported 'ping': LeanForth does not check mutual unsafe or partial definitions of an import yet
+import Loose
+unsafe def a : Nat := ping 3
+=== case unsafe-import-over-type
+status 2
+says a: not supported yet by LeanForth: it uses the imported 'Lean.Expr.FoldConstsImpl.State': unsafe inductive types are not supported yet
+import Loose
+unsafe def a : Nat := (fun (_ : Lean.Expr.FoldConstsImpl.State → Nat) => 3) overState
+=== case unsafe-import-safe-user
+lean 1
+status 1
+prints it uses unsafe declaration
+module
+import Loose
+theorem no : (1:Nat) = 2 := anything
 === case missing-in-public
 says Claim: accepted; axioms: none;
 says claim_holds: accepted; axioms: none;

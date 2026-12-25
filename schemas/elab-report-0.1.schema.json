@@ -119,6 +119,7 @@
         "importedNotChecked": {"type": "integer", "minimum": 0},
         "importedChecked": {"type": "integer", "minimum": 0},
         "importedCheckedBefore": {"type": "integer", "minimum": 0, "description": "in a run of elab --all: how many of importedChecked the run's library process had checked before the file, once for all files (with those of Eq and the quotient that its session begins with)"},
+        "importedRelaxed": {"type": "integer", "minimum": 1, "description": "how many of importedChecked are unsafe or partial: used by the file's own unsafe or partial declarations, checked in Lean's relaxed mode, never accepted (ADR 0027). Left out when there are none. A run's libraryConstants does not count them"},
         "importedHidden": {"type": "integer", "minimum": 0},
         "importedBelieved": {"type": "integer", "minimum": 0, "description": "with importsTrusted true: the imported constants reached whose hidden proof or body was not checked; not among importedChecked"},
         "status": {"type": "integer", "minimum": 0, "maximum": 7}

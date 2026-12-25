@@ -1,0 +1,212 @@
+# Planted faults of the imported unsafe and partial constants that a file's own unsafe code uses (ADR
+# 0027): who asks for one, its mark on the way to the kernel, what counts as checked, the report.
+
+[[fault]]
+id = "ui-asker-of-user-kept"
+file = "src/bridge/closure.fs"
+old = '''c left-out? cl-asking!  c dump-info'''
+new = '''c dump-info'''
+test = "$GFORTH tests/bridge/closure.fs"
+reason = "what a safe import uses is asked for in the name of the unsafe one that uses that import"
+
+[[fault]]
+id = "ui-asker-not-put-back"
+file = "src/bridge/closure.fs"
+old = '''c dump-info  before cl-asking! ;'''
+new = '''c dump-info ;'''
+test = "$GFORTH tests/bridge/closure.fs"
+reason = "who asks is not put back after a constant's dump"
+
+[[fault]]
+id = "ui-met-before-unasked"
+file = "src/bridge/closure.fs"
+old = '''1 3 within if may-use? else drop false then ;'''
+new = '''1 3 within nip ;'''
+test = "$GFORTH tests/bridge/closure.fs"
+reason = "a safe constant over an unsafe one that was met before is not refused"
+
+[[fault]]
+id = "ui-safe-may-use"
+file = "src/bridge/closure.fs"
+old = ''': may-use? ( cinfo -- flag ) left-out? 0= cl cl-asking @ or ;'''
+new = ''': may-use? ( cinfo -- flag ) drop true ;'''
+test = "$GFORTH tests/bridge/unsafe-imports.fs"
+reason = "the closure lets a safe constant use an unsafe one"
+
+[[fault]]
+id = "ui-kernel-says-withheld"
+file = "src/bridge/closure.fs"
+old = '''  cl-reason 0<> cl-outcome outcome-invalid = and 0= if false exit then
+'''
+new = ''''''
+test = "$GFORTH tests/bridge/closure.fs"
+reason = "an unsafe import that the kernel refused is told as a wrong import"
+
+[[fault]]
+id = "ui-group-cut"
+file = "src/bridge/closure.fs"
+old = '''swap list-length 1 > and ;'''
+new = '''swap list-length 9 > and ;'''
+test = "$GFORTH tests/bridge/unsafe-imports.fs"
+reason = "a definition of a mutual group of two is given to the kernel alone"
+
+[[fault]]
+id = "ui-group-unnamed"
+file = "src/bridge/closure.fs"
+old = '''  val val-name over member? swap list-length 1 > and ;'''
+new = '''  list-length 1 > ;'''
+test = "$GFORTH tests/bridge/unsafe-imports.fs"
+reason = "an `all` list that does not name its definition is taken for a group"
+
+[[fault]]
+id = "ui-type-as-wrong"
+file = "src/bridge/closure.fs"
+old = '''dup left-out? if drop loose-type not-yet else whole-block then ;'''
+new = '''whole-block ;'''
+test = "$GFORTH tests/bridge/unsafe-imports.fs"
+reason = "an unsafe inductive type is told as a malformed import"
+
+[[fault]]
+id = "ui-line-unmarked"
+file = "src/bridge/session.fs"
+old = '''  dup loose-defn? if drop true member-mark else simple-mark then ;'''
+new = '''  dup loose-defn? if drop 0 else simple-mark then ;'''
+test = "$GFORTH tests/bridge/unsafe-imports.fs"
+reason = "the mark of an unsafe or partial definition is lost on the library step's line"
+
+[[fault]]
+id = "ui-definition-alone"
+file = "src/bridge/session.fs"
+old = '''  dup loose-defn? if drop true member-mark else simple-mark then ;'''
+new = '''  simple-mark ;'''
+test = "$GFORTH tests/bridge/unsafe-imports.fs"
+reason = "a partial definition of the imports is checked as one given alone, which cannot name itself"
+
+[[fault]]
+id = "ui-axiom-unmarked"
+file = "src/bridge/session.fs"
+old = '''  dup loose-defn? if drop true member-mark else simple-mark then ;'''
+new = '''  dup loose-defn? if drop true member-mark else drop 0 then ;'''
+test = "$GFORTH tests/bridge/unsafe-imports.fs"
+reason = "the mark of an unsafe axiom or opaque constant is lost on the library step's line"
+
+[[fault]]
+id = "ui-relaxed-for-safe"
+file = "src/bridge/session.fs"
+old = '''unit-marked? if relaxed-only then ;'''
+new = '''relaxed-only ;'''
+test = "$GFORTH tests/bridge/unsafe-imports.fs"
+reason = "a relaxed step is taken for a safe unit"
+
+[[fault]]
+id = "ui-refused-as-relaxed"
+file = "src/bridge/session.fs"
+old = '''  outcome-rejected = if kss-relaxed? else 2drop false then ;'''
+new = '''  outcome-rejected = nip nip ;'''
+test = "$GFORTH tests/bridge/unsafe-imports.fs"
+reason = "an unsafe import that the kernel refused counts as checked"
+
+[[fault]]
+id = "ui-ok-for-marked"
+file = "src/bridge/session.fs"
+old = '''if drop outcome-ok else outcome-invalid outcome-and then ;'''
+new = '''if drop outcome-ok then ;'''
+test = "$GFORTH tests/bridge/unsafe-imports.fs"
+reason = "an unsafe unit whose slots are accepted counts as checked"
+
+[[fault]]
+id = "ui-need-of-safe"
+file = "src/bridge/session.fs"
+old = ''': ks-need ( e -- ) false ks-need-for ;'''
+new = ''': ks-need ( e -- ) true ks-need-for ;'''
+test = "$GFORTH tests/bridge/unsafe-imports.fs"
+reason = "what a safe declaration needs is asked for as if it were unsafe"
+
+[[fault]]
+id = "ui-dump-of-safe"
+file = "src/bridge/session.fs"
+old = ''': ks-dump ( name -- ) false cl-asking!'''
+new = ''': ks-dump ( name -- )'''
+test = "$GFORTH tests/bridge/unsafe-imports.fs"
+reason = "a constant asked for by name alone may be unsafe after one that was stopped"
+
+[[fault]]
+id = "ui-names-of-safe"
+file = "src/bridge/session.fs"
+old = ''': ks-need-names ( names -- ) true cl-asking!'''
+new = ''': ks-need-names ( names -- ) false cl-asking!'''
+test = "$GFORTH tests/bridge/units.fs"
+reason = "the unsafe imports that a handed-over unsafe declaration names are refused"
+
+[[fault]]
+id = "ui-relaxed-counted-accepted"
+file = "src/bridge/session.fs"
+old = '''if lf-env lf-env-slot lf-slot-accepted? else drop false then ;'''
+new = '''if drop true else drop false then ;'''
+test = "$GFORTH tests/bridge/unsafe-imports.fs"
+reason = "a relaxed import counts as accepted"
+
+[[fault]]
+id = "ui-own-as-safe"
+file = "src/bridge/add-decl.fs"
+old = ''': mode-need ( e -- ) mode 1 <> ks-need-for ;'''
+new = ''': mode-need ( e -- ) ks-need ;'''
+test = "$GFORTH tests/bridge/unsafe-imports.fs"
+reason = "an unsafe declaration of the file may use no unsafe import"
+
+[[fault]]
+id = "ui-second-check-as-safe"
+file = "src/bridge/recheck.fs"
+old = '''  dup left-out? {: marked? :}'''
+new = '''  false {: marked? :}'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "the second check asks for what an unsafe declaration needs as if it were safe"
+
+[[fault]]
+id = "ui-second-check-type-as-safe"
+file = "src/bridge/recheck.fs"
+old = '''dup val-type marked? ks-need-for'''
+new = '''dup val-type ks-need'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "the second check asks for the type of an unsafe declaration as if it were safe (review L3)"
+
+[[fault]]
+id = "ui-own-type-as-safe"
+file = "src/bridge/add-decl.fs"
+old = '''  over val-type mode-need'''
+new = '''  over val-type ks-need'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an unsafe declaration of the file may use no unsafe import in its type (review L3)"
+
+[[fault]]
+id = "ui-kernel-look-up"
+file = "src/kernel/environment.fs"
+old = '''  dup lf-slot-relaxed? if lf-env-mode@ lf-slot-allowed? exit then'''
+new = '''  dup lf-slot-relaxed? if drop true exit then'''
+test = "$GFORTH tests/bridge/unsafe-imports.fs"
+reason = "the kernel's look-up shows a relaxed import to a safe check"
+
+[[fault]]
+id = "ui-kernel-look-up-handed"
+file = "src/kernel/environment.fs"
+old = '''  dup lf-slot-relaxed? if lf-env-mode@ lf-slot-allowed? exit then'''
+new = '''  dup lf-slot-relaxed? if drop true exit then'''
+test = "$GFORTH tests/bridge/units.fs"
+reason = "the kernel's look-up shows a relaxed import to a safe declaration that was handed over"
+
+[[fault]]
+id = "ui-report-unasked"
+file = "src/cli/elab.fs"
+old = '''  dup lf-env-relaxed if axioms-unread throw then
+'''
+new = ''''''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an accepted declaration that rests on a relaxed slot is reported as accepted"
+
+[[fault]]
+id = "ui-count-of-all"
+file = "src/cli/elab.fs"
+old = ''': relaxed# ( -- n ) [: ( d -- flag ) lf-env-relaxed 0<> ;] library# ;'''
+new = ''': relaxed# ( -- n ) ['] any-slot library# ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "every import counts as unsafe or partial"

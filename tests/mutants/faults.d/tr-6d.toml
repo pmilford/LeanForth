@@ -460,8 +460,8 @@ reason = "two Ints of an mdata always equal"
 [[fault]]
 id = "tr6d-left-out-use-unnamed"
 file = "src/bridge/closure.fs"
-old = '''  dup left-out? if drop withheld else nip dump-info then ;'''
-new = '''  dup left-out? if 2drop else nip dump-info then ;'''
+old = '''  dup may-use? if nip dump-asking else drop withheld then ;'''
+new = '''  dup may-use? if nip dump-asking else 2drop then ;'''
 test = "LF_LEAN_LIB=$($LEAN --print-prefix)/lib/lean $GFORTH -r 16M tests/bridge/module-export.fs"
 reason = "a left-out constant that a safe one uses passed over in silence"
 

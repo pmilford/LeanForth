@@ -80,5 +80,24 @@ begun  s" W" unsafe-type  s" uW" s" W" over
 T{ s" uW" withheld-by? -> outcome-invalid true }T
 begun  0 good
 T{ s" refused" msg-new outcome-rejected cl-refuse 0 s" good" numbered blame cl-withheld? -> false }T
+cl-again
+\ For one that is unsafe itself they are written as any other, and then a safe one that uses it
+\ is refused all the same; who asks is as before after each.
+: asked ( c-addr u marked? -- outcome ) cl-asking! nm dump cl-again ;
+begun  s" m" prop type0 0 def world+  s" p" prop type0 2 def world+  s" um" s" m" over
+: loosely ( c-addr u c-addr' u' -- ) 2>r type0 2r> cst 0 def world+ ;
+s" lm" s" m" loosely  s" lp" s" p" loosely  s" lum" s" um" loosely
+s" uw" s" m" over
+T{ s" um" true asked s" lm" false asked s" m" true asked s" um" true asked
+   -> outcome-invalid outcome-invalid outcome-ok outcome-invalid }T
+\ (uw is met for the first time when m has long been written.)
+T{ s" uw" false asked -> outcome-invalid }T
+T{ s" lm" true asked s" lp" true asked s" lum" true asked emitted @ cl cl-asking @
+   -> outcome-ok outcome-ok outcome-invalid 4 true }T
+\ What the kernel says of an unsafe one that it was given is no such refusal.
+: said-of-m ( s | 0 outcome -- flag )
+  {: s outcome :} s if s outcome cl-refuse else outcome refused then  s" m" nm blame cl-withheld? cl-again ;
+T{ 0 outcome-invalid said-of-m  s" no" msg-new outcome-rejected said-of-m
+   s" no" msg-new outcome-invalid said-of-m -> false false true }T
 T{ cl-free cl cl-open slab-count world nmap-free -> 0 }T
 cr .( bridge/closure: done) cr bye

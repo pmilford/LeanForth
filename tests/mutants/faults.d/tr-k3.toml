@@ -266,8 +266,8 @@ reason = "a mutual declaration's definitions checked again without their group"
 [[fault]]
 id = "k3-relaxed-import-used"
 file = "src/bridge/closure.fs"
-old = '''  dup left-out? if drop withheld else nip dump-info then ;'''
-new = '''  nip dump-info ;'''
+old = '''  dup may-use? if nip dump-asking else drop withheld then ;'''
+new = '''  nip dump-asking ;'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "a safe constant of a private part that rests on an unsafe one is written for the kernel"
 
