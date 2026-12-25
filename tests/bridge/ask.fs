@@ -519,6 +519,9 @@ s" h2" twice-A with-axiom constant env-h2
 T{ h2 twice-A h2-guessed?  h2 under-let id-A h2-guessed?  h2 under-let under-let id-A h2-guessed? -> true true true }T
 T{ h2 under-let marked under-let A h2-guessed?  A h2 lam A id-A all h2-guessed?
    A A h2 lam lam A A id-A all all h2-guessed? -> true true true }T
+\ Lean's stops at an mdata around the `fun`, the kernel here has none there: made, and told.
+env6 ref s" h3" A A lam marked a0 app axm add took constant env-h3
+T{ notes-off env-h3 ref no-lctx A s" h3" cst lam kernel-check A A all answers? lost? notes-off -> true true }T
 \ A function's type is reduced to its forall, and that of what is no function is none.
 T{ s" hf" cst a0 app P0 a0 marked app guessed?  s" md" cst a0 app unguessed? -> true true }T
 T{ env6 s" hf" cst lx-start swap kd kd-kenv ! pi-guess A P0 a0 marked app all expr=? lx-free -> true }T

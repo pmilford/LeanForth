@@ -1245,8 +1245,8 @@ def str := mkStrLit "a"
 def md (e : Expr) : Expr := .mdata (KVMap.setNat {} `k 1) e
 def eq (a b : Expr) : Expr := mkApp3 (mkConst ``Eq [.succ .zero]) nat a b
 def fn (n : Name) (t b : Expr) (i : BinderInfo := .default) : Expr := .lam n t b i
-run_cmd liftCoreM <| addDecl <| .defnDecl { name := `Marked, levelParams := [], type := mkSort .zero, hints := .abbrev, safety := .safe,
-  value := md (.forallE `m (md nat) (md (eq (.bvar 0) (.bvar 0))) .strictImplicit) }
+def marked : Expr := md (.forallE `m (md nat) (md (eq (.bvar 0) (.bvar 0))) .strictImplicit)
+run_cmd liftCoreM <| addDecl <| .defnDecl { name := `Marked, levelParams := [], type := mkSort .zero, value := marked, hints := .abbrev, safety := .safe }
 def term (l : LocalContext) (e : Expr) : String :=
   let vs := l.getFVars
   toString (e.replaceFVars vs (vs.map fun v => .const (l.get! v.fvarId!).userName []))
@@ -1280,13 +1280,12 @@ def h := Expr.bvar 0
 #eval add (fn `p (md (eq z z)) (mkApp (mkConst ``Nat.succ) (.letE `k nat z (.bvar 1) true)))
 #eval add (.letE `k nn (.letE `j nat z (fn `x (md nat) (.bvar 0)) true) z false)
 #eval add (.letE `k nat (.letE `j nat z (fn `x (md nat) (.bvar 0)) true) z false)
--- cheap_beta_reduce of a body's type: a body without the variable, the variable, neither, and an mdata that stops it
+-- cheap_beta_reduce of a body's type: a body without the variable, the variable, neither
 def ty := mkSort (.succ .zero)
 def over (r : Expr) : Expr := fn `r (.forallE `y nat r .default) (fn `x nat (mkApp (.bvar 1) (.bvar 0)))
 #eval add (over (mkApp (fn `w nat nat) (.bvar 0)))
 #eval add (over (mkApp (fn `w ty (.bvar 0)) (md nat)))
 #eval add (over (mkApp (fn `w nat (eq (.bvar 0) z)) (.bvar 0)))
-#eval add (over (mkApp (md (fn `w nat nat)) (.bvar 0)))
 === kernel-two-faults
 status 2 operation
 says Lean.Kernel.check: not supported yet by LeanForth: its answer or its error can be another than Lean's

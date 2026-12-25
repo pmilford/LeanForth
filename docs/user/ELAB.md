@@ -338,7 +338,7 @@ in these cases:
 - the value of an `unsafe` definition is wrong: Lean's exception has an environment with the definition in it, LeanForth's one without;
 - a type in the exception was made by LeanForth's kernel and may have had an `mdata` in Lean. LeanForth first takes the type from Lean's own terms, by Lean's own steps:
   through a definition that stands for a `∀` (`Monotone f`), a `fun` applied, a `let` or `have` whose variable is not in the type. Left are types that need another step
-  (a projection, a recursor or `match`, a `let` whose variable is in the type).
+  (a projection, a recursor or `match`, a `let` whose variable is in the type), and an applied `fun` with an `mdata` around it, where Lean's reduction stops and LeanForth's goes on.
 
 The report then has this line too, for `Lean.Environment.addDeclCore` or the function asked, and the status is 2, also when Lean reports an error in the file, which the other answer can have caused (1 only when a declaration of the file is itself rejected):
 
