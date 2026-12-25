@@ -135,8 +135,9 @@ T{ s" x" A A 0 def outcome-rejected judged  s" x" A A 1 def outcome-rejected jud
   >r cst imports ks-enter drop r> ks-need-for cl-outcome cl-again ks-leave ;
 T{ s" lo" true needed? s" lo" false needed? s" lo" true needed? -> outcome-ok outcome-invalid outcome-ok }T
 : stopped ( -- ) true cl-asking! -1 throw ;
-T{ ' stopped catch  imports ks-enter drop s" lo" cst ks-need cl-withheld? cl-again
-   s" lo" nm ks-dump cl-withheld? cl-again ks-leave -> -1 true true }T
+T{ imports ks-enter  ' stopped catch  s" lo" cst ks-need cl-withheld? cl-again
+   ' stopped catch  s" lo" nm ks-dump cl-withheld? cl-again  ks-leave
+   -> outcome-ok -1 true -1 true }T
 \ By names alone the asker's class is not known, and the kernel says it.
 T{ imports ks-enter  mk-empty-array s" lo" nm array-push ks-need-names cl-ok? ks-leave
    -> outcome-ok true }T

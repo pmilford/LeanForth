@@ -87,8 +87,11 @@ cl-again
 begun  s" m" prop type0 0 def world+  s" p" prop type0 2 def world+  s" um" s" m" over
 : loosely ( c-addr u c-addr' u' -- ) 2>r type0 2r> cst 0 def world+ ;
 s" lm" s" m" loosely  s" lp" s" p" loosely  s" lum" s" um" loosely
+s" uw" s" m" over
 T{ s" um" true asked s" lm" false asked s" m" true asked s" um" true asked
    -> outcome-invalid outcome-invalid outcome-ok outcome-invalid }T
+\ (uw is met for the first time when m has long been written.)
+T{ s" uw" false asked -> outcome-invalid }T
 T{ s" lm" true asked s" lp" true asked s" lum" true asked emitted @ cl cl-asking @
    -> outcome-ok outcome-ok outcome-invalid 4 true }T
 \ What the kernel says of an unsafe one that it was given is no such refusal.

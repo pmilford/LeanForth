@@ -345,7 +345,7 @@ lf-bridge-private set-current
   types+ rot recs-for ?dup 0= if dec dec exit then
   dup sorted over ['] member-deps ok-each dup ['] member-deps ok-each
   dup ['] rules-deps ok-each block-out ;
-: induct ( c -- ) dup left-out? if loose-type not-yet else whole-block then ;
+: induct ( c -- ) dup left-out? if loose-type not-yet exit then  whole-block ;
 8 ' simple-info xt-table: by-kind
 ' quot info-quot by-kind xt-table!   ' induct info-induct by-kind xt-table!
 ' ctor info-ctor by-kind xt-table!   ' rec info-rec by-kind xt-table!

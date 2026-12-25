@@ -61,7 +61,7 @@ reason = "an `all` list that does not name its definition is taken for a group"
 [[fault]]
 id = "ui-type-as-wrong"
 file = "src/bridge/closure.fs"
-old = '''dup left-out? if loose-type not-yet else whole-block then ;'''
+old = '''dup left-out? if loose-type not-yet exit then  whole-block ;'''
 new = '''whole-block ;'''
 test = "$GFORTH tests/bridge/unsafe-imports.fs"
 reason = "an unsafe inductive type is told as a malformed import"
