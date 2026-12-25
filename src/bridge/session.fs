@@ -154,7 +154,8 @@ import: environment-add _private.Lean.Environment.0.Lean.Kernel.Environment.add
 lf-bridge-private set-current
 \ The steps of one check that has no limit of its own: a library constant's and those of
 \ add-decl.fs, recheck.fs, units-check.fs and ask.fs. Mathlib's dearest theorem needs 226
-\ million (ADR 0014, Amendment 9); bin/leanforth check has its own default.
+\ million (ADR 0014, Amendment 9). bin/leanforth check has its own default, but for check
+\ --olean MODULE --session, which checks through this module and takes no --fuel.
 1000000000 constant default-fuel
 10 constant base-log2             \ the base stage's first table: 2^10 expressions
 begin-structure /ks

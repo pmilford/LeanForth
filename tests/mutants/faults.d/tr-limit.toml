@@ -27,7 +27,7 @@ reason = "a theorem that needs 226 million steps stops in the first check, where
 [[fault]]
 id = "limit-heartbeats-overflow"
 file = "src/bridge/add-decl.fs"
-old = '''  max-n heartbeat-steps / 2dup u> if nip else drop then heartbeat-steps * ;'''
+old = '''  max-n heartbeat-steps / umin heartbeat-steps * ;'''
 new = '''  heartbeat-steps * ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a huge maxHeartbeats becomes a negative or small limit"

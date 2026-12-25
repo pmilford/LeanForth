@@ -83,3 +83,14 @@ Searched: `check-duplicates.py` (no new group), `--new-words` (none), `check-lib
 - **L3 repaired:** the world `T-seen` in `recheck-cases.fs` with the fault `ui-second-check-type-as-safe`, and `ui-own-type-as-safe` for `needs-exc`, found by `tests/cli/elab.fs`.
 - **L4 repaired:** the header of `closure.fs` says that the flag stays until it is said again.
 - **L5 repaired:** the comment above `told?` has the malformed record; ADR 0027, "As built", says that LANGUAGE_REFERENCE.md is not changed.
+
+## Correction (2026-12-25)
+
+"Tests and faults" and "Tried" above say that tests pass: The reviewer found later that the loop behind these words printed the exit code of `basename`, not that of the test, so "pass" was not shown when it was written.
+His runs of 2026-12-25 on b70e00f0a, which holds these commits, with the right exit codes, take its place (as the coordinating agent passed it on). `tests/cli/elab.fs` cannot run
+on Gforth 0.7.3 at all (`tests/hosts-excluded.txt`), so for that file and host the words are withdrawn. Run besides, on f12bded44, by the agent that writes this:
+`scripts/test-hosts.py --base ad604bf09`: 32 unit test files on Gforth 1.0 and gforth-fast, 30 on 0.7.3, 0 failed. The findings do not change.
+
+## Re-check (2026-12-25)
+
+The same reviewer, with the review of [the limit of steps](2026-12-25-step-limit.md), as the coordinating agent passed it on: L1 to L5 are closed. **CLEAN.**

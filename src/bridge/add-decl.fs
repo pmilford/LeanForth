@@ -139,11 +139,12 @@ lf-bridge set-current
 ' refusals-free context-teardown
 lf-bridge-private set-current
 \ Lean's heartbeats are small allocations; our kernel makes up to 1.82 steps for each on
-\ Mathlib's dearest theorems. At 5 its default limit, 200,000,000, gives default-fuel.
+\ Mathlib's dearest theorems (KERNEL_SPEED.md, section 12). At 5 its default limit,
+\ 200,000,000, gives default-fuel.
 5 constant heartbeat-steps
 : fuel-of ( hb -- fuel )
   dup 0= if drop default-fuel exit then
-  max-n heartbeat-steps / 2dup u> if nip else drop then heartbeat-steps * ;
+  max-n heartbeat-steps / umin heartbeat-steps * ;
 : kenv+ ( -- kenv ) kd kd-kenv @ counted ;
 : find+ ( name -- cinfo | 0 ) kenv+ swap counted environment-find option-held ;
 : text-exc ( s -- exc ) kexc-other ;
