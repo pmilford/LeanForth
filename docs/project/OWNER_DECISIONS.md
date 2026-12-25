@@ -2529,3 +2529,19 @@ Risk given: a wrong hidden proof, or a `sorry`, is not noticed, and the result c
 - Building it on a branch is approved. The merge is asked again.
 - Since then an independent review found that code of the file itself could supply a false hidden proof. That was not in the risk he was told of. It
   is refused now; what remains is in the ADR's summary, which goes to him with the question of the merge.
+
+## Four parts of `elab`: the merge approved (2026-12-24)
+
+**What was asked.** May these go into `main` and be pushed: (1) `elab --all LIST`, many files in one run, with tasks that wait for each other (a small
+kernel change that every `elab` uses; its rules stay the same); (2) the refusal of a file whose code changes what the file imports ([ADR 0024](../adr/0024-two-checks-of-a-module-file.md), R10);
+(3) `elab --trust-imports`, off by default ([ADR 0026](../adr/0026-trusting-the-imports-of-a-module-file.md)); (4) each constant of the library checked once in a run
+([ADR 0025](../adr/0025-library-checked-once.md)). Recommendation: yes to each. Risks given: a file with more than 4,000 tasks waiting stops with status 3; a deceptive file can hide its own refusals
+from a list's report, but gets no refused theorem accepted; four known ways round (2); with (3) a wrong proof hidden in an import goes unnoticed.
+The owner was told that a lost `unsafe` mark had been found in the code, and that nothing is merged before an attack on it has been tried.
+
+**Answered** (2026-12-24, about 22:05): "ok, you can merge all 4 when that new attack item is fixed."
+
+- The attack got no false theorem accepted. The mark is kept now.
+- Its review found an older hole of the same family, in `main` too: with a second constant of a name in a module that Lean leaves out, status 0 over
+  the wrong one, and the lost mark came back that way. It breaks rule R7 of ADR 0024, approved on 2026-12-22, so it was closed before the merge, as part of "fixed". It only
+  refuses more: a file that itself uses such a name gets status 2 alone too. Reported to the owner with the merge.

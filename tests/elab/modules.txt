@@ -752,7 +752,6 @@ theorem q : pk.val = pk.val := rfl
 === case two-definitions
 status 2
 says u: not supported yet by LeanForth: two constants named 'X', in GA and GB
-trusted 6
 module
 import GA
 import GM

@@ -1,6 +1,6 @@
 # ADR 0026: a switch that trusts the hidden proofs of a file's imports
 
-Approval status: proposed 2026-12-22; building approved by the owner the same day, on a branch; the merge is asked again (plan 9.4.9y, branch tr-trust-imports). Sentences marked (built) were made exact when it was built, 2026-12-23; gate: import (which constants of the imports a verdict rests on)
+Approval status: proposed 2026-12-22; building approved by the owner the same day, **accepted** for `main` on 2026-12-24 ([OWNER_DECISIONS.md](../project/OWNER_DECISIONS.md), "Four parts of `elab`: the merge approved"; plan 9.4.9y). Sentences marked (built) were made exact when it was built, 2026-12-23; gate: import (which constants of the imports a verdict rests on)
 
 It would add an exception, only by a switch, to rules R1 and R2 of [ADR 0024](0024-two-checks-of-a-module-file.md).
 
@@ -25,7 +25,7 @@ It would add an exception, only by a switch, to rules R1 and R2 of [ADR 0024](00
 - What the exported view holds: definitions with the bodies that the module exposes; a theorem, and a definition with a hidden body, as
   an axiom of its type. The first check already runs the kernel over every visible constant that a declaration reaches.
 
-## Decision (proposed)
+## Decision
 
 - **T1 The switch** is `--trust-imports`, of `elab` alone (of `elab --all` only with `--separate`, else refused with status 4), never set by an environment variable, an option in the file or another
   command. In a file without the `module` header it changes nothing, and a line says so: that file is checked in full.
@@ -56,7 +56,7 @@ It would add an exception, only by a switch, to rules R1 and R2 of [ADR 0024](00
   what a module holds in Lean's memory (T2). What stays: code that writes into the memory of the process (`unsafe`); code of an *import* that runs while Lean
   imports it (an `initialize`), which is trusted like the import's proofs; a module file that was changed on disk, before the run or by the file's own code during it (what was checked is then not
   what the next reader of that import gets); and code that acts otherwise in LeanForth than in Lean, so that the module file Lean writes is another than the one judged. All of these but a module file changed before the run are open in a full check too. So the switch is not for judging a file, or imports, that you do not trust.
-  A full check asks the same of the imports by [ADR 0024](0024-two-checks-of-a-module-file.md), R10 (proposed).
+  A full check asks the same of the imports by [ADR 0024](0024-two-checks-of-a-module-file.md), R10.
 - **T5 Words of the report** (the numbers here and in T6 are examples). The first line, before any declaration:
   `TRUSTED IMPORTS (--trust-imports): what the imports hide was not checked; this is not a full check`.
   A declaration: `NAME: accepted on trust; axioms seen: propext; uses 28 imported constants, 19 of them believed, not checked`

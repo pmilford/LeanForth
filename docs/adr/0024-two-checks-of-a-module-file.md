@@ -105,7 +105,7 @@ Lean is 4.35.0; the lines are of `src/Lean/Environment.lean`.
 
 ## Amendment (2026-12-23): R10, a file imports what its text says
 
-Approval status: proposed 2026-12-23, PROPOSED, not approved by the owner; built on branch tr-import-list only (plan 9.4.9zc); gate: import (which modules a verdict rests on)
+Approval status: proposed 2026-12-23, **accepted** by the owner on 2026-12-24 ([OWNER_DECISIONS.md](../project/OWNER_DECISIONS.md), "Four parts of `elab`: the merge approved"; plan 9.4.9zc); gate: import (which modules a verdict rests on)
 
 ### For the owner, in plain words
 
