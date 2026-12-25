@@ -141,6 +141,7 @@ Where this section and the design differ, this section counts. It has the findin
 - **U3:** `taken-as` and `relaxed-only` (session.fs), 7 lines: the part outside the kernel where a mistake could call an import checked that was not.
 - **D6:** `libraryConstants` of `--all` counts accepted constants alone; `importedChecked` counts the relaxed ones too, and the schema says so.
 - **Limit:** when the kernel refuses a file's own unsafe declaration over a marked import, Lean's exception names the two types and ours can lack them: told, status 2.
+- **Endless:** an imported unsafe definition may unfold to itself for ever. Its check ends when its fuel does, status 3, and no slot is made. Run once by hand (under 4 minutes, so no test of the suite); the steps are tested one by one.
 - Tests: tests/bridge/unsafe-imports.fs, cases in recheck-cases.fs, units.fs, closure.fs, tests/cli/elab.fs, tests/elab. Planted faults: tests/mutants/faults.d/unsafe-imports.toml.
 
 ## For the owner, in plain words
