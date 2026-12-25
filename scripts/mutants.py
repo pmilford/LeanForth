@@ -3,7 +3,7 @@
 
 Usage (from the repository root):
   python3 scripts/mutants.py [--list FILE] [--root DIR] [--gforth GFORTH]
-                             [--only ID,...] [--quick] [--check]
+                             [--only ID,...] [--quick] [--check] [--load [--base REF]]
                              [--timeout SECONDS] [--tmpdir DIR] [--jobs N]
 
 The list (default tests/mutants/faults.toml) holds one [[fault]] table per
@@ -61,6 +61,15 @@ temporary directory would lie inside the root.
 nothing. --quick runs the faults marked quick (every entry is still checked
 for staleness); --only runs the named ones.
 
+--load says which faults' changed files no longer load, without running any test: each chosen
+fault is written into a copy of the tree, the changed file loaded as above (the very check that
+makes a run say BROKEN) and restored, --jobs at a time, and each one that does not load is
+named (exit 1). A file that does not load unchanged either is said so (exit 2). Files that are
+neither Forth nor Python have no such check and are counted apart. --only and --quick limit it
+as they limit a run; --base REF limits it to the faults the branch touched, those whose file,
+old or new text is not what the list had at the merge base of REF and HEAD (the working tree's
+list counts, a commit or not). With --check, both are done. scripts/pre-tier.sh runs it so.
+
 --jobs N (default $LEANFORTH_TEST_JOBS, else min(4, cores), as tests/support/parallel_runs.py;
 `ulimit -u 1200` holds for four) runs N faults at once, each in a copy of the tree of its own
 (the pristine copy, copied N times, each with a scratch and a temporary folder of its own); the
@@ -94,6 +103,7 @@ round, 2026-12-19: history is never rewritten, and the reviews cite those
 commits): the change is then named, by the commit that took it over.
 """
 import argparse
+import contextlib
 import hashlib
 import os
 import re
@@ -565,24 +575,39 @@ def load_command(name):
     return None
 
 
-def plant(copy, fault, env, timeout):
-    """Write fault into the copy, check that the file still loads, run the
-    fault's test and restore the file: (verdict, how, output), the verdict
-    'caught', 'survived' or 'broken' (the changed file does not load, so
-    the test proves nothing)."""
+@contextlib.contextmanager
+def planted(copy, fault):
+    """The fault written into the copy while this lasts; then the file as it was."""
     path = copy / fault["file"]
     original = path.read_bytes()
     text = original.decode("utf-8")
     path.write_bytes(text.replace(fault["old"], fault["new"], 1).encode("utf-8"))
     try:
-        loads = load_command(fault["file"])
-        if loads:
-            status, output = run_test(loads, copy, env, timeout)
-            if status != 0:
-                return "broken", "no load", output
-        status, output = run_test(fault["test"], copy, env, timeout)
+        yield
     finally:
         path.write_bytes(original)
+
+
+def loads(copy, name, env, timeout):
+    """(whether the file name of the copy loads, the output): load_command's check; true of a file
+    that has none."""
+    command = load_command(name)
+    if not command:
+        return True, b""
+    status, output = run_test(command, copy, env, timeout)
+    return status == 0, output
+
+
+def plant(copy, fault, env, timeout):
+    """Write fault into the copy, check that the file still loads, run the
+    fault's test and restore the file: (verdict, how, output), the verdict
+    'caught', 'survived' or 'broken' (the changed file does not load, so
+    the test proves nothing)."""
+    with planted(copy, fault):
+        good, output = loads(copy, fault["file"], env, timeout)
+        if not good:
+            return "broken", "no load", output
+        status, output = run_test(fault["test"], copy, env, timeout)
     if status is None:
         return "caught", "timeout", output
     return ("caught" if status != 0 else "survived"), f"exit {status}", output
@@ -661,15 +686,87 @@ def run_in_a_slot(slots, timeout):
     return run
 
 
+def temporary_base(root, args):
+    """The folder the copies are made in, or None (said) when it lies inside the root."""
+    base = Path(args.tmpdir) if args.tmpdir else Path(tempfile.gettempdir())
+    if inside(base, root):
+        print(f"refused: the temporary directory {base} lies inside the root {root}")
+        return None
+    return base
+
+
+def load_in_a_copy(copies, env, timeout):
+    """( fault -- (verdict, output) ): load the fault's changed file in whichever copy is free:
+    "loads", "broken", or "unchanged" when the file does not load without the fault either."""
+    free = queue.Queue()
+    for copy in copies:
+        free.put(copy)
+
+    def run(fault):
+        copy = free.get()
+        try:
+            with planted(copy, fault):
+                good, output = loads(copy, fault["file"], env, timeout)
+            if good:
+                return "loads", output
+            good, unchanged = loads(copy, fault["file"], env, timeout)
+            return ("broken", output) if good else ("unchanged", unchanged)
+        finally:
+            free.put(copy)
+    return run
+
+
+def run_loads(root, chosen, args):
+    """Load each chosen fault's changed file, args.jobs at once: the exit status."""
+    checked = [fault for fault in chosen if load_command(fault["file"])]
+    base = temporary_base(root, args)
+    if base is None:
+        return 2
+    found = {"broken": [], "unchanged": []}
+    started = time.monotonic()
+    if checked:
+        work = Path(tempfile.mkdtemp(prefix="leanforth-mutants-", dir=base))
+        try:
+            copies = [work / f"tree{number}" for number in range(max(1, min(args.jobs, len(checked))))]
+            for copy in copies:
+                copy.mkdir()
+                copy_tree(root, copy)
+            env = test_environment(resolve_gforth(root, args.gforth))
+            run = load_in_a_copy(copies, env, args.timeout)
+            for fault, (verdict, output) in zip(checked, parallel_runs.run_all(checked, len(copies), run)):
+                if verdict == "loads":
+                    continue
+                found[verdict].append(fault["id"])
+                line = "BROKEN: the change does not load" if verdict == "broken" else "UNCHANGED DOES NOT LOAD"
+                print(f"{line:<34} {fault['id']:<44} {fault['file']}\n{tail(output)}", flush=True)
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+    print(f"mutants: {len(checked)} changed files loaded in {time.monotonic() - started:.1f}s, "
+          f"{len(chosen) - len(checked)} with no load check (neither Forth nor Python)")
+    for verdict, what in (("broken", "do not load"), ("unchanged", "are of a file that does not load unchanged")):
+        if found[verdict]:
+            print(f"mutants: {len(found[verdict])} faults {what}: {', '.join(found[verdict])}")
+    return 2 if found["unchanged"] else 1 if found["broken"] else 0
+
+
+def touched(root, list_path, faults, base):
+    """The faults whose file, old or new text is not what the list had at the merge base of BASE
+    and HEAD: those new on the branch or changed (ListError when git cannot say)."""
+    merge = (git_text(root, "merge-base", base, "HEAD") or "").strip()
+    if not merge:
+        raise ListError(f"--base {base}: no merge base with HEAD")
+    before = parsed_before(root, str(list_path.resolve().relative_to(root)), merge)
+    return [f for f in faults if before.get(f["id"]) != (f["file"], f["old"], f["new"])]
+
+
 def run_faults(root, chosen, args):
     """Plant each chosen fault in a temporary copy: (exit status, counts). With args.jobs above 1
     that many copies are made and the faults run side by side, but the results are reported in
     the listed order, as a serial run reports them; the controls run once, on the first copy."""
     gforth = resolve_gforth(root, args.gforth)
     env = test_environment(gforth)
-    base = Path(args.tmpdir) if args.tmpdir else Path(tempfile.gettempdir())
-    if inside(base, root):
-        print(f"refused: the temporary directory {base} lies inside the root {root}")
+    base = temporary_base(root, args)
+    if base is None:
         return 2, None
     work = Path(tempfile.mkdtemp(prefix="leanforth-mutants-", dir=base))
     try:
@@ -713,7 +810,10 @@ def main(argv=None):
     parser.add_argument("--quick", action="store_true")
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--history", action="store_true")
-    parser.add_argument("--base", default="main")
+    parser.add_argument("--load", action="store_true",
+                        help="only load each chosen fault's changed file, and name those that do not")
+    parser.add_argument("--base", help="the history rule's base (default main); with --load, also: "
+                                       "only the faults the branch touched since it")
     parser.add_argument("--jobs", type=int, default=parallel_runs.job_count(),
                         help="faults run at once, each in a copy of its own (default: "
                              "$LEANFORTH_TEST_JOBS, else min(4, cores))")
@@ -728,10 +828,11 @@ def main(argv=None):
     except ListError as error:
         print(f"bad fault list: {error}")
         return 2
+    since = args.base or "main"
     if args.history:
-        unnamed = history_problems(root, list_path, args.base)
+        unnamed = history_problems(root, list_path, since)
         print(f"mutants: {len(faults)} entries, {unnamed} replacement texts changed unnamed "
-              f"since {args.base}")
+              f"since {since}")
         return 1 if unnamed else 0
     stale = {}
     for fault in faults:
@@ -739,22 +840,31 @@ def main(argv=None):
         if why:
             stale[fault["id"]] = why
             print(f"{'STALE':<34} {fault['id']:<44} {fault['file']}: {why}")
+    checked = 0
     if args.check:
-        unnamed = history_problems(root, list_path, args.base)
+        unnamed = history_problems(root, list_path, since)
         tools = tools_path_faults(faults)
         for ident in tools:
             print(f"{'TOOLS PATH':<34} {ident:<44} its test names a relative .tools/ path; "
                   f"use $GFORTH or $LEAN")
         print(f"mutants: {len(faults)} entries, {len(stale)} stale, {unnamed} replacement texts "
-              f"changed unnamed since {args.base}, {len(tools)} tests naming .tools/")
-        return 1 if stale or unnamed or tools else 0
+              f"changed unnamed since {since}, {len(tools)} tests naming .tools/")
+        checked = 1 if stale or unnamed or tools else 0
+        if not args.load:
+            return checked
     try:
         chosen = selected(faults, args, stale)
-    except ListError as error:
+        if args.load and args.base:
+            chosen = touched(root, list_path, chosen, args.base)
+    except (ListError, ValueError) as error:
         print(f"bad arguments: {error}")
         return 2
     before = fingerprint(root, set(tree_files(root)))
-    status, counts = run_faults(root, chosen, args)
+    if args.load:
+        status, counts = run_loads(root, chosen, args), None
+        status = max(status, checked, 1 if stale else 0)
+    else:
+        status, counts = run_faults(root, chosen, args)
     after = fingerprint(root, set(tree_files(root)))
     if after != before:
         changed = sorted(n for n in set(before) | set(after) if before.get(n) != after.get(n))
