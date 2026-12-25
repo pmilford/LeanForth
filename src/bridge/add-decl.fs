@@ -14,7 +14,8 @@
 \ add-decl ( kenv hb rec decl cancel -- r ) lean_add_decl, the same on a
 \ Kernel.Environment. decl and cancel (an Option IO.CancelToken) are
 \ borrowed; hb is the heartbeat limit (a raw USize; 0 for none), each
-\ check's fuel (100,000,000 for 0); rec, the recursion depth, limits nothing
+\ check's fuel at heartbeat-steps a heartbeat (default-fuel, session.fs, for 0); rec, the
+\ recursion depth, limits nothing
 \ here: bridge/ask.fs tells when the declaration nests deeper.
 \ elab-add-decl-without-checking ( env decl -- r ) and
 \ add-decl-without-checking ( kenv decl -- r ): Lean's code asks for no check
@@ -137,8 +138,12 @@ lf-bridge set-current
   ['] refusal-free kd kd-refused slab-free-each ;
 ' refusals-free context-teardown
 lf-bridge-private set-current
-100000000 constant default-fuel
-: fuel-of ( hb -- fuel ) ?dup 0= if default-fuel then ;
+\ Lean's heartbeats are small allocations; the kernel's steps are up to 1.82 a heartbeat on
+\ Mathlib's dearest theorems. At 5 its default limit, 200,000,000, gives default-fuel.
+5 constant heartbeat-steps
+: fuel-of ( hb -- fuel )
+  dup 0= if drop default-fuel exit then
+  max-n heartbeat-steps / 2dup u> if nip else drop then heartbeat-steps * ;
 : kenv+ ( -- kenv ) kd kd-kenv @ counted ;
 : find+ ( name -- cinfo | 0 ) kenv+ swap counted environment-find option-held ;
 : text-exc ( s -- exc ) kexc-other ;
@@ -784,7 +789,7 @@ defer add-settled ( r flag -- r' flag )
   env counted to-kernel-env decl fuel cancel rec lean? guarded
   if env swap decl counted update-base except-ok else env dec except-error then ;
 
-\ Lean's heartbeats are the check's fuel.
+\ Lean's heartbeats give the check's fuel.
 : check-args ( hb rec decl cancel -- decl fuel cancel rec )
   {: hb rec decl cancel :} decl hb fuel-of cancel rec ;
 lf-rt set-current

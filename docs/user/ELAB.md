@@ -680,5 +680,11 @@ A declaration, imported or the file's own, that would pass it is `not checked`, 
 Lean's kernel has no such count: only the memory of the whole process limits it, and only when `lean -M` (`max_memory`) sets a limit,
 which it does not by default.
 
+The check of one declaration, imported or the file's own, stops after 1,000,000,000 steps; it is then `not checked` (status 3), never refused as wrong.
+Of all of Mathlib's declarations the dearest needs 226 million. For the first check of the file's own declarations the limit follows `maxHeartbeats`,
+five steps for each heartbeat, which gives the same number for Lean's default of 200,000 (thousands); set higher or lower in the file, it moves with it,
+and Lean's message is `(kernel) deterministic timeout`. The second check, over the real constants of the imports, always has the 1,000,000,000.
+`bin/leanforth check` has a limit of its own, `--fuel`.
+
 Most of the time is loading: a file with no theorem at all takes 22 to 27 s. Only the imported constants a
 declaration rests on are checked (396 to 7,148 of about 145,000 to 250,000 here).

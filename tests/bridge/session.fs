@@ -208,4 +208,10 @@ T{ none 0 box 0 box name-mk-num numbered-def added? s" LeanForth's kernel refuse
    -> false exit-rejected false true }T
 T{ none 0 box 1 box name-mk-num numbered-def added? -> true }T
 ks-close
+\ ---- An import's check has the one limit of steps, whatever a check before it was given, and
+\ that is enough for Mathlib's dearest theorem (instIsIsoIndCoimageImageComparison).
+: import-budget ( -- outcome fuel )
+  full ks-enter drop  1 lf-check-budget  unit ks-need cl-outcome
+  lf-check-state lf-chk-budget @  ks-leave ks-close ;
+T{ import-budget default-fuel = 226013339 default-fuel u< -> outcome-ok true true }T
 ." session: done" cr bye

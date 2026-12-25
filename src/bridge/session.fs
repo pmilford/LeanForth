@@ -133,7 +133,7 @@
 \
 \ Example (the seeds of Lean loaded and bound):
 \   kenv ks-enter  decl decl-val val-type ks-need  cl-ok?
-\   if cinfos 100000000 ks-run ok? if kenv ks-insert then then ks-leave
+\   if cinfos default-fuel ks-run ok? if kenv ks-insert then then ks-leave
 \
 \ State: one context record, ks, and the kernel's session, both per context and freed with
 \ it; one call at a time in a context, never one inside another's step.
@@ -152,7 +152,10 @@ bridge-open
 import: environment-find Lean.Kernel.Environment.find?
 import: environment-add _private.Lean.Environment.0.Lean.Kernel.Environment.add
 lf-bridge-private set-current
-100000000 constant library-fuel   \ each library check's, as bin/leanforth check gives
+\ The steps of one check that has no limit of its own: a library constant's and those of
+\ add-decl.fs, recheck.fs, units-check.fs and ask.fs. Mathlib's dearest theorem needs 226
+\ million (ADR 0014, Amendment 9); bin/leanforth check has its own default.
+1000000000 constant default-fuel
 10 constant base-log2             \ the base stage's first table: 2^10 expressions
 begin-structure /ks
   /stage +field ks-base     \ the base's stage, under the session's
@@ -316,7 +319,7 @@ lf-bridge-private set-current
   dup ok? if drop library-set+ outcome-ok else nip nip then ;
 : new-unit ( -- outcome )
   ks ks-xt @ ['] bx-quot = if no-quot exit then
-  library-fuel lf-check-budget lf-diag-clear
+  default-fuel lf-check-budget lf-diag-clear
   ['] unit-lines ['] library-set stepped taken-as one-line
   dup ok? if drop unit-kept else nip nip with-reason then ;
 
@@ -435,7 +438,7 @@ texts-end constant own-base
   0 ks ks-question !  execute lf-meter-stop outcome-rejected lf-env-finish ;
 : session-check ( -- ) ['] judge-slot step-check step-in ;
 : base-checked ( -- outcome )
-  library-fuel 64 lf-check-input nip  dup ok? if drop base-accepted then
+  default-fuel 64 lf-check-input nip  dup ok? if drop base-accepted then
   dup ok? if drop base-known! ['] session-check kss-ready then ;
 : closure-begun ( emit -- )
   {: emit :}  ['] kenv-find ['] block-recs emit cl-start

@@ -407,6 +407,13 @@ T{ s" ud1" uses-deep exc# s" ud2" uses-deep s" it uses the imported 'kd'" says? 
 \ Fuel out: deterministicTimeout; a cancel token set: interrupted.
 : add-with ( kenv decl hb cancel -- r ) {: d hb c :} hb 0 d c add-decl ;
 T{ env1 ref d-t 1 0 box add-with exc# -> 13 }T
+lf-bridge-private order+
+\ Five steps a heartbeat: Lean's default gives the one limit, 0 (none in Lean) too; a huge one
+\ gives the most that a cell holds, never a negative or a small limit.
+T{ 200000000 fuel-of 0 fuel-of -> default-fuel default-fuel }T
+T{ 1 fuel-of 400000000 fuel-of -> 5 default-fuel 2* }T
+T{ max-n fuel-of -1 fuel-of max-n 5 / 5 * tuck = -rot = -> true true }T
+previous
 T{ env1 ref d-t 0 1 box option-some add-with exc# env1 ref d-t 0 0 box option-some add-with
    obj-tag -> 16 1 }T
 \ elab-add-decl on an Environment (the double's is the Kernel.Environment).

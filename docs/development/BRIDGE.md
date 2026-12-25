@@ -166,8 +166,8 @@ partial `mutual` group (its `all` list names it and others). A safe declaration 
 unsafe or a partial one gets Lean's own refusal (`invalid declaration, it uses unsafe
 declaration 'c'`). A mutual block of safe
 definitions, an empty one and a mixed one get Lean's own messages. Every limit of LeanForth's
-kernel is an exception, never an acceptance: fuel run out (from `maxHeartbeats`, 0 meaning
-100000000) gives `deterministicTimeout`, a full store `excessiveMemory`, a stack overflow
+kernel is an exception, never an acceptance: fuel run out (five steps for each
+heartbeat of `maxHeartbeats`, so 1,000,000,000 by default and for 0) gives `deterministicTimeout`, a full store `excessiveMemory`, a stack overflow
 (THROW -3 or -5) `deepRecursion`, a set cancel token `interrupted`.
 
 `add-decl-without-checking` and `elab-add-decl-without-checking` (`debug.skipKernelTC`, which
