@@ -142,6 +142,7 @@ Where this section and the design differ, this section counts. It has the findin
 - **D6:** `libraryConstants` of `--all` counts accepted constants alone; `importedChecked` counts the relaxed ones too, and the schema says so.
 - **Limit:** when the kernel refuses a file's own unsafe declaration over a marked import, Lean's exception names the two types and ours can lack them: told, status 2.
 - **Endless:** an imported unsafe definition may unfold to itself for ever. Its check ends when its fuel does, status 3, and no slot is made. Run once by hand (under 4 minutes, so no test of the suite); the steps are tested one by one.
+- **Real files (2026-12-25), each run alone:** Mathlib's Data/Quot, Tactic/Trace, Tactic/SuccessIfFailWithMsg, Tactic/GCongr/ForwardAttr, Data/Multiset/Sort and Tactic/Linarith/Frontend end with status 0, all constants Lean's (`--compare`), with 1 to 6 marked imports each. The other files of the survey that name one, and Physlib's, are not run yet.
 - Tests: tests/bridge/unsafe-imports.fs, cases in recheck-cases.fs, units.fs, closure.fs, tests/cli/elab.fs, tests/elab. Planted faults: tests/mutants/faults.d/unsafe-imports.toml.
 
 ## For the owner, in plain words
