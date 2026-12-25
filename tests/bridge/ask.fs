@@ -768,6 +768,10 @@ T{ notes-off a0 query A answers? i0 whnf A 0 bv lam answers? d0 a0 same notes-no
 T{ :noname a0 query dec ; leaked-by -> 0 }T
 T{ :noname P0 query dec ; leaked-by -> 0 }T
 T{ :noname P0 a0 marked app query dec ; leaked-by -> 0 }T
+\ The terms noted under an mdata, where the answer's type is no guess, of whnf and of a refusal.
+T{ :noname P0 a0 marked app unguessed query dec ; leaked-by -> 0 }T
+T{ :noname P0 a0 marked app whnf dec ; leaked-by -> 0 }T
+T{ :noname made-marked prop app query dec ; leaked-by notes-off -> 0 }T
 T{ :noname lctx z query-in dec ; leaked-by -> 0 }T
 T{ :noname lctx P0 h app a0 lam z app query-in dec ; leaked-by -> 0 }T
 T{ :noname a0 a0 app query dec ; leaked-by -> 0 }T
