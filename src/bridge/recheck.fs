@@ -288,8 +288,11 @@ lf-bridge-private set-current
 \ (A theorem of the file itself is known: it was checked as it was added.)
 : private-proof? ( name cinfo -- flag )
   dup thm? swap cl-known? 0= and if private? else drop false then ;
+\ (The file's own unsafe declaration can name it: the refusal is then about that name.)
+: seen-marked ( name cinfo -- cinfo | 0 )
+  parts-ready over swap sure dup if nip else swap blame then ;
 : shown-seen ( name cinfo -- cinfo' | 0 )
-  dup import-marked? if parts-ready sure exit then
+  dup import-marked? if seen-marked exit then
   2dup private-proof? if shown-axiom else nip then ;
 : shown-finds ( name -- cinfo | 0 )
   dup rv rv-real nmap@ if nip exit then

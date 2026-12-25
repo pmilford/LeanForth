@@ -84,7 +84,7 @@ reason = "an import is blamed for an unsafe constant though a module that may ha
 [[fault]]
 id = "mark-seen-namesake"
 file = "src/bridge/recheck.fs"
-old = '''  dup import-marked? if parts-ready sure exit then
+old = '''  dup import-marked? if seen-marked exit then
 '''
 new = ''''''
 test = "$GFORTH tests/bridge/recheck.fs"
@@ -105,3 +105,11 @@ old = '''swap rv rv-clashes number-put!'''
 new = '''box swap rv rv-clashes nmap!'''
 test = "$GFORTH tests/bridge/units-library.fs"
 reason = "a second constant of a name in module number 0 is not seen, since box 0 is no entry of a name map"
+
+[[fault]]
+id = "mark-seen-unnamed"
+file = "src/bridge/recheck.fs"
+old = '''sure dup if nip else swap blame then ;'''
+new = '''sure nip ;'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "the refusal of an unsafe declaration that names such an import calls it '[anonymous]'"

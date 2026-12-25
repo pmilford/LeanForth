@@ -546,6 +546,14 @@ T{ over-v marked-A? -> 2 false true false }T
 world{ false 1 Q-with-A  s" mid" v-over mid-A Plain's-A
 T{ over-v ends s" t" s" two constants named 'A', in Q and Plain" why? s" t" verdict marked-A?
    -> 0 false false outcome-ok true 2 false }T
+\ The file's own unsafe declaration that names the one it sees: the refusal is about A, by name.
+: own-over-A ( c-addr u -- code flag flag )   \ as over-e; and that text said of it
+  2>r s" t" type0 s" A" cst 0 def s" t" over-e-by  s" t" 2r> why? ;
+world{ true 1 Q-with-A  s" A" v-over 0 Plain's-A
+T{ s" it uses the imported 'A': two constants named 'A', in Q and Plain" own-over-A -> 2 false true }T
+world{ true 1 Q-with-A  s" A" v-over 0 Plain's-A  missing on
+T{ s" it uses the imported 'A', which LeanForth cannot check without the hidden parts" own-over-A
+   -> 2 false true }T
 \ With a safe A in Q nothing more is read.
 world{ false 0 Q-with-A  s" A" v-over 0 Plain's-A
 T{ over-v mp-modules -> 0 false false 2 }T
