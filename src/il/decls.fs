@@ -23,7 +23,7 @@
 \ body is compiled. rt-xt ( c-addr u -- xt imm? ) the runtime word of a
 \ name, or its not-yet word (a use counted), or a THROW of
 \ rt-unknown-throw when rt-need never named it: imm? is true for an
-\ immediate (inline) word, which a caller executes instead of
+\ immediate word (lf-rt has none now), which a caller executes instead of
 \ compiling. rt-callable ( c-addr u -- xt ) an xt that runs it, for
 \ callers outside compiled code. Forth code that calls the runtime
 \ (load.fs, run.fs) names the words it uses with `rt-needs NAME...`
@@ -192,7 +192,7 @@ lf-il set-current
 : rt-xt ( c-addr u -- xt imm? )
   2dup rt-search ?dup if 2swap 2drop 1 = exit then missing-xt false ;
 \ An xt that runs the runtime word of a name: the word itself, or for an
-\ immediate (inline) one a nameless word that it compiled. It may make
+\ immediate one a nameless word that it compiled. It may make
 \ words, so it runs only between definitions.
 : rt-callable ( c-addr u -- xt )
   2dup rt-need rt-xt if >r :noname r> execute postpone ; then ;

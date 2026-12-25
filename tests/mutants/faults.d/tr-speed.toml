@@ -21,8 +21,8 @@ reason = "the paused branch's fault: a table laid down unaligned and read aligne
 [[fault]]
 id = "sp-outputs-counted-as-inputs"
 file = "src/rt/words.fs"
-old = '''  dup >r if 1+ else swap 1+ swap then r> ;'''
-new = '''  dup >r if 1+ else swap 1+ swap then r> drop false ;'''
+old = '''  if 1+ true else swap 1+ swap false then ;'''
+new = '''  if 1+ else swap 1+ swap then false ;'''
 test = "$GFORTH tests/rt/inline.fs"
 reason = "the paused branch's fault: a second output counts as an input, and the trial reads past the stack"
 
@@ -76,23 +76,23 @@ reason = "each object from the next larger class: a slot at 4,096 bytes comes fr
 
 [[fault]]
 id = "sp-known-ctor-any-size"
-file = "src/rt/object.fs"
-old = '''  dup aligned over = >r swap cells + /ctor + small-max u> 0= r> and ;'''
-new = '''  dup aligned over = >r swap cells + /ctor + small-max u> drop r> ;'''
+file = "src/rt/ctor.fs"
+old = '''  dup aligned over <> if 2drop false exit then ctor-bytes small-max u> 0= ;'''
+new = '''  dup aligned over <> if 2drop false exit then 2drop true ;'''
 test = "$GFORTH tests/rt/ctor.fs"
 reason = "alloc-known for a constructor above the small classes writes past them"
 
 [[fault]]
 id = "sp-known-ctor-unpadded"
-file = "src/rt/object.fs"
-old = '''  dup aligned over = >r swap cells + /ctor + small-max u> 0= r> and ;'''
-new = '''  swap cells + /ctor + small-max u> 0= ;'''
+file = "src/rt/ctor.fs"
+old = '''  dup aligned over <> if 2drop false exit then ctor-bytes small-max u> 0= ;'''
+new = '''  ctor-bytes small-max u> 0= ;'''
 test = "$GFORTH tests/rt/ctor.fs"
 reason = "a constructor whose scalar bytes do not fill a cell gets alloc-known, which leaves the padding unzeroed"
 
 [[fault]]
 id = "sp-known-no-heartbeat"
-file = "src/rt/object.fs"
+file = "src/rt/ctor.fs"
 old = ''': alloc-known ( header offset -- o ) 1 heartbeat +! classes + class-alloc tuck ! ;'''
 new = ''': alloc-known ( header offset -- o ) classes + class-alloc tuck ! ;'''
 test = "$GFORTH tests/rt/ctor.fs"
@@ -157,8 +157,8 @@ reason = "the default alternative is not counted: its values take the arm before
 [[fault]]
 id = "sp-slots-not-given-back"
 file = "src/il/emit.fs"
-old = '''  2 pick em-nslots @ >r walk over r> swap em-nslots ! ;'''
-new = '''  2 pick em-nslots @ >r walk over r> 1- 0 max swap em-nslots ! ;'''
+old = '''  {: em xt node :} em em-nslots @ {: slots :} em xt node walk slots em em-nslots ! ;'''
+new = '''  {: em xt node :} em em-nslots @ 1- {: slots :} em xt node walk slots em em-nslots ! ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "after an alternative one slot too many is free: the next variable overwrites one still read"
 
@@ -189,7 +189,7 @@ reason = "the marking walk visits objects and marks none: a later dec frees part
 [[fault]]
 id = "sp-mark-arrays-skipped"
 file = "src/rt/object.fs"
-old = ''': all-fields ( o -- addr n ) dup ptr-tag max-ctor-tag > if other-fields exit then ctor-fields ;'''
-new = ''': all-fields ( o -- addr n ) dup ptr-tag max-ctor-tag > if no-fields exit then ctor-fields ;'''
+old = '''  dup ptr-tag max-ctor-tag > if other-fields exit then ctor-fields ;'''
+new = '''  dup ptr-tag max-ctor-tag > if no-fields exit then ctor-fields ;'''
 test = "$GFORTH tests/rt/object.fs"
 reason = "what an array, a closure or a ref holds is not marked"

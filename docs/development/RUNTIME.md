@@ -13,8 +13,8 @@ test-rt`, 2767 values of pinned Lean). Nothing calls it yet (P2 is the first cal
 The runtime's word lists are never left in the search order: each file of `src/rt/` opens
 with `rt-open` and closes with `rt-close` (`words.fs`), so its names (`floor`, `fabs`,
 `append`, ...) cannot hide Forth's or the library's in files loaded later. Emitted code and
-tests select it themselves: `lf-rt order+`, with `lf-rt-inline order+` after it for the
-inline forms (`tests/rt/order.fs` checks the order after `src/load/rt.fs`).
+tests select it themselves: `lf-rt order+` (`tests/rt/order.fs` checks the order after
+`src/load/rt.fs`); short words are compiled in place there, see "Inline forms".
 
 ## Names
 
@@ -141,25 +141,26 @@ are bit patterns moved through memory to Gforth's float stack.
 ## Inline forms and the checking variant
 
 `macro: NAME ( in -- out ) BODY ;macro` defines `NAME` as `: NAME BODY ;` and, in
-`lf-rt-inline`, an immediate `NAME` that compiles `BODY` in place; code that wants the inline
-forms puts `lf-rt-inline` before `lf-rt` in its search order. `BODY`'s words are resolved
-once, when `macro:` runs, in the order the reference is compiled in with `lf-rt-inline`
-first (Gforth's `]] ... [[`), so an inline use compiles the same code whatever the search
-order where it is used (`tests/rt/inline.fs` puts a word list with its own `and`, `+` and
-`unbox` first), and an entry's body holds the inline forms of the entries it uses (`nat-add`
-compiles `1 rshift`, not a call of `unbox`). An inline use takes about 1.7 µs to compile
-(7.8 µs with the EVALUATE at each use of before) and dictionary space as its code does: a
-definition of `ctor-get`, `nat-add` and `uint64-add` inline takes 240 bytes, one of five
-plain words 56. Gforth 1.0 has 7.3 MiB of dictionary free after the runtime loads (7.5 MiB
-at the start), about 30,000 such definitions; emitted code at Mathlib's scale starts Gforth
-with a larger dictionary, `gforth -m 1G` (`--dictionary-size`; 4G works on gforth-fast).
+`lf-rt-inline`, an immediate `NAME` that compiles `BODY` in place, for the bodies of other
+entries and the tests: compiled Lean code does not search it, it gets the body from the
+reference ("On Gforth 1.0", below). `BODY`'s words are resolved once, when `macro:` runs, in
+the order the reference is compiled in with `lf-rt-inline` first (Gforth's `]] ... [[`), so an
+inline use compiles the same code whatever the search order where it is used
+(`tests/rt/inline.fs` puts a word list with its own `and`, `+` and `unbox` first), and an
+entry's body holds the inline forms of the entries it uses (`nat-add` compiles `1 rshift`, not
+a call of `unbox`). An inline use takes about 1.7 µs to compile (7.8 µs with the EVALUATE at
+each use of before) and dictionary space as its code does: a definition of `ctor-get`,
+`nat-add` and `uint64-add` inline takes 240 bytes, one of five plain words 56. Gforth 1.0 has
+7.3 MiB of dictionary free after the runtime loads (7.5 MiB at the start), about 30,000 such
+definitions; emitted code at Mathlib's scale starts Gforth with a larger dictionary, `gforth
+-m 1G` (`--dictionary-size`; 4G works on gforth-fast).
 
 On Gforth 1.0 the reference is compiled in place as well: its optimizer (Gforth's `opt:`)
 compiles `BODY` wherever `COMPILE,` or the text interpreter meets `NAME`, so the runtime's own
 words, the kernel bridge and the code made from Lean's seeds (`src/il/emit.fs`) hold the body
 and not a call; `' NAME` is still an ordinary word. On Gforth 0.7.3 they call it. Because a
 body lands inside another word, `macro:` refuses one that uses `EXIT`, `RECURSE`, the return
-stack, a loop's index or locals (THROW `rt-macro-unsafe`, -4318). Which words are entries is
+stack, a loop's index or locals (THROW `rt-macro-unsafe`, -4309). Which words are entries is
 a matter of size: each file compiles the bodies it needs at their first use, about 0.4 µs a
 cell, so a body in place must be about as short as the call or fold with the literal before
 it (`3 ctor-get` is one fetch). `inc`, `dec`, `inc-ref` and `dec-ref` are longer: with them in
@@ -177,9 +178,9 @@ replacement loads before `src/rt/words.fs`'s callers. `tests/rt/forms.fs` makes 
 an AMD64 `abi-code` word, `is-exclusive` another definition and `nat-add`'s inline form a
 call, then replays all of `tests/rt/lean-values.txt` with them. All fixed-width and float words
 are entries, with the counts, boxing, `ctor-get`/`ctor-set`, the scalar fields `uint8` and
-`uint64`, `closure-get`/`-set`/`-fun@`, the array reads and sizes and Nat's fast paths (365 in
+`uint64`, `closure-get`/`-set`/`-fun@`, the array reads and sizes and Nat's fast paths (384 in
 all); `tests/rt/inline.fs` runs those on numbers against their references, 64 random trials
-each, the 26 on objects by hand, and fails on an entry with no argument rule. Defining `lf-rt-check`
+each, the 18 on objects by hand, and fails on an entry with no argument rule. Defining `lf-rt-check`
 before loading gives the checking variant behind the same names: tag, count, index and size checks (THROW codes -4301 ..
 -4305), freed objects poisoned (tag 255) and never reused.
 

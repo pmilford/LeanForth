@@ -207,15 +207,6 @@ macro: page-of ( o -- page ) page-mask and ;macro
 : poison ( o bytes -- ) 255 fill ;
 
 lf-rt set-current
-\ A small constructor whose tag, fields and scalar bytes are known when its call is
-\ compiled: known-ctor gives its header and its class's offset, for alloc-known, which is
-\ alloc-ctor (ctor.fs) without the sums; known-ctor? whether it has that form (small, no
-\ padding to zero).
-: known-ctor? ( num-objs scalar-sz -- flag )
-  dup aligned over = >r swap cells + /ctor + small-max u> 0= r> and ;
-: known-ctor ( tag num-objs scalar-sz -- header offset )
-  over cells + /ctor + dup >r object-header r> size-offset ;
-: alloc-known ( header offset -- o ) 1 heartbeat +! classes + class-alloc tuck ! ;
 \ Lean's heartbeat count (IO.getNumHeartbeats), and set and add (lean_set_heartbeats ...).
 : heartbeats@ ( -- u ) heartbeat @ ;
 : heartbeats! ( u -- ) heartbeat ! ;
@@ -340,11 +331,12 @@ lf-rt-private set-current
 ' marking-free context-teardown
 : mark-push ( o -- ) marking slab-push ok? 0= abort" mark-persistent: no room" ;
 : persist ( o -- ) dup @ rc-mask invert and swap ! ;
-\ Whether x still needs a mark: an object (not 0, the empty field of a thunk or ref) with a
-\ count. What is marked already, a module file's objects among it, is never pushed.
+\ Whether x still needs a mark: an object with a count (0 is a thunk's or ref's empty
+\ field). What is marked already, a module file's objects among it, is never pushed.
 : unmarked? ( x|0 -- flag ) dup 1 and if drop false exit then dup if rc@ 0<> then ;
 : mark-new ( x|0 -- ) dup unmarked? if dup mark-push persist exit then drop ;
-: all-fields ( o -- addr n ) dup ptr-tag max-ctor-tag > if other-fields exit then ctor-fields ;
+: all-fields ( o -- addr n )
+  dup ptr-tag max-ctor-tag > if other-fields exit then ctor-fields ;
 : mark-fields ( o -- ) all-fields cells bounds ?do i @ mark-new cell +loop ;
 lf-rt set-current
 \ lean_mark_persistent: count 0 on x and on every object it reaches.

@@ -10,10 +10,11 @@
 \ loading (below). No runtime word list is left in the search
 \ order (the runtime's names, floor, fabs, append, ..., would hide Forth's and the
 \ library's in files loaded later): src/rt's files open with rt-open, and emitted code and
-\ tests put lf-rt in the search order themselves (lf-rt order+), with lf-rt-inline before
-\ it for the inline forms; the same text, resolved in the same search order, is then
-\ compiled, so the two forms agree by construction, and tests/rt/inline.fs runs each
-\ against its reference on random values.
+\ tests put lf-rt in the search order themselves (lf-rt order+). Nothing in src searches
+\ lf-rt-inline but the bodies of entries: compiled Lean code gets a body in place from
+\ COMPILE, ("In place" below, Gforth 1.0). Both forms come from one text, resolved in one
+\ search order, and tests/rt/inline.fs runs each against its reference on edge and random
+\ values.
 \
 \ The checking variant. Defining lf-rt-check (any word) before the runtime loads makes
 \ rt-checking true: then the words marked ?ck NAME compile the check NAME (tags, counts,
@@ -42,7 +43,7 @@
 \ lf-rt-inline compiles in place. What is worth it: a body of up to about six cells, or
 \ one that the literal before it folds into (3 ctor-get is lit+ 32 @, fewer cells than the
 \ call); a longer one costs each body compiled more than it saves (measured 2026-12-22,
-\ RUNTIME.md): it is a word that calls nothing on its usual path (inc, dec).
+\ RUNTIME.md): it is a word that calls nothing on its usual path (inc, dec, obj-tag).
 \ A body in place must not touch what belongs to the word around it: EXIT, the return
 \ stack, a loop's index and locals are refused (rt-macro-unsafe).
 \
@@ -102,7 +103,7 @@ lf-rt set-current
 \ The forms of an entry (header) and the refusal of a switch made too late.
 0 constant form-inline   1 constant form-reference   2 constant form-code
 -4307 constant rt-form-late
--4318 constant rt-macro-unsafe   \ a body that would act on the word it is compiled into
+-4309 constant rt-macro-unsafe   \ a body that would act on the word it is compiled into
 lf-rt-private set-current
 
 begin-structure /macro   \ laid down from the first field to the last, by macro-record
@@ -119,7 +120,7 @@ variable macros          \ the newest entry of the inline table
 \ The words of a stack comment up to ")", counted before and after "--".
 : comment-word ( ins outs after? addr u -- ins outs after? )
   s" --" compare 0= if drop true exit then
-  dup >r if 1+ else swap 1+ swap then r> ;
+  if 1+ true else swap 1+ swap false then ;
 : stack-counts ( "comment" -- ins outs )
   parse-name s" (" compare abort" macro: needs a stack comment"
   0 0 false begin parse-name-across dup 0= abort" ) missing"
@@ -128,12 +129,13 @@ variable macros          \ the newest entry of the inline table
 \ ?ck NAME is NAME in the checking variant, else nothing.
 : word, ( addr u -- ) s"  " bytes, bytes, ;
 \ The words that end the word around a body or use its return stack, loop or locals.
-create unsafe-words
+align here
   s" exit" counted, s" ?exit" counted, s" ;" counted, s" recurse" counted, s" >r" counted,
   s" r>" counted, s" r@" counted, s" rdrop" counted, s" 2>r" counted, s" 2r>" counted,
   s" 2r@" counted, s" 2rdrop" counted, s" i" counted, s" j" counted, s" unloop" counted,
   s" leave" counted, s" ?leave" counted, s" {:" counted, s" {" counted, s" >l" counted,
   s" lp@" counted, s" lp!" counted, 0 c, align
+constant unsafe-words
 : body-check ( "name" -- ) parse-name-across rt-checking if word, else 2drop then ;
 : body-word? ( addr u -- flag )
   2dup s" \" compare 0= if 2drop source nip >in ! true exit then

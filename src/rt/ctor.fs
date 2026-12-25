@@ -44,6 +44,14 @@ lf-rt set-current
 \ lean_alloc_ctor: count 1, one heartbeat; the fields are not set.
 : alloc-ctor ( tag num-objs scalar-sz -- o )
   2dup ctor-bytes >r drop r@ alloc-small r> pad-zero ;
+\ The same for a small constructor whose tag, fields and scalar bytes are known when its
+\ call is compiled: known-ctor gives the header and its class's offset for alloc-known,
+\ which is alloc-ctor without the sums; known-ctor? whether it may (small, no padding).
+: known-ctor? ( num-objs scalar-sz -- flag )
+  dup aligned over <> if 2drop false exit then ctor-bytes small-max u> 0= ;
+: known-ctor ( tag num-objs scalar-sz -- header offset )
+  over swap ctor-bytes {: bytes :} bytes object-header bytes size-offset ;
+: alloc-known ( header offset -- o ) 1 heartbeat +! classes + class-alloc tuck ! ;
 \ lean_ctor_get (borrowed) and lean_ctor_set (consumes v).
 macro: ctor-get ( o i -- x ) ?ck ck-field 1+ cells + @ ;macro
 macro: ctor-put ( v o i -- ) ?ck ck-field 1+ cells + ! ;macro
