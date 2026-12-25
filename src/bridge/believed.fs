@@ -71,11 +71,12 @@ lf-bridge-private set-current
     module-datas swap array-uget-borrowed shown-in else 2drop 0 then ;
 
 \ ---- Which slots are believed.
-\ (shown-as? is false for an axiom that says something else than the constant behind it,
-\ and for a safe one before an unsafe or partial constant, which proves nothing.)
+\ (An unsafe or partial constant proves nothing, whatever its axiom says. shown-as? is
+\ false for an axiom that says something else than the constant behind it.)
+: proof-behind? ( real|0 -- flag ) dup if dup axiom? swap left-out? or 0= then ;
 : hides-proof? ( name cinfo -- flag )
   tuck axiom? 0= if 2drop false exit then
-  private-one tuck shown-as? if axiom? 0= else drop false then ;
+  private-one tuck shown-as? swap proof-behind? and ;
 : believed-mark ( d -- )
   dup ks-library? 0= if drop exit then
   dup slot-lean-name {: d n :}

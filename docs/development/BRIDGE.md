@@ -396,8 +396,10 @@ a body that is not exposed is missing. The real constants are in the private par
 - **Pass 1** is the add path above, over the Environment Lean gives it. Its answers serve Lean's code only. A refusal
   of an imported constant there is LeanForth's limit (`exported-pass`), never the import's fault. A body the file
   sees may name a constant it does not see (`IO.Promise` names a private one); LeanForth's kernel checks the body,
-  so it gets that constant as an axiom, of the type in the private part. So does a private theorem that
-  the file sees with its proof (`backward.privateInPublic`): the proof may need a hidden body.
+  so it gets that constant as an axiom, of the type in the private part, and `unsafe` when the constant is unsafe or partial
+  (`as-axiom`, as `addDecl` writes it). A safe body over such a one is refused here as in pass 2: the one refusal that is told as the import's
+  fault, status 4 (`cl-withheld?`, asked by `told?`). A private theorem that the file
+  sees with its proof (`backward.privateInPublic`) is an axiom here too: the proof may need a hidden body.
   No slot of this pass is ever reported. The add path refuses the exported view (`parts-hidden?`, told by the
   Environment's own header) in every file but one whose `module` the front end's parser reads, and that file is
   reported after pass 2 or not at all. File code that reaches Lean's private parts (`import all Lean.Environment`) can
@@ -445,7 +447,7 @@ a better status for its file than it deserves. `--compare-all` finds that, as it
 **With `--trust-imports`** ([ADR 0026](../adr/0026-trusting-the-imports-of-a-module-file.md)) there is no pass 2: `imports-judged` (`cli/elab.fs`) calls
 `imports-believed` (`believed.fs`) in its place, and the slots of pass 1 are the verdicts.
 
-- *Believed* is a library slot that is an axiom and whose constant in the private part of its module is none and has the same statement (`hides-proof?`, by `shown-as?`).
+- *Believed* is a library slot that is an axiom and whose constant in the private part of its module is none and has the same statement (`hides-proof?`, by `shown-as?`), and is not unsafe or partial, whatever its axiom says (`proof-behind?`).
   A constant that is an axiom there, `unsafe` or `partial` behind a safe axiom, of another statement, or missing, counts as an axiom, so a gap here gives NOT PROVED and not less. `believed?` is asked by
   every word that reads a slot's axioms (`unlisted?`, `.axiom`, `j-axiom`).
 - `settle` runs as for every file, with a rule of its own for the imports' slots (`imports-shown`; the other two are `imports-real` after pass 2 and

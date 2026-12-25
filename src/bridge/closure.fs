@@ -37,7 +37,8 @@
 \       refused before stays (xt dumps nothing);
 \       cl-refuse ( s outcome -- ) refuses (s consumed), cl-reason ( -- s | 0 )
 \       is the first refusal's reason (0 when emit refused), cl-culprit
-\       ( -- name | 0 ) the constant it is about, both borrowed
+\       ( -- name | 0 ) the constant it is about, both borrowed; cl-withheld? ( -- flag )
+\       that one is unsafe or partial, and something safe needed it
 \   cl-hold ( cinfo -- )  this object counts as written: the caller has it already
 \   cl-had! ( xt -- )     xt ( cinfo -- flag ) asked of each constant met first,
 \       before what it uses: true, the caller has it and all it uses (cl-start: none)
@@ -203,6 +204,12 @@ lf-bridge-private set-current
 : names? ( list -- flag ) ['] name-shaped? list-of? ;
 : listed ( list -- list | 0 )
   dup names? if exit then drop s" list of names" bad-shape 0 ;
+
+\ (A safe constant reached it, or it is in a safe block: see (dump) and of-kind.)
+lf-bridge set-current
+: cl-withheld? ( -- flag )
+  cl-culprit dup if const@ if left-out? else false then then ;
+lf-bridge-private set-current
 
 \ ---- dumpDeps: the constants an expression uses, in getUsedConstants' order, and the
 \ literals' constants (dumpNatDeps, dumpStrDeps) where they are met.

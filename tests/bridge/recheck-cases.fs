@@ -94,6 +94,10 @@ T{ differ refused-with -> outcome-ok 4 true 4 true 0 }T
 hidA as-hidT                                                   \ not there
 T{ s" the private part of its module P lacks hidT; rebuild the module, and if this stays do not trust it" refused-with
    -> outcome-ok 4 true 4 true 0 }T
+s" hidT" A s" hidA" cst 0 def ci as-hidT                       \ an unsafe definition, a partial one
+T{ differ refused-with -> outcome-ok 4 true 4 true 0 }T
+s" hidT" A s" hidA" cst 2 def ci as-hidT
+T{ differ refused-with -> outcome-ok 4 true 4 true 0 }T
 s" hidT" A 0 ax ci as-hidT                                     \ an axiom there too
 T{ with-user s" t" verdict s" t" axioms# -> outcome-ok 0 2 }T
 \ What the file sees with its body must be that very object.
@@ -469,12 +473,51 @@ T{ ends s" v" verdict s" v" s" LeanForth's kernel refused it over the real const
 : bad-said ( -- outcome code flag ) ends s" t" verdict s" t" withheld-text why? ;
 s" bad" A 1 ax ci over-bad                        T{ bad-said -> outcome-ok 4 true }T
 s" bad" A s" a" cst 2 def ci over-bad             T{ bad-said -> outcome-ok 4 true }T
-: seen-bad ( -- )   \ the file sees e : A := bad, and not bad
-  s" e" A s" bad" cst 1 def ci {: e :}
-  world{ P a-info ref e 2 md-part a-info ref e ref s" bad" A 1 ax ci 3 md-part module+
-  s" t" A s" e" cst thm adds-seeing ;
-seen-bad
-T{ s" t" verdict bad-said -> 0 outcome-ok 4 true }T
+\ The axiom that stands for a hidden constant in pass 1 has its mark, as Lean's addDecl gives it.
+: axiom-marked? ( cinfo -- flag )   \ dropped
+  dup as-axiom swap dec  dup axiom? 0= abort" no axiom"  dup cinfo-unsafe? swap dec ;
+: bad-def ( safety -- cinfo ) >r s" bad" A s" a" cst r> def ci ;
+: bad-ax ( unsafe -- cinfo ) >r s" bad" A r> ax ci ;
+: bad-opaque ( unsafe -- cinfo )
+  >r s" bad" nm none A cval s" a" cst none 0 3 1 ctor-n r> kind-opaque 0 flagged
+  kind-opaque cinfo-new ;
+T{ 0 bad-def axiom-marked? 1 bad-def axiom-marked? 2 bad-def axiom-marked? -> true false true }T
+T{ 0 bad-ax axiom-marked? 1 bad-ax axiom-marked? 0 bad-opaque axiom-marked? 1 bad-opaque axiom-marked?
+   s" bad" A s" a" cst thm ci axiom-marked? -> false true false true false }T
+\ So pass 1 refuses it too, for the same reason, when a body that the file sees uses it.
+: seen-over ( bad -- )   \ the file sees e : A := bad, and not bad
+  {: b :} s" e" A s" bad" cst 1 def ci {: e :}
+  world{ P a-info ref e 2 md-part a-info ref e ref b 3 md-part module+ ;
+: over-e-by ( decl c-addr u -- code flag )   \ what pass 1 says of the declaration so named
+  2>r env @ inc kenv' swap add dup obj-tag if took hd dup inc env @ list-cons env ! else drop then
+  2r> 2dup verdict -rot withheld-text why? ;
+: over-e ( -- code flag ) s" t" A s" e" cst thm s" t" over-e-by ;
+1 bad-ax seen-over      T{ over-e -> 4 true }T
+0 bad-def seen-over     T{ over-e -> 4 true }T
+2 bad-def seen-over     T{ over-e -> 4 true }T
+1 bad-opaque seen-over  T{ over-e -> 4 true }T
+0 bad-ax seen-over      T{ over-e -> 0 false }T
+\ Asked once more, or by an unsafe declaration that does not name it, it is refused the same way.
+0 bad-def seen-over
+T{ over-e s" t2" A s" e" cst thm s" t2" over-e-by s" t3" A s" e" cst 0 def s" t3" over-e-by
+   -> 4 true 4 true 4 true }T
+\ Behind another constant that the file does not see, whose body pass 1 does not read, it is
+\ pass 2 that finds it.
+: behind ( -- )   \ e := mid, mid := bad
+  s" e" A s" mid" cst 1 def ci {: e :}
+  world{ P a-info ref e 2 md-part
+  a-info ref e ref s" mid" A s" bad" cst 1 def ci 1 bad-ax 4 md-part module+ ;
+behind
+T{ over-e bad-said -> 0 false outcome-ok 4 true }T
+\ Two modules have a hidden constant of that name, one of them marked: which one the body
+\ means is not known, so the import is not called wrong.
+: twice-bad ( cinfo cinfo2 -- )   \ the file sees e : A := bad in P; bad is in Q too
+  {: c d :} s" e" A s" bad" cst 1 def ci {: e :}
+  world{ s" Q" nm 0 md-part d 1 md-part module+
+  P a-info ref e 2 md-part a-info ref e ref c 3 md-part module+ ;
+: two-said? ( -- flag ) s" t" s" two constants named 'bad', in Q and P" why? ;
+0 bad-ax 1 bad-ax twice-bad  T{ over-e two-said? -> 2 false true }T
+1 bad-ax 0 bad-ax twice-bad  T{ over-e ends s" t" verdict two-said? -> 0 false outcome-ok 2 true }T
 
 \ ---- The modules and their regions: a module without data has none; anything else that does
 \ not pair is refused, whole.

@@ -250,6 +250,18 @@ T{ s" sw" prop s" lie" cst 1 def wrong-import exit-malformed refused-as? -> true
 T{ s" uw" prop s" lie" cst 0 def wrong-import exit-malformed refused-as? -> true }T
 T{ s" uv" prop s" lo" cst 0 def unsupported exit-undecided refused-as? -> true }T
 T{ s" ut" s" lo" cst s" lie" cst 0 def unsupported exit-undecided refused-as? -> true }T
+\ So also over a view without the imports' hidden parts, where any other refusal of an import is
+\ LeanForth's limit: the module itself says what is unsafe.
+: viewed ( xt -- flag ) true exported-view! execute false exported-view! ;
+: Z-limit? ( -- flag )
+  k-bad2 ref s" uz3" uses-bad2 add
+  s" it uses the imported 'Z', which LeanForth cannot check without the hidden parts of the imports" says?
+  refusals 1- refusal@ refusal-code @ exit-undecided = and ;
+: sv-wrong? ( -- flag ) s" sv" prop s" lie" cst 1 def wrong-import exit-malformed refused-as? ;
+: vv-wrong? ( -- flag ) s" vv" prop s" lie" cst 0 def wrong-import exit-malformed refused-as? ;
+: lo-limit? ( -- flag ) s" vl" prop s" lo" cst 0 def unsupported exit-undecided refused-as? ;
+T{ ' sv-wrong? viewed ' vv-wrong? viewed ' lo-limit? viewed ' Z-limit? viewed
+   -> true true true true }T
 \ Backtracked: env1 does not have t, which env2 added.
 T{ env1 ref s" w" s" t" cst prop thm add exc# -> 0 }T
 \ Universe levels: A.{0} for a constant of none; an undeclared parameter; one twice.

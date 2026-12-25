@@ -64,5 +64,15 @@ variable had#
 begun 0 had# !  ' have-bad? cl-had!  0 good 0 bad 0 user
 T{ 0 s" user" numbered dump 0 s" bad" numbered dump emitted @ had# @
    0 s" bad" numbered find-in drop cl-written? -> outcome-ok outcome-ok 1 2 true }T
+\ The constant refused is unsafe or partial, also when it is met again; or it is not; or there is
+\ none, or no constant of its name.
+: over ( c-addr u c-addr' u' -- ) 2>r type0 2r> cst 1 def world+ ;
+begun  s" m" prop type0 0 def world+  s" p" prop type0 2 def world+
+s" um" s" m" over  s" up" s" p" over  s" un" s" nowhere" over
+: withheld-by? ( c-addr u -- outcome flag ) nm dump cl-withheld? cl-again ;
+T{ cl-withheld? s" um" withheld-by? s" um" withheld-by? s" up" withheld-by? s" un" withheld-by?
+   -> false outcome-invalid true outcome-invalid true outcome-invalid true outcome-invalid false }T
+begun  0 good
+T{ s" refused" msg-new outcome-rejected cl-refuse 0 s" good" numbered blame cl-withheld? -> false }T
 T{ cl-free cl cl-open slab-count world nmap-free -> 0 }T
 cr .( bridge/closure: done) cr bye

@@ -35,8 +35,10 @@
 \
 \ Words (lf-bridge):
 \   exported-pass ( flag -- )  true: pass 1 begins, for a file with a `module` header:
-\       a refusal of an import is LeanForth's limit (exported-view!), and a constant that
-\       only an import's body names is an axiom. False: another file, or pass 1 is over.
+\       a refusal of an import is LeanForth's limit (exported-view!), but for a safe
+\       constant over an unsafe or partial one; and a constant that only an import's body
+\       names is an axiom, unsafe when the constant is unsafe or partial. False: another
+\       file, or pass 1 is over.
 \   named-pass ( -- )  pass 1 of a file without that header, when what its names meant is
 \       asked for later (units.fs)
 \   recheck ( env kenv -- outcome )  pass 2 for the final Environment env and its
@@ -200,9 +202,10 @@ lf-bridge-private set-current
 : sees? ( name number -- flag ) 0< if drop false else seen 0<> then ;
 : found-real ( name -- cinfo | 0 )
   dup home {: n m :} n m sees? if n m seen-one else n hidden-one then ;
+: clash? ( name -- flag ) rv rv-clashes nmap@ dup if nip then ;
 \ (hidden-one may read the module of a second constant of the name: asked last.)
 : real-new ( name -- cinfo | 0 )
-  dup found-real over rv rv-clashes nmap@ if 2drop clashing exit then
+  dup found-real over clash? if drop clashing exit then
   dup if tuck counted swap rv rv-real nmap! else nip then ;
 \ (A name found before the left-out modules were read may be one of two only since then:
 \ reopened lets all of them go.)
@@ -265,11 +268,17 @@ lf-bridge-private set-current
   rv rv-hidden @ if exit then
   mk-empty-array rv rv-hidden !
   file-kenv ?dup 0= if ks ks-kenv @ then rv rv-kenv !  index-filled ;
+\ (The axiom of an unsafe or partial constant is unsafe, as Lean's addDecl makes it,
+\ AddDecl.lean: the closure then refuses it under a safe constant in this pass too.)
 : as-axiom ( cinfo -- cinfo' )
-  cinfo-val val-cval counted axiom-new dup kind-axiom cinfo-new swap dec ;
+  dup left-out? swap cinfo-val val-cval counted axiom-new swap kind-axiom 0 flagged
+  dup kind-axiom cinfo-new swap dec ;
 : shown-axiom ( name cinfo -- cinfo' ) as-axiom tuck swap rv rv-real nmap! ;
+\ (Of two constants of the name, the body may mean the other one, which is safe.)
+: marked-clash? ( name cinfo -- flag ) left-out? swap clash? and ;
 : shown-hidden ( name -- cinfo | 0 )
-  parts-ready dup hidden-one dup if shown-axiom else nip then ;
+  parts-ready dup hidden-one dup 0= if nip exit then
+  2dup marked-clash? if drop clashing else shown-axiom then ;
 \ (A theorem of the file itself is known: it was checked as it was added.)
 : private-proof? ( name cinfo -- flag )
   dup thm? swap cl-known? 0= and if private? else drop false then ;

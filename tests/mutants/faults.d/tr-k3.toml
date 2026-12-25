@@ -77,7 +77,7 @@ reason = "a declaration over a refused one of the file goes to the kernel withou
 [[fault]]
 id = "k3-clash-unseen"
 file = "src/bridge/recheck.fs"
-old = '''  dup found-real over rv rv-clashes nmap@ if 2drop clashing exit then'''
+old = '''  dup found-real over clash? if drop clashing exit then'''
 new = '''  dup found-real'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "two constants of one name in hidden modules: the first taken"
@@ -201,7 +201,7 @@ reason = "pass 2 checks over slots by the exported view's rule"
 [[fault]]
 id = "k3-exported-refusal-rejects"
 file = "src/bridge/add-decl.fs"
-old = '''  exported-view @ told? 0= and if exported-text exit-undecided'''
+old = '''  exported-view @ dup if drop told? 0= then if exported-text exit-undecided'''
 new = '''  false if exported-text exit-undecided'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a refusal over the exported view blamed on the import"

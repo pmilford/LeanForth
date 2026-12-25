@@ -161,6 +161,8 @@ The last line then says how many of the imported constants checked are hidden fr
 - `it uses the imported 'x', which LeanForth cannot check without the hidden parts of the imports`: during the first
   check an imported constant could not be checked without a definition it hides. A limit of LeanForth's, status 2;
   it says nothing against the import.
+- `it uses the imported 'x': the constant 'y' is unsafe or partial, and a safe constant uses it`: the import is wrong. Lean's
+  kernel never passes such a module, though Lean reads one without a word. Status 4, in either check and with `--trust-imports` too.
 - `it uses 'x', which was another constant when it was elaborated` (above): Lean code of the file added a constant `x`, or
   took another environment, for that declaration only. In the finished file the name is missing or means something
   else, so the declaration is not the one that was proved. Status 2.

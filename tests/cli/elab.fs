@@ -1285,6 +1285,11 @@ T{ ' hides-axiom s" NOT PROVED: depends on it; uses 1 imported constants, 0 of t
    ' hides-partial s" NOT PROVED: depends on it; uses 1 imported constants, 0 of them believed" trusted-says
    ' hides-another s" NOT PROVED: depends on it; uses 1 imported constants, 0 of them believed" trusted-says
    -> 6 true 6 true 6 true 6 true 6 true }T
+\ Nor is one a hidden proof when its axiom is unsafe too, as Lean shows it.
+: as-hidden? ( xt unsafe -- flag )   \ of the module's `it`, after the run of xt
+  swap trusted 3drop  s" it" nm s" it" it-type 4 roll ax ci hides-proof? ;
+T{ ' hides-unsafe 1 as-hidden? ' hides-partial 1 as-hidden? ' hides-unsafe 0 as-hidden?
+   ' honest 1 as-hidden? ' honest 0 as-hidden? -> false false false false true }T
 \ The file's own declarations are judged as ever: a wrong one, and an axiom and a helper.
 : own-wrong ( -- ) id-proof with-it  s" w" prop s" it" cst thm add failed ;
 T{ ' own-wrong s\" \nw: rejected: " trusted-says

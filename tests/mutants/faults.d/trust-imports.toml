@@ -115,7 +115,7 @@ reason = "a run cut short does not say so"
 [[fault]]
 id = "trust-axiom-unseen"
 file = "src/bridge/believed.fs"
-old = '''  private-one tuck shown-as? if axiom? 0= else drop false then ;'''
+old = '''  private-one tuck shown-as? swap proof-behind? and ;'''
 new = '''  2drop true ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "trust: a true axiom of an import is taken for a hidden proof"
@@ -123,8 +123,8 @@ reason = "trust: a true axiom of an import is taken for a hidden proof"
 [[fault]]
 id = "trust-missing-hides"
 file = "src/bridge/believed.fs"
-old = '''  private-one tuck shown-as? if axiom? 0= else drop false then ;'''
-new = '''  private-one tuck shown-as? if axiom? 0= else 0= then ;'''
+old = '''  private-one tuck shown-as? swap proof-behind? and ;'''
+new = '''  private-one dup 0= if nip 0= exit then tuck shown-as? swap proof-behind? and ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "trust: an axiom that the private part lacks is taken for a hidden proof"
 
@@ -198,14 +198,14 @@ id = "trust-partial-believed"
 file = "src/bridge/compare.fs"
 old = '''  2dup left-out? swap cinfo-unsafe? <> if 2drop false else same-statement? then ;'''
 new = '''  2dup cinfo-unsafe? swap cinfo-unsafe? <> if 2drop false else same-statement? then ;'''
-test = "$GFORTH tests/cli/elab.fs"
-reason = "trust: a partial constant that its module shows as an axiom is taken for a hidden proof"
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "a partial constant that its module shows as a safe axiom counts as the same constant"
 
 [[fault]]
 id = "trust-other-statement"
 file = "src/bridge/believed.fs"
-old = '''private-one tuck shown-as? if axiom? 0= else drop false then ;'''
-new = '''private-one dup if axiom? 0= then ;'''
+old = '''private-one tuck shown-as? swap proof-behind? and ;'''
+new = '''private-one nip proof-behind? ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "trust: an axiom of another statement than the theorem behind it is taken for its proof"
 

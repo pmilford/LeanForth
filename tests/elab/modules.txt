@@ -458,6 +458,44 @@ public meta import Lean
 open Lean Elab Command
 private_only Claim : True
 run_cmd liftCoreM <| addDecl <| .thmDecl { name := `claim_holds, levelParams := [], type := mkConst `Claim, value := mkConst ``True.intro }
+=== module Lax
+module
+public meta import Lean
+open Lean Elab Command
+unsafe def h : False := h
+unsafe axiom hx : False
+partial def loops (n : Nat) : Nat := loops (n + 1)
+def three : Nat := 3
+public unsafe def seen : False := seen
+public meta def exposed (name : Name) (type value : Expr) (safety := DefinitionSafety.safe) : CoreM Unit :=
+  addDecl (forceExpose := true) <| .defnDecl { name, levelParams := [], type, value, hints := .abbrev, safety }
+public meta def hidden (name : Name) : CoreM Expr := return mkConst (mkPrivateName (← getEnv) name)
+run_cmd liftCoreM do
+  exposed `good (mkConst ``Nat) (← hidden `three)
+  exposed `over_h (mkConst ``False) (← hidden `h) .unsafe
+public theorem good_holds : good = 3 := by rfl
+/- Safe constants over unsafe and partial ones, which Lean's kernel refuses and is not asked about. An importer does not see what they name, but for `seen`. -/
+set_option debug.skipKernelTC true in
+run_cmd liftCoreM do
+  exposed `lax_h (mkConst ``False) (← hidden `h)
+  exposed `lax_hx (mkConst ``False) (← hidden `hx)
+  exposed `lax_loops (mkConst ``Nat) (mkApp (← hidden `loops._unsafe_rec) (mkRawNatLit 0))
+  exposed `lax_seen (mkConst ``False) (mkConst `seen)
+  addDecl <| .thmDecl { name := `lax_thm, levelParams := [], type := mkConst ``False, value := ← hidden `h }
+=== module Twice1
+module
+public import Faces
+public meta import Lean
+open Lean Elab Command
+run_cmd liftCoreM <| faced .defn `helper (.defnDecl { dfn `helper `helper with safety := .unsafe }) none
+=== module Twice2
+module
+public import Faces
+import Lax
+public meta import Lax
+open Lean Elab Command
+private_only helper : True
+run_cmd liftCoreM <| exposed `over_helper (.sort .zero) (mkConst `helper)
 === case kernel-asked
 says t: accepted; axioms: none;
 says u: accepted; axioms: none;
@@ -1340,6 +1378,69 @@ says bad: relaxed (unsafe); proves nothing
 module
 public import Faces
 loose bad unsafe
+=== case unsafe-hidden-under-safe
+status 4
+says no: not checked: it uses the imported '_private.Lax.0.h': the constant '_private.Lax.0.h' is unsafe or partial, and a safe constant uses it
+trusted-says no: not checked: it uses the imported '_private.Lax.0.h': the constant '_private.Lax.0.h' is unsafe or partial, and a safe constant uses it
+never no: accepted
+module
+import Lax
+theorem no : (1:Nat) = 2 := lax_h.elim
+=== case unsafe-axiom-hidden-under-safe
+status 4
+says no: not checked: it uses the imported '_private.Lax.0.hx': the constant '_private.Lax.0.hx' is unsafe or partial, and a safe constant uses it
+trusted-says no: not checked: it uses the imported '_private.Lax.0.hx': the constant '_private.Lax.0.hx' is unsafe or partial, and a safe constant uses it
+never no: accepted
+module
+import Lax
+theorem no : (1:Nat) = 2 := lax_hx.elim
+=== case unsafe-seen-under-safe
+status 4
+says no: not checked: it uses the imported 'seen': the constant 'seen' is unsafe or partial, and a safe constant uses it
+trusted-says no: not checked: it uses the imported 'seen': the constant 'seen' is unsafe or partial, and a safe constant uses it
+never no: accepted
+module
+import Lax
+theorem no : (1:Nat) = 2 := lax_seen.elim
+=== case partial-hidden-under-safe
+status 4
+says n: not checked: it uses the imported '_private.Lax.0.loops._unsafe_rec': the constant '_private.Lax.0.loops._unsafe_rec' is unsafe or partial, and a safe constant uses it
+trusted-says n: not checked: it uses the imported '_private.Lax.0.loops._unsafe_rec': the constant '_private.Lax.0.loops._unsafe_rec' is unsafe or partial, and a safe constant uses it
+never n: accepted
+module
+import Lax
+theorem n : lax_loops = lax_loops := rfl
+=== case unsafe-under-hidden-proof
+status 4
+says no: not checked: it uses the imported '_private.Lax.0.h': the constant '_private.Lax.0.h' is unsafe or partial, and a safe constant uses it
+trusted 6
+trusted-says no: accepted on trust; axioms seen: none; uses
+module
+import Lax
+theorem no : False := lax_thm
+=== case safe-hidden-beside-unsafe
+says yes: accepted; axioms: none; uses
+says own: relaxed (unsafe); proves nothing
+trusted-says yes: accepted on trust; axioms seen: none; uses
+module
+import Lax
+theorem yes : good = 3 := good_holds
+unsafe def own : False := own
+=== case unsafe-hidden-under-safe-by-unsafe
+status 4
+says own: not checked: it uses the imported '_private.Lax.0.h': the constant '_private.Lax.0.h' is unsafe or partial, and a safe constant uses it
+trusted-says own: not checked: it uses the imported '_private.Lax.0.h': the constant '_private.Lax.0.h' is unsafe or partial, and a safe constant uses it
+module
+import Lax
+unsafe def own : False := lax_h
+=== case unsafe-hidden-namesake
+status 2
+says t: not supported yet by LeanForth: it uses the imported 'over_helper': two constants named 'helper', in Twice1 and Twice2
+never is unsafe or partial
+module
+import Twice1
+import Twice2
+theorem t : over_helper = over_helper := rfl
 === case missing-in-public
 says Claim: accepted; axioms: none;
 says claim_holds: accepted; axioms: none;

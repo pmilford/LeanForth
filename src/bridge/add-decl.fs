@@ -315,10 +315,14 @@ texts-end constant failures-how
   uses-import
   cl-reason ?dup if swap s" ': " msg+ swap string-text msg+ exit then
   cl-outcome failed-how msg+ ;
-\ (That another constant of the name was checked is a reason of its own.)
-: told? ( -- flag ) cl-reason 0<> cl-outcome outcome-unsupported = and ;
+\ (That another constant of the name was checked is a reason of its own. So is an unsafe
+\ or partial constant under a safe one: Lean's kernel lets no module have that, and the
+\ module itself says which constant is one, so the import is at fault here too. Asked of
+\ an exported view alone: it looks the constant up in the Environment of the call.)
+: told? ( -- flag )
+  cl-reason 0<> cl-outcome outcome-unsupported = and cl-withheld? or ;
 : need ( -- s code )
-  exported-view @ told? 0= and if exported-text exit-undecided
+  exported-view @ dup if drop told? 0= then if exported-text exit-undecided
   else need-text cl-outcome outcome>code then ;
 lf-bridge set-current
 : exported-view! ( flag -- ) exported-view ! ;

@@ -1,0 +1,58 @@
+# Planted faults of the mark that a hidden unsafe or partial constant keeps in the first check of a
+# `module` file (the repair before ADR 0027; review D1 and D2): its axiom, what is believed, the reason.
+
+[[fault]]
+id = "mark-lost-in-axiom"
+file = "src/bridge/recheck.fs"
+old = '''axiom-new swap kind-axiom 0 flagged'''
+new = '''axiom-new nip'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "the axiom that stands for a hidden unsafe or partial constant in the first check is a safe one"
+
+[[fault]]
+id = "mark-lost-of-partial"
+file = "src/bridge/recheck.fs"
+old = '''  dup left-out? swap cinfo-val val-cval'''
+new = '''  dup cinfo-unsafe? swap cinfo-val val-cval'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "the axiom that stands for a hidden partial definition in the first check is a safe one"
+
+[[fault]]
+id = "mark-clash-blamed"
+file = "src/bridge/recheck.fs"
+old = '''  2dup marked-clash? if drop clashing else shown-axiom then ;'''
+new = '''  shown-axiom ;'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "an import is called wrong for an unsafe constant that may be another module's of the same name"
+
+[[fault]]
+id = "mark-clash-of-safe"
+file = "src/bridge/recheck.fs"
+old = ''': marked-clash? ( name cinfo -- flag ) left-out? swap clash? and ;'''
+new = ''': marked-clash? ( name cinfo -- flag ) drop clash? ;'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "the first check refuses every hidden name that two modules have, not only an unsafe one's"
+
+[[fault]]
+id = "mark-hides-proof"
+file = "src/bridge/believed.fs"
+old = '''dup axiom? swap left-out? or 0='''
+new = '''axiom? 0='''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust: a hidden unsafe or partial constant whose axiom has its mark is believed like a hidden proof, so the axioms seen lack it"
+
+[[fault]]
+id = "mark-reason-lost"
+file = "src/bridge/add-decl.fs"
+old = '''outcome-unsupported = and cl-withheld? or ;'''
+new = '''outcome-unsupported = and ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a wrong import, whose safe constant uses an unsafe one, is told as a limit of LeanForth's (status 2) in the first check"
+
+[[fault]]
+id = "mark-reason-of-all"
+file = "src/bridge/closure.fs"
+old = '''  cl-culprit dup if const@ if left-out? else false then then ;'''
+new = '''  cl-culprit dup if const@ if drop true else false then then ;'''
+test = "$GFORTH tests/bridge/closure.fs"
+reason = "any refused import counts as an unsafe constant under a safe one, so a limit of the first check is told as a wrong import"

@@ -26,6 +26,9 @@ Lean is 4.35.0; the lines are of `src/Lean/Environment.lean`.
   once more in a new session over the real constants of the imports (pass 2).
 - **R2 Only pass 2 gives "accepted"**, the axioms and the counts. No slot of pass 1 is reported. A refusal in pass 1 of an
   imported constant is LeanForth's limit (status 2), never the import's fault.
+  (2026-12-24) But for one: a safe constant that the file sees uses an unsafe or partial one. The axiom that pass 1 has for a hidden constant
+  is `unsafe` when the constant is unsafe or partial, as `addDecl` writes it, so pass 1 refuses the import itself, with the
+  reason and the status 4 of pass 2. Lean's kernel never passes such a module. When two modules have a hidden constant of that name, R7 says so.
 - **R3 The exported view needs pass 2.** Whether the file has the header is read with the front end's own parser. In any other file
   the add path refuses an environment whose own header says that its imports were read without their hidden parts.
 - **R4 Which constant a name means** goes by who uses it. In an imported constant: an import's. In a declaration of the file: the

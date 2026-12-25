@@ -34,6 +34,7 @@ It would add an exception, only by a switch, to rules R1 and R2 of [ADR 0024](00
   (built) R9, the file's own public part, stays whole, and so does the one answer to whether the file is a `module`. An import that Lean code
   replaced or added must be what its module shows, by the data Lean read of it. For a name that a declaration uses the very object is
   asked for, as in a full check of such a file. An import that the first check refuses stays refused.
+  (2026-12-24) So is a visible safe constant that uses an unsafe or partial one, hidden or not: status 4 as in a full check (before: 2, "not in the finished file" or "without the hidden parts").
   (review) The modules are those of the file's text: Lean's own import of them ends before the file's first command, and its header is that of the first Environment
   that the front end marks as persistent (`file-kenv`). When the finished file's header, in its kernel's copy or in the one that Lean writes the module from, has another array of imports, modules, module data or regions, code of
   the file changed them, and nothing counts, status 2: `the file's code changed or reloaded what the file imports`.
@@ -43,6 +44,8 @@ It would add an exception, only by a switch, to rules R1 and R2 of [ADR 0024](00
   constant that the file sees as an axiom: it is believed only when it is no axiom there and says the same. One that is an axiom there, `unsafe` or
   `partial` behind a safe axiom, of another statement, or missing, is named as an axiom: NOT PROVED. And the type of a
   constant that a visible body names and the file does not see, as the first check has always read it. No proof or body is.
+  (2026-12-24) And whether that one is unsafe or partial. Such a constant is never believed, also when its axiom is `unsafe` too. Behind a hidden proof
+  or body it is not seen (T4): `accepted on trust`, status 6; a full check gives 4.
 - **T4 A false hidden proof** is not found. A theorem of the file that uses it is `accepted on trust`, even one that says `False`. A full check
   says `rejected`, status 1. A hidden `sorry` is not seen either; a full check says `NOT PROVED`.
   (review) **What remains of the file's own code.** Lean code that the file runs cannot supply such a proof by importing one more module or by changing
