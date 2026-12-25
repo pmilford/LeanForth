@@ -97,11 +97,12 @@ T{ s" k1" s" wr" 0 with-import s" 'wr', which LeanForth's kernel rejected" exit-
 T{ s" u5" s" lo2" 0 with-import obj-tag wrongly# -> 1 0 }T
 \ Over a view without the imports' hidden parts that refusal can be LeanForth's limit; a safe
 \ constant over an unsafe one is none.
-: viewed ( xt -- ) true exported-view! execute false exported-view! ;
-T{ [: s" v1" s" wr" 0 with-import s" cannot check without the hidden parts" exit-undecided
-   refused-as? ;] ' execute viewed -> true }T
-T{ [: s" v2" s" lie" 0 with-import s" lo" withheld exit-malformed refused-as? ;] ' execute viewed
-   -> true }T
+: viewed ( xt -- flag ) true exported-view! execute false exported-view! ;
+: over-wrong ( -- flag )
+  s" v1" s" wr" 0 with-import s" cannot check without the hidden parts" exit-undecided
+  refused-as? ;
+: over-lie ( -- flag ) s" v2" s" lie" 0 with-import s" lo" withheld exit-malformed refused-as? ;
+T{ ' over-wrong viewed ' over-lie viewed -> true true }T
 ks-close
 \ The same wrong import where the unsafe constant has no slot yet.
 T{ s" w1" s" lie" 0 with-import s" lo" withheld exit-malformed refused-as? s" lo" class
@@ -162,5 +163,11 @@ T{ s" l2" s" g1" over-listed s" 'g1': LeanForth does not check mutual unsafe or 
 T{ s" l3" s" g3" over-listed s" 'g3': malformed list of names" exit-malformed refused-as? -> true }T
 T{ s" l4" s" U" over-listed s" 'U': unsafe inductive types are not supported yet" exit-undecided
    refused-as? s" l5" s" su" over-listed s" U" withheld exit-malformed refused-as? -> true true }T
+\ A list that names its definition twice counts as a group: undecided, never taken.
+listed-imports ref  s" tw" 0 self-def s" tw" nm s" tw" nm list2 listing ci with
+constant twice-imports
+T{ s" l6" A s" tw" cst 0 def twice-imports ref swap add
+   s" 'tw': LeanForth does not check mutual unsafe" exit-undecided refused-as? s" tw" class
+   -> true -1 }T
 T{ wrongly# -> 0 }T
 ." unsafe-imports: done" cr bye
