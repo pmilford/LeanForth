@@ -6,7 +6,7 @@ is checked, every imported constant it rests on is checked too, in the same run.
 proof and is not trusted; LeanForth's kernel decides. **Not supported yet**:
 an `unsafe` declaration that needs an import's `unsafe` or `partial` definition from a `mutual` block, an
 `unsafe inductive`, also an imported one, and two rare forms of inductive type (the table below); a file with one of these ends with status 2,
-in a `prelude` file too; and a file whose own code
+in a `prelude` file too (with an imported `unsafe inductive` type sometimes with 1, as the table says); and a file whose own code
 starts a process, lists a folder or needs another part of Lean's runtime that LeanForth lacks ([below](#what-a-files-code-can-do)): status 2. A file works only when all its
 declarations are accepted (status 0) and none is marked NOT PROVED (which keeps status 0, as in Lean, unless
 `--strict-axioms` is given); with one refused, the file as a whole is not checked, whatever the
@@ -87,10 +87,10 @@ for a file you do not trust use `>> OUT` on an empty file. A process that such c
 | `native_decide` | `accepted; NOT PROVED`: it rests on an axiom Lean adds (`t._native.native_decide.ax_1`) |
 | a recursive `def`, structural or well-founded, alone or in a `mutual` block | checked: accepted, like any `def`. Lean also adds a helper for its compiler (`f._unsafe_rec`), which only passes the relaxed check below and is counted, not listed |
 | `partial def f` | `f: accepted`: for Lean's logic `f` is an unknown function of its type (`opaque`), so no theorem can use what it computes; its code is a helper as above |
-| `unsafe def`, `unsafe axiom` | `relaxed (unsafe); proves nothing`: checked by Lean's looser rules for such declarations, under which even `unsafe def bad : False := bad` passes. Never `accepted`; the status stays 0, as in Lean. A theorem or `def` that uses one is `rejected`, status 1, as by Lean |
+| `unsafe def`, `unsafe axiom` | `relaxed (unsafe); proves nothing`: checked by Lean's looser rules for such declarations, under which even `unsafe def bad : False := bad` passes. Never `accepted`; the status stays 0, as in Lean. It proves nothing, so what it rests on is not listed: neither an axiom nor a `sorry` behind it is named. A theorem or `def` that uses one is `rejected`, status 1, as by Lean |
 | `#eval` | runs, and prints what Lean prints, as long as its code needs nothing that LeanForth's runtime lacks ([below](#what-a-files-code-can-do)). Lean makes an `unsafe` helper for it and drops it again, so the report does not name it; what `#eval` prints proves nothing. One that runs in `CoreM` costs minutes: with `import Lean.AddDecl`, `#eval show Lean.CoreM Unit from pure ()` took 180 CPU seconds and the file without it 12, since the 5,872 imported constants the helper reaches are checked |
 | an `unsafe` declaration that uses an imported `unsafe` or `partial` constant (`unsafeCast`, `lcProof`) | `relaxed (unsafe); proves nothing`, as above. The imported constant is checked too, by the same looser rules, and the line of the imported constants says how many are such (`importedRelaxed` in JSON). A theorem or any other safe declaration that uses one is refused, as Lean refuses it |
-| an `unsafe` declaration that needs an import's `unsafe` or `partial` definition from a `mutual` block, or an `unsafe inductive` type | not supported yet, status 2 |
+| an `unsafe` declaration that needs an import's `unsafe` or `partial` definition from a `mutual` block, or an `unsafe inductive` type | not supported yet, status 2. **Known fault:** the status can be 1, with a second line that says `rejected`, when an *imported* `unsafe inductive` type stands in the declaration's own type (`unsafe def w : Nat → UI := UI.mk`), or the declaration has a `match` on such a type. The file can be right all the same: Lean's code tries an axiom in the place of what LeanForth did not check, and that one is refused. The line `not supported yet` says what happened |
 | an inductive type with `@&` where Lean's kernel reads the type as written, or whose header or field shows its form only after a recursor, `match` or projection is reduced | not supported yet, status 2; Lean accepts it |
 | any of these inductive types in a `prelude` file | the same refusal, status 2; Lean's code goes on and adds declarations about the missing type, which are not supported either: `it uses 'T', which LeanForth has not checked`, or, of the axioms Lean puts in the place of the type, its constructors and its recursor, `Lean's stand-in for a declaration that LeanForth has not checked` |
 | a file with a `module` header, as all of Mathlib's | the same as above, each declaration checked twice ([below](#files-with-a-module-header)) |
@@ -220,7 +220,7 @@ imported constants: 18 reached; 16 checked as the file sees them, 2 believed, no
 
 - `axioms seen`: the axioms that the file sees. Those that a hidden proof rests on are not known. A `sorry` or an axiom of the file, or one it
   sees in an import, is NOT PROVED as ever: `accepted on trust; NOT PROVED: depends on ...`.
-- `believed, not checked`: the imported constants of which only the statement was used.
+- `believed, not checked`: the imported constants of which only the statement was used. An `unsafe` or `partial` one whose body is hidden is not among them, though its body was not checked either: it is counted with those `checked as the file sees them`, as an unsafe axiom, and no accepted declaration rests on it.
 - The status is 6 where a full check could give 0, and also where only the hidden parts show what is wrong (1, 2 or 4 there). A file whose code gave an import's constant another value can have
   2 here and 4 there. A wrong theorem of the file is 1, and what is not supported, or a changed list of imports, 2, as without the switch.
 - A run that stops early tells what was refused until then, and nothing that was accepted.

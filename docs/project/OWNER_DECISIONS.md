@@ -2536,4 +2536,4 @@ Risk given: a wrong hidden proof, or a `sorry`, is not noticed, and the result c
 (Written down 2026-12-25 by the agent that built it, from the words that the coordinating agent passed on.)
 
 - Such constants are checked in Lean's relaxed mode. They prove nothing, and a safe declaration that uses one is refused as before.
-- The merge follows when the reviews are clean and the full tests pass. The exact change, with its evidence and risks, goes to him in a summary at the merge.
+- The merge follows when the reviews are clean and the full tests pass. The exact change, with its evidence and risks, goes to the owner in a summary at the merge.
