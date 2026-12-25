@@ -15,7 +15,7 @@
 \   guessed ( e xt -- type | 0 )  xt, one of these two, asked anew for names-lent?
 \   names-lent? ( -- flag )  the last `guessed` reduced a type. Lean's caches of normal
 \       forms find a type by ==, so that of another constant, equal but for its binders'
-\       names and kinds, can have given its own there (not its mdata, as == compares those)
+\       names and kinds, can have given its own (not its mdata, as == compares those)
 \   named-as ( answer e|0 -- answer' flag )  answer (owned), or e (borrowed) counted when
 \       Lean's == says they are equal: flag true
 \   typed-as ( answer e|0 -- answer' flag )  the same but for the mdata in e, a guess:

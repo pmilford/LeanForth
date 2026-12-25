@@ -484,6 +484,10 @@ T{ env8 ref no-lctx s" hg" cst prop app ' kernel-check blind dup 3 thrown-term A
 \ With the guess too its names are told: Lean's cache can have those of another constant's type.
 T{ env8 ref no-lctx s" hg" cst prop app ' kernel-check notes-off execute dup 3 thrown-term A A all expr=? swap 0 ctor-get obj-tag
    kernel-bare? lost? -> true 9 true false }T
+\ The forall is Lean's own, with the binder's name and kind: hq : Q, Q := forall {{q : A}}, A.
+env8 ref s" Q" prop s" q" nm A A 2 expr-mk-forall 1 def add took s" hq" s" Q" cst axm add took constant env-q
+T{ notes-off env-q ref no-lctx s" hq" cst prop app kernel-check 3 thrown-term s" q" nm A A 2 expr-mk-forall expr-equal 0<>
+   notes-off -> true }T
 env8 ref s" G2" prop A A A all all 1 def add took s" hg2" s" G2" cst axm add took constant env9
 T{ notes-off env9 ref no-lctx s" hg2" cst a0 app kernel-check A A all answers? kernel-bare? lost?
    notes-off env9 ref no-lctx s" hg" cst a0 app kernel-check A answers? kernel-bare? lost?

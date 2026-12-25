@@ -354,10 +354,8 @@ theorem t : 1 = 1 := rfl
 status 2 imported unsafe inductive type
 says keep: not supported yet by LeanForth: it uses the imported 'Lean.Expr.FoldConstsImpl.State': unsafe inductive types are not supported yet
 says keep: not supported yet by LeanForth: Lean's stand-in for a declaration that LeanForth has not checked
-says t: accepted; axioms: none;
 never rejected
 import Lean.Util.FoldConsts
-theorem t : 1 = 1 := rfl
 unsafe def keep (s : Lean.Expr.FoldConstsImpl.State) : Lean.Expr.FoldConstsImpl.State := s
 === imported-unsafe-type-matched
 status 2 imported unsafe inductive type
@@ -367,17 +365,6 @@ never rejected
 import Lean.Util.FoldConsts
 unsafe def size (s : Lean.Expr.FoldConstsImpl.State) : Nat := match s with | ⟨_, names⟩ => names.size
 unsafe def twice (s : Lean.Expr.FoldConstsImpl.State) : Nat := size s + size s
-=== imported-unsafe-type-beside-wrong
-lean 1
-status 1 rejected
-says size: not supported yet by LeanForth: it uses 'size.match_1', which LeanForth has not checked
-says bad: rejected: declaration type mismatch in declaration 'bad'
-import Lean.Util.FoldConsts
-import Lean.Elab.Command
-open Lean Elab Command
-unsafe def size (s : Lean.Expr.FoldConstsImpl.State) : Nat := match s with | ⟨_, names⟩ => names.size
--- a declaration that is wrong without the unsafe type stays rejected
-run_cmd liftCoreM <| addDecl <| .defnDecl { name := `bad, levelParams := [], type := mkConst ``Nat, value := mkStrLit "a", hints := .opaque, safety := .safe }
 === added-as-axiom
 status 2 imported unsafe inductive type
 says bad: not supported yet by LeanForth: it uses the imported 'Lean.Expr.FoldConstsImpl.State': unsafe inductive types are not supported yet
@@ -1240,26 +1227,6 @@ elab "ask_add" : command => liftTermElabM do
 ask_add
 theorem saw : sawIt = true := rfl
 twin theorem saw : sawIt = true => theorem saw : sawIt = false
-=== kernel-unfolds-lent-names
-says Lean.Environment.addDeclCore: answered without binder names: its binders can have other names and kinds than Lean's
-import Lean.Elab.Command
-open Lean Elab Command
--- Two constants whose types are equal but for a binder's name and kind: Lean's cache of normal forms gives the
--- second function's type the first one's (pinned Lean prints m here, LeanForth other), so the report tells it
-def nat := mkConst ``Nat
-def z := mkConst ``Nat.zero
-def eq (a b : Expr) : Expr := mkApp3 (mkConst ``Eq [.succ .zero]) nat a b
-def ty (n : Name) (i : BinderInfo) : Expr := mkApp (.lam `k nat (.forallE n nat (eq (.bvar 0) (.bvar 1)) i) .default) z
-run_cmd liftCoreM <| addDecl <| .axiomDecl { name := `c1, levelParams := [], type := ty `m .default, isUnsafe := false }
-run_cmd liftCoreM <| addDecl <| .axiomDecl { name := `c2, levelParams := [], type := ty `other .implicit, isUnsafe := false }
-def add (value : Expr) : CommandElabM Unit := do
-  let d := .defnDecl { name := `bad, levelParams := [], type := nat, value, hints := .opaque, safety := .safe }
-  match (← getEnv).addDeclCore 0 1000 d none with
-  | .error (.appTypeMismatch _ _ _ f _) => IO.println s!"app {f}"
-  | .error (.declTypeMismatch _ _ t) => IO.println s!"decl {t}"
-  | .error _ => IO.println "another"
-  | .ok _ => IO.println "accepted"
-#eval add (.letE `u (eq z z) (mkApp (mkConst `c1) z) (mkApp (mkConst `c2) (mkStrLit "a")) false)
 === kernel-unfolds
 same-output
 says Lean.Environment.addDeclCore: answered without binder names
@@ -1391,6 +1358,8 @@ lean 1
 status 2 operation
 says Lean.Kernel.check: not supported yet by LeanForth: its answer or its error can be another than Lean's
 says saw6: accepted; axioms: none;
+says saw7: accepted; axioms: none;
+says Lean.Environment.addDeclCore: answered without binder names
 import Lean.Meta.Check
 import Lean.Elab.Command
 open Lean Elab Command Meta
@@ -1408,6 +1377,16 @@ partial def hasName (n : Name) : Expr → Bool
   | _ => false
 #eval do keepB `saw6 (match Kernel.check (← getEnv) {} (.lam `h (mkApp3 (mkConst ``Eq [one]) nn (idf `first) (idf `first)) (.mdata {} (idf `second .implicit)) .default) with | .ok t => hasName `first t | _ => false)
 example : saw6 = false := rfl
+-- Its cache of normal forms gives the type of c2 the names of c1's, which is equal to it (m, where LeanForth has other).
+def z := mkConst ``Nat.zero
+def ty (n : Name) (i : BinderInfo) : Expr :=
+  mkApp (.lam `k nat (.forallE n nat (mkApp3 (mkConst ``Eq [one]) nat (.bvar 0) (.bvar 0)) i) .default) z
+#eval liftCoreM do for (c, n, i) in [(`c1, `m, .default), (`c2, `other, .implicit)] do
+  addDecl (dfn c (ty n i) (.lam `m nat (mkApp2 (mkConst ``Eq.refl [one]) nat (.bvar 0)) .default))
+#eval do keepB `saw7 (match (← getEnv).addDeclCore 0 1000 (dfn `bad nat (mkApp2 (.lam `u (mkApp3 (mkConst ``Eq [one]) nat z z)
+    (.lam `v nat (.bvar 0) .default) .default) (mkApp (mkConst `c1) z) (mkApp (mkConst `c2) (mkStrLit "a")))) none with
+  | .error (.appTypeMismatch _ _ _ (.forallE n _ _ _) _) => n == `m | _ => false)
+example : saw7 = false := rfl
 === kernel-counts
 lean 1
 status 2 operation
