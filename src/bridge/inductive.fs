@@ -202,7 +202,10 @@ lf-bridge-private set-current
   1 ib ib-steps +!  ib ib-steps @ dup ib-step-ask = if asked drop then
   ib-step-most > if why-steps stop then ;
 : pi? ( e -- flag ) expr-kind k-pi = ;
-: reduced ( e -- e' ) begin spent dup ib ib-look @ head-reduced ?dup while nip repeat ;
+\ (A step is one headBeta, which may leave another redex, or the look that finds none;
+\ a definition unfolded or a let taken in is part of the next.)
+: beta-out ( e -- e' ) begin spent counted head-beta lx-keep dup redex? while repeat ;
+: reduced ( e -- e' ) begin beta-out dup ib ib-look @ head-reduced ?dup while nip repeat ;
 : open-all ( e -- e' ) begin reduced dup pi? while open-pi repeat ;
 \ e's Pi, e's own or shown by reduction.
 : pi-of ( e -- pi ) reduced dup pi? 0= if stop-at then ;

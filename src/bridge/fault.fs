@@ -22,6 +22,8 @@
 \   fault-bare? ( -- flag )  the last exception has a type with a binder whose name Lean
 \       may have otherwise: the type is of LeanForth's making, or see guess.fs's
 \       names-shared?
+\   apart-for-sure? ( exc -- flag )  the exception is of two types that are apart whatever
+\       the constants of the file itself are
 \   fault-made ( -- a )  an Array (borrowed) of its types that are of LeanForth's making,
 \       which can lack an mdata of Lean's
 \
@@ -178,7 +180,31 @@ lf-bridge-private set-current
 \ e, the whole term, can make a name of its own another in Lean.
 : names-doubted ( e -- )
   ft ft-named @ if names-shared? if true ft ft-bare ! then else drop then ;
+\ ---- Whether a refusal holds whatever a constant of the file's own is (add-decl.fs, a
+\ stand-in): the two types that are apart have the imports' constants alone, no variable,
+\ whose value can use one, and no sorryAx, which a stand-in's type can have brought in.
+: as-imported? ( name kenv -- flag )
+  file-kenv dup 0= if nip nip exit then {: name kenv file :}
+  name sorry-name? if false exit then
+  name file found-in dup 0<> swap name kenv found-in = and ;
+: file-const-step ( e w -- flag ) {: e w :}   \ walk-n: met a constant not of the imports
+  w walk-n @ if false exit then
+  e expr-kind k-const <> if true exit then
+  e const-name w walk-s @ as-imported? 0= w walk-n !  false ;
+: imports-alone? ( e kenv -- flag ) {: e kenv :}
+  e has-fvar? if false exit then
+  e ['] file-const-step walk-new walk-nodes walk-partial
+  kenv over walk-s !  walk-each 0= ;
+\ The exception's two types: fields 3 and 4 of a let's and an argument's, or the given one
+\ and the declaration's.
+: types-apart ( exc -- e1 e2 true | false ) {: exc :}
+  exc obj-tag 2 = if exc 2 ctor-get  exc 1 ctor-get decl-val val-type  true exit then
+  exc obj-tag dup 7 = swap 9 = or 0= if false exit then
+  exc 3 ctor-get  exc 4 ctor-get  true ;
 lf-bridge set-current
+: apart-for-sure? ( exc -- flag ) {: exc :}
+  exc types-apart 0= if false exit then
+  exc 0 ctor-get imports-alone? if exc 0 ctor-get imports-alone? else drop false then ;
 : term-fault ( e node lctx code -- exc | 0 )
   {: e n lctx code :}  e n lctx counted code ['] way-down searched
   dup unreadable = if drop 2drop 0 else throw then  e names-doubted ;

@@ -207,6 +207,36 @@ T{ a0 a0 w-def adds dup 6 exact-throw? swap 2 thrown-term a0 expr=? -> true true
 T{ bad a0 w-def adds 9 exact-throw?  a0 bad w-def adds 6 exact-throw? -> true true }T
 T{ s" w" bad axm adds 9 exact-throw?  s" w" A prop thm adds 2 exact-throw? -> true true }T
 T{ s" w" A A all A 0 bv P0 swap app lam thm adds dup 2 exact-throw? swap 2 thrown-term A prop all expr=? -> true true }T
+\ One that also uses Lean's stand-in for a declaration without a verdict, st : A, is wrong
+\ all the same when the two types that are apart are of the imports' constants alone.
+: no-verdict-on ( c-addr u -- )   \ an unsafe inductive type, which LeanForth does not check
+  nm type0 0 box 0 ctor-3 none list-cons  0 box 0 box rot kind-induct 3 1 ctor-n
+  dup 3 cells 1 ctor-set-uint8  env ref swap add dec ;
+s" st" no-verdict-on
+env ref s" st" A axm add took  s" hp" A P0 0 bv app all axm add took  s" own" prop axm add took constant env-st
+: st ( -- e ) s" st" cst ;   : hp ( e -- e' ) s" hp" cst swap app ;
+: under-st ( e -- e' ) >r s" x" nm A st r> 0 expr-mk-let ;
+: st-code ( type value -- code ) w-def env-st ref swap add dec  refusals 1- refusal@ refusal-code @ ;
+: st-says? ( c-addr u -- flag ) refusals 1- refusal@ refusal-text @ string-text 2swap search nip nip ;
+T{ prop a0 under-st st-code s" declaration type mismatch in declaration 'w'" st-says?
+   refusals 1- refusal@ refusal-lean?
+   A f0 prop app under-st st-code s" application type mismatch" st-says?
+   A s" y" nm A prop a0 0 expr-mk-let under-st st-code
+   -> exit-rejected true true exit-rejected true exit-rejected }T
+\ Not when one of the types has st, a variable, sorryAx, or another constant of the file's own;
+\ nor for a refusal without two types, or without the file's imports to look in.
+T{ P0 st app a0 st-code s" it uses 'st', which LeanForth has not checked" st-says?
+   A f0 0 bv hp app under-st st-code  s" own" cst a0 under-st st-code  A a0 a0 app under-st st-code
+   -> exit-undecided true exit-undecided exit-undecided exit-undecided }T
+0 file!  T{ prop a0 under-st st-code -> exit-undecided }T
+\ (sorryAx is an import here, as Prop's a is.)
+ks-close  env ref s" sorryAx" prop axm add took constant env-sorry  env-sorry file!
+env-sorry ref s" st" A axm add took constant env-st2
+T{ env-st2 ref s" sorryAx" cst a0 under-st w-def add dec refusals 1- refusal@ refusal-code @
+   env-st2 ref s" P" cst a0 app a0 under-st w-def add dec refusals 1- refusal@ refusal-code @
+   -> exit-undecided exit-rejected }T
+ks-close  env file!
+notes-off
 \ (Lean's Environment in it has an unsafe definition whose value is wrong already, ours not:
 \ told.)
 T{ s" w" A A 0 def adds thrown obj-tag told-decl?  s" w" A s" ?" mv 0 def adds thrown obj-tag told-decl?
@@ -529,6 +559,10 @@ T{ env6 s" hf" cst lx-start swap kd kd-kenv ! pi-guess A P0 a0 marked app all ex
 : lent? ( e xt -- flag ) env6 lx-start kd kd-kenv ! guessed drop names-lent? lx-free ;
 T{ s" hf" cst ' pi-guess lent?  s" hf" cst a0 app ' guess lent?  f0 ' pi-guess lent?  s" hf" cst ' guess lent?
    -> true true false false }T
+\ Through as many definitions as there are.
+env8 ref s" G3" prop s" G" cst 1 def add took s" G4" prop s" G3" cst 1 def add took
+  s" G5" prop s" G4" cst 1 def add took s" hg5" s" G5" cst axm add took constant env-g5
+T{ env-g5 s" hg5" cst lx-start swap kd kd-kenv ! pi-guess A A all expr=? lx-free -> true }T
 \ (A definition that unfolds to itself for ever, which no kernel accepts, ends the guess.)
 : loop-val ( -- cinfo ) s" lp" nm {: n :}
   n none prop cval n counted none expr-mk-const 1 regular none 1 defn-val 1 cinfo-new ;

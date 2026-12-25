@@ -414,7 +414,7 @@ reason = "the same of a mutual definition whose headers are refused"
 [[fault]]
 id = "trkg-unchecked-told-twice"
 file = "src/bridge/ask.fs"
-old = '''kd kd-code @ exit-rejected = and ;'''
+old = '''kd kd-code @ exit-rejected =  kd kd-asks @ 0<> or and ;'''
 new = ''';'''
 test = "$GFORTH -r 16M tests/bridge/ask.fs"
 reason = "a declaration that LeanForth does not support is told as a wrong exception too"

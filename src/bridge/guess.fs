@@ -32,7 +32,9 @@
 \       different ones: true.
 \       The build of lctx.fs must be running, and keeps what is made.
 \
-\ Recursion: the term's depth. State: one memo, binders-met, empty between two calls.
+\ Recursion: the term's depth. State: two context records: a memo, binders-met,
+\ empty between two calls, and the flag type-reduced, which `guessed` sets anew and
+\ names-lent? reads after it.
 
 base @ decimal
 require ../lib/xt-table.fs

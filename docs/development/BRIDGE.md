@@ -176,8 +176,14 @@ Lean's `realizeConst` also sets itself while it makes `d.eq_1` for `simp [d]`, `
 what they refuse, so such a refusal is never counted as one of Lean's.
 
 **Lean's stand-in** (`stand-in-noted`, `user-noted` in `add-decl.fs`; plan 9.4.9zzb). When an add fails, Lean's `addDecl` puts an axiom of the same name in the
-Environment (`addAsAxiom`), of the declaration's type or of a type over `sorryAx`. If LeanForth gave no verdict on the declaration (an imported `unsafe inductive` type), then a refusal of that axiom, or of a
-declaration whose terms name it, is no verdict either: `not supported yet`, status 2, not `rejected`. The axiom is known by its name among those without a verdict and by
+Environment (`addAsAxiom`), of the declaration's type or of a type over `sorryAx`. If LeanForth gave no verdict on the declaration (an imported `unsafe inductive` type, or a limit), then a refusal of that axiom is no verdict either: `not supported yet`, status 2, not `rejected`
+(after a limit, its status 3). So is the refusal of a declaration whose terms name the axiom, but only where the axiom can be why:
+
+- the kernel refused it (`verdict-exc`), and the exception does not show that the axiom has no part in it. It shows that (`apart-for-sure?` in `fault.fs`, `reason-judged` in `ask.fs`) when the two types that are apart are made of the imports'
+  constants alone, without a variable and without `sorryAx`: the axiom has the declaration's own type or one over `sorryAx`, so it cannot have changed these types, and they do not unfold to it. Then it stays `rejected`, status 1;
+- its count of universe levels is wrong at the axiom, and that has the type over `sorryAx`, which comes without universe parameters.
+
+What the audit finds otherwise (a taken name, a metavariable, an unknown constant, another unsafe constant) is wrong whatever the axiom is, and stays `rejected`. The axiom is known by its name among those without a verdict and by
 its kind. A refusal of anything else stays `rejected`; so does, still, one that comes from the axiom through a declaration that was accepted over it. Nothing is accepted by this rule: it changes the reason of a refusal alone.
 
 ### Lean's exceptions and Lean's names
@@ -593,7 +599,8 @@ that Lean builds from projections instead, or none).
 - **casesOn:** `tests/bridge/cases-on.fs`, and `make test-recursors-bulk`; faults in
   `tests/mutants/faults.d/int-elab.toml`.
 - **Inductive blocks:** `tests/bridge/inductive.fs` (each sentence of a refusal, recursors
-  spoiled after the build, each allocation refused in turn), `tests/bridge/lctx.fs`, and
+  spoiled after the build, each allocation refused in turn, what counts as a step), `tests/bridge/lctx.fs`, `tests/bridge/reduce.fs`
+  (each step at a term's head, `cheap_beta_reduce`; its faults in `tr-status2.toml`), and
   `make test-recursors-bulk`; faults in `tests/mutants/faults.d/tr-4b1.toml`.
 - **Kernel calls:** `make test-kernel-calls SEED=DIR` runs 232 hand-built declarations
   (`tests/kernel-calls/KernelCalls.lean`) in pinned Lean and in `bin/leanforth run`;

@@ -99,8 +99,8 @@ reason = "an imported unsafe inductive type in a signature ends with status 1"
 [[fault]]
 id = "trs2-stand-in-user-rejected"
 file = "src/bridge/add-decl.fs"
-old = '''user-noted give-back false ;'''
-new = '''give-back false ;'''
+old = '''if drop refused-exc user-noted else undecided-exc then ;'''
+new = '''if drop refused-exc else undecided-exc then ;'''
 test = "$GFORTH tests/bridge/unsafe-imports.fs"
 reason = "a match on an imported unsafe inductive type ends with status 1"
 
@@ -127,3 +127,91 @@ old = '''  names-lent? if bare-noted then ;'''
 new = ''' ;'''
 test = "$GFORTH -r 16M tests/bridge/ask.fs"
 reason = "the same for an answer of Lean.Kernel.check"
+
+[[fault]]
+id = "trs2-certain-refusal-undecided"
+file = "src/bridge/add-decl.fs"
+old = ''': failed ( exc -- exc false ) give-back false ;'''
+new = ''': failed ( exc -- exc false ) user-noted give-back false ;'''
+test = "$GFORTH tests/bridge/unsafe-imports.fs"
+reason = "a taken name, a metavariable, an unknown or another unsafe constant is told as not checked because a stand-in is named too (review F1)"
+
+[[fault]]
+id = "trs2-own-type-count-undecided"
+file = "src/bridge/add-decl.fs"
+old = '''  cinfo-val val-type over-sorry? 0= if drop exit then'''
+new = '''  drop'''
+test = "$GFORTH tests/bridge/unsafe-imports.fs"
+reason = "a wrong count of levels is put down to a stand-in that has the declaration's own parameters"
+
+[[fault]]
+id = "trs2-sorry-count-rejected"
+file = "src/bridge/add-decl.fs"
+old = '''    over const-name over count-noted  params# count-exc exit then'''
+new = '''    params# count-exc exit then'''
+test = "$GFORTH tests/bridge/unsafe-imports.fs"
+reason = "a stand-in over sorryAx, without universe parameters, makes its users wrong"
+
+[[fault]]
+id = "trs2-stand-in-code-always-2"
+file = "src/bridge/add-decl.fs"
+old = '''  refusal@ refusal-code @ kd kd-code !  kd kd-detail held-go'''
+new = '''  drop exit-undecided kd kd-code !  kd kd-detail held-go'''
+test = "$GFORTH tests/bridge/unsafe-imports.fs"
+reason = "the user of a declaration that ran out of fuel has another code than it (review F4)"
+
+[[fault]]
+id = "trs2-stand-in-reason-kept"
+file = "src/bridge/add-decl.fs"
+old = '''kd kd-code !  kd kd-detail held-go  kd kd-detail ! ;'''
+new = '''kd kd-code !  kd kd-detail ! ;'''
+test = "$GFORTH tests/bridge/unsafe-imports.fs"
+reason = "a reason noted before is never let go (review F4)"
+
+[[fault]]
+id = "trs2-pi-steps-two"
+file = "src/bridge/guess.fs"
+old = '''1000 constant pi-steps'''
+new = '''2 constant pi-steps'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "a type behind three definitions is no longer Lean's own (review F4)"
+
+[[fault]]
+id = "trs2-steps-counted-twice"
+file = "src/bridge/inductive.fs"
+old = '''?dup while nip repeat ;'''
+new = '''?dup while nip spent repeat ;'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "the builder of recursors reaches its limits after half as many reductions (review F3)"
+
+[[fault]]
+id = "trs2-certain-mismatch-undecided"
+file = "src/bridge/ask.fs"
+old = '''  dup apart-for-sure? if over rejected-after-all then ;'''
+new = ''' ;'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "a mismatch that has nothing to do with a stand-in is told as not checked"
+
+[[fault]]
+id = "trs2-mismatch-of-a-variable-certain"
+file = "src/bridge/fault.fs"
+old = '''  e has-fvar? if false exit then'''
+new = ''''''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "a type with a variable, whose value can be a stand-in, counts as certain"
+
+[[fault]]
+id = "trs2-mismatch-of-sorry-certain"
+file = "src/bridge/fault.fs"
+old = '''  name sorry-name? if false exit then'''
+new = ''''''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "a type that a stand-in over sorryAx brought in counts as certain"
+
+[[fault]]
+id = "trs2-mismatch-of-the-file-certain"
+file = "src/bridge/fault.fs"
+old = '''  name file found-in dup 0<> swap name kenv found-in = and ;'''
+new = '''  true ;'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "a type with a stand-in, or another constant of the file, counts as certain"

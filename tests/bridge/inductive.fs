@@ -345,6 +345,23 @@ T{ enum ' rec-flag spoiled swap 0 ctor-get string-text
 T{ kd kd-run @ kd kd-kenv @ ib-recs -> 0 0 0 }T
 previous
 
+\ ---- What counts as a step (ib-step-most, ib-step-ask): one headBeta, with the definition
+\ unfolded before it. D4 a, D4 := fun x => D3 x, ..., D1 := fun x => f x, is f a after 5; a term
+\ without a redex costs the look; (fun x => fun y => y) a b both betas at once, and
+\ (fun x => x) ((fun ...) a) those that it leaves, one each.
+: x-fun ( body -- e ) >r s" x" nm s" A" cst r> 0 expr-mk-lambda ;
+: chained ( env name u c-addr' u' -- env' )   \ def NAME : A := fun x => C x
+  {: a u b v :}  a u s" A" cst b v cst 0 bv app x-fun 1 def ci swap list-cons ;
+none s" D1" s" f" chained  s" D2" s" D1" chained  s" D3" s" D2" chained  s" D4" s" D3" chained constant chain
+: in-chain ( name -- cinfo | 0 ) chain swap scan-env ;
+lf-bridge-private order+
+: steps-of ( e -- n ) lx-start  ['] in-chain ib ib-look !  0 ib ib-steps !  reduced drop  ib ib-steps @  lx-free ;
+previous
+: a-of ( e -- e' ) s" a" cst app ;
+T{ s" D4" cst a-of steps-of  s" D1" cst a-of steps-of  s" f" cst a-of steps-of -> 5 2 1 }T
+T{ 0 bv x-fun x-fun a-of a-of steps-of  0 bv a-of x-fun 0 bv x-fun app steps-of
+   0 bv x-fun a-of 0 box swap expr-mk-mdata steps-of -> 1 2 2 }T
+
 \ ---- Each allocation refused in turn: Lean's answer or excessiveMemory, never another
 \ answer, or the runtime's out-of-memory panic (heap-throw-sweep).
 : ok-or-memory? ( r -- flag ) dup obj-tag 1 = if drop true exit then 0 ctor-get kexc-memory = ;

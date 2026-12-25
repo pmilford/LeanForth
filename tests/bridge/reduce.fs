@@ -1,6 +1,6 @@
 \ Unit tests of src/bridge/reduce.fs: one step at the head of a Lean term as Lean 4.35.0's
 \ kernel takes it, its cheap_beta_reduce, and every object that a step made let go. (The
-\ steps beside pinned Lean's own, in a real file: tests/elab, case kernel-unfolds.)
+\ steps beside pinned Lean's own, in a real file: tests/elab, case kernel-types.)
 include ../support/heap-watch.fs
 include support.fs
 include leaks.fs
