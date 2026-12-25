@@ -95,7 +95,7 @@
   "src/cli/elab-all.fs": {
    "blocks": 506,
    "never_run": 1,
-   "reason": "unreachable: elab-all.fs:444, no copies on this system: Gforth 1.0 on x86-64 Linux, where coverage is measured, has them; no-copies itself is tested by a direct call (tests/cli/elab-runs.fs)"
+   "reason": "unreachable: elab-all.fs:556, no copies on this system: Gforth 1.0 on x86-64 Linux, where coverage is measured, has them; no-copies itself is tested by a direct call (tests/cli/elab-runs.fs)"
   },
   "src/cli/leanforth-convert.fs": {
    "blocks": 164,
@@ -971,7 +971,7 @@
   "src/lib/copies.fs": {
    "blocks": 219,
    "never_run": 1,
-   "reason": "unreachable: copies.fs:113, no copies on this system: Gforth 1.0 on x86-64 Linux, where coverage is measured, has them; tests/lib/copies.fs runs it on Gforth 0.7.3 (make test-hosts)"
+   "reason": "unreachable: copies.fs:122, no copies on this system: Gforth 1.0 on x86-64 Linux, where coverage is measured, has them; tests/lib/copies.fs runs it on Gforth 0.7.3 (make test-hosts)"
   },
   "src/lib/decimal.fs": {
    "blocks": 50,
@@ -1040,7 +1040,7 @@
   "src/lib/process.fs": {
    "blocks": 108,
    "never_run": 1,
-   "reason": "unreachable: for the counter alone: process.fs:127, process-end's system call, which every copy runs: the process ends in it, so its count is never written (tests/support/copy-coverage.fs writes the others just before)"
+   "reason": "unreachable: for the counter alone: process.fs:138, process-end's system call, which every copy runs: the process ends in it, so its count is never written (tests/support/copy-coverage.fs writes the others just before)"
   },
   "src/lib/runs.fs": {
    "blocks": 141,
