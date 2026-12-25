@@ -1275,6 +1275,7 @@ test-bridge:
 	$(RUN) $(GFORTH) tests/bridge/taken.fs
 	$(RUN) $(GFORTH) tests/bridge/units-library.fs
 	$(RUN) $(GFORTH) tests/bridge/lctx.fs
+	$(RUN) $(GFORTH) tests/bridge/reduce.fs
 	$(RUN) $(GFORTH) tests/bridge/inductive.fs
 	$(RUN) $(GFORTH) tests/bridge/cases-on.fs
 

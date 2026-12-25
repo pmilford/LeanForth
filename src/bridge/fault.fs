@@ -93,17 +93,17 @@ lf-bridge-private set-current
 \ A type of the kernel's, with Lean's names when the term's guess (e) is equal to it.
 : read ( node -- type )
   lx lx-fvars @ ['] read-back catch if 2drop unreadable throw then ;
-: type-read ( e node -- type )
-  read swap in-context lx-keep guess typed-as {: t given? :}
+: type-read ( e node xt -- type )   \ xt ( e -- type | 0 ) the guess
+  {: xt :} read swap in-context lx-keep xt execute typed-as {: t given? :}
   read-binders? if true given? if ft ft-named else ft ft-bare then ! then
   given? 0= if t counted ft ft-made held+ then  t ;
 : argument-apart ( e F A -- exc | 0 ) {: e f a :}
   lf-diag-argument-apart code? 0= if 0 exit then
-  e app-fn f type-read  e app-arg a type-read {: tf ta :}
+  e app-fn f ['] pi-guess type-read  e app-arg a ['] guess type-read {: tf ta :}
   env-lctx e in-context tf ta 9 5 0 ctor-n ;
 : let-apart ( e V -- exc | 0 ) {: e v :}
   lf-diag-let-value-apart code? 0= if 0 exit then
-  e let-value v type-read {: tv :}
+  e let-value v ['] guess type-read {: tv :}
   env-lctx e let-name counted tv e let-type in-context 7 5 0 ctor-n ;
 
 \ ---- One step down: the part to go on with, or the end.
@@ -161,7 +161,7 @@ lf-bridge-private set-current
 \ ---- The declaration: its type, that it is one, its value.
 : value-apart ( decl e V -- exc | 0 )
   lf-diag-value-apart code? 0= if 2drop drop 0 exit then
-  type-read {: decl t :} kenv+ decl counted t kexc-mismatch ;
+  ['] guess type-read {: decl t :} kenv+ decl counted t kexc-mismatch ;
 : decl-down ( e node decl -- exc | 0 ) {: e n decl :}
   e app-fn n first@ lf-diag-type-expected no-type?
   if if way-down then exit then

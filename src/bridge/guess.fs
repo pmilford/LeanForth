@@ -6,9 +6,12 @@
 \ Words (lf-bridge):
 \   guess ( e -- type | 0 )  of a free variable among lctx.fs's locals its declared type,
 \       of a constant its type at the levels, of an application the function's type with
-\       the argument put in, while it is a visible forall, of a `fun` the forall over its
-\       body's; 0 for another term. Nothing is checked. e is borrowed, the type kept
-\       (lx-keep).
+\       the argument put in, of a `fun` the forall over its body's, of a let its body's;
+\       0 for another term, and when a step of Lean's that is not known here is needed.
+\       Nothing is checked. e is borrowed, the type kept (lx-keep).
+\   pi-guess ( f -- type | 0 )  the guess for a function that is applied: a type that is
+\       no forall is reduced until it is one, as Lean's ensure_pi_core does (reduce.fs);
+\       0 when that needs another step, or more than pi-steps
 \   named-as ( answer e|0 -- answer' flag )  answer (owned), or e (borrowed) counted when
 \       Lean's == says they are equal: flag true
 \   typed-as ( answer e|0 -- answer' flag )  the same but for the mdata in e, a guess:
@@ -35,29 +38,58 @@ require ./inductive.fs
 require ./add-decl.fs
 require ./lt.fs
 require ./mdata.fs
+require ./reduce.fs
 
 bridge-open
 lf-bridge set-current
 defer guess ( e -- type | 0 )
 lf-bridge-private set-current
+\ ---- A binder's body under one more local, for its variable.
+: let-opened-in ( let -- body ) dup let-name over let-type 0 local+ let-body ;
+: fun-opened-in ( fun -- body ) {: e :}
+  e binding-name e binding-domain e binding-info local+  e binding-body ;
+: opened-in ( binder -- body )
+  dup expr-kind k-let = if let-opened-in else fun-opened-in then
+  locals# 1- local expr-instantiate1 lx-keep ;
+
+\ ---- The guess.
 : local-is? ( e i -- e flag ) local fvar-name over fvar-name name-eq 0<> ;
 : local-guess ( fvar -- type | 0 )
   locals# ['] local-is? find-index if local-type else 0 then ;
 : const-guess ( const -- type | 0 )
   dup const-name find+ dup if
     cinfo-val dup val-type swap rot const-levels at-levels else nip then ;
+1000 constant pi-steps   \ in Mathlib a type shows its forall after a few
+\ Lean's ensure_pi_core, which is whnf for a type that is no forall as it stands.
+: as-pi ( type|0 -- pi | 0 )
+  pi-steps 0 do
+    dup if dup pi? else true then if unloop exit then  ['] find+ head-reduced
+  loop drop 0 ;
+lf-bridge set-current
+: pi-guess ( f -- pi | 0 ) guess as-pi ;
+lf-bridge-private set-current
 : app-guess ( app -- type | 0 )
-  dup app-fn guess dup if dup pi? else false then
-  if binding-body swap app-arg expr-instantiate1 lx-keep else 2drop 0 then ;
+  dup app-fn pi-guess dup
+  if binding-body swap app-arg expr-instantiate1 lx-keep else nip then ;
+\ Lean's infer_lambda and infer_let: cheap_beta_reduce once, after the last binder of
+\ that kind.
+: last-beta ( type|0 body kind -- type'|0 )
+  swap expr-kind = if exit then  dup if cheap-beta then ;
 : fun-guess ( fun -- type | 0 )
-  locals# {: e k :}
-  e binding-name e binding-domain e binding-info local+
-  e binding-body k local expr-instantiate1 lx-keep guess
-  dup if k 1 ['] expr-mk-forall close then  last-local-gone ;
+  dup opened-in guess  swap binding-body k-lam last-beta
+  dup if locals# 1- 1 ['] expr-mk-forall close then  last-local-gone ;
+\ (Lean keeps a let around a type that uses its variable: no guess.)
+: free-of-last ( type -- type | 0 )
+  dup locals# 1- 1 abstracted lx-keep has-loose-bvars? if drop 0 then ;
+: let-guess ( let -- type | 0 )
+  dup opened-in guess  swap let-body k-let last-beta
+  dup if free-of-last then
+  last-local-gone ;
 : no-guess ( e -- 0 ) drop 0 ;
 12 ' no-guess xt-table: guesses
 ' local-guess k-fvar guesses xt-table!   ' const-guess k-const guesses xt-table!
 ' app-guess k-app guesses xt-table!   ' fun-guess k-lam guesses xt-table!
+' let-guess k-let guesses xt-table!
 :noname ( e -- type | 0 ) peeled dup expr-kind guesses xt-table@ execute ; is guess
 
 \ ---- names-shared?
@@ -65,12 +97,6 @@ lf-bridge-private set-current
 : met-free ( -- ) binders-met memo-free ;
 ' met-free context-teardown
 256 constant binders-most   \ each costs a walk of its body
-: let-opened-in ( let -- body ) dup let-name over let-type 0 local+ let-body ;
-: fun-opened-in ( fun -- body )
-  dup binding-name over binding-domain 0 local+ binding-body ;
-: opened-in ( binder -- body )   \ under one more local, for its variable
-  dup expr-kind k-let = if let-opened-in else fun-opened-in then
-  locals# 1- local expr-instantiate1 lx-keep ;
 defer names-met? ( e -- flag )
 : body-met? ( binder -- flag ) opened-in names-met? last-local-gone ;
 : parts-met? ( binder -- flag )
