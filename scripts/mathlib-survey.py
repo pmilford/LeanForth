@@ -57,7 +57,10 @@ the report at the END of the JSON output only (never from what the file prints):
 
   equal         status 0, everything accepted, the constants Lean's (every other group of
                 --compare empty), and pinned Lean without an error and with the same messages
-  differs       accepted, other constants: the cause names --compare's groups
+  differs       accepted, other constants than the published module file's: the cause names --compare's
+                groups
+  published-differs
+                differs, but equal to a fresh run of pinned Lean: counted apart, never as equal
   lean-differs  accepted and the constants Lean's, but pinned Lean reports an error or other
                 messages
   stopped       with the first cause: message-differs, lean-refuses, not-supported, no-code, panic,
@@ -76,6 +79,13 @@ the report at the END of the JSON output only (never from what the file prints):
   trusted       the output of a run with `elab --trust-imports`, which this script never asks for: no
                 full check, so in no share and listed as not run
 
+A file that differs is compared once more, since the published module file may be another than what pinned
+Lean makes of the source here: pinned Lean writes the file's module file with -o into OUT/VERSION/fresh, and
+LeanForth runs that file again, alone (with --one-run too: it checks that file's imports anew), with
+--compare on that module file. Only then is a result published-differs; one whose fresh run has other messages is
+lean-differs, and any other stays differs. The report names each of these files and what the fresh run said.
+--report-only runs nothing and reads what is stored.
+
 --resume keeps the results that still hold, but not a `machine` or `unclear` one, not one without
 an answer of pinned Lean's, and not one stopped by a smaller --time or --memory. Without it the
 chosen files' stored results are set aside (files/*.previous.json) and all are run. The report is
@@ -93,6 +103,7 @@ import math
 import os
 import pathlib
 import re
+import shutil
 import signal
 import statistics
 import subprocess
@@ -115,7 +126,7 @@ SAMPLES = ROOT / "tests/elab"          # <name of the library>-sample.txt
 SAMPLE = SAMPLES / "mathlib-sample.txt"
 PIN = ROOT / "lean-toolchain"
 BUILT = ".lake/build/lib/lean"
-FORMAT, FORMAT_VERSION = "leanforth-mathlib-survey", "0.2"
+FORMAT, FORMAT_VERSION = "leanforth-mathlib-survey", "0.3"
 SIZE_FILES, FOLDER_FILES = 100, 300
 SETS = ("size", "folder")
 # Mathlib's own options when its lakefile cannot be read (lakefile.lean, mathlibLeanOptions).
@@ -124,7 +135,8 @@ PARTS = ("seeds", "imports", "leanCode", "importedConstants", "ownConstants",
          "importedConstantsAgain", "ownConstantsAgain", "rest")
 REPORT_FORMAT = "leanforth-elab-report"
 NEVER = "no result: the system refused to start the run"
-COUNTED = ("equal", "differs", "lean-differs", "stopped")     # the verdicts shares are made of
+PUBLISHED = "published-differs"    # equal to a fresh run of pinned Lean, the published module file differs
+COUNTED = ("equal", PUBLISHED, "differs", "lean-differs", "stopped")     # the verdicts shares are made of
 NO_MODULE, OUT_OF_DATE, NO_RESULT = "no built module file", "stored result out of date", "no result"
 UNSUPPORTED = "not supported yet by LeanForth"    # elab's verdict of what it cannot answer as Lean does
 TRUSTED = "a run with --trust-imports, which is no full check"
@@ -874,9 +886,11 @@ class Survey:
     def log_file(self, path, stream):
         return self.folder / "logs" / f"{slug(path)}.{stream}"
 
-    def judge(self, record):
-        """The verdict of a stored record, made from its output and status."""
-        out, err = (self.log_file(record["file"], s).read_text(encoding="utf-8") for s in ("out", "err"))
+    def judge(self, record, stored=None):
+        """The verdict of a stored record, made from its output (stored(path, stream): default the
+        first run's) and status."""
+        out, err = ((stored or self.log_file)(record["file"], s).read_text(encoding="utf-8")
+                    for s in ("out", "err"))
         return classify(record["status"], record["limit"], out, err, record["lean"],
                         idle=record["cpu"] < IDLE * record["wall"])
 
@@ -885,7 +899,10 @@ class Survey:
         record = load(self.record_file(path))
         if not record or record.get("depends") != self.depends(path) or "messages" not in record["lean"]:
             return False
-        found = self.judge(record)
+        return self.lasting(record, self.judge(record))
+
+    def lasting(self, record, found):
+        """Whether --resume keeps a record whose verdict is found."""
         why = found["cause"]
         if found["verdict"] == "trusted":
             return False
@@ -901,14 +918,14 @@ class Survey:
         """Before a run: the stored results that --resume does not keep no longer count."""
         for path in paths:
             record = self.record_file(path)
-            if not record.is_file():
-                continue
-            try:
-                if self.args.resume and self.kept(path):
-                    continue
-            except Exception:  # noqa: BLE001  (an unreadable record is run again)
-                pass
-            os.replace(record, record.with_name(f"{slug(path)}.previous.json"))
+            if record.is_file():
+                try:
+                    if self.args.resume and self.kept(path):
+                        continue
+                except Exception:  # noqa: BLE001  (an unreadable record is run again)
+                    pass
+                os.replace(record, record.with_name(f"{slug(path)}.previous.json"))
+            self.fresh_file(path, "json").unlink(missing_ok=True)
 
     save = staticmethod(save)
 
@@ -934,26 +951,36 @@ class Survey:
         answer = load(stored)
         if answer and answer.get("key") == key:
             return {"status": answer["status"], "messages": answer["messages"]}
+        run, answer = self.run_lean(path)
+        if "messages" in answer:
+            save(stored, {"key": key, "file": path, "stderr": run.stderr[-2000:], "cpu": run.cpu,
+                          "wall": run.wall, **answer})
+        return answer
+
+    def run_lean(self, path, *more):
+        """(the run of pinned Lean on path, its answer: {"status", "messages"} or {"missing": why});
+        BlockingIOError when the system refused to start it."""
         env = dict(os.environ, LEAN_PATH=self.path, ELAN_HOME=lean_pin.elan_home(self.lean))
-        run = self.bounded([self.lean, "--json", *self.defines(path), path], env)
+        run = self.bounded([self.lean, "--json", *self.defines(path), *more, path], env)
         if run.returncode == parallel_runs.REFUSED:
             raise BlockingIOError(NEVER)
         if run.limit:
-            return {"missing": f"it was ended at its {run.limit} limit"}
+            return run, {"missing": f"it was ended at its {run.limit} limit"}
         if run.returncode not in (0, 1) or MACHINE_LINES.search(run.stderr) or \
                 any(text in run.stderr for text in UNCLEAR_TEXTS):
-            return {"missing": f"it ended with status {run.returncode}"}
-        answer = {"status": run.returncode, "messages": messages(objects(run.stdout))}
-        save(stored, {"key": key, "file": path, "stderr": run.stderr[-2000:], "cpu": run.cpu,
-                      "wall": run.wall, **answer})
-        return answer
+            return run, {"missing": f"it ended with status {run.returncode}"}
+        return run, {"status": run.returncode, "messages": messages(objects(run.stdout))}
 
     def one(self, path):
-        """Run path and store what was measured, if it has no kept result. Nothing that goes wrong
-        with one file ends the survey."""
+        """Run path and store what was measured, if it has no kept result."""
+        self.guarded(path, self.run_file)
+
+    def guarded(self, path, step):
+        """step(path), unless the survey is stopping. Nothing that goes wrong with one file ends
+        the survey."""
         try:
             if not bounded_run.STOP.is_set():
-                self.run_file(path)
+                step(path)
         except BlockingIOError:
             print(f"{path}: {NEVER}", flush=True)
         except Exception as error:  # noqa: BLE001  (said, listed in the report, exit status 1)
@@ -983,14 +1010,12 @@ class Survey:
     def ask_lean(self, paths):
         """Pinned Lean's answer for each path, before a run of them all; none for one that failed."""
         def ask(path):
-            try:
-                if not bounded_run.STOP.is_set():
-                    self.answers[path] = self.lean_answer(path, self.depends(path))
-            except BlockingIOError:
-                print(f"{path}: {NEVER}", flush=True)
-            except Exception as error:  # noqa: BLE001  (as in one)
-                self.failed[path] = f"{type(error).__name__}: {error}"
-        for _ in parallel_runs.run_all(paths, jobs=self.args.jobs, run=ask):
+            self.answers[path] = self.lean_answer(path, self.depends(path))
+        self.each(paths, ask)
+
+    def each(self, paths, step):
+        """step of each path, --jobs at a time, each guarded."""
+        for _ in parallel_runs.run_all(paths, jobs=self.args.jobs, run=lambda path: self.guarded(path, step)):
             pass
 
     def keep(self, path, depends, out, err, measured):
@@ -1012,24 +1037,110 @@ class Survey:
         if not self.has_module(path):
             return
         lean = self.lean_answer(path, depends)
+        run = self.run_elab(path, depends, self.olean(path))
+        if run:
+            self.keep(path, depends, run.stdout, run.stderr, self.measured(run, lean))
+
+    def run_elab(self, path, depends, olean):
+        """The run of `elab` on path beside the module file olean; None when nothing of it is to be
+        stored (interrupted, or what it rests on changed meanwhile)."""
         env = dict(os.environ, GFORTH=self.gforth, LEANFORTH_SEEDS=str(self.seeds))
         env.pop("LEAN_PATH", None)
         run = self.bounded([str(self.leanforth), "elab", *self.defines(path), "--seeds", str(self.seeds),
-                            "--lean-path", self.path, "--times", "--json",
-                            "--compare", str(self.olean(path)), path], env)
+                            "--lean-path", self.path, "--times", "--json", "--compare", str(olean), path], env)
         if bounded_run.STOP.is_set():
             print(f"{path}: interrupted", flush=True)
-            return
+            return None
         if run.returncode == parallel_runs.REFUSED:
             raise BlockingIOError(NEVER)
         if self.has_changed():
-            return
+            return None
         if self.depends(path) != depends:
             print(f"{path}: not stored: the file or its module file changed during its run", flush=True)
+            return None
+        return run
+
+    @staticmethod
+    def measured(run, lean):
+        """What a record holds of a run of elab."""
+        return {"status": run.returncode, "limit": run.limit, "cpu": run.cpu, "wall": run.wall,
+                "peakMB": run.peak, "lean": lean}
+
+    # A file whose constants differ from the published module file is compared with one that pinned
+    # Lean makes of it now (the script's text).
+
+    def fresh_file(self, path, what):
+        return self.folder / "fresh" / f"{slug(path)}.{what}"
+
+    def differs_from_published(self, path):
+        record = load(self.record_file(path))
+        return bool(record) and record.get("depends") == self.depends(path) \
+            and self.judge(record)["verdict"] == "differs"
+
+    def fresh_holds(self, path, depends):
+        record = load(self.fresh_file(path, "json"))
+        if not record or record.get("depends") != depends or "missing" in record:
+            return False
+        return self.lasting(record, self.judge(record, self.fresh_file))
+
+    def compare_fresh(self, paths):
+        """For each of paths that differs from its published module file: the run beside a fresh one."""
+        def fresh(path):
+            if self.differs_from_published(path):
+                self.run_fresh(path)
+        self.each(paths, fresh)
+
+    def run_fresh(self, path):
+        """Pinned Lean writes path's module file below OUT, and LeanForth runs path again beside it."""
+        depends = self.depends(path)
+        if self.fresh_holds(path, depends):
             return
-        self.keep(path, depends, run.stdout, run.stderr, {
-            "status": run.returncode, "limit": run.limit, "cpu": run.cpu, "wall": run.wall,
-            "peakMB": run.peak, "lean": lean})
+        record = self.fresh_file(path, "json")
+        record.unlink(missing_ok=True)
+        folder = self.fresh_file(path, "olean.d")
+        shutil.rmtree(folder, ignore_errors=True)         # (this survey's own, below OUT)
+        folder.mkdir(parents=True)
+        made = folder / (pathlib.Path(path).stem + ".olean")
+        lean_run, lean = self.run_lean(path, "-o", str(made))
+        if "missing" not in lean and (lean["status"] != 0 or not made.is_file()):
+            lean = {"missing": f"it ended with status {lean_run.returncode} and wrote no module file"}
+        if bounded_run.STOP.is_set():
+            return
+        if "missing" in lean:
+            save(record, {"file": path, "depends": depends, "missing": lean["missing"]})
+            print(f"{path}: no fresh run of pinned Lean: {lean['missing']}", flush=True)
+            return
+        run = self.run_elab(path, depends, made)
+        if not run:
+            return
+        self.fresh_file(path, "out").write_text(run.stdout, encoding="utf-8")
+        self.fresh_file(path, "err").write_text(run.stderr, encoding="utf-8")
+        save(record, {"file": path, "depends": depends, "commit": self.commit, "limits": self.limits,
+                      **self.measured(run, lean)})
+        print(f"{path}: beside a fresh run of pinned Lean: {self.judge(load(record), self.fresh_file)['verdict']}"
+              f" ({run.wall:.0f} s)", flush=True)
+
+    def beside_fresh(self, path, found):
+        """What the run beside a fresh module file makes of a result that differs from the published
+        one: found, with "freshRun" saying it, and another verdict where the fresh run's constants
+        are LeanForth's."""
+        published = found["cause"]["name"]
+        record = load(self.fresh_file(path, "json"))
+        if not record or record.get("depends") != found["depends"]:
+            return {**found, "freshRun": "not compared with a fresh run of pinned Lean"}
+        if "missing" in record:
+            return {**found, "freshRun": f"no fresh run of pinned Lean: {record['missing']}"}
+        fresh = self.judge(record, self.fresh_file)
+        verdict, why = fresh["verdict"], fresh["cause"]
+        differs = f"the published build differs ({published})"
+        if verdict == "equal":
+            return {**found, "verdict": PUBLISHED, "freshRun": f"equal to it; {differs}",
+                    "cause": cause("published build differs", published, found["cause"]["detail"])}
+        if verdict == "lean-differs":
+            return {**found, "verdict": verdict, "cause": why,
+                    "freshRun": f"its constants, other messages; {differs}"}
+        said = f"{verdict}: {why['kind']}: {why['name']}" if why else verdict
+        return {**found, "freshRun": f"not equal to it either ({said})"}
 
     def results(self, paths):
         """(the results that count, {why: paths without one}, the results of machine failures)."""
@@ -1058,7 +1169,8 @@ class Survey:
             return (OUT_OF_DATE if other else NO_RESULT), None
         if record.get("depends") != self.depends(path):
             return OUT_OF_DATE, None
-        return None, {**record, **self.judge(record)}
+        found = {**record, **self.judge(record)}
+        return None, self.beside_fresh(path, found) if found["verdict"] == "differs" else found
 
 
 # ---- The report.
@@ -1172,6 +1284,7 @@ def report(counted, not_run, machine, paths, sets, totals, meta):
         "equalWithMachineAsNot": share(sum(r["verdict"] == "equal" for r in counted), done + len(machine)),
         "limits": [dict(found) for found in sorted({tuple(sorted(r["limits"].items())) for r in counted})],
         "verdicts": {v: share(sum(r["verdict"] == v for r in counted), done) for v in COUNTED},
+        "freshRuns": {r["file"]: r["freshRun"] for r in counted if "freshRun" in r},
         "perSet": {name: {"of": len(of), "counted": len(by_set[name]),
                           "equal": share(sum(r["verdict"] == "equal" for r in by_set[name]), len(by_set[name]))}
                    for name, of in sets.items()},
@@ -1238,10 +1351,15 @@ def report_text(data):
         "",
         "(the first files in the order of imports: no sample, so nothing follows for others)" if every else
         "(in brackets the 95 % interval of a share, as of a random sample)",
-        f"equal to Lean's: {said_share(v['equal'])}; accepted, constants differ: {said_share(v['differs'])}; "
+        f"equal to Lean's: {said_share(v['equal'])}; equal to a fresh run of pinned Lean, the published build "
+        f"differs: {said_share(v[PUBLISHED])}; accepted, constants differ: {said_share(v['differs'])}; "
         f"accepted, pinned Lean's run differs: {said_share(v['lean-differs'])}; stopped: "
         f"{said_share(v['stopped'])}",
     ]
+    if data["freshRuns"]:
+        lines.append(f"  differ from the published module file, so run again beside a fresh run of pinned Lean: "
+                     f"{len(data['freshRuns'])}")
+        lines += [f"    {file}: {said}" for file, said in sorted(data["freshRuns"].items())[:20]]
     if data["unconfirmed"]:
         lines.append(f"  equal, but not confirmed by the end of their run, which was cut: {data['unconfirmed']}")
     low = data["equalWithMachineAsNot"]
@@ -1402,6 +1520,7 @@ def main(argv=None):
             else:
                 for _ in parallel_runs.run_all(paths, jobs=args.jobs, run=survey.one):
                     pass
+            survey.compare_fresh(paths)
     names = SETS if args.set == "all" else (args.set,)
     print(write_report(survey, paths, {n: sets[n] for n in names}, totals, selection,
                        len(files) if args.every else 0), end="")

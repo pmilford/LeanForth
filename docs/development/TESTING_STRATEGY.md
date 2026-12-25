@@ -1354,6 +1354,12 @@ is cut loses only the files under way, but the next one checks the library again
 With `--every` it takes every source file in place of the sample, in the order of their imports, a library's root file
 (`Mathlib.lean`, `Physlib.lean`) among them, which gets its library's options, as Lake builds it.
 
+A file whose accepted constants differ from the published module file may differ from the published build only. So
+pinned Lean writes that file's module file anew below `OUT/VERSION/fresh` and LeanForth runs the file again, alone,
+with `--compare` on it (with `--one-run` too, so that file's imports are checked once more). Equal to it, the file is
+`published-differs`, a class counted apart and never as equal; else it stays `differs`, or is `lean-differs` when only
+the messages differ. The report names each such file.
+
 ## Failure paths and allocation-failure injection (plan tasks 2.2.4, 1.4.6)
 
 Added 2026-11-03. The first checker must fail closed wherever it runs out

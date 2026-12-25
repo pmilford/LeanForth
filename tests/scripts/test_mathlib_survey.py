@@ -123,6 +123,14 @@ elif kind == "equal-other-warning":
     report(0)
 elif kind == "differ":
     report(7, same=False, checked=hows(different=group(1, "Foo.bar"), onlyHere=group(2, "x", "y")))
+elif kind.startswith("published"):         # differs from the published module file, not from a fresh one
+    if "/fresh/" not in olean:
+        report(7, same=False, checked=hows(different=group(1, "Foo.bar")))
+    if kind == "published-warns":
+        message("only LeanForth warns")
+    if kind == "published-stops":
+        stops(5, "internal fault", "INTERNAL PANIC: unreachable code has been reached")
+    report(0)
 elif kind == "binders":
     report(7, same=False, checked=hows(equal=group(1, "a"), otherBinders=group(1, "Foo.imp")))
 elif kind == "groups-but-same":            # an inconsistent report is not equal
@@ -267,13 +275,18 @@ if "--version" in sys.argv:
     print("Lean (version 4.35.0, x86_64, commit 0, Release)")
     sys.exit(0)
 assert "--json" in sys.argv and "-D" in sys.argv and os.environ["LEAN_PATH"], sys.argv
-with open(os.environ["FAKE_LOG"] + ".lean", "a") as log:
+kind = "fresh" if "-o" in sys.argv else "lean"
+with open(os.environ["FAKE_LOG"] + "." + kind, "a") as log:
     log.write(sys.argv[-1] + "\n")
 with open(os.environ["FAKE_LOG"] + ".args", "a") as log:
-    log.write(json.dumps({"program": "lean", "cwd": os.getcwd(), "args": sys.argv[1:],
+    log.write(json.dumps({"program": kind, "cwd": os.getcwd(), "args": sys.argv[1:],
                           "path": os.environ["LEAN_PATH"]}) + "\n")
 status = 0
 for line in open(sys.argv[-1]):
+    if line.startswith("-- fresh: fails"):           # no module file from a run with -o
+        if kind == "fresh":
+            sys.exit(1)
+        continue
     if line.startswith("-- lean-run:"):
         if "kill" in line:
             os.kill(os.getpid(), signal.SIGKILL)
@@ -287,6 +300,8 @@ for line in open(sys.argv[-1]):
         status = 1 if severity == "error" else status
         print(json.dumps({"severity": severity, "data": text.strip(), "pos": {"line": 3, "column": 0},
                           "endPos": None, "fileName": sys.argv[-1]}))
+if kind == "fresh" and status == 0:
+    open(sys.argv[sys.argv.index("-o") + 1], "w").write("fresh\n")
 sys.exit(status)
 '''
 
@@ -849,6 +864,80 @@ class Library(Surveyed):
         self.assertEqual((len(sets["size"]), len(sets["folder"])), (100, 100))
 
 
+class Published(Surveyed):
+    """A file that differs from the published module file is run again beside a fresh run's."""
+    PATH = "Mathlib/A.lean"
+
+    def one(self, kind, *more, text=""):
+        path = self.world.file("A", kind)
+        with open(self.world.mathlib / path, "a", encoding="utf-8") as file:
+            file.write(text)
+        self.world.listed([path])
+        status, said = self.world.run(*more)
+        self.assertEqual(status, 0, said)
+        data = self.world.data()
+        return {v: s["files"] for v, s in data["verdicts"].items() if s["files"]}, data
+
+    def test_equal_to_the_fresh_run_is_a_class_of_its_own(self):
+        verdicts, data = self.one("published")
+        self.assertEqual(verdicts, {"published-differs": 1})
+        self.assertEqual(data["perSet"]["size"]["equal"]["files"], 0)
+        self.assertEqual([(c["kind"], c["name"]) for c in data["causes"]], [("published build differs", "different")])
+        self.assertEqual(data["freshRuns"], {self.PATH: "equal to it; the published build differs (different)"})
+        text = self.world.text()
+        self.assertIn("equal to Lean's: 0 (", text)
+        self.assertIn("equal to a fresh run of pinned Lean, the published build differs: 1 (", text)
+        self.assertIn(f"run again beside a fresh run of pinned Lean: 1\n    {self.PATH}: equal to it", text)
+        fresh = self.world.commands("fresh")[self.PATH]
+        made = given(fresh["args"], "-o")[0]
+        self.assertTrue(made.startswith(str(self.world.out)) and "/fresh/" in made and made.endswith("/A.olean"))
+        self.assertEqual(given(fresh["args"], "-D"), given(self.world.commands("lean")[self.PATH]["args"], "-D"))
+        self.assertEqual(given(self.world.commands("elab")[self.PATH]["args"], "--compare"), [made])
+        self.assertEqual(self.world.record(self.PATH)["status"], 7, "the first run's record stays")
+
+    def test_a_difference_from_the_fresh_run_too_stays(self):
+        verdicts, data = self.one("differ")
+        self.assertEqual(verdicts, {"differs": 1})
+        self.assertEqual(data["freshRuns"][self.PATH],
+                         "not equal to it either (differs: constants-differ: different+onlyHere)")
+
+    def test_other_messages_beside_the_fresh_run_are_leans_difference(self):
+        verdicts, data = self.one("published-warns")
+        self.assertEqual(verdicts, {"lean-differs": 1})
+        self.assertIn("its constants, other messages", data["freshRuns"][self.PATH])
+
+    def test_a_fresh_run_that_stops_or_that_lean_cannot_make_leaves_it_differing(self):
+        verdicts, data = self.one("published-stops")
+        self.assertEqual(verdicts, {"differs": 1})
+        self.assertIn("not equal to it either (stopped: panic:", data["freshRuns"][self.PATH])
+        verdicts, data = self.one("published", text="-- fresh: fails\n")
+        self.assertEqual(verdicts, {"differs": 1})
+        self.assertIn("no fresh run of pinned Lean: it ended with status 1 and wrote no module file",
+                      data["freshRuns"][self.PATH])
+        self.assertEqual(len(self.world.runs()), 3, "no run of elab without a fresh module file")
+
+    def test_resume_keeps_the_fresh_run_and_report_only_runs_nothing(self):
+        self.one("published")
+        runs = lambda: (len(self.world.runs()), len(self.world.runs(".fresh")))
+        self.assertEqual(runs(), (2, 1))
+        for more in (("--resume",), ("--report-only",)):
+            status, said = self.world.run(*more)
+            self.assertEqual((status, runs(), self.world.data()["verdicts"]["published-differs"]["files"]),
+                             (0, (2, 1), 1), (more, said))
+        self.world.run()
+        self.assertEqual(runs(), (4, 2))
+
+    def test_resume_makes_a_fresh_run_that_is_missing(self):
+        self.one("published")
+        for record in self.world.out.glob("*/fresh/*.json"):
+            record.unlink()
+        self.assertEqual(self.world.run("--report-only")[0], 0)
+        self.assertEqual(self.world.data()["freshRuns"][self.PATH], "not compared with a fresh run of pinned Lean")
+        self.assertEqual(self.world.run("--resume")[0], 0)
+        self.assertEqual((len(self.world.runs()), self.world.data()["verdicts"]["published-differs"]["files"]),
+                         (3, 1))
+
+
 class Unchanged(Surveyed):
     """Without --library, Mathlib's records, keys and report text are those of before it."""
     def test_mathlib_alone_keeps_its_record_its_keys_and_its_report(self):
@@ -1042,7 +1131,8 @@ class Stale(Surveyed):
         self.world.file("A", "differ", olean=False)   # the source alone: the module file stays
         self.out_of_date()
         self.world.run("--resume")
-        self.assertEqual((self.world.runs().count(path), self.judged(path)[0]), (2, "differs"))
+        # (the third run: the new source differs, so it runs beside a fresh module file too)
+        self.assertEqual((self.world.runs().count(path), self.judged(path)[0]), (3, "differs"))
         self.assertEqual(self.world.runs(".lean").count(path), 2, "Lean's answer for the old source")
 
     def test_changed_options(self):

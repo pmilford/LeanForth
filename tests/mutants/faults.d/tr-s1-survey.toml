@@ -362,3 +362,45 @@ old = '''("fuel", "fuel exhausted"), '''
 new = ''''''
 test = "python3 tests/scripts/test_mathlib_survey.py Verdicts.test_every_ending_has_its_verdict_and_cause"
 reason = "our own limit of steps in the second check is counted as not checked"
+
+[[fault]]
+id = "survey-published-differs-called-equal"
+file = "scripts/mathlib-survey.py"
+old = '''return {**found, "verdict": PUBLISHED, '''
+new = '''return {**found, "verdict": "equal", '''
+test = "python3 tests/scripts/test_mathlib_survey.py Published"
+reason = "a file that differs from the published module file is silently counted as equal"
+
+[[fault]]
+id = "survey-fresh-difference-taken-for-equal"
+file = "scripts/mathlib-survey.py"
+old = '''if verdict == "equal":'''
+new = '''if verdict != "stopped":'''
+test = "python3 tests/scripts/test_mathlib_survey.py Published"
+reason = "a file that differs from the fresh run too is no longer told as differing"
+
+[[fault]]
+id = "survey-fresh-compares-with-the-published"
+file = "scripts/mathlib-survey.py"
+old = '''run = self.run_elab(path, depends, made)'''
+new = '''run = self.run_elab(path, depends, self.olean(path))'''
+test = "python3 tests/scripts/test_mathlib_survey.py Published"
+reason = "the second run is compared with the published module file again, not with the fresh one"
+
+[[fault]]
+id = "survey-fresh-run-never-made"
+file = "scripts/mathlib-survey.py"
+old = '''            survey.compare_fresh(paths)
+'''
+new = ''''''
+test = "python3 tests/scripts/test_mathlib_survey.py Published"
+reason = "no file is compared with a fresh run of pinned Lean"
+
+[[fault]]
+id = "survey-stale-fresh-result-kept"
+file = "scripts/mathlib-survey.py"
+old = '''            self.fresh_file(path, "json").unlink(missing_ok=True)
+'''
+new = ''''''
+test = "python3 tests/scripts/test_mathlib_survey.py Published"
+reason = "without --resume an older fresh run still stands for the new result"
