@@ -672,6 +672,21 @@ class Library(Surveyed):
                          [str(self.world.toy / ".lake/build/lib/lean/Toy/A/One.olean")])
         self.assertEqual(self.world.commands("lean")[paths[0]]["path"], lean_path)
 
+    def test_every_file_takes_a_root_file_with_the_options_of_its_library(self):
+        inside = self.two_files()
+        roots = []
+        for root, path in zip(TOY_OPTIONS, inside):
+            (self.world.toy / f"{root}.lean").write_text(
+                f"-- fake: equal\nimport {path[:-len('.lean')].replace('/', '.')}\n", encoding="utf-8")
+            (self.world.toy / f".lake/build/lib/lean/{root}.olean").write_bytes(b"olean")
+            roots.append(f"{root}.lean")
+        for way in ((), ("--resume",)):
+            status, said = self.world.run("--every", *way)
+            self.assertEqual((status, self.world.data()["verdicts"]["equal"]["files"]), (0, 4), said)
+        for program in ("elab", "lean"):
+            ran = self.world.commands(program)
+            self.assertEqual([given(ran[path]["args"], "-D") for path in roots], list(TOY_OPTIONS.values()))
+
     def test_the_record_and_the_report_name_both_libraries(self):
         paths = self.two_files()
         said = self.world.run()[1]

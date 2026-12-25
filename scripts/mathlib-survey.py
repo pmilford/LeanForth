@@ -43,7 +43,8 @@ stopped by a limit: with as many copies as processors, or more, give a larger --
 those of the way above, so each has its own report.
 
 --every takes every source file (those without a declaration too) in place of the sample, each after the files that it
-imports, so that the library that --one-run checks grows with them; --limit N takes the first N. To do them in
+imports, so that the library that --one-run checks grows with them; --limit N takes the first N. A library's root
+file (Mathlib.lean, Physlib.lean) is one of them, with its library's options. To do them in
 parts: --limit 2000, then --limit 4000 --resume, and so on, and at last without a limit; each part checks the library
 that its files need anew. The report says how many of all have a result, and gives no interval and no estimate.
 
@@ -202,7 +203,9 @@ def spread_order(items):
 
 
 def root_of(path):
-    return path.split("/")[0]
+    """The source root with whose options path is built: its first folder, or, of a library's root file
+    (Mathlib.lean), the name without the ending, as Lake builds it with its library."""
+    return path.split("/")[0].removesuffix(".lean")
 
 
 def top_folder(path):

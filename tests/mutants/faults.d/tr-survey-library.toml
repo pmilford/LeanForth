@@ -105,3 +105,11 @@ old = '''f"{name}'s commit" for name, folder in self.checkouts.items()'''
 new = '''f"{name}'s commit" for name, folder in [("Mathlib", self.mathlib)]'''
 test = "python3 tests/scripts/test_mathlib_survey.py Library.test_a_commit_that_moves_during_the_survey_stops_it"
 reason = "the library's commit moves under the survey"
+
+[[fault]]
+id = "survey-root-file-its-own-root"
+file = "scripts/mathlib-survey.py"
+old = '''return path.split("/")[0].removesuffix(".lean")'''
+new = '''return path.split("/")[0]'''
+test = "python3 tests/scripts/test_mathlib_survey.py Library.test_every_file_takes_a_root_file_with_the_options_of_its_library"
+reason = "a library's root file is its own root, which has no options: --every dies on it"

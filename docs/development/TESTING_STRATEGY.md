@@ -1349,6 +1349,9 @@ With `--one-run` the files go through one run of `elab --all`, which checks each
 Verdicts, `--resume` and the report are the same, with the seconds of the library and of the files at its end. A run that
 is cut loses only the files under way, but the next one checks the library again.
 
+With `--every` it takes every source file in place of the sample, in the order of their imports, a library's root file
+(`Mathlib.lean`, `Physlib.lean`) among them, which gets its library's options, as Lake builds it.
+
 ## Failure paths and allocation-failure injection (plan tasks 2.2.4, 1.4.6)
 
 Added 2026-11-03. The first checker must fail closed wherever it runs out
