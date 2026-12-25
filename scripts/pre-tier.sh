@@ -2,7 +2,7 @@
 # Pre-tier check (2026-11-19).
 # Every cheap whole-repository check in one keep-going pass, so that a 25-minute tier is
 # never the first place a bookkeeping failure shows. Run in a checkout or worktree:
-#   GFORTH=/abs/gforth [LEAN=/abs/lean] [LF_GFORTH073=/abs/gforth-0.7.3] [BASE=main] scripts/pre-tier.sh
+#   GFORTH=/abs/gforth [LEAN=/abs/lean] [LF_GFORTH073=/abs/gforth-0.7.3] [BASE=main] [JOBS=4] scripts/pre-tier.sh
 # Exit 0 only if every check passed; prints one line per check, then runs the unit tests the branch
 # reaches since BASE on every Gforth (make test-hosts; minutes when a change reaches many).
 set -u
@@ -87,7 +87,7 @@ PY
 # Last, so that the cheap checks have been read by then, and not through run(), which holds the
 # output back: the unit tests of the files the branch reaches, on gforth, gforth-fast and Gforth
 # 0.7.3 (whose whole run is make daily's alone; a word it lacks broke main on 2026-12-19).
-if python3 scripts/test-hosts.py --base "$B" --gforth "$G" --lean "$L" </dev/null; then
+if python3 scripts/test-hosts.py --base "$B" --jobs "${JOBS:-4}" --gforth "$G" --lean "$L" </dev/null; then
   echo "ok    unit tests on every Gforth"
 else echo "FAIL  unit tests on every Gforth (make test-hosts)"; fail=1; fi
 echo; [ $fail -eq 0 ] && echo "pre-tier: all checks passed" || echo "pre-tier: FAILED"

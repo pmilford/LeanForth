@@ -55,7 +55,7 @@ T{ io-basesharedmutex-new dup io-basesharedmutex-try-read drop dup
 T{ io-basesharedmutex-new ' io-basesharedmutex-try-write rs-checked
    -> 1 }T
 
-\ ---- condition variables: notify does nothing, wait is a deadlock
+\ ---- condition variables: a wait that none can end (those that end: tests/rt/waits.fs)
 T{ io-condvar-new dup io-condvar-notify-one over io-condvar-notify-all rot rc@
    -> 0 box 0 box 1 }T
 T{ io-condvar-new io-basemutex-new ' io-condvar-wait refused -> rt-deadlock }T
@@ -97,6 +97,22 @@ T{ 6 box 1 ctor-1 option-get-or-block -> 6 box }T
   leaf dup 1 ctor-1 dup >r option-get-or-block tuck = r> dead? rot rc@ ;
 T{ taken -> true true 1 }T
 T{ 0 box ' option-get-or-block refused -> rt-deadlock }T
+
+\ A promise freed inside unswitched: its sync task is queued, and runs only afterwards.
+variable ran-7
+: seven ( v w -- v' ) 2drop 1 ran-7 +! 7 box ;
+: dependent ( p -- t ) task-of ['] seven 2 0 alloc-closure swap 0 box 1 io-map-task ;
+T{ io-promise-new dup dependent swap dec io-get-task-state ran-7 @ -> 2 1 }T
+T{ io-promise-new dup dependent swap ' dec unswitched  ran-7 @ over io-get-task-state pin-broken?
+   3 roll task-get-own ran-7 @ -> 1 0 false 7 box 2 }T
+
+\ A reference has its new value before the old one is let go: a promise freed so runs its sync
+\ task, which reads the reference.
+0 value its-ref   variable read-8
+: reads-ref ( v w -- v' ) 2drop its-ref st-ref-get unbox read-8 ! 0 box ;
+: promise-in-ref ( -- t ) io-promise-new dup task-of ['] reads-ref 2 0 alloc-closure swap
+  0 box 1 io-map-task  swap st-mk-ref to its-ref ;
+T{ promise-in-ref its-ref 8 box st-ref-put swap io-get-task-state read-8 @ -> 0 box 2 8 }T
 
 \ The header's example.
 T{ io-basemutex-new dup io-basemutex-try-lock over io-basemutex-try-lock rot

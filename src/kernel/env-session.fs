@@ -87,6 +87,15 @@
 \     given twice in a context, so a set freed is never taken for
 \     another. kss-set-free frees one, and does nothing with any other
 \     number; kss-close frees them all.
+\   kss-set-grow ( set first n -- set' outcome ) the set with the n slots from
+\     first added, for a caller whose set takes every step in turn: (set' ok),
+\     set' a new number and set none any more; else (set invalid) or (set
+\     full), the set as it was. Invalid unless first is at or above every
+\     slot the set was made or grown over (lf-vset-length), n at least 1 and
+\     all n in the environment: then the slots below first are the same
+\     before and after, and by the argument above only the new ones are
+\     asked the rules (i)-(iv). A slot added below another of the set could
+\     change what that one's lookups find, so it is refused.
 \   kss-add ( xt set -- first n outcome ) one step: xt ( -- outcome )
 \     hands the step's export lines to the session stage (stage-line;
 \     import/stage-session.fs's stage-step) and does nothing else to the
@@ -179,6 +188,7 @@ end-structure
 begin-structure /kss-set
   /lf-vset +field kss-set-seen
   field: kss-set-number
+  field: kss-set-room       \ the cells its bits have (kss-set-grow)
   field: kss-set-next
 end-structure
 \ The admitted set of that number, or 0.
@@ -186,8 +196,9 @@ end-structure
   kss kss-sets @ begin dup while
     2dup kss-set-number @ = if nip exit then kss-set-next @
   repeat nip ;
+: kss-numbered ( vset -- ) 1 kss-set-last +! kss-set-last @ swap kss-set-number ! ;
 : kss-admit ( vset -- set )
-  1 kss-set-last +! kss-set-last @ over kss-set-number !
+  dup kss-numbered
   kss kss-sets @ over kss-set-next ! dup kss kss-sets ! kss-set-number @ ;
 \ Free a set; a candidate that still names it forgets its check.
 : kss-set-dropped ( vset -- )
@@ -231,7 +242,8 @@ end-structure
   lf-input-count over lf-vset-length ! ;
 : kss-set-bits# ( vset -- n ) dup lf-vset-length @ swap lf-vset-base @ - ;
 : kss-set-bits ( vset -- vset outcome )
-  dup kss-set-bits# bits>cells cells over lf-vset-bits block-zeroed ;
+  dup kss-set-bits# bits>cells 2dup swap kss-set-room !
+  cells over lf-vset-bits block-zeroed ;
 : kss-set-new ( -- vset outcome )
   /kss-set allocate0 if drop 0 outcome-full exit then
   kss-set-fields kss-set-bits dup ok? 0= if swap free drop 0 swap then ;
@@ -323,6 +335,42 @@ end-structure
   kss-ready? 0= if drop 2drop 0 outcome-invalid exit then
   kss-set-new ok-then? 0= if >r drop 2drop 0 r> exit then
   kss-judged dup ok? if swap kss-admit swap else swap kss-set-dropped 0 swap then ;
+
+\ ---- Growing a set. Its bits get a block twice as large when they need more;
+\ a refused growth leaves the slots it had (the room may stay).
+\ The bits' block has room for so many cells now: those from the old room on zeroed.
+: kss-cleared ( vset cells -- )
+  2dup over kss-set-room @ tuck - cells >r cells swap lf-vset-bits @ + r> erase
+  swap kss-set-room ! ;
+: kss-widened ( vset cells -- outcome )
+  over kss-set-room @ 2dup u> 0= if drop 2drop outcome-ok exit then
+  2* max 2dup cells swap lf-vset-bits block-resize
+  dup ok? if >r kss-cleared r> else nip nip then ;
+\ One slot at least, from first on, none of them below the set's length. (Whether they are
+\ there, kss-join asks of each.)
+: kss-above? ( vset first n -- flag )
+  0> if swap lf-vset-length @ u< 0= else 2drop false then ;
+: kss-covering ( vset -- ok ) lf-input-count swap lf-vset-length ! outcome-ok ;
+: kss-lengthened ( vset -- vset outcome )
+  dup lf-input-count over lf-vset-base @ - bits>cells kss-widened
+  ['] kss-covering ok-with ;
+: kss-shortened ( vset length -- )   \ the slots from length on out again
+  over lf-vset-length @ over ?do over i swap kss-bit bit-off loop swap lf-vset-length ! ;
+: kss-joins ( vset first n -- flag )
+  bounds ?do i over kss-join 0= if drop false unloop exit then loop drop true ;
+: kss-joined-from ( vset first n -- outcome )
+  >r 2dup r> kss-joins if kss-rules else 2drop outcome-invalid then ;
+: kss-grown-by ( vset first n -- outcome )
+  2>r kss-lengthened ok-then? if 2r> kss-joined-from else 2r> 2drop then ;
+\ The new slots in, and a new number; or the outcome, and only the old slots in.
+: kss-grows ( vset first n -- outcome )
+  3dup kss-above? 0= if 3drop outcome-invalid exit then
+  2>r dup lf-vset-length @ over 2r> kss-grown-by
+  dup ok? if nip swap kss-numbered else >r kss-shortened r> then ;
+: kss-set-grow ( set first n -- set' outcome )
+  2>r dup kss-ready? if kss-admitted else drop 0 then
+  ?dup 0= if 2r> 2drop outcome-invalid exit then
+  dup 2r> kss-grows dup ok? if drop nip kss-set-number @ outcome-ok else nip then ;
 
 \ ---- Adding a step.
 \ (The feed gives the stage's step back with its own, env-session.fs's

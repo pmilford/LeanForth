@@ -97,6 +97,13 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
 \ is taken to write through, with nothing left to flush.
 [undefined] stdout [if] s" /dev/stdout" w/o open-file throw constant stdout [then]
 [undefined] stderr [if] s" /dev/stderr" w/o open-file throw constant stderr [then]
+\ printed-text ( i*x xt -- j*x c-addr u ): what xt prints, as a text; a host that cannot
+\ keep it (Gforth 0.7.3) aborts.
+[defined] >string-execute [if]
+  : printed-text ( i*x xt -- j*x c-addr u ) >string-execute ;
+[else]
+  : printed-text ( xt -- ) drop true abort" this Forth cannot keep a word's output" ;
+[then]
 [undefined] flush-file [if] : flush-file ( fileid -- ior ) drop 0 ; [then]
 
 \ SYNONYM (Forth-2012 TOOLS EXT; Gforth 1.0 has it, 0.7.3 not): where the

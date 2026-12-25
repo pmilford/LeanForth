@@ -221,7 +221,7 @@ depth-at 8 + constant scope-at
 : s-depth ( o -- n ) depth-at ctor-get-uint64 ;
 : s-scope ( o -- n ) scope-at ctor-get-uint64 ;
 : outer? ( m -- flag ) mv-live @ 0= ;
-: present-in? ( fid m -- flag ) mv-subst nmap@ dup if nip then ;
+: present-in? ( fid m -- flag ) mv-subst nmap-has? ;
 \ x (box 0: none) for fid, the count of entries kept.
 : subst! ( x fid m -- ) {: x fid m :}
   fid m present-in?  x fid m mv-subst nmap!  fid m present-in? -  m mv-live +! ;

@@ -1,0 +1,275 @@
+# Planted faults of what a run over all of Mathlib needs (branch tr-all, 2026-12-24): marks that a new pass
+# takes off at once, the axioms found among the slots reached, the time of a file's copies, and the survey's way
+# --one-run. Read with tests/mutants/faults.toml as one list.
+
+[[fault]]
+id = "marks-next-stays"
+file = "src/lib/marks.fs"
+old = '''marks-pass dup @ epoch+ over !'''
+new = '''marks-pass dup @ 1 max over !'''
+test = "$GFORTH tests/lib/marks.fs"
+reason = "a new pass keeps the marks of the last one"
+quick = true
+
+[[fault]]
+id = "marks-more-not-cleared"
+file = "src/lib/marks.fs"
+old = '''if swap slab-at swap cells erase outcome-ok'''
+new = '''if swap slab-at swap drop 1 swap ! outcome-ok'''
+test = "$GFORTH tests/lib/marks.fs"
+reason = "numbers that come later are not free of marks"
+quick = true
+
+[[fault]]
+id = "marks-last-pass-reused"
+file = "src/lib/marks.fs"
+old = '''@ 0> if outcome-ok else outcome-full then'''
+new = '''@ drop outcome-ok'''
+test = "$GFORTH tests/lib/marks.fs"
+reason = "after the last pass number the marks stay from pass to pass"
+quick = true
+
+[[fault]]
+id = "elab-axioms-of-the-last-asked"
+file = "src/cli/elab.fs"
+old = '''  dup walk-key el el-walked 2@ d= if drop exit then'''
+new = '''  el el-walked 2@ or if drop exit then'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a declaration is told with the axioms of the one before it"
+
+[[fault]]
+id = "elab-axiom-not-told"
+file = "src/cli/elab.fs"
+old = '''  dup lf-axd-axiom? if el el-axioms slab-push ?listed else drop then ;'''
+new = '''  dup lf-axd-axiom? over ks-library? 0= and if el el-axioms slab-push ?listed else drop then ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an axiom of the imports is not listed"
+
+[[fault]]
+id = "elab-axioms-unreadable-slot"
+file = "src/cli/elab.fs"
+old = '''  over lf-env-accepted nip ok? 0= if 2drop outcome-invalid exit then
+  swap slots-walked'''
+new = '''  swap slots-walked'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a slot that cannot be read is told as one without axioms"
+
+[[fault]]
+id = "process-spent-user-alone"
+file = "src/lib/process.fs"
+old = '''scratch cell+ dup seconds-us swap 2 cells + seconds-us + ;'''
+new = '''scratch cell+ 2 cells + seconds-us ;'''
+test = "$GFORTH tests/lib/process.fs"
+reason = "the time that a copy worked in its own code is not counted"
+quick = true
+
+[[fault]]
+id = "elab-all-spent-last-copy"
+file = "src/cli/elab-all.fs"
+old = '''dup copy-spent it it-spent +!'''
+new = '''dup copy-spent it it-spent !'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "of a file's copies only the last one's time is told"
+
+[[fault]]
+id = "survey-one-run-believes-the-results-file"
+file = "scripts/survey_one_run.py"
+old = '''            self.store(line, False)'''
+new = '''            self.told.setdefault(path, line)'''
+test = "python3 tests/scripts/test_survey_one_run.py OneRun.test_what_the_results_file_says_gives_way_to_the_end_of_the_run"
+reason = "a result is what --results says, which a file's code can write to"
+quick = true
+
+[[fault]]
+id = "survey-one-run-early-last-words"
+file = "scripts/survey_one_run.py"
+old = '''    if len(told) != end["files"] or any('''
+new = '''    if any('''
+test = "python3 tests/scripts/test_survey_one_run.py Words.test_the_last_words"
+reason = "a cut run's output passes for a whole one's"
+quick = true
+
+[[fault]]
+id = "survey-one-run-killed-copy-counts"
+file = "scripts/mathlib-survey.py"
+old = '''        if ENDED_OUTSIDE.search(summary["stopped"]):'''
+new = '''        if False:'''
+test = "python3 tests/scripts/test_survey_one_run.py OneRun.test_a_copy_that_was_killed_is_the_machines_and_one_over_its_limit_is_not"
+reason = "a process that the system ended for want of memory counts against LeanForth, and is not run again"
+quick = true
+
+[[fault]]
+id = "survey-one-run-same-results-as-the-other-way"
+file = "scripts/mathlib-survey.py"
+old = '''**({"way": "one run"} if self.args.one_run else {}), '''
+new = ''''''
+test = "python3 tests/scripts/test_survey_one_run.py OneRun.test_both_ways_do_not_share_results"
+reason = "times of the two ways are mixed in one report"
+quick = true
+
+[[fault]]
+id = "library-left-open"
+file = "src/bridge/library-plan.fs"
+old = '''  lp lp-clashes /memo erase  library-close ;'''
+new = '''  lp lp-clashes /memo erase ;'''
+test = "$GFORTH tests/bridge/units-library.fs"
+reason = "a file's code runs in a process with the library's session open"
+quick = true
+
+[[fault]]
+id = "copies-signal-9-is-a-limit"
+file = "src/lib/copies.fs"
+old = '''signal-kill = if time-used-up? else drop false then ;'''
+new = '''signal-kill = nip ;'''
+test = "$GFORTH tests/lib/copies.fs"
+reason = "a copy that the system ends for want of memory is told as one over its own limit, and not run again"
+quick = true
+
+[[fault]]
+id = "elab-all-free-not-asked"
+file = "src/cli/elab-all.fs"
+old = '''copies-running 0= memory-free? or ;'''
+new = '''copies-running drop true ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "copies are begun while the machine has less memory than --free"
+
+[[fault]]
+id = "elab-all-free-stands-still"
+file = "src/cli/elab-all.fs"
+old = '''copies-running 0= memory-free? or ;'''
+new = '''copies-running drop memory-free? ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "with too little memory from the start no file is ever done"
+
+[[fault]]
+id = "import-order-needs-later"
+file = "scripts/import_order.py"
+old = '''            if done:
+                order.append(path)
+            elif path not in seen:
+                seen.add(path)'''
+new = '''            if path not in seen:
+                order.append(path)
+                seen.add(path)'''
+test = "python3 tests/scripts/test_survey_one_run.py Every.test_the_order_is_that_of_the_imports_and_the_report_counts_all"
+reason = "a file runs before what it imports, so the first ones need most of the library"
+quick = true
+
+[[fault]]
+id = "survey-every-part-as-whole"
+file = "scripts/mathlib-survey.py"
+old = '''("" if data["counted"] == every else ", so this is NOT a survey of all")'''
+new = '''""'''
+test = "python3 tests/scripts/test_survey_one_run.py Every.test_the_order_is_that_of_the_imports_and_the_report_counts_all"
+reason = "a survey of some files reads as one of all"
+quick = true
+
+[[fault]]
+id = "survey-cut-results-as-any-other"
+file = "scripts/mathlib-survey.py"
+old = '''sum(r["verdict"] == "equal" and bool(r.get("cut")) for r in counted)'''
+new = '''0'''
+test = "python3 tests/scripts/test_survey_one_run.py Every.test_results_of_a_cut_run_are_told_beside_the_equal_ones"
+reason = "results that a file's code could have written count as equal without a word"
+quick = true
+
+[[fault]]
+id = "survey-end-by-any-status"
+file = "scripts/survey_one_run.py"
+old = '''end.get("status") != status or sorted'''
+new = '''sorted'''
+test = "python3 tests/scripts/test_survey_one_run.py OneRun.test_made_up_last_words_of_a_run_that_was_killed_confirm_nothing"
+reason = "a run that was killed counts by the last words that a file's code made up"
+quick = true
+
+[[fault]]
+id = "survey-end-of-other-files"
+file = "scripts/survey_one_run.py"
+old = '''end.get("status") != status or sorted(t["file"] for t in told) != sorted(files)'''
+new = '''end.get("status") != status'''
+test = "python3 tests/scripts/test_survey_one_run.py Words.test_the_last_words"
+reason = "an end of some of the files, or of others, passes for the run's"
+quick = true
+
+[[fault]]
+id = "survey-output-not-appended"
+file = "scripts/survey_one_run.py"
+old = '''fcntl.fcntl(file, fcntl.F_GETFL) | os.O_APPEND'''
+new = '''fcntl.fcntl(file, fcntl.F_GETFL)'''
+test = "python3 tests/scripts/test_survey_one_run.py OneRun.test_made_up_last_words_are_not_the_runs"
+reason = "last words that a file's code wrote far into the output stand behind the run's own"
+quick = true
+
+[[fault]]
+id = "survey-output-by-its-name"
+file = "scripts/survey_one_run.py"
+old = '''            said = out.read()
+        self.file(".out").write_bytes(said)'''
+new = '''            said = out.read()
+        said = self.file(".out").read_bytes() if self.file(".out").exists() else said
+        self.file(".out").write_bytes(said)'''
+test = "python3 tests/scripts/test_survey_one_run.py OneRun.test_made_up_last_words_are_not_the_runs"
+reason = "a file that a surveyed file's code put in the place of the output is read as the run's"
+quick = true
+
+[[fault]]
+id = "survey-confirms-by-changed-code"
+file = "scripts/survey_one_run.py"
+old = '''bounded_run.STOP.is_set() or self.survey.has_changed():
+            return None'''
+new = '''bounded_run.STOP.is_set():
+            return None'''
+test = "python3 tests/scripts/test_survey_one_run.py OneRun.test_code_that_changed_after_the_last_file_confirms_nothing"
+reason = "results are confirmed as those of a version that was not the one that ran to the end"
+quick = true
+
+[[fault]]
+id = "survey-malformed-line-read"
+file = "scripts/survey_one_run.py"
+old = '''    return bool(line) and line.get("format") == LINE and all('''
+new = '''    return bool(line) and line.get("format") == LINE or all('''
+test = "python3 tests/scripts/test_survey_one_run.py Words.test_the_last_words"
+reason = "a line without a file's name or with text for a time ends the survey"
+quick = true
+
+[[fault]]
+id = "survey-commit-of-the-folder-around"
+file = "scripts/mathlib-survey.py"
+old = '''    own = top and pathlib.Path(top).resolve() == folder'''
+new = '''    own = top'''
+test = "python3 tests/scripts/test_mathlib_survey.py Settings.test_the_commit_told_is_that_of_the_code"
+reason = "the report names a commit whose code was not the one that ran"
+quick = true
+
+[[fault]]
+id = "survey-clock-limit-not-told"
+file = "scripts/mathlib-survey.py"
+old = '''"wall": args.time if args.one_run else args.wall}'''
+new = '''"wall": args.wall}'''
+test = "python3 tests/scripts/test_survey_one_run.py OneRun.test_the_limit_by_the_clock_is_that_of_the_processor"
+reason = "the records tell a limit by the clock that no copy had"
+quick = true
+
+[[fault]]
+id = "elab-all-memory-of-the-last-copy"
+file = "src/cli/elab-all.fs"
+old = '''copy-own it it-own @ max it it-own !'''
+new = '''copy-own it it-own !'''
+test = "$GFORTH tests/cli/elab-all.fs"
+reason = "a file is told with the memory of its small copy, and the next run is planned by it"
+
+[[fault]]
+id = "elab-walk-of-another-session"
+file = "src/cli/elab.fs"
+old = ''': walk-key ( d -- d+1 id ) 1+ lf-env-id ;'''
+new = ''': walk-key ( d -- d+1 id ) 1+ 0 ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a slot is told with the axioms of the slot of its number in the session before"
+
+[[fault]]
+id = "elab-block-in-part"
+file = "src/cli/elab.fs"
+old = ''': reach ( d -- ) lf-env-first-of ['] reach-one ks-block-each ;'''
+new = ''': reach ( d -- ) reach-one ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "what only a constructor rests on is not told"

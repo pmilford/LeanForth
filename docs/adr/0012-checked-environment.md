@@ -874,6 +874,15 @@ answer; the kernel remembers no line of its own (a difference in form from the r
 it remember the last set of two lines). `tests/core/session-sets.fs` admits every subset with every admitted
 set as `like` and with 0, and the answers are equal.
 
+**Growing a set and freeing the pools' old blocks (proposed 2026-12-22, with [ADR 0025](0025-library-checked-once.md) D11; not
+part of the approval above).** `kss-set-grow ( set first n -- set' outcome )` adds the slots of the last step to an admitted set, for a
+caller whose set takes every step in turn. `first` may not lie below the length the set covers, so the points above hold with
+`from` = `first`: nothing below changes, and only the new slots are asked (i)-(iv). A refused growth takes the new slots' bits out
+again, as they would lie below the next `first`, where no rule is asked. And once a session step has grown the environment, a pool
+that grows (`lf-pool-grow`) frees its old blocks at once instead of with the environment: they were kept for parallel checks, and a
+session's input is lent to no other context; growing already frees the environment's own old block. Every reader takes a pool's
+address anew (`lf-env-pool`, `lf-env-looks`), and a slot holds places, not addresses. Neither changes what is accepted.
+
 **Lean.** Lean never meets the cases the rules refuse: one constant per name (`SMap.insert`), a
 declared name refused (`containsOnBranch`, `src/Lean/AddDecl.lean:135`), and branches that meet only
 by checking a declaration again (`replayKernel` calls `addDeclCore`,
@@ -1012,3 +1021,28 @@ field that comes out of its binder, and metadata that stops a reduction of Lean'
 **Rejected alternatives.** A kernel entry that answers without a slot (a second way into the kernel beside the
 publisher); a definition whose missing type is filled in (it could be accepted); an answer read from the
 diagnostic.
+
+## Amendment 5 (2026-12-23): no other task runs while the kernel is at work (plan 9.4.9a)
+
+Approval status: proposed; in force: no change of what is accepted, so no approval gate; the owner is told with the slice
+
+**Why.** The session and the bridge's records are one per context, and Lean's tasks share its one thread. A task that ran
+inside a check could add a declaration there. Nothing excluded it; the stacks of their own that waiting tasks are to get
+([SUSPENDABLE_TASKS.md](../design/SUSPENDABLE_TASKS.md)) would make it easier.
+
+**The rule.** *From the first step of an entry into the kernel to its last, no other task runs.* The entries are an add
+(`guarded`), a question once it has its Environment (`questioned`) and the whole second check of a `module` file (`recheck`). Each runs in
+`unswitched` (`src/rt/tasks.fs`), and so must every new one.
+
+**How it is held.** While `unswitched` runs, a wait for an unfinished task is refused before the task leaves its queue, a look
+only reads, and a `sync` task is queued instead of run. Apart from these, the count of tasks run and the running task are
+compared before and after. Either alarm sets a cell that nothing clears, and the report asks for it first: status 5, no verdict of
+the file, also when Lean's code or the bridge caught the THROW.
+
+**What it does not change.** No verdict, and no order of tasks outside a check but one: a `sync` task that the kernel's own freeing of a
+promise wakes runs at the next wait, not at once. Woken after the task manager has ended, for example in the second check of a `module` file, it
+never runs; no verdict rests on that, as the elaboration is over and Lean's own program would have ended. A wait inside a check that could never have ended
+gave status 2 and gives 5 now. No Lean function that the bridge calls inside a check waits for a task.
+
+**Rejected alternatives.** Records saved and given back around each task (a session cannot be); a refusal of the inner add (it
+is a right declaration, and Lean accepts it); the count alone (it tells of the harm after it was done).

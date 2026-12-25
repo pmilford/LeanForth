@@ -14,7 +14,8 @@
 \ add-decl ( kenv hb rec decl cancel -- r ) lean_add_decl, the same on a
 \ Kernel.Environment. decl and cancel (an Option IO.CancelToken) are
 \ borrowed; hb is the heartbeat limit (a raw USize; 0 for none), each
-\ check's fuel (100,000,000 for 0); rec, the recursion depth, is not used.
+\ check's fuel (100,000,000 for 0); rec, the recursion depth, limits nothing
+\ here: bridge/ask.fs tells when the declaration nests deeper.
 \ elab-add-decl-without-checking ( env decl -- r ) and
 \ add-decl-without-checking ( kenv decl -- r ): Lean's code asks for no check
 \ (debug.skipKernelTC, which Lean sets itself while it makes an equation lemma),
@@ -72,6 +73,7 @@
 \ only after.
 
 base @ decimal
+require ../rt/tasks.fs
 require ../lib/slab.fs
 require ../lib/find.fs
 require ../lib/exit-code.fs
@@ -101,7 +103,11 @@ begin-structure /kd
   field: kd-own             \ the declaration whose own names the audit knows, or 0
   field: kd-at              \ definitions of a mutual one already begun
   field: kd-code            \ the call's exit code, should it refuse (lib/exit-code.fs)
+  field: kd-rec-depth       \ the recursion depth that Lean's kernel was to keep to, or 0
   field: kd-lean-checks     \ true: Lean's code asked for the check
+  field: kd-apart           \ true: the exception can be another than Lean's
+  field: kd-asks            \ the Kernel.Environment (owned) to ask for the terms of the
+                            \ kernel's refusal in, or 0 (bridge/ask.fs)
   field: kd-detail          \ why LeanForth did not check it, a String, or 0
   /slab +field kd-refused   \ the refusals so far: /refusal each
 end-structure
@@ -234,7 +240,13 @@ lf-bridge-private set-current
 : holes ( name e -- exc | 0 ) {: n e :}
   e has-mvar? if kenv+ n counted e counted kexc-mvars exit then
   e has-fvar? if kenv+ n counted e counted kexc-fvars exit then 0 ;
-: expr-audit ( e -- exc | 0 ) kd kd-name @ over holes ?dup if nip exit then scan ;
+\ (Of a term of one node, or of its metavariables, Lean finds the same fault first.)
+: one-node? ( e -- flag )
+  peeled expr-kind  dup k-app k-let 1+ within  swap k-proj = or 0= ;
+: apart! ( -- ) true kd kd-apart ! ;
+: expr-audit ( e -- exc | 0 )
+  kd kd-name @ over holes ?dup if nip exit then
+  dup scan dup if swap one-node? 0= if apart! then else nip then ;
 
 \ ---- A declaration of one Val.
 : named! ( name -- ) kd kd-name ! ;
@@ -243,8 +255,20 @@ lf-bridge-private set-current
 : declared ( -- exc | 0 ) kd kd-name @ taken ;
 : params-audit ( -- exc | 0 ) kd kd-params @ repeated dup if repeated-exc then ;
 : val-begun ( val -- ) dup val-name named! val-params kd kd-params ! ;
+\ Lean checks the type before it looks at the value: whether it is one is known here of a
+\ sort, and of a constant whose type is one; a theorem's is a constant of type Prop.
+: is-sort? ( e -- flag ) peeled expr-kind k-sort = ;
+: is-prop? ( e -- flag )
+  peeled dup expr-kind k-sort = if sort-level zero? else drop false then ;
+: type-of-const ( e -- type | 0 )
+  peeled dup expr-kind k-const = if const-name find+ dup if cinfo-val val-type then
+  else drop 0 then ;
+: surely-type? ( e kind -- flag )
+  kind-thm = if type-of-const dup if is-prop? then exit then
+  dup is-sort? if drop true exit then  type-of-const dup if is-sort? then ;
 : value-audit ( val kind -- exc | 0 )
-  val-value ?dup if expr-audit else 0 then ;
+  2dup swap val-type swap surely-type? {: right? :}
+  val-value dup if expr-audit then  dup right? 0= and if apart! then ;
 \ check_constant_val: the name, the universe parameters, the type.
 : head-audit ( val -- exc | 0 )
   dup val-begun declared ?dup if nip exit then
@@ -283,7 +307,7 @@ texts-end constant failures-how
 : uses-import ( -- s )
   s" it uses the imported '" msg-new cl-culprit ?dup 0= if 0 box then msg-name+ ;
 \ (Lean checks no imported constant over the view of a `module` file: a refusal there is a
-\ limit of LeanForth's, not the import's fault.)
+\ limit of LeanForth's, not the import's fault, but for `told?`.)
 : exported-text ( -- s )
   uses-import
   s" ', which LeanForth cannot check without the hidden parts of the imports" msg+ ;
@@ -291,26 +315,29 @@ texts-end constant failures-how
   uses-import
   cl-reason ?dup if swap s" ': " msg+ swap string-text msg+ exit then
   cl-outcome failed-how msg+ ;
-\ (That another constant of the name was checked is a reason of its own.)
-: told? ( -- flag ) cl-reason 0<> cl-outcome outcome-unsupported = and ;
+\ (That another constant of the name was checked is a reason of its own. So is an unsafe
+\ or partial constant under a safe one: Lean's kernel lets no module have that, and the
+\ module itself says which constant is one, so the import is at fault here too. Asked of
+\ an exported view alone: it looks the constant up in the Environment of the call.)
+: told? ( -- flag )
+  cl-reason 0<> cl-outcome outcome-unsupported = and cl-withheld? or ;
+: unexplained? ( -- flag ) exported-view @ if told? 0= else false then ;
 : need ( -- s code )
-  exported-view @ told? 0= and if exported-text exit-undecided
+  unexplained? if exported-text exit-undecided
   else need-text cl-outcome outcome>code then ;
 lf-bridge set-current
 : exported-view! ( flag -- ) exported-view ! ;
 lf-bridge-private set-current
 \ An imported constant that is unsafe or partial, which only a declaration of such a
-\ mode gets past the audit with: Lean's module files do not say how its group was given.
-\ One the declaration does not name itself is used by a safe constant of the import,
-\ which is wrong.
-: culprit-left-out? ( -- flag )
-  mode 1 <> cl-culprit dup if find+ dup if left-out? then then and ;
+\ mode gets past the audit with (bar-exc): Lean's module files do not say how its group
+\ was given. One the declaration does not name itself is used by a safe constant of the
+\ import, which is wrong.
 : culprit-step ( e w -- flag )
   over expr-kind k-const <> if 2drop true exit then
   swap const-name cl-culprit name-eq swap walk-n +! false ;
 : names-culprit? ( e -- flag ) ['] culprit-step walked 0<> ;
 : left-out-need? ( val kind -- flag )
-  culprit-left-out? 0= if 2drop false exit then
+  cl-withheld? 0= if 2drop false exit then
   over val-type names-culprit? -rot val-value dup if names-culprit? then or ;
 : left-out-exc ( -- exc )
   cl-culprit s" it uses the imported '" msg-new swap msg-name+
@@ -539,9 +566,14 @@ lf-diag-non-valid 1+ ' no-exc xt-table: named-rules
   case lf-diag-not-proposition of not-prop-exc endof
     lf-diag-out-of-scope of loose-exc endof
     block-exc 0 endcase ;
+\ The terms that Lean's exception has are asked for afterwards, of a declaration alone.
+: asks! ( -- )
+  kd kd-decl @ decl-kind simple-kind?  kd kd-lean-checks @ and
+  if kenv+ kd kd-asks ! then ;
 : refused-exc ( -- exc )
   ks-code own-text-exc ?dup if exit then
   ks-code ruled? 0= if own-exc exit then
+  apart!  asks!
   ks-code rule-msg s"  in declaration '" msg+ kd kd-name @ msg-name+ s" '" msg+ text-exc ;
 : no-verdict ( outcome -- exc )
   s" the kernel's step ended without a verdict: " msg-new over outcome-text msg+
@@ -569,8 +601,8 @@ lf-diag-non-valid 1+ ' no-exc xt-table: named-rules
 : outcome-exc ( outcome -- exc )
   ks-broken? if drop broken-exc exit then
   dup limited ?dup if nip exit then verdict-exc ;
-\ A THROW of the data or return stack's overflow is Lean's deep recursion.
-: deep? ( code -- flag ) dup -3 = swap -5 = or ;
+\ A THROW of the data, return or locals stack's overflow is Lean's deep recursion.
+: deep? ( code -- flag ) dup -3 = over -5 = or swap -2058 = or ;
 
 \ ---- The refusals, kept for the command's report (cli/elab.fs): a refusal that
 \ Lean's own code goes on after is still one.
@@ -683,7 +715,8 @@ texts-end constant exc-reasons
 : call-start ( kenv decl fuel -- )
   ks-unjudged
   kd kd-fuel ! dup kd kd-decl ! decl-name named! kd kd-kenv ! 0 box kd kd-types !
-  exit-rejected kd kd-code ! 0 kd kd-detail ! 1 kd kd-mode ! 0 kd kd-own ! 0 kd kd-at ! ;
+  exit-rejected kd kd-code ! 0 kd kd-detail ! 1 kd kd-mode ! 0 kd kd-own ! 0 kd kd-at !
+  0 kd kd-apart ! 0 kd kd-asks ! ;
 : interrupted ( -- exc false ) exit-limit kd kd-code ! kexc-interrupted failed ;
 : added ( decl -- r flag )
   dup decl-kind simple-kind? if simple exit then
@@ -701,19 +734,26 @@ lf-bridge set-current
   dup kenv-header 0= if drop 0 exit then
   0 ctor-get dup object? if 0 ctor-get then ;
 \ The kernel environment that the file imported, or 0 when Lean's front end imported none
-\ (borrowed: the Environment lives as long as the run).
+\ (borrowed: the Environment lives as long as the run). toKernelEnv does not wait here,
+\ also inside unswitched: the import leaves the field `checked` its default, a finished
+\ task.
 : file-kenv ( -- kenv | 0 )
   runtime-first-marked dup if counted to-kernel-env dup dec then ;
 lf-bridge-private set-current
 7 cells 4 + constant is-module   \ EnvironmentHeader.isModule, after the trust level
 lf-bridge set-current
 : header-module? ( header -- flag ) is-module ctor-get-uint8 0<> ;
+: header-imports ( header -- a ) 1 ctor-get ;
+: header-regions ( header -- a ) 2 ctor-get ;
+: header-modules ( header -- a ) 3 ctor-get ;
+: header-datas ( header -- a ) 6 ctor-get ;
+: header-whole ( header -- a ) 5 ctor-get ;   \ importAllModules
 lf-bridge-private set-current
-\ (importAllModules, field 5, is all of modules, field 3, when every import was read
-\ whole; Lean code that imports the parts itself can leave isModule false.)
+\ (importAllModules is all of modules when every import was read whole; Lean code that
+\ imports the parts itself can leave isModule false.)
 : parts-hidden? ( kenv -- flag )
   kenv-header dup 0= if exit then
-  dup header-module?  over 5 ctor-get array-size rot 3 ctor-get array-size < or ;
+  dup header-module?  over header-whole array-size rot header-modules array-size < or ;
 : hidden-exc ( -- exc )
   s" its imports were read without their hidden parts, in a file without the header"
   msg-new s"  `module`" msg+ exit-undecided unchecked-exc ;
@@ -741,25 +781,33 @@ lf-bridge-private set-current
 : thrown ( code -- exc false )
   dup deep? 0= if throw then drop closure-stopped
   exit-limit kd kd-code ! kexc-deep failed ;
-: guarded ( kenv decl fuel cancel lean-checks? -- r flag )
-  kd kd-lean-checks !  [: ['] kadd during-own ;] catch ?dup if nip nip nip nip thrown then
-  dup 0= if swap kept-refusal swap then ;
+\ Lean's own exception for a refusal when that can be found, else a note that it is
+\ another; and a note of what an add lacks that was taken (bridge/ask.fs, loaded later).
+defer add-settled ( r flag -- r' flag )
+' noop is add-settled
+: tried ( kenv decl fuel cancel rec lean-checks? -- r flag )
+  kd kd-lean-checks !  kd kd-rec-depth !
+  [: ['] kadd during-own ;] catch ?dup if nip nip nip nip thrown then
+  dup 0= if swap kept-refusal swap then  add-settled ;
+\ No other task runs from the first write of kd to its last read (BRIDGE.md).
+: guarded ( kenv decl fuel cancel rec lean-checks? -- r flag ) ['] tried unswitched ;
 : as-except ( r flag -- except ) if except-ok else except-error then ;
 \ The add on an Environment, by its kernel environment.
-: elab-guarded ( env decl fuel cancel lean-checks? -- r ) {: env decl fuel cancel lean? :}
-  env counted to-kernel-env decl fuel cancel lean? guarded
+: elab-guarded ( env decl fuel cancel rec lean-checks? -- r )
+  {: env decl fuel cancel rec lean? :}
+  env counted to-kernel-env decl fuel cancel rec lean? guarded
   if env swap decl counted update-base except-ok else env dec except-error then ;
 
-\ Lean's recursion depth is not used, its heartbeats are the check's fuel.
-: check-args ( hb rec decl cancel -- decl fuel cancel )
-  {: hb rec decl cancel :} decl hb fuel-of cancel ;
+\ Lean's heartbeats are the check's fuel.
+: check-args ( hb rec decl cancel -- decl fuel cancel rec )
+  {: hb rec decl cancel :} decl hb fuel-of cancel rec ;
 lf-rt set-current
 : add-decl ( kenv hb rec decl cancel -- r )
   check-args true guarded as-except ;
 : elab-add-decl ( env hb rec decl cancel -- r ) check-args true elab-guarded ;
 : add-decl-without-checking ( kenv decl -- r )
-  default-fuel 0 box false guarded as-except ;
+  default-fuel 0 box 0 false guarded as-except ;
 : elab-add-decl-without-checking ( env decl -- r )
-  default-fuel 0 box false elab-guarded ;
+  default-fuel 0 box 0 false elab-guarded ;
 bridge-close
 base !

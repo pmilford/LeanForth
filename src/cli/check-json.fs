@@ -218,7 +218,8 @@ require ./check-run.fs
 : cj-times ( -- )
   s" microseconds" cj-key host-clocks? 0= if cj-null exit then
   ck-finish cj-object ['] cj-phase ck-shown-phases cj-end-object ;
-: cj-peak ( -- ) s" peakResidentBytes" cj-key ck-peak if cj-n else cj-null then ;
+: cj-n? ( n true | false -- ) if cj-n else cj-null then ;
+: cj-peak ( -- ) s" peakResidentBytes" cj-key peak-bytes cj-n? ;
 : cj-stage-bytes ( -- )
   s" stageBytes" cj-key ck-staged? if ck-staged-bytes cj-n else cj-null then ;
 \ The engine bin/leanforth ran (gforth, or gforth-fast with --fast), as

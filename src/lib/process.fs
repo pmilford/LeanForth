@@ -1,0 +1,304 @@
+\ Copies of the running process (Unix fork), the pipes between them and the limits a copy
+\ sets itself, on 64-bit Linux with an x86-64 processor and Gforth 1.0. A general tool
+\ with no Lean knowledge. On the trust boundary of a caller that takes a copy's word: the
+\ system keeps the memory of two processes apart, and these words only ask it to.
+\
+\ Gforth has no word for most of this, and no C compiler may be needed: one machine-code
+\ word makes a system call. Its numbers and the layouts below are that processor's; on any
+\ other host process-copies? is false and every word that would ask the system refuses.
+\
+\ Interface: process-copies? process-fork process-ended process-ended-now process-spent
+\ process-pages
+\ status-code status-signal process-end pipe-open fd-close fd-onto fd-read fd-write-all
+\ poll-fd! poll-ready? polls-wait steady-us sleep-until sleep-ms /stat file-stat
+\ stat-links stat-mode stat-size stat-accessed stat-modified stat-folder? stat-plain?
+\ stat-link?
+\ process-dumpable! process-dumpable? process-limit! limit-memory limit-cpu limit-files
+\ process-alarm! process-oom-score!
+\ process-dies-with-parent process-signals-plain signal-kill signal-alarm signal-cpu.
+\ Requires portability.fs, bounds.fs, decimal.fs, module.fs and Gforth's unix/libc.fs.
+\   process-copies? ( -- flag )  this host can make them
+\   process-fork ( -- pid )  a copy of the process: 0 in the copy, its number in this one,
+\       negative when the system refused. Only the calling thread goes on in the copy. The
+\       copy has its own event pipe of Gforth's (or ends at once with exit code 99)
+\   process-ended ( pid -- status )  waits until that copy has ended and lets it go;
+\       process-ended-now ( pid -- status true | false ) does not wait. A negative status:
+\       there is no such copy
+\   process-spent ( -- us )  the microseconds of processor time that the copy which one of
+\       these two has just let go took, with those of its own copies that it let go; to be
+\       asked before any other word of this file
+\   process-pages ( -- n )  the same of the pages of memory, 4,096 bytes each, that it had
+\       to itself: those it took or changed, one counted again when it came back
+\   status-code ( status -- n true | false )  the exit code, if it ended by itself;
+\   status-signal ( status -- n true | false )  the signal that ended it, if one did
+\   process-end ( n -- )  ends this process at once with exit code n: nothing is flushed,
+\       and nothing registered to run at the end runs
+\   pipe-open ( -- r-fd w-fd true | false )  a pipe; both ends are closed in a program
+\       that this process starts
+\   fd-close ( fd -- )    fd-onto ( fd fd2 -- flag )  fd2 becomes another number of fd's
+\   fd-read ( c-addr u fd -- n )  what is there, at least one byte: 0 at the end, negative
+\       for an error;  fd-write-all ( c-addr u fd -- flag )  all of it, or false
+\   poll-fd! ( fd a-addr -- )  one cell of a list of descriptors to be read from (-1 is
+\       passed over);  polls-wait ( a-addr n ms -- n' )  waits until one of the n has
+\       something or its end (or for that long; -1, for ever), and gives how many;
+\       poll-ready? ( a-addr -- flag )  that one has
+\   steady-us ( -- us )  a clock that nobody sets back or forward, from an unknown start;
+\       on a host without the calls the wall clock
+\   sleep-until ( us -- )  waits until steady-us is there; sleep-ms ( u -- ) that many
+\       milliseconds, under 2^53. By the system: Gforth's ms executes what stands in
+\       Gforth's event pipe; on a host without the calls it is ms
+\   file-stat ( z-addr a-addr follow? -- errno | 0 )  what the system says of the file
+\       named by the characters at z-addr up to a 0, without opening it: a /stat record (a
+\       link itself unless follow?) with stat-size, stat-links, stat-mode, stat-accessed
+\       and stat-modified ( a-addr -- .. ), the last two as seconds and nanoseconds; of
+\       the mode stat-folder?, stat-plain? and stat-link? ( mode -- flag ) say what the
+\       file is
+\   process-dumpable! ( flag -- flag' )  whether other processes of the same user may read
+\       this one through /proc; true when the system says it is so now.
+\       process-dumpable? ( -- flag )  the system's word
+\   process-limit! ( soft hard limit -- flag )  limit-memory (bytes of address space),
+\       limit-cpu (seconds: a signal at the soft one, the end at the hard one) or
+\       limit-files (descriptors); true when the system says it is so now
+\   process-alarm! ( seconds -- flag )  ended by signal-alarm after that time by the clock
+\   process-oom-score! ( n -- flag )  how soon the system ends it when memory is short,
+\       0 to 1000; needs process-dumpable? true to raise it
+\   process-dies-with-parent ( -- flag )  the system ends it when the process it was
+\       copied from ends
+\   process-signals-plain ( -- )  signal-alarm and signal-cpu end the process, and a copy
+\       that ended waits to be let go, whatever was set before
+\
+\ Example (a copy that adds, its result read from a pipe):
+\   create sum 0 ,   pipe-open drop constant to-us constant from-it
+\   : adds ( -- ) 3 4 + sum !  sum 1 cells to-us fd-write-all drop  0 process-end ;
+\   process-fork dup 0= [if] adds [then]   to-us fd-close
+\   sum 1 cells from-it fd-read .  process-ended status-code . .  sum @ .
+\   \ prints: 8 -1 0 7
+\
+\ State: scratch, some cells that a call and its reply pass through; one thread uses these
+\ words. Helpers are private in lf-lib-private. Before process-fork the
+\ caller must see to it that no other thread runs and no output waits in a buffer: a copy
+\ has neither the thread nor a way to know that the output is not its own.
+
+base @ decimal
+require ./portability.fs
+require ./bounds.fs
+require ./decimal.fs
+require ./module.fs
+
+lf-lib-private module-open
+lf-lib-private set-current
+19 cells constant scratch-bytes   \ the longest: a status and Linux's struct rusage
+\ (Not a record of the caller's: a call reads and writes it by its address, words without
+\ any record use it, and nothing in it is needed after the word that filled it, but for
+\ process-spent.)
+create scratch scratch-bytes allot   \ what a call is given by address or gives back
+: scratch-new ( -- a-addr ) scratch scratch-bytes erase scratch ;
+\ Whether this is such a host: a Forth with an assembler for x86-64, and Linux.
+: linux? ( -- flag )
+  s" /proc/self/status" r/o open-file if drop false else close-file drop true then ;
+[defined] abi-code [defined] machine and dup [if] drop machine s" amd64" compare 0= [then]
+linux? and
+lf-lib set-current
+constant process-copies?
+lf-lib-private set-current
+
+process-copies? [if]
+[undefined] (fork) [if] require unix/libc.fs [then]
+\ The system call nr with its arguments a1 to a5: its result, an error as its number
+\ negated. (r9, which no call of five arguments uses, holds the data stack's address; the
+\ call itself destroys only rcx and r11.)
+abi-code system-call ( a1 a2 a3 a4 a5 nr -- r )
+  di r9 mov
+  r9 ) ax mov  8 r9 d) r8 mov  16 r9 d) r10 mov  24 r9 d) dx mov
+  32 r9 d) si mov  40 r9 d) di mov
+  15 c, 5 c,                              \ syscall
+  ax 40 r9 d) mov  40 r9 d) ax lea  ret
+end-code
+[else]
+-38 constant no-such-call                 \ ENOSYS
+: system-call ( a1 a2 a3 a4 a5 nr -- r ) 2drop 2drop 2drop no-such-call ;
+: fork() ( -- pid ) no-such-call ;
+[then]
+: call-1 ( a nr -- r ) >r 0 0 0 0 r> system-call ;
+: call-2 ( a1 a2 nr -- r ) >r 0 0 0 r> system-call ;
+: call-3 ( a1 a2 a3 nr -- r ) >r 0 0 r> system-call ;
+: call-4 ( a1 a2 a3 a4 nr -- r ) >r 0 r> system-call ;
+\ The calls used, by number.
+0 constant nr-read  1 constant nr-write  3 constant nr-close  7 constant nr-poll
+4 constant nr-stat  6 constant nr-lstat
+13 constant nr-sigaction  33 constant nr-dup2  38 constant nr-setitimer
+61 constant nr-wait4  157 constant nr-prctl  231 constant nr-exit-group
+228 constant nr-clock-gettime  293 constant nr-pipe2  302 constant nr-prlimit
+\ A call that a signal cut short is made again.
+-4 constant cut-short
+: again-3 ( a1 a2 a3 nr -- r )
+  {: a b c nr :} begin a b c nr call-3 dup cut-short = while drop repeat ;
+
+lf-lib set-current
+: process-end ( n -- ) nr-exit-group call-1 drop ;
+9 constant signal-kill  14 constant signal-alarm  24 constant signal-cpu
+lf-lib-private set-current
+1 constant no-hang
+17 constant signal-child
+\ The status is a 32-bit number, which the system writes into the low half of a cell of 0.
+: ended ( pid options -- pid' status )
+  {: pid options :} scratch-new drop
+  begin pid scratch options scratch cell+ nr-wait4 call-4 dup cut-short =
+  while drop repeat
+  scratch @ ;
+: status-of ( pid' status -- status' ) over 0< if drop else nip then ;
+: seconds-us ( a-addr -- us ) dup @ 1000000 * swap cell+ @ + ;   \ a struct timeval
+lf-lib set-current
+: process-ended ( pid -- status ) 0 ended status-of ;
+: process-ended-now ( pid -- status true | false )
+  no-hang ended over 0= if 2drop false else status-of true then ;
+: process-spent ( -- us )   \ user, then system
+  scratch cell+ dup seconds-us swap 2 cells + seconds-us + ;
+: process-pages ( -- n ) scratch 9 cells + @ ;   \ ru_minflt
+\ The low 7 bits are the signal, 0 for none; the next byte the exit code.
+: status-signal ( status -- n true | false )
+  dup 0< if drop false exit then 127 and dup 0<> dup 0= if nip then ;
+: status-code ( status -- n true | false )
+  dup 0< over 127 and or if drop false else 8 rshift 255 and true then ;
+
+\ ---- Pipes and descriptors.
+lf-lib-private set-current
+1 19 lshift constant close-at-exec
+1 32 lshift 1- constant low-32
+lf-lib set-current
+\ (The system gives two 32-bit numbers side by side, the reading end in the low half.)
+: pipe-open ( -- r-fd w-fd true | false )
+  scratch-new close-at-exec nr-pipe2 call-2 0< if false exit then
+  scratch @ dup low-32 and swap 32 rshift true ;
+: fd-close ( fd -- ) nr-close call-1 drop ;
+: fd-onto ( fd fd2 -- flag ) tuck nr-dup2 call-2 = ;
+: fd-read ( c-addr u fd -- n ) -rot nr-read again-3 ;
+: fd-write-all ( c-addr u fd -- flag )
+  {: fd :} begin dup while
+    2dup fd -rot nr-write again-3 dup 0> 0= if 3drop false exit then /string
+  repeat 2drop true ;
+\ ---- A copy.
+\ Gforth 1.0 gives every task a pipe of events (unix/pthread.fs, epiper and epipew): what
+\ is read from it is executed, as an execution token, by ms, pause, key and stop. A copy
+\ has both ends of the pipe that its maker reads, and could so have words run there, and
+\ in every copy made later: its two descriptors become those of a new pipe.
+lf-lib-private set-current
+[defined] epiper [if]
+: fd-moved ( fd fid -- flag )   \ fid's number is now fd's, and fd is closed
+  {: fd fid :}  fd fid fileno fd-onto  fd fd-close ;
+: events-anew ( -- flag )
+  epiper @ 0= if true exit then   \ (Gforth was started without the pipe.)
+  pipe-open 0= if false exit then {: r w :}
+  r epiper @ fd-moved  w epipew @ fd-moved  and ;
+[else]
+: events-anew ( -- flag ) true ;
+[then]
+99 constant copy-failed-code
+: ?set ( flag -- )   \ false: the copy could not be made what it must be, and ends
+  0= if copy-failed-code process-end then ;
+lf-lib set-current
+: process-fork ( -- pid ) fork() dup 0= if events-anew ?set then ;
+lf-lib-private set-current
+\ A struct pollfd in one cell: the descriptor in the low half, then the events asked for
+\ and those that came, 16 bits each. One that is negative is passed over by the system.
+1 32 lshift constant poll-in
+48 constant poll-came-shift
+lf-lib set-current
+: poll-fd! ( fd a-addr -- ) swap low-32 and poll-in or swap ! ;
+: poll-ready? ( a-addr -- flag ) @ poll-came-shift rshift 0<> ;
+: polls-wait ( a-addr n ms -- n' ) nr-poll again-3 ;
+\ A clock in microseconds that nobody sets, from an unknown start (the system's monotonic
+\ one; elsewhere the wall clock, which can go back), and waits by it: a signal that ends
+\ the system's wait early does not start it again from its beginning.
+lf-lib-private set-current
+1 constant clock-monotonic
+\ (The system's wait is a signed 32-bit number, so a long one is made in parts.)
+1 31 lshift 1- constant wait-most
+: wait-of ( us -- ms ) 999 + 1000 / wait-most min ;
+process-copies? [if]
+: waits ( ms -- ) {: ms :} 0 0 ms nr-poll call-3 drop ;
+lf-lib set-current
+: steady-us ( -- us )
+  clock-monotonic scratch-new nr-clock-gettime call-2 drop
+  scratch 2@ 1000000 * swap 1000 / + ;
+[else]
+: waits ( ms -- ) ms ;
+lf-lib set-current
+: steady-us ( -- us ) wall-clock drop ;
+[then]
+: sleep-until ( us -- )
+  begin dup steady-us - dup 0> while wait-of waits repeat 2drop ;
+: sleep-ms ( u -- ) 1000 * steady-us + sleep-until ;
+
+\ ---- What the system says of a file (struct stat of that processor).
+lf-lib-private set-current
+begin-structure /stat-fields
+  2 cells +field stat-which       \ the device and the file's number there
+  field: stat-link-count
+  field: stat-mode-half           \ the mode in the low half, then the owner
+  2 cells +field stat-group
+  field: stat-bytes
+  2 cells +field stat-blocks
+  2 cells +field stat-read-at     \ seconds, then nanoseconds
+  2 cells +field stat-written-at
+  5 cells +field stat-rest
+end-structure
+lf-lib set-current
+/stat-fields constant /stat
+: file-stat ( z-addr a-addr follow? -- errno | 0 )
+  if nr-stat else nr-lstat then call-2 negate ;
+: stat-links ( a-addr -- u ) stat-link-count @ ;
+: stat-mode ( a-addr -- u ) stat-mode-half @ low-32 and ;
+: stat-size ( a-addr -- u ) stat-bytes @ ;
+: stat-accessed ( a-addr -- sec nsec ) stat-read-at cell-pair@ ;
+: stat-modified ( a-addr -- sec nsec ) stat-written-at cell-pair@ ;
+lf-lib-private set-current
+: of-type? ( mode type -- flag ) 12 lshift swap 15 12 lshift and = ;
+lf-lib set-current
+: stat-folder? ( mode -- flag ) 4 of-type? ;
+: stat-plain? ( mode -- flag ) 8 of-type? ;
+: stat-link? ( mode -- flag ) 10 of-type? ;
+
+\ ---- What a process says of itself.
+lf-lib-private set-current
+1 constant pr-set-pdeathsig  3 constant pr-get-dumpable  4 constant pr-set-dumpable
+0 constant itimer-real
+lf-lib set-current
+: process-dumpable? ( -- flag ) pr-get-dumpable nr-prctl call-1 1 = ;
+: process-dumpable! ( flag -- flag' )
+  dup 1 and pr-set-dumpable swap nr-prctl call-2 0=  swap 0<> process-dumpable? = and ;
+: process-dies-with-parent ( -- flag )
+  pr-set-pdeathsig signal-kill nr-prctl call-2 0= ;
+0 constant limit-cpu  7 constant limit-files  9 constant limit-memory
+\ (Set, then asked for again: the system's word is what counts.)
+lf-lib-private set-current
+: limit-is? ( soft hard limit -- flag )
+  {: soft hard limit :}  0 limit 0 scratch-new nr-prlimit call-4 0=
+  scratch cell-pair@ hard = swap soft = and and ;
+lf-lib set-current
+: process-limit! ( soft hard limit -- flag )
+  {: soft hard limit :}  soft hard scratch-new cell-pair!
+  0 limit scratch 0 nr-prlimit call-4 0< if false else soft hard limit limit-is? then ;
+lf-lib-private set-current
+\ A struct sigaction of zeros: the system's own way with the signal.
+: signal-plain ( signal -- )
+  scratch-new 0 1 cells nr-sigaction call-4 drop ;
+lf-lib set-current
+: process-signals-plain ( -- )
+  signal-alarm signal-plain signal-cpu signal-plain signal-child signal-plain ;
+: process-alarm! ( seconds -- flag )
+  signal-alarm signal-plain  scratch-new 2 cells + !
+  itimer-real scratch 0 nr-setitimer call-3 0= ;
+lf-lib-private set-current
+: score-file ( -- c-addr u ) s" /proc/self/oom_score_adj" ;
+: score-in ( fid -- n )   \ -1: it cannot be read
+  scratch scratch-bytes rot read-line nip if drop -1 else scratch swap decimal>u then ;
+: score-is? ( n -- flag )
+  score-file r/o open-file if 2drop false exit then  dup score-in swap close-file drop = ;
+lf-lib set-current
+: process-oom-score! ( n -- flag )
+  score-file w/o open-file if 2drop false exit then
+  2dup swap n>decimal rot write-file swap close-file or if drop false exit then
+  score-is? ;
+module-close
+base !

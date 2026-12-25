@@ -281,7 +281,7 @@ T{ promised-task to tp  ' add1 c1 0 box task-spawn to other
    ta ' task-get refused drop ta finished? -> true }T
 T{ ta task-get tb task-get 0 queued# -> 7 box 8 box 0 }T
 \ A chain that maps a finished task again until a spawned one stops it: the spawned one has
-\ its turn after woken-most of them, also when each task of the chain waits for a task of its
+\ its turn after passed-most choices, also when each task of the chain waits for a task of its
 \ own.
 variable halt   variable turns   variable waits
 defer chained ( x w -- v )
@@ -291,19 +291,75 @@ defer chained ( x w -- v )
 ' one-turn is chained
 : stops ( w -- v ) drop true halt ! 6 box tp task-resolve 0 box ;
 : chain-waits ( w -- v ) drop chain  ['] stops c1 0 box io-as-task dec  tp task-get ;
-: turns-of ( flag -- n v )   \ flag: each task of the chain waits for one of its own
-  waits !  false halt !  0 turns !  promised-task to tp
+: turns-of ( flag passed -- n v )   \ flag: each task of the chain waits for one of its own
+  drain passed !  waits !  false halt !  0 turns !  promised-task to tp
   ['] chain-waits c1 0 box task-spawn task-get-own  turns @ swap ;
-T{ false turns-of true turns-of -> woken-most 6 box woken-most 6 box }T
+\ (With areas each wait in the chain also ends by a waiter that goes on, which counts.)
+passed-most areas? [if] 3 [else] 2 [then] / constant with-waits
+T{ false 0 turns-of true 0 turns-of -> passed-most 1- 6 box with-waits 6 box }T
 \ The same when each task of the chain waits for what only the spawned one keeps: a wait goes
 \ on from the count of the one it is inside of (here near the bound: a wait costs stack).
 : nested ( x w -- v ) 2drop 1 turns +!
   halt @ turns @ 30 > or 0= if chain tp task-get drop then 0 box ;
 ' nested is chained
-T{ woken-most 8 - woken-run !  false turns-of  woken-run @ -> 8 6 box woken-most 8 - }T
-0 woken-run !
+T{ false passed-most 8 - turns-of -> 7 6 box }T
+\ ---- unswitched: no other task runs while its xt does. Each case asks first that none ran (the
+\ count of them, the task still in its queue), then for the alarm.
+drain
+variable runs-before
+: calm ( -- ) false pin-broken !  task-runs @ runs-before ! ;
+: none-ran? ( -- flag ) task-runs @ runs-before @ = ;
+: in-pin ( xt -- code none-ran? broken? pinned? )
+  calm ['] unswitched refused  none-ran? pin-broken? pinned @ ;
+: pinned? ( -- flag ) pinned @ ;
+T{ 3 ' 1+ unswitched  ' pinned? unswitched pinned @ pin-broken? -> 4 true false false }T
+: five ( -- ) 5 throw ;
+T{ ' five in-pin -> 5 true false false }T
+: one-inside ( -- pinned? ) ['] noop unswitched pinned @ ;   \ one in another
+T{ ' one-inside unswitched pinned @ -> true false }T
+: five-inside ( -- code pinned? ) ['] five ['] unswitched catch nip pinned @ ;
+T{ ' five-inside unswitched pinned @ -> 5 true false }T
+\ A wait for a task not finished, for any of several, for all; one for a finished task.
+: gets ( -- v ) ta task-get ;
+: gets-any ( -- v ) ta 0 box list-cons io-wait-any ;
+: gets-done ( -- ) 3 box task-pure task-get-own unbox throw ;
+T{ log-clear 1 0 spawned to ta  ' gets in-pin 0 queued# ta waiting?
+   -> rt-internal-panic true true false 1 true }T
+T{ ' gets-any in-pin 0 queued# -> rt-internal-panic true true false 1 }T
+T{ ' drain in-pin 0 queued# -> rt-internal-panic true true false 1 }T
+T{ ' gets-done in-pin -> 3 true false false }T
+\ The alarm stays when the THROW is caught on its way, in this context only.
+: caught-wait ( -- code ) ['] gets catch ;
+T{ calm ' caught-wait unswitched none-ran? pin-broken? -> rt-internal-panic true true }T
+T{ context-new throw to other other context-use pin-broken? context-main context-use pin-broken?
+   other context-free -> false true 0 }T
+\ Looks only read, however many; the first one after it counts them.
+: looks-on ( n -- ) 0 ?do ta io-get-task-state if 1 throw then loop ;
+: looks-40 ( -- ) 40 looks-on ;
+T{ ' looks-40 in-pin 0 queued# -> 0 true false false 1 }T
+T{ ta io-get-task-state log@ ta task-get-own -> 2 1 1 box }T
+\ A sync task that a finished promise wakes is queued at the highest level, and runs at the next
+\ wait; without unswitched it runs at once. (A freed promise: tests/rt/sync.fs.)
+: sync-on ( t id -- t' ) mark swap 0 box 1 task-map ;
+: resolves ( -- ) 0 box tp task-resolve ;
+: promised ( -- ) log-clear  promised-task dup inc dup to tp  7 sync-on to tb ;
+T{ promised resolves log@ tb io-get-task-state -> 7 2 }T
+T{ promised 8 8 spawned to ta  ' resolves in-pin log# @ 9 queued# tb waiting?
+   -> 0 true false false 0 1 true }T
+T{ ta task-get-own log@ -> 8 box 8 }T
+T{ tb task-get-own 9 queued# log@ -> 7 box 0 8 7 }T
+T{ promised ' resolves in-pin  8 8 spawned to ta drain log@ -> 0 true false false 7 8 }T
+\ The count sees a task that ran past the three: run behind their back, or made current.
+: runs-ta ( -- ) ta dup unqueue run-worker ;
+T{ 1 0 spawned to ta  ' runs-ta in-pin ta finished? -> rt-internal-panic false true false true }T
+: becomes-ta ( -- ) ta current-task ! ;
+T{ ' becomes-ta in-pin 0 current-task ! -> rt-internal-panic true true false }T
+: runs-ta-throws ( -- ) runs-ta 5 throw ;
+T{ 1 0 spawned to ta  ' runs-ta-throws in-pin -> rt-internal-panic false true false }T
+false pin-broken !
+
 \ No task is counted as woken once the queues are empty, nor with the shutdown's.
-T{ drain woken-queued @ woken-run @ -> 0 0 }T
+T{ drain woken-queued @ waiters @ -> 0 0 }T
 \ A level below the highest is looked through too; none is looked for when none is queued.
 : low-woken ( w -- v ) drop
   3 mark 7 box task-pure 3 box 0 task-map to other  4 9 spawned to tb
@@ -311,7 +367,7 @@ T{ drain woken-queued @ woken-run @ -> 0 0 }T
 T{ ' low-woken c1 0 box task-spawn task-get-own  other queued+ drain -> 1 box }T
 \ Outside a task the order stays first in, first out; none woken: the oldest.
 T{ log-clear 1 0 spawned drop 2 0 spawned drop 3 mark 7 box task-pure 0 box 0 task-map drop
-   0 work run-worker 0 work run-worker 0 work run-worker log@ 0 work -> 1 2 3 0 }T
+   0 0 work run-worker 0 0 work run-worker 0 0 work run-worker log@ 0 0 work -> 1 2 3 0 }T
 
 \ ---- The shutdown runs every task still queued, those it queues too, with canceled
 \ set; then there is no manager.

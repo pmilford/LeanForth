@@ -28,8 +28,12 @@
 \     drop type ."  / " nip . ;
 \   s" ab c%20d%25" show   \ prints: ab / c d% / 0
 \
-\ Interface: field-next field-decode field-number.
-\ State: none. Requires module.fs, outcome.fs, bytes.fs and decimal.fs.
+\ field-append ( c-addr u slab -- outcome ) writes a text as a field, escaped, at the end
+\ of a slab of bytes, without the space or line feed after it (slab.fs's outcomes).
+\
+\ Interface: field-next field-decode field-number field-append.
+\ State: none, but for the 3 bytes of an escape being written. Requires module.fs,
+\ outcome.fs, bytes.fs, slab.fs and decimal.fs.
 \ Loads in decimal whatever BASE is.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
@@ -38,6 +42,7 @@ require ./module.fs
 require ./outcome.fs
 require ./bytes.fs
 require ./decimal.fs
+require ./slab.fs
 
 lf-lib-private module-open
 \ The value of a hex digit, or -1.
@@ -70,5 +75,16 @@ lf-lib set-current
 \ A field of decimal digits as a number, if it fits in a cell.
 : field-number ( f-addr f-u -- u true | false )
   2dup decimal-digits? if digits>u exit then 2drop false ;
+lf-lib-private set-current
+: plain-byte? ( c -- flag ) dup bl > swap dup 127 <> swap [char] % <> and and ;
+: escaped-byte ( c -- c-addr u )   \ in the transient PAD
+  [char] % pad c!  pad char+ hex-byte!  pad 3 ;
+\ The first byte as it stands (borrowed) or as its escape.
+: byte-field ( c-addr -- c-addr' u )
+  dup c@ dup plain-byte? if drop 1 else nip escaped-byte then ;
+lf-lib set-current
+: field-append ( c-addr u slab -- outcome )
+  {: slab :} dup 0= if 2drop s" %" slab slab-append exit then
+  bounds ?do i byte-field slab slab-append ?dup if unloop exit then loop outcome-ok ;
 module-close
 base !   \ the BASE this file was loaded with

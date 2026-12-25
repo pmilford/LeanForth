@@ -250,6 +250,18 @@ T{ s" sw" prop s" lie" cst 1 def wrong-import exit-malformed refused-as? -> true
 T{ s" uw" prop s" lie" cst 0 def wrong-import exit-malformed refused-as? -> true }T
 T{ s" uv" prop s" lo" cst 0 def unsupported exit-undecided refused-as? -> true }T
 T{ s" ut" s" lo" cst s" lie" cst 0 def unsupported exit-undecided refused-as? -> true }T
+\ So also over a view without the imports' hidden parts, where any other refusal of an import is
+\ LeanForth's limit: the module itself says what is unsafe.
+: viewed ( xt -- flag ) true exported-view! execute false exported-view! ;
+: Z-limit? ( -- flag )
+  k-bad2 ref s" uz3" uses-bad2 add
+  s" it uses the imported 'Z', which LeanForth cannot check without the hidden parts of the imports" says?
+  refusals 1- refusal@ refusal-code @ exit-undecided = and ;
+: sv-wrong? ( -- flag ) s" sv" prop s" lie" cst 1 def wrong-import exit-malformed refused-as? ;
+: vv-wrong? ( -- flag ) s" vv" prop s" lie" cst 0 def wrong-import exit-malformed refused-as? ;
+: lo-limit? ( -- flag ) s" vl" prop s" lo" cst 0 def unsupported exit-undecided refused-as? ;
+T{ ' sv-wrong? viewed ' vv-wrong? viewed ' lo-limit? viewed ' Z-limit? viewed
+   -> true true true true }T
 \ Backtracked: env1 does not have t, which env2 added.
 T{ env1 ref s" w" s" t" cst prop thm add exc# -> 0 }T
 \ Universe levels: A.{0} for a constant of none; an undeclared parameter; one twice.
@@ -516,8 +528,13 @@ T{ m-level undeclared s" u" lv succ undeclared s" v" lv undeclared s" v" nm name
 T{ s" u" lv s" v" lv level-mk-imax undeclared s" v" nm name-eq -> 1 }T
 T{ s" v" lv s" u" lv level-mk-max undeclared s" v" nm name-eq -> 1 }T
 previous
-\ The slot of the last refusal (-1 for a run refused before its slots).
-T{ env1 ref s" q" A A thm add drop ks-slot lf-input-count 1- = -> true }T
+\ The slot of the last refusal (-1 for a run refused before its slots), before the question
+\ for Lean's exception (bridge/ask.fs), which takes a slot of its own.
+variable slot-seen
+: unsettled ( r flag -- r flag ) ks-slot slot-seen ! ;
+: slot-of-q ( -- d ) [ lf-bridge-private >order ] action-of add-settled >r  ['] unsettled is add-settled
+  env1 ref s" q" A A thm add drop  r> is add-settled [ previous ] slot-seen @ ;
+T{ slot-of-q lf-input-count 1- = -> true }T
 T{ env1 ref huge-name add drop ks-slot -> -1 }T
 
 \ ---- Two branches of one Environment that define c differently, and a proof over both

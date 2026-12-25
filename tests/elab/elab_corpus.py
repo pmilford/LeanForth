@@ -71,11 +71,20 @@ def children(pid):
     return [int(child) for child in pathlib.Path(f"/proc/{pid}/task/{pid}/children").read_text().split()]
 
 
-def ended_children(pid):
-    """The children of process pid that have ended and that it has not collected."""
-    def state(child):
-        return pathlib.Path(f"/proc/{child}/stat").read_text().rsplit(")", 1)[1].split()[0]
-    return [child for child in children(pid) if state(child) == "Z"]
+def ended_children(pid, patience=1):
+    """The children of process pid that have ended and that it does not collect: still there when looked
+    at for `patience` seconds, as one that ends is there for a moment in any case."""
+    def ended(child):
+        try:
+            return pathlib.Path(f"/proc/{child}/stat").read_text().rsplit(")", 1)[1].split()[0] == "Z"
+        except (FileNotFoundError, ProcessLookupError):  # collected since
+            return False
+    deadline = time.monotonic() + patience
+    left = [child for child in children(pid) if ended(child)]
+    while left and time.monotonic() < deadline:
+        time.sleep(0.05)
+        left = [child for child in left if ended(child)]
+    return left
 
 
 class Server:
@@ -142,9 +151,9 @@ def lean_run(lean, path, *options):
     return run.returncode, run.stdout + run.stderr
 
 
-ACCEPTED = re.compile(r"^(\S+): accepted(?:; axioms: |; NOT PROVED: depends on )([^;]*)(?:; also on ([^;]*))?;",
+ACCEPTED = re.compile(r"^(.+?): accepted(?:; axioms: |; NOT PROVED: depends on )([^;]*)(?:; also on ([^;]*))?;",
                       re.M)
-LINE = re.compile(r"^(\S+): accepted; (.*)", re.M)
+LINE = re.compile(r"^(.+?): accepted; (.*)", re.M)
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 
 
@@ -156,26 +165,40 @@ def well_placed(line):
     return proved <= ALLOWED | {"none"} and also <= ALLOWED and not unproved & (ALLOWED | {"none"})
 
 
+def quoted(name):
+    """A name of the report, which escapes it as JSON does, as Lean's parser reads it, whatever its
+    parts: each but a number in «»."""
+    name = json.loads(f'"{name}"')
+    return name if "«" in name else ".".join(p if p.isdigit() else f"«{p}»" for p in name.split("."))
+
+
 def unprefixed(name):
-    """A private name as a report has it: every declaration of a `module` file not `public` is one."""
-    return re.sub(r"^_private\.\w+\.0\.", "", name)
+    """A name of Lean's answer as a report has it: without «», and a private one (every declaration of
+    a `module` file not `public` is one) without its prefix."""
+    return re.sub(r"^_private\.\w+\.0\.", "", re.sub("[«»]", "", name))
 
 
 def axiom_failures(lean, path, text, report, options=()):
-    """The declarations whose axioms Lean's #print axioms gives otherwise."""
+    """The declarations whose axioms Lean's #print axioms gives otherwise, and the report's lines of
+    accepted ones that cannot be read, so that none is passed over without a word."""
     listed = [(n, set() if a == "none" else set(a.split(", ")) | set(also.split(", ") if also else ()))
               for n, a, also in ACCEPTED.findall(report) if n != "example" and "private" not in text]
-    path.write_text(text + "".join(f"#print axioms {n}\n" for n, _ in listed))
-    _, output = lean_run(lean, path, *options)
+    path.write_text(text + "".join(f"#print axioms {quoted(n)}\n" for n, _ in listed))
+    status, output = lean_run(lean, path, *options)
+    output = re.sub("«[^»]*»", lambda part: json.dumps(part[0], ensure_ascii=False)[1:-1], output)
     lean_axioms = {}
-    for name, body in re.findall(r"'(\S+)' depends on axioms: \[([^\]]*)\]", output):
+    for name, body in re.findall(r"'(.+?)' depends on axioms: \[([^\]]*)\]", output):
         lean_axioms[unprefixed(name)] = {a.strip() for a in body.split(",")}
-    for name in re.findall(r"'(\S+)' does not depend on any axioms", output):
+    for name in re.findall(r"'(.+?)' does not depend on any axioms", output):
         lean_axioms[unprefixed(name)] = set()
-    return [f"axioms of {n}: LeanForth {sorted(a)}, Lean {sorted(lean_axioms.get(n, {'?'}))}"
-            for n, a in listed if a != lean_axioms.get(n)] + \
+    unanswered = any(unprefixed(n) not in lean_axioms for n, _ in listed)
+    return [f"asked for the axioms, Lean ended with status {status} and said: {output}"] * unanswered + \
+        [f"axioms of {n}: LeanForth {sorted(a)}, Lean {sorted(lean_axioms.get(unprefixed(n), {'?'}))}"
+            for n, a in listed if a != lean_axioms.get(unprefixed(n))] + \
         [f"an axiom under the wrong heading: {n}: accepted; {line}"
-         for n, line in LINE.findall(report) if not well_placed(line)]
+         for n, line in LINE.findall(report) if not well_placed(line)] + \
+        [f"a line that cannot be compared: {line}" for line in report.split(BEGIN)[-1].splitlines()
+         if ": accepted" in line and not ACCEPTED.match(line)]
 
 
 def toolchain(lean):

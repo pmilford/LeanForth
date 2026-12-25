@@ -43,6 +43,7 @@ FAKE_ELAB = r'''
 import json, os, signal, subprocess, sys, time
 args, path = sys.argv[1:], sys.argv[-1]
 assert args[0] == "elab" and "--times" in args and "--json" in args, args
+assert "--trust-imports" not in args, "the survey asks for full checks alone"
 assert os.getcwd().endswith(("mathlib", "toy")) and os.path.isfile(path) and os.environ["GFORTH"], os.getcwd()
 with open(os.environ["FAKE_LOG"], "a") as log:
     log.write(path + "\n")
@@ -188,7 +189,7 @@ elif kind == "uncompiled":
 elif kind == "panic":
     stops(5, "internal fault; nothing of the file counts", "INTERNAL PANIC: unreachable code has been reached")
 elif kind == "deadlock":
-    stops(2, "not supported yet by LeanForth: a task waits for what only a task waiting below it can finish")
+    stops(2, "not supported yet by LeanForth: tasks wait and no task is left to run that could end a wait (a deadlock")
 elif kind == "uncaught":
     stops(5, "uncaught exception: unknown constant 'x'; nothing of the file counts")
 elif kind == "crash":
@@ -308,7 +309,7 @@ CASES = {
     "ImportReason": ("import-reason", [], "stopped", ("import-refused", "A.mk': application type mismatch in _")),
     "Uncompiled": ("uncompiled", [], "stopped", ("no-code", "Lean.Foo.bar")),
     "Panic": ("panic", [], "stopped", ("panic", "unreachable code has been reached")),
-    "Deadlock": ("deadlock", [], "stopped", ("deadlock", "a task waits below what it needs")),
+    "Deadlock": ("deadlock", [], "stopped", ("deadlock", "no task is left to run")),
     "Uncaught": ("uncaught", [], "stopped", ("exception", "unknown constant _")),
     "Crash": ("crash", [], "stopped", ("died", "Gforth ended with status 139")),
     "Signal": ("signal", [], "stopped", ("died", "signal 11")),
@@ -582,6 +583,19 @@ class Settings(unittest.TestCase):
         self.assertEqual(ms.mathlib_options(self.world.mathlib),
                          ["pp.unicode.fun=true", "autoImplicit=false", "maxSynthPendingDepth=3"])
         self.assertEqual(ms.mathlib_options(self.world.folder), list(ms.OPTIONS))
+
+    def test_the_commit_told_is_that_of_the_code(self):
+        """The checkout's own, never that of one around an unpacked copy."""
+        launcher = self.world.elab
+        self.assertEqual(ms.commit_of(launcher), "unknown")
+        git = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-C"]
+        around, own = self.world.folder, launcher.parent.parent
+        for folder, expected in ((around, "unknown"), (own, None)):
+            subprocess.run([*git, folder, "init", "-q"], check=True)
+            subprocess.run([*git, folder, "commit", "-q", "--allow-empty", "-m", "x"], check=True)
+            head = subprocess.run([*git, folder, "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout
+            told = ms.commit_of(launcher)
+            self.assertTrue(told == expected or not expected and head.startswith(told), (told, head))
 
     def test_mathlibs_commit_is_read_from_its_files(self):
         self.assertEqual(ms.checkout_commit(self.world.mathlib), "a" * 40)
@@ -940,7 +954,7 @@ class Numbers(unittest.TestCase):
                          ("not-supported", "the file ended the process itself"))
         self.assertEqual(cause_of(2, "... needs the runtime word 'fma', which ...",
                                   "runtime word not yet written: fma"), ("no-code", "fma"))
-        self.assertEqual(cause_of(2, "... a task waits for what only a task waiting below ...")[0], "deadlock")
+        self.assertEqual(cause_of(2, "... tasks wait and no task is left to run that could end a wait ...")[0], "deadlock")
         self.assertEqual(cause_of(5, "uncaught exception: bad; nothing of ...."), ("exception", "bad"))
 
     def test_lean_without_an_answer(self):
@@ -958,6 +972,22 @@ class Stale(Surveyed):
         self.world.run(*more)
         self.assertEqual(self.judged(path)[0], "equal")
         return path
+
+    def test_an_output_that_trusted_its_imports_is_never_equal(self):
+        path = self.stored()
+        output = next(self.world.out.glob(f"*/logs/{ms.slug(path)}.out"))
+        full = output.read_text()
+        for said, judged, counted in (("true", "trusted", 0), ("false", "equal", 1)):
+            output.write_text(full.replace('"version": "0.1",', f'"version": "0.1", "importsTrusted": {said},'))
+            self.assertNotEqual(output.read_text(), full)
+            self.world.run("--report-only")
+            data = self.world.data()
+            self.assertEqual((data["counted"], data["verdicts"]["equal"]["files"]), (counted, counted), judged)
+            self.assertEqual(data["equalWithMachineAsNot"]["of"], counted)
+            self.assertEqual(data["notRun"], {} if counted else {ms.TRUSTED: [path]})
+        output.write_text(full.replace('"version": "0.1",', '"version": "0.1", "importsTrusted": true,'))
+        self.world.run("--resume")
+        self.assertEqual((self.world.runs().count(path), self.judged(path)[0]), (2, "equal"))
 
     def out_of_date(self):
         self.world.run("--report-only")

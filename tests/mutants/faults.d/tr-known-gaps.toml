@@ -1,0 +1,492 @@
+# Faults of the known differences from Lean (plan rows 9.4.9zu to 9.4.9zy, zj).
+
+[[fault]]
+id = "trkg-sleep-by-gforth"
+file = "src/rt/io.fs"
+old = '''' sleep-ms is sleep-wait'''
+new = '''' ms is sleep-wait'''
+test = "$GFORTH -r 16M tests/rt/io.fs"
+reason = "IO.sleep executes what a file's code wrote into Gforth's event pipe"
+
+[[fault]]
+id = "trkg-sleep-long-forever"
+file = "src/lib/process.fs"
+old = '''999 + 1000 / wait-most min ;'''
+new = '''999 + 1000 / ;'''
+test = "$GFORTH -r 16M tests/lib/process.fs"
+reason = "a sleep of more than 2^31 ms is a negative wait of the system's, for ever"
+equivalent = "no test waits 24 days: the parts are read, not run"
+
+[[fault]]
+id = "trkg-stat-follows-links"
+file = "src/lib/process.fs"
+old = '''if nr-stat else nr-lstat then'''
+new = '''drop nr-stat'''
+test = "$GFORTH -r 16M tests/lib/process.fs"
+reason = "symlinkMetadata tells of the file that a link names"
+
+[[fault]]
+id = "trkg-metadata-pipe-a-file"
+file = "src/rt/io.fs"
+old = '''stat-link? if 2 else 3 then ;'''
+new = '''stat-link? if 2 else 1 then ;'''
+test = "$GFORTH -r 16M tests/rt/io.fs"
+reason = "a pipe or a device is told to be a plain file"
+
+[[fault]]
+id = "trkg-metadata-name-cut-at-nul"
+file = "src/rt/io.fs"
+old = '''over string-text nul-inside? if drop nul-error exit then'''
+new = ''''''
+test = "$GFORTH -r 16M tests/rt/io.fs"
+reason = "a name with a NUL gives the metadata of the file that its beginning names"
+
+[[fault]]
+id = "trkg-metadata-times-swapped"
+file = "src/rt/io.fs"
+old = '''st stat-modified system-time swap 1 field!'''
+new = '''st stat-accessed system-time swap 1 field!'''
+test = "$GFORTH -r 16M tests/rt/io.fs"
+reason = "when a file was read is given as when it was written"
+
+[[fault]]
+id = "trkg-form-told-for-a-type"
+file = "src/bridge/ask.fs"
+old = '''of-whnf? 0= if v k type-kept then'''
+new = '''v k type-kept'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "a normal form is told as another than Lean's for the @& in a constant's type"
+
+[[fault]]
+id = "trkg-type-kept-never"
+file = "src/bridge/ask.fs"
+old = '''of-whnf? 0= if v k type-kept then'''
+new = ''''''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "a type that check gives may lack a constant type's mdata, and nothing says so"
+
+[[fault]]
+id = "trkg-fault-pi-unasked"
+file = "src/bridge/fault.fs"
+old = '''f pi-node? 0= if'''
+new = '''false if'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "what is no function is said to have a wrong argument"
+
+[[fault]]
+id = "trkg-fault-sort-unasked"
+file = "src/bridge/fault.fs"
+old = '''  sort? if false'''
+new = '''  drop true if false'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "a domain that is no type is passed over, and the body is blamed"
+
+[[fault]]
+id = "trkg-fault-any-code"
+file = "src/bridge/fault.fs"
+old = '''code code? if env'''
+new = '''true if env'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "a place that does not fit the kernel's refusal is given as Lean's exception"
+
+[[fault]]
+id = "trkg-fault-code-lost"
+file = "src/bridge/fault.fs"
+old = '''2r> 2r> lf-diag! ;'''
+new = '''2r> 2r> 2drop 2drop ;'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "the search leaves another refusal's code than the kernel gave"
+
+[[fault]]
+id = "trkg-fault-names-unsaid"
+file = "src/bridge/fault.fs"
+old = '''given? if ft ft-named else ft ft-bare then ! then'''
+new = '''ft ft-named ! then'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "a given type with made-up names is taken for Lean's"
+
+[[fault]]
+id = "trkg-fault-let-value-unasked"
+file = "src/bridge/fault.fs"
+old = '''v t lf-minfer-compare passes? 0= if'''
+new = '''false if'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "a let whose value has another type is passed over"
+
+[[fault]]
+id = "trkg-fault-context-short"
+file = "src/bridge/fault.fs"
+old = '''  n t info x expr-mk-fvar'''
+new = '''  n n info x expr-mk-fvar'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "a variable entered has something else than its type"
+
+[[fault]]
+id = "trkg-guess-unasked"
+file = "src/bridge/guess.fs"
+old = '''a e' expr= if'''
+new = '''true if'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "a guessed type is given that is not the kernel's"
+
+[[fault]]
+id = "trkg-guess-local-stays"
+file = "src/bridge/guess.fs"
+old = '''then  last-local-gone ;'''
+new = '''then ;'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "a variable that a guess entered stays among the term's"
+
+[[fault]]
+id = "trkg-refusal-other-unsaid"
+file = "src/bridge/ask.fs"
+old = '''?dup if swap dec fault-noted else lost-noted then ;'''
+new = '''?dup if swap dec fault-noted then ;'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "Lean code that catches an addDeclCore error sees another than Lean's, and nothing says so: status 0 (e1)"
+
+[[fault]]
+id = "trkg-refusal-asked-aloud"
+file = "src/bridge/ask.fs"
+old = '''execute  b l kernel-told!  m io-refused-mask! ;'''
+new = '''execute  b l m 2drop drop ;'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "LeanForth's own question is reported as one of the file's"
+
+[[fault]]
+id = "trkg-audit-order-unsaid"
+file = "src/bridge/add-decl.fs"
+old = '''one-node? 0= if apart! then'''
+new = '''one-node? drop'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "an unknown constant is told though Lean finds a type error first, and nothing says so"
+
+[[fault]]
+id = "trkg-refusal-unasked"
+file = "src/bridge/add-decl.fs"
+old = '''  apart!  asks!
+'''
+new = '''  apart!
+'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "no declaration's refusal gets Lean's terms"
+
+[[fault]]
+id = "trkg-head-mdata-told"
+file = "src/bridge/ask.fs"
+old = '''of-whnf? if head-kept else term-kept then'''
+new = '''term-kept'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "the mdata at the head of an applied function counts as lost: a needless status 2"
+
+[[fault]]
+id = "trkg-audit-value-first"
+file = "src/bridge/add-decl.fs"
+old = '''dup right? 0= and if apart! then ;'''
+new = ''';'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "a metavariable of the value is told though Lean may refuse the type first, and nothing says so"
+
+[[fault]]
+id = "trkg-sleep-keeps-the-thread"
+file = "src/rt/tasks.fs"
+old = ''': sleeps ( ms -- ) may-switch? others? and'''
+new = ''': sleeps ( ms -- ) false'''
+test = "$GFORTH -r 16M tests/rt/waits.fs"
+reason = "no other task runs in a sleep: a loop that sleeps until its own task has written something never ends"
+
+[[fault]]
+id = "trkg-sleep-switches-in-a-check"
+file = "src/rt/tasks.fs"
+old = ''': sleeps ( ms -- ) may-switch? others? and'''
+new = ''': sleeps ( ms -- ) others?'''
+test = "$GFORTH -r 16M tests/rt/waits.fs"
+reason = "a sleep inside unswitched is refused as a wait instead of only sleeping"
+
+[[fault]]
+id = "trkg-sleep-cut-short"
+file = "src/rt/tasks.fs"
+old = ''': time-up? ( us -- flag ) steady-us u> 0= ;'''
+new = ''': time-up? ( us -- flag ) drop true ;'''
+test = "$GFORTH -r 16M tests/rt/waits.fs"
+reason = "a sleep that let another task run ends at once"
+
+[[fault]]
+id = "trkg-sleeper-first-due-lost"
+file = "src/rt/tasks.fs"
+old = '''if wait-x @ umin else drop then ;'''
+new = '''if wait-x @ umax else drop then ;'''
+test = "$GFORTH -r 16M tests/rt/waits.fs"
+reason = "with only sleepers left the run is taken for a deadlock"
+
+[[fault]]
+id = "trkg-sleep-canceled-unseen"
+file = "src/rt/tasks.fs"
+old = '''task-manager @ tm-shutting-down = or'''
+new = '''false or'''
+test = "$GFORTH -r 16M tests/rt/waits.fs"
+reason = "a dropped task that sleeps until it is canceled never sees the shutdown"
+
+[[fault]]
+id = "trkg-sleep-among-tasks-by-gforth"
+file = "src/rt/tasks.fs"
+old = '''wait-until else sleep-ms then ;'''
+new = '''wait-until else ms then ;'''
+test = "$GFORTH -r 16M tests/rt/waits.fs"
+reason = "IO.sleep executes what a file's code wrote into Gforth's event pipe, once the task manager is there"
+
+[[fault]]
+id = "trkg-rest-by-gforth"
+file = "src/rt/tasks.fs"
+old = '''task-deadlock then sleep-until ;'''
+new = '''task-deadlock then steady-us - 999 + 1000 / ms ;'''
+test = "$GFORTH -r 16M tests/rt/waits.fs"
+reason = "the same when only sleepers are left"
+
+[[fault]]
+id = "trkg-guess-mdata-unlike"
+file = "src/bridge/guess.fs"
+old = '''dup if dup unmarked as-equal then'''
+new = '''dup if dup as-equal then'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "a type with an mdata of its constant's is told as one that may lack it, though the guess has it"
+
+[[fault]]
+id = "trkg-asked-term-for-its-normal-form"
+file = "src/bridge/ask.fs"
+old = '''of-check? 0= if named-as exit then'''
+new = '''of-check? 0= if typed-as exit then'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "a normal form is given with the mdata at the head of the asked term, which Lean strips"
+
+[[fault]]
+id = "trkg-settled-over-the-file-alone"
+file = "src/bridge/ask.fs"
+old = '''aq aq-decl @ if kd kd-kenv @ else imported-here then ;'''
+new = '''imported-here ;'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "a declaration refused in an environment that is not the file's gets `other` in place of Lean's exception"
+
+[[fault]]
+id = "trkg-fault-went-on"
+file = "src/bridge/fault.fs"
+old = '''ok? 0= if unreadable throw then ;'''
+new = '''drop ;'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "the way goes on under a binder that the kernel had no room to enter"
+
+[[fault]]
+id = "trkg-fault-names-unsaid-of-a-declaration"
+file = "src/bridge/ask.fs"
+old = '''?dup if swap dec fault-noted else lost-noted then ;'''
+new = '''?dup if swap dec else lost-noted then ;'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "the exception of a refused declaration has made-up names, and nothing says so"
+
+[[fault]]
+id = "trkg-fault-limit-a-refusal"
+file = "src/bridge/fault.fs"
+old = '''false else went true then ;'''
+new = '''false else ok? then ;'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "a part that ran out of fuel is taken for the wrong one, and a right application is given as Lean's appTypeMismatch"
+
+[[fault]]
+id = "trkg-fault-fuel-lost"
+file = "src/bridge/fault.fs"
+old = '''lf-mconvert-frames frame-fuel @ lf-minfer-fuel !'''
+new = ''''''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "after the first part refused by a comparison every other is out of fuel: no place is found"
+
+[[fault]]
+id = "trkg-fault-look-unbounded"
+file = "src/bridge/fault.fs"
+old = '''look-fuel lf-minfer-fuel !'''
+new = '''default-fuel lf-minfer-fuel !'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "the second look at a term 20,000 deep takes 42 s"
+
+[[fault]]
+id = "trkg-fault-function-not-unfolded"
+file = "src/bridge/fault.fs"
+old = '''  pi-shown {: f :}'''
+new = '''  {: f :}'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "a function whose type is a definition's name is said to be none, and Lean's exception is not found"
+
+[[fault]]
+id = "trkg-fault-let-value-its-type"
+file = "src/bridge/fault.fs"
+old = '''t counted v counted 0 0 lctx-with-let'''
+new = '''t counted t counted 0 0 lctx-with-let'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "a let variable in an exception's context has its type for its value"
+
+[[fault]]
+id = "trkg-fault-kind-explicit"
+file = "src/bridge/fault.fs"
+old = '''rot binding-info local-opened'''
+new = '''rot drop 0 local-opened'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "every variable in an exception's context is an explicit one"
+
+[[fault]]
+id = "trkg-fault-let-type-loose"
+file = "src/bridge/fault.fs"
+old = '''tv e let-type in-context 7'''
+new = '''tv e let-type counted 7'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "the declared type in a letTypeMismatch has loose variables"
+
+[[fault]]
+id = "trkg-fault-lent-names-unsaid"
+file = "src/bridge/fault.fs"
+old = '''if names-shared? if true ft ft-bare ! then else drop then ;'''
+new = '''if names-shared? then drop ;'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "a type in an exception can have the names of an equal function before it, and nothing says so"
+
+[[fault]]
+id = "trkg-guess-kind-lost"
+file = "src/bridge/guess.fs"
+old = '''e binding-info local+'''
+new = '''0 local+'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "an implicit argument is explicit in the type that check gives"
+
+[[fault]]
+id = "trkg-names-apart-unseen"
+file = "src/bridge/guess.fs"
+old = '''drop expr-equal 0= exit then'''
+new = '''drop 2drop false exit then'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "a name from Lean's cache of types is given as exact otherwise, and nothing says so"
+
+[[fault]]
+id = "trkg-names-by-index"
+file = "src/bridge/guess.fs"
+old = '''  locals# 1- local expr-instantiate1 lx-keep ;'''
+new = ''';'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "the same variable under more binders is taken for another one, and equal functions for unequal"
+
+[[fault]]
+id = "trkg-answer-names-unsaid"
+file = "src/bridge/ask.fs"
+old = '''names-shared? if lost-noted then then ;'''
+new = '''names-shared? if bare-noted then then ;'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "check's type can have the names of an equal function, and the status is 0"
+
+[[fault]]
+id = "trkg-made-type-lacks-unsaid"
+file = "src/bridge/ask.fs"
+old = '''if made-lacks? aq aq-lost ! then ;'''
+new = '''drop ;'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "the type in an exception lacks Lean's mdata, and nothing says so: status 0"
+
+[[fault]]
+id = "trkg-own-environment-unsaid"
+file = "src/bridge/ask.fs"
+old = '''kd kd-own @ 0<> or'''
+new = ''''''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "the exception of an unsafe definition has the Environment without it, and nothing says so"
+
+[[fault]]
+id = "trkg-block-exception-unsaid"
+file = "src/bridge/ask.fs"
+old = '''kd kd-decl @ decl-kind kind-induct ='''
+new = '''false'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "the error of a refused inductive declaration can be another than Lean's, and nothing says so"
+
+[[fault]]
+id = "trkg-mutual-exception-unsaid"
+file = "src/bridge/ask.fs"
+old = '''kd kd-at @ 0<> or'''
+new = ''''''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "the same of a mutual definition whose headers are refused"
+
+[[fault]]
+id = "trkg-unchecked-told-twice"
+file = "src/bridge/ask.fs"
+old = '''kd kd-code @ exit-rejected = and ;'''
+new = ''';'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "a declaration that LeanForth does not support is told as a wrong exception too"
+
+[[fault]]
+id = "trkg-counts-unsaid"
+file = "src/bridge/ask.fs"
+old = '''if asked-counts aq aq-ask ! lost-noted then ;'''
+new = '''drop ;'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "Lean.Kernel.getDiagnostics lacks what Lean's kernel counted, and nothing says so"
+
+[[fault]]
+id = "trkg-constant-surely-a-type"
+file = "src/bridge/add-decl.fs"
+old = '''type-of-const dup if is-sort? then ;'''
+new = '''expr-kind k-const = ;'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "a constant that is no type is passed over, and the value's fault told as Lean's"
+
+[[fault]]
+id = "trkg-theorem-surely-a-proposition"
+file = "src/bridge/add-decl.fs"
+old = '''  kind-thm = if'''
+new = '''  drop false if'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "a theorem whose type is no proposition gets the exception of its value, and nothing says so"
+
+[[fault]]
+id = "trkg-sleep-again-after-a-signal"
+file = "src/lib/process.fs"
+old = '''begin dup steady-us - dup 0> while wait-of waits repeat 2drop ;'''
+new = '''steady-us - dup 0> if 0 0 rot wait-of nr-poll again-3 then drop ;'''
+test = "$GFORTH -r 16M tests/lib/process.fs"
+reason = "a signal starts the whole sleep again"
+
+[[fault]]
+id = "trkg-clock-can-be-set"
+file = "src/lib/process.fs"
+old = '''  clock-monotonic scratch-new'''
+new = '''  0 scratch-new'''
+test = "$GFORTH -r 16M tests/lib/process.fs"
+reason = "a clock set back by an hour makes a sleep an hour longer"
+
+[[fault]]
+id = "trkg-nat-size-unsaid"
+file = "src/cli/elab.fs"
+old = '''s" LEAN_NAT_MAX_SIZE" ['] j-nat-size ['] t-nat-size differs ;'''
+new = ''';'''
+test = "$GFORTH -r 16M tests/cli/elab.fs"
+reason = "Lean refuses a number for the size that the shell allows, LeanForth takes it, and nothing says so"
+
+[[fault]]
+id = "trkg-fault-fuel-lost-unfolding"
+file = "src/bridge/fault.fs"
+old = '''if lf-minfer-whnf-job went then ;'''
+new = '''if lf-minfer-whnf-job drop then ;'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "out of fuel while a function's type is unfolded is taken for a type that is no function's"
+
+[[fault]]
+id = "trkg-nat-size-unasked"
+file = "src/cli/elab.fs"
+old = '''kernel-bare-each  s" LEAN_NAT_MAX_SIZE" getenv nat-size-told ;'''
+new = '''kernel-bare-each ;'''
+test = "$GFORTH -r 16M tests/cli/elab.fs"
+reason = "the shell's LEAN_NAT_MAX_SIZE is never asked for, and a file that Lean rejects has status 0"
+
+[[fault]]
+id = "trkg-mono-by-the-wall-clock"
+file = "src/rt/io.fs"
+old = ''': io-mono-nanos-now ( -- x ) steady-us 1000 *'''
+new = ''': io-mono-nanos-now ( -- x ) now-ns'''
+test = "$GFORTH -r 16M tests/rt/io.fs"
+reason = "IO.monoNanosNow is a clock that can be set back, and another than IO.sleep's"

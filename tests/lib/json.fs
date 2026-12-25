@@ -119,6 +119,7 @@ T{ s\" {\"a\":1,\"b\":[true],\"a\":2}" parsed -> outcome-ok }T
 T{ key-a 0 jv json-find -> 2 true }T
 T{ key-b 0 jv json-find drop kind -> json-array }T
 T{ key-z 0 jv json-find -> false }T
+T{ key-a 0 jv json-has?  key-z 0 jv json-has? -> true false }T
 \ json-find-last: the last member with the key; the member's value is the
 \ token after its key (a is at 2 and 7, b at 4).
 T{ key-a 0 jv json-find-last -> 7 true }T
@@ -131,6 +132,10 @@ T{ s" [0,-0,-1,1.5,12345]" parsed 2 s" 0" natural-is? 3 s" -1" natural-is? -> ou
 T{ 1 jv json-u 2 jv json-u 3 jv json-u 4 jv json-u 5 jv json-u -> 0 true 0 true false false 12345 true }T
 T{ s\" [\"7\"]" parsed 1 jv json-u -> outcome-ok false }T
 T{ s" {}" parsed key-a 0 jv json-find-last -> outcome-ok false }T
+\ json-has? of what is no object, or no token: none, whatever the tape held before.
+T{ s\" {\"a\":1}" parsed key-a 0 jv json-has? key-a 2 jv json-has? key-a 9 jv json-has? -> outcome-ok true false false }T
+T{ s\" [\"a\",1]" parsed key-a 0 jv json-has? -> outcome-ok false }T
+T{ s\" \"abcde\"" parsed key-a 0 jv json-has? -> outcome-ok false }T
 T{ s\" {\"a\":[1,{\"a\":2}],\"b\":3,\"a\":{\"a\":4}}" parsed key-a 0 jv json-find-last -> outcome-ok 10 true }T
 
 \ digits>u, decimal>u and digit+ moved to decimal.fs (tests/lib/decimal.fs);

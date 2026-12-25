@@ -1,0 +1,12 @@
+#!/bin/sh
+# In place of bin/leanforth for the unit tests of elab --all --separate (elab-runs.fs): called
+# as "elab --packed MARK ... FILE", it answers by the file's name.
+mark=$3
+for file; do :; done
+answer() { printf 'said\n\n%s\n{"file":"%s"}\n%s %s\n' "$mark" "$file" "$mark" "$1"; exit "${1%% *}"; }
+case $file in
+good.lean) answer "0 fine" ;;
+wrong.lean) answer "1 not fine" ;;
+slow.lean) echo "so far"; exit 124 ;;
+*) echo "no report"; exit 9 ;;
+esac

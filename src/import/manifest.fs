@@ -127,13 +127,12 @@ end-structure
 \ with an empty one.
 : keys-size ( table -- n )
   0 swap begin dup count nip while counted-next swap 1+ swap repeat drop ;
-: has-key? ( key index view -- flag ) json-find dup if nip then ;
 \ Whether test ( key index view -- flag ) holds for every key of the table.
 : keys-all? ( table index view test -- flag )
   -rot 2>r swap begin dup count nip while
     dup 2r@ 4 pick execute 0= if 2drop 2r> 2drop false exit then counted-next
   repeat 2drop 2r> 2drop true ;
-: all-keys? ( table index view -- flag ) ['] has-key? keys-all? ;   \ every key a member
+: all-keys? ( table index view -- flag ) ['] json-has? keys-all? ;   \ every key a member
 : object-size ( index view -- n true | false ) >r json-object r> json-items-of ;
 : members? ( n index view -- flag ) object-size if = else drop false then ;
 \ The object at index has exactly the table's keys, each once: as many
@@ -209,7 +208,7 @@ kind-keys keys-size kind-count <>
 \ of the elaboration data made for this export, which scripts/export-elab.sh
 \ adds; elab-read then refuses any other data (cli/check-lf.fs).
 : elab-key ( -- key ) c" elab_records_sha256" ;
-: root-has? ( key view -- flag ) 0 swap has-key? ;          \ of the object at token 0
+: root-has? ( key view -- flag ) 0 swap json-has? ;         \ of the object at token 0
 : root-all? ( table view -- flag ) 0 swap all-keys? ;
 : root-size? ( n view -- flag ) 0 swap members? ;
 : elab-named? ( m -- flag ) manifest-json elab-key swap root-has? ;

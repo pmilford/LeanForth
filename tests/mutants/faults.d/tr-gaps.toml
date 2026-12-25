@@ -54,15 +54,15 @@ reason = "an operation LeanForth lacks is reported as the file's own error"
 [[fault]]
 id = "gaps-old-refusals-kept"
 file = "src/cli/elab.fs"
-old = '''io-refused-clear kernel-bare-clear  front-end'''
-new = '''kernel-bare-clear  front-end'''
+old = '''  io-refused-clear kernel-bare-clear ;'''
+new = '''  kernel-bare-clear ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "what the start-up was refused counts against the file"
 
 [[fault]]
 id = "gaps-module-first-check-accepted"
 file = "src/cli/elab.fs"
-old = '''el el-module @ el el-final @ or 0= and ;'''
+old = '''el el-module @ no-errors? or 0= and ;'''
 new = '''el el-final @ 0= and ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a run stopped in the first check calls what rests on hidden theorems accepted"
@@ -161,15 +161,15 @@ reason = "B1: in a run cut short a refused name is listed as accepted too"
 [[fault]]
 id = "gaps-refusal-only-noted"
 file = "src/cli/elab.fs"
-old = '''( refusal -- flag ) el el-env @ if wrong-for-lean?'''
-new = '''( refusal -- flag ) el el-env @ el el-why @ or if wrong-for-lean?'''
+old = '''( refusal -- flag ) wrong-for-lean? no-errors? and'''
+new = '''( refusal -- flag ) wrong-for-lean? no-errors? el el-why @ 0<> or and'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "B1: a run cut short counts a refusal as one Lean went on without, which nobody knows"
 
 [[fault]]
 id = "gaps-sorry-called-accepted"
 file = "src/cli/elab.fs"
-old = '''  ." : " cut-short? 0= if ." accepted; " then'''
+old = '''  ." : " cut-short? 0= if accepted-text type ." ; " then'''
 new = '''  ." : accepted; "'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "B1: a theorem whose error Lean never printed is called accepted"
@@ -177,7 +177,7 @@ reason = "B1: a theorem whose error Lean never printed is called accepted"
 [[fault]]
 id = "gaps-json-sorry-accepted"
 file = "src/cli/elab.fs"
-old = '''  proved? cut-short? 0= or if s" accepted" else s" not proved" then ;'''
+old = '''  proved? cut-short? 0= or if accepted-text else s" not proved" then ;'''
 new = '''  drop s" accepted" ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "B1, the same with --json"
@@ -201,16 +201,16 @@ reason = "B1: a run cut short does not say that Lean's own errors were not shown
 [[fault]]
 id = "gaps-stopped-session-read"
 file = "src/cli/elab.fs"
-old = '''  status-of-throw el el-ended @ if exit then  ?session-stopped'''
-new = '''  status-of-throw el el-ended @ if exit then'''
+old = '''  status-of-stop el el-ended @ if exit then  ?session-stopped'''
+new = '''  status-of-stop el el-ended @ if exit then'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "M3: the slots of a stopped kernel session are read as verdicts"
 
 [[fault]]
 id = "gaps-second-report"
 file = "src/cli/elab.fs"
-old = '''  status-of-throw el el-ended @ if exit then  ?session-stopped'''
-new = '''  status-of-throw ?session-stopped'''
+old = '''  status-of-stop el el-ended @ if exit then  ?session-stopped'''
+new = '''  status-of-stop ?session-stopped'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "M3: a run that ended with a status is reported a second time, as one that stopped"
 
@@ -243,15 +243,17 @@ reason = "M2: the summary counts declarations beside `nothing of the file counts
 [[fault]]
 id = "gaps-json-line-joined"
 file = "src/cli/elab.fs"
-old = '''  cr json? 0= if'''
-new = '''  json? 0= if cr'''
+old = '''  cr packed? if el el-mark 2@ type cr exit then
+  json? if cr else ."'''
+new = '''  packed? if cr el el-mark 2@ type cr exit then
+  json? 0= if cr ."'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "M2: the report's first JSON line stands on a line the file left open"
 
 [[fault]]
 id = "gaps-sleep-none"
 file = "src/rt/io.fs"
-old = ''': dbg-sleep ( ms fn -- x ) swap ms apply-unit ;'''
+old = ''': dbg-sleep ( ms fn -- x ) swap sleep-wait apply-unit ;'''
 new = ''': dbg-sleep ( ms fn -- x ) nip apply-unit ;'''
 test = "$GFORTH tests/rt/io.fs"
 reason = "L1: dbgSleep does not sleep"

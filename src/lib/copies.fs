@@ -1,0 +1,251 @@
+\ Work done by copies of the running process (process.fs), several at a time, each on one
+\ item: what a copy finds comes back as one whole message (message.fs), what it prints
+\ comes back apart, and a copy that dies, loops or takes all memory is only that item's
+\ loss. A general tool with no Lean knowledge. On the trust boundary of a caller that
+\ believes a copy's message: it was sent by the copy of that item and serial number, whole
+\ and once.
+\
+\ Each copy is made with two new pipes of its own, holds no other's (nor the pipe of
+\ Gforth's events, process.fs), and is alone: it has one thread, no other process of the
+\ user can read its memory (dumpable 0, asked before its work), the system ends it when
+\ its processor time, its time by the clock or its memory is over, and ends it before
+\ this process when memory is short. No number of a process is ever used to stop one.
+\ What a copy leaves behind (a process of its own that holds a pipe open) is not waited
+\ for.
+\
+\ Interface: /copies copies-init copies-free copies-limits! copies-setup! copies-room?
+\ copies-running copy-start copies-next copies-now copy-item copy-message copy-printed
+\ copy-over? copy-status copy-spent copy-own
+\ copy-done.
+\ Requires process.fs, message.fs, proc-status.fs, slab.fs and module.fs.
+\   copies-init ( jobs run copies -- outcome )  at most jobs at once; run, a number that
+\       tells this run's messages from another's. Not made (unsupported) when
+\       process-copies? is false or its memory cannot be closed to others, done here
+\   copies-limits! ( memory cpu wall copies -- )  of each copy: the bytes it may take
+\       beside what it has when it is made, seconds of processor time, seconds by the
+\       clock (its work alone: not while its message is sent); 0: none
+\   copies-setup! ( xt copies -- )  xt ( -- ) in each copy first, before it closes its
+\       memory: what the caller must close
+\   copy-start ( item xt copies -- outcome )  a copy that does xt ( item slab -- ): its
+\       message at the end of a slab of bytes. A THROW out of xt: no message. Not ok: no
+\       copy
+\   copies-now ( copies -- copy | 0 )  one that has ended; no wait; 0: none yet. For
+\       a caller with work of its own, who asks often: a copy whose message is longer than
+\       a pipe holds waits until it is read
+\   copies-next ( copies -- copy | 0 )  waits until one has ended; 0: none runs. Then
+\   copy-item ( copy -- item ), copy-message ( copy -- c-addr u true | false ),
+\   copy-printed ( copy -- c-addr u ), copy-status ( copy -- status ) process.fs's,
+\   copy-spent ( copy -- us )  the processor time it took, in microseconds,
+\   copy-own ( copy -- bytes )  the memory it had to itself, at most: what it took or
+\       changed, given back or not,
+\   copy-over? ( copy -- flag )  ended by a limit, a message too long included,
+\   until copy-done ( copy -- ), which makes room for another
+\   copies-free ( copies -- )  when none runs
+\
+\ Example (two squares, each in a copy):
+\   create cs /copies allot   2 1 cs copies-init drop
+\   : square ( n slab -- ) >r dup * u>decimal r> slab-append drop ;
+\   : show ( copy -- ) dup copy-message if type space then copy-done ;
+\   7 ' square cs copy-start drop   cs copies-next show
+\   8 ' square cs copy-start drop   cs copies-next show   cs copies-free
+\   \ prints: 49 64
+\
+\ State: a /copies record of the caller's. Helpers are private in lf-lib-private. Before
+\ copy-start no other thread may run; what waits in standard output is written out by it.
+
+base @ decimal
+require ./portability.fs
+require ./outcome.fs
+require ./slab.fs
+require ./process.fs
+require ./proc-status.fs
+require ./message.fs
+require ./module.fs
+
+lf-lib-private module-open
+begin-structure /copy
+  field: copy-of            \ the /copies it is one of
+  field: copy-number        \ and which
+  field: copy-pid           \ 0: free
+  field: copy-serial
+  field: copy-item-cell
+  field: copy-status-cell
+  field: copy-spent-cell
+  field: copy-pages-cell
+  field: copy-long          \ true: more came than there is room for
+  2 cells +field copy-fds   \ what it is read from: the message's pipe, the printed text's
+  /slab +field copy-text
+  /slab +field copy-output
+end-structure
+65536 constant copy-piece   \ bytes read at once
+lf-lib set-current
+begin-structure /copies
+lf-lib-private set-current
+  field: cs-run  field: cs-serial  field: cs-setup
+  field: cs-memory  field: cs-cpu  field: cs-wall
+  /slab +field cs-copies    \ /copy each
+  /slab +field cs-polls     \ two cells of poll-fd! for each
+  /slab +field cs-work      \ in a copy: what it finds,
+  /slab +field cs-frame     \ and that in its frame
+  copy-piece +field cs-piece   \ where a piece of what comes is read
+end-structure
+1 28 lshift constant copy-most    \ bytes of a message, and of a printed text
+200 constant copy-look-ms         \ how often a copy that holds its pipes is looked for
+1000 constant copy-oom-score
+: jobs# ( copies -- n ) cs-copies slab-count ;
+: cs-copy ( k copies -- copy ) cs-copies slab-at ;
+: copies-each ( i*x xt copies -- j*x )   \ xt ( i*x copy -- j*x ) on each that runs
+  {: xt cs :} cs jobs# 0 ?do
+    i cs cs-copy dup copy-pid @ if xt execute else drop then loop ;
+: fd-shut ( a-addr -- ) dup @ dup 0< if 2drop else fd-close -1 swap ! then ;
+: copy-shut ( copy -- ) copy-fds dup fd-shut cell+ fd-shut ;
+: copy-new ( copies -- )
+  dup cs-copies slab-claim-one throw {: c :}  c /copy erase
+  dup jobs# 1- c copy-number !  c copy-of !
+  1 copy-most c copy-text slab-init throw  1 copy-most c copy-output slab-init throw
+  -1 dup c copy-fds 2! ;
+: copy-free ( copy -- ) dup copy-text slab-free copy-output slab-free ;
+lf-lib set-current
+: copies-free ( copies -- )
+  ['] copy-free over cs-copies slab-free-each  dup cs-polls slab-free  /copies erase ;
+lf-lib-private set-current
+: copies-cleared ( run copies -- )
+  dup /copies erase  tuck cs-run !  ['] noop swap cs-setup ! ;
+: copies-made ( jobs copies -- )
+  {: cs :}  0 ?do cs copy-new cs cs-polls slab-claim-one throw drop loop ;
+: copies-tables ( copies -- )
+  {: cs :}  /copy dup slab-limit-max cs cs-copies slab-init throw
+  2 cells dup slab-limit-max cs cs-polls slab-init throw ;
+lf-lib set-current
+: copies-init ( jobs run copies -- outcome )
+  {: jobs run cs :}  run cs copies-cleared
+  false process-dumpable! 0= if outcome-unsupported exit then
+  cs copies-tables  jobs cs copies-made  outcome-ok ;
+: copies-limits! ( memory cpu wall copies -- )
+  tuck cs-wall ! tuck cs-cpu ! cs-memory ! ;
+: copies-setup! ( xt copies -- ) cs-setup ! ;
+: copies-running ( copies -- n ) 0 [: ( n copy -- n' ) drop 1+ ;] rot copies-each ;
+: copies-room? ( copies -- flag ) dup copies-running swap jobs# < ;
+: copy-item ( copy -- item ) copy-item-cell @ ;
+: copy-status ( copy -- status ) copy-status-cell @ ;
+: copy-spent ( copy -- us ) copy-spent-cell @ ;
+: copy-own ( copy -- bytes ) copy-pages-cell @ 12 lshift ;
+: copy-printed ( copy -- c-addr u ) copy-output slab-data ;
+: copy-message ( copy -- c-addr u true | false )
+  dup copy-long @ if drop false exit then
+  dup copy-status status-code if 0<> if drop false exit then else drop false exit then
+  {: c :} c copy-text slab-data
+  c copy-of @ cs-run @ c copy-item c copy-serial @ message-from ;
+lf-lib-private set-current
+\ (A copy that goes on past its processor time is ended by signal 9; but so is one that
+\ the system ends for want of memory, or another program: that is no limit of its own.)
+: time-used-up? ( copy -- flag )
+  dup copy-of @ cs-cpu @ dup 0= if nip exit then  1000000 * swap copy-spent > 0= ;
+: over-signal? ( copy signal -- flag )
+  dup signal-cpu = over signal-alarm = or if 2drop true exit then
+  signal-kill = if time-used-up? else drop false then ;
+lf-lib set-current
+: copy-over? ( copy -- flag )
+  dup copy-long @ if drop true exit then
+  dup copy-status status-signal if over-signal? else drop false then ;
+: copy-done ( copy -- )
+  dup copy-text slab-clear dup copy-output slab-clear  0 swap copy-pid ! ;
+
+\ ---- In the copy.
+lf-lib-private set-current
+: memory-limited ( bytes -- )   \ beside what the copy has
+  s" VmSize:" proc-status-bytes ?set + dup limit-memory process-limit! ?set ;
+: limited ( copies -- )
+  process-signals-plain  process-dies-with-parent ?set
+  dup cs-memory @ ?dup if memory-limited then
+  dup cs-cpu @ ?dup if dup 5 + limit-cpu process-limit! ?set then
+  cs-wall @ ?dup if process-alarm! ?set then ;
+\ (The score can be raised only while the process is dumpable.)
+: apart ( copies -- )
+  true process-dumpable! ?set  dup cs-setup @ execute
+  copy-oom-score process-oom-score! ?set  false process-dumpable! ?set  limited ;
+: sent ( slab copy fd -- )
+  {: text c fd :}  c copy-of @ cs-frame {: frame :}
+  1 copy-most 256 + frame slab-init throw
+  text slab-data c copy-of @ cs-run @ c copy-item c copy-serial @ frame message-into throw
+  frame slab-data fd fd-write-all ?set ;
+: worked ( xt copy fd -- )
+  {: xt c fd :}  c copy-of @ {: cs :}
+  1 copy-most cs cs-work slab-init throw
+  cs apart  c copy-item cs cs-work xt execute
+  0 process-alarm! drop  cs cs-work c fd sent ;
+: flushed ( -- ) stdout flush-file drop stderr flush-file drop ;
+\ Does not come back. (The copy's own record has no process number here, so copies-each
+\ passes it over.)
+: in-copy ( xt copy message-fd printed-fd -- )
+  dup 1 fd-onto ?set  dup 2 fd-onto ?set  fd-close
+  over copy-shut  over copy-of @ ['] copy-shut swap copies-each
+  ['] worked catch flushed if copy-failed-code else 0 then process-end ;
+
+\ ---- In the process that makes them.
+: free-copy ( copies -- copy | 0 )
+  {: cs :} cs jobs# 0 ?do
+    i cs cs-copy dup copy-pid @ 0= if unloop exit then drop loop 0 ;
+: two-pipes ( -- r1 w1 r2 w2 true | false )
+  pipe-open 0= if false exit then
+  pipe-open if true exit then fd-close fd-close false ;
+: one-thread? ( -- flag ) s" Threads:" proc-status if 1 = else false then ;
+\ The record of the copy to be made, for that item; r1 and r2 stay here, w1 and w2 are
+\ its.
+: copy-given ( r1 w1 r2 w2 item copies -- w1 w2 copy )
+  {: r1 w1 r2 w2 item cs :}  cs free-copy {: c :}
+  r1 c copy-fds !  r2 c copy-fds cell+ !  item c copy-item-cell !  false c copy-long !
+  1 cs cs-serial +!  cs cs-serial @ c copy-serial !  w1 w2 c ;
+: copy-made ( w1 w2 xt copy -- outcome )
+  {: w1 w2 xt c :}  flushed process-fork {: pid :}
+  pid 0= if xt c w1 w2 in-copy then  w1 fd-close w2 fd-close
+  pid 0< if c copy-shut outcome-full else pid c copy-pid ! outcome-ok then ;
+lf-lib set-current
+: copy-start ( item xt copies -- outcome )
+  {: item xt cs :}
+  one-thread? 0= cs free-copy 0= or if outcome-invalid exit then
+  two-pipes 0= if outcome-full exit then
+  item cs copy-given  xt swap copy-made ;
+lf-lib-private set-current
+\ A piece of what has come, if any: false at the end of the pipe.
+: piece-read ( fd slab copy -- more? )
+  {: slab c :} c copy-of @ cs-piece {: piece :}
+  piece copy-piece rot fd-read dup 0> 0= if drop false exit then
+  piece swap slab slab-append if true c copy-long ! then true ;
+: fd-slab ( copy k -- a-addr slab )
+  {: c k :} c copy-fds k cells +  c k if copy-output else copy-text then ;
+: one-read ( copy k -- )
+  over >r fd-slab over @ swap r> piece-read if drop else fd-shut then ;
+: poll-of ( copy k -- a-addr )
+  {: c k :} c copy-number @ c copy-of @ cs-polls slab-at k cells + ;
+: polled ( copy -- )
+  2 0 do i cells over copy-fds + @ over i poll-of poll-fd! loop drop ;
+: came ( copy -- )
+  2 0 do dup copy-fds i cells + @ 0< 0= if
+    dup i poll-of poll-ready? if dup i one-read then then loop drop ;
+: looked ( ms copies -- )   \ waits until something comes, and reads it
+  {: ms cs :}  cs jobs# 0 ?do -1 -1 i cs cs-polls slab-at 2! loop
+  ['] polled cs copies-each
+  0 cs cs-polls slab-at cs jobs# 2* ms polls-wait 0> if ['] came cs copies-each then ;
+: more-to-read? ( copy k -- flag )
+  {: c k :}  c copy-fds k cells + @ dup 0< if drop false exit then
+  c k poll-of poll-fd!  c k poll-of 1 0 polls-wait 0> ;
+\ What an ended copy had written before its end.
+: drained ( copy -- )
+  2 0 do begin dup i more-to-read? while dup i one-read repeat loop copy-shut ;
+: copy-measured ( copy -- )
+  process-spent over copy-spent-cell !  process-pages swap copy-pages-cell ! ;
+: copy-ended? ( copy -- flag )
+  dup copy-pid @ process-ended-now if
+    over copy-status-cell !  dup copy-measured  drained true
+  else drop false then ;
+: ended-one ( copies -- copy | 0 )
+  {: cs :} cs jobs# 0 ?do
+    i cs cs-copy dup copy-pid @ if dup copy-ended? if unloop exit then then drop loop 0 ;
+lf-lib set-current
+: copies-now ( copies -- copy | 0 ) 0 over looked ended-one ;
+: copies-next ( copies -- copy | 0 )
+  begin dup copies-running while
+    dup ended-one ?dup if nip exit then  copy-look-ms over looked repeat drop 0 ;
+module-close
+base !

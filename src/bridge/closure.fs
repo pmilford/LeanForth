@@ -28,13 +28,21 @@
 \   cl-dump ( name -- )   the constant and what it needs, whatever is not
 \                         written yet; nothing once the closure is refused
 \   cl-deps ( e -- )      the same for each constant the expression e uses
+\   cl-names ( names -- ) the same for a Lean Array of constants' names (borrowed), when
+\                         the caller has no expression that uses them
 \   cl-known? ( cinfo -- flag )  this object was met before; cl-written? ( cinfo -- flag )
-\                         and it was written
+\                         it was written
 \   cl-ok? ( -- flag )  cl-outcome ( -- outcome )  the first refusal stays;
+\       cl-quietly ( i*x xt -- j*x )  xt run; whatever it refuses is let go, and what was
+\       refused before stays (xt dumps nothing);
 \       cl-refuse ( s outcome -- ) refuses (s consumed), cl-reason ( -- s | 0 )
 \       is the first refusal's reason (0 when emit refused), cl-culprit
-\       ( -- name | 0 ) the constant it is about, both borrowed
+\       ( -- name | 0 ) the constant it is about, both borrowed; cl-withheld? ( -- flag )
+\       that one is unsafe or partial: whether its user is safe is the caller's to ask.
+\       It asks the find hook, which can hold a constant or read a module
 \   cl-hold ( cinfo -- )  this object counts as written: the caller has it already
+\   cl-had! ( xt -- )     xt ( cinfo -- flag ) asked of each constant met first,
+\       before what it uses: true, the caller has it and all it uses (cl-start: none)
 \   cl-own-names! ( names -- )  the names of a block being added, a List (borrowed
 \       until the next call; none is box 0): cl-deps passes them by in e itself, though
 \       find does not know them; a constant that e needs may not use them
@@ -55,7 +63,9 @@
 \ Refused as invalid: a name find does not know; a constant that is unsafe or
 \ partial (Lean's kernel refuses a safe constant using one); a block member of
 \ another kind or unsafe; a type without recursors; a malformed list, rule or
-\ expression. Unsupported: two recursors of a block with the same hash.
+\ expression; a constant that its own dump did not write (a constructor its type does not
+\ list, a recursor of no inductive type, a type whose "all" list lacks it).
+\ Unsupported: two recursors of a block with the same hash.
 \
 \ Example (bridge/module-export.fs, one export of every module):
 \   ' const@ ' recs-of ' written cl-start   name cl-dump   cl-outcome
@@ -88,11 +98,13 @@ begin-structure /cl
   field: cl-about           \ the constant it is about, a Name, or 0
   /memo +field cl-marks     \ a ConstantInfo's address -> met (1), written (2),
                             \ failed (3 and more: with failure mark - 3) or none (0)
+  /slab +field cl-open      \ the constants met, but for the newest that are written
   /slab +field cl-failures  \ the refusals gone on after (cl-again): /failure each
   /sorter +field cl-sorter  \ a block's recursors, by their names' hashes
   field: cl-own             \ the names of the block being added, a List (borrowed)
   field: cl-mine-xt         \ the test of the names cl-deps passes by
   field: cl-pass-xt         \ the one in use: that, or none inside a constant
+  field: cl-had-xt          \ whether the caller has a constant already
   field: cl-written         \ the constants written
   field: cl-unit-refused    \ true: the emit hook refused the last unit
   field: cl-nat  field: cl-char  field: cl-string  field: cl-eq
@@ -128,6 +140,13 @@ lf-bridge-private set-current
 : said ( name c-addr1 u1 c-addr2 u2 -- ) 2>r 2 pick blame about 2r> msg+ invalid ;
 \ An outcome without a reason (the caller's emit): the constant is the reason.
 : refused ( outcome -- ) cl cl-status outcome-first! ;
+: no-refusal ( -- ) outcome-ok cl cl-status !  0 cl cl-why !  0 cl cl-about ! ;
+lf-bridge set-current
+: cl-quietly ( i*x xt -- j*x )
+  cl cl-status @ cl cl-why @ cl cl-about @ {: xt st why about :}
+  no-refusal xt execute  cl cl-why held-go  cl cl-about held-go
+  st cl cl-status !  why cl cl-why !  about cl cl-about ! ;
+lf-bridge-private set-current
 
 \ ---- Names: from a dotted text, Lean's Name of its parts.
 \ The name n with the first part of the text appended; the rest of the text.
@@ -162,17 +181,36 @@ texts-end constant quot-texts
 : left-out? ( cinfo -- flag ) dup cinfo-unsafe? swap cinfo-partial? or ;
 : mark ( cinfo -- u ) 0 cl cl-marks memo@ 0= if 0 then ;
 : mark! ( u cinfo -- ) 0 cl cl-marks memo! ?room ;
-: met! ( cinfo -- ) 1 swap mark! ;
+lf-bridge set-current
+: cl-written? ( cinfo -- flag ) mark 2 = ;
+: cl-hold ( cinfo -- ) 2 swap mark! ;
+lf-bridge-private set-current
+\ (One already written stays so, when a later block names it as its own.)
+: met! ( cinfo -- )
+  dup cl-written? if drop else 1 over mark! cl cl-open slab-push ?room then ;
+: open-last ( -- cinfo ) cl cl-open slab-count 1- cl cl-open slab-at @ ;
+\ Written ones leave the open constants from the end: a constant is written after all that
+\ were met while it was, so the open ones are few.
+: open-closed ( -- )
+  begin cl cl-open slab-count while open-last cl-written? while
+    cl cl-open slab-pop drop repeat then ;
 \ Failure k is the closure's refusal again.
 : failed-again ( k -- )
   cl cl-failures slab-at dup failure-status @ cl cl-status !
   dup failure-why @ dup if counted then cl cl-why !
   failure-about @ dup if counted then cl cl-about ! ;
-: written! ( cinfo -- ) dup mark 2 = if drop exit then 2 swap mark! 1 cl cl-written +! ;
+: written! ( cinfo -- )
+  dup cl-written? if drop exit then 2 swap mark! 1 cl cl-written +! open-closed ;
 : held? ( name -- flag ) const@ if mark 1 3 within else false then ;
 : names? ( list -- flag ) ['] name-shaped? list-of? ;
 : listed ( list -- list | 0 )
   dup names? if exit then drop s" list of names" bad-shape 0 ;
+
+\ The culprit is unsafe or partial (its user can be such a declaration of the file).
+lf-bridge set-current
+: cl-withheld? ( -- flag )
+  cl-culprit dup if const@ if left-out? else false then then ;
+lf-bridge-private set-current
 
 \ ---- dumpDeps: the constants an expression uses, in getUsedConstants' order, and the
 \ literals' constants (dumpNatDeps, dumpStrDeps) where they are met.
@@ -202,6 +240,10 @@ lf-bridge-private set-current
 : listed-own? ( name -- flag ) cl cl-own @ member? ;
 lf-bridge set-current
 : cl-deps ( e -- ) cl cl-mine-xt @ dumped-but ;
+: cl-names ( names -- )
+  mk-empty-array swap [: ( a name -- a' )
+    dup cl cl-mine-xt @ execute if drop else counted array-push then ;] array-each
+  dup ['] cl-dump ok-each dec ;
 : cl-mine! ( xt -- ) cl cl-mine-xt ! ;
 lf-bridge-private set-current
 
@@ -275,11 +317,16 @@ lf-bridge-private set-current
 8 ' simple-info xt-table: by-kind
 ' quot info-quot by-kind xt-table!   ' induct info-induct by-kind xt-table!
 ' ctor info-ctor by-kind xt-table!   ' rec info-rec by-kind xt-table!
+\ A constant that was not written, though nothing refused it, is refused itself.
+: must-be-written ( cinfo -- )
+  dup cl-written? cl-ok? 0= or if drop exit then
+  info-name s" the constant " s"  was not written" said ;
 : dump-kind ( cinfo -- )
-  dup met! dup dup cinfo-kind by-kind xt-table@ execute
+  dup met! dup dup cinfo-kind by-kind xt-table@ execute  dup must-be-written
   cl-ok? if drop else info-name blame then ;
+: dump-new ( cinfo -- ) dup cl cl-had-xt @ execute if cl-hold else dump-kind then ;
 : dump-info ( cinfo -- )
-  dup mark ?dup 0= if dump-kind exit then
+  dup mark ?dup 0= if dump-new exit then
   3 - dup 0< if 2drop else failed-again info-name blame then ;
 : (dump) ( name -- )
   cl-ok? 0= if drop exit then
@@ -301,40 +348,43 @@ lf-bridge-private set-current
   cl-outcome over failure-status !  cl-reason over failure-why !
   cl-culprit swap failure-about !  0 cl cl-why !  0 cl cl-about ! ;
 \ A constant met and not written: its mark is the newest failure's, 3 and its number.
-: failed-mark ( a-addr -- )
-  dup @ 1 = if cl cl-failures slab-count 2 + swap ! else drop then ;
+: open-mark! ( u a-addr -- ) @ dup mark 1 = if mark! else 2drop then ;
+: failed-mark ( a-addr -- ) cl cl-failures slab-count 2 + swap open-mark! ;
 \ One met and not written is met no more; its entry stays (cl-new?).
-: met-off ( a-addr -- ) dup @ 1 = if off else drop then ;
+: met-off ( a-addr -- ) 0 swap open-mark! ;
+: open-each ( xt -- ) cl cl-open slab-each  cl cl-open slab-clear ;
 lf-bridge set-current
 : cl-known? ( cinfo -- flag ) mark 0<> ;
-: cl-written? ( cinfo -- flag ) mark 2 = ;
 : cl-new? ( cinfo -- flag )
   dup 0 cl cl-marks memo-at if drop false else 0 swap mark! true then ;
-: cl-hold ( cinfo -- ) 2 swap mark! ;
 : cl-done ( -- n ) cl cl-written @ ;
 : cl-emit! ( emit -- ) cl cl-emit-xt ! ;
 : cl-own-names! ( names -- ) cl cl-own ! ;
+: cl-had! ( xt -- ) cl cl-had-xt ! ;
 : cl-again ( -- )
   cl-ok? if exit then
-  failure+ ['] failed-mark cl cl-marks memo-each
+  failure+ ['] failed-mark open-each
   outcome-ok cl cl-status !  false cl cl-unit-refused ! ;
 : cl-forget ( -- )
   cl cl-unit-refused @ if cl-again exit then
   cl cl-why held-go  cl cl-about held-go  outcome-ok cl cl-status !
-  ['] met-off cl cl-marks memo-each ;
+  ['] met-off open-each ;
 lf-bridge-private set-current
-: stores-made ( -- )
-  1 1 cl cl-marks memo-init ?room
-  /failure dup slab-limit-max cl cl-failures slab-init ?room
+: sorter-made ( -- )
   1 cells ['] sort-unsigned cl cl-sorter sorter-init drop
   ['] rec-hash cl cl-sorter sorter-key! ;
+: stores-made ( -- )
+  1 1 cl cl-marks memo-init ?room
+  1 cells dup slab-limit-max cl cl-open slab-init ?room
+  /failure dup slab-limit-max cl cl-failures slab-init ?room  sorter-made ;
 lf-bridge set-current
 : cl-free ( -- )
   cl cl-why held-go cl cl-about held-go names-free failures-free
-  cl cl-marks memo-free ;
+  cl cl-open slab-free cl cl-marks memo-free ;
 ' cl-free context-teardown
 : cl-start ( find recs emit -- )
   cl-free cl /cl erase cl-emit! cl cl-recs-xt ! cl cl-find-xt !
-  0 box cl-own-names! ['] listed-own? cl-mine! names-made stores-made ;
+  0 box cl-own-names! ['] listed-own? cl-mine!  ['] none-pass cl-had!
+  names-made stores-made ;
 bridge-close
 base !

@@ -479,4 +479,27 @@ T{ 0 t1 slab-cut s" N" t1 counted-slab+ s" A.b" t1 slab-base counted-index
 T{ 0 refused? nat-room 1- refused? nat-room refused? -> true true false }T
 T{ s" Nat" t1 slab-base counted-index -> 0 true }T
 T{ 0 t1-new t1 slab-free s" Nat" t1 counted-slab+ -> outcome-invalid }T
+\ ---- slab-append: units put after the others, whole or not at all.
+create joined /slab allot   1 chars 20 joined slab-init drop
+T{ s" Nat" joined slab-append s" .le" joined slab-append joined slab-data s" Nat.le" compare
+   -> outcome-ok outcome-ok 0 }T
+T{ s" " joined slab-append joined slab-count -> outcome-ok 6 }T
+T{ s" more than there is room" joined slab-append joined slab-count -> outcome-full 6 }T
+T{ joined slab-data s" Nat.le" compare -> 0 }T
+\ Up to the limit and no further; nothing put in a full one is ok, a negative count is not.
+T{ s" , then 14 more" joined slab-append joined slab-count -> outcome-ok 20 }T
+T{ s" x" joined slab-append s" " joined slab-append joined slab-count
+   -> outcome-full outcome-ok 20 }T
+T{ joined slab-data s" Nat.le, then 14 more" compare -> 0 }T
+T{ here -1 joined slab-append joined slab-count -> outcome-invalid 20 }T
+\ Many units one after another, over every growth of the block, each where it belongs.
+joined slab-free  1 cells 5000 joined slab-init drop
+: thousand ( -- ) 1000 0 do i pad ! i pad cell+ ! pad 2 joined slab-append throw loop ;
+: thousand? ( -- flag ) true 2000 0 do i joined slab-at @ i 2/ = and loop ;
+T{ thousand joined slab-count thousand? -> 2000 true }T
+joined slab-free  2 cells 9 joined slab-init drop
+create two-pairs 1 , 2 , 3 , 4 ,
+T{ two-pairs 2 joined slab-append 1 joined slab-at 2@ joined slab-count -> outcome-ok 4 3 2 }T
+joined slab-free
+T{ s" x" joined slab-append -> outcome-invalid }T
 bye

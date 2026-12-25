@@ -2489,6 +2489,20 @@ to get Mathlib done. Looked at that day: `bin/leanforth convert` stops at the fi
 text goes through the same elaborator and kernel, so it saves no time. **Answer:** "ok, continue" to the order recommended: check each library
 theorem once a run (ADR 0025), time 100 files, run all of Mathlib, then our own build and the LeanForth text.
 
+## A library theorem checked once in a run of many files: approved for building (2026-12-22)
+
+[ADR 0025](../adr/0025-library-checked-once.md), plan 9.4.9zo. Asked with a plain summary of the design after its review and of slice 1's
+measurement (100,000 library constants in one session).
+
+- **Question 1, yes.** A file's verdict may rest on library constants that the same run checked before the file, in the process it was copied
+  from; the report says so.
+- **Question 2, yes.** No checks stored on an earlier day are read, for now.
+- **Added by the owner:** "we should have the option of forcing the more conservative approach too". That is `elab --all LIST --separate`, D16: every
+  file checked from nothing in a process of its own. A plain `elab FILE.lean` always works so.
+- **Question 3, open:** the machine for about two days of the full run, after slice 2's 100 files.
+- **Not approved yet: the merge.** Building on a branch was approved; merging slice 2, and slice 1's change to the kernel (`kss-set-grow`, a session's old
+  pool blocks freed), is asked for separately, with the evidence of slice 2: the same verdicts, axioms and constants in both ways.
+
 ## Questions to the kernel, merged with the list of axioms (2026-12-23)
 
 Told to the owner before the merge of branch int-axioms: it holds the approved change of the axioms a report names, and the work that lets a file's
@@ -2500,3 +2514,34 @@ own code ask the kernel questions; when the tests and the user-level check are c
   ended with status 0. These are told now, status 2. Told as still open: names and kinds of bound variables are lost in an answer (a line, status 0).
 - **Known and not in the report** (ELAB.md, rows 9.4.9zw and 9.4.9zx): which error a refused `addDecl` gives to code that catches it, the counters of
   `Kernel.getDiagnostics`, and `LEAN_NAT_MAX_SIZE`.
+
+## `elab --trust-imports`: building approved, the merge is asked again (2026-12-22)
+
+[ADR 0026](../adr/0026-trusting-the-imports-of-a-module-file.md); plan 9.4.9y; branch tr-trust-imports. He had asked for such a switch when he
+approved the two checks of a `module` file, the same day (above).
+
+**What was asked.** A switch, off by default, that leaves the second check out: the file's own proofs are checked by our kernel, and what its imports hide is
+believed, as Lean does. "May we build `elab --trust-imports`, off by default, which says `accepted on trust` and never ends with status 0?"
+Risk given: a wrong hidden proof, or a `sorry`, is not noticed, and the result could later be taken for a full check. Recommendation given: yes.
+
+**Answered** (2026-12-22, about 22:20). Owner, to a list of questions of which this was the third: "yes to 3".
+
+- Building it on a branch is approved. The merge is asked again.
+- Since then an independent review found that code of the file itself could supply a false hidden proof. That was not in the risk he was told of. It
+  is refused now; what remains is in the ADR's summary, which goes to him with the question of the merge.
+
+## Four parts of `elab`: the merge approved (2026-12-24)
+
+**What was asked.** May these go into `main` and be pushed: (1) `elab --all LIST`, many files in one run, with tasks that wait for each other (a small
+kernel change that every `elab` uses; its rules stay the same); (2) the refusal of a file whose code changes what the file imports ([ADR 0024](../adr/0024-two-checks-of-a-module-file.md), R10);
+(3) `elab --trust-imports`, off by default ([ADR 0026](../adr/0026-trusting-the-imports-of-a-module-file.md)); (4) each constant of the library checked once in a run
+([ADR 0025](../adr/0025-library-checked-once.md)). Recommendation: yes to each. Risks given: a file with more than 4,000 tasks waiting stops with status 3; a deceptive file can hide its own refusals
+from a list's report, but gets no refused theorem accepted; four known ways round (2); with (3) a wrong proof hidden in an import goes unnoticed.
+The owner was told that a lost `unsafe` mark had been found in the code, and that nothing is merged before an attack on it has been tried.
+
+**Answered** (2026-12-24, about 22:05): "ok, you can merge all 4 when that new attack item is fixed."
+
+- The attack got no false theorem accepted. The mark is kept now.
+- Its review found an older hole of the same family, in `main` too: with a second constant of a name in a module that Lean leaves out, status 0 over
+  the wrong one, and the lost mark came back that way. It breaks rule R7 of ADR 0024, approved on 2026-12-22, so it was closed before the merge, as part of "fixed". It only
+  refuses more: a file that itself uses such a name gets status 2 alone too. Reported to the owner with the merge.

@@ -406,7 +406,8 @@ lf-recheck-skipped 1+ constant lf-recheck-early
 \ marks it: a new block with room for the n more, at least twice the
 \ old room and 16, the store copied in (records, identities and
 \ counters), the old block linked from it, and then, last, the new one
-\ current. A heap that refuses leaves the pool as it was, and the
+\ current; in a session the older blocks are then freed. A heap that
+\ refuses leaves the pool as it was, and the
 \ append then finds it full. Only a candidate with a sound count asks,
 \ only of a sound pool whose records are too few and identities enough
 \ (growing would not give it more identities).
@@ -425,9 +426,15 @@ lf-recheck-skipped 1+ constant lf-recheck-early
 \ each named by its header field ( env -- addr ), grown the same way.
 : lf-pool-install ( block field -- )
   lf-env-may-write lf-env swap execute dup @ rot tuck ! swap ! ;
+\ The blocks older than the two current ones freed, in an environment that
+\ a session has grown: only there does no job read one (environment.fs).
+: lf-pool-last ( block -- ) dup @ swap 0 swap ! lf-pool-release ;
+: lf-pool-alone ( -- )
+  lf-env lf-envh-grown @ 0= if exit then
+  lf-env-may-write lf-env dup lf-envh-pool @ lf-pool-last lf-envh-looks @ lf-pool-last ;
 : lf-pool-grow ( n store field -- )
   lf-env-may-write >r tuck lf-pool-wanted lf-pool-block ok? 0= if r> drop 2drop exit then
-  tuck cell+ lf-pool-copy r> lf-pool-install ;
+  tuck cell+ lf-pool-copy r> lf-pool-install lf-pool-alone ;
 : lf-pool-short? ( n store -- flag )
   2dup lf-pool-free upto? 0= -rot lf-pool-ids upto? and ;
 \ Grow the pool of field for n more records when it is sound and short.

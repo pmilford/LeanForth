@@ -11,7 +11,7 @@
 \ so it is an internal panic, not a run without it. category and opts are borrowed, fn
 \ and decl owned.
 \
-\ State: none of its own (the import's xt, bound by bridge-bind). Example, the seeds of
+\ State: none. Example, the seeds of
 \ Lean loaded, OPTS an Options and F a closure of one argument:
 \   s" x" mk-string OPTS F 0 box profileit   \ F's value at Unit
 

@@ -32,21 +32,37 @@
 \ and a mutual declaration's, count as one.
 \
 \ Words (lf-bridge):
-\   settle ( kenv imports? public|0 -- flag )  asks every slot of the open session about
-\       the final Kernel.Environment kenv (borrowed); imports? true: the imports' slots
-\       too (false after recheck.fs, whose state it then reads); public: the ModuleData of
-\       its public part (borrowed), 0 for a file without one. False: it cannot be read
+\   settle ( kenv rule public|0 -- flag )  asks every slot of the open session about
+\       the final Kernel.Environment kenv (borrowed); rule ( d -- state ) is what is asked
+\       of an import's slot: imports-real after recheck.fs, whose state it then reads;
+\       imports-whole in a file without the header; believed.fs has a third; public: the
+\       ModuleData of its public part (borrowed), 0 for a file without one. False: it
+\       cannot be read
+\   settle-by ( xt -- )  the same after settle-begun, xt ( d -- state ) saying of each
+\       slot with a constant how that one stands in the finished file: state-same,
+\       state-changed, state-dropped, state-misshown or state-foreign
+\   settle-begun ( kenv|0 -- )  nothing asked yet; misshown! ( name lacking? stray? -- )
+\       then says of a name that the public part misshows it, that the finished file lacks
+\       it altogether, that it is no constant of the file's own
+\   public-judged ( kenv public|0 -- flag )  settle-begun, and misshown! of each name that
+\       public misshows; false: it cannot be read
 \   changed-under ( d -- d2 | -1 )  a slot whose constant changed, that d rests on or is
 \   foreign-under ( d -- d2 | -1 )  the same for an import that its module holds otherwise
 \   dropped-under ( d -- d2 | -1 )  the same for one that nothing has the name of
 \   misshown-under ( d -- d2 | -1 )  the same for one that the public part misshows
 \   misshown? ( name -- flag )  the public part misshows the constant of that name
+\   misshown-each ( xt -- )  xt ( name lacking? -- ) on each misshown name
 \   strays-each ( xt -- )  xt ( name -- ) on each misshown name that is no constant of the
-\       file's own; stray-lacking? ( name -- flag ) the finished file lacks it altogether
+\       file's own; stray-lacking? ( name -- flag ) of a misshown name: the finished file
+\       lacks it altogether
 \   slot-lean-name ( d -- name )  a slot's name, a new Lean Name
+\   own-constants-each ( i*x xt kenv -- j*x )  xt ( i*x cinfo -- j*x ) on each constant
+\       of a Kernel.Environment that is not an import's; own-constants? ( kenv -- flag )
+\       false: it cannot tell them
 \   settled-free ( -- )
 \
-\ Example (cli/elab.fs):  final-kenv true 0 settle drop   d changed-under 0< if ... then
+\ Example (cli/elab.fs):
+\   final-kenv ['] imports-whole 0 settle drop   d changed-under 0< if ... then
 \
 \ State: one context record, st; its answers hold until a slot is added.
 
@@ -58,22 +74,45 @@ require ./recheck.fs
 
 bridge-open
 lf-bridge-private set-current
+lf-bridge set-current
+0 constant state-same   1 constant state-changed   2 constant state-dropped
+3 constant state-misshown   4 constant state-foreign   5 constant #states
+lf-bridge-private set-current
 begin-structure /st
   field: st-kenv            \ the final Kernel.Environment (borrowed, until settled-free)
-  field: st-imports         \ true: the imports' slots are asked too
-  /slab +field st-changed   \ by a step's first slot: 1 + the slot found changed, or 0
-  /slab +field st-foreign   \ the same for an import that its module does not hold so
-  /slab +field st-dropped   \ and for one dropped
-  /slab +field st-misshown  \ and for one that the public part misshows
-  /memo +field st-names     \ the misshown names, each with a box
+  field: st-rule            \ what is asked of an import's slot, ( d -- state )
+  field: st-xt              \ the xt of settle-by or misshown-each, while it runs
+  #states 1- /slab * +field st-founds   \ for each state but state-same, by a step's
+                            \ first slot: 1 + the slot found in that state, or 0
+  /memo +field st-names     \ the misshown names, each with other-shown or lacking-shown
   field: st-strays          \ those that are no constant of the file's own, an Array
 end-structure
 /st context-record: st
+: founds ( state -- slab ) 1- /slab * st st-founds + ;
+
+\ ---- The file's own constants. Lean's are an SMap: map1 of the imports, map2 (a
+\ PersistentHashMap, whose one field is its root) of the file; still in stage 1, all of
+\ them are in map1, which nothing here can tell apart.
+\ A node: an array of entries (tag 0), each a key and value (tag 0), a node (tag 1) or
+\ empty (a scalar), or the keys and the values of one hash (tag 1).
+defer node-each ( i*x xt node -- j*x xt )   \ xt ( i*x cinfo -- j*x )
+: entry-given ( i*x xt cinfo -- j*x xt ) over >r swap execute r> ;
+: entry-each ( i*x xt entry -- j*x xt )
+  dup scalar? if drop exit then
+  dup obj-tag if 0 ctor-get node-each else 1 ctor-get entry-given then ;
+:noname ( i*x xt node -- j*x xt )
+  dup obj-tag if 1 ctor-get ['] entry-given
+  else 0 ctor-get ['] entry-each then array-each ;
+is node-each
 lf-bridge set-current
+\ What the finished file says to an importer, by the names that it misshows: what each
+\ stands for in st-names.
+1 constant other-shown   2 constant lacking-shown
 : settled-free ( -- )
-  st st-changed slab-free  st st-foreign slab-free  st st-dropped slab-free
-  st st-misshown slab-free  st st-names nmap-free  st st-strays held-go
+  #states 1 ?do i founds slab-free loop  st st-names nmap-free  st st-strays held-go
   st /st erase ;
+: own-constants? ( kenv -- flag ) 0 ctor-get 2 cells ctor-get-uint8 0= ;
+: own-constants-each ( i*x xt kenv -- j*x ) 0 ctor-get 1 ctor-get node-each drop ;
 ' settled-free context-teardown
 
 \ ---- A slot's name as a Lean Name.
@@ -109,52 +148,73 @@ lf-bridge-private set-current
   dup ks-library? 0= if drop false exit then
   slot-lean-name {: n :}  n n ks-library-of module-holds? 0=  n dec ;
 lf-bridge set-current
-: misshown? ( name -- flag ) st st-names nmap@ dup if nip then ;
+: misshown? ( name -- flag ) st st-names nmap-has? ;
 lf-bridge-private set-current
 : slot-misshown? ( d -- flag ) slot-lean-name dup misshown? swap dec ;
-: own-asked ( d -- )
-  dup dup slot-lean-name in-final ?dup 0= if st st-dropped found! exit then
-  over swap same-in? 0= if st st-changed found! exit then
-  over slot-misshown? if st st-misshown found! exit then
-  over foreign? if st st-foreign found! else 2drop then ;
-: asked? ( d -- flag ) ks-library? 0= st st-imports @ or ;
+: own-state ( d -- state )
+  dup slot-lean-name in-final ?dup 0= if drop state-dropped exit then
+  over swap same-in? 0= if drop state-changed exit then
+  dup slot-misshown? if drop state-misshown exit then
+  foreign? if state-foreign else state-same then ;
 \ In a `module` file: an import the file cannot see, whose name it gives to another.
 : other-there? ( name final -- flag )
   swap mp-find if same-theorem? 0= else drop true then ;
 : file's-own ( name -- cinfo | 0 ) dup home 0< if counted in-final else drop 0 then ;
 : shadowed? ( d -- flag )
   slot-lean-name {: n :}  n file's-own dup if n swap other-there? then  n dec ;
-: slot-asked ( d -- ) dup asked? if own-asked exit then
-  dup shadowed? if dup st st-changed found! else drop then ;
+lf-bridge set-current
+: imports-whole ( d -- state ) own-state ;
+: imports-real ( d -- state ) shadowed? if state-changed else state-same then ;
+lf-bridge-private set-current
+: slot-state ( d -- state )
+  dup ks-library? if st st-rule @ execute else own-state then ;
+: settled! ( d state -- ) ?dup if founds over swap found! else drop then ;
 : accepted-slot? ( d -- flag ) dup ks-library? swap ks-owner 0<> or ;
 
 \ ---- The public part beside the finished file's constants.
-: final-of ( x name -- x cinfo|0 ) counted in-final ;
-: misshown+ ( x name real|0 -- x )
-  drop 1 box over st st-names nmap!
-  dup file's-own if drop else counted st st-strays held+ then ;
+: final-beside ( x name -- x cinfo|0 ) counted in-final ;
+lf-bridge set-current
+: settle-begun ( kenv|0 -- ) settled-free mk-empty-array st st-strays !  st st-kenv ! ;
+: misshown! ( name lacking? stray? -- )
+  {: n lacking? stray? :}
+  lacking? if lacking-shown else other-shown then box  n st st-names nmap!
+  stray? if n counted st st-strays held+ then ;
+lf-bridge-private set-current
+: misshown+ ( x name real|0 -- x ) 0= over file's-own 0= misshown! ;
+\ (A refusal of the public part is a closure's. A session has begun one.)
+: closure-ready ( -- ) kss-open? if cl-again else mp-closure then ;
 : public-read ( md -- flag )
-  cl-again  0 swap ['] final-of ['] misshown+ unlike-each drop  cl-ok? ;
+  closure-ready  0 swap ['] final-beside ['] misshown+ unlike-each drop  cl-ok? ;
 
 \ ---- What it rests on: a slot uses only slots of earlier steps and of its own.
-: from-use ( d d2 -- d )
-  2dup st st-changed passed-on  2dup st st-foreign passed-on
-  2dup st st-dropped passed-on  2dup st st-misshown passed-on  drop ;
+: from-use ( d d2 -- d ) #states 1 ?do 2dup i founds passed-on loop drop ;
 : settle-one ( d -- )
   dup accepted-slot? 0= if drop exit then
-  dup slot-asked  dup ['] from-use ks-deps  dup ['] from-use ks-looked  drop ;
-: st-slab ( slab -- ) lf-input-count swap cells-zeroed ;
+  dup dup st st-xt @ execute settled!
+  dup ['] from-use ks-deps  dup ['] from-use ks-looked  drop ;
+\ (Without an open session no slot is anyone's.)
+: slots# ( -- n ) kss-open? if lf-input-count else 0 then ;
+: st-slab ( slab -- ) slots# swap cells-zeroed ;
 lf-bridge set-current
-: settle ( kenv imports? public|0 -- flag )
-  settled-free  mk-empty-array st st-strays !  -rot st st-imports ! st st-kenv !
-  dup if public-read 0= if false exit then else drop then
-  st st-changed st-slab  st st-foreign st-slab  st st-dropped st-slab
-  st st-misshown st-slab  lf-input-count 0 ?do i settle-one loop  true ;
-: changed-under ( d -- d2 | -1 ) st st-changed found-under ;
-: foreign-under ( d -- d2 | -1 ) st st-foreign found-under ;
-: dropped-under ( d -- d2 | -1 ) st st-dropped found-under ;
-: misshown-under ( d -- d2 | -1 ) st st-misshown found-under ;
+: settle-by ( xt -- )
+  st st-xt !  #states 1 ?do i founds st-slab loop
+  slots# if ['] settle-one ks-slots-each then ;
+: public-judged ( kenv public|0 -- flag )
+  swap settle-begun ?dup if public-read else true then ;
+: settle ( kenv rule public|0 -- flag )
+  swap >r public-judged r> st st-rule !
+  dup if ['] slot-state settle-by then ;
+: changed-under ( d -- d2 | -1 ) state-changed founds found-under ;
+: foreign-under ( d -- d2 | -1 ) state-foreign founds found-under ;
+: dropped-under ( d -- d2 | -1 ) state-dropped founds found-under ;
+: misshown-under ( d -- d2 | -1 ) state-misshown founds found-under ;
 : strays-each ( xt -- ) st st-strays swap held-each ;
-: stray-lacking? ( name -- flag ) counted in-final 0= ;
+: stray-lacking? ( name -- flag ) st st-names nmap@ drop unbox lacking-shown = ;
+lf-bridge-private set-current
+: misshown-told ( pair -- )
+  dup hd swap tl unbox lacking-shown =  st st-xt @ execute ;
+lf-bridge set-current
+: misshown-each ( xt -- )
+  st st-xt !  [: @ ['] misshown-told list-each ;] st st-names memo-each ;
 bridge-close
 base !

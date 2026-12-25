@@ -4,16 +4,16 @@
 [[fault]]
 id = "join-changed-unasked"
 file = "src/bridge/settled.fs"
-old = '''dup asked? if own-asked exit then'''
-new = '''dup asked? if drop exit then'''
+old = '''if st st-rule @ execute else own-state then ;'''
+new = '''if st st-rule @ execute else drop state-same then ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "trust: a theorem checked over a constant that the finished file has another of is accepted"
 
 [[fault]]
 id = "join-changed-one-level"
 file = "src/bridge/settled.fs"
-old = '''dup slot-asked  dup ['] from-use ks-deps  dup ['] from-use ks-looked  drop ;'''
-new = '''slot-asked ;'''
+old = '''  dup ['] from-use ks-deps  dup ['] from-use ks-looked  drop ;'''
+new = '''  drop ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "trust: only the changed constant itself is told, not what rests on it"
 
@@ -28,8 +28,8 @@ reason = "a constant made again as it was is called another"
 [[fault]]
 id = "join-imports-unasked"
 file = "src/cli/elab.fs"
-old = '''el el-module @ 0= el el-public @'''
-new = '''false el el-public @'''
+old = '''  el el-module @ 0= if ['] imports-whole exit then'''
+new = '''  el el-module @ 0= if ['] imports-real exit then'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "trust: an import that the finished file has another of is not noticed"
 
@@ -119,33 +119,33 @@ reason = "M3: a helper that rests on an axiom is counted as accepted in a run cu
 [[fault]]
 id = "join-told-never"
 file = "src/cli/elab.fs"
-old = '''true el el-told !'''
-new = ''''''
+old = '''io-value  true el el-told !'''
+new = '''io-value'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "M3: a run stopped after Lean's messages says they were not shown"
 
 [[fault]]
 id = "join-noted-in-a-cut"
 file = "src/cli/elab.fs"
-old = '''el el-env @ if wrong-for-lean? else'''
-new = '''el el-env @ cut-short? 0= and if wrong-for-lean? else'''
+old = '''wrong-for-lean? no-errors? and ;'''
+new = '''wrong-for-lean? no-errors? cut-short? 0= and and ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "M3: a wrong attempt is counted as refused when the second check stopped"
 
 [[fault]]
 id = "join-woken-not-first"
 file = "src/rt/tasks.fs"
-old = '''woken-turn? if dequeue-woken'''
-new = '''false if dequeue-woken'''
+old = '''if dequeue-woken ?dup if passes'''
+new = '''if 0 ?dup if passes'''
 test = "$GFORTH tests/rt/tasks.fs"
 reason = "two theorems by decide +kernel after another declaration end in a false deadlock"
 
 [[fault]]
 id = "join-woken-first-outside"
 file = "src/rt/tasks.fs"
-old = '''current-task @ 0<> woken-run @'''
-new = '''true woken-run @'''
-test = "$GFORTH tests/rt/tasks.fs"
+old = '''swap wait-task @ work'''
+new = '''swap true work'''
+test = "$GFORTH tests/rt/waits.fs"
 reason = "outside a task the queue is no longer first in, first out"
 
 [[fault]]
@@ -228,18 +228,10 @@ reason = "a refused block is said to declare its recursors"
 [[fault]]
 id = "join-woken-unbounded"
 file = "src/rt/tasks.fs"
-old = '''current-task @ 0<> woken-run @ woken-most < and'''
-new = '''current-task @ 0<>'''
+old = '''passed @ passed-most < 0= ;'''
+new = '''false ;'''
 test = "$GFORTH tests/rt/tasks.fs"
 reason = "review H1: a chain of woken tasks starves the spawned one that ends it"
-
-[[fault]]
-id = "join-woken-run-shared"
-file = "src/rt/tasks.fs"
-old = '''?sync-get ['] until-done woken-run @ woken-run cell-with'''
-new = '''?sync-get ['] until-done 0 woken-run cell-with'''
-test = "$GFORTH tests/rt/tasks.fs"
-reason = "re-check N2: a wait inside a wait counts from 0, and a chain whose tasks each wait never ends"
 
 [[fault]]
 id = "join-woken-one-level"
@@ -268,8 +260,8 @@ reason = "a task mapped from a finished one does not count as woken"
 [[fault]]
 id = "join-hidden-import-unasked"
 file = "src/bridge/settled.fs"
-old = '''dup shadowed? if dup st st-changed found! else drop then'''
-new = '''drop'''
+old = '''shadowed? if state-changed else state-same then ;'''
+new = '''drop state-same ;'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "trust (re-check N1): a theorem over an import's hidden constant whose name the finished file gives to another is accepted"
 
@@ -351,23 +343,23 @@ reason = "a declaration beside such a name is called malformed"
 [[fault]]
 id = "envs-reason-hidden"
 file = "src/bridge/add-decl.fs"
-old = '''exported-view @ told? 0= and if'''
-new = '''exported-view @ if'''
+old = '''exported-view @ if told? 0= else false then ;'''
+new = '''exported-view @ ;'''
 test = "$GFORTH tests/bridge/session.fs"
 reason = "over the exported view another constant is called a hidden part"
 
 [[fault]]
 id = "report-before-audit"
 file = "src/cli/elab.fs"
-old = '''  ?readable  ['] final-one'''
-new = '''  ['] final-one ks-each ?readable  ['] final-one'''
+old = '''  el el-handed @ if ?handed-readable else ?readable then'''
+new = '''  ['] final-one ks-each  el el-handed @ if ?handed-readable else ?readable then'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "declarations are called accepted before the final environment is found unreadable"
 
 [[fault]]
 id = "shadowing-unlisted"
 file = "src/cli/elab.fs"
-old = '''dup ks-inserted? if in-final? else drop false then'''
+old = '''dup ks-inserted? if el el-env @ swap ks-finds? else drop false then'''
 new = '''ks-inserted?'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a constant beside an import of its name makes the whole report a fault"
@@ -391,16 +383,16 @@ reason = "a declaration that uses a rejected one is given another reason than Le
 [[fault]]
 id = "envs-module-reason"
 file = "src/bridge/recheck.fs"
-old = '''  dup home 0< if changed-text else'''
-new = '''  true if changed-text else'''
+old = ''': other-meant ( name -- ) dup home 0< if changed-meant else foreign-meant then ;'''
+new = ''': other-meant ( name -- ) changed-meant ;'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "an equal constant of a second environment is called another constant"
 
 [[fault]]
 id = "rt-clock-backwards"
 file = "src/rt/io.fs"
-old = ''': io-mono-ms-now ( -- x ) now-ns 1000000 / cell-to-nat ;'''
-new = ''': io-mono-ms-now ( -- x ) now-ns negate 1 rshift 1000000 / cell-to-nat 2000 ms ;'''
+old = ''': io-mono-ms-now ( -- x ) steady-us 1000 / cell-to-nat ;'''
+new = ''': io-mono-ms-now ( -- x ) steady-us negate 1 rshift 1000 / cell-to-nat 2000 ms ;'''
 test = "$GFORTH tests/rt/io.fs"
 reason = "the millisecond clock runs backwards"
 
@@ -439,24 +431,24 @@ reason = "a block's constructors and recursors are not known by name"
 [[fault]]
 id = "shadowed-own-reason"
 file = "src/cli/elab.fs"
-old = '''  ks-inserted? if s" the finished file has'''
-new = '''  drop false if s" the finished file has'''
+old = '''  if s" the finished file has another constant of this name"'''
+new = '''  drop false if s" the finished file has another constant of this name"'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a constant the kernel checked is told to have been put in without it"
 
 [[fault]]
 id = "settled-foreign-unasked"
 file = "src/bridge/settled.fs"
-old = '''  over foreign? if st'''
-new = '''  false if st'''
+old = '''  foreign? if state-foreign else state-same then ;'''
+new = '''  drop state-same ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "trust: an import replaced before it is used counts as what its module holds"
 
 [[fault]]
 id = "settled-foreign-one-level"
 file = "src/bridge/settled.fs"
-old = '''  2dup st st-changed passed-on  2dup st st-foreign passed-on'''
-new = '''  2dup st st-changed passed-on'''
+old = '''#states 1 ?do 2dup i founds passed-on loop drop ;'''
+new = '''state-foreign 1 ?do 2dup i founds passed-on loop drop ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "trust: only the replaced import itself is told, not what rests on it"
 
@@ -489,7 +481,7 @@ reason = "trust: any constant of the name in the module counts as the import"
 [[fault]]
 id = "imports-unpaired"
 file = "src/cli/elab.fs"
-old = '''imports-paired ok? 0= if unreadable then ;'''
+old = '''imports-paired ok? 0= if ?imports-changed unreadable then ;'''
 new = '''imports-paired drop ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "modules that do not pair with their data are asked all the same"
@@ -505,15 +497,15 @@ reason = "trust: a constant that is in the own map twice hides that another is m
 [[fault]]
 id = "envs-base-unused-known"
 file = "src/bridge/session.fs"
-old = '''dup cl-written? if known! else drop then'''
-new = '''known!'''
+old = '''dup cl-written? if made-known! else drop then'''
+new = '''made-known!'''
 test = "$GFORTH tests/bridge/session.fs"
 reason = "a Quot that the small base does not use counts as checked, so its second use has no verdict"
 
 [[fault]]
 id = "paired-after-pass-2"
 file = "src/cli/elab.fs"
-old = '''  el el-module @ if exit then
+old = '''  el el-module @ kss-open? and if exit then
   el el-final'''
 new = '''  el el-final'''
 test = "$GFORTH tests/cli/elab.fs"

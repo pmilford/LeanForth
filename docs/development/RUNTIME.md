@@ -67,7 +67,7 @@ shadowed and 223 exports are bound:
 | `tasks.fs` | Lean's task manager run by one thread (part P3b): `Task.spawn`, `map`, `bind`, `get`, `IO.asTask`, `mapTask`, `bindTask`, `wait`, `waitAny`, `cancel`, `checkCanceled`, `getTaskState`, with their priorities, dependents, deletion and cancellation, and the manager's start and end around `main` ([below](#tasks-on-one-thread)); against pinned Lean's compiled program by `tests/il/fixtures/Tasks.lean` | object.cpp 722-1303, io.cpp 1545-1600, EmitC's main |
 | `region.fs` | Lean's compacted regions, the memory image of a module file (`.olean`, slice 5a): `compacted-region-read` and `-free`; the header's checks with Lean's IO errors, the parts' base addresses, the one walk over a file's objects that relocates their pointers and rewrites big numbers from GMP's layout, and every malformed file refused with a userError; the format's facts once, for the writer to come ([MODULE_FILES.md](MODULE_FILES.md)); against pinned Lean's answers by `tests/rt/region_fixture.py` | compact.cpp 472-686, module.cpp 106-206 and 440-660 |
 | `interp.fs` | the IR interpreter's exports that an import reaches (slice 5a): `run-mod-init-core` (a module's initialiser compiled in the program: the seed's `I` records) and `eval-const` (a constant's value or a function's closure, from the program image, `src/il/image.fs`, or compiled from the environment's IR at its first call, `src/il/program.fs`, slice M1) and `run-init` (an imported `[init]` declaration run and its value kept), with Lean's errors as exceptions that carry their text (`rt-exception`, -4315: a `sorry`, an unknown declaration, an `extern` without native code when called, and when read as a constant, an `[init]` value read too early, a struct's "not implemented yet"); the option `interpreter.prefer_native=false` is refused by name (`rt-not-native`, -4316); without a loaded image, code is refused (`rt-no-interpreter`, -4313); so is the initialiser of a module whose `--reached` seed cut it (a `P` record: `rt-init-cut`, -4314) | ir_interpreter.cpp 273 (`box_t`), 1160-1200 (`run_boxed`, `lean_eval_const`, `lean_run_mod_init_core`) |
-| `sync.fs` | mutexes (base, recursive, shared), condition variables and promises for one thread (part P3a): a lock's state in its external object; a lock the one thread would wait for forever, a condition variable's wait, `IO.Promise.new` while the initialisers run and a dropped promise's `result!` are internal panics; a promise's task is a task of `tasks.fs` that is never queued (Lean's promised state), resolved once, with `none` when the promise is freed unresolved (`del-promise`); against pinned Lean by `tests/il/fixtures/Sync.lean` | mutex.cpp, object.cpp 1305-1352, io.cpp 1637-1649 |
+| `sync.fs` | mutexes (base, recursive, shared), condition variables and promises for one thread (part P3a): a lock's state in its external object; a held lock and a condition are waited for like a task; a wait that nothing can end, `IO.Promise.new` while the initialisers run and a dropped promise's `result!` are internal panics; a promise's task is a task of `tasks.fs` that is never queued (Lean's promised state), resolved once, with `none` when the promise is freed unresolved (`del-promise`); against pinned Lean by `tests/il/fixtures/Sync.lean` | mutex.cpp, object.cpp 1305-1352, io.cpp 1637-1649 |
 
 ## Objects and memory
 
@@ -214,9 +214,10 @@ compiled callers.
 - `ByteArray.get!` and `set!` out of bounds are quiet (lean.h's give 0 and the array
   unchanged without a message); `Array`'s print Lean's message.
 - Tasks follow Lean's task manager on one thread ([below](#tasks-on-one-thread)). A thunk
-  forced while it runs is an internal panic (Lean's would wait).
-- IO: `isTty` is false; `lock` does nothing; `metadata` has the size, one link, the type
-  file and time 0; the monotonic clocks are the wall clock (Gforth's `ntime`); `getenv`'s
+  forced while another task computes it is waited for, as in Lean; one that forces itself is a deadlock (Lean's never ends).
+- IO: `isTty` is false; `lock` does nothing; `metadata` and `symlinkMetadata` ask the system's `stat`, as Lean does, and never open
+  the file (refused and noted on a host that is not x86-64 Linux); `IO.sleep` waits by the system's `poll` and its monotonic clock (`sleep-until`), since Gforth's
+  `ms` executes what stands in its event pipe; `IO.monoMsNow` and `IO.monoNanosNow` read the same clock, in microseconds; `getenv`'s
   empty value reads as unset; `get-stdout` and the other streams need Lean's
   `IO.FS.Stream.ofHandle` (`stream-of-handle`, a hook that the seed's export sets). `IO.getTID`
   (`io-get-tid`) is the process id in `main`, as Linux gives the main thread, and the
@@ -255,41 +256,64 @@ modules, then calls `lean_init_task_manager`, runs `main`, then
   `m_head_dep`); when it finishes each dependent is queued, or run at once by the thread
   that finished it when it was made with `sync := true`. Of a finished task, with sync,
   they run at once.
-- **Waiting** (`Task.get`, `IO.wait`, `IO.waitAny`) runs queued tasks until the task waited
-  for has finished: the task itself when it is queued, else the one it waits for
+- **Waiting** (`Task.get`, `IO.wait`, `IO.waitAny`; `suspend ( x test demand -- )`): the waiter keeps the stacks it is on, and
+  a loop on stacks of its own ([lib/area.fs](FORTH_LIBRARY.md#areas)) goes on. It asks the waiters, the newest first, whether their wait
+  is over, and goes back to the first such; else it runs a task, which can wait in its turn. So waits may end in any order, as with
+  Lean's threads, and there are as many areas as tasks that wait, at most 4,000 (`waiters-most`; beyond it, or without memory
+  for one more, a message and the THROW `rt-many-waits`, status 3 of `elab`). An area has the sizes of the main program's stacks.
+  The loops' areas are kept and used again.
+- **Which task** the loop runs: for the newest waiter the task waited for itself when it is queued, else the one it waits for
   (followed), else the next of the queues; for a wait inside a task the first one whose dependency has finished comes
   before those just spawned. Lean's threads give no order between the two; the woken one may
-  be of a lower priority. After 256 of them in one wait (`woken-most`) the queue's next has its turn, as a chain of tasks that
-  map a finished one until a spawned task stops them would else never end. A spawned one, run above the suspended waiter,
-  can come to wait for that waiter, a deadlock: with `Elab.async` on, Lean's default, two theorems by `decide +kernel` after
-  any other declaration did that in `elab` until 2026-12-22, each proof waiting for the kernel's Environment
-  after the one before it. Each runs as a pool worker would: its heartbeat
+  be of a lower priority. Each choice that passes over the first of the queues counts: a task waited for, a woken one, a waiter that
+  goes on. After 256 of them (`passed-most`, a judgment, well under `waiters-most`) the waiter that has waited longest goes on, if its wait is over, and then the
+  queues' first has its turn: a chain of tasks that map a finished one until a spawned task stops them, or two tasks that wake
+  each other by turns, would else keep it waiting for ever. While 2,000 or more tasks wait (half of `waiters-most`) no woken task goes before
+  the queues' first: each task of such a chain can wait too, and several chains need several turns before there are too many waits. (A look that runs a task never takes the count back, so tasks that look now and then
+  do not keep the longest waiter waiting.) After a million waits ended with no task begun a line on standard error says so.
+- **What a task finds**: each runs as a pool worker would: its heartbeat
   count from 0 and on standard streams of its own (Lean's are per thread), the waiter's
-  kept, `IO.checkCanceled` reading its flag. With nothing left to run and the task not
-  finished, the program is deadlocked: a message and the THROW `rt-deadlock`, which
+  kept, `IO.checkCanceled` reading its flag. A THROW that a task does not catch goes to the newest waiter. With nothing left to run and
+  no wait over, the program is deadlocked: a message and the THROW `rt-deadlock`, which
   `elab` reports with status 2.
   `IO.waitAny` gives the first task of the list that has finished, as `wait_any_check`.
+- **Gforth 0.7.3** has no guarded areas (`areas?`): there a wait runs the tasks on the waiter's own stack, one above the other, and a
+  task that waits for what only a waiter below it would do is a deadlock.
 - **`IO.getTaskState`** (and `IO.hasFinished`, `IO.Promise.isResolved`) only reads the
   state, as Lean's `lean_io_get_task_state` does. In Lean the tasks progress because its
   worker threads run between two looks; here nothing runs unless the one thread runs it.
   So after `look-patience` (16) looks at unfinished tasks, of any task, with no task run
   since, a look runs one step of the queues (review tr-p3c M1): a loop polling one task
   or several in turn ends, and a program that looks fewer times before it makes what the
-  task waits for reads what Lean reads. This is an **approximation** of Lean's workers,
-  forced by one thread without suspendable tasks, and it can still differ: a task stepped
-  at the 16th look that then waits for what only the poller would make after it is a
-  deadlock (status 5 of `run`, 2 of `elab`), where Lean finishes; and a task that runs until
-  it is canceled, stepped by a look, runs for ever where Lean's poller goes on. The real
-  cure is suspendable tasks (a stack of their own for each task, so that a task waiting
-  gives the thread back). Lean's front end looks once and then waits or goes another way
+  task waits for reads what Lean reads. The looker is put aside for it like a waiter, until a task has run or another waiter has gone on, or nothing
+  else is there to go on. So the 16 looks are one of the orders that Lean's threads can give: a task that a look began may wait for the looker. Still
+  different: a task that runs until it is canceled, begun by a look, runs for ever where Lean's poller goes on; and so does a loop that only reads a reference until another task writes it, as it neither waits, looks nor sleeps. (On Gforth 0.7.3 the
+  task runs on the looker's own stack.) Lean's front end looks once and then waits or goes another way
   (`traceBlock`, `SnapshotTask.get?`, `AddConstAsyncResult.commitCheckEnv`); only the
   server's loops poll.
+- **`IO.sleep`** outside `unswitched` puts the sleeper aside until its time is up (`sleeps`); others run meanwhile, and with nothing
+  left to run the process sleeps until the first sleeper is due. So a loop that sleeps until another task has written something, or until
+  `IO.checkCanceled`, ends. The time is the system's monotonic clock (`steady-us` in `lib/process.fs`): a clock set back or forward changes no sleep, and a signal does not start one again
+  (on a host without the system's calls, Gforth 0.7.3 among them, it is the wall clock). Inside `unswitched`, or with no other task there, it only sleeps: by the system (`sleep-ms`), as Gforth's
+  `ms` would execute what stands in Gforth's event pipe. A sleep can be longer than asked, by what the others take.
+- **What a waiting task has**: a thunk it computes, a reference it has taken out (`ST.Ref.modify`), and a lock are waited for in the same way
+  (`fill-wait` in `io.fs`, `sync.fs`). A recursive mutex knows the stack that has it, as one stack stands for one thread of Lean's: a `sync` task that runs on the holder's stack has it too, another task waits, and its `tryLock` gives false. (On Gforth 0.7.3, with one stack, it knows the task.)
+  Who lets a lock go, or puts a reference back, steps aside if a task that waits for it could go on: he becomes one more who waits for it, and the one who has waited longest goes first. Else he could take it again at once, for ever (`steps-aside`; the whole rule: [SUSPENDABLE_TASKS.md](../design/SUSPENDABLE_TASKS.md), section 6). Two tasks that lock and unlock a million times by turns, while no task begins, bring the line `tasks only wake each other, and none begins` on standard error once; the run goes on, and no status depends on it. C++ promises no such order, but in Lean the other gets it in practice. `Condvar.wait` lets the lock
+  go, waits for the next notification and takes the lock again; `notifyOne` ends every wait, which C++ allows: Lean's callers ask
+  their condition again, and a program that calls `wait` without asking can see the difference. A closed term is not waited for: two tasks at once compute it twice, with the same value, where Lean's second one waits. A wait there would be refused inside a kernel check.
 - **Deletion and cancellation**: a task whose last count goes before it finished is
   canceled and its closure let go unrun (unless it keeps itself alive: `IO.asTask`,
   `mapTask`, `bindTask`); its record is freed when its queue, its dependency or its run
   reaches it. `IO.cancel` sets the flag, which the dependents inherit when the task
   finishes; `IO.checkCanceled` is the running task's flag, and true while the manager
-  shuts down. `lean_finalize_task_manager` runs every task still queued.
+  shuts down. `lean_finalize_task_manager` runs every task still queued, and every waiting task to its end; one that can never go on
+  is a deadlock.
+
+- **Work that no task may cut into** (LeanForth's, not Lean's): while `unswitched ( i*x xt -- j*x )` runs xt, no task runs.
+  A wait for a task not finished is an internal panic, a look only reads, and a `sync` task that is woken is
+  queued at the highest level, to run at the next wait. No waiter goes on either, and a switch counts like a task run. A wait while
+  Forth compiles is refused in the same way. The kernel bridge runs each check so
+  ([BRIDGE.md](BRIDGE.md#no-other-task-runs-in-a-check)). `pin-broken?` says for good that one ran or was to run.
 
 **State.** The queues, the task being run and the manager's state are fields of the
 current context's `rt-heap` record (`heap.fs`), so two contexts (part P6's workers)
@@ -302,10 +326,7 @@ them.
 **Where a multi-threaded Lean may differ.** A result that depends on timing: the order
 in which two tasks' effects happen (two tasks printing), a state read while a task runs
 (`IO.getTaskState` gives running only for the task being run, never for a queued one a
-worker has started), and how far a canceled task got before it checked. And one thread
-stops where Lean's finishes: a task run inside a wait that itself waits for what only the
-suspended waiter below it would make (Lean's waiter is another thread and goes on). Woken tasks first makes that rarer
-and does not end it: what the waiter needs may itself be a task just spawned, queued behind another that waits for the waiter.
+worker has started), and how far a canceled task got before it checked.
 Demand-first waiting (the task waited for run out of turn) gives an order that some Lean run
 can give, but only a Lean with at least as many workers as tasks queued ahead of it; Lean's
 default is the hardware's concurrency, so a program may print what its usual run does not
@@ -315,6 +336,31 @@ fixture `tests/il/fixtures/Tasks.lean` holds only programs whose output pinned L
 compiled program prints the same in five runs (`scripts/il_fixtures.py`); its 54 cases
 (one a closed term that makes a promise, computed at its first read) agree
 (`tests/il/run-fixtures.py`).
+
+**A file that needs it.** `Mathlib/Analysis/LocallyConvex/WithSeminorms.lean` stopped with a deadlock until 2026-12-23. With LF the folder
+of LeanForth and GFORTH the path of `gforth-fast`, in the folder of a built Mathlib for the pinned Lean (4 GB of memory, 6 to 8 minutes):
+
+```sh
+B=.lake/build/lib/lean F=Mathlib/Analysis/LocallyConvex/WithSeminorms P=$(dirname "$(dirname "$(readlink -f "$LEAN")")")/lib/lean:$B
+for p in LeanSearchClient Qq aesop batteries importGraph plausible proofwidgets; do P=$P:.lake/packages/$p/.lake/build/lib/lean; done
+"$LF"/bin/leanforth elab -D pp.unicode.fun=true -D autoImplicit=false -D maxSynthPendingDepth=3 --seeds "$SEEDS" --lean-path "$P" \
+  --json --compare $B/$F.olean $F.lean; echo "status $?"
+```
+
+It ends with status 0 and `"same":true`, 187 constants `equal` and none `different`.
+
+**Another order of the tasks.** Any order is one that Lean's threads allow, so a file's status and constants must not depend on it. The elab corpus is
+run once more in a copy N of the repository in which the queues give their newest task first (a change for this test only):
+
+```sh
+mkdir "$N" && git archive HEAD | tar x -C "$N"
+sed -i 's/if fifo-pop dup unlisted/if dup [ lf-lib-private >order ] fifo-live [ previous ] 1- cells + @ dup rot fifo-remove drop dup unlisted/' "$N"/src/rt/tasks.fs
+for i in 1 2; do python3 "$N"/tests/elab/elab_corpus.py --seeds "$SEEDS" --lean "$LEAN" --gforth "$GFORTH" --part $i/2 > newest-$i.log 2>&1 & done; wait
+```
+
+A run that differs from the plain corpus must differ only in the order of what tasks print. Three cases end
+otherwise: `woken-chain`, `woken-chain-that-waits` and `ten-woken-chains` make a new task at every look and end only when an older
+one has run, which this order never reaches: the first does not end, the other two stop with status 3 (all 208 runs, 2026-12-24).
 
 ## Not here yet
 

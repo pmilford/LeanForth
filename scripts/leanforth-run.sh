@@ -154,7 +154,8 @@ if [ "${1:-}" = run ] || [ "${1:-}" = elab ]; then
       --lean-path)
         [ $# -ge 2 ] || { printf 'leanforth %s: --lean-path needs a folder\n' "$lf_command" >&2; exit 4; }
         lf_path=$lf_path${lf_path:+:}$2; shift 2 ;;
-      --seed | --seeds | --compare) lf_args+=("$1"); shift; [ $# -gt 0 ] && { lf_args+=("$1"); shift; } ;;
+      --seed | --seeds | --compare | --all | --jobs | --results | --max-memory | --max-seconds | --free | --packed)
+        lf_args+=("$1"); shift; [ $# -gt 0 ] && { lf_args+=("$1"); shift; } ;;
       -D) lf_args+=("$1"); shift; [ $# -gt 0 ] && { lf_args+=("$1"); shift; } ;;
       --* | -D*) lf_args+=("$1"); shift ;;
       *) break ;;
@@ -163,6 +164,7 @@ if [ "${1:-}" = run ] || [ "${1:-}" = elab ]; then
   if [ -n "$lf_path" ]; then
     LEAN_PATH=$lf_path${LEAN_PATH:+:$LEAN_PATH}; export LEAN_PATH
   fi
+  LEANFORTH_LAUNCHER=$root/bin/leanforth; export LEANFORTH_LAUNCHER   # elab --all --separate starts it
   "$GFORTH" -m 1G -d 64M -r 128M -l 64M "$root/src/load/$lf_command.fs" \
     -e "$lf_entry_word (bye)" "${lf_args[@]}" "$@" </dev/null
   status=$?

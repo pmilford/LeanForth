@@ -693,7 +693,7 @@ each other).
   coverage. Without this, every push after a merge's documentation commit
   would have re-run the whole suite.
 - **Data outside git** (2026-12-22). The targets that run Lean's own code
-  (`test-elab-1` to `-5`, `test-elab-modules`, `test-il-init`, `-lean`,
+  (`test-elab-1` to `-5`, `test-elab-modules`, `test-elab-all`, `test-il-init`, `-lean`,
   `-frontend`, `-import`, `-mathlib`, `test-kernel-calls`) need the seeds
   (`SEED=DIR`), and `test-il-mathlib` a built Mathlib too (`MATHLIB=DIR`); both
   default to the main checkout's folders. Without them a user's run says
@@ -1341,8 +1341,13 @@ another built library that imports Mathlib in the same way: Physlib, whose sampl
 `tests/elab/physlib-sample.txt` (100 by size, 100 by folder, over its roots `Physlib`, `PhyslibAlpha` and
 `QuantumInfo`). The command, what is read from a library's `lakefile.toml`, the verdicts, what a stored result depends
 on, `--resume` and the exit statuses are in the script's own text. Its unit target is `test-mathlib-survey-unit` and
-its planted faults are `tests/mutants/faults.d/tr-s1-survey.toml` and `tr-survey-library.toml`; both run without
-Lean, Gforth, Mathlib or Physlib.
+its planted faults are `tests/mutants/faults.d/tr-s1-survey.toml`, `tr-survey-library.toml` and `tr-all.toml`; both run
+without Lean, Gforth, Mathlib or Physlib.
+
+With `--one-run` the files go through one run of `elab --all`, which checks each imported constant once for all of them
+(ADR 0025), in place of an `elab` for each: `scripts/survey_one_run.py`, whose text says what is stored and measured.
+Verdicts, `--resume` and the report are the same, with the seconds of the library and of the files at its end. A run that
+is cut loses only the files under way, but the next one checks the library again.
 
 ## Failure paths and allocation-failure injection (plan tasks 2.2.4, 1.4.6)
 
@@ -1708,6 +1713,11 @@ commands on a tiny Forth file with a known never-run branch):
    `--drop-baseline FILE` removes one). `make daily`'s `make coverage-check`
    then checks the count over all of `make test`; a tier checks the branch's
    own changed lines (`make cover-changed`, below).
+
+**Copies of a process** (2026-12-22). A copy made by `src/lib/process.fs` ends by the system's call, so Gforth's
+BYE never writes its counts. A test whose copies do the work includes `tests/support/copy-coverage.fs` after
+`process.fs`: under coverage each copy then writes its counts as a run of its own; without coverage it does nothing.
+A copy ended by a signal has no counts.
 
 **Which unit tests** (`make cover` and `make cover-changed`; 2026-11-19). The
 unit test files that load a source file are the Forth files under `tests/`

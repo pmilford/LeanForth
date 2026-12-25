@@ -1,0 +1,92 @@
+# Planted faults of the rule that a file imports what its text says, in a full check (ADR 0024 R10); those of
+# text-imports.fs's own words are in trust-imports.toml.
+
+[[fault]]
+id = "imports-unasked"
+file = "src/cli/elab.fs"
+old = '''?rechecked  ?text-imports  0 io-exit!'''
+new = '''?rechecked  0 io-exit!'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust: a file whose code forged its list of imports is accepted, and its importer proves False"
+
+[[fault]]
+id = "imports-asked-first"
+file = "src/cli/elab.fs"
+old = '''?rechecked  ?text-imports  0 io-exit!'''
+new = '''?text-imports  ?rechecked  0 io-exit!'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a proof that the second check rejects is not told: status 2 for 1"
+
+[[fault]]
+id = "imports-of-module-files-only"
+file = "src/cli/elab.fs"
+old = '''  no-errors? if text-imports-kept?'''
+new = '''  el el-module @ 0= ?exit  no-errors? if text-imports-kept?'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust: a file without the `module` header may forge its imports"
+
+[[fault]]
+id = "imports-kernel-unasked"
+file = "src/bridge/text-imports.fs"
+old = '''kenv-header first-reads? swap written-reads? and ;'''
+new = '''drop written-reads? ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust: the kernel's copy of the header, over which the file was checked, is not asked"
+
+[[fault]]
+id = "imports-changed-undecided"
+file = "src/cli/elab.fs"
+old = '''what the file imports: nothing of it counts"
+  exit-undecided fail ;'''
+new = '''what the file imports: nothing of it counts"
+  2drop ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust: the changed imports are seen and let pass"
+
+[[fault]]
+id = "imports-list-line-unread"
+file = "src/bridge/units.fs"
+old = '''  flag un un-text-imports !'''
+new = '''  flag drop true un un-text-imports !'''
+test = "$GFORTH tests/bridge/units.fs"
+reason = "trust: a file in a list whose code changed its imports is accepted"
+
+[[fault]]
+id = "imports-list-line-unasked"
+file = "src/bridge/units.fs"
+old = ''' text-imports? flag+ line. ;'''
+new = ''' 2drop true flag+ line. ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust: the copy that ran the file's code says in every case that the imports are the text's"
+
+[[fault]]
+id = "imports-list-unasked"
+file = "src/cli/elab.fs"
+old = '''handed-checked then  ?text-imports'''
+new = '''handed-checked then'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust: the checking copy does not ask whether the file has the imports of its text"
+
+[[fault]]
+id = "imports-list-partial"
+file = "src/cli/elab.fs"
+old = '''el el-module @ no-errors? or 0= and ;'''
+new = '''el el-module @ el el-final @ or 0= and ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "trust: in a list, a file whose code changed its imports has declarations reported as accepted"
+
+[[fault]]
+id = "imports-list-unread-plain"
+file = "src/cli/elab.fs"
+old = '''if ?imports-changed unreadable then'''
+new = '''if unreadable then'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a file whose code emptied its list of regions is told as a fault of LeanForth, status 5"
+
+[[fault]]
+id = "imports-list-unread-module"
+file = "src/cli/elab.fs"
+old = '''  trusting? 0= if ?imports-changed then'''
+new = '''  '''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "such a file with the header has another status alone than in a list"

@@ -92,6 +92,11 @@
    "never_run": 1,
    "reason": "unreachable: convert-stored.fs:87 cvs-count's else: a constant of a stored type is a declaration of the library, which refuses an export naming one it does not declare"
   },
+  "src/cli/elab-all.fs": {
+   "blocks": 506,
+   "never_run": 1,
+   "reason": "unreachable: elab-all.fs:556, no copies on this system: Gforth 1.0 on x86-64 Linux, where coverage is measured, has them; no-copies itself is tested by a direct call (tests/cli/elab-runs.fs)"
+  },
   "src/cli/leanforth-convert.fs": {
    "blocks": 164,
    "never_run": 1,
@@ -922,6 +927,11 @@
    "never_run": 49,
    "reason": "COV2 2026-11-12, unreachable by design: the defaults main.fs replaces whenever the checker loads -- lf-whnf-known's (235) and its answer (243: caches.fs's hook answers only for a node with a data word, which lf-whnf-word answers first), and the default iota hook lf-whnf-recursor?, lf-whnf-iota-const and lf-whnf-iota-head's constant branch (442-453, iota.fs's lf-iota replaces it); lf-whnf-ended (469) is used nowhere. The other failure exits are not yet reviewed"
   },
+  "src/lib/area.fs": {
+   "blocks": 44,
+   "never_run": 1,
+   "reason": "unreachable: in a process that lives to be counted: area.fs:74 area-died ends the process with status 1 (bye), and the counts go with it; tests/lib/test_area.py runs it in processes of its own and asks for that status, planted fault area-status"
+  },
   "src/lib/bigint.fs": {
    "blocks": 289,
    "never_run": 0
@@ -957,6 +967,11 @@
    "blocks": 202,
    "never_run": 5,
    "reason": "measured 2026-11-12 at 3ac0558, not yet reviewed"
+  },
+  "src/lib/copies.fs": {
+   "blocks": 219,
+   "never_run": 1,
+   "reason": "unreachable: copies.fs:122, no copies on this system: Gforth 1.0 on x86-64 Linux, where coverage is measured, has them; tests/lib/copies.fs runs it on Gforth 0.7.3 (make test-hosts)"
   },
   "src/lib/decimal.fs": {
    "blocks": 50,
@@ -1021,6 +1036,11 @@
   "src/lib/pqueue.fs": {
    "blocks": 58,
    "never_run": 0
+  },
+  "src/lib/process.fs": {
+   "blocks": 108,
+   "never_run": 1,
+   "reason": "unreachable: for the counter alone: process.fs:138, process-end's system call, which every copy runs: the process ends in it, so its count is never written (tests/support/copy-coverage.fs writes the others just before)"
   },
   "src/lib/runs.fs": {
    "blocks": 141,
@@ -1226,6 +1246,11 @@
    "blocks": 271,
    "never_run": 1,
    "reason": "unreachable: string.fs:284 name-part: equal hashes of two names whose parents differ in being the anonymous name would need a collision of Name.hash (mix-hash of 1723 against that of a non-anonymous parent); equal hashes with different parts are tested"
+  },
+  "src/rt/tasks.fs": {
+   "blocks": 409,
+   "never_run": 3,
+   "reason": "unreachable: tasks.fs:266 ran? is called only where Gforth makes no areas (0.7.3); coverage is measured on Gforth 1.0, which has them. tests/rt/tasks.fs on 0.7.3 (make test-hosts) runs it: broken there, wait-for and task-get fail (2026-12-24)"
   }
  },
  "runs": 2759

@@ -18,10 +18,12 @@
 \ is read whole and checked when its seed is loaded, so a malformed one is refused there,
 \ at its line; its name, parameters and place in the file are kept, and its body is read
 \ again and compiled when a call, an initialiser or an X record first needs it, from the
-\ file opened a second time (a /source), which stays open as long as the loader. A body
-\ whose record is not the same text again (its hash is kept; the file was written over
-\ meanwhile) is said on standard error, as is any body that does not compile when a run
-\ needs it, and a call of it THROWs. A pipe cannot be read again: refused, unsupported.
+\ file's text, which the loader keeps in memory (a /source). No file stays open: the
+\ programs that run could write to it, and what becomes of the file later changes nothing.
+\ A body whose record is not the same text again (its hash is kept; the file was written
+\ over between the two readings) is said on standard error, as is any body that does not
+\ compile when a run needs it, and a call of it THROWs. A pipe cannot be read again:
+\ refused, unsupported.
 \ load-all ( loader -- ) compiles every body left, in the seeds' order, for a report on
 \ all of them (run.fs's --stats, --missing, --trace-stop and --no-init); load-verbose
 \ compiles each as it is read; load-free compiles what is left first, since a stub could
@@ -77,7 +79,7 @@
 \   1000000 load-new drop constant ld
 \   s" tests/il/fixtures/run.seed" false ld load-seed .   \ prints the ok outcome
 \
-\ State: a loader record per caller, with its seeds' files open; what the
+\ State: a loader record per caller, with its seeds' texts; what the
 \ declarations compile into
 \ (decls.fs's word lists), which stays.
 
@@ -95,8 +97,8 @@ require ./stubs.fs
 require ./emit.fs
 
 lf-il-private module-open
-\ A seed file open a second time, to read a body from it at the body's first use; its
-\ loader's arena and emitter.
+\ A seed file's whole text, to read a body from it at the body's first use; its loader's
+\ arena and emitter.
 begin-structure /source
   /seed +field src-seed
   field: src-next
@@ -215,7 +217,7 @@ rt-needs obj-tag ctor-get take-field inc dec string-text
   dup outcome-invalid = if drop dup twice then
   ok? 0= if dup failed-report then ;
 \ The body of info read again from src: the F record at its place, of the same text as
-\ when the seed was loaded (a seed file written over while its program runs has another).
+\ when the seed was loaded (a file written over between the two readings has another).
 : same-text? ( info src -- flag ) src-seed seed-hash@ swap info-hash @ = ;
 : body-record? ( src -- flag ) src-seed seed-record ok? swap [char] F = and ;
 : body-read ( info src -- decl true | false ) {: info src :}
@@ -310,13 +312,13 @@ rt-needs obj-tag ctor-get take-field inc dec string-text
     ?dup 0= if lazies-closed drop outcome-ok exit then record-readers xt-table@ execute
   repeat nip ;
 
-\ A seed's file open again as ld's newest source.
+\ A seed's text as ld's newest source.
 : source-new ( ld -- src ) /source allocate if drop outcome-full seed-fail then
   dup /source erase {: ld src :} ld ld-em @ src src-em !
   ld ld-sources @ src src-next !  src ld ld-sources !  src ;
 : source-open ( c-addr u ld -- outcome )
   dup ld-arena @ swap ['] source-new catch if 2drop 2drop outcome-full exit then
-  src-seed seed-open ;
+  src-seed seed-open-whole ;
 : sources-free ( ld -- ) ld-sources cell-take
   begin ?dup while dup src-next @ swap dup src-seed seed-close free drop repeat ;
 
@@ -355,7 +357,7 @@ lf-il-private set-current
 \ file that does not open is left to seed-open to refuse.
 : placeable? ( c-addr u -- flag ) r/o open-file if drop true exit then
   >r 0 0 r@ reposition-file 0= r> close-file drop ;
-\ The seed file c-addr u opened twice: for its records, and as the source of its bodies;
+\ The seed file c-addr u read twice: for its records, and as the source of its bodies;
 \ unsupported, nothing read, when it is a pipe.
 : seed-files ( c-addr u ld -- outcome ) {: ld :}
   2dup placeable? 0= if 2drop outcome-unsupported exit then

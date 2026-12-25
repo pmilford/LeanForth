@@ -12,17 +12,19 @@ reason = "an axiom reached only through a block that B3 rejects is missing from 
 [[fault]]
 id = "elab-proved-by-names"
 file = "src/cli/elab.fs"
-old = ''': proved? ( d -- flag ) dup decl-axioms-agree ?listed  decl-axioms lf-env-unproved 0= ;'''
-new = ''': proved? ( d -- flag )
-  decl-axioms-agree drop cli-tally-state tallied-named @ lf-env-unproved 0= ;'''
+old = '''  dup ['] axioms-under decl-axioms-agree ?listed
+  trusting? if seen-proved? else decl-axioms lf-env-unproved 0= then ;'''
+new = '''  dup ['] axioms-under decl-axioms-agree drop
+  trusting? if seen-proved? else drop cli-tally-state tallied-named @ lf-env-unproved 0= then ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "elab calls a theorem proved when the names of its axioms are missing, whatever the kernel's bits say"
 
 [[fault]]
 id = "elab-names-unlike-bits"
 file = "src/cli/elab.fs"
-old = ''': proved? ( d -- flag ) dup decl-axioms-agree ?listed  decl-axioms lf-env-unproved 0= ;'''
-new = ''': proved? ( d -- flag ) decl-axioms lf-env-unproved 0= ;'''
+old = '''  dup ['] axioms-under decl-axioms-agree ?listed
+  trusting? if seen-proved? else decl-axioms lf-env-unproved 0= then ;'''
+new = '''  trusting? if seen-proved? else decl-axioms lf-env-unproved 0= then ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "elab gives a verdict for a slot whose named axioms are not those of its bits, instead of an internal fault"
 
@@ -207,7 +209,7 @@ reason = "check names no axiom, for want of room or because the list is wrong, a
 [[fault]]
 id = "check-names-unlike-bits"
 file = "src/cli/tally.fs"
-old = '''  over decl-axioms-agree ok-then2? if lf-env-axiom-deps then'''
+old = '''  over ['] lf-env-axiom-deps decl-axioms-agree ok-then2? if lf-env-axiom-deps then'''
 new = '''  lf-env-axiom-deps'''
 test = "$GFORTH tests/cli/leanforth.fs"
 reason = "check prints a list of axioms that is not what the declaration's check recorded, with status 0"
@@ -232,8 +234,8 @@ reason = "elab calls a want of memory for the list of axioms an internal fault"
 [[fault]]
 id = "elab-listed-not-proved"
 file = "src/cli/elab.fs"
-old = ''': proved? ( d -- flag ) dup decl-axioms-agree ?listed  decl-axioms lf-env-unproved 0= ;'''
-new = ''': proved? ( d -- flag ) dup decl-axioms-agree ?listed  decl-axioms 0= ;'''
+old = '''else decl-axioms lf-env-unproved 0= then ;'''
+new = '''else decl-axioms 0= then ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a theorem that rests on Classical.choice alone is not proved for elab"
 

@@ -43,7 +43,7 @@ reason = "the exported and the private part of a constant with other types"
 
 [[fault]]
 id = "k3-bodies-unchecked"
-file = "src/bridge/recheck.fs"
+file = "src/bridge/compare.fs"
 old = '''  2dup theorems? if ['] cinfo-val 2each same-type? else 2drop false then ;'''
 new = '''  ['] cinfo-val 2each same-type? ;'''
 test = "$GFORTH tests/bridge/recheck.fs"
@@ -52,8 +52,8 @@ reason = "another object than the file saw with its body taken as the same"
 [[fault]]
 id = "k3-left-out-unread"
 file = "src/bridge/recheck.fs"
-old = '''  rv rv-rest @ if exit then true rv rv-rest !  mp-rest mp-index'''
-new = '''  rv rv-rest @ if exit then true rv rv-rest !'''
+old = '''[: mp-rest mp-index unread-kept ;]'''
+new = '''[: unread-kept ;]'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "a module that Lean left out never read"
 
@@ -77,7 +77,7 @@ reason = "a declaration over a refused one of the file goes to the kernel withou
 [[fault]]
 id = "k3-clash-unseen"
 file = "src/bridge/recheck.fs"
-old = '''  dup found-real over rv rv-clashes nmap@ if 2drop clashing exit then'''
+old = '''  dup sole? if dup found-real else 0 then'''
 new = '''  dup found-real'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "two constants of one name in hidden modules: the first taken"
@@ -134,8 +134,8 @@ reason = "the kernel's refusal in pass 2 taken as accepted"
 [[fault]]
 id = "k3-pass2-left-out"
 file = "src/cli/elab.fs"
-old = '''  ?rechecked  0 io-exit!  report'''
-new = '''  0 io-exit!  report'''
+old = '''  ?rechecked  ?text-imports'''
+new = '''  ?text-imports'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "the report reads pass 1's slots"
 
@@ -201,18 +201,10 @@ reason = "pass 2 checks over slots by the exported view's rule"
 [[fault]]
 id = "k3-exported-refusal-rejects"
 file = "src/bridge/add-decl.fs"
-old = '''  exported-view @ told? 0= and if exported-text exit-undecided'''
+old = '''  unexplained? if exported-text exit-undecided'''
 new = '''  false if exported-text exit-undecided'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a refusal over the exported view blamed on the import"
-
-[[fault]]
-id = "k3-late-clash-stands"
-file = "src/bridge/recheck.fs"
-old = '''  rv rv-clashed @ <> if reopened else outcome-ok then'''
-new = '''  drop outcome-ok'''
-test = "$GFORTH tests/bridge/recheck.fs"
-reason = "what was checked before a name proved to be two constants' kept"
 
 [[fault]]
 id = "k3-hidden-refused"
@@ -226,8 +218,8 @@ reason = "pass 1 refuses an import whose body names a hidden constant"
 id = "k3-header-unlooked"
 file = "src/bridge/recheck.fs"
 old = '''  header 0= if outcome-invalid exit then
-'''
-new = ''''''
+  0 modules'''
+new = '''  0 modules'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "an Environment of another shape read as if it had a header"
 
@@ -250,16 +242,16 @@ reason = "a private theorem of the file's own taken for an import's axiom"
 [[fault]]
 id = "k3-relaxed-refused"
 file = "src/bridge/recheck.fs"
-old = '''  run-now ks-relaxed? if drop outcome-ok exit then'''
-new = '''  run-now'''
+old = '''  0 source-run source perform  ks-relaxed? if drop outcome-ok exit then'''
+new = '''  0 source-run source perform'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "an unsafe or partial declaration of the file refused in pass 2"
 
 [[fault]]
 id = "k3-rejected-as-relaxed"
 file = "src/bridge/recheck.fs"
-old = '''  run-now ks-relaxed? if drop outcome-ok exit then'''
-new = '''  run-now dup outcome-rejected = if drop outcome-ok exit then'''
+old = '''  0 source-run source perform  ks-relaxed? if drop outcome-ok exit then'''
+new = '''  0 source-run source perform  dup outcome-rejected = if drop outcome-ok exit then'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "what the kernel rejects in pass 2 kept as if it were relaxed"
 
@@ -292,7 +284,7 @@ reason = "a file without the header adds to an Environment that shows hidden pro
 [[fault]]
 id = "k3-view-by-flag-alone"
 file = "src/bridge/add-decl.fs"
-old = '''  dup header-module?  over 5 ctor-get array-size rot 3 ctor-get array-size < or ;'''
+old = '''  dup header-module?  over header-whole array-size rot header-modules array-size < or ;'''
 new = '''  header-module? ;'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "an Environment whose code left isModule false shows hidden proofs as axioms"
@@ -300,8 +292,8 @@ reason = "an Environment whose code left isModule false shows hidden proofs as a
 [[fault]]
 id = "k3-view-by-parts-alone"
 file = "src/bridge/add-decl.fs"
-old = '''  dup header-module?  over 5'''
-new = '''  false  over 5'''
+old = '''  dup header-module?  over header-whole'''
+new = '''  false  over header-whole'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "an Environment of the module system taken for one without it"
 
@@ -341,9 +333,8 @@ reason = "pass 1 looks for the block's own names in the Environment"
 [[fault]]
 id = "k3-mine-hook-lost"
 file = "src/bridge/session.fs"
-old = '''  ks-over 2 cells + @ ?dup if cl-mine! then
-'''
-new = ''''''
+old = '''  ks-over 2 cells + @ ?dup if cl-mine! then ;'''
+new = ''' ;'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "the names a declaration uses are looked up by their text alone"
 
@@ -365,18 +356,10 @@ test = "$GFORTH tests/bridge/recheck.fs"
 reason = "a theorem the file sees taken from another module that has an equal one"
 
 [[fault]]
-id = "k3-twins-found-once"
-file = "src/bridge/recheck.fs"
-old = '''  dup ok? if needs-met drop then ;'''
-new = '''  ;'''
-test = "$GFORTH tests/bridge/recheck.fs"
-reason = "a name of the file's in a module read late is not found"
-
-[[fault]]
 id = "k3-over-twin-alone"
 file = "src/bridge/recheck.fs"
-old = '''  lf-input-count 0 ?do i ks-owner twin = i rests-over? or i over-twin ! loop ;'''
-new = '''  lf-input-count 0 ?do i ks-owner twin = i over-twin ! loop ;'''
+old = '''    2dup library-named? over rests-over? or if rv rv-over mark-on else drop then ;]'''
+new = '''    2dup library-named? if rv rv-over mark-on else drop then ;]'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "what rests on an import's twin shown to the file's check of its own"
 
@@ -423,7 +406,17 @@ reason = "the session counts down constants in memory that was already let go"
 [[fault]]
 id = "k3-regions-before-first-session"
 file = "src/bridge/recheck.fs"
-old = '''rv rv-why held-go  rv /rv erase ;'''
-new = '''rv rv-why held-go  mp-free  rv /rv erase ;'''
+old = '''rv rv-why held-go
+  rv /rv erase ;'''
+new = '''rv rv-why held-go
+  mp-free  rv /rv erase ;'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "a module read in the first check is let go while that check's session still holds its constants"
+
+[[fault]]
+id = "k3-twins-unfound"
+file = "src/bridge/recheck.fs"
+old = ''': imports-checked ( -- ) twins-found library-needs ;'''
+new = ''': imports-checked ( -- ) library-needs ;'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "a name of the file's that an import has too is not found"

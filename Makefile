@@ -397,7 +397,15 @@ test-lib:
 	$(RUN) $(GFORTH) tests/lib/ucell.fs
 	$(RUN) $(GFORTH) tests/lib/memo.fs
 	$(RUN) $(GFORTH) tests/lib/fifo.fs
+	$(RUN) $(GFORTH) tests/lib/area.fs
+	GFORTH=$(GFORTH) $(RUN) python3 tests/lib/test_area.py
+	$(RUN) $(GFORTH) tests/lib/marks.fs
 	$(RUN) $(GFORTH) tests/lib/stopwatch.fs
+	$(RUN) $(GFORTH) tests/lib/proc-status.fs
+	$(RUN) $(GFORTH) tests/lib/process.fs
+	$(RUN) $(GFORTH) tests/lib/message.fs
+	$(RUN) $(GFORTH) tests/lib/copies.fs
+	$(RUN) $(GFORTH) tests/lib/shell-word.fs
 	$(RUN) $(GFORTH) tests/lib/pqueue.fs
 	$(RUN) $(GFORTH) tests/lib/decimal.fs
 	$(RUN) $(GFORTH) tests/lib/fields.fs
@@ -873,6 +881,7 @@ test: test-kernel-calls-unit
 # tool): its sample, verdicts, limits and report over a fake elab, without Lean, Gforth or Mathlib.
 test-mathlib-survey-unit:
 	$(RUN) python3 tests/scripts/test_mathlib_survey.py
+	$(RUN) python3 tests/scripts/test_survey_one_run.py
 .PHONY: test-mathlib-survey-unit
 test: test-mathlib-survey-unit
 test-differential: test-kernel-calls
@@ -1212,6 +1221,8 @@ test-rt:
 	$(RUN) $(GFORTH) tests/rt/facts.fs
 	$(RUN) $(GFORTH) tests/rt/sync.fs
 	$(RUN) $(GFORTH) tests/rt/tasks.fs
+	$(RUN) $(GFORTH) tests/rt/waits.fs
+	GFORTH=$(GFORTH) $(RUN) python3 tests/rt/test_waits.py
 	$(RUN) $(SCRATCH) $(GFORTH) tests/rt/region.fs
 	$(RUN) $(GFORTH) tests/rt/interp.fs
 
@@ -1249,12 +1260,19 @@ test-bridge:
 	$(RUN) $(GFORTH) tests/bridge/inner.fs
 	$(RUN) $(GFORTH) tests/bridge/deep.fs
 	$(RUN) $(GFORTH) -d 16M tests/bridge/deep.fs
+	$(RUN) $(GFORTH) tests/bridge/closure.fs
 	$(RUN) $(GFORTH) tests/bridge/session.fs
 	$(RUN) $(GFORTH) tests/bridge/add-decl.fs
 	$(RUN) $(GFORTH) tests/bridge/ask.fs
 	$(RUN) $(GFORTH) tests/bridge/mdata.fs
 	$(RUN) $(GFORTH) tests/bridge/recheck.fs
+	$(RUN) $(GFORTH) tests/bridge/units.fs
+	$(RUN) $(GFORTH) tests/bridge/pinned.fs
 	$(RUN) $(GFORTH) tests/bridge/compare.fs
+	$(RUN) $(GFORTH) tests/bridge/staged.fs
+	$(RUN) $(GFORTH) tests/bridge/module-view.fs
+	$(RUN) $(GFORTH) tests/bridge/taken.fs
+	$(RUN) $(GFORTH) tests/bridge/units-library.fs
 	$(RUN) $(GFORTH) tests/bridge/lctx.fs
 	$(RUN) $(GFORTH) tests/bridge/inductive.fs
 	$(RUN) $(GFORTH) tests/bridge/cases-on.fs
@@ -1282,16 +1300,22 @@ test-module-export:
 # The command's words in one process (src/cli/olean.fs, tests/cli/olean.fs): no Lean.
 test-cli-olean:
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/olean.fs
+# check --olean ... --session's (src/cli/library.fs, src/bridge/library-session.fs).
+test-cli-library:
+	$(RUN) $(GFORTH) -d 16M -r 16M -l 8M tests/cli/library.fs
 test-olean:
 	GFORTH=$(GFORTH) LEAN=$(LEAN_BINARY) $(RUN) python3 tests/cli/test_olean.py
 # bin/leanforth elab (src/cli/elab.fs, docs/user/ELAB.md): its words over a double of Lean's
 # front end, and with SEED=DIR the corpus of tests/elab against pinned Lean.
 test-cli-elab:
 	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/elab.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/cli/elab-all.fs
 # The corpus takes about 25 minutes of one core and 1.5 GB: five parts, side by side (on a
 # busy machine, on plain gforth, a third of it took more than half an hour).
 ELAB_PARTS := test-elab-1 test-elab-2 test-elab-3 test-elab-4 test-elab-5
-$(ELAB_PARTS) test-elab-modules: RUN := timeout 3600
+$(ELAB_PARTS): RUN := timeout 3600
+# 106 cases, a run of `elab` each: 20 to 30 seconds a case beside other work.
+test-elab-modules: RUN := timeout 7200
 test-elab: $(ELAB_PARTS)
 $(ELAB_PARTS):
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_corpus.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --part $(@:test-elab-%=%)/$(words $(ELAB_PARTS))
@@ -1302,12 +1326,18 @@ test-fork-server:
 # --compare through bin/leanforth, beside module files of pinned Lean and altered ones.
 test-elab-modules:
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_modules.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) && \
-	  $(RUN) python3 tests/elab/elab_compare.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
-.PHONY: test-cli-elab test-elab $(ELAB_PARTS) test-elab-modules test-fork-server
+	  $(RUN) python3 tests/elab/elab_compare.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) && \
+	  $(RUN) python3 tests/elab/elab_area_end.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
+# elab --all: a list of files checked in one run, and each in a process of its own (--separate).
+test-elab-all: RUN := timeout 3600
+test-elab-all:
+	@$(needs-seed) $(RUN) python3 tests/elab/elab_all.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) && \
+	  $(RUN) python3 tests/elab/elab_modules.py --all --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
+.PHONY: test-cli-elab test-elab $(ELAB_PARTS) test-elab-modules test-elab-all test-fork-server
 test: test-cli-elab test-fork-server
-test-differential: $(ELAB_PARTS) test-elab-modules
-.PHONY: test-module-export test-cli-olean test-olean
-test: test-module-export test-cli-olean test-olean
+test-differential: $(ELAB_PARTS) test-elab-modules test-elab-all
+.PHONY: test-module-export test-cli-olean test-cli-library test-olean
+test: test-module-export test-cli-olean test-cli-library test-olean
 test: test-bridge test-bridge-e2e
 
 # SHA-256 (src/lib/sha256.fs, a standalone library; docs/development/FORTH_LIBRARY.md):

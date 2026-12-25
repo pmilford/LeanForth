@@ -53,7 +53,7 @@ reason = "R4: a safe declaration that uses an unsafe one refused as a malformed 
 [[fault]]
 id = "ie-library-warning-dropped"
 file = "src/bridge/session.fs"
-old = '''  2dup unwarned? 0= if 2drop outcome-rejected exit then'''
+old = '''  2dup unwarned? 0= if 2drop warned exit then'''
 new = ''' '''
 test = "$GFORTH tests/bridge/session.fs"
 reason = "R2: an import's block that differs from what the kernel computed is accepted without a word"

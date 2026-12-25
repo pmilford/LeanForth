@@ -58,4 +58,17 @@ T{ s" %" field-number -> false }T
 : example ( -- rest-u f1 outcome f2 ) s" ab c%20d%25" field-next s" ab" compare 0= >r
   field-next field-decode >r s" c d%" compare 0= rot drop r> swap r> -rot ;
 T{ example -> 0 true outcome-ok true }T
+\ ---- field-append: what it writes is one field, and field-decode gives the text back.
+create fields-out /slab allot   1 chars 2000 fields-out slab-init drop
+: written ( c-addr u -- c-addr' u' )
+  fields-out slab-clear fields-out field-append drop fields-out slab-data ;
+T{ s" abc" written s" abc" compare s" a b%" written s" a%20b%25" compare -> 0 0 }T
+T{ s" " written s" %" compare s" %" written s" %25" compare -> 0 0 }T
+create all-bytes 256 allot  : bytes-all ( -- ) 256 0 do i all-bytes i + c! loop ; bytes-all
+T{ all-bytes 256 written nip 256 2 35 * + = -> true }T
+T{ all-bytes 256 written 2dup bl byte-index over = -rot field-decode -rot all-bytes 256 compare
+   -> true outcome-ok 0 }T
+create fields-full /slab allot   1 chars 4 fields-full slab-init drop
+T{ s" ab cd" fields-full field-append -> outcome-full }T
+fields-out slab-free  fields-full slab-free
 bye

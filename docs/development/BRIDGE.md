@@ -6,8 +6,8 @@ body. Translated Lean code calls them as `@[extern]` functions. The bridge is a 
 that C++, on the runtime of `src/rt` ([RUNTIME.md](RUNTIME.md)) and the libraries of
 `src/lib`. It is untrusted: it is not the kernel and confers no validity on anything.
 It shares a process with the kernel, and so does the code a Lean file runs while it is elaborated: such code can write into
-the kernel's memory if it sets out to ([ELAB.md](../user/ELAB.md) says what that means for a user; ADR 0025, proposed, checks
-in a process that never ran the file's code).
+the kernel's memory if it sets out to ([ELAB.md](../user/ELAB.md) says what that means for a user; `elab --all` checks
+in a process that never ran the file's code, [below](#a-check-in-another-process-than-the-files-code)).
 `bin/leanforth run` ([RUN.md](../user/RUN.md)) loads it through `src/load/run.fs`.
 
 ## What it provides
@@ -170,6 +170,49 @@ Lean's `realizeConst` also sets itself while it makes `d.eq_1` for `simp [d]`, `
 `split`) check the declaration like any other, with the default fuel. Lean never checked
 what they refuse, so such a refusal is never counted as one of Lean's.
 
+### Lean's exceptions and Lean's names
+
+LeanForth's kernel writes a term into its stores without names, and a refusal leaves a code, not the terms. Two untrusted files give Lean's
+code back what Lean's kernel has there. Neither changes a verdict: both start after one. (Built 2026-12-24, plan 9.4.9zw and zj, from a design
+of four ways that an architect read; a walk in the whole order of `type_checker.cpp` was dropped as a second type checker by hand.)
+
+**The exception** (`fault.fs`). `declTypeMismatch`, `funExpected`, `typeExpected`, `letTypeMismatch`, `appTypeMismatch` and `invalidProj` carry
+terms and a local context. The kernel's code already says which of them it is, as it checks in Lean's order. So the refused term is taken
+apart in the same step of the session, the Lean expression beside the stored node, and each part is put to the kernel's own inference, whnf and
+comparison: down into the first part that is refused when all asked before it pass. No rule of typing is in the file, only the order of the parts:
+
+| Node | Order |
+|---|---|
+| `f a` | `f`; is its type a `forall` (`funExpected`, with the whole application); `a`; else `appTypeMismatch` |
+| `fun`, `forall` | the domain; is it a type (`typeExpected`); the body, with a new local variable; of a `forall`, is that a type |
+| `let` | the type; is it one; the value; its type against the let's (`letTypeMismatch`); the body |
+| projection | its structure; else `invalidProj` |
+| declaration | its type; is it one; its value; else `declTypeMismatch` |
+
+A place counts only when its throw is the one that the code names; else, or below 1,000 levels, the exception stays `other` and is told. What
+passed is in the inference's cache, so a part costs about nothing the second time; what is refused is asked again at each level, so the whole look has one amount of
+fuel (`look-fuel`, about 4 seconds; a term 20,000 deep took 42 before). Out of fuel or memory is never taken for a refusal: it ends the look without a place. The kernel's refusal of a declaration (`add-decl.fs`) is asked for so afterwards
+(`add-settled` in `ask.fs`): the type applied to the value is the term of a question of LeanForth's own, whose notes for the report are
+taken back. The report's own text of the refusal stays the heading.
+
+**The names** (`guess.fs`). The type of a variable, of a constant, of an application of one and of a `fun` over these is put together from the
+Lean terms themselves, with their names, kinds and metadata. It is a guess: it is given only when Lean's `==` says that it equals what
+the kernel found, but for the metadata, which the guess has as Lean has it. A normal form that equals the term asked about is that term. Every other binder is `x` and explicit, and told.
+
+**What is told, and what is not.** `kernel-lost-each` has a fourth name, `Lean.Environment.addDeclCore`, for an exception that can be another
+than Lean's: every one of an inductive declaration and of a mutual one after its own rules (`with-own?`), as Lean goes through the members in another order and has
+sentences of its own; one whose place was not found; an unknown constant, a metavariable or a wrong universe
+level in a term where Lean can come to a type error first, or in a value whose type is not surely one (`surely-type?`: a sort, or a constant whose type is a sort, for a theorem `Prop`);
+that of an unsafe definition's value, whose Environment has the definition in Lean; and a type that the guess does not fit, when an `mdata` may have been in it (`made-lacks?`, by `mdata.fs`). The status is then 2,
+also when Lean reported an error, which the other answer can have caused; 1 only when a declaration of the file is itself rejected. `kernel-bare-each` has it for a given type with made-up names. It has it, too, when the names are the guess's but the term has two binders that are equal by `==` and not the same
+(`names-shared?`): Lean's cache of types finds a term by `==`, so the second gets the names of the first; but for the type that `Lean.Kernel.check` answers this counts as an answer that can be another (`kernel-lost-each`, status 2), since the code that asked is the file's own. More is told than differs, in both.
+The fourth name is told, too, for a declaration, accepted or refused, that nests deeper than 16 times the recursion depth given to `addDeclCore` (`depth-settled`): Lean's kernel counts its calls of `infer_type_core`, `whnf_core`
+and `is_def_eq_core` in each other (`scope_rec_depth`), LeanForth's counts none (BEYOND_LEAN BL-9). `nests-past?` (`nests.fs`) counts the calls of the first alone and, as Lean's cache does, goes into a term once for all that are equal to it by `==`, in the type and the value together. A tower of `Nat.succ` is told from the very depth at which pinned Lean refuses it (320 at depth 20, 1,600 at 100). Not told: a depth that only `whnf` or the equality test reaches, and a
+heartbeat limit that ends one kernel and not the other (plan 9.4.9zz). Told for nothing, near the limit alone: a refused declaration whose fault Lean finds before the deep part (but for a name that is taken), and one with a deep term over a bound variable that stands again below a further binder, where Lean has a free variable and its cache (`fun x => H (f^12 x) (fun y => f (f (f (f^12 x))))` at depth 1).
+A fifth name, `Lean.Kernel.getDiagnostics`, is told when a declaration is added to an Environment whose `diagnostics` are on.
+Not told: the numbers in the names `_kernel_fresh.N` of the variables in an exception's context. Lean counts all that its
+check made until the throw, so the number needs Lean's whole run, with its caches.
+
 ### Questions to the kernel
 
 `ask.fs` answers the questions of Lean's code about a term over an Environment and a local context: `Lean.Kernel.check` (its
@@ -190,8 +233,8 @@ session's check word is `judge-slot`, which takes a waiting question, runs it an
    its context; the question's job is done on the rest (inference, `lf-whnf-on`, the comparison) and its result read back
    (`read-back.fs`) as a Lean object into a cell. A no of `isDefEq` counts only when the kernel decided it.
 4. **The answer** is read from that cell and from how the check ended before it was rejected, never from the outcome.
-   Without one: for `check`, when the kernel gives a rule, `other` with Lean's heading alone, told as an error that can be
-   another than Lean's (`kernel-lost-each`, status 2; Lean's exception carries terms); else `other "LeanForth: Lean.Kernel.X has no
+   Without one: for `check`, when the kernel gives a rule, Lean's exception with its terms (above), or, when its place is not found,
+   `other` with Lean's heading, told as an error that can be another than Lean's (`kernel-lost-each`, status 2); else `other "LeanForth: Lean.Kernel.X has no
    answer: ..."`, noted (`rt/io.fs`'s `io-asked-noted`), so that `elab` ends with status 2. A THROW of a kernel word breaks the session, as in a
    declaration's check; only the reading back is caught.
 
@@ -214,13 +257,13 @@ What it leaves: the slot, without owner, and the imported constants it needed, c
 What is left: the room its slot takes among the session's expressions; and in a `module` file a hidden constant that a question
 needed counts as one that a declaration needed, so a declaration of the same name is then `not supported` (`ks-clash`).
 
-**Differences from Lean.** The stores have no binder names and no `mdata`: each binder of an answer is named `x`, with
+**Differences from Lean.** The stores have no binder names and no `mdata`: each binder of an answer that `guess.fs` cannot name is `x`, with
 the default binder info, and `kernel-bare-each` then gives `elab` a line for its report; the status stays. An `mdata` counts for
 Lean's `==`, so an answer that may have lost one is noted apart (`kernel-lost-each`), and the status is 2. `mdata.fs` says when: the term under
 each mdata node of the term asked about (with its free variables, and of its locals' types and values), and of every constant that the check looked up by name (the only ones whose type, value or
-rules it can have copied: the check's candidate lists its look-ups), is a pattern (for `check`, when one matches, a second step infers
+rules it can have copied: the check's candidate lists its look-ups; a constant's type for `check` alone, as `whnf` copies none), is a pattern (for `check`, when one matches, a second step infers
 the type without checking, and only what that looks up counts, not what was unfolded to compare two types), whose bound variables stand for anything, and
-the answer has a node that matches one (but for the head of a normal form, where Lean strips it). A match can be chance. Most
+the answer has a node that matches one (but for the head of a normal form and of the term it is of, where Lean strips it). A match can be chance. Most
 mdata are the `@&` of a binder's type, matched with the types of binders alone. One around nothing but a
 parameter (`@& α`, `inaccessible(n)`) matches every node of an answer, so each answer made of such a constant is told; and one around a
 `fun`, or around one applied, since it stops Lean's `cheap_beta_reduce`. Two binder types leave their binder and are matched with every node: that
@@ -234,16 +277,13 @@ loose variable or an unknown constant, while a wrong type that the reduction doe
 **Differences from Lean** (each pinned by `tests/kernel-calls/differences.txt`, a unit test or a case of
 `tests/elab/corpus.txt`):
 
-- Lean's exceptions that carry terms (`declTypeMismatch`, `funExpected`, `typeExpected`,
-  `letTypeMismatch`, `exprTypeMismatch`, `appTypeMismatch`, `invalidProj`) are `other` with
-  Lean's heading and the declaration's name, such as `"declaration type mismatch in
-  declaration 'W4'"`: LeanForth's kernel gives a diagnostic code, not the terms (Q4). The
-  front end prints Lean's own error for the same input where the elaborator finds it first;
-  a kernel-only refusal prints this text instead of Lean's.
+- The kernel's refusal of a mutual or inductive declaration, and one whose place is not found, is `other` with
+  Lean's heading and the declaration's name, such as `"declaration type mismatch in declaration
+  'W4'"`, where Lean's exception has terms: told, status 2 (above).
 - `thmTypeIsNotProp` is given with Lean's constructor; the loose bound variable refusal with
   Lean's exact text.
 - Where the type has a kernel error and the value an audit error (or a type error comes
-  before an unknown constant in the same term), Lean may report the other one first.
+  before an unknown constant in the same term), Lean may report the other one first: told, status 2.
 - Names are printed without Lean's `«»` escaping, but an empty part is `«»`, as the C++ writes it.
 - A name part or a number too large for a cell ends the step without a verdict
   (`other "LeanForth: 'n' is not checked: the kernel's step ended without a verdict: unsupported"`).
@@ -277,6 +317,30 @@ loose variable or an unknown constant, while a wrong type that the reduction doe
 - A constant Lean code inserted without a kernel check is checked when a declaration needs it,
   and refused if it is wrong, where Lean accepts it; `elab` reports each one left unchecked.
 
+### No other task runs in a check
+
+The records of an add and of a question (`kd`, `aq`), and the kernel's session, are one per context. Lean's tasks share
+the one thread ([RUNTIME.md](RUNTIME.md#tasks-on-one-thread)), so Lean code called inside a check could run another
+task, and that task could add a declaration of its own: until 2026-12-23 such an add ended the outer one with a fault, or had
+its refusal booked under the wrong name. No case was found where a wrong declaration was accepted, and no file that does it by itself.
+`unswitched` (`rt/tasks.fs`) now runs each entry into the kernel: the whole of `guarded` (every add), a
+question after `toKernelEnv`, and the whole of `recheck-over`: the second check of a `module` file, and with `elab --all` the check of every file handed over. There the copy that
+ran the file's code reads the alarm below as well (`?undisturbed`), before it hands anything over, and says it on the stop's line.
+
+- **While it runs no task does.** A wait for a task not finished is refused before any task leaves its queue
+  (`INTERNAL PANIC: a task was waited for while the kernel was at work`); a look (`IO.hasFinished`) only reads, however often;
+  a `sync` task that a finished or freed promise wakes is queued at the highest level instead of run at once.
+- **A second lock that does not rest on these:** the number of tasks run and the running task are compared before and after.
+- **Either alarm stays set** (`pin-broken?`), since a THROW can be caught on its way: the reading back of an answer makes
+  one of any THROW (`answer-read`). `elab` asks for it before it reports anything: status 5, "another task was to run while the
+  kernel was at work; nothing of the file counts", whatever else happened.
+- What may wait comes before: `toKernelEnv`, whose task is another declaration's. A lock around it would refuse right files. The one call of it
+  inside (`file-kenv`) is for the Environment that the import made: its `checked` is finished from the start (`Environment.lean`, the field's default).
+
+When Lean is done no task may still wait (`?none-waits`, at the end of `elaborated`, and again before a second check).
+
+A new entry into the kernel goes through `unswitched` too. Tests: `tests/bridge/pinned.fs`.
+
 ### The constants of the finished file
 
 Lean code of a file can add a constant, have a theorem checked over it, take the Environment back, add another constant
@@ -294,9 +358,7 @@ that is reported, in files with and without a `module` header, before `elab` pri
 - in a file without the header an import must also be what its own module holds (`module-holds?`, `recheck.fs`): the module that
   `const2ModIdx` names, in the data that Lean read, or an equal theorem. Lean code can replace an import before it is used and leave
   it so; whoever imports the file gets the module's constant. (With the header pass 2 checks over the modules' constants anyway.)
-  **The limit of both:** the modules are those that the finished environment's own header names. Lean code that forges the header
-  (`header.imports`, or the whole header of a second environment) is not noticed; `check --olean` on the module file does notice.
-  Plan row 9.4.9zc has the smallest rule that would;
+  The modules of both are those of the file's text (below, "The imports of the file's text");
 - a slot rests on what the slots it uses rest on, those that the kernel looked up on its own account too
   (`ks-looked`): a string literal stands for `String.ofList [Char.ofNat 97]`, whose constants the declaration does not
   name; the members of a block or a mutual declaration count as one.
@@ -318,6 +380,13 @@ Lean writes a module file from the file's own map alone (`map₂`, `mkModuleData
 before a line is printed `elab` asks that the accepted constants found in the final Environment are those of the own map, each
 there once; else nothing is judged, status 5.
 
+**The imports of the file's text** ([ADR 0024](../adr/0024-two-checks-of-a-module-file.md), R10; proposed). Lean code of a file can change the header of its environment, the
+list of what it imports among it, or put the whole environment of a second import in place. `text-imports.fs` compares with the header that Lean's import of the file's text
+made: that of `file-kenv`, the first Environment that Lean's front end marks persistent, before the file's
+first command. `text-imports?` asks that the finished file has the very same arrays of imports, modules, data and regions, in the kernel's copy of the header and in `env.header`, which
+Lean's writer reads. `?text-imports` (`cli/elab.fs`) asks it after the second check, so that a rejected proof is told; else nothing counts, status 2. Not covered: code that writes into memory, code that an
+import runs while it is read, module files changed on disk (by the file's own code during the run too), code that acts otherwise here than in Lean.
+
 ### A file with a module header
 
 Slice K3. Lean gives a file that starts with `module` the exported view of its imports: a theorem is an axiom there,
@@ -327,8 +396,10 @@ a body that is not exposed is missing. The real constants are in the private par
 - **Pass 1** is the add path above, over the Environment Lean gives it. Its answers serve Lean's code only. A refusal
   of an imported constant there is LeanForth's limit (`exported-pass`), never the import's fault. A body the file
   sees may name a constant it does not see (`IO.Promise` names a private one); LeanForth's kernel checks the body,
-  so it gets that constant as an axiom, of the type in the private part. So does a private theorem that
-  the file sees with its proof (`backward.privateInPublic`): the proof may need a hidden body.
+  so it gets that constant as an axiom, of the type in the private part, and `unsafe` when the constant is unsafe or partial
+  (`as-axiom`, as `addDecl` writes it). A safe body over such a one is refused here as in pass 2: the one refusal that is told as the import's
+  fault, status 4 (`cl-withheld?`, asked by `told?`). Before that the modules that Lean left out are read (`sole?`, below). A private theorem that the file
+  sees with its proof (`backward.privateInPublic`) is an axiom here too: the proof may need a hidden body.
   No slot of this pass is ever reported. The add path refuses the exported view (`parts-hidden?`, told by the
   Environment's own header) in every file but one whose `module` the front end's parser reads, and that file is
   reported after pass 2 or not at all. File code that reaches Lean's private parts (`import all Lean.Environment`) can
@@ -349,10 +420,13 @@ kernel is refused, whether it is still there at the end or not. For the second c
 declaration uses, and pass 2 asks that the final Environment has the same: file code can add a constant, or take
 another Environment, for one declaration and go back.
 In an imported constant it is always an import's. An import's constant that the file sees comes from the private part
-of exactly the module that `const2ModIdx` names, and must be what the file saw: the same object, or an axiom or
+of exactly the module that `const2ModIdx` names (of a theorem that several modules prove, the module whose object the environment has: ADR 0025, B-k), and must be what the file saw: the same object, or an axiom or
 a theorem of equal type and universe parameters. One that the file does not see is found by name in all the private
-parts, then in those of the modules Lean left out. Two constants of one name are one only as equal theorems
+parts, those of the modules Lean left out too. Two constants of one name are one only as equal theorems
 (`subsumesInfo`); any other two are refused where they are used, both modules named.
+One word asks for that, `sole?`: it reads the modules that Lean left out, once, before a constant of an import is taken, since an import can mean
+the one of that name in there. Pass 2 asks it of every name (`real-new`); pass 1 of an unsafe or partial constant, and of every name when no pass 2
+follows (`--trust-imports`, `pass-alone`). A module that cannot be read refuses each name, as a limit of LeanForth's.
 
 **The file's own public part** ([ADR 0024](../adr/0024-two-checks-of-a-module-file.md), R9). What a `module` file that imports this one reads is
 not the kernel's environment but what `mkModuleData` takes from `env.setExporting true`, and Lean code can give the two different
@@ -362,10 +436,39 @@ compares each constant with the one the finished file has under the name inside 
 that is unsafe just when the constant is unsafe or partial (`hidden-as?`). A slot whose constant is shown otherwise is *misshown* and refused,
 status 2, with every slot that rests on it, relaxed ones and Lean's stand-ins included; a name that the finished file
 lacks, or gives to an import, has a line of its own (`strays-each`). A part that cannot be read leaves nothing judged, status 5.
-`module-export.fs` (`check --olean`, every module read) and `compare.fs` (`--compare`, the file named) ask the same of the
+`module-export.fs` and `library-session.fs` (`check --olean` without and with `--session`, every module read: `module-agrees`) and `compare.fs` (`--compare`, the file named) ask the same of the
 parts on disk with `unlike-each`, before a constant is written or compared; there it is malformed, status 4.
 
-`module-parts.fs` reads the parts and holds the index; the writer of `check --olean` uses it too. The session takes
+**Handed over** (`elab --all`, [ADR 0025](../adr/0025-library-checked-once.md)). The process that ran the file's code decides what its code alone can
+show, by the same words as `elab FILE.lean` and before it hands anything over: that no copy of the header was changed (`?own-header`), that the
+own map and the imports' modules are readable (`?paired`, `?readable`), which names the public part misshows (`public-judged`), and whether the file still has the imports of its text (`text-imports?`). It hands over
+those names, and that answer on its last line; the checking process marks its own slots of the names (`units-settle`) and refuses as above, and asks the answer after its check
+(`?text-imports`), so that a rejected proof is told in either way. None of this makes
+a declaration accepted that the kernel refused. But it is the word of the process that ran the file's code: code that leaves such a name out, or a refusal, gets
+a better status for its file than it deserves. `--compare-all` finds that, as it asks the parts of Lean's built module (`units-compare-with`); without such a module the report says that the declarations were checked "as the file's code handed them over".
+
+**With `--trust-imports`** ([ADR 0026](../adr/0026-trusting-the-imports-of-a-module-file.md)) there is no pass 2: `imports-judged` (`cli/elab.fs`) calls
+`imports-believed` (`believed.fs`) in its place, and the slots of pass 1 are the verdicts.
+
+- *Believed* is a library slot that is an axiom and whose constant in the private part of its module is none and has the same statement (`hides-proof?`, by `shown-as?`), and is not unsafe or partial, whatever its axiom says (`proof-behind?`).
+  A constant that is an axiom there, `unsafe` or `partial` behind a safe axiom, of another statement, or missing, counts as an axiom, so a gap here gives NOT PROVED and not less. `believed?` is asked by
+  every word that reads a slot's axioms (`unlisted?`, `.axiom`, `j-axiom`).
+- `settle` runs as for every file, with a rule of its own for the imports' slots (`imports-shown`; the other two are `imports-real` after pass 2 and
+  `imports-whole` in a file without the header). The object that a declaration's name meant in pass 1 (`meant`) must be the final Environment's; the
+  slot's constant must be what the module's data shows, the data that Lean read (header field 6), or the axiom in place of it; a slot that the file does not
+  see must be the axiom in place of the private part's constant.
+- The modules are those of the file's text: `imports-believed` asks `text-imports?` (above) before it reads one, else status 2.
+- The index of the modules is made once, over the Environment that the file's own import made (`parts-ready`, `file-kenv`), so an environment that Lean code of the file imports itself
+  does not come into it. The final Environment's header must have the arrays of regions, modules and data that were indexed (`same-reads?`), else nothing counts, status 2. Since `text-imports?` is
+  asked before, that is a second lock (plan row 9.4.9zy).
+- The report has its words from one place (`accepted-text`), and `report` sets status 6 before the first line, so that no path gives 0.
+
+`module-parts.fs` reads the parts and holds the index; the writer of `check --olean` uses it too. So does
+`library-session.fs` (`check --olean ... --session`, ADR 0025 slice 1), which checks a whole library with this session, each
+module as soon as it is read; it counts as accepted what the kernel's slots say (`ks-accepted#`), and its other counts, made one constant at a time, must
+add up with that to the constants met (`lib-balanced?`), else the command reports an internal fault. A constant that its own
+dump did not write (a constructor or recursor that the block of its type does not have) is refused by `closure.fs`
+(`must-be-written`), for every caller. The session takes
 pass 2's lookup, its rule of visible slots and its test of the names a declaration uses by `ks-over!`.
 
 ### Times and the comparison
@@ -374,6 +477,23 @@ pass 2's lookup, its rule of visible slots and its test of the names a declarati
 Lean's category `import`, `ks-need` and the opening of a session (imported constants), `guarded` and `verdict-now` (the file's own).
 Nothing reads it but the report. `compare.fs` is `elab --compare`: the final environment's own constants beside those of
 the module file's private part, read by `module-parts.fs`'s `mp-file`, field by field, expressions by `same-by?`: first with binder names, kinds and hints, then without.
+
+### A check in another process than the file's code
+
+`elab --all` ([ADR 0025](../adr/0025-library-checked-once.md)) runs a file's code in one copy of the process and checks what it declares in another.
+
+- `units.fs` alone writes and reads the text between them. The writer runs after pass 1 and tells each unit `recheck.fs` would check, as the lines of its export; what each imported name
+  meant, as the address of the object (all copies have the module files at the same addresses); the refusals; the names of constants no slot holds, or that stand beside an import; those that the public part misshows; and how many constants the file ended with.
+- `units-check.fs` is `recheck.fs`'s check over that text: `recheck-over` takes a *source*, a table of eight words, and Lean's Environment is one source and the text the other. Nothing in the text is believed: a name must mean the
+  very object that one of the file's imports has for it, a declaration goes to the kernel as lines, and a text that is cut or of another form is refused whole.
+  Of an imported constant that no unit names, but one that they name rests on, the text says nothing: in a `module` file it is compared with the exported part of its own module (R6), which the checking process has read itself.
+- `replaced.fs` says which imports the finished file has otherwise than their modules, by the question that `elab FILE.lean` asks (`own-state`, or `agrees?` in a file with the header). The text names each, and
+  `units-check.fs` refuses what rests on one (`handed-real`), also when the file names it only through another import. In a file with the header all constants of the imports are asked, but only when the file's code made another map of them or of their modules' numbers (`const2ModIdx`; Lean's own maps are the same objects from the import to the end) or declared an import's name. The constants come from the modules themselves: an import that the map of numbers gives no module, or one without that constant, is told as well.
+- `staged.fs` holds declarations as the numbers of a stage and compares them; `units-compare.fs` compares the file's constants with a module file so. What the lines lack (metadata, a `let`'s nondep mark) is not compared there.
+- `module-view.fs` lets one index of every module read answer for the imports of one file (`mp-view`): the same constant for a name as if only these had been read.
+- `library-plan.fs` checks, in the process of the run, what a file's built module needs (`library-plan`); it decides about time only. `taken.fs` says which of these slots a file's check may go on over: whole steps, each slot
+  the object that `handed-real` gives this file for its name, and all that it rests on likewise. `session.fs`'s `ks-go-on`, `ks-take` and `ks-slots-each` are the session's side: from then on no other slot of the library is seen by a loop or a set. The kernel itself asks for each set that all it rests on is in it.
+- `cli/elab.fs` has the two halves, `elab-first-half` and `elab-second-half`; `cli/elab-all.fs` makes the copies (`lib/copies.fs`). `rt/region.fs` keeps every module file read (`regions-keep`) and then refuses any other (`regions-only-kept`).
 
 ## Building recursors
 
@@ -454,6 +574,9 @@ that Lean builds from projections instead, or none).
 
 ## Tests
 
+- **No other task in a check:** `tests/bridge/pinned.fs` (a wait planted at a call of Lean's inside each entry; a promise
+  freed in one), `tests/rt/tasks.fs`, `tests/rt/sync.fs`, and `tests/cli/elab.fs` for the status; faults in
+  `tests/mutants/faults.d/tr-tasks.toml`.
 - **casesOn:** `tests/bridge/cases-on.fs`, and `make test-recursors-bulk`; faults in
   `tests/mutants/faults.d/int-elab.toml`.
 - **Inductive blocks:** `tests/bridge/inductive.fs` (each sentence of a refusal, recursors
@@ -533,6 +656,11 @@ that Lean builds from projections instead, or none).
   - `ask.fs`: a question's answers, Lean's refusals, the questions without an answer, and what one may not leave behind (above);
     the same types node by node against pinned Lean: `kernel-types` of `tests/elab/corpus.txt`, 65 terms, and
     `kernel-forms`, 51 normal forms and 28 comparisons;
+  - the depth of a declaration (`nests.fs`): `tests/bridge/ask.fs`, one call more and one less for each kind of node; against pinned Lean the case `kernel-depth`;
+  - Lean's exceptions and names (`fault.fs`, `guess.fs`): `tests/bridge/ask.fs`, each throw at each place, two orders of two faults, a type that is
+    none, a wrong part under `fun`, `forall` and `let`; against pinned Lean the cases `kernel-refuses` (each constructor printed with its terms and
+    context, and a theorem that rests on which one it was) and `kernel-names`, and 20 of the hand-built declarations of `tests/kernel-calls`;
+    faults in `tests/mutants/faults.d/tr-known-gaps.toml`;
   - `compare.fs` (`elab --compare`): each way two constants of one name can compare, those only one side has, the unsafe
     and partial apart, malformed module data; what a module's public part may show of a constant (`shown-as?`), and parts that differ;
   - the constants of the finished file (`settled.fs`): in `tests/cli/elab.fs` on the double, in `tests/elab/corpus.txt`
@@ -542,6 +670,11 @@ that Lean builds from projections instead, or none).
     `tests/cli/test_olean.py`; faults in `tests/mutants/faults.d/tr-gaps-3.toml`;
   - `recheck.fs`: pass 2 on worlds of modules built in the test (`module-double.fs`), each outcome of a declaration
     and why; `tests/elab/elab_modules.py` has the real module files, altered ones among them.
+  - the imports of the file's text (`text-imports.fs`): `tests/cli/elab.fs`, each of the four arrays and each copy of the header changed alone, in both kinds of file, and a
+    rejected proof beside it; `modules.txt`, the forged headers (`import-written-otherwise` to `imports-read-again`) and files that import for their own use (`imports-for-itself` to `front-end-in-the-file`);
+  - `--trust-imports` (`believed.fs`): `tests/cli/elab.fs` on the double, one case for each way out of a word; `tests/elab/elab_modules.py` runs every
+    case of `modules.txt` with a header a second time with the switch; `tests/elab/elab_compare.py` runs the command itself (JSON against the schema,
+    `--compare` refused, the switch in the environment or the file's text without effect).
 - **Planted faults:** `tests/mutants/faults.d/bridge.toml` plants 61 faults, one or more in
   each function (56 in the bridge, 4 in `lib/memo.fs`'s `memo-each` and `lib/bounds.fs`'s
   `finally`, 1 in `run`'s stack sizes), and `il.toml` two in `src/il`'s `il-find`, which binds

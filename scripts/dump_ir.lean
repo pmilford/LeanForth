@@ -407,13 +407,22 @@ def clashCount (dss : Array (Array Decl)) : Nat := Id.run do
       | none => names := names.insert s (declName d)
   return clashes
 
+/-- The seed `out` is written beside its place and put there whole and read-only (mode 444): a run
+that reads the seed there now is not disturbed, and no program writes over it by mistake. -/
+def beside (out : String) : System.FilePath := out ++ ".new"
+
+def putInPlace (out : String) : IO Unit := do
+  let r : IO.AccessRight := { read := true }
+  IO.setAccessRights (beside out) { user := r, group := r, other := r }
+  IO.FS.rename (beside out) out
+
 def dumpRoots (out : String) (roots : List String) : IO UInt32 := do
   let t0 ← IO.monoMsNow
   let rootNames := roots.map String.toName
   let env ← importModules (rootNames.toArray.map ({ module := · })) {}
   unless ← noExportClash (exportPairs env #[]) do return 1
   let t1 ← IO.monoMsNow
-  let h ← IO.FS.Handle.mk out .write
+  let h ← IO.FS.Handle.mk (beside out) .write
   header h (String.intercalate "," roots)
   let mut t : Totals := {}
   let mut all : Array (Array Decl) := #[]
@@ -432,6 +441,7 @@ def dumpRoots (out : String) (roots : List String) : IO UInt32 := do
     h.putStrLn (String.intercalate "\n" recs.toList)
   h.putStrLn s!"end {t.mods} {t.fdecls} {t.externs}"
   h.flush
+  putInPlace out
   report (toString roots) t (clashCount all) t0 t1 (← IO.monoMsNow)
 
 /-- The exported Lean functions that the runtime itself calls, as Lean's C++ does: a file's seed
@@ -470,7 +480,7 @@ def dumpFile (out file : String) (own : Bool := false) (reached : Bool := false)
   let start := if reached then runtimeCalls else runtimeCalls ++ importedInits env
   let deps := if onlyOwn then {} else closure env (own.foldl (fun acc d => match d with
     | .fdecl _ _ _ b _ => refs acc b | _ => acc) start)
-  let h ← IO.FS.Handle.mk out .write
+  let h ← IO.FS.Handle.mk (beside out) .write
   header h file
   let mut t : Totals := {}
   let mut all : Array (Array Decl) := #[]
@@ -493,6 +503,7 @@ def dumpFile (out file : String) (own : Bool := false) (reached : Bool := false)
   h.putStrLn (String.intercalate "\n" recs.toList)
   h.putStrLn s!"end {t.mods} {t.fdecls} {t.externs}"
   h.flush
+  putInPlace out
   report file t (clashCount all) t0 t1 (← IO.monoMsNow)
 
 unsafe def main (argv : List String) : IO UInt32 := do

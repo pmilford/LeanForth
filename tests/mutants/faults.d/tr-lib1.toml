@@ -1,0 +1,247 @@
+# Planted faults of ADR 0025's slice 1 (check --olean ... --session: a library checked in one
+# session of the kernel): what bridge/library-session.fs accepts, leaves out and ends on, the
+# reader's hooks for it (bridge/module-parts.fs) and the command's count and codes
+# (cli/library.fs). Each is caught by tests/cli/library.fs or tests/cli/test_olean.py.
+
+[[fault]]
+id = "trlib1-refused-told-accepted"
+file = "src/bridge/library-session.fs"
+old = '''lib lib-refused +!  false tell'''
+new = '''lib lib-refused +!  true tell'''
+test = "GFORTH=$GFORTH LEAN=$LEAN python3 tests/cli/test_olean.py Olean.test_session_of_made_modules"
+reason = "a constant the kernel refused is told as accepted"
+
+[[fault]]
+id = "trlib1-goes-on-after-a-throw"
+file = "src/bridge/library-session.fs"
+old = '''false tell  kss-ready? if cl-again then ;'''
+new = '''false tell  cl-again ;'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "the run goes on in a session that a thrown check broke"
+
+[[fault]]
+id = "trlib1-clash-passed-over"
+file = "src/bridge/library-session.fs"
+old = '''  clash-text outcome-unsupported cl-refuse ;'''
+new = '''  2drop ;'''
+test = "GFORTH=$GFORTH LEAN=$LEAN python3 tests/cli/test_olean.py Olean.test_session_of_made_modules"
+reason = "of two different constants of one name the first stands for both"
+
+[[fault]]
+id = "trlib1-later-theorem-kept"
+file = "src/bridge/module-parts.fs"
+old = '''mp mp-first? @ 0= if name k m place! then'''
+new = '''name k m place!'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "a theorem met again takes the place of the one checked, which is then checked twice"
+
+[[fault]]
+id = "trlib1-unproved-not-counted"
+file = "src/cli/library.fs"
+old = '''  cli-tally-proved drop ;'''
+new = '''  2drop drop ;'''
+test = "GFORTH=$GFORTH LEAN=$LEAN python3 tests/cli/test_olean.py Olean.test_session"
+reason = "constants that rest on an axiom outside the allowlist are not counted"
+
+[[fault]]
+id = "trlib1-refusal-exits-0"
+file = "src/cli/library.fs"
+old = '''  cl-outcome outcome>code cli-code!
+'''
+new = ''''''
+test = "GFORTH=$GFORTH LEAN=$LEAN python3 tests/cli/test_olean.py Olean.test_session_of_made_modules"
+reason = "a refused constant leaves the exit code 0"
+
+[[fault]]
+id = "trlib1-stray-constructor-accepted"
+file = "src/bridge/closure.fs"
+old = '''' ctor info-ctor by-kind xt-table!'''
+new = '''[: ( c -- ) dup ctor cl-ok? if written! else drop then ;] info-ctor by-kind xt-table!'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "a constructor that its type does not list counts as written once its type is (review T1)"
+
+[[fault]]
+id = "trlib1-stray-recursor-accepted"
+file = "src/bridge/closure.fs"
+old = '''' rec info-rec by-kind xt-table!'''
+new = '''[: ( c -- ) dup rec cl-ok? if written! else drop then ;] info-rec by-kind xt-table!'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "a recursor that no block of its types has, or of no type at all, counts as written"
+
+[[fault]]
+id = "trlib1-closure-guard-out"
+file = "src/bridge/closure.fs"
+old = '''xt-table@ execute  dup must-be-written'''
+new = '''xt-table@ execute'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "a constant left unwritten is not refused where it is met: what rests on it is refused without a reason"
+
+[[fault]]
+id = "trlib1-session-guard-out"
+file = "src/bridge/library-session.fs"
+old = '''over ks-dump must-be-written cl-ok?'''
+new = '''drop dup ks-dump cl-ok?'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "a constant met and never given to the kernel is told as accepted"
+
+[[fault]]
+id = "trlib1-accepted-by-the-writer"
+file = "src/bridge/library-session.fs"
+old = '''  ks-accepted# lib-refused# + lib-left'''
+new = '''  cl-done lib-refused# + lib-left'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "the counts are compared with what was written, not with what the kernel accepted"
+
+[[fault]]
+id = "trlib1-unchecked-unsaid"
+file = "src/bridge/library-session.fs"
+old = '''cl-written? 0= if 1 skipped+ then ;'''
+new = '''drop ;'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "a constant that the run comes to and does not check is not counted"
+
+[[fault]]
+id = "trlib1-warned-slot-counted"
+file = "src/bridge/session.fs"
+old = '''dup ks-library? if lf-env lf-env-slot lf-slot-accepted? else drop false then ;'''
+new = '''drop true ;'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "every slot counts as a constant accepted, the refused ones too"
+
+[[fault]]
+id = "trlib1-unsafe-told"
+file = "src/bridge/library-session.fs"
+old = '''dup mp-found dup left-out? if 2drop exit then'''
+new = '''dup mp-found'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "an unsafe constant is told, as accepted or refused"
+
+[[fault]]
+id = "trlib1-left-out-uncounted"
+file = "src/bridge/library-session.fs"
+old = '''1 lib lib-met +! lib-left left+ ;'''
+new = '''1 lib lib-met +! drop ;'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "unsafe and partial constants are left out in silence"
+
+[[fault]]
+id = "trlib1-goes-on-after-stop"
+file = "src/bridge/library-session.fs"
+old = '''if cl-known? lib-stopped? 0= or else'''
+new = '''if drop true else'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "a stopped run checks the rest of its module"
+
+[[fault]]
+id = "trlib1-partial-unsaid"
+file = "src/bridge/library-session.fs"
+old = '''mp-last? run-outcome tuck ok? and 0='''
+new = '''mp-last? run-outcome tuck 2drop false'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "a run stopped before its last module does not say that more come after"
+
+[[fault]]
+id = "trlib1-unproved-not-named"
+file = "src/cli/library.fs"
+old = '''2dup not-proved? if 2 pick ls-unproved. then'''
+new = ''''''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "a constant that is not proved is counted and not named"
+
+[[fault]]
+id = "trlib1-unopened-session-refuses"
+file = "src/bridge/library-session.fs"
+old = '''dup to-ask? if session-begun then to-ask? ;'''
+new = '''to-ask? dup if session-begun then ;'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "a session that did not open for want of memory is told as a constant's refusal"
+
+[[fault]]
+id = "trlib1-check-clock-off"
+file = "src/bridge/session.fs"
+old = '''['] judge-slot step-check step-in'''
+new = '''judge-slot'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "the kernel's checks have no time of their own in the table"
+
+[[fault]]
+id = "trlib1-write-clock-off"
+file = "src/bridge/session.fs"
+old = '''['] (stepped) step-write step-in'''
+new = '''(stepped)'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "writing and feeding a step has no time of its own"
+
+[[fault]]
+id = "trlib1-folder-that-is-a-prefix"
+file = "src/bridge/module-parts.fs"
+old = '''dup string-size swap dec - 0 max ;'''
+new = '''dec drop 0 ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/olean.fs"
+reason = "a file's path in a snapshot's identity keeps the folder it was read from"
+
+[[fault]]
+id = "trlib1-written-mark-lost"
+file = "src/bridge/closure.fs"
+old = '''dup cl-written? if drop else 1 over mark! cl cl-open slab-push ?room then ;'''
+new = '''1 over mark! cl cl-open slab-push ?room ;'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "a bad block that names an accepted block's constants as its own makes them refused"
+
+[[fault]]
+id = "trlib1-counts-not-compared"
+file = "src/cli/library.fs"
+old = '''lib-balanced? if ls-totals. ls-unchecked else ls-unbalanced. then ;'''
+new = '''ls-totals. ls-unchecked ;'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "counts that do not add up are reported as if they did"
+
+[[fault]]
+id = "trlib1-unbalanced-exits-0"
+file = "src/cli/library.fs"
+old = '''  exit-fault cli-code!  ." error: internal fault: the counts'''
+new = '''  ." error: internal fault: the counts'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "counts that do not add up leave the exit code 0"
+
+[[fault]]
+id = "trlib1-refused-index-uncounted"
+file = "src/bridge/library-session.fs"
+old = '''checked-all else skipped+ then'''
+new = '''checked-all else drop then'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "the constants of a module whose index is refused are not counted"
+
+[[fault]]
+id = "trlib1-refused-named-not-proved"
+file = "src/cli/library.fs"
+old = '''i ks-accepted? if i ls-slot-axioms then loop'''
+new = '''i ls-slot-axioms loop'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "a constant refused for a warning is named and counted as accepted and not proved"
+
+[[fault]]
+id = "trlib1-warning-without-reason"
+file = "src/bridge/session.fs"
+old = '''outcome-rejected tuck cl-refuse ;'''
+new = '''dec outcome-rejected ;'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "a constant refused for a warning gives no reason"
+
+[[fault]]
+id = "trlib1-proved-named"
+file = "src/cli/library.fs"
+old = '''swap 2dup not-proved? if 2 pick ls-unproved. then'''
+new = '''swap 2 pick ls-unproved.'''
+test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
+reason = "a proved constant gets a line of its own among those not proved"
+
+[[fault]]
+id = "trlib1-grow-without-session"
+file = "src/kernel/environment.fs"
+old = '''lf-input-session 0<> and
+  swap'''
+new = '''
+  swap'''
+test = "$GFORTH tests/core/environment.fs"
+reason = "an environment that parallel checks may read is grown, and may then free a pool's block under them"

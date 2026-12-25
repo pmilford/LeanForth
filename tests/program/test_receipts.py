@@ -900,6 +900,27 @@ class ValidatorFailsClosed(unittest.TestCase):
         for more in ({}, stopped, {**ended, **shown}, {**ended, **stopped}, {**ended, **stopped, **shown}):
             self.assertTrue(validator.errors({**counts, **more}), more)
 
+    def test_the_elab_report_of_a_run_that_trusted_its_imports(self):
+        """It never calls a declaration accepted or proved, and never has status 0."""
+        validator = Validator(json.loads(Path("schemas/elab-report-0.1.schema.json").read_text()))
+        line = {"declaration": "f", "verdict": "accepted on trust", "proved": False, "axiomsSeen": [],
+                "importedConstants": 2, "importedBelieved": 1}
+        self.assertEqual(validator.errors(line), [])
+        for other in ({"proved": True}, {"verdict": "accepted"}, {"axioms": []}):
+            self.assertTrue(validator.errors({**line, **other}), other)
+        full = {"format": "leanforth-elab-report", "version": "0.1", "leanErrors": False, "accepted": 0,
+                "acceptedAuxiliary": 0, "notProved": 0, "relaxed": 0, "refused": 0, "wrongAttempts": 0,
+                "status": 6}
+        trusted = {**full, "importsTrusted": True, "acceptedOnTrust": 2, "acceptedOnTrustAuxiliary": 0}
+        self.assertEqual(validator.errors({**trusted, "importedBelieved": 9}), [])
+        self.assertEqual(validator.errors({**full, "importsTrusted": False}), [])
+        for other in ({"status": 0}, {"accepted": 2}, {"acceptedAuxiliary": 1}, {"importsTrusted": False}):
+            self.assertTrue(validator.errors({**trusted, **other}), other)
+        for name in ("acceptedOnTrust", "acceptedOnTrustAuxiliary", "importedBelieved"):
+            self.assertTrue(validator.errors({**full, name: 1}), name)
+        del trusted["acceptedOnTrust"]
+        self.assertTrue(validator.errors(trusted))
+
     def test_malformed_keyword_values_are_refused(self):
         for schema in ({"type": "text"}, {"required": "x"}, {"additionalProperties": {}},
                        {"enum": []}, {"minItems": -1}, {"allOf": []}, {"oneOf": {}}, {"pattern": "("},

@@ -9,9 +9,6 @@
 \ does not compile; one for each kind of malformed seed, which must fail
 \ closed (invalid, or full past a limit) at its line. The fixture seed of
 \ tests/il/fixtures (made by scripts/il_fixtures.py) is loaded as well.
-\ A CLOSE-FILE that counts, for the files that load-free closes.
-variable closes
-: close-file ( fid -- ior ) 1 closes +! close-file ;
 include ../support/tester.fs
 include ../support/checks.fs
 include ../support/scratch.fs
@@ -23,6 +20,12 @@ require ../../src/load/rt.fs
 variable allocs-left  -1 allocs-left !
 : allocate ( u -- addr ior ) allocs-left @ 0= if drop 0 -59 exit then
   allocs-left @ 0> if -1 allocs-left +! then allocate ;
+\ A seed-close that counts, for the texts that load-free gives back.
+require ../../src/il/seed-read.fs
+variable closes
+get-current  lf-il order+  lf-il set-current
+: seed-close ( seed -- ) 1 closes +! seed-close ;
+order-  set-current
 require ../../src/il/load.fs
 require ../../src/il/image.fs
 lf-rt >order
@@ -485,9 +488,8 @@ T{ ' reads-bad said s\" call of a declaration that did not compile: Lb.zbad\n" c
 T{ ' calls-q said s\" call of a declaration that did not compile: Lb.q\n" compare -> 0 }T
 \ load-free compiles what is left: its words go on without the file.
 T{ lb load-free s" Lb.h" to-make? 9 box s" Lb.h" il-find execute -> false 9 box }T
-\ A seed file written over while the program runs: another record at the body's place, and
-\ no record there; the body is not compiled, a call THROWs, never another body. (Each body
-\ stands behind 70,000 bytes, more than the source's reader took with the first line.)
+\ A seed file written over, or emptied, while the program runs: the body that was loaded is
+\ compiled. (Each body stands behind 70,000 bytes, more than a reader takes at once.)
 : x's ( n -- ) 0 ?do s" x" text+ loop ;
 : lost-seed ( c-addr u -- c-addr u ) {: a u :} seed{ s" M Lost.A 0" l+
   s" F Lost.fill" text+ a u text+ s"  obj 0" l+ s" V 1 obj str " text+ 70000 x's s" " l+
@@ -498,22 +500,30 @@ T{ lb load-free s" Lb.h" to-make? 9 box s" Lb.h" il-find execute -> false 9 box 
   1 box over info-xt @ catch nip swap info-kind @ ;
 1000000 load-new drop constant ll
 T{ s" a" lost-seed false ll load-seed  same-file s" b" lost-seed 2drop  s" Lost.a" lost
+   -> outcome-ok 0 info-function }T
+T{ s" c" lost-seed false ll load-seed  same-file seed{ }seed 2drop  s" Lost.c" lost
+   -> outcome-ok 0 info-function }T
+\ No file stays open for the programs that run: only the names of the texts are left.
+lf-lib-private order+
+: source-reader ( -- reader ) ll ld-sources @ src-seed seed-reader ;
+T{ source-reader reader-fid @ ll ld-seed seed-reader reader-fid @ -> 0 0 }T
+\ A text that is not the one read first (the file written over between the two readings):
+\ the same name and form at the same place, one mark changed (the parameter's borrow
+\ mark); no record at the place; a place outside. Never another body: a call THROWs.
+: lost-at ( -- ud ) s" Lost.e" info-find info-at 2@ ;
+: unborrow ( -- ) lost-at drop s" F Lost.e tobj 1 1 " nip + source-reader reader-from
+  [char] 0 swap c! ;
+T{ s" e" lost-seed false ll load-seed unborrow  s" Lost.e" lost
    -> outcome-ok decl-failed-throw info-failed }T
-T{ s" c" lost-seed false ll load-seed  same-file seed{ }seed 2drop  s" Lost.c" il-find
-   s" Lost.c" info-find info-kind @ -> outcome-ok 0 info-failed }T
-\ The same name and form at the same place, one mark of the text changed (the parameter's
-\ borrow mark): not the body loaded, so not run.
-: unborrow ( -- ) [char] 0 sbuf s# @ + 21 - c! ;
-T{ s" e" lost-seed false ll load-seed  same-file unborrow }seed 2drop  s" Lost.e" lost
+: moved ( c-addr u n -- ) >r info-find info-at dup 2@ r> m+ rot 2! ;
+T{ s" g" lost-seed false ll load-seed s" Lost.g" 2dup 2 moved lost
+   -> outcome-ok decl-failed-throw info-failed }T
+T{ s" h" lost-seed false ll load-seed s" Lost.h" 2dup 1000000 moved lost
    -> outcome-ok decl-failed-throw info-failed }T
 \ The hash is of the text, whatever was read before it, and of every record.
-T{ ll ld-sources @ src-seed seed-hash@ 0<> -> true }T
-\ A source that cannot go back to the body (its file gone from the reader).
-lf-lib-private order+
-: source-fid ( -- a-addr ) ll ld-sources @ src-seed seed-reader reader-fid ;
+T{ s" d" lost-seed false ll load-seed s" Lost.d" lost  ll ld-sources @ src-seed seed-hash@ 0<>
+   -> outcome-ok 0 info-function true }T
 order-
-T{ s" d" lost-seed false ll load-seed  source-fid cell-take  s" Lost.d" lost
-   rot source-fid ! -> outcome-ok decl-failed-throw info-failed }T
 \ A name's second F record, its first body not compiled: refused at its line, and named.
 : twin-seed ( -- c-addr u ) seed{ s" M Twin.A 0" l+ s" F Twin.f tobj 1 1 1 tobj" l+
   s" R 1" l+ s" F Twin.f tobj 1 1 1 tobj" l+ s" R 1" l+ s" end 1 2 0" l+ }seed ;
@@ -575,7 +585,7 @@ T{ seed{ s" M Qe.A 0" l+ s" Q Qe.add 2" l+ s" F Qe.use tobj 1 1 1 tobj" l+
    s" E Qe.add tobj 2 1 1 tobj 2 1 tobj 1 standard all lean_nat_add" l+ s" end 1 1 1" l+ }seed
    false qe load-seed 21 box s" Qe.use" il-find execute
    s" Qe.add" info-find dup info-kind @ swap info-maker @ -> outcome-ok 42 box info-extern 0 }T
-\ load-free closes the file of each seed (one here).
+\ load-free gives back the text of each seed (one here).
 T{ 0 closes ! qe load-free closes @ -> 1 }T
 \ Why a body does not compile: a full dictionary is no room, not a malformed body (A8).
 T{ -8 why-of -9 why-of emit-throw-base why-type - why-of -> why-room why-other why-type }T

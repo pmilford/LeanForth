@@ -117,23 +117,24 @@ end-structure
 : cli-code! ( code -- ) cli-worst @ worse-code cli-worst ! ;
 \ No room is a resource limit; anything else is a fault.
 : full-or-fault ( outcome -- code ) outcome-full = if exit-limit else exit-fault then ;
-\ Whether the axioms named for accepted declaration d (lf-env-axiom-deps) are
-\ those that its check recorded: ok when their sets, joined, are d's; full when
-\ there is no room to list them; else invalid. (Two unlisted axioms have one
-\ bit: one missing beside another is not seen.) `elab` asks it too. The sets are
+\ Whether the axioms named for accepted declaration d, by each ( d xt -- outcome ), as
+\ lf-env-axiom-deps gives them to xt ( d' -- ), are those that its check recorded: ok
+\ when their sets, joined, are d's; full when there is no room to list them; else
+\ invalid. (Two unlisted axioms have one bit: one missing beside another is not seen.)
+\ `elab` asks it too, with a list of its own. The sets are
 \ read, not worked out again from the statements: a session of elab's may hold a
 \ name twice, and a lookup then finds neither.
 : axiom-named+ ( d -- ) decl-axioms cli-tally-state tallied-named lf-or! ;
-: decl-axioms-agree ( d -- outcome )
+: decl-axioms-agree ( d each -- outcome )
   0 cli-tally-state tallied-named !
-  dup ['] axiom-named+ lf-env-axiom-deps ok-then? 0= if exit then
+  over swap ['] axiom-named+ swap execute ok-then? 0= if exit then
   decl-axioms cli-tally-state tallied-named @ = flag>outcome ;
 \ The axioms that accepted declaration d rests on, each given to xt ( d' -- ).
 \ None is given when there is no room for the list, or when it is not what d's
 \ check recorded (decl-axioms-agree): the report then has the code of a
 \ resource limit, or of a fault.
 : cli-each-axiom ( d xt -- outcome )
-  over decl-axioms-agree ok-then2? if lf-env-axiom-deps then
+  over ['] lf-env-axiom-deps decl-axioms-agree ok-then2? if lf-env-axiom-deps then
   dup ok? 0= if dup full-or-fault cli-code! then ;
 \ Count a verdict (an outcome, or skipped), and its code.
 : cli-tally ( verdict -- ) dup verdict>code cli-code! cli-count-of 1 swap +! ;

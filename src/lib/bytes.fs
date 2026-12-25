@@ -46,8 +46,8 @@
 \
 \ Interface: /reader reader: reader-init reader-rules! reader-text
 \ reader-strict reader-final-lf reader-keep-cr reader-keep-bom reader-free
-\ reader-attach reader-open reader-seek reader-close reader-line reader-more?
-\ reader-position reader-line# byte-scan byte-index before-char after-char
+\ reader-attach reader-open reader-whole reader-seek reader-close reader-line reader-more?
+\ reader-position reader-line# byte-scan byte-index before-char after-char lines-each
 \ minus? dotted-parent dotted-last
 \ dotted-first dotted-rest dotted-gap? dotted-suffix-of? text-among? text-framed
 \ utf8-length utf8-valid?
@@ -152,6 +152,12 @@ lf-lib set-current
 : reader-open ( c-addr u reader -- outcome )
   >r r/o bin open-file r> swap
   if 2drop outcome-invalid else reader-attach outcome-ok then ;
+\ Read a whole file's text from memory, with no file: the u bytes that the caller
+\ ALLOCATEd are the reader's buffer now, which reader-free frees. For reader-strict (a
+\ last line without its line feed has no room for one). reader-seek reaches every line.
+: reader-whole ( a-addr u reader -- )
+  {: reader :}  reader reader-release  0 reader reader-attach
+  dup reader reader-end !  true reader reader-eof !  reader reader-buffer! ;
 \ Close the file; invalid when the host reports an error.
 : reader-close ( reader -- outcome )
   dup reader-fid @ swap 0 swap reader-fid ! ?dup 0= if outcome-ok exit then
@@ -177,6 +183,12 @@ s" gforth" environment? [if] 2drop
 \ and the rest after that byte (empty when there is none).
 : before-char ( addr u char -- addr u1 ) {: a u c :} a  a u c byte-index ;
 : after-char ( addr u char -- addr' u' ) byte-scan dup if 1 /string then ;
+\ xt ( i*x c-addr u -- j*x ) on each line of a text in memory, without its line feed; a
+\ last one without a line feed is a line. (xt may change the line where it lies.)
+: lines-each ( i*x addr u xt -- j*x )
+  0 0 {: xt b v :}  begin dup while
+    2dup lf-byte after-char to v to b  lf-byte before-char xt execute
+    b v repeat  2drop ;
 \ Whether a text starts with a minus sign (a number's, or an option's).
 : minus? ( addr u -- flag ) 1 min s" -" compare 0= ;
 \ A dotted text's parent: addr u up to its last ".", left out; u' is 0
