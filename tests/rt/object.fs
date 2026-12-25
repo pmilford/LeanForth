@@ -46,6 +46,17 @@ T{ 5 box inc 5 box dec 5 box 3 inc-n -> }T
 T{ 0 0 ctor dup inc dup inc dup rc@ swap dup dec dup dec dec -> 3 }T
 T{ 0 0 ctor dup 4 inc-n dup rc@ swap dec -> 5 }T
 T{ 0 0 ctor dup mark-persistent dup inc dup dec dup dec rc@ -> 0 }T
+\ Each word's own answer after one step, so that a free too early or too late shows: a
+\ persistent object's header stays as it is, an owned one's count goes 1 2 3 2 1.
+T{ 7 0 ctor dup mark-persistent dup @ over inc over @ = swap 5 over inc-n dup inc-ref rc@
+   -> true 0 }T
+T{ 7 0 ctor dup mark-persistent dup @ over dec over dec-ref swap @ = -> true }T
+T{ 7 0 ctor dup inc dup rc@ swap dup inc dup rc@ swap dup dec dup rc@ swap
+   dup dec dup rc@ swap ptr-tag -> 2 3 2 1 7 }T
+T{ 7 0 ctor dup inc-ref dup rc@ swap dup dec-ref dup rc@ swap ptr-tag -> 2 1 7 }T
+\ The last count: the object is freed, and the next one of its size gets its slot.
+T{ 0 0 ctor dup dec 0 0 ctor = 0 0 ctor dup dec-ref 0 0 ctor = -> true true }T
+T{ 9 box dup inc dup dec dup 3 inc-n -> 9 box }T
 \ is-exclusive and IR's isShared: count 1, count 2, persistent.
 T{ 0 0 ctor dup is-exclusive over is-shared rot dec -> 1 0 }T
 T{ 0 0 ctor dup inc dup is-exclusive over is-shared rot dup dec dec -> 0 1 }T
@@ -109,6 +120,48 @@ T{ 0 0 ctor dup mark-persistent dup 5 inc-ref-n rc@ 0 0 ctor dup 4 inc-ref-n dup
 : no-room-marking ( -- ) marking slab-free 1 cells 0 marking slab-init drop ;
 T{ no-room-marking 0 0 ctor dup ' mark-persistent catch nip swap rc@ marking-free marking-init -> -2 1 }T
 T{ 0 0 ctor dup mark-persistent rc@ -> 0 }T
+\ The same marks on the same objects as the plain walk of lean_mark_persistent, written here
+\ by recursion: 200 random graphs of 40 objects, made twice; a node's fields are earlier
+\ nodes, scalars, or 0 in a ref; some nodes are marked before the walk, which stops there
+\ (their fields keep their counts); then every node's header is compared.
+: plain-mark ( x -- ) dup 0= over 1 and or if drop exit then  dup rc@ 0= if drop exit then
+  dup @ rc-mask invert and over !
+  dup ptr-tag max-ctor-tag > if other-fields else ctor-fields then
+  cells bounds ?do i @ recurse cell +loop ;
+40 constant #graph   create graph1 #graph cells allot   create graph2 #graph cells allot
+variable graph-seed   variable graph
+: graph-rnd ( n -- u ) graph-seed @ 1103515245 * 12345 + $7fffffff and dup graph-seed !
+  8 rshift swap mod ;
+: graph-node ( i -- o ) cells graph @ + @ ;
+: field-of ( i -- x ) dup if 4 graph-rnd if graph-rnd graph-node dup inc exit then then drop 9 box ;
+: ref-of ( x -- o ) tag-ref 0 /ref alloc-small tuck ref-m-value ! ;
+: fixed-of ( x -- o ) 1 closure-of 2 1 2 pick shape! tuck closure-arg-cptr ! ;
+: make-node ( i -- o ) 5 graph-rnd
+  dup 0 = if drop dup field-of swap field-of 0 2 ctor tuck 1 fld ! tuck 0 fld ! exit then
+  dup 1 = if drop field-of array-of exit then
+  dup 2 = if drop field-of fixed-of exit then
+  3 = if field-of ref-of exit then drop 0 ref-of ;
+: make-graph ( seed addr -- ) graph ! graph-seed !
+  #graph 0 do i make-node graph @ i cells + ! loop
+  #graph 0 do 9 graph-rnd 0= if i graph-node dup @ rc-mask invert and swap ! then loop ;
+: header-of ( addr i -- u ) cells + @ @ ;
+: same-headers? ( -- flag )
+  true #graph 0 do graph1 i header-of graph2 i header-of = and loop ;
+: marked# ( -- n ) 0 #graph 0 do graph2 i header-of rc-mask and 0= 1 and + loop ;
+: graph-trial ( seed -- flag ) dup graph1 make-graph graph2 make-graph
+  graph1 #graph 1- cells + @ plain-mark graph2 #graph 1- cells + @ mark-persistent
+  same-headers? ;
+: graph-trials ( -- flag n ) true 0 200 0 do i 7919 * 1+ graph-trial rot and swap marked# + loop ;
+T{ graph-trials 200 #graph * over > swap 1000 > -> true true true }T
+\ A cycle through a ref (made as ST.Ref.set makes one): the walk ends, both marked.
+: ref-cycle ( -- o r ) 0 ref-of dup inc dup 0 1 ctor tuck 0 fld ! tuck over ref-m-value ! ;
+T{ ref-cycle over mark-persistent rc@ swap rc@ -> 0 0 }T
+\ No room half way (room for two): the root and its first two children are marked, the
+\ third is not, and the abort is told.
+: room-for-two ( -- ) marking slab-free 1 cells 2 marking slab-init drop ;
+: three ( -- o ) 0 3 ctor 3 0 do 0 0 ctor over i fld ! loop ;
+T{ room-for-two three dup ' mark-persistent catch nip marking-free marking-init
+   swap dup rc@ over 0 fld @ rc@ rot dup 1 fld @ rc@ swap 2 fld @ rc@ -> -2 0 0 0 1 }T
 \ sharecommon-quick: the object itself (Lean's shareCommon' is a := a), a new reference to
 \ the borrowed argument.
 T{ 0 0 ctor dup sharecommon-quick 2dup = swap rc@ rot dup dec dec -> true 2 }T

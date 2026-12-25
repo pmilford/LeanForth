@@ -10,10 +10,11 @@
 \ loading (below). No runtime word list is left in the search
 \ order (the runtime's names, floor, fabs, append, ..., would hide Forth's and the
 \ library's in files loaded later): src/rt's files open with rt-open, and emitted code and
-\ tests put lf-rt in the search order themselves (lf-rt order+), with lf-rt-inline before
-\ it for the inline forms; the same text, resolved in the same search order, is then
-\ compiled, so the two forms agree by construction, and tests/rt/inline.fs runs each
-\ against its reference on random values.
+\ tests put lf-rt in the search order themselves (lf-rt order+). Nothing in src searches
+\ lf-rt-inline but the bodies of entries: compiled Lean code gets a body in place from
+\ COMPILE, ("In place" below, Gforth 1.0). Both forms come from one text, resolved in one
+\ search order, and tests/rt/inline.fs runs each against its reference on edge and random
+\ values.
 \
 \ The checking variant. Defining lf-rt-check (any word) before the runtime loads makes
 \ rt-checking true: then the words marked ?ck NAME compile the check NAME (tags, counts,
@@ -33,6 +34,18 @@
 \ (rt-macros, macro-next) for the tests. An inline use costs dictionary space as its code
 \ does (docs/development/RUNTIME.md: emitted code starts Gforth with a larger
 \ dictionary, gforth -m).
+\
+\ In place. On Gforth 1.0 the reference itself is compiled in place too: its optimizer
+\ (opt:) compiles BODY wherever COMPILE, or the text interpreter meets NAME, so the
+\ runtime's own words, the kernel bridge and emitted code (src/il/emit.fs) hold the body
+\ and not a call, while ' NAME stays the xt of an ordinary word; the form in lf-rt-inline
+\ is then a POSTPONE of NAME. On Gforth 0.7.3 all of these call NAME, and only
+\ lf-rt-inline compiles in place. What is worth it: a body of up to about six cells, or
+\ one that the literal before it folds into (3 ctor-get is lit+ 32 @, fewer cells than the
+\ call); a longer one costs each body compiled more than it saves (measured 2026-12-22,
+\ RUNTIME.md): it is a word that calls nothing on its usual path (inc, dec, obj-tag).
+\ A body in place must not touch what belongs to the word around it: EXIT, the return
+\ stack, a loop's index and locals are refused (rt-macro-unsafe).
 \
 \ Forms, the replaceable boundary. Each entry has one of three forms, chosen before the
 \ runtime loads and fixed when its macro: runs: inline (the default: the two definitions
@@ -89,6 +102,7 @@ lf-rt set-current
 \ The forms of an entry (header) and the refusal of a switch made too late.
 0 constant form-inline   1 constant form-reference   2 constant form-code
 -4307 constant rt-form-late
+-4309 constant rt-macro-unsafe   \ a body that would act on the word it is compiled into
 lf-rt-private set-current
 
 begin-structure /macro   \ laid down from the first field to the last, by macro-record
@@ -105,7 +119,7 @@ variable macros          \ the newest entry of the inline table
 \ The words of a stack comment up to ")", counted before and after "--".
 : comment-word ( ins outs after? addr u -- ins outs after? )
   s" --" compare 0= if drop true exit then
-  if 1+ else swap 1+ swap then false ;
+  if 1+ true else swap 1+ swap false then ;
 : stack-counts ( "comment" -- ins outs )
   parse-name s" (" compare abort" macro: needs a stack comment"
   0 0 false begin parse-name-across dup 0= abort" ) missing"
@@ -113,11 +127,21 @@ variable macros          \ the newest entry of the inline table
 \ Lay down the body's words, each after one space, up to ;macro; a \ skips its line;
 \ ?ck NAME is NAME in the checking variant, else nothing.
 : word, ( addr u -- ) s"  " bytes, bytes, ;
+\ The words that end the word around a body or use its return stack, loop or locals: the
+\ names of a word list, so that they are found as the host finds any name (EXIT or exit).
+wordlist constant unsafe-words
+: noop-name ( "name" -- ) ['] noop alias ;
+: unsafe: ( "name1 .. namen" -- )
+  begin parse-name dup while unsafe-words ['] noop-name named-in repeat 2drop ;
+s" unsafe: exit ?exit ; recurse >r r> r@ rdrop 2>r 2r> 2r@ 2rdrop n>r nr>" evaluate
+s" unsafe: i i' j k unloop leave ?leave {: { >l lp@ lp!" evaluate
+: unsafe? ( addr u -- flag ) unsafe-words search-wordlist dup if nip then 0<> ;
 : body-check ( "name" -- ) parse-name-across rt-checking if word, else 2drop then ;
 : body-word? ( addr u -- flag )
   2dup s" \" compare 0= if 2drop source nip >in ! true exit then
   2dup s" ?ck" compare 0= if 2drop body-check true exit then
-  2dup s" ;macro" compare 0= if 2drop false exit then word, true ;
+  2dup s" ;macro" compare 0= if 2drop false exit then
+  2dup unsafe? rt-macro-unsafe and throw word, true ;
 : body, ( "body ;macro" -- )
   begin parse-name-across dup 0= abort" ;macro missing" body-word? 0= until ;
 : name, ( addr u -- ) s" : " bytes, bytes, ;
@@ -146,12 +170,23 @@ lf-rt-private set-current
 : reference, ( xt entry -- )
   dup entry-form @ form-code = if macro-name alias-text evaluate exit then
   nip dup macro-text @ swap macro-length evaluate ;
-\ NAME's inline form in lf-rt-inline, defined now: its body, or a call of its reference.
+\ NAME's inline form in lf-rt-inline, defined now: its body; or its reference, which is a
+\ call, or on Gforth 1.0 the body in place.
 : inline-text ( body-addr body-u name-addr name-u -- addr u ) here {: start :}
   s" : " bytes, bytes, s"  ]] " bytes, bytes, s"  [[ ; immediate" bytes,
   start here over - ;
 : inline-body ( entry -- addr u )
-  dup entry-form @ form-inline = if macro-body exit then macro-name ;
+  [undefined] opt: [if] dup entry-form @ form-inline = if macro-body exit then [then]
+  macro-name ;
+\ The reference just defined, compiled in place from now on (Gforth 1.0, header).
+[defined] opt: [if]
+: in-place-text ( body-addr body-u -- addr u ) here {: start :}
+  s" opt: drop ]] " bytes, bytes, s"  [[ ;" bytes, start here over - ;
+: in-place ( entry -- ) dup entry-form @ form-inline = if
+  macro-body in-place-text evaluate else drop then ;
+[else]
+: in-place ( entry -- ) drop ;
+[then]
 : inline-entry ( entry -- ) dup inline-body rot macro-name inline-text
   lf-rt-inline order+ lf-rt-inline evaluate-in order- ;
 lf-rt set-current
@@ -160,7 +195,7 @@ lf-rt set-current
 \ Define NAME and its inline form from one text, in NAME's form (header).
 : macro: ( "name" "comment" "body" -- )
   align here parse-name tuck name, stack-counts body, s"  ;" bytes, macro-record
-  dup macro-name form-of 2 pick entry-form ! over reference, inline-entry ;
+  dup macro-name form-of 2 pick entry-form ! over reference, dup in-place inline-entry ;
 \ Switch NAME's form before the runtime loads (header): to its reference, or to xt.
 : rt-form ( x "name" -- )
   parse-name 2dup lf-rt search-wordlist if drop rt-form-late throw then

@@ -190,7 +190,7 @@ developer runs pinned Lean to dump the export, the IR and the attribute data; us
 | Bignums | GMP | `lib/bignum.fs` (Karatsuba from 48 limbs, Knuth D, Lehmer gcd), `lib/bigint.fs` | owner OQ-6; tested against pinned Lean |
 | Join points, tail calls | C labels, `goto`; self tail call -> `goto _start` (EmitC) | forward branches in one colon definition; self tail call -> `BEGIN ... AGAIN`; others real calls, large return stack | M: tree 680 -> 640 ms, collatz 440 -> 316 ms |
 | Execution | native C for core; IR interpreter for Mathlib and same-file code | always compiled to Forth words by `compile,` (no source text), same-file code at once | M: 4-26 times Lean's interpreter |
-| Small operations, locals | the C compiler inlines lean.h; registers | each runtime word called or inlined (an immediate macro) by one table; Forth-2012 locals first, stack scheduling later in the emitter only | M: inlining halved the tree (637 -> 295 ms); fusing and hand code 1.2-2.5 times more |
+| Small operations, locals | the C compiler inlines lean.h; registers | each runtime word called or compiled in place (Gforth 1.0's `opt:`, `src/rt/words.fs`) by one table; Forth-2012 locals first, stack scheduling later in the emitter only | M: inlining halved the tree (637 -> 295 ms); fusing and hand code 1.2-2.5 times more |
 | Image | `.olean` regions mapped; native code in a shared library | Gforth image of the dictionary (words and persistent objects); module files on `lib/sections.fs` | measured in P3, P6 |
 
 ## 4. The runtime word set: the replaceable boundary

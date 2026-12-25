@@ -21,7 +21,7 @@
 \   :noname [ 2 3 frame-enter, 0 frame@, 1 frame@, ] + [ 2 frame!, 2 frame@,
 \   3 frame-leave, ] ; 3 4 rot execute .   \ prints: 7
 \
-\ State: none.
+\ State: none of its own; Gforth's deferred xt-location is changed while a body compiles.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./il.fs
@@ -38,6 +38,15 @@ lf-il set-current
 : lp+, ( n -- ) postpone lp+!# , ;
 [else] .( frame.fs: this Forth has no Gforth locals-stack primitives ) cr abort
 [then] [then]
+\ Gforth 1.0 keeps a source position, a cell, for each cell it compiles; what is compiled
+\ from a seed has none. without-positions ( i*x xt -- j*x ) runs xt with that off and puts
+\ it back, after a THROW too, as Gforth's create-local (glocals.fs) does.
+[defined] xt-location [if]
+: without-positions ( i*x xt -- j*x ) ['] xt-location defer@ {: kept :}
+  ['] noop is xt-location  catch  kept is xt-location  throw ;
+[else]
+: without-positions ( i*x xt -- j*x ) execute ;
+[then]
 : frame-enter, ( params slots -- )
   over - ?dup if cells negate lp+, then 0 ?do postpone >l loop ;
 : frame-leave, ( slots -- ) ?dup if cells lp+, then ;

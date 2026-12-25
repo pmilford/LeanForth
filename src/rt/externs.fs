@@ -72,8 +72,8 @@ require ../lib/hash64.fs
 rt-open
 lf-rt set-current
 \ ---- array reads, borrowed
-: array-uget-borrowed ( a i -- x ) array-get-core ;
-: array-fget-borrowed ( a i -- x ) unbox array-get-core ;
+macro: array-uget-borrowed ( a i -- x ) array-get-core ;macro
+macro: array-fget-borrowed ( a i -- x ) unbox array-get-core ;macro
 : array-get-borrowed ( def a i -- x )
   in-array? if rot drop array-fget-borrowed exit then array-get ;
 : sarray-dec-eq ( a1 a2 -- u8 ) 2dup = if 2drop 1 exit then

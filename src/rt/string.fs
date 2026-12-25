@@ -46,7 +46,7 @@ lf-rt set-current
   tuck string-m-length ! tuck string-m-capacity ! tuck string-m-size ! ;
 : string-cstr ( s -- addr ) string-cptr ;
 \ lean_string_size counts the terminating 0; string-len is m_length.
-: string-size ( s -- n ) string-m-size @ ;
+macro: string-size ( s -- n ) string-m-size @ ;macro
 : string-len ( s -- n ) string-m-length @ ;
 : string-capacity ( s -- n ) string-m-capacity @ ;
 \ The UTF-8 bytes of s, without the terminating 0.
@@ -266,7 +266,7 @@ lf-rt set-current
 
 \ ---- Names (lean.h 3238-3252, object.cpp 2820-2853, Init/Prelude.lean Name.hash)
 \ lean_name_hash_ptr (a str or num name) and lean_name_hash (1723 for anonymous).
-: name-hash-ptr ( n -- u ) 16 ctor-get-uint64 ;
+macro: name-hash-ptr ( n -- u ) 16 ctor-get-uint64 ;macro
 : name-hash ( n -- u ) dup scalar? if drop 1723 else name-hash-ptr then ;
 lf-rt-private set-current
 \ Name.num's number as Name.hash mixes it: below 2^64 itself, else 17.

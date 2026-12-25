@@ -182,8 +182,8 @@ s" F Unit.reuse2 tobj 1 1 1 tobj" l+  s" V 2 obj ctor Unit.P 0 1 0 0 1 1" l+
   s" V 6 tobj proj 0 5" l+  s" R 6" l+
 s" F Unit.ap17 tobj 1 1 1 tobj" l+
   s" V 2 tobj ap 1 17 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1" l+  s" R 2" l+
-s" F Unit.twiceAssigned tobj 1 1 1 tobj" l+  s" V 2 tobj num 1" l+  s" V 2 tobj num 2" l+
-  s" R 2" l+
+s" F Unit.sized obj 1 1 1 tobj" l+  s" V 2 obj ctor Unit.S2 0 1 2 8 1 1" l+
+  s" V 3 usize num 5" l+  s" U 2 1 3" l+  s" U 2 2 3" l+  s" R 2" l+
 \ review tr-p2: H1 (a void parameter left out), L1 (persistent counts), L2
 \ (del of a scalar), L4 (16 and 17 arguments), L7 (a UInt64 past 2^63
 \ boxed), M5 (reset of a shared object), M1 (isShared of a persistent one)
@@ -213,12 +213,54 @@ s" F Unit.sharedConst u8 0" l+  s" V 1 obj fap Unit.pobj 0" l+  s" V 2 u8 isShar
 s" F Unit.bad obj 1 1 1 obj" l+  s" V 2 obj ctor EStateM.Result.error 1 1 0 0 1 1" l+
   s" R 2" l+
 s" F Unit.afterBad tobj 0" l+  s" V 1 tobj num 5" l+  s" R 1" l+
+\ The forms that save a slot, a call or a jump: an object with a constructor without fields
+\ first, last or before a default compared with its box; three alternatives on a scalar and
+\ on an object; one alternative, which looks at nothing; a constructor without fields as a
+\ value, a field and a jump's argument.
+s" F Unit.enumFirst tobj 1 1 1 tobj" l+  s" C Unit.E 1 tobj 2" l+  s" A Unit.no 0 0 0 0" l+
+  s" V 2 tobj num 10" l+  s" R 2" l+  s" A Unit.yes 1 1 0 0" l+  s" V 3 tobj proj 0 1" l+
+  s" R 3" l+
+s" F Unit.enumLast tobj 1 1 1 tobj" l+  s" C Unit.L 1 tobj 2" l+  s" A Unit.node 0 1 0 0" l+
+  s" V 2 tobj proj 0 1" l+  s" R 2" l+  s" A Unit.leaf 1 0 0 0" l+  s" V 3 tobj num 20" l+
+  s" R 3" l+
+s" F Unit.enumElse tobj 1 1 1 tobj" l+  s" C Unit.L 1 tobj 2" l+  s" A Unit.leaf 1 0 0 0" l+
+  s" V 2 tobj num 30" l+  s" R 2" l+  s" O" l+  s" V 3 tobj num 40" l+  s" R 3" l+
+s" F Unit.three tobj 1 1 1 u8" l+  s" C Unit.T 1 u8 3" l+  s" A Unit.a 0 0 0 0" l+
+  s" V 2 tobj num 100" l+  s" R 2" l+  s" A Unit.b 1 0 0 0" l+  s" V 3 tobj num 101" l+
+  s" R 3" l+  s" A Unit.c 2 0 0 0" l+  s" V 4 tobj num 102" l+  s" R 4" l+
+s" F Unit.threeObj tobj 1 1 1 tobj" l+  s" C Unit.T 1 tobj 3" l+  s" A Unit.a 0 0 0 0" l+
+  s" V 2 tobj num 100" l+  s" R 2" l+  s" A Unit.b 1 1 0 0" l+  s" V 3 tobj proj 0 1" l+
+  s" R 3" l+  s" O" l+  s" V 4 tobj num 102" l+  s" R 4" l+
+s" F Unit.lone tobj 1 1 1 tobj" l+  s" C Unit.P 1 obj 1" l+  s" A Unit.P 0 1 0 0" l+
+  s" V 2 tobj num 50" l+  s" R 2" l+
+s" F Unit.enumValue tobj 1 1 1 tobj" l+  s" V 2 tobj ctor Unit.E 4 0 0 0 0" l+  s" R 2" l+
+s" F Unit.enumField tobj 1 1 1 tobj" l+  s" V 2 tobj ctor Unit.E 4 0 0 0 0" l+
+  s" V 3 obj ctor Unit.P 0 2 0 0 2 1 2" l+  s" V 4 tobj proj 1 3" l+  s" R 4" l+
+\ Slots: the variables of the join point's body, of what comes before it and of each
+\ alternative share theirs, the parameters keep their own; a value passed on by a jump.
+s" F Unit.slots tobj 2 1 1 tobj 2 1 tobj" l+  s" J 1 1 3 0 tobj" l+
+  s" V 4 tobj fap Unit.natAdd 2 3 3" l+  s" V 5 tobj fap Unit.natAdd 2 4 1" l+  s" R 5" l+
+  s" V 6 tobj fap Unit.natAdd 2 1 2" l+  s" V 7 tobj fap Unit.natAdd 2 6 1" l+
+  s" V 8 u8 fap Unit.natDecEq 2 7 2" l+  s" C Bool 8 u8 2" l+  s" A Bool.false 0 0 0 0" l+
+  s" V 9 tobj fap Unit.natAdd 2 7 6" l+  s" G 1 1 9" l+  s" A Bool.true 1 0 0 0" l+
+  s" V 11 tobj fap Unit.natAdd 2 6 7" l+  s" V 12 tobj fap Unit.natAdd 2 11 6" l+
+  s" G 1 1 12" l+
+s" F Unit.jump2 tobj 2 1 1 tobj 2 1 tobj" l+  s" J 1 2 3 0 tobj 4 0 tobj" l+
+  s" V 5 tobj fap Unit.natSub 2 3 4" l+  s" R 5" l+
+  s" V 6 tobj fap Unit.natAdd 2 1 1" l+  s" G 1 2 6 2" l+
+\ A join point without parameters: its body's slots are free after it, but not the slot of a
+\ variable from before it; and a value the next statement's jump does not pass.
+s" F Unit.joinNone tobj 2 1 1 tobj 2 1 tobj" l+  s" V 3 tobj fap Unit.natAdd 2 1 2" l+
+  s" J 1 0" l+  s" R 3" l+  s" V 4 tobj fap Unit.natAdd 2 3 3" l+
+  s" V 5 u8 fap Unit.natDecEq 2 4 1" l+  s" G 1 0" l+
+s" F Unit.jumpOther tobj 2 1 1 tobj 2 1 tobj" l+  s" J 1 1 3 0 tobj" l+  s" R 3" l+
+  s" V 4 tobj fap Unit.natAdd 2 1 2" l+  s" G 1 1 2" l+
 s" Y Unit.add3 1 Nat Nat" l+
 s" X Unit.add3 Unit.add3" l+
 s" B Unit.add3 Unit.add3" l+
 s" N init Unit.ten Unit.mkTen" l+
 s" N init Unit.bad %" l+
-s" end 1 40 7" l+
+s" end 1 52 7" l+
 }seed 2constant forms-seed
 \ Runtime words shadowed for these tests (the later definition in lf-rt is
 \ found): is-shared is lean_is_shared by the naming rule, which isShared
@@ -229,6 +271,15 @@ get-current lf-rt set-current
 : is-shared ( o -- u8 ) -4498 throw ;
 : apply-m ( f x1 .. xn n -- x ) apply-m-throw throw ;
 set-current
+\ Gforth 1.0's source positions are off while a body compiles and on again after it, a body
+\ that fails too (a host without them: 0, always equal).
+[defined] xt-location [if] : positions@ ( -- xt ) ['] xt-location defer@ ;
+[else] : positions@ ( -- 0 ) 0 ; [then]
+positions@ constant positions-before
+: positions-in ( -- xt ) ['] positions@ without-positions ;
+T{ positions-in dup 0= swap ' noop = or positions@ positions-before = -> true true }T
+: thrown-in ( -- code ) -77 ['] throw ['] without-positions catch nip nip ;
+T{ thrown-in positions@ positions-before = -> -77 true }T
 T{ forms-seed loaded -> outcome-ok }T
 T{ 5 box lean' Unit.add3 execute -> 8 box }T
 T{ 6 box lean' Unit.twice execute -> 12 box }T
@@ -257,7 +308,28 @@ T{ lean' Unit.boxedBig execute @ unbox-uint64 -> -1 }T
 T{ 4 box lean' Unit.keepOld execute lean' Unit.sharedConst execute @ -> 4 box 1 }T
 T{ lean' Unit.callImm execute @ lean' Unit.maxU64 execute @ -> 43 -1 }T
 T{ 5 box lean' Unit.unboxU8 execute 1 box lean' Unit.inc2 execute 0<> -> 5 true }T
-T{ 77 box lean' Unit.reuse2 execute 1 box lean' Unit.twiceAssigned execute -> 77 box 2 box }T
+T{ 77 box lean' Unit.reuse2 execute -> 77 box }T
+\ The bytes of a constructor: header, one object, two usizes, 8 scalar bytes.
+T{ 1 box lean' Unit.sized execute dup cs-sz swap ptr-other -> 40 1 }T
+\ An object of tag t with one field.
+: one-field ( x t -- o ) 1 0 alloc-ctor tuck 0 rot ctor-set ;
+T{ 0 box lean' Unit.enumFirst execute 5 box 1 one-field lean' Unit.enumFirst execute
+   -> 10 box 5 box }T
+T{ 1 box lean' Unit.enumLast execute 6 box 0 one-field lean' Unit.enumLast execute
+   -> 20 box 6 box }T
+T{ 1 box lean' Unit.enumElse execute 0 box lean' Unit.enumElse execute
+   7 box 0 one-field lean' Unit.enumElse execute -> 30 box 40 box 40 box }T
+T{ 0 lean' Unit.three execute 1 lean' Unit.three execute 2 lean' Unit.three execute
+   -> 100 box 101 box 102 box }T
+T{ 0 box lean' Unit.threeObj execute 8 box 1 one-field lean' Unit.threeObj execute
+   2 box lean' Unit.threeObj execute -> 100 box 8 box 102 box }T
+T{ 9 box 0 one-field lean' Unit.lone execute -> 50 box }T
+T{ 3 box lean' Unit.enumValue execute 3 box lean' Unit.enumField execute -> 4 box 4 box }T
+T{ 3 box 5 box lean' Unit.slots execute 0 box 4 box lean' Unit.slots execute
+   -> 41 box 24 box }T
+T{ 5 box 3 box lean' Unit.jump2 execute -> 7 box }T
+T{ 5 box 3 box lean' Unit.joinNone execute 5 box 3 box lean' Unit.jumpOther execute
+   -> 8 box 3 box }T
 T{ s" Unit.add3" info-find info-sig @ cell-count s" 1 Nat Nat" compare -> 0 }T
 T{ s" Unit.add2" info-find info-skip @ s" Unit.add2" info-find info-kind @ -> 1 info-extern }T
 T{ s" Unit.addW" info-find info-skip @ -> 4 }T
@@ -291,7 +363,28 @@ s" F Unit.c2 tobj 0" l+  s" V 1 tobj num 0" l+  s" R 1" l+
 s" N init Unit.c2 Unit.callsNothing" l+
 s" E Unit.refuse tobj 0 1 standard all lean_il_test_refuse" l+
 s" F Unit.callsRefuse tobj 0" l+  s" V 1 tobj fap Unit.refuse 0" l+  s" R 1" l+
-s" end 1 20 1" l+
+\ An index bound twice (review of tr-speed, M1): in one path, in two arms, a value known,
+\ in a slot or passed, a parameter, a join point's parameter, and a join point.
+s" F Unit.twiceAssigned tobj 1 1 1 tobj" l+  s" V 2 tobj num 1" l+  s" V 2 tobj num 2" l+
+  s" R 2" l+
+s" F Unit.twiceArms tobj 1 1 0 u8" l+  s" C Bool 1 u8 2" l+  s" A Bool.false 0 0 0 0" l+
+  s" V 2 tobj num 100" l+  s" R 2" l+  s" A Bool.true 1 0 0 0" l+
+  s" V 2 tobj num 101" l+  s" R 2" l+
+s" F Unit.twiceSlot tobj 1 1 1 tobj" l+  s" V 2 tobj fap Unit.natAdd 2 1 1" l+
+  s" V 2 tobj fap Unit.natAdd 2 2 1" l+  s" V 3 tobj fap Unit.natAdd 2 2 1" l+  s" R 3" l+
+s" F Unit.twicePassed tobj 2 1 0 u8 2 1 tobj" l+  s" C Bool 1 u8 2" l+
+  s" A Bool.false 0 0 0 0" l+  s" V 3 tobj fap Unit.natAdd 2 2 2" l+  s" R 3" l+
+  s" A Bool.true 1 0 0 0" l+  s" V 3 tobj fap Unit.natAdd 2 2 2" l+  s" R 3" l+
+s" F Unit.twiceParam tobj 1 1 1 tobj" l+  s" V 1 tobj num 1" l+  s" R 1" l+
+s" F Unit.twiceJoinParam tobj 1 1 1 tobj" l+  s" J 1 1 1 0 tobj" l+  s" R 1" l+
+  s" G 1 1 1" l+
+s" F Unit.twiceJoin tobj 1 1 1 tobj" l+  s" J 1 0" l+  s" R 1" l+  s" J 1 0" l+  s" R 1" l+
+  s" G 1 0" l+
+\ A passed value read in another arm, which never had it.
+s" F Unit.passedRead tobj 2 1 0 u8 2 1 tobj" l+  s" C Bool 1 u8 2" l+
+  s" A Bool.false 0 0 0 0" l+  s" V 3 tobj fap Unit.natAdd 2 2 2" l+  s" R 3" l+
+  s" A Bool.true 1 0 0 0" l+  s" R 3" l+
+s" end 1 28 1" l+
 }seed loaded constant fails-outcome
 : whys ( -- callee type other ) ld load-emitter dup why-callee emit-count
   over why-type emit-count rot why-other emit-count ;
@@ -299,7 +392,13 @@ T{ fails-outcome -> outcome-ok }T
 \ (Unit.forward, called before its Q record: known once the seed is read, so no failure
 \ of its caller, compiled after that.)
 ld load-all
-T{ whys -> 3 2 9 }T
+T{ whys positions@ positions-before = -> 3 2 17 true }T
+\ Each of those eight is refused by its own fault, not only counted.
+: kind-of ( "name" -- kind ) parse-name info-find info-kind @ ;
+T{ kind-of Unit.twiceAssigned kind-of Unit.twiceArms kind-of Unit.twiceSlot
+   kind-of Unit.twicePassed -> info-failed info-failed info-failed info-failed }T
+T{ kind-of Unit.twiceParam kind-of Unit.twiceJoinParam kind-of Unit.twiceJoin
+   kind-of Unit.passedRead -> info-failed info-failed info-failed info-failed }T
 T{ s" Unit.badJmp" info-find info-kind @ s" Unit.papFull" info-find info-kind @
    -> info-failed info-failed }T
 T{ ld load-emitter why-room emit-count ld load-inits -> 1 9 2 }T

@@ -52,7 +52,7 @@ rt-open
   dup is-exclusive if free-object else dup closure-fields inc-cells dec-ref then ;
 \ Its fixed arguments on the stack, the closure released.
 : take-fixed ( c -- x1 .. xm ) dup >r closure-fields push-cells r> release-closure ;
-: closure-missing ( c -- n ) dup closure-arity swap closure-num-fixed - ;
+macro: closure-missing ( c -- n ) dup closure-arity swap closure-num-fixed - ;macro
 : ck-closure ( x -- x ) ck-live dup ptr-tag tag-closure <> rt-bad-tag and throw ;
 : shape ( arity fixed -- u ) 16 lshift or ;
 
@@ -62,8 +62,9 @@ lf-rt set-current
   dup cells /closure + >r shape tag-closure 0 r> alloc-object
   tuck closure-shape ! tuck closure-fun ! ;
 \ lean_closure_get (borrowed), lean_closure_set (consumes a), lean_closure_fun.
-macro: closure-get ( c i -- a ) cells swap closure-arg-cptr + @ ;macro
-macro: closure-set ( c i a -- ) -rot cells swap closure-arg-cptr + ! ;macro
+macro: closure-get ( c i -- a ) cells + closure-arg-cptr @ ;macro
+macro: closure-put ( a c i -- ) cells + closure-arg-cptr ! ;macro
+macro: closure-set ( c i a -- ) -rot closure-put ;macro
 macro: closure-fun@ ( c -- xt ) closure-fun @ ;macro
 \ A closure of xt (of arity) with its first one or two arguments fixed (consumed): the
 \ C++ runtime's mk_closure_N_1 and mk_closure_N_2 (object.h), which the task manager uses.
