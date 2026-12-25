@@ -338,18 +338,18 @@ lf-rt-private set-current
 ' marking-init context-setup
 : marking-free ( -- ) marking slab-free ;
 ' marking-free context-teardown
-: mark-push ( x -- ) marking slab-push ok? 0= abort" mark-persistent: no room" ;
-: mark-push? ( x|0 -- ) ?dup if mark-push then ;
-: push-fields ( addr n -- ) ['] mark-push? cells-each ;
+: mark-push ( o -- ) marking slab-push ok? 0= abort" mark-persistent: no room" ;
 : persist ( o -- ) dup @ rc-mask invert and swap ! ;
-: mark-one ( x -- )
-  dup scalar? if drop exit then dup rc@ 0= if drop exit then
-  dup persist dup ptr-tag max-ctor-tag > if other-fields else ctor-fields then
-  push-fields ;
+\ Whether x still needs a mark: an object (not 0, the empty field of a thunk or ref) with a
+\ count. What is marked already, a module file's objects among it, is never pushed.
+: unmarked? ( x|0 -- flag ) dup 1 and if drop false exit then dup if rc@ 0<> then ;
+: mark-new ( x|0 -- ) dup unmarked? if dup mark-push persist exit then drop ;
+: all-fields ( o -- addr n ) dup ptr-tag max-ctor-tag > if other-fields exit then ctor-fields ;
+: mark-fields ( o -- ) all-fields cells bounds ?do i @ mark-new cell +loop ;
 lf-rt set-current
 \ lean_mark_persistent: count 0 on x and on every object it reaches.
 : mark-persistent ( x -- )
-  mark-push begin marking slab-count while marking slab-pop mark-one repeat ;
+  mark-new begin marking slab-count while marking slab-pop mark-fields repeat ;
 \ lean_sharecommon_quick, ShareCommon.shareCommon' (Init/ShareCommon.lean: `def
 \ shareCommon' (a : @& α) : α := a`): a itself, a new reference to the borrowed a. Lean's
 \ C++ also makes equal sub-objects one object (sharecommon.cpp), which only pointer

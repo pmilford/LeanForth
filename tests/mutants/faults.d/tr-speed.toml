@@ -177,3 +177,19 @@ old = '''  node-ys @ dup items 1 = if 0 item @ = else 2drop false then ;'''
 new = '''  node-ys @ dup items 1 = if 2drop true else 2drop false then ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "a value is left on the stack for a jump that passes another variable"
+
+[[fault]]
+id = "sp-mark-pushed-not-marked"
+file = "src/rt/object.fs"
+old = ''': mark-new ( x|0 -- ) dup unmarked? if dup mark-push persist exit then drop ;'''
+new = ''': mark-new ( x|0 -- ) dup unmarked? if mark-push exit then drop ;'''
+test = "$GFORTH tests/rt/object.fs"
+reason = "the marking walk visits objects and marks none: a later dec frees part of the environment"
+
+[[fault]]
+id = "sp-mark-arrays-skipped"
+file = "src/rt/object.fs"
+old = ''': all-fields ( o -- addr n ) dup ptr-tag max-ctor-tag > if other-fields exit then ctor-fields ;'''
+new = ''': all-fields ( o -- addr n ) dup ptr-tag max-ctor-tag > if no-fields exit then ctor-fields ;'''
+test = "$GFORTH tests/rt/object.fs"
+reason = "what an array, a closure or a ref holds is not marked"

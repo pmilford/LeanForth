@@ -120,6 +120,39 @@ T{ 0 0 ctor dup mark-persistent dup 5 inc-ref-n rc@ 0 0 ctor dup 4 inc-ref-n dup
 : no-room-marking ( -- ) marking slab-free 1 cells 0 marking slab-init drop ;
 T{ no-room-marking 0 0 ctor dup ' mark-persistent catch nip swap rc@ marking-free marking-init -> -2 1 }T
 T{ 0 0 ctor dup mark-persistent rc@ -> 0 }T
+\ The same marks on the same objects as the plain walk of lean_mark_persistent, written here
+\ by recursion: 200 random graphs of 40 objects, made twice; a node's fields are earlier
+\ nodes, scalars, or 0 in a ref; some nodes are marked before the walk, which stops there
+\ (their fields keep their counts); then every node's header is compared.
+: plain-mark ( x -- ) dup 0= over 1 and or if drop exit then  dup rc@ 0= if drop exit then
+  dup @ rc-mask invert and over !
+  dup ptr-tag max-ctor-tag > if other-fields else ctor-fields then
+  cells bounds ?do i @ recurse cell +loop ;
+40 constant #graph   create graph1 #graph cells allot   create graph2 #graph cells allot
+variable graph-seed   variable graph
+: graph-rnd ( n -- u ) graph-seed @ 1103515245 * 12345 + $7fffffff and dup graph-seed !
+  8 rshift swap mod ;
+: graph-node ( i -- o ) cells graph @ + @ ;
+: field-of ( i -- x ) dup if 4 graph-rnd if graph-rnd graph-node dup inc exit then then drop 9 box ;
+: ref-of ( x -- o ) tag-ref 0 /ref alloc-small tuck ref-m-value ! ;
+: fixed-of ( x -- o ) 1 closure-of 2 1 2 pick shape! tuck closure-arg-cptr ! ;
+: make-node ( i -- o ) 5 graph-rnd
+  dup 0 = if drop dup field-of swap field-of 0 2 ctor tuck 1 fld ! tuck 0 fld ! exit then
+  dup 1 = if drop field-of array-of exit then
+  dup 2 = if drop field-of fixed-of exit then
+  3 = if field-of ref-of exit then drop 0 ref-of ;
+: make-graph ( seed addr -- ) graph ! graph-seed !
+  #graph 0 do i make-node graph @ i cells + ! loop
+  #graph 0 do 9 graph-rnd 0= if i graph-node dup @ rc-mask invert and swap ! then loop ;
+: header-of ( addr i -- u ) cells + @ @ ;
+: same-headers? ( -- flag )
+  true #graph 0 do graph1 i header-of graph2 i header-of = and loop ;
+: marked# ( -- n ) 0 #graph 0 do graph2 i header-of rc-mask and 0= 1 and + loop ;
+: graph-trial ( seed -- flag ) dup graph1 make-graph graph2 make-graph
+  graph1 #graph 1- cells + @ plain-mark graph2 #graph 1- cells + @ mark-persistent
+  same-headers? ;
+: graph-trials ( -- flag n ) true 0 200 0 do i 7919 * 1+ graph-trial rot and swap marked# + loop ;
+T{ graph-trials 200 #graph * over > swap 1000 > -> true true true }T
 \ sharecommon-quick: the object itself (Lean's shareCommon' is a := a), a new reference to
 \ the borrowed argument.
 T{ 0 0 ctor dup sharecommon-quick 2dup = swap rc@ rot dup dec dec -> true 2 }T
