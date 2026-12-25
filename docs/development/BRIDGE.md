@@ -175,6 +175,11 @@ Lean's `realizeConst` also sets itself while it makes `d.eq_1` for `simp [d]`, `
 `split`) check the declaration like any other, with the default fuel. Lean never checked
 what they refuse, so such a refusal is never counted as one of Lean's.
 
+**Lean's stand-in** (`stand-in-noted`, `user-noted` in `add-decl.fs`; plan 9.4.9zzb). When an add fails, Lean's `addDecl` puts an axiom of the same name in the
+Environment (`addAsAxiom`), of the declaration's type or of a type over `sorryAx`. If LeanForth gave no verdict on the declaration (an imported `unsafe inductive` type), then a refusal of that axiom, or of a
+declaration whose terms name it, is no verdict either: `not supported yet`, status 2, not `rejected`. The axiom is known by its name among those without a verdict and by
+its kind. A refusal of anything else stays `rejected`; so does, still, one that comes from the axiom through a declaration that was accepted over it. Nothing is accepted by this rule: it changes the reason of a refusal alone.
+
 ### Lean's exceptions and Lean's names
 
 LeanForth's kernel writes a term into its stores without names, and a refusal leaves a code, not the terms. Two untrusted files give Lean's
@@ -201,7 +206,10 @@ fuel (`look-fuel`, about 4 seconds; a term 20,000 deep took 42 before). Out of f
 taken back. The report's own text of the refusal stays the heading.
 
 **The names** (`guess.fs`). The type of a variable, of a constant, of an application of one and of a `fun` over these is put together from the
-Lean terms themselves, with their names, kinds and metadata. It is a guess: it is given only when Lean's `==` says that it equals what
+Lean terms themselves, with their names, kinds and metadata. A function's type that is no `forall` is reduced to one by Lean's own steps, on Lean's own terms (`pi-guess`,
+Lean's `ensure_pi_core`): the step at the head is in `reduce.fs` (`head-reduced`: beta, a `let`, an `mdata`, a definition; shared with `inductive.fs`), and so is Lean's `cheap_beta_reduce`
+for the type of a `fun`'s or a `let`'s body. So a type behind `Monotone f` or a `have` has the `mdata` that Lean's has, or none as Lean's (three files of Mathlib, 2026-12-25: 13 exceptions of
+`to_dual`'s first attempts, one of them with an `mdata`). Another step (projection, recursor, a `let` around a type that uses its variable) gives no guess. It is a guess: it is given only when Lean's `==` says that it equals what
 the kernel found, but for the metadata, which the guess has as Lean has it. A normal form that equals the term asked about is that term. Every other binder is `x` and explicit, and told.
 
 **What is told, and what is not.** `kernel-lost-each` has a fourth name, `Lean.Environment.addDeclCore`, for an exception that can be another
@@ -209,7 +217,7 @@ than Lean's: every one of an inductive declaration and of a mutual one after its
 sentences of its own; one whose place was not found; an unknown constant, a metavariable or a wrong universe
 level in a term where Lean can come to a type error first, or in a value whose type is not surely one (`surely-type?`: a sort, or a constant whose type is a sort, for a theorem `Prop`);
 that of an unsafe definition's value, whose Environment has the definition in Lean; and a type that the guess does not fit, when an `mdata` may have been in it (`made-lacks?`, by `mdata.fs`). The status is then 2,
-also when Lean reported an error, which the other answer can have caused; 1 only when a declaration of the file is itself rejected. `kernel-bare-each` has it for a given type with made-up names. It has it, too, when the names are the guess's but the term has two binders that are equal by `==` and not the same
+also when Lean reported an error, which the other answer can have caused; 1 only when a declaration of the file is itself rejected. `kernel-bare-each` has it for a given type with made-up names, and for one that was reduced (`names-lent?`): Lean's caches of normal forms find a type by `==`, so that of an earlier constant can lend its names (corpus case `kernel-unfolds-lent-names`), never its `mdata`, which `==` compares. It has it, too, when the names are the guess's but the term has two binders that are equal by `==` and not the same
 (`names-shared?`): Lean's cache of types finds a term by `==`, so the second gets the names of the first; but for the type that `Lean.Kernel.check` answers this counts as an answer that can be another (`kernel-lost-each`, status 2), since the code that asked is the file's own. More is told than differs, in both.
 The fourth name is told, too, for a declaration, accepted or refused, that nests deeper than 16 times the recursion depth given to `addDeclCore` (`depth-settled`): Lean's kernel counts its calls of `infer_type_core`, `whnf_core`
 and `is_def_eq_core` in each other (`scope_rec_depth`), LeanForth's counts none (BEYOND_LEAN BL-9). `nests-past?` (`nests.fs`) counts the calls of the first alone and, as Lean's cache does, goes into a term once for all that are equal to it by `==`, in the type and the value together. A tower of `Nat.succ` is told from the very depth at which pinned Lean refuses it (320 at depth 20, 1,600 at 100). Not told: a depth that only `whnf` or the equality test reaches, and a
