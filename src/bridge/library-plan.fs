@@ -69,7 +69,7 @@ lf-bridge-private set-current
   two-of s" this run's library" msg+ outcome-unsupported cl-refuse 0 ;
 : plan-finds ( name -- cinfo | 0 )
   dup lp lp-clashes nmap@ if drop two-refused exit then
-  dup slotted ?dup if nip exit then  mp-find 0= if 0 then ;
+  dup slotted ?dup if nip exit then  mp-found ;
 \ (What the imports do not have is the module's own.)
 : plan-mine? ( name -- flag ) mp-find if drop false else true then ;
 

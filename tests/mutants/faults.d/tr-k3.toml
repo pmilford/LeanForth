@@ -52,8 +52,8 @@ reason = "another object than the file saw with its body taken as the same"
 [[fault]]
 id = "k3-left-out-unread"
 file = "src/bridge/recheck.fs"
-old = '''true rv rv-rest !  mp-rest mp-index'''
-new = '''true rv rv-rest !'''
+old = '''[: mp-rest mp-index unread-kept ;]'''
+new = '''[: unread-kept ;]'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "a module that Lean left out never read"
 

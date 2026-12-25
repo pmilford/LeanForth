@@ -150,7 +150,7 @@ T{ false trick-told ! s" SmallUnsafe" s" tests/bridge/fixtures" ' trick-watch li
 \ does this): refused, not told as accepted. One whose mark says it was written (the
 \ closure's own mark and count): told so, but the kernel's count lacks it, so the counts do
 \ not add up, and the command gives no totals but that, with the code of a fault.
-: on-n ( xt -- ) s" n" dotted tuck library-finds swap execute dec ;   \ xt ( cinfo -- )
+: on-n ( xt -- ) s" n" dotted tuck mp-found swap execute dec ;   \ xt ( cinfo -- )
 : spoiling ( name flag xt -- ) >r note r> told @ 3 = if on-n else drop then ;
 : met-n ( name flag -- ) ['] met! spoiling ;
 : held-n ( name flag -- ) ['] written! spoiling ;

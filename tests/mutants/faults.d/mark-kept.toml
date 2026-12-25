@@ -133,7 +133,15 @@ reason = "the first check, when no second follows, takes one of two safe constan
 [[fault]]
 id = "mark-unread-malformed"
 file = "src/bridge/recheck.fs"
-old = '''cl-ok? 0= if cl-unsupported cl-reason'''
-new = '''cl-ok? 0= if cl-reason'''
+old = '''rv rv-unread @ counted outcome-unsupported cl-refuse 0 ;'''
+new = '''rv rv-unread @ counted invalid 0 ;'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "a module that Lean left out and that cannot be read is told as a wrong import, status 4"
+
+[[fault]]
+id = "mark-unread-of-another"
+file = "src/bridge/recheck.fs"
+old = '''[: mp-rest mp-index unread-kept ;] cl-quietly ;'''
+new = '''mp-rest mp-index unread-kept ;'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "what an import was refused for before is kept as the reason why the modules that Lean left out could not be read, and they are not"

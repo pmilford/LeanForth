@@ -90,7 +90,6 @@ lf-bridge-private set-current
 : in-library ( mod -- s ) lib lib-path 2@ mp-in-path ;
 : met-twice ( name number -- )
   clash-text outcome-unsupported cl-refuse ;
-: library-finds ( name -- cinfo | 0 ) mp-find 0= if 0 then ;
 : met-new ( cinfo name -- ) drop 1 lib lib-met +! lib-left left+ ;
 : tell ( name flag -- ) lib lib-each @ execute ;
 \ A constant refused is told and the closure goes on, unless the session takes no more.
@@ -108,7 +107,7 @@ lf-bridge-private set-current
 : askable? ( cinfo -- flag ) dup to-ask? if session-begun then to-ask? ;
 : not-asked ( cinfo -- ) cl-written? 0= if 1 skipped+ then ;
 : checked-one ( name -- )
-  dup library-finds dup left-out? if 2drop exit then
+  dup mp-found dup left-out? if 2drop exit then
   dup askable? if asked else nip not-asked then ;
 \ The k-th constant of a module, when it is the one its name stands for.
 : checked-at ( k number -- )
@@ -131,7 +130,7 @@ lf-bridge-private set-current
   ['] module-checked mp-each-read! mp-first-kept ;
 : begun ( path-addr path-u each -- )
   lib-free lib lib-each ! lib lib-path 2!
-  ['] library-finds ['] ks-library? 0 ks-over!
+  ['] mp-found ['] ks-library? 0 ks-over!
   reader-set  mp-closure ;
 \ (stopped-here's refusal is no failure; any other keeps its outcome.)
 : run-outcome ( -- outcome )

@@ -583,6 +583,16 @@ world{ false 0 Q-with-A  s" mid" v-over mid-A Plain's-A  true pass-alone
 T{ over-v -> 0 false false }T
 world{ true 0 Q-with-A  s" A" v-over 0 Plain's-A  true pass-alone  missing on
 T{ over-v s" t" s" no such module" why? -> 2 false false true }T
+\ What the closure refused before is no reason why the modules cannot be read: a type whose
+\ constructors are an axiom and a missing name, and after it v over A, which are two.
+: odd-type ( -- cinfo )
+  s" I" nm none type0 cval 0 0 s" I" nm none list-cons  s" k" nm s" gone" nm list2
+  0 false false ind-new  0 info-induct 1 flagged info-induct cinfo-new ;
+: I-and-v ( -- )   \ P shows both and k
+  none quotient odd-type with s" k" s" I" cst 0 ax ci with s" A" v-over with
+  dup consts swap consts P-over-Plain ;
+world{ false 1 Q-with-A  I-and-v
+T{ s" i" type0 s" I" cst 1 def s" i" over-e-by  over-v mp-modules -> 2 false 2 false true 3 }T
 \ A module that cannot be read: which A is meant is not known, so no import is blamed.
 world{ false 1 Q-with-A  s" A" v-over 0 Plain's-A  missing on
 T{ over-v marked-A? s" t" s" no such module" why?

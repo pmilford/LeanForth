@@ -111,8 +111,8 @@ reason = "every slot counts as a constant accepted, the refused ones too"
 [[fault]]
 id = "trlib1-unsafe-told"
 file = "src/bridge/library-session.fs"
-old = '''dup library-finds dup left-out? if 2drop exit then'''
-new = '''dup library-finds'''
+old = '''dup mp-found dup left-out? if 2drop exit then'''
+new = '''dup mp-found'''
 test = "$GFORTH -d 16M -r 16M -l 8M tests/cli/library.fs"
 reason = "an unsafe constant is told, as accepted or refused"
 

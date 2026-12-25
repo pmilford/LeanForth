@@ -194,11 +194,12 @@ lf-bridge-private set-current
   n m mp-find-in 0= if n m mp-name@ part-lacks exit then
   n seen over agrees? if exit then drop n m mp-name@ parts-differ ;
 : hidden+ ( cinfo -- cinfo ) dup counted rv rv-hidden held+ ;
-\ (A refusal on the way, or of the modules read before, is LeanForth's limit, and is kept:
-\ it stands for each name.)
-: rest-read ( -- )   \ once
-  rv rv-rest @ if exit then true rv rv-rest !  mp-rest mp-index
-  cl-ok? 0= if cl-unsupported cl-reason counted rv rv-unread ! then ;
+\ (What refuses the reading is LeanForth's limit, and stands for each name. It is apart
+\ from what the closure refused before, which is no reason of the modules'.)
+: unread-kept ( -- ) cl-ok? 0= if cl-reason counted rv rv-unread ! then ;
+: rest-read ( -- )   \ once, and not after modules that could not be read
+  rv rv-rest @ rv rv-unread @ or if exit then
+  true rv rv-rest !  [: mp-rest mp-index unread-kept ;] cl-quietly ;
 : unread-refused ( -- 0 ) rv rv-unread @ counted outcome-unsupported cl-refuse 0 ;
 \ The one rule for a name that means an import's constant (ADR 0024 R7): the modules that
 \ Lean left out are read before it is taken, since the one meant can be in one of them.
@@ -208,8 +209,7 @@ lf-bridge-private set-current
 : sole? ( name -- flag )
   rest-read  dup clash? if clashing exit then
   drop rv rv-unread @ if unread-refused else true then ;
-: read-one ( name -- cinfo | 0 ) mp-find 0= if 0 then ;   \ of the modules read so far
-: hidden-one ( name -- cinfo | 0 ) read-one dup if hidden+ then ;
+: hidden-one ( name -- cinfo | 0 ) mp-found dup if hidden+ then ;
 : sees? ( name number -- flag ) 0< if drop false else seen 0<> then ;
 : found-real ( name -- cinfo | 0 )
   dup home {: n m :} n m sees? if n m seen-one else n hidden-one then ;
@@ -274,7 +274,8 @@ lf-bridge-private set-current
 : parts-ready ( -- )   \ once
   rv rv-hidden @ if exit then
   mk-empty-array rv rv-hidden !
-  file-kenv ?dup 0= if ks ks-kenv @ then rv rv-kenv !  index-filled ;
+  file-kenv ?dup 0= if ks ks-kenv @ then rv rv-kenv !
+  [: index-filled unread-kept ;] cl-quietly ;
 \ (The axiom of an unsafe or partial constant is unsafe, as Lean's addDecl makes it,
 \ AddDecl.lean: the closure then refuses it under a safe constant in this pass too.)
 : as-axiom ( cinfo -- cinfo' )   \ a new one, the caller's; cinfo is borrowed
@@ -290,7 +291,7 @@ lf-bridge-private set-current
 : barred? ( name cinfo|0 -- flag )
   rule-asked? 0= if drop false exit then  parts-ready sole? 0= ;
 : shown-hidden ( name -- cinfo | 0 )
-  parts-ready  dup dup read-one barred? if drop 0 exit then
+  parts-ready  dup dup mp-found barred? if drop 0 exit then
   dup hidden-one dup if shown-axiom else nip then ;
 \ (A theorem of the file itself is known: it was checked as it was added.)
 : private-proof? ( name cinfo -- flag )

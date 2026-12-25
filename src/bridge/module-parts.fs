@@ -38,6 +38,7 @@
 \       caller that has used it before the second is read;
 \   mp-find ( name -- cinfo true | false )  the constant of a name, borrowed; of two
 \       equal theorems (same-theorem?) in two modules the later, as Lean keeps it;
+\       mp-found ( name -- cinfo | 0 ) the same in one cell;
 \   mp-find-in ( name number -- cinfo true | false )  the one that module holds;
 \   mp-sees? ( number -- flag )  that module may be asked for: false for one that a view
 \       of the index (module-view.fs) does not have; then mp-find-in finds nothing in it;
@@ -322,6 +323,7 @@ lf-bridge-private set-current
 : placed-at? ( name k number -- flag ) place-of swap place@ if = else drop false then ;
 lf-bridge set-current
 : mp-find ( name -- cinfo true | false ) place@ dup if swap placed swap then ;
+: mp-found ( name -- cinfo | 0 ) mp-find 0= if 0 then ;
 : mp-home ( name -- number ) place@ if place-parts nip else -1 then ;
 \ (A name is in two modules only when it is a theorem's made on demand, or by a mistake:
 \ the search is rare.)
