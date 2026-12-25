@@ -369,8 +369,10 @@ unsafe def twice (s : Lean.Expr.FoldConstsImpl.State) : Nat := size s + size s
 status 2 imported unsafe inductive type
 says bad: not supported yet by LeanForth: it uses the imported 'Lean.Expr.FoldConstsImpl.State': unsafe inductive types are not supported yet
 says bad: not proved: an axiom with the name of a declaration the kernel refused
-says accepted: 0 declarations; refused: 1
+says bad: not supported yet by LeanForth: Lean's stand-in for a declaration that LeanForth has not checked
+says accepted: 0 declarations; refused: 2
 never bad: accepted
+never wrong as written
 import Lean.Util.FoldConsts
 #guard_msgs (drop error) in
 unsafe def bad (_ : Lean.Expr.FoldConstsImpl.State) : Nat := 3
