@@ -1,6 +1,6 @@
 # ADR 0027: the imported `unsafe` and `partial` constants that a file's own unsafe code uses are checked too
 
-Approval status: built 2026-12-25 on branch tr-unsafe-build, as the last section but one says; its reviews and its merge are open; gate: import (which constants of the imports are checked, and when a file with unsafe code ends with status 0)
+Approval status: proposed 2026-12-24; built 2026-12-25 on branch tr-unsafe-build ("As built" below), its code reviews and its merge are open; gate: import (which constants of the imports are checked, and when a file with unsafe code ends with status 0)
 
 It extends [ADR 0023](0023-relaxed-mode.md) (the relaxed mode; R1 to R13 below are its rules) from a file's own declarations to its imports. It builds on
 [ADR 0024](0024-two-checks-of-a-module-file.md), [ADR 0025](0025-library-checked-once.md) and [ADR 0026](0026-trusting-the-imports-of-a-module-file.md).
