@@ -713,8 +713,8 @@ into *exhausted*.
 | unfolding | `m_unfold` | constant node (name, interned level list) | node | only with universe arguments, as Lean |
 | successes | `m_success` | unordered skeleton pair | — | filled only where `is_def_eq` returns *yes*; looked up only in `quick_is_def_eq`; both orders |
 | argument-test failures | `m_failure` | unordered skeleton pair | — | filled and read only by the same-head argument test |
-| failed comparisons (Amendment 12, *proposed*) | none | unordered pair of nodes | — | filled where `is_def_eq` returns *no*, read at its entry; not in eager mode; first check only |
-| reused variables (Amendment 12, *proposed*) | none | type node, depth | free variable | read and filled where a comparison opens a binder; first check only |
+| failed comparisons (Amendment 12, *proposed*) | none | unordered pair of nodes | — | closed nodes only; filled where `is_def_eq` returns *no*; asked in `quick_is_def_eq` after `m_success`; not in eager mode; first check only |
+| reused variables (Amendment 12, *proposed*) | none | closed type node, depth | free variable | read and filled where a comparison opens a binder; first check only |
 
 Rules:
 
@@ -728,8 +728,8 @@ Rules:
    change only if `is_def_eq` were not a function — kept out on
    principle). *Proposed change (Amendment 12, 2026-12-25): a table of
    failed pairs and a table of reused variables beside Lean's six, for
-   the first check of a declaration only; a refusal reached with a kept
-   "no" does not count, the declaration is then checked again with
+   the first check of a declaration only; a refusal reached with one of
+   them does not count, the declaration is then checked again with
    Lean's six alone.*
 2. **Only definite results.** A computation that ended *unknown*,
    *exhausted*, *full* or *invalid* stores nothing; a stored *yes* or
@@ -2531,13 +2531,16 @@ the review, not done).
 
 Approval status: proposed
 
-Status: **proposed** [kernel]; a change to the kernel: an independent review, then the owner's yes, before any code. Slice plan with
-words, tests and planted faults: [KERNEL_REPEATED_COMPARISONS.md](../design/KERNEL_REPEATED_COMPARISONS.md). Lean's lines are
-those of `type_checker.cpp` 4.35.0.
+Status: **proposed** [kernel]; a change to the kernel, no code yet. An independent AI review of the first text (2026-12-25) found nothing of high
+severity and five medium points; this text has them repaired. The code needs its own review, and the owner's yes. Slice plan with words, tests and
+planted faults: [KERNEL_REPEATED_COMPARISONS.md](../design/KERNEL_REPEATED_COMPARISONS.md). Lean's lines are those of `type_checker.cpp` 4.35.0.
+
+**For the owner, in short.** Three theorems of Mathlib need 167 to 226 million steps; with this they need 0.2 to 17.6 million. No theorem
+can become valid that has no valid proof. But the order is not "Lean's way first": **a declaration that Lean's kernel refuses could be accepted
+here**, by a valid derivation that Lean's kernel did not find. No such case is known (see (d)).
 
 **Finding.** On `Polynomial.iterate_derivative_derivative_mul_X`, one of Mathlib's dearest, our kernel unfolds 5,728,074 times
-and Lean's 5,743,695 times (its number counts recursor steps too), and both do the same work again
-and again:
+and Lean's 5,743,695 times (its number counts recursor steps too), and both do the same work again and again:
 
 - 2,085,207 of its 5.8 million comparisons are of a pair that had already failed in the same check. `is_def_eq` (1209-1214)
   keeps a pair it found equal and forgets one it found different. When two applications with one head differ in an
@@ -2545,132 +2548,207 @@ and again:
 - In `CategoryTheory.instIsIsoIndCoimageImageComparison` no failed pair comes back. `is_def_eq_binding` (752-779) makes a new
   free variable at every opening (770), so equal questions differ in the names of their variables and miss every cache.
 
-**Change 1: failed pairs kept.** Beside `m_success`, a table of the pairs that `is_def_eq` answered with *no*: filled where
-`m_success` is filled for a *yes* (1211), asked at the entry of `is_def_eq`. Keys, order and lifetime are those of `m_success`:
-closed terms, both orders, one inference job of a check. `m_failure` stays as it is: its entry says "the arguments differ", which is less.
+**Change 1: failed pairs kept.** Beside `m_success`, a table of the pairs that `is_def_eq` answered with *no*: filled where `m_success` is
+filled for a *yes* (1211), asked where `m_success` is asked, in `quick_is_def_eq` (802), after `==` and after `m_success`. So a pair of
+one node costs nothing (82 % of all comparisons in two slices of `tests/front`), and a kept *yes* goes before a kept *no*. Keys, order and
+lifetime are those of
+`m_success`: closed terms, both orders, one inference job of a check. `m_failure` stays as it is: its entry says "the arguments differ",
+which is less.
 
-**Change 2: variables reused.** When a comparison opens a binder whose variable has type `T` (one node) at depth `d` (the number of
-variables that comparisons have open), it takes the variable made earlier for `(T, d)`, if both tests hold: *(i)* it is none of the
-variables open now; *(ii)* it does not occur in either of the two binders. Otherwise it makes a new one, as Lean does.
+**Change 2: variables reused.** When a comparison opens a binder whose variable has the **closed** type `T` (one node without loose bound
+variables) at depth `d` (the number of variables that comparisons have open), it takes the variable made earlier for `(T, d)`, unless that
+variable is open now. Otherwise, and always when the type is not closed, it makes a new one, as Lean does.
 
 ### (a) A kept "no" never makes a theorem valid
 
 An acceptance is a derivation in which each comparison that must hold was answered *yes*. No rule has a *no* among its
-premises. A *no* is used in two ways only, read from the callers: the check refuses (`lf-minfer-agree`'s callers: argument, `let` value,
-declared type, a block's parameters), or the procedure goes on to another rule (`defeq.fs`; K in `iota.fs`, which then does not reduce).
+premises. A *no* is used in three ways only, read from the callers:
+
+- the check refuses (`lf-minfer-agree`'s callers: argument, `let` value, declared type, a block's parameters);
+- the procedure goes on to another rule (`defeq.fs`; K in `iota.fs`, which then does not reduce);
+- a term that K left as it is is read as a fact, in the check of an inductive block: "no Pi", which ends a telescope (`lf-blk-tele`), and "the
+  type does not occur" (`lf-pos-step`). A telescope that ends early must end in a Sort or in a valid application of the type, else the
+  block is refused. A term left unreduced mentions at least what its reduct mentions, so "does not occur" stays true.
+
 So a wrong *no*, kept or not, can only lose an acceptance. This does not depend on the table being right.
 
 ### (b) What is kept
 
 Only a comparison that ended with outcome ok, the answer *no* and no doubt noted. One that ended unknown, exhausted, full, invalid or
-rejected by an exception keeps nothing, itself and every comparison around it, as their visits end with the same outcome. A table that cannot
-grow, or an entry that the check's memory limit refuses, is a miss.
+rejected by an exception keeps nothing, itself and every comparison around it, as their visits end with the same outcome.
+
+**Memory.** A table that cannot grow because the heap refuses is a miss, as for Lean's six. A check's own limit (`--memory-per-check MB`; there
+is none by default) works otherwise, for these tables as for the six: the new entries are charged to it, 64 bytes each, and the first entry
+refused ends the check **full**, whatever it finds afterwards (`lf-check-over`). So with that option a declaration that just fits
+today can end full, and a dear one that ends full today can fit (the first theorem's run needs 346 MB instead of 972). It is accepted so: full
+is a limit and says so, never "rejected"; an uncharged table would make the option untrue; and the note under the report names the option.
 
 ### (c) `eagerReduce`
 
 In eager mode (`m_eager_reduce`, set at 180) steps 2 and 5.2 decide more (1060, 1142), so one pair can fail outside and hold inside. In
 that mode the table is neither read nor filled. (No such pair is known, see (g); the rule costs one test of a flag.) `m_success`
-has no such exception in Lean, and none here: a *yes* from eager mode answers outside it, as in Lean.
+has no such exception in Lean, and none here: a *yes* from eager mode answers outside it, as in Lean, since it is asked first.
 
 ### (d) The second check
 
-Lean's comment (`type_checker.h` 33-39) argues that `is_def_eq` is a function of its two terms. For *no* that is not exact: `m_success`
-grows during a check, and a cheap reduction may find a full result in `m_whnf_core`, so a pair that failed can hold later. A kept
-*no* could therefore refuse what Lean accepts. So a refusal reached with one does not count:
+Lean's comment (`type_checker.h` 33-39) argues that `is_def_eq` is a function of its two terms. For *no* that is not exact, for three reasons:
 
-- `lf-check-declaration` notes whether a kept *no* was **used** (a hit, not an entry).
-- If it was, and the check ends rejected, unknown, unsupported or invalid, the declaration is checked again without both tables. That
-  check is today's, with Lean's six caches.
+1. `m_success` grows during a check, so a pair that failed can hold later;
+2. a cheap reduction may find a full result in `m_whnf_core`, with the same effect;
+3. the key is an unordered pair, but the sides are not alike (step 2 looks for `Bool.true` on the right only, 1142).
+
+A reused variable has such effects too: a question that Lean would ask again under a new name hits `m_failure`, `m_whnf_core` or `m_success` here.
+So the first check can refuse what Lean accepts. A refusal that may rest on this does not count.
+
+**One flag, one switch,** both fields of the record `lf-caches`, so one pair for each checker context:
+
+| | *ours* (the switch: both tables may be used) | *leaned* (this check used one of them) |
+| --- | --- | --- |
+| Set | by `lf-check-declaration`, after `lf-check-begin`, for the first check | by a hit in the table of failed pairs, and by each reuse of a variable |
+| Not touched | by `lf-caches-clear` | by `lf-caches-clear`, which runs at every inference job: a block has many jobs, a declaration two or more, and the result of one goes into the next |
+| Cleared | when the first check has ended, **whatever its outcome, accepted too**; and by `lf-check-begin` | by `lf-check-begin` only |
+
+`lf-check-begin` clears both because every check and every question of Lean code (`bridge/ask.fs`, `question`) begins with it, also after a
+check that threw.
+
+**The rule.** If *leaned* is set and the first check ends rejected, unknown, unsupported or invalid, the declaration is checked again with
+the switch off. That check is today's, with Lean's six caches.
+
 - **It starts from nothing**: the scratch goes back to the input's marks, and the candidate begins again (`lf-env-begin-in`,
   the same slot and visible set), so no lookup, dependency, axiom, block shape or diagnostic of the first check stays. A
   leftover dependency could otherwise add an axiom to the report.
-- **Its fuel** is the whole limit again, not what the first left, so that a verdict never depends on the first check. The most
-  work for one declaration doubles; a wrong proof costs what it costs today, and the first check on top.
-- **What the report says** is the second check's alone: verdict, reason, steps, axioms. `--resources` gets one number more, how many
-  declarations were checked twice; its times count both.
+- **Its fuel** is the whole limit again, not what the first left, so that its verdict never depends on the first check. The most
+  work for one declaration doubles; a wrong proof costs what it costs today, and the first check on top. Most wrong ones are checked twice.
+- **What the report says** is the second check's alone: verdict, reason, steps, axioms.
 - No second check after *accepted*, nor after *exhausted* or *full*: these are limits, and are reported as such. (Without this, a
   declaration that runs out after 1,000,000,000 steps would do so twice.) Nor when the check began too early for its dependencies
   (`lf-env-early?`): the scheduler runs it again anyway.
 - After a THROW there is none: the context is spent.
 
-**What remains different from Lean.** A declaration can be accepted here on which Lean's kernel gives up for time. And if a pair fails,
-would hold later, and the first check still finds another valid way to accept, we accept by a derivation that Lean did not take. By (a) it is
-a derivation all the same. No case is known.
+**What remains different from Lean.** No case of the first two is known.
+
+- **Accepted here, refused by Lean.** A pair fails, would hold later, and the first check still finds another way; or a kept *yes* on a
+  reused variable
+  answers what Lean, asking again, would miss. Then we accept by a derivation that Lean did not take. By (a) and (e) it is a valid one, so the theorem
+  is true, but "exactly Lean by default" is not kept to the letter, and the owner has to agree to that knowingly.
+- **Exhausted here, decided by Lean.** After a kept *no* the first check can take a longer way and run out where today's would end.
+- **Accepted here, given up by Lean** for time: known, and the purpose.
+
+*Can the report show it?* Not by itself: *leaned* says that a declaration used an addition, not that Lean would refuse it; only a check with
+the switch
+off can say that. So `--resources` gets two numbers, how many accepted declarations used an addition and how many were checked twice, and
+`check` gets an option that keeps the switch off for the whole run. A declaration accepted without the option and refused with it is such a case.
 
 ### (e) Reused variables never confuse two binders
 
 If one variable stood for two binders at once, `fun (x y : Nat) => x` and `fun (x y : Nat) => y` would open to the same body, compare equal,
 and `False` would follow. This is the one place in the amendment where a fault could make a false theorem valid.
 
-*What is needed.* A new variable `f : T` for the bodies of `t` and `s` is as good as a fresh one when (1) `f` does not occur in `t` or `s`,
-(2) nothing that is open now, or its type, speaks of `f`, and (3) `f`'s type is `T`. Then renaming `f` to a fresh variable changes neither
-question nor answer. Entries of the tables that name `f` stay true: they were found for an arbitrary `f : T`, and no fact about a variable is
-ever stored but its type.
+*What is needed.* A new variable `f : T` for the bodies of `t` and `s` is as good as a fresh one when (1) `f` occurs neither in `t` or `s` nor in the
+type of anything open, and (2) `f`'s type means the same as when `f` was made. Then renaming `f` to a fresh variable changes neither question nor
+answer. Entries of the tables that name `f` stay true: they were found for an arbitrary `f : T`, and no fact about a variable is ever
+stored but its type. A comparison opens no `let`, so `f` never has a value.
 
-*How it is had.* (1) is test (ii), made at each reuse, for the variables that the binders name; the variables that stand for their
-loose bound variables are open ones, which (i) covers. (3) is the key: the same node, and a variable's type never changes. (2) follows from
-test (i) and nesting: variables are closed in the reverse order of opening, and the type of a variable can only name variables that were
-open when it was made. So if something open now, a variable of an inference inside the comparison included, spoke of `f`, then `f` would be open still, which (i)
-excludes.
+*(1)* follows from "`f` is not open now", which is tested at each reuse, and from nesting: variables are closed in the reverse order of opening;
+a term or a type made while `f` was open leaves the comparison's hands when `f` is closed; an answer is a yes or no, and a cached result names only
+variables of its key and of their types. So whatever is in hand and speaks of `f` was made since `f` was opened, and `f` is open still. The
+same holds one level up: a kept `f`
+whose type names a variable `g` is asked for only by a binder whose type is that node, so `g` is in hand and open.
 
-*Why two tests and not the depth alone.* The depth in the key makes (i) hold by itself: `lf-dq-depth` only grows inside a comparison (it is
+*(2)* **needs the closed type.** The parameters of an inductive block are compared as they stand under the block's scope (`check-block.fs:243`), so a
+binder's type there can be a loose variable, `#0`, and `#0` is another parameter a few binders later, in the same job. With such a node as key
+the review feared a wrong answer, and it was built: a mutual block with parameters `A : Prop`, `h`, `B : Type`, `k`, where `h` and `k` hold
+`fun x y => x` in one type and `fun x y => y` in the other. Under `A : Prop` the two variables are equal, as proofs; that *yes* was kept and
+then answered for `B : Type`.
+Pinned Lean: "parameters of all inductive datatypes must match". The trial with an open key **accepted the block**, also with both tests of
+the first text; with the closed key it rejects it. A closed node has one meaning throughout a job, and its identity is kept with the entry.
+
+*Why the test, when the depth is in the key.* The depth alone makes "not open" true: `lf-dq-depth` only grows inside a comparison (it is
 set in `lf-bd-push` and `lf-bd-done`), a comparison begun by K's rule from an inference inside a comparison goes on from the
-depth it finds, and `lf-mixed-convert` never runs inside another. That argument spans four modules. The tests are local, hold
-whatever the depth says, and fail closed: a fresh variable. The depth stays in the key because it makes the tests succeed.
+depth it finds, and `lf-mixed-convert` never runs inside another. That argument spans four modules; the test is one loop over the open
+variables, holds whatever the depth says, and fails closed: a fresh variable.
+
+*A second test left out.* The first text also looked for `f` in the two binders before each reuse. It cost a walk, a memo and an eleventh
+table, half of the code of
+this change; it never refused a reuse; it does not see the types of open variables, so the nesting argument is needed anyway; and
+alone it lets wrong theorems through where the "not open" test alone lets none (see (g)). Left out, on the review's advice.
 
 *After a THROW* `lf-defeq-reset` sets the depth to 0 while variables may stand in the table. In a check the context is then
-spent and never used again; elsewhere the caches are off, and so is reuse. A new job empties the local context and the table together.
+spent and never used again (`env-publish.fs`, `lf-env-run-check`); elsewhere the caches are off, and so is reuse. A new job empties the
+local context and the table together.
 
-*Tests:* the counterexample above, one with the inner binder in a nested comparison, and one with a stale variable put into the table by
-hand. The first two need (i), only the last needs (ii): (g) has what happened when the key was broken on purpose.
+*A trap for later.* `mixed-open.fs` keeps closings under the name of a scope's innermost variable (`lf-instantiate-scope`), which is right only
+while each binder of that scope gets a new one. Inference's binders do, and comparisons use `lf-instantiate-rev`, which keeps nothing beyond
+a call. Using the scope form for a
+comparison's binders would accept wrong theorems. Both places get a comment that says so.
 
 ### (f) The rest of the kernel
 
 - **Derivation log, and caches switched off:** both tables are off wherever Lean's caches are (`lf-caches-on?`): with the log on, with
   `lf-caches-enable` off, and outside a check. So a logged derivation has every step, as now.
 - **Questions of Lean code** (`Lean.Meta`'s calls of the kernel: `isDefEq`, `whnf`): a *no* is an answer there, with no refusal to check
-  again. Both tables stay off: only `lf-check-declaration` switches them on.
+  again. The switch is off there: `lf-check-begin` clears it, and only `lf-check-declaration` sets it, afterwards.
 - **Epochs:** the tables are members of the same record, emptied with the others when a check or an inference job begins (Q10 rule
-  3), charged to the check's memory limit, and a value counts only while its node has the identity kept with it.
-- **Parallel runs:** the record is per context. A verdict and its steps depend on the declaration alone, as now.
+  3), and a value counts only while its node has the identity kept with it.
+- **Parallel runs:** tables, switch and flag are per context. A verdict and its steps depend on the declaration alone, as now.
 - **Recorded results:** steps change for many declarations, so the verdict version goes from 9 to 10 with change 1 and to 11 with change 2,
-  each with reach `reach-all`. The lookups are not expected to change: a comparison that is skipped had recorded its lookups the first
+  each with reach `reach-all`; one number is enough if both reach `main` together. The lookups are not expected to change: a comparison that
+  is skipped had recorded its lookups the first
   time. The both-ways comparison (ADR 0020 D3) must show it.
 
 ### (g) Evidence
 
-Trial code in private clones at b70e00f0a, one worker, a loaded machine: compare steps, not seconds. All accepted.
+Trial code in private clones at b70e00f0a, one worker, a loaded machine: compare steps, not seconds. All accepted. The code of the change
+will be new, so none of this
+stands in for its tests.
 
 | Theorem | now | failed pairs kept | variables reused | both |
 |---|---:|---:|---:|---:|
-| `Polynomial.iterate_derivative_derivative_mul_X` | 167,078,144 | 187,807 | 7,735,660 | 187,696 |
-| `PresheafOfModules.freeObj._proof_2` | 187,858,790 | 226,304 | 47,337,024 | 200,629 |
+| `Polynomial.iterate_derivative_derivative_mul_X` | 167,078,144 | 162,726 | 7,735,660 | 162,615 |
+| `PresheafOfModules.freeObj._proof_2` | 187,858,790 | 180,894 | 47,337,024 | 178,195 |
 | `CategoryTheory.instIsIsoIndCoimageImageComparison` | 225,987,861 | 225,987,861 | 17,644,481 | 17,644,481 |
 
-The two changes are independent: each theorem needs the one that fits it. Pinned Lean takes 15 to 37 s for each of the three.
+Pinned Lean takes 15 to 37 s for each of the three. The two changes are independent; reuse alone helps all three, but it is the riskier one.
 
-- **All 762 exports under `tests/`** (15,182 accepted, 540 rejected, the rest unknown, unsupported, relaxed or limits): the same reports but
-  for steps, with both changes. **All of `Init`** (59,349 declarations): every verdict and axiom list equal to those recorded before, steps
-  654.7 to 653.0 million. So ordinary declarations gain nothing; they do not lose time that could be measured (1,290
-  declarations, eight alternating runs, noise up to 20 %). **A slice of Mathlib** (38,163 slots) with both: all accepted.
-- **The two tests of (e)** on the third theorem: 6,358 reuses, 129,818 node visits, no reuse refused, the same steps, 49.5 s against 48.7 s.
-- **The invariant broken on purpose** (the depth left out of the key), with three wrong theorems that pinned Lean rejects:
-  `(fun x y => x) = (fun x y => y)`; the inner binder below an argument; the inner binder in a comparison that K's rule begins.
-  Without the tests **our kernel accepted all three**; with both tests, or with (i) alone, it rejected them; with (ii) alone it accepted the first. Their
-  good twins were accepted throughout. As designed: all six as in Lean.
-- **Not measured:** the second check (not in the trial; no verdict differed, so nothing asked for it), a run inside `elab`, the trial
-  with mutated proofs beyond those among the 762 exports.
-- **Not found:** a pair that fails outside eager mode and holds inside. Eight operations on `Nat` under a variable were
-  tried in pinned Lean; plain unfolding decides all of them.
+- **Exports under `tests/`**, unchanged against both changes as described here (closed key, one test, asked after `m_success`): all 762
+  (15,182 accepted, 540 rejected, the rest unknown,
+  unsupported, relaxed or limits): the same reports but for steps.
+- **Random equations** (`tests/cli/random_terms.py`, from the review; pinned Lean's verdict of each): the present kernel and the trial as
+  described here agree with
+  Lean on seeds 1 to 4, 300 equations each. With the key broken on purpose, seeds 1 and 2: the depth left out and no test, 7 and 8 wrong
+  theorems accepted; the same with the occurrence test alone, 7 and 8; with the "not open" test alone, none.
+- **Three wrong theorems made by hand** (two binders in one telescope; the inner one below an argument; the inner one in a comparison that K's rule
+  begins): with the depth left out and no test our kernel accepted all three; as designed it rejects them, as Lean does, and accepts their good twins.
+- **The block of (e)**: accepted with an open key, rejected with the closed one and by pinned Lean.
+- **The second check**, built and run by the review in its own clone, with a false *no* planted at every fifth comparison of two different
+  nodes: 3,000 random
+  equations and 751 exports, no verdict other than without it, 1,114 second checks for 1,500 equations.
+- **Ordinary declarations.** With the first form of the trial (table asked at the entry of `is_def_eq`): all of `Init` (59,349
+  declarations), every verdict and axiom list equal to those recorded before, steps
+  654.7 to 653.0 million; a slice of Mathlib (38,163 slots), all accepted. They gain nothing, and pay: the review measured 2 to 3 % at most, near the
+  noise, before the table was moved behind `==`.
+- **Not measured:** a run inside `elab`; `Init` and the slice again in the present form; mutated proofs beyond those among the exports; Gforth 0.7.3.
+- **Not found:** a pair that fails outside eager mode and holds inside (eight operations on `Nat` under a variable were
+  tried in pinned Lean; plain unfolding decides all of them), or any other pair whose *no* turns into a *yes*. The second check is insurance.
 
 ### (h) The list of improvements
 
-`docs/project/BEYOND_LEAN.md`, row BI-33: more speed, no answer changed, hence no switch (its rule 4).
+`docs/project/BEYOND_LEAN.md`, row BI-33: more speed; no switch is proposed, although its rules 1 and 2 are not kept to the letter, for the
+reason in (d). The owner decides.
 
 ### Alternatives
 
+- ***Lean's way first.*** Check as today up to a set number of steps, say 10 million; only a declaration that needs more begins again with
+  the two additions, and a refusal then goes back to
+  Lean's way with the full limit. This follows the project's rule: nearly every declaration is checked exactly as Lean does, with today's
+  steps and without the 2 to 3 %, a wrong one is not
+  checked twice, and the few others can be labelled in the report. Cost: at most 10 million steps lost for each dear one. In `Init` no
+  declaration needs that many (24 need over a million);
+  in the slice of 38,163 four do, even with the additions. Not built, not reviewed; the figure for all of Mathlib is not known, as only its
+  ten dearest were recorded. The second check, the flag and the tests stay as above. **This is a question for the owner**;
+  the writer of this text recommends it, since it gives the gain on the dear theorems and keeps the rest untouched.
 - *Change 1 without the second check.* Simpler by 15 lines, but it rests on Lean's comment, which has exceptions.
-- *Failed pairs in `m_failure`.* Its meaning is weaker, and reading it at the entry of `is_def_eq` would refuse equal terms.
+- *Failed pairs in `m_failure`.* Its meaning is weaker, and reading it as an answer of `is_def_eq` would refuse equal terms.
 - *Cheap head reductions kept as well* (83 % of them are repeated). Alone 167 to 115 million steps; nothing on top of change 1.
 - *Names of bound variables by position instead of variables* (no opening at all). A different kernel, not a port of Lean's.
 - *A higher limit only.* Done already (1,000,000,000 steps in `elab`); the files pass, after many minutes each.
