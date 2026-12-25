@@ -240,9 +240,7 @@ constant own-boxes
 \ jump: nothing after reads it, so it stays on the stack and has no slot.
 : jump-of? ( node x -- flag ) swap dup node-kind @ il-jmp <> if 2drop false exit then
   node-ys @ dup items 1 = if 0 item @ = else 2drop false then ;
-: returned? ( node -- flag ) dup node-next @ swap node-x @ ret-of? ;
-: jumped? ( node -- flag ) dup node-next @ swap node-x @ jump-of? ;
-: passed? ( node -- flag ) dup returned? swap jumped? or ;
+: passed? ( node -- flag ) dup node-next @ swap node-x @ 2dup ret-of? -rot jump-of? or ;
 \ A known variable's entry in the map: its node, negated.
 : note-known ( em node -- ) dup negate -rot node-x @ slot-cell ! ;
 : note-vdecl ( em node -- em ) note-callee

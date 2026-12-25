@@ -311,7 +311,7 @@ lf-rt set-current
 : inc-ref ( o -- ) ?ck ck-live dup rc@ if 1 swap +! exit then drop ;
 : inc-ref-n ( o n -- ) over ?ck ck-live rc@ if swap +! else 2drop then ;
 lf-rt-private set-current
-: dec-last ( o -- ) dup rc@ if obj-del else drop then ;   \ a count of 1 or 0
+: dec-last ( o -- ) dup rc@ if obj-del exit then drop ;   \ a count of 1 or 0
 lf-rt set-current
 : dec-ref ( o -- ) ?ck ck-live dup rc@ 1 u> if -1 swap +! exit then dec-last ;
 : inc ( x -- )
