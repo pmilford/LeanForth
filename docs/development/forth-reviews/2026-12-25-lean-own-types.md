@@ -123,3 +123,35 @@ Module state: no new `VARIABLE` or `VALUE`; `type-reduced` is a context record, 
 - **F5 repaired** in the three texts.
 - **F6 repaired:** the case is in `kernel-types`, in `namespace Unfolds`, with its `says` and `never` lines.
 - **Left:** a second add of the same name, tried only because LeanForth refused the first, is refused as "already declared", 1, as before the branch.
+
+## Re-check (2026-12-25, `774677944..577c4962e`): GO
+
+F1 to F6 are closed. No new finding of severity high or medium; one low remark, which needs no change.
+
+**F1, the wider rule (`apart-for-sure?`, `reason-judged`, `count-noted`).** I found no declaration that pinned Lean accepts and that ends as rejected.
+
+- By reading. The rule needs an exception with two types, both closed, without `sorryAx`, and of constants that the file's import gave (the same object in both Environments). An import cannot rest on a stand-in, which is made later.
+  A stand-in has either the declaration's own type, so types are inferred as with the real constant and only a reduction can stop at it, or a type over `sorryAx`, which shows in the first mismatch it causes. A reduction that stops
+  at a stand-in leaves its name in the type, or ends as "function expected" or "type expected", which have no two types: then it is 2. If the name is gone from both types, the reduction did not need its value, and Lean compares equal types.
+  A wrong count of levels is certain when the stand-in has the declaration's own type: `addAsAxiom` gives it `levelParams` too (`Lean/AddDecl.lean`, 199-201).
+- By generated files, in LeanForth and in pinned Lean: eight definitions without a verdict (a Nat, a Bool, a type, a family, one with a universe parameter, a pair of types, two over `sorryAx`), then unsafe definitions whose types reduce through
+  them (`Nat.rec`, `Bool.rec`, projections, lets, applied `fun`s, `id`):
+
+  | File | Declarations | Right in Lean | of these rejected | Wrong in Lean | told rejected / 2 |
+  | --- | --- | --- | --- | --- | --- |
+  | `probe/st1.lean`, new head | 400 | 344 | 0 | 56 | 4 / 52 |
+  | `probe/st1.lean`, tr-next2 | 400 | 344 | 340 | 56 | 56 / 0 |
+  | `probe/st2.lean`, new head | 700 | 233 | 0 | 467 | 30 / 437 |
+
+  (The right ones that are not told as 2, 4 and 45, were accepted by the kernel here too.)
+- By hand (`probe/w4.lean`, both trees): `Eq.refl` at `foo = 3`, an identity with a universe parameter, `Eq.rec` whose major premise needs `foo`, a list over a stand-in's type: accepted by Lean, 2 now, rejected in tr-next2.
+  Wrong ones that do not depend on the stand-in, among them its own wrong count of levels: 1 in both.
+- **Low, no change asked:** a real rejection is still told as 2 when a type names another constant of the file, though that has nothing to do with the stand-in (`x2`: `def N := Nat` in the type), or when the refusal has no two types
+  (`x3`: `foo Nat.zero`, "function expected"). BRIDGE.md gives the rule. It is the safe side, and such a file has at least status 2 in any case.
+
+**F2:** the ratchet holds. **F3:** the two loops are back; the new test pins 5 steps for the chain that I measured at 5 in tr-next2 and 9 at the reviewed head.
+**F4:** the three faults are caught. The fourth guard is unreachable: `user-noted` is called only after `refused-exc`, where the code is `exit-rejected` (`call-start` or `own-exc` sets it), and `limited` and the stopped session leave before.
+**F5:** the three texts are right. **F6:** `kernel-types` has every line of `kernel-unfolds`, but for `Endo.{r}`; its `says` and `never` lines went along.
+
+**Run:** `ask`, `unsafe-imports`, `inductive`, `reduce` on Gforth 1.0.0 and 0.7.3, all pass; the 11 new faults, all caught; `mutants.py --check` 0 stale; duplicates none new; the files above, and `probe/m1.lean` with a `module` header.
+**Not run:** the case `kernel-types` in its new form (I ran the same text at the reviewed head), the other corpus cases, `--all`, Mathlib, the tier. The generated files have no inductive or mutual declarations over a stand-in: these never reach the wider rule (`asks!` takes a declaration given alone).
