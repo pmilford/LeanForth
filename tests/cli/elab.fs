@@ -1126,11 +1126,14 @@ T{ asks ' good status-of -> 0 }T
 \ An answer of the kernel without binder names: said, the status as it was; not when it is of an
 \ earlier file.
 : asks-type ( e -- ) env @ dup inc 0 box rot kernel-check dec ;
-: asks-fun ( -- ) s" x" nm type0 prop prop 0 bv lam 0 expr-mk-let asks-type good ;
+\ (Of a let around a function: Lean keeps the let in the type when that uses its variable.)
+: asks-let ( fun -- ) >r s" x" nm type0 prop r> 0 expr-mk-let asks-type good ;
+: asks-fun ( -- ) 0 bv 0 bv lam asks-let ;   : asks-named ( -- ) prop 0 bv lam asks-let ;
 : asks-prop ( -- ) prop asks-type good ;
 T{ ' asks-fun s\" \nLean.Kernel.check: answered without binder names: its binders can have" says -> 0 true }T
 T{ ' asks-fun s\" {\"operation\":\"Lean.Kernel.check\",\"verdict\":\"answered without binder names\"," by-json
    -> 0 true }T
+T{ ' asks-named s" Lean.Kernel.check" says -> 0 false }T
 T{ ' asks-prop s" Lean.Kernel.check" says ' good s" Lean.Kernel.check" says -> 0 false 0 false }T
 \ One that may lack an mdata of a constant (md := mdata Prop -> Prop), or an error that is
 \ not Lean's: said, and 2.

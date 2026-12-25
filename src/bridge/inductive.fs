@@ -158,7 +158,6 @@ lf-bridge-private set-current
   dup walk-n @ if 2drop false exit then
   over expr-kind k-const <> if 2drop true exit then
   swap const-name own? swap walk-n ! false ;
-: walked ( e step -- x ) walk-new walk-nodes walk-partial walk-each ;
 : mentions? ( e -- flag ) ['] mention-step walked 0<> ;
 \ Lean's kernel reads parts of a block as written, where an mdata node hides what is
 \ under it; LeanForth's kernel sees no mdata. The places (inductive.cpp), each stopping

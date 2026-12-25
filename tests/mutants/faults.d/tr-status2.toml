@@ -3,24 +3,24 @@
 [[fault]]
 id = "trs2-cheap-beta-neither"
 file = "src/bridge/reduce.fs"
-old = '''  body expr-kind k-bvar <> if e exit then'''
-new = ''''''
+old = '''if e i body bvar-idx unbox - first-args app-arg else 0 then ;'''
+new = '''if e i body bvar-idx unbox - first-args app-arg else body then ;'''
 test = "$GFORTH tests/bridge/reduce.fs"
 reason = "cheap_beta_reduce takes a body that uses its variable for one of the arguments"
 
 [[fault]]
 id = "trs2-cheap-beta-wrong-argument"
 file = "src/bridge/reduce.fs"
-old = '''e i body bvar-idx unbox - first-args'''
-new = '''e body bvar-idx unbox 1+ first-args'''
+old = '''if e i body bvar-idx unbox - first-args app-arg else 0 then ;'''
+new = '''if e body bvar-idx unbox 1+ first-args app-arg else 0 then ;'''
 test = "$GFORTH tests/bridge/reduce.fs"
 reason = "a body that is a variable gives another argument than its own"
 
 [[fault]]
 id = "trs2-cheap-beta-rest-lost"
 file = "src/bridge/reduce.fs"
-old = '''if body e i spare-args exit then'''
-new = '''if body exit then'''
+old = '''body-of dup if e i spare-args else'''
+new = '''body-of dup if else'''
 test = "$GFORTH tests/bridge/reduce.fs"
 reason = "the arguments after the binders are lost"
 
@@ -43,8 +43,8 @@ reason = "a constant of any kind is unfolded as a definition"
 [[fault]]
 id = "trs2-levels-not-put-in"
 file = "src/bridge/reduce.fs"
-old = '''dup 1 ctor-get swap rot const-levels at-levels else nip then'''
-new = '''nip 1 ctor-get else nip then'''
+old = '''dup 1 ctor-get swap c const-levels at-levels then ;'''
+new = '''1 ctor-get then ;'''
 test = "$GFORTH tests/bridge/reduce.fs"
 reason = "an unfolded definition keeps its own universe parameters"
 
@@ -107,7 +107,23 @@ reason = "a match on an imported unsafe inductive type ends with status 1"
 [[fault]]
 id = "trs2-redeclared-as-stand-in"
 file = "src/bridge/add-decl.fs"
-old = '''dup if cinfo-kind kind-axiom = then else drop false then ;'''
-new = '''0<> else drop false then ;'''
+old = '''  drop find+ dup if cinfo-kind kind-axiom = then ;'''
+new = '''  drop find+ 0<> ;'''
 test = "$GFORTH tests/bridge/unsafe-imports.fs"
 reason = "a wrong declaration over a name that was declared in the end is not called wrong"
+
+[[fault]]
+id = "trs2-lent-names-untold"
+file = "src/bridge/guess.fs"
+old = '''    true type-reduced !  ['] find+'''
+new = '''    ['] find+'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "names that Lean's cache can have taken from another constant's type are given as exact, untold"
+
+[[fault]]
+id = "trs2-check-lent-names-untold"
+file = "src/bridge/ask.fs"
+old = '''  names-lent? if bare-noted then ;'''
+new = ''' ;'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "the same for an answer of Lean.Kernel.check"

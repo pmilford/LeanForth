@@ -12,6 +12,10 @@
 \   pi-guess ( f -- type | 0 )  the guess for a function that is applied: a type that is
 \       no forall is reduced until it is one, as Lean's ensure_pi_core does (reduce.fs);
 \       0 when that needs another step, or more than pi-steps
+\   guessed ( e xt -- type | 0 )  xt, one of these two, asked anew for names-lent?
+\   names-lent? ( -- flag )  the last `guessed` reduced a type. Lean's caches of normal
+\       forms find a type by ==, so that of another constant, equal but for its binders'
+\       names and kinds, can have given its own there (not its mdata, as == compares those)
 \   named-as ( answer e|0 -- answer' flag )  answer (owned), or e (borrowed) counted when
 \       Lean's == says they are equal: flag true
 \   typed-as ( answer e|0 -- answer' flag )  the same but for the mdata in e, a guess:
@@ -59,14 +63,18 @@ lf-bridge-private set-current
 : const-guess ( const -- type | 0 )
   dup const-name find+ dup if
     cinfo-val dup val-type swap rot const-levels at-levels else nip then ;
+cell context-record: type-reduced   \ a flag: names-lent?
 1000 constant pi-steps   \ in Mathlib a type shows its forall after a few
 \ Lean's ensure_pi_core, which is whnf for a type that is no forall as it stands.
 : as-pi ( type|0 -- pi | 0 )
   pi-steps 0 do
-    dup if dup pi? else true then if unloop exit then  ['] find+ head-reduced
+    dup if dup pi? else true then if unloop exit then
+    true type-reduced !  ['] find+ head-reduced
   loop drop 0 ;
 lf-bridge set-current
 : pi-guess ( f -- pi | 0 ) guess as-pi ;
+: guessed ( e xt -- type | 0 ) false type-reduced ! execute ;
+: names-lent? ( -- flag ) type-reduced @ ;
 lf-bridge-private set-current
 : app-guess ( app -- type | 0 )
   dup app-fn pi-guess dup
@@ -113,7 +121,7 @@ defer names-met? ( e -- flag )
 : names-step ( e w -- flag ) {: e w :}
   w walk-n @ if false exit then
   e expr-kind k-lam k-let 1+ within if e binder-met? w walk-n ! false else true then ;
-:noname ( e -- flag ) ['] names-step walk-new walk-nodes walk-partial walk-each ;
+:noname ( e -- flag ) ['] names-step walked ;
 is names-met?
 lf-bridge set-current
 : names-shared? ( e -- flag ) ['] names-met? catch met-free throw ;

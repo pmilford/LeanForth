@@ -244,7 +244,7 @@ lf-bridge-private set-current
   w walk-n @ if false exit then
   e expr-kind k-const = if e const-exc w walk-n ! false exit then
   e expr-kind k-sort = if e sort-level level-exc w walk-n ! false exit then true ;
-: scan ( e -- exc | 0 ) ['] scan-step walk-new walk-nodes walk-partial walk-each ;
+: scan ( e -- exc | 0 ) ['] scan-step walked ;
 : holes ( name e -- exc | 0 ) {: n e :}
   e has-mvar? if kenv+ n counted e counted kexc-mvars exit then
   e has-fvar? if kenv+ n counted e counted kexc-fvars exit then 0 ;
@@ -656,13 +656,13 @@ texts-end constant exc-reasons
 \ A refused declaration can use such an axiom of Lean's, whose type and universe
 \ parameters need not be the declaration's: then there is no verdict on it either.
 : stands-in? ( name -- flag )
-  dup undecided-as if drop find+ dup if cinfo-kind kind-axiom = then else drop false then ;
+  dup undecided-as 0= if drop false exit then
+  drop find+ dup if cinfo-kind kind-axiom = then ;
 : stand-in-step ( e w -- flag ) {: e w :}   \ the first one's name, kept in walk-n
   w walk-n @ if false exit then
   e expr-kind k-const <> if true exit then
   e const-name dup stands-in? if w walk-n ! else drop then false ;
-: stand-in-of ( e -- name | 0 )
-  ['] stand-in-step walk-new walk-nodes walk-partial walk-each ;
+: stand-in-of ( e -- name | 0 ) ['] stand-in-step walked ;
 : user-noted ( -- )
   kd kd-code @ exit-rejected <> refusals 0= or if exit then
   ['] stand-in-of decl-first

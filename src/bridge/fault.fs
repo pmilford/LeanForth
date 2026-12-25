@@ -94,8 +94,9 @@ lf-bridge-private set-current
 : read ( node -- type )
   lx lx-fvars @ ['] read-back catch if 2drop unreadable throw then ;
 : type-read ( e node xt -- type )   \ xt ( e -- type | 0 ) the guess
-  {: xt :} read swap in-context lx-keep xt execute typed-as {: t given? :}
-  read-binders? if true given? if ft ft-named else ft ft-bare then ! then
+  {: xt :} read swap in-context lx-keep xt guessed typed-as {: t given? :}
+  read-binders? if
+    true  given? names-lent? 0= and if ft ft-named else ft ft-bare then ! then
   given? 0= if t counted ft ft-made held+ then  t ;
 : argument-apart ( e F A -- exc | 0 ) {: e f a :}
   lf-diag-argument-apart code? 0= if 0 exit then

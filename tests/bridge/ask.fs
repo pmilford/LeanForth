@@ -259,8 +259,8 @@ previous
 \ How deep Lean's kernel goes into a term: a call for each node, one for a row of binders,
 \ none into a term met before, which is equal by ==; exact on both sides.
 : tower ( e n -- e' ) 0 ?do f0 swap app loop ;
-create walked /memo allot   walked /memo erase
-: past? ( e n -- flag ) walked nests-past? walked memo-free ;
+create nests-memo /memo allot   nests-memo /memo erase
+: past? ( e n -- flag ) nests-memo nests-past? nests-memo memo-free ;
 : calls? ( e n -- flag )   \ exactly n
   {: e n :}  e n past? 0=  e n 1- past? and  e dec ;
 T{ a0 1 calls?  a0 5 tower 6 calls?  a0 254 tower 255 calls?  a0 300 tower 301 calls? -> true true true true }T
@@ -481,7 +481,13 @@ T{ s" hf" cst a0 app type6 P0 a0 app answers? lost? -> true true }T
 env6 ref s" G" prop A A all 1 def add took s" hg" s" G" cst axm add took constant env8
 T{ env8 ref no-lctx s" hg" cst prop app ' kernel-check blind dup 3 thrown-term A A all expr=? swap 0 ctor-get obj-tag
    kernel-bare? lost? -> true 9 true false }T
-T{ env8 ref no-lctx s" hg" cst prop app kernel-check dup 3 thrown-term A A all expr=? swap 9 exact-throw? -> true true }T
+\ With the guess too its names are told: Lean's cache can have those of another constant's type.
+T{ env8 ref no-lctx s" hg" cst prop app ' kernel-check notes-off execute dup 3 thrown-term A A all expr=? swap 0 ctor-get obj-tag
+   kernel-bare? lost? -> true 9 true false }T
+env8 ref s" G2" prop A A A all all 1 def add took s" hg2" s" G2" cst axm add took constant env9
+T{ notes-off env9 ref no-lctx s" hg2" cst a0 app kernel-check A A all answers? kernel-bare? lost?
+   notes-off env9 ref no-lctx s" hg" cst a0 app kernel-check A answers? kernel-bare? lost?
+   -> true true false true false false }T
 \ (Also under a local.)
 T{ env6 ref 0 box s" h" s" md" cst loc swap list-cons
    P0 a0 app s" pa" cst lam s" h" fv app blind-check P0 a0 app answers? lost? -> true false }T
@@ -512,6 +518,10 @@ T{ h2 under-let marked under-let A h2-guessed?  A h2 lam A id-A all h2-guessed?
 \ A function's type is reduced to its forall, and that of what is no function is none.
 T{ s" hf" cst a0 app P0 a0 marked app guessed?  s" md" cst a0 app unguessed? -> true true }T
 T{ env6 s" hf" cst lx-start swap kd kd-kenv ! pi-guess A P0 a0 marked app all expr=? lx-free -> true }T
+\ A step of that reduction makes the names doubtful, for the guess asked last alone.
+: lent? ( e xt -- flag ) env6 lx-start kd kd-kenv ! guessed drop names-lent? lx-free ;
+T{ s" hf" cst ' pi-guess lent?  s" hf" cst a0 app ' guess lent?  f0 ' pi-guess lent?  s" hf" cst ' guess lent?
+   -> true true false false }T
 \ (A definition that unfolds to itself for ever, which no kernel accepts, ends the guess.)
 : loop-val ( -- cinfo ) s" lp" nm {: n :}
   n none prop cval n counted none expr-mk-const 1 regular none 1 defn-val 1 cinfo-new ;

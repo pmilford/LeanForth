@@ -326,12 +326,13 @@ defer reach-locals ( e -- )
 \ (guess.fs), or for whnf the term itself, if the answer is equal to it.
 : lean-form ( answer -- answer' flag )
   aq aq-term @  of-check? 0= if named-as exit then
-  ['] guess catch if drop 0 then typed-as ;
+  ['] guess ['] guessed catch if 2drop 0 then typed-as ;
 : exact? ( -- flag ) aq aq-answer @ lean-form  swap aq aq-answer ! ;
 \ (Lean's cache of types can still have given it the names of another part of the term:
 \ the code that asked is the file's own and can look at them, so it counts.)
 : names-noted ( -- )
-  of-check? read-binders? and if aq aq-term @ names-shared? if lost-noted then then ;
+  of-check? read-binders? and 0= if exit then
+  aq aq-term @ names-shared? if lost-noted then  names-lent? if bare-noted then ;
 : answer-given ( e -- r )
   aq aq-answer @ object? if
     exact? if drop names-noted else differences-noted then else drop then
