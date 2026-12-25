@@ -156,7 +156,7 @@ The last line then says how many of the imported constants checked are hidden fr
   refused earlier, when they are read: Lean's own message, `error: ... malformed region`, and status 1. The cure is the same.
 - `two constants named 'x', in this file and in M`: the file cannot see that an import has the name already. Two equal
   theorems are taken as one, as Lean does ([which proof counts](#two-proofs-of-one-theorem)). Two others give status 2 when a proof or definition of the file needs the
-  import's, and also when nothing does. Lean accepts both until something imports the two.
+  import's, and also when nothing does (then not with `--trust-imports`, which does not look for it). Lean accepts both until something imports the two.
 - `it uses the imported 'v': two constants named 'A', in M and N`: two modules behind the file's imports have different constants of one
   name, and the file reaches one. Often it sees only one of them, or none, and the body of `v` can mean either. Status 2, in every way to run `elab`, with
   `--trust-imports` too (which can name `A` in place of `v`); a file that uses `A` itself gets it also when no import needs the other. Lean looks only at the one it has read, and can so prove

@@ -107,7 +107,7 @@ It fails closed and only a file that forges does it. Repair or one sentence in E
 The tier, coverage, the author's module cases and planted faults, Gforth 0.7.3. One run over 13 files with `--separate` hit my own time limit and gives no result; shorter lists replaced it.
 Everything is in `.claude/work/unsafe/review/` (files e2e/m3 and e2e/m4, results log/, scripts bg*.sh, copies mark2 and fix2). An AI review does not replace the owner's yes.
 
-## Answers (branch tr-mark, 2026-12-24, the commit after 9bb3f2ac4)
+## Answers (branch tr-mark, 2026-12-24, 0b2d00cf4)
 
 - **H1 repaired**, in both checks. `sole?` in `src/bridge/recheck.fs` is the one rule: the modules that Lean left out are read before an import's constant is taken; two modules with the name, or one that
   cannot be read, refuse it, status 2. `real-new` asks it of every name, so the second round of the second check (`reopened`, `needs-met`) is gone, and `sure`, `sure-marked` and `nowhere` with it.
@@ -120,3 +120,71 @@ Everything is in `.claude/work/unsafe/review/` (files e2e/m3 and e2e/m4, results
 - BEYOND_LEAN BI-28 has the proof of `False`.
 - Found on the way: with `--trust-imports` a constant that the finished file lost, and that only an import's body names, was "not in the finished file" (2) or accepted on trust (6) by whether the modules had
   been indexed. Now they always are, and it is 6, as the full check gives 0: the module holds it as it was shown.
+
+## Re-check of the repair of H1: `dbd63d4c8..7677e3267`
+
+Line numbers are of 7677e3267. Findings: 0 critical, 0 high, 0 medium, 2 low (texts, P1 and P2).
+
+### Verdict for `ac0de0b2c..7677e3267`: CLEAN for trust
+
+H1 is closed in all four modes. P1 and P2 are sentences and need not hold the branch. The owner's yes is still needed: more files get status 2 than before.
+
+### 1. The runs, on 7677e3267
+
+| file | alone | `--all` | `--separate` | `--trust-imports` |
+|---|---|---|---|---|
+| R0 (right, no second A) | 0 | 0 | 0 | 6 |
+| R1, R3, R3h, R4, R5, R7, R9, X1 | 2 | 2 | 2 | 2 |
+
+- Each 2 says "two constants named 'A', in ... and ..." (read alone and with trust). Ma (`v = 2`): 2, Mb (`v = 1`): 0, alone. R9a (the wrong import without a namesake): 4.
+- `check --olean` over the same module files: R1, R9, K2f 2, "the constant 'A' is in two modules". (R0: 4, since the helper module Lax holds deliberately wrong constants.)
+- The first check was rewritten, so again: F1 to F6 and F9 are 4, F7 and F8 are 4, with trust 6 as before; C1, C2, U1: 2; U4, T3, A1: 4; T2: 0.
+- Mathlib: Data/Quot 2, with trust 2; Data/Sum/Basic 0, with trust 6; Data/Finset/Defs 0. Same counts as before.
+
+### 2. Other doors of this kind
+By reading every caller of `mp-find`, `mp-find-in`, `environment-find` and `home` in `src/bridge` and `src/cli`, and running where it says so:
+
+| place | state |
+|---|---|
+| second check, every name (`real-new`, recheck.fs:216, so `seen-one` and `hidden-one` too) | closed: `sole?` (:208) is asked before either looks |
+| first check with trust (`shown-hidden` :292, `shown-seen` :299) | closed: `barred?` asks for every name (elab.fs:338 sets it) |
+| first check when a second follows | takes a safe constant without asking, on purpose; no answer of it is reported, the second check refuses (R1, R4). Answers to the file's own kernel questions come from it, as in Lean |
+| `believed.fs` (`private-one`, `data-one`) | closed by the above: they judge only names that already passed `sole?` |
+| `units.fs`, the library, `check --olean` | read every module first (`handed-units`, units-check.fs:175); run: `--all` and `--olean` above |
+| the axioms' report | goes by the checked slots, so by the same constants |
+| `--compare` (compare.fs) | compares terms by the names in them; it says nothing of what an import's name means. Not a verdict; no change needed |
+
+**Named, still open or exempt:**
+- **Equal theorems** are exempt by R7: K1 imports TwOk (`tw` by `rfl`) and PTw, whose `pt` was built over a left-out `tw` by an axiom. LeanForth: 0, "axioms: none"; Lean's `#print axioms`: `[ax]`.
+  Without TwOk (K1a) it is NOT PROVED: depends on ax. Not false: the statement is proved without the axiom. ELAB.md, "Two proofs of one theorem", states the rule.
+- **A constant that the *file* declares, with trust:** K4, `public def A` beside the A that P means: 6 with trust, 2 without (ADR 0026 T3, `name-of-unseen`).
+  Where v is used over it (K2, K2f) trust gives 2 as well, so I got nothing false accepted on trust through it.
+- **A name behind a hidden proof or body, with trust:** not reached (ADR 0026 T3, T4). By reading.
+
+### 3. The texts
+- ADR 0024 R7 and ADR 0026 T3: true against the runs above. The times in T3 are the author's, not repeated.
+- BI-28: true. Every Lean claim in it was run: X1 and R2a (`False`, no axioms), Ma, Mb; and that `@[expose]` in a file's text cannot name a privately imported A
+  (Pt, run now: "Unknown identifier `A`").
+- **P1 (low).** ELAB.md, "two constants named 'x', in this file and in M": "status 2 ... also when nothing does" does not hold with `--trust-imports`, 6 (K4). Add "(not seen with `--trust-imports`)".
+- **P2 (low).** BI-28 calls `addDecl (forceExpose := true)` "the condition". ADR 0024, R9, records honest modules whose public constants name one that importers do not get (helpers such as `match_1`). Say "for a name of one's own choice".
+
+### 4. The earlier findings
+- H1 closed. M1 closed: the modes now agree and ELAB.md says so.
+- L1 closed by the sentence in ELAB.md. L2 closed: the condition is gone, and `bar-exc` stands before it (by reading; add-decl.fs passes).
+- L3 is plan row 9.4.9zza. L4 closed in LOG.md.
+
+### Tests and style
+recheck, units, units-library, add-decl, closure, session pass (gforth, `-r 1M`). Four faults of mine in recheck.fs are all caught by recheck.fs: `shown-hidden` without `barred?`;
+`barred?` without `parts-ready`; `rule-asked?` false for a name not found; true for a known one. `check-duplicates.py` is clean; no word is longer than 5 lines; the new state is a field of `rv`, no global.
+No finding on style or reuse: `reopened`, `needs-met`, `sure`, `sure-marked` and `nowhere` are gone, and one word holds the rule.
+
+### The head has moved
+During this re-check the branch got new commits. `0b2d00cf4` replaces 7677e3267 (one line of recheck.fs differs) and `7c057b212` changes `rest-read` and `parts-ready`: they now read
+under `cl-quietly`, so an earlier refusal is no longer kept as the modules' own reason. I read that source diff and ran a short check on `df3e4306a`: R0 0; R1, R3, R7, R9 2; R9a 4; R1 and R9 with trust 2;
+`--all` over R0, R1, R9: 0, 2, 2; recheck.fs and units.fs pass. No finding. The rest of the table was not repeated there.
+
+### Not run
+The tier, coverage, the author's module cases and planted faults, Gforth 0.7.3; all of Mathlib for "two constants named": three files only. Files: review/e2e/m4, results review/log/{p,q,r,v}-*, scripts bgp1.sh to bgp6.sh, bgq.sh.
+
+### Answers to the re-check
+- **P1, P2 repaired:** ELAB.md says that `--trust-imports` does not look for a name of the file's own; BI-28 names Lean's helpers such as `match_1` beside `addDecl (forceExpose := true)`.
