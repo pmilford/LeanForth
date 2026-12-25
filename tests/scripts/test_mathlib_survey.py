@@ -68,10 +68,17 @@ def hows(**given):
     return {k: given.get(k, group()) for k in
             ("equal", "otherBinders", "otherProof", "different", "onlyHere", "onlyInLean")}
 
+def operation(verdict):
+    return {"operation": "Lean.Environment.addDeclCore", "verdict": verdict, "reason": "it may differ"}
+
+BARE, UNSURE = operation("answered without binder names"), operation("not supported yet by LeanForth")
+
 def report(status, refused=(), same=True, lean_errors=False, checked=None, not_compared=None,
-           said=None, count=None, comparison=None, not_proved=0, unsafe=None):
+           said=None, count=None, comparison=None, not_proved=0, unsafe=None, operations=()):
     for who, verdict, reason in refused:
         out({"declaration": who, "verdict": verdict, "reason": reason})
+    for line in operations:                    # (after the refused, before the accepted)
+        out(line)
     out({"declaration": "a", "verdict": "accepted", "proved": True, "axioms": [], "importedConstants": 3})
     if comparison is not None:
         out({"comparedWith": olean, **comparison})
@@ -182,6 +189,19 @@ elif kind == "parts-differ":
                         "private part of 'A.mk'_surjective' (module M.Defs) differ; rebuild the module")])
 elif kind == "import-reason":
     report(1, refused=[("t", "rejected", "it uses the imported 'A.mk'': application type mismatch in 'x'")])
+elif kind == "may-differ":
+    report(2, operations=[UNSURE, BARE])
+elif kind == "may-differ-constants":       # the difference may come from the operation
+    report(2, same=False, checked=hows(different=group(1, "Foo.bar")), operations=[UNSURE])
+elif kind == "bare-binders":               # right by Lean's ==: no cause
+    report(0, operations=[BARE])
+elif kind == "refused-before-operation":
+    report(1, refused=[("u", "rejected", "application type mismatch in declaration 'u'")], operations=[BARE])
+elif kind == "status-2-bare":
+    report(2, operations=[BARE])
+elif kind == "kernel-fuel":
+    report(2, refused=[("t", "not checked", "LeanForth's kernel refused it over the real constants of its "
+                        "imports (fuel exhausted)")])
 elif kind == "uncompiled":
     stops(2, "not supported yet by LeanForth: the file runs Lean code that LeanForth cannot compile; "
              "nothing of it is reported",
@@ -307,6 +327,13 @@ CASES = {
     "PartsDiffer": ("parts-differ", [], "stopped",
                     ("malformed", "the exported and private part of A.mk'_surjective (module M.Defs) differ")),
     "ImportReason": ("import-reason", [], "stopped", ("import-refused", "A.mk': application type mismatch in _")),
+    "MayDiffer": ("may-differ", [], "stopped", ("may differ", "Lean.Environment.addDeclCore")),
+    "MayDifferConstants": ("may-differ-constants", [], "stopped", ("may differ", "Lean.Environment.addDeclCore")),
+    "BareBinders": ("bare-binders", [], "equal", None),
+    "RefusedBeforeOperation": ("refused-before-operation", [], "stopped",
+                               ("rejected", "application type mismatch in declaration _")),
+    "Status2Bare": ("status-2-bare", [], "stopped", ("died", "status 2 without a named cause")),
+    "KernelFuel": ("kernel-fuel", [], "stopped", ("limit", "kernel fuel")),
     "Uncompiled": ("uncompiled", [], "stopped", ("no-code", "Lean.Foo.bar")),
     "Panic": ("panic", [], "stopped", ("panic", "unreachable code has been reached")),
     "Deadlock": ("deadlock", [], "stopped", ("deadlock", "no task is left to run")),

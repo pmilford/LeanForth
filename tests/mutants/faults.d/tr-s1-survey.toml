@@ -338,3 +338,27 @@ old = '''with bounded_run.ended_by_signals(), tempfile'''
 new = '''with tempfile'''
 test = "python3 tests/scripts/test_mathlib_cases.py Signals"
 reason = "Ctrl-C leaves the runs under way"
+
+[[fault]]
+id = "survey-may-differ-is-a-death"
+file = "scripts/mathlib-survey.py"
+old = '''if status == 2 and unsure and summary.get("refused") == 0:'''
+new = '''if False:'''
+test = "python3 tests/scripts/test_mathlib_survey.py Verdicts.test_every_ending_has_its_verdict_and_cause"
+reason = "a run that may differ from Lean's is said to have died without a named cause"
+
+[[fault]]
+id = "survey-operation-line-hides-refusals"
+file = "scripts/mathlib-survey.py"
+old = '''("declaration" in found[-1] or "operation" in found[-1]):'''
+new = '''("declaration" in found[-1]):'''
+test = "python3 tests/scripts/test_mathlib_survey.py Verdicts.test_every_ending_has_its_verdict_and_cause"
+reason = "the report ends at a line of an operation, so the refusals before it are lost"
+
+[[fault]]
+id = "survey-kernel-fuel-not-a-limit"
+file = "scripts/mathlib-survey.py"
+old = '''("fuel", "fuel exhausted"), '''
+new = ''''''
+test = "python3 tests/scripts/test_mathlib_survey.py Verdicts.test_every_ending_has_its_verdict_and_cause"
+reason = "our own limit of steps in the second check is counted as not checked"

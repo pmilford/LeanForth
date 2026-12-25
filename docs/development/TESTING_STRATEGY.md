@@ -1340,7 +1340,9 @@ what stops the files that are not equal to Lean's, most frequent first. It takes
 another built library that imports Mathlib in the same way: Physlib, whose sample is
 `tests/elab/physlib-sample.txt` (100 by size, 100 by folder, over its roots `Physlib`, `PhyslibAlpha` and
 `QuantumInfo`). The command, what is read from a library's `lakefile.toml`, the verdicts, what a stored result depends
-on, `--resume` and the exit statuses are in the script's own text. Its unit target is `test-mathlib-survey-unit` and
+on, `--resume` and the exit statuses are in the script's own text. A run that ended with status 2 and refused
+nothing, because an operation of Lean's may answer other than Lean does, is stopped by `may differ: OPERATION`, and the
+kernel's own limit of steps is `limit: kernel fuel` in the first check and in the second. Its unit target is `test-mathlib-survey-unit` and
 its planted faults are `tests/mutants/faults.d/tr-s1-survey.toml`, `tr-survey-library.toml` and `tr-all.toml`; both run
 without Lean, Gforth, Mathlib or Physlib.
 

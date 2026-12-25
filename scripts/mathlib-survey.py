@@ -62,7 +62,9 @@ the report at the END of the JSON output only (never from what the file prints):
                 messages
   stopped       with the first cause: message-differs, lean-refuses, not-supported, no-code, panic,
                 deadlock, limit, import-refused, rejected, not-checked, not-compared, malformed,
-                exception, died, unclear. A limit named `cpu` or `memory` is this script's, of the
+                may differ, exception, died, unclear. `may differ: OPERATION` is a run that ended
+                with status 2 and refused nothing: LeanForth says of that operation of Lean's that its
+                answer can be another than Lean's. A limit named `cpu` or `memory` is this script's, of the
                 whole run; one named `kernel ...` is LeanForth's own. `unclear` may be the
                 machine's failure or ours and so counts against us: a run without a report that
                 says "Cannot allocate memory", "No space left on device" or the like, and one the
@@ -124,6 +126,7 @@ REPORT_FORMAT = "leanforth-elab-report"
 NEVER = "no result: the system refused to start the run"
 COUNTED = ("equal", "differs", "lean-differs", "stopped")     # the verdicts shares are made of
 NO_MODULE, OUT_OF_DATE, NO_RESULT = "no built module file", "stored result out of date", "no result"
+UNSUPPORTED = "not supported yet by LeanForth"    # elab's verdict of what it cannot answer as Lean does
 TRUSTED = "a run with --trust-imports, which is no full check"
 
 
@@ -525,18 +528,21 @@ def messages(found):
 
 
 def report_of(stdout):
-    """The report at the end of elab's output: {"times", "summary", "comparison",
-    "declarations", "messages"}; a part that is not where elab puts it is missing."""
+    """The report at the end of elab's output: {"times", "summary", "comparison", "declarations",
+    "operations", "messages"}; a part that is not where elab puts it is missing. (The lines of the
+    operations of Lean's stand between those of the refused and of the accepted declarations.)"""
     found = objects(stdout)
-    report = {"times": None, "summary": None, "comparison": None, "declarations": []}
+    report = {"times": None, "summary": None, "comparison": None, "declarations": [], "operations": []}
     if found and found[-1] and "times" in found[-1]:
         report["times"] = found.pop()["times"]
     if found and found[-1] and found[-1].get("format") == REPORT_FORMAT:
         report["summary"] = found.pop()
         if found and found[-1] and "comparedWith" in found[-1]:
             report["comparison"] = found.pop()
-        while found and found[-1] and "declaration" in found[-1] and "verdict" in found[-1]:
-            report["declarations"].insert(0, found.pop())
+        while found and found[-1] and "verdict" in found[-1] and \
+                ("declaration" in found[-1] or "operation" in found[-1]):
+            line = found.pop()
+            report["declarations" if "declaration" in line else "operations"].insert(0, line)
     report["messages"] = messages(found)
     return report
 
@@ -628,7 +634,8 @@ def refusal_cause(line):
     verdict, reason, who = line.get("verdict"), line.get("reason", ""), line.get("declaration", "")
     detail = f"{who}: {verdict}: {reason}"
     imported = IMPORTED.match(reason)
-    for limit, words in (("fuel", "out of fuel"), ("memory", "out of memory"),
+    # ("fuel exhausted": the kernel's second check, over the real constants of the imports)
+    for limit, words in (("fuel", "out of fuel"), ("fuel", "fuel exhausted"), ("memory", "out of memory"),
                          ("recursion", "too deep a recursion")):
         if words in reason:
             where = f", checking the imported {imported[1]}" if imported else ""
@@ -644,14 +651,14 @@ def refusal_cause(line):
         return cause("import-refused", f"{imported[1]}: {how}", detail)
     if verdict == "rejected":
         return cause("rejected", mask(reason), detail)
-    if verdict == "not supported yet by LeanForth":
+    if verdict == UNSUPPORTED:
         return cause("not-supported", mask(reason), detail)
     return cause("not-checked", mask(reason), detail)
 
 
 def refusals(declarations):
     return [d for d in declarations if d.get("verdict") in
-            ("rejected", "not supported yet by LeanForth", "not checked")]
+            ("rejected", UNSUPPORTED, "not checked")]
 
 
 CONSEQUENCE = re.compile(r"it uses '.*', which was refused\Z", re.S)
@@ -767,6 +774,10 @@ def classify(status, limit, stdout, stderr, lean, idle=False):
         why = comparison["notCompared"] if comparison else "no comparison in the report"
         if status in (0, 4, 7):
             return stopped(cause("not-compared", mask(why), why))
+    unsure = [o for o in report["operations"] if o["verdict"] == UNSUPPORTED]
+    if status == 2 and unsure and summary.get("refused") == 0:
+        names = sorted({str(o["operation"]) for o in unsure})
+        return stopped(cause("may differ", "+".join(names), f"{unsure[0]['operation']}: {unsure[0].get('reason', '')}"))
     if status not in (0, 7):
         return stopped(cause("died", f"status {status} without a named cause", stderr.strip()[-300:]))
     if "checked" not in comparison or "unsafeOrPartial" not in comparison:
