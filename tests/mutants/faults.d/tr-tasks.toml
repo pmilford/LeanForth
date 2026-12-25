@@ -547,7 +547,7 @@ reason = "no wait for a condition ends"
 id = "wait-look-on-own-stack"
 file = "src/rt/tasks.fs"
 old = '''run-count swap look[ 2!  look[ ['] went-on? ['] looked suspend ;'''
-new = '''demand ran? drop ;'''
+new = '''demand current-task @ work dup if run-worker else drop then ;'''
 test = "$GFORTH tests/rt/waits.fs"
 reason = "a task that looks began cannot wait for the looker"
 
