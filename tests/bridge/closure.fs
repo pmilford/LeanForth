@@ -72,12 +72,13 @@ s" um" s" m" over  s" up" s" p" over  s" un" s" nowhere" over
 : withheld-by? ( c-addr u -- outcome flag ) nm dump cl-withheld? cl-again ;
 T{ cl-withheld? s" um" withheld-by? s" um" withheld-by? s" up" withheld-by? s" un" withheld-by?
    -> false outcome-invalid true outcome-invalid true outcome-invalid true outcome-invalid false }T
-\ An unsafe inductive type is one too.
-: unsafe-type ( c-addr u -- )
-  nm dup counted none type0 cval 0 0 3 pick counted none list-cons none 0 false false ind-new
-  true info-induct 1 flagged info-induct cinfo-new swap world nmap! ;
-begun  s" W" unsafe-type  s" uW" s" W" over
-T{ s" uW" withheld-by? -> outcome-invalid true }T
+\ An unsafe inductive type is one too; a safe one whose list "all" is malformed is refused for that.
+: type+ ( name all unsafe? -- )
+  {: n all unsafe? :} n counted none type0 cval 0 0 all none 0 false false ind-new
+  unsafe? info-induct 1 flagged info-induct cinfo-new n world nmap! ;
+: unsafe-type ( c-addr u -- ) nm dup counted none list-cons true type+ ;
+begun  s" W" unsafe-type  s" uW" s" W" over  s" B" nm 1 box false type+
+T{ s" uW" withheld-by? s" B" withheld-by? -> outcome-invalid true outcome-invalid false }T
 begun  0 good
 T{ s" refused" msg-new outcome-rejected cl-refuse 0 s" good" numbered blame cl-withheld? -> false }T
 cl-again
@@ -96,8 +97,9 @@ T{ s" lm" true asked s" lp" true asked s" lum" true asked emitted @ cl cl-asking
    -> outcome-ok outcome-ok outcome-invalid 4 true }T
 \ What the kernel says of an unsafe one that it was given is no such refusal, nor is a
 \ malformed record of a safe one (um).
-: said-of ( s | 0 outcome name -- flag )
-  {: s outcome name :} s if s outcome cl-refuse else outcome refused then  name blame cl-withheld? cl-again ;
+: said-of ( s|0 outcome name -- flag )   \ 0: refused without a reason
+  {: s outcome name :} s if s outcome cl-refuse else outcome refused then
+  name blame cl-withheld? cl-again ;
 T{ 0 outcome-invalid s" m" nm said-of  s" no" msg-new outcome-rejected s" m" nm said-of
    s" no" msg-new outcome-invalid s" m" nm said-of  s" no" msg-new outcome-invalid s" um" nm said-of
    -> false false true false }T
