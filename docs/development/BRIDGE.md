@@ -398,7 +398,8 @@ a body that is not exposed is missing. The real constants are in the private par
   sees may name a constant it does not see (`IO.Promise` names a private one); LeanForth's kernel checks the body,
   so it gets that constant as an axiom, of the type in the private part, and `unsafe` when the constant is unsafe or partial
   (`as-axiom`, as `addDecl` writes it). A safe body over such a one is refused here as in pass 2: the one refusal that is told as the import's
-  fault, status 4 (`cl-withheld?`, asked by `told?`). A private theorem that the file
+  fault, status 4 (`cl-withheld?`, asked by `told?`). Before that, in either pass, the modules that Lean left out are read (`sure`): a
+  body can mean the safe constant of the same name in one of them, and then it is "two constants named". A private theorem that the file
   sees with its proof (`backward.privateInPublic`) is an axiom here too: the proof may need a hidden body.
   No slot of this pass is ever reported. The add path refuses the exported view (`parts-hidden?`, told by the
   Environment's own header) in every file but one whose `module` the front end's parser reads, and that file is

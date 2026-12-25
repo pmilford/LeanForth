@@ -111,7 +111,7 @@ begin-structure /rv
   /slab +field rv-units
   /memo +field rv-homes     \ a ConstantInfo of the file -> its unit's number
   /memo +field rv-real      \ an import's name -> its real ConstantInfo
-  /memo +field rv-clashes   \ a name of two modules' -> the second module's number, boxed
+  /memo +field rv-clashes   \ a name of two modules' -> the second's number (number-put!)
   field: rv-clashed         \ how many names rv-clashes has
   field: rv-hidden          \ the constants found that the file cannot see, an Array
   field: rv-now             \ the number of the unit being checked
@@ -164,8 +164,8 @@ lf-bridge-private set-current
 
 \ ---- Refusals of a name (closure.fs's; the closure names the constant).
 : clashing ( name -- 0 )
-  dup rv rv-clashes nmap@ drop unbox clash-text outcome-unsupported cl-refuse 0 ;
-: clash! ( name number -- ) box swap rv rv-clashes nmap!  1 rv rv-clashed +! ;
+  dup rv rv-clashes number-in clash-text outcome-unsupported cl-refuse 0 ;
+: clash! ( name number -- ) swap rv rv-clashes number-put!  1 rv rv-clashed +! ;
 
 \ ---- An import's constant, by its name.
 \ The object at address x, when that module has it under that name in either part.
@@ -202,10 +202,19 @@ lf-bridge-private set-current
 : sees? ( name number -- flag ) 0< if drop false else seen 0<> then ;
 : found-real ( name -- cinfo | 0 )
   dup home {: n m :} n m sees? if n m seen-one else n hidden-one then ;
-: clash? ( name -- flag ) rv rv-clashes nmap@ dup if nip then ;
+: clash? ( name -- flag ) rv rv-clashes nmap-has? ;
+\ An import's unsafe or partial constant under a safe one makes the import wrong, if it is
+\ the one meant. So the modules Lean left out are read first: 0, refused, when another
+\ module has the name too, or one cannot be read. (The file's own are known.)
+: import-marked? ( cinfo -- flag ) dup left-out? swap cl-known? 0= and ;
+: sure ( name cinfo -- cinfo | 0 )
+  rest-read over clash? if drop clashing exit then
+  nip rv rv-unread @ if drop nowhere then ;
+: sure-marked ( name cinfo|0 -- name cinfo'|0 )
+  dup if dup import-marked? if over swap sure then then ;
 \ (hidden-one may read the module of a second constant of the name: asked last.)
 : real-new ( name -- cinfo | 0 )
-  dup found-real over clash? if drop clashing exit then
+  dup found-real sure-marked over clash? if drop clashing exit then
   dup if tuck counted swap rv rv-real nmap! else nip then ;
 \ (A name found before the left-out modules were read may be one of two only since then:
 \ reopened lets all of them go.)
@@ -270,19 +279,17 @@ lf-bridge-private set-current
   file-kenv ?dup 0= if ks ks-kenv @ then rv rv-kenv !  index-filled ;
 \ (The axiom of an unsafe or partial constant is unsafe, as Lean's addDecl makes it,
 \ AddDecl.lean: the closure then refuses it under a safe constant in this pass too.)
-: as-axiom ( cinfo -- cinfo' )
-  dup left-out? swap cinfo-val val-cval counted axiom-new swap kind-axiom 0 flagged
+: as-axiom ( cinfo -- cinfo' )   \ a new one, the caller's; cinfo is borrowed
+  dup cinfo-val val-cval counted axiom-new swap left-out? axiom-marked
   dup kind-axiom cinfo-new swap dec ;
 : shown-axiom ( name cinfo -- cinfo' ) as-axiom tuck swap rv rv-real nmap! ;
-\ (Of two constants of the name, the body may mean the other one, which is safe.)
-: marked-clash? ( name cinfo -- flag ) left-out? swap clash? and ;
 : shown-hidden ( name -- cinfo | 0 )
-  parts-ready dup hidden-one dup 0= if nip exit then
-  2dup marked-clash? if drop clashing else shown-axiom then ;
+  parts-ready dup hidden-one sure-marked dup if shown-axiom else nip then ;
 \ (A theorem of the file itself is known: it was checked as it was added.)
 : private-proof? ( name cinfo -- flag )
   dup thm? swap cl-known? 0= and if private? else drop false then ;
-: shown-seen ( name cinfo -- cinfo' )
+: shown-seen ( name cinfo -- cinfo' | 0 )
+  dup import-marked? if parts-ready sure exit then
   2dup private-proof? if shown-axiom else nip then ;
 : shown-finds ( name -- cinfo | 0 )
   dup rv rv-real nmap@ if nip exit then

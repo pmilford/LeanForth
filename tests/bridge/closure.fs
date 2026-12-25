@@ -72,6 +72,12 @@ s" um" s" m" over  s" up" s" p" over  s" un" s" nowhere" over
 : withheld-by? ( c-addr u -- outcome flag ) nm dump cl-withheld? cl-again ;
 T{ cl-withheld? s" um" withheld-by? s" um" withheld-by? s" up" withheld-by? s" un" withheld-by?
    -> false outcome-invalid true outcome-invalid true outcome-invalid true outcome-invalid false }T
+\ An unsafe inductive type is one too.
+: unsafe-type ( c-addr u -- )
+  nm dup counted none type0 cval 0 0 3 pick counted none list-cons none 0 false false ind-new
+  true info-induct 1 flagged info-induct cinfo-new swap world nmap! ;
+begun  s" W" unsafe-type  s" uW" s" W" over
+T{ s" uW" withheld-by? -> outcome-invalid true }T
 begun  0 good
 T{ s" refused" msg-new outcome-rejected cl-refuse 0 s" good" numbered blame cl-withheld? -> false }T
 T{ cl-free cl cl-open slab-count world nmap-free -> 0 }T

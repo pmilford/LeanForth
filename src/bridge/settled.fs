@@ -148,7 +148,7 @@ lf-bridge-private set-current
   dup ks-library? 0= if drop false exit then
   slot-lean-name {: n :}  n n ks-library-of module-holds? 0=  n dec ;
 lf-bridge set-current
-: misshown? ( name -- flag ) st st-names nmap@ dup if nip then ;
+: misshown? ( name -- flag ) st st-names nmap-has? ;
 lf-bridge-private set-current
 : slot-misshown? ( d -- flag ) slot-lean-name dup misshown? swap dec ;
 : own-state ( d -- state )

@@ -38,7 +38,8 @@
 \       cl-refuse ( s outcome -- ) refuses (s consumed), cl-reason ( -- s | 0 )
 \       is the first refusal's reason (0 when emit refused), cl-culprit
 \       ( -- name | 0 ) the constant it is about, both borrowed; cl-withheld? ( -- flag )
-\       that one is unsafe or partial, and something safe needed it
+\       that one is unsafe or partial: whether its user is safe is the caller's to ask.
+\       It asks the find hook, which can hold a constant or read a module
 \   cl-hold ( cinfo -- )  this object counts as written: the caller has it already
 \   cl-had! ( xt -- )     xt ( cinfo -- flag ) asked of each constant met first,
 \       before what it uses: true, the caller has it and all it uses (cl-start: none)
@@ -205,7 +206,7 @@ lf-bridge-private set-current
 : listed ( list -- list | 0 )
   dup names? if exit then drop s" list of names" bad-shape 0 ;
 
-\ (A safe constant reached it, or it is in a safe block: see (dump) and of-kind.)
+\ The culprit is unsafe or partial (its user can be such a declaration of the file).
 lf-bridge set-current
 : cl-withheld? ( -- flag )
   cl-culprit dup if const@ if left-out? else false then then ;

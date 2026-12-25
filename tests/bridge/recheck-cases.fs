@@ -2,6 +2,7 @@
 \ by both.
 include ../support/heap-watch.fs
 include support.fs
+include leaks.fs
 require ../../src/bridge/recheck.fs
 require ../../src/bridge/settled.fs
 require ../../src/bridge/units-check.fs
@@ -484,6 +485,12 @@ s" bad" A s" a" cst 2 def ci over-bad             T{ bad-said -> outcome-ok 4 tr
 T{ 0 bad-def axiom-marked? 1 bad-def axiom-marked? 2 bad-def axiom-marked? -> true false true }T
 T{ 0 bad-ax axiom-marked? 1 bad-ax axiom-marked? 0 bad-opaque axiom-marked? 1 bad-opaque axiom-marked?
    s" bad" A s" a" cst thm ci axiom-marked? -> false true false true false }T
+: bad-type ( unsafe -- cinfo )
+  >r s" bad" nm none type0 cval 0 0 s" bad" nm none list-cons none 0 false false ind-new
+  r> info-induct 1 flagged info-induct cinfo-new ;
+T{ 0 bad-type axiom-marked? 1 bad-type axiom-marked? -> false true }T
+1 bad-ax constant b1   2 bad-def constant b2
+T{ :noname b1 as-axiom dec ; leaked-by  :noname b2 as-axiom dec ; leaked-by -> 0 0 }T
 \ So pass 1 refuses it too, for the same reason, when a body that the file sees uses it.
 : seen-over ( bad -- )   \ the file sees e : A := bad, and not bad
   {: b :} s" e" A s" bad" cst 1 def ci {: e :}
@@ -518,6 +525,45 @@ T{ over-e bad-said -> 0 false outcome-ok 4 true }T
 : two-said? ( -- flag ) s" t" s" two constants named 'bad', in Q and P" why? ;
 0 bad-ax 1 bad-ax twice-bad  T{ over-e two-said? -> 2 false true }T
 1 bad-ax 0 bad-ax twice-bad  T{ over-e ends s" t" verdict two-said? -> 0 false outcome-ok 2 true }T
+\ So too when the other one is in a module that Lean left out (Plain, which has a safe A): it is
+\ read before an import is blamed, in either check, whether the file sees the marked one or not.
+: Q-with-A ( seen? unsafe -- )
+  s" A" type0 3 roll ax ci {: seen? a :}
+  s" Q" nm  seen? if a ref 1 else 0 then md-part  a 1 md-part module+ ;
+: Plain's-A ( v mid|0 -- )   \ P shows v and hides mid
+  {: v mid :}  none quotient v with dup inc dup consts
+  swap mid ?dup if with then consts P-over-Plain ;
+: v-over ( c-addr u -- cinfo ) 2>r s" v" type0 2r> cst 1 def ci ;
+: mid-A ( -- cinfo ) s" mid" type0 s" A" cst 1 def ci ;
+: over-v ( -- code flag flag )   \ as over-e; and the true reason said
+  s" t" type0 s" v" cst 1 def s" t" over-e-by  s" t" s" two constants named 'A', in Q and Plain" why? ;
+: marked-A? ( -- flag )
+  s" t" s" the constant 'A' is unsafe or partial, and a safe constant uses it" why? ;
+world{ false 1 Q-with-A  s" A" v-over 0 Plain's-A
+T{ over-v marked-A? mp-modules -> 2 false true false 3 }T
+world{ true 1 Q-with-A  s" A" v-over 0 Plain's-A
+T{ over-v marked-A? -> 2 false true false }T
+world{ false 1 Q-with-A  s" mid" v-over mid-A Plain's-A
+T{ over-v ends s" t" s" two constants named 'A', in Q and Plain" why? s" t" verdict marked-A?
+   -> 0 false false outcome-ok true 2 false }T
+\ With a safe A in Q nothing more is read.
+world{ false 0 Q-with-A  s" A" v-over 0 Plain's-A
+T{ over-v mp-modules -> 0 false false 2 }T
+\ A module that cannot be read: which A is meant is not known, so no import is blamed.
+world{ false 1 Q-with-A  s" A" v-over 0 Plain's-A  missing on
+T{ over-v marked-A? s" t" s" cannot check without the hidden parts of the imports" why?
+   -> 2 false false false true }T
+\ The same for the next constant that names it, when no module is read any more.
+: v-and-mid ( -- )   \ P shows both, each over A
+  none quotient s" A" v-over with mid-A with  dup consts swap consts P-over-Plain ;
+world{ false 1 Q-with-A  v-and-mid  missing on
+T{ over-v  s" t2" type0 s" mid" cst 1 def s" t2" over-e-by
+   s" t2" s" the constant 'A' is unsafe or partial, and a safe constant uses it" why?
+   -> 2 false false 2 false false }T
+[undefined] by-hand-over [if]   \ (units.fs: the whole file is refused)
+world{ false 1 Q-with-A  s" mid" v-over mid-A Plain's-A  missing on
+T{ over-v ends s" t" s" no such module" why? marked-A? -> 0 false false outcome-ok true false }T
+[then]
 
 \ ---- The modules and their regions: a module without data has none; anything else that does
 \ not pair is refused, whole.

@@ -307,7 +307,7 @@ texts-end constant failures-how
 : uses-import ( -- s )
   s" it uses the imported '" msg-new cl-culprit ?dup 0= if 0 box then msg-name+ ;
 \ (Lean checks no imported constant over the view of a `module` file: a refusal there is a
-\ limit of LeanForth's, not the import's fault.)
+\ limit of LeanForth's, not the import's fault, but for `told?`.)
 : exported-text ( -- s )
   uses-import
   s" ', which LeanForth cannot check without the hidden parts of the imports" msg+ ;
@@ -321,8 +321,9 @@ texts-end constant failures-how
 \ an exported view alone: it looks the constant up in the Environment of the call.)
 : told? ( -- flag )
   cl-reason 0<> cl-outcome outcome-unsupported = and cl-withheld? or ;
+: unexplained? ( -- flag ) exported-view @ if told? 0= else false then ;
 : need ( -- s code )
-  exported-view @ dup if drop told? 0= then if exported-text exit-undecided
+  unexplained? if exported-text exit-undecided
   else need-text cl-outcome outcome>code then ;
 lf-bridge set-current
 : exported-view! ( flag -- ) exported-view ! ;
@@ -332,7 +333,7 @@ lf-bridge-private set-current
 \ One the declaration does not name itself is used by a safe constant of the import,
 \ which is wrong.
 : culprit-left-out? ( -- flag )
-  mode 1 <> cl-culprit dup if find+ dup if left-out? then then and ;
+  mode 1 <> cl-withheld? and ;
 : culprit-step ( e w -- flag )
   over expr-kind k-const <> if 2drop true exit then
   swap const-name cl-culprit name-eq swap walk-n +! false ;

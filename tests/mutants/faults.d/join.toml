@@ -343,8 +343,8 @@ reason = "a declaration beside such a name is called malformed"
 [[fault]]
 id = "envs-reason-hidden"
 file = "src/bridge/add-decl.fs"
-old = '''exported-view @ dup if drop told? 0= then if'''
-new = '''exported-view @ if'''
+old = '''exported-view @ if told? 0= else false then ;'''
+new = '''exported-view @ ;'''
 test = "$GFORTH tests/bridge/session.fs"
 reason = "over the exported view another constant is called a hidden part"
 

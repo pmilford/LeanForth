@@ -36,6 +36,7 @@ lf-bridge set-current
 : nmap@ ( name map -- x true | false )
   nmap-entry dup if tl dup present? dup 0= if nip then then ;
 : nmap-of ( name map -- x | 0 ) nmap@ 0= if 0 then ;
+: nmap-has? ( name map -- flag ) nmap@ dup if nip then ;
 : nmap-number ( name map -- n | 0 ) nmap-of dup if unbox then ;   \ of a boxed number
 : nmap! ( x name map -- ) {: x name map :}
   name map nmap-entry ?dup if dup tl dec 1 x ctor-set exit then

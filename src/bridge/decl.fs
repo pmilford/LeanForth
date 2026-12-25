@@ -154,14 +154,15 @@ lf-bridge set-current
 : cinfo-new ( val kind -- cinfo ) over inc ctor-1 ;
 
 \ ---- Makers beside the readers: a Val of its fields, objects consumed, a count given as
-\ a cell and a flag as a flag; never unsafe.
+\ a cell and a flag as a flag; never unsafe, but for axiom-marked.
 lf-bridge-private set-current
 \ The scalar byte i of a Val of kind set to 1 or 0.
 : flagged ( val flag kind i -- val )
   swap val-objs cells + {: flag off :} flag 0<> 1 and swap off u8-field! ;
 lf-bridge set-current
 : cval-new ( name params type -- cval ) 0 ctor-3 ;
-: axiom-new ( cval -- val ) 0 1 1 ctor-n  false kind-axiom 0 flagged ;
+: axiom-marked ( val unsafe? -- val ) kind-axiom 0 flagged ;
+: axiom-new ( cval -- val ) 0 1 1 ctor-n  false axiom-marked ;
 \ A definition of abbrev's or another hint, its "all" list, and its safety code.
 : defn-new ( cval value hints all safety -- val )
   {: safety :} 0 4 1 ctor-n safety swap kind-defn val-objs cells u8-field! ;

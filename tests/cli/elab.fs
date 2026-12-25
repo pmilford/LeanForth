@@ -1290,6 +1290,12 @@ T{ ' hides-axiom s" NOT PROVED: depends on it; uses 1 imported constants, 0 of t
   swap trusted 3drop  s" it" nm s" it" it-type 4 roll ax ci hides-proof? ;
 T{ ' hides-unsafe 1 as-hidden? ' hides-partial 1 as-hidden? ' hides-unsafe 0 as-hidden?
    ' honest 1 as-hidden? ' honest 0 as-hidden? -> false false false false true }T
+\ Nor is an unsafe inductive type behind it, nor an axiom, nor nothing.
+: it-type-info ( unsafe -- cinfo )
+  >r s" it" nm none type0 cval 0 0 s" it" nm one-of none 0 false false ind-new
+  r> info-induct 1 flagged info-induct cinfo-new ;
+T{ 1 it-type-info proof-behind? 0 it-type-info proof-behind? s" it" prop 0 ax ci proof-behind?
+   0 proof-behind? -> false true false 0 }T
 \ The file's own declarations are judged as ever: a wrong one, and an axiom and a helper.
 : own-wrong ( -- ) id-proof with-it  s" w" prop s" it" cst thm add failed ;
 T{ ' own-wrong s\" \nw: rejected: " trusted-says
