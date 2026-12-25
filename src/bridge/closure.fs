@@ -42,7 +42,8 @@
 \       constant uses it, or its own record is malformed. It asks the find hook, which can
 \       hold a constant or read a module
 \   cl-asking! ( flag -- )  true: what cl-deps and cl-names are called for next is itself
-\       unsafe or partial, so it may use such constants (ADR 0027 U1); cl-start: false
+\       unsafe or partial, so it may use such constants (ADR 0027 U1); cl-start: false. It
+\       stays until it is said again: each entry of session.fs says it first
 \   cl-hold ( cinfo -- )  this object counts as written: the caller has it already
 \   cl-had! ( xt -- )     xt ( cinfo -- flag ) asked of each constant met first,
 \       before what it uses: true, the caller has it and all it uses (cl-start: none)
@@ -272,12 +273,11 @@ lf-bridge-private set-current
   val val-name over member? swap list-length 1 > and ;
 : of-group? ( c -- flag )
   dup loose-defn? if cinfo-val names-others? else drop false then ;
-: not-yet ( c c-addr u -- )
-  msg-new swap info-name blame outcome-unsupported cl-refuse ;
+: not-yet ( c-addr u -- ) msg-new outcome-unsupported cl-refuse ;
 : ?alone ( c -- )
-  dup of-group? 0= if drop exit then
-  s" LeanForth does not check mutual unsafe or partial definitions of an import yet"
-  not-yet ;
+  of-group? if
+    s" LeanForth does not check mutual unsafe or partial definitions of an import yet"
+    not-yet then ;
 : simple-info ( c -- )
   dup ?alone  dup cinfo-val dup val-type deps over cinfo-kind val-value ?dup if deps then
   cl-ok? if dup 1 ['] bx-cinfo emit cl-ok? if dup written! then then drop ;
@@ -319,8 +319,7 @@ lf-bridge-private set-current
 : hash-at ( recs i -- u ) array-uget-borrowed val-name name-hash ;
 : tie? ( recs -- flag )
   false over array-size 1 ?do over i 1- hash-at 2 pick i hash-at = or loop nip ;
-: tied ( -- )
-  s" two recursors of a block have one hash" msg-new outcome-unsupported cl-refuse ;
+: tied ( -- ) s" two recursors of a block have one hash" not-yet ;
 : unsorted ( outcome -- )
   s" no room to order a block's recursors" msg-new swap cl-refuse ;
 : sorted ( recs -- )
@@ -345,7 +344,7 @@ lf-bridge-private set-current
   types+ rot recs-for ?dup 0= if dec dec exit then
   dup sorted over ['] member-deps ok-each dup ['] member-deps ok-each
   dup ['] rules-deps ok-each block-out ;
-: induct ( c -- ) dup left-out? if loose-type not-yet exit then  whole-block ;
+: induct ( c -- ) dup left-out? if drop loose-type not-yet else whole-block then ;
 8 ' simple-info xt-table: by-kind
 ' quot info-quot by-kind xt-table!   ' induct info-induct by-kind xt-table!
 ' ctor info-ctor by-kind xt-table!   ' rec info-rec by-kind xt-table!

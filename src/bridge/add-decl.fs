@@ -317,7 +317,8 @@ texts-end constant failures-how
   cl-outcome failed-how msg+ ;
 \ (That another constant of the name was checked is a reason of its own. So is an unsafe
 \ or partial constant under a safe one: Lean's kernel lets no module have that, and the
-\ module itself says which constant is one, so the import is at fault here too. Asked of
+\ module itself says which constant is one, so the import is at fault here too; and so is
+\ an unsafe or partial constant whose own record is malformed. Asked of
 \ an exported view alone: it looks the constant up in the Environment of the call.)
 : told? ( -- flag )
   cl-reason 0<> cl-outcome outcome-unsupported = and cl-withheld? or ;

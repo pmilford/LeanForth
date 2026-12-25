@@ -538,6 +538,12 @@ T{ 1 bad-opaque takes-bad  -> outcome-ok 1 lf-safety-unsafe 0 }T
 wrong-bad bad-seen  0 bad-user
 T{ s" u" class u-after nip s" u" s" it uses the imported 'bad', which LeanForth's kernel rejected" why?
    -> lf-safety-unsafe outcome-ok 1 1 true }T
+\ So for a type as for a value: bad : Type := Prop, and u : bad is an unsafe axiom.
+: T-seen ( -- )
+  world{ P a-info ref s" bad" type0 1 ax ci 2 md-part
+  a-info ref s" bad" type0 prop 0 def ci 2 md-part module+ ;
+T-seen  s" u" s" bad" cst 1 ax u-adds
+T{ ends s" u" class refusals -> outcome-ok lf-safety-unsafe 0 }T
 \ A safe one is refused in pass 1, and so has no place in pass 2; what is beside it goes on.
 0 bad-def bad-seen  1 bad-user
 T{ s" u" verdict s" u" s" it uses unsafe declaration 'bad'" why? -> 1 true }T

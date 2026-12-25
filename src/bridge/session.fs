@@ -282,14 +282,15 @@ lf-bridge-private set-current
 \ The owner of a unit's slots: its ConstantInfo, or none for a block.
 : unit-owner ( -- x )
   ks ks-xt @ ['] bx-cinfo = if 0 unit-arg@ else 0 then library-bit or ;
+\ Rejected, and every slot relaxed: the step passed Lean's relaxed check. Said here only.
+: relaxed-run? ( first n outcome -- flag )
+  outcome-rejected = if kss-relaxed? else 2drop false then ;
 \ An unsafe or partial constant counts as taken when it passed the relaxed check, and only
 \ then; never any other (ADR 0027 U3).
 : unit-marked? ( -- flag )
   ks ks-xt @ ['] bx-cinfo = if 0 unit-arg@ left-out? else false then ;
 : relaxed-only ( first n outcome -- first n outcome' )
-  {: first n outcome :} first n
-  first n kss-relaxed? outcome outcome-rejected = and if outcome-ok exit then
-  outcome outcome-invalid outcome-and ;
+  3dup relaxed-run? if drop outcome-ok else outcome-invalid outcome-and then ;
 : taken-as ( first n outcome -- first n outcome' ) unit-marked? if relaxed-only then ;
 \ The quotient is only ever in the base, as a session takes no quotient record: met later,
 \ it gets the base's outcome when that was refused.
@@ -542,7 +543,7 @@ lf-bridge-private set-current
 \ only when it wrote the declaration's lines and has its slots, by their names.
 : passed? ( first n outcome -- flag )
   dup ok? if drop 2drop true exit then
-  outcome-rejected = if kss-relaxed? dup ks ks-relaxed ! else 2drop false then ;
+  relaxed-run? dup ks ks-relaxed ! ;
 : as-written? ( n -- flag ) own-slots? records lines# = and ;
 : own-verdict ( first n outcome -- outcome' )
   {: first n outcome :} n if first else -1 then ks ks-last !

@@ -1,6 +1,6 @@
 # ADR 0027: the imported `unsafe` and `partial` constants that a file's own unsafe code uses are checked too
 
-Approval status: proposed 2026-12-24; built 2026-12-25 on branch tr-unsafe-build ("As built" below), its code reviews and its merge are open; gate: import (which constants of the imports are checked, and when a file with unsafe code ends with status 0)
+Approval status: accepted by the owner 2026-12-24 (about 22:17, passed on by the coordinating agent: "do the unsafe fix, it should be ok to merge it when practical"); built 2026-12-25 on branch tr-unsafe-build ("As built" below); the exact change goes to the owner in a summary at the merge; gate: import (which constants of the imports are checked, and when a file with unsafe code ends with status 0)
 
 It extends [ADR 0023](0023-relaxed-mode.md) (the relaxed mode; R1 to R13 below are its rules) from a file's own declarations to its imports. It builds on
 [ADR 0024](0024-two-checks-of-a-module-file.md), [ADR 0025](0025-library-checked-once.md) and [ADR 0026](0026-trusting-the-imports-of-a-module-file.md).
@@ -138,7 +138,8 @@ Where this section and the design differ, this section counts. It has the findin
 - **U2, smaller (D3, D4):** an imported marked definition is a mutual group of itself. One whose `all` list names it and others is refused as not supported, status 2; none of the 20 units of Mathlib is one. So `bx-group` was not
   needed, and overlapping lists cannot depend on an order.
 - **U1:** the closure's field is `cl-asking`; `ks-need-for` sets it at each start, so a check that threw leaves nothing (D5). A refusal by the kernel is no longer told as "a safe constant uses it" (`cl-withheld?` asks for the closure's own reason).
-- **U3:** `taken-as` and `relaxed-only` (session.fs), 7 lines: the part outside the kernel where a mistake could call an import checked that was not.
+- **U3:** `taken-as`, `relaxed-only` and `relaxed-run?` (session.fs), 6 lines: the part outside the kernel where a mistake could call an import checked that was not.
+- **Files:** LANGUAGE_REFERENCE.md, named above, is not changed: it has nothing about these constants.
 - **D6:** `libraryConstants` of `--all` counts accepted constants alone; `importedChecked` counts the relaxed ones too, and the schema says so.
 - **Limit:** when the kernel refuses a file's own unsafe declaration over a marked import, Lean's exception names the two types and ours can lack them: told, status 2.
 - **Endless:** an imported unsafe definition may unfold to itself for ever. Its check ends when its fuel does, status 3, and no slot is made. Run once by hand (under 4 minutes, so no test of the suite); the steps are tested one by one.

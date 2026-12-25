@@ -282,8 +282,8 @@ reason = "the bridge's run calls a relaxed declaration accepted"
 [[fault]]
 id = "relaxed-bridge-relaxed-unsaid"
 file = "src/bridge/session.fs"
-old = '''if kss-relaxed? dup ks ks-relaxed ! else'''
-new = '''if kss-relaxed? else'''
+old = '''relaxed-run? dup ks ks-relaxed ! ;'''
+new = '''relaxed-run? ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a relaxed declaration is refused though it passed"
 

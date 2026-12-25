@@ -61,7 +61,7 @@ reason = "an `all` list that does not name its definition is taken for a group"
 [[fault]]
 id = "ui-type-as-wrong"
 file = "src/bridge/closure.fs"
-old = '''dup left-out? if loose-type not-yet exit then  whole-block ;'''
+old = '''dup left-out? if drop loose-type not-yet else whole-block then ;'''
 new = '''whole-block ;'''
 test = "$GFORTH tests/bridge/unsafe-imports.fs"
 reason = "an unsafe inductive type is told as a malformed import"
@@ -101,16 +101,16 @@ reason = "a relaxed step is taken for a safe unit"
 [[fault]]
 id = "ui-refused-as-relaxed"
 file = "src/bridge/session.fs"
-old = '''  first n kss-relaxed? outcome outcome-rejected = and if'''
-new = '''  outcome outcome-rejected = if'''
+old = '''  outcome-rejected = if kss-relaxed? else 2drop false then ;'''
+new = '''  outcome-rejected = nip nip ;'''
 test = "$GFORTH tests/bridge/unsafe-imports.fs"
 reason = "an unsafe import that the kernel refused counts as checked"
 
 [[fault]]
 id = "ui-ok-for-marked"
 file = "src/bridge/session.fs"
-old = '''  outcome outcome-invalid outcome-and ;'''
-new = '''  outcome ;'''
+old = '''if drop outcome-ok else outcome-invalid outcome-and then ;'''
+new = '''if drop outcome-ok then ;'''
 test = "$GFORTH tests/bridge/unsafe-imports.fs"
 reason = "an unsafe unit whose slots are accepted counts as checked"
 
@@ -161,6 +161,22 @@ old = '''  dup left-out? {: marked? :}'''
 new = '''  false {: marked? :}'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "the second check asks for what an unsafe declaration needs as if it were safe"
+
+[[fault]]
+id = "ui-second-check-type-as-safe"
+file = "src/bridge/recheck.fs"
+old = '''dup val-type marked? ks-need-for'''
+new = '''dup val-type ks-need'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "the second check asks for the type of an unsafe declaration as if it were safe (review L3)"
+
+[[fault]]
+id = "ui-own-type-as-safe"
+file = "src/bridge/add-decl.fs"
+old = '''  over val-type mode-need'''
+new = '''  over val-type ks-need'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an unsafe declaration of the file may use no unsafe import in its type (review L3)"
 
 [[fault]]
 id = "ui-kernel-look-up"
