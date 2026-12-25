@@ -81,7 +81,12 @@ Probes: `/home/peter/code/LeanForth/.claude/work/speed/review/` (clones `c` and 
 
 ## Answers of the author
 
-These repairs have not been read again by the reviewer.
+## Re-check
+
+The same reviewer read `1453efe04..d46bb0c47` on 2026-12-25: M1 to M4 and L1 to L6 are closed, nothing new, **clean**. M1 refuses nothing that pinned
+Lean's checker accepts: `markIndex` of `IR/Checker.lean` keeps one set per declaration for parameters, variables and join points, and
+`IR.compile` runs `checkDecls` before a body is stored. The value 32 that the review proposed for M2 was wrong (the fault rounds up to the
+same size); the test's 40 is right. Not run by the reviewer: the seeds, the tier, a Mathlib file.
 
 - **M1 mended.** `bound-once` as proposed, and one step further: a value passed on the stack left no entry, so a second binding of its index went unseen. It now has one like a known value (`note-slotless`), and a read of it is refused. A join point declared twice is refused too (`note-join`). Eight malformed bodies in `tests/il/il.fs`, `Unit.twiceAssigned` and the two arms among them; faults `sp-bound-twice`, `sp-join-twice`, `sp-passed-read`. All seeds: a scan of the texts of `init.seed`, `std.seed` and `lean.seed` (381,548 bodies, 3,558,682 variable indices, parameters of functions and join points included) finds no index bound twice, so the check refuses none of them. They were not compiled again with it (memory).
 - **M2 mended.** `Unit.sized`, with two `usize` fields: 40 bytes. With one, as proposed, 8 + 8 + 1 + 8 rounds up to the right 32 and the fault survives. Fault `sp-usize-bytes`.
