@@ -229,16 +229,16 @@ constant own-boxes
 : ci-scalar? ( info -- flag ) dup ci-size @ over ci-usize @ or swap ci-ssize @ or 0= ;
 \ Its box, when it is one.
 rt-needs box known-ctor? known-ctor mark-persistent
-: boxed ( n -- x ) [rt] box ;
+: known-box ( n -- x ) [rt] box ;
 : scalar-box ( info -- x true | false )
-  dup ci-scalar? if ci-cidx @ boxed true else drop false then ;
+  dup ci-scalar? if ci-cidx @ known-box true else drop false then ;
 \ A Nat literal (EmitC's emitNumLit): an object type's boxed when it fits
 \ (the reader keeps one past max-n as digits), else made at run time; a
 \ scalar type's the number itself, a UInt64 or USize past max-n included.
 : lit-value ( e -- u ) dup expr-lit @ swap expr-big @ if cell-count decimal>u then ;
 : num-known ( e ty -- x true | false )
   obj-type? 0= if lit-value true exit then
-  dup expr-big @ if drop false else expr-lit @ boxed true then ;
+  dup expr-big @ if drop false else expr-lit @ known-box true then ;
 \ The value of a vdecl known when it is compiled: a number that fits or a constructor
 \ without fields. No code computes it and it has no slot: each use compiles it.
 : known ( node -- x true | false )
@@ -516,7 +516,7 @@ create inc-names s" inc" counted, s" inc-n" counted, s" inc-ref" counted,
 \ Whether an alternative is a constructor without fields: its values are one scalar.
 : alt-scalar? ( alt -- flag )
   dup alt-cidx @ 0< if drop false exit then alt-info @ ci-scalar? ;
-: alt-box ( alt -- x ) alt-cidx @ boxed ;
+: alt-box ( alt -- x ) alt-cidx @ known-box ;
 \ Two alternatives on an object x, one of them such a scalar: x itself compared with it
 \ (false, nothing compiled, when neither is).
 : object-arms, ( em x a b -- flag ) {: em x a b :}

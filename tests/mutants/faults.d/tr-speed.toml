@@ -133,7 +133,7 @@ reason = "the worklist's link overwrites the tag and the field count that freein
 [[fault]]
 id = "sp-case-box-wrong"
 file = "src/il/emit.fs"
-old = ''': alt-box ( alt -- x ) alt-cidx @ boxed ;'''
+old = ''': alt-box ( alt -- x ) alt-cidx @ known-box ;'''
 new = ''': alt-box ( alt -- x ) alt-cidx @ ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "a case on an object compares it with the constructor's number, not with its box: never equal"
