@@ -1,0 +1,113 @@
+# Branch tr-status2 (2026-12-25): Lean's own terms behind a definition or a let, and Lean's stand-ins (plan 9.4.9zw, 9.4.9zzb).
+
+[[fault]]
+id = "trs2-cheap-beta-neither"
+file = "src/bridge/reduce.fs"
+old = '''  body expr-kind k-bvar <> if e exit then'''
+new = ''''''
+test = "$GFORTH tests/bridge/reduce.fs"
+reason = "cheap_beta_reduce takes a body that uses its variable for one of the arguments"
+
+[[fault]]
+id = "trs2-cheap-beta-wrong-argument"
+file = "src/bridge/reduce.fs"
+old = '''e i body bvar-idx unbox - first-args'''
+new = '''e body bvar-idx unbox 1+ first-args'''
+test = "$GFORTH tests/bridge/reduce.fs"
+reason = "a body that is a variable gives another argument than its own"
+
+[[fault]]
+id = "trs2-cheap-beta-rest-lost"
+file = "src/bridge/reduce.fs"
+old = '''if body e i spare-args exit then'''
+new = '''if body exit then'''
+test = "$GFORTH tests/bridge/reduce.fs"
+reason = "the arguments after the binders are lost"
+
+[[fault]]
+id = "trs2-head-step-arguments-lost"
+file = "src/bridge/reduce.fs"
+old = '''head-step dup if re-head else nip then'''
+new = '''head-step nip'''
+test = "$GFORTH tests/bridge/reduce.fs"
+reason = "an unfolded function loses its arguments"
+
+[[fault]]
+id = "trs2-theorem-unfolded"
+file = "src/bridge/reduce.fs"
+old = '''dup cinfo-kind kind = if'''
+new = '''true if'''
+test = "$GFORTH tests/bridge/reduce.fs"
+reason = "a constant of any kind is unfolded as a definition"
+
+[[fault]]
+id = "trs2-levels-not-put-in"
+file = "src/bridge/reduce.fs"
+old = '''dup 1 ctor-get swap rot const-levels at-levels else nip then'''
+new = '''nip 1 ctor-get else nip then'''
+test = "$GFORTH tests/bridge/reduce.fs"
+reason = "an unfolded definition keeps its own universe parameters"
+
+[[fault]]
+id = "trs2-function-type-as-it-is"
+file = "src/bridge/fault.fs"
+old = '''e app-fn f ['] pi-guess type-read'''
+new = '''e app-fn f ['] guess type-read'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "a function's type in an exception is not Lean's forall but the kernel's own, told or without names"
+
+[[fault]]
+id = "trs2-pi-not-shown"
+file = "src/bridge/guess.fs"
+old = '''guess as-pi ;'''
+new = '''guess dup if dup pi? 0= if drop 0 then then ;'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "no type behind a definition is guessed: right files of Mathlib end with status 2"
+
+[[fault]]
+id = "trs2-let-variable-lost"
+file = "src/bridge/guess.fs"
+old = '''  dup if free-of-last then'''
+new = ''''''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "a type that uses a let's variable is given with a free variable that nothing declares"
+
+[[fault]]
+id = "trs2-beta-each-let"
+file = "src/bridge/guess.fs"
+old = '''  swap expr-kind = if exit then  dup if cheap-beta then ;'''
+new = '''  2drop dup if cheap-beta then ;'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "the type of nested lets is reduced once for each, unlike Lean's"
+
+[[fault]]
+id = "trs2-beta-forgotten"
+file = "src/bridge/guess.fs"
+old = '''  swap expr-kind = if exit then  dup if cheap-beta then ;'''
+new = '''  2drop ;'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "the type of a fun's or a let's body keeps the redex that Lean reduces"
+
+[[fault]]
+id = "trs2-stand-in-axiom-rejected"
+file = "src/bridge/add-decl.fs"
+old = '''if stand-in-noted nip exit then given-exc'''
+new = '''if nip exit then given-exc'''
+test = "$GFORTH tests/bridge/unsafe-imports.fs"
+reason = "an imported unsafe inductive type in a signature ends with status 1"
+
+[[fault]]
+id = "trs2-stand-in-user-rejected"
+file = "src/bridge/add-decl.fs"
+old = '''user-noted give-back false ;'''
+new = '''give-back false ;'''
+test = "$GFORTH tests/bridge/unsafe-imports.fs"
+reason = "a match on an imported unsafe inductive type ends with status 1"
+
+[[fault]]
+id = "trs2-redeclared-as-stand-in"
+file = "src/bridge/add-decl.fs"
+old = '''dup if cinfo-kind kind-axiom = then else drop false then ;'''
+new = '''0<> else drop false then ;'''
+test = "$GFORTH tests/bridge/unsafe-imports.fs"
+reason = "a wrong declaration over a name that was declared in the end is not called wrong"

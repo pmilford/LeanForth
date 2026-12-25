@@ -207,7 +207,8 @@ lf-bridge-private set-current
 \ A constant can be missing because LeanForth gave no verdict on its declaration: then
 \ there is none on what uses it, and Lean's exception is told with that status and reason.
 \ The same of the axiom that Lean's code puts in its place (addAsAxiom), which has its
-\ name and a type over sorryAx, that a `prelude` file may lack.
+\ name, and its type or one over sorryAx: refused itself when a `prelude` file lacks
+\ that, or when the type has an unsafe constant.
 : of-names? ( name names -- flag )   \ one of them, or the recursor of one
   over s" rec" last-part? if over name-pre over member? if 2drop true exit then then
   member? ;
@@ -215,22 +216,23 @@ lf-bridge-private set-current
   refusal@ {: r :}
   dup r refusal-names @ of-names?  r refusal-code @ exit-rejected <> and ;
 : undecided-as ( name -- k true | false ) refusals ['] undecided-of? find-index ;
-: undecided! ( s k -- ) refusal@ refusal-code @ kd kd-code ! kd kd-detail ! ;
-: sorry-axiom? ( name -- flag )
-  s" sorryAx" last-part? kd kd-decl @ decl-kind kind-axiom = and ;
+: undecided! ( s k -- )
+  refusal@ refusal-code @ kd kd-code !  kd kd-detail held-go  kd kd-detail ! ;
 : unchecked-text ( name -- s )
   s" it uses '" msg-new swap msg-name+ s" ', which LeanForth has not checked" msg+ ;
-: stand-in-noted ( missing -- )
-  sorry-axiom? 0= if exit then  kd kd-name @ undecided-as 0= if exit then
+: stand-in-noted ( -- )   \ of the axiom being added, now refused
+  kd kd-decl @ decl-kind kind-axiom <> if exit then
+  kd kd-name @ undecided-as 0= if exit then
   s" Lean's stand-in for a declaration that LeanForth has not checked" msg-new
   swap undecided! ;
 : missing-noted ( name -- )
-  dup undecided-as if swap unchecked-text swap undecided! else stand-in-noted then ;
+  dup undecided-as if swap unchecked-text swap undecided! else
+    s" sorryAx" last-part? if stand-in-noted then then ;
 : unknown-exc ( e -- exc )
   const-name dup missing-noted kenv+ swap counted kexc-unknown ;
 : found-exc ( e cinfo -- exc | 0 )
   2dup params# counts? 0= if params# count-exc exit then
-  over swap bar-exc ?dup if nip exit then given-exc ;
+  over swap bar-exc ?dup if stand-in-noted nip exit then given-exc ;
 \ (A type of the inductive block being added is known by its name alone.)
 : const-exc ( e -- exc | 0 )
   dup const-name own-val ?dup if own-use-exc exit then
@@ -634,7 +636,38 @@ texts-end constant exc-reasons
   dup scalar? if drop false exit then 0 ctor-get 0 box token-set? 0<> ;
 : give-back ( -- )
   ks-leave kd kd-kenv held-go kd kd-run held-go kd kd-types held-go ib-free ;
-: failed ( exc -- exc false ) give-back false ;
+\ how ( e -- x | 0 ) asked of each of the declaration's terms, until one gives an x.
+: sessioned? ( decl -- flag )
+  decl-kind dup simple-kind? over kind-induct = or swap kind-mutual = or ;
+: member-first ( how ind-type|ctor -- how x | how 0 ) 1 ctor-get over execute ;
+: type-first ( how ind-type -- how x | how 0 )
+  tuck member-first dup if rot drop exit then
+  drop swap 2 ctor-get ['] member-first list-first ;
+: val-first ( how val kind -- how x | how 0 )
+  {: v k :}  v val-type over execute ?dup if exit then
+  v k val-value dup if over execute then ;
+: def-first ( how val -- how x | how 0 ) kind-defn val-first ;
+: decl-first ( how -- x | 0 )
+  kd kd-decl @ dup decl-kind {: d k :}
+  k kind-induct = if ind-decl-types ['] type-first list-first nip exit then
+  k kind-mutual = if d decl-defs ['] def-first list-first nip exit then
+  d sessioned? if d decl-val k val-first nip else drop 0 then ;
+
+\ A refused declaration can use such an axiom of Lean's, whose type and universe
+\ parameters need not be the declaration's: then there is no verdict on it either.
+: stands-in? ( name -- flag )
+  dup undecided-as if drop find+ dup if cinfo-kind kind-axiom = then else drop false then ;
+: stand-in-step ( e w -- flag ) {: e w :}   \ the first one's name, kept in walk-n
+  w walk-n @ if false exit then
+  e expr-kind k-const <> if true exit then
+  e const-name dup stands-in? if w walk-n ! else drop then false ;
+: stand-in-of ( e -- name | 0 )
+  ['] stand-in-step walk-new walk-nodes walk-partial walk-each ;
+: user-noted ( -- )
+  kd kd-code @ exit-rejected <> refusals 0= or if exit then
+  ['] stand-in-of decl-first
+  ?dup if dup undecided-as drop swap unchecked-text swap undecided! then ;
+: failed ( exc -- exc false ) user-noted give-back false ;
 
 \ The kernel's step: the declaration's ConstantInfos, all accepted or none.
 : run-new ( -- ) kd kd-run held-go mk-empty-array kd kd-run ! ;
@@ -759,8 +792,6 @@ lf-bridge-private set-current
   kd kd-kenv @ parts-hidden? exported-view @ 0= and
   if drop hidden-exc failed exit then
   kd kd-kenv @ ks-enter dup ok? if drop added else nip unopened then ;
-: sessioned? ( decl -- flag )
-  decl-kind dup simple-kind? over kind-induct = or swap kind-mutual = or ;
 : kadd ( kenv decl fuel cancel -- r flag )
   {: cancel :} call-start  cancel cancelled? if interrupted exit then
   kd kd-decl @ dup sessioned? if entered else added then ;

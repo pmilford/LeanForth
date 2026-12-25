@@ -426,25 +426,11 @@ defer reach-locals ( e -- )
 \ times as deep in its own calls (interrupt.cpp's scope_rec_depth), whatever is found
 \ here. (Its addDecl gives the option maxRecDepth; a file's code can give any number.) A
 \ walk that overflows the stacks counts as too deep.
-\ how ( e -- flag ) is asked of each of the declaration's terms until one has it.
 : calls-allowed ( -- u ) kd kd-rec-depth @ 4 lshift ;
 : may-pass? ( e -- flag ) calls-allowed nests-within? 0= ;
 : goes-past? ( e -- flag ) calls-allowed aq aq-walked nests-past? ;
-: member-has? ( how ind-type|ctor -- how flag ) 1 ctor-get over execute ;
-: type-has? ( how ind-type -- how flag )
-  tuck member-has? if nip true exit then
-  swap 2 ctor-get ['] member-has? list-first ;
-: val-has? ( how val kind -- how flag )
-  {: v k :}  v val-type over execute if true exit then
-  v k val-value dup if over execute then ;
-: def-has? ( how val -- how flag ) kind-defn val-has? ;
-: decl-has? ( how -- flag )
-  kd kd-decl @ dup decl-kind {: d k :}
-  k kind-induct = if ind-decl-types ['] type-has? list-first nip exit then
-  k kind-mutual = if d decl-defs ['] def-has? list-first nip exit then
-  d sessioned? if d decl-val k val-has? nip else drop false then ;
 : decl-passes? ( -- flag )
-  ['] may-pass? decl-has? if ['] goes-past? decl-has? else false then ;
+  ['] may-pass? decl-first if ['] goes-past? decl-first else false then ;
 \ (The comparisons count heartbeats, which are not Lean's.)
 : too-deep-for-lean? ( -- flag )
   kd kd-rec-depth @ 0= if false exit then

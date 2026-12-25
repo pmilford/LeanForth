@@ -153,17 +153,17 @@ reason = "trust: a constant that only the public part has is not reported, statu
 [[fault]]
 id = "gaps3-stand-in-rejected"
 file = "src/bridge/add-decl.fs"
-old = '''  sorry-axiom? 0= if exit then'''
-new = '''  drop exit'''
+old = '''s" sorryAx" last-part? if stand-in-noted then then ;'''
+new = '''drop then ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "in a prelude file an inductive type that LeanForth does not support ends as rejected"
 
 [[fault]]
 id = "gaps3-any-refused-again"
 file = "src/bridge/add-decl.fs"
-old = '''  sorry-axiom? 0= if exit then'''
-new = '''  drop'''
-test = "$GFORTH tests/cli/elab.fs"
+old = '''  kd kd-decl @ decl-kind kind-axiom <> if exit then'''
+new = ''''''
+test = "$GFORTH tests/bridge/unsafe-imports.fs"
 reason = "a wrong declaration with the name of one not supported is not called wrong"
 
 [[fault]]
