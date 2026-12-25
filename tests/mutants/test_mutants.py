@@ -360,6 +360,59 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual(status, 1, output)
         self.assertRegex(output, r"(?m)^BROKEN: the change does not load +syntax")
 
+    def module_fault(self, ident, old, new, name="src/mod.py"):
+        """A fault of a Python file, whose test would stop any run that ran it."""
+        return entry(ident, old, new, test="false").replace('file = "src/word.txt"', f'file = "{name}"')
+
+    def test_load_names_each_fault_that_does_not_load_and_runs_no_test(self):
+        (self.root / "src/mod.py").write_text("x = 1\ny = 2\n")
+        self.before = snapshot(self.root)
+        text = (self.module_fault("fine", "x = 1", "x = 3") +
+                self.module_fault("syntax-one", "x = 1", "x = = 1") +
+                self.module_fault("syntax-two", "y = 2", "y = (2") +
+                self.module_fault("no-check", "alpha", "gamma", name="src/word.txt"))
+        status, output = self.run_list(text, "--load", "--jobs", "3")
+        self.assertEqual(status, 1, output)
+        self.assertEqual(re.findall(r"(?m)^BROKEN: the change does not load +(\S+)", output),
+                         ["syntax-one", "syntax-two"])
+        self.assertIn("mutants: 2 faults do not load: syntax-one, syntax-two\n", output)
+        self.assertRegex(output, r"3 changed files loaded in [0-9.]+s, 1 with no load check")
+        self.assertNotIn("control", output)
+        status, output = self.run_list(text, "--load", "--only", "fine,no-check")
+        self.assertEqual(status, 0, output)
+        self.assertIn("1 changed files loaded", output)
+
+    def test_load_says_a_file_that_does_not_load_unchanged(self):
+        (self.root / "src/mod.py").write_text("x = = 1\ny = 2\n")
+        self.before = snapshot(self.root)
+        status, output = self.run_list(self.module_fault("of-a-bad-file", "y = 2", "y = 3"), "--load")
+        self.assertEqual(status, 2, output)
+        self.assertRegex(output, r"(?m)^UNCHANGED DOES NOT LOAD +of-a-bad-file")
+
+    def test_load_loads_a_forth_file_with_the_gforth_given(self):
+        """(A stand-in for Gforth: it says something of a file that holds `broken`.)"""
+        gforth = self.list.parent / "fake-gforth"
+        gforth.write_text('#!/bin/sh\nfor f; do [ -f "$f" ] && grep -q broken "$f" && echo "$f: undefined"; done\nexit 0\n')
+        gforth.chmod(0o755)
+        (self.root / "src/mod.fs").write_text(": x 1 ;\n")
+        self.before = snapshot(self.root)
+        text = (self.module_fault("fine-word", ": x 1", ": x 2", name="src/mod.fs") +
+                self.module_fault("broken-word", "1 ;", "broken ;", name="src/mod.fs"))
+        status, output = self.run_list(text, "--load", "--gforth", str(gforth))
+        self.assertEqual(status, 1, output)
+        self.assertIn("mutants: 1 faults do not load: broken-word\n", output)
+
+    def test_load_with_check_does_both(self):
+        status, output = self.run_list(CAUGHT + STALE, "--check", "--load")
+        self.assertEqual(status, 1, output)
+        self.assertRegex(output, r"(?m)^STALE +gone")
+        self.assertIn("2 entries, 1 stale", output)
+        self.assertIn("with no load check", output)
+        status, output = self.run_list(CAUGHT, "--check", "--load")
+        self.assertEqual(status, 0, output)
+        uses = entry("uses-tools", "alpha", "gamma", test=".tools/a")   # a failed check, nothing stale
+        self.assertEqual(self.run_list(uses, "--check", "--load")[0], 1)
+
     def test_failing_control_stops(self):
         status, output = self.run_list(entry("broken", "alpha", "gamma", test="false"))
         self.assertEqual(status, 2, output)
@@ -467,6 +520,34 @@ class HistoryTest(unittest.TestCase):
         with contextlib.redirect_stdout(output):
             status = mutants.main(["--root", str(self.root), *options])
         return status, output.getvalue()
+
+    def test_load_is_limited_to_the_faults_the_branch_touched(self):
+        (self.root / "src/mod.py").write_text("x = 1\ny = 2\nz = 3\n")
+
+        def fault(ident, old, new):
+            return entry(ident, old, new).replace('file = "src/word.txt"', 'file = "src/mod.py"')
+        old = fault("old-broken", "x = 1", "x = = 1") + fault("old-changed", "y = 2", "y = 4")
+        self.git("checkout", "-q", "main")
+        self.commit(old, "two faults")
+        self.git("checkout", "-q", "work")
+        self.git("merge", "-q", "--ff-only", "main")
+        status, output = self.check("--load", "--base", "main")
+        self.assertEqual(status, 0, output)
+        self.assertIn("0 changed files loaded", output)
+        changed = old.replace("y = 4", "y = (4") + fault("new-broken", "z = 3", "z = [3")
+        self.commit(changed, "old-changed now broken, and a new one")
+        for committed in (True, False):
+            if not committed:           # the working tree's list counts as well
+                (self.root / mutants.DEFAULT_LIST).write_text(changed + fault("not-committed", "z = 3", "z = {"))
+            status, output = self.check("--load", "--base", "main")
+            self.assertEqual(status, 1, output)
+            names = ["old-changed", "new-broken"] + ([] if committed else ["not-committed"])
+            self.assertEqual(re.findall(r"(?m)^BROKEN: the change does not load +(\S+)", output), names)
+        status, output = self.check("--load")
+        self.assertIn("4 faults do not load: old-broken,", output)
+        status, output = self.check("--load", "--base", "no-such-ref")
+        self.assertEqual(status, 2, output)
+        self.assertIn("no merge base", output)
 
     def test_an_unnamed_replacement_fails(self):
         self.commit(CAUGHT.replace("gamma", "epsilon"), "rewrite a fault quietly")

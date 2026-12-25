@@ -1,0 +1,33 @@
+# Planted faults of the load-only mode of scripts/mutants.py (--load).
+
+[[fault]]
+id = "mutants-load-passes-a-broken-file"
+file = "scripts/mutants.py"
+old = '''return ("broken", output) if good else ("unchanged", unchanged)'''
+new = '''return ("loads", output) if good else ("unchanged", unchanged)'''
+test = "python3 tests/mutants/test_mutants.py RunnerTest.test_load_names_each_fault_that_does_not_load_and_runs_no_test"
+reason = "a fault whose changed file does not load is passed"
+
+[[fault]]
+id = "mutants-load-never-checks-the-unchanged"
+file = "scripts/mutants.py"
+old = '''good, unchanged = loads(copy, fault["file"], env, timeout)'''
+new = '''good, unchanged = True, output'''
+test = "python3 tests/mutants/test_mutants.py RunnerTest.test_load_says_a_file_that_does_not_load_unchanged"
+reason = "a file that does not load without the fault (or a missing Gforth) is blamed on the fault"
+
+[[fault]]
+id = "mutants-load-only-the-new-faults"
+file = "scripts/mutants.py"
+old = '''return [f for f in faults if before.get(f["id"]) != (f["file"], f["old"], f["new"])]'''
+new = '''return [f for f in faults if f["id"] not in before]'''
+test = "python3 tests/mutants/test_mutants.py HistoryTest.test_load_is_limited_to_the_faults_the_branch_touched"
+reason = "a fault whose replacement the branch rewrote is not loaded by the pre-tier check"
+
+[[fault]]
+id = "mutants-load-forgets-the-check"
+file = "scripts/mutants.py"
+old = '''status = max(status, checked, 1 if stale else 0)'''
+new = '''status = max(status, 1 if stale else 0)'''
+test = "python3 tests/mutants/test_mutants.py RunnerTest.test_load_with_check_does_both"
+reason = "with --check --load a failed check is passed"

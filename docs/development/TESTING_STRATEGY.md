@@ -1502,6 +1502,14 @@ A fault's test must not name a relative `.tools/` path: it exists only in the ma
 the control fails in a linked checkout (a tier of 2026-11-19 failed so). Use `$GFORTH` and
 `$LEAN`; `scripts/mutants.py --check` (and so the pre-tier check) fails for such a test.
 
+**Do the changed files still load?** `--check` says whether a fault's text still applies, not whether the file it
+gives still loads; a fault that does not is found only by the run that plants it. `scripts/mutants.py --load` plants
+each chosen fault in a copy, loads the changed file as above, runs no test, and names each fault that does not load
+(exit 1; exit 2 when the file does not load without the fault either). `--only` limits it, and `--base REF` to the
+faults the branch touched (new ones, and those whose file, `old` or `new` text changed since the merge base). The
+pre-tier check runs it so. Measured on 2026-12-25 on a busy machine, `--jobs 1`: 30 faults of Forth files in 9 s, the
+570 that a long branch touched since `main` in 170 s.
+
 | Target | What it runs |
 | --- | --- |
 | `make mutants` | every fault (about 25 s on Gforth 1.0; not part of `make test` or `make check`) |
@@ -1652,7 +1660,7 @@ which is what `make mutants` asks. The 2026-11-02 review's figure (90.7% of
 
 `scripts/pre-tier.sh` (2026-11-19) runs every cheap whole-repository check in one keep-going pass of about two
 minutes, then the branch's unit tests, and prints one line for each check: a clean tree, the test classes, duplicates, new small copies, the style ratchet and review
-log, what the branch does to saved results (below), library callers, the steps of the outcome chains, the progress check, the agents' definitions, the planted-fault table (stale entries, unnamed replacements, and a fault test naming `.tools/`), the layer entries (`scripts/check-layers.py`), the error catalogue
+log, what the branch does to saved results (below), library callers, the steps of the outcome chains, the progress check, the agents' definitions, the planted-fault table (stale entries, unnamed replacements, and a fault test naming `.tools/`), that the changed file of each fault the branch touched still loads (`mutants.py --load`, "Planted faults"), the layer entries (`scripts/check-layers.py`), the error catalogue
 (`docs/programming/LEANFORTH_WORDS.md` against the messages of `src/author/errors.fs`), the tactic and word
 registry's golden dump (`tests/front/check_registry.py`), documentation links
 and examples, portable Forth, the Lean source citations, the export list, the standalone libraries, no runner
