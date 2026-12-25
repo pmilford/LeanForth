@@ -190,7 +190,7 @@ gets that form; a switch after the entry exists throws `rt-form-late` (-4307), s
 replacement loads before `src/rt/words.fs`'s callers. `tests/rt/forms.fs` makes `uint64-add`
 an AMD64 `abi-code` word, `is-exclusive` another definition and `nat-add`'s inline form a
 call, then replays all of `tests/rt/lean-values.txt` with them. All fixed-width and float words
-are entries, with the counts, boxing, `ctor-get`/`ctor-set`, the scalar fields `uint8` and
+are entries, with `is-exclusive` and `is-shared`, boxing, `ctor-get`/`ctor-set`, the scalar fields `uint8` and
 `uint64`, `closure-get`/`-set`/`-fun@`, the array reads and sizes and Nat's fast paths (384 in
 all); `tests/rt/inline.fs` runs those on numbers against their references, 64 random trials
 each, the 18 on objects by hand, and fails on an entry with no argument rule. Defining `lf-rt-check`

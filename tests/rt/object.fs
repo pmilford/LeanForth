@@ -153,6 +153,15 @@ variable graph-seed   variable graph
   same-headers? ;
 : graph-trials ( -- flag n ) true 0 200 0 do i 7919 * 1+ graph-trial rot and swap marked# + loop ;
 T{ graph-trials 200 #graph * over > swap 1000 > -> true true true }T
+\ A cycle through a ref (made as ST.Ref.set makes one): the walk ends, both marked.
+: ref-cycle ( -- o r ) 0 ref-of dup inc dup 0 1 ctor tuck 0 fld ! tuck over ref-m-value ! ;
+T{ ref-cycle over mark-persistent rc@ swap rc@ -> 0 0 }T
+\ No room half way (room for two): the root and its first two children are marked, the
+\ third is not, and the abort is told.
+: room-for-two ( -- ) marking slab-free 1 cells 2 marking slab-init drop ;
+: three ( -- o ) 0 3 ctor 3 0 do 0 0 ctor over i fld ! loop ;
+T{ room-for-two three dup ' mark-persistent catch nip marking-free marking-init
+   swap dup rc@ over 0 fld @ rc@ rot dup 1 fld @ rc@ swap 2 fld @ rc@ -> -2 0 0 0 1 }T
 \ sharecommon-quick: the object itself (Lean's shareCommon' is a := a), a new reference to
 \ the borrowed argument.
 T{ 0 0 ctor dup sharecommon-quick 2dup = swap rc@ rot dup dec dec -> true 2 }T

@@ -62,8 +62,8 @@
 \
 \ State: the five word lists and the list of macros, made while loading, read-only after
 \ (a hook is set while a seed loads, before the program is sealed).
-\ Requires module.fs, texts.fs (parse-name-across), bounds.fs (bytes,) and bytes.fs
-\ (counted-has?). Example: a word, its inline form, and the two used in one definition.
+\ Requires module.fs, texts.fs (parse-name-across) and bounds.fs (bytes,). Example: a
+\ word, its inline form, and the two used in one definition.
 \   macro: twice ( n -- 2n ) 2* ;macro
 \   : quad ( n -- 4n ) twice [ lf-rt-inline order+ ] twice [ order- ] ;
 \   5 quad .  \ prints: 20
@@ -72,7 +72,6 @@ base @ decimal
 require ../lib/module.fs
 require ../lib/texts.fs
 require ../lib/bounds.fs
-require ../lib/bytes.fs
 
 [undefined] lf-rt [if]
 wordlist constant lf-rt
@@ -128,20 +127,21 @@ variable macros          \ the newest entry of the inline table
 \ Lay down the body's words, each after one space, up to ;macro; a \ skips its line;
 \ ?ck NAME is NAME in the checking variant, else nothing.
 : word, ( addr u -- ) s"  " bytes, bytes, ;
-\ The words that end the word around a body or use its return stack, loop or locals.
-align here
-  s" exit" counted, s" ?exit" counted, s" ;" counted, s" recurse" counted, s" >r" counted,
-  s" r>" counted, s" r@" counted, s" rdrop" counted, s" 2>r" counted, s" 2r>" counted,
-  s" 2r@" counted, s" 2rdrop" counted, s" i" counted, s" j" counted, s" unloop" counted,
-  s" leave" counted, s" ?leave" counted, s" {:" counted, s" {" counted, s" >l" counted,
-  s" lp@" counted, s" lp!" counted, 0 c, align
-constant unsafe-words
+\ The words that end the word around a body or use its return stack, loop or locals: the
+\ names of a word list, so that they are found as the host finds any name (EXIT or exit).
+wordlist constant unsafe-words
+: noop-name ( "name" -- ) ['] noop alias ;
+: unsafe: ( "name1 .. namen" -- )
+  begin parse-name dup while unsafe-words ['] noop-name named-in repeat 2drop ;
+s" unsafe: exit ?exit ; recurse >r r> r@ rdrop 2>r 2r> 2r@ 2rdrop n>r nr>" evaluate
+s" unsafe: i i' j k unloop leave ?leave {: { >l lp@ lp!" evaluate
+: unsafe? ( addr u -- flag ) unsafe-words search-wordlist dup if nip then 0<> ;
 : body-check ( "name" -- ) parse-name-across rt-checking if word, else 2drop then ;
 : body-word? ( addr u -- flag )
   2dup s" \" compare 0= if 2drop source nip >in ! true exit then
   2dup s" ?ck" compare 0= if 2drop body-check true exit then
   2dup s" ;macro" compare 0= if 2drop false exit then
-  2dup unsafe-words counted-has? rt-macro-unsafe and throw word, true ;
+  2dup unsafe? rt-macro-unsafe and throw word, true ;
 : body, ( "body ;macro" -- )
   begin parse-name-across dup 0= abort" ;macro missing" body-word? 0= until ;
 : name, ( addr u -- ) s" : " bytes, bytes, ;

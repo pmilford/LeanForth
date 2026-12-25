@@ -5,18 +5,18 @@
 [[fault]]
 id = "sp-unsafe-body-taken"
 file = "src/rt/words.fs"
-old = '''  2dup unsafe-words counted-has? rt-macro-unsafe and throw word, true ;'''
+old = '''  2dup unsafe? rt-macro-unsafe and throw word, true ;'''
 new = '''  word, true ;'''
 test = "$GFORTH tests/rt/inline.fs"
 reason = "a body with EXIT or >R compiled in place leaves the word around it, or its return stack"
 
 [[fault]]
-id = "sp-unsafe-table-unaligned"
+id = "sp-unsafe-word-missing"
 file = "src/rt/words.fs"
-old = '''  s" exit" counted, s" ?exit" counted, s" ;" counted,'''
-new = '''  s" exit" text, s" ?exit" text, s" ;" text,'''
+old = '''2r@ 2rdrop n>r nr>'''
+new = '''2r@ 2rdrop'''
 test = "$GFORTH tests/rt/inline.fs"
-reason = "the paused branch's fault: a table laid down unaligned and read aligned refuses only its first word"
+reason = "N>R in a body compiled in place moves cells of the word around it"
 
 [[fault]]
 id = "sp-outputs-counted-as-inputs"
@@ -133,7 +133,7 @@ reason = "the worklist's link overwrites the tag and the field count that freein
 [[fault]]
 id = "sp-case-box-wrong"
 file = "src/il/emit.fs"
-old = ''': alt-box ( alt -- x ) alt-cidx @ 2* 1+ ;'''
+old = ''': alt-box ( alt -- x ) alt-cidx @ boxed ;'''
 new = ''': alt-box ( alt -- x ) alt-cidx @ ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "a case on an object compares it with the constructor's number, not with its box: never equal"
@@ -158,7 +158,7 @@ reason = "the default alternative is not counted: its values take the arm before
 id = "sp-slots-not-given-back"
 file = "src/il/emit.fs"
 old = '''  {: em xt node :} em em-nslots @ {: slots :} em xt node walk slots em em-nslots ! ;'''
-new = '''  {: em xt node :} em em-nslots @ 1- {: slots :} em xt node walk slots em em-nslots ! ;'''
+new = '''  {: em xt node :} em em-nslots @ 1- 0 max {: slots :} em xt node walk slots em em-nslots ! ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "after an alternative one slot too many is free: the next variable overwrites one still read"
 
@@ -193,3 +193,43 @@ old = '''  dup ptr-tag max-ctor-tag > if other-fields exit then ctor-fields ;'''
 new = '''  dup ptr-tag max-ctor-tag > if no-fields exit then ctor-fields ;'''
 test = "$GFORTH tests/rt/object.fs"
 reason = "what an array, a closure or a ref holds is not marked"
+
+[[fault]]
+id = "sp-bound-twice"
+file = "src/il/emit.fs"
+old = ''': bound-once ( em var -- em var ) 2dup slot-cell @ if why-other emit-fail then ;'''
+new = ''': bound-once ( em var -- em var ) in-range ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "a malformed body that binds an index in two arms returns the second arm's value from both"
+
+[[fault]]
+id = "sp-join-twice"
+file = "src/il/emit.fs"
+old = '''  dup @ if why-other emit-fail then ! drop ;'''
+new = '''  ! drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "a join point declared twice: its jumps take the second one's parameters"
+
+[[fault]]
+id = "sp-passed-read"
+file = "src/il/emit.fs"
+old = ''': slotless, ( node -- ) known 0= if why-other emit-fail then literal, ;'''
+new = ''': slotless, ( node -- ) known 0= if 1 then literal, ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "a passed value read where it never was gives box 0 for a malformed body"
+
+[[fault]]
+id = "sp-usize-bytes"
+file = "src/il/emit.fs"
+old = '''info ci-usize @ cells info ci-ssize @ + ;'''
+new = '''info ci-usize @ info ci-ssize @ + ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "a constructor with a usize field is allotted too small: its last field overwrites the next object"
+
+[[fault]]
+id = "sp-positions-stay-off"
+file = "src/il/frame.fs"
+old = '''catch  kept is xt-location  throw ;'''
+new = '''catch  throw ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "one compiled body ends Gforth's source positions for the whole process"

@@ -182,8 +182,8 @@ s" F Unit.reuse2 tobj 1 1 1 tobj" l+  s" V 2 obj ctor Unit.P 0 1 0 0 1 1" l+
   s" V 6 tobj proj 0 5" l+  s" R 6" l+
 s" F Unit.ap17 tobj 1 1 1 tobj" l+
   s" V 2 tobj ap 1 17 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1" l+  s" R 2" l+
-s" F Unit.twiceAssigned tobj 1 1 1 tobj" l+  s" V 2 tobj num 1" l+  s" V 2 tobj num 2" l+
-  s" R 2" l+
+s" F Unit.sized obj 1 1 1 tobj" l+  s" V 2 obj ctor Unit.S2 0 1 2 8 1 1" l+
+  s" V 3 usize num 5" l+  s" U 2 1 3" l+  s" U 2 2 3" l+  s" R 2" l+
 \ review tr-p2: H1 (a void parameter left out), L1 (persistent counts), L2
 \ (del of a scalar), L4 (16 and 17 arguments), L7 (a UInt64 past 2^63
 \ boxed), M5 (reset of a shared object), M1 (isShared of a persistent one)
@@ -271,6 +271,15 @@ get-current lf-rt set-current
 : is-shared ( o -- u8 ) -4498 throw ;
 : apply-m ( f x1 .. xn n -- x ) apply-m-throw throw ;
 set-current
+\ Gforth 1.0's source positions are off while a body compiles and on again after it, a body
+\ that fails too (a host without them: 0, always equal).
+[defined] xt-location [if] : positions@ ( -- xt ) ['] xt-location defer@ ;
+[else] : positions@ ( -- 0 ) 0 ; [then]
+positions@ constant positions-before
+: positions-in ( -- xt ) ['] positions@ without-positions ;
+T{ positions-in dup 0= swap ' noop = or positions@ positions-before = -> true true }T
+: thrown-in ( -- code ) -77 ['] throw ['] without-positions catch nip nip ;
+T{ thrown-in positions@ positions-before = -> -77 true }T
 T{ forms-seed loaded -> outcome-ok }T
 T{ 5 box lean' Unit.add3 execute -> 8 box }T
 T{ 6 box lean' Unit.twice execute -> 12 box }T
@@ -299,7 +308,9 @@ T{ lean' Unit.boxedBig execute @ unbox-uint64 -> -1 }T
 T{ 4 box lean' Unit.keepOld execute lean' Unit.sharedConst execute @ -> 4 box 1 }T
 T{ lean' Unit.callImm execute @ lean' Unit.maxU64 execute @ -> 43 -1 }T
 T{ 5 box lean' Unit.unboxU8 execute 1 box lean' Unit.inc2 execute 0<> -> 5 true }T
-T{ 77 box lean' Unit.reuse2 execute 1 box lean' Unit.twiceAssigned execute -> 77 box 2 box }T
+T{ 77 box lean' Unit.reuse2 execute -> 77 box }T
+\ The bytes of a constructor: header, one object, two usizes, 8 scalar bytes.
+T{ 1 box lean' Unit.sized execute dup cs-sz swap ptr-other -> 40 1 }T
 \ An object of tag t with one field.
 : one-field ( x t -- o ) 1 0 alloc-ctor tuck 0 rot ctor-set ;
 T{ 0 box lean' Unit.enumFirst execute 5 box 1 one-field lean' Unit.enumFirst execute
@@ -352,7 +363,28 @@ s" F Unit.c2 tobj 0" l+  s" V 1 tobj num 0" l+  s" R 1" l+
 s" N init Unit.c2 Unit.callsNothing" l+
 s" E Unit.refuse tobj 0 1 standard all lean_il_test_refuse" l+
 s" F Unit.callsRefuse tobj 0" l+  s" V 1 tobj fap Unit.refuse 0" l+  s" R 1" l+
-s" end 1 20 1" l+
+\ An index bound twice (review of tr-speed, M1): in one path, in two arms, a value known,
+\ in a slot or passed, a parameter, a join point's parameter, and a join point.
+s" F Unit.twiceAssigned tobj 1 1 1 tobj" l+  s" V 2 tobj num 1" l+  s" V 2 tobj num 2" l+
+  s" R 2" l+
+s" F Unit.twiceArms tobj 1 1 0 u8" l+  s" C Bool 1 u8 2" l+  s" A Bool.false 0 0 0 0" l+
+  s" V 2 tobj num 100" l+  s" R 2" l+  s" A Bool.true 1 0 0 0" l+
+  s" V 2 tobj num 101" l+  s" R 2" l+
+s" F Unit.twiceSlot tobj 1 1 1 tobj" l+  s" V 2 tobj fap Unit.natAdd 2 1 1" l+
+  s" V 2 tobj fap Unit.natAdd 2 2 1" l+  s" V 3 tobj fap Unit.natAdd 2 2 1" l+  s" R 3" l+
+s" F Unit.twicePassed tobj 2 1 0 u8 2 1 tobj" l+  s" C Bool 1 u8 2" l+
+  s" A Bool.false 0 0 0 0" l+  s" V 3 tobj fap Unit.natAdd 2 2 2" l+  s" R 3" l+
+  s" A Bool.true 1 0 0 0" l+  s" V 3 tobj fap Unit.natAdd 2 2 2" l+  s" R 3" l+
+s" F Unit.twiceParam tobj 1 1 1 tobj" l+  s" V 1 tobj num 1" l+  s" R 1" l+
+s" F Unit.twiceJoinParam tobj 1 1 1 tobj" l+  s" J 1 1 1 0 tobj" l+  s" R 1" l+
+  s" G 1 1 1" l+
+s" F Unit.twiceJoin tobj 1 1 1 tobj" l+  s" J 1 0" l+  s" R 1" l+  s" J 1 0" l+  s" R 1" l+
+  s" G 1 0" l+
+\ A passed value read in another arm, which never had it.
+s" F Unit.passedRead tobj 2 1 0 u8 2 1 tobj" l+  s" C Bool 1 u8 2" l+
+  s" A Bool.false 0 0 0 0" l+  s" V 3 tobj fap Unit.natAdd 2 2 2" l+  s" R 3" l+
+  s" A Bool.true 1 0 0 0" l+  s" R 3" l+
+s" end 1 28 1" l+
 }seed loaded constant fails-outcome
 : whys ( -- callee type other ) ld load-emitter dup why-callee emit-count
   over why-type emit-count rot why-other emit-count ;
@@ -360,7 +392,13 @@ T{ fails-outcome -> outcome-ok }T
 \ (Unit.forward, called before its Q record: known once the seed is read, so no failure
 \ of its caller, compiled after that.)
 ld load-all
-T{ whys -> 3 2 9 }T
+T{ whys positions@ positions-before = -> 3 2 17 true }T
+\ Each of those eight is refused by its own fault, not only counted.
+: kind-of ( "name" -- kind ) parse-name info-find info-kind @ ;
+T{ kind-of Unit.twiceAssigned kind-of Unit.twiceArms kind-of Unit.twiceSlot
+   kind-of Unit.twicePassed -> info-failed info-failed info-failed info-failed }T
+T{ kind-of Unit.twiceParam kind-of Unit.twiceJoinParam kind-of Unit.twiceJoin
+   kind-of Unit.passedRead -> info-failed info-failed info-failed info-failed }T
 T{ s" Unit.badJmp" info-find info-kind @ s" Unit.papFull" info-find info-kind @
    -> info-failed info-failed }T
 T{ ld load-emitter why-room emit-count ld load-inits -> 1 9 2 }T

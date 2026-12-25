@@ -121,8 +121,9 @@ begin-structure /emit
   field: em-arena
   field: em-decl
   field: em-info       \ the record it compiles into (decls.fs)
-  field: em-slots      \ variable index -> slot + 1 (0: none), a cell array
-  field: em-joins      \ join point index -> its jdecl node
+  field: em-slots      \ variable index -> slot + 1; 0: not bound; negative: the vdecl
+                       \ node, negated, of one without a slot (known or passed)
+  field: em-joins      \ join point index -> its jdecl node, 0: not declared
   field: em-size       \ entries of the two maps
   field: em-nslots     \ slots taken by the variables in scope, while they are assigned
   field: em-frame      \ the most of them at once: the frame's size
@@ -191,9 +192,11 @@ constant own-boxes
 : in-range ( em var -- em var ) 2dup swap em-size @ u< 0= if why-other emit-fail then ;
 : slot-cell ( em var -- addr ) in-range cells swap em-slots @ + ;
 : slot ( em var -- k ) slot-cell @ 1- dup 0< if why-other emit-fail then ;
+\ Each index is bound once in a body, as Lean's checkDecls has it: the map keeps one
+\ entry an index for the whole body, and slots are shared, so a second one is malformed.
+: bound-once ( em var -- em var ) 2dup slot-cell @ if why-other emit-fail then ;
 : assign ( em var -- )
-  2dup slot-cell dup @ if drop 2drop exit then
-  >r drop dup em-nslots @ 1+ dup r> !
+  bound-once 2dup slot-cell >r drop dup em-nslots @ 1+ dup r> !
   2dup swap em-nslots !  over em-frame @ max swap em-frame ! ;
 : assign-params ( em xs -- ) dup items 0 ?do 2dup i triple param-x @ assign loop 2drop ;
 : ret-of? ( node x -- flag ) swap dup node-kind @ il-ret = >r node-y @ = r> and ;
@@ -210,7 +213,8 @@ constant own-boxes
 : tail-call? ( em vdecl -- flag )
   dup fap? 0= if 2drop false exit then
   dup node-next @ over node-x @ ret-of? 0= if 2drop false exit then node-e @ self-call? ;
-: note-join ( em node -- ) 2dup node-j @ in-range cells swap em-joins @ + ! drop ;
+: note-join ( em node -- ) 2dup node-j @ in-range cells swap em-joins @ +
+  dup @ if why-other emit-fail then ! drop ;
 : count-stmt ( em node -- em node ) over 1 swap em-stmts +! ;
 \ A callee's record found once, kept in the call's node, and what the call compiles of it
 \ made when its body is not compiled yet (the call itself reports an unusable one).
@@ -224,15 +228,17 @@ constant own-boxes
 \ A constructor without fields is a scalar.
 : ci-scalar? ( info -- flag ) dup ci-size @ over ci-usize @ or swap ci-ssize @ or 0= ;
 \ Its box, when it is one.
+rt-needs box known-ctor? known-ctor mark-persistent
+: boxed ( n -- x ) [rt] box ;
 : scalar-box ( info -- x true | false )
-  dup ci-scalar? if ci-cidx @ 2* 1+ true else drop false then ;
+  dup ci-scalar? if ci-cidx @ boxed true else drop false then ;
 \ A Nat literal (EmitC's emitNumLit): an object type's boxed when it fits
 \ (the reader keeps one past max-n as digits), else made at run time; a
 \ scalar type's the number itself, a UInt64 or USize past max-n included.
 : lit-value ( e -- u ) dup expr-lit @ swap expr-big @ if cell-count decimal>u then ;
 : num-known ( e ty -- x true | false )
   obj-type? 0= if lit-value true exit then
-  dup expr-big @ if drop false else expr-lit @ 2* 1+ true then ;
+  dup expr-big @ if drop false else expr-lit @ boxed true then ;
 \ The value of a vdecl known when it is compiled: a number that fits or a constructor
 \ without fields. No code computes it and it has no slot: each use compiles it.
 : known ( node -- x true | false )
@@ -245,12 +251,12 @@ constant own-boxes
   node-ys @ dup items 1 = if 0 item @ = else 2drop false then ;
 : next-takes? ( node xt -- flag ) >r dup node-next @ swap node-x @ r> execute ;
 : passed? ( node -- flag ) dup ['] ret-of? next-takes? swap ['] jump-of? next-takes? or ;
-\ A known variable's entry in the map: its node, negated.
-: note-known ( em node -- ) tuck node-x @ slot-cell swap negate swap ! ;
+\ A known or passed variable's entry in the map: its node, negated.
+: note-slotless ( em node -- ) tuck node-x @ bound-once slot-cell swap negate swap ! ;
 : note-vdecl ( em node -- em ) note-callee
-  dup known? if over swap note-known exit then
   2dup tail-call? if over true swap em-tail ! then
-  dup passed? if drop exit then node-x @ over swap assign ;
+  dup known? over passed? or if over swap note-slotless exit then
+  node-x @ over swap assign ;
 : note-jdecl ( em node -- em ) 2dup note-join node-xs @ over swap assign-params ;
 : note-node ( em node -- em )
   count-stmt dup node-kind @ il-vdecl = if note-vdecl exit then
@@ -290,8 +296,10 @@ constant own-boxes
 \ ---- compiling small things
 : literal, ( x -- ) postpone literal ;
 : rt, ( c-addr u -- ) rt-xt if execute else compile, then ;
-: var, ( em var -- ) 2dup slot-cell @ dup 0< if
-  negate known drop literal, 2drop exit then drop slot frame@, ;
+\ A variable without a slot is read as its known value; a passed one is not read again.
+: slotless, ( node -- ) known 0= if why-other emit-fail then literal, ;
+: var, ( em var -- )
+  2dup slot-cell @ dup 0< if negate slotless, 2drop exit then drop slot frame@, ;
 : var! ( em var -- ) slot frame!, ;
 : arg, ( em a -- ) dup 0< if 2drop 1 literal, else var, then ;
 : args, ( em array -- ) dup items 0 ?do 2dup i item @ arg, loop 2drop ;
@@ -312,7 +320,6 @@ create ty-suffixes s" float" counted, s" uint8" counted, s" uint16" counted,
   2dup i item @ arg, postpone over i literal, 2over rt, loop 2drop 2drop ;
 
 \ ---- expressions ( em e ty -- ): the value on the stack
-rt-needs known-ctor? known-ctor mark-persistent
 \ A constructor's tag, its count of object fields and the bytes of its scalar ones.
 : ci-shape ( info -- tag n u )
   {: info :} info ci-cidx @ info ci-size @ info ci-usize @ cells info ci-ssize @ + ;
@@ -509,7 +516,7 @@ create inc-names s" inc" counted, s" inc-n" counted, s" inc-ref" counted,
 \ Whether an alternative is a constructor without fields: its values are one scalar.
 : alt-scalar? ( alt -- flag )
   dup alt-cidx @ 0< if drop false exit then alt-info @ ci-scalar? ;
-: alt-box ( alt -- x ) alt-cidx @ 2* 1+ ;
+: alt-box ( alt -- x ) alt-cidx @ boxed ;
 \ Two alternatives on an object x, one of them such a scalar: x itself compared with it
 \ (false, nothing compiled, when neither is).
 : object-arms, ( em x a b -- flag ) {: em x a b :}
@@ -645,8 +652,9 @@ lf-il-private set-current
 : decl-try ( em decl xt -- outcome )
   >r 2dup r> catch ?dup if nip nip nip abandon outcome-unsupported exit then
   2drop outcome-ok ;
+: compile-unplaced ( em decl -- ) ['] compile-decl without-positions ;
 : decl-xt ( decl -- xt )
-  decl-kind @ il-extern = if ['] extern-done else ['] compile-decl then ;
+  decl-kind @ il-extern = if ['] extern-done else ['] compile-unplaced then ;
 lf-il set-current
 \ The arena its maps are in, which the caller empties and reads each declaration into.
 : emit-arena ( em -- arena ) em-arena @ ;

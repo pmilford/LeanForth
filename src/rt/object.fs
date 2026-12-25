@@ -263,7 +263,6 @@ macro: link@ ( o -- next ) @ link-mask and ;macro
   dup rc@ dup 1 > if drop -1 swap +! exit then
   if tuck link! else drop then ;
 : dec-child? ( todo x -- todo' ) ?dup if dec-child then ;
-: dec-fields ( todo addr n -- todo' ) ['] dec-child cells-each ;
 : dec-fields? ( todo addr n -- todo' ) ['] dec-child? cells-each ;
 \ The pointer fields of an object other than a constructor; thunk and ref fields may be 0.
 : no-fields ( o -- addr 0 ) 0 ;
@@ -277,7 +276,9 @@ create kind-fields ( tag-promise .. tag-reserved )
   ' value-field , ' value-field , ' no-fields , ' no-fields ,
 : other-fields ( o -- addr n ) kind-fields by-kind ;
 macro: ctor-fields ( o -- addr n ) dup ctor-obj-cptr swap ctor-num-objs ;macro
-\ lean_del_core: the children's counts down, then the object's memory back.
+\ lean_del_core: the children's counts down, then the object's memory back. The loop is
+\ cells-each's written out: with cells-each, freeing trees of pairs takes 27 % more
+\ instructions (2026-12-25).
 : del-ctor ( todo o -- todo' )
   dup >r ctor-fields cells bounds ?do i @ dec-child cell +loop r> free-small ;
 \ An external object's finalizer ( data -- ), the first cell of its class, runs first.
@@ -337,7 +338,7 @@ lf-rt-private set-current
 : mark-new ( x|0 -- ) dup unmarked? if dup mark-push persist exit then drop ;
 : all-fields ( o -- addr n )
   dup ptr-tag max-ctor-tag > if other-fields exit then ctor-fields ;
-: mark-fields ( o -- ) all-fields cells bounds ?do i @ mark-new cell +loop ;
+: mark-fields ( o -- ) all-fields ['] mark-new cells-each ;
 lf-rt set-current
 \ lean_mark_persistent: count 0 on x and on every object it reaches.
 : mark-persistent ( x -- )

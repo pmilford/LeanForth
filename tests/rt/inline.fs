@@ -176,6 +176,13 @@ T{ s" macro: zz-4 ( -- n ) i ;macro" ' evaluate refused -> rt-macro-unsafe }T
 T{ s" macro: zz-5 ( x -- x ) {: x :} x ;macro" ' evaluate refused -> rt-macro-unsafe }T
 T{ s" macro: zz-6 ( -- ) recurse ;macro" ' evaluate refused -> rt-macro-unsafe }T
 T{ s" macro: zz-7 ( x -- ) ; ;macro" ' evaluate refused -> rt-macro-unsafe }T
+\ In capitals too, as Gforth finds names (review of tr-speed, L1), and the rarer four.
+T{ s" macro: zz-9 ( x -- x ) DUP IF EXIT THEN ;macro" ' evaluate refused -> rt-macro-unsafe }T
+T{ s" macro: zz-10 ( x -- x ) >R R> ;macro" ' evaluate refused -> rt-macro-unsafe }T
+T{ s" macro: zz-11 ( -- n ) k ;macro" ' evaluate refused -> rt-macro-unsafe }T
+T{ s" macro: zz-12 ( -- n ) i' ;macro" ' evaluate refused -> rt-macro-unsafe }T
+T{ s" macro: zz-13 ( x n -- ) n>r ;macro" ' evaluate refused -> rt-macro-unsafe }T
+T{ s" macro: zz-14 ( -- x n ) nr> ;macro" ' evaluate refused -> rt-macro-unsafe }T
 \ COMPILE, compiles a body in place on Gforth 1.0 (one cell more than an empty word, and no
 \ call: the word it meets is not entered), and its xt still runs it.
 T{ 7 ' box execute 7 :noname box ; execute -> 15 15 }T
