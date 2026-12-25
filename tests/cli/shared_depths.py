@@ -30,6 +30,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests" / "support"))
+import lean_rows  # noqa: E402
 import toolchain  # noqa: E402
 SOURCE = ROOT / "tests" / "cli" / "shared-depths.lean"
 MEMO_OFF = ROOT / "tests" / "cli" / "audit-memo-off.fs"
@@ -49,24 +50,7 @@ FUEL_BOUNDS = {"letgood": ("PF_letgood", 14600), "betagood": ("PF_betagood", 199
 
 def lean_cases(lean):
     """The (id, verdict, export text) of every case Lean prints."""
-    toolchain = Path(subprocess.run([lean, "--print-prefix"], capture_output=True, text=True,
-                                    check=True).stdout.strip())
-    env = dict(os.environ, LEAN_PATH=str(toolchain / "lib" / "lean"))
-    run = subprocess.run([lean, "-DwarningAsError=true", str(SOURCE)], env=env,
-                         stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=600)
-    if run.returncode != 0:
-        sys.exit(f"Lean failed on {SOURCE}:\n{run.stdout[-2000:]}{run.stderr[-2000:]}")
-    rows, exports, current, body = {}, {}, None, []
-    for line in run.stdout.splitlines(keepends=True):
-        if line.startswith("row\t"):
-            _, case, verdict = line.rstrip("\n").split("\t", 2)
-            rows[case] = verdict
-        elif line.startswith("ndjson-begin\t"):
-            current, body = line.rstrip("\n").split("\t")[1], []
-        elif line.startswith("ndjson-end"):
-            exports[current], current = "".join(body), None
-        elif current is not None:
-            body.append(line)
+    rows, exports = lean_rows.run(lean, SOURCE)
     if len(rows) != EXPECTED_ROWS or sorted(rows) != sorted(exports):
         sys.exit(f"expected {EXPECTED_ROWS} cases with exports, got rows {sorted(rows)}")
     return [(case, rows[case], exports[case]) for case in rows]
