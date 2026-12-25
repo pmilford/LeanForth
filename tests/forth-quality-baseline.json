@@ -200,12 +200,12 @@
   "words": 10
  },
  "src/bridge/inductive.fs": {
-  "globals": 6,
+  "globals": 3,
   "long lines": 0,
   "long words": 0,
-  "rstack": 20,
-  "shuffles": 10,
-  "words": 119
+  "rstack": 4,
+  "shuffles": 8,
+  "words": 135
  },
  "src/bridge/lctx.fs": {
   "globals": 1,
@@ -294,6 +294,14 @@
   "rstack": 8,
   "shuffles": 2,
   "words": 126
+ },
+ "src/bridge/reduce.fs": {
+  "globals": 2,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 0,
+  "shuffles": 0,
+  "words": 12
  },
  "src/bridge/replace.fs": {
   "globals": 2,
