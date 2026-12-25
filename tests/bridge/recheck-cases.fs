@@ -519,6 +519,39 @@ T{ :noname b1 as-axiom dec ; leaked-by  :noname b2 as-axiom dec ; leaked-by -> 0
 0 bad-def seen-over
 T{ over-e s" t2" A s" e" cst thm s" t2" over-e-by s" t3" A s" e" cst 0 def s" t3" over-e-by
    -> 4 true 4 true 4 true }T
+\ The file's own unsafe and partial declarations may use an import's (ADR 0027): checked in
+\ both passes, relaxed. The file sees such a constant as an axiom with its mark; the real one
+\ is what counts, so a wrong body is found by pass 2.
+: a-hidden ( -- cinfo ) s" a" A 0 ax ci ;
+: bad-seen ( real -- )   \ the file sees `bad` as an unsafe axiom
+  {: b :} world{ P a-info ref 1 bad-ax 2 md-part  a-info ref a-hidden b 3 md-part module+ ;
+: u-adds ( decl -- ) s" u" over-e-by 2drop ;
+: bad-user ( safety -- ) >r s" u" A s" bad" cst r> def u-adds ;
+: u-after ( -- outcome code class refused )   \ (a relaxed slot is rejected: 1)
+  ends s" u" verdict s" u" class refusals ;
+: takes-bad ( real -- outcome code class refused ) bad-seen 0 bad-user u-after ;
+T{ 0 bad-def takes-bad     -> outcome-ok 1 lf-safety-unsafe 0 }T
+T{ 2 bad-def takes-bad     -> outcome-ok 1 lf-safety-unsafe 0 }T
+T{ 1 bad-ax takes-bad      -> outcome-ok 1 lf-safety-unsafe 0 }T
+T{ 1 bad-opaque takes-bad  -> outcome-ok 1 lf-safety-unsafe 0 }T
+: wrong-bad ( -- cinfo ) s" bad" A A 0 def ci ;
+wrong-bad bad-seen  0 bad-user
+T{ s" u" class u-after nip s" u" s" it uses the imported 'bad', which LeanForth's kernel rejected" why?
+   -> lf-safety-unsafe outcome-ok 1 1 true }T
+\ A safe one is refused in pass 1, and so has no place in pass 2; what is beside it goes on.
+0 bad-def bad-seen  1 bad-user
+T{ s" u" verdict s" u" s" it uses unsafe declaration 'bad'" why? -> 1 true }T
+\ An unsafe body that the file sees, over an unsafe constant that it does not see. (Over a
+\ hidden partial one a partial body is a limit of pass 1: the axiom for it is unsafe.)
+: loose-e ( bad safety -- )
+  {: b sf :} s" e" A s" bad" cst sf def ci {: e :}
+  world{ P a-info ref e 2 md-part a-info ref a-hidden e ref b 4 md-part module+
+  s" u" A s" e" cst 0 def u-adds ;
+T{ 0 bad-def 0 loose-e u-after -> outcome-ok 1 lf-safety-unsafe 0 }T
+T{ 2 bad-def 0 loose-e u-after -> outcome-ok 1 lf-safety-unsafe 0 }T
+2 bad-def 2 loose-e
+T{ s" u" verdict s" u" s" it uses the imported 'e', which LeanForth cannot check without the hidden" why?
+   -> 2 true }T
 \ Behind another constant that the file does not see, whose body pass 1 does not read, it is
 \ pass 2 that finds it.
 : behind ( -- )   \ e := mid, mid := bad
