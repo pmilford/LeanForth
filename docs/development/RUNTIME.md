@@ -13,8 +13,8 @@ test-rt`, 2767 values of pinned Lean). Nothing calls it yet (P2 is the first cal
 The runtime's word lists are never left in the search order: each file of `src/rt/` opens
 with `rt-open` and closes with `rt-close` (`words.fs`), so its names (`floor`, `fabs`,
 `append`, ...) cannot hide Forth's or the library's in files loaded later. Emitted code and
-tests select it themselves: `lf-rt order+`, with `lf-rt-inline order+` after it for the
-inline forms (`tests/rt/order.fs` checks the order after `src/load/rt.fs`).
+tests select it themselves: `lf-rt order+` (`tests/rt/order.fs` checks the order after
+`src/load/rt.fs`); short words are compiled in place there, see "Inline forms".
 
 ## Names
 
@@ -77,10 +77,11 @@ AArch64 (the scalar fields and Float32's bits are read by byte offset); `src/rt/
 refuses to load on any other. A size memory cannot hold (`mk-array` of 2^62, a capacity that
 is not a scalar) and a failed `ALLOCATE` are Lean's out-of-memory panic (`out-of-memory`).
 A count of 0 marks a persistent object (`mark-persistent`, which walks its children with a
-stack, not recursion); `inc` and `dec` leave it alone. Small objects (up to 4096 bytes) come
-from 512 size classes of 8 bytes, each with a free list and a bump pointer in 64 KiB pages
-carved from 4 MiB `ALLOCATE` chunks; a page's first cell holds its class size, so a freed
-object's size is found from its address and the header's low 48 bits can hold the free
+stack, not recursion, marks an object when it is pushed and never pushes one that is marked
+already, a module file's among them); `inc` and `dec` leave it alone. Small objects (up to
+4096 bytes) come from 512 size classes of 8 bytes, each with a free list and a bump pointer in
+64 KiB pages carved from 4 MiB `ALLOCATE` chunks; a page's first cell holds its class size, so
+a freed object's size is found from its address and the header's low 48 bits can hold the free
 worklist's link, as Lean's `lean_del_core` does. Larger objects use `ALLOCATE`. One heartbeat
 is counted per small allocation (`lean_alloc_small_object`: constructors, mpz numbers), none
 for `lean_alloc_object` (closures, arrays, scalar arrays). Freeing is a loop over a worklist,
@@ -141,18 +142,43 @@ are bit patterns moved through memory to Gforth's float stack.
 ## Inline forms and the checking variant
 
 `macro: NAME ( in -- out ) BODY ;macro` defines `NAME` as `: NAME BODY ;` and, in
-`lf-rt-inline`, an immediate `NAME` that compiles `BODY` in place; code that wants the inline
-forms puts `lf-rt-inline` before `lf-rt` in its search order. `BODY`'s words are resolved
-once, when `macro:` runs, in the order the reference is compiled in with `lf-rt-inline`
-first (Gforth's `]] ... [[`), so an inline use compiles the same code whatever the search
-order where it is used (`tests/rt/inline.fs` puts a word list with its own `and`, `+` and
-`unbox` first), and an entry's body holds the inline forms of the entries it uses (`nat-add`
-compiles `1 rshift`, not a call of `unbox`). An inline use takes about 1.7 µs to compile
-(7.8 µs with the EVALUATE at each use of before) and dictionary space as its code does: a
-definition of `ctor-get`, `nat-add` and `uint64-add` inline takes 240 bytes, one of five
-plain words 56. Gforth 1.0 has 7.3 MiB of dictionary free after the runtime loads (7.5 MiB
-at the start), about 30,000 such definitions; emitted code at Mathlib's scale starts Gforth
-with a larger dictionary, `gforth -m 1G` (`--dictionary-size`; 4G works on gforth-fast).
+`lf-rt-inline`, an immediate `NAME` that compiles `BODY` in place, for the bodies of other
+entries and the tests: compiled Lean code does not search it, it gets the body from the
+reference ("On Gforth 1.0", below). `BODY`'s words are resolved once, when `macro:` runs, in
+the order the reference is compiled in with `lf-rt-inline` first (Gforth's `]] ... [[`), so an
+inline use compiles the same code whatever the search order where it is used
+(`tests/rt/inline.fs` puts a word list with its own `and`, `+` and `unbox` first), and an
+entry's body holds the inline forms of the entries it uses (`nat-add` compiles `1 rshift`, not
+a call of `unbox`). An inline use takes about 1.7 µs to compile (7.8 µs with the EVALUATE at
+each use of before) and dictionary space as its code does: a definition of `ctor-get`,
+`nat-add` and `uint64-add` inline takes 240 bytes, one of five plain words 56. Gforth 1.0 has
+7.3 MiB of dictionary free after the runtime loads (7.5 MiB at the start), about 30,000 such
+definitions; emitted code at Mathlib's scale starts Gforth with a larger dictionary, `gforth
+-m 1G` (`--dictionary-size`; 4G works on gforth-fast).
+
+On Gforth 1.0 the reference is compiled in place as well: its optimizer (Gforth's `opt:`)
+compiles `BODY` wherever `COMPILE,` or the text interpreter meets `NAME`, so the runtime's own
+words, the kernel bridge and the code made from Lean's seeds (`src/il/emit.fs`) hold the body
+and not a call; `' NAME` is still an ordinary word. On Gforth 0.7.3 they call it. Because a
+body lands inside another word, `macro:` refuses one that uses `EXIT`, `RECURSE`, the return
+stack, a loop's index or locals (THROW `rt-macro-unsafe`, -4309). Which words are entries is
+a matter of size: each file compiles the bodies it needs at their first use, about 0.4 µs a
+cell, so a body in place must be about as short as the call or fold with the literal before
+it (`3 ctor-get` is one fetch). `inc`, `dec`, `inc-ref` and `dec-ref` are longer: with them in
+place Lean's part of `Mathlib/Order/MinMax.lean` took 6.6 s, with a call of a word that calls
+nothing itself 5.5 s (measured 2026-12-22, processor seconds).
+
+**What it gains, and how to measure a change here.** On six Mathlib files (2026-12-25, first
+copies of `elab --all`, processor seconds, one after the other on a busy machine) the words in
+place, with the emitter's literals and values passed on the stack and the shorter marking
+walk, take 25 and 31 % off Lean's own code and 17 and 22 % off the whole first copy (two
+rounds, each scaled by the kernel's part, whose work is the same). Seconds on a busy machine
+differ by 3 to 10 % from run to run, so a small change is judged by the processor's count of
+instructions (`perf_event_open`, user mode, children included), which repeats to 0.02 %:
+1,034.7 G instructions before, 854.7 G after. By that count the marking walk gives 4.0 %, the
+four array, string and name reads added last 0.3 %, `obj-tag` in place -0.1 % (so it is a
+call), and shorter paths in `alloc-small`, `dec-child` and `inc-cells` 0.24 %, too little to
+keep. What is left is flat: the dearest word, `inc`, has 3.6 % of Lean's part.
 
 Each entry has one of three forms, the replaceable boundary, chosen before the runtime loads
 (`src/rt/words.fs`, "Forms"): inline (the default), reference (`rt-form-reference NAME`: its
@@ -164,10 +190,10 @@ gets that form; a switch after the entry exists throws `rt-form-late` (-4307), s
 replacement loads before `src/rt/words.fs`'s callers. `tests/rt/forms.fs` makes `uint64-add`
 an AMD64 `abi-code` word, `is-exclusive` another definition and `nat-add`'s inline form a
 call, then replays all of `tests/rt/lean-values.txt` with them. All fixed-width and float words
-are entries, with the counts, boxing, `ctor-get`/`ctor-set`, the scalar fields `uint8` and
-`uint64`, `closure-get`/`-set`/`-fun@`, the array reads and sizes and Nat's fast paths (365 in
+are entries, with `is-exclusive` and `is-shared`, boxing, `ctor-get`/`ctor-set`, the scalar fields `uint8` and
+`uint64`, `closure-get`/`-set`/`-fun@`, the array reads and sizes and Nat's fast paths (384 in
 all); `tests/rt/inline.fs` runs those on numbers against their references, 64 random trials
-each, the 26 on objects by hand, and fails on an entry with no argument rule. Defining `lf-rt-check`
+each, the 18 on objects by hand, and fails on an entry with no argument rule. Defining `lf-rt-check`
 before loading gives the checking variant behind the same names: tag, count, index and size checks (THROW codes -4301 ..
 -4305), freed objects poisoned (tag 255) and never reused.
 

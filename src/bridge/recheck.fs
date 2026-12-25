@@ -32,7 +32,8 @@
 \ of pass 1 and Lean's final Environment; or the one of units-check.fs, from what another
 \ process handed over (ADR 0025). The check is the same.
 \ An unsafe or partial declaration of the file is checked in Lean's relaxed mode in both
-\ passes and never accepted; no import that is one gets a slot.
+\ passes and never accepted; so is an import that is one, when such a declaration needs it
+\ (ADR 0027).
 \
 \ Words (lf-bridge):
 \   exported-pass ( flag -- )  true: pass 1 begins, for a file with a `module` header:
@@ -400,7 +401,8 @@ lf-bridge-private set-current
 \ read by now, and every twin is found.)
 : term-needs ( cinfo -- )
   dup cinfo-kind info-rec = if drop exit then
-  dup cinfo-val dup val-type ks-need swap cinfo-kind val-value ?dup if ks-need then ;
+  dup left-out? {: marked? :}  dup cinfo-val dup val-type marked? ks-need-for
+  swap cinfo-kind val-value ?dup if marked? ks-need-for then ;
 : now! ( k -- ) rv rv-now ! ;
 : env-needs ( -- ) now unit-cinfos @ ['] term-needs array-each ;
 : now-needs ( -- ) 0 source-needs source perform ;

@@ -1,0 +1,33 @@
+# Planted faults of the limit of steps for one declaration (branch tr-limit).
+
+[[fault]]
+id = "limit-too-low"
+file = "src/bridge/session.fs"
+old = '''1000000000 constant default-fuel'''
+new = '''100000000 constant default-fuel'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "a file with a theorem that needs 167 million steps gets status 3: its second check stops"
+
+[[fault]]
+id = "limit-import-forgotten"
+file = "src/bridge/session.fs"
+old = '''  default-fuel lf-check-budget lf-diag-clear'''
+new = '''  lf-diag-clear'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "an import is checked with what a check before it was given, one step perhaps"
+
+[[fault]]
+id = "limit-heartbeats-as-steps"
+file = "src/bridge/add-decl.fs"
+old = '''5 constant heartbeat-steps'''
+new = '''1 constant heartbeat-steps'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a theorem that needs 226 million steps stops in the first check, where Lean's limit is not reached"
+
+[[fault]]
+id = "limit-heartbeats-overflow"
+file = "src/bridge/add-decl.fs"
+old = '''  max-n heartbeat-steps / umin heartbeat-steps * ;'''
+new = '''  heartbeat-steps * ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a huge maxHeartbeats becomes a negative or small limit"

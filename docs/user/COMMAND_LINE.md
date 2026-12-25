@@ -1043,7 +1043,8 @@ left out: 53 unsafe or partial constants, not checked: 32 partial definitions, 1
   with what rests on it.
 - The run compares its counts: accepted, refused, left out and not checked must add up to the constants it met. When they
   do not, it gives no totals but `error: internal fault: the counts do not add up: ...`, and status 5.
-- It goes without `--json`, `--save-snapshot`, `--jobs`, `--resources` and `--fuel`.
+- It goes without `--json`, `--save-snapshot`, `--jobs`, `--resources` and `--fuel`. Each constant's check has 1,000,000,000 steps, as in
+  `elab`, not the 100,000,000 of the other forms of `check`.
 
 ### Parallel checking (`--jobs`)
 

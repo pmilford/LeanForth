@@ -72,13 +72,36 @@ s" um" s" m" over  s" up" s" p" over  s" un" s" nowhere" over
 : withheld-by? ( c-addr u -- outcome flag ) nm dump cl-withheld? cl-again ;
 T{ cl-withheld? s" um" withheld-by? s" um" withheld-by? s" up" withheld-by? s" un" withheld-by?
    -> false outcome-invalid true outcome-invalid true outcome-invalid true outcome-invalid false }T
-\ An unsafe inductive type is one too.
-: unsafe-type ( c-addr u -- )
-  nm dup counted none type0 cval 0 0 3 pick counted none list-cons none 0 false false ind-new
-  true info-induct 1 flagged info-induct cinfo-new swap world nmap! ;
-begun  s" W" unsafe-type  s" uW" s" W" over
-T{ s" uW" withheld-by? -> outcome-invalid true }T
+\ An unsafe inductive type is one too; a safe one whose list "all" is malformed is refused for that.
+: type+ ( name all unsafe? -- )
+  {: n all unsafe? :} n counted none type0 cval 0 0 all none 0 false false ind-new
+  unsafe? info-induct 1 flagged info-induct cinfo-new n world nmap! ;
+: unsafe-type ( c-addr u -- ) nm dup counted none list-cons true type+ ;
+begun  s" W" unsafe-type  s" uW" s" W" over  s" B" nm 1 box false type+
+T{ s" uW" withheld-by? s" B" withheld-by? -> outcome-invalid true outcome-invalid false }T
 begun  0 good
 T{ s" refused" msg-new outcome-rejected cl-refuse 0 s" good" numbered blame cl-withheld? -> false }T
+cl-again
+\ For one that is unsafe itself they are written as any other, and then a safe one that uses it
+\ is refused all the same; who asks is as before after each.
+: asked ( c-addr u marked? -- outcome ) cl-asking! nm dump cl-again ;
+begun  s" m" prop type0 0 def world+  s" p" prop type0 2 def world+  s" um" s" m" over
+: loosely ( c-addr u c-addr' u' -- ) 2>r type0 2r> cst 0 def world+ ;
+s" lm" s" m" loosely  s" lp" s" p" loosely  s" lum" s" um" loosely
+s" uw" s" m" over
+T{ s" um" true asked s" lm" false asked s" m" true asked s" um" true asked
+   -> outcome-invalid outcome-invalid outcome-ok outcome-invalid }T
+\ (uw is met for the first time when m has long been written.)
+T{ s" uw" false asked -> outcome-invalid }T
+T{ s" lm" true asked s" lp" true asked s" lum" true asked emitted @ cl cl-asking @
+   -> outcome-ok outcome-ok outcome-invalid 4 true }T
+\ What the kernel says of an unsafe one that it was given is no such refusal, nor is a
+\ malformed record of a safe one (um).
+: said-of ( s|0 outcome name -- flag )   \ 0: refused without a reason
+  {: s outcome name :} s if s outcome cl-refuse else outcome refused then
+  name blame cl-withheld? cl-again ;
+T{ 0 outcome-invalid s" m" nm said-of  s" no" msg-new outcome-rejected s" m" nm said-of
+   s" no" msg-new outcome-invalid s" m" nm said-of  s" no" msg-new outcome-invalid s" um" nm said-of
+   -> false false true false }T
 T{ cl-free cl cl-open slab-count world nmap-free -> 0 }T
 cr .( bridge/closure: done) cr bye

@@ -59,11 +59,11 @@ lf-rt set-current
 : ck-num ( x -- x )
   dup scalar? if exit then ck-live dup ptr-tag tag-mpz <> rt-bad-tag and throw ;
 \ Both arguments scalars: the fast paths' test.
-: both-small? ( x y -- x y flag ) 2dup and 1 and 0<> ;
+macro: both-small? ( x y -- x y flag ) 2dup and 1 and 0<> ;macro
+macro: unbox2 ( x y -- a b ) unbox swap unbox swap ;macro
 lf-rt-private set-current
 : ok! ( outcome -- ) ok? 0= rt-arena-fault and throw ;
 1 32 lshift 1- constant u32-mask
-: unbox2 ( x y -- a b ) unbox swap unbox swap ;
 
 \ ---- Nat operands and results
 : nat-limbs ( x -- n ) dup scalar? if drop 1 else mpz-count @ then ;
@@ -114,10 +114,14 @@ lf-rt set-current
   n 2 < if n if a @ cell-to-nat else 0 box then else 1 a n mpz-of then ;
 
 \ ---- Nat (lean.h 1615-1825): the fast paths inline.
+\ (2a+1) + (2b+1) - 1 is 2(a+b)+1, a scalar unless it carries: then nat-carry has y again.
+lf-rt-private set-current
+: nat-carry ( x x+y-1 -- z ) over - 1+ nat-big-add ;
+lf-rt set-current
 macro: nat-add ( x y -- z )
-  both-small? if unbox swap unbox + cell-to-nat else nat-big-add then ;macro
+  both-small? if over + 1- 2dup u> if nat-carry else nip then else nat-big-add then ;macro
 macro: nat-sub ( x y -- z )
-  both-small? if unbox swap unbox swap u-? drop box else nat-big-sub then ;macro
+  both-small? if 2dup u< if 2drop 1 else - 1+ then else nat-big-sub then ;macro
 macro: nat-dec-eq ( x y -- u8 )
   both-small? if = else nat-big-compare 0= then 1 and ;macro
 macro: nat-dec-lt ( x y -- u8 )

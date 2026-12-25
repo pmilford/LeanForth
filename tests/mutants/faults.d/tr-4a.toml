@@ -212,8 +212,10 @@ reason = "a constant given the wrong number of universe levels"
 [[fault]]
 id = "tr4a-add-fuel-ignored"
 file = "src/bridge/add-decl.fs"
-old = ''': fuel-of ( hb -- fuel ) ?dup 0= if default-fuel then ;'''
-new = ''': fuel-of ( hb -- fuel ) drop default-fuel ;'''
+old = '''  dup 0= if drop default-fuel exit then
+  max-n'''
+new = '''  drop default-fuel exit
+  max-n'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "Lean's heartbeat limit not passed to the kernel as fuel"
 

@@ -445,8 +445,8 @@ reason = "cell-exchange copies one cell over the other: Array.swap and big-gcd's
 [[fault]]
 id = "rt-inline-form-swapped"
 file = "src/rt/words.fs"
-old = '''  dup entry-form @ form-inline = if macro-body exit then macro-name ;'''
-new = '''  dup entry-form @ form-reference = if macro-body exit then macro-name ;'''
+old = ''': in-place ( entry -- ) dup entry-form @ form-inline = if'''
+new = ''': in-place ( entry -- ) dup entry-form @ form-code = 0= if'''
 test = "$GFORTH tests/rt/forms.fs"
 reason = "an entry switched to its reference is still compiled in place, and the inline ones are calls"
 

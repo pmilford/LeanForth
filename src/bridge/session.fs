@@ -37,7 +37,11 @@
 \       as library slots, one step a constant or inductive block (bridge/closure.fs's
 \       cl-deps, whose cl-outcome, cl-culprit and cl-reason then say what refused; the
 \       caller goes on with cl-again, which remembers it: no constant is checked twice)
-\   ks-need-names ( names -- )  the same for a Lean Array of the names used
+\       ks-need-for ( e marked? -- )  the same, for a user that is unsafe or partial when
+\       marked? is true: it may use imports that are so (ADR 0027), which are then checked
+\       in Lean's relaxed mode and get a library slot that is relaxed, never accepted
+\   ks-need-names ( names -- )  the same for a Lean Array of the names used, by a user of
+\       which only the kernel will say whether it is safe
 \   ks-dump ( name -- )  the constant itself and what it needs, checked so
 \       (bridge/library-session.fs's whole library)
 \   ks-run ( cinfos fuel -- outcome )  one declaration written as one step and checked
@@ -129,7 +133,7 @@
 \
 \ Example (the seeds of Lean loaded and bound):
 \   kenv ks-enter  decl decl-val val-type ks-need  cl-ok?
-\   if cinfos 100000000 ks-run ok? if kenv ks-insert then then ks-leave
+\   if cinfos default-fuel ks-run ok? if kenv ks-insert then then ks-leave
 \
 \ State: one context record, ks, and the kernel's session, both per context and freed with
 \ it; one call at a time in a context, never one inside another's step.
@@ -148,7 +152,11 @@ bridge-open
 import: environment-find Lean.Kernel.Environment.find?
 import: environment-add _private.Lean.Environment.0.Lean.Kernel.Environment.add
 lf-bridge-private set-current
-100000000 constant library-fuel   \ each library check's, as bin/leanforth check gives
+\ The steps of one check that has no limit of its own: a library constant's and those of
+\ add-decl.fs, recheck.fs, units-check.fs and ask.fs. Mathlib's dearest theorem needs 226
+\ million (ADR 0014, Amendment 9). bin/leanforth check has its own default, but for check
+\ --olean MODULE --session, which checks through this module and takes no --fuel.
+1000000000 constant default-fuel
 10 constant base-log2             \ the base stage's first table: 2^10 expressions
 begin-structure /ks
   /stage +field ks-base     \ the base's stage, under the session's
@@ -254,7 +262,7 @@ lf-bridge-private set-current
 : step-line ( c-addr u -- outcome ) kss-session-stage stage-line ;
 : step-start ( -- )
   true kss-session-stage stage-any-version! ['] step-line bx-start ;
-\ One slot or block for one declaration line, all accepted: ok.
+\ One slot or block for one declaration line, all accepted (or as taken-as has it): ok.
 : one-line ( first n outcome -- first n outcome' )
   over 0= bx-records 1 <> or if outcome-invalid outcome-and then ;
 
@@ -267,11 +275,27 @@ lf-bridge-private set-current
 : unit! ( i*x n xt -- ) ks ks-xt ! args! ;
 : unit-arg@ ( k -- x ) cells ks ks-args + @ ;
 : args@ ( -- i*x ) ks ks-n @ dup 0 ?do dup 1- i - unit-arg@ swap loop drop ;
-: unit-lines ( -- outcome ) step-start args@ ks ks-xt @ execute bx-end ;
+\ The group mark of one given alone; of the library's, an unsafe or partial definition is
+\ a group of itself (ADR 0027 U2). Only cinfos of the simple kinds are asked about.
+: simple-mark ( cinfo -- mark ) dup cinfo-val swap cinfo-kind alone-mark ;
+: import-mark ( cinfo -- mark )
+  dup loose-defn? if drop true member-mark else simple-mark then ;
+: unit-lines ( -- outcome )
+  step-start  ['] import-mark bx-marks!  args@ ks ks-xt @ execute bx-end ;
 : owned ( first n x -- ) {: x :} bounds ?do x i owner! loop ;
 \ The owner of a unit's slots: its ConstantInfo, or none for a block.
 : unit-owner ( -- x )
   ks ks-xt @ ['] bx-cinfo = if 0 unit-arg@ else 0 then library-bit or ;
+\ Rejected, and every slot relaxed: the step passed Lean's relaxed check. Said here only.
+: relaxed-run? ( first n outcome -- flag )
+  outcome-rejected = if kss-relaxed? else 2drop false then ;
+\ An unsafe or partial constant counts as taken when it passed the relaxed check, and only
+\ then; never any other (ADR 0027 U3).
+: unit-marked? ( -- flag )
+  ks ks-xt @ ['] bx-cinfo = if 0 unit-arg@ left-out? else false then ;
+: relaxed-only ( first n outcome -- first n outcome' )
+  3dup relaxed-run? if drop outcome-ok else outcome-invalid outcome-and then ;
+: taken-as ( first n outcome -- first n outcome' ) unit-marked? if relaxed-only then ;
 \ The quotient is only ever in the base, as a session takes no quotient record: met later,
 \ it gets the base's outcome when that was refused.
 : no-quot ( -- outcome ) ks ks-no-quot @ ?dup 0= if outcome-unsupported then ;
@@ -296,8 +320,8 @@ lf-bridge-private set-current
   dup ok? if drop library-set+ outcome-ok else nip nip then ;
 : new-unit ( -- outcome )
   ks ks-xt @ ['] bx-quot = if no-quot exit then
-  library-fuel lf-check-budget lf-diag-clear
-  ['] unit-lines ['] library-set stepped one-line
+  default-fuel lf-check-budget lf-diag-clear
+  ['] unit-lines ['] library-set stepped taken-as one-line
   dup ok? if drop unit-kept else nip nip with-reason then ;
 
 \ ---- The closure's other hooks, over the Environment of the call.
@@ -415,7 +439,7 @@ texts-end constant own-base
   0 ks ks-question !  execute lf-meter-stop outcome-rejected lf-env-finish ;
 : session-check ( -- ) ['] judge-slot step-check step-in ;
 : base-checked ( -- outcome )
-  library-fuel 64 lf-check-input nip  dup ok? if drop base-accepted then
+  default-fuel 64 lf-check-input nip  dup ok? if drop base-accepted then
   dup ok? if drop base-known! ['] session-check kss-ready then ;
 : closure-begun ( emit -- )
   {: emit :}  ['] kenv-find ['] block-recs emit cl-start
@@ -480,9 +504,10 @@ lf-bridge set-current
 : ks-take ( d -- ) ks ks-taken slab-push ?room ;
 : ks-taken! ( cinfo -- ) known! ;
 : ks-set-ready ( -- outcome ) ['] library-set step-set step-in nip ;
-: ks-need ( e -- ) ['] cl-deps during-imported ;
-: ks-need-names ( names -- ) ['] cl-names during-imported ;
-: ks-dump ( name -- ) ['] cl-dump during-imported ;
+: ks-need-for ( e marked? -- ) cl-asking! ['] cl-deps during-imported ;
+: ks-need ( e -- ) false ks-need-for ;
+: ks-need-names ( names -- ) true cl-asking! ['] cl-names during-imported ;
+: ks-dump ( name -- ) false cl-asking! ['] cl-dump during-imported ;
 
 \ ---- A user's declaration.
 lf-bridge-private set-current
@@ -509,7 +534,7 @@ lf-bridge-private set-current
 \ lines they are written as.
 : ks-mark ( cinfo -- mark )
   ks ks-mutual @ if cinfos# 1- own@ = member-mark exit then
-  dup cinfo-val swap cinfo-kind alone-mark ;
+  simple-mark ;
 : lines# ( -- n ) ks ks-mutual @ if cinfos# else 1 then ;
 : cinfo-lines ( -- outcome )
   ['] ks-mark bx-marks! ks ks-cinfos @ bx-cinfos bx-end ;
@@ -522,7 +547,7 @@ lf-bridge-private set-current
 \ only when it wrote the declaration's lines and has its slots, by their names.
 : passed? ( first n outcome -- flag )
   dup ok? if drop 2drop true exit then
-  outcome-rejected = if kss-relaxed? dup ks ks-relaxed ! else 2drop false then ;
+  relaxed-run? dup ks ks-relaxed ! ;
 : as-written? ( n -- flag ) own-slots? records lines# = and ;
 : own-verdict ( first n outcome -- outcome' )
   {: first n outcome :} n if first else -1 then ks ks-last !

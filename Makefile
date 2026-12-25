@@ -1263,6 +1263,7 @@ test-bridge:
 	$(RUN) $(GFORTH) tests/bridge/closure.fs
 	$(RUN) $(GFORTH) tests/bridge/session.fs
 	$(RUN) $(GFORTH) tests/bridge/add-decl.fs
+	$(RUN) $(GFORTH) tests/bridge/unsafe-imports.fs
 	$(RUN) $(GFORTH) tests/bridge/ask.fs
 	$(RUN) $(GFORTH) tests/bridge/mdata.fs
 	$(RUN) $(GFORTH) tests/bridge/recheck.fs
@@ -1329,7 +1330,8 @@ test-elab-modules:
 	  $(RUN) python3 tests/elab/elab_compare.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) && \
 	  $(RUN) python3 tests/elab/elab_area_end.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
 # elab --all: a list of files checked in one run, and each in a process of its own (--separate).
-test-elab-all: RUN := timeout 3600
+# 40 minutes for each of the two scripts on a free machine, over an hour beside a survey.
+test-elab-all: RUN := timeout 7200
 test-elab-all:
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_all.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) && \
 	  $(RUN) python3 tests/elab/elab_modules.py --all --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)

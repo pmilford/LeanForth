@@ -282,8 +282,8 @@ reason = "the bridge's run calls a relaxed declaration accepted"
 [[fault]]
 id = "relaxed-bridge-relaxed-unsaid"
 file = "src/bridge/session.fs"
-old = '''if kss-relaxed? dup ks ks-relaxed ! else'''
-new = '''if kss-relaxed? else'''
+old = '''relaxed-run? dup ks ks-relaxed ! ;'''
+new = '''relaxed-run? ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a relaxed declaration is refused though it passed"
 
@@ -664,30 +664,6 @@ old = '''kind-axiom - cells kind-flags + @ head-tag-mask or invert and 0= ;'''
 new = '''2drop true ;'''
 test = "$GFORTH tests/core/env-snapshot.fs"
 reason = "a snapshot whose declarations carry a group mark is read"
-
-[[fault]]
-id = "relaxed-bridge-import-as-refused"
-file = "src/bridge/add-decl.fs"
-old = '''  if left-out-exc else'''
-new = '''  drop false if left-out-exc else'''
-test = "$GFORTH tests/bridge/add-decl.fs"
-reason = "an imported unsafe constant said to be refused, where it is not supported yet"
-
-[[fault]]
-id = "relaxed-bridge-wrong-import-unsupported"
-file = "src/bridge/add-decl.fs"
-old = '''val-value dup if names-culprit? then or ;'''
-new = '''val-value dup if names-culprit? then or drop true ;'''
-test = "$GFORTH tests/bridge/add-decl.fs"
-reason = "a wrong import that an unsafe declaration uses called not supported yet (second re-check N4)"
-
-[[fault]]
-id = "relaxed-bridge-culprit-type-unread"
-file = "src/bridge/add-decl.fs"
-old = '''val-value dup if names-culprit? then or ;'''
-new = '''val-value dup if names-culprit? then nip ;'''
-test = "$GFORTH tests/bridge/add-decl.fs"
-reason = "an unsafe constant that a declaration names in its type alone called a wrong import"
 
 [[fault]]
 id = "relaxed-bridge-lines-unread"

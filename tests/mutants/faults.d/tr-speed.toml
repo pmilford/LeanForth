@@ -1,0 +1,235 @@
+# Planted faults of branch tr-speed: the short runtime words compiled in place
+# (src/rt/words.fs, object.fs, nat.fs, ctor.fs, closure.fs, array.fs) and the emitter's
+# shorter forms (src/il/emit.fs), read with faults.toml as one list (scripts/mutants.py).
+
+[[fault]]
+id = "sp-unsafe-body-taken"
+file = "src/rt/words.fs"
+old = '''  2dup unsafe? rt-macro-unsafe and throw word, true ;'''
+new = '''  word, true ;'''
+test = "$GFORTH tests/rt/inline.fs"
+reason = "a body with EXIT or >R compiled in place leaves the word around it, or its return stack"
+
+[[fault]]
+id = "sp-unsafe-word-missing"
+file = "src/rt/words.fs"
+old = '''2r@ 2rdrop n>r nr>'''
+new = '''2r@ 2rdrop'''
+test = "$GFORTH tests/rt/inline.fs"
+reason = "N>R in a body compiled in place moves cells of the word around it"
+
+[[fault]]
+id = "sp-outputs-counted-as-inputs"
+file = "src/rt/words.fs"
+old = '''  if 1+ true else swap 1+ swap false then ;'''
+new = '''  if 1+ else swap 1+ swap then false ;'''
+test = "$GFORTH tests/rt/inline.fs"
+reason = "the paused branch's fault: a second output counts as an input, and the trial reads past the stack"
+
+[[fault]]
+id = "sp-nat-add-carry-lost"
+file = "src/rt/nat.fs"
+old = '''  both-small? if over + 1- 2dup u> if nat-carry else nip then else nat-big-add then ;macro'''
+new = '''  both-small? if over + 1- nip else nat-big-add then ;macro'''
+test = "$GFORTH tests/rt/nat.fs"
+reason = "the sum of two scalars that passes 2^63 wraps to a small number"
+
+[[fault]]
+id = "sp-nat-carry-operand"
+file = "src/rt/nat.fs"
+old = ''': nat-carry ( x x+y-1 -- z ) over - 1+ nat-big-add ;'''
+new = ''': nat-carry ( x x+y-1 -- z ) over - nat-big-add ;'''
+test = "$GFORTH tests/rt/nat.fs"
+reason = "the second operand taken back from the sum is an address, not the scalar"
+
+[[fault]]
+id = "sp-nat-sub-below-zero"
+file = "src/rt/nat.fs"
+old = '''  both-small? if 2dup u< if 2drop 1 else - 1+ then else nat-big-sub then ;macro'''
+new = '''  both-small? if - 1+ else nat-big-sub then ;macro'''
+test = "$GFORTH tests/rt/nat.fs"
+reason = "Nat.sub is truncated: a difference below 0 is 0"
+
+[[fault]]
+id = "sp-ctor-put-header"
+file = "src/rt/ctor.fs"
+old = '''macro: ctor-put ( v o i -- ) ?ck ck-field 1+ cells + ! ;macro'''
+new = '''macro: ctor-put ( v o i -- ) ?ck ck-field cells + ! ;macro'''
+test = "$GFORTH tests/rt/ctor.fs"
+reason = "a field stored one cell low: the first one over the header"
+
+[[fault]]
+id = "sp-closure-put-argument"
+file = "src/rt/closure.fs"
+old = '''macro: closure-put ( a c i -- ) cells + closure-arg-cptr ! ;macro'''
+new = '''macro: closure-put ( a c i -- ) 1+ cells + closure-arg-cptr ! ;macro'''
+test = "$GFORTH tests/rt/closure.fs"
+reason = "a fixed argument stored one cell high: the first is garbage and the last past the object"
+
+[[fault]]
+id = "sp-known-class-off-by-one"
+file = "src/rt/object.fs"
+old = '''macro: size-offset ( bytes -- offset ) class-scale * /class - ;macro'''
+new = '''macro: size-offset ( bytes -- offset ) class-scale * ;macro'''
+test = "$GFORTH tests/rt/ctor.fs"
+reason = "each object from the next larger class: a slot at 4,096 bytes comes from past the table"
+
+[[fault]]
+id = "sp-known-ctor-any-size"
+file = "src/rt/ctor.fs"
+old = '''  dup aligned over <> if 2drop false exit then ctor-bytes small-max u> 0= ;'''
+new = '''  dup aligned over <> if 2drop false exit then 2drop true ;'''
+test = "$GFORTH tests/rt/ctor.fs"
+reason = "alloc-known for a constructor above the small classes writes past them"
+
+[[fault]]
+id = "sp-known-ctor-unpadded"
+file = "src/rt/ctor.fs"
+old = '''  dup aligned over <> if 2drop false exit then ctor-bytes small-max u> 0= ;'''
+new = '''  ctor-bytes small-max u> 0= ;'''
+test = "$GFORTH tests/rt/ctor.fs"
+reason = "a constructor whose scalar bytes do not fill a cell gets alloc-known, which leaves the padding unzeroed"
+
+[[fault]]
+id = "sp-known-no-heartbeat"
+file = "src/rt/ctor.fs"
+old = ''': alloc-known ( header offset -- o ) 1 heartbeat +! classes + class-alloc tuck ! ;'''
+new = ''': alloc-known ( header offset -- o ) classes + class-alloc tuck ! ;'''
+test = "$GFORTH tests/rt/ctor.fs"
+reason = "Lean counts a heartbeat for each small object: maxHeartbeats would stop a proof later than Lean"
+
+[[fault]]
+id = "sp-dec-last-persistent"
+file = "src/rt/object.fs"
+old = ''': dec-last ( o -- ) dup rc@ if obj-del exit then drop ;'''
+new = ''': dec-last ( o -- ) obj-del ;'''
+test = "$GFORTH tests/rt/object.fs"
+reason = "dec of a persistent object (count 0) frees it"
+
+[[fault]]
+id = "sp-dec-shared-freed"
+file = "src/rt/object.fs"
+old = '''  dup 1 and if drop exit then ?ck ck-live dup rc@ 1 u> if -1 swap +! exit then dec-last ;'''
+new = '''  dup 1 and if drop exit then ?ck ck-live dup rc@ 2 u> if -1 swap +! exit then dec-last ;'''
+test = "$GFORTH tests/rt/object.fs"
+reason = "dec frees an object that still has an owner"
+
+[[fault]]
+id = "sp-inc-persistent"
+file = "src/rt/object.fs"
+old = '''  dup 1 and if drop exit then ?ck ck-live dup rc@ if 1 swap +! exit then drop ;'''
+new = '''  dup 1 and if drop exit then ?ck ck-live 1 swap +! ;'''
+test = "$GFORTH tests/rt/object.fs"
+reason = "inc of a persistent object gives it a count, and a later dec frees it"
+
+[[fault]]
+id = "sp-link-tag-lost"
+file = "src/rt/object.fs"
+old = '''macro: link! ( next o -- ) dup @ link-mask invert and rot or swap ! ;macro'''
+new = '''macro: link! ( next o -- ) ! ;macro'''
+test = "$GFORTH tests/rt/object.fs"
+reason = "the worklist's link overwrites the tag and the field count that freeing still needs"
+
+[[fault]]
+id = "sp-case-box-wrong"
+file = "src/il/emit.fs"
+old = ''': alt-box ( alt -- x ) alt-cidx @ known-box ;'''
+new = ''': alt-box ( alt -- x ) alt-cidx @ ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "a case on an object compares it with the constructor's number, not with its box: never equal"
+
+[[fault]]
+id = "sp-case-second-first"
+file = "src/il/emit.fs"
+old = '''  b alt-scalar? if em x var, em b a b alt-box last-arms, true exit then false ;'''
+new = '''  b alt-scalar? if em x var, em a b b alt-box last-arms, true exit then false ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "the alternatives of a case whose second constructor has no fields are exchanged"
+
+[[fault]]
+id = "sp-default-not-last"
+file = "src/il/emit.fs"
+old = '''  drop i 1+ unloop exit then loop items ;'''
+new = '''  drop i unloop exit then loop items ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "the default alternative is not counted: its values take the arm before it"
+
+[[fault]]
+id = "sp-slots-not-given-back"
+file = "src/il/emit.fs"
+old = '''  {: em xt node :} em em-nslots @ {: slots :} em xt node walk slots em em-nslots ! ;'''
+new = '''  {: em xt node :} em em-nslots @ 1- 0 max {: slots :} em xt node walk slots em em-nslots ! ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "after an alternative one slot too many is free: the next variable overwrites one still read"
+
+[[fault]]
+id = "sp-frame-too-small"
+file = "src/il/emit.fs"
+old = '''  2dup swap em-nslots !  over em-frame @ max swap em-frame ! ;'''
+new = '''  2dup swap em-nslots !  swap em-frame ! ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "the frame is sized by the last variable, not by the most at once: a store past it"
+
+[[fault]]
+id = "sp-passed-any-next"
+file = "src/il/emit.fs"
+old = '''  node-ys @ dup items 1 = if 0 item @ = else 2drop false then ;'''
+new = '''  node-ys @ dup items 1 = if 2drop true else 2drop false then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "a value is left on the stack for a jump that passes another variable"
+
+[[fault]]
+id = "sp-mark-pushed-not-marked"
+file = "src/rt/object.fs"
+old = ''': mark-new ( x|0 -- ) dup unmarked? if dup mark-push persist exit then drop ;'''
+new = ''': mark-new ( x|0 -- ) dup unmarked? if mark-push exit then drop ;'''
+test = "$GFORTH tests/rt/object.fs"
+reason = "the marking walk visits objects and marks none: a later dec frees part of the environment"
+
+[[fault]]
+id = "sp-mark-arrays-skipped"
+file = "src/rt/object.fs"
+old = '''  dup ptr-tag max-ctor-tag > if other-fields exit then ctor-fields ;'''
+new = '''  dup ptr-tag max-ctor-tag > if no-fields exit then ctor-fields ;'''
+test = "$GFORTH tests/rt/object.fs"
+reason = "what an array, a closure or a ref holds is not marked"
+
+[[fault]]
+id = "sp-bound-twice"
+file = "src/il/emit.fs"
+old = ''': bound-once ( em var -- em var ) 2dup slot-cell @ if why-other emit-fail then ;'''
+new = ''': bound-once ( em var -- em var ) in-range ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "a malformed body that binds an index in two arms returns the second arm's value from both"
+
+[[fault]]
+id = "sp-join-twice"
+file = "src/il/emit.fs"
+old = '''  dup @ if why-other emit-fail then ! drop ;'''
+new = '''  ! drop ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "a join point declared twice: its jumps take the second one's parameters"
+
+[[fault]]
+id = "sp-passed-read"
+file = "src/il/emit.fs"
+old = ''': slotless, ( node -- ) known 0= if why-other emit-fail then literal, ;'''
+new = ''': slotless, ( node -- ) known 0= if 1 then literal, ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "a passed value read where it never was gives box 0 for a malformed body"
+
+[[fault]]
+id = "sp-usize-bytes"
+file = "src/il/emit.fs"
+old = '''info ci-usize @ cells info ci-ssize @ + ;'''
+new = '''info ci-usize @ info ci-ssize @ + ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "a constructor with a usize field is allotted too small: its last field overwrites the next object"
+
+[[fault]]
+id = "sp-positions-stay-off"
+file = "src/il/frame.fs"
+old = '''catch  kept is xt-location  throw ;'''
+new = '''catch  throw ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "one compiled body ends Gforth's source positions for the whole process"

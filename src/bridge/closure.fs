@@ -38,8 +38,12 @@
 \       cl-refuse ( s outcome -- ) refuses (s consumed), cl-reason ( -- s | 0 )
 \       is the first refusal's reason (0 when emit refused), cl-culprit
 \       ( -- name | 0 ) the constant it is about, both borrowed; cl-withheld? ( -- flag )
-\       that one is unsafe or partial: whether its user is safe is the caller's to ask.
-\       It asks the find hook, which can hold a constant or read a module
+\       that one is unsafe or partial and refused as invalid, with a reason: a safe
+\       constant uses it, or its own record is malformed. It asks the find hook, which can
+\       hold a constant or read a module
+\   cl-asking! ( flag -- )  true: what cl-deps and cl-names are called for next is itself
+\       unsafe or partial, so it may use such constants (ADR 0027 U1); cl-start: false. It
+\       stays until it is said again: each entry of session.fs says it first
 \   cl-hold ( cinfo -- )  this object counts as written: the caller has it already
 \   cl-had! ( xt -- )     xt ( cinfo -- flag ) asked of each constant met first,
 \       before what it uses: true, the caller has it and all it uses (cl-start: none)
@@ -61,11 +65,14 @@
 \   constants
 \       written; cl-free ( -- ) every name and mark let go.
 \ Refused as invalid: a name find does not know; a constant that is unsafe or
-\ partial (Lean's kernel refuses a safe constant using one); a block member of
+\ partial under a safe one, met before or not (Lean's kernel refuses that; under one that
+\ is so itself it is dumped as any other); a block member of
 \ another kind or unsafe; a type without recursors; a malformed list, rule or
 \ expression; a constant that its own dump did not write (a constructor its type does not
 \ list, a recursor of no inductive type, a type whose "all" list lacks it).
-\ Unsupported: two recursors of a block with the same hash.
+\ Unsupported: two recursors of a block with the same hash; an unsafe inductive type
+\ (loose-type ( -- c-addr u ) says so); an unsafe or partial definition whose `all` list
+\ names it and others.
 \
 \ Example (bridge/module-export.fs, one export of every module):
 \   ' const@ ' recs-of ' written cl-start   name cl-dump   cl-outcome
@@ -105,6 +112,7 @@ begin-structure /cl
   field: cl-mine-xt         \ the test of the names cl-deps passes by
   field: cl-pass-xt         \ the one in use: that, or none inside a constant
   field: cl-had-xt          \ whether the caller has a constant already
+  field: cl-asking          \ true: what uses the constants met is unsafe or partial
   field: cl-written         \ the constants written
   field: cl-unit-refused    \ true: the emit hook refused the last unit
   field: cl-nat  field: cl-char  field: cl-string  field: cl-eq
@@ -201,15 +209,22 @@ lf-bridge-private set-current
   failure-about @ dup if counted then cl cl-about ! ;
 : written! ( cinfo -- )
   dup cl-written? if drop exit then 2 swap mark! 1 cl cl-written +! open-closed ;
-: held? ( name -- flag ) const@ if mark 1 3 within else false then ;
+\ An unsafe or partial constant is for one that is so itself: Lean's kernel refuses a safe
+\ one that uses it, whether or not it was met before.
+: may-use? ( cinfo -- flag ) left-out? 0= cl cl-asking @ or ;
+: held? ( name -- flag )
+  const@ 0= if false exit then
+  dup mark 1 3 within if may-use? else drop false then ;
 : names? ( list -- flag ) ['] name-shaped? list-of? ;
 : listed ( list -- list | 0 )
   dup names? if exit then drop s" list of names" bad-shape 0 ;
 
-\ The culprit is unsafe or partial (its user can be such a declaration of the file).
+\ (What the kernel says of one that it was given has no reason here.)
 lf-bridge set-current
 : cl-withheld? ( -- flag )
+  cl-reason 0<> cl-outcome outcome-invalid = and 0= if false exit then
   cl-culprit dup if const@ if left-out? else false then then ;
+: cl-asking! ( flag -- ) cl cl-asking ! ;
 lf-bridge-private set-current
 
 \ ---- dumpDeps: the constants an expression uses, in getUsedConstants' order, and the
@@ -250,8 +265,21 @@ lf-bridge-private set-current
 \ ---- dumpConstant, kind by kind (c a ConstantInfo).
 : emit ( i*x n xt -- )
   cl cl-emit-xt @ execute dup ok? 0= cl cl-unit-refused ! refused ;
+\ An unsafe or partial definition is checked as a mutual group of itself, as Lean's
+\ elaborator gives it (ADR 0027 U2); one whose `all` list has others with it is not yet.
+: loose-defn? ( c -- flag ) dup left-out? swap cinfo-kind kind-defn = and ;
+: names-others? ( val -- flag )
+  {: val :}  val kind-defn val-all listed dup 0= if exit then
+  val val-name over member? swap list-length 1 > and ;
+: of-group? ( c -- flag )
+  dup loose-defn? if cinfo-val names-others? else drop false then ;
+: not-yet ( c-addr u -- ) msg-new outcome-unsupported cl-refuse ;
+: ?alone ( c -- )
+  of-group? if
+    s" LeanForth does not check mutual unsafe or partial definitions of an import yet"
+    not-yet then ;
 : simple-info ( c -- )
-  dup cinfo-val dup val-type deps over cinfo-kind val-value ?dup if deps then
+  dup ?alone  dup cinfo-val dup val-type deps over cinfo-kind val-value ?dup if deps then
   cl-ok? if dup 1 ['] bx-cinfo emit cl-ok? if dup written! then then drop ;
 : unknown ( name -- ) s" unknown constant " s" " said ;
 \ A constant left out that a safe one uses: Lean's kernel refuses the user.
@@ -291,8 +319,7 @@ lf-bridge-private set-current
 : hash-at ( recs i -- u ) array-uget-borrowed val-name name-hash ;
 : tie? ( recs -- flag )
   false over array-size 1 ?do over i 1- hash-at 2 pick i hash-at = or loop nip ;
-: tied ( -- )
-  s" two recursors of a block have one hash" msg-new outcome-unsupported cl-refuse ;
+: tied ( -- ) s" two recursors of a block have one hash" not-yet ;
 : unsorted ( outcome -- )
   s" no room to order a block's recursors" msg-new swap cl-refuse ;
 : sorted ( recs -- )
@@ -309,11 +336,15 @@ lf-bridge-private set-current
 : all-written ( a -- ) dup ['] val-written ok-each dec ;
 : block-out ( types ctors recs -- )
   cl-ok? if 3dup 3 ['] bx-block emit then all-written all-written all-written ;
-: induct ( c -- )
+lf-bridge set-current
+: loose-type ( -- c-addr u ) s" unsafe inductive types are not supported yet" ;
+lf-bridge-private set-current
+: whole-block ( c -- )
   dup info-name swap cinfo-val ind-all listed ?dup 0= if drop exit then
   types+ rot recs-for ?dup 0= if dec dec exit then
   dup sorted over ['] member-deps ok-each dup ['] member-deps ok-each
   dup ['] rules-deps ok-each block-out ;
+: induct ( c -- ) dup left-out? if drop loose-type not-yet else whole-block then ;
 8 ' simple-info xt-table: by-kind
 ' quot info-quot by-kind xt-table!   ' induct info-induct by-kind xt-table!
 ' ctor info-ctor by-kind xt-table!   ' rec info-rec by-kind xt-table!
@@ -328,10 +359,14 @@ lf-bridge-private set-current
 : dump-info ( cinfo -- )
   dup mark ?dup 0= if dump-new exit then
   3 - dup 0< if 2drop else failed-again info-name blame then ;
+\ What it uses, it asks for itself.
+: dump-asking ( cinfo -- )
+  cl cl-asking @ {: c before :}
+  c left-out? cl-asking!  c dump-info  before cl-asking! ;
 : (dump) ( name -- )
   cl-ok? 0= if drop exit then
   dup const@ 0= if unknown exit then
-  dup left-out? if drop withheld else nip dump-info then ;
+  dup may-use? if nip dump-asking else drop withheld then ;
 ' (dump) is cl-dump
 
 \ ---- A closure's life.

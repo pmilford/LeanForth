@@ -112,6 +112,16 @@ class Runs(base.Surveyed):
 
 
 class OneRun(Runs):
+    def test_a_file_that_differs_is_run_again_alone_beside_a_fresh_run(self):
+        paths = [self.world.file("A", "published"), self.world.file("B", "equal")]
+        self.world.listed(paths)
+        status, said = self.survey()
+        self.assertEqual(status, 0, said)
+        verdicts = self.world.data()["verdicts"]
+        self.assertEqual((verdicts["published-differs"]["files"], verdicts["equal"]["files"]), (1, 1), said)
+        self.assertEqual((len(self.alls()), self.world.runs(".fresh")), (1, ["Mathlib/A.lean"]))
+        self.assertEqual(sorted(self.world.runs()), ["Mathlib/A.lean", "Mathlib/A.lean", "Mathlib/B.lean"])
+
     def test_every_ending_with_a_report_has_the_verdict_of_the_other_way(self):
         ends_without = {"Uncompiled", "Panic", "Deadlock", "Uncaught", "Crash", "Signal", "Forged", "NoReport", "Killed", "Noisy",
                         "OomKilled", "NoMemory", "NoSpace", "SaysExecFailed", "PanicNoSpace", "NotStarted", "Ended137", "NotExec",

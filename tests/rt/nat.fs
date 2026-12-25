@@ -22,6 +22,13 @@ T{ 3 box 4 box nat-add 10 box 4 box nat-sub 3 box 4 box nat-sub -> 7 box 6 box 0
 T{ max-small box 0 box nat-add max-small box = -> true }T
 T{ max-small box 1 box nat-add dup big? swap nat? 9223372036854775808 -> true true }T
 T{ max-small box dup nat-add nat? 18446744073709551614 -> true }T
+\ The fast paths' own edges: the last sum that is a scalar and the first that is not, a
+\ difference of 0 and of 1, one below 0.
+T{ max-small 1- box 1 box nat-add max-small box = max-small 1- box 2 box nat-add scalar?
+   -> true false }T
+T{ 1 box max-small box nat-add nat? 9223372036854775808 0 box dup nat-add -> true 0 box }T
+T{ max-small box dup nat-sub max-small box max-small 1- box nat-sub -> 0 box 1 box }T
+T{ max-small box 0 box nat-sub 0 box max-small box nat-sub -> max-small box 0 box }T
 T{ 6 box 7 box nat-mul 1 32 lshift box dup nat-mul nat? 18446744073709551616 -> 42 box true }T
 T{ 1 31 lshift box 1 32 lshift box nat-mul dup big? swap nat? 9223372036854775808 -> true true }T
 T{ 1 30 lshift box 1 32 lshift box nat-mul dup big? swap unbox -> false 1 62 lshift }T

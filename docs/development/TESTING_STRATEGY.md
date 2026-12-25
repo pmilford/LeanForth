@@ -1340,7 +1340,9 @@ what stops the files that are not equal to Lean's, most frequent first. It takes
 another built library that imports Mathlib in the same way: Physlib, whose sample is
 `tests/elab/physlib-sample.txt` (100 by size, 100 by folder, over its roots `Physlib`, `PhyslibAlpha` and
 `QuantumInfo`). The command, what is read from a library's `lakefile.toml`, the verdicts, what a stored result depends
-on, `--resume` and the exit statuses are in the script's own text. Its unit target is `test-mathlib-survey-unit` and
+on, `--resume` and the exit statuses are in the script's own text. A run that ended with status 2 and refused
+nothing, because an operation of Lean's may answer other than Lean does, is stopped by `may differ: OPERATION`, and the
+kernel's own limit of steps is `limit: kernel fuel` in the first check and in the second. Its unit target is `test-mathlib-survey-unit` and
 its planted faults are `tests/mutants/faults.d/tr-s1-survey.toml`, `tr-survey-library.toml` and `tr-all.toml`; both run
 without Lean, Gforth, Mathlib or Physlib.
 
@@ -1348,6 +1350,15 @@ With `--one-run` the files go through one run of `elab --all`, which checks each
 (ADR 0025), in place of an `elab` for each: `scripts/survey_one_run.py`, whose text says what is stored and measured.
 Verdicts, `--resume` and the report are the same, with the seconds of the library and of the files at its end. A run that
 is cut loses only the files under way, but the next one checks the library again.
+
+With `--every` it takes every source file in place of the sample, in the order of their imports, a library's root file
+(`Mathlib.lean`, `Physlib.lean`) among them, which gets its library's options, as Lake builds it.
+
+A file whose accepted constants differ from the published module file may differ from the published build only. So
+pinned Lean writes that file's module file anew below `OUT/VERSION/fresh` and LeanForth runs the file again, alone,
+with `--compare` on it (with `--one-run` too, so that file's imports are checked once more). Equal to it, the file is
+`published-differs`, a class counted apart and never as equal; else it stays `differs`, or is `lean-differs` when only
+the messages differ. The report names each such file.
 
 ## Failure paths and allocation-failure injection (plan tasks 2.2.4, 1.4.6)
 
@@ -1490,6 +1501,14 @@ copy, or two runs at once could meet. Measured on 2026-11-20, 40 faults of mixed
 A fault's test must not name a relative `.tools/` path: it exists only in the main checkout, so
 the control fails in a linked checkout (a tier of 2026-11-19 failed so). Use `$GFORTH` and
 `$LEAN`; `scripts/mutants.py --check` (and so the pre-tier check) fails for such a test.
+
+**Do the changed files still load?** `--check` says whether a fault's text still applies, not whether the file it
+gives still loads; a fault that does not is found only by the run that plants it. `scripts/mutants.py --load` plants
+each chosen fault in a copy, loads the changed file as above, runs no test, and names each fault that does not load
+(exit 1; exit 2 when the file does not load without the fault either). `--only` limits it, and `--base REF` to the
+faults the branch touched (new ones, and those whose file, `old` or `new` text changed since the merge base). The
+pre-tier check runs it so. Measured on 2026-12-25 on a busy machine, `--jobs 1`: 30 faults of Forth files in 9 s, the
+570 that a long branch touched since `main` in 170 s.
 
 | Target | What it runs |
 | --- | --- |
@@ -1641,7 +1660,7 @@ which is what `make mutants` asks. The 2026-11-02 review's figure (90.7% of
 
 `scripts/pre-tier.sh` (2026-11-19) runs every cheap whole-repository check in one keep-going pass of about two
 minutes, then the branch's unit tests, and prints one line for each check: a clean tree, the test classes, duplicates, new small copies, the style ratchet and review
-log, what the branch does to saved results (below), library callers, the steps of the outcome chains, the progress check, the agents' definitions, the planted-fault table (stale entries, unnamed replacements, and a fault test naming `.tools/`), the layer entries (`scripts/check-layers.py`), the error catalogue
+log, what the branch does to saved results (below), library callers, the steps of the outcome chains, the progress check, the agents' definitions, the planted-fault table (stale entries, unnamed replacements, and a fault test naming `.tools/`), that the changed file of each fault the branch touched still loads (`mutants.py --load`, "Planted faults"), the layer entries (`scripts/check-layers.py`), the error catalogue
 (`docs/programming/LEANFORTH_WORDS.md` against the messages of `src/author/errors.fs`), the tactic and word
 registry's golden dump (`tests/front/check_registry.py`), documentation links
 and examples, portable Forth, the Lean source citations, the export list, the standalone libraries, no runner

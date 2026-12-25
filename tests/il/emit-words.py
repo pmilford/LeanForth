@@ -26,7 +26,7 @@ FRAME = ROOT / "src/il/frame.fs"
 DOC = ROOT / "src/il/RUNTIME_WORDS.md"
 
 GLUE = {"if", "else", "then", "ahead", "begin", "again", "exit", ";", "cs-pick", "cs-roll",
-        "literal", "sliteral", "dup", "drop", "=", "@", "xor", "failed-call",
+        "literal", "sliteral", "dup", "drop", "over", "=", "0=", "@", "xor", "failed-call",
         # a closed term's read, computed at its first (part P3b, review tr-p3a M3)
         "lazy@",
         # the read of a constant whose body is not compiled yet (src/il/stubs.fs)

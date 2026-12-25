@@ -86,7 +86,7 @@ macro: ptr-tag ( o -- tag ) @ 56 rshift ;macro
 macro: ptr-other ( o -- u ) @ 48 rshift 255 and ;macro
 macro: rc@ ( o -- rc ) @ rc-mask and ;macro
 \ lean_obj_tag: a scalar's value, else the object's tag.
-macro: obj-tag ( x -- tag ) dup 1 and if 1 rshift else @ 56 rshift then ;macro
+: obj-tag ( x -- tag ) dup 1 and if 1 rshift else @ 56 rshift then ;
 : cs-sz ( o -- u ) @ 32 rshift 65535 and ;
 
 \ ---- Checks of the checking variant (THROW codes)
@@ -153,13 +153,13 @@ end-structure
 
 \ Fields of the kinds the allocator and the worklist need.
 macro: ctor-num-objs ( o -- n ) @ 48 rshift 255 and ;macro
-: ctor-obj-cptr ( o -- addr ) /ctor + ;
-: closure-arity ( o -- n ) closure-shape @ 65535 and ;
-: closure-num-fixed ( o -- n ) closure-shape @ 16 rshift 65535 and ;
-: closure-arg-cptr ( o -- addr ) /closure + ;
-: array-cptr ( o -- addr ) /array + ;
-: sarray-cptr ( o -- addr ) /sarray + ;
-: string-cptr ( o -- addr ) /string-object + ;
+macro: ctor-obj-cptr ( o -- addr ) /ctor + ;macro
+macro: closure-arity ( o -- n ) closure-shape @ 65535 and ;macro
+macro: closure-num-fixed ( o -- n ) closure-shape @ 16 rshift 65535 and ;macro
+macro: closure-arg-cptr ( o -- addr ) /closure + ;macro
+macro: array-cptr ( o -- addr ) /array + ;macro
+macro: sarray-cptr ( o -- addr ) /sarray + ;macro
+macro: string-cptr ( o -- addr ) /string-object + ;macro
 : sarray-elem-size ( o -- n ) ptr-other 127 and ;
 \ Byte sizes (lean_array_byte_size and the others): the fixed part and the data.
 : closure-byte-size ( o -- n ) closure-num-fixed cells /closure + ;
@@ -192,10 +192,14 @@ page-bytes negate constant page-mask
 : bump ( class -- o )
   dup room? 0= if dup new-page then
   dup class-bump @ swap dup class-size @ swap class-bump +! ;
-: size-class ( bytes -- class ) cell / 1- class-at ;
-: class-alloc ( class -- o )
-  dup class-free @ ?dup if tuck @ swap class-free ! else bump then ;
-: page-of ( o -- page ) page-mask and ;
+\ The class of a size in bytes, a whole number of cells: its offset, bytes cell / 1-
+\ /class *, without the division.
+/class cell / constant class-scale
+macro: size-offset ( bytes -- offset ) class-scale * /class - ;macro
+macro: size-class ( bytes -- class ) size-offset classes + ;macro
+macro: class-alloc ( class -- o )
+  dup class-free @ ?dup if tuck @ swap class-free ! else bump then ;macro
+macro: page-of ( o -- page ) page-mask and ;macro
 \ Memory for an object of bytes (cell aligned): a slot of its class, or ALLOCATE above
 \ 4,096.
 : obtain ( bytes -- o )
@@ -218,9 +222,11 @@ lf-rt set-current
   ?ck ck-size aligned obtain >r 0 object-header r@ ! r> ;
 \ lean_free_small_object, and lean_dealloc (by size). The checking variant poisons
 \ instead.
-: free-small ( o -- )
-  rt-checking if dup page-of @ poison exit then
-  dup page-of @ size-class 2dup class-free @ swap ! class-free ! ;
+rt-checking [if]
+: free-small ( o -- ) dup page-of @ poison ;
+[else]
+: free-small ( o -- ) dup page-of @ size-class 2dup class-free @ swap ! class-free ! ;
+[then]
 : dealloc ( o bytes -- )
   rt-checking if poison exit then
   aligned small-max u> if free throw else free-small then ;
@@ -249,15 +255,14 @@ lf-rt-private set-current
 \ ---- The worklist of objects to free (object.cpp 281-335): linked through the header's
 \ low 48 bits, keeping m_other and m_tag.
 1 48 lshift 1- constant link-mask
-: link! ( next o -- ) dup @ link-mask invert and rot or swap ! ;
-: link@ ( o -- next ) @ link-mask and ;
+macro: link! ( next o -- ) dup @ link-mask invert and rot or swap ! ;macro
+macro: link@ ( o -- next ) @ link-mask and ;macro
 \ dec of a child of a dying object: the child joins the worklist when its count reaches 0.
 : dec-child ( todo x -- todo' )
   dup scalar? if drop exit then ?ck ck-live
   dup rc@ dup 1 > if drop -1 swap +! exit then
   if tuck link! else drop then ;
 : dec-child? ( todo x -- todo' ) ?dup if dec-child then ;
-: dec-fields ( todo addr n -- todo' ) ['] dec-child cells-each ;
 : dec-fields? ( todo addr n -- todo' ) ['] dec-child? cells-each ;
 \ The pointer fields of an object other than a constructor; thunk and ref fields may be 0.
 : no-fields ( o -- addr 0 ) 0 ;
@@ -270,9 +275,12 @@ create kind-fields ( tag-promise .. tag-reserved )
   ' no-fields , ' no-fields , ' no-fields , ' thunk-fields ,
   ' value-field , ' value-field , ' no-fields , ' no-fields ,
 : other-fields ( o -- addr n ) kind-fields by-kind ;
-: ctor-fields ( o -- addr n ) dup ctor-obj-cptr swap ctor-num-objs ;
-\ lean_del_core: the children's counts down, then the object's memory back.
-: del-ctor ( todo o -- todo' ) dup >r ctor-fields dec-fields r> free-small ;
+macro: ctor-fields ( o -- addr n ) dup ctor-obj-cptr swap ctor-num-objs ;macro
+\ lean_del_core: the children's counts down, then the object's memory back. The loop is
+\ cells-each's written out: with cells-each, freeing trees of pairs takes 27 % more
+\ instructions (2026-12-25).
+: del-ctor ( todo o -- todo' )
+  dup >r ctor-fields cells bounds ?do i @ dec-child cell +loop r> free-small ;
 \ An external object's finalizer ( data -- ), the first cell of its class, runs first.
 : finalize ( o -- o )
   dup ptr-tag tag-external = if
@@ -292,17 +300,21 @@ lf-rt set-current
 \ Free an object whose count reached 0 and every child that reaches 0 with it.
 : obj-del ( o -- ) 0 swap begin del-core dup while dup link@ swap repeat drop ;
 \ ---- Counts (lean.h 700-760)
-: inc-ref ( o -- ) ?ck ck-live dup rc@ if 1 swap +! else drop then ;
+: inc-ref ( o -- ) ?ck ck-live dup rc@ if 1 swap +! exit then drop ;
 : inc-ref-n ( o n -- ) over ?ck ck-live rc@ if swap +! else 2drop then ;
-: dec-ref ( o -- )
-  ?ck ck-live dup rc@ dup 1 > if drop -1 swap +! else if obj-del else drop then then ;
-macro: inc ( x -- ) dup 1 and if drop else inc-ref then ;macro
+lf-rt-private set-current
+: dec-last ( o -- ) dup rc@ if obj-del exit then drop ;   \ a count of 1 or 0
+lf-rt set-current
+: dec-ref ( o -- ) ?ck ck-live dup rc@ 1 u> if -1 swap +! exit then dec-last ;
+: inc ( x -- )
+  dup 1 and if drop exit then ?ck ck-live dup rc@ if 1 swap +! exit then drop ;
 lf-rt-private set-current
 \ Count up each of n objects (a closure's fixed arguments, an array's elements).
 : inc-cells ( addr n -- ) ['] inc cells-each ;
 lf-rt set-current
-macro: inc-n ( x n -- ) over 1 and if 2drop else inc-ref-n then ;macro
-macro: dec ( x -- ) dup 1 and if drop else dec-ref then ;macro
+: inc-n ( x n -- ) over 1 and if 2drop exit then inc-ref-n ;
+: dec ( x -- )
+  dup 1 and if drop exit then ?ck ck-live dup rc@ 1 u> if -1 swap +! exit then dec-last ;
 \ lean_is_exclusive (count 1), and IR's isShared, its negation; 1 or 0.
 macro: is-exclusive ( o -- u8 ) @ rc-mask and 1 = 1 and ;macro
 macro: is-shared ( o -- u8 ) @ rc-mask and 1 <> 1 and ;macro
@@ -318,18 +330,19 @@ lf-rt-private set-current
 ' marking-init context-setup
 : marking-free ( -- ) marking slab-free ;
 ' marking-free context-teardown
-: mark-push ( x -- ) marking slab-push ok? 0= abort" mark-persistent: no room" ;
-: mark-push? ( x|0 -- ) ?dup if mark-push then ;
-: push-fields ( addr n -- ) ['] mark-push? cells-each ;
+: mark-push ( o -- ) marking slab-push ok? 0= abort" mark-persistent: no room" ;
 : persist ( o -- ) dup @ rc-mask invert and swap ! ;
-: mark-one ( x -- )
-  dup scalar? if drop exit then dup rc@ 0= if drop exit then
-  dup persist dup ptr-tag max-ctor-tag > if other-fields else ctor-fields then
-  push-fields ;
+\ Whether x still needs a mark: an object with a count (0 is a thunk's or ref's empty
+\ field). What is marked already, a module file's objects among it, is never pushed.
+: unmarked? ( x|0 -- flag ) dup 1 and if drop false exit then dup if rc@ 0<> then ;
+: mark-new ( x|0 -- ) dup unmarked? if dup mark-push persist exit then drop ;
+: all-fields ( o -- addr n )
+  dup ptr-tag max-ctor-tag > if other-fields exit then ctor-fields ;
+: mark-fields ( o -- ) all-fields ['] mark-new cells-each ;
 lf-rt set-current
 \ lean_mark_persistent: count 0 on x and on every object it reaches.
 : mark-persistent ( x -- )
-  mark-push begin marking slab-count while marking slab-pop mark-one repeat ;
+  mark-new begin marking slab-count while marking slab-pop mark-fields repeat ;
 \ lean_sharecommon_quick, ShareCommon.shareCommon' (Init/ShareCommon.lean: `def
 \ shareCommon' (a : @& α) : α := a`): a itself, a new reference to the borrowed a. Lean's
 \ C++ also makes equal sub-objects one object (sharecommon.cpp), which only pointer

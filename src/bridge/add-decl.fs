@@ -14,7 +14,8 @@
 \ add-decl ( kenv hb rec decl cancel -- r ) lean_add_decl, the same on a
 \ Kernel.Environment. decl and cancel (an Option IO.CancelToken) are
 \ borrowed; hb is the heartbeat limit (a raw USize; 0 for none), each
-\ check's fuel (100,000,000 for 0); rec, the recursion depth, limits nothing
+\ check's fuel at heartbeat-steps a heartbeat (default-fuel, session.fs, for 0); rec, the
+\ recursion depth, limits nothing
 \ here: bridge/ask.fs tells when the declaration nests deeper.
 \ elab-add-decl-without-checking ( env decl -- r ) and
 \ add-decl-without-checking ( kenv decl -- r ): Lean's code asks for no check
@@ -137,8 +138,13 @@ lf-bridge set-current
   ['] refusal-free kd kd-refused slab-free-each ;
 ' refusals-free context-teardown
 lf-bridge-private set-current
-100000000 constant default-fuel
-: fuel-of ( hb -- fuel ) ?dup 0= if default-fuel then ;
+\ Lean's heartbeats are small allocations; our kernel makes up to 1.82 steps for each on
+\ Mathlib's dearest theorems (KERNEL_SPEED.md, section 12). At 5 its default limit,
+\ 200,000,000, gives default-fuel.
+5 constant heartbeat-steps
+: fuel-of ( hb -- fuel )
+  dup 0= if drop default-fuel exit then
+  max-n heartbeat-steps / umin heartbeat-steps * ;
 : kenv+ ( -- kenv ) kd kd-kenv @ counted ;
 : find+ ( name -- cinfo | 0 ) kenv+ swap counted environment-find option-held ;
 : text-exc ( s -- exc ) kexc-other ;
@@ -317,7 +323,8 @@ texts-end constant failures-how
   cl-outcome failed-how msg+ ;
 \ (That another constant of the name was checked is a reason of its own. So is an unsafe
 \ or partial constant under a safe one: Lean's kernel lets no module have that, and the
-\ module itself says which constant is one, so the import is at fault here too. Asked of
+\ module itself says which constant is one, so the import is at fault here too; and so is
+\ an unsafe or partial constant whose own record is malformed. Asked of
 \ an exported view alone: it looks the constant up in the Environment of the call.)
 : told? ( -- flag )
   cl-reason 0<> cl-outcome outcome-unsupported = and cl-withheld? or ;
@@ -328,25 +335,11 @@ texts-end constant failures-how
 lf-bridge set-current
 : exported-view! ( flag -- ) exported-view ! ;
 lf-bridge-private set-current
-\ An imported constant that is unsafe or partial, which only a declaration of such a
-\ mode gets past the audit with (bar-exc): Lean's module files do not say how its group
-\ was given. One the declaration does not name itself is used by a safe constant of the
-\ import, which is wrong.
-: culprit-step ( e w -- flag )
-  over expr-kind k-const <> if 2drop true exit then
-  swap const-name cl-culprit name-eq swap walk-n +! false ;
-: names-culprit? ( e -- flag ) ['] culprit-step walked 0<> ;
-: left-out-need? ( val kind -- flag )
-  cl-withheld? 0= if 2drop false exit then
-  over val-type names-culprit? -rot val-value dup if names-culprit? then or ;
-: left-out-exc ( -- exc )
-  cl-culprit s" it uses the imported '" msg-new swap msg-name+
-  s" ', which is unsafe or partial: not supported yet" msg+ exit-undecided unchecked-exc ;
-: unmet ( left-out? -- exc | 0 )
-  cl-ok? if drop 0 exit then
-  if left-out-exc else need unchecked-exc then cl-again ;
+: unmet ( -- exc | 0 ) cl-ok? if 0 exit then need unchecked-exc cl-again ;
+\ (One checked in Lean's mode unsafe or partial may use the imports that are so.)
+: mode-need ( e -- ) mode 1 <> ks-need-for ;
 : needs-exc ( val kind -- exc | 0 )
-  over val-type ks-need 2dup val-value ?dup if ks-need then left-out-need? unmet ;
+  over val-type mode-need  val-value ?dup if mode-need then  unmet ;
 
 \ ---- An inductive block, before the kernel's run: for each type its name and its
 \ recursor's, and its type; then the constructors, whose types may use the block's.
@@ -366,8 +359,7 @@ lf-bridge-private set-current
   s" invalid inductive datatype, number of parameters is too big" ;
 : form-audit ( decl -- exc | 0 )
   dup 3 cells ctor-get-uint8 if
-    drop s" unsafe inductive types are not supported yet" msg-new
-    exit-undecided unchecked-exc exit then
+    drop loose-type msg-new exit-undecided unchecked-exc exit then
   1 ctor-get scalar? if params-audit else too-many kexc-text then ;
 : first-type ( -- name ) ind-decl-types hd 0 ctor-get ;
 : members-audit ( -- exc | 0 )
@@ -386,7 +378,7 @@ lf-bridge-private set-current
 : block-needs ( -- exc | 0 )
   kd kd-types @ ks-own-names!
   ind-decl-types ['] member-need list-each
-  ind-decl-types ['] ctors-need list-each false unmet ;
+  ind-decl-types ['] ctors-need list-each  unmet ;
 
 \ ---- Mutual definitions (add_mutual) and quotients.
 : safety-of ( list -- code ) hd kind-defn val-safety ;
@@ -798,7 +790,7 @@ defer add-settled ( r flag -- r' flag )
   env counted to-kernel-env decl fuel cancel rec lean? guarded
   if env swap decl counted update-base except-ok else env dec except-error then ;
 
-\ Lean's heartbeats are the check's fuel.
+\ Lean's heartbeats give the check's fuel.
 : check-args ( hb rec decl cancel -- decl fuel cancel rec )
   {: hb rec decl cancel :} decl hb fuel-of cancel rec ;
 lf-rt set-current

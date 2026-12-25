@@ -359,6 +359,24 @@ T{ ' made s" lost" says -> 0 false }T
   s" u" type0 s" imp" nm 0 box expr-mk-const 1 def add 1 ends-with ;
 T{ ' imports s" u: accepted; axioms: none; uses 1 imported constants" says -> 0 true }T
 T{ ' imports s" imported constants: 1 reached and checked in this run; the other 899" says -> 0 true }T
+\ An unsafe and a partial one, for the file's own unsafe declaration: checked in Lean's relaxed
+\ mode, and counted apart (ADR 0027).
+: loose-imports ( -- )
+  s" ia" prop 1 ax ci env @ list-cons s" ip" type0 prop 2 def ci swap list-cons env !  imported
+  s" lu" s" ip" cst s" ia" cst 0 def add  truth add 2 ends-with ;
+T{ ' loose-imports s\" \nlu: relaxed (unsafe); proves nothing\n" says
+   ' loose-imports s\" \nimported constants: 2 reached and checked in this run, 2 of them unsafe or partial (relaxed: they prove nothing); the other 898 were not reached and not checked\n" says
+   -> 0 true 0 true }T
+T{ ' loose-imports s\" ,\"importedChecked\":2,\"importedRelaxed\":2," by-json
+   ' imports s" importedRelaxed" by-json -> 0 true 0 false }T
+\ An accepted slot that rests on a relaxed one, which the kernel never makes (here the import's
+\ slot is changed behind its back), is a fault, and nothing counts.
+: loosened ( d -- )
+  lf-env lf-env-slot outcome-rejected over lf-slot-outcome !
+  lf-safety-unsafe swap lf-slot-relaxed ! ;
+: imports-loosened ( -- ) imports kss-base# loosened ;
+T{ ' imports-loosened s\" \nu: accepted" says  ' imports-loosened s" nothing of the file counts" says
+   -> 5 false 5 true }T
 \ Two of them, one resting on the other: each counted once.
 : def-of ( c-addr u value -- decl ) >r type0 r> 1 def ;
 : imports2 ( -- )
@@ -870,6 +888,10 @@ T{ ' needs-word s\" error: not supported yet by LeanForth: the file runs Lean co
 T{ ' needs-word s\" \np: accepted; axioms: none; uses 0 imported" says -> 2 true }T
 T{ ' needs-word s\" \nA: NOT PROVED: depends on A; uses" says -> 2 true }T
 T{ ' needs-word s" A: accepted" says -> 2 false }T
+\ So are the imports that an unsafe one used.
+: loose-stops ( -- ) loose-imports no-word execute ;
+T{ ' loose-stops s\" \nimported constants: 2 reached and checked in this run, 2 of them unsafe or partial (relaxed: they prove nothing)\n" says
+   ' loose-stops s\" \"importedChecked\":2,\"importedRelaxed\":2,\"status\":2}" by-json -> 2 true 2 true }T
 T{ ' needs-word s\" \nU: relaxed (unsafe)" says -> 2 true }T
 T{ ' needs-word s\" \nu: not supported yet" says -> 2 true }T
 T{ ' needs-word s\" \nw: rejected: " says  ' needs-word s" wrong" says -> 2 true 2 false }T
@@ -1261,6 +1283,14 @@ T{ ' hides-false s\" \nt: accepted on trust; axioms seen: none; uses 1" trusted-
   trusted 2dup s" accepted" many -rot s" accepted on trust" many over = swap 0<> and ;
 T{ ' honest accepted-words ' good-module accepted-words ' errors-only accepted-words
    -> 6 true 6 true 1 true }T
+\ An unsafe constant is never believed, and is counted as one.
+: loose-seen ( -- )   \ the file sees `ip` as an unsafe axiom
+  world{ true exported-view!  s" P" nm s" ip" type0 1 ax ci 1 md-part
+  s" ip" type0 prop 0 def ci 1 md-part module+
+  s" lu" type0 s" ip" cst 0 def add  1 ends-with ;
+T{ ' loose-seen s\" \nimported constants: 1 reached; 1 checked as the file sees them, 1 of them unsafe or partial (relaxed: they prove nothing), 0 believed, not checked\n" trusted-says
+   ' loose-seen s\" ,\"importedChecked\":1,\"importedRelaxed\":1,\"importedHidden\":0,\"importedBelieved\":0," trusted-json
+   -> 6 true 6 true }T
 \ An axiom that the file sees is one, though its import looks no different from a hidden proof;
 \ what hidT's own proof rests on (hidA) is not seen.
 T{ ' good-module s\" \nt: accepted on trust; NOT PROVED: depends on A; uses 2 imported constants, 1 of them believed, not checked\n" trusted-says

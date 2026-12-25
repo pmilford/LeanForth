@@ -523,3 +523,29 @@ else is above 3 points once the validity checks are moved.
 - Allocation (`ALLOCATE`, `FREE`) on Init; p1m's were 42 a declaration (recorded, PERFORMANCE_SCAN.md).
 - A front-end context of 3,300 metavariables (no test text has one).
 - Timings on an idle machine for the engine runs (load in the table).
+
+## 12. Steps beside Lean's heartbeats (2026-12-25)
+
+`elab` gives our kernel five steps for each of Lean's heartbeats (`heartbeat-steps`, `src/bridge/add-decl.fs`). A heartbeat is one small memory
+allocation of Lean, a step one unit of work of our kernel. How many steps we make for each heartbeat of Lean 4.35.0's kernel, a declaration at a time:
+
+| Mathlib's ten dearest declarations | Our steps, millions | Lean's heartbeats, millions | Steps a heartbeat |
+|---|---|---|---|
+| `CategoryTheory.instIsIsoIndCoimageImageComparison` | 226.0 | 131.5 | 1.72 |
+| `AlgebraicGeometry.Proj.awayι_comp_map` | 212.3 | 123.0 | 1.73 |
+| `PresheafOfModules.freeObj._proof_2` | 187.9 | 160.2 | 1.17 |
+| `Polynomial.iterate_derivative_derivative_mul_X` | 167.1 | 170.5 | 0.98 |
+| `PadicInt.coe_adicCompletionIntegersEquiv_apply` | 141.2 | 104.3 | 1.35 |
+| `CategoryTheory.Sheaf.H.longSequence_exact` | 92.1 | 53.4 | 1.73 |
+| `...MayerVietorisSquare.biprodAddEquiv_symm_biprodIsoProd_hom_toBiprod_apply` | 88.0 | 49.7 | 1.77 |
+| `Algebra.exists_etale_isIdempotentElem_forall_liesOver_eq_aux₂` | 83.1 | 50.6 | 1.64 |
+| `...MayerVietorisSquare.sequenceIso._proof_5` | 73.9 | 40.6 | 1.82 |
+| `...MayerVietorisSquare.sequenceIso._proof_2` | 73.8 | 40.6 | 1.82 |
+
+On 63,317 declarations of Init it is 1.83 in all. The most is 5.0 among those that need 1,000 steps or more, and 4.4 among those that need 2,000 or more; 111 small ones need
+more, up to 8.8, none of them over 660 steps. The smallest limit a file can set (`maxHeartbeats 1`, 1,000 heartbeats) gives 5,000 steps, so with five steps a
+heartbeat none of the declarations measured here stops in LeanForth where Lean's kernel, given the same limit, would end its check.
+
+How: our steps for Mathlib are those of the run of all of it on d789e45f (2026-11, fuel 250,000,000), for Init of 2026-12-25; Lean's are the
+difference of `IO.getNumHeartbeats` around `Kernel.Environment.addDeclCore` in one run a declaration, without a limit. The kernel has changed since
+d789e45f, so the last digits of the table can differ today.

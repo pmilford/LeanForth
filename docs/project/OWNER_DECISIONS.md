@@ -2545,3 +2545,11 @@ The owner was told that a lost `unsafe` mark had been found in the code, and tha
 - Its review found an older hole of the same family, in `main` too: with a second constant of a name in a module that Lean leaves out, status 0 over
   the wrong one, and the lost mark came back that way. It breaks rule R7 of ADR 0024, approved on 2026-12-22, so it was closed before the merge, as part of "fixed". It only
   refuses more: a file that itself uses such a name gets status 2 alone too. Reported to the owner with the merge.
+
+## Imported `unsafe` and `partial` constants that unsafe code uses (2026-12-24)
+
+[ADR 0027](../adr/0027-unsafe-imports.md); branch tr-unsafe-build. About 22:17. Owner: "do the unsafe fix, it should be ok to merge it when practical".
+(Written down 2026-12-25 by the agent that built it, from the words that the coordinating agent passed on.)
+
+- Such constants are checked in Lean's relaxed mode. They prove nothing, and a safe declaration that uses one is refused as before.
+- The merge follows when the reviews are clean and the full tests pass. The exact change, with its evidence and risks, goes to the owner in a summary at the merge.
