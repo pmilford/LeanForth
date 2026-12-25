@@ -240,7 +240,7 @@ class GlobalInputs(unittest.TestCase):
     def test_the_lean_cache_scripts_read_no_source(self):
         files = {}
         for top, folders, names in os.walk(ROOT):
-            folders[:] = [f for f in folders if f not in (".git", ".tools", "__pycache__", "build", "work")]
+            folders[:] = [f for f in folders if f not in (".git", ".tools", "__pycache__", "build", "work", "worktrees")]
             for name in names:
                 files[os.path.relpath(os.path.join(top, name), ROOT)] = ""
         here = os.getcwd()
