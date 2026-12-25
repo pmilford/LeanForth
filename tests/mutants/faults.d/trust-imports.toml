@@ -83,8 +83,8 @@ reason = "trust: all constants are Lean's, beside imports that nobody checked"
 [[fault]]
 id = "trust-believed-counted-checked"
 file = "src/cli/elab.fs"
-old = '''  unreached s" importedNotChecked" j-n  counts drop believed# - s" importedChecked" j-n'''
-new = '''  unreached s" importedNotChecked" j-n  counts drop s" importedChecked" j-n'''
+old = '''  unreached s" importedNotChecked" j-n  counts drop believed# - j-reached#'''
+new = '''  unreached s" importedNotChecked" j-n  counts drop j-reached#'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "believed constants are counted as checked"
 

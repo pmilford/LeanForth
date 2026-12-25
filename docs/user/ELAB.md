@@ -4,8 +4,8 @@
 Forth words, [RUN.md](RUN.md)) and gives every declaration to LeanForth's kernel. Before a declaration
 is checked, every imported constant it rests on is checked too, in the same run. Lean's code finds the
 proof and is not trusted; LeanForth's kernel decides. **Not supported yet**:
-an `unsafe` declaration that uses an imported `unsafe` or `partial` constant (`unsafeCast`), an
-`unsafe inductive`, and two rare forms of inductive type (the table below); a file with one of these ends with status 2,
+an `unsafe` declaration that needs an import's `unsafe` or `partial` definition from a `mutual` block, an
+`unsafe inductive`, also an imported one, and two rare forms of inductive type (the table below); a file with one of these ends with status 2,
 in a `prelude` file too; and a file whose own code
 starts a process, lists a folder or needs another part of Lean's runtime that LeanForth lacks ([below](#what-a-files-code-can-do)): status 2. A file works only when all its
 declarations are accepted (status 0) and none is marked NOT PROVED (which keeps status 0, as in Lean, unless
@@ -89,7 +89,8 @@ for a file you do not trust use `>> OUT` on an empty file. A process that such c
 | `partial def f` | `f: accepted`: for Lean's logic `f` is an unknown function of its type (`opaque`), so no theorem can use what it computes; its code is a helper as above |
 | `unsafe def`, `unsafe axiom` | `relaxed (unsafe); proves nothing`: checked by Lean's looser rules for such declarations, under which even `unsafe def bad : False := bad` passes. Never `accepted`; the status stays 0, as in Lean. A theorem or `def` that uses one is `rejected`, status 1, as by Lean |
 | `#eval` | runs, and prints what Lean prints, as long as its code needs nothing that LeanForth's runtime lacks ([below](#what-a-files-code-can-do)). Lean makes an `unsafe` helper for it and drops it again, so the report does not name it; what `#eval` prints proves nothing. One that runs in `CoreM` costs minutes: with `import Lean.AddDecl`, `#eval show Lean.CoreM Unit from pure ()` took 180 CPU seconds and the file without it 12, since the 5,872 imported constants the helper reaches are checked |
-| an `unsafe` declaration that uses an imported `unsafe` or `partial` constant (`unsafeCast`), `unsafe inductive` | not supported yet, status 2 |
+| an `unsafe` declaration that uses an imported `unsafe` or `partial` constant (`unsafeCast`, `lcProof`) | `relaxed (unsafe); proves nothing`, as above. The imported constant is checked too, by the same looser rules, and the line of the imported constants says how many are such (`importedRelaxed` in JSON). A theorem or any other safe declaration that uses one is refused, as Lean refuses it |
+| an `unsafe` declaration that needs an import's `unsafe` or `partial` definition from a `mutual` block, or an `unsafe inductive` type | not supported yet, status 2 |
 | an inductive type with `@&` where Lean's kernel reads the type as written, or whose header or field shows its form only after a recursor, `match` or projection is reduced | not supported yet, status 2; Lean accepts it |
 | any of these inductive types in a `prelude` file | the same refusal, status 2; Lean's code goes on and adds declarations about the missing type, which are not supported either: `it uses 'T', which LeanForth has not checked`, or, of the axioms Lean puts in the place of the type, its constructors and its recursor, `Lean's stand-in for a declaration that LeanForth has not checked` |
 | a file with a `module` header, as all of Mathlib's | the same as above, each declaration checked twice ([below](#files-with-a-module-header)) |

@@ -351,13 +351,14 @@ never T: accepted
 inductive T | mk (f : T → Nat)
 theorem t : 1 = 1 := rfl
 === added-as-axiom
-status 2 imported unsafe constant
-says bad: not supported yet by LeanForth: 
+status 2 imported unsafe inductive type
+says bad: not supported yet by LeanForth: it uses the imported 'Lean.Expr.FoldConstsImpl.State': unsafe inductive types are not supported yet
 says bad: not proved: an axiom with the name of a declaration the kernel refused
 says accepted: 0 declarations; refused: 1
 never bad: accepted
+import Lean.Util.FoldConsts
 #guard_msgs (drop error) in
-unsafe def bad : Nat := unsafeCast (3 : Nat)
+unsafe def bad (_ : Lean.Expr.FoldConstsImpl.State) : Nat := 3
 === native-decide
 status 0 axiom
 theorem t : 10 < 20 := by native_decide
@@ -481,9 +482,49 @@ prelude
 unsafe inductive Bad : Type where
   | mk : (Bad -> Bad) -> Bad
 === unsafe-cast
-status 2 imported unsafe constant
-says c: not supported yet by LeanForth: 
+says c: relaxed (unsafe); proves nothing
+says a: relaxed (unsafe); proves nothing
+says l: relaxed (unsafe); proves nothing
+says accepted: 1 declarations; relaxed (they prove nothing): 3; refused: 0
 unsafe def c : Nat := unsafeCast (3 : Nat)
+unsafe def a (x y : Nat) : Bool := ptrAddrUnsafe x == ptrAddrUnsafe y
+theorem t : 1 = 1 := rfl
+unsafe def l : 1 = 2 := lcProof
+twin unsafe def l => theorem l
+=== unsafe-imports-tried
+status 2 operation
+same-output
+says theorem': wrong as written: invalid declaration, it uses unsafe declaration 'lcProof'
+says def': wrong as written: invalid declaration, it uses unsafe declaration 'unsafeCast'
+says opaque': wrong as written: invalid declaration, it uses unsafe declaration 'unsafeCast'
+says partial': wrong as written: invalid declaration, it uses unsafe declaration 'unsafeCast'
+import Lean
+open Lean
+-- Each given straight to the kernel, past Lean's elaborator.
+def tried (n : Name) (type value : Expr) (k : ConstantVal → Expr → Declaration) : CoreM Unit := do
+  match (← getEnv).addDeclCore 0 0 (k { name := n, levelParams := [], type } value) none with
+  | .ok _ => logInfo m!"{n}: added"
+  | .error e => logInfo m!"{n}: {e.toMessageData {}}"
+def three : Expr := mkApp3 (mkConst ``unsafeCast [1, 1]) (mkConst ``Nat) (mkConst ``Nat) (mkRawNatLit 3)
+def dfn (s : DefinitionSafety) (c : ConstantVal) (value : Expr) : DefinitionVal :=
+  { c with value, hints := .abbrev, safety := s }
+run_cmd Elab.Command.liftCoreM do
+  let nat := mkConst ``Nat
+  tried `theorem' (mkConst ``False) (mkApp (mkConst ``lcProof) (mkConst ``False)) fun c value => .thmDecl { c with value }
+  tried `def' nat three fun c v => .defnDecl (dfn .safe c v)
+  tried `opaque' nat three fun c value => .opaqueDecl { c with value, isUnsafe := true, all := [c.name] }
+  tried `partial' nat three fun c v => .mutualDefnDecl [dfn .partial c v]
+  tried `unsafe' nat three fun c v => .defnDecl (dfn .unsafe c v)
+  tried `mutual' nat three fun c v => .mutualDefnDecl [dfn .unsafe c v]
+=== unsafe-import-wrong-use
+status 2 operation
+says bad: wrong as written: declaration type mismatch in declaration 'bad'
+import Lean
+open Lean
+run_cmd Elab.Command.liftCoreM do
+  let value := mkApp3 (mkConst ``unsafeCast [1, 1]) (mkConst ``Nat) (mkConst ``Nat) (mkRawNatLit 3)
+  let d := { name := `bad, levelParams := [], type := mkConst ``String, value, hints := .abbrev, safety := .unsafe }
+  if (← getEnv).addDeclCore 0 0 (.defnDecl d) none matches .ok _ then throwError "added"
 === refusal-caught
 lean 1
 status 1 error

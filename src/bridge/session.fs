@@ -271,12 +271,11 @@ lf-bridge-private set-current
 : unit! ( i*x n xt -- ) ks ks-xt ! args! ;
 : unit-arg@ ( k -- x ) cells ks ks-args + @ ;
 : args@ ( -- i*x ) ks ks-n @ dup 0 ?do dup 1- i - unit-arg@ swap loop drop ;
-\ The group mark of one given alone; of the library's, an unsafe or partial definition is a
-\ group of itself (ADR 0027 U2). Only cinfos of the simple kinds are asked about.
+\ The group mark of one given alone; of the library's, an unsafe or partial definition is
+\ a group of itself (ADR 0027 U2). Only cinfos of the simple kinds are asked about.
 : simple-mark ( cinfo -- mark ) dup cinfo-val swap cinfo-kind alone-mark ;
 : import-mark ( cinfo -- mark )
-  dup left-out? over cinfo-kind kind-defn = and
-  if drop true member-mark else simple-mark then ;
+  dup loose-defn? if drop true member-mark else simple-mark then ;
 : unit-lines ( -- outcome )
   step-start  ['] import-mark bx-marks!  args@ ks ks-xt @ execute bx-end ;
 : owned ( first n x -- ) {: x :} bounds ?do x i owner! loop ;

@@ -266,10 +266,12 @@ lf-bridge-private set-current
   cl cl-emit-xt @ execute dup ok? 0= cl cl-unit-refused ! refused ;
 \ An unsafe or partial definition is checked as a mutual group of itself, as Lean's
 \ elaborator gives it (ADR 0027 U2); one whose `all` list has others with it is not yet.
+: loose-defn? ( c -- flag ) dup left-out? swap cinfo-kind kind-defn = and ;
+: names-others? ( val -- flag )
+  {: val :}  val kind-defn val-all listed dup 0= if exit then
+  val val-name over member? swap list-length 1 > and ;
 : of-group? ( c -- flag )
-  dup left-out? over cinfo-kind kind-defn = and 0= if drop false exit then
-  cinfo-val dup kind-defn val-all listed ?dup 0= if drop false exit then
-  dup list-length 1 > -rot swap val-name swap member? and ;
+  dup loose-defn? if cinfo-val names-others? else drop false then ;
 : not-yet ( c c-addr u -- )
   msg-new swap info-name blame outcome-unsupported cl-refuse ;
 : ?alone ( c -- )
@@ -338,12 +340,12 @@ lf-bridge-private set-current
 lf-bridge set-current
 : loose-type ( -- c-addr u ) s" unsafe inductive types are not supported yet" ;
 lf-bridge-private set-current
-: induct ( c -- )
-  dup left-out? if loose-type not-yet exit then
+: whole-block ( c -- )
   dup info-name swap cinfo-val ind-all listed ?dup 0= if drop exit then
   types+ rot recs-for ?dup 0= if dec dec exit then
   dup sorted over ['] member-deps ok-each dup ['] member-deps ok-each
   dup ['] rules-deps ok-each block-out ;
+: induct ( c -- ) dup left-out? if loose-type not-yet else whole-block then ;
 8 ' simple-info xt-table: by-kind
 ' quot info-quot by-kind xt-table!   ' induct info-induct by-kind xt-table!
 ' ctor info-ctor by-kind xt-table!   ' rec info-rec by-kind xt-table!
@@ -360,7 +362,8 @@ lf-bridge-private set-current
   3 - dup 0< if 2drop else failed-again info-name blame then ;
 \ What it uses, it asks for itself.
 : dump-asking ( cinfo -- )
-  cl cl-asking @ swap  dup left-out? cl-asking!  dump-info  cl-asking! ;
+  cl cl-asking @ {: c before :}
+  c left-out? cl-asking!  c dump-info  before cl-asking! ;
 : (dump) ( name -- )
   cl-ok? 0= if drop exit then
   dup const@ 0= if unknown exit then
