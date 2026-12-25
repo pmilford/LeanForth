@@ -53,8 +53,8 @@ reason = "P2: a runtime word's name is C's without lean_ (lean_nat_add is nat-ad
 [[fault]]
 id = "il-nat-literal-unboxed"
 file = "src/il/emit.fs"
-old = '''  dup expr-big @ if expr-lit @ cell-count big-nat, exit then expr-lit @ 2* 1+ literal, ;'''
-new = '''  dup expr-big @ if expr-lit @ cell-count big-nat, exit then expr-lit @ literal, ;'''
+old = '''  dup expr-big @ if drop false else expr-lit @ 2* 1+ true then ;'''
+new = '''  dup expr-big @ if drop false else expr-lit @ true then ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "P2: a Nat literal of an object type is the boxed scalar 2n+1 (lean_unsigned_to_nat)"
 
@@ -77,8 +77,8 @@ reason = "P2: a tail call or a jump stores its arguments into the parameters las
 [[fault]]
 id = "il-case-guard-off-by-one"
 file = "src/il/emit.fs"
-old = '''  postpone dup cidx literal, postpone = postpone if em cf-if 0 cf-push'''
-new = '''  postpone dup cidx 1+ literal, postpone = postpone if em cf-if 0 cf-push'''
+old = '''  u if u literal, postpone = else postpone 0= then postpone if em cf-if 0 cf-push'''
+new = '''  u if u 1+ literal, postpone = else postpone 0= then postpone if em cf-if 0 cf-push'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "P2: a case alternative is taken for its own constructor index"
 

@@ -248,12 +248,19 @@ s" F Unit.slots tobj 2 1 1 tobj 2 1 tobj" l+  s" J 1 1 3 0 tobj" l+
 s" F Unit.jump2 tobj 2 1 1 tobj 2 1 tobj" l+  s" J 1 2 3 0 tobj 4 0 tobj" l+
   s" V 5 tobj fap Unit.natSub 2 3 4" l+  s" R 5" l+
   s" V 6 tobj fap Unit.natAdd 2 1 1" l+  s" G 1 2 6 2" l+
+\ A join point without parameters: its body's slots are free after it, but not the slot of a
+\ variable from before it; and a value the next statement's jump does not pass.
+s" F Unit.joinNone tobj 2 1 1 tobj 2 1 tobj" l+  s" V 3 tobj fap Unit.natAdd 2 1 2" l+
+  s" J 1 0" l+  s" R 3" l+  s" V 4 tobj fap Unit.natAdd 2 3 3" l+
+  s" V 5 u8 fap Unit.natDecEq 2 4 1" l+  s" G 1 0" l+
+s" F Unit.jumpOther tobj 2 1 1 tobj 2 1 tobj" l+  s" J 1 1 3 0 tobj" l+  s" R 3" l+
+  s" V 4 tobj fap Unit.natAdd 2 1 2" l+  s" G 1 1 2" l+
 s" Y Unit.add3 1 Nat Nat" l+
 s" X Unit.add3 Unit.add3" l+
 s" B Unit.add3 Unit.add3" l+
 s" N init Unit.ten Unit.mkTen" l+
 s" N init Unit.bad %" l+
-s" end 1 50 7" l+
+s" end 1 52 7" l+
 }seed 2constant forms-seed
 \ Runtime words shadowed for these tests (the later definition in lf-rt is
 \ found): is-shared is lean_is_shared by the naming rule, which isShared
@@ -310,6 +317,8 @@ T{ 3 box lean' Unit.enumValue execute 3 box lean' Unit.enumField execute -> 4 bo
 T{ 3 box 5 box lean' Unit.slots execute 0 box 4 box lean' Unit.slots execute
    -> 41 box 24 box }T
 T{ 5 box 3 box lean' Unit.jump2 execute -> 7 box }T
+T{ 5 box 3 box lean' Unit.joinNone execute 5 box 3 box lean' Unit.jumpOther execute
+   -> 8 box 3 box }T
 T{ s" Unit.add3" info-find info-sig @ cell-count s" 1 Nat Nat" compare -> 0 }T
 T{ s" Unit.add2" info-find info-skip @ s" Unit.add2" info-find info-kind @ -> 1 info-extern }T
 T{ s" Unit.addW" info-find info-skip @ -> 4 }T

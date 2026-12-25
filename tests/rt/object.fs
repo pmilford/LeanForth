@@ -46,6 +46,17 @@ T{ 5 box inc 5 box dec 5 box 3 inc-n -> }T
 T{ 0 0 ctor dup inc dup inc dup rc@ swap dup dec dup dec dec -> 3 }T
 T{ 0 0 ctor dup 4 inc-n dup rc@ swap dec -> 5 }T
 T{ 0 0 ctor dup mark-persistent dup inc dup dec dup dec rc@ -> 0 }T
+\ Each word's own answer after one step, so that a free too early or too late shows: a
+\ persistent object's header stays as it is, an owned one's count goes 1 2 3 2 1.
+T{ 7 0 ctor dup mark-persistent dup @ over inc over @ = swap 5 over inc-n dup inc-ref rc@
+   -> true 0 }T
+T{ 7 0 ctor dup mark-persistent dup @ over dec over dec-ref swap @ = -> true }T
+T{ 7 0 ctor dup inc dup rc@ swap dup inc dup rc@ swap dup dec dup rc@ swap
+   dup dec dup rc@ swap ptr-tag -> 2 3 2 1 7 }T
+T{ 7 0 ctor dup inc-ref dup rc@ swap dup dec-ref dup rc@ swap ptr-tag -> 2 1 7 }T
+\ The last count: the object is freed, and the next one of its size gets its slot.
+T{ 0 0 ctor dup dec 0 0 ctor = 0 0 ctor dup dec-ref 0 0 ctor = -> true true }T
+T{ 9 box dup inc dup dec dup 3 inc-n -> 9 box }T
 \ is-exclusive and IR's isShared: count 1, count 2, persistent.
 T{ 0 0 ctor dup is-exclusive over is-shared rot dec -> 1 0 }T
 T{ 0 0 ctor dup inc dup is-exclusive over is-shared rot dup dec dec -> 0 1 }T
