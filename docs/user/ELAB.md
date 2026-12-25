@@ -156,13 +156,18 @@ The last line then says how many of the imported constants checked are hidden fr
   refused earlier, when they are read: Lean's own message, `error: ... malformed region`, and status 1. The cure is the same.
 - `two constants named 'x', in this file and in M`: the file cannot see that an import has the name already. Two equal
   theorems are taken as one, as Lean does ([which proof counts](#two-proofs-of-one-theorem)). Two others give status 2 when a proof or definition of the file needs the
-  import's; when nothing needs it, its module is not read and the file is accepted. Lean accepts both until something
-  imports the two.
+  import's, and also when nothing does. Lean accepts both until something imports the two.
+- `it uses the imported 'v': two constants named 'A', in M and N`: two modules behind the file's imports have different constants of one
+  name, and the file reaches one. Often it sees only one of them, or none, and the body of `v` can mean either. Status 2, in every way to run `elab`, with
+  `--trust-imports` too (which can name `A` in place of `v`); a file that uses `A` itself gets it also when no import needs the other. Lean looks only at the one it has read, and can so prove
+  `False` ([BEYOND_LEAN.md](../project/BEYOND_LEAN.md), BI-28).
+- `it uses the imported 'v': ` and then why a module could not be read: LeanForth reads the modules that Lean left out too. Status 2 for each declaration that needs an import.
 - `it uses the imported 'x', which LeanForth cannot check without the hidden parts of the imports`: during the first
   check an imported constant could not be checked without a definition it hides. A limit of LeanForth's, status 2;
   it says nothing against the import.
 - `it uses the imported 'x': the constant 'y' is unsafe or partial, and a safe constant uses it`: the import is wrong. Lean's
-  kernel never passes such a module, though Lean reads one without a word. Status 4, in either check and with `--trust-imports` too.
+  kernel never passes such a module, though Lean reads one without a word. Status 4, in either check and with `--trust-imports` too. (Lean code of the file that puts
+  an unsafe constant of that name into its environment behind the kernel's back can get a right import blamed so. The file is then refused, never accepted.)
 - `it uses 'x', which was another constant when it was elaborated` (above): Lean code of the file added a constant `x`, or
   took another environment, for that declaration only. In the finished file the name is missing or means something
   else, so the declaration is not the one that was proved. Status 2.
@@ -508,8 +513,8 @@ The status is the most severe of the files'. Two ways of working, and the report
 
 - how many imported constants were *not* reached (`importedNotChecked`), and which of those reached are hidden from a `module` file, only `--separate` tells; and the count of those checked (`importedChecked`) has there also what a declaration needed that the
   finished file no longer has, as the helper that Lean makes for `#eval` and drops again: 5,906 against 17 for a file of `#eval 1` and `theorem t : 1 = 1 := rfl`;
-- in this run, a file one of whose imported modules cannot be read is refused whole, with `--separate` only the declarations that need it; and two different constants of one name in two imported
-  modules are found also when nothing needs them;
+- in this run, a file one of whose imported modules cannot be read is refused whole, with `--separate` only the declarations that need an import; and two different constants of one name in two imported
+  modules are refused both ways, for each declaration that reaches the name, but the two modules can be named in another order;
 - in this run, a module that a file's own Lean code imports a second time (`importModules`) is the same object as before. A file with a `module` header whose declaration rests on it is accepted in this run, and refused as not
   supported with `--separate`. A file whose code changes what its header says of `module` inside the kernel's environment is refused in this run, where `--separate` accepts what does not count on it, marked NOT PROVED;
 - the lines of a file's declarations can stand in another order, and so can the axioms of one declaration: they come in the order in which the kernel took them in;

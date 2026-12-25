@@ -20,7 +20,7 @@ reason = "the axiom that stands for a hidden partial definition in the first che
 [[fault]]
 id = "mark-clash-blamed"
 file = "src/bridge/recheck.fs"
-old = '''  rest-read over clash? if drop clashing exit then'''
+old = '''  rest-read  dup clash? if clashing exit then'''
 new = '''  rest-read'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "an import is called wrong for an unsafe constant that may be another module's of the same name"
@@ -28,10 +28,10 @@ reason = "an import is called wrong for an unsafe constant that may be another m
 [[fault]]
 id = "mark-rest-read-for-safe"
 file = "src/bridge/recheck.fs"
-old = '''dup left-out? swap cl-known? 0= and ;'''
-new = '''cl-known? 0= ;'''
+old = '''left-out? rv rv-alone @ or then ;'''
+new = '''drop true then ;'''
 test = "$GFORTH tests/bridge/recheck.fs"
-reason = "the modules that Lean left out are read for a safe constant too"
+reason = "the first check, when a second follows, reads the modules that Lean left out for a safe constant too"
 
 [[fault]]
 id = "mark-hides-proof"
@@ -68,23 +68,23 @@ reason = "the axiom that stands for a hidden unsafe inductive type in the first 
 [[fault]]
 id = "mark-rest-unread"
 file = "src/bridge/recheck.fs"
-old = '''  rest-read over clash? if'''
-new = '''  over clash? if'''
+old = '''  rest-read  dup clash? if'''
+new = '''  dup clash? if'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "an import is blamed for an unsafe constant whose safe namesake is in a module that Lean left out"
 
 [[fault]]
 id = "mark-unread-blamed"
 file = "src/bridge/recheck.fs"
-old = '''  nip rv rv-unread @ if drop nowhere then ;'''
-new = '''  nip ;'''
+old = '''  drop rv rv-unread @ if unread-refused else true then ;'''
+new = '''  drop true ;'''
 test = "$GFORTH tests/bridge/recheck.fs"
-reason = "an import is blamed for an unsafe constant though a module that may have another of the name could not be read"
+reason = "a constant is taken, or an import blamed for an unsafe one, though a module that may have another of the name could not be read"
 
 [[fault]]
 id = "mark-seen-namesake"
 file = "src/bridge/recheck.fs"
-old = '''  dup import-marked? if seen-marked exit then
+old = '''  2dup barred? if drop blame 0 exit then
 '''
 new = ''''''
 test = "$GFORTH tests/bridge/recheck.fs"
@@ -109,7 +109,31 @@ reason = "a second constant of a name in module number 0 is not seen, since box 
 [[fault]]
 id = "mark-seen-unnamed"
 file = "src/bridge/recheck.fs"
-old = '''sure dup if nip else swap blame then ;'''
-new = '''sure nip ;'''
+old = '''if drop blame 0 exit then'''
+new = '''if 2drop 0 exit then'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "the refusal of an unsafe declaration that names such an import calls it '[anonymous]'"
+
+[[fault]]
+id = "mark-trust-takes-one"
+file = "src/cli/elab.fs"
+old = '''trusting? pass-alone'''
+new = '''false pass-alone'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "--trust-imports takes one of two hidden constants of a name, though no second check finds the other"
+
+[[fault]]
+id = "mark-alone-forgotten"
+file = "src/bridge/recheck.fs"
+old = '''left-out? rv rv-alone @ or then ;'''
+new = '''left-out? then ;'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "the first check, when no second follows, takes one of two safe constants of a name"
+
+[[fault]]
+id = "mark-unread-malformed"
+file = "src/bridge/recheck.fs"
+old = '''cl-ok? 0= if cl-unsupported cl-reason'''
+new = '''cl-ok? 0= if cl-reason'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "a module that Lean left out and that cannot be read is told as a wrong import, status 4"

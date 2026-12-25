@@ -335,7 +335,8 @@ texts-end constant seed-files
 \ (What the names of a file with no `module` header mean matters only when its
 \ declarations are handed over.)
 : begin-pass ( module? -- )
-  dup exported-pass  0= el el-handed @ and if named-pass then ;
+  dup exported-pass  trusting? pass-alone
+  0= el el-handed @ and if named-pass then ;
 : run-begun ( -- )   \ all but the front end, which runs the file's code
   io-mk-world initializers-on drop search-path  true el el-elaborating !
   io-refused-clear kernel-bare-clear ;

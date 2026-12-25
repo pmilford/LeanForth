@@ -39,7 +39,11 @@ It would add an exception, only by a switch, to rules R1 and R2 of [ADR 0024](00
   that the front end marks as persistent (`file-kenv`). When the finished file's header, in its kernel's copy or in the one that Lean writes the module from, has another array of imports, modules, module data or regions, code of
   the file changed them, and nothing counts, status 2: `the file's code changed or reloaded what the file imports`.
 - **T3 What is not checked:** the proof of any imported theorem; a body that a module hides; what those rest on; whether the exported and
-  the private part of a module agree (R6) on a body that the file sees; two hidden constants of one name (R7).
+  the private part of a module agree (R6) on a body that the file sees; a constant of the file that a hidden one shares its name with (case
+  `name-of-unseen`).
+  (2026-12-24) Two constants of one name in the imports (R7) are no longer in this list: the modules that Lean left out are read, for the names in them, and a
+  name of two that the file reaches is refused, status 2, as in a full check. A name behind a hidden proof or body is not reached. It costs 1 % to 5 % of the
+  time (`Order/Basic` 39.4 -> 39.9 s, `Data/Finset/Defs` 24.8 -> 26.0 s of processor time, two runs each).
   (built, and stricter since the review) The private parts, which Lean has mapped already, are read for two things only. The kind and the statement of each
   constant that the file sees as an axiom: it is believed only when it is no axiom there and says the same. One that is an axiom there, `unsafe` or
   `partial` behind a safe axiom, of another statement, or missing, is named as an axiom: NOT PROVED. And the type of a

@@ -21,8 +21,9 @@
 \     file saw: the same object, or a theorem or a hidden body shown as an axiom, of equal
 \     type and universe parameters; else the parts differ, and it is refused as malformed.
 \   - One that the file does not see is found by its name in all the private parts: those
-\     Lean has read, then, when it is in none of them, those of every module they import
-\     that Lean left out, read once.
+\     Lean has read, and those of every module they import that Lean left out, read once.
+\     These are read before any import's constant is taken (sole?): it can be another of
+\     that name there that an import means.
 \ Two constants of one name: two equal theorems (module-parts.fs's same-theorem?) are one.
 \ When the file has one that an import it does not see has too, the file's is checked
 \ apart from the import's and what rests on it, and the import's stands for the name in
@@ -39,6 +40,8 @@
 \       constant over an unsafe or partial one; and a constant that only an import's body
 \       names is an axiom, unsafe when the constant is unsafe or partial. False: another
 \       file, or pass 1 is over.
+\   pass-alone ( flag -- )  true: no second check will follow (--trust-imports), so a name
+\       that two modules have is refused in this one, as recheck does
 \   named-pass ( -- )  pass 1 of a file without that header, when what its names meant is
 \       asked for later (units.fs)
 \   recheck ( env kenv -- outcome )  pass 2 for the final Environment env and its
@@ -112,11 +115,11 @@ begin-structure /rv
   /memo +field rv-homes     \ a ConstantInfo of the file -> its unit's number
   /memo +field rv-real      \ an import's name -> its real ConstantInfo
   /memo +field rv-clashes   \ a name of two modules' -> the second's number (number-put!)
-  field: rv-clashed         \ how many names rv-clashes has
   field: rv-hidden          \ the constants found that the file cannot see, an Array
   field: rv-now             \ the number of the unit being checked
   field: rv-rest            \ true: the modules Lean left out were read
   field: rv-unread          \ why one of them could not be, a String, or 0
+  field: rv-alone           \ true: no second check follows, so pass 1 asks sole? of all
   field: rv-why             \ why the check could not begin, a String, or 0
   field: rv-paired          \ true: the modules were paired
   /slab +field rv-believed  \ by slot: true for a hidden proof or body (believed.fs)
@@ -165,7 +168,7 @@ lf-bridge-private set-current
 \ ---- Refusals of a name (closure.fs's; the closure names the constant).
 : clashing ( name -- 0 )
   dup rv rv-clashes number-in clash-text outcome-unsupported cl-refuse 0 ;
-: clash! ( name number -- ) swap rv rv-clashes number-put!  1 rv rv-clashed +! ;
+: clash! ( name number -- ) swap rv rv-clashes number-put! ;
 
 \ ---- An import's constant, by its name.
 \ The object at address x, when that module has it under that name in either part.
@@ -191,33 +194,28 @@ lf-bridge-private set-current
   n m mp-find-in 0= if n m mp-name@ part-lacks exit then
   n seen over agrees? if exit then drop n m mp-name@ parts-differ ;
 : hidden+ ( cinfo -- cinfo ) dup counted rv rv-hidden held+ ;
+\ (A refusal on the way, or of the modules read before, is LeanForth's limit, and is kept:
+\ it stands for each name.)
 : rest-read ( -- )   \ once
   rv rv-rest @ if exit then true rv rv-rest !  mp-rest mp-index
-  cl-ok? 0= if cl-reason ?dup if counted rv rv-unread ! then then ;
-\ In no module: when one could not be read, that is why.
-: nowhere ( -- 0 ) rv rv-unread @ ?dup if counted invalid then 0 ;
-: hidden-one ( name -- cinfo | 0 )
-  dup mp-find if nip hidden+ exit then
-  rest-read mp-find if hidden+ else nowhere then ;
+  cl-ok? 0= if cl-unsupported cl-reason counted rv rv-unread ! then ;
+: unread-refused ( -- 0 ) rv rv-unread @ counted outcome-unsupported cl-refuse 0 ;
+\ The one rule for a name that means an import's constant (ADR 0024 R7): the modules that
+\ Lean left out are read before it is taken, since the one meant can be in one of them.
+\ False, refused: two modules have the name, or one could not be read. No import is at
+\ fault then.
+: clash? ( name -- flag ) rv rv-clashes nmap-has? ;
+: sole? ( name -- flag )
+  rest-read  dup clash? if clashing exit then
+  drop rv rv-unread @ if unread-refused else true then ;
+: read-one ( name -- cinfo | 0 ) mp-find 0= if 0 then ;   \ of the modules read so far
+: hidden-one ( name -- cinfo | 0 ) read-one dup if hidden+ then ;
 : sees? ( name number -- flag ) 0< if drop false else seen 0<> then ;
 : found-real ( name -- cinfo | 0 )
   dup home {: n m :} n m sees? if n m seen-one else n hidden-one then ;
-: clash? ( name -- flag ) rv rv-clashes nmap-has? ;
-\ An import's unsafe or partial constant under a safe one makes the import wrong, if it is
-\ the one meant. So the modules Lean left out are read first: 0, refused, when another
-\ module has the name too, or one cannot be read. (The file's own are known.)
-: import-marked? ( cinfo -- flag ) dup left-out? swap cl-known? 0= and ;
-: sure ( name cinfo -- cinfo | 0 )
-  rest-read over clash? if drop clashing exit then
-  nip rv rv-unread @ if drop nowhere then ;
-: sure-marked ( name cinfo|0 -- name cinfo'|0 )
-  dup if dup import-marked? if over swap sure then then ;
-\ (hidden-one may read the module of a second constant of the name: asked last.)
 : real-new ( name -- cinfo | 0 )
-  dup found-real sure-marked over clash? if drop clashing exit then
+  dup sole? if dup found-real else 0 then
   dup if tuck counted swap rv rv-real nmap! else nip then ;
-\ (A name found before the left-out modules were read may be one of two only since then:
-\ reopened lets all of them go.)
 : real ( name -- cinfo | 0 ) dup rv rv-real nmap@ if nip else real-new then ;
 
 \ ---- The modules Lean has read, paired with its regions by their order: the parts of
@@ -283,16 +281,23 @@ lf-bridge-private set-current
   dup cinfo-val val-cval counted axiom-new swap left-out? axiom-marked
   dup kind-axiom cinfo-new swap dec ;
 : shown-axiom ( name cinfo -- cinfo' ) as-axiom tuck swap rv rv-real nmap! ;
+\ Whether pass 1 refuses a name by the rule of sole?. It asks for one that no module read
+\ so far has, for an import's unsafe or partial constant, since under a safe one it makes
+\ the import wrong, and, when no second check follows, for each. (The file's are known.)
+: rule-asked? ( cinfo|0 -- flag )
+  dup 0= if drop true exit then
+  dup cl-known? if drop false else left-out? rv rv-alone @ or then ;
+: barred? ( name cinfo|0 -- flag )
+  rule-asked? 0= if drop false exit then  parts-ready sole? 0= ;
 : shown-hidden ( name -- cinfo | 0 )
-  parts-ready dup hidden-one sure-marked dup if shown-axiom else nip then ;
+  parts-ready  dup dup read-one barred? if drop 0 exit then
+  dup hidden-one dup if shown-axiom else nip then ;
 \ (A theorem of the file itself is known: it was checked as it was added.)
 : private-proof? ( name cinfo -- flag )
   dup thm? swap cl-known? 0= and if private? else drop false then ;
-\ (The file's own unsafe declaration can name it: the refusal is then about that name.)
-: seen-marked ( name cinfo -- cinfo | 0 )
-  parts-ready over swap sure dup if nip else swap blame then ;
+\ (A declaration of the file can name it: the refusal is then about that name.)
 : shown-seen ( name cinfo -- cinfo' | 0 )
-  dup import-marked? if seen-marked exit then
+  2dup barred? if drop blame 0 exit then
   2dup private-proof? if shown-axiom else nip then ;
 : shown-finds ( name -- cinfo | 0 )
   dup rv rv-real nmap@ if nip exit then
@@ -304,6 +309,7 @@ lf-bridge-private set-current
   dup listed-own? if drop true exit then
   dup kenv-finds ?dup if swap met+ else drop then false ;
 lf-bridge set-current
+: pass-alone ( flag -- ) rv rv-alone ! ;
 : named-pass ( -- ) 0 0 ['] met-mine? ks-over! ;
 : exported-pass ( flag -- )
   dup exported-view!
@@ -389,7 +395,8 @@ lf-bridge-private set-current
 : twins-found ( -- ) ['] twin! rv rv-units slab-each ;
 
 \ ---- The imports' constants the units need, all of them before the first unit is
-\ checked: the modules Lean left out are then read, and every twin found.
+\ checked. (The session asked for Quot as it opened, so the modules that Lean left out are
+\ read by now, and every twin is found.)
 : term-needs ( cinfo -- )
   dup cinfo-kind info-rec = if drop exit then
   dup cinfo-val dup val-type ks-need swap cinfo-kind val-value ?dup if ks-need then ;
@@ -398,19 +405,9 @@ lf-bridge-private set-current
 : now-needs ( -- ) 0 source-needs source perform ;
 : library-needs ( -- )
   units# 0 ?do i unit@ unit-wanted @ if i now! now-needs cl-again then loop ;
-\ What was checked before a name proved to be two constants' may rest on the wrong one: a
-\ session of its own for what comes after.
 : env-opened ( -- outcome ) rv rv-kenv @ ks-enter ;
 : session-opened ( -- outcome ) 0 source-opened source perform ;
-: reopened ( -- outcome )
-  ks-close  rv rv-real nmap-free
-  rv rv-hidden held-go mk-empty-array rv rv-hidden !  session-opened ;
-: needs-met ( -- flag )   \ true: the modules Lean left out were read for them
-  rv rv-rest @ twins-found library-needs rv rv-rest @ <> ;
-: imports-checked ( -- outcome )
-  rv rv-clashed @ needs-met 0= if drop outcome-ok exit then
-  rv rv-clashed @ <> if reopened else outcome-ok then
-  dup ok? if needs-met drop then ;
+: imports-checked ( -- ) twins-found library-needs ;
 
 \ ---- The slots a unit is checked over: every library slot, and those of the units it
 \ rests on (one still without an owner is the unit's own). For a unit with a twin, the
@@ -516,8 +513,8 @@ lf-bridge set-current
 lf-bridge-private set-current
 : checked-again ( env kenv source -- outcome )
   pass-free rv rv-source ! rv rv-kenv ! rv rv-env !  mk-empty-array rv rv-hidden !
-  started dup ok? if drop imports-checked then
-  dup ok? 0= if stopped-why exit then  units-checked ks-leave ;
+  started dup ok? 0= if stopped-why exit then
+  imports-checked units-checked ks-leave ;
 lf-bridge set-current
 \ (Its session, and what it reads of the imports, too: no other task runs in it, and none
 \ is left that waits.)

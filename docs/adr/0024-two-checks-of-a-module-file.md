@@ -29,7 +29,7 @@ Lean is 4.35.0; the lines are of `src/Lean/Environment.lean`.
   (2026-12-24) But for one: a safe constant that the file sees uses an unsafe or partial one. The axiom that pass 1 has for a hidden constant
   is `unsafe` when the constant is unsafe or partial, as `addDecl` writes it, so pass 1 refuses the import itself, with the
   reason and the status 4 of pass 2. Lean's kernel never passes such a module. When another module has a constant of that
-  name too, R7 says so: before an import is blamed, in either pass, the modules that Lean left out are read. When one of them cannot be read, nothing is blamed.
+  name too, R7 says so, and not that the import is wrong.
 - **R3 The exported view needs pass 2.** Whether the file has the header is read with the front end's own parser. In any other file
   the add path refuses an environment whose own header says that its imports were read without their hidden parts.
 - **R4 Which constant a name means** goes by who uses it. In an imported constant: an import's. In a declaration of the file: the
@@ -49,6 +49,15 @@ Lean is 4.35.0; the lines are of `src/Lean/Environment.lean`.
   malformed, status 4.
 - **R7 Two constants of one name** are one only as equal theorems (Lean's `subsumesInfo`). Any other two are refused as not
   supported, both modules named.
+  (2026-12-24, the code brought to this rule) The second one can be in a module that Lean left out, which the file cannot see. So pass 2 reads
+  those modules before it takes any constant of an import (`sole?` in `src/bridge/recheck.fs`, the one place). Until then it read them only for a
+  name that no other module had: when a body `v := A` meant the `A` of a left-out module and the file imported another `A`, the check used the wrong one,
+  with status 0 (cases `left-out-namesake-wrong`, `left-out-axiom-namesake`, `left-out-unsafe-namesake`). Pass 1 asks the same for an unsafe or
+  partial constant, before an import is called wrong (R2), and for every constant when no pass 2 follows
+  ([ADR 0026](0026-trusting-the-imports-of-a-module-file.md)).
+  **What it costs in answers:** a file that uses such an `A` itself, or declares one, gets status 2 also when no import that it needs means the other;
+  `elab --all` has always said so. A left-out module that cannot be read stops, with status 2 and the reason, every declaration that needs an import;
+  no import is blamed for it.
 - **R8 Relaxed declarations** ([ADR 0023](0023-relaxed-mode.md)) are checked in the relaxed mode in both passes and never accepted.
 - **R9 The file's own public part must agree too.** (2026-12-22; confirmed by the owner the same day.) Lean writes a
   `module` file in parts, and what another `module` file imports is the public one: `mkModuleData` (1859) takes its constants from

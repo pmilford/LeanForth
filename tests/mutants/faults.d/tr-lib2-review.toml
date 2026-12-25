@@ -248,8 +248,8 @@ reason = "modules that do not pair with what Lean read of them are not told"
 [[fault]]
 id = "trlib2r-names-unmet"
 file = "src/cli/elab.fs"
-old = '''  dup exported-pass  0= el el-handed @ and if named-pass then ;'''
-new = '''  exported-pass ;'''
+old = '''  0= el el-handed @ and if named-pass then ;'''
+new = '''  drop ;'''
 test = "$GFORTH -r 16M tests/cli/elab.fs"
 reason = "what the names of a file without the header meant is not kept"
 

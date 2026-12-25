@@ -398,8 +398,7 @@ a body that is not exposed is missing. The real constants are in the private par
   sees may name a constant it does not see (`IO.Promise` names a private one); LeanForth's kernel checks the body,
   so it gets that constant as an axiom, of the type in the private part, and `unsafe` when the constant is unsafe or partial
   (`as-axiom`, as `addDecl` writes it). A safe body over such a one is refused here as in pass 2: the one refusal that is told as the import's
-  fault, status 4 (`cl-withheld?`, asked by `told?`). Before that, in either pass, the modules that Lean left out are read (`sure`): a
-  body can mean the safe constant of the same name in one of them, and then it is "two constants named". A private theorem that the file
+  fault, status 4 (`cl-withheld?`, asked by `told?`). Before that the modules that Lean left out are read (`sole?`, below). A private theorem that the file
   sees with its proof (`backward.privateInPublic`) is an axiom here too: the proof may need a hidden body.
   No slot of this pass is ever reported. The add path refuses the exported view (`parts-hidden?`, told by the
   Environment's own header) in every file but one whose `module` the front end's parser reads, and that file is
@@ -423,8 +422,11 @@ another Environment, for one declaration and go back.
 In an imported constant it is always an import's. An import's constant that the file sees comes from the private part
 of exactly the module that `const2ModIdx` names (of a theorem that several modules prove, the module whose object the environment has: ADR 0025, B-k), and must be what the file saw: the same object, or an axiom or
 a theorem of equal type and universe parameters. One that the file does not see is found by name in all the private
-parts, then in those of the modules Lean left out. Two constants of one name are one only as equal theorems
+parts, those of the modules Lean left out too. Two constants of one name are one only as equal theorems
 (`subsumesInfo`); any other two are refused where they are used, both modules named.
+One word asks for that, `sole?`: it reads the modules that Lean left out, once, before a constant of an import is taken, since an import can mean
+the one of that name in there. Pass 2 asks it of every name (`real-new`); pass 1 of an unsafe or partial constant, and of every name when no pass 2
+follows (`--trust-imports`, `pass-alone`). A module that cannot be read refuses each name, as a limit of LeanForth's.
 
 **The file's own public part** ([ADR 0024](../adr/0024-two-checks-of-a-module-file.md), R9). What a `module` file that imports this one reads is
 not the kernel's environment but what `mkModuleData` takes from `env.setExporting true`, and Lean code can give the two different

@@ -9,14 +9,10 @@ include recheck-cases.fs
 require ../../src/bridge/units-compare.fs
 
 \ ---- What this way does otherwise. A module that cannot be read refuses the whole file (a
-\ plain check refuses the declarations that need it), and a name of two modules is found
-\ without a declaration that needs it.
+\ plain check refuses the declarations that need an import).
 left-out  missing on
 T{ ends recheck-why string-text s" no such module" search nip nip  s" fine" verdict
    -> outcome-invalid true -1 }T
-P-with-A  s" e" type0 s" A" cst 1 def adds
-T{ ends s" e" verdict s" e" s" two constants named 'A', in P and Plain" why?
-   -> outcome-ok 2 true }T
 
 \ ---- When the imports of the finished file are asked for others than their modules' (a
 \ file with the header): another map of them than the first kernel call saw, or a constant
