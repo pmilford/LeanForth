@@ -86,7 +86,7 @@ macro: ptr-tag ( o -- tag ) @ 56 rshift ;macro
 macro: ptr-other ( o -- u ) @ 48 rshift 255 and ;macro
 macro: rc@ ( o -- rc ) @ rc-mask and ;macro
 \ lean_obj_tag: a scalar's value, else the object's tag.
-macro: obj-tag ( x -- tag ) dup 1 and if 1 rshift else @ 56 rshift then ;macro
+: obj-tag ( x -- tag ) dup 1 and if 1 rshift else @ 56 rshift then ;
 : cs-sz ( o -- u ) @ 32 rshift 65535 and ;
 
 \ ---- Checks of the checking variant (THROW codes)

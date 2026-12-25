@@ -36,11 +36,11 @@ create ints 0 box , -5 cell-to-int , int-bias negate cell-to-int , s" -184467440
 texts-begin
 texts+ ctor-get ctor-set ctor-put ctor-get-uint8 ctor-set-uint8 ctor-get-uint64
 texts+ ctor-set-uint64 array-get-core array-uget array-fget byte-array-uget closure-get
-texts+ closure-set closure-put class-alloc link!
+texts+ closure-set closure-put class-alloc link! array-uget-borrowed array-fget-borrowed
 texts-end constant by-hand-names
 \ The entries that read one object, by the kind they read.
 texts-begin
-texts+ is-exclusive is-shared ptr-tag ptr-other rc@ obj-tag ctor-num-objs ctor-obj-cptr
+texts+ is-exclusive is-shared ptr-tag ptr-other rc@ ctor-num-objs name-hash-ptr ctor-obj-cptr
 texts+ ctor-fields link@
 texts-end constant ctor-reads
 texts-begin
@@ -48,7 +48,7 @@ texts+ closure-arity closure-num-fixed closure-arg-cptr closure-fun@ closure-mis
 texts-end constant closure-reads
 texts-begin texts+ array-size array-get-size array-cptr
 texts-end constant array-reads
-texts-begin texts+ sarray-size sarray-cptr string-cptr
+texts-begin texts+ sarray-size sarray-cptr string-cptr string-size
 texts-end constant sarray-reads
 \ The entries that only compute with cells, besides the fixed widths and Float.
 texts-begin texts+ box unbox scalar? both-small? unbox2 page-of size-offset size-class
@@ -130,7 +130,10 @@ variable maker   variable equal   variable ins   variable outs   variable bad
   arr dup 1 array-get-core swap 1 [ lf-rt-inline order+ ] array-get-core [ order- ] =
   arr dup 0 array-uget rc@ swap drop arr 0 [ lf-rt-inline order+ ] array-uget [ order- ] rc@
   = and arr 0 box array-fget rc@ arr 0 box [ lf-rt-inline order+ ] array-fget [ order- ] rc@
-  = and bytes2 dup 1 byte-array-uget swap 1 [ lf-rt-inline order+ ] byte-array-uget [ order- ] = and ;
+  = and arr dup 1 array-uget-borrowed swap 1 [ lf-rt-inline order+ ] array-uget-borrowed [ order- ] = and
+  arr dup 0 array-get-core rc@ over 0 box [ lf-rt-inline order+ ] array-fget-borrowed [ order- ]
+  rc@ = nip and
+  bytes2 dup 1 byte-array-uget swap 1 [ lf-rt-inline order+ ] byte-array-uget [ order- ] = and ;
 : by-hand-fields ( -- flag )
   clo dup 1 closure-get swap 1 [ lf-rt-inline order+ ] closure-get [ order- ] =
   clo dup 1 6 box closure-set 1 closure-get clo dup 1 6 box
@@ -148,7 +151,7 @@ variable maker   variable equal   variable ins   variable outs   variable bad
 : all-entries ( -- n )
   0 rt-macros begin ?dup while dup object-entry? 0= if dup entry-check then swap 1+ swap
   macro-next repeat ;
-1 2 0 alloc-ctor to a-ctor  a-ctor 0 5 box ctor-set  a-ctor 1 6 box ctor-set
+1 2 8 alloc-ctor to a-ctor  a-ctor 16 77 ctor-set-uint64  a-ctor 0 5 box ctor-set  a-ctor 1 6 box ctor-set
 clo to a-closure  arr to an-array  bytes2 to an-sarray
 T{ all-entries 0> bad @ -> true 0 }T
 T{ by-hand by-hand-memory -> true true }T
