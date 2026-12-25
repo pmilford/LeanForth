@@ -94,10 +94,12 @@ T{ s" um" true asked s" lm" false asked s" m" true asked s" um" true asked
 T{ s" uw" false asked -> outcome-invalid }T
 T{ s" lm" true asked s" lp" true asked s" lum" true asked emitted @ cl cl-asking @
    -> outcome-ok outcome-ok outcome-invalid 4 true }T
-\ What the kernel says of an unsafe one that it was given is no such refusal.
-: said-of-m ( s | 0 outcome -- flag )
-  {: s outcome :} s if s outcome cl-refuse else outcome refused then  s" m" nm blame cl-withheld? cl-again ;
-T{ 0 outcome-invalid said-of-m  s" no" msg-new outcome-rejected said-of-m
-   s" no" msg-new outcome-invalid said-of-m -> false false true }T
+\ What the kernel says of an unsafe one that it was given is no such refusal, nor is a
+\ malformed record of a safe one (um).
+: said-of ( s | 0 outcome name -- flag )
+  {: s outcome name :} s if s outcome cl-refuse else outcome refused then  name blame cl-withheld? cl-again ;
+T{ 0 outcome-invalid s" m" nm said-of  s" no" msg-new outcome-rejected s" m" nm said-of
+   s" no" msg-new outcome-invalid s" m" nm said-of  s" no" msg-new outcome-invalid s" um" nm said-of
+   -> false false true false }T
 T{ cl-free cl cl-open slab-count world nmap-free -> 0 }T
 cr .( bridge/closure: done) cr bye
