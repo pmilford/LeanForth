@@ -1601,7 +1601,7 @@ unsafe def a : Nat := ping 3
 status 2
 says a: not supported yet by LeanForth: it uses the imported 'Lean.Expr.FoldConstsImpl.State': unsafe inductive types are not supported yet
 import Loose
-unsafe def a (s : Lean.Expr.FoldConstsImpl.State) : Nat := overState s
+unsafe def a : Nat := (fun (_ : Lean.Expr.FoldConstsImpl.State → Nat) => 3) overState
 === case unsafe-import-safe-user
 lean 1
 status 1
