@@ -233,7 +233,7 @@ s" F Unit.threeObj tobj 1 1 1 tobj" l+  s" C Unit.T 1 tobj 3" l+  s" A Unit.a 0 
   s" R 3" l+  s" O" l+  s" V 4 tobj num 102" l+  s" R 4" l+
 s" F Unit.lone tobj 1 1 1 tobj" l+  s" C Unit.P 1 obj 1" l+  s" A Unit.P 0 1 0 0" l+
   s" V 2 tobj num 50" l+  s" R 2" l+
-s" F Unit.enumValue tobj 0" l+  s" V 1 tobj ctor Unit.E 4 0 0 0 0" l+  s" R 1" l+
+s" F Unit.enumValue tobj 1 1 1 tobj" l+  s" V 2 tobj ctor Unit.E 4 0 0 0 0" l+  s" R 2" l+
 s" F Unit.enumField tobj 1 1 1 tobj" l+  s" V 2 tobj ctor Unit.E 4 0 0 0 0" l+
   s" V 3 obj ctor Unit.P 0 2 0 0 2 1 2" l+  s" V 4 tobj proj 1 3" l+  s" R 4" l+
 \ Slots: the variables of the join point's body, of what comes before it and of each
@@ -306,7 +306,7 @@ T{ 0 lean' Unit.three execute 1 lean' Unit.three execute 2 lean' Unit.three exec
 T{ 0 box lean' Unit.threeObj execute 8 box 1 one-field lean' Unit.threeObj execute
    2 box lean' Unit.threeObj execute -> 100 box 8 box 102 box }T
 T{ 9 box 0 one-field lean' Unit.lone execute -> 50 box }T
-T{ lean' Unit.enumValue execute @ 3 box lean' Unit.enumField execute -> 4 box 4 box }T
+T{ 3 box lean' Unit.enumValue execute 3 box lean' Unit.enumField execute -> 4 box 4 box }T
 T{ 3 box 5 box lean' Unit.slots execute 0 box 4 box lean' Unit.slots execute
    -> 41 box 24 box }T
 T{ 5 box 3 box lean' Unit.jump2 execute -> 7 box }T

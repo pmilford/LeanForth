@@ -119,7 +119,7 @@ variable macros          \ the newest entry of the inline table
 \ The words of a stack comment up to ")", counted before and after "--".
 : comment-word ( ins outs after? addr u -- ins outs after? )
   s" --" compare 0= if drop true exit then
-  if 1+ else swap 1+ swap then false ;
+  dup >r if 1+ else swap 1+ swap then r> ;
 : stack-counts ( "comment" -- ins outs )
   parse-name s" (" compare abort" macro: needs a stack comment"
   0 0 false begin parse-name-across dup 0= abort" ) missing"
@@ -128,10 +128,12 @@ variable macros          \ the newest entry of the inline table
 \ ?ck NAME is NAME in the checking variant, else nothing.
 : word, ( addr u -- ) s"  " bytes, bytes, ;
 \ The words that end the word around a body or use its return stack, loop or locals.
-texts-begin
-texts+ exit ?exit ; recurse >r r> r@ rdrop 2>r 2r> 2r@ 2rdrop i j unloop leave ?leave
-texts+ {: { >l lp@ lp!
-texts-end constant unsafe-words
+create unsafe-words
+  s" exit" counted, s" ?exit" counted, s" ;" counted, s" recurse" counted, s" >r" counted,
+  s" r>" counted, s" r@" counted, s" rdrop" counted, s" 2>r" counted, s" 2r>" counted,
+  s" 2r@" counted, s" 2rdrop" counted, s" i" counted, s" j" counted, s" unloop" counted,
+  s" leave" counted, s" ?leave" counted, s" {:" counted, s" {" counted, s" >l" counted,
+  s" lp@" counted, s" lp!" counted, 0 c, align
 : body-check ( "name" -- ) parse-name-across rt-checking if word, else 2drop then ;
 : body-word? ( addr u -- flag )
   2dup s" \" compare 0= if 2drop source nip >in ! true exit then
