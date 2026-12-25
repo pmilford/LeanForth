@@ -2530,7 +2530,9 @@ the review, not done).
 
 Approval status: proposed
 
-Status: **proposed** [kernel]; a change to the kernel, no code yet. The first text was reviewed (2026-12-25: nothing of high severity, five medium
+Status: **put off, not to be built as it stands** (2026-12-25) [kernel]; no code. Alone it makes all of Mathlib about 3 % dearer (section (d)), and the
+theorems it shortens pass under the limit of 1,000,000,000 steps. To be decided with the figures of the finished Mathlib run, together with the reuse
+of variables (section (i)): built both or neither. The first text was reviewed (2026-12-25: nothing of high severity, five medium
 points, repaired). Since then the order was changed to Lean's way first and the reuse of variables was put off (section (i)); **the order below has
 not been reviewed and was not built, not even as a trial**. The code needs its own review, and the owner's yes. Slice plan with words, tests and
 planted faults: [KERNEL_REPEATED_COMPARISONS.md](../design/KERNEL_REPEATED_COMPARISONS.md). Lean's lines are those of `type_checker.cpp` 4.35.0.
