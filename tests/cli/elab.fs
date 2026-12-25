@@ -1377,6 +1377,18 @@ T{ ' over-seen-kept s\" \nu: accepted on trust; axioms seen: none; uses 2 import
 \ one, in the full check too.
 T{ ' under-lost s\" \nu: accepted on trust; axioms seen: none; uses 2 imported constants, 1 of them believed" trusted-says
    ' under-lost s\" \nu: accepted; axioms: none; uses 2 imported constants" as-module -> 6 true 0 true }T
+\ One that no module holds: the file's code added `no`, which `sh` names, and the finished
+\ file lost it (imports-shown's last question, state-dropped).
+: under-none ( -- )
+  s" sh" it-type s" no" cst 1 def ci dup inc {: sh :}
+  world{ true exported-view!  s" P" nm  sh 1 md-part  sh 1 md-part module+
+  s" no" it-type 0 ax ci env+  s" u" it-type s" sh" cst thm add ;
+: under-none-kept ( -- ) under-none 1 ends-with ;
+: under-none-lost ( -- )
+  under-none  env @ hd dup inc  env @ tl tl hd dup inc  0 box env ! env+ env+ 1 ends-with ;
+T{ ' under-none-kept s\" \nu: not supported yet by LeanForth: it uses 'no', which is not what its module holds\n" trusted-says
+   ' under-none-lost s\" \nu: not supported yet by LeanForth: it uses 'no', which is not in the finished file\n" trusted-says
+   -> 2 true 2 true }T
 T{ ' unpaired-module s\" \nerror: the modules of the final environment and their files do not pair\n" trusted-says -> 4 true }T
 \ The same when a hidden constant was asked for before the end: 4, no internal fault.
 : unpaired-early ( -- )
