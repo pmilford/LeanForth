@@ -77,10 +77,11 @@ AArch64 (the scalar fields and Float32's bits are read by byte offset); `src/rt/
 refuses to load on any other. A size memory cannot hold (`mk-array` of 2^62, a capacity that
 is not a scalar) and a failed `ALLOCATE` are Lean's out-of-memory panic (`out-of-memory`).
 A count of 0 marks a persistent object (`mark-persistent`, which walks its children with a
-stack, not recursion); `inc` and `dec` leave it alone. Small objects (up to 4096 bytes) come
-from 512 size classes of 8 bytes, each with a free list and a bump pointer in 64 KiB pages
-carved from 4 MiB `ALLOCATE` chunks; a page's first cell holds its class size, so a freed
-object's size is found from its address and the header's low 48 bits can hold the free
+stack, not recursion, marks an object when it is pushed and never pushes one that is marked
+already, a module file's among them); `inc` and `dec` leave it alone. Small objects (up to
+4096 bytes) come from 512 size classes of 8 bytes, each with a free list and a bump pointer in
+64 KiB pages carved from 4 MiB `ALLOCATE` chunks; a page's first cell holds its class size, so
+a freed object's size is found from its address and the header's low 48 bits can hold the free
 worklist's link, as Lean's `lean_del_core` does. Larger objects use `ALLOCATE`. One heartbeat
 is counted per small allocation (`lean_alloc_small_object`: constructors, mpz numbers), none
 for `lean_alloc_object` (closures, arrays, scalar arrays). Freeing is a loop over a worklist,
@@ -166,6 +167,18 @@ cell, so a body in place must be about as short as the call or fold with the lit
 it (`3 ctor-get` is one fetch). `inc`, `dec`, `inc-ref` and `dec-ref` are longer: with them in
 place Lean's part of `Mathlib/Order/MinMax.lean` took 6.6 s, with a call of a word that calls
 nothing itself 5.5 s (measured 2026-12-22, processor seconds).
+
+**What it gains, and how to measure a change here.** On six Mathlib files (2026-12-25, first
+copies of `elab --all`, processor seconds, both ways under the same load) the words in place,
+with the emitter's literals and values passed on the stack and the shorter marking walk, take
+25 and 31 % off Lean's own code and 17 and 22 % off the whole first copy (two rounds, each
+scaled by the kernel's part, whose work is the same). Seconds on a busy machine differ by 3 to
+10 % from run to run, so a small change is judged by the processor's count of instructions
+(`perf_event_open`, user mode, children included), which repeats to 0.02 %: 1,034.7 G
+instructions before, 854.7 G after. By that count the marking walk gives 4.0 %, the four
+array, string and name reads added last 0.3 %, `obj-tag` in place -0.1 % (so it is a call),
+and shorter paths in `alloc-small`, `dec-child` and `inc-cells` 0.24 %, too little to keep.
+What is left is flat: the dearest word, `inc`, has 3.6 % of Lean's part.
 
 Each entry has one of three forms, the replaceable boundary, chosen before the runtime loads
 (`src/rt/words.fs`, "Forms"): inline (the default), reference (`rt-form-reference NAME`: its
