@@ -496,6 +496,47 @@ public meta import Lax
 open Lean Elab Command
 private_only helper : True
 run_cmd liftCoreM <| exposed `over_helper (.sort .zero) (mkConst `helper)
+=== module NumA
+module
+@[expose] public def A : Nat := 1
+=== module AxA
+module
+public axiom A : Nat
+=== module UnsafeA
+module
+@[expose] public unsafe def A : Nat := A
+=== module OverA
+module
+public meta import Lean
+import NumA
+public meta import Lax
+open Lean Elab Command
+run_cmd liftCoreM <| exposed `v (mkConst ``Nat) (mkConst `A)
+public theorem pv : v = 1 := by rfl
+=== module OverAxA
+module
+public meta import Lean
+import AxA
+public meta import Lax
+open Lean Elab Command
+run_cmd liftCoreM <| exposed `v (mkConst ``Nat) (mkConst `A)
+=== module OverUnsafeA
+module
+public meta import Lean
+import UnsafeA
+public meta import Lax
+open Lean Elab Command
+set_option debug.skipKernelTC true in
+run_cmd liftCoreM <| exposed `v (mkConst ``Nat) (mkConst `A)
+=== module OtherA
+module
+@[expose] public def A : Nat := 2
+=== module HidesA
+module
+public meta import Lean
+public import Faces
+open Lean Elab Command
+run_cmd liftCoreM <| faced .defn `A (.defnDecl { name := `A, levelParams := [], type := mkConst ``Nat, value := mkRawNatLit 2, hints := .abbrev, safety := .safe, all := [`A] }) none
 === case kernel-asked
 says t: accepted; axioms: none;
 says u: accepted; axioms: none;
@@ -1441,6 +1482,63 @@ module
 import Twice1
 import Twice2
 theorem t : over_helper = over_helper := rfl
+=== case left-out-one
+says u: accepted; axioms: none; uses
+trusted-says u: accepted on trust; axioms seen: none; uses
+module
+import OverA
+theorem u : v = 1 := pv
+=== case left-out-namesake-wrong
+status 2
+says t: not supported yet by LeanForth: it uses the imported 'v': two constants named 'A', in OtherA and NumA
+trusted-says t: not supported yet by LeanForth: it uses the imported 'A': two constants named 'A', in OtherA and NumA
+never t: accepted
+module
+import OtherA
+import OverA
+theorem t : v = 2 := rfl
+=== case left-out-namesake-right
+status 2
+says u: not supported yet by LeanForth: it uses the imported 'v': two constants named 'A', in OtherA and NumA
+never rejected
+module
+import OtherA
+import OverA
+theorem u : v = 1 := pv
+=== case left-out-namesake-false
+status 2
+says no: not supported yet by LeanForth: it uses
+never no: accepted
+module
+import OtherA
+import OverA
+theorem t : v = 2 := rfl
+theorem no : False := absurd (t.symm.trans pv) (by decide)
+=== case left-out-axiom-namesake
+status 2
+says t: not supported yet by LeanForth: it uses the imported 'v': two constants named 'A', in OtherA and AxA
+trusted-says t: not supported yet by LeanForth: it uses the imported 'A': two constants named 'A', in OtherA and AxA
+never t: accepted
+module
+import OtherA
+import OverAxA
+theorem t : v = 2 := rfl
+=== case left-out-unsafe-one
+status 4
+says t: not checked: it uses the imported 'A': the constant 'A' is unsafe or partial, and a safe constant uses it
+never t: accepted
+module
+import OverUnsafeA
+theorem t : v = v := rfl
+=== case left-out-unsafe-namesake
+status 2
+says t: not supported yet by LeanForth: it uses the imported 'v': two constants named 'A', in HidesA and UnsafeA
+trusted-says t: not supported yet by LeanForth: it uses the imported 'v': two constants named 'A', in HidesA and UnsafeA
+never t: accepted
+module
+import HidesA
+import OverUnsafeA
+theorem t : v = v := rfl
 === case missing-in-public
 says Claim: accepted; axioms: none;
 says claim_holds: accepted; axioms: none;

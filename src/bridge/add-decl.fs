@@ -329,17 +329,15 @@ lf-bridge set-current
 : exported-view! ( flag -- ) exported-view ! ;
 lf-bridge-private set-current
 \ An imported constant that is unsafe or partial, which only a declaration of such a
-\ mode gets past the audit with: Lean's module files do not say how its group was given.
-\ One the declaration does not name itself is used by a safe constant of the import,
-\ which is wrong.
-: culprit-left-out? ( -- flag )
-  mode 1 <> cl-withheld? and ;
+\ mode gets past the audit with (bar-exc): Lean's module files do not say how its group
+\ was given. One the declaration does not name itself is used by a safe constant of the
+\ import, which is wrong.
 : culprit-step ( e w -- flag )
   over expr-kind k-const <> if 2drop true exit then
   swap const-name cl-culprit name-eq swap walk-n +! false ;
 : names-culprit? ( e -- flag ) ['] culprit-step walked 0<> ;
 : left-out-need? ( val kind -- flag )
-  culprit-left-out? 0= if 2drop false exit then
+  cl-withheld? 0= if 2drop false exit then
   over val-type names-culprit? -rot val-value dup if names-culprit? then or ;
 : left-out-exc ( -- exc )
   cl-culprit s" it uses the imported '" msg-new swap msg-name+

@@ -150,8 +150,8 @@ reason = "the freeing at a question's end lets a sync task run"
 [[fault]]
 id = "pin-recheck-units-open"
 file = "src/bridge/recheck.fs"
-old = '''if stopped-why exit then  units-checked ks-leave ;'''
-new = '''if stopped-why exit then  [ lf-rt-private >order ] pinned off [ previous ]  units-checked ks-leave ;'''
+old = '''  imports-checked units-checked ks-leave ;'''
+new = '''  imports-checked  [ lf-rt-private >order ] pinned off [ previous ]  units-checked ks-leave ;'''
 test = "$GFORTH tests/bridge/pinned.fs"
 reason = "the second check's verdicts are made with other tasks let in"
 

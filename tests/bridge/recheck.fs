@@ -38,7 +38,7 @@ T{ ends s" e" verdict s" t" verdict  s" Q1" nm ks-library-of 0<>  s" Q2" nm ks-l
 : stopped-check ( -- broken? refusals verdict )
   real-hidT as-hidT  s" t" by-hidT adds  kenv' final !
   pass-free env-source rv rv-source !  final @ rv rv-kenv !  final @ rv rv-env !  mk-empty-array rv rv-hidden !
-  started drop imports-checked drop  other-session units-checked
+  started drop imports-checked  other-session units-checked
   ks-broken? refusals s" t" nm refused-as ;
 T{ stopped-check -> true 0 0 }T
 

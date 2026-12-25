@@ -124,6 +124,7 @@ lf-bridge set-current
 : cl-refuse ( s outcome -- )
   cl-ok? if cl cl-status ! cl cl-why ! else drop dec then ;
 lf-bridge-private set-current
+: cl-unsupported ( -- ) outcome-unsupported cl cl-status ! ;   \ no import's fault
 : invalid ( s -- ) outcome-invalid cl-refuse ;
 : bad-shape ( c-addr u -- ) 2>r s" malformed " msg-new 2r> msg+ invalid ;
 : blame ( name -- ) cl-culprit if drop else counted cl cl-about ! then ;

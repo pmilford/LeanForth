@@ -103,7 +103,10 @@ variable not-asked   \ what stands for the Environment until the import, or 0 af
 :noname ( -- )
   runtime-first-marked not-asked @ <> if exit then  not-asked off
   import-fails @ 0= if imported-kenv file! then ; is text-imported
+\ (The import is over before the first declaration, as in Lean, where the first check asks
+\ the modules that it read: with --trust-imports.)
 : add ( decl -- )
+  el el-trust @ if text-imported then
   >r env @ dup inc 0 0 r> 0 box add-decl
   dup obj-tag if 0 ctor-get env ! else drop then ;
 : ended ( own stage1 -- ) env @ swap environment as-env option-some final ! ;
@@ -1183,7 +1186,8 @@ T{ ' false-module s" accepted: 0 declarations; refused: 1" as-module -> 1 true }
 T{ ' gone-module s" t: not checked: it uses the imported 'gone': unknown constant" as-module
    -> 4 true }T
 \ The second check that cannot begin; a file with an error of Lean's, which has none.
-: unpaired-module ( -- ) good-module  s" Q" nm 1 0 box listed+  1 ends-with ;
+: unpaired-module ( -- )
+  s" hidA" hid-thm with-P  s" Q" nm 1 0 box listed+  by-hidT  1 ends-with ;
 T{ ' unpaired-module s" error: the modules of the final environment and their files do not pair"
    as-module -> 4 true }T
 T{ ' errors-only s" not accepted: Lean reported errors" as-module -> 1 true }T
@@ -1318,6 +1322,13 @@ T{ ' with-helper s\" \naccepted on trust: 1 declarations and 1 more the elaborat
   world{ true exported-view!  s" P" nm shown-over dup dup inc 1 md-part swap hid-def 2 md-part module+
   s" u" it-type s" sh" cst thm add-seeing  1 ends-with ;
 T{ ' over-hidden s\" \nu: accepted on trust; axioms seen: none; uses 2 imported constants, 1 of them believed" trusted-says -> 6 true }T
+\ When another module hides a constant of that name, it is not known which one is meant: refused,
+\ as in the full check (ADR 0024 R7).
+: over-hidden-two ( -- )
+  world{ true exported-view!  s" P" nm shown-over dup dup inc 1 md-part swap hid-def 2 md-part module+
+  s" Q" nm 0 md-part s" hid" prop 0 ax ci 1 md-part module+
+  s" u" it-type s" sh" cst thm add  0 ends-with ;
+T{ ' over-hidden-two s\" \nu: not supported yet by LeanForth: it uses the imported 'sh': two constants named 'hid', in P and Q\n" trusted-says -> 2 true }T
 \ Lean code of the file that replaces an import, before it is used or after, or adds one of no
 \ module: what was checked is not what the finished file or the module says.
 : it-other ( -- cinfo ) s" it" prop 0 ax ci ;
@@ -1361,8 +1372,11 @@ T{ ' lost-import s\" \nt: not supported yet by LeanForth: it uses 'it', which" t
 : under-lost ( -- ) over-seen u-and-sh 0 box env ! env+ env+ 1 ends-with ;
 T{ ' over-seen-kept s\" \nu: accepted on trust; axioms seen: none; uses 2 imported constants, 1 of them believed" trusted-says
    ' under-other s\" \nu: not supported yet by LeanForth: it uses 'it', which was another constant when it was elaborated\n" trusted-says
-   ' under-lost s\" \nu: not supported yet by LeanForth: it uses 'it', which is not in the finished file\n" trusted-says
-   -> 6 true 2 true 2 true }T
+   -> 6 true 2 true }T
+\ One that the finished file lost, and its module holds as it was shown: what `sh` means is that
+\ one, in the full check too.
+T{ ' under-lost s\" \nu: accepted on trust; axioms seen: none; uses 2 imported constants, 1 of them believed" trusted-says
+   ' under-lost s\" \nu: accepted; axioms: none; uses 2 imported constants" as-module -> 6 true 0 true }T
 T{ ' unpaired-module s\" \nerror: the modules of the final environment and their files do not pair\n" trusted-says -> 4 true }T
 \ The same when a hidden constant was asked for before the end: 4, no internal fault.
 : unpaired-early ( -- )
@@ -1399,7 +1413,10 @@ T{ ' other-written other-imports-said -> 2 true }T
   id-proof with-it  import-fails on text-imported import-fails off  by-it 1 ends-with ;
 T{ ' other-text other-imports-said ' other-regions other-imports-said
    ' other-modules other-imports-said ' other-datas other-imports-said
-   ' failed-import other-imports-said -> 2 true 2 true 2 true 2 true 2 true }T
+   -> 2 true 2 true 2 true 2 true }T
+\ (Without the modules that Lean read, an import's name is refused as it is met, too.)
+T{ ' failed-import s\" \nerror: the file's code changed or reloaded what the file imports, so what its imports hide cannot be believed\nt: not supported yet by LeanForth: it uses the imported 'it': the modules" trusted-says
+   ' failed-import s\" \naccepted on trust: 0 declarations; refused: 1" trusted-says -> 2 true 2 true }T
 \ What the trust holds is let go: the marks; the header is the caller's as before.
 : final-whole ( -- env ) final @ 0 ctor-get ;
 : final-env ( -- kenv ) final-whole base-of ;

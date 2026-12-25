@@ -16,7 +16,7 @@ include base-double.fs
 \ ---- A file over the world of module-double.fs.
 variable final   variable public'   \ and the public part of its module, or 0
 : world{ ( -- )
-  recheck-free ks-close refusals-free  0 public' !  world{ true exported-pass ;
+  recheck-free ks-close refusals-free  0 public' !  world{ true exported-pass  false pass-alone ;
 : imports'? ( cinfo -- flag ) cinfo-nm field-of scalar? 0= ;
 : own-of ( list -- list' )
   0 box swap [: ( own cinfo -- own' )
@@ -143,11 +143,20 @@ with-e1 by-e1 adds-seeing
 T{ s" t" verdict s" t" axioms# ends s" t" verdict s" t" axioms# 2 hidden#
    -> 0 2 outcome-ok 0 2 2 }T
 with-e1 by-e1 adds
+: parts-said? ( -- code flag )   \ why the hidden parts are not there
+  s" t" verdict s" t" s" the modules of the final environment and their files do not pair" why? ;
+T{ parts-said? -> 2 true }T
+\ (The same for each later name: none is taken from modules that were not read.)
+: with-e1-e2 ( -- )
+  s" e1" A s" hid2" cst 1 def ci s" e2" A s" hidA" cst 1 def ci {: e e' :}
+  world{ P a-info ref e ref e' ref 3 md-part  a-info ref e e' s" hid2" A s" hidA" cst thm ci hidA 5 md-part module+ ;
+with-e1-e2 by-e1 adds  s" u" A s" e2" cst thm adds
+T{ parts-said? s" u" verdict s" u" s" do not pair" why? -> 2 true 2 true }T
+with-e1 by-e1 adds
 : limit-said? ( -- code flag )
   s" t" verdict s" t" s" cannot check without the hidden parts of the imports" why? ;
-T{ limit-said? -> 2 true }T
 with-e1  s" R" nm 1 main-P listed+
-T{ kenv' by-e1 add obj-tag limit-said? -> 0 2 true }T
+T{ kenv' by-e1 add obj-tag parts-said? -> 0 2 true }T
 \ Another file sees no more than its Environment.
 with-e1 full-view' false exported-pass
 T{ kenv' by-e1 add obj-tag s" t" s" unknown constant 'hid2'" why? -> 0 true }T
@@ -377,22 +386,21 @@ T{ ends spoil-read recheck-free ks-close heap-spoiled -> outcome-ok 0 }T
 by-plain-A
 T{ mp-modules spoil-read ends heap-spoiled s" e" verdict -> 2 outcome-ok 0 0 }T
 [undefined] by-hand-over [if]   \ (units.fs: the whole file is refused)
+\ (Of a file whose left-out module cannot be read, what uses no import is still checked.)
 left-out  missing on
-T{ ends s" e" verdict s" e" s" no such module" why? s" fine" verdict -> outcome-ok 4 true 0 }T
+T{ ends s" e" verdict s" e" s" no such module" why? s" fine" verdict -> outcome-ok 2 true 0 }T
 [then]
 
-\ A name that proves to be two constants' only when that module is read, for another one:
-\ what was checked over the first is checked again, and refused. (The session's base is there:
-\ without Eq the left-out modules are read as the session opens.)
+\ A name that is two constants' only by that module: refused, both named, whether another name
+\ needs the module or not (ADR 0024 R7: the import that uses it can mean either).
 : consts ( list -- a ) mk-empty-array swap [: ( a cinfo -- a' ) dup inc array-push ;] list-each ;
 : over-Plain ( shared hidD -- ) {: shared d :}
   world{ shared ref s" hidD" type0 0 ax ci with consts  shared d with consts P-over-Plain ;
 : P-with-A ( -- )
   none quotient s" A" type0 0 ax ci with  s" hidD" type0 s" gone" cst 1 def ci over-Plain ;
-[undefined] by-hand-over [if]   \ (units.fs: refused, as every module is read first)
 P-with-A  s" e" type0 s" A" cst 1 def adds
-T{ ends s" e" verdict 0 hidden# -> outcome-ok 0 0 }T
-[then]
+T{ ends s" e" verdict s" e" s" two constants named 'A', in P and Plain" why?
+   -> outcome-ok 2 true }T
 P-with-A  s" e" type0 s" A" cst 1 def adds  s" e2" type0 s" hidD" cst 1 def adds  fine adds
 T{ ends s" e" verdict s" e" s" two constants named 'A', in P and Plain" why?
    s" e2" verdict s" e2" s" unknown constant 'gone'" why? s" fine" verdict
@@ -401,8 +409,11 @@ T{ ends s" e" verdict s" e" s" two constants named 'A', in P and Plain" why?
 \ That module read, and no name of two: what was checked stands.
 none quotient hidD over-Plain  s" e" type0 s" hidD" cst 1 def adds
 T{ ends s" e" verdict 1 hidden# mp-modules -> outcome-ok 0 1 2 }T
-\ A constant of the file's that only that module has too (A): found, though the module was
-\ read after the file's names were first looked up.
+\ A constant of the file's that only that module has too (A): found, also when no other name
+\ needs the module.
+none quotient hidD over-Plain  s" A" type0 0 ax adds
+T{ ends s" A" verdict s" A" s" two constants named 'A', in this file and in Plain" why?
+   -> outcome-ok 2 true }T
 none quotient hidD over-Plain  s" A" type0 0 ax adds  s" e" type0 s" hidD" cst 1 def adds
 T{ ends s" A" verdict s" A" s" two constants named 'A', in this file and in Plain" why?
    -> outcome-ok 2 true }T
@@ -552,14 +563,29 @@ T{ over-v ends s" t" s" two constants named 'A', in Q and Plain" why? s" t" verd
 world{ true 1 Q-with-A  s" A" v-over 0 Plain's-A
 T{ s" it uses the imported 'A': two constants named 'A', in Q and Plain" own-over-A -> 2 false true }T
 world{ true 1 Q-with-A  s" A" v-over 0 Plain's-A  missing on
-T{ s" it uses the imported 'A', which LeanForth cannot check without the hidden parts" own-over-A
-   -> 2 false true }T
-\ With a safe A in Q nothing more is read.
+T{ s" it uses the imported 'A': no such module" own-over-A -> 2 false true }T
+\ With a safe A in Q pass 1 reads nothing more, and the check that counts refuses it: v may
+\ mean Plain's. So too when the file sees Q's A, and behind another constant.
+: v-refused? ( -- outcome code flag )
+  ends s" t" verdict s" t" s" two constants named 'A', in Q and Plain" why? ;
 world{ false 0 Q-with-A  s" A" v-over 0 Plain's-A
-T{ over-v mp-modules -> 0 false false 2 }T
+T{ over-v mp-modules v-refused? -> 0 false false 2 outcome-ok 2 true }T
+world{ true 0 Q-with-A  s" A" v-over 0 Plain's-A
+T{ over-v mp-modules v-refused? -> 0 false false 0 outcome-ok 2 true }T
+world{ false 0 Q-with-A  s" mid" v-over mid-A Plain's-A
+T{ over-v v-refused? -> 0 false false outcome-ok 2 true }T
+\ Pass 1 alone (--trust-imports) refuses it itself, but for what it does not look behind.
+world{ false 0 Q-with-A  s" A" v-over 0 Plain's-A  true pass-alone
+T{ over-v -> 2 false true }T
+world{ true 0 Q-with-A  s" A" v-over 0 Plain's-A  true pass-alone
+T{ over-v -> 2 false true }T
+world{ false 0 Q-with-A  s" mid" v-over mid-A Plain's-A  true pass-alone
+T{ over-v -> 0 false false }T
+world{ true 0 Q-with-A  s" A" v-over 0 Plain's-A  true pass-alone  missing on
+T{ over-v s" t" s" no such module" why? -> 2 false false true }T
 \ A module that cannot be read: which A is meant is not known, so no import is blamed.
 world{ false 1 Q-with-A  s" A" v-over 0 Plain's-A  missing on
-T{ over-v marked-A? s" t" s" cannot check without the hidden parts of the imports" why?
+T{ over-v marked-A? s" t" s" no such module" why?
    -> 2 false false false true }T
 \ The same for the next constant that names it, when no module is read any more.
 : v-and-mid ( -- )   \ P shows both, each over A
@@ -570,7 +596,8 @@ T{ over-v  s" t2" type0 s" mid" cst 1 def s" t2" over-e-by
    -> 2 false false 2 false false }T
 [undefined] by-hand-over [if]   \ (units.fs: the whole file is refused)
 world{ false 1 Q-with-A  s" mid" v-over mid-A Plain's-A  missing on
-T{ over-v ends s" t" s" no such module" why? marked-A? -> 0 false false outcome-ok true false }T
+T{ over-v ends s" t" verdict s" t" s" no such module" why? marked-A?
+   -> 0 false false outcome-ok 2 true false }T
 [then]
 
 \ ---- The modules and their regions: a module without data has none; anything else that does

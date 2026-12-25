@@ -52,8 +52,8 @@ reason = "another object than the file saw with its body taken as the same"
 [[fault]]
 id = "k3-left-out-unread"
 file = "src/bridge/recheck.fs"
-old = '''  rv rv-rest @ if exit then true rv rv-rest !  mp-rest mp-index'''
-new = '''  rv rv-rest @ if exit then true rv rv-rest !'''
+old = '''true rv rv-rest !  mp-rest mp-index'''
+new = '''true rv rv-rest !'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "a module that Lean left out never read"
 
@@ -77,7 +77,7 @@ reason = "a declaration over a refused one of the file goes to the kernel withou
 [[fault]]
 id = "k3-clash-unseen"
 file = "src/bridge/recheck.fs"
-old = '''  dup found-real sure-marked over clash? if drop clashing exit then'''
+old = '''  dup sole? if dup found-real else 0 then'''
 new = '''  dup found-real'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "two constants of one name in hidden modules: the first taken"
@@ -205,14 +205,6 @@ old = '''  unexplained? if exported-text exit-undecided'''
 new = '''  false if exported-text exit-undecided'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a refusal over the exported view blamed on the import"
-
-[[fault]]
-id = "k3-late-clash-stands"
-file = "src/bridge/recheck.fs"
-old = '''  rv rv-clashed @ <> if reopened else outcome-ok then'''
-new = '''  drop outcome-ok'''
-test = "$GFORTH tests/bridge/recheck.fs"
-reason = "what was checked before a name proved to be two constants' kept"
 
 [[fault]]
 id = "k3-hidden-refused"
@@ -364,14 +356,6 @@ test = "$GFORTH tests/bridge/recheck.fs"
 reason = "a theorem the file sees taken from another module that has an equal one"
 
 [[fault]]
-id = "k3-twins-found-once"
-file = "src/bridge/recheck.fs"
-old = '''  dup ok? if needs-met drop then ;'''
-new = '''  ;'''
-test = "$GFORTH tests/bridge/recheck.fs"
-reason = "a name of the file's in a module read late is not found"
-
-[[fault]]
 id = "k3-over-twin-alone"
 file = "src/bridge/recheck.fs"
 old = '''    2dup library-named? over rests-over? or if rv rv-over mark-on else drop then ;]'''
@@ -428,3 +412,11 @@ new = '''rv rv-why held-go
   mp-free  rv /rv erase ;'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "a module read in the first check is let go while that check's session still holds its constants"
+
+[[fault]]
+id = "k3-twins-unfound"
+file = "src/bridge/recheck.fs"
+old = ''': imports-checked ( -- ) twins-found library-needs ;'''
+new = ''': imports-checked ( -- ) library-needs ;'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "a name of the file's that an import has too is not found"
