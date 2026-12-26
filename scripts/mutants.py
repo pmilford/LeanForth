@@ -463,7 +463,7 @@ def end_large(mark, done, ended):
     while not done.wait(0.5):
         for process in marked(mark):
             try:
-                used = re.findall(r"^Vm(?:RSS|Swap):\s+(\d+)", (process / "status").read_text(), re.M)
+                used = re.findall(r"^Vm(?:RSS|Swap):\s+(\d+)", (process / "status").read_text(errors="replace"), re.M)
             except OSError:
                 continue
             if sum(map(int, used)) > MEMORY:
@@ -484,8 +484,8 @@ def run_test(command, cwd, env, timeout):
                                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                stderr=subprocess.STDOUT, start_new_session=True)
     done, ended = threading.Event(), []
-    threading.Thread(target=end_large, args=(mark, done, ended), daemon=True).start()
     try:
+        threading.Thread(target=end_large, args=(mark, done, ended), daemon=True).start()
         output, _ = process.communicate(timeout=CLOCK * timeout)
         if ended:
             return 137, output + b"\nended: it used more memory than a test may\n"

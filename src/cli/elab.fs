@@ -1030,7 +1030,7 @@ defer elab-all ( -- )
     ." , the first: " el el-cause @ string-text .text then ;
 : .in-short ( -- )
   cut-short? el el-told @ 0= or if .stopped exit then
-  no-errors? 0= if ." Lean reported errors; no declaration counts as accepted" exit then
+  no-errors? 0= if ." Lean reported errors; no declaration counts as accepted" .not-leans exit then
   t-accepted# ." ; refused: " el el-refused @ .decimal .not-leans ;
 \ (The status does not show that an answer lacks binder names: the line itself, then.)
 : also-bare ( c-addr u -- ) ." ; " .bare ;
