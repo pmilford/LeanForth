@@ -39,8 +39,9 @@
 \   exported-pass ( flag -- )  true: pass 1 begins, for a file with a `module` header:
 \       a refusal of an import is LeanForth's limit (exported-view!), but for a safe
 \       constant over an unsafe or partial one; and a constant that only an import's body
-\       names is an axiom, unsafe when the constant is unsafe or partial. False: another
-\       file, or pass 1 is over.
+\       names is an axiom, unsafe when the constant is unsafe or partial. An import that
+\       the kernel rejects over this view is assumed (session.fs's ks-assumes!), unless
+\       pass-alone. False: another file, or pass 1 is over.
 \   pass-alone ( flag -- )  true: no second check will follow (--trust-imports), so a name
 \       that two modules have is refused in this one, as recheck does
 \   named-pass ( -- )  pass 1 of a file without that header, when what its names meant is
@@ -322,9 +323,14 @@ lf-bridge-private set-current
 lf-bridge set-current
 : pass-alone ( flag -- ) rv rv-alone ! ;
 : named-pass ( -- ) 0 0 ['] met-mine? ks-over! ;
+lf-bridge-private set-current
+\ Asked when an import is rejected, not when the pass begins: only a pass that another one
+\ follows gives no verdict.
+: followed? ( -- flag ) rv rv-alone @ 0= ;
+lf-bridge set-current
 : exported-pass ( flag -- )
-  dup exported-view!
-  if ['] shown-finds 0 ['] met-mine? else 0 0 0 then ks-over! ;
+  dup exported-view!  dup if ['] shown-finds 0 ['] met-mine? else 0 0 0 then ks-over!
+  if ['] followed? ks-assumes! then ;
 lf-bridge-private set-current
 
 \ ---- The names of the unit being checked that are the file's own.
@@ -470,8 +476,14 @@ lf-bridge-private set-current
   now-name dup two-of s" this file and in " msg+ swap mp-home in-module ;
 \ (A reason that says itself what is used stands alone, however deep it was met.)
 : says-use? ( -- flag ) cl-reason dup if string-text s" it uses '" string-prefix? then ;
+: wrong-import? ( -- flag ) cl-reason 0= cl-outcome outcome-rejected = and ;
+\ (The user's own Lean takes the file: the fault is not in it.)
+: import-text ( -- s )
+  need-text  wrong-import? cl-culprit mp-home 0< 0= and 0= if exit then
+  s" ; it is of the module " msg+ cl-culprit mp-home in-module
+  s" , and Lean does not check imports" msg+ ;
 : needs-text ( -- s )
-  cl-culprit 0<> says-use? 0= and if need-text else cl-reason counted then ;
+  cl-culprit 0<> says-use? 0= and if import-text else cl-reason counted then ;
 : kernel-text ( outcome -- s )
   >r s" LeanForth's kernel refused it over the real constants of its imports (" msg-new
   r> ks-code ?dup if nip lf-diag-name else outcome-text then msg+ s" )" msg+ ;

@@ -154,11 +154,7 @@ lf-bridge-private set-current
 : own? ( name -- flag ) ib ib-names @ member? ;
 
 \ ---- What mentions the block; what holds an mdata node.
-: mention-step ( e w -- flag )
-  dup walk-n @ if 2drop false exit then
-  over expr-kind k-const <> if 2drop true exit then
-  swap const-name own? swap walk-n ! false ;
-: mentions? ( e -- flag ) ['] mention-step walked 0<> ;
+: mentions? ( e -- flag ) ['] own? const-first 0<> ;
 \ Lean's kernel reads parts of a block as written, where an mdata node hides what is
 \ under it; LeanForth's kernel sees no mdata. The places (inductive.cpp), each stopping
 \ the build where the two readings differ:

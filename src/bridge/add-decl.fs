@@ -609,9 +609,6 @@ lf-diag-non-valid 1+ ' no-exc xt-table: named-rules
 : type-first ( how ind-type -- how x | how 0 )
   tuck member-first dup if rot drop exit then
   drop swap 2 ctor-get ['] member-first list-first ;
-: val-first ( how val kind -- how x | how 0 )
-  {: v k :}  v val-type over execute ?dup if exit then
-  v k val-value dup if over execute then ;
 : def-first ( how val -- how x | how 0 ) kind-defn val-first ;
 : decl-first ( how -- x | 0 )
   kd kd-decl @ dup decl-kind {: d k :}
@@ -621,11 +618,7 @@ lf-diag-non-valid 1+ ' no-exc xt-table: named-rules
 \ The kernel's refusal alone can rest on a stand-in: what the audit finds, but for a count
 \ of levels, is so whatever that constant is. (ask.fs takes it back when the two types of
 \ the refusal show that it does not.)
-: stand-in-step ( e w -- flag ) {: e w :}   \ the first one's name, kept in walk-n
-  w walk-n @ if false exit then
-  e expr-kind k-const <> if true exit then
-  e const-name dup stands-in? if w walk-n ! else drop then false ;
-: stand-in-of ( e -- name | 0 ) ['] stand-in-step walked ;
+: stand-in-of ( e -- name | 0 ) ['] stands-in? const-first ;
 : user-noted ( -- ) ['] stand-in-of decl-first ?dup if user-told then ;
 : verdict-exc ( outcome -- exc )
   ks-clash ?dup if nip clash-exc exit then

@@ -118,6 +118,10 @@ lf-bridge set-current
 \ definition's field 3, a theorem's or opaque's 2.
 : val-value ( val kind -- e | 0 )
   dup simple-kind? swap kind-axiom <> and if 1 ctor-get else drop 0 then ;
+\ how ( e -- x | 0 ) asked of the type, then of the value, until one gives an x.
+: val-first ( how val kind -- how x | how 0 )
+  {: v k :}  v val-type over execute ?dup if exit then
+  v k val-value dup if over execute then ;
 : val-all ( val kind -- list | 0 )
   case kind-defn of 3 ctor-get endof kind-axiom of drop 0 endof
     drop 2 ctor-get 0 endcase ;

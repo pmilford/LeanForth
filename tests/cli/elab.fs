@@ -1100,6 +1100,14 @@ T{ ' unsupported elab-of s" u: not supported yet" many  ' dropped elab-of s" acc
 \ With --json the summary object is always the last line, with the reason and the status.
 T{ ' ends-late s\" {\"format\":\"leanforth-elab-report\",\"version\":\"0.1\",\"stopped\":\"the file ended the process itself\",\"leanErrorsShown\":false,\"accepted\":1," by-json -> 2 true }T
 T{ ' ends-itself s\" \"wrongAttempts\":0,\"status\":2}\n" by-json -> 2 true }T
+\ No line says "accepted" over a session that has an import assumed (ADR 0024): a fault, in a run
+\ that ends and in one cut short.
+: assumed-in ( -- ) 1 ks ks-assumed ! ;
+: over-assumed ( -- ) good assumed-in ;
+: late-assumed ( -- ) truth add assumed-in  0 io-exit ;
+T{ ' over-assumed s" error: internal fault: an import was taken unchecked; nothing of the file counts" says
+   ' over-assumed s" : accepted" says  ' late-assumed s" : accepted" says -> 5 true 5 false 5 false }T
+T{ ' over-assumed zero-counts by-json  ' late-assumed zero-counts by-json -> 5 true 5 true }T
 \ What the file printed without an end of line does not reach the first line of the report.
 : leaves-open ( -- ) ." {forged" good ;
 T{ ' leaves-open s\" {forged\n\n{\"declaration\":\"p\"" by-json -> 0 true }T

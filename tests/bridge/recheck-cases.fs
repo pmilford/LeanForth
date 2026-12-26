@@ -189,8 +189,26 @@ T{ 0 box kenv-header  s" x" nm kenv-header -> 0 0 }T
 : by-pT ( -- decl ) s" t" T s" _private" cst thm ;
 pT with-pT by-pT adds
 T{ s" t" verdict ends s" t" verdict s" t" axioms# -> 0 outcome-ok 0 2 }T
-s" p" T s" hidA" cst thm ci with-pT  s" t" T s" p" cst thm adds
-T{ limit-said? -> 2 true }T
+\ The public one, with its proof, is rejected over the axiom T: assumed in pass 1, and accepted
+\ over the real T in pass 2, whose session assumes nothing.
+: by-p ( value -- ) s" p" T 3 roll thm ci with-pT  s" t" T s" p" cst thm adds ;
+s" hidA" cst by-p
+T{ s" t" verdict ks-assumed#  ends s" t" verdict s" t" axioms# ks-assumed#
+   -> 0 1 outcome-ok 0 2 0 }T
+\ Wrong whatever is hidden: pass 1 answers Lean's code as Lean's kernel does, and pass 2 rejects
+\ what rests on it, saying where the fault is.
+prop by-p
+T{ s" t" verdict ends s" t" verdict
+   s" t" s" the imported 'p', which LeanForth's kernel rejected; it is of the module P, and Lean does not check imports" why?
+   -> 0 outcome-ok 1 true }T
+\ Without a second check it is refused, though this is said after pass 1 began.
+s" hidA" cst  true pass-alone  s" p" T 3 roll thm ci with-pT  true pass-alone
+T{ kenv' s" t" T s" p" cst thm add obj-tag  limit-said? ks-assumed# -> 0 2 true 0 }T
+\ Nor in another file.
+prop by-p  full-view' false exported-pass
+T{ kenv' s" u" T s" p" cst thm add obj-tag ks-assumed# -> 1 1 }T
+prop  s" p" T 3 roll thm ci with-pT  full-view' false exported-pass
+T{ kenv' s" u" T s" p" cst thm add obj-tag  s" u" verdict ks-assumed# -> 0 1 0 }T
 real-hidT as-hidT  s" _private" by-hidT adds  s" t" A s" _private" cst thm adds  s" u" by-hidT adds
 T{ s" t" verdict s" t" axioms# ends s" t" verdict s" t" axioms# -> 0 2 outcome-ok 0 2 }T
 T{ 0 box private?  s" x" nm s" _private" name-dot private?  s" _private" nm s" x" name-dot private?

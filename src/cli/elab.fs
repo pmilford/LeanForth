@@ -336,7 +336,7 @@ texts-end constant seed-files
 \ (What the names of a file with no `module` header mean matters only when its
 \ declarations are handed over.)
 : begin-pass ( module? -- )
-  dup exported-pass  trusting? pass-alone
+  trusting? pass-alone  dup exported-pass
   0= el el-handed @ and if named-pass then ;
 : run-begun ( -- )   \ all but the front end, which runs the file's code
   io-mk-world initializers-on drop search-path  true el el-elaborating !
@@ -537,8 +537,14 @@ texts-end constant seed-files
 \ examples.
 : in-final? ( cinfo -- flag )
   el el-handed @ if unit-final? else el el-env @ swap ks-finds? then ;
+\ The second lock of ADR 0024's assumed imports: the first is that pass 1's session, the
+\ only one that has them, is closed before a line is told.
+: ?none-assumed ( -- )
+  ks-assumed# if
+    s" internal fault: an import was taken unchecked; nothing of the file counts"
+    exit-fault fail then ;
 : accepted-one ( d cinfo -- )
-  over proved? {: ok? :}  ok? 0= if 1 cli-not-proved +! cli-not-proved-code then
+  ?none-assumed  over proved? {: ok? :}  ok? 0= if 1 cli-not-proved +! cli-not-proved-code then
   info-name made? ok? and if drop 1 el el-made +! exit then
   ok? cut-short? 0= or if 1 el el-shown +! then .accepted ;
 \ One that passed Lean's relaxed check.
