@@ -163,7 +163,7 @@ Approval status: proposed 2026-12-23, **accepted** by the owner on 2026-12-24 ([
 
 ## Amendment (2026-12-26): an import that only its hidden parts make right
 
-Approval status: **proposed** 2026-12-26, the owner's yes pending (branch `tr-witt`; the merge waits for it); gate: what `elab` accepts. Plan 9.4.9zzg.
+Approval status: proposed 2026-12-26, the owner's yes pending (branch `tr-witt`; the merge waits for it); gate: what `elab` accepts. Plan 9.4.9zzg.
 
 ### For the owner, in plain words
 

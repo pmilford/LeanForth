@@ -544,7 +544,8 @@ texts-end constant seed-files
     s" internal fault: an import was taken unchecked; nothing of the file counts"
     exit-fault fail then ;
 : accepted-one ( d cinfo -- )
-  ?none-assumed  over proved? {: ok? :}  ok? 0= if 1 cli-not-proved +! cli-not-proved-code then
+  ?none-assumed  over proved? {: ok? :}
+  ok? 0= if 1 cli-not-proved +! cli-not-proved-code then
   info-name made? ok? and if drop 1 el el-made +! exit then
   ok? cut-short? 0= or if 1 el el-shown +! then .accepted ;
 \ One that passed Lean's relaxed check.
