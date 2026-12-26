@@ -1477,6 +1477,13 @@ before and after the run and fails if anything changed, and
 `make test-mutants` (part of `make test`) checks every verdict and exit
 status on a small tree, and that the tree is untouched after each run.
 
+Each process of a test has `--timeout` seconds of processor time (120 by default), and one that uses more than 8 GB of memory is
+ended (`MEMORY` in `scripts/mutants.py`; watched twice a second, swapped memory counted): a fault can take away what ends a loop,
+and one such test took 20.6 GB, whereupon the system ended 30 processes of other runs (2026-12-26). `ulimit -v` cannot do it:
+`tests/rt/waits.fs` maps 529 GB of address space and uses little of it, and pinned Lean fails in some tests with 16 GB. A test
+ended by either limit has failed: the fault counts as caught, a control as a failure. Better is a test that fails by its own
+answer: put a case that ends before one that a fault would let run for ever.
+
 Nor may a test leave its copy changed for the next one (2026-11-20: the test of
 `cli-check-direct-unguarded`, with the refusal gone, wrote a run record over
 `tests/reference/composition.ndjson` of the copy, and the 681 faults after it ran against
