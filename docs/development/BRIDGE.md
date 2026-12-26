@@ -412,7 +412,11 @@ Slice K3. Lean gives a file that starts with `module` the exported view of its i
 a body that is not exposed is missing. The real constants are in the private parts, which Lean has mapped too
 (`header.regions`). `elab` makes two passes.
 
-- **Pass 1** is the add path above, over the Environment Lean gives it. Its answers serve Lean's code only. A refusal
+- **Pass 1** is the add path above, over the Environment Lean gives it. Its answers serve Lean's code only. An imported constant that the kernel
+  *rejects* there is *assumed* when it is one safe constant that does not name itself (`ks-assumes!`, `assumes?`, `session.fs`; [ADR 0024](../adr/0024-two-checks-of-a-module-file.md), the last amendment): `new-unit` takes
+  its step once more, and `judge-slot` ends that after the structural audit. The slot serves later checks, but is no verdict. So
+  `accepted-one` (`cli/elab.fs`) fails with status 5 over a session that has one (`ks-assumed#`), and in such a session the file's own declarations and questions have `assumed-fuel` steps at most (`own-budget`).
+  `followed?` keeps it off with `--trust-imports`, whose verdicts are this pass's; every `ks-over!` clears the hook. Any other refusal
   of an imported constant there is LeanForth's limit (`exported-pass`), never the import's fault. A body the file
   sees may name a constant it does not see (`IO.Promise` names a private one); LeanForth's kernel checks the body,
   so it gets that constant as an axiom, of the type in the private part, and `unsafe` when the constant is unsafe or partial

@@ -1,5 +1,171 @@
 # Files with a `module` header for bin/leanforth elab (tests/elab/elab_modules.py). "=== module
-# NAME" is an import, compiled by pinned Lean in this order; "=== case NAME" is a file elaborated
+# NAME" is an import, compiled by pinned Lean in this order; "=== module Raw
+module
+public meta import Lean
+open Lean Elab Command
+public meta section
+/-- A definition shown with its body and never checked: for `set_option debug.skipKernelTC true`. -/
+def raw (name : Name) (value : Expr) (type : Expr := mkConst ``Nat) (params : List Name := []) : CommandElabM Unit :=
+  liftCoreM <| addDecl (forceExpose := true) <| .defnDecl { name, levelParams := params, type, value, hints := .abbrev, safety := .safe }
+def nat (k : Nat) : Expr := mkRawNatLit k
+def eqOf (type a b : Expr) : Expr := mkApp3 (mkConst ``Eq [1]) type a b
+def reflOf (type a : Expr) : Expr := mkApp2 (mkConst ``Eq.refl [1]) type a
+/-- name : PLift claim := ⟨proof⟩ -/
+def lifted (name : Name) (claim proof : Expr) : CommandElabM Unit :=
+  raw name (mkApp2 (mkConst ``PLift.up [0]) claim proof) (mkApp (mkConst ``PLift [0]) claim)
+def pairOf (a b x y : Expr) : Expr := mkApp4 (mkConst ``PProd.mk [1,0]) a b x y
+def pairType (a b : Expr) : Expr := mkApp2 (mkConst ``PProd [1,0]) a b
+/-- {n : Nat // n = 0} -/
+def zeroP : Expr := mkLambda `n .default (mkConst ``Nat) (eqOf (mkConst ``Nat) (mkBVar 0) (mkNatLit 0))
+def zeros : Expr := mkApp2 (mkConst ``Subtype [1]) (mkConst ``Nat) zeroP
+/-- name : claim := proof, with Lean's own check -/
+def stated (name : Name) (claim proof : Expr) : CommandElabM Unit :=
+  liftCoreM <| addDecl <| .thmDecl { name, levelParams := [], type := claim, value := proof }
+/-- s = ⟨s.1, trivial⟩, by rfl -/
+def etaOf (s : Name) (first : Expr) : CommandElabM Unit :=
+  let type := pairType first (mkConst ``True)
+  stated `eta (eqOf type (mkConst s) (pairOf first (mkConst ``True) (mkProj ``PProd 0 (mkConst s)) (mkConst ``trivial))) (reflOf type (mkConst s))
+=== module Witt
+module
+@[expose] public section
+class Z (α : Type) where
+  z : α
+class R (α : Type) extends Z α where
+  one : α
+def Fn : Type := Nat → Nat
+instance : Z Fn := ⟨fun _ => 0⟩
+instance : Z Nat := ⟨0⟩
+def app (f : Fn) : Nat := f 0
+theorem app0 : app (Z.z : Fn) = Z.z := rfl
+abbrev pull {α β : Type} [Z α] [i : R β] (f : α → β) (_h : f Z.z = Z.z) (o : α) : R α := { one := o }
+private local instance aux1 : R Nat := { one := 1 }
+set_option backward.privateInPublic true in
+private local instance aux2 : R Fn := pull (β := Nat) app app0 (fun _ => 1)
+instance ringFn : R Fn := pull (β := Fn) id rfl (fun _ => 2)
+=== module Needs
+module
+public meta import Raw
+open Lean
+public section
+def zero : Nat := 0
+def one : Nat := 1
+theorem one_eq : one = 1 := by rfl
+def T1 : Type := Fin (0 + 1)
+def T2 : Type := Fin (1 + 1)
+private def q : Nat := 0
+private theorem qT : True := trivial
+set_option debug.skipKernelTC true
+/- right by what zero hides; the same of one, wrong; wrong whatever is hidden -/
+run_cmd
+  let is0 (n : Name) := eqOf (mkConst ``Nat) (mkConst n) (mkNatLit 0)
+  lifted `rightCert (is0 `zero) (reflOf (mkConst ``Nat) (mkNatLit 0))
+  lifted `wrongCert (is0 `one) (reflOf (mkConst ``Nat) (mkNatLit 0))
+  lifted `never (mkConst ``False) (mkConst ``True.intro)
+/- statements that are well typed only when T1 is Fin 1, and T2 -/
+run_cmd
+  let last (T : Name) := eqOf (mkApp (mkConst ``Fin) (mkNatLit 1))
+    (mkApp (mkLambda `x .default (mkConst T) (mkBVar 0)) (mkApp (mkConst ``Fin.last) (mkNatLit 0))) (mkApp (mkConst ``Fin.last) (mkNatLit 0))
+  stated `rightLast (last `T1) (reflOf (mkApp (mkConst ``Fin) (mkNatLit 1)) (mkApp (mkConst ``Fin.last) (mkNatLit 0)))
+  stated `wrongLast (last `T2) (reflOf (mkApp (mkConst ``Fin) (mkNatLit 1)) (mkApp (mkConst ``Fin.last) (mkNatLit 0)))
+/- pairs whose second part is the hidden qT: the first is well typed without what is hidden -/
+run_cmd
+  raw `pairPlain (pairOf (mkConst ``Nat) (mkConst ``True) (mkNatLit 0) (mkConst ``qT)) (pairType (mkConst ``Nat) (mkConst ``True))
+  raw `pairNeeds (pairOf zeros (mkConst ``True) (mkApp4 (mkConst ``Subtype.mk [1]) (mkConst ``Nat) zeroP (mkConst ``q)
+    (reflOf (mkConst ``Nat) (mkNatLit 0))) (mkConst ``qT)) (pairType zeros (mkConst ``True))
+=== module Bodies
+module
+@[expose] public section
+private def auxN : Nat := 1
+private instance auxI : Inhabited Nat := ⟨1⟩
+set_option backward.privateInPublic true in
+private instance shownI : Inhabited Nat := auxI
+set_option backward.privateInPublic true in
+set_option backward.privateInPublic.warn false in
+def viaN : Nat := shownI.default
+=== module Endless
+module
+public meta import Raw
+open Lean
+public section
+set_option debug.skipKernelTC true
+run_cmd raw `selfFalse (mkConst `selfFalse) (mkConst ``False)
+run_cmd raw `selfNat (mkConst `selfNat)
+run_cmd
+  let twice (name : Name) (body : Expr) := raw name (mkApp (mkLambda `x .default (mkConst ``Nat) body) (mkLambda `x .default (mkConst ``Nat) body))
+  let again := mkApp (mkBVar 0) (mkBVar 0)
+  twice `loopTight again
+  twice `loopGrow (mkApp again (mkBVar 0))
+  twice `loopSucc (mkApp (mkConst ``Nat.succ) again)
+  twice `loopAdd (mkAppN (mkConst ``Nat.add) #[again, nat 1])
+=== module Unfit
+module
+public meta import Raw
+open Lean Elab Command
+public section
+set_option debug.skipKernelTC true
+/- what the audit finds: nothing of it is assumed -/
+run_cmd
+  raw `mLoose (mkBVar 0)
+  raw `mLooseType (nat 1) (mkBVar 3)
+  raw `mFree (mkFVar ⟨`x⟩)
+  raw `mMeta (mkMVar ⟨`m⟩)
+  raw `mLevel (mkApp (mkLambda `x .default (mkSort (.mvar ⟨`l⟩)) (nat 0)) (mkConst ``Nat))
+  raw `mUnknown (mkConst `nowhere)
+  raw `mRoundA (mkConst `mRoundB)
+  raw `mRoundB (mkConst `mRoundA)
+  raw `mTwice (nat 0) (params := [`u, `u])
+  raw `mFar (mkProj ``Prod (2^63) (nat 3))
+  liftCoreM <| addDecl (forceExpose := true) <| .axiomDecl { name := `mAxiom, levelParams := [], type := mkBVar 0, isUnsafe := false }
+/- wrong in every way that the kernel's reductions could stumble over: assumed -/
+meta def recNat (us : List Level) (as : Array Expr) : Expr :=
+  let N := mkConst ``Nat
+  mkAppN (mkConst ``Nat.rec us) (#[mkLambda `x .default N N, nat 7, mkLambda `k .default N (mkLambda `ih .default N (mkBVar 0))] ++ as)
+run_cmd
+  let N := mkConst ``Nat
+  let mot := mkLambda `x .default N N
+  let sc := mkLambda `k .default N (mkLambda `ih .default N (mkBVar 0))
+  let pair (as : Array Expr) := mkAppN (mkConst ``Prod.mk [0,0]) as
+  let quot (us : List Level) (q : Expr) := mkAppN (mkConst ``Quot.lift us) #[N, nat 0, N, sc, nat 0, q]
+  raw `b01 (mkApp (nat 3) (nat 4))
+  raw `b02 (mkApp (mkSort 0) (nat 4))
+  raw `b03 (mkApp (mkForall `x .default N N) (nat 4))
+  raw `b04 (mkConst ``Bool.true)
+  raw `b05 (mkLet `x N (mkStrLit "a") (mkBVar 0))
+  raw `b06 (recNat [1] #[mkConst ``Bool.true])
+  raw `b07 (recNat [1] #[mkStrLit "ab"])
+  raw `b08 (recNat [1] #[mkConst ``Nat.succ])
+  raw `b09 (recNat [1] #[mkAppN (mkConst ``Nat.succ) #[nat 1, nat 2]])
+  raw `b10 (recNat [1] #[])
+  raw `b11 (recNat [1] #[nat 2, nat 5, nat 6])
+  raw `b12 (recNat [] #[nat 2])
+  raw `b13 (recNat [1,1,1] #[nat 2])
+  raw `b14 (mkConst ``Nat [1])
+  raw `b15 (mkConst ``List.nil)
+  raw `b16 (mkAppN (mkConst ``id [1,1]) #[N, nat 3])
+  raw `b17 (mkProj ``Prod 5 (pair #[N, N, nat 1, nat 2]))
+  raw `b18 (mkProj ``Prod 1 (pair #[N, N, nat 1]))
+  raw `b19 (mkProj ``Prod 0 (nat 3))
+  raw `b20 (mkProj ``Nat 0 (mkApp (mkConst ``Nat.succ) (mkConst ``Bool.true)))
+  raw `b21 (mkProj ``Prod 0 (mkLambda `x .default N (mkBVar 0)))
+  raw `b22 (mkProj ``Prod 0 (mkStrLit "abc"))
+  raw `b23 (mkProj ``List 0 (mkApp (mkConst ``List.nil [0]) N))
+  raw `b24 (quot [1,1] (mkApp (mkConst ``Quot.mk [1]) N))
+  raw `b25 (quot [1,1] (nat 5))
+  raw `b26 (quot [] (mkAppN (mkConst ``Quot.mk []) #[N, nat 0, nat 5]))
+  raw `b27 (mkAppN (mkConst ``Nat.add) #[mkStrLit "a", nat 3])
+  raw `b28 (mkAppN (mkConst ``Nat.add) #[nat 1, nat 2, nat 3])
+  raw `b29 (mkAppN (mkConst ``Eq.rec [1,1]) #[N, nat 1, mot, nat 7, nat 2, mkConst ``Bool.true])
+  raw `b30 (mkAppN (mkConst ``Acc.rec [1,1]) #[N, nat 1, mot, nat 7, nat 2, mkConst ``Bool.true])
+  raw `b31 (mkAppN (mkConst ``List.rec [1,0]) #[N, mot, nat 7, sc, mkApp (mkConst ``List.cons [0]) N])
+  raw `b32 (mkApp (mkLambda `x .default (mkSort (.param `v)) (nat 0)) (mkConst ``PUnit [.param `v]))
+  raw `b33 (nat 3) (type := nat 3)
+  raw `b34 (nat 3) (type := mkConst ``Nat.succ)
+  raw `b35 (nat 3) (type := mkApp (nat 3) (nat 4))
+  liftCoreM do
+    addDecl (forceExpose := true) <| .axiomDecl { name := `b36, levelParams := [], type := nat 3, isUnsafe := false }
+    addDecl (forceExpose := true) <| .opaqueDecl { name := `b37, levelParams := [], type := N, value := mkStrLit "x", isUnsafe := false, all := [`b37] }
+    addDecl (forceExpose := true) <| .thmDecl { name := `b38, levelParams := [], type := N, value := nat 3 }
+=== case NAME" is a file elaborated
 # by both. In a case: "lean N" is pinned Lean's status when it is not 0, "status N" LeanForth's
 # when it is not 0; "says TEXT" asks for a line of LeanForth's report that starts so, "never
 # TEXT" for a report without the text; "variant V" gives module A as AlteredParts.lean's V has
@@ -11,6 +177,8 @@
 # A case with the header is run with --trust-imports as well (ADR 0026): "trusted N" is that status when
 # it is neither the same nor 6 for 0, and "trusted-says" and "trusted-never" ask of that report. A wrong
 # hidden proof gives 6 there: that is what the switch does not check, and why the status is never 0.
+# The cases assumed-* are the imports that only their hidden parts make right, or wrong (ADR 0024, amendment of
+# 2026-12-26). hidden-type-asked, -asked-assumed and -caught hold a known difference from Lean: plan row 9.4.9zzi.
 === module A
 module
 public section
@@ -1700,3 +1868,234 @@ public import Hooks
 public section
 private theorem spied : True := True.intro
 plant_exit
+=== case assumed-instance
+says use: accepted; axioms: none; uses
+trusted 2
+trusted-says use: not supported yet by LeanForth: it uses the imported 'ringFn', which LeanForth cannot check without the hidden parts of the imports
+module
+public import Witt
+theorem use : (R.one : Fn) = fun _ => 2 := rfl
+theorem use2 : ringFn.toZ = (inferInstance : Z Fn) := rfl
+=== case assumed-right
+says ok: accepted; axioms: none; uses
+trusted 2
+trusted-says ok: not supported yet by LeanForth: it uses the imported 'rightCert', which LeanForth cannot check without the hidden parts of the imports
+module
+import Needs
+theorem ok : zero = 0 := rightCert.down
+theorem apart : True := trivial
+=== case assumed-wrong
+status 1
+says bad: rejected: it uses the imported 'wrongCert', which LeanForth's kernel rejected; it is of the module Needs, and Lean does not check imports
+says apart: accepted; axioms: none
+never bad: accepted
+trusted 2
+trusted-says bad: not supported yet by LeanForth: it uses the imported 'wrongCert', which LeanForth cannot check without the hidden parts of the imports
+module
+import Needs
+theorem bad : False := absurd (wrongCert.down.symm.trans one_eq) (by decide)
+theorem apart : True := trivial
+=== case assumed-wrong-example
+status 1
+says example: rejected: it uses the imported 'wrongCert', which LeanForth's kernel rejected; it is of the module Needs, and Lean does not check imports
+trusted 2
+module
+import Needs
+example : False := absurd (wrongCert.down.symm.trans one_eq) (by decide)
+theorem apart : True := trivial
+=== case assumed-wrong-anyway
+status 1
+says bad: rejected: it uses the imported 'never', which LeanForth's kernel rejected; it is of the module Needs, and Lean does not check imports
+trusted 2
+trusted-never rejected
+module
+import Needs
+theorem bad : False := never.down
+=== case assumed-axiom
+says u: accepted; axioms: none; uses
+trusted 2
+module
+import Needs
+theorem u : ∃ x : Fin 1, x = Fin.last 0 := ⟨_, rightLast⟩
+=== case assumed-axiom-wrong
+status 1
+says u: rejected: it uses the imported 'wrongLast', which LeanForth's kernel rejected; it is of the module Needs, and Lean does not check imports
+trusted 2
+module
+import Needs
+theorem u : ∃ x : Fin 1, x = Fin.last 0 := ⟨_, wrongLast⟩
+=== case assumed-wrong-taken-back
+says apart: accepted; axioms: none
+never bad
+prints served: true
+trusted 2
+module
+import Needs
+meta import Lean
+open Lean Elab Command
+run_cmd
+  let env ← getEnv
+  elabCommand (← `(theorem $(mkIdent `bad) : False := absurd (wrongCert.down.symm.trans one_eq) (by decide)))
+  logInfo m!"served: {(← getEnv).contains (mkPrivateName (← getEnv) `bad)}"
+  setEnv env
+theorem apart : True := trivial
+=== case assumed-wrong-plainly
+status 1
+says bad: rejected: it uses the imported 'wrongCert', which LeanForth's kernel rejected
+never Lean does not check imports
+import Needs
+theorem bad : False := absurd (wrongCert.down.symm.trans one_eq) (by decide)
+theorem apart : True := trivial
+=== case assumed-then-exit
+command text
+status 2
+says error: the file ended the process itself
+never : accepted
+module
+import Needs
+meta import Lean
+theorem bad : False := absurd (wrongCert.down.symm.trans one_eq) (by decide)
+theorem apart : True := trivial
+#eval (IO.Process.exit 0 : IO Unit)
+=== case assumed-hidden-body
+lean 1
+status 1
+never t: accepted
+module
+import Bodies
+theorem t : viaN = 1 := by decide +kernel
+=== case assumed-put-by-code
+status 2
+says bad: not supported yet by LeanForth: 
+never bad: accepted
+prints the first check took bad
+trusted-never bad: accepted
+module
+public meta import Lean
+import all Lean.Environment
+open Lean Elab Command
+/- a wrong constant put into the map without the kernel, served to one theorem, then left out -/
+run_cmd do
+  let before ← getEnv
+  let W : ConstantInfo := .defnInfo { name := `W, levelParams := [], hints := .abbrev, safety := .safe, type := mkApp (mkConst ``PLift [0]) (mkConst ``False), value := mkApp2 (mkConst ``PLift.up [0]) (mkConst ``False) (mkConst ``trivial) }
+  let thm := Declaration.thmDecl { name := `bad, levelParams := [], type := mkConst ``False, value := mkApp2 (mkConst ``PLift.down [0]) (mkConst ``False) (mkConst `W) }
+  match (Lean.Kernel.Environment.add before.toKernelEnv W).addDeclCore 0 0 thm none with
+  | .ok kernel =>
+    logInfo "the first check took bad"
+    let some bad := kernel.find? `bad | logInfo "gone"
+    setEnv (before.updateBaseAfterKernelAdd (Lean.Kernel.Environment.add before.toKernelEnv bad) thm)
+  | .error _ => logInfo "refused"
+=== case assumed-imported-by-code
+status 2
+says error: the file's code changed or reloaded what the file imports
+never : accepted
+module
+public meta import Lean
+open Lean Elab Command
+run_cmd do
+  let env ← importModules #[{ module := `Init }, { module := `Needs }] {} (level := .exported)
+  let thm := Declaration.thmDecl { name := `cert0, levelParams := [], type := mkApp3 (mkConst ``Eq [1]) (mkConst ``Nat) (mkConst `one) (mkNatLit 0), value := .proj ``PLift 0 (mkConst `wrongCert) }
+  match env.addDeclCore 0 0 thm none with
+  | .ok e => logInfo "taken"; setEnv e
+  | .error e => logInfo m!"refused {← (e.toMessageData {}).toString}"
+theorem apart : True := trivial
+=== case hidden-type-asked
+lean 1
+says eta: accepted; axioms: none
+module
+import Needs
+meta import Raw
+open Lean
+run_cmd etaOf `pairPlain (mkConst ``Nat)
+=== case hidden-type-asked-assumed
+lean 1
+says eta: accepted; axioms: none
+trusted 2
+module
+import Needs
+meta import Raw
+run_cmd etaOf `pairNeeds zeros
+=== case hidden-type-caught
+status 1
+says isFalse: rejected: 
+never isFalse: accepted
+module
+import Needs
+public meta import Raw
+open Lean Elab Command
+set_option Elab.async false in
+run_cmd
+  let yes ← try etaOf `pairNeeds zeros; pure true catch _ => pure false
+  liftCoreM <| addDecl <| .defnDecl { name := `answer, levelParams := [], hints := .abbrev, safety := .safe, type := mkConst ``Bool, value := mkConst (if yes then ``true else ``false) }
+theorem isFalse : answer = false := rfl
+=== case hidden-type-not-asked
+says first: accepted; axioms: none
+says firstPlain: accepted; axioms: none
+trusted 2
+module
+import Needs
+theorem first : pairNeeds.1 = pairNeeds.1 := rfl
+theorem firstPlain : pairPlain.1 = 0 := rfl
+=== case assumed-itself
+status 2
+says bad: not supported yet by LeanForth: it uses the imported 'selfFalse', which LeanForth cannot check without the hidden parts of the imports
+says apart: accepted; axioms: none
+module
+import Endless
+theorem bad : False := selfFalse
+theorem apart : True := trivial
+=== case assumed-endless
+status 3
+prints over them: []
+never over
+says apart: accepted; axioms: none
+trusted 2
+module
+import Endless
+public meta import Raw
+open Lean Elab Command
+run_cmd
+  let env ← getEnv
+  let mut taken := []
+  for l in [`loopTight, `loopSucc, `loopAdd, `loopGrow] do
+    let thm := Declaration.thmDecl { name := `over ++ l, levelParams := [], type := eqOf (mkConst ``Nat) (mkConst l) (nat 0), value := reflOf (mkConst ``Nat) (nat 0) }
+    if env.toKernelEnv.addDeclCore 20000 1000 thm none matches .ok _ then taken := l :: taken
+  logInfo m!"over them: {taken}"
+theorem apart : True := trivial
+=== case assumed-unfit
+status 2
+prints over them: []
+says apart: accepted; axioms: none
+module
+import Unfit
+public meta import Raw
+open Lean Elab Command
+run_cmd
+  let env ← getEnv
+  let mut taken := []
+  for b in [`mLoose, `mLooseType, `mFree, `mMeta, `mLevel, `mUnknown, `mRoundA, `mRoundB, `mTwice, `mFar, `mAxiom] do
+    let N := mkConst ``Nat
+    let us : List Level := (env.find? b).get!.levelParams.map fun _ => 0
+    let thm := Declaration.thmDecl { name := `over ++ b, levelParams := [], type := eqOf N (nat 5) (nat 5), value := mkApp (mkLambda `h .default (eqOf N (mkConst b us) (mkConst b us)) (reflOf N (nat 5))) (reflOf N (mkConst b us)) }
+    if env.toKernelEnv.addDeclCore 200000000 1000 thm none matches .ok _ then taken := b :: taken
+  logInfo m!"over them: {taken}"
+theorem apart : True := trivial
+=== case assumed-ill-typed
+status 2
+prints over them: [b09]; reduced: 38
+says apart: accepted; axioms: none
+module
+import Unfit
+public meta import Raw
+open Lean Elab Command
+run_cmd
+  let env ← getEnv
+  let mut taken := []
+  let mut reduced := 0
+  for b in (List.range 38).map (fun n => Name.mkSimple s!"b{if n < 9 then "0" else ""}{n + 1}") do
+    let c := mkConst b ((env.find? b).get!.levelParams.map fun _ => 0)
+    if Kernel.whnf env {} c matches .ok _ then reduced := reduced + 1
+    let thm := Declaration.thmDecl { name := `over ++ b, levelParams := [], type := eqOf (mkConst ``Nat) c (nat 7), value := reflOf (mkConst ``Nat) (nat 7) }
+    if env.toKernelEnv.addDeclCore 200000000 1000 thm none matches .ok _ then taken := b :: taken
+  logInfo m!"over them: {taken}; reduced: {reduced}"
+theorem apart : True := trivial

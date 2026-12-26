@@ -1,0 +1,183 @@
+# Planted faults of the imports that only their hidden parts make right (ADR 0024, amendment of
+# 2026-12-26): what is assumed, by which session, and that nothing is told over it.
+# Read with tests/mutants/faults.toml as one list.
+
+[[fault]]
+id = "trwitt-off-hook-left"
+file = "src/bridge/session.fs"
+old = '''  0 ks-assumes!  ks-over 2 cells'''
+new = '''  ks-over 2 cells'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "the hook of the first check stays on for the pass, or the file, after it, whose verdicts count"
+
+[[fault]]
+id = "trwitt-never-taken"
+file = "src/bridge/session.fs"
+old = '''dup outcome-rejected = if assumes? if'''
+new = '''dup outcome-rejected = if false if'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "an import that only its hidden parts make right refuses the file, as before"
+
+[[fault]]
+id = "trwitt-any-outcome"
+file = "src/bridge/session.fs"
+old = '''dup outcome-rejected = if assumes? if'''
+new = '''dup ok? 0= if assumes? if'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "what the audit or a limit stopped is asked about again as if the kernel had rejected it"
+
+[[fault]]
+id = "trwitt-unsafe-too"
+file = "src/bridge/session.fs"
+old = '''['] bx-cinfo = unit-marked? 0= and'''
+new = '''['] bx-cinfo ='''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "an unsafe constant, which has its own check, is assumed"
+
+[[fault]]
+id = "trwitt-blocks-too"
+file = "src/bridge/session.fs"
+old = '''  ks ks-xt @ ['] bx-cinfo = unit-marked? 0= and'''
+new = '''  unit-marked? 0='''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "a block's types are taken unchecked, and their recursors with them"
+
+[[fault]]
+id = "trwitt-itself"
+file = "src/bridge/session.fs"
+old = '''  dup if drop 0 unit-arg@ names-itself? 0= then ;'''
+new = ''' ;'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "a constant that is itself gets a slot: its body unfolds without end"
+
+[[fault]]
+id = "trwitt-itself-value-only"
+file = "src/bridge/session.fs"
+old = '''  ['] own-name-in swap dup cinfo-val swap cinfo-kind val-first nip 0<> ;'''
+new = '''  dup cinfo-val swap cinfo-kind val-value dup if own-name-in 0<> then ;'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "a constant whose type names it is assumed"
+
+[[fault]]
+id = "trwitt-flag-stays"
+file = "src/bridge/session.fs"
+old = '''['] unit-stepped catch  false ks ks-assuming !  throw'''
+new = '''unit-stepped  false ks ks-assuming !'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "after a THROW in the assumed step every later check of the session is the audit alone"
+
+[[fault]]
+id = "trwitt-not-counted"
+file = "src/bridge/session.fs"
+old = '''  dup ok? if 1 ks ks-assumed +! then ;'''
+new = ''' ;'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "neither the fuel's bound nor the report's lock knows that an import was assumed"
+
+[[fault]]
+id = "trwitt-no-audit"
+file = "src/bridge/session.fs"
+old = '''lf-check-begin ['] lf-check-audit ok-and'''
+new = '''lf-check-begin outcome-ok'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "a loose variable or a metavariable reaches the kernel's reductions"
+
+[[fault]]
+id = "trwitt-name-twice"
+file = "src/bridge/session.fs"
+old = ''' ['] lf-env-own-name ok-and
+'''
+new = '''
+'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "a second constant of a name that the session has is assumed"
+
+[[fault]]
+id = "trwitt-params-twice"
+file = "src/bridge/session.fs"
+old = '''  ['] lf-env-own-params ok-and ['] marked'''
+new = '''  ['] marked'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "a constant with one universe parameter twice is assumed"
+
+[[fault]]
+id = "trwitt-axiom-unmarked"
+file = "src/bridge/session.fs"
+old = ''' ['] marked-if-axiom ok-and'''
+new = ''''''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "an assumed axiom has no mark, and the publisher does not take it"
+
+[[fault]]
+id = "trwitt-run-fuel"
+file = "src/bridge/session.fs"
+old = '''ks ks-mutual ! own-budget'''
+new = '''ks ks-mutual ! lf-check-budget'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "a declaration over an endless import runs for twenty minutes, not two"
+
+[[fault]]
+id = "trwitt-ask-fuel"
+file = "src/bridge/session.fs"
+old = '''ks ks-question !  own-budget'''
+new = '''ks ks-question !  lf-check-budget'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "a question over an endless import runs for twenty minutes, not two"
+
+[[fault]]
+id = "trwitt-fuel-raised"
+file = "src/bridge/session.fs"
+old = '''if assumed-fuel min then'''
+new = '''if drop assumed-fuel then'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "the file's own smaller limit is forgotten once an import is assumed"
+
+[[fault]]
+id = "trwitt-alone"
+file = "src/bridge/recheck.fs"
+old = '''  if ['] followed? ks-assumes! then ;'''
+new = '''  if [: true ;] ks-assumes! then ;'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "with --trust-imports, where no second check follows, what was never checked is believed"
+
+[[fault]]
+id = "trwitt-said-too-early"
+file = "src/bridge/recheck.fs"
+old = '''  if ['] followed? ks-assumes! then ;'''
+new = '''  if followed? if ['] followed? ks-assumes! then then ;'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "the answer of the file before decides whether this file's imports are assumed"
+
+[[fault]]
+id = "trwitt-any-file"
+file = "src/bridge/recheck.fs"
+old = '''  dup exported-view!  dup if ['] shown-finds 0 ['] met-mine? else 0 0 0 then ks-over!
+  if'''
+new = '''  dup exported-view!  dup if ['] shown-finds 0 ['] met-mine? else 0 0 0 then ks-over!
+  drop true if'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "a file without the header, checked once, assumes a wrong import"
+
+[[fault]]
+id = "trwitt-module-untold"
+file = "src/bridge/recheck.fs"
+old = '''  need-text  wrong-import? cl-culprit mp-home 0< 0= and 0= if exit then'''
+new = '''  need-text exit'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "a file that Lean takes is refused for a wrong import without saying whose it is"
+
+[[fault]]
+id = "trwitt-blames-any"
+file = "src/bridge/recheck.fs"
+old = ''': wrong-import? ( -- flag ) cl-reason 0= cl-outcome outcome-rejected = and ;'''
+new = ''': wrong-import? ( -- flag ) true ;'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "an import that is not supported is told as one that Lean should have checked"
+
+[[fault]]
+id = "trwitt-lock-left-out"
+file = "src/cli/elab.fs"
+old = '''  ?none-assumed  over proved?'''
+new = '''  over proved?'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab.fs"
+reason = "a slot of a session with unchecked imports is told as accepted, in a run that ends or one cut short"
