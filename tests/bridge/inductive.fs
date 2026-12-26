@@ -157,6 +157,18 @@ T{ env-p ref prop prop all first-of s" R" none types1 none 0 rot 0 block-of add
 T{ env-p ref none 1 s" Y" nm prop prop all none ind-type
    s" Z" nm prop prop all first-of none ind-type list2 0 block-of add
    s" 'Z' shows a binder or its target only after" says? -> true }T
+\ The two bounds of a build's reductions, on a field that ends after 2^17 - 1 of them: a build
+\ without a bound fails here, before the fields below that never end or grow. The kernel is asked
+\ after 1,000, and were it to accept the block so far, the build still stops, and says why.
+: twice ( -- e ) type0 type0 1 bv 1 bv 0 bv app app lam lam ;   \ fun f x => f (f x)
+: doublings ( n -- e ) type0 0 bv lam swap 0 ?do twice swap app loop W app ;
+lf-bridge-private order+
+variable asked-at
+: accepts ( types ctors -- true ) 2drop ib ib-steps @ asked-at ! true ;
+: no-look ( name -- 0 ) drop 0 ;
+T{ 16 doublings w-of ' no-look ' accepts ib-build  asked-at @ -> false 1000 }T
+T{ ib-stopped execute s" too many" search nip nip -> true }T
+previous
 \ Too many reductions: a field that beta reduces for ever is a gap, never a loop.
 : omega ( -- e ) type0 0 bv 0 bv app lam dup dup inc app ;
 \ After 1000 reductions the kernel is asked, which names the rule (fun z => z z z grows).
@@ -324,9 +336,6 @@ lf-bridge-private >order
 T{ W lst w-of dup ' look-double ' no-ask ib-build swap ' types-only ' no-ask ib-build
    ib-at s" L" nm name-eq -> true false 1 }T
 T{ huge-block ' look-double ' no-ask ib-build -> false }T
-\ Were the kernel to accept the block so far, the build still ends, and says why.
-T{ omega W app w-of ' look-double ' no-ask ib-build ib-stopped execute s" too many" search
-   nip nip -> false true }T
 T{ enum ' nothing spoiled added? -> true }T
 \ A name the kernel calls declared that no two members share has no name to give.
 T{ enum begun true block-run ok? lf-diag-already-declared block-exc give-back -> true 0 }T

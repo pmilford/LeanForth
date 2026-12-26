@@ -31,3 +31,11 @@ old = '''status = max(status, checked, 1 if stale else 0)'''
 new = '''status = max(status, 1 if stale else 0)'''
 test = "python3 tests/mutants/test_mutants.py RunnerTest.test_load_with_check_does_both"
 reason = "with --check --load a failed check is passed"
+
+[[fault]]
+id = "mutants-memory-unlimited"
+file = "scripts/mutants.py"
+old = '''if sum(map(int, used)) > MEMORY:'''
+new = '''if False:'''
+test = "python3 tests/mutants/test_mutants.py RunnerTest.test_a_test_that_takes_too_much_memory_is_ended"
+reason = "a fault whose test allocates without end takes the machine's memory, and other runs are killed"
