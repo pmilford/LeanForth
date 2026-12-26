@@ -241,7 +241,7 @@ In words: *a declaration is accepted when this kernel accepted it in this run ov
 ### Files with a `module` header
 
 - The *second* check, which alone gives verdicts, runs in the checking copy over the library's slots: the private parts, the real constants. All 8,624 files of Mathlib have the header (the review, M).
-- The *first* check answers Lean's code over the exported view, where a theorem is an axiom. It runs in the elaborating copy, as today, until slice 3 gives the library process a second session with the exported constants.
+- The *first* check answers Lean's code over the exported view, where a theorem is an axiom. It runs in the elaborating copy, which checks the imported constants that it needs itself. Slice 3 would have had the library process check them; it was built, measured and left out ("Slice 3: built, measured, left out").
   No verdict rests on it.
 - *Constants of a file elaborated earlier in the run:* later files import Lean's built module file, not ours. The checking copy compares the file's constants with
   that module, and the run's summary says "what later files imported was Lean's file; it equals ours for N of M files".
@@ -391,6 +391,25 @@ The report says how many of all files have a result, and that it is not a survey
 **Attacks, each a case with its right twin:** the section "The attack that the first text allowed" one and two steps deep, in a block, and in the base; the same reached by a lookup alone; an own `X := 2` beside the library's `X := 1`; two modules no file imports together, in both orders; a replaced import met only below a taken constant; an exported part that differs below one; a file that
 imports a module that cannot be read. **Planted faults:** only the first step asked; dependencies alone; members of a block not asked; the base not asked; the view ignored in D3; a second visible constant ignored; line `v` ignored below; R6 not asked; status 1 or 2 given over the library; the library's session left open in the elaborating copy; a copy made in the middle of a step; the list from all library slots.
 
+## Slice 3: built, measured, left out (2026-12-26)
+
+The slice let a file's *first* check, too, go on over constants that the library process had checked: that process held them a second time, as files with a `module` header are shown them (a hidden proof is an axiom), and a file's first copy took from there what was the very same object. It was built and reviewed (Forth and trust), and it is right as far as it was tested: status, axioms and messages were equal in every comparison. It is not in the product, because it gains too little where it makes nobody wait. It stays unmerged on the branch **`tr-next3-fix`** (38e1854dd), whose copy of this record has the design, the attack table and all figures.
+
+- *First order of the work:* that second form was made before a file's first copy began. It saved work, but files waited for it, and a short list took longer by the clock.
+- *Second order:* nobody waits; the form is made only while the library process has nothing more urgent to do. Then it is seldom ready in time.
+
+Measured (M, 2026-12-25 and 26, gforth-fast, other work beside; instructions of all processes; main is 191d3baf9; `--jobs 3`, the hundred files `--jobs 4`):
+
+| Files of Mathlib in one run | main | first order | second order |
+|---|---|---|---|
+| seven of RingTheory: instructions | 5,180 G | 4,693 G (-9.4 %) | 5,182 G (0 %) |
+| the same, seconds at a like load | 387 | 455 | 385 |
+| 28 of Algebra/Polynomial: instructions | 5,204 G | 4,576 G (-12.1 %) | 5,007 G (-3.8 %) |
+| those 28 twice in one list: instructions | 8,912 G | 7,427 G (-16.7 %) | 7,981 and 7,946 G (-10.4, -10.8 %) |
+| 100 files: files whose first check took anything | - | - | 6 of 100 (10,684 constants; all 100 with status 0) |
+
+A list that names each file once is what a user has, and there the second order gains under 4 %; a step that gains less than 10 % is not taken up. For the hundred files the run of main to compare with was stopped, so their saving in instructions is not known. What would change the answer: the second form made by a process of its own, beside the library process, at the cost of a second set of its memory. Not designed.
+
 ## The two ways, with costs
 
 | For each file (mean of the trial: 13,500 constants) | Checked with the file (today) | Copy of the library process | Stored result |
@@ -410,7 +429,7 @@ only one who works on a few files on different days: for 10 files the library pr
 |---|---|---|---|---|
 | **1 The measurement** | `bin/leanforth check --olean MODULE --lean-path DIR --session` | 90 (250); built: see tr-lib1 | `kss-set-grow`, the library checked in one session, a line every 10,000 constants; `mp-read`, `cl-dump`, `kss-add`, the room of 2^28 | GB, milliseconds a step, throws and refusals over the first 100,000 constants, and the number of twins. More than 28 GB foreseen for the whole: the tree of copies first |
 | **2 Copies, and checked once** | `bin/leanforth elab --all LIST --jobs 4 --results F`; with `--separate`, D16's way | 710 (1,050) | the two copies and their conditions, D15's comparison first, the units and their reader, the record, the walk and D3's comparison, names by module, the waiting copy; `bx-cinfo`, `ks-over!`, `lf-slot-look`, `json-write.fs`, `compare-with`, `mp-home` | the survey's 10 files, then 100: same verdicts and constants as one process each; seconds and GB a file; share of constants known. Below 90%: find out why first |
-| **3 The first check too** | the same command | 90 (150) | the exported view's session; `exported-pass`, `context-new` | built only if the first check's imported constants are still above 15% of the time |
+| **3 The first check too** (built, left out: see above) | the same command | 90 (150) | the exported view's session; `exported-pass`, `context-new` | built only if the first check's imported constants are still above 15% of the time |
 
 Copies alone would save 2% and be built twice, so they come with "checked once". Each slice has its Forth review; 1 and 2 also the independent kernel review and the owner's summary.
 
@@ -431,7 +450,7 @@ Mean of the trial, processor seconds a file; hours = seconds x 8,423 / 3,600.
 | today (M) | 7.8 | 16.4 | 21.4 | 19.3, 5.4 | 301.0, 6.6 | 0.3 | 378 | 885 | - | **885** |
 | copies alone | 0 | 16.4 | 21.4 | 19.3, 5.4 | 301.0, 6.6 | 0.3 | 370 | 867 | - | **867** |
 | slices 1-2 | 0 | E 11 | 21.4 | 19.3, 5.4 | E 3-7, 6.6 | 0.3 | 67-71 | 157-166 | E 15-25 | **E 175-195** |
-| slice 3 | 0 | E 11 | 21.4 | E 2, 5.4 | E 3-7, 6.6 | 0.3 | 50-54 | 117-126 | E 20-30 | **E 140-155** |
+| slice 3 (left out) | 0 | E 11 | 21.4 | E 2, 5.4 | E 3-7, 6.6 | 0.3 | 50-54 | 117-126 | E 20-30 | **E 140-155** |
 
 At four side by side: E 44-49 hours after slice 2, E 35-39 after slice 3, if the library process keeps ahead (it needs E 15-25 h of one processor, during which the files need E 40 h of four).
 
