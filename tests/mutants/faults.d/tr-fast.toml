@@ -1,0 +1,50 @@
+# Planted faults of branch tr-fast: macro: in the library (src/lib/macro.fs) and the kernel's
+# most called short words compiled in place, read with faults.toml as one list (scripts/mutants.py).
+
+[[fault]]
+id = "mac-never-in-place"
+file = "src/lib/macro.fs"
+old = ''': in-place ( xt -- ) set-optimizer ;'''
+new = ''': in-place ( xt -- ) drop ;'''
+test = "$GFORTH tests/lib/macro.fs"
+reason = "every use stays a call: the gain is lost without a word"
+
+[[fault]]
+id = "mac-own-name-is-new"
+file = "src/lib/macro.fs"
+old = ''': macro-define ( entry -- ) dup macro-optimizer >r macro-source evaluate r> in-place ;'''
+new = ''': macro-define ( entry -- ) dup macro-source evaluate drop ;'''
+test = "$GFORTH tests/rt/inline.fs"
+reason = "a table's entries are calls on Gforth 1.0: the runtime's words lose their place"
+
+[[fault]]
+id = "mac-literal-dropped"
+file = "src/lib/macro.fs"
+old = '''  here swap s" :noname drop ]]" bytes,'''
+new = '''  here swap s" :noname 2drop ]]" bytes,'''
+test = "$GFORTH tests/lib/macro.fs"
+reason = "the optimizer eats a cell of the definition being compiled below its xt"
+
+[[fault]]
+id = "mac-source-word-taken"
+file = "src/lib/macro.fs"
+old = '''s" refuse: to is [is] [ ]" evaluate'''
+new = '''s" refuse: [ ]" evaluate'''
+test = "$GFORTH tests/lib/macro.fs"
+reason = "TO in a body reads its name when a user compiles, from the user's own source"
+
+[[fault]]
+id = "mac-body-cut-short"
+file = "src/lib/macro.fs"
+old = '''macro-name# @ 2 + /string 2 - ;'''
+new = '''macro-name# @ 2 + /string 3 - ;'''
+test = "$GFORTH tests/lib/macro.fs"
+reason = "the last character of a body's last word is lost, in place only"
+
+[[fault]]
+id = "mac-comment-not-skipped"
+file = "src/lib/macro.fs"
+old = ''': line-skipped ( "comment" -- true ) source nip >in ! true ;'''
+new = ''': line-skipped ( "comment" -- true ) true ;'''
+test = "$GFORTH tests/lib/macro.fs"
+reason = "a body's comment is compiled in place, or its ;macro ends the body early"

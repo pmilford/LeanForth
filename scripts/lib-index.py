@@ -21,7 +21,7 @@ import sys
 
 DEFAULT_ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUTPUT = "docs/development/LIBRARY_WORDS.md"
-COLON = re.compile(r"^:\s+(\S+)\s*(\([^)]*\))?(.*)$")
+COLON = re.compile(r"^(?:macro)?:\s+(\S+)\s*(\([^)]*\))?(.*)$")
 # Data and defining words, each one a line names before its comment: the standard's, Gforth's
 # USER, and the libraries' own (a name ending in a colon, such as cons-class: or reader:); {: and [: define
 # nothing).

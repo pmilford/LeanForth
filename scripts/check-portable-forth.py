@@ -179,10 +179,11 @@ PARSING = NAMING | {"char", "[char]", "'", "[']", "postpone", "[compile]"}
 # Those of them that take it only outside a definition: inside one, CHAR
 # and ' are compiled, so a \ or ( after them starts a comment.
 INTERPRETED_PARSING = {"char", "'"}
-# Words that start (True) or end (False) compiling; src/rt/words.fs's macro: NAME ( .. ) BODY
+# Words that start (True) or end (False) compiling; src/lib/macro.fs's macro: NAME ( .. ) BODY
 # ;macro compiles BODY as a colon definition.
 COMPILING = {":": True, ":noname": True, "]": True, ";": False, "[": False,
              "macro:": True, ";macro": False}
+NAMED = {":", "macro:"}   # outside a definition, those that read the name they define
 STRINGS = {'s"', 'c"', '."', 'abort"'}
 # A comment or string opener, as a whole word.
 OPENER = re.compile(r'\\|\.?\(|s\\?"|c"|\."|abort"', re.I)
@@ -258,18 +259,20 @@ def number(token):
 def interpreted(text):
     """(line, word) for compile-only words outside colon definitions. The word
     after a parsing word (POSTPONE ;, [CHAR] [) is its argument: it neither
-    starts nor ends compiling."""
+    starts nor ends compiling, and so is the name a definition gives."""
     found, compiling, parsed = [], False, False
     for lineno, line in enumerate(text.splitlines(), 1):
         for tok in line.split():
             low = tok.lower()
             if parsed:
                 parsed = False
-            elif low in COMPILING:
+                continue
+            named = low in NAMED and not compiling
+            if low in COMPILING:
                 compiling = COMPILING[low]
             elif not compiling and low in COMPILE_ONLY:
                 found.append((lineno, tok))
-            parsed = parsed or low in PARSING
+            parsed = named or low in PARSING
     return found
 
 
@@ -427,6 +430,9 @@ INTERPRETED_CASES = {
     ": b ( -- ) [char] [ emit if then ;": [],
     ": c ( -- ) postpone [ ; if": ["if"],
     "[char] ; if": ["[char]", "if"],
+    ": ;macro ( -- ) postpone ; if then ;": [],
+    "macro: ; ( f -- ) if then ;macro if": ["if"],
+    ": d ( n -- ) : ; : e ( -- ) if then ; then": ["then"],
 }
 
 

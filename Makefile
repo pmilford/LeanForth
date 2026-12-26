@@ -412,6 +412,7 @@ test-lib:
 	$(RUN) $(GFORTH) tests/lib/fields.fs
 	$(RUN) $(GFORTH) tests/lib/bits.fs
 	$(RUN) $(GFORTH) tests/lib/texts.fs
+	$(RUN) $(GFORTH) tests/lib/macro.fs
 	$(RUN) $(GFORTH) tests/lib/blocks.fs
 	$(RUN) $(GFORTH) tests/lib/runs.fs
 	$(RUN) $(GFORTH) tests/lib/intlist.fs

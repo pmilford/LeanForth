@@ -132,6 +132,8 @@ CHAR_WORDS = {"[char]", "char"}
 DEFINERS = {"constant", "variable", "2constant", "2variable", "value", "2value", "create", "defer",
             "fvariable", "fconstant", "buffer:", "+field", "begin-structure", "synonym"}
 NOT_DEFINERS = {"{:", "[:"}
+# The words that open a named definition, each with the word that ends it (src/lib/macro.fs's macro:).
+DEFINITION_ENDS = {":": ";", "macro:": ";macro"}
 REASONS = ("false positive:", "family, table-driven later:", "accepted:", "planned:")
 PLANNED = ("family, table-driven later:", "planned:")
 
@@ -175,9 +177,9 @@ def definitions_of_text(text, values=None):
     values = {} if values is None else values
     while i < len(toks):
         word, line = toks[i]
-        if word == ":" and i + 1 < len(toks):
+        if word in DEFINITION_ENDS and i + 1 < len(toks):
             name, j = toks[i + 1][0], i + 2
-            while j < len(toks) and toks[j][0] != ";":
+            while j < len(toks) and toks[j][0] != DEFINITION_ENDS[word]:
                 j += 1
             defs.append((name, line, [t for t, _ in toks[i + 2:j]]))
             names.add(name)
@@ -497,9 +499,9 @@ class Source:
         while i < len(self.toks):
             word, line = self.toks[i][0], self.toks[i][1]
             before = self.toks[i - 1][0] if i else ""
-            if word == ":" and i + 1 < len(self.toks):
+            if word in DEFINITION_ENDS and i + 1 < len(self.toks):
                 j = i + 2
-                while j < len(self.toks) and self.toks[j][0] != ";":
+                while j < len(self.toks) and self.toks[j][0] != DEFINITION_ENDS[word]:
                     j += 1
                 self.defs.append(Definition(self, i, j, context))
                 self.defined.setdefault(self.toks[i + 1][0], i)

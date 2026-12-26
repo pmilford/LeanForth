@@ -445,8 +445,8 @@ reason = "cell-exchange copies one cell over the other: Array.swap and big-gcd's
 [[fault]]
 id = "rt-inline-form-swapped"
 file = "src/rt/words.fs"
-old = ''': in-place ( entry -- ) dup entry-form @ form-inline = if'''
-new = ''': in-place ( entry -- ) dup entry-form @ form-code = 0= if'''
+old = '''  nip dup entry-form @ form-inline = if macro-define'''
+new = '''  nip dup entry-form @ form-inline <> if macro-define'''
 test = "$GFORTH tests/rt/forms.fs"
 reason = "an entry switched to its reference is still compiled in place, and the inline ones are calls"
 
@@ -461,8 +461,8 @@ reason = "an entry switched to a code word keeps its Forth definition: the repla
 [[fault]]
 id = "rt-inline-check-dropped"
 file = "src/rt/words.fs"
-old = ''': body-check ( "name" -- ) parse-name-across rt-checking if word, else 2drop then ;'''
-new = ''': body-check ( "name" -- ) parse-name-across 2drop ;'''
+old = '''  parse-name-across rt-checking if s"  " bytes, bytes, else 2drop then true ;'''
+new = '''  parse-name-across 2drop true ;'''
 test = "$GFORTH tests/rt/checking.fs"
 reason = "the checking variant's inline forms and references lose their checks: a bad field index reads past the object"
 

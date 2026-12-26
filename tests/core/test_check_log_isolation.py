@@ -64,6 +64,21 @@ class LookupRule(unittest.TestCase):
         self.assertEqual(run.returncode, 1, run.stdout)
         self.assertIn("src/kernel/k.fs: looks names up or runs text: ['evaluate-in']", run.stdout)
 
+    def test_a_macro_is_defined_at_top_level_only(self):
+        self.write("src/kernel/k.fs", "macro: k ( n -- m ) 1+ ;macro\n: u ( n -- m ) k ;\n")
+        run = self.run_check()
+        self.assertEqual(run.returncode, 0, run.stdout)
+        self.write("src/kernel/k.fs", ": k ( -- ) macro: ;\n: d ( entry -- ) macro-define ;\n")
+        run = self.run_check()
+        self.assertEqual(run.returncode, 1, run.stdout)
+        self.assertIn("src/kernel/k.fs: names ['macro:'] inside a definition", run.stdout)
+        self.assertIn("src/kernel/k.fs: looks names up or runs text: ['macro-define']", run.stdout)
+
+    def test_the_kernel_may_not_look_up_inside_a_macro(self):
+        self.write("src/kernel/k.fs", "macro: k ( c-addr u wid -- x ) search-wordlist ;macro\n")
+        run = self.run_check()
+        self.assertEqual(run.returncode, 1, run.stdout)
+
     def portability(self, text):
         self.write("src/lib/portability.fs", text)
         run = self.run_check()

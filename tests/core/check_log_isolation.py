@@ -13,7 +13,7 @@ program text by design (RUNS_TEXT: src/author/, src/program/ and the
 translation route's runtime, src/rt/), no word that looks a name up or
 runs text (EVALUATE, FIND, INCLUDED and the like), but the lookups
 LAYER_LOOKUPS gives a layer (src/il/: SEARCH-WORDLIST alone, in its own
-word lists), and an INCLUDED or REQUIRED counted as a load of the string
+word lists), MACRO: (src/lib/macro.fs) outside a definition only, and an INCLUDED or REQUIRED counted as a load of the string
 before it (the S1 fix-round review, L1: the kernel's bridge, src/bridge/,
 gets no exemption before its design review), and one block of a library that only
 a host without the locals notation compiles (HOST_FALLBACK):
@@ -85,7 +85,7 @@ SWITCHES = {
 }
 NAME_LOOKUP = {"evaluate", "find", "sfind", "find-name", "search-wordlist", "included",
                "required", "include-file",
-               "execute-parsing", "(find)", "evaluate-in"}
+               "execute-parsing", "(find)", "evaluate-in", "macro-define", "macro-optimizer"}
 # The layers that run program text by design: the authoring words and the
 # verified-program runner evaluate what a user wrote, and the translation
 # route's runtime builds its word tables from text (src/rt/words.fs); the
@@ -99,9 +99,18 @@ RUNS_TEXT = {"author", "program", "rt"}
 # lf-rt, lf-rt-missing) and runs no text; scripts/check-layers.py's FOLDER_RULES
 # keeps it from loading the kernel, core and import layers.
 LAYER_LOOKUPS = {"il": {"search-wordlist"}}
-# The one library file that defines a text-running word, evaluate-in, for those
-# layers: the word is itself in NAME_LOOKUP, so no other layer may name it.
-DEFINES_TEXT_WORD = {pathlib.Path("src/lib/module.fs"): {"evaluate", "evaluate-in"}}
+# The library files that define a text-running word for those layers: evaluate-in, and
+# macro-define and macro-optimizer, which run a macro: entry's text. Each is itself in
+# NAME_LOOKUP, so no other layer may name it.
+DEFINES_TEXT_WORD = {
+    pathlib.Path("src/lib/module.fs"): {"evaluate", "evaluate-in"},
+    pathlib.Path("src/lib/macro.fs"): {"evaluate", "evaluate-in", "search-wordlist", "macro-define",
+                                       "macro-optimizer"},
+}
+# Every layer may define a word with macro: (src/lib/macro.fs), whose text is the file's own,
+# read as : reads it, while the file loads: at top level only, never inside a definition,
+# where it would read a text while running.
+TOP_LEVEL = {"macro:"}
 # The one block that is compiled only on a host without the locals notation (Gforth
 # 0.7.3), whose stand-in reads the names it is given: from this guard to its own [then]
 # no lookup is counted. The rest of the file follows the rule of every library.
@@ -179,7 +188,7 @@ LOADS = {
     "log": ("./", "../lib/"),
     "present": ("./", "../lib/", "../core/"),
 }
-DEFINERS = {":", "constant", "create", "field:", "+field", "begin-structure", "context-record:"}
+DEFINERS = {":", "macro:", "constant", "create", "field:", "+field", "begin-structure", "context-record:"}
 STRINGS = {'s"', 'c"', '."', 'abort"', ',"'}        # text up to the next "
 ESCAPED = {'s\\"', '.\\"'}                          # the same, \" not ending it
 CHARACTER = {"char", "[char]"}                      # the next token is data
@@ -286,10 +295,10 @@ def definitions(tokens):
     out, name, body = [], None, []
     it = iter(tokens)
     for t in it:
-        if name is None and t in (":", ":noname"):
+        if name is None and t in (":", "macro:", ":noname"):
             out.append((None, body))
-            name, body = (next(it, "") if t == ":" else ":noname"), []
-        elif name is not None and t == ";":
+            name, body = (":noname" if t == ":noname" else next(it, "")), []
+        elif name is not None and t in (";", ";macro"):
             out.append((name, body))
             name, body = None, []
         else:
@@ -358,6 +367,9 @@ def main():
         lookups = sorted((NAME_LOOKUP & set(without_fallback(path, tokens))) - allowed)
         if lookups and path.parts[1] not in RUNS_TEXT:
             problems.append(f"{path}: looks names up or runs text: {lookups}")
+        inside = {t for name, body in definitions(tokens) if name for t in body} & TOP_LEVEL
+        if inside and path.parts[1] not in RUNS_TEXT:
+            problems.append(f"{path}: names {sorted(inside)} inside a definition")
         stores = field_stores(tokens)
         if stores:
             problems.append(f"{path}: writes the log's fields: {sorted(stores)}")

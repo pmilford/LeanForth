@@ -9,11 +9,11 @@
 \ cells-each pairs-each cell-at@ pair-at record-at first-nonzero ascii-upper?
 \ first-or-second one-of2? one-of3? cell-tally cell-first! cell-spend? epoch+ d+! d-floor
 \ timed host-clocks? wall-clock cpu-clock /steady steady steady-raise cell-with finally
-\ bytes, cell-counted, cell-count
+\ cell-counted, cell-count
 \ counted{ counted+ }counted err-labelled cell-counted= cell-counted! cell-counted+!
 \ cell-counted-left cell-counted+?. Requires portability.fs, outcome.fs
-\ (any?, 2dup-under) and module.fs; helpers are private in lf-lib-private
-\ (ADR 0010).
+\ (any?, 2dup-under), texts.fs (bytes,) and module.fs; helpers are private
+\ in lf-lib-private (ADR 0010).
 \ Example:
 \   create primes 2 , 3 , 5 , 7 ,   create odds 3 , 5 , 7 ,
 \   3 4 index? .  4 4 index? .  5 primes 4 cells-index . .
@@ -48,6 +48,7 @@
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./portability.fs
 require ./outcome.fs
+require ./texts.fs
 require ./module.fs
 
 lf-lib-private module-open
@@ -214,10 +215,7 @@ lf-lib set-current
 \ (its length in a cell, then its bytes), then aligns: for tables of
 \ names and messages built while loading. cell-count reads one back: the
 \ address after the count and the count, as COUNT gives a counted
-\ string's (unchecked: addr holds such a record). bytes, compiles the
-\ bytes alone, unaligned (a text laid in parts, as a name joined while
-\ loading: simp/simprocs/fixed.fs's sf-dotted,).
-: bytes, ( c-addr u -- ) here swap dup allot move ;
+\ string's (unchecked: addr holds such a record).
 : cell-counted, ( c-addr u -- ) dup , bytes, align ;
 : cell-count ( addr -- addr' n ) dup cell+ swap @ ;
 \ A cell-counted text laid down from pieces, for a text longer than one S" (a message,

@@ -54,7 +54,7 @@
 \ utf8-count utf8-decode utf8-size utf8-put counted, bytes-put bytes-append
 \ counted-next counted-nth counted-index counted-has?
 \ counted-or-empty fnv-step bytes-mix. Requires portability.fs, bounds.fs
-\ (between?, bytes,),
+\ (between?), texts.fs (bytes,),
 \ outcome.fs, store.fs (store-zeroed,), blocks.fs (heap-claim and
 \ heap-release) and module.fs; helpers are private in lf-lib-private
 \ (ADR 0010). Loads in decimal whatever BASE is, then restores it at the
@@ -64,6 +64,7 @@
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./portability.fs
 require ./bounds.fs
+require ./texts.fs
 require ./outcome.fs
 require ./store.fs
 require ./blocks.fs
