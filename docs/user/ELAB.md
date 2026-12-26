@@ -701,8 +701,9 @@ five steps for each heartbeat, which gives the same number for Lean's default of
 and Lean's message is `(kernel) deterministic timeout`. Steps are not heartbeats (Lean counts its memory allocations), so near the limit the
 two can differ: a file that sets `maxHeartbeats` low can pass here where Lean reports a timeout, and the other way round. The second check, over the real constants of the imports, always has the 1,000,000,000.
 In a file with a `module` header whose first check took an import without a verdict (above), that check gives each of the file's own declarations and questions at most 100,000,000 steps, as the
-body of such an import can reduce without end. **A hostile import can still keep `elab` busy, for hours or days:** the steps end most endless definitions in about two minutes, but not one that grows as it
-runs, whose every step takes longer than the last. Pinned Lean ends there by its stack. No wrong answer comes of it. The time limit of a list (`--all`) ends such a file; for a single file set one yourself (`timeout 600 bin/leanforth elab ...`).
+body of such an import can reduce without end. **A hostile import can still keep `elab` busy, for hours or days:** the steps end most endless definitions in about two minutes, when it is the file's own declaration that
+meets one. An imported constant that rests on an endless one is checked with the full 1,000,000,000 steps, as right imports can need more than 100,000,000: about twenty minutes (an estimate) for each such import. And no number of
+steps ends in useful time a definition that grows as it runs, whose every step takes longer than the last. Pinned Lean ends there by its stack. No wrong answer comes of it. The time limit of a list (`--all`) ends such a file; for a single file set one yourself (`timeout 600 bin/leanforth elab ...`).
 `bin/leanforth check` has a limit of its own, `--fuel` (100,000,000 when it is not given); only `check --olean MODULE --session` has the 1,000,000,000 of `elab`, and takes no `--fuel`.
 
 Most of the time is loading: a file with no theorem at all takes 22 to 27 s. Only the imported constants a

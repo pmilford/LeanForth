@@ -201,12 +201,18 @@ prop by-p
 T{ s" t" verdict ends s" t" verdict
    s" t" s" the imported 'p', which LeanForth's kernel rejected; it is of the module P, and Lean does not check imports" why?
    -> 0 outcome-ok 1 true }T
+\ (A name of no module is told without one; none is met so far, as it is refused before.)
+: rejected-text ( name -- same? )
+  cl-again  blame  outcome-rejected cl cl-status !
+  import-text string-text need-text string-text compare 0=  cl-again ;
+T{ s" gone" nm rejected-text  s" p" nm rejected-text -> true false }T
 \ Without a second check it is refused, though this is said after pass 1 began.
 s" hidA" cst  true pass-alone  s" p" T 3 roll thm ci with-pT  true pass-alone
 T{ kenv' s" t" T s" p" cst thm add obj-tag  limit-said? ks-assumed# -> 0 2 true 0 }T
 \ Whether a second check follows is asked when it matters, not when the first begins.
 : would-assume? ( before after -- flag )
-  swap pass-alone  true exported-pass  pass-alone  assumes-hook @ execute ;
+  swap pass-alone  true exported-pass  pass-alone
+  assumes-hook @ dup if execute then ;
 T{ true false would-assume? false true would-assume? false pass-alone -> true false }T
 \ Nor in another file.
 prop by-p  full-view' false exported-pass

@@ -469,7 +469,9 @@ texts-end constant own-base
   lf-env-view ok? slots-accepted? and lf-env-clear
   if outcome-ok else outcome-rejected then ;
 \ An import that is assumed: the kernel's steps that ask nothing of another constant, and
-\ an axiom's mark, without which the publisher takes none.
+\ an axiom's mark, without which the publisher takes none. (lf-check-over changes nothing
+\ here today: these steps make no term or number that a memory limit counts. It stays, as
+\ every check ends so, and a step added later could make one.)
 : marked-if-axiom ( -- outcome )
   lf-check-decl lf-idecl-kind @ lf-kind-axiom =
   if ['] lf-check-own-axiom lf-check-matched else outcome-ok then ;

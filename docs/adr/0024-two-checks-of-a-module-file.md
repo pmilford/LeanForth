@@ -191,12 +191,13 @@ Approval status: proposed 2026-12-26, the owner's yes pending (branch `tr-witt`;
   distinct. An axiom gets its mark, as everywhere. A constant that names itself is refused, never assumed.
 - With `--trust-imports` pass 1 is the verdict, so nothing is ever assumed ([ADR 0026](0026-trusting-the-imports-of-a-module-file.md), T2).
 - In a session with an assumed slot each declaration and question of the file has at most 10^8 steps (10^9 otherwise): an assumed body can reduce without end. (The dearest declaration of the 17 files takes 2.3 million.) Out of steps is a limit, status 3 or 2, never 0.
+  An *import* that rests on an assumed one keeps the 10^9 of every import (Mathlib's dearest theorem needs 226 million): over an endless body that is about twenty minutes, by estimate, for each such import.
 
 No typing rule changes and no file of `src/kernel`. The code: `new-unit` and `judge-slot` (`src/bridge/session.fs`), `exported-pass` (`src/bridge/recheck.fs`), `accepted-one` (`src/cli/elab.fs`).
 
 ### What remains
 
-- **A hostile import can still keep `elab` busy.** The steps end most loops in minutes, but not one whose term grows as it runs (`fun x => x x x` applied to itself): there a step costs more and
+- **A hostile import can still keep `elab` busy.** The steps end most loops, in about two minutes where a declaration of the file meets one and in about twenty where another import does, but not one whose term grows as it runs (`fun x => x x x` applied to itself): there a step costs more and
   more time. Pinned Lean ends by its stack. No wrong answer comes of it, and the time limit of a list (`--all`) ends the file. A file can do the same to itself today. A brake in the kernel is plan row 9.4.9zzh.
 - **An answer where Lean stops.** Pinned Lean's kernel stops with "unknown constant" when it needs the *type* of a constant that the file cannot see; pass 1 has an axiom there and goes on. So a file can get status 0
   that Lean refuses, and code that catches the error can go another way (cases `hidden-type-asked`, `hidden-type-asked-assumed`, `hidden-type-caught`). What is accepted is checked by pass 2, so no

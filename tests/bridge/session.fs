@@ -256,6 +256,16 @@ T{ base-named nip -> 0 }T
   ks-close  full ks-enter drop  unit ks-need  ci 1 ['] bx-cinfo unit!
   default-fuel lf-check-budget  assumed-step nip nip  ks-assumed#  ks-leave ;
 T{ wrong-def assumed-now  s" w" unit 0 bv 1 def assumed-now -> outcome-ok 1 outcome-invalid 0 }T
+\ A memory limit ends with the step: no use of the stores after it is refused. The audit makes
+\ nothing that the limit counts, so it is never full, whatever the limit.
+: assumed-within ( decl bytes -- outcome limit n )
+  {: bytes :}  ks-close  full ks-enter drop  unit ks-need  ci 1 ['] bx-cinfo unit!
+  default-fuel lf-check-budget  bytes lf-meter-limit!  assumed-step nip nip
+  lf-meter lf-meter-limit @  ks-assumed#  0 lf-meter-limit!  ks-leave ;
+T{ wrong-def 1 30 lshift assumed-within -> outcome-ok 0 1 }T
+T{ wrong-def 1 assumed-within
+   s" w" unit.mk none expr-mk-const 0 ax 1 assumed-within
+   -> outcome-ok 0 1 outcome-ok 0 1 }T
 \ Nor one of a name that the session has, were it asked again; and no other answer than `rejected`
 \ asks the hook.
 : assumed-twice ( decl -- outcome n )
