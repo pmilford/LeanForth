@@ -516,6 +516,8 @@ The status is the most severe of the files'. Two ways of working, and the report
 
 - how many imported constants were *not* reached (`importedNotChecked`), and which of those reached are hidden from a `module` file, only `--separate` tells; and the count of those checked (`importedChecked`) has there also what a declaration needed that the
   finished file no longer has, as the helper that Lean makes for `#eval` and drops again: 5,906 against 17 for a file of `#eval 1` and `theorem t : 1 = 1 := rfl`;
+- the count of heartbeats of a check that a file's own code asks for, in a file *without* a `module` header that imports `Lean.CoreM`: 252 in this run and 199 with `--separate`, for one theorem added with `addDeclCore` (2026-12-26). The cause is
+  not known; with the header both count 242;
 - in this run, a file one of whose imported modules cannot be read is refused whole, with `--separate` only the declarations that need an import; and two different constants of one name in two imported
   modules are refused both ways, for each declaration that reaches the name, but the two modules can be named in another order;
 - in this run, a module that a file's own Lean code imports a second time (`importModules`) is the same object as before. A file with a `module` header whose declaration rests on it is accepted in this run, and refused as not
