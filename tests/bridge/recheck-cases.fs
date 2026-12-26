@@ -204,6 +204,10 @@ T{ s" t" verdict ends s" t" verdict
 \ Without a second check it is refused, though this is said after pass 1 began.
 s" hidA" cst  true pass-alone  s" p" T 3 roll thm ci with-pT  true pass-alone
 T{ kenv' s" t" T s" p" cst thm add obj-tag  limit-said? ks-assumed# -> 0 2 true 0 }T
+\ Whether a second check follows is asked when it matters, not when the first begins.
+: would-assume? ( before after -- flag )
+  swap pass-alone  true exported-pass  pass-alone  assumes-hook @ execute ;
+T{ true false would-assume? false true would-assume? false pass-alone -> true false }T
 \ Nor in another file.
 prop by-p  full-view' false exported-pass
 T{ kenv' s" u" T s" p" cst thm add obj-tag ks-assumed# -> 1 1 }T
@@ -614,6 +618,7 @@ T{ over-v marked-A? -> 2 false true false }T
 world{ false 1 Q-with-A  s" mid" v-over mid-A Plain's-A
 T{ over-v ends s" t" s" two constants named 'A', in Q and Plain" why? s" t" verdict marked-A?
    -> 0 false false outcome-ok true 2 false }T
+T{ s" t" s" Lean does not check imports" why? -> false }T   \ this one is not rejected
 \ The file's own unsafe declaration that names the one it sees: the refusal is about A, by name.
 : own-over-A ( c-addr u -- code flag flag )   \ as over-e; and that text said of it
   2>r s" t" type0 s" A" cst 0 def s" t" over-e-by  s" t" 2r> why? ;

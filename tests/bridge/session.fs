@@ -256,6 +256,16 @@ T{ base-named nip -> 0 }T
   ks-close  full ks-enter drop  unit ks-need  ci 1 ['] bx-cinfo unit!
   default-fuel lf-check-budget  assumed-step nip nip  ks-assumed#  ks-leave ;
 T{ wrong-def assumed-now  s" w" unit 0 bv 1 def assumed-now -> outcome-ok 1 outcome-invalid 0 }T
+\ Nor one of a name that the session has, were it asked again; and no other answer than `rejected`
+\ asks the hook.
+: assumed-twice ( decl -- outcome n )
+  ci dup full ref swap with  ks-close  ['] always ks-assumes!  ks-enter drop  w ks-need
+  1 ['] bx-cinfo unit!  default-fuel lf-check-budget  assumed-step nip nip  ks-assumed#  cl-again ks-leave ;
+T{ wrong-def assumed-twice -> outcome-rejected 1 }T
+: asked-after ( outcome -- first n outcome' asks )
+  0 asks !  ['] counting ks-assumes!  0 0 rot or-assumed asks @ ;
+T{ outcome-invalid asked-after outcome-unsupported asked-after outcome-exhausted asked-after
+   -> 0 0 outcome-invalid 0 0 0 outcome-unsupported 0 0 0 outcome-exhausted 0 }T
 \ A constant that names itself, in its value or its type, is refused.
 T{ s" w" unit w 1 def ' always over-import  s" w" w prop 1 def ' always over-import
    s" w" unit prop w app 1 def ' always over-import
