@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """bin/leanforth elab --all, both ways, over small files (make test-elab-all).
 
-  python3 tests/elab/elab_all.py --seeds DIR --lean LEAN --gforth GFORTH
+  python3 tests/elab/elab_all.py --seeds DIR --lean LEAN --gforth GFORTH [--part proofs|answers|rest]
 
 One list with files that pass, one with a wrong proof, one that ends its process, one that
 never ends, one that is missing, one that imports another's module, and files beside their own and
@@ -43,8 +43,8 @@ FILES = [
     ("Twelfth.lean", "theorem twelfth (p q : Prop) (h : p ∧ q) : q ∧ p := by\n  exact ⟨h.2, h.1⟩\n", 0),
 ]
 # Questions to the kernel over an empty Environment: one whose type can have, in Lean, the names of an equal
-# function (status 2: checked again, and the line stays), and one whose binder has no name (a line, status 0:
-# answered over the library).
+# function (status 2: checked again, and the line stays), and one with a function whose type must be reduced,
+# where Lean's cache can lend names (a line, status 0: answered over the library).
 ASKS = """import Lean.Environment
 open Lean
 def B : Expr := .sort .zero
@@ -59,7 +59,8 @@ theorem beside : True := trivial
 TOLD = [   # the file, what it asks, its status, the verdict in its line, whether it is checked again
     ("Told.lean", ".app (.lam `h (.forallE `x B B .default) (idf `second) .default) (idf `first)", 2,
      "not supported yet by LeanForth", True),
-    ("Bare.lean", ".letE `x (.sort (.succ .zero)) B (idf `y) false", 0, "answered without binder names", False),
+    ("Bare.lean", ".lam `h B (.lam `g (.app (.lam `u (.sort (.succ .zero)) (.forallE `v B B .default) .default) B) "
+     "(.app (.bvar 0) (.bvar 1)) .default) .default", 0, "answered without binder names", False),
 ]
 # Two that sleep until Ctrl-C, one of them in tasks.
 SLEEPS = {
@@ -315,6 +316,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for option in ("--seeds", "--lean", "--gforth"):
         parser.add_argument(option, required=True)
+    parser.add_argument("--part", choices=("proofs", "answers", "rest"),
+                        help="this part alone: the three together are the whole test, which is run without it")
     options = parser.parse_args()
     lean = str(pathlib.Path(options.lean).resolve())
     prefix = subprocess.run([lean, "--print-prefix"], check=True, capture_output=True, text=True)
@@ -354,6 +357,14 @@ def main():
                 [ROOT / "bin" / "leanforth", "elab", "--seeds", options.seeds,
                  "--lean-path", f"{built}:{library}", *more],
                 cwd=folder, env=environment, capture_output=True, text=True)
+
+        parts = {"proofs": lambda: (two_proofs(expect, elab, compiled, lean, folder),
+                                    unlike_beside(expect, elab, compiled, folder)),
+                 "answers": lambda: told_answers(expect, elab, compiled, folder)}
+        if options.part in parts:
+            parts[options.part]()
+            print(f"elab_all, part {options.part}: {len(failures)} failures")
+            return 1 if failures else 0
 
         def into(out, *more):
             """The exit status of a run whose output goes to out."""
@@ -410,9 +421,8 @@ def main():
         told = {file: checked_before(ways[0][file]) for file in sorted(again)}
         expect(f"and those without anything that was checked before {told}",
                all(counts is None or counts[0] == 0 for counts in told.values()))
-        two_proofs(expect, elab, compiled, lean, folder)
-        unlike_beside(expect, elab, compiled, folder)
-        told_answers(expect, elab, compiled, folder)
+        for part in parts.values() if options.part is None else ():
+            part()
         made_up_end(expect, into, folder)
         interrupted(expect, begun, folder)
         # A file that never ends has status 3 in both ways; in one run the next file is checked.
