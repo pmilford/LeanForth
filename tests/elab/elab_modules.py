@@ -111,7 +111,7 @@ def case_failures(server, gforth, lean, folder, path, fields):
             if not any(line.startswith(start) for line in lines)]
     bad += [f"the report has: {text}" for text in fields["never"] if text in "\n".join(lines)]
     bad += [f"the output has no: {text}" for text in fields["prints"] if text not in report]
-    if got == 0 and not fields["variant"]:
+    if got == 0 and lean_status == 0 and not fields["variant"]:   # Lean has no axioms of a declaration that it refused
         bad += axiom_failures(lean, path, path.read_text(), "\n".join(lines))   # not of a line that the file's code wrote
     return got, report, bad
 
