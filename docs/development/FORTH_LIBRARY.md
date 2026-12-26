@@ -714,6 +714,7 @@ sq memo-free
 | `memo-put` | `( key memo -- a-addr outcome )` | the value cells of key's entry, found or added (key copied, values zero), for the caller to write; 0 and full (no room, admit refused) or invalid (not live), nothing changed |
 | `memo-at`, `memo-claim` | `( k1 k2 memo -- … )` | the same with a key of one or two cells on the stack (a memo of one key cell reads only `k1`) |
 | `memo@`, `memo!` | `( k1 k2 memo -- x true \| false )`, `( x k1 k2 memo -- outcome )` | the first value cell, read or written |
+| `memo-or-0` | `( k1 k2 memo -- x \| 0 )` | the first value cell, 0 without an entry (2026-12-25, in place of three copies: `bridge/closure.fs`, `front/dag-walk.fs`, `front/simp/theorems.fs`) |
 | `memo-clear`, `memo-empty` | `( memo -- )` | every entry out; `memo-empty` makes a table of more than `memo-small` (1,024) slots small again, its blocks given back |
 | `memo-ready` | `( kcells vcells memo -- outcome )` | made ready for a new run: a live memo emptied (`memo-empty`, its shape and hooks kept), else made (`memo-init`); full when the heap refuses (simp's cache, `transform.fs`'s) |
 | `memo-once` | `( kcells vcells memo -- outcome )` | made once: a live memo kept as it is, its entries too, else made (`memo-init`); full when the heap refuses (the name data's index, simp's hidden set; batch 1e) |

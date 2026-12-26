@@ -73,7 +73,7 @@ end-structure
 \ 0); a state the heap has no room to record refuses the walk, full.
 : dw-cell ( node walk -- addr ) dw-memo @ swap cells + ;
 : dw-array? ( walk -- flag ) dw-memo @ 0<> ;
-: dw-seen@ ( node walk -- n ) 0 swap dw-seen memo@ 0= if 0 then ;
+: dw-seen@ ( node walk -- n ) 0 swap dw-seen memo-or-0 ;
 : dw-state ( node walk -- n ) dup dw-array? if dw-cell @ else dw-seen@ then ;
 : dw-seen-cell ( node walk -- addr | 0 )
   tuck 0 swap dw-seen memo-claim dup ok? if drop nip else nip swap dw-refuse 0 then ;

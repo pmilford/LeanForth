@@ -460,8 +460,7 @@ lf-bridge set-current
 lf-bridge-private set-current
 : ks-made ( -- )
   mk-empty-array ks ks-held !  1 1 ks ks-known memo-init ?room
-  1 cells dup slab-limit-max
-  2dup ks ks-owners slab-init ?room ks ks-picked slab-init ?room ;
+  0 ks ks-owners cells-zeroed  0 ks ks-picked cells-zeroed ;
 lf-bridge set-current
 : ks-own-names! ( names -- ) cl-own-names! ;
 : ks-relaxed? ( -- flag ) ks ks-relaxed @ ;
@@ -489,7 +488,7 @@ lf-bridge set-current
   ks ks-known ks ks-before /memo move  ks ks-known /memo erase
   1 1 ks ks-known memo-init ?room  mk-empty-array ks ks-held ! ;
 : ks-go-on ( -- )
-  closure-left  1 cells dup slab-limit-max ks ks-taken slab-init ?room
+  closure-left  0 ks ks-taken cells-zeroed
   0 ks ks-library-set !  0 ks ks-user-set !  0 ks ks-after !
   lf-input-count ks ks-first ! ;
 : ks-after! ( xt | 0 -- ) ks ks-after ! ;
