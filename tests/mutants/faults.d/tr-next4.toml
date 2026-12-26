@@ -60,3 +60,15 @@ old = '''    ." , the first: " el el-cause @ string-text .text then ;'''
 new = '''  then ;'''
 test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab.fs"
 reason = "a list's line of a file with status 2 quotes only the harmless note about binder names, not the cause"
+
+# A line of tr-status2 that no test ran.
+[[fault]]
+id = "trnext4-import-hides-own"
+file = "src/bridge/fault.fs"
+old = '''  w walk-n @ if false exit then
+  e expr-kind k-const <> if true exit then
+  e const-name w walk-s @'''
+new = '''  e expr-kind k-const <> if true exit then
+  e const-name w walk-s @'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "a type with a constant of the file's own counts as the imports' alone when one of theirs comes after it: a refusal that rests on a stand-in is told as certain"

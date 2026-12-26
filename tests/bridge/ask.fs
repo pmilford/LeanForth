@@ -880,6 +880,8 @@ T{ :noname s" gone" cst whnf dec ; leaked-by -> 0 }T
 T{ :noname env ks-enter drop a0 query dec ks-leave ; leaked-by -> 0 }T
 \ (The count sees a small object lost.)
 T{ :noname 0 box 0 box 0 ctor-2 drop ; leaked-by -> 1 }T
+\ A constant that is not of the file's imports stays seen when one that is comes after it.
+T{ env file!  s" P" cst env imports-alone?  s" m1" cst s" P" cst app env imports-alone? -> true false }T
 previous
 cr .( src/bridge/ask.fs: all tests passed) cr
 bye
