@@ -102,5 +102,13 @@ variable seen   : counted-here ( -- more? ) 1 seen +! true ;
 s" : ?seen counted-here ;" macro-words evaluate-in
 macro-read marked ( n -- n' ) ?seen 1+ ?seen ;macro macro-define
 T{ 4 marked seen @ -> 5 2 }T
+\ A source that does not go back to an earlier line (as a terminal's; here a text whose line
+\ number, Gforth's loadline, changes while a body is read): an abort, nothing defined.
+\ Gforth 0.7.3 does not compare the line of a text.
+[defined] set-optimizer [if]
+s" : ?next-line 1 loadline +! true ;" macro-words evaluate-in
+T{ s" macro: zz-no ( -- ) ?next-line ;macro" refused-text -> -2 }T
+[then]
+T{ s" zz-no" get-current search-wordlist -> 0 }T
 cr .( macro.fs: all tests passed) cr
 bye

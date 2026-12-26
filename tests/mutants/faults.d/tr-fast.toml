@@ -49,6 +49,14 @@ new = ''': line-skipped ( "comment" -- true ) true ;'''
 test = "$GFORTH tests/lib/macro.fs"
 reason = "a body's comment is compiled in place, or its ;macro ends the body early"
 
+[[fault]]
+id = "mac-source-gone-unseen"
+file = "src/lib/macro.fs"
+old = '''  restore-input abort" macro: the source cannot be read again" r> : ;'''
+new = '''  restore-input drop r> : ;'''
+test = "$GFORTH tests/lib/macro.fs"
+reason = "at a terminal the word would be compiled from what follows its body"
+
 # The decisions among the most called words compiled in place: a fault in such a word lands in
 # every word that uses it.
 

@@ -17,8 +17,9 @@
 \ uses what belongs to the word around it (EXIT, RECURSE, the return stack, a loop's
 \ index, locals) is refused, and so is a word that reads the source after it (S" ['] TO,
 \ a ( comment): THROW macro-unsafe (-4104), nothing defined. The stack comment is
-\ required; a body may run over several lines and may hold \ comments. A stack comment
-\ or a ;macro missing aborts.
+\ required; a body may run over several lines and may hold \ comments, except at a
+\ terminal, which does not give a line twice. A stack comment or a ;macro missing, or a
+\ source that does not go back, aborts.
 \
 \ When it pays: a body of up to about six cells, on a path run very often. A longer one
 \ makes every user longer and slower to compile (docs/development/RUNTIME.md, "Inline
