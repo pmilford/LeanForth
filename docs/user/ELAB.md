@@ -499,7 +499,7 @@ declarations checked as the file's code handed them over, not compared with a mo
 ```
 
 A file's line with status 2 names the first cause, with an error of Lean's in the file too, for example `Asks.lean: accepted: 3 declarations; refused: 0; not supported, or can
-differ from Lean: 1, the first: IO.Process.spawn: LeanForth refused it to the file's code, whose run may differ from Lean's (status 2)`. (Not where only a declaration was refused: the line then counts it, and the file's own report names it.)
+differ from Lean: 1, the first: IO.Process.spawn: LeanForth refused it to the file's code, whose run may differ from Lean's (status 2)`. (Not where only a declaration was refused: the line counts it as `refused`, and beside an error of Lean's it says nothing of it. The file's own report, by `bin/leanforth elab FILE.lean`, names it and says why.)
 
 The status is the most severe of the files'. Two ways of working, and the report's end says which was used:
 
@@ -703,7 +703,7 @@ two can differ: a file that sets `maxHeartbeats` low can pass here where Lean re
 In a file with a `module` header whose first check took an import without a verdict (above), that check gives each of the file's own declarations and questions at most 100,000,000 steps, as the
 body of such an import can reduce without end. **A hostile import can still keep `elab` busy, for hours or days:** the steps end most endless definitions in about two minutes, when it is the file's own declaration that
 meets one. An imported constant that rests on an endless one is checked with the full 1,000,000,000 steps, as right imports can need more than 100,000,000: about twenty minutes (an estimate) for each such import. And no number of
-steps ends in useful time a definition that grows as it runs, whose every step takes longer than the last. Pinned Lean ends there by its stack. No wrong answer comes of it. The time limit of a list (`--all`) ends such a file; for a single file set one yourself (`timeout 600 bin/leanforth elab ...`).
+steps ends in useful time a definition that grows as it runs, whose every step takes longer than the last. Pinned Lean ends there by its stack. No wrong answer comes of it. With `--all`, `--max-seconds S` ends such a file, and the others go on; without that option nothing does. For a single file set a limit yourself (`timeout 600 bin/leanforth elab ...`): the command is then ended without a report, status 124.
 `bin/leanforth check` has a limit of its own, `--fuel` (100,000,000 when it is not given); only `check --olean MODULE --session` has the 1,000,000,000 of `elab`, and takes no `--fuel`.
 
 Most of the time is loading: a file with no theorem at all takes 22 to 27 s. Only the imported constants a

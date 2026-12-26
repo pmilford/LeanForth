@@ -198,7 +198,7 @@ No typing rule changes and no file of `src/kernel`. The code: `new-unit` and `ju
 ### What remains
 
 - **A hostile import can still keep `elab` busy.** The steps end most loops, in about two minutes where a declaration of the file meets one and in about twenty where another import does, but not one whose term grows as it runs (`fun x => x x x` applied to itself): there a step costs more and
-  more time. Pinned Lean ends by its stack. No wrong answer comes of it, and the time limit of a list (`--all`) ends the file. A file can do the same to itself today. A brake in the kernel is plan row 9.4.9zzh.
+  more time. Pinned Lean ends by its stack. No wrong answer comes of it, and `--max-seconds` ends the file in a list (`--all`; without the option nothing does). A file can do the same to itself today. A brake in the kernel is plan row 9.4.9zzh.
 - **An answer where Lean stops.** Pinned Lean's kernel stops with "unknown constant" when it needs the *type* of a constant that the file cannot see; pass 1 has an axiom there and goes on. So a file can get status 0
   that Lean refuses, and code that catches the error can go another way (cases `hidden-type-asked`, `hidden-type-asked-assumed`, `hidden-type-caught`). What is accepted is checked by pass 2, so no
   false theorem comes of it. The difference is as old as pass 1; with assumed constants more files can meet it (status 2 before). Where the type of a constant is *inferred* is known only inside the kernel
