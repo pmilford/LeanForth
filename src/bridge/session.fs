@@ -165,7 +165,8 @@ lf-bridge-private set-current
 \ --olean MODULE --session, which checks through this module and takes no --fuel.
 1000000000 constant default-fuel
 \ The most steps of one of the file's own in a session with an assumed import, whose body
-\ can reduce without end.
+\ can reduce without end. The dearest of the 17 files of Mathlib that need one took 2.3
+\ million (2026-12-26); of an endless one 10^8 take two to four minutes.
 100000000 constant assumed-fuel
 10 constant base-log2             \ the base stage's first table: 2^10 expressions
 begin-structure /ks

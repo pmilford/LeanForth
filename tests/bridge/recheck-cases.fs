@@ -188,7 +188,7 @@ T{ 0 box kenv-header  s" x" nm kenv-header -> 0 0 }T
   a-info ref hidA s" T" prop A 1 def ci seen-pT 4 md-part module+ ;
 : by-pT ( -- decl ) s" t" T s" _private" cst thm ;
 pT with-pT by-pT adds
-T{ s" t" verdict ends s" t" verdict s" t" axioms# -> 0 outcome-ok 0 2 }T
+T{ s" t" verdict ks-assumed#  ends s" t" verdict s" t" axioms# -> 0 0 outcome-ok 0 2 }T
 \ The public one, with its proof, is rejected over the axiom T: assumed in pass 1, and accepted
 \ over the real T in pass 2, whose session assumes nothing.
 : by-p ( value -- ) s" p" T 3 roll thm ci with-pT  s" t" T s" p" cst thm adds ;

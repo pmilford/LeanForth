@@ -189,7 +189,7 @@ Approval status: **proposed** 2026-12-26, the owner's yes pending (branch `tr-wi
 - The audit is what does not depend on another constant: closed and well-formed terms, no metavariable, no unsupported form, the constant's name not taken, its universe parameters
   distinct. An axiom gets its mark, as everywhere. A constant that names itself is refused, never assumed.
 - With `--trust-imports` pass 1 is the verdict, so nothing is ever assumed ([ADR 0026](0026-trusting-the-imports-of-a-module-file.md), T2).
-- In a session with an assumed slot each declaration and question of the file has at most 10^8 steps (10^9 otherwise): an assumed body can reduce without end. Out of steps is a limit, status 3 or 2, never 0.
+- In a session with an assumed slot each declaration and question of the file has at most 10^8 steps (10^9 otherwise): an assumed body can reduce without end. (The dearest declaration of the 17 files takes 2.3 million.) Out of steps is a limit, status 3 or 2, never 0.
 
 No typing rule changes and no file of `src/kernel`. The code: `new-unit` and `judge-slot` (`src/bridge/session.fs`), `exported-pass` (`src/bridge/recheck.fs`), `accepted-one` (`src/cli/elab.fs`).
 
