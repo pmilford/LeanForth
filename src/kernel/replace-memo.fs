@@ -142,11 +142,11 @@ end-structure
 \ its entries; any other stamped call's are taken out, newest first; an
 \ unstamped call's are left where no other call finds them; nothing is
 \ done when the memo the call keeps in is not live.
-: lf-rmemo-scratch? ( memo -- flag ) lf-rmemo-stamp @ 0< ;
+macro: lf-rmemo-scratch? ( memo -- flag ) lf-rmemo-stamp @ 0< ;macro
 \ The memo a call's entries are in: the scratch memo for an unstamped
 \ call, else the table, the record's first field.
 0 lf-rmemo-table 0<> [if] .( replace-memo.fs: the table comes first) cr abort [then]
-: lf-rmemo-in ( memo -- memo' ) dup lf-rmemo-scratch? 0 lf-rmemo-scratch and + ;
+macro: lf-rmemo-in ( memo -- memo' ) dup lf-rmemo-scratch? 0 lf-rmemo-scratch and + ;macro
 : lf-rmemo-keeps? ( outcome memo -- flag ) lf-rmemo-stamp @ 0<> swap ok? and ;
 : lf-rmemo-drop ( memo -- ) dup lf-rmemo-base @ swap lf-rmemo-table memo-cut ;
 : lf-rmemo-end ( outcome memo -- )
@@ -156,7 +156,8 @@ end-structure
 
 \ Finding. The key: the node's identity (a node without one has no
 \ entry), the offset and the call's stamp.
-: lf-rmemo-place ( offset memo -- ) dup lf-rmemo-stamp @ rot rot lf-rmemo-key cell+ 2! ;
+macro: lf-rmemo-place ( offset memo -- )
+  dup lf-rmemo-stamp @ rot rot lf-rmemo-key cell+ 2! ;macro
 : lf-rmemo-key! ( node offset memo -- flag )
   >r swap lf-term-identity 0= if drop r> drop false exit then
   r@ lf-rmemo-key ! r> lf-rmemo-place true ;

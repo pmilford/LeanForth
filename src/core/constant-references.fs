@@ -118,7 +118,7 @@ begin-structure /lf-cunder
   field: lf-cunder-top                  \ the pairs they use
 end-structure
 /lf-cunder context-record: lf-cref-under
-: lf-cref-base ( -- n ) lf-cref-under lf-cunder-base @ ;
+macro: lf-cref-base ( -- n ) lf-cref-under lf-cunder-base @ ;macro
 : lf-cref-under-top ( -- n ) lf-cref-under lf-cunder-top @ ;
 : lf-cref-under? ( index -- flag ) lf-cref-base u< ;
 

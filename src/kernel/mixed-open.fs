@@ -120,15 +120,15 @@ end-structure
 /lf-rmemo context-record: lf-open-memo
 :noname ( -- ) lf-open-memo lf-rmemo-release ; context-teardown
 
-: lf-open-frames ( -- frames ) lf-open-job lf-openjob-frames ;
+macro: lf-open-frames ( -- frames ) lf-open-job lf-openjob-frames ;macro
 \ The fuel of the next pass, and what the last one left.
 : lf-open-fuel ( -- addr ) lf-open-frames frame-fuel ;
 
 \ Reading the job from the frames of the visit.
 : lf-open-n ( frames -- n ) lf-openjob-count @ ;
 : lf-open-s ( i frames -- node ) drop lf-open-terms slab-base cell-at@ ;
-: lf-open-mode ( frames -- mode ) lf-openjob-mode @ ;
-: lf-open-abstract? ( frames -- flag ) lf-open-mode lf-open-mode-abstract = ;
+macro: lf-open-mode ( frames -- mode ) lf-openjob-mode @ ;macro
+macro: lf-open-abstract? ( frames -- flag ) lf-open-mode lf-open-mode-abstract = ;macro
 
 \ Only nodes older than the pass, with children before them, are read:
 \ nodes below the term store's mark taken when the pass starts (a store

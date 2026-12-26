@@ -36,8 +36,9 @@ require ../core/terms.fs
 \ spine ends within lf-term-capacity steps (the bound only guards a
 \ corrupted store). A let term or a projection is no application: it
 \ ends the spine.
-: lf-mhead-app? ( node -- flag ) lf-term-tag@ lf-tag-app = ;
-: lf-mhead-more? ( node count -- flag ) lf-term-capacity < swap lf-mhead-app? and ;
+macro: lf-mhead-app? ( node -- flag ) lf-term-tag@ lf-tag-app = ;macro
+macro: lf-mhead-more? ( node count -- flag )
+  lf-term-capacity < swap lf-mhead-app? and ;macro
 : lf-mhead-spine ( node -- head count )
   0 begin 2dup lf-mhead-more? while 1+ swap lf-term-first@ swap repeat ;
 

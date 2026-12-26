@@ -58,6 +58,7 @@
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./portability.fs
+require ./macro.fs
 require ./bounds.fs
 require ./outcome.fs
 require ./u32.fs
@@ -94,8 +95,8 @@ end-structure
 cell-bits 3 - 32 min constant htab-log2-max
 
 lf-lib set-current
-: htab-count ( htab -- n ) htab-entries @ ;
-: htab-slots ( htab -- n ) htab-mask @ 1+ ;
+macro: htab-count ( htab -- n ) htab-entries @ ;macro
+macro: htab-slots ( htab -- n ) htab-mask @ 1+ ;macro
 \ The slots' block, or 0: a new one after any growth, htab-spread or
 \ htab-renew (a reader of the slots in place, such as another task, watches it).
 : htab-base ( htab -- addr ) htab-block @ ;
@@ -103,14 +104,14 @@ lf-lib set-current
 \ table counts nothing).
 : htab-stats ( htab -- finds compared grows )
   htab-finds cell-triple@ ;
-: htab-frozen? ( htab -- flag ) htab-frozen @ ;
+macro: htab-frozen? ( htab -- flag ) htab-frozen @ ;macro
 lf-lib-private set-current
 \ Whether the size fields agree: 2^log2 slots, log2 within the host's.
 : htab-shape? ( htab -- flag )
   dup htab-log2 @ dup 0 htab-log2-max between?
   if 1 swap lshift swap htab-slots = else 2drop false then ;
 \ Add n to a statistic, unless the table is frozen.
-: htab-tally ( n addr htab -- ) htab-frozen? if 2drop else +! then ;
+macro: htab-tally ( n addr htab -- ) htab-frozen? if 2drop else +! then ;macro
 lf-lib set-current
 \ Whether the table may be used: a block, sizes that agree, and at least
 \ one empty slot (so every probe ends).
@@ -119,10 +120,10 @@ lf-lib set-current
 lf-lib-private set-current
 
 \ Slots. Unchecked: i is 0 .. slots-1.
-: htab-slot ( i htab -- addr ) htab-block @ swap u32s + ;
-: htab@ ( i htab -- v ) htab-slot u32@ ;
-: htab-start ( h htab -- i ) htab-mask @ and ;
-: htab-next ( i htab -- i' ) swap 1+ swap htab-mask @ and ;
+macro: htab-slot ( i htab -- addr ) htab-block @ swap u32s + ;macro
+macro: htab@ ( i htab -- v ) htab-slot u32@ ;macro
+macro: htab-start ( h htab -- i ) htab-mask @ and ;macro
+macro: htab-next ( i htab -- i' ) swap 1+ swap htab-mask @ and ;macro
 : htab-rehash ( n htab -- h ) dup htab-hooks @ hook-rehash @ execute ;
 : htab-same ( n key htab -- flag ) dup htab-hooks @ hook-same @ execute ;
 \ The first empty slot from h's start.
@@ -142,7 +143,7 @@ lf-lib set-current
   repeat 2r> 2drop false ;
 \ Unchecked: put entry n into the empty slot i that htab-find gave, with
 \ no htab-ready, htab-remove or other insertion since.
-: htab-put ( n i htab -- ) 1 over htab-entries +! htab-slot swap 1+ swap u32! ;
+macro: htab-put ( n i htab -- ) 1 over htab-entries +! htab-slot swap 1+ swap u32! ;macro
 lf-lib-private set-current
 
 \ Rebuilding. A new block of 2^log2 zeroed slots replaces the old one,

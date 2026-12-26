@@ -39,9 +39,11 @@
 \ Example (the application f #0 of a free variable f to a loose #0):
 \   0 lf-data-fvar-bit lf-data  0 lf-data-bvar  false lf-data-pair
 \   dup lf-data-loose . dup lf-data-fvar? . lf-data-depth .   \ 1 -1 1
-\ State: none; the words only compute. Portable Forth-2012 (its number
-\ prefixes, so any BASE loads it): every word fits 32 bits, and no reader
-\ compares whole words by sign.
+\ State: none; the words only compute. Requires lib/macro.fs. Portable
+\ Forth-2012 (its number prefixes, so any BASE loads it): every word
+\ fits 32 bits, and no reader compares whole words by sign.
+
+require ../lib/macro.fs
 
 #255 constant lf-data-depth-max
 $100 constant lf-data-fvar-bit
@@ -55,10 +57,11 @@ $F00 constant lf-data-flags
 lf-data-ranges 1- lf-data-range-shift lshift constant lf-data-unknown
 
 \ Readers.
-: lf-data-loose ( data -- range ) lf-data-range-shift rshift lf-data-ranges 1- and ;
+macro: lf-data-loose ( data -- range )
+  lf-data-range-shift rshift lf-data-ranges 1- and ;macro
 : lf-data-depth ( data -- depth ) lf-data-depth-max and ;
-: lf-data-known? ( data -- flag ) lf-data-loose lf-data-ranges 1- <> ;
-: lf-data-fvar? ( data -- flag ) lf-data-fvar-bit and 0<> ;
+macro: lf-data-known? ( data -- flag ) lf-data-loose lf-data-ranges 1- <> ;macro
+macro: lf-data-fvar? ( data -- flag ) lf-data-fvar-bit and 0<> ;macro
 : lf-data-params? ( data -- flag ) lf-data-param-bit and 0<> ;
 : lf-data-expr-mvar? ( data -- flag ) lf-data-expr-mvar-bit and 0<> ;
 : lf-data-level-mvar? ( data -- flag ) lf-data-level-mvar-bit and 0<> ;

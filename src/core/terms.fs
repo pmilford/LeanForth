@@ -141,8 +141,8 @@ require ./expr-data.fs
 \ A tag's place in a tag set of one cell, and its bit (tags above 31
 \ share bit 31, which no binary tag has; a negative tag, which no node
 \ has, gets bit 0, which no tag has, never a shift by a negative count).
-: lf-tag-place ( tag -- i ) 0 max 31 min ;
-: lf-tag-bit ( tag -- mask ) lf-tag-place 1 swap lshift ;
+macro: lf-tag-place ( tag -- i ) 0 max 31 min ;macro
+macro: lf-tag-bit ( tag -- mask ) lf-tag-place 1 swap lshift ;macro
 \ Add a tag to the tag set at a-addr (lib/bits.fs's bit-on).
 : lf-tag-set+ ( tag a-addr -- ) swap lf-tag-place swap bit-on ;
 \ A set of n tags as one mask of their bits, made while loading and kept
@@ -151,14 +151,14 @@ require ./expr-data.fs
 \ here from front/meta-spine.fs's lf-meta-tags). lf-term-in?, below, does
 \ the same for a term's tag.
 : lf-tags ( tag1 .. tagn n -- mask ) 0 swap 0 ?do swap lf-tag-bit or loop ;
-: lf-tag-in? ( tag mask -- flag ) swap lf-tag-bit and 0<> ;
+macro: lf-tag-in? ( tag mask -- flag ) swap lf-tag-bit and 0<> ;macro
 lf-tag-app lf-tag-lam lf-tag-pi lf-tag-let lf-tag-projection lf-tag-let-nondep 6 lf-tags
 constant lf-binary-tags
 lf-tag-lam lf-tag-pi 2 lf-tags constant lf-binder-tags
 lf-tag-let lf-tag-let-nondep 2 lf-tags constant lf-let-tags
 \ Binary nodes: two children; binders: the second under one more binder.
-: lf-term-binary-tag? ( tag -- flag ) lf-binary-tags lf-tag-in? ;
-: lf-term-binder-tag? ( tag -- flag ) lf-binder-tags lf-tag-in? ;
+macro: lf-term-binary-tag? ( tag -- flag ) lf-binary-tags lf-tag-in? ;macro
+macro: lf-term-binder-tag? ( tag -- flag ) lf-binder-tags lf-tag-in? ;macro
 \ The binder depth of a node's body: one more under a lambda or Pi
 \ (false at max-n: no room), the same under any other tag.
 : lf-term-inner ( depth tag -- depth' true | false )
@@ -186,15 +186,15 @@ lf-terms context-offset constant lf-terms-at
 \ bytes (the shift; checked here). Unchecked, as store-slot.
 /lf-term 16 <>
 [if] .( terms.fs: lf-term-at shifts by 4, so a record must be 16 bytes) cr abort [then]
-: lf-term-at ( r -- addr )
+macro: lf-term-at ( r -- addr )
   4 lshift lf-context @ lf-terms-at +
-  dup store-block @ swap store-capacity @ cells + + ;
-: lf-term-id-at ( r -- addr ) cells lf-context @ lf-terms-at + store-block @ + ;
+  dup store-block @ swap store-capacity @ cells + + ;macro
+macro: lf-term-id-at ( r -- addr ) cells lf-context @ lf-terms-at + store-block @ + ;macro
 ' lf-terms column-group: lf-term-columns
 :noname ( -- ) lf-term-columns columns-setup ; context-setup
 :noname ( -- ) lf-term-columns columns-free ; context-teardown
 \ The capacity setting of this context: most records the store may hold.
-: lf-term-capacity ( -- n ) lf-terms store-limit @ ;
+macro: lf-term-capacity ( -- n ) lf-terms store-limit @ ;macro
 \ Set it, at least the records in use: ok; invalid for a smaller or
 \ unsound one; full when shrinking the block finds no heap.
 : lf-term-capacity! ( n -- outcome ) lf-terms store-limit! ;
@@ -240,11 +240,11 @@ end-structure
 lf-term-view lf-tview-base context-offset constant lf-tview-base-at
 lf-term-view lf-tview-records context-offset constant lf-tview-records-at
 lf-term-view lf-tview-split context-offset constant lf-tview-split-at
-: lf-term-base ( -- n ) lf-context @ lf-tview-base-at + @ ;
+macro: lf-term-base ( -- n ) lf-context @ lf-tview-base-at + @ ;macro
 : lf-term-tier ( -- tier ) lf-term-view lf-tview-tier @ ;
 : lf-term-viewed? ( -- flag ) lf-term-tier 0<> ;
 \ Whether a number names an input node (it may still be no term).
-: lf-term-input? ( index -- flag ) lf-term-base u< ;
+macro: lf-term-input? ( index -- flag ) lf-term-base u< ;macro
 \ A store record's address from its term number. Unchecked: the number
 \ names a record of the store (lf-term-valid?, not an input node).
 : lf-term-slot ( index -- addr ) lf-term-base - lf-term-at ;
@@ -261,7 +261,7 @@ lf-term-view lf-tview-split context-offset constant lf-tview-split-at
 \ (2u, or an earlier lambda of the same type and body); a projection is
 \ PROJECTION(leaf, e), the leaf the first input one of its name and index
 \ (2u, or an earlier projection's).
-: lf-tin-child ( u -- index ) 2* 1+ ;
+macro: lf-tin-child ( u -- index ) 2* 1+ ;macro
 \ The input codes: per tag of the tier (compact-exprs.fs) and parity of
 \ the term number (the record itself, odd, or what it carries, even) the
 \ checker's tag (bits 0-5), lf-tin-leaf-bit when its fields come from
@@ -280,7 +280,7 @@ lf-term-view lf-tview-split context-offset constant lf-tview-split-at
 896 constant lf-tin-modes
 create lf-term-input-codes head-tag-mask 1+ 2* cells allot
 lf-term-input-codes head-tag-mask 1+ 2* cells erase
-: lf-tin-entry ( tag parity -- addr ) swap 2* + cells lf-term-input-codes + ;
+macro: lf-tin-entry ( tag parity -- addr ) swap 2* + cells lf-term-input-codes + ;macro
 \ The tag tables here are read by every context's checks, in any task:
 \ written only while loading, they abort once a context was made
 \ (lib/context.fs's context-sealed?), as context members do.
@@ -315,17 +315,17 @@ lf-tin-lets
 \ lf-tin-record gives the record's address with its code, so that a
 \ reader of one of its fields finds the record once. A session's record
 \ (lf-term-session) is read through its set, whose slab may move.
-: lf-tin-base-at ( index -- addr )
-  1 rshift /quad * lf-context @ lf-tview-records-at + @ + ;
+macro: lf-tin-base-at ( index -- addr )
+  1 rshift /quad * lf-context @ lf-tview-records-at + @ + ;macro
 : lf-tin-session-at ( index -- addr ) 1 rshift lf-term-view lf-tview-session @ cons-at ;
 : lf-tin-at ( index -- addr )
   dup lf-context @ lf-tview-split-at + @ u< if lf-tin-base-at exit then
   lf-tin-session-at ;
-: lf-tin-record ( index -- addr x )
-  dup lf-tin-at tuck quad-head u32@ head-tag swap 1 and lf-tin-entry @ ;
-: lf-tin-code ( index -- x ) lf-tin-record nip ;
-: lf-tin-leaf? ( x -- flag ) lf-tin-leaf-bit and 0<> ;
-: lf-tin-plain? ( x -- flag ) lf-tin-leaf-bit lf-tin-modes or and 0= ;
+macro: lf-tin-record ( index -- addr x )
+  dup lf-tin-at tuck quad-head u32@ head-tag swap 1 and lf-tin-entry @ ;macro
+macro: lf-tin-code ( index -- x ) lf-tin-record nip ;macro
+macro: lf-tin-leaf? ( x -- flag ) lf-tin-leaf-bit and 0<> ;macro
+macro: lf-tin-plain? ( x -- flag ) lf-tin-leaf-bit lf-tin-modes or and 0= ;macro
 
 \ The leaf table: entry n is a unit of four cells; it is found by its
 \ node, or by the checker's tag and fields of that node.
@@ -335,12 +335,12 @@ begin-structure /lf-tleaf
   field: lf-tleaf-second
   field: lf-tleaf-stamp
 end-structure
-: lf-tleaf ( n -- entry ) lf-term-view lf-tview-leaves slab-at ;
+macro: lf-tleaf ( n -- entry ) lf-term-view lf-tview-leaves slab-at ;macro
 : lf-tleaf-tag ( entry -- tag ) lf-tleaf-node @ lf-tin-code lf-tin-tag-mask and ;
 : lf-tleaf-fields ( entry -- tag first second )
   dup lf-tleaf-tag over lf-tleaf-first @ rot lf-tleaf-second @ ;
 : lf-tnode-rehash ( n htab -- h ) drop lf-tleaf lf-tleaf-node @ hash-fmix ;
-: lf-tnode-same ( n key htab -- flag ) drop swap lf-tleaf lf-tleaf-node @ = ;
+macro: lf-tnode-same ( n key htab -- flag ) drop swap lf-tleaf lf-tleaf-node @ = ;macro
 \ The record a hash table is asked for (the input view's lf-tin-key, the
 \ store's lf-term-key, levels.fs's lf-level-key): a tag and two fields,
 \ hashed alike, and whether a record's fields are the ones sought.
@@ -391,26 +391,26 @@ create lf-tfields-hooks /htab-hooks allot
 \ Reading an input node. Unchecked, but a leaf without an entry reads as
 \ fields 0 0 and is not valid, and so is a node not in use (a session's
 \ room above its records, lf-term-session).
-: lf-tin-live? ( index -- flag ) lf-term-view lf-tview-live @ u< ;
+macro: lf-tin-live? ( index -- flag ) lf-term-view lf-tview-live @ u< ;macro
 : lf-tin-valid? ( index -- flag )
   dup lf-tin-live? 0= if drop false exit then
   dup lf-tin-code ?dup 0= if drop false exit then
   lf-tin-leaf? if lf-tin-leaf 0<> else drop true then ;
-: lf-tin-tag@ ( index -- tag ) lf-tin-code lf-tin-tag-mask and ;
+macro: lf-tin-tag@ ( index -- tag ) lf-tin-code lf-tin-tag-mask and ;macro
 : lf-tin-leaf@ ( index -- first second )
   lf-tin-leaf ?dup if dup lf-tleaf-first @ swap lf-tleaf-second @ else 0 0 then ;
 \ The fields by how the code reads them (see above): a pair of children;
 \ the raw fields; a let's lambda's type and body (the let's second
 \ record).
-: lf-tin-raw@ ( index -- first second ) lf-tin-at quad-ab@ ;
+macro: lf-tin-raw@ ( index -- first second ) lf-tin-at quad-ab@ ;macro
 : lf-tin-pair@ ( index -- first second ) lf-tin-raw@ swap lf-tin-child swap lf-tin-child ;
 : lf-tin-let-lam@ ( index -- first second )
   lf-tin-at dup quad-a u32@ lf-tin-child swap /quad + quad-a u32@ lf-tin-child ;
 : lf-tin-moded@ ( index x -- first second )
   lf-tin-modes and case lf-tin-raw of lf-tin-raw@ endof
     lf-tin-let-lam of lf-tin-let-lam@ endof  >r lf-tin-pair@ r> endcase ;
-: lf-tin-other@ ( index x -- first second )
-  dup lf-tin-leaf? if drop lf-tin-leaf@ else lf-tin-moded@ then ;
+macro: lf-tin-other@ ( index x -- first second )
+  dup lf-tin-leaf? if drop lf-tin-leaf@ else lf-tin-moded@ then ;macro
 : lf-tin-fields@ ( index -- first second )
   dup lf-tin-code dup lf-tin-plain? if drop lf-tin-pair@ else lf-tin-other@ then ;
 : lf-tin-first@ ( index -- first )
@@ -453,7 +453,7 @@ create lf-tfields-hooks /htab-hooks allot
 : lf-term-leaf-stamp ( index -- stamp )
   lf-tin-leaf ?dup if lf-tleaf-stamp @ else 0 then ;
 \ An input node's identity: a negative number, which no serial is.
-: lf-term-input-identity ( index -- identity ) invert ;
+macro: lf-term-input-identity ( index -- identity ) invert ;macro
 
 \ The binder table: input lambdas and Pis that the importer enters
 \ (lf-term-input-binder), found by tag and children, binder name and
@@ -537,7 +537,7 @@ create lf-tbind-hooks /htab-hooks allot
   over lf-term-bvar? if swap lf-term-first@ = else 2drop false then ;
 \ The end of a store mark as a term number: the nodes below it (input
 \ nodes included) are older than the mark.
-: lf-term-mark-end ( mark -- n ) mark-count @ lf-term-base + ;
+macro: lf-term-mark-end ( mark -- n ) mark-count @ lf-term-base + ;macro
 
 \ Visiting a node of a walk (lib/walk.fs's walk-visit, for the term
 \ records): read the current node, then dispatch on its tag with xt
@@ -554,7 +554,7 @@ create lf-tbind-hooks /htab-hooks allot
 \ staged); a let's lambda's from its type's and body's, as made here; a
 \ projection leaf's 0 (closed, no parameter), as constant-term-boundary.fs
 \ gives a store leaf.
-: lf-tin-data@ ( index -- data ) lf-tin-at quad-data u32@ ;
+macro: lf-tin-data@ ( index -- data ) lf-tin-at quad-data u32@ ;macro
 : lf-tin-lam-data ( index -- data )
   lf-tin-let-lam@ swap lf-tin-data@ swap lf-tin-data@ true lf-data-pair ;
 : lf-tin-data ( index -- data )
@@ -613,9 +613,10 @@ defer lf-term-leaf-data ( tag first second -- data )
 1 cells context-record: lf-term-share-off   \ true when this context does not share
 \ Tags whose leaves are never shared, a bit each; set while loading.
 variable lf-term-unshared-tags   0 lf-term-unshared-tags !
-: lf-term-tag-bit ( tag -- mask ) lf-tag-bit ;
+macro: lf-term-tag-bit ( tag -- mask ) lf-tag-bit ;macro
 : lf-term-unshare ( tag -- ) lf-term-tags-open lf-term-unshared-tags lf-tag-set+ ;
-: lf-term-shared-tag? ( tag -- flag ) lf-term-tag-bit lf-term-unshared-tags @ and 0= ;
+macro: lf-term-shared-tag? ( tag -- flag )
+  lf-term-tag-bit lf-term-unshared-tags @ and 0= ;macro
 \ The switch: sharing is on in a new context.
 : lf-term-sharing? ( -- flag ) lf-term-share-off @ 0= ;
 : lf-term-sharing! ( flag -- ) 0= lf-term-share-off ! ;
@@ -922,7 +923,7 @@ end-structure
   lf-term-steady? if true exit then
   lf-terms store-ready ok? if lf-term-covered lf-term-columns columns-ready else false
   then ;
-: lf-term-u32? ( x -- flag ) u32-mask u> 0= ;
+macro: lf-term-u32? ( x -- flag ) u32-mask u> 0= ;macro
 : lf-term-fits? ( first second -- flag ) lf-term-u32? swap lf-term-u32? and ;
 \ A field beyond 32 bits is full, the value and the largest field noted.
 : lf-term-too-wide ( first second -- false )
@@ -987,7 +988,7 @@ defer lf-term-reusable? ( n -- flag )
 \ input node of the view (the importer copies the kinds the view does
 \ not read, and every node above one, into the store). A found leaf is
 \ given again only while its stamps hold (lf-term-reusable?).
-: lf-tin-record? ( index -- flag ) dup 1 and 0<> swap lf-term-input? and ;
+macro: lf-tin-record? ( index -- flag ) dup 1 and 0<> swap lf-term-input? and ;macro
 : lf-tin-finder ( -- cons )
   lf-term-view lf-tview-session @ ?dup 0= if lf-term-view lf-tview-probe then ;
 : lf-tin-probe ( head a b -- n true | false )

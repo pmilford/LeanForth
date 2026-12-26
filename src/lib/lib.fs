@@ -9,6 +9,7 @@
 [undefined] lf-lib-loaded [if]
 : lf-lib-loaded ( -- ) ;
 require ./portability.fs
+require ./macro.fs
 require ./bounds.fs
 require ./store.fs
 require ./node.fs

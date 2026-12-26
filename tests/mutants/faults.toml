@@ -8409,16 +8409,20 @@ reason = "S6C: U2 passes a root without a data word, so an unsupported form is r
 [[fault]]
 id = "s6a-memo-no-offset"
 file = "src/kernel/replace-memo.fs"
-old = ''': lf-rmemo-place ( offset memo -- ) dup lf-rmemo-stamp @ rot rot lf-rmemo-key cell+ 2! ;'''
-new = ''': lf-rmemo-place ( offset memo -- ) nip 0 swap dup lf-rmemo-stamp @ rot rot lf-rmemo-key cell+ 2! ;'''
+old = ''': lf-rmemo-place ( offset memo -- )
+  dup lf-rmemo-stamp @ rot rot lf-rmemo-key cell+ 2! ;'''
+new = ''': lf-rmemo-place ( offset memo -- )
+  nip 0 swap dup lf-rmemo-stamp @ rot rot lf-rmemo-key cell+ 2! ;'''
 test = "$GFORTH tests/core/mixed-instantiate.fs"
 reason = "6.5.5: the memo keyed without the offset gives a node met under a binder the result of its visit outside it"
 
 [[fault]]
 id = "s6a-memo-no-stamp"
 file = "src/kernel/replace-memo.fs"
-old = ''': lf-rmemo-place ( offset memo -- ) dup lf-rmemo-stamp @ rot rot lf-rmemo-key cell+ 2! ;'''
-new = ''': lf-rmemo-place ( offset memo -- ) 0 rot rot lf-rmemo-key cell+ 2! ;'''
+old = ''': lf-rmemo-place ( offset memo -- )
+  dup lf-rmemo-stamp @ rot rot lf-rmemo-key cell+ 2! ;'''
+new = ''': lf-rmemo-place ( offset memo -- )
+  0 rot rot lf-rmemo-key cell+ 2! ;'''
 test = "$GFORTH tests/core/mixed-instantiate.fs"
 reason = "6.5.5: the memo keyed without the call's stamp gives a closing under one scope the results kept under another"
 
@@ -18558,8 +18562,10 @@ reason = "S2 lazy delta: the left side's unfolding unfolds the right one instead
 [[fault]]
 id = "lib-memo-high-bits-ignored"
 file = "src/lib/memo.fs"
-old = ''': memo-mix ( h x -- h' ) tuck hash-step swap 16 rshift 16 rshift ?dup if hash-step then ;'''
-new = ''': memo-mix ( h x -- h' ) hash-step ;'''
+old = ''': memo-mix ( h x -- h' )
+  tuck hash-step swap 16 rshift 16 rshift ?dup if hash-step then ;'''
+new = ''': memo-mix ( h x -- h' )
+  hash-step ;'''
 test = "$GFORTH tests/lib/memo.fs"
 reason = "keys that differ only above bit 31 all hash alike: found, but one long probe run (the compared count on a 64-bit host)"
 

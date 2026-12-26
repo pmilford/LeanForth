@@ -47,6 +47,7 @@
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./portability.fs
+require ./macro.fs
 require ./outcome.fs
 require ./texts.fs
 require ./module.fs
@@ -55,18 +56,18 @@ lf-lib-private module-open
 
 lf-lib set-current
 \ True when lo <= n <= hi; false whenever hi < lo.
-: between? ( n lo hi -- flag ) rot tuck < 0= -rot swap < 0= and ;
+macro: between? ( n lo hi -- flag ) rot tuck < 0= -rot swap < 0= and ;macro
 \ True when 0 <= n <= limit; false for any negative limit.
-: upto? ( n limit -- flag ) 0 swap between? ;
+macro: upto? ( n limit -- flag ) 0 swap between? ;macro
 \ Two adjacent cells in the order they lie in memory, x1 at addr and x2 in
 \ the next cell (2@ and 2! keep the top of the stack at addr instead): two
 \ neighbouring fields of a record read or written together where each is
 \ also used alone, or whose layout is fixed. Unchecked, as @ and !.
-: cell-pair@ ( addr -- x1 x2 ) 2@ swap ;
-: cell-pair! ( x1 x2 addr -- ) tuck cell+ ! ! ;
+macro: cell-pair@ ( addr -- x1 x2 ) 2@ swap ;macro
+macro: cell-pair! ( x1 x2 addr -- ) tuck cell+ ! ! ;macro
 \ The same for three adjacent cells, x1 at addr: a record's three
 \ neighbouring fields.
-: cell-triple@ ( addr -- x1 x2 x3 ) dup @ swap cell+ cell-pair@ ;
+macro: cell-triple@ ( addr -- x1 x2 x3 ) dup @ swap cell+ cell-pair@ ;macro
 : cell-triple! ( x1 x2 x3 addr -- ) tuck 2 cells + ! cell-pair! ;
 \ The cells at addr1 and addr2 exchanged (the same address leaves it as it was).
 : cell-exchange ( addr1 addr2 -- ) 2dup @ swap @ rot ! swap ! ;

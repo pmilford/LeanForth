@@ -44,6 +44,7 @@
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./portability.fs
+require ./macro.fs
 require ./module.fs
 
 lf-lib-private module-open
@@ -51,7 +52,7 @@ lf-lib-private module-open
 lf-lib set-current
 \ Address units of n packed fields, and the 32-bit mask: on a 64-bit host
 \ 2^32-1; on a 32-bit host 2^32 wraps to 0 and the mask is -1, every bit.
-: u32s ( n -- au ) 4 * chars ;
+macro: u32s ( n -- au ) 4 * chars ;macro
 $10000 dup * 1- constant u32-mask
 lf-lib-private set-current
 \ Bits 0 .. 7 of x, and bits 8i .. 8i+7 of u.

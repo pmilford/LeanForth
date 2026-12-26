@@ -38,7 +38,7 @@ lf-level-walk-room context-walk: lf-lscope-walk
 \ the count and generation; tests corrupt them). lf-lscope-context is the
 \ first ID's address, valid while the list does not grow.
 : lf-lscope-context ( -- addr ) lf-lscope-ids slab-base ;
-: lf-lscope-context-count ( -- addr ) lf-lscope-state lf-lsctx-count ;
+macro: lf-lscope-context-count ( -- addr ) lf-lscope-state lf-lsctx-count ;macro
 : lf-lscope-generation ( -- addr ) lf-lscope-state lf-lsctx-generation ;
 
 \ Fuel left after a check, under its established name; level-value,

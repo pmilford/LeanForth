@@ -350,7 +350,7 @@ create lf-input-slabs ' lf-lit-limbs , ' lf-str-bytes ,
   0 lf-input-stores# 0 ?do i lf-input-marked lf-fp-store loop lf-fp-names lf-fp-pool
   lf-fp-view lf-fp-more ;
 \ The fingerprint recorded when loading ended; 0 before.
-: lf-input-fingerprint ( -- h ) lf-input-state lf-inrec-fingerprint @ ;
+macro: lf-input-fingerprint ( -- h ) lf-input-state lf-inrec-fingerprint @ ;macro
 
 \ Reading declarations. Unchecked: i is a valid index.
 : lf-input-count ( -- n ) lf-inputs store-count @ ;

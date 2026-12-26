@@ -172,7 +172,7 @@ begin-structure /lf-caches
 end-structure
 /lf-caches context-record: lf-caches
 1 cells context-slab: lf-caches-stack    \ nodes waiting for their memo entry
-: lf-cache-nth ( i -- cache ) /lf-cache * lf-caches lf-caches-tables + ;
+macro: lf-cache-nth ( i -- cache ) /lf-cache * lf-caches lf-caches-tables + ;macro
 : lf-cache-infer ( -- cache ) 0 lf-cache-nth ;        \ m_infer_type[false]
 : lf-cache-infer-only ( -- cache ) 1 lf-cache-nth ;   \ m_infer_type[true]
 : lf-cache-whnf-core ( -- cache ) 2 lf-cache-nth ;    \ m_whnf_core

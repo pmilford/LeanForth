@@ -91,6 +91,7 @@
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./portability.fs
+require ./macro.fs
 require ./bounds.fs
 require ./outcome.fs
 require ./module.fs
@@ -134,22 +135,23 @@ lf-lib-private set-current
 8 constant slab-min-marks
 
 lf-lib set-current
-: slab-count ( slab -- n ) slab-used @ ;
+macro: slab-count ( slab -- n ) slab-used @ ;macro
 \ The units added since the slab held k (its count less k): a span's
 \ length from a mark kept as a count.
 : slab-since ( k slab -- n ) slab-count swap - ;
-: slab-capacity ( slab -- n ) slab-room-units @ ;
-: slab-limit ( slab -- n ) slab-most @ ;
-: slab-unit ( slab -- au ) slab-unit-size @ ;
-: slab-generation ( slab -- n ) slab-epoch @ ;
+macro: slab-capacity ( slab -- n ) slab-room-units @ ;macro
+macro: slab-limit ( slab -- n ) slab-most @ ;macro
+macro: slab-unit ( slab -- au ) slab-unit-size @ ;macro
+macro: slab-generation ( slab -- n ) slab-epoch @ ;macro
 lf-lib-private set-current
 
 \ The seal: a check value of the shape, the block and its capacity. Every
 \ word that changes one of them reseals.
-: slab-check ( slab -- x )
-  dup slab-unit over slab-limit xor over slab-block @ xor swap slab-capacity xor invert ;
+macro: slab-check ( slab -- x )
+  dup slab-unit over slab-limit xor over slab-block @ xor swap
+  slab-capacity xor invert ;macro
 : slab-reseal ( slab -- ) dup slab-check swap slab-seal ! ;
-: slab-sealed? ( slab -- flag ) dup slab-check swap slab-seal @ = ;
+macro: slab-sealed? ( slab -- flag ) dup slab-check swap slab-seal @ = ;macro
 : slab-block! ( addr units slab -- ) tuck slab-room-units ! tuck slab-block !
   slab-reseal ;
 \ A sound shape: a positive unit and 0 <= limit, small enough that limit
@@ -160,19 +162,19 @@ lf-lib-private set-current
 lf-lib set-current
 \ Whether the slab may be used: not poisoned, sealed, 0 <= count <=
 \ capacity.
-: slab-live? ( slab -- flag )
+macro: slab-live? ( slab -- flag )
   dup slab-generation 0< 0= over slab-sealed? and swap dup slab-count swap slab-capacity
-  upto? and ;
+  upto? and ;macro
 \ Whether unit i is in use, 0 <= i < count, in a live slab.
 : slab-valid? ( i slab -- flag )
   dup slab-live? if slab-count index? else 2drop false then ;
 \ Unchecked: the address of unit i, and of the first free unit.
-: slab-at ( i slab -- addr ) tuck slab-unit * swap slab-block @ + ;
+macro: slab-at ( i slab -- addr ) tuck slab-unit * swap slab-block @ + ;macro
 \ Unchecked: unit i of the window that starts at unit k (a scope's units
 \ from a count kept as it opened, as slab-since counts them).
 : slab-from ( i k slab -- addr ) >r + r> slab-at ;
 \ Unit 0's address, for callers that step through units themselves.
-: slab-base ( slab -- addr ) slab-block @ ;
+macro: slab-base ( slab -- addr ) slab-block @ ;macro
 \ The units in use: unit 0's address and the count (a block that moves when
 \ the slab grows: a reader of the units in place watches both).
 : slab-data ( slab -- addr n ) dup slab-base swap slab-count ;

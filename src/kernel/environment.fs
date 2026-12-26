@@ -449,8 +449,8 @@ end-structure
 : lf-env-may-write ( -- ) context-in-job? if lf-env-refused throw then ;
 
 \ Layout. Unchecked: d is below the length.
-: lf-env ( -- env ) lf-envs lf-envs-current @ ;
-: lf-env-length ( env -- n ) lf-envh-length @ ;
+macro: lf-env ( -- env ) lf-envs lf-envs-current @ ;macro
+macro: lf-env-length ( env -- n ) lf-envh-length @ ;macro
 : lf-env-slot ( d env -- slot ) /lf-env + swap /lf-slot * + ;
 : lf-env-bytes ( slots -- u ) /lf-slot * /lf-env + ;
 : lf-env-in? ( d env -- flag ) lf-env-length 0 swap within ;
@@ -532,7 +532,7 @@ end-structure
   ?dup 0= if false exit then
   dup lf-env-sane? if lf-env-pooled? else drop false then ;
 \ Whether env was made over this context's input (its fingerprint).
-: lf-env-over? ( env -- flag ) lf-envh-input @ lf-input-fingerprint = ;
+macro: lf-env-over? ( env -- flag ) lf-envh-input @ lf-input-fingerprint = ;macro
 : lf-env-input? ( env -- flag ) lf-env-over? lf-input-intact? and ;
 : lf-env-valid? ( env -- flag ) dup lf-env-live? if lf-env-input? else drop false then ;
 \ The current environment, when it is live and this context's input is
@@ -701,8 +701,9 @@ end-structure
 \ context's snapshot of it, (env i true), when the snapshot is of that
 \ environment; lf-env-checking the same for a check, not a view. A
 \ failure records lf-diag-no-snapshot.
-: lf-env-mine? ( env -- flag ) lf-envh-identity @ lf-env-cand lf-cand-identity @ = ;
-: lf-env-limit ( -- i ) lf-env-cand lf-cand-decl @ ;
+macro: lf-env-mine? ( env -- flag )
+  lf-envh-identity @ lf-env-cand lf-cand-identity @ = ;macro
+macro: lf-env-limit ( -- i ) lf-env-cand lf-cand-decl @ ;macro
 : lf-env-id ( -- identity ) lf-env ?dup if lf-envh-identity @ else 0 then ;
 : lf-env-unseen ( -- false )
   lf-env-cand lf-cand-identity @ lf-env-id c" environment lf-env-snapshot"
@@ -718,7 +719,7 @@ end-structure
 \ Inside a check nothing else the full check reads changes (the design's
 \ section 1); a mismatch runs the full check, as every publication does.
 : lf-env-hold ( env -- ) lf-env-cand lf-cand-held ! ;
-: lf-env-held@ ( -- env|0 ) lf-env-cand lf-cand-held @ ;
+macro: lf-env-held@ ( -- env|0 ) lf-env-cand lf-cand-held @ ;macro
 : lf-env-unhold ( -- ) 0 lf-env-hold ;
 : lf-env-held? ( env -- flag )
   dup 0= over lf-env-held@ <> or if drop false exit then

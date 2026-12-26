@@ -43,6 +43,7 @@
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./portability.fs
+require ./macro.fs
 require ./module.fs
 
 lf-lib-private module-open
@@ -83,8 +84,8 @@ lf-lib-private set-current
 \ One halving of lo..hi at mid: above mid when element mid is below.
 \ hi - lo, for lo < hi, is taken unsigned: it fits a cell even when it
 \ does not fit a signed one (lo near min-n, hi near max-n).
-: lb-mid ( lo hi -- mid ) over - 1 rshift + ;
-: lb-half ( lo hi mid below? -- lo' hi' ) if 1+ rot drop swap else nip then ;
+macro: lb-mid ( lo hi -- mid ) over - 1 rshift + ;macro
+macro: lb-half ( lo hi mid below? -- lo' hi' ) if 1+ rot drop swap else nip then ;macro
 lf-lib set-current
 \ The first k in lo..hi-1 whose element is not below the sought one,
 \ by the test xt ( i*x k -- i*x flag ), true when element k is below;

@@ -32,6 +32,7 @@
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./portability.fs
+require ./macro.fs
 require ./u32.fs
 require ./bits.fs
 require ./module.fs
@@ -50,11 +51,11 @@ lf-lib set-current
 \ Murmur3's finaliser: h is 0 .. 2^32-1, and so is the result. Each step
 \ h xor (h >> n), or h * m masked to 32 bits as hash-mul does, written out
 \ in one definition: it runs for every hash (plan 9.4.8z3).
-: hash-fmix ( h -- h' )
+macro: hash-fmix ( h -- h' )
   dup 16 rshift xor hash-m1 * u32-mask and dup 13 rshift xor
-  hash-m2 * u32-mask and dup 16 rshift xor ;
+  hash-m2 * u32-mask and dup 16 rshift xor ;macro
 \ Mix the low 32 bits of x into the hash h.
-: hash-step ( h x -- h' ) xor u32-mask and hash-fmix ;
+macro: hash-step ( h x -- h' ) xor u32-mask and hash-fmix ;macro
 \ A record of three fields a, b, c: a's finaliser, then b and c mixed in
 \ (the hash of terms', levels' and stored names' records).
 : hash-3 ( a b c -- h ) rot hash-fmix rot hash-step swap hash-step ;
