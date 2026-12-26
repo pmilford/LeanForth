@@ -142,8 +142,9 @@ are bit patterns moved through memory to Gforth's float stack.
 ## Inline forms and the checking variant
 
 `macro: NAME ( in -- out ) BODY ;macro` is the library's word (`src/lib/macro.fs`,
-[FORTH_LIBRARY.md](FORTH_LIBRARY.md#short-words-compiled-in-place)) with a table beside it: it defines `NAME` as `: NAME BODY ;` and, in
-`lf-rt-inline`, an immediate `NAME` that compiles `BODY` in place, for the bodies of other
+[FORTH_LIBRARY.md](FORTH_LIBRARY.md#short-words-compiled-in-place)) with a table
+beside it: it defines `NAME` as `: NAME BODY ;` and, in `lf-rt-inline`,
+an immediate `NAME` that compiles `BODY` in place, for the bodies of other
 entries and the tests: compiled Lean code does not search it, it gets the body from the
 reference ("On Gforth 1.0", below). `BODY`'s words are resolved once, when `macro:` runs, in
 the order the reference is compiled in with `lf-rt-inline` first (Gforth's `]] ... [[`), so an
@@ -157,13 +158,15 @@ each use of before) and dictionary space as its code does: a definition of `ctor
 definitions; emitted code at Mathlib's scale starts Gforth with a larger dictionary, `gforth
 -m 1G` (`--dictionary-size`; 4G works on gforth-fast).
 
-On Gforth 1.0 the reference is compiled in place as well: its optimizer (Gforth's `opt:`)
+On Gforth 1.0 the reference is compiled in place as well: its optimizer (Gforth's `set-optimizer`)
 compiles `BODY` wherever `COMPILE,` or the text interpreter meets `NAME`, so the runtime's own
 words, the kernel bridge and the code made from Lean's seeds (`src/il/emit.fs`) hold the body
 and not a call; `' NAME` is still an ordinary word. On Gforth 0.7.3 they call it. Because a
 body lands inside another word, `macro:` refuses one that uses `EXIT`, `RECURSE`, the return
-stack, a loop's index, locals or a word that reads the source (THROW `macro-unsafe`, -4104). Which words are entries is
-a matter of size: each file compiles the bodies it needs at their first use, about 0.4 µs a
+stack, a loop's index, locals or a word that reads the source (THROW `macro-unsafe`, -4104).
+While Gforth counts coverage the uses are calls too, so that every block of a body is counted
+where it is written. Which words are entries is a matter of size: each
+file compiles the bodies it needs at their first use, about 0.4 µs a
 cell, so a body in place must be about as short as the call or fold with the literal before
 it (`3 ctor-get` is one fetch). `inc`, `dec`, `inc-ref` and `dec-ref` are longer: with them in
 place Lean's part of `Mathlib/Order/MinMax.lean` took 6.6 s, with a call of a word that calls
