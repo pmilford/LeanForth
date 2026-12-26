@@ -240,13 +240,9 @@ T{ s" hidT" X-user 0 library-plan -> true }T
 T{ ' ctrl-c planned-under ' refuses planned-under -> -28 true 0 true }T
 T{ -28 ' plan-threw catch nip library-broken? -> -28 false }T
 \ Memory that is short, at each request that a plan makes, the first to the last: the plan is
-\ false, the library broken, and nothing more is planned; let go, it can begin anew. (The
-\ word that every request goes through is replaced, which Gforth 1.0 can.)
+\ false, the library broken, and nothing more is planned; let go, it can begin anew.
 [defined] replace-word [if]
-variable requests   \ those that are still granted
-: ?granted ( outcome -- )
-  -1 requests +!  ok? 0= requests @ 0= or if rt-internal-panic throw then ;
-' ?granted ' ?room replace-word
+include ../support/short-room.fs
 : planned-with ( n -- flag broken? )
   0 requests !  Eq-A-hidT X-index  requests !
   s" hidT" X-user 0 library-plan library-broken?  0 requests ! ;

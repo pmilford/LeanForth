@@ -198,9 +198,13 @@ lf-bridge-private set-current
 \ (What refuses the reading is LeanForth's limit, and stands for each name. It is apart
 \ from what the closure refused before, which is no reason of the modules'.)
 : unread-kept ( -- ) cl-ok? 0= if cl-reason counted rv rv-unread ! then ;
+\ (After a throw half way the index lacks some, and every name is refused.)
+: rest-stopped ( -- )
+  s" the modules that Lean left out were not read to the end" msg-new rv rv-unread ! ;
 : rest-read ( -- )   \ once, and not after modules that could not be read
-  rv rv-rest @ rv rv-unread @ or if exit then
-  true rv rv-rest !  [: mp-rest mp-index unread-kept ;] cl-quietly ;
+  rv rv-rest @ rv rv-unread @ or if exit then  true rv rv-rest !
+  [: [: mp-rest mp-index unread-kept ;] cl-quietly ;] catch
+  ?dup if rest-stopped throw then ;
 : unread-refused ( -- 0 ) rv rv-unread @ counted outcome-unsupported cl-refuse 0 ;
 \ The one rule for a name that means an import's constant (ADR 0024 R7): the modules that
 \ Lean left out are read before it is taken, since the one meant can be in one of them.
@@ -272,11 +276,16 @@ lf-bridge-private set-current
   paired ok? if mp-index else unpaired-text invalid then ;
 \ (Of the file's own imports, whoever asks first: a declaration, or a question over an
 \ Environment that the file's code made.)
-: parts-ready ( -- )   \ once
-  rv rv-hidden @ if exit then
+\ What throws half way leaves nothing: who asks next begins anew. Modules that do not pair
+\ leave none either, and the reason.
+: parts-made ( -- )
   mk-empty-array rv rv-hidden !
   file-kenv ?dup 0= if ks ks-kenv @ then rv rv-kenv !
-  [: index-filled unread-kept ;] cl-quietly ;
+  [: index-filled unread-kept  rv rv-paired @ 0= if mp-free then ;] cl-quietly ;
+: parts-gone ( -- ) rv rv-hidden held-go  false rv rv-paired !  mp-free ;
+: parts-ready ( -- )   \ once
+  rv rv-hidden @ if exit then
+  ['] parts-made catch ?dup if parts-gone throw then ;
 \ (The axiom of an unsafe or partial constant is unsafe, as Lean's addDecl makes it,
 \ AddDecl.lean: the closure then refuses it under a safe constant in this pass too.)
 : as-axiom ( cinfo -- cinfo' )   \ a new one, the caller's; cinfo is borrowed

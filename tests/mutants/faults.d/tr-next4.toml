@@ -1,0 +1,43 @@
+# Planted faults of what was repaired beside a slice that was left out (branch tr-next4, 2026-12-26):
+# the index of a file's modules whose making stops half way.
+# Read with tests/mutants/faults.toml as one list.
+
+[[fault]]
+id = "trnext4-half-an-index"
+file = "src/bridge/recheck.fs"
+old = '''['] parts-made catch ?dup if parts-gone throw then ;'''
+new = '''parts-made ;'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "an index of the file's modules whose making threw is used as if it were whole"
+
+[[fault]]
+id = "trnext4-half-the-modules"
+file = "src/bridge/recheck.fs"
+old = '''false rv rv-paired !  mp-free ;'''
+new = '''false rv rv-paired ! ;'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "the modules read before the index's making threw stay, and the file's end takes them for all"
+
+[[fault]]
+id = "trnext4-unpaired-kept"
+file = "src/bridge/recheck.fs"
+old = '''unread-kept  rv rv-paired @ 0= if mp-free then ;]'''
+new = '''unread-kept ;]'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "the modules read before one that does not pair stay, and the file's end takes them for all"
+
+[[fault]]
+id = "trnext4-half-paired"
+file = "src/bridge/recheck.fs"
+old = '''held-go  false rv rv-paired !  mp-free ;'''
+new = '''held-go  mp-free ;'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "the modules count as paired with their regions though the index's making threw"
+
+[[fault]]
+id = "trnext4-rest-half-read"
+file = "src/bridge/recheck.fs"
+old = '''  ?dup if rest-stopped throw then ;'''
+new = '''  ?dup if throw then ;'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "the modules that Lean left out count as read when the reading threw half way: a second constant of a name is missed"
