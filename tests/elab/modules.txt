@@ -1786,8 +1786,11 @@ open Lean Elab Command
 private_only Claim : True
 run_cmd liftCoreM <| addDecl <| .thmDecl { name := `claim_holds, levelParams := [], type := mkConst `Claim, value := mkConst ``True.intro }
 === case missing-in-public-declared-by-importer
-status 2
-says no: not supported yet by LeanForth: it uses the imported 'claim_holds', which LeanForth cannot check without the hidden parts of the imports
+status 1
+says Claim: not supported yet by LeanForth: two constants named 'Claim', in this file and in N7
+says no: rejected: LeanForth's kernel refused it over the real constants of its imports
+trusted 2
+trusted-says no: not supported yet by LeanForth: it uses the imported 'claim_holds', which LeanForth cannot check without the hidden parts of the imports
 module
 public import N7
 @[expose] public def Claim : Prop := False

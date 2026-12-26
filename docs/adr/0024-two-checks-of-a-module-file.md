@@ -174,6 +174,7 @@ Approval status: proposed 2026-12-26, the owner's yes pending (branch `tr-witt`;
 3. **The risk.** The first check then holds a definition that our kernel refused. If a result of that check reached the report, a false theorem could count. The first check's
    results are thrown away before the second begins; and there is a second lock: a line that says "accepted" over a session with such a definition is an internal fault, status 5.
 4. **What changes for a wrong import:** the file is `rejected`, status 1, by the second check, where it was "not supported", status 2. The text names the module and says that Lean does not check imports.
+   The same change of status is seen where the import is right and the file declares a name that the import hides, to prove `False` by it (case `missing-in-public-declared-by-importer`): status 1, it was 2.
 5. **What remains.** A hostile import can keep `elab` busy, and in one known case `elab` gives status 0 where pinned Lean refuses the file. Neither accepts a false theorem.
 6. **Recommendation: yes.**
 
