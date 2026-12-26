@@ -39,3 +39,23 @@ old = '''if sum(map(int, used)) > MEMORY:'''
 new = '''if False:'''
 test = "python3 tests/mutants/test_mutants.py RunnerTest.test_a_test_that_takes_too_much_memory_is_ended"
 reason = "a fault whose test allocates without end takes the machine's memory, and other runs are killed"
+
+[[fault]]
+id = "mutants-memory-strict-names"
+file = "scripts/mutants.py"
+old = '''.read_text(errors="replace"), re.M)'''
+new = '''.read_text(), re.M)'''
+test = "python3 tests/mutants/test_mutants.py RunnerTest.test_a_test_that_takes_too_much_memory_is_ended"
+reason = "review of tr-next4 (L2): a process name cut inside a character ends the watch, and the rest of the test runs without a limit of memory"
+
+[[fault]]
+id = "mutants-watch-before-the-try"
+file = "scripts/mutants.py"
+old = '''    try:
+        threading.Thread(target=end_large, args=(mark, done, ended), daemon=True).start()
+'''
+new = '''    threading.Thread(target=end_large, args=(mark, done, ended), daemon=True).start()
+    try:
+'''
+test = "python3 tests/mutants/test_mutants.py RunnerTest.test_no_test_goes_on_when_its_watch_cannot_start"
+reason = "review of tr-next4 (L3): where no thread can start, the test's process goes on after its runner"

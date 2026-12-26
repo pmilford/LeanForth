@@ -31,6 +31,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -357,6 +358,23 @@ class RunnerTest(unittest.TestCase):
         status, output = self.run_list(entry("grows", "beta", "delta", test="python3 grows.py"))
         self.assertNotEqual(status, 0)
         self.assertRegex(output, r"control FAILED \(exit 137\)[^\0]*used more memory")
+        # Its name cut inside a character, as the system cuts one at 15 bytes, does not end the watch.
+        name = "open('/proc/self/comm', 'wb').write(b'cut\\xc3'); "
+        grows = (self.root / "grows.py").read_text()
+        (self.root / "named.py").write_text(name + "\n" + grows)
+        self.assertEqual(mutants.run_test("python3 named.py", self.root, os.environ, 60)[0], 137)
+
+    def test_no_test_goes_on_when_its_watch_cannot_start(self):
+        def refused(thread):
+            raise RuntimeError("can't start new thread")
+        started, popen = [], mutants.subprocess.Popen
+        def noted(*args, **options):
+            started.append(popen(*args, **options))
+            return started[-1]
+        with mock.patch.object(mutants.threading.Thread, "start", refused), \
+                mock.patch.object(mutants.subprocess, "Popen", noted), self.assertRaises(RuntimeError):
+            mutants.run_test("sleep 60", self.root, os.environ, 60)
+        self.assertIsNotNone(started[0].wait(10))
 
     def test_nothing_a_test_started_outlives_it(self):
         # In a session of its own, its output elsewhere: a kill of the test's group misses it.

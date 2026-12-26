@@ -498,6 +498,9 @@ imported constants checked once for all files: 0; files checked again with all t
 declarations checked as the file's code handed them over, not compared with a module file of Lean's: 5 files
 ```
 
+A file's line with status 2 names the first cause, with an error of Lean's in the file too, for example `Asks.lean: accepted: 3 declarations; refused: 0; not supported, or can
+differ from Lean: 1, the first: IO.Process.spawn: LeanForth refused it to the file's code, whose run may differ from Lean's (status 2)`. (Not where only a declaration was refused: the line then counts it, and the file's own report names it.)
+
 The status is the most severe of the files'. Two ways of working, and the report's end says which was used:
 
 - **in this run** (the default; Linux on x86-64 only): one process loads the seeds and reads every module file that the files import, once,
