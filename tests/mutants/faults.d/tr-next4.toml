@@ -41,3 +41,22 @@ old = '''  ?dup if rest-stopped throw then ;'''
 new = '''  ?dup if throw then ;'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "the modules that Lean left out count as read when the reading threw half way: a second constant of a name is missed"
+
+# A list's line of a file names what makes its status 2.
+[[fault]]
+id = "trnext4-cause-last"
+file = "src/cli/elab.fs"
+old = '''el el-cause @ if 2drop exit then
+  msg-new'''
+new = '''
+  msg-new'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab.fs"
+reason = "the line names the last cause of a status 2 as the first"
+
+[[fault]]
+id = "trnext4-cause-unnamed"
+file = "src/cli/elab.fs"
+old = '''    ." , the first: " el el-cause @ string-text .text then ;'''
+new = '''  then ;'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab.fs"
+reason = "a list's line of a file with status 2 quotes only the harmless note about binder names, not the cause"

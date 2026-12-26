@@ -462,7 +462,7 @@ reason = "a clock set back by an hour makes a sleep an hour longer"
 [[fault]]
 id = "trkg-nat-size-unsaid"
 file = "src/cli/elab.fs"
-old = '''s" LEAN_NAT_MAX_SIZE" ['] j-nat-size ['] t-nat-size differs ;'''
+old = '''s" LEAN_NAT_MAX_SIZE" ['] nat-size-text differs ;'''
 new = ''';'''
 test = "$GFORTH -r 16M tests/cli/elab.fs"
 reason = "Lean refuses a number for the size that the shell allows, LeanForth takes it, and nothing says so"

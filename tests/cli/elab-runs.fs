@@ -162,12 +162,16 @@ T{ s" good.lean" listed{ s" the headers of the files could not be read" refused-
 ' files-gone is path-read'
 T{ s" good.lean" listed{ s" good.lean: accepted: 3 declarations; refused: 0 (status 0)" refused-as -> 0 true }T
 ' noop is path-read'
-\ A file whose code asked for something that can differ from Lean: its line says why the status is 2.
-: asks-kernel ( -- ) s" asks.lean" named? if 1 io-refused-mask! then ;
+\ A file whose code asked for something that can differ from Lean: its line says why the status is 2,
+\ by the first of several, and not by an answer that leaves the status.
+: asks-kernel ( -- )
+  s" asks.lean" named? if 1 io-refused-mask! then
+  s" both.lean" named? if 3 io-refused-mask!  1 asked-check lshift 0 kernel-told! then ;
 ' asks-kernel is by-name'
-T{ s" asks.lean" listed{
-   s" asks.lean: accepted: 3 declarations; refused: 0; not supported, or can differ from Lean: 1 (status 2)" refused-as
-   -> 2 true }T
+T{ s\" asks.lean\nboth.lean" listed{ ran$
+   s" asks.lean: accepted: 3 declarations; refused: 0; not supported, or can differ from Lean: 1, the first: IO.Process.spawn: LeanForth refused it to the file's code, whose run may differ from Lean's (status 2)" told?
+   s" both.lean: accepted: 3 declarations; refused: 0; not supported, or can differ from Lean: 2, the first: IO.Process.spawn: LeanForth refused it to the file's code, whose run may differ from Lean's; Lean.Kernel.check: answered without binder names" told?
+   -> 2 true true }T
 ' noop is by-name'
 \ The results file is not open where a file's code runs; a session of the
 \ kernel in which a check threw, open in the process of the run: no copy is made; the checking copy reads no file's text again, and no module that was
