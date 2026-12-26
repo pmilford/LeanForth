@@ -100,7 +100,7 @@ reason = "the search leaves another refusal's code than the kernel gave"
 [[fault]]
 id = "trkg-fault-names-unsaid"
 file = "src/bridge/fault.fs"
-old = '''given? if ft ft-named else ft ft-bare then ! then'''
+old = '''given? names-lent? 0= and if ft ft-named else ft ft-bare then ! then'''
 new = '''ft ft-named ! then'''
 test = "$GFORTH -r 16M tests/bridge/ask.fs"
 reason = "a given type with made-up names is taken for Lean's"
@@ -374,8 +374,8 @@ reason = "the same variable under more binders is taken for another one, and equ
 [[fault]]
 id = "trkg-answer-names-unsaid"
 file = "src/bridge/ask.fs"
-old = '''names-shared? if lost-noted then then ;'''
-new = '''names-shared? if bare-noted then then ;'''
+old = '''names-shared? if lost-noted then'''
+new = '''names-shared? if bare-noted then'''
 test = "$GFORTH -r 16M tests/bridge/ask.fs"
 reason = "check's type can have the names of an equal function, and the status is 0"
 
@@ -414,7 +414,7 @@ reason = "the same of a mutual definition whose headers are refused"
 [[fault]]
 id = "trkg-unchecked-told-twice"
 file = "src/bridge/ask.fs"
-old = '''kd kd-code @ exit-rejected = and ;'''
+old = '''kd kd-code @ exit-rejected =  kd kd-asks @ 0<> or and ;'''
 new = ''';'''
 test = "$GFORTH -r 16M tests/bridge/ask.fs"
 reason = "a declaration that LeanForth does not support is told as a wrong exception too"

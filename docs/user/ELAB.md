@@ -6,7 +6,7 @@ is checked, every imported constant it rests on is checked too, in the same run.
 proof and is not trusted; LeanForth's kernel decides. **Not supported yet**:
 an `unsafe` declaration that needs an import's `unsafe` or `partial` definition from a `mutual` block, an
 `unsafe inductive`, also an imported one, and two rare forms of inductive type (the table below); a file with one of these ends with status 2,
-in a `prelude` file too (with an imported `unsafe inductive` type sometimes with 1, as the table says); and a file whose own code
+in a `prelude` file too; and a file whose own code
 starts a process, lists a folder or needs another part of Lean's runtime that LeanForth lacks ([below](#what-a-files-code-can-do)): status 2. A file works only when all its
 declarations are accepted (status 0) and none is marked NOT PROVED (which keeps status 0, as in Lean, unless
 `--strict-axioms` is given); with one refused, the file as a whole is not checked, whatever the
@@ -90,7 +90,7 @@ for a file you do not trust use `>> OUT` on an empty file. A process that such c
 | `unsafe def`, `unsafe axiom` | `relaxed (unsafe); proves nothing`: checked by Lean's looser rules for such declarations, under which even `unsafe def bad : False := bad` passes. Never `accepted`; the status stays 0, as in Lean. It proves nothing, so what it rests on is not listed: neither an axiom nor a `sorry` behind it is named. A theorem or `def` that uses one is `rejected`, status 1, as by Lean |
 | `#eval` | runs, and prints what Lean prints, as long as its code needs nothing that LeanForth's runtime lacks ([below](#what-a-files-code-can-do)). Lean makes an `unsafe` helper for it and drops it again, so the report does not name it; what `#eval` prints proves nothing. One that runs in `CoreM` costs minutes: with `import Lean.AddDecl`, `#eval show Lean.CoreM Unit from pure ()` took 180 CPU seconds and the file without it 12, since the 5,872 imported constants the helper reaches are checked |
 | an `unsafe` declaration that uses an imported `unsafe` or `partial` constant (`unsafeCast`, `lcProof`) | `relaxed (unsafe); proves nothing`, as above. The imported constant is checked too, by the same looser rules, and the line of the imported constants says how many are such (`importedRelaxed` in JSON). A theorem or any other safe declaration that uses one is refused, as Lean refuses it |
-| an `unsafe` declaration that needs an import's `unsafe` or `partial` definition from a `mutual` block, or an `unsafe inductive` type | not supported yet, status 2. **Known fault:** the status can be 1, with further lines that say `rejected`, when an *imported* `unsafe inductive` type stands in the declaration's own type (`unsafe def w : Nat → UI := UI.mk`), or the declaration has a `match` on such a type. The file can be right all the same: Lean's code tries an axiom in the place of what LeanForth did not check, and that one is refused. The line `not supported yet` says what happened |
+| an `unsafe` declaration that needs an import's `unsafe` or `partial` definition from a `mutual` block, or an `unsafe inductive` type | not supported yet, status 2. Lean's code then puts an axiom in the place of what LeanForth did not check, so further lines `not supported yet` can follow: for that axiom (`Lean's stand-in for a declaration that LeanForth has not checked`) and for a declaration that does not fit it (`it uses 'X', which LeanForth has not checked`; one that is wrong whatever `X` is still says `rejected`, status 1). Each such line counts in `refused: N`. **Known limit:** a declaration that names only one that does fit it, and is refused because of the axiom further down, still says `rejected`, status 1 |
 | an inductive type with `@&` where Lean's kernel reads the type as written, or whose header or field shows its form only after a recursor, `match` or projection is reduced | not supported yet, status 2; Lean accepts it |
 | any of these inductive types in a `prelude` file | the same refusal, status 2; Lean's code goes on and adds declarations about the missing type, which are not supported either: `it uses 'T', which LeanForth has not checked`, or, of the axioms Lean puts in the place of the type, its constructors and its recursor, `Lean's stand-in for a declaration that LeanForth has not checked` |
 | a file with a `module` header, as all of Mathlib's | the same as above, each declaration checked twice ([below](#files-with-a-module-header)) |
@@ -300,7 +300,7 @@ files of others may not write, or compare their SHA-256 with `docs/development/S
 **Questions to the kernel.** Lean code can ask the kernel about a term that is no declaration: `Lean.Kernel.check` (its type; `grind`
 asks it in rings with a characteristic), `Lean.Kernel.whnf` (its weak head normal form; Mathlib's `echelon` asks it) and
 `Lean.Kernel.isDefEq`. LeanForth's kernel answers them. It keeps neither binder names nor whether an argument is explicit. LeanForth takes both
-from the term asked about where it can (the type of a constant, a variable, an application of one, a `fun` over these; a normal form that is the term itself); else a binder
+from the term asked about where it can (the type of a constant, a variable, an application of one, a `fun` over these, a `let` whose variable is not in its type; a normal form that is the term itself); else a binder
 in an answer is named `x` and explicit: equal to Lean's by Lean's `==` as far as these two go, but it prints otherwise, and code that looks at these two can act
 otherwise than in Lean. The report then has a line, and the status stays as it was, so read that line when it is there (with `--all` it ends the file's line in the report):
 
@@ -325,8 +325,8 @@ was written as `have`; a type that could be taken from the term asked about, as 
 is given without it, and can then be reduced further than in Lean. The report says so, status 2.
 
 Where a term has two functions that are equal but for binder names and kinds, Lean's kernel, which keeps the types it has found by `==`, can write the names of the first in the type of
-the second. LeanForth writes each one's own. An answer of `Lean.Kernel.check` to such a term has the line `Lean.Kernel.check: not supported yet by LeanForth: its answer or its error can be another than Lean's: the run may differ`
-and status 2; for a type in an exception it is the line `answered without binder names`, and the status stays.
+the second, also when they are the types of two constants, one of which had to be reduced to a `∀`. LeanForth writes each one's own. An answer of `Lean.Kernel.check` to such a term has the line `Lean.Kernel.check: not supported yet by LeanForth: its answer or its error can be another than Lean's: the run may differ`
+and status 2; for a type in an exception, and for a type that had to be reduced, it is the line `answered without binder names`, and the status stays.
 
 **Errors of the kernel.** Lean code that asks `Lean.Kernel.check`, or adds a declaration itself (`Lean.addDecl`, `Environment.addDeclCore`), and catches the error gets
 Lean's own exception with its terms and local context (`appTypeMismatch`, `declTypeMismatch`, `funExpected` ...). It can be another than Lean's
@@ -336,7 +336,9 @@ in these cases:
 - an unknown constant, a metavariable or a wrong universe level stands in a term with a second fault, or in the value of a declaration whose type may be none: Lean may name the other fault first;
 - the fault is more than 1,000 levels deep, or in a term so large that LeanForth stops looking for it (after about 4 seconds): then `Kernel.Exception.other` with the heading;
 - the value of an `unsafe` definition is wrong: Lean's exception has an environment with the definition in it, LeanForth's one without;
-- a type in the exception was made by LeanForth's kernel and may have had an `mdata` in Lean.
+- a type in the exception was made by LeanForth's kernel and may have had an `mdata` in Lean. LeanForth first takes the type from Lean's own terms, by Lean's own steps:
+  through a definition that stands for a `∀` (`Monotone f`), a `fun` applied, a `let` or `have` whose variable is not in the type. Left are types that need another step
+  (a projection, a recursor or `match`, a `let` whose variable is in the type), and an applied `fun` with an `mdata` around it, where Lean's reduction stops and LeanForth's goes on.
 
 The report then has this line too, for `Lean.Environment.addDeclCore` or the function asked, and the status is 2, also when Lean reports an error in the file, which the other answer can have caused (1 only when a declaration of the file is itself rejected):
 

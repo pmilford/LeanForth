@@ -44,12 +44,11 @@ require ./decl.fs
 require ./eq.fs
 require ./kexc.fs
 require ./replace.fs
+require ./reduce.fs
 require ../lib/find.fs
 
 bridge-open
-import: head-beta Lean.Expr.headBeta ( e -- e' )
 import: infer-implicit Lean.Expr.inferImplicit ( e n range -- e' )
-import: with-levels Lean.Expr.instantiateLevelParams ( e names levels -- e' )
 import: never-zero Lean.Level.isNeverZero ( l -- u8 )
 import: name-after Lean.Name.appendAfter ( n s -- n' )
 
@@ -159,7 +158,6 @@ lf-bridge-private set-current
   dup walk-n @ if 2drop false exit then
   over expr-kind k-const <> if 2drop true exit then
   swap const-name own? swap walk-n ! false ;
-: walked ( e step -- x ) walk-new walk-nodes walk-partial walk-each ;
 : mentions? ( e -- flag ) ['] mention-step walked 0<> ;
 \ Lean's kernel reads parts of a block as written, where an mdata node hides what is
 \ under it; LeanForth's kernel sees no mdata. The places (inductive.cpp), each stopping
@@ -193,18 +191,7 @@ lf-bridge-private set-current
 : own-step ( e w -- flag ) swap marked-own? swap met ;
 
 \ ---- Reduction: beta, let, mdata, definitions.
-: looked ( name kind -- val | 0 ) {: kind :}
-  ib ib-look @ execute dup if
-    dup cinfo-kind kind = if cinfo-val else drop 0 then then ;
-: at-levels ( e val levels -- e' ) {: v ls :}
-  v val-params counted ls counted with-levels lx-keep ;
-: unfolded ( const -- e | 0 )
-  dup const-name kind-defn looked dup if
-    dup 1 ctor-get swap rot const-levels at-levels else nip then ;
-: let-in ( let -- e ) dup let-body swap let-value expr-instantiate1 lx-keep ;
-: head-step ( head -- e | 0 )
-  dup expr-kind case k-const of unfolded endof  k-let of let-in endof
-    k-mdata of mdata-expr endof  nip 0 swap endcase ;
+: looked ( name kind -- val | 0 ) ib ib-look @ looked-by ;
 \ The kernel's answer on the types and constructors, asked once.
 : asked ( -- large? )
   ib ib-answer @ ?dup 0= if
@@ -215,10 +202,10 @@ lf-bridge-private set-current
   1 ib ib-steps +!  ib ib-steps @ dup ib-step-ask = if asked drop then
   ib-step-most > if why-steps stop then ;
 : pi? ( e -- flag ) expr-kind k-pi = ;
-: redex? ( e -- flag ) dup app? swap get-app-fn expr-kind k-lam = and ;
-\ Lean's headBeta is one pass, which may leave another redex.
+\ (A step is one headBeta, which may leave another redex, or the look that finds none;
+\ a definition unfolded or a let taken in is part of the next.)
 : beta-out ( e -- e' ) begin spent counted head-beta lx-keep dup redex? while repeat ;
-: reduced ( e -- e' ) begin beta-out dup get-app-fn head-step ?dup while re-head repeat ;
+: reduced ( e -- e' ) begin beta-out dup ib ib-look @ head-reduced ?dup while nip repeat ;
 : open-all ( e -- e' ) begin reduced dup pi? while open-pi repeat ;
 \ e's Pi, e's own or shown by reduction.
 : pi-of ( e -- pi ) reduced dup pi? 0= if stop-at then ;
@@ -229,8 +216,6 @@ lf-bridge-private set-current
   xt execute binding-body swap app-arg expr-instantiate1 lx-keep ;
 
 \ ---- e as an application of the first n arguments.
-: first-args ( e n -- e' | 0 )
-  over app-args# swap - dup 0< if 2drop 0 exit then 0 ?do app-fn loop ;
 : app-of? ( e app -- flag )
   tuck app-args# first-args dup if expr-eqv 0<> else nip then ;
 \ The type of the block that e is an application of, or -1.

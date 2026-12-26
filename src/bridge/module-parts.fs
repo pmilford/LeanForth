@@ -412,7 +412,7 @@ is syntax-sound?
   w walk-n @ if false exit then e sound-node? if true exit then true w walk-n ! false ;
 : sound? ( e -- flag )
   dup object? 0= if drop false exit then
-  ['] sound-step walk-new walk-nodes walk-partial walk-each 0= ;
+  ['] sound-step walked 0= ;
 : thm? ( cinfo -- flag ) cinfo-kind kind-thm = ;
 : name-lists= ( l1 l2 -- flag )
   2dup ['] names? 2each and if ['] name-eq lists= else 2drop false then ;

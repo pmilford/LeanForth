@@ -253,7 +253,7 @@ reason = "only the named one of two mutual types added for a nested occurrence (
 
 [[fault]]
 id = "tr4b1-nested-levels-dropped"
-file = "src/bridge/inductive.fs"
+file = "src/bridge/reduce.fs"
 old = '''  v val-params counted ls counted with-levels lx-keep ;'''
 new = '''  counted lx-keep ;'''
 test = "$GFORTH tests/bridge/inductive.fs"

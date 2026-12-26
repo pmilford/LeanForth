@@ -326,12 +326,16 @@ defer reach-locals ( e -- )
 \ (guess.fs), or for whnf the term itself, if the answer is equal to it.
 : lean-form ( answer -- answer' flag )
   aq aq-term @  of-check? 0= if named-as exit then
-  ['] guess catch if drop 0 then typed-as ;
+  ['] guess ['] guessed catch if 2drop 0 then typed-as ;
 : exact? ( -- flag ) aq aq-answer @ lean-form  swap aq aq-answer ! ;
 \ (Lean's cache of types can still have given it the names of another part of the term:
-\ the code that asked is the file's own and can look at them, so it counts.)
+\ the code that asked is the file's own and can look at them, so it counts. That a reduced
+\ type has another constant's names needs two constants whose types are equal but for
+\ names, and is no more than told, as for every type whose names are made up: else each
+\ question about a function whose type is a definition, `Monotone f`, would end with 2.)
 : names-noted ( -- )
-  of-check? read-binders? and if aq aq-term @ names-shared? if lost-noted then then ;
+  of-check? read-binders? and 0= if exit then
+  aq aq-term @ names-shared? if lost-noted then  names-lent? if bare-noted then ;
 : answer-given ( e -- r )
   aq aq-answer @ object? if
     exact? if drop names-noted else differences-noted then else drop then
@@ -405,16 +409,22 @@ defer reach-locals ( e -- )
   if exc counted else 0 then  r dec ;
 : settled-by ( exc exc'|0 -- exc'' )
   ?dup if swap dec fault-noted else lost-noted then ;
+\ A refusal told as resting on Lean's stand-in for another declaration (add-decl.fs,
+\ user-noted) stands when its terms show that it does not.
+: reason-judged ( exc exc'|0 -- exc exc'|0 )
+  dup 0= refusals 1- refusal@ refusal-code @ exit-rejected = or if exit then
+  dup apart-for-sure? if over rejected-after-all then ;
 : apart-settled ( exc -- exc' )
   kd kd-asks @  0 kd kd-asks !
-  dup if kd kd-decl @ ks-code ['] decl-asked quietly its-own then
+  dup if kd kd-decl @ ks-code ['] decl-asked quietly its-own reason-judged then
   asked-decl aq aq-ask !  settled-by ;
 \ Lean's own refusal of several members can be of another one, or in other words (a mutual
 \ definition's own rules come before its members: kd-at 0); and the Environment in it has
-\ an unsafe definition whose value is wrong.
+\ an unsafe definition whose value is wrong. (kd-asks: the kernel refused it by a rule of
+\ Lean's, though a stand-in can be why.)
 : with-own? ( -- flag )
   kd kd-decl @ decl-kind kind-induct =  kd kd-at @ 0<> or  kd kd-own @ 0<> or
-  kd kd-code @ exit-rejected = and ;
+  kd kd-code @ exit-rejected =  kd kd-asks @ 0<> or and ;
 : refusal-settled ( exc -- exc' )
   asked-decl aq aq-ask !  with-own? if lost-noted then
   kd kd-apart @ if apart-settled then ;
@@ -426,25 +436,11 @@ defer reach-locals ( e -- )
 \ times as deep in its own calls (interrupt.cpp's scope_rec_depth), whatever is found
 \ here. (Its addDecl gives the option maxRecDepth; a file's code can give any number.) A
 \ walk that overflows the stacks counts as too deep.
-\ how ( e -- flag ) is asked of each of the declaration's terms until one has it.
 : calls-allowed ( -- u ) kd kd-rec-depth @ 4 lshift ;
 : may-pass? ( e -- flag ) calls-allowed nests-within? 0= ;
 : goes-past? ( e -- flag ) calls-allowed aq aq-walked nests-past? ;
-: member-has? ( how ind-type|ctor -- how flag ) 1 ctor-get over execute ;
-: type-has? ( how ind-type -- how flag )
-  tuck member-has? if nip true exit then
-  swap 2 ctor-get ['] member-has? list-first ;
-: val-has? ( how val kind -- how flag )
-  {: v k :}  v val-type over execute if true exit then
-  v k val-value dup if over execute then ;
-: def-has? ( how val -- how flag ) kind-defn val-has? ;
-: decl-has? ( how -- flag )
-  kd kd-decl @ dup decl-kind {: d k :}
-  k kind-induct = if ind-decl-types ['] type-has? list-first nip exit then
-  k kind-mutual = if d decl-defs ['] def-has? list-first nip exit then
-  d sessioned? if d decl-val k val-has? nip else drop false then ;
 : decl-passes? ( -- flag )
-  ['] may-pass? decl-has? if ['] goes-past? decl-has? else false then ;
+  ['] may-pass? decl-first if ['] goes-past? decl-first else false then ;
 \ (The comparisons count heartbeats, which are not Lean's.)
 : too-deep-for-lean? ( -- flag )
   kd kd-rec-depth @ 0= if false exit then
