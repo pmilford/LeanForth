@@ -12072,7 +12072,7 @@ old = '''  7 , reach-block-any , 0 ,
 '''
 new = ''''''
 test = "python3 tests/cli/test_leanforth.py ReachTable"
-reason = "6.2.5c1: a step's reach entry dropped (step 7, outside the steps today's window needs; dropping step 8's or 9's stops the build loading, verdict-version.fs's abort)"
+reason = "6.2.5c1: a step's reach entry dropped (step 7, outside the steps today's window needs; dropping step 9's or 10's stops the build loading, verdict-version.fs's abort)"
 
 [[fault]]
 id = "snapc-reach-union-short"
@@ -12099,12 +12099,12 @@ test = "$GFORTH tests/core/env-snapshot.fs"
 reason = "6.2.5c1: the window one version wider (a version three back read)"
 
 [[fault]]
-id = "snapc-step9-narrowed"
+id = "snapc-step10-narrowed"
 file = "src/kernel/verdict-version.fs"
-old = '''  9 , reach-all , 0 ,'''
-new = '''  9 , reach-block-any , 0 ,'''
+old = '''  10 , reach-all , 0 ,'''
+new = '''  10 , reach-block-any , 0 ,'''
 test = "GFORTH=$GFORTH python3 tests/cli/test_leanforth.py OlderSnapshots.test_carried"
-reason = "6.2.5c3: step 9's reach narrowed to inductive blocks: unfold's definitions would be carried from version 8 with its fuel (impliesSelf 65, this build 68)"
+reason = "6.2.5c3: step 10's reach narrowed to inductive blocks: definitions would be carried from version 9 with its fuel"
 
 [[fault]]
 id = "snapc-reach-ignored"
