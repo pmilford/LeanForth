@@ -91,8 +91,8 @@ lf-text-private set-current
   dup obj-tag descr-cat = if 1 ctor-get unbox else drop -1 then ;
 \ The notation needs no more than these: the least level, the most of a side.
 : infix-noted ( descr -- )
-  dup 3 ctor-get last-level dup 0< if 2drop exit then ak ak-right most!
-  dup 1 ctor-get unbox ak ak-level least!  2 ctor-get unbox ak ak-left most! ;
+  dup 3 ctor-get last-level dup 0< if 2drop exit then ak ak-right max!
+  dup 1 ctor-get unbox ak ak-level min!  2 ctor-get unbox ak ak-left max! ;
 : trailing? ( descr -- flag ) descr-trailing tagged? ;
 : notation-noted ( name -- )
   descr-value ?dup 0= if exit then  dup trailing? if dup infix-noted then dec ;

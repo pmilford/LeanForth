@@ -1171,16 +1171,6 @@
   "reason": "accepted: ADR 0013's switch between a pass's logged and plain run, `lf-log? if a else b then`; a word taking both as xts is no shorter, and a kernel file may name only the log's protocol words (tests/core/check_log_isolation.py)",
   "tokens": 6
  },
- "89bccbef7fdd": {
-  "copies": 2,
-  "kind": "shape",
-  "members": [
-   "src/lib/context.fs:context-max!",
-   "src/text/piece.fs:most!"
-  ],
-  "reason": "planned: 9.4.10f makes max! and min! library words (lib/bounds.fs) for context.fs, prefix-table.fs, ndjson-count.fs, env-schedule.fs (kernel) and src/text",
-  "tokens": 6
- },
  "8a905bbc14b4": {
   "copies": 2,
   "kind": "shape",

@@ -434,6 +434,22 @@ test = "$GFORTH tests/rt/nat.fs"
 reason = "the big paths' result is read by the operand converter: every big result is wrong"
 
 [[fault]]
+id = "lib-max-store-overwrites"
+file = "src/lib/bounds.fs"
+old = ''': max! ( n addr -- ) tuck @ max swap ! ;'''
+new = ''': max! ( n addr -- ) ! ;'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "the cell keeps the last value in place of the greatest: a stack need, a longest key or a last place too small"
+
+[[fault]]
+id = "lib-min-store-is-max"
+file = "src/lib/bounds.fs"
+old = ''': min! ( n addr -- ) tuck @ min swap ! ;'''
+new = ''': min! ( n addr -- ) tuck @ max swap ! ;'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "the scheduler's stop never moves down, a piece's first place never moves left"
+
+[[fault]]
 id = "lib-cell-exchange-one-way"
 file = "src/lib/bounds.fs"
 old = ''': cell-exchange ( addr1 addr2 -- ) 2dup @ swap @ rot ! swap ! ;'''

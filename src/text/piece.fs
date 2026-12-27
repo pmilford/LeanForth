@@ -123,11 +123,8 @@ lf-text set-current
 : piece-end ( p -- level ) piece piece-right @ ;
 
 lf-text-private set-current
-\ The cell keeps the least, or the most, of what it is given.
-: least! ( n a-addr -- ) dup @ rot min swap ! ;
-: most! ( n a-addr -- ) dup @ rot max swap ! ;
 \ The place of a piece grows over its part's.
-: widen ( p part -- ) piece-place rot piece tuck piece-to most! piece-from least! ;
+: widen ( p part -- ) piece-place rot piece tuck piece-to max! piece-from min! ;
 : after-last ( p part -- )
   over piece piece-last @ ?dup if piece piece-next ! drop
   else swap piece piece-first ! then ;
@@ -201,11 +198,11 @@ lf-text set-current
 : token-met ( from to -- )
   over place-at {: from to place :}
   from place place-made @ = if place place-met on then
-  from place place-first least!  to place place-last most! ;
+  from place place-first min!  to place place-last max! ;
 : node-met ( from to -- )
   over place-at {: from to place :}
   from place place-first @ =  to place place-made @ place place-size @ + > 0= and
-  if to place place-one most! then ;
+  if to place place-one max! then ;
 lf-text-private set-current
 : whole-node? ( place -- flag ) dup place-last @ dup 0<> rot place-one @ rot = and ;
 : met? ( place -- flag ) dup place-raw @ if whole-node? else place-met @ then ;

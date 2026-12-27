@@ -47,6 +47,7 @@ require ./outcome.fs
 require ./slab.fs
 require ./htab.fs
 require ./hash32.fs
+require ./bounds.fs
 require ./module.fs
 
 lf-lib-private module-open
@@ -83,12 +84,11 @@ create pt-hooks /htab-hooks allot
 : pt-keep-record ( offset u id t -- n outcome )
   pt-records >r r@ slab-claim-one dup ok? 0= if nip pt-fail3 r> drop exit then
   drop tuck 2 cells + ! 2! r> slab-count 1- outcome-ok ;
-: pt-longer ( u t -- ) pt-longest dup @ rot max swap ! ;
 : pt-insert ( i id t -- outcome )
   >r r@ pt-key 2@ r@ pt-keep-bytes dup ok? 0= if nip nip nip r> drop exit then drop
   tuck r@ pt-key @ rot r@ pt-keep-record
   dup ok? 0= if nip swap r> pt-bytes slab-cut nip exit then drop
-  nip r@ pt-key @ r@ pt-longer swap r> pt-table htab-put outcome-ok ;
+  nip r@ pt-key @ r@ pt-longest max! swap r> pt-table htab-put outcome-ok ;
 
 lf-lib set-current
 : prefix-free ( t -- )
