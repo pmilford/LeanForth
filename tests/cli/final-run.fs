@@ -174,7 +174,18 @@ T{ fresh one-listed items# 0 item it-file @ string-text s" a/f.lean" is-text 0 i
 T{ fresh s" o.olean" el el-olean 2! one-listed 0 item it-built @ string-text s" o.olean" is-text -> true }T
 T{ fresh ' ?final-copies refused-with 2drop al al-jobs @ -> 0 1 }T
 
+\ No memory for a file's line is a fault that the list's end tells. (Nothing is thrown.)
+: short-list ( -- ) fresh rested-begin  rs rs-hashes slab-free  1 4 rs rs-hashes slab-init drop
+  tells rested-end s" " 0 rested-list 2drop ;
+T{ ' short-list s" no memory for the list" says -> 3 true }T
+\ The report's few words, for the process of a list, are those of the file's check.
+T{ fresh s" few words" msg-new el el-short !  ' .in-short >string-execute s" few words" is-text -> true }T
+
 \ ---- What stops a run has no list.
 T{ s" stopped: x" stopped-short?  s" 2 accepted" stopped-short?  s" " stopped-short? -> true false false }T
+\ (Last, as it changes a word of Gforth's.) An image that is not found has no hash.
+: no-image ( c-addr u path -- ior ) drop 2drop -1 ;
+' no-image ' open-path-file replace-word
+T{ false gforth-file s" unknown" is-text -> true }T
 fresh
 cr .( tests/cli/final-run.fs: all tests passed) cr bye

@@ -75,9 +75,9 @@ sourcefilename own-place nip - 0 max save-mem 2constant own-folder
   s" LEAN_PATH" getenv below-each  a u el el-seeds 2@ below-folder shorter
   a u own-folder below shorter ;
 \ One that sha256sum would write otherwise: it could also begin a line of its own.
-: has-byte? ( c-addr u char -- flag ) byte-scan nip 0<> ;
 : odd-name? ( c-addr u -- flag )
-  2dup 10 has-byte? >r  2dup 13 has-byte? >r  [char] \ has-byte? r> or r> or ;
+  2dup 10 byte-scan nip >r  2dup 13 byte-scan nip >r
+  [char] \ byte-scan nip r> or r> or 0<> ;
 
 \ ---- A file more. (Told in the middle of a reading: nothing is thrown here.)
 : rested-fault ( outcome -- ) rs rs-fault @ 0= if rs rs-fault ! else drop then ;
@@ -104,8 +104,13 @@ texts-end constant start-scripts
 : own-file+ ( c-addr u -- )
   2dup ['] slurp-file catch if 2drop unreadable-own exit then
   {: a u :}  a u rested+  a free throw ;
+\ (Gforth 0.7.3 keeps the names in another way; no final run starts there.)
+[defined] $[]# [if]
 : loaded-each ( xt -- )   \ xt ( c-addr u -- ) on the name of each file loaded
   {: xt :} included-files $[]# 0 ?do i included-files $[]@ xt execute loop ;
+[else]
+: loaded-each ( xt -- ) drop ;
+[then]
 : ?own-file+ ( c-addr u -- )
   2dup own-folder below s" src/" string-prefix? if own-file+ else 2drop then ;
 : script+ ( k -- )

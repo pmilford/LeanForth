@@ -33,12 +33,18 @@ T{ next-fd 10 many-times drop next-fd = -> true }T
 \ Without the system's hash the value is the same, by sha256.fs: here the system is asked
 \ for one that it does not have.
 : no-name ( -- c-addr u ) s" sha999" ;
-' no-name ' alg-name replace-word
+[defined] replace-word [if]   \ (Gforth 1.0; on 0.7.3 there is no system call either)
+  ' no-name ' alg-name replace-word
+[then]
 d1 32 erase
 T{ s" abc" d1 system-sha256
    s" abc" spanned s" ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" compare
    -> false 0 }T
 \ A descriptor that takes nothing, and one that gives nothing back.
 T{ s" abc" -1 message-taken?  d1 -1 hash-given? -> false false }T
+\ A system that gives no socket at all.
+: refuses ( n1 n2 n3 nr -- -1 ) 2drop 2drop -1 ;
+[defined] replace-word [if] ' refuses ' call-3 replace-word [then]
+T{ s" abc" d1 system-sha256 -> false }T
 here? [if] cr .( tests/lib/span-sha256.fs: the system's hash was compared) [then]
 cr .( tests/lib/span-sha256.fs: all tests passed) cr bye

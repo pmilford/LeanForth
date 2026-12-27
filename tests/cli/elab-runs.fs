@@ -339,6 +339,15 @@ T{ s" good.lean" final{ s" --trust-imports" arg+ s" nothing on trust" refused-as
    s" good.lean" begun{ s" --rested-on" arg+ list$ arg+ arg+ s" usage: elab" refused-as
    -> 4 true 4 true 4 true }T
 results$ delete-file throw
+\ --all --final: each file by a process of its own, and the report says what kind it is.
+T{ s" good.lean" separate{ s" --final" arg+ ran$
+   s\" ----\nFINAL RUN (--final): " told?  s" each checked in a process of its own" told? -> 0 true true }T
+\ A system that makes no copies: a list goes on without them, a final run does not.
+: none-made ( -- ) [: false ;] ['] copies? replace-word ;
+' none-made is before-run
+T{ s" good.lean" listed{ ran$  s" each checked in a process of its own" told? -> 0 true }T
+T{ s" good.lean" final{ ran$  s" so there is no final run here" told?  s" accepted" told? -> 2 true false }T
+' noop is before-run
 T{ s\" a\zb.lean" separate{ s" a zero byte in an argument" refused-as -> 4 true }T
 T{ s" good.lean" separate{ s" --json" arg+ ran$ s\" \"way\":\"with-file\"" told? s\" \"declarations\"" told? -> 0 true false }T
 s" LEANFORTH_LAUNCHER" unsetenv drop
