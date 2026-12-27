@@ -58,7 +58,7 @@ defer lean-parse ( ictx pmctx mps log -- r )   \ Lean's, all four owned
 : r-messages ( r -- array ) tl tl log-messages ;
 : errors-told ( ictx r -- n )
   r-messages {: messages :}
-  messages [: ( ictx msg -- ictx ) counted over swap error-placed told ;] array-each drop
+  messages [: ( ictx msg -- ictx ) over swap error-placed told ;] array-each drop
   messages array-size  messages dec ;
 \ Lean read one command: is anything of the text behind it?
 : more-text? ( r -- flag ) r-at command-text nip < ;
@@ -98,8 +98,10 @@ defer lean-parse ( ictx pmctx mps log -- r )   \ Lean's, all four owned
   mps ictx [: tx tx-context @ ['] command-of-text asking ;] placing
   ictx dec context dec mps dec ;
 : lf-name? ( s -- flag ) string-text s" .lf" text-ends? ;
+\ (No memory for a command is the runtime's own end for that: a resource limit.)
+: ?text-full ( code -- ) dup text-full = if drop out-of-memory then throw ;
 : parse-any ( ictx pmctx mps log -- r )
-  3 pick input-file lf-name? if parse-text else lean-parse then ;
+  3 pick input-file lf-name? if ['] parse-text catch ?text-full else lean-parse then ;
 
 \ ---- The statement of each constant of a .lf file.
 1000000 constant no-width   \ a width that breaks no line
