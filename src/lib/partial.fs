@@ -6,8 +6,8 @@
 \ Interface, on a record of /partial address units that the caller makes (all zero, or
 \ partial-init ( pt -- )); each ior is the system's, 0 when all went well:
 \   partial-suffix ( -- c-addr u )            what NAME.partial adds to NAME
-\   partial-open ( c-addr u pt -- ior )       NAME.partial made (an old one emptied), open;
-\       not 0: nothing is open and the record holds nothing
+\   partial-open ( c-addr u pt -- ior )       NAME.partial made (an old one emptied),
+\       open; not 0: nothing is open and the record holds nothing
 \   partial-write ( c-addr u pt -- ior )      more bytes at its end
 \   partial-close ( pt -- ior )               flushed and closed; its bytes can be no less
 \       than written once this gave 0
@@ -15,8 +15,8 @@
 \       (not 0: NAME is as it was, and the partial is deleted)
 \   partial-drop ( pt -- )                    closed if open, deleted by its name, the
 \       record empty; nothing for an empty record
-\   partial-name partial-final ( pt -- c-addr u )   NAME.partial and NAME, until the record
-\       is empty
+\   partial-name partial-final ( pt -- c-addr u )   NAME.partial and NAME, until the
+\       record is empty
 \   partial-filled ( c-addr u name-addr name-u pt -- ior )   opened, u bytes of memory
 \       written, closed: ready to be placed (not 0: no partial is left)
 \
@@ -27,7 +27,7 @@
 \
 \ Example:
 \   create pt /partial allot  pt partial-init
-\   s" hello" s" greeting.txt" pt partial-filled .  pt partial-place .   \ 0 0: it is there
+\   s" hello" s" greeting.txt" pt partial-filled .  pt partial-place .   \ 0 0
 \   s" old" s" no-such-folder/x" pt partial-filled 0<> .   \ -1: refused, nothing left
 \
 \ State: none of its own. A record owns its name's block and its open file until placed or
@@ -56,28 +56,27 @@ lf-lib-private set-current
 : pt-forget ( pt -- ) dup pt-block @ ?dup if free drop then partial-init ;
 \ The name kept, and the suffix after it.
 : pt-name! ( c-addr u pt -- ior )
-  >r dup partial-suffix nip + chars allocate ?dup if nip nip nip r> drop exit then
-  r@ pt-block !  dup r@ pt-length !  r@ pt-block @ swap move
-  partial-suffix r> partial-final chars + swap move 0 ;
+  {: a u pt :}  u partial-suffix nip + allocate dup if nip exit then drop
+  dup pt pt-block !  u pt pt-length !  a over u move
+  partial-suffix 2 pick u + swap move  drop 0 ;
 : pt-create ( pt -- ior )
   dup partial-name w/o bin create-file ?dup if nip swap pt-forget exit then
   swap pt-fid ! 0 ;
 : pt-shut ( pt -- ior ) pt-fid cell-take ?dup if close-file else 0 then ;
 lf-lib set-current
 : partial-open ( c-addr u pt -- ior )
-  dup partial-init dup >r pt-name! r> swap ?dup if nip else pt-create then ;
+  {: pt :}  pt partial-init  pt pt-name! ?dup if exit then  pt pt-create ;
 : partial-write ( c-addr u pt -- ior ) pt-fid @ write-file ;
 : partial-close ( pt -- ior ) dup pt-fid @ flush-file swap pt-shut first-nonzero ;
 : partial-drop ( pt -- )
   dup pt-block @ 0= if drop exit then
   dup pt-shut drop  dup partial-name delete-file drop  pt-forget ;
 : partial-place ( pt -- ior )
-  dup >r partial-name r@ partial-final rename-file
-  r> over if partial-drop else pt-forget then ;
+  dup partial-name 2 pick partial-final rename-file
+  dup if swap partial-drop else swap pt-forget then ;
 : partial-filled ( c-addr u name-addr name-u pt -- ior )
-  dup >r partial-open ?dup if nip nip r> drop exit then
-  r@ partial-write  r@ partial-close first-nonzero
-  dup if r@ partial-drop then  r> drop ;
+  {: pt :}  pt partial-open ?dup if nip nip exit then
+  pt partial-write  pt partial-close first-nonzero  dup if pt partial-drop then ;
 lf-lib-private set-current
 module-close
 base !

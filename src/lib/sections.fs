@@ -247,7 +247,8 @@ create sec-writing
 \ ---- reading
 \ Close the file if open and forget the table; the close's ior, 0 when
 \ there was none.
-: sec-shut ( sf -- ior ) 0 over sec-n !  sec-fid cell-take ?dup if close-file else 0 then ;
+: sec-shut ( sf -- ior )
+  0 over sec-n !  sec-fid cell-take ?dup if close-file else 0 then ;
 : sec-check-magic ( sf -- outcome )
   sec-hdr head-magic 8 chars sec-magic compare if outcome-invalid else outcome-ok then ;
 : sec-check-hash ( sf -- outcome )

@@ -141,6 +141,15 @@ T{ back dup task-m-value @ string-text s" hi" compare swap task-m-imp @ -> 0 0 }
 T{ 100000 long-list size -> start 100000 24 * + }T
 T{ back list-length -> 100000 }T
 
+\ ---- Cut at each 8 bytes, a file of ours is refused by our reader.
+s" [" str hi ref-of pair lazy-thunk pair saved  out file-bytes 2constant whole-file
+: cut-read ( n -- ok? )
+  whole-file drop swap out-b w/o create-file throw {: a n fid :}
+  a n fid write-file throw fid close-file throw
+  out-b mk-string mk-empty-array compacted-region-read io-result-is-ok ;
+: cuts-read ( -- n ) 0 whole-file nip 0 do i cut-read if 1+ then 8 +loop ;
+T{ cuts-read whole-file nip cut-read -> 0 true }T
+
 \ ---- Refused: Lean's texts; no file, no partial, an old one as it was.
 hi saved  out file-bytes 2constant old
 : refused? ( x c-addr u -- flag )

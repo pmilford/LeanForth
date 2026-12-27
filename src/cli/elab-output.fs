@@ -6,21 +6,22 @@
 \ once the run has ended with a status that allows it. Untrusted: a written file is data.
 \
 \ Interface:
-\   output! ( c-addr u -- )   package! ( c-addr u -- )   the command line's -o and --package
-\   output? ( -- flag )   output-file ( -- c-addr u )    whether -o was given, and its name
-\   output-refused ( -- c-addr u )  why nothing can be written there, asked before the run;
-\       "" when nothing is known against it. A file that is there must be a module file (or
-\       empty): `-o` with the name of a source by mistake destroys nothing
+\   output! ( c-addr u -- )   package! ( c-addr u -- )   -o and --package
+\   output? ( -- flag )   output-file ( -- c-addr u )   -o given or not; its name
+\   output-refused ( -- c-addr u )  why nothing can be written there, asked before the
+\       run; "" when nothing is known against it. A file that is there must be a module
+\       file (or empty): `-o` with the name of a source by mistake destroys nothing
 \   output-there? ( -- flag )  whether a file of that name is there now
 \   output-begin ( -- )  from now on what Lean saves under the output's names is held back
 \   output-option ( -- opt )  runFrontend's oleanFileName?
 \   package? ( -- flag )   whether --package was given
-\   setup-option ( name default -- opt )  its setup? then: default (a ModuleSetup, borrowed)
-\       with that main module (consumed) and the package
+\   setup-option ( name default -- opt )  its setup? then: default (a ModuleSetup,
+\       borrowed) with that main module (consumed) and the package
 \   output-parts# ( -- n )   how many parts are held back
-\   output-placed ( -- 0 | s code )  all written and in place; or why not, a String, and the
-\       status to end with: then no file of this run is there
-\   output-each ( i*x xt -- j*x )  xt ( i*x c-addr u n -- j*x ) on each part's name and size
+\   output-placed ( -- 0 | s code )  all written and in place; or why not, a String, and
+\       the status to end with: then no file of this run is there
+\   output-each ( i*x xt -- j*x )  xt ( i*x n c-addr u -- j*x ) on each part's
+\       size and name
 \
 \ The parts of a file with a `module` header belong together (a later one points into an
 \ earlier one). All are written as NAME.partial and closed first, so that a full disk
@@ -50,8 +51,7 @@ begin-structure /output
   2 cells +field out-package   \ --package
   field: out-names             \ the names of all parts, an Array of Strings
   /slab +field out-partials    \ of /partial, one a part
-  field: out-ior               \ the first failure, or 0
-  field: out-failed            \ the name that it is of, a String (borrowed)
+  2 cells +field out-failure   \ the first: its ior or 0, and its name, a String
 end-structure
 /output context-record: output
 lf-bridge set-current
@@ -106,21 +106,22 @@ lf-bridge set-current
 lf-bridge-private set-current
 
 \ ---- Every part filled, or none.
-: part-failed ( fname ior -- ) output out-ior !  output out-failed ! ;
+: failed? ( -- flag ) output out-failure @ 0<> ;
+: part-failed ( fname ior -- ) output out-failure 2! ;
 : next-partial ( -- pt ) output out-partials slab-claim-one ?room ;
 : part-filled ( fname c-addr u -- )
-  output out-ior @ if 2drop drop exit then
+  failed? if 2drop drop exit then
   {: fname a u :}
   a u fname string-text next-partial partial-filled ?dup if fname swap part-failed then ;
 : partials-dropped ( -- ) ['] partial-drop output out-partials slab-each ;
 : parts-filled ( -- )
   /partial dup slab-limit-max output out-partials slab-init ?room
-  0 output out-ior !  ['] part-filled saves-held-each ;
+  0 0 part-failed  ['] part-filled saves-held-each ;
 
 \ ---- Into place: FILE.olean away first and there last, when it is not alone.
 : final-string ( pt -- s ) partial-final mk-string ;
 : placed-or-told ( pt -- )
-  output out-ior @ if drop exit then
+  failed? if drop exit then
   dup final-string swap partial-place ?dup if part-failed else dec then ;
 : file-itself? ( pt -- flag ) partial-final output-file compare 0= ;
 : beside-placed ( pt -- ) dup file-itself? if drop else placed-or-told then ;
@@ -131,7 +132,7 @@ lf-bridge-private set-current
   saves-held# 1 > output-there? and 0= if exit then
   output-file delete-file ?dup if file-string swap part-failed then ;
 : parts-placed ( -- )
-  ?old-gone  output out-ior @ if exit then
+  ?old-gone  failed? if exit then
   ['] beside-placed output out-partials slab-each
   ['] itself-placed output out-partials slab-each ;
 \ (After FILE.olean went: what this run had placed is of no use alone.)
@@ -142,16 +143,17 @@ lf-bridge-private set-current
   dup errno-no-space =  over errno-too-large = or  swap errno-quota = or
   if exit-limit else exit-malformed then ;
 : failure ( -- s code )
-  s" cannot write '" msg-new output out-failed @ string-text msg+ s" ': " msg+
-  output out-ior @ ior-errno dup >r strerror msg+  r> failure-code ;
+  output out-failure 2@ {: fname ior :}
+  s" cannot write '" msg-new fname string-text msg+ s" ': " msg+
+  ior ior-errno strerror msg+  ior ior-errno failure-code ;
 lf-bridge set-current
 : output-parts# ( -- n ) saves-held# ;
 : output-placed ( -- 0 | s code )
-  parts-filled  output out-ior @ 0= if parts-placed output out-ior @ if ?placed-gone then then
-  output out-ior @ if partials-dropped failure else 0 then ;
+  parts-filled  failed? 0= if parts-placed failed? if ?placed-gone then then
+  failed? if partials-dropped failure else 0 then ;
 lf-bridge-private set-current
 : part-given ( i*x xt fname c-addr u -- j*x xt )
-  nip {: xt fname u :}  fname string-text u xt execute  xt ;
+  nip {: xt fname u :}  u fname string-text xt execute  xt ;
 lf-bridge set-current
 : output-each ( i*x xt -- j*x ) ['] part-given saves-held-each drop ;
 bridge-close

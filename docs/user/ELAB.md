@@ -70,6 +70,9 @@ for a file you do not trust use `>> OUT` on an empty file. A process that such c
   full check: status 6 at best. Not with `--compare`.
 - `--times`: at the end, where the [time](#where-the-time-goes) went.
 - `--compare FILE.olean`: whether the file's constants [are those Lean made of it](#the-same-constants-as-leans).
+- `-o FILE.olean`: [write the module file](#writing-the-module-file) that other files import, as `lean -o` does.
+- `--package NAME`: the package the file belongs to, as Lake tells Lean (`mathlib` for Mathlib's files). It is part of the names in
+  the module file, so the bytes are Lean's only with the name that Lake uses.
 - `--json`: Lean's messages as `lean --json` prints them, then one JSON object a declaration and a
   last one with the counts and the status (`--times` adds one more). It is there also when the run stops early, whatever
   the reason, and then has `stopped`, why, and `leanErrorsShown` in place of `leanErrors`
@@ -298,7 +301,7 @@ error: not supported yet by LeanForth: the file runs Lean code that needs the ru
 
 These are `Float.fma` and `Float32.fma`; `dbgStackTrace`; `timeit`, `allocprof`; `IO.Prim.setAccessRights`;
 `ShareCommon.Object.eq` and `hash`; `Runtime.markMultiThreaded`; `IO.Process.Child.pid`; loading a native library;
-writing a module file (`CompactedRegion.save`); the settings in `Lean.Internal` of `lean`'s own command line; everything of `Std.Internal.UV`
+the settings in `Lean.Internal` of `lean`'s own command line; everything of `Std.Internal.UV`
 (network, timers, signals, facts about the machine); the LLVM functions.
 
 **Files.** As in Lean, the code reads, writes, renames and removes files with your rights, by their path: your sources, module files
@@ -469,6 +472,58 @@ status is 7, unless something else gives another. The comparison comes after the
 constant is right. It covers constants only: not the list of what the module imports, nor simp sets, instances or other attributes that a later file reads.
 So `all Lean's` does not say that Lean's module file imports what the file's text does.
 Give the options the module was built with. A file for which Lean reports errors is not compared.
+
+## Writing the module file
+
+```
+$ bin/leanforth elab --lean-path LIB -o Rich.olean Rich.lean
+...
+module file written: Rich.olean
+  Rich.olean: 184192 bytes
+  Rich.olean.server: 5352 bytes
+  Rich.olean.private: 174096 bytes
+  Rich.ir.sig: 176 bytes
+  Rich.ir: 46768 bytes
+```
+
+`-o` makes what `lean -o` makes: one `.olean` for a file without a `module` header, the five files above for one with it. Lean's own code
+puts them together and LeanForth writes them in Lean's format, with Lean's version text and githash, since Lean refuses other files.
+Lean and `elab` import them. For the bytes to be Lean's, run it from the package's folder with the package's options (`-D`) and `--package`.
+No `.ilean` (for editors) is written.
+
+**What is written, and when.** Nothing is written before all verdicts are known. Then:
+
+| Status | The module file |
+|---|---|
+| 0; 7 (`--compare` found other constants than Lean's: everything was accepted, and the bytes can be looked at) | written, before the summary line |
+| 1 to 6: a refusal, an error of Lean's, something not supported, a limit, not proved with `--strict-axioms` | not written; the line `module file not written: F.olean: WHY` says so |
+
+So `sorry` without `--strict-axioms` writes the file, as Lean does (status 0, NOT PROVED).
+
+**An older `F.olean` stays** when nothing is written, as with `lean`; the line then ends with `(an older one is still there)`. So look at the
+status or the line, not at whether the file is there. A stop after the file was written (a full disk under the report itself) can still end the
+run with 5; the file was accepted all the same.
+
+Each part goes to `NAME.partial` first, and only when all are complete are they renamed: with several parts the old `F.olean` is
+removed first and the new one put in place last, so there is never an `F.olean` beside parts of another run. When a part cannot be written,
+none of this run's is left, and the status is 3 for a full disk, else 4, with the system's text. If that happens while the parts are renamed, the
+old `F.olean` is gone too. A run that is killed can leave `*.partial` files, which nothing reads.
+
+Refused before the file is read, status 4: `-o` with `--trust-imports` (nothing would vouch for the file), with `--all` (not yet possible),
+with the file that `--compare` reads, in a folder that does not exist, and over a file that is not a module file.
+
+A function in an extension's state cannot be written: the run ends as `lean` does, with its text and status 1.
+
+**What a file's own code can do to it.** The code of the file (macros, `#eval`) runs in the process that writes, before the writing. It can put
+what it likes into the module's data, as in Lean: entries of extensions, constants past the kernel (those are found and give status 2, so nothing is
+written), or a save of its own under the same name, which then is what is written. It can also write, replace or delete files itself with your
+rights, `F.olean` too, whatever the status. So a written module file is data, like one that Lean made, and proves nothing: whoever imports it with
+LeanForth has every constant that is used checked again by the kernel.
+
+With `--json` a line has `moduleFile` and `written`, then `parts` (each `file` and its `bytes`), or `reason` and `olderThere`.
+
+Compared with pinned Lean byte for byte: `make test-elab-output SEED=DIR`. `scripts/olean-diff.py OURS.olean LEANS.olean` (for developers; Python) names the
+first place where two module files differ: the part, the constant, or the extension and its entry.
 
 ## Two proofs of one theorem
 

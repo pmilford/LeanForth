@@ -68,3 +68,4 @@ T{ s" a" path pt partial-filled s" b" path2 pt2 partial-filled -> 0 0 }T
 T{ pt2 partial-place pt partial-place s" a" text? -> 0 0 true }T
 T{ path2 gone? path2 delete-file path delete-file -> false 0 0 }T
 depth [if] .( partial.fs: the stack is not empty) cr 1 (bye) [then]
+bye

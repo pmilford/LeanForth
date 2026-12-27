@@ -136,7 +136,7 @@ T{ arguments{ s" -o" arg+ s" M.olean" arg+ s" --trust-imports" arg+ s" a.lean" a
 T{ arguments{ s" -o" arg+ s" M.olean" arg+ s" --packed" arg+ s" MARK" arg+ s" a.lean" arg+
    s" stopped" refused-run -> 4 true }T
 T{ arguments{ s" -o" arg+ plain-olean arg+ s" --compare" arg+ plain-olean arg+ s" a.lean" arg+
-   s" this is the file that --compare reads" refused-run -> 4 true }T
+   s" --compare reads this file" refused-run -> 4 true }T
 T{ arguments{ s" -o" arg+ s" tests/cli" arg+ s" a.lean" arg+ s" it is a folder" refused-run -> 4 true }T
 T{ arguments{ s" -o" arg+ s" none/x.olean" arg+ s" a.lean" arg+ s" its folder does not exist" refused-run -> 4 true }T
 T{ arguments{ s" -o" arg+ s" Makefile" arg+ s" a.lean" arg+ s" there is another file, no module file" refused-run -> 4 true }T

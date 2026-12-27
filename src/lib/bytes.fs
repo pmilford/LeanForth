@@ -194,7 +194,7 @@ s" gforth" environment? [if] 2drop
 : minus? ( addr u -- flag ) 1 min s" -" compare 0= ;
 \ The part of addr u before the last byte char; u' is 0 when there is none.
 : before-last ( addr u char -- addr u' )
-  >r begin dup while 1- 2dup chars + c@ r@ = until then r> drop ;
+  {: b :} begin dup while 1- 2dup chars + c@ b = until then ;
 \ A dotted text's parent: addr u up to its last ".", left out; u' is 0
 \ when there is none (A.B of A.B.c, the empty text of Nat).
 : dotted-parent ( addr u -- addr u' ) [char] . before-last ;

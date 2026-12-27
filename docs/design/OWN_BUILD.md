@@ -2,6 +2,7 @@
 
 Design for plan rows 9.4.9d (write module files) and 9.4.9e (build Init, Std and Lean, then Mathlib, from source). 2026-12-22; no code. Reviewed the
 same day ([review and answers](../development/design-reviews/2026-12-22-own-build.md)) and corrected here. It comes after all of Mathlib runs; it is written now so that nothing built meanwhile stands in its way.
+**Slices 1 and 2 are being built since 2026-12-27** (branch `tr-write`); what came out other than planned is said in each place.
 **M** = measured by a run, **R** = read in the source, **E** = estimated. Paths and commands: [How the numbers were measured](#how-the-numbers-were-measured).
 
 ## For the owner, in plain words
@@ -63,9 +64,9 @@ M, all of Init, Std and Lean (131 extensions have entries):
 `elab` calls Lean's own `Lean.Elab.runFrontend` and passes "none" for the name of the module file (`front-end`, same file). With a name,
 `Lean/Elab/Frontend.lean:386-389` collects the lint messages and calls `writeModule` itself. So **we do not gather anything; we pass a name.**
 
-**What is missing (R):** the runtime word `compacted-region-save` (`lean_compacted_region_save`, `module.cpp`; `compact.cpp`); the *package name*, which Lake passes
+**What was missing (R; written 2026-12-27, slice 1):** the runtime word `compacted-region-save` (`lean_compacted_region_save`, `module.cpp`; `compact.cpp`); the *package name*, which Lake passes
 and which is stored (`modPkgExt`); and the options of a file's package, which `-D` can give already.
-One trap: `runFrontend` writes *before* our verdict. So the word writes to a temporary name, and `elab` renames the files only when the status is 0. (Status 0 includes a constant marked NOT PROVED, which rests on `sorry` or another axiom: Lean writes such files too, and the mark is made again at each check.)
+One trap: `runFrontend` writes *before* our verdict. So the word keeps the parts of `-o`'s file in memory (`saves-held!`, `src/rt/region-write.fs`), and `elab` writes them once every verdict is known, only when the status is 0 (or 7, with `--compare`). (Status 0 includes a constant marked NOT PROVED, which rests on `sorry` or another axiom: Lean writes such files too, and the mark is made again at each check.)
 The other trap: Lean writes nothing if the file has an error (`:382`), and neither may we.
 
 ## 2. From a `def` to the seeds
@@ -226,6 +227,7 @@ Each has a Forth review, and tests in every class that applies. Lines are E.
 |---|---|---|---|
 | **0 What native Lean does** | `T/bin/lean` on each file and `cmp` (last section) | none | all 2,374 files compared, 1103 so far, each that differs named; today's `elab` over the 45 sampled files, each stop named: slice 3 is sized after it |
 | **1 Write a module file** (9.4.9d) | `bin/leanforth elab FILE.lean -o FILE.olean [--package NAME]` | 330 (450) | Init's 3,265 files read and saved again are the same bytes; pinned Lean and `elab` import a file we wrote; `cmp` with `lean -o` |
+| **1b Lists** (asked by the coordinator 2026-12-27, for Mathlib's sections) | `bin/leanforth elab --all LIST -o DIR` | 90 (150): the module's path and folders 20, partials made in the copy that runs the file's code 15, taken over by the copy that checks 25, clearing up after a copy that died 10, options and report 20 | each file's parts under `DIR` by its module name, only for that file's own status 0 or 7; the bytes of a run of one file, with `--jobs 1` and `2` and `--separate`; `DIR` never searched for imports |
 | **2 The same bytes** | `bin/leanforth elab FILE.lean -o OUT.olean --compare LEAN.olean` | 200 (300) | the survey's 10 files of Mathlib and 15 of Init: equal, or the first difference named by part, extension and entry. `-o` and the comparison then go into the survey script: each Mathlib trial tests the bytes |
 | **3a What the kernel side refuses** | `bin/leanforth elab Init/Prelude.lean -o DIR/Init/Prelude.olean` | 390 (600) | the quotient, `unsafe` over imports, `unsafe inductive`; one review round and one summary for the owner; status 0 for the files of section 2's table |
 | **3b The build driver, and Init** (9.4.9e) | `bin/leanforth build Init -o DIR --jobs 4` | 450 (700); needs ADR 0025 slice 2, row 9.4.9k | 653 files accepted, nothing imported from outside `DIR`, bytes equal |
@@ -247,10 +249,14 @@ Each has a Forth review, and tests in every class that applies. Lines are E.
 - *Words that exist:* the format in one place, `olean-header`, `region-base`, `part-base`, `region-head`, `region-span`, `region-fields`, `mpz-to-gmp` (`src/rt/region.fs`; `MODULE_FILES.md`, "What the writer will need"); `slab.fs` (the growing output and the work stack), `memo.fs` (address to
   place, one cell to one cell), `htab.fs` with its two hooks (content to place: the entry is a place in the output, its hash made from the bytes there; the hash is never visible in the file), `hash64.fs` (`murmur64a`), `io-rename`. Constructors' unused bytes are cleared already (`alloc-ctor`, `pad-zero`), as Lean does so that equal objects have equal bytes.
 - *Words to write:* `compacted-region-save` and the object that keeps a writer between the parts of one module; `place-of` (address table), `shared-place` (content table), one `put-` word a kind of object in a dispatch table (constructor, array, scalar array, string, big number, thunk, task, promise, reference; a closure and an external object are Lean's errors), the header, the errors with Lean's texts.
-  In `elab.fs`: `-o`, `--package` (a `ModuleSetup` for `runFrontend`), a new temporary folder that holds the parts under their own names (Lean makes the other names from the first, `Environment.lean:1914-1916`), the renaming, and a status for a failed write: 3 with the system's text, where today an IO error of `runFrontend` is an internal fault, status 5. `region-walk` itself walks a file, not memory; only its words for the kinds are used.
+  In `elab.fs` and `src/cli/elab-output.fs`: `-o`, `--package` (a `ModuleSetup` for `runFrontend`), the parts held in memory under their own names (Lean makes the other names from the first, `Environment.lean:1914-1916`; the design's temporary folder is not needed), the writing, and a status for a failed write: 3 with the system's text, where today an IO error of `runFrontend` is an internal fault, status 5. `region-walk` itself walks a file, not memory; only its words for the kinds are used.
   Writing a thunk or a task *runs* it (`lean_thunk_get`, `lean_task_get`): Lean code runs inside the word, so the writer's tables live in its own record and may grow meanwhile. Lean's writer recurses in C; ours keeps its own stack, so that a list of a million elements passes. `.ilean`, for editors, is not written.
 - *Tests.* Pass: re-save Init; an own fixture with every kind of object, big numbers and shared ones included. Fail: closure, folder missing, disk full, no write permission, error in the source (no file), status 2 (no file). Malformed: the file we wrote, cut at each 8 bytes, is refused by our reader. Interface: pinned Lean imports it; `elab` imports it; `--json`. Resources:
   memory refused at each growth. State: two files in one process, the second equal to one written alone; an old output stays when the run fails; a thunk whose code writes a file itself; a very long list. `--trust-imports` with `-o`: status 4. Planted faults: content sharing for big numbers, children in the wrong order, capacity not cut, second part's start, temporary file left.
+
+**Lists (slice 1b).** With `--all` two copies of the library process share a file: one runs its code, the other checks and reports. The first writes the parts as `NAME.partial` under
+`DIR` and closes them; the second, which ran none of the file's code, renames them when the status allows it, with the words of slice 1, or deletes them; the first process deletes those of a copy that died.
+With `--separate` each file is a run of slice 1 with `-o DIR/MODULE.olean`. Imports are read by `--lean-path` alone: `DIR` is no part of it, and a `DIR` that is one of its folders is refused.
 
 **What each slice decides.** 0: that every later difference is ours. 1: whether the runtime's objects are faithful at all, before any elaborator is suspected. 2: whether Lean's code in Forth does the same as native, to the byte, and so whether `ShareCommon` is ported. 3a: whether anything in Lean's
 own files is still refused. 3b: whether the file can be the message (section 4), and the true hours: if Init takes more than 3 processor hours, speed comes before slice 4. 4 and 5: whether we may write "needs no Lean". 6: only cost.

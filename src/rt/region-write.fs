@@ -1,48 +1,53 @@
-\ The writer of Lean's module files (`.olean`), the other half of region.fs: group 10 of the
-\ runtime (docs/development/RUNTIME.md; docs/development/MODULE_FILES.md, "The writer").
+\ The writer of Lean's module files (`.olean`), the other half of region.fs, group
+\ 10 of the runtime (docs/development/RUNTIME.md; MODULE_FILES.md, "The writer").
 \ Lean 4.35.0: src/runtime/compact.cpp 150-470 (object_compactor), src/library/module.cpp
 \ 300-430 (lean_compacted_region_save), Lean/CompactedRegion.lean. Untrusted: what it
 \ writes is data, and whoever imports it checks it again.
 \
 \ compacted-region-save ( fname key data deps prev allow -- r ) writes the file fname (a
-\ String, borrowed): the object data (borrowed) and all it reaches, as compacted-region-read
-\ reads it, byte for byte as Lean writes it. key (a Name, borrowed) gives the address the
-\ file is to be mapped at. prev (consumed), an Option: the Compactor that an earlier call
-\ gave, for the next part of one module: what the earlier parts hold is pointed to and not
-\ written again. deps (borrowed), an Array of CompactedRegion: objects in those regions are
-\ pointed to as well (asked only when prev is none). The result: ok of the Compactor, or a
-\ userError with Lean's text ("failed to write 'F': Closures cannot be compacted ...").
-\ allow (allowClosures, Lean's version 3, only for `lean --incr-save`) true is refused, and
-\ noted as an operation that the runtime does not have (io.fs).
+\ String, borrowed): the object data (borrowed) and all it reaches, as
+\ compacted-region-read reads it, byte for byte as Lean writes it. key (a Name, borrowed)
+\ gives the address the file is to be mapped at. prev (consumed), an Option: the Compactor
+\ that an earlier call gave, for the next part of one module: what the earlier parts hold
+\ is pointed to and not written again. deps (borrowed), an Array of CompactedRegion:
+\ objects in those regions are pointed to as well (asked only when prev is none). The
+\ result: ok of the Compactor, or a userError with Lean's text ("failed to write 'F':
+\ Closures cannot be compacted ...").
+\ allow (allowClosures, Lean's version 3, only for `lean --incr-save`) true is refused,
+\ and noted as an operation that the runtime does not have (io.fs).
 \
 \ The method (compact.cpp's, whose order the bytes show). One buffer holds the parts of a
 \ module one after another, each at the next 64 KiB: its header, the root's saved address,
-\ then the objects, every child before its parent, the first child's tree first. Two tables
-\ keep objects single: places, by the address in memory, and contents, by the bytes just
-\ written: a copy equal to an earlier one is taken back and the earlier one used (not big
-\ numbers and references, so not what holds them either). C++ recurses; here a stack on
-\ the heap holds what is left to do, an object twice, to be opened and, once its children
-\ have places, to be written: a list of a million elements needs no more than its entries.
-\ A thunk or a task that is reached is run or waited for, as Lean does: Lean code runs
-\ inside this word, and can save another module meanwhile (all state is the Compactor's).
-\ Each part's data is held until the Compactor goes: an object made at the address of one
-\ that was let go would be taken for it (C++ leaves that to its caller).
+\ then the objects, every child before its parent, the first child's tree first. Two
+\ tables keep objects single: places, by the address in memory, and contents, by the bytes
+\ just written: a copy equal to an earlier one is taken back and the earlier one used (not
+\ big numbers and references, so not what holds them either). C++ recurses; here a stack
+\ on the heap holds what is left to do, an object twice, to be opened and, once its
+\ children have places, to be written: a list of a million elements needs no more than its
+\ entries. A thunk or a task that is reached is run or waited for, as Lean does: Lean code
+\ runs inside this word, and can save another module meanwhile (all state is the
+\ Compactor's). Each part's data is held until the Compactor goes: an object made at the
+\ address of one that was let go would be taken for it (C++ leaves that to its caller).
 \ An object that holds itself (only through a reference) is refused, where C++ recurses
 \ until its stack ends.
 \
 \ The file: FNAME.partial, flushed and renamed (lib/partial.fs); Lean's is FNAME.tmp.PID.
-\ Saves held back: saves-held! ( xt | 0 -- ), xt ( c-addr u -- flag ): from now on, in this
-\ context, a save to a name of which that is true writes nothing; its bytes stay in memory
-\ and saves-held-each ( i*x xt -- j*x ) gives them, xt ( i*x fname c-addr u -- j*x ), one of
-\ a name, the last; saves-held# ( -- n ) how many (what an earlier saves-held! held is let
-\ go). saves-held-failed? ( -- flag ): one of them could not be made (a closure in it). For
-\ a caller that must know more before a file may exist (cli/elab-output.fs).
+\ Saves held back, for a caller that must know more before a file may exist
+\ (cli/elab-output.fs):
+\   saves-held! ( xt | 0 -- )  xt ( c-addr u -- flag ): from now on, in this context, a
+\       save to a name of which that is true writes nothing; its bytes stay in memory.
+\       What an earlier saves-held! held is let go
+\   saves-held-each ( i*x xt -- j*x )  xt ( i*x fname c-addr u -- j*x ) on the bytes of
+\       each name, those last saved under it
+\   saves-held# ( -- n )  how many
+\   saves-held-failed? ( -- flag )  one of them could not be made (a closure in it)
 \
 \ A Compactor is an external object (a Lean value of a type of its own), whose data is the
 \ /compactor record, freed with it.
 \
 \ State: one context record, saves. Requires region.fs, tasks.fs, externs.fs, slab.fs,
-\ memo.fs, htab.fs, hash64.fs, texts.fs and partial.fs. Example (Lean's userError hook set):
+\ memo.fs, htab.fs, hash64.fs, texts.fs and partial.fs. Example (with the hook
+\ mk-io-user-error set):
 \   s" x.olean" mk-string  0 box  s" hi" mk-string  mk-empty-array  0 box  0
 \   compacted-region-save io-result-is-ok .
 \   s" x.olean" mk-string mk-empty-array compacted-region-read
@@ -62,7 +67,7 @@ require ../lib/partial.fs
 rt-open
 lf-rt-private set-current
 begin-structure /compactor
-  /htab +field cp-contents   \ first (its hooks are given it): the objects written, by bytes
+  /htab +field cp-contents   \ first (its hooks are given it): objects, by their bytes
   /slab +field cp-out        \ the bytes of all parts
   /memo +field cp-places     \ an object's address -> its saved address, or being-written
   /slab +field cp-todo       \ what is left to do: objects to open, or (odd) to write
@@ -97,8 +102,8 @@ texts-end constant write-refusals
 \ ---- The objects written, by their bytes: entry n is the one at offset 8n.
 : bytes-hash ( offset cp -- h ) at dup object-byte-size aligned 17 murmur64a ;
 : entry-hash ( n cp -- h ) swap cells swap bytes-hash ;
-\ (The object at offset k is the last, so its bytes end with the buffer; and its size is in
-\ them, so one with the same bytes is no longer.)
+\ (The object at offset k is the last, so its bytes end with the buffer; and its size is
+\ in them, so one with the same bytes is no longer.)
 : entry-same? ( n k cp -- flag )
   {: n k cp :}  cp written# k - {: u :}  n cells cp at u  k cp at u  compare 0= ;
 create content-hooks /htab-hooks allot
@@ -143,7 +148,8 @@ create kind-changes ' 2drop , ' 2drop , ' filled , ' 2drop , ' filled , ' filled
 \ An object that lives in a dependency: its saved address (to_offset; one with a count is
 \ in none).
 : dep-place ( o r -- p | 0 )
-  tuck region-buffer - 2dup swap region-size@ u< if swap region-base@ + else 2drop 0 then ;
+  tuck region-buffer -
+  2dup swap region-size@ u< if swap region-base@ + else 2drop 0 then ;
 : in-deps ( o cp -- p | 0 )
   over rc@ if 2drop 0 exit then
   cp-deps @ {: o deps :}
@@ -165,7 +171,8 @@ create kind-changes ' 2drop , ' 2drop , ' filled , ' 2drop , ' filled , ' filled
 : task-waited ( t -- ) task-get drop ;
 : ref-waited ( r -- ) ref-cell drop ;
 create kind-opens ' drop , ' closure-refused , ' drop , ' kind-refused , ' drop , ' drop ,
-  ' drop , ' thunk-run , ' task-waited , ' ref-waited , ' external-refused , ' kind-refused ,
+  ' drop , ' thunk-run , ' task-waited , ' ref-waited , ' external-refused ,
+  ' kind-refused ,
 : made-ready ( o -- ) dup big? if kind-opens by-kind else drop then ;
 : todo+ ( x cp -- ) cp-todo slab-push ?room ;
 : child+ ( x cp -- ) over scalar? if 2drop else todo+ then ;
@@ -187,14 +194,16 @@ create kind-opens ' drop , ' closure-refused , ' drop , ' kind-refused , ' drop 
 
 \ ---- One part: to the next 64 KiB, the header, the root's place, the objects
 : padded ( cp -- ) dup written# negate region-align 1- and swap claim drop ;
-: header! ( base buffer -- )
-  {: buf :}  buf hdr-base !
-  s" olean" buf hdr-marker swap move
-  olean-version buf hdr-version c!  olean-flags buf hdr-flags c!
+: header-texts! ( buffer -- )
+  {: buf :}  s" olean" buf hdr-marker swap move
   lean-version-text buf hdr-lean-version swap move
   lean-githash buf hdr-githash swap move ;
+: header! ( base buffer -- )
+  tuck hdr-base !  olean-version over hdr-version c!  olean-flags over hdr-flags c!
+  header-texts! ;
 : part ( data cp -- start )
-  {: data cp :}  data dup inc cp cp-roots held+  cp padded  objects-start cp claim {: start :}
+  {: data cp :}  data dup inc cp cp-roots held+
+  cp padded  objects-start cp claim {: start :}
   data cp write-tree  start olean-header + cp at !
   start cp saved-at start cp at header!  start ;
 : part-text ( start cp -- c-addr u ) {: start cp :} start cp at  cp written# start - ;
@@ -205,19 +214,17 @@ create kind-opens ' drop , ' closure-refused , ' drop , ' kind-refused , ' drop 
   dup cp-todo slab-free  dup cp-deps held-go  dup cp-roots held-go  free throw ;
 create compactor-class ' compactor-free , ' drop ,
 20 constant buffer-log2        \ the first buffer, 1 MiB as Lean's
-: compactor-parts ( cp -- )
-  {: cp :}
-  12 content-hooks cp cp-contents htab-init ?room
-  1 dup slab-limit-max cp cp-out slab-init ?room
-  1 buffer-log2 lshift cp cp-out slab-reserve ?room
-  1 1 cp cp-places memo-init ?room
-  cell dup slab-limit-max cp cp-todo slab-init ?room ;
+: compactor-tables ( cp -- )
+  12 content-hooks 2 pick cp-contents htab-init ?room  1 1 rot cp-places memo-init ?room ;
+: compactor-slabs ( cp -- )
+  1 dup slab-limit-max 2 pick cp-out slab-init ?room
+  1 buffer-log2 lshift over cp-out slab-reserve ?room
+  cell dup slab-limit-max rot cp-todo slab-init ?room ;
 : new-compactor ( key deps -- o )
   {: key deps :}  /compactor allocated {: cp :}  cp /compactor erase
   compactor-class cp alloc-external
   key name-hash region-base cp cp-base !  deps dup inc cp cp-deps !
-  mk-empty-array cp cp-roots !
-  cp compactor-parts ;
+  mk-empty-array cp cp-roots !  cp compactor-tables  cp compactor-slabs ;
 : compactor ( key deps prev -- o )
   option-take ?dup if nip nip else new-compactor then ;
 

@@ -1227,6 +1227,7 @@ test-rt:
 	$(RUN) $(GFORTH) tests/rt/waits.fs
 	GFORTH=$(GFORTH) $(RUN) python3 tests/rt/test_waits.py
 	$(RUN) $(SCRATCH) $(GFORTH) tests/rt/region.fs
+	$(RUN) $(SCRATCH) $(GFORTH) tests/rt/region-write.fs
 	$(RUN) $(GFORTH) tests/rt/interp.fs
 
 # io-exit's process exit status (lean_io_exit): Gforth ends with 3. End to end, as the run of a
@@ -1333,6 +1334,9 @@ test-elab-modules:
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_modules.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) && \
 	  $(RUN) python3 tests/elab/elab_compare.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) && \
 	  $(RUN) python3 tests/elab/elab_area_end.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
+# elab -o: the module files' bytes against those of pinned Lean's `lean -o`.
+test-elab-output:
+	@$(needs-seed) $(RUN) python3 tests/elab/elab_output.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
 # The two locks that keep an import taken unchecked out of the verdicts: the rule is put, in copies of this tree, where it must not be.
 test-elab-assumed: RUN := timeout 7200
 test-elab-assumed:
@@ -1343,9 +1347,9 @@ test-elab-all: RUN := timeout 7200
 test-elab-all:
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_all.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) && \
 	  $(RUN) python3 tests/elab/elab_modules.py --all --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
-.PHONY: test-cli-elab test-elab $(ELAB_PARTS) test-elab-modules test-elab-assumed test-elab-all test-fork-server
+.PHONY: test-cli-elab test-elab $(ELAB_PARTS) test-elab-modules test-elab-output test-elab-assumed test-elab-all test-fork-server
 test: test-cli-elab test-fork-server
-test-differential: $(ELAB_PARTS) test-elab-modules test-elab-assumed test-elab-all
+test-differential: $(ELAB_PARTS) test-elab-modules test-elab-output test-elab-assumed test-elab-all
 .PHONY: test-module-export test-cli-olean test-cli-library test-olean
 test: test-module-export test-cli-olean test-cli-library test-olean
 test: test-bridge test-bridge-e2e
@@ -1364,11 +1368,13 @@ test-sha256:
 	$(RUN) $(GFORTH) tests/lib/sha256-plain.fs
 	GFORTH=$(GFORTH) $(RUN) python3 tests/lib/test_sha256.py
 
-# Sectioned binary files (src/lib/sections.fs; plan step SN1): round trips, every
+# A file written whole or not at all (src/lib/partial.fs), and on it
+# sectioned binary files (src/lib/sections.fs; plan step SN1): round trips, every
 # planted fault with its outcome, then Python's independent reader, the block
 # and field-by-field paths byte for byte, and the header's example outside
 # the project (tests/lib/test_sections.py).
 test-sections:
+	$(RUN) $(SCRATCH) $(GFORTH) tests/lib/partial.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/lib/sections.fs
 	GFORTH=$(GFORTH) $(RUN) python3 tests/lib/test_sections.py
 	GFORTH=$(GFORTH) $(RUN) python3 tests/scripts/test_with_scratch.py
