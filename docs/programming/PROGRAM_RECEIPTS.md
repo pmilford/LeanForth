@@ -282,8 +282,8 @@ The generated clamp receipt (`tests/program/receipts/generated/lf-clamp.json`):
       "name": "python",
       "version": "program_receipt.py 0.3"
     },
-    "createdAt": "2026-11-12",
-    "note": "Written by scripts/program_receipt.py from the repository files named below, at the hashes given, and the evidence recorded on 2026-11-12 by make check. A receipt is a statement of evidence, not an approval; it passes no review gate."
+    "createdAt": "2026-12-27",
+    "note": "Written by scripts/program_receipt.py from the repository files named below, at the hashes given, and the evidence recorded on 2026-12-27 by make check. A receipt is a statement of evidence, not an approval; it passes no review gate."
   },
   "program": {
     "word": "lf-clamp",
