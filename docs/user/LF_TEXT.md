@@ -32,17 +32,51 @@ box_pos: accepted; axioms: none; uses 88 imported constants, all checked in this
   proved: ∀ (a b : Nat), 0 < b → 0 < double a + b
 ```
 
-**Read the second line of each declaration.** It is the statement as the kernel holds it, printed by Lean: a proof is only as good as the statement it is of.
-It begins with `proved:` for a theorem that rests on Lean's three axioms at most, with `states:` for one that is NOT PROVED or was accepted on trust, and with
-`type:` for anything else. A name in a header that nothing declares becomes a new variable, as in Lean; the report says so:
+## What the report says
+
+**Read the second line of each declaration, not the text above it.** It is the statement as the kernel holds it. A proof is only as good as the statement it is
+of, and a text can mean another thing than it seems to: with a notation of its own that reads `+` as a product, `theorem five  2 3 +  6 =  :=  rfl  end five`
+is accepted, and it does not say that 2 + 3 is 6. The report shows what it does say:
+
+```text
+five: accepted; axioms: none; uses 29 imported constants, all checked in this run
+  proved: Nat.mul 2 3 = 6
+Lean texts in the file, between lean[ and ]lean: 1; one can change what the words after it mean
+```
+
+- The line begins with `proved:` for a theorem that rests on Lean's three axioms at most, with `states:` for one that is NOT PROVED, was accepted on trust or
+  stands in a run that stopped early, and with `type:` for anything else.
+- Lean's printer writes it with the notations of the *imports* alone. No notation, macro, printer or option of the file itself acts on it. (The imports' do: a
+  file is as clear as what it imports.)
+- Nothing is left out for its depth or as a proof. A statement of more than 2,000 characters is cut in this line, which says so and how long it is; `--json` has
+  it whole. Lean's custom hides implicit arguments and instances. If the file made one of them itself, or any other constant that the statement uses, the line
+  below names it: `uses of this file: odd`. Look at those before you believe the statement.
+- A variable that the header does not declare is told, whatever way it came in: a name that nothing declares, which Lean makes a variable, or a `variable` of
+  the file:
 
 ```text
 typo: accepted; axioms: none; uses 52 imported constants, all checked in this run
   proved: ∀ {m : Nat} (n : Nat), m + n = n + m
-    m was not declared in the text: Lean added it
+    m is not declared in this header: Lean or a `variable` of the file added it
 ```
 
-With `--json` these are the fields `statement` and `addedVariables`. A list of files (`elab --all`) gives the verdicts without the statements.
+- The line before the counts says how many Lean texts the file has. Without one, the words mean what this page and the imports say.
+- An `example` has a verdict and no statement: Lean keeps no constant of it. A constant that Lean makes for a declaration (`foo.match_1`) is only counted; one
+  that a `theorem` or `def` of the text itself names so is listed as any other.
+
+With `--json` these are the fields `statement`, `ofThisFile`, `addedVariables`, and `leanTexts` of the summary. A list of files (`elab --all`) gives the
+verdicts alone: no statements, no added variables.
+
+**Nothing of the file is passed over.** Each word is read, or the file is refused with its place:
+
+- Each `theorem` and `def` of the text must be a constant at the end and stand in the report; else: *in the text, but not declared*. (A macro can make another
+  command of it.) No name is declared twice.
+- A Lean text is whole by itself: a bracket, string or comment that it leaves open is an error, and so are two terms in one. A command that ends Lean's reading
+  (`#exit`) is refused, as nothing behind it would be read.
+- A character that does not show or that turns the line round (control characters, bidirectional marks, U+FEFF, bytes that are not UTF-8) refuses the file,
+  in comments and Lean texts too. A tab may stand in a line, and a carriage return only before its line feed.
+
+All this holds for a file whose own Lean code does not write into the process that runs it; see [What a file's code can do](ELAB.md#what-a-files-code-can-do).
 
 ## The words
 
@@ -77,6 +111,9 @@ Messages have the line and column of your text, and reading goes on behind the `
   the words made, that text is shown below the message.
 
 ## Not yet
+
+Limits: Lean's own limit of nesting holds (a statement of 500 arrows is read, one of 2,000 is an error of Lean's: maximum recursion depth). A value of some
+60,000 nested signs ends with status 5, and nothing of the file counts. Numbers nested deep in signs are slow in Lean itself.
 
 Other binders (`implicit:`, `fun`, `∀`), lists, steps (`by`), and all other commands are written between `lean[` and `]lean` until slice T1b. There is no
 `convert` to this text yet. As with `elab`, a file can hold Lean programs that run while it is read: do not run a stranger's file.

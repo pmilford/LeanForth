@@ -329,8 +329,10 @@ T{ s" def f := lean[ a b ]lean end f" d-says s" this Lean text is not whole" str
 \ A character that does not show closes the whole text; once told.
 T{ s\" def f := 1 end f \\ \x07" d-says s" the file is refused: this character" string-prefix?
    -> true 1 19 true }T
-T{ s\" def f := 1 end f \\ \x07" 2>r s" d.lf" 2r> 2dup 2>r 0 command drop
-   s" d.lf" 2r> 0 next-command dup eoi? swap r-errors -> true 0 }T
+\ (Asked again behind it, nothing is read and nothing told.)
+: closed-text ( -- text-addr text-u ) s\" def f := 1 end f \\ \x07" ;
+T{ s" d.lf" closed-text 0 command drop  s" d.lf" closed-text 0 next-command dup eoi? swap r-errors
+   -> true 0 }T
 
 \ ---- What is kept of each theorem and def, and each of them there at the end.
 : read-all ( text-addr text-u -- r )   \ one command after the other, as Lean's loop asks

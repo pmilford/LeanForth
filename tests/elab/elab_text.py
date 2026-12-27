@@ -5,7 +5,9 @@
 
 Every tests/elab/text/NAME.lf through the user's command: all that is printed is NAME.out, the exit status in its last line. In
 them: a notation, a wrong twin and one mistake of each kind, each at its line and column in the .lf text, a file with a `module`
-header. Then what other programs say of it: the constants of same.lf are those that pinned Lean makes of same.lean, by name,
+header; and the texts of the review of 2026-12-27 that would deceive: words that nobody would read (hidden, macro, ends-early,
+lone-cr, bidi), a statement that the file's own notations, printers and options would print (printed, deep, own-names), variables
+that Lean adds (added). Then what other programs say of it: the constants of same.lf are those that pinned Lean makes of same.lean, by name,
 type, value and binder names; the JSON report follows its schema and has the statements; a list with a .lf and a .lean file
 gives both their verdicts; and same.lf with one word changed is refused, or has another constant. --write makes the .out files
 again, to be read before they are committed.
@@ -76,10 +78,11 @@ def main():
         lines = [json.loads(line) for line in output.splitlines() if line.startswith("{")]
         wrong = [line for line in lines if validator.errors(line)]
         expect("the JSON report of box.lf follows the schema", status == 0 and lines and not wrong, wrong)
-        said = {line["declaration"]: (line.get("statement"), line.get("addedVariables")) for line in lines if "declaration" in line}
-        expect("it has the statements, and the variable that Lean added",
-               said.get("box_pos") == ("∀ (a b : Nat), 0 < b → 0 < double a + b", [])
-               and said.get("typo") == ("∀ {m : Nat} (n : Nat), m + n = n + m", ["m"]), said)
+        said = {line["declaration"]: (line.get("statement"), line.get("ofThisFile"), line.get("addedVariables")) for line in lines if "declaration" in line}
+        expect("it has the statements, the file's own constants in them, and the variable that Lean added",
+               said.get("box_pos") == ("∀ (a b : Nat), 0 < b → 0 < double a + b", ["double"], [])
+               and said.get("typo") == ("∀ {m : Nat} (n : Nat), m + n = n + m", [], ["m"]), said)
+        expect("and how many Lean texts the file has", [line["leanTexts"] for line in lines if "leanTexts" in line] == [1], lines)
 
         (folder / "list").write_text("box.lf\nwrong.lf\nsame.lean\n")
         status, output = elab(folder, "--all", "list")

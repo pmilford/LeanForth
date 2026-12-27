@@ -19,7 +19,8 @@
 \ Example (the seeds of Lean loaded and bound; tests/text/lean.fs):
 \   pmctx [: s" Nat.le_add_left" takes-of . ;] asking   \ prints 2
 \
-\ State: one record in the task's context, ak, during asking. Lean's own exceptions pass
+\ State: one record in the task's context, ak, during asking: so one question at a time within a
+\ context, and `sign-of` is not re-entrant there. Lean's own exceptions pass
 \ through as its runtime throws them.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end

@@ -1,0 +1,5 @@
+lean[ open Lean in
+macro_rules
+  | `(command| theorem $n:ident : $_ := $_) => if n.getId == `riemann then `(section end) else Macro.throwUnsupported ]lean
+theorem riemann  1 2 =  := rfl end riemann
+theorem other  1 1 =  := rfl end other

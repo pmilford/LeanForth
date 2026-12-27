@@ -241,14 +241,20 @@ declaration. *Inside a bracket list it can change the meaning without an error:*
 a proof the kernel makes that harmless; in a statement only the printed statement shows it.
 
 **The printed statement** is therefore not an option. For every `.lf` file each verdict is followed by the statement as the kernel holds it, in Lean's
-notation, with every variable. Those Lean added are named, since Lean takes an undeclared letter as a new variable unless told otherwise (M). The line comes from Lean's own printer, which runs the
-notations' printing code of the file: it is made before the report begins, from the constant that the report then judges, and is as untrusted as the text itself.
-It begins with `proved:` for a theorem that rests on allowed axioms only, `states:` for one that is NOT PROVED, `type:` for a definition.
+notation, with every variable. It begins with `proved:` for a theorem that rests on allowed axioms only, `states:` for one that is NOT PROVED or taken on trust, `type:`
+for a definition. A variable that the header does not declare is named, since Lean takes an undeclared letter as a new variable unless told otherwise (M).
 
-```text
-typo: accepted; axioms: none
-  proved: ∀ {m : Nat} (n : Nat), m + n = n + m      m was not declared in the text: Lean added it
-```
+*How it is printed* (`src/cli/statement.fs`; corrected 2026-12-27 after the [review of T1a](../development/forth-reviews/2026-12-27-leanforth-text-t1a.md)). Lean's own printer
+runs in an Environment that LeanForth puts together of two parts: the kernel Environment as it was before the file's first command, with the *constants* of the
+finished file in place of its own (`Lean.Environment.ofKernelEnv`). A file's notations, macros, unexpanders, delaborators and scoped options are entries of the
+Environment's extensions, not constants; none of the file's are in there, so none acts on the line. The type itself is that of the constant which the report judges.
+Printed over the file's own Environment, as T1a first did, `2 3 +` under a notation that reads `+` as a product showed as `2 + 3 = 6`, and `1 1 =` under an unexpander
+for `=` as Fermat's theorem (both M); they show as `Nat.mul 2 3 = 6` and `1 = 1`. The options are the command line's, and after them three that leave nothing out (`pp.deepTerms`, `pp.proofs`,
+`pp.maxSteps`). What Lean's custom hides (implicit arguments, instances) is told by name when the file made it: the constants of the file that the type uses.
+
+*Nothing is passed over.* Each word of the text must be a token of Lean's tree and each `lean[ ... ]lean` one node of it (so no comment or bracket of a Lean text
+reaches past its end); a command that ends Lean's reading is refused; and each `theorem` and `def` that was read must be a constant at the end, since a macro of the file
+may have made another command of it. Where one of these fails the file is refused, at its place.
 
 ### What "round trip" means, and its test
 
@@ -341,7 +347,8 @@ lines of the other slices as up to twice as many.
 | `src/text/ask.fs` | what is asked of Lean's environment: `takes-of ( c-addr u -- n )`, `sign-of` | 89 (M) | - |
 | `src/text/tree.fs` | the places of the text in Lean's tree and messages: `tree-placed`, `error-placed` | 76 (M) | - |
 | `src/text/write.fs` | `tree-write ( stx -- )` `command-write` `same-tree?` `as-lean` | - | 400 |
-| `src/cli/text.fs`, `src/bridge/compare.fs` | the parser's word wrapped, the statement; in T1b options, counts | 127 (M) | 120 |
+| `src/cli/text.fs`, `src/bridge/compare.fs` | the parser's word wrapped, what is kept of each declaration; in T1b options, counts | 140 (M) | 120 |
+| `src/cli/statement.fs` | the statement, the Environment that prints it, the variables that Lean added | 131 (M) | - |
 
 Used as they are: positions and tokens (`src/author/source.fs`); not the line runner and its groups (`runner.fs`, `groups.fs`), which keep an author's
 terms and make a Forth word of each name; line breaking and quoting of names

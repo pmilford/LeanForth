@@ -186,6 +186,15 @@ T{ s" def f := + /- end f" goes-on refusal drop s" a value is missing: '+' takes
 T{ cuts-ok -> 0 }T
 T{ long$ result -> text-command }T
 
+\ ---- A value nested deep: a sign over a sign, 300 times. (10,000 need the stacks that the
+\ command itself has: run once, 2026-12-27.)
+create nested$ 2000 chars allot   variable nested#
+: nested+ ( c-addr u -- ) tuck nested$ nested# @ + swap move nested# +! ;
+: nested-text ( n -- c-addr u )
+  0 nested# !  s" def f := 1" nested+  dup 0 ?do s"  1" nested+ loop  0 ?do s"  +" nested+ loop
+  s"  end f" nested+  nested$ nested# @ ;
+T{ 300 nested-text 0 command-read command-text nip -> text-command 2406 }T
+
 \ ---- The values below a command's own stay as they are.
 T{ 7 s" def f := 1 end f" result 8 s" def f := + end f" result -> 7 text-command 8 text-refused }T
 
