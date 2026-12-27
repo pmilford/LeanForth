@@ -30,7 +30,7 @@ Lean is 4.35.0; the lines are of `src/Lean/Environment.lean`.
   is `unsafe` when the constant is unsafe or partial, as `addDecl` writes it, so pass 1 refuses the import itself, with the
   reason and the status 4 of pass 2. Lean's kernel never passes such a module. When another module has a constant of that
   name too, R7 says so, and not that the import is wrong.
-  (2026-12-26, **proposed**, the owner's yes pending: the last amendment below) And a safe imported constant that the kernel *rejects* over the exported view is
+  (2026-12-26, approved by the owner on 2026-12-27: the last amendment below) And a safe imported constant that the kernel *rejects* over the exported view is
   *assumed* in pass 1, as Lean takes every import. It is no verdict, and pass 2 judges the constant.
 - **R3 The exported view needs pass 2.** Whether the file has the header is read with the front end's own parser. In any other file
   the add path refuses an environment whose own header says that its imports were read without their hidden parts.
@@ -163,7 +163,7 @@ Approval status: proposed 2026-12-23, **accepted** by the owner on 2026-12-24 ([
 
 ## Amendment (2026-12-26): an import that only its hidden parts make right
 
-Approval status: proposed 2026-12-26, the owner's yes pending (branch `tr-witt`; the merge waits for it); gate: what `elab` accepts. Plan 9.4.9zzg. Its rule is replaced by the next amendment ("the first check takes imports as Lean does", proposed the same day).
+Approval status: proposed 2026-12-26, **accepted** by the owner on 2026-12-27 ([OWNER_DECISIONS.md](../project/OWNER_DECISIONS.md), "The Witt vector batch merged, and four kernel repairs to be built"); gate: what `elab` accepts. Plan 9.4.9zzg. Its rule is replaced by the next amendment ("the first check takes imports as Lean does", proposed the same day).
 
 ### For the owner, in plain words
 
@@ -212,9 +212,9 @@ No typing rule changes and no file of `src/kernel`. The code: `new-unit` and `ju
 - **Accept the file's declaration unchecked and let pass 2 decide.** Lean's code would be told "accepted" of its own wrong declarations.
 - **Assume every safe import in pass 1, without asking the kernel first.** One rule fewer, and nearer to Lean; but every file would then run with fewer steps, and the gain in time is small. Plan row 9.4.9zzj.
 
-## Amendment (proposed 2026-12-26): the first check takes imports as Lean does
+## Amendment (2026-12-26): the first check takes imports as Lean does
 
-Approval status: proposed 2026-12-26, the owner's yes pending (branch `tr-fast`; the merge waits for it); gate: what `elab` accepts. Plan 9.4.9zzj. It replaces the rule of the amendment above,
+Approval status: proposed 2026-12-26, **accepted** by the owner on 2026-12-27 ([OWNER_DECISIONS.md](../project/OWNER_DECISIONS.md), "The speed branch merged, kept import results as the default, and the conversion next"); gate: what `elab` accepts. Plan 9.4.9zzj. It replaces the rule of the amendment above,
 "an import that only its hidden parts make right"; what that says of the second check stays.
 
 ### For the owner, in plain words
