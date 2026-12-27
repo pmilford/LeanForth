@@ -20,8 +20,8 @@ create A 4 cells allot  create B 4 cells allot
 : back ( n -- ) lf-lit-limbs slab-cut ;
 
 \ One place: the same node, no second unit; 0 has none and no entry.
-T{ 5 a1 lit 5 a1 ' lit claimed >r = r> -> true 0 }T
-T{ 3 4 a2 lit 3 4 b2 ' lit claimed >r = r> -> true 0 }T
+T{ 5 a1 lit 5 a1 ' lit claimed -rot = -> 0 true }T
+T{ 3 4 a2 lit 3 4 b2 ' lit claimed -rot = -> 0 true }T
 T{ 5 a1 lit 3 4 a2 lit = -> false }T
 T{ lf-lit-entries A 0 ' lit claimed nip lf-lit-entries rot - -> 0 0 }T
 T{ -1 a1 lit lf-lit-vector swap @ -> 1 -1 }T
@@ -67,7 +67,7 @@ create M 4 cells allot  variable m#
 T{ 2000 spells -> true }T
 
 \ The importer keeps a place of its own for each literal it reads.
-T{ lf-lit-forget 1234 a1 lit drop s" 1234" ' lf-lit-decimal claimed >r nip nip r> -> true 1 }T
+T{ lf-lit-forget 1234 a1 lit drop s" 1234" ' lf-lit-decimal claimed 2swap 2drop -> true 1 }T
 \ The audit enters a sound leaf, once, and no other.
 T{ lf-lit-forget units 1 0 lf-lit-check drop lf-lit-entries -> 0 }T
 T{ units 1 0 lf-lit-check -> outcome-invalid }T

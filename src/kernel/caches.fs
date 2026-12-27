@@ -37,7 +37,8 @@
 \ rolled-back index made again is another key). Two nodes that are ==
 \ but not one node (made while sharing was off, a literal the check
 \ computed and an input one its audit did not reach, a Sort or constant
-\ made again because its stamps no longer held) are two keys: a miss where Lean hits, never a false hit. (Until
+\ made again because its stamps no longer held) are two keys: a miss where
+\ Lean hits, never a false hit. (Until
 \ step S4 a skeleton memo gave every node a structural class number,
 \ since constants and Sorts were made anew by each universe
 \ substitution.) A node has a key only when it has Lean's node facts
@@ -385,7 +386,8 @@ create lf-cache-values 2 , 2 , 2 , 2 , 2 , 0 , 0 , 1 ,
 \ Never one of a visit with cheap_proj (547; whnf.fs), whose lookups read.
 : lf-cwc-store ( r outcome frames -- r outcome frames 0 )
   >r r@ lf-cache-restore 0= 2 pick ok? 0= or lf-whnf-cheap? or if drop r> 0 exit then
-  2 pick 2dup swap lf-cwc-keeps? if lf-cache-whnf-core lf-cache-node! else 2drop then r> 0 ;
+  2 pick 2dup swap lf-cwc-keeps? if lf-cache-whnf-core lf-cache-node! else 2drop then
+  r> 0 ;
 : lf-cwc-visit ( node frames -- ... frames next )
   over lf-cwc-cacheable? 0= if lf-wc-visit exit then
   over lf-cache-whnf-core lf-cache-node@ if lf-cache-hit exit then

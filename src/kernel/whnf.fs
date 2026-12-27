@@ -503,8 +503,8 @@ defer lf-wc-entry ( node frames -- ... frames next )
   nip 2dup frame-save ['] lf-wc-iota-back ['] lf-whnf-iota-step lf-whnf-open ;
 : lf-wc-head ( node f frames -- ... frames next )
   over lf-whnf-lam? if lf-wc-beta exit then
-  >r 2dup swap lf-whnf-head = 0= if r> lf-wc-rebuild exit then
-  dup lf-proj? if drop r> lf-whnf-keep else r> lf-wc-iota then ;
+  >r 2dup swap lf-whnf-head = r> swap 0= if lf-wc-rebuild exit then
+  over lf-proj? if nip lf-whnf-keep else lf-wc-iota then ;
 \ An application: its head is visited first when it is a projection, a
 \ let term or a let variable (or no live variable), as Lean's whnf_core
 \ reduces the head first (514), node saved across that visit. Any other

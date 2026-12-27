@@ -50,8 +50,9 @@ reason = "UNSOUND: numbers that differ in the top limb and share a place are one
 [[fault]]
 id = "lit-span-negative"
 file = "src/core/literals.fs"
-old = '''slab-count 1+ < >r over 0< 0= r> and'''
-new = '''slab-count 1+ < >r over 0< 0= r> or'''
+old = '''  over 0< if 2drop false exit then
+  + lf-lit-limbs'''
+new = '''  + lf-lit-limbs'''
 test = "$GFORTH tests/core/literal-places.fs"
 reason = "a place outside the slab counts as inside"
 
@@ -66,8 +67,8 @@ reason = "a one-limb number and the longer one with its hash push each other out
 [[fault]]
 id = "lit-note-kept"
 file = "src/core/literals.fs"
-old = ''': lf-lit-note ( i addr n -- ) lf-lit-key lf-lit-table memo! drop ;'''
-new = ''': lf-lit-note ( i addr n -- )
+old = '''lf-lit-placed lf-lit-key lf-lit-table memo! drop ;'''
+new = '''lf-lit-placed
   lf-lit-key 2dup lf-lit-table memo-at if 2drop drop exit then lf-lit-table memo! drop ;'''
 test = "$GFORTH tests/core/literal-places.fs"
 reason = "a stale entry is not written over, so that number is never shared again"
@@ -75,8 +76,8 @@ reason = "a stale entry is not written over, so that number is never shared agai
 [[fault]]
 id = "lit-shared-next-place"
 file = "src/core/literals.fs"
-old = '''  dup >r -rot lf-lit-note r> outcome-ok ;'''
-new = '''  dup >r 1+ -rot lf-lit-note r> outcome-ok ;'''
+old = '''  2dup swap lf-lit-note nip'''
+new = '''  2dup 1+ swap lf-lit-note nip'''
 test = "$GFORTH tests/core/literal-places.fs"
 reason = "the place noted is not the one taken: no literal is shared"
 
@@ -190,8 +191,8 @@ reason = "a projection at the head of an application is not visited: its applica
 [[fault]]
 id = "wc-stuck-proj-to-hook"
 file = "src/kernel/whnf.fs"
-old = '''  dup lf-proj? if drop r> lf-whnf-keep else r> lf-wc-iota then ;'''
-new = '''  r> lf-wc-iota ;'''
+old = '''  over lf-proj? if nip lf-whnf-keep else lf-wc-iota then ;'''
+new = '''  lf-wc-iota ;'''
 test = "$GFORTH tests/core/iota.fs"
 reason = "a stuck projection at the head goes to the iota hook"
 equivalent = "lf-iota tests the node, finds no quotient or recursor rule at a projection and answers none: the same node, one step dearer"

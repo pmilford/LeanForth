@@ -77,12 +77,13 @@ lf-tag-lit tag-nat lf-term-input-leaf-tag
 : lf-lit-claim ( n -- i outcome )
   dup cells lf-meter-charge if lf-lit-limbs slab-claim else drop -1 outcome-full then ;
 : lf-lit-kept ( addr n -- first outcome )
-  dup lf-lit-claim ok-then? 0= if >r 2drop r> no-result exit then
-  >r r@ lf-lit-limbs slab-at swap cells move r> outcome-ok ;
+  dup lf-lit-claim ok-then? 0= if nip nip no-result exit then
+  dup >r lf-lit-limbs slab-at swap cells move r> outcome-ok ;
 \ The n limbs from place first lie in the slab, the top one not 0.
 : lf-lit-span? ( first n -- flag )
-  2dup + lf-lit-limbs slab-count 1+ < >r over 0< 0= r> and
-  if + 1- lf-lit-limbs slab-at @ 0<> else 2drop false then ;
+  over 0< if 2drop false exit then
+  + lf-lit-limbs slab-count 2dup > if 2drop false exit then
+  drop 1- lf-lit-limbs slab-at @ 0<> ;
 
 \ A check's literals by their limbs, one table per context, emptied when
 \ a check begins: a literal made again takes the place it has, so equal
@@ -109,25 +110,25 @@ lf-tag-lit tag-nat lf-term-input-leaf-tag
 : lf-lit-find ( addr n -- i true | false )
   2dup lf-lit-key lf-lit-table memo@ 0= if 2drop false exit then
   dup >r lf-lit-at? r> swap dup 0= if nip then ;
-: lf-lit-note ( i addr n -- ) lf-lit-key lf-lit-table memo! drop ;
 : lf-lit-placed ( first n -- addr n ) swap lf-lit-limbs slab-at swap ;
+: lf-lit-note ( first n -- ) over swap lf-lit-placed lf-lit-key lf-lit-table memo! drop ;
 \ An input literal the audit reached: its place, unless one is known.
 : lf-lit-enter ( first n -- )
   dup 0= if 2drop exit then
-  2dup lf-lit-placed lf-lit-find if 2drop drop else over swap lf-lit-placed lf-lit-note then ;
+  2dup lf-lit-placed lf-lit-find if 2drop drop else lf-lit-note then ;
 \ The place of a number computed: the one known, or a new one.
 : lf-lit-shared ( addr n -- first outcome )
   2dup lf-lit-find if nip nip outcome-ok exit then
-  2dup lf-lit-kept ok-then? 0= if nip nip no-result exit then
-  dup >r -rot lf-lit-note r> outcome-ok ;
+  tuck lf-lit-kept ok-then? 0= if nip no-result exit then
+  2dup swap lf-lit-note nip outcome-ok ;
 \ The first field for n limbs at addr: 0 for 0, which has none, else the
 \ place xt gives them.
 : lf-lit-field ( addr n xt -- first outcome )
   over 0= if 2drop drop 0 outcome-ok else execute then ;
 : lf-lit-first ( addr n -- first outcome ) ['] lf-lit-shared lf-lit-field ;
 : lf-hterm-lit ( addr n -- index identity true | false )
-  tuck lf-lit-first ok-then? 0= if 2drop false exit then
-  lf-tag-lit swap rot lf-term-add lf-hterm-result ;
+  dup >r lf-lit-first ok-then? 0= if r> 2drop false exit then
+  lf-tag-lit swap r> lf-term-add lf-hterm-result ;
 \ A literal from a number of lib/bignum.fs.
 : lf-hterm-big ( big -- index identity true | false ) big-vector lf-hterm-lit ;
 \ A literal of one cell's value, its limb passed through a cell of the
