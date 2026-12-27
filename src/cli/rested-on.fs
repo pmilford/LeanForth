@@ -71,7 +71,7 @@ sourcefilename own-place nip - 0 max save-mem 2constant own-folder
     a u f n folder-first below-folder shorter
     f n [char] : after-char to n to f repeat ;
 : short-name ( c-addr u -- c-addr' u' )
-  {: a u :}  a u el el-file 2@ compare 0= if a u last-part exit then  a u
+  {: a u :}  a u el el-file 2@ compare 0= if a u file-part exit then  a u
   s" LEAN_PATH" getenv below-each  a u el el-seeds 2@ below-folder shorter
   a u own-folder below shorter ;
 \ One that sha256sum would write otherwise: it could also begin a line of its own.

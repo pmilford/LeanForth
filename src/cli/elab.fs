@@ -296,7 +296,7 @@ texts-end constant seed-files
   begin 2dup s" ./" string-prefix? while 2 /string repeat  here-path string-text below ;
 : next-part ( c-addr u -- rest-addr rest-u part-addr part-u )
   {: a u :} a u [char] / after-char  a u [char] / before-char ;
-: last-part ( c-addr u -- c-addr' u' )   \ a path's file name
+: file-part ( c-addr u -- c-addr' u' )   \ a path's file name
   begin 2dup [char] / byte-scan dup while 1 /string 2nip repeat 2drop ;
 : no-part? ( c-addr u -- flag )
   {: a u :} u 0=  a u s" ." compare 0= or  a u s" .." compare 0= or ;
@@ -758,7 +758,7 @@ texts-end constant cmp-texts
 : j-hows ( loose? key-addr key-u -- ) {: loose? a u :}
   a u jw jw-key jw jw-open-object  #cmp 0 do i loose? j-how loop  jw jw-close-object ;
 \ (A final run's report goes into a list that is the same on every machine: no path.)
-: compared-file ( -- c-addr u ) el el-olean 2@ final-run? if last-part then ;
+: compared-file ( -- c-addr u ) el el-olean 2@ final-run? if file-part then ;
 : j-comparison ( -- ) j-open compared-file s" comparedWith" j-text ;
 : j-compared ( -- )
   j-comparison  s" same" jw jw-key compared-same? jw jw-bool
