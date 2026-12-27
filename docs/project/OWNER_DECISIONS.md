@@ -2553,3 +2553,17 @@ The owner was told that a lost `unsafe` mark had been found in the code, and tha
 
 - Such constants are checked in Lean's relaxed mode. They prove nothing, and a safe declaration that uses one is refused as before.
 - The merge follows when the reviews are clean and the full tests pass. The exact change, with its evidence and risks, goes to the owner in a summary at the merge.
+
+## The Witt vector batch merged, and four kernel repairs to be built (2026-12-27)
+
+**What was asked.** (1) May the finished batch, including the Witt vector fix, be merged into `main` and pushed ([ADR 0024](../adr/0024-two-checks-of-a-module-file.md), the amendment
+"an import that only its hidden parts make right")? Risks given: a hostile import can run for hours or days unless `--separate --max-seconds` is used, and a few files built for the purpose
+can get status 0 where Lean refuses them. (2) May four kernel repairs be built and tested on a separate branch (shared number literals, Lean's rules for the table of head normal forms, one set of tables for a
+declaration's type and value, and `unknown constant` for a part of a hidden constant; they go into [ADR 0014](../adr/0014-definitional-equality.md) on that branch)?
+Another question comes before they reach `main`. Recommendation: yes to both.
+
+**Answered** (2026-12-27, about 11:00): "yes, merge both."
+
+- Read as yes to both questions as they were asked: the batch is merged, the repairs are built on a branch. They did not exist yet, so their merge is asked again with the evidence.
+- The two speed steps (branch `tr-fast`) were not part of the question; their merge is asked on its own.
+- In the same message, on speed: "perhaps we can target doing 10 5% improvements next?" So a step of 5 % is worth building now, where 10 % was the least before.
