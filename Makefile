@@ -884,6 +884,7 @@ test: test-kernel-calls-unit
 test-mathlib-survey-unit:
 	$(RUN) python3 tests/scripts/test_mathlib_survey.py
 	$(RUN) python3 tests/scripts/test_survey_one_run.py
+	$(RUN) python3 tests/scripts/test_olean_diff.py
 .PHONY: test-mathlib-survey-unit
 test: test-mathlib-survey-unit
 test-differential: test-kernel-calls
@@ -1340,6 +1341,10 @@ test-elab-output: RUN := timeout 3600
 test-elab-output:
 	@$(needs-seed) LF_LEAN_LIB="$$($(LEAN_BINARY) --print-prefix)/lib/lean" $(RUN) $(SCRATCH) $(GFORTH) -m 2G tests/rt/region-resave.fs && \
 	  $(RUN) python3 tests/elab/elab_output.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
+# The same for a list of files, elab --all LIST -o DIR: in one run with one and two jobs, and with --separate.
+test-elab-output-all: RUN := timeout 3600
+test-elab-output-all:
+	@$(needs-seed) $(RUN) python3 tests/elab/elab_output_all.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
 # The two locks that keep an import taken unchecked out of the verdicts: the rule is put, in copies of this tree, where it must not be.
 test-elab-assumed: RUN := timeout 7200
 test-elab-assumed:
@@ -1350,9 +1355,9 @@ test-elab-all: RUN := timeout 7200
 test-elab-all:
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_all.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) && \
 	  $(RUN) python3 tests/elab/elab_modules.py --all --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
-.PHONY: test-cli-elab test-elab $(ELAB_PARTS) test-elab-modules test-elab-output test-elab-assumed test-elab-all test-fork-server
+.PHONY: test-cli-elab test-elab $(ELAB_PARTS) test-elab-modules test-elab-output test-elab-output-all test-elab-assumed test-elab-all test-fork-server
 test: test-cli-elab test-fork-server
-test-differential: $(ELAB_PARTS) test-elab-modules test-elab-output test-elab-assumed test-elab-all
+test-differential: $(ELAB_PARTS) test-elab-modules test-elab-output test-elab-output-all test-elab-assumed test-elab-all
 .PHONY: test-module-export test-cli-olean test-cli-library test-olean
 test: test-module-export test-cli-olean test-cli-library test-olean
 test: test-bridge test-bridge-e2e

@@ -19,6 +19,10 @@
 \       record is empty
 \   partial-filled ( c-addr u name-addr name-u pt -- ior )   opened, u bytes of memory
 \       written, closed: ready to be placed (not 0: no partial is left)
+\   partial-leave ( pt -- )                   a closed one left for another process to
+\       adopt: the record is empty again, the file stays
+\   partial-adopt ( c-addr u pt -- n ior )    NAME.partial that another process closed,
+\       of n bytes, now this record's, to be placed or dropped (not 0: there is none)
 \
 \ A caller of several files that belong together closes all their partials first (a full
 \ disk shows then) and places them after that. A caller that can THROW between open and
@@ -77,6 +81,15 @@ lf-lib set-current
 : partial-filled ( c-addr u name-addr name-u pt -- ior )
   {: pt :}  pt partial-open ?dup if nip nip exit then
   pt partial-write  pt partial-close first-nonzero  dup if pt partial-drop then ;
+lf-lib-private set-current
+: file-bytes# ( c-addr u -- n ior )
+  r/o bin open-file ?dup if nip 0 swap exit then {: fid :}
+  fid file-size nip  fid close-file drop ;
+lf-lib set-current
+: partial-leave ( pt -- ) pt-forget ;
+: partial-adopt ( c-addr u pt -- n ior )
+  {: pt :}  pt partial-init  pt pt-name! ?dup if 0 swap exit then
+  pt partial-name file-bytes#  dup if pt pt-forget then ;
 lf-lib-private set-current
 module-close
 base !

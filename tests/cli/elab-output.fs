@@ -29,9 +29,10 @@ create named 300 allot
   dup io-result-is-ok 0= abort" part not saved"
   io-result-take-value option-some  x dec none dec fname dec ;
 : olean-name ( -- s ) olean @ 0 ctor-get dup inc ;
-: ended-name ( c-addr u xt -- s ) {: xt :} mk-string olean-name swap xt execute ;
-: added ( c-addr u -- s ) ['] add-extension ended-name ;
-: ending ( c-addr u -- s ) ['] with-extension ended-name ;
+: added ( c-addr u -- s )   \ after the name and a point
+  olean-name {: a u s :}  s string-text s" ." s+ a u s+ mk-string  s dec ;
+: ending ( c-addr u -- s )   \ for olean
+  olean-name {: a u s :}  s string-text dotted-parent s" ." s+ a u s+ mk-string  s dec ;
 : one-part ( -- ) olean @ scalar? ?exit  0 box s" constants" olean-name part-saved dec ;
 : five-parts ( -- )
   olean @ scalar? ?exit
@@ -42,6 +43,20 @@ create named 300 allot
 : runs-with ( xt -- n c-addr u ) fresh with-o ['] ran >string-execute ;
 : said ( xt c-addr u -- n flag ) 2>r runs-with 2r> holds ;
 ' one-part is writes
+
+\ ---- The parts' names are those of Lean's addExtension and withExtension (asked of pinned
+\ Lean, 2026-12-27).
+: k-name ( k -- c-addr u ) output out-names @ swap array-get-core string-text ;
+: names? ( file server ir -- flag )
+  {: f fu s su i iu :}  f fu output! part-names  0 k-name f fu compare  1 k-name s su compare or
+  4 k-name i iu compare or 0= ;
+T{ s" a/b.olean" s" a/b.olean.server" s" a/b.ir" names?  s" /x.olean" s" //x.olean.server" s" //x.ir" names?
+   s" //x.olean" s" //x.olean.server" s" //x.ir" names?  s" a.d/b" s" a.d/b.server" s" a.d/b.ir" names?
+   s" a.d/.olean" s" a.d/.olean.server" s" a.d/.olean.ir" names?
+   s" /.olean" s" //.olean.server" s" //.olean.ir" names?
+   s" a..olean" s" a..olean.server" s" a..ir" names? -> true true true true true true true }T
+T{ s" a//b.c.olean" s" a//b.c.olean.server" s" a//b.c.ir" names?  2 k-name s" a//b.c.olean.private" compare
+   3 k-name s" a//b.c.ir.sig" compare  output out-names @ array-size -> true 0 0 5 }T
 
 \ ---- Written: status 0, one part.
 all-gone  strict? off
@@ -94,6 +109,22 @@ T{ s" .ir.sig" folder-at ' good s" cannot write '" said partials# s" .ir.sig" no
    -> 4 true 0 0 }T
 T{ ' good runs-with 2drop s" .ir" remove s" .ir" folder-at
    ' good s" cannot write '" said partials# s" .ir" no-folder there# -> 0 4 true 0 0 }T
+
+\ ---- Another process gives the verdict (--packed): the parts are left as partials,
+\ whatever this one thinks of the file, and nothing is said of them.
+: packed-with ( xt c-addr u -- n flag )
+  2>r fresh with-o s" MARK" el el-mark 2! ['] ran >string-execute 2r> holds ;
+T{ ' good s" moduleFile" packed-with there# partials# -> 0 false 0 5 }T
+T{ ' rests-on-A s" moduleFile" packed-with there# partials# -> 0 false 0 5 }T
+\ With an error of Lean's there are none: those that were there are of no other run.
+T{ ' errors-only s" moduleFile" packed-with there# -> 1 false 0 }T
+\ That process takes them over: all in place, or none kept.
+: adopted ( -- n ) out output! output-adopt output-parts# ;
+T{ ' good s" x" packed-with 2drop  output /output erase  adopted output-place there# partials# -> 5 0 5 0 }T
+all-gone
+T{ ' good s" x" packed-with 2drop  adopted output-drop there# partials#  adopted -> 5 0 0 0 }T
+\ One that cannot be written: none is left, and why is printed.
+T{ s" .ir" linked ' good s" cannot write '" packed-with there# partials# -> 0 true 0 0 }T
 
 \ ---- A function in an extension's state: Lean's error, status 1 as `lean` ends.
 : function-saved ( -- )

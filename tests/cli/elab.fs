@@ -71,12 +71,6 @@ get-current lean-code set-current
 : Lean.Elab.runFrontend ( 16 args -- r )
   drop drop drop drop  setup-given !  drop drop drop drop drop  olean ! drop
   main ! drop opts ! drop  file text-imported writes final @ 0 ctor-1 ;
-\ (As Lean's: the text put after the path; the ending from the last point on replaced.)
-: System.FilePath.addExtension ( path ext -- path' )
-  >r s" ." mk-string string-append r> string-append ;
-: System.FilePath.withExtension ( path ext -- path' )
-  >r dup string-text dotted-parent mk-string swap dec s" ." mk-string string-append
-  r> string-append ;
 \ Lean's writer: the public part, asked for by its number and without entries.
 : Lean.mkModuleData ( env level opt w -- r )
   drop 0 ctor-get 1 ctor-get array-size or abort" not the public part alone"  in-writer

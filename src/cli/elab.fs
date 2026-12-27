@@ -240,12 +240,10 @@ defer all-option ( c-addr u -- true | c-addr u false )   \ cli/elab-all.fs's
   s" --compare is not given with --trust-imports: its result would read as a full check"
   exit-malformed fail ;
 : ?malformed ( flag c-addr u -- ) {: a u :} if a u exit-malformed fail then ;
-\ What believes its imports is no check, and what is checked by another process has no
-\ saved part here: neither writes a module file.
+\ What believes its imports is no check: it writes no module file.
 : ?-o ( -- )
   el el-trust @
   s" -o is not given with --trust-imports: the file would not be fully checked" ?malformed
-  el el-all @ packed? or s" -o is for one file, not with --all" ?malformed
   output-file el el-olean 2@ compare 0= s" -o: --compare reads this file" ?malformed ;
 : command-line ( -- )
   begin next-arg dup while 2dup minus? if one-option else file-arg then repeat 2drop
@@ -271,6 +269,11 @@ texts-end constant seed-files
     s" no seeds: give --seeds DIR (docs/development/SEED.md)" exit-malformed fail then
   elab-loader dup el el-loader !
   3 0 do i seed-path string-text 2 pick elab-seed loop elab-ready ;
+
+\ With -o: whether the process that started this one gives the verdict, and so puts the
+\ module file into place or not (--packed, and the first half of a check in two).
+: output-elsewhere? ( -- flag ) output? packed? el el-handed @ 0<> or and ;
+: output-here? ( -- flag ) output? output-elsewhere? 0= and ;
 
 \ ---- The file, elaborated.
 : file-name ( -- s ) el el-file 2@ msg-new ;
@@ -372,7 +375,8 @@ texts-end constant seed-files
 : elaborated ( -- )
   file-text dup module-header? dup el el-module ! begin-pass ?main-name
   run-begun  front-end front-end-code io-value  true el el-told !
-  finalize-task-manager final!  el el-final @ if ?own-header public! then  ?none-waits ;
+  finalize-task-manager final!  el el-final @ if ?own-header public! then  ?none-waits
+  output-elsewhere? if output-left then ;
 \ How many constants a check had: kept, as the second check closes the first's session.
 : library# ( xt -- n )   \ xt ( d -- flag ): the imported constants' slots it is true of
   0 swap [: ( n xt d -- n' xt )
@@ -826,7 +830,7 @@ texts-end constant cmp-texts
   ." module file not written: " output-file .text ." : " .text
   output-there? if ."  (an older one is still there)" then cr ;
 : not-written ( c-addr u -- ) ['] j-unwritten ['] t-unwritten reported ;
-: ?no-output ( c-addr u -- ) output? if not-written else 2drop then ;
+: ?no-output ( c-addr u -- ) output-here? if not-written else 2drop then ;
 \ The statuses that a finished check may end with and still write: all accepted, also when
 \ --compare found other constants than Lean's (what differs is then to be looked at).
 : writes? ( -- flag ) cli-worst @ dup 0= swap exit-not-leans = or ;
@@ -834,7 +838,7 @@ texts-end constant cmp-texts
   output-placed ?dup if cli-code! string-text not-written exit then
   ['] j-written ['] t-written reported ;
 : ?written ( -- )
-  output? 0= if exit then
+  output-here? 0= if exit then
   writes? if output-now else s" not everything was accepted" not-written then ;
 
 \ ---- The summary and the status.

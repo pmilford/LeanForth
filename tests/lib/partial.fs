@@ -62,6 +62,12 @@ T{ no-room refused s" two" text? clean? -> 77 0 true true }T
 T{ no-rename refused s" two" text? clean? -> 0 77 true true }T
 T{ s" x" path-none pt partial-filled 0<> clean? -> true true }T
 
+\ ---- Taken over from another process, which closed it: placed, or dropped; none there.
+T{ s" adopted" path pt partial-filled  pt partial-leave  pt partial-drop  path pt partial-adopt -> 0 7 0 }T
+T{ pt partial-name path-partial compare  s" two" text?  pt partial-place  s" adopted" text? clean? -> 0 true 0 true true }T
+T{ s" x" path pt partial-filled  path pt partial-adopt  pt partial-drop  s" adopted" text? clean? -> 0 1 0 true true }T
+T{ path pt partial-adopt 0<>  pt partial-drop  s" adopted" text? -> 0 true true }T
+
 \ ---- Two records at once, for two names.
 s" lf-partial-unit2" scratch-file 2constant path2
 T{ s" a" path pt partial-filled s" b" path2 pt2 partial-filled -> 0 0 }T

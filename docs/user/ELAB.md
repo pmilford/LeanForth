@@ -509,7 +509,7 @@ removed first and the new one put in place last, so there is never an `F.olean` 
 none of this run's is left, and the status is 3 for a full disk, else 4, with the system's text. If that happens while the parts are renamed, the
 old `F.olean` is gone too. A run that is killed can leave `*.partial` files, which nothing reads.
 
-Refused before the file is read, status 4: `-o` with `--trust-imports` (nothing would vouch for the file), with `--all` (not yet possible),
+Refused before the file is read, status 4: `-o` with `--trust-imports` (nothing would vouch for the file),
 with the file that `--compare` reads, in a folder that does not exist, and over a file that is not a module file.
 
 A function in an extension's state cannot be written: the run ends as `lean` does, with its text and status 1.
@@ -522,7 +522,27 @@ LeanForth has every constant that is used checked again by the kernel.
 
 With `--json` a line has `moduleFile` and `written`, then `parts` (each `file` and its `bytes`), or `reason` and `olderThere`.
 
-Compared with pinned Lean byte for byte: `make test-elab-output SEED=DIR`. `scripts/olean-diff.py OURS.olean LEANS.olean` (for developers; Python) names the
+**For many files: `--all LIST -o DIR`.** The module file of `Mathlib/Logic/Basic.lean` is `DIR/Mathlib/Logic/Basic.olean`, by the file's path below the
+current folder; folders are made as needed. Each file's own status decides, whatever becomes of the others, by the table above, and the report says for each
+whether its module file was written:
+
+```
+Plain.lean: accepted: 4 declarations; refused: 0 (status 0)
+  module file written: out/Plain.olean  (1 parts)
+Failing.lean: Lean reported errors; no declaration counts as accepted (status 1)
+  module file not written: out/Failing.olean: not everything was accepted
+files: 2; with status 0: 1; each checked in this run
+module files written: 1 of 2
+```
+
+With `--json` the line with `moduleFile` is the last of the file's `report`, and the totals have `moduleFiles`.
+The process that runs a file's code leaves the parts as `NAME.partial`; the first process, which runs no file's code, puts them into place or deletes them
+once it has the file's verdict. When the parts cannot be written, what the file's process printed names the cause, and a file that was accepted
+has status 3; when they cannot be put into place the status is 3 or 4 as above.
+**No file of the run imports what the run writes**: imports come from `--lean-path` alone, so every file reads what Lean built.
+Refused at the start, status 4: a `DIR` that is a folder of `--lean-path` (by any path or link), two lines of `LIST` for one module, and a path outside the current folder.
+
+Compared with pinned Lean byte for byte: `make test-elab-output SEED=DIR`, and for lists `make test-elab-output-all SEED=DIR`. `scripts/olean-diff.py OURS.olean LEANS.olean` (for developers; Python) names the
 first place where two module files differ: the part, the constant, or the extension and its entry.
 
 ## Two proofs of one theorem
@@ -548,7 +568,7 @@ of them through a private import that Lean leaves out for it, and only the file'
 ## Many files in one run
 
 ```
-bin/leanforth elab --all LIST [--jobs N] [--results F] [--separate] [--compare-all] [--max-memory MB] [--max-seconds S] [--free MB] [options of elab]
+bin/leanforth elab --all LIST [--jobs N] [--results F] [--separate] [--compare-all] [--max-memory MB] [--max-seconds S] [--free MB] [-o DIR] [options of elab]
 ```
 
 `LIST` is a text with the path of a file a line; empty lines and lines that begin with `#` are passed over. Each file gets the
@@ -613,7 +633,7 @@ The status is the most severe of the files'. Two ways of working, and the report
 
 A run of 12 files or more first compiles all of Lean's code, once for all of them: about 25 s and 1.7 GB, and 2 s less for each file.
 
-Options: `--jobs N`, how many files at once (1 without it; each needs memory and a processor of its own). `--results F` writes each file's report into `F` as it is done, one JSON object a line (in it `cpuMs` is the processor time of the copies made for that file, without the library's, and `ownMB` the most memory that one of them had to itself), and says how far the run
+Options: `-o DIR` [writes the module files](#writing-the-module-file) of the files that are accepted. `--jobs N`, how many files at once (1 without it; each needs memory and a processor of its own). `--results F` writes each file's report into `F` as it is done, one JSON object a line (in it `cpuMs` is the processor time of the copies made for that file, without the library's, and `ownMB` the most memory that one of them had to itself), and says how far the run
 is; only an empty file or an earlier run's is written over. A file's code could write into `F` too, so the report at the end, which the first process prints from its
 own memory after the last file, is the one to believe. `--trust-imports` is taken only together with `--separate`, and never with `--compare-all`; the command is refused otherwise,
 status 4: in this run every file is checked over the real constants of its imports. `--compare-all` compares each file with [Lean's module file](#the-same-constants-as-leans) where `--lean-path` has one, found by the file's path below the

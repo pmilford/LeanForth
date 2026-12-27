@@ -19,7 +19,7 @@
         "cpuMs": {"type": "integer", "minimum": 0, "description": "only in-this-run: the processor time of the processes made for the file, without that of the library process, which checks the imported constants for all files"},
         "ownMB": {"type": "integer", "minimum": 0, "description": "only in-this-run: the memory that the largest of the processes made for the file had to itself, at most: what it took or changed, also what it gave back"},
         "builtModule": {"type": ["string", "null"], "description": "with --compare-all: Lean's module file to compare the file's constants with, or null when LEAN_PATH has none. It was compared when the report has a line with comparedWith and same; a line with comparedWith and notCompared gives a reason why not, and without either nothing was compared"},
-        "report": {"type": "array", "items": {"type": "object"}, "description": "each a line of elab --json: elab-report-0.1.schema.json"},
+        "report": {"type": "array", "items": {"type": "object"}, "description": "each a line of elab --json: elab-report-0.1.schema.json; with -o DIR the last one has moduleFile"},
         "printed": {"type": "string", "description": "what Lean and the file's own code printed; not to be believed about any verdict"}
       }
     },
@@ -37,6 +37,7 @@
         "libraryNotTaken": {"type": "integer", "minimum": 0, "description": "how often it did not take in one that a file needs (refused, or two constants of one name): such a file checks it itself"},
         "filesCheckedAgain": {"type": "integer", "minimum": 0, "description": "the files with checkedAgain"},
         "libraryFault": {"type": "boolean", "description": "the check of the library, or the planning of it, ended in a fault: the files without a report by then were checked each in a process of its own (way with-file in their lines)"},
+        "moduleFiles": {"type": "integer", "minimum": 0, "description": "only with -o DIR: how many module files were written"},
         "status0": {"type": "integer", "minimum": 0, "description": "how many of them ended with status 0"},
         "status": {"type": "integer", "minimum": 0, "maximum": 7}
       }
