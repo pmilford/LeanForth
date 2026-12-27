@@ -8363,7 +8363,7 @@ reason = "S6C: no child is pushed, as if every one were kept: only roots are che
 [[fault]]
 id = "s6c-check-no-renew"
 file = "src/kernel/check-declaration.fs"
-old = '''  lf-meter-start lf-caches-clear lf-audit-afresh'''
+old = '''  lf-meter-start lf-caches-clear lf-lit-forget lf-audit-afresh'''
 new = '''  lf-meter-start lf-caches-clear lf-lit-forget lf-marks-release'''
 test = "$GFORTH tests/core/check-declaration.fs"
 reason = "S6C: the memo outlives a check, so a declaration's entry audit skips nodes an earlier check kept"
@@ -9686,7 +9686,7 @@ reason = "rvSN2 m2: a tier whose metadata names other versions loads into a stag
 [[fault]]
 id = "sh-check-keeps-pages"
 file = "src/kernel/check-declaration.fs"
-old = '''  lf-meter-start lf-caches-clear lf-audit-afresh'''
+old = '''  lf-meter-start lf-caches-clear lf-lit-forget lf-audit-afresh'''
 new = '''  lf-meter-start lf-caches-clear lf-lit-forget lf-audit-renew'''
 test = "$GFORTH tests/core/check-declaration-ndjson.fs"
 reason = "SH: a check does not give back the input marks' pages, so a context holds every page any of its checks reached"

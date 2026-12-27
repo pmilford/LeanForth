@@ -248,3 +248,39 @@ new = ''': lf-check-value ( -- outcome )
   '''
 test = "$GFORTH tests/core/check-declaration.fs"
 reason = "step 7 starts anew, as before Amendment 13: 1,680 bytes at most for composition, not 1,744"
+
+[[fault]]
+id = "lit-lean-no-limbs"
+file = "src/core/literals.fs"
+old = '''  2dup swap lf-lit-span? 0= if 2drop drop false exit then
+  lf-lit-limbs slab-at swap lf-lit-limbs= ;'''
+new = '''  swap lf-lit-span? nip ;'''
+test = "python3 tests/core/lean_tables.py"
+reason = "UNSOUND: as lit-at-no-limbs, against pinned Lean: wrong theorems of collisions.lean are accepted"
+
+[[fault]]
+id = "lit-lean-first-limb"
+file = "src/core/literals.fs"
+old = '''  lf-lit-limbs slab-at swap lf-lit-limbs= ;
+: lf-lit-find'''
+new = '''  lf-lit-limbs slab-at swap drop 1 lf-lit-limbs= ;
+: lf-lit-find'''
+test = "python3 tests/core/lean_tables.py"
+reason = "UNSOUND: as lit-at-first-limb, against pinned Lean: wrong theorems of collisions.lean are accepted"
+
+[[fault]]
+id = "lit-lean-no-bound"
+file = "src/core/literals.fs"
+old = '''  2dup swap lf-lit-span? 0= if 2drop drop false exit then
+  lf-lit-limbs slab-at swap lf-lit-limbs= ;'''
+new = '''  lf-lit-limbs slab-at swap lf-lit-limbs= ;'''
+test = "python3 tests/core/lean_tables.py"
+reason = "as lit-at-no-bound, against pinned Lean: wrong unsafe definitions of collisions.lean are relaxed"
+
+[[fault]]
+id = "lit-unshared"
+file = "src/core/literals.fs"
+old = '''['] lf-lit-shared lf-lit-field ;'''
+new = '''['] lf-lit-kept lf-lit-field ;'''
+test = "python3 tests/core/lean_tables.py"
+reason = "a computed literal always takes a new place: zd8 and zi8 of recursion.lean take five times their steps"
