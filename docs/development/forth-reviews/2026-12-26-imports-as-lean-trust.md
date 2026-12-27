@@ -510,6 +510,8 @@ By the author of the branch, 2026-12-27.
 
 - **B3: repaired with the reviewer's three lines, unchanged** (`stray?`, `src/bridge/session.fs`; comments beside them reworded). The text says "and this one lacks it, or has another". `FA`, `FB` and `FM` are the cases `another-body-declared`,
   `-answered` and `-refused`, status 2 each; two rows in `tests/bridge/session.fs`; faults `assume-stray-by-name` (the old question) and `assume-stray-by-object` (addresses compared in place of constants).
+  With it, the rule planted into the second check gave status 2 in two of seven runs, where the test of the locks wants 5: the question refused a declaration before a lock was asked (nothing false was told).
+  So `tests/elab/elab_assumed.py` now takes the question out of every planted copy, and the locks are tried without it.
 - **`PB`, without a header:** not repaired. Plan row 9.4.9zzn, a line in ELAB.md's known differences, and the case `another-body-no-header`, which holds the present status 0. The same is so with `--trust-imports`,
   where the rule is off too: `FB` and `FM` get 6 there, as `EF`, `EG` and `EJ` do.
 - **`EK` and `Rev`:** ELAB.md says that a file that Lean accepts can get status 2 there.

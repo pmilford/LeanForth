@@ -9,7 +9,8 @@ src): in the second check, in the pass of --trust-imports, in the library's proc
 it; and the session is left judging by the audit alone. Each plant is run with both locks, with each one alone and with none,
 over two files of modules.txt that Lean takes and that prove False: a theorem's file and an unsafe definition's. With a lock
 the status is the one of WANTED and nothing false is told; with none the plant must show, or it proves nothing. (The count does
-not see the last plant: that is what the mark is for.)
+not see the last plant: that is what the mark is for.) The question whether a constant is of another Environment (strays-noted in
+session.fs) is out of every planted copy: it is no lock, but over a planted rule it can refuse a declaration before a lock is asked.
 """
 import argparse, concurrent.futures, json, os, pathlib, shutil, subprocess, sys, tempfile
 
@@ -24,6 +25,7 @@ BY = {"count": "an import was taken unchecked (the session)", "slot": "an import
 ELAB = "src/cli/elab.fs"
 #        a lock: the text that it is, and what is left without it
 LOCKS = {"count": [("  ?none-assumed  dup stand-in?", "  dup stand-in?")], "slot": [("  dup ?judged\n", "\n")]}
+NO_LOCK = ("src/bridge/session.fs", ": strays-noted ( -- )\n", ": strays-noted ( -- )\n  exit\n")
 LEFT = {"both": ("count", "slot"), "count": ("count",), "slot": ("slot",), "none": ()}
 
 #         the plant: its file, the text after which the rule is turned on, and that
@@ -42,7 +44,7 @@ def planted(folder, plant, left):
     for part in ("bin", "scripts", "src"):
         shutil.copytree(ROOT / part, folder / part)
     path, after, text = PLANTS[plant]
-    edits = [(path, after, after + text)] + [(ELAB, *edit) for lock in LOCKS if lock not in left for edit in LOCKS[lock]]
+    edits = [NO_LOCK, (path, after, after + text)] + [(ELAB, *edit) for lock in LOCKS if lock not in left for edit in LOCKS[lock]]
     for path, old, new in edits:
         source = (folder / path).read_text()
         if source.count(old) != 1:
