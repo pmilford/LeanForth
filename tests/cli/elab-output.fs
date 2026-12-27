@@ -116,8 +116,10 @@ T{ ' good runs-with 2drop s" .ir" remove s" .ir" folder-at
   2>r fresh with-o s" MARK" el el-mark 2! ['] ran >string-execute 2r> holds ;
 T{ ' good s" moduleFile" packed-with there# partials# -> 0 false 0 5 }T
 T{ ' rests-on-A s" moduleFile" packed-with there# partials# -> 0 false 0 5 }T
-\ With an error of Lean's there are none: those that were there are of no other run.
-T{ ' errors-only s" moduleFile" packed-with there# -> 1 false 0 }T
+\ Nothing is saved (Lean, after an error): what an earlier try left there is gone.
+' noop is writes
+T{ ' errors-only s" moduleFile" packed-with there# partials# -> 1 false 0 0 }T
+' five-parts is writes
 \ That process takes them over: all in place, or none kept.
 : adopted ( -- n ) out output! output-adopt output-parts# ;
 T{ ' good s" x" packed-with 2drop  output /output erase  adopted output-place there# partials# -> 5 0 5 0 }T

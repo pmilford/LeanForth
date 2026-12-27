@@ -830,7 +830,7 @@ texts-end constant cmp-texts
   ." module file not written: " output-file .text ." : " .text
   output-there? if ."  (an older one is still there)" then cr ;
 : not-written ( c-addr u -- ) ['] j-unwritten ['] t-unwritten reported ;
-: ?no-output ( c-addr u -- ) output-here? if not-written else 2drop then ;
+: ?no-output ( c-addr u -- ) output-here? if not-written exit then  2drop ;
 \ The statuses that a finished check may end with and still write: all accepted, also when
 \ --compare found other constants than Lean's (what differs is then to be looked at).
 : writes? ( -- flag ) cli-worst @ dup 0= swap exit-not-leans = or ;

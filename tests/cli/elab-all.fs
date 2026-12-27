@@ -198,7 +198,7 @@ s" src/../tests" real-folder drop constant tests-real
 T{ tests-real s" src" the-folder?  tests-real s" ./tests/cli/.." the-folder?  tests-real s" none" the-folder?
    -> false true false }T
 T{ s" LEAN_PATH" getenv nip 0= [if] true [else]
-   s" A.lean" with-out s" LEAN_PATH" getenv [char] : before-char output! ' ?outputs caught 4 = [then] -> true }T
+   s" A.lean" with-out s" LEAN_PATH" getenv char : before-char output! ' ?outputs caught 4 = [then] -> true }T
 T{ s" no module file" s" /A/B.olean" put  s" A/B.lean" with-out ' ?outputs caught
    s" there is another file, no module file" why-has -> 4 true }T
 s" /A/B.olean" in-out delete-file throw

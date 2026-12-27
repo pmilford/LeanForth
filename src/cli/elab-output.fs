@@ -151,8 +151,9 @@ lf-bridge-private set-current
   dup part-partial partial-place ?dup 0= if drop exit then
   swap part-fname @ swap part-failed ;
 : file-itself? ( part -- flag ) part-fname @ string-text output-file compare 0= ;
-: beside-placed ( part -- ) dup file-itself? if drop else place-or-tell then ;
-: itself-placed ( part -- ) dup file-itself? if place-or-tell else drop then ;
+: placed-when ( part flag -- ) if place-or-tell else drop then ;
+: beside-placed ( part -- ) dup file-itself? 0= placed-when ;
+: itself-placed ( part -- ) dup file-itself? placed-when ;
 : parts# ( -- n ) output out-parts slab-count ;
 : ?old-gone ( -- )
   parts# 1 > output-there? and 0= if exit then
