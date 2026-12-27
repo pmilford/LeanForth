@@ -106,9 +106,12 @@
 \       ( -- flag ) says it back
 \   ks-assumed# ( -- n )  the imports assumed in this session, a block as one
 \   ks-assumed? ( d -- flag )  slot d was assumed (of a block, asked of its first slot)
-\   ks-spent ( outcome -- outcome )  how the last declaration or question of the file
-\       ended, noted: once one has run out of more than late-fuel steps over assumed
-\       imports, each later one has at most that many
+\   ks-ended ( outcome -- outcome' )  how the last declaration or question of the file
+\       ended, as the file's code may be told. Noted: once one has run out of more than
+\       late-fuel steps over assumed imports, each later one has at most that many. And
+\       unsupported when the kernel looked up an import that the call's Environment lacks,
+\       which another Environment of the file's code brought: Lean's kernel would not find
+\       it. ks-strayed ( -- name | 0 ) is the first such name (a new one)
 \   ks-keep ( -- )  ks-insert without an Environment: the ConstantInfos are inserted
 \   ks-ask ( cinfo fuel xt -- )  one step that always ends rejected (ADR 0012,
 \       Amendment 4):
@@ -209,10 +212,14 @@ begin-structure /ks
   /slab +field ks-taken     \ those of its slots that may be used here, in slot order
   field: ks-first           \ the first slot made here
   field: ks-after           \ ( -- ) run after each library step, or 0
+  field: ks-stray           \ 1 + a slot that strays-noted found, or 0
 end-structure
 /ks context-record: ks
-4 cells context-record: ks-over   \ the hooks of ks-over!, find, visible and mine, or 0,
-                                  \ and the flag of ks-assumes!
+begin-structure /over
+  field: over-find   field: over-visible   field: over-mine   \ ks-over!'s hooks, or 0
+  field: over-assumes       \ the flag of ks-assumes!
+end-structure
+/over context-record: ks-over
 begin-structure /apart
   field: apart-on           \ true: a question is being asked (ks-apart)
   field: apart-file         \ the file's Kernel.Environment (borrowed), or 0
@@ -256,19 +263,14 @@ lf-bridge set-current
 : ks-broken? ( -- flag ) kss-open? kss-ready? 0= and ;
 
 \ ---- A step: the set picked, admitted and kept as the last of its kind, the step added.
-: ks-assumes! ( flag -- ) ks-over 3 cells + ! ;
-: ks-assumes? ( -- flag ) ks-over 3 cells + @ ;
+: ks-assumes! ( flag -- ) ks-over over-assumes ! ;
+: ks-assumes? ( -- flag ) ks-over over-assumes @ ;
 : ks-assumed# ( -- n ) ks ks-assumed @ ;
 : ks-over! ( find visible mine -- )
-  false ks-assumes!  ks-over 2 cells + ! swap ks-over 2! ;
+  false ks-assumes!  ks-over over-mine !  ks-over over-visible !  ks-over over-find ! ;
 : ks-code ( -- code ) lf-diag-code@ ;
 : ks-numbers ( -- n1 n2 ) lf-diagnostic dup lf-diag-first @ swap lf-diag-second @ ;
-: last-of ( name id -- name' )
-  dup lf-name-tier name-tag@ 2 =
-  if lf-name-tier name-number@ cell-to-nat name-mk-num
-  else lf-name-tier-text mk-string name-mk-str then ;
-: lean-name ( id -- name ) recursive
-  dup 0= if drop 0 box exit then dup lf-name-tier-prefix lean-name swap last-of ;
+: lean-name ( id -- name ) lf-name-tier tier-name ;
 \ A step refused because the session's expression numbers are used up says so: it is no
 \ lack of memory.
 : ks-roomless ( -- s | 0 )
@@ -277,7 +279,7 @@ lf-bridge set-current
   s"  expressions, and LeanForth's kernel numbers at most " msg+ swap msg-u+ ;
 lf-bridge-private set-current
 : visible? ( d -- flag )
-  ks-over cell+ @ ?dup if execute exit then
+  ks-over over-visible @ ?dup if execute exit then
   dup ks-library? if drop true exit then
   ks-owner dup if ks ks-kenv @ swap ks-finds? then ;
 : pick-one ( xt d -- xt )
@@ -371,7 +373,7 @@ lf-bridge-private set-current
   counted swap counted environment-find option-held ;
 : kenv-finds ( name -- cinfo | 0 ) ks ks-kenv @ found-in ;
 : kenv-has ( name -- cinfo true | false )
-  ks-over @ ?dup if execute else kenv-finds then
+  ks-over over-find @ ?dup if execute else kenv-finds then
   dup 0= if exit then dup cl-new? if dup hold-cinfo then true ;
 : sound ( cinfo name -- cinfo true | false )
   over cinfo-shaped? if over swap named? dup 0= if nip then else 2drop false then ;
@@ -501,37 +503,52 @@ texts-end constant own-base
 : judge-assumed ( -- )
   lf-env-limit assumed!  lf-check-begin ['] slot-audited ok-and
   lf-check-over lf-env-finish lf-meter-stop ;
+\ An import of another Environment, one that the file's code made: the kernel finds every
+\ library slot, and Lean's finds none that the call's Environment lacks. So of each check
+\ and question over assumed imports what the kernel looked up is gone through.
+: stray? ( d -- flag )
+  dup ks-library? 0= if drop false exit then
+  lf-input-name lean-name dup kenv-finds 0= swap dec ;
+: look-slot+1 ( k -- n ) lf-look-at cell+ @ lf-look-slot+1 ;   \ (0: no slot has the name)
+: stray-look? ( k -- flag ) look-slot+1 dup if 1- stray? then ;
+: strays-noted ( -- )
+  ks-assumes? 0= if exit then
+  0 lf-cand-looked@ ['] stray-look? find-index if look-slot+1 ks ks-stray ! then ;
 \ The word that judges every slot of the session: an import's that is assumed; a
 \ question's own, once, and the slot is then rejected whatever that found; else the
 \ kernel's check. The one place that says so.
 : judge-slot ( -- )
   ks ks-assuming @ if judge-assumed exit then
-  ks ks-question @ ?dup 0= if lf-check-declaration exit then
-  0 ks ks-question !  execute lf-meter-stop outcome-rejected lf-env-finish ;
+  ks ks-question @ ?dup 0= if lf-check-declaration strays-noted exit then
+  0 ks ks-question !  execute strays-noted lf-meter-stop outcome-rejected lf-env-finish ;
 : session-check ( -- ) ['] judge-slot step-check step-in ;
 : base-checked ( -- outcome )
   default-fuel 64 lf-check-input nip  dup ok? if drop base-accepted then
   dup ok? if drop base-known! ['] session-check kss-ready then ;
 \ A name that the Environment lacks, for a session that takes its imports as Lean does: a
 \ line may name only what has a slot, so it gets one, `axiom name : Prop`, that is refused
-\ unread, as a question's own is. No set has it, and the kernel does not know the name;
-\ but one that the session has as an import of another Environment it would know: refused.
+\ unread, as a question's own is. No set has it, and the kernel does not know the name.
+\ (One that the session has as an import of another Environment has a slot: strays-noted.)
 : stand-in ( name -- cinfo )
   counted 0 box 0 box expr-mk-sort cval-new axiom-new dup kind-axiom cinfo-new swap dec ;
+: with-question ( i*x xt q -- j*x )   \ xt run with q as the next slot's question
+  ks ks-question !  catch  0 ks ks-question !  throw ;
+: bare-line ( -- outcome ) ['] unit-lines ['] library-set stepped nip nip ;
 : bare-stepped ( cinfo -- outcome )
-  1 ['] bx-cinfo unit!  ['] noop ks ks-question !  lf-diag-clear
-  ['] unit-lines ['] library-set stepped nip nip  0 ks ks-question ! ;
+  1 ['] bx-cinfo unit!  lf-diag-clear  ['] bare-line ['] noop with-question ;
 : bare-new ( name -- )
-  dup ks-library-of if drop other-known drop exit then
-  dup stand-in tuck swap ks ks-bare nmap!  bare-stepped
-  dup outcome-rejected = if drop else dup with-reason drop refused then ;
+  dup stand-in dup bare-stepped {: n c outcome :}
+  outcome outcome-rejected = if c n ks ks-bare nmap! exit then
+  c dec  outcome with-reason refused ;
+: has-slot? ( name -- flag ) dup ks-library-of 0<>  swap ks ks-bare nmap-has?  or ;
 : unseen? ( name -- flag )
   ks-assumes? 0= if drop false exit then
   dup kenv-finds if drop false exit then
-  dup ks ks-bare nmap-has? if drop else bare-new then true ;
+  dup has-slot? if drop else bare-new then true ;
+: mine-hook ( -- a-addr ) ks-over over-mine ;
 : closure-begun ( emit -- )
   {: emit :}  ['] kenv-find ['] block-recs emit cl-start  ['] unseen? cl-bare!
-  ks-over 2 cells + @ ?dup if cl-mine! then ;
+  mine-hook @ ?dup if cl-mine! then ;
 : opened-once ( -- outcome )
   ['] cl-at-once closure-begun
   base-staged dup ok? if drop ks ks-base kss-open then
@@ -642,18 +659,25 @@ lf-bridge-private set-current
 : own-budget ( fuel -- ) ks ks-late @ if late-fuel min then lf-check-budget ;
 : budget@ ( -- n ) lf-check-state lf-chk-budget @ ;
 lf-bridge set-current
-: ks-spent ( outcome -- outcome )
-  dup outcome-exhausted =  budget@ late-fuel > and  ks-assumed# 0<> and
+: ks-strayed ( -- name | 0 )
+  ks ks-stray @ ?dup if 1- lf-input-name lean-name else 0 then ;
+lf-bridge-private set-current
+: late-noted ( outcome -- )
+  outcome-exhausted =  budget@ late-fuel > and  ks-assumed# 0<> and
   if true ks ks-late ! then ;
+lf-bridge set-current
+: ks-ended ( outcome -- outcome' )
+  dup late-noted  ks ks-stray @ if drop outcome-unsupported then ;
 lf-bridge-private set-current
 : own-verdict ( first n outcome -- outcome' )
   {: first n outcome :} n if first else -1 then ks ks-last !
-  first n outcome passed? 0= if outcome ks-spent exit then
+  first n outcome passed? 0= if outcome exit then
   n as-written? if outcome exit then ks-unjudged outcome-invalid ;
 : user-set ( -- set outcome ) ['] visible? ks ks-user-set picked-set ;
 : run-over ( cinfos fuel mutual? -- outcome )
   ks ks-mutual ! own-budget ks ks-cinfos ! -1 ks ks-last ! ks-unjudged
-  lf-diag-clear ['] step-lines ['] user-set stepped own-verdict ;
+  0 ks ks-stray !  lf-diag-clear
+  ['] step-lines ['] user-set stepped ks-ended own-verdict ;
 : run ( cinfos fuel mutual? -- outcome ) 0 ks ks-lines ! run-over ;
 lf-bridge set-current
 : ks-run ( cinfos fuel -- outcome ) false run ;
@@ -681,7 +705,6 @@ lf-bridge-private set-current
 : question-lines ( -- outcome ) step-start ks ks-asked @ bx-cinfo bx-end ;
 : question-step ( -- )
   ['] question-lines ['] user-set stepped drop 2drop ;
-: mine-hook ( -- a-addr ) ks-over 2 cells + ;
 : mine! ( xt | 0 -- ) dup mine-hook ! ?dup 0= if ['] listed-own? then cl-mine! ;
 \ (Another word than closure.fs's none-pass.)
 : nobody's ( name -- false ) none-pass ;
@@ -689,8 +712,8 @@ lf-bridge set-current
 : ks-busy? ( -- flag ) ks ks-kenv @ 0<> context-in-job? or ;
 : ks-own-base? ( -- flag ) kss-open? if kss-base# 1 = else false then ;
 : ks-ask ( cinfo fuel xt -- )
-  ks ks-question !  own-budget  ks ks-asked !  lf-diag-clear
-  ['] question-step catch  0 ks ks-question ! throw ;
+  {: q :}  own-budget  ks ks-asked !  0 ks ks-stray !  lf-diag-clear
+  ['] question-step q with-question ;
 : ks-apart ( i*x kenv|0 xt -- j*x )
   mine-hook @ {: before :}  swap apart apart-file !  true apart apart-on !
   ['] nobody's mine!  catch  before mine!  apart /apart erase  throw ;

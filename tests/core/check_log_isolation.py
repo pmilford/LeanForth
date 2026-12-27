@@ -92,7 +92,7 @@ SWITCHES = {
 NAME_LOOKUP = {"evaluate", "find", "sfind", "find-name", "search-wordlist", "included",
                "required", "include-file",
                "execute-parsing", "(find)", "evaluate-in", "macro-read", "macro-define",
-               "macro-optimizer", "macro-words", "set-optimizer", "opt:"}
+               "macro-optimizer", "macro-words", "set-optimizer", "in-place", "opt:"}
 # The layers that run program text by design: the authoring words and the
 # verified-program runner evaluate what a user wrote, and the translation
 # route's runtime builds its word tables from text (src/rt/words.fs); the
@@ -113,7 +113,7 @@ DEFINES_TEXT_WORD = {
     pathlib.Path("src/lib/module.fs"): {"evaluate", "evaluate-in"},
     pathlib.Path("src/lib/macro.fs"): {"evaluate", "evaluate-in", "search-wordlist", "find",
                                        "macro-read", "macro-define", "macro-optimizer",
-                                       "macro-words", "set-optimizer"},
+                                       "macro-words", "set-optimizer", "in-place"},
 }
 # The words that open a definition, each with the one that closes it. Every layer may define a
 # word with macro: (src/lib/macro.fs; rt-macro: is the runtime's), whose text is the file's own,

@@ -32,7 +32,6 @@
 \   staged-how ( d1 d2 -- how )  how two constants of one name compare
 \   staged-theorem? ( d1 d2 -- flag )  module-parts.fs's same-theorem? of the two
 \   staged-free ( -- )
-\   tier-name ( id tier -- name )  a name of a tier as a new Lean Name
 \
 \ Example (lines in a text, the module's constant beside it):
 \   staged-new  ' lines staged-put drop  staged#  module-cinfos staged-cinfos drop
@@ -97,14 +96,7 @@ lf-bridge set-current
 \ (The stage has the block itself between a quotient and a type.)
 : staged-kind ( d -- kind )
   held-stage staged-kind@ dup stage-quot > if 1- then stage-axiom - ;
-lf-bridge-private set-current
-: text-part ( prefix id tier -- name )
-  2dup name-tag@ tag-name-num = if name-number@ cell-to-nat name-mk-num
-  else name-text@ mk-string name-mk-str then ;
 lf-bridge set-current
-: tier-name ( id tier -- name ) recursive
-  over 0= if 2drop 0 box exit then
-  2dup name-prefix@ over tier-name -rot text-part ;
 : staged-name ( d -- name ) held-stage staged-name@ held-tier tier-name ;
 : staged-safe? ( d -- flag )
   dup held-stage staged-unsafe? 0= swap held-stage staged-safety@ 0= and ;

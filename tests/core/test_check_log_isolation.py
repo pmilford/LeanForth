@@ -74,6 +74,9 @@ class LookupRule(unittest.TestCase):
         self.assertIn("src/kernel/k.fs: names macro: inside a definition", run.stdout)
         self.assertIn("src/kernel/k.fs: looks names up or runs text: ['macro-define']", run.stdout)
 
+    def test_no_layer_gives_a_word_an_optimizer(self):
+        self.refused(": k ( xt -- ) in-place ;\n", "looks names up or runs text: ['in-place']")
+
     def refused(self, text, why):
         self.write("src/kernel/k.fs", text)
         run = self.run_check()

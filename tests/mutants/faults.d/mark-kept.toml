@@ -76,7 +76,7 @@ reason = "a constant is taken, or an import blamed for an unsafe one, though a m
 [[fault]]
 id = "mark-seen-namesake"
 file = "src/bridge/recheck.fs"
-old = '''  2dup barred? if drop blame 0 exit then
+old = '''  unless-barred dup 0= if nip exit then
 '''
 new = ''''''
 test = "$GFORTH tests/bridge/recheck.fs"
@@ -101,8 +101,8 @@ reason = "a second constant of a name in module number 0 is not seen, since box 
 [[fault]]
 id = "mark-seen-unnamed"
 file = "src/bridge/recheck.fs"
-old = '''if drop blame 0 exit then'''
-new = '''if 2drop 0 exit then'''
+old = '''if drop dup blame 0 then ;'''
+new = '''if drop 0 then ;'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "the refusal of an unsafe declaration that names such an import calls it '[anonymous]'"
 
@@ -118,8 +118,8 @@ reason = "--trust-imports takes one of two hidden constants of a name, though no
 [[fault]]
 id = "mark-alone-forgotten"
 file = "src/bridge/recheck.fs"
-old = '''dup if cl-known? 0= else drop true then ;'''
-new = '''dup if left-out? else drop true then ;'''
+old = '''dup if dup cl-known? swap may-use? and then ;'''
+new = '''dup if left-out? 0= then ;'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "the first check, when no second follows, takes one of two safe constants of a name"
 

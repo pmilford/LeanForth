@@ -249,12 +249,45 @@ T{ base-named -> outcome-rejected 0 }T
 \ constant for an unsafe user.
 : taken-U ( kenv flag -- outcome n )
   ks-close ks-assumes! ks-enter drop  unit ks-need cl-outcome ks-assumed#  cl-again ks-leave ;
-: shape-of-U ( -- shape ) kss-base# lf-env lf-env-slot lf-slot-shape @ ;
+: shape-at ( d -- shape ) lf-env lf-env-slot lf-slot-shape @ ;
+: shape-of-U ( -- shape ) kss-base# shape-at ;
 T{ odd-unit false taken-U  odd-unit true taken-U -> outcome-rejected 0 outcome-ok 1 }T
 T{ full true taken-U shape-of-U  full false taken-U shape-of-U
    -> outcome-ok 1 0 0 lf-shape outcome-ok 0 0 0 lf-shape }T
 T{ flagged true taken-U shape-of-U -> outcome-ok 1 0 true lf-shape }T
 T{ s" w" unit prop 0 def with-w true true asked-of -> outcome-ok 2 }T
+\ Each type of a block has its own: T0 : Prop | mk and T1 : Prop -> Prop | mk p : T1 p, together;
+\ the shapes are those the kernel's check records.
+: T0 ( -- e ) s" T0" cst ;                  : T1 ( -- e ) s" T1" cst ;
+: T0.mk ( -- n ) s" T0" nm s" mk" nm. ;     : T1.mk ( -- n ) s" T1" nm s" mk" nm. ;
+: T-names ( -- list ) s" T0" nm s" T1" nm list2 ;
+: listed-both ( cinfo k -- cinfo ) over 0 ctor-get swap T-names ctor-set ;
+: T-inds ( kenv -- kenv' )
+  s" T0" nm none prop 0 0 T0.mk 0 box list-cons induct 3 listed-both with
+  s" T1" nm none prop prop all 0 1 T1.mk 0 box list-cons induct 3 listed-both with ;
+: T-mks ( kenv -- kenv' )
+  T0.mk none T0 s" T0" nm 0 0 ctor with
+  T1.mk none prop T1 0 bv app all s" T1" nm 0 1 ctor with ;
+: T-motives ( -- m0 m1 ) T0 prop all  prop T1 0 bv app prop all all ;
+: T-minors ( -- h0 h1 )
+  1 bv T0.mk none expr-mk-const app
+  prop  2 bv 0 bv app T1.mk none expr-mk-const 0 bv app app  all ;
+: under-all ( m0 m1 h0 h1 e -- e' ) all all all all ;
+: under-lam ( m0 m1 h0 h1 e -- e' ) lam lam lam lam ;
+: with-two ( cinfo -- cinfo ) dup 0 ctor-get  dup 4 2 box ctor-set  5 2 box ctor-set  1 listed-both ;
+: T0-rec ( -- cinfo )
+  s" T0" nm s" rec" nm. none  T-motives T-minors T0 4 bv 0 bv app all under-all  s" T0" nm 0 0
+  T0.mk 0 T-motives T-minors 1 bv under-lam rule  0 recursor with-two ;
+: T1-rec ( -- cinfo )
+  s" T1" nm s" rec" nm. none
+  T-motives T-minors  prop T1 0 bv app 4 bv 1 bv app 0 bv app all all  under-all  s" T1" nm 0 1
+  T1.mk 1 T-motives T-minors prop 1 bv 0 bv app lam under-lam rule  0 recursor with-two ;
+: two-types ( -- kenv ) none quotient T-inds T-mks T0-rec with T1-rec with ;
+: taken-T ( flag -- outcome shape0 shape1 )
+  ks-close ks-assumes!  two-types ks-enter drop  T0 ks-need cl-outcome cl-again ks-leave
+  kss-base# shape-at  kss-base# 1+ shape-at ;
+T{ true taken-T  false taken-T
+   -> outcome-ok 0 0 lf-shape 1 0 lf-shape  outcome-ok 0 0 lf-shape 1 0 lf-shape }T
 \ Its audit is that of any block: a constructor whose type is a loose variable is not taken.
 : loose-mk ( -- cinfo ) unit.mk none 0 bv s" U" nm 0 0 ctor ;
 T{ none quotient unit-ind with loose-mk with unit-rec with true taken-U -> outcome-invalid 0 }T
@@ -272,7 +305,7 @@ T{ none quotient typeless with unit-mk with unit-rec with said-of
    none quotient unit-ind with unit-rec with said-of  none quotient unit-ind with unit-mk with said-of
    -> exit-malformed false exit-undecided true exit-undecided true }T
 
-\ ---- The mark on a slot: set before it is looked at, on a block's first; its owner stays.
+\ ---- The mark on a slot, on a block's first; its owner stays.
 : slot-w ( -- d ) lf-input-count 1- ;
 T{ wrong-def true over-import 2drop
    slot-w ks-assumed? slot-w ks-library? slot-w ks-owner 0<> kss-base# ks-assumed? 0 ks-assumed?
@@ -330,20 +363,39 @@ T{ ks-close true ks-assumes!  w-gone with-w s" t" w unit.mk none expr-mk-const t
    ks-code lf-diag-unknown-constant = -> false true }T
 \ The Environment has it after all: no bare name, nor when it is another's object there.
 T{ full ks-enter unit.mk unseen? s" gone" nm unseen? ks-leave -> outcome-ok false true }T
-\ One that the session has as an import of another Environment, where the kernel would know it: a
-\ limit of LeanForth's. And one that no line can name is refused as it is.
-: with-gone ( -- kenv ) s" gone" prop prop 1 def ci full ref swap with ;
-: gone-then ( decl -- outcome )   \ of w, after the other Environment's gone was needed
-  ks-close  with-gone ks-enter drop  gone ks-need cl-again ks-leave
-  with-w ks-enter drop  w ks-need cl-outcome  ks-leave ;
-T{ w-gone gone-then s" of another environment that" reason-has?  cl-again -> outcome-unsupported true }T
+\ One that no line can name is refused as it is, and asked for again it is asked for anew. No
+\ question is left set, also after a THROW.
 : w-nameless ( -- decl ) s" w" prop 0 box none expr-mk-const 1 def ;
-T{ w-nameless true over-import -> outcome-invalid 0 }T
+T{ w-nameless true over-import  ks ks-question @  0 box has-slot? -> outcome-invalid 0 0 false }T
+: bare-odd ( -- code ) full ks-enter drop  0 ['] bare-stepped catch nip  ks-leave ;   \ (no object)
+T{ bare-odd 0<> ks ks-question @ ks-close -> true 0 }T
 \ One without room for its slot: that is what is said.
 : roomless-name ( -- ) w-gone with-w ks-enter drop  [: w ks-need ;] with-room  ks-leave ;
 T{ ks-close true ks-assumes!  roomless-name cl-outcome s"  expressions, and " reason-has?
    -> outcome-full true }T
 cl-again
+
+\ ---- The same name in two Environments of the file's code: `both` has gone := U, `one` lacks it, and
+\ in each w := gone. In whatever order they come, over `one` the kernel's answer counts only when it
+\ did not look gone up: Lean's kernel would not find it there.
+: gone-U ( -- cinfo ) s" gone" prop unit 1 def ci ;
+: one ( -- kenv ) w-gone with-w ;
+: both ( -- kenv ) one gone-U with ;
+: strayed? ( -- flag )   \ what is said of the last refusal, as no refusal of Lean's
+  refusals 1- refusal@ dup refusal-code @ exit-undecided = swap refusal-lean? 0= and
+  s" used the constant 'gone' of another environment" detail-has? and ;
+T{ ks-close true ks-assumes!  both by-w added?  one by-w added? strayed? -> true false true }T
+T{ ks-close  one by-w added? strayed?  both by-w added?  one by-w added? strayed?
+   -> false false true false true }T
+T{ both by-w added?  one thm-unit added? -> true true }T   \ (none looked up)
+: s-over-w ( -- decl ) s" s" type0 prop 1 def ;
+T{ ks-close  both ks-enter  gone ks-need  cl-ok?  ks-leave  one s-over-w added?  one by-w added? strayed?
+   -> outcome-ok true true false true }T
+\ Neither its own refused slot nor an import that the Environment has is one of them, and the next
+\ check begins without.
+T{ ks-close  one by-w added?  ks ks-stray @  both by-w added?  ks ks-stray @ -> false 0 true 0 }T
+T{ one by-w added?  ks-strayed dup s" gone" nm name-eq swap dec  one thm-unit added?  ks ks-stray @
+   -> false 1 true 0 }T
 
 \ ---- The limit: each of the file's own has its full number of steps, until one has run out of more
 \ than late-fuel over an assumed import; the later ones have that many, or their own less.
@@ -354,14 +406,14 @@ cl-again
 T{ ks-close true ks-assumes!  w-is-U with-w 0 added-budget late?
    -> default-fuel false }T
 \ (The budget of the last check is set by hand: to run out of so many steps takes minutes.)
-: ended ( outcome budget -- ) lf-check-budget  7 1 rot own-verdict drop ;
+: ended ( outcome budget -- ) lf-check-budget  ks-ended drop ;
 : over-w-ended ( outcome budget -- n n )   \ the next two's budgets
   2>r ks-close true ks-assumes!  w-is-U with-w dup ref 0 added-budget drop  2r> ended
   dup ref 0 added-budget swap 1000 added-budget ;
 T{ outcome-exhausted late-fuel 1+ over-w-ended late? -> late-fuel 1000 heartbeat-steps * true }T
 T{ outcome-exhausted late-fuel over-w-ended late? -> default-fuel 1000 heartbeat-steps * false }T
 T{ outcome-rejected default-fuel over-w-ended late? -> default-fuel 1000 heartbeat-steps * false }T
-T{ outcome-exhausted ks-spent outcome-ok ks-spent -> outcome-exhausted outcome-ok }T
+T{ outcome-exhausted ks-ended outcome-ok ks-ended -> outcome-exhausted outcome-ok }T
 \ Without an assumed import nothing is late, however it ended; and the next session begins anew.
 T{ ks-close false ks-assumes!  full ref thm-unit added?  outcome-exhausted default-fuel ended late?
    -> true false }T

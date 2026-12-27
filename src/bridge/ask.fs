@@ -309,7 +309,8 @@ defer reach-locals ( e -- )
   swap counted 0 box thm-new dup kind-thm cinfo-new swap dec ;
 : step-run ( e -- )
   outcome-unknown aq aq-outcome !
-  question-cinfo dup default-fuel ['] question ks-ask dec  aq aq-outcome @ ks-spent drop ;
+  question-cinfo dup default-fuel ['] question ks-ask dec
+  aq aq-outcome @ ks-ended aq aq-outcome ! ;
 \ The answer may lack an mdata that Lean's has: one of the question's own or of a
 \ constant. For check, only when it still may with the constants that its type is made of.
 : may-lack? ( -- flag )
@@ -348,15 +349,16 @@ defer reach-locals ( e -- )
   lost-noted  ks-code rule-msg text-exc lean-refuses ;
 : no-verdict-text ( -- s )
   ks-broken? if s" the kernel session has stopped" msg-new exit then
+  ks-strayed ?dup if stray-text exit then
   s" its check ended without one: " msg-new aq aq-outcome @ outcome-text msg+ ;
 \ (Lean's own exception for each question, when the kernel looked for a constant that the
 \ Environment lacks.)
-: rejected ( -- r )
+: refusal-answer ( -- r )
   unseen-exc ?dup if except-error exit then
   ks-code ruled? if kernel-refused else no-verdict-text unanswered then ;
 : given ( e -- r )
   aq aq-outcome @ dup ok? if drop answer-given exit then nip
-  outcome-rejected = if rejected else no-verdict-text unanswered then ;
+  outcome-rejected = if refusal-answer else no-verdict-text unanswered then ;
 : step-taken ( e -- r )
   dup step-run given ;
 \ Why the closed term cannot be asked, or 0 and the session is entered.

@@ -6,8 +6,8 @@
 [[fault]]
 id = "trwitt-off-hook-left"
 file = "src/bridge/session.fs"
-old = '''  false ks-assumes!  ks-over 2 cells'''
-new = '''  ks-over 2 cells'''
+old = '''  false ks-assumes!  ks-over over-mine'''
+new = '''  ks-over over-mine'''
 test = "$GFORTH tests/bridge/session.fs"
 reason = "the first check's rule stays on for the pass, or the file, after it, whose verdicts count"
 
@@ -81,8 +81,8 @@ reason = "after one that ran out of its steps, each later declaration over an en
 [[fault]]
 id = "trwitt-ask-fuel"
 file = "src/bridge/session.fs"
-old = '''ks ks-question !  own-budget'''
-new = '''ks ks-question !  lf-check-budget'''
+old = '''{: q :}  own-budget'''
+new = '''{: q :}  lf-check-budget'''
 test = "$GFORTH tests/bridge/session.fs"
 reason = "after one that ran out of its steps, each later question over an endless import runs for twenty minutes"
 
@@ -105,8 +105,8 @@ reason = "with --trust-imports, where no second check follows, what was never ch
 [[fault]]
 id = "trwitt-any-file"
 file = "src/bridge/recheck.fs"
-old = '''else 0 0 0 ks-over! then  ks-assumes! ;'''
-new = '''else 0 0 0 ks-over! then  drop true ks-assumes! ;'''
+old = '''else 0 0 0 then ks-over!  ks-assumes! ;'''
+new = '''else 0 0 0 then ks-over!  drop true ks-assumes! ;'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "a file without the header, checked once, assumes a wrong import"
 
@@ -147,8 +147,8 @@ reason = "a wrong constant of no module has the module of number -1 looked up (c
 id = "trwitt-limit-stays"
 file = "src/bridge/session.fs"
 old = '''  lf-check-over lf-env-finish lf-meter-stop ;
-\ The word that'''
+\ An import of'''
 new = '''  lf-check-over lf-env-finish ;
-\ The word that'''
+\ An import of'''
 test = "$GFORTH tests/bridge/session.fs"
 reason = "after an assumed import the stores stay under the memory limit of a check that has ended"

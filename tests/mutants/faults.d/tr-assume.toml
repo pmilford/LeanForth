@@ -60,6 +60,30 @@ test = "$GFORTH tests/bridge/session.fs"
 reason = "an assumed block has no shape: the kernel has no projection or eta over its types"
 
 [[fault]]
+id = "assume-shape-first"
+file = "src/bridge/session.fs"
+old = '''do i recorded-shape'''
+new = '''do 0 recorded-shape'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "each type of a block gets the first one's shape: eta and projections over a type that has none"
+
+[[fault]]
+id = "assume-shape-plain"
+file = "src/bridge/session.fs"
+old = '''dup lf-ity-indices lf-more-field swap'''
+new = '''dup lf-ity-indices lf-more-field drop 0 swap'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "a type with indices counts as one without: eta and projections over it"
+
+[[fault]]
+id = "assume-bare-after-asked"
+file = "src/bridge/add-decl.fs"
+old = '''0 kd kd-asks !  false kd kd-bare ! ;'''
+new = '''0 kd kd-asks ! ;'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "after a question a declaration that names a missing constant is run through the kernel for Lean's own answer"
+
+[[fault]]
 id = "assume-block-unaudited"
 file = "src/bridge/session.fs"
 old = '''['] lf-ind-audit ok-and'''
@@ -106,28 +130,102 @@ reason = "a constant of another shape in the Environment is passed over as if it
 [[fault]]
 id = "assume-bare-each-time"
 file = "src/bridge/session.fs"
-old = '''  dup ks ks-bare nmap-has? if drop else bare-new then true ;'''
+old = '''  dup has-slot? if drop else bare-new then true ;'''
 new = '''  bare-new true ;'''
 test = "$GFORTH tests/bridge/session.fs"
 reason = "each use of a hidden name takes a slot more"
 
 [[fault]]
-id = "assume-bare-another"
+id = "assume-stray-unnoted"
 file = "src/bridge/session.fs"
-old = '''  dup ks-library-of if drop other-known drop exit then
-  dup stand-in'''
-new = '''  dup stand-in'''
+old = '''if lf-check-declaration strays-noted exit then'''
+new = '''if lf-check-declaration exit then'''
 test = "$GFORTH tests/bridge/session.fs"
-reason = "a name that the file's Environment lacks means what another Environment of the file's code had, unfolded where Lean stops"
+reason = "a constant that the file's Environment lacks is unfolded, as another Environment of the file's code had it: accepted where Lean stops"
+
+[[fault]]
+id = "assume-stray-unasked"
+file = "src/bridge/session.fs"
+old = '''  execute strays-noted lf-meter-stop'''
+new = '''  execute lf-meter-stop'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "a question answers over a constant that its Environment lacks, and the file's code goes on with the answer"
+
+[[fault]]
+id = "assume-stray-kept"
+file = "src/bridge/session.fs"
+old = '''  0 ks ks-stray !  lf-diag-clear
+  ['] step-lines'''
+new = '''  lf-diag-clear
+  ['] step-lines'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "every declaration after one that looked such a constant up is refused"
+
+[[fault]]
+id = "assume-stray-kept-asked"
+file = "src/bridge/session.fs"
+old = '''ks ks-asked !  0 ks ks-stray !'''
+new = '''ks ks-asked !'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "every question after one that looked such a constant up has no answer"
+
+[[fault]]
+id = "assume-stray-untold"
+file = "src/bridge/session.fs"
+old = '''if drop outcome-unsupported then ;
+lf-bridge-private'''
+new = '''drop then ;
+lf-bridge-private'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "the kernel's word over such a constant is told to the file's code"
+
+[[fault]]
+id = "assume-stray-any"
+file = "src/bridge/session.fs"
+old = '''  lf-input-name lean-name dup kenv-finds 0= swap dec ;'''
+new = '''  drop true ;'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "each declaration that looks an import up is refused: no file with a header is accepted"
+
+[[fault]]
+id = "assume-twins-unread"
+file = "src/bridge/recheck.fs"
+old = '''dup if dup may-use? 0= if unless-barred then then nip ;'''
+new = '''nip ;'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "a right import over a safe constant is told as unsafe, status 4, because the file sees another of that name"
+
+[[fault]]
+id = "assume-twins-own"
+file = "src/bridge/recheck.fs"
+old = '''if dup mp-found if own-clashing exit then then  drop true ;'''
+new = '''drop drop true ;'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "a right import over a hidden safe constant is told as unsafe, status 4, because the file has an unsafe one of that name"
+
+[[fault]]
+id = "assume-twins-known"
+file = "src/bridge/recheck.fs"
+old = '''dup cl-known? swap may-use? and then ;'''
+new = '''cl-known? then ;'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "the file's own unsafe constant, which is known, is never asked for: the import that means the module's is blamed"
+
+[[fault]]
+id = "assume-twins-always"
+file = "src/bridge/recheck.fs"
+old = '''dup may-use? 0= if unless-barred then then nip ;'''
+new = '''unless-barred then nip ;'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "the first check reads the modules that Lean left out for every import"
 
 [[fault]]
 id = "assume-bare-roomless"
 file = "src/bridge/session.fs"
-old = '''if drop else dup with-reason drop refused then ;'''
-new = '''if drop else drop then ;'''
+old = '''  outcome outcome-rejected = if'''
+new = '''  true if'''
 test = "$GFORTH tests/bridge/session.fs"
-reason = "a name without room for its slot is taken as written"
-equivalent = "the line of the import that names it is written next, and fails as this one did, with the same outcome: it needs room for one expression more, and cannot name what this line could not"
+reason = "a name that got no slot is taken as one that has: the next import that names it is refused for another reason"
 
 [[fault]]
 id = "assume-late-never"
@@ -140,8 +238,8 @@ reason = "each declaration over an endless import runs for its full number of st
 [[fault]]
 id = "assume-late-at-once"
 file = "src/bridge/session.fs"
-old = '''  dup outcome-exhausted =  budget@'''
-new = '''  true  budget@'''
+old = '''  outcome-exhausted =  budget@'''
+new = '''  drop true  budget@'''
 test = "$GFORTH tests/bridge/session.fs"
 reason = "every declaration after the first has the lower limit, though none ran out: Mathlib's dearest get status 3"
 
@@ -166,15 +264,15 @@ reason = "in a session whose imports are all checked an honest slow file has the
 [[fault]]
 id = "assume-late-undeclared"
 file = "src/bridge/session.fs"
-old = '''if outcome ks-spent exit then'''
-new = '''if outcome exit then'''
+old = '''stepped ks-ended own-verdict ;'''
+new = '''stepped own-verdict ;'''
 test = "$GFORTH tests/bridge/session.fs"
 reason = "a declaration that ran out is not noted"
 
 [[fault]]
 id = "assume-late-unasked"
 file = "src/bridge/ask.fs"
-old = '''  aq aq-outcome @ ks-spent drop ;'''
+old = '''  aq aq-outcome @ ks-ended aq aq-outcome ! ;'''
 new = ''' ;'''
 test = "$GFORTH tests/bridge/ask.fs"
 reason = "a question that ran out is not noted: each one more takes twenty minutes"
@@ -198,8 +296,8 @@ reason = "a constant that the Environment has, and the kernel was not given, is 
 [[fault]]
 id = "assume-lone-first"
 file = "src/bridge/recheck.fs"
-old = '''dup if named-pass else'''
-new = '''dup if ['] shown-finds 0 ['] met-mine? ks-over! else'''
+old = '''dup if ['] exported-finds 0'''
+new = '''dup if ['] shown-finds 0'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "the first check, when a second follows, reads the hidden parts of the modules and gives axioms for names"
 

@@ -172,7 +172,8 @@ T{ s" x" A 0 bv 1 lam-as query s" x" nm A A 1 expr-mk-forall answers? kernel-bar
 : made-marked ( -- e ) A a0 A marked 0 bv lam x-let ;
 T{ notes-off made-marked prop app ' query blind thrown obj-tag kernel-bare? lost? -> 9 true true }T
 T{ made-marked prop app query dup 9 exact-throw? swap 3 thrown-term A marked A marked all expr=? -> true true }T
-\ Too deep: no place, and told.
+\ Too deep: no place, and told. (Gforth 0.7.3 needs the stack sizes of scripts/gforth-options for
+\ the first, which make and scripts/test-hosts.py give it: its own return stack is too small.)
 : deep-fault ( n -- e ) bad swap 0 ?do f0 swap app loop ;
 T{ notes-off 900 deep-fault 9 bad throws? -> true }T
 T{ 1100 deep-fault query s" application type mismatch" heading-only? -> true }T
@@ -827,6 +828,21 @@ ks-close
 \ A constant put there without the kernel, which the file declares later in another way.
 : q2-put ( -- env ) s" q2" type0 prop 1 def info-of honest ref list-cons ;
 T{ q2-put no-lctx s" q2" cst kernel-check made-elsewhere? s" q2" A a0 thm added? -> true 1 }T
+\ Where the imports are assumed: the file sees Oq := Hq and not Hq := A, which another Environment
+\ of its code has. The kernel then finds Hq, and Lean's does not: no answer, before a declaration
+\ over that Environment and after it.
+s" Oq" prop s" Hq" cst 1 def info-of env ref list-cons constant lacks-Hq
+s" Hq" prop A 1 def info-of lacks-Hq ref list-cons constant has-Hq
+: Oq-asked ( e -- r ) lacks-Hq ref no-lctx rot A kernel-is-def-eq ;
+: Oq-is-A ( -- r ) s" Oq" cst Oq-asked ;
+: over-Hq ( env -- tag ) ref s" q9" s" Oq" cst a0 thm add obj-tag ;
+ks-close  lacks-Hq file!  true ks-assumes!  notes-off
+T{ Oq-is-A exc#  has-Hq over-Hq  Oq-is-A s" 'Hq' of another environment" eq-gives-none? -> 0 1 true }T
+T{ A Oq-asked type-of unbox notes-now  lacks-Hq over-Hq  A Oq-asked type-of unbox -> 1 0 0 1 }T
+\ A question about a missing name leaves a later declaration its own check of the names.
+T{ s" gone" cst query exc#  lf-diag-clear  env ref s" q8" prop s" gone" cst 1 def add exc#  ks-code
+   -> 0 0 0 }T
+ks-close  false ks-assumes!  honest file!  notes-off
 \ Without a file's import nothing is known to be the file's: only a term that needs no
 \ constant is asked.
 0 file!

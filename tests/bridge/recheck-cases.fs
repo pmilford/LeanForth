@@ -609,6 +609,17 @@ T{ s" u" verdict s" u" s" it uses the imported 'e', which LeanForth cannot check
   a-info ref e ref s" mid" A s" bad" cst 1 def ci 1 bad-ax 4 md-part module+ ;
 behind
 T{ over-e bad-said -> 0 false outcome-ok 4 true }T
+\ When the file sees both, and no other module has the name, the import is at fault. And one of the
+\ file's own that is unsafe is not what an import means that a module's hidden one is right for.
+: both-seen ( -- )
+  s" e" A s" bad" cst 1 def ci {: e :}
+  world{ P a-info ref 1 bad-ax e ref 3 md-part a-info ref 1 bad-ax e 3 md-part module+ ;
+both-seen T{ over-e mp-modules -> 4 true 1 }T
+: own-and-hidden? ( -- flag ) s" t" s" two constants named 'bad', in this file and in P" why? ;
+0 bad-ax seen-over  s" bad" A 1 ax s" bad" over-e-by 2drop
+T{ over-e own-and-hidden? -> 2 false true }T
+0 bad-ax seen-over  unfollowed  s" bad" A 1 ax s" bad" over-e-by 2drop
+T{ over-e own-and-hidden? -> 2 false true }T
 \ Two modules have a hidden constant of that name, one of them marked: which one the body
 \ means is not known, so the import is not called wrong.
 : twice-bad ( cinfo cinfo2 -- )   \ the file sees e : A := bad in P; bad is in Q too
@@ -642,7 +653,9 @@ T{ over-v mp-modules v-refused? marked-A? -> 0 false false 0 outcome-ok 2 true f
 world{ false 1 Q-with-A  s" A" v-over 0 Plain's-A  unfollowed
 T{ over-v marked-A? mp-modules -> 2 false true false 3 }T
 world{ true 1 Q-with-A  s" A" v-over 0 Plain's-A
-T{ over-v marked-A? mp-modules -> 4 false false true 0 }T
+T{ over-v marked-A? mp-modules -> 2 false true false 3 }T
+world{ true 1 Q-with-A  s" A" v-over 0 Plain's-A  missing on
+T{ over-v marked-A? s" t" s" no such module" why? -> 2 false false false true }T
 world{ true 1 Q-with-A  s" A" v-over 0 Plain's-A  unfollowed
 T{ over-v marked-A? -> 2 false true false }T
 world{ false 1 Q-with-A  s" mid" v-over mid-A Plain's-A

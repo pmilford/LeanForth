@@ -12,7 +12,7 @@
 # it is neither the same nor 6 for 0, and "trusted-says" and "trusted-never" ask of that report. A wrong
 # hidden proof gives 6 there: that is what the switch does not check, and why the status is never 0.
 # The first check takes every import unchecked, and a constant that the file does not see is a name there (ADR 0024, the amendment "the
-# first check takes imports as Lean does"): the cases assumed-*, blocks-*, hidden-*. hidden-name-projected, -asked and -answered hold a
+# first check takes imports as Lean does"): the cases assumed-*, blocks-*, hidden-*, another-*. hidden-name-projected, -asked and -answered hold a
 # known difference from Lean (plan row 9.4.9zzi), and so does binder-name-asked.
 === module A
 module
@@ -803,6 +803,45 @@ run_cmd
   raw `overTy (nat 3) (mkConst ``qTy)
   raw `overProof (mkConst ``qT) (mkConst ``True)
   raw `overNone (nat 3)
+end
+=== module Others
+module
+public meta import Lean
+public meta import Raw
+meta import all Lean.Environment
+open Lean Elab Command
+public meta section
+/- of a second Kernel.Environment that a file's code makes and never puts in place, over Hides, whose q the file does not see -/
+def q : Name := mkPrivateNameCore `Hides `q
+def sameAs (name : Name) (a b : Expr) : Declaration := .thmDecl { name, levelParams := [], type := eqOf (mkConst ``Nat) a b, value := reflOf (mkConst ``Nat) a }
+def qIs (k : Nat) (name : Name := q) : DefinitionVal := { name, levelParams := [], type := mkConst ``Nat, value := nat k, hints := .abbrev, safety := .safe }
+def own : CoreM Kernel.Environment := return (← getEnv).toKernelEnv
+def withQ (k : Nat) : CoreM Kernel.Environment := return (← own).add (.defnInfo (qIs k))
+def allOfHides : CoreM Environment := importModules #[{ module := `Init }, { module := `Hides, importAll := true }] {} (level := .private)
+def said (r : Except Kernel.Exception α) : String := match r with | .ok _ => "ok" | .error (.unknownConstant _ n) => s!"unknown {n}" | .error _ => "no"
+def tried (what : String) (k : Kernel.Environment) (d : Declaration) : CoreM Unit := do logInfo m!"{what}: {said (k.addDeclCore 0 1000 d none)}"
+def declareAnswer (yes : Bool) : CoreM Unit :=
+  addDecl <| .defnDecl { name := `answer, levelParams := [], hints := .abbrev, safety := .safe, type := mkConst ``Bool, value := mkConst (if yes then ``true else ``false) }
+end
+=== module SeenA
+module
+public section
+unsafe def A : Nat := 1
+end
+=== module LeftA
+module
+public section
+@[expose] def A : Nat := 1
+end
+=== module OverA
+module
+import all LeftA
+public meta import Lean
+open Lean Elab Command
+public section
+run_cmd liftCoreM do
+  addDecl (forceExpose := true) (.defnDecl { name := `v, levelParams := [], hints := .abbrev, safety := .safe, type := mkConst ``Nat, value := .app (mkConst ``Nat.succ) (mkConst ``A) })
+theorem pv : v = v := rfl
 end
 === module HidesRec
 module
@@ -2370,6 +2409,229 @@ run_cmd liftCoreM do
   let yes ← try addDecl <| .thmDecl { name := `t, levelParams := [], type := eq (mkConst `overQ) (mkRawNatLit 5), value := mkApp2 (mkConst ``Eq.refl [1]) N (mkConst `overQ) }; pure true catch e => logInfo e.toMessageData; pure false
   logInfo m!"and then: {yes}"
 theorem apart : True := trivial
+=== case another-import-later
+lean 1
+status 1
+says x0: rejected: it uses an unknown constant
+says t: not supported yet by LeanForth: LeanForth's kernel used the constant '_private.Hides.0.q' of another environment that the file's code used, and this one lacks it
+module
+import Hides
+meta import Others
+public meta import Lean
+open Lean Elab Command
+/- the hidden name is met first; then an Environment of the file's code imports it -/
+theorem apart : True := trivial
+set_option Elab.async false in
+run_cmd liftCoreM do
+  tried "first" (← own) (sameAs `x0 (mkConst `overQ) (nat 3))
+  tried "other" (← allOfHides).toKernelEnv (sameAs `x (mkConst q) (nat 3))
+  addDecl (sameAs `t (mkConst `overQ) (nat 3))
+=== case another-put-later
+lean 1
+status 1
+says x0: rejected: it uses an unknown constant
+says t: not supported yet by LeanForth: LeanForth's kernel used the constant '_private.Hides.0.q' of another environment that the file's code used, and this one lacks it
+module
+import Hides
+meta import Others
+public meta import Lean
+open Lean Elab Command
+/- the same, and the other Environment got it without the kernel -/
+theorem apart : True := trivial
+set_option Elab.async false in
+run_cmd liftCoreM do
+  tried "first" (← own) (sameAs `x0 (mkConst `overQ) (nat 3))
+  tried "other" (← withQ 3) (sameAs `x (mkConst q) (nat 3))
+  addDecl (sameAs `t (mkConst `overQ) (nat 3))
+=== case another-user-first
+lean 1
+status 2
+says t: not supported yet by LeanForth: LeanForth's kernel used the constant '_private.Hides.0.q' of another environment that the file's code used, and this one lacks it
+module
+import Hides
+meta import Others
+public meta import Lean
+open Lean Elab Command
+/- the import over the hidden name is used in the other Environment first -/
+theorem apart : True := trivial
+set_option Elab.async false in
+run_cmd liftCoreM do
+  tried "other" (← withQ 3) (sameAs `x (mkConst `overQ) (nat 3))
+  addDecl (sameAs `t (mkConst `overQ) (nat 3))
+=== case another-name-first
+lean 1
+status 2
+says t: not supported yet by LeanForth: LeanForth's kernel used the constant '_private.Hides.0.q' of another environment that the file's code used, and this one lacks it
+module
+import Hides
+meta import Others
+public meta import Lean
+open Lean Elab Command
+/- the hidden name itself is used in the other Environment first -/
+theorem apart : True := trivial
+set_option Elab.async false in
+run_cmd liftCoreM do
+  tried "other" (← withQ 3) (sameAs `x (mkConst q) (nat 3))
+  addDecl (sameAs `t (mkConst `overQ) (nat 3))
+=== case another-declared
+lean 1
+status 1
+says t: rejected: it uses an unknown constant
+trusted 2
+module
+import Hides
+meta import Others
+public meta import Lean
+open Lean Elab Command
+/- the kernel gives the name to the other Environment as a declaration of the file's code -/
+theorem apart : True := trivial
+set_option Elab.async false in
+run_cmd liftCoreM do
+  let .ok k := (← own).addDeclCore 0 1000 (.defnDecl (qIs 3)) none | throwError "refused"
+  tried "other" k (sameAs `x (mkConst `overQ) (nat 3))
+  addDecl (sameAs `t (mkConst `overQ) (nat 3))
+=== case another-answered-yes
+lean 1
+status 2
+says Lean.Kernel.isDefEq: not supported yet by LeanForth
+trusted 6
+module
+import Hides
+meta import Others
+public meta import Lean
+open Lean Elab Command
+/- what the file declares hangs on isDefEq's answer after the other Environment was used -/
+theorem apart : True := trivial
+set_option Elab.async false in
+run_cmd liftCoreM do
+  tried "other" (← withQ 3) (sameAs `x (mkConst `overQ) (nat 3))
+  declareAnswer (match Kernel.isDefEq (← getEnv) {} (mkConst `overQ) (nat 3) with | .ok b => b | .error _ => false)
+theorem isTrue : answer = true := rfl
+=== case another-answered-wrong
+lean 1
+status 2
+says Lean.Kernel.isDefEq: not supported yet by LeanForth
+trusted 6
+module
+import Hides
+meta import Others
+public meta import Lean
+open Lean Elab Command
+/- the same, and the other Environment's value is not the module's -/
+theorem apart : True := trivial
+set_option Elab.async false in
+run_cmd liftCoreM do
+  tried "other" (← withQ 7) (sameAs `x (mkConst `overQ) (nat 7))
+  declareAnswer (match Kernel.isDefEq (← getEnv) {} (mkConst `overQ) (nat 7) with | .ok b => b | .error _ => false)
+theorem isTrue : answer = true := rfl
+=== case another-dropped
+says apart: accepted; axioms: none
+prints asked: unknown foo
+trusted 2
+module
+import Hides
+meta import Others
+public meta import Lean
+open Lean Elab Command
+/- a name that only a dropped Environment of the file's code had is a name: right in Lean -/
+theorem apart : True := trivial
+set_option Elab.async false in
+run_cmd liftCoreM do
+  let .ok k := (← own).addDeclCore 0 1000 (.defnDecl (qIs 3 `foo)) none | throwError "refused"
+  tried "other" k (sameAs `x (mkConst `foo) (nat 3))
+  let .ok r := Kernel.whnf (← getEnv) {} (mkConst `foo) | throwError "whnf"
+  if r == nat 3 then throwError "unfolded"
+  logInfo m!"asked: {said (Kernel.isDefEq (← getEnv) {} (mkConst `foo) (nat 3))}"
+=== case another-asked-of
+lean 1
+status 1
+says x0: rejected: it uses an unknown constant
+says t: rejected: it uses an unknown constant
+module
+import Hides
+meta import Others
+public meta import Lean
+open Lean Elab Command
+/- the question is about the other Environment, which the file's code imported -/
+theorem apart : True := trivial
+set_option Elab.async false in
+run_cmd liftCoreM do
+  tried "first" (← own) (sameAs `x0 (mkConst `overQ) (nat 3))
+  logInfo m!"{(Kernel.isDefEq (← allOfHides) {} (mkConst `overQ) (nat 3)).toOption}"
+  addDecl (sameAs `t (mkConst `overQ) (nat 3))
+=== case another-answered-no
+lean 1
+status 2
+says Lean.Kernel.isDefEq: not supported yet by LeanForth
+trusted 6
+module
+import Hides
+meta import Others
+public meta import Lean
+open Lean Elab Command
+/- an answer, where Lean's kernel throws -/
+theorem apart : True := trivial
+set_option Elab.async false in
+run_cmd liftCoreM do
+  tried "other" (← withQ 7) (sameAs `x (mkConst `overQ) (nat 7))
+  match Kernel.isDefEq (← getEnv) {} (mkConst `overQ) (nat 3) with
+  | .ok b => logInfo m!"{b}"
+  | .error _ => throwError "stopped"
+=== case another-caught
+status 2
+says Lean.Kernel.isDefEq: not supported yet by LeanForth
+prints stopped
+trusted 1
+module
+import Hides
+meta import Others
+public meta import Lean
+open Lean Elab Command
+/- the file expects Lean's exception: right in Lean, and a limit here -/
+theorem apart : True := trivial
+set_option Elab.async false in
+run_cmd liftCoreM do
+  tried "other" (← withQ 3) (sameAs `x (mkConst `overQ) (nat 3))
+  match Kernel.isDefEq (← getEnv) {} (mkConst `overQ) (nat 3) with
+  | .ok _ => throwError "taken"
+  | .error _ => logInfo "stopped"
+=== case another-between
+status 2
+says t2: not supported yet by LeanForth: LeanForth's kernel used the constant '_private.Hides.0.q' of another environment that the file's code used, and this one lacks it
+prints again: no
+trusted 6
+module
+import Hides
+meta import Others
+public meta import Lean
+open Lean Elab Command
+/- asked of the file's Environment before and after the other one; the second answer is no longer the first -/
+theorem apart : True := trivial
+set_option Elab.async false in
+run_cmd liftCoreM do
+  tried "first" (← own) (sameAs `x0 (mkConst `overQ) (nat 3))
+  tried "other" (← allOfHides).toKernelEnv (sameAs `u (mkConst q) (nat 3))
+  tried "again" (← own) (sameAs `t2 (mkConst `overQ) (nat 3))
+=== case seen-unsafe-namesake
+status 2
+says t: not supported yet by LeanForth: it uses the imported 'A': two constants named 'A', in SeenA and LeftA
+module
+import SeenA
+import OverA
+/- v is right: its A is LeftA's, which the file does not see; the one that it sees is unsafe -/
+theorem t : v = v := rfl
+=== case own-unsafe-namesake
+status 2
+says t: not supported yet by LeanForth: it uses the imported 'A': two constants named 'A', in this file and in LeftA
+module
+import OverA
+/- the same with one of the file's own -/
+public unsafe def A : Nat := 2
+theorem t : v = v := rfl
+=== case left-safe-one
+module
+import OverA
+theorem t : v = v := rfl
 === case relaxed-over-wrong
 status 1
 says viaBad: rejected: it uses the imported 'wrongCert', which LeanForth's kernel rejected; it is of the module Needs, and Lean does not check imports

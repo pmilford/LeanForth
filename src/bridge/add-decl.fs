@@ -618,6 +618,13 @@ lf-diag-non-valid 1+ ' no-exc xt-table: named-rules
   s" LeanForth has checked the constant '" msg-new swap msg-name+
   s" ' of another environment that the file's code used, and the file has another" msg+
   exit-undecided unchecked-exc ;
+\ One that the declaration or question reached, and the Environment of the call lacks.
+: stray-text ( name -- s )   \ name consumed
+  dup s" LeanForth's kernel used the constant '" quoting swap dec
+  s"  of another environment that the file's code used, and this one lacks it" msg+ ;
+: other-env-exc ( -- exc | 0 )
+  ks-clash ?dup if clash-exc exit then
+  ks-strayed dup if stray-text exit-undecided unchecked-exc then ;
 \ how ( e -- x | 0 ) asked of each of the declaration's terms, until one gives an x.
 : sessioned? ( decl -- flag )
   decl-kind dup simple-kind? over kind-induct = or swap kind-mutual = or ;
@@ -637,7 +644,7 @@ lf-diag-non-valid 1+ ' no-exc xt-table: named-rules
 : stand-in-of ( e -- name | 0 ) ['] stands-in? const-first ;
 : user-noted ( -- ) ['] stand-in-of decl-first ?dup if user-told then ;
 : verdict-exc ( outcome -- exc )
-  ks-clash ?dup if nip clash-exc exit then
+  other-env-exc ?dup if nip exit then
   ks-slot 0< if no-verdict exit then
   dup outcome-rejected = over outcome-invalid = or
   if drop refused-exc user-noted else undecided-exc then ;

@@ -120,15 +120,15 @@ reason = "a refused question to the kernel is noted but not reported"
 [[fault]]
 id = "question-ends-accepted"
 file = "src/bridge/session.fs"
-old = '''execute lf-meter-stop outcome-rejected lf-env-finish ;'''
-new = '''execute lf-meter-stop outcome-ok lf-env-finish ;'''
+old = '''execute strays-noted lf-meter-stop outcome-rejected lf-env-finish ;'''
+new = '''execute strays-noted lf-meter-stop outcome-ok lf-env-finish ;'''
 test = "$GFORTH tests/bridge/ask.fs"
 reason = "a question's slot ends accepted: whatever Lean's code asks would count as a declaration"
 
 [[fault]]
 id = "question-verdict-by-kernel"
 file = "src/bridge/session.fs"
-old = '''  execute lf-meter-stop outcome-rejected lf-env-finish ;'''
+old = '''  execute strays-noted lf-meter-stop outcome-rejected lf-env-finish ;'''
 new = '''  drop lf-check-declaration ;'''
 test = "$GFORTH tests/bridge/ask.fs"
 reason = "after a question the slot is judged as a declaration and can be accepted"
@@ -136,16 +136,16 @@ reason = "after a question the slot is judged as a declaration and can be accept
 [[fault]]
 id = "question-not-taken"
 file = "src/bridge/session.fs"
-old = '''  0 ks ks-question !  execute lf-meter-stop'''
-new = '''  execute lf-meter-stop'''
+old = '''  0 ks ks-question !  execute strays-noted'''
+new = '''  execute strays-noted'''
 test = "$GFORTH tests/bridge/ask.fs"
 reason = "the question stays in its place while it runs"
 
 [[fault]]
 id = "question-not-cleared"
 file = "src/bridge/session.fs"
-old = '''['] question-step catch  0 ks ks-question ! throw ;'''
-new = '''['] question-step catch  throw ;'''
+old = '''catch  0 ks ks-question !  throw ;'''
+new = '''catch  throw ;'''
 test = "$GFORTH tests/bridge/ask.fs"
 reason = "a question that wrote nothing is run in the place of the next declaration's check"
 
@@ -192,8 +192,8 @@ reason = "a first question over an Environment without the quotient leaves its s
 [[fault]]
 id = "question-throw-hidden"
 file = "src/bridge/session.fs"
-old = '''0 ks ks-question ! throw ;'''
-new = '''0 ks ks-question ! drop ;'''
+old = '''0 ks ks-question !  throw ;'''
+new = '''0 ks ks-question !  drop ;'''
 test = "$GFORTH tests/bridge/ask.fs"
 reason = "a THROW of the step hidden from the caller"
 
