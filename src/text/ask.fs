@@ -15,7 +15,7 @@
 \ have the sign, parentheses serve for both: the least level, and the most each side asks.
 \ The signs of Lean's own source are rows.fs's.
 \
-\ Example (the seeds of Lean loaded and bound; tests/text/ask.fs):
+\ Example (the seeds of Lean loaded and bound; tests/text/lean.fs):
 \   pmctx [: s" Nat.le_add_left" takes-of . ;] asking   \ prints 2
 \
 \ State: one record in the task's context, ak, during asking. Lean's own exceptions pass
@@ -25,6 +25,7 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
 require ./rows.fs
 require ../rt/interp.fs
 require ../bridge/decl.fs
+require ../bridge/closure.fs
 
 bridge-open
 import: name-of-text String.toName ( s -- name )

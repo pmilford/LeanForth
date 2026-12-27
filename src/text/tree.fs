@@ -14,7 +14,7 @@
 \       ictx' (both borrowed); below what it says stands the line of the made text, unless
 \       that is the user's own Lean text
 \
-\ Example: ictx [: stx tree-placed ;] placing   \ tests/text/tree.fs
+\ Example: ictx [: stx tree-placed ;] placing   \ tests/text/lean.fs
 \
 \ State: one record in the task's context, tr, during placing. The walk recurses as deep as
 \ the tree.

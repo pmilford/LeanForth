@@ -1,0 +1,158 @@
+# Planted faults of the reader of LeanForth texts (docs/user/LF_TEXT.md): a text read as another
+# one, an error told at another place, a statement printed as what it is not. The kernel judges what
+# Lean makes of a text; these are about whether it is the text that the user wrote.
+# Read with tests/mutants/faults.toml as one list.
+
+[[fault]]
+id = "text-no-parens"
+file = "src/text/piece.fs"
+old = '''2r> needs-parens? if parenthesized then ;'''
+new = '''2r> needs-parens? drop ;'''
+test = "$GFORTH tests/text/piece.fs"
+reason = "a b + c * is read as a + b * c: another statement than the one written"
+
+[[fault]]
+id = "text-open-end"
+file = "src/text/piece.fs"
+old = '''r> > 0= or ;'''
+new = '''r> 2drop ;'''
+test = "$GFORTH tests/text/piece.fs"
+reason = "a term whose right end is open reads on over the sign behind it"
+
+[[fault]]
+id = "text-arguments-turned"
+file = "src/text/read.fs"
+old = '''0 ?do rot argument +part loop swap +part ;'''
+new = '''0 ?do rot argument part+ loop swap +part ;'''
+test = "$GFORTH tests/text/read.fs"
+reason = "the values of a name are given to it in the opposite order"
+
+[[fault]]
+id = "text-sides-turned"
+file = "src/text/read.fs"
+old = '''  {: a b level left right :}'''
+new = '''  {: b a level left right :}'''
+test = "$GFORTH tests/text/read.fs"
+reason = "0 b < is read as b < 0"
+
+[[fault]]
+id = "text-own-end"
+file = "src/text/read.fs"
+old = '''  name-token ?own-end  true'''
+new = '''  name-token 2drop  true'''
+test = "$GFORTH tests/text/read.fs"
+reason = "end takes any name, so a missing end is not seen"
+
+[[fault]]
+id = "text-left-over"
+file = "src/text/read.fs"
+old = '''  2>r values 2 < if 2r> 2drop exit then'''
+new = '''  2>r true if 2r> 2drop exit then'''
+test = "$GFORTH tests/text/read.fs"
+reason = "a value left over is dropped without a word"
+
+[[fault]]
+id = "text-too-few"
+file = "src/text/read.fs"
+old = '''values 1- 2dup > if refuse-few then 2drop ;'''
+new = '''values 1- 2drop ;'''
+test = "$GFORTH tests/text/read.fs"
+reason = "a name with too few values takes what lies below the command's"
+
+[[fault]]
+id = "text-recovery-runs-on"
+file = "src/text/read.fs"
+old = '''  rd rd-closing @ if the-token end-passed? drop exit then'''
+new = ''''''
+test = "$GFORTH tests/text/read.fs"
+reason = "after a refused end the next command is passed over, and nobody is told"
+
+[[fault]]
+id = "text-first-refusal"
+file = "src/text/read.fs"
+old = '''  2r> rd rd-why-from ! rd rd-why slab-cut'''
+new = '''  2r> 2drop'''
+test = "$GFORTH tests/text/read.fs"
+reason = "the place of the error is that of a later one"
+
+[[fault]]
+id = "text-token-end"
+file = "src/text/piece.fs"
+old = '''if drop text-place 1+ else nip place-to @ then ;'''
+new = '''if drop text-place 1+ else drop text-place then ;'''
+test = "$GFORTH tests/text/piece.fs"
+reason = "a token's end is put before its last byte"
+
+[[fault]]
+id = "text-node-span"
+file = "src/text/tree.fs"
+old = '''from1 from2 min to1 to2 max w1 w2 or ;'''
+new = '''from1 to2 w1 w2 or ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "an error of an application is told at its first token in Lean's order"
+
+[[fault]]
+id = "text-optional-counted"
+file = "src/text/ask.fs"
+old = '''binding-domain left-out? 0= else'''
+new = '''binding-domain drop true else'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a name asks for the values that Lean's text leaves out"
+
+[[fault]]
+id = "text-two-meanings"
+file = "src/text/ask.fs"
+old = '''else 2drop takes-two then ;'''
+new = '''else drop then ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "of two names with other counts one is taken unasked"
+
+[[fault]]
+id = "text-second-command"
+file = "src/cli/text.fs"
+old = '''  dup more-text? if more-told false'''
+new = '''  dup more-text? if drop true'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "what stands behind the first command of a lean[ ]lean is left out in silence"
+
+[[fault]]
+id = "text-error-dropped"
+file = "src/cli/text.fs"
+old = '''  messages array-size  messages dec ;'''
+new = '''  0  messages dec ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a command with a parse error goes to the elaborator all the same"
+
+[[fault]]
+id = "text-refusal-silent"
+file = "src/cli/text.fs"
+old = '''if command-tree else refusal-told 0 then'''
+new = '''if command-tree else 0 then'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a command that cannot be read is left out, and the file is accepted without it"
+
+[[fault]]
+id = "text-hook-off"
+file = "src/cli/text.fs"
+old = '''s" .lf" text-ends? ;
+\ (No memory'''
+new = '''2drop false ;
+\ (No memory'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "Lean's own parser reads the LeanForth text"
+
+[[fault]]
+id = "text-proved-with-axiom"
+file = "src/cli/text.fs"
+old = '''  called-proved? if s" proved"'''
+new = '''  drop true if s" proved"'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a statement that rests on an axiom outside the allowlist is called proved"
+
+[[fault]]
+id = "text-added-of-another"
+file = "src/cli/text.fs"
+old = '''dup >r name-eq r> dec'''
+new = '''dup >r name-eq drop true r> dec'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a declaration is said to have the variables that Lean added to another"
