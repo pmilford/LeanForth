@@ -234,8 +234,9 @@ Approval status: proposed 2026-12-26, the owner's yes pending (branch `tr-fast`;
 - **In pass 1 of a file with a `module` header that pass 2 follows, no import is judged.** Each gets a slot after the kernel's structural audit alone, whatever its kind: single constants, inductive
   blocks, unsafe and partial constants. (The audit is what does not depend on another constant; of a block also that its types, constructors and recursors belong together.) The quotient is in the checked base.
 - **A constant that the file's environment lacks is a name.** It has a slot that is refused unread and is in no set. Where our kernel looks for it, it stops, and Lean's code gets `unknownConstant`, for a
-  declaration and for a question (`Kernel.check`, `whnf`, `isDefEq`). The head of a projection is the one place that differs, see below. A *member of a block* that the file does not see (the second recursor
-  of a nested block) cannot be only a name: what uses the block is a limit of LeanForth's, status 2, as before.
+  declaration and for a question (`Kernel.check`, `whnf`, `isDefEq`). The head of a projection is the one place that differs, see below. Two are not only names, and what uses them is
+  a limit of LeanForth's, status 2: a constant that the session has as an import of another Environment of the file's code, and a *member of a block* that the file does not see (the second recursor
+  of a nested block).
 - **Two locks.** The session counts the imports that it took unjudged, and each such slot is marked, before it is looked at. No line says "accepted" or "relaxed" over a session with a count, nor of a declaration that
   reaches a marked slot: status 5. Neither lock is a copy of the other: a session left judging by the audit alone has no count, but marks.
 - Pass 2 checks every import that a declaration rests on over the real constants, as before (R2 to R7 unchanged).

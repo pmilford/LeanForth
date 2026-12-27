@@ -514,13 +514,15 @@ texts-end constant own-base
   dup ok? if drop base-known! ['] session-check kss-ready then ;
 \ A name that the Environment lacks, for a session that takes its imports as Lean does: a
 \ line may name only what has a slot, so it gets one, `axiom name : Prop`, that is refused
-\ unread, as a question's own is. No set has it, and the kernel does not know the name.
+\ unread, as a question's own is. No set has it, and the kernel does not know the name;
+\ but one that the session has as an import of another Environment it would know: refused.
 : stand-in ( name -- cinfo )
   counted 0 box 0 box expr-mk-sort cval-new axiom-new dup kind-axiom cinfo-new swap dec ;
 : bare-stepped ( cinfo -- outcome )
   1 ['] bx-cinfo unit!  ['] noop ks ks-question !  lf-diag-clear
   ['] unit-lines ['] library-set stepped nip nip  0 ks ks-question ! ;
 : bare-new ( name -- )
+  dup ks-library-of if drop other-known drop exit then
   dup stand-in tuck swap ks ks-bare nmap!  bare-stepped
   dup outcome-rejected = if drop else dup with-reason drop refused then ;
 : unseen? ( name -- flag )

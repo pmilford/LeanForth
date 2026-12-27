@@ -384,6 +384,11 @@ T{ 0 box s" h" s" gone" cst loc swap list-cons h query-in s" the type of a local
 \ A constant that the environment lacks since LeanForth gave its declaration no verdict.
 T{ 1 lf-meter-limit!  env ref s" m9" A f0 a0 app thm add obj-tag  0 lf-meter-limit!
    s" m9" cst query s" it uses 'm9', which LeanForth has not checked" not-answered? -> 0 true }T
+\ Where the imports are assumed the kernel is asked, and a name without a constant is Lean's own
+\ exception; not one that is missing because its declaration got no verdict here.
+T{ true ks-assumes!  notes-off  s" gone" cst query exc# notes-now  s" gone" cst a0 app query exc#
+   s" m9" cst query s" it uses 'm9', which LeanForth has not checked" not-answered?  false ks-assumes!
+   -> 0 0 0 true }T
 \ While a declaration is being added, or in a check: nothing is touched.
 lf-bridge-private order+
 T{ env ks-enter drop a0 query s" at work on a declaration" not-answered? ks ks-kenv @ env = ks-leave

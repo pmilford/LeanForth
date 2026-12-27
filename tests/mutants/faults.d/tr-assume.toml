@@ -112,13 +112,22 @@ test = "$GFORTH tests/bridge/session.fs"
 reason = "each use of a hidden name takes a slot more"
 
 [[fault]]
+id = "assume-bare-another"
+file = "src/bridge/session.fs"
+old = '''  dup ks-library-of if drop other-known drop exit then
+  dup stand-in'''
+new = '''  dup stand-in'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "a name that the file's Environment lacks means what another Environment of the file's code had, unfolded where Lean stops"
+
+[[fault]]
 id = "assume-bare-roomless"
 file = "src/bridge/session.fs"
 old = '''if drop else dup with-reason drop refused then ;'''
 new = '''if drop else drop then ;'''
 test = "$GFORTH tests/bridge/session.fs"
 reason = "a name without room for its slot is taken as written"
-equivalent = "what names it needs room for one expression at least, its constant, and its slot no more: so the import that is written next runs out as well, and says the same"
+equivalent = "the line of the import that names it is written next, and fails as this one did, with the same outcome: it needs room for one expression more, and cannot name what this line could not"
 
 [[fault]]
 id = "assume-late-never"

@@ -330,6 +330,15 @@ T{ ks-close true ks-assumes!  w-gone with-w s" t" w unit.mk none expr-mk-const t
    ks-code lf-diag-unknown-constant = -> false true }T
 \ The Environment has it after all: no bare name, nor when it is another's object there.
 T{ full ks-enter unit.mk unseen? s" gone" nm unseen? ks-leave -> outcome-ok false true }T
+\ One that the session has as an import of another Environment, where the kernel would know it: a
+\ limit of LeanForth's. And one that no line can name is refused as it is.
+: with-gone ( -- kenv ) s" gone" prop prop 1 def ci full ref swap with ;
+: gone-then ( decl -- outcome )   \ of w, after the other Environment's gone was needed
+  ks-close  with-gone ks-enter drop  gone ks-need cl-again ks-leave
+  with-w ks-enter drop  w ks-need cl-outcome  ks-leave ;
+T{ w-gone gone-then s" of another environment that" reason-has?  cl-again -> outcome-unsupported true }T
+: w-nameless ( -- decl ) s" w" prop 0 box none expr-mk-const 1 def ;
+T{ w-nameless true over-import -> outcome-invalid 0 }T
 \ One without room for its slot: that is what is said.
 : roomless-name ( -- ) w-gone with-w ks-enter drop  [: w ks-need ;] with-room  ks-leave ;
 T{ ks-close true ks-assumes!  roomless-name cl-outcome s"  expressions, and " reason-has?
