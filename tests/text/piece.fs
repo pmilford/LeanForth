@@ -115,4 +115,4 @@ variable granted   \ how many requests are granted before one is refused; -1: al
 T{ until-granted one-command -> 15 5 }T
 [then]
 pieces-free
-.( tests/text/piece.fs: all tests passed) cr
+.( tests/text/piece.fs: all tests passed) cr bye

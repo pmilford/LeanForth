@@ -1,0 +1,10 @@
+
+---- LeanForth's report ----
+two_ones: accepted; axioms: none; uses 37 imported constants, all checked in this run
+  proved: 1 + 1 = 2
+typo: accepted; axioms: none; uses 52 imported constants, all checked in this run
+  proved: ∀ {m : Nat} (n : Nat), m + n = n + m
+    m was not declared in the text: Lean added it
+accepted: 2 declarations; refused: 0
+imported constants: 56 reached and checked in this run, 3 of them hidden from this file; the other 51955 were not reached and not checked
+status 0

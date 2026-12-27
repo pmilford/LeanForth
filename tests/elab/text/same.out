@@ -1,0 +1,37 @@
+
+---- LeanForth's report ----
+double: accepted; axioms: none; uses 28 imported constants, all checked in this run
+  type: Nat → Nat
+swap: accepted; axioms: none; uses 5 imported constants, all checked in this run
+  type: (α β : Type) → α × β → β × α
+double_pos: accepted; axioms: none; uses 88 imported constants, all checked in this run
+  proved: ∀ (a : Nat), 0 < a → 0 < double a
+apart: accepted; axioms: propext; uses 97 imported constants, all checked in this run
+  proved: ∀ (a b c : Nat), (a + b) * c = a * c + b * c
+right_first: accepted; axioms: none; uses 42 imported constants, all checked in this run
+  proved: ∀ (a b c : Nat), a + (b + c) = a + b + c
+implies: accepted; axioms: none; uses 3 imported constants, all checked in this run
+  proved: ∀ (p q : Prop), (p → q) → (q → p) → (p ↔ q)
+nested: accepted; axioms: none; uses 0 imported constants, all checked in this run
+  proved: ∀ (p q r : Prop), (p → q) → r → p → q
+powers: accepted; axioms: propext; uses 120 imported constants, all checked in this run
+  proved: ∀ (a b : Nat), (a ^ b) ^ 2 = a ^ (b * 2)
+pairs: accepted; axioms: none; uses 14 imported constants, all checked in this run
+  proved: ∀ (p q : Prop), p ∧ q ∨ q ∧ p → q ∧ p
+moved: accepted; axioms: none; uses 52 imported constants, all checked in this run
+  proved: ∀ (x y : Nat), x + y = 0 → y + x = 0
+lists: accepted; axioms: none; uses 50 imported constants, all checked in this run
+  proved: ∀ (l : List Nat), (1 :: 2 :: l).length = l.length + 2
+untyped: accepted; axioms: none; uses 32 imported constants, all checked in this run
+  proved: ∀ (x y : Nat), x + y = x.add y
+Deep.base: accepted; axioms: none; uses 9 imported constants, all checked in this run
+  type: Nat
+Deep.own: accepted; axioms: none; uses 52 imported constants, all checked in this run
+  proved: ∀ (n : Nat), n + Deep.base = Deep.base + n
+outside: accepted; axioms: none; uses 12 imported constants, all checked in this run
+  proved: Deep.base = 3
+again: accepted; axioms: none; uses 33 imported constants, all checked in this run
+  proved: ∀ (n : Nat), n = double n → double n = n
+accepted: 16 declarations; refused: 0
+imported constants: 193 reached and checked in this run; the other 65779 were not reached and not checked
+status 0

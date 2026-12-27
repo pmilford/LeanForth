@@ -256,4 +256,4 @@ T{ 7 ' ?text-full catch nip -> 7 }T
   s" d.lf" s" def f := BAD end f 1 def g mm := lean[ a ]lean end g" 0 command dec
   tx tx-added @ array-size drop ;
 T{ added-ready ' command-once leaked-by 8 < -> true }T
-.( tests/text/lean.fs: all tests passed) cr
+.( tests/text/lean.fs: all tests passed) cr bye

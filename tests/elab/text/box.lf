@@ -1,0 +1,18 @@
+/-- Twice a number. -/
+def double
+  Nat explicit: n   Nat
+:=  n n +     \ twice
+end double
+
+lean[ notation:65 a " ⊞ " b:66 => double a + b ]lean
+
+theorem box_pos
+  Nat explicit:[ a b ]   0 b <  explicit: h
+  0  a b ⊞  <
+:=  h   b a double Nat.le_add_left   Nat.lt_of_lt_of_le
+end box_pos
+
+theorem typo
+  Nat explicit: n   m n +  n m +  =
+:=  m n Nat.add_comm
+end typo
