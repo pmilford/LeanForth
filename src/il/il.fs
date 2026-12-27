@@ -40,7 +40,8 @@
 \ with outcome full) when the arena is full; il-text ( c-addr u arena -- text ) copies
 \ a text into it as such a record. seed-fail ( outcome -- )
 \ and seed-caught ( code -- outcome ) carry an outcome through a THROW for
-\ the reader and the emitter; any other THROW passes on.
+\ the reader and the emitter; any other THROW passes on. seed-thrown ( code -- outcome
+\ true | code false ) asks whether a THROW is such a one.
 \
 \ Example: a node of the form `ret x_3`.
 \   4096 il-arena-new drop constant ar
@@ -140,8 +141,9 @@ begin-structure /il-alt  field: alt-cidx  field: alt-info  field: alt-body  end-
 -4400 constant seed-throw-base
 \ THROW an outcome; give back the outcome of such a THROW, any other passed on.
 : seed-fail ( outcome -- ) seed-throw-base swap - throw ;
-: seed-caught ( code -- outcome )
-  dup seed-throw-base swap - dup outcome? if nip exit then drop throw ;
+: seed-thrown ( code -- outcome true | code false )
+  seed-throw-base over - dup outcome? if nip true else drop false then ;
+: seed-caught ( code -- outcome ) seed-thrown 0= if throw then ;
 \ The malformed-input outcome thrown when flag is true (the readers' check).
 : ?bad ( flag -- ) if outcome-invalid seed-fail then ;
 begin-structure /il-arena

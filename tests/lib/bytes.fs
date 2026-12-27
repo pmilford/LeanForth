@@ -121,10 +121,17 @@ T{ s" a/b/c" char / before-char s" a" compare s" a/b/c" char / after-char s" b/c
 T{ s" ab" char / before-char s" ab" compare s" ab" char / after-char nip -> 0 0 }T
 T{ s" /x" char / before-char nip s" x/" char / after-char nip s" " char / before-char nip
    s" " char / after-char nip -> 0 0 0 0 }T
+\ before-last-char: up to the last byte given, none without one or at the start.
+T{ s" a b c" bl before-last-char s" a b" compare -> 0 }T
+T{ s" abc" bl before-last-char nip s"  x" bl before-last-char nip s" " bl before-last-char nip -> 0 0 0 }T
+T{ s" a " bl before-last-char nip s" x.y" bl before-last-char nip -> 1 0 }T
 \ dotted-parent: up to the last dot, none without one or at the start.
 T{ s" A.B.c" dotted-parent s" A.B" compare -> 0 }T
 T{ s" Nat" dotted-parent nip s" .x" dotted-parent nip -> 0 0 }T
 T{ s" " dotted-parent nip s" ab." dotted-parent nip -> 0 2 }T
+\ after-last-char: the same with any byte.
+T{ s" a b c" bl after-last-char s" c" compare s" ab" bl after-last-char s" ab" compare -> 0 0 }T
+T{ s"  x" bl after-last-char s" x" compare s" a " bl after-last-char nip s" " bl after-last-char nip -> 0 0 0 }T
 \ dotted-last: after the last dot, all without one; at the text's place.
 T{ s" A.B.c" dotted-last s" c" compare s" Nat" dotted-last s" Nat" compare -> 0 0 }T
 T{ s" ab." dotted-last nip s" " dotted-last nip s" .x" dotted-last s" x" compare -> 0 0 0 }T

@@ -969,6 +969,11 @@ defer elab-all ( -- )
 : uncounted ( -- )
   0 el el-shown !  0 el el-made !  0 el el-relaxed !  0 el el-refused !
   0 el el-noted !  0 cli-not-proved ! ;
+\ A body of the seeds that cannot be read, found when the run first needed it (il/load.fs
+\ names it on standard error): the seeds are at fault, and nothing of the file counts.
+: bad-seed ( outcome -- n )
+  s" a seed file has a body that is malformed or too large; nothing of the file counts"
+  msg-new why!  outcome-full = if exit-limit else exit-malformed then ;
 : uncaught ( code -- n )
   s" uncaught exception: " msg-new swap caught-text string-text msg+
   s" ; nothing of the file counts" msg+ why! exit-fault ;
@@ -984,7 +989,7 @@ defer elab-all ( -- )
   elab-code? if exit then  dup missing-word? if drop word-missing exit then
   dup uncompiled? if drop uncompiled exit then
   dup deadlocked? if drop deadlock exit then  dup crowded? if drop crowded exit then
-  dup rt-exception = if uncaught else drop fault then ;
+  seed-thrown if bad-seed exit then  dup rt-exception = if uncaught else drop fault then ;
 \ A disturbed check goes before all others: its records are not to be read.
 : status-of-stop ( code -- n ) pin-broken? if drop disturbed else status-of-throw then ;
 \ What the kernel had accepted until then. A file with a `module` header has only its

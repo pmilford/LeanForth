@@ -94,10 +94,12 @@ lf-lib set-current
 \ >NUMBER from zero in decimal: the digits' value (modulo a double cell)
 \ and the text after them.
 : decimal>number ( c-addr u -- ud c-addr' u' ) 0 0 2swap ['] >number in-decimal ;
-\ Whether c-addr u is one or more decimal digits and nothing else.
-: decimal-digits? ( c-addr u -- flag ) dup 0> >r decimal>number nip nip nip 0= r> and ;
 \ Whether the character c is a decimal digit, 0 to 9.
 : decimal-digit? ( c -- flag ) [char] 0 - 10 u< ;
+\ Whether c-addr u is one or more decimal digits and nothing else.
+: decimal-digits? ( c-addr u -- flag )
+  dup 0> 0= if 2drop false exit then
+  bounds ?do i c@ decimal-digit? 0= if unloop false exit then loop true ;
 \ The lower-case hexadecimal digit of n, 0 to 15 (unchecked: other n give
 \ other characters); hex-byte!'s helper, private.
 lf-lib-private set-current

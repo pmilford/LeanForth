@@ -18765,8 +18765,10 @@ reason = "digits as wide as max-n's are read modulo the cell: one past max-n rea
 [[fault]]
 id = "lib-decimal-digits-empty"
 file = "src/lib/decimal.fs"
-old = ''': decimal-digits? ( c-addr u -- flag ) dup 0> >r decimal>number nip nip nip 0= r> and ;'''
-new = ''': decimal-digits? ( c-addr u -- flag ) true >r decimal>number nip nip nip 0= r> and ;'''
+old = '''  dup 0> 0= if 2drop false exit then
+  bounds ?do i c@ decimal-digit?'''
+new = '''  dup 0< if 2drop false exit then
+  bounds ?do i c@ decimal-digit?'''
 test = "$GFORTH tests/lib/decimal.fs"
 reason = "empty text counts as digits: the kernel's rec_ test (environment.fs) and the stage's would take `rec_` as an auxiliary recursor"
 
@@ -18825,8 +18827,8 @@ reason = "a bit set one cell short: the reach tables and the feed's map write pa
 [[fault]]
 id = "lib-bits-bit-cell-off"
 file = "src/lib/bits.fs"
-old = '''  over cell-bits / cells + swap cell-bits mod 1 swap lshift ;'''
-new = '''  over cell-bits 1- / cells + swap cell-bits mod 1 swap lshift ;'''
+old = '''  over cell-shift rshift cells + swap cell-bits 1- and 1 swap lshift ;macro'''
+new = '''  over cell-shift 1- rshift cells + swap cell-bits 1- and 1 swap lshift ;macro'''
 test = "$GFORTH tests/lib/bits.fs"
 reason = "bits past the first cell land in the wrong cell"
 

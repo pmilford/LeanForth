@@ -48,7 +48,7 @@
 \ reader-strict reader-final-lf reader-keep-cr reader-keep-bom reader-free
 \ reader-attach reader-open reader-whole reader-seek reader-close reader-line reader-more?
 \ reader-position reader-line# byte-scan byte-index before-char after-char lines-each
-\ minus? dotted-parent dotted-last
+\ minus? before-last-char after-last-char dotted-parent dotted-last
 \ dotted-first dotted-rest dotted-gap? dotted-suffix-of? text-among? text-framed
 \ utf8-length utf8-valid?
 \ utf8-count utf8-decode utf8-size utf8-put counted, bytes-put bytes-append
@@ -63,6 +63,7 @@
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./portability.fs
+require ./macro.fs
 require ./bounds.fs
 require ./texts.fs
 require ./outcome.fs
@@ -192,19 +193,23 @@ s" gforth" environment? [if] 2drop
     b v repeat  2drop ;
 \ Whether a text starts with a minus sign (a number's, or an option's).
 : minus? ( addr u -- flag ) 1 min s" -" compare 0= ;
-\ A dotted text's parent: addr u up to its last ".", left out; u' is 0
-\ when there is none (A.B of A.B.c, the empty text of Nat).
-: dotted-parent ( addr u -- addr u' )
-  begin dup while 1- 2dup chars + c@ [char] . = until then ;
+\ A text up to its last byte char, left out; u' is 0 when there is none.
+: before-last-char ( addr u char -- addr u' )
+  {: c :} begin dup while 1- 2dup chars + c@ c = until then ;
+\ A dotted text's parent: addr u up to its last "." (A.B of A.B.c, the empty text of Nat).
+: dotted-parent ( addr u -- addr u' ) [char] . before-last-char ;
 lf-lib-private set-current
-: dotted-lead ( addr u -- addr' u' ) dup if over c@ [char] . = if 1 /string then then ;
+: without-lead ( addr u char -- addr' u' )
+  {: c :} dup if over c@ c = if 1 /string then then ;
 : dotted-end? ( addr u -- flag ) \ a "." first or last
   over c@ [char] . = if 2drop true exit then + 1- c@ [char] . = ;
 lf-lib set-current
+\ The text after its last byte char (all of it when there is none).
+: after-last-char ( addr u char -- addr' u' )
+  {: c :} 2dup c before-last-char nip dup if 1+ /string exit then drop c without-lead ;
 \ Its last part, after the last "." (all of it when there is none): c of
 \ A.B.c, Nat of Nat, x of .x.
-: dotted-last ( addr u -- addr' u' )
-  2dup dotted-parent nip dup if 1+ /string exit then drop dotted-lead ;
+: dotted-last ( addr u -- addr' u' ) [char] . after-last-char ;
 \ Its first part, before the first "." (all of it when there is none),
 \ and the rest after that "." (empty when there is none): A and B.c of
 \ A.B.c, Nat and the empty text at its end of Nat.
@@ -380,7 +385,7 @@ $00 $7f 1 utf8-class!  $c2 $df 2 utf8-class!  $e0 $e0 3 utf8-class!
 $e1 $ec 4 utf8-class!  $ee $ef 4 utf8-class!  $ed $ed 5 utf8-class!
 $f0 $f0 6 utf8-class!  $f1 $f3 7 utf8-class!  $f4 $f4 8 utf8-class!
 
-: utf8-row ( byte -- row ) utf8-classes + c@ /utf8-row * utf8-rows + ;
+macro: utf8-row ( byte -- row ) utf8-classes + c@ /utf8-row * utf8-rows + ;macro
 : continuation? ( byte -- flag ) $80 $bf between? ;
 : utf8-second? ( addr row -- flag ) swap 1+ c@ swap dup row-lo @ swap row-hi @ between? ;
 \ Bytes three and four of a sequence are plain continuation bytes.
@@ -395,10 +400,14 @@ lf-lib set-current
 : utf8-length ( addr u -- n )
   dup 0= if nip exit then over c@ utf8-row tuck row-length @ < if 2drop 0 exit then
   tuck utf8-sequence? if row-length @ else drop 0 then ;
+lf-lib-private set-current
+\ utf8-length of a text that is not empty, a byte below $80 (most of them) at once.
+macro: utf8-first ( addr u -- n ) over c@ $80 < if 2drop 1 else utf8-length then ;macro
+lf-lib set-current
 \ True when all of addr u is valid UTF-8.
 : utf8-valid? ( addr u -- flag )
   begin dup while
-    2dup utf8-length ?dup 0= if 2drop false exit then /string
+    2dup utf8-first ?dup 0= if 2drop false exit then /string
   repeat 2drop true ;
 \ The characters (code points) of valid UTF-8 addr u: its bytes that do
 \ not continue a sequence (10xxxxxx), as Lean counts a column.
