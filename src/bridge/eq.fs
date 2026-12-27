@@ -7,7 +7,7 @@
 \ The order of the C++'s tests: the same object; the hashes; the kinds; a
 \ bvar, literal, mvar, fvar or sort by its field; then, below the root, a
 \ pair of shared nodes met before is equal (the pair is remembered on the
-\ way down: a pair found unequal ends the whole comparison, so the memo is
+\ way down: a pair found unequal ends the whole comparison, so the table is
 \ sound); then the children, an application's arguments from the last
 \ along its spine, binder domain then body, let type, value, body. Each
 \ node compared past the cache counts a heartbeat, added when the
@@ -23,7 +23,7 @@
 \ Requires level.fs.
 
 base @ decimal
-require ../lib/memo.fs
+require ../lib/duo.fs
 require ../lib/xt-table.fs
 require ../lib/bounds.fs
 require ./level.fs
@@ -34,7 +34,7 @@ lf-bridge-private set-current
 begin-structure /eq
   field: eq-binders     \ true: binder names and infos compared (expr-equal)
   field: eq-count       \ nodes compared past the cache: heartbeats
-  /memo +field eq-memo  \ the pairs of shared nodes met (kcells 2, vcells 0)
+  /duo +field eq-met    \ the pairs of shared nodes met
 end-structure
 lf-bridge set-current
 \ Literals: the kind, then the Nat or the String.
@@ -135,8 +135,7 @@ defer eq-node ( a b eq root -- flag )
 : shared-pair? ( a b -- flag ) is-exclusive swap is-exclusive or 0= ;
 \ The pair met before; else remembered (both shared).
 : met? ( a b eq -- flag ) {: a b eq :}
-  a b shared-pair? 0= if false exit then  eq eq-memo {: memo :}  2 0 memo memo-once ?room
-  a b memo memo-at if true exit then  a b memo memo-claim nip ?room false ;
+  a b shared-pair? 0= if false exit then  a b eq eq-met duo-met? ?room ;
 : compound= ( a b eq -- flag )
   1 over eq-count +! 2 pick expr-kind compounds xt-table@ execute ;
 : atom-node= ( a b -- flag ) over expr-kind atoms xt-table@ execute ;
@@ -147,7 +146,7 @@ defer eq-node ( a b eq root -- flag )
 ' (eq-node) is eq-node
 : eq-free ( eq -- )
   dup eq-count @ ?dup if add-heartbeats then
-  dup eq-memo dup memo-live? if memo-free else drop then free drop ;
+  dup eq-met duo-free free drop ;
 : eq-root ( a b eq -- flag ) true eq-node ;
 \ The comparison with a record of its own, freed also on a THROW.
 : eq-run ( a b binders -- u8 )

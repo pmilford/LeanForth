@@ -24,7 +24,7 @@
 \
 \ Example (n a memo): md n mdatas-in   answer false n mdata-lost? if say-so then
 \ Cost: a term is compared with each pattern as a graph: a pair found alike is remembered
-\ until the answer (one that is not ends its comparison). State: that memo, alike, one a
+\ until the answer (one that is not ends its comparison). State: that table, alike, one a
 \ context, empty between two calls, also after a THROW.
 
 base @ decimal
@@ -70,8 +70,8 @@ lf-bridge set-current
 lf-bridge-private set-current
 
 \ ---- An expression e that matches the pattern p (e has no mdata).
-/memo context-record: alike    \ the pairs found alike
-: free-alike ( -- ) alike cache-free ;
+/duo context-record: alike    \ the pairs found alike
+: free-alike ( -- ) alike duo-free ;
 ' free-alike context-teardown
 defer like? ( e p -- flag )
 : like-by ( e p xt -- flag ) 2each like? ;
@@ -97,13 +97,13 @@ defer like? ( e p -- flag )
 ' lit-like k-lit likes xt-table!       ' proj-like k-proj likes xt-table!
 : kinds-like? ( e p -- flag )   \ a loose variable is like anything
   expr-kind dup k-bvar = if 2drop true else swap expr-kind = then ;
-: alike! ( e p -- ) {: e p :} 0 box e p alike cache-put ;
+: alike! ( e p -- ) alike duo-claim ?room drop ;
 : walked-like? ( e p -- flag )
   2dup dup expr-kind likes xt-table@ execute
   if alike! true else 2drop false then ;
 :noname ( e p -- flag )
   peeled 2dup kinds-like? 0= if 2drop false exit then
-  2dup alike cache-get if drop 2drop true else walked-like? then ;
+  2dup alike duo-find if 2drop true else walked-like? then ;
 is like?
 
 \ ---- A node asked about: itself with the terms noted (not the normal form, walk-f), the

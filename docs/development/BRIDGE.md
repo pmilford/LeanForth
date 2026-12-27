@@ -61,9 +61,23 @@ pointer as well as structurally:
 - Its `lift_fn` keeps an origin map.
 - `scope_cache.h` checks generations and walks down after a scope is re-entered.
 
-Pointer-keyed caches live on `lib/memo.fs`. Their keys are kept alive until the end of the
-call, as the C++'s `m_saved` keeps them. No result depends on address order: the memo goes
-through its entries in insertion order.
+Pointer-keyed caches live on `lib/duo.fs` (until 2026-12-27 on `lib/memo.fs`), one table in
+each call's own record: empty when the call begins, given back when it ends, also on a THROW
+(`finally`). No entry outlives the object whose address is its key:
+
+| Cache | Key | What holds the key's objects while the table lives |
+|---|---|---|
+| replace, for each (`replace.fs`) | node, binders above it | they lie below the term walked, which the caller holds |
+| equality (`eq.fs`) | the two nodes | they lie below the two terms, which the caller holds |
+| levels, pass 1, resolvable (`mvars.fs`) | node, 0 | they lie below the input, the first pass's result or an assignment; an assignment written over is kept in `mv-saved` |
+| lift (`mvars.fs`) | node, cutoff and amount | the node is kept in `mv-saved` |
+| a lift's origin (`mvars.fs`) | the lift, 0 | it is a counted value of the lift table |
+| scope cache (`scope.fs`) | node, binders crossed | as pass 1's |
+| patterns alike (`mdata.fs`) | the two nodes | emptied after each answer, also on a THROW |
+| a module's private part (`module-parts.fs`) | its data, 0 | it lies in the file's region, which goes after the table |
+
+Each value is counted by its table. `read-back.fs` has numbers for keys. No result depends on
+address order: the values are let go in insertion order, as with a memo.
 
 ## Recursion
 

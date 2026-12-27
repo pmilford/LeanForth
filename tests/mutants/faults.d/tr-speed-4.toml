@@ -1,0 +1,199 @@
+# Planted faults of branch tr-speed-4 (2026-12-27): the tables of two key cells
+# (src/lib/duo.fs) and the caches of the bridge's walks made of them. A cache's key may be
+# an address: the last ones are the ways in which an entry could outlive what it speaks of.
+
+[[fault]]
+id = "duo-first-cell-only"
+file = "src/lib/duo.fs"
+old = '''base + dup @ k1 = if dup cell+ @ k2 = if nip duo-value true exit then then'''
+new = '''base + dup @ k1 = if nip duo-value true exit then'''
+test = "$GFORTH tests/lib/duo.fs"
+reason = "a key is found by its first cell alone: a node's result at another depth is taken for this one's"
+
+[[fault]]
+id = "duo-second-cell-only"
+file = "src/lib/duo.fs"
+old = '''base + dup @ k1 = if dup cell+ @ k2 = if nip duo-value true exit then then'''
+new = '''base + dup cell+ @ k2 = if nip duo-value true exit then'''
+test = "$GFORTH tests/lib/duo.fs"
+reason = "a key is found by its second cell alone"
+
+[[fault]]
+id = "duo-search-stops-at-end"
+file = "src/lib/duo.fs"
+old = '''    drop 1+ mask and
+  repeat cells index'''
+new = '''    drop 1+
+  repeat cells index'''
+test = "$GFORTH tests/lib/duo.fs"
+reason = "the search for a slot runs past the last slot"
+
+[[fault]]
+id = "duo-first-slot-taken"
+file = "src/lib/duo.fs"
+old = '''base + dup @ k1 = if dup cell+ @ k2 = if'''
+new = '''base + true if true if'''
+test = "$GFORTH tests/lib/duo.fs"
+reason = "whatever lies in a key's home slot is taken for its entry"
+
+[[fault]]
+id = "duo-low-bits"
+file = "src/lib/duo.fs"
+old = '''  duo-shift @ -rot duo-m * + duo-m * swap rshift ;macro'''
+new = '''  duo-mask @ -rot duo-m * + and ;macro'''
+test = "$GFORTH tests/lib/duo.fs"
+reason = "home slots by the low bits: a node at many depths, its depth in the high half, is one long search"
+
+[[fault]]
+id = "duo-entries-not-placed"
+file = "src/lib/duo.fs"
+old = '''  duo ['] duo-place duo duo-entries slab-each drop ;
+'''
+new = '''  ;
+'''
+test = "$GFORTH tests/lib/duo.fs"
+reason = "an index that grew has lost the entries of before"
+
+[[fault]]
+id = "duo-room-not-halved"
+file = "src/lib/duo.fs"
+old = '''  1 log2 1- lshift duo duo-count - duo duo-room !'''
+new = '''  1 log2 lshift duo duo-count - 1- duo duo-room !'''
+test = "$GFORTH tests/lib/duo.fs"
+reason = "the index fills up: searches grow long, and the slab is passed"
+
+[[fault]]
+id = "duo-index-kept"
+file = "src/lib/duo.fs"
+old = '''duo duo-index heap-release  index duo duo-index !'''
+new = '''index duo duo-index !'''
+test = "$GFORTH tests/lib/duo.fs"
+reason = "the index of before is not given back when the table grows"
+
+[[fault]]
+id = "duo-new-value-kept"
+file = "src/lib/duo.fs"
+old = '''  k1 entry !  k2 entry cell+ !  0 entry duo-value !'''
+new = '''  k1 entry !  k2 entry cell+ !'''
+test = "$GFORTH tests/lib/duo.fs"
+reason = "a new entry's value is what the memory held"
+
+[[fault]]
+id = "duo-refusal-ok"
+file = "src/lib/duo.fs"
+old = '''  1 log2 lshift cells allocate0 if drop outcome-full exit then'''
+new = '''  1 log2 lshift cells allocate0 if drop outcome-ok exit then'''
+test = "$GFORTH tests/lib/duo.fs"
+reason = "an index that the heap refused is reported as made"
+
+[[fault]]
+id = "duo-hold-unasked"
+file = "src/lib/duo.fs"
+old = '''duo duo-hold dup ok? 0= if exit then drop'''
+new = '''duo duo-hold drop'''
+test = "$GFORTH tests/lib/duo.fs"
+reason = "entries the heap refused room for are written all the same"
+
+[[fault]]
+id = "duo-met-forgets"
+file = "src/lib/duo.fs"
+old = '''if drop true else k1 k2 duo duo-new drop false then'''
+new = '''if drop true else drop false then'''
+test = "$GFORTH tests/lib/duo.fs"
+reason = "a pair met is not remembered"
+
+[[fault]]
+id = "duo-met-anew"
+file = "src/lib/duo.fs"
+old = '''if drop true else k1 k2 duo duo-new drop false then'''
+new = '''if drop false else k1 k2 duo duo-new drop false then'''
+test = "$GFORTH tests/lib/duo.fs"
+reason = "a pair met before is said to be new"
+
+[[fault]]
+id = "duo-each-from-second"
+file = "src/lib/duo.fs"
+old = '''  entries slab-count 0 ?do i entries slab-at duo-value'''
+new = '''  entries slab-count 1 ?do i entries slab-at duo-value'''
+test = "$GFORTH tests/lib/duo.fs"
+reason = "the oldest entry is passed over: a walk's first result is never let go"
+
+[[fault]]
+id = "duo-free-keeps-entries"
+file = "src/lib/duo.fs"
+old = '''  dup duo-index heap-release  dup duo-entries slab-free  /duo erase ;'''
+new = '''  dup duo-index heap-release  /duo erase ;'''
+test = "$GFORTH tests/lib/duo.fs"
+reason = "the entries' memory is not given back"
+
+[[fault]]
+id = "duo-free-not-empty"
+file = "src/lib/duo.fs"
+old = '''dup duo-entries slab-free  /duo erase ;'''
+new = '''duo-entries slab-free ;'''
+test = "$GFORTH tests/lib/duo.fs"
+reason = "a table given back is not empty: it says that there is room, in no memory"
+
+[[fault]]
+id = "bridge-cache-get-uncounted"
+file = "src/bridge/replace.fs"
+old = '''duo-find dup if @ dup inc true then ;'''
+new = '''duo-find dup if @ true then ;'''
+test = "$GFORTH tests/bridge/inner.fs"
+reason = "a cached result is given out without a count of its own: freed while the cache or a term holds it"
+
+[[fault]]
+id = "bridge-cache-put-uncounted"
+file = "src/bridge/replace.fs"
+old = '''duo-claim ?room over inc ! ;'''
+new = '''duo-claim ?room ! ;'''
+test = "$GFORTH tests/bridge/inner.fs"
+reason = "a result is cached without a count: it can be freed, and its address used again, while the cache holds it"
+
+[[fault]]
+id = "bridge-cache-values-kept"
+file = "src/bridge/replace.fs"
+old = ''': cache-free ( duo -- ) ['] let-go over duo-each duo-free ;'''
+new = ''': cache-free ( duo -- ) duo-free ;'''
+test = "$GFORTH tests/bridge/inner.fs"
+reason = "the results of a cache are never let go"
+
+[[fault]]
+id = "bridge-walk-table-kept"
+file = "src/bridge/replace.fs"
+old = ''': walk-free ( w -- ) dup walk-met duo-free free drop ;'''
+new = ''': walk-free ( w -- ) free drop ;'''
+test = "$GFORTH tests/bridge/inner.fs"
+reason = "a walk's table is not given back with its record"
+
+[[fault]]
+id = "bridge-walk-depth-ignored"
+file = "src/bridge/replace.fs"
+old = ''': key ( e w -- e off duo ) dup walk-off @ swap walk-met ;'''
+new = ''': key ( e w -- e off duo ) 0 swap walk-met ;'''
+test = "$GFORTH tests/bridge/inner.fs"
+reason = "a node met below another number of binders is given the result made for the first"
+
+[[fault]]
+id = "bridge-lift-input-freed"
+file = "src/bridge/mvars.fs"
+old = '''  e m save  r e k m mv-lift cache-put'''
+new = '''  r e k m mv-lift cache-put'''
+test = "$GFORTH tests/bridge/inner.fs"
+reason = "a value lifted is not kept: another made at its address would be given its lift"
+
+[[fault]]
+id = "bridge-assignment-freed"
+file = "src/bridge/mvars.fs"
+old = '''  a a' <> if a m save  a' mid m xt execute then'''
+new = '''  a a' <> if a' mid m xt execute then'''
+test = "$GFORTH tests/bridge/inner.fs"
+reason = "an assignment written over is not kept, while its nodes are keys of the caches"
+
+[[fault]]
+id = "bridge-eq-table-kept"
+file = "src/bridge/eq.fs"
+old = '''  dup eq-met duo-free free drop ;'''
+new = '''  free drop ;'''
+test = "$GFORTH tests/bridge/inner.fs"
+reason = "a comparison's table of pairs is not given back"

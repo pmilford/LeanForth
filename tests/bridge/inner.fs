@@ -9,6 +9,7 @@
 \ the C++'s (docs/development/BRIDGE.md names each rule); each answer is checked by value.
 include ../support/heap-watch.fs
 include support.fs
+include leaks.fs
 : lvar ( c-addr u -- l ) lmvar ;   \ before mvars.fs's private lmvar hides it
 lf-bridge-private order+
 lean' BridgeTest.ctxP constant 'ctx-p
@@ -118,4 +119,48 @@ variable held-d
 : d-count ( -- n ) ['] get-delayed-mvar-assignment >body im-xt {: a :}  a @ {: old :}
   ['] held-d@ a !  s" d1" nm dup new-m note-delayed dec  old a !  held-d @ rc@ ;
 T{ fresh-d held-d ! d-count held-d @ dec -> 1 }T
+\ ---- Caches by address (replace.fs, eq.fs, mvars.fs over lib/duo.fs): what a key speaks of,
+\ and each value, is held as long as the cache, so that no object made later at its address
+\ is taken for it; and all are let go with the record.
+: leaf-app ( -- e ) 5 bv c-A app ;
+\ A value lifted: held by the test, by the record and as its lift's origin; the lift by the
+\ test and the cache; then both by the test alone.
+: lift-counts ( -- e# r# e#' r#' ) new-m {: m :}  leaf-app {: e :}  e 2 m lifted {: r :}
+  e rc@ r rc@  m mv-free  e rc@ r rc@  e dec r dec ;
+T{ lift-counts -> 3 2 1 1 }T
+\ The lift of that lift finds its origin by the lift's address: 5 lifted by 2, then by 1.
+: lift-again ( -- e ) new-m {: m :}  leaf-app {: e :}  e 2 m lifted {: r :}  e dec
+  r 1 m lifted  r dec  m mv-free ;
+T{ lift-again 8 bv c-A app ex= -> true }T
+\ An assignment written over is kept, its nodes being keys; one left as it was is not.
+: unwritten ( a' mid m -- ) 3drop ;
+: written-counts ( same? -- a# a#' ) {: same :} new-m {: m :}  leaf-app {: a :}  a inc
+  0 m a  same if a dup inc else c-B then  ['] unwritten written dec
+  a rc@  m mv-free  a rc@  a dec ;
+T{ false written-counts true written-counts -> 2 1 1 1 }T
+\ A pass's result under its node: held once by the cache, given counted, let go at the end.
+: result-counts ( -- r# r#' r#'' ) new-m {: m :}  leaf-app {: r :}  c-A {: e :}
+  e m r ['] mv-cache1 memo-result rc@  e 0 m mv-cache1 cache-get drop rc@
+  m mv-free  r rc@  r dec r dec e dec ;
+T{ result-counts -> 2 3 2 }T
+\ A replaced shared node: one result for its two places, held by the term made of it alone.
+variable step-r
+: to-b ( e w -- r true | false )
+  drop expr-kind k-fvar = if step-r @ dup inc true else false then ;
+: twice-same ( -- r# )
+  c-B step-r !  s" x" fv dup dup inc app dup ['] to-b replacer walk-replace swap dec
+  step-r @ rc@ swap dec  step-r @ dec ;
+T{ twice-same -> 3 }T
+\ The same node at two depths is two entries: #1 is B's place below a binder, and beside it
+\ the variable after B's.
+: at-depths ( -- e )
+  1 bv {: x :}  x inc  c-A x lam x app {: e :}  e c-B expr-instantiate1  e dec ;
+T{ at-depths c-A c-B lam 0 bv app ex= -> true }T
+\ Walks and comparisons of terms with shared nodes give their tables back.
+: twins ( -- e ) c-A dup inc dup app  dup inc dup app ;   \ (A A) (A A), two shared nodes
+: go-on ( e w -- flag ) 2drop true ;
+: walk-twins ( -- )
+  twins {: e :}  e ['] to-b replacer walk-replace dec  e ['] go-on walked drop  e dec ;
+: compare-twins ( -- ) twins twins 2dup expr-eqv drop dec dec ;
+T{ ' walk-twins leaked-by ' compare-twins leaked-by -> 0 0 }T
 bye
