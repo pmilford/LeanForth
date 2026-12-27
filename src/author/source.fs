@@ -100,6 +100,7 @@ end-structure
 \ The first token of a text (empty when it is blank); lfa-next-token, the
 \ text after it too.
 : lfa-token-of ( c-addr u -- token-addr token-u ) lfa-skip-blanks over swap lfa-word-end ;
+: lfa-token= ( c-addr u c-addr2 u2 -- flag ) compare 0= ;
 : lfa-next-token ( c-addr u -- c-addr' u' token-addr token-u )
   lfa-skip-blanks 2dup lfa-token-of dup >r 2swap r> /string 2swap ;
 

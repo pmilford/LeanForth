@@ -341,8 +341,8 @@ texts-end constant seed-files
 : run-begun ( -- )   \ all but the front end, which runs the file's code
   io-mk-world initializers-on drop search-path  true el el-elaborating !
   io-refused-clear kernel-bare-clear ;
-\ What Lean's printer makes of each declaration, for the report: it runs the file's code too.
-\ (Of a LeanForth text: cli/text.fs.)
+\ What Lean's printer makes of each declaration, for the report: it runs the file's code
+\ too. (Of a LeanForth text: cli/text.fs.)
 defer statements-made ( -- )  ' noop is statements-made
 : elaborated ( -- )
   file-text dup module-header? dup el el-module ! begin-pass ?main-name
@@ -510,7 +510,8 @@ defer j-statement ( d -- )  ' drop is j-statement
   else ." all checked in this run" then ;
 : t-accepted ( d -- )
   dup slot-name .text  dup proved? if .proved else .not-proved then
-  ." ; uses " dup imported# .decimal ."  imported constants, " .how-checked cr .statement ;
+  ." ; uses " dup imported# .decimal ."  imported constants, " .how-checked cr
+  .statement ;
 : j-relaxed ( class d -- )
   j-open slot-name s" declaration" j-text  s" relaxed" s" verdict" j-text
   lf-safety-unsafe = if s" unsafe" else s" partial" then s" class" j-text j-close ;

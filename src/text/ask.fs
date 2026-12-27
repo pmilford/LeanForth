@@ -1,19 +1,20 @@
-\ What a LeanForth text asks of Lean's environment (docs/design/LEANFORTH_TEXT.md, sections 3
-\ and 4): how many values a library name takes, and how tightly a sign binds. Untrusted, as
-\ src/text/read.fs: a wrong answer makes a wrong command, which Lean reads and the kernel
-\ checks.
+\ What a LeanForth text asks of Lean's environment (docs/design/LEANFORTH_TEXT.md,
+\ sections 3 and 4): how many values a library name takes, and how tightly a sign binds.
+\ Untrusted, as src/text/read.fs: a wrong answer makes a wrong command, which Lean reads
+\ and the kernel checks.
 \
-\   asking ( pmctx xt -- )      xt ( -- ) with the environment, options, namespace and opened
-\       namespaces of a ParserModuleContext (borrowed): takes-of and sign-of ask those
+\   asking ( pmctx xt -- )      xt ( -- ) with the environment, options, namespace and
+\       opened namespaces of a ParserModuleContext (borrowed): takes-of and sign-of ask
+\       those
 \   explicit-arguments ( type -- n )  the explicit arguments that a type shows (borrowed):
 \       its foralls as written, a definition not unfolded, optional and `by` ones left out
 \
-\ A name is found as Lean finds one (Lean.ResolveName.resolveGlobalName: the namespace, the
-\ opened ones, private names); one that Lean would read as a constant and fields of its value,
-\ x.y of x, is unknown here. A sign is a notation of the grammar in force (scoped and local
-\ ones too), whose node is named term_SIGN_ and whose descriptor Lean evaluates. Where two
-\ have the sign, parentheses serve for both: the least level, and the most each side asks.
-\ The signs of Lean's own source are rows.fs's.
+\ A name is found as Lean finds one (Lean.ResolveName.resolveGlobalName: the namespace,
+\ the opened ones, private names); one that Lean would read as a constant and fields of
+\ its value, x.y of x, is unknown here. A sign is a notation of the grammar in force
+\ (scoped and local ones too), whose node is named term_SIGN_ and whose descriptor Lean
+\ evaluates. Where two have the sign, parentheses serve for both: the least level, and the
+\ most each side asks. The signs of Lean's own source are rows.fs's.
 \
 \ Example (the seeds of Lean loaded and bound; tests/text/lean.fs):
 \   pmctx [: s" Nat.le_add_left" takes-of . ;] asking   \ prints 2
@@ -49,7 +50,8 @@ end-structure
 : left-out-mark? ( name -- flag )
   dup s" optParam" last-part? swap s" autoParam" last-part? or ;
 : left-out? ( domain -- flag )
-  peeled-spine drop dup expr-kind k-const = if const-name left-out-mark? else drop false then ;
+  peeled-spine drop
+  dup expr-kind k-const = if const-name left-out-mark? else drop false then ;
 : explicit? ( forall -- flag )
   dup binding-info 0= if binding-domain left-out? 0= else drop false then ;
 lf-text set-current
@@ -83,12 +85,11 @@ lf-text-private set-current
   last-part dup scalar? if drop -1 exit then
   dup obj-tag descr-cat = if 1 ctor-get unbox else drop -1 then ;
 \ The notation needs no more than these: the least level, the most of a side.
-: least! ( n a-addr -- ) dup @ rot min swap ! ;
-: most! ( n a-addr -- ) dup @ rot max swap ! ;
 : infix-noted ( descr -- )
   dup 3 ctor-get last-level dup 0< if 2drop exit then ak ak-right most!
   dup 1 ctor-get unbox ak ak-level least!  2 ctor-get unbox ak ak-left most! ;
-: trailing? ( descr -- flag ) dup scalar? if drop false else obj-tag descr-trailing = then ;
+: trailing? ( descr -- flag )
+  dup scalar? if drop false else obj-tag descr-trailing = then ;
 : notation-noted ( name -- )
   descr-value ?dup 0= if exit then  dup trailing? if dup infix-noted then dec ;
 \ term_SIGN_, or with _1 and so on when that name was taken.
@@ -101,8 +102,10 @@ lf-text-private set-current
   2>r s" term_" behind 0= if 2r> 2drop false exit then
   2r> behind 0= if false exit then
   s" _" behind if counted-up? else false then ;
+\ (The empty name has no last part, nor has a number one that is text.)
+: ends-in-text? ( name -- flag ) dup scalar? if drop false else name-str? then ;
 : names-sign? ( sign-addr sign-u name -- flag )
-  dup scalar? if drop 2drop false exit then  dup name-str? 0= if drop 2drop false exit then
+  dup ends-in-text? 0= if drop 2drop false exit then
   name-last string-text 2swap kind-of? ;
 : kind-tried ( c-addr u name -- c-addr u )
   3dup names-sign? if notation-noted else drop then ;
@@ -117,7 +120,7 @@ lf-text-private set-current
 
 lf-text set-current
 : asking ( i*x pmctx xt -- j*x )
-  ak ak-context @ >r  swap ak ak-context !  catch  r> ak ak-context !  throw ;
+  swap ak ak-context cell-with ;
 text-close
 bridge-close
 base !   \ the BASE this file was loaded with

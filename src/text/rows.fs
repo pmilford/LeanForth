@@ -1,5 +1,5 @@
-\ The spellings of a LeanForth text: one table, so that another spelling is a change of one
-\ line (docs/design/LEANFORTH_TEXT.md, sections 3, 4 and 11; docs/user/LF_TEXT.md).
+\ The spellings of a LeanForth text: one table, so that another spelling is a change of
+\ one line (docs/design/LEANFORTH_TEXT.md, sections 3, 4 and 11; docs/user/LF_TEXT.md).
 \ Untrusted, as read.fs, whose words these are.
 \
 \ spelled ( xt "spelling" -- ) makes a word of the text. A sign that Lean's own source
@@ -29,7 +29,8 @@ lf-text-private set-current
 ' module-comment spelled /-!
 \ A header is Lean's to read, before the first command, and Lean knows no \ comment.
 : late-import ( -- )
-  s" imports stand before all else, and only /- -/ comments before them: Lean itself reads them"
+  s" imports stand before all else, and only /- -/ comments before them:" why+
+  s"  Lean itself reads them"
   refuse ;
 ' late-import spelled import
 ' late-import spelled module
@@ -48,10 +49,9 @@ lf-text-private set-current
 \ ---- Values.
 : next-name ( "name" -- v ) ?open name-token 2drop here-token ;
 ' next-name spelled '
-: lean-word ( -- v ) ?open here-token ;
-' lean-word spelled _
-' lean-word spelled Prop
-' lean-word spelled Type
+' itself spelled _
+' itself spelled Prop
+' itself spelled Type
 \ A variable's arguments, one by one.
 : argument-given ( f arg -- v ) ?open 2 ?values applied ;
 ' argument-given spelled $
@@ -66,8 +66,8 @@ lf-text-private set-current
 : lean-piece ( "text ]lean" -- | v ) lean-closer lean-text ;
 ' lean-piece spelled lean[
 
-\ ---- Signs of Lean's own source (Lean/Parser/Term.lean: arrow, subst): they take any term
-\ at their left, and at their right one that can hold the same sign again.
+\ ---- Signs of Lean's own source (Lean/Parser/Term.lean: arrow, subst): they take any
+\ term at their left, and at their right one that can hold the same sign again.
 name-table: sign-rows
 : sign-row ( level left right "sign" -- )
   parse-name sign-rows name-entry rot , swap , , ;
@@ -85,12 +85,12 @@ name-table: openers
 : opener ( "word" -- ) parse-name openers name-entry ;
 opener theorem   opener def   opener /--   opener /-!
 :noname ( c-addr u -- flag )
-  2dup lean-opener is? if 2drop rd rd-phase @ between = exit then
+  2dup lean-opener lfa-token= if 2drop rd rd-phase @ between = exit then
   openers name-table-find 0<> ; is command-begins?
 :noname ( "text" c-addr u -- flag )
-  2dup s" \" is? if 2drop line-skipped true exit then
-  2dup s" /-" is? if 2drop comment-skipped true exit then
-  lean-opener is? dup if lean-closer lean-to drop then ; is passed-over?
+  2dup s" \" lfa-token= if 2drop line-skipped true exit then
+  2dup s" /-" lfa-token= if 2drop comment-skipped true exit then
+  lean-opener lfa-token= dup if lean-closer lean-to drop then ; is passed-over?
 
 text-close
 base !   \ the BASE this file was loaded with

@@ -1,23 +1,23 @@
-\ Lean's syntax tree and messages, made from a LeanForth text, with the places of that text
-\ (docs/design/LEANFORTH_TEXT.md, section 5, the duties 2 and 3). Untrusted: places are for
-\ messages, and change no proof.
+\ Lean's syntax tree and messages, made from a LeanForth text, with the places of that
+\ text (docs/design/LEANFORTH_TEXT.md, section 5, the duties 2 and 3). Untrusted: places
+\ are for messages, and change no proof.
 \
-\ Lean's parser read the text that piece.fs made; its table of places says where each token
-\ stands in the LeanForth text.
+\ Lean's parser read the text that piece.fs made; its table of places says where each
+\ token stands in the LeanForth text.
 \   placing ( ictx xt -- )       xt ( -- ) with the InputContext (borrowed) of the whole
 \       LeanForth text: the words below use it
 \   tree-placed ( stx -- stx' )  each token, and each node over tokens of a word: the node
-\       spans from its leftmost to its rightmost token, since in postfix the first is often
-\       not the leftmost. Lean text kept as it stood keeps Lean's own nodes
+\       spans from its leftmost to its rightmost token, since in postfix the first is
+\       often not the leftmost. Lean text kept as it stood keeps Lean's own nodes
 \   error-at ( s from -- msg )   an error of Lean's at a byte offset, with the String s
-\   error-placed ( ictx' msg -- msg' )  a parse error in the made text, whose InputContext is
-\       ictx' (both borrowed); below what it says stands the line of the made text, unless
-\       that is the user's own Lean text
+\   error-placed ( ictx' msg -- msg' )  a parse error in the made text, whose InputContext
+\       is ictx' (both borrowed); below what it says stands the line of the made text,
+\       unless that is the user's own Lean text
 \
 \ Example: ictx [: stx tree-placed ;] placing   \ tests/text/lean.fs
 \
-\ State: one record in the task's context, tr, during placing. The walk recurses as deep as
-\ the tree.
+\ State: one record in the task's context, tr, during placing. The walk recurses as deep
+\ as the tree.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./piece.fs
@@ -39,10 +39,11 @@ end-structure
 : input-file ( ictx -- s ) 1 ctor-get ;
 : input-map ( ictx -- map ) 2 ctor-get ;
 
-\ ---- The tree. Syntax: missing (no object), node (info, kind, children), atom (info, text),
-\ ident (info, raw text, name, meanings).
+\ ---- The tree. Syntax: missing (no object), node (info, kind, children), atom (info,
+\ text), ident (info, raw text, name, meanings).
 1 constant stx-node
-: no-text ( offset -- substring ) >r tr tr-input @ input-string counted r@ box r> box 0 ctor-3 ;
+: no-text ( offset -- substring )
+  >r tr tr-input @ input-string counted r@ box r> box 0 ctor-3 ;
 : info-at ( from to -- info )   \ SourceInfo.original, without blanks around the token
   {: from to :} from no-text from box to no-text to box 0 4 0 ctor-n ;
 : original? ( info -- flag ) dup scalar? if drop false else obj-tag 0= then ;
@@ -63,11 +64,14 @@ defer placed-with-span ( stx -- stx' from to words? )
 : child-placed ( from to words? children stx -- from' to' words?' children' )
   counted placed-with-span {: children stx from to w :}
   from to w spans-joined  children stx array-push ;
+: children-placed ( stx -- from to words? children )
+  >r no-span mk-empty-array r> 2 ctor-get ['] child-placed array-each ;
+: node-info ( stx from to words? -- info )   \ a node of Lean text alone keeps Lean's
+  if info-at nip else 2drop 0 ctor-get counted then ;
 : node-placed ( stx -- stx' from to words? )
-  {: stx :}  no-span mk-empty-array stx 2 ctor-get ['] child-placed array-each
-  {: from to w children :}
-  w if from to info-at else stx 0 ctor-get counted then
-  stx 1 ctor-get counted children stx-node ctor-3  stx dec  from to w ;
+  dup children-placed {: stx from to w children :}
+  stx from to w node-info  stx 1 ctor-get counted  children stx-node ctor-3
+  stx dec  from to w ;
 :noname ( stx -- stx' from to words? )
   dup scalar? if no-span exit then
   dup obj-tag stx-node = if node-placed else leaf-placed then ; is placed-with-span
@@ -85,20 +89,25 @@ lf-text-private set-current
   tr tr-input @ input-file counted pos 0 box s" " mk-string data 0 5 3 ctor-n
   severity-error swap 5 cells 1+ u8-field! ;
 : line-around ( c-addr u offset -- c-addr' u' )
-  {: a u offset :}  a offset line-start {: from :}  a u from /string 2dup text-line-end drop nip ;
+  {: a u offset :}  a offset line-start {: from :}
+  a u from /string 2dup text-line-end drop nip ;
 : made-line+ ( s offset -- s' )
   >r s\" \nin the Lean text made from this place: " msg+ r> pc pc-made slab-data rot
   line-around msg+ ;
 lf-text set-current
 : error-at ( s from -- msg ) swap message-text swap message-at ;
+lf-text-private set-current
+: message-offset ( ictx' msg -- offset )
+  1 ctor-get counted swap input-map swap offset-of-line unbox ;
+: made-line-told ( data offset -- data' )
+  s" " mk-string swap made-line+ message-text data-compose ctor-2 ;
+lf-text set-current
 : error-placed ( ictx' msg -- msg' )
-  tuck 1 ctor-get counted swap input-map swap offset-of-line unbox {: msg offset :}
-  msg 4 ctor-get counted
-  offset place-at place-raw @ 0= if
-    s" " mk-string offset made-line+ message-text data-compose ctor-2 then
+  dup 4 ctor-get counted -rot message-offset {: offset :}
+  offset place-at place-raw @ 0= if offset made-line-told then
   offset text-place message-at ;
 : placing ( i*x ictx xt -- j*x )
-  tr tr-input @ >r  swap tr tr-input !  catch  r> tr tr-input !  throw ;
+  swap tr tr-input cell-with ;
 text-close
 bridge-close
 base !   \ the BASE this file was loaded with

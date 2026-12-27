@@ -431,6 +431,14 @@
   "shuffles": 1,
   "words": 26
  },
+ "src/cli/text.fs": {
+  "globals": 6,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 10,
+  "shuffles": 5,
+  "words": 44
+ },
  "src/convert/command.fs": {
   "globals": 0,
   "long lines": 0,
@@ -2878,5 +2886,45 @@
   "rstack": 26,
   "shuffles": 8,
   "words": 32
+ },
+ "src/text/ask.fs": {
+  "globals": 4,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 7,
+  "shuffles": 3,
+  "words": 27
+ },
+ "src/text/piece.fs": {
+  "globals": 0,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 22,
+  "shuffles": 6,
+  "words": 46
+ },
+ "src/text/read.fs": {
+  "globals": 0,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 19,
+  "shuffles": 8,
+  "words": 97
+ },
+ "src/text/rows.fs": {
+  "globals": 23,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 2,
+  "shuffles": 1,
+  "words": 15
+ },
+ "src/text/tree.fs": {
+  "globals": 3,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 9,
+  "shuffles": 2,
+  "words": 26
  }
 }

@@ -1,15 +1,15 @@
-\ LeanForth texts for `elab` (docs/design/LEANFORTH_TEXT.md, section 5; docs/user/LF_TEXT.md):
-\ a file whose name ends in .lf goes through Lean's own front end as a Lean file does, but
-\ each of its commands is read by src/text/read.fs first. Untrusted: the kernel checks what
-\ Lean makes of it, and the statement printed after each verdict comes from the constant
-\ that was judged.
+\ LeanForth texts for `elab` (docs/design/LEANFORTH_TEXT.md, section 5;
+\ docs/user/LF_TEXT.md): a file whose name ends in .lf goes through Lean's own front end
+\ as a Lean file does, but each of its commands is read by src/text/read.fs first.
+\ Untrusted: the kernel checks what Lean makes of it, and the statement printed after each
+\ verdict comes from the constant that was judged.
 \
 \ The hook. Lean's loop calls Lean.Parser.parseCommand for each command. text-hook ( -- ),
 \ run when the seeds are bound and before they are sealed, puts parse-any in its place and
-\ keeps Lean's as lean-parse; a file with another ending goes straight there. For a .lf file
-\ Lean's text of one command is parsed by lean-parse as a text of its own, by the grammar in
-\ force; its tree gets the places of the .lf file. A command that has an error is told and
-\ left out, and reading goes on behind it.
+\ keeps Lean's as lean-parse; a file with another ending goes straight there. For a .lf
+\ file Lean's text of one command is parsed by lean-parse as a text of its own, by the
+\ grammar in force; its tree gets the places of the .lf file. A command that has an error
+\ is told and left out, and reading goes on behind it.
 \ The statements. statements-made and .statement are elab.fs's hooks: Lean's printer runs
 \ code of the file's notations, so it runs before the report begins.
 \
@@ -28,7 +28,7 @@ import: input-of-text Lean.Parser.mkInputContext._redArg ( s file normalize end 
 import: log-add Lean.MessageLog.add ( msg log -- log' )
 import: log-messages Lean.MessageLog.toArray ( log -- array )
 import: name-joined Lean.Name.append ( n1 n2 -- n )
-import: expression-shown Lean.PrettyPrinter.ppExprLegacy ( env mctx lctx opts e world -- r )
+import: expression-shown Lean.PrettyPrinter.ppExprLegacy ( env mctx lctx opts e w -- r )
 import: format-shown Std.Format.pretty ( format width indent column -- s )
 lf-text order+ lf-text-private order+
 begin-structure /tx
@@ -42,7 +42,6 @@ end-structure
 defer lean-parse ( ictx pmctx mps log -- r )   \ Lean's, all four owned
 
 \ ---- One command.
-: pair-new ( x1 x2 -- pair ) 0 ctor-2 ;
 : log-empty ( -- log ) s" Lean.MessageLog.empty" elab-constant counted ;
 \ ModuleParserState: a place, not recovering from an error, no doc comment before it.
 : state-at ( offset -- mps )
@@ -63,7 +62,8 @@ defer lean-parse ( ictx pmctx mps log -- r )   \ Lean's, all four owned
 \ Lean read one command: is anything of the text behind it?
 : more-text? ( r -- flag ) r-at command-text nip < ;
 : more-told ( r -- )
-  s" one command at a time: this is a second one" msg-new  swap r-at text-place error-at told ;
+  s" one command at a time: this is a second one" msg-new
+  swap r-at text-place error-at told ;
 \ The tree of the command that was read, or 0: its errors are told.
 : good? ( ictx r -- flag )
   tuck errors-told if drop false exit then
@@ -77,7 +77,7 @@ defer lean-parse ( ictx pmctx mps log -- r )   \ Lean's, all four owned
   tx tx-context @ 2 ctor-get counted  command-name msg-new name-of-text  name-joined ;
 \ The variables that Lean may add, kept with the name of the declaration.
 : added+ ( a-addr -- )
-  2@ msg-new declared-name swap pair-new  tx tx-added held+ ;
+  2@ msg-new declared-name swap 0 ctor-2  tx tx-added held+ ;
 \ The next command's tree, or 0 at the end of the text; and where reading goes on.
 : next-tree ( offset -- offset' stx | offset 0 )
   begin input-text 2 pick command-read dup text-ended <> while
@@ -91,7 +91,7 @@ defer lean-parse ( ictx pmctx mps log -- r )   \ Lean's, all four owned
   lean-parse ;
 : command-of-text ( mps -- r )
   0 ctor-get unbox next-tree dup 0= if 2drop ended-by-lean exit then
-  swap state-at log-taken pair-new pair-new ;
+  swap state-at log-taken 0 ctor-2 0 ctor-2 ;
 : parse-text ( ictx pmctx mps log -- r )
   {: ictx context mps log :}
   added-ready  ictx tx tx-input !  context tx tx-context !  log tx tx-log !
@@ -120,7 +120,8 @@ defer lean-parse ( ictx pmctx mps log -- r )   \ Lean's, all four owned
 : all-said ( -- )
   lf-file? 0= if exit then
   added-ready  1 1 tx tx-said memo-init ?room  ['] said! own-each ;
-: statement ( d -- s | 0 ) lf-file? if ks-owner info-name tx tx-said nmap-of else drop 0 then ;
+: statement ( d -- s | 0 )
+  lf-file? if ks-owner info-name tx tx-said nmap-of else drop 0 then ;
 : theorem? ( d -- flag ) ks-owner cinfo-kind kind-thm = ;
 : called-proved? ( d -- flag ) proved? trusting? cut-short? or 0= and ;
 : said-as ( d -- c-addr u )

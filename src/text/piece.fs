@@ -10,22 +10,22 @@
 \ ( p -- c-addr u ) and piece-end ( p -- level ) read one.
 \
 \   token ( c-addr u from to -- p )      a word of Lean's from the place from .. to
-\   lean-token ( c-addr u from to -- p ) Lean text kept as it stands, over several lines too
+\   lean-token ( c-addr u from to -- p ) Lean text kept as it stands, of several lines too
 \   whole ( level right -- p )           an empty piece, for part+ ( p part -- p ) at its
 \                                        right end and +part ( p part -- p ) at its left
 \   placed ( p least after -- p' )       p where Lean reads a term of level least or more
 \                                        and a sign of level after may follow (`nothing`
-\                                        when none does): in parentheses if Lean needs them
+\                                        when none does): in parentheses if needed
 \   made-text ( p -- c-addr u )          Lean's text of p, and the table of its places
-\   place-at ( offset -- place )         the token of that text at a byte offset, a record:
+\   place-at ( offset -- place )         the token of that text at an offset, a record:
 \                                        place-made, place-size, place-from, place-to,
 \                                        place-raw; places-each ( xt -- )
 \   text-place ( offset -- from )        its place in the LeanForth text; text-end
 \                                        ( offset -- to ) of the end of a token of Lean's
 \
-\ Parentheses are Lean's own two rules (PrettyPrinter/Parenthesizer.lean, 35-55): the piece
-\ binds less tightly than its place asks, or its open right end would read on over the sign
-\ that follows it: a + b in (a + b) * c, and a :: b in (a :: b) :: c.
+\ Parentheses are Lean's own two rules (PrettyPrinter/Parenthesizer.lean, 35-55): the
+\ piece binds less tightly than its place asks, or its open right end would read on over
+\ the sign that follows it: a + b in (a + b) * c, and a :: b in (a :: b) :: c.
 \ Layout: one blank between tokens. Lean text begins on a line of its own at the column it
 \ has in the LeanForth text, since its lines may be read by their columns, and a new line
 \ follows it, since it may end with a comment.
@@ -106,9 +106,10 @@ lf-text set-current
   pc pc-pieces slab-clear  pc pc-made slab-clear  pc pc-places slab-clear ;
 : pieces-text! ( c-addr u -- ) pc pc-text 2! ;
 : pieces-free ( -- ) pc pc-pieces slab-free pc pc-made slab-free pc pc-places slab-free ;
-: piece-place ( p -- from to ) piece dup piece-from @ swap piece-to @ ;
+: piece-place ( p -- from to ) piece piece-from cell-pair@ ;
 : whole ( level right -- p )
-  piece-new dup >r piece tuck piece-right ! tuck piece-level !  max-n swap piece-from ! r> ;
+  piece-new dup >r piece  tuck piece-right !  tuck piece-level !
+  max-n swap piece-from !  r> ;
 : token ( c-addr u from to -- p )
   level-max closed whole dup >r piece tuck piece-to ! tuck piece-from ! piece-word 2! r> ;
 : lean-token ( c-addr u from to -- p )
@@ -117,13 +118,16 @@ lf-text set-current
 : piece-end ( p -- level ) piece piece-right @ ;
 
 lf-text-private set-current
+\ The cell keeps the least, or the most, of what it is given.
+: least! ( n a-addr -- ) dup @ rot min swap ! ;
+: most! ( n a-addr -- ) dup @ rot max swap ! ;
 \ The place of a piece grows over its part's.
-: widen ( p part -- )
-  piece-place rot piece tuck piece-to dup @ rot max swap !
-  piece-from dup @ rot min swap ! ;
+: widen ( p part -- ) piece-place rot piece tuck piece-to most! piece-from least! ;
 : after-last ( p part -- )
-  over piece piece-last @ ?dup if piece piece-next ! drop else swap piece piece-first ! then ;
-: ?last! ( p part -- ) over piece piece-last @ if 2drop else swap piece piece-last ! then ;
+  over piece piece-last @ ?dup if piece piece-next ! drop
+  else swap piece piece-first ! then ;
+: ?last! ( p part -- )
+  over piece piece-last @ if 2drop else swap piece piece-last ! then ;
 lf-text set-current
 : part+ ( p part -- p )
   2dup widen 2dup after-last over piece piece-last ! ;

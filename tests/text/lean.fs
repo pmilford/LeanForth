@@ -161,8 +161,8 @@ T{ no-info s" t" mk-string 2 ctor-2 re-placed 0 ctor-get no-info = -> true }T
 T{ 0 box 1 box 2 box 1 ctor-3 s" t" mk-string 2 ctor-2 re-placed 0 ctor-get obj-tag -> 1 }T
 T{ 0 box 0 1 ident 2 node re-placed span -> 0 1 }T
 \ Lean text kept as it stood: its nodes stay as Lean's; its tokens are where they were.
-s" xx lean[ p q ]lean" pieces-text!
-: raw-made ( -- ) pieces-clear s" p q" 9 12 lean-token made-text 2drop ;   \ LF, 9 blanks, p q, LF
+: the-text ( -- c-addr u ) s" xx lean[ p q ]lean" ;
+: raw-made ( -- ) pieces-clear the-text pieces-text! s" p q" 9 12 lean-token made-text 2drop ;   \ LF, 9 blanks, p q, LF
 raw-made
 T{ 10 11 ident 12 13 ident 2 node re-placed dup 0 ctor-get no-info = swap dup 0 child span rot 1 child span
    -> true 9 10 11 12 }T
@@ -207,7 +207,7 @@ T{ 5 ' throws ' in-lf catch nip nip  tr tr-input @ -> 5 0 }T
 variable plain   \ how often it was given a text that is not made here
 : found-at ( c-addr u c-addr2 u2 -- offset true | false )   \ where the second begins in the first
   2over drop >r search if drop r> - true else 2drop r> drop false then ;
-: r-new ( stx offset log -- r ) swap state-at swap pair-new pair-new ;
+: r-new ( stx offset log -- r ) swap state-at swap 0 ctor-2 0 ctor-2 ;
 : said-bad ( log ictx offset -- log' )
   swap [: s" BAD" mk-string swap error-at ;] placing array-push ;
 : eoi ( -- stx ) no-info s" eoi" mk-string 2 ctor-2 ;
