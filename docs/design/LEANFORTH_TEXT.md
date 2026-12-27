@@ -1,7 +1,7 @@
 # Readable LeanForth text: a Lean file as Forth words, and back (design, 2026-12-22; brought up to date 2026-12-27)
 
 Status: designed, reviewed once ([review and answers](../development/design-reviews/2026-12-22-leanforth-text.md)) and corrected; brought up to date on
-2026-12-27 (sections 1 to 5 and 8 to 11), which nobody has reviewed yet; slice T1a is being built (plan 9.4.10a). It details slice S3 of
+2026-12-27 (sections 1 to 5 and 8 to 11), which nobody has reviewed yet; slice T1a is built on branch `tr-text`, not yet reviewed or merged (plan 9.4.10a). It details slice S3 of
 [TRANSLATION_ROUTE.md](TRANSLATION_ROUTE.md) and replaces its part P5.
 **Order (owner, 2026-12-27):** the conversion comes next, before LeanForth's own compile, and Mathlib is not run again by itself: section by section, each
 file runs once as Lean's text and once as LeanForth text ([section 9](#9-mathlib-by-sections-unchanged-and-converted)).
@@ -318,12 +318,13 @@ Otherwise the 702 natural texts under `tests/front` (M) must pass as they are, a
 ## 8. Slices
 
 Each needs its design confirmed, a Forth review and a done check. Lines are E, tests not counted, in the order of work. The basis is thin
-(`src/convert` took 1,791 lines for 2,049 theorems): after T1a the others are scaled by what it took.
+(`src/convert` took 1,791 lines for 2,049 theorems). T1a took 719 lines without comments and blank lines (M), twice its estimate: read the
+lines of the other slices as up to twice as many.
 
 | Slice, lines | What you can run | In it | Done when | Decides |
 | --- | --- | --- | --- | --- |
 | **T0** the look, 0 | read [the three files](leanforth-text-examples.md) | - | you have judged it: yes on 2026-12-27 | - |
-| **T1a** a small reader, 350; being built | `elab FILE.lf`, for text you write by hand, over Init | the hook, header, places, parse errors, the printed statement; `theorem` and `def` with explicit variables, names, `$`, `'`, numbers, infix signs; `lean[ ... ]lean` | `box_pos` with its notation in `lean[ ]lean` is accepted and its statement printed; its wrong twin is refused at the right line and column | whether the hook holds |
+| **T1a** a small reader, 350; 719 taken (M) | `elab FILE.lf`, for text you write by hand, over Init | the hook, header, places, parse errors, the printed statement; `theorem` and `def` with explicit variables, names, `$`, `'`, numbers, infix signs; `lean[ ... ]lean` | `box_pos` with its notation in `lean[ ]lean` is accepted and its statement printed; its wrong twin is refused at the right line and column | whether the hook holds: it does (M) |
 | **T1b** there and back, 1,200 | `convert FILE.lean -o FILE.lf` | the writer; all binders; following local names; the common steps, bullets, `calc[ ]`; `notation`; `--compare` without the text's number | section 1 runs as shown; the first of the three hand files comes out as written there; ten files of `tests/elab/corpus.txt` have equal constants | the later sizes |
 | **T5** explanations, 550 | `convert --explain` | sentences for the 37 tactics that are 90% of Mathlib's uses ([TACTIC_INVENTORY.md](../development/TACTIC_INVENTORY.md)), the general one for the rest | every step of T1b's ten files has a true line | - |
 | **T2** all of Init, 1,000 | `convert --check-only DIR`: level B | words made from the grammar; `structure class instance inductive match where mutual`; `conv`; sections, attributes | every command of Init's 652 files passes level A, at least 85% (a target) without Lean text | which kinds earn a row: 150 kinds cover 62% of the sample, 300 cover 92% (M) |
@@ -334,13 +335,16 @@ Each needs its design confirmed, a Forth review and a done check. Lines are E, t
 
 | New module | Main words | T1a | T1b |
 | --- | --- | --- | --- |
-| `src/text/piece.fs` | `piece-new` `piece+` `needs-parens? ( piece place -- flag )` `piece>text ( piece -- c-addr u )`, layout, the table of places | 110 | 190 |
-| `src/text/rows.fs` | `row: WORD KIND SHAPE`: one table, written by hand in T1, read both ways | 30 | 160 |
-| `src/text/read.fs` | the words the text runs; `command-read ( env -- piece )`; `name-takes ( c-addr u -- n )`; local names | 120 | 330 |
+| `src/text/piece.fs` | `token` `whole` `part+` `placed ( p least after -- p' )` `made-text ( p -- c-addr u )`, layout, the table of places | 130 (M) | 190 |
+| `src/text/rows.fs` | the one table of spellings; in T1b `row: WORD KIND SHAPE`, read both ways | 63 (M) | 160 |
+| `src/text/read.fs` | the words the text runs; `command-read ( c-addr u from -- n )`; local names; recovery after a refusal | 234 (M) | 330 |
+| `src/text/ask.fs` | what is asked of Lean's environment: `takes-of ( c-addr u -- n )`, `sign-of` | 89 (M) | - |
+| `src/text/tree.fs` | the places of the text in Lean's tree and messages: `tree-placed`, `error-placed` | 76 (M) | - |
 | `src/text/write.fs` | `tree-write ( stx -- )` `command-write` `same-tree?` `as-lean` | - | 400 |
-| `src/cli/text.fs`, `src/bridge/compare.fs` | the parser's word replaced or wrapped, spans, the statement, options, counts | 90 | 120 |
+| `src/cli/text.fs`, `src/bridge/compare.fs` | the parser's word wrapped, the statement; in T1b options, counts | 127 (M) | 120 |
 
-Used as they are: the line runner, positions, exact case (`src/author/runner.fs`, `source.fs`, `groups.fs`); line breaking and quoting of names
+Used as they are: positions and tokens (`src/author/source.fs`); not the line runner and its groups (`runner.fs`, `groups.fs`), which keep an author's
+terms and make a Forth word of each name; line breaking and quoting of names
 (`lf-pf-` words of `src/present/print-forth.fs`, moved to a module both load); `lib/slab.fs`, `lib/name-table.fs`, `lib/cons.fs`, `lib/find.fs`; calls
 of Lean functions (`import:`, `src/bridge/words.fs`); `src/cli/elab.fs`. `src/present/notation-table.fs` decides parentheses too, for kernel terms and
 a fixed table of notations; ours takes its numbers from the grammar and needs the open right end, so the row format is shared and the rule is not. The
@@ -421,7 +425,9 @@ they define the very notations that the text is written in, so faults of three k
 2. **The long tail.** Text can be exact and still ugly. Of nine ugly places in the three files, seven have a better second way; long arguments before
    the theorem that takes them stay hard to read.
 3. **The hook** was tried on 2026-12-27 and holds. (The second way, a loop in Forth over `Lean.Elab.Frontend.processCommand`, stays unwritten.)
-4. **Speed.** Asking Lean for each name's arguments is unmeasured; T1a measures it, and a table by name is the remedy.
+4. **Speed.** Asking Lean for a name's arguments takes 0.12 ms, for a sign's levels 0.78 ms, over Init (M, 2026-12-27, gforth-fast): a file of 101
+   commands took 12.05 processor seconds as LeanForth text and 11.62 as Lean text. A sign's question walks all syntax kinds, so it grows with Mathlib's
+   grammar; T1b keeps the answers in a table by sign.
 
 ## 11. Questions for the owner
 

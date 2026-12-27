@@ -91,8 +91,8 @@ end-structure
   2 /string 2dup lfa-word-end nip + over - ;
 : token! ( c-addr u -- ) over offset rd rd-from ! + offset dup rd rd-to ! read-to! ;
 : ?shown ( c-addr u -- )
-  lfa-bad-offset 0< 0= s" this word holds a character that does not show, or bytes that are not UTF-8"
-  ?refuse ;
+  lfa-bad-offset 0< 0=
+  s" this word holds a character that does not show, or bytes that are not UTF-8" ?refuse ;
 : next-token ( -- c-addr u )
   rest lfa-token-of 2dup token! begin 2dup quote-open? while quote-ended 2dup token! repeat
   2dup ?shown ;
@@ -110,8 +110,8 @@ $ab constant quote-opens   $bb constant quote-closes
   false begin over while >r 2dup lean-char swap r> swap name-step 0= if
     2drop 2drop false exit then >r /string r> repeat 2drop drop true ;
 : ?all-name ( c-addr u -- )
-  all-name? 0= s" this is not one name: put blanks between names and signs, or write Lean text in lean[ and ]lean"
-  ?refuse ;
+  all-name? if exit then  s" this is not one name: put blanks between names and signs," why+
+  s"  or write Lean text in lean[ and ]lean" refuse ;
 : here-token ( -- p ) the-token rd rd-from @ rd rd-to @ token ;
 \ A token of Lean's that a word of the text stands for, at that word's place.
 : stands-for ( c-addr u -- p ) rd rd-from @ rd rd-to @ token ;
@@ -149,8 +149,9 @@ $ab constant quote-opens   $bb constant quote-closes
 \ (Lean adds an unknown name of the header as a variable, unless told otherwise.)
 : stranger ( c-addr u -- ) in-header? if rd rd-strangers name+ else 2drop then ;
 : ?one-count ( n -- n )
-  dup takes-two = s" two opened namespaces have this name, with other numbers of values: write its full name"
-  ?refuse ;
+  dup takes-two <> if exit then
+  s" two opened namespaces have this name, with other numbers of values:" why+
+  s"  write its full name" refuse ;
 : own-name? ( c-addr u -- flag ) rd rd-name 2@ is? ;
 \ (h.symm of a variable h is Lean's to read: it takes nothing either.)
 : variable? ( c-addr u -- flag ) dotted-first rd rd-locals name-in? ;
@@ -161,7 +162,8 @@ $ab constant quote-opens   $bb constant quote-closes
 : name-value ( v1 .. vn c-addr u -- v ) ?open takes >r r@ ?values here-token r> applied-to ;
 : sign-value ( a b c-addr u -- v )
   ?open 2dup sign-of 0= if
-    s" '" why+ why+ s" ' is no word of a LeanForth text, no name, and no sign between two values" refuse then
+    s" '" why+ why+
+    s" ' is no word of a LeanForth text, no name, and no sign between two values" refuse then
   {: level left right :} 2drop  2 ?values level left right signed ;
 : number-value ( -- v ) ?open here-token ;
 : name-token ( "name" -- c-addr u )
@@ -215,7 +217,8 @@ $ab constant quote-opens   $bb constant quote-closes
   own-name? if exit then  s" this must be '" why+ rd rd-name 2@ why+
   s" ', the name of the command that is open" refuse ;
 : ended ( v "name" -- )   \ end
-  true rd rd-closing !  ?in-body s" one value stands before 'end'" ?at-most-one 1 ?values alone command+
+  true rd rd-closing !  ?in-body
+  s" one value stands before 'end'" ?at-most-one 1 ?values alone command+
   name-token ?own-end  true rd rd-done ! ;
 
 \ ---- Lean text, and comments.
@@ -264,8 +267,9 @@ $ab constant quote-opens   $bb constant quote-closes
 : command-made ( -- flag )   \ false: the text has ended
   begin rd rd-done @ 0= while next-token dup 0= if 2drop ?finished false exit then token-run
   repeat true ;
-\ After a refusal: behind the command's `end NAME`, or at the next word that begins a command. Comments,
-\ and in an open declaration Lean text, are passed over; one that does not end takes all.
+\ After a refusal: behind the command's `end NAME`, or at the next word that begins a command.
+\ Comments, and in an open declaration Lean text, are passed over; one that does not end takes
+\ all.
 defer command-begins? ( c-addr u -- flag )     \ both in rows.fs
 defer passed-over? ( "text" c-addr u -- flag )
 : end-passed? ( c-addr u -- flag )

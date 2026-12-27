@@ -17,6 +17,10 @@ need to know Lean. Every technical word is explained in the
 each explanation ends with the matching Lean spelling, for readers who
 want to compare.
 
+**A second form of text is being built.** A file whose name ends in `.lf`, read by `bin/leanforth elab FILE.lf`, has its own small list of
+words, on a page of its own: [LF_TEXT.md](LF_TEXT.md). It goes through Lean's own elaborator. This page is about the first form, which
+`bin/leanforth check` reads.
+
 **What LeanForth is.** LeanForth lets you write a theorem and its proof as
 ordinary Forth text, and then has a small checking program (the *kernel*)
 confirm that the proof is correct. The theorem prover and its language come
