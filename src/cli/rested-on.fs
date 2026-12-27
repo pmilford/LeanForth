@@ -1,0 +1,158 @@
+\ What a final run of elab rested on (ADR 0029 K17a): each file that it used, with the
+\ SHA-256 of its bytes, a line each in the form of sha256sum, and one SHA-256 over that
+\ list. What it says is worth something only beside the list or the number of another
+\ machine: a LeanForth that somebody changed can print any number.
+\
+\ The list, a text of lines:
+\   # leanforth-rested-on 0.1
+\   # Gforth 1.0.0; Lean 4.35.0 GITHASH
+\   # options: ...            what can change a verdict or the report's form
+\   # files N
+\   # ...                     the report, a line each
+\   # status N
+\   HASH  NAME                the files in the order they were read: the seeds, the Lean
+\                             file, the modules, then LeanForth's own source
+\ sha256sum -c passes over the lines with #. A name is below the folder it was found in
+\ (of LEAN_PATH, of the seeds, of LeanForth), and the Lean file has no folder, so that the
+\ list is the same on every machine that has the same files, wherever they are.
+\ The bytes are those that the readers used (lib/bytes-used.fs), but for LeanForth's own
+\ source and start scripts, which are read again for this, and Gforth's program and image,
+\ which differ from machine to machine as they were built there: of them the list has the
+\ version alone, and the report names their hashes apart.
+\
+\ Words (lf-bridge-private, for cli/final-run.fs):
+\   rested-begin ( -- )  the list empty; from now on each file read is added
+\   rested-end ( -- )  no more; then
+\   rested-own ( -- )  LeanForth's own source is added
+\   rested-list ( report-addr report-u status -- c-addr u )  the whole list
+\   rested# ( -- n )  how many files it has
+\   digest$ ( c-addr u -- c-addr' u' )  the SHA-256 of a text in hexadecimal digits, valid
+\       until the next
+\   gforth-file ( program? -- c-addr u )  the same of Gforth's program, or of its image;
+\       `unknown` where it cannot be read
+\ State: one context record, rs.
+
+base @ decimal
+require ../lib/span-sha256.fs
+require ../lib/bytes-used.fs
+require ../lib/slab.fs
+require ../lib/texts.fs
+require ./elab.fs
+
+bridge-open
+lf-bridge-private set-current
+2 32 * constant hex-digits
+begin-structure /rs
+  /slab +field rs-hashes      \ the lines HASH  NAME
+  /slab +field rs-list        \ the whole list
+  field: rs-files             \ how many
+  field: rs-fault             \ why the list is not whole: an outcome, or 0
+  32 +field rs-digest
+  hex-digits +field rs-hex
+end-structure
+/rs context-record: rs
+: rested# ( -- n ) rs rs-files @ ;
+: digest$ ( c-addr u -- c-addr' u' )
+  rs rs-digest span-sha256  rs rs-digest rs rs-hex sha256-hex  rs rs-hex hex-digits ;
+
+\ ---- Names.
+\ LeanForth's folder: this file's own path without its place there.
+: own-place ( -- c-addr u ) s" src/cli/rested-on.fs" ;
+sourcefilename own-place nip - 0 max save-mem 2constant own-folder
+\ A name below a folder, or as it is (elab.fs's below), the folder without its last slash.
+: below-folder ( c-addr u folder-addr folder-u -- c-addr' u' )
+  dup 0= if 2drop exit then
+  msg-new s" /" msg+ {: folder :}  folder string-text below  folder dec ;
+\ The shorter of two: where one folder is inside another, the inner one's.
+: shorter ( c-addr u c-addr2 u2 -- c-addr' u' )
+  {: a u b v :} u v u> if b v else a u then ;
+: below-each ( c-addr u folders-addr folders-u -- c-addr' u' )   \ parted by colons
+  {: a u f n :}  a u begin n while
+    a u f n folder-first below-folder shorter
+    f n [char] : after-char to n to f repeat ;
+: short-name ( c-addr u -- c-addr' u' )
+  {: a u :}  a u el el-file 2@ compare 0= if a u file-part exit then  a u
+  s" LEAN_PATH" getenv below-each  a u el el-seeds 2@ below-folder shorter
+  a u own-folder below shorter ;
+\ One that sha256sum would write otherwise: it could also begin a line of its own.
+: odd-name? ( c-addr u -- flag )
+  2dup 10 byte-scan nip >r  2dup 13 byte-scan nip >r
+  [char] \ byte-scan nip r> or r> or 0<> ;
+
+\ ---- A file more. (Told in the middle of a reading: nothing is thrown here.)
+: rested-fault ( outcome -- ) rs rs-fault @ 0= if rs rs-fault ! else drop then ;
+: hash+ ( c-addr u -- ) rs rs-hashes slab-append ?dup if rested-fault then ;
+: rested+ ( name-addr name-u c-addr u -- )
+  digest$ hash+ s"   " hash+  short-name
+  2dup odd-name? if outcome-invalid rested-fault then
+  hash+ s\" \n" hash+  1 rs rs-files +! ;
+: text-slab ( slab -- ) dup slab-free 1 dup slab-limit-max rot slab-init ?room ;
+: rested-begin ( -- )
+  rs rs-hashes text-slab  0 rs rs-files !  0 rs rs-fault !  ['] rested+ bytes-used! ;
+: rested-end ( -- ) 0 bytes-used! ;
+
+\ ---- LeanForth's own source: each file of its folder src that Gforth has loaded
+\ (Gforth's own can lie in LeanForth's .tools), and the scripts that started it.
+texts-begin
+texts+ bin/leanforth scripts/leanforth-run.sh
+texts+ scripts/start-limit.sh scripts/gforth-options
+texts-end constant start-scripts
+4 constant #start-scripts
+: unreadable-own ( c-addr u -- )
+  s" LeanForth's own file cannot be read: " msg-new -rot msg+
+  string-text exit-fault fail ;
+: own-file+ ( c-addr u -- )
+  2dup ['] slurp-file catch if 2drop unreadable-own exit then
+  {: a u :}  a u rested+  a free throw ;
+\ (Gforth 0.7.3 keeps the names in another way; no final run starts there.)
+[defined] $[]# [if]
+: loaded-each ( xt -- )   \ xt ( c-addr u -- ) on the name of each file loaded
+  {: xt :} included-files $[]# 0 ?do i included-files $[]@ xt execute loop ;
+[else]
+: loaded-each ( xt -- ) drop ;
+[then]
+: ?own-file+ ( c-addr u -- )
+  2dup own-folder below s" src/" string-prefix? if own-file+ else 2drop then ;
+: script+ ( k -- )
+  own-folder msg-new swap start-scripts texts-at msg+ dup string-text own-file+ dec ;
+: rested-own ( -- )
+  ['] ?own-file+ loaded-each  #start-scripts 0 do i script+ loop ;
+: hashed-file ( c-addr u -- c-addr' u' )
+  ['] slurp-file catch if 2drop s" unknown" exit then
+  {: a u :}  a u digest$  a free throw ;
+: image-path ( -- c-addr u )
+  s" gforth.fi" fpath open-path-file if s" " exit then  rot close-file drop ;
+: gforth-file ( program? -- c-addr u )
+  if s" /proc/self/exe" else image-path then hashed-file ;
+
+\ ---- The list.
+: odd-refused ( -- )
+  s" a file of this run has a name with a line's end or a backslash in it: no list "
+  msg-new s" of a final run can hold it" msg+ string-text exit-malformed fail ;
+: ?rested-whole ( -- )
+  rs rs-fault @ ?dup 0= if exit then  outcome-invalid = if odd-refused then
+  s" no memory for the list of what the run rested on" exit-limit fail ;
+: list+ ( c-addr u -- ) rs rs-list slab-append ?room ;
+: remark ( c-addr u -- ) s" # " list+ list+ s\" \n" list+ ;
+: .options ( -- )
+  ." options: --final" el el-json @ if ."  --json" then
+  el el-olean 2@ nip if ."  --compare" then
+  el el-defines @ ?dup if [: ."  -D " string-text .text ;] array-each then ;
+: .number ( object -- ) unbox .decimal ;
+: .versions ( -- )
+  ." Gforth " version-string type ." ; Lean " 0 version-get-major .number ." ."
+  0 version-get-minor .number ." ." 0 version-get-patch .number space
+  0 get-githash dup string-text type dec ;
+: .files ( -- ) ." files " rested# .decimal ;
+: .status ( n -- ) ." status " .decimal ;
+: remarked ( i*x xt -- j*x ) printed-text remark ;   \ what xt prints, a line
+: list-head ( -- )
+  s" leanforth-rested-on 0.1" remark
+  ['] .versions remarked  ['] .options remarked  ['] .files remarked ;
+: rested-list ( report-addr report-u status -- c-addr u )
+  {: status :}  ?rested-whole  rs rs-list text-slab  list-head
+  ['] remark lines-each  status ['] .status remarked
+  rs rs-hashes slab-data list+  rs rs-list slab-data ;
+: list-start ( -- c-addr u ) s" # leanforth-rested-on " ;
+bridge-close
+base !

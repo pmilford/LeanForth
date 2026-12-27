@@ -16,8 +16,8 @@ quick = true
 [[fault]]
 id = "tr5a-version-3-read"
 file = "src/rt/region.fs"
-old = '''  dup rd-buffer @ hdr-version c@ olean-version <> 9 ?refuse ;'''
-new = '''  ;'''
+old = '''  dup rd-buffer @ hdr-version c@ olean-version <> 9 ?refuse  told-it ;'''
+new = '''  told-it ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
 reason = "5a: a version 3 file (closures as code addresses) is walked as version 2"
 quick = true
