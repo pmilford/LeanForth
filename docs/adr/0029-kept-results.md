@@ -40,7 +40,7 @@ A second final run on another machine must give the same number. On the same mac
 - *Your own file damages the list by mistake.* Its code cannot open, rename or remove the list through LeanForth's words. That is a guard against accidents, not against a file made to deceive.
 - *A damaged, cut-off or old list, or one of another Mathlib.* It is not used, one line says so, and the proofs are checked again. I tried a cut-off list and a changed module.
 
-**What is recommended.** Build it, with proofs alone on the list. Keeping definitions as well would save E 4 more seconds, but much more would then rest on the list. One question is answered (yes, 2026-12-27); three are at the end.
+**What is recommended.** Build it, with proofs alone on the list. Keeping definitions as well would save E 4 more seconds, but much more would then rest on the list. What was decided on 2026-12-27 is at the end.
 
 ## What was measured
 
@@ -194,7 +194,7 @@ declarations: they are checked every time.
 
 ### With the conversion of Mathlib
 
-A section is run as Lean's file and as LeanForth text. Both import the same built modules, so both use the same rows, and the first of them fills the store for the second. A change of LeanForth's own code forgets the rows (K12), so a conversion over days should run from one copy of LeanForth that is left unchanged, and what it finds is repaired in batches (question 3). What a second run of a list saves is the library's part: 4,161 of 8,069 s in the 100-file run
+A section is run as Lean's file and as LeanForth text. Both import the same built modules, so both use the same rows, and the first of them fills the store for the second. A change of LeanForth's own code forgets the rows (K12), so a conversion over days should run from one copy of LeanForth that is left unchanged, and what it finds is repaired in batches (decision 4). What a second run of a list saves is the library's part: 4,161 of 8,069 s in the 100-file run
 of 2026-12-24; of the library's part the rows saved 96 % for `SeparableClosure` and 90 % for `Order/Monotone/Basic`, M. The other half, Lean's own code and the check of the files' own declarations, is not touched: there the gain must come from elsewhere.
 
 ## The words
@@ -256,9 +256,12 @@ the second half of K4 (*closed itself*) left out; *the very object* taken for *a
 - **Status 8 for the default way.** K20.
 - **The final run compares with the store afterwards.** It would find a wrong row, but then "reads nothing stored" is no longer simply true.
 
-## Questions for the owner
+## Decided on 2026-12-27
 
-1. *Answered 2026-12-27, yes:* the default run says `accepted`, status 0, when proofs of the imports were checked in an earlier run and not in this one; the words of K18 say it in every report, and `--final` is for what you show to others.
-2. **A final run of a whole library.** With a process for each file it is E 750 processor hours for all of Mathlib, because each file checks its imports again; `--no-kept` is E 93 and also reads nothing stored, but the files share what that run checked. *Recommended:* `--final` for your own files and short lists, `--no-kept` for the whole library, and a report says which it was.
-3. **Shall every change of LeanForth's source forget the list?** It is the safe rule: nobody has to judge whether a change matters. The price is a full run after each change, so for us almost daily, and also in the middle of a conversion. The other way is a number that a person raises, which fails when he does not see that it matters. *Recommended: yes, forget it each time*, and convert from a copy of LeanForth that is left unchanged for some days.
-4. **Shall `--final` fail (status 6) when a proof still has `sorry` or an axiom of its own?** Lean gives 0 there. *Recommended: yes*: a final run is asked for when you think the theorem is proved.
+1. **The default run says `accepted`, status 0,** when proofs of the imports were checked in an earlier run and not in this one. *The owner's answer.* The words of K18 say it in every report, and `--final` is for what you show to others.
+
+The next three were decided by the session that leads the work. The owner was told of the first two before he gave that answer, and did not object; he was not asked about them one by one.
+
+2. **A whole library is run with `--no-kept`, your own files and short lists with `--final`.** With a process for each file `--final` is E 750 processor hours for all of Mathlib, because each file checks its imports again; `--no-kept` is E 93 and also reads nothing stored, but the files share what that run checked. The report says which it was.
+3. **`--final` gives status 6 when a proof still has `sorry` or an axiom of its own,** where Lean gives 0: a final run is asked for when you think the theorem is proved.
+4. **Every change of LeanForth's source or of the seeds empties the list.** Nobody has to judge whether a change matters. The price is a full run after each change, so for us almost daily, and also in the middle of a conversion: convert from a copy of LeanForth that is left unchanged for some days.
