@@ -7,6 +7,9 @@ include ../support/scratch.fs
 2variable test-path   0 0 test-path 2!
 : getenv ( c-addr u -- c-addr2 u2 )
   2dup s" LEAN_PATH" compare 0= test-path @ 0<> and if 2drop test-path 2@ else getenv then ;
+variable no-pipe   no-pipe off   \ no process can be started
+: open-pipe ( c-addr u fam -- wfileid ior )
+  no-pipe @ if 2drop drop 0 77 else open-pipe then ;
 require ../../src/load/elab.fs
 decimal
 lf-rt order+ lf-lib order+ lf-bridge order+ lf-bridge-private order+
@@ -210,6 +213,11 @@ T{ s" no module file" s" /A/B.olean" put  s" A/B.lean" with-out ' ?outputs caugh
    s" there is another file, no module file" why-has -> 4 true }T
 s" /A/B.olean" in-out delete-file throw
 T{ s" " s" /x" put  s" x/B.lean" with-out ' ?outputs caught s" -o: mkdir: " why-has -> 4 true }T
+T{ s" A/B.lean" with-out  no-pipe on  ' ?outputs caught  no-pipe off
+   s" the system refused to start a process" why-has -> 3 true }T
+\ In a copy, the file's own module file is the one that is written.
+T{ s\" A/B.lean\nA/C.lean" with-out ?outputs  output?  1 this-item drop
+   output-file s" /A/C.olean" in-out compare -> false 0 }T
 \ What a run that was stopped left is gone before the first file begins.
 T{ s" old" s" /A/B.olean.partial" put  s" old" s" /A/B.ir.partial" put
    s" A/B.lean" with-out ?outputs  s" /A/B.olean.partial" at-out?  s" /A/B.ir.partial" at-out? -> false false }T
@@ -229,6 +237,8 @@ T{ begin-B left 6 ends-with  files? partials? placed# -> 6 false false false 0 }
 T{ begin-B left 0 ends-with  files? partials? placed# -> 0 true true false 1 }T
 T{ s\" \"written\":true,\"parts\":[{\"file\":\"" recorded?  s\" /A/B.olean\",\"bytes\":7}," recorded?
    s\" /A/B.ir\",\"bytes\":2}" recorded?  s" (2 parts)" told? -> true true true true }T
+T{ ' .placed >string-execute s\" module files written: 1 of 1\n" compare -> 0 }T
+T{ ' j-all >string-execute s\" \"moduleFiles\":1," holds -> true }T
 \ An older one stays after a file that is not accepted, and is said to be there.
 T{ begin-B left 2 ends-with  files? partials?  s" (an older one is still there)" told? placed# -> 2 true true false true 0 }T
 T{ begin-B left 7 ends-with  files? partials? placed# -> 7 true true false 1 }T
@@ -244,6 +254,7 @@ T{ begin-B left s" it was lost" msg-new exit-fault 0 item lost  0 item it-status
    s" module file not written: " told? -> 5 false false false true }T
 \ No -o: no word of a module file.
 T{ s" A.lean" listed drop 0 ends-with  s" moduleFile" recorded?  0 item it-told @  outputs? -> 0 false 0 false }T
+T{ ' .placed >string-execute nip  ' j-all >string-execute s" moduleFiles" holds -> 0 false }T
 \ The command of --separate names its module file and the package.
 s" /l/leanforth" al al-launcher 2!
 T{ begin-B s" /l/leanforth" al al-launcher 2!  s" ma'th" package!

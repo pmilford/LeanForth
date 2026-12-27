@@ -110,6 +110,16 @@ T{ s" .ir.sig" folder-at ' good s" cannot write '" said partials# s" .ir.sig" no
 T{ ' good runs-with 2drop s" .ir" remove s" .ir" folder-at
    ' good s" cannot write '" said partials# s" .ir" no-folder there# -> 0 4 true 0 0 }T
 
+\ The old FILE.olean cannot be taken away (a folder has come under its name meanwhile).
+: five-and-folder ( -- ) five-parts s" .olean" folder-at ;
+' five-and-folder is writes   all-gone
+T{ ' good s" cannot write '" said partials# s" .olean" no-folder there# -> 4 true 0 0 }T
+' five-parts is writes
+\ What cannot be read is no module file: a file closed to us, a folder.
+: closed ( -- ) s" .olean" out+ w/o create-file throw close-file throw
+  s" chmod 000 " s" .olean" out+ s+ shell ;
+T{ closed out module-file?  s" src" module-file?  s" .olean" remove -> false false }T
+
 \ ---- Another process gives the verdict (--packed): the parts are left as partials,
 \ whatever this one thinks of the file, and nothing is said of them.
 : packed-with ( xt c-addr u -- n flag )

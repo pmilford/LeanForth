@@ -167,6 +167,10 @@ T{ itself s" an object that holds itself cannot be compacted" refused?
 T{ io-refused-clear out mk-string key-a 0 box mk-empty-array none 1 compacted-region-save io-result-is-ok
    io-refused-mask@ -> false 1 asked-closures lshift }T
 T{ io-refused-clear hi none out-none save-as why s" failed to create file" compare -> 0 }T
+\ Kinds that no module file holds.
+: kind-saved ( tag -- c-addr u ) 0 16 alloc-small save why ;
+T{ tag-struct-array kind-saved tag-reserved kind-saved 2over compare -rot s" an object of a kind no module file holds" compare
+   -> 0 0 }T
 T{ true no-rename ! hi save why false no-rename ! s" 2 No such file or directory" compare out-partial gone?
    -> 0 true }T
 
@@ -178,6 +182,18 @@ hi saved
   got 0 ctor-get dup inc hi pair {: x :}
   out-b mk-string s" B" a-name x deps none 0 compacted-region-save value dec
   out-b file-bytes nip ;
+T{ with-dep -> start hi# + pair# + }T
+\ The region that holds it is asked for among all; in none, the object is written again.
+: region-of ( c-addr u -- x region )
+  mk-string mk-empty-array compacted-region-read value {: got :}
+  got 0 ctor-get dup inc  got 1 ctor-get dup inc ;
+: with-regions ( n -- size )   \ the first n of: another region, that of the object
+  {: n :}  s" other" str none out-b save-as value dec
+  out region-of out-b region-of nip {: x r other :}
+  mk-empty-array other array-push  n 1 > if r array-push then {: deps :}
+  out-b mk-string s" B" a-name  x 0 box pair  deps none 0 compacted-region-save value dec
+  out-b file-bytes nip ;
+T{ 2 with-regions 1 with-regions -> start pair# +  dup hi# + }T
 T{ with-dep -> start hi# + pair# + }T
 T{ out-b file-bytes drop start hi# + cell+ + @ out file-bytes drop hdr-base @ start + = -> true }T
 

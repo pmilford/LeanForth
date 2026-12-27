@@ -268,9 +268,8 @@ end-structure
 : same-output? ( item k -- item flag )
   over it-output @ swap item it-output @ string-eq 0<> ;
 : ?own-output ( k -- )   \ (Two spellings of one path are one module.)
-  {: k :}  k item k ['] same-output? find-index if
-    drop s" -o: another file of the list has the module of '" k item it-file cannot-name
-  then ;
+  {: k :}  k item k ['] same-output? find-index 0= if exit then
+  drop s" -o: another file of the list has the module of '" k item it-file cannot-name ;
 : folder-made ( c-addr u -- )
   2dup folder? if 2drop exit then
   bytes-new s" mkdir -p -- " byte+ word+ s" 2>&1" byte+ shell-said if dec exit then

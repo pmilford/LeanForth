@@ -67,6 +67,7 @@ T{ s" adopted" path pt partial-filled  pt partial-leave  pt partial-drop  path p
 T{ pt partial-name path-partial compare  s" two" text?  pt partial-place  s" adopted" text? clean? -> 0 true 0 true true }T
 T{ s" x" path pt partial-filled  path pt partial-adopt  pt partial-drop  s" adopted" text? clean? -> 0 1 0 true true }T
 T{ path pt partial-adopt 0<>  pt partial-drop  s" adopted" text? -> 0 true true }T
+T{ no-room on  path pt partial-adopt  all-on  clean? -> 0 77 true }T
 \ None there: the record is empty, so a partial that comes later is not dropped with it.
 T{ path pt partial-adopt nip 0<>  empty?  leftover  pt partial-drop  path-partial gone?
    path-partial delete-file -> true true false 0 }T
