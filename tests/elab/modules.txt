@@ -11,8 +11,9 @@
 # A case with the header is run with --trust-imports as well (ADR 0026): "trusted N" is that status when
 # it is neither the same nor 6 for 0, and "trusted-says" and "trusted-never" ask of that report. A wrong
 # hidden proof gives 6 there: that is what the switch does not check, and why the status is never 0.
-# The cases assumed-* (but assumed-behind) are the imports that only their hidden parts make right, or wrong (ADR 0024, amendment of
-# 2026-12-26). hidden-type-asked, -asked-assumed and -caught hold a known difference from Lean: plan row 9.4.9zzi.
+# The first check takes every import unchecked, and a constant that the file does not see is a name there (ADR 0024, the amendment "the
+# first check takes imports as Lean does"): the cases assumed-*, blocks-*, hidden-*. hidden-name-projected, -asked and -answered hold a
+# known difference from Lean (plan row 9.4.9zzi), and so does binder-name-asked.
 === module A
 module
 public section
@@ -726,6 +727,94 @@ run_cmd
     addDecl (forceExpose := true) <| .axiomDecl { name := `b36, levelParams := [], type := nat 3, isUnsafe := false }
     addDecl (forceExpose := true) <| .opaqueDecl { name := `b37, levelParams := [], type := N, value := mkStrLit "x", isUnsafe := false, all := [`b37] }
     addDecl (forceExpose := true) <| .thmDecl { name := `b38, levelParams := [], type := N, value := nat 3 }
+=== module Blocks
+module
+public meta import Lean
+import all Lean.Environment
+open Lean Elab Command
+public section
+structure Nega (α : Type) where
+  f : α → False
+/- blocks that no kernel takes, put into the module without one -/
+public meta def putAll (cis : List ConstantInfo) : CommandElabM Unit := do
+  let before ← getEnv
+  let kenv := cis.foldl Lean.Kernel.Environment.add before.toKernelEnv
+  let dummy := Declaration.thmDecl { name := `dummy, levelParams := [], type := mkConst ``True, value := mkConst ``True.intro }
+  let env := before.updateBaseAfterKernelAdd kenv dummy
+  let add (cs : AsyncConsts) (c : ConstantInfo) : AsyncConsts := cs.add { constInfo := .ofConstantInfo c, exts? := none, aconstsImpl := .pure <| .mk (α := AsyncConsts) default }
+  setEnv { env with asyncConstsMap := env.asyncConstsMap.map fun cs => cis.foldl add cs }
+public meta def ind (n : Name) (t : Expr) (ctors : List Name) (all : List Name := [n]) (isRec := false) (numNested := 0) : ConstantInfo := .inductInfo { name := n, levelParams := [], type := t, numParams := 0, numIndices := 0, all, ctors, numNested, isRec, isUnsafe := false, isReflexive := false }
+public meta def ctor (n i : Name) (t : Expr) (nf : Nat) (cidx := 0) : ConstantInfo := .ctorInfo { name := n, levelParams := [], type := t, induct := i, cidx, numParams := 0, numFields := nf, isUnsafe := false }
+public meta def rec_ (n : Name) (t : Expr) (all : List Name) (mot min : Nat) (rules : List RecursorRule) (k := false) (lps := [`u]) : ConstantInfo := .recInfo { name := n, levelParams := lps, type := t, all, numParams := 0, numIndices := 0, numMotives := mot, numMinors := min, rules, k, isUnsafe := false }
+run_cmd do
+  let u := mkLevelParam `u
+  let pi (a b : Expr) := Expr.forallE `x a b .default
+  let lam (a b : Expr) := Expr.lam `x a b .default
+  let c (n : Name) := mkConst n
+  let b := Expr.bvar
+  -- a recursor without minor premises
+  putAll [ind `Tw (mkSort 1) [`Tw.a, `Tw.b], ctor `Tw.a `Tw (c `Tw) 0, ctor `Tw.b `Tw (c `Tw) 0 1,
+    rec_ `Tw.rec (pi (pi (c `Tw) (mkSort u)) (pi (c `Tw) (.app (b 1) (b 0)))) [`Tw] 1 0 []]
+  -- a proposition with two constructors that eliminates into every universe
+  let m := pi (c `Or2) (mkSort u)
+  let rt := pi m (pi (.app (b 0) (c `Or2.l)) (pi (.app (b 1) (c `Or2.r)) (pi (c `Or2) (.app (b 3) (b 0)))))
+  let rl i := lam m (lam (.app (b 0) (c `Or2.l)) (lam (.app (b 1) (c `Or2.r)) (b i)))
+  putAll [ind `Or2 (mkSort 0) [`Or2.l, `Or2.r], ctor `Or2.l `Or2 (c `Or2) 0, ctor `Or2.r `Or2 (c `Or2) 0 1,
+    rec_ `Or2.rec rt [`Or2] 1 2 [⟨`Or2.l, 0, rl 1⟩, ⟨`Or2.r, 0, rl 0⟩]]
+  -- not positive, through a nested type
+  let ng := .app (c ``Nega) (c `NW)
+  let m := pi (c `NW) (mkSort u)
+  let mn := pi ng (.app (b 1) (.app (c `NW.mk) (b 0)))
+  putAll [ind `NW (mkSort 1) [`NW.mk], ctor `NW.mk `NW (pi ng (c `NW)) 1,
+    rec_ `NW.rec (pi m (pi mn (pi (c `NW) (.app (b 2) (b 0))))) [`NW] 1 1 [⟨`NW.mk, 1, lam m (lam mn (lam ng (.app (b 1) (b 0))))⟩]]
+  -- not positive, through a mutual type
+  let nf := pi (c `M2) (c ``False)
+  let m1 := pi (c `M1) (mkSort u)
+  let m2 := pi (c `M2) (mkSort u)
+  let rty (k : Name) (j : Nat) := pi m1 (pi m2 (pi (pi nf (.app (b 2) (.app (c `M1.mk) (b 0)))) (pi (pi (c `M1) (pi (.app (b 3) (b 0)) (.app (b 3) (.app (c `M2.mk) (b 1))))) (pi (c k) (.app (b j) (b 0))))))
+  putAll [ind `M1 (mkSort 1) [`M1.mk] [`M1, `M2], ind `M2 (mkSort 1) [`M2.mk] [`M1, `M2] true, ctor `M1.mk `M1 (pi nf (c `M1)) 1, ctor `M2.mk `M2 (pi (c `M1) (c `M2)) 1,
+    rec_ `M1.rec (rty `M1 4) [`M1, `M2] 2 2 [⟨`M1.mk, 1, lam m1 (c ``trivial)⟩], rec_ `M2.rec (rty `M2 3) [`M1, `M2] 2 2 [⟨`M2.mk, 1, lam m1 (c ``trivial)⟩]]
+  -- without a type in its own list
+  let m := pi (c `Em) (mkSort u)
+  putAll [ind `Em (mkSort 1) [`Em.mk] [], ctor `Em.mk `Em (c `Em) 0, rec_ `Em.rec (pi m (pi (.app (b 0) (c `Em.mk)) (pi (c `Em) (.app (b 2) (b 0))))) [`Em] 1 1 [⟨`Em.mk, 0, lam m (lam (.app (b 0) (c `Em.mk)) (b 0))⟩]]
+=== module Hides
+module
+public meta import Lean
+meta import Raw
+open Lean Elab Command
+public section
+private def q : Nat := 3
+private structure S where
+  a : Nat
+  b : Nat
+private def qpair : Nat × Nat := (1, 2)
+private instance qinst : Inhabited Nat := ⟨7⟩
+private def qTy : Type := Nat
+private theorem qT : True := trivial
+run_cmd
+  let sm := mkApp2 (mkConst ``S.mk) (nat 1) (nat 2)
+  let N := mkConst ``Nat
+  raw `overQ (mkConst ``q)
+  raw `overProj (.proj ``S 0 sm)
+  raw `overUnused (.app (.lam `x (mkConst ``S) (nat 3) .default) sm)
+  raw `overPair (mkConst ``qpair) (mkApp2 (mkConst ``Prod [0,0]) N N)
+  raw `overFirst (.proj ``Prod 0 (mkConst ``qpair))
+  raw `overInst (mkApp2 (mkConst ``Inhabited.default [1]) N (mkConst ``qinst))
+  raw `overTy (nat 3) (mkConst ``qTy)
+  raw `overProof (mkConst ``qT) (mkConst ``True)
+  raw `overNone (nat 3)
+end
+=== module HidesRec
+module
+public meta import Lean
+open Lean Elab Command
+public section
+private inductive T (α : Type u) where | nil | cons (a : α) (t : T α)
+/- a nested block whose second recursor the file does not see -/
+run_cmd liftCoreM do
+  let K := mkConst `Knest
+  addDecl (forceExpose := true) (.inductDecl [] 0 [⟨`Knest, mkSort 1, [⟨`Knest.leaf, K⟩, ⟨`Knest.mk, .forallE `x (mkApp (mkConst ``T [0]) K) K .default⟩]⟩] false)
+end
 === case kernel-asked
 says t: accepted; axioms: none;
 says u: accepted; axioms: none;
@@ -2004,7 +2093,9 @@ run_cmd do
 theorem apart : True := trivial
 === case hidden-type-asked
 lean 1
-says eta: accepted; axioms: none
+status 1
+never eta: accepted
+trusted 6
 module
 import Needs
 meta import Raw
@@ -2012,16 +2103,15 @@ open Lean
 run_cmd etaOf `pairPlain (mkConst ``Nat)
 === case hidden-type-asked-assumed
 lean 1
-says eta: accepted; axioms: none
+status 1
+never eta: accepted
 trusted 2
 module
 import Needs
 meta import Raw
 run_cmd etaOf `pairNeeds zeros
 === case hidden-type-caught
-status 1
-prints Not a definitional equality
-never isFalse: accepted
+says isFalse: accepted; axioms: none
 trusted 2
 module
 import Needs
@@ -2041,8 +2131,10 @@ import Needs
 theorem first : pairNeeds.1 = pairNeeds.1 := rfl
 theorem firstPlain : pairPlain.1 = 0 := rfl
 === case assumed-itself
-status 2
-says bad: not supported yet by LeanForth: it uses the imported 'selfFalse', which LeanForth cannot check without the hidden parts of the imports
+status 1
+says bad: rejected: it uses the imported 'selfFalse', which LeanForth's kernel rejected
+says apart: accepted; axioms: none
+trusted 2
 module
 import Endless
 theorem bad : False := selfFalse
@@ -2067,8 +2159,9 @@ run_cmd
   logInfo m!"over them: {taken}"
 theorem apart : True := trivial
 === case assumed-unfit
-status 2
-prints over them: []
+status 4
+prints over them: [mUnknown]
+trusted 2
 says apart: accepted; axioms: none
 module
 import Unfit
@@ -2102,4 +2195,214 @@ run_cmd
     let thm := Declaration.thmDecl { name := `over ++ b, levelParams := [], type := eqOf (mkConst ``Nat) c (nat 7), value := reflOf (mkConst ``Nat) (nat 7) }
     if env.toKernelEnv.addDeclCore 200000000 1000 thm none matches .ok _ then taken := b :: taken
   logInfo m!"over them: {taken}; reduced: {reduced}"
+theorem apart : True := trivial
+=== case blocks-wrong
+status 1
+says byRecursor: rejected: it uses the imported 'Tw', which LeanForth's kernel rejected; it is of the module Blocks, and Lean does not check imports
+says byLarge: rejected: it uses the imported 'Or2', which LeanForth's kernel rejected
+says byNested: rejected: it uses the imported 'NW', which LeanForth's kernel rejected
+says byMutual: rejected: it uses the imported 'M2', which LeanForth's kernel rejected
+says apart: accepted; axioms: none
+trusted 2
+module
+import Blocks
+public meta import Lean
+open Lean Elab Command
+/- each `False` or `1 = 0` by a block that no kernel takes -/
+run_cmd liftCoreM do
+  let c (n : Name) := mkConst n
+  let lam (a b : Expr) := Expr.lam `x a b .default
+  let bad (n : Name) (v : Expr) (t : Expr := mkConst ``False) : CoreM Unit := addDecl <| .thmDecl { name := n, levelParams := [], type := t, value := v }
+  let N := mkConst ``Nat
+  bad `byRecursor (mkApp2 (mkConst `Tw.rec [0]) (lam (c `Tw) (c ``False)) (c `Tw.a))
+  let f (x : Expr) := mkApp4 (mkConst `Or2.rec [1]) (lam (c `Or2) N) (mkRawNatLit 1) (mkRawNatLit 0) x
+  let same := mkApp2 (mkConst ``Eq.refl [0]) (c `Or2) (c `Or2.l)
+  bad `byLarge (mkAppN (mkConst ``congrArg [0,1]) #[c `Or2, N, c `Or2.l, c `Or2.r, lam (c `Or2) (f (.bvar 0)), same]) (mkApp3 (mkConst ``Eq [1]) N (mkRawNatLit 1) (mkRawNatLit 0))
+  let self := lam (c `NW) (.app (.proj ``Nega 0 (.proj `NW 0 (.bvar 0))) (.bvar 0))
+  bad `byNested (.app self (.app (c `NW.mk) (mkApp2 (c ``Nega.mk) (c `NW) self)))
+  let self := lam (c `M2) (.app (.proj `M1 0 (.proj `M2 0 (.bvar 0))) (.bvar 0))
+  bad `byMutual (.app self (.app (c `M2.mk) (.app (c `M1.mk) self)))
+theorem apart : True := trivial
+=== case blocks-no-types
+status 4
+says t: not checked: it uses the imported 'Em': malformed list of a block's types
+trusted 2
+module
+import Blocks
+public meta import Lean
+open Lean Elab Command
+run_cmd liftCoreM do
+  let c (n : Name) := mkConst n
+  addDecl <| .thmDecl { name := `t, levelParams := [], type := mkApp3 (mkConst ``Eq [1]) (c `Em) (c `Em.mk) (c `Em.mk), value := mkApp2 (mkConst ``Eq.refl [1]) (c `Em) (c `Em.mk) }
+=== case blocks-put-by-code
+status 2
+says bad: not supported yet by LeanForth: 
+never bad: accepted
+prints the first check took bad
+trusted-never bad: accepted
+module
+public meta import Lean
+import all Lean.Environment
+open Lean Elab Command
+/- the wrong block put into the map by the file's code, served to two theorems; then it is left in, and once left out -/
+theorem apart : True := trivial
+run_cmd do
+  let before ← getEnv
+  let I := mkConst `Absd
+  let u := mkLevelParam `u
+  let fld := Expr.forallE `x I (mkConst ``False) .default
+  let ity : ConstantInfo := .inductInfo { name := `Absd, levelParams := [], type := mkSort 1, numParams := 0, numIndices := 0, all := [`Absd], ctors := [`Absd.mk], numNested := 0, isRec := false, isUnsafe := false, isReflexive := false }
+  let cty : ConstantInfo := .ctorInfo { name := `Absd.mk, levelParams := [], type := .forallE `f fld I .default, induct := `Absd, cidx := 0, numParams := 0, numFields := 1, isUnsafe := false }
+  let mot := Expr.forallE `t I (mkSort u) .default
+  let minor (m : Nat) := Expr.forallE `f fld (.app (.bvar (m+1)) (.app (mkConst `Absd.mk) (.bvar 0))) .default
+  let rty := Expr.forallE `motive mot (.forallE `mk (minor 0) (.forallE `t I (.app (.bvar 2) (.bvar 0)) .default) .default) .implicit
+  let rhs := Expr.lam `motive mot (.lam `mk (minor 0) (.lam `f fld (.app (.bvar 1) (.bvar 0)) .default) .default) .default
+  let rec' : ConstantInfo := .recInfo { name := `Absd.rec, levelParams := [`u], type := rty, all := [`Absd], numParams := 0, numIndices := 0, numMotives := 1, numMinors := 1, rules := [{ ctor := `Absd.mk, nfields := 1, rhs }], k := false, isUnsafe := false }
+  let kenv := [ity, cty, rec'].foldl Lean.Kernel.Environment.add before.toKernelEnv
+  let self := Expr.lam `x I (.app (.proj `Absd 0 (.bvar 0)) (.bvar 0)) .default
+  let thm (n : Name) := Declaration.thmDecl { name := n, levelParams := [], type := mkConst ``False, value := .app self (.app (mkConst `Absd.mk) self) }
+  match kenv.addDeclCore 0 1000 (thm `bad) none with
+  | .error _ => logInfo "refused"
+  | .ok k2 =>
+    logInfo "the first check took bad"
+    let some bad := k2.find? `bad | return
+    setEnv (before.updateBaseAfterKernelAdd (Lean.Kernel.Environment.add before.toKernelEnv bad) (thm `bad))
+=== case hidden-names
+prints unknown: [overQ, overPair, overFirst, overInst, overProof]
+prints reduced: [overQ, overProj, overUnused, overPair, overFirst, overInst, overTy, overProof, overNone]
+trusted 2
+says apart: accepted; axioms: none
+module
+import Hides
+public meta import Lean
+open Lean Elab Command
+/- Lean's kernel stops at a constant that the file does not see, in the body of one that it sees. The first line is Lean's; the
+   second is not: Lean reduces neither overFirst nor overInst (the head of a projection: plan row 9.4.9zzm) -/
+run_cmd
+  let env ← getEnv
+  let all := [`overQ, `overProj, `overUnused, `overPair, `overFirst, `overInst, `overTy, `overProof, `overNone]
+  let stops := all.filter fun n => Kernel.check env {} (env.find? n).get!.value! matches .error (.unknownConstant ..)
+  let goesOn := all.filter fun n => Kernel.whnf env {} (mkConst n) matches .ok _
+  logInfo s!"unknown: {stops}; reduced: {goesOn}"
+theorem apart : True := trivial
+=== case hidden-name-compared
+trusted 1
+module
+import Hides
+public meta import Lean
+open Lean Elab Command
+/- the other way: right in Lean, whose error is caught by its name -/
+set_option Elab.async false in
+run_cmd do
+  match Kernel.isDefEq (← getEnv) {} (mkConst `overQ) (mkConst `overUnused) with
+  | .error (.unknownConstant ..) => logInfo "as Lean" | _ => throwError "not Lean's answer"
+theorem apart : True := trivial
+=== case hidden-name-as-no
+says isFalse: accepted; axioms: none
+module
+import Hides
+public meta import Lean
+open Lean Elab Command
+/- a question that Lean's kernel ends with an error, taken as a no: right in Lean -/
+set_option Elab.async false in
+run_cmd liftCoreM do
+  let yes := match Kernel.isDefEq (← getEnv) {} (mkConst `overQ) (mkConst `overUnused) with | .ok true => true | _ => false
+  addDecl <| .defnDecl { name := `answer, levelParams := [], hints := .abbrev, safety := .safe, type := mkConst ``Bool, value := mkConst (if yes then ``true else ``false) }
+theorem isFalse : answer = false := rfl
+=== case hidden-name-projected
+lean 1
+says t: accepted; axioms: none
+module
+import Hides
+public meta import Lean
+open Lean Elab Command
+/- overFirst := Prod.1 qpair and overPair := qpair, where qpair is hidden: pinned Lean stops at its type -/
+run_cmd liftCoreM do
+  let N := mkConst ``Nat
+  let a := mkConst `overFirst
+  addDecl <| .thmDecl { name := `t, levelParams := [], type := mkApp3 (mkConst ``Eq [1]) N a (.proj ``Prod 0 (mkConst `overPair)), value := mkApp2 (mkConst ``Eq.refl [1]) N a }
+theorem apart : True := trivial
+=== case hidden-name-asked
+lean 1
+module
+import Hides
+public meta import Lean
+open Lean Elab Command
+/- the file's code goes on by a question's answer: 3 = overInst, whose instance is hidden -/
+run_cmd do
+  let r := Kernel.isDefEq (← getEnv) {} (mkConst `overNone) (mkConst `overInst)
+  match r with
+  | .ok b => logInfo m!"answer {b}"
+  | .error _ => throwError "the kernel has no answer"
+theorem apart : True := trivial
+=== case hidden-name-answered
+lean 1
+says isTrue: accepted; axioms: none
+module
+import Hides
+public meta import Lean
+open Lean Elab Command
+/- what the file declares hangs on whnf's answer: pinned Lean throws -/
+set_option Elab.async false in
+run_cmd liftCoreM do
+  let yes := match Kernel.whnf (← getEnv) {} (mkConst `overFirst) with | .ok _ => true | .error _ => false
+  addDecl <| .defnDecl { name := `answer, levelParams := [], hints := .abbrev, safety := .safe, type := mkConst ``Bool, value := mkConst (if yes then ``true else ``false) }
+theorem isTrue : answer = true := rfl
+theorem apart : True := trivial
+=== case hidden-name-taken
+status 1
+says q: not supported yet by LeanForth: two constants named '_private.Hides.0.q', in this file and in Hides
+says t: rejected: LeanForth's kernel refused it over the real constants of its imports
+prints and then: true
+trusted 2
+module
+import Hides
+public meta import Lean
+open Lean Elab Command
+/- the file declares the hidden name itself AFTER an import with it was used: Lean's kernel then unfolds overQ to the file's q -/
+set_option Elab.async false in
+run_cmd liftCoreM do
+  let N := mkConst ``Nat
+  let q := mkPrivateNameCore `Hides `q
+  let eq a b := mkApp3 (mkConst ``Eq [1]) N a b
+  addDecl <| .thmDecl { name := `before, levelParams := [], type := eq (mkConst `overQ) (mkConst `overQ), value := mkApp2 (mkConst ``Eq.refl [1]) N (mkConst `overQ) }
+  addDecl <| .defnDecl { name := q, levelParams := [], hints := .abbrev, safety := .safe, type := N, value := mkRawNatLit 5 }
+  let yes ← try addDecl <| .thmDecl { name := `t, levelParams := [], type := eq (mkConst `overQ) (mkRawNatLit 5), value := mkApp2 (mkConst ``Eq.refl [1]) N (mkConst `overQ) }; pure true catch e => logInfo e.toMessageData; pure false
+  logInfo m!"and then: {yes}"
+theorem apart : True := trivial
+=== case relaxed-over-wrong
+status 1
+says viaBad: rejected: it uses the imported 'wrongCert', which LeanForth's kernel rejected; it is of the module Needs, and Lean does not check imports
+never relaxed
+trusted 2
+module
+import Needs
+unsafe def viaBad : False := absurd (wrongCert.down.symm.trans one_eq) (by decide)
+=== case relaxed-over-right
+says fine: relaxed (unsafe); proves nothing
+trusted 2
+module
+import Needs
+unsafe def fine : zero = 0 := rightCert.down
+theorem apart : True := trivial
+=== case hidden-recursor
+status 2
+says a1: not supported yet by LeanForth: it uses the imported 'Knest.rec_1', which LeanForth cannot check without the hidden parts of the imports
+module
+import HidesRec
+theorem a1 (k : Knest) : k = k := rfl
+=== case hidden-recursor-plainly
+import HidesRec
+theorem a1 (k : Knest) : k = k := rfl
+=== case binder-name-asked
+lean 1
+says Lean.Kernel.whnf: answered without binder names
+module
+public meta import Lean
+open Lean Elab Command
+/- whnf's answer has other names of bound variables than Lean's: said in the report, and a file that goes on by one differs -/
+run_cmd do
+  let v : Expr := .fvar ⟨`v⟩
+  let .ok r := Kernel.whnf (← getEnv) (({} : LocalContext).mkLocalDecl ⟨`v⟩ `v (mkConst ``Nat)) (mkApp2 (mkConst ``Nat.ble) v (mkRawNatLit 1)) | throwError "no"
+  if ((toString r).splitOn "_hygCtx").length > 1 then throwError "it has Lean's names"
 theorem apart : True := trivial

@@ -26,14 +26,6 @@ test = "$GFORTH tests/bridge/recheck.fs"
 reason = "an import is called wrong for an unsafe constant that may be another module's of the same name"
 
 [[fault]]
-id = "mark-rest-read-for-safe"
-file = "src/bridge/recheck.fs"
-old = '''left-out? rv rv-alone @ or then ;'''
-new = '''drop true then ;'''
-test = "$GFORTH tests/bridge/recheck.fs"
-reason = "the first check, when a second follows, reads the modules that Lean left out for a safe constant too"
-
-[[fault]]
 id = "mark-hides-proof"
 file = "src/bridge/believed.fs"
 old = '''dup axiom? swap left-out? or 0='''
@@ -117,16 +109,17 @@ reason = "the refusal of an unsafe declaration that names such an import calls i
 [[fault]]
 id = "mark-trust-takes-one"
 file = "src/cli/elab.fs"
-old = '''trusting? pass-alone'''
-new = '''false pass-alone'''
+old = '''  dup trusting? and if drop lone-pass exit then
+'''
+new = ''''''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "--trust-imports takes one of two hidden constants of a name, though no second check finds the other"
 
 [[fault]]
 id = "mark-alone-forgotten"
 file = "src/bridge/recheck.fs"
-old = '''left-out? rv rv-alone @ or then ;'''
-new = '''left-out? then ;'''
+old = '''dup if cl-known? 0= else drop true then ;'''
+new = '''dup if left-out? else drop true then ;'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "the first check, when no second follows, takes one of two safe constants of a name"
 

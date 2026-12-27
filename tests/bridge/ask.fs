@@ -727,6 +727,12 @@ T{ 2 eq-with notes-off -> -1 }T
   outcome-rejected flag-decided ;
 T{ notes-off env2 ref no-lctx d0 a0 expr-mk-app ' undecided-job asked-def-eq answered
    s" ended without one: rejected" eq-gives-none? -> true }T
+\ One that ran out of more than late-fuel steps over an assumed import: the next ones have that many.
+: spent-job ( body -- outcome ) drop outcome-exhausted ;
+: spent-late? ( n -- flag )   \ n imports assumed
+  env ks-enter drop ks ks-assumed ! ks-leave
+  env ref no-lctx a0 ['] spent-job asked-check answered dec  ks ks-late @  0 ks ks-assumed !  false ks ks-late ! ;
+T{ 0 spent-late? 1 spent-late? notes-off -> false true }T
 \ A THROW while the question is written is the caller's, and leaves none behind.
 : nothing-asked ( -- ) 0 default-fuel ['] runs ks-ask ;   \ (no object there)
 T{ env ks-enter drop ' nothing-asked catch 0<> ks ks-question @ ks-leave -> true 0 }T

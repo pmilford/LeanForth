@@ -1,0 +1,211 @@
+# Planted faults of the rule that the first check of a `module` file takes every import as Lean
+# does (ADR 0024, the amendment of that name): the audit, the bare names, the limit, and the two
+# locks, each alone. Those of the whole command are in tests/elab/elab_assumed.py.
+# Read with tests/mutants/faults.toml as one list.
+
+[[fault]]
+id = "assume-lock-count"
+file = "src/cli/elab.fs"
+old = '''  ?none-assumed  dup stand-in?'''
+new = '''  dup stand-in?'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab.fs"
+reason = "over a session with unchecked imports only the slots' marks are asked, and a session that lost them tells all"
+
+[[fault]]
+id = "assume-lock-slot"
+file = "src/cli/elab.fs"
+old = '''if drop exit then  dup ?judged'''
+new = '''if drop exit then'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab.fs"
+reason = "a slot taken unchecked under a declaration is not seen when the session's count is lost"
+
+[[fault]]
+id = "assume-lock-relaxed"
+file = "src/cli/elab.fs"
+old = '''{: d class made :}  d slots-reached'''
+new = '''{: d class made :}'''
+test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab.fs"
+reason = "an unsafe declaration over an unchecked import is told as relaxed when the session's count is lost"
+
+[[fault]]
+id = "assume-unmarked"
+file = "src/bridge/session.fs"
+old = '''  lf-env-limit assumed!  lf-check-begin'''
+new = '''  lf-check-begin'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "the slot taken unchecked has no mark, and the second lock never closes"
+
+[[fault]]
+id = "assume-mark-overwritten"
+file = "src/bridge/session.fs"
+old = '''tuck owner@ assumed-bit and or swap owner-put'''
+new = '''owner-put'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "the mark goes when the slot gets its owner, a moment later"
+
+[[fault]]
+id = "assume-mark-as-owner"
+file = "src/bridge/session.fs"
+old = '''[ library-bit assumed-bit or invert ] literal and'''
+new = '''[ library-bit invert ] literal and'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "the owner of a marked slot is an address that is no object's"
+
+[[fault]]
+id = "assume-shapeless"
+file = "src/bridge/session.fs"
+old = '''  dup ok? if lf-ind-in-types@ 0 ?do i recorded-shape outcome-and loop then ;'''
+new = ''' ;'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "an assumed block has no shape: the kernel has no projection or eta over its types"
+
+[[fault]]
+id = "assume-block-unaudited"
+file = "src/bridge/session.fs"
+old = '''['] lf-ind-audit ok-and'''
+new = ''' '''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "a block with a loose variable reaches the kernel's reductions"
+
+[[fault]]
+id = "assume-block-typeless"
+file = "src/bridge/session.fs"
+old = '''dup scalar? if drop s" list of a block's types" bad-shape 0 then ;'''
+new = ''';'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "the first of no types is read: a crash, status 5"
+
+[[fault]]
+id = "assume-bare-refused"
+file = "src/bridge/session.fs"
+old = '''  ks-assumes? 0= if drop false exit then
+  dup kenv-finds'''
+new = '''  drop false exit
+  dup kenv-finds'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "an import that names a constant the file does not see is refused, where Lean's kernel never looks"
+
+[[fault]]
+id = "assume-bare-anywhere"
+file = "src/bridge/session.fs"
+old = '''  ks-assumes? 0= if drop false exit then
+'''
+new = ''''''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "where the imports are checked a missing constant is no reason to refuse"
+
+[[fault]]
+id = "assume-bare-seen"
+file = "src/bridge/session.fs"
+old = '''  dup kenv-finds if drop false exit then
+'''
+new = ''''''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "a constant of another shape in the Environment is passed over as if it were missing"
+
+[[fault]]
+id = "assume-bare-each-time"
+file = "src/bridge/session.fs"
+old = '''  dup ks ks-bare nmap-has? if drop else bare-new then true ;'''
+new = '''  bare-new true ;'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "each use of a hidden name takes a slot more"
+
+[[fault]]
+id = "assume-bare-roomless"
+file = "src/bridge/session.fs"
+old = '''if drop else dup with-reason drop refused then ;'''
+new = '''if drop else drop then ;'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "a name without room for its slot is taken as written"
+equivalent = "what names it needs room for one expression at least, its constant, and its slot no more: so the import that is written next runs out as well, and says the same"
+
+[[fault]]
+id = "assume-late-never"
+file = "src/bridge/session.fs"
+old = '''  if true ks ks-late ! then ;'''
+new = '''  drop ;'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "each declaration over an endless import runs for its full number of steps: hours for a file"
+
+[[fault]]
+id = "assume-late-at-once"
+file = "src/bridge/session.fs"
+old = '''  dup outcome-exhausted =  budget@'''
+new = '''  true  budget@'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "every declaration after the first has the lower limit, though none ran out: Mathlib's dearest get status 3"
+
+[[fault]]
+id = "assume-late-by-small"
+file = "src/bridge/session.fs"
+old = '''  budget@ late-fuel > and  ks-assumed#'''
+new = '''  ks-assumed#'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "one that ran out of its own few heartbeats lowers the limit of the others"
+
+[[fault]]
+id = "assume-late-unassumed"
+file = "src/bridge/session.fs"
+old = '''  ks-assumed# 0<> and
+'''
+new = '''
+'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "in a session whose imports are all checked an honest slow file has the lower limit"
+
+[[fault]]
+id = "assume-late-undeclared"
+file = "src/bridge/session.fs"
+old = '''if outcome ks-spent exit then'''
+new = '''if outcome exit then'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "a declaration that ran out is not noted"
+
+[[fault]]
+id = "assume-late-unasked"
+file = "src/bridge/ask.fs"
+old = '''  aq aq-outcome @ ks-spent drop ;'''
+new = ''' ;'''
+test = "$GFORTH tests/bridge/ask.fs"
+reason = "a question that ran out is not noted: each one more takes twenty minutes"
+
+[[fault]]
+id = "assume-unknown-other"
+file = "src/bridge/add-decl.fs"
+old = '''own-text-exc ?dup 0= if unseen-exc then ;'''
+new = '''own-text-exc ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "Lean's unknownConstant is told as an error of LeanForth's, status 5 in place of 1"
+
+[[fault]]
+id = "assume-unknown-known"
+file = "src/bridge/add-decl.fs"
+old = '''dup find+ if dec 0 else kenv+ swap kexc-unknown then ;'''
+new = '''kenv+ swap kexc-unknown ;'''
+test = "$GFORTH tests/bridge/add-decl.fs"
+reason = "a constant that the Environment has, and the kernel was not given, is told as unknown to Lean"
+
+[[fault]]
+id = "assume-lone-first"
+file = "src/bridge/recheck.fs"
+old = '''dup if named-pass else'''
+new = '''dup if ['] shown-finds 0 ['] met-mine? ks-over! else'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "the first check, when a second follows, reads the hidden parts of the modules and gives axioms for names"
+
+[[fault]]
+id = "assume-recursor-blamed"
+file = "src/bridge/add-decl.fs"
+old = '''  ks-assumes? if unseen-culprit? else'''
+new = '''  ks-assumes? if false else'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "a right import whose recursor the file does not see is told as malformed, status 4"
+
+[[fault]]
+id = "assume-form-unblamed"
+file = "src/bridge/add-decl.fs"
+old = '''  ks-assumes? if unseen-culprit? else'''
+new = '''  ks-assumes? if true else'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "a malformed import is told as a limit of LeanForth's, status 2"

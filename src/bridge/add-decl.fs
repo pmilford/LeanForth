@@ -335,9 +335,9 @@ texts-end constant failures-how
 : uses-import ( -- s )
   s" it uses the imported '" msg-new cl-culprit ?dup 0= if 0 box then msg-name+ ;
 \ (Lean checks no imported constant over the view of a `module` file: a refusal by a check
-\ there is a limit of LeanForth's, not the import's fault, but for `told?`. Where the imports
-\ are assumed only their form is looked at, which is theirs, unless what is wanting is a
-\ constant that the file does not see: a block's recursor can be one.)
+\ there is a limit of LeanForth's, not the import's fault, but for `told?`. Where the
+\ imports are assumed only their form is looked at, which is theirs, unless what is
+\ wanting is a constant that the file does not see: a block's recursor can be one.)
 : exported-text ( -- s )
   uses-import
   s" ', which LeanForth cannot check without the hidden parts of the imports" msg+ ;
@@ -594,9 +594,9 @@ lf-diag-non-valid 1+ ' no-exc xt-table: named-rules
 : unseen-exc ( -- exc | 0 )
   ks-code lf-diag-unknown-constant <> if 0 exit then
   ks-numbers drop lean-name dup find+ if dec 0 else kenv+ swap kexc-unknown then ;
+: named-exc ( -- exc | 0 ) ks-code own-text-exc ?dup 0= if unseen-exc then ;
 : refused-exc ( -- exc )
-  ks-code own-text-exc ?dup if exit then
-  unseen-exc ?dup if exit then
+  named-exc ?dup if exit then
   ks-code ruled? 0= if own-exc exit then
   apart!  asks!
   ks-code rule-msg s"  in declaration '" msg+ kd kd-name @ msg-name+ s" '" msg+ text-exc ;

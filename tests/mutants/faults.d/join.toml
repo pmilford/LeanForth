@@ -195,7 +195,7 @@ reason = "trust: a type is accepted whose constructor rests on a changed constan
 
 [[fault]]
 id = "join-number-name"
-file = "src/bridge/settled.fs"
+file = "src/bridge/session.fs"
 old = '''dup lf-name-tier name-tag@ 2 ='''
 new = '''false'''
 test = "$GFORTH tests/cli/elab.fs"
@@ -343,8 +343,8 @@ reason = "a declaration beside such a name is called malformed"
 [[fault]]
 id = "envs-reason-hidden"
 file = "src/bridge/add-decl.fs"
-old = '''exported-view @ if told? 0= else false then ;'''
-new = '''exported-view @ ;'''
+old = '''if unseen-culprit? else told? 0= then ;'''
+new = '''if unseen-culprit? else true then ;'''
 test = "$GFORTH tests/bridge/session.fs"
 reason = "over the exported view another constant is called a hidden part"
 

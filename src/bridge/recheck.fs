@@ -40,11 +40,11 @@
 \       and recheck will follow. Its imports are taken as Lean takes them: assumed, and a
 \       constant that the file does not see is a name (session.fs's ks-assumes!). False:
 \       another file, or pass 1 is over
-\   lone-pass ( -- )  the same pass when no second check will follow (--trust-imports): the
-\       imports are checked over the exported view. A refusal of one is LeanForth's limit
-\       (exported-view!), but for a safe constant over an unsafe or partial one; a constant
-\       that only an import's body names is an axiom, unsafe when it is unsafe or partial;
-\       and a name that two modules have is refused, as recheck does
+\   lone-pass ( -- )  the same pass when no second check will follow (--trust-imports):
+\       the imports are checked over the exported view. A refusal of one is LeanForth's
+\       limit (exported-view!), but for a safe constant over an unsafe or partial one; a
+\       constant that only an import's body names is an axiom, unsafe when it is unsafe or
+\       partial; and a name that two modules have is refused, as recheck does
 \   named-pass ( -- )  pass 1 of a file without that header, when what its names meant is
 \       asked for later (units.fs)
 \   recheck ( env kenv -- outcome )  pass 2 for the final Environment env and its
@@ -266,10 +266,10 @@ lf-bridge-private set-current
   io-result-get-error counted error-text invalid 0 ;
 
 \ ---- The lone pass: a body that the file sees may use a constant it does not see. Lean's
-\ kernel never asks for that one; LeanForth's checks the body, so it gets it as an axiom, as
-\ the file sees every hidden proof. The one kind of proof that the file does see, a private
-\ theorem's (backward.privateInPublic), may need a hidden body: that theorem is an axiom
-\ here too.
+\ kernel never asks for that one; LeanForth's checks the body, so it gets it as an axiom,
+\ as the file sees every hidden proof. The one kind of proof that the file does see, a
+\ private theorem's (backward.privateInPublic), may need a hidden body: that theorem is an
+\ axiom here too.
 : unpaired-text ( -- s )
   s" the modules of the final environment and their files do not pair" msg-new ;
 : index-filled ( -- )

@@ -255,15 +255,30 @@ T{ full true taken-U shape-of-U  full false taken-U shape-of-U
    -> outcome-ok 1 0 0 lf-shape outcome-ok 0 0 0 lf-shape }T
 T{ flagged true taken-U shape-of-U -> outcome-ok 1 0 true lf-shape }T
 T{ s" w" unit prop 0 def with-w true true asked-of -> outcome-ok 2 }T
+\ Its audit is that of any block: a constructor whose type is a loose variable is not taken.
+: loose-mk ( -- cinfo ) unit.mk none 0 bv s" U" nm 0 0 ctor ;
+T{ none quotient unit-ind with loose-mk with unit-rec with true taken-U -> outcome-invalid 0 }T
 \ A block without a type in its own list is refused by the closure, which would read the first.
 : typeless ( -- cinfo ) unit-ind dup 0 ctor-get 3 0 box ctor-set ;
 T{ none quotient typeless with unit-mk with unit-rec with true taken-U -> outcome-invalid 0 }T
+
+\ What is said of one refused there: its form is its own fault; but a member that the file does not see is
+\ a limit of LeanForth's, by its name.
+: said-of ( kenv -- code flag )
+  ks-close  true ks-assumes!  true exported-view!  dup kd kd-kenv !  ks-enter drop  unit ks-need
+  need swap string-text s" cannot check without the hidden parts" search nip nip
+  false exported-view!  0 kd kd-kenv !  cl-again ks-leave ;
+T{ none quotient typeless with unit-mk with unit-rec with said-of
+   none quotient unit-ind with unit-rec with said-of  none quotient unit-ind with unit-mk with said-of
+   -> exit-malformed false exit-undecided true exit-undecided true }T
 
 \ ---- The mark on a slot: set before it is looked at, on a block's first; its owner stays.
 : slot-w ( -- d ) lf-input-count 1- ;
 T{ wrong-def true over-import 2drop
    slot-w ks-assumed? slot-w ks-library? slot-w ks-owner 0<> kss-base# ks-assumed? 0 ks-assumed?
    -> true true true true false }T
+: owner-named? ( d c-addr u -- flag ) nm swap ks-owner info-name name-eq 0<> ;
+T{ slot-w s" w" owner-named?  kss-base# ks-owner -> true 0 }T   \ (a block's members have none)
 T{ s" w" unit unit.mk none expr-mk-const 1 def false over-import 2drop
    slot-w ks-assumed? slot-w ks-library? kss-base# ks-assumed? -> false true false }T
 \ An axiom assumed is marked as one that is not Lean's own.
@@ -330,7 +345,7 @@ cl-again
 T{ ks-close true ks-assumes!  w-is-U with-w 0 added-budget late?
    -> default-fuel false }T
 \ (The budget of the last check is set by hand: to run out of so many steps takes minutes.)
-: ended ( outcome budget -- ) lf-check-budget ks-spent drop ;
+: ended ( outcome budget -- ) lf-check-budget  7 1 rot own-verdict drop ;
 : over-w-ended ( outcome budget -- n n )   \ the next two's budgets
   2>r ks-close true ks-assumes!  w-is-U with-w dup ref 0 added-budget drop  2r> ended
   dup ref 0 added-budget swap 1000 added-budget ;

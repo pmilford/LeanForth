@@ -383,13 +383,14 @@ texts-end constant seed-files
   s" no memory left to list the axioms; nothing of the file counts" exit-limit fail ;
 
 \ Two locks of ADR 0024's assumed imports, each asked before a declaration's line is told:
-\ the session has none, and no slot that the declaration rests on is one. (The first check's
-\ session, the only one that has them, is closed before a line is told.)
-: assumed-fault ( c-addr u -- )
-  s" internal fault: an import was taken unchecked (" msg-new -rot msg+
+\ the session has none, and no slot that the declaration rests on is one. (The first
+\ check's session, the only one that has them, is closed before a line is told.)
+: lock-text ( -- s ) s" internal fault: an import was taken unchecked (" msg-new ;
+: assumed-fault ( s -- )
   s" ); nothing of the file counts" msg+ why! exit-fault elab-stop ;
-: ?none-assumed ( -- ) ks-assumed# if s" the session" assumed-fault then ;
-: ?judged ( d -- ) ks-assumed? if s" a slot" assumed-fault then ;
+: ?none-assumed ( -- )
+  ks-assumed# if lock-text s" the session" msg+ assumed-fault then ;
+: ?judged ( d -- ) ks-assumed? if lock-text s" a slot" msg+ assumed-fault then ;
 
 \ ---- What a declaration rests on: the slots its own reaches, blocks whole.
 : reached? ( d -- flag ) el el-marks mark-on? ;
@@ -551,11 +552,11 @@ texts-end constant seed-files
   ok? 0= if 1 cli-not-proved +! cli-not-proved-code then
   info-name made? ok? and if drop 1 el el-made +! exit then
   ok? cut-short? 0= or if 1 el el-shown +! then .accepted ;
-\ One that passed Lean's relaxed check. (It proves nothing and lists no axioms: it is walked
-\ for the lock alone.)
+\ One that passed Lean's relaxed check. (It proves nothing and lists no axioms: it is
+\ walked for the lock alone.)
 : relaxed-one ( d class cinfo -- )
-  2 pick slots-reached  1 el el-relaxed +!
-  info-name made? if 2drop else swap ['] j-relaxed ['] t-relaxed reported then ;
+  1 el el-relaxed +!  info-name made? {: d class made :}  d slots-reached
+  made 0= if class d ['] j-relaxed ['] t-relaxed reported then ;
 : held-one ( d cinfo -- )
   ?none-assumed  dup stand-in? if nip stand-in-one exit then
   over lf-env-relaxed ?dup if swap relaxed-one else accepted-one then ;

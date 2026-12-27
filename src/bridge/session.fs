@@ -106,9 +106,9 @@
 \       ( -- flag ) says it back
 \   ks-assumed# ( -- n )  the imports assumed in this session, a block as one
 \   ks-assumed? ( d -- flag )  slot d was assumed (of a block, asked of its first slot)
-\   ks-spent ( outcome -- outcome )  how the last declaration or question of the file ended,
-\       noted: once one has run out of more than late-fuel steps over assumed imports, each
-\       later one has at most that many
+\   ks-spent ( outcome -- outcome )  how the last declaration or question of the file
+\       ended, noted: once one has run out of more than late-fuel steps over assumed
+\       imports, each later one has at most that many
 \   ks-keep ( -- )  ks-insert without an Environment: the ConstantInfos are inserted
 \   ks-ask ( cinfo fuel xt -- )  one step that always ends rejected (ADR 0012,
 \       Amendment 4):
@@ -239,7 +239,7 @@ lf-bridge-private set-current
   dup ks ks-owners slab-count < if ks ks-owners slab-at @ else drop 0 then ;
 : owner-put ( x d -- ) kss-base# - 0 ks ks-owners slab-cell-put-with ?room ;
 \ (A slot that was assumed stays marked so, whoever owns it.)
-: owner! ( x d -- ) dup owner@ assumed-bit and rot or swap owner-put ;
+: owner! ( x d -- ) tuck owner@ assumed-bit and or swap owner-put ;
 : assumed! ( d -- ) dup owner@ assumed-bit or swap owner-put ;
 lf-bridge set-current
 : ks-library? ( d -- flag ) owner@ library-bit and 0<> ;
@@ -495,8 +495,7 @@ texts-end constant own-base
   swap lf-env-shape! ;
 : block-audited ( -- outcome )
   lf-check-left @ lf-blk-begin ['] lf-ind-audit ok-and
-  dup ok? if lf-ind-in-types@ 0 ?do i recorded-shape outcome-and loop then
-  false lf-ind-state lf-ind-visible ! ;
+  dup ok? if lf-ind-in-types@ 0 ?do i recorded-shape outcome-and loop then ;
 : slot-audited ( -- outcome )
   lf-check-decl lf-ind-member? if block-audited else one-audited then ;
 : judge-assumed ( -- )
@@ -522,7 +521,7 @@ texts-end constant own-base
   1 ['] bx-cinfo unit!  ['] noop ks ks-question !  lf-diag-clear
   ['] unit-lines ['] library-set stepped nip nip  0 ks ks-question ! ;
 : bare-new ( name -- )
-  dup stand-in dup rot ks ks-bare nmap!  bare-stepped
+  dup stand-in tuck swap ks ks-bare nmap!  bare-stepped
   dup outcome-rejected = if drop else dup with-reason drop refused then ;
 : unseen? ( name -- flag )
   ks-assumes? 0= if drop false exit then
@@ -535,21 +534,23 @@ texts-end constant own-base
   ['] cl-at-once closure-begun
   base-staged dup ok? if drop ks ks-base kss-open then
   dup ok? if drop base-checked then  ['] library-step cl-emit! ;
+\ The names met, with their constants, and those that stay names.
+: names-none ( -- )
+  mk-empty-array ks ks-held !
+  1 1 ks ks-known memo-init ?room  1 1 ks ks-bare memo-init ?room ;
+: names-left ( -- ) ks ks-known /memo erase  ks ks-bare /memo erase  0 ks ks-held ! ;
+: names-freed ( -- ) ks ks-known nmap-free  ks ks-bare nmap-free  ks ks-held held-go ;
 lf-bridge set-current
 : ks-close ( -- )
   kss-open? if lf-env-current if lf-env-free drop then then
-  kss-close ks ks-base stage-free cl-free  ks ks-known nmap-free  ks ks-bare nmap-free
-  ks ks-held held-go
+  kss-close ks ks-base stage-free cl-free  names-freed
   ks ks-set memo-free  ks ks-owners slab-free  ks ks-picked slab-free
   ks ks-steps-of memo-free  ks ks-before nmap-free  ks ks-taken slab-free  ks /ks erase ;
 ' ks-close context-teardown
-: ks-left ( -- )
-  ks ks-known /memo erase  ks ks-bare /memo erase  ks ks-before /memo erase  0 ks ks-held ! ;
+: ks-left ( -- ) names-left  ks ks-before /memo erase ;
 lf-bridge-private set-current
 : ks-made ( -- )
-  mk-empty-array ks ks-held !
-  1 1 ks ks-known memo-init ?room  1 1 ks ks-bare memo-init ?room
-  0 ks ks-owners cells-zeroed  0 ks ks-picked cells-zeroed ;
+  names-none  0 ks ks-owners cells-zeroed  0 ks ks-picked cells-zeroed ;
 lf-bridge set-current
 : ks-own-names! ( names -- ) cl-own-names! ;
 : ks-relaxed? ( -- flag ) ks ks-relaxed @ ;
@@ -574,9 +575,7 @@ lf-bridge set-current
 \ ---- A session that goes on in a copy of the process that made it (ADR 0025, B-e).
 \ What belongs to that one's closure is left behind, not let go: the copy ends soon.
 : closure-left ( -- )
-  ks ks-known ks ks-before /memo move  ks ks-known /memo erase
-  1 1 ks ks-known memo-init ?room  1 1 ks ks-bare memo-init ?room
-  mk-empty-array ks ks-held ! ;
+  ks ks-known ks ks-before /memo move  names-left  names-none ;
 : ks-go-on ( -- )
   closure-left  0 ks ks-taken cells-zeroed
   0 ks ks-library-set !  0 ks ks-user-set !  0 ks ks-after !
@@ -638,11 +637,6 @@ lf-bridge-private set-current
   dup ok? if drop 2drop true exit then
   relaxed-run? dup ks ks-relaxed ! ;
 : as-written? ( n -- flag ) own-slots? records lines# = and ;
-: own-verdict ( first n outcome -- outcome' )
-  {: first n outcome :} n if first else -1 then ks ks-last !
-  first n outcome passed? 0= if outcome exit then
-  n as-written? if outcome exit then ks-unjudged outcome-invalid ;
-: user-set ( -- set outcome ) ['] visible? ks ks-user-set picked-set ;
 : own-budget ( fuel -- ) ks ks-late @ if late-fuel min then lf-check-budget ;
 : budget@ ( -- n ) lf-check-state lf-chk-budget @ ;
 lf-bridge set-current
@@ -650,9 +644,14 @@ lf-bridge set-current
   dup outcome-exhausted =  budget@ late-fuel > and  ks-assumed# 0<> and
   if true ks ks-late ! then ;
 lf-bridge-private set-current
+: own-verdict ( first n outcome -- outcome' )
+  {: first n outcome :} n if first else -1 then ks ks-last !
+  first n outcome passed? 0= if outcome ks-spent exit then
+  n as-written? if outcome exit then ks-unjudged outcome-invalid ;
+: user-set ( -- set outcome ) ['] visible? ks ks-user-set picked-set ;
 : run-over ( cinfos fuel mutual? -- outcome )
   ks ks-mutual ! own-budget ks ks-cinfos ! -1 ks ks-last ! ks-unjudged
-  lf-diag-clear ['] step-lines ['] user-set stepped own-verdict ks-spent ;
+  lf-diag-clear ['] step-lines ['] user-set stepped own-verdict ;
 : run ( cinfos fuel mutual? -- outcome ) 0 ks ks-lines ! run-over ;
 lf-bridge set-current
 : ks-run ( cinfos fuel -- outcome ) false run ;
