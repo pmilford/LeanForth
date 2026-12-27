@@ -5,7 +5,8 @@
 \ that explains it; Lean's order between steps and inside inference (the
 \ first failure decides, and its reason is Lean's); the dependencies an
 \ accepted declaration records, and none recorded by inference run aside;
-\ the input unchanged by checks; the room step 7 gives back; and fuel
+\ the input unchanged by checks; one set of tables and one scratch for a
+\ declaration's type and value; and fuel
 \ sweeps (below some fuel a check is exhausted, from there on it has its
 \ final outcome, never accepted before). The 62-row table, the binder-domain
 \ table and the universe-scope rows are compared with pinned Lean by
@@ -117,6 +118,15 @@ T{ cfvar 1 cb capp lf-term-facts -> false }T
   lf-whnf-reset  lf-cache-whnf-core lf-cache-node@ dup if nip then ;
 T{ 5 cb 6 cb true cstored? -> false }T
 T{ 7 cb 8 cb false cstored? -> true }T
+\ Nor of a visit that ended with a failure of any kind.
+: cfailed? ( key r outcome -- found )
+  cframes frame-reset  4 cframes frame-room? must  >r
+  over cframes lf-cache-save 2drop  r> cframes lf-cwc-store 2drop 2drop
+  lf-cache-whnf-core lf-cache-node@ dup if nip then ;
+T{ 9 cb 8 cb outcome-exhausted cfailed?  10 cb 8 cb outcome-full cfailed?
+   11 cb 8 cb outcome-unknown cfailed?  12 cb 8 cb outcome-invalid cfailed?
+   13 cb 8 cb outcome-rejected cfailed?  14 cb 8 cb outcome-unsupported cfailed?
+   -> false false false false false false }T
 cframes frame-free
 T{ cache-mark lf-scratch-rollback -> outcome-ok }T lf-caches-clear
 
@@ -655,17 +665,35 @@ fc-decl check thm safe wrong 0 TYPE P S z P S z P V 1 V 2 VALUE L S z L S z L V 
 : unchanged ( -- flag ) check-run env-done lf-input-print lf-input-fingerprint = ;
 T{ unchanged -> true }T
 
-\ Step 7 gives back the room of steps 4-6: composition's declared type
-\ took 11 scratch terms there before plan task 4.2.2a, and leaves 1 since
-\ (a Pi's inference discards its scratch). After an earlier axiom
-\ (unsupported, so never typed) of 27 terms, the 64-term store holds the
-\ value's inference only once that term is given back; kept, step 7 is
-\ full (measured 2026-11-04: 26 Pis in the axiom fit only with the
-\ rollback, 27 not at all). Lean's kernel accepts both declarations.
+\ Steps 4-8 share one scratch (Lean's one type checker; ADR 0014 Amendment
+\ 13), and what an earlier declaration's check made is given back before
+\ it: after an axiom of 27 terms composition is accepted at the default
+\ setting of 64 terms, as Lean's kernel accepts both. (Until 2026-12-27
+\ step 7 gave the scratch of steps 4-6 back.)
 fc-case value-room
 fc-decl before ax safe pad 0 TYPE P S s s z P S s s z P S s s z P S s s z P S s s z P S s s z P S s s z P S s s z P S s s z P S s s z P S s s z P S s s z P S s s z P S s s z P S s s z P S s s z P S s s z P S s s z P S s s z P S s s z P S s s z P S s s z P S s s z P S s s z P S s s z P S s s z S s s z VALUE none
 fc-decl check thm safe composition 0 TYPE P S z P S z P S z P P V 2 V 2 P P V 2 V 2 P V 4 V 3 VALUE L S z L S z L S z L P V 2 V 2 L P V 2 V 2 L V 4 A V 1 A V 2 V 0
 T{ check-last -> outcome-ok 0 lf-step-done }T
+
+\ One set of tables serves a declaration's type and its value, as Lean's one
+\ type checker does (environment.cpp 180-207, 214-221; ADR 0014 Amendment
+\ 13), whatever its kind: the value's domain ∀ P : Prop, P → P is the
+\ type's, whose type the table of inferred types then gives. The hits of
+\ that table in one check; with the tables emptied between, none.
+: infer-hits ( -- hits ) lf-cache-infer lf-cache-stats drop ;
+: checked-hits ( -- outcome hits )
+  infer-hits >r check-last 2drop infer-hits r> - ;
+fc-case tables-theorem
+fc-decl check thm safe t 0 TYPE P P S z P V 0 V 1 P S z P V 0 V 1 VALUE L P S z P V 0 V 1 V 0
+checked-hits constant thm-hits constant thm-outcome
+fc-case tables-definition
+fc-decl check def safe t 0 TYPE P P S z P V 0 V 1 P S z P V 0 V 1 VALUE L P S z P V 0 V 1 V 0
+checked-hits constant def-hits constant def-outcome
+fc-case tables-opaque
+fc-decl check opq safe t 0 TYPE P P S z P V 0 V 1 P S z P V 0 V 1 VALUE L P S z P V 0 V 1 V 0
+checked-hits constant opaque-hits constant opaque-outcome
+T{ thm-outcome def-outcome opaque-outcome -> outcome-ok outcome-ok outcome-ok }T
+T{ thm-hits def-hits opaque-hits -> 1 1 1 }T
 
 \ ---------------------------------------------------------------------------
 \ Fuel sweeps: for every fuel from 0 to limit, a check of the case's last
@@ -890,13 +918,13 @@ T{ 20000 16 mem-sweep swap 16 > -> true true }T
 \ found shared, so a check is refused exactly when a record would take
 \ its scratch past the limit: one byte below the first limit at which it
 \ is accepted, it asks for exactly that limit, the most its scratch held
-\ (1,680 bytes on a 64-bit host; before, 1,664 was accepted).
+\ (1,744 bytes on a 64-bit host).
 T{ mem-first @ 1- mem-run mem-code @ mem-asked @
    -> outcome-full lf-diag-memory-limit mem-first @ }T
-\ That most is exact on a 64-bit host, which pins step 7's rollback of the
-\ scratch of steps 4-6 (fault cd-no-restart): without it composition's
-\ scratch holds 1,744 bytes at most (measured 2026-11-12, review FRK L2).
-1 cells 8 = [if] T{ mem-first @ -> 1680 }T [then]
+\ That most is exact on a 64-bit host, which pins that the scratch of steps
+\ 4-6 stays for steps 7 and 8 (fault lt-scratch-rolled-back): 1,680 bytes
+\ when step 7 gave it back.
+1 cells 8 = [if] T{ mem-first @ -> 1744 }T [then]
 \ So with room for less than one record (fake readings), a term or level
 \ found shared is given, and a new one refused (before, the charge came
 \ first and refused both).

@@ -101,6 +101,8 @@ defer lf-meter-used ( -- u )
 : lf-meter-term? ( -- flag ) lf-meter-term-bytes lf-meter-charge ;
 : lf-meter-level? ( -- flag ) lf-meter-level-bytes lf-meter-charge ;
 : lf-meter-entry? ( -- flag ) lf-meter-entry-bytes lf-meter-charge ;
+\ The admit hook (lib/memo.fs) of a table whose entries are the check's.
+: lf-meter-admit ( memo -- flag ) drop lf-meter-entry? ;
 : lf-meter-local? ( -- flag ) lf-meter-local-bytes lf-meter-charge ;
 \ A reference with n universe arguments.
 : lf-meter-cref? ( n -- flag )

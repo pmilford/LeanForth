@@ -402,13 +402,14 @@ require ./quot.fs
 
 \ ---------------------------------------------------------------------------
 \ Projection reduction (plan task 5.2.2, ADR 0015 J1; reduce_proj
-\ 444-454, reduce_proj_core 420-441, from whnf_core 504-510): a spine
-\ whose head is a projection (core/projections.fs; alone, a spine of no
-\ arguments) has the projection's term e put in Lean's whnf; a
-\ constructor application of its leaf's structure with more than
-\ numParams + i arguments gives argument numParams + i, the field,
-\ applied to the spine's arguments, and whnf_core goes on with that;
-\ anything else leaves the spine as it is.
+\ 444-454, reduce_proj_core 420-441, from whnf_core 504-510): a
+\ projection alone (core/projections.fs; one at the head of an
+\ application is a visit of its own first, whnf.fs) has its term e put in
+\ Lean's whnf; a constructor application of its leaf's structure with
+\ more than numParams + i arguments gives argument numParams + i, the
+\ field, and whnf_core goes on with that; anything else leaves the
+\ projection as it is, but a head that names no constant of the
+\ environment is rejected (427).
 \ In a whnf_core visit with cheap_proj (whnf.fs), e is put in whnf_core,
 \ still cheap, instead of whnf (lf-whnf-proj-call, 450-453).
 : lf-iota-field-of ( c k -- field|-1 )
@@ -417,27 +418,38 @@ require ./quot.fs
   dup lf-idecl-data lf-ict-induct lf-more-field 3 pick lf-proj-name lf-name-same?
   0= if 2drop drop -1 exit then
   lf-idecl-data lf-ict-params lf-more-field rot lf-proj-idx + lf-iota-field-of ;
+\ Lean's env().get of c's head (427), which throws where env().find says
+\ none: no such constant is unknownConstant, the lookup's rejection with
+\ its diagnostic (N1). Every other answer is ok here, and is lf-iota-ctor's
+\ to judge: no constant at the head, one the check shows of its own (a
+\ group's, a block's: in Lean's environment by then), one found, a lookup
+\ that failed otherwise.
+: lf-iota-proj-known ( c -- outcome )
+  lf-whnf-head dup lf-whnf-const? 0= if drop outcome-ok exit then
+  lf-const-name dup lf-envsig-local if 2drop outcome-ok exit then
+  lf-env-lookup-pass dup outcome-rejected = if nip else 2drop outcome-ok then ;
 \ reduce_proj_core (423-440) of c, no string literal: its field of leaf
 \ when c is an application of a constructor of leaf's structure with
 \ more than numParams + i arguments, else -1; or a lookup's failure.
 : lf-iota-proj-field ( c leaf -- field|-1 outcome )
+  over lf-iota-proj-known ok-then? 0= if nip no-result exit then
   over lf-iota-ctor ok-then? 0= if nip nip no-result exit then
   ?dup 0= if 2drop -1 outcome-ok exit then
   >r swap r> lf-iota-projected-to outcome-ok ;
 : lf-iota-proj-made ( c outcome frames -- ... frames next )
   >r r@ frame-restore -rot ok-then? 0= if nip r> lf-whnf-failed exit then
-  over lf-whnf-head lf-proj-leaf lf-iota-proj-field ok-then?
+  over lf-proj-leaf lf-iota-proj-field ok-then?
   0= if nip r> lf-whnf-failed exit then
   dup 0< if 2drop -1 outcome-ok r> 0 exit then
-  swap dup lf-iota-n lf-whnf-apply-last r> 0 ;
+  nip outcome-ok r> 0 ;
 \ A string literal c first becomes its constructor form in whnf
 \ (reduce_proj_core 421-422; kernel/string-literals.fs, a child visit).
 : lf-iota-proj-string? ( c outcome -- flag ) ok? if lf-str-leaf? else drop false then ;
 : lf-iota-proj-back ( c outcome frames -- ... frames next )
   2 pick 2 pick lf-iota-proj-string?
   if nip ['] lf-iota-proj-made lf-str-whnf-call else lf-iota-proj-made then ;
-: lf-iota-proj ( app frames -- ... frames next )
-  over over frame-save swap lf-whnf-head lf-proj-struct swap
+: lf-iota-proj ( proj frames -- ... frames next )
+  2dup frame-save swap lf-proj-struct swap
   ['] lf-iota-proj-back lf-whnf-proj-call ;
 
 \ reduce_proj_core for defeq.fs's step 8 (lazy_delta_proj_reduction,
@@ -453,9 +465,10 @@ require ./quot.fs
 ' lf-iota-core is lf-dq-reduce-proj
 
 \ reduce_recursor (type_checker.cpp 393-407): quot_reduce_rec first
-\ (quot.fs), then inductive_reduce_rec.
+\ (quot.fs), then inductive_reduce_rec. A projection is tested itself, not
+\ as a head: an application of one has no rule here (whnf.fs sends none).
 : lf-iota ( app frames -- ... frames next )
-  over lf-whnf-head lf-proj? if lf-iota-proj exit then
+  over lf-proj? if lf-iota-proj exit then
   over lf-quot-rule ok-then? 0= if rot drop swap lf-whnf-failed exit then
   dup 0< 0= if swap lf-quot-reduce exit then drop
   over lf-iota-recursor ok-then? 0= if rot drop swap lf-whnf-failed exit then

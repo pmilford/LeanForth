@@ -10,8 +10,8 @@
 \ - whnf_core results, m_whnf_core: looked up when whnf_core enters a
 \   node that is no easy case (490-493), and at each step that goes on
 \   with a new node within a visit (Lean's recursive calls, 523, 533, 538,
-\   543); filled when the visit ends with a result other than its node
-\   (547-549), unless it ran with cheap_proj (whnf.fs);
+\   543); filled by Lean's rule (547-549; lf-cwc-keeps?, Amendment 13),
+\   unless it ran with cheap_proj (whnf.fs);
 \ - whnf results, m_whnf: looked up after the easy cases (724-727),
 \   filled with the result (733, 739);
 \ - unfolded values, m_unfold: a constant with universe arguments and its
@@ -35,9 +35,9 @@
 \ constants and Sorts are one node too, and a node's number is its class
 \ under ==: a key is the node's identity (identities never repeat, so a
 \ rolled-back index made again is another key). Two nodes that are ==
-\ but not one node (made while sharing was off, two literals of one
-\ value, a Sort or constant made again because its stamps no longer
-\ held) are two keys: a miss where Lean hits, never a false hit. (Until
+\ but not one node (made while sharing was off, a literal the check
+\ computed and an input one its audit did not reach, a Sort or constant
+\ made again because its stamps no longer held) are two keys: a miss where Lean hits, never a false hit. (Until
 \ step S4 a skeleton memo gave every node a structural class number,
 \ since constants and Sorts were made anew by each universe
 \ substitution.) A node has a key only when it has Lean's node facts
@@ -85,19 +85,15 @@
 \ full, invalid or rejected keeps nothing. LeanForth's doubt record
 \ (defeq.fs) cannot arise where the pair caches work: they work only
 \ when the comparison has a typer (in a check it always has), and a
-\ failure is kept only without doubt. The whnf_core table's entries are
-\ not quite Lean's: LeanForth also keeps a result reached by iota or
-\ quotient reduction or from a let variable (Lean returns at 533 and 503
-\ without keeping), and keeps none for the head of an application whose
-\ whole spine its iota hook reduces (Lean's whnf_core of the head, 513,
-\ keeps one at 547). Every entry is the full whnf_core of its key, so a
-\ full visit gets the same result either way. A cheap visit (cheap_proj,
-\ plan task 5.2.2) reads the table too, as Lean's does (490-493), so where
-\ the tables differ it may get the full result where Lean computes the
-\ cheap one, or the reverse: the comparison then takes another path
-\ through is_def_eq_core's steps 5-9, with other fuel. Every probe gave
-\ Lean's verdict (review rvPSE L1, its projection probes t1-t6 and wrong
-\ twins); the table is left as it is until a verdict differs.
+\ failure is kept only without doubt. The whnf_core table keeps what
+\ Lean's keeps (lf-cwc-keeps?), under two conditions of LeanForth's, since
+\ its terms are read under a scope and a pass can end undecided: only an
+\ ok result, and none for an open key whose pass typed under the scope
+\ (lf-cache-restore). A kept "stuck" is as sound as a kept reduct: within
+\ a job the environment and the local context do not change, but for a
+\ context that only grows. Every entry is the full whnf_core of its key; a
+\ cheap visit (cheap_proj, plan task 5.2.2) reads the table too, as
+\ Lean's does (490-493), and may get the full result there, as in Lean.
 \
 \ When the caches are on: in a check of the checked environment
 \ (lf-whnf-env?), with the derivation log off (with it on every step is
@@ -188,12 +184,11 @@ create lf-cache-values 2 , 2 , 2 , 2 , 2 , 0 , 0 , 1 ,
 : lf-cache-vcells ( cache -- n ) 0 lf-cache-nth - /lf-cache / cells lf-cache-values + @ ;
 \ A new entry within a check's memory limit (core/scratch-meter.fs): a
 \ refused one is a miss, and the check then ends full (check-declaration.fs).
-: lf-cache-admit ( memo -- flag ) drop lf-meter-entry? ;
 : lf-cache-checked ( cache -- )
   dup lf-cache-vcells 2 <> if drop exit then
   ['] lf-kept-node? swap lf-cache-table memo-check! ;
 : lf-cache-hooks! ( cache -- )
-  ['] lf-cache-admit over lf-cache-table memo-admit! lf-cache-checked ;
+  ['] lf-meter-admit over lf-cache-table memo-admit! lf-cache-checked ;
 
 \ Each context's tables: made when first emptied, so a new context holds
 \ no heap block until it checks (a table the heap refuses is not live: it
@@ -376,11 +371,21 @@ create lf-cache-values 2 , 2 , 2 , 2 , 2 , 0 , 0 , 1 ,
 : lf-cache-open? ( node -- flag ) lf-term-loose if 0<> else true then ;
 : lf-cache-restore ( frames -- node keep? )
   dup frame-restore lf-whnf-scope-uses = swap frame-restore tuck lf-cache-open? 0= or ;
-\ whnf_core keeps a result that is not the node itself (547-549), never
-\ one of a visit with cheap_proj (547; whnf.fs), whose lookups still read.
+\ What Lean's whnf_core keeps (547-549), by the way its visit ended. An
+\ application whose head is a constant can only have gone on by a recursor
+\ or quotient rule, which returns without keeping (533), or be stuck
+\ (534-535); with another head it was changed by 515 or 537, kept, or is
+\ stuck. A let variable returns at 503. A projection is kept, a stuck one
+\ too (508), and a let term (543).
+: lf-cwc-app-keeps? ( r app -- flag )
+  dup lf-whnf-head lf-whnf-const? if 2drop false else <> then ;
+: lf-cwc-keeps? ( r node -- flag )
+  dup lf-whnf-fvar? if 2drop false exit then
+  dup lf-term-app? if lf-cwc-app-keeps? else 2drop true then ;
+\ Never one of a visit with cheap_proj (547; whnf.fs), whose lookups read.
 : lf-cwc-store ( r outcome frames -- r outcome frames 0 )
   >r r@ lf-cache-restore 0= 2 pick ok? 0= or lf-whnf-cheap? or if drop r> 0 exit then
-  2 pick 2dup = if 2drop else lf-cache-whnf-core lf-cache-node! then r> 0 ;
+  2 pick 2dup swap lf-cwc-keeps? if lf-cache-whnf-core lf-cache-node! else 2drop then r> 0 ;
 : lf-cwc-visit ( node frames -- ... frames next )
   over lf-cwc-cacheable? 0= if lf-wc-visit exit then
   over lf-cache-whnf-core lf-cache-node@ if lf-cache-hit exit then

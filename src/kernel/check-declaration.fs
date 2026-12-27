@@ -23,8 +23,10 @@
 \     it;
 \   5 that type is a Sort (S1);
 \   6 for a theorem, that Sort is a proposition (S3, Lean's is_prop);
-\   7 the value's type, inferred the same way, after the scratch of steps
-\     4-6 is discarded (nothing made there is needed again);
+\   7 the value's type, inferred in the same job: one type checker, with
+\     its tables, serves steps 4-8, as Lean's does (environment.cpp
+\     180-207, 214-221; ADR 0014 Q10 rule 3 and Amendment 13), so the
+\     scratch of steps 4-6 stays until the check ends;
 \   8 the value's type converts to the declared type (D1-D5 reject).
 \ An opaque declaration takes these steps (add_opaque). An axiom
 \ (add_axiom, plan task 5.3.1) takes steps 1-6, then 7 joins its own bit
@@ -233,12 +235,8 @@ lf-walk-room context-walk: lf-check-walker
   lf-check-theorem? if lf-check-found @ lf-check-zero else outcome-ok then ;
 : lf-check-prop ( -- outcome )
   lf-check-prop-pass lf-log? if lf-check-found @ swap lf-log-close nip then ;
-\ Step 7: the scratch of steps 4-6 discarded (back to the input marks), the
-\ value's type in a new job with the fuel left.
-: lf-check-restart ( -- outcome )
-  lf-minfer-fuel @ lf-input-rollback ok-then? if lf-minfer-start-env outcome-ok then ;
-: lf-check-infer-value ( -- outcome ) lf-check-value-root lf-minfer-walk lf-check-keep ;
-: lf-check-value ( -- outcome ) lf-check-restart ['] lf-check-infer-value ok-and ;
+\ Step 7: the value's type, in the job of steps 4-6.
+: lf-check-value ( -- outcome ) lf-check-value-root lf-minfer-walk lf-check-keep ;
 \ Step 8 (D1-D5): the value's type against the declared type.
 : lf-check-compare ( -- outcome )
   lf-check-found @ lf-check-claim lf-minfer-agree
@@ -381,7 +379,7 @@ defer lf-check-group ( -- outcome )
   lf-input-slab-bytes + ;
 : lf-check-scratch ( -- u )
   lf-check-stores lf-lctx-count @ lf-meter-local-bytes * +
-  lf-caches-entries lf-meter-entry-bytes * + ;
+  lf-caches-entries lf-lit-entries + lf-meter-entry-bytes * + ;
 ' lf-check-scratch is lf-meter-used
 \ A check that passed its memory limit ends full, whatever it found (a
 \ cache entry refused is only a miss, so it may have gone on): never
@@ -395,7 +393,7 @@ defer lf-check-group ( -- outcome )
 \ current environment (recorded by lf-env-checking) or an intact input.
 \ The check's memory limit starts (core/scratch-meter.fs).
 : lf-check-begin ( -- outcome )
-  lf-meter-start lf-caches-clear lf-audit-afresh
+  lf-meter-start lf-caches-clear lf-lit-forget lf-audit-afresh
   0 lf-check-step! lf-check-state lf-chk-budget @ lf-check-left !
   lf-env-checking 0= if outcome-invalid exit then nip
   lf-input-read ok-then? if lf-check-state lf-chk-decl ! outcome-ok then ;
