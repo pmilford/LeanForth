@@ -26,6 +26,7 @@ variable parsed-imports   \ the header's imports, or 0 for none
 defer header-read'   ' noop is header-read'   \ done when they are asked for
 defer path-read'   ' noop is path-read'       \ done when LEAN_PATH is
 variable main   variable opts   \ what runFrontend was given
+variable printer-fails   \ Lean's printer gives an error
 \ A private name is _private.NAME here.
 : private? ( name -- flag )
   name-pre dup scalar? if drop false else name-last string-text s" _private" compare 0= then ;
@@ -80,6 +81,10 @@ get-current lean-code set-current
 : Lean.Name.isInternalDetail ( name -- u8 )   \ (one that ends in a number: no)
   dup name-last scalar? if drop 0 exit then
   dup private? swap name-last string-text s" match_1" compare 0= or 1 and ;
+\ Lean's printer (of LeanForth texts, src/cli/text.fs): one text for all, or an error.
+: Lean.PrettyPrinter.ppExprLegacy ( env mctx lctx opts e w -- r )
+  drop 4 0 do dec loop dec  printer-fails @
+  if s" no" mk-string 18 ctor-1 1 ctor-1 else s\" a \"b\"\nc" mk-string 3 ctor-1 0 ctor-1 then ;   \ (Format.text)
 set-current
 bridge-bind
 get-order  lf-il-private order+
@@ -87,6 +92,7 @@ get-order  lf-il-private order+
   info-make {: x info :} info cell-make x info info-cell @ ! info-constant info info-kind ! ;
 0 box s" Lean.Options.empty" constant!
 0 box st-mk-ref s" Lean.searchPathRef" constant!
+0 box s" Lean.instInhabitedMetavarContext" constant!  0 box s" Lean.LocalContext.empty" constant!
 set-order
 
 : one-of ( name -- list ) dup inc 0 box list-cons ;
@@ -1274,6 +1280,35 @@ T{ ' broken-stops s" p: accepted" says  ' broken-stops s" z: " says -> 5 false 5
 T{ ' broken-stops s" is not written yet; and the kernel's session stopped: nothing counts as accepted" says
    -> 5 true }T
 T{ ' broken-stops s\" \"accepted\":0," by-json -> 5 true }T
+
+\ ---- A LeanForth text (src/cli/text.fs): after each verdict what the declaration says, for a
+\ file whose name ends in .lf alone.
+get-order  lf-text-private order+  lf-text order+
+: added! ( name c-addr u -- ) mk-string 0 ctor-2 tx tx-added held+ ;
+\ (The theorem t binds x; y is no name of its statement, and u is another's.)
+: names-added ( -- )
+  mk-empty-array tx tx-added !  s" t" nm s" x" added!  s" t" nm s" y" added!  s" u" nm s" x" added! ;
+set-order
+: lf-ran ( -- n ) s" f.lf" el el-file 2!  names-added ran ;
+: lf-says ( xt c-addr u -- n flag ) 2>r fresh ['] lf-ran >string-execute 2r> holds ;
+: lf-by-json ( xt c-addr u -- n flag )
+  2>r fresh true el el-json ! ['] lf-ran >string-execute 2r> holds ;
+: proves-t ( -- )   \ forall x : Prop, x -> x
+  s" t"  prop 0 bv 1 bv all all  prop 0 bv 0 bv lam lam  thm add 0 ends ;
+T{ ' good s\" all checked in this run\n  type: a \\\"b\\\"\\nc\n" lf-says -> 0 true }T
+T{ ' good s" type: " says ' good s" statement" by-json -> 0 false 0 false }T
+T{ ' proves-t s\" \n  proved: a \\\"b\\\"\\nc\n    x was not declared in the text: Lean added it\naccepted: " lf-says
+   -> 0 true }T
+T{ ' proves-t s\" \"statement\":\"a \\\"b\\\"\\nc\",\"addedVariables\":[\"x\"],\"axioms\":[]" lf-by-json -> 0 true }T
+\ One that rests on an axiom outside the allowlist is not called proved; a helper of the
+\ elaborator's has no such line.
+: by-axiom ( -- ) ax-A add s" d" nm deep-thm add 0 ends ;
+T{ ' by-axiom s\" \n  states: a " lf-says ' by-axiom s\" \n  proved: " lf-says -> 6 true 6 false }T
+T{ ' by-helper s" t.match_1: accepted" lf-says ' by-helper s" states: " lf-says -> 6 true 6 false }T
+\ Lean's printer can fail: the verdict stays.
+printer-fails on
+T{ ' proves-t s\" \n  proved: (Lean's printer gives an error)\n" lf-says -> 0 true }T
+printer-fails off
 
 \ ---- --trust-imports (ADR 0026): no second check. What the imports hide is believed, the file's
 \ own declarations are checked as in the first check, and no word, count or status is a full

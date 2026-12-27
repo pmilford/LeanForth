@@ -21,7 +21,6 @@ wordlist dup order+ set-current   \ the test's own names first
 variable meanings'   \ what resolveGlobalName gives, a List
 variable constants'  \ the constants that find? knows, a List of ConstantInfos
 variable kinds'      \ the syntax kinds, a List of names
-variable shown'      \ what the printer gives, 0 for an error
 get-current lean-code set-current
 : Lean.FileMap.toPosition ( map offset -- position ) swap dec 1 box swap 0 ctor-2 ;
 : Lean.FileMap.ofPosition ( map position -- offset ) nip dup 1 ctor-get swap dec ;
@@ -38,10 +37,6 @@ get-current lean-code set-current
   list-first swap dec  dup if counted option-some else drop 0 box then ;
 : Lean.Parser.getSyntaxNodeKinds ( env -- list ) dec kinds' @ counted ;
 : Lean.Name.append ( n1 n2 -- n ) dup name-last counted swap dec name-mk-str ;   \ (n2 of one part)
-: Lean.PrettyPrinter.ppExprLegacy ( env mctx lctx opts e w -- r )
-  drop dec dec dec dec dec
-  shown' @ ?dup if counted 0 ctor-1 else s" no" mk-string 18 ctor-1 1 ctor-1 then ;
-: Std.Format.pretty ( format width indent column -- s ) 2drop drop ;
 set-current
 bridge-bind
 : constant! ( x c-addr u -- )
