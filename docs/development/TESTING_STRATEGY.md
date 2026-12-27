@@ -1348,6 +1348,8 @@ without Lean, Gforth, Mathlib or Physlib.
 
 With `--one-run` the files go through one run of `elab --all`, which checks each imported constant once for all of them
 (ADR 0025), in place of an `elab` for each: `scripts/survey_one_run.py`, whose text says what is stored and measured.
+With `--write-modules` `elab` also writes each accepted file's module file (below `OUT`), and the report counts those whose every byte is that of the
+library's own build and names the first difference of the others (`scripts/survey_modules.py`, `scripts/olean-diff.py`); no verdict rests on it.
 Verdicts, `--resume` and the report are the same, with the seconds of the library and of the files at its end. A run that
 is cut loses only the files under way, but the next one checks the library again.
 
