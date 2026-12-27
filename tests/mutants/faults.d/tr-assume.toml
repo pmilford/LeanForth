@@ -316,3 +316,11 @@ old = '''  ks-assumes? if unseen-culprit? else'''
 new = '''  ks-assumes? if true else'''
 test = "$GFORTH tests/bridge/session.fs"
 reason = "a malformed import is told as a limit of LeanForth's, status 2"
+
+[[fault]]
+id = "assume-stray-nowhere"
+file = "src/bridge/session.fs"
+old = '''ks-assumes? ks ks-kenv @ 0<> and 0= if exit then'''
+new = '''ks-assumes? 0= if exit then'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "in a session without an Environment each import that the kernel looks up is taken for one of another Environment"

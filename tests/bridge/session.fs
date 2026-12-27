@@ -391,6 +391,15 @@ T{ both by-w added?  one thm-unit added? -> true true }T   \ (none looked up)
 : s-over-w ( -- decl ) s" s" type0 prop 1 def ;
 T{ ks-close  both ks-enter  gone ks-need  cl-ok?  ks-leave  one s-over-w added?  one by-w added? strayed?
    -> outcome-ok true true false true }T
+\ Without an Environment, as where ks-over!'s find serves the imports, none lacks one.
+variable far   : from-far ( name -- cinfo | 0 ) far @ found-in ;
+: over-far ( kenv -- ) far !  ['] from-far ['] ks-library? 0 ks-over!  true ks-assumes! ;
+: nowhere ( -- outcome )
+  0 ks-enter drop  mk-empty-array  s" n" w unit.mk none expr-mk-const thm ci array-push
+  default-fuel ks-run  ks-leave ;
+T{ ks-close  w-is-U with-w dup ref over-far by-w added?  nowhere  ks ks-stray @
+   -> true outcome-ok 0 }T
+0 0 0 ks-over!  far @ dec  true ks-assumes!
 \ Neither its own refused slot nor an import that the Environment has is one of them, and the next
 \ check begins without.
 T{ ks-close  one by-w added?  ks ks-stray @  both by-w added?  ks ks-stray @ -> false 0 true 0 }T

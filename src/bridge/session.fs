@@ -505,14 +505,15 @@ texts-end constant own-base
   lf-check-over lf-env-finish lf-meter-stop ;
 \ An import of another Environment, one that the file's code made: the kernel finds every
 \ library slot, and Lean's finds none that the call's Environment lacks. So of each check
-\ and question over assumed imports what the kernel looked up is gone through.
+\ and question over assumed imports what the kernel looked up is gone through. (Without an
+\ Environment, ks-enter's 0, there is none that could lack it.)
 : stray? ( d -- flag )
   dup ks-library? 0= if drop false exit then
   lf-input-name lean-name dup kenv-finds 0= swap dec ;
 : look-slot+1 ( k -- n ) lf-look-at cell+ @ lf-look-slot+1 ;   \ (0: no slot has the name)
 : stray-look? ( k -- flag ) look-slot+1 dup if 1- stray? then ;
 : strays-noted ( -- )
-  ks-assumes? 0= if exit then
+  ks-assumes? ks ks-kenv @ 0<> and 0= if exit then
   0 lf-cand-looked@ ['] stray-look? find-index if look-slot+1 ks ks-stray ! then ;
 \ The word that judges every slot of the session: an import's that is assumed; a
 \ question's own, once, and the slot is then rejected whatever that found; else the
