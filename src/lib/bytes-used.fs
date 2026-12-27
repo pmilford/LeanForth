@@ -8,13 +8,17 @@
 \       now on; 0, as at first: nobody does. It must not throw: the reader is in the
 \       middle of its work
 \   bytes-used ( name-addr name-u c-addr u -- )  told by a reader
+\   bytes-wanted! ( xt | 0 -- )  xt ( name-addr name-u -- ) gets the name of each file
+\       that is about to be opened, to be read or written: for a listener that asks the
+\       system about it before and after, or that lists the files. The same rules
+\   bytes-wanted ( name-addr name-u -- )  told by who opens it, before that
 \
 \ Example:
 \   : seen ( name-addr name-u c-addr u -- ) nip -rot type ."  has " . ;
 \   ' seen bytes-used!  s" a.txt" s" hello" bytes-used  0 bytes-used!
 \   \ prints: a.txt has 5
 \
-\ State: one cell of the context.
+\ State: two cells of the context.
 
 base @ decimal
 require ./portability.fs
@@ -22,8 +26,10 @@ require ./context.fs
 require ./module.fs
 
 lf-lib-private module-open
-1 cells context-record: used-xt
+1 cells context-record: used-xt  1 cells context-record: wanted-xt
 lf-lib set-current
+: bytes-wanted! ( xt | 0 -- ) wanted-xt ! ;
+: bytes-wanted ( name-addr name-u -- ) wanted-xt @ ?dup if execute else 2drop then ;
 : bytes-used! ( xt | 0 -- ) used-xt ! ;
 : bytes-used ( name-addr name-u c-addr u -- )
   used-xt @ ?dup if execute else 2drop 2drop then ;

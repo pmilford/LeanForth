@@ -29,6 +29,8 @@ T{ fresh al al-jobs ' with-field catch nip 0<>  fresh al al-spare ' with-field c
    -> true true true true }T
 T{ fresh al al-megabytes ' with-field catch nip 0<>  fresh al al-seconds ' with-field catch nip 0<>
    -> true true }T
+T{ fresh list-options?  true al al-megabytes ! list-options?  fresh true al al-seconds ! list-options?
+   -> false true true }T
 : with-results ( -- ) fresh s" r" al al-results 2! ?final-options ;
 T{ ' with-results catch 0<> -> true }T
 \ With a list, every file by a process of its own; without --final nothing is asked.
@@ -41,7 +43,9 @@ T{ fresh final-one?  true el el-all ! final-one? final-run?  fresh false el el-f
 \ ---- The file of --rested-on: a new one, an empty one or an earlier list.
 s" final-list" scratch-file 2constant list-file
 list-file delete-file drop
-: put ( c-addr u -- ) list-file w/o create-file throw >r r@ write-file throw r> close-file throw ;
+: put-in ( c-addr u name-addr name-u -- )
+  w/o create-file throw >r r@ write-file throw r> close-file throw ;
+: put ( c-addr u -- ) list-file put-in ;
 : to-list ( -- ) fresh list-file el el-rested 2! ?final-options ;
 T{ ' to-list refused-with 2drop  s" " put ' to-list refused-with 2drop
    s\" # leanforth-rested-on 0.1\nx" put ' to-list refused-with 2drop -> 0 0 0 }T
@@ -84,6 +88,28 @@ T{ fresh s\" f: accepted\nlast\n" listed 2dup s\" # leanforth-rested-on 0.1\n# G
    s\" ad  f.lean\n" holds rested# -> true true true 1 }T
 \ After rested-end nothing more is taken in; a second list begins empty.
 T{ tells rested# s" " listed nip rested# swap 0> -> 1 1 true }T
+\ LeanForth's own source comes first, before a line of the file has run: the words that check,
+\ and the scripts that start it.
+: own-listed ( -- c-addr u ) fresh rested-begin rested-own rested-end s" " 0 rested-list ;
+T{ own-listed s\"   src/cli/rested-on.fs\n" holds  own-listed s\"   bin/leanforth\n" holds
+   own-listed s" /home" holds -> true true false }T
+\ The second part: what was opened while the file's code ran, by the names that its process
+\ handed over, each as it is after the run; a file that is gone, or a device, has no hash.
+s" opened-file" scratch-file 2constant opened-file
+s" abc" opened-file put-in
+: units-of ( -- c-addr u )   \ a text as the file's process hands it over
+  s\" u 0 1 0\nw " msg-new opened-file msg+ s\" \nw no/such\nw /dev/zero\nf 1\n" msg+ string-text ;
+: with-opened ( -- c-addr u )
+  fresh opened-file 1- el el-file 2!  rested-begin tells rested-end
+  units-of save-mem rested-opened  s" " 0 rested-list ;
+T{ with-opened s\" # opened while the file's code ran, as its process says:\nba7816bf8f01cfea" holds
+   with-opened s\" 015ad  opened-file\n# no file after the run: no/such\n# no file after the run: /dev/zero\n" holds
+   with-opened s\" # files 1\n" holds  rested# rested-opened# -> true true true 1 1 }T
+opened-file delete-file throw
+\ A name that no list can hold is refused there too.
+: odd-opened ( -- )
+  fresh rested-begin rested-end  s\" w a%0Ab\n" save-mem rested-opened  s" " 0 rested-list 2drop ;
+T{ ' odd-opened s" no list of a final run can hold it" says -> 4 true }T
 \ Options that change a verdict or the form are in it, a path never is.
 : optioned ( -- c-addr u )
   fresh true el el-json !  s" /p/q.olean" el el-olean 2!  s" /s/seeds" el el-seeds 2!
@@ -120,10 +146,21 @@ T{ s" none/such" hashed-file s" unknown" is-text  true gforth-file nip  false gf
 T{ true one from-nothing?  false one from-nothing? -> true false }T
 : stands? ( final? -- flag ) one 1 pk part-status ! may-stand? ;
 T{ true stands? false stands? -> true false }T
-: two-proofs ( final? -- state status ) one dup set-apart dup it-state @ swap it-status @ ;
-T{ true two-proofs 2 = swap it-done =  0 item it-short @ string-text s" one theorem over different axioms" holds
-   -> true true true }T
-T{ false two-proofs drop it-done = -> false }T
+: apart ( why final? -- state status ) one tuck set-apart dup it-state @ swap it-status @ ;
+: short-has? ( c-addr u -- flag ) 0 item it-short @ string-text 2swap holds ;
+T{ apart-two true apart 2 = swap it-done =  s" one theorem over different axioms" short-has?  s" not known" short-has?
+   -> true true true false }T
+T{ apart-unknown true apart 2 = swap it-done =  s" different axioms is not known" short-has? -> true true true }T
+T{ apart-two false apart drop it-done =  apart-unknown false apart drop it-done = -> false false }T
+\ What a checking copy says then in the place of its report: why; but errors of Lean's are
+\ told, and a check that stopped tells that itself when the answer is not known.
+: said-of ( why stopped? -- c-addr u )
+  fresh if s" gone" msg-new why! then  al al-apart ! true un un-finished !
+  s" report" ?apart  units-let-go ;
+T{ fresh apart-two al al-apart ! s" report" ?apart s" report" is-text -> true }T
+T{ 0 false said-of s" report" is-text  apart-two false said-of apart-two apart-why is-text
+   apart-two true said-of apart-two apart-why is-text  apart-unknown false said-of apart-unknown apart-why is-text
+   apart-unknown true said-of s" report" is-text -> true true true true true }T
 : flags$ ( final? -- c-addr u ) one drop bytes-new flags+ bytes$ ;
 T{ true flags$ s" --final " holds  false flags$ s" --final" holds -> true false }T
 \ --final has --strict-axioms with it.
@@ -154,8 +191,8 @@ T{ false 0 s" 1 accepted" told-as
 T{ true 0 s" 1 accepted" told-as
    s\" said\n\n\nf: a line\n{\"format\":\"leanforth-elab-rested-on\",\"version\":\"0.1\",\"files\":" has
    s\" \"gforthImageSha256\":\"" has  s" FINAL RUN" has -> 0 true true false }T
-\ The status is the file's; the number is that of the list with LeanForth's source in it.
-T{ false 6 s" 1 NOT PROVED" told-as  rested# 1 > -> 6 true }T
+\ The status is the file's, in the report and in the list.
+T{ false 6 s" 1 NOT PROVED" told-as  rs rs-list slab-data s\" \n# status 6\n" holds -> 6 true }T
 \ A run that stopped: no number, as text one line that says so.
 T{ false 2 s" stopped: why" told-as  s" there is no list of what it rested on" has
    s" SHA-256" has  rested# -> 2 true false 1 }T

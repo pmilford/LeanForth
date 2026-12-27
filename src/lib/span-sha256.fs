@@ -39,7 +39,7 @@ lf-lib-private module-open
   {: at :}  at alg-bytes erase  af-alg at !
   s" hash" at 2 + swap move  alg-name at 24 + swap move ;
 : named? ( fd -- flag )
-  {: fd | at[ 88 ] :} at[ address-made  fd at[ alg-bytes nr-bind call-3 0= ;
+  {: fd | at[ alg-bytes ] :} at[ address-made  fd at[ alg-bytes nr-bind call-3 0= ;
 : hasher-open ( -- fd | negative )
   af-alg whole-messages 0 nr-socket call-3 dup 0< if exit then
   {: fd :}  fd named? if fd 0 0 nr-accept call-3 else -1 then  fd fd-close ;

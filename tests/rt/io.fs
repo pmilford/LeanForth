@@ -80,6 +80,11 @@ s" rt-io-b.txt" scratch-file 2constant file-b
 : name-a ( -- s ) file-a str ;
 : ok-value ( r -- x ) dup io-result-is-ok 0= abort" IO error" io-result-take-value ;
 : open-a ( mode -- h ) name-a tuck swap io-prim-handle-mk swap dec ok-value ;
+\ Who lists the files is told each name before it is opened, there or not.
+variable wanted
+: ?wanted ( c-addr u -- ) s" /nonexistent/w" compare 0= if 1 wanted +! then ;
+T{ ' ?wanted bytes-wanted!  s" /nonexistent/w" str dup 0 io-prim-handle-mk io-result-is-error 0<> swap dec
+   0 bytes-wanted!  wanted @ -> true 1 }T
 : put ( h addr u -- ) str 2dup io-prim-handle-put-str ok-value drop dec drop ;
 : write-a ( addr u -- ) 1 open-a dup >r -rot put r> dec ;
 T{ s\" one\ntwó\nlast" write-a 0 open-a dup io-prim-handle-get-line ok-value s\" one\n" text=

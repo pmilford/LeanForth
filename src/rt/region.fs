@@ -270,7 +270,8 @@ io-throw region-throw #refusals - < 0=
 : ?ior-x ( rd x ior k -- rd x ) rot >r ?ior r> ;
 : region-memory ( size -- buf )
   dup aligned swap map-bytes 2dup + allocated dup >r rot + swap erase r> ;
-: open-it ( rd -- rd ) dup rd-name @ string-text open-read 0 ?ior-x over rd-fid ! ;
+: open-it ( rd -- rd )
+  dup rd-name @ string-text 2dup bytes-wanted open-read 0 ?ior-x over rd-fid ! ;
 : size-it ( rd -- rd ) dup rd-fid @ file-size nip 1 ?ior-x over rd-size ! ;
 : buffer-it ( rd -- rd ) dup rd-size @ region-memory over rd-buffer ! ;
 : file-of ( rd -- addr u fid ) >r r@ rd-buffer @ r@ rd-size @ r> rd-fid @ ;

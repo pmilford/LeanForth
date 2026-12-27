@@ -72,7 +72,7 @@ for a file you do not trust use `>> OUT` on an empty file. A process that such c
 - `--trust-imports`: for a file with a `module` header, [believe what its imports hide](#trusting-the-imports). Much faster, and no
   full check: status 6 at best. Not with `--compare`.
 - `--final`: [the final run](#the-final-run), for a proof that you think is finished. `--rested-on LIST` with it writes
-  down every file that the run read, with its SHA-256.
+  down [the files that the run rested on](#what-the-run-rested-on), with their SHA-256.
 - `--times`: at the end, where the [time](#where-the-time-goes) went.
 - `--compare FILE.olean`: whether the file's constants [are those Lean made of it](#the-same-constants-as-leans).
 - `--json`: Lean's messages as `lean --json` prints them, then one JSON object a declaration and a
@@ -109,18 +109,29 @@ Gforth 1.0.0: program HASH, image HASH
 What it does not do: the first copy ran the file's code, and code made to deceive can keep a declaration or a refusal out of what it hands over (no declaration is accepted that
 the kernel refused). So read in the report that your theorem is there, with its axioms. `--compare` with a module file that Lean itself built finds such a gap.
 A file that ends its process gets no list of what was accepted before it. Two imported modules that prove one theorem over different axioms end a final run with status 2, as it
-does not know which of the two proofs Lean has ([more](#two-proofs-of-one-theorem)). Where the system makes no copies of a process (anything but Linux on x86-64) there is no final run: status 2.
+does not know which of the two proofs Lean has ([more](#two-proofs-of-one-theorem)); so does an imported module that keeps LeanForth from finding out whether there are two, one whose module files disagree, say. The report gives the reason. Where the system makes no copies of a process (anything but Linux on x86-64) there is no final run: status 2.
+
+**The exit status counts, not the text.** Code in the file can print a text that looks like a report, and with `> OUT` in the shell it can write one behind the real report ([why](#example)); use `>> OUT` on an empty file.
+No such text changes the exit status.
+
+**How long it takes.** Over Mathlib (2026-12-27, one process, other work on the machine): a short file whose proofs rest on 13,644 imported constants 193 s, 168 s without `--final`; Mathlib's `Data/Nat/Digits/Defs.lean` (5,196 constants) 135 s, 117 s without. Both need
+about 4 GB of memory. The constants are checked again each time, with or without `--final`.
 
 **For many files**, `elab --all LIST --final`: each file by a final run of its own, so each checks its imports again. For a whole library that is too slow; `--all` without it checks them once for all files.
 
 ### What the run rested on
 
-A final run computes the SHA-256 of every file that it read: the three seeds, the Lean file, every part of every module, and LeanForth's own source and start scripts. `--rested-on LIST` writes them
-into `LIST`, a line `HASH  NAME` each as `sha256sum` does, after lines with `#` that hold the versions, the options, the count of files, the report and the status. `LIST` is
+A final run computes the SHA-256 of two groups of files:
+
+1. what the check rested on: LeanForth's own source and start scripts, the three seeds, the Lean file, and the parts `.olean`, `.olean.server` and `.olean.private` of every module;
+2. what was opened beside them while the file's code ran: the `.ir` and `.ir.sig` files of the modules, with the code of imported macros and tactics, and each file that the Lean file's own code reads or writes (`include_str "data.txt"`). They do not
+   decide whether a proof is right, but what the theorems *say*: with another `data.txt` a definition is another one.
+
+`--rested-on LIST` writes them into `LIST`, a line `HASH  NAME` each as `sha256sum` does, after lines with `#` that hold the versions, the options, the count of the first group, the report and the status; a line with `#` parts the groups. `LIST` is
 written over only when it is empty or an earlier such list. With the switch or without it the report ends with one SHA-256 over that whole list. A run that stopped early has neither, and leaves `LIST` empty.
 
-**What it is good for.** On another machine, run the final check again: the number and the count of files must be the same. Then no file differs that either verdict rests on. The number does not depend on where the files are: a name is given below its folder of
-`--lean-path`, of the seeds or of LeanForth, and no path is in the list. Or take `LIST` there and let `sha256sum` compare, in each folder in turn:
+**What it is good for.** On another machine, run the final check again: the number and the counts of files must be the same. Then every file of the first group is the same, and of the second every one that is in the list. The number does not depend on where the files are: a name is given below its folder of
+`--lean-path`, of the seeds or of LeanForth or of the Lean file. (A file elsewhere that the Lean file's code opens has the name that the code gave.) Or take `LIST` there and let `sha256sum` compare, in each folder in turn:
 
 ```
 $ (cd "$(lean --print-prefix)/lib/lean" && sha256sum -c --quiet --ignore-missing /path/to/good.list)
@@ -128,8 +139,14 @@ $ (cd "$(lean --print-prefix)/lib/lean" && sha256sum -c --quiet --ignore-missing
 
 `--ignore-missing` passes over files that are not in that folder; without `--quiet` it names those it found, so count them.
 
-**What it is not good for.** On the machine of the run it proves nothing: a program that can change a module file or LeanForth itself can also make it print any number. The hash of a module file, a seed and the Lean file
-is of the very bytes that the run used; LeanForth's own source is read a second time for it, as Gforth has read it before. Gforth's program and its image are named beside the number and are not in it, since they differ from
+**What it is not good for.** On the machine of the run it proves nothing: a program that can change a module file or LeanForth itself can also make it print any number. Four more limits:
+
+- *The second group is only what the process that ran the file's code says.* Code made to deceive can leave a name out or add one. Its files are read after the run, so one that was changed in between has its later hash; one that is gone, and a device, has a line with `#` and no hash.
+- *Not everything that the file's code sees is a file that it opens:* the time, the environment, whether a file exists. So two runs with the same number can still differ in what a theorem says, if the file's code is written so. Read the statement.
+- *Of a module file and the Lean file the hash is of the very bytes that the run used.* A seed is read twice, its records from the file and then all of it, and the second reading is hashed. LeanForth's own source is read a second time, before any code of the file runs, as Gforth has read it before.
+- *The list has no hash of what the theorems say.* `--compare` with a module file from Lean compares that.
+
+Gforth's program and its image are named beside the number and are not in it, since they differ from
 machine to machine as they were built there; of Gforth the list has the version. Modules that two machines built themselves, and did not download, may differ too; that was not tried.
 
 `make test-elab-final SEED=DIR` runs all of this (`tests/elab/elab_final.py`).
@@ -544,7 +561,8 @@ A `#print axioms` in the file itself runs Lean's own code and prints exactly wha
 proof that was checked.
 
 In a run with `--all`, a file whose imports reach two proofs of one theorem that rest on *different* axioms, however indirectly, is checked by a process of its own, as with `--separate`. A file with a `module` header can reach one
-of them through a private import that Lean leaves out for it, and only the file's own process finds out which proof Lean has. Its line in the report has the way `with-file`, and `checkedAgain` says why. Such files cost as much as with
+of them through a private import that Lean leaves out for it, and only the file's own process finds out which proof Lean has. So is a file for which that cannot be found out,
+and one that is checked again with all its imports is asked the same. Its line in the report has the way `with-file`, and `checkedAgain` says why. Such files cost as much as with
 `--separate`; two proofs that rest on the same axioms cost nothing. In all of Mathlib 18 theorems have a second proof in another module, and each time both rest on the same axioms (seen with pinned Lean, 2026-12-24), so there no file is set apart.
 
 ## Many files in one run

@@ -304,8 +304,7 @@ texts-end constant seed-files
   begin 2dup s" ./" string-prefix? while 2 /string repeat  here-path string-text below ;
 : next-part ( c-addr u -- rest-addr rest-u part-addr part-u )
   {: a u :} a u [char] / after-char  a u [char] / before-char ;
-: file-part ( c-addr u -- c-addr' u' )   \ a path's file name
-  begin 2dup [char] / byte-scan dup while 1 /string 2nip repeat 2drop ;
+: file-part ( c-addr u -- c-addr' u' ) [char] / after-last-char ;   \ a path's file name
 : no-part? ( c-addr u -- flag )
   {: a u :} u 0=  a u s" ." compare 0= or  a u s" .." compare 0= or ;
 : without-ending ( c-addr u -- c-addr u' )
@@ -368,6 +367,9 @@ texts-end constant seed-files
 \ What Lean's printer makes of each declaration, for the report: it runs the file's code
 \ too. (Of a LeanForth text: cli/text.fs.)
 defer statements-made ( -- )  ' noop is statements-made
+\ In a process that reports what another one declared: the statements that this one made
+\ and gave to texts-told are handed-texts now (bridge/units.fs).
+defer statements-handed ( -- )  ' noop is statements-handed
 : elaborated ( -- )
   file-text dup module-header? dup el el-module ! begin-pass ?main-name
   run-begun  front-end exit-fault io-value  true el el-told !
@@ -1079,7 +1081,8 @@ defer elab-final ( -- )   \ cli/final-run.fs's
   ['] .stop catch if drop fault .stop then  cli-worst @ ;
 \ ---- A report for another process: the line of --packed, the report's JSON lines, and
 \ last that line's text again with the status and the report in a few words.
-: .stopped ( -- ) ." stopped: " stop-text .text ;
+: stopped-mark ( -- c-addr u ) s" stopped: " ;   \ final-run.fs knows such a run by it
+: .stopped ( -- ) stopped-mark type stop-text .text ;
 : .not-leans ( -- )   \ the lines that alone can make the status 2
   el el-operations @ ?dup if
     ." ; not supported, or can differ from Lean: " .decimal
@@ -1125,7 +1128,7 @@ lf-bridge-private set-current
   handed-stop dup 0= if 2drop exit then
   swap counted why! handed-told? el el-told ! elab-stop ;
 : handed-report ( c-addr u xt -- )
-  {: xt :}  ?handed  handed-notes!  true el el-elaborating !
+  {: xt :}  ?handed  handed-notes!  statements-handed  true el el-elaborating !
   ?handed-stop  file-text module-header? el el-module !  true el el-told !
   handed-finished? if xt handed-checked then  ?text-imports
   report  cli-worst @ ?dup if elab-stop then ;

@@ -396,7 +396,7 @@ quick = true
 [[fault]]
 id = "libonce-apart-answered"
 file = "src/cli/elab-all.fs"
-old = '''mp-two-proofs? if true al al-apart ! then ;'''
+old = '''mp-two-proofs? if apart-two al al-apart ! then ;'''
 new = ''';'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a file with two proofs over other axioms is answered over the library"
