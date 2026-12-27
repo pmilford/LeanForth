@@ -10,8 +10,9 @@
 \ system calls an entry and two an exit (about 1 microsecond in all); no memory but the
 \ record.
 \
-\ Interface: /stopwatch sw-start sw-in sw-lap sw-time. Requires portability.fs, bounds.fs
-\ and module.fs.
+\ Interface: /stopwatch sw-start sw-in sw-lap sw-time. Requires portability.fs,
+\ bounds.fs,
+\ macro.fs, texts.fs and module.fs.
 \   /stopwatch ( parts -- bytes )     the record's size for parts numbered 0 .. parts-1
 \   sw-start ( part sw -- )           begin in a part (the record zeroed by the caller)
 \   sw-in ( i*x xt part sw -- j*x )   run xt in a part, then go on in the one before, also

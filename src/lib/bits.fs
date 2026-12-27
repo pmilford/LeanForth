@@ -38,7 +38,8 @@
 \ Interface: cell-bits log2-ceiling bits>cells mask-bit? bit@ bit-on bit-off
 \ bits-agree lower-bound u-order.
 \ State: none (cell-bits is a constant). Requires
-\ portability.fs and module.fs; helpers private in lf-lib-private (ADR
+\ portability.fs, macro.fs, texts.fs and module.fs; helpers private in
+\ lf-lib-private (ADR
 \ 0010). Loads in decimal whatever BASE is, then restores it.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end

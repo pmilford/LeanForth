@@ -133,7 +133,7 @@ DIFFERENTIAL_TARGETS := \
 	test-doc-examples-lean \
 	reference reference-export reference-first-checker reference-binder-domains \
 	reference-definitional-equality test-definitional-equality-differential \
-	reference-inductive reference-relaxed \
+	reference-inductive reference-relaxed reference-lean-tables \
 	test-name-differential \
 	test-level-differential \
 	test-level-assignment-differential test-level-compare-differential \
@@ -1070,6 +1070,17 @@ reference-relaxed:
 .PHONY: test-relaxed reference-relaxed
 test: test-relaxed
 
+# The kernel's tables (ADR 0014 Amendment 13): LeanForth on 1,981 right and wrong declarations
+# about numbers and projections against the committed verdicts of pinned Lean, and the most steps
+# four of them may take; reference-lean-tables runs pinned Lean again.
+test-lean-tables:
+	GFORTH=$(GFORTH) $(RUN) python3 tests/core/lean_tables.py
+reference-lean-tables:
+	python3 scripts/lean_pin.py check '$(LEAN)'
+	LEAN=$(LEAN) $(RUN) python3 tests/core/lean_tables.py --lean
+.PHONY: test-lean-tables reference-lean-tables
+test: test-lean-tables
+
 .PHONY: test-environment
 test: test-environment
 DOC_EXAMPLE_PAGES += docs/programming/CHECKED_ENVIRONMENT.md
@@ -1095,12 +1106,13 @@ DOC_EXAMPLE_PAGES += docs/user/FIRST_CHECK.md
 # section 3), on cases of check-block-cases/ (tests/support/case-sweeps.fs):
 # the stack effects and outcomes of their words, run inside a check, and
 # fuel, refused allocations and crowded stores inside each pass -- iota and
-# projections, projection inference, quotients, Nat literals, the
+# projections, the places of computed literals (no case), projection inference, quotients, Nat literals, the
 # environment's answers to inference, Lean's generated recursor, heads and
 # the rebuild helpers; then sampled sweeps of whole block checks for the
 # block, recursor and nested passes. Gforth only; about 9 s on one core.
 test-kernel-reduction:
 	$(RUN) $(GFORTH) tests/core/iota.fs
+	$(RUN) $(GFORTH) tests/core/literal-places.fs
 	$(RUN) $(GFORTH) tests/core/reduce-nat.fs
 	$(RUN) $(GFORTH) tests/core/nat-ops.fs
 	$(RUN) $(GFORTH) tests/core/quot.fs

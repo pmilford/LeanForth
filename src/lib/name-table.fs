@@ -1,7 +1,7 @@
 \ Tables of names: read-only tables laid down while loading, each entry a
 \ name and the caller's data after it, found by the name's exact bytes.
 \ A standalone library for any Forth-2012 system; it needs bytes.fs
-\ (counted,) and module.fs (ADR 0010).
+\ (counted,), macro.fs, texts.fs and module.fs (ADR 0010).
 \
 \ Example: a table of two colours, each with a number after its name.
 \   name-table: colours

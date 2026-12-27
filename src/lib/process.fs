@@ -16,7 +16,8 @@
 \ process-dumpable! process-dumpable? process-limit! limit-memory limit-cpu limit-files
 \ process-alarm! process-oom-score!
 \ process-dies-with-parent process-signals-plain signal-kill signal-alarm signal-cpu.
-\ Requires portability.fs, bounds.fs, decimal.fs, module.fs and Gforth's unix/libc.fs.
+\ Requires portability.fs, bounds.fs, decimal.fs, macro.fs, texts.fs, module.fs
+\ and Gforth's unix/libc.fs.
 \   process-copies? ( -- flag )  this host can make them
 \   process-fork ( -- pid )  a copy of the process: 0 in the copy, its number in this one,
 \       negative when the system refused. Only the calling thread goes on in the copy. The

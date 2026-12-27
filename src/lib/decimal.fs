@@ -42,7 +42,8 @@
 \ .decimal us>seconds type-right type-left .tenths u>hex decimal>number decimal-digits?
 \ decimal-digit? hex-byte! skip-zeros digits>u decimal>u
 \ cell-digits. State:
-\ none. Requires portability.fs, bounds.fs (cell-with) and module.fs;
+\ none. Requires portability.fs, bounds.fs (cell-with), macro.fs, texts.fs and
+\ module.fs;
 \ helpers private in lf-lib-private (ADR 0010). Loads in decimal whatever
 \ BASE is, then restores it.
 

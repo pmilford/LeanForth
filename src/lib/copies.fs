@@ -17,7 +17,8 @@
 \ copies-running copy-start copies-next copies-now copy-item copy-message copy-printed
 \ copy-over? copy-status copy-spent copy-own
 \ copy-done.
-\ Requires process.fs, message.fs, proc-status.fs, slab.fs and module.fs.
+\ Requires process.fs, message.fs, proc-status.fs, slab.fs, macro.fs, texts.fs
+\ and module.fs.
 \   copies-init ( jobs run copies -- outcome )  at most jobs at once; run, a number that
 \       tells this run's messages from another's. Not made (unsupported) when
 \       process-copies? is false or its memory cannot be closed to others, done here

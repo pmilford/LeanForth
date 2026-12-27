@@ -108,7 +108,8 @@
 \ big>u decimal>big big>decimal; limbs-compare big-compare big= big<=; big+ big- big*
 \ big/ big-mod big-gcd big-and big-or big-xor big-lshift big-rshift
 \ big-pow; cell-gcd, the gcd of two cells. Requires bits.fs, bounds.fs, decimal.fs,
-\ outcome.fs, portability.fs, ucell.fs and module.fs; helpers are private in
+\ outcome.fs, portability.fs, ucell.fs, macro.fs, texts.fs and module.fs;
+\ helpers are private in
 \ lf-lib-private (ADR 0010).
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end

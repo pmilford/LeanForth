@@ -49,7 +49,8 @@
 \ digits-end. Requires portability.fs, bounds.fs, outcome.fs, store.fs
 \ (store-zeroed,), blocks.fs (heap-claim, heap-release), bytes.fs (UTF-8),
 \ decimal.fs (decimal-digit?, digits>u: numbers read by hand, so BASE never
-\ matters) and module.fs; helpers are private in lf-lib-private (ADR 0010).
+\ matters), macro.fs, texts.fs and module.fs; helpers are private in
+\ lf-lib-private (ADR 0010).
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./portability.fs

@@ -73,23 +73,28 @@ require ./check-declaration.fs
 : lf-mut-ruled ( k -- outcome )
   lf-mut-broken ?dup if lf-mut-refused else outcome-ok then ;
 
-\ Member k becomes the declaration the steps read. The caches are cleared,
-\ as each phase sees other constants and each member's scratch is rolled
-\ back; a second line, since inference empties them itself each time it
-\ begins (lf-minfer-start).
+\ Member k becomes the declaration the steps read, with empty caches. The
+\ first value must not find a header's entries, made where the names were
+\ hidden: lf-mut-restart empties them too, so this is a second line there.
+\ Between two values it only forgets, where Lean's one checker of a phase
+\ (236, 260) remembers: misses, in checks that never accept.
 : lf-mut-member ( k -- )
   lf-caches-clear dup lf-env-member! lf-span-decl lf-check-state lf-chk-decl ! ;
 6 constant lf-mut-value-step   \ the steps before it: the header's
 : lf-mut-header-step ( k -- outcome ) lf-check-steps swap lf-check-do ;
 : lf-mut-value-steps ( k -- outcome )
   lf-mut-value-step + lf-check-steps swap lf-check-do ;
+\ After a header: its scratch discarded (back to the input marks), a new
+\ job with the fuel left, as Lean makes a new checker for the bodies.
+: lf-mut-restart ( -- outcome )
+  lf-minfer-fuel @ lf-input-rollback ok-then? if lf-minfer-start-env outcome-ok then ;
 \ Phase 1 of member k; the fuel inference left goes to the next member's
 \ audit, and to the first value (step 7 takes it from inference).
 : lf-mut-head ( k -- outcome )
   dup lf-mut-member lf-mut-mutual? if lf-mut-ruled else drop outcome-ok then
   dup ok? 0= if exit then drop
   lf-mut-value-step ['] lf-mut-header-step ok-each
-  dup ok? if lf-minfer-fuel @ lf-check-left ! drop lf-check-restart then ;
+  dup ok? if lf-minfer-fuel @ lf-check-left ! drop lf-mut-restart then ;
 : lf-mut-body ( k -- outcome )
   lf-mut-member lf-check-steps# lf-mut-value-step - ['] lf-mut-value-steps ok-each ;
 : lf-mut-phases ( -- outcome )

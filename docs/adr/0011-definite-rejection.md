@@ -464,6 +464,8 @@ which adds or widens a rule:
   for the type is needed, so the scratch is rolled back to the input marks
   before the value is inferred. With the 64-node term store this turns
   `composition.proof-irrelevance` from *full* into the table's *unknown*.
+  *Withdrawn but for the bodies of a group (ADR 0014, Amendment 13, proposed):
+  type and value are checked with one scratch and one set of tables, as Lean's.*
 - **Fuel.** One budget per check (`lf-check-budget`, 0 in a new context:
   every check *exhausted*) covers the audit and inference; a lookup and
   the arity test cost none, L2 one unit per level node.

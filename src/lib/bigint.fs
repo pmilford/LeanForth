@@ -80,7 +80,7 @@
 \ its own (the number 1 its steps use is made in the arena); separate
 \ arenas are independent, one arena is single-threaded. Loads in decimal whatever BASE
 \ is, and restores it. Requires bignum.fs, bounds.fs, bytes.fs,
-\ outcome.fs, portability.fs and module.fs.
+\ outcome.fs, portability.fs, macro.fs, texts.fs and module.fs.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./bignum.fs

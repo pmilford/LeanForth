@@ -170,6 +170,8 @@ test-inductive-table               e2e
 reference-inductive                e2e
 test-relaxed                       e2e     Lean's relaxed mode (ADR 0023): the kernel's verdicts against pinned Lean's committed ones, and the command line's reports
 reference-relaxed                  e2e     pinned Lean again on the cases of tests/core/relaxed/
+test-lean-tables                   e2e     the kernel's tables (ADR 0014 Amendment 13): 1,981 declarations against pinned Lean's committed verdicts, and step ceilings
+reference-lean-tables              e2e     pinned Lean again on tests/core/lean-tables/*.lean
 reference-cli                      e2e
 test-doc-examples-lean             e2e
 test-depth-differential            e2e
