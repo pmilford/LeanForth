@@ -18,6 +18,14 @@ test = "$GFORTH tests/cli/final-run.fs"
 reason = "of two proofs over different axioms a final run lets a process decide that ran the file's code"
 
 [[fault]]
+id = "final-two-proofs-not-asked"
+file = "src/cli/elab-all.fs"
+old = '''if ?two-proofs library-left then'''
+new = '''if library-left then'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "which of two proofs over different axioms Lean has is guessed, and an axiom can be missing from a final report"
+
+[[fault]]
 id = "final-list-children-plain"
 file = "src/cli/elab-all.fs"
 old = '''  final-run? if s" --final " byte+ then'''

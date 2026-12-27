@@ -33,10 +33,12 @@ defer by-name'   ' noop is by-name'   \ a test's own
   s" bare.lean" named? if asks-fun exit then
   s" peeks.lean" named? if open# 1+ open-before @ <> if ends-itself then then
   ." said by the file" cr good ;
-: listed{ ( c-addr u -- )   \ the list's text; then more options, and all-run
-  list$ written  al-free  ['] by-name is file  world{ full-view'  nothing-imported
+: begun{ ( -- )   \ a new run; then its options and its file
+  al-free  ['] by-name is file  world{ full-view'  nothing-imported
   0 writer-header !  ['] noop is in-writer  compare-free ks-close recheck-free
-  refusals-free  arguments{ s" --seeds" arg+ s" tests/cli/elab-seeds" arg+ s" --all" arg+ list$ arg+ ;
+  refusals-free  arguments{ s" --seeds" arg+ s" tests/cli/elab-seeds" arg+ ;
+: listed{ ( c-addr u -- )   \ the list's text; then more options, and all-run
+  list$ written  begun{ s" --all" arg+ list$ arg+ ;
 create printed 100000 allot   variable printed#
 : all-heard ( fd -- )   \ what comes until the end of the pipe, in printed
   printed# off begin dup printed printed# @ + 100000 printed# @ - rot fd-read dup 0> while
@@ -296,7 +298,44 @@ T{ s\" good.lean\ngood.lean\ngood.lean" listed{ s" --json" arg+ ran$  no-report?
 T{ s" good.lean" listed{ s" --json" arg+ ran$ -> 0 }T
 T{ s\" \"way\":\"with-file\",\"file\":\"good.lean\",\"checkedAgain\":\"two modules that it imports prove one theorem over different axioms\",\"status\":0," told?
    s\" \"filesCheckedAgain\":1,\"libraryFault\":false" told? -> true true }T
-' noop is before-run   results$ delete-file throw
+\ ---- The final run of one file (cli/final-run.fs): two copies again, no library.
+: final{ ( c-addr u -- ) begun{ s" --final" arg+ arg+ ;
+\ Two proofs over different axioms: no other process is asked, the file is refused.
+T{ s" good.lean" final{ ran$ -> 2 }T
+T{ s\" ----\nFINAL RUN" told?  s\" \nerror: two modules that it imports prove one theorem over different axioms\n" told?
+   s" accepted" told? -> true true false }T
+' noop is before-run
+T{ s" good.lean" final{ ran$ -> 0 }T
+T{ s\" said by the file\n\n---- LeanForth's report ----\nFINAL RUN (--final): " told?
+   s\" \naccepted: 3 declarations; refused: 0\n" told?  s" reached and checked in this run" told?
+   s\" \nrested on " told?  s" the library" told? -> true true true true false }T
+T{ s" good.lean" final{ s" --json" arg+ ran$ -> 0 }T
+T{ s\" \"final\":true," told?  s\" \"accepted\":3," told?  s\" \"listSha256\":\"" told?  s" FINAL" told?
+   -> true true true false }T
+\ Files that are wrong, end their process, die, are not there; a checking copy that ends
+\ early or whose text has no report: once each, never by another process.
+T{ s" wrong.lean" final{ ran$  s" not accepted: Lean reported errors" told? -> 1 true }T
+T{ s" ends.lean" final{ ran$  s" error: the file ended the process itself" told? -> 2 true }T
+T{ s" dies.lean" final{ ran$  s" ended by signal 16" told?  s" there is no list" told? -> 5 true true }T
+T{ s" gone.lean" final{ ran$  s\" \nerror: " told?  s" accepted" told? -> 4 true false }T
+' misbehaves is header-read'
+T{ s" quits.lean" final{ ran$  s" ended without its whole message" told? -> 5 true }T
+T{ s" mute.lean" final{ s" --json" arg+ ran$  s\" \"stopped\":\"the process of this file ended without" told?
+   -> 5 true }T
+' noop is header-read'
+\ With --compare, whose module file is named without its folder; and with a list written.
+T{ s" PlainModule.lean" final{ s" --compare" arg+ s" tests/bridge/fixtures/PlainModule.olean" arg+ ran$
+   s" compared with PlainModule.olean" told? -> 7 true }T
+T{ s" good.lean" final{ s" --rested-on" arg+ list$ arg+ s" there is another file '" refused-as -> 4 true }T
+list$ delete-file throw
+T{ s" good.lean" final{ s" --rested-on" arg+ list$ arg+ ran$
+   list$ slurp-file s" init.seed" holds  list$ slurp-file s" src/kernel/whnf.fs" holds -> 0 true true }T
+\ (Its options, and what belongs to a list.)
+T{ s" good.lean" final{ s" --trust-imports" arg+ s" nothing on trust" refused-as
+   s" good.lean" final{ s" --jobs" arg+ s" 2" arg+ s" usage: elab" refused-as
+   s" good.lean" begun{ s" --rested-on" arg+ list$ arg+ arg+ s" usage: elab" refused-as
+   -> 4 true 4 true 4 true }T
+results$ delete-file throw
 T{ s\" a\zb.lean" separate{ s" a zero byte in an argument" refused-as -> 4 true }T
 T{ s" good.lean" separate{ s" --json" arg+ ran$ s\" \"way\":\"with-file\"" told? s\" \"declarations\"" told? -> 0 true false }T
 s" LEANFORTH_LAUNCHER" unsetenv drop

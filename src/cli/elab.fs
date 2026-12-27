@@ -1,5 +1,6 @@
 \ bin/leanforth elab [--lean-path DIR]... [--seeds DIR] [-D NAME=VALUE]...
-\ [--strict-axioms] [--trust-imports] [--json] [--times] [--compare FILE.olean] FILE.lean:
+\ [--strict-axioms] [--trust-imports] [--json] [--times] [--compare FILE.olean]
+\ [--final [--rested-on LIST]] FILE.lean:
 \ a Lean file elaborated by Lean 4.35.0's own front
 \ end, run as Forth words (src/il, from the seeds), its declarations checked by
 \ LeanForth's kernel as Lean's code adds them (bridge/add-decl.fs), each with every
@@ -58,6 +59,8 @@
 \ runs Lean's code and hands over what it declared (bridge/units.fs), elab-second-half
 \ checks that and reports. --packed MARK, for a file that elab --all --separate starts,
 \ prints the report as JSON after a line that begins with MARK; no user needs it.
+\ --final, the final run of one file, is cli/final-run.fs's, by the deferred elab-final:
+\ it too checks the file by those two halves.
 \
 \ Entry: elab-run ( -- n ) the command line run; the exit status plus 100.
 \ State: one context record, el; the tally's (cli/tally.fs), the refusals of add-decl.fs.
@@ -66,6 +69,7 @@ base @ decimal
 require ../lib/slab.fs
 require ../lib/marks.fs
 require ../lib/bytes.fs    \ minus?: an option
+require ../lib/bytes-used.fs
 require ../lib/find.fs
 require ../lib/decimal.fs
 require ../lib/json-write.fs

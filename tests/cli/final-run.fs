@@ -137,6 +137,43 @@ T{ fresh s" /p/q.olean" el el-olean 2! compared-file s" q.olean" is-text
    false el el-final-run ! compared-file s" /p/q.olean" is-text -> true true }T
 T{ s" q" file-part s" q" is-text  s" a/" file-part nip -> true 0 }T
 
+\ ---- The report of the one file: what it printed, its check's report as it came, the list.
+: ended ( json? status c-addr u -- )   \ the file's process ended so, with these few words
+  {: json? status a u :}  true one {: it :}  json? el el-json !  json-tools-made
+  s\" said\n" msg-new it it-printed !  s\" f: a line\n" msg-new it it-record !
+  a u msg-new it it-short !  status it it-status !  rested-begin tells ;
+: one-told ( -- n c-addr u )   \ the exit status, and all that is printed
+  [: 0 item ['] one-reported catch ?dup if nip status-of-throw else 0 then ;] >string-execute ;
+2variable said   \ a run's text, kept while it is asked for several things
+: told-as ( json? status c-addr u -- n ) ended one-told save-mem said 2! ;
+: has ( c-addr u -- flag ) said 2@ 2swap holds ;
+T{ false 0 s" 1 accepted" told-as
+   said 2@ s\" said\n\n---- LeanForth's report ----\nFINAL RUN (--final): " string-prefix?
+   s\" handed over\nf: a line\nrested on " has  s" files; SHA-256 of their list: " has
+   s" Gforth " has -> 0 true true true true }T
+T{ true 0 s" 1 accepted" told-as
+   s\" said\n\n\nf: a line\n{\"format\":\"leanforth-elab-rested-on\",\"version\":\"0.1\",\"files\":" has
+   s\" \"gforthImageSha256\":\"" has  s" FINAL RUN" has -> 0 true true false }T
+\ The status is the file's; the number is that of the list with LeanForth's source in it.
+T{ false 6 s" 1 NOT PROVED" told-as  rested# 1 > -> 6 true }T
+\ A run that stopped: no number, as text one line that says so.
+T{ false 2 s" stopped: why" told-as  s" there is no list of what it rested on" has
+   s" SHA-256" has  rested# -> 2 true false 1 }T
+T{ true 2 s" stopped: why" told-as s" rested" has -> 2 false }T
+rested-end
+\ With --rested-on the report names the list, and its number is that of the file written.
+: named-list ( -- n )
+  false 0 s" 1 accepted" ended  list-file el el-rested 2!  one-told save-mem said 2! ;
+T{ named-list  s" final-list)" has  got digest$ has  got s\" # f: a line\n# status 0\n" holds
+   -> 0 true true true }T
+rested-end  list-file delete-file throw
+
+\ The one file is the list's one item, with --compare's module file; copies can be made here.
+T{ fresh one-listed items# 0 item it-file @ string-text s" a/f.lean" is-text 0 item it-built @
+   -> 1 true 0 }T
+T{ fresh s" o.olean" el el-olean 2! one-listed 0 item it-built @ string-text s" o.olean" is-text -> true }T
+T{ fresh ' ?final-copies refused-with 2drop al al-jobs @ -> 0 1 }T
+
 \ ---- What stops a run has no list.
 T{ s" stopped: x" stopped-short?  s" 2 accepted" stopped-short?  s" " stopped-short? -> true false false }T
 fresh

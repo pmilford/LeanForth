@@ -221,7 +221,7 @@ def lists(expect, tree, schemas):
     expect(f"Good.lean with the number that it has alone {rested}", rested.get("Good.lean") == [tree.number()[0]])
     expect("the last line says final", lines and lines[-1].get("final") is True)
     run = tree.elab("--all", "list")
-    expect(f"as text: it says final, status {run.returncode}", SAID in run.stdout and run.returncode == 6)
+    expect(f"as text: it says final, status {run.returncode}", SAID in run.stdout and run.returncode == lines[-1]["status"] == 1)
 
 
 def main():
