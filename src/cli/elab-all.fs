@@ -139,7 +139,8 @@ end-structure
   true al al-separate ! ;
 \ (What belongs to one file has no place here.)
 : ?options ( -- )
-  ?final  times? compare? or packed? or if usage then  al al-compare @ ?untrusted  ?trust-apart
+  ?final  times? compare? or packed? or if usage then
+  al al-compare @ ?untrusted  ?trust-apart
   al al-jobs @ 0= if 1 al al-jobs ! then ;
 
 \ ---- The files.
@@ -318,7 +319,8 @@ end-structure
   built-of dup if built-data then ;
 \ (The one that --compare-all reads is kept too.)
 : built-kept ( item -- )
-  final-run? 0= if dup module-of over it-module ! then  it-built @ ?dup if counted built-data drop then ;
+  final-run? 0= if dup module-of over it-module ! then
+  it-built @ ?dup if counted built-data drop then ;
 \ (A file that cannot be read has its report now: nothing is read again later.)
 : text-read ( item -- )
   {: it :}  it begun  it it-file @ string-text el el-file 2!
@@ -354,10 +356,14 @@ end-structure
 : first-copy ( k slab -- ) library-left  swap this-item drop elab-first-half ;
 : item-reported ( c-addr u -- ) ['] item-imports elab-second-half drop ;
 : from-nothing? ( item -- flag ) it-again @ 0<> final-run? or ;
+\ (A final run asks it of the run's index first, which library-left lets go. What cannot
+\ be read here is told by the check itself.)
+: ?two-proofs ( -- )
+  final-run? if [: ['] item-imports catch drop ;] cl-quietly then ;
 : second-copy ( k slab -- )
   swap {: slab k :}  regions-only-kept  final-one? json? 0= and el el-plain !
   k item-mark string-text el el-mark 2!
-  k this-item dup from-nothing? if library-left then
+  k this-item dup from-nothing? if ?two-proofs library-left then
   it-units slab-data ['] item-reported printed-text ?apart
   slab slab-append ?room ;
 : file-begun ( k -- )
@@ -549,7 +555,8 @@ end-structure
     .decimal ."  files" cr then ;
 : t-all ( -- )
   [: it-printed @ string-of type ;] al al-items slab-each
-  cr ." ---- LeanForth's report ----" cr  final-run? if .final-run then  ['] t-file al al-items slab-each
+  cr ." ---- LeanForth's report ----" cr  final-run? if .final-run then
+  ['] t-file al al-items slab-each
   ." files: " items# .decimal ." ; with status 0: " 0 with-status .decimal
   .checked .library .handed ;
 : j-library ( -- )

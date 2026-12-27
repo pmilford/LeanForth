@@ -52,8 +52,8 @@
 \ that the process has read is the same object in all of them.
 \
 \ State: one context record, kept; else none (a record per read, freed at its end).
-\ Requires io.fs, externs.fs (the build's githash), bits.fs, texts.fs, u32.fs and bytes-used.fs (who wants the bytes read gets them). Example
-\ (Lean's userError hook set, as a seed's IO.userError sets it):
+\ Requires io.fs, externs.fs (the build's githash), bits.fs, texts.fs, u32.fs and
+\ bytes-used.fs (who wants the bytes read gets them). Example (Lean's userError hook set, as a seed's IO.userError sets it):
 \   s" Init/Prelude.olean" mk-string mk-empty-array compacted-region-read
 \   dup io-result-is-ok .  io-result-get-value 1 ctor-get compacted-region-free drop
 \   \ prints -1 (the file read and freed)

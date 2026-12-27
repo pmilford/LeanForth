@@ -7,8 +7,8 @@
 \   - another copy, which ran none of it, checks all of that and every constant of the
 \     imports that it uses, from nothing, and gives the report.
 \ Nothing is taken on trust, a proof with `sorry` or an axiom of its own gives status 6
-\ (--strict-axioms), and no result of an earlier run is used. The report ends with what the
-\ run rested on (cli/rested-on.fs), written to LIST when that is asked for.
+\ (--strict-axioms), and no result of an earlier run is used. The report ends with what
+\ the run rested on (cli/rested-on.fs), written to LIST when that is asked for.
 \ A list of files with --final starts this command once for each.
 \
 \ Where the system makes no copies of a process there is no final run: status 2.
@@ -62,8 +62,10 @@ lf-bridge-private set-current
   ." Gforth " version-string type ." : program " true gforth-file type
   ." , image " false gforth-file type cr
   ." (The number says something only when a final run on another machine gives the same "
-  ." one over as many files. What is said of Gforth is of this machine and not in it.)" cr ;
-\ (A run that stopped has no verdict on the file, and its reason can name a path: no list.)
+  ." one over as many files. What is said of Gforth is of this machine and not in it.)"
+  cr ;
+\ (A run that stopped has no verdict on the file, and its reason can name a path: it has
+\ no list.)
 : stopped-short? ( c-addr u -- flag ) s" stopped: " string-prefix? ;
 : t-no-list ( -- )
   ." the run stopped early: there is no list of what it rested on" cr ;

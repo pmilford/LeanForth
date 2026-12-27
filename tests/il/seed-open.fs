@@ -25,5 +25,12 @@ T{ 1 run-whole none-whole -> outcome-full outcome-full }T
 T{ live-blocks @  1 run-whole drop none-whole drop  live-blocks @ = -> true }T
 lf-lib-private order+
 T{ 0 run-whole sd seed-reader reader-fid @ sd seed-close -> outcome-ok 0 }T
+\ seed-open-whole tells the file's name and its bytes; one that cannot be read tells nothing.
+2variable told-name  variable told#  variable tellings
+: told ( name-addr name-u c-addr u -- ) nip told# ! told-name 2! 1 tellings +! ;
+lf-lib order+  ' told bytes-used!
+T{ 0 run-whole sd seed-close  none-whole  told-name 2@ s" tests/il/fixtures/run.seed" compare tellings @
+   s" tests/il/fixtures/run.seed" slurp-file nip told# @ = -> outcome-ok outcome-full 0 1 true }T
+0 bytes-used!
 cr .( tests/il/seed-open.fs: all tests passed) cr
 bye

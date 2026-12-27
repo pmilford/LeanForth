@@ -182,7 +182,8 @@ end-structure
   ." not a full check" cr ;
 : .final-run ( -- )
   ." FINAL RUN (--final): each file checked with all that it uses of its imports, in a "
-  ." process that ran no code of the file; nothing taken on trust" cr ;
+  ." process that ran no code of the file; nothing taken on trust; the declarations are "
+  ." those that the file's code handed over" cr ;
 : .trust-unused ( -- )
   ." --trust-imports changes nothing: the file has no `module` header, and is checked "
   ." as without it" cr ;

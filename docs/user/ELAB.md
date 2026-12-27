@@ -15,7 +15,7 @@ lines for the others say.
 **The file's own code runs in the same process as the kernel.** A Lean file can run code while it is elaborated
 (`#eval`, macros, `initialize`). Code that sets out to do so can write into this process's memory, LeanForth's kernel
 included, and then what `elab` prints means nothing. Pinned Lean has the same weakness. So `elab` guards against
-mistakes, in the file, in Lean's code and in ours, not against a file written to deceive it. For a file you do not trust,
+mistakes, in the file, in Lean's code and in ours, not against a file written to deceive it. [`elab --final`](#the-final-run) takes the verdict from another process, which ran none of that code. For a file you do not trust,
 build it with Lean in a separate account or container, and check the module file it leaves with
 [`bin/leanforth check --olean`](COMMAND_LINE.md), which runs none of the file's code; read the statements and axioms it reports.
 
@@ -68,6 +68,8 @@ for a file you do not trust use `>> OUT` on an empty file. A process that such c
 - `--strict-axioms`: as for `check`, status 6 instead of Lean's 0 when something accepted is NOT PROVED.
 - `--trust-imports`: for a file with a `module` header, [believe what its imports hide](#trusting-the-imports). Much faster, and no
   full check: status 6 at best. Not with `--compare`.
+- `--final`: [the final run](#the-final-run), for a proof that you think is finished. `--rested-on LIST` with it writes
+  down every file that the run read, with its SHA-256.
 - `--times`: at the end, where the [time](#where-the-time-goes) went.
 - `--compare FILE.olean`: whether the file's constants [are those Lean made of it](#the-same-constants-as-leans).
 - `--json`: Lean's messages as `lean --json` prints them, then one JSON object a declaration and a
@@ -75,6 +77,59 @@ for a file you do not trust use `>> OUT` on an empty file. A process that such c
   the reason, and then has `stopped`, why, and `leanErrorsShown` in place of `leanErrors`
   ([schema](../../schemas/elab-report-0.1.schema.json)).
 - `--all LIST` in place of the file: [many files in one run](#many-files-in-one-run), with options of its own.
+
+## The final run
+
+`bin/leanforth elab --final FILE.lean`, with the options of `elab` but `--trust-imports` and `--times` (status 4), is the safest check that
+LeanForth has of a Lean file. Use it when you think that a theorem is proved, and show others its report and not that of another run:
+
+- the file has a run of its own; its first process loads the seeds and reads the file and every module it imports, and runs none of the file's code;
+- a copy of that process runs Lean's code on the file and hands over what the file declares;
+- another copy, which has run none of the file's code, checks all of that and every imported constant that it rests on, and gives the report;
+- nothing is taken on trust;
+- `--strict-axioms` is on: a proof that still has `sorry`, or rests on an axiom of its own, gives status 6 and not Lean's 0.
+
+```
+$ bin/leanforth elab --seeds SEEDS --lean-path "$(lean --print-prefix)/lib/lean" --final --rested-on good.list Good.lean
+
+---- LeanForth's report ----
+FINAL RUN (--final): each file checked with all that it uses of its imports, in a process that ran no code of the file; nothing taken on trust; the declarations are those that the file's code handed over
+good: accepted; axioms: none; uses 37 imported constants, all checked in this run
+em2: accepted; axioms: Classical.choice, propext, Quot.sound; uses 126 imported constants, all checked in this run
+accepted: 2 declarations; refused: 0
+imported constants: 157 reached and checked in this run
+rested on 2204 files; SHA-256 of their list: NUMBER (good.list)
+Gforth 1.0.0: program HASH, image HASH
+(The number says something only when a final run on another machine gives the same one over as many files. What is said of Gforth is of this machine and not in it.)
+```
+
+What it does not do: the first copy ran the file's code, and code made to deceive can keep a declaration or a refusal out of what it hands over (no declaration is accepted that
+the kernel refused). So read in the report that your theorem is there, with its axioms. `--compare` with a module file that Lean itself built finds such a gap.
+A file that ends its process gets no list of what was accepted before it. Two imported modules that prove one theorem over different axioms end a final run with status 2, as it
+does not know which of the two proofs Lean has ([more](#two-proofs-of-one-theorem)). Where the system makes no copies of a process (anything but Linux on x86-64) there is no final run: status 2.
+
+**For many files**, `elab --all LIST --final`: each file by a final run of its own, so each checks its imports again. For a whole library that is too slow; `--all` without it checks them once for all files.
+
+### What the run rested on
+
+A final run computes the SHA-256 of every file that it read: the three seeds, the Lean file, every part of every module, and LeanForth's own source and start scripts. `--rested-on LIST` writes them
+into `LIST`, a line `HASH  NAME` each as `sha256sum` does, after lines with `#` that hold the versions, the options, the count of files, the report and the status. `LIST` is
+written over only when it is empty or an earlier such list. With the switch or without it the report ends with one SHA-256 over that whole list. A run that stopped early has neither.
+
+**What it is good for.** On another machine, run the final check again: the number and the count of files must be the same. Then no file differs that either verdict rests on. The number does not depend on where the files are: a name is given below its folder of
+`--lean-path`, of the seeds or of LeanForth, and no path is in the list. Or take `LIST` there and let `sha256sum` compare, in each folder in turn:
+
+```
+$ (cd "$(lean --print-prefix)/lib/lean" && sha256sum -c --quiet --ignore-missing /path/to/good.list)
+```
+
+`--ignore-missing` passes over files that are not in that folder; without `--quiet` it names those it found, so count them.
+
+**What it is not good for.** On the machine of the run it proves nothing: a program that can change a module file or LeanForth itself can also make it print any number. The hash of a module file, a seed and the Lean file
+is of the very bytes that the run used; LeanForth's own source is read a second time for it, as Gforth has read it before. Gforth's program and its image are named beside the number and are not in it, since they differ from
+machine to machine as they were built there; of Gforth the list has the version. Modules that two machines built themselves, and did not download, may differ too; that was not tried.
+
+`make test-elab-final SEED=DIR` runs all of this (`tests/elab/elab_final.py`).
 
 ## What each kind of line gives (2026-12-21)
 
@@ -493,7 +548,7 @@ of them through a private import that Lean leaves out for it, and only the file'
 ## Many files in one run
 
 ```
-bin/leanforth elab --all LIST [--jobs N] [--results F] [--separate] [--compare-all] [--max-memory MB] [--max-seconds S] [--free MB] [options of elab]
+bin/leanforth elab --all LIST [--jobs N] [--results F] [--separate] [--compare-all] [--max-memory MB] [--max-seconds S] [--free MB] [--final] [options of elab]
 ```
 
 `LIST` is a text with the path of a file a line; empty lines and lines that begin with `#` are passed over. Each file gets the
@@ -580,7 +635,7 @@ What is not compared in this run, as declarations are handed over as lines of an
 2. LeanForth's kernel accepted, in this run, every constant of the file in the final environment, and every
    `example`; or the constant is `unsafe` or `partial` and passed Lean's relaxed check (the report says
    `relaxed`, and the summary counts these apart: they prove nothing);
-3. with `--strict-axioms` only: none of them rests on an axiom other than `propext`, `Classical.choice` and
+3. with `--strict-axioms` or `--final` only: none of them rests on an axiom other than `propext`, `Classical.choice` and
    `Quot.sound`, nor on `sorry` (without the option each such line says NOT PROVED, the summary counts them, and the
    status stays Lean's 0, as for `check`);
 4. nothing was refused for a reason of LeanForth's own: not supported yet, a limit reached, a false import, or a
@@ -630,7 +685,7 @@ not elaborate (`#guard_msgs (drop error) in`), Lean adds the theorem with `sorry
 | 3 | a resource limit, also no memory left to list the axioms: nothing of the file counts then, not the lines already printed either |
 | 4 | a malformed command line, no seeds, a file that cannot be read, or a malformed import reached by a declaration (theorems that rest on each other, an inductive type without all its constructors, a name that is not its constant's, a safe constant that uses an `unsafe` or `partial` one) |
 | 5 | an internal fault, also when the axioms named for a declaration are not of the kinds that the kernel's check recorded for it (`propext`, `Classical.choice`, `Quot.sound`, any other), and when another of Lean's tasks was to run while the kernel was at work |
-| 6 | with `--strict-axioms`: accepted, but something is NOT PROVED; with `--trust-imports`: accepted, but on trust |
+| 6 | with `--strict-axioms` or `--final`: accepted, but something is NOT PROVED; with `--trust-imports`: accepted, but on trust |
 | 7 | with `--compare`: accepted, but the constants are not all those of Lean's module file |
 
 The most severe wins, as for [`check`](COMMAND_LINE.md#exit-status), and each has a line that names its cause.

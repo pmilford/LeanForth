@@ -1,16 +1,16 @@
 \ The SHA-256 of a span of memory: by the system's own, which uses the processor's
 \ instructions for it (1.6 GB a second, 2026-12-27), where Linux has its hash socket; else
 \ by sha256.fs (65 to 75 MB a second). The value is the same. A general tool with no Lean
-\ knowledge. On the trust boundary of a caller that takes the value for the bytes' own: the
-\ system is believed, as it is for what it reads from a file.
+\ knowledge. On the trust boundary of a caller that takes the value for the bytes' own:
+\ the system is believed, as it is for what it reads from a file.
 \
 \ Nothing is read a second time from a path: what is hashed are the bytes that the caller
 \ holds, and nobody else can change those in between.
 \
 \ Interface (lf-lib):
 \   span-sha256 ( c-addr u digest -- )  the 32 bytes at digest
-\   system-sha256 ( c-addr u digest -- flag )  by the system; false: it cannot, or not all of
-\       it in one go (2 GB), and what is at digest means nothing
+\   system-sha256 ( c-addr u digest -- flag )  by the system; false: it cannot, or not
+\       all of it in one go (2 GB), and what is at digest means nothing
 \   forth-sha256 ( c-addr u digest -- )  by sha256.fs
 \ Requires process.fs (its system calls), sha256.fs, module.fs.
 \
@@ -28,8 +28,8 @@ require ./sha256.fs
 require ./module.fs
 
 lf-lib-private module-open
-\ Linux's socket for its hashes (man 7 af_alg; numbers of x86-64): one bound to the name of
-\ a hash, and from that a descriptor that takes a message and gives its hash back.
+\ Linux's socket for its hashes (man 7 af_alg; numbers of x86-64): one bound to the name
+\ of a hash, and from that a descriptor that takes a message and gives its hash back.
 41 constant nr-socket  49 constant nr-bind  43 constant nr-accept
 38 constant af-alg
 5 1 19 lshift or constant whole-messages   \ SOCK_SEQPACKET, closed in a program started

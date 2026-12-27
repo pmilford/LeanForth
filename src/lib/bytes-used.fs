@@ -1,12 +1,12 @@
 \ Who wants to know which bytes a program works with: a reader of files tells the name and
-\ the bytes that it has just read, before it changes them, and one word of the caller's gets
-\ them. So a hash of a file can be that of the bytes used, without a second reading in
-\ which the file may be another. A general tool with no Lean knowledge.
+\ the bytes that it has just read, before it changes them, and one word of the caller's
+\ gets them. So a hash of a file can be that of the bytes used, without a second reading
+\ in which the file may be another. A general tool with no Lean knowledge.
 \
 \ Interface (lf-lib):
-\   bytes-used! ( xt | 0 -- )  xt ( name-addr name-u c-addr u -- ) gets what is told from now
-\       on; 0, as at first: nobody does. It must not throw: the reader is in the middle of
-\       its work
+\   bytes-used! ( xt | 0 -- )  xt ( name-addr name-u c-addr u -- ) gets what is told from
+\       now on; 0, as at first: nobody does. It must not throw: the reader is in the
+\       middle of its work
 \   bytes-used ( name-addr name-u c-addr u -- )  told by a reader
 \
 \ Example:

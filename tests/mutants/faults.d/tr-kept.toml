@@ -1,0 +1,178 @@
+# Planted faults of `elab --final` and of the list of what it rested on (branch tr-kept, 2026-12-27, ADR 0029
+# slice 1). Read with tests/mutants/faults.toml as one list.
+
+[[fault]]
+id = "final-believes-the-library"
+file = "src/cli/elab-all.fs"
+old = ''': from-nothing? ( item -- flag ) it-again @ 0<> final-run? or ;'''
+new = ''': from-nothing? ( item -- flag ) it-again @ 0<> ;'''
+test = "$GFORTH tests/cli/final-run.fs"
+reason = "a final run's checking copy takes imports as checked that nobody checked for it"
+
+[[fault]]
+id = "final-asks-another-process"
+file = "src/cli/elab-all.fs"
+old = '''  final-run? if exit-undecided rot lost else over again-begun left-alone then ;'''
+new = '''  over again-begun left-alone ;'''
+test = "$GFORTH tests/cli/final-run.fs"
+reason = "of two proofs over different axioms a final run lets a process decide that ran the file's code"
+
+[[fault]]
+id = "final-list-children-plain"
+file = "src/cli/elab-all.fs"
+old = '''  final-run? if s" --final " byte+ then'''
+new = '''  '''
+test = "$GFORTH tests/cli/final-run.fs"
+reason = "--all --final starts plain runs for the files and calls them final"
+
+[[fault]]
+id = "final-takes-trust"
+file = "src/cli/elab-all.fs"
+old = '''  final-run? 0= if exit then  el el-trust @ if'''
+new = '''  final-run? 0= if exit then  false if'''
+test = "$GFORTH tests/cli/final-run.fs"
+reason = "--final --trust-imports runs, with the imports believed"
+
+[[fault]]
+id = "final-sorry-is-0"
+file = "src/cli/elab-all.fs"
+old = '''true el el-final-run ! true cli-strict-axioms! true exit then'''
+new = '''true el el-final-run ! true exit then'''
+test = "$GFORTH tests/cli/final-run.fs"
+reason = "a final run with a sorry left ends with status 0"
+
+[[fault]]
+id = "final-list-not-apart"
+file = "src/cli/elab-all.fs"
+old = '''  true al al-separate ! ;'''
+new = '''  ;'''
+test = "$GFORTH tests/cli/final-run.fs"
+reason = "the files of --all --final share one library check"
+
+[[fault]]
+id = "first-half-checks-imports"
+file = "src/bridge/recheck.fs"
+old = '''['] met-mine? ks-over!  true ks-assumes! ;'''
+new = '''['] met-mine? ks-over! ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the copy that runs a file without a header checks every import for a verdict that it does not give (ADR 0029 K6a)"
+
+[[fault]]
+id = "rested-on-writes-over-a-file"
+file = "src/cli/final-run.fs"
+old = '''  list-start replaceable? if exit then'''
+new = '''  list-start replaceable? drop exit'''
+test = "$GFORTH tests/cli/final-run.fs"
+reason = "--rested-on empties a file that is no list, the Lean file itself among them"
+
+[[fault]]
+id = "rested-on-unwritten-is-silent"
+file = "src/cli/final-run.fs"
+old = '''fid write-file fid close-file or if unwritable-list then ;'''
+new = '''fid write-file drop fid close-file drop ;'''
+test = "$GFORTH tests/cli/final-run.fs"
+reason = "a full disk leaves a cut-off list and nobody is told"
+
+[[fault]]
+id = "rested-on-number-with-paths"
+file = "src/cli/rested-on.fs"
+old = '''if a u file-part exit then  a u
+'''
+new = '''if a u exit then  a u
+'''
+test = "$GFORTH tests/cli/final-run.fs"
+reason = "the number depends on how the file was named on the command line"
+
+[[fault]]
+id = "rested-on-options-with-paths"
+file = "src/cli/elab.fs"
+old = '''el el-olean 2@ final-run? if file-part then ;'''
+new = '''el el-olean 2@ ;'''
+test = "$GFORTH tests/cli/final-run.fs"
+reason = "the report in the list names a folder of this machine"
+
+[[fault]]
+id = "rested-on-odd-name"
+file = "src/cli/rested-on.fs"
+old = '''  2dup odd-name? if outcome-invalid rested-fault then'''
+new = '''  '''
+test = "$GFORTH tests/cli/final-run.fs"
+reason = "a file name with a line's end in it writes lines of its own into the list"
+
+[[fault]]
+id = "rested-on-fault-not-told"
+file = "src/cli/rested-on.fs"
+old = '''  rs rs-fault @ ?dup 0= if exit then'''
+new = '''  rs rs-fault @ drop exit'''
+test = "$GFORTH tests/cli/final-run.fs"
+reason = "a list that memory ran out for is told as whole"
+
+[[fault]]
+id = "rested-on-inner-folder"
+file = "src/cli/rested-on.fs"
+old = '''  2 pick over u> if 2nip else 2drop then ;'''
+new = '''  2drop ;'''
+test = "$GFORTH tests/cli/final-run.fs"
+reason = "names keep their folder, so the number differs from machine to machine"
+
+[[fault]]
+id = "rested-on-without-own-source"
+file = "src/cli/rested-on.fs"
+old = '''  ['] ?own-file+ loaded-each  #start-scripts'''
+new = '''  #start-scripts'''
+test = "$GFORTH tests/cli/final-run.fs"
+reason = "a changed kernel gives the same number"
+
+[[fault]]
+id = "rested-on-goes-on"
+file = "src/cli/rested-on.fs"
+old = ''': rested-end ( -- ) 0 bytes-used! ;'''
+new = ''': rested-end ( -- ) ;'''
+test = "$GFORTH tests/cli/final-run.fs"
+reason = "files read after the run are taken for files that it rested on"
+
+[[fault]]
+id = "region-tells-changed-bytes"
+file = "src/rt/region.fs"
+old = '''file-it told-it views-it walk-set region-walk root-it ;'''
+new = '''file-it views-it walk-set region-walk root-it told-it ;'''
+test = "$GFORTH tests/rt/region.fs"
+reason = "the hash of a module file is taken after its pointers were moved: another one in each run"
+
+[[fault]]
+id = "seed-not-told"
+file = "src/il/seed-read.fs"
+old = '''  2dup a u 2swap bytes-used
+'''
+new = '''
+'''
+test = "$GFORTH tests/il/seed-open.fs"
+reason = "the seeds are missing from the list of what a run rested on"
+quick = true
+
+[[fault]]
+id = "span-hash-no-second-way"
+file = "src/lib/span-sha256.fs"
+old = '''system-sha256 0= if a u digest forth-sha256 then ;'''
+new = '''system-sha256 drop ;'''
+test = "$GFORTH tests/lib/span-sha256.fs"
+reason = "where the system has no hash socket the digest is what was in memory"
+quick = true
+
+[[fault]]
+id = "span-hash-leaves-open"
+file = "src/lib/span-sha256.fs"
+old = '''drop digest fd hash-given? then  fd fd-close ;'''
+new = '''drop digest fd hash-given? then ;'''
+test = "$GFORTH tests/lib/span-sha256.fs"
+reason = "each hash leaves a descriptor open, and after a thousand modules no file opens"
+quick = true
+
+[[fault]]
+id = "bytes-used-kept-on"
+file = "src/lib/bytes-used.fs"
+old = '''if execute else 2drop 2drop then ;'''
+new = '''if execute then ;'''
+test = "$GFORTH tests/lib/bytes-used.fs"
+reason = "with nobody told, each file read leaves four cells on its reader's stack"
+quick = true

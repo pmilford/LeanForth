@@ -24,8 +24,8 @@
 \ name for I and L, two for X and B, Q's name and number, N's kind and two names, a Y's
 \ signature; any other letter is malformed). The loader checks the names.
 \ seed-open-whole ( c-addr u arena seed -- outcome ) reads the whole file into memory
-\ instead (told to bytes-used.fs) and closes it, for seed-seek ( ud seed -- outcome ) to any record's offset
-\ (seed-offset); full when it cannot be read or has no room.
+\ instead (told to bytes-used.fs) and closes it, for seed-seek ( ud seed -- outcome ) to
+\ any record's offset (seed-offset); full when it cannot be read or has no room.
 \ Outcomes: ok; invalid for a malformed record (seed-line# ( seed -- n ),
 \ the lines read, gives its line, also after seed-close), an index or count
 \ of 2^24 or more, an unknown format version, another Lean version or

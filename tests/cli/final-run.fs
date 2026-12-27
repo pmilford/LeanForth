@@ -99,7 +99,7 @@ T{ fresh s" a/f.lean" s" abc" number-of  s" /else/where/f.lean" s" abc" number-o
 \ A name that could begin a line of its own, and no memory: no list.
 : odd-list ( -- ) fresh rested-begin s\" x\ny" s" abc" bytes-used rested-end s" " 0 rested-list 2drop ;
 : full-list ( -- ) fresh rested-begin outcome-exhausted rested-fault rested-end s" " 0 rested-list 2drop ;
-T{ ' odd-list s" no list of a final run can hold it" says  ' full-list s" no memory for the list" says
+T{ ' odd-list s" of a final run can hold it" says  ' full-list s" no memory for the list" says
    -> 4 true 3 true }T
 \ (The first fault is the one that is told.)
 T{ rested-begin outcome-invalid rested-fault outcome-exhausted rested-fault rs rs-fault @ rested-end -> outcome-invalid }T
@@ -113,6 +113,29 @@ T{ own-list s"   src/kernel/whnf.fs" holds  own-list s"   src/cli/rested-on.fs" 
 T{ fresh ' missing-own s" LeanForth's own file cannot be read: none/such.fs" says -> 5 true }T
 T{ s" none/such" hashed-file s" unknown" is-text  true gforth-file nip  false gforth-file nip
    -> true 64 64 }T
+
+\ ---- The one file in a list of one: checked from nothing, no process that could take its
+\ place, and what a list's process of its own is started with.
+: one ( final? -- item ) fresh el el-final-run !  /item 10 al al-items slab-init drop  s" f.lean" item+  0 item ;
+T{ true one from-nothing?  false one from-nothing? -> true false }T
+: stands? ( final? -- flag ) one 1 pk part-status ! may-stand? ;
+T{ true stands? false stands? -> true false }T
+: two-proofs ( final? -- state status ) one dup set-apart dup it-state @ swap it-status @ ;
+T{ true two-proofs 2 = swap it-done =  0 item it-short @ string-text s" one theorem over different axioms" holds
+   -> true true true }T
+T{ false two-proofs drop it-done = -> false }T
+: flags$ ( final? -- c-addr u ) one drop bytes-new flags+ bytes$ ;
+T{ true flags$ s" --final " holds  false flags$ s" --final" holds -> true false }T
+\ --final has --strict-axioms with it.
+T{ fresh false el el-final-run !  s" --final" (all-option) final-run? cli-tally-state tallied-strict @
+   -> true true true }T
+\ A report that its process did not finish, as text and as JSON.
+: lost-text ( json? -- c-addr u ) fresh el el-json ! s" why" msg-new why! lost-report ;
+T{ false lost-text s\" error: why\n" is-text  true lost-text s\" \"stopped\":\"why\"" holds -> true true }T
+\ What Lean's module file is called in a final report: by its name alone.
+T{ fresh s" /p/q.olean" el el-olean 2! compared-file s" q.olean" is-text
+   false el el-final-run ! compared-file s" /p/q.olean" is-text -> true true }T
+T{ s" q" file-part s" q" is-text  s" a/" file-part nip -> true 0 }T
 
 \ ---- What stops a run has no list.
 T{ s" stopped: x" stopped-short?  s" 2 accepted" stopped-short?  s" " stopped-short? -> true false false }T
