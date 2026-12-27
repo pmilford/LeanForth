@@ -283,7 +283,9 @@ T{ bool-true ' delta-unsupported cs-probed delta-noted
      -> 0 outcome-ok 0 outcome-ok 0 outcome-ok }T
   T{ sort-node known? -> 0 outcome-ok }T
   T{ absent-node known? -> lf-diag-unknown-constant outcome-rejected }T
-  T{ missing-node known? -> lf-diag-unknown-constant outcome-rejected }T ;
+  T{ missing-node known? -> lf-diag-unknown-constant outcome-rejected }T
+  T{ missing-node sort-node lf-term-app cs-must known?   \ applied: Lean's get_app_args
+     -> lf-diag-unknown-constant outcome-rejected }T ;
 ' proj-heads in-bool-true
 \ The projection's own field, 1 of a structure Bool is not.
 : proj-of ( e -- node ) bool-name 0 lf-proj-of ok? cs-must ;
@@ -292,6 +294,7 @@ T{ bool-true ' delta-unsupported cs-probed delta-noted
   T{ absent-node dup proj-of lf-proj-leaf lf-iota-proj-field -> -1 outcome-rejected }T
   T{ bool-node dup proj-of lf-proj-leaf lf-iota-proj-field -> -1 outcome-ok }T
   T{ missing-node proj-of whnf-of -> -1 outcome-rejected }T
+  T{ missing-node sort-node lf-term-app cs-must proj-of whnf-of -> -1 outcome-rejected }T
   T{ missing-node proj-of sort-node lf-term-app cs-must whnf-of -> -1 outcome-rejected }T
   T{ true-node proj-of dup whnf-of -rot = -> outcome-ok true }T ;
 ' fields in-bool-true

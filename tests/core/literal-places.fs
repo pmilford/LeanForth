@@ -52,6 +52,19 @@ T{ place 90 91 a2 lit drop back 90 92 a2 lit drop 90 91 a2 lf-lit-find -> false 
 \ No place at all.
 T{ 90 a1 -1 lf-lit-at? 90 a1 max-n negate lf-lit-at? 90 a1 max-n lf-lit-at? -> false false false }T
 
+\ A place and a count whose sum is past the largest cell; a top limb of 0, which is not
+\ entered in the table either.
+T{ max-n 1 0 lf-lit-check  1 max-n 0 lf-lit-check -> outcome-invalid outcome-invalid }T
+T{ lf-lit-forget units 0 a1 lf-lit-kept 2drop 1 0 lf-lit-check lf-lit-entries
+   -> outcome-invalid 0 }T
+\ A context freed gives back its table's blocks.
+variable held
+: ctx-blocks ( -- n )
+  live-blocks @ held !  lf-context @ context-new throw dup context-use
+  lf-lit-forget 5 a1 lf-hterm-lit if 2drop then
+  swap context-use context-free throw  live-blocks @ held @ - ;
+T{ ctx-blocks -> 0 }T
+
 \ Random numbers, the slab cut back at random: each literal reads back.
 variable seed 77 seed !
 : rnd ( n -- r ) seed @ 1103515245 * 12345 + dup seed ! 16 rshift 32767 and swap mod ;

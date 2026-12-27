@@ -181,8 +181,11 @@ defer deeper ( sr -- sr )
 \ place (murmur64a mixes its length too).
 : line-mix ( sr -- sr )
   dup seed-hash {: h :} dup seed-line 2@ h @ murmur64a h ! ;
+\ Whether a line ends in a space, which only an empty last field could need (SEED.md: % is
+\ the empty text): refused, whether the line's fields are read or passed over.
+: ends-in-space? ( c-addr u -- flag ) dup if 1- + c@ bl = else nip then ;
 : read-line ( sr -- sr ) dup seed-reader reader-line dup ok? 0= if seed-fail then drop
-  line! line-mix 1 over seed-lines +! ;
+  line! line-mix 1 over seed-lines +!  dup seed-line 2@ ends-in-space? ?bad ;
 defer body ( sr -- sr node )
 :noname ( sr -- sr )
   1 over seed-depth +! dup seed-depth @ seed-depth-limit >

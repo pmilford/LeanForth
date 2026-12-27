@@ -681,6 +681,13 @@ T{ sp-head s" C Bool 1 u8 2" l+ s" O" l+ s" R 1" l+ s" F Sp.next tobj 0" l+ sp-e
    -> outcome-invalid 7 }T
 T{ sp-head s" C Bool 1 u8 1" l+ s" O" l+ s" R 1" l+ s" R 1" l+ sp-end sp-load
    -> outcome-invalid 7 }T
+T{ 1 sp# +! seed{ s" M Sp.A 0" l+ s" F Sp.x tobj 0 9" l+ s" Z" l+ sp-end sp-load
+   -> outcome-invalid 3 }T   \ a field too many in the F line
+\ A space at the end of a line, before a field that is not there: the same with load-verbose.
+: spaced ( ld -- outcome line ) >r sp-head s" C Bool 1 u8 1 " l+ s" O" l+ s" R 1" l+ sp-end
+  false r@ load-seed r> load-line ;
+T{ sl spaced vl spaced -> outcome-invalid 4 outcome-invalid 4 }T
+T{ 1 sp# +! seed{ s" M Sp.A 0 " l+ sp-end sp-load -> outcome-invalid 2 }T
 T{ sp-head s" C Bool 1 u8 16777216" l+ sp-end sp-load -> outcome-invalid 4 }T
 T{ sp-head s" C Bool 1 u8 x" l+ sp-end sp-load -> outcome-invalid 4 }T
 T{ sp-head s" K 1" l+ s" R 1" l+ sp-end sp-load -> outcome-invalid 4 }T

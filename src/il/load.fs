@@ -121,6 +121,7 @@ begin-structure /loader
   field: ld-keep-going       \ initialisers run on after a failure (load-keep-going)
   field: ld-init-ok  field: ld-init-failed
   field: ld-first-failed     \ the info of the first initialisation that failed, or 0
+  field: ld-first-code       \ and its THROW code
   field: ld-bound            \ the exports bound as runtime words
   field: ld-shadowed         \ the exports whose runtime name lf-rt's own word holds
   field: ld-twice            \ the info of a name declared a second time, or 0
@@ -175,9 +176,10 @@ rt-needs obj-tag ctor-get take-field inc dec string-text
 : .init-failed ( info code -- ) ." initialisation failed: " swap info-name@ type
   ."  (THROW " dup 0 .r .missing-word ." )" cr ;
 : listed? ( ld -- flag ) ld-verbose cell-pair@ or ;   \ ld-list follows ld-verbose
-: first-failed ( ld info -- ld ) over ld-first-failed cell-first! ;
+: first-failed ( ld info code -- ld ) {: info code :}
+  code over ld-first-code cell-first!  info over ld-first-failed cell-first! ;
 : init-failed ( ld info code -- ld ) 2>r dup listed? if 2r@ .init-failed then
-  2r> drop first-failed 1 over ld-init-failed +! ;
+  2r> first-failed 1 over ld-init-failed +! ;
 \ Initialise one declaration; go? false when it failed: the rest are not run, as
 \ EmitC's emitDeclInit returns at the first error (withErrRet) and Lean's main stops,
 \ unless ld keeps going (load-keep-going).
@@ -390,6 +392,7 @@ lf-il set-current
 : load-emitter ( loader -- em ) ld-em @ ;
 : load-inits ( loader -- ok failed ) dup ld-init-ok @ swap ld-init-failed @ ;
 : load-failed ( loader -- info | 0 ) ld-first-failed @ ;
+: load-failed-code ( loader -- code | 0 ) ld-first-code @ ;
 : load-bound ( loader -- n ) ld-bound @ ;
 : load-shadowed ( loader -- n ) ld-shadowed @ ;
 : load-twice ( loader -- info | 0 ) ld-twice @ ;

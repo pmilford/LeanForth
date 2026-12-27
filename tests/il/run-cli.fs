@@ -140,6 +140,23 @@ T{ line{ s" --seed" arg+ cli-seed10 arg+ }line -> 0 }T
 x-head s" M Cli.T 0" l+ s" F Cli.spoiled2 tobj 1 1 1 tobj" l+ s" R 1 1" l+ s" end 1 1 0" l+
 cli-seed8 written
 T{ line{ s" --stats" arg+ s" --seed" arg+ cli-seed8 arg+ }line -> 4 }T
+\ A body that cannot be read and that an initialiser needs: the status of a malformed seed
+\ (4), or 3 for one nested too deep, not that of an initialiser that failed (5). The
+\ initialiser's own body, one that it calls, and with --keep-going the first failure's.
+s" il-run11.seed" scratch-file 2constant cli-seed11
+: init-seed ( -- n ) s" end 1 1 0" l+ cli-seed11 written
+  line{ s" --seed" arg+ cli-seed11 arg+ }line ;
+T{ x-head s" M Cli.I1 0" l+ s" F Cli.i1 tobj 0" l+ s" V 1 tobj num 12a" l+ s" R 1" l+
+   init-seed -> 4 }T
+T{ s" does not compile: Cli.i1" err-has? -> true }T
+T{ x-head s" M Cli.I2 0" l+ s" F Cli.i2 tobj 0" l+ 257 pit init-seed -> 3 }T
+x-head s" M Cli.I3 0" l+ s" F Cli.i3 tobj 1 1 1 tobj" l+ s" R 1 1" l+
+s" F Cli.i4 tobj 0" l+ s" V 1 tobj num 1" l+ s" V 2 tobj fap Cli.i3 1 1" l+ s" R 2" l+
+s" end 1 2 0" l+ cli-seed11 written
+T{ line{ s" --seed" arg+ cli-seed11 arg+ }line -> 4 }T
+x-head s" M Cli.I5 0" l+ s" F Cli.i5 u64 0" l+ s" V 1 u64 fap Cli.gone 0" l+ s" R 1" l+
+s" F Cli.i6 tobj 0" l+ s" V 1 tobj num 12a" l+ s" R 1" l+ s" end 1 2 0" l+ cli-seed11 written
+T{ line{ s" --keep-going" arg+ s" --seed" arg+ cli-seed11 arg+ }line -> 5 }T
 \ A pipe as a seed: refused with the reason (status 4).
 s" il-fifo2" scratch-file 2constant cli-fifo
 : fifo-make ( -- ) pad 0 s" mkfifo " bytes-append cli-fifo bytes-append

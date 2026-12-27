@@ -254,12 +254,18 @@ end-structure
 : initialise ( rn -- )  dup all-bodies? if dup rn-ld @ load-all then
   dup rn-init @ if dup rn-ld @ load-init drop else load-bind then drop
   [rt] io-mark-end-initialization ;
+\ A seed's body that cannot be read (load.fs said which, on standard error): the status of
+\ a seed refused when it is loaded, or 3 for one nested too deep or without room.
+: body-status ( outcome -- n ) outcome-full = if 3 else 4 then ;
 \ A failed initialiser stops the run before NAME (status 5), as Lean's main stops
 \ before user code when a module's initialiser returns an error (EmitC's
-\ emitDeclInit, emitMainFn): a constant whose initialiser failed holds no value.
-: init-stop ( info -- ) ." leanforth run: the initialisation of " info-name@ type
-  ."  failed" cr 5 stop ;
-: init-check ( rn -- ) rn-ld @ load-failed ?dup if init-stop then ;
+\ emitDeclInit, emitMainFn): a constant whose initialiser failed holds no value. One that
+\ needed a body of the seed that cannot be read has that body's status.
+: init-status ( code -- n ) seed-thrown if body-status else drop 5 then ;
+: init-stop ( code info -- ) ." leanforth run: the initialisation of " info-name@ type
+  ."  failed" cr init-status stop ;
+: init-check ( rn -- )
+  rn-ld @ dup load-failed ?dup if swap load-failed-code swap init-stop then drop ;
 \ --no-init leaves every constant unwritten, so NAME is never run after it (review tr-p3b
 \ L8, --keep-going's rule): status 5.
 : no-init-stop ( rn -- ) rn-init @ ?exit
@@ -351,9 +357,6 @@ stored-backtrace constant run-backtrace   \ the main program's, which loads this
   while rn option 0= if usage then repeat rn ready rn no-init-stop rn name-run exit then
   2drop rn ready rn rn-stats @ rn rn-missing @ or ?exit
   rn rn-seeds @ 0= if usage then ;
-\ A seed's body that cannot be read (load.fs said which, on standard error): the status of
-\ a seed refused when it is loaded, or 3 for one nested too deep or without room.
-: body-status ( outcome -- n ) outcome-full = if 3 else 4 then ;
 : run-status ( code -- n true | code false )   \ a run-fail's own
   run-throw-base over - dup 1 6 within if nip true else drop false then ;
 \ The exit status of a THROW code: a run-fail's own; else 5, after Lean's text of an

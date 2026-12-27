@@ -319,3 +319,37 @@ old = '''  lf-caches-clear dup lf-env-member!'''
 new = '''  dup lf-env-member!'''
 test = "$GFORTH tests/core/check-mutual.fs"
 reason = "a member's steps find what the member before it kept, made under other universe parameters"
+
+[[fault]]
+id = "lit-span-signed"
+file = "src/core/literals.fs"
+old = '''  + lf-lit-limbs slab-count 2dup u> if'''
+new = '''  + lf-lit-limbs slab-count 2dup > if'''
+test = "$GFORTH tests/core/literal-places.fs"
+reason = "a place and a count whose sum wraps lie in the slab: limbs outside it are read"
+
+[[fault]]
+id = "iota-proj-head-applied"
+file = "src/kernel/iota.fs"
+old = '''  lf-whnf-head dup lf-whnf-const? 0= if drop outcome-ok exit then
+  lf-const-name dup'''
+new = '''  dup lf-whnf-const? 0= if drop outcome-ok exit then
+  lf-const-name dup'''
+test = "$GFORTH tests/core/iota.fs"
+reason = "an unknown constant applied to arguments at a projection's head is stuck, where Lean stops"
+
+[[fault]]
+id = "lit-span-top-limb"
+file = "src/core/literals.fs"
+old = '''  drop 1- lf-lit-limbs slab-at @ 0<> ;'''
+new = '''  drop 1- lf-lit-limbs slab-at @ drop true ;'''
+test = "$GFORTH tests/core/literal-places.fs"
+reason = "a number written with a leading limb of 0 passes, and is entered in the table: one number in two nodes"
+
+[[fault]]
+id = "lit-table-teardown"
+file = "src/core/literals.fs"
+old = ''':noname ( -- ) lf-lit-table memo-free ; context-teardown'''
+new = ''':noname ( -- ) ; context-teardown'''
+test = "$GFORTH tests/core/literal-places.fs"
+reason = "each freed context leaves the blocks of its table of literals"

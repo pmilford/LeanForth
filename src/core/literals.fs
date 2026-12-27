@@ -79,10 +79,11 @@ lf-tag-lit tag-nat lf-term-input-leaf-tag
 : lf-lit-kept ( addr n -- first outcome )
   dup lf-lit-claim ok-then? 0= if nip nip no-result exit then
   dup >r lf-lit-limbs slab-at swap cells move r> outcome-ok ;
-\ The n limbs from place first lie in the slab, the top one not 0.
+\ The n limbs from place first lie in the slab, the top one not 0. (Unsigned: a sum past
+\ the largest cell lies outside too.)
 : lf-lit-span? ( first n -- flag )
   over 0< if 2drop false exit then
-  + lf-lit-limbs slab-count 2dup > if 2drop false exit then
+  + lf-lit-limbs slab-count 2dup u> if 2drop false exit then
   drop 1- lf-lit-limbs slab-at @ 0<> ;
 
 \ A check's literals by their limbs, one table per context, emptied when

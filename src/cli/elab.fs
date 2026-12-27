@@ -96,6 +96,7 @@ lf-il-private order+
 : elab-ready ( rn -- ) ready lean-code-seal ;
 : elab-bodies-made ( rn -- ) rn-ld @ load-all ;   \ compiled now, not when first run
 : elab-stop ( n -- ) stop ;
+: elab-body-status ( outcome -- n ) body-status ;
 : elab-code? ( code -- n true | code false )   \ a status that elab-stop threw
   run-throw-base over - dup 1 8 within if nip true else drop false then ;
 : missing-word? ( code -- flag ) rt-missing-throw = ;
@@ -981,7 +982,7 @@ defer elab-all ( -- )
 \ names it on standard error): the seeds are at fault, and nothing of the file counts.
 : bad-seed ( outcome -- n )
   s" a seed file has a body that is malformed or too large; nothing of the file counts"
-  msg-new why!  outcome-full = if exit-limit else exit-malformed then ;
+  msg-new why!  elab-body-status ;
 : uncaught ( code -- n )
   s" uncaught exception: " msg-new swap caught-text string-text msg+
   s" ; nothing of the file counts" msg+ why! exit-fault ;

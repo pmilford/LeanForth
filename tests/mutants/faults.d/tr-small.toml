@@ -172,3 +172,35 @@ old = '''  [char] R [char] G [char] Z one-of3? ;'''
 new = '''  [char] R [char] G one-of2? ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "an unreachable statement does not end its body: the lines after it are taken into it"
+
+[[fault]]
+id = "small-init-body-status"
+file = "src/il/run.fs"
+old = '''seed-thrown if body-status else drop 5 then ;'''
+new = '''seed-thrown if drop 5 else drop 5 then ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/run-cli.fs"
+reason = "an initialiser that needs a malformed body of the seed ends run and elab as a fault, status 5"
+
+[[fault]]
+id = "small-init-first-code"
+file = "src/il/load.fs"
+old = '''  code over ld-first-code cell-first!'''
+new = '''  code over ld-first-code !'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/run-cli.fs"
+reason = "with --keep-going the status is of the last failure, not of the one that is named"
+
+[[fault]]
+id = "small-skim-head-field"
+file = "src/il/seed-read.fs"
+old = ''': body-skim ( sr -- sr ) line-done 1'''
+new = ''': body-skim ( sr -- sr ) 1'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "an F line with a field too many is refused only when its body is first needed"
+
+[[fault]]
+id = "small-line-ends-in-space"
+file = "src/il/seed-read.fs"
+old = '''  dup seed-line 2@ ends-in-space? ?bad ;'''
+new = ''' ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "a C line with a space at its end is taken with --verbose and refused without it"
