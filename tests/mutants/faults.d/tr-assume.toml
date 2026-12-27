@@ -174,7 +174,7 @@ id = "assume-stray-untold"
 file = "src/bridge/session.fs"
 old = '''if drop outcome-unsupported then ;
 lf-bridge-private'''
-new = '''drop then ;
+new = '''if drop then ;
 lf-bridge-private'''
 test = "$GFORTH tests/bridge/session.fs"
 reason = "the kernel's word over such a constant is told to the file's code"

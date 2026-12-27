@@ -53,6 +53,7 @@
 \ a session (or cl-start) must have begun a closure before compare-with follows one.
 
 base @ decimal
+require ../core/compact-names.fs
 require ../lib/find.fs
 require ./module-parts.fs
 
