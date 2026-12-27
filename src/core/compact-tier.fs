@@ -38,6 +38,7 @@
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ../lib/portability.fs
+require ../lib/macro.fs
 require ../lib/outcome.fs
 require ../lib/u32.fs
 require ../lib/slab.fs
@@ -54,14 +55,14 @@ begin-structure /quad
 end-structure
 
 \ A record's a and b fields; whether two records' are equal.
-: quad-ab@ ( addr -- a b ) dup quad-a u32@ swap quad-b u32@ ;
+macro: quad-ab@ ( addr -- a b ) dup quad-a u32@ swap quad-b u32@ ;macro
 : quad-ab= ( addr1 addr2 -- flag ) quad-ab@ rot quad-ab@ d= ;
 
 \ Heads: a tag of 5 bits and a payload of 27 bits.
 31 constant head-tag-mask
 1 27 lshift constant payload-limit
 : pack-head ( tag payload -- head ) 5 lshift or ;
-: head-tag ( head -- tag ) head-tag-mask and ;
+macro: head-tag ( head -- tag ) head-tag-mask and ;macro
 : head-payload ( head -- payload ) 5 rshift ;
 \ A head is at most 32 bits; a larger one has a payload beyond 27 bits.
 : head-fits? ( head -- flag ) u32-mask u> 0= ;

@@ -66,6 +66,11 @@ T{ 100 s3 slab-reserve s3 slab-capacity s3 slab-trim s3 slab-capacity s3 slab-co
 T{ 5 s3 slab-claim nip s3 slab-count -> outcome-ok 62 }T
 s3 slab-free
 T{ s3 slab-live? 0 s3 slab-room -> false outcome-invalid }T
+\ slab-hold: room for n units from unit 0, at the limit and one past it; the count stays.
+1 cells 20 s3 slab-init drop
+T{ 5 s3 slab-hold s3 slab-capacity 5 u< s3 slab-count -> outcome-ok false 0 }T
+T{ 20 s3 slab-hold s3 slab-capacity 21 s3 slab-hold s3 slab-capacity -> outcome-ok 20 outcome-full 20 }T
+s3 slab-free
 \ slab-zeroed: an empty slab claims n units, all zero (their old bytes
 \ overwritten); a slab with units is left as it is; beyond the limit
 \ full, nothing claimed. slab-cell-put: cell i set, the cells added

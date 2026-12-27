@@ -1,0 +1,152 @@
+calls of all words: 14039626296 272874213096
+share of the chosen: 58.3 % 59.8 %
+ 3.69  4.22   5 core/terms.fs lf-term-base
+ 2.66  2.54   2 lib/slab.fs slab-unit
+ 2.23  2.14   8 lib/slab.fs slab-at
+ 1.78  1.93  10 core/terms.fs lf-tin-base-at
+ 1.86  1.72   2 lib/outcome.fs ok?
+ 1.47  1.63   2 core/compact-tier.fs head-tag
+ 1.41  1.57   6 core/terms.fs lf-tin-entry
+ 1.41  1.57  17 core/terms.fs lf-tin-record
+ 1.57  1.45   9 lib/bounds.fs between?
+ 1.49  1.54  20 lib/hash32.fs hash-fmix
+ 1.42  1.42   2 lib/htab.fs htab-frozen?
+ 1.11  1.42  15 core/terms.fs lf-term-at
+ 1.37  1.32   3 lib/u32.fs u32s
+ 1.33  1.28   7 lib/htab.fs htab-slot
+ 1.29  1.17   2 lib/slab.fs slab-capacity
+ 1.12  1.19  12 core/terms.fs lf-tin-code
+ 1.17  1.15   7 lib/htab.fs htab-tally
+ 1.09  1.13  23 lib/hash32.fs hash-step
+ 1.10  1.06   6 lib/htab.fs htab@
+ 0.82  0.90   8 lib/frame.fs frame-top
+ 0.90  0.86   3 lib/htab.fs htab-slots
+ 0.85  0.81  12 lib/store.fs store-at?
+ 0.74  0.72   7 lib/store.fs store-upto?
+ 0.74  0.70   2 lib/slab.fs slab-count
+ 0.65  0.73   4 core/terms.fs lf-tag-place
+ 0.65  0.73   7 core/terms.fs lf-tag-bit
+ 0.63  0.69   3 core/terms.fs lf-tin-leaf?
+ 0.67  0.66   3 lib/htab.fs htab-start
+ 0.66  0.64  17 lib/memo.fs memo-mix
+ 0.60  0.61   5 core/expr-data.fs lf-data-loose
+ 0.60  0.57   8 lib/memo.fs memo-entry
+ 0.53  0.59   7 core/terms.fs lf-tag-in?
+ 0.58  0.53  10 lib/outcome.fs ok-then?
+ 0.56  0.51  11 lib/bounds.fs upto?
+ 0.54  0.53   2 lib/htab.fs htab-count
+ 0.48  0.51   4 core/terms.fs lf-tin-live?
+ 0.45  0.42   2 lib/slab.fs slab-generation
+ 0.44  0.45   9 core/terms.fs lf-tleaf
+ 0.37  0.44   5 core/terms.fs lf-tin-plain?
+ 0.43  0.40   2 lib/slab.fs slab-limit
+ 0.43  0.40  16 lib/slab.fs slab-check
+ 0.43  0.40  18 lib/slab.fs slab-sealed?
+ 0.43  0.40  24 lib/slab.fs slab-live?
+ 0.35  0.42   4 core/terms.fs lf-tin-tag@
+ 0.37  0.40   7 lib/frame.fs frame-held?
+ 0.29  0.40   2 lib/sort.fs sort-size
+ 0.36  0.39  13 lib/frame.fs frame-restore
+ 0.37  0.36  20 lib/store.fs store-check
+ 0.37  0.36   7 lib/store.fs store-width?
+ 0.37  0.34   6 lib/htab.fs htab-next
+ 0.36  0.36   8 core/expr-data.fs lf-data-known?
+ 0.36  0.35   9 kernel/mixed-level-substitute.fs lf-mls-node
+ 0.23  0.33   6 lib/sort.fs sort-key
+ 0.28  0.31   2 core/terms.fs lf-tin-child
+ 0.19  0.31   3 core/terms.fs lf-term-capacity
+ 0.31  0.27   8 core/terms.fs lf-term-id-at
+ 0.29  0.31   5 core/terms.fs lf-term-binary-tag?
+ 0.17  0.30   3 kernel/mixed-head.fs lf-mhead-app?
+ 0.17  0.30   9 kernel/mixed-head.fs lf-mhead-more?
+ 0.28  0.25   7 lib/store.fs store-records
+ 0.28  0.25  13 lib/store.fs store-slot
+ 0.27  0.27   6 core/terms.fs lf-term-input?
+ 0.27  0.26   5 lib/bits.fs lb-mid
+ 0.27  0.26   8 lib/bits.fs lb-half
+ 0.27  0.26   5 kernel/mixed-level-substitute.fs lf-mls-below?
+ 0.24  0.22   5 lib/memo.fs memo-look
+ 0.24  0.23   8 core/terms.fs lf-tnode-same
+ 0.23  0.19   3 core/expr-data.fs lf-data-fvar?
+ 0.22  0.12   6 lib/json.fs json-token
+ 0.18  0.22   5 core/terms.fs lf-term-binder-tag?
+ 0.21  0.19   8 lib/memo.fs memo-value-at
+ 0.20  0.19   3 core/terms.fs lf-tin-data@
+ 0.19  0.20   2 lib/bounds.fs cell-pair@
+ 0.20  0.19   3 core/constant-references.fs lf-cref-base
+ 0.20  0.17   4 lib/outcome.fs outcome?
+ 0.20  0.17  10 lib/outcome.fs outcome-sane
+ 0.18  0.19   6 core/compact-tier.fs quad-ab@
+ 0.17  0.19   3 kernel/environment.fs lf-env
+ 0.19  0.13   7 lib/walk.fs walk-top
+ 0.15  0.18   3 core/terms.fs lf-term-u32?
+ 0.15  0.18  10 core/terms.fs lf-tin-other@
+ 0.18  0.17   2 kernel/mixed-level-substitute.fs lf-mls-reached
+ 0.16  0.18   2 kernel/mixed-open.fs lf-open-mode
+ 0.16  0.18   7 core/terms.fs lf-tin-raw@
+ 0.14  0.18   3 kernel/mixed-rebuild.fs lf-rebuild-binder?
+ 0.17  0.13   2 lib/slab.fs slab-base
+ 0.17  0.16   1 core/terms.fs lf-term-input-identity
+ 0.14  0.17   4 lib/bounds.fs cell-pair!
+ 0.11  0.17  10 lib/sort.fs sort-signed
+ 0.16  0.13   7 lib/store-columns.fs column-at
+ 0.15  0.16   3 kernel/environment.fs lf-env-limit
+ 0.13  0.15   3 kernel/replace-memo.fs lf-rmemo-scratch?
+ 0.13  0.15   8 core/terms.fs lf-term-mark-end
+ 0.14  0.14   2 kernel/environment.fs lf-env-length
+ 0.12  0.14   8 kernel/replace-memo.fs lf-rmemo-in
+ 0.10  0.14   8 core/terms.fs lf-tin-record?
+ 0.14  0.14   3 core/input.fs lf-input-fingerprint
+ 0.14  0.14   6 kernel/environment.fs lf-env-over?
+ 0.14  0.14   3 kernel/environment.fs lf-env-held@
+ 0.14  0.14   6 kernel/environment.fs lf-env-mine?
+ 0.14  0.14  13 lib/htab.fs htab-put
+ 0.12  0.14   4 kernel/mixed-open.fs lf-open-abstract?
+ 0.12  0.14   4 core/terms.fs lf-term-tag-bit
+ 0.14  0.10   2 core/level-scope.fs lf-lscope-context-count
+ 0.13  0.14   2 kernel/mixed-open.fs lf-open-frames
+ 0.13  0.09   5 kernel/caches.fs lf-cache-nth
+ 0.13  0.09  13 lib/memo.fs memo-probe?
+ 0.11  0.13   5 core/terms.fs lf-term-shared-tag?
+ 0.11  0.13   6 lib/bounds.fs cell-triple@
+ 0.11  0.13   8 kernel/replace-memo.fs lf-rmemo-place
+as hot, and calls:
+ 1.78  1.93 core/terms.fs lf-tin-at | holds exit
+ 0.70  0.96 core/terms.fs lf-term-tag@ | holds exit
+ 0.72  0.79 core/terms.fs lf-term-valid? | holds exit
+ 0.44  0.61 core/terms.fs lf-term-first@ | 45 words
+ 0.60  0.58 lib/htab.fs htab-same | holds execute
+ 0.57  0.57 lib/htab.fs htab-find | holds 2r> 2r@ >r begin exit r> r@ repeat while
+ 0.48  0.50 core/terms.fs lf-tin-valid? | holds exit
+ 0.46  0.41 core/terms.fs lf-term-identity | holds exit
+ 0.37  0.40 lib/frame.fs frame-save | holds throw
+ 0.40  0.38 core/terms.fs lf-term-data-word | holds exit
+ 0.39  0.34 lib/store.fs store-identities | holds exit
+ 0.37  0.36 lib/store.fs store-count-valid? | holds >r r> r@
+ 0.35  0.32 lib/htab.fs htab-shape? | 28 words
+ 0.35  0.32 lib/htab.fs htab-live? | 34 words
+ 0.34  0.31 lib/memo.fs memo-live? | 33 words
+ 0.23  0.33 lib/sort.fs sort-fetched | holds >r execute r> throw
+ 0.31  0.27 core/terms.fs lf-term-store-identity | holds exit
+ 0.30  0.28 lib/bounds.fs cells= | holds ?do exit i loop unloop
+ 0.29  0.27 lib/memo.fs memo-same | holds >r r> r@
+ 0.22  0.28 core/terms.fs lf-term-second@ | 31 words
+ 0.27  0.25 lib/bounds.fs cells-each | holds +loop ?do execute i j loop
+ 0.27  0.25 lib/memo.fs memo-hash | holds [']
+ 0.19  0.26 core/terms.fs lf-tin-first@ | 37 words
+ 0.20  0.22 core/terms.fs lf-term-data@ | holds exit
+ 0.19  0.21 lib/htab.fs htab-ready | holds exit
+ 0.20  0.20 core/terms.fs lf-tin-leaf | 32 words
+ 0.20  0.19 core/terms.fs lf-tin-data | holds exit
+ 0.19  0.13 lib/walk.fs walk-stack | holds exit
+ 0.09  0.17 lib/sort.fs sort-goes-below? | holds exit
+ 0.11  0.17 lib/sort.fs sort-keys | holds >r r>
+ 0.11  0.17 lib/sort.fs sort-compare | holds >r execute r>
+ 0.11  0.17 lib/sort.fs sort-after? | holds >r r> throw
+ 0.17  0.14 lib/memo.fs memo-find | holds exit
+ 0.15  0.14 core/terms.fs lf-tin-identity | holds exit
+ 0.14  0.14 kernel/environment.fs lf-env-held? | holds exit
+ 0.14  0.14 kernel/environment.fs lf-env-ours | holds exit
+ 0.12  0.13 lib/hash32.fs hash-3 | 31 words
+ 0.13  0.09 lib/memo.fs memo-probe! | holds >r r>
+ 0.11  0.13 kernel/replace-memo.fs lf-rmemo-key! | holds >r exit r> r@

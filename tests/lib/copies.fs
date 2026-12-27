@@ -122,7 +122,7 @@ T{ 1 ' tells-it start next-is kept$ s" 36" compare set-up @ -> 1 2 false 0 0 }T
 T{ ' held seconds-of 4 < -> 0 true }T
 T{ cs copies-running cs copies-free -> 0 }T
 \ No copy: no room for one, nothing the system gives. Nothing is left open.
-: limits-of ( limit -- soft hard ) 0 swap 0 scratch-new nr-prlimit call-4 drop scratch cell-pair@ swap ;
+: limits-of ( limit -- soft hard ) 0 swap 0 scratch-new nr-prlimit call-4 drop scratch cell-pair@ ;
 : with-limit ( i*x xt soft limit -- j*x )
   {: xt soft limit :}  limit limits-of {: old hard :}  soft hard limit process-limit! drop
   xt catch  old hard limit process-limit! drop throw ;

@@ -66,6 +66,16 @@ class Analyse(unittest.TestCase):
         self.assertEqual([d["name"] for d in defs], ["w"])
         self.assertEqual(defs[0]["rstack"], 3)
 
+    def test_a_macro_is_a_definition(self):
+        defs, _ = self.run_on("macro: w ( x -- y ) \\ ; no end\n  rot rot ;macro\n: real ( -- ) ;\n")
+        self.assertEqual([(d["name"], d["lines"], d["words"], d["shuffles"], d["comment"]) for d in defs],
+                         [("w", 2, 2, 2, True), ("real", 1, 0, 0, True)])
+
+    def test_the_definition_of_macro_names_no_word(self):
+        path = pathlib.Path(self.tmp) / "macro.fs"
+        path.write_text(": macro: ( -- ) read ;\n: table ( -- ) create ;\nmacro: w ( -- ) table ;macro\n")
+        self.assertEqual(fm.definers([path]), {"table", "w"})
+
     def test_reserved_colon_starts_no_definition(self):
         defs, _ = self.run_on("' x lfa-natural! :\nlfa-naturals + :\n: real ( -- ) ;\n")
         self.assertEqual([d["name"] for d in defs], ["real"])

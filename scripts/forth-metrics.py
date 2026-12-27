@@ -3,7 +3,7 @@
 
 Usage: python3 scripts/forth-metrics.py [--words N] [PATH ...]
 Default paths: src/. Prints, per file and in total:
-  - colon definitions and their length in source lines (1-2, 3-5, 6-10, >10)
+  - colon definitions, macro: ones too, and their length in source lines (1-2, 3-5, 6-10, >10)
   - definitions without a stack comment `( ... -- ... )` right after the name
   - globals: VARIABLE, 2VARIABLE, VALUE, CREATE, BUFFER:, and every top-level
     use of a project defining word (a colon definition whose body uses
@@ -61,6 +61,9 @@ NEXT_TEXT = {"[char]"}
 NEXT_TEXT_OUTSIDE = {"char", "lfa-natural!"}
 LINE_TEXT_OUTSIDE = {"lfa-naturals", "form:"}
 PLAIN = "\x00"
+# The words that open a definition, each with the word that ends it (macro: is src/lib/macro.fs's,
+# rt-macro: src/rt/words.fs's).
+ENDS = {":": ";", ":noname": ";", "macro:": ";macro", "rt-macro:": ";macro"}
 
 
 def tokens(text):
@@ -89,8 +92,8 @@ def tokens(text):
                 continue
             text_next = low in NEXT_TEXT or (not inside and low in NEXT_TEXT_OUTSIDE)
             text_line = not inside and low in LINE_TEXT_OUTSIDE
-            if low in (":", ":noname", ";"):
-                inside = low != ";"
+            if low in ENDS or low in ENDS.values():
+                inside = low in ENDS
             if low == "\\":
                 break
             if low == "(":
@@ -114,8 +117,8 @@ def bodies(paths):
     for path in paths:
         toks = [t for _, t in tokens(path.read_text(encoding="utf-8", errors="replace"))]
         for k, tok in enumerate(toks[:-1]):
-            if tok == ":":
-                end = toks.index(";", k) if ";" in toks[k:] else len(toks)
+            if tok in ENDS and tok != ":noname" and (k == 0 or toks[k - 1] != ":"):   # not such a word's own name
+                end = toks.index(ENDS[tok], k) if ENDS[tok] in toks[k:] else len(toks)
                 if toks[k + 1] not in NOT_STATE:
                     found[toks[k + 1]] = set(toks[k + 2:end])
     return found
@@ -166,12 +169,13 @@ def analyse(path, defining=frozenset(), naming=frozenset()):
         elif tok in CONSTANTS:
             stats["constants"] += 1
         named = tok in naming or tok in defining
-        if tok in (":", ":noname"):
-            name = toks[k + 1][1] if tok == ":" and k + 1 < len(toks) else ":noname"
-            body_start = k + (2 if tok == ":" else 1)
+        if tok in ENDS:
+            named_one = tok != ":noname"
+            name = toks[k + 1][1] if named_one and k + 1 < len(toks) else ":noname"
+            body_start = k + (2 if named_one else 1)
             has_comment = body_start < len(toks) and toks[body_start][1] == "(comment)"
             end = body_start
-            while end < len(toks) and toks[end][1] != ";":
+            while end < len(toks) and toks[end][1] != ENDS[tok]:
                 end += 1
             body = [t for _, t in toks[body_start:end]]
             last = toks[end][0] if end < len(toks) else toks[-1][0]

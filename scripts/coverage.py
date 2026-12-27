@@ -308,7 +308,7 @@ def ratchet(files, baseline):
     return messages
 
 
-DEFINITION = re.compile(r"(?m)^[ \t]*:(noname)?[ \t\n]|[ \t]:noname[ \t\n]")
+DEFINITION = re.compile(r"(?m)^[ \t]*(?::(noname)?|(?:rt-)?macro:)[ \t\n]|[ \t]:noname[ \t\n]")
 
 
 def compiles_blocks(name, root=ROOT):
@@ -351,8 +351,8 @@ SAVE_NAME = ".claude/work/coverage/last-full-run.json"
 PROTECTED = ("src", "tests", "scripts", "docs")
 # A line number in a baseline reason: digits not part of a date, a version, a hash or a word.
 LINE_NUMBER = re.compile(r"(?<![\w.-])(\d{1,5})(?![\w.-])")
-DEFINITION_HEAD = re.compile(r"(?<!\S):(?:noname(?!\S)|\s+(\S+))")
-SEMICOLON = re.compile(r"(?<!\S);(?!\S)")
+DEFINITION_HEAD = re.compile(r"(?<!\S)(?::noname(?!\S)|(?:(?:rt-)?macro)?:\s+(\S+))")
+SEMICOLON = re.compile(r"(?<!\S);(?:macro)?(?!\S)")
 TEXT_WIDTH = 110
 
 

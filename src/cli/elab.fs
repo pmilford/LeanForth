@@ -336,8 +336,8 @@ texts-end constant seed-files
 \ (What the names of a file with no `module` header mean matters only when its
 \ declarations are handed over.)
 : begin-pass ( module? -- )
-  trusting? pass-alone  dup exported-pass
-  0= el el-handed @ and if named-pass then ;
+  dup trusting? and if drop lone-pass exit then
+  dup exported-pass  0= el el-handed @ and if named-pass then ;
 : run-begun ( -- )   \ all but the front end, which runs the file's code
   io-mk-world initializers-on drop search-path  true el el-elaborating !
   io-refused-clear kernel-bare-clear ;
@@ -382,10 +382,20 @@ texts-end constant seed-files
   dup ok? if drop exit then  full-or-fault exit-limit <> if axioms-unread throw then
   s" no memory left to list the axioms; nothing of the file counts" exit-limit fail ;
 
+\ Two locks of ADR 0024's assumed imports, each asked before a declaration's line is told:
+\ the session has none, and no slot that the declaration rests on is one. (The first
+\ check's session, the only one that has them, is closed before a line is told.)
+: lock-text ( -- s ) s" internal fault: an import was taken unchecked (" msg-new ;
+: assumed-fault ( s -- )
+  s" ); nothing of the file counts" msg+ why! exit-fault elab-stop ;
+: ?none-assumed ( -- )
+  ks-assumed# if lock-text s" the session" msg+ assumed-fault then ;
+: ?judged ( d -- ) ks-assumed? if lock-text s" a slot" msg+ assumed-fault then ;
+
 \ ---- What a declaration rests on: the slots its own reaches, blocks whole.
 : reached? ( d -- flag ) el el-marks mark-on? ;
 : reach-one ( d -- )
-  dup reached? if drop exit then
+  dup reached? if drop exit then  dup ?judged
   dup el el-marks mark-on  el el-todo slab-push ?room ;
 : reach ( d -- ) lf-env-first-of ['] reach-one ks-block-each ;
 : none-reached ( -- )
@@ -398,10 +408,10 @@ texts-end constant seed-files
   dup lf-env-relaxed if axioms-unread throw then
   dup ks-library? if 1 el el-imported +! then
   dup lf-axd-axiom? if el el-axioms slab-push ?listed else drop then ;
-: slots-walk ( d -- )
+: slots-reached ( d -- )
   none-reached reach
-  begin el el-todo slab-count while el el-todo slab-pop ['] reach ks-deps repeat
-  ['] reached-told ks-slots-each ;
+  begin el el-todo slab-count while el el-todo slab-pop ['] reach ks-deps repeat ;
+: slots-walk ( d -- ) slots-reached  ['] reached-told ks-slots-each ;
 \ (A declaration's line asks several things of one slot: one walk is for all.)
 : walk-key ( d -- d+1 id ) 1+ lf-env-id ;
 : slots-walked ( d -- )
@@ -537,23 +547,18 @@ texts-end constant seed-files
 \ examples.
 : in-final? ( cinfo -- flag )
   el el-handed @ if unit-final? else el el-env @ swap ks-finds? then ;
-\ The second lock of ADR 0024's assumed imports: the first is that pass 1's session, the
-\ only one that has them, is closed before a line is told.
-: ?none-assumed ( -- )
-  ks-assumed# if
-    s" internal fault: an import was taken unchecked; nothing of the file counts"
-    exit-fault fail then ;
 : accepted-one ( d cinfo -- )
-  ?none-assumed  over proved? {: ok? :}
+  over proved? {: ok? :}
   ok? 0= if 1 cli-not-proved +! cli-not-proved-code then
   info-name made? ok? and if drop 1 el el-made +! exit then
   ok? cut-short? 0= or if 1 el el-shown +! then .accepted ;
-\ One that passed Lean's relaxed check.
+\ One that passed Lean's relaxed check. (It proves nothing and lists no axioms: it is
+\ walked for the lock alone.)
 : relaxed-one ( d class cinfo -- )
-  1 el el-relaxed +!
-  info-name made? if 2drop else swap ['] j-relaxed ['] t-relaxed reported then ;
+  1 el el-relaxed +!  info-name made? {: d class made :}  d slots-reached
+  made 0= if class d ['] j-relaxed ['] t-relaxed reported then ;
 : held-one ( d cinfo -- )
-  dup stand-in? if nip stand-in-one exit then
+  ?none-assumed  dup stand-in? if nip stand-in-one exit then
   over lf-env-relaxed ?dup if swap relaxed-one else accepted-one then ;
 \ (undecided: a part of Lean that LeanForth does not check yet, no fault of the file's.)
 : verdict-text ( code -- c-addr u )
@@ -894,7 +899,7 @@ texts+ importedConstantsAgain ownConstantsAgain rest
 texts-end constant times-keys
 texts-begin
 s" the seeds" text, s" the imports" text, s" Lean's code" text,
-s" imported constants checked" text, s" the file's own checked" text,
+s" imported constants" text, s" the file's own" text,
 s" imported constants, second check" text, s" the file's own, second check" text,
 s" the rest" text,
 texts-end constant times-texts

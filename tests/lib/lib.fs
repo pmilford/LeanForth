@@ -478,6 +478,9 @@ T{ 3 s0 store-identity@ -> false }T
 T{ -1 s0 store-valid? -> false }T
 T{ 2 s0 store-valid? -> true }T
 T{ 3 s0 store-valid? -> false }T
+\ x at most y and y no negative number: the order the shape of a store is judged by.
+T{ 3 3 store-upto? 4 3 store-upto? 3 -1 store-upto? -1 3 store-upto? 0 0 store-upto?
+   -> true false false false true }T
 
 \ A reset empties the store and advances the generation; identities are
 \ never reused.

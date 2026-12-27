@@ -51,6 +51,7 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
 require ./bounds.fs
 require ./outcome.fs
 require ./portability.fs
+require ./macro.fs
 require ./module.fs
 require ./blocks.fs
 
@@ -80,22 +81,23 @@ end-structure
 \ The block: a heap store's, else the one right after the header.
 : store-identities ( store -- addr )
   dup store-block @ ?dup if nip exit then store-header + ;
-: store-records ( store -- addr ) dup store-identities swap store-capacity @ cells + ;
+macro: store-records ( store -- addr )
+  dup store-identities swap store-capacity @ cells + ;macro
 \ Unchecked: addresses for an already validated index.
-: store-slot ( index store -- addr ) tuck store-width @ * swap store-records + ;
+macro: store-slot ( index store -- addr ) tuck store-width @ * swap store-records + ;macro
 : store-identity ( index store -- addr ) store-identities swap cells + ;
 
 \ Shape and seal: the seal is the shape's three fields xor'ed and inverted,
 \ and covers the block and the limit too. These words run on every
 \ checked access (store-count-valid? below), so they are straight-line
 \ code without branches.
-: store-check ( store -- x )
+macro: store-check ( store -- x )
   dup store-capacity @ over store-width @ xor over store-base @ xor invert
-  over store-block @ xor swap store-limit @ xor ;
-: store-width? ( width -- flag ) dup 0> swap dup aligned = and ;
+  over store-block @ xor swap store-limit @ xor ;macro
+macro: store-width? ( width -- flag ) dup 0> swap dup aligned = and ;macro
 : store-sealed? ( store -- flag ) dup store-check swap store-seal @ = ;
 \ 0 <= x <= y, signed, as upto? (bounds.fs).
-: store-upto? ( x y -- flag ) dup 0< 0= -rot u> 0= and ;
+macro: store-upto? ( x y -- flag ) dup 0< 0= -rot u> 0= and ;macro
 : store-limit? ( store -- flag ) dup store-capacity @ swap store-limit @ store-upto? ;
 : store-ranges? ( store -- flag )
   dup store-base @ over store-capacity @ store-upto? swap store-limit? and ;
@@ -162,8 +164,8 @@ lf-lib set-current
 \ so a read stays inside the block; any other corruption is caught only
 \ by the root's check. Used by the term and level stores' reads
 \ (compact-store plan step S2; ADR 0016 C8).
-: store-at? ( index store -- flag )
-  dup store-capacity @ swap store-count @ tuck u< 0= -rot u< and ;
+macro: store-at? ( index store -- flag )
+  dup store-capacity @ swap store-count @ tuck u< 0= -rot u< and ;macro
 : store-pair-valid? ( left right store -- flag )
   dup store-count-valid? 0= if drop 2drop false exit then
   store-count @ tuck store-in-count? >r store-in-count? r> and ;

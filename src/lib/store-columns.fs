@@ -38,6 +38,7 @@
 \ Helpers are private (ADR 0010).
 
 require ./portability.fs
+require ./macro.fs
 require ./store.fs
 require ./slab.fs
 require ./context.fs
@@ -71,7 +72,7 @@ lf-lib set-current
 : column-slab ( column -- slab ) column-xt @ execute ;
 
 \ Units. Unchecked: i is below the store's capacity.
-: column-at ( i slab -- addr ) slab-at ;
+macro: column-at ( i slab -- addr ) slab-at ;macro
 \ Zero every unit.
 : column-erase ( slab -- ) dup 0 swap slab-at swap slab-bytes erase ;
 lf-lib-private set-current

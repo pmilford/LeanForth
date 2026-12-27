@@ -2567,3 +2567,18 @@ Another question comes before they reach `main`. Recommendation: yes to both.
 - Read as yes to both questions as they were asked: the batch is merged, the repairs are built on a branch. They did not exist yet, so their merge is asked again with the evidence.
 - The two speed steps (branch `tr-fast`) were not part of the question; their merge is asked on its own.
 - In the same message, on speed: "perhaps we can target doing 10 5% improvements next?" So a step of 5 % is worth building now, where 10 % was the least before.
+
+## The speed branch merged, kept import results as the default, and the conversion next (2026-12-27)
+
+**What was asked.** (1) May the speed branch (`tr-fast`: short words compiled in place, and the first check takes imports as Lean does, [ADR 0024](../adr/0024-two-checks-of-a-module-file.md), its last
+amendment) be merged into `main` and pushed once its full tests are clean? Gain: about a quarter less processor time. Risks given: a few files built to trick it can get status 0 where Lean refuses them, one
+kind of them new with this branch, and rare correct files can get status 1 or 2; no false theorem was accepted. (2) May results for imported constants be kept between runs, built on a branch of its own, off by default?
+Recommendation: yes to both.
+
+**Answered** (2026-12-27, about 11:55): "yes to both merges. I'd like to run in kept/faster mode by default, with a 'final run' in the more conservative slower mode - conceptually, we develop new proofs in the
+fastest execution mode, testing them as we develop, then when we think it is proved true, we can run in the slowest safest mode."
+
+- So kept results are to be the default, not an option, and one switch gives the final run, which believes nothing stored. The finished change still comes to the owner as a short summary before its merge.
+- On the next run of Mathlib: "I'd really like to avoid rerunning mathlib when we are about to run it yet again with the conversion work. perhaps each conversion could also run the relevant matlib section
+  unchanged and changed?" So there is no separate run of Mathlib in its present form. Each section is run as the Lean file and as the converted text, and faults of either kind are repaired there.
+- The conversion to LeanForth text therefore comes next, and LeanForth's own compile after it. (On 2026-12-24 the order was the other way round.)

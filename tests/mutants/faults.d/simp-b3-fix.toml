@@ -14,7 +14,7 @@ reason = "bytes-put gives the address it started at, so a joined text overwrites
 
 [[fault]]
 id = "b3f-bytes-comma-no-allot"
-file = "src/lib/bounds.fs"
+file = "src/lib/texts.fs"
 old = ''': bytes, ( c-addr u -- ) here swap dup allot move ;'''
 new = ''': bytes, ( c-addr u -- ) here swap move ;'''
 test = "$GFORTH tests/lib/bytes.fs"

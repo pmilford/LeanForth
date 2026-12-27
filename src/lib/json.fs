@@ -53,6 +53,7 @@
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./portability.fs
+require ./macro.fs
 require ./bounds.fs
 require ./outcome.fs
 require ./store.fs
@@ -167,7 +168,7 @@ lf-lib-private set-current
 
 \ The token tape. A token's address is valid only until the next token is
 \ added, because the tape may move when it grows; indices stay valid.
-: json-token ( index view -- token ) json-tape @ swap /token * + ;
+macro: json-token ( index view -- token ) json-tape @ swap /token * + ;macro
 : json-last ( view -- index ) json-count @ 1- ;
 : json-full? ( view -- flag ) dup json-count @ swap json-room @ < 0= ;
 : json-can-grow? ( view -- flag ) dup json-room @ swap json-token-limit @ < ;

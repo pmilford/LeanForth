@@ -684,17 +684,16 @@ reason = "elab calls a declaration of the relaxed check accepted"
 [[fault]]
 id = "relaxed-elab-uncounted"
 file = "src/cli/elab.fs"
-old = '''  1 el el-relaxed +!
-'''
-new = ''''''
+old = '''  1 el el-relaxed +!'''
+new = ''' '''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "the summary leaves out what only passed the relaxed check"
 
 [[fault]]
 id = "relaxed-elab-helper-shown"
 file = "src/cli/elab.fs"
-old = '''  info-name made? if 2drop else swap ['] j-relaxed'''
-new = '''  info-name drop false if 2drop else swap ['] j-relaxed'''
+old = '''info-name made? {: d class made :}'''
+new = '''info-name drop false {: d class made :}'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "the elaborator's own helpers reported one by one"
 

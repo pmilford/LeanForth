@@ -41,6 +41,8 @@
 \       shown-as? what find ( x name -- x real|0 ) gives for its name: xt ( x name
 \       real|0 -- x ); md of another shape is refused (closure.fs's cl-ok? tells)
 \   unlike-refused ( mod name real|0 -- mod )  such an xt: the module mod is malformed
+\   tier-name ( id tier -- name )  a name of a tier (core/compact-names.fs) as a new Lean
+\       Name, for the messages of a session (session.fs) and of a stage (staged.fs)
 \   module-agrees ( number -- )  the public and the server part of a module of the index
 \       (module-parts.fs), as they were read here, import what its private part does and
 \       show each constant as what that has; else the module is malformed
@@ -51,6 +53,7 @@
 \ a session (or cl-start) must have begun a closure before compare-with follows one.
 
 base @ decimal
+require ../core/compact-names.fs
 require ../lib/find.fs
 require ./module-parts.fs
 
@@ -213,5 +216,16 @@ lf-bridge set-current
 : compared ( how loose? -- n names ) tally cell-pair@ ;
 : compared-same? ( -- flag )
   true #cmp 1 ?do i false compared drop 0= and  i true compared drop 0= and loop ;
+
+\ ---- A name of a tier as Lean's.
+lf-bridge-private set-current
+: text-part ( id tier prefix -- name )
+  {: id tier prefix :}  prefix  id tier name-tag@ tag-name-num =
+  if id tier name-number@ cell-to-nat name-mk-num
+  else id tier name-text@ mk-string name-mk-str then ;
+lf-bridge set-current
+: tier-name ( id tier -- name ) recursive
+  over 0= if 2drop 0 box exit then
+  2dup name-prefix@ over tier-name text-part ;
 bridge-close
 base !

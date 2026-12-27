@@ -4,23 +4,23 @@
 
 [[fault]]
 id = "sp-unsafe-body-taken"
-file = "src/rt/words.fs"
-old = '''  2dup unsafe? rt-macro-unsafe and throw word, true ;'''
-new = '''  word, true ;'''
-test = "$GFORTH tests/rt/inline.fs"
+file = "src/lib/macro.fs"
+old = ''': body-refused ( -- ) macro-unsafe throw ;'''
+new = ''': body-refused ( -- more? ) true ;'''
+test = "$GFORTH tests/lib/macro.fs"
 reason = "a body with EXIT or >R compiled in place leaves the word around it, or its return stack"
 
 [[fault]]
 id = "sp-unsafe-word-missing"
-file = "src/rt/words.fs"
+file = "src/lib/macro.fs"
 old = '''2r@ 2rdrop n>r nr>'''
 new = '''2r@ 2rdrop'''
-test = "$GFORTH tests/rt/inline.fs"
+test = "$GFORTH tests/lib/macro.fs"
 reason = "N>R in a body compiled in place moves cells of the word around it"
 
 [[fault]]
 id = "sp-outputs-counted-as-inputs"
-file = "src/rt/words.fs"
+file = "src/lib/macro.fs"
 old = '''  if 1+ true else swap 1+ swap false then ;'''
 new = '''  if 1+ else swap 1+ swap then false ;'''
 test = "$GFORTH tests/rt/inline.fs"

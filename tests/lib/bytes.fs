@@ -205,7 +205,7 @@ T{ two-names 2 counted-nth count s" xyz" compare two-names 3 counted-nth names-e
 \ counted-or-empty (reuse-out-2): a counted string's text, empty for 0.
 T{ greeting counted-or-empty s" hello" compare 0 counted-or-empty nip -> 0 0 }T
 T{ 0 ' counted-or-empty rs-checked nip -> 0 }T
-\ bytes, (bounds.fs): the bytes alone at here, unaligned; none lays none.
+\ bytes, (texts.fs): the bytes alone at here, unaligned; none lays none.
 create laid s" ab" bytes, s" c" bytes,  here constant laid-end  align
 T{ laid 3 s" abc" compare laid-end laid - -> 0 3 }T
 T{ here s" xyz" drop 0 bytes, here = -> true }T

@@ -28,7 +28,7 @@ import sys
 DEFAULT_ROOT = pathlib.Path(__file__).resolve().parent.parent
 CHAINS = {"ok-apply": 1, "ok-apply2": 2, "ok-apply3": 3}
 TICKS = {"[']", "'"}
-DEFINERS = {":", "defer"}
+DEFINERS = {":", "macro:", "rt-macro:", "defer"}
 # Words whose text runs to the next `"` (a `\"` inside the escaped forms does not end it).
 STRINGS = {'s"', '."', 'c"', 'abort"', ',"', 's\\"', '.\\"', 'c\\"'}
 OUTCOME_NAMES = {"outcome", "status"}

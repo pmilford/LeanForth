@@ -549,3 +549,32 @@ heartbeat none of the declarations measured here stops in LeanForth where Lean's
 How: our steps for Mathlib are those of the run of all of it on d789e45f (2026-11, fuel 250,000,000), for Init of 2026-12-25; Lean's are the
 difference of `IO.getNumHeartbeats` around `Kernel.Environment.addDeclCore` in one run a declaration, without a limit. The kernel has changed since
 d789e45f, so the last digits of the table can differ today.
+
+## 13. The most called short words, compiled in place (2026-12-26)
+
+The time of a check is spread over very small words, each a call that costs more than its work (section 2). The 110 most called short words of `src/lib`, `src/core`
+and `src/kernel` are therefore defined with `macro:` ([FORTH_LIBRARY.md](FORTH_LIBRARY.md#short-words-compiled-in-place)): on Gforth 1.0 a word that uses one holds
+its body. Nothing else changed: the same steps, verdicts, messages and memory limits.
+
+**How they were chosen.** Every call was counted, not sampled: a check with Gforth's block counters on, of 7,498 declarations of Mathlib (14.0 thousand million calls) and of
+all of `Init` (272.9 thousand million). Of the words whose body may stand in another word (no `EXIT`, loop, return stack, locals, `EXECUTE`, `THROW`) and has at most 25
+words, words in place counted by their own bodies, those with the largest share of all calls in one of the two runs were taken. They make 58 % of the calls in the
+first run and 60 % in the second, and both runs rank them nearly alike. The table, the tools and the hot words that stay calls, with the reason of each:
+[measurements/words-in-place-2026-12-26](measurements/words-in-place-2026-12-26/README.md).
+
+| `check --jobs 1`, gforth-fast | Steps, each | Instructions before | after | |
+|---|---:|---:|---:|---:|
+| 7,498 declarations of Mathlib | 33,756,385 | 343.2 G | 248.2 G | -27.7 % |
+| 30,180 declarations of Mathlib (`zmod`) | 503,775,208 | 5,100.6 G | 3,691.2 G | -27.6 % |
+| all of `Init`, 59,349 declarations | 654,719,715 | 6,536.3 G | 4,690.5 G | -28.2 % |
+
+Every declaration has the same verdict, steps and axioms before and after, in all three; so have the 2,433 right and wrong declarations of five
+small inputs (1,786 rejected, 4 stopped by the step limit, 26 relaxed), with their messages. In processor seconds, three runs of each in turn on a machine with a load of 4 to 5: the first row
+took 37.0 s before and 25.2 s after, -32 %.
+
+**What it costs.** Loading `src/main.fs` takes about 0.02 s longer (0.25 s) and 0.23 MB of dictionary more (5.20 to 5.43 MB). A call left out is a word that a profile no longer shows: its time is in its users.
+On Gforth 0.7.3 and while coverage is counted the words are calls.
+
+**A further word** is worth it when a run calls it about as often as the last of the table (0.13 % of all calls); measure it with the tools named above, and judge the
+gain by instructions, which repeat to 0.02 %. With the 170 words above 0.07 % and bodies of at most 14 words the first row gave 247.4 G, with the first 110 of
+those 256.4 G: the few longer bodies (`hash-fmix`, `lf-tin-record`, `lf-term-at`) count for more than many rare words.

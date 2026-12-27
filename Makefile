@@ -412,6 +412,7 @@ test-lib:
 	$(RUN) $(GFORTH) tests/lib/fields.fs
 	$(RUN) $(GFORTH) tests/lib/bits.fs
 	$(RUN) $(GFORTH) tests/lib/texts.fs
+	$(RUN) $(GFORTH) tests/lib/macro.fs
 	$(RUN) $(GFORTH) tests/lib/blocks.fs
 	$(RUN) $(GFORTH) tests/lib/runs.fs
 	$(RUN) $(GFORTH) tests/lib/intlist.fs
@@ -1038,6 +1039,7 @@ test-differential: reference-program-verify-clamp reference-program-verify-refut
 test-environment:
 	$(RUN) $(GFORTH) tests/lib/store-mark.fs
 	$(RUN) $(GFORTH) tests/core/environment.fs
+	$(RUN) $(GFORTH) --no-dynamic tests/core/words-in-place.fs
 	$(RUN) $(GFORTH) tests/core/environment-tasks.fs
 	$(RUN) $(GFORTH) tests/core/environment-tasks-serial.fs
 	$(RUN) $(SCRATCH) $(GFORTH) tests/core/env-snapshot.fs
@@ -1331,15 +1333,19 @@ test-elab-modules:
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_modules.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) && \
 	  $(RUN) python3 tests/elab/elab_compare.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) && \
 	  $(RUN) python3 tests/elab/elab_area_end.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
+# The two locks that keep an import taken unchecked out of the verdicts: the rule is put, in copies of this tree, where it must not be.
+test-elab-assumed: RUN := timeout 7200
+test-elab-assumed:
+	@$(needs-seed) $(RUN) python3 tests/elab/elab_assumed.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
 # elab --all: a list of files checked in one run, and each in a process of its own (--separate).
 # 40 minutes for each of the two scripts on a free machine, over an hour beside a survey.
 test-elab-all: RUN := timeout 7200
 test-elab-all:
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_all.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) && \
 	  $(RUN) python3 tests/elab/elab_modules.py --all --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
-.PHONY: test-cli-elab test-elab $(ELAB_PARTS) test-elab-modules test-elab-all test-fork-server
+.PHONY: test-cli-elab test-elab $(ELAB_PARTS) test-elab-modules test-elab-assumed test-elab-all test-fork-server
 test: test-cli-elab test-fork-server
-test-differential: $(ELAB_PARTS) test-elab-modules test-elab-all
+test-differential: $(ELAB_PARTS) test-elab-modules test-elab-assumed test-elab-all
 .PHONY: test-module-export test-cli-olean test-cli-library test-olean
 test: test-module-export test-cli-olean test-cli-library test-olean
 test: test-bridge test-bridge-e2e

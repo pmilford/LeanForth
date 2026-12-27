@@ -172,7 +172,8 @@ T{ s" x" A 0 bv 1 lam-as query s" x" nm A A 1 expr-mk-forall answers? kernel-bar
 : made-marked ( -- e ) A a0 A marked 0 bv lam x-let ;
 T{ notes-off made-marked prop app ' query blind thrown obj-tag kernel-bare? lost? -> 9 true true }T
 T{ made-marked prop app query dup 9 exact-throw? swap 3 thrown-term A marked A marked all expr=? -> true true }T
-\ Too deep: no place, and told.
+\ Too deep: no place, and told. (Gforth 0.7.3 needs the stack sizes of scripts/gforth-options for
+\ the first, which make and scripts/test-hosts.py give it: its own return stack is too small.)
 : deep-fault ( n -- e ) bad swap 0 ?do f0 swap app loop ;
 T{ notes-off 900 deep-fault 9 bad throws? -> true }T
 T{ 1100 deep-fault query s" application type mismatch" heading-only? -> true }T
@@ -384,6 +385,11 @@ T{ 0 box s" h" s" gone" cst loc swap list-cons h query-in s" the type of a local
 \ A constant that the environment lacks since LeanForth gave its declaration no verdict.
 T{ 1 lf-meter-limit!  env ref s" m9" A f0 a0 app thm add obj-tag  0 lf-meter-limit!
    s" m9" cst query s" it uses 'm9', which LeanForth has not checked" not-answered? -> 0 true }T
+\ Where the imports are assumed the kernel is asked, and a name without a constant is Lean's own
+\ exception; not one that is missing because its declaration got no verdict here.
+T{ true ks-assumes!  notes-off  s" gone" cst query exc# notes-now  s" gone" cst a0 app query exc#
+   s" m9" cst query s" it uses 'm9', which LeanForth has not checked" not-answered?  false ks-assumes!
+   -> 0 0 0 true }T
 \ While a declaration is being added, or in a check: nothing is touched.
 lf-bridge-private order+
 T{ env ks-enter drop a0 query s" at work on a declaration" not-answered? ks ks-kenv @ env = ks-leave
@@ -727,6 +733,12 @@ T{ 2 eq-with notes-off -> -1 }T
   outcome-rejected flag-decided ;
 T{ notes-off env2 ref no-lctx d0 a0 expr-mk-app ' undecided-job asked-def-eq answered
    s" ended without one: rejected" eq-gives-none? -> true }T
+\ One that ran out of more than late-fuel steps over an assumed import: the next ones have that many.
+: spent-job ( body -- outcome ) drop outcome-exhausted ;
+: spent-late? ( n -- flag )   \ n imports assumed
+  env ks-enter drop ks ks-assumed ! ks-leave
+  env ref no-lctx a0 ['] spent-job asked-check answered dec  ks ks-late @  0 ks ks-assumed !  false ks ks-late ! ;
+T{ 0 spent-late? 1 spent-late? notes-off -> false true }T
 \ A THROW while the question is written is the caller's, and leaves none behind.
 : nothing-asked ( -- ) 0 default-fuel ['] runs ks-ask ;   \ (no object there)
 T{ env ks-enter drop ' nothing-asked catch 0<> ks ks-question @ ks-leave -> true 0 }T
@@ -816,6 +828,21 @@ ks-close
 \ A constant put there without the kernel, which the file declares later in another way.
 : q2-put ( -- env ) s" q2" type0 prop 1 def info-of honest ref list-cons ;
 T{ q2-put no-lctx s" q2" cst kernel-check made-elsewhere? s" q2" A a0 thm added? -> true 1 }T
+\ Where the imports are assumed: the file sees Oq := Hq and not Hq := A, which another Environment
+\ of its code has. The kernel then finds Hq, and Lean's does not: no answer, before a declaration
+\ over that Environment and after it.
+s" Oq" prop s" Hq" cst 1 def info-of env ref list-cons constant lacks-Hq
+s" Hq" prop A 1 def info-of lacks-Hq ref list-cons constant has-Hq
+: Oq-asked ( e -- r ) lacks-Hq ref no-lctx rot A kernel-is-def-eq ;
+: Oq-is-A ( -- r ) s" Oq" cst Oq-asked ;
+: over-Hq ( env -- tag ) ref s" q9" s" Oq" cst a0 thm add obj-tag ;
+ks-close  lacks-Hq file!  true ks-assumes!  notes-off
+T{ Oq-is-A exc#  has-Hq over-Hq  Oq-is-A s" 'Hq' of another environment" eq-gives-none? -> 0 1 true }T
+T{ A Oq-asked type-of unbox notes-now  lacks-Hq over-Hq  A Oq-asked type-of unbox -> 1 0 0 1 }T
+\ A question about a missing name leaves a later declaration its own check of the names.
+T{ s" gone" cst query exc#  lf-diag-clear  env ref s" q8" prop s" gone" cst 1 def add exc#  ks-code
+   -> 0 0 0 }T
+ks-close  false ks-assumes!  honest file!  notes-off
 \ Without a file's import nothing is known to be the file's: only a term that needs no
 \ constant is asked.
 0 file!

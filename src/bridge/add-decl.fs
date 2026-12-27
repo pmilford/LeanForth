@@ -107,6 +107,7 @@ begin-structure /kd
   field: kd-rec-depth       \ the recursion depth that Lean's kernel was to keep to, or 0
   field: kd-lean-checks     \ true: Lean's code asked for the check
   field: kd-apart           \ true: the exception can be another than Lean's
+  field: kd-bare            \ true: a name without a constant is the kernel's to refuse
   field: kd-asks            \ the Kernel.Environment (owned) to ask for the terms of the
                             \ kernel's refusal in, or 0 (bridge/ask.fs)
   field: kd-detail          \ why LeanForth did not check it, a String, or 0
@@ -248,11 +249,15 @@ lf-bridge-private set-current
   2dup params# counts? 0= if
     over const-name over count-noted  params# count-exc exit then
   over swap bar-exc ?dup if stand-in-noted nip exit then given-exc ;
+\ (Not one missing because LeanForth gave no verdict on its declaration.)
+: left-bare? ( e -- flag )
+  kd kd-bare @ if const-name undecided-as dup if nip then 0= else drop false then ;
 \ (A type of the inductive block being added is known by its name alone.)
 : const-exc ( e -- exc | 0 )
   dup const-name own-val ?dup if own-use-exc exit then
   dup const-name kd kd-types @ member? if drop 0 exit then
-  dup const-name find+ ?dup if found-exc else unknown-exc then ;
+  dup const-name find+ ?dup if found-exc exit then
+  dup left-bare? if drop 0 else unknown-exc then ;
 
 \ ---- The walk of an expression: the first refusal, kept in walk-n.
 : scan-step ( e w -- flag ) {: e w :}
@@ -329,8 +334,10 @@ texts-end constant failures-how
 : failed-how ( outcome -- c-addr u ) failures-how texts-at ;
 : uses-import ( -- s )
   s" it uses the imported '" msg-new cl-culprit ?dup 0= if 0 box then msg-name+ ;
-\ (Lean checks no imported constant over the view of a `module` file: a refusal there is a
-\ limit of LeanForth's, not the import's fault, but for `told?`.)
+\ (Lean checks no imported constant over the view of a `module` file: a refusal by a check
+\ there is a limit of LeanForth's, not the import's fault, but for `told?`. Where the
+\ imports are assumed only their form is looked at, which is theirs, unless what is
+\ wanting is a constant that the file does not see: a block's recursor can be one.)
 : exported-text ( -- s )
   uses-import
   s" ', which LeanForth cannot check without the hidden parts of the imports" msg+ ;
@@ -345,7 +352,10 @@ texts-end constant failures-how
 \ an exported view alone: it looks the constant up in the Environment of the call.)
 : told? ( -- flag )
   cl-reason 0<> cl-outcome outcome-unsupported = and cl-withheld? or ;
-: unexplained? ( -- flag ) exported-view @ if told? 0= else false then ;
+: unseen-culprit? ( -- flag ) cl-culprit dup if find+ 0= then ;
+: unexplained? ( -- flag )
+  exported-view @ 0= if false exit then
+  ks-assumes? if unseen-culprit? else told? 0= then ;
 : need ( -- s code )
   unexplained? if exported-text exit-undecided
   else need-text cl-outcome outcome>code then ;
@@ -579,8 +589,14 @@ lf-diag-non-valid 1+ ' no-exc xt-table: named-rules
 : asks! ( -- )
   kd kd-decl @ decl-kind simple-kind?  kd kd-lean-checks @ and
   if kenv+ kd kd-asks ! then ;
+\ Lean's unknownConstant, for a constant that the kernel looked for and the Environment of
+\ the call lacks.
+: unseen-exc ( -- exc | 0 )
+  ks-code lf-diag-unknown-constant <> if 0 exit then
+  ks-numbers drop lean-name dup find+ if dec 0 else kenv+ swap kexc-unknown then ;
+: named-exc ( -- exc | 0 ) ks-code own-text-exc ?dup 0= if unseen-exc then ;
 : refused-exc ( -- exc )
-  ks-code own-text-exc ?dup if exit then
+  named-exc ?dup if exit then
   ks-code ruled? 0= if own-exc exit then
   apart!  asks!
   ks-code rule-msg s"  in declaration '" msg+ kd kd-name @ msg-name+ s" '" msg+ text-exc ;
@@ -602,6 +618,14 @@ lf-diag-non-valid 1+ ' no-exc xt-table: named-rules
   s" LeanForth has checked the constant '" msg-new swap msg-name+
   s" ' of another environment that the file's code used, and the file has another" msg+
   exit-undecided unchecked-exc ;
+\ One that the declaration or question reached, and the Environment of the call lacks.
+: stray-text ( name -- s )   \ name consumed
+  dup s" LeanForth's kernel used the constant '" quoting swap dec
+  s"  of another environment that the file's code used, and this one lacks it, or has"
+  msg+ s"  another" msg+ ;
+: other-env-exc ( -- exc | 0 )
+  ks-clash ?dup if clash-exc exit then
+  ks-strayed dup if stray-text exit-undecided unchecked-exc then ;
 \ how ( e -- x | 0 ) asked of each of the declaration's terms, until one gives an x.
 : sessioned? ( decl -- flag )
   decl-kind dup simple-kind? over kind-induct = or swap kind-mutual = or ;
@@ -621,7 +645,7 @@ lf-diag-non-valid 1+ ' no-exc xt-table: named-rules
 : stand-in-of ( e -- name | 0 ) ['] stands-in? const-first ;
 : user-noted ( -- ) ['] stand-in-of decl-first ?dup if user-told then ;
 : verdict-exc ( outcome -- exc )
-  ks-clash ?dup if nip clash-exc exit then
+  other-env-exc ?dup if nip exit then
   ks-slot 0< if no-verdict exit then
   dup outcome-rejected = over outcome-invalid = or
   if drop refused-exc user-noted else undecided-exc then ;
@@ -748,7 +772,7 @@ texts-end constant exc-reasons
   ks-unjudged
   kd kd-fuel ! dup kd kd-decl ! decl-name named! kd kd-kenv ! 0 box kd kd-types !
   exit-rejected kd kd-code ! 0 kd kd-detail ! 1 kd kd-mode ! 0 kd kd-own ! 0 kd kd-at !
-  0 kd kd-apart ! 0 kd kd-asks ! ;
+  0 kd kd-apart ! 0 kd kd-asks !  false kd kd-bare ! ;
 : interrupted ( -- exc false ) exit-limit kd kd-code ! kexc-interrupted failed ;
 : added ( decl -- r flag )
   dup decl-kind simple-kind? if simple exit then

@@ -1,0 +1,491 @@
+# Planted faults of branch tr-fast: macro: in the library (src/lib/macro.fs) and the kernel's
+# most called short words compiled in place, read with faults.toml as one list (scripts/mutants.py).
+
+[[fault]]
+id = "mac-never-in-place"
+file = "src/lib/macro.fs"
+old = ''': in-place ( xt -- ) set-optimizer ;'''
+new = ''': in-place ( xt -- ) drop ;'''
+test = "$GFORTH tests/lib/macro.fs"
+reason = "every use stays a call: the gain is lost without a word"
+
+[[fault]]
+id = "mac-own-name-is-new"
+file = "src/lib/macro.fs"
+old = ''': macro-define ( entry -- ) dup macro-optimizer >r macro-source evaluate r> in-place ;'''
+new = ''': macro-define ( entry -- ) dup macro-source evaluate drop ;'''
+test = "$GFORTH tests/rt/inline.fs"
+reason = "a table's entries are calls on Gforth 1.0: the runtime's words lose their place"
+
+[[fault]]
+id = "mac-literal-dropped"
+file = "src/lib/macro.fs"
+old = '''  here swap s" :noname drop ]]" bytes,'''
+new = '''  here swap s" :noname 2drop ]]" bytes,'''
+test = "$GFORTH tests/lib/macro.fs"
+reason = "the optimizer eats a cell of the definition being compiled below its xt"
+
+[[fault]]
+id = "mac-source-word-taken"
+file = "src/lib/macro.fs"
+old = ''': flow-word? ( addr u -- flag ) flow-words search-wordlist dup if nip then 0<> ;'''
+new = ''': flow-word? ( addr u -- flag ) 2drop true ;'''
+test = "$GFORTH tests/lib/macro.fs"
+reason = "TO in a body reads its name when a user compiles, from the user's own source"
+
+[[fault]]
+id = "mac-body-cut-short"
+file = "src/lib/macro.fs"
+old = '''macro-name# @ 2 + /string 2 - ;'''
+new = '''macro-name# @ 2 + /string 3 - ;'''
+test = "$GFORTH tests/lib/macro.fs"
+reason = "the last character of a body's last word is lost, in place only"
+
+[[fault]]
+id = "mac-comment-not-skipped"
+file = "src/lib/macro.fs"
+old = ''': line-skipped ( "comment" -- true ) source nip >in ! true ;'''
+new = ''': line-skipped ( "comment" -- true ) true ;'''
+test = "$GFORTH tests/lib/macro.fs"
+reason = "a body's comment is compiled in place, or its ;macro ends the body early"
+
+[[fault]]
+id = "mac-source-gone-unseen"
+file = "src/lib/macro.fs"
+old = '''  restore-input abort" macro: the source cannot be read again" r> : ;'''
+new = '''  restore-input drop r> : ;'''
+test = "$GFORTH tests/lib/macro.fs"
+reason = "at a terminal the word would be compiled from what follows its body"
+
+[[fault]]
+id = "mac-exit-by-another-name"
+file = "src/lib/macro.fs"
+old = '''?exit ;s recurse'''
+new = '''?exit recurse'''
+test = "$GFORTH tests/lib/macro.fs"
+reason = ";S in a body leaves the word around it"
+
+[[fault]]
+id = "mac-other-code-in-place"
+file = "src/lib/macro.fs"
+old = '''s"  [[ ;" bytes,'''
+new = '''s"  noop [[ ;" bytes,'''
+test = "$GFORTH --no-dynamic tests/core/words-in-place.fs"
+reason = "a use holds more than the body: the same results, a slower word"
+
+[[fault]]
+id = "mac-guard-any-ender"
+file = "tests/core/check_log_isolation.py"
+old = '''            if t != ENDS[opener]:'''
+new = '''            if False:'''
+test = "python3 tests/core/test_check_log_isolation.py"
+reason = "the guard lets ;macro close a colon definition: the word reads one way and is compiled another way in its users"
+
+[[fault]]
+id = "mac-guard-other-name"
+file = "tests/core/check_log_isolation.py"
+old = '''(TAKES_NAME & set(before[-1:]) or before[:1] == ["synonym"])'''
+new = '''before[:1] == ["synonym"]'''
+test = "python3 tests/core/test_check_log_isolation.py"
+reason = "the guard lets a file give macro: a new name and use it inside a definition"
+
+[[fault]]
+id = "mac-guard-parts"
+file = "tests/core/check_log_isolation.py"
+old = '''"evaluate-in", "macro-read", "macro-define",'''
+new = '''"evaluate-in", "macro-define",'''
+test = "python3 tests/core/test_check_log_isolation.py"
+reason = "the guard lets a kernel file read a definition as text"
+
+# The decisions among the most called words compiled in place: a fault in such a word lands in
+# every word that uses it.
+
+[[fault]]
+id = "ip-between-above"
+file = "src/lib/bounds.fs"
+old = '''macro: between? ( n lo hi -- flag ) rot tuck < 0= -rot swap < 0= and ;macro'''
+new = '''macro: between? ( n lo hi -- flag ) rot tuck < 0= -rot swap <= 0= and ;macro'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "the upper end of a range is left out"
+
+[[fault]]
+id = "ip-upto-from-one"
+file = "src/lib/bounds.fs"
+old = '''macro: upto? ( n limit -- flag ) 0 swap between? ;macro'''
+new = '''macro: upto? ( n limit -- flag ) 1 swap between? ;macro'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "0 is not among 0 .. n"
+
+[[fault]]
+id = "ip-ok-any"
+file = "src/lib/outcome.fs"
+old = '''macro: ok? ( outcome -- flag ) outcome-ok = ;macro'''
+new = '''macro: ok? ( outcome -- flag ) drop true ;macro'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "every outcome is ok, a refusal too"
+
+[[fault]]
+id = "ip-ok-then-drops"
+file = "src/lib/outcome.fs"
+old = '''macro: ok-then? ( x outcome -- x true | outcome false )
+  dup ok? if drop true else nip false then ;macro'''
+new = '''macro: ok-then? ( x outcome -- x true | outcome false )
+  dup ok? if drop true else drop false then ;macro'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "the value is left in place of the outcome that refused"
+
+[[fault]]
+id = "ip-outcome-sane-keeps"
+file = "src/lib/outcome.fs"
+old = '''macro: outcome-sane ( n -- outcome ) dup outcome? 0= if drop outcome-invalid then ;macro'''
+new = '''macro: outcome-sane ( n -- outcome ) dup outcome? 0= if then ;macro'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "a number that is no outcome passes as one"
+
+[[fault]]
+id = "ip-slab-seal-unread"
+file = "src/lib/slab.fs"
+old = '''macro: slab-sealed? ( slab -- flag ) dup slab-check swap slab-seal @ = ;macro'''
+new = '''macro: slab-sealed? ( slab -- flag ) dup slab-check swap 2drop true ;macro'''
+test = "$GFORTH tests/lib/slab.fs"
+reason = "a header changed by hand passes for sealed"
+
+[[fault]]
+id = "ip-slab-live-poisoned"
+file = "src/lib/slab.fs"
+old = '''macro: slab-live? ( slab -- flag )
+  dup slab-generation 0< 0= over slab-sealed? and swap dup slab-count swap slab-capacity
+  upto? and ;macro'''
+new = '''macro: slab-live? ( slab -- flag )
+  dup slab-generation drop true over slab-sealed? and swap dup slab-count swap slab-capacity
+  upto? and ;macro'''
+test = "$GFORTH tests/lib/slab.fs"
+reason = "a poisoned slab is live"
+
+[[fault]]
+id = "ip-slab-check-no-unit"
+file = "src/lib/slab.fs"
+old = '''macro: slab-check ( slab -- x )
+  dup slab-unit over slab-limit xor over slab-block @ xor swap
+  slab-capacity xor invert ;macro'''
+new = '''macro: slab-check ( slab -- x )
+  0 over slab-limit xor over slab-block @ xor swap
+  slab-capacity xor invert ;macro'''
+test = "$GFORTH tests/lib/slab.fs"
+reason = "the seal does not see the unit size"
+
+[[fault]]
+id = "ip-slab-at-forgets-unit"
+file = "src/lib/slab.fs"
+old = '''macro: slab-at ( i slab -- addr ) tuck slab-unit * swap slab-block @ + ;macro'''
+new = '''macro: slab-at ( i slab -- addr ) tuck drop swap slab-block @ + ;macro'''
+test = "$GFORTH tests/lib/slab.fs"
+reason = "units read as bytes"
+
+[[fault]]
+id = "ip-store-upto-negative"
+file = "src/lib/store.fs"
+old = '''macro: store-upto? ( x y -- flag ) dup 0< 0= -rot u> 0= and ;macro'''
+new = '''macro: store-upto? ( x y -- flag ) true -rot u> 0= and ;macro'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "a negative limit is taken"
+
+[[fault]]
+id = "ip-store-width-odd"
+file = "src/lib/store.fs"
+old = '''macro: store-width? ( width -- flag ) dup 0> swap dup aligned = and ;macro'''
+new = '''macro: store-width? ( width -- flag ) dup 0> swap drop true and ;macro'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "a record width that is no whole cell is taken"
+
+[[fault]]
+id = "ip-store-slot-first"
+file = "src/lib/store.fs"
+old = '''macro: store-slot ( index store -- addr ) tuck store-width @ * swap store-records + ;macro'''
+new = '''macro: store-slot ( index store -- addr ) tuck store-width @ * nip store-records ;macro'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "every record is the first"
+
+[[fault]]
+id = "ip-frame-held-full"
+file = "src/lib/frame.fs"
+old = '''macro: frame-held? ( frames -- flag ) dup frame-used @ swap frame-capacity @ u< ;macro'''
+new = '''macro: frame-held? ( frames -- flag ) dup frame-used @ swap frame-capacity @ u> 0= ;macro'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "a full frame stack has room for one more"
+
+[[fault]]
+id = "ip-frame-restore-keeps"
+file = "src/lib/frame.fs"
+old = '''macro: frame-restore ( frames -- x ) -1 over frame-used +! frame-top @ ;macro'''
+new = '''macro: frame-restore ( frames -- x ) 0 over frame-used +! frame-top @ ;macro'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "a cell read back is not taken off"
+
+[[fault]]
+id = "ip-htab-next-runs-off"
+file = "src/lib/htab.fs"
+old = '''macro: htab-next ( i htab -- i' ) swap 1+ swap htab-mask @ and ;macro'''
+new = '''macro: htab-next ( i htab -- i' ) swap 1+ swap drop ;macro'''
+test = "$GFORTH tests/lib/htab.fs"
+reason = "the probe does not wrap at the last slot"
+
+[[fault]]
+id = "ip-htab-put-uncounted"
+file = "src/lib/htab.fs"
+old = '''macro: htab-put ( n i htab -- ) 1 over htab-entries +! htab-slot swap 1+ swap u32! ;macro'''
+new = '''macro: htab-put ( n i htab -- ) 0 over htab-entries +! htab-slot swap 1+ swap u32! ;macro'''
+test = "$GFORTH tests/lib/htab.fs"
+reason = "an entry put is not counted: the table never grows"
+
+[[fault]]
+id = "ip-hash-step-no-mix"
+file = "src/lib/hash32.fs"
+old = '''macro: hash-step ( h x -- h' ) xor u32-mask and hash-fmix ;macro'''
+new = '''macro: hash-step ( h x -- h' ) xor u32-mask and ;macro'''
+test = "$GFORTH tests/lib/hash32.fs"
+reason = "a step is a bare XOR"
+
+[[fault]]
+id = "ip-lb-half-high"
+file = "src/lib/bits.fs"
+old = '''macro: lb-half ( lo hi mid below? -- lo' hi' ) if 1+ rot drop swap else nip then ;macro'''
+new = '''macro: lb-half ( lo hi mid below? -- lo' hi' ) if rot drop swap else nip then ;macro'''
+test = "$GFORTH tests/lib/bits.fs"
+reason = "the search does not pass the middle"
+
+[[fault]]
+id = "ip-memo-value-in-key"
+file = "src/lib/memo.fs"
+old = '''macro: memo-value-at ( n memo -- a-addr )
+  tuck memo-entry swap memo-kcells @ cells + ;macro'''
+new = '''macro: memo-value-at ( n memo -- a-addr )
+  tuck memo-entry swap memo-kcells @ drop ;macro'''
+test = "$GFORTH tests/lib/memo.fs"
+reason = "a value lies over its key"
+
+[[fault]]
+id = "ip-data-known-always"
+file = "src/core/expr-data.fs"
+old = '''macro: lf-data-known? ( data -- flag ) lf-data-loose lf-data-ranges 1- <> ;macro'''
+new = '''macro: lf-data-known? ( data -- flag ) lf-data-loose drop true ;macro'''
+test = "$GFORTH tests/core/expr-data.fs"
+reason = "a node without data counts as known"
+
+[[fault]]
+id = "ip-data-loose-flags"
+file = "src/core/expr-data.fs"
+old = '''macro: lf-data-loose ( data -- range )
+  lf-data-range-shift rshift lf-data-ranges 1- and ;macro'''
+new = '''macro: lf-data-loose ( data -- range )
+  8 rshift lf-data-ranges 1- and ;macro'''
+test = "$GFORTH tests/core/expr-data.fs"
+reason = "the flags are read into the loose range"
+
+[[fault]]
+id = "ip-term-input-last"
+file = "src/core/terms.fs"
+old = '''macro: lf-term-input? ( index -- flag ) lf-term-base u< ;macro'''
+new = '''macro: lf-term-input? ( index -- flag ) lf-term-base u> 0= ;macro'''
+test = "$GFORTH tests/core/constant-term-boundary.fs"
+reason = "the first scratch term counts as input"
+
+[[fault]]
+id = "ip-tin-leaf-plain"
+file = "src/core/terms.fs"
+old = '''macro: lf-tin-plain? ( x -- flag ) lf-tin-leaf-bit lf-tin-modes or and 0= ;macro'''
+new = '''macro: lf-tin-plain? ( x -- flag ) lf-tin-modes and 0= ;macro'''
+test = "$GFORTH tests/core/check-declaration-ndjson.fs"
+reason = "a leaf is read as a record of two children"
+
+[[fault]]
+id = "ip-tin-live-past"
+file = "src/core/terms.fs"
+old = '''macro: lf-tin-live? ( index -- flag ) lf-term-view lf-tview-live @ u< ;macro'''
+new = '''macro: lf-tin-live? ( index -- flag ) lf-term-view lf-tview-live @ 2drop true ;macro'''
+test = "$GFORTH tests/core/check-declaration-ndjson.fs"
+reason = "a node past the input in use is valid"
+
+[[fault]]
+id = "ip-tnode-any"
+file = "src/core/terms.fs"
+old = '''macro: lf-tnode-same ( n key htab -- flag ) drop swap lf-tleaf lf-tleaf-node @ = ;macro'''
+new = '''macro: lf-tnode-same ( n key htab -- flag ) drop swap 2drop true ;macro'''
+test = "$GFORTH tests/core/check-declaration-ndjson.fs"
+reason = "any leaf with the hash is the leaf sought"
+
+[[fault]]
+id = "ip-tin-other-leaf"
+file = "src/core/terms.fs"
+old = '''macro: lf-tin-other@ ( index x -- first second )
+  dup lf-tin-leaf? if drop lf-tin-leaf@ else lf-tin-moded@ then ;macro'''
+new = '''macro: lf-tin-other@ ( index x -- first second )
+  dup lf-tin-leaf? if lf-tin-moded@ else lf-tin-moded@ then ;macro'''
+test = "$GFORTH tests/core/check-declaration-ndjson.fs"
+reason = "a leaf is read by its mode bits"
+
+[[fault]]
+id = "ip-term-u32-wide"
+file = "src/core/terms.fs"
+old = '''macro: lf-term-u32? ( x -- flag ) u32-mask u> 0= ;macro'''
+new = '''macro: lf-term-u32? ( x -- flag ) drop true ;macro'''
+test = "$GFORTH tests/core/terms.fs"
+reason = "a field that needs more than 32 bits is cut off"
+
+[[fault]]
+id = "ip-mhead-more-on"
+file = "src/kernel/mixed-head.fs"
+old = '''macro: lf-mhead-more? ( node count -- flag )
+  lf-term-capacity < swap lf-mhead-app? and ;macro'''
+new = '''macro: lf-mhead-more? ( node count -- flag )
+  lf-term-capacity < nip ;macro'''
+test = "$GFORTH tests/core/mixed-head.fs"
+reason = "the walk down a spine goes past its head"
+
+[[fault]]
+id = "ip-tin-leaf-never"
+file = "src/core/terms.fs"
+old = '''macro: lf-tin-leaf? ( x -- flag ) lf-tin-leaf-bit and 0<> ;macro'''
+new = '''macro: lf-tin-leaf? ( x -- flag ) lf-tin-leaf-bit and drop false ;macro'''
+test = "$GFORTH tests/core/check-declaration-ndjson.fs"
+reason = "a leaf is read as a record in halves"
+
+[[fault]]
+id = "ip-tin-record-even"
+file = "src/core/terms.fs"
+old = '''macro: lf-tin-record? ( index -- flag ) dup 1 and 0<> swap lf-term-input? and ;macro'''
+new = '''macro: lf-tin-record? ( index -- flag ) dup 1 and 0= swap lf-term-input? and ;macro'''
+test = "$GFORTH tests/core/check-declaration-ndjson.fs"
+reason = "the parity that marks a node of the compact tier, inverted"
+
+[[fault]]
+id = "ip-shared-tag-inverted"
+file = "src/core/terms.fs"
+old = '''macro: lf-term-shared-tag? ( tag -- flag )
+  lf-term-tag-bit lf-term-unshared-tags @ and 0= ;macro'''
+new = '''macro: lf-term-shared-tag? ( tag -- flag )
+  lf-term-tag-bit lf-term-unshared-tags @ and 0<> ;macro'''
+test = "$GFORTH tests/core/terms.fs"
+reason = "the kinds that are never shared are, and the others are not"
+
+[[fault]]
+id = "ip-outcome-any"
+file = "src/lib/outcome.fs"
+old = '''macro: outcome? ( n -- flag ) outcome-ok outcome-full 1+ within ;macro'''
+new = '''macro: outcome? ( n -- flag ) drop true ;macro'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "any number is an outcome"
+
+[[fault]]
+id = "ip-sort-signed-flag"
+file = "src/lib/sort.fs"
+old = '''macro: sort-signed ( n1 n2 -- n ) 2dup = if 2drop 0 else < 2* 1+ then ;macro'''
+new = '''macro: sort-signed ( n1 n2 -- n ) 2dup = if 2drop 0 else < then ;macro'''
+test = "$GFORTH tests/lib/sort.fs"
+reason = "smaller and equal keys give 0 or -1 only: a larger one passes for equal"
+
+[[fault]]
+id = "ip-htab-frozen-never"
+file = "src/lib/htab.fs"
+old = '''macro: htab-frozen? ( htab -- flag ) htab-frozen @ ;macro'''
+new = '''macro: htab-frozen? ( htab -- flag ) drop false ;macro'''
+test = "$GFORTH tests/lib/htab.fs"
+reason = "a frozen table is counted in: tasks write what they share"
+
+[[fault]]
+id = "ip-htab-start-raw"
+file = "src/lib/htab.fs"
+old = '''macro: htab-start ( h htab -- i ) htab-mask @ and ;macro'''
+new = '''macro: htab-start ( h htab -- i ) drop ;macro'''
+test = "$GFORTH tests/lib/htab.fs"
+reason = "a probe starts at the bare hash, past the last slot"
+
+[[fault]]
+id = "ip-env-mine-any"
+file = "src/kernel/environment.fs"
+old = '''macro: lf-env-mine? ( env -- flag )
+  lf-envh-identity @ lf-env-cand lf-cand-identity @ = ;macro'''
+new = '''macro: lf-env-mine? ( env -- flag )
+  lf-envh-identity @ lf-env-cand 2drop true ;macro'''
+test = "$GFORTH tests/core/environment.fs"
+reason = "another environment's candidate counts as this one's"
+
+[[fault]]
+id = "ip-env-over-any"
+file = "src/kernel/environment.fs"
+old = '''macro: lf-env-over? ( env -- flag ) lf-envh-input @ lf-input-fingerprint = ;macro'''
+new = '''macro: lf-env-over? ( env -- flag ) lf-envh-input @ drop true ;macro'''
+test = "$GFORTH tests/core/environment.fs"
+reason = "an environment is read over another input"
+
+[[fault]]
+id = "ip-open-abstract-never"
+file = "src/kernel/mixed-open.fs"
+old = '''macro: lf-open-abstract? ( frames -- flag ) lf-open-mode lf-open-mode-abstract = ;macro'''
+new = '''macro: lf-open-abstract? ( frames -- flag ) lf-open-mode drop false ;macro'''
+test = "$GFORTH tests/core/mixed-instantiate.fs"
+reason = "an abstraction runs as an instantiation"
+
+[[fault]]
+id = "ip-rmemo-scratch-never"
+file = "src/kernel/replace-memo.fs"
+old = '''macro: lf-rmemo-scratch? ( memo -- flag ) lf-rmemo-stamp @ 0< ;macro'''
+new = '''macro: lf-rmemo-scratch? ( memo -- flag ) lf-rmemo-stamp @ drop false ;macro'''
+test = "$GFORTH tests/core/mixed-instantiate.fs"
+reason = "a scratch entry is taken for the table's"
+
+[[fault]]
+id = "ip-rebuild-binder-any"
+file = "src/kernel/mixed-rebuild.fs"
+old = '''macro: lf-rebuild-binder? ( node -- flag ) lf-term-tag@ lf-term-binder-tag? ;macro'''
+new = '''macro: lf-rebuild-binder? ( node -- flag ) lf-term-tag@ drop false ;macro'''
+test = "$GFORTH tests/core/mixed-instantiate.fs"
+reason = "no node is rebuilt as a binder"
+
+[[fault]]
+id = "ip-store-at-count"
+file = "src/lib/store.fs"
+old = '''macro: store-at? ( index store -- flag )
+  dup store-capacity @ swap store-count @ tuck u< 0= -rot u< and ;macro'''
+new = '''macro: store-at? ( index store -- flag )
+  dup store-capacity @ swap store-count @ tuck u< 0= -rot u> 0= and ;macro'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "the number after the last record is valid"
+
+[[fault]]
+id = "ip-store-check-no-limit"
+file = "src/lib/store.fs"
+old = '''macro: store-check ( store -- x )
+  dup store-capacity @ over store-width @ xor over store-base @ xor invert
+  over store-block @ xor swap store-limit @ xor ;macro'''
+new = '''macro: store-check ( store -- x )
+  dup store-capacity @ over store-width @ xor over store-base @ xor invert
+  over store-block @ xor swap drop ;macro'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "the seal does not see the limit"
+
+[[fault]]
+id = "ip-memo-probe-three-keys"
+file = "src/lib/memo.fs"
+old = '''macro: memo-probe? ( k1 k2 memo -- key memo true | false )
+  dup memo-kcells @ 3 < if memo-probe! true else drop 2drop false then ;macro'''
+new = '''macro: memo-probe? ( k1 k2 memo -- key memo true | false )
+  dup memo-kcells @ 4 < if memo-probe! true else drop 2drop false then ;macro'''
+test = "$GFORTH tests/lib/memo.fs"
+reason = "a memo of three key cells is probed with two"
+
+[[fault]]
+id = "ip-env-limit-self"
+file = "src/kernel/environment.fs"
+old = '''macro: lf-env-limit ( -- i ) lf-env-cand lf-cand-decl @ ;macro'''
+new = '''macro: lf-env-limit ( -- i ) lf-env-cand lf-cand-decl @ 1+ ;macro'''
+test = "$GFORTH tests/core/environment.fs"
+reason = "a declaration under check sees itself"
+
+[[fault]]
+id = "ip-input-fingerprint-none"
+file = "src/core/input.fs"
+old = '''macro: lf-input-fingerprint ( -- h ) lf-input-state lf-inrec-fingerprint @ ;macro'''
+new = '''macro: lf-input-fingerprint ( -- h ) lf-input-state lf-inrec-fingerprint drop 0 ;macro'''
+test = "$GFORTH tests/core/environment.fs"
+reason = "an environment is read over any other input"

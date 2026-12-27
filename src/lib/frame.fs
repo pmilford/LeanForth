@@ -93,6 +93,7 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
 require ./bounds.fs
 require ./outcome.fs
 require ./portability.fs
+require ./macro.fs
 require ./module.fs
 
 lf-lib-private module-open
@@ -150,12 +151,12 @@ lf-lib set-current
 \ saved) and frame-drop (n cells) take cells saved by the same visit.
 -4111 constant frame-overrun
 lf-lib-private set-current
-: frame-top ( frames -- addr ) dup frame-used @ cells swap frame-block @ + ;
-: frame-held? ( frames -- flag ) dup frame-used @ swap frame-capacity @ u< ;
+macro: frame-top ( frames -- addr ) dup frame-used @ cells swap frame-block @ + ;macro
+macro: frame-held? ( frames -- flag ) dup frame-used @ swap frame-capacity @ u< ;macro
 lf-lib set-current
 : frame-save ( x frames -- )
   dup frame-held? 0= if frame-overrun throw then tuck frame-top ! 1 swap frame-used +! ;
-: frame-restore ( frames -- x ) -1 over frame-used +! frame-top @ ;
+macro: frame-restore ( frames -- x ) -1 over frame-used +! frame-top @ ;macro
 : frame-pick ( i frames -- x ) frame-top swap 1+ cells - @ ;
 : frame-drop ( n frames -- ) frame-used swap negate swap +! ;
 \ Room for n more cells: true, or false when the heap refuses the larger

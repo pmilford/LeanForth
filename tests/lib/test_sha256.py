@@ -43,12 +43,14 @@ BITS = ROOT / "src" / "lib" / "bits.fs"
 DECIMAL = ROOT / "src" / "lib" / "decimal.fs"
 BOUNDS = ROOT / "src" / "lib" / "bounds.fs"
 OUTCOME = ROOT / "src" / "lib" / "outcome.fs"
+TEXTS = ROOT / "src" / "lib" / "texts.fs"
+MACRO = ROOT / "src" / "lib" / "macro.fs"
 # The documented interface: the hashing words and FIPS 180-4's functions.
 PUBLIC = {"/sha256", "sha256:", "sha256-init", "sha256-update", "sha256-line", "sha256-final",
           "sha256-hex", "sha-digest-bytes", "sha-w32", "sha-shr", "sha-rotr", "sha-ch",
           "sha-maj", "sha-big-sigma0", "sha-big-sigma1", "sha-small-sigma0",
           "sha-small-sigma1"}
-DEFINERS = {":", "constant", "create", "begin-structure", "field:", "+field", "variable",
+DEFINERS = {":", "macro:", "constant", "create", "begin-structure", "field:", "+field", "variable",
             "value", "2constant"}
 SEED = int(os.environ.get("LF_SHA256_SEED", "20261103"))
 ABC = hashlib.sha256(b"abc").hexdigest()
@@ -94,7 +96,7 @@ def defined_names(text):
     words, public, names, compiling = source_words(text), False, {}, False
     for i, word in enumerate(words):
         low = word.lower()
-        if low == ";":
+        if low in (";", ";macro"):
             compiling = False
         elif compiling:
             continue   # a defining word inside a definition defines nothing now
@@ -104,7 +106,7 @@ def defined_names(text):
             public = words[i - 1].lower() == "lf-lib"
         elif low in DEFINERS and i + 1 < len(words):
             names[words[i + 1].lower()] = public
-            compiling = low == ":"
+            compiling = low in (":", "macro:")
     return names
 
 
@@ -160,7 +162,7 @@ class Sha256Standalone(unittest.TestCase):
             folder = Path(scratch)
             self.assertFalse(folder.resolve().is_relative_to(ROOT.resolve()))
             (folder / "lib").mkdir()
-            for source in (LIBRARY, PORTABILITY, MODULE, BITS, DECIMAL, BOUNDS, OUTCOME):
+            for source in (LIBRARY, PORTABILITY, MODULE, BITS, DECIMAL, BOUNDS, OUTCOME, TEXTS, MACRO):
                 shutil.copy(source, folder / "lib" / source.name)
             (folder / "example.fs").write_text("require lib/sha256.fs\n" + header_example())
             self.assertEqual(gforth(["example.fs"], cwd=folder), [ABC])

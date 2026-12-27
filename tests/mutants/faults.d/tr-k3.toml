@@ -184,7 +184,7 @@ reason = "the file's own names passed by inside an imported constant"
 [[fault]]
 id = "k3-lookup-ignored"
 file = "src/bridge/session.fs"
-old = '''  ks-over @ ?dup if execute else kenv-finds then'''
+old = '''  ks-over over-find @ ?dup if execute else kenv-finds then'''
 new = '''  kenv-finds'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "pass 2's imports taken from the exported view"
@@ -192,7 +192,7 @@ reason = "pass 2's imports taken from the exported view"
 [[fault]]
 id = "k3-visible-ignored"
 file = "src/bridge/session.fs"
-old = '''  ks-over cell+ @ ?dup if execute exit then
+old = '''  ks-over over-visible @ ?dup if execute exit then
 '''
 new = ''''''
 test = "$GFORTH tests/bridge/recheck.fs"
@@ -333,7 +333,7 @@ reason = "pass 1 looks for the block's own names in the Environment"
 [[fault]]
 id = "k3-mine-hook-lost"
 file = "src/bridge/session.fs"
-old = '''  ks-over 2 cells + @ ?dup if cl-mine! then ;'''
+old = '''  mine-hook @ ?dup if cl-mine! then ;'''
 new = ''' ;'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "the names a declaration uses are looked up by their text alone"

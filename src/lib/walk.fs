@@ -46,6 +46,7 @@ require ./bounds.fs
 require ./node.fs
 require ./outcome.fs
 require ./portability.fs
+require ./macro.fs
 require ./module.fs
 
 \ The words of this file are public, in lf-lib, except
@@ -134,7 +135,7 @@ max-n 1 cells / constant walk-most-cells
   dup walk-heap @ ?dup if free drop then 0 over walk-heap ! 0 over walk-pending !
   dup walk-room @ swap walk-capacity ! ;
 : walk-room? ( walk -- flag ) 1 swap walk-room-for? ;
-: walk-top ( walk -- addr ) dup walk-pending @ cells swap walk-stack + ;
+macro: walk-top ( walk -- addr ) dup walk-pending @ cells swap walk-stack + ;macro
 : walk-push ( index walk -- flag )
   dup walk-room? if tuck walk-top ! 1 swap walk-pending +! true else 2drop false then ;
 : walk-push-pair ( node context walk -- flag )

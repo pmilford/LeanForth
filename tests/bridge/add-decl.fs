@@ -302,8 +302,10 @@ T{ env1 ref s" sd" prop A 1 def add drop ks-relaxed? -> false }T
 env1 ref s" uf" 0 self add relaxed constant env-uf
 T{ env-uf ref s" uf" in? -> true }T
 \ A lone partial definition and an unsafe opaque do not know their own name.
-T{ env1 ref s" pf" 2 self add exc# ks-relaxed? -> 0 false }T
-T{ env1 ref s" of" A s" of" cst 1 opq add exc# -> 0 }T
+\ (The kernel, which would say the same, is not asked: it has no reason for it.)
+: unasked ( kenv decl -- n flag ) lf-diag-clear add exc#  ks-code 0= ;
+T{ env1 ref s" pf" 2 self unasked ks-relaxed? -> 0 true false }T
+T{ env1 ref s" of" A s" of" cst 1 opq unasked -> 0 true }T
 \ The own name in the value, given universe levels it does not have.
 : at-level ( c-addr u -- e ) nm zero 0 box list-cons expr-mk-const ;
 T{ env1 ref s" cu" A s" cu" at-level 0 def add
@@ -362,7 +364,7 @@ T{ s" U" prop type0 0 def run-of -> outcome-rejected false }T
 \ A call that never reaches the kernel is not relaxed because the last one was.
 T{ e0 @ s" U" prop 1 ax add relaxed drop e0 @ 4 box add drop ks-relaxed? -> false }T
 \ A name of the group in a type is unknown.
-T{ env1 ref s" p" s" q" 2 member s" q" s" p" cst A 2 def decl-val dup inc two-of add exc# -> 0 }T
+T{ env1 ref s" p" s" q" 2 member s" q" s" p" cst A 2 def decl-val dup inc two-of unasked -> 0 true }T
 T{ e0 @ 4 box add s" is not checked: quotient declarations" says? -> true }T
 \ An inductive declaration is reported by its first type's name; one of no type by none.
 : induct-of ( types -- decl ) none 1 box rot 6 3 1 alloc-ctor 2 field! 1 field! 0 field! ;
@@ -482,7 +484,13 @@ T{ lf-diag-quot-eq ruled? lf-diag-already-declared ruled? lf-diag-not-defeq rule
    -> false false true }T
 s" u" nm kd kd-name !
 : site ( -- c-addr ) c" test" ;
-T{ 0 0 site lf-diag-unknown-constant lf-diag-note refused-exc obj-tag -> 12 }T
+\ Lean's unknownConstant for a name that the Environment lacks; for one that it has, which the kernel
+\ was not given, LeanForth's own words.
+env1 kd kd-kenv !
+: unknown-tag ( id -- tag ) lf-diag-clear 0 site lf-diag-unknown-constant lf-diag-note refused-exc obj-tag ;
+: id-in-env1 ( -- id )
+  0 lf-input-count 0 ?do i lf-input-name lean-name find+ if drop i lf-input-name leave then loop ;
+T{ 0 unknown-tag  id-in-env1 dup 0<> swap unknown-tag -> 0 true 12 }T
 \ A session that did not open, for no limit: no verdict.
 T{ env1 d-t 0 call-start outcome-rejected unopened swap 0 ctor-get string-text
    s" 't' is not checked: the kernel's step ended without a verdict: rejected" search nip nip

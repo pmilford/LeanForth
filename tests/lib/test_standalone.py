@@ -111,7 +111,7 @@ class Standalone(unittest.TestCase):
 
     def test_every_file_loads_alone_and_restores_the_interpreter(self):
         files = sorted(p.name for p in LIB.glob("*.fs"))
-        self.assertEqual(len(files), 53)
+        self.assertEqual(len(files), 54)
         for name in files:
             folder = self.folder(name)
             # Ends in decimal: under make coverage Gforth writes its block counts with "."
@@ -195,9 +195,9 @@ def base_dependent_numbers(text):
             i += 1
         elif word == "decimal" and not colon and [w.lower() for w in words[max(i - 2, 0):i]] == ["base", "@"]:
             return found
-        elif word in (":", ":noname"):
+        elif word in (":", ":noname", "macro:"):
             colon = True
-        elif word == ";":
+        elif word in (";", ";macro"):
             colon = False
         elif NUMBER.match(word) and word.rstrip(".") not in ("0", "1", "-1"):
             found.append(words[i])

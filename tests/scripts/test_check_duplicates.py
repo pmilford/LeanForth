@@ -121,6 +121,12 @@ class Groups(unittest.TestCase):
         user = ": aux-then " + BODY.replace("ok?", "ok?") + " ;\n"
         self.assertEqual(len(groups({"src/lib/o.fs": lib, "src/b.fs": user})), 1)
 
+    def test_a_macro_is_a_definition(self):
+        """lib/macro.fs: a word compiled in place is a copy as a colon definition is."""
+        a = "macro: a ( x -- y ) " + BODY + " ;macro\n: c 1 ;\n"
+        self.assertEqual([d[0] for d in cd.definitions_of_text(a)[0]], ["a", "c"])
+        self.assertEqual(len(groups({"src/a.fs": a, "src/b.fs": ": b " + BODY + " ;\n"})), 1)
+
     def test_comment_difference_does_not_matter(self):
         a = ": a ( x -- y ) " + BODY + " ;\n"
         b = ": b \\ other\n " + BODY + " ;\n"

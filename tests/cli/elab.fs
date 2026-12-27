@@ -820,7 +820,7 @@ T{ ' good beside-text s" p: accepted" holds -> 4 true }T
 : timed ( xt -- n c-addr u ) fresh ['] with-times >string-execute  0 to-times-off ;
 T{ ' good timed s\" \ntimes, processor and wall:\n  the seeds: 0.000 s, 0.000 s\n  the imports: 0.000 s, 0.000 s\n  Lean's code: " holds -> 0 true }T
 T{ ' imports timed s"  s (1 constants)" holds -> 0 true }T
-T{ ' good timed s" the file's own checked: " holds -> 0 true }T
+T{ ' good timed s"   the file's own: " holds -> 0 true }T
 T{ ' good timed s"  s (3 constants)" holds -> 0 true }T
 T{ ' good timed s" second check" holds -> 0 false }T
 T{ ' wrong timed s"   in all: " holds -> 1 true }T
@@ -839,8 +839,8 @@ T{ ' good s" times" says -> 0 false }T
   ." times, processor and wall:" cr
   ."   the seeds: 1.100 s, 2.100 s" cr ."   the imports: 1.200 s, 2.200 s" cr
   ."   Lean's code: 1.300 s, 2.300 s" cr
-  ."   imported constants checked: 1.400 s, 2.400 s (5 constants)" cr
-  ."   the file's own checked: 1.500 s, 2.500 s (6 constants)" cr ;
+  ."   imported constants: 1.400 s, 2.400 s (5 constants)" cr
+  ."   the file's own: 1.500 s, 2.500 s (6 constants)" cr ;
 : second-lines ( -- )
   ."   imported constants, second check: 1.600 s, 2.600 s (7 constants)" cr
   ."   the file's own, second check: 1.700 s, 2.700 s (8 constants)" cr ;
@@ -1100,14 +1100,29 @@ T{ ' unsupported elab-of s" u: not supported yet" many  ' dropped elab-of s" acc
 \ With --json the summary object is always the last line, with the reason and the status.
 T{ ' ends-late s\" {\"format\":\"leanforth-elab-report\",\"version\":\"0.1\",\"stopped\":\"the file ended the process itself\",\"leanErrorsShown\":false,\"accepted\":1," by-json -> 2 true }T
 T{ ' ends-itself s\" \"wrongAttempts\":0,\"status\":2}\n" by-json -> 2 true }T
-\ No line says "accepted" over a session that has an import assumed (ADR 0024): a fault, in a run
-\ that ends and in one cut short.
+\ No line says "accepted" or "relaxed" over a session that has an import assumed (ADR 0024): a fault, in
+\ a run that ends and in one cut short. Two locks, each alone: the session's count, and the mark on a
+\ slot that the declaration rests on.
 : assumed-in ( -- ) 1 ks ks-assumed ! ;
-: over-assumed ( -- ) good assumed-in ;
+: marked-in ( -- ) lf-input-count kss-base# ?do i assumed! loop ;
+: by-count ( -- c-addr u )
+  s" error: internal fault: an import was taken unchecked (the session); nothing of the file counts" ;
+: by-mark ( -- c-addr u )
+  s" error: internal fault: an import was taken unchecked (a slot); nothing of the file counts" ;
+: over-assumed ( -- ) good assumed-in ;   : over-marked ( -- ) good marked-in ;
 : late-assumed ( -- ) truth add assumed-in  0 io-exit ;
-T{ ' over-assumed s" error: internal fault: an import was taken unchecked; nothing of the file counts" says
-   ' over-assumed s" : accepted" says  ' late-assumed s" : accepted" says -> 5 true 5 false 5 false }T
-T{ ' over-assumed zero-counts by-json  ' late-assumed zero-counts by-json -> 5 true 5 true }T
+: late-marked ( -- ) truth add marked-in  0 io-exit ;
+T{ ' over-assumed by-count says  ' over-marked by-mark says -> 5 true 5 true }T
+T{ ' over-assumed s" : accepted" says  ' over-marked s" : accepted" says
+   ' late-assumed s" : accepted" says  ' late-marked s" : accepted" says
+   -> 5 false 5 false 5 false 5 false }T
+T{ ' over-assumed zero-counts by-json  ' over-marked zero-counts by-json
+   ' late-assumed zero-counts by-json  ' late-marked zero-counts by-json
+   -> 5 true 5 true 5 true 5 true }T
+: relaxed-assumed ( -- ) relaxed-two assumed-in ;   : relaxed-marked ( -- ) relaxed-two marked-in ;
+T{ ' relaxed-assumed by-count says  ' relaxed-marked by-mark says
+   ' relaxed-assumed s" : relaxed" says  ' relaxed-marked s" : relaxed" says
+   -> 5 true 5 true 5 false 5 false }T
 \ What the file printed without an end of line does not reach the first line of the report.
 : leaves-open ( -- ) ." {forged" good ;
 T{ ' leaves-open s\" {forged\n\n{\"declaration\":\"p\"" by-json -> 0 true }T

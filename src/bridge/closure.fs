@@ -52,6 +52,9 @@
 \       find does not know them; a constant that e needs may not use them
 \   cl-mine! ( xt -- )   another test of the names to pass by, xt ( name -- flag ), which
 \       may refuse (cl-refuse); cl-start gives the test of cl-own-names!'s List back
+\   cl-bare! ( xt -- )    xt ( name -- flag ) asked of a name that find does not know:
+\       true, what uses it is written with the name alone, which the kernel then does not
+\       know either; false, the closure is refused (cl-start: false for each)
 \   cl-again ( -- )       after a refusal, the closure is ok again: the constants met and
 \       not written have failed, and a cl-dump that reaches one of them refuses with the
 \       same outcome, reason and culprit, writing nothing (a caller that goes on)
@@ -64,9 +67,9 @@
 \   once cl-emit! ( emit -- )  another emit hook from now on; cl-done ( -- n ) the
 \   constants
 \       written; cl-free ( -- ) every name and mark let go.
-\ Refused as invalid: a name find does not know; a constant that is unsafe or
-\ partial under a safe one, met before or not (Lean's kernel refuses that; under one that
-\ is so itself it is dumped as any other); a block member of
+\ Refused as invalid: a name find does not know (but for cl-bare!); a constant that is
+\ unsafe or partial under a safe one, met before or not (Lean's kernel refuses that; under
+\ one that is so itself it is dumped as any other); a block member of
 \ another kind or unsafe; a type without recursors; a malformed list, rule or
 \ expression; a constant that its own dump did not write (a constructor its type does not
 \ list, a recursor of no inductive type, a type whose "all" list lacks it).
@@ -112,6 +115,7 @@ begin-structure /cl
   field: cl-mine-xt         \ the test of the names cl-deps passes by
   field: cl-pass-xt         \ the one in use: that, or none inside a constant
   field: cl-had-xt          \ whether the caller has a constant already
+  field: cl-bare-xt         \ whether a name without a constant may stay one
   field: cl-asking          \ true: what uses the constants met is unsafe or partial
   field: cl-written         \ the constants written
   field: cl-unit-refused    \ true: the emit hook refused the last unit
@@ -365,7 +369,7 @@ lf-bridge-private set-current
   c left-out? cl-asking!  c dump-info  before cl-asking! ;
 : (dump) ( name -- )
   cl-ok? 0= if drop exit then
-  dup const@ 0= if unknown exit then
+  dup const@ 0= if dup cl cl-bare-xt @ execute if drop else unknown then exit then
   dup may-use? if nip dump-asking else drop withheld then ;
 ' (dump) is cl-dump
 
@@ -396,6 +400,7 @@ lf-bridge set-current
 : cl-emit! ( emit -- ) cl cl-emit-xt ! ;
 : cl-own-names! ( names -- ) cl cl-own ! ;
 : cl-had! ( xt -- ) cl cl-had-xt ! ;
+: cl-bare! ( xt -- ) cl cl-bare-xt ! ;
 : cl-again ( -- )
   cl-ok? if exit then
   failure+ ['] failed-mark open-each
@@ -419,7 +424,8 @@ lf-bridge set-current
 ' cl-free context-teardown
 : cl-start ( find recs emit -- )
   cl-free cl /cl erase cl-emit! cl cl-recs-xt ! cl cl-find-xt !
-  0 box cl-own-names! ['] listed-own? cl-mine!  ['] none-pass cl-had!
+  0 box cl-own-names! ['] listed-own? cl-mine!
+  ['] none-pass cl-had!  ['] none-pass cl-bare!
   names-made stores-made ;
 bridge-close
 base !

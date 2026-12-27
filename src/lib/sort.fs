@@ -74,6 +74,7 @@
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./portability.fs
+require ./macro.fs
 require ./bounds.fs
 require ./outcome.fs
 require ./u32.fs
@@ -134,17 +135,17 @@ lf-lib set-current
 \ u address units of records instead of the heap.
 : sorter-buffer! ( addr u sorter -- ) tuck sorter-room ! sorter-buffer ! ;
 \ Orders of signed and unsigned values: -1, 0 or 1.
-: sort-signed ( n1 n2 -- n ) 2dup = if 2drop 0 else < 2* 1+ then ;
+macro: sort-signed ( n1 n2 -- n ) 2dup = if 2drop 0 else < 2* 1+ then ;macro
 : sort-unsigned ( u1 u2 -- n ) 2dup = if 2drop 0 else u< 2* 1+ then ;
 lf-lib-private set-current
 
 \ ---- The comparison: whether the earlier record goes after the later,
 \ the depth checked after each key word and after the order, before their
 \ results are used.
-: sort-size ( sorter -- u ) sorter-size @ ;
+macro: sort-size ( sorter -- u ) sorter-size @ ;macro
 : sort-fetched ( a-addr xt -- x )
   depth >r execute depth r> 1- <> if sort-unbalanced throw then ;
-: sort-key ( a-addr sorter -- x ) sorter-fetch @ ?dup if sort-fetched then ;
+macro: sort-key ( a-addr sorter -- x ) sorter-fetch @ ?dup if sort-fetched then ;macro
 : sort-keys ( a-addr1 a-addr2 sorter -- x1 x2 ) tuck sort-key >r sort-key r> ;
 : sort-compare ( a-addr1 a-addr2 sorter -- n )
   dup >r sort-keys r> sorter-order @ execute ;

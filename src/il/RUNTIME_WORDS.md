@@ -13,7 +13,7 @@ into the address. Names follow the rule of the design: Lean's C name without
 does (`a1 a2 f apply-2`). x is any value (a boxed scalar `2n+1` or an object), o an
 object, u8 a flag 0 or 1, u a raw scalar, `b` marks a borrowed argument (not consumed).
 
-On Gforth 1.0 the short runtime words (`macro:` in `src/rt/words.fs`) are compiled in
+On Gforth 1.0 the short runtime words (`rt-macro:`, `src/rt/words.fs`, on `src/lib/macro.fs`) are compiled in
 place wherever `COMPILE,` meets them, so `emit.fs` names them as it names any other word.
 An immediate word is executed when a body is compiled instead of being compiled;
 `decls.fs`'s `rt-callable` and `rt:` give callers outside compiled

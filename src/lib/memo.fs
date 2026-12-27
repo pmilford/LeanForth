@@ -77,6 +77,7 @@
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./portability.fs
+require ./macro.fs
 require ./bounds.fs
 require ./outcome.fs
 require ./u32.fs
@@ -105,11 +106,13 @@ lf-lib-private set-current
 
 \ ---- Entries, keys and their hashes.
 : memo-unit ( memo -- au ) dup memo-kcells @ swap memo-vcells @ + cells ;
-: memo-entry ( n memo -- a-addr ) memo-entries slab-at ;
-: memo-value-at ( n memo -- a-addr ) tuck memo-entry swap memo-kcells @ cells + ;
+macro: memo-entry ( n memo -- a-addr ) memo-entries slab-at ;macro
+macro: memo-value-at ( n memo -- a-addr )
+  tuck memo-entry swap memo-kcells @ cells + ;macro
 \ A cell into a hash: its low 32 bits, then its high bits when any is set
 \ (two shifts: one by the cell's width would be ambiguous on a 32-bit host).
-: memo-mix ( h x -- h' ) tuck hash-step swap 16 rshift 16 rshift ?dup if hash-step then ;
+macro: memo-mix ( h x -- h' )
+  tuck hash-step swap 16 rshift 16 rshift ?dup if hash-step then ;macro
 : memo-hash ( key memo -- h ) memo-kcells @ 0 -rot ['] memo-mix cells-each ;
 \ The table's hooks: entry n's hash, and whether its key is the one at key
 \ (the table is the memo's first field, so htab is the memo).
@@ -156,7 +159,8 @@ lf-lib set-current
 lf-lib-private set-current
 
 \ ---- Finding: entry n, or the empty slot i where key belongs.
-: memo-look ( key memo -- n true | i false ) 2dup memo-hash swap memo-table htab-find ;
+macro: memo-look ( key memo -- n true | i false )
+  2dup memo-hash swap memo-table htab-find ;macro
 : memo-valid? ( a-addr memo -- flag ) memo-check @ ?dup if execute else drop true then ;
 : memo-found ( n memo -- a-addr | 0 )
   tuck memo-value-at tuck swap memo-valid? 0= if drop 0 then ;
@@ -195,8 +199,8 @@ lf-lib-private set-current
 \ ---- Keys of one or two cells on the stack; a memo of more key cells
 \ has no such key (the probe holds two cells).
 : memo-probe! ( k1 k2 memo -- key memo ) dup >r memo-probe tuck cell+ ! tuck ! r> ;
-: memo-probe? ( k1 k2 memo -- key memo true | false )
-  dup memo-kcells @ 3 < if memo-probe! true else drop 2drop false then ;
+macro: memo-probe? ( k1 k2 memo -- key memo true | false )
+  dup memo-kcells @ 3 < if memo-probe! true else drop 2drop false then ;macro
 lf-lib set-current
 : memo-at ( k1 k2 memo -- a-addr | 0 ) memo-probe? if memo-find else 0 then ;
 : memo-claim ( k1 k2 memo -- a-addr outcome )

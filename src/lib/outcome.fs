@@ -29,6 +29,7 @@
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./module.fs
+require ./macro.fs
 get-current lf-lib set-current   \ every word below is public, in lf-lib
 0 constant outcome-ok           \ succeeded; for a comparison, shown equal
 1 constant outcome-invalid      \ malformed input or corrupted state
@@ -38,11 +39,11 @@ get-current lf-lib set-current   \ every word below is public, in lf-lib
 5 constant outcome-unsupported  \ uses a feature LeanForth does not implement yet
 6 constant outcome-full         \ out of room: a store, stack, depth or size limit
 
-: outcome? ( n -- flag ) outcome-ok outcome-full 1+ within ;
-: ok? ( outcome -- flag ) outcome-ok = ;
+macro: outcome? ( n -- flag ) outcome-ok outcome-full 1+ within ;macro
+macro: ok? ( outcome -- flag ) outcome-ok = ;macro
 \ Any value outside the vocabulary becomes invalid, so a corrupted or
 \ unexpected status can never read as success.
-: outcome-sane ( n -- outcome ) dup outcome? 0= if drop outcome-invalid then ;
+macro: outcome-sane ( n -- outcome ) dup outcome? 0= if drop outcome-invalid then ;macro
 \ A validity flag as an outcome: only a true flag (all bits set) is ok;
 \ false, or a status passed by mistake, is invalid.
 : flag>outcome ( flag -- outcome ) true = if outcome-ok else outcome-invalid then ;
@@ -55,8 +56,8 @@ get-current lf-lib set-current   \ every word below is public, in lf-lib
 : unsupported-if ( flag -- outcome ) if outcome-unsupported else outcome-ok then ;
 \ Continue only on ok: keep x and give true, or replace x by the failing
 \ outcome and give false.
-: ok-then? ( x outcome -- x true | outcome false )
-  dup ok? if drop true else nip false then ;
+macro: ok-then? ( x outcome -- x true | outcome false )
+  dup ok? if drop true else nip false then ;macro
 \ The same with two values kept, and with three.
 : ok-then2? ( x1 x2 outcome -- x1 x2 true | outcome false )
   dup ok? if drop true else nip nip false then ;

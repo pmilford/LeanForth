@@ -81,6 +81,9 @@ class Blocks(unittest.TestCase):
     def test_a_block_spanning_lines(self):
         text = ": w ( -- )\n  1 if\n    2\n    3 then ;\n"
         self.assertEqual(tool.describe_blocks(text, [(2, 7)])[(2, 7)], (4, "w", "2 3 then ;"))
+        macro = "macro: m ( f -- ) if 1 . then ;macro\n: v 5 ;"
+        self.assertEqual(tool.describe_blocks(macro, [(1, 19)])[(1, 19)], (1, "m", "if 1 . then ;macro"))
+        self.assertTrue(tool.DEFINITION.search("macro: m ( -- ) 1 ;macro"))
 
     def test_reason_line_numbers_skip_dates_and_versions(self):
         self.assertEqual(tool.reason_lines("lines 205: x (99: y) 2026-11-14 4.35.0 3ac0558"), {205, 99})

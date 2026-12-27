@@ -39,6 +39,8 @@ def sections(path):
         while kind == "case" and lines[0].split(" ")[0] in FIELDS:
             field, value = lines.pop(0).split(" ", 1)
             fields[field].append(value)
+        if any(other[:2] == (kind, name) for other in found):
+            sys.exit(f"{path.name}: two of the name: {kind} {name}")   # the second would replace the first's file
         found.append((kind, name, fields, "\n".join(lines) + "\n"))
     return found
 

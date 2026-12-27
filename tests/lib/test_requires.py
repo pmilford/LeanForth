@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[2]
 LIB = ROOT / "src" / "lib"
 REQUIRE = re.compile(r"^\s*require\s+\./(\S+)", re.M)
 # Words that define the next name in the source: Forth-2012's, Gforth's and the library's own.
-DEFINERS = {":", "constant", "2constant", "create", "variable", "2variable", "value", "defer",
+DEFINERS = {":", "macro:", "constant", "2constant", "create", "variable", "2variable", "value", "defer",
             "begin-structure", "field:", "cfield:", "+field", "synonym",
             "xt-table:", "cons-class:", "context-record:", "context-store:", "context-walk:",
             "context-walk2:", "context-frames:", "context-slab:", "walk:", "walk2:", "frames:",
@@ -57,7 +57,7 @@ def definitions(words):
     definition defines nothing now."""
     names, compiling = set(), False
     for i, word in enumerate(words[:-1]):
-        if word == ";":
+        if word in (";", ";macro"):
             compiling = False
         elif compiling:
             continue
@@ -65,7 +65,7 @@ def definitions(words):
             compiling = True
         elif word in DEFINERS and (i == 0 or words[i - 1] not in QUOTING):
             names.add(words[i + 1])
-            compiling = word == ":"
+            compiling = word in (":", "macro:")
     return names
 
 

@@ -26,6 +26,9 @@
 \ name of the input, refilling it as lines end (a table, a row or a
 \ statement laid over several lines); the empty text (u = 0) at the end
 \ of the input (an EVALUATEd string's end too: REFILL fails there).
+\ bytes, ( c-addr u -- ) compiles a text's bytes alone, unaligned (a text
+\ laid in parts, as a name joined while loading:
+\ simp/simprocs/fixed.fs's sf-dotted,).
 \ Cost: one call of xt per text up to the first hit, a linear search meant
 \ for tables of tens of texts; no memory beyond the table's bytes (one per
 \ text and per character, one for the end, then alignment).
@@ -40,15 +43,14 @@
 \   char r ' starts? stack-words texts-find .   \ prints: swap 2 0
 \
 \ Interface: texts-begin texts+ text, texts-end text-next texts-find
-\ texts-index texts-at parse-name-across.
+\ texts-index texts-at bytes, parse-name-across.
 \ State: none of its own; a table is dictionary space laid down while
-\ loading. Requires portability.fs, bounds.fs (bytes,) and module.fs;
+\ loading. Requires portability.fs and module.fs;
 \ helpers are private in lf-lib-private (ADR 0010). Loads in decimal
 \ whatever BASE is.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./portability.fs
-require ./bounds.fs
 require ./module.fs
 
 lf-lib-private module-open
@@ -62,6 +64,7 @@ lf-lib-private module-open
   parse-name 2dup texts-comment? if 2drop source nip >in ! 0 0 then ;
 
 lf-lib set-current
+: bytes, ( c-addr u -- ) here swap dup allot move ;
 : texts-begin ( -- table ) align here ;
 : text, ( c-addr u -- ) text-room dup c, bytes, ;
 \ Lay down every text on the rest of the line, up to a \ comment.

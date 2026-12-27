@@ -9,11 +9,11 @@
 \ cells-each pairs-each cell-at@ pair-at record-at first-nonzero ascii-upper?
 \ first-or-second one-of2? one-of3? cell-tally cell-first! cell-spend? epoch+ d+! d-floor
 \ timed host-clocks? wall-clock cpu-clock /steady steady steady-raise cell-with finally
-\ bytes, cell-counted, cell-count
+\ cell-counted, cell-count
 \ counted{ counted+ }counted err-labelled cell-counted= cell-counted! cell-counted+!
 \ cell-counted-left cell-counted+?. Requires portability.fs, outcome.fs
-\ (any?, 2dup-under) and module.fs; helpers are private in lf-lib-private
-\ (ADR 0010).
+\ (any?, 2dup-under), texts.fs (bytes,) and module.fs; helpers are private
+\ in lf-lib-private (ADR 0010).
 \ Example:
 \   create primes 2 , 3 , 5 , 7 ,   create odds 3 , 5 , 7 ,
 \   3 4 index? .  4 4 index? .  5 primes 4 cells-index . .
@@ -47,25 +47,27 @@
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./portability.fs
+require ./macro.fs
 require ./outcome.fs
+require ./texts.fs
 require ./module.fs
 
 lf-lib-private module-open
 
 lf-lib set-current
 \ True when lo <= n <= hi; false whenever hi < lo.
-: between? ( n lo hi -- flag ) rot tuck < 0= -rot swap < 0= and ;
+macro: between? ( n lo hi -- flag ) rot tuck < 0= -rot swap < 0= and ;macro
 \ True when 0 <= n <= limit; false for any negative limit.
-: upto? ( n limit -- flag ) 0 swap between? ;
+macro: upto? ( n limit -- flag ) 0 swap between? ;macro
 \ Two adjacent cells in the order they lie in memory, x1 at addr and x2 in
 \ the next cell (2@ and 2! keep the top of the stack at addr instead): two
 \ neighbouring fields of a record read or written together where each is
 \ also used alone, or whose layout is fixed. Unchecked, as @ and !.
-: cell-pair@ ( addr -- x1 x2 ) 2@ swap ;
-: cell-pair! ( x1 x2 addr -- ) tuck cell+ ! ! ;
+macro: cell-pair@ ( addr -- x1 x2 ) 2@ swap ;macro
+macro: cell-pair! ( x1 x2 addr -- ) tuck cell+ ! ! ;macro
 \ The same for three adjacent cells, x1 at addr: a record's three
 \ neighbouring fields.
-: cell-triple@ ( addr -- x1 x2 x3 ) dup @ swap cell+ cell-pair@ ;
+macro: cell-triple@ ( addr -- x1 x2 x3 ) dup @ swap cell+ cell-pair@ ;macro
 : cell-triple! ( x1 x2 x3 addr -- ) tuck 2 cells + ! cell-pair! ;
 \ The cells at addr1 and addr2 exchanged (the same address leaves it as it was).
 : cell-exchange ( addr1 addr2 -- ) 2dup @ swap @ rot ! swap ! ;
@@ -214,10 +216,7 @@ lf-lib set-current
 \ (its length in a cell, then its bytes), then aligns: for tables of
 \ names and messages built while loading. cell-count reads one back: the
 \ address after the count and the count, as COUNT gives a counted
-\ string's (unchecked: addr holds such a record). bytes, compiles the
-\ bytes alone, unaligned (a text laid in parts, as a name joined while
-\ loading: simp/simprocs/fixed.fs's sf-dotted,).
-: bytes, ( c-addr u -- ) here swap dup allot move ;
+\ string's (unchecked: addr holds such a record).
 : cell-counted, ( c-addr u -- ) dup , bytes, align ;
 : cell-count ( addr -- addr' n ) dup cell+ swap @ ;
 \ A cell-counted text laid down from pieces, for a text longer than one S" (a message,

@@ -11,8 +11,8 @@ reason = "a file with a theorem that needs 167 million steps gets status 3: its 
 [[fault]]
 id = "limit-import-forgotten"
 file = "src/bridge/session.fs"
-old = '''  default-fuel lf-check-budget  unit-stepped or-assumed'''
-new = '''  unit-stepped or-assumed'''
+old = '''  default-fuel lf-check-budget  ks-assumes? if'''
+new = '''  ks-assumes? if'''
 test = "$GFORTH tests/bridge/session.fs"
 reason = "an import is checked with what a check before it was given, one step perhaps"
 

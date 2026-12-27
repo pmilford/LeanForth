@@ -64,7 +64,7 @@ lf-walk-room context-walk: lf-mls-walker
 \ found by its index (a hash is only a hint, an entry is equal only when
 \ its term is the one sought).
 /htab context-record: lf-mls-set
-: lf-mls-node ( i -- node ) lf-mls-reached-cells slab-at @ ;
+macro: lf-mls-node ( i -- node ) lf-mls-reached-cells slab-at @ ;macro
 : lf-mls-set-rehash ( n htab -- h ) drop lf-mls-node hash-fmix ;
 : lf-mls-set-same ( n key htab -- flag ) drop swap lf-mls-node = ;
 create lf-mls-set-hooks /htab-hooks allot
@@ -124,7 +124,7 @@ create lf-mls-set-hooks /htab-hooks allot
 \ shared node's result per binder offset (replace_fn.cpp 16-40); the
 \ offset changes nothing here, so one visit per node is enough.
 : lf-mls-site ( -- site ) c" mixed-level-substitute lf-mixed-level-substitute" ;
-: lf-mls-reached ( -- addr ) lf-mls-job lf-mlsrec-reached ;
+macro: lf-mls-reached ( -- addr ) lf-mls-job lf-mlsrec-reached ;macro
 : lf-mls-find ( index -- n true | slot false ) dup hash-fmix lf-mls-set htab-find ;
 : lf-mls-reached? ( index -- flag ) lf-mls-find nip ;
 \ A list or set the heap cannot grow is full, recorded with its count and
@@ -259,7 +259,7 @@ create lf-mls-set-hooks /htab-hooks allot
 \ of a reached term is reached, so it is in the sorted list: found by
 \ binary search, its image at the same place.
 : lf-mls-image-cell ( i -- addr ) lf-mls-image-cells slab-at ;
-: lf-mls-below? ( node i -- node flag ) lf-mls-node over < ;
+macro: lf-mls-below? ( node i -- node flag ) lf-mls-node over < ;macro
 : lf-mls-search ( node lo hi -- i ) ['] lf-mls-below? lower-bound nip ;
 \ A reached term's image, or the term itself when the audit did not list
 \ it (no universe parameter, lf-mls-closed?).

@@ -145,11 +145,11 @@ quick = true
 [[fault]]
 id = "kr1-at-block-once"
 file = "src/core/terms.fs"
-old = ''': lf-term-at ( r -- addr )
+old = '''macro: lf-term-at ( r -- addr )
   4 lshift lf-context @ lf-terms-at +
   dup store-block @ swap'''
 new = '''lf-terms store-block @ constant blk0
-: lf-term-at ( r -- addr )
+macro: lf-term-at ( r -- addr )
   4 lshift lf-context @ lf-terms-at +
   blk0 swap'''
 test = "$GFORTH tests/core/check-declaration-ndjson.fs"

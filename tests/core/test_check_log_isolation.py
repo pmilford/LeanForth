@@ -64,6 +64,63 @@ class LookupRule(unittest.TestCase):
         self.assertEqual(run.returncode, 1, run.stdout)
         self.assertIn("src/kernel/k.fs: looks names up or runs text: ['evaluate-in']", run.stdout)
 
+    def test_a_macro_is_defined_at_top_level_only(self):
+        self.write("src/kernel/k.fs", "macro: k ( n -- m ) 1+ ;macro\n: u ( n -- m ) k ;\n")
+        run = self.run_check()
+        self.assertEqual(run.returncode, 0, run.stdout)
+        self.write("src/kernel/k.fs", ": k ( -- ) macro: ;\n: d ( entry -- ) macro-define ;\n")
+        run = self.run_check()
+        self.assertEqual(run.returncode, 1, run.stdout)
+        self.assertIn("src/kernel/k.fs: names macro: inside a definition", run.stdout)
+        self.assertIn("src/kernel/k.fs: looks names up or runs text: ['macro-define']", run.stdout)
+
+    def test_no_layer_gives_a_word_an_optimizer(self):
+        self.refused(": k ( xt -- ) in-place ;\n", "looks names up or runs text: ['in-place']")
+
+    def refused(self, text, why):
+        self.write("src/kernel/k.fs", text)
+        run = self.run_check()
+        self.assertEqual(run.returncode, 1, text)
+        self.assertIn(f"src/kernel/k.fs: {why}", run.stdout, text)
+
+    def test_an_ender_closes_its_own_opener(self):
+        self.refused(":noname drop postpone true ; : z ( -- f ) false ;macro : u z ;\n",
+                     ";macro closes a definition that : opens")
+        self.refused(":noname 1 ;macro\n", ";macro closes a definition that :noname opens")
+        self.refused("macro: k ( n -- m ) 1+ ; : u k ;\n", "; closes a definition that macro: opens")
+        self.refused("macro: k ( n -- m ) 1+\n", "no ;macro closes a macro:")
+        self.refused(": k ( n -- m ) 1+ ; ;macro\n", "a ;macro closes no definition")
+
+    def test_macro_gets_no_other_name(self):
+        for text, before in (("' macro: alias m", "'"), ("' macro: constant m", "'"),
+                             ("defer m ' macro: is m", "m '"), ("synonym m macro:", "synonym m"),
+                             ("SYNONYM m MACRO:", "synonym m"), (": e 1 ; ' ;macro alias e", "; '"),
+                             ("synonym e ;macro", "synonym e")):
+            word = ";macro" if ";macro" in text else "macro:"
+            self.refused(text + "\n: d ( -- ) m ;\n", f"names {word} after {before}")
+        for text in ("`macro: alias m", "``macro: constant m", "Forth:macro: k ( -- ) ;"):
+            self.refused(text + "\n", f"names {text.split()[0].lower()}")
+        self.refused(": d ( -- ) ['] macro: execute ;\n", "names macro: inside a definition")
+
+    def test_the_parts_of_macro_are_the_text_layers_own(self):
+        for word in ("macro-read", "macro-words", "macro-define", "macro-optimizer", "set-optimizer",
+                     "opt:"):
+            why = f"looks names up or runs text: ['{word}']"
+            self.refused(f": d ( -- ) {word} ;\n", why)
+            self.refused(f"get-current {word} set-current\n", why)
+        self.write("src/kernel/k.fs", "")
+        self.write("src/rt/m.fs", ": m ( -- entry ) macro-read ;\nrt-macro: w ( n -- m ) 1+ ;macro\n")
+        self.assertEqual(self.run_check().returncode, 0)
+
+    def test_a_lookup_in_another_spelling(self):
+        for text in ("`evaluate", "``evaluate", "Forth:evaluate"):
+            self.refused(f": d ( -- ) {text} ;\n", "looks names up or runs text: ['evaluate']")
+
+    def test_the_kernel_may_not_look_up_inside_a_macro(self):
+        self.write("src/kernel/k.fs", "macro: k ( c-addr u wid -- x ) search-wordlist ;macro\n")
+        run = self.run_check()
+        self.assertEqual(run.returncode, 1, run.stdout)
+
     def portability(self, text):
         self.write("src/lib/portability.fs", text)
         run = self.run_check()
