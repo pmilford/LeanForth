@@ -52,7 +52,7 @@
 \ that the process has read is the same object in all of them.
 \
 \ State: one context record, kept; else none (a record per read, freed at its end).
-\ Requires io.fs, externs.fs (the build's githash), bits.fs, texts.fs and u32.fs. Example
+\ Requires io.fs, externs.fs (the build's githash), bits.fs, texts.fs, u32.fs and bytes-used.fs (who wants the bytes read gets them). Example
 \ (Lean's userError hook set, as a seed's IO.userError sets it):
 \   s" Init/Prelude.olean" mk-string mk-empty-array compacted-region-read
 \   dup io-result-is-ok .  io-result-get-value 1 ctor-get compacted-region-free drop
@@ -65,6 +65,7 @@ require ../lib/bits.fs
 require ../lib/memo.fs
 require ../lib/texts.fs
 require ../lib/u32.fs
+require ../lib/bytes-used.fs
 
 rt-open
 lf-rt set-current
@@ -310,7 +311,9 @@ io-throw region-throw #refusals - < 0=
 : walk-set ( rd -- rd ) dup rd-size @ objects-start u< 6 ?refuse walk-range walk-actions ;
 : root-it ( rd -- rd ) dup rd-buffer @ olean-header + @ dup 1 and 0<> 6 ?refuse
   over relocated over rd-root ! ;
-: read-parts ( rd -- rd ) file-it views-it walk-set region-walk root-it ;
+: told-it ( rd -- rd )   \ the bytes as they were read, before a pointer is changed
+  dup rd-name @ string-text 2 pick rd-buffer @ 3 pick rd-size @ bytes-used ;
+: read-parts ( rd -- rd ) file-it told-it views-it walk-set region-walk root-it ;
 
 \ ---- The result: the pair (root, region), or Lean's userError
 : slot! ( u o i -- o ) over >r rot ctor-set-usize r> ;

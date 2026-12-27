@@ -1,0 +1,58 @@
+\ The SHA-256 of a span of memory: by the system's own, which uses the processor's
+\ instructions for it (1.6 GB a second, 2026-12-27), where Linux has its hash socket; else
+\ by sha256.fs (65 to 75 MB a second). The value is the same. A general tool with no Lean
+\ knowledge. On the trust boundary of a caller that takes the value for the bytes' own: the
+\ system is believed, as it is for what it reads from a file.
+\
+\ Nothing is read a second time from a path: what is hashed are the bytes that the caller
+\ holds, and nobody else can change those in between.
+\
+\ Interface (lf-lib):
+\   span-sha256 ( c-addr u digest -- )  the 32 bytes at digest
+\   system-sha256 ( c-addr u digest -- flag )  by the system; false: it cannot, or not all of
+\       it in one go (2 GB), and what is at digest means nothing
+\   forth-sha256 ( c-addr u digest -- )  by sha256.fs
+\ Requires process.fs (its system calls), sha256.fs, module.fs.
+\
+\ Example:
+\   create d 32 allot  create t 64 allot
+\   s" abc" d span-sha256  d t sha256-hex  t 64 type
+\   \ prints: ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+\
+\ State: none kept (forth-sha256 has its record in memory of its own while it runs).
+
+base @ decimal
+require ./portability.fs
+require ./process.fs
+require ./sha256.fs
+require ./module.fs
+
+lf-lib-private module-open
+\ Linux's socket for its hashes (man 7 af_alg; numbers of x86-64): one bound to the name of
+\ a hash, and from that a descriptor that takes a message and gives its hash back.
+41 constant nr-socket  49 constant nr-bind  43 constant nr-accept
+38 constant af-alg
+5 1 19 lshift or constant whole-messages   \ SOCK_SEQPACKET, closed in a program started
+88 constant alg-bytes   \ struct sockaddr_alg: family, type at 2, two numbers, name at 24
+create alg-address alg-bytes allot  alg-address alg-bytes erase
+af-alg alg-address c!  s" hash" alg-address 2 + swap move
+s" sha256" alg-address 24 + swap move
+: named? ( fd -- flag ) alg-address alg-bytes nr-bind call-3 0= ;
+: hasher-open ( -- fd | negative )
+  af-alg whole-messages 0 nr-socket call-3 dup 0< if exit then
+  {: fd :}  fd named? if fd 0 0 nr-accept call-3 else -1 then  fd fd-close ;
+\ One call takes the whole message, or it is not hashed this way.
+: message-taken? ( c-addr u fd -- flag ) {: a u fd :} fd a u nr-write again-3 u = ;
+: hash-given? ( digest fd -- flag )
+  sha-digest-bytes swap fd-read sha-digest-bytes = ;
+lf-lib set-current
+: system-sha256 ( c-addr u digest -- flag )
+  hasher-open dup 0< if 2drop 2drop false exit then
+  {: digest fd :}  fd message-taken? dup if drop digest fd hash-given? then  fd fd-close ;
+: forth-sha256 ( c-addr u digest -- )
+  {: digest | sha :}  /sha256 allocate throw to sha
+  sha sha256-init  sha sha256-update  digest sha sha256-final  sha free throw ;
+: span-sha256 ( c-addr u digest -- )
+  {: a u digest :}  a u digest system-sha256 0= if a u digest forth-sha256 then ;
+module-close
+base !

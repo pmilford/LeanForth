@@ -47,8 +47,9 @@
 \       limit (exported-view!), but for a safe constant over an unsafe or partial one; a
 \       constant that only an import's body names is an axiom, unsafe when it is unsafe or
 \       partial; and a name that two modules have is refused, as recheck does
-\   named-pass ( -- )  pass 1 of a file without that header, when what its names meant is
-\       asked for later (units.fs)
+\   named-pass ( -- )  pass 1 of a file without that header whose declarations are handed
+\       over (units.fs), when what its names meant is asked for later. Another process
+\       checks them, imports and all, so here every import is assumed, whole
 \   recheck ( env kenv -- outcome )  pass 2 for the final Environment env and its
 \       Kernel.Environment kenv (borrowed until recheck-free): each declaration of the
 \       file that kenv holds and each `example`, in the order pass 1 accepted them, a
@@ -329,7 +330,7 @@ lf-bridge-private set-current
   dup listed-own? if drop true exit then
   dup kenv-finds ?dup if swap met+ else drop then false ;
 lf-bridge set-current
-: named-pass ( -- ) 0 0 ['] met-mine? ks-over! ;
+: named-pass ( -- ) 0 0 ['] met-mine? ks-over!  true ks-assumes! ;
 : exported-finds ( name -- cinfo | 0 )   \ (the modules are read for that refusal alone)
   dup kenv-finds dup if dup may-use? 0= if unless-barred then then nip ;
 : exported-pass ( flag -- )

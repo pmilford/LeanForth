@@ -407,6 +407,8 @@ test-lib:
 	$(RUN) $(GFORTH) tests/lib/message.fs
 	$(RUN) $(GFORTH) tests/lib/copies.fs
 	$(RUN) $(GFORTH) tests/lib/shell-word.fs
+	$(RUN) $(GFORTH) tests/lib/span-sha256.fs
+	$(RUN) $(GFORTH) tests/lib/bytes-used.fs
 	$(RUN) $(GFORTH) tests/lib/pqueue.fs
 	$(RUN) $(GFORTH) tests/lib/decimal.fs
 	$(RUN) $(GFORTH) tests/lib/fields.fs

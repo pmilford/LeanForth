@@ -135,6 +135,9 @@ begin-structure /el
   field: el-text            \ the file's text, when it was read before, or 0
   field: el-handed          \ true: the report is on what another process handed over
   2 cells +field el-mark    \ --packed: the line that begins the report
+  field: el-plain           \ true: between the marks the report is text (--final)
+  field: el-final-run       \ true: --final (cli/final-run.fs)
+  field: el-short           \ the report in a few words, another process's, a String, or 0
   2 2* cells +field el-checked   \ of each check: imported constants, the file's own
   field: el-final           \ the final Environment, or 0
   field: el-env             \ its kernel environment, or 0
@@ -167,12 +170,18 @@ end-structure
 /el context-record: el
 : packed? ( -- flag ) el el-mark 2@ nip 0<> ;
 \ The report as JSON. (Lean's messages only by --json.)
-: json? ( -- flag ) el el-json @ packed? or ;
+: json? ( -- flag ) el el-json @ packed? el el-plain @ 0= and or ;
+: final-run? ( -- flag ) el el-final-run @ ;
+\ (--final with one file, and not a list.)
+: final-one? ( -- flag ) final-run? el el-all @ 0= and ;
 : trusting? ( -- flag ) el el-trust @ el el-module @ and ;
 \ What the report says of --trust-imports, before anything else.
 : .trusted ( -- )
   ." TRUSTED IMPORTS (--trust-imports): what the imports hide was not checked; this is "
   ." not a full check" cr ;
+: .final-run ( -- )
+  ." FINAL RUN (--final): each file checked with all that it uses of its imports, in a "
+  ." process that ran no code of the file; nothing taken on trust" cr ;
 : .trust-unused ( -- )
   ." --trust-imports changes nothing: the file has no `module` header, and is checked "
   ." as without it" cr ;
@@ -203,7 +212,7 @@ end-structure
 : usage ( -- )
   s" usage: elab [--lean-path DIR] [--seeds DIR] [-D NAME=VALUE]" msg-new
   s"  [--strict-axioms] [--trust-imports] [--json] [--times]" msg+
-  s"  [--compare FILE.olean] FILE.lean" msg+
+  s"  [--compare FILE.olean] [--final [--rested-on LIST]] FILE.lean" msg+
   string-text exit-malformed fail ;
 : value-arg ( -- c-addr u ) next-arg dup 0= if usage then ;
 \ The text after -D, in the same argument or the next, as `lean` takes it.
@@ -259,7 +268,8 @@ texts-end constant seed-files
   over io-result-is-ok if drop io-result-take-value else io-failed then ;
 : file-text ( -- s )
   el el-text @ ?dup if counted exit then
-  file-name io-mk-world read-bytes exit-malformed io-value decode-lossy-utf8 ;
+  file-name io-mk-world read-bytes exit-malformed io-value
+  el el-file 2@ 2 pick dup sarray-cptr swap sarray-size bytes-used  decode-lossy-utf8 ;
 \ The header, a syntax, by the parser and the text that the front end reads it with: the
 \ two cannot differ. (It says what is wrong with a header, and stops.)
 : header-syntax ( s -- stx ) {: s :}
@@ -334,7 +344,8 @@ texts-end constant seed-files
   s" run a file with a `module` header from its package's folder, by its path below it"
   exit-malformed fail ;
 \ (What the names of a file with no `module` header mean matters only when its
-\ declarations are handed over.)
+\ declarations are handed over. Its imports are then taken
+\ unchecked, but whole, since this process gives no verdict: ADR 0029 K6a.)
 : begin-pass ( module? -- )
   dup trusting? and if drop lone-pass exit then
   dup exported-pass  0= el el-handed @ and if named-pass then ;
@@ -810,6 +821,7 @@ texts-end constant cmp-texts
   el el-refused @ s" refused" j-n  el el-noted @ s" wrongAttempts" j-n ;
 : j-report ( -- )
   j-open s" leanforth-elab-report" s" format" j-text s" 0.1" s" version" j-text
+  s" final" jw jw-key final-run? jw jw-bool
   el el-trust @ if s" importsTrusted" jw jw-key trusting? jw jw-bool then ;
 : j-summary ( flag -- )   \ flag: Lean reported errors
   j-report s" leanErrors" jw jw-key dup jw jw-bool  j-totals 0= if j-counts then
@@ -834,7 +846,12 @@ texts-end constant cmp-texts
   ." imported constants: " counts drop dup .decimal ."  reached; " believed# tuck -
   .decimal ."  checked as the file sees them" t-relaxed#
   ." , " .decimal ."  believed, not checked" cr ;
+\ (How many the file did not reach is not handed over.)
+: t-handed-counts ( -- )
+  ." imported constants: " reached# .decimal ."  reached and checked in this run"
+  t-relaxed# cr ;
 : t-counts ( -- )
+  el el-handed @ if t-handed-counts exit then
   ." imported constants: " counts drop .decimal ."  reached and checked in this run"
   el el-module @ if
     ." , " recheck-hidden# .decimal ."  of them hidden from this file" then  t-relaxed#
@@ -940,9 +957,10 @@ texts-end constant times-texts
   ['] code-ended io-exit!  first-check
   ?rechecked  ?text-imports  0 io-exit!  report  cli-worst @ ?dup if elab-stop then ;
 defer elab-all ( -- )
+defer elab-final ( -- )   \ cli/final-run.fs's
 : elab-cli ( -- )
   s" LEANFORTH_SEEDS" getenv el el-seeds 2! cli-start command-line
-  el el-all @ if elab-all exit then
+  final-one? if elab-final exit then  el el-all @ if elab-all exit then
   ?olean ['] seeds-loaded part-seeds during elab-file ;
 \ ---- A run that stops early: why, and the status.
 \ A THROW that is no status: a runtime word not written yet, Lean code of the file or of
@@ -1041,6 +1059,7 @@ defer elab-all ( -- )
     ." ; not supported, or can differ from Lean: " .decimal
     ." , the first: " el el-cause @ string-text .text then ;
 : .in-short ( -- )
+  el el-short @ ?dup if string-text type exit then
   cut-short? el el-told @ 0= or if .stopped exit then
   no-errors? 0=
   if ." Lean reported errors; no declaration counts as accepted" .not-leans exit then

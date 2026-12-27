@@ -24,7 +24,7 @@
 \ name for I and L, two for X and B, Q's name and number, N's kind and two names, a Y's
 \ signature; any other letter is malformed). The loader checks the names.
 \ seed-open-whole ( c-addr u arena seed -- outcome ) reads the whole file into memory
-\ instead and closes it, for seed-seek ( ud seed -- outcome ) to any record's offset
+\ instead (told to bytes-used.fs) and closes it, for seed-seek ( ud seed -- outcome ) to any record's offset
 \ (seed-offset); full when it cannot be read or has no room.
 \ Outcomes: ok; invalid for a malformed record (seed-line# ( seed -- n ),
 \ the lines read, gives its line, also after seed-close), an index or count
@@ -46,6 +46,7 @@ base @ decimal   \ the numbers below are decimal; the BASE kept here returns at 
 require ../lib/module.fs
 require ../lib/outcome.fs
 require ../lib/bytes.fs
+require ../lib/bytes-used.fs
 require ../lib/fields.fs
 require ../lib/decimal.fs
 require ../lib/xt-table.fs
@@ -312,8 +313,9 @@ lf-il set-current
 : seed-open ( c-addr u arena seed -- outcome )
   tuck seed-init dup ok? 0= if nip nip nip exit then drop seed-start ;
 : seed-open-whole ( c-addr u arena seed -- outcome )
-  {: seed :}  seed seed-init dup ok? 0= if nip nip exit then drop
-  ['] slurp-file catch if 2drop seed seed-close outcome-full exit then
+  {: a u arena seed :}  arena seed seed-init dup ok? 0= if exit then drop
+  a u ['] slurp-file catch if 2drop seed seed-close outcome-full exit then
+  2dup a u 2swap bytes-used
   reader-strict seed seed-reader reader-rules!  seed seed-reader reader-whole outcome-ok ;
 \ The next record's letter, 0 at the end line.
 : seed-record ( seed -- tag outcome )
