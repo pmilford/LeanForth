@@ -194,9 +194,10 @@ defer reach-locals ( e -- )
 : missing-refused ( exc -- r )
   kd kd-detail @ ?dup 0= if audit-refuses exit then
   0 kd kd-detail !  swap dec unanswered ;
-\ (The term's constants are Lean's to refuse; its locals' types Lean never checks.)
+\ (The term's constants are Lean's to refuse; its locals' types Lean never checks. Where
+\ the imports are assumed the kernel meets a name without a constant as Lean's does.)
 : const-refused ( e -- r | 0 )
-  dup params-found  aq aq-params @ kd kd-params !
+  dup params-found  aq aq-params @ kd kd-params !  ks-assumes? kd kd-bare !
   aq aq-term @ scan ?dup if nip missing-refused exit then
   scan dup if dec s" the type of a local variable uses a constant that it cannot"
     no-answer then ;
@@ -308,7 +309,7 @@ defer reach-locals ( e -- )
   swap counted 0 box thm-new dup kind-thm cinfo-new swap dec ;
 : step-run ( e -- )
   outcome-unknown aq aq-outcome !
-  question-cinfo dup default-fuel ['] question ks-ask dec ;
+  question-cinfo dup default-fuel ['] question ks-ask dec  aq aq-outcome @ ks-spent drop ;
 \ The answer may lack an mdata that Lean's has: one of the question's own or of a
 \ constant. For check, only when it still may with the constants that its type is made of.
 : may-lack? ( -- flag )
@@ -348,10 +349,14 @@ defer reach-locals ( e -- )
 : no-verdict-text ( -- s )
   ks-broken? if s" the kernel session has stopped" msg-new exit then
   s" its check ended without one: " msg-new aq aq-outcome @ outcome-text msg+ ;
+\ (Lean's own exception for each question, when the kernel looked for a constant that the
+\ Environment lacks.)
+: rejected ( -- r )
+  unseen-exc ?dup if except-error exit then
+  ks-code ruled? if kernel-refused else no-verdict-text unanswered then ;
 : given ( e -- r )
   aq aq-outcome @ dup ok? if drop answer-given exit then nip
-  outcome-rejected = ks-code ruled? and
-  if kernel-refused else no-verdict-text unanswered then ;
+  outcome-rejected = if rejected else no-verdict-text unanswered then ;
 : step-taken ( e -- r )
   dup step-run given ;
 \ Why the closed term cannot be asked, or 0 and the session is entered.

@@ -116,14 +116,6 @@ lf-bridge set-current
 ' settled-free context-teardown
 
 \ ---- A slot's name as a Lean Name.
-lf-bridge-private set-current
-: last-of ( name id -- name' )
-  dup lf-name-tier name-tag@ 2 =
-  if lf-name-tier name-number@ cell-to-nat name-mk-num
-  else lf-name-tier-text mk-string name-mk-str then ;
-: lean-name ( id -- name ) recursive
-  dup 0= if drop 0 box exit then dup lf-name-tier-prefix lean-name swap last-of ;
-lf-bridge set-current
 : slot-lean-name ( d -- name ) lf-input-name lean-name ;
 lf-bridge-private set-current
 

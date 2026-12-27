@@ -215,109 +215,141 @@ ks-close
   lf-check-state lf-chk-budget @  ks-leave ks-close ;
 T{ import-budget default-fuel = 226013339 default-fuel u< -> outcome-ok true true }T
 
-\ ---- An import assumed (ks-assumes!): the kernel rejects it, and the hook takes it all the same.
-\ w as each kind of one constant, wrong; the outcome of asking for it, how many are assumed.
-: always ( -- true ) true ;
-: never ( -- false ) false ;
+\ ---- Imports assumed (ks-assumes!): taken after the audit alone, whatever the kernel would say.
+\ w as each kind of one constant over the block of U; the outcome of asking for it, and how many
+\ are assumed: the block as one, and w.
 : w ( -- e ) s" w" cst ;
-: asked-of ( kenv xt|0 marked? -- outcome n )
+: asked-of ( kenv flag marked? -- outcome n )
   {: h m :} ks-close  h ks-assumes!  ks-enter drop
   w m ks-need-for cl-outcome ks-assumed#  cl-again ks-leave ;
-: over-import ( decl xt|0 -- outcome n ) {: h :} full ref swap ci with h false asked-of ;
+: with-w ( decl -- kenv ) ci full ref swap with ;
+: over-import ( decl flag -- outcome n ) {: h :} with-w h false asked-of ;
 : wrong-def ( -- decl ) s" w" unit prop 1 def ;
-T{ wrong-def 0 over-import  wrong-def ' never over-import
-   -> outcome-rejected 0 outcome-rejected 0 }T
-T{ wrong-def ' always over-import -> outcome-ok 1 }T
-T{ s" w" unit prop thm ' always over-import  s" w" unit prop 0 opq ' always over-import
-   -> outcome-ok 1 outcome-ok 1 }T
-T{ s" w" unit.mk none expr-mk-const 0 ax 0 over-import -> outcome-rejected 0 }T
-T{ s" w" unit.mk none expr-mk-const 0 ax ' always over-import -> outcome-ok 1 }T
-\ A right one is not asked about, nor counted.
-variable asks
-: counting ( -- true ) 1 asks +! true ;
-T{ 0 asks !  s" w" prop unit 1 def ' counting over-import  asks @
-   wrong-def ' counting over-import  asks @ -> outcome-ok 0 0 outcome-ok 1 1 }T
-\ What is wrong by itself is not taken: a universe parameter twice, a name that the session has
-\ (the small base's); nor what is not just rejected: a metavariable, a loose variable, an unknown
-\ constant.
+: w-axiom ( -- decl ) s" w" unit.mk none expr-mk-const 0 ax ;
+T{ wrong-def false over-import  w-axiom false over-import -> outcome-rejected 0 outcome-rejected 0 }T
+T{ wrong-def true over-import  s" w" unit prop thm true over-import
+   s" w" unit prop 0 opq true over-import  w-axiom true over-import
+   -> outcome-ok 2 outcome-ok 2 outcome-ok 2 outcome-ok 2 }T
+\ A right one is no other: the rule asks nothing of the kernel. One that names itself is taken too.
+T{ s" w" unit unit.mk none expr-mk-const 1 def true over-import -> outcome-ok 2 }T
+T{ s" w" unit w 1 def true over-import  s" w" w prop 1 def true over-import -> outcome-ok 2 outcome-ok 1 }T
+\ What the audit finds is refused: a metavariable, a loose variable, a universe parameter twice; and
+\ a name that the session has (the small base's).
 : with-u-u ( -- decl )
   s" w" nm s" u" nm s" u" nm list2 type0 cval prop 1 regular none 1 defn-val 1 decl ;
-T{ s" w" unit s" m" mv 1 def ' always over-import -> outcome-unsupported 0 }T
-T{ with-u-u ' always over-import -> outcome-rejected 0 }T
-T{ s" w" unit 0 bv 1 def ' always over-import  0= swap ok? -> true false }T
-T{ s" w" unit s" gone" cst 1 def ' always over-import  0= swap ok? -> true false }T
+T{ s" w" unit s" m" mv 1 def true over-import -> outcome-unsupported 1 }T
+T{ with-u-u true over-import -> outcome-rejected 0 }T
+T{ s" w" unit 0 bv 1 def true over-import -> outcome-invalid 1 }T
 : base-named ( -- outcome n )   \ rejected, as its name is the small base's
   none 0 box 0 box name-mk-num numbered-def ci with
-  ks-close  ['] always ks-assumes!  ks-enter drop
+  ks-close  true ks-assumes!  ks-enter drop
   0 box 0 box name-mk-num none expr-mk-const ks-need cl-outcome ks-assumed#  cl-again ks-leave ;
-T{ base-named nip -> 0 }T
-\ (The audit is made again in the assumed step, whatever was found before.)
-: assumed-now ( decl -- outcome n )
-  ks-close  full ks-enter drop  unit ks-need  ci 1 ['] bx-cinfo unit!
-  default-fuel lf-check-budget  assumed-step nip nip  ks-assumed#  ks-leave ;
-T{ wrong-def assumed-now  s" w" unit 0 bv 1 def assumed-now -> outcome-ok 1 outcome-invalid 0 }T
-\ A memory limit ends with the step: no use of the stores after it is refused. The audit makes
-\ nothing that the limit counts, so it is never full, whatever the limit.
+T{ base-named -> outcome-rejected 0 }T
+\ A block is taken whole, a wrong one too, with the shape that its own record gives; an unsafe
+\ constant for an unsafe user.
+: taken-U ( kenv flag -- outcome n )
+  ks-close ks-assumes! ks-enter drop  unit ks-need cl-outcome ks-assumed#  cl-again ks-leave ;
+: shape-of-U ( -- shape ) kss-base# lf-env lf-env-slot lf-slot-shape @ ;
+T{ odd-unit false taken-U  odd-unit true taken-U -> outcome-rejected 0 outcome-ok 1 }T
+T{ full true taken-U shape-of-U  full false taken-U shape-of-U
+   -> outcome-ok 1 0 0 lf-shape outcome-ok 0 0 0 lf-shape }T
+T{ flagged true taken-U shape-of-U -> outcome-ok 1 0 true lf-shape }T
+T{ s" w" unit prop 0 def with-w true true asked-of -> outcome-ok 2 }T
+\ A block without a type in its own list is refused by the closure, which would read the first.
+: typeless ( -- cinfo ) unit-ind dup 0 ctor-get 3 0 box ctor-set ;
+T{ none quotient typeless with unit-mk with unit-rec with true taken-U -> outcome-invalid 0 }T
+
+\ ---- The mark on a slot: set before it is looked at, on a block's first; its owner stays.
+: slot-w ( -- d ) lf-input-count 1- ;
+T{ wrong-def true over-import 2drop
+   slot-w ks-assumed? slot-w ks-library? slot-w ks-owner 0<> kss-base# ks-assumed? 0 ks-assumed?
+   -> true true true true false }T
+T{ s" w" unit unit.mk none expr-mk-const 1 def false over-import 2drop
+   slot-w ks-assumed? slot-w ks-library? kss-base# ks-assumed? -> false true false }T
+\ An axiom assumed is marked as one that is not Lean's own.
+T{ wrong-def true over-import 2drop  lf-env-view drop slot-w lf-env-axioms
+   w-axiom true over-import 2drop  lf-env-view drop slot-w lf-env-axioms
+   -> 0 outcome-ok lf-axiom-unlisted outcome-ok }T
+\ (A memory limit ends with the step: no use of the stores after it is refused. The audit makes
+\ nothing that the limit counts, so it is never full, whatever the limit.)
 : assumed-within ( decl bytes -- outcome limit n )
-  {: bytes :}  ks-close  full ks-enter drop  unit ks-need  ci 1 ['] bx-cinfo unit!
+  {: bytes :}  ks-close  false ks-assumes!  full ks-enter drop  unit ks-need  ci 1 ['] bx-cinfo unit!
   default-fuel lf-check-budget  bytes lf-meter-limit!  assumed-step nip nip
   lf-meter lf-meter-limit @  ks-assumed#  0 lf-meter-limit!  ks-leave ;
-T{ wrong-def 1 30 lshift assumed-within -> outcome-ok 0 1 }T
-T{ wrong-def 1 assumed-within
-   s" w" unit.mk none expr-mk-const 0 ax 1 assumed-within
-   -> outcome-ok 0 1 outcome-ok 0 1 }T
-\ Nor one of a name that the session has, were it asked again; and no other answer than `rejected`
-\ asks the hook.
+T{ wrong-def 1 30 lshift assumed-within  wrong-def 1 assumed-within  w-axiom 1 assumed-within
+   -> outcome-ok 0 1 outcome-ok 0 1 outcome-ok 0 1 }T
+\ Nor one of a name that the session has, were it asked again.
 : assumed-twice ( decl -- outcome n )
-  ci dup full ref swap with  ks-close  ['] always ks-assumes!  ks-enter drop  w ks-need
+  ci dup full ref swap with  ks-close  true ks-assumes!  ks-enter drop  w ks-need
   1 ['] bx-cinfo unit!  default-fuel lf-check-budget  assumed-step nip nip  ks-assumed#  cl-again ks-leave ;
-T{ wrong-def assumed-twice -> outcome-rejected 1 }T
-: asked-after ( outcome -- first n outcome' asks )
-  0 asks !  ['] counting ks-assumes!  0 0 rot or-assumed asks @ ;
-T{ outcome-invalid asked-after outcome-unsupported asked-after outcome-exhausted asked-after
-   -> 0 0 outcome-invalid 0 0 0 outcome-unsupported 0 0 0 outcome-exhausted 0 }T
-\ A constant that names itself, in its value or its type, is refused.
-T{ s" w" unit w 1 def ' always over-import  s" w" w prop 1 def ' always over-import
-   s" w" unit prop w app 1 def ' always over-import
-   -> outcome-rejected 0 outcome-rejected 0 outcome-rejected 0 }T
-\ Not a block, nor an unsafe constant, also for an unsafe user.
-: odd-U ( -- outcome n )
-  ks-close  ['] always ks-assumes!  odd-unit ks-enter drop
-  unit ks-need cl-outcome ks-assumed#  cl-again ks-leave ;
-T{ odd-U -> outcome-rejected 0 }T
-T{ full ref s" w" unit prop 0 def ci with ' always true asked-of nip -> 0 }T
+T{ wrong-def assumed-twice -> outcome-rejected 2 }T
 \ It serves what comes after as any slot does, its body too: w : Prop := (fun _ : U => U) Prop.
 : w-is-U ( -- decl ) s" w" prop unit unit lam prop app 1 def ;
-: over-w ( decl -- kenv ) ci full ref swap with ;
 : by-w ( -- decl ) s" t" w unit.mk none expr-mk-const thm ;
-T{ ks-close 0 ks-assumes!  w-is-U over-w by-w added? -> false }T
-T{ ks-close ' always ks-assumes!  w-is-U over-w by-w added? ks-assumed# -> true 1 }T
-\ The count goes with the session, and ks-over! takes the hook back.
-T{ ks-close ks-assumed# -> 0 }T
-T{ ' always ks-assumes!  0 0 0 ks-over!  assumes-hook @ -> 0 }T
-\ An axiom assumed is marked as one that is not Lean's own.
-: w-axiom ( -- decl ) s" w" unit.mk none expr-mk-const 0 ax ;
-T{ wrong-def ' always over-import 2drop  lf-env-view drop lf-input-count 1- lf-env-axioms
-   w-axiom ' always over-import 2drop  lf-env-view drop lf-input-count 1- lf-env-axioms
-   -> 0 outcome-ok lf-axiom-unlisted outcome-ok }T
-\ With one assumed, what the file declares or asks has at most assumed-fuel steps; its own limit when
-\ that is less, and an import its full one.
-: budget ( -- n ) lf-check-state lf-chk-budget @ ;
-: added-with ( kenv hb decl -- r ) >r 0 r> 0 box add-decl ;
-T{ ks-close 0 ks-assumes!  full ref 0 thm-unit added-with drop budget -> default-fuel }T
-T{ ks-close ' always ks-assumes!  w-is-U over-w dup ref 0 by-w added-with drop budget
-   swap 1000 by-w added-with drop budget -> assumed-fuel 1000 heartbeat-steps * }T
-: asked-budget ( -- n )
-  full ref ks-enter drop  s" q" prop unit thm ci default-fuel ['] noop ks-ask  ks-leave budget ;
-T{ asked-budget  ks-close 0 ks-assumes! asked-budget -> assumed-fuel default-fuel }T
-T{ wrong-def ' always over-import 2drop budget -> default-fuel }T
-\ One whose body reduces without end stops what rests on it by the limit: status 3, never accepted.
-: w-loops ( -- decl ) s" w" prop  prop 0 bv 0 bv app lam dup inc dup app  1 def ;
-T{ ks-close ' always ks-assumes!  w-loops over-w 2000 by-w added-with obj-tag
-   refusals 1- refusal@ refusal-code @  ks-assumed# -> 0 exit-limit 1 }T
+T{ ks-close false ks-assumes!  w-is-U with-w by-w added? -> false }T
+T{ ks-close true ks-assumes!  w-is-U with-w by-w added? ks-assumed# -> true 2 }T
+\ What is judged itself is not assumed, in the same session.
+T{ w-is-U with-w dup ref s" f" unit prop thm added?  swap thm-unit added?  slot-w ks-assumed?
+   -> false true false }T
+\ The count goes with the session, and ks-over! takes the rule back.
+T{ ks-close ks-assumed# ks-assumes? -> 0 true }T
+T{ 0 0 0 ks-over! ks-assumes? -> false }T
 \ A THROW while one is being assumed leaves no later check without the kernel.
 : assumed-odd ( -- code )   \ 7 is no ConstantInfo
   ks-close  full ks-enter drop  7 1 ['] bx-cinfo unit!  ['] assumed-step catch ;
 T{ assumed-odd 0<>  ks ks-assuming @  ks-assumed# -> true false 0 }T
-ks-close  0 ks-assumes!
+
+\ ---- A name that the Environment lacks stays a name there: what an import writes with it is
+\ taken, the name has one refused slot, and what asks the kernel for it is refused.
+: gone ( -- e ) s" gone" cst ;
+: w-gone ( -- decl ) s" w" prop gone 1 def ;
+T{ w-gone false over-import -> outcome-invalid 0 }T
+T{ w-gone true over-import -> outcome-ok 1 }T
+: slots-named ( -- n )   \ of that name
+  0 lf-input-count 0 ?do i lf-input-name lean-name dup s" gone" nm name-eq 0<> swap dec - loop ;
+: w-w2 ( -- kenv ) s" w2" prop gone 1 def ci w-gone with-w swap with ;
+T{ w-w2 true false asked-of slots-named -> outcome-ok 1 1 }T
+T{ w-w2 ks-enter  s" w2" cst ks-need cl-outcome slots-named ks-assumed# ks-leave
+   -> outcome-ok outcome-ok 1 2 }T
+T{ ks-close true ks-assumes!  w-gone with-w s" t" w unit.mk none expr-mk-const thm added?
+   ks-code lf-diag-unknown-constant = -> false true }T
+\ The Environment has it after all: no bare name, nor when it is another's object there.
+T{ full ks-enter unit.mk unseen? s" gone" nm unseen? ks-leave -> outcome-ok false true }T
+\ One without room for its slot: that is what is said.
+: roomless-name ( -- ) w-gone with-w ks-enter drop  [: w ks-need ;] with-room  ks-leave ;
+T{ ks-close true ks-assumes!  roomless-name cl-outcome s"  expressions, and " reason-has?
+   -> outcome-full true }T
+cl-again
+
+\ ---- The limit: each of the file's own has its full number of steps, until one has run out of more
+\ than late-fuel over an assumed import; the later ones have that many, or their own less.
+: budget ( -- n ) lf-check-state lf-chk-budget @ ;
+: added-with ( kenv hb decl -- r ) >r 0 r> 0 box add-decl ;
+: added-budget ( kenv hb -- n ) by-w added-with drop budget ;
+: late? ( -- flag ) ks ks-late @ ;
+T{ ks-close true ks-assumes!  w-is-U with-w 0 added-budget late?
+   -> default-fuel false }T
+\ (The budget of the last check is set by hand: to run out of so many steps takes minutes.)
+: ended ( outcome budget -- ) lf-check-budget ks-spent drop ;
+: over-w-ended ( outcome budget -- n n )   \ the next two's budgets
+  2>r ks-close true ks-assumes!  w-is-U with-w dup ref 0 added-budget drop  2r> ended
+  dup ref 0 added-budget swap 1000 added-budget ;
+T{ outcome-exhausted late-fuel 1+ over-w-ended late? -> late-fuel 1000 heartbeat-steps * true }T
+T{ outcome-exhausted late-fuel over-w-ended late? -> default-fuel 1000 heartbeat-steps * false }T
+T{ outcome-rejected default-fuel over-w-ended late? -> default-fuel 1000 heartbeat-steps * false }T
+T{ outcome-exhausted ks-spent outcome-ok ks-spent -> outcome-exhausted outcome-ok }T
+\ Without an assumed import nothing is late, however it ended; and the next session begins anew.
+T{ ks-close false ks-assumes!  full ref thm-unit added?  outcome-exhausted default-fuel ended late?
+   -> true false }T
+T{ outcome-exhausted default-fuel over-w-ended 2drop  ks-close late? -> false }T
+\ A question has the same, and an import always its full number.
+: asked-budget ( -- n )
+  full ref ks-enter drop  s" q" prop unit thm ci default-fuel ['] noop ks-ask  ks-leave budget ;
+T{ ks-close asked-budget  true ks ks-late ! asked-budget -> default-fuel late-fuel }T
+T{ wrong-def true over-import 2drop budget -> default-fuel }T
+\ One whose body reduces without end stops what rests on it by the limit: status 3, never accepted.
+: w-loops ( -- decl ) s" w" prop  prop 0 bv 0 bv app lam dup inc dup app  1 def ;
+T{ ks-close true ks-assumes!  w-loops with-w 2000 by-w added-with obj-tag
+   refusals 1- refusal@ refusal-code @  late? -> 0 exit-limit false }T
+ks-close  false ks-assumes!
 ." session: done" cr bye

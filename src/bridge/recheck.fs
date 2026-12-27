@@ -36,14 +36,15 @@
 \ (ADR 0027).
 \
 \ Words (lf-bridge):
-\   exported-pass ( flag -- )  true: pass 1 begins, for a file with a `module` header:
-\       a refusal of an import is LeanForth's limit (exported-view!), but for a safe
-\       constant over an unsafe or partial one; and a constant that only an import's body
-\       names is an axiom, unsafe when the constant is unsafe or partial. An import that
-\       the kernel rejects over this view is assumed (session.fs's ks-assumes!), unless
-\       pass-alone. False: another file, or pass 1 is over.
-\   pass-alone ( flag -- )  true: no second check will follow (--trust-imports), so a name
-\       that two modules have is refused in this one, as recheck does
+\   exported-pass ( flag -- )  true: pass 1 begins, for a file with a `module` header,
+\       and recheck will follow. Its imports are taken as Lean takes them: assumed, and a
+\       constant that the file does not see is a name (session.fs's ks-assumes!). False:
+\       another file, or pass 1 is over
+\   lone-pass ( -- )  the same pass when no second check will follow (--trust-imports): the
+\       imports are checked over the exported view. A refusal of one is LeanForth's limit
+\       (exported-view!), but for a safe constant over an unsafe or partial one; a constant
+\       that only an import's body names is an axiom, unsafe when it is unsafe or partial;
+\       and a name that two modules have is refused, as recheck does
 \   named-pass ( -- )  pass 1 of a file without that header, when what its names meant is
 \       asked for later (units.fs)
 \   recheck ( env kenv -- outcome )  pass 2 for the final Environment env and its
@@ -121,7 +122,6 @@ begin-structure /rv
   field: rv-now             \ the number of the unit being checked
   field: rv-rest            \ true: the modules Lean left out were read
   field: rv-unread          \ why one of them could not be, a String, or 0
-  field: rv-alone           \ true: no second check follows, so pass 1 asks sole? of all
   field: rv-why             \ why the check could not begin, a String, or 0
   field: rv-paired          \ true: the modules were paired
   /slab +field rv-believed  \ by slot: true for a hidden proof or body (believed.fs)
@@ -265,9 +265,9 @@ lf-bridge-private set-current
   counted 0 box module-file dup io-result-is-ok if io-result-take-value exit then
   io-result-get-error counted error-text invalid 0 ;
 
-\ ---- Pass 1: a body that the file sees may use a constant it does not see. Lean's kernel
-\ never asks for that one; LeanForth's checks the body, so it gets it as an axiom, as the
-\ file sees every hidden proof. The one kind of proof that the file does see, a private
+\ ---- The lone pass: a body that the file sees may use a constant it does not see. Lean's
+\ kernel never asks for that one; LeanForth's checks the body, so it gets it as an axiom, as
+\ the file sees every hidden proof. The one kind of proof that the file does see, a private
 \ theorem's (backward.privateInPublic), may need a hidden body: that theorem is an axiom
 \ here too.
 : unpaired-text ( -- s )
@@ -293,12 +293,9 @@ lf-bridge-private set-current
   dup cinfo-val val-cval counted axiom-new swap left-out? axiom-marked
   dup kind-axiom cinfo-new swap dec ;
 : shown-axiom ( name cinfo -- cinfo' ) as-axiom tuck swap rv rv-real nmap! ;
-\ Whether pass 1 refuses a name by the rule of sole?. It asks for one that no module read
-\ so far has, for an import's unsafe or partial constant, since under a safe one it makes
-\ the import wrong, and, when no second check follows, for each. (The file's are known.)
-: rule-asked? ( cinfo|0 -- flag )
-  dup 0= if drop true exit then
-  dup cl-known? if drop false else left-out? rv rv-alone @ or then ;
+\ Whether it refuses a name by the rule of sole?: asked for each, but for the file's own,
+\ which are known.
+: rule-asked? ( cinfo|0 -- flag ) dup if cl-known? 0= else drop true then ;
 : barred? ( name cinfo|0 -- flag )
   rule-asked? 0= if drop false exit then  parts-ready sole? 0= ;
 : shown-hidden ( name -- cinfo | 0 )
@@ -321,16 +318,10 @@ lf-bridge-private set-current
   dup listed-own? if drop true exit then
   dup kenv-finds ?dup if swap met+ else drop then false ;
 lf-bridge set-current
-: pass-alone ( flag -- ) rv rv-alone ! ;
 : named-pass ( -- ) 0 0 ['] met-mine? ks-over! ;
-lf-bridge-private set-current
-\ Asked when an import is rejected, not when the pass begins: only a pass that another one
-\ follows gives no verdict.
-: followed? ( -- flag ) rv rv-alone @ 0= ;
-lf-bridge set-current
 : exported-pass ( flag -- )
-  dup exported-view!  dup if ['] shown-finds 0 ['] met-mine? else 0 0 0 then ks-over!
-  if ['] followed? ks-assumes! then ;
+  dup exported-view!  dup if named-pass else 0 0 0 ks-over! then  ks-assumes! ;
+: lone-pass ( -- ) true exported-view!  ['] shown-finds 0 ['] met-mine? ks-over! ;
 lf-bridge-private set-current
 
 \ ---- The names of the unit being checked that are the file's own.

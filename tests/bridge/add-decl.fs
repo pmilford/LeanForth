@@ -482,7 +482,13 @@ T{ lf-diag-quot-eq ruled? lf-diag-already-declared ruled? lf-diag-not-defeq rule
    -> false false true }T
 s" u" nm kd kd-name !
 : site ( -- c-addr ) c" test" ;
-T{ 0 0 site lf-diag-unknown-constant lf-diag-note refused-exc obj-tag -> 12 }T
+\ Lean's unknownConstant for a name that the Environment lacks; for one that it has, which the kernel
+\ was not given, LeanForth's own words.
+env1 kd kd-kenv !
+: unknown-tag ( id -- tag ) lf-diag-clear 0 site lf-diag-unknown-constant lf-diag-note refused-exc obj-tag ;
+: id-in-env1 ( -- id )
+  0 lf-input-count 0 ?do i lf-input-name lean-name find+ if drop i lf-input-name leave then loop ;
+T{ 0 unknown-tag  id-in-env1 dup 0<> swap unknown-tag -> 0 true 12 }T
 \ A session that did not open, for no limit: no verdict.
 T{ env1 d-t 0 call-start outcome-rejected unopened swap 0 ctor-get string-text
    s" 't' is not checked: the kernel's step ended without a verdict: rejected" search nip nip
