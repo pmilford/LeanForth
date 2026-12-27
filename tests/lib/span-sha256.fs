@@ -28,12 +28,16 @@ T{ 1000 value-of  bytes c@ 1 xor bytes c! 1000 value-of compare 0=
 \ No descriptor is left open: far more hashes than a process may have files.
 : many-times ( n -- flag ) true swap 0 ?do s" abc" d1 system-sha256 here? = and loop ;
 T{ 3000 many-times -> true }T
-\ Without the system's hash the value is the same, by sha256.fs: a hash that it does not have.
-s" sha999" alg-address 24 + swap move
+: next-fd ( -- fd ) hasher-open dup fd-close ;   \ (the lowest number that is free)
+T{ next-fd 10 many-times drop next-fd = -> true }T
+\ Without the system's hash the value is the same, by sha256.fs: here the system is asked
+\ for one that it does not have.
+: no-name ( -- c-addr u ) s" sha999" ;
+' no-name ' alg-name replace-word
+d1 32 erase
 T{ s" abc" d1 system-sha256
    s" abc" spanned s" ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" compare
    -> false 0 }T
-s" sha256" alg-address 24 + swap move
 \ A descriptor that takes nothing, and one that gives nothing back.
 T{ s" abc" -1 message-taken?  d1 -1 hash-given? -> false false }T
 here? [if] cr .( tests/lib/span-sha256.fs: the system's hash was compared) [then]

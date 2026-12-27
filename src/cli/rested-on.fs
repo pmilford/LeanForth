@@ -65,7 +65,7 @@ sourcefilename own-place nip - 0 max save-mem 2constant own-folder
   msg-new s" /" msg+ {: folder :}  folder string-text below  folder dec ;
 \ The shorter of two: where one folder is inside another, the inner one's.
 : shorter ( c-addr u c-addr2 u2 -- c-addr' u' )
-  2 pick over u> if 2nip else 2drop then ;
+  {: a u b v :} u v u> if b v else a u then ;
 : below-each ( c-addr u folders-addr folders-u -- c-addr' u' )   \ parted by colons
   {: a u f n :}  a u begin n while
     a u f n folder-first below-folder shorter
@@ -75,9 +75,9 @@ sourcefilename own-place nip - 0 max save-mem 2constant own-folder
   s" LEAN_PATH" getenv below-each  a u el el-seeds 2@ below-folder shorter
   a u own-folder below shorter ;
 \ One that sha256sum would write otherwise: it could also begin a line of its own.
-: odd-char? ( char -- flag ) dup bl < over 127 = or swap [char] \ = or ;
+: has-byte? ( c-addr u char -- flag ) byte-scan nip 0<> ;
 : odd-name? ( c-addr u -- flag )
-  bounds ?do i c@ odd-char? if true unloop exit then loop false ;
+  2dup 10 has-byte? >r  2dup 13 has-byte? >r  [char] \ has-byte? r> or r> or ;
 
 \ ---- A file more. (Told in the middle of a reading: nothing is thrown here.)
 : rested-fault ( outcome -- ) rs rs-fault @ 0= if rs rs-fault ! else drop then ;
@@ -105,7 +105,7 @@ texts-end constant start-scripts
   2dup ['] slurp-file catch if 2drop unreadable-own exit then
   {: a u :}  a u rested+  a free throw ;
 : loaded-each ( xt -- )   \ xt ( c-addr u -- ) on the name of each file loaded
-  included-files $[]# 0 ?do i included-files $[]@ 2 pick execute loop drop ;
+  {: xt :} included-files $[]# 0 ?do i included-files $[]@ xt execute loop ;
 : ?own-file+ ( c-addr u -- )
   2dup own-folder below s" src/" string-prefix? if own-file+ else 2drop then ;
 : script+ ( k -- )
@@ -121,11 +121,11 @@ texts-end constant start-scripts
   if s" /proc/self/exe" else image-path then hashed-file ;
 
 \ ---- The list.
+: odd-refused ( -- )
+  s" a file of this run has a name with a line's end or a backslash in it: no list "
+  msg-new s" of a final run can hold it" msg+ string-text exit-malformed fail ;
 : ?rested-whole ( -- )
-  rs rs-fault @ ?dup 0= if exit then
-  outcome-invalid = if
-    s" a file of this run has a name with a control character or a backslash: no list "
-    msg-new s" of a final run can hold it" msg+ string-text exit-malformed fail then
+  rs rs-fault @ ?dup 0= if exit then  outcome-invalid = if odd-refused then
   s" no memory for the list of what the run rested on" exit-limit fail ;
 : list+ ( c-addr u -- ) rs rs-list slab-append ?room ;
 : remark ( c-addr u -- ) s" # " list+ list+ s\" \n" list+ ;
@@ -138,12 +138,15 @@ texts-end constant start-scripts
   ." Gforth " version-string type ." ; Lean " 0 version-get-major .number ." ."
   0 version-get-minor .number ." ." 0 version-get-patch .number space
   0 get-githash dup string-text type dec ;
+: .files ( -- ) ." files " rested# .decimal ;
+: .status ( n -- ) ." status " .decimal ;
+: remarked ( i*x xt -- j*x ) printed-text remark ;   \ what xt prints, a line
+: list-head ( -- )
+  s" leanforth-rested-on 0.1" remark
+  ['] .versions remarked  ['] .options remarked  ['] .files remarked ;
 : rested-list ( report-addr report-u status -- c-addr u )
-  {: a u status :}  ?rested-whole  rs rs-list text-slab
-  s" leanforth-rested-on 0.1" remark  ['] .versions printed-text remark
-  ['] .options printed-text remark
-  [: ." files " rested# .decimal ;] printed-text remark  a u ['] remark lines-each
-  status [: ." status " .decimal ;] printed-text remark
+  {: status :}  ?rested-whole  rs rs-list text-slab  list-head
+  ['] remark lines-each  status ['] .status remarked
   rs rs-hashes slab-data list+  rs rs-list slab-data ;
 : list-start ( -- c-addr u ) s" # leanforth-rested-on " ;
 bridge-close

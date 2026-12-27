@@ -44,16 +44,17 @@ reason = "--final --trust-imports runs, with the imports believed"
 [[fault]]
 id = "final-sorry-is-0"
 file = "src/cli/elab-all.fs"
-old = '''true el el-final-run ! true cli-strict-axioms! true exit then'''
-new = '''true el el-final-run ! true exit then'''
+old = '''true el el-final-run ! true cli-strict-axioms! then'''
+new = '''true el el-final-run ! then'''
 test = "$GFORTH tests/cli/final-run.fs"
 reason = "a final run with a sorry left ends with status 0"
 
 [[fault]]
 id = "final-list-not-apart"
 file = "src/cli/elab-all.fs"
-old = '''  true al al-separate ! ;'''
-new = '''  ;'''
+old = '''    exit-malformed fail then
+  true al al-separate ! ;'''
+new = '''    exit-malformed fail then ;'''
 test = "$GFORTH tests/cli/final-run.fs"
 reason = "the files of --all --final share one library check"
 
@@ -68,10 +69,18 @@ reason = "the copy that runs a file without a header checks every import for a v
 [[fault]]
 id = "rested-on-writes-over-a-file"
 file = "src/cli/final-run.fs"
-old = '''  list-start replaceable? if exit then'''
-new = '''  list-start replaceable? drop exit'''
+old = '''list-start replaceable? if list-made'''
+new = '''list-start replaceable? drop true if list-made'''
 test = "$GFORTH tests/cli/final-run.fs"
 reason = "--rested-on empties a file that is no list, the Lean file itself among them"
+
+[[fault]]
+id = "rested-on-old-list-stays"
+file = "src/cli/final-run.fs"
+old = '''if list-made close-file drop exit then'''
+new = '''if exit then'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "after a run that stopped early the list of an earlier run is still there, with its status 0"
 
 [[fault]]
 id = "rested-on-unwritten-is-silent"
@@ -118,8 +127,8 @@ reason = "a list that memory ran out for is told as whole"
 [[fault]]
 id = "rested-on-inner-folder"
 file = "src/cli/rested-on.fs"
-old = '''  2 pick over u> if 2nip else 2drop then ;'''
-new = '''  2drop ;'''
+old = '''{: a u b v :} u v u> if b v else a u then ;'''
+new = '''2drop ;'''
 test = "$GFORTH tests/cli/final-run.fs"
 reason = "names keep their folder, so the number differs from machine to machine"
 
@@ -142,18 +151,16 @@ reason = "files read after the run are taken for files that it rested on"
 [[fault]]
 id = "region-tells-changed-bytes"
 file = "src/rt/region.fs"
-old = '''file-it told-it views-it walk-set region-walk root-it ;'''
-new = '''file-it views-it walk-set region-walk root-it told-it ;'''
+old = '''walk-set region-walk root-it ;'''
+new = '''walk-set region-walk root-it told-it ;'''
 test = "$GFORTH tests/rt/region.fs"
 reason = "the hash of a module file is taken after its pointers were moved: another one in each run"
 
 [[fault]]
 id = "seed-not-told"
 file = "src/il/seed-read.fs"
-old = '''  2dup a u 2swap bytes-used
-'''
-new = '''
-'''
+old = '''  {: b n :}  a u b n bytes-used  b n'''
+new = ''''''
 test = "$GFORTH tests/il/seed-open.fs"
 reason = "the seeds are missing from the list of what a run rested on"
 quick = true

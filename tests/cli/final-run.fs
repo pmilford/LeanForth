@@ -70,7 +70,7 @@ T{ fresh s" /s/seeds" el el-seeds 2!
    s" a/f.lean" short-name s" f.lean" is-text  s" /s/seeds/lean.seed" short-name s" lean.seed" is-text
    own-folder msg-new s" src/cli/elab.fs" msg+ string-text short-name s" src/cli/elab.fs" is-text
    -> true true true }T
-T{ s" A/B c.olean" odd-name?  s\" A\nB" odd-name?  s" A\B" odd-name?  s\" A\x7f" odd-name?  s" " odd-name?
+T{ s" A/B c.olean" odd-name?  s\" A\nB" odd-name?  s" A\B" odd-name?  s\" A\rB" odd-name?  s" " odd-name?
    -> false true true true false }T
 
 \ ---- The list. SHA-256 of `abc` is of the standard.

@@ -10,7 +10,7 @@
 \   bytes-used ( name-addr name-u c-addr u -- )  told by a reader
 \
 \ Example:
-\   : seen ( name-addr name-u c-addr u -- ) nip -rot type ."  has " u>decimal type ;
+\   : seen ( name-addr name-u c-addr u -- ) nip -rot type ."  has " . ;
 \   ' seen bytes-used!  s" a.txt" s" hello" bytes-used  0 bytes-used!
 \   \ prints: a.txt has 5
 \

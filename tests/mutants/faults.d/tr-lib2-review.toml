@@ -208,8 +208,8 @@ reason = "the checking copy reads the source from the disk, which the file's cod
 [[fault]]
 id = "trlib2r-modules-not-only-kept"
 file = "src/cli/elab-all.fs"
-old = '''  regions-only-kept  k item-mark'''
-new = '''  k item-mark'''
+old = '''regions-only-kept  k as-packed'''
+new = '''k as-packed'''
 test = "$GFORTH -r 16M tests/cli/elab.fs"
 reason = "the checking copy reads a module file that a file's code can have written"
 

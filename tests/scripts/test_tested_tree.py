@@ -615,6 +615,7 @@ class DataOutsideGit(unittest.TestCase):
     NEED = {"test-il-init": "SEED", "test-il-lean": "SEED", "test-il-frontend": "SEED", "test-il-import": "SEED",
             "test-kernel-calls": "SEED", **{f"test-elab-{part}": "SEED" for part in range(1, 6)},
             "test-elab-modules": "SEED", "test-elab-assumed": "SEED", "test-elab-all": "SEED",
+            "test-elab-final-verdicts": "SEED", "test-elab-final-number": "SEED", "test-elab-final-lists": "SEED",
             "test-il-mathlib": "MATHLIB",
             "reference-mathlib-imports": "MATHLIB"}
 
@@ -627,12 +628,14 @@ class DataOutsideGit(unittest.TestCase):
 
     def test_every_target_that_needs_data_is_listed(self):
         rules, target = set(), None
-        for line in (ROOT / "Makefile").read_text().replace("$(ELAB_PARTS):", "test-elab-1:").splitlines():
+        for line in (ROOT / "Makefile").read_text().replace("$(ELAB_PARTS):", "test-elab-1:").replace(
+                "$(ELAB_FINAL_PARTS):", "test-elab-final-lists:").splitlines():
             if not line.startswith("\t"):
                 target = line.split(":")[0]
             elif "$(needs-seed)" in line:
                 rules.add(target)
-        self.assertEqual(rules | {f"test-elab-{part}" for part in range(2, 6)}, set(self.NEED))
+        others = {f"test-elab-{part}" for part in (*range(2, 6), "final-verdicts", "final-number")}
+        self.assertEqual(rules | others, set(self.NEED))
 
     def test_missing_data_is_said_and_fails_a_recorded_run(self):
         for target, missing in self.NEED.items():

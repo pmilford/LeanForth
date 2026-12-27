@@ -114,7 +114,7 @@ does not know which of the two proofs Lean has ([more](#two-proofs-of-one-theore
 
 A final run computes the SHA-256 of every file that it read: the three seeds, the Lean file, every part of every module, and LeanForth's own source and start scripts. `--rested-on LIST` writes them
 into `LIST`, a line `HASH  NAME` each as `sha256sum` does, after lines with `#` that hold the versions, the options, the count of files, the report and the status. `LIST` is
-written over only when it is empty or an earlier such list. With the switch or without it the report ends with one SHA-256 over that whole list. A run that stopped early has neither.
+written over only when it is empty or an earlier such list. With the switch or without it the report ends with one SHA-256 over that whole list. A run that stopped early has neither, and leaves `LIST` empty.
 
 **What it is good for.** On another machine, run the final check again: the number and the count of files must be the same. Then no file differs that either verdict rests on. The number does not depend on where the files are: a name is given below its folder of
 `--lean-path`, of the seeds or of LeanForth, and no path is in the list. Or take `LIST` there and let `sha256sum` compare, in each folder in turn:

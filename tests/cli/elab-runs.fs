@@ -293,7 +293,8 @@ variable served
 T{ s\" good.lean\ngood.lean\ngood.lean" listed{ s" --json" arg+ ran$  no-report? -> 5 true }T
 \ A file that reaches two proofs of one theorem over other axioms is not answered by its
 \ check here, but by a process of its own; the library is not at fault.
-: two-proofs-seen ( -- ) [: true ;] ['] mp-two-proofs? replace-word ;
+\ (Seen in the index of the run alone: a copy that lets it go knows nothing of it.)
+: two-proofs-seen ( -- ) [: mp-many? ;] ['] mp-two-proofs? replace-word ;
 ' two-proofs-seen is before-run
 T{ s" good.lean" listed{ s" --json" arg+ ran$ -> 0 }T
 T{ s\" \"way\":\"with-file\",\"file\":\"good.lean\",\"checkedAgain\":\"two modules that it imports prove one theorem over different axioms\",\"status\":0," told?
@@ -330,6 +331,8 @@ T{ s" good.lean" final{ s" --rested-on" arg+ list$ arg+ s" there is another file
 list$ delete-file throw
 T{ s" good.lean" final{ s" --rested-on" arg+ list$ arg+ ran$
    list$ slurp-file s" init.seed" holds  list$ slurp-file s" src/kernel/whnf.fs" holds -> 0 true true }T
+\ (A run that stops early leaves no list of an earlier one.)
+T{ s" ends.lean" final{ s" --rested-on" arg+ list$ arg+ ran$  list$ slurp-file nip -> 2 0 }T
 \ (Its options, and what belongs to a list.)
 T{ s" good.lean" final{ s" --trust-imports" arg+ s" nothing on trust" refused-as
    s" good.lean" final{ s" --jobs" arg+ s" 2" arg+ s" usage: elab" refused-as

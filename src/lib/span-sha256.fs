@@ -34,10 +34,12 @@ lf-lib-private module-open
 38 constant af-alg
 5 1 19 lshift or constant whole-messages   \ SOCK_SEQPACKET, closed in a program started
 88 constant alg-bytes   \ struct sockaddr_alg: family, type at 2, two numbers, name at 24
-create alg-address alg-bytes allot  alg-address alg-bytes erase
-af-alg alg-address c!  s" hash" alg-address 2 + swap move
-s" sha256" alg-address 24 + swap move
-: named? ( fd -- flag ) alg-address alg-bytes nr-bind call-3 0= ;
+: alg-name ( -- c-addr u ) s" sha256" ;
+: address-made ( addr -- )   \ (the family is the low half of its first cell)
+  {: at :}  at alg-bytes erase  af-alg at !
+  s" hash" at 2 + swap move  alg-name at 24 + swap move ;
+: named? ( fd -- flag )
+  {: fd | at[ 88 ] :} at[ address-made  fd at[ alg-bytes nr-bind call-3 0= ;
 : hasher-open ( -- fd | negative )
   af-alg whole-messages 0 nr-socket call-3 dup 0< if exit then
   {: fd :}  fd named? if fd 0 0 nr-accept call-3 else -1 then  fd fd-close ;

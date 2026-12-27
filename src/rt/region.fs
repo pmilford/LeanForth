@@ -276,8 +276,10 @@ io-throw region-throw #refusals - < 0=
 \ module file is read whole before it is refused).
 : header-it ( rd -- rd ) dup rd-got @ olean-header u< 3 ?io-fail
   dup rd-buffer @ dup olean? 0= 3 ?io-fail compatible? 0= 4 ?io-fail ;
+: told-it ( rd -- rd )   \ its bytes as they were read: no pointer is changed yet
+  {: rd :} rd rd-name @ string-text rd rd-buffer @ rd rd-size @ bytes-used  rd ;
 : complete-it ( rd -- rd ) dup rd-got @ over rd-size @ u< 5 ?io-fail
-  dup rd-buffer @ hdr-version c@ olean-version <> 9 ?refuse ;
+  dup rd-buffer @ hdr-version c@ olean-version <> 9 ?refuse  told-it ;
 : file-it ( rd -- rd ) open-it size-it buffer-it read-it close-it header-it complete-it ;
 \ CompactedRegion (module.cpp 176-206): fields filePath and root, the usize slots size,
 \ baseAddr and bufferOffset, the uint8 isMemoryMapped after them.
@@ -312,9 +314,7 @@ io-throw region-throw #refusals - < 0=
 : walk-set ( rd -- rd ) dup rd-size @ objects-start u< 6 ?refuse walk-range walk-actions ;
 : root-it ( rd -- rd ) dup rd-buffer @ olean-header + @ dup 1 and 0<> 6 ?refuse
   over relocated over rd-root ! ;
-: told-it ( rd -- rd )   \ the bytes as they were read, before a pointer is changed
-  dup rd-name @ string-text 2 pick rd-buffer @ 3 pick rd-size @ bytes-used ;
-: read-parts ( rd -- rd ) file-it told-it views-it walk-set region-walk root-it ;
+: read-parts ( rd -- rd ) file-it views-it walk-set region-walk root-it ;
 
 \ ---- The result: the pair (root, region), or Lean's userError
 : slot! ( u o i -- o ) over >r rot ctor-set-usize r> ;

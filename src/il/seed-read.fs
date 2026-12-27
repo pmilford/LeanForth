@@ -315,7 +315,7 @@ lf-il set-current
 : seed-open-whole ( c-addr u arena seed -- outcome )
   {: a u arena seed :}  arena seed seed-init dup ok? 0= if exit then drop
   a u ['] slurp-file catch if 2drop seed seed-close outcome-full exit then
-  2dup a u 2swap bytes-used
+  {: b n :}  a u b n bytes-used  b n
   reader-strict seed seed-reader reader-rules!  seed seed-reader reader-whole outcome-ok ;
 \ The next record's letter, 0 at the end line.
 : seed-record ( seed -- tag outcome )

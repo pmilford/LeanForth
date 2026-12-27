@@ -235,10 +235,12 @@ end-structure
   s" --trust-imports" option-is if true el el-trust ! true exit then
   s" --times" option-is if times-on true else false then ;
 defer all-option ( c-addr u -- true | c-addr u false )   \ cli/elab-all.fs's
+: file-option ( c-addr u -- true | c-addr u false )
+  s" --compare" option-is if value-arg el el-olean 2! true exit then
+  s" --rested-on" option-is if value-arg el el-rested 2! true else false then ;
 : one-option ( c-addr u -- )
-  2dup s" -D" string-prefix? if define-arg exit then  flag-option ?exit  all-option ?exit
-  s" --compare" option-is if value-arg el el-olean 2! exit then
-  s" --rested-on" option-is if value-arg el el-rested 2! exit then
+  2dup s" -D" string-prefix? if define-arg exit then
+  flag-option ?exit  all-option ?exit  file-option ?exit
   s" --packed" option-is if value-arg el el-mark 2! exit then
   s" --seeds" compare if usage then value-arg el el-seeds 2! ;
 : file-arg ( c-addr u -- ) el el-file 2@ nip if usage then el el-file 2! ;
@@ -276,8 +278,8 @@ texts-end constant seed-files
   over io-result-is-ok if drop io-result-take-value else io-failed then ;
 : file-text ( -- s )
   el el-text @ ?dup if counted exit then
-  file-name io-mk-world read-bytes exit-malformed io-value
-  el el-file 2@ 2 pick dup sarray-cptr swap sarray-size bytes-used  decode-lossy-utf8 ;
+  file-name io-mk-world read-bytes exit-malformed io-value {: bytes :}
+  el el-file 2@ bytes sarray-cptr bytes sarray-size bytes-used  bytes decode-lossy-utf8 ;
 \ The header, a syntax, by the parser and the text that the front end reads it with: the
 \ two cannot differ. (It says what is wrong with a header, and stops.)
 : header-syntax ( s -- stx ) {: s :}
@@ -858,14 +860,12 @@ texts-end constant cmp-texts
   ." imported constants: " counts drop dup .decimal ."  reached; " believed# tuck -
   .decimal ."  checked as the file sees them" t-relaxed#
   ." , " .decimal ."  believed, not checked" cr ;
+: t-reached ( n -- )
+  ." imported constants: " .decimal ."  reached and checked in this run" ;
 \ (How many the file did not reach is not handed over.)
-: t-handed-counts ( -- )
-  ." imported constants: " reached# .decimal ."  reached and checked in this run"
-  t-relaxed# cr ;
 : t-counts ( -- )
-  el el-handed @ if t-handed-counts exit then
-  ." imported constants: " counts drop .decimal ."  reached and checked in this run"
-  el el-module @ if
+  el el-handed @ if reached# t-reached t-relaxed# cr exit then
+  counts drop t-reached  el el-module @ if
     ." , " recheck-hidden# .decimal ."  of them hidden from this file" then  t-relaxed#
   ." ; the other " unreached .decimal ."  were not reached and not checked" cr ;
 \ (The note is of a status that a run that trusts its imports never gives.)
@@ -1070,12 +1070,12 @@ defer elab-final ( -- )   \ cli/final-run.fs's
   el el-operations @ ?dup if
     ." ; not supported, or can differ from Lean: " .decimal
     ." , the first: " el el-cause @ string-text .text then ;
-: .in-short ( -- )
-  el el-short @ ?dup if string-text type exit then
+: .own-short ( -- )
   cut-short? el el-told @ 0= or if .stopped exit then
   no-errors? 0=
   if ." Lean reported errors; no declaration counts as accepted" .not-leans exit then
   t-accepted# ." ; refused: " el el-refused @ .decimal .not-leans ;
+: .in-short ( -- ) el el-short @ ?dup if string-text type else .own-short then ;
 \ (The status does not show that an answer lacks binder names: the line itself, then.)
 : also-bare ( c-addr u -- ) ." ; " .bare ;
 : .also-bare ( -- ) el el-bare @ if ['] also-bare kernel-bare-each then ;

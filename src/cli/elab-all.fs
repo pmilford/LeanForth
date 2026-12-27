@@ -116,16 +116,18 @@ end-structure
 : all-word ( c-addr u -- true | c-addr u false )   \ those without a number
   s" --separate" option-is if true al al-separate ! true exit then
   s" --compare-all" option-is if true al al-compare ! true exit then
-  s" --final" option-is if true el el-final-run ! true cli-strict-axioms! true exit then
   s" --results" option-is if value-arg al al-results 2! true exit then
   s" --all" option-is if true el el-all !  value-arg al al-list 2! true else false then ;
+: final-word ( c-addr u -- true | c-addr u false )
+  s" --final" option-is dup if true el el-final-run ! true cli-strict-axioms! then ;
 : all-number ( c-addr u -- a-addr true | c-addr u false )   \ where its number goes
   s" --jobs" option-is if al al-jobs true exit then
   s" --max-memory" option-is if al al-megabytes true exit then
   s" --max-seconds" option-is if al al-seconds true exit then
   s" --free" option-is if al al-spare true else false then ;
 : (all-option) ( c-addr u -- true | c-addr u false )
-  all-word if true exit then  all-number if number-arg swap ! true else false then ;
+  all-word if true exit then  final-word if true exit then
+  all-number if number-arg swap ! true else false then ;
 ' (all-option) is all-option
 \ (In this run the verdicts rest on the imports' real constants: nothing to trust.)
 : ?trust-apart ( -- )
@@ -360,9 +362,10 @@ end-structure
 \ be read here is told by the check itself.)
 : ?two-proofs ( -- )
   final-run? if [: ['] item-imports catch drop ;] cl-quietly then ;
+: as-packed ( k -- )   \ (one file's final run as text keeps the text of its report)
+  final-one? json? 0= and el el-plain !  item-mark string-text el el-mark 2! ;
 : second-copy ( k slab -- )
-  swap {: slab k :}  regions-only-kept  final-one? json? 0= and el el-plain !
-  k item-mark string-text el el-mark 2!
+  swap {: slab k :}  regions-only-kept  k as-packed
   k this-item dup from-nothing? if ?two-proofs library-left then
   it-units slab-data ['] item-reported printed-text ?apart
   slab slab-append ?room ;
@@ -553,10 +556,11 @@ end-structure
     ." declarations checked as the file's code handed them over, "
     ." not compared with a module file of Lean's: "
     .decimal ."  files" cr then ;
+: .report-begins ( -- )
+  cr ." ---- LeanForth's report ----" cr  final-run? if .final-run then ;
 : t-all ( -- )
   [: it-printed @ string-of type ;] al al-items slab-each
-  cr ." ---- LeanForth's report ----" cr  final-run? if .final-run then
-  ['] t-file al al-items slab-each
+  .report-begins  ['] t-file al al-items slab-each
   ." files: " items# .decimal ." ; with status 0: " 0 with-status .decimal
   .checked .library .handed ;
 : j-library ( -- )
@@ -569,12 +573,12 @@ end-structure
   cli-worst @ s" status" j-n ;
 \ (An empty line, also after a line left open: code of a file can have written lines like
 \ these before them.)
+: j-way ( -- )
+  al al-separate @ 0= way-of s" way" j-text  s" final" jw jw-key final-run? jw jw-bool ;
 : j-all ( -- )
   cr cr  [: it-record @ string-text type cr ;] al al-items slab-each
   j-open s" leanforth-elab-all" s" format" j-text s" 0.1" s" version" j-text
-  al al-run @ s" run" j-n  al al-separate @ 0= way-of s" way" j-text
-  s" final" jw jw-key final-run? jw jw-bool
-  j-counts-all  j-close ;
+  al al-run @ s" run" j-n  j-way  j-counts-all  j-close ;
 : copies? ( -- flag ) al al-jobs @ utime drop al al-copies copies-init ok? ;
 : no-copies ( -- )
   s" leanforth elab: this system makes no copies of a process: " stderr write-file drop
