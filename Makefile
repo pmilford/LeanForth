@@ -1334,9 +1334,12 @@ test-elab-modules:
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_modules.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) && \
 	  $(RUN) python3 tests/elab/elab_compare.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) && \
 	  $(RUN) python3 tests/elab/elab_area_end.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
-# elab -o: the module files' bytes against those of pinned Lean's `lean -o`.
+# elab -o: the module files' bytes against those of pinned Lean's `lean -o`;
+# first five modules of Init's own read and written again.
+test-elab-output: RUN := timeout 3600
 test-elab-output:
-	@$(needs-seed) $(RUN) python3 tests/elab/elab_output.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
+	@$(needs-seed) LF_LEAN_LIB="$$($(LEAN_BINARY) --print-prefix)/lib/lean" $(RUN) $(SCRATCH) $(GFORTH) -m 2G tests/rt/region-resave.fs && \
+	  $(RUN) python3 tests/elab/elab_output.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
 # The two locks that keep an import taken unchecked out of the verdicts: the rule is put, in copies of this tree, where it must not be.
 test-elab-assumed: RUN := timeout 7200
 test-elab-assumed:

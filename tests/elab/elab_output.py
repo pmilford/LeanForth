@@ -23,6 +23,11 @@ USER = "module\npublic import Rich\npublic theorem t (a : Tree Nat) : a.mirror.s
 PARTS = ("olean", "olean.server", "olean.private", "ir.sig", "ir")
 
 
+def report(output):
+    """The report's JSON lines: those after the last empty line (Lean's messages come before)."""
+    return [json.loads(line) for line in output.rpartition("\n\n")[2].splitlines()]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for option in ("--seeds", "--lean", "--gforth"):
@@ -67,7 +72,7 @@ def main():
         def same_bytes(file, *more, parts, setup=()):
             made = by_lean(file, *setup)
             status, output = elab(file, *more)
-            expect(f"{file}: pinned Lean {made.returncode}, elab {status}", made.returncode == status == 0)
+            expect(f"{file}: pinned Lean {made.returncode}, elab {status} {made.stderr}", made.returncode == status == 0)
             theirs, own = files(leans, file), files(ours, file)
             other = [part for part in PARTS if theirs.get(part) != own.get(part)]
             expect(f"{file}: {len(own)} parts, other than Lean's: {other}", len(theirs) == parts and not other)
@@ -90,7 +95,9 @@ def main():
                len(saved[leans]) == 11 and saved[ours].keys() == saved[leans].keys() and not other)
 
         # The package's name, as Lake gives it.
-        (leans / "setup.json").write_text(json.dumps({"name": "Rich", "package": "apack"}))
+        (leans / "setup.json").write_text(json.dumps(
+            {"name": "Rich", "package": "apack", "isModule": False, "importArts": {}, "dynlibs": [], "plugins": [],
+             "options": {}}))
         before = files(ours, "Rich")
         same_bytes("Rich", "--package", "apack", parts=5, setup=("--setup", "setup.json"))
         expect("the package's name is in the bytes", files(ours, "Rich") != before)
@@ -110,7 +117,7 @@ def main():
         text("Plain", WRONG)
         expect("pinned Lean leaves its older file", by_lean("Plain").returncode == 1 and files(leans, "Plain") == kept)
         status, output = elab("Plain", "--json")
-        lines = [json.loads(line) for line in output.splitlines() if line.startswith("{")]
+        lines = report(output)
         wrong = [line for line in lines if validator.errors(line)]
         expect(f"the JSON lines follow the schema: {wrong[:3]}", lines and not wrong)
         told = [line for line in lines if "moduleFile" in line]
@@ -120,7 +127,7 @@ def main():
         status, output = elab("One", "--strict-axioms")
         expect(f"not proved, --strict-axioms: status 6 ({status}), no file", status == 6 and not files(ours, "One"))
         status, output = elab("One", "--json")
-        lines = [json.loads(line) for line in output.splitlines() if line.startswith("{")]
+        lines = report(output)
         wrong = [line for line in lines if validator.errors(line)]
         told = [line for line in lines if "moduleFile" in line]
         size = len(files(ours, "One").get("olean", b""))
