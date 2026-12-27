@@ -305,9 +305,9 @@ lf-bridge-private set-current
 : one-meant? ( name cinfo|0 -- flag )   \ false: refused, as sole? does
   over sole? 0= if 2drop false exit then
   dup if ks-inserted? then if dup mp-found if own-clashing exit then then  drop true ;
-: settled? ( cinfo|0 -- flag ) dup if dup cl-known? swap may-use? and then ;
+: known-usable? ( cinfo|0 -- flag ) dup if dup cl-known? swap may-use? and then ;
 : barred? ( name cinfo|0 -- flag )
-  dup settled? if 2drop false else parts-ready one-meant? 0= then ;
+  dup known-usable? if 2drop false else parts-ready one-meant? 0= then ;
 : unless-barred ( name cinfo -- name cinfo|0 ) 2dup barred? if drop dup blame 0 then ;
 : shown-hidden ( name -- cinfo | 0 )
   parts-ready  dup dup mp-found barred? if drop 0 exit then
