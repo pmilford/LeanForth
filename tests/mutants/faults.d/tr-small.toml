@@ -128,9 +128,8 @@ reason = "every body is read at the start again: the second that this saves is l
 [[fault]]
 id = "small-run-body-status"
 file = "src/il/run.fs"
-old = '''  seed-thrown if body-status exit then
-'''
-new = ''''''
+old = '''  seed-thrown if body-status exit then  run-status'''
+new = '''  run-status'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/run-cli.fs"
 reason = "a seed's malformed body ends run as a fault, status 5"
 
