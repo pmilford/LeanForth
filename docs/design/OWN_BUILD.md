@@ -277,7 +277,7 @@ Imports are read by `--lean-path` alone: a `DIR` that is one of its folders, by 
   ```
 - *Without a `module` header:* no file of Mathlib is one. Seven files of `Mathlib/Logic`, their header words taken out, beside `lean -o` on the same copies: the same bytes, 7 of 7.
 - *A whole section:* all 47 files of `Mathlib/Logic` as one list (`elab --all LIST --jobs 2 --package mathlib -o DIR`, gforth-fast): 47 of status 0, 47 module files, all 235 parts the bytes that Mathlib ships, 20 MB.
-  Processor seconds (user and system) 654 with `-o` and 658 without, 358 s and 356 s by the clock: writing costs less than two runs differ.
+  Processor seconds (user and system) 654 and, repeated, 627 with `-o`, 658 without; by the clock 358 s, 315 s and 356 s: writing costs less than two runs differ. The repeat wrote the same bytes.
 - *The three ways of a list* (`tests/elab/elab_output_all.py`): six small files with `--jobs 1`, `--jobs 2` and `--separate`: the same bytes, Lean's, for the four that were accepted, and no file for the two others.
 - So Lean's code in Forth made no difference of order, number or sharing in any of these files, and `ShareCommon` needs no port on this evidence. The largest source among them has 54 KB (`Mathlib/Logic/Function/Basic`); larger files and other parts of Mathlib were not run.
 
