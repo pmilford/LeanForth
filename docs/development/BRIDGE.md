@@ -412,18 +412,20 @@ Slice K3. Lean gives a file that starts with `module` the exported view of its i
 a body that is not exposed is missing. The real constants are in the private parts, which Lean has mapped too
 (`header.regions`). `elab` makes two passes.
 
-- **Pass 1** is the add path above, over the Environment Lean gives it. Its answers serve Lean's code only. An imported constant that the kernel
-  *rejects* there is *assumed* when it is one safe constant that does not name itself (`ks-assumes!`, `assumes?`, `session.fs`; [ADR 0024](../adr/0024-two-checks-of-a-module-file.md), the last amendment): `new-unit` takes
-  its step once more, and `judge-slot` ends that after the structural audit. The slot serves later checks, but is no verdict. So
-  `accepted-one` (`cli/elab.fs`) fails with status 5 over a session that has one (`ks-assumed#`), and in such a session the file's own declarations and questions have `assumed-fuel` steps at most (`own-budget`).
-  `followed?` keeps it off with `--trust-imports`, whose verdicts are this pass's; every `ks-over!` clears the hook. Any other refusal
-  of an imported constant there is LeanForth's limit (`exported-pass`), never the import's fault. A body the file
-  sees may name a constant it does not see (`IO.Promise` names a private one); LeanForth's kernel checks the body,
-  so it gets that constant as an axiom, of the type in the private part, and `unsafe` when the constant is unsafe or partial
-  (`as-axiom`, as `addDecl` writes it). A safe body over such a one is refused here as in pass 2: the one refusal that is told as the import's
+- **Pass 1** (`exported-pass`) is the add path above, over the Environment Lean gives it. Its answers serve Lean's code only. Every imported constant or
+  block is *assumed* (`ks-assumes!`, `session.fs`; [ADR 0024](../adr/0024-two-checks-of-a-module-file.md), the last amendment): `new-unit` takes its step with
+  `ks-assuming` set, and `judge-slot` ends it after the structural audit (`judge-assumed`; a block's shape is taken from its own record). The slot serves later checks, but is
+  no verdict. Two locks say so, each with status 5 (`cli/elab.fs`): `?none-assumed` asks the session's count (`ks-assumed#`) before each line of `held-one`, and `?judged` the mark of each
+  slot (`ks-assumed?`) that the declaration reaches. A name that the Environment lacks (`IO.Promise` names a private constant) stays a name: the closure asks `unseen?` (`cl-bare!`), which gives it one
+  slot, an axiom's line that is refused unread, so that the stage knows the name and no set has it. The kernel's refusal there is Lean's `unknownConstant` (`unseen-exc`). A missing *member of a block* is a limit of
+  LeanForth's (`unexplained?`); any other refusal of the audit is the import's own fault. After one of the file's own ran out of more than `late-fuel` steps, the later ones have that many (`ks-spent`, `own-budget`).
+  Every `ks-over!` clears the rule.
+- **With `--trust-imports`** no pass 2 follows and the rule is off (`lone-pass`): the imports are checked over the exported view. A refusal of one there is LeanForth's limit, never the import's fault.
+  LeanForth's kernel checks a body that the file sees, so a hidden constant that it names is an axiom, of the type in the private part, and `unsafe` when the constant is unsafe or partial
+  (`as-axiom`, as `addDecl` writes it). A safe body over such a one is refused as in pass 2: the one refusal that is told as the import's
   fault, status 4 (`cl-withheld?`, asked by `told?`). Before that the modules that Lean left out are read (`sole?`, below). A private theorem that the file
-  sees with its proof (`backward.privateInPublic`) is an axiom here too: the proof may need a hidden body.
-  No slot of this pass is ever reported. The add path refuses the exported view (`parts-hidden?`, told by the
+  sees with its proof (`backward.privateInPublic`) is an axiom too: the proof may need a hidden body.
+- **The view.** With a pass 2, no slot of pass 1 is ever reported. The add path refuses the exported view (`parts-hidden?`, told by the
   Environment's own header) in every file but one whose `module` the front end's parser reads, and that file is
   reported after pass 2 or not at all. File code that reaches Lean's private parts (`import all Lean.Environment`) can
   forge that header. An imported theorem then counts as an axiom, as if the file had declared it: what rests on it is
@@ -448,8 +450,7 @@ a theorem of equal type and universe parameters. One that the file does not see 
 parts, those of the modules Lean left out too. Two constants of one name are one only as equal theorems
 (`subsumesInfo`); any other two are refused where they are used, both modules named.
 One word asks for that, `sole?`: it reads the modules that Lean left out, once, before a constant of an import is taken, since an import can mean
-the one of that name in there. Pass 2 asks it of every name (`real-new`); pass 1 of an unsafe or partial constant, and of every name when no pass 2
-follows (`--trust-imports`, `pass-alone`). A module that cannot be read refuses each name, as a limit of LeanForth's.
+the one of that name in there. Pass 2 asks it of every name (`real-new`), and so does the pass of `--trust-imports` (`barred?`); pass 1 reads no module. A module that cannot be read refuses each name, as a limit of LeanForth's.
 
 **The file's own public part** ([ADR 0024](../adr/0024-two-checks-of-a-module-file.md), R9). What a `module` file that imports this one reads is
 not the kernel's environment but what `mkModuleData` takes from `env.setExporting true`, and Lean code can give the two different

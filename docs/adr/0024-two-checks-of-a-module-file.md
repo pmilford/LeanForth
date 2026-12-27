@@ -163,7 +163,7 @@ Approval status: proposed 2026-12-23, **accepted** by the owner on 2026-12-24 ([
 
 ## Amendment (2026-12-26): an import that only its hidden parts make right
 
-Approval status: proposed 2026-12-26, the owner's yes pending (branch `tr-witt`; the merge waits for it); gate: what `elab` accepts. Plan 9.4.9zzg.
+Approval status: proposed 2026-12-26, the owner's yes pending (branch `tr-witt`; the merge waits for it); gate: what `elab` accepts. Plan 9.4.9zzg. Its rule is replaced by the next amendment ("the first check takes imports as Lean does", proposed the same day).
 
 ### For the owner, in plain words
 
@@ -211,3 +211,63 @@ No typing rule changes and no file of `src/kernel`. The code: `new-unit` and `ju
 - **An axiom in place of the import too.** The next import that needs it to unfold fails.
 - **Accept the file's declaration unchecked and let pass 2 decide.** Lean's code would be told "accepted" of its own wrong declarations.
 - **Assume every safe import in pass 1, without asking the kernel first.** One rule fewer, and nearer to Lean; but every file would then run with fewer steps, and the gain in time is small. Plan row 9.4.9zzj.
+
+## Amendment (proposed 2026-12-26): the first check takes imports as Lean does
+
+Approval status: proposed 2026-12-26, the owner's yes pending (branch `tr-fast`; the merge waits for it); gate: what `elab` accepts. Plan 9.4.9zzj. It replaces the rule of the amendment above,
+"an import that only its hidden parts make right"; what that says of the second check stays.
+
+### For the owner, in plain words
+
+1. **What it is.** The first check of a `module` file only answers Lean's code; the second one decides. Until now the first one also asked our kernel about every import that the file uses. Lean never does.
+   No verdict rests on it, and it costs time.
+2. **The change.** The first check no longer asks. A wrong import is found by the second check, as today, and the message names it. A constant that Lean hides from the file is only a name there, as for Lean's
+   own kernel; before it was an axiom, and that made a few files pass that Lean refuses.
+3. **The risk.** If the rule were ever on where a verdict is given, a false theorem could be accepted. Two independent locks stand before every line that says "accepted" or "relaxed"; each alone gives status 5, an internal
+   fault. Both were tried alone, with the mistake put in on purpose (`make test-elab-assumed`).
+4. **What a user sees.** Files with a `module` header are checked faster (processor work: 5 % less for 20 files of Mathlib, 17 % for 17 dear ones). Some statuses change, below.
+5. **What remains.** One kind of file that Lean refuses still gets status 0 (no false theorem); a hostile import can still keep `elab` busy.
+6. **Recommendation: yes.**
+
+### The rule
+
+- **In pass 1 of a file with a `module` header that pass 2 follows, no import is judged.** Each gets a slot after the kernel's structural audit alone, whatever its kind: single constants, inductive
+  blocks, unsafe and partial constants. (The audit is what does not depend on another constant; of a block also that its types, constructors and recursors belong together.) The quotient is in the checked base.
+- **A constant that the file's environment lacks is a name.** It has a slot that is refused unread and is in no set. Where our kernel looks for it, it stops, and Lean's code gets `unknownConstant`, for a
+  declaration and for a question (`Kernel.check`, `whnf`, `isDefEq`). The head of a projection is the one place that differs, see below. A *member of a block* that the file does not see (the second recursor
+  of a nested block) cannot be only a name: what uses the block is a limit of LeanForth's, status 2, as before.
+- **Two locks.** The session counts the imports that it took unjudged, and each such slot is marked, before it is looked at. No line says "accepted" or "relaxed" over a session with a count, nor of a declaration that
+  reaches a marked slot: status 5. Neither lock is a copy of the other: a session left judging by the audit alone has no count, but marks.
+- Pass 2 checks every import that a declaration rests on over the real constants, as before (R2 to R7 unchanged).
+- **Steps.** Each declaration and question of the file has its full number in pass 1. After one ran out of more than 10^8, over an assumed import, the later ones have at most 10^8.
+- With `--trust-imports` pass 1 is the verdict: nothing is assumed, hidden constants are axioms, as before ([ADR 0026](0026-trusting-the-imports-of-a-module-file.md), T2). A file without the header has one check, without the rule.
+- The rule of 2026-12-24 (which of two constants of one name is meant) is asked by pass 2, and by the pass of `--trust-imports`; pass 1 reads no module.
+- No typing rule changes, and no file of `src/kernel` or `src/import`.
+
+The code: `new-unit`, `judge-assumed`, `unseen?`, `ks-spent` (`src/bridge/session.fs`), `exported-pass`, `lone-pass` (`src/bridge/recheck.fs`), `unseen-exc`, `unexplained?` (`src/bridge/add-decl.fs`), `?none-assumed`, `?judged`
+(`src/cli/elab.fs`).
+
+### What changes for files
+
+| File | Before | Now |
+|---|---|---|
+| Lean refuses it with `unknown constant`, in a question or a declaration | often 0 | 1, Lean's text (cases `hidden-type-asked`, `-asked-assumed`); code that catches the error goes Lean's way (`hidden-type-caught`) |
+| it rests on an import that names itself, or on a wrong import that the first check could not judge | 2 | 1, `rejected`, the import named (`assumed-itself`) |
+| it rests on an import that is malformed (a loose variable, no list of types in a block) | 2, or 5 for that list | 4, the reason told (`assumed-unfit`, `blocks-no-types`) |
+| a safe import uses an unsafe constant that the file sees, and a module that Lean left out has a safe one of that name | 2 | 4: the import is wrong as the file sees it |
+
+### What remains
+
+- **An answer where Lean stops, in one place.** To reduce `s.1` where `s` unfolds to a hidden constant, pinned Lean stops with `unknown constant`; ours takes the missing constant for one that does not reduce and goes on.
+  So `hidden-name-projected`, `-asked` and `-answered` get 0 where Lean gives 1. What is accepted is checked by pass 2. The repair is one look-up in the kernel (plan row 9.4.9zzm; 9.4.9zzi is narrowed to it). An older way to the same status: `whnf`
+  gives a function without the names of its bound variables, and the report says so (`binder-name-asked`; [ELAB.md](../user/ELAB.md)); over a hidden name it can now be met too.
+- **A hostile import can still keep `elab` busy.** In pass 1 an endless one costs one full number of steps, then a tenth for each further declaration. In pass 2 each well-typed dear import has its full number (about
+  half an hour each, by estimate), and in a list `--max-seconds` does not end that (row 9.4.9zzl). A term that grows as it runs (`fun x => x x x` applied to itself) is ended by no number of steps (row 9.4.9zzh).
+
+### Rejected alternatives
+
+- **A flag set when the session is opened, in place of the count.** A rule that comes back later is not seen.
+- **Assume single constants only, or keep the axioms for hidden ones.** The difference from Lean stays. Tried: `IO.Promise`, a type of Lean's core, names a hidden constant, so blocks have to be taken too.
+- **10^8 steps for every declaration.** Tried: `CategoryTheory/Abelian/Indization.lean` of Mathlib is lost.
+- **10^9 always.** Each further declaration of a hostile file costs another thirteen minutes.
+- **Ask the kernel only when a declaration is dear.** Needs both ways of taking an import, and the dear declaration runs twice.
