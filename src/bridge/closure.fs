@@ -187,7 +187,7 @@ texts-end constant quot-texts
   dup name-shaped? 0= if 2drop false exit then over info-name dup name-shaped?
   if name-eq 0<> nip else 2drop drop false then ;
 : left-out? ( cinfo -- flag ) dup cinfo-unsafe? swap cinfo-partial? or ;
-: mark ( cinfo -- u ) 0 cl cl-marks memo@ 0= if 0 then ;
+: mark ( cinfo -- u ) 0 cl cl-marks memo-or-0 ;
 : mark! ( u cinfo -- ) 0 cl cl-marks memo! ?room ;
 lf-bridge set-current
 : cl-written? ( cinfo -- flag ) mark 2 = ;
@@ -410,7 +410,7 @@ lf-bridge-private set-current
   ['] rec-hash cl cl-sorter sorter-key! ;
 : stores-made ( -- )
   1 1 cl cl-marks memo-init ?room
-  1 cells dup slab-limit-max cl cl-open slab-init ?room
+  0 cl cl-open cells-zeroed
   /failure dup slab-limit-max cl cl-failures slab-init ?room  sorter-made ;
 lf-bridge set-current
 : cl-free ( -- )

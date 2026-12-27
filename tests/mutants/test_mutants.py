@@ -31,6 +31,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -50,6 +51,12 @@ def alive(pid):
 
 
 SLOW = "#!/bin/sh\ngrep -qx alpha src/word.txt || sleep 30\n"
+# Uses 400 MB for some seconds when alpha is gone, and says that all is well.
+GROWS = """import pathlib, time
+if "alpha" not in pathlib.Path("src/word.txt").read_text():
+    taken = bytearray(400 << 20)
+    time.sleep(8)
+"""
 
 
 def entry(ident, old, new, test="sh check.sh", **extra):
@@ -83,6 +90,7 @@ class RunnerTest(unittest.TestCase):
         (self.root / "src/word.txt").write_text("alpha\nbeta\n")
         (self.root / "check.sh").write_text(CHECK)
         (self.root / "slow.sh").write_text(SLOW)
+        (self.root / "grows.py").write_text(GROWS)
         self.list = base / "faults.toml"
         self.before = snapshot(self.root)
 
@@ -337,6 +345,36 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual(mutants.run_test("sleep 2; echo end", self.root, os.environ, 1), (0, b"end\n"))
         self.assertEqual(mutants.run_test("sleep 60", self.root, os.environ, 1)[0], None)
         self.assertLess(time.monotonic() - start, 50)
+
+    def test_a_test_that_takes_too_much_memory_is_ended(self):
+        # Told as caught when a fault does it, and a failure when the unchanged copy does. (200 MB allowed here.)
+        self.addCleanup(setattr, mutants, "MEMORY", mutants.MEMORY)
+        mutants.MEMORY = 200 << 10
+        status, output = self.run_list(entry("grows", "alpha", "gamma", test="python3 grows.py || true"))
+        self.assertEqual(status, 0, output)
+        self.assertRegex(output, r"(?m)^caught +grows +exit 137")
+        (self.root / "src/word.txt").write_text("gamma\nbeta\n")
+        self.before = snapshot(self.root)
+        status, output = self.run_list(entry("grows", "beta", "delta", test="python3 grows.py"))
+        self.assertNotEqual(status, 0)
+        self.assertRegex(output, r"control FAILED \(exit 137\)[^\0]*used more memory")
+        # Its name cut inside a character, as the system cuts one at 15 bytes, does not end the watch.
+        name = "open('/proc/self/comm', 'wb').write(b'cut\\xc3'); "
+        grows = (self.root / "grows.py").read_text()
+        (self.root / "named.py").write_text(name + "\n" + grows)
+        self.assertEqual(mutants.run_test("python3 named.py", self.root, os.environ, 60)[0], 137)
+
+    def test_no_test_goes_on_when_its_watch_cannot_start(self):
+        def refused(thread):
+            raise RuntimeError("can't start new thread")
+        started, popen = [], mutants.subprocess.Popen
+        def noted(*args, **options):
+            started.append(popen(*args, **options))
+            return started[-1]
+        with mock.patch.object(mutants.threading.Thread, "start", refused), \
+                mock.patch.object(mutants.subprocess, "Popen", noted), self.assertRaises(RuntimeError):
+            mutants.run_test("sleep 60", self.root, os.environ, 60)
+        self.assertIsNotNone(started[0].wait(10))
 
     def test_nothing_a_test_started_outlives_it(self):
         # In a session of its own, its output elsewhere: a kill of the test's group misses it.

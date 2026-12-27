@@ -6,7 +6,7 @@ is checked, every imported constant it rests on is checked too, in the same run.
 proof and is not trusted; LeanForth's kernel decides. **Not supported yet**:
 an `unsafe` declaration that needs an import's `unsafe` or `partial` definition from a `mutual` block, an
 `unsafe inductive`, also an imported one, and two rare forms of inductive type (the table below); a file with one of these ends with status 2,
-in a `prelude` file too (with an imported `unsafe inductive` type sometimes with 1, as the table says); and a file whose own code
+in a `prelude` file too; and a file whose own code
 starts a process, lists a folder or needs another part of Lean's runtime that LeanForth lacks ([below](#what-a-files-code-can-do)): status 2. A file works only when all its
 declarations are accepted (status 0) and none is marked NOT PROVED (which keeps status 0, as in Lean, unless
 `--strict-axioms` is given); with one refused, the file as a whole is not checked, whatever the
@@ -90,7 +90,7 @@ for a file you do not trust use `>> OUT` on an empty file. A process that such c
 | `unsafe def`, `unsafe axiom` | `relaxed (unsafe); proves nothing`: checked by Lean's looser rules for such declarations, under which even `unsafe def bad : False := bad` passes. Never `accepted`; the status stays 0, as in Lean. It proves nothing, so what it rests on is not listed: neither an axiom nor a `sorry` behind it is named. A theorem or `def` that uses one is `rejected`, status 1, as by Lean |
 | `#eval` | runs, and prints what Lean prints, as long as its code needs nothing that LeanForth's runtime lacks ([below](#what-a-files-code-can-do)). Lean makes an `unsafe` helper for it and drops it again, so the report does not name it; what `#eval` prints proves nothing. One that runs in `CoreM` costs minutes: with `import Lean.AddDecl`, `#eval show Lean.CoreM Unit from pure ()` took 180 CPU seconds and the file without it 12, since the 5,872 imported constants the helper reaches are checked |
 | an `unsafe` declaration that uses an imported `unsafe` or `partial` constant (`unsafeCast`, `lcProof`) | `relaxed (unsafe); proves nothing`, as above. The imported constant is checked too, by the same looser rules, and the line of the imported constants says how many are such (`importedRelaxed` in JSON). A theorem or any other safe declaration that uses one is refused, as Lean refuses it |
-| an `unsafe` declaration that needs an import's `unsafe` or `partial` definition from a `mutual` block, or an `unsafe inductive` type | not supported yet, status 2. **Known fault:** the status can be 1, with further lines that say `rejected`, when an *imported* `unsafe inductive` type stands in the declaration's own type (`unsafe def w : Nat → UI := UI.mk`), or the declaration has a `match` on such a type. The file can be right all the same: Lean's code tries an axiom in the place of what LeanForth did not check, and that one is refused. The line `not supported yet` says what happened |
+| an `unsafe` declaration that needs an import's `unsafe` or `partial` definition from a `mutual` block, or an `unsafe inductive` type | not supported yet, status 2. Lean's code then puts an axiom in the place of what LeanForth did not check, so further lines `not supported yet` can follow: for that axiom (`Lean's stand-in for a declaration that LeanForth has not checked`) and for a declaration that does not fit it (`it uses 'X', which LeanForth has not checked`; one that is wrong whatever `X` is still says `rejected`, status 1). Each such line counts in `refused: N`. **Known limit:** a declaration that names only one that does fit it, and is refused because of the axiom further down, still says `rejected`, status 1 |
 | an inductive type with `@&` where Lean's kernel reads the type as written, or whose header or field shows its form only after a recursor, `match` or projection is reduced | not supported yet, status 2; Lean accepts it |
 | any of these inductive types in a `prelude` file | the same refusal, status 2; Lean's code goes on and adds declarations about the missing type, which are not supported either: `it uses 'T', which LeanForth has not checked`, or, of the axioms Lean puts in the place of the type, its constructors and its recursor, `Lean's stand-in for a declaration that LeanForth has not checked` |
 | a file with a `module` header, as all of Mathlib's | the same as above, each declaration checked twice ([below](#files-with-a-module-header)) |
@@ -163,9 +163,13 @@ The last line then says how many of the imported constants checked are hidden fr
   `--trust-imports` too (which can name `A` in place of `v`); a file that uses `A` itself gets it also when no import needs the other. Lean looks only at the one it has read, and can so prove
   `False` ([BEYOND_LEAN.md](../project/BEYOND_LEAN.md), BI-28).
 - `it uses the imported 'v': ` and then why a module could not be read: LeanForth reads the modules that Lean left out too. Status 2 for each declaration that needs an import.
+- `it uses the imported 'x', which LeanForth's kernel rejected; it is of the module M, and Lean does not check imports`: the import is wrong, not the
+  file's own text, and pinned Lean takes the file without a word. Status 1, from the second check, which has all that the imports hide.
 - `it uses the imported 'x', which LeanForth cannot check without the hidden parts of the imports`: during the first
   check an imported constant could not be checked without a definition it hides. A limit of LeanForth's, status 2;
-  it says nothing against the import.
+  it says nothing against the import. A single definition, theorem, axiom or `opaque` constant that is only ill typed there is no longer refused so: the first check takes it as Lean
+  does, without a verdict, and the second one judges it. The text is left for inductive types, for a constant that names itself, for one that is malformed, not supported or stopped by a limit, and for `--trust-imports`,
+  where no second check follows (17 files of Mathlib about Witt vectors and perfectoid rings get it there).
 - `it uses the imported 'x': the constant 'y' is unsafe or partial, and a safe constant uses it`: the import is wrong. Lean's
   kernel never passes such a module, though Lean reads one without a word. Status 4, in either check and with `--trust-imports` too. (Lean code of the file that puts
   an unsafe constant of that name into its environment behind the kernel's back can get a right import blamed so. The file is then refused, never accepted.)
@@ -223,6 +227,7 @@ imported constants: 18 reached; 16 checked as the file sees them, 2 believed, no
 - `believed, not checked`: the imported constants of which only the statement was used. An `unsafe` or `partial` one whose body is hidden is not among them, though its body was not checked either: it is counted with those `checked as the file sees them`, as an unsafe axiom, and no accepted declaration rests on it.
 - The status is 6 where a full check could give 0, and also where only the hidden parts show what is wrong (1, 2 or 4 there). A file whose code gave an import's constant another value can have
   2 here and 4 there. A wrong theorem of the file is 1, and what is not supported, or a changed list of imports, 2, as without the switch.
+- An imported definition that only the hidden parts make right is `not supported yet`, status 2, though the full check can give 0: nothing that the kernel refused is believed.
 - A run that stops early tells what was refused until then, and nothing that was accepted.
 - With `--json`: `"verdict":"accepted on trust"`, `"proved":false`, `"axiomsSeen"` in place of `"axioms"`, `"importedBelieved"`; in the last object
   `"importsTrusted":true`, `"accepted":0` and `"acceptedOnTrust"`.
@@ -300,7 +305,7 @@ files of others may not write, or compare their SHA-256 with `docs/development/S
 **Questions to the kernel.** Lean code can ask the kernel about a term that is no declaration: `Lean.Kernel.check` (its type; `grind`
 asks it in rings with a characteristic), `Lean.Kernel.whnf` (its weak head normal form; Mathlib's `echelon` asks it) and
 `Lean.Kernel.isDefEq`. LeanForth's kernel answers them. It keeps neither binder names nor whether an argument is explicit. LeanForth takes both
-from the term asked about where it can (the type of a constant, a variable, an application of one, a `fun` over these; a normal form that is the term itself); else a binder
+from the term asked about where it can (the type of a constant, a variable, an application of one, a `fun` over these, a `let` whose variable is not in its type; a normal form that is the term itself); else a binder
 in an answer is named `x` and explicit: equal to Lean's by Lean's `==` as far as these two go, but it prints otherwise, and code that looks at these two can act
 otherwise than in Lean. The report then has a line, and the status stays as it was, so read that line when it is there (with `--all` it ends the file's line in the report):
 
@@ -325,8 +330,8 @@ was written as `have`; a type that could be taken from the term asked about, as 
 is given without it, and can then be reduced further than in Lean. The report says so, status 2.
 
 Where a term has two functions that are equal but for binder names and kinds, Lean's kernel, which keeps the types it has found by `==`, can write the names of the first in the type of
-the second. LeanForth writes each one's own. An answer of `Lean.Kernel.check` to such a term has the line `Lean.Kernel.check: not supported yet by LeanForth: its answer or its error can be another than Lean's: the run may differ`
-and status 2; for a type in an exception it is the line `answered without binder names`, and the status stays.
+the second, also when they are the types of two constants, one of which had to be reduced to a `∀`. LeanForth writes each one's own. An answer of `Lean.Kernel.check` to such a term has the line `Lean.Kernel.check: not supported yet by LeanForth: its answer or its error can be another than Lean's: the run may differ`
+and status 2; for a type in an exception, and for a type that had to be reduced, it is the line `answered without binder names`, and the status stays.
 
 **Errors of the kernel.** Lean code that asks `Lean.Kernel.check`, or adds a declaration itself (`Lean.addDecl`, `Environment.addDeclCore`), and catches the error gets
 Lean's own exception with its terms and local context (`appTypeMismatch`, `declTypeMismatch`, `funExpected` ...). It can be another than Lean's
@@ -336,7 +341,9 @@ in these cases:
 - an unknown constant, a metavariable or a wrong universe level stands in a term with a second fault, or in the value of a declaration whose type may be none: Lean may name the other fault first;
 - the fault is more than 1,000 levels deep, or in a term so large that LeanForth stops looking for it (after about 4 seconds): then `Kernel.Exception.other` with the heading;
 - the value of an `unsafe` definition is wrong: Lean's exception has an environment with the definition in it, LeanForth's one without;
-- a type in the exception was made by LeanForth's kernel and may have had an `mdata` in Lean.
+- a type in the exception was made by LeanForth's kernel and may have had an `mdata` in Lean. LeanForth first takes the type from Lean's own terms, by Lean's own steps:
+  through a definition that stands for a `∀` (`Monotone f`), a `fun` applied, a `let` or `have` whose variable is not in the type. Left are types that need another step
+  (a projection, a recursor or `match`, a `let` whose variable is in the type), and an applied `fun` with an `mdata` around it, where Lean's reduction stops and LeanForth's goes on.
 
 The report then has this line too, for `Lean.Environment.addDeclCore` or the function asked, and the status is 2, also when Lean reports an error in the file, which the other answer can have caused (1 only when a declaration of the file is itself rejected):
 
@@ -356,13 +363,16 @@ Three more differences are told with status 2:
   `deepRecursion`. LeanForth accepts the declaration if it is right, and the line has the name `Lean.Environment.addDeclCore`. Lean's own `addDecl` gives
   the option `maxRecDepth` (512 unless it is set, enough for ordinary files); code that calls `addDeclCore` itself can give any number.
 
-Two differences are known that are not in the report, and the status stays 0. They let no refused declaration count, but
+Three differences are known that are not in the report, and the status stays 0. They let no refused declaration count, but
 code that looks at them can declare something else than in Lean, and a theorem about that is then accepted where Lean rejects the file.
 The first is what is left of the limits that code gives to `addDeclCore`: Lean's kernel can also pass the recursion depth while it computes, in a declaration that
 does not nest deep, and LeanForth does not count that; and the time limit is counted otherwise, so one of the two can say
 `deterministicTimeout` where the other accepts. The second: in an exception's local context the
 variables that the kernel made are named `_kernel_fresh.N` as in Lean, with another number N, since Lean counts all that its check made until then. So
-two exceptions can have the same variable in Lean and two different ones here, or the other way round. (Beside these two, only unsafe
+two exceptions can have the same variable in Lean and two different ones here, or the other way round. The third is of files with a `module` header: Lean's
+kernel stops with `unknown constant` when it needs the type of a constant that an import hides, and LeanForth's goes on. So a declaration can be accepted that Lean
+refuses for this reason alone (the second check has accepted it over the whole imports: it is no false theorem), and code that catches Lean's error goes another way here. No file of
+Mathlib is known to do it; found with files written for the purpose (plan row 9.4.9zzi). (Beside these three, only unsafe
 code can see whether an answer is the same object in memory as another term.)
 
 A question never changes what LeanForth says of a later declaration. (One exception, never `rejected`: a file with a `module`
@@ -411,7 +421,7 @@ Each moment belongs to one part. "Imported constants checked" holds finding them
 kernel's check; "the file's own" the same for the file's declarations, without the imported constants they ask for. Its number
 counts every constant the kernel took, so also each `example` and what an attempt that Lean then dropped had declared;
 "Lean's code" is the rest of the elaboration. A file with a `module` header has two more lines, for the second check, which
-includes reading modules that Lean left out. "The rest" is the report and the comparison. The clock starts once
+includes reading modules that Lean left out (the number of the first check counts also an import that it took without a verdict). "The rest" is the report and the comparison. The clock starts once
 LeanForth's own source is loaded. No verdict depends on a clock. With `--json` it is one object, `times`, after the summary, in
 milliseconds.
 
@@ -488,12 +498,15 @@ imported constants checked once for all files: 0; files checked again with all t
 declarations checked as the file's code handed them over, not compared with a module file of Lean's: 5 files
 ```
 
+A file's line with status 2 names the first cause, with an error of Lean's in the file too, for example `Asks.lean: accepted: 3 declarations; refused: 0; not supported, or can
+differ from Lean: 1, the first: IO.Process.spawn: LeanForth refused it to the file's code, whose run may differ from Lean's (status 2)`. (Not where only a declaration was refused: the line counts it as `refused`, and beside an error of Lean's it says nothing of it. The file's own report, by `bin/leanforth elab FILE.lean`, names it and says why.)
+
 The status is the most severe of the files'. Two ways of working, and the report's end says which was used:
 
 - **in this run** (the default; Linux on x86-64 only): one process loads the seeds and reads every module file that the files import, once,
   before any code of theirs runs. For each file it makes two copies of itself, one after the other: the first runs Lean's code on the file and hands over
   what the file declares; the second, which has run none of it, checks that with LeanForth's kernel and gives the report. So no file's code runs in a process that gives a verdict, and a file that
-  crashes or ends its process costs only itself, and so does one that loops when `--max-seconds` ends it. Without that option a run with a file that never ends prints no report,
+  crashes or ends its process costs only itself, and so does one that loops when `--max-seconds` ends it (its own code and declarations; not the check of its imports, which the process that holds the library makes for all files). Without that option a run with a file that never ends prints no report,
   and only `--results` shows the files that were done (with one job at a time, those before it in the list).
   What the first copy hands over is the word of a process that ran the file's code. Whatever it says, no declaration is accepted that the kernel refused. But code made to
   deceive can keep a declaration or a refusal out of it, and so get a better status for its file. The report therefore says that the declarations were checked "as the file's code
@@ -514,6 +527,8 @@ The status is the most severe of the files'. Two ways of working, and the report
 
 - how many imported constants were *not* reached (`importedNotChecked`), and which of those reached are hidden from a `module` file, only `--separate` tells; and the count of those checked (`importedChecked`) has there also what a declaration needed that the
   finished file no longer has, as the helper that Lean makes for `#eval` and drops again: 5,906 against 17 for a file of `#eval 1` and `theorem t : 1 = 1 := rfl`;
+- the count of heartbeats of a check that a file's own code asks for, in a file *without* a `module` header that imports `Lean.CoreM`: 252 in this run and 199 with `--separate`, for one theorem added with `addDeclCore` (2026-12-26). The cause is
+  not known; with the header both count 242;
 - in this run, a file one of whose imported modules cannot be read is refused whole, with `--separate` only the declarations that need an import; and two different constants of one name in two imported
   modules are refused both ways, for each declaration that reaches the name, but the two modules can be named in another order;
 - in this run, a module that a file's own Lean code imports a second time (`importModules`) is the same object as before. A file with a `module` header whose declaration rests on it is accepted in this run, and refused as not
@@ -685,6 +700,10 @@ Of all of Mathlib's declarations the dearest needs 226 million. For the first ch
 five steps for each heartbeat, which gives the same number for Lean's default of 200,000 (thousands); set higher or lower in the file, it moves with it,
 and Lean's message is `(kernel) deterministic timeout`. Steps are not heartbeats (Lean counts its memory allocations), so near the limit the
 two can differ: a file that sets `maxHeartbeats` low can pass here where Lean reports a timeout, and the other way round. The second check, over the real constants of the imports, always has the 1,000,000,000.
+In a file with a `module` header whose first check took an import without a verdict (above), that check gives each of the file's own declarations and questions at most 100,000,000 steps, as the
+body of such an import can reduce without end. **A hostile import can still keep `elab` busy, for hours or days:** the steps end most endless definitions in about two minutes, when it is the file's own declaration that
+meets one. An imported constant that rests on an endless one is checked with the full 1,000,000,000 steps, as right imports can need more than 100,000,000: about twenty minutes (an estimate) for each such import. And no number of
+steps ends in useful time a definition that grows as it runs, whose every step takes longer than the last. Pinned Lean ends there by its stack. No wrong answer comes of it. With `--all`, `--max-seconds S` ends a file whose own declarations or code run on, and the others go on; without that option nothing does. It does **not** end the check of an *import* that runs on: the process that holds the library makes it, for all files, and has no limit of time (a list of one small and one ordinary Mathlib file with `--max-seconds 12`, 2026-12-26: 252 s, and 20 s with `--separate`; plan row 9.4.9zzl). For files that you do not trust use `--all --separate --max-seconds S`, where the limit holds for all of a file's work, or put `timeout` before the whole command. For a single file set a limit yourself (`timeout 600 bin/leanforth elab ...`): the command is then ended without a report, status 124.
 `bin/leanforth check` has a limit of its own, `--fuel` (100,000,000 when it is not given); only `check --olean MODULE --session` has the 1,000,000,000 of `elab`, and takes no `--fuel`.
 
 Most of the time is loading: a file with no theorem at all takes 22 to 27 s. Only the imported constants a

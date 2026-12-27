@@ -3,7 +3,9 @@
 \ closure (closure.fs), over an Environment made here. They are checked in Lean's relaxed
 \ mode and never accepted; no safe constant is ever taken over one: neither by the add, nor
 \ by the kernel alone when the bridge does not ask.
+include ../support/heap-watch.fs
 include support.fs
+include leaks.fs
 include env-double.fs
 
 lf-bridge-private order+
@@ -163,6 +165,74 @@ T{ s" l2" s" g1" over-listed s" 'g1': LeanForth does not check mutual unsafe or 
 T{ s" l3" s" g3" over-listed s" 'g3': malformed list of names" exit-malformed refused-as? -> true }T
 T{ s" l4" s" U" over-listed s" 'U': unsafe inductive types are not supported yet" exit-undecided
    refused-as? s" l5" s" su" over-listed s" U" withheld exit-malformed refused-as? -> true true }T
+\ ---- Lean's stand-in: for a declaration that an add refuses, Lean's code adds an axiom of its
+\ name (addAsAxiom). When LeanForth gave no verdict on the declaration (l4), there is none on
+\ the axiom, whose type can have the unsafe type, nor on what the axiom does not fit.
+: over-U ( c-addr u -- r ) s" U" cst 0 ax listed-imports ref swap add ;   \ axiom NAME : U
+: stood-in ( -- c-addr u ) s" Lean's stand-in for a declaration that LeanForth has not checked" ;
+: uses-U ( -- c-addr u ) s" it uses unsafe declaration 'U'" ;
+T{ s" l4" over-U stood-in exit-undecided refused-as?  s" fresh" over-U uses-U exit-rejected refused-as?
+   -> true true }T
+\ (Another declaration of that name is judged: no axiom, no stand-in.)
+T{ listed-imports ref s" l4" A s" U" cst 1 def add uses-U exit-rejected refused-as? -> true }T
+: l4-type ( -- e ) s" l4" cst ;
+: with-l4 ( -- kenv ) listed-imports ref  s" l4" prop 0 ax ci with ;   \ it has another type here
+: over-l4? ( decl -- flag )
+  with-l4 swap add s" it uses 'l4', which LeanForth has not checked" exit-undecided refused-as? ;
+T{ s" h1" A l4-type 1 def over-l4?  s" h2" A l4-type thm over-l4?  s" h3" l4-type prop thm over-l4?
+   -> true true true }T
+T{ s" h5" A l4-type 0 def mutual-of over-l4? -> true }T
+\ A wrong count of universe levels is the axiom's fault when that has the type over sorryAx,
+\ and no parameters; with the declaration's own type it has its parameters too.
+: l4-one ( -- decl ) s" h4" A s" l4" zero cst-u 1 def ;
+: sorried ( -- e ) s" sorryAx" zero succ cst-u prop app s" Bool.true" cst app ;
+: levels-wrong ( -- c-addr u ) s" incorrect number of universe levels" ;
+T{ with-l4 l4-one add levels-wrong exit-rejected refused-as?
+   listed-imports ref s" l4" sorried 0 ax ci with l4-one add
+   s" it uses 'l4', which LeanForth has not checked" exit-undecided refused-as?
+   listed-imports ref s" nl" sorried 0 ax ci with s" h4" A s" nl" zero cst-u 1 def add
+   levels-wrong exit-rejected refused-as? -> true true true }T
+\ What is wrong whatever l4 is stays wrong, with its own reason, though l4 is named too: a
+\ name that is taken, a metavariable, an unknown constant, another unsafe constant.
+: still? ( decl c-addr u -- flag ) 2>r with-l4 swap add 2r> exit-rejected refused-as? ;
+T{ s" a" l4-type A 1 def s" its name is already declared" still?
+   s" k1" l4-type s" ?" mv 1 def s" it has metavariables" still?
+   s" k2" l4-type s" gone" cst 1 def s" it uses an unknown constant" still?
+   s" k3" l4-type s" lo" cst 1 def uses-lo still? -> true true true true }T
+: one-type ( type ctor-type -- decl )   \ inductive I : type | mk : ctor-type
+  {: t ct :}  0 box 0 box  s" I" nm t s" I" nm s" mk" nm. ct 0 ctor-2 none list-cons 0 ctor-3 none list-cons
+  kind-induct 3 1 ctor-n  dup 3 cells 0 ctor-set-uint8 ;
+T{ type0 l4-type one-type over-l4?  l4-type A app s" I" cst one-type over-l4? -> true true }T
+\ (A fault with no such axiom in it, one of a declaration that Lean's rules refuse, and a constant
+\ that was declared in the end: wrong as before.)
+T{ with-l4 s" h6" A prop 1 def add s" declaration type mismatch" exit-rejected refused-as? -> true }T
+T{ listed-imports ref s" h6" prop 0 ax ci with s" h7" A s" h6" cst 1 def add
+   s" declaration type mismatch" exit-rejected refused-as? -> true }T
+ks-close   \ (it has l4 as an axiom)
+T{ listed-imports ref s" l4" prop A 1 def ci with s" h8" A l4-type 1 def add
+   s" declaration type mismatch" exit-rejected refused-as? -> true }T
+ks-close
+\ One that the axiom does fit is taken.
+T{ with-l4 s" h9" prop l4-type 1 def add obj-tag -> 1 }T
+ks-close
+\ A limit stays one: of a declaration that uses l4, and, with its code, of one that ran out
+\ of fuel, of whose stand-in and users nothing is known either.
+: add-briefly ( kenv decl -- r ) >r 1 0 r> 0 box add-decl ;   \ one heartbeat
+: no-fuel ( -- c-addr u ) s" out of fuel" ;
+T{ with-l4 s" b1" A l4-type 1 def add-briefly no-fuel exit-limit refused-as?
+   listed-imports ref s" lim" A s" a" cst 1 def add-briefly no-fuel exit-limit refused-as?
+   -> true true }T
+: with-lim ( -- kenv ) listed-imports ref  s" lim" prop 0 ax ci with ;
+T{ listed-imports ref s" lim" s" U" cst 0 ax add stood-in exit-limit refused-as?
+   with-lim s" b2" A s" lim" cst 1 def add
+   s" it uses 'lim', which LeanForth has not checked" exit-limit refused-as? -> true true }T
+\ A reason noted before is let go.
+lf-bridge-private order+
+: noted-twice ( -- ) 2 0 do s" why" msg-new 0 undecided! loop ;
+T{ ' noted-twice leaked-by  kd kd-detail held-go -> 0 }T
+previous
+ks-close
+
 \ A list that names its definition twice counts as a group: undecided, never taken.
 listed-imports ref  s" tw" 0 self-def s" tw" nm s" tw" nm list2 listing ci with
 constant twice-imports

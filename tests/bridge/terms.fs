@@ -157,6 +157,14 @@ T{ ' eqv-run ' one? rt-internal-panic heap-throw-sweep -> 3 0 }T
 T{ ' lt-run ' zero? rt-internal-panic heap-throw-sweep -> 3 0 }T
 T{ ' replace-run ' int-y? rt-internal-panic heap-throw-sweep -> 3 0 }T
 
+\ ---- const-first: the first name that fits, of two, and below binders; none fits.
+: h-name? ( name -- flag ) name-last string-text drop c@ [char] h = ;
+: first-h ( e -- c-addr u ) ['] h-name? const-first dup if name-last string-text else 0 then ;
+: is-h ( e c-addr u -- flag ) rot first-h compare 0= ;
+T{ s" f" cst s" h1" cst app s" h2" cst app s" h1" is-h  s" h2" cst s" h1" cst app s" h2" is-h
+   s" T" cst s" h1" cst s" h2" cst lam lam s" h1" is-h -> true true true }T
+T{ s" f" cst s" g" cst app first-h  0 bv first-h -> 0 0 0 0 }T
+
 \ ---- every block given back
 : run-inst ( -- ) c-T 1 bv lam 0 bv app ab ['] expr-instantiate on2 dec ;
 : run-eq ( -- ) shared-c c-T over dup inc lam ['] expr-equal on2 drop ;

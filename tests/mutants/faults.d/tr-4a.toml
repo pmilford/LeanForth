@@ -203,7 +203,8 @@ reason = "every declaration given alone audited as an unsafe one, so that Lean's
 [[fault]]
 id = "tr4a-add-level-count-ignored"
 file = "src/bridge/add-decl.fs"
-old = '''  2dup params# counts? 0= if params# count-exc exit then
+old = '''  2dup params# counts? 0= if
+    over const-name over count-noted  params# count-exc exit then
 '''
 new = ''''''
 test = "$GFORTH tests/bridge/add-decl.fs"

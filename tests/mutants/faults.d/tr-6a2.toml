@@ -47,8 +47,8 @@ reason = "an environment still in stage 1 is read as if its file had no constant
 [[fault]]
 id = "tr6a2-not-proved-exit-0"
 file = "src/cli/elab.fs"
-old = '''  over proved? {: ok? :}  ok? 0= if 1 cli-not-proved +! cli-not-proved-code then'''
-new = '''  over proved? {: ok? :}'''
+old = '''  ok? 0= if 1 cli-not-proved +! cli-not-proved-code then'''
+new = '''  '''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "an unlisted axiom does not change the status"
 

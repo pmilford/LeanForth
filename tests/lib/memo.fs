@@ -39,6 +39,8 @@ T{ memo-small -> 1024 }T
 create sq /memo allot   2 1 sq memo-init made
 T{ 49 7 0 sq memo! 7 0 sq memo@ -> outcome-ok 49 true }T
 T{ 8 0 sq memo@ -> false }T
+\ memo-or-0: the value alone; 0 for no entry, and for a key of more cells than two.
+T{ 7 0 sq memo-or-0  8 0 sq memo-or-0 -> 49 0 }T
 create m3 /memo allot   3 2 m3 memo-init made
 create key3 1 , 2 , 3 ,
 T{ key3 m3 memo-put nip -> outcome-ok }T

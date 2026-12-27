@@ -30,6 +30,8 @@ Lean is 4.35.0; the lines are of `src/Lean/Environment.lean`.
   is `unsafe` when the constant is unsafe or partial, as `addDecl` writes it, so pass 1 refuses the import itself, with the
   reason and the status 4 of pass 2. Lean's kernel never passes such a module. When another module has a constant of that
   name too, R7 says so, and not that the import is wrong.
+  (2026-12-26, approved by the owner on 2026-12-27: the last amendment below) And a safe imported constant that the kernel *rejects* over the exported view is
+  *assumed* in pass 1, as Lean takes every import. It is no verdict, and pass 2 judges the constant.
 - **R3 The exported view needs pass 2.** Whether the file has the header is read with the front end's own parser. In any other file
   the add path refuses an environment whose own header says that its imports were read without their hidden parts.
 - **R4 Which constant a name means** goes by who uses it. In an imported constant: an import's. In a declaration of the file: the
@@ -158,3 +160,54 @@ Approval status: proposed 2026-12-23, **accepted** by the owner on 2026-12-24 ([
 - **Compare the lists by content with the text's imports.** `F3` renames the modules as well, so names prove nothing; the data would have to be compared too.
 - **Ask it before the second check.** Faster for a forged file, but a false proof that the check rejects would be "not supported" in place of `rejected`.
 - **Judge the module as the writer would write it (9.4.9zf).** Covers more, costs a check of files that are checked once today; it stays a row of its own.
+
+## Amendment (2026-12-26): an import that only its hidden parts make right
+
+Approval status: proposed 2026-12-26, **accepted** by the owner on 2026-12-27 ([OWNER_DECISIONS.md](../project/OWNER_DECISIONS.md), "The Witt vector batch merged, and four kernel repairs to be built"); gate: what `elab` accepts. Plan 9.4.9zzg.
+
+### For the owner, in plain words
+
+1. **The gap.** 17 files of Mathlib (Witt vectors, perfectoid rings) get "not supported yet" because of one definition of an import. The definition is right. Lean shows
+   a file only a part of its imports, and over that part alone it does not type-check. Pinned Lean's own kernel refuses it there too; Lean never asks it.
+2. **The change.** In the first check, which only answers Lean's code, such an import is taken as Lean takes it: without a verdict. The second check, which alone says
+   "accepted", checks it over the whole imports, as it does today.
+3. **The risk.** The first check then holds a definition that our kernel refused. If a result of that check reached the report, a false theorem could count. The first check's
+   results are thrown away before the second begins; and there is a second lock: a line that says "accepted" over a session with such a definition is an internal fault, status 5.
+4. **What changes for a wrong import:** the file is `rejected`, status 1, by the second check, where it was "not supported", status 2. The text names the module and says that Lean does not check imports.
+   The same change of status is seen where the import is right and the file declares a name that the import hides, to prove `False` by it (case `missing-in-public-declared-by-importer`): status 1, it was 2.
+5. **What remains.** A hostile import can keep `elab` busy, and in one known case `elab` gives status 0 where pinned Lean refuses the file. Neither accepts a false theorem.
+6. **Recommendation: yes.**
+
+### The rule
+
+- **In pass 1 of a file with a `module` header that pass 2 follows, a safe constant that the file's environment has, that no step of the kernel in this run added, and that the
+  kernel rejects over the exported view is *assumed*: it gets a slot after the kernel's structural audit alone.** It is no verdict. Pass 2 checks the constant over the real
+  constants like any other, and no report is made over a session that has an assumed slot.
+- "That the file's environment has" is nearly always an import. But Lean code of the file can put a constant into Lean's map without the kernel, and serve it to one declaration; Lean
+  takes it there, and so does pass 1. Pass 2 refuses what rests on it, as before (R4; case `assumed-put-by-code`).
+- Only a unit of one constant: a definition, a theorem shown with its proof, an axiom, an opaque constant. Not an inductive block, not an unsafe or partial constant.
+- Only the outcome `rejected`. Malformed, unsupported, undecided, out of fuel or memory stay what they are, status 2.
+- The audit is what does not depend on another constant: closed and well-formed terms, no metavariable, no unsupported form, the constant's name not taken, its universe parameters
+  distinct. An axiom gets its mark, as everywhere. A constant that names itself is refused, never assumed.
+- With `--trust-imports` pass 1 is the verdict, so nothing is ever assumed ([ADR 0026](0026-trusting-the-imports-of-a-module-file.md), T2).
+- In a session with an assumed slot each declaration and question of the file has at most 10^8 steps (10^9 otherwise): an assumed body can reduce without end. (The dearest declaration of the 17 files takes 2.3 million.) Out of steps is a limit, status 3 or 2, never 0.
+  An *import* that rests on an assumed one keeps the 10^9 of every import (Mathlib's dearest theorem needs 226 million): over an endless body that is about twenty minutes, by estimate, for each such import.
+
+No typing rule changes and no file of `src/kernel`. The code: `new-unit` and `judge-slot` (`src/bridge/session.fs`), `exported-pass` (`src/bridge/recheck.fs`), `accepted-one` (`src/cli/elab.fs`).
+
+### What remains
+
+- **A hostile import can still keep `elab` busy.** The steps end most loops, in about two minutes where a declaration of the file meets one and in about twenty where another import does, but not one whose term grows as it runs (`fun x => x x x` applied to itself): there a step costs more and
+  more time. Pinned Lean ends by its stack. No wrong answer comes of it, and `--max-seconds` ends the file in a list when its own declarations or code run on (`--all`; without the option nothing does; not the check of an import, which the process that holds the library makes: plan row 9.4.9zzl). A file can do the same to itself today. A brake in the kernel is plan row 9.4.9zzh.
+- **An answer where Lean stops.** Pinned Lean's kernel stops with "unknown constant" when it needs the *type* of a constant that the file cannot see; pass 1 has an axiom there and goes on. So a file can get status 0
+  that Lean refuses, and code that catches the error can go another way (cases `hidden-type-asked`, `hidden-type-asked-assumed`, `hidden-type-caught`). What is accepted is checked by pass 2, so no
+  false theorem comes of it. The difference is as old as pass 1; with assumed constants more files can meet it (status 2 before). Where the type of a constant is *inferred* is known only inside the kernel
+  (`src/kernel/env-signature.fs`): its record of look-ups does not tell that from asking whether a constant unfolds, which Lean answers without an error. So the repair needs the kernel, and is plan row 9.4.9zzi.
+
+### Rejected alternatives
+
+- **Give pass 1 the real hidden definition.** Tried: a file that pinned Lean refuses then gets status 0, as our kernel unfolds what Lean's cannot see.
+- **Check that import at once over the real constants.** Its slot could not be used beside the axioms of pass 1, and pass 2 does the same work anyway.
+- **An axiom in place of the import too.** The next import that needs it to unfold fails.
+- **Accept the file's declaration unchecked and let pass 2 decide.** Lean's code would be told "accepted" of its own wrong declarations.
+- **Assume every safe import in pass 1, without asking the kernel first.** One rule fewer, and nearer to Lean; but every file would then run with fewer steps, and the gain in time is small. Plan row 9.4.9zzj.

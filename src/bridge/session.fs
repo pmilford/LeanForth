@@ -95,7 +95,14 @@
 \       constant from find ( name -- cinfo | 0 ), borrowed, not from the call's
 \       Environment, check a declaration over the slots visible ( d -- flag ) is true of,
 \       and ask mine ( name -- flag ) of each name it uses itself (closure.fs's cl-mine!);
-\       a 0 for the rule above again (bridge/recheck.fs's check of a finished file);
+\       a 0 for the rule above again (bridge/recheck.fs's check of a finished file). No
+\       import is assumed until ks-assumes! says so again
+\   ks-assumes! ( xt|0 -- )  xt ( -- flag ) asked of each import that the kernel rejects:
+\       true, it is assumed (ADR 0024, the amendment of 2026-12-26). It gets a slot that
+\       later checks use, after the kernel's structural audit alone: no verdict, so
+\       nothing may be reported over such a session. One constant alone, safe, that does
+\       not name itself. ks-assumed# ( -- n ) such slots of this session; with one, a
+\       declaration or question of the file has at most assumed-fuel steps
 \   ks-keep ( -- )  ks-insert without an Environment: the ConstantInfos are inserted
 \   ks-ask ( cinfo fuel xt -- )  one step that always ends rejected (ADR 0012,
 \       Amendment 4):
@@ -157,6 +164,10 @@ lf-bridge-private set-current
 \ million (ADR 0014, Amendment 9). bin/leanforth check has its own default, but for check
 \ --olean MODULE --session, which checks through this module and takes no --fuel.
 1000000000 constant default-fuel
+\ The most steps of one of the file's own in a session with an assumed import, whose body
+\ can reduce without end. The dearest of the 17 files of Mathlib that need one took 2.3
+\ million (2026-12-26); of an endless one 10^8 take about two minutes.
+100000000 constant assumed-fuel
 10 constant base-log2             \ the base stage's first table: 2^10 expressions
 begin-structure /ks
   /stage +field ks-base     \ the base's stage, under the session's
@@ -181,6 +192,8 @@ begin-structure /ks
   field: ks-question        \ the xt of the question the next check is, or 0
   field: ks-asked           \ its ConstantInfo (borrowed)
   field: ks-unit            \ the first slot of the last unit accepted
+  field: ks-assuming        \ true: the step being checked is an import to be assumed
+  field: ks-assumed         \ the slots assumed
   /memo +field ks-steps-of  \ a library slot's constant's address -> 1 + its unit's first
                             \ slot (the base's: slot 0)
   \ In a process that goes on in another's session (ks-go-on):
@@ -190,7 +203,8 @@ begin-structure /ks
   field: ks-after           \ ( -- ) run after each library step, or 0
 end-structure
 /ks context-record: ks
-3 cells context-record: ks-over   \ the hooks of ks-over!, find, visible and mine, or 0
+4 cells context-record: ks-over   \ the hooks of ks-over!, find, visible and mine, and of
+                                  \ ks-assumes!, or 0
 begin-structure /apart
   field: apart-on           \ true: a question is being asked (ks-apart)
   field: apart-file         \ the file's Kernel.Environment (borrowed), or 0
@@ -230,7 +244,11 @@ lf-bridge set-current
 : ks-broken? ( -- flag ) kss-open? kss-ready? 0= and ;
 
 \ ---- A step: the set picked, admitted and kept as the last of its kind, the step added.
-: ks-over! ( find visible mine -- ) ks-over 2 cells + ! swap ks-over 2! ;
+: assumes-hook ( -- a-addr ) ks-over 3 cells + ;
+: ks-assumes! ( xt | 0 -- ) assumes-hook ! ;
+: ks-assumed# ( -- n ) ks ks-assumed @ ;
+: ks-over! ( find visible mine -- )
+  0 ks-assumes!  ks-over 2 cells + ! swap ks-over 2! ;
 : ks-code ( -- code ) lf-diag-code@ ;
 : ks-numbers ( -- n1 n2 ) lf-diagnostic dup lf-diag-first @ swap lf-diag-second @ ;
 \ A step refused because the session's expression numbers are used up says so: it is no
@@ -318,10 +336,28 @@ lf-bridge-private set-current
 : unit-kept ( first n -- outcome )
   over ks ks-unit !  2dup unit-verdict
   dup ok? if drop library-set+ outcome-ok else nip nip then ;
+: unit-stepped ( -- first n outcome )
+  lf-diag-clear  ['] unit-lines ['] library-set stepped taken-as one-line ;
+\ An import that the kernel rejects, taken as Lean takes every import: the same step once
+\ more, which judge-slot then ends after the audit alone. (One that names itself is wrong
+\ whatever is hidden.)
+: own-name-in ( e -- name | 0 )
+  [: ( name -- flag ) 0 unit-arg@ info-name name-eq 0<> ;] const-first ;
+: names-itself? ( cinfo -- flag )
+  ['] own-name-in swap dup cinfo-val swap cinfo-kind val-first nip 0<> ;
+: assumable? ( -- flag )   \ one constant, neither unsafe nor partial
+  ks ks-xt @ ['] bx-cinfo = unit-marked? 0= and
+  dup if drop 0 unit-arg@ names-itself? 0= then ;
+: assumes? ( -- flag )
+  assumes-hook @ dup if execute then  dup if drop assumable? then ;
+: assumed-step ( -- first n outcome )
+  true ks ks-assuming !  ['] unit-stepped catch  false ks ks-assuming !  throw
+  dup ok? if 1 ks ks-assumed +! then ;
+: or-assumed ( first n outcome -- first n outcome' )
+  dup outcome-rejected = if assumes? if 3drop assumed-step then then ;
 : new-unit ( -- outcome )
   ks ks-xt @ ['] bx-quot = if no-quot exit then
-  default-fuel lf-check-budget lf-diag-clear
-  ['] unit-lines ['] library-set stepped taken-as one-line
+  default-fuel lf-check-budget  unit-stepped or-assumed
   dup ok? if drop unit-kept else nip nip with-reason then ;
 
 \ ---- The closure's other hooks, over the Environment of the call.
@@ -432,9 +468,22 @@ texts-end constant own-base
 : base-accepted ( -- outcome )
   lf-env-view ok? slots-accepted? and lf-env-clear
   if outcome-ok else outcome-rejected then ;
-\ The word that judges every slot of the session: a question's own, once, and the slot is
-\ then rejected whatever that found; else the kernel's check. The one place that says so.
+\ An import that is assumed: the kernel's steps that ask nothing of another constant, and
+\ an axiom's mark, without which the publisher takes none. (lf-check-over changes nothing
+\ here today: these steps make no term or number that a memory limit counts. It stays, as
+\ every check ends so, and a step added later could make one.)
+: marked-if-axiom ( -- outcome )
+  lf-check-decl lf-idecl-kind @ lf-kind-axiom =
+  if ['] lf-check-own-axiom lf-check-matched else outcome-ok then ;
+: judge-assumed ( -- )
+  lf-check-begin ['] lf-check-audit ok-and ['] lf-env-own-name ok-and
+  ['] lf-env-own-params ok-and ['] marked-if-axiom ok-and
+  lf-check-over lf-env-finish lf-meter-stop ;
+\ The word that judges every slot of the session: an import's that is assumed; a
+\ question's own, once, and the slot is then rejected whatever that found; else the
+\ kernel's check. The one place that says so.
 : judge-slot ( -- )
+  ks ks-assuming @ if judge-assumed exit then
   ks ks-question @ ?dup 0= if lf-check-declaration exit then
   0 ks ks-question !  execute lf-meter-stop outcome-rejected lf-env-finish ;
 : session-check ( -- ) ['] judge-slot step-check step-in ;
@@ -460,8 +509,7 @@ lf-bridge set-current
 lf-bridge-private set-current
 : ks-made ( -- )
   mk-empty-array ks ks-held !  1 1 ks ks-known memo-init ?room
-  1 cells dup slab-limit-max
-  2dup ks ks-owners slab-init ?room ks ks-picked slab-init ?room ;
+  0 ks ks-owners cells-zeroed  0 ks ks-picked cells-zeroed ;
 lf-bridge set-current
 : ks-own-names! ( names -- ) cl-own-names! ;
 : ks-relaxed? ( -- flag ) ks ks-relaxed @ ;
@@ -489,7 +537,7 @@ lf-bridge set-current
   ks ks-known ks ks-before /memo move  ks ks-known /memo erase
   1 1 ks ks-known memo-init ?room  mk-empty-array ks ks-held ! ;
 : ks-go-on ( -- )
-  closure-left  1 cells dup slab-limit-max ks ks-taken slab-init ?room
+  closure-left  0 ks ks-taken cells-zeroed
   0 ks ks-library-set !  0 ks ks-user-set !  0 ks ks-after !
   lf-input-count ks ks-first ! ;
 : ks-after! ( xt | 0 -- ) ks ks-after ! ;
@@ -554,8 +602,9 @@ lf-bridge-private set-current
   first n outcome passed? 0= if outcome exit then
   n as-written? if outcome exit then ks-unjudged outcome-invalid ;
 : user-set ( -- set outcome ) ['] visible? ks ks-user-set picked-set ;
+: own-budget ( fuel -- ) ks-assumed# if assumed-fuel min then lf-check-budget ;
 : run-over ( cinfos fuel mutual? -- outcome )
-  ks ks-mutual ! lf-check-budget ks ks-cinfos ! -1 ks ks-last ! ks-unjudged
+  ks ks-mutual ! own-budget ks ks-cinfos ! -1 ks ks-last ! ks-unjudged
   lf-diag-clear ['] step-lines ['] user-set stepped own-verdict ;
 : run ( cinfos fuel mutual? -- outcome ) 0 ks ks-lines ! run-over ;
 lf-bridge set-current
@@ -592,7 +641,7 @@ lf-bridge set-current
 : ks-busy? ( -- flag ) ks ks-kenv @ 0<> context-in-job? or ;
 : ks-own-base? ( -- flag ) kss-open? if kss-base# 1 = else false then ;
 : ks-ask ( cinfo fuel xt -- )
-  ks ks-question !  lf-check-budget  ks ks-asked !  lf-diag-clear
+  ks ks-question !  own-budget  ks ks-asked !  lf-diag-clear
   ['] question-step catch  0 ks ks-question ! throw ;
 : ks-apart ( i*x kenv|0 xt -- j*x )
   mine-hook @ {: before :}  swap apart apart-file !  true apart apart-on !

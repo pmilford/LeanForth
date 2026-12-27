@@ -42,15 +42,15 @@ reason = "Lean's kernel goes 16 times as deep as the number it is given: files t
 
 [[fault]]
 id = "trco-depth-block-unseen"
-file = "src/bridge/ask.fs"
-old = '''ind-decl-types ['] type-has? list-first nip'''
+file = "src/bridge/add-decl.fs"
+old = '''ind-decl-types ['] type-first list-first nip'''
 new = '''drop false'''
 test = "$GFORTH -r 16M tests/bridge/ask.fs"
 reason = "an inductive type that nests deeper than Lean's kernel goes is not told"
 
 [[fault]]
 id = "trco-depth-axiom-value"
-file = "src/bridge/ask.fs"
+file = "src/bridge/decl.fs"
 old = '''v k val-value dup if over execute then'''
 new = '''v k val-value over execute'''
 test = "$GFORTH -r 16M tests/bridge/ask.fs"

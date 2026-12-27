@@ -151,8 +151,12 @@ T{ A P-x all query under nip nip  A a0 all query dup 6 exact-throw? swap under n
 T{ A a0 P-x x-let query dup 9 exact-throw? swap under -rot 0 entered-name? swap A expr=? -> true 1 true true }T
 T{ lctx A f0 P0 h app app lam query-in under swap 1 entered-name? rot drop -> 5 true }T
 \ A type of the kernel's own making can have other names than Lean's: said, not told lost.
+: blind ( i*x xt -- j*x )   \ xt while guess.fs has a guess at no type
+  action-of guess >r  [: drop 0 ;] is guess  execute  r> is guess ;
 : made-type ( -- e ) A a0 f0 x-let ;   \ let x : A := a; f, of type A -> A
-T{ made-type prop app query dup obj-tag swap thrown obj-tag kernel-bare? lost? -> 0 9 true false }T
+T{ made-type prop app ' query blind dup obj-tag swap thrown obj-tag kernel-bare? lost? -> 0 9 true false }T
+\ (Lean's own type of a let that its body's type does not name is known.)
+T{ made-type prop app query 9 exact-throw? -> true }T
 \ What the context gives of a variable: its value, its kind; and a let's type, under the
 \ binders around it.
 : newest ( r -- ldecl ) 1 thrown-term hd ;
@@ -164,9 +168,10 @@ T{ A P0 0 bv app a0 a0 x-let lam query dup 7 exact-throw?
 \ The kind of a binder in a type is Lean's too.
 T{ s" x" A 0 bv 1 lam-as query s" x" nm A A 1 expr-mk-forall answers? kernel-bare? -> true false }T
 \ It can lack an mdata, of the term's own here (Lean takes the type of a fun's variable out of
-\ one, and guess.fs guesses no let): told.
+\ one): told, when nothing gives Lean's type.
 : made-marked ( -- e ) A a0 A marked 0 bv lam x-let ;
-T{ notes-off made-marked prop app query thrown obj-tag kernel-bare? lost? -> 9 true true }T
+T{ notes-off made-marked prop app ' query blind thrown obj-tag kernel-bare? lost? -> 9 true true }T
+T{ made-marked prop app query dup 9 exact-throw? swap 3 thrown-term A marked A marked all expr=? -> true true }T
 \ Too deep: no place, and told.
 : deep-fault ( n -- e ) bad swap 0 ?do f0 swap app loop ;
 T{ notes-off 900 deep-fault 9 bad throws? -> true }T
@@ -202,13 +207,43 @@ T{ a0 a0 w-def adds dup 6 exact-throw? swap 2 thrown-term a0 expr=? -> true true
 T{ bad a0 w-def adds 9 exact-throw?  a0 bad w-def adds 6 exact-throw? -> true true }T
 T{ s" w" bad axm adds 9 exact-throw?  s" w" A prop thm adds 2 exact-throw? -> true true }T
 T{ s" w" A A all A 0 bv P0 swap app lam thm adds dup 2 exact-throw? swap 2 thrown-term A prop all expr=? -> true true }T
+\ One that also uses Lean's stand-in for a declaration without a verdict, st : A, is wrong
+\ all the same when the two types that are apart are of the imports' constants alone.
+: no-verdict-on ( c-addr u -- )   \ an unsafe inductive type, which LeanForth does not check
+  nm type0 0 box 0 ctor-3 none list-cons  0 box 0 box rot kind-induct 3 1 ctor-n
+  dup 3 cells 1 ctor-set-uint8  env ref swap add dec ;
+s" st" no-verdict-on
+env ref s" st" A axm add took  s" hp" A P0 0 bv app all axm add took  s" own" prop axm add took constant env-st
+: st ( -- e ) s" st" cst ;   : hp ( e -- e' ) s" hp" cst swap app ;
+: under-st ( e -- e' ) >r s" x" nm A st r> 0 expr-mk-let ;
+: st-code ( type value -- code ) w-def env-st ref swap add dec  refusals 1- refusal@ refusal-code @ ;
+: st-says? ( c-addr u -- flag ) refusals 1- refusal@ refusal-text @ string-text 2swap search nip nip ;
+T{ prop a0 under-st st-code s" declaration type mismatch in declaration 'w'" st-says?
+   refusals 1- refusal@ refusal-lean?
+   A f0 prop app under-st st-code s" application type mismatch" st-says?
+   A s" y" nm A prop a0 0 expr-mk-let under-st st-code
+   -> exit-rejected true true exit-rejected true exit-rejected }T
+\ Not when one of the types has st, a variable, sorryAx, or another constant of the file's own;
+\ nor for a refusal without two types, or without the file's imports to look in.
+T{ P0 st app a0 st-code s" it uses 'st', which LeanForth has not checked" st-says?
+   A f0 0 bv hp app under-st st-code  s" own" cst a0 under-st st-code  A a0 a0 app under-st st-code
+   -> exit-undecided true exit-undecided exit-undecided exit-undecided }T
+0 file!  T{ prop a0 under-st st-code -> exit-undecided }T
+\ (sorryAx is an import here, as Prop's a is.)
+ks-close  env ref s" sorryAx" prop axm add took constant env-sorry  env-sorry file!
+env-sorry ref s" st" A axm add took constant env-st2
+T{ env-st2 ref s" sorryAx" cst a0 under-st w-def add dec refusals 1- refusal@ refusal-code @
+   env-st2 ref s" P" cst a0 app a0 under-st w-def add dec refusals 1- refusal@ refusal-code @
+   -> exit-undecided exit-rejected }T
+ks-close  env file!
+notes-off
 \ (Lean's Environment in it has an unsafe definition whose value is wrong already, ours not:
 \ told.)
 T{ s" w" A A 0 def adds thrown obj-tag told-decl?  s" w" A s" ?" mv 0 def adds thrown obj-tag told-decl?
    -> 2 true 3 true }T
-T{ notes-off prop made-type w-def adds thrown obj-tag kernel-bare? lost? -> 2 true false }T
-T{ notes-off prop made-marked w-def adds thrown obj-tag told-decl? -> 2 true }T
-T{ notes-off prop made-type w-def adds dec kernel-bare? bare-name 2@ s" Lean.Environment.addDeclCore" compare notes-off -> true 0 }T
+T{ notes-off prop made-type w-def ' adds blind thrown obj-tag kernel-bare? lost? -> 2 true false }T
+T{ notes-off prop made-marked w-def ' adds blind thrown obj-tag told-decl? -> 2 true }T
+T{ notes-off prop made-type w-def ' adds blind dec kernel-bare? bare-name 2@ s" Lean.Environment.addDeclCore" compare notes-off -> true 0 }T
 \ (Not found: a value that may name the declaration. The audit's before a type error.)
 T{ s" w" A s" w" cst prop app 0 def adds thrown obj-tag notes-now told-decl? -> 12 0 true }T
 T{ A bad s" gone" cst app w-def adds thrown obj-tag told-decl? A s" gone" cst w-def adds 0 exact-throw?
@@ -254,8 +289,8 @@ previous
 \ How deep Lean's kernel goes into a term: a call for each node, one for a row of binders,
 \ none into a term met before, which is equal by ==; exact on both sides.
 : tower ( e n -- e' ) 0 ?do f0 swap app loop ;
-create walked /memo allot   walked /memo erase
-: past? ( e n -- flag ) walked nests-past? walked memo-free ;
+create nests-memo /memo allot   nests-memo /memo erase
+: past? ( e n -- flag ) nests-memo nests-past? nests-memo memo-free ;
 : calls? ( e n -- flag )   \ exactly n
   {: e n :}  e n past? 0=  e n 1- past? and  e dec ;
 T{ a0 1 calls?  a0 5 tower 6 calls?  a0 254 tower 255 calls?  a0 300 tower 301 calls? -> true true true true }T
@@ -422,9 +457,9 @@ T{ P0 a0 marked app whnf4 P0 a0 app answers? lost? env4 ref no-lctx P0 o0 marked
   s" v" A s" h" fv marked let-loc swap list-cons
   s" w" P0 s" h" fv marked app loc swap list-cons  s" h" A loc swap list-cons ;
 : whnf-md ( e -- r ) env4 ref lctx-md rot kernel-whnf ;
-\ (Under a let, whose type guess.fs does not guess: that would be Lean's own.)
-: unguessed ( e -- e' ) A a0 rot x-let ;
-: check-md ( e -- r ) unguessed env4 ref lctx-md rot kernel-check ;
+\ (Without a guess at the type: that would be Lean's own.)
+: blind-check ( kenv lctx e -- r ) ['] kernel-check blind ;
+: check-md ( e -- r ) env4 ref lctx-md rot blind-check ;
 T{ P0 h marked app whnf-md P0 h app answers? lost? h marked whnf-md h answers? lost? -> true true true false }T
 T{ P0 h app whnf-md P0 h app answers? lost? P0 h marked app check-md prop answers? lost? -> true false true false }T
 T{ s" w" fv check-md P0 h app answers? lost? s" v" fv check-md A answers? lost? -> true true true false }T
@@ -435,7 +470,7 @@ T{ P0 marked h app whnf-md P0 h app answers? lost?  P0 marked h marked app whnf-
    -> true false true true }T
 \ The type of a fun's variable comes out of its binder: (fun x : mdata A => x) a.
 : fun-md ( -- e ) A marked 0 bv lam a0 app ;
-T{ env4 ref no-lctx fun-md unguessed kernel-check A answers? lost? -> true true }T
+T{ env4 ref no-lctx fun-md blind-check A answers? lost? -> true true }T
 T{ env4 ref no-lctx fun-md kernel-check A marked answers? lost? -> true false }T
 \ An mdata stops Lean's reduction in the type of a fun's body: r : (mdata fun x : A => A) a.
 : lctx-red ( ty -- lctx ) >r 0 box s" r" r> loc swap list-cons ;
@@ -458,7 +493,7 @@ T{ A marked s" S" cst all ctor-lost? A s" S" cst all ctor-lost? prop A marked s"
 \ That of a constant's type; only of the constants that the check looked up: pa : P a says
 \ nothing of md. (md is in the session, and stays there.)
 env4 ref s" mt" P0 a0 marked app axm add took s" pa" P0 a0 app axm add took constant env5
-: type5 ( c-addr u -- r ) cst unguessed env5 ref no-lctx rot kernel-check ;
+: type5 ( c-addr u -- r ) cst env5 ref no-lctx rot blind-check ;
 T{ s" mt" type5 P0 a0 app answers? lost? s" pa" type5 P0 a0 app answers? lost? -> true true true false }T
 \ Lean's own type has it, and a guess at the type gives it.
 T{ env5 ref no-lctx s" mt" cst kernel-check P0 a0 marked app answers? lost? -> true false }T
@@ -467,23 +502,72 @@ T{ env5 ref no-lctx s" mt" cst kernel-check P0 a0 marked app answers? lost? -> t
 \ hf : Fn, Fn := A -> P (mdata a).
 env5 ref s" Fn" prop A P0 a0 marked app all 1 def add took s" hf" s" Fn" cst axm add took
 s" gm" s" md" cst P0 a0 app all axm add took constant env6
-: type6 ( e -- r ) unguessed env6 ref no-lctx rot kernel-check ;
+: type6 ( e -- r ) env6 ref no-lctx rot blind-check ;
 T{ s" md" cst s" pa" cst lam s" pa" cst app type6 P0 a0 app answers? lost?
    s" gm" cst s" pa" cst app type6 P0 a0 app answers? lost? -> true false true false }T
 T{ s" hf" cst a0 app type6 P0 a0 app answers? lost? -> true true }T
 \ A function whose type must be unfolded first: hg : G, G := A -> A. The exception has the
 \ unfolded one.
 env6 ref s" G" prop A A all 1 def add took s" hg" s" G" cst axm add took constant env8
-T{ env8 ref no-lctx s" hg" cst prop app kernel-check dup 3 thrown-term A A all expr=? swap 0 ctor-get obj-tag
+T{ env8 ref no-lctx s" hg" cst prop app ' kernel-check blind dup 3 thrown-term A A all expr=? swap 0 ctor-get obj-tag
    kernel-bare? lost? -> true 9 true false }T
+\ With the guess too its names are told: Lean's cache can have those of another constant's type.
+T{ env8 ref no-lctx s" hg" cst prop app ' kernel-check notes-off execute dup 3 thrown-term A A all expr=? swap 0 ctor-get obj-tag
+   kernel-bare? lost? -> true 9 true false }T
+\ The forall is Lean's own, with the binder's name and kind: hq : Q, Q := forall {{q : A}}, A.
+env8 ref s" Q" prop s" q" nm A A 2 expr-mk-forall 1 def add took s" hq" s" Q" cst axm add took constant env-q
+T{ notes-off env-q ref no-lctx s" hq" cst prop app kernel-check 3 thrown-term s" q" nm A A 2 expr-mk-forall expr-equal 0<>
+   notes-off -> true }T
+env8 ref s" G2" prop A A A all all 1 def add took s" hg2" s" G2" cst axm add took constant env9
+T{ notes-off env9 ref no-lctx s" hg2" cst a0 app kernel-check A A all answers? kernel-bare? lost?
+   notes-off env9 ref no-lctx s" hg" cst a0 app kernel-check A answers? kernel-bare? lost?
+   -> true true false true false false }T
 \ (Also under a local.)
 T{ env6 ref 0 box s" h" s" md" cst loc swap list-cons
-   P0 a0 app s" pa" cst lam s" h" fv app unguessed kernel-check P0 a0 app answers? lost? -> true false }T
+   P0 a0 app s" pa" cst lam s" h" fv app blind-check P0 a0 app answers? lost? -> true false }T
 \ A guess at a type leaves no variable behind, and one that is not the answer is not taken.
 T{ lx-start A 0 bv lam guess A A all expr=? locals# lx-free -> true 0 }T
 \ None of what has no type here: another variable, what is no function, an unknown constant.
 T{ lx-start env kd kd-kenv !  s" zz" fv guess  s" zz" fv a0 app guess  a0 a0 app guess
    s" gone" cst guess lx-free -> 0 0 0 0 }T
+\ Of a let its body's type, when that has not its variable: let x : A := a; fun h : P x => h.
+: guess-in ( kenv e -- )   \ with the build open, its guess compared or counted by the caller
+  lx-start  swap kd kd-kenv !  guess ;
+: guessed? ( e type -- flag )
+  env6 rot guess-in dup if expr=? else nip then  locals# 0= and  lx-free ;
+: unguessed? ( e -- flag ) env6 swap guess-in 0=  locals# 0= and  lx-free ;
+T{ A a0 A 0 bv lam x-let A A all guessed?  A a0 P0 0 bv app 0 bv lam x-let unguessed? -> true true }T
+T{ A a0 A 1 bv A 2 bv lam x-let x-let A A all guessed? -> true }T
+\ cheap_beta_reduce once after the last binder of a kind, as Lean: h : (fun w : A => (fun v :
+\ Prop => v) A) a, under one let, under two, under a let in an mdata in a let; under a fun.
+: id-A ( -- e ) prop 0 bv lam A app ;   : twice-A ( -- e ) A id-A lam a0 app ;
+: with-axiom ( c-addr u type -- kenv ) 0 ax decl-val 0 cinfo-new env6 ref list-cons ;
+s" h2" twice-A with-axiom constant env-h2
+: h2-guessed? ( e type -- flag )
+  env-h2 rot guess-in dup if expr=? else nip then  lx-free ;
+: h2 ( -- e ) s" h2" cst ;   : under-let ( e -- e' ) >r A a0 r> x-let ;
+T{ h2 twice-A h2-guessed?  h2 under-let id-A h2-guessed?  h2 under-let under-let id-A h2-guessed? -> true true true }T
+T{ h2 under-let marked under-let A h2-guessed?  A h2 lam A id-A all h2-guessed?
+   A A h2 lam lam A A id-A all all h2-guessed? -> true true true }T
+\ Lean's stops at an mdata around the `fun`, the kernel here has none there: made, and told.
+env6 ref s" h3" A A lam marked a0 app axm add took constant env-h3
+T{ notes-off env-h3 ref no-lctx A s" h3" cst lam kernel-check A A all answers? lost? notes-off -> true true }T
+\ A function's type is reduced to its forall, and that of what is no function is none.
+T{ s" hf" cst a0 app P0 a0 marked app guessed?  s" md" cst a0 app unguessed? -> true true }T
+T{ env6 s" hf" cst lx-start swap kd kd-kenv ! pi-guess A P0 a0 marked app all expr=? lx-free -> true }T
+\ A step of that reduction makes the names doubtful, for the guess asked last alone.
+: lent? ( e xt -- flag ) env6 lx-start kd kd-kenv ! guessed drop names-lent? lx-free ;
+T{ s" hf" cst ' pi-guess lent?  s" hf" cst a0 app ' guess lent?  f0 ' pi-guess lent?  s" hf" cst ' guess lent?
+   -> true true false false }T
+\ Through as many definitions as there are.
+env8 ref s" G3" prop s" G" cst 1 def add took s" G4" prop s" G3" cst 1 def add took
+  s" G5" prop s" G4" cst 1 def add took s" hg5" s" G5" cst axm add took constant env-g5
+T{ env-g5 s" hg5" cst lx-start swap kd kd-kenv ! pi-guess A A all expr=? lx-free -> true }T
+\ (A definition that unfolds to itself for ever, which no kernel accepts, ends the guess.)
+: loop-val ( -- cinfo ) s" lp" nm {: n :}
+  n none prop cval n counted none expr-mk-const 1 regular none 1 defn-val 1 cinfo-new ;
+loop-val  s" lh" s" lp" cst with-axiom list-cons constant env-loop
+T{ env-loop s" lh" cst a0 app guess-in locals# lx-free -> 0 0 }T
 \ Lean's cache of types gives a function the names of an equal one before it: two binders of
 \ the term that == takes for one, of other names or kinds, at any depth.
 : fun-n ( c-addr u -- e ) A 0 bv 0 lam-as ;
@@ -569,7 +653,7 @@ T{ env ref lctx f0 z app ' short-job asked-check answered exc-tag lost? -> 12 tr
 T{ a0 outcome-full refused-there  kexc-deep except-error its-own -> outcome-full 0 }T
 \ When the second look has no end, the answer may lack one.
 : tight-job ( body -- outcome ) check-job 1 lf-meter-limit! ;
-T{ env6 ref no-lctx s" gm" cst s" pa" cst app unguessed ' tight-job asked-check answered  0 lf-meter-limit!
+T{ env6 ref no-lctx s" gm" cst s" pa" cst app ' tight-job asked-check ' answered blind  0 lf-meter-limit!
    P0 a0 app answers? lost? -> true true }T
 \ That of a recursor's rule.
 : rhs-rule ( rhs -- rule ) >r 0 box 0 box r> 0 3 0 alloc-ctor 2 field! 1 field! 0 field! ;
@@ -669,7 +753,7 @@ T{ notes-off env ref no-lctx a0 ' lossy-job asked-check answered s" ended withou
 \ (Of a refusal: Lean's exception all the same, told when it has a type that ours made.)
 : plain-let ( -- e ) A a0 A 0 bv lam x-let prop app ;
 : lossy-refused ( e -- tag lost? )
-  >r notes-off env ref no-lctx r> ['] lossy-job asked-check answered 0 ctor-get obj-tag lost? ;
+  >r notes-off env ref no-lctx r> ['] lossy-job asked-check ['] answered blind 0 ctor-get obj-tag lost? ;
 T{ notes-off plain-let query 0 ctor-get obj-tag lost?  plain-let lossy-refused -> 9 false 9 true }T
 T{ env ref s" p4" p-thm add obj-tag ran# @ -> 1 1 }T
 \ (A context in which a check threw is spent: one of its own.)
@@ -769,8 +853,9 @@ T{ :noname a0 query dec ; leaked-by -> 0 }T
 T{ :noname P0 query dec ; leaked-by -> 0 }T
 T{ :noname P0 a0 marked app query dec ; leaked-by -> 0 }T
 \ The terms noted under an mdata, where the answer's type is no guess, of whnf and of a refusal.
-T{ :noname P0 a0 marked app unguessed query dec ; leaked-by -> 0 }T
+T{ :noname P0 a0 marked app ['] query blind dec ; leaked-by -> 0 }T
 T{ :noname P0 a0 marked app whnf dec ; leaked-by -> 0 }T
+T{ :noname made-marked prop app ['] query blind dec ; leaked-by notes-off -> 0 }T
 T{ :noname made-marked prop app query dec ; leaked-by notes-off -> 0 }T
 T{ :noname lctx z query-in dec ; leaked-by -> 0 }T
 T{ :noname lctx P0 h app a0 lam z app query-in dec ; leaked-by -> 0 }T
@@ -795,6 +880,8 @@ T{ :noname s" gone" cst whnf dec ; leaked-by -> 0 }T
 T{ :noname env ks-enter drop a0 query dec ks-leave ; leaked-by -> 0 }T
 \ (The count sees a small object lost.)
 T{ :noname 0 box 0 box 0 ctor-2 drop ; leaked-by -> 1 }T
+\ A constant that is not of the file's imports stays seen when one that is comes after it.
+T{ env file!  s" P" cst env imports-alone?  s" m1" cst s" P" cst app env imports-alone? -> true false }T
 previous
 cr .( src/bridge/ask.fs: all tests passed) cr
 bye

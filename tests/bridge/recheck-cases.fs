@@ -188,9 +188,37 @@ T{ 0 box kenv-header  s" x" nm kenv-header -> 0 0 }T
   a-info ref hidA s" T" prop A 1 def ci seen-pT 4 md-part module+ ;
 : by-pT ( -- decl ) s" t" T s" _private" cst thm ;
 pT with-pT by-pT adds
-T{ s" t" verdict ends s" t" verdict s" t" axioms# -> 0 outcome-ok 0 2 }T
-s" p" T s" hidA" cst thm ci with-pT  s" t" T s" p" cst thm adds
-T{ limit-said? -> 2 true }T
+T{ s" t" verdict ks-assumed#  ends s" t" verdict s" t" axioms# -> 0 0 outcome-ok 0 2 }T
+\ The public one, with its proof, is rejected over the axiom T: assumed in pass 1, and accepted
+\ over the real T in pass 2, whose session assumes nothing.
+: by-p ( value -- ) s" p" T 3 roll thm ci with-pT  s" t" T s" p" cst thm adds ;
+s" hidA" cst by-p
+T{ s" t" verdict ks-assumed#  ends s" t" verdict s" t" axioms# ks-assumed#
+   -> 0 1 outcome-ok 0 2 0 }T
+\ Wrong whatever is hidden: pass 1 answers Lean's code as Lean's kernel does, and pass 2 rejects
+\ what rests on it, saying where the fault is.
+prop by-p
+T{ s" t" verdict ends s" t" verdict
+   s" t" s" the imported 'p', which LeanForth's kernel rejected; it is of the module P, and Lean does not check imports" why?
+   -> 0 outcome-ok 1 true }T
+\ (A name of no module is told without one; none is met so far, as it is refused before.)
+: rejected-text ( name -- same? )
+  cl-again  blame  outcome-rejected cl cl-status !
+  import-text string-text need-text string-text compare 0=  cl-again ;
+T{ s" gone" nm rejected-text  s" p" nm rejected-text -> true false }T
+\ Without a second check it is refused, though this is said after pass 1 began.
+s" hidA" cst  true pass-alone  s" p" T 3 roll thm ci with-pT  true pass-alone
+T{ kenv' s" t" T s" p" cst thm add obj-tag  limit-said? ks-assumed# -> 0 2 true 0 }T
+\ Whether a second check follows is asked when it matters, not when the first begins.
+: would-assume? ( before after -- flag )
+  swap pass-alone  true exported-pass  pass-alone
+  assumes-hook @ dup if execute then ;
+T{ true false would-assume? false true would-assume? false pass-alone -> true false }T
+\ Nor in another file.
+prop by-p  full-view' false exported-pass
+T{ kenv' s" u" T s" p" cst thm add obj-tag ks-assumed# -> 1 1 }T
+prop  s" p" T 3 roll thm ci with-pT  full-view' false exported-pass
+T{ kenv' s" u" T s" p" cst thm add obj-tag  s" u" verdict ks-assumed# -> 0 1 0 }T
 real-hidT as-hidT  s" _private" by-hidT adds  s" t" A s" _private" cst thm adds  s" u" by-hidT adds
 T{ s" t" verdict s" t" axioms# ends s" t" verdict s" t" axioms# -> 0 2 outcome-ok 0 2 }T
 T{ 0 box private?  s" x" nm s" _private" name-dot private?  s" _private" nm s" x" name-dot private?
@@ -596,6 +624,7 @@ T{ over-v marked-A? -> 2 false true false }T
 world{ false 1 Q-with-A  s" mid" v-over mid-A Plain's-A
 T{ over-v ends s" t" s" two constants named 'A', in Q and Plain" why? s" t" verdict marked-A?
    -> 0 false false outcome-ok true 2 false }T
+T{ s" t" s" Lean does not check imports" why? -> false }T   \ this one is not rejected
 \ The file's own unsafe declaration that names the one it sees: the refusal is about A, by name.
 : own-over-A ( c-addr u -- code flag flag )   \ as over-e; and that text said of it
   2>r s" t" type0 s" A" cst 0 def s" t" over-e-by  s" t" 2r> why? ;

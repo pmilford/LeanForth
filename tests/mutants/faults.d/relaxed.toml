@@ -325,7 +325,7 @@ reason = "a type may name a definition of its own mutual declaration"
 [[fault]]
 id = "relaxed-bridge-bar-off"
 file = "src/bridge/add-decl.fs"
-old = '''  over swap bar-exc ?dup if nip exit then given-exc ;'''
+old = '''  over swap bar-exc ?dup if stand-in-noted nip exit then given-exc ;'''
 new = '''  drop given-exc ;'''
 test = "$GFORTH tests/bridge/add-decl.fs"
 reason = "a constant the mode bars is not refused with Lean's reason"

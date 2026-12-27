@@ -101,6 +101,9 @@ cmp tests/cli/odd-string.ndjson.manifest.json "$temporary/odd-string.ndjson.mani
 # Lean's kernel; the script compares LeanForth's verdict on each export, with the audit memo
 # on and off.
 python3 -I tests/cli/shared_depths.py "$lean"
+# random-terms.lean: 1,200 random equations, about 15 % of them wrong, with fixed seeds, one
+# verdict each of pinned Lean's kernel and of LeanForth's (review of ADR 0014, Amendment 12).
+python3 -I tests/cli/random_terms.py "$lean"
 # Fuel independent of the tier's numbering (review rvSN4 B1, agent PF): nine
 # fixtures, each checked fresh and against a snapshot of each of the others,
 # and the let pair (review rvRS F2), every declaration with the same verdict

@@ -165,7 +165,7 @@ end-structure
 
 \ ---- The origins named so far: an origin's flags, 0 for one not named;
 \ the memo made at its first write (a key of one cell, a value of one).
-: so-flags@ ( o -- flags ) 0 simp-origins memo@ 0= if 0 then ;
+: so-flags@ ( o -- flags ) 0 simp-origins memo-or-0 ;
 : so-live ( -- ) simp-origins memo-live? 0= if 1 1 simp-origins memo-init lf-must then ;
 : so-flags! ( flags o -- ) so-live 0 simp-origins memo! lf-must ;
 : so-set ( o bits -- ) over so-flags@ or swap so-flags! ;

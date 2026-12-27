@@ -114,6 +114,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import tomllib
 import uuid
@@ -426,24 +427,55 @@ def departures(state, pristine):
 
 
 CLOCK = 5
+# The memory in use, swapped out or not, of each process of a test, in KB: a fault can take away what ends a loop,
+# and one such test took 20.6 GB, whereupon the system killed 30 processes of other runs (2026-12-26). It is watched,
+# as no `ulimit -v` fits: tests/rt/waits.fs maps 529 GB and uses little of it, pinned Lean wants over 16 GB.
+MEMORY = 8 << 20
 RUN_MARK = "LF_MUTANT_RUN"      # in the environment of all that a test starts: this run's mark
+
+
+def marked(mark, proc="/proc"):
+    """The folder in proc of each process that has mark in its environment (without /proc, none)."""
+    for environ in Path(proc).glob("[0-9]*/environ"):
+        try:
+            if mark.encode() in environ.read_bytes():
+                yield environ.parent
+        except OSError:                    # ended meanwhile, or another user's
+            pass
+
+
+def end(process):
+    try:
+        os.kill(int(process.name), signal.SIGKILL)
+    except OSError:                        # ended meanwhile
+        pass
 
 
 def end_left(mark, proc="/proc"):
     """End every process that still has mark in its environment: what a test left behind, also
-    in a session of its own, where killpg does not reach it (without /proc, nothing)."""
-    for environ in Path(proc).glob("[0-9]*/environ"):
-        try:
-            if mark.encode() in environ.read_bytes():
-                os.kill(int(environ.parent.name), signal.SIGKILL)
-        except OSError:                    # ended meanwhile, or another user's
-            pass
+    in a session of its own, where killpg does not reach it."""
+    for process in marked(mark, proc):
+        end(process)
+
+
+def end_large(mark, done, ended):
+    """Until done is set, end each process of the mark that uses more than MEMORY; ended gets its pid."""
+    while not done.wait(0.5):
+        for process in marked(mark):
+            try:
+                used = re.findall(r"^Vm(?:RSS|Swap):\s+(\d+)", (process / "status").read_text(errors="replace"), re.M)
+            except OSError:
+                continue
+            if sum(map(int, used)) > MEMORY:
+                ended.append(process.name)
+                end(process)
 
 
 def run_test(command, cwd, env, timeout):
     """(exit status or None on timeout, output) of command run with bash. The limit is of
     processor time for each process, so that a busy machine neither fails a control nor counts a
     surviving fault as caught; CLOCK times as much by the clock ends a test that only waits.
+    A process that uses more than MEMORY is ended, and the test has failed, whatever its status.
     Nothing that the test started outlives it: a fault may take away the kill it tests."""
     mark = f"{os.getpid()}-{uuid.uuid4().hex}"
     env = dict(env, **{RUN_MARK: f"{env.get(RUN_MARK, '')} {mark}"})
@@ -451,8 +483,12 @@ def run_test(command, cwd, env, timeout):
     process = subprocess.Popen(["bash", "-c", limited], cwd=cwd, env=env,
                                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                stderr=subprocess.STDOUT, start_new_session=True)
+    done, ended = threading.Event(), []
     try:
+        threading.Thread(target=end_large, args=(mark, done, ended), daemon=True).start()
         output, _ = process.communicate(timeout=CLOCK * timeout)
+        if ended:
+            return 137, output + b"\nended: it used more memory than a test may\n"
         return process.returncode, output
     except subprocess.TimeoutExpired:
         for sig, grace in ((signal.SIGTERM, 5), (signal.SIGKILL, None)):
@@ -470,6 +506,7 @@ def run_test(command, cwd, env, timeout):
         return None, output or b""
     finally:
         end_left(mark)
+        done.set()
 
 
 def tail(output, lines=6):

@@ -39,8 +39,9 @@
 \   exported-pass ( flag -- )  true: pass 1 begins, for a file with a `module` header:
 \       a refusal of an import is LeanForth's limit (exported-view!), but for a safe
 \       constant over an unsafe or partial one; and a constant that only an import's body
-\       names is an axiom, unsafe when the constant is unsafe or partial. False: another
-\       file, or pass 1 is over.
+\       names is an axiom, unsafe when the constant is unsafe or partial. An import that
+\       the kernel rejects over this view is assumed (session.fs's ks-assumes!), unless
+\       pass-alone. False: another file, or pass 1 is over.
 \   pass-alone ( flag -- )  true: no second check will follow (--trust-imports), so a name
 \       that two modules have is refused in this one, as recheck does
 \   named-pass ( -- )  pass 1 of a file without that header, when what its names meant is
@@ -198,9 +199,13 @@ lf-bridge-private set-current
 \ (What refuses the reading is LeanForth's limit, and stands for each name. It is apart
 \ from what the closure refused before, which is no reason of the modules'.)
 : unread-kept ( -- ) cl-ok? 0= if cl-reason counted rv rv-unread ! then ;
+\ (After a throw half way the index lacks some, and every name is refused.)
+: rest-stopped ( -- )
+  s" the modules that Lean left out were not read to the end" msg-new rv rv-unread ! ;
 : rest-read ( -- )   \ once, and not after modules that could not be read
-  rv rv-rest @ rv rv-unread @ or if exit then
-  true rv rv-rest !  [: mp-rest mp-index unread-kept ;] cl-quietly ;
+  rv rv-rest @ rv rv-unread @ or if exit then  true rv rv-rest !
+  [: [: mp-rest mp-index unread-kept ;] cl-quietly ;] catch
+  ?dup if rest-stopped throw then ;
 : unread-refused ( -- 0 ) rv rv-unread @ counted outcome-unsupported cl-refuse 0 ;
 \ The one rule for a name that means an import's constant (ADR 0024 R7): the modules that
 \ Lean left out are read before it is taken, since the one meant can be in one of them.
@@ -272,11 +277,16 @@ lf-bridge-private set-current
   paired ok? if mp-index else unpaired-text invalid then ;
 \ (Of the file's own imports, whoever asks first: a declaration, or a question over an
 \ Environment that the file's code made.)
-: parts-ready ( -- )   \ once
-  rv rv-hidden @ if exit then
+\ What throws half way leaves nothing: who asks next begins anew. Modules that do not pair
+\ leave none either, and the reason.
+: parts-made ( -- )
   mk-empty-array rv rv-hidden !
   file-kenv ?dup 0= if ks ks-kenv @ then rv rv-kenv !
-  [: index-filled unread-kept ;] cl-quietly ;
+  [: index-filled unread-kept  rv rv-paired @ 0= if mp-free then ;] cl-quietly ;
+: parts-gone ( -- ) rv rv-hidden held-go  false rv rv-paired !  mp-free ;
+: parts-ready ( -- )   \ once
+  rv rv-hidden @ if exit then
+  ['] parts-made catch ?dup if parts-gone throw then ;
 \ (The axiom of an unsafe or partial constant is unsafe, as Lean's addDecl makes it,
 \ AddDecl.lean: the closure then refuses it under a safe constant in this pass too.)
 : as-axiom ( cinfo -- cinfo' )   \ a new one, the caller's; cinfo is borrowed
@@ -313,9 +323,14 @@ lf-bridge-private set-current
 lf-bridge set-current
 : pass-alone ( flag -- ) rv rv-alone ! ;
 : named-pass ( -- ) 0 0 ['] met-mine? ks-over! ;
+lf-bridge-private set-current
+\ Asked when an import is rejected, not when the pass begins: only a pass that another one
+\ follows gives no verdict.
+: followed? ( -- flag ) rv rv-alone @ 0= ;
+lf-bridge set-current
 : exported-pass ( flag -- )
-  dup exported-view!
-  if ['] shown-finds 0 ['] met-mine? else 0 0 0 then ks-over! ;
+  dup exported-view!  dup if ['] shown-finds 0 ['] met-mine? else 0 0 0 then ks-over!
+  if ['] followed? ks-assumes! then ;
 lf-bridge-private set-current
 
 \ ---- The names of the unit being checked that are the file's own.
@@ -461,8 +476,14 @@ lf-bridge-private set-current
   now-name dup two-of s" this file and in " msg+ swap mp-home in-module ;
 \ (A reason that says itself what is used stands alone, however deep it was met.)
 : says-use? ( -- flag ) cl-reason dup if string-text s" it uses '" string-prefix? then ;
+: wrong-import? ( -- flag ) cl-reason 0= cl-outcome outcome-rejected = and ;
+\ (The user's own Lean takes the file: the fault is not in it.)
+: import-text ( -- s )
+  need-text  wrong-import? cl-culprit mp-home 0< 0= and 0= if exit then
+  s" ; it is of the module " msg+ cl-culprit mp-home in-module
+  s" , and Lean does not check imports" msg+ ;
 : needs-text ( -- s )
-  cl-culprit 0<> says-use? 0= and if need-text else cl-reason counted then ;
+  cl-culprit 0<> says-use? 0= and if import-text else cl-reason counted then ;
 : kernel-text ( outcome -- s )
   >r s" LeanForth's kernel refused it over the real constants of its imports (" msg-new
   r> ks-code ?dup if nip lf-diag-name else outcome-text then msg+ s" )" msg+ ;

@@ -1100,6 +1100,14 @@ T{ ' unsupported elab-of s" u: not supported yet" many  ' dropped elab-of s" acc
 \ With --json the summary object is always the last line, with the reason and the status.
 T{ ' ends-late s\" {\"format\":\"leanforth-elab-report\",\"version\":\"0.1\",\"stopped\":\"the file ended the process itself\",\"leanErrorsShown\":false,\"accepted\":1," by-json -> 2 true }T
 T{ ' ends-itself s\" \"wrongAttempts\":0,\"status\":2}\n" by-json -> 2 true }T
+\ No line says "accepted" over a session that has an import assumed (ADR 0024): a fault, in a run
+\ that ends and in one cut short.
+: assumed-in ( -- ) 1 ks ks-assumed ! ;
+: over-assumed ( -- ) good assumed-in ;
+: late-assumed ( -- ) truth add assumed-in  0 io-exit ;
+T{ ' over-assumed s" error: internal fault: an import was taken unchecked; nothing of the file counts" says
+   ' over-assumed s" : accepted" says  ' late-assumed s" : accepted" says -> 5 true 5 false 5 false }T
+T{ ' over-assumed zero-counts by-json  ' late-assumed zero-counts by-json -> 5 true 5 true }T
 \ What the file printed without an end of line does not reach the first line of the report.
 : leaves-open ( -- ) ." {forged" good ;
 T{ ' leaves-open s\" {forged\n\n{\"declaration\":\"p\"" by-json -> 0 true }T
@@ -1126,11 +1134,14 @@ T{ asks ' good status-of -> 0 }T
 \ An answer of the kernel without binder names: said, the status as it was; not when it is of an
 \ earlier file.
 : asks-type ( e -- ) env @ dup inc 0 box rot kernel-check dec ;
-: asks-fun ( -- ) s" x" nm type0 prop prop 0 bv lam 0 expr-mk-let asks-type good ;
+\ (Of a let around a function: Lean keeps the let in the type when that uses its variable.)
+: asks-let ( fun -- ) >r s" x" nm type0 prop r> 0 expr-mk-let asks-type good ;
+: asks-fun ( -- ) 0 bv 0 bv lam asks-let ;   : asks-named ( -- ) prop 0 bv lam asks-let ;
 : asks-prop ( -- ) prop asks-type good ;
 T{ ' asks-fun s\" \nLean.Kernel.check: answered without binder names: its binders can have" says -> 0 true }T
 T{ ' asks-fun s\" {\"operation\":\"Lean.Kernel.check\",\"verdict\":\"answered without binder names\"," by-json
    -> 0 true }T
+T{ ' asks-named s" Lean.Kernel.check" says -> 0 false }T
 T{ ' asks-prop s" Lean.Kernel.check" says ' good s" Lean.Kernel.check" says -> 0 false 0 false }T
 \ One that may lack an mdata of a constant (md := mdata Prop -> Prop), or an error that is
 \ not Lean's: said, and 2.

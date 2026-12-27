@@ -1,0 +1,217 @@
+# Branch tr-status2 (2026-12-25): Lean's own terms behind a definition or a let, and Lean's stand-ins (plan 9.4.9zw, 9.4.9zzb).
+
+[[fault]]
+id = "trs2-cheap-beta-neither"
+file = "src/bridge/reduce.fs"
+old = '''if e i body bvar-idx unbox - first-args app-arg else 0 then ;'''
+new = '''if e i body bvar-idx unbox - first-args app-arg else body then ;'''
+test = "$GFORTH tests/bridge/reduce.fs"
+reason = "cheap_beta_reduce takes a body that uses its variable for one of the arguments"
+
+[[fault]]
+id = "trs2-cheap-beta-wrong-argument"
+file = "src/bridge/reduce.fs"
+old = '''if e i body bvar-idx unbox - first-args app-arg else 0 then ;'''
+new = '''if e body bvar-idx unbox 1+ first-args app-arg else 0 then ;'''
+test = "$GFORTH tests/bridge/reduce.fs"
+reason = "a body that is a variable gives another argument than its own"
+
+[[fault]]
+id = "trs2-cheap-beta-rest-lost"
+file = "src/bridge/reduce.fs"
+old = '''body-of dup if e i spare-args else'''
+new = '''body-of dup if else'''
+test = "$GFORTH tests/bridge/reduce.fs"
+reason = "the arguments after the binders are lost"
+
+[[fault]]
+id = "trs2-head-step-arguments-lost"
+file = "src/bridge/reduce.fs"
+old = '''head-step dup if re-head else nip then'''
+new = '''head-step nip'''
+test = "$GFORTH tests/bridge/reduce.fs"
+reason = "an unfolded function loses its arguments"
+
+[[fault]]
+id = "trs2-theorem-unfolded"
+file = "src/bridge/reduce.fs"
+old = '''dup cinfo-kind kind = if'''
+new = '''true if'''
+test = "$GFORTH tests/bridge/reduce.fs"
+reason = "a constant of any kind is unfolded as a definition"
+
+[[fault]]
+id = "trs2-levels-not-put-in"
+file = "src/bridge/reduce.fs"
+old = '''dup 1 ctor-get swap c const-levels at-levels then ;'''
+new = '''1 ctor-get then ;'''
+test = "$GFORTH tests/bridge/reduce.fs"
+reason = "an unfolded definition keeps its own universe parameters"
+
+[[fault]]
+id = "trs2-function-type-as-it-is"
+file = "src/bridge/fault.fs"
+old = '''e app-fn f ['] pi-guess type-read'''
+new = '''e app-fn f ['] guess type-read'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "a function's type in an exception is not Lean's forall but the kernel's own, told or without names"
+
+[[fault]]
+id = "trs2-pi-not-shown"
+file = "src/bridge/guess.fs"
+old = '''guess as-pi ;'''
+new = '''guess dup if dup pi? 0= if drop 0 then then ;'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "no type behind a definition is guessed: right files of Mathlib end with status 2"
+
+[[fault]]
+id = "trs2-let-variable-lost"
+file = "src/bridge/guess.fs"
+old = '''  dup if free-of-last then'''
+new = ''''''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "a type that uses a let's variable is given with a free variable that nothing declares"
+
+[[fault]]
+id = "trs2-beta-each-let"
+file = "src/bridge/guess.fs"
+old = '''  swap expr-kind = if exit then  dup if cheap-beta then ;'''
+new = '''  2drop dup if cheap-beta then ;'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "the type of nested lets is reduced once for each, unlike Lean's"
+
+[[fault]]
+id = "trs2-beta-forgotten"
+file = "src/bridge/guess.fs"
+old = '''  swap expr-kind = if exit then  dup if cheap-beta then ;'''
+new = '''  2drop ;'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "the type of a fun's or a let's body keeps the redex that Lean reduces"
+
+[[fault]]
+id = "trs2-stand-in-axiom-rejected"
+file = "src/bridge/add-decl.fs"
+old = '''if stand-in-noted nip exit then given-exc'''
+new = '''if nip exit then given-exc'''
+test = "$GFORTH tests/bridge/unsafe-imports.fs"
+reason = "an imported unsafe inductive type in a signature ends with status 1"
+
+[[fault]]
+id = "trs2-stand-in-user-rejected"
+file = "src/bridge/add-decl.fs"
+old = '''if drop refused-exc user-noted else undecided-exc then ;'''
+new = '''if drop refused-exc else undecided-exc then ;'''
+test = "$GFORTH tests/bridge/unsafe-imports.fs"
+reason = "a match on an imported unsafe inductive type ends with status 1"
+
+[[fault]]
+id = "trs2-redeclared-as-stand-in"
+file = "src/bridge/add-decl.fs"
+old = '''  drop find+ dup if cinfo-kind kind-axiom = then ;'''
+new = '''  drop find+ 0<> ;'''
+test = "$GFORTH tests/bridge/unsafe-imports.fs"
+reason = "a wrong declaration over a name that was declared in the end is not called wrong"
+
+[[fault]]
+id = "trs2-lent-names-untold"
+file = "src/bridge/guess.fs"
+old = '''    true type-reduced !  ['] find+'''
+new = '''    ['] find+'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "names that Lean's cache can have taken from another constant's type are given as exact, untold"
+
+[[fault]]
+id = "trs2-check-lent-names-untold"
+file = "src/bridge/ask.fs"
+old = '''  names-lent? if bare-noted then ;'''
+new = ''' ;'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "the same for an answer of Lean.Kernel.check"
+
+[[fault]]
+id = "trs2-certain-refusal-undecided"
+file = "src/bridge/add-decl.fs"
+old = ''': failed ( exc -- exc false ) give-back false ;'''
+new = ''': failed ( exc -- exc false ) user-noted give-back false ;'''
+test = "$GFORTH tests/bridge/unsafe-imports.fs"
+reason = "a taken name, a metavariable, an unknown or another unsafe constant is told as not checked because a stand-in is named too (review F1)"
+
+[[fault]]
+id = "trs2-own-type-count-undecided"
+file = "src/bridge/add-decl.fs"
+old = '''  cinfo-val val-type over-sorry? 0= if drop exit then'''
+new = '''  drop'''
+test = "$GFORTH tests/bridge/unsafe-imports.fs"
+reason = "a wrong count of levels is put down to a stand-in that has the declaration's own parameters"
+
+[[fault]]
+id = "trs2-sorry-count-rejected"
+file = "src/bridge/add-decl.fs"
+old = '''    over const-name over count-noted  params# count-exc exit then'''
+new = '''    params# count-exc exit then'''
+test = "$GFORTH tests/bridge/unsafe-imports.fs"
+reason = "a stand-in over sorryAx, without universe parameters, makes its users wrong"
+
+[[fault]]
+id = "trs2-stand-in-code-always-2"
+file = "src/bridge/add-decl.fs"
+old = '''  refusal@ refusal-code @ kd kd-code !  kd kd-detail held-go'''
+new = '''  drop exit-undecided kd kd-code !  kd kd-detail held-go'''
+test = "$GFORTH tests/bridge/unsafe-imports.fs"
+reason = "the user of a declaration that ran out of fuel has another code than it (review F4)"
+
+[[fault]]
+id = "trs2-stand-in-reason-kept"
+file = "src/bridge/add-decl.fs"
+old = '''kd kd-code !  kd kd-detail held-go  kd kd-detail ! ;'''
+new = '''kd kd-code !  kd kd-detail ! ;'''
+test = "$GFORTH tests/bridge/unsafe-imports.fs"
+reason = "a reason noted before is never let go (review F4)"
+
+[[fault]]
+id = "trs2-pi-steps-two"
+file = "src/bridge/guess.fs"
+old = '''1000 constant pi-steps'''
+new = '''2 constant pi-steps'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "a type behind three definitions is no longer Lean's own (review F4)"
+
+[[fault]]
+id = "trs2-steps-counted-twice"
+file = "src/bridge/inductive.fs"
+old = '''?dup while nip repeat ;'''
+new = '''?dup while nip spent repeat ;'''
+test = "$GFORTH tests/bridge/inductive.fs"
+reason = "the builder of recursors reaches its limits after half as many reductions (review F3)"
+
+[[fault]]
+id = "trs2-certain-mismatch-undecided"
+file = "src/bridge/ask.fs"
+old = '''  dup apart-for-sure? if over rejected-after-all then ;'''
+new = ''' ;'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "a mismatch that has nothing to do with a stand-in is told as not checked"
+
+[[fault]]
+id = "trs2-mismatch-of-a-variable-certain"
+file = "src/bridge/fault.fs"
+old = '''  e has-fvar? if false exit then'''
+new = ''''''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "a type with a variable, whose value can be a stand-in, counts as certain"
+
+[[fault]]
+id = "trs2-mismatch-of-sorry-certain"
+file = "src/bridge/fault.fs"
+old = '''  name sorry-name? if false exit then'''
+new = ''''''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "a type that a stand-in over sorryAx brought in counts as certain"
+
+[[fault]]
+id = "trs2-mismatch-of-the-file-certain"
+file = "src/bridge/fault.fs"
+old = '''  name file found-in dup 0<> swap name kenv found-in = and ;'''
+new = '''  true ;'''
+test = "$GFORTH -r 16M tests/bridge/ask.fs"
+reason = "a type with a stand-in, or another constant of the file, counts as certain"

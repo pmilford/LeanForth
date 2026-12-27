@@ -6,6 +6,7 @@
 \ (accepted, rejected, not supported, malformed), why, and that nothing is accepted over what
 \ the file saw instead of what the module holds. The real files are tests/elab/elab_modules.py's.
 include recheck-cases.fs
+require ../../src/bridge/replaced.fs
 
 \ ---- Of one theorem in two modules the later is found, or with mp-first-kept the first.
 real-hidT constant one-thm   real-hidT constant again-thm
@@ -31,6 +32,49 @@ mp-free
 tw-of-none
 T{ ends s" e" verdict s" t" verdict  s" Q1" nm ks-library-of 0<>  s" Q2" nm ks-library-of 0<>
    mp-modules -> outcome-ok 0 0 true false 5 }T
+\ ---- What makes the index throws half way, as when a stack is full (here an address that is none):
+\ no half of one is taken for the whole. The parts of the file's modules are made anew when asked for
+\ again; when the modules that Lean left out were being read, every name is refused from then on.
+: throws? ( xt -- flag ) catch 0<> ;
+: no-header ( -- kenv )   \ (never let go)
+  0 box 0 box 0 box 0 box 0 box 8 0 6 0 alloc-ctor 5 field! 4 field! 3 field! 2 field! 1 field! 0 field! ;
+no-header constant headless
+: parts-broken ( -- threw? made? )
+  recheck-free  headless file!  ['] parts-ready throws?  rv rv-hidden @ 0<>  0 file! ;
+T{ parts-broken  final @ file! parts-ready  rv rv-hidden @ 0<> mp-modules 0> 0 file!
+   -> true false true true }T
+\ Two modules, and Lean's code replaced an import of the second. The file's end asks for the index too:
+\ told ( -- n flag ) is how many replaced imports it tells, and whether it could look at all of them.
+: two-modules ( -- )
+  world{  P-hidT+  Q a-info ref 1 md-part  a-info ref s" hidB" A 0 ax ci 2 md-part module+
+  s" hidB" prop 0 ax ci env @ list-cons env ! ;
+: finished ( -- ) mp-closure  kenv' final !  final @ file! ;
+: told ( -- n flag )
+  final @ dup recheck-units  0 [: ( n name state -- n' ) 2drop 1+ ;] replaced-each  0 file! ;
+\ The second does not pair with its regions, the last of which is lost: none is taken for all, whether
+\ a declaration asked before or not.
+: unpaired-told ( asked? -- modules n flag )
+  two-modules  regions' @ array-pop regions' !  finished
+  if parts-ready then mp-modules  told  cl-again ;
+T{ true unpaired-told  false unpaired-told -> 0 0 false  0 0 false }T
+\ Thrown at each request of memory in turn: the index has both modules or none, and the import is told.
+[defined] replace-word [if]
+include ../support/short-room.fs
+: stopped-at ( n -- threw? ) requests !  ['] parts-ready throws?  0 requests ! ;
+: holds? ( n paired -- flag ) rv rv-paired @ = swap mp-modules = and ;
+: tells-one? ( n -- threw? right? )   \ the n-th request thrown
+  two-modules finished  stopped-at  dup if 0 false else 2 true then holds?
+  told swap 1 = and and ;
+: all-tell-one ( -- n flag )   \ n: the first request that is not made; the flag: right each time
+  1 true begin over tells-one? rot and swap while swap 1+ swap repeat ;
+T{ all-tell-one swap 10 > -> true true }T
+[then]
+: rest-broken ( -- threw? outcome )
+  left-out ends drop  false rv rv-rest !  mp mp-datas @  8 mp mp-datas !
+  ['] rest-read throws? swap mp mp-datas !  s" A" nm sole? drop cl-outcome ;
+T{ rest-broken  rv rv-unread @ 0<> -> true outcome-unsupported true }T
+cl-again
+
 \ ---- The session stopped by another context's while the units are checked: no verdict of any.
 : other-session ( -- )
   context-new throw {: c :} c context-use  0 box fine 0 0 rot 0 box add-decl drop

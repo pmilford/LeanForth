@@ -180,6 +180,7 @@ test: check-tools-untracked check-docs check-lean-sources check-portable-forth c
 
 # Fails on broken documentation links or missing docs/ paths.
 check-docs:
+	$(RUN) python3 tests/scripts/test_check_doc_links.py
 	$(RUN) python3 scripts/check-doc-links.py
 	$(RUN) python3 tests/scripts/test_check_adr_status.py
 	$(RUN) python3 scripts/check-adr-status.py
@@ -1275,6 +1276,7 @@ test-bridge:
 	$(RUN) $(GFORTH) tests/bridge/taken.fs
 	$(RUN) $(GFORTH) tests/bridge/units-library.fs
 	$(RUN) $(GFORTH) tests/bridge/lctx.fs
+	$(RUN) $(GFORTH) tests/bridge/reduce.fs
 	$(RUN) $(GFORTH) tests/bridge/inductive.fs
 	$(RUN) $(GFORTH) tests/bridge/cases-on.fs
 

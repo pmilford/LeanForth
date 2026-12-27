@@ -26,6 +26,7 @@ variable open-before   variable once  once off
 defer by-name'   ' noop is by-name'   \ a test's own
 : by-name ( -- )  by-name'
   s" wrong.lean" named? if errors-only exit then
+  s" errs.lean" named? if errors-only exit then
   s" ends.lean" named? if ends-itself exit then
   s" dies.lean" named? if signalled exit then
   s" loops.lean" named? if loops exit then
@@ -162,11 +163,20 @@ T{ s" good.lean" listed{ s" the headers of the files could not be read" refused-
 ' files-gone is path-read'
 T{ s" good.lean" listed{ s" good.lean: accepted: 3 declarations; refused: 0 (status 0)" refused-as -> 0 true }T
 ' noop is path-read'
-\ A file whose code asked for something that can differ from Lean: its line says why the status is 2.
-: asks-kernel ( -- ) s" asks.lean" named? if 1 io-refused-mask! then ;
+\ A file whose code asked for something that can differ from Lean: its line says why the status is 2,
+\ by the first of several, and not by an answer that leaves the status.
+: asks-kernel ( -- )
+  s" asks.lean" named? if 1 io-refused-mask! then
+  s" both.lean" named? if 3 io-refused-mask!  1 asked-check lshift 0 kernel-told! then
+  s" errs.lean" named? if 1 io-refused-mask! then ;
 ' asks-kernel is by-name'
-T{ s" asks.lean" listed{
-   s" asks.lean: accepted: 3 declarations; refused: 0; not supported, or can differ from Lean: 1 (status 2)" refused-as
+T{ s\" asks.lean\nboth.lean" listed{ ran$
+   s" asks.lean: accepted: 3 declarations; refused: 0; not supported, or can differ from Lean: 1, the first: IO.Process.spawn: LeanForth refused it to the file's code, whose run may differ from Lean's (status 2)" told?
+   s" both.lean: accepted: 3 declarations; refused: 0; not supported, or can differ from Lean: 2, the first: IO.Process.spawn: LeanForth refused it to the file's code, whose run may differ from Lean's; Lean.Kernel.check: answered without binder names" told?
+   -> 2 true true }T
+\ (With an error of Lean's too, which alone would give the status 1.)
+T{ s" errs.lean" listed{ ran$
+   s" errs.lean: Lean reported errors; no declaration counts as accepted; not supported, or can differ from Lean: 1, the first: IO.Process.spawn: LeanForth refused it to the file's code, whose run may differ from Lean's (status 2)" told?
    -> 2 true }T
 ' noop is by-name'
 \ The results file is not open where a file's code runs; a session of the

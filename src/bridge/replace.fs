@@ -26,7 +26,10 @@
 \ one, on any other node the first time (a shared node is remembered), and
 \ visits the node's children when the step gives true. walk-head is the
 \ walk of an application's function: walk-each, or walk-spine, which visits
-\ the arguments of the spine but not its partial applications.
+\ the arguments of the spine but not its partial applications. walked ( e step -- x )
+\ is the usual one: each node, partial applications too, for what the step puts in walk-n.
+\ const-first ( e xt -- name | 0 ) is made of it: the first constant's name in e that xt
+\ ( name -- flag ) is true of (borrowed).
 \
 \ walk-replace and walk-each free w (and let its memo's results go) also when
 \ the walk THROWs, the THROW passed on (lib/bounds.fs's finally).
@@ -175,6 +178,16 @@ lf-bridge-private set-current
 lf-bridge set-current
 \ The walk, then the step's answer: what it left in walk-n.
 : walk-each ( e w -- x ) ['] each-answer ['] walk-free finally ;
+: walked ( e step -- x ) walk-new walk-nodes walk-partial walk-each ;
+lf-bridge-private set-current
+: found? ( w -- flag ) walk-n @ 0<> ;
+: const-step ( e w -- flag ) {: e w :}
+  w found? if false exit then
+  e expr-kind k-const <> if true exit then
+  e const-name dup w walk-f @ execute if w walk-n ! else drop then false ;
+lf-bridge set-current
+: const-first ( e xt -- name | 0 )
+  ['] const-step walk-new tuck walk-f ! walk-nodes walk-partial walk-each ;
 
 \ ---- the externs on closures
 lf-bridge set-current
@@ -188,7 +201,6 @@ lf-bridge-private set-current
 \ The closure's answer for e (lean_apply_1 of both, counted once more).
 : ask ( e w -- r ) walk-f @ dup inc swap dup inc swap apply-1 ;
 : replace-step ( e w -- r true | false ) ask option-val ;
-: found? ( w -- flag ) walk-n @ 0<> ;
 : find-step ( e w -- flag )
   dup found? if 2drop false exit then
   2dup ask unbox if walk-n ! false else 2drop true then ;

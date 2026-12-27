@@ -22,7 +22,7 @@
 \ Genericity. The caller chooses the key's cells (at least one) and the
 \ value's (none, for a set of keys); keys are given by address
 \ (memo-find, memo-put) or, for keys of one or two cells, on the stack
-\ (memo-at, memo-claim, memo@, memo!; a memo of one key cell reads only
+\ (memo-at, memo-claim, memo@, memo-or-0, memo!; a memo of one key cell reads only
 \ k1; a memo of more key cells finds nothing and refuses a put by them,
 \ invalid). Two optional hooks fit callers that keep results which may go
 \ stale or whose memory is metered: check ( a-addr -- flag ), given a
@@ -63,7 +63,8 @@
 \   sq memo-free  m3 memo-free                 \ prints: -1 49 0 10
 \
 \ Interface: /memo memo-init memo-free memo-live? memo-count memo-bytes
-\ memo-find memo-put memo-at memo-claim memo@ memo! memo-clear memo-empty
+\ memo-find memo-put memo-at memo-claim memo@ memo-or-0 memo! memo-clear
+\ memo-empty
 \ memo-ready memo-once memo-cut memo-each memo-check! memo-admit! memo-small. State:
 \ none of its own; every word takes a memo record made by the caller (in the dictionary or
 \ inside a larger record, which may move: a member of a checker context
@@ -202,6 +203,7 @@ lf-lib set-current
   memo-probe? if memo-put else 0 outcome-invalid then ;
 \ A memo with at least one value cell: the first value cell of (k1 k2).
 : memo@ ( k1 k2 memo -- x true | false ) memo-at dup if @ true then ;
+: memo-or-0 ( k1 k2 memo -- x | 0 ) memo-at dup if @ then ;
 : memo! ( x k1 k2 memo -- outcome ) memo-claim ok-store ;
 lf-lib-private set-current
 

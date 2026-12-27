@@ -157,6 +157,18 @@ T{ env-p ref prop prop all first-of s" R" none types1 none 0 rot 0 block-of add
 T{ env-p ref none 1 s" Y" nm prop prop all none ind-type
    s" Z" nm prop prop all first-of none ind-type list2 0 block-of add
    s" 'Z' shows a binder or its target only after" says? -> true }T
+\ The two bounds of a build's reductions, on a field that ends after 2^17 - 1 of them: a build
+\ without a bound fails here, before the fields below that never end or grow. The kernel is asked
+\ after 1,000, and were it to accept the block so far, the build still stops, and says why.
+: twice ( -- e ) type0 type0 1 bv 1 bv 0 bv app app lam lam ;   \ fun f x => f (f x)
+: doublings ( n -- e ) type0 0 bv lam swap 0 ?do twice swap app loop W app ;
+lf-bridge-private order+
+variable asked-at
+: accepts ( types ctors -- true ) 2drop ib ib-steps @ asked-at ! true ;
+: no-look ( name -- 0 ) drop 0 ;
+T{ 16 doublings w-of ' no-look ' accepts ib-build  asked-at @ -> false 1000 }T
+T{ ib-stopped execute s" too many" search nip nip -> true }T
+previous
 \ Too many reductions: a field that beta reduces for ever is a gap, never a loop.
 : omega ( -- e ) type0 0 bv 0 bv app lam dup dup inc app ;
 \ After 1000 reductions the kernel is asked, which names the rule (fun z => z z z grows).
@@ -324,9 +336,6 @@ lf-bridge-private >order
 T{ W lst w-of dup ' look-double ' no-ask ib-build swap ' types-only ' no-ask ib-build
    ib-at s" L" nm name-eq -> true false 1 }T
 T{ huge-block ' look-double ' no-ask ib-build -> false }T
-\ Were the kernel to accept the block so far, the build still ends, and says why.
-T{ omega W app w-of ' look-double ' no-ask ib-build ib-stopped execute s" too many" search
-   nip nip -> false true }T
 T{ enum ' nothing spoiled added? -> true }T
 \ A name the kernel calls declared that no two members share has no name to give.
 T{ enum begun true block-run ok? lf-diag-already-declared block-exc give-back -> true 0 }T
@@ -344,6 +353,23 @@ T{ enum ' rec-flag spoiled swap 0 ctor-get string-text
 \ Released after a refusal: the run, the environment, the names, and what was built.
 T{ kd kd-run @ kd kd-kenv @ ib-recs -> 0 0 0 }T
 previous
+
+\ ---- What counts as a step (ib-step-most, ib-step-ask): one headBeta, with the definition
+\ unfolded before it. D4 a, D4 := fun x => D3 x, ..., D1 := fun x => f x, is f a after 5; a term
+\ without a redex costs the look; (fun x => fun y => y) a b both betas at once, and
+\ (fun x => x) ((fun ...) a) those that it leaves, one each.
+: x-fun ( body -- e ) >r s" x" nm s" A" cst r> 0 expr-mk-lambda ;
+: chained ( env name u c-addr' u' -- env' )   \ def NAME : A := fun x => C x
+  {: a u b v :}  a u s" A" cst b v cst 0 bv app x-fun 1 def ci swap list-cons ;
+none s" D1" s" f" chained  s" D2" s" D1" chained  s" D3" s" D2" chained  s" D4" s" D3" chained constant chain
+: in-chain ( name -- cinfo | 0 ) chain swap scan-env ;
+lf-bridge-private order+
+: steps-of ( e -- n ) lx-start  ['] in-chain ib ib-look !  0 ib ib-steps !  reduced drop  ib ib-steps @  lx-free ;
+previous
+: a-of ( e -- e' ) s" a" cst app ;
+T{ s" D4" cst a-of steps-of  s" D1" cst a-of steps-of  s" f" cst a-of steps-of -> 5 2 1 }T
+T{ 0 bv x-fun x-fun a-of a-of steps-of  0 bv a-of x-fun 0 bv x-fun app steps-of
+   0 bv x-fun a-of 0 box swap expr-mk-mdata steps-of -> 1 2 2 }T
 
 \ ---- Each allocation refused in turn: Lean's answer or excessiveMemory, never another
 \ answer, or the runtime's out-of-memory panic (heap-throw-sweep).

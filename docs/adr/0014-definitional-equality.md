@@ -434,7 +434,8 @@ The cache state is one `type_checker::state` (`type_checker.h` 25–49):
   semi-decision procedure and is therefore not transitive, so taking a
   transitive closure of successful pairs would make its result depend on
   evaluation order". The failure cache serves only the same-head argument
-  test.
+  test. (The same comment says "both results can be cached"; the code
+  caches a failure only at 1009. Amendment 12 proposes to keep them all, in a second run.)
 - **Lifetime: one declaration.** `add_definition`, `add_theorem` and
   `add_opaque` each build one `type_checker` (`environment.cpp` 181, 196,
   215) for the declared type, the value and the final comparison; it is
@@ -712,6 +713,7 @@ into *exhausted*.
 | unfolding | `m_unfold` | constant node (name, interned level list) | node | only with universe arguments, as Lean |
 | successes | `m_success` | unordered skeleton pair | — | filled only where `is_def_eq` returns *yes*; looked up only in `quick_is_def_eq`; both orders |
 | argument-test failures | `m_failure` | unordered skeleton pair | — | filled and read only by the same-head argument test |
+| failed comparisons (Amendment 12, *proposed*) | none | unordered pair of nodes | — | closed nodes only; filled where `is_def_eq` returns *no*; asked in `quick_is_def_eq` after `m_success`; not in eager mode; only in a second run, after Lean's way has not ended in 30,000,000 steps |
 
 Rules:
 
@@ -723,7 +725,11 @@ Rules:
    on the cache; copying the cache copies that dependence. No union-find,
    and no general failure cache (Lean has none; adding one would be a
    change only if `is_def_eq` were not a function — kept out on
-   principle).
+   principle). *Proposed change (Amendment 12, 2026-12-25): a table of
+   failed pairs beside Lean's six, only for a declaration that Lean's six
+   alone have not finished in 30,000,000 steps; only an acceptance reached
+   with it counts, and it is labelled; else the declaration is checked again
+   to its end with Lean's six alone.*
 2. **Only definite results.** A computation that ended *unknown*,
    *exhausted*, *full* or *invalid* stores nothing; a stored *yes* or
    result node is final.
@@ -2519,6 +2525,277 @@ node stay (an upper bound; Amendment 8). Left, the largest: the validity
 checks (about 15%) run at every cache gate, audit gate and lookup; only
 fewer calls would pay, which moves a fail-closed check (a proposal for
 the review, not done).
+
+## Amendment 12: failed pairs kept, after Lean's way (plan 9.4.9zzc, 2026-12-25, proposed)
+
+Approval status: proposed
+
+Status: **put off, not to be built as it stands** (2026-12-25) [kernel]; no code. Alone it makes all of Mathlib about 3 % dearer (section (d)), and the
+theorems it shortens pass under the limit of 1,000,000,000 steps. To be decided with the figures of the finished Mathlib run, together with the reuse
+of variables (section (i)): built both or neither. The first text was reviewed (2026-12-25: nothing of high severity, five medium
+points, repaired). Since then the order was changed to Lean's way first and the reuse of variables was put off (section (i)); **the order below has
+not been reviewed and was not built, not even as a trial**. The code needs its own review, and the owner's yes. Slice plan with words, tests and
+planted faults: [KERNEL_REPEATED_COMPARISONS.md](../design/KERNEL_REPEATED_COMPARISONS.md). Lean's lines are those of `type_checker.cpp` 4.35.0.
+
+**For the owner, in short.**
+
+- *What it does.* Each declaration is checked as today. Only one that is not finished after 30 million steps (37 of Mathlib's 712,205 checks, none
+  in `Init`) starts again with an addition: the kernel remembers which comparisons failed. It gets 3 million steps for that. If that accepts, the
+  result counts and is **labelled**; if not, Lean's way runs from the start to its end, and only its result counts.
+- *What it gains.* Two known theorems: 167 and 188 million steps become 30.2 million each, about 80 seconds instead of 7 to 9 minutes.
+- *What it costs.* Each of the other dear declarations takes up to 33 million steps (about 90 s) more. **Over all of Mathlib that is more than the
+  two theorems save: an estimated 3 % more steps** (section (d)). It shortens the longest waits, not the total.
+- *What can go wrong.* No theorem can become valid that has no valid proof (section (a)). A theorem that Lean's kernel would refuse after more than
+  30 million steps could be accepted here, by a valid derivation, with the label. No such case is known.
+
+**Finding.** On `Polynomial.iterate_derivative_derivative_mul_X`, one of Mathlib's dearest, our kernel unfolds 5,728,074 times and Lean's 5,743,695
+times (its number counts recursor steps too), and both do the same work again and again: 2,085,207 of its 5.8 million comparisons are of a pair that
+had already failed in the same check. `is_def_eq` (1209-1214) keeps a pair it found equal and forgets one it found different. When two applications
+with one head differ in an argument, both sides are unfolded (1013-1014) and the same arguments, now inside the bodies, are compared again.
+
+**Change: failed pairs kept, in a second run only.** Beside `m_success`, a table of the pairs that `is_def_eq` answered with *no*: filled where
+`m_success` is filled for a *yes* (1211), asked where `m_success` is asked, in `quick_is_def_eq` (802), after `==` and after `m_success`. So a pair
+of one node costs nothing, and a kept *yes* goes before a kept *no*. Keys, order and lifetime are those of `m_success`: closed terms, both orders,
+one inference job of a check. `m_failure` stays as it is: its entry says "the arguments differ", which is less.
+
+### (a) A kept "no" never makes a theorem valid
+
+An acceptance is a derivation in which each comparison that must hold was answered *yes*. No rule has a *no* among its premises. A *no* is used in
+three ways only, read from the callers:
+
+- the check refuses (`lf-minfer-agree`'s callers: argument, `let` value, declared type, a block's parameters);
+- the procedure goes on to another rule (`defeq.fs`; K in `iota.fs`, which then does not reduce);
+- a term that K left as it is is read as a fact, in the check of an inductive block: "no Pi", which ends a telescope (`lf-blk-tele`), and "the type
+  does not occur" (`lf-pos-step`). A telescope that ends early must end in a Sort or in a valid application of the type, else the block is refused.
+  A term left unreduced mentions at least what its reduct mentions, so "does not occur" stays true.
+
+So a wrong *no*, kept or not, can only lose an acceptance. This does not depend on the table being right.
+
+### (b) What is kept
+
+Only a comparison that ended with outcome ok, the answer *no* and no doubt noted. One that ended unknown, exhausted, full, invalid or rejected by an
+exception keeps nothing, itself and every comparison around it, as their visits end with the same outcome. A table that cannot grow because the heap
+refuses is a miss, as for Lean's six.
+
+In eager mode (`m_eager_reduce`, set at 180) steps 2 and 5.2 decide more (1060, 1142), so one pair can fail outside and hold inside. In that mode
+the table is neither read nor filled. (No such pair is known, see (h); the rule costs one test of a flag.) `m_success` has no such exception in
+Lean, and none here.
+
+Why a kept *no* can differ from what Lean would answer: `m_success` grows during a check, so a pair that failed can hold later; a cheap reduction
+may find a full result in `m_whnf_core`, with the same effect; and the key is an unordered pair, but the sides are not alike (step 2 looks for
+`Bool.true` on the right only, 1142). So the second run can refuse what Lean accepts, and its refusals never count.
+
+### (c) The three runs
+
+`B` is the declaration's limit of steps, as today: 1,000,000,000 in `elab`, or 5 for each of Lean's heartbeats when the file gives its own
+`maxHeartbeats` (first check), and `--fuel` in `check` (100,000,000 by default). `T` = 30,000,000 and `R` = 3,000,000 are constants of the kernel.
+
+| Run | When | Way | Its limit |
+| --- | --- | --- | --- |
+| 1 | always | Lean's | `T`; but the whole `B` if `B` ≤ `T` or the addition may not be used (below) |
+| 2 | run 1 ended *exhausted* at `T` | failed pairs kept | the smaller of `R` and `B` − `T` |
+| 3 | run 2 ended other than *accepted* | Lean's | the whole `B` |
+
+| It ends | in run 1 | in run 2 | in run 3 |
+| --- | --- | --- | --- |
+| accepted | final, no label | **final, labelled**; steps recorded: `T` + its own | final, no label |
+| rejected, unknown, unsupported | final | run 3 | final |
+| exhausted | run 2; final if its limit was `B` | run 3 | final: the limit `B`, as today |
+| full (`--memory-per-check`) | final | run 3 | final |
+| invalid | final | run 3 | final |
+| begun too early (`lf-env-early?`) | stop, the scheduler runs the declaration again from run 1, as today | the same | the same |
+| a THROW | the context is spent, as today; no further run | the same | the same |
+
+- **So run 1 and run 3 are today's check, and one of them gives every result without a label**: verdict, reason, steps, lookups and axioms are
+  today's, as long as what the declaration depends on has today's results (see (f)). Run 2 can only turn an end into *accepted*, with the label. A
+  declaration that needs at most `T` steps never sees any of this, and a wrong one that is refused within `T` steps is not checked twice.
+- **Each run starts from nothing**: the scratch goes back to the input's marks and the candidate begins again (`lf-input-rollback`,
+  `lf-env-begin-in`, the same slot and visible set), so no lookup, dependency, axiom, block shape or diagnostic of an earlier run stays. A leftover
+  dependency could otherwise add an axiom to the report. Lean's six caches are emptied too.
+- **The most work** for one declaration is `B` + `T` + `R`, in `elab` 1,033 million steps instead of 1,000. Why run 2 has a small limit of its own:
+  with the whole `B` a hopeless declaration would cost twice `B`, and one that the addition does not help would end in run 2 with a needless label.
+  The four dear theorems it was seen to help need 0.16 to 0.45 million steps in it.
+- **Any end of run 2 but *accepted* goes to run 3**, not only a refusal that used a kept *no*. It costs nothing more: run 2 without any use of the
+  table repeats run 1 step by step, so (memory apart) it cannot end before `R`.
+- **Steps recorded** for a labelled declaration, `T` + those of run 2, are what is needed to get it again: with `--fuel` at that number it is
+  accepted, with one less exhausted (or accepted by run 3, if Lean's way needs less); and never more than `B`, which a snapshot demands
+  (`fuel-ok?`). For run 3 its own steps are recorded, as today; what runs 1 and 2 lost is counted apart, under `--resources`.
+- **Heartbeats.** A file that allows 6,000 heartbeats or fewer (Lean's default is 200,000) has `B` ≤ `T`: run 1 only, exactly as today. When run 3
+  is exhausted, Lean's message about heartbeats is raised once, as today.
+- **`--memory-per-check`.** Each run starts the meter anew. The new table is charged to it, 64 bytes an entry. If that makes run 2 full, run 3
+  decides without it; so the option never loses an answer to the addition. One that would end full in Lean's way after `T` steps may be accepted by
+  run 2, labelled.
+- **Where the addition may not be used**, run 1 has the whole `B` and there is no other: the derivation log is on, or the caches are off
+  (`lf-caches-on?`), so a logged derivation has every step, as now; the option that turns the addition off (`check --as-lean`, `elab --as-lean`;
+  name to be settled); and questions of Lean code (`Lean.Meta`'s calls `isDefEq`, `whnf`; `bridge/ask.fs`), where a *no* is the answer and nothing
+  would check it again.
+
+**One flag, one switch,** both fields of the record `lf-caches`, so one pair for each checker context:
+
+| | *ours* (the switch: the table may be used) | *leaned* (this run used a kept *no*) |
+| --- | --- | --- |
+| Set | for run 2 only, after `lf-check-begin` | by a hit in the table of failed pairs |
+| Not touched | by `lf-caches-clear` | by `lf-caches-clear`, which runs at every inference job: a block has many jobs, a declaration two or more, and the result of one goes into the next |
+| Cleared | when run 2 has ended, **whatever its outcome, accepted too**; and by `lf-check-begin` | by `lf-check-begin` only |
+
+`lf-check-begin` clears both because every run and every question of Lean code begins with it, also after a check that threw. The label is given for
+*accepted* in run 2 with *leaned* set. *Accepted* without it cannot happen (a run without a hit repeats run 1); if it does, a fault is at work, and
+run 3 decides.
+
+### (d) Why 30 million, and what it costs
+
+Steps of every checked declaration, as recorded in two runs with verdict version 9: `Init` (63,937 checks, 672 million steps) and all of Mathlib
+(2026-11-20: 712,205 checks, 27,142 million steps; a block counts once). `R` is 3 million, or `T` if that is less.
+
+| `T` | above it in `Init` | above it in Mathlib | their share of Mathlib's steps | helped, of those tried | Mathlib's steps with this design | lost by each one not helped |
+| ---: | ---: | ---: | ---: | --- | ---: | ---: |
+| 1 million | 24 | 2,019 | 29.3 % | 14 of 118 | +13.4 % | 5 s |
+| 3 million | 3 | 410 | 20.2 % | 5 of 39 | +7.6 % | 16 s |
+| 10 million | 0 | 136 | 15.2 % | 4 of 22 | +5.1 % | 35 s |
+| **30 million** | 0 | 37 | 9.0 % | 2 of 10 | **+3.2 %** | 89 s |
+| 100 million | 0 | 5 | 3.4 % | 2 of 3 | +0.6 % | 278 s |
+
+"Tried" are the declarations of one slice of Mathlib (38,163 slots: what the dear theorems of the study need), checked with failed pairs kept from
+the start and at most 30 million steps; "helped" are those that then need at most `R`. Three of the slice were not tried, because they need a
+declaration that ran out there. The sixth column counts every declaration that was not tried as not helped, so it is an estimate on the careful
+side. Seconds at 2.7 microseconds a step, on a loaded machine.
+
+30 million keeps the most of the gain (5.5 and 6.2 times fewer steps) with the fewest declarations touched among the first four; at 100 million the
+two theorems would gain less than half. **At every threshold the total gets larger**, because failed pairs alone help few of the dear declarations.
+That is the honest case against building this slice alone; see (i).
+
+**Worst extra cost:** 33 million steps, about 90 s, for one declaration, never more; for one that just passes `T`, that is twice its time; for all
+of Mathlib at most 37 × 33 = 1,221 million steps, 4.5 %.
+
+### (e) The label
+
+A result that came from run 2 says so wherever the declaration is reported, not only under `--resources`:
+
+- `check` and `elab`, text: `NAME: accepted in improved mode (failed comparisons kept; Lean's way not finished after 30,000,000 steps); axioms: …`;
+  JSON: `"improved": "failed-pairs"` beside `"verdict": "accepted"`.
+- A count in the totals, `improved`, written when there are some, as the count of the relaxed ones is.
+- **What depends on it** (rule 3 of BEYOND_LEAN.md: "and so is everything that depends on it"): a mark of its own that the publisher joins over a
+  declaration's dependencies, as it joins the axiom bits; JSON `"restsOnImproved": true`, and a second count in the text. A mark, not a longer line:
+  such a theorem was itself checked in Lean's way.
+- The label is stored with the result, so a run that takes results from a snapshot repeats it. With `--as-lean` a stored result with either mark is
+  not taken but checked again.
+
+With `--as-lean` the report is today's, byte for byte.
+
+### (f) What remains different from Lean
+
+Only a declaration that Lean's way has not finished after `T` steps can differ, and only by being accepted with the label:
+
+- accepted by both, here sooner: known, and the purpose;
+- given up by Lean for time, or for memory: accepted here;
+- **refused by Lean, accepted here**: a pair fails, would hold later, and run 2 still finds another way. By (a) it is a valid derivation, so the
+  theorem is true. No case is known. A run with `--as-lean` settles it for a declaration that has the label.
+
+What depends on such a declaration can differ with it: today it is *unknown* when the declaration it needs is not accepted. It is then checked in
+Lean's way and has the mark of (e).
+
+The owner's rule of 2026-12-21 says that an improvement runs only after Lean's own way failed, and is labelled. Here "failed" means "not finished
+after 30 million steps". To wait for the whole limit instead (1,000 million steps, 45 minutes) would help no theorem known.
+
+### (g) The rest of the kernel
+
+- **Epochs:** the table is a member of the caches' record, emptied with the others when a run or an inference job begins (Q10 rule 3), and a value
+  counts only while its node has the identity kept with it.
+- **Parallel runs:** table, switch and flag are per context. A verdict and its steps depend on the declaration alone, as now.
+- **Recorded results: one verdict version, 10.** Results change only for declarations of more than `T` steps. So its reach need not be `reach-all`:
+  a new bit `reach-dear`, decided from the stored steps alone (more than 30,000,000, or not known). Of the Mathlib snapshot 37 checks would be made
+  again and the rest carried; seeds of the Lean library stay as they are. Exhausted results are never carried, as now. `T` and `R` are part of the
+  version: to change one is a new version. The two marks need two more bits of the slot's stored marks; an older build refuses version 10 before it
+  reads them.
+
+### (h) Evidence
+
+Trial code in private clones at b70e00f0a, one worker, a loaded machine: compare steps, not seconds. In the trial the additions were on **from the
+start** of each check. The code of the change will be new, so none of this stands in for its tests.
+
+| Theorem | today | failed pairs kept from the start | with this design |
+|---|---:|---:|---:|
+| `Polynomial.iterate_derivative_derivative_mul_X` | 167,078,144 | 162,726 | 30,162,726 (computed) |
+| `PresheafOfModules.freeObj._proof_2` | 187,858,790 | 180,894 | 30,180,894 (computed) |
+| `CategoryTheory.instIsIsoIndCoimageImageComparison` | 225,987,861 | 225,987,861 | 225,987,861, after 33,000,000 lost (computed) |
+
+- **Exports under `tests/`**, unchanged, with failed pairs kept from the start (and variables reused): all 762 (15,182 accepted, 540 rejected, the
+  rest unknown, unsupported, relaxed or limits): the same reports but for steps.
+- **Random equations** (`tests/cli/random_terms.py`, from the review; pinned Lean's verdict of each): the present kernel and that trial agree with
+  Lean on seeds 1 to 4, 300 equations each.
+- **A second check**, built and run by the review in its own clone for the first text's order (additions first), with a false *no* planted at every
+  fifth comparison of two different nodes: 3,000 random equations and 751 exports, no verdict other than without it, 1,114 second checks for 1,500
+  equations.
+- **All of `Init`** (59,349 declarations) with an earlier form of both additions: every verdict and axiom list equal to those recorded before.
+- **Not measured:** the three runs themselves; a run inside `elab`; whether the 111 checks above 10 million steps outside the slice are helped;
+  mutated proofs beyond those among the exports; Gforth 0.7.3.
+- **Not found:** a pair that fails outside eager mode and holds inside (eight operations on `Nat` under a variable were tried in pinned Lean; plain
+  unfolding decides all of them), or any other pair whose *no* turns into a *yes*. Run 3 is insurance.
+
+### (i) Considered and put off: variables reused
+
+*The idea.* `is_def_eq_binding` (752-779) makes a new free variable at every opening (770), so equal questions differ in the names of their
+variables and miss every cache. A comparison that opens a binder of **closed** type `T` (one node without loose bound variables) at depth `d` (the
+number of variables that comparisons have open) would take the variable made earlier for `(T, d)`, unless that one is open now.
+
+*Why it is put off.* Here a fault could make a **false theorem valid**, and Lean's way first does not guard against that: a wrong *yes* is accepted.
+If one variable stood for two binders at once, `fun (x y : Nat) => x` and `fun (x y : Nat) => y` would open to the same body, and `False` would
+follow. And no declaration known needs it to be accepted: the dearest, `instIsIsoIndCoimageImageComparison`, passes with the limit of 1,000,000,000
+steps.
+
+*Its figures.* It is the addition that helps most of the dear declarations; the first text named only one of them. With both, all 25 above 10
+million steps need a third of their steps or less; with failed pairs alone 4 of the 22 tried. Millions of steps:
+
+| Declarations of the slice | today | failed pairs alone | reuse alone | both |
+| --- | ---: | ---: | ---: | ---: |
+| the polynomial theorem | 167.1 | 0.16 | 7.7 | 0.16 |
+| `freeObj._proof_2` | 187.9 | 0.18 | 47.3 | 0.18 |
+| `instIsIsoIndCoimageImageComparison` | 226.0 | 226.0 | 17.6 | 17.6 |
+| the other 22 above 10 million | 844.1 | 12 finished: 223.6 became 203.7 | not run | 114.5 |
+| 96 of 1 to 10 million | 191.3 | 177.3 | 93.3 | 87.7 |
+
+With both additions after Lean's way, `T` = 3 million, the 42 declarations of the slice above 3 million steps would take 284 million steps instead
+of 1,500, `T` included (computed, for a second run of up to 30 million steps: they need up to 25). Not known for the rest of Mathlib.
+
+*Four counterexamples.* Pinned Lean rejects each. The first three were accepted by a trial with the depth left out of the key and no test for "open
+now":
+
+1. both binders in one telescope: `(fun (x y : Nat) => x) = (fun (x y : Nat) => y)` by `rfl`;
+2. the inner binder below an argument: `fun x => f (fun y => x)` against `fun x => f (fun y => y)`;
+3. the inner binder in a comparison that K's rule begins (`Eq.rec` on `h x : (fun y => x) = (fun y => y)` below an outer `fun x`);
+4. a mutual block with parameters `A : Prop`, `h`, `B : Type`, `k`, where `h` and `k` hold `fun x y => x` in one type and `fun x y => y` in the
+   other. A block's parameters are compared as they stand under its scope (`check-block.fs:243`), so a binder's type can be a loose variable, `#0`,
+   which is another parameter a few binders later, in the same job. The trial with such an open type as key **accepted the block even with depth and
+   test in place**; with the closed key it rejects it.
+
+Sources and results are in `.claude/work/speed/steps/ce/` (local: `p7.lean`, `blk.lean`). Lean cannot export a block it refuses, so the fourth is
+the export of a good block with one argument changed.
+
+*What was learnt, for whoever takes it up.* The type in the key must be closed. The test "not open now" stays beside the depth; it is one loop and
+fails closed. A search for the variable in the two binders is no substitute: alone it let 7 and 8 wrong theorems of 300 random equations through
+(seeds 1 and 2), the "not open" test alone none. `mixed-open.fs` keeps closings under the name of a scope's innermost variable
+(`lf-instantiate-scope`), which is right only while each binder of that scope gets a new one: a comparison's binders must not use that form. A reuse
+must set *leaned* too.
+
+*Condition for taking it up:* the finished run over Mathlib shows more declarations that need it. `tests/cli/random_terms.py` stays in the tree as
+its first test.
+
+### (j) The list of improvements
+
+`docs/project/BEYOND_LEAN.md`, row BI-33: more speed, on by default after Lean's way, labelled, with an option that turns it off. Its rule 3 wants a
+switch that is off by default; that this one is on is for the owner to agree to.
+
+### Alternatives
+
+- *The additions first, Lean's way only after a refusal* (the first text). It loses nothing on the dear declarations that are not helped, but uses
+  the addition on every declaration, can accept what Lean refuses without a label, checks most wrong declarations twice, and costs 2 to 3 % on
+  ordinary ones (the review's measurement, near the noise). Against the owner's rule.
+- *Run 2 with the whole limit.* No run 3 for most, so 2.8 % instead of 3.2 % more steps over Mathlib at best; but 35 declarations with a needless
+  label, and up to twice the limit for a hopeless one.
+- *Nothing now.* The two theorems pass since the limit is 1,000,000,000 steps, after 7 to 9 minutes each.
+- *Failed pairs in `m_failure`.* Its meaning is weaker, and reading it as an answer of `is_def_eq` would refuse equal terms.
+- *Cheap head reductions kept as well* (83 % of them are repeated). Alone 167 to 115 million steps; nothing on top of failed pairs.
+- *Names of bound variables by position instead of variables* (no opening at all). A different kernel, not a port of Lean's.
 
 ## Note: the projection steps (plan task 5.2.2, 2026-11-10)
 

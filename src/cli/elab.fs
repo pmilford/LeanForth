@@ -154,6 +154,7 @@ begin-structure /el
   field: el-unlisted        \ unlisted axioms of one that rests on trust
   field: el-listed          \ names printed so far in a list
   field: el-operations      \ operations of the runtime's refused
+  field: el-cause           \ the first of them and why, a String, or 0
   field: el-bare            \ answers told as lacking binder names
   field: el-why             \ why the run stopped early, a String, or 0
   field: el-ended           \ true: the summary was given
@@ -335,7 +336,7 @@ texts-end constant seed-files
 \ (What the names of a file with no `module` header mean matters only when its
 \ declarations are handed over.)
 : begin-pass ( module? -- )
-  dup exported-pass  trusting? pass-alone
+  trusting? pass-alone  dup exported-pass
   0= el el-handed @ and if named-pass then ;
 : run-begun ( -- )   \ all but the front end, which runs the file's code
   io-mk-world initializers-on drop search-path  true el el-elaborating !
@@ -536,8 +537,15 @@ texts-end constant seed-files
 \ examples.
 : in-final? ( cinfo -- flag )
   el el-handed @ if unit-final? else el el-env @ swap ks-finds? then ;
+\ The second lock of ADR 0024's assumed imports: the first is that pass 1's session, the
+\ only one that has them, is closed before a line is told.
+: ?none-assumed ( -- )
+  ks-assumed# if
+    s" internal fault: an import was taken unchecked; nothing of the file counts"
+    exit-fault fail then ;
 : accepted-one ( d cinfo -- )
-  over proved? {: ok? :}  ok? 0= if 1 cli-not-proved +! cli-not-proved-code then
+  ?none-assumed  over proved? {: ok? :}
+  ok? 0= if 1 cli-not-proved +! cli-not-proved-code then
   info-name made? ok? and if drop 1 el el-made +! exit then
   ok? cut-short? 0= or if 1 el el-shown +! then .accepted ;
 \ One that passed Lean's relaxed check.
@@ -635,12 +643,14 @@ texts-end constant seed-files
   why execute s" reason" j-text j-close ;
 : t-unsupported ( c-addr u why -- )
   {: why :} type ." : not supported yet by LeanForth: " why execute type cr ;
-: j-operation ( c-addr u -- ) ['] operation-text j-unsupported ;
-: t-operation ( c-addr u -- ) ['] operation-text t-unsupported ;
-\ Told by the two words for the two forms: the run may not be Lean's.
-: differs ( c-addr u json text -- )
-  1 el el-operations +!  exit-undecided cli-code!  reported ;
-: operation-refused ( c-addr u -- ) ['] j-operation ['] t-operation differs ;
+\ Told: the run may not be Lean's. The first of them is kept for .in-short.
+: cause-kept ( c-addr u why -- )
+  {: why :} el el-cause @ if 2drop exit then
+  msg-new s" : " msg+ why execute msg+ el el-cause ! ;
+: differs ( c-addr u why -- )
+  1 el el-operations +!  exit-undecided cli-code!
+  3dup cause-kept  ['] j-unsupported ['] t-unsupported reported ;
+: operation-refused ( c-addr u -- ) ['] operation-text differs ;
 \ An answer that lacks no more than binder names and infos is right by Lean's ==, so the
 \ status stays; the file's code can look at them all the same.
 : bare-verdict ( -- c-addr u ) s" answered without binder names" ;
@@ -656,19 +666,15 @@ texts-end constant seed-files
 \ than Lean's, is not known to be right: the run may differ.
 : lost-text ( -- c-addr u )
   s" its answer or its error can be another than Lean's: the run may differ" ;
-: j-lost ( c-addr u -- ) ['] lost-text j-unsupported ;
-: t-lost ( c-addr u -- ) ['] lost-text t-unsupported ;
-: lost-told ( c-addr u -- ) ['] j-lost ['] t-lost differs ;
+: lost-told ( c-addr u -- ) ['] lost-text differs ;
 \ Lean's kernel takes the most bytes that a number may have from the shell (128 MiB
 \ without it, type_checker.cpp's read_nat_size_env), LeanForth's does not: value is what
 \ stands there.
 : nat-size-text ( -- c-addr u )
   s" LeanForth's kernel keeps to Lean's default size of a number: the run may differ" ;
-: j-nat-size ( c-addr u -- ) ['] nat-size-text j-unsupported ;
-: t-nat-size ( c-addr u -- ) ['] nat-size-text t-unsupported ;
 : nat-size-told ( value-addr value-u -- )
   {: a u :}  u 0=  a u s" 134217728" compare 0=  or if exit then
-  s" LEAN_NAT_MAX_SIZE" ['] j-nat-size ['] t-nat-size differs ;
+  s" LEAN_NAT_MAX_SIZE" ['] nat-size-text differs ;
 : all-refused ( -- )
   refused-all ['] operation-refused io-refused-each  ['] lost-told kernel-lost-each
   ['] bare-told kernel-bare-each  s" LEAN_NAT_MAX_SIZE" getenv nat-size-told ;
@@ -1027,10 +1033,12 @@ defer elab-all ( -- )
 : .stopped ( -- ) ." stopped: " stop-text .text ;
 : .not-leans ( -- )   \ the lines that alone can make the status 2
   el el-operations @ ?dup if
-    ." ; not supported, or can differ from Lean: " .decimal then ;
+    ." ; not supported, or can differ from Lean: " .decimal
+    ." , the first: " el el-cause @ string-text .text then ;
 : .in-short ( -- )
   cut-short? el el-told @ 0= or if .stopped exit then
-  no-errors? 0= if ." Lean reported errors; no declaration counts as accepted" exit then
+  no-errors? 0=
+  if ." Lean reported errors; no declaration counts as accepted" .not-leans exit then
   t-accepted# ." ; refused: " el el-refused @ .decimal .not-leans ;
 \ (The status does not show that an answer lacks binder names: the line itself, then.)
 : also-bare ( c-addr u -- ) ." ; " .bare ;
