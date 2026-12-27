@@ -145,6 +145,38 @@
     {
       "type": "object",
       "additionalProperties": false,
+      "description": "with -o: the module file was written, in these parts",
+      "required": ["moduleFile", "written", "parts"],
+      "properties": {
+        "moduleFile": {"type": "string"},
+        "written": {"const": true},
+        "parts": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["file", "bytes"],
+            "properties": {"file": {"type": "string"}, "bytes": {"type": "integer", "minimum": 1}}
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "with -o: no module file was written, and why",
+      "required": ["moduleFile", "written", "reason", "olderThere"],
+      "properties": {
+        "moduleFile": {"type": "string"},
+        "written": {"const": false},
+        "reason": {"type": "string"},
+        "olderThere": {"type": "boolean", "description": "a file of that name, made before this run, is still there"}
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
       "required": ["times"],
       "properties": {
         "times": {

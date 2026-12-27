@@ -26,6 +26,8 @@ variable parsed-imports   \ the header's imports, or 0 for none
 defer header-read'   ' noop is header-read'   \ done when they are asked for
 defer path-read'   ' noop is path-read'       \ done when LEAN_PATH is
 variable main   variable opts   \ what runFrontend was given
+variable olean   variable setup-given   \ its oleanFileName? and setup?, with -o
+defer writes   ' noop is writes   \ what Lean's writer does then (elab-output.fs)
 \ A private name is _private.NAME here.
 : private? ( name -- flag )
   name-pre dup scalar? if drop false else name-last string-text s" _private" compare 0= then ;
@@ -67,7 +69,14 @@ get-current lean-code set-current
 \ (The import of the file's text: it ends before the file begins; here what `file` makes
 \ of the modules is taken for it, unless `file` itself says `text-imported` before.)
 : Lean.Elab.runFrontend ( 16 args -- r )
-  12 0 do drop loop  main ! drop opts ! drop  file text-imported final @ 0 ctor-1 ;
+  drop drop drop drop  setup-given !  drop drop drop drop drop  olean ! drop
+  main ! drop opts ! drop  file text-imported writes final @ 0 ctor-1 ;
+\ (As Lean's: the text put after the path; the ending from the last point on replaced.)
+: System.FilePath.addExtension ( path ext -- path' )
+  >r s" ." mk-string string-append r> string-append ;
+: System.FilePath.withExtension ( path ext -- path' )
+  >r dup string-text dotted-parent mk-string swap dec s" ." mk-string string-append
+  r> string-append ;
 \ Lean's writer: the public part, asked for by its number and without entries.
 : Lean.mkModuleData ( env level opt w -- r )
   drop 0 ctor-get 1 ctor-get array-size or abort" not the public part alone"  in-writer
@@ -1637,6 +1646,7 @@ T{ arguments{ s" --json" arg+ s" --seeds" arg+ s" /nonexistent" arg+ s" a.lean" 
    ' elab-run >string-execute s\" \"stopped\":\"the seeds could not be loaded\",\"leanErrorsShown\":false,\"accepted\":0," holds
    -> 104 true }T
 T{ s" No.Such" ' elab-constant catch nip nip 0<> -> true }T
+include elab-output.fs
 include elab-runs.fs   \ (before the seeds are loaded here: a process loads them once)
 \ Three seeds without a declaration, then the file.
 T{ arguments{ s" --seeds" arg+ s" tests/cli/elab-seeds" arg+ s" a.lean" arg+ ' good is file

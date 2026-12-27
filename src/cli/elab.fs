@@ -322,6 +322,7 @@ texts-end constant seed-files
 1025 constant trust-level   \ lean's: believer + 1
 \ runFrontend: with -o a module file; no .ilean, plug-ins, statistics or snapshots.
 : module-setup ( -- opt )
+  package? 0= if 0 box exit then
   main-module s" Lean.instInhabitedModuleSetup.default" elab-constant setup-option ;
 : front-end ( s -- r )
   options file-name main-module trust-level output-option 0 box el el-json @ 1 and
@@ -812,11 +813,15 @@ texts-end constant cmp-texts
 : j-written ( -- )
   true j-output  s" parts" jw jw-key jw jw-open-array
   ['] j-part output-each  jw jw-close-array j-close ;
-: j-unwritten ( c-addr u -- ) false j-output  s" reason" j-text j-close ;
+\ (As `lean` leaves it, an older file of that name stays: said, as it can be taken for new.)
+: j-unwritten ( c-addr u -- )
+  false j-output  s" reason" j-text  s" olderThere" jw jw-key output-there? jw jw-bool
+  j-close ;
 : t-part ( c-addr u n -- ) -rot ."   " .text ." : " .decimal ."  bytes" cr ;
 : t-written ( -- ) ." module file written: " output-file .text cr  ['] t-part output-each ;
 : t-unwritten ( c-addr u -- )
-  ." module file not written: " output-file .text ." : " .text cr ;
+  ." module file not written: " output-file .text ." : " .text
+  output-there? if ."  (an older one is still there)" then cr ;
 : not-written ( c-addr u -- ) ['] j-unwritten ['] t-unwritten reported ;
 : ?no-output ( c-addr u -- ) output? if not-written else 2drop then ;
 \ The statuses that a finished check may end with and still write: all accepted, also when

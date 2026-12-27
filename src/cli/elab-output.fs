@@ -11,10 +11,12 @@
 \   output-refused ( -- c-addr u )  why nothing can be written there, asked before the run;
 \       "" when nothing is known against it. A file that is there must be a module file (or
 \       empty): `-o` with the name of a source by mistake destroys nothing
+\   output-there? ( -- flag )  whether a file of that name is there now
 \   output-begin ( -- )  from now on what Lean saves under the output's names is held back
 \   output-option ( -- opt )  runFrontend's oleanFileName?
-\   setup-option ( name default -- opt )  its setup?: none, or default (a ModuleSetup,
-\       borrowed) with that main module (consumed) and the package
+\   package? ( -- flag )   whether --package was given
+\   setup-option ( name default -- opt )  its setup? then: default (a ModuleSetup, borrowed)
+\       with that main module (consumed) and the package
 \   output-parts# ( -- n )   how many parts are held back
 \   output-placed ( -- 0 | s code )  all written and in place; or why not, a String, and the
 \       status to end with: then no file of this run is there
@@ -57,6 +59,8 @@ lf-bridge set-current
 : package! ( c-addr u -- ) output out-package 2! ;
 : output-file ( -- c-addr u ) output out-file 2@ ;
 : output? ( -- flag ) output-file nip 0<> ;
+: package? ( -- flag ) output out-package 2@ nip 0<> ;
+: output-there? ( -- flag ) output-file file-status nip 0= ;
 lf-bridge-private set-current
 
 \ ---- The names, as Lean makes them (OLeanLevel.adjustFileName and writeModule).
@@ -98,8 +102,7 @@ lf-bridge-private set-current
   dup #setup-fields cells 0 ctor-set-uint8 ;
 lf-bridge set-current
 : setup-option ( name default -- opt )
-  output out-package 2@ {: default a u :}
-  u if a u mk-string option-some default setup-of option-some else dec 0 box then ;
+  >r output out-package 2@ mk-string option-some r> setup-of option-some ;
 lf-bridge-private set-current
 
 \ ---- Every part filled, or none.
@@ -124,9 +127,8 @@ lf-bridge-private set-current
 : itself-placed ( pt -- )
   dup partial-final nip 0= if drop exit then   \ (placed already: an empty record)
   placed-or-told ;
-: old-file? ( -- flag ) output-file file-status nip 0= ;
 : ?old-gone ( -- )
-  saves-held# 1 > old-file? and 0= if exit then
+  saves-held# 1 > output-there? and 0= if exit then
   output-file delete-file ?dup if file-string swap part-failed then ;
 : parts-placed ( -- )
   ?old-gone  output out-ior @ if exit then
@@ -134,15 +136,14 @@ lf-bridge-private set-current
   ['] itself-placed output out-partials slab-each ;
 \ (After FILE.olean went: what this run had placed is of no use alone.)
 : part-gone ( fname c-addr u -- ) 2drop string-text delete-file drop ;
-: ?placed-gone ( -- ) old-file? 0= if ['] part-gone saves-held-each then ;
+: ?placed-gone ( -- ) output-there? 0= if ['] part-gone saves-held-each then ;
 28 constant errno-no-space  27 constant errno-too-large  122 constant errno-quota
 : failure-code ( errno -- code )
   dup errno-no-space =  over errno-too-large = or  swap errno-quota = or
   if exit-limit else exit-malformed then ;
 : failure ( -- s code )
   s" cannot write '" msg-new output out-failed @ string-text msg+ s" ': " msg+
-  output out-ior @ ior-errno dup >r strerror tuck string-text msg+ swap dec
-  r> failure-code ;
+  output out-ior @ ior-errno dup >r strerror msg+  r> failure-code ;
 lf-bridge set-current
 : output-parts# ( -- n ) saves-held# ;
 : output-placed ( -- 0 | s code )

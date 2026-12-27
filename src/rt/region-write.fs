@@ -25,6 +25,8 @@
 \ have places, to be written: a list of a million elements needs no more than its entries.
 \ A thunk or a task that is reached is run or waited for, as Lean does: Lean code runs
 \ inside this word, and can save another module meanwhile (all state is the Compactor's).
+\ Each part's data is held until the Compactor goes: an object made at the address of one
+\ that was let go would be taken for it (C++ leaves that to its caller).
 \ An object that holds itself (only through a reference) is refused, where C++ recurses
 \ until its stack ends.
 \
@@ -32,9 +34,9 @@
 \ Saves held back: saves-held! ( xt | 0 -- ), xt ( c-addr u -- flag ): from now on, in this
 \ context, a save to a name of which that is true writes nothing; its bytes stay in memory
 \ and saves-held-each ( i*x xt -- j*x ) gives them, xt ( i*x fname c-addr u -- j*x ), one of
-\ a name, the last; saves-held# ( -- n ) how many. saves-held-failed? ( -- flag ): one of
-\ them could not be made (a closure in it). For a caller that must know more before a file
-\ may exist (cli/elab-output.fs).
+\ a name, the last; saves-held# ( -- n ) how many (what an earlier saves-held! held is let
+\ go). saves-held-failed? ( -- flag ): one of them could not be made (a closure in it). For
+\ a caller that must know more before a file may exist (cli/elab-output.fs).
 \
 \ A Compactor is an external object (a Lean value of a type of its own), whose data is the
 \ /compactor record, freed with it.
@@ -66,6 +68,7 @@ begin-structure /compactor
   /slab +field cp-todo       \ what is left to do: objects to open, or (odd) to write
   field: cp-base             \ the saved address of the first part's first byte
   field: cp-deps             \ the dependencies, an Array of CompactedRegion, held
+  field: cp-roots            \ each part's data, an Array, held
 end-structure
 2 constant being-written     \ no saved address: those are cell aligned
 
@@ -108,7 +111,7 @@ create content-hooks /htab-hooks allot
 
 \ ---- An object's copy
 : array-used ( o -- u ) array-m-size @ cells /array + ;
-: sarray-used ( o -- u ) dup sarray-elem-size swap sarray-m-size @ * /sarray + ;
+: sarray-used ( o -- u ) sarray-bytes /sarray + ;
 : string-used ( o -- u ) string-m-size @ /string-object + ;
 : thunk-bytes ( o -- u ) drop /thunk ;
 : task-bytes ( o -- u ) drop /task ;
@@ -191,7 +194,7 @@ create kind-opens ' drop , ' closure-refused , ' drop , ' kind-refused , ' drop 
   lean-version-text buf hdr-lean-version swap move
   lean-githash buf hdr-githash swap move ;
 : part ( data cp -- start )
-  {: data cp :}  cp padded  objects-start cp claim {: start :}
+  {: data cp :}  data dup inc cp cp-roots held+  cp padded  objects-start cp claim {: start :}
   data cp write-tree  start olean-header + cp at !
   start cp saved-at start cp at header!  start ;
 : part-text ( start cp -- c-addr u ) {: start cp :} start cp at  cp written# start - ;
@@ -199,7 +202,7 @@ create kind-opens ' drop , ' closure-refused , ' drop , ' kind-refused , ' drop 
 \ ---- The Compactor
 : compactor-free ( cp -- )
   dup cp-contents htab-free  dup cp-out slab-free  dup cp-places memo-free
-  dup cp-todo slab-free  dup cp-deps held-go  free throw ;
+  dup cp-todo slab-free  dup cp-deps held-go  dup cp-roots held-go  free throw ;
 create compactor-class ' compactor-free , ' drop ,
 20 constant buffer-log2        \ the first buffer, 1 MiB as Lean's
 : compactor-parts ( cp -- )
@@ -213,6 +216,7 @@ create compactor-class ' compactor-free , ' drop ,
   {: key deps :}  /compactor allocated {: cp :}  cp /compactor erase
   compactor-class cp alloc-external
   key name-hash region-base cp cp-base !  deps dup inc cp cp-deps !
+  mk-empty-array cp cp-roots !
   cp compactor-parts ;
 : compactor ( key deps prev -- o )
   option-take ?dup if nip nip else new-compactor then ;
@@ -251,9 +255,8 @@ end-structure
   dup hs-start @ over hs-by @ get-external-data at swap hs-size @ ;
 lf-rt set-current
 : saves-held! ( xt | 0 -- )
-  saves hold-xt !  false saves save-failed !
-  saves held-parts slab-live? 0= if
-    /held-save dup slab-limit-max saves held-parts slab-init ?room then ;
+  held-free  saves hold-xt !  false saves save-failed !
+  /held-save dup slab-limit-max saves held-parts slab-init ?room ;
 : saves-held# ( -- n ) saves held-parts slab-count ;
 : saves-held-failed? ( -- flag ) saves save-failed @ ;
 : saves-held-each ( i*x xt -- j*x )
