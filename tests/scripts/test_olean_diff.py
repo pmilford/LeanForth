@@ -46,7 +46,17 @@ class OleanDiff(unittest.TestCase):
         self.ours.write_bytes(data)
         said = self.said(1)
         self.assertIn("other contents: root/", said)
+        self.assertNotIn("other numbers", said)
         self.assertEqual(said.count("the same bytes"), 2, said)
+
+    def test_other_numbers_alone_are_named(self):
+        data = bytearray(self.ours.read_bytes())
+        region = od.Region([self.ours])
+        base = region.parts[0][0]
+        name = next(p for p in region.objects(0) if region.name(p))     # a Name: its hash is after its two fields
+        data[name - base + 24] ^= 1
+        self.ours.write_bytes(data)
+        self.assertIn("other numbers in", self.said(1))
 
     def test_a_string_held_twice_is_a_difference_of_sharing(self):
         data = bytearray(self.ours.read_bytes())

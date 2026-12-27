@@ -133,7 +133,7 @@ def step(region, path, p, i):
 
 def contents(a, b, pa, pb):
     """The paths of the first differences of content, walked side by side."""
-    seen, found = set(), []
+    seen, found, above = set(), [], []
     todo = [(pa, pb, ("root",))]
     while todo and len(found) < SHOWN:
         p, q, path = todo.pop()
@@ -150,11 +150,13 @@ def contents(a, b, pa, pb):
             found.append((path, a.text(p), b.text(q)))
             continue
         if what != what2:
-            found.append((path, a.text(p), b.text(q)))
-            if len(fields) != len(fields2):
+            if len(fields) != len(fields2) or what[0] >= PROMISE or what[:2] != what2[:2]:
+                found.append((path, a.text(p), b.text(q)))
                 continue
+            if not above:     # only its numbers: a term's keep the hash of what it holds, so look below first
+                above.append((path, f"other numbers in {a.text(p)}", b.text(q)))
         todo.extend((fields[i], fields2[i], step(a, path, p, i)) for i in reversed(range(len(fields))))
-    return found
+    return found or above
 
 
 def path_to(region, root, wanted):
