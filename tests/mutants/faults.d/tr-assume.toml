@@ -324,3 +324,11 @@ old = '''ks-assumes? ks ks-kenv @ 0<> and 0= if exit then'''
 new = '''ks-assumes? 0= if exit then'''
 test = "$GFORTH tests/bridge/session.fs"
 reason = "in a session without an Environment each import that the kernel looks up is taken for one of another Environment"
+
+[[fault]]
+id = "assume-twins-alone"
+file = "src/bridge/recheck.fs"
+old = '''if dup mp-found if own-clashing exit then then  drop true ;'''
+new = '''if own-clashing exit then  drop true ;'''
+test = "$GFORTH tests/bridge/recheck.fs"
+reason = "an import that means the file's own unsafe constant, which no module has, is told as one of two of that name"

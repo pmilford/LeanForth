@@ -226,7 +226,9 @@ Approval status: proposed 2026-12-26, the owner's yes pending (branch `tr-fast`;
 3. **The risk.** If the rule were ever on where a verdict is given, a false theorem could be accepted. Two independent locks stand before every line that says "accepted" or "relaxed"; each alone gives status 5, an internal
    fault. Both were tried alone, with the mistake put in on purpose (`make test-elab-assumed`).
 4. **What a user sees.** Files with a `module` header are checked faster (processor work: 5 % less for 20 files of Mathlib, 17 % for 17 dear ones). Some statuses change, below.
-5. **What remains.** One kind of file that Lean refuses still gets status 0 (no false theorem); a hostile import can still keep `elab` busy.
+5. **What remains.** Files written for the purpose that Lean refuses can still get status 0 (no false theorem): one that uses a part `s.1` of something hidden (cases `hidden-name-*`), and one whose code looks at the names of bound
+   variables in a kernel's answer (`binder-name-asked`, told by a line of the report). A file whose code makes a second Environment that holds a hidden constant can get "not supported", status 2, also where Lean accepts it.
+   A hostile import can still keep `elab` busy.
 6. **Recommendation: yes.**
 
 ### The rule

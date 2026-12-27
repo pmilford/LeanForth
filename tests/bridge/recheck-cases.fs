@@ -620,6 +620,11 @@ both-seen T{ over-e mp-modules -> 4 true 1 }T
 T{ over-e own-and-hidden? -> 2 false true }T
 0 bad-ax seen-over  unfollowed  s" bad" A 1 ax s" bad" over-e-by 2drop
 T{ over-e own-and-hidden? -> 2 false true }T
+\ An import whose bad no module has means the file's, which code of the file put there.
+: own-alone ( -- )
+  s" e" A s" bad" cst 1 def ci {: e :}
+  world{ P a-info ref e ref 2 md-part a-info ref e 2 md-part module+ ;
+own-alone  s" bad" A 1 ax s" bad" over-e-by 2drop  T{ over-e -> 4 true }T
 \ Two modules have a hidden constant of that name, one of them marked: which one the body
 \ means is not known, so the import is not called wrong.
 : twice-bad ( cinfo cinfo2 -- )   \ the file sees e : A := bad in P; bad is in Q too
