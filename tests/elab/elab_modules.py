@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Files with a `module` header: bin/leanforth elab against pinned Lean (make test-elab-modules).
 
-  python3 tests/elab/elab_modules.py --seeds DIR --lean LEAN --gforth GFORTH [--only CASE]... [--all] [--part I/N]
+  python3 tests/elab/elab_modules.py --seeds DIR --lean LEAN --gforth GFORTH [--only CASE]... [--all [--part I/N]]
 
 modules.txt's modules are compiled by pinned Lean, its cases run by `lean` and by LeanForth in the
 modules' folder, module A as AlteredParts.lean changed it when the case asks. A failure is any of:
@@ -17,7 +17,7 @@ and "never". Of every such report: its first line says that it is no full check,
 "accepted on trust", and its status is not 0.
 
 --all runs the cases as lists of elab --all, in one run and with --separate; each has its own module there, so that the
-checks go on over the library's constants, and a run (or part) where none does fails. --part I/N takes every N-th case from the I-th on, for runs side by side.
+checks go on over the library's constants, and a run (or part) where none does fails. An hour; --part 1/2 and 2/2 side by side.
 """
 import argparse, json, os, pathlib, re, shutil, subprocess, sys, tempfile, time
 
@@ -219,7 +219,7 @@ def main():
     parser.add_argument("--only", action="append")
     parser.add_argument("--all", action="store_true")
     parser.add_argument("--part", type=part, default=slice(None), metavar="I/N",
-                        help="every N-th case from the I-th on")
+                        help="with --all: every N-th case from the I-th on")
     options = parser.parse_args()
     failures, runs, parts = [], 0, sections(HERE / "modules.txt")
     with tempfile.TemporaryDirectory() as folder:
@@ -231,8 +231,9 @@ def main():
         if options.all:
             return main_listed(options.gforth, options.lean, folder, parts, options.only, options.part)
         server = Server(options.gforth, folder, folder)
-        cases = [case[1:] for case in parts if case[0] == "case" and (not options.only or case[1] in options.only)]
-        for name, fields, text in cases[options.part]:
+        for kind, name, fields, text in parts:
+            if kind != "case" or options.only and name not in options.only:
+                continue
             path, altered = folder / "Test.lean", folder / "altered"
             path.write_text(text)
             altered.unlink(missing_ok=True)

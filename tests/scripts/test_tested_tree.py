@@ -614,9 +614,8 @@ class DataOutsideGit(unittest.TestCase):
     recorded for it."""
     NEED = {"test-il-init": "SEED", "test-il-lean": "SEED", "test-il-frontend": "SEED", "test-il-import": "SEED",
             "test-kernel-calls": "SEED", **{f"test-elab-{part}": "SEED" for part in range(1, 6)},
-            **{f"test-elab-modules-{part}": "SEED" for part in range(1, 5)},
-            **{f"test-elab-listed-{part}": "SEED" for part in range(1, 4)},
-            "test-elab-compare": "SEED", "test-elab-assumed": "SEED", "test-elab-all": "SEED", "test-il-mathlib": "MATHLIB",
+            "test-elab-modules": "SEED", "test-elab-assumed": "SEED", "test-elab-all": "SEED",
+            "test-il-mathlib": "MATHLIB",
             "reference-mathlib-imports": "MATHLIB"}
 
     def make(self, target, missing, required):
@@ -627,15 +626,13 @@ class DataOutsideGit(unittest.TestCase):
                               cwd=ROOT, env=env, capture_output=True, text=True, timeout=60)
 
     def test_every_target_that_needs_data_is_listed(self):
-        rules, targets, text = set(), [], (ROOT / "Makefile").read_text()
-        parts = {f"$({name})": made.split() for name, made in re.findall(r"^(\w+_PARTS) := (.*)$", text, re.M)}
-        for line in text.splitlines():
+        rules, target = set(), None
+        for line in (ROOT / "Makefile").read_text().replace("$(ELAB_PARTS):", "test-elab-1:").splitlines():
             if not line.startswith("\t"):
                 target = line.split(":")[0]
-                targets = parts.get(target, [target])
             elif "$(needs-seed)" in line:
-                rules.update(targets)
-        self.assertEqual(rules, set(self.NEED))
+                rules.add(target)
+        self.assertEqual(rules | {f"test-elab-{part}" for part in range(2, 6)}, set(self.NEED))
 
     def test_missing_data_is_said_and_fails_a_recorded_run(self):
         for target, missing in self.NEED.items():
@@ -650,17 +647,13 @@ class DataOutsideGit(unittest.TestCase):
 
     def test_the_parts_of_the_elab_corpus_are_all_of_it(self):
         sys.path.insert(0, str(ROOT / "tests/elab"))
-        import elab_corpus, elab_modules
-        corpus = [case.name for case in elab_corpus.corpus(ROOT / "tests/elab/corpus.txt")]
-        modules = [case[1] for case in elab_modules.sections(ROOT / "tests/elab/modules.txt") if case[0] == "case"]
-        for name, stem, cases in (("ELAB_PARTS", "test-elab", corpus), ("MODULE_PARTS", "test-elab-modules", modules),
-                                  ("LISTED_PARTS", "test-elab-listed", modules)):
-            with self.subTest(name=name):
-                made = re.search(rf"^{name} := (.*)$", (ROOT / "Makefile").read_text(), re.M)[1].split()
-                self.assertEqual(made, [f"{stem}-{i + 1}" for i in range(len(made))])
-                parts = [cases[elab_corpus.part(f"{i + 1}/{len(made)}")] for i in range(len(made))]
-                self.assertEqual(sorted(sum(parts, [])), sorted(cases))
-                self.assertTrue(all(parts))
+        import elab_corpus
+        cases = [case.name for case in elab_corpus.corpus(ROOT / "tests/elab/corpus.txt")]
+        made = re.search(r"^ELAB_PARTS := (.*)$", (ROOT / "Makefile").read_text(), re.M)[1].split()
+        self.assertEqual(made, [f"test-elab-{i + 1}" for i in range(len(made))])
+        parts = [cases[elab_corpus.part(f"{i + 1}/{len(made)}")] for i in range(len(made))]
+        self.assertEqual(sorted(sum(parts, [])), sorted(cases))
+        self.assertTrue(all(parts))
         for text in ("0/3", "4/3", "3", "a/3", "1/"):
             with self.subTest(text=text), self.assertRaises(argparse.ArgumentTypeError):
                 elab_corpus.part(text)

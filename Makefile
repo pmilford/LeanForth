@@ -1320,6 +1320,7 @@ test-cli-elab:
 ELAB_PARTS := test-elab-1 test-elab-2 test-elab-3 test-elab-4 test-elab-5
 $(ELAB_PARTS): RUN := timeout 3600
 # 106 cases, a run of `elab` each: 20 to 30 seconds a case beside other work.
+test-elab-modules: RUN := timeout 7200
 test-elab: $(ELAB_PARTS)
 $(ELAB_PARTS):
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_corpus.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --part $(@:test-elab-%=%)/$(words $(ELAB_PARTS))
@@ -1327,16 +1328,10 @@ $(ELAB_PARTS):
 test-fork-server:
 	GFORTH=$(GFORTH) $(RUN) python3 tests/elab/test_fork_server.py
 # Files with a `module` header, over modules compiled here and altered ones (tests/elab/modules.txt);
-# In parts that can run side by side; each compiles the modules for itself.
-MODULE_PARTS := test-elab-modules-1 test-elab-modules-2 test-elab-modules-3 test-elab-modules-4
-$(MODULE_PARTS): RUN := timeout 5400
-test-elab-modules: $(MODULE_PARTS) test-elab-compare
-$(MODULE_PARTS):
-	@$(needs-seed) $(RUN) python3 tests/elab/elab_modules.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --part $(@:test-elab-modules-%=%)/$(words $(MODULE_PARTS))
-# --compare through bin/leanforth, beside module files of pinned Lean and altered ones; and what happens at the end of an area.
-test-elab-compare: RUN := timeout 5400
-test-elab-compare:
-	@$(needs-seed) $(RUN) python3 tests/elab/elab_compare.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) && \
+# --compare through bin/leanforth, beside module files of pinned Lean and altered ones.
+test-elab-modules:
+	@$(needs-seed) $(RUN) python3 tests/elab/elab_modules.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) && \
+	  $(RUN) python3 tests/elab/elab_compare.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) && \
 	  $(RUN) python3 tests/elab/elab_area_end.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
 # The two locks that keep an import taken unchecked out of the verdicts: the rule is put, in copies of this tree, where it must not be.
 test-elab-assumed: RUN := timeout 7200
@@ -1346,15 +1341,11 @@ test-elab-assumed:
 # 40 minutes for each of the two scripts on a free machine, over an hour beside a survey.
 test-elab-all: RUN := timeout 7200
 test-elab-all:
-	@$(needs-seed) $(RUN) python3 tests/elab/elab_all.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
-# The cases of modules.txt as lists of elab --all, in parts.
-LISTED_PARTS := test-elab-listed-1 test-elab-listed-2 test-elab-listed-3
-$(LISTED_PARTS): RUN := timeout 5400
-$(LISTED_PARTS):
-	@$(needs-seed) $(RUN) python3 tests/elab/elab_modules.py --all --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --part $(@:test-elab-listed-%=%)/$(words $(LISTED_PARTS))
-.PHONY: test-cli-elab test-elab $(ELAB_PARTS) test-elab-modules $(MODULE_PARTS) test-elab-compare test-elab-assumed test-elab-all $(LISTED_PARTS) test-fork-server
+	@$(needs-seed) $(RUN) python3 tests/elab/elab_all.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) && \
+	  $(RUN) python3 tests/elab/elab_modules.py --all --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
+.PHONY: test-cli-elab test-elab $(ELAB_PARTS) test-elab-modules test-elab-assumed test-elab-all test-fork-server
 test: test-cli-elab test-fork-server
-test-differential: $(ELAB_PARTS) $(MODULE_PARTS) test-elab-compare test-elab-assumed test-elab-all $(LISTED_PARTS)
+test-differential: $(ELAB_PARTS) test-elab-modules test-elab-assumed test-elab-all
 .PHONY: test-module-export test-cli-olean test-cli-library test-olean
 test: test-module-export test-cli-olean test-cli-library test-olean
 test: test-bridge test-bridge-e2e
