@@ -54,8 +54,10 @@ reason = "a string without its end and a big number in GMP's layout go through"
 [[fault]]
 id = "small-skim-unknown-letter"
 file = "src/il/seed-read.fs"
-old = '''128 ' bad xt-table: skimmers'''
-new = '''128 ' false xt-table: skimmers'''
+old = '''or 0= ?bad
+  [char] R'''
+new = '''or drop
+  [char] R'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "a line of no statement passes for one in a body that is passed over"
 
@@ -78,8 +80,8 @@ reason = "the count of a case's alternatives is read from another field"
 [[fault]]
 id = "small-skim-jump-shut"
 file = "src/il/seed-read.fs"
-old = ''':noname ( -- 1 ) 1 ; skims J'''
-new = ''':noname ( -- 1 ) 0 ; skims J'''
+old = '''dup [char] J = if drop 1 exit then'''
+new = '''dup [char] J = if drop 0 exit then'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "a join point's own body ends the function"
 
@@ -135,9 +137,8 @@ reason = "a seed's malformed body ends run as a fault, status 5"
 [[fault]]
 id = "small-elab-body-status"
 file = "src/cli/elab.fs"
-old = '''  seed-thrown if bad-seed exit then
-'''
-new = ''''''
+old = '''  seed-thrown if bad-seed exit then  dup rt'''
+new = '''  dup rt'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "a seed's malformed body ends elab as an internal fault"
 
@@ -152,8 +153,8 @@ reason = "any text counts as digits"
 [[fault]]
 id = "small-after-last-at-start"
 file = "src/lib/bytes.fs"
-old = '''  over if 2 pick c@ = 1 and /string else drop then ;'''
-new = '''  drop ;'''
+old = '''  {: c :} dup if over c@ c = if 1 /string then then ;'''
+new = '''  {: c :} ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/lib/bytes.fs"
 reason = "a mark at the start of a text stays in its last part"
 
@@ -164,3 +165,11 @@ old = '''over c@ $80 < if 2drop 1 else utf8-length then'''
 new = '''over c@ $c0 < if 2drop 1 else utf8-length then'''
 test = "$GFORTH tests/lib/bytes.fs"
 reason = "a byte that only continues a character passes for one by itself: text that is not UTF-8 is taken as valid"
+
+[[fault]]
+id = "small-skim-alternative-ends"
+file = "src/il/seed-read.fs"
+old = '''  [char] R [char] G [char] Z one-of3? ;'''
+new = '''  [char] R [char] G one-of2? ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
+reason = "an unreachable statement does not end its body: the lines after it are taken into it"

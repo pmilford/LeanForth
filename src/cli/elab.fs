@@ -989,8 +989,7 @@ defer elab-all ( -- )
   elab-code? if exit then  dup missing-word? if drop word-missing exit then
   dup uncompiled? if drop uncompiled exit then
   dup deadlocked? if drop deadlock exit then  dup crowded? if drop crowded exit then
-  seed-thrown if bad-seed exit then
-  dup rt-exception = if uncaught else drop fault then ;
+  seed-thrown if bad-seed exit then  dup rt-exception = if uncaught else drop fault then ;
 \ A disturbed check goes before all others: its records are not to be read.
 : status-of-stop ( code -- n ) pin-broken? if drop disturbed else status-of-throw then ;
 \ What the kernel had accepted until then. A file with a `module` header has only its

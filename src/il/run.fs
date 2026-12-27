@@ -354,13 +354,14 @@ stored-backtrace constant run-backtrace   \ the main program's, which loads this
 \ A seed's body that cannot be read (load.fs said which, on standard error): the status of
 \ a seed refused when it is loaded, or 3 for one nested too deep or without room.
 : body-status ( outcome -- n ) outcome-full = if 3 else 4 then ;
+: run-status ( code -- n true | code false )   \ a run-fail's own
+  run-throw-base over - dup 1 6 within if nip true else drop false then ;
 \ The exit status of a THROW code: a run-fail's own; else 5, after Lean's text of an
 \ exception of its interpreter that nothing caught, or the code.
 : status ( code -- n )
   dup [rt] rt-exception = if [rt] caught-text show-uncaught 5 exit then
   dup ir-refused-throw = if drop 5 exit then   \ its reason is on standard error
-  seed-thrown if body-status exit then
-  dup run-throw-base swap - dup 1 6 within if nip exit then drop
+  seed-thrown if body-status exit then  run-status if exit then
   ." leanforth run: the run stopped with THROW " . cr 5 ;
 lf-il set-current
 \ The command: run the command line (next-arg's arguments); the exit status

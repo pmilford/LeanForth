@@ -177,7 +177,8 @@ macro: jw-outcome ( writer -- outcome ) jw-status @ outcome-sane ;macro
 lf-lib-private set-current
 : jw-invalid ( writer -- ) outcome-invalid swap jw-fail ;
 \ Keep a true flag; for a false one, fail the writer with outcome.
-macro: jw-check ( flag outcome writer -- flag ) rot if 2drop true else jw-fail false then ;macro
+macro: jw-check ( flag outcome writer -- flag )
+  rot if 2drop true else jw-fail false then ;macro
 macro: jw-expect ( flag writer -- flag ) outcome-invalid swap jw-check ;macro
 macro: jw-within ( flag writer -- flag ) outcome-full swap jw-check ;macro
 \ The writer may act: nothing failed, its record is sane, and it is not
@@ -216,7 +217,8 @@ lf-lib-private set-current
 : jw-room? ( n writer -- flag ) tuck jw-fits? swap jw-within ;
 
 \ Commas: one before every element or member after the first.
-macro: jw-listing? ( writer -- flag ) jw-state @ jw-want-element jw-want-key one-of2? ;macro
+macro: jw-listing? ( writer -- flag )
+  jw-state @ jw-want-element jw-want-key one-of2? ;macro
 : jw-comma? ( writer -- flag )
   dup jw-listing? if jw-nest jw-nest-items @ 0<> else drop false then ;
 : jw-comma ( writer -- ) dup jw-comma? if s" ," rot jw-type else drop then ;
@@ -297,7 +299,8 @@ char n lf-byte jw-letter!  char r cr-byte jw-letter!
 quote-byte quote-byte jw-letter!  backslash backslash jw-letter!
 char b 8 jw-json-escapes jw-escape!  char t 9 jw-json-escapes jw-escape!
 char f 12 jw-json-escapes jw-escape!
-macro: jw-escapes ( writer -- table ) jw-lean @ if jw-lean-escapes else jw-json-escapes then ;macro
+macro: jw-escapes ( writer -- table )
+  jw-lean @ if jw-lean-escapes else jw-json-escapes then ;macro
 macro: jw-letter ( byte table -- letter ) + c@ ;macro
 macro: jw-extra ( byte table -- n ) + 256 + c@ ;macro
 \ Whether a byte stands for itself, in either style.

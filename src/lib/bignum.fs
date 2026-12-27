@@ -897,7 +897,8 @@ lf-lib set-current
 \ one or more digits 0-9 (leading zeros are allowed).
 : decimal>big ( addr u arena -- big outcome )
   dup arena-valid? 0= if drop 2drop outcome-invalid no-result exit then
-  >r 2dup decimal-digits? if r> parse-decimal else 2drop r> drop outcome-invalid no-result then ;
+  >r 2dup decimal-digits? if r> parse-decimal exit then
+  2drop r> drop outcome-invalid no-result ;
 
 lf-lib-private set-current
 \ Write the chunk-digits digits of u (below chunk-base) before end.

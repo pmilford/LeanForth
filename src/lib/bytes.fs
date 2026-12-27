@@ -195,18 +195,18 @@ s" gforth" environment? [if] 2drop
 : minus? ( addr u -- flag ) 1 min s" -" compare 0= ;
 \ A text up to its last byte char, left out; u' is 0 when there is none.
 : before-last ( addr u char -- addr u' )
-  >r begin dup while 1- 2dup chars + c@ r@ = until then r> drop ;
+  {: c :} begin dup while 1- 2dup chars + c@ c = until then ;
 \ A dotted text's parent: addr u up to its last "." (A.B of A.B.c, the empty text of Nat).
 : dotted-parent ( addr u -- addr u' ) [char] . before-last ;
 lf-lib-private set-current
 : without-lead ( addr u char -- addr' u' )
-  over if 2 pick c@ = 1 and /string else drop then ;
+  {: c :} dup if over c@ c = if 1 /string then then ;
 : dotted-end? ( addr u -- flag ) \ a "." first or last
   over c@ [char] . = if 2drop true exit then + 1- c@ [char] . = ;
 lf-lib set-current
 \ The text after its last byte char (all of it when there is none).
 : after-last ( addr u char -- addr' u' )
-  >r 2dup r@ before-last nip dup if r> drop 1+ /string exit then drop r> without-lead ;
+  {: c :} 2dup c before-last nip dup if 1+ /string exit then drop c without-lead ;
 \ Its last part, after the last "." (all of it when there is none): c of
 \ A.B.c, Nat of Nat, x of .x.
 : dotted-last ( addr u -- addr' u' ) [char] . after-last ;

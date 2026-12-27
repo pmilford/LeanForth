@@ -143,7 +143,8 @@ lf-lib set-current
   r@ memo-shape! r> memo-make ;
 \ Free the blocks; the record is zero, not live.
 : memo-free ( memo -- ) dup memo-release /memo erase ;
-macro: memo-live? ( memo -- flag ) dup memo-table htab-live? swap memo-entries slab-live? and ;macro
+macro: memo-live? ( memo -- flag )
+  dup memo-table htab-live? swap memo-entries slab-live? and ;macro
 \ A memo made once: ok when it is live (its shape and entries kept, unlike
 \ memo-ready's), else memo-init's outcome.
 : memo-once ( kcells vcells memo -- outcome )

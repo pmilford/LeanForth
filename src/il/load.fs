@@ -21,7 +21,8 @@
 \ and compiled when a call, an initialiser or an X record first needs it, from the
 \ file's text, which the loader keeps in memory (a /source). A malformed line in it, found
 \ then, is said on standard error, and that use and every later one THROWs as the reader
-\ does (il.fs's seed-fail): an X record so refuses the seed, and a program that runs stops. No file stays open: the
+\ does (il.fs's seed-fail): an X record so refuses the seed, and a program that runs ends.
+\ No file stays open: the
 \ programs that run could write to it, and what becomes of the file later changes nothing.
 \ A body whose record is not the same text again (its hash is kept; the file was written
 \ over between the two readings) is said on standard error, as is any body that does not
@@ -224,8 +225,8 @@ rt-needs obj-tag ctor-get take-field inc dec string-text
   {: info a u :}
   info info-name@ s" leanforth: a function or constant does not compile: " err-labelled
   a u s" leanforth: the reason: " err-labelled ;
-\ The THROW of a body that cannot be read, its outcome the reader's; info's maker stays, so
-\ the next use THROWs too.
+\ The THROW of a body that cannot be read, its outcome the reader's; info's maker stays,
+\ so the next use THROWs too.
 : unread-text ( outcome -- c-addr u ) outcome-invalid = if
     s" its body in the seed file is malformed" else
     s" its body in the seed file is nested too deep, or there is no room for it" then ;
@@ -354,7 +355,8 @@ lf-il set-current
 \ (A body that cannot be read then has failed: its text goes.)
 : made-or-failed ( info -- ) dup ['] made catch if
     drop info-failed over info-kind ! 0 swap info-maker ! else 2drop then ;
-: load-free ( loader -- ) dup ld-decls slab-data cells bounds ?do i @ made-or-failed cell +loop
+: load-free ( loader -- )
+  dup ld-decls slab-data cells bounds ?do i @ made-or-failed cell +loop
   dup sources-free
   dup ld-em @ emit-free dup ld-arena @ il-arena-free dup ld-decls slab-free free drop ;
 \ Run before the seeds compiled so far are initialised: another layer binds its

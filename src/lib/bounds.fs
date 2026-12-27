@@ -131,7 +131,7 @@ lf-lib set-current
 : first-or-second ( x1 x2 n -- x ) 1 = if drop else nip then ;
 \ Whether x equals a or b (one-of2?), or one of a, b and c (one-of3?):
 \ a kind, tag, mode or character tested against two or three values.
-macro: one-of2? ( x a b -- flag ) rot tuck = -rot = or ;macro
+: one-of2? ( x a b -- flag ) >r over = swap r> = or ;
 : one-of3? ( x a b c -- flag ) 2>r over = swap 2r> one-of2? or ;
 \ One more in cell i of an array of counts at a-addr (unchecked, as
 \ cell-at@).

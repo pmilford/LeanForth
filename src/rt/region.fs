@@ -235,7 +235,7 @@ lf-rt-private set-current
 : relocated ( p w -- addr )
   2dup own view-object dup if nip nip exit then drop deps views-object dup 0= 1 ?refuse ;
 : relocate ( w addr -- w )
-  dup @ dup 1 and if 2drop exit then 2 pick relocated swap ! ;
+  dup @ 1 and if drop exit then  2dup @ swap relocated swap ! ;
 : terminated? ( s -- flag )
   dup string-m-size @ ?dup if 1- swap string-cptr + c@ 0= else drop false then ;
 : top-limb ( o -- u ) dup gmp-size abs 1- cells /mpz + + @ ;

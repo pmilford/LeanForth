@@ -52,6 +52,7 @@ require ../lib/outcome.fs
 require ../lib/bytes.fs
 require ../lib/fields.fs
 require ../lib/decimal.fs
+require ../lib/bounds.fs
 require ../lib/xt-table.fs
 require ../lib/hash64.fs
 require ./il.fs
@@ -245,10 +246,12 @@ defer body ( sr -- sr node )
 \ A body passed over by its shape: how many bodies each line opens, less the one it ends.
 \ A line of no statement or alternative is refused here; its fields are not looked at.
 : skims-c ( sr -- sr n ) dup seed-line 2@ field-last line! amount 1- ;
-128 ' bad xt-table: skimmers
-: skims ( xt "letters" -- ) parse-name bounds ?do dup i c@ skimmers xt-table! loop drop ;
-' skims-c skims C   ' true skims RGZ   :noname ( -- 1 ) 1 ; skims J   ' false skims VSTUWIDXAO
-: skim-line ( sr -- sr n ) read-line need letter skimmers xt-table@ execute ;
+: statement? ( c -- flag ) stmt-readers xt-table@ ['] bad <> ;
+: skimmed ( sr c -- sr n )
+  dup [char] C = if drop skims-c exit then  dup [char] J = if drop 1 exit then
+  dup statement? over [char] A [char] O one-of2? or 0= ?bad
+  [char] R [char] G [char] Z one-of3? ;   \ (a true flag: one body ended)
+: skim-line ( sr -- sr n ) read-line need letter skimmed ;
 : body-skim ( sr -- sr ) line-done 1 begin >r skim-line r> + ?dup 0= until ;
 : f-body ( sr decl -- sr ) over seed-skims @ if drop body-skim exit then
   ['] decl-body ['] line-body read-into drop ;
