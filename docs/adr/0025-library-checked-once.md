@@ -243,7 +243,7 @@ In words: *a declaration is accepted when this kernel accepted it in this run ov
 - The *second* check, which alone gives verdicts, runs in the checking copy over the library's slots: the private parts, the real constants. All 8,624 files of Mathlib have the header (the review, M).
 - The *first* check answers Lean's code over the exported view, where a theorem is an axiom. It runs in the elaborating copy, which checks the imported constants that it needs itself. Slice 3 would have had the library process check them; it was built, measured and left out ("Slice 3: built, measured, left out").
   No verdict rests on it.
-  (2026-12-26, proposed with the last amendment of [ADR 0024](0024-two-checks-of-a-module-file.md)) That copy alone can hold an *assumed* import; the library process and the checking copies never assume one, so none reaches another file.
+  (2026-12-26, proposed with the last amendment of [ADR 0024](0024-two-checks-of-a-module-file.md)) That copy alone holds *assumed* imports; the library process and the checking copies never assume one, so none reaches another file.
 - *Constants of a file elaborated earlier in the run:* later files import Lean's built module file, not ours. The checking copy compares the file's constants with
   that module, and the run's summary says "what later files imported was Lean's file; it equals ours for N of M files".
 

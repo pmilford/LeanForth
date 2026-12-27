@@ -413,8 +413,8 @@ times, processor and wall:
   the seeds: 7.276 s, 7.470 s
   the imports: 2.780 s, 2.912 s
   Lean's code: 1.366 s, 1.398 s
-  imported constants checked: 6.971 s, 7.259 s (1434 constants)
-  the file's own checked: 0.184 s, 0.190 s (3 constants)
+  imported constants: 6.971 s, 7.259 s (1434 constants)
+  the file's own: 0.184 s, 0.190 s (3 constants)
   the rest: 0.010 s, 0.010 s
   in all: 18.590 s, 19.242 s
 ```

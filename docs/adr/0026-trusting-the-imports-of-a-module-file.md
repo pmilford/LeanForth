@@ -34,7 +34,7 @@ It would add an exception, only by a switch, to rules R1 and R2 of [ADR 0024](00
   (built) R9, the file's own public part, stays whole, and so does the one answer to whether the file is a `module`. An import that Lean code
   replaced or added must be what its module shows, by the data Lean read of it. For a name that a declaration uses the very object is
   asked for, as in a full check of such a file. An import that the first check refuses stays refused.
-  (2026-12-26, proposed with the last amendment of [ADR 0024](0024-two-checks-of-a-module-file.md)) It is never *assumed*, as it can be when a second check follows: with the switch the first check is the verdict.
+  (2026-12-26, proposed with the last amendment of [ADR 0024](0024-two-checks-of-a-module-file.md)) It is never *assumed*, as every import is when a second check follows: with the switch the first check is the verdict.
   (2026-12-24) So is a visible safe constant that uses an unsafe or partial one, hidden or not: status 4 as in a full check (before: 2, "not in the finished file" or "without the hidden parts").
   (review) The modules are those of the file's text: Lean's own import of them ends before the file's first command, and its header is that of the first Environment
   that the front end marks as persistent (`file-kenv`). When the finished file's header, in its kernel's copy or in the one that Lean writes the module from, has another array of imports, modules, module data or regions, code of
