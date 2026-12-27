@@ -527,8 +527,8 @@ current folder; folders are made as needed. Each file's own status decides, what
 whether its module file was written:
 
 ```
-Plain.lean: accepted: 4 declarations; refused: 0 (status 0)
-  module file written: out/Plain.olean  (1 parts)
+Plain.lean: accepted: 2 declarations; refused: 0 (status 0)
+  module file written: out/Plain.olean (1 parts)
 Failing.lean: Lean reported errors; no declaration counts as accepted (status 1)
   module file not written: out/Failing.olean: not everything was accepted
 files: 2; with status 0: 1; each checked in this run
