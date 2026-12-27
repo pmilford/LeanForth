@@ -425,7 +425,7 @@
  },
  "src/cli/statement.fs": {
   "globals": 5,
-  "long lines": 1,
+  "long lines": 0,
   "long words": 0,
   "rstack": 6,
   "shuffles": 4,
