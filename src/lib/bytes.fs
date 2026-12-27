@@ -192,10 +192,12 @@ s" gforth" environment? [if] 2drop
     b v repeat  2drop ;
 \ Whether a text starts with a minus sign (a number's, or an option's).
 : minus? ( addr u -- flag ) 1 min s" -" compare 0= ;
+\ The part of addr u before the last byte char; u' is 0 when there is none.
+: before-last ( addr u char -- addr u' )
+  >r begin dup while 1- 2dup chars + c@ r@ = until then r> drop ;
 \ A dotted text's parent: addr u up to its last ".", left out; u' is 0
 \ when there is none (A.B of A.B.c, the empty text of Nat).
-: dotted-parent ( addr u -- addr u' )
-  begin dup while 1- 2dup chars + c@ [char] . = until then ;
+: dotted-parent ( addr u -- addr u' ) [char] . before-last ;
 lf-lib-private set-current
 : dotted-lead ( addr u -- addr' u' ) dup if over c@ [char] . = if 1 /string then then ;
 : dotted-end? ( addr u -- flag ) \ a "." first or last

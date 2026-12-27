@@ -114,6 +114,8 @@ lf-rt set-current
 : internal-panic ( addr u -- ) panic-said rt-internal-panic throw ;
 \ lean_internal_panic_out_of_memory, as Lean meets a failed malloc or a size too large.
 : out-of-memory ( -- ) s" out of memory" internal-panic ;
+\ A table, slab or memo of lib/ that the heap refused: the same (C++'s bad_alloc).
+: ?room ( outcome -- ) ok? 0= if out-of-memory then ;
 \ The bytes of an object of a header and n elements of size bytes each, or out of memory
 \ when they pass a cell's signed range (lean_alloc_array's and lean_alloc_sarray's size).
 : object-bytes ( n size header -- bytes )
