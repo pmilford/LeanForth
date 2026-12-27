@@ -111,10 +111,10 @@ T{ s" def f lean[ a ]lean := lean[ b ]lean end f" leans s" def f 1 := lean[ b ]l
 T{ s" def f Nat explicit: f := f end f" s" def f ( f : Nat ) := f" gives -> true }T
 
 \ ---- The first place of a whole text that does not show, turns the text round or is not
-\ UTF-8: in a comment or a Lean text too. A CR stands before an LF alone.
+\ UTF-8: in a comment or a Lean text too. A CR stands at the end of a line alone.
 T{ s" def" bad-place s" " bad-place s\" a\r\nb\tc\n\n" bad-place s\" \xc3\xa9 \xe2\x88\x80" bad-place
    -> -1 -1 -1 -1 }T
-T{ s\" \\ a\rdef" bad-place s\" a\n\\ b\r\r\nc" bad-place s\" a\r" bad-place -> 3 5 1 }T
+T{ s\" \\ a\rdef" bad-place s\" a\n\\ b\r\r\nc" bad-place s\" a\r" bad-place -> 3 5 -1 }T
 T{ s\" a\n /- \xe2\x80\xae -/" bad-place s\" lean[ \x01 ]lean" bad-place s\" \xef\xbb\xbfa" bad-place
    -> 6 6 0 }T
 T{ s\" a\xff" bad-place s\" ab\xef\xbf\xbd\x01" bad-place s\" a\x01\xef\xbf\xbd" bad-place -> 1 2 1 }T

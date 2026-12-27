@@ -115,8 +115,8 @@ lf-bridge-private set-current
 \ xt ( i*x forall -- j*x ) on each forall that e begins with, as written: no definition is
 \ unfolded; mdata is passed over.
 : foralls-each ( i*x e xt -- j*x )
-  swap begin peeled dup expr-kind k-pi = while
-    2dup 2>r swap execute 2r> binding-body repeat 2drop ;
+  {: e xt :}  begin e peeled to e  e expr-kind k-pi = while
+    e xt execute  e binding-body to e repeat ;
 lf-bridge set-current
 
 \ ---- the cached data (rt's expr-data: the scalar past the objects, a level's too)

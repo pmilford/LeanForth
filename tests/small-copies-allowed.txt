@@ -150,3 +150,5 @@ src/bridge/add-decl.fs:header-whole  an EnvironmentHeader's importAllModules (fi
 src/text/tree.fs:input-string  a field of Lean's InputContext, the same cell as fields of other Lean structures (as every reader in src/bridge)
 src/text/tree.fs:input-file  a field of Lean's InputContext, the same cell as fields of other Lean structures
 src/text/tree.fs:input-map  a field of Lean's InputContext, the same cell as fields of other Lean structures
+src/cli/text.fs:record-name  a field of what is kept of a declaration of a LeanForth text, not another object's first field
+src/cli/text.fs:record-bound  a field of what is kept of a declaration of a LeanForth text, not another object's third field

@@ -192,8 +192,10 @@ reason = "a theorem that a macro made another command of is missing without a wo
 [[fault]]
 id = "text-field-is-name"
 file = "src/cli/text.fs"
-old = '''dup tl scalar? if hd'''
-new = '''true if hd'''
+old = '''  dup tl scalar? if
+'''
+new = '''  true if
+'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a field of another thing passes for the theorem of that name"
 

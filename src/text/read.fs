@@ -21,8 +21,9 @@
 \       2@, in order
 \   lean-parts ( -- n )  how many lean[ ]lean the command has; header-lean? ( -- flag )
 \       whether one stands before its `:=`
-\   bad-place ( c-addr u -- from | -1 )  of a whole text: the first character that does not
-\       show or turns the text round, a CR that ends no line, or bytes that are not UTF-8
+\   bad-place ( c-addr u -- from | -1 )  of a whole text: the first character that does
+\       not show or turns the text round, a CR that ends no line, or bytes that are not
+\       UTF-8
 \
 \ Example, with sign-of and takes-of as tests/text/read.fs has them:
 \   s" theorem t  Nat explicit: a  a a =  :=  a rfl'  end t" 0 command-read .
@@ -314,16 +315,14 @@ defer passed-over? ( "text" c-addr u -- flag )
 \ (Lean's reader of files puts U+FFFD for each byte that is not UTF-8.)
 : replaced-byte ( c-addr u -- n | -1 )
   over >r s\" \xef\xbf\xbd" search nip r> swap if - else 2drop -1 then ;
-: line-bad ( c-addr u -- n | -1 )   \ the first of either
-  2dup text-line-end >r nip r> if text-cr-drop then
+: line-bad-offset ( c-addr u -- n | -1 )   \ the first of either
   2dup lfa-bad-offset -rot replaced-byte  2dup or 0< if max else min then ;
-: line-behind ( c-addr u from -- from' )
-  dup >r /string text-line-end drop 1+ r> + ;
+: line-bad ( at|0 c-addr u -- at'|0 )   \ a CR at the line's end is none
+  rot ?dup if nip nip exit then  text-cr-drop over -rot
+  line-bad-offset dup 0< if 2drop 0 else + then ;
 lf-text set-current
 : bad-place ( c-addr u -- from | -1 )
-  {: a u :} 0 begin dup u < while
-    a u 2 pick /string line-bad dup 0< 0= if + exit then
-    drop a u rot line-behind repeat drop -1 ;
+  over >r 0 -rot ['] line-bad lines-each  dup if r> - else r> 2drop -1 then ;
 : command-read ( c-addr u from -- n )
   reading-new depth rd rd-floor !
   ['] command-made catch ?dup if refused text-refused exit then

@@ -327,7 +327,7 @@ T{ s"  lean[ #EXIT ]lean def g := 2 end g" d-says s" this command would end the 
    -> false 1 7 true }T
 T{ s" def f := lean[ a b ]lean end f" d-says s" this Lean text is not whole" string-prefix? -> true 1 15 true }T
 \ A character that does not show closes the whole text; once told.
-T{ s\" def f := 1 end f \\ \x07" d-says s" the file is refused: this character" string-prefix?
+T{ s\" def f := 1 end f \\ \x07" d-says s" the file is refused: a character" string-prefix?
    -> true 1 19 true }T
 \ (Asked again behind it, nothing is read and nothing told.)
 : closed-text ( -- text-addr text-u ) s\" def f := 1 end f \\ \x07" ;

@@ -11,10 +11,11 @@
 \ grammar in force; its tree gets the places of the .lf file. A command that has an error
 \ is told and left out, and reading goes on behind it.
 \ Nothing of a text is passed over: a character that does not show, or that turns the text
-\ round, refuses the file (bad-place); Lean's tree of a command must have each of its words,
-\ and each of its Lean texts whole (tree-told, unmet); a command that ends Lean's reading
-\ (#exit, an import) is refused; and at the end each theorem and def that was read must be
-\ there, else its place is told: a macro of the file can make another command of it.
+\ round, refuses the file (bad-place); Lean's tree of a command must have each of its
+\ words, and each of its Lean texts whole (tree-told, unmet); a command that ends Lean's
+\ reading (#exit, an import) is refused; and at the end each theorem and def that was read
+\ must be there, else its place is told: a macro of the file can make another command
+\ of it.
 \ What each declaration says is told by statement.fs, from what is kept here of each:
 \ text-declared ( name -- record | 0 ) and its fields.
 \
@@ -79,8 +80,9 @@ defer lean-parse ( ictx pmctx mps log -- r )   \ Lean's, all four owned
 : ends-reading? ( stx -- flag )
   dup s" exit" kind-is? over s" import" kind-is? or swap s" eoi" kind-is? or ;
 : unmet-text ( place -- c-addr u )
-  place-raw @ if s" this Lean text is not whole by itself: it holds more than one term, or a bracket, string or comment of it goes on behind ]lean"
-  else s" Lean did not read this word as it stands: a notation or a comment covers it" then ;
+  place-raw @
+  if s" this Lean text is not whole by itself: more than one term, or it goes on"
+  else s" Lean did not read this word as it stands: a notation or a comment has it" then ;
 : unmet-told ( place -- ) dup unmet-text msg-new swap place-from @ error-at told ;
 : last-told ( -- )
   s" this command would end the reading: the rest of the text would not be read" msg-new
@@ -101,7 +103,7 @@ defer lean-parse ( ictx pmctx mps log -- r )   \ Lean's, all four owned
 : text-begun ( -- )
   tx tx-order @ if exit then  records-ready
   input-text bad-place dup 0< if drop exit then
-  s" the file is refused: this character does not show, turns the text round, or is no UTF-8"
+  s" the file is refused: a character that does not show, turns the text or is no UTF-8"
   msg-new swap error-at told  true tx tx-closed ! ;
 
 \ ---- What is kept of each theorem and def: its full name, its place, the names that its
@@ -133,7 +135,9 @@ defer lean-parse ( ictx pmctx mps log -- r )   \ Lean's, all four owned
   record-new dup record-name text-declared if twice-told else record-kept then ;
 \ Whether a constant has the name: a private one too, whose name shows as that.
 : meant-is? ( name flag pair -- name flag' )
-  dup tl scalar? if hd counted user-name dup >r 2 pick name-eq r> dec 0<> or else drop then ;
+  dup tl scalar? if
+    hd counted user-name dup >r 2 pick name-eq r> dec 0<> or
+  else drop then ;
 : is-there? ( name -- flag )
   asked-env counted asked-options 0 box 0 box 4 pick counted names-meant
   dup >r false swap ['] meant-is? list-each nip r> dec ;
@@ -142,13 +146,14 @@ defer lean-parse ( ictx pmctx mps log -- r )   \ Lean's, all four owned
   s" in the text, but not declared: at its end there is no constant of this name" msg-new
   swap record-place error-at told ;
 
+\ What was read, as Lean's tree; 0 for a refusal or an error, which is told.
+: command-answer ( n -- stx | 0 )
+  lean-parts tx tx-lean +!  text-command = if command-tree else refusal-told 0 then ;
 \ The next command's tree, or 0 at the end of the text; and where reading goes on.
 : next-tree ( offset -- offset' stx | offset 0 )
   tx tx-closed @ if 0 exit then
   begin input-text 2 pick command-read dup text-ended <> while
-    nip text-command = if command-tree else refusal-told 0 then
-    lean-parts tx tx-lean +!
-    read-to swap ?dup if dup declared+ exit then
+    nip command-answer read-to swap ?dup if dup declared+ exit then
   repeat drop 0 ;
 : log-taken ( -- log ) tx tx-log cell-take ;
 \ Behind the last byte Lean's parser itself says that the text has ended.
