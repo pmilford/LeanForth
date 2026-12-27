@@ -7,17 +7,18 @@
 \   # leanforth-rested-on 0.1
 \   # Gforth 1.0.0; Lean 4.35.0 GITHASH
 \   # options: ...            what can change a verdict or the report's form
+\   # files N
 \   # ...                     the report, a line each
 \   # status N
 \   HASH  NAME                the files in the order they were read: the seeds, the Lean
 \                             file, the modules, then LeanForth's own source
 \ sha256sum -c passes over the lines with #. A name is below the folder it was found in (of
-\ LEAN_PATH, of the seeds, of LeanForth), so that it is the same on every machine; the Lean
-\ file's is as the command line has it.
+\ LEAN_PATH, of the seeds, of LeanForth), and the Lean file has no folder, so that the list
+\ is the same on every machine that has the same files, wherever they are.
 \ The bytes are those that the readers used (lib/bytes-used.fs), but for LeanForth's own
 \ source and start scripts, which are read again for this, and Gforth's program and image,
-\ which differ from machine to machine by how they were built: these are no part of the
-\ list, and the report names their hashes apart.
+\ which differ from machine to machine as they were built there: of them the list has the
+\ version alone, and the report names their hashes apart.
 \
 \ Words (lf-bridge-private, for cli/final-run.fs):
 \   rested-begin ( -- )  the list empty; from now on each file read is added
@@ -70,7 +71,7 @@ sourcefilename own-place nip - 0 max save-mem 2constant own-folder
     a u f n folder-first below-folder shorter
     f n [char] : after-char to n to f repeat ;
 : short-name ( c-addr u -- c-addr' u' )
-  {: a u :}  a u  a u el el-file 2@ compare 0= if exit then
+  {: a u :}  a u el el-file 2@ compare 0= if a u last-part exit then  a u
   s" LEAN_PATH" getenv below-each  a u el el-seeds 2@ below-folder shorter
   a u own-folder below shorter ;
 \ One that sha256sum would write otherwise: it could also begin a line of its own.
@@ -90,8 +91,8 @@ sourcefilename own-place nip - 0 max save-mem 2constant own-folder
   rs rs-hashes text-slab  0 rs rs-files !  0 rs rs-fault !  ['] rested+ bytes-used! ;
 : rested-end ( -- ) 0 bytes-used! ;
 
-\ ---- LeanForth's own source: each file of its folder that Gforth has loaded, and the
-\ scripts that started it.
+\ ---- LeanForth's own source: each file of its folder src that Gforth has loaded (Gforth's
+\ own can lie in LeanForth's .tools), and the scripts that started it.
 texts-begin
 texts+ bin/leanforth scripts/leanforth-run.sh scripts/start-limit.sh scripts/gforth-options
 texts-end constant start-scripts
@@ -104,7 +105,7 @@ texts-end constant start-scripts
 : loaded-each ( xt -- )   \ xt ( c-addr u -- ) on the name of each file loaded
   included-files $[]# 0 ?do i included-files $[]@ 2 pick execute loop drop ;
 : ?own-file+ ( c-addr u -- )
-  2dup own-folder string-prefix? if own-file+ else 2drop then ;
+  2dup own-folder below s" src/" string-prefix? if own-file+ else 2drop then ;
 : script+ ( k -- )
   own-folder msg-new swap start-scripts texts-at msg+ dup string-text own-file+ dec ;
 : rested-own ( -- )
@@ -138,7 +139,8 @@ texts-end constant start-scripts
 : rested-list ( report-addr report-u status -- c-addr u )
   {: a u status :}  ?rested-whole  rs rs-list text-slab
   s" leanforth-rested-on 0.1" remark  ['] .versions printed-text remark
-  ['] .options printed-text remark  a u ['] remark lines-each
+  ['] .options printed-text remark
+  [: ." files " rested# .decimal ;] printed-text remark  a u ['] remark lines-each
   status [: ." status " .decimal ;] printed-text remark
   rs rs-hashes slab-data list+  rs rs-list slab-data ;
 : list-start ( -- c-addr u ) s" # leanforth-rested-on " ;

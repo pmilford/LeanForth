@@ -26,9 +26,9 @@ lf-bridge-private set-current
   al al-jobs @ al al-spare @ or al al-separate @ or al al-compare @ or
   al al-results 2@ nip or 0<> ;
 : ?rested-file ( -- )
-  al al-rested 2@ dup 0= if 2drop exit then
-  list-start replaceable? if exit then
-  s" --rested-on: there is another file '" al al-rested cannot-use ;
+  el el-rested 2@ dup 0= if 2drop exit then
+  list-start replaceable? ?exit
+  s" --rested-on: there is another file '" el el-rested cannot-use ;
 : ?final-options ( -- )
   list-options? if usage then  ?final  false al al-separate !
   times? if s" --times is not given with --final" exit-malformed fail then
@@ -44,11 +44,11 @@ lf-bridge-private set-current
   exit-undecided fail ;
 
 \ ---- Its report: what the file printed, the check's report, what it rested on.
+: unwritable-list ( -- ) s" --rested-on: cannot write '" el el-rested cannot-use ;
 : list-written ( c-addr u -- )
-  al al-rested 2@ dup 0= if 2drop 2drop exit then
-  w/o create-file if drop 2drop s" --rested-on: cannot write '" al al-rested cannot-use then
-  {: fid :}  fid write-file fid close-file or if
-    s" --rested-on: cannot write '" al al-rested cannot-use then ;
+  el el-rested 2@ dup 0= if 2drop 2drop exit then
+  w/o create-file if unwritable-list then
+  {: fid :}  fid write-file fid close-file or if unwritable-list then ;
 : j-rested ( hash-addr hash-u -- )
   j-open s" leanforth-elab-rested-on" s" format" j-text s" 0.1" s" version" j-text
   rested# s" files" j-n  s" listSha256" j-text
@@ -57,13 +57,19 @@ lf-bridge-private set-current
   false gforth-file s" gforthImageSha256" j-text  j-close ;
 : t-rested ( hash-addr hash-u -- )
   ." rested on " rested# .decimal ."  files; SHA-256 of their list: " type
-  al al-rested 2@ dup if ."  (" .text ." )" else 2drop then cr
+  el el-rested 2@ dup if ."  (" .text ." )" else 2drop then cr
   ." Gforth " version-string type ." : program " true gforth-file type
   ." , image " false gforth-file type cr
-  ." (Such a number says something only when a final run on another machine gives the "
-  ." same.)" cr ;
+  ." (The number says something only when a final run on another machine gives the same "
+  ." one over as many files. What is said of Gforth is of this machine and not in it.)" cr ;
+\ (A run that stopped has no verdict on the file, and its reason can name a path: no list.)
+: stopped-short? ( c-addr u -- flag ) s" stopped: " string-prefix? ;
+: t-no-list ( -- )
+  ." the run stopped early: there is no list of what it rested on" cr ;
 : rested-reported ( item -- )
-  dup it-record @ string-of rot it-status @ rested-list
+  dup it-short @ string-text stopped-short? if
+    drop json? 0= if t-no-list then exit then
+  rested-end rested-own  dup it-record @ string-of rot it-status @ rested-list
   2dup list-written  digest$ ['] j-rested ['] t-rested reported ;
 : one-reported ( item -- )
   {: it :}  it it-printed @ string-of type  true el el-elaborating !  .begin
@@ -73,7 +79,7 @@ lf-bridge-private set-current
   cli-worst @ ?dup if elab-stop then ;
 : (elab-final) ( -- )
   ?final-options  run-numbered json-tools-made  one-listed ?final-copies
-  rested-begin in-this-run rested-end rested-own  0 item one-reported ;
+  rested-begin in-this-run  0 item one-reported ;
 ' (elab-final) is elab-final
 bridge-close
 base !

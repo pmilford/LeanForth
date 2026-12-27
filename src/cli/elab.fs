@@ -137,6 +137,7 @@ begin-structure /el
   2 cells +field el-mark    \ --packed: the line that begins the report
   field: el-plain           \ true: between the marks the report is text (--final)
   field: el-final-run       \ true: --final (cli/final-run.fs)
+  2 cells +field el-rested  \ --rested-on's file, or nothing
   field: el-short           \ the report in a few words, another process's, a String, or 0
   2 2* cells +field el-checked   \ of each check: imported constants, the file's own
   field: el-final           \ the final Environment, or 0
@@ -232,6 +233,7 @@ defer all-option ( c-addr u -- true | c-addr u false )   \ cli/elab-all.fs's
 : one-option ( c-addr u -- )
   2dup s" -D" string-prefix? if define-arg exit then  flag-option ?exit  all-option ?exit
   s" --compare" option-is if value-arg el el-olean 2! exit then
+  s" --rested-on" option-is if value-arg el el-rested 2! exit then
   s" --packed" option-is if value-arg el el-mark 2! exit then
   s" --seeds" compare if usage then value-arg el el-seeds 2! ;
 : file-arg ( c-addr u -- ) el el-file 2@ nip if usage then el el-file 2! ;
@@ -243,7 +245,8 @@ defer all-option ( c-addr u -- true | c-addr u false )   \ cli/elab-all.fs's
   exit-malformed fail ;
 : command-line ( -- )
   begin next-arg dup while 2dup minus? if one-option else file-arg then repeat 2drop
-  el el-file 2@ nip 0<> el el-all @ 0<> = if usage then  compare? ?untrusted ;
+  el el-file 2@ nip 0<> el el-all @ 0<> = if usage then  compare? ?untrusted
+  el el-rested 2@ nip 0<> final-one? 0= and if usage then ;
 \ Said before the file is elaborated, not minutes after.
 : ?olean ( -- )
   compare? 0= if exit then  el el-olean 2@ file-status nip 0= if exit then
@@ -293,6 +296,8 @@ texts-end constant seed-files
   begin 2dup s" ./" string-prefix? while 2 /string repeat  here-path string-text below ;
 : next-part ( c-addr u -- rest-addr rest-u part-addr part-u )
   {: a u :} a u [char] / after-char  a u [char] / before-char ;
+: last-part ( c-addr u -- c-addr' u' )   \ a path's file name
+  begin 2dup [char] / byte-scan dup while 1 /string 2nip repeat 2drop ;
 : no-part? ( c-addr u -- flag )
   {: a u :} u 0=  a u s" ." compare 0= or  a u s" .." compare 0= or ;
 : without-ending ( c-addr u -- c-addr u' )
@@ -752,12 +757,14 @@ texts-end constant cmp-texts
   ['] j-name array-each  jw jw-close-array jw jw-close-object ;
 : j-hows ( loose? key-addr key-u -- ) {: loose? a u :}
   a u jw jw-key jw jw-open-object  #cmp 0 do i loose? j-how loop  jw jw-close-object ;
-: j-comparison ( -- ) j-open el el-olean 2@ s" comparedWith" j-text ;
+\ (A final run's report goes into a list that is the same on every machine: no path.)
+: compared-file ( -- c-addr u ) el el-olean 2@ final-run? if last-part then ;
+: j-comparison ( -- ) j-open compared-file s" comparedWith" j-text ;
 : j-compared ( -- )
   j-comparison  s" same" jw jw-key compared-same? jw jw-bool
   false s" checked" j-hows  true s" unsafeOrPartial" j-hows  j-close ;
 : j-uncompared ( c-addr u -- ) j-comparison s" notCompared" j-text j-close ;
-: .comparison ( -- ) ." compared with " el el-olean 2@ .text ;
+: .comparison ( -- ) ." compared with " compared-file .text ;
 \ Names, of n (past names-most only the first are kept).
 : .names ( n names -- )
   ."  (" 0 over [: spelled .item ;] array-each nip  over < if ." , ..." then drop ." )" ;

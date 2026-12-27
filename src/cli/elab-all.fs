@@ -74,7 +74,6 @@ end-structure
 begin-structure /al
   2 cells +field al-list    \ LIST
   2 cells +field al-results \ F
-  2 cells +field al-rested  \ --rested-on's file (cli/final-run.fs)
   field: al-jobs
   field: al-separate        \ true: --separate
   2 cells +field al-launcher   \ bin/leanforth, which it starts
@@ -118,7 +117,6 @@ end-structure
   s" --separate" option-is if true al al-separate ! true exit then
   s" --compare-all" option-is if true al al-compare ! true exit then
   s" --final" option-is if true el el-final-run ! true cli-strict-axioms! true exit then
-  s" --rested-on" option-is if value-arg al al-rested 2! true exit then
   s" --results" option-is if value-arg al al-results 2! true exit then
   s" --all" option-is if true el el-all !  value-arg al al-list 2! true else false then ;
 : all-number ( c-addr u -- a-addr true | c-addr u false )   \ where its number goes
@@ -141,8 +139,7 @@ end-structure
   true al al-separate ! ;
 \ (What belongs to one file has no place here.)
 : ?options ( -- )
-  ?final  al al-rested 2@ nip if usage then
-  times? compare? or packed? or if usage then  al al-compare @ ?untrusted  ?trust-apart
+  ?final  times? compare? or packed? or if usage then  al al-compare @ ?untrusted  ?trust-apart
   al al-jobs @ 0= if 1 al al-jobs ! then ;
 
 \ ---- The files.
