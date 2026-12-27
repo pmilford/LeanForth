@@ -417,8 +417,11 @@ a body that is not exposed is missing. The real constants are in the private par
   `ks-assuming` set, and `judge-slot` ends it after the structural audit (`judge-assumed`; a block's shape is taken from its own record). The slot serves later checks, but is
   no verdict. Two locks say so, each with status 5 (`cli/elab.fs`): `?none-assumed` asks the session's count (`ks-assumed#`) before each line of `held-one`, and `?judged` the mark of each
   slot (`ks-assumed?`) that the declaration reaches. A name that the Environment lacks (`IO.Promise` names a private constant) stays a name: the closure asks `unseen?` (`cl-bare!`), which gives it one
-  slot, an axiom's line that is refused unread, so that the stage knows the name and no set has it. The kernel's refusal there is Lean's `unknownConstant` (`unseen-exc`). A missing *member of a block* is a limit of
-  LeanForth's (`unexplained?`); any other refusal of the audit is the import's own fault. After one of the file's own ran out of more than `late-fuel` steps, the later ones have that many (`ks-spent`, `own-budget`).
+  slot, an axiom's line that is refused unread, so that the stage knows the name and no set has it. The kernel's refusal there is Lean's `unknownConstant` (`unseen-exc`).
+  But every library slot is in every set, also one that another Environment of the file's code brought: `judge-slot` goes through what each check and question looked up (`strays-noted`, the candidate's look-ups), and `ks-ended`
+  makes the outcome unsupported when the call's Environment lacks one of them (`ks-strayed`, its name). A missing *member of a block* is a limit of
+  LeanForth's (`unexplained?`); any other refusal of the audit is the import's own fault. After one of the file's own ran out of more than `late-fuel` steps, the later ones have that many (`ks-ended`, `own-budget`).
+  The find hook (`exported-finds`) is the Environment's, but before an unsafe or partial constant is refused under a safe import it asks `sole?`, so the modules are read for that refusal alone.
   Every `ks-over!` clears the rule.
 - **With `--trust-imports`** no pass 2 follows and the rule is off (`lone-pass`): the imports are checked over the exported view. A refusal of one there is LeanForth's limit, never the import's fault.
   LeanForth's kernel checks a body that the file sees, so a hidden constant that it names is an axiom, of the type in the private part, and `unsafe` when the constant is unsafe or partial

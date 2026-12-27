@@ -234,18 +234,22 @@ Approval status: proposed 2026-12-26, the owner's yes pending (branch `tr-fast`;
 - **In pass 1 of a file with a `module` header that pass 2 follows, no import is judged.** Each gets a slot after the kernel's structural audit alone, whatever its kind: single constants, inductive
   blocks, unsafe and partial constants. (The audit is what does not depend on another constant; of a block also that its types, constructors and recursors belong together.) The quotient is in the checked base.
 - **A constant that the file's environment lacks is a name.** It has a slot that is refused unread and is in no set. Where our kernel looks for it, it stops, and Lean's code gets `unknownConstant`, for a
-  declaration and for a question (`Kernel.check`, `whnf`, `isDefEq`). The head of a projection is the one place that differs, see below. Two are not only names, and what uses them is
-  a limit of LeanForth's, status 2: a constant that the session has as an import of another Environment of the file's code, and a *member of a block* that the file does not see (the second recursor
-  of a nested block).
-- **Two locks.** The session counts the imports that it took unjudged, and each such slot is marked, before it is looked at. No line says "accepted" or "relaxed" over a session with a count, nor of a declaration that
+  declaration and for a question (`Kernel.check`, `whnf`, `isDefEq`). The head of a projection is the one place that differs, see below. A *member of a block* that the file does not see (the second
+  recursor of a nested block) is not only a name: what uses it is a limit of LeanForth's, status 2.
+- **A constant of another Environment counts for that one only.** The file's code can make a second Environment that has the hidden constant; the kernel's session, one for all, then knows it. So after each check and
+  question of pass 1 the names that the kernel looked up are gone through: if an import answered that the Environment of the call lacks, nothing is told of the kernel's answer, and the declaration or question is a limit, status 2,
+  with the name (`strays-noted`; cases `another-*`). It does not matter which Environment came first, nor how far down the name was met. Where the name is not looked up, the answer stands. The price: a right file that
+  waits for Lean's exception there gets 2 too (`another-caught`).
+- **Two locks.** The session counts the imports that it took unjudged, and each such slot is marked. No line says "accepted" or "relaxed" over a session with a count, nor of a declaration that
   reaches a marked slot: status 5. Neither lock is a copy of the other: a session left judging by the audit alone has no count, but marks.
 - Pass 2 checks every import that a declaration rests on over the real constants, as before (R2 to R7 unchanged).
 - **Steps.** Each declaration and question of the file has its full number in pass 1. After one ran out of more than 10^8, over an assumed import, the later ones have at most 10^8.
 - With `--trust-imports` pass 1 is the verdict: nothing is assumed, hidden constants are axioms, as before ([ADR 0026](0026-trusting-the-imports-of-a-module-file.md), T2). A file without the header has one check, without the rule.
-- The rule of 2026-12-24 (which of two constants of one name is meant) is asked by pass 2, and by the pass of `--trust-imports`; pass 1 reads no module.
+- The rule of 2026-12-24 (which of two constants of one name is meant) is asked by pass 2, and by the pass of `--trust-imports`; pass 1 reads the modules in one case
+  alone, before it says that a safe import uses an unsafe or partial constant: another module can have a safe one of that name, or the file an unsafe one of its own beside the hidden one that the import means (`exported-finds`).
 - No typing rule changes, and no file of `src/kernel` or `src/import`.
 
-The code: `new-unit`, `judge-assumed`, `unseen?`, `ks-spent` (`src/bridge/session.fs`), `exported-pass`, `lone-pass` (`src/bridge/recheck.fs`), `unseen-exc`, `unexplained?` (`src/bridge/add-decl.fs`), `?none-assumed`, `?judged`
+The code: `new-unit`, `judge-assumed`, `unseen?`, `strays-noted`, `ks-ended` (`src/bridge/session.fs`), `exported-pass`, `exported-finds`, `lone-pass` (`src/bridge/recheck.fs`), `unseen-exc`, `unexplained?` (`src/bridge/add-decl.fs`), `?none-assumed`, `?judged`
 (`src/cli/elab.fs`).
 
 ### What changes for files
@@ -255,7 +259,8 @@ The code: `new-unit`, `judge-assumed`, `unseen?`, `ks-spent` (`src/bridge/sessio
 | Lean refuses it with `unknown constant`, in a question or a declaration | often 0 | 1, Lean's text (cases `hidden-type-asked`, `-asked-assumed`); code that catches the error goes Lean's way (`hidden-type-caught`) |
 | it rests on an import that names itself, or on a wrong import that the first check could not judge | 2 | 1, `rejected`, the import named (`assumed-itself`) |
 | it rests on an import that is malformed (a loose variable, no list of types in a block) | 2, or 5 for that list | 4, the reason told (`assumed-unfit`, `blocks-no-types`) |
-| a safe import uses an unsafe constant that the file sees, and a module that Lean left out has a safe one of that name | 2 | 4: the import is wrong as the file sees it |
+| its code uses a hidden constant through a second Environment that has it, and the kernel meets it again in the file's own | 0 when the import over it was used there first, 1 when the hidden name was met first, else 2 | 2, or 1 when something else in it is rejected (`another-*`) |
+| the file has an unsafe constant of its own under the name of a hidden safe one that an import means (with `--trust-imports` too) | 4, the right import blamed | 2, `two constants named 'A', in this file and in M` (`own-unsafe-namesake`) |
 
 ### What remains
 
@@ -269,6 +274,7 @@ The code: `new-unit`, `judge-assumed`, `unseen?`, `ks-spent` (`src/bridge/sessio
 
 - **A flag set when the session is opened, in place of the count.** A rule that comes back later is not seen.
 - **Assume single constants only, or keep the axioms for hidden ones.** The difference from Lean stays. Tried: `IO.Promise`, a type of Lean's core, names a hidden constant, so blocks have to be taken too.
+- **Refuse the other Environment's constant when an import that names it is written.** Built first, and wrong: an import is written once a session, so one order gave status 0 where Lean refuses, and `main` did not.
 - **10^8 steps for every declaration.** Tried: `CategoryTheory/Abelian/Indization.lean` of Mathlib is lost.
 - **10^9 always.** Each further declaration of a hostile file costs another thirteen minutes.
 - **Ask the kernel only when a declaration is dear.** Needs both ways of taking an import, and the dear declaration runs twice.
