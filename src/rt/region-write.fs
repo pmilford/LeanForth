@@ -71,6 +71,8 @@ begin-structure /compactor
   /slab +field cp-out        \ the bytes of all parts
   /memo +field cp-places     \ an object's address -> its saved address, or being-written
   /slab +field cp-todo       \ what is left to do: objects to open, or (odd) to write
+  /htab-hooks +field cp-hooks  \ those of cp-contents
+  2 cells +field cp-class    \ the external object's: how it is let go
   field: cp-base             \ the saved address of the first part's first byte
   field: cp-deps             \ the dependencies, an Array of CompactedRegion, held
   field: cp-roots            \ each part's data, an Array, held
@@ -80,7 +82,9 @@ end-structure
 \ ---- Refusals: THROW write-throw - k, for the text k
 -4350 constant write-throw
 texts-begin
-  s" Closures cannot be compacted (unless explicitly calling `CompactedRegion.save (allowClosures := true)`). One possible cause of this error is trying to store a function in a persistent environment extension." text,
+  s" Closures cannot be compacted (unless explicitly calling `CompactedRegion.save "
+  s" (allowClosures := true)`). One possible cause of this error is trying to store a " s+
+  s" function in a persistent environment extension." s+ text,
   s" external objects cannot be compacted" text,
   s" an object of a kind no module file holds" text,
   s" an object that holds itself cannot be compacted" text,
@@ -106,8 +110,6 @@ texts-end constant write-refusals
 \ in them, so one with the same bytes is no longer.)
 : entry-same? ( n k cp -- flag )
   {: n k cp :}  cp written# k - {: u :}  n cells cp at u  k cp at u  compare 0= ;
-create content-hooks /htab-hooks allot
-' entry-hash ' entry-same? content-hooks htab-hooks!
 \ The object just written at offset k, or, taken back, an earlier one with its bytes.
 : single ( k cp -- offset )
   {: k cp :}  cp cp-contents htab-ready ?room
@@ -118,13 +120,13 @@ create content-hooks /htab-hooks allot
 : array-used ( o -- u ) array-m-size @ cells /array + ;
 : sarray-used ( o -- u ) sarray-bytes /sarray + ;
 : string-used ( o -- u ) string-m-size @ /string-object + ;
-: thunk-bytes ( o -- u ) drop /thunk ;
-: task-bytes ( o -- u ) drop /task ;
-\ The bytes to write of each kind from tag-promise on (its elements, not its capacity).
-create kind-bytes ' promise-span , ' kind-refused , ' array-used , ' kind-refused ,
-  ' sarray-used , ' string-used , ' mpz-byte-size , ' thunk-bytes , ' task-bytes ,
-  ' ref-span , ' kind-refused , ' kind-refused ,
-: write-bytes ( o -- u ) dup big? if kind-bytes by-kind else object-byte-size then ;
+\ The bytes to write: the elements of an array, not its capacity; of the kinds whose size
+\ is fixed, that.
+: write-bytes ( o -- u )
+  dup big? 0= if object-byte-size exit then  dup ptr-tag case
+    tag-array of array-used endof    tag-sarray of sarray-used endof
+    tag-string of string-used endof  tag-mpz of mpz-byte-size endof
+    drop region-head 0 endcase ;
 \ lean_set_non_heap_header (count 0) and its twin for arrays, scalar arrays and strings
 \ (m_cs_sz 1, no linear mark).
 : header-for ( u o -- x )
@@ -136,9 +138,12 @@ create kind-bytes ' promise-span , ' kind-refused , ' array-used , ' kind-refuse
 : no-thunk-code ( p o -- ) nip 0 swap thunk-m-closure ! ;
 : no-task-code ( p o -- ) nip 0 swap task-m-imp ! ;
 : limbs-after ( p o -- ) swap /mpz + swap mpz-to-gmp ;
-create kind-changes ' 2drop , ' 2drop , ' filled , ' 2drop , ' filled , ' filled ,
-  ' limbs-after , ' no-thunk-code , ' no-task-code , ' 2drop , ' 2drop , ' 2drop ,
-: changed ( p o -- ) dup big? if kind-changes by-kind else 2drop then ;
+: big-changed ( p o -- )
+  dup ptr-tag case
+    tag-array of filled endof  tag-sarray of filled endof  tag-string of filled endof
+    tag-mpz of limbs-after endof  tag-thunk of no-thunk-code endof
+    tag-task of no-task-code endof  nip nip endcase ;
+: changed ( p o -- ) dup big? if big-changed else 2drop then ;
 
 \ ---- Places
 : placed ( x cp -- p ) over scalar? if drop exit then 0 swap cp-places memo-or-0 ;
@@ -170,10 +175,12 @@ create kind-changes ' 2drop , ' 2drop , ' filled , ' 2drop , ' filled , ' filled
 : thunk-run ( t -- ) thunk-get drop ;
 : task-waited ( t -- ) task-get drop ;
 : ref-waited ( r -- ) ref-cell drop ;
-create kind-opens ' drop , ' closure-refused , ' drop , ' kind-refused , ' drop , ' drop ,
-  ' drop , ' thunk-run , ' task-waited , ' ref-waited , ' external-refused ,
-  ' kind-refused ,
-: made-ready ( o -- ) dup big? if kind-opens by-kind else drop then ;
+: big-ready ( o -- )
+  dup ptr-tag case  tag-closure of closure-refused endof
+    tag-external of external-refused endof  tag-struct-array of kind-refused endof
+    tag-reserved of kind-refused endof  tag-thunk of thunk-run endof
+    tag-task of task-waited endof  tag-ref of ref-waited endof  nip endcase ;
+: made-ready ( o -- ) dup big? if big-ready else drop then ;
 : todo+ ( x cp -- ) cp-todo slab-push ?room ;
 : child+ ( x cp -- ) over scalar? if 2drop else todo+ then ;
 \ (The last first: the first is then the next to be done.)
@@ -212,17 +219,20 @@ create kind-opens ' drop , ' closure-refused , ' drop , ' kind-refused , ' drop 
 : compactor-free ( cp -- )
   dup cp-contents htab-free  dup cp-out slab-free  dup cp-places memo-free
   dup cp-todo slab-free  dup cp-deps held-go  dup cp-roots held-go  free throw ;
-create compactor-class ' compactor-free , ' drop ,
 20 constant buffer-log2        \ the first buffer, 1 MiB as Lean's
 : compactor-tables ( cp -- )
-  12 content-hooks 2 pick cp-contents htab-init ?room  1 1 rot cp-places memo-init ?room ;
+  {: cp :}  ['] entry-hash ['] entry-same? cp cp-hooks htab-hooks!
+  12 cp cp-hooks cp cp-contents htab-init ?room  1 1 cp cp-places memo-init ?room ;
+\ (An external object's class is read before its finalizer runs, so it may go with it.)
+: compactor-object ( cp -- o )
+  dup cp-class ['] compactor-free over !  ['] drop over cell+ !  swap alloc-external ;
 : compactor-slabs ( cp -- )
   1 dup slab-limit-max 2 pick cp-out slab-init ?room
   1 buffer-log2 lshift over cp-out slab-reserve ?room
   cell dup slab-limit-max rot cp-todo slab-init ?room ;
 : new-compactor ( key deps -- o )
   {: key deps :}  /compactor allocated {: cp :}  cp /compactor erase
-  compactor-class cp alloc-external
+  cp compactor-object
   key name-hash region-base cp cp-base !  deps dup inc cp cp-deps !
   mk-empty-array cp cp-roots !  cp compactor-tables  cp compactor-slabs ;
 : compactor ( key deps prev -- o )

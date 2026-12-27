@@ -264,10 +264,19 @@ Imports are read by `--lean-path` alone: a `DIR` that is one of its folders, by 
 - *The writer:* all 11,855 parts of the 2,371 modules `Init.*`, `Std.*` and `Lean.*` in `T/lib/lean`, read and written again (`tests/rt/region-resave.fs`): every byte the same, under two minutes.
 - *Whole files, elaborated and written by `elab -o`, beside the module files that Lean and Mathlib ship:* 14 of 15 files of Init drawn at random, 4 of 4 of Std, 12 of 12 of Mathlib (3 of them, `OpClass`, `Pairwise` and `Relator`, and `Function/ULift` from `Mathlib/Logic`), each with
   its five parts, and `LeanChecker` (no `module` header): the same bytes.
-- *The two others are no difference of ours:* `Init/Data/Char/Ordinal` stores the options in effect, and Lean's build gives one that LeanForth refuses (`interpreter.prefer_native`, row 9.4.9k); `Leanc.lean` is shipped with a
-  placeholder (`@LEANC_CC@`) that Lean's build had filled in. Pinned Lean, run here on the same text with the options we gave, writes our bytes for both.
+- *The two others are no difference of ours:* pinned Lean, run here on the same text with the options we gave, writes our bytes for both (all five parts of the first, the one of the second).
+  - `Init/Data/Char/Ordinal` stores the options in effect with its documentation checks (`Lean.Doc.deferredCheckExt`). Lean's own build gives one more, `interpreter.prefer_native=false`, which LeanForth refuses (row 9.4.9k).
+  - `Leanc.lean` lies in `T/src/lean` with the placeholder `@LEANC_CC@`; the module file that is shipped was made from a text where the build had put `ROOT/bin/clang` in its place.
+
+  In `T/src/lean`, with `O` set to `-D pp.rawOnError=true -D internal.parseQuotWithCurrentStage=true -D linter.coreInternal=true`, a scratch folder `W`, and `F` first `Init/Data/Char/Ordinal`, then `Leanc`:
+  ```
+  bin/leanforth elab --lean-path T/lib/lean $O -o W/ours.olean F.lean
+  T/bin/lean $O -o W/leans.olean F.lean
+  python3 scripts/olean-diff.py W/ours.olean W/leans.olean          # the same bytes
+  python3 scripts/olean-diff.py W/ours.olean T/lib/lean/F.olean     # the option; '@LEANC_CC@' against 'ROOT/bin/clang'
+  ```
 - *Without a `module` header:* no file of Mathlib is one. Seven files of `Mathlib/Logic`, their header words taken out, beside `lean -o` on the same copies: the same bytes, 7 of 7.
-- So Lean's code in Forth made no difference of order, number or sharing in any of these 39 files, and `ShareCommon` needs no port on this evidence. It is a small sample: small files, few with much sharing.
+- So Lean's code in Forth made no difference of order, number or sharing in any of these 40 files, and `ShareCommon` needs no port on this evidence. It is a small sample: small files, few with much sharing.
 
 **What each slice decides.** 0: that every later difference is ours. 1: whether the runtime's objects are faithful at all, before any elaborator is suspected. 2: whether Lean's code in Forth does the same as native, to the byte, and so whether `ShareCommon` is ported. 3a: whether anything in Lean's
 own files is still refused. 3b: whether the file can be the message (section 4), and the true hours: if Init takes more than 3 processor hours, speed comes before slice 4. 4 and 5: whether we may write "needs no Lean". 6: only cost.
