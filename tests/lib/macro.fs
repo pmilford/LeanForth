@@ -65,11 +65,21 @@ variable wrongly   \ the bodies not refused so
 variable tried
 : bodies-of ( "name1 .. namen" -- )
   begin parse-name dup while refused-body macro-unsafe <> 1 and wrongly +! 1 tried +! repeat 2drop ;
-s" bodies-of exit ?exit ; recurse EXIT Recurse >r r> r@ rdrop 2>r 2r> 2r@ 2rdrop" evaluate
-s" bodies-of n>r nr> i i' j k R> unloop leave ?leave {: { >l lp@ lp!" evaluate
-s" bodies-of ( .( [char] ['] postpone [compile] to is [is] [ ]" evaluate
-s\" bodies-of s\" .\" c\" abort\" s\\\"" evaluate
-T{ tried @ -> 45 }T
+s" bodies-of ; exit ?exit ;s recurse EXIT Recurse >r r> r@ rdrop 2>r 2r> 2r@ 2rdrop" evaluate
+s\" bodies-of n>r nr> i i' j k R> unloop leave ?leave {: { >l lp@ lp! ] ,\"" evaluate
+T{ tried @ -> 32 }T
+\ And every immediate word but the control flow, where a use compiles the body: the host's
+\ own and one of a program's.
+[defined] set-optimizer [if]
+: reads-on ( "name" -- ) parse-name 2drop ; immediate
+s" bodies-of ( .( [char] ['] postpone [compile] to is [is] [ [defined] does> [:" evaluate
+s\" bodies-of ;] assert( literal action-of s\" .\" c\" abort\" s\\\" reads-on READS-ON" evaluate
+T{ tried @ -> 56 }T
+\ A name longer than a counted string holds, 300 characters.
+: long-body ( -- addr u )
+  here s" macro: zz-no ( -- ) " bytes, 300 0 do [char] a c, loop s"  ;macro" bytes, here over - ;
+T{ long-body refused-text -> macro-unsafe }T
+[then]
 T{ wrongly @ -> 0 }T
 T{ s" zz-no" get-current search-wordlist -> 0 }T
 \ Malformed: no stack comment, one never closed, no ;macro (each an abort), an unknown word.

@@ -8,18 +8,21 @@
 \ (its optimizer, Gforth's set-optimizer), with what lies before it, so a literal folds
 \ into it. ' NAME, ['] NAME and a NAME interpreted are an ordinary word's, and POSTPONE
 \ NAME compiles the body later. in-place? is false, and every use a call, on Gforth
-\ 0.7.3, which has no optimizers, and while Gforth counts coverage, so that the counts
-\ are those of the source as written.
+\ 0.7.3, which has no optimizers, on the engine gforth-itc, which does not run them, and
+\ while Gforth counts coverage, so that the counts are those of the source as written.
 \
 \ BODY's words are found when NAME is defined, in the search order there: a use compiles
 \ the same code whatever the search order where it stands, and a word of NAME's own name
 \ in BODY is the one defined before. The body lands inside another word, so one that
 \ uses what belongs to the word around it (EXIT, RECURSE, the return stack, a loop's
-\ index, locals) is refused, and so is a word that reads the source after it (S" ['] TO,
-\ a ( comment): THROW macro-unsafe (-4104), nothing defined. The stack comment is
-\ required; a body may run over several lines and may hold \ comments, except at a
-\ terminal, which does not give a line twice. A stack comment or a ;macro missing, or a
-\ source that does not go back, aborts.
+\ index, locals) is refused, and so is every immediate word (S" ['] TO [DEFINED], a (
+\ comment: it reads its user's source or acts on its user) but those of the control
+\ flow: THROW macro-unsafe (-4104), nothing defined (Gforth 0.7.3 refuses only the words
+\ named below). Not seen: such a word under another
+\ name that is not immediate (an alias of >R). The stack comment is required; a body may
+\ run over several lines and may hold \ comments, except at a terminal, which does not
+\ give a line twice. A stack comment or a ;macro missing, or a source that does not go
+\ back, aborts.
 \
 \ When it pays: a body of up to about six cells, on a path run very often. A longer one
 \ makes every user longer and slower to compile (docs/development/RUNTIME.md, "Inline
@@ -36,15 +39,15 @@
 \
 \ Cost: a definition reads its text twice; the entry's text stays in the dictionary (the
 \ body's length and some 60 bytes); a use compiles in the time its words take.
-\ State: the word list macro-words, filled while loading.
+\ State: the word lists macro-words and flow-words, filled while loading.
 \ Requires portability.fs, module.fs and texts.fs (bytes, and parse-name-across).
 \ Example: a word, and two uses compiled in place.
 \   macro: twice ( n -- 2n ) 2* ;macro
 \   : quad ( n -- 4n ) twice twice ;
 \   5 quad .   \ prints: 20
 \
-\ Interface: macro: ;macro in-place? macro-unsafe macro-read macro-define macro-optimizer
-\ in-place macro-name macro-arity macro-source macro-body macro-words /macro
+\ Interface: macro: ;macro in-place? macro-unsafe macro-read macro-define
+\ macro-name macro-arity macro-source macro-body macro-words /macro
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./portability.fs
@@ -68,7 +71,13 @@ lf-lib set-current
 wordlist constant macro-words
 \ Whether a use compiles the body (header).
 [defined] set-optimizer [if]
-[defined] coverage? [if] coverage? 0= [else] true [then] constant in-place?
+lf-lib-private set-current
+\ A trial, for the engine that keeps an optimizer and calls the word all the same
+\ (gforth-itc): TRIAL gives false, and its optimizer compiles true.
+:noname drop postpone true ; : trial ( -- flag ) false ; set-optimizer
+: trial-used ( -- flag ) trial ;
+lf-lib set-current
+trial-used [defined] coverage? [if] coverage? 0= and [then] constant in-place?
 [else] false constant in-place? [then]
 lf-lib-private set-current
 
@@ -90,15 +99,32 @@ s" : ;macro false ;" macro-words evaluate-in
   here -rot s" : " bytes, bytes, s"  body-refused ;" bytes, here over -
   macro-words evaluate-in ;
 : refuse: ( "name1 .. namen" -- ) begin parse-name dup while refuse-name repeat 2drop ;
-\ The words that end the word around a body or use its return stack, loop or locals.
-s" refuse: exit ?exit ; recurse >r r> r@ rdrop 2>r 2r> 2r@ 2rdrop n>r nr>" evaluate
-s" refuse: i i' j k unloop leave ?leave {: { >l lp@ lp!" evaluate
-\ The words that read the source after them or leave compiling.
-s\" refuse: ( .( [char] ['] postpone [compile] s\" .\" c\" abort\" s\\\"" evaluate
-s" refuse: to is [is] [ ]" evaluate
+\ The words, not all immediate, that end the word around a body, use its return stack,
+\ loop or locals, read the source after them or leave compiling.
+s" refuse: ; exit ?exit ;s recurse >r r> r@ rdrop 2>r 2r> 2r@ 2rdrop n>r nr>" evaluate
+s\" refuse: i i' j k unloop leave ?leave {: { >l lp@ lp! ] ,\"" evaluate
+\ An immediate word acts on the word around the body or reads the source, so each is
+\ refused but those of the control flow, which a body opens and closes itself, and CHARS
+\ (it does nothing, and is immediate on Gforth 1.0). Not on Gforth 0.7.3, where a use is
+\ a call and FIND calls the words of a structure's fields immediate.
+wordlist constant flow-words
+: flow: ( "name1 .. namen" -- )
+  begin parse-name dup while flow-words ['] create named-in repeat 2drop ;
+s" flow: if else then ahead begin while repeat until again chars" evaluate
+s" flow: case of endof endcase do ?do loop +loop" evaluate
+\ The name, of at most 255 characters, is a counted string at HERE while FIND reads it.
+: immediate-name? ( addr u -- flag )
+  here dup 2swap text, find nip 1 = swap here - allot ;
+: flow-word? ( addr u -- flag ) flow-words search-wordlist dup if nip then 0<> ;
+[defined] set-optimizer [if]
+: laid-word? ( addr u -- flag )
+  dup 255 > if 2drop false exit then
+  2dup immediate-name? if flow-word? else 2drop true then ;
+[else] : laid-word? ( addr u -- true ) 2drop true ; [then]
 : word, ( addr u -- ) s"  " bytes, bytes, ;
 : body-word? ( addr u -- more? )
-  2dup macro-words search-wordlist if nip nip execute else word, true then ;
+  2dup macro-words search-wordlist if nip nip execute exit then
+  2dup laid-word? 0= if body-refused then word, true ;
 : body, ( "body ;macro" -- )
   begin parse-name-across dup 0= abort" ;macro missing" body-word? 0= until ;
 : name, ( addr u -- ) s" : " bytes, bytes, ;
@@ -117,6 +143,7 @@ lf-lib set-current
 
 \ ---- Defining: the optimizer of an entry's body, made before NAME exists, and given to
 \ the word defined last. 0 and nothing where a use is a call.
+lf-lib-private set-current
 in-place? [if]
 : macro-optimizer ( entry -- xt )
   here swap s" :noname drop ]]" bytes, macro-body bytes, s"  [[ ;" bytes, here over -
@@ -126,6 +153,7 @@ in-place? [if]
 : macro-optimizer ( entry -- 0 ) drop 0 ;
 : in-place ( 0 -- ) drop ;
 [then]
+lf-lib set-current
 : macro-define ( entry -- ) dup macro-optimizer >r macro-source evaluate r> in-place ;
 \ Read the definition, then go back and compile it from the source.
 : macro: ( "name" "comment" "body" -- xt colon-sys )

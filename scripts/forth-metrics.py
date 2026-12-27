@@ -61,8 +61,9 @@ NEXT_TEXT = {"[char]"}
 NEXT_TEXT_OUTSIDE = {"char", "lfa-natural!"}
 LINE_TEXT_OUTSIDE = {"lfa-naturals", "form:"}
 PLAIN = "\x00"
-# The words that open a definition, each with the word that ends it (macro: is src/lib/macro.fs's).
-ENDS = {":": ";", ":noname": ";", "macro:": ";macro"}
+# The words that open a definition, each with the word that ends it (macro: is src/lib/macro.fs's,
+# rt-macro: src/rt/words.fs's).
+ENDS = {":": ";", ":noname": ";", "macro:": ";macro", "rt-macro:": ";macro"}
 
 
 def tokens(text):
@@ -116,7 +117,7 @@ def bodies(paths):
     for path in paths:
         toks = [t for _, t in tokens(path.read_text(encoding="utf-8", errors="replace"))]
         for k, tok in enumerate(toks[:-1]):
-            if tok in (":", "macro:") and (k == 0 or toks[k - 1] != ":"):   # not macro:'s own name
+            if tok in ENDS and tok != ":noname" and (k == 0 or toks[k - 1] != ":"):   # not such a word's own name
                 end = toks.index(ENDS[tok], k) if ENDS[tok] in toks[k:] else len(toks)
                 if toks[k + 1] not in NOT_STATE:
                     found[toks[k + 1]] = set(toks[k + 2:end])

@@ -22,10 +22,10 @@
 \ compiles nothing, so the checks cost nothing. The names and stack effects are the same
 \ in both variants.
 \
-\ Inline table. macro: NAME ( in -- out ) BODY ;macro defines NAME in the current word
+\ Inline table. rt-macro: NAME ( in -- out ) BODY ;macro defines NAME in the current word
 \ list as lib/macro.fs's macro: does, by the same words (read there what a body may hold
 \ and why), and more: in lf-rt-inline an immediate NAME that compiles BODY in place,
-\ whose words are resolved when macro: runs, in the search order the reference is
+\ whose words are resolved when it runs, in the search order the reference is
 \ compiled in with lf-rt-inline first (so an entry's body holds the inline forms of the
 \ entries it uses), by Gforth's ]] ... [[ (postpone mode). ?ck NAME in a body is
 \ resolved then too. The counts of the stack comment are kept for the tests, and every
@@ -43,13 +43,13 @@
 \ is a word that calls nothing on its usual path (inc, dec, obj-tag).
 \
 \ Forms, the replaceable boundary. Each entry has one of three forms, chosen before the
-\ runtime loads and fixed when its macro: runs: inline (the default: the two definitions
-\ above), reference (rt-form-reference NAME: its inline form compiles a call of the
-\ reference) and code (xt rt-form-code NAME: NAME is an alias of xt, a Gforth code word or
-\ any word of the entry's stack effect, and its inline form compiles a call of it). Every
-\ caller compiled afterwards, the runtime's own and emitted code, gets the form, so a
-\ replacement loads before the runtime's files (a switch after the entry exists throws
-\ rt-form-late); macro-form gives an entry's form (tests/rt/forms.fs).
+\ runtime loads and fixed when its rt-macro: runs: inline (the default: the two
+\ definitions above), reference (rt-form-reference NAME: its inline form compiles a call
+\ of the reference) and code (xt rt-form-code NAME: NAME is an alias of xt, a Gforth
+\ code word or any word of the entry's stack effect, and its inline form compiles a call
+\ of it). Every caller compiled afterwards, the runtime's own and emitted code, gets the
+\ form, so a replacement loads before the runtime's files (a switch after the entry
+\ exists throws rt-form-late); macro-form gives an entry's form (tests/rt/forms.fs).
 \
 \ Hooks. export-hook NAME makes NAME a DEFER in lf-rt-hooks: the runtime calls it where
 \ Lean's C++ calls a function that Lean's own code exports under that C name
@@ -60,7 +60,7 @@
 \ macro-words.
 \ Requires module.fs, texts.fs (parse-name-across, bytes,) and macro.fs. Example: a
 \ word, its inline form, and the two used in one definition.
-\   macro: twice ( n -- 2n ) 2* ;macro
+\   rt-macro: twice ( n -- 2n ) 2* ;macro
 \   : quad ( n -- 4n ) twice [ lf-rt-inline order+ ] twice [ order- ] ;
 \   5 quad .  \ prints: 20
 
@@ -143,7 +143,7 @@ lf-rt-private set-current
 lf-rt set-current
 : macro-form ( entry -- form ) entry-form @ ;
 \ Define NAME and its inline form from one text, in NAME's form (header).
-: macro: ( "name" "comment" "body" -- )
+: rt-macro: ( "name" "comment" "body" -- )
   rt-macro-read dup macro-name form-of 2 pick entry-form ! over reference, inline-entry ;
 \ Switch NAME's form before the runtime loads (header): to its reference, or to xt.
 : rt-form ( x "name" -- )
@@ -177,7 +177,7 @@ lf-rt set-current
 \ The template "NAME ( in -- out ) BODY", ~ and ^ replaced, as an entry of the inline
 \ table.
 : gen-macro ( addr u -- )
-  0 s" macro: " gen+ -rot expand s"  ;macro" gen+ gen-text swap evaluate ;
+  0 s" rt-macro: " gen+ -rot expand s"  ;macro" gen+ gen-text swap evaluate ;
 lf-rt-private set-current
 : gen-one ( x addr u -- false ) gen-macro drop false ;
 lf-rt set-current

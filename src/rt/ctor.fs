@@ -53,9 +53,9 @@ lf-rt set-current
   over swap ctor-bytes {: bytes :} bytes object-header bytes size-offset ;
 : alloc-known ( header offset -- o ) 1 heartbeat +! classes + class-alloc tuck ! ;
 \ lean_ctor_get (borrowed) and lean_ctor_set (consumes v).
-macro: ctor-get ( o i -- x ) ?ck ck-field 1+ cells + @ ;macro
-macro: ctor-put ( v o i -- ) ?ck ck-field 1+ cells + ! ;macro
-macro: ctor-set ( o i v -- ) -rot ctor-put ;macro
+rt-macro: ctor-get ( o i -- x ) ?ck ck-field 1+ cells + @ ;macro
+rt-macro: ctor-put ( v o i -- ) ?ck ck-field 1+ cells + ! ;macro
+rt-macro: ctor-set ( o i v -- ) -rot ctor-put ;macro
 \ lean_ctor_set_tag and lean_ctor_release (the field's count down, box 0 in its place).
 : ctor-set-tag ( o tag -- )
   over ?ck ck-ctor @ [ 1 56 lshift 1- ] literal and swap 56 lshift or swap ! ;
@@ -65,16 +65,16 @@ macro: ctor-set ( o i v -- ) -rot ctor-put ;macro
 : ctor-get-usize ( o i -- u ) cells ?ck 8 ?ck ck-scalar scalar-addr @ ;
 : ctor-set-usize ( o i u -- ) >r cells ?ck 8 ?ck ck-scalar scalar-addr r> swap ! ;
 \ Scalar fields at byte offsets: 8, 16, 32 and 64 bits, Float and Float32 as their bits.
-macro: ctor-get-uint8 ( o offset -- u ) ?ck 1 ?ck ck-scalar /ctor + + c@ ;macro
-macro: ctor-set-uint8 ( o offset u -- ) -rot ?ck 1 ?ck ck-scalar /ctor + + c! ;macro
+rt-macro: ctor-get-uint8 ( o offset -- u ) ?ck 1 ?ck ck-scalar /ctor + + c@ ;macro
+rt-macro: ctor-set-uint8 ( o offset u -- ) -rot ?ck 1 ?ck ck-scalar /ctor + + c! ;macro
 : ctor-get-uint16 ( o offset -- u )
   ?ck 2 ?ck ck-scalar scalar-addr dup c@ swap 1+ c@ 8 lshift or ;
 : ctor-set-uint16 ( o offset u -- )
   >r ?ck 2 ?ck ck-scalar scalar-addr r@ 255 and over c! r> 8 rshift 255 and swap 1+ c! ;
 : ctor-get-uint32 ( o offset -- u ) ?ck 4 ?ck ck-scalar scalar-addr u32@ ;
 : ctor-set-uint32 ( o offset u -- ) >r ?ck 4 ?ck ck-scalar scalar-addr r> swap u32! ;
-macro: ctor-get-uint64 ( o offset -- u ) ?ck 8 ?ck ck-scalar /ctor + + @ ;macro
-macro: ctor-set-uint64 ( o offset u -- ) -rot ?ck 8 ?ck ck-scalar /ctor + + ! ;macro
+rt-macro: ctor-get-uint64 ( o offset -- u ) ?ck 8 ?ck ck-scalar /ctor + + @ ;macro
+rt-macro: ctor-set-uint64 ( o offset u -- ) -rot ?ck 8 ?ck ck-scalar /ctor + + ! ;macro
 : ctor-get-float ( o offset -- bits ) ctor-get-uint64 ;
 : ctor-set-float ( o offset bits -- ) ctor-set-uint64 ;
 : ctor-get-float32 ( o offset -- bits ) ctor-get-uint32 ;

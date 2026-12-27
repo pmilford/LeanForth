@@ -180,10 +180,10 @@ PARSING = NAMING | {"char", "[char]", "'", "[']", "postpone", "[compile]"}
 # and ' are compiled, so a \ or ( after them starts a comment.
 INTERPRETED_PARSING = {"char", "'"}
 # Words that start (True) or end (False) compiling; src/lib/macro.fs's macro: NAME ( .. ) BODY
-# ;macro compiles BODY as a colon definition.
+# ;macro and src/rt/words.fs's rt-macro: compile BODY as a colon definition.
 COMPILING = {":": True, ":noname": True, "]": True, ";": False, "[": False,
-             "macro:": True, ";macro": False}
-NAMED = {":", "macro:"}   # outside a definition, those that read the name they define
+             "macro:": True, "rt-macro:": True, ";macro": False}
+NAMED = {":", "macro:", "rt-macro:"}   # outside a definition, those that read the name they define
 STRINGS = {'s"', 'c"', '."', 'abort"'}
 # A comment or string opener, as a whole word.
 OPENER = re.compile(r'\\|\.?\(|s\\?"|c"|\."|abort"', re.I)
@@ -432,6 +432,7 @@ INTERPRETED_CASES = {
     "[char] ; if": ["[char]", "if"],
     ": ;macro ( -- ) postpone ; if then ;": [],
     "macro: ; ( f -- ) if then ;macro if": ["if"],
+    "rt-macro: ; ( f -- ) if then ;macro if": ["if"],
     ": d ( n -- ) : ; : e ( -- ) if then ; then": ["then"],
 }
 

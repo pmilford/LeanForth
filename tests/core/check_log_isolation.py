@@ -13,10 +13,16 @@ program text by design (RUNS_TEXT: src/author/, src/program/ and the
 translation route's runtime, src/rt/), no word that looks a name up or
 runs text (EVALUATE, FIND, INCLUDED and the like), but the lookups
 LAYER_LOOKUPS gives a layer (src/il/: SEARCH-WORDLIST alone, in its own
-word lists), MACRO: (src/lib/macro.fs) outside a definition only, and an INCLUDED or REQUIRED counted as a load of the string
+word lists), and an INCLUDED or REQUIRED counted as a load of the string
 before it (the S1 fix-round review, L1: the kernel's bridge, src/bridge/,
-gets no exemption before its design review), and one block of a library that only
-a host without the locals notation compiles (HOST_FALLBACK):
+gets no exemption before its design review), and one block of a library
+that only a host without the locals notation compiles (HOST_FALLBACK).
+A word is recognised under Gforth's other spellings too (`NAME, ``NAME,
+Forth:NAME). MACRO: (src/lib/macro.fs), whose text is the file's own, may
+only open a definition that ;MACRO closes, at the top level: it may not be
+named to give it another name, and ;MACRO may close nothing else, since the
+word would then read one way and be compiled another (review of tr-fast,
+M1; every file but macro.fs itself):
 1. In src/kernel/, a file names no log word but the protocol: the hot test
    lf-log?, the open and close words, lf-log-begin and lf-log-publish, the
    reference lf-log-none and the rule codes lf-rule-*; and it loads nothing
@@ -85,7 +91,8 @@ SWITCHES = {
 }
 NAME_LOOKUP = {"evaluate", "find", "sfind", "find-name", "search-wordlist", "included",
                "required", "include-file",
-               "execute-parsing", "(find)", "evaluate-in", "macro-define", "macro-optimizer"}
+               "execute-parsing", "(find)", "evaluate-in", "macro-read", "macro-define",
+               "macro-optimizer", "macro-words", "set-optimizer", "opt:"}
 # The layers that run program text by design: the authoring words and the
 # verified-program runner evaluate what a user wrote, and the translation
 # route's runtime builds its word tables from text (src/rt/words.fs); the
@@ -99,18 +106,24 @@ RUNS_TEXT = {"author", "program", "rt"}
 # lf-rt, lf-rt-missing) and runs no text; scripts/check-layers.py's FOLDER_RULES
 # keeps it from loading the kernel, core and import layers.
 LAYER_LOOKUPS = {"il": {"search-wordlist"}}
-# The library files that define a text-running word for those layers: evaluate-in, and
-# macro-define and macro-optimizer, which run a macro: entry's text. Each is itself in
-# NAME_LOOKUP, so no other layer may name it.
+# The library files that define a text-running word for those layers: evaluate-in, and the
+# parts of macro: that read an entry's text, run it, or say what a use compiles. Each is
+# itself in NAME_LOOKUP, so no other layer may name it.
 DEFINES_TEXT_WORD = {
     pathlib.Path("src/lib/module.fs"): {"evaluate", "evaluate-in"},
-    pathlib.Path("src/lib/macro.fs"): {"evaluate", "evaluate-in", "search-wordlist", "macro-define",
-                                       "macro-optimizer"},
+    pathlib.Path("src/lib/macro.fs"): {"evaluate", "evaluate-in", "search-wordlist", "find",
+                                       "macro-read", "macro-define", "macro-optimizer",
+                                       "macro-words", "set-optimizer"},
 }
-# Every layer may define a word with macro: (src/lib/macro.fs), whose text is the file's own,
-# read as : reads it, while the file loads: at top level only, never inside a definition,
+# The words that open a definition, each with the one that closes it. Every layer may define a
+# word with macro: (src/lib/macro.fs; rt-macro: is the runtime's), whose text is the file's own,
+# read as : reads it, while the file loads: at the top level only, never inside a definition,
 # where it would read a text while running.
-TOP_LEVEL = {"macro:"}
+MACRO_MODULE = pathlib.Path("src/lib/macro.fs")
+ENDS = {":": ";", ":noname": ";", "macro:": ";macro", "rt-macro:": ";macro"}
+MACROS = {"macro:", "rt-macro:"}
+# The words that take the next word as a value or compile it: ' MACRO: gives it a new name.
+TAKES_NAME = {"'", "[']", "postpone", "[compile]", "comp'", "[comp']", "action-of", "what's"}
 # The one block that is compiled only on a host without the locals notation (Gforth
 # 0.7.3), whose stand-in reads the names it is given: from this guard to its own [then]
 # no lookup is counted. The rest of the file follows the rule of every library.
@@ -295,10 +308,10 @@ def definitions(tokens):
     out, name, body = [], None, []
     it = iter(tokens)
     for t in it:
-        if name is None and t in (":", "macro:", ":noname"):
+        if name is None and t in ENDS:
             out.append((None, body))
             name, body = (":noname" if t == ":noname" else next(it, "")), []
-        elif name is not None and t in (";", ";macro"):
+        elif name is not None and t in ENDS.values():
             out.append((name, body))
             name, body = None, []
         else:
@@ -307,10 +320,46 @@ def definitions(tokens):
     return out
 
 
+def spellings(token):
+    """The names a token may stand for: itself, without Gforth's quoting backticks, and
+    what follows a vocabulary's name and a colon (Forth:EVALUATE)."""
+    bare = token.lstrip("`")
+    return {token, bare} | {bare[k + 1:] for k, c in enumerate(bare) if c == ":" and k}
+
+
+def named_words(tokens):
+    return {name for t in tokens for name in spellings(t)}
+
+
+def macro_problems(tokens):
+    """What is wrong with the uses of macro: and ;macro (the header): each opener closed
+    by its own ender, and macro: named nowhere but where it opens a definition."""
+    out, opener, k = [], None, 0
+    while k < len(tokens):
+        t, before = tokens[k], tokens[max(k - 2, 0):k]
+        if spellings(t) & (MACROS | {";macro"}) and t not in MACROS | {";macro"}:
+            out.append(f"names {t}")
+        elif t in MACROS and opener:
+            out.append(f"names {t} inside a definition")
+        elif t in MACROS | {";macro"} and (TAKES_NAME & set(before[-1:]) or before[:1] == ["synonym"]):
+            out.append(f"names {t} after {' '.join(before)}")
+        elif opener is None and t in ENDS:
+            opener = t
+            k += t != ":noname"     # the name defined
+        elif opener is None and t == ";macro":
+            out.append("a ;macro closes no definition")
+        elif opener and t in ENDS.values():
+            if t != ENDS[opener]:
+                out.append(f"{t} closes a definition that {opener} opens")
+            opener = None
+        k += 1
+    return out + ([f"no {ENDS[opener]} closes a {opener}"] if opener in MACROS else [])
+
+
 def log_module_problems():
     tokens = words(LOG_MODULE)
     own = {b for a, b in zip(tokens, tokens[1:]) if a in DEFINERS}
-    problems = []
+    problems = [f"{LOG_MODULE}: {problem}" for problem in macro_problems(tokens)]
     targets = set(loads(all_tokens(LOG_MODULE)))
     unknown = {t for t in tokens if t not in own and t not in LOG_USES
                and not re.fullmatch(r"-?\d+", t) and t not in targets}
@@ -364,12 +413,11 @@ def main():
         tokens = words(path)
         problems += layer_problems(path, tokens, log_words(tokens))
         allowed = DEFINES_TEXT_WORD.get(path, set()) | LAYER_LOOKUPS.get(path.parts[1], set())
-        lookups = sorted((NAME_LOOKUP & set(without_fallback(path, tokens))) - allowed)
+        lookups = sorted((NAME_LOOKUP & named_words(without_fallback(path, tokens))) - allowed)
         if lookups and path.parts[1] not in RUNS_TEXT:
             problems.append(f"{path}: looks names up or runs text: {lookups}")
-        inside = {t for name, body in definitions(tokens) if name for t in body} & TOP_LEVEL
-        if inside and path.parts[1] not in RUNS_TEXT:
-            problems.append(f"{path}: names {sorted(inside)} inside a definition")
+        if path != MACRO_MODULE:
+            problems += [f"{path}: {problem}" for problem in macro_problems(tokens)]
         stores = field_stores(tokens)
         if stores:
             problems.append(f"{path}: writes the log's fields: {sorted(stores)}")

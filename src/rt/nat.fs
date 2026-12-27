@@ -59,8 +59,8 @@ lf-rt set-current
 : ck-num ( x -- x )
   dup scalar? if exit then ck-live dup ptr-tag tag-mpz <> rt-bad-tag and throw ;
 \ Both arguments scalars: the fast paths' test.
-macro: both-small? ( x y -- x y flag ) 2dup and 1 and 0<> ;macro
-macro: unbox2 ( x y -- a b ) unbox swap unbox swap ;macro
+rt-macro: both-small? ( x y -- x y flag ) 2dup and 1 and 0<> ;macro
+rt-macro: unbox2 ( x y -- a b ) unbox swap unbox swap ;macro
 lf-rt-private set-current
 : ok! ( outcome -- ) ok? 0= rt-arena-fault and throw ;
 1 32 lshift 1- constant u32-mask
@@ -118,15 +118,15 @@ lf-rt set-current
 lf-rt-private set-current
 : nat-carry ( x x+y-1 -- z ) over - 1+ nat-big-add ;
 lf-rt set-current
-macro: nat-add ( x y -- z )
+rt-macro: nat-add ( x y -- z )
   both-small? if over + 1- 2dup u> if nat-carry else nip then else nat-big-add then ;macro
-macro: nat-sub ( x y -- z )
+rt-macro: nat-sub ( x y -- z )
   both-small? if 2dup u< if 2drop 1 else - 1+ then else nat-big-sub then ;macro
-macro: nat-dec-eq ( x y -- u8 )
+rt-macro: nat-dec-eq ( x y -- u8 )
   both-small? if = else nat-big-compare 0= then 1 and ;macro
-macro: nat-dec-lt ( x y -- u8 )
+rt-macro: nat-dec-lt ( x y -- u8 )
   both-small? if u< else nat-big-compare 0< then 1 and ;macro
-macro: nat-dec-le ( x y -- u8 )
+rt-macro: nat-dec-le ( x y -- u8 )
   both-small? if u> 0= else nat-big-compare 1 < then 1 and ;macro
 : nat-mul ( x y -- z ) both-small? if small-mul if nip nip exit then then nat-big-mul ;
 : nat-div ( x y -- z ) both-small? if unbox2 u/? drop box exit then nat-big-div ;

@@ -28,8 +28,8 @@ reason = "the optimizer eats a cell of the definition being compiled below its x
 [[fault]]
 id = "mac-source-word-taken"
 file = "src/lib/macro.fs"
-old = '''s" refuse: to is [is] [ ]" evaluate'''
-new = '''s" refuse: [ ]" evaluate'''
+old = ''': flow-word? ( addr u -- flag ) flow-words search-wordlist dup if nip then 0<> ;'''
+new = ''': flow-word? ( addr u -- flag ) 2drop true ;'''
 test = "$GFORTH tests/lib/macro.fs"
 reason = "TO in a body reads its name when a user compiles, from the user's own source"
 
@@ -56,6 +56,46 @@ old = '''  restore-input abort" macro: the source cannot be read again" r> : ;''
 new = '''  restore-input drop r> : ;'''
 test = "$GFORTH tests/lib/macro.fs"
 reason = "at a terminal the word would be compiled from what follows its body"
+
+[[fault]]
+id = "mac-exit-by-another-name"
+file = "src/lib/macro.fs"
+old = '''?exit ;s recurse'''
+new = '''?exit recurse'''
+test = "$GFORTH tests/lib/macro.fs"
+reason = ";S in a body leaves the word around it"
+
+[[fault]]
+id = "mac-other-code-in-place"
+file = "src/lib/macro.fs"
+old = '''s"  [[ ;" bytes,'''
+new = '''s"  noop [[ ;" bytes,'''
+test = "$GFORTH --no-dynamic tests/core/words-in-place.fs"
+reason = "a use holds more than the body: the same results, a slower word"
+
+[[fault]]
+id = "mac-guard-any-ender"
+file = "tests/core/check_log_isolation.py"
+old = '''            if t != ENDS[opener]:'''
+new = '''            if False:'''
+test = "python3 tests/core/test_check_log_isolation.py"
+reason = "the guard lets ;macro close a colon definition: the word reads one way and is compiled another way in its users"
+
+[[fault]]
+id = "mac-guard-other-name"
+file = "tests/core/check_log_isolation.py"
+old = '''(TAKES_NAME & set(before[-1:]) or before[:1] == ["synonym"])'''
+new = '''before[:1] == ["synonym"]'''
+test = "python3 tests/core/test_check_log_isolation.py"
+reason = "the guard lets a file give macro: a new name and use it inside a definition"
+
+[[fault]]
+id = "mac-guard-parts"
+file = "tests/core/check_log_isolation.py"
+old = '''"evaluate-in", "macro-read", "macro-define",'''
+new = '''"evaluate-in", "macro-define",'''
+test = "python3 tests/core/test_check_log_isolation.py"
+reason = "the guard lets a kernel file read a definition as text"
 
 # The decisions among the most called words compiled in place: a fault in such a word lands in
 # every word that uses it.
@@ -402,3 +442,50 @@ new = '''macro: lf-rebuild-binder? ( node -- flag ) lf-term-tag@ drop false ;mac
 test = "$GFORTH tests/core/mixed-instantiate.fs"
 reason = "no node is rebuilt as a binder"
 
+[[fault]]
+id = "ip-store-at-count"
+file = "src/lib/store.fs"
+old = '''macro: store-at? ( index store -- flag )
+  dup store-capacity @ swap store-count @ tuck u< 0= -rot u< and ;macro'''
+new = '''macro: store-at? ( index store -- flag )
+  dup store-capacity @ swap store-count @ tuck u< 0= -rot u> 0= and ;macro'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "the number after the last record is valid"
+
+[[fault]]
+id = "ip-store-check-no-limit"
+file = "src/lib/store.fs"
+old = '''macro: store-check ( store -- x )
+  dup store-capacity @ over store-width @ xor over store-base @ xor invert
+  over store-block @ xor swap store-limit @ xor ;macro'''
+new = '''macro: store-check ( store -- x )
+  dup store-capacity @ over store-width @ xor over store-base @ xor invert
+  over store-block @ xor swap drop ;macro'''
+test = "$GFORTH tests/lib/lib.fs"
+reason = "the seal does not see the limit"
+
+[[fault]]
+id = "ip-memo-probe-three-keys"
+file = "src/lib/memo.fs"
+old = '''macro: memo-probe? ( k1 k2 memo -- key memo true | false )
+  dup memo-kcells @ 3 < if memo-probe! true else drop 2drop false then ;macro'''
+new = '''macro: memo-probe? ( k1 k2 memo -- key memo true | false )
+  dup memo-kcells @ 4 < if memo-probe! true else drop 2drop false then ;macro'''
+test = "$GFORTH tests/lib/memo.fs"
+reason = "a memo of three key cells is probed with two"
+
+[[fault]]
+id = "ip-env-limit-self"
+file = "src/kernel/environment.fs"
+old = '''macro: lf-env-limit ( -- i ) lf-env-cand lf-cand-decl @ ;macro'''
+new = '''macro: lf-env-limit ( -- i ) lf-env-cand lf-cand-decl @ 1+ ;macro'''
+test = "$GFORTH tests/core/environment.fs"
+reason = "a declaration under check sees itself"
+
+[[fault]]
+id = "ip-input-fingerprint-none"
+file = "src/core/input.fs"
+old = '''macro: lf-input-fingerprint ( -- h ) lf-input-state lf-inrec-fingerprint @ ;macro'''
+new = '''macro: lf-input-fingerprint ( -- h ) lf-input-state lf-inrec-fingerprint drop 0 ;macro'''
+test = "$GFORTH tests/core/environment.fs"
+reason = "an environment is read over any other input"

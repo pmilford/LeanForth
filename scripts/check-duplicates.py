@@ -132,8 +132,9 @@ CHAR_WORDS = {"[char]", "char"}
 DEFINERS = {"constant", "variable", "2constant", "2variable", "value", "2value", "create", "defer",
             "fvariable", "fconstant", "buffer:", "+field", "begin-structure", "synonym"}
 NOT_DEFINERS = {"{:", "[:"}
-# The words that open a named definition, each with the word that ends it (src/lib/macro.fs's macro:).
-DEFINITION_ENDS = {":": ";", "macro:": ";macro"}
+# The words that open a named definition, each with the word that ends it (src/lib/macro.fs's
+# macro: and src/rt/words.fs's rt-macro:).
+DEFINITION_ENDS = {":": ";", "macro:": ";macro", "rt-macro:": ";macro"}
 REASONS = ("false positive:", "family, table-driven later:", "accepted:", "planned:")
 PLANNED = ("family, table-driven later:", "planned:")
 

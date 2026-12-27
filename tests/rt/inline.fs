@@ -156,7 +156,7 @@ clo to a-closure  arr to an-array  bytes2 to an-sarray
 T{ all-entries 0> bad @ -> true 0 }T
 T{ by-hand by-hand-memory -> true true }T
 T{ by-hand-arrays by-hand-fields by-hand-sets -> true true true }T
-\ An inline use compiles the code macro: resolved, whatever the search order where it is
+\ An inline use compiles the code rt-macro: resolved, whatever the search order where it is
 \ used (review M2): a word list of other and, +, rshift, unbox and both-small? first.
 wordlist constant hostile
 get-current hostile set-current
@@ -169,24 +169,24 @@ set-current
 T{ hostile-uses -> 44 15 box 5 1 }T
 \ A body that would act on the word it is compiled into is refused, each way it could.
 : refused ( i*x xt -- code ) catch >r depth 0 ?do drop loop r> ;
-T{ s" macro: zz-1 ( x -- x ) dup if exit then ;macro" ' evaluate refused -> macro-unsafe }T
-T{ s" macro: zz-2 ( x y -- y x ) >r ;macro" ' evaluate refused -> macro-unsafe }T
-T{ s" macro: zz-3 ( -- x ) r@ ;macro" ' evaluate refused -> macro-unsafe }T
-T{ s" macro: zz-4 ( -- n ) i ;macro" ' evaluate refused -> macro-unsafe }T
-T{ s" macro: zz-5 ( x -- x ) {: x :} x ;macro" ' evaluate refused -> macro-unsafe }T
-T{ s" macro: zz-6 ( -- ) recurse ;macro" ' evaluate refused -> macro-unsafe }T
-T{ s" macro: zz-7 ( x -- ) ; ;macro" ' evaluate refused -> macro-unsafe }T
+T{ s" rt-macro: zz-1 ( x -- x ) dup if exit then ;macro" ' evaluate refused -> macro-unsafe }T
+T{ s" rt-macro: zz-2 ( x y -- y x ) >r ;macro" ' evaluate refused -> macro-unsafe }T
+T{ s" rt-macro: zz-3 ( -- x ) r@ ;macro" ' evaluate refused -> macro-unsafe }T
+T{ s" rt-macro: zz-4 ( -- n ) i ;macro" ' evaluate refused -> macro-unsafe }T
+T{ s" rt-macro: zz-5 ( x -- x ) {: x :} x ;macro" ' evaluate refused -> macro-unsafe }T
+T{ s" rt-macro: zz-6 ( -- ) recurse ;macro" ' evaluate refused -> macro-unsafe }T
+T{ s" rt-macro: zz-7 ( x -- ) ; ;macro" ' evaluate refused -> macro-unsafe }T
 \ In capitals too, as Gforth finds names (review of tr-speed, L1), and the rarer four.
-T{ s" macro: zz-9 ( x -- x ) DUP IF EXIT THEN ;macro" ' evaluate refused -> macro-unsafe }T
-T{ s" macro: zz-10 ( x -- x ) >R R> ;macro" ' evaluate refused -> macro-unsafe }T
-T{ s" macro: zz-11 ( -- n ) k ;macro" ' evaluate refused -> macro-unsafe }T
-T{ s" macro: zz-12 ( -- n ) i' ;macro" ' evaluate refused -> macro-unsafe }T
-T{ s" macro: zz-13 ( x n -- ) n>r ;macro" ' evaluate refused -> macro-unsafe }T
-T{ s" macro: zz-14 ( -- x n ) nr> ;macro" ' evaluate refused -> macro-unsafe }T
+T{ s" rt-macro: zz-9 ( x -- x ) DUP IF EXIT THEN ;macro" ' evaluate refused -> macro-unsafe }T
+T{ s" rt-macro: zz-10 ( x -- x ) >R R> ;macro" ' evaluate refused -> macro-unsafe }T
+T{ s" rt-macro: zz-11 ( -- n ) k ;macro" ' evaluate refused -> macro-unsafe }T
+T{ s" rt-macro: zz-12 ( -- n ) i' ;macro" ' evaluate refused -> macro-unsafe }T
+T{ s" rt-macro: zz-13 ( x n -- ) n>r ;macro" ' evaluate refused -> macro-unsafe }T
+T{ s" rt-macro: zz-14 ( -- x n ) nr> ;macro" ' evaluate refused -> macro-unsafe }T
 \ COMPILE, compiles a body in place where the library does (lib/macro.fs, in-place?: no call,
 \ the word it meets is not entered), and its xt still runs it.
 T{ 7 ' box execute 7 :noname box ; execute -> 15 15 }T
-macro: zz-depth ( -- n ) rp@ ;macro
+rt-macro: zz-depth ( -- n ) rp@ ;macro
 : zz-around ( -- n n ) rp@ zz-depth ;
 T{ zz-around = -> in-place? }T
 cr .( src/rt: every inline form agrees with its reference) cr

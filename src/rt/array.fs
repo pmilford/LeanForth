@@ -51,10 +51,10 @@ lf-rt set-current
 : alloc-array ( size capacity -- a )
   dup 1 cells /array object-bytes tag-array 0 rot alloc-object tuck array-m-capacity !
   tuck array-m-size ! ;
-macro: array-size ( a -- n ) array-m-size @ ;macro
+rt-macro: array-size ( a -- n ) array-m-size @ ;macro
 : array-capacity ( a -- n ) array-m-capacity @ ;
 \ lean_array_get_size: the size as a Nat.
-macro: array-get-size ( a -- x ) array-m-size @ box ;macro
+rt-macro: array-get-size ( a -- x ) array-m-size @ box ;macro
 : mk-empty-array ( -- a ) 0 0 alloc-array ;
 \ lean_mk_empty_array_with_capacity (borrows x): a capacity that is not a scalar is out
 \ of memory.
@@ -80,8 +80,8 @@ lf-rt set-current
 : copy-array ( a -- r ) false copy-expand-array ;
 : ensure-exclusive-array ( a -- r ) ['] copy-array ensure-exclusive ;
 \ Reads: borrowed (get-core) and counted up (uget, fget, get).
-macro: array-get-core ( a i -- x ) cells + array-cptr @ ;macro
-macro: array-uget ( a i -- x ) array-get-core dup inc ;macro
+rt-macro: array-get-core ( a i -- x ) cells + array-cptr @ ;macro
+rt-macro: array-uget ( a i -- x ) array-get-core dup inc ;macro
 \ xt ( i*x elem -- j*x ) on each element of a, borrowed, in order (ctor.fs's list-each for
 \ an Array); a is borrowed too, and must not be changed by xt.
 : array-each ( i*x a xt -- j*x ) {: a xt :}
@@ -90,7 +90,7 @@ macro: array-uget ( a i -- x ) array-get-core dup inc ;macro
 \ (borrowed), in order; 0 when every answer is 0 (ctor.fs's list-first for an Array).
 : array-first ( i*x a xt -- i*x y | i*x 0 ) {: a xt :} a array-size 0 ?do
   a i array-get-core xt execute ?dup if unloop exit then loop 0 ;
-macro: array-fget ( a i -- x ) unbox array-uget ;macro
+rt-macro: array-fget ( a i -- x ) unbox array-uget ;macro
 : array-get ( def a i -- x )
   in-array? if array-fget nip exit then 2drop dup inc index-panic ;
 \ Writes (consume a and v): in place when a is exclusive, the old element counted down.
@@ -164,7 +164,7 @@ lf-rt set-current
 : alloc-sarray ( elem-size size capacity -- a )
   rot 2dup /sarray object-bytes tag-sarray -rot alloc-object tuck sarray-m-capacity !
   tuck sarray-m-size ! ;
-macro: sarray-size ( a -- n ) sarray-m-size @ ;macro
+rt-macro: sarray-size ( a -- n ) sarray-m-size @ ;macro
 : sarray-capacity ( a -- n ) sarray-m-capacity @ ;
 lf-rt-private set-current
 : byte-slot ( a i -- addr ) swap sarray-cptr + ;
@@ -206,7 +206,7 @@ lf-rt set-current
 \ ---- ByteArray (lean_*byte_array*)
 : mk-empty-byte-array ( x -- a ) 1 0 rot unbox alloc-sarray ;
 : byte-array-size ( a -- x ) sarray-size box ;
-macro: byte-array-uget ( a i -- u ) swap sarray-cptr + c@ ;macro
+rt-macro: byte-array-uget ( a i -- u ) swap sarray-cptr + c@ ;macro
 : byte-array-fget ( a i -- u ) unbox byte-array-uget ;
 : byte-array-get ( a i -- u ) ['] byte-array-fget ?sarray-get ;
 : byte-array-uset ( a i u -- r ) >r own-at byte-slot r> swap c! ;

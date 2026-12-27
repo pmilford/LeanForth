@@ -49,7 +49,7 @@ shadowed and 223 exports are bound:
 
 | File | What | Lean source |
 |---|---|---|
-| `words.fs` | the word lists, the checking switch, the inline table (`macro:`, on `src/lib/macro.fs`), the template generator (`gen-macro`, `gen-table`) | — |
+| `words.fs` | the word lists, the checking switch, the inline table (`rt-macro:`, on `src/lib/macro.fs`), the template generator (`gen-macro`, `gen-table`) | — |
 | `heap.fs` | the runtime's state: one record per context (`rt-heap`), its field words | — |
 | `object.fs` | header bits, tags, boxed scalars `n*2+1`, allocation by size class, heartbeats, counts (`inc`, `dec`, `is-exclusive`, `is-shared`, `mark-persistent`), frees by worklist | lean.h 120-700, object.cpp `lean_del_core` |
 | `ctor.fs` | constructors, scalar fields (`ctor-get-uint8` .. `ctor-set-float32`), boxing of `UInt32`/`UInt64`/`USize`/`Float` | lean.h 700-900 |
@@ -141,12 +141,12 @@ are bit patterns moved through memory to Gforth's float stack.
 
 ## Inline forms and the checking variant
 
-`macro: NAME ( in -- out ) BODY ;macro` is the library's word (`src/lib/macro.fs`,
+`rt-macro: NAME ( in -- out ) BODY ;macro` is the library's `macro:` (`src/lib/macro.fs`,
 [FORTH_LIBRARY.md](FORTH_LIBRARY.md#short-words-compiled-in-place)) with a table
 beside it: it defines `NAME` as `: NAME BODY ;` and, in `lf-rt-inline`,
 an immediate `NAME` that compiles `BODY` in place, for the bodies of other
 entries and the tests: compiled Lean code does not search it, it gets the body from the
-reference ("On Gforth 1.0", below). `BODY`'s words are resolved once, when `macro:` runs, in
+reference ("On Gforth 1.0", below). `BODY`'s words are resolved once, when `rt-macro:` runs, in
 the order the reference is compiled in with `lf-rt-inline` first (Gforth's `]] ... [[`), so an
 inline use compiles the same code whatever the search order where it is used
 (`tests/rt/inline.fs` puts a word list with its own `and`, `+` and `unbox` first), and an
@@ -162,8 +162,8 @@ On Gforth 1.0 the reference is compiled in place as well: its optimizer (Gforth'
 compiles `BODY` wherever `COMPILE,` or the text interpreter meets `NAME`, so the runtime's own
 words, the kernel bridge and the code made from Lean's seeds (`src/il/emit.fs`) hold the body
 and not a call; `' NAME` is still an ordinary word. On Gforth 0.7.3 they call it. Because a
-body lands inside another word, `macro:` refuses one that uses `EXIT`, `RECURSE`, the return
-stack, a loop's index, locals or a word that reads the source (THROW `macro-unsafe`, -4104).
+body lands inside another word, `rt-macro:` refuses one that uses `EXIT`, `RECURSE`, the return
+stack, a loop's index, locals or an immediate word but the control flow (THROW `macro-unsafe`, -4104).
 While Gforth counts coverage the uses are calls too, so that every block of a body is counted
 where it is written. Which words are entries is a matter of size: each
 file compiles the bodies it needs at their first use, about 0.4 µs a

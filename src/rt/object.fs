@@ -68,9 +68,9 @@ rt-open
 
 lf-rt set-current
 \ ---- Values (lean.h lean_is_scalar, lean_box, lean_unbox)
-macro: scalar? ( x -- flag ) 1 and 0<> ;macro
-macro: box ( n -- x ) 2* 1+ ;macro
-macro: unbox ( x -- n ) 1 rshift ;macro
+rt-macro: scalar? ( x -- flag ) 1 and 0<> ;macro
+rt-macro: box ( n -- x ) 2* 1+ ;macro
+rt-macro: unbox ( x -- n ) 1 rshift ;macro
 
 \ ---- The header
 243 constant max-ctor-tag
@@ -82,9 +82,9 @@ macro: unbox ( x -- n ) 1 rshift ;macro
 \ The header of a new object, count 1.
 : object-header ( tag other size -- header )
   32 lshift 1 or swap 48 lshift or swap 56 lshift or ;
-macro: ptr-tag ( o -- tag ) @ 56 rshift ;macro
-macro: ptr-other ( o -- u ) @ 48 rshift 255 and ;macro
-macro: rc@ ( o -- rc ) @ rc-mask and ;macro
+rt-macro: ptr-tag ( o -- tag ) @ 56 rshift ;macro
+rt-macro: ptr-other ( o -- u ) @ 48 rshift 255 and ;macro
+rt-macro: rc@ ( o -- rc ) @ rc-mask and ;macro
 \ lean_obj_tag: a scalar's value, else the object's tag.
 : obj-tag ( x -- tag ) dup 1 and if 1 rshift else @ 56 rshift then ;
 : cs-sz ( o -- u ) @ 32 rshift 65535 and ;
@@ -152,14 +152,14 @@ begin-structure /external   \ lean_external_object; a class is ( finalize-xt for
 end-structure
 
 \ Fields of the kinds the allocator and the worklist need.
-macro: ctor-num-objs ( o -- n ) @ 48 rshift 255 and ;macro
-macro: ctor-obj-cptr ( o -- addr ) /ctor + ;macro
-macro: closure-arity ( o -- n ) closure-shape @ 65535 and ;macro
-macro: closure-num-fixed ( o -- n ) closure-shape @ 16 rshift 65535 and ;macro
-macro: closure-arg-cptr ( o -- addr ) /closure + ;macro
-macro: array-cptr ( o -- addr ) /array + ;macro
-macro: sarray-cptr ( o -- addr ) /sarray + ;macro
-macro: string-cptr ( o -- addr ) /string-object + ;macro
+rt-macro: ctor-num-objs ( o -- n ) @ 48 rshift 255 and ;macro
+rt-macro: ctor-obj-cptr ( o -- addr ) /ctor + ;macro
+rt-macro: closure-arity ( o -- n ) closure-shape @ 65535 and ;macro
+rt-macro: closure-num-fixed ( o -- n ) closure-shape @ 16 rshift 65535 and ;macro
+rt-macro: closure-arg-cptr ( o -- addr ) /closure + ;macro
+rt-macro: array-cptr ( o -- addr ) /array + ;macro
+rt-macro: sarray-cptr ( o -- addr ) /sarray + ;macro
+rt-macro: string-cptr ( o -- addr ) /string-object + ;macro
 : sarray-elem-size ( o -- n ) ptr-other 127 and ;
 \ Byte sizes (lean_array_byte_size and the others): the fixed part and the data.
 : closure-byte-size ( o -- n ) closure-num-fixed cells /closure + ;
@@ -195,11 +195,11 @@ page-bytes negate constant page-mask
 \ The class of a size in bytes, a whole number of cells: its offset, bytes cell / 1-
 \ /class *, without the division.
 /class cell / constant class-scale
-macro: size-offset ( bytes -- offset ) class-scale * /class - ;macro
-macro: size-class ( bytes -- class ) size-offset classes + ;macro
-macro: class-alloc ( class -- o )
+rt-macro: size-offset ( bytes -- offset ) class-scale * /class - ;macro
+rt-macro: size-class ( bytes -- class ) size-offset classes + ;macro
+rt-macro: class-alloc ( class -- o )
   dup class-free @ ?dup if tuck @ swap class-free ! else bump then ;macro
-macro: page-of ( o -- page ) page-mask and ;macro
+rt-macro: page-of ( o -- page ) page-mask and ;macro
 \ Memory for an object of bytes (cell aligned): a slot of its class, or ALLOCATE above
 \ 4,096.
 : obtain ( bytes -- o )
@@ -255,8 +255,8 @@ lf-rt-private set-current
 \ ---- The worklist of objects to free (object.cpp 281-335): linked through the header's
 \ low 48 bits, keeping m_other and m_tag.
 1 48 lshift 1- constant link-mask
-macro: link! ( next o -- ) dup @ link-mask invert and rot or swap ! ;macro
-macro: link@ ( o -- next ) @ link-mask and ;macro
+rt-macro: link! ( next o -- ) dup @ link-mask invert and rot or swap ! ;macro
+rt-macro: link@ ( o -- next ) @ link-mask and ;macro
 \ dec of a child of a dying object: the child joins the worklist when its count reaches 0.
 : dec-child ( todo x -- todo' )
   dup scalar? if drop exit then ?ck ck-live
@@ -275,7 +275,7 @@ create kind-fields ( tag-promise .. tag-reserved )
   ' no-fields , ' no-fields , ' no-fields , ' thunk-fields ,
   ' value-field , ' value-field , ' no-fields , ' no-fields ,
 : other-fields ( o -- addr n ) kind-fields by-kind ;
-macro: ctor-fields ( o -- addr n ) dup ctor-obj-cptr swap ctor-num-objs ;macro
+rt-macro: ctor-fields ( o -- addr n ) dup ctor-obj-cptr swap ctor-num-objs ;macro
 \ lean_del_core: the children's counts down, then the object's memory back. The loop is
 \ cells-each's written out: with cells-each, freeing trees of pairs takes 27 % more
 \ instructions (2026-12-25).
@@ -316,8 +316,8 @@ lf-rt set-current
 : dec ( x -- )
   dup 1 and if drop exit then ?ck ck-live dup rc@ 1 u> if -1 swap +! exit then dec-last ;
 \ lean_is_exclusive (count 1), and IR's isShared, its negation; 1 or 0.
-macro: is-exclusive ( o -- u8 ) @ rc-mask and 1 = 1 and ;macro
-macro: is-shared ( o -- u8 ) @ rc-mask and 1 <> 1 and ;macro
+rt-macro: is-exclusive ( o -- u8 ) @ rc-mask and 1 = 1 and ;macro
+rt-macro: is-shared ( o -- u8 ) @ rc-mask and 1 <> 1 and ;macro
 : is-persistent ( o -- flag ) rc@ 0= ;
 lf-rt-private set-current
 \ An object made exclusive (lean_ensure_exclusive_*): o itself when it is, else the copy
