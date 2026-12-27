@@ -137,7 +137,8 @@ name, so these are not supported, status 2; the messages say nothing against the
 - `LeanForth's kernel used the constant 'M.q' of another environment that the file's code used, and this one lacks it, or has another` (files with a
   `module` header): an import hides `q` from the file, or shows it without its body; the second environment has it, or its body, and the kernel met it again in a
   declaration of the file. Lean's kernel would not find it there, so LeanForth's answer does not count. A question to the kernel is refused for the same reason.
-  So a file that Lean accepts can get status 2 here: one whose code expects Lean's error at that place, for example.
+  So a file that Lean accepts can get status 2 here: one whose code expects Lean's error at that place, for example. Or status 1, when the kernel met `q` in the file's own environment first
+  and then again in the second one, which has it: `rejected: LeanForth's kernel refused it (rejected: unknown constant)` is then not true of the declaration (plan row 9.4.9zzn).
 
 In a file with a `module` header a declaration that was checked over a second environment's constant is not supported, even when the
 file imports an equal one: `it uses 'Claim', which was not this file's import when it was elaborated`.

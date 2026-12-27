@@ -350,3 +350,11 @@ old = '''one-constant? 0= else'''
 new = '''<> else'''
 test = "$GFORTH tests/bridge/session.fs"
 reason = "an equal constant in another object is taken for another one"
+
+[[fault]]
+id = "assume-stray-nameless"
+file = "src/bridge/session.fs"
+old = '''else 2drop false then then  n dec ;'''
+new = '''else 2drop true then then  n dec ;'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "a library slot whose name the session does not hold is taken for another Environment's constant"

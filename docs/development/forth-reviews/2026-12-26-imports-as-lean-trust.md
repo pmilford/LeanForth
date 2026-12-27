@@ -515,4 +515,6 @@ By the author of the branch, 2026-12-27.
 - **`PB`, without a header:** not repaired. Plan row 9.4.9zzn, a line in ELAB.md's known differences, and the case `another-body-no-header`, which holds the present status 0. The same is so with `--trust-imports`,
   where the rule is off too: `FB` and `FM` get 6 there, as `EF`, `EG` and `EJ` do.
 - **`EK` and `Rev`:** ELAB.md says that a file that Lean accepts can get status 2 there.
+- **Found while testing B3, not repaired:** a hidden name that the kernel met first in the file's own Environment stays a mere name in a second one that has it. A right declaration there is told "rejected: unknown constant", status 1 where Lean
+  gives 0 (case `another-bare-first`). In the mirror of `FM` with such a name the file gets 1, as in Lean, so no status 0 comes of it in what was tried. Plan row 9.4.9zzn; a repair would be new code in the rule, so it needs a look of its own.
 - **The list for the owner** (Lean refuses, `elab` gives 0) is now `UR1`, `UR2`, `UR3`, `BR1` and `PB`, in ELAB.md and in ADR 0024.

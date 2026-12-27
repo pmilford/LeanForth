@@ -400,6 +400,9 @@ the-w dec
 : s-over-w ( -- decl ) s" s" type0 prop 1 def ;
 T{ ks-close  both ks-enter  gone ks-need  cl-ok?  ks-leave  one s-over-w added?  one by-w added? strayed?
    -> outcome-ok true true false true }T
+\ A session that went on has the library's slots without their names: no other Environment's either.
+T{ ks-close  full thm-unit added?  ks-go-on  full ks-enter  0 ks-library?  0 stray?  ks-leave
+   -> true outcome-ok true false }T
 \ Without an Environment, as where ks-over!'s find serves the imports, none lacks one.
 variable far   : from-far ( name -- cinfo | 0 ) far @ found-in ;
 : over-far ( kenv -- ) far !  ['] from-far ['] ks-library? 0 ks-over!  true ks-assumes! ;

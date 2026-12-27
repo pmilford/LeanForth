@@ -13,7 +13,7 @@
 # hidden proof gives 6 there: that is what the switch does not check, and why the status is never 0.
 # The first check takes every import unchecked, and a constant that the file does not see is a name there (ADR 0024, the amendment "the
 # first check takes imports as Lean does"): the cases assumed-*, blocks-*, hidden-*, another-*. hidden-name-projected, -asked and -answered hold a
-# known difference from Lean (plan row 9.4.9zzi), and so do binder-name-asked and another-body-no-header.
+# known difference from Lean (plan row 9.4.9zzi), and so do binder-name-asked, another-body-no-header and another-bare-first (9.4.9zzn).
 === module A
 module
 public section
@@ -2686,6 +2686,22 @@ run_cmd liftCoreM do
   tried "other" (← withBody 7) (sameAs `x (mkConst `overBody) (nat 7))
   declareAnswer (match Kernel.isDefEq (← getEnv) {} (mkConst `overBody) (nat 7) with | .ok b => b | .error _ => false)
 theorem isTrue : answer = true := rfl
+=== case another-bare-first
+status 1
+says x: rejected: LeanForth's kernel refused it (rejected: unknown constant)
+prints other: no
+trusted 6
+module
+import Hides
+meta import Others
+public meta import Lean
+open Lean Elab Command
+/- a known difference (plan row 9.4.9zzn): q was a mere name first, and stays one where another Environment has it -/
+theorem apart : True := trivial
+set_option Elab.async false in
+run_cmd liftCoreM do
+  tried "first" (← own) (sameAs `x0 (mkConst `overQ) (nat 3))
+  tried "other" (← withQ 3) (sameAs `x (mkConst `overQ) (nat 3))
 === case seen-unsafe-namesake
 status 2
 says t: not supported yet by LeanForth: it uses the imported 'A': two constants named 'A', in SeenU and LeftS
