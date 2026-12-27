@@ -62,9 +62,12 @@ end-structure
   s" Lean.LocalContext.empty" elab-constant counted  sy sy-options @ counted
   r> cinfo-type counted io-mk-world expression-shown ;
 : flat-text ( format -- s ) no-width box 0 box 0 box format-shown ;
-\ A character that the report may not hold shows as its number (name-text.fs).
+\ A character that the report may not hold shows as its number (name-text.fs); the breaks
+\ between Lean's lines are none.
+: lines-plain? ( c-addr u -- flag )
+  true -rot [: ( flag c-addr u -- flag' ) tr-rule? and ;] lines-each ;
 : plain-text ( s -- s' )
-  dup string-text tr-rule? if exit then
+  dup string-text lines-plain? if exit then
   dup string-text nt-text 0= if out-of-memory then msg-new swap dec ;
 : statement-of ( cinfo -- s )
   shown-type dup io-result-is-ok if io-result-take-value flat-text plain-text

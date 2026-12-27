@@ -93,11 +93,31 @@ T{ s" def f := lean[ a ]lean end f" s\" def f :=\n               a\n" gives -> t
 T{ s" " result s"  " result s" /- x -/ \ y" result -> text-ended text-ended text-ended }T
 T{ s" def f := 1 end f " 2dup 0 command-read drop read-to command-read -> text-ended }T
 
-\ ---- Names that Lean may add: of the header alone, once, no known or own one.
-variable strangers   : stranger-counted ( a-addr -- ) 2@ nip strangers +! ;
-: strangers# ( c-addr u -- n ) result drop 0 strangers ! ['] stranger-counted strangers-each strangers @ ;
-T{ s" def f Nat explicit: x mm mm = nnn = x = := other end f" strangers# -> 5 }T
-T{ s" def f Nat explicit: x x := other end f" strangers# -> 0 }T
+\ ---- What is told of a command: its name's place, its header's variables in order (one twice
+\ too), how many Lean texts it has, and whether its header has one.
+create listed 40 allot   variable listed#
+: listed+ ( a-addr -- ) 2@ tuck listed listed# @ + swap move listed# +! ;
+: variables$ ( c-addr u -- c-addr' u' )
+  result drop 0 listed# !  ['] listed+ variables-each listed listed# @ ;
+T{ s" def f Nat explicit:[ b a ] Nat explicit: h Nat explicit: a mm := other end f" variables$ s" baha" is=
+   -> true }T
+T{ s" def f mm := other end f" variables$ nip -> 0 }T
+T{ s"  /- c -/ def f := 1 end f" result drop command-place s" lean[ open Nat ]lean" result drop lean-parts
+   -> 13 1 }T
+: leans ( c-addr u -- n flag ) result drop lean-parts header-lean? ;
+T{ s" def f lean[ a ]lean := lean[ b ]lean end f" leans s" def f 1 := lean[ b ]lean end f" leans
+   s" def f 1 := 2 end f" leans s" lean[ a ]lean" leans -> 2 true 1 false 0 false 1 false }T
+\ Its own name takes its variables' values, unless one of them has that name.
+T{ s" def f Nat explicit: f := f end f" s" def f ( f : Nat ) := f" gives -> true }T
+
+\ ---- The first place of a whole text that does not show, turns the text round or is not
+\ UTF-8: in a comment or a Lean text too. A CR stands before an LF alone.
+T{ s" def" bad-place s" " bad-place s\" a\r\nb\tc\n\n" bad-place s\" \xc3\xa9 \xe2\x88\x80" bad-place
+   -> -1 -1 -1 -1 }T
+T{ s\" \\ a\rdef" bad-place s\" a\n\\ b\r\r\nc" bad-place s\" a\r" bad-place -> 3 5 1 }T
+T{ s\" a\n /- \xe2\x80\xae -/" bad-place s\" lean[ \x01 ]lean" bad-place s\" \xef\xbb\xbfa" bad-place
+   -> 6 6 0 }T
+T{ s\" a\xff" bad-place s\" ab\xef\xbf\xbd\x01" bad-place s\" a\x01\xef\xbf\xbd" bad-place -> 1 2 1 }T
 
 \ ---- Refusals, each at its place.
 T{ s" def f 1 double + := 1 end f" s" a value is missing: '+' takes 2, and 1 stand before it"

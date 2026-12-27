@@ -311,8 +311,12 @@ defer passed-over? ( "text" c-addr u -- flag )
   none-taken ;
 : refused ( code -- ) dup refused-throw <> if throw then drop recovered ;
 \ ---- The bytes of a whole text.
-: line-bad ( c-addr u -- n | -1 )
-  2dup text-line-end >r nip r> if text-cr-drop then lfa-bad-offset ;
+\ (Lean's reader of files puts U+FFFD for each byte that is not UTF-8.)
+: replaced-byte ( c-addr u -- n | -1 )
+  over >r s\" \xef\xbf\xbd" search nip r> swap if - else 2drop -1 then ;
+: line-bad ( c-addr u -- n | -1 )   \ the first of either
+  2dup text-line-end >r nip r> if text-cr-drop then
+  2dup lfa-bad-offset -rot replaced-byte  2dup or 0< if max else min then ;
 : line-behind ( c-addr u from -- from' )
   dup >r /string text-line-end drop 1+ r> + ;
 lf-text set-current
