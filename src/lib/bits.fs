@@ -59,12 +59,13 @@ count-cell-bits constant cell-bits
 \ Bit i of one cell of flags, i below cell-bits.
 : mask-bit? ( mask i -- flag ) rshift 1 and 0<> ;
 lf-lib-private set-current
-\ Bit i's cell and its mask in it.
-: bit-cell ( i a-addr -- a-addr' mask )
-  over cell-bits / cells + swap cell-bits mod 1 swap lshift ;
+cell-bits log2-ceiling constant cell-shift   \ 6 for 64 bits
+\ Bit i's cell and its mask in it, i >= 0.
+macro: bit-cell ( i a-addr -- a-addr' mask )
+  over cell-shift rshift cells + swap cell-bits 1- and 1 swap lshift ;macro
 lf-lib set-current
 \ Bit i of the set at a-addr: read, set, clear.
-: bit@ ( i a-addr -- flag ) bit-cell swap @ and 0<> ;
+macro: bit@ ( i a-addr -- flag ) bit-cell swap @ and 0<> ;macro
 : bit-on ( i a-addr -- ) bit-cell over @ or swap ! ;
 : bit-off ( i a-addr -- ) bit-cell invert over @ and swap ! ;
 lf-lib-private set-current

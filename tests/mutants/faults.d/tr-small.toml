@@ -1,0 +1,52 @@
+# Planted faults of branch tr-small (2026-12-27): module files relocated by words in place
+# (src/rt/region.fs), the seeds' bodies passed over at the start (src/il/seed-read.fs,
+# src/il/load.fs) and the numbers of fields (src/lib/decimal.fs); read with faults.toml as one
+# list (scripts/mutants.py).
+
+[[fault]]
+id = "small-region-fixed-part-unasked"
+file = "src/rt/region.fs"
+old = ''': fixed-head ( w -- w ) cell head at-obj dup big? if region-head head else drop then ;'''
+new = ''': fixed-head ( w -- w ) cell head ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "an array cut after its header is read past the file's end"
+
+[[fault]]
+id = "small-region-header-unasked"
+file = "src/rt/region.fs"
+old = ''': fixed-head ( w -- w ) cell head at-obj'''
+new = ''': fixed-head ( w -- w ) at-obj'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "an object's header cut by the file's end is read"
+
+[[fault]]
+id = "small-region-inside-object"
+file = "src/rt/region.fs"
+old = '''macro: marked? ( view off -- flag ) 3 rshift swap view-bits @ bit@ ;macro'''
+new = '''macro: marked? ( view off -- flag ) 2drop true ;macro'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "a pointer into the middle of an object is taken for one"
+
+[[fault]]
+id = "small-region-unaligned"
+file = "src/rt/region.fs"
+old = '''  2dup swap view-size @ u< over 7 and 0= and ;macro'''
+new = '''  2dup swap view-size @ u< ;macro'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "a pointer between two cells is rounded down to an object"
+
+[[fault]]
+id = "small-region-past-end"
+file = "src/rt/region.fs"
+old = '''macro: room ( w bytes -- w bytes ) over remaining over u< 0 ?refuse ;macro'''
+new = '''macro: room ( w bytes -- w bytes ) ;macro'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "an object that runs past the end of the file is read"
+
+[[fault]]
+id = "small-region-big-unsettled"
+file = "src/rt/region.fs"
+old = '''persistent dup big? if settle-big then over own mark ;'''
+new = '''persistent over own mark ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "a string without its end and a big number in GMP's layout go through"

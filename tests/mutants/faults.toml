@@ -18842,8 +18842,8 @@ reason = "a bit set one cell short: the reach tables and the feed's map write pa
 [[fault]]
 id = "lib-bits-bit-cell-off"
 file = "src/lib/bits.fs"
-old = '''  over cell-bits / cells + swap cell-bits mod 1 swap lshift ;'''
-new = '''  over cell-bits 1- / cells + swap cell-bits mod 1 swap lshift ;'''
+old = '''  over cell-shift rshift cells + swap cell-bits 1- and 1 swap lshift ;macro'''
+new = '''  over cell-shift 1- rshift cells + swap cell-bits 1- and 1 swap lshift ;macro'''
 test = "$GFORTH tests/lib/bits.fs"
 reason = "bits past the first cell land in the wrong cell"
 
