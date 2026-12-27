@@ -1,0 +1,122 @@
+\ What a LeanForth text asks of Lean's environment (docs/design/LEANFORTH_TEXT.md, sections 3
+\ and 4): how many values a library name takes, and how tightly a sign binds. Untrusted, as
+\ src/text/read.fs: a wrong answer makes a wrong command, which Lean reads and the kernel
+\ checks.
+\
+\   asking ( pmctx xt -- )      xt ( -- ) with the environment, options, namespace and opened
+\       namespaces of a ParserModuleContext (borrowed): takes-of and sign-of ask those
+\   explicit-arguments ( type -- n )  the explicit arguments that a type shows (borrowed):
+\       its foralls as written, a definition not unfolded, optional and `by` ones left out
+\
+\ A name is found as Lean finds one (Lean.ResolveName.resolveGlobalName: the namespace, the
+\ opened ones, private names); one that Lean would read as a constant and fields of its value,
+\ x.y of x, is unknown here. A sign is a notation of the grammar in force (scoped and local
+\ ones too), whose node is named term_SIGN_ and whose descriptor Lean evaluates. Where two
+\ have the sign, parentheses serve for both: the least level, and the most each side asks.
+\ The signs of Lean's own source are rows.fs's.
+\
+\ Example (the seeds of Lean loaded and bound; tests/text/ask.fs):
+\   pmctx [: s" Nat.le_add_left" takes-of . ;] asking   \ prints 2
+\
+\ State: one record in the task's context, ak, during asking. Lean's own exceptions pass
+\ through as its runtime throws them.
+
+base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
+require ./rows.fs
+require ../rt/interp.fs
+require ../bridge/decl.fs
+
+bridge-open
+import: name-of-text String.toName ( s -- name )
+import: names-meant Lean.ResolveName.resolveGlobalName ( env opts ns opens name -- list )
+import: constant-found Lean.Environment.find? ( env name u8 -- option )
+import: syntax-kinds Lean.Parser.getSyntaxNodeKinds ( env -- list )
+text-open
+begin-structure /asked
+  field: ak-context      \ the ParserModuleContext (borrowed), or 0
+  field: ak-level        \ the sign asked for: what the notations found so far need
+  field: ak-left
+  field: ak-right
+end-structure
+/asked context-record: ak
+: asked ( i -- x ) ak ak-context @ swap ctor-get ;   \ a field of the context, borrowed
+: asked-env ( -- env ) 0 asked ;
+: asked-options ( -- opts ) 1 asked ;
+
+\ ---- A name's explicit arguments.
+\ (T := v and T := by t are written by Lean when they are left out.)
+: left-out-mark? ( name -- flag )
+  dup s" optParam" last-part? swap s" autoParam" last-part? or ;
+: left-out? ( domain -- flag )
+  peeled-spine drop dup expr-kind k-const = if const-name left-out-mark? else drop false then ;
+: explicit? ( forall -- flag )
+  dup binding-info 0= if binding-domain left-out? 0= else drop false then ;
+lf-text set-current
+: explicit-arguments ( type -- n )
+  0 swap begin peeled dup expr-kind k-pi = while
+    dup explicit? 1 and rot + swap binding-body repeat drop ;
+lf-text-private set-current
+: count-of ( name -- n )   \ of a constant that is there
+  asked-env counted swap counted 0 constant-found option-take
+  dup cinfo-val val-type explicit-arguments swap dec ;
+: joined ( n1 n2 -- n )   \ of two meanings of a name
+  over takes-unknown = if nip exit then  2dup = if drop else 2drop takes-two then ;
+: meaning ( n pair -- n' )   \ (name, fields): fields are no part of a library name
+  dup tl scalar? if hd count-of joined else drop then ;
+: meanings ( c-addr u -- list )
+  mk-string name-of-text {: name :}
+  asked-env counted asked-options 2 asked counted 3 asked counted name names-meant ;
+:noname ( c-addr u -- n )
+  meanings takes-unknown over ['] meaning list-each swap dec ; is takes-of
+
+\ ---- How a sign binds.
+\ The parts of a ParserDescr: how Lean's constructors number them.
+2 constant descr-binary   4 constant descr-trailing   7 constant descr-cat
+: descr-value ( name -- descr | 0 )   \ evaluated by Lean, owned; 0 when it cannot be
+  asked-env asked-options rot eval-const
+  dup obj-tag if 0 take-field else dec 0 then ;
+\ The level at which a descriptor reads its last term; 0 also when it ends otherwise.
+: last-part ( descr -- descr' )
+  begin dup scalar? 0= while dup obj-tag descr-binary = while 2 ctor-get repeat then ;
+: last-level ( descr -- n | -1 )
+  last-part dup scalar? if drop -1 exit then
+  dup obj-tag descr-cat = if 1 ctor-get unbox else drop -1 then ;
+\ The notation needs no more than these: the least level, the most of a side.
+: least! ( n a-addr -- ) dup @ rot min swap ! ;
+: most! ( n a-addr -- ) dup @ rot max swap ! ;
+: infix-noted ( descr -- )
+  dup 3 ctor-get last-level dup 0< if 2drop exit then ak ak-right most!
+  dup 1 ctor-get unbox ak ak-level least!  2 ctor-get unbox ak ak-left most! ;
+: trailing? ( descr -- flag ) dup scalar? if drop false else obj-tag descr-trailing = then ;
+: notation-noted ( name -- )
+  descr-value ?dup 0= if exit then  dup trailing? if dup infix-noted then dec ;
+\ term_SIGN_, or with _1 and so on when that name was taken.
+: counted-up? ( c-addr u -- flag )
+  dup 0= if 2drop true exit then
+  over c@ [char] _ = if 1 /string decimal-digits? else 2drop false then ;
+: behind ( c-addr u prefix-addr prefix-u -- c-addr' u' true | false )
+  {: a u p n :}  a u p n string-prefix? if a u n /string true else false then ;
+: kind-of? ( c-addr u sign-addr sign-u -- flag )
+  2>r s" term_" behind 0= if 2r> 2drop false exit then
+  2r> behind 0= if false exit then
+  s" _" behind if counted-up? else false then ;
+: names-sign? ( sign-addr sign-u name -- flag )
+  dup scalar? if drop 2drop false exit then  dup name-str? 0= if drop 2drop false exit then
+  name-last string-text 2swap kind-of? ;
+: kind-tried ( c-addr u name -- c-addr u )
+  3dup names-sign? if notation-noted else drop then ;
+: notations-asked ( c-addr u -- )
+  max-n ak ak-level !  0 ak ak-left !  0 ak ak-right !
+  asked-env counted syntax-kinds {: kinds :}
+  kinds ['] kind-tried list-each 2drop  kinds dec ;
+:noname ( c-addr u -- level left right true | false )
+  2dup sign-row? if 2>r >r 2drop r> 2r> true exit then
+  notations-asked  ak ak-level @ dup max-n = if drop false exit then
+  ak ak-left @ ak ak-right @ true ; is sign-of
+
+lf-text set-current
+: asking ( i*x pmctx xt -- j*x )
+  ak ak-context @ >r  swap ak ak-context !  catch  r> ak ak-context !  throw ;
+text-close
+bridge-close
+base !   \ the BASE this file was loaded with

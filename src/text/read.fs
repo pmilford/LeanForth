@@ -58,6 +58,7 @@ begin-structure /reading
   field: rd-phase
   field: rd-command             \ the command so far, a piece
   field: rd-done                \ true: it is whole
+  field: rd-closing             \ true: its `end` was read
   field: rd-doc                 \ the doc comment before it, or 0
   2 cells +field rd-name        \ the name it declares
   field: rd-explicit            \ how many explicit variables its header has
@@ -99,15 +100,29 @@ end-structure
 : name? ( c-addr u -- flag )
   dup 0= if nip exit then  2dup s" «" string-prefix? if 2drop true exit then
   lean-char drop lean-id-first? ;
+\ Whether all of a token is one name: letters, digits and dots, anything between « and ».
+$ab constant quote-opens   $bb constant quote-closes
+: name-step ( quoted? code -- quoted?' flag )
+  dup quote-opens = if 2drop true true exit then
+  dup quote-closes = if 2drop false true exit then
+  over if drop true else dup [char] . = swap lean-id-rest? or then ;
+: all-name? ( c-addr u -- flag )
+  false begin over while >r 2dup lean-char swap r> swap name-step 0= if
+    2drop 2drop false exit then >r /string r> repeat 2drop drop true ;
+: ?all-name ( c-addr u -- )
+  all-name? 0= s" this is not one name: put blanks between names and signs, or write Lean text in lean[ and ]lean"
+  ?refuse ;
 : here-token ( -- p ) the-token rd rd-from @ rd rd-to @ token ;
 \ A token of Lean's that a word of the text stands for, at that word's place.
 : stands-for ( c-addr u -- p ) rd rd-from @ rd rd-to @ token ;
 
 \ ---- Values: pieces on the data stack, above the floor.
-: refuse-few ( -- )
-  s" a value is missing: '" why+ the-token why+ s" ' takes more than stand before it" refuse ;
 : values ( -- n ) depth rd rd-floor @ - ;
-: ?values ( n -- ) values 1- > if refuse-few then ;
+: count+ ( n -- ) n>decimal why+ ;
+: refuse-few ( needed there -- )
+  s" a value is missing: '" why+ the-token why+ s" ' takes " why+ swap count+
+  s" , and " why+ count+ s"  stand before it" refuse ;
+: ?values ( n -- ) values 1- 2dup > if refuse-few then 2drop ;
 : ?open ( -- )
   rd rd-phase @ between = s" a command begins with theorem, def or lean[" ?refuse ;
 \ A function's argument, and a command's term or type.
@@ -117,7 +132,7 @@ end-structure
   level-lead closed whole rot level-lead nothing placed part+ swap argument part+ ;
 \ f with the n values below it as its arguments, the first the deepest.
 : applied-to ( v1 .. vn f n -- p )
-  dup 2 + ?values  dup 0= if drop exit then
+  dup 0= if drop exit then
   level-lead closed whole swap 0 ?do rot argument +part loop swap +part ;
 : signed ( a b level left right -- p )
   {: a b level left right :}  b right nothing placed {: b' :}
@@ -143,14 +158,14 @@ end-structure
   2dup variable? if 2drop 0 exit then
   2dup own-name? if 2drop rd rd-explicit @ exit then
   2dup takes-of ?one-count dup takes-unknown = if drop stranger 0 else nip nip then ;
-: name-value ( v1 .. vn c-addr u -- v ) ?open takes >r here-token r> applied-to ;
+: name-value ( v1 .. vn c-addr u -- v ) ?open takes dup ?values here-token swap applied-to ;
 : sign-value ( a b c-addr u -- v )
   ?open 2dup sign-of 0= if
     s" '" why+ why+ s" ' is no word of a LeanForth text, no name, and no sign between two values" refuse then
   {: level left right :} 2drop  2 ?values level left right signed ;
 : number-value ( -- v ) ?open here-token ;
 : name-token ( "name" -- c-addr u )
-  next-token 2dup name? 0= s" a name must stand here" ?refuse ;
+  next-token 2dup name? 0= s" a name must stand here" ?refuse  2dup ?all-name ;
 
 \ ---- Declarations.
 : command+ ( p -- ) rd rd-command @ swap part+ rd rd-command ! ;
@@ -181,7 +196,8 @@ end-structure
 : ?names ( n -- ) rd rd-explicit @ = s" a name must stand between the brackets" ?refuse ;
 : binder-names ( binder "names ]" -- binder )
   begin next-token 2dup s" ]" is? 0= while
-    2dup name? 0= s" only names stand here, up to ']'" ?refuse binder-name repeat 2drop ;
+    2dup name? 0= s" only names stand here, up to ']'" ?refuse 2dup ?all-name binder-name
+  repeat 2drop ;
 : binders ( T "names ]" -- )
   ?header 1 ?values rd rd-explicit @ >r binder-new binder-names r> ?names binder-done ;
 \ One value or none is on the stack, else the first is one too many: its place is told.
@@ -199,7 +215,7 @@ end-structure
   own-name? if exit then  s" this must be '" why+ rd rd-name 2@ why+
   s" ', the name of the command that is open" refuse ;
 : ended ( v "name" -- )   \ end
-  ?in-body s" one value stands before 'end'" ?at-most-one 1 ?values alone command+
+  true rd rd-closing !  ?in-body s" one value stands before 'end'" ?at-most-one 1 ?values alone command+
   name-token ?own-end  true rd rd-done ! ;
 
 \ ---- Lean text, and comments.
@@ -241,14 +257,14 @@ end-structure
 : token-run ( i*v c-addr u -- j*v )
   2dup spelling ?dup if nip nip execute exit then
   2dup decimal-digits? if 2drop number-value exit then
-  2dup name? if name-value else sign-value then ;
+  2dup name? if 2dup ?all-name name-value else sign-value then ;
 : ?finished ( -- )
   rd rd-phase @ between = rd rd-doc @ 0= and if exit then
   s" the text ends inside '" why+ rd rd-name 2@ why+ s" '" refuse ;
 : command-made ( -- flag )   \ false: the text has ended
   begin rd rd-done @ 0= while next-token dup 0= if 2drop ?finished false exit then token-run
   repeat true ;
-\ After a refusal: behind `end NAME`, or at the next word that begins a command. Comments,
+\ After a refusal: behind the command's `end NAME`, or at the next word that begins a command. Comments,
 \ and in an open declaration Lean text, are passed over; one that does not end takes all.
 defer command-begins? ( c-addr u -- flag )     \ both in rows.fs
 defer passed-over? ( "text" c-addr u -- flag )
@@ -260,6 +276,7 @@ defer passed-over? ( "text" c-addr u -- flag )
     2dup token! 2dup passed-over? if 2drop else end-passed? if exit then then repeat 2drop ;
 \ (A second refusal on the way is not told: the first one's text and place stay.)
 : recovered ( -- )
+  rd rd-closing @ if the-token end-passed? drop exit then
   rd rd-why slab-count rd rd-why-from @ 2>r  ['] recovering catch
   2r> rd rd-why-from ! rd rd-why slab-cut
   dup refused-throw = if drop rd rd-text 2@ nip read-to! else throw then ;
@@ -268,7 +285,7 @@ defer passed-over? ( "text" c-addr u -- flag )
   1 chars rd rd-why slab-ready  rd rd-why slab-clear ;
 : reading-new ( c-addr u from -- )
   slabs-ready pieces-clear read-to! 2dup rd rd-text 2! pieces-text!
-  between rd rd-phase ! false rd rd-done ! 0 rd rd-doc ! none-taken ;
+  between rd rd-phase !  false rd rd-done !  false rd rd-closing ! 0 rd rd-doc ! none-taken ;
 : refused ( code -- ) dup refused-throw <> if throw then drop recovered ;
 lf-text set-current
 : command-read ( c-addr u from -- n )

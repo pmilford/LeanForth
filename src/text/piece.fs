@@ -20,7 +20,8 @@
 \   place-at ( offset -- place )         the token of that text at a byte offset, a record:
 \                                        place-made, place-size, place-from, place-to,
 \                                        place-raw; places-each ( xt -- )
-\   text-place ( offset -- from )        its place in the LeanForth text
+\   text-place ( offset -- from )        its place in the LeanForth text; text-end
+\                                        ( offset -- to ) of the end of a token of Lean's
 \
 \ Parentheses are Lean's own two rules (PrettyPrinter/Parenthesizer.lean, 35-55): the piece
 \ binds less tightly than its place asks, or its open right end would read on over the sign
@@ -175,6 +176,9 @@ lf-text set-current
 : text-place ( offset -- from )
   dup place-at tuck place-made @ - over place-to @ 2 pick place-from @ - min
   swap place-from @ + ;
+\ The same for the end of a token of Lean's, the offset after its last byte.
+: text-end ( offset -- to )
+  1- dup place-at dup place-raw @ if drop text-place 1+ else nip place-to @ then ;
 \ xt ( i*x place -- j*x ) on each token of the text, in order.
 : places-each ( i*x xt -- j*x )
   pc pc-places slab-count 0 ?do
