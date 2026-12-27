@@ -544,6 +544,10 @@ T{ ' make-plus1 stub-f info-maker !  stub-f function-stub  stub-f info-xt @ 41 s
 T{ stub-f made stub-f = makes @ -> true 1 }T   \ made once
 \ A maker that THROWs stays, and runs again at the next use.
 : make-throw ( info -- ) 1 makes +! drop -4498 throw ;
+\ A function's word replaced: made first, the old word is what comes back, calls find the new.
+s" Stub.r" info-make constant stub-r   0 makes !
+T{ ' make-plus1 stub-r info-maker !  ' noop stub-r function-replaced ' plus1 =
+   41 stub-r info-xt @ execute makes @ -> true 41 1 }T
 s" Stub.t" info-make constant stub-t
 T{ ' make-throw stub-t info-maker !  stub-t function-stub  0 makes !
    7 stub-t info-xt @ catch nip 7 stub-t info-xt @ catch nip makes @ -> -4498 -4498 2 }T
@@ -1071,6 +1075,7 @@ T{ 0 sweep-load 40 sweep-load -> outcome-full outcome-ok }T   \ past the last al
 : q-seed ( -- c-addr u ) seed{ s" M Sealed.B 0" l+ s" Q Sealed.q 1" l+ s" end 1 0 0" l+ }seed ;
 1000000 load-new drop constant ld2
 T{ lean-code-sealed? lean-code-seal lean-code-sealed? -> false true }T
+T{ ' noop stub-r ' function-replaced catch nip nip 0<> stub-r info-xt @ ' plus1 = -> true false }T
 T{ new-seed true ld2 load-seed q-seed true ld2 load-seed -> outcome-invalid outcome-invalid }T
 T{ s" Sealed.f" info-find s" Sealed.q" info-find -> 0 0 }T
 \ The whole seal (review tr-s1 M1): a seed of export records alone, an

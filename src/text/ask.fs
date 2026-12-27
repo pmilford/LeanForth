@@ -8,6 +8,7 @@
 \       those
 \   explicit-arguments ( type -- n )  the explicit arguments that a type shows (borrowed):
 \       its foralls as written, a definition not unfolded, optional and `by` ones left out
+\   tagged? ( x tag -- flag )  whether x is an object (no scalar) of that constructor
 \
 \ A name is found as Lean finds one (Lean.ResolveName.resolveGlobalName: the namespace,
 \ the opened ones, private names); one that Lean would read as a constant and fields of
@@ -19,7 +20,8 @@
 \ Example (the seeds of Lean loaded and bound; tests/text/lean.fs):
 \   pmctx [: s" Nat.le_add_left" takes-of . ;] asking   \ prints 2
 \
-\ State: one record in the task's context, ak, during asking. Lean's own exceptions pass
+\ State: one record in the task's context, ak, during asking: so one question at a time
+\ within a context, and `sign-of` is not re-entrant there. Lean's own exceptions pass
 \ through as its runtime throws them.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
@@ -34,6 +36,10 @@ import: names-meant Lean.ResolveName.resolveGlobalName ( env opts ns opens name 
 import: constant-found Lean.Environment.find? ( env name u8 -- option )
 import: syntax-kinds Lean.Parser.getSyntaxNodeKinds ( env -- list )
 text-open
+lf-text set-current
+\ Whether a value of Lean's is an object of that constructor.
+: tagged? ( x tag -- flag ) over scalar? if 2drop false else swap obj-tag = then ;
+lf-text-private set-current
 begin-structure /asked
   field: ak-context      \ the ParserModuleContext (borrowed), or 0
   field: ak-level        \ the sign asked for: what the notations found so far need
@@ -56,8 +62,7 @@ end-structure
   dup binding-info 0= if binding-domain left-out? 0= else drop false then ;
 lf-text set-current
 : explicit-arguments ( type -- n )
-  0 swap begin peeled dup expr-kind k-pi = while
-    dup explicit? 1 and rot + swap binding-body repeat drop ;
+  0 swap [: ( n forall -- n' ) explicit? 1 and + ;] foralls-each ;
 lf-text-private set-current
 : count-of ( name -- n )   \ of a constant that is there
   asked-env counted swap counted 0 constant-found option-take
@@ -88,8 +93,7 @@ lf-text-private set-current
 : infix-noted ( descr -- )
   dup 3 ctor-get last-level dup 0< if 2drop exit then ak ak-right most!
   dup 1 ctor-get unbox ak ak-level least!  2 ctor-get unbox ak ak-left most! ;
-: trailing? ( descr -- flag )
-  dup scalar? if drop false else obj-tag descr-trailing = then ;
+: trailing? ( descr -- flag ) descr-trailing tagged? ;
 : notation-noted ( name -- )
   descr-value ?dup 0= if exit then  dup trailing? if dup infix-noted then dec ;
 \ term_SIGN_, or with _1 and so on when that name was taken.

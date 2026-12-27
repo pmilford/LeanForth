@@ -1,0 +1,5 @@
+bidi.lf:1:16: error: the file is refused: a character that does not show, turns the text or is no UTF-8
+
+---- LeanForth's report ----
+not accepted: Lean reported errors (above); no declaration counts as accepted
+status 1

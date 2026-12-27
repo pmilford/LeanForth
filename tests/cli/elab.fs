@@ -27,6 +27,10 @@ defer header-read'   ' noop is header-read'   \ done when they are asked for
 defer path-read'   ' noop is path-read'       \ done when LEAN_PATH is
 variable main   variable opts   \ what runFrontend was given
 variable printer-fails   \ Lean's printer gives an error
+variable printed-text    \ what it gives else, a String
+variable printing'   variable printing-options'   \ its Environment, its options
+variable used-names'     \ the constants of every type, an Array of names
+variable imported'       \ the constants that the imports' Environment has, a List of names
 \ A private name is _private.NAME here.
 : private? ( name -- flag )
   name-pre dup scalar? if drop false else name-last string-text s" _private" compare 0= then ;
@@ -81,10 +85,16 @@ get-current lean-code set-current
 : Lean.Name.isInternalDetail ( name -- u8 )   \ (one that ends in a number: no)
   dup name-last scalar? if drop 0 exit then
   dup private? swap name-last string-text s" match_1" compare 0= or 1 and ;
-\ Lean's printer (of LeanForth texts, src/cli/text.fs): one text for all, or an error.
+\ Lean's printer (of LeanForth texts, src/cli/statement.fs): one text for all, or an error; the
+\ Environment that it gets and its options are kept.
+: Lean.Environment.ofKernelEnv ( kenv -- env ) dup printing' ! ;
+: Lean.Environment.find? ( env name u8 -- option )
+  drop nip imported' @ [: ( n m -- n m | n 0 ) 2dup name-eq 0= if drop 0 then ;] list-first nip
+  if 0 box option-some else 0 box then ;
+: Lean.Expr.getUsedConstants ( e -- names ) dec used-names' @ counted ;
 : Lean.PrettyPrinter.ppExprLegacy ( env mctx lctx opts e w -- r )
-  drop 4 0 do dec loop dec  printer-fails @
-  if s" no" mk-string 18 ctor-1 1 ctor-1 else s\" a \"b\"\nc" mk-string 3 ctor-1 0 ctor-1 then ;   \ (Format.text)
+  drop dec printing-options' ! 3 0 do dec loop  printer-fails @
+  if s" no" mk-string 18 ctor-1 1 ctor-1 else printed-text @ counted 3 ctor-1 0 ctor-1 then ;   \ (Format.text)
 set-current
 bridge-bind
 get-order  lf-il-private order+
@@ -1287,30 +1297,101 @@ T{ ' broken-stops s" is not written yet; and the kernel's session stopped: nothi
    -> 5 true }T
 T{ ' broken-stops s\" \"accepted\":0," by-json -> 5 true }T
 
-\ ---- A LeanForth text (src/cli/text.fs): after each verdict what the declaration says, for a
-\ file whose name ends in .lf alone.
+\ ---- A LeanForth text (src/cli/text.fs, src/cli/statement.fs): after each verdict what the
+\ declaration says, for a file whose name ends in .lf alone.
+s\" a \"b\"\nc" mk-string printed-text !  mk-empty-array used-names' !  0 box imported' !
+variable file'   : names ( name1 .. namen n -- list ) 0 box swap 0 ?do list-cons loop ;
+defer lf-records ( -- )   ' noop is lf-records
 get-order  lf-text-private order+  lf-text order+
-: added! ( name c-addr u -- ) mk-string 0 ctor-2 tx tx-added held+ ;
-\ (The theorem t binds x; y is no name of its statement, and u is another's.)
-: names-added ( -- )
-  mk-empty-array tx tx-added !  s" t" nm s" x" added!  s" t" nm s" y" added!  s" u" nm s" x" added! ;
+\ A theorem or def that the text declares: the names that it binds, and whether the header has
+\ words alone (true), at the offset 0.
+: declares ( bound-names n words? name -- )
+  >r 1 and box >r names mk-empty-array swap [: counted array-push ;] list-each
+  r> r> swap >r 0 box rot r> 0 4 0 ctor-n record-kept ;
+: text-read ( -- )   \ a text that was read to its end, with 3 Lean texts
+  mk-empty-array tx tx-order !  1 1 tx tx-by-name memo-init drop
+  0 box env @ 0 environment as-env tx tx-imports !  true tx tx-ended !  3 tx tx-lean !  lf-records ;
+: read-short ( -- ) false tx tx-ended ! ;
 set-order
-: lf-ran ( -- n ) s" f.lf" el el-file 2!  names-added ran ;
-: lf-says ( xt c-addr u -- n flag ) 2>r fresh ['] lf-ran >string-execute 2r> holds ;
+\ (The records are made when the front end has run, before the report.)
+: lf-file ( -- ) file' @ execute text-read ;
+: lf-says ( xt c-addr u -- n flag )
+  2>r file' ! ['] lf-file fresh s" f.lf" el el-file 2! ['] ran >string-execute 2r> holds ;
 : lf-by-json ( xt c-addr u -- n flag )
-  2>r fresh true el el-json ! ['] lf-ran >string-execute 2r> holds ;
+  2>r file' ! ['] lf-file fresh s" f.lf" el el-file 2! true el el-json ! ['] ran >string-execute
+  2r> holds ;
 : proves-t ( -- )   \ forall x : Prop, x -> x
   s" t"  prop 0 bv 1 bv all all  prop 0 bv 0 bv lam lam  thm add 0 ends ;
 T{ ' good s\" all checked in this run\n  type: a \\\"b\\\"\\nc\n" lf-says -> 0 true }T
-T{ ' good s" type: " says ' good s" statement" by-json -> 0 false 0 false }T
-T{ ' proves-t s\" \n  proved: a \\\"b\\\"\\nc\n    x was not declared in the text: Lean added it\naccepted: " lf-says
+T{ ' good s" type: " says ' good s" statement" by-json ' good s" Lean texts" says -> 0 false 0 false 0 false }T
+T{ ' good s\" \nLean texts in the file, between lean[ and ]lean: 3; one can change what the words after it mean\naccepted: " lf-says
    -> 0 true }T
-T{ ' proves-t s\" \"statement\":\"a \\\"b\\\"\\nc\",\"addedVariables\":[\"x\"],\"axioms\":[]" lf-by-json -> 0 true }T
+T{ ' good s\" \"leanTexts\":3" lf-by-json -> 0 true }T
+
+\ The variables that Lean added: here all of the type's before the last x.
+: binds-x ( -- ) s" x" nm 1 true s" t" nm declares ;
+' binds-x is lf-records
+T{ ' proves-t s\" \n  proved: a \\\"b\\\"\\nc\n    x is not declared in this header: Lean or a `variable` of the file added it\nLean texts" lf-says
+   -> 0 true }T
+T{ ' proves-t s\" \"statement\":\"a \\\"b\\\"\\nc\",\"ofThisFile\":[],\"addedVariables\":[\"x\"],\"axioms\":[]" lf-by-json
+   -> 0 true }T
+: binds-first ( -- ) s" x" nm 1 false s" t" nm declares ;   ' binds-first is lf-records
+T{ ' proves-t s" is not declared in this header" lf-says -> 0 false }T
+
+\ A theorem or def of the text that is no constant, a text that was not read to its end: no
+\ report calls that accepted.
+: one-more ( -- ) binds-first  0 true s" lost" nm declares ;   ' one-more is lf-records
+T{ ' proves-t s" accepted: 1" lf-says ' proves-t s" internal fault; nothing of the file counts" lf-says -> 5 false 5 true }T
+' read-short is lf-records  T{ ' proves-t s" internal fault; nothing of the file counts" lf-says -> 5 true }T
+' noop is lf-records
+
+\ The Environment that prints: the constants of the finished file in the imports' kernel
+\ Environment; and the options that leave nothing out come last.
+T{ ' proves-t s" t: accepted" lf-says  printing' @ 0 ctor-get el el-env @ 0 ctor-get = -> 0 true true }T
+T{ printing' @ 5 ctor-get tx tx-imports @ base-of 5 ctor-get = printing' @ el el-env @ = -> true false }T
+T{ printing-options' @ dup hd string-text s" pp.maxSteps=1000000000" compare swap tl dup
+   hd string-text s" pp.proofs=true" compare swap tl hd string-text s" pp.deepTerms=true" compare -> 0 0 0 }T
+
+\ The constants of the file that the type uses, those of the imports not.
+mk-empty-array s" imp" nm array-push s" mine" nm array-push s" ours" nm array-push used-names' !
+s" imp" nm 1 names imported' !
+T{ ' proves-t s\" c\n    uses of this file: mine, ours\n" lf-says
+   ' proves-t s\" \"ofThisFile\":[\"mine\",\"ours\"]" lf-by-json -> 0 true 0 true }T
+mk-empty-array used-names' !
+
+\ A statement of 2,000 characters is whole; a longer one is cut and says so, and JSON has it
+\ all. One that Lean's printer shortens says that too.
+: xs ( n -- s ) 0 0 mk-string swap 0 ?do s" é" msg+ loop ;
+2000 xs printed-text !
+T{ ' proves-t s" cut:" lf-says -> 0 false }T
+2001 xs printed-text !
+T{ ' proves-t s\" é\n    cut: the first 2000 of 2001 characters; --json has them all\n" lf-says
+   ' proves-t 2001 xs string-text lf-by-json ' proves-t 2001 xs string-text lf-says -> 0 true 0 true 0 false }T
+s" a ⋯" mk-string printed-text !
+T{ ' proves-t s\" \n  proved: a ⋯\n    Lean's printer leaves out what stands as ⋯\n" lf-says -> 0 true }T
+\ A character that turns the line round shows as its number.
+s\" a\xe2\x80\xaeb" mk-string printed-text !
+T{ ' proves-t s\" \n  proved: a\\\\u{202E}b\n" lf-says -> 0 true }T
+s\" a \"b\"\nc" mk-string printed-text !
+
 \ One that rests on an axiom outside the allowlist is not called proved; a helper of the
-\ elaborator's has no such line.
+\ elaborator's has no such line, but for one that the text itself declares.
 : by-axiom ( -- ) ax-A add s" d" nm deep-thm add 0 ends ;
 T{ ' by-axiom s\" \n  states: a " lf-says ' by-axiom s\" \n  proved: " lf-says -> 6 true 6 false }T
 T{ ' by-helper s" t.match_1: accepted" lf-says ' by-helper s" states: " lf-says -> 6 true 6 false }T
+: names-helper ( -- ) 0 true s" t" nm s" match_1" nm. declares ;   ' names-helper is lf-records
+T{ ' by-helper s\" t.match_1: accepted; NOT PROVED: depends on A" lf-says ' by-helper s" states: " lf-says
+   -> 6 true 6 true }T
+' noop is lf-records
+\ Nor is one that was not checked in full (--trust-imports), or in a run that stopped early.
+: lf-trusts ( xt c-addr u -- n flag )
+  2>r file' ! 1 header ! ['] lf-file fresh s" f.lf" el el-file 2! true el el-trust !
+  ['] ran >string-execute 0 header ! 2r> holds ;
+T{ ' proves-t s\" \n  states: a " lf-trusts ' proves-t s" proved: " lf-trusts -> 6 true 6 false }T
+\ (Stopped behind the first check: the statements were made.)
+: stops-late ( -- ) s" the time was up" mk-string el el-why ! ;   ' stops-late is lf-records
+T{ ' proves-t s\" \n  states: a " lf-says ' proves-t s" proved: " lf-says -> 0 true 0 false }T
+' noop is lf-records
 \ Lean's printer can fail: the verdict stays.
 printer-fails on
 T{ ' proves-t s\" \n  proved: (Lean's printer gives an error)\n" lf-says -> 0 true }T

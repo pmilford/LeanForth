@@ -6,6 +6,7 @@ swap: accepted; axioms: none; uses 5 imported constants, all checked in this run
   type: (α β : Type) → α × β → β × α
 double_pos: accepted; axioms: none; uses 88 imported constants, all checked in this run
   proved: ∀ (a : Nat), 0 < a → 0 < double a
+    uses of this file: double
 apart: accepted; axioms: propext; uses 97 imported constants, all checked in this run
   proved: ∀ (a b c : Nat), (a + b) * c = a * c + b * c
 right_first: accepted; axioms: none; uses 42 imported constants, all checked in this run
@@ -28,10 +29,14 @@ Deep.base: accepted; axioms: none; uses 9 imported constants, all checked in thi
   type: Nat
 Deep.own: accepted; axioms: none; uses 52 imported constants, all checked in this run
   proved: ∀ (n : Nat), n + Deep.base = Deep.base + n
+    uses of this file: Deep.base
 outside: accepted; axioms: none; uses 12 imported constants, all checked in this run
   proved: Deep.base = 3
+    uses of this file: Deep.base
 again: accepted; axioms: none; uses 33 imported constants, all checked in this run
   proved: ∀ (n : Nat), n = double n → double n = n
+    uses of this file: double
+Lean texts in the file, between lean[ and ]lean: 3; one can change what the words after it mean
 accepted: 16 declarations; refused: 0
 imported constants: 193 reached and checked in this run; the other 65779 were not reached and not checked
 status 0

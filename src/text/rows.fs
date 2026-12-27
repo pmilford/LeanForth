@@ -83,7 +83,7 @@ name-table: openers
 : opener ( "word" -- ) parse-name openers name-entry ;
 opener theorem   opener def   opener /--   opener /-!
 :noname ( c-addr u -- flag )
-  2dup lean-opener lfa-token= if 2drop rd rd-phase @ between = exit then
+  2dup lean-opener lfa-token= if 2drop between? exit then
   openers name-table-find 0<> ; is command-begins?
 :noname ( "text" c-addr u -- flag )
   2dup s" \" lfa-token= if 2drop line-skipped true exit then

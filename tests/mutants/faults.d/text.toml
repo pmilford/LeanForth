@@ -143,16 +143,179 @@ reason = "Lean's own parser reads the LeanForth text"
 
 [[fault]]
 id = "text-proved-with-axiom"
-file = "src/cli/text.fs"
+file = "src/cli/statement.fs"
 old = '''  called-proved? if s" proved"'''
 new = '''  drop true if s" proved"'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a statement that rests on an axiom outside the allowlist is called proved"
 
 [[fault]]
-id = "text-added-of-another"
-file = "src/cli/text.fs"
-old = '''dup >r name-eq r> dec'''
-new = '''dup >r name-eq drop true r> dec'''
+id = "text-proved-on-trust"
+file = "src/cli/statement.fs"
+old = '''proved? trusting? cut-short? or 0= and ;'''
+new = '''proved? ;'''
 test = "$GFORTH tests/cli/elab.fs"
-reason = "a declaration is said to have the variables that Lean added to another"
+reason = "a statement is called proved though the imports were believed, or the run stopped early"
+
+[[fault]]
+id = "text-word-hidden"
+file = "src/text/piece.fs"
+old = '''else place-met @ then ;'''
+new = '''else drop true then ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a word that Lean's tree does not have is passed over in silence"
+
+[[fault]]
+id = "text-lean-open"
+file = "src/text/piece.fs"
+old = '''place-raw @ if whole-node? else'''
+new = '''place-raw @ if drop true else'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a comment or bracket of one Lean text goes on into the next, and hides what stands between"
+
+[[fault]]
+id = "text-ends-early"
+file = "src/cli/text.fs"
+old = '''dup ends-reading? if drop last-told'''
+new = '''dup ends-reading? drop false if drop last-told'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "#exit ends the reading, and what follows is never read"
+
+[[fault]]
+id = "text-lost-silent"
+file = "src/cli/text.fs"
+old = '''record-name is-there? if drop exit then'''
+new = '''record-name is-there? drop true if drop exit then'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a theorem that a macro made another command of is missing without a word"
+
+[[fault]]
+id = "text-field-is-name"
+file = "src/cli/text.fs"
+old = '''  dup tl scalar? if
+'''
+new = '''  true if
+'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a field of another thing passes for the theorem of that name"
+
+[[fault]]
+id = "text-twice"
+file = "src/cli/text.fs"
+old = '''text-declared if twice-told'''
+new = '''text-declared drop false if twice-told'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a name declared twice is taken for one, and one of the two is not told"
+
+[[fault]]
+id = "text-root-name"
+file = "src/cli/text.fs"
+old = '''string-prefix? if 7 /string'''
+new = '''string-prefix? if 0 /string'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "_root_.g is looked for by a name that no constant has"
+
+[[fault]]
+id = "text-unseen-character"
+file = "src/cli/text.fs"
+old = '''input-text bad-place dup 0<'''
+new = '''input-text 2drop -1 dup 0<'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a character that turns the text round, or a CR in a comment, shows another text than is read"
+
+[[fault]]
+id = "text-byte-replaced"
+file = "src/text/read.fs"
+old = '''-rot replaced-byte  2dup or'''
+new = '''-rot 2drop -1  2dup or'''
+test = "$GFORTH tests/text/read.fs"
+reason = "a byte that is no UTF-8 is read as another character"
+
+[[fault]]
+id = "text-lock-off"
+file = "src/cli/statement.fs"
+old = '''0= if text-unread throw then ;'''
+new = '''0= drop ;'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a report counts a text that was not read to its end, or lacks one of its theorems"
+
+[[fault]]
+id = "text-own-notation-prints"
+file = "src/cli/statement.fs"
+old = '''  tx tx-imports @ counted to-kernel-env  el'''
+new = '''  el el-final @ counted to-kernel-env  el'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "the file's own notations and printers act on the statement that is shown"
+
+[[fault]]
+id = "text-deep-left-out"
+file = "src/cli/statement.fs"
+old = '''s" pp.deepTerms=true"'''
+new = '''s" pp.deepTerms=false"'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a deep part of a statement is left out"
+
+[[fault]]
+id = "text-cut-silent"
+file = "src/cli/statement.fs"
+old = '''n text-limit > if'''
+new = '''n drop false if'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a statement is cut, and nothing says so"
+
+[[fault]]
+id = "text-dots-silent"
+file = "src/cli/statement.fs"
+old = '''search nip nip if ."     Lean'''
+new = '''search nip nip drop false if ."     Lean'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "what Lean's printer left out is not told"
+
+[[fault]]
+id = "text-own-use-silent"
+file = "src/cli/statement.fs"
+old = '''dup imported? if drop else'''
+new = '''dup imported? drop true if drop else'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "an instance of the file gives a sign another meaning, and nothing says so"
+
+[[fault]]
+id = "text-added-silent"
+file = "src/cli/statement.fs"
+old = '''dup 0< if drop lead# else'''
+new = '''dup 0< if 2drop 0 else'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a variable that Lean added is not told"
+
+[[fault]]
+id = "text-first-fit"
+file = "src/cli/statement.fs"
+old = '''    dup 0< last? or if'''
+new = '''    dup 0< if'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a variable of the file with the name of the header's is not told"
+
+[[fault]]
+id = "text-turned-in-report"
+file = "src/cli/statement.fs"
+old = '''lines-plain? if exit then'''
+new = '''lines-plain? drop true if exit then'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a character of a statement turns a line of the report round"
+
+[[fault]]
+id = "text-own-name-counted"
+file = "src/cli/statement.fs"
+old = '''lf-file? if by-text 0<>'''
+new = '''lf-file? if by-text drop false'''
+test = "$GFORTH tests/cli/elab.fs"
+reason = "a theorem named as Lean names its helpers is only counted"
+
+[[fault]]
+id = "text-hook-sealed"
+file = "src/il/stubs.fs"
+old = '''  lean-code-sealed? abort" a function replaced after the program was sealed"
+'''
+new = ''''''
+test = "$GFORTH tests/il/il.fs"
+reason = "a function is replaced in a program that is sealed, where part of the calls keep the old one"

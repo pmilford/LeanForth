@@ -15,9 +15,15 @@
 \       text-ended, there is none; or text-refused, and refusal ( -- c-addr u from ) says
 \       why and where. read-to ( -- offset ) is where the next command is looked for:
 \       after a refusal, behind the command's `end NAME` or at the next command
-\   strangers-each ( xt -- )  xt ( a-addr -- ) on each name of the header, a text to 2@,
-\       that is neither declared there nor known: Lean may add it as a variable
-\   command-name ( -- c-addr u )  the name declared, or nothing
+\   command-name ( -- c-addr u )  the name declared, or nothing; command-place ( -- from )
+\       where it stands
+\   variables-each ( xt -- )  xt ( a-addr -- ) on each variable of the header, a text to
+\       2@, in order
+\   lean-parts ( -- n )  how many lean[ ]lean the command has; header-lean? ( -- flag )
+\       whether one stands before its `:=`
+\   bad-place ( c-addr u -- from | -1 )  of a whole text: the first character that does
+\       not show or turns the text round, a CR that ends no line, or bytes that are not
+\       UTF-8
 \
 \ Example, with sign-of and takes-of as tests/text/read.fs has them:
 \   s" theorem t  Nat explicit: a  a a =  :=  a rfl'  end t" 0 command-read .
@@ -63,12 +69,15 @@ begin-structure /reading
   field: rd-doc                 \ the doc comment before it, or 0
   2 cells +field rd-name        \ the name it declares
   field: rd-explicit            \ how many explicit variables its header has
-  /slab +field rd-locals        \ its variables, and names unknown in the header: texts
-  /slab +field rd-strangers
+  /slab +field rd-locals        \ its variables in order, texts
+  field: rd-lean                \ how many Lean texts the command has
+  field: rd-lean-header         \ true: one of them in its header
   /slab +field rd-why           \ the refusal's text, and its place
   field: rd-why-from
 end-structure
 /reading context-record: rd
+: between? ( -- flag ) rd rd-phase @ between = ;   \ no command is open
+: in-header? ( -- flag ) rd rd-phase @ in-header = ;
 
 \ ---- Refusals.
 : why+ ( c-addr u -- ) rd rd-why slab-append ?room ;
@@ -80,6 +89,7 @@ end-structure
 : read-to! ( offset -- ) rd rd-at ! ;
 : rest ( -- c-addr u ) rd rd-text 2@ rd rd-at @ /string ;
 : offset ( c-addr -- n ) rd rd-text 2@ drop - ;
+: read-to-here ( c-addr u -- ) drop offset read-to! ;   \ what is before it is read
 : span ( from to -- c-addr u ) over - rd rd-text 2@ drop rot + swap ;
 : here-place ( -- from to ) rd rd-from cell-pair@ ;   \ of the last token
 : the-token ( -- c-addr u ) here-place span ;
@@ -128,7 +138,7 @@ $ab constant quote-opens   $bb constant quote-closes
   s" , and " why+ count+ s"  stand before it" refuse ;
 : ?values ( n -- ) values 1- 2dup > if refuse-few then 2drop ;
 : ?open ( -- )
-  rd rd-phase @ between = s" a command begins with theorem, def or lean[" ?refuse ;
+  between? s" a command begins with theorem, def or lean[" ?refuse ;
 \ A function's argument, and a command's term or type.
 : argument ( p -- p' ) level-max nothing placed ;
 : alone ( p -- p' ) 0 nothing placed ;
@@ -147,11 +157,6 @@ $ab constant quote-opens   $bb constant quote-closes
 : named-at? ( c-addr u slab k -- c-addr u slab flag )
   {: a u slab k :}  a u slab  k slab slab-at 2@ a u lfa-token= ;
 : name-in? ( c-addr u slab -- flag ) dup slab-count ['] named-at? any? nip nip nip ;
-: name+ ( c-addr u slab -- )   \ once
-  {: a u slab :}  a u slab name-in? 0= if a u slab slab-2push ?room then ;
-: in-header? ( -- flag ) rd rd-phase @ in-header = ;
-\ (Lean adds an unknown name of the header as a variable, unless told otherwise.)
-: stranger ( c-addr u -- ) in-header? if rd rd-strangers name+ else 2drop then ;
 : ?one-count ( n -- n )
   dup takes-two <> if exit then
   s" two opened namespaces have this name, with other numbers of values:" why+
@@ -162,7 +167,7 @@ $ab constant quote-opens   $bb constant quote-closes
 : takes ( c-addr u -- n )
   2dup variable? if 2drop 0 exit then
   2dup own-name? if 2drop rd rd-explicit @ exit then
-  2dup takes-of ?one-count dup takes-unknown = if drop stranger 0 else nip nip then ;
+  takes-of ?one-count 0 max ;   \ (one that nobody knows takes none)
 : name-value ( v1 .. vn c-addr u -- v )
   ?open takes >r r@ ?values here-token r> applied-to ;
 : refuse-sign ( c-addr u -- )
@@ -179,10 +184,10 @@ $ab constant quote-opens   $bb constant quote-closes
 \ ---- Declarations.
 : command+ ( p -- ) rd rd-command @ swap part+ rd rd-command ! ;
 : none-taken ( -- ) 0 0 rd rd-name 2! 0 rd rd-explicit !
-  rd rd-locals slab-clear rd rd-strangers slab-clear ;
+  rd rd-locals slab-clear ;
 \ (The next command is then read from this word on.)
 : ?closed ( -- )
-  rd rd-phase @ between = if exit then
+  between? if exit then
   rd rd-from @ read-to!
   s" '" why+ rd rd-name 2@ why+ s" ' is not closed: 'end " why+ rd rd-name 2@ why+
   s" ' is missing before this word" refuse ;
@@ -196,7 +201,7 @@ $ab constant quote-opens   $bb constant quote-closes
   ?open in-header? 0= s" a variable of the declaration stands before its ':='" ?refuse ;
 : binder-new ( T -- T binder ) level-max closed whole s" (" stands-for part+ ;
 : binder-name ( binder c-addr u -- binder )
-  rd rd-locals name+  1 rd rd-explicit +!  here-token part+ ;
+  rd rd-locals slab-2push ?room  1 rd rd-explicit +!  here-token part+ ;
 : untyped? ( T -- flag ) piece-text s" _" lfa-token= ;
 \ (Nothing stands for the colon: it has the place of the type.)
 : typed ( p T -- p ) >r s" :" r@ piece-place drop dup token part+ r> alone part+ ;
@@ -219,7 +224,7 @@ $ab constant quote-opens   $bb constant quote-closes
   values if rd rd-command @ swap typed drop then
   here-token command+ in-body rd rd-phase ! ;
 : ?in-body ( -- )
-  rd rd-phase @ between = s" no command is open that this could end" ?refuse
+  between? s" no command is open that this could end" ?refuse
   in-header? s" ':=' and a value are missing before 'end'" ?refuse ;
 : ?own-end ( c-addr u -- )
   own-name? if exit then  s" this must be '" why+ rd rd-name 2@ why+
@@ -248,7 +253,8 @@ $ab constant quote-opens   $bb constant quote-closes
 : whole-command ( p -- ) command-new command+ true rd rd-done ! ;
 \ A command of Lean's where none is open, else a value.
 : lean-text ( "text" c-addr u -- | v )
-  rd rd-phase @ between = if none-taken lean-to whole-command else lean-to then ;
+  1 rd rd-lean +!  in-header? if true rd rd-lean-header ! then
+  between? if none-taken lean-to whole-command else lean-to then ;
 : line-skipped ( -- ) rest text-line-end drop rd rd-at +! ;
 \ A comment's end, the comments inside it passed over: the text after it.
 : comment-sign ( c-addr u -- n )   \ 1 where one begins, -1 where one ends, else 0
@@ -259,7 +265,7 @@ $ab constant quote-opens   $bb constant quote-closes
   1 -rot begin 2 pick over 0<> and while comment-step repeat rot 0= ;
 : comment-skipped ( -- )
   rest comment-rest 0= if 2drop s" no -/ ends this comment" refuse then
-  drop offset read-to! ;
+  read-to-here ;
 : comment-piece ( -- p )
   here-place comment-skipped drop rd rd-at @ lean-span ;
 : doc-comment ( -- )
@@ -273,7 +279,7 @@ $ab constant quote-opens   $bb constant quote-closes
   2dup decimal-digits? if 2drop itself exit then
   2dup name? if 2dup ?all-name name-value else sign-value then ;
 : ?finished ( -- )
-  rd rd-phase @ between = rd rd-doc @ 0= and if exit then
+  between? rd rd-doc @ 0= and if exit then
   s" the text ends inside '" why+ rd rd-name 2@ why+ s" '" refuse ;
 : command-made ( -- flag )   \ false: the text has ended
   begin rd rd-done @ 0= while
@@ -288,7 +294,7 @@ defer passed-over? ( "text" c-addr u -- flag )
   s" end" lfa-token= dup if rest lfa-token-of + offset read-to! then ;
 : recovering ( -- )
   begin rest lfa-token-of dup while
-    2dup command-begins? if drop offset read-to! exit then
+    2dup command-begins? if read-to-here exit then
     2dup token! 2dup passed-over? if 2drop else end-passed? if exit then then
   repeat 2drop ;
 \ (A second refusal on the way is not told: the first one's text and place stay.)
@@ -298,14 +304,25 @@ defer passed-over? ( "text" c-addr u -- flag )
   2r> rd rd-why-from ! rd rd-why slab-cut
   dup refused-throw = if drop rd rd-text 2@ nip read-to! else throw then ;
 : slabs-ready ( -- )
-  2 cells rd rd-locals slab-ready 2 cells rd rd-strangers slab-ready
-  1 chars rd rd-why slab-ready  rd rd-why slab-clear ;
+  2 cells rd rd-locals slab-ready  1 chars rd rd-why slab-ready  rd rd-why slab-clear ;
 : reading-new ( c-addr u from -- )
   slabs-ready pieces-clear read-to! 2dup rd rd-text 2! pieces-text!
+  0 rd rd-lean !  false rd rd-lean-header !
   between rd rd-phase !  false rd rd-done !  false rd rd-closing !  0 rd rd-doc !
   none-taken ;
 : refused ( code -- ) dup refused-throw <> if throw then drop recovered ;
+\ ---- The bytes of a whole text.
+\ (Lean's reader of files puts U+FFFD for each byte that is not UTF-8.)
+: replaced-byte ( c-addr u -- n | -1 )
+  over >r s\" \xef\xbf\xbd" search nip r> swap if - else 2drop -1 then ;
+: line-bad-offset ( c-addr u -- n | -1 )   \ the first of either
+  2dup lfa-bad-offset -rot replaced-byte  2dup or 0< if max else min then ;
+: line-bad ( at|0 c-addr u -- at'|0 )   \ a CR at the line's end is none
+  rot ?dup if nip nip exit then  text-cr-drop over -rot
+  line-bad-offset dup 0< if 2drop 0 else + then ;
 lf-text set-current
+: bad-place ( c-addr u -- from | -1 )
+  over >r 0 -rot ['] line-bad lines-each  dup if r> - else r> 2drop -1 then ;
 : command-read ( c-addr u from -- n )
   reading-new depth rd rd-floor !
   ['] command-made catch ?dup if refused text-refused exit then
@@ -314,6 +331,9 @@ lf-text set-current
 : command-name ( -- c-addr u ) rd rd-name 2@ ;
 : read-to ( -- offset ) rd rd-at @ ;
 : refusal ( -- c-addr u from ) rd rd-why slab-data rd rd-why-from @ ;
-: strangers-each ( i*x xt -- j*x ) rd rd-strangers slab-each ;
+: command-place ( -- from ) rd rd-name 2@ drop offset ;
+: variables-each ( i*x xt -- j*x ) rd rd-locals slab-each ;
+: lean-parts ( -- n ) rd rd-lean @ ;
+: header-lean? ( -- flag ) rd rd-lean-header @ ;
 text-close
 base !   \ the BASE this file was loaded with

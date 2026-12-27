@@ -112,6 +112,11 @@ lf-bridge-private set-current
 : peeled ( e -- e' ) begin dup marked? while mdata-expr repeat ;
 : peeled-spine ( e -- head n )
   0 swap begin peeled dup app? while app-fn swap 1+ swap repeat swap ;
+\ xt ( i*x forall -- j*x ) on each forall that e begins with, as written: no definition is
+\ unfolded; mdata is passed over.
+: foralls-each ( i*x e xt -- j*x )
+  {: e xt :}  begin e peeled to e  e expr-kind k-pi = while
+    e xt execute  e binding-body to e repeat ;
 lf-bridge set-current
 
 \ ---- the cached data (rt's expr-data: the scalar past the objects, a level's too)

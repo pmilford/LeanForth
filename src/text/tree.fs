@@ -21,6 +21,7 @@
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./piece.fs
+require ./ask.fs
 require ../lib/text-run.fs
 require ../rt/array.fs
 require ../bridge/expr.fs
@@ -42,11 +43,12 @@ end-structure
 \ ---- The tree. Syntax: missing (no object), node (info, kind, children), atom (info,
 \ text), ident (info, raw text, name, meanings).
 1 constant stx-node
+: node? ( stx -- flag ) stx-node tagged? ;
 : no-text ( offset -- substring )
   >r tr tr-input @ input-string counted r@ box r> box 0 ctor-3 ;
 : info-at ( from to -- info )   \ SourceInfo.original, without blanks around the token
   {: from to :} from no-text from box to no-text to box 0 4 0 ctor-n ;
-: original? ( info -- flag ) dup scalar? if drop false else obj-tag 0= then ;
+: original? ( info -- flag ) 0 tagged? ;
 : with-info ( stx info -- stx' )   \ (stx taken: its other fields are counted)
   swap {: stx :}  stx ctor-num-objs 1 ?do stx i ctor-get counted loop
   stx obj-tag stx ctor-num-objs 0 ctor-n  stx dec ;
@@ -77,6 +79,60 @@ defer placed-with-span ( stx -- stx' from to words? )
   dup obj-tag stx-node = if node-placed else leaf-placed then ; is placed-with-span
 lf-text set-current
 : tree-placed ( stx -- stx' ) placed-with-span drop 2drop ;
+
+\ Lean's own places of the tokens and nodes, told to piece.fs (before tree-placed).
+lf-text-private set-current
+defer told-span ( stx -- from to )   \ max-n 0 of nothing
+: leaf-told ( stx -- from to )
+  0 ctor-get dup original? 0= if drop max-n 0 exit then
+  dup 1 ctor-get unbox swap 3 ctor-get unbox  2dup token-met ;
+: child-told ( from to stx -- from' to' ) told-span rot max >r min r> ;
+: node-told ( stx -- from to )
+  max-n 0 rot 2 ctor-get ['] child-told array-each ;
+:noname ( stx -- from to )
+  dup scalar? if drop max-n 0 exit then
+  dup obj-tag stx-node = if node-told else leaf-told then
+  dup if 2dup node-met then ; is told-span
+lf-text set-current
+: tree-told ( stx -- ) told-span 2drop ;
+
+lf-text-private set-current
+\ ---- What a declaration's statement binds itself, at its beginning.
+3 constant stx-ident
+: child-of ( stx i -- stx' )   \ a missing one (no object) when there is none
+  over node? 0= if 2drop 0 box exit then
+  swap 2 ctor-get 2dup array-size < if swap array-get-core else 2drop 0 box then ;
+: kind-is? ( stx c-addr u -- flag )
+  {: stx a u :}  stx node? if stx 1 ctor-get a u last-part? else false then ;
+\ The first leaf that xt ( leaf -- flag ) accepts.
+defer leaf-seek ( xt leaf|0 stx -- xt leaf'|0 )
+:noname ( xt leaf|0 stx -- xt leaf'|0 )
+  over if drop exit then  dup scalar? if drop exit then
+  dup node? if 2 ctor-get ['] leaf-seek array-each exit then
+  nip 2dup swap execute 0= if drop 0 then ; is leaf-seek
+: first-leaf ( stx xt -- leaf | 0 ) swap 0 swap leaf-seek nip ;
+: atom-is? ( leaf c-addr u -- flag )
+  {: leaf a u :}  leaf obj-tag stx-ident = if false exit then
+  leaf 1 ctor-get string-text a u compare 0= ;
+: any-leaf ( leaf -- true ) drop true ;
+: name-leaf? ( leaf -- flag ) dup obj-tag stx-ident = swap s" _" atom-is? or ;
+: unwrapped ( stx -- stx' ) begin dup s" paren" kind-is? while 1 child-of repeat ;
+: binds-first? ( stx -- flag )
+  dup s" depArrow" kind-is? if drop true exit then
+  ['] any-leaf first-leaf dup 0= if exit then
+  dup s" ∀" atom-is? swap s" forall" atom-is? or ;
+\ The statement in the tree of a theorem or def, or a missing one. Lean's parser: the
+\ declaration's second part, its third (the signature), that one's second, behind the `:`.
+: statement-node ( stx -- stx' )
+  1 child-of 2 child-of 1 child-of
+  dup s" null" kind-is? if 0 child-of then  1 child-of ;
+lf-text set-current
+\ The first name that the statement itself binds (∀ x, or {x : T} -> ), a Name, borrowed;
+\ 0: it begins otherwise, or with a variable without a name.
+: bound-first ( stx -- name | 0 )
+  statement-node unwrapped dup binds-first? 0= if drop 0 exit then
+  ['] name-leaf? first-leaf dup 0= if exit then
+  dup obj-tag stx-ident = if 2 ctor-get else drop 0 then ;
 
 lf-text-private set-current
 \ ---- Messages.

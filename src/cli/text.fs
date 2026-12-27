@@ -10,12 +10,18 @@
 \ file Lean's text of one command is parsed by lean-parse as a text of its own, by the
 \ grammar in force; its tree gets the places of the .lf file. A command that has an error
 \ is told and left out, and reading goes on behind it.
-\ The statements. statements-made and .statement are elab.fs's hooks: Lean's printer runs
-\ code of the file's notations, so it runs before the report begins.
+\ Nothing of a text is passed over: a character that does not show, or that turns the text
+\ round, refuses the file (bad-place); Lean's tree of a command must have each of its
+\ words, and each of its Lean texts whole (tree-told, unmet); a command that ends Lean's
+\ reading (#exit, an import) is refused; and at the end each theorem and def that was read
+\ must be there, else its place is told: a macro of the file can make another command
+\ of it.
+\ What each declaration says is told by statement.fs, from what is kept here of each:
+\ text-declared ( name -- record | 0 ) and its fields.
 \
 \ Example:  bin/leanforth elab box.lf      \ docs/user/LF_TEXT.md
 \
-\ State: one record in the task's context, tx.
+\ State: one record in the task's context, tx, for one text in a run.
 
 base @ decimal
 require ./elab.fs
@@ -28,15 +34,17 @@ import: input-of-text Lean.Parser.mkInputContext._redArg ( s file normalize end 
 import: log-add Lean.MessageLog.add ( msg log -- log' )
 import: log-messages Lean.MessageLog.toArray ( log -- array )
 import: name-joined Lean.Name.append ( n1 n2 -- n )
-import: expression-shown Lean.PrettyPrinter.ppExprLegacy ( env mctx lctx opts e w -- r )
-import: format-shown Std.Format.pretty ( format width indent column -- s )
 lf-text order+ lf-text-private order+
 begin-structure /tx
   field: tx-input        \ the InputContext of the .lf file (borrowed), during a command
   field: tx-context      \ the ParserModuleContext (borrowed)
   field: tx-log          \ the MessageLog (owned)
-  field: tx-added        \ pairs (declaration, name it did not declare), an Array
-  /memo +field tx-said   \ the statements, Strings by the constants' names
+  field: tx-imports      \ the Environment before the first command (owned), or 0
+  field: tx-closed       \ true: the text is refused as a whole, nothing more is read
+  field: tx-ended        \ true: the reading came to the text's end
+  field: tx-lean         \ how many lean[ ]lean were read
+  field: tx-order        \ the records of the theorems and defs read, an Array
+  /memo +field tx-by-name   \ the same by their full names
 end-structure
 /tx context-record: tx
 defer lean-parse ( ictx pmctx mps log -- r )   \ Lean's, all four owned
@@ -68,33 +76,98 @@ defer lean-parse ( ictx pmctx mps log -- r )   \ Lean's, all four owned
 : good? ( ictx r -- flag )
   tuck errors-told if drop false exit then
   dup more-text? if more-told false else drop true then ;
+\ Lean's loop asks for no command after one of these kinds.
+: ends-reading? ( stx -- flag )
+  dup s" exit" kind-is? over s" import" kind-is? or swap s" eoi" kind-is? or ;
+: unmet-text ( place -- c-addr u )
+  place-raw @
+  if s" this Lean text is not whole by itself: more than one term, or it goes on"
+  else s" Lean did not read this word as it stands: a notation or a comment has it" then ;
+: unmet-told ( place -- ) dup unmet-text msg-new swap place-from @ error-at told ;
+: last-told ( -- )
+  s" this command would end the reading: the rest of the text would not be read" msg-new
+  0 place-at place-from @ error-at told ;
+\ Every word of the text is in the tree, and Lean goes on behind it; else that is told.
+: whole? ( stx -- flag )
+  dup ends-reading? if drop last-told false exit then
+  tree-told unmet ?dup if unmet-told false else true then ;
 : command-tree ( -- stx | 0 )
   input-of-made dup parsed {: ictx r :}
-  ictx r good? if r hd counted tree-placed else 0 then  r dec ictx dec ;
+  ictx r good? if r hd whole? else false then
+  if r hd counted tree-placed else 0 then  r dec ictx dec ;
 : input-text ( -- c-addr u ) tx tx-input @ input-string string-text ;
-: added-ready ( -- ) tx tx-added @ 0= if mk-empty-array tx tx-added ! then ;
-: declared-name ( -- name )
-  tx tx-context @ 2 ctor-get counted  command-name msg-new name-of-text  name-joined ;
-\ The variables that Lean may add, kept with the name of the declaration.
-: added+ ( a-addr -- )
-  2@ msg-new declared-name swap 0 ctor-2  tx tx-added held+ ;
+\ The first command: what is kept of the text begins, and its bytes are looked at.
+: records-ready ( -- )
+  mk-empty-array tx tx-order !  1 1 tx tx-by-name memo-init ?room
+  asked-env counted tx tx-imports ! ;
+: text-begun ( -- )
+  tx tx-order @ if exit then  records-ready
+  input-text bad-place dup 0< if drop exit then
+  s" the file is refused: a character that does not show, turns the text or is no UTF-8"
+  msg-new swap error-at told  true tx tx-closed ! ;
+
+\ ---- What is kept of each theorem and def: its full name, its place, the names that its
+\ header binds, else the first of its statement, and whether the header has words alone.
+: record-name ( record -- name ) 0 ctor-get ;
+: record-place ( record -- from ) 1 ctor-get unbox ;
+: record-bound ( record -- names ) 2 ctor-get ;
+: record-words? ( record -- flag ) 3 ctor-get unbox 0<> ;
+\ (_root_.x is x, whatever namespace is open.)
+: full-name ( c-addr u -- name )
+  2dup s" _root_." string-prefix? if 7 /string msg-new name-of-text exit then
+  msg-new name-of-text  2 asked counted swap name-joined ;
+: variable+ ( names a-addr -- names' ) 2@ msg-new name-of-text array-push ;
+: bound-names ( stx -- names )
+  mk-empty-array ['] variable+ variables-each  dup array-size if nip exit then
+  swap bound-first ?dup if counted array-push then ;
+: record-new ( stx -- record )
+  >r command-name full-name  command-place box  r> bound-names
+  header-lean? 0= 1 and box  0 4 0 ctor-n ;
+: text-declared ( name -- record | 0 )
+  tx tx-order @ if tx tx-by-name nmap-of else drop 0 then ;
+: record-kept ( record -- )
+  dup counted over record-name tx tx-by-name nmap!  tx tx-order held+ ;
+: twice-told ( record -- )
+  s" the text declares this name a second time" msg-new
+  over record-place error-at told  dec ;
+: declared+ ( stx -- )
+  command-name nip 0= if drop exit then
+  record-new dup record-name text-declared if twice-told else record-kept then ;
+\ Whether a constant has the name: a private one too, whose name shows as that.
+: meant-is? ( name flag pair -- name flag' )
+  dup tl scalar? if
+    hd counted user-name dup >r 2 pick name-eq r> dec 0<> or
+  else drop then ;
+: is-there? ( name -- flag )
+  asked-env counted asked-options 0 box 0 box 4 pick counted names-meant
+  dup >r false swap ['] meant-is? list-each nip r> dec ;
+: ?there ( record -- )
+  dup record-name is-there? if drop exit then
+  s" in the text, but not declared: at its end there is no constant of this name" msg-new
+  swap record-place error-at told ;
+
+\ What was read, as Lean's tree; 0 for a refusal or an error, which is told.
+: command-answer ( n -- stx | 0 )
+  lean-parts tx tx-lean +!  text-command = if command-tree else refusal-told 0 then ;
 \ The next command's tree, or 0 at the end of the text; and where reading goes on.
 : next-tree ( offset -- offset' stx | offset 0 )
+  tx tx-closed @ if 0 exit then
   begin input-text 2 pick command-read dup text-ended <> while
-    nip text-command = if command-tree else refusal-told 0 then
-    read-to swap ?dup if ['] added+ strangers-each exit then
+    nip command-answer read-to swap ?dup if dup declared+ exit then
   repeat drop 0 ;
 : log-taken ( -- log ) tx tx-log cell-take ;
 \ Behind the last byte Lean's parser itself says that the text has ended.
+: all-there ( -- ) tx tx-closed @ 0= if tx tx-order @ ['] ?there array-each then ;
 : ended-by-lean ( -- r )
+  true tx tx-ended !  all-there
   tx tx-input @ counted tx tx-context @ counted input-text nip state-at log-taken
   lean-parse ;
 : command-of-text ( mps -- r )
-  0 ctor-get unbox next-tree dup 0= if 2drop ended-by-lean exit then
+  text-begun  0 ctor-get unbox next-tree dup 0= if 2drop ended-by-lean exit then
   swap state-at log-taken 0 ctor-2 0 ctor-2 ;
 : parse-text ( ictx pmctx mps log -- r )
   {: ictx context mps log :}
-  added-ready  ictx tx tx-input !  context tx tx-context !  log tx tx-log !
+  ictx tx tx-input !  context tx tx-context !  log tx tx-log !
   mps ictx [: tx tx-context @ ['] command-of-text asking ;] placing
   ictx dec context dec mps dec ;
 : lf-name? ( s -- flag ) string-text s" .lf" text-ends? ;
@@ -103,60 +176,14 @@ defer lean-parse ( ictx pmctx mps log -- r )   \ Lean's, all four owned
 : parse-any ( ictx pmctx mps log -- r )
   3 pick input-file lf-name? if ['] parse-text catch ?text-full else lean-parse then ;
 
-\ ---- The statement of each constant of a .lf file.
-1000000 constant no-width   \ a width that breaks no line
-: lf-file? ( -- flag ) el el-file 2@ s" .lf" text-ends? ;
-: shown-type ( cinfo -- r )
-  >r el el-final @ counted s" Lean.instInhabitedMetavarContext" elab-constant counted
-  s" Lean.LocalContext.empty" elab-constant counted options
-  r> cinfo-val val-type counted io-mk-world expression-shown ;
-: flat-text ( format -- s ) no-width box 0 box 0 box format-shown ;
-: statement-of ( cinfo -- s )
-  shown-type dup io-result-is-ok if io-result-take-value flat-text
-  else dec s" (Lean's printer gives an error)" msg-new then ;
-: said! ( cinfo -- )
-  dup info-name made? if drop exit then
-  dup statement-of swap info-name tx tx-said nmap! ;
-: all-said ( -- )
-  lf-file? 0= if exit then
-  added-ready  1 1 tx tx-said memo-init ?room  ['] said! own-each ;
-: statement ( d -- s | 0 )
-  lf-file? if ks-owner info-name tx tx-said nmap-of else drop 0 then ;
-: theorem? ( d -- flag ) ks-owner cinfo-kind kind-thm = ;
-: called-proved? ( d -- flag ) proved? trusting? cut-short? or 0= and ;
-: said-as ( d -- c-addr u )
-  dup theorem? 0= if drop s" type" exit then
-  called-proved? if s" proved" else s" states" then ;
-\ The variables that Lean added: names of the text's header that the statement binds.
-: binds? ( type c-addr u -- flag )
-  2>r begin peeled dup expr-kind k-pi = while
-    dup binding-name 2r@ last-part? if drop 2r> 2drop true exit then binding-body
-  repeat drop 2r> 2drop false ;
-: added-to? ( cinfo pair -- flag )
-  2dup hd swap info-name counted user-name dup >r name-eq r> dec
-  if tl string-text rot cinfo-val val-type -rot binds? else 2drop false then ;
-: added-one ( xt cinfo pair -- xt cinfo )
-  2dup added-to? if tl string-text 3 pick execute else drop then ;
-: added-each ( d xt -- )   \ xt ( c-addr u -- )
-  swap ks-owner tx tx-added @ ['] added-one array-each 2drop ;
-: .added ( c-addr u -- )
-  ."     " .text ."  was not declared in the text: Lean added it" cr ;
-: t-said ( d -- )
-  dup statement dup 0= if 2drop exit then
-  ."   " over said-as type ." : " string-text .text cr  ['] .added added-each ;
-: j-said ( d -- )
-  dup statement dup 0= if 2drop exit then
-  string-text s" statement" j-text  s" addedVariables" jw jw-key jw jw-open-array
-  [: jw jw-string ;] added-each jw jw-close-array ;
-' all-said is statements-made   ' t-said is .statement   ' j-said is j-statement
-
 \ ---- The hook, when the seeds are bound.
 order- order-
 lf-il order+ lf-il-private order+
 \ (Seeds without that function hold no front end, so nothing asks for it.)
 : text-hook ( -- )
   s" Lean.Parser.parseCommand" info-find dup 0= if drop exit then
-  made dup info-xt @ is lean-parse  ['] parse-any swap info-xt ! ;
+  ['] parse-any swap function-replaced
+  dup ['] parse-any = abort" the hook of LeanForth texts is set twice"  is lean-parse ;
 :noname ( -- ) bridge-bind text-hook ; is load-bind
 order- order-
 bridge-close

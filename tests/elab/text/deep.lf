@@ -1,0 +1,12 @@
+\ Deeper than what Lean's printer shows unless it is told to: nothing may be left out.
+theorem deep
+  Prop explicit: p
+  p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p
+  p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p
+  p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p p
+  p
+  -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> ->
+  -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> ->
+  -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> -> ->
+:=  lean[ by intros; assumption ]lean
+end deep

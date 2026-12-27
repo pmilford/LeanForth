@@ -1,0 +1,21 @@
+
+---- LeanForth's report ----
+term_+__1: accepted; axioms: none; uses 372 imported constants, all checked in this run
+  type: Lean.TrailingParserDescr
+five: accepted; axioms: none; uses 29 imported constants, all checked in this run
+  proved: Nat.mul 2 3 = 6
+odd: accepted; axioms: none; uses 9 imported constants, all checked in this run
+  type: OfNat Nat 5
+four: accepted; axioms: none; uses 26 imported constants, all checked in this run
+  proved: Nat.add 2 2 = 5
+    uses of this file: odd
+shorter: accepted; axioms: none; uses 662 imported constants, all checked in this run
+  type: Lean.PrettyPrinter.Unexpander
+fermat: accepted; axioms: none; uses 13 imported constants, all checked in this run
+  proved: 1 = 1
+last: accepted; axioms: none; uses 29 imported constants, all checked in this run
+  proved: Nat.mul 2 3 = 6
+Lean texts in the file, between lean[ and ]lean: 4; one can change what the words after it mean
+accepted: 7 declarations and 2 more the elaborator made for them; refused: 0
+imported constants: 812 reached and checked in this run; the other 65160 were not reached and not checked
+status 0
