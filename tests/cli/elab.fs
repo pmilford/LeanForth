@@ -609,10 +609,11 @@ T{ ' writer-raises s\" \n---- LeanForth's report ----\nerror: uncaught exception
 0 header !
 \ What the file's code left in the buffer of a file still open is written before the report,
 \ since that file can be /dev/stdout.
-s" elab-late.txt" scratch-file 2constant late-file
+s" elab-late.txt" scratch-own-file 2constant late-file
 : late-size ( -- n ) late-file r/o open-file throw dup file-size throw drop swap close-file throw ;
 : late ( -- ) late-file w/o create-file throw s" late" rot write-file throw  truth add 0 ends ;
 T{ late-file w/o create-file throw close-file throw  ' late s" accepted: 1" says late-size -> 0 true 4 }T
+late-file delete-file throw
 \ The finished file's map gives another import's constant under the name: both were checked.
 : import+ ( c-addr u value -- ) type0 swap 1 def decl-val 1 cinfo-new env+ ;
 : uses-both ( -- )
