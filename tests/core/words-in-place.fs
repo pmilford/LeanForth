@@ -32,10 +32,10 @@ variable placed   variable differing
   else 2drop then true ;
 : all-compared ( wid -- ) ['] compared swap traverse-wordlist ;
 ' all-compared map-vocs
-\ The one that differs is lib/macro.fs's trial, whose optimizer compiles another code on
+\ The one that differs is lib/macro.fs's macro-trial, whose optimizer compiles another code on
 \ purpose: the comparison sees a difference.
 T{ differing @ -> 1 }T
-\ 110 and trial on 2026-12-26: they may not lose their place unseen.
+\ 110 and macro-trial on 2026-12-26: they may not lose their place unseen.
 T{ placed @ 111 < -> false }T
 cr .( words in place, each compared with its own code: ) placed ?
 [then]

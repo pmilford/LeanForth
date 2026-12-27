@@ -73,11 +73,11 @@ wordlist constant macro-words
 [defined] set-optimizer [if]
 lf-lib-private set-current
 \ A trial, for the engine that keeps an optimizer and calls the word all the same
-\ (gforth-itc): TRIAL gives false, and its optimizer compiles true.
-:noname drop postpone true ; : trial ( -- flag ) false ; set-optimizer
-: trial-used ( -- flag ) trial ;
+\ (gforth-itc): MACRO-TRIAL gives false, and its optimizer compiles true.
+:noname drop postpone true ; : macro-trial ( -- flag ) false ; set-optimizer
+: macro-trial-used ( -- flag ) macro-trial ;
 lf-lib set-current
-trial-used [defined] coverage? [if] coverage? 0= and [then] constant in-place?
+macro-trial-used [defined] coverage? [if] coverage? 0= and [then] constant in-place?
 [else] false constant in-place? [then]
 lf-lib-private set-current
 

@@ -78,6 +78,7 @@ BRIDGE_CHECKER = {"src/bridge/export.fs": {"src/import/lean-records.fs"},
 WHOLE_LOADS = {
     "tests/smoke/smoke.fs": "the whole load is what it tests",
     "tests/core/contexts-main.fs": "the dictionary of everything src/main.fs loads",
+    "tests/core/words-in-place.fs": "every word in place that src/main.fs loads",
 }
 FORTH_LOAD = re.compile(r"\b(?:require|include|needs)\s+(\S+\.fs)\b", re.IGNORECASE)
 MAIN_LOAD = re.compile(r"^\s*require\s+(?:\.\./)+src/main\.fs\b", re.IGNORECASE | re.MULTILINE)

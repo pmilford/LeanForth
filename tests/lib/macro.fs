@@ -112,6 +112,10 @@ variable seen   : counted-here ( -- more? ) 1 seen +! true ;
 s" : ?seen counted-here ;" macro-words evaluate-in
 macro-read marked ( n -- n' ) ?seen 1+ ?seen ;macro macro-define
 T{ 4 marked seen @ -> 5 2 }T
+\ The library's trial word called, as an engine without optimizers calls it: false.
+[defined] set-optimizer [if]
+T{ s" macro-trial" lf-lib-private search-wordlist swap execute -> -1 false }T
+[then]
 \ A source that does not go back to an earlier line (as a terminal's; here a text whose line
 \ number, Gforth's loadline, changes while a body is read): an abort, nothing defined.
 \ Gforth 0.7.3 does not compare the line of a text.
