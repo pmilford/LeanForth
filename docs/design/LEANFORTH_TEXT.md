@@ -324,13 +324,13 @@ Otherwise the 702 natural texts under `tests/front` (M) must pass as they are, a
 ## 8. Slices
 
 Each needs its design confirmed, a Forth review and a done check. Lines are E, tests not counted, in the order of work. The basis is thin
-(`src/convert` took 1,791 lines for 2,049 theorems). T1a took 719 lines without comments and blank lines (M), twice its estimate: read the
+(`src/convert` took 1,791 lines for 2,049 theorems). T1a took 719 lines without comments and blank lines, 976 with the repairs its review asked for (M), twice its estimate: read the
 lines of the other slices as up to twice as many.
 
 | Slice, lines | What you can run | In it | Done when | Decides |
 | --- | --- | --- | --- | --- |
 | **T0** the look, 0 | read [the three files](leanforth-text-examples.md) | - | you have judged it: yes on 2026-12-27 | - |
-| **T1a** a small reader, 350; 719 taken (M) | `elab FILE.lf`, for text you write by hand, over Init | the hook, header, places, parse errors, the printed statement; `theorem` and `def` with explicit variables, names, `$`, `'`, numbers, infix signs; `lean[ ... ]lean` | `box_pos` with its notation in `lean[ ]lean` is accepted and its statement printed; its wrong twin is refused at the right line and column | whether the hook holds: it does (M) |
+| **T1a** a small reader, 350; 719 taken, 976 after its review (M) | `elab FILE.lf`, for text you write by hand, over Init | the hook, header, places, parse errors, the printed statement; `theorem` and `def` with explicit variables, names, `$`, `'`, numbers, infix signs; `lean[ ... ]lean` | `box_pos` with its notation in `lean[ ]lean` is accepted and its statement printed; its wrong twin is refused at the right line and column | whether the hook holds: it does (M) |
 | **T1b** there and back, 1,200 | `convert FILE.lean -o FILE.lf` | the writer; all binders; following local names; the common steps, bullets, `calc[ ]`; `notation`; `--compare` without the text's number | section 1 runs as shown; the first of the three hand files comes out as written there; ten files of `tests/elab/corpus.txt` have equal constants | the later sizes |
 | **T5** explanations, 550 | `convert --explain` | sentences for the 37 tactics that are 90% of Mathlib's uses ([TACTIC_INVENTORY.md](../development/TACTIC_INVENTORY.md)), the general one for the rest | every step of T1b's ten files has a true line | - |
 | **T2** all of Init, 1,000 | `convert --check-only DIR`: level B | words made from the grammar; `structure class instance inductive match where mutual`; `conv`; sections, attributes | every command of Init's 652 files passes level A, at least 85% (a target) without Lean text | which kinds earn a row: 150 kinds cover 62% of the sample, 300 cover 92% (M) |
@@ -343,12 +343,12 @@ lines of the other slices as up to twice as many.
 | --- | --- | --- | --- |
 | `src/text/piece.fs` | `token` `whole` `part+` `placed ( p least after -- p' )` `made-text ( p -- c-addr u )`, layout, the table of places | 130 (M) | 190 |
 | `src/text/rows.fs` | the one table of spellings (`lib/name-table.fs`); in T1b `row: WORD KIND SHAPE`, read both ways | 63 (M) | 160 |
-| `src/text/read.fs` | the words the text runs; `command-read ( c-addr u from -- n )`; local names; recovery after a refusal | 234 (M) | 330 |
-| `src/text/ask.fs` | what is asked of Lean's environment: `takes-of ( c-addr u -- n )`, `sign-of` | 89 (M) | - |
-| `src/text/tree.fs` | the places of the text in Lean's tree and messages: `tree-placed`, `error-placed` | 76 (M) | - |
+| `src/text/read.fs` | the words the text runs; `command-read ( c-addr u from -- n )`; local names; recovery after a refusal | 262 (M) | 330 |
+| `src/text/ask.fs` | what is asked of Lean's environment: `takes-of ( c-addr u -- n )`, `sign-of` | 91 (M) | - |
+| `src/text/tree.fs` | the places of the text in Lean's tree and messages: `tree-placed`, `error-placed` | 132 (M) | - |
 | `src/text/write.fs` | `tree-write ( stx -- )` `command-write` `same-tree?` `as-lean` | - | 400 |
-| `src/cli/text.fs`, `src/bridge/compare.fs` | the parser's word wrapped, what is kept of each declaration; in T1b options, counts | 140 (M) | 120 |
-| `src/cli/statement.fs` | the statement, the Environment that prints it, the variables that Lean added | 131 (M) | - |
+| `src/cli/text.fs`, `src/bridge/compare.fs` | the parser's word wrapped, what is kept of each declaration; in T1b options, counts | 143 (M) | 120 |
+| `src/cli/statement.fs` | the statement, the Environment that prints it, the variables that Lean added | 135 (M) | - |
 
 Used as they are: positions and tokens (`src/author/source.fs`); not the line runner and its groups (`runner.fs`, `groups.fs`), which keep an author's
 terms and make a Forth word of each name; line breaking and quoting of names
