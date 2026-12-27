@@ -195,6 +195,8 @@ T{ 0 box kenv-header  s" x" nm kenv-header -> 0 0 }T
 : by-pT ( -- decl ) s" t" T s" _private" cst thm ;
 pT with-pT by-pT adds
 T{ s" t" verdict  ends s" t" verdict s" t" axioms# -> 0 outcome-ok 0 2 }T
+pT with-pT unfollowed by-pT adds-seeing                        \ (an axiom in the lone pass)
+T{ s" t" verdict ks-assumed#  ends s" t" verdict s" t" axioms# -> 0 0 outcome-ok 0 2 }T
 \ The public one, with its proof, needs the body of T: assumed in pass 1, with T, hidA and A, and
 \ accepted over the real T in pass 2, whose session assumes nothing.
 : by-p ( value -- ) s" p" T 3 roll thm ci with-pT  s" t" T s" p" cst thm adds ;
@@ -221,6 +223,8 @@ T{ kenv' s" u" T s" p" cst thm add obj-tag ks-assumed# -> 1 2 }T
 prop  s" p" T 3 roll thm ci with-pT  full-view' false exported-pass
 T{ kenv' s" u" T s" p" cst thm add obj-tag  s" u" verdict ks-assumed# -> 0 1 0 }T
 real-hidT as-hidT  s" _private" by-hidT adds  s" t" A s" _private" cst thm adds  s" u" by-hidT adds
+T{ s" t" verdict s" t" axioms# ends s" t" verdict s" t" axioms# -> 0 2 outcome-ok 0 2 }T
+real-hidT as-hidT unfollowed  s" _private" by-hidT adds-seeing  s" t" A s" _private" cst thm adds-seeing
 T{ s" t" verdict s" t" axioms# ends s" t" verdict s" t" axioms# -> 0 2 outcome-ok 0 2 }T
 T{ 0 box private?  s" x" nm s" _private" name-dot private?  s" _private" nm s" x" name-dot private?
    -> false false true }T
@@ -468,6 +472,8 @@ T{ ends  s" hidA" nm 1 mp-find-in found-name  s" hidT" nm 1 mp-find-in  s" hidA"
   s" M" nm  N N M arrow arrow s" mk" s" M" ctor-of  M N M arrow arrow s" k" s" M" ctor-of
   list2 new-type ;
 : blocks ( -- ) hidD over-Plain N-block adds M-block adds  s" e" type0 M 1 def adds ;
+none quotient hidD over-Plain unfollowed
+T{ kenv' N-block add obj-tag s" N" verdict -> 1 0 }T
 none quotient blocks
 T{ s" M" verdict ends s" N" verdict s" M" verdict s" e" verdict -> 0 outcome-ok 0 0 0 }T
 : val-in-env ( c-addr u -- val )
@@ -652,6 +658,9 @@ T{ own-over-A 2drop s" t" class  ends  s" two constants named 'A', in Q and Plai
 world{ true 1 Q-with-A  s" A" v-over 0 Plain's-A  unfollowed
 T{ own-over-A s" it uses the imported 'A': two constants named 'A', in Q and Plain" A-said? -> 2 false true }T
 world{ true 1 Q-with-A  s" A" v-over 0 Plain's-A  unfollowed  missing on
+T{ own-over-A s" it uses the imported 'A': no such module" A-said? -> 2 false true }T
+\ So too when the session is open already, and A is the first name that the reading is asked for.
+world{ true 1 Q-with-A  s" A" v-over 0 Plain's-A  fine adds-seeing  unfollowed  missing on
 T{ own-over-A s" it uses the imported 'A': no such module" A-said? -> 2 false true }T
 \ With a safe A in Q the check that counts refuses it too: v may mean Plain's. So too when the file
 \ sees Q's A, and behind another constant.
