@@ -3,6 +3,10 @@
 \ whose process was lost, the command of --separate. Whole runs are tests/elab/elab_all.py's.
 include ../support/tester.fs
 include ../support/scratch.fs
+\ LEAN_PATH as a test sets it: the environment's own while test-path holds nothing.
+2variable test-path   0 0 test-path 2!
+: getenv ( c-addr u -- c-addr2 u2 )
+  2dup s" LEAN_PATH" compare 0= test-path @ 0<> and if 2drop test-path 2@ else getenv then ;
 require ../../src/load/elab.fs
 decimal
 lf-rt order+ lf-lib order+ lf-bridge order+ lf-bridge-private order+
@@ -197,8 +201,11 @@ T{ s\" A/B.lean\nA/C.lean\n./A/B.lean" with-out ' ?outputs caught
 s" src/../tests" real-folder drop constant tests-real
 T{ tests-real s" src" the-folder?  tests-real s" ./tests/cli/.." the-folder?  tests-real s" none" the-folder?
    -> false true false }T
-T{ s" LEAN_PATH" getenv nip 0= [if] true [else]
-   s" A.lean" with-out s" LEAN_PATH" getenv char : before-char output! ' ?outputs caught 4 = [then] -> true }T
+\ (Refused before any folder is made: the last folder of the path, spelled otherwise.)
+: into-imports ( -- status )
+  s" A.lean" with-out  s" ./src/../tests" output!  s" src:tests" test-path 2!
+  ['] ?outputs caught  0 0 test-path 2! ;
+T{ into-imports s" the imports are read from the folder" why-has -> 4 true }T
 T{ s" no module file" s" /A/B.olean" put  s" A/B.lean" with-out ' ?outputs caught
    s" there is another file, no module file" why-has -> 4 true }T
 s" /A/B.olean" in-out delete-file throw

@@ -133,16 +133,14 @@ texts-end constant write-refusals
   {: u o :}  o ptr-tag o ptr-other
   o sized-by-kind? if 127 and 1 else u $ffff and then
   object-header rc-mask invert and ;
-\ What a kind's copy has otherwise than the object: ( p o -- ), p its saved address.
+\ What a kind's copy has otherwise than the object: ( p o -- ), p its saved address. (A
+\ thunk that was run holds no closure any more, a finished task no state: made-ready.)
 : filled ( p o -- ) nip dup array-m-size @ swap array-m-capacity ! ;
-: no-thunk-code ( p o -- ) nip 0 swap thunk-m-closure ! ;
-: no-task-code ( p o -- ) nip 0 swap task-m-imp ! ;
 : limbs-after ( p o -- ) swap /mpz + swap mpz-to-gmp ;
 : big-changed ( p o -- )
   dup ptr-tag case
     tag-array of filled endof  tag-sarray of filled endof  tag-string of filled endof
-    tag-mpz of limbs-after endof  tag-thunk of no-thunk-code endof
-    tag-task of no-task-code endof  nip nip endcase ;
+    tag-mpz of limbs-after endof  nip nip endcase ;
 : changed ( p o -- ) dup big? if big-changed else 2drop then ;
 
 \ ---- Places

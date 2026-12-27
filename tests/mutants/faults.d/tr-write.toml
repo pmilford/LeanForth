@@ -7,6 +7,7 @@ old = '''dup tag-mpz <> swap tag-ref <> and'''
 new = '''tag-ref <>'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region-write.fs"
 reason = "two equal big numbers are written once: Lean writes both"
+equivalent = "a big number's copy holds the saved address of its own limbs, which no other copy has, so contents never finds an equal one; the test of the tag only saves the search"
 
 [[fault]]
 id = "write-ref-shared"
@@ -39,22 +40,6 @@ old = '''region-align 1- and swap claim drop'''
 new = '''0 and swap claim drop'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region-write.fs"
 reason = "the next part of a module follows without going to 64 KiB"
-
-[[fault]]
-id = "write-thunk-code"
-file = "src/rt/region-write.fs"
-old = '''nip 0 swap thunk-m-closure !'''
-new = '''2drop'''
-test = "scripts/with-scratch.sh $GFORTH tests/rt/region-write.fs"
-reason = "a thunk is written with the address of its code"
-
-[[fault]]
-id = "write-task-code"
-file = "src/rt/region-write.fs"
-old = '''nip 0 swap task-m-imp !'''
-new = '''2drop'''
-test = "scripts/with-scratch.sh $GFORTH tests/rt/region-write.fs"
-reason = "a task is written with the address of its state"
 
 [[fault]]
 id = "write-limbs-place"
