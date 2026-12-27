@@ -622,6 +622,10 @@ T{ s" e" lost-seed false ll load-seed unborrow  s" Lost.e" lost
 \ (No record begins at the place: the reader's own refusal.)
 T{ s" g" lost-seed false ll load-seed s" Lost.g" 2dup 2 moved lost drop seed-thrown
    -> outcome-ok outcome-invalid true }T
+\ (A record begins there, of another letter: the M line, which follows the header.)
+: at-module ( c-addr u -- ) info-find info-at seed{ s# @ 0 rot 2! ;
+T{ s" m" lost-seed false ll load-seed s" Lost.m" 2dup at-module lost
+   -> outcome-ok decl-failed-throw info-failed }T
 T{ s" h" lost-seed false ll load-seed s" Lost.h" 2dup 1000000 moved lost
    -> outcome-ok decl-failed-throw info-failed }T
 \ The hash is of the text, whatever was read before it, and of every record.
