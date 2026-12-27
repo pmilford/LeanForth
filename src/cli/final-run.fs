@@ -24,6 +24,7 @@ lf-bridge-private set-current
 \ ---- The command line.
 : list-options? ( -- flag )   \ one that belongs to a list of files
   al al-jobs @ al al-spare @ or al al-separate @ or al al-compare @ or
+  al al-megabytes @ or al al-seconds @ or
   al al-results 2@ nip or 0<> ;
 : ?rested-file ( -- )
   el el-rested 2@ dup 0= if 2drop exit then
