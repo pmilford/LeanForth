@@ -2564,5 +2564,6 @@ again in current form, but will fix any problems we find in the convert?"
 - The conversion to LeanForth text comes before LeanForth's own compile. This changes the order written down on 2026-12-24.
 - No separate rerun of all of Mathlib. Each section of it runs once as the Lean files and once as the converted text, both compared with Lean's module files, and
   faults of either kind are repaired there ([LEANFORTH_TEXT.md](../design/LEANFORTH_TEXT.md), section 9).
-- Questions 2, 3 and 4 of that design (a local function's arguments by `$`; Lean text for what has no spelling yet, counted; two shorter spellings) are asked again, with
-  its recommendations. Open.
+- Questions 2, 3 and 4 of that design were asked again, and the owner said yes to its three recommendations on the same day, passed on by the coordinating agent:
+  a local function takes its arguments by `$` (`f 0 $`, which replaces `0 f` of 2026-12-12); what has no words yet stays Lean text between `lean[` and `]lean`,
+  counted; `var: i` for a variable without a type and `by-fact NAME  T := e  end NAME` for a step over more than one line.

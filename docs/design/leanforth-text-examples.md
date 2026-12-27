@@ -1,4 +1,4 @@
-# Three real files as LeanForth text, by hand (2026-12-22)
+# Three real files as LeanForth text, by hand (2026-12-22; in the spellings chosen on 2026-12-27)
 
 To judge the look of [LEANFORTH_TEXT.md](LEANFORTH_TEXT.md) by eye, before any code. The rules are those of its sections 3 and 4, followed exactly,
 also where the result reads badly; those lines carry a number, `\ (3)`, and the table below gives a second way to write each.
@@ -6,7 +6,9 @@ also where the result reads badly; those lines carry a number, `\ (3)`, and the 
 **What was checked.** No LeanForth program reads this text yet. A throwaway script of about 230 lines (not in the repository) read the three texts by
 the rules, with the number of explicit arguments of each library name asked from pinned Lean 4.35.0, and wrote Lean text. Apart from blanks,
 parentheses and the arrow of `fun`, it is Lean's file, sign for sign; pinned Lean accepts all 20 theorems of it. Two planted faults (two arguments
-swapped, one left out) were found. The short commands at the end were not run through the script.
+swapped, one left out) were found. The short commands at the end were not run through the script. **On 2026-12-27** the owner chose `var: i` and
+`by-fact`, and the texts were changed to them: `_ explicit:` became `var:` everywhere, token for token, and three steps (`hS'`, `h_nz`, `h_le`) were
+rewritten by hand as `by-fact`. The changed texts were not run through the script again.
 
 **Size.** Without comments and blank lines: 123 lines of Lean, 272 of LeanForth. The difference is `end NAME`, `:=` and brackets on lines of their
 own, and one binder group to a line.
@@ -21,9 +23,9 @@ operands of the outer sign; they mean nothing to the reader.
 
 | | What | Now | Second way | Recommended |
 | --- | --- | --- | --- | --- |
-| 1 | A variable without a type. 87% of Mathlib's `fun` are so (99,104 of 114,067, a text search) | `_ explicit: i   v i $ ‖_‖   fun` | `var: i   v i $ ‖_‖   fun`, with `var: ( "name" -- )` | second |
+| 1 | A variable without a type. 87% of Mathlib's `fun` are so (99,104 of 114,067, a text search) | was `_ explicit: i   v i $ ‖_‖   fun` | `var: i   v i $ ‖_‖   fun`, with `var: ( "name" -- )` | **chosen by the owner, 2026-12-27; used below** |
 | 2 | A local function of two arguments | `A k $ j $` | `A k j $$`, with `$$ ( f a b -- v )` | second, `$` stays |
-| 3 | The name of a step after everything it is about, 10 lines down | `T e by-have: h_le` | `by-fact h_le  T := e  end h_le`: a step written as a theorem is; `by-have:` stays for one line | second, for steps over one line |
+| 3 | The name of a step after everything it is about, 10 lines down | was `T e by-have: h_le` | `by-fact h_le  T := e  end h_le`: a step written as a theorem is; `by-have:` stays for one line | **chosen by the owner, 2026-12-27; used below** for steps over one line |
 | 4 | In `calc`, `_` at the left edge and its sign at the far right | `_   A i $ …   =` | `A i $ …   _=`, with `_= ( b -- step )`: the left side is always the line before | second |
 | 5 | The same long expression four times. A Forth programmer would make it a word; a proof file defines none | written out | none in the text; Lean's `local notation` in the Lean file | leave |
 | 6 | A closing line longer than the proof | `end IsPrefixFree.finsetSum_one_div_card_pow_length_le_one` | `end theorem` allowed as well; the writer uses it for names over 30 characters | second |
@@ -31,7 +33,7 @@ operands of the outer sign; they mean nothing to the reader.
 | 8 | Lean text left over: `conv`, a proof built by `congr(...)`; 2 pieces in 20 theorems | `lean[ conv => … ]lean` | words for `conv` in slice T2; `congr(...)` stays | as said |
 | 9 | A long argument first, the theorem it is for last | `h_i … ▸  .trans  ?_ $  by-refine` | a stack comment at each value, `\ ‖v j‖ ≤ ‖v i‖`; `convert --explain` can write it | second, with slice T5 |
 
-With the second ways the hardest step of the third file becomes (by hand, not run through the script):
+With the other second ways too (7 and 9) the hardest step of the third file becomes (by hand, not run through the script):
 
 ```text
   by-fact h_le
@@ -332,9 +334,10 @@ theorem IsPrefixFree.finsetSum_one_div_card_pow_length_le_one
 := by
   [ ] S ∈  by-cases: hε
   {
-    S  set[ [ ] ]  =  by-have-by: hS'
+    by-fact hS'  S  set[ [ ] ]  =
+    := by
       hS.eq_singleton_empty_of_empty_mem hε $  by-exact-mod-cast
-    by-end
+    end hS'
     by-simp[ hS' ]
   }
   {
@@ -391,7 +394,7 @@ theorem IsPrefixFree.summable_one_div_card_pow_length
   S IsPrefixFree  explicit: hS
   S explicit: w   1  α Fintype.card ℝ :  /   w α List :  .length  ^   fun   Summable
 :=
-  _ explicit: _   by  by-positivity  by-end   fun                                       \ (1)
+  var: _   by  by-positivity  by-end   fun
   hS.finsetSum_one_div_card_pow_length_of_subtype
   summable_of_sum_le
 end IsPrefixFree.summable_one_div_card_pow_length
@@ -488,7 +491,7 @@ radius the sum of the norms `∑ j ≠ k, ‖A k j‖`. -/
 theorem eigenvalue_mem_ball
   K implicit: μ
   Matrix.toLin' A $  μ Module.End.HasEigenvalue  explicit: hμ
-  _ explicit: k
+  var: k
     μ
     A k $ k $                                                                           \ (2)
     Finset.univ.erase k $ ∈: j   A k $ j $ ‖_‖   ∑
@@ -502,33 +505,33 @@ theorem eigenvalue_mem_ball
   }
   {
     hμ.exists_hasEigenvector  by-obtain[ << v h_eg h_nz >> ]
-    Finset.univ_nonempty   _ explicit: i  v i $ ‖_‖  fun   Finset.exists_mem_eq_sup'    \ (1)
+    Finset.univ_nonempty   var: i  v i $ ‖_‖  fun   Finset.exists_mem_eq_sup'
       by-obtain[ << i - h_i >> ]
-    v i $  0 ≠   by-have-by: h_nz
+    by-fact h_nz  v i $  0 ≠
+    := by
       h_nz by-contrapose
       by-ext[ j ]
       by-rw[ ' Pi.zero_apply   norm_le_zero_iff <- ]                                    \ (7)
       h_i
-        _ explicit: i  v i $ ‖_‖  fun   j Finset.mem_univ   Finset.le_sup'              \ (1)
+        var: i  v i $ ‖_‖  fun   j Finset.mem_univ   Finset.le_sup'
         ▸  .trans  ?_ $   by-refine                                                     \ (9)
       norm_le_zero_iff.mpr h_nz $  by-exact
-    by-end
-    _ explicit: j   v j $  v i $ ⁻¹  *  ‖_‖  1 ≤   ∀
-      _ explicit: j
-        by
-          by-rw[ ' norm_mul   ' norm_inv   norm_pos_iff.mpr h_nz $ mul_inv_le_iff₀   ' one_mul ]  \ (7)
-          h_i
-            _ explicit: i  v i $ ‖_‖  fun   j Finset.mem_univ   Finset.le_sup'          \ (1)
-            ▸   by-exact
-        by-end
-      fun
-      by-have: h_le                                                                     \ (3)
+    end h_nz
+    by-fact h_le
+      var: j   v j $  v i $ ⁻¹  *  ‖_‖   1 ≤   ∀
+    := var: j by
+        by-rw[ ' norm_mul   ' norm_inv   norm_pos_iff.mpr h_nz $ mul_inv_le_iff₀   ' one_mul ]  \ (7)
+        h_i
+          var: i  v i $ ‖_‖  fun   j Finset.mem_univ   Finset.le_sup'
+          ▸   by-exact
+      by-end fun
+    end h_le
     by-simp-rw[ mem_closedBall_iff_norm' ]
     << i ?_ >> by-refine
     by-calc[
       _   A i $ i $  v i $ *   μ  v i $ *   -   v i $ ⁻¹  *  ‖_‖   =                    \ (2) (4)
           by  by-congr ;  by-field  by-end
-      _   A i $ i $  v i $ *   _ explicit: j  A i $ j $  v j $ *  ∑   -   v i $ ⁻¹  *  ‖_‖   =  \ (1) (2) (4)
+      _   A i $ i $  v i $ *   var: j  A i $ j $  v j $ *  ∑   -   v i $ ⁻¹  *  ‖_‖   =  \ (2) (4)
           by
             by-rw[
               μ  v i $ *     n explicit: x  A i $ x $  v x $ *  ∑   =                   \ (2)
@@ -551,7 +554,7 @@ theorem eigenvalue_mem_ball
               $  by-exact
           by-end
       _   Finset.univ.erase i $ ∈: j   A i $ j $ ‖_‖   ∑   ≤                            \ (4)
-          _ explicit:[ j _ ]   _ norm_nonneg   h_le j $   mul_le_of_le_one_right   fun  \ (1)
+          var:[ j _ ]   _ norm_nonneg   h_le j $   mul_le_of_le_one_right   fun
           Finset.sum_le_sum
     ]
   }
@@ -573,11 +576,11 @@ theorem det_ne_zero_of_sum_row_lt_diag (h : ∀ k, ∑ j ∈ Finset.univ.erase k
 ```text
 /-- If `A` is a row strictly dominant diagonal matrix, then its determinant is nonzero. -/
 theorem det_ne_zero_of_sum_row_lt_diag
-  _ explicit: k   Finset.univ.erase k $ ∈: j  A k $ j $ ‖_‖  ∑   A k $ k $ ‖_‖  <   ∀   explicit: h  \ (1) (2)
+  var: k   Finset.univ.erase k $ ∈: j  A k $ j $ ‖_‖  ∑   A k $ k $ ‖_‖  <   ∀   explicit: h  \ (2)
   A.det 0 ≠
 := by
   h by-contrapose!
-  _ explicit: k
+  var: k
     0
     A k $ k $                                                                           \ (2)
     Finset.univ.erase k $ ∈: j   A k $ j $ ‖_‖   ∑
@@ -585,7 +588,7 @@ theorem det_ne_zero_of_sum_row_lt_diag
   ∃
   by-suffices-by
     this.imp
-      _ explicit:[ a h ]  by  by-rwa[ mem_closedBall_iff_norm'   ' sub_zero ] at[ h ]  by-end  fun  \ (1)
+      var:[ a h ]  by  by-rwa[ mem_closedBall_iff_norm'   ' sub_zero ] at[ h ]  by-end  fun
       $  by-exact
   by-end
   ?_ eigenvalue_mem_ball  by-refine
@@ -606,7 +609,7 @@ theorem det_ne_zero_of_sum_col_lt_diag (h : ∀ k, ∑ i ∈ Finset.univ.erase k
 ```text
 /-- If `A` is a column strictly dominant diagonal matrix, then its determinant is nonzero. -/
 theorem det_ne_zero_of_sum_col_lt_diag
-  _ explicit: k   Finset.univ.erase k $ ∈: i  A i $ k $ ‖_‖  ∑   A k $ k $ ‖_‖  <   ∀   explicit: h  \ (1) (2)
+  var: k   Finset.univ.erase k $ ∈: i  A i $ k $ ‖_‖  ∑   A k $ k $ ‖_‖  <   ∀   explicit: h  \ (2)
   A.det 0 ≠
 := by
   by-rw[ ' Matrix.det_transpose <- ]
@@ -658,7 +661,7 @@ where
   protected field le_trans
     α explicit:[ a b c ]   a b ≤   b c ≤   a c ≤   → →   ∀
   field lt
-    :=  _ explicit:[ a b ]   a b ≤   b a ≤ ¬   ∧   fun
+    :=  var:[ a b ]   a b ≤   b a ≤ ¬   ∧   fun
   protected field lt_iff_le_not_ge
     α explicit:[ a b ]   a b <     a b ≤   b a ≤ ¬   ∧   ↔   ∀
     := by  by-intros ;  by-rfl  by-end
@@ -683,7 +686,7 @@ inductive List (α : Type u) where
 instance instNoMaxOrder
   ℕ NoMaxOrder
 where
-  field exists_gt   _ explicit: n   :=  << n 1 +   n.lt_succ_self >>
+  field exists_gt   var: n   :=  << n 1 +   n.lt_succ_self >>
 end instNoMaxOrder
 
 inductive List

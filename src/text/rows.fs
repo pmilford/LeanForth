@@ -5,7 +5,7 @@
 \ spelled ( xt "spelling" -- ) makes a word of the text. A sign that Lean's own source
 \ parses has no entry in the grammar's data, so how it binds stands here: sign-row
 \ ( level left right "sign" -- ); sign-row? ( c-addr u -- level left right true | false ).
-\ The words that wait for an answer of the owner are marked with their question.
+\ The owner chose `$`, `lean[ ... ]lean` and `var:` on 2026-12-27.
 \
 \ Example:  s" ->" sign-row? . . . .     \ prints -1 25 0 25
 \
@@ -38,6 +38,12 @@ lf-text-private set-current
 \ ---- Variables of a declaration.
 ' binder spelled explicit:
 ' binders spelled explicit:[
+\ Without a type: short for _ explicit: x.
+: no-type ( -- T ) s" _" stands-for ;
+: untyped ( "name" -- ) no-type binder ;
+: untyped-all ( "names ]" -- ) no-type binders ;
+' untyped spelled var:
+' untyped-all spelled var:[
 
 \ ---- Values.
 : next-name ( "name" -- v ) ?open name-token 2drop here-token ;
@@ -46,7 +52,7 @@ lf-text-private set-current
 ' lean-word spelled _
 ' lean-word spelled Prop
 ' lean-word spelled Type
-\ Question 2: a variable's arguments, one by one.
+\ A variable's arguments, one by one.
 : argument-given ( f arg -- v ) ?open 2 ?values applied ;
 ' argument-given spelled $
 
@@ -54,18 +60,20 @@ lf-text-private set-current
 ' line-skipped spelled \
 ' comment-skipped spelled /-
 
-\ ---- Question 3: Lean text for what has no spelling here.
+\ ---- Lean text, for what has no spelling here.
 : lean-opener ( -- c-addr u ) s" lean[" ;
 : lean-closer ( -- c-addr u ) s" ]lean" ;
 : lean-piece ( "text ]lean" -- | v ) lean-closer lean-text ;
 ' lean-piece spelled lean[
 
-\ ---- Signs of Lean's own source: an arrow reads any term at its left, and on at its right.
+\ ---- Signs of Lean's own source (Lean/Parser/Term.lean: arrow, subst): they take any term
+\ at their left, and at their right one that can hold the same sign again.
 name-table: sign-rows
 : sign-row ( level left right "sign" -- )
   parse-name sign-rows name-entry rot , swap , , ;
 25 0 25 sign-row →
 25 0 25 sign-row ->
+75 0 75 sign-row ▸
 lf-text set-current
 : sign-row? ( c-addr u -- level left right true | false )
   sign-rows name-table-find dup 0= if exit then

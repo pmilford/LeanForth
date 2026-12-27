@@ -34,6 +34,8 @@
         "declaration": {"type": "string"},
         "verdict": {"enum": ["accepted", "not proved"], "description": "not proved: in a run that stopped early, what rests on sorry or another axiom outside the allowlist"},
         "proved": {"type": "boolean"},
+        "statement": {"type": "string", "description": "only for a .lf file: the type of the constant that was judged, printed by Lean"},
+        "addedVariables": {"type": "array", "items": {"type": "string"}, "description": "with statement: names that the text did not declare and Lean added as variables"},
         "axioms": {"type": "array", "items": {"type": "string"}},
         "importedConstants": {"type": "integer", "minimum": 0}
       }
@@ -47,6 +49,8 @@
         "declaration": {"type": "string"},
         "verdict": {"const": "accepted on trust"},
         "proved": {"const": false},
+        "statement": {"type": "string", "description": "only for a .lf file: the type of the constant that was judged, printed by Lean"},
+        "addedVariables": {"type": "array", "items": {"type": "string"}, "description": "with statement: names that the text did not declare and Lean added as variables"},
         "axiomsSeen": {"type": "array", "items": {"type": "string"}, "description": "the axioms the file sees; those that a hidden proof rests on are not known"},
         "importedConstants": {"type": "integer", "minimum": 0},
         "importedBelieved": {"type": "integer", "minimum": 0, "description": "those of importedConstants whose hidden proof or body was not checked"}

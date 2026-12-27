@@ -1,7 +1,7 @@
 # Readable LeanForth text: a Lean file as Forth words, and back (design, 2026-12-22; brought up to date 2026-12-27)
 
 Status: designed, reviewed once ([review and answers](../development/design-reviews/2026-12-22-leanforth-text.md)) and corrected; brought up to date on
-2026-12-27 (sections 2, 5, 8 to 11), which nobody has reviewed yet; slice T1a is being built (plan 9.4.10a). It details slice S3 of
+2026-12-27 (sections 1 to 5 and 8 to 11), which nobody has reviewed yet; slice T1a is being built (plan 9.4.10a). It details slice S3 of
 [TRANSLATION_ROUTE.md](TRANSLATION_ROUTE.md) and replaces its part P5.
 **Order (owner, 2026-12-27):** the conversion comes next, before LeanForth's own compile, and Mathlib is not run again by itself: section by section, each
 file runs once as Lean's text and once as LeanForth text ([section 9](#9-mathlib-by-sections-unchanged-and-converted)).
@@ -73,6 +73,32 @@ You edit the text and run it again: with `3 a *` in `box_eq` the rewriting fails
 `Nat.lt_of_lt_of_le` two). `'` is Forth's tick: the name itself, not applied. The line `notation` makes the new word `⊞`, usable from the next line
 on.
 
+**Does this need another Forth interpreter?** The rule is Forth's own: take the next word between blanks; if it is in the word list, run it; if it is a
+number, put it on the stack; else it is a name. Two things differ. The last case is no error: the name is looked up in Lean's libraries, and a library
+name takes its values from the stack, as many as it has explicit arguments. And the loop around that rule is ours, a few lines, not Gforth's `INTERPRET`:
+Lean asks for one command at a time, and Gforth would need a word made for each library name. The word list, the words and the data stack are plain Forth.
+
+What does not look like reverse Polish is a *parsing word*: it takes the next words of the text itself, as Forth's `:`, `'`, `CONSTANT` and `(` do.
+
+| Kind | Words | As in Forth |
+| --- | --- | --- |
+| take values from the stack, nothing from the text | library names, `+` `=` `<` `⊞` `→`, `$`, `fun` `∀` `∃` `∑`, `by-exact`, `:=` (the statement below it, if there is one) | `+`, `!` |
+| take the next name from the text, no value | `theorem NAME`, `def NAME`, `' NAME`, `var: x`, `by-fact NAME`, `namespace NAME` | `:`, `'`, `VARIABLE` |
+| take a value *and* the next name | `T explicit: x`, `T implicit: x`, `s ∈: x`, `T e by-have: h`, and `v end NAME`, which takes the proof or value | `5 CONSTANT x` |
+| take the text up to a closing word | `explicit:[ a b ]` its names; `lean[ ... ]lean` Lean text, unread; `\` and `/- -/` comments | `(`, `s"` |
+| two brackets that run what is between them | `[ 1 2 3 ]` collects the values put on the stack since `[`; `by ... by-end` the steps | `<# ... #>` |
+
+So `Nat explicit: n` is `( T "n" -- )`, and `0 b <  explicit: h` puts a statement on the stack and names it `h`. The only lines that Forth words do not
+read are the `import` lines at the top, which Lean reads itself.
+
+**What do the words leave behind when they have run?** While a command is read, the stack holds *pieces of Lean text*, each with its place in your file: `n n +`
+leaves one piece, `n + n`. `end double` takes the last one, and the stack is empty again. The whole command goes to Lean's parser and elaborator (Forth
+words too, made from Lean's source), and LeanForth's kernel checks what they make of it. What stays is an entry in the *run's* library: a name, its type
+and its value or proof. The next command can use it, as a Forth word can use the one defined before it. But it is no word of the Forth dictionary: you
+cannot type `3 double` at a Forth prompt. (Lean's own `#eval` in the same file can compute with it, and what it needs for that is gone with the run too.)
+Making a Forth word that stays from a definition is LeanForth's own compile, a later step. When the run ends the entries are gone and you keep the report
+and your text. Lean text in `lean[ ... ]lean` leaves the same as words do.
+
 **Three promises.**
 1. *Nothing is guessed.* The writer reads each command back at once and compares it with Lean's own tree. What does not come back the same is written
    in Lean between `lean[` and `]lean`, and counted.
@@ -98,11 +124,11 @@ code does the work (2026-12-18). Decisions that contradict each other or this pa
 | --- | --- | --- | --- |
 | D1 | 2026-12-18, item 2: Lean's own parser reading the source is "not wanted" | 2026-12-23: Lean's parser, running as Forth words, reads both | settled: Lean's parser |
 | D2 | 2026-12-18: "line by line", shown as one long line | ADR 0017: `end NAME`; 2026-11-22: "a more vertical structure is better" | one LeanForth *command* for each Lean command, closed, on as many lines as it needs |
-| D3 | 2026-11-02: "words, not strings that are parsed" | here you write words, but each command becomes a string of Lean on the way and is parsed; `lean[ ... ]lean` is such a string in the text itself | question 3 |
+| D3 | 2026-11-02: "words, not strings that are parsed" | here you write words, but each command becomes a string of Lean on the way and is parsed; `lean[ ... ]lean` is such a string in the text itself | allowed and counted (question 3, yes on 2026-12-27) |
 | D4 | ADR 0017, answer 2: a proof file defines no words | 2026-12-18: a notation line adds a word | only Lean's notations and declarations make words; Forth's `:` stays out of reach |
 | D5 | [FE2_TERMS.md](FE2_TERMS.md) rule 3: arguments counted after unfolding | 2026-12-12: as `#check` shows them | 2026-12-12 |
 | D6 | `convert` writes `a == b` as `a b BEq.beq`, the macro's result | TRANSLATION_ROUTE 2b: the notation itself, `a b ==` | the notation: Lean's macros must see it |
-| D7 | 2026-12-12: a variable takes its arguments too, `0 f` | here a local name takes none, `f 0 $` | a change (question 2) |
+| D7 | 2026-12-12: a variable takes its arguments too, `0 f` | here a local name takes none, `f 0 $` | `f 0 $` (question 2, yes on 2026-12-27) |
 | D8 | 2026-11-22: `(` is Forth's comment everywhere | an earlier form of this page wrote `open[ A ( x y ) ]` | `open[ A ] only[ x y ]`; `(` stays a comment |
 | D10 | ADR 0017, section 2: the text goes to Forth's own interpreter, a line at a time (`EVALUATE`) | Lean asks for one command at a time and must get the place back where it ended; and `EVALUATE` would need a Forth word made for every name of Mathlib that a text uses | the same rule in a loop of our own over the same tokens: a word of LeanForth's list is run, a number is a number, anything else is a name |
 | D9 | 2026-11-22: LeanForth stops at the first error | Lean goes on and reports several | Lean's way; a change to today's `check` |
@@ -118,12 +144,14 @@ code does the work (2026-12-18). Decisions that contradict each other or this pa
 | `.NAME` | `( v -- v )` | a field or a function of the value's type: `w List α : .length` |
 | `:` | `( e T -- v )` | e, read at type T |
 | `explicit: x`, `implicit: x`, `instance: x` | `( T "x" -- )` | opens a variable x of type T; with `[ x y ]` a group |
+| `var: x` | `( "x" -- )` | opens x without a type, as `fun x =>` does: short for `_ explicit: x`; `var:[ x y ]` a group |
 | `∈: x`, `<: x` | `( s "x" -- )` | opens x in s, x below s |
 | `fun` `∀` `∃` `∑` | `( body -- v )` | closes the newest open variable or group |
 | `:=` | `( statement -- )` | all variables still open are the declaration's own |
 | `[ ... ]` `<< ... >>` `set[ ... ]` | `( -- v )` | takes every value written inside |
 | `by ... by-end` | `( -- v )` | a proof by steps |
 | `t by-exact`, `T e by-have: h` | `( t -- )`, `( T e "h" -- )` | a step |
+| `by-fact NAME T := e end NAME` | `( "name" -- )` | a step over several lines, written as a theorem is; `by-have:` stays for one line |
 | `parens`, `apart` | `( v -- v )` | keeps a pair of parentheses; keeps `fun x => fun y =>` from becoming `fun x y =>` |
 
 `_` has four uses: a hole in a term, "no type given" before a binder word, an operand's place in a sign's name, and the unnamed `section _`. `Type`
@@ -164,7 +192,7 @@ writes by hand never needs it.
 - **Signs.** A sign between or after its operands is its own word: `a b +`, `x ⁻¹`, `n !`. Every other notation is named by its pattern, `_` for each
   operand: `x -_`, `b !_`, `x ‖_‖`, `a b n _≡_[MOD_]`, `xs i _[_]`; `¬` stays as today. The pattern form always works; it is used when a sign has two
   readings in the file, or is a word of LeanForth's text (`\ $ | ' : ;`): `s t _\_`. All come from the grammar, not from a list we keep.
-- **Binders:** section 3. `_ explicit: x` where Lean gives no type; `C instance: _` for `[C]`; `_ explicit: n   p n $   {_|_}` is `{n | p n}`. ASCII
+- **Binders:** section 3. `var: x` where Lean gives no type (`_ implicit: x` in braces); `C instance: _` for `[C]`; `var: n   p n $   {_|_}` is `{n | p n}`. ASCII
   forms stay words of their own: `->`, `<=`.
 - **Steps.** Every spelling of [LANGUAGE_REFERENCE.md](../user/LANGUAGE_REFERENCE.md) part D stays. `{ ... }` is Lean's bullet `·`; Lean's own braces
   stay Lean text. Chains are `calc[ relation proof ... ]` and `by-calc[ ]`. A tactic without a word gets one from the grammar by its shape: alone
@@ -294,7 +322,7 @@ Each needs its design confirmed, a Forth review and a done check. Lines are E, t
 
 | Slice, lines | What you can run | In it | Done when | Decides |
 | --- | --- | --- | --- | --- |
-| **T0** the look, 0 | read [the three files](leanforth-text-examples.md) | - | you have judged it | question 4 |
+| **T0** the look, 0 | read [the three files](leanforth-text-examples.md) | - | you have judged it: yes on 2026-12-27 | - |
 | **T1a** a small reader, 350; being built | `elab FILE.lf`, for text you write by hand, over Init | the hook, header, places, parse errors, the printed statement; `theorem` and `def` with explicit variables, names, `$`, `'`, numbers, infix signs; `lean[ ... ]lean` | `box_pos` with its notation in `lean[ ]lean` is accepted and its statement printed; its wrong twin is refused at the right line and column | whether the hook holds |
 | **T1b** there and back, 1,200 | `convert FILE.lean -o FILE.lf` | the writer; all binders; following local names; the common steps, bullets, `calc[ ]`; `notation`; `--compare` without the text's number | section 1 runs as shown; the first of the three hand files comes out as written there; ten files of `tests/elab/corpus.txt` have equal constants | the later sizes |
 | **T5** explanations, 550 | `convert --explain` | sentences for the 37 tactics that are 90% of Mathlib's uses ([TACTIC_INVENTORY.md](../development/TACTIC_INVENTORY.md)), the general one for the rest | every step of T1b's ten files has a true line | - |
@@ -398,17 +426,17 @@ they define the very notations that the text is written in, so faults of three k
 ## 11. Questions for the owner
 
 Answered: *question 1*, Lean's own parser, running as Forth words, reads both kinds of file (2026-12-23); *question 5*, the conversion comes next, before
-LeanForth's own compile, and runs beside Mathlib by sections (2026-12-27). Asked again on 2026-12-27; until they are answered the spellings that depend on
-them stand in one table (`src/text/rows.fs`), so another answer changes a few lines there:
+LeanForth's own compile, and runs beside Mathlib by sections (2026-12-27). On 2026-12-27 the owner also said yes to the three spellings that this page
+recommended, which stand in one table (`src/text/rows.fs`):
 
-2. *A local function takes its arguments by `$`?* With `f : Nat → Nat`: `f 0 $` (new) or `0 f` (yours of 2026-12-12). **Recommended: `f 0 $`**: the
-   type of a local is often known only after Lean has worked on the proof (`by-intro: f`), so the reader cannot count.
-3. *May what we cannot spell stay in Lean, counted?* `lean[ conv => rhs; rw [h] ]lean` in the middle of a proof, or the whole file refused until
-   `conv` has words. You wanted "words, not strings" on 2026-11-02. **Recommended: allow it.** The three hand files, 20 theorems, need it twice.
-   Without it no section of Mathlib can run before T2 and T3 are done.
-4. *Two shorter spellings, seen in the three files?* Now: `_ explicit: i  v i $ ‖_‖  fun`, and `T e by-have: h_le` with the name after ten lines.
-   Instead: `var: i  v i $ ‖_‖  fun`, and `by-fact h_le  T := e  end h_le`, a step written as a theorem is. **Recommended: both**; `by-have:` stays
-   for one line.
+2. *A local function takes its arguments by `$`*: with `f : Nat → Nat`, `f 0 $`, not `0 f` (the owner's of 2026-12-12). The type of a local is often
+   known only after Lean has worked on the proof (`by-intro: f`), so the reader cannot count.
+3. *What has no words yet stays in Lean, counted*: `lean[ conv => rhs; rw [h] ]lean`. Without it no section of Mathlib could run before T2 and T3 are
+   done.
+4. *Two shorter spellings*: `var: i  v i $ ‖_‖  fun`, and for a step over more than one line `by-fact h_le  T := e  end h_le`; `by-have:` stays for one
+   line. The [three hand files](leanforth-text-examples.md) are written so.
+
+No question is open.
 
 ## Appendix A. Measurements of 2026-12-22
 
