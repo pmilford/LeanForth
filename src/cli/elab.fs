@@ -342,7 +342,7 @@ texts-end constant seed-files
   io-mk-world initializers-on drop search-path  true el el-elaborating !
   io-refused-clear kernel-bare-clear ;
 \ What Lean's printer makes of each declaration, for the report: it runs the file's code
-\ too. (Of a LeanForth text: cli/text.fs.)
+\ too. (Of a LeanForth text: cli/statement.fs.)
 defer statements-made ( -- )  ' noop is statements-made
 : elaborated ( -- )
   file-text dup module-header? dup el el-module ! begin-pass ?main-name
@@ -449,9 +449,13 @@ defer statements-made ( -- )  ' noop is statements-made
 \ ---- Names.
 \ A name's text: an example's, and a private name without its module.
 : spelled ( name -- c-addr u ) s" " msg-new swap msg-name+ string-text ;
+\ Whether a text declares the name itself (a LeanForth text: cli/statement.fs).
+:noname ( name -- flag ) drop false ;
+defer user-named? ( name -- flag )  is user-named?
 \ Lean's own names for helpers (foo.match_1); a private name is the user's.
 : made? ( name -- flag )
-  dup example? if drop false else counted user-name internal-name? 0<> then ;
+  dup example? over user-named? or if drop false exit then
+  counted user-name internal-name? 0<> ;
 : shown ( name -- c-addr u )
   dup example? if drop s" example" else counted user-name spelled then ;
 : slot-name ( d -- c-addr u )
@@ -469,9 +473,12 @@ defer statements-made ( -- )  ' noop is statements-made
 : j-axioms ( d -- )
   trusting? if s" axiomsSeen" else s" axioms" then jw jw-key
   jw jw-open-array ['] j-axiom axioms-each jw jw-close-array ;
-\ What the declaration says, after its verdict (cli/text.fs): a line, or fields.
+\ What the declaration says, after its verdict (cli/statement.fs): a line, or fields.
 defer .statement ( d -- )  ' drop is .statement
 defer j-statement ( d -- )  ' drop is j-statement
+\ What the whole file says beside its declarations, before the counts.
+defer .text-notes ( -- )  ' noop is .text-notes
+defer j-text-notes ( -- )  ' noop is j-text-notes
 \ What the kernel took, in the words of the run: never a bare "accepted" for one that
 \ trusted its imports.
 : accepted-text ( -- c-addr u )
@@ -820,7 +827,8 @@ texts-end constant cmp-texts
   j-open s" leanforth-elab-report" s" format" j-text s" 0.1" s" version" j-text
   el el-trust @ if s" importsTrusted" jw jw-key trusting? jw jw-bool then ;
 : j-summary ( flag -- )   \ flag: Lean reported errors
-  j-report s" leanErrors" jw jw-key dup jw jw-bool  j-totals 0= if j-counts then
+  j-report s" leanErrors" jw jw-key dup jw jw-bool
+  j-text-notes  j-totals 0= if j-counts then
   cli-worst @ s" status" j-n j-close  true el el-ended ! ;
 : t-made# ( -- )
   el el-made @ ?dup if ."  and " .decimal ."  more the elaborator made for them" then ;
@@ -849,7 +857,7 @@ texts-end constant cmp-texts
   ." ; the other " unreached .decimal ."  were not reached and not checked" cr ;
 \ (The note is of a status that a run that trusts its imports never gives.)
 : t-summary ( -- )
-  t-declared  trusting? if t-believed else t-counts cli-not-proved-noted then
+  .text-notes  t-declared  trusting? if t-believed else t-counts cli-not-proved-noted then
   true el el-ended ! ;
 : j-ended ( -- ) false j-summary ;
 : summary ( -- ) ['] j-ended ['] t-summary reported ;

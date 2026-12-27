@@ -71,6 +71,10 @@ begin-structure /place
   field: place-from   \ its place in the LeanForth text: the first byte
   field: place-to     \ and the one after its last
   field: place-raw    \ true: Lean text kept as it stood
+  field: place-met    \ true: Lean's tree has a token that begins here
+  field: place-first  \ of Lean text, in made bytes: the first token of the tree in it, the
+  field: place-last   \ end of its last, and the end of the largest node in it from there
+  field: place-one
 end-structure
 
 lf-text-private set-current
@@ -161,7 +165,8 @@ lf-text-private set-current
   piece pc pc-places slab-claim-one ?room >r
   made# r@ place-made !  dup piece-word 2@ nip r@ place-size !
   dup piece-from @ r@ place-from !  dup piece-to @ r@ place-to !
-  piece-raw @ r> place-raw ! ;
+  piece-raw @ r@ place-raw !
+  false r@ place-met !  max-n r@ place-first !  0 r@ place-last !  0 r> place-one ! ;
 : placed+ ( p -- ) dup place+ piece-text made+ ;
 : lean+ ( p -- ) newline+ dup piece-place drop column blanks+ placed+ newline+ ;
 : plain+ ( p -- ) made# 0<> 1 and blanks+ placed+ ;
@@ -185,6 +190,27 @@ lf-text set-current
 : places-each ( i*x xt -- j*x )
   pc pc-places slab-count 0 ?do
     i pc pc-places slab-at swap dup >r execute r> loop drop ;
+
+\ ---- What Lean's parser made of the text. A tree over all of it has each word of the text
+\ as a token, and each Lean text as one node: so nothing in a Lean text (an open comment, a
+\ string, a bracket of its own) changes what the words around it are.
+\ token-met ( from to -- ), node-met ( from to -- ): the tree has such a token, or a node
+\ over those bytes (a node after its tokens); unmet ( -- place | 0 ) the first place that is
+\ not met as it should be.
+: token-met ( from to -- )
+  over place-at {: from to place :}
+  from place place-made @ = if place place-met on then
+  from place place-first least!  to place place-last most! ;
+: node-met ( from to -- )
+  over place-at {: from to place :}
+  from place place-first @ =  to place place-made @ place place-size @ + > 0= and
+  if to place place-one most! then ;
+lf-text-private set-current
+: whole-node? ( place -- flag ) dup place-last @ dup 0<> rot place-one @ rot = and ;
+: met? ( place -- flag ) dup place-raw @ if whole-node? else place-met @ then ;
+: unmet-one ( place|0 place -- place'|0 ) over if drop else dup met? if drop else nip then then ;
+lf-text set-current
+: unmet ( -- place | 0 ) 0 ['] unmet-one places-each ;
 
 text-close
 base !   \ the BASE this file was loaded with

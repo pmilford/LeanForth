@@ -56,8 +56,7 @@ end-structure
   dup binding-info 0= if binding-domain left-out? 0= else drop false then ;
 lf-text set-current
 : explicit-arguments ( type -- n )
-  0 swap begin peeled dup expr-kind k-pi = while
-    dup explicit? 1 and rot + swap binding-body repeat drop ;
+  0 swap [: ( n forall -- n' ) explicit? 1 and + ;] foralls-each ;
 lf-text-private set-current
 : count-of ( name -- n )   \ of a constant that is there
   asked-env counted swap counted 0 constant-found option-take

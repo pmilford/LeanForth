@@ -1,0 +1,170 @@
+\ What each declaration of a LeanForth text says, told in the report below its verdict (docs/
+\ design/LEANFORTH_TEXT.md, section 4; docs/user/LF_TEXT.md). Untrusted, as all of elab's
+\ front; the constant that is printed is the one that the kernel judged.
+\
+\ The statement is the constant's type, printed by Lean's own printer in an Environment made
+\ of two parts (printing-env): what the imports gave (their notations, and all else that
+\ acts on the printer), and the constants of the finished file. So no notation, macro,
+\ unexpander, delaborator or option of the file acts on it. What stays unseen by Lean's
+\ custom, a hidden argument such as an instance, is told by name when it is the file's: the
+\ constants of the file that the type uses are listed. Nothing is left out for its depth or
+\ as a proof; a line longer than text-limit is cut and says so.
+\ Told too: a variable that Lean added (of the type's variables, those before the first that
+\ the text binds itself), and how many Lean texts the file has.
+\
+\ Example:  bin/leanforth elab box.lf      \ docs/user/LF_TEXT.md
+\
+\ State: one record in the task's context, sy.
+
+base @ decimal
+require ./text.fs
+require ../present/name-text.fs
+
+bridge-open
+import: expression-shown Lean.PrettyPrinter.ppExprLegacy ( env mctx lctx opts e w -- r )
+import: format-shown Std.Format.pretty ( format width indent column -- s )
+import: env-of-kernel Lean.Environment.ofKernelEnv ( kenv -- env )
+import: constants-used Lean.Expr.getUsedConstants ( e -- names )
+import: macro-scopes? Lean.Name.hasMacroScopes ( name -- u8 )
+begin-structure /statements
+  field: sy-env          \ the Environment that prints (owned)
+  field: sy-options      \ its options (owned)
+  /memo +field sy-said   \ by the constants' names: pairs (statement, own constants used)
+end-structure
+/statements context-record: sy
+-4462 constant text-unread   \ THROW: a part of the text did not come to the kernel
+2000 constant text-limit     \ characters of a statement in a line of the report
+
+\ ---- The Environment that prints.
+\ A kernel Environment (taken) with other constants (borrowed): its first field is that map,
+\ and one byte stands behind its objects.
+: with-constants ( kenv constants -- kenv' )
+  counted swap dup ctor-num-objs {: kenv n :}
+  n 1 ?do kenv i ctor-get counted loop  kenv obj-tag n 1 ctor-n
+  >r kenv n cells ctor-get-uint8 r> n cells u8-field!  kenv dec ;
+: printing-env ( -- env )
+  tx tx-imports @ counted to-kernel-env  el el-env @ 0 ctor-get  with-constants
+  env-of-kernel ;
+\ Nothing left out, whatever the command line asks.
+: printing-options ( -- opts )
+  options  s" pp.deepTerms=true" msg-new defined  s" pp.proofs=true" msg-new defined
+  s" pp.maxSteps=1000000000" msg-new defined ;
+: printer-ready ( -- )
+  1 1 sy sy-said memo-init ?room
+  printing-env sy sy-env !  printing-options sy sy-options ! ;
+
+\ ---- The statement of each constant of the file.
+1000000 constant no-width   \ a width that breaks no line
+: lf-file? ( -- flag ) el el-file 2@ s" .lf" text-ends? ;
+: cinfo-type ( cinfo -- type ) cinfo-val val-type ;
+: shown-type ( cinfo -- r )
+  >r sy sy-env @ counted s" Lean.instInhabitedMetavarContext" elab-constant counted
+  s" Lean.LocalContext.empty" elab-constant counted  sy sy-options @ counted
+  r> cinfo-type counted io-mk-world expression-shown ;
+: flat-text ( format -- s ) no-width box 0 box 0 box format-shown ;
+\ A character that the report may not hold shows as its number (name-text.fs).
+: plain-text ( s -- s' )
+  dup string-text tr-rule? if exit then
+  dup string-text nt-text 0= if out-of-memory then msg-new swap dec ;
+: statement-of ( cinfo -- s )
+  shown-type dup io-result-is-ok if io-result-take-value flat-text plain-text
+  else dec s" (Lean's printer gives an error)" msg-new then ;
+\ The constants of the file itself that the type uses, hidden arguments too.
+: imported? ( name -- flag )
+  counted tx tx-imports @ counted swap 1 constant-found dup scalar? 0= swap dec ;
+: own-name+ ( names name -- names' ) dup imported? if drop else counted array-push then ;
+: own-used ( cinfo -- names )
+  cinfo-type counted constants-used {: used :}
+  mk-empty-array used ['] own-name+ array-each  used dec ;
+: said! ( cinfo -- )
+  dup info-name made? if drop exit then
+  dup statement-of over own-used 0 ctor-2  swap info-name sy sy-said nmap! ;
+: said-of ( d -- pair | 0 )
+  lf-file? if ks-owner info-name sy sy-said nmap-of else drop 0 then ;
+
+\ ---- Nothing of the text is untold: it was read to its end, and each theorem and def that
+\ was read is a constant of the file. (The reader told what it saw missing; this is the
+\ lock behind it.)
+: by-text ( name -- record | 0 ) counted user-name dup text-declared swap dec ;
+: found-own ( n cinfo -- n' ) info-name by-text if 1+ then ;
+: ?all-there ( -- )
+  0 ['] found-own own-each  tx tx-order @ array-size =  tx tx-ended @ and
+  0= if text-unread throw then ;
+: all-said ( -- )
+  lf-file? if ?all-there  printer-ready  ['] said! own-each then ;
+
+\ ---- The variables that Lean added: those before the first that the text binds.
+: binder-name+ ( names forall -- names' ) binding-name counted array-push ;
+: names-bound ( type -- names ) mk-empty-array swap ['] binder-name+ foralls-each ;
+\ An arrow's variable, and one written _, have a name of Lean's own.
+: unnamed? ( name -- flag ) macro-scopes? 0<> ;
+: name-fits? ( own bound -- flag )
+  dup s" _" last-part? if drop unnamed? else name-eq 0<> then ;
+: fits-at? ( names bound i -- flag )
+  {: names bound at :}  bound array-size at + names array-size > if false exit then
+  true bound array-size 0 ?do
+    names i at + array-get-core bound i array-get-core name-fits? and loop ;
+\ Where the names stand in the type; the last such place when no Lean text of the header can
+\ bind one of them again (a `variable` of the same name may stand before).
+: place-in ( names bound last? -- i | -1 )
+  {: names bound last? :}  -1 names array-size 0 ?do
+    dup 0< last? or if names bound i fits-at? if drop i then then loop ;
+\ The type's variables up to its first arrow; an instance without a name is none.
+3 constant instance-binder
+: arrow-binder? ( forall -- flag ) dup binding-name unnamed? swap binding-info instance-binder <> and ;
+: lead+ ( n on? forall -- n' on?' )
+  over 0= if drop exit then  arrow-binder? if drop false else swap 1+ swap then ;
+: lead# ( type -- n ) 0 true rot ['] lead+ foralls-each drop ;
+: added# ( names type record -- n )
+  dup record-bound array-size 0= if drop nip lead# exit then
+  rot swap dup record-bound swap record-words? place-in  dup 0< if drop lead# else nip then ;
+: added-one ( xt name -- xt )
+  dup unnamed? if drop else spelled 2 pick execute then ;
+: added-in ( xt cinfo record -- )   \ xt ( c-addr u -- )
+  >r cinfo-type dup names-bound {: names :}  names swap r> added#
+  0 ?do names i array-get-core added-one loop  drop names dec ;
+: added-each ( d xt -- )
+  swap ks-owner dup info-name by-text dup if added-in else 2drop drop then ;
+
+\ ---- The report.
+: theorem? ( d -- flag ) ks-owner cinfo-kind kind-thm = ;
+: called-proved? ( d -- flag ) proved? trusting? cut-short? or 0= and ;
+: said-as ( d -- c-addr u )
+  dup theorem? 0= if drop s" type" exit then
+  called-proved? if s" proved" else s" states" then ;
+\ The first n characters of a text.
+: characters ( c-addr u n -- c-addr u' )
+  {: a u n :}  a 0 n 0 ?do dup u < if 2dup + over u swap - utf8-length + then loop ;
+: .limited ( c-addr u -- )
+  2dup utf8-count {: a u n :}  a u text-limit characters .text cr
+  n text-limit > if ."     cut: the first " text-limit .decimal ."  of " n .decimal
+    ."  characters; --json has them all" cr then ;
+: ?.left-out ( c-addr u -- )
+  s" ⋯" search nip nip if ."     Lean's printer leaves out what stands as ⋯" cr then ;
+: .own-one ( flag name -- true ) swap if ." , " then  spelled .text true ;
+: .own ( names -- )
+  dup array-size 0= if drop exit then
+  ."     uses of this file: " false swap ['] .own-one array-each drop cr ;
+: .added ( c-addr u -- )
+  ."     " .text ."  is not declared in this header: Lean or a `variable` of the file added it" cr ;
+: t-said ( d -- )
+  dup said-of dup 0= if 2drop exit then
+  over said-as ."   " type ." : "  dup hd string-text 2dup .limited ?.left-out
+  tl .own  ['] .added added-each ;
+: j-own ( name -- ) spelled jw jw-string ;
+: j-said ( d -- )
+  dup said-of dup 0= if 2drop exit then
+  dup hd string-text s" statement" j-text
+  s" ofThisFile" jw jw-key jw jw-open-array tl ['] j-own array-each jw jw-close-array
+  s" addedVariables" jw jw-key jw jw-open-array
+  [: jw jw-string ;] added-each jw jw-close-array ;
+: t-noted ( -- )
+  lf-file? if tx tx-lean @ ?dup if
+    ." Lean texts in the file, between lean[ and ]lean: " .decimal
+    ." ; one can change what the words after it mean" cr then then ;
+: j-noted ( -- ) lf-file? if tx tx-lean @ s" leanTexts" j-n then ;
+:noname ( name -- flag ) lf-file? if by-text 0<> else drop false then ; is user-named?
+' all-said is statements-made   ' t-said is .statement   ' j-said is j-statement
+' t-noted is .text-notes   ' j-noted is j-text-notes
+bridge-close
+base !
