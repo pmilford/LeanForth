@@ -1,7 +1,7 @@
-hidden.lf:3:8: error: this Lean text is not whole by itself: it holds more than one term, or a bracket, string or comment of it goes on behind ]lean
-hidden.lf:7:8: error: this Lean text is not whole by itself: it holds more than one term, or a bracket, string or comment of it goes on behind ]lean
-hidden.lf:11:22: error: this Lean text is not whole by itself: it holds more than one term, or a bracket, string or comment of it goes on behind ]lean
-hidden.lf:12:22: error: this Lean text is not whole by itself: it holds more than one term, or a bracket, string or comment of it goes on behind ]lean
+hidden.lf:3:8: error: this Lean text is not whole by itself: more than one term, or it goes on
+hidden.lf:7:8: error: this Lean text is not whole by itself: more than one term, or it goes on
+hidden.lf:11:22: error: this Lean text is not whole by itself: more than one term, or it goes on
+hidden.lf:12:22: error: this Lean text is not whole by itself: more than one term, or it goes on
 hidden.lf:13:31: error: one command at a time: this is a second one
 
 ---- LeanForth's report ----
