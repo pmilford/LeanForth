@@ -65,12 +65,14 @@ FOLDER_RULES = {"lib": {"lib"}, "core": {"lib", "core"}, "rt": {"lib", "rt"},
 # The files of the kernel bridge's add path (docs/development/BRIDGE.md) and the files of the
 # checker each may load besides: the export record layer, the kernel's session with the check of
 # one declaration (slice 6a2), the inference whose terms are read back (ADR 0012 Amendment 4),
-# and the exit codes.
+# the names of a tier, and the exit codes.
 BRIDGE_CHECKER = {"src/bridge/export.fs": {"src/import/lean-records.fs"},
                   "src/bridge/session.fs": {"src/kernel/env-session.fs",
                                             "src/kernel/check-declaration.fs"},
                   # ADR 0025, D15: declarations without objects compare by the numbers of a stage.
                   "src/bridge/staged.fs": {"src/import/stage.fs"},
+                  # tier-name, a name of a tier as Lean's: session.fs and staged.fs ask it, and both load compare.fs.
+                  "src/bridge/compare.fs": {"src/core/compact-names.fs"},
                   "src/bridge/read-back.fs": {"src/kernel/mixed-infer.fs"}}
 # Tests that require src/main.fs because the whole load is what they test; every other test
 # requires the entries it needs (the command line's: src/load/cli-checker.fs for exports,

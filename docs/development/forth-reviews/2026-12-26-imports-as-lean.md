@@ -121,7 +121,8 @@ By the author of the branch, 2026-12-27. The repairs have not been looked at aga
   (`EC`, `EF`, `EG`, `EJ` there) stays accepted. Now `judge-slot` goes through what the kernel looked up in each check and question of the first check (`strays-noted`), and `ks-ended` makes the outcome unsupported when an import
   answered that the call's Environment lacks. `Rev.lean` is the case `another-between`: `t` gets Lean's `unknown constant`, `t2` "LeanForth's kernel used the constant ... of another environment", status 2.
   `bare-new`'s own question is gone. Six faults `assume-stray-*`, and 11 further cases `another-*` in `tests/elab/modules.txt`.
-- **M2: repaired as proposed.** `text-part` and `tier-name` are in `compare.fs`; `lean-name` is one line; no copy stays. The fault `join-number-name` moved with them.
+- **M2: repaired as proposed.** `text-part` and `tier-name` are in `compare.fs`; `lean-name` is one line; no copy stays. (`compare.fs` had to load `src/core/compact-names.fs` for that, which
+  the layer rule did not let it: one row more in `scripts/check-layers.py`, found by `pre-tier.sh`.) The fault `join-number-name` moved with them.
 - **L1: repaired.** `in-place` is in NAME_LOOKUP and in `macro.fs`'s entry of DEFINES_TEXT_WORD; test `test_no_layer_gives_a_word_an_optimizer`.
 - **L2: repaired as proposed,** `with-question`, for `bare-stepped`, `assumed-step` and `ks-ask`. Tests: the cell is 0 after a nameless constant and after a THROW.
 - **L3: repaired.** A block of two types, one with an index; faults `assume-shape-first` and `assume-shape-plain`.
