@@ -2831,14 +2831,14 @@ against Q10 rule 3. And a missing constant at the head of a projection was taken
 3. *One set of tables.* A theorem, a definition and an opaque declaration are checked with one set of tables and one scratch: type, value and last
    comparison (`environment.cpp` 181-186, 196-206, 215-220). The header and the body of an `unsafe` definition, and the two phases of a group, start
    anew, since the environment changes (167/172, 236/260). Between the members of a group ours also start anew and Lean's do not: that only loses hits.
-4. *The head of a projection.* `reduce_proj_core` asks `env().get` (427), which throws; ours ends with *unknown* and the constant's name. It is the
+4. *The head of a projection.* `reduce_proj_core` asks `env().get` (427), which throws `unknown constant`; ours ends with *rejected*, naming the constant. It is the
    repair that [ADR 0024](0024-two-checks-of-a-module-file.md) names under "What remains".
 
 **Why nothing false can pass.** The place of a literal is older than any node that names it and is given back only together with the terms. A place
 is taken again only when its limbs equal the wanted ones. An entry of `m_whnf_core` is a full result or a definite "stuck". Where a rule goes on after
 `is_prop` said *no* (`infer_proj` 274-289, structure eta), that *no* comes from a real Sort, since `ensure_sort` refuses a stuck type. A declaration
 is not in its own environment, so a table shared by its type and its value holds nothing that rests on the declaration. The fourth
-change only turns answers into *unknown*.
+change only turns answers into *rejected*, where Lean refuses too.
 
 **Consequences.** No typing or conversion rule changes. Verdict version 10, `reach-all`. Amendment 12 is set aside and claims no version. The number of
 steps changes, mostly downward. A check's scratch lives to its end, so a limit given with `--memory-per-check` may be reached earlier. Amendment

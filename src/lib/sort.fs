@@ -68,7 +68,8 @@
 \ sort-unsigned. State: none of its own; a sorter record is the caller's
 \ (in the dictionary, or a member of a larger record) and holds the working
 \ state of one sort at a time; separate sorters are independent. Requires
-\ portability.fs, bounds.fs, outcome.fs, u32.fs and module.fs; helpers are
+\ portability.fs, bounds.fs, outcome.fs, u32.fs, macro.fs, texts.fs and
+\ module.fs; helpers are
 \ private in lf-lib-private (ADR 0010). Loads in decimal whatever BASE is,
 \ then restores it.
 

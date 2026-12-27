@@ -83,7 +83,8 @@
 \ context (context.fs), so each context's operations are its own;
 \ separate arenas are independent, one arena is single-threaded. Loads in
 \ decimal whatever BASE is, then restores it. Requires portability.fs,
-\ bignum.fs, bigint.fs, outcome.fs, find.fs, context.fs and module.fs.
+\ bignum.fs, bigint.fs, outcome.fs, find.fs, context.fs, macro.fs, texts.fs and
+\ module.fs.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./portability.fs

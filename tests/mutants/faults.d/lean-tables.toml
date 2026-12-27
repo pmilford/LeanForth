@@ -285,3 +285,37 @@ old = '''['] lf-lit-shared lf-lit-field ;'''
 new = '''['] lf-lit-kept lf-lit-field ;'''
 test = "python3 tests/core/lean_tables.py"
 reason = "a computed literal always takes a new place: zd8 and zi8 of recursion.lean take five times their steps"
+
+[[fault]]
+id = "lit-kept-no-room"
+file = "src/core/literals.fs"
+old = '''if nip nip no-result exit then
+  dup >r lf-lit-limbs'''
+new = '''if drop 2drop 0 outcome-ok exit then
+  dup >r lf-lit-limbs'''
+test = "$GFORTH tests/core/literal-places.fs"
+reason = "UNSOUND: a literal for which the heap has no room takes place 0, another number's"
+
+[[fault]]
+id = "mut-restart-lost"
+file = "src/kernel/check-mutual.fs"
+old = '''  lf-minfer-fuel @ lf-input-rollback ok-then? if lf-minfer-start-env outcome-ok then ;'''
+new = '''  outcome-ok ;'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "after a member's header neither the scratch nor the inference job starts anew, though the environment changes"
+
+[[fault]]
+id = "mut-restart-no-rollback"
+file = "src/kernel/check-mutual.fs"
+old = '''  lf-minfer-fuel @ lf-input-rollback ok-then? if lf-minfer-start-env'''
+new = '''  lf-minfer-fuel @ outcome-ok ok-then? if lf-minfer-start-env'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "the scratch of a member's header stays through the bodies of the group"
+
+[[fault]]
+id = "mut-member-keeps-tables"
+file = "src/kernel/check-mutual.fs"
+old = '''  lf-caches-clear dup lf-env-member!'''
+new = '''  dup lf-env-member!'''
+test = "$GFORTH tests/core/check-mutual.fs"
+reason = "a member's steps find what the member before it kept, made under other universe parameters"

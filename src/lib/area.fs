@@ -48,7 +48,8 @@
 \ Interface: areas? area-new area-go area-lend area-self area-refused area-ended.
 \ Without the host's words (Gforth 0.7.3, which has no guard pages) areas? is false,
 \ area-new refuses and area-go throws area-refused. State: a user variable, area-xt.
-\ Requires portability.fs, context.fs and module.fs; loads in decimal whatever BASE is.
+\ Requires portability.fs, context.fs, macro.fs, texts.fs and module.fs; loads
+\ in decimal whatever BASE is.
 
 base @ decimal   \ the BASE kept here returns at the end
 require ./portability.fs

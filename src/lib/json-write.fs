@@ -88,8 +88,8 @@
 \ ( c-addr u writer -- ), a string's escaped bytes alone, for a line that
 \ is no JSON text. Requires
 \ portability.fs, bounds.fs, outcome.fs, bytes.fs (UTF-8 checks), json.fs
-\ (the integer grammar and token tapes, for jw-copy), decimal.fs and
-\ module.fs; helpers are private in lf-lib-private (ADR 0010).
+\ (the integer grammar and token tapes, for jw-copy), decimal.fs, macro.fs,
+\ texts.fs and module.fs; helpers are private in lf-lib-private (ADR 0010).
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./portability.fs

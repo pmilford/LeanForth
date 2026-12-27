@@ -56,7 +56,7 @@
 \ counted-or-empty fnv-step bytes-mix. Requires portability.fs, bounds.fs
 \ (between?), texts.fs (bytes,),
 \ outcome.fs, store.fs (store-zeroed,), blocks.fs (heap-claim and
-\ heap-release) and module.fs; helpers are private in lf-lib-private
+\ heap-release), macro.fs and module.fs; helpers are private in lf-lib-private
 \ (ADR 0010). Loads in decimal whatever BASE is, then restores it at the
 \ end of a successful load (a THROW while loading leaves BASE decimal:
 \ Forth-2012 gives a file no way to restore it then).

@@ -234,6 +234,9 @@ imported constants: 18 reached; 16 checked as the file sees them, 2 believed, no
 - `believed, not checked`: the imported constants of which only the statement was used. An `unsafe` or `partial` one whose body is hidden is not among them, though its body was not checked either: it is counted with those `checked as the file sees them`, as an unsafe axiom, and no accepted declaration rests on it.
 - The status is 6 where a full check could give 0, and also where only the hidden parts show what is wrong (1, 2 or 4 there). A file whose code gave an import's constant another value can have
   2 here and 4 there. A wrong theorem of the file is 1, and what is not supported, or a changed list of imports, 2, as without the switch.
+- Where Lean's kernel stops with `unknown constant` at a constant that an import hides, the full check gives status 1 as Lean does, but this run knows the
+  constant's statement and goes on: status 6, `accepted on trust` (cases `hidden-name-projected`, `hidden-name-asked` and `hidden-name-answered` of
+  `tests/elab/modules.txt`). So it can also give another answer than Lean to code of the file that asks the kernel (`isDefEq`, `whnf`).
 - An imported definition that only the hidden parts make right is `not supported yet`, status 2, though the full check can give 0: nothing that the kernel refused is believed.
 - A run that stops early tells what was refused until then, and nothing that was accepted.
 - With `--json`: `"verdict":"accepted on trust"`, `"proved":false`, `"axiomsSeen"` in place of `"axioms"`, `"importedBelieved"`; in the last object

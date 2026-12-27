@@ -106,6 +106,15 @@ units value units0
 : sweep ( -- rounds ok? )
   0 true begin over 1+ round >r and swap r> if 1+ swap true else swap false then while repeat ;
 T{ units to units0 sweep swap dup . .( refusals tried) cr 5 > -> true true }T
+\ Every allocation refused, one literal after another (review M3: above, the
+\ next claim makes good a refused one): once the slab has no room left, a
+\ literal is refused, and none ever takes another number's place.
+variable refused  variable wrong
+: starved ( i -- )
+  nth! 1 heap-refusals ! M m# @ lf-hterm-lit 0 heap-refusals !
+  if drop right? 0= if 1 wrong +! then else 1 refused +! then ;
+: starve ( n -- ) units0 back lf-lit-table memo-free lf-lit-forget 0 do i starved loop ;
+T{ 20000 starve wrong @ refused @ 1000 > -> 0 true }T
 
 \ What m_whnf_core keeps (type_checker.cpp 491-549).
 create cache-mark /lf-scratch allot

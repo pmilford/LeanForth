@@ -96,9 +96,12 @@
 \                  declaration's type and value; a constant the
 \                  environment lacks at the head of what a projection
 \                  projects from rejects (was: the projection stuck). Fuel
-\                  moves, mostly down (Init: -4.1% in all, 50,525
-\                  declarations less, 674 more, every other field the
-\                  same); a declaration that ran out may now be decided.
+\                  moves, mostly down, every other field the same (this
+\                  step, 572f87ddb, against main at 191d3baf9: Init
+\                  654,719,715 to 627,894,088 steps, -4.1%, 50,525
+\                  declarations less, 674 more; Mathlib's ZMod export
+\                  503,775,208 to 396,656,428, -21%, 27,298 less, 169
+\                  more); a declaration that ran out may now be decided.
 \
 \ The reach of each step (ADR 0020 Amendment 5; docs/design/
 \ SNAPSHOT_COMPATIBILITY.md R1 and R3; plan step 6.2.5c1). A build takes

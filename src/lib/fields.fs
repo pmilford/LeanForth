@@ -32,7 +32,8 @@
 \ of a slab of bytes, without the space or line feed after it (slab.fs's outcomes).
 \
 \ Interface: field-next field-decode field-number field-append.
-\ State: none, but for the 3 bytes of an escape being written. Requires module.fs,
+\ State: none, but for the 3 bytes of an escape being written. Requires
+\ macro.fs, texts.fs and module.fs,
 \ outcome.fs, bytes.fs, slab.fs and decimal.fs.
 \ Loads in decimal whatever BASE is.
 
