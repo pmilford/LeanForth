@@ -293,11 +293,6 @@ lf-bridge-private set-current
 : parts-ready ( -- )   \ once
   rv rv-hidden @ if exit then
   ['] parts-made catch ?dup if parts-gone throw then ;
-\ (The axiom of an unsafe or partial constant is unsafe, as Lean's addDecl makes it,
-\ AddDecl.lean: the closure then refuses it under a safe constant in this pass too.)
-: as-axiom ( cinfo -- cinfo' )   \ a new one, the caller's; cinfo is borrowed
-  dup cinfo-val val-cval counted axiom-new swap left-out? axiom-marked
-  dup kind-axiom cinfo-new swap dec ;
 : shown-axiom ( name cinfo -- cinfo' ) as-axiom tuck swap rv rv-real nmap! ;
 \ Whether it refuses a name by the rule of sole?: asked for each, but not again for one
 \ that is known and may be used, as the file's own are. One about to be refused as unsafe

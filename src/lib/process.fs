@@ -49,8 +49,10 @@
 \       Gforth's event pipe; on a host without the calls it is ms
 \   file-stat ( z-addr a-addr follow? -- errno | 0 )  what the system says of the file
 \       named by the characters at z-addr up to a 0, without opening it: a /stat record (a
-\       link itself unless follow?) with stat-size, stat-links, stat-mode, stat-accessed
-\       and stat-modified ( a-addr -- .. ), the last two as seconds and nanoseconds; of
+\       link itself unless follow?) with stat-size, stat-links, stat-mode, stat-accessed,
+\       stat-modified and stat-changed ( a-addr -- .. ), the last three as seconds and
+\       nanoseconds (changed: its bytes, name, mode or times, which no program can set);
+\       stat-same? ( a-addr1 a-addr2 -- flag )  one file, not changed in between; of
 \       the mode stat-folder?, stat-plain? and stat-link? ( mode -- flag ) say what the
 \       file is
 \   process-dumpable! ( flag -- flag' )  whether other processes of the same user may read
@@ -241,7 +243,8 @@ begin-structure /stat-fields
   2 cells +field stat-blocks
   2 cells +field stat-read-at     \ seconds, then nanoseconds
   2 cells +field stat-written-at
-  5 cells +field stat-rest
+  2 cells +field stat-changed-at
+  3 cells +field stat-rest
 end-structure
 lf-lib set-current
 /stat-fields constant /stat
@@ -252,6 +255,14 @@ lf-lib set-current
 : stat-size ( a-addr -- u ) stat-bytes @ ;
 : stat-accessed ( a-addr -- sec nsec ) stat-read-at cell-pair@ ;
 : stat-modified ( a-addr -- sec nsec ) stat-written-at cell-pair@ ;
+: stat-changed ( a-addr -- sec nsec ) stat-changed-at cell-pair@ ;
+lf-lib-private set-current
+: pair-same? ( a-addr1 a-addr2 -- flag ) {: a b :} a 2@ b 2@ d= ;
+lf-lib set-current
+: stat-same? ( a-addr1 a-addr2 -- flag )
+  {: a b :}  a stat-which b stat-which pair-same?  a stat-size b stat-size = and
+  a stat-written-at b stat-written-at pair-same? and
+  a stat-changed-at b stat-changed-at pair-same? and ;
 lf-lib-private set-current
 : of-type? ( mode type -- flag ) 12 lshift swap 15 12 lshift and = ;
 lf-lib set-current

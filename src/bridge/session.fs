@@ -104,6 +104,14 @@
 \       verdict, so nothing may be reported over such a session. A name that the call's
 \       Environment lacks stays a name, which the kernel does not know. ks-assumes?
 \       ( -- flag ) says it back
+\   ks-stated! ( xt -- )  from now on, until ks-over!: an import's theorem that xt ( cinfo
+\       -- flag ) is true of is given to the kernel by its statement, as an axiom, and its
+\       proof is not looked at: the caller knows that it was checked before (kept.fs). It
+\       has a library slot like any other but for ks-stated? ( d -- flag ); its owner is
+\       the theorem
+\   ks-asked ( -- names all? )  such theorems whose proof the kernel asked for in a step
+\       of this file that did not end ok (borrowed): with the proof the outcome could be
+\       another. all?: there are more, or a check threw: any can be meant
 \   ks-assumed# ( -- n )  the imports assumed in this session, a block as one
 \   ks-assumed? ( d -- flag )  slot d was assumed (of a block, asked of its first slot)
 \   ks-ended ( outcome -- outcome' )  how the last declaration or question of the file
@@ -214,11 +222,14 @@ begin-structure /ks
   field: ks-first           \ the first slot made here
   field: ks-after           \ ( -- ) run after each library step, or 0
   field: ks-stray           \ 1 + a slot that strays-noted found, or 0
+  field: ks-asked-for       \ ks-asked's names, an Array, or 0
+  field: ks-asked-more      \ and its flag
 end-structure
 /ks context-record: ks
 begin-structure /over
   field: over-find   field: over-visible   field: over-mine   \ ks-over!'s hooks, or 0
   field: over-assumes       \ the flag of ks-assumes!
+  field: over-stated        \ ks-stated!'s hook, or 0
 end-structure
 /over context-record: ks-over
 begin-structure /apart
@@ -239,7 +250,8 @@ lf-bridge set-current
 lf-bridge-private set-current
 
 \ ---- The slots' owners.
-1 constant library-bit   2 constant assumed-bit
+1 constant library-bit   2 constant assumed-bit   4 constant stated-bit
+library-bit assumed-bit or stated-bit or invert constant owner-mask
 \ (A slot past the last one with an owner has none. A base of one slot is own-base,
 \ no constant of the Environment's.)
 : owner@ ( d -- x )
@@ -251,7 +263,8 @@ lf-bridge-private set-current
 : assumed! ( d -- ) dup owner@ assumed-bit or swap owner-put ;
 lf-bridge set-current
 : ks-library? ( d -- flag ) owner@ library-bit and 0<> ;
-: ks-owner ( d -- cinfo | 0 ) owner@ [ library-bit assumed-bit or invert ] literal and ;
+: ks-owner ( d -- cinfo | 0 ) owner@ owner-mask and ;
+: ks-stated? ( d -- flag ) owner@ stated-bit and 0<> ;
 : ks-assumed? ( d -- flag ) owner@ assumed-bit and 0<> ;
 : ks-accepted? ( d -- flag )
   dup ks-library? if lf-env lf-env-slot lf-slot-accepted? else drop false then ;
@@ -268,7 +281,10 @@ lf-bridge set-current
 : ks-assumes? ( -- flag ) ks-over over-assumes @ ;
 : ks-assumed# ( -- n ) ks ks-assumed @ ;
 : ks-over! ( find visible mine -- )
-  false ks-assumes!  ks-over over-mine !  ks-over over-visible !  ks-over over-find ! ;
+  false ks-assumes!  0 ks-over over-stated !  ks-over over-mine !  ks-over over-visible !  ks-over over-find ! ;
+: ks-stated! ( xt -- ) ks-over over-stated ! ;
+: ks-asked ( -- names all? )
+  ks ks-asked-for @ ?dup 0= if 0 box then  ks ks-asked-more @ ks-broken? or ;
 : ks-code ( -- code ) lf-diag-code@ ;
 : ks-numbers ( -- n1 n2 ) lf-diagnostic dup lf-diag-first @ swap lf-diag-second @ ;
 : lean-name ( id -- name ) lf-name-tier tier-name ;
@@ -296,8 +312,18 @@ lf-bridge-private set-current
 \ made ( -- set outcome ) makes that set.
 : (stepped) ( xt made -- first n outcome )
   step-set step-in ok-then? if kss-add else nip -1 0 rot then ;
+\ The statements whose proof the kernel asked for, noted when the step did not end ok.
+: asked-note ( name -- )
+  ks ks-asked-for dup @ 0= if mk-empty-array over ! then  2dup @ named-in?
+  if 2drop else swap counted swap held+ then ;
+: asked-one ( id -- )
+  lean-name dup ks ks-known nmap-of dup if cl-stated? then  if dup asked-note then dec ;
+: asked-noted ( -- )
+  lf-whnf-asked# lf-whnf-asked-most > if true ks ks-asked-more ! then
+  lf-whnf-asked# lf-whnf-asked-most min 0 ?do i lf-whnf-asked@ asked-one loop ;
 : stepped ( xt made -- first n outcome )
-  1 ks ks-steps +!  ['] (stepped) step-write step-in ;
+  1 ks ks-steps +!  lf-whnf-asked-none  ['] (stepped) step-write step-in
+  dup ok? 0= if asked-noted then ;
 : step-line ( c-addr u -- outcome ) kss-session-stage stage-line ;
 : step-start ( -- )
   true kss-session-stage stage-any-version! ['] step-line bx-start ;
@@ -319,12 +345,18 @@ lf-bridge-private set-current
 : simple-mark ( cinfo -- mark ) dup cinfo-val swap cinfo-kind alone-mark ;
 : import-mark ( cinfo -- mark )
   dup loose-defn? if drop true member-mark else simple-mark then ;
+\ A theorem that goes out by its statement alone.
+: stated-unit? ( -- flag )
+  ks ks-xt @ ['] bx-cinfo = if 0 unit-arg@ cl-stated? else false then ;
+: stated-line ( -- outcome ) 0 unit-arg@ as-axiom dup bx-cinfo bx-end swap dec ;
 : unit-lines ( -- outcome )
-  step-start  ['] import-mark bx-marks!  args@ ks ks-xt @ execute bx-end ;
+  step-start  ['] import-mark bx-marks!
+  stated-unit? if stated-line else args@ ks ks-xt @ execute bx-end then ;
 : owned ( first n x -- ) {: x :} bounds ?do x i owner! loop ;
 \ The owner of a unit's slots: its ConstantInfo, or none for a block.
 : unit-owner ( -- x )
-  ks ks-xt @ ['] bx-cinfo = if 0 unit-arg@ else 0 then library-bit or ;
+  ks ks-xt @ ['] bx-cinfo = if 0 unit-arg@ else 0 then library-bit or
+  stated-unit? if stated-bit or then ;
 \ Rejected, and every slot relaxed: the step passed Lean's relaxed check. Said here only.
 : relaxed-run? ( first n outcome -- flag )
   outcome-rejected = if kss-relaxed? else 2drop false then ;
@@ -553,7 +585,7 @@ texts-end constant own-base
 : mine-hook ( -- a-addr ) ks-over over-mine ;
 : closure-begun ( emit -- )
   {: emit :}  ['] kenv-find ['] block-recs emit cl-start  ['] unseen? cl-bare!
-  mine-hook @ ?dup if cl-mine! then ;
+  mine-hook @ ?dup if cl-mine! then  ks-over over-stated @ ?dup if cl-stated! then ;
 : opened-once ( -- outcome )
   ['] cl-at-once closure-begun
   base-staged dup ok? if drop ks ks-base kss-open then
@@ -569,7 +601,7 @@ lf-bridge set-current
   kss-open? if lf-env-current if lf-env-free drop then then
   kss-close ks ks-base stage-free cl-free  names-freed
   ks ks-set memo-free  ks ks-owners slab-free  ks ks-picked slab-free
-  ks ks-steps-of memo-free  ks ks-before nmap-free  ks ks-taken slab-free  ks /ks erase ;
+  ks ks-asked-for held-go  ks ks-steps-of memo-free  ks ks-before nmap-free  ks ks-taken slab-free  ks /ks erase ;
 ' ks-close context-teardown
 : ks-left ( -- ) names-left  ks ks-before /memo erase ;
 lf-bridge-private set-current
@@ -601,7 +633,7 @@ lf-bridge set-current
 : closure-left ( -- )
   ks ks-known ks ks-before /memo move  names-left  names-none ;
 : ks-go-on ( -- )
-  closure-left  0 ks ks-taken cells-zeroed
+  0 ks ks-asked-for !  false ks ks-asked-more !  closure-left  0 ks ks-taken cells-zeroed
   0 ks ks-library-set !  0 ks ks-user-set !  0 ks ks-after !
   lf-input-count ks ks-first ! ;
 : ks-after! ( xt | 0 -- ) ks ks-after ! ;

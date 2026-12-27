@@ -55,6 +55,10 @@
 \   cl-bare! ( xt -- )    xt ( name -- flag ) asked of a name that find does not know:
 \       true, what uses it is written with the name alone, which the kernel then does not
 \       know either; false, the closure is refused (cl-start: false for each)
+\   cl-stated! ( xt -- )  xt ( cinfo -- flag ) asked of each constant of a simple kind:
+\       true, a theorem whose proof is not asked for, nor what only that uses (the emit
+\       hook writes it without; cl-start: none). cl-stated? ( cinfo -- flag ) asks it
+\   as-axiom ( cinfo -- cinfo' )  a new axiom of that constant's name and type
 \   cl-again ( -- )       after a refusal, the closure is ok again: the constants met and
 \       not written have failed, and a cl-dump that reaches one of them refuses with the
 \       same outcome, reason and culprit, writing nothing (a caller that goes on)
@@ -116,6 +120,7 @@ begin-structure /cl
   field: cl-pass-xt         \ the one in use: that, or none inside a constant
   field: cl-had-xt          \ whether the caller has a constant already
   field: cl-bare-xt         \ whether a name without a constant may stay one
+  field: cl-stated-xt       \ whether a theorem goes out by its statement alone
   field: cl-asking          \ true: what uses the constants met is unsafe or partial
   field: cl-written         \ the constants written
   field: cl-unit-refused    \ true: the emit hook refused the last unit
@@ -191,6 +196,11 @@ texts-end constant quot-texts
   dup name-shaped? 0= if 2drop false exit then over info-name dup name-shaped?
   if name-eq 0<> nip else 2drop drop false then ;
 : left-out? ( cinfo -- flag ) dup cinfo-unsafe? swap cinfo-partial? or ;
+\ (The axiom of an unsafe or partial constant is unsafe, as Lean's addDecl makes it,
+\ AddDecl.lean: the closure then refuses it under a safe constant too.)
+: as-axiom ( cinfo -- cinfo' )   \ a new one, the caller's; cinfo is borrowed
+  dup cinfo-val val-cval counted axiom-new swap left-out? axiom-marked
+  dup kind-axiom cinfo-new swap dec ;
 : mark ( cinfo -- u ) 0 cl cl-marks memo-or-0 ;
 : mark! ( u cinfo -- ) 0 cl cl-marks memo! ?room ;
 lf-bridge set-current
@@ -282,8 +292,11 @@ lf-bridge-private set-current
   of-group? if
     s" LeanForth does not check mutual unsafe or partial definitions of an import yet"
     not-yet then ;
+: stated? ( cinfo -- flag ) cl cl-stated-xt @ execute ;
+: body-of ( cinfo -- e | 0 )   \ what is asked for beside its type
+  dup stated? if drop 0 else dup cinfo-val swap cinfo-kind val-value then ;
 : simple-info ( c -- )
-  dup ?alone  dup cinfo-val dup val-type deps over cinfo-kind val-value ?dup if deps then
+  dup ?alone  dup cinfo-val val-type deps  dup body-of ?dup if deps then
   cl-ok? if dup 1 ['] bx-cinfo emit cl-ok? if dup written! then then drop ;
 : unknown ( name -- ) s" unknown constant " s" " said ;
 \ A constant left out that a safe one uses: Lean's kernel refuses the user.
@@ -401,6 +414,8 @@ lf-bridge set-current
 : cl-own-names! ( names -- ) cl cl-own ! ;
 : cl-had! ( xt -- ) cl cl-had-xt ! ;
 : cl-bare! ( xt -- ) cl cl-bare-xt ! ;
+: cl-stated! ( xt -- ) cl cl-stated-xt ! ;
+: cl-stated? ( cinfo -- flag ) stated? ;
 : cl-again ( -- )
   cl-ok? if exit then
   failure+ ['] failed-mark open-each
@@ -425,7 +440,7 @@ lf-bridge set-current
 : cl-start ( find recs emit -- )
   cl-free cl /cl erase cl-emit! cl cl-recs-xt ! cl cl-find-xt !
   0 box cl-own-names! ['] listed-own? cl-mine!
-  ['] none-pass cl-had!  ['] none-pass cl-bare!
+  ['] none-pass cl-had!  ['] none-pass cl-bare!  ['] none-pass cl-stated!
   names-made stores-made ;
 bridge-close
 base !
