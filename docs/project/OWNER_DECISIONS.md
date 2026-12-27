@@ -2554,6 +2554,35 @@ The owner was told that a lost `unsafe` mark had been found in the code, and tha
 - Such constants are checked in Lean's relaxed mode. They prove nothing, and a safe declaration that uses one is refused as before.
 - The merge follows when the reviews are clean and the full tests pass. The exact change, with its evidence and risks, goes to the owner in a summary at the merge.
 
+## The Witt vector batch merged, and four kernel repairs to be built (2026-12-27)
+
+**What was asked.** (1) May the finished batch, including the Witt vector fix, be merged into `main` and pushed ([ADR 0024](../adr/0024-two-checks-of-a-module-file.md), the amendment
+"an import that only its hidden parts make right")? Risks given: a hostile import can run for hours or days unless `--separate --max-seconds` is used, and a few files built for the purpose
+can get status 0 where Lean refuses them. (2) May four kernel repairs be built and tested on a separate branch (shared number literals, Lean's rules for the table of head normal forms, one set of tables for a
+declaration's type and value, and `unknown constant` for a part of a hidden constant; they go into [ADR 0014](../adr/0014-definitional-equality.md) on that branch)?
+Another question comes before they reach `main`. Recommendation: yes to both.
+
+**Answered** (2026-12-27, about 11:00): "yes, merge both."
+
+- Read as yes to both questions as they were asked: the batch is merged, the repairs are built on a branch. They did not exist yet, so their merge is asked again with the evidence.
+- The two speed steps (branch `tr-fast`) were not part of the question; their merge is asked on its own.
+- In the same message, on speed: "perhaps we can target doing 10 5% improvements next?" So a step of 5 % is worth building now, where 10 % was the least before.
+
+## The speed branch merged, kept import results as the default, and the conversion next (2026-12-27)
+
+**What was asked.** (1) May the speed branch (`tr-fast`: short words compiled in place, and the first check takes imports as Lean does, [ADR 0024](../adr/0024-two-checks-of-a-module-file.md), its last
+amendment) be merged into `main` and pushed once its full tests are clean? Gain: about a quarter less processor time. Risks given: a few files built to trick it can get status 0 where Lean refuses them, one
+kind of them new with this branch, and rare correct files can get status 1 or 2; no false theorem was accepted. (2) May results for imported constants be kept between runs, built on a branch of its own, off by default?
+Recommendation: yes to both.
+
+**Answered** (2026-12-27, about 11:55): "yes to both merges. I'd like to run in kept/faster mode by default, with a 'final run' in the more conservative slower mode - conceptually, we develop new proofs in the
+fastest execution mode, testing them as we develop, then when we think it is proved true, we can run in the slowest safest mode."
+
+- So kept results are to be the default, not an option, and one switch gives the final run, which believes nothing stored. The finished change still comes to the owner as a short summary before its merge.
+- On the next run of Mathlib: "I'd really like to avoid rerunning mathlib when we are about to run it yet again with the conversion work. perhaps each conversion could also run the relevant matlib section
+  unchanged and changed?" So there is no separate run of Mathlib in its present form. Each section is run as the Lean file and as the converted text, and faults of either kind are repaired there.
+- The conversion to LeanForth text therefore comes next, and LeanForth's own compile after it. (On 2026-12-24 the order was the other way round.)
+
 ## The conversion comes next, and runs beside Mathlib (2026-12-27)
 
 Said by the owner on 2026-12-27; written down by the agent that brings the text's design up to date, from the words that the coordinating agent passed on: "can we
@@ -2567,3 +2596,6 @@ again in current form, but will fix any problems we find in the convert?"
 - Questions 2, 3 and 4 of that design were asked again, and the owner said yes to its three recommendations on the same day, passed on by the coordinating agent:
   a local function takes its arguments by `$` (`f 0 $`, which replaces `0 f` of 2026-12-12); what has no words yet stays Lean text between `lean[` and `]lean`,
   counted; `var: i` for a variable without a type and `by-fact NAME  T := e  end NAME` for a step over more than one line.
+- Later that day (about 12:20) the owner asked why the conversion and LeanForth's own compile are not one task. So the first two slices of the own compile
+  ([plan 9.4.9d](PLAN_DRAFT.md): `elab FILE.lean -o FILE.olean`, with Lean's bytes) come before the first section: one run of a section then tests the Lean file, the text and the
+  module file. Building Lean's own library files stays a run of its own.

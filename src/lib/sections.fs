@@ -2,8 +2,8 @@
 \ units, each section checked by a SHA-256, behind a header that is itself
 \ checked. A standalone library for any Forth-2012 system with the File
 \ word set; it needs portability.fs, module.fs, outcome.fs, u32.fs (the
-\ only module that gives 32-bit fields a byte layout), ucell.fs and
-\ sha256.fs. It
+\ only module that gives 32-bit fields a byte layout), ucell.fs,
+\ sha256.fs, macro.fs and texts.fs. It
 \ knows nothing of what the sections hold. Untrusted until reviewed; the
 \ format is described in docs/programming/SECTIONED_FILES.md.
 \

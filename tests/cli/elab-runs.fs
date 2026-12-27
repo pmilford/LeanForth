@@ -87,6 +87,17 @@ T{ s" good.lean" listed{ s" --times" arg+ s" usage: elab" refused-as
    s" good.lean" listed{ s" --jobs" arg+ s" 0" arg+ s" usage: elab" refused-as
    s" good.lean" listed{ s" --jobs" arg+ s" x" arg+ s" usage: elab" refused-as -> 4 true 4 true 4 true }T
 T{ s" good.lean" listed{ s" --seeds" arg+ s" /nonexistent" arg+ ran$ -> 4 }T
+\ A copy of the seeds with a malformed body that an initialiser needs: the seeds are at
+\ fault (4), not LeanForth (5).
+s" elab-runs-seeds" scratch-file 2constant bad-seeds$
+: seeds-copied ( -- )
+  pad 0 s" cp -r tests/cli/elab-seeds " bytes-append bad-seeds$ bytes-append system ;
+: bad-init$ ( -- c-addr u ) pad 0 bad-seeds$ bytes-append s" /init.seed" bytes-append ;
+seeds-copied
+s\" lfseed 2 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc bad\nM Bad.A 0\nF Bad.c tobj 0\nV 1 tobj num 12a\nR 1\nend 1 1 0\n"
+bad-init$ written
+T{ s" good.lean" listed{ s" --seeds" arg+ bad-seeds$ arg+ ran$
+   s" the initialisation of Bad.c failed" told? -> 4 true }T
 
 \ ---- A module of Lean's that a file imports, and the module file made of the file itself.
 s" LEAN_PATH" s" tests/bridge/fixtures" 1 setenv drop

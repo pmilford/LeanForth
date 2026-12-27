@@ -4,7 +4,7 @@
 \
 \ Interface: shell-word ( c-addr u slab -- outcome ), the word at the end of a slab of
 \ bytes (slab.fs's outcomes). A text with a zero byte cannot be a word: invalid, nothing
-\ added. Requires slab.fs, outcome.fs and module.fs.
+\ added. Requires slab.fs, outcome.fs, macro.fs, texts.fs and module.fs.
 \
 \ Example:
 \   create line /slab allot   1 1000 line slab-init drop

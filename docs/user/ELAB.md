@@ -238,6 +238,9 @@ imported constants: 18 reached; 16 checked as the file sees them, 2 believed, no
 - `believed, not checked`: the imported constants of which only the statement was used. An `unsafe` or `partial` one whose body is hidden is not among them, though its body was not checked either: it is counted with those `checked as the file sees them`, as an unsafe axiom, and no accepted declaration rests on it.
 - The status is 6 where a full check could give 0, and also where only the hidden parts show what is wrong (1, 2 or 4 there). A file whose code gave an import's constant another value can have
   2 here and 4 there. A wrong theorem of the file is 1, and what is not supported, or a changed list of imports, 2, as without the switch.
+- Where Lean's kernel stops with `unknown constant` at a constant that an import hides, the full check gives status 1 as Lean does, but this run knows the
+  constant's statement and goes on: status 6, `accepted on trust` (cases `hidden-name-projected`, `hidden-name-asked` and `hidden-name-answered` of
+  `tests/elab/modules.txt`). So it can also give another answer than Lean to code of the file that asks the kernel (`isDefEq`, `whnf`).
 - An imported definition that only the hidden parts make right is `not supported yet`, status 2, though the full check can give 0: nothing that the kernel refused is believed.
 - A run that stops early tells what was refused until then, and nothing that was accepted.
 - With `--json`: `"verdict":"accepted on trust"`, `"proved":false`, `"axiomsSeen"` in place of `"axioms"`, `"importedBelieved"`; in the last object
@@ -374,23 +377,19 @@ Three more differences are told with status 2:
   `deepRecursion`. LeanForth accepts the declaration if it is right, and the line has the name `Lean.Environment.addDeclCore`. Lean's own `addDecl` gives
   the option `maxRecDepth` (512 unless it is set, enough for ordinary files); code that calls `addDeclCore` itself can give any number.
 
-Four differences are known that are not in the report, and the status stays 0 (a fifth, the names of bound variables in an answer, above, has a line and keeps status 0 too). They let no refused declaration count, but
+Three differences are known that are not in the report, and the status stays 0 (a fourth, the names of bound variables in an answer, above, has a line and keeps status 0 too). They let no refused declaration count, but
 code that looks at them can declare something else than in Lean, and a theorem about that is then accepted where Lean rejects the file.
 The first is what is left of the limits that code gives to `addDeclCore`: Lean's kernel can also pass the recursion depth while it computes, in a declaration that
 does not nest deep, and LeanForth does not count that; and the time limit is counted otherwise, so one of the two can say
 `deterministicTimeout` where the other accepts. The second: in an exception's local context the
 variables that the kernel made are named `_kernel_fresh.N` as in Lean, with another number N, since Lean counts all that its check made until then. So
-two exceptions can have the same variable in Lean and two different ones here, or the other way round. The third is of files with a `module` header, where Lean's
-kernel stops with `unknown constant` at a constant that an import hides. LeanForth's does so too, but for one place: a part `s.1` of something `s` that turns out to be such a constant. There it
-goes on. So a declaration can be accepted that Lean refuses for this reason alone (the second check has accepted it over the whole imports: it is no false theorem), and code that catches Lean's error goes
-another way here. No file of Mathlib is known to do it; found with files written for the purpose (plan rows 9.4.9zzi and 9.4.9zzm).
-The fourth is of files *without* a header whose code makes a second environment with another constant of an import's name (`p` with another value) and has the kernel
+two exceptions can have the same variable in Lean and two different ones here, or the other way round.
+The third is of files *without* a header whose code makes a second environment with another constant of an import's name (`p` with another value) and has the kernel
 use it there: a later question (`isDefEq`, `whnf`) in the file's own environment about an import that rests on `p` can be answered by the second one's. A *declaration* is not accepted that way
 (`it uses 'p', which was another constant when it was elaborated`, status 2), and with a `module` header the question is refused too, but not with `--trust-imports`, which can give status 6 so (plan row 9.4.9zzn).
 
-**So these files Lean refuses and `elab` gives status 0** (all that are known from trying, each a case of `tests/elab/modules.txt`; none makes a false theorem count; the first two differences can do the same): one that declares `overFirst = overPair.1`, where both are built on a hidden pair
-(`hidden-name-projected`); one whose code expects an error of `isDefEq` or `whnf` at such a part `s.1`, and goes on by the answer (`hidden-name-asked`, `hidden-name-answered`); and one whose code looks at the names of bound variables
-in an answer of `whnf` (`binder-name-asked`; here the report has the line `answered without binder names`); all these have a `module` header. And without one, a file that goes on by such an answer over a second
+**So these files Lean refuses and `elab` gives status 0** (all that are known from trying, each a case of `tests/elab/modules.txt`; none makes a false theorem count; the first two differences can do the same): one whose code looks at the names of bound variables
+in an answer of `whnf` (`binder-name-asked`; here the report has the line `answered without binder names`); it has a `module` header. And without one, a file that goes on by such an answer over a second
 environment's constant (`another-body-no-header`). (Beside these differences, only unsafe
 code can see whether an answer is the same object in memory as another term.)
 
@@ -632,7 +631,7 @@ not elaborate (`#guard_msgs (drop error) in`), Lean adds the theorem with `sorry
 | 1 | a declaration rejected, a false import reached by one, or an error reported by Lean |
 | 2 | a part not supported yet, or a constant that Lean code added without the kernel |
 | 3 | a resource limit, also no memory left to list the axioms: nothing of the file counts then, not the lines already printed either |
-| 4 | a malformed command line, no seeds, a file that cannot be read, or a malformed import reached by a declaration (theorems that rest on each other, an inductive type without all its constructors, a name that is not its constant's, a safe constant that uses an `unsafe` or `partial` one) |
+| 4 | a malformed command line, no seeds, a seed with a malformed line (of a function's body: found when it is first needed), a file that cannot be read, or a malformed import reached by a declaration (theorems that rest on each other, an inductive type without all its constructors, a name that is not its constant's, a safe constant that uses an `unsafe` or `partial` one) |
 | 5 | an internal fault, also when the axioms named for a declaration are not of the kinds that the kernel's check recorded for it (`propext`, `Classical.choice`, `Quot.sound`, any other), and when another of Lean's tasks was to run while the kernel was at work |
 | 6 | with `--strict-axioms`: accepted, but something is NOT PROVED; with `--trust-imports`: accepted, but on trust |
 | 7 | with `--compare`: accepted, but the constants are not all those of Lean's module file |

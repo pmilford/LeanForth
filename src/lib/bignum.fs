@@ -108,7 +108,8 @@
 \ big>u decimal>big big>decimal; limbs-compare big-compare big= big<=; big+ big- big*
 \ big/ big-mod big-gcd big-and big-or big-xor big-lshift big-rshift
 \ big-pow; cell-gcd, the gcd of two cells. Requires bits.fs, bounds.fs, decimal.fs,
-\ outcome.fs, portability.fs, ucell.fs and module.fs; helpers are private in
+\ outcome.fs, portability.fs, ucell.fs, macro.fs, texts.fs and module.fs;
+\ helpers are private in
 \ lf-lib-private (ADR 0010).
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
@@ -870,10 +871,6 @@ lf-lib-private set-current
 
 \ ---- Decimal text ----
 
-\ Whether text is one or more decimal digits.
-: digits? ( addr u -- flag )
-  dup 0> 0= if 2drop false exit then chars over + swap
-  ?do i c@ decimal-digit? 0= if unloop false exit then 1 chars +loop true ;
 \ The value of at most chunk-digits digits.
 : chunk>u ( addr u -- u )
   0 -rot chars over + swap ?do 10 * i c@ [char] 0 - + 1 chars +loop ;
@@ -901,7 +898,8 @@ lf-lib set-current
 \ one or more digits 0-9 (leading zeros are allowed).
 : decimal>big ( addr u arena -- big outcome )
   dup arena-valid? 0= if drop 2drop outcome-invalid no-result exit then
-  >r 2dup digits? if r> parse-decimal else 2drop r> drop outcome-invalid no-result then ;
+  >r 2dup decimal-digits? if r> parse-decimal exit then
+  2drop r> drop outcome-invalid no-result ;
 
 lf-lib-private set-current
 \ Write the chunk-digits digits of u (below chunk-base) before end.

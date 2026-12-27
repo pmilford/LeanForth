@@ -1,6 +1,6 @@
 \ Visible text: whether a UTF-8 text shows what it says. A standalone
 \ library for any Forth-2012 system with 8-bit characters; it needs
-\ bounds.fs, bytes.fs (UTF-8 framing) and module.fs (ADR 0010).
+\ bounds.fs, bytes.fs (UTF-8 framing), macro.fs, texts.fs and module.fs (ADR 0010).
 \
 \ Example:
 \   s" composition" tr-shown? .          \ true

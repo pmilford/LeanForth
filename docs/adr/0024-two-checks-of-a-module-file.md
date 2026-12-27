@@ -30,7 +30,7 @@ Lean is 4.35.0; the lines are of `src/Lean/Environment.lean`.
   is `unsafe` when the constant is unsafe or partial, as `addDecl` writes it, so pass 1 refuses the import itself, with the
   reason and the status 4 of pass 2. Lean's kernel never passes such a module. When another module has a constant of that
   name too, R7 says so, and not that the import is wrong.
-  (2026-12-26, **proposed**, the owner's yes pending: the last amendment below) And a safe imported constant that the kernel *rejects* over the exported view is
+  (2026-12-26, approved by the owner on 2026-12-27: the last amendment below) And a safe imported constant that the kernel *rejects* over the exported view is
   *assumed* in pass 1, as Lean takes every import. It is no verdict, and pass 2 judges the constant.
 - **R3 The exported view needs pass 2.** Whether the file has the header is read with the front end's own parser. In any other file
   the add path refuses an environment whose own header says that its imports were read without their hidden parts.
@@ -163,7 +163,7 @@ Approval status: proposed 2026-12-23, **accepted** by the owner on 2026-12-24 ([
 
 ## Amendment (2026-12-26): an import that only its hidden parts make right
 
-Approval status: proposed 2026-12-26, the owner's yes pending (branch `tr-witt`; the merge waits for it); gate: what `elab` accepts. Plan 9.4.9zzg. Its rule is replaced by the next amendment ("the first check takes imports as Lean does", proposed the same day).
+Approval status: proposed 2026-12-26, **accepted** by the owner on 2026-12-27 ([OWNER_DECISIONS.md](../project/OWNER_DECISIONS.md), "The Witt vector batch merged, and four kernel repairs to be built"); gate: what `elab` accepts. Plan 9.4.9zzg. Its rule is replaced by the next amendment ("the first check takes imports as Lean does", proposed the same day).
 
 ### For the owner, in plain words
 
@@ -212,9 +212,9 @@ No typing rule changes and no file of `src/kernel`. The code: `new-unit` and `ju
 - **Accept the file's declaration unchecked and let pass 2 decide.** Lean's code would be told "accepted" of its own wrong declarations.
 - **Assume every safe import in pass 1, without asking the kernel first.** One rule fewer, and nearer to Lean; but every file would then run with fewer steps, and the gain in time is small. Plan row 9.4.9zzj.
 
-## Amendment (proposed 2026-12-26): the first check takes imports as Lean does
+## Amendment (2026-12-26): the first check takes imports as Lean does
 
-Approval status: proposed 2026-12-26, the owner's yes pending (branch `tr-fast`; the merge waits for it); gate: what `elab` accepts. Plan 9.4.9zzj. It replaces the rule of the amendment above,
+Approval status: proposed 2026-12-26, **accepted** by the owner on 2026-12-27 ([OWNER_DECISIONS.md](../project/OWNER_DECISIONS.md), "The speed branch merged, kept import results as the default, and the conversion next"); gate: what `elab` accepts. Plan 9.4.9zzj. It replaces the rule of the amendment above,
 "an import that only its hidden parts make right"; what that says of the second check stays.
 
 ### For the owner, in plain words
@@ -226,7 +226,7 @@ Approval status: proposed 2026-12-26, the owner's yes pending (branch `tr-fast`;
 3. **The risk.** If the rule were ever on where a verdict is given, a false theorem could be accepted. Two independent locks stand before every line that says "accepted" or "relaxed"; each alone gives status 5, an internal
    fault. Both were tried alone, with the mistake put in on purpose (`make test-elab-assumed`).
 4. **What a user sees.** Files with a `module` header are checked faster (processor work: 5 % less for 20 files of Mathlib, 17 % for 17 dear ones). Some statuses change, below.
-5. **What remains.** Files written for the purpose that Lean refuses can still get status 0 (no false theorem): one that uses a part `s.1` of something hidden (cases `hidden-name-*`), and one whose code looks at the names of bound
+5. **What remains.** Files written for the purpose that Lean refuses can still get status 0 (no false theorem): one that uses a part `s.1` of something hidden (cases `hidden-name-*`; repaired with ADR 0014, Amendment 13, not merged yet), and one whose code looks at the names of bound
    variables in a kernel's answer (`binder-name-asked`, told by a line of the report); and, older than this change and without a `module` header, one that asks the kernel after its code used another constant of an import's name
    in a second Environment (`another-body-no-header`, plan row 9.4.9zzn). A file whose code makes a second Environment that holds a hidden constant can get "not supported", status 2, also where Lean accepts it.
    A hostile import can still keep `elab` busy.
@@ -268,7 +268,7 @@ The code: `new-unit`, `judge-assumed`, `unseen?`, `strays-noted`, `ks-ended` (`s
 ### What remains
 
 - **An answer where Lean stops, in one place.** To reduce `s.1` where `s` unfolds to a hidden constant, pinned Lean stops with `unknown constant`; ours takes the missing constant for one that does not reduce and goes on.
-  So `hidden-name-projected`, `-asked` and `-answered` get 0 where Lean gives 1. What is accepted is checked by pass 2. The repair is one look-up in the kernel (plan row 9.4.9zzm; 9.4.9zzi is narrowed to it). An older way to the same status: `whnf`
+  So `hidden-name-projected`, `-asked` and `-answered` get 0 where Lean gives 1. What is accepted is checked by pass 2. The repair is one look-up in the kernel (plan row 9.4.9zzm; 9.4.9zzi is narrowed to it). *Repaired on branch `tr-kernel` (2026-12-27; ADR 0014, Amendment 13, proposed): the three cases get 1 there.* An older way to the same status: `whnf`
   gives a function without the names of its bound variables, and the report says so (`binder-name-asked`; [ELAB.md](../user/ELAB.md)); over a hidden name it can now be met too.
 - **A hostile import can still keep `elab` busy.** In pass 1 an endless one costs one full number of steps, then a tenth for each further declaration. In pass 2 each well-typed dear import has its full number (about
   half an hour each, by estimate), and in a list `--max-seconds` does not end that (row 9.4.9zzl). A term that grows as it runs (`fun x => x x x` applied to itself) is ended by no number of steps (row 9.4.9zzh).

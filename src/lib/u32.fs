@@ -39,7 +39,8 @@
 \
 \ Interface: u32s u32-mask u32@ u32! u32-native u32-sound? u32-bytes@
 \ u32-bytes! u32-le! u32-le@ s32-le@ u32s>le le>u32s u32-block? u32s>le-fields
-\ le>u32s-fields. Requires portability.fs and module.fs; helpers are
+\ le>u32s-fields. Requires portability.fs, macro.fs, texts.fs and module.fs;
+\ helpers are
 \ private in lf-lib-private (ADR 0010).
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end

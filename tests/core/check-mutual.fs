@@ -292,12 +292,42 @@ T{ by-fuel passed @ wrong @ stopped @ 20 > -> 1 0 true }T
 \ second begins with, and less than was given.
 variable fuel-given  variable fuel-left
 : heads ( -- )
-  lf-check-restart must-ok 2 lf-env-span! lf-check-left @ fuel-given !
+  lf-mut-restart must-ok 2 lf-env-span! lf-check-left @ fuel-given !
   0 lf-mut-head must-ok lf-check-left @ fuel-left !
   lf-minfer-fuel @ fuel-left @ = fuel-left @ fuel-given @ < and
   if outcome-ok else outcome-invalid then lf-env-finish ;
 : shared ( -- outcome class ) two ['] heads even by closed ;
 T{ shared -> outcome-rejected lf-safety-partial }T
+\ After a member's header the scratch is what it was before it, and the
+\ tables are empty: the first value cannot find what was kept while the
+\ names were hidden.
+variable head-left  variable head-kept
+: left-over ( -- )
+  lf-mut-restart must-ok 2 lf-env-span!  lf-check-stores
+  0 lf-mut-head must-ok  lf-check-stores swap - head-left !  lf-caches-entries head-kept !
+  outcome-invalid lf-env-finish ;
+T{ two ' left-over even by closed 2drop  head-left @ head-kept @ -> 0 0 }T
+\ A member's steps begin with empty tables, whatever the ones before kept.
+variable filled
+: member-anew ( -- )
+  lf-mut-restart must-ok 2 lf-env-span!
+  2 ['] lf-mut-head ok-each must-ok  2 lf-env-shown!  0 lf-mut-body must-ok
+  lf-caches-entries filled !  1 lf-mut-member lf-caches-entries head-kept !
+  outcome-invalid lf-env-finish ;
+T{ two ' member-anew even by closed 2drop  filled @ 0> head-kept @ -> true 0 }T
+\ A name the group shows is in Lean's environment by then, so one at the
+\ head of what a projection projects from is not unknown; while the types
+\ are checked it is hidden, and is (iota.fs, lf-iota-proj-known).
+: own-constant ( -- node )
+  even lf-input-decl lf-idecl-name @ lf-name-generation @ 0 0 lf-cref-new must
+  lf-cterm-new must drop ;
+variable head-shown  variable head-hidden
+: own-heads ( -- )
+  2 lf-env-span!  own-constant lf-iota-proj-known head-hidden !
+  2 lf-env-shown! own-constant lf-iota-proj-known head-shown !
+  outcome-invalid lf-env-finish ;
+T{ two ' own-heads even by closed 2drop  head-hidden @ head-shown @
+   -> outcome-rejected outcome-ok }T
 \ The slabs a check of a group grows, given back before each run: a warm
 \ context allocates nothing.
 : anew ( slab -- )

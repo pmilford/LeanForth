@@ -78,8 +78,8 @@ quick = true
 [[fault]]
 id = "lazy-freed-source"
 file = "src/il/load.fs"
-old = '''dup load-all dup sources-free'''
-new = '''dup sources-free'''
+old = '''?do i @ made-or-failed cell +loop'''
+new = '''?do cell +loop'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/il.fs"
 reason = "load-free leaves stubs that read a freed seed"
 quick = true

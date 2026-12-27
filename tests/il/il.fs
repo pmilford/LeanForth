@@ -440,19 +440,23 @@ T{ s" lfseed 1 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc u" versioned
    -> outcome-invalid 1 }T
 T{ s" lfseed 2 4.35.0 eb6cafb7290e8bd5f2937522d8d804f58f02bafc u" versioned drop -> outcome-ok }T
 \ review tr-p2 M3: variable, join point and argument indexes of 2^24 or more
-T{ body-of s" V 16777216 tobj num 5" bad-seed -> outcome-invalid 4 }T
-T{ body-of s" V 2305843009213693952 tobj num 5" bad-seed -> outcome-invalid 4 }T
-T{ body-of s" R 16777216" bad-seed -> outcome-invalid 4 }T
-T{ body-of s" G 16777216 0" bad-seed -> outcome-invalid 4 }T
-T{ body-of s" V 2 tobj proj 0 16777216" bad-seed -> outcome-invalid 4 }T
+\ (Bodies read whole as they come, by load-verbose; else at their first use, below.)
+100000 load-new drop constant vl  vl load-verbose
+: bad-body ( c-addr u -- outcome line )
+  l+ s" R 1" l+ s" end 1 1 0" l+ }seed true vl load-seed vl load-line ;
+T{ body-of s" V 16777216 tobj num 5" bad-body -> outcome-invalid 4 }T
+T{ body-of s" V 2305843009213693952 tobj num 5" bad-body -> outcome-invalid 4 }T
+T{ body-of s" R 16777216" bad-body -> outcome-invalid 4 }T
+T{ body-of s" G 16777216 0" bad-body -> outcome-invalid 4 }T
+T{ body-of s" V 2 tobj proj 0 16777216" bad-body -> outcome-invalid 4 }T
 T{ seed{ s" M Unit.E 0" l+ s" F Unit.bigVar tobj 1 1 1 tobj" l+ s" V 16777215 tobj num 5" l+
    s" R 16777215" l+ s" end 1 1 0" l+ }seed loaded -> outcome-ok }T
 T{ 0 s# ! }seed loaded -> outcome-invalid }T
 T{ body-of s" Q 1" bad-seed -> outcome-invalid 4 }T
 T{ seed{ s" F Unit.m bogus 0" bad-seed -> outcome-invalid 2 }T
-T{ body-of s" V 2 tobj frob 1" bad-seed -> outcome-invalid 4 }T
-T{ body-of s" V 2 tobj" bad-seed -> outcome-invalid 4 }T
-T{ body-of s" R 1 2" bad-seed -> outcome-invalid 4 }T
+T{ body-of s" V 2 tobj frob 1" bad-body -> outcome-invalid 4 }T
+T{ body-of s" V 2 tobj" bad-body -> outcome-invalid 4 }T
+T{ body-of s" R 1 2" bad-body -> outcome-invalid 4 }T
 T{ seed{ s" F Unit.m tobj 99999999" bad-seed -> outcome-invalid 2 }T
 T{ seed{ s" end 1 5 0" bad-seed -> outcome-invalid 2 }T
 T{ seed{ s" M Unit.C 0" bad-seed -> outcome-invalid 2 }T
@@ -460,8 +464,8 @@ T{ seed{ s" F Unit%zz tobj 0" bad-seed -> outcome-invalid 2 }T
 T{ seed{ s" F Unit.m tobj 1 1 2 tobj" bad-seed -> outcome-invalid 2 }T
 T{ seed{ s" F Unit.m tobj x" bad-seed -> outcome-invalid 2 }T
 T{ body-of s" C Bool 1 u8 1" l+ s" B" bad-seed -> outcome-invalid 5 }T
-T{ body-of s" RR 1" bad-seed -> outcome-invalid 4 }T
-T{ body-of s" V 2 tobj num 12a" bad-seed -> outcome-invalid 4 }T
+T{ body-of s" RR 1" bad-body -> outcome-invalid 4 }T
+T{ body-of s" V 2 tobj num 12a" bad-body -> outcome-invalid 4 }T
 T{ seed{ s" E Unit.e tobj 0 1 bogus" bad-seed -> outcome-invalid 2 }T
 T{ seed{ s" Q Unit%zz 1" bad-seed -> outcome-invalid 2 }T
 T{ seed{ s" Q Unit.q x" bad-seed -> outcome-invalid 2 }T
@@ -502,9 +506,9 @@ T{ seed{ s" M Unit.R 0" l+ s" F Unit.rr tobj 0" l+ s" V 1 tobj num 0" l+ s" R 1"
    s" B Unit.rr Unit.rr" l+ s" M Unit.S 1 Init" l+ s" end 2 1 0" l+ }seed loaded
    s" Unit.rr" info-find info-sig @ cell-count nip -> outcome-ok 35 }T
 : deep ( -- c-addr u ) body-of 257 0 do s" J 1 0" l+ loop s" R 1" l+ }seed ;
-T{ deep loaded -> outcome-full }T
 T{ s" /nonexistent/il-unit.seed" loaded ok? -> false }T
-512 load-new drop constant small-ld
+\ (An arena without room for a declaration's first line.)
+64 load-new drop constant small-ld
 T{ deep false small-ld load-seed -> outcome-full }T
 small-ld load-free
 \ A struct type nested past the depth limit (review tr-p2, section 2).
@@ -619,7 +623,12 @@ T{ source-reader reader-fid @ ll ld-seed seed-reader reader-fid @ -> 0 0 }T
 T{ s" e" lost-seed false ll load-seed unborrow  s" Lost.e" lost
    -> outcome-ok decl-failed-throw info-failed }T
 : moved ( c-addr u n -- ) >r info-find info-at dup 2@ r> m+ rot 2! ;
-T{ s" g" lost-seed false ll load-seed s" Lost.g" 2dup 2 moved lost
+\ (No record begins at the place: the reader's own refusal.)
+T{ s" g" lost-seed false ll load-seed s" Lost.g" 2dup 2 moved lost drop seed-thrown
+   -> outcome-ok outcome-invalid true }T
+\ (A record begins there, of another letter: the M line, which follows the header.)
+: at-module ( c-addr u -- ) info-find info-at seed{ s# @ 0 rot 2! ;
+T{ s" m" lost-seed false ll load-seed s" Lost.m" 2dup at-module lost
    -> outcome-ok decl-failed-throw info-failed }T
 T{ s" h" lost-seed false ll load-seed s" Lost.h" 2dup 1000000 moved lost
    -> outcome-ok decl-failed-throw info-failed }T
@@ -627,6 +636,101 @@ T{ s" h" lost-seed false ll load-seed s" Lost.h" 2dup 1000000 moved lost
 T{ s" d" lost-seed false ll load-seed s" Lost.d" lost  ll ld-sources @ src-seed seed-hash@ 0<>
    -> outcome-ok 0 info-function true }T
 order-
+
+\ ---- What is wrong inside a line of a body, or nested too deep, is found at the body's
+\ first use: the seed loads, and that use and each later one THROW the reader's outcome.
+1000000 load-new drop constant sl
+create sp-text 16 allot  variable sp#
+: sp-name ( -- c-addr u ) s" Sp.f" sp-text swap move  sp# @ 0 <# # # #> sp-text 4 + swap move
+  sp-text 6 ;
+\ A body of one line that ends it, or of that line and a last one.
+: ends? ( c-addr u -- flag ) drop c@ dup [char] R = over [char] G = or swap [char] C = or ;
+: sp-body ( c-addr u -- ) 2dup l+ ends? 0= if s" R 1" l+ then ;
+: sp-head ( -- ) 1 sp# +! seed{ s" M Sp.A 0" l+ s" F " text+ sp-name text+
+  s"  tobj 1 1 1 tobj" l+ ;
+: sp-end ( -- c-addr u ) s" end 1 1 0" l+ }seed ;
+: thrown ( code -- outcome ) seed-thrown 0= if drop -1 then ;
+\ The outcomes of the load and of two calls of the function through its stub.
+: sp-call ( -- outcome ) 1 box sp-name info-find info-xt @ catch nip thrown ;
+: sp-used ( c-addr u -- load use again )
+  false sl load-seed  sp-name info-find function-stub  sp-call sp-call ;
+: line-used ( c-addr u -- load use again ) 2>r sp-head 2r> sp-body sp-end sp-used ;
+\ A name, a kind, a number, a count or a last field that is none, in each part of a line.
+T{ s" V 16777216 tobj num 5" line-used -> outcome-ok outcome-invalid outcome-invalid }T
+T{ s" V 2305843009213693952 tobj num 5" line-used -> outcome-ok outcome-invalid outcome-invalid }T
+T{ s" R 16777216" line-used -> outcome-ok outcome-invalid outcome-invalid }T
+T{ s" G 16777216 0" line-used -> outcome-ok outcome-invalid outcome-invalid }T
+T{ s" V 2 tobj proj 0 16777216" line-used -> outcome-ok outcome-invalid outcome-invalid }T
+T{ s" V 2 tobj frob 1" line-used -> outcome-ok outcome-invalid outcome-invalid }T
+T{ s" V 2 bogus num 1" line-used -> outcome-ok outcome-invalid outcome-invalid }T
+T{ s" V 2 tobj" line-used -> outcome-ok outcome-invalid outcome-invalid }T
+T{ s" R 1 2" line-used -> outcome-ok outcome-invalid outcome-invalid }T
+T{ s" V 2 tobj num 12a" line-used -> outcome-ok outcome-invalid outcome-invalid }T
+T{ s" V 2 tobj str %zz" line-used -> outcome-ok outcome-invalid outcome-invalid }T
+T{ s" C Bool x u8 0" line-used -> outcome-ok outcome-invalid outcome-invalid }T
+\ An alternative that is a statement: the count of bodies is right, the reading refuses it.
+T{ sp-head s" C Bool 1 u8 1" l+ s" V 2 tobj num 1" l+ s" R 1" l+ sp-end sp-used
+   -> outcome-ok outcome-invalid outcome-invalid }T
+\ Nested past the limit; at the limit it is read.
+: deep-in ( n -- c-addr u ) sp-head 0 ?do s" J 1 0" l+ loop ;
+: closed-by ( n -- c-addr u ) 0 ?do s" R 1" l+ loop sp-end ;
+T{ 257 deep-in 258 closed-by sp-used -> outcome-ok outcome-full outcome-full }T
+\ What it says, on standard error, is the function and the reason (tests/il/run-cli.fs).
+\ A body whose lines do not make up one is refused when the seed is loaded, at its line:
+\ cut by the end, by the next record, too short a C, a letter that is no statement.
+: sp-load ( c-addr u -- outcome line ) false sl load-seed sl load-line ;
+T{ sp-head s" V 2 tobj num 1" l+ sp-end sp-load -> outcome-invalid 5 }T
+T{ sp-head s" J 1 0" l+ s" R 1" l+ sp-end sp-load -> outcome-invalid 6 }T
+T{ sp-head s" C Bool 1 u8 2" l+ s" O" l+ s" R 1" l+ s" F Sp.next tobj 0" l+ sp-end sp-load
+   -> outcome-invalid 7 }T
+T{ sp-head s" C Bool 1 u8 1" l+ s" O" l+ s" R 1" l+ s" R 1" l+ sp-end sp-load
+   -> outcome-invalid 7 }T
+T{ 1 sp# +! seed{ s" M Sp.A 0" l+ s" F Sp.x tobj 0 9" l+ s" Z" l+ sp-end sp-load
+   -> outcome-invalid 3 }T   \ a field too many in the F line
+\ A space at the end of a line, before a field that is not there: the same with load-verbose.
+: spaced ( ld -- outcome line ) >r sp-head s" C Bool 1 u8 1 " l+ s" O" l+ s" R 1" l+ sp-end
+  false r@ load-seed r> load-line ;
+T{ sl spaced vl spaced -> outcome-invalid 4 outcome-invalid 4 }T
+T{ 1 sp# +! seed{ s" M Sp.A 0 " l+ sp-end sp-load -> outcome-invalid 2 }T
+T{ sp-head s" C Bool 1 u8 16777216" l+ sp-end sp-load -> outcome-invalid 4 }T
+T{ sp-head s" C Bool 1 u8 x" l+ sp-end sp-load -> outcome-invalid 4 }T
+T{ sp-head s" K 1" l+ s" R 1" l+ sp-end sp-load -> outcome-invalid 4 }T
+T{ sp-head s" VV 1" l+ s" R 1" l+ sp-end sp-load -> outcome-invalid 4 }T
+T{ sp-head s" " l+ s" R 1" l+ sp-end sp-load -> outcome-invalid 4 }T
+T{ sp-head }seed sp-load -> outcome-invalid 3 }T
+\ Every other first use of a malformed body: by its name, a constant's value, a closed
+\ term read, a function in a closure, an initialiser.
+: sb-seed ( -- c-addr u ) seed{ s" M Sb.A 0" l+
+  s" F Sb.named tobj 1 1 1 tobj" l+ s" R 1 1" l+
+  s" F Sb.const tobj 0" l+ s" V 1 tobj num x" l+ s" R 1" l+
+  s" L Sb.lazy" l+ s" F Sb.lazy tobj 0" l+ s" V 1 tobj num x" l+ s" R 1" l+
+  s" F Sb.reads tobj 1 1 1 tobj" l+ s" V 2 tobj fap Sb.lazy 0" l+ s" R 2" l+
+  s" F Sb.two tobj 2 1 1 tobj 2 1 tobj" l+ s" R 1 1" l+
+  s" F Sb.clo tobj 1 1 1 tobj" l+ s" V 2 obj pap Sb.two 1 1" l+ s" V 3 tobj ap 2 1 1" l+
+  s" R 3" l+ s" end 1 6 0" l+ }seed ;
+: named-use ( c-addr u -- outcome ) ['] il-find catch nip nip thrown ;
+: value-use ( c-addr u -- outcome ) info-find ['] constant-value catch nip thrown ;
+: call-use ( c-addr u -- outcome ) il-find 1 box swap catch nip thrown ;
+T{ sb-seed false sl load-seed -> outcome-ok }T
+T{ s" Sb.named" named-use s" Sb.const" value-use -> outcome-invalid outcome-invalid }T
+T{ s" Sb.reads" call-use s" Sb.clo" call-use s" Sb.clo" call-use
+   -> outcome-invalid outcome-invalid outcome-invalid }T
+T{ sl load-init sl load-inits sl load-failed info-name@ s" Sb.const" compare
+   -> outcome-ok 0 1 0 }T
+\ An X record needs its function: the seed is refused at it.
+T{ seed{ s" M Sx.A 0" l+ s" F Sx.f tobj 1 1 1 tobj" l+ s" R 1 1" l+ s" X Sx.f lean_il_sx_f" l+
+   s" end 1 1 0" l+ }seed sp-load -> outcome-invalid 5 }T
+\ All bodies asked for: the first malformed one's THROW.
+T{ sl ' load-all catch nip thrown -> outcome-invalid }T
+\ load-free goes on past them; then they have failed, and a call says so.
+T{ sl load-free  1 box s" Sp.f01" info-find info-xt @ catch nip
+   s" Sb.named" info-find dup info-kind @ swap info-maker @
+   -> decl-failed-throw info-failed 0 }T
+\ With load-verbose a body is read as it comes: refused at its own line.
+1000000 load-new drop constant sv
+T{ sv load-verbose sp-head s" V 2 tobj num x" l+ s" R 1" l+ sp-end false sv load-seed sv load-line
+   -> outcome-invalid 4 }T
+sv load-free
 \ A name's second F record, its first body not compiled: refused at its line, and named.
 : twin-seed ( -- c-addr u ) seed{ s" M Twin.A 0" l+ s" F Twin.f tobj 1 1 1 tobj" l+
   s" R 1" l+ s" F Twin.f tobj 1 1 1 tobj" l+ s" R 1" l+ s" end 1 2 0" l+ }seed ;

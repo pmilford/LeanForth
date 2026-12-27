@@ -127,14 +127,6 @@ test = "$GFORTH tests/core/check-declaration.fs"
 reason = "CD: the budget is ignored; a check without fuel can be accepted, and fuel sweeps change"
 
 [[fault]]
-id = "cd-no-restart"
-file = "src/kernel/check-declaration.fs"
-old = ''': lf-check-value ( -- outcome ) lf-check-restart ['] lf-check-infer-value ok-and ;'''
-new = ''': lf-check-value ( -- outcome ) outcome-ok ['] lf-check-infer-value ok-and ;'''
-test = "$GFORTH tests/core/check-declaration.fs"
-reason = "CD: step 7 keeps the scratch of steps 4-6 instead of rolling it back: composition's scratch then holds 1,744 bytes at most, not 1,680 (case memory-composition, 64-bit host; review FRK L2: the stores grow since plan task 6.2.0, so value-room no longer fills)"
-
-[[fault]]
 id = "cd-axioms-not-read"
 file = "src/kernel/check-declaration.fs"
 old = '''  lf-env-axioms ok? if lf-check-axioms. else drop ." axioms: ?" then ;'''
@@ -6790,9 +6782,8 @@ reason = "4.2.3: zeta gives the body without the value put for its variable"
 [[fault]]
 id = "let-head-plain"
 file = "src/kernel/whnf.fs"
-old = '''  dup lf-let? if drop false exit then
-  dup lf-whnf-fvar?'''
-new = '''  dup lf-whnf-fvar?'''
+old = '''  dup lf-let? over lf-proj? or if drop false exit then'''
+new = '''  dup lf-proj? if drop false exit then'''
 test = "$GFORTH tests/core/whnf.fs"
 reason = "4.2.3: a let at the head of an application is not reduced first (whnf_core 514); the application stays"
 
@@ -8372,8 +8363,8 @@ reason = "S6C: no child is pushed, as if every one were kept: only roots are che
 [[fault]]
 id = "s6c-check-no-renew"
 file = "src/kernel/check-declaration.fs"
-old = '''  lf-meter-start lf-caches-clear lf-audit-afresh'''
-new = '''  lf-meter-start lf-caches-clear lf-marks-release'''
+old = '''  lf-meter-start lf-caches-clear lf-lit-forget lf-audit-afresh'''
+new = '''  lf-meter-start lf-caches-clear lf-lit-forget lf-marks-release'''
 test = "$GFORTH tests/core/check-declaration.fs"
 reason = "S6C: the memo outlives a check, so a declaration's entry audit skips nodes an earlier check kept"
 
@@ -9011,8 +9002,8 @@ reason = "rvS4 L1: a kept level is trusted from the memo under a corrupted param
 [[fault]]
 id = "s5-lit-fields-swapped"
 file = "src/core/literals.fs"
-old = '''  big-vector tuck lf-lit-first ok? if swap true else 2drop false then ;'''
-new = '''  big-vector tuck lf-lit-first ok? if true else 2drop false then ;'''
+old = '''  big-vector tuck lf-lit-input ok? if swap true else 2drop false then ;'''
+new = '''  big-vector tuck lf-lit-input ok? if true else 2drop false then ;'''
 test = "$GFORTH tests/core/check-declaration-ndjson.fs"
 reason = "S5: an input natural-number literal gets its limb count and slab index swapped"
 
@@ -9101,18 +9092,10 @@ test = "$GFORTH tests/core/check-block.fs"
 reason = "S5B: whnf_core never reduces a projection alone (reduce_proj), only one applied to arguments"
 
 [[fault]]
-id = "s5b-iota-proj-extra-lost"
-file = "src/kernel/iota.fs"
-old = '''  swap dup lf-iota-n lf-whnf-apply-last r> 0 ;'''
-new = '''  swap dup lf-iota-n 1- 0 max lf-whnf-apply-last r> 0 ;'''
-test = "$GFORTH tests/core/check-block.fs"
-reason = "S5B: a projection applied to arguments reduces to its field without the last argument"
-
-[[fault]]
 id = "s5b-iota-proj-wrong-child"
 file = "src/kernel/iota.fs"
-old = '''  over over frame-save swap lf-whnf-head lf-proj-struct swap'''
-new = '''  over over frame-save swap lf-whnf-head lf-proj-leaf swap'''
+old = '''  2dup frame-save swap lf-proj-struct swap'''
+new = '''  2dup frame-save swap lf-proj-leaf swap'''
 test = "$GFORTH tests/core/check-block.fs"
 reason = "S5B: reduce_proj puts the projection's leaf, not its structure term, in whnf"
 
@@ -9703,8 +9686,8 @@ reason = "rvSN2 m2: a tier whose metadata names other versions loads into a stag
 [[fault]]
 id = "sh-check-keeps-pages"
 file = "src/kernel/check-declaration.fs"
-old = '''  lf-meter-start lf-caches-clear lf-audit-afresh'''
-new = '''  lf-meter-start lf-caches-clear lf-audit-renew'''
+old = '''  lf-meter-start lf-caches-clear lf-lit-forget lf-audit-afresh'''
+new = '''  lf-meter-start lf-caches-clear lf-lit-forget lf-audit-renew'''
 test = "$GFORTH tests/core/check-declaration-ndjson.fs"
 reason = "SH: a check does not give back the input marks' pages, so a context holds every page any of its checks reached"
 
@@ -12089,7 +12072,7 @@ old = '''  7 , reach-block-any , 0 ,
 '''
 new = ''''''
 test = "python3 tests/cli/test_leanforth.py ReachTable"
-reason = "6.2.5c1: a step's reach entry dropped (step 7, outside the steps today's window needs; dropping step 8's or 9's stops the build loading, verdict-version.fs's abort)"
+reason = "6.2.5c1: a step's reach entry dropped (step 7, outside the steps today's window needs; dropping step 9's or 10's stops the build loading, verdict-version.fs's abort)"
 
 [[fault]]
 id = "snapc-reach-union-short"
@@ -12116,12 +12099,12 @@ test = "$GFORTH tests/core/env-snapshot.fs"
 reason = "6.2.5c1: the window one version wider (a version three back read)"
 
 [[fault]]
-id = "snapc-step9-narrowed"
+id = "snapc-step10-narrowed"
 file = "src/kernel/verdict-version.fs"
-old = '''  9 , reach-all , 0 ,'''
-new = '''  9 , reach-block-any , 0 ,'''
+old = '''  10 , reach-all , 0 ,'''
+new = '''  10 , reach-block-any , 0 ,'''
 test = "GFORTH=$GFORTH python3 tests/cli/test_leanforth.py OlderSnapshots.test_carried"
-reason = "6.2.5c3: step 9's reach narrowed to inductive blocks: unfold's definitions would be carried from version 8 with its fuel (impliesSelf 65, this build 68)"
+reason = "6.2.5c3: step 10's reach narrowed to inductive blocks: definitions would be carried from version 9 with its fuel"
 
 [[fault]]
 id = "snapc-reach-ignored"
@@ -18716,7 +18699,7 @@ reason = "reuse-k1: the arguments' order given to lib/sort.fs reversed: normal f
 [[fault]]
 id = "cache-admit-skipped"
 file = "src/kernel/caches.fs"
-old = '''  ['] lf-cache-admit over lf-cache-table memo-admit! lf-cache-checked ;'''
+old = '''  ['] lf-meter-admit over lf-cache-table memo-admit! lf-cache-checked ;'''
 new = '''  lf-cache-checked ;'''
 test = "$GFORTH tests/core/check-declaration.fs"
 reason = "reuse-k1: new cache entries are not charged to a check's memory limit"
@@ -18782,8 +18765,10 @@ reason = "digits as wide as max-n's are read modulo the cell: one past max-n rea
 [[fault]]
 id = "lib-decimal-digits-empty"
 file = "src/lib/decimal.fs"
-old = ''': decimal-digits? ( c-addr u -- flag ) dup 0> >r decimal>number nip nip nip 0= r> and ;'''
-new = ''': decimal-digits? ( c-addr u -- flag ) true >r decimal>number nip nip nip 0= r> and ;'''
+old = '''  dup 0> 0= if 2drop false exit then
+  bounds ?do i c@ decimal-digit?'''
+new = '''  dup 0< if 2drop false exit then
+  bounds ?do i c@ decimal-digit?'''
 test = "$GFORTH tests/lib/decimal.fs"
 reason = "empty text counts as digits: the kernel's rec_ test (environment.fs) and the stage's would take `rec_` as an auxiliary recursor"
 
@@ -18842,8 +18827,8 @@ reason = "a bit set one cell short: the reach tables and the feed's map write pa
 [[fault]]
 id = "lib-bits-bit-cell-off"
 file = "src/lib/bits.fs"
-old = '''  over cell-bits / cells + swap cell-bits mod 1 swap lshift ;'''
-new = '''  over cell-bits 1- / cells + swap cell-bits mod 1 swap lshift ;'''
+old = '''  over cell-shift rshift cells + swap cell-bits 1- and 1 swap lshift ;macro'''
+new = '''  over cell-shift 1- rshift cells + swap cell-bits 1- and 1 swap lshift ;macro'''
 test = "$GFORTH tests/lib/bits.fs"
 reason = "bits past the first cell land in the wrong cell"
 

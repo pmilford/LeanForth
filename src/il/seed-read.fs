@@ -26,6 +26,10 @@
 \ seed-open-whole ( c-addr u arena seed -- outcome ) reads the whole file into memory
 \ instead and closes it, for seed-seek ( ud seed -- outcome ) to any record's offset
 \ (seed-offset); full when it cannot be read or has no room.
+\ seed-skim! ( flag seed -- ), true: from now on an F record's body is passed over, its
+\ lines counted and hashed but not read (decl-body is then 0). A body whose lines do not
+\ make up one is still refused at its line; what is wrong inside a line, or nested too
+\ deep, only a reading without it finds.
 \ Outcomes: ok; invalid for a malformed record (seed-line# ( seed -- n ),
 \ the lines read, gives its line, also after seed-close), an index or count
 \ of 2^24 or more, an unknown format version, another Lean version or
@@ -48,6 +52,7 @@ require ../lib/outcome.fs
 require ../lib/bytes.fs
 require ../lib/fields.fs
 require ../lib/decimal.fs
+require ../lib/bounds.fs
 require ../lib/xt-table.fs
 require ../lib/hash64.fs
 require ./il.fs
@@ -65,6 +70,7 @@ begin-structure /seed
   2 cells +field seed-at      \ the file offset of the current record, a double
   field: seed-hash            \ of the current record's lines, as the file has them
   field: seed-modules  field: seed-fdecls  field: seed-externs
+  field: seed-skims           \ true: F's bodies are passed over (seed-skim!)
 end-structure
 lf-il-private set-current
 16777216 constant seed-line-limit
@@ -175,8 +181,11 @@ defer deeper ( sr -- sr )
 \ place (murmur64a mixes its length too).
 : line-mix ( sr -- sr )
   dup seed-hash {: h :} dup seed-line 2@ h @ murmur64a h ! ;
+\ Whether a line ends in a space, which only an empty last field could need (SEED.md: % is
+\ the empty text): refused, whether the line's fields are read or passed over.
+: ends-in-space? ( c-addr u -- flag ) dup if 1- + c@ bl = else nip then ;
 : read-line ( sr -- sr ) dup seed-reader reader-line dup ok? 0= if seed-fail then drop
-  line! line-mix 1 over seed-lines +! ;
+  line! line-mix 1 over seed-lines +!  dup seed-line 2@ ends-in-space? ?bad ;
 defer body ( sr -- sr node )
 :noname ( sr -- sr )
   1 over seed-depth +! dup seed-depth @ seed-depth-limit >
@@ -237,8 +246,19 @@ defer body ( sr -- sr node )
   ['] decl-name text! ['] decl-ty t! ['] decl-xs ['] params read-into ;
 \ A new declaration record of a kind, its head read; kept as the seed's current one.
 : decl ( sr kind -- sr decl ) >r /il-decl arena r> kind! d-head 2dup swap seed-decl ! ;
-: f-decl ( sr -- sr )
-  il-fdecl decl ['] decl-body ['] line-body read-into drop 1 over seed-fdecls +! ;
+\ A body passed over by its shape: how many bodies each line opens, less the one it ends.
+\ A line of no statement or alternative is refused here; its fields are not looked at.
+: skims-c ( sr -- sr n ) dup seed-line 2@ field-last line! amount 1- ;
+: statement? ( c -- flag ) stmt-readers xt-table@ ['] bad <> ;
+: skimmed ( sr c -- sr n )
+  dup [char] C = if drop skims-c exit then  dup [char] J = if drop 1 exit then
+  dup statement? over [char] A [char] O one-of2? or 0= ?bad
+  [char] R [char] G [char] Z one-of3? ;   \ (a true flag: one body ended)
+: skim-line ( sr -- sr n ) read-line need letter skimmed ;
+: body-skim ( sr -- sr ) line-done 1 begin >r skim-line r> + ?dup 0= until ;
+: f-body ( sr decl -- sr ) over seed-skims @ if drop body-skim exit then
+  ['] decl-body ['] line-body read-into drop ;
+: f-decl ( sr -- sr ) il-fdecl decl f-body 1 over seed-fdecls +! ;
 \ An extern entry (adhoc B, inline B PATTERN, standard B FN, opaque): the
 \ C name is FN of the first standard entry whose backend B is all or c.
 create entry-names
@@ -315,6 +335,8 @@ lf-il set-current
   {: seed :}  seed seed-init dup ok? 0= if nip nip exit then drop
   ['] slurp-file catch if 2drop seed seed-close outcome-full exit then
   reader-strict seed seed-reader reader-rules!  seed seed-reader reader-whole outcome-ok ;
+\ Whether seed-record passes over the bodies of F records (see the header).
+: seed-skim! ( flag seed -- ) seed-skims ! ;
 \ The next record's letter, 0 at the end line.
 : seed-record ( seed -- tag outcome )
   dup seed-arena @ il-empty 0 over seed-depth ! ['] record catch

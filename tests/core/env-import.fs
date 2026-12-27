@@ -384,7 +384,7 @@ ck-verdicts? s" nested verdicts" must keep-fresh2
 nested-snap s" {}" ck-snapshot-save ok? s" nested save" must ck-release
 : carried-run ( bits -- )
   pretended ! 20000000 ck-start 0 0 ck-layers! nested-snap -1 ck-snapshot-import ok?
-  s" carry import" must 9 ck-import imp-carry! ['] pretend ck-import imp-steps !
+  s" carry import" must lf-verdict-version ck-import imp-carry! ['] pretend ck-import imp-steps !
   lf-verdict-version 1+ ck-import imp-top ! 0 lf-i2-misses ! nested-file true ck-load ok?
   s" carry load" must ck-check ;
 : why# ( why -- n ) 0 lf-input-count 0 ?do over i ck-import imp-reason = - loop nip ;
@@ -408,9 +408,9 @@ true ck-snap snap-carry !
 T{ cli-again# -> 35 }T
 [defined] >string-execute [if]
 : says? ( d c-addr u -- flag ) rot ['] cli-verdict. >string-execute 2swap search nip nip ;
-T{ true first-taken s" (from snapshot of verdict version 9, carried: this build's changes"
+T{ true first-taken s" (from snapshot of verdict version 10, carried: this build's changes"
    says? -> true }T
-T{ false first-taken s" (checked in this run: inside the reach of verdict version 10's change"
+T{ false first-taken s" (checked in this run: inside the reach of verdict version 11's change"
    says? -> true }T
 [then]
 T{ true first-taken cj-from s" snapshot" compare -> 0 }T
