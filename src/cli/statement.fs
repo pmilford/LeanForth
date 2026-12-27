@@ -12,6 +12,13 @@
 \ Told too: a variable that Lean added (of the type's variables, those before the first
 \ that the text binds itself), and how many Lean texts the file has.
 \
+\   all-said ( -- )   makes the statements, when the front end is done and before the report:
+\       it needs the finished file's constants and what text.fs kept
+\   said-of ( d -- pair | 0 )  what was made for a constant's slot: its statement, a String,
+\       and the constants of the file in it, an Array of names (borrowed)
+\   added-each ( d xt -- )     xt ( c-addr u -- ) on each variable that Lean added
+\   t-said, j-said ( d -- )    the lines, the JSON fields; t-noted, j-noted ( -- ) the file's
+\
 \ Example:  bin/leanforth elab box.lf      \ docs/user/LF_TEXT.md
 \
 \ State: one record in the task's context, sy.

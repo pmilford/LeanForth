@@ -450,7 +450,7 @@ defer statements-made ( -- )  ' noop is statements-made
 \ ---- Names.
 \ A name's text: an example's, and a private name without its module.
 : spelled ( name -- c-addr u ) s" " msg-new swap msg-name+ string-text ;
-\ Whether a text declares the name itself: cli/statement.fs's, false but for a LeanForth text.
+\ Whether a LeanForth text declares the name itself (cli/statement.fs).
 defer user-named? ( name -- flag )
 \ Lean's own names for helpers (foo.match_1); a private name is the user's.
 : made? ( name -- flag )

@@ -88,7 +88,7 @@ A token stands between blanks. A word of the table is run; digits are a number; 
 | a variable, `h.symm` of a variable, `_`, `Prop`, `Type`, a number | `( -- v )` | itself |
 | `' NAME` | `( "name" -- v )` | the name, not applied |
 | `$` | `( f a -- v )` | f applied to a: `f 0 $` |
-| `+` `=` `<` `→` `->` `▸` and every infix sign of the grammar | `( a b -- v )` | parentheses are put in where Lean needs them |
+| `+` `=` `<` `→` `->` `▸` and the other infix signs (not `\`, which begins a comment) | `( a b -- v )` | parentheses are put in where Lean needs them |
 | `explicit: x`, `explicit:[ x y ]` | `( T "x" -- )` | a variable of the declaration, of type T |
 | `var: x`, `var:[ x y ]` | `( "x" -- )` | one without a type: Lean finds it |
 | `theorem NAME`, `def NAME` | `( "name" -- )` | begins a declaration |
