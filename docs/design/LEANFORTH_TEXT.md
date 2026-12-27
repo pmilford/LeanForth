@@ -1,0 +1,421 @@
+# Readable LeanForth text: a Lean file as Forth words, and back (design, 2026-12-22; brought up to date 2026-12-27)
+
+Status: designed, reviewed once ([review and answers](../development/design-reviews/2026-12-22-leanforth-text.md)) and corrected; brought up to date on
+2026-12-27 (sections 2, 5, 8 to 11), which nobody has reviewed yet; slice T1a is being built (plan 9.4.10a). It details slice S3 of
+[TRANSLATION_ROUTE.md](TRANSLATION_ROUTE.md) and replaces its part P5.
+**Order (owner, 2026-12-27):** the conversion comes next, before LeanForth's own compile, and Mathlib is not run again by itself: section by section, each
+file runs once as Lean's text and once as LeanForth text ([section 9](#9-mathlib-by-sections-unchanged-and-converted)).
+**Look first at [three real files translated by hand](leanforth-text-examples.md).** Numbers are marked M (measured, appendix A), R (read), E
+(estimated).
+
+## 1. For the owner
+
+**How far are we from "take a Lean program, translate it to LeanForth, prove it"?** The last third works: `bin/leanforth elab FILE.lean` runs Lean's
+own elaborator as Forth words and our kernel checks the result ([ELAB.md](../user/ELAB.md)). Missing is the text in the middle: a writer (Lean to
+LeanForth) and a reader (LeanForth back to what the elaborator takes). No tactic and no rule of Lean is written again; the first step, a small reader,
+is about 350 lines (E).
+
+**What you would see.** Lean, `double.lean`:
+
+```lean
+/-- Twice a number. -/
+def double (n : Nat) : Nat := n + n
+
+notation:65 a " ⊞ " b:66 => double a + b
+
+theorem box_eq (a b : Nat) : a ⊞ b = 2 * a + b := by
+  rw [double, Nat.two_mul]
+
+theorem box_pos (a b : Nat) (h : 0 < b) : 0 < a ⊞ b :=
+  Nat.lt_of_lt_of_le h (Nat.le_add_left b (double a))
+```
+
+LeanForth, `double.lf`, as `bin/leanforth convert double.lean -o double.lf` would write it:
+
+```text
+/-- Twice a number. -/
+def double
+  Nat explicit: n   Nat
+:=  n n +
+end double
+
+notation:65  a s"  ⊞ " b:66  =>  a double b +  end notation
+
+theorem box_eq
+  Nat explicit:[ a b ]
+  a b ⊞   2 a * b +   =
+:= by
+  by-rw[ ' double ' Nat.two_mul ]
+end box_eq
+
+theorem box_pos
+  Nat explicit:[ a b ]   0 b <  explicit: h
+  0  a b ⊞  <
+:=  h   b a double Nat.le_add_left   Nat.lt_of_lt_of_le
+end box_pos
+```
+
+`bin/leanforth elab double.lf` would report each verdict and, always, the statement that was proved, as the kernel holds it:
+
+```text
+box_pos: accepted; axioms: none
+  proved: ∀ (a b : Nat), 0 < b → 0 < double a + b
+```
+
+The notation is gone there: Lean puts `double a + b` in its place while it reads the file, and that is what the kernel holds (pinned Lean prints the
+same, M 2026-12-27). A notation for a single name with arguments (`a ⊞ b => double a b`) does come back as the sign when Lean prints; slice T1b
+then adds what it stands for.
+
+You edit the text and run it again: with `3 a *` in `box_eq` the rewriting fails (in Lean too, M), and the message names the line and column of
+`Nat.two_mul` in *your* text.
+
+**How to read it.** Values first, then the word that takes them. A library name takes as many values as it has explicit arguments (`double` one,
+`Nat.lt_of_lt_of_le` two). `'` is Forth's tick: the name itself, not applied. The line `notation` makes the new word `⊞`, usable from the next line
+on.
+
+**Three promises.**
+1. *Nothing is guessed.* The writer reads each command back at once and compares it with Lean's own tree. What does not come back the same is written
+   in Lean between `lean[` and `]lean`, and counted.
+2. *Every file goes through* once the writer exists (T1b); what grows is the part in Forth words.
+3. *Nothing here is trusted.* A mistake in the translation can make a proof fail or prove another statement, which the printed statement shows; it
+   cannot make a false theorem accepted.
+
+**What "accepted" does not protect against.** A file *written to deceive*: a Lean file can hold programs that run while it is read (`#eval`), and so
+can `lean[ ... ]lean`. They run in the kernel's process and could change it ([ELAB.md](../user/ELAB.md) says the same of `elab`). For a stranger's
+file, check the module file it leaves, in a run of its own. And no checker sees that a true statement is not the one you *meant*: read the line
+`proved:`.
+
+**What it does not give.** Lean metaprograms (macros, `do`; about 3% of the sampled commands, M) stay in Lean text at first. It is as slow as `elab`.
+
+## 2. What is decided, and what contradicts
+
+Kept as decided ([OWNER_DECISIONS.md](../project/OWNER_DECISIONS.md)): words run by Forth's interpreter with only LeanForth's word lists ([ADR
+0017](../adr/0017-leanforth-syntax.md)); postfix terms, `:=`, `by-` (2026-11-12); a library name takes the explicit arguments its type shows
+(2026-12-12); lists between bracket words, `{ }`, `<;>`, `by-end` (2026-11-22); proof steps are parsing words with closers (2026-11-25); Lean's own
+code does the work (2026-12-18). Decisions that contradict each other or this page:
+
+| | One says | The other says | Taken here |
+| --- | --- | --- | --- |
+| D1 | 2026-12-18, item 2: Lean's own parser reading the source is "not wanted" | 2026-12-23: Lean's parser, running as Forth words, reads both | settled: Lean's parser |
+| D2 | 2026-12-18: "line by line", shown as one long line | ADR 0017: `end NAME`; 2026-11-22: "a more vertical structure is better" | one LeanForth *command* for each Lean command, closed, on as many lines as it needs |
+| D3 | 2026-11-02: "words, not strings that are parsed" | here you write words, but each command becomes a string of Lean on the way and is parsed; `lean[ ... ]lean` is such a string in the text itself | question 3 |
+| D4 | ADR 0017, answer 2: a proof file defines no words | 2026-12-18: a notation line adds a word | only Lean's notations and declarations make words; Forth's `:` stays out of reach |
+| D5 | [FE2_TERMS.md](FE2_TERMS.md) rule 3: arguments counted after unfolding | 2026-12-12: as `#check` shows them | 2026-12-12 |
+| D6 | `convert` writes `a == b` as `a b BEq.beq`, the macro's result | TRANSLATION_ROUTE 2b: the notation itself, `a b ==` | the notation: Lean's macros must see it |
+| D7 | 2026-12-12: a variable takes its arguments too, `0 f` | here a local name takes none, `f 0 $` | a change (question 2) |
+| D8 | 2026-11-22: `(` is Forth's comment everywhere | an earlier form of this page wrote `open[ A ( x y ) ]` | `open[ A ] only[ x y ]`; `(` stays a comment |
+| D10 | ADR 0017, section 2: the text goes to Forth's own interpreter, a line at a time (`EVALUATE`) | Lean asks for one command at a time and must get the place back where it ended; and `EVALUATE` would need a Forth word made for every name of Mathlib that a text uses | the same rule in a loop of our own over the same tokens: a word of LeanForth's list is run, a number is a number, anything else is a name |
+| D9 | 2026-11-22: LeanForth stops at the first error | Lean goes on and reports several | Lean's way; a change to today's `check` |
+
+## 3. The words as a Forth programmer sees them
+
+| Word | Stack effect | What it does |
+| --- | --- | --- |
+| a library name | `( v1 ... vk -- v )` | applies it to its k explicit arguments |
+| a local name, a number, `_`, `' NAME` | `( -- v )` | the value itself |
+| `$` | `( f a -- v )` | one more argument |
+| an infix sign `+ = ⊞ →` | `( a b -- v )` | |
+| `.NAME` | `( v -- v )` | a field or a function of the value's type: `w List α : .length` |
+| `:` | `( e T -- v )` | e, read at type T |
+| `explicit: x`, `implicit: x`, `instance: x` | `( T "x" -- )` | opens a variable x of type T; with `[ x y ]` a group |
+| `∈: x`, `<: x` | `( s "x" -- )` | opens x in s, x below s |
+| `fun` `∀` `∃` `∑` | `( body -- v )` | closes the newest open variable or group |
+| `:=` | `( statement -- )` | all variables still open are the declaration's own |
+| `[ ... ]` `<< ... >>` `set[ ... ]` | `( -- v )` | takes every value written inside |
+| `by ... by-end` | `( -- v )` | a proof by steps |
+| `t by-exact`, `T e by-have: h` | `( t -- )`, `( T e "h" -- )` | a step |
+| `parens`, `apart` | `( v -- v )` | keeps a pair of parentheses; keeps `fun x => fun y =>` from becoming `fun x y =>` |
+
+`_` has four uses: a hole in a term, "no type given" before a binder word, an operand's place in a sign's name, and the unnamed `section _`. `Type`
+takes a value only when that value is a level, `u Type` (today's rule); `Type 1` is written `lean[ Type 1 ]lean`. `;` only records Lean's `;`: who
+writes by hand never needs it.
+
+## 4. The rules of the text
+
+**The argument rule**, the same in every example:
+
+1. *A library name*, or one declared earlier in the file, takes as many values as its type shows explicit arguments, `variable`s included. Arguments
+   with a default (`x := 3`) do not count; give them with `' NAME  v named: x $`.
+2. *The name being declared* takes the explicit arguments of its own header as written, without the file's `variable`s, which Lean does not pass
+   inside the body: in `inductive List`, `α List`; in a recursive theorem its own three numbers. In `mutual` all headers are read before the bodies.
+3. *Everything else takes nothing:* a variable, a hypothesis, a name Lean will add by itself, and any name with a field after it (`h.symm`,
+   `norm_pos_iff.mpr`). `$` applies it.
+4. Too few arguments in the Lean text: `' NAME a $`. Too many: `a NAME b $`. The writer puts `'` before a library name exactly when it would otherwise
+   take something.
+5. The reader follows the names that binders, patterns, `have`, `intro`, `obtain`, `induction` and case lines make. A local name hides a library name.
+   A name that two opened namespaces give, with different counts, is an error that asks for the full name.
+
+**Commands** say where they end:
+
+| Lean | LeanForth |
+| --- | --- |
+| `theorem` `lemma` `def` `abbrev` `opaque` `axiom` `instance` `inductive` `structure` `class`, with a name | `theorem NAME` binders, type, `:=` value (or `:= by` steps, `where` fields, or `\| patterns => value` lines), `end NAME` |
+| a field of a class, structure or instance | `field NAME` binders, type, `:=` value, up to the next `field` or `end` |
+| no name; `example`, `notation`, `infixl`, `variable`, `mutual` | the same, closed by its own word: `end instance`, `end example`, `end notation`, `end variable`, `end mutual` |
+| `namespace N`, `section N`, `end N`, `open N`, `universe u` | the same; the unnamed `section` and `end` are `section _` and `end _` |
+| `open A B`, `open A (x y)`, `attribute [simp] a b` | `open[ A B ]`, `open[ A ] only[ x y ]`, `attribute[ simp ] a b end attribute` |
+| `@[simp, gcongr]`, `protected`, `deriving A, B` | `@[ simp gcongr ]`, the same words before the declaration, `deriving[ A B ]` |
+| `theorem t.{u v}`; `#check t`; `set_option o v`, `... in` | `theorem t  universe u universe v`; `t #check`; the same tokens in Lean's order |
+| the header: `module`, `prelude`, `import` lines | Lean's own, unchanged. Before the first command only `/- -/` comments: Lean reads the header itself and does not know `\`; a `\` there is refused with a message that says so |
+| `macro`, `syntax`, `macro_rules`, `elab`, `simproc`, `do` blocks | `lean[ ... ]lean` until slice T7 |
+
+**Terms and steps**
+
+- **Signs.** A sign between or after its operands is its own word: `a b +`, `x ⁻¹`, `n !`. Every other notation is named by its pattern, `_` for each
+  operand: `x -_`, `b !_`, `x ‖_‖`, `a b n _≡_[MOD_]`, `xs i _[_]`; `¬` stays as today. The pattern form always works; it is used when a sign has two
+  readings in the file, or is a word of LeanForth's text (`\ $ | ' : ;`): `s t _\_`. All come from the grammar, not from a list we keep.
+- **Binders:** section 3. `_ explicit: x` where Lean gives no type; `C instance: _` for `[C]`; `_ explicit: n   p n $   {_|_}` is `{n | p n}`. ASCII
+  forms stay words of their own: `->`, `<=`.
+- **Steps.** Every spelling of [LANGUAGE_REFERENCE.md](../user/LANGUAGE_REFERENCE.md) part D stays. `{ ... }` is Lean's bullet `·`; Lean's own braces
+  stay Lean text. Chains are `calc[ relation proof ... ]` and `by-calc[ ]`. A tactic without a word gets one from the grammar by its shape: alone
+  (`by-positivity`), one term (`t by-use`), one list (`by-nlinarith[ ... ]`), each with `at[ ... ]`; anything else in Lean's order between double
+  brackets, `by-gcongr[[ with x ]]`, a form that is always read.
+- **`lean[ ... ]lean`** stands for one command, one step or one term, and holds exactly one; two commands in it are an error. It ends at the first
+  word `]lean`. The writer takes the smallest piece that will do. So stay, until T2: `conv`, `fun` with patterns, `(· + ·)`, `|>.`. The report counts
+  commands that hold Lean text *and* the share of tokens in it.
+- **Names** are Lean's bytes (UTF-8), case distinct; `«a b»` is read to its `»`. Characters that only look blank are refused. A name that mixes
+  alphabets (a Cyrillic `а` in a Latin word) gets a warning.
+- **Comments:** `--` becomes `\`; `/- -/`, `/-- -/` and `/-! -/` stay, as words that read to their end. Doc comments are part of Lean's tree and come
+  back exactly; of the others only the text is kept. Layout means nothing otherwise.
+
+## 5. The way back: words that make Lean's text
+
+The design of 2026-12-18 had each word build a node of Lean's tree. Here **each word makes a piece of Lean's text, and Lean's own parser builds the
+tree.** A word must then know the order of its tokens and where no blank may stand, not the exact shape of its node (459 kinds in 11 files, M); signs
+with two readings come right by themselves; a user's mistake gets Lean's own "expected term"; and the text that comes out can be given to pinned Lean
+as an independent test. The price is that blanks, layout and parentheses must be right. That was measured first (appendix A): the tokens of 3,138
+commands, laid out again by one simple rule, gave the same tree in 3,115 cases (99.3%, M). **Some differences are silent**: `xs [i]` for `xs[i]` is
+another tree and no error. So the rows say where no blank may stand, and the writer always compares.
+
+**A value** on the stack is a piece: its tokens, each with its place in the LeanForth text; how tightly it binds; whether its right end is open, as in
+`fun x => x`. **Parentheses** are put in by one word, `needs-parens?`, by Lean's own two rules (`PrettyPrinter/Parenthesizer.lean`:35-55). Pairs that
+Lean would not need, as in `(x / y) % z`, are dropped; the comparison ignores them, and whether `fun` was followed by `=>` or `↦`. Level C below shows
+if that ever changes a constant; `parens` keeps a pair.
+
+**The hook.** Lean's loop asks for one command at a time: `Lean.Parser.parseCommand`, called in `Lean/Language/Lean.lean`:601 with the environment,
+namespace and options of that moment. In the seed it is a function of its own, never merged into its callers (R, by the review). Ours is put
+into its record when the seeds are loaded, before the program is sealed (`load-bind`), and keeps Lean's beside it. It looks at the ending of the file's name, which Lean hands it with
+each call: for `.lf` ours reads one command, any other file goes straight to Lean's. So one run can hold files of both kinds, and `elab --all LIST` needs
+nothing new. For `convert` ours runs after Lean's. The loop, the kernel and `--json` stay as they are.
+**Tried on 2026-12-27 (M):** each line of a small `.lf` file was handed to Lean's parser as a text of its own, and the place in the file given back: a definition, a
+notation and a theorem that uses the notation were all accepted. The hook holds; the second way (risk 3) is not needed. Four duties:
+
+1. *All of it is used.* After the call Lean's parser must stand at the end of the text, with one command made; else an error at the first token left.
+2. *Places.* Lean takes a node's range from its first and last token. In postfix these are out of order: `h (g x)` is `x g h`, and the range would end
+   before it begins. So each node is given its own span, from its leftmost to its rightmost token in the `.lf` text, which Lean reads before its
+   children's (`getHeadInfo?`, `Init/Prelude.lean`:5410).
+3. *Parse errors* carry a line and column of the made text and no tree: the table of places turns them back. When the message speaks of a sign you
+   never wrote, it adds "in the Lean text made from this line:" and shows that line.
+4. *After an error* the reader goes on behind the command's closer.
+
+**If a library changes** a name's number of arguments: outside brackets an old text ends with a value too many or too few, an error at that
+declaration. *Inside a bracket list it can change the meaning without an error:* `[ 1 2 f ]` is `[1, f 2]` or `[f 1 2]`, and Lean accepts both (M). In
+a proof the kernel makes that harmless; in a statement only the printed statement shows it.
+
+**The printed statement** is therefore not an option. For every `.lf` file each verdict is followed by the statement as the kernel holds it, in Lean's
+notation, with every variable. Those Lean added are named, since Lean takes an undeclared letter as a new variable unless told otherwise (M). The line comes from Lean's own printer, which runs the
+notations' printing code of the file: it is made before the report begins, from the constant that the report then judges, and is as untrusted as the text itself.
+It begins with `proved:` for a theorem that rests on allowed axioms only, `states:` for one that is NOT PROVED, `type:` for a definition.
+
+```text
+typo: accepted; axioms: none
+  proved: ∀ {m : Nat} (n : Nat), m + n = n + m      m was not declared in the text: Lean added it
+```
+
+### What "round trip" means, and its test
+
+| Level | Claim | Test |
+| --- | --- | --- |
+| A, a command | reading what was written gives Lean's tree: the same kinds, tokens and names (`Syntax.structEq`), up to needless parentheses and the arrow of `fun`; places and plain comments are not compared | in every `convert` run, for every command |
+| B, a library | A for every command of every file, with the share in words | Init (about 38,000 commands) and Mathlib (about 425,000; both a text count, M): each file parsed over its own finished module, no proofs run; a few CPU hours, E |
+| C, a file's constants | the constants made from the text are Lean's, by name, type and value | `elab FILE.lf --compare FILE.olean`; for many files `elab --all LIST --compare-all` |
+| D, a library's constants | C for all of Mathlib | section by section with `elab --all` ([section 9](#9-mathlib-by-sections-unchanged-and-converted)); `convert FILE.lf -o FILE.lean`, built by pinned Lean, is then a second, independent look at a sample |
+
+*B is not quite what `convert` does:* in a finished module every name of the file exists already. Rule 2 above makes the counts agree; on T1b's ten
+files B's text and `convert`'s are compared byte for byte. `convert` as described costs what `elab` costs; over a finished module it needs no proofs
+and is much cheaper, so that is its default where one exists.
+
+*What `elab` does today, for a file of either kind* ([ELAB.md](../user/ELAB.md)): it reads the imports as Lean takes them; a file with a `module` header is checked twice,
+and only the second check, over what the imports really hold, gives a verdict ([ADR 0024](../adr/0024-two-checks-of-a-module-file.md)); `--all LIST` reads every module once and
+checks each library constant once in the run ([ADR 0025](../adr/0025-library-checked-once.md)); `--trust-imports` leaves the second check out, says so in every line and is never
+compared, so it is for writing a proof and never for a claim about Mathlib. Keeping what was read and checked from one run to the next is being designed (branch
+`tr-kept`); nothing here depends on it.
+
+*What `--compare` says for a file with `notation`.* Today it would answer status 7, "different", though the text is right: Lean names the helpers it
+makes for `notation` and `initialize` by a number computed from the command's characters (`Lean/Elab/Command.lean`:887), and other blanks give another
+number (M, by the review). T1b adds a comparison that leaves that number out, prints "N constants differ only in the number Lean makes from the source
+text", and counts them as equal. `panic!`, `unreachable!` and `assert!` hold a line and column (155 uses in Init and Mathlib, M) and get a line of
+their own in the same way. Both are printed, never dropped.
+
+## 6. Each step explained in English
+
+Plan 8.6.12 asks that every printed proof line says how it follows. With `convert --explain` (or `elab --explain -o FILE.lf`):
+
+```text
+  n by-induction-with            \: by induction on n: two cases
+  | zero =>  by-rfl              \: 0 + 0 = 0: both sides compute to the same value
+  | succ k ih =>                 \: given ih : 0 + k = k, show 0 + (k + 1) = k + 1
+    by-rw[ ' Nat.add_succ        \: by Nat.add_succ, n + succ m = succ (n + m): left to show succ (0 + k) = k + 1
+           ih ]                  \: by the induction hypothesis: both sides are now the same
+  by-end
+```
+
+- `\:` is a comment to the reader and belongs to the tool: a new run replaces these lines and leaves your `\` comments alone.
+- **Source:** Lean's elaborator records the goals before and after each step (`TacticInfo`, `Elab/InfoTree/Types.lean`:151, on by default, R). We
+  print those and work out nothing again. The step log of [FE1G_TACTICS.md](FE1G_TACTICS.md) section 6 stays the JSON form.
+- **English** is a fixed sentence for each tactic. A tactic without one gets a sentence that is always true, "by `gcongr`; left to show: ...", so
+  every step has a line from the first day. No sentence claims a reason that Lean did not record.
+- **Term proofs** get a line for each library theorem applied: its statement at these arguments (`TermInfo`). Formulas are in mathematical notation,
+  as the goals are. The lines are untrusted, and written only for a declaration the kernel accepted.
+
+## 7. What stays, changes and goes
+
+| Part today | Fate | When |
+| --- | --- | --- |
+| Spellings of the language reference (terms, binders, tactics, blocks) | kept, but for D7 | T1a, T1b |
+| `convert FILE.lean --syntax ... --env ...` (`src/convert`, 1,791 lines, M), 2,049 of Init's 9,089 theorems | replaced by `convert FILE.lean`, which takes `elab`'s options | T2: when those 2,049 are accepted by the new way |
+| `check FILE.lf` on natural text (`src/front`, about 40,000 lines, M); `parse` and `src/syntax` (1,718 lines, M) | `check` runs the new way; `parse` and both folders retire, their texts become tests | T6, on its conditions |
+| the kernel form (`kernel-form`, its labels and `note"`), `print --lf`, `lf[ ... ]lf` | unchanged; no Lean code in them | - |
+
+**What a user loses at T6, and its conditions.** Today `check FILE.lf` needs Gforth and this repository, and runs none of the file's own programs. The
+new way needs the three seeds (208 MB), Lean's module files, which today only an installed Lean makes, and about 10 s and 1 GB for a small file. So T6
+waits until (a) `elab` accepts at least the 2,049 theorems; (b) seeds and module files can be had without Lean; (c) the explained steps come from the
+new way (T5); (d) `check FILE.lf` is again safe on a stranger's file: it checks the result in a second process that runs no Lean code, or refuses text
+that holds programs.
+
+**What a user of today's text must change:** the library is named in the text, `import Init` or nothing for Init, no longer by `--env`; a local
+function takes its arguments by `$` (a script changes old texts, and counts them); errors are Lean's where Lean finds them, and there may be several.
+Otherwise the 702 natural texts under `tests/front` (M) must pass as they are, and each that does not is listed.
+
+## 8. Slices
+
+Each needs its design confirmed, a Forth review and a done check. Lines are E, tests not counted, in the order of work. The basis is thin
+(`src/convert` took 1,791 lines for 2,049 theorems): after T1a the others are scaled by what it took.
+
+| Slice, lines | What you can run | In it | Done when | Decides |
+| --- | --- | --- | --- | --- |
+| **T0** the look, 0 | read [the three files](leanforth-text-examples.md) | - | you have judged it | question 4 |
+| **T1a** a small reader, 350; being built | `elab FILE.lf`, for text you write by hand, over Init | the hook, header, places, parse errors, the printed statement; `theorem` and `def` with explicit variables, names, `$`, `'`, numbers, infix signs; `lean[ ... ]lean` | `box_pos` with its notation in `lean[ ]lean` is accepted and its statement printed; its wrong twin is refused at the right line and column | whether the hook holds |
+| **T1b** there and back, 1,200 | `convert FILE.lean -o FILE.lf` | the writer; all binders; following local names; the common steps, bullets, `calc[ ]`; `notation`; `--compare` without the text's number | section 1 runs as shown; the first of the three hand files comes out as written there; ten files of `tests/elab/corpus.txt` have equal constants | the later sizes |
+| **T5** explanations, 550 | `convert --explain` | sentences for the 37 tactics that are 90% of Mathlib's uses ([TACTIC_INVENTORY.md](../development/TACTIC_INVENTORY.md)), the general one for the rest | every step of T1b's ten files has a true line | - |
+| **T2** all of Init, 1,000 | `convert --check-only DIR`: level B | words made from the grammar; `structure class instance inductive match where mutual`; `conv`; sections, attributes | every command of Init's 652 files passes level A, at least 85% (a target) without Lean text | which kinds earn a row: 150 kinds cover 62% of the sample, 300 cover 92% (M) |
+| **T3** Mathlib's files, 350 | `elab FILE.lf --compare` on Mathlib files, with fewer commands in Lean text | `to_additive` and its like, `variable`, scoped notations | the first section (section 9), run again, has at least 60% of its tokens in words (a target) and equal constants | whether the next sections are worth their time now |
+| **T4** all of Mathlib, 200 | `convert FILE.lf -o FILE.lean` | all other sections, one after the other | level B holds and level D is run for every section, once | the statement we may make |
+| **T6** one way, 200 | `check FILE.lf` the new way | `src/syntax` and `src/front` retire (about 42,000 lines) | section 7's four conditions; the 702 texts pass or are listed | - |
+| **T7** metaprograms, 500 | the same commands | quotations, `macro`, `do` as words | only if asked | - |
+
+| New module | Main words | T1a | T1b |
+| --- | --- | --- | --- |
+| `src/text/piece.fs` | `piece-new` `piece+` `needs-parens? ( piece place -- flag )` `piece>text ( piece -- c-addr u )`, layout, the table of places | 110 | 190 |
+| `src/text/rows.fs` | `row: WORD KIND SHAPE`: one table, written by hand in T1, read both ways | 30 | 160 |
+| `src/text/read.fs` | the words the text runs; `command-read ( env -- piece )`; `name-takes ( c-addr u -- n )`; local names | 120 | 330 |
+| `src/text/write.fs` | `tree-write ( stx -- )` `command-write` `same-tree?` `as-lean` | - | 400 |
+| `src/cli/text.fs`, `src/bridge/compare.fs` | the parser's word replaced or wrapped, spans, the statement, options, counts | 90 | 120 |
+
+Used as they are: the line runner, positions, exact case (`src/author/runner.fs`, `source.fs`, `groups.fs`); line breaking and quoting of names
+(`lf-pf-` words of `src/present/print-forth.fs`, moved to a module both load); `lib/slab.fs`, `lib/name-table.fs`, `lib/cons.fs`, `lib/find.fs`; calls
+of Lean functions (`import:`, `src/bridge/words.fs`); `src/cli/elab.fs`. `src/present/notation-table.fs` decides parentheses too, for kernel terms and
+a fixed table of notations; ours takes its numbers from the grammar and needs the open right end, so the row format is shared and the rule is not. The
+spellings of `src/convert/forms.fs` become rows. State is one context record.
+
+| Class | Tests |
+| --- | --- |
+| pass and fail, every outcome | section 1, the three hand files and their wrong twins: accepted, refused by Lean, refused by the kernel, not supported, out of memory |
+| names | one used in its own body, in `mutual`, under `variable`; a local that hides a library name; two opened namespaces; a name with a default argument |
+| the statement | `[ 1 2 f ]` in a statement; an undeclared letter; a Cyrillic `а`; a notation that gives `+` a new meaning |
+| malformed input | each closer missing or doubled, a value too few, one left over, not UTF-8, two commands in one `lean[`, `\` before `import`, a file cut at every token |
+| interfaces, workflows | `--json` places are the text's; statuses as `elab`'s; `-o` that cannot be written; convert, edit, elab; `.lf` to `.lean` to pinned Lean |
+| resources, state | a refusal at each allocation; a term 10,000 deep; two files in one process; a failed command leaves no word; a notation ends with its section |
+| regressions | the 702 texts of `tests/front`; the 2,049 theorems of the old `convert` |
+| planted faults | parentheses dropped (a text written by hand has no comparison, so this word gets the most tests); a blank in `xs[i]`; a row's operands swapped; the comparison answering true; a count one off; the ends of a span swapped; `lean[` not counted |
+
+## 9. Mathlib by sections, unchanged and converted
+
+The owner's wish of 2026-12-27: not another run of all of Mathlib as it is, when the conversion runs it again anyway. So each file of Mathlib runs **as a pair**: the
+Lean file once and its LeanForth text once, side by side, both compared with the constants of Lean's module file. A fault of `elab` shows in both, a fault of the
+conversion in the text alone, and both are repaired where they are found.
+
+**A section** is a whole folder of Mathlib. The 32 folders right below `Mathlib/` are the sections; the four largest (`Analysis`, `RingTheory`, `Algebra`,
+`CategoryTheory`) go by their subfolders. Sections run in the order in which the library builds on itself, as far as folders have one, so that what much else
+rests on is seen first. That order is for us, not for the verdicts: every file reads the module files that pinned Lean built, never the result of an earlier section.
+
+**What runs for one file:**
+
+| | Step | Compared |
+| --- | --- | --- |
+| 1 | `FILE.lean` through `elab`. After each command that Lean's parser read, the writer writes it as LeanForth text and reads that back at once | level A, for every command: the same tree, or the command stays in Lean between `lean[` and `]lean` and is counted. At the end the file's constants with Lean's |
+| 2 | `FILE.lf`, the text that step 1 wrote, through `elab` | the file's constants with Lean's; differences that come only from the number Lean makes from a command's characters are counted apart (section 5) |
+
+A pair passes when both have status 0 and equal constants. Three results are told apart: both fail (a fault of `elab`, or a file that Lean's published build
+has differently), only the text fails (a fault of the conversion that level A did not see), only the Lean file fails (never expected; looked at first).
+
+**What the pair shares.** Both files are lines of one list for `elab --all LIST --compare-all`. Today that already reads each module file once and checks each library
+constant once for the whole list, so the second file of a pair costs neither. Both must stand under the same path below the working folder, as Lean puts the
+module's name into private names: a working copy of the sources, with `Order/Basic.lf` beside `Order/Basic.lean`, never the downloaded folder. Not shared: each of
+the two still builds its environment from the imports, about 3 to 16 s a file (M, ELAB.md, before the speed steps of 27 December). Copying the process *after* the
+import, at the first call of the hook, would save one of the two; the two copies then disagree about which text the loop's messages point into, so it is a trial for
+later, not part of the plan.
+
+**What is written down for each file** (one JSON record, as `scripts/mathlib-survey.py` keeps today): the hash of both texts, the options, the version of the code;
+status, constants compared and processor time of both runs; for the text the number of commands and tokens in all and inside `lean[ ]lean`, *the list of rows (words) it uses*, and the
+kinds of syntax that stayed in Lean. After a repair only these run again: a changed row, the files that use it; a new row, the files that kept its kind in Lean; a fault of
+the kernel, the bridge or the runtime, the files with that cause, and a fixed sample of 100 for safety. A file whose text did not change is not run again as Lean's text. The report says
+of each file with which version it passed; "all of Mathlib with one version" would need a last run of everything, and that is a separate decision.
+
+**Time.** Measured on 24 and 25 December, eight files at once, all 8,625 files once: 126 processor hours (116.5 for the files, 9.5 for the library), 22.6 hours by the
+clock. The speed steps of 27 December took a third off on 20 files (1,403 s in place of 2,093 s), so one pass is E 85 processor hours now. A pair runs the files' part
+twice and the library's part once, and the writer reads each command back:
+
+| | Files | Processor time, one pass, M (December 25) | Pair, today's speed, E | By the clock with six threads, E |
+| --- | --- | --- | --- | --- |
+| `Mathlib/Logic` | 47 | 0.14 h and the library's | 0.3 h | 5 to 10 minutes |
+| `Mathlib/Data` | 661 | 2.7 h | 4 h | 1 h |
+| `Mathlib/Order` | 335 | 1.7 h | 2.5 h | 35 minutes |
+| `Mathlib/Algebra` | 1,380 | 13.9 h | 20 h | 4 to 5 h |
+| `Mathlib/Analysis`, the dearest | 812 | 18.9 h | 27 h | 6 h |
+| all of Mathlib | 8,625 | 126 h | **170 h (140 to 220)** | **37 h (30 to 48)**: two days of nothing else, or five to six nights of seven hours |
+
+(Six at once keep E 4.6 processors at work: eight kept 5.6.) Repairs and second runs are not in it. The sum by sections is a little higher, as each section checks its own library
+part: with 30 to 60 sections E 10 to 30 hours more, unless kept results (branch `tr-kept`) take that away. *Memory:* 13 to 20 GB at most in the two runs of December.
+
+**When the first section can run: with slice T1b**, the writer. T1a reads but writes nothing. After T1b every command either has words or stays whole in `lean[ ]lean`,
+so any file goes through; how much is in words then grows with T2 and T3. A `module` header is Lean's own text and needs nothing new. T3 repeats the first section
+to show the gain.
+
+**Which first? `Mathlib/Logic`, not a section of Init.** Its 47 files (12,456 lines) all gave Lean's constants in December, at 11 s a file, so what fails now is
+the conversion's. Init's own files never went through `elab`: they begin with `prelude`, where inductive types have refusals of their own ([ELAB.md](../user/ELAB.md)), and
+they define the very notations that the text is written in, so faults of three kinds would come at once. Init stays the measure of level A (T2), where nothing is elaborated.
+
+## 10. Risks
+
+1. **Silent differences** (`xs [i]`; a list whose element changed its count). Converted text is compared; text written by hand has only the printed
+   statement.
+2. **The long tail.** Text can be exact and still ugly. Of nine ugly places in the three files, seven have a better second way; long arguments before
+   the theorem that takes them stay hard to read.
+3. **The hook** was tried on 2026-12-27 and holds. (The second way, a loop in Forth over `Lean.Elab.Frontend.processCommand`, stays unwritten.)
+4. **Speed.** Asking Lean for each name's arguments is unmeasured; T1a measures it, and a table by name is the remedy.
+
+## 11. Questions for the owner
+
+Answered: *question 1*, Lean's own parser, running as Forth words, reads both kinds of file (2026-12-23); *question 5*, the conversion comes next, before
+LeanForth's own compile, and runs beside Mathlib by sections (2026-12-27). Asked again on 2026-12-27; until they are answered the spellings that depend on
+them stand in one table (`src/text/rows.fs`), so another answer changes a few lines there:
+
+2. *A local function takes its arguments by `$`?* With `f : Nat → Nat`: `f 0 $` (new) or `0 f` (yours of 2026-12-12). **Recommended: `f 0 $`**: the
+   type of a local is often known only after Lean has worked on the proof (`by-intro: f`), so the reader cannot count.
+3. *May what we cannot spell stay in Lean, counted?* `lean[ conv => rhs; rw [h] ]lean` in the middle of a proof, or the whole file refused until
+   `conv` has words. You wanted "words, not strings" on 2026-11-02. **Recommended: allow it.** The three hand files, 20 theorems, need it twice.
+   Without it no section of Mathlib can run before T2 and T3 are done.
+4. *Two shorter spellings, seen in the three files?* Now: `_ explicit: i  v i $ ‖_‖  fun`, and `T e by-have: h_le` with the name after ten lines.
+   Instead: `var: i  v i $ ‖_‖  fun`, and `by-fact h_le  T := e  end h_le`, a step written as a theorem is. **Recommended: both**; `by-have:` stays
+   for one line.
+
+## Appendix A. Measurements of 2026-12-22
+
+1. *Layout.* A throwaway Lean program run by pinned Lean 4.35.0 over eleven chosen basic files (14,854 lines), not a random sample: of Init `Core`,
+   `Data/Nat/Basic`, `Data/List/Lemmas`, `Data/Array/Basic`; of Mathlib `Order/Basic`, `Order/Lattice`, `Order/Nat`, `Data/Nat/Factorial/Basic`,
+   `Algebra/Group/Basic`, `Data/Set/Basic`, `Topology/Basic`. It parsed each command (3 did not parse, cause not looked into), wrote its tokens again
+   and compared: 3,070 equal, and 3,115 with a line break before the body of `have`, `let`, `suffices`. 459 syntax kinds; 89 commands hold a macro, a
+   quotation or a `do` block.
+2. *The three hand files* were read by a throwaway script and accepted by pinned Lean ([how](leanforth-text-examples.md)).
+3. Command counts, `fun` and `panic!` are text searches over all files, good to a few percent.

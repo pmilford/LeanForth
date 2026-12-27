@@ -2553,3 +2553,16 @@ The owner was told that a lost `unsafe` mark had been found in the code, and tha
 
 - Such constants are checked in Lean's relaxed mode. They prove nothing, and a safe declaration that uses one is refused as before.
 - The merge follows when the reviews are clean and the full tests pass. The exact change, with its evidence and risks, goes to the owner in a summary at the merge.
+
+## The conversion comes next, and runs beside Mathlib (2026-12-27)
+
+Said by the owner on 2026-12-27; written down by the agent that brings the text's design up to date, from the words that the coordinating agent passed on: "can we
+sensibly run the conversion work alongside the rerunning of the mathlib -- I'd really like to avoid rerunning mathlib when we are about to run it yet again
+with the conversion work. perhaps each conversion could also run the relevant mathlib section unchanged and changed? perhaps we don't need to run the mathlib
+again in current form, but will fix any problems we find in the convert?"
+
+- The conversion to LeanForth text comes before LeanForth's own compile. This changes the order written down on 2026-12-24.
+- No separate rerun of all of Mathlib. Each section of it runs once as the Lean files and once as the converted text, both compared with Lean's module files, and
+  faults of either kind are repaired there ([LEANFORTH_TEXT.md](../design/LEANFORTH_TEXT.md), section 9).
+- Questions 2, 3 and 4 of that design (a local function's arguments by `$`; Lean text for what has no spelling yet, counted; two shorter spellings) are asked again, with
+  its recommendations. Open.
