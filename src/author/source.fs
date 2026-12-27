@@ -108,7 +108,7 @@ end-structure
   lfa-skip-blanks begin lfa-blank-last? while 1- repeat ;
 \ Where the line of the byte offset n of a text begins.
 : lfa-line-goes-on? ( c-addr n -- flag ) dup if + 1- c@ 10 <> else nip then ;   \ (LF)
-: lfa-line-start ( c-addr n -- n' ) begin 2dup lfa-line-goes-on? while 1- repeat nip ;
+: lfa-line-begin ( c-addr n -- n' ) begin 2dup lfa-line-goes-on? while 1- repeat nip ;
 : lfa-next-token ( c-addr u -- c-addr' u' token-addr token-u )
   lfa-skip-blanks 2dup lfa-token-of dup >r 2swap r> /string 2swap ;
 

@@ -156,7 +156,7 @@ lf-text-private set-current
 : newline+ ( -- ) s\" \n" made+ ;
 \ The column of a place, in characters from the start of its line.
 : column ( from -- n )
-  pc pc-text 2@ drop swap 2dup lfa-line-start tuck - >r + r> utf8-count ;
+  pc pc-text 2@ drop swap 2dup lfa-line-begin tuck - >r + r> utf8-count ;
 : place+ ( p -- )   \ of a token whose text comes next
   piece pc pc-places slab-claim-one ?room >r
   made# r@ place-made !  dup piece-word 2@ nip r@ place-size !

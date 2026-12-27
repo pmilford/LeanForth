@@ -118,6 +118,6 @@ pieces-free
 \ ---- source.fs's words for a text's blanks and lines, which the pieces use.
 T{ s\"  \t a b \n" lfa-trim s" a b" compare -> 0 }T
 T{ s"  " lfa-trim nip  s" " lfa-trim nip -> 0 0 }T
-: line-start-at ( n -- n' ) s\" ab\ncd\n" drop swap lfa-line-start ;
+: line-start-at ( n -- n' ) s\" ab\ncd\n" drop swap lfa-line-begin ;
 T{ 0 line-start-at 2 line-start-at 3 line-start-at 5 line-start-at 6 line-start-at -> 0 0 3 3 6 }T
 .( tests/text/piece.fs: all tests passed) cr bye
