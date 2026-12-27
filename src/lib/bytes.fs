@@ -48,7 +48,7 @@
 \ reader-strict reader-final-lf reader-keep-cr reader-keep-bom reader-free
 \ reader-attach reader-open reader-whole reader-seek reader-close reader-line reader-more?
 \ reader-position reader-line# byte-scan byte-index before-char after-char lines-each
-\ minus? dotted-parent dotted-last
+\ minus? before-last-char dotted-parent dotted-last
 \ dotted-first dotted-rest dotted-gap? dotted-suffix-of? text-among? text-framed
 \ utf8-length utf8-valid?
 \ utf8-count utf8-decode utf8-size utf8-put counted, bytes-put bytes-append
@@ -193,11 +193,11 @@ s" gforth" environment? [if] 2drop
 \ Whether a text starts with a minus sign (a number's, or an option's).
 : minus? ( addr u -- flag ) 1 min s" -" compare 0= ;
 \ The part of addr u before the last byte char; u' is 0 when there is none.
-: before-last ( addr u char -- addr u' )
+: before-last-char ( addr u char -- addr u' )
   {: b :} begin dup while 1- 2dup chars + c@ b = until then ;
 \ A dotted text's parent: addr u up to its last ".", left out; u' is 0
 \ when there is none (A.B of A.B.c, the empty text of Nat).
-: dotted-parent ( addr u -- addr u' ) [char] . before-last ;
+: dotted-parent ( addr u -- addr u' ) [char] . before-last-char ;
 lf-lib-private set-current
 : dotted-lead ( addr u -- addr' u' ) dup if over c@ [char] . = if 1 /string then then ;
 : dotted-end? ( addr u -- flag ) \ a "." first or last

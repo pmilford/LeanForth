@@ -3,11 +3,14 @@
 \ nobody ever opens half a file by its name. A standalone library for any Forth-2012
 \ system with the File word sets; no Lean knowledge. Untrusted.
 \
-\ Interface, on a record of /partial address units that the caller makes (all zero, or
+\ Interface: on a record of /partial address units that the caller makes (all zero, or
 \ partial-init ( pt -- )); each ior is the system's, 0 when all went well:
 \   partial-suffix ( -- c-addr u )            what NAME.partial adds to NAME
 \   partial-open ( c-addr u pt -- ior )       NAME.partial made (an old one emptied),
 \       open; not 0: nothing is open and the record holds nothing
+\   partial-named ( c-addr u pt -- ior )      the first half of partial-open: the record
+\       holds the name NAME.partial, no file yet (not 0: no memory for the name)
+\   partial-made ( pt -- ior )                its second half: the file made and open
 \   partial-write ( c-addr u pt -- ior )      more bytes at its end
 \   partial-close ( pt -- ior )               flushed and closed; its bytes can be no less
 \       than written once this gave 0
@@ -31,8 +34,9 @@
 \
 \ Example:
 \   create pt /partial allot  pt partial-init
-\   s" hello" s" greeting.txt" pt partial-filled .  pt partial-place .   \ 0 0
-\   s" old" s" no-such-folder/x" pt partial-filled 0<> .   \ -1: refused, nothing left
+\   s" hello" s" greeting.txt" pt partial-filled .  pt partial-place .
+\   s" old" s" no-such-folder/x" pt partial-filled 0<> .   \ refused, nothing left
+\   \ prints: 0 0 -1
 \
 \ State: none of its own. A record owns its name's block and its open file until placed or
 \ dropped; separate records are independent, two for one NAME at a time are not (they
@@ -63,13 +67,14 @@ lf-lib-private set-current
   {: a u pt :}  u partial-suffix nip + allocate dup if nip exit then drop
   dup pt pt-block !  u pt pt-length !  a over u move
   partial-suffix 2 pick u + swap move  drop 0 ;
-: pt-create ( pt -- ior )
-  dup partial-name w/o bin create-file ?dup if nip swap pt-forget exit then
-  swap pt-fid ! 0 ;
 : pt-shut ( pt -- ior ) pt-fid cell-take ?dup if close-file else 0 then ;
 lf-lib set-current
+: partial-named ( c-addr u pt -- ior ) dup partial-init pt-name! ;
+: partial-made ( pt -- ior )
+  dup partial-name w/o bin create-file ?dup if nip swap pt-forget exit then
+  swap pt-fid ! 0 ;
 : partial-open ( c-addr u pt -- ior )
-  {: pt :}  pt partial-init  pt pt-name! ?dup if exit then  pt pt-create ;
+  {: pt :}  pt partial-named ?dup if exit then  pt partial-made ;
 : partial-write ( c-addr u pt -- ior ) pt-fid @ write-file ;
 : partial-close ( pt -- ior ) dup pt-fid @ flush-file swap pt-shut first-nonzero ;
 : partial-drop ( pt -- )
@@ -88,7 +93,7 @@ lf-lib-private set-current
 lf-lib set-current
 : partial-leave ( pt -- ) pt-forget ;
 : partial-adopt ( c-addr u pt -- n ior )
-  {: pt :}  pt partial-init  pt pt-name! ?dup if 0 swap exit then
+  {: pt :}  pt partial-named ?dup if 0 swap exit then
   pt partial-name file-bytes#  dup if pt pt-forget then ;
 lf-lib-private set-current
 module-close

@@ -77,7 +77,7 @@ lf-bridge-private set-current
 \ System.FilePath's addExtension and withExtension, here in Forth, for a process that has
 \ no Lean code loaded. (Of a child of the root, /x, they make a name that begins with //.)
 : file-string ( -- s ) output-file mk-string ;
-: file-start ( c-addr u -- n ) [char] / before-last nip dup if 1+ then ;
+: file-start ( c-addr u -- n ) [char] / before-last-char nip dup if 1+ then ;
 : ending-cut ( c-addr u -- c-addr u' )   \ (.x and x have none)
   {: a u :}  a u file-start {: n :}
   a  a u n /string dotted-parent nip ?dup if n + else u then ;
@@ -99,7 +99,7 @@ lf-bridge-private set-current
 
 \ ---- Asked before the run: said now, not minutes after.
 : folder-of ( c-addr u -- c-addr' u' )
-  2dup [char] / byte-index over = if 2drop s" ." else [char] / before-last 1+ then ;
+  2dup [char] / byte-index over = if 2drop s" ." else [char] / before-last-char 1+ then ;
 : folder? ( c-addr u -- flag ) open-dir if drop false else close-dir drop true then ;
 : marker? ( c-addr u -- flag ) dup 0= if nip 0= else s" olean" compare 0= then ;
 : module-file? ( c-addr u -- flag )

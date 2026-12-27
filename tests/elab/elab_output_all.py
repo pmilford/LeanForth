@@ -65,8 +65,8 @@ def main():
         for file, status in STATUS.items():
             (leans / file).parent.mkdir(parents=True, exist_ok=True)
             if status == 0:
-                made = subprocess.run([lean, "-o", str(leans / f"{file}.olean"), f"{file}.lean"], cwd=source,
-                                      env=environment, capture_output=True, text=True)
+                made = subprocess.run([lean, "-DwarningAsError=true", "-o", str(leans / f"{file}.olean"), f"{file}.lean"],
+                                      cwd=source, env=environment, capture_output=True, text=True)
                 expect(f"pinned Lean writes {file} ({made.returncode})", made.returncode == 0)
         for way, more in (("jobs1", ["--jobs", "1"]), ("jobs2", ["--jobs", "2"]), ("separate", ["--separate"])):
             out = top / way

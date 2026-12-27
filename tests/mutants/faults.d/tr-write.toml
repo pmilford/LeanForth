@@ -315,3 +315,13 @@ new = '''other = [end for end in ours if ours.get(end) != leans.get(end, ours[en
 test = "python3 tests/scripts/test_mathlib_survey.py WriteModules"
 reason = "a part that the library's build has and we did not write counts as the same bytes"
 quick = true
+
+[[fault]]
+id = "write-sections-no-memory"
+file = "src/lib/sections.fs"
+old = '''if r> drop outcome-full exit then
+  r> partial-made'''
+new = '''if r> drop outcome-invalid exit then
+  r> partial-made'''
+test = "scripts/with-scratch.sh $GFORTH tests/core/env-snapshot.fs"
+reason = "a snapshot for whose file name there is no memory is called invalid, not full"

@@ -209,7 +209,8 @@ end-structure
 : sec-ior ( ior -- outcome ) if outcome-invalid else outcome-ok then ;
 : sec-start ( c-addr u sf -- outcome )
   over sec-path-room u> if drop 2drop outcome-full exit then
-  sec-partial partial-open sec-ior ;
+  sec-partial dup >r partial-named if r> drop outcome-full exit then
+  r> partial-made sec-ior ;
 : sec-more ( addr len sf -- outcome ) sec-partial partial-write sec-ior ;
 : sec-data ( e -- addr len ) dup sec-addr @ swap sec-length @ ;
 : sec-hash-entry ( e sf -- ) over sec-data rot sec-sum-of swap sec-sha 32 chars move ;

@@ -55,8 +55,8 @@ def main():
                 (folder / f"{file}.lean").write_text(content)
 
         def by_lean(file, *more):
-            return subprocess.run([lean, "-o", f"{file}.olean", *more, f"{file}.lean"], cwd=leans, text=True,
-                                  env={**environment, "OUT": "saved", "LEAN_PATH": str(leans)}, capture_output=True)
+            return subprocess.run([lean, "-DwarningAsError=true", "-o", f"{file}.olean", *more, f"{file}.lean"],
+                                  cwd=leans, text=True, env={**environment, "OUT": "saved", "LEAN_PATH": str(leans)}, capture_output=True)
 
         def elab(file, *more, path=ours):
             run = subprocess.run(
@@ -104,8 +104,8 @@ def main():
 
         # Imported: by pinned Lean, from the folder of our files alone, and by elab.
         text("User", USER)
-        run = subprocess.run([lean, "User.lean"], cwd=ours, env={**environment, "LEAN_PATH": str(ours)},
-                             capture_output=True, text=True)
+        run = subprocess.run([lean, "-DwarningAsError=true", "User.lean"], cwd=ours,
+                             env={**environment, "LEAN_PATH": str(ours)}, capture_output=True, text=True)
         expect(f"pinned Lean imports our Rich.olean ({run.returncode}) {run.stdout}", run.returncode == 0)
         by_lean("User")
         status, output = elab("User")
