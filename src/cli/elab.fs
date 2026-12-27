@@ -131,6 +131,8 @@ begin-structure /el
   2 cells +field el-file    \ FILE.lean
   field: el-own             \ --compare: the final environment's own constants, an Array
   2 cells +field el-olean   \ --compare's module file, or nothing
+  field: el-convert         \ true: the command is `convert`, which needs -o
+  2 cells +field el-out     \ -o's file, for the LeanForth text of FILE.lean, or nothing
   field: el-loader          \ the seeds' loader (elab-bodies-made)
   field: el-all             \ true: --all, a list of files (cli/elab-all.fs)
   field: el-text            \ the file's text, when it was read before, or 0
@@ -204,7 +206,7 @@ end-structure
 : usage ( -- )
   s" usage: elab [--lean-path DIR] [--seeds DIR] [-D NAME=VALUE]" msg-new
   s"  [--strict-axioms] [--trust-imports] [--json] [--times]" msg+
-  s"  [--compare FILE.olean] FILE.lean" msg+
+  s"  [--compare FILE.olean] [-o FILE.lf] FILE.lean" msg+
   string-text exit-malformed fail ;
 : value-arg ( -- c-addr u ) next-arg dup 0= if usage then ;
 \ The text after -D, in the same argument or the next, as `lean` takes it.
@@ -224,6 +226,7 @@ defer all-option ( c-addr u -- true | c-addr u false )   \ cli/elab-all.fs's
 : one-option ( c-addr u -- )
   2dup s" -D" string-prefix? if define-arg exit then  flag-option ?exit  all-option ?exit
   s" --compare" option-is if value-arg el el-olean 2! exit then
+  s" -o" option-is if value-arg el el-out 2! exit then
   s" --packed" option-is if value-arg el el-mark 2! exit then
   s" --seeds" compare if usage then value-arg el el-seeds 2! ;
 : file-arg ( c-addr u -- ) el el-file 2@ nip if usage then el el-file 2! ;
@@ -236,6 +239,10 @@ defer all-option ( c-addr u -- true | c-addr u false )   \ cli/elab-all.fs's
 : command-line ( -- )
   begin next-arg dup while 2dup minus? if one-option else file-arg then repeat 2drop
   el el-file 2@ nip 0<> el el-all @ 0<> = if usage then  compare? ?untrusted ;
+\ -o writes the LeanForth text of a Lean file (cli/text-out.fs).
+: out-file ( -- c-addr u ) el el-out 2@ ;
+: to-lf? ( -- flag ) out-file nip 0<> ;
+defer ?out-file ( -- )  ' noop is ?out-file   \ is FILE.lf one that can be written?
 \ Said before the file is elaborated, not minutes after.
 : ?olean ( -- )
   compare? 0= if exit then  el el-olean 2@ file-status nip 0= if exit then
@@ -345,11 +352,13 @@ texts-end constant seed-files
 \ What Lean's printer makes of each declaration, for the report: it runs the file's code
 \ too. (Of a LeanForth text: cli/statement.fs.)
 defer statements-made ( -- )  ' noop is statements-made
+\ -o: the LeanForth text made of the file is written (cli/text-out.fs).
+defer text-out ( -- )  ' noop is text-out
 : elaborated ( -- )
   file-text dup module-header? dup el el-module ! begin-pass ?main-name
   run-begun  front-end exit-fault io-value  true el el-told !
   finalize-task-manager final!  el el-final @ if ?own-header public! statements-made then
-  ?none-waits ;
+  text-out  ?none-waits ;
 \ How many constants a check had: kept, as the second check closes the first's session.
 : library# ( xt -- n )   \ xt ( d -- flag ): the imported constants' slots it is true of
   0 swap [: ( n xt d -- n' xt )
@@ -959,7 +968,7 @@ defer elab-all ( -- )
 : elab-cli ( -- )
   s" LEANFORTH_SEEDS" getenv el el-seeds 2! cli-start command-line
   el el-all @ if elab-all exit then
-  ?olean ['] seeds-loaded part-seeds during elab-file ;
+  ?olean ?out-file  ['] seeds-loaded part-seeds during elab-file ;
 \ ---- A run that stops early: why, and the status.
 \ A THROW that is no status: a runtime word not written yet, Lean code of the file or of
 \ an import that LeanForth cannot compile, a wait that one thread cannot end, an exception
@@ -1113,6 +1122,9 @@ lf-bridge set-current
 \ xt ( -- ) reads the modules that the file imports (elab-imports), by mp-imports.
 : elab-second-half ( c-addr u xt -- n )
   true el el-handed !  ['] handed-report catch dup if nip nip nip then run-ended ;
-: elab-run ( -- n ) ['] elab-cli reported-run ?times 100 + ;
+defer ?text-told ( n -- n' )  ' noop is ?text-told   \ -o: what became of the text
+: elab-run ( -- n ) ['] elab-cli reported-run ?text-told ?times 100 + ;
+\ bin/leanforth convert FILE.lean -o FILE.lf: the same, and -o must be there.
+: convert-run ( -- n ) true el el-convert !  elab-run ;
 bridge-close
 base !

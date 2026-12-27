@@ -6,4 +6,5 @@ require ./run.fs
 require ../cli/elab.fs
 require ../cli/elab-all.fs
 require ../cli/statement.fs
+require ../cli/text-out.fs
 lf-bridge order+

@@ -1,0 +1,158 @@
+\ bin/leanforth convert FILE.lean -o FILE.lf (or elab -o FILE.lf FILE.lean): the LeanForth
+\ text of a Lean file, written while the file is elaborated and checked as by elab
+\ (docs/user/LF_TEXT.md, "From Lean to LeanForth"; docs/design/LEANFORTH_TEXT.md, section
+\ 5). Untrusted: no verdict rests on the text, which is run like any other.
+\
+\ Each command that Lean's parser read is written by text/write.fs, in words if it has
+\ some and else whole in Lean between lean[ and ]lean, and read back at once: the text's
+\ own reader and Lean's parser must make of it the tree that Lean has of the file's own
+\ command (Lean.Syntax.structEq: all but the places). What does not come back as words
+\ stays in Lean; a Lean text that does not come back ends the writing, with the reason and
+\ the place. FILE.lf is written only when every command was: then it holds what the Lean
+\ file does, but for blanks inside a line that Lean does not see.
+\
+\ What is told, after all else: the file, how many commands there are and how many of them
+\ stand in words, whole in Lean, or are comments. No text is status 2 at least.
+\
+\ State: one record in the task's context, wt.
+
+base @ decimal
+require ./statement.fs
+require ../text/write.fs
+
+bridge-open
+import: command-begin Lean.Syntax.getPos? ( stx canonical? -- option )
+import: command-end Lean.Syntax.getTailPos? ( stx canonical? -- option )
+import: one-tree? Lean.Syntax.structEq ( stx1 stx2 -- u8 )
+lf-text order+ lf-text-private order+
+begin-structure /written
+  field: wt-at           \ the Lean file is written up to here
+  field: wt-ended        \ true: to its end
+  field: wt-why          \ why nothing more is written, a String, or 0
+  field: wt-worded       \ the commands in words,
+  field: wt-lean         \ those whole in Lean,
+  field: wt-comments     \ and the comments on the module
+  field: wt-put          \ true: FILE.lf is written
+end-structure
+/written context-record: wt
+
+\ ---- Why there is no text.
+: position+ ( s position -- s' )
+  {: p :}  p 0 ctor-get unbox n>decimal msg+ s" :" msg+
+  p 1 ctor-get unbox n>decimal msg+  p dec ;
+: unwritten-at ( c-addr u from -- )   \ the reason, and the place in the Lean file
+  s" at " msg-new tx tx-input @ rot position-at position+ s" : " msg+
+  -rot msg+ wt wt-why ! ;
+: at-command ( c-addr u -- ) wt wt-at @ unwritten-at ;
+
+\ ---- One command.
+: offset-of ( option -- offset ) option-take unbox ;
+: command-from ( stx -- offset ) counted 0 command-begin offset-of ;
+: command-to ( stx -- offset ) counted 0 command-end offset-of ;
+: lean-between ( from to -- c-addr u ) over - input-text drop rot + swap ;
+\ What the text says from the place k on: Lean's tree of it, in its answer r, or 0.
+: read-back ( k -- r | 0 )
+  text-made rot command-read text-command <> if 0 exit then
+  input-of-made dup parsed swap dec ;
+: silent? ( r -- flag ) r-messages dup array-size 0= swap dec ;
+: each-met? ( stx -- flag )
+  dup ends-reading? if drop false exit then  tree-told unmet 0= ;
+: as-read? ( stx r -- flag )
+  {: stx r :}  r silent? r more-text? 0= and 0= if false exit then
+  r hd each-met? if stx r hd one-tree? 0<> else false then ;
+: comes-back? ( stx k -- flag )
+  read-back ?dup 0= if drop false exit then  tuck as-read? swap dec ;
+\ In words, if it has some and they come back.
+: words-tried ( stx c-addr u -- flag )
+  text-made nip {: stx a u k :}
+  a u in-words 0= if false exit then
+  stx k comes-back? dup 0= if k text-back then ;
+: lean-tried ( stx c-addr u column -- flag )
+  text-made nip {: k :}  in-lean  k comes-back? ;
+: column-of ( from -- n ) input-text drop swap 2dup lfa-line-begin tuck - >r + r> utf8-count ;
+: comment? ( stx -- flag ) s" moduleDoc" kind-is? ;
+: counted-as ( stx worded? -- )
+  0= if drop 1 wt wt-lean +! exit then
+  1 swap comment? if wt wt-comments else wt wt-worded then +! ;
+: command-out ( stx from to -- )
+  {: stx from to :}  from to lean-between {: a u :}
+  stx a u words-tried dup 0= if
+    drop  stx a u from column-of lean-tried 0= if
+      s" the command does not come back as it was" from unwritten-at exit then  false then
+  stx swap counted-as  to wt wt-at ! ;
+
+\ ---- The whole file, as Lean's loop goes through it.
+\ Up to the first command Lean read the text itself; behind it stand comments and blanks.
+: gap-out ( from -- )
+  wt wt-at @ swap lean-between  wt wt-at @ if between-out else header-out then ;
+: end-out ( -- ) input-text nip gap-out  true wt wt-ended ! ;
+\ Lean's loop asks for nothing behind #exit.
+: exit-out ( stx -- )
+  command-from gap-out  s\" \n\\ The Lean file ends here, by #exit: what is behind it is left out.\n"
+  out+  true wt wt-ended ! ;
+: tree-out ( stx -- )
+  dup s" eoi" kind-is? if drop end-out exit then
+  dup s" exit" kind-is? if exit-out exit then
+  dup command-from dup gap-out over command-to command-out ;
+: writing? ( -- flag ) wt wt-why @ wt wt-ended @ or 0= ;
+: ?shown-all ( -- )   \ before the first command
+  wt wt-at @ if exit then
+  input-text bad-place dup 0< if drop exit then
+  s" a character that does not show, turns the text or is no UTF-8" rot unwritten-at ;
+: command-noted ( r -- )
+  ?shown-all  writing? 0= if drop exit then
+  dup silent? if hd tree-out else drop s" Lean's parser reports an error behind this place"
+  at-command then ;
+: parse-written ( ictx pmctx mps log -- r )
+  {: ictx context mps log :}
+  ictx tx tx-input !  context tx tx-context !
+  ictx counted context counted mps log lean-parse {: r :}
+  context r [: command-noted ;] rot swap asking
+  ictx dec context dec r ;
+
+\ ---- The command line, and the end.
+: out-usage ( c-addr u -- ) exit-malformed fail ;
+: creatable? ( c-addr u -- flag )
+  2dup file-status nip 0= if 2drop true exit then
+  2dup w/o create-file if drop 2drop false exit then  close-file drop delete-file 0= ;
+: ?lf-out ( -- )
+  to-lf? 0= if el el-convert @ if s" convert needs -o FILE.lf" out-usage then exit then
+  out-file s" .lf" text-ends? 0= if s" -o: the name of a LeanForth text ends in .lf"
+    out-usage then
+  lf-file? if s" -o writes the text of a Lean file, and this is a LeanForth text"
+    out-usage then
+  out-file creatable? 0= if s" -o: the file cannot be written" out-usage then
+  text-new  ['] parse-written is lean-file-parse ;
+: into-file ( c-addr u -- flag )   \ into FILE.lf
+  out-file w/o bin create-file if drop 2drop false exit then
+  >r r@ write-file 0=  r> close-file 0= and ;
+: text-put ( -- )
+  to-lf? 0= if exit then
+  wt wt-why @ wt wt-ended @ 0= or if exit then
+  text-made into-file dup wt wt-put ! 0= if s" the file cannot be written" msg-new
+    wt wt-why ! then ;
+: commands# ( -- n ) wt wt-worded @ wt wt-lean @ + ;
+: t-written ( -- )
+  ." LeanForth text written: " out-file .text ." , " commands# .decimal ."  commands: "
+  wt wt-worded @ .decimal ."  in words, " wt wt-lean @ .decimal
+  ."  whole in Lean between lean[ and ]lean; and " wt wt-comments @ .decimal
+  ."  comments on the module" cr ;
+: why-unwritten ( -- c-addr u )
+  wt wt-why @ ?dup if string-text else s" the file was not read to its end" then ;
+: t-unwritten ( -- )
+  ." no LeanForth text was written: " why-unwritten .text cr ;
+: j-text-out ( -- )
+  j-open s" text" jw jw-key jw jw-open-object
+  out-file s" file" j-text  s" written" jw jw-key wt wt-put @ 0<> jw jw-bool
+  wt wt-put @ if commands# s" commands" j-n  wt wt-worded @ s" inWords" j-n
+    wt wt-lean @ s" inLean" j-n  wt wt-comments @ s" comments" j-n
+  else why-unwritten s" reason" j-text then
+  jw jw-close-object j-close ;
+: text-told ( n -- n' )
+  to-lf? 0= if exit then
+  ['] j-text-out  wt wt-put @ if ['] t-written else ['] t-unwritten then reported
+  wt wt-put @ if exit then  drop exit-undecided cli-code!  cli-worst @ ;
+' ?lf-out is ?out-file   ' text-put is text-out   ' text-told is ?text-told
+order- order-
+bridge-close
+base !
