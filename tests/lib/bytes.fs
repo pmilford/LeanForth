@@ -124,6 +124,9 @@ T{ s" /x" char / before-char nip s" x/" char / after-char nip s" " char / before
 \ dotted-parent: up to the last dot, none without one or at the start.
 T{ s" A.B.c" dotted-parent s" A.B" compare -> 0 }T
 T{ s" Nat" dotted-parent nip s" .x" dotted-parent nip -> 0 0 }T
+\ before-last: the same for any byte; a path without its last part.
+T{ s" a/b.c/d" char / before-last s" a/b.c" compare -> 0 }T
+T{ s" none" char / before-last nip s" /x" char / before-last nip s" " char / before-last nip -> 0 0 0 }T
 T{ s" " dotted-parent nip s" ab." dotted-parent nip -> 0 2 }T
 \ dotted-last: after the last dot, all without one; at the text's place.
 T{ s" A.B.c" dotted-last s" c" compare s" Nat" dotted-last s" Nat" compare -> 0 0 }T

@@ -67,7 +67,7 @@ reason = "a big number keeps the runtime's layout, not GMP's"
 [[fault]]
 id = "write-data-let-go"
 file = "src/rt/region-write.fs"
-old = '''data dup inc cp cp-roots held+  '''
+old = '''  data dup inc cp cp-roots held+'''
 new = ''''''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region-write.fs"
 reason = "an object made at the address of one of an earlier part is taken for it"
@@ -123,8 +123,8 @@ reason = "what a region holds already is written again"
 [[fault]]
 id = "write-partial-left"
 file = "src/lib/partial.fs"
-old = '''dup if r@ partial-drop then  r> drop'''
-new = '''r> drop'''
+old = '''  dup if pt partial-drop then ;'''
+new = '''  ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/lib/partial.fs"
 reason = "a partial stays after a write that failed"
 
@@ -139,8 +139,8 @@ reason = "a full disk that shows at the flush is not seen: a short file takes th
 [[fault]]
 id = "write-old-kept"
 file = "src/cli/elab-output.fs"
-old = '''  ?old-gone  output out-ior'''
-new = '''  output out-ior'''
+old = '''  ?old-gone  failed? if exit'''
+new = '''  failed? if exit'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "new parts are placed beside the old FILE.olean: a run stopped there leaves a mix"
 
@@ -187,10 +187,10 @@ reason = "a function in an extension's state ends the run with 5, where `lean` e
 [[fault]]
 id = "write-trusted-written"
 file = "src/cli/elab.fs"
-old = '''  el el-trust @ if
-    s" -o is not'''
-new = '''  false if
-    s" -o is not'''
+old = '''  el el-trust @
+  s" -o is not'''
+new = '''  false
+  s" -o is not'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
 reason = "a run that believed its imports writes a module file"
 
