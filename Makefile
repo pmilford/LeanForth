@@ -1364,9 +1364,18 @@ LISTED_PARTS := test-elab-listed-1 test-elab-listed-2 test-elab-listed-3
 $(LISTED_PARTS): RUN := timeout 5400
 $(LISTED_PARTS):
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_modules.py --all --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --part $(@:test-elab-listed-%=%)/$(words $(LISTED_PARTS))
-.PHONY: test-cli-elab test-elab $(ELAB_PARTS) test-elab-modules $(MODULE_PARTS) test-elab-compare test-elab-assumed test-elab-all $(LISTED_PARTS) test-fork-server
-test: test-cli-elab test-fork-server
-test-differential: $(ELAB_PARTS) $(MODULE_PARTS) test-elab-compare test-elab-assumed test-elab-all $(LISTED_PARTS)
+# LeanForth texts (docs/user/LF_TEXT.md): the words that make Lean's text, what joins them to Lean over
+# doubles of its functions, and .lf files through the command, beside pinned Lean.
+test-text:
+	$(RUN) $(GFORTH) tests/text/piece.fs
+	$(RUN) $(GFORTH) tests/text/read.fs
+	$(RUN) $(GFORTH) tests/text/lean.fs
+test-elab-text: RUN := timeout 3600
+test-elab-text:
+	@$(needs-seed) $(RUN) python3 tests/elab/elab_text.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH)
+.PHONY: test-cli-elab test-elab $(ELAB_PARTS) test-elab-modules $(MODULE_PARTS) test-elab-compare test-elab-assumed test-elab-all $(LISTED_PARTS) test-fork-server test-text test-elab-text
+test: test-cli-elab test-fork-server test-text
+test-differential: $(ELAB_PARTS) $(MODULE_PARTS) test-elab-compare test-elab-assumed test-elab-all $(LISTED_PARTS) test-elab-text
 .PHONY: test-module-export test-cli-olean test-cli-library test-olean
 test: test-module-export test-cli-olean test-cli-library test-olean
 test: test-bridge test-bridge-e2e

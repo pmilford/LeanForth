@@ -10,7 +10,8 @@
 \   s" green" colours name-table-find name-entry-data @ .
 \   s" blue" colours name-table-find .   \ prints: 2 0
 \ Interface: name-table: name-table, name-entry name-table-find
-\ name-table-seek name-entry-name name-entry-data name-table-each.
+\ name-table-seek name-table-value name-entry-name name-entry-data
+\ name-table-each.
 \
 \ name-table: ( "name" -- ) makes an empty table; the name gives its
 \ address. name-table, ( -- table ) lays one down at the aligned
@@ -24,6 +25,8 @@
 \ space (`,`, `c,`, `allot`), before the next entry.
 \ name-table-find ( c-addr u table -- entry | 0 ) the first entry, in the
 \ order laid down, whose name is c-addr u byte for byte; 0 when none is.
+\ name-table-value ( c-addr u table -- x | 0 ) the first cell of that
+\ entry's data, for a table with a number or an execution token to a name.
 \ name-table-seek ( x table xt -- x entry | x 0 ) the first entry, in
 \ order, that xt ( x entry -- x flag ) accepts, x the caller's (a name
 \ kept in another form, as a structured name compared with each entry's
@@ -69,6 +72,8 @@ lf-lib set-current
   align here over ntab-tail ! here swap ntab-last ! 0 , counted, ;
 : name-table-find ( c-addr u table -- entry | 0 )
   @ begin dup while ntab-named? if nip nip exit then @ repeat nip nip ;
+: name-table-value ( c-addr u table -- x | 0 )
+  name-table-find dup if name-entry-data @ then ;
 : name-table-seek ( x table xt -- x entry | x 0 )
   swap @ begin dup while ntab-asks if nip exit then @ repeat nip ;
 : name-table-each ( table xt -- )

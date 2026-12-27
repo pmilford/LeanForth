@@ -12,6 +12,9 @@ declarations are accepted (status 0) and none is marked NOT PROVED (which keeps 
 `--strict-axioms` is given); with one refused, the file as a whole is not checked, whatever the
 lines for the others say.
 
+A file whose name ends in `.lf` is LeanForth text, theorems written as Forth words: `elab` reads it by [LF_TEXT.md](LF_TEXT.md), then does all that this
+page says, and prints each declaration's statement below its verdict.
+
 **The file's own code runs in the same process as the kernel.** A Lean file can run code while it is elaborated
 (`#eval`, macros, `initialize`). Code that sets out to do so can write into this process's memory, LeanForth's kernel
 included, and then what `elab` prints means nothing. Pinned Lean has the same weakness. So `elab` guards against

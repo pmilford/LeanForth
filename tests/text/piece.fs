@@ -1,0 +1,123 @@
+\ Unit tests of src/text/piece.fs: tokens and parts in Lean's order, the parentheses Lean
+\ needs and no others, Lean text kept at its column, the table of places in both directions,
+\ memory that runs out, and state (one command after another).
+include ../support/tester.fs
+include ../support/checks.fs
+hex require ../../src/text/piece.fs base @ decimal constant base-after-load
+T{ base-after-load -> 16 }T
+T{ [defined] placed [defined] needs-parens? -> false false }T
+lf-text order+
+T{ [defined] placed [defined] needs-parens? -> true false }T
+lf-text-private order+
+
+: made= ( p c-addr u -- flag ) 2>r made-text 2r> compare 0= ;
+: name-at ( c-addr u from -- p ) 2dup + nip over swap dup >r + r> swap token ;
+\ A sign of a level between two pieces, each placed as src/text/read.fs does it.
+: infix ( a b c-addr u level left right -- p )
+  {: a b sa su level left right :}
+  b right nothing placed {: b' :}  level right b' piece-end min whole
+  a left level placed part+  sa su 0 0 token part+  b' part+ ;
+: v ( c -- p ) here c! here 1 1 allot 0 1 token ;
+: plus ( a b -- p ) s" +" 65 65 66 infix ;
+: times ( a b -- p ) s" *" 70 70 71 infix ;
+: cons ( a b -- p ) s" ::" 67 68 67 infix ;
+: arrow ( a b -- p ) s" ->" 25 0 25 infix ;
+: a ( -- p ) [char] a v ;   : b ( -- p ) [char] b v ;   : c ( -- p ) [char] c v ;
+
+\ ---- Tokens and parts.
+pieces-clear  s" a b +" pieces-text!
+T{ s" a" 0 1 token dup piece-text s" a" compare swap piece-place -> 0 0 1 }T
+T{ s" a" 0 1 token piece-end closed = -> true }T
+T{ s" word" 3 7 token s" word" made= -> true }T
+T{ 0 closed whole s" " made= -> true }T
+T{ 0 closed whole a part+ b part+ c part+ s" a b c" made= -> true }T
+T{ 0 closed whole a +part b +part c +part s" c b a" made= -> true }T
+T{ 0 closed whole b part+ a +part c part+ s" a b c" made= -> true }T
+\ The place of a piece is from its leftmost to its rightmost token, whatever the order.
+T{ 0 closed whole s" +" 4 5 token part+ s" a" 0 1 token part+ piece-place -> 0 5 }T
+T{ 0 closed whole s" a" 0 1 token +part s" +" 4 5 token +part piece-place -> 0 5 }T
+
+\ ---- Parentheses: the left and the right rule, and none too many.
+T{ a b plus c times s" ( a + b ) * c" made= -> true }T
+T{ a b c plus times s" a * ( b + c )" made= -> true }T
+T{ a b times c plus s" a * b + c" made= -> true }T
+T{ a b plus c plus s" a + b + c" made= -> true }T
+T{ a b c plus plus s" a + ( b + c )" made= -> true }T
+T{ a b c cons cons s" a :: b :: c" made= -> true }T
+T{ a b cons c cons s" ( a :: b ) :: c" made= -> true }T
+T{ a b arrow c arrow s" ( a -> b ) -> c" made= -> true }T
+T{ a b c arrow arrow s" a -> b -> c" made= -> true }T
+\ An open right end that would read on: the arrow inside is not looser than its place at the
+\ left of a sign that asks nothing, and gets parentheses for the sign behind it.
+T{ a b arrow 0 25 placed s" ( a -> b )" made= -> true }T
+T{ a b arrow 0 26 placed s" ( a -> b )" made= -> true }T
+T{ a b arrow 0 24 placed s" a -> b" made= -> true }T
+T{ a b arrow 0 nothing placed s" a -> b" made= -> true }T
+T{ a b arrow 26 nothing placed s" ( a -> b )" made= -> true }T
+T{ a level-max level-max placed s" a" made= -> true }T
+T{ a b plus 65 nothing placed piece-end 66 = -> true }T
+T{ a b plus 66 nothing placed piece-end closed = -> true }T
+\ The parentheses stand at the ends of what they hold.
+T{ 0 closed whole s" a" 7 8 token part+ level-max nothing placed made-text 2drop
+   0 text-place 2 text-place 4 text-place -> 7 7 8 }T
+
+\ ---- Lean text, kept at its column (in characters, not bytes) on lines of its own.
+s\" x\n \xc3\xa9\xc3\xa9 lean[ y\n  z ]lean" pieces-text!
+T{ 0 closed whole a part+ s\" y\n  z" 14 19 lean-token part+ b part+
+   s\" a\n          y\n  z\n b" made= -> true }T
+T{ s" y" 0 1 lean-token s\" \ny\n" made= -> true }T
+T{ s" y" 0 1 lean-token level-max nothing placed s\" (\ny\n )" made= -> true }T
+T{ s" y" 0 1 lean-token 0 nothing placed s\" \ny\n" made= -> true }T
+
+\ ---- Places. The made text is `x\n   ya yb\n z`: x of 0..2, Lean text of 10..15, z of 20..21.
+s"           ya yb" pieces-text!
+: three ( -- c-addr u ) 0 closed whole s" x" 0 2 token part+ s" ya yb" 10 15 lean-token part+
+  s" z" 20 21 token part+ made-text ;
+T{ three s\" x\n          ya yb\n z" compare -> 0 }T
+T{ 0 place-at place-size @ 0 place-at place-raw @ 12 place-at place-raw @ -> 1 false true }T
+T{ 0 text-place 12 text-place 15 text-place 16 text-place 19 text-place -> 0 10 13 14 20 }T
+\ Blanks belong to the token before them; a place behind the last byte is the last one's end.
+T{ 1 text-place 11 text-place 17 text-place 20 text-place 99 text-place -> 1 2 15 21 21 }T
+\ The end of a token of Lean's: the word's own end, or that many bytes on in Lean text.
+T{ 1 text-end 14 text-end 17 text-end 20 text-end -> 2 12 15 21 }T
+variable places   : counted-place ( place -- ) place-from @ places +! ;
+T{ 0 places ! ' counted-place places-each places @ -> 30 }T
+T{ 7 ' drop places-each -> 7 }T
+
+\ ---- State: a made text twice, and a new command.
+T{ a b plus dup s" a + b" made= swap s" a + b" made= -> true true }T
+T{ pieces-clear a s" a" made= -> true }T
+
+\ ---- No memory: a THROW, and the next command is read again.
+T{ pieces-free pieces-clear a s" a" made= -> true }T
+: many ( n -- p ) 0 closed whole swap 0 ?do a part+ loop ;
+T{ 5000 many made-text nip -> 9999 }T
+T{ 4999 place-at place-made @ 4998 = -> true }T
+\ A deep piece: one pair of parentheses to a level.
+: nested ( n -- p ) a swap 0 ?do a swap plus loop ;
+T{ 200 nested made-text nip -> 1597 }T
+
+\ ---- Short memory: every request refused once is the THROW text-full, and the same command
+\ is made after it.
+T{ outcome-full ' ?room catch nip  outcome-ok ?room -> text-full }T
+[defined] replace-word [if]
+variable granted   \ how many requests are granted before one is refused; -1: all
+: ?granted ( outcome -- )
+  ok? 0= if text-full throw then  granted @ dup 0= if text-full throw then
+  0> if -1 granted +! then ;
+' ?granted ' ?room replace-word
+: one-command ( -- u ) pieces-free pieces-clear a b plus made-text nip ;
+: refused? ( n -- flag )   \ with n requests granted; the THROW is text-full, or none came
+  granted !  ['] one-command catch  -1 granted !
+  dup 0= if nip exit then  text-full <> abort" another THROW" true ;
+: until-granted ( -- n ) 0 begin dup refused? while 1+ repeat ;
+\ (3 slabs, 4 pieces, 2 blanks, and the bytes and a place for each of the 3 tokens.)
+T{ until-granted one-command -> 15 5 }T
+[then]
+pieces-free
+\ ---- source.fs's words for a text's blanks and lines, which the pieces use.
+T{ s\"  \t a b \n" lfa-trim s" a b" compare -> 0 }T
+T{ s"  " lfa-trim nip  s" " lfa-trim nip -> 0 0 }T
+: line-start-at ( n -- n' ) s\" ab\ncd\n" drop swap lfa-line-begin ;
+T{ 0 line-start-at 2 line-start-at 3 line-start-at 5 line-start-at 6 line-start-at -> 0 0 3 3 6 }T
+.( tests/text/piece.fs: all tests passed) cr bye

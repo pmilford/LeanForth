@@ -341,10 +341,14 @@ texts-end constant seed-files
 : run-begun ( -- )   \ all but the front end, which runs the file's code
   io-mk-world initializers-on drop search-path  true el el-elaborating !
   io-refused-clear kernel-bare-clear ;
+\ What Lean's printer makes of each declaration, for the report: it runs the file's code
+\ too. (Of a LeanForth text: cli/text.fs.)
+defer statements-made ( -- )  ' noop is statements-made
 : elaborated ( -- )
   file-text dup module-header? dup el el-module ! begin-pass ?main-name
   run-begun  front-end exit-fault io-value  true el el-told !
-  finalize-task-manager final!  el el-final @ if ?own-header public! then  ?none-waits ;
+  finalize-task-manager final!  el el-final @ if ?own-header public! statements-made then
+  ?none-waits ;
 \ How many constants a check had: kept, as the second check closes the first's session.
 : library# ( xt -- n )   \ xt ( d -- flag ): the imported constants' slots it is true of
   0 swap [: ( n xt d -- n' xt )
@@ -465,6 +469,9 @@ texts-end constant seed-files
 : j-axioms ( d -- )
   trusting? if s" axiomsSeen" else s" axioms" then jw jw-key
   jw jw-open-array ['] j-axiom axioms-each jw jw-close-array ;
+\ What the declaration says, after its verdict (cli/text.fs): a line, or fields.
+defer .statement ( d -- )  ' drop is .statement
+defer j-statement ( d -- )  ' drop is j-statement
 \ What the kernel took, in the words of the run: never a bare "accepted" for one that
 \ trusted its imports.
 : accepted-text ( -- c-addr u )
@@ -476,7 +483,7 @@ texts-end constant seed-files
 : j-accepted ( d -- )
   j-open dup slot-name s" declaration" j-text  dup slot-verdict s" verdict" j-text
   s" proved" jw jw-key dup proved? trusting? 0= and jw jw-bool
-  dup j-axioms imported# s" importedConstants" j-n
+  dup j-statement  dup j-axioms imported# s" importedConstants" j-n
   trusting? if believed-reached# s" importedBelieved" j-n then j-close ;
 : j-reason ( reason-addr reason-u verdict-addr verdict-u name-addr name-u -- )
   j-open s" declaration" j-text s" verdict" j-text s" reason" j-text ;
@@ -503,7 +510,8 @@ texts-end constant seed-files
   else ." all checked in this run" then ;
 : t-accepted ( d -- )
   dup slot-name .text  dup proved? if .proved else .not-proved then
-  ." ; uses " imported# .decimal ."  imported constants, " .how-checked cr ;
+  ." ; uses " dup imported# .decimal ."  imported constants, " .how-checked cr
+  .statement ;
 : j-relaxed ( class d -- )
   j-open slot-name s" declaration" j-text  s" relaxed" s" verdict" j-text
   lf-safety-unsafe = if s" unsafe" else s" partial" then s" class" j-text j-close ;

@@ -127,7 +127,7 @@ defer cv-term-head ( stx -- c-addr u true | false )
 ' cv-ascribed cv-term-heads kind: Lean.Parser.Term.typeAscription
 :noname ( stx -- c-addr u true | false )
   dup cv-ident? if 0 cv-ident-term exit then
-  dup cv-kind-text cv-term-heads cv-kind-row ?dup if execute else drop false then ;
+  dup cv-kind-text cv-term-heads name-table-value ?dup if execute else drop false then ;
 is cv-term-head
 
 \ ---- e.f written: e at its place in the frame (an application's

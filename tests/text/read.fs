@@ -1,0 +1,182 @@
+\ Unit tests of src/text/read.fs and rows.fs, without Lean: the names and signs are a double's.
+\ Every word of a LeanForth text and what it makes; every refusal with its text and place;
+\ where reading goes on after one; malformed text (each closer missing, bytes that are no
+\ character, a text cut at every byte); state between commands; memory that runs out.
+include ../support/tester.fs
+include ../support/checks.fs
+hex require ../../src/text/rows.fs base @ decimal constant base-after-load
+T{ base-after-load -> 16 }T
+T{ [defined] command-read [defined] sign-row -> false false }T
+lf-text order+
+
+\ ---- Without Lean every name is unknown and no sign binds.
+T{ s" Nat.add" takes-of -> takes-unknown }T
+T{ s" +" sign-of -> false }T
+
+\ ---- The double: names and the values they take, signs and how they bind.
+: is= ( c-addr u c-addr2 u2 -- flag ) compare 0= ;
+: takes-double ( c-addr u -- n ) {: a u :}
+  a u s" Nat" is= a u s" rfl'" is= or if 0 exit then
+  a u s" double" is= a u s" «odd name»" is= or if 1 exit then
+  a u s" add_comm" is= if 2 exit then
+  a u s" two" is= if takes-two exit then  takes-unknown ;
+' takes-double is takes-of
+: sign-double ( c-addr u -- level left right true | false ) {: a u :}
+  a u sign-row? if true exit then
+  a u s" +" is= if 65 65 66 true exit then   a u s" *" is= if 70 70 71 true exit then
+  a u s" =" is= a u s" <" is= or if 50 51 51 true exit then  false ;
+' sign-double is sign-of
+T{ s" ->" sign-row? s" →" sign-row? -> 25 0 25 true 25 0 25 true }T
+T{ s" ▸" sign-row? s" +" sign-row? -> 75 0 75 true false }T
+
+\ ---- What a text gives: its first command, or its refusal and the place of it.
+create made 4000 allot   variable made#
+: kept ( c-addr u -- ) dup made# ! made swap move ;
+: result ( c-addr u -- n )   \ the made text or the refusal is in made
+  0 command-read dup text-command = if command-text kept else
+  dup text-refused = if refusal drop kept then then ;
+: gives ( c-addr u c-addr2 u2 -- flag )
+  2>r result text-command = made made# @ 2r> is= and dup 0= if made made# @ type cr then ;
+: told-at ( -- from ) refusal nip nip ;
+: refuses ( c-addr u c-addr2 u2 -- from flag )   \ the refusal begins so
+  2>r result text-refused = told-at swap  made made# @ 2r@ nip min 2r> is= and
+  dup 0= if made made# @ type cr then ;
+
+\ ---- Declarations.
+T{ s" def f Nat explicit: n Nat := n n + end f"
+   s" def f ( n : Nat ) : Nat := n + n" gives -> true }T
+T{ s" theorem t Nat explicit:[ a b ] a b = := _ end t"
+   s" theorem t ( a b : Nat ) : a = b := _" gives -> true }T
+T{ s" def f := 1 end f" s" def f := 1" gives -> true }T
+T{ s" def f var: x x := 1 end f" s" def f ( x ) : x := 1" gives -> true }T
+T{ s" def f var:[ x y ] := 1 end f" s" def f ( x y ) := 1" gives -> true }T
+T{ s" def f _ explicit: x := 1 end f" s" def f ( x ) := 1" gives -> true }T
+T{ s" def f Prop explicit: p Type explicit: q p := 1 end f"
+   s" def f ( p : Prop ) ( q : Type ) : p := 1" gives -> true }T
+T{ s" def f" 1- 0 command-read s" def f := 1 end f" 0 command-read -> text-refused text-command }T
+T{ command-name s" f" is= -> true }T
+
+\ ---- Values: names, own names, variables and their fields, ticks, numbers, `$`, signs.
+create body 400 allot   variable body#
+: body+ ( c-addr u -- ) tuck body body# @ + swap move body# +! ;
+: body-of ( c-addr u -- c-addr' u' )   \ that value in a declaration with a variable x
+  0 body# !  s" def f Nat explicit: x := " body+ body+ s"  end f" body+ body body# @ ;
+: valued ( c-addr u c-addr2 u2 -- flag )   \ the value alone of what is made
+  2>r body-of result text-command =  made made# @ s" def f ( x : Nat ) := " nip /string
+  2r> is= and dup 0= if made made# @ type cr then ;
+T{ s" x double" s" double x" valued -> true }T
+T{ s" x double double" s" double ( double x )" valued -> true }T
+T{ s" x 2 add_comm" s" add_comm x 2" valued -> true }T
+T{ s" x x + x double add_comm" s" add_comm ( x + x ) ( double x )" valued -> true }T
+T{ s" ' double" s" double" valued s" ' double x $" s" double x" valued -> true true }T
+T{ s" x.symm" s" x.symm" valued s" rfl'" s" rfl'" valued s" stranger" s" stranger" valued
+   -> true true true }T
+T{ s" x f" s" f x" valued -> true }T   \ in its own body f takes its header's variable
+T{ s" x 1 $ 2 $" s" x 1 2" valued s" x x 1 $ $" s" x ( x 1 )" valued -> true true }T
+T{ s" x x + 1 $" s" ( x + x ) 1" valued -> true }T
+T{ s" x «odd name»" s" «odd name» x" valued -> true }T
+T{ s" «a b.c»" s" «a b.c»" valued s" p.«a b».q" s" p.«a b».q" valued -> true true }T
+T{ s" x 1 + 2 *" s" ( x + 1 ) * 2" valued s" 1 2 * x +" s" 1 * 2 + x" valued -> true true }T
+T{ s" x 1 -> 2 ->" s" ( x -> 1 ) -> 2" valued s" x 1 2 → →" s" x → 1 → 2" valued -> true true }T
+T{ s" 007" s" 007" valued -> true }T
+
+\ ---- Comments and Lean text.
+T{ s\" \\ a line\ndef f := \\ one\n1 /- 2 /- 3 -/ end f -/ end f" s" def f := 1" gives -> true }T
+T{ s" /-- a doc -/ def f := 1 end f" s\" \n/-- a doc -/\n def f := 1" gives -> true }T
+T{ s" /-! a /- b -/ -/ def" s\" \n/-! a /- b -/ -/\n" gives read-to -> true 16 }T
+T{ s" lean[ open Nat ]lean x" s\" \n      open Nat\n" gives read-to -> true 20 }T
+T{ s" def f := lean[ a -- b ]lean 1 + end f"
+   s\" def f := (\n               a -- b\n ) + 1" gives -> true }T
+T{ s" def f := lean[ a ]lean end f" s\" def f :=\n               a\n" gives -> true }T
+
+\ ---- The end of a text.
+T{ s" " result s"  " result s" /- x -/ \ y" result -> text-ended text-ended text-ended }T
+T{ s" def f := 1 end f " 2dup 0 command-read drop read-to command-read -> text-ended }T
+
+\ ---- Names that Lean may add: of the header alone, once, no known or own one.
+variable strangers   : stranger-counted ( a-addr -- ) 2@ nip strangers +! ;
+: strangers# ( c-addr u -- n ) result drop 0 strangers ! ['] stranger-counted strangers-each strangers @ ;
+T{ s" def f Nat explicit: x mm mm = nnn = x = := other end f" strangers# -> 5 }T
+T{ s" def f Nat explicit: x x := other end f" strangers# -> 0 }T
+
+\ ---- Refusals, each at its place.
+T{ s" def f 1 double + := 1 end f" s" a value is missing: '+' takes 2, and 1 stand before it"
+   refuses -> 15 true }T
+T{ s" def f := double end f" s" a value is missing: 'double' takes 1, and 0 stand" refuses -> 9 true }T
+T{ s" def f := 1 $ end f" s" a value is missing: '$' takes 2" refuses -> 11 true }T
+T{ s" def f explicit: x := 1 end f" s" a value is missing: 'explicit:' takes 1" refuses -> 6 true }T
+T{ s" def f Nat explicit:[ ] := 1 end f" s" a name must stand between" refuses -> 21 true }T
+T{ s" def f Nat explicit:[ 1 ] := 1 end f" s" only names stand here" refuses -> 21 true }T
+T{ s" def f Nat explicit: 1 := 1 end f" s" a name must stand here" refuses -> 20 true }T
+T{ s" def f Nat explicit: " s" a name must stand here" refuses nip -> true }T
+T{ s" def f := 1 2 end f" s" this value is left over: one value stands before 'end'" refuses -> 9 true }T
+T{ s" def f 1 Nat := 2 end f" s" this value is left over: one statement at most" refuses -> 6 true }T
+T{ s" def f := end f" s" a value is missing: 'end' takes 1" refuses -> 9 true }T
+T{ s" def f := 1 end g" s" this must be 'f'" refuses -> 15 true }T
+T{ s" def f 1 end f" s" ':=' and a value are missing" refuses -> 8 true }T
+T{ s" end f" s" no command is open" refuses -> 0 true }T
+T{ s" 1 def" s" a command begins with" refuses s" x" s" a command begins" refuses
+   s" $" s" a command begins" refuses s" +" s" a command begins" refuses -> 0 true 0 true 0 true 0 true }T
+T{ s" Nat explicit: x" s" a command begins with" refuses -> 0 true }T
+T{ s" explicit: x" s" a command begins with" refuses -> 0 true }T
+T{ s" def f := 1 Nat explicit: x end f" s" a variable of the declaration stands before" refuses -> 15 true }T
+T{ s" def f := 1 := end f" s" a variable" refuses nip -> true }T
+T{ s" def f := 1 @x end f" s" '@x' is no word of a LeanForth text" refuses -> 11 true }T
+T{ s" def f := x+1 end f" s" this is not one name" refuses -> 9 true }T
+T{ s" def f := x.{u} end f" s" this is not one name" refuses -> 9 true }T
+T{ s" def f+g := 1 end f" s" this is not one name" refuses -> 4 true }T
+T{ s" def f := two end f" s" two opened namespaces" refuses -> 9 true }T
+T{ s" def f := import end f" s" imports stand before all else" refuses -> 9 true }T
+T{ s" module" s" imports stand" refuses s" prelude" s" imports stand" refuses -> 0 true 0 true }T
+T{ s" def f := «a b end f" s" no » ends this name" refuses -> 9 true }T
+T{ s\" def f := a\xffb end f" s" this word holds a character" refuses -> 9 true }T
+T{ s\" def f := a\xe2\x80\x8bb end f" s" this word holds a character" refuses -> 9 true }T
+T{ s" def f := 1" s" the text ends inside 'f'" refuses -> 10 true }T
+T{ s" def" s" a name must stand here" refuses nip -> true }T
+T{ s" /-- a -/" s" the text ends inside" refuses nip -> true }T
+T{ s" /-- a" s" no -/ ends this comment" refuses -> 0 true }T
+T{ s" /- a /- b -/" s" no -/ ends this comment" refuses -> 0 true }T
+T{ s" def f := lean[ 1 end f" s" no ]lean ends this Lean text" refuses -> 9 true }T
+T{ s" lean[ ]lean" s" no Lean text stands between" refuses nip -> true }T
+T{ s" def f := 1 def g := 2 end g" s" 'f' is not closed: 'end f' is missing" refuses -> 11 true }T
+T{ s" def f := 1 /-- x -/" s" 'f' is not closed" refuses s" def f := 1 /-! x -/" s" 'f' is not closed"
+   refuses -> 11 true 11 true }T
+
+\ ---- Where reading goes on.
+: goes-on ( c-addr u -- offset ) result text-refused <> abort" not refused" read-to ;
+T{ s" def f := + end f def" goes-on -> 16 }T
+T{ s" def f := 1 2 end f def" goes-on s" def f := 1 end g def" goes-on -> 18 16 }T
+T{ s" def f 1 end f def" goes-on s" end f def" goes-on -> 13 5 }T
+T{ s" def f := + /- end f -/ \ end f" goes-on -> 30 }T
+T{ s\" def f := + \\ end f\nend f 1" goes-on -> 24 }T
+T{ s" def f := + lean[ end f ]lean end f 1" goes-on -> 34 }T
+T{ s" def f := + def g := 1 end g" goes-on s" def f := 1 def g" goes-on -> 11 11 }T
+T{ s" def f := + /-- x -/ def" goes-on s" def f := + /-! x -/" goes-on -> 11 11 }T
+T{ s" 1 lean[ x ]lean" goes-on -> 2 }T
+T{ s" def f := + theorem g" goes-on s" def f := +" goes-on -> 11 10 }T
+\ (A comment that does not end takes all that is left, and is not told: one error, one line.)
+T{ s" def f := + /- end f" goes-on refusal drop s" a value is missing: '+' takes 2, and 0 stand before it" is=
+   -> 19 true }T
+
+\ ---- A text cut at every byte is a command, a refusal or nothing; never a THROW, a value
+\ left on the stack or a place outside the text.
+: long$ ( -- c-addr u ) s\" /-- d /- e -/ -/ theorem «t t» Nat explicit:[ a b ] var: h a b + b = := ' double lean[ x\n y ]lean $ \\ c\n end «t t»" ;
+: cut-ok? ( n -- flag ) >r long$ drop r@ result 3 u<  read-to r> 1+ u< and ;
+: cuts-ok ( -- n ) 0 long$ nip 1+ 0 ?do i cut-ok? 0= if 1+ then loop ;
+T{ cuts-ok -> 0 }T
+T{ long$ result -> text-command }T
+
+\ ---- The values below a command's own stay as they are.
+T{ 7 s" def f := 1 end f" result 8 s" def f := + end f" result -> 7 text-command 8 text-refused }T
+
+\ ---- Short memory THROWs text-full, whatever was asked for; the next command is read.
+lf-text-private order+
+T{ outcome-full ' ?room catch nip -> text-full }T
+: no-room ( c-addr u -- n ) 2drop text-full throw ;
+' no-room is takes-of
+: read-without-room ( -- code )
+  s" def f := x end f" 0 ['] command-read catch >r 2drop drop r> ;
+T{ read-without-room -> text-full }T
+' takes-double is takes-of
+T{ s" def f := 1 end f" s" def f := 1" gives -> true }T
+.( tests/text/read.fs: all tests passed) cr bye
