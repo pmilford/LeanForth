@@ -18782,8 +18782,10 @@ reason = "digits as wide as max-n's are read modulo the cell: one past max-n rea
 [[fault]]
 id = "lib-decimal-digits-empty"
 file = "src/lib/decimal.fs"
-old = ''': decimal-digits? ( c-addr u -- flag ) dup 0> >r decimal>number nip nip nip 0= r> and ;'''
-new = ''': decimal-digits? ( c-addr u -- flag ) true >r decimal>number nip nip nip 0= r> and ;'''
+old = '''  dup 0> 0= if 2drop false exit then
+  bounds ?do i c@ decimal-digit?'''
+new = '''  dup 0< if 2drop false exit then
+  bounds ?do i c@ decimal-digit?'''
 test = "$GFORTH tests/lib/decimal.fs"
 reason = "empty text counts as digits: the kernel's rec_ test (environment.fs) and the stage's would take `rec_` as an auxiliary recursor"
 

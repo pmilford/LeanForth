@@ -67,10 +67,13 @@ lf-lib set-current
 \ The next field of a line and the rest of the line after its space.
 : field-next ( c-addr u -- c-addr' u' f-addr f-u )
   2dup 2dup bl byte-scan nip - 2>r r@ /string dup if 1 /string then 2r> ;
+\ The last field of a line (all of a line without a space).
+: field-last ( c-addr u -- f-addr f-u ) bl after-last ;
 \ Undo the field's %XX escapes in place; % alone is the empty text.
 : field-decode ( f-addr f-u -- f-addr f-u' outcome )
   dup 0= if outcome-invalid exit then
   2dup s" %" compare 0= if drop 0 outcome-ok exit then
+  2dup [char] % byte-scan nip 0= if outcome-ok exit then
   over swap decode-all flag>outcome ;
 \ A field of decimal digits as a number, if it fits in a cell.
 : field-number ( f-addr f-u -- u true | false )

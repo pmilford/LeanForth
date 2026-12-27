@@ -83,7 +83,9 @@ bin/leanforth run [--lean-path DIR] [--seed FILE]... [--no-init] [--stats] [--mi
   does not compile; `--stats`, `--missing`, `--no-init` and `--trace-stop` compile every
   function of the seeds first (about 20 s and 2 GB for Init, Std and Lean), and `--verbose`
   each one of the seeds named after it. A function or constant that does not compile when
-  the run needs it is named on standard error with the reason. Do not write over a seed file
+  the run needs it is named on standard error with the reason. So is one whose text in the
+  seed is malformed inside a line (status 4) or nested too deep (status 3): the seed is
+  loaded without reading its functions' statements, which are read when they are first needed. Do not write over a seed file
   while a run uses it: a function whose text there is no longer the one that was loaded (a
   hash of it is kept) is reported and not run. A seed must be a file, not a pipe, since its
   functions are read again.

@@ -36,6 +36,12 @@ T{ s" %41%62%7f" s\" Ab\x7f" decoded= -> outcome-ok true }T
 T{ s" %0a%00" s\" \n\x00" decoded= -> outcome-ok true }T
 T{ s" %4A%4a" s" JJ" decoded= -> outcome-ok true }T
 T{ buf 0 field-decode nip nip -> outcome-invalid }T
+\ (A field without a % is given back as it is.)
+T{ s" plain" decoded >r s" plain" compare r> -> 0 outcome-ok }T
+T{ s" 1%41" decoded >r s" 1A" compare r> s" x%" decoded nip nip -> 0 outcome-ok outcome-invalid }T
+\ ---- field-last: the text after the last space, all of a line without one
+T{ s" a b cd" field-last s" cd" compare s" abc" field-last s" abc" compare -> 0 0 }T
+T{ s" a " field-last nip s" " field-last nip s"  x" field-last s" x" compare -> 0 0 0 }T
 T{ s" a%4" decoded nip nip -> outcome-invalid }T
 T{ s" a%" decoded nip nip -> outcome-invalid }T
 T{ s" %g1" decoded nip nip -> outcome-invalid }T

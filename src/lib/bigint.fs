@@ -297,7 +297,7 @@ end-structure
 \ The sign and digits of a text: -1 and what follows a leading minus sign,
 \ else 1 and the whole text.
 : sign-split ( addr u -- addr' u' s ) 2dup minus? if 1 /string -1 else 1 then ;
-: int-text? ( addr u -- flag ) sign-split drop digits? ;
+: int-text? ( addr u -- flag ) sign-split drop decimal-digits? ;
 \ Whether a text stays clear of the arena's free part, as int-live?: text
 \ there (released) would be overwritten by the build before it is read.
 : text-live? ( addr u arena -- flag )

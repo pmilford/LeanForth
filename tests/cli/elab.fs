@@ -867,6 +867,12 @@ T{ ' ends-itself s" the file ended the process itself" says -> 2 true }T
 T{ ' interprets s" not supported yet by LeanForth: the file runs Lean code" says -> 2 true }T
 : refuses-ir ( -- ) [ lf-il >order ] ir-refused-throw [ previous ] throw ;
 T{ ' refuses-ir status-of -> 2 }T
+\ A body of the seeds that cannot be read, found when it is first needed.
+: spoiled ( -- ) [ lf-il >order ] outcome-invalid seed-fail [ previous ] ;
+: too-deep-body ( -- ) [ lf-il >order ] outcome-full seed-fail [ previous ] ;
+T{ ' spoiled s" error: a seed file has a body that is malformed or too large; nothing" says
+   -> 4 true }T
+T{ ' too-deep-body status-of -> 3 }T
 : deadlocks ( -- ) [ lf-rt >order ] rt-deadlock [ previous ] throw ;
 T{ ' deadlocks s" error: not supported yet by LeanForth: tasks wait and no task is left to run that could end a wait" says -> 2 true }T
 : crowds ( -- ) [ lf-rt >order ] rt-many-waits [ previous ] throw ;

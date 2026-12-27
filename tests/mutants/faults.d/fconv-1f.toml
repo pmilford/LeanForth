@@ -117,8 +117,8 @@ reason = "converter 1f (M2): an implicit-reducible definition taken to unfold at
 [[fault]]
 id = "dotted-last-from-first"
 file = "src/lib/bytes.fs"
-old = '''  2dup dotted-parent nip dup if 1+ /string exit then drop dotted-lead ;'''
-new = '''  [char] . byte-scan dup if 1 /string then ;'''
+old = ''': dotted-last ( addr u -- addr' u' ) [char] . after-last ;'''
+new = ''': dotted-last ( addr u -- addr' u' ) [char] . byte-scan dup if 1 /string then ;'''
 test = "$GFORTH tests/lib/bytes.fs"
 reason = "converter 1f (M3): dotted-last gives the rest after the first dot, not the last part"
 
