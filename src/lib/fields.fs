@@ -68,7 +68,7 @@ lf-lib set-current
 : field-next ( c-addr u -- c-addr' u' f-addr f-u )
   2dup 2dup bl byte-scan nip - 2>r r@ /string dup if 1 /string then 2r> ;
 \ The last field of a line (all of a line without a space).
-: field-last ( c-addr u -- f-addr f-u ) bl after-last ;
+: field-last ( c-addr u -- f-addr f-u ) bl after-last-char ;
 \ Undo the field's %XX escapes in place; % alone is the empty text.
 : field-decode ( f-addr f-u -- f-addr f-u' outcome )
   dup 0= if outcome-invalid exit then
