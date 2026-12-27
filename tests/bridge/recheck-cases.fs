@@ -18,7 +18,7 @@ variable final   variable public'   \ and the public part of its module, or 0
 : world{ ( -- )
   recheck-free ks-close refusals-free  0 public' !  world{ true exported-pass ;
 \ The pass that no second check follows (--trust-imports).
-: alone ( -- ) false exported-pass lone-pass ;
+: unfollowed ( -- ) false exported-pass lone-pass ;
 : imports'? ( cinfo -- flag ) cinfo-nm field-of scalar? 0= ;
 : own-of ( list -- list' )
   0 box swap [: ( own cinfo -- own' )
@@ -145,10 +145,10 @@ T{ ends s" t" verdict 0 hidden# -> outcome-ok 0 0 }T
 with-e1 by-e1 adds
 T{ s" t" verdict s" t" axioms# mp-modules ends s" t" verdict s" t" axioms# 2 hidden#
    -> 0 1 0 outcome-ok 0 2 2 }T
-with-e1 alone by-e1 adds-seeing
+with-e1 unfollowed by-e1 adds-seeing
 T{ s" t" verdict s" t" axioms# ends s" t" verdict s" t" axioms# 2 hidden#
    -> 0 2 outcome-ok 0 2 2 }T
-with-e1 alone by-e1 adds
+with-e1 unfollowed by-e1 adds
 : parts-said? ( -- code flag )   \ why the hidden parts are not there
   s" t" verdict s" t" s" the modules of the final environment and their files do not pair" why? ;
 T{ parts-said? -> 2 true }T
@@ -156,12 +156,12 @@ T{ parts-said? -> 2 true }T
 : with-e1-e2 ( -- )
   s" e1" A s" hid2" cst 1 def ci s" e2" A s" hidA" cst 1 def ci {: e e' :}
   world{ P a-info ref e ref e' ref 3 md-part  a-info ref e e' s" hid2" A s" hidA" cst thm ci hidA 5 md-part module+ ;
-with-e1-e2 alone by-e1 adds  s" u" A s" e2" cst thm adds
+with-e1-e2 unfollowed by-e1 adds  s" u" A s" e2" cst thm adds
 T{ parts-said? s" u" verdict s" u" s" do not pair" why? -> 2 true 2 true }T
-with-e1 alone by-e1 adds
+with-e1 unfollowed by-e1 adds
 : limit-said? ( -- code flag )
   s" t" verdict s" t" s" cannot check without the hidden parts of the imports" why? ;
-with-e1 alone  s" R" nm 1 main-P listed+
+with-e1 unfollowed  s" R" nm 1 main-P listed+
 T{ kenv' by-e1 add obj-tag parts-said? -> 0 2 true }T
 \ Another file sees no more than its Environment.
 with-e1 full-view' false exported-pass
@@ -213,7 +213,7 @@ T{ s" t" verdict ends s" t" verdict
   import-text string-text need-text string-text compare 0=  cl-again ;
 T{ s" gone" nm rejected-text  s" p" nm rejected-text -> true false }T
 \ Without a second check it is refused, though this is said after pass 1 began.
-s" hidA" cst  s" p" T 3 roll thm ci with-pT  alone
+s" hidA" cst  s" p" T 3 roll thm ci with-pT  unfollowed
 T{ kenv' s" t" T s" p" cst thm add obj-tag  limit-said? ks-assumed# -> 0 2 true 0 }T
 \ Nor in another file.
 prop by-p  full-view' false exported-pass
@@ -408,7 +408,7 @@ lf-rt-private order+
 previous
 : by-plain-A ( -- )
   s" v" type0 s" A" cst 1 def ci {: v :}
-  world{ v ref 1 exprs  v ref 1 exprs P-over-Plain  alone
+  world{ v ref 1 exprs  v ref 1 exprs P-over-Plain  unfollowed
   s" e" type0 s" v" cst 1 def adds-seeing ;
 left-out
 T{ ends spoil-read recheck-free ks-close heap-spoiled -> outcome-ok 0 }T
@@ -544,13 +544,13 @@ T{ :noname b1 as-axiom dec ; leaked-by  :noname b2 as-axiom dec ; leaked-by -> 0
   seen-over over-e ends drop s" t" verdict ;
 T{ 1 bad-ax e-ends  0 bad-def e-ends  2 bad-def e-ends  1 bad-opaque e-ends  0 bad-ax e-ends
    -> 0 false 4 0 false 4 0 false 4 0 false 4 0 false 0 }T
-1 bad-ax seen-over      T{ alone over-e -> 4 true }T
-0 bad-def seen-over     T{ alone over-e -> 4 true }T
-2 bad-def seen-over     T{ alone over-e -> 4 true }T
-1 bad-opaque seen-over  T{ alone over-e -> 4 true }T
-0 bad-ax seen-over      T{ alone over-e -> 0 false }T
+1 bad-ax seen-over      T{ unfollowed over-e -> 4 true }T
+0 bad-def seen-over     T{ unfollowed over-e -> 4 true }T
+2 bad-def seen-over     T{ unfollowed over-e -> 4 true }T
+1 bad-opaque seen-over  T{ unfollowed over-e -> 4 true }T
+0 bad-ax seen-over      T{ unfollowed over-e -> 0 false }T
 \ Asked once more, or by an unsafe declaration that does not name it, it is refused the same way.
-0 bad-def seen-over  alone
+0 bad-def seen-over  unfollowed
 T{ over-e s" t2" A s" e" cst thm s" t2" over-e-by s" t3" A s" e" cst 0 def s" t3" over-e-by
    -> 4 true 4 true 4 true }T
 \ The file's own unsafe and partial declarations may use an import's (ADR 0027): checked in
@@ -591,8 +591,8 @@ T{ s" u" verdict s" u" s" it uses unsafe declaration 'bad'" why? -> 1 true }T
 T{ 0 bad-def 0 loose-e u-over-e u-after -> outcome-ok 1 lf-safety-unsafe 0 }T
 T{ 2 bad-def 0 loose-e u-over-e u-after -> outcome-ok 1 lf-safety-unsafe 0 }T
 T{ 2 bad-def 2 loose-e u-over-e u-after -> outcome-ok 1 lf-safety-unsafe 0 }T
-T{ 0 bad-def 0 loose-e alone u-over-e s" u" class refusals -> lf-safety-unsafe 0 }T
-2 bad-def 2 loose-e alone u-over-e
+T{ 0 bad-def 0 loose-e unfollowed u-over-e s" u" class refusals -> lf-safety-unsafe 0 }T
+2 bad-def 2 loose-e unfollowed u-over-e
 T{ s" u" verdict s" u" s" it uses the imported 'e', which LeanForth cannot check without the hidden" why?
    -> 2 true }T
 \ Behind another constant that the file does not see, whose body pass 1 does not read, it is
@@ -611,7 +611,7 @@ T{ over-e bad-said -> 0 false outcome-ok 4 true }T
   P a-info ref e 2 md-part a-info ref e ref c 3 md-part module+ ;
 : two-said? ( -- flag ) s" t" s" two constants named 'bad', in Q and P" why? ;
 0 bad-ax 1 bad-ax twice-bad  T{ over-e ends s" t" verdict two-said? -> 0 false outcome-ok 2 true }T
-0 bad-ax 1 bad-ax twice-bad  alone T{ over-e two-said? -> 2 false true }T
+0 bad-ax 1 bad-ax twice-bad  unfollowed T{ over-e two-said? -> 2 false true }T
 1 bad-ax 0 bad-ax twice-bad  T{ over-e ends s" t" verdict two-said? -> 0 false outcome-ok 2 true }T
 \ So too when the other one is in a module that Lean left out (Plain, which has a safe A): it is
 \ read before an import is blamed, by pass 2 and by the pass that nothing follows, whether the file
@@ -633,11 +633,11 @@ T{ over-e bad-said -> 0 false outcome-ok 4 true }T
   ends s" t" verdict s" t" s" two constants named 'A', in Q and Plain" why? ;
 world{ false 1 Q-with-A  s" A" v-over 0 Plain's-A
 T{ over-v mp-modules v-refused? marked-A? -> 0 false false 0 outcome-ok 2 true false }T
-world{ false 1 Q-with-A  s" A" v-over 0 Plain's-A  alone
+world{ false 1 Q-with-A  s" A" v-over 0 Plain's-A  unfollowed
 T{ over-v marked-A? mp-modules -> 2 false true false 3 }T
 world{ true 1 Q-with-A  s" A" v-over 0 Plain's-A
 T{ over-v marked-A? mp-modules -> 4 false false true 0 }T
-world{ true 1 Q-with-A  s" A" v-over 0 Plain's-A  alone
+world{ true 1 Q-with-A  s" A" v-over 0 Plain's-A  unfollowed
 T{ over-v marked-A? -> 2 false true false }T
 world{ false 1 Q-with-A  s" mid" v-over mid-A Plain's-A
 T{ over-v v-refused? marked-A? -> 0 false false outcome-ok 2 true false }T
@@ -649,9 +649,9 @@ T{ s" t" s" Lean does not check imports" why? -> false }T   \ this one is not re
 world{ true 1 Q-with-A  s" A" v-over 0 Plain's-A
 T{ own-over-A 2drop s" t" class  ends  s" two constants named 'A', in Q and Plain" A-said?
    -> lf-safety-unsafe outcome-ok true }T
-world{ true 1 Q-with-A  s" A" v-over 0 Plain's-A  alone
+world{ true 1 Q-with-A  s" A" v-over 0 Plain's-A  unfollowed
 T{ own-over-A s" it uses the imported 'A': two constants named 'A', in Q and Plain" A-said? -> 2 false true }T
-world{ true 1 Q-with-A  s" A" v-over 0 Plain's-A  alone  missing on
+world{ true 1 Q-with-A  s" A" v-over 0 Plain's-A  unfollowed  missing on
 T{ own-over-A s" it uses the imported 'A': no such module" A-said? -> 2 false true }T
 \ With a safe A in Q the check that counts refuses it too: v may mean Plain's. So too when the file
 \ sees Q's A, and behind another constant.
@@ -662,13 +662,13 @@ T{ over-v mp-modules v-refused? -> 0 false false 0 outcome-ok 2 true }T
 world{ false 0 Q-with-A  s" mid" v-over mid-A Plain's-A
 T{ over-v v-refused? -> 0 false false outcome-ok 2 true }T
 \ Pass 1 alone (--trust-imports) refuses it itself, but for what it does not look behind.
-world{ false 0 Q-with-A  s" A" v-over 0 Plain's-A  alone
+world{ false 0 Q-with-A  s" A" v-over 0 Plain's-A  unfollowed
 T{ over-v -> 2 false true }T
-world{ true 0 Q-with-A  s" A" v-over 0 Plain's-A  alone
+world{ true 0 Q-with-A  s" A" v-over 0 Plain's-A  unfollowed
 T{ over-v -> 2 false true }T
-world{ false 0 Q-with-A  s" mid" v-over mid-A Plain's-A  alone
+world{ false 0 Q-with-A  s" mid" v-over mid-A Plain's-A  unfollowed
 T{ over-v -> 0 false false }T
-world{ true 0 Q-with-A  s" A" v-over 0 Plain's-A  alone  missing on
+world{ true 0 Q-with-A  s" A" v-over 0 Plain's-A  unfollowed  missing on
 T{ over-v s" t" s" no such module" why? -> 2 false false true }T
 \ What the closure refused before is no reason why the modules cannot be read: a type whose
 \ constructors are an axiom and a missing name, and after it v over A, which are two.
@@ -678,16 +678,16 @@ T{ over-v s" t" s" no such module" why? -> 2 false false true }T
 : I-and-v ( -- )   \ P shows both and k
   none quotient odd-type with s" k" s" I" cst 0 ax ci with s" A" v-over with
   dup consts swap consts P-over-Plain ;
-world{ false 1 Q-with-A  I-and-v  alone
+world{ false 1 Q-with-A  I-and-v  unfollowed
 T{ s" i" type0 s" I" cst 1 def s" i" over-e-by  over-v mp-modules -> 2 false 2 false true 3 }T
 \ A module that cannot be read: which A is meant is not known, so no import is blamed.
-world{ false 1 Q-with-A  s" A" v-over 0 Plain's-A  alone  missing on
+world{ false 1 Q-with-A  s" A" v-over 0 Plain's-A  unfollowed  missing on
 T{ over-v marked-A? s" t" s" no such module" why?
    -> 2 false false false true }T
 \ The same for the next constant that names it, when no module is read any more.
 : v-and-mid ( -- )   \ P shows both, each over A
   none quotient s" A" v-over with mid-A with  dup consts swap consts P-over-Plain ;
-world{ false 1 Q-with-A  v-and-mid  alone  missing on
+world{ false 1 Q-with-A  v-and-mid  unfollowed  missing on
 T{ over-v  s" t2" type0 s" mid" cst 1 def s" t2" over-e-by
    s" t2" s" the constant 'A' is unsafe or partial, and a safe constant uses it" why?
    -> 2 false false 2 false false }T
