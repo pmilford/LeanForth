@@ -180,6 +180,7 @@ sum-again T{ sum-tree met -> -1 }T
 sum-again T{ 0 1 ident 2 3 atom 2 node met -> 2 }T     \ b is not in the tree
 sum-again T{ 0 5 atom met -> 4 }T                       \ one token over all three words
 sum-again T{ 0 box met -> 0 }T
+sum-again T{ sum-tree no-info s" t" mk-string 2 ctor-2 2 node met -> -1 }T   \ a token that Lean made up
 raw-made T{ 10 11 ident 12 13 ident 2 node met -> -1 }T
 \ Beside another word: the two tokens p q have a node of their own, or not.
 : raw-beside ( -- )
@@ -217,6 +218,7 @@ T{ s" (" atom-of s" x" for-all s" )" atom-of 3 s" paren" some-node declared bind
 T{ s" (" atom-of s" h" ident-of s" )" atom-of 3 s" explicitBinder" some-node s" y" ident-of
    2 s" depArrow" some-node declared binds s" h" str= -> true }T
 T{ s" ∀" atom-of s" _" atom-of s" y" ident-of 3 s" forall" some-node declared bound-first -> 0 }T
+T{ s" ∀" atom-of 1 s" forall" some-node declared bound-first -> 0 }T   \ no name at all
 T{ s" x" ident-of declared bound-first undeclared bound-first 0 box bound-first -> 0 0 0 }T
 \ A type given to a def stands one node deeper.
 T{ s" :" atom-of s" z" for-all 2 s" typeSpec" some-node 1 s" null" some-node
@@ -358,11 +360,16 @@ means-f 1 list-of meanings' !
 T{ s" def f := 1 end f def f := 2 end f" end-says s" the text declares this name a second time" str=
    -> 1 21 true }T
 0 box meanings' !
+\ A command that declares nothing is not kept; before any text no name is.
+T{ s" d.lf" s" lean[ a ]lean" 0 command r-errors tx tx-order @ array-size -> 0 0 }T
+T{ another-run s" f" name text-declared -> 0 }T
 \ The names that its header binds, else the first that its statement binds.
 : kept-of ( text-addr text-u -- record ) 2>r s" d.lf" 2r> 0 command drop tx tx-order @ 0 array-get-core ;
 : bound# ( record -- n words? ) dup record-bound array-size swap record-words? ;
 T{ s" def f Nat explicit:[ a b ] := 1 end f" kept-of bound# s" def f 1 := 1 end f" kept-of bound#
    -> 2 true 0 true }T
+T{ s" x" for-all declared bound-names dup array-size swap 0 array-get-core name-last string-text s" x" str=
+   -> 1 true }T
 T{ s" def f lean[ T ]lean := lean[ p ]lean end f" kept-of bound# tx tx-lean @ -> 0 false 2 }T
 
 \ ---- The variables that Lean added (src/cli/statement.fs): those of the type before the first
@@ -383,6 +390,10 @@ T{ nat arrow y-type s" _" name 1 true record-of added -> 1 }T                  \
 \ A header without variables: all up to the first arrow; an instance without a name is none.
 T{ nat x-type arrow y-type 0 true record-of added nat 0 true record-of added -> 1 0 }T
 T{ 3 s" i._hyg" nat x-type arrow pi-named y-type 0 true record-of added -> 2 }T
+\ Of those the ones with a name of the user's are told.
+variable told#   : told+ ( c-addr u -- ) 2drop 1 told# +! ;
+T{ 0 told# !  ' told+ s" t" nat y-type x-type arrow constant-new s" y" name 1 true record-of added-in told# @
+   -> 1 }T
 \ The first 2 characters, in bytes.
 T{ s\" \xe2\x88\x80a1" 2 characters nip s" a" 2 characters nip s" ab" 0 characters nip -> 4 1 0 }T
 \ A kernel environment with other constants: the rest is the same, its last byte too.

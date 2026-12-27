@@ -68,7 +68,7 @@ end-structure
   true -rot [: ( flag c-addr u -- flag' ) tr-rule? and ;] lines-each ;
 : plain-text ( s -- s' )
   dup string-text lines-plain? if exit then
-  dup string-text nt-text 0= if out-of-memory then msg-new swap dec ;
+  dup string-text nt-text 0= outcome-full and ?room  msg-new swap dec ;
 : statement-of ( cinfo -- s )
   shown-type dup io-result-is-ok if io-result-take-value flat-text plain-text
   else dec s" (Lean's printer gives an error)" msg-new then ;
