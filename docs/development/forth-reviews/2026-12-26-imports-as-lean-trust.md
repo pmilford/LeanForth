@@ -414,7 +414,7 @@ By the author of the branch, 2026-12-27. F1 to F7, S1 to S3 and the rest of the 
   the file's code used, and this one lacks it". All files of `atk3/` are cases (`another-*`): `EA` 1, `EB` 1, `EC` 2, `ED` 2, `EE` 1, `EF` 2, `EG` 2, `EH` 0, `EI` 1, `EJ` 2, `EK` 2. So none has status 0 where Lean refuses;
   `EK`, a right file, gets 2 (1 before). ADR 0024 and ELAB.md say so. Cost: on five files of Mathlib 0.007 % more instructions, measured with `r9`.
 - **B2: repaired as proposed.** Before an unsafe or partial constant is refused under a safe import, the find hook asks `sole?` (`exported-finds`, `src/bridge/recheck.fs`); the modules are read then only. `TU` (`seen-unsafe-namesake`) is 2 with the
-  true reason, `TV` (`left-safe-one`) 0. Found beside it: the file's *own* unsafe constant of that name had the same wrong blame, status 4, with `--trust-imports` too; now 2, "two constants named 'A', in this file and in LeftA" (`own-unsafe-namesake`).
+  true reason, `TV` (`left-safe-one`) 0. Found beside it: the file's *own* unsafe constant of that name had the same wrong blame, status 4, with `--trust-imports` too; now 2, "two constants named 'A', in this file and in LeftS" (`own-unsafe-namesake`).
 - **`assume-bare-roomless`** is no longer equivalent: a name is noted only after its step ended as it must, and the unit test over a nameless constant sees the fault.
 - **`P2` with the count alone** is why each slot has a mark; nothing to change.
 - **For the owner:** files that Lean refuses and that still get status 0 are `UR1`, `UR2`, `UR3` (plan row 9.4.9zzm) and `BR1` (with a line in the report). ELAB.md names all four.

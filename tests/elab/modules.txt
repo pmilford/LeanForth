@@ -823,19 +823,19 @@ def tried (what : String) (k : Kernel.Environment) (d : Declaration) : CoreM Uni
 def declareAnswer (yes : Bool) : CoreM Unit :=
   addDecl <| .defnDecl { name := `answer, levelParams := [], hints := .abbrev, safety := .safe, type := mkConst ``Bool, value := mkConst (if yes then ``true else ``false) }
 end
-=== module SeenA
+=== module SeenU
 module
 public section
 unsafe def A : Nat := 1
 end
-=== module LeftA
+=== module LeftS
 module
 public section
 @[expose] def A : Nat := 1
 end
-=== module OverA
+=== module OverS
 module
-import all LeftA
+import all LeftS
 public meta import Lean
 open Lean Elab Command
 public section
@@ -2614,23 +2614,23 @@ run_cmd liftCoreM do
   tried "again" (← own) (sameAs `t2 (mkConst `overQ) (nat 3))
 === case seen-unsafe-namesake
 status 2
-says t: not supported yet by LeanForth: it uses the imported 'A': two constants named 'A', in SeenA and LeftA
+says t: not supported yet by LeanForth: it uses the imported 'A': two constants named 'A', in SeenU and LeftS
 module
-import SeenA
-import OverA
-/- v is right: its A is LeftA's, which the file does not see; the one that it sees is unsafe -/
+import SeenU
+import OverS
+/- v is right: its A is LeftS's, which the file does not see; the one that it sees is unsafe -/
 theorem t : v = v := rfl
 === case own-unsafe-namesake
 status 2
-says t: not supported yet by LeanForth: it uses the imported 'A': two constants named 'A', in this file and in LeftA
+says t: not supported yet by LeanForth: it uses the imported 'A': two constants named 'A', in this file and in LeftS
 module
-import OverA
+import OverS
 /- the same with one of the file's own -/
 public unsafe def A : Nat := 2
 theorem t : v = v := rfl
 === case left-safe-one
 module
-import OverA
+import OverS
 theorem t : v = v := rfl
 === case relaxed-over-wrong
 status 1
