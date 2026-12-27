@@ -13,7 +13,7 @@
 # hidden proof gives 6 there: that is what the switch does not check, and why the status is never 0.
 # The first check takes every import unchecked, and a constant that the file does not see is a name there (ADR 0024, the amendment "the
 # first check takes imports as Lean does"): the cases assumed-*, blocks-*, hidden-*, another-*. hidden-name-projected, -asked and -answered hold a
-# known difference from Lean (plan row 9.4.9zzi), and so does binder-name-asked.
+# known difference from Lean (plan row 9.4.9zzi), and so do binder-name-asked and another-body-no-header.
 === module A
 module
 public section
@@ -817,11 +817,24 @@ def sameAs (name : Name) (a b : Expr) : Declaration := .thmDecl { name, levelPar
 def qIs (k : Nat) (name : Name := q) : DefinitionVal := { name, levelParams := [], type := mkConst ``Nat, value := nat k, hints := .abbrev, safety := .safe }
 def own : CoreM Kernel.Environment := return (← getEnv).toKernelEnv
 def withQ (k : Nat) : CoreM Kernel.Environment := return (← own).add (.defnInfo (qIs k))
+def withBody (k : Nat) : CoreM Kernel.Environment := do
+  let e ← own
+  return { e with constants := { e.constants with map₁ := e.constants.map₁.insert `noBody (.defnInfo (qIs k `noBody)) } }
 def allOfHides : CoreM Environment := importModules #[{ module := `Init }, { module := `Hides, importAll := true }] {} (level := .private)
 def said (r : Except Kernel.Exception α) : String := match r with | .ok _ => "ok" | .error (.unknownConstant _ n) => s!"unknown {n}" | .error _ => "no"
 def tried (what : String) (k : Kernel.Environment) (d : Declaration) : CoreM Unit := do logInfo m!"{what}: {said (k.addDeclCore 0 1000 d none)}"
 def declareAnswer (yes : Bool) : CoreM Unit :=
   addDecl <| .defnDecl { name := `answer, levelParams := [], hints := .abbrev, safety := .safe, type := mkConst ``Bool, value := mkConst (if yes then ``true else ``false) }
+end
+=== module NoBody
+module
+public meta import Lean
+meta import Raw
+open Lean
+public section
+/- seen without its body by a file with the header, and one over it seen with its own -/
+def noBody : Nat := 3
+run_cmd raw `overBody (mkConst ``noBody)
 end
 === module SeenU
 module
@@ -2413,7 +2426,7 @@ theorem apart : True := trivial
 lean 1
 status 1
 says x0: rejected: it uses an unknown constant
-says t: not supported yet by LeanForth: LeanForth's kernel used the constant '_private.Hides.0.q' of another environment that the file's code used, and this one lacks it
+says t: not supported yet by LeanForth: LeanForth's kernel used the constant '_private.Hides.0.q' of another environment that the file's code used, and this one lacks it, or has another
 module
 import Hides
 meta import Others
@@ -2430,7 +2443,7 @@ run_cmd liftCoreM do
 lean 1
 status 1
 says x0: rejected: it uses an unknown constant
-says t: not supported yet by LeanForth: LeanForth's kernel used the constant '_private.Hides.0.q' of another environment that the file's code used, and this one lacks it
+says t: not supported yet by LeanForth: LeanForth's kernel used the constant '_private.Hides.0.q' of another environment that the file's code used, and this one lacks it, or has another
 module
 import Hides
 meta import Others
@@ -2446,7 +2459,7 @@ run_cmd liftCoreM do
 === case another-user-first
 lean 1
 status 2
-says t: not supported yet by LeanForth: LeanForth's kernel used the constant '_private.Hides.0.q' of another environment that the file's code used, and this one lacks it
+says t: not supported yet by LeanForth: LeanForth's kernel used the constant '_private.Hides.0.q' of another environment that the file's code used, and this one lacks it, or has another
 module
 import Hides
 meta import Others
@@ -2461,7 +2474,7 @@ run_cmd liftCoreM do
 === case another-name-first
 lean 1
 status 2
-says t: not supported yet by LeanForth: LeanForth's kernel used the constant '_private.Hides.0.q' of another environment that the file's code used, and this one lacks it
+says t: not supported yet by LeanForth: LeanForth's kernel used the constant '_private.Hides.0.q' of another environment that the file's code used, and this one lacks it, or has another
 module
 import Hides
 meta import Others
@@ -2597,7 +2610,7 @@ run_cmd liftCoreM do
   | .error _ => logInfo "stopped"
 === case another-between
 status 2
-says t2: not supported yet by LeanForth: LeanForth's kernel used the constant '_private.Hides.0.q' of another environment that the file's code used, and this one lacks it
+says t2: not supported yet by LeanForth: LeanForth's kernel used the constant '_private.Hides.0.q' of another environment that the file's code used, and this one lacks it, or has another
 prints again: no
 trusted 6
 module
@@ -2612,6 +2625,67 @@ run_cmd liftCoreM do
   tried "first" (← own) (sameAs `x0 (mkConst `overQ) (nat 3))
   tried "other" (← allOfHides).toKernelEnv (sameAs `u (mkConst q) (nat 3))
   tried "again" (← own) (sameAs `t2 (mkConst `overQ) (nat 3))
+=== case another-body-declared
+lean 1
+status 2
+says t: not supported yet by LeanForth: LeanForth's kernel used the constant 'noBody' of another environment that the file's code used, and this one lacks it, or has another
+module
+import NoBody
+meta import Others
+public meta import Lean
+open Lean Elab Command
+/- the file sees noBody without its body, the other Environment with one: the same name, not the same constant -/
+theorem apart : True := trivial
+set_option Elab.async false in
+run_cmd liftCoreM do
+  tried "other" (← withBody 3) (sameAs `x (mkConst `overBody) (nat 3))
+  addDecl (sameAs `t (mkConst `overBody) (nat 3))
+=== case another-body-answered
+lean 1
+status 2
+says Lean.Kernel.isDefEq: not supported yet by LeanForth
+trusted 6
+module
+import NoBody
+meta import Others
+public meta import Lean
+open Lean Elab Command
+/- the same in a question, and the body is not the module's -/
+theorem apart : True := trivial
+set_option Elab.async false in
+run_cmd liftCoreM do
+  tried "other" (← withBody 7) (sameAs `x (mkConst `overBody) (nat 7))
+  declareAnswer (match Kernel.isDefEq (← getEnv) {} (mkConst `overBody) (nat 7) with | .ok b => b | .error _ => false)
+theorem isTrue : answer = true := rfl
+=== case another-body-refused
+lean 1
+status 2
+trusted 6
+module
+import NoBody
+meta import Others
+public meta import Lean
+open Lean Elab Command
+/- the file's own Environment first, and what is declared hangs on what the kernel says over the other one -/
+theorem apart : True := trivial
+set_option Elab.async false in
+run_cmd liftCoreM do
+  tried "first" (← own) (sameAs `x0 (mkConst `overBody) (mkConst `noBody))
+  declareAnswer (match (← withBody 3).addDeclCore 0 1000 (sameAs `x (mkConst `overBody) (nat 3)) none with | .ok _ => false | .error _ => true)
+theorem isTrue : answer = true := rfl
+=== case another-body-no-header
+lean 1
+import NoBody
+import Others
+import Lean
+open Lean Elab Command
+/- a known difference (plan row 9.4.9zzn): without the header the kernel answers over the other Environment's body -/
+theorem apart : True := trivial
+set_option Elab.async false in
+run_cmd liftCoreM do
+  tried "other" (← withBody 7) (sameAs `x (mkConst `overBody) (nat 7))
+  declareAnswer (match Kernel.isDefEq (← getEnv) {} (mkConst `overBody) (nat 7) with | .ok b => b | .error _ => false)
+theorem isTrue : answer = true := rfl
 === case seen-unsafe-namesake
 status 2
 says t: not supported yet by LeanForth: it uses the imported 'A': two constants named 'A', in SeenU and LeftS

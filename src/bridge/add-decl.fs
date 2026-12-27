@@ -621,7 +621,8 @@ lf-diag-non-valid 1+ ' no-exc xt-table: named-rules
 \ One that the declaration or question reached, and the Environment of the call lacks.
 : stray-text ( name -- s )   \ name consumed
   dup s" LeanForth's kernel used the constant '" quoting swap dec
-  s"  of another environment that the file's code used, and this one lacks it" msg+ ;
+  s"  of another environment that the file's code used, and this one lacks it, or has"
+  msg+ s"  another" msg+ ;
 : other-env-exc ( -- exc | 0 )
   ks-clash ?dup if clash-exc exit then
   ks-strayed dup if stray-text exit-undecided unchecked-exc then ;

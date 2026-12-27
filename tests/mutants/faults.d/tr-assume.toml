@@ -182,8 +182,10 @@ reason = "the kernel's word over such a constant is told to the file's code"
 [[fault]]
 id = "assume-stray-any"
 file = "src/bridge/session.fs"
-old = '''  lf-input-name lean-name dup kenv-finds 0= swap dec ;'''
-new = '''  drop true ;'''
+old = '''  dup ks-library? 0= if drop false exit then
+  lf-input-name'''
+new = '''  dup ks-library? if drop true exit then
+  lf-input-name'''
 test = "$GFORTH tests/bridge/session.fs"
 reason = "each declaration that looks an import up is refused: no file with a header is accepted"
 
@@ -332,3 +334,19 @@ old = '''if dup mp-found if own-clashing exit then then  drop true ;'''
 new = '''if own-clashing exit then  drop true ;'''
 test = "$GFORTH tests/bridge/recheck.fs"
 reason = "an import that means the file's own unsafe constant, which no module has, is told as one of two of that name"
+
+[[fault]]
+id = "assume-stray-by-name"
+file = "src/bridge/session.fs"
+old = '''one-constant? 0= else'''
+new = '''2drop false else'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "an import of another Environment counts when this one has any constant of its name"
+
+[[fault]]
+id = "assume-stray-by-object"
+file = "src/bridge/session.fs"
+old = '''one-constant? 0= else'''
+new = '''<> else'''
+test = "$GFORTH tests/bridge/session.fs"
+reason = "an equal constant in another object is taken for another one"

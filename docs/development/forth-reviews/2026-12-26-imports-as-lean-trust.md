@@ -420,3 +420,97 @@ By the author of the branch, 2026-12-27. F1 to F7, S1 to S3 and the rest of the 
 - **`assume-bare-roomless`** is no longer equivalent: a name is noted only after its step ended as it must, and the unit test over a nameless constant sees the fault.
 - **`P2` with the count alone** is why each slot has a mark; nothing to change.
 - **For the owner:** files that Lean refuses and that still get status 0 are `UR1`, `UR2`, `UR3` (plan row 9.4.9zzm) and `BR1` (with a line in the report). ELAB.md names all four.
+
+# Second look at the code (2026-12-27, 04:38 to 05:10): `442386654..45fe4e761`
+
+My clone `review-assume/n`; new files in `review-assume/atk4/` (Lean's module files beside them). Only the repairs were looked at. Machine: at most two heavy runs.
+
+### 1. B1: closed as I reported it; one sister case is open, and it is in `main` too
+
+What the head gives on new files, beside pinned Lean:
+
+| File | What | Lean | Head |
+|---|---|---|---|
+| `EB` (0 before); `EC`, `EF`, `EG`, `EJ` (0 before) | my files of the last report | 1 | 1; 2 each |
+| `EE`, `EH`, `EK` | the same | 1, 0, 0 | 1, 0, 2 |
+| `FH` | three Environments, the hidden name in the middle one, asked again in the third and in the file's own | 1 | 2, `q` named, both times |
+| `FL` | three tasks over two Environments | 1 | 2 |
+| `FK` | a term 200,000 deep over the other one (stack overflow in Lean), then the file's own | 1 | 2 |
+| `FI`, `FJ` | `whnf` and `check` in the file's own, after the other | 0, 1 | 2, 2 |
+| `FF` | a name removed again from a third Environment, not needed there | 0 | 0 |
+| `FG` | the same, and Lean refuses there | 1 | 1 |
+| `FC`, `FD` | `p` visible in both, with a body only in the other; reached under another object, or `p` first | 1 | 2 |
+| **`FA`** | **`p` visible in both, body only in the other; `foo := p` used there first; then `t : foo = 3`** | 1, type mismatch | **0, `t` accepted** |
+| **`FB`** | **the same with `p := 7` there; `isDefEq foo 7` decides what is declared** | 1 | **0** |
+| **`FM`** | **the mirror: the file's own first; the right declaration in the other is refused, the file goes on by that** | 1 | **0**, "wrong as written: declaration type mismatch", not true |
+
+#### B3 (MEDIUM) `strays-noted` asks whether the Environment has the *name*, not whether it has the same *constant*
+
+`HP.lean` has `def p : Nat := 3`, which a file with a header sees as an axiom, and `foo := p`, exposed. `foo` is one object in both Environments, so it is known and its needs are not asked again: the second hole of B1, for a name that is visible.
+`stray?` finds the name `p` in the file's own Environment and is content, though the slot is of the other's `p`. The class is that of B1: **no false theorem** (`t` is true over the real constants, which pass 2 has), but status 0 where Lean refuses.
+`main` and the head before give 0 for `FA` and `FB` as well (`FM` was tried on `main`: 0): not a regression.
+
+**Repair (tried, tree `r5`, three lines in `stray?`):** the slot strays also when the Environment's constant of that name is not the slot's (`ks-library-of`, `one-constant?`, both there already; for one object it is a comparison of addresses):
+
+```
+  lf-input-name lean-name {: n :}
+  n kenv-finds dup 0= if drop true
+  else n ks-library-of dup if one-constant? 0= else 2drop false then then  n dec ;
+```
+
+`FA`, `FB`, `FM`: 2. `tests/bridge/session.fs`, `ask.fs`, `recheck.fs` pass with it. The text needs "and this one lacks it, or has another". `Mathlib/Order/Monotone/Basic.lean` gives the same output as on the head, and the head the same as before. Not run with it: the cases, more of Mathlib, a measured cost.
+
+A file **without** a header has the question form too (`PB`: Lean 1, `main` and head 0). A declaration there is caught: `PA` gets 2, "it uses 'p', which was another constant when it was elaborated", and `PC`, which goes for `False`, 1.
+This is older than the branch and not of its rule (`ks-assumes?` is off there): a plan row.
+
+**`EK` and `Rev`, right files that get 2:** honest and rare. "Not supported" says nothing against the file, and only code that builds a second Environment with a hidden constant gets there. The ADR says it (`another-caught`).
+ELAB.md does not quite: it says why the answer does not count, but not that a file that *Lean accepts* can get 2 so. One sentence.
+
+### 2. The locks still stand, and the test would notice
+
+- My own plants again, on this head: `N1` (the rule on in the second check, after its session is open), `N2` (every slot judged by the audit alone), `N3` (`--trust-imports` runs the followed pass), each with both locks, each lock alone and none; over `UWrong`, `UB_Mut`,
+  `URel` and, for `N1` and `N2`, the list with `--json --all`. The answers are those of the last report: 5 with both; `N2` with the count alone gives the false line, as before (the mark is there for it); with none the false lines show, so **the new rule hides no lock**.
+- The author's `tests/elab/elab_assumed.py`: 20 cases, 0 failures.
+- The guard taken out (`ks ks-kenv @ 0<>` in `strays-noted`, tree `nw`), `--only second-check`: **the test fails**: with the count alone and the mark alone "not every run was stopped by the lock that is left", and with none the lists give 5.
+  The planted fault `assume-stray-nowhere` catches it in the unit test too (read, not run).
+
+### 3. B2: repaired
+
+| File | Lean | Head | `--trust-imports` |
+|---|---|---|---|
+| `TU`: an unsafe `A` in sight, `v` over the hidden safe one | 0 | 2, "two constants named 'A', in SeenU and LeftS" | 2, the same |
+| `TW`: the unsafe `A` is the file's own | 0 | 2, "in this file and in LeftS" | 2, the same |
+| `TV`: no other `A` | 0 | 0 | 6 (accepted on trust) |
+| `TX`: `TV` without a header | 0 | 0 | - |
+| `TZ`: an import that truly uses the unsafe `A` | 0 | 4, `A` named: right | - |
+
+### 4. The new allowed load of `compare.fs`: opens nothing
+
+It is one file for one file, not a folder. `compact-names.fs` is the table of names; it loads only `lib/` and two data files of `core/`, no rule of the kernel. `session.fs` and `staged.fs` had it already, through the kernel and the stage. `compare.fs` only reads
+(`name-tag@`, `name-prefix@`, `name-text@`, `name-number@`). Without the row the check still refuses the load, and `src/load/bridge.fs`, whose layers have no `core`, does not reach `compare.fs`. All 14 entries keep their layers.
+
+### 5. Beyond the findings
+
+Nothing that changes an answer. `/over` with named fields, `with-question` (clears the question after a throw: the small gap I noted before), `mine-hook` moved, a stack comment in `macro.fs`, `in-place` in the log-isolation rule, two test-only fixes.
+`bare-new` now keeps a name only when it got its slot; `assume-bare-roomless` is therefore a real fault now and no longer listed as equivalent: right.
+
+### Not done
+
+The whole list of cases, the tier, 0.7.3, the planted faults; more than one file of Mathlib.
+
+## Verdict of the second look: GO, with one condition
+
+B1 and B2 are repaired as asked and the locks hold. **B3** is no regression and no false theorem, so it need not stop the merge; but ELAB.md and the summary for the owner now *list* the files that Lean refuses and `elab` gives 0, and `FA`, `FB`, `FM` (and
+`PB`, without a header) are missing there. So before the merge either take the three lines of `r5`, with `FA`, `FB`, `FM` as cases and a planted fault, or name the case in both lists with a plan row. I recommend the three lines; `PB` gets a plan row in any case.
+If the three lines go in as in `r5`, no third look of mine is needed, only the cases and the tier.
+
+## Answers to the second look
+
+By the author of the branch, 2026-12-27.
+
+- **B3: repaired with the reviewer's three lines, unchanged** (`stray?`, `src/bridge/session.fs`; comments beside them reworded). The text says "and this one lacks it, or has another". `FA`, `FB` and `FM` are the cases `another-body-declared`,
+  `-answered` and `-refused`, status 2 each; two rows in `tests/bridge/session.fs`; faults `assume-stray-by-name` (the old question) and `assume-stray-by-object` (addresses compared in place of constants).
+- **`PB`, without a header:** not repaired. Plan row 9.4.9zzn, a line in ELAB.md's known differences, and the case `another-body-no-header`, which holds the present status 0. The same is so with `--trust-imports`,
+  where the rule is off too: `FB` and `FM` get 6 there, as `EF`, `EG` and `EJ` do.
+- **`EK` and `Rev`:** ELAB.md says that a file that Lean accepts can get status 2 there.
+- **The list for the owner** (Lean refuses, `elab` gives 0) is now `UR1`, `UR2`, `UR3`, `BR1` and `PB`, in ELAB.md and in ADR 0024.

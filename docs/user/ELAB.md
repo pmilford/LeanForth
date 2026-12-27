@@ -134,9 +134,10 @@ name, so these are not supported, status 2; the messages say nothing against the
   code used`;
 - `LeanForth has checked the constant 'Claim' of another environment that the file's code used, and the file has another`: the
   file declares a name that the second environment imports. Nothing after that is accepted;
-- `LeanForth's kernel used the constant 'M.q' of another environment that the file's code used, and this one lacks it` (files with a
-  `module` header): an import hides `q` from the file, the second environment has it, and the kernel met it again in a declaration of the
-  file. Lean's kernel stops there with `unknown constant`, so LeanForth's answer does not count. A question to the kernel is refused for the same reason.
+- `LeanForth's kernel used the constant 'M.q' of another environment that the file's code used, and this one lacks it, or has another` (files with a
+  `module` header): an import hides `q` from the file, or shows it without its body; the second environment has it, or its body, and the kernel met it again in a
+  declaration of the file. Lean's kernel would not find it there, so LeanForth's answer does not count. A question to the kernel is refused for the same reason.
+  So a file that Lean accepts can get status 2 here: one whose code expects Lean's error at that place, for example.
 
 In a file with a `module` header a declaration that was checked over a second environment's constant is not supported, even when the
 file imports an equal one: `it uses 'Claim', which was not this file's import when it was elaborated`.
@@ -368,7 +369,7 @@ Three more differences are told with status 2:
   `deepRecursion`. LeanForth accepts the declaration if it is right, and the line has the name `Lean.Environment.addDeclCore`. Lean's own `addDecl` gives
   the option `maxRecDepth` (512 unless it is set, enough for ordinary files); code that calls `addDeclCore` itself can give any number.
 
-Three differences are known that are not in the report, and the status stays 0 (a fourth, the names of bound variables in an answer, above, has a line and keeps status 0 too). They let no refused declaration count, but
+Four differences are known that are not in the report, and the status stays 0 (a fifth, the names of bound variables in an answer, above, has a line and keeps status 0 too). They let no refused declaration count, but
 code that looks at them can declare something else than in Lean, and a theorem about that is then accepted where Lean rejects the file.
 The first is what is left of the limits that code gives to `addDeclCore`: Lean's kernel can also pass the recursion depth while it computes, in a declaration that
 does not nest deep, and LeanForth does not count that; and the time limit is counted otherwise, so one of the two can say
@@ -378,9 +379,14 @@ two exceptions can have the same variable in Lean and two different ones here, o
 kernel stops with `unknown constant` at a constant that an import hides. LeanForth's does so too, but for one place: a part `s.1` of something `s` that turns out to be such a constant. There it
 goes on. So a declaration can be accepted that Lean refuses for this reason alone (the second check has accepted it over the whole imports: it is no false theorem), and code that catches Lean's error goes
 another way here. No file of Mathlib is known to do it; found with files written for the purpose (plan rows 9.4.9zzi and 9.4.9zzm).
-**So these files Lean refuses and `elab` gives status 0** (each is a case of `tests/elab/modules.txt`; none makes a false theorem count): one that declares `overFirst = overPair.1`, where both are built on a hidden pair
+The fourth is of files *without* a header whose code makes a second environment with another constant of an import's name (`p` with another value) and has the kernel
+use it there: a later question (`isDefEq`, `whnf`) in the file's own environment about an import that rests on `p` can be answered by the second one's. A *declaration* is not accepted that way
+(`it uses 'p', which was another constant when it was elaborated`, status 2), and with a `module` header the question is refused too, but not with `--trust-imports`, which can give status 6 so (plan row 9.4.9zzn).
+
+**So these files Lean refuses and `elab` gives status 0** (all that are known from trying, each a case of `tests/elab/modules.txt`; none makes a false theorem count; the first two differences can do the same): one that declares `overFirst = overPair.1`, where both are built on a hidden pair
 (`hidden-name-projected`); one whose code expects an error of `isDefEq` or `whnf` at such a part `s.1`, and goes on by the answer (`hidden-name-asked`, `hidden-name-answered`); and one whose code looks at the names of bound variables
-in an answer of `whnf` (`binder-name-asked`; here the report has the line `answered without binder names`). (Beside these three, only unsafe
+in an answer of `whnf` (`binder-name-asked`; here the report has the line `answered without binder names`); all these have a `module` header. And without one, a file that goes on by such an answer over a second
+environment's constant (`another-body-no-header`). (Beside these differences, only unsafe
 code can see whether an answer is the same object in memory as another term.)
 
 A question never changes what LeanForth says of a later declaration. (One exception, with `--trust-imports` only and never `rejected`: a file

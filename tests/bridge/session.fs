@@ -388,6 +388,15 @@ T{ ks-close true ks-assumes!  both by-w added?  one by-w added? strayed? -> true
 T{ ks-close  one by-w added? strayed?  both by-w added?  one by-w added? strayed?
    -> false false true false true }T
 T{ both by-w added?  one thm-unit added? -> true true }T   \ (none looked up)
+\ The name alone is not enough, when w is one object in both and so known: `shown` has a gone too,
+\ an axiom. An equal one in another object is enough.
+w-gone ci constant the-w
+: shares-w ( cinfo -- kenv ) full ref the-w ref with swap with ;
+: bodied ( -- kenv ) gone-U shares-w ;
+: shown ( -- kenv ) s" gone" prop 0 ax ci shares-w ;
+T{ ks-close  bodied by-w added?  shown by-w added? strayed?  bodied by-w added? -> true false true true }T
+T{ ks-close  shown by-w added? strayed?  bodied by-w added? strayed? -> false false false true }T
+the-w dec
 : s-over-w ( -- decl ) s" s" type0 prop 1 def ;
 T{ ks-close  both ks-enter  gone ks-need  cl-ok?  ks-leave  one s-over-w added?  one by-w added? strayed?
    -> outcome-ok true true false true }T

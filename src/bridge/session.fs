@@ -110,8 +110,9 @@
 \       ended, as the file's code may be told. Noted: once one has run out of more than
 \       late-fuel steps over assumed imports, each later one has at most that many. And
 \       unsupported when the kernel looked up an import that the call's Environment lacks,
-\       which another Environment of the file's code brought: Lean's kernel would not find
-\       it. ks-strayed ( -- name | 0 ) is the first such name (a new one)
+\       or has another of its name for: another Environment of the file's code brought it,
+\       and Lean's kernel would not find it. ks-strayed ( -- name | 0 ) is the first such
+\       name (a new one)
 \   ks-keep ( -- )  ks-insert without an Environment: the ConstantInfos are inserted
 \   ks-ask ( cinfo fuel xt -- )  one step that always ends rejected (ADR 0012,
 \       Amendment 4):
@@ -504,12 +505,15 @@ texts-end constant own-base
   lf-env-limit assumed!  lf-check-begin ['] slot-audited ok-and
   lf-check-over lf-env-finish lf-meter-stop ;
 \ An import of another Environment, one that the file's code made: the kernel finds every
-\ library slot, and Lean's finds none that the call's Environment lacks. So of each check
-\ and question over assumed imports what the kernel looked up is gone through. (Without an
-\ Environment, ks-enter's 0, there is none that could lack it.)
+\ library slot; Lean's finds none that the call's Environment lacks, and of a name both
+\ have the call's own. So of each check and question over assumed imports what the kernel
+\ looked up is gone through. (Without an Environment, ks-enter's 0, there is none that
+\ could lack it.)
 : stray? ( d -- flag )
   dup ks-library? 0= if drop false exit then
-  lf-input-name lean-name dup kenv-finds 0= swap dec ;
+  lf-input-name lean-name {: n :}
+  n kenv-finds dup 0= if drop true
+  else n ks-library-of dup if one-constant? 0= else 2drop false then then  n dec ;
 : look-slot+1 ( k -- n ) lf-look-at cell+ @ lf-look-slot+1 ;   \ (0: no slot has the name)
 : stray-look? ( k -- flag ) look-slot+1 dup if 1- stray? then ;
 : strays-noted ( -- )

@@ -227,7 +227,8 @@ Approval status: proposed 2026-12-26, the owner's yes pending (branch `tr-fast`;
    fault. Both were tried alone, with the mistake put in on purpose (`make test-elab-assumed`).
 4. **What a user sees.** Files with a `module` header are checked faster (processor work: 5 % less for 20 files of Mathlib, 17 % for 17 dear ones). Some statuses change, below.
 5. **What remains.** Files written for the purpose that Lean refuses can still get status 0 (no false theorem): one that uses a part `s.1` of something hidden (cases `hidden-name-*`), and one whose code looks at the names of bound
-   variables in a kernel's answer (`binder-name-asked`, told by a line of the report). A file whose code makes a second Environment that holds a hidden constant can get "not supported", status 2, also where Lean accepts it.
+   variables in a kernel's answer (`binder-name-asked`, told by a line of the report); and, older than this change and without a `module` header, one that asks the kernel after its code used another constant of an import's name
+   in a second Environment (`another-body-no-header`, plan row 9.4.9zzn). A file whose code makes a second Environment that holds a hidden constant can get "not supported", status 2, also where Lean accepts it.
    A hostile import can still keep `elab` busy.
 6. **Recommendation: yes.**
 
@@ -239,8 +240,8 @@ Approval status: proposed 2026-12-26, the owner's yes pending (branch `tr-fast`;
   declaration and for a question (`Kernel.check`, `whnf`, `isDefEq`). The head of a projection is the one place that differs, see below. A *member of a block* that the file does not see (the second
   recursor of a nested block) is not only a name: what uses it is a limit of LeanForth's, status 2.
 - **A constant of another Environment counts for that one only.** The file's code can make a second Environment that has the hidden constant; the kernel's session, one for all, then knows it. So after each check and
-  question of pass 1 the names that the kernel looked up are gone through: if an import answered that the Environment of the call lacks, nothing is told of the kernel's answer, and the declaration or question is a limit, status 2,
-  with the name (`strays-noted`; cases `another-*`). It does not matter which Environment came first, nor how far down the name was met. Where the name is not looked up, the answer stands. The price: a right file that
+  question of pass 1 the names that the kernel looked up are gone through: if an import answered that the Environment of the call lacks, or of whose name it has another constant (one shown without its body, say), nothing is told of the kernel's answer, and the declaration or question is a
+  limit, status 2, with the name (`strays-noted`, `stray?`; cases `another-*`). It does not matter which Environment came first, nor how far down the name was met. Where the name is not looked up, the answer stands. The price: a right file that
   waits for Lean's exception there gets 2 too (`another-caught`).
 - **Two locks.** The session counts the imports that it took unjudged, and each such slot is marked. No line says "accepted" or "relaxed" over a session with a count, nor of a declaration that
   reaches a marked slot: status 5. Neither lock is a copy of the other: a session left judging by the audit alone has no count, but marks.
