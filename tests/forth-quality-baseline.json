@@ -2901,21 +2901,21 @@
   "long words": 0,
   "rstack": 22,
   "shuffles": 6,
-  "words": 46
+  "words": 44
  },
  "src/text/read.fs": {
-  "globals": 0,
+  "globals": 1,
   "long lines": 0,
   "long words": 0,
   "rstack": 19,
   "shuffles": 8,
-  "words": 97
+  "words": 96
  },
  "src/text/rows.fs": {
-  "globals": 23,
+  "globals": 2,
   "long lines": 0,
   "long words": 0,
-  "rstack": 2,
+  "rstack": 0,
   "shuffles": 1,
   "words": 15
  },

@@ -101,6 +101,14 @@ end-structure
 \ text after it too.
 : lfa-token-of ( c-addr u -- token-addr token-u ) lfa-skip-blanks over swap lfa-word-end ;
 : lfa-token= ( c-addr u c-addr2 u2 -- flag ) compare 0= ;
+\ A text without the blanks at both its ends.
+: lfa-blank-last? ( c-addr u -- c-addr u flag )
+  dup if 2dup + 1- c@ lfa-blank? else false then ;
+: lfa-trim ( c-addr u -- c-addr' u' )
+  lfa-skip-blanks begin lfa-blank-last? while 1- repeat ;
+\ Where the line of the byte offset n of a text begins.
+: lfa-line-goes-on? ( c-addr n -- flag ) dup if + 1- c@ 10 <> else nip then ;   \ (LF)
+: lfa-line-start ( c-addr n -- n' ) begin 2dup lfa-line-goes-on? while 1- repeat nip ;
 : lfa-next-token ( c-addr u -- c-addr' u' token-addr token-u )
   lfa-skip-blanks 2dup lfa-token-of dup >r 2swap r> /string 2swap ;
 

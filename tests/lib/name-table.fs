@@ -41,6 +41,7 @@ T{ s" x" laid name-table-find name-entry-data @ -> 9 }T
 
 \ Three data cells, a name of 255 bytes, two equal names (the first
 \ found), and an entry laid after other definitions.
+name-table: nothing-in
 create long 255 allot  long 255 char z fill
 name-table: wide
 s" a" wide name-entry 10 , 11 , 12 ,
@@ -51,6 +52,9 @@ s" b" wide name-entry 40 , 41 , 42 ,
 T{ long 255 wide name-table-find name-entry-data dup @ swap cell+ 2@ -> 20 22 21 }T
 T{ s" a" wide name-table-find name-entry-data @ s" b" wide name-table-find name-entry-data @
   -> 10 40 }T
+\ name-table-value: the first cell of an entry's data; 0 for no entry, whatever came before.
+T{ s" a" wide name-table-value s" b" wide name-table-value long 255 wide name-table-value -> 10 40 20 }T
+T{ 5 s" c" wide name-table-value  s" x" nothing-in name-table-value -> 5 0 0 }T
 T{ long 254 wide name-table-find -> 0 }T
 
 \ name-table-seek: the first entry a test accepts, x kept; 0 for none.

@@ -95,7 +95,7 @@ lf-text-private set-current
 \ term_SIGN_, or with _1 and so on when that name was taken.
 : counted-up? ( c-addr u -- flag )
   dup 0= if 2drop true exit then
-  over c@ [char] _ = if 1 /string decimal-digits? else 2drop false then ;
+  2dup s" _" string-prefix? if 1 /string decimal-digits? else 2drop false then ;
 : behind ( c-addr u prefix-addr prefix-u -- c-addr' u' true | false )
   {: a u p n :}  a u p n string-prefix? if a u n /string true else false then ;
 : kind-of? ( c-addr u sign-addr sign-u -- flag )

@@ -13,12 +13,10 @@
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./read.fs
-require ../lib/name-table.fs
 
 text-open
 lf-text-private set-current
-: spelled ( xt "spelling" -- )
-  get-current >r lf-spellings set-current create , r> set-current does> @ execute ;
+: spelled ( xt "spelling" -- ) parse-name lf-spellings name-entry , ;
 
 \ ---- Commands.
 ' declaration spelled theorem

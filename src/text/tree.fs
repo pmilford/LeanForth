@@ -89,7 +89,7 @@ lf-text-private set-current
   tr tr-input @ input-file counted pos 0 box s" " mk-string data 0 5 3 ctor-n
   severity-error swap 5 cells 1+ u8-field! ;
 : line-around ( c-addr u offset -- c-addr' u' )
-  {: a u offset :}  a offset line-start {: from :}
+  {: a u offset :}  a offset lfa-line-start {: from :}
   a u from /string 2dup text-line-end drop nip ;
 : made-line+ ( s offset -- s' )
   >r s\" \nin the Lean text made from this place: " msg+ r> pc pc-made slab-data rot

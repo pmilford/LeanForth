@@ -30,13 +30,14 @@
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./piece.fs
 require ../lib/decimal.fs
+require ../lib/name-table.fs
 require ../core/lean-chars.fs
 require ../author/source.fs
 
 text-open
 lf-text set-current
-\ The words of a LeanForth text; Lean's names are case-sensitive, so it is a table.
-table constant lf-spellings
+\ The words of a LeanForth text; case counts.
+name-table: lf-spellings
 0 constant text-ended  1 constant text-command  2 constant text-refused
 -1 constant takes-unknown      \ no constant has the name
 -2 constant takes-two          \ two opened namespaces have it, with other counts
@@ -229,11 +230,9 @@ $ab constant quote-opens   $bb constant quote-closes
   name-token ?own-end  true rd rd-done ! ;
 
 \ ---- Lean text, and comments.
-: -blanks ( c-addr u -- c-addr u' )   \ without blanks at its end
-  begin 2dup + 1- c@ lfa-blank? over 0<> and while 1- repeat ;
 \ From the place `from`, blanks at both ends left out.
 : lean-span ( from to -- p )
-  over - >r rd rd-text 2@ drop + r> lfa-skip-blanks -blanks
+  over - >r rd rd-text 2@ drop + r> lfa-trim
   dup 0= s" no Lean text stands between these two words" ?refuse
   over offset 2dup + lean-token ;
 \ Reads on over the word c-addr u: where it stands.
@@ -268,7 +267,7 @@ $ab constant quote-opens   $bb constant quote-closes
 : module-comment ( -- ) ?closed none-taken comment-piece whole-command ;
 
 \ ---- One command.
-: spelling ( c-addr u -- xt | 0 ) lf-spellings search-wordlist 0= if 0 then ;
+: spelling ( c-addr u -- xt | 0 ) lf-spellings name-table-value ;
 : token-run ( i*v c-addr u -- j*v )
   2dup spelling ?dup if nip nip execute exit then
   2dup decimal-digits? if 2drop itself exit then

@@ -47,6 +47,7 @@ require ../lib/bits.fs
 require ../lib/bytes.fs
 require ../lib/slab.fs
 require ../lib/context.fs
+require ../author/source.fs
 
 [undefined] lf-text [if]
 wordlist constant lf-text
@@ -149,16 +150,13 @@ lf-text set-current
 
 lf-text-private set-current
 \ ---- Lean's text.
-10 constant lf-char
 : made# ( -- u ) pc pc-made slab-count ;
 : made+ ( c-addr u -- ) pc pc-made slab-append ?room ;
 : blanks+ ( n -- ) 0 ?do s"  " made+ loop ;
-: newline+ ( -- ) lf-char pc pc-made slab-claim-one ?room c! ;
+: newline+ ( -- ) s\" \n" made+ ;
 \ The column of a place, in characters from the start of its line.
-: line-goes-on? ( c-addr n -- flag ) dup if + 1- c@ lf-char <> else nip then ;
-: line-start ( c-addr n -- n' ) begin 2dup line-goes-on? while 1- repeat nip ;
 : column ( from -- n )
-  pc pc-text 2@ drop swap 2dup line-start tuck - >r + r> utf8-count ;
+  pc pc-text 2@ drop swap 2dup lfa-line-start tuck - >r + r> utf8-count ;
 : place+ ( p -- )   \ of a token whose text comes next
   piece pc pc-places slab-claim-one ?room >r
   made# r@ place-made !  dup piece-word 2@ nip r@ place-size !

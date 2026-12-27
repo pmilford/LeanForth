@@ -174,7 +174,9 @@ lf-text-private order+
 T{ outcome-full ' ?room catch nip -> text-full }T
 : no-room ( c-addr u -- n ) 2drop text-full throw ;
 ' no-room is takes-of
-T{ s" def f := x end f" 0 ' command-read catch >r 2drop drop r> -> text-full }T
+: read-without-room ( -- code )
+  s" def f := x end f" 0 ['] command-read catch >r 2drop drop r> ;
+T{ read-without-room -> text-full }T
 ' takes-double is takes-of
 T{ s" def f := 1 end f" s" def f := 1" gives -> true }T
 .( tests/text/read.fs: all tests passed) cr bye

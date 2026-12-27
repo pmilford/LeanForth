@@ -336,7 +336,7 @@ lines of the other slices as up to twice as many.
 | New module | Main words | T1a | T1b |
 | --- | --- | --- | --- |
 | `src/text/piece.fs` | `token` `whole` `part+` `placed ( p least after -- p' )` `made-text ( p -- c-addr u )`, layout, the table of places | 130 (M) | 190 |
-| `src/text/rows.fs` | the one table of spellings; in T1b `row: WORD KIND SHAPE`, read both ways | 63 (M) | 160 |
+| `src/text/rows.fs` | the one table of spellings (`lib/name-table.fs`); in T1b `row: WORD KIND SHAPE`, read both ways | 63 (M) | 160 |
 | `src/text/read.fs` | the words the text runs; `command-read ( c-addr u from -- n )`; local names; recovery after a refusal | 234 (M) | 330 |
 | `src/text/ask.fs` | what is asked of Lean's environment: `takes-of ( c-addr u -- n )`, `sign-of` | 89 (M) | - |
 | `src/text/tree.fs` | the places of the text in Lean's tree and messages: `tree-placed`, `error-placed` | 76 (M) | - |
