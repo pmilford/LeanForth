@@ -158,7 +158,7 @@ $ab constant quote-opens   $bb constant quote-closes
   2dup variable? if 2drop 0 exit then
   2dup own-name? if 2drop rd rd-explicit @ exit then
   2dup takes-of ?one-count dup takes-unknown = if drop stranger 0 else nip nip then ;
-: name-value ( v1 .. vn c-addr u -- v ) ?open takes dup ?values here-token swap applied-to ;
+: name-value ( v1 .. vn c-addr u -- v ) ?open takes >r r@ ?values here-token r> applied-to ;
 : sign-value ( a b c-addr u -- v )
   ?open 2dup sign-of 0= if
     s" '" why+ why+ s" ' is no word of a LeanForth text, no name, and no sign between two values" refuse then

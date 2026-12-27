@@ -150,9 +150,10 @@ defer lean-parse ( ictx pmctx mps log -- r )   \ Lean's, all four owned
 \ ---- The hook, when the seeds are bound.
 order- order-
 lf-il order+ lf-il-private order+
+\ (Seeds without that function hold no front end, so nothing asks for it.)
 : text-hook ( -- )
-  s" Lean.Parser.parseCommand" info-find made
-  dup info-xt @ is lean-parse  ['] parse-any swap info-xt ! ;
+  s" Lean.Parser.parseCommand" info-find dup 0= if drop exit then
+  made dup info-xt @ is lean-parse  ['] parse-any swap info-xt ! ;
 :noname ( -- ) bridge-bind text-hook ; is load-bind
 order- order-
 bridge-close
