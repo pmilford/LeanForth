@@ -176,7 +176,7 @@ The last line then says how many of the imported constants checked are hidden fr
   is a name there, so only an inductive type of which the file does not see a part gets it (the second recursor of a nested type). With `--trust-imports` no second check follows, and any
   import that needs what is hidden gets it (17 files of Mathlib about Witt vectors and perfectoid rings).
 - `it uses the imported 'x', which LeanForth's kernel refused as malformed`, or `it uses the imported 'x': malformed ...`: the import is not well formed (a variable without a binder, a type without its
-  own list of types). No Lean makes such a module; Lean code can. Status 4 (with `--trust-imports` status 2, as above).
+  own list of types). No Lean makes such a module; Lean code can. Status 4. (With `--trust-imports` status 2 where the check meets it, as above, and 6, accepted on trust, where it is in a hidden proof, which that switch does not look at.)
 - `it uses the imported 'x': the constant 'y' is unsafe or partial, and a safe constant uses it`: the import is wrong. Lean's
   kernel never passes such a module, though Lean reads one without a word. Status 4, in either check and with `--trust-imports` too. (Lean code of the file that puts
   an unsafe constant of that name into its environment behind the kernel's back can get a right import blamed so. The file is then refused, never accepted.)
