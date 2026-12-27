@@ -21,8 +21,8 @@ reason = "cleanup-families-3 (mid-word guards): the step runs after a failure, o
 [[fault]]
 id = "cf3-one-of2-both"
 file = "src/lib/bounds.fs"
-old = ''': one-of2? ( x a b -- flag ) >r over = swap r> = or ;'''
-new = ''': one-of2? ( x a b -- flag ) >r over = swap r> = and ;'''
+old = '''macro: one-of2? ( x a b -- flag ) rot tuck = -rot = or ;macro'''
+new = '''macro: one-of2? ( x a b -- flag ) rot tuck = -rot = and ;macro'''
 test = "$GFORTH tests/lib/lib.fs"
 reason = "cleanup-families-3 (one-of family): x must equal both values, so a kind matching one of two is refused"
 

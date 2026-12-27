@@ -156,11 +156,11 @@ lf-lib set-current
 lf-lib-private set-current
 
 \ Reading position.
-: json-rest ( view -- end pos ) dup json-end @ swap json-pos @ ;
+macro: json-rest ( view -- end pos ) dup json-end @ swap json-pos @ ;macro
 : json-remaining ( view -- addr u ) json-rest tuck - ;
-: json-skip ( view -- ) 1 swap json-pos +! ;
+macro: json-skip ( view -- ) 1 swap json-pos +! ;macro
 \ The next byte, or -1 at the end of the text.
-: json-peek ( view -- c ) json-rest 2dup u> if nip c@ else 2drop -1 then ;
+macro: json-peek ( view -- c ) json-rest 2dup u> if nip c@ else 2drop -1 then ;macro
 : json-space? ( c -- flag ) dup bl = over 9 = or over lf-byte = or swap cr-byte = or ;
 : spaces-end ( end addr -- end addr' )
   begin 2dup u> while dup c@ json-space? while 1+ repeat then ;
@@ -169,7 +169,7 @@ lf-lib-private set-current
 \ The token tape. A token's address is valid only until the next token is
 \ added, because the tape may move when it grows; indices stay valid.
 macro: json-token ( index view -- token ) json-tape @ swap /token * + ;macro
-: json-last ( view -- index ) json-count @ 1- ;
+macro: json-last ( view -- index ) json-count @ 1- ;macro
 : json-full? ( view -- flag ) dup json-count @ swap json-room @ < 0= ;
 : json-can-grow? ( view -- flag ) dup json-room @ swap json-token-limit @ < ;
 : json-grown ( view -- room ) dup json-room @ 2* swap json-token-limit @ min ;
@@ -199,8 +199,8 @@ macro: json-token ( index view -- token ) json-tape @ swap /token * + ;macro
 
 \ Open containers: a stack of token indices.
 : json-slot ( view -- addr ) dup json-depth @ cells swap json-stack @ + ;
-: json-top ( view -- index ) dup json-depth @ 1- cells swap json-stack @ + @ ;
-: json-innermost ( view -- token ) dup json-top swap json-token ;
+macro: json-top ( view -- index ) dup json-depth @ 1- cells swap json-stack @ + @ ;macro
+macro: json-innermost ( view -- token ) dup json-top swap json-token ;macro
 : json-push ( index view -- ) tuck json-slot ! 1 swap json-depth +! ;
 : json-pop ( view -- ) -1 swap json-depth +! ;
 : json-deep? ( view -- flag ) dup json-depth @ swap json-depth-limit @ < 0= ;
@@ -238,7 +238,7 @@ quote-byte quote-byte json-escape-byte!  backslash backslash json-escape-byte!
 47 47 json-escape-byte!  8 char b json-escape-byte!  12 char f json-escape-byte!
 9 char t json-escape-byte!  lf-byte char n json-escape-byte!
 cr-byte char r json-escape-byte!
-: string-class ( c -- class ) json-string-classes + c@ ;
+macro: string-class ( c -- class ) json-string-classes + c@ ;macro
 : plain-end ( end addr -- end addr' )
   begin 2dup u> while dup c@ string-class 0= while 1+ repeat then ;
 
@@ -423,7 +423,7 @@ create json-steps   \ indexed by state
 : json-begin ( addr u view -- )
   >r over + r@ json-end ! dup r@ json-start ! r@ json-pos !
   0 r@ json-count ! 0 r@ json-depth ! 0 r@ json-why ! st-value r> json-state ! ;
-: json-parsing? ( view -- flag ) json-state @ st-done <> ;
+macro: json-parsing? ( view -- flag ) json-state @ st-done <> ;macro
 : json-finish ( view -- outcome )
   dup json-skip-space dup json-peek 0< if drop outcome-ok exit then
   c" text after the value" json-bad ;
@@ -444,8 +444,8 @@ lf-lib set-current
 : json-text@ ( index view -- addr u ) json-token dup token-text @ swap token-size @ ;
 : json-items@ ( index view -- n ) json-token token-items @ ;
 \ The kind of the token at any index, or -1 outside the tape.
-: json-kind-at ( index view -- kind )
-  2dup json-count @ u< if json-kind@ else 2drop -1 then ;
+macro: json-kind-at ( index view -- kind )
+  2dup json-count @ u< if json-kind@ else 2drop -1 then ;macro
 \ Whether the token at any index is of this kind (false outside the
 \ tape); whether it is a string, and its text when it is.
 : json-kind-at? ( index view kind -- flag ) >r json-kind-at r> = ;

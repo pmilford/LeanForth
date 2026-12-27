@@ -63,6 +63,7 @@
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./portability.fs
+require ./macro.fs
 require ./bounds.fs
 require ./texts.fs
 require ./outcome.fs
@@ -384,7 +385,7 @@ $00 $7f 1 utf8-class!  $c2 $df 2 utf8-class!  $e0 $e0 3 utf8-class!
 $e1 $ec 4 utf8-class!  $ee $ef 4 utf8-class!  $ed $ed 5 utf8-class!
 $f0 $f0 6 utf8-class!  $f1 $f3 7 utf8-class!  $f4 $f4 8 utf8-class!
 
-: utf8-row ( byte -- row ) utf8-classes + c@ /utf8-row * utf8-rows + ;
+macro: utf8-row ( byte -- row ) utf8-classes + c@ /utf8-row * utf8-rows + ;macro
 : continuation? ( byte -- flag ) $80 $bf between? ;
 : utf8-second? ( addr row -- flag ) swap 1+ c@ swap dup row-lo @ swap row-hi @ between? ;
 \ Bytes three and four of a sequence are plain continuation bytes.
@@ -399,10 +400,14 @@ lf-lib set-current
 : utf8-length ( addr u -- n )
   dup 0= if nip exit then over c@ utf8-row tuck row-length @ < if 2drop 0 exit then
   tuck utf8-sequence? if row-length @ else drop 0 then ;
+lf-lib-private set-current
+\ utf8-length of a text that is not empty, a byte below $80 (most of them) at once.
+macro: utf8-first ( addr u -- n ) over c@ $80 < if 2drop 1 else utf8-length then ;macro
+lf-lib set-current
 \ True when all of addr u is valid UTF-8.
 : utf8-valid? ( addr u -- flag )
   begin dup while
-    2dup utf8-length ?dup 0= if 2drop false exit then /string
+    2dup utf8-first ?dup 0= if 2drop false exit then /string
   repeat 2drop true ;
 \ The characters (code points) of valid UTF-8 addr u: its bytes that do
 \ not continue a sequence (10xxxxxx), as Lean counts a column.

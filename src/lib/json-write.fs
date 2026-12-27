@@ -93,6 +93,7 @@
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./portability.fs
+require ./macro.fs
 require ./bounds.fs
 require ./outcome.fs
 require ./bytes.fs
@@ -142,10 +143,10 @@ begin-structure /jw-nest
 end-structure
 
 \ A record: the header, depth nests, then room bytes of key pool.
-: jw-nests ( writer -- addr ) /jw-header + ;
+macro: jw-nests ( writer -- addr ) /jw-header + ;macro
 : jw-pool ( writer -- addr ) dup jw-capacity @ /jw-nest * swap jw-nests + ;
 \ The innermost open container; unchecked: one is open.
-: jw-nest ( writer -- nest ) dup jw-depth @ 1- /jw-nest * swap jw-nests + ;
+macro: jw-nest ( writer -- nest ) dup jw-depth @ 1- /jw-nest * swap jw-nests + ;macro
 
 \ Making a writer for depth nested containers and room bytes of key pool
 \ (both at least 0, with a size that fits in a cell). jw-init formats
@@ -171,14 +172,14 @@ lf-lib set-current
   create 2dup jw-size here swap allot jw-init drop ;
 
 \ Outcomes. The first failure since jw-start wins.
-: jw-outcome ( writer -- outcome ) jw-status @ outcome-sane ;
+macro: jw-outcome ( writer -- outcome ) jw-status @ outcome-sane ;macro
 : jw-fail ( outcome writer -- ) jw-status outcome-first! ;
 lf-lib-private set-current
 : jw-invalid ( writer -- ) outcome-invalid swap jw-fail ;
 \ Keep a true flag; for a false one, fail the writer with outcome.
-: jw-check ( flag outcome writer -- flag ) rot if 2drop true else jw-fail false then ;
-: jw-expect ( flag writer -- flag ) outcome-invalid swap jw-check ;
-: jw-within ( flag writer -- flag ) outcome-full swap jw-check ;
+macro: jw-check ( flag outcome writer -- flag ) rot if 2drop true else jw-fail false then ;macro
+macro: jw-expect ( flag writer -- flag ) outcome-invalid swap jw-check ;macro
+macro: jw-within ( flag writer -- flag ) outcome-full swap jw-check ;macro
 \ The writer may act: nothing failed, its record is sane, and it is not
 \ called from inside its own sink (which fails it as invalid).
 : jw-sane? ( writer -- flag )
@@ -215,7 +216,7 @@ lf-lib-private set-current
 : jw-room? ( n writer -- flag ) tuck jw-fits? swap jw-within ;
 
 \ Commas: one before every element or member after the first.
-: jw-listing? ( writer -- flag ) jw-state @ jw-want-element jw-want-key one-of2? ;
+macro: jw-listing? ( writer -- flag ) jw-state @ jw-want-element jw-want-key one-of2? ;macro
 : jw-comma? ( writer -- flag )
   dup jw-listing? if jw-nest jw-nest-items @ 0<> else drop false then ;
 : jw-comma ( writer -- ) dup jw-comma? if s" ," rot jw-type else drop then ;
@@ -235,8 +236,8 @@ lf-lib-private set-current
 
 \ Whether a value of n bytes may come next (else invalid), with room for
 \ it and a comma when one is due (else full).
-: jw-value-state? ( writer -- flag )
-  jw-state @ jw-want-value jw-want-element one-of2? ;
+macro: jw-value-state? ( writer -- flag )
+  jw-state @ jw-want-value jw-want-element one-of2? ;macro
 : jw-value-next? ( writer -- flag )
   dup jw-ready? if dup jw-value-state? swap jw-expect else drop false then ;
 : jw-value? ( n writer -- flag )
@@ -296,11 +297,11 @@ char n lf-byte jw-letter!  char r cr-byte jw-letter!
 quote-byte quote-byte jw-letter!  backslash backslash jw-letter!
 char b 8 jw-json-escapes jw-escape!  char t 9 jw-json-escapes jw-escape!
 char f 12 jw-json-escapes jw-escape!
-: jw-escapes ( writer -- table ) jw-lean @ if jw-lean-escapes else jw-json-escapes then ;
-: jw-letter ( byte table -- letter ) + c@ ;
-: jw-extra ( byte table -- n ) + 256 + c@ ;
+macro: jw-escapes ( writer -- table ) jw-lean @ if jw-lean-escapes else jw-json-escapes then ;macro
+macro: jw-letter ( byte table -- letter ) + c@ ;macro
+macro: jw-extra ( byte table -- n ) + 256 + c@ ;macro
 \ Whether a byte stands for itself, in either style.
-: jw-plain? ( byte -- flag ) jw-json-escapes jw-extra 0= ;
+macro: jw-plain? ( byte -- flag ) jw-json-escapes jw-extra 0= ;macro
 
 \ Strings no longer than jw-longest bytes have an escaped size, with its
 \ quotes, a comma and a colon, that fits in a cell.

@@ -156,3 +156,11 @@ old = '''  over if 2 pick c@ = 1 and /string else drop then ;'''
 new = '''  drop ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/lib/bytes.fs"
 reason = "a mark at the start of a text stays in its last part"
+
+[[fault]]
+id = "small-utf8-first-high-byte"
+file = "src/lib/bytes.fs"
+old = '''over c@ $80 < if 2drop 1 else utf8-length then'''
+new = '''over c@ $c0 < if 2drop 1 else utf8-length then'''
+test = "$GFORTH tests/lib/bytes.fs"
+reason = "a byte that only continues a character passes for one by itself: text that is not UTF-8 is taken as valid"
