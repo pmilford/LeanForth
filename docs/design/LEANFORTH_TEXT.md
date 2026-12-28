@@ -421,7 +421,7 @@ lines of the other slices as up to twice as many.
 | `src/text/open.fs` | what stands open: variables and the words that close them, brackets, braces, `:`, `named:` | - | 139 (M) |
 | `src/text/command.fs` | the commands: modifiers, attributes, declarations, those of one line | - | 55 (M) |
 | `src/text/notation.fs` | any notation by its pattern, `_` for each operand, asked of the grammar | - | 55 (M) |
-| `src/text/binding.fs`, `src/text/bound-words.fs` | signs that bind a variable, read and written: `in-place`, `binding-word`; `bound-out` | - | 90 (M) |
+| `src/text/binding.fs`, `src/text/bound-words.fs` | signs that bind a variable, read and written: `in-lean-order`, `binding-word`; `bound-out` | - | 90 (M) |
 | `src/text/structure.fs`, `src/text/structure-words.fs` | structures, classes and inductive types, read and written: `parents-begun`, `inductive-named`, `derived`; `structure-out`, `inductive-out` | - | 170 (M) |
 | `src/text/blocks.fs`, `src/text/block-words.fs` | the steps match, first, conv, lift, wlog, ext with a depth, and settings with a value, read and written: `match-begun`, `conv-begun`, `setting-given`; `matched-out`, `conv-out` | - | 240 (M) |
 | `src/text/same.fs` | `same-tree? ( stx1 stx2 -- flag )`, level A | - | 66 (M) |

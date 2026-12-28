@@ -3036,7 +3036,7 @@
   "words": 64
  },
  "src/text/words.fs": {
-  "globals": 7,
+  "globals": 8,
   "long lines": 0,
   "long words": 0,
   "rstack": 38,

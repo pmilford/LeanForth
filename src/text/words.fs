@@ -301,11 +301,16 @@ term-forms ' number-out has-words num
   ['] angle-opened say  1 child-of ['] inner-out items-each
   ['] angle-closed closing-say ;
 term-forms ' angles-out has-words anonymousCtor
-: items-out ( stx xt -- )
-  say 1 child-of ['] inner-out items-each  ['] list-closed closing-say ;
-: list-out ( stx -- ) ['] list-opened items-out ;
-term-forms ' list-out has-words term[_]
-: set-out ( stx -- ) ['] set-opened items-out ;   \ {a, b}
+name-table: item-openers   \ [a, b], {a, b} and ![a, b]
+item-openers ' list-opened has-words term[_]
+item-openers ' set-opened has-words term{_}
+item-openers ' vector-opened has-words vecNotation
+: items-out ( stx -- )
+  dup item-openers kind-value say
+  1 child-of ['] inner-out items-each  ['] list-closed closing-say ;
+term-forms ' items-out has-words term[_]
+term-forms ' items-out has-words term{_}
+term-forms ' items-out has-words vecNotation
 \ Lean's tree keeps every reading of a text: {a, b} is also a structure's, and a sign can
 \ have two notations. One is written, and is read back as all of them: the first whose
 \ kind Lean has not numbered, term_ᗮ and not term_ᗮ_1.
@@ -316,9 +321,6 @@ term-forms ' list-out has-words term[_]
   0 child-of ;
 : choice-out ( stx -- ) chosen-reading form-out ;
 term-forms ' choice-out has-words choice
-term-forms ' set-out has-words term{_}
-: vector-out ( stx -- ) ['] vector-opened items-out ;   \ ![a, b]
-term-forms ' vector-out has-words vecNotation
 : tuple-out ( stx -- )   \ (a, b, c): the first, and the list of the others
   1 child-of  ['] tuple-opened say
   dup children# if

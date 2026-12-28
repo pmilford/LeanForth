@@ -13,7 +13,7 @@
 \   binds? ( -- flag )             whether that notation binds a variable
 \   binding-word ( -- c-addr u )   its word, valid until the next notation is asked for
 \   body-place ( -- k )            which of its operands and variables is the body, from 0
-\   in-place ( v1 .. vn body -- .. )   for a word that closes: all of them
+\   in-lean-order ( v1 .. vn body -- .. )   for a word that closes: all of them
 \       in Lean's order, the variable among them
 \
 \ Example (tests/text/binding.fs):
@@ -55,7 +55,7 @@ lf-text-private set-current
 : sunk ( x1 .. xn x n -- x x1 .. xn ) dup 0 ?do dup >r roll r> loop drop ;
 : after# ( k -- n ) rd rd-levels slab-count 1- swap - ;   \ how many come after the k-th
 lf-text set-current
-: in-place ( v1 .. vn body -- x1 .. xm )
+: in-lean-order ( v1 .. vn body -- x1 .. xm )
   variable-bare newest-forgotten {: body x :}  rd rd-levels slab-count 2 - ?values
   body body-place after# sunk  x slot-at place-of after# sunk ;
 text-close

@@ -85,7 +85,7 @@ lf-text-private set-current
   level levels# a u begin dup while part-in repeat 2drop 2drop ;
 :noname ( v1 .. vn c-addr u -- v )
   ?open  2dup kind-of levels-of 0= if refuse-sign then
-  {: level :} 2drop  binds? if ?closing in-place else levels# ?values then
+  {: level :} 2drop  binds? if ?closing in-lean-order else levels# ?values then
   level rd rd-signs slab-data put-together ; is notation-value
 text-close
 base !   \ the BASE this file was loaded with
