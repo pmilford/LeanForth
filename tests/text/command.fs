@@ -5,6 +5,9 @@ include ../support/checks.fs
 require ../../src/text/rows.fs
 lf-text order+
 
+\ ---- The double: `double` takes a value.
+: takes-double ( c-addr u -- n ) s" double" compare if takes-unknown else 1 then ;
+' takes-double is takes-of
 : is= ( c-addr u c-addr2 u2 -- flag ) compare 0= ;
 \ (A Lean text stands on lines of its own: any blanks and line ends are one blank here.)
 create one-line 4000 allot   variable one-line#
@@ -43,6 +46,8 @@ T{ s" alias[ a 1 ] := ' b end alias" s" a name must stand here" refused-with -> 
 T{ s" open A in theorem t := 1 end t" s" open A in theorem t := 1" reads -> true }T
 T{ s" set_option a.b true in variable c explicit: x end variable in @[ simp ] theorem t := 1 end t"
    s" set_option a.b true in variable ( x : c ) in @[ simp ] theorem t := 1" reads command-name s" t" is= -> true true }T
+T{ s" variable c explicit: double end variable in theorem t a double := 1 end t"
+   s" variable ( double : c ) in theorem t : double a := 1" reads -> true }T
 T{ s" lean[ omit [A] ]lean in theorem t := 1 end t" s" omit [A] in theorem t := 1" reads lean-parts -> true 1 }T
 T{ s" open A in" s" the text ends inside" refused-with nip -> true }T
 T{ s" in theorem t := 1 end t" result nip nip -> text-refused }T

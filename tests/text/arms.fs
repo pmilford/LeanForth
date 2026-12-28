@@ -65,6 +65,7 @@ T{ s" def f := struct[ field a := 1 end f" s" a bracket is not closed" refused-w
 \ ---- if:, let:, have:, show; the name is known behind them, and no more after the closing word.
 T{ s" def f := a if: h h b then-else end f" s" def f := if h : a then h else b" reads -> true }T
 T{ s" def f := a if: h1 h1 b then-else 1 = end f" s" def f := ( if h1 : a then h1 else b ) = 1" reads -> true }T
+T{ s" def f := 1 let:= h1 h1 in a h1 = end f" s" def f := ( let h1 := 1 ; h1 ) = h1 a" reads -> true }T
 T{ s" def f := a 1 let: x x b = in end f" s" def f := let x : a := 1 ; x = b" reads
    s" def f := 1 let:= << h1 y >> h1 in end f" s" def f := let ⟨ h1 , y ⟩ := 1 ; h1" reads -> true true }T
 T{ s" def f := a 1 have: _ b in end f" s" def f := have : a := 1 ; b" reads  s" def f := 1 have:= x x in end f" s" def f := have x := 1 ; x" reads -> true true }T
