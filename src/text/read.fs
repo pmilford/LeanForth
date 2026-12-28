@@ -68,6 +68,7 @@ defer sign-of ( c-addr u -- level left right true | false )
 lf-text-private set-current
 -4461 constant refused-throw
 0 constant between   1 constant in-header   2 constant in-body   3 constant in-variables
+4 constant in-end   \ only `end NAME` is missing
 begin-structure /reading
   2 cells +field rd-text
   field: rd-at                  \ the text is read up to here
@@ -80,7 +81,7 @@ begin-structure /reading
   field: rd-before              \ what stands before its first word, `protected`; or 0
   2 cells +field rd-name        \ the name that its `end` repeats
   field: rd-declares            \ true: it declares a constant of that name
-  field: rd-record              \ true: it is a structure, whose fields have types
+  field: rd-record              \ not 0: a structure, or an inductive type (arms.fs)
   field: rd-explicit            \ how many explicit variables its header has
   /slab +field rd-locals        \ the variables that can be named here in order, texts
   /slab +field rd-opened        \ the variables and brackets still open (open.fs)

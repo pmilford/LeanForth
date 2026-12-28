@@ -208,6 +208,8 @@ T{ s" a by-wlog: h generalizing[ x ] with[ H ]" s" ~ wlog h : a generalizing x w
 T{ s" by-simp-only[ +zeta 100 setting: maxSteps disch[ by-rfl by-simp ] a ]" s" ~ simp +zeta ( maxSteps := 100 ) ( disch :=~  rfl~  simp ) only [ a ]" steps
    s" by-simp[ 100 setting: maxSteps ]" s" ~ simp ( maxSteps := 100 )" steps -> true true }T
 T{ s" h by-rcases[ ( a | b ) | << c ( d | e ) >> ]" s" ~ rcases h with ( a | b ) | ⟨ c , ( d | e ) ⟩" steps -> true }T
+T{ s" x by-clear-except[ a b ] by-clear-except[ ]" s" this value is left over" refused-with -> 0 true }T
+T{ s" by-clear-except[ a b ] by-clear-except[ ]" s" ~ clear * - a b~ clear * -" steps -> true }T
 T{ s" by-match-with | 0 => by-end" s" a value to match is missing" refused-with -> 0 true }T
 T{ s" x by-match-with by-end" s" no alternative stands here" refused-with -> 16 true }T
 T{ s" x by-match-with | => by-rfl by-end" s" a pattern is missing" refused-with -> 18 true }T

@@ -118,7 +118,7 @@ T{ s" induction[ 'induction null[ elimTarget[ null[ ] h ] ] null[ ] null[ ] null
    s"   h by-induction-with~  | zero => by-a~  | @succ one =>~    by-b~    one by-exact~  by-end" steps -> true }T
 \ (Two tags for one alternative have no words.)
 T{ s" cases[ 'cases null[ elimTarget[ null[ ] h ] ] null[ ] null[ inductionAlts[ 'with null[ ] null[ inductionAlt[ null[ inductionAltLHS[ '| group[ null[ ] x ] null[ ] ] inductionAltLHS[ '| group[ null[ ] y ] null[ ] ] ] null[ '=> tacticSeq[ tacticSeq1Indented[ null[ a[ 'a ] ] ] ] ] ] ] ] ] ]"
-   s"   by-lean[ cases h with | x | y => a ]lean" steps -> true }T
+   s"   h by-cases-with~  | x | y => by-a~  by-end" steps -> true }T
 T{ s" cases[ 'cases null[ elimTarget[ null[ ] h ] ] null[ ] null[ ] ]" s"   h by-cases" steps -> true }T
 T{ s" cases[ 'cases null[ elimTarget[ null[ ] h ] ] null[ ] null[ inductionAlts[ 'with null[ a[ 'a ] ] null[ ] ] ] ]" s"   by-lean[ cases h with a ]lean" steps
    s" cases[ 'cases null[ elimTarget[ null[ ] h ] ] null[ ] null[ inductionAlts[ 'with null[ ] null[ inductionAlt[ null[ inductionAltLHS[ '| group[ null[ ] x ] null[ ] ] ] null[ '=> syntheticHole[ '? '_ ] ] ] ] ] ] ]"
@@ -211,6 +211,8 @@ T{ s" convRHS[ 'conv_rhs null[ ] null[ ] '=> convSeq[ convSeq1Indented[ null[ ar
    s" conv[ 'conv null[ 'at h ] null[ 'in null[ ] x ] '=> convSeq[ convSeq1Indented[ null[ lhs[ 'lhs ] ] ] ] ]" s"   by-lean[ conv at h in x => lhs ]lean" steps
    s" conv[ 'conv null[ ] null[ ] '=> convSeq[ convSeq1Indented[ null[ arg[ 'arg argArg[ null[ '@ ] null[ ] num[ '1 ] ] ] ] ] ] ]" s"   by-conv by-lean[ arg @ 1 ]lean by-end" steps
    -> true true true true true }T
+T{ s" clearExceptTactic[ 'clear '* '- null[ x y ] ]" s"   by-clear-except[ x y ]" steps
+   s" clearExceptTactic[ 'clear '* '- null[ ] ]" s"   by-clear-except[ ]" steps -> true true }T
 T{ s" lift[ 'lift x 'to y null[ 'using h ] null[ 'with m null[ k ] null[ ] ] ]" s"   x y h by-lift-using with[ m k ]" steps
    s" lift[ 'lift x 'to y null[ ] null[ ] ]" s"   x y by-lift" steps -> true true }T
 T{ s" wlog[ 'wlog binderIdent[ e ] ': x null[ 'generalizing null[ y ] ] null[ 'with binderIdent[ k ] ] ]" s"   x by-wlog: e generalizing[ y ] with[ k ]" steps

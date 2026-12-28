@@ -291,13 +291,13 @@ step-forms ' chosen-out has-words choose
     2dup anonymous? 0= if ?one-name then else stx-text 2dup all-explicit? 0= ?words then
   word-out ;
 : case-name-out ( leaf -- ) leaf-text 2dup s" @" compare 0= ?words new-name-out ;
-: names-of-case ( names -- ) ['] case-name-out swap leaves-each  s" =>" word-out ;
+: names-of-case ( names -- ) ['] case-name-out swap leaves-each ;
 : ?steps-behind ( null -- tacticSeq )
   dup 0 s" =>" atom-child? 0= ?words  1 child-of dup s" tacticSeq" kind-is? 0= ?words ;
-: case-begins ( tags -- )
-  sole-child
-  ['] arm say  dup 1 child-of tag-out  2 child-of names-of-case ;
-\ (More than one of `| a | b =>` has no words yet.)
+: tag-and-names ( stx -- ) dup 1 child-of tag-out  2 child-of names-of-case ;
+: case-begins ( tags -- )   \ | a x | b y =>
+  dup children# 0 ?do ['] arm say  dup i child-of tag-and-names loop drop
+  s" =>" word-out ;
 : alternative-out ( stx n -- )
   over swap line-for  locals# >r
   dup 0 child-of case-begins  1 child-of ?steps-behind indent case-steps-out
@@ -335,7 +335,7 @@ step-forms ' steps-within has-words tacticTry_
 step-forms ' steps-within has-words tacticRepeat_
 step-forms ' steps-within has-words focus
 : names-and-steps ( names stx k -- )   \ k: the part with the steps
-  locals# {: stx k names :}  names-of-case
+  locals# {: stx k names :}  names-of-case s" =>" word-out
   stx k child-of closed-block  names names-back ;
 : case-out ( stx -- )
   dup 1 child-of sole-child  ['] case-begun say

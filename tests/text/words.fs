@@ -48,6 +48,7 @@ T{ s" tuple[ '( null[ x ', null[ y ', z ] ] ') ]" s" tuple[ x y z ]" term  s" tu
    s" tuple[ '( null[ cdot[ '· ] ', null[ y ] ] ') ]" s" tuple[ · y ]" term
    s" term__[_][ x '[ y '] ]" s" x y _[_]" term -> true true true true }T
 T{ s" term{_}[ '{ null[ x ] '} ]" s" set[ x ]" term -> true }T
+T{ s" term_⟮_,,⟯[ x '⟮ null[ x ', y ] '⟯ ]" s" x ⟮ x y ⟯" term -> true }T
 T{ s" vecNotation[ '![ null[ x ', y ] '] ]" s" ![ x y ]" term -> true }T
 \ A sign with two notations: one of the readings, the one whose kind has no number.
 T{ s" choice[ term_⁻¹_1[ x '⁻¹ ] term_⁻¹[ x '⁻¹ ] ]" s" x ⁻¹" term

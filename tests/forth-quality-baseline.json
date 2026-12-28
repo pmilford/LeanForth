@@ -2979,7 +2979,7 @@
   "words": 116
  },
  "src/text/rows.fs": {
-  "globals": 8,
+  "globals": 9,
   "long lines": 0,
   "long words": 0,
   "rstack": 0,

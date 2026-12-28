@@ -36,6 +36,8 @@ lf-text-private set-current
 ' doc-here spelled /--
 ' structure-named spelled structure
 ' structure-named spelled class
+' inductive-named spelled inductive
+' derived spelled deriving[
 ' parents-begun spelled extends[
 ' module-comment spelled /-!
 ' marked spelled protected
@@ -57,6 +59,7 @@ lf-text-private set-current
 ' scoped-all spelled open-scoped[
 ' names-command spelled assert_not_exists
 ' names-all spelled assert_not_exists[
+' names-command spelled add_decl_doc
 ' option-set spelled set_option
 ' attribute-given spelled attribute[
 ' names-command spelled universe
@@ -148,6 +151,11 @@ bracket: set-signs { }
 : set-opened ( -- ) set-signs bracket-opened ;
 bracket: vector-signs ![ ]
 : vector-opened ( -- ) vector-signs bracket-opened ;
+\ K ⟮ x y ⟯ is K⟮x, y⟯: the field K with x and y in it.
+bracket: adjoined-signs ⟮ ⟯
+: adjoined-begun ( v -- v ) ?open 1 ?values adjoined-signs bracket-opened ;
+: adjoined ( v v1 .. vn -- v )
+  adjoined-signs bracket-closed swap at-the-left swap part+ ;
 bracket: tuple-signs ( )
 : tuple-opened ( -- ) tuple-signs bracket-opened ;
 : opened-square ( -- bracket )   \ which of those that ] closes is open
@@ -164,6 +172,8 @@ bracket: tuple-signs ( )
 ' list-closed spelled ]
 ' set-opened spelled set[
 ' vector-opened spelled ![
+' adjoined-begun spelled ⟮
+' adjoined spelled ⟯
 ' tuple-opened spelled tuple[
 
 \ ---- Comments.
@@ -226,6 +236,7 @@ bracket: tuple-signs ( )
 ' match-arms spelled match[
 ' fields-begun spelled where
 ' field-begun spelled field
+' constructor-begun spelled constructor
 ' by-chain-begun spelled by-calc[
 \ Steps with steps in them, up to by-end.
 ' block-begun spelled by-all-goals
@@ -276,6 +287,7 @@ bracket: tuple-signs ( )
 ' lifted spelled by-lift-using
 ' depth-named spelled by-ext:
 ' depth-patterned spelled by-ext[
+' cleared-except spelled by-clear-except[
 ' setting-given spelled setting:
 ' discharger-begun spelled disch[
 ' sufficed spelled by-suffices:
@@ -348,8 +360,9 @@ name-table: openers
 opener theorem  opener def  opener lemma  opener abbrev  opener instance  opener example
 opener namespace  opener section  opener open  opener open[  opener variable
 opener omit  opener omit[
+opener add_decl_doc
 opener universe  opener universe[  opener alias  opener alias[  opener attribute[
-opener structure  opener class
+opener structure  opener class  opener inductive
 opener @[  opener /--  opener /-!
 opener scoped  opener local  opener priority:
 opener protected  opener private  opener public  opener noncomputable

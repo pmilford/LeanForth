@@ -61,6 +61,10 @@ open-forms ' open-scoped-out has-words openScoped
 command-forms ' open-out has-words open
 : names-command-out ( stx -- ) dup 0 child-of leaf-text rot 1 child-of some-names-out ;
 command-forms ' names-command-out has-words universe
+: decl-doc-out ( stx -- )   \ /-- text -/ add_decl_doc f
+  dup 0 child-of stx-text out+ 0 fresh-line
+  dup 1 child-of leaf-out  2 child-of leaf-text ?one-name word-out ;
+command-forms ' decl-doc-out has-words addDocString
 command-forms ' names-command-out has-words include
 command-forms ' names-command-out has-words assertNotExists
 : variables-command ( stx -- )

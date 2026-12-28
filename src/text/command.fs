@@ -175,10 +175,13 @@ name-table: programs
 \ (A structure can end without fields: its header is all.)
 : header-ends? ( -- flag ) rd rd-record @ in-header? and ;
 : name-ended ( "name" -- ) name-token ?own-end command-done ;
+: all-taken ( | v -- )   \ the last value, or what else stands before `end`
+  header-ends? if ?header statement-taken exit then  ?in-body
+  rd rd-phase @ in-variables = if variables-taken ?no-value else value-taken then ;
+: ended-already? ( -- flag ) rd rd-phase @ in-end = ;
 : declaration-ended ( | v "name" -- )
   true rd rd-closing !
-  header-ends? if ?header statement-taken name-ended exit then  ?in-body
-  rd rd-phase @ in-variables = if variables-taken ?no-value else value-taken then
+  ended-already? if s" only 'end' stands here" 0 ?at-most else all-taken then
   name-ended ;
 text-close
 base !   \ the BASE this file was loaded with

@@ -86,6 +86,10 @@ step-forms ' ext-out has-words ext
   arg 3 child-of leading-text new-name-out  s" =" word-out  arg 0 child-of equation-out
   dup tactic-out  2 child-of dup leaves# if 0 child-of located-out else drop then ;
 step-forms ' generalize-out has-words generalize
+: clear-except-out ( stx -- )   \ clear * - x y
+  s" by-clear-except[" word-out  3 child-of ['] known-name-out children-each
+  ['] list-closed say ;
+step-forms ' clear-except-out has-words clearExceptTactic
 text-close
 bridge-close
 base !   \ the BASE this file was loaded with

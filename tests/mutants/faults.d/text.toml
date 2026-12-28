@@ -1123,10 +1123,8 @@ reason = "what one command changes is told again for each that follows"
 [[fault]]
 id = "words-two-tags"
 file = "src/text/step-words.fs"
-old = '''  sole-child
-  ['] arm say'''
-new = '''  0 child-of
-  ['] arm say'''
+old = '''  dup children# 0 ?do ['] arm say  dup i child-of tag'''
+new = '''  1 0 ?do ['] arm say  dup i child-of tag'''
 test = "$GFORTH tests/text/step-words.fs"
 reason = "of two tags of one alternative the second is left out"
 
@@ -1434,8 +1432,8 @@ reason = "Lean's rule that no blank stands before a sign is not seen"
 [[fault]]
 id = "structure-field-no-name"
 file = "src/text/arms.fs"
-old = '''record? if a u local+ then ;'''
-new = '''false if a u local+ then ;'''
+old = '''inductive? 0= and if a u local+ then ;'''
+new = '''0 and if a u local+ then ;'''
 test = "$GFORTH tests/text/arms.fs"
 reason = "a field is no name for the fields behind it: another meaning, or a refusal"
 
@@ -1450,8 +1448,8 @@ reason = "the definition behind a structure is read as a structure too"
 [[fault]]
 id = "structure-comment-ends"
 file = "src/text/arms.fs"
-old = ''': fields-open? ( -- flag ) record? rd rd-phase @ in-body = and ;'''
-new = ''': fields-open? ( -- flag ) false ;'''
+old = '''record? rd rd-phase @ in-body = and constructors-ahead? or ;'''
+new = '''constructors-ahead? ;'''
 test = "$GFORTH tests/text/arms.fs"
 reason = "a comment on a field is refused as one on the next command"
 
@@ -1466,7 +1464,7 @@ reason = "a structure with := gets a text that only Lean refuses, at another pla
 [[fault]]
 id = "structure-extends-all"
 file = "src/text/structure.fs"
-old = '''record? 0= s" only a structure or a class extends others" ?refuse'''
+old = '''record? inductive? 0= and 0= s" only a structure or a class extends others" ?refuse'''
 new = ''''''
 test = "$GFORTH tests/text/arms.fs"
 reason = "a definition can extend something"
@@ -1490,8 +1488,8 @@ reason = "the last field of a structure is not closed when its type has variable
 [[fault]]
 id = "structure-deriving-lost"
 file = "src/text/structure-words.fs"
-old = '''children# 6 <> ?words  5 child-of leaves# ?words ;'''
-new = '''children# 6 <> ?words ;'''
+old = '''record-fields-out  dup 5 child-of derived-out'''
+new = '''record-fields-out'''
 test = "$GFORTH tests/text/arm-words.fs"
 reason = "deriving is left out of the words; the comparison finds it, and nothing is written in words"
 
@@ -1508,8 +1506,8 @@ reason = "the type behind extends is left out of the words"
 [[fault]]
 id = "structure-field-comment-lost"
 file = "src/text/structure-words.fs"
-old = '''if 2 fresh-line stx-text out+ 2 fresh-line else drop then ;'''
-new = '''if drop else drop then ;'''
+old = '''( stx -- ) 2 fresh-line stx-text out+ 2 fresh-line ;'''
+new = '''( stx -- ) drop ;'''
 test = "$GFORTH tests/text/arm-words.fs"
 reason = "the comment of a field is left out of the words"
 
@@ -1938,3 +1936,51 @@ old = '''dup 1 child-of sole-child {: arg :}'''
 new = '''dup 1 child-of 0 child-of {: arg :}'''
 test = "$GFORTH tests/text/step-words.fs"
 reason = "generalize of two values is written with one"
+
+[[fault]]
+id = "constructor-as-local"
+file = "src/text/arms.fs"
+old = '''record? inductive? 0= and if a u local+'''
+new = '''record? if a u local+'''
+test = "$GFORTH tests/text/arms.fs"
+reason = "a constructor's name is taken for a variable behind it"
+
+[[fault]]
+id = "constructor-anywhere"
+file = "src/text/arms.fs"
+old = '''inductive? 0= s" a constructor'''
+new = '''false s" a constructor'''
+test = "$GFORTH tests/text/arms.fs"
+reason = "a structure takes constructors"
+
+[[fault]]
+id = "behind-deriving"
+file = "src/text/command.fs"
+old = '''0 ?at-most else all-taken'''
+new = '''1 ?at-most else all-taken'''
+test = "$GFORTH tests/text/arms.fs"
+reason = "a value behind deriving[ ] is lost"
+
+[[fault]]
+id = "where-other-word"
+file = "src/text/structure-words.fs"
+old = '''s" where" atom-child? 0= ?words'''
+new = '''s" where" atom-child? drop'''
+test = "$GFORTH tests/text/arm-words.fs"
+reason = "an inductive type with := is written with where"
+
+[[fault]]
+id = "deriving-with-more"
+file = "src/text/structure-words.fs"
+old = '''dup 0 child-of leaves# ?words  1 child-of known-name-out'''
+new = '''1 child-of known-name-out'''
+test = "$GFORTH tests/text/arm-words.fs"
+reason = "what stands before a derived class is lost"
+
+[[fault]]
+id = "type-of-hole"
+file = "src/text/open.fs"
+old = '''2dup s" _" lfa-token= if 2drop true exit then'''
+new = ''''''
+test = "$GFORTH tests/text/read.fs"
+reason = "_ Type is a type behind a value that no word takes"

@@ -191,15 +191,17 @@ bracket: square-signs [ ]
 : named-argument ( v "x" -- v )   \ ( x := v )
   ?type s" (" stands-for wrapped a-name s" :=" stands-for part+ swap alone part+
   s" )" stands-for part+ ;
+: at-the-left ( v -- p )   \ a value with a bracket of Lean's behind it
+  level-max level-max placed level-max closed whole swap part+ ;
 : indexed ( v i -- v )   \ v[i], where no blank may stand
-  ?open 2 ?values >r level-max level-max placed level-max closed whole swap part+
+  ?open 2 ?values >r at-the-left
   s" [" stands-for glued part+ r> alone part+  s" ]" stands-for part+ ;
 : kept-apart ( v -- v ) ?type apart ;
 : in-parentheses ( v -- v ) ?type parenthesized ;
 \ Type and Sort take a universe that has a name: one that stands right before them, a name
 \ of nothing else. (In Type Type → both are types.)
 : universe-name? ( p -- flag )
-  piece-text dup 0= if nip exit then
+  piece-text dup 0= if nip exit then  2dup s" _" lfa-token= if 2drop true exit then
   2dup name? 0= if 2drop false exit then  2dup spelling if 2drop false exit then
   2dup variable? if 2drop false exit then  takes-of takes-unknown = ;
 : universe-given? ( | u -- | u flag ) values if dup universe-name? else false then ;

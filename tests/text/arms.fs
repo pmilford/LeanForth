@@ -161,6 +161,26 @@ T{ s" class C where field double a field y double end C"
 T{ s" class C where field double a end C" result drop
    s" def f := double end f" s" a value is missing" refused-with -> 9 true }T
 T{ s" class C where field a a end C" result drop  s" /-- d -/ def g := 1 end g" s" ~/-- d -/~ def g := 1" reads -> true }T
+\ ---- inductive, its constructors, and deriving[ ].
+T{ s" inductive C constructor a constructor b end C" s" inductive C~ | a~ | b" reads -> true }T
+T{ s" inductive C a where /-- d -/ constructor a constructor b a explicit: x C x $ deriving[ a b ] end C"
+   s" inductive C : a where~ /-- d -/~  ~ | a~ | b ( x : a ) : C x deriving a , b" reads -> true }T
+T{ s" inductive C a /-- d -/ constructor a a constructor b deriving[ a ] end C"
+   s" inductive C : a~ /-- d -/~  ~ | a : a~ | b deriving a" reads -> true }T
+T{ s" structure C a deriving[ a ] end C" s" structure C : a deriving a" reads
+   s" structure C a where field b c deriving[ a ] end C" s" structure C : a where~ b : c deriving a" reads
+   s" def C := a deriving[ a ] end C" s" def C := a deriving a" reads -> true true true }T
+T{ s" inductive C constructor h1 constructor b a explicit: x x h1 end C" s" inductive C~ | h1~ | b ( x : a ) : h1 x" reads -> true }T
+T{ s" inductive C extends[ a ] end C" s" only a structure or a class" refused-with -> 12 true }T
+T{ s" inductive C a field x a end C" s" an inductive type has constructors" refused-with -> 14 true }T
+T{ s" structure C a constructor x a end C" s" a constructor stands in an inductive type" refused-with -> 14 true }T
+T{ s" inductive C constructor a b c end C" s" this value is left over: one statement" refused-with -> 26 true }T
+T{ s" def C := a deriving[ a ] b end C" s" this value is left over: only 'end'" refused-with -> 25 true }T
+T{ s" def C := a deriving[ a ] := end C" s" ':=' stands once" refused-with -> 25 true }T
+T{ s" def C := a deriving[ ] end C" s" a name must stand between" refused-with -> 21 true }T
+T{ s" def C := a deriving[ a ] deriving[ a ] end C" s" only 'end' stands here" refused-with -> 25 true }T
+T{ s" deriving[ a ]" s" 'deriving[' stands before the 'end'" refused-with -> 0 true }T
+
 T{ s" class C extends[ ] end C" s" what is extended is missing" refused-with -> 17 true }T
 T{ s" def f extends[ a ] := 1 end f" s" only a structure or a class" refused-with -> 6 true }T
 T{ s" class C a b end C" s" this value is left over: one statement at most" refused-with -> 8 true }T

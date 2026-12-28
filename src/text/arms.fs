@@ -98,10 +98,12 @@ bracket: struct-signs { }
   struct-signs newest-is? if last-step ?dup if comma part+ drop then then line+ ;
 \ The fields of a structure being declared: name, variables, type, and := and a value or
 \ none. Those behind it can name it, and it takes nothing there.
-: record? ( -- flag ) rd rd-record @ ;
+1 constant with-fields   2 constant with-constructors
+: record? ( -- flag ) rd rd-record @ 0<> ;
+: inductive? ( -- flag ) rd rd-record @ with-constructors = ;
 : field-closed ( -- )
   newest dup op-head @ swap op-word 2@ {: p a u :}
-  newest-forgotten  p field+  record? if a u local+ then ;
+  newest-forgotten  p field+  record? inductive? 0= and if a u local+ then ;
 : field-named ( -- )   \ field b, whose value has its name
   ?no-values  newest op-head @ first-part next-part
   s" ':=' and a value are missing before this word" ?refuse  field-closed ;
@@ -125,22 +127,39 @@ bracket: struct-signs { }
   field-signs newest-is? if ?field-done then
   struct-signs newest-is? 0= if false exit then
   sources-taken steps-done s" }" stands-for part+ true ;
-: field-begun ( | v "name" -- )   \ field
+: headed-open ( p "name" -- )   \ a field or constructor: what stands before its name
+  name-token {: p a u :}  p here-token part+ field-signs list-open
+  a u newest op-word 2! ;
+: ?field-here ( -- )
+  inductive? s" an inductive type has constructors, and no fields" ?refuse
   ?open  variable-open? record? 0= and
-  s" ':=' and a value are missing before this word" ?refuse
+  s" ':=' and a value are missing before this word" ?refuse ;
+: field-begun ( | v "name" -- )   \ field
+  ?field-here
   ?field-done  struct-signs newest-is? if sources-taken then  ?fields-open
-  name-token {: a u :}  here-token wrapped field-signs list-open  a u newest op-word 2! ;
+  0 closed whole headed-open ;
 \ A comment that documents the next field.
-: fields-open? ( -- flag ) record? rd rd-phase @ in-body = and ;
-: field-doc ( -- ) ?field-done ?fields-open comment-piece line+ ;
+: constructors-ahead? ( -- flag ) inductive? in-header? and ;
+: ?constructors-begin ( | T -- )   \ Lean needs no `where` before them
+  constructors-ahead? if
+    ?header statement-taken in-body rd rd-phase !
+    0 closed whole fields-signs arms-opened then ;
+: constructor-begun ( | T "name" -- )   \ constructor
+  inductive? 0= s" a constructor stands in an inductive type" ?refuse
+  ?constructors-begin ?field-done ?fields-open  s" |" stands-for wrapped headed-open ;
+: fields-open? ( -- flag )
+  record? rd rd-phase @ in-body = and constructors-ahead? or ;
+: field-doc ( | T -- ) ?constructors-begin ?field-done ?fields-open comment-piece line+ ;
 
 \ ---- := and end.
 : any-assigned ( | T -- ) fact-header if fact-assigned else assigned then ;
 \ (`:= by` has no by-end: `end NAME` closes both.)
-: any-ended ( | v "name" -- )
-  between? if block-named exit then  steps-ended-here ?equations-done
+: parts-ended ( | v -- | v )   \ the last steps, equation or field, and all fields
+  steps-ended-here ?equations-done
   field-signs newest-is? record? or if ?field-done then
-  fields-signs newest-is? if ?no-values steps-done then
+  fields-signs newest-is? if ?no-values steps-done then ;
+: any-ended ( | v "name" -- )
+  between? if block-named exit then  parts-ended
   fact-signs newest-is? if fact-ended else declaration-ended then ;
 text-close
 base !   \ the BASE this file was loaded with

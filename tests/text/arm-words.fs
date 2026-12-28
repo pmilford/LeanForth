@@ -82,7 +82,18 @@ T{ s" declaration[ declModifiers[ ] structure[ classTk[ 'class ] declId[ t null[
    s\" class t\nwhere\n  field y B := by by-a\nend t" becomes -> true }T
 T{ s" declaration[ declModifiers[ ] structure[ classTk[ 'class ] declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ ] null[ 'where null[ ] structFields[ null[ structSimpleBinder[ declModifiers[ null[ docComment[ '/-- 'd-/ ] ] null[ ] ] y optDeclSig[ null[ ] null[ typeSpec[ ': B ] ] ] null[ ] ] ] ] ] optDeriving[ null[ ] ] ] ]"
    s\" class t\nwhere\n  /-- d-/\n  field y B\nend t" becomes -> true }T
-\ No words: deriving, a named parent, := for where, a constructor, ( x : A ), an attribute, others.
+\ inductive, its constructors, and deriving behind any declaration.
+T{ s" declaration[ declModifiers[ ] inductive[ 'inductive declId[ t null[ ] ] optDeclSig[ null[ ] null[ typeSpec[ ': A ] ] ] null[ ] null[ ctor[ null[ ] '| declModifiers[ null[ ] null[ ] ] one optDeclSig[ null[ ] null[ ] ] ] ctor[ null[ ] '| declModifiers[ null[ ] null[ ] ] y optDeclSig[ null[ ] null[ typeSpec[ ': B ] ] ] ] ] null[ ] optDeriving[ null[ 'deriving null[ derivingClass[ null[ ] A ] ', derivingClass[ null[ ] B ] ] ] ] null[ ] ] ]"
+   s\" inductive t\n  A\n  constructor one\n  constructor y B\nderiving[ A B ]\nend t" becomes
+   s" declaration[ declModifiers[ ] inductive[ 'inductive declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ 'where ] null[ ctor[ null[ ] '| declModifiers[ null[ ] null[ ] ] one optDeclSig[ null[ ] null[ ] ] ] ] null[ ] optDeriving[ null[ ] ] null[ ] ] ]"
+   s\" inductive t\nwhere\n  constructor one\nend t" becomes -> true true }T
+T{ s" declaration[ declModifiers[ ] structure[ classTk[ 'class ] declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ ] null[ ] optDeriving[ null[ 'deriving null[ derivingClass[ null[ ] A ] ] ] ] ] ]"
+   s\" class t\nderiving[ A ]\nend t" becomes -> true }T
+T{ s" declaration[ declModifiers[ ] inductive[ 'inductive declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ ': ] null[ ] null[ ] optDeriving[ null[ ] ] null[ ] ] ]" wordless -> true }T
+T{ s" declaration[ declModifiers[ ] inductive[ 'inductive declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ ] null[ ] null[ x ] optDeriving[ null[ ] ] null[ ] ] ]" wordless -> true }T
+T{ s" declaration[ declModifiers[ ] inductive[ 'inductive declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ ] null[ ctor[ null[ ] '| declModifiers[ null[ ] x ] one optDeclSig[ null[ ] null[ ] ] ] ] null[ ] optDeriving[ null[ ] ] null[ ] ] ]" wordless -> true }T
+T{ s" declaration[ declModifiers[ ] inductive[ 'inductive declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ ] null[ ] null[ ] optDeriving[ null[ 'deriving null[ derivingClass[ x A ] ] ] ] null[ ] ] ]" wordless -> true }T
+\ No words: a named parent, := for where, a constructor, ( x : A ), an attribute, others.
 T{ s" declaration[ declModifiers[ ] structure[ classTk[ 'class ] declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ ] null[ ] optDeriving[ null[ x ] ] ] ]" wordless -> true }T
 T{ s" declaration[ declModifiers[ ] structure[ classTk[ 'class ] declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ extends[ 'extends null[ structParent[ null[ x ] A ] ] null[ ] ] ] null[ ] optDeriving[ null[ ] ] ] ]" wordless -> true }T
 T{ s" declaration[ declModifiers[ ] structure[ classTk[ 'class ] declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] null[ ] null[ ':= null[ ] structFields[ null[ ] ] ] optDeriving[ null[ ] ] ] ]" wordless -> true }T

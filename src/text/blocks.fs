@@ -8,6 +8,7 @@
 \   lifted ( n T | n T h -- )     by-lift by-lift-using
 \   depth-named depth-patterned ( | n -- )   1 by-ext: x, 1 by-ext[ x y ]: Lean's : 1
 \   named-of-type ( | T c-addr u "name" -- )   by_contra! h, or by_contra! h : T
+\   cleared-except ( "names ]" -- )   by-clear-except[ x y ]: clear * - x y
 \   setting-given ( v "name" -- )   100 setting: maxSteps, in the list of a step
 \   discharger-begun ( -- )       disch[ steps ], there too, up to its ]
 \
@@ -71,6 +72,11 @@ bracket: discharger-signs disch[ ]
 : depth-named ( | n "x" -- ) ?depth s" ext" stands-for wrapped named depth-behind step+ ;
 : depth-patterned ( | n "patterns ]" -- )
   ?depth s" ext" stands-for wrapped patterns-to depth-behind step+ ;
+
+\ by-clear-except[ x y ] is clear * - x y; by-clear-except[ ] keeps what the goal needs.
+: cleared-except ( "names ]" -- )
+  ?steps ?no-values  s" clear" stands-for wrapped s" *" stands-for part+
+  s" -" stands-for part+  known-names-to step+ ;
 
 \ ---- Settings of a step with a value: (maxSteps := 100), (disch := simp).
 : ?in-list ( -- )

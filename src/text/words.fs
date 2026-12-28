@@ -328,6 +328,10 @@ term-forms ' tuple-out has-words tuple
 : indexed-out ( stx -- )
   dup 0 child-of operand-out  2 child-of operand-out  ['] indexed sign-say ;
 term-forms ' indexed-out has-words term__[_]
+: adjoined-out ( stx -- )   \ K⟮x, y⟯
+  dup 0 child-of operand-out  ['] adjoined-begun say
+  2 child-of ['] term-out items-each  ['] adjoined say ;
+term-forms ' adjoined-out has-words term_⟮_,,⟯
 : dot-name-out ( stx -- )
   stx-text 2dup dot-name? 0= ?words  ticked-out ;
 term-forms ' dot-name-out has-words dotIdent
@@ -559,9 +563,10 @@ value-forms ' simple-value-out has-words declValSimple
 : value-out ( stx -- ) dup value-forms form-in execute ;
 : end-word-out ( c-addr u -- )
   0 fresh-line max-n comments-before  ['] any-ended say word-out ;
+defer derived-out ( stx -- )   \ structure-words.fs
 : signature+value-out ( stx n -- )   \ its parts from the n-th on
   {: d at :}  d at child-of signature-out  d at 1+ child-of value-out
-  d children# at 2 + ?do d i child-of leaves# ?words loop ;
+  d children# at 2 + ?do d i child-of derived-out loop ;
 : definition-out ( stx -- )
   dup 0 child-of leaf-text word-out  dup 1 child-of named-out  dup 2 signature+value-out
   1 child-of 0 child-of leaf-text end-word-out ;
