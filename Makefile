@@ -1369,6 +1369,7 @@ $(LISTED_PARTS):
 test-text:
 	$(RUN) $(GFORTH) tests/text/piece.fs
 	$(RUN) $(GFORTH) tests/text/read.fs
+	$(RUN) $(GFORTH) tests/text/write.fs
 	$(RUN) $(GFORTH) tests/text/words.fs
 	$(RUN) $(GFORTH) tests/text/lean.fs
 test-elab-text: RUN := timeout 3600

@@ -180,13 +180,14 @@
         "type": "object",
         "additionalProperties": false,
         "required": ["file", "written"],
-        "oneOf": [{"required": ["commands", "inWords", "inLean", "comments"]}, {"required": ["reason"]}],
+        "oneOf": [{"required": ["commands", "inWords", "inPart", "inLean", "comments"]}, {"required": ["reason"]}],
         "properties": {
           "file": {"type": "string", "description": "the LeanForth text's name"},
           "written": {"type": "boolean"},
           "commands": {"type": "integer", "minimum": 0},
           "inWords": {"type": "integer", "minimum": 0, "description": "the commands that stand wholly in LeanForth's words"},
-          "inLean": {"type": "integer", "minimum": 0, "description": "those with Lean text between lean[ and ]lean"},
+          "inPart": {"type": "integer", "minimum": 0, "description": "those in words with a part in Lean, between lean[ and ]lean"},
+          "inLean": {"type": "integer", "minimum": 0, "description": "those that stand whole in Lean, between lean[ and ]lean"},
           "comments": {"type": "integer", "minimum": 0, "description": "the comments on the module, which are among no other number"},
           "reason": {"type": "string", "description": "why there is no text"}
         }

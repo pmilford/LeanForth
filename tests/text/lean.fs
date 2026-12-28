@@ -463,6 +463,14 @@ T{ s\" -- h\nx a ." 6 s\" -- h\nx \nlean[ a . ]lean" written= -> true }T
 T{ s\" \n" 0 s\" \n" written= tallies -> true 0 0 true }T
 \ In words, when they come back: a comment on the module; else in Lean, and what was tried is gone.
 T{ s" /-! x -/ a ." 0 s\" /-! x -/ \nlean[ a . ]lean" written= -> true }T
+\ Words begin their line; the Lean text that takes their place keeps the blanks before it.
+T{ s\" \n  /-! x -/ \n   /-! a ." 1 s\" \n/-! x -/ \n   lean[ /-! a . ]lean" written= -> true }T
+\ What a command counts as: the reader has read it back, with a Lean text in it or without.
+: counts-as ( c-addr u -- worded? mixed? )
+  0 command-read drop  s" a" tree-of dup worded-count swap dec
+  dup wt wt-worded = swap wt wt-mixed = ;
+T{ s" namespace A" counts-as  s\" example lean[ a ]lean := lean[ b ]lean end example" counts-as -> true false false true }T
+T{ s" /-! x -/" tree-of dup worded-count swap dec wt wt-comments = -> true }T
 \ The column counts characters, and a Lean text of several lines begins there.
 T{ s\" x\n πa\n b . c ." 2 s\" x\n lean[\n πa\n b .\n]lean \nlean[ c . ]lean" written= -> true }T
 \ #exit ends the text, with a word on it.
@@ -485,7 +493,7 @@ T{ ' file-once leaked-by ' empty-once leaked-by = -> true }T
 : numbers ( -- put worded lean comments ) wt wt-put @ wt wt-worded @ wt wt-lean @ wt wt-comments @ ;
 s" a . b ." 0 file-read
 T{ true wt wt-put ! 2 wt wt-comments ! said-text heard numbers wt wt-why @ -> true 0 2 2 0 }T
-T{ ' .text-end >string-execute s\" LeanForth text written: out.lf, 2 commands: 0 in words, 2 whole in Lean between lean[ and ]lean; and 2 comments on the module\n" str= -> true }T
+T{ ' .text-end >string-execute s\" LeanForth text written: out.lf, 2 commands: 0 in words, 0 in words with a part in Lean, 2 whole in Lean between lean[ and ]lean; and 2 comments on the module\n" str= -> true }T
 s" BAD ." 0 file-read
 T{ said-text heard numbers s" at 1:0: Lean's parser reports an error behind this place" why= -> false 0 0 0 true }T
 T{ ' .text-end >string-execute s" no LeanForth text was written: at 1:0:" string-prefix? -> true }T

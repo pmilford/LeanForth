@@ -217,18 +217,18 @@ T{ s" src" may-replace? -> false }T   \ a folder
 \ lines and the status; and the process of --separate gets the name.
 : line-of ( c-addr u -- ) 0 item printed-kept ;
 : finished ( k -- ) >r s" " 0 s" fine" r> item item-done ;
-: said-one ( -- c-addr u ) s\" hello\n{\"text\":{\"file\":\"f\",\"written\":true,\"commands\":5,\"inWords\":2,\"inLean\":3,\"comments\":1}}\n" ;
+: said-one ( -- c-addr u ) s\" hello\n{\"text\":{\"file\":\"f\",\"written\":true,\"commands\":9,\"inWords\":2,\"inPart\":4,\"inLean\":3,\"comments\":1}}\n" ;
 s\" A/b.lean\nc.lean\nd.lf" names-code drop  json-tools-made  said-one line-of  0 finished 1 finished 2 finished
 T{ 0 item it-printed @ string-text s\" hello" compare -> 0 }T
-T{ 0 record s\" \"text\":{\"file\":\"f\",\"written\":true,\"commands\":5,\"inWords\":2,\"inLean\":3,\"comments\":1}," holds
+T{ 0 record s\" \"text\":{\"file\":\"f\",\"written\":true,\"commands\":9,\"inWords\":2,\"inPart\":4,\"inLean\":3,\"comments\":1}," holds
    1 record s\" \"text\":null," holds 2 record s\" \"text\":null," holds -> true true true }T
-T{ texts-summed -> 2 3 1 }T
+T{ texts-written  wt wt-worded texts-sum  wt wt-mixed texts-sum  wt wt-lean texts-sum -> 1 2 4 3 }T
 : texts-said ( -- c-addr u ) ['] .texts >string-execute ;
-T{ texts-said s\" b.lf, 5 commands: 2 in words, 3 whole in Lean between lean[ and ]lean; and 1 comments on the module\n" holds
+T{ texts-said s\" b.lf, 9 commands: 2 in words, 4 in words with a part in Lean, 3 whole in Lean between lean[ and ]lean; and 1 comments on the module\n" holds
    texts-said s\" no LeanForth text was written: the file's process did not say that it was\n" holds
-   texts-said s\" LeanForth texts written: 1; of their commands 2 in words, 3 whole in Lean\n" holds -> true true true }T
+   texts-said s\" LeanForth texts written: 1; of their commands 2 in words, 4 in words with a part in Lean, 3 whole in Lean\n" holds -> true true true }T
 : json-counts ( -- c-addr u ) [: j-open j-counts-all j-close ;] >string-execute ;
-T{ json-counts s\" \"textsWritten\":1,\"inLean\":3,\"inWords\":2," holds -> true }T
+T{ json-counts s\" \"textsWritten\":1,\"inWords\":2,\"inPart\":4,\"inLean\":3," holds -> true }T
 T{ cli-worst off worst-coded cli-worst @ -> exit-undecided }T
 T{ command-of s"  -o " holds  command-of s" --write-over" holds  true el el-over ! command-of s" --write-over" holds
    el el-over off -> true false true }T
@@ -236,7 +236,7 @@ T{ command-of s"  -o " holds  command-of s" --write-over" holds  true el el-over
 s\" A/b.lean" names-code drop  json-tools-made  said-one line-of  0 finished
 T{ cli-worst off worst-coded cli-worst @ -> 0 }T
 s\" A/b.lean" names-code drop  json-tools-made  said-one 9 - line-of  0 finished
-T{ 0 record s\" \"text\":null," holds texts-summed -> true 0 0 0 }T
+T{ 0 record s\" \"text\":null," holds texts-written wt wt-worded texts-sum -> true 0 0 }T
 \ Without -o no record speaks of a text.
 T{ s" A.lean" listed drop json-tools-made said-one line-of 0 finished 0 record s\" ,\"text\":" holds
    ' .texts >string-execute nip -> false 0 }T

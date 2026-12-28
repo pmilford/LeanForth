@@ -556,14 +556,13 @@ end-structure
 : t-file ( item -- )
   {: it :}  it it-file @ string-text .text ." : " it it-short @ string-text type
   ."  (status " it it-status @ .decimal ." )" cr ;
-\ The sum over all texts, and how many there are.
-: text-summed ( words lean n -- words' lean' n' )
-  wt wt-put @ 0= if exit then  1+ >r  wt wt-lean @ +  swap wt wt-worded @ + swap  r> ;
-: texts-summed ( -- words lean n ) 0 0 0 ['] text-summed with-texts ;
+\ How many texts there are, and the sum of a field of wt over them.
+: texts-written ( -- n ) 0 [: wt wt-put @ 0<> - ;] with-texts ;
+: texts-sum ( addr -- n ) 0 [: wt wt-put @ if over @ + then ;] with-texts nip ;
 : .texts ( -- )
   texts? 0= if exit then  [: ."   " .text-end ;] with-texts
-  texts-summed ." LeanForth texts written: " .decimal
-  ." ; of their commands " swap .decimal ."  in words, " .decimal ."  whole in Lean" cr ;
+  ." LeanForth texts written: " texts-written .decimal  ." ; of their commands "
+  wt wt-worded texts-sum  wt wt-mixed texts-sum  wt wt-lean texts-sum .shares cr ;
 : .checked ( -- )
   ." ; each checked "
   al al-separate @ if ." in a process of its own" else ." in this run" then cr ;
@@ -594,7 +593,9 @@ end-structure
   s" libraryFault" jw jw-key library-broken? jw jw-bool ;
 : j-counts-all ( -- )
   j-library  items# s" files" j-n  0 with-status s" status0" j-n
-  texts? if texts-summed s" textsWritten" j-n  s" inLean" j-n  s" inWords" j-n then
+  texts? if
+    texts-written s" textsWritten" j-n  wt wt-worded texts-sum s" inWords" j-n
+    wt wt-mixed texts-sum s" inPart" j-n  wt wt-lean texts-sum s" inLean" j-n then
   cli-worst @ s" status" j-n ;
 \ (An empty line, also after a line left open: code of a file can have written lines like
 \ these before them.)

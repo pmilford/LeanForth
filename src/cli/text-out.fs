@@ -28,7 +28,8 @@ begin-structure /written
   field: wt-at           \ the Lean file is written up to here
   field: wt-ended        \ true: to its end
   field: wt-why          \ why nothing more is written, a String, or 0
-  field: wt-worded       \ the commands in words,
+  field: wt-worded       \ the commands wholly in words,
+  field: wt-mixed        \ those in words with a part in Lean,
   field: wt-lean         \ those whole in Lean,
   field: wt-comments     \ and the comments on the module
   field: wt-put          \ true: FILE.lf is written
@@ -70,13 +71,14 @@ end-structure
 : lean-tried ( stx c-addr u column -- flag )
   text-made nip {: k :}  in-lean  k comes-back? ;
 : comment? ( stx -- flag ) s" moduleDoc" kind-is? ;
-: counted-as ( stx worded? -- )
-  0= if drop 1 wt wt-lean +! exit then
-  1 swap comment? if wt wt-comments else wt wt-worded then +! ;
+\ (The reader has just read the command back: it knows how many Lean texts are in it.)
+: worded-count ( stx -- addr )
+  comment? if wt wt-comments exit then  lean-parts if wt wt-mixed else wt wt-worded then ;
+: counted-as ( addr -- ) 1 swap +! ;
 : command-out ( stx from to -- )
   {: stx from to :}  from to input-between {: a u :}  to wt wt-at !
-  stx words-tried if stx true counted-as exit then
-  stx a u from input-text drop column-in lean-tried if stx false counted-as exit then
+  stx words-tried if stx worded-count counted-as exit then
+  stx a u from input-text drop column-in lean-tried if wt wt-lean counted-as exit then
   s" the command does not come back as it was" from unwritten-at ;
 
 \ ---- The whole file, as Lean's loop goes through it.
@@ -143,11 +145,14 @@ end-structure
   out-file may-replace? 0= if out-file kept-text wt wt-why ! exit then
   mark-out  text-made into-file if true wt wt-put ! exit then
   s" the file cannot be written" msg-new wt wt-why ! ;
-: commands# ( -- n ) wt wt-worded @ wt wt-lean @ + ;
+: commands# ( -- n ) wt wt-worded @ wt wt-mixed @ + wt wt-lean @ + ;
+: .shares ( words mixed lean -- )
+  rot .decimal ."  in words, " swap .decimal ."  in words with a part in Lean, "
+  .decimal ."  whole in Lean" ;
 : t-written ( -- )
   ." LeanForth text written: " out-file .text ." , " commands# .decimal ."  commands: "
-  wt wt-worded @ .decimal ."  in words, " wt wt-lean @ .decimal
-  ."  whole in Lean between lean[ and ]lean; and " wt wt-comments @ .decimal
+  wt wt-worded @ wt wt-mixed @ wt wt-lean @ .shares
+  ."  between lean[ and ]lean; and " wt wt-comments @ .decimal
   ."  comments on the module" cr ;
 : why-unwritten ( -- c-addr u )
   wt wt-why @ ?dup if string-text else s" the file was not read to its end" then ;
@@ -156,6 +161,7 @@ end-structure
 \ Its fields, but for the first two.
 : j-put ( -- )
   commands# s" commands" j-n  wt wt-worded @ s" inWords" j-n
+  wt wt-mixed @ s" inPart" j-n
   wt wt-lean @ s" inLean" j-n  wt wt-comments @ s" comments" j-n ;
 : j-text-out ( -- )
   j-open s" text" jw jw-key jw jw-open-object
@@ -194,7 +200,8 @@ end-structure
 : reason! ( c-addr u -- ) msg-new wt wt-why held! ;
 : said-read ( object view -- )
   {: o v :}  c" written" o v said-true? wt wt-put !
-  c" inWords" o v said-n wt wt-worded !  c" inLean" o v said-n wt wt-lean !
+  c" inWords" o v said-n wt wt-worded !  c" inPart" o v said-n wt wt-mixed !
+  c" inLean" o v said-n wt wt-lean !
   c" comments" o v said-n wt wt-comments !
   c" reason" o v json-find if v json-text@ reason! then ;
 order- order-
