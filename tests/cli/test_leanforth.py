@@ -2287,12 +2287,17 @@ def pinned_digest(*args):
 # which gave the digest pinned before, with the label taken out and the
 # version read as 0.4, equals this build's report member by member
 # ("measured" left out).
+# Fifteen of them are re-pinned after the kernel's tables became Lean's (2026-12-27,
+# ADR 0014 Amendment 13): only the steps moved, fewer in every declaration but one
+# (number 46 of reexport/kinds.ndjson, 391 for 389), and the numbers of terms in
+# diagnostics; every verdict, diagnostic and count is unchanged (each of the 26 reports
+# compared field by field with main 305c9456d's).
 PINNED = {
-    "tests/reference/composition.ndjson": "2e99beb93733fe3c",
-    "tests/reference/constant-fixture.ndjson": "3e777d5fc8f5ff2c",
-    "tests/cli/chain.ndjson": "268dac385bac9a60",
-    "tests/cli/inductive.ndjson": "9747bfdf954a0d32",
-    "tests/cli/unfold.ndjson": "9e60570bde0484f1",  # CK
+    "tests/reference/composition.ndjson": "e522db620fb6ddf8",
+    "tests/reference/constant-fixture.ndjson": "e4c727bb835ac9e7",
+    "tests/cli/chain.ndjson": "b1f8b7b04071cc6a",
+    "tests/cli/inductive.ndjson": "3b4de166db6cbb98",
+    "tests/cli/unfold.ndjson": "03d81b9359c06390",  # CK
     f"{CASES}/composition-wrong-argument.ndjson": "f0a9dc145b6000df",
     f"--no-manifest {CASES}/composition-wrong-argument.ndjson": "f840d07c81e64bde",
     f"--no-manifest {CASES}/composition-postulate.ndjson": "1e03b3224287bf78",
@@ -2301,23 +2306,23 @@ PINNED = {
     "--no-manifest README.md": "37b9bcecc9e4fa22",
     "tests/cli/no-such.ndjson": "9bb0bf1002d40192",
     "--no-manifest tests/cli/composition-huge-number.ndjson": "b04f25902757c91e",
-    "--no-manifest tests/core/reexport/kinds.ndjson": "ccfb4f5380d614c7",  # IO, R5, MO
+    "--no-manifest tests/core/reexport/kinds.ndjson": "adefed54ae154844",  # IO, R5, MO
     f"--fuel 0 {FIXTURE}": "f935e2d2bf3631d9",
     f"--no-manifest {EMPTY_BLOCK}": "e14d55a114b54710",
-    "tests/cli/sharing.ndjson": "9109a215328715cc",  # re-pinned (IO)
-    "tests/cli/sharing-universe.ndjson": "76371ee25566bc72",  # re-pinned (IO)
-    "tests/cli/nested.ndjson": "1dd14a85b734d07b",  # re-pinned, see above; R5, MO
-    "tests/cli/irrelevance.ndjson": "3fb3676909ac5430",
+    "tests/cli/sharing.ndjson": "e1b21f61f90a0373",  # re-pinned (IO)
+    "tests/cli/sharing-universe.ndjson": "f39e5dc52e2dbcb0",  # re-pinned (IO)
+    "tests/cli/nested.ndjson": "d6f9ae48d93f6d3d",  # re-pinned, see above; R5, MO
+    "tests/cli/irrelevance.ndjson": "555e877268a8c86b",
     f"--no-manifest {CASES}/composition-literal.ndjson": "ecaba8d3d589abce",
     # tests/cli/shared-depths.lean P4's exports (agent R5, ADR 0014 Amendment 9):
     # 48-argument spines typed aside; accepted with 15,749 units, and rejected.
-    f"--no-manifest {CASES}/spine-good.ndjson": "e65bf7bfd762e240",
-    f"--no-manifest {CASES}/spine-bad.ndjson": "2d15817e2ca7834c",
-    f"--no-manifest {CASES}/infer-only.ndjson": "2104f0c7dc5178ad",  # CK
+    f"--no-manifest {CASES}/spine-good.ndjson": "140dfbced4715921",
+    f"--no-manifest {CASES}/spine-bad.ndjson": "2aa1e8dd94f6d5ec",
+    f"--no-manifest {CASES}/infer-only.ndjson": "40ec301b7e1c88aa",  # CK
     # P6 (agent CT, review rvCK 3): the fourteen probe rows, p6all.
-    f"--no-manifest {CASES}/infer-only-p6.ndjson": "d9b652cecb9cbae4",
+    f"--no-manifest {CASES}/infer-only-p6.ndjson": "c77ad74ebd7e9992",
     "--no-manifest tests/core/check-block-cases/primitive.string-opaque-expansion.ndjson":
-        "e6d37fe6c3a1830f",  # re-pinned (IO, R5)
+        "097358fe042d8e50",  # re-pinned (IO, R5)
 }
 
 

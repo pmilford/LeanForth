@@ -1328,6 +1328,8 @@ get-order  lf-text-private order+  lf-text order+
   mk-empty-array tx tx-order !  1 1 tx tx-by-name memo-init drop
   0 box env @ 0 environment 77 box whole-env tx tx-imports !  true tx tx-ended !  3 tx tx-lean !  lf-records ;
 : read-short ( -- ) false tx tx-ended ! ;
+: read-twice ( -- )   \ the one record of the text stands in its list twice
+  tx tx-order @ dup 0 array-get-core counted array-push tx tx-order ! ;
 set-order
 \ (The records are made when the front end has run, before the report.)
 : lf-file ( -- ) file' @ execute text-read ;
@@ -1360,6 +1362,9 @@ T{ ' proves-t s" is not declared in this header" lf-says -> 0 false }T
 T{ ' proves-t s" accepted: 1" lf-says ' proves-t s" error: the text declares lost, but the file made no such constant; nothing of the file counts" lf-says
    -> 5 false 5 true }T
 ' read-short is lf-records  T{ ' proves-t s" internal fault; nothing of the file counts" lf-says -> 5 true }T
+\ More read than made, though each that was read is made: that cannot be, so nothing counts.
+: one-twice ( -- ) binds-first read-twice ;   ' one-twice is lf-records
+T{ ' proves-t s" internal fault; nothing of the file counts" lf-says -> 5 true }T
 ' noop is lf-records
 
 \ The Environment that prints: the constants of the finished file in the imports' kernel
@@ -1441,6 +1446,7 @@ mk-empty-array used-names' !
 T{ ' proves-t s" accepted" lf-says last-option s" pp.coercions.types=true" compare option# -> 0 true 0 5 }T
 T{ prop s" p" true printed-one option# -> 5 }T
 T{ C-of s" ok" true printed-one option# -> 5 }T
+T{ s" D" cst s" c" true printed-one option# -> 5 }T   \ (D is a constant and no class)
 T{ numbers s" instOfNatNat" true printed-one option# -> 5 }T
 \ An instance of the imports that nobody declared: every argument is shown.
 T{ C-of s" c" true printed-one s" pp.explicit=true" last-is? option# -> true 6 }T
