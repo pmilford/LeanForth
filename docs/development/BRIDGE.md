@@ -510,7 +510,8 @@ a better status for its file than it deserves. `--compare-all` finds that, as it
   every word that reads a slot's axioms (`unlisted?`, `.axiom`, `j-axiom`).
 - `settle` runs as for every file, with a rule of its own for the imports' slots (`imports-shown`; the other two are `imports-real` after pass 2 and
   `imports-whole` in a file without the header). The object that a declaration's name meant in pass 1 (`meant`) must be the final Environment's; the
-  slot's constant must be what the module's data shows, the data that Lean read (header field 6), or the axiom in place of it; a slot that the file does not
+  slot's constant must be what the module's data shows, the data that Lean read (header field 6), or the axiom in place of it, or a theorem that a later module shows and that the module named hides
+  with the same proof (`hidden-twin?`); a slot that the file does not
   see must be the axiom in place of the private part's constant.
 - The modules are those of the file's text: `imports-believed` asks `text-imports?` (above) before it reads one, else status 2.
 - The index of the modules is made once, over the Environment that the file's own import made (`parts-ready`, `file-kenv`), so an environment that Lean code of the file imports itself

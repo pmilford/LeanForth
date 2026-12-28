@@ -1708,6 +1708,68 @@ T{ ' of-none-numbered trusted 3drop  s" it" nm 9 shown-in?  s" it" nm 0 shown-in
   world{ true exported-view!  s" P" nm prop it-thm dup dup inc 1 md-part swap 1 md-part module+
   0 box env !  id-proof it-thm env+  by-it  1 ends-with ;
 T{ ' seen-whole s\" \nt: accepted on trust; axioms seen: none; uses 1 imported constants, 0 of them believed" trusted-says -> 6 true }T
+\ Two modules have the theorem, each with a proof of its own: P hides it behind an axiom, Q,
+\ read later, shows it whole, as Init.Data.NeZero and Init.ByCases do with ite.congr_simp.
+\ The file has Q's theorem, and Lean names P for it. They are one theorem when the proofs are
+\ one too (compare.fs's one-declared?): what the kernel checked is then what P hides, and
+\ rests on the same axioms.
+: twice-held ( main1 private1 cinfo2 -- )
+  {: m p c :}  world{ true exported-view!
+  s" P" nm m 1 md-part p 1 md-part module+
+  s" Q" nm c dup dup inc 1 md-part swap 1 md-part module+ ;
+: shown-it ( -- cinfo ) s" it" it-type 0 ax ci ;
+: held-twice ( proof1 proof2 -- )
+  it-thm >r it-thm shown-it swap r> twice-held  by-it 1 ends-with ;
+: another-proof ( -- e )   \ fun p x => (fun y => y) x
+  prop 0 bv  1 bv 0 bv lam 0 bv app  lam lam ;
+: one-proof ( -- ) id-proof id-proof held-twice ;
+T{ ' one-proof s\" \nt: accepted on trust; axioms seen: none; uses 1 imported constants, 0 of them believed, not checked\n" trusted-says
+   ' one-proof s\" \nt: accepted; axioms: none; uses 1 imported constants, all checked in this run\n" as-module
+   -> 6 true 0 true }T
+\ With another proof there, a true one or a false one, it is not known to be the same.
+: not-its ( -- c-addr u )
+  s\" \nt: not supported yet by LeanForth: it uses 'it', which is not what its module holds\n" ;
+: other-hidden ( -- ) another-proof id-proof held-twice ;
+: false-hidden ( -- ) prop id-proof held-twice ;
+T{ ' other-hidden not-its trusted-says ' false-hidden not-its trusted-says -> 2 true 2 true }T
+\ A false proof that is shown is checked, and nothing over it accepted, whether P hides the
+\ same one or not. (The refusal is told as every one over what the file sees.)
+: false-shown ( -- ) id-proof prop held-twice ;
+: false-both ( -- ) prop prop held-twice ;
+: unchecked-it ( xt -- n flag )
+  s\" \nt: not supported yet by LeanForth: it uses the imported 'it', which LeanForth cannot check" trusted-says ;
+T{ ' false-shown unchecked-it ' false-both unchecked-it -> 2 true 2 true }T
+\ (In full the proof that the file sees is refused as the import's fault.)
+T{ ' false-shown s\" \nt: rejected: it uses the imported 'it'" as-module -> 1 true }T
+\ P hides a constant of another type, a true axiom, or an unsafe definition of that proof.
+: hides-instead ( cinfo -- ) shown-it swap id-proof it-thm twice-held  by-it 1 ends-with ;
+: hides-other-type ( -- ) s" it" type0 id-proof thm ci hides-instead ;
+: hides-true-axiom ( -- ) shown-it hides-instead ;
+: hides-unsafe-one ( -- ) s" it" it-type id-proof 0 def ci hides-instead ;
+\ P shows an axiom of another statement than it hides, or an unsafe one.
+: shows-instead ( cinfo -- ) id-proof it-thm id-proof it-thm twice-held  by-it 1 ends-with ;
+: shows-other-type ( -- ) s" it" type0 0 ax ci shows-instead ;
+: shows-unsafe ( -- ) s" it" it-type 1 ax ci shows-instead ;
+: two-its ( xt -- n flag )
+  s\" \nt: not supported yet by LeanForth: it uses the imported 'it': two constants named 'it', in P and Q\n" trusted-says ;
+T{ ' hides-other-type two-its ' hides-true-axiom two-its ' hides-unsafe-one two-its
+   -> 2 true 2 true 2 true }T
+T{ ' shows-other-type not-its trusted-says ' shows-unsafe not-its trusted-says -> 2 true 2 true }T
+\ Lean code of the file that puts a theorem in the axiom's place: that proof is not P's.
+: put-instead ( proof -- )
+  id-proof with-it  0 box env !  it-thm env+  by-it 1 ends-with ;
+: made-by-code ( -- ) another-proof put-instead ;
+: copied-by-code ( -- ) id-proof put-instead ;
+T{ ' made-by-code not-its trusted-says
+   ' copied-by-code s\" \nt: accepted on trust; axioms seen: none; uses 1 imported constants, 0 of them believed" trusted-says
+   -> 2 true 6 true }T
+: with-hidden-def ( cinfo -- )
+  >r world{ true exported-view!  s" P" nm shown-it 1 md-part r> 1 md-part module+ ;
+\ Nor does a definition stand for the axiom that hides it, though it is the module's very own.
+: put-hidden-def ( -- )
+  s" it" it-type id-proof 1 def ci dup dup inc {: d :}  with-hidden-def
+  0 box env !  d env+  by-it 1 ends-with ;
+T{ ' put-hidden-def not-its trusted-says -> 2 true }T
 : lost-import ( -- ) id-proof with-it by-it  newest 0 box env ! env+  1 ends-with ;
 T{ ' lost-import s\" \nt: not supported yet by LeanForth: it uses 'it', which" trusted-says -> 2 true }T
 \ The same of an import that the file never names, under one that it does (sh := it).

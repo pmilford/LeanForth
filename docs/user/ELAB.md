@@ -391,7 +391,8 @@ imported constants: 18 reached; 16 checked as the file sees them, 2 believed, no
 - Where Lean's kernel stops with `unknown constant` at a constant that an import hides, the full check gives status 1 as Lean does, but this run knows the
   constant's statement and goes on: status 6, `accepted on trust` (cases `hidden-name-projected`, `hidden-name-asked` and `hidden-name-answered` of
   `tests/elab/modules.txt`). So it can also give another answer than Lean to code of the file that asks the kernel (`isDefEq`, `whnf`).
-- An imported definition that only the hidden parts make right is `not supported yet`, status 2, though the full check can give 0: nothing that the kernel refused is believed.
+- An imported definition that only the hidden parts make right is `not supported yet`, status 2, though the full check can give 0: nothing that the kernel refused is believed. `Mathlib/RingTheory/WittVector/Isocrystal.lean` is such a file: run it without the switch.
+- A theorem that two of the imports hold, hidden in the one and shown in the other (Lean makes `ite.congr_simp` so), is checked with the proof that is shown. It counts when the hidden proof is the same; with another one there the file gets status 2, `it uses 'x', which is not what its module holds`, and the full check decides.
 - A run that stops early tells what was refused until then, and nothing that was accepted.
 - With `--json`: `"verdict":"accepted on trust"`, `"proved":false`, `"axiomsSeen"` in place of `"axioms"`, `"importedBelieved"`; in the last object
   `"importsTrusted":true`, `"accepted":0` and `"acceptedOnTrust"`.
