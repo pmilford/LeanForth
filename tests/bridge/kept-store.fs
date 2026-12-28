@@ -47,6 +47,12 @@ T{ XY-rows write 2drop  XY idT# 0 40 a-row row-put drop  read silent? idT-row us
 \ What another run has written meanwhile is joined.
 T{ gone XY 0 1 21 a-row row-put drop write 2drop  XY idT# 0 20 a-row row-put drop write 2drop
    XY read silent? idT-row useT-row -> true 20 a-row 21 a-row }T
+\ But this run does not believe what it finds there when it writes: a file's code may have
+\ written it. The file has both, the row of this run before one of another day.
+T{ XY-rows write 2drop  XY  idT# 0 40 a-row row-put drop  write silent?  idT-row useT-row
+   XY read silent? idT-row useT-row -> true 40 a-row 0 true 40 a-row 21 a-row }T
+T{ XY-rows write 2drop  XY write silent? kept-any?  XY read silent? idT-row useT-row
+   -> true false true 20 a-row 21 a-row }T
 
 \ ---- Files that give nothing.
 : of-other? ( c-addr u -- flag ) s" another LeanForth, or other seeds, wrote its file" same$ ;

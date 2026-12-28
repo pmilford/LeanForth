@@ -163,9 +163,9 @@ Everything else is checked in every run: your own declarations, and the definiti
 $ bin/leanforth elab --seeds SEEDS --lean-path "$(lean --print-prefix)/lib/lean" --kept Good.lean     (the second run)
 
 ---- LeanForth's report ----
-em2: accepted; axioms: Classical.choice, propext, Quot.sound; uses 2 imported constants, 1 checked in this run, 1 proofs kept from earlier runs
+em2: accepted; axioms: Classical.choice, propext, Quot.sound; uses 2 imported constants, 1 checked in this run, 1 proofs kept from earlier checks
 accepted: 1 declarations; refused: 0
-imported constants: 6 reached; 5 checked in this run; of 1 theorems the statement was checked now and the proof in earlier runs, 2027-01-03
+imported constants: 6 reached; 5 checked in this run; of 1 theorems the statement was checked now and the proof in earlier checks, 2027-01-03
 development run: 1 kept proofs were believed. For the final check: elab --final FILE
 the checked proofs are kept for the next run in /home/you/.cache/leanforth/kept-0123456789ab.bin
 ```

@@ -35,6 +35,8 @@
         "final": {"type": "boolean", "description": "true: --final: each file by a final run of its own"},
         "files": {"type": "integer", "minimum": 1},
         "libraryConstants": {"type": "integer", "minimum": 0, "description": "only in-this-run: the imported constants that the run's library process checked, each once for all files, with the seven of Eq and the quotient that its session begins with"},
+        "libraryKept": {"type": "integer", "minimum": 1, "description": "elab --kept: the imported theorems whose statement was checked once for all files, and the proof before that; not among libraryConstants"},
+        "filesOverKept": {"type": "integer", "minimum": 1, "description": "elab --kept: the files whose reports have importedKept: proofs checked before were believed for them"},
         "libraryNotTaken": {"type": "integer", "minimum": 0, "description": "how often it did not take in one that a file needs (refused, or two constants of one name): such a file checks it itself"},
         "filesCheckedAgain": {"type": "integer", "minimum": 0, "description": "the files with checkedAgain"},
         "libraryFault": {"type": "boolean", "description": "the check of the library, or the planning of it, ended in a fault: the files without a report by then were checked each in a process of its own (way with-file in their lines)"},

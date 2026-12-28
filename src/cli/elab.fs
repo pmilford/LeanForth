@@ -177,7 +177,7 @@ begin-structure /el
   2 cells +field el-walked  \ whose they are: 1 + the slot, and its environment; or 0 0
   field: el-imported        \ how many of them are the imports'
   /slab +field el-axioms    \ those of them that are axioms, in slot order
-  field: el-proofs          \ those whose proof an earlier run checked (kept.fs)
+  field: el-proofs          \ those whose proof was checked earlier (kept.fs)
   field: el-row-axioms      \ and the axioms that these use, axiom-allowlist.fs's bits
 end-structure
 /el context-record: el
@@ -575,7 +575,7 @@ defer j-text-notes ( -- )  ' noop is j-text-notes
   dup ['] .axiom ['] .row-axiom .rests  .none ;
 : .some-kept ( -- )
   el el-imported @ el el-proofs @ tuck - .decimal ."  checked in this run, "
-  .decimal ."  proofs kept from earlier runs" ;
+  .decimal ."  proofs kept from earlier checks" ;
 : .how-checked ( -- )   \ those that imported# has just reached
   el el-proofs @ if .some-kept exit then
   trusting? if believed-reached# .decimal ."  of them believed, not checked"
@@ -937,7 +937,7 @@ texts-end constant cmp-texts
 : t-some-kept ( -- )
   ." imported constants: " reached# dup .decimal ."  reached; " kept# tuck - .decimal
   ."  checked in this run; of " .decimal ."  theorems the statement was checked now and "
-  ." the proof in earlier runs, " kept-days .days t-relaxed# cr ;
+  ." the proof in earlier checks, " kept-days .days t-relaxed# cr ;
 : t-not-kept ( -- )
   kept-why dup if ." kept proofs not used: " type cr else 2drop then
   kept-whole# ?dup if

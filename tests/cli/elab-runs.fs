@@ -412,7 +412,7 @@ s" elab-runs-kept" scratch-file 2constant store$
 : settled ( -- ) [: if drop then false ;] ['] source-unsure? replace-word ;
 : checked-now? ( -- flag )
   s\" \nt: accepted; axioms: none; uses 1 imported constants, all checked in this run\n" told? ;
-: believed? ( -- flag ) s"  0 checked in this run, 1 proofs kept from earlier runs" told? ;
+: believed? ( -- flag ) s"  0 checked in this run, 1 proofs kept from earlier checks" told? ;
 : written? ( -- flag )
   s" the checked proofs are kept for the next run in " told?  store$ told? and ;
 \ Such a run of status 0 checks the proof itself, and says why it keeps nothing.
@@ -490,6 +490,53 @@ T{ t{ using$ 0<>  s" accepted" told? -> true false }T
 : no-rows ( -- ) settled [: -1 throw ;] ['] rows-checked replace-word ;
 ' no-rows is before-run   store$ delete-file throw
 T{ s" no proof of an imported theorem was needed" nothing-kept -> true true false }T
+\ A list (--all --kept): the proof that the check of the first file made is believed for the
+\ second, and in the next run for both. (The double has no Eq, so the run has no library;
+\ tests/elab/elab_kept.py has.)
+: kept-list{ ( c-addr u -- ) listed{ s" --kept" arg+  kept-imports parsed-imports ! ;
+: two{ ( -- ) s\" t.lean\nu.lean\n" kept-list{ ;
+: over-kept? ( c-addr u -- flag )   \ how many files, as told
+  s\" \ndevelopment run: proofs checked before were believed for " told? >r told? r> and ;
+: none-over? ( -- flag ) s" development run" told? 0= ;
+: 1-over? ( -- flag ) s"  for 1 files. For the final check: elab --final --all LIST" over-kept? ;
+: 2-over? ( -- flag ) s"  for 2 files. For the final check: elab --final --all LIST" over-kept? ;
+: stored? ( -- flag ) store$ file-status nip 0= ;
+' settled is before-run   store$ delete-file drop
+T{ two{ using$  s" files: 2; with status 0: 2; each checked in this run" told?  1-over? written?
+   -> 0 true true true }T
+T{ two{ using$  2-over? written? -> 0 true true }T
+T{ two{ s" --json" arg+ using$  s\" \"filesOverKept\":2," told?  s\" \"importedKept\":1}" told?
+   s\" \n{\"format\":\"leanforth-elab-kept\"," told? -> 0 true true true }T
+\ (Files whose checks need a proof itself are checked again with it.)
+T{ two{ box$  s" files: 2; with status 0: 2;" told? -> 0 true }T
+T{ two{ s" --separate" arg+ s" --kept is not given with --separate" refused-as -> 4 true }T
+\ What the library believed is told of apart.
+: one-stated ( -- ) settled [: 1 ;] ['] library-stated# replace-word ;
+' one-stated is before-run
+T{ two{ using$
+   s\" \ntheorems whose statement was checked once for all files, and the proof before that: 1\n" told?
+   two{ s" --json" arg+ using$  s\" \"libraryKept\":1," told? -> 0 true 0 true }T
+\ Nothing can be kept: the same verdicts, and the reason once, at the end.
+' changed-own is before-run
+T{ two{ using$  none-over? written?  s\" \nno checked proof is kept: LeanForth's own source was changed" told?
+   -> 0 true false true }T
+\ A list that is stopped keeps what was written by then: when it is time, the rows go out
+\ after a file. (Here the user stops it when all are done and nothing is told.)
+: stopped-late ( -- ) settled  ['] stopped-there ['] all-told replace-word ;
+: always-due ( -- ) stopped-late [: true ;] ['] saving-due? replace-word ;
+store$ delete-file throw   ' stopped-late is before-run
+T{ two{ using$ stored? -> 5 false }T
+' always-due is before-run
+T{ two{ using$ stored? -> 5 true }T
+' settled is before-run
+T{ two{ using$ 2-over? -> 0 true }T
+\ What a file's code writes into the store while the list runs is believed by no file of it.
+: store-changed ( -- )
+  s" t.lean" named? el el-mark 2@ nip 0= and if s" gone" store$ written then ;
+' store-changed is by-name'
+T{ two{ using$  2-over? written? -> 0 true true }T
+' noop is by-name'
+T{ two{ using$  2-over? -> 0 true }T
 \ A check of the library that ended in a fault leaves the file without an answer; a system
 \ that makes no copies has no such run.
 : none-copied ( -- ) settled [: ;] ['] all-copied replace-word ;

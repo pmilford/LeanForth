@@ -234,6 +234,11 @@ T{ all-modules rows-checked kp kp-new slab-count -> true 0 }T
 kept-gone
 T{ rows-checked  message told$ nip  3 cells s" the report" nip + -> 3 cells 10 + dup }T
 T{ kept-on? -> false }T
+\ A process that goes on: what it accepted itself has rows, used from now on, and none is
+\ left to hand over. (Without a theorem accepted there is none, and rows stay unused.)
+T{ all-modules drop session-anew rows-kept-here kept-on? kept-any? -> false false }T
+T{ X s" idT" cst planned rows-kept-here  kept-on? kept-any? kp kp-new slab-count
+   -> true true true 0 }T
 \ Nor for what the session cannot vouch for: a theorem whose axioms cannot be told, one that
 \ was not accepted, one that no module's constant stands for. (Slot 7 is idT, of module 0;
 \ a use within its own block says nothing.)

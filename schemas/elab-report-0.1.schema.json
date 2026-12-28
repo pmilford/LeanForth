@@ -40,7 +40,7 @@
         "addedVariables": {"type": "array", "items": {"type": "string"}, "description": "with statement: variables that its header does not declare: Lean or a `variable` of the file added them"},
         "axioms": {"type": "array", "items": {"type": "string"}},
         "importedConstants": {"type": "integer", "minimum": 0},
-        "importedKept": {"type": "integer", "minimum": 1, "description": "elab --kept: how many of importedConstants are theorems whose proof an earlier run checked, not this one. What only such a proof uses is not counted; the axioms it uses are in axioms"}
+        "importedKept": {"type": "integer", "minimum": 1, "description": "elab --kept: how many of importedConstants are theorems whose proof was checked earlier (in an earlier run or, with --all, earlier in this one) and not for this declaration. What only such a proof uses is not counted; the axioms it uses are in axioms"}
       }
     },
     {
@@ -141,11 +141,11 @@
         "importedRelaxed": {"type": "integer", "minimum": 1, "description": "how many of importedChecked are unsafe or partial: used by the file's own unsafe or partial declarations, checked in Lean's relaxed mode, never accepted (ADR 0027). Left out when there are none. A run's libraryConstants does not count them"},
         "importedHidden": {"type": "integer", "minimum": 0},
         "importedBelieved": {"type": "integer", "minimum": 0, "description": "with importsTrusted true: the imported constants reached whose hidden proof or body was not checked; not among importedChecked"},
-        "importedKept": {"type": "integer", "minimum": 1, "description": "elab --kept: the imported theorems whose statement was checked in this run and the proof in an earlier one; not among importedChecked"},
+        "importedKept": {"type": "integer", "minimum": 1, "description": "elab --kept: the imported theorems whose statement was checked for this file and the proof earlier: in an earlier run or, with --all, earlier in this one; not among importedChecked"},
         "keptFrom": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "with importedKept: the first of the days (UTC) on which these proofs were checked"},
         "keptTo": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "with importedKept: the last of them"},
-        "keptNotUsed": {"type": "string", "description": "elab --kept: why no proof of an earlier run was believed for this file"},
-        "proofsAskedFor": {"type": "integer", "minimum": 1, "description": "elab --kept: how many proofs of earlier runs were checked again because the kernel asked for one"},
+        "keptNotUsed": {"type": "string", "description": "elab --kept: why no kept proof was believed for this file"},
+        "proofsAskedFor": {"type": "integer", "minimum": 1, "description": "elab --kept: how many kept proofs were checked again because the kernel asked for one"},
         "status": {"type": "integer", "minimum": 0, "maximum": 7}
       }
     },

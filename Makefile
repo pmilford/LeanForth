@@ -1389,8 +1389,8 @@ test-elab-final: $(ELAB_FINAL_PARTS)
 $(ELAB_FINAL_PARTS):
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_final.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --part $(@:test-elab-final-%=%)
 .PHONY: test-elab-final $(ELAB_FINAL_PARTS)
-# elab --kept, proofs of the imports kept between runs, in three parts: about 10 minutes each.
-ELAB_KEPT_PARTS := test-elab-kept-same test-elab-kept-modules test-elab-kept-store
+# elab --kept, proofs of the imports kept between runs, in four parts: about 10 minutes each.
+ELAB_KEPT_PARTS := test-elab-kept-same test-elab-kept-modules test-elab-kept-store test-elab-kept-list
 $(ELAB_KEPT_PARTS): RUN := timeout 3600
 test-elab-kept: $(ELAB_KEPT_PARTS)
 $(ELAB_KEPT_PARTS):

@@ -93,7 +93,7 @@ T{ false rowless kept-on?  true rowless kept-on? kept-why s" the statements alon
 T{ 20814 20814 ' .days shown s" 2026-12-27" is-text -> true }T
 T{ 20814 20817 ' .days shown s" 2026-12-27 to 2026-12-30" is-text -> true }T
 T{ fresh 5 el el-imported ! 2 el el-proofs ! ' .how-checked shown
-   s" 3 checked in this run, 2 proofs kept from earlier runs" holds -> true }T
+   s" 3 checked in this run, 2 proofs kept from earlier checks" holds -> true }T
 T{ fresh 5 el el-imported ! ' .how-checked shown s" kept" holds -> false }T
 T{ s" its file is damaged" kept-off ' t-kept shown s\" kept proofs not used: its file is damaged\n" is-text -> true }T
 T{ kept-gone ' t-kept shown nip -> 0 }T

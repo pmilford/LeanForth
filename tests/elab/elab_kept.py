@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """bin/leanforth elab --kept, proofs of the imports kept between runs (docs/user/ELAB.md; make test-elab-kept SEED=DIR).
 
-  python3 tests/elab/elab_kept.py --seeds DIR --lean LEAN --gforth GFORTH [--part same|modules|store]
+  python3 tests/elab/elab_kept.py --seeds DIR --lean LEAN --gforth GFORTH [--part same|modules|store|list]
 
 same: a file's verdicts, axioms and status are those of a plain run, in its first run and in the next ones.
 modules: module files that are wrong, changed, or of the same names with other contents (the attack files of ADR 0029).
-store: a file of kept proofs that is damaged, another LeanForth's, or written by the Lean file's own code; where it is."""
+store: a file of kept proofs that is damaged, another LeanForth's, or written by the Lean file's own code; where it is.
+list: --all --kept: a list's verdicts in its first and next runs, one and two files at a time, two lists at once, killed ones."""
 import argparse
 import json
 import os
@@ -59,13 +60,22 @@ class Kept(elab_final.Tree):
     def write(self, file, text):
         (self.folder / file).write_text(text)
 
-    def run(self, *arguments):
+    def begun(self, *arguments):
+        """A run that goes on beside this script; what it says is not kept."""
+        return subprocess.Popen(self.command(*arguments), cwd=self.folder, env=self.settings(), stdin=subprocess.DEVNULL,
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    def command(self, *arguments):
+        return [self.program / "bin" / "leanforth", "elab", "--seeds", str(self.folder / "seeds"), "--lean-path",
+                f"{self.folder / 'lib'}:{self.library}", *arguments]
+
+    def settings(self):
         environment = {key: value for key, value in os.environ.items() if key not in ("LEAN_PATH", "LEANFORTH_KEPT")}
-        environment |= {"GFORTH": self.options.gforth} | self.environment
-        return subprocess.run(
-            [self.program / "bin" / "leanforth", "elab", "--seeds", str(self.folder / "seeds"), "--lean-path",
-             f"{self.folder / 'lib'}:{self.library}", *arguments],
-            cwd=self.folder, env=environment, capture_output=True, text=True, stdin=subprocess.DEVNULL)
+        return environment | {"GFORTH": self.options.gforth} | self.environment
+
+    def run(self, *arguments):
+        return subprocess.run(self.command(*arguments), cwd=self.folder, env=self.settings(), capture_output=True, text=True,
+                              stdin=subprocess.DEVNULL)
 
     def told(self, *arguments):
         """A run in JSON: its lines, its status, its summary, and each declaration with verdict and axioms."""
@@ -101,7 +111,7 @@ def same(expect, tree, schemas):
         if file == "Unfolds.lean":
             expect(f"{file}: proofs were asked for {summary}", summary.get("proofsAskedFor", 0) > 0)
     run = tree.run("--kept", "Good.lean")
-    for says in (" proofs kept from earlier runs", "development run: ", "For the final check: elab --final FILE",
+    for says in (" proofs kept from earlier checks", "development run: ", "For the final check: elab --final FILE",
                  "the checked proofs are kept for the next run in "):
         expect(f"as text it says '{says}'", says in run.stdout and run.returncode == 0)
     run = tree.run("--final", "Good.lean")
@@ -242,17 +252,97 @@ def store(expect, tree, options, away):
         lines, status, _, _ = tree.kept("Sure.lean")
         expect("where nothing can be written: not kept, status 0", status == 0 and "notKept" in lines[-1])
 
+# Files of a list, each importing M, with a module that Lean built of it but for the last ("name": text).
+LISTED = {"A1": "import M\ntheorem a1 (a : Nat) : twice a = a + a := twice_eq a\n",
+          "A2": "import M\ntheorem a2 (a b : Nat) : a + b = b + a := Nat.add_comm a b\n"
+                "theorem a2' (a : Nat) : twice a = a + a := twice_eq a\n",
+          "A3": "import A1\ntheorem a3 (p : Prop) : p ∨ ¬p := Classical.em p\n"
+                "theorem a3' (a : Nat) : twice a = a + a := a1 a\n",
+          "A4": UNFOLDS}
+LAST = "import A3\ntheorem last (p : Prop) : p ∨ ¬p := a3 p\n"
+
+
+def files_of(tree, *arguments):
+    """A list's run: its lines for the files, its last lines, its status and what each file said."""
+    run = tree.run("--json", *arguments)
+    lines = [json.loads(line) for line in run.stdout.splitlines() if line.startswith("{")]
+    files = {line["file"]: line for line in lines if line.get("format") == "leanforth-elab-file"}
+    said = {name: (line["status"], {part["declaration"]: (part["verdict"], tuple(sorted(part.get("axioms", []))))
+                                    for part in line["report"] if "declaration" in part}) for name, line in files.items()}
+    last = next((line for line in lines if line.get("format") == "leanforth-elab-all"), {})
+    return lines, last, run.returncode, said
+
+
+def lists(expect, tree, schemas):
+    names = [f"{name}.lean" for name in LISTED] + ["Last.lean", "Wrong.lean", "Sorry.lean", "Exits.lean"]
+    for name, text in LISTED.items():
+        tree.compiled(name, text)
+    tree.write("Last.lean", LAST)
+    for file in ("Wrong.lean", "Sorry.lean", "Exits.lean"):
+        tree.write(file, elab_final.VERDICTS[file][0])
+    tree.write("LIST", "\n".join(names) + "\n")
+    _, plain, status, wanted = files_of(tree, "--all", "LIST")
+    expect(f"a plain run has a line for each file {sorted(wanted)}", sorted(wanted) == sorted(names) and "libraryKept" not in plain)
+    checked = plain["libraryConstants"]
+    for turn, jobs in (("first", "1"), ("second", "1"), ("third, two at a time", "2")):
+        lines, last, now, said = files_of(tree, "--kept", "--all", "LIST", "--jobs", jobs)
+        expect(f"{turn} run: status {status} ({now}), the verdicts and axioms of a plain run "
+               f"{[name for name in names if said.get(name) != wanted[name]]}", now == status and said == wanted)
+        wrong = [line for line in lines if line.get("format") != "leanforth-elab-kept"
+                 and schemas["elab-all-0.1.schema.json"].errors(line)]
+        wrong += [line for line in [lines[-1]] + [part for line in lines for part in line.get("report", [])]
+                  if schemas["elab-report-0.1.schema.json"].errors(line)]
+        expect(f"{turn} run: the JSON follows the schemas {wrong[:2]}", lines and not wrong)
+        if turn != "first":
+            expect(f"{turn} run: the library believed proofs and checked fewer {last}", last.get("libraryKept", 0) > 0
+                   and last["libraryConstants"] < checked and last.get("filesOverKept", 0) > 0)
+    # The files of one run each use what a list kept, and a list what they kept.
+    expect("a file alone believes what the list kept", tree.kept("A1.lean")[2].get("importedKept", 0) > 0)
+    # A final run of the list, and a plain one, believe nothing of it.
+    for args in (("--final",), ()):
+        _, last, now, said = files_of(tree, *args, "--all", "LIST")
+        expect(f"{' '.join(args) or 'a plain run'}: nothing kept is used", "filesOverKept" not in last
+               and {name: each[1] for name, each in said.items()} == {name: each[1] for name, each in wanted.items()})
+    # Files whose text writes the store: no file of that list believes what it says, and the next list is sound.
+    forger = f'#eval IO.FS.writeFile "{tree.store}" "gone"\n' + SURE
+    tree.write("Forger.lean", forger)
+    tree.write("FORGED", "Forger.lean\nA1.lean\nA2.lean\n")
+    _, last, now, said = files_of(tree, "--kept", "--all", "FORGED")
+    expect(f"a file's code writes over the store: no effect on this list {last}",
+           now == 0 and last.get("filesOverKept", 0) >= 2 and said["A1.lean"] == wanted["A1.lean"])
+    _, last, now, said = files_of(tree, "--kept", "--all", "FORGED")
+    expect("nor on the next", now == 0 and last.get("filesOverKept", 0) >= 2 and said["A1.lean"] == wanted["A1.lean"])
+    whole = tree.store.read_bytes()
+    # Two lists at once, over an empty store: both right, the store sound and of use.
+    tree.store.unlink()
+    pair = [tree.begun("--json", "--kept", "--all", "LIST") for _ in range(2)]
+    ends = [process.wait() for process in pair]
+    _, last, now, said = files_of(tree, "--kept", "--all", "LIST")
+    expect(f"two lists at once: status {status} {ends}, and the next one believes their proofs {last}",
+           ends == [status] * 2 and said == wanted and last.get("libraryKept", 0) > 0)
+    expect("no unfinished file is left", [path.name for path in tree.folder.glob("kept*")] == ["kept.bin"])
+    # Stopped by force at any time: no unfinished store that a later run believes, and the later run is right.
+    tree.store.write_bytes(whole)
+    for seconds in (2, 6, 10):
+        process = tree.begun("--json", "--kept", "--all", "LIST")
+        time.sleep(seconds)
+        process.kill()
+        process.wait()
+    _, last, now, said = files_of(tree, "--kept", "--all", "LIST")
+    expect(f"after three lists were killed: status {status} ({now}), the same verdicts, proofs believed",
+           now == status and said == wanted and last.get("libraryKept", 0) > 0)
+
 
 def main():
     resource.setrlimit(resource.RLIMIT_CORE, (1, 1))   # (as elab_all.py)
     parser = argparse.ArgumentParser(description=__doc__)
     for option in ("--seeds", "--lean", "--gforth"):
         parser.add_argument(option, required=True)
-    parser.add_argument("--part", choices=("same", "modules", "store"), help="this part alone; without it all three")
+    parser.add_argument("--part", choices=("same", "modules", "store", "list"), help="this part alone; without it all four")
     options = parser.parse_args()
     options.lean = str(pathlib.Path(options.lean).resolve())
-    schemas = {"elab-report-0.1.schema.json": schema_subset.Validator(
-        json.loads((ROOT / "schemas/elab-report-0.1.schema.json").read_text()))}
+    schemas = {name: schema_subset.Validator(json.loads((ROOT / "schemas" / name).read_text()))
+               for name in ("elab-all-0.1.schema.json", "elab-report-0.1.schema.json")}
     failures = []
 
     def expect(what, passed):
@@ -262,7 +352,8 @@ def main():
     with tempfile.TemporaryDirectory() as name:
         folder = pathlib.Path(name)
         parts = {"same": lambda tree: same(expect, tree, schemas), "modules": lambda tree: modules(expect, tree),
-                 "store": lambda tree: store(expect, tree, options, folder / "away")}
+                 "store": lambda tree: store(expect, tree, options, folder / "away"),
+                 "list": lambda tree: lists(expect, tree, schemas)}
         for part in [options.part] if options.part else parts:
             parts[part](Kept(folder / part, options))
     print(f"elab_kept: {len(failures)} failures")
