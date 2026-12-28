@@ -79,6 +79,10 @@ theorem extended (f g : Nat → Nat → Nat) (h : ∀ a, f a = g a) : f = g := b
 theorem extended_all (f g : Nat → Nat) (h : ∀ a, f a = g a) : f = g := by
   ext : 1
   exact h _
+theorem asked (f : Nat → Nat) (h : ∀ n, n = n → f n = 0) : f 1 = 0 ∧ f 2 = 0 := by
+  constructor
+  · simp (disch := rfl) [h]
+  · simp (discharger := rfl) [h]
 def types.{u, v} : List (Type (max (u + 1) (v + 1))) := [Type u × Type v]
 def second : Type 1 := Type
 theorem chain (a b c : Nat) (h : a = b) (k : b = c) : a = c := by

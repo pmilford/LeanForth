@@ -158,9 +158,10 @@ rule-forms ' grind-rule has-words grindParam
 \ (+contextual is written as it stands.)
 : valued-setting-out ( part -- )   \ (maxSteps := 100)
   dup 3 child-of above-out  ['] setting-given say  1 child-of leading-text word-out ;
-: discharger-out ( part -- )   \ (disch := simp), (discharger := simp)
-  dup 1 child-of leaf-text s" disch" lfa-token= if s" disch[" else s" discharger[" then
-  word-out  3 child-of block-out  ['] list-closed say ;
+: discharger-out ( part -- )   \ (disch := simp), (discharger := simp): in a node
+  dup 1 child-of leading-text s" disch" lfa-token=
+  if s" disch[" else s" discharger[" then  word-out  3 child-of block-out
+  ['] list-closed say ;
 : setting-out ( part -- )
   dup setting-part? 0= if drop exit then
   dup s" valConfigItem" kind-is? if valued-setting-out exit then

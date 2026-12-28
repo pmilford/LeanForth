@@ -246,8 +246,8 @@ T{ s" byContra![ 'by_contra! optConfig[ null[ configItem[ posConfigItem[ '+ ~k ]
 T{ s" generalize[ 'generalize null[ generalizeArg[ null[ e ': ] x '= k ] ] null[ location[ 'at locationHyp[ null[ h ] ] ] ] ]" s"   x k = equation: e by-generalize at[ h ]" steps
    s" generalize[ 'generalize null[ generalizeArg[ null[ ] x '= k ] ] null[ ] ]" s"   x k = by-generalize" steps
    s" generalize[ 'generalize null[ generalizeArg[ null[ ] x '= k ] ', generalizeArg[ null[ ] x '= k ] ] null[ ] ]" s"   by-lean[ generalize x = k , x = k ]lean" steps -> true true true }T
-T{ s" simp[ 'simp optConfig[ null[ ] ] null[ discharger[ '( 'disch ':= tacticSeq[ tacticSeq1Indented[ null[ tacticRfl[ 'rfl ] ] ] ] ') ] ] null[ 'only ] null[ '[ null[ simpLemma[ null[ ] null[ ] x ] ] '] ] ]" s"   by-simp-only[ disch[ by-rfl ] ' x ]" steps
-   s" simp[ 'simp optConfig[ null[ ] ] null[ discharger[ '( 'discharger ':= tacticSeq[ tacticSeq1Indented[ null[ tacticRfl[ 'rfl ] ] ] ] ') ] ] null[ ] null[ '[ null[ simpLemma[ null[ ] null[ ] x ] ] '] ] ]" s"   by-simp[ discharger[ by-rfl ] ' x ]" steps -> true true }T
+T{ s" simp[ 'simp optConfig[ null[ ] ] null[ discharger[ '( patternIgnore[ 'disch ] ':= tacticSeq[ tacticSeq1Indented[ null[ tacticRfl[ 'rfl ] ] ] ] ') ] ] null[ 'only ] null[ '[ null[ simpLemma[ null[ ] null[ ] x ] ] '] ] ]" s"   by-simp-only[ disch[ by-rfl ] ' x ]" steps
+   s" simp[ 'simp optConfig[ null[ ] ] null[ discharger[ '( patternIgnore[ 'discharger ] ':= tacticSeq[ tacticSeq1Indented[ null[ tacticRfl[ 'rfl ] ] ] ] ') ] ] null[ ] null[ '[ null[ simpLemma[ null[ ] null[ ] x ] ] '] ] ]" s"   by-simp[ discharger[ by-rfl ] ' x ]" steps -> true true }T
 \ ---- Variables with a value; its own theorem takes none for them.
 T{ s" declaration[ declModifiers[ ] theorem[ 'theorem declId[ t null[ ] ] declSig[ null[ explicitBinder[ '( null[ x ] null[ ': A ] null[ binderDefault[ ':= y ] ] ') ] ] typeSpec[ ': B ] ] declValSimple[ ': app[ t null[ y ] ] suffix[ ] null[ ] ] ] ]"
    s\" theorem t\n  A y default: x\n  B\n:= t y $\nend t" becomes -> true }T

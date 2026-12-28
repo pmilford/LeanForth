@@ -193,6 +193,19 @@ theorem extended_all
   1 by-ext
   h _ $ by-exact
 end extended_all
+theorem asked
+  Nat Nat → explicit: f
+  var: n n n = f n $ 0 = → ∀ explicit: h
+  f 1 $ 0 = f 2 $ 0 = ∧
+:= by
+  by-constructor
+  {
+    by-simp[ disch[ by-rfl ] h ]
+  }
+  {
+    by-simp[ discharger[ by-rfl ] h ]
+  }
+end asked
 def types.{u, v}
   u 1 + v 1 + max parens Type List
 := [ u Type v Type × ]
@@ -222,4 +235,4 @@ theorem even_one : True := trivial
 theorem even_two : True := trivial
 end
 ]lean
-\ Made by bin/leanforth convert; SHA-256 of all before this line: f55960a238a6c0ea0281293b56008ab46b9ab8f7c780b290d01c06f1990c0b5d
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 5b38db005c71b0d0ed9ef8bf44c8ff2675fcfeea67b51559c80d884487e59d67

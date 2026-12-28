@@ -2494,3 +2494,11 @@ old = '''  described? drop binding-word ;'''
 new = '''  drop rd rd-word slab-data ;'''
 test = "$GFORTH tests/text/words.fs"
 reason = "⨍ x in s, f x is written with the word of another notation, ⨍⁻∂_"
+
+[[fault]]
+id = "disch-of-a-node"
+file = "src/text/step-words.fs"
+old = '''dup 1 child-of leading-text s" disch"'''
+new = '''dup 1 child-of leaf-text s" disch"'''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "(disch := simp) is written as (discharger := simp), another tree"
