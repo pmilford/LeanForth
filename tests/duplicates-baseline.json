@@ -1013,13 +1013,14 @@
   "tokens": 7
  },
  "7b1d368100da": {
-  "copies": 2,
+  "copies": 3,
   "kind": "shape",
   "members": [
+   "src/core/terms.fs:lf-term-data-word",
    "src/core/terms.fs:lf-term-first@",
    "src/core/terms.fs:lf-term-second@"
   ],
-  "reason": "accepted: the term store's two field readers, from the input tier or the own slot, the base fetched once (plan 9.4.8z3, the same pair as before); they are the checker's hottest words, and a shared word taking the field would cost every read a call",
+  "reason": "accepted: the term store's three field readers, from the input tier or the own slot, the base fetched once (plan 9.4.8z3; the data word took their form when it was put in place, KERNEL_SPEED section 18); they are the checker's hottest words, each compiled in place, and differ in the input's reader and the field",
   "tokens": 13
  },
  "7c73ccf93620": {

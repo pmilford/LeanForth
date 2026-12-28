@@ -14652,20 +14652,16 @@ quick = true
 [[fault]]
 id = "lib-bounds-cells-eq-last-unread"
 file = "src/lib/bounds.fs"
-old = '''  0 max 0 ?do over i cells + @ over i cells + @ <> if 2drop false unloop exit then loop
-  2drop true ;'''
-new = '''  1- 0 max 0 ?do over i cells + @ over i cells + @ <> if 2drop false unloop exit then loop
-  2drop true ;'''
+old = '''  0 max cells 0 ?do over i + @ over'''
+new = '''  1- 0 max cells 0 ?do over i + @ over'''
 test = "$GFORTH tests/lib/lib.fs"
 reason = "review reuse-k1 B1: cells= skips the last cell, so arrays differing only there read as equal"
 
 [[fault]]
 id = "lib-bounds-cells-eq-negative"
 file = "src/lib/bounds.fs"
-old = '''  0 max 0 ?do over i cells + @ over i cells + @ <> if 2drop false unloop exit then loop
-  2drop true ;'''
-new = '''  0 ?do over i cells + @ over i cells + @ <> if 2drop false unloop exit then loop
-  2drop true ;'''
+old = '''  0 max cells 0 ?do over i + @ over'''
+new = '''  cells 0 ?do over i + @ over'''
 test = "$GFORTH tests/lib/lib.fs"
 reason = "cells= with a negative count runs ?do from 0 to a negative limit: reads far past the arrays"
 

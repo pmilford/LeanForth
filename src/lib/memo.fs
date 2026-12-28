@@ -114,7 +114,9 @@ macro: memo-value-at ( n memo -- a-addr )
 \ (two shifts: one by the cell's width would be ambiguous on a 32-bit host).
 macro: memo-mix ( h x -- h' )
   tuck hash-step swap 16 rshift 16 rshift ?dup if hash-step then ;macro
-: memo-hash ( key memo -- h ) memo-kcells @ 0 -rot ['] memo-mix cells-each ;
+\ (A loop of its own, not cells-each: it runs for each look-up of every memo.)
+: memo-hash ( key memo -- h )
+  memo-kcells @ cells 0 -rot bounds ?do i @ memo-mix cell +loop ;
 \ The table's hooks: entry n's hash, and whether its key is the one at key
 \ (the table is the memo's first field, so htab is the memo).
 : memo-rehash ( n htab -- h ) tuck memo-entry swap memo-hash ;
