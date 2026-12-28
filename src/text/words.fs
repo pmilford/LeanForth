@@ -471,7 +471,7 @@ term-forms ' within-out has-words term∃__,_
   over 0< if 2drop 0 exit then
   dup leaf-place {: to leaf from to' :}
   leaf leaf-text ?one-token  from to = if out+ else word-out then  to' ;
-: argument-words ( stx -- ) -1 ['] argument-word rot leaves-each drop ;
+: argument-words ( stx -- ) {: stx :}  -1 ['] argument-word stx leaves-each drop ;
 : with-arguments-out ( stx -- )
   dup ['] any-leaf first-leaf leaf-text 2dup tactic-name? 0= ?words
   word-out s" [[" out+  argument-words s" ]]" word-out ;
