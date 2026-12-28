@@ -179,6 +179,7 @@ code does the work (2026-12-18). Decisions that contradict each other or this pa
 | `by-clear-except[ h ]` | | `clear * - h` (built 2026-12-28; **the owner's yes is open**, recommended: Lean's signs say nothing to a reader; the word says it) |
 | `by-def NAME x T := v end NAME` | `( "name" -- )` | Lean's `let f (x : T) := v` as a step (built 2026-12-28; **the owner's yes is open**, recommended: it is to `by-fact` what `def` is to `theorem`) |
 | `h ↓` | `( v -- v )` | in a step's list, Lean's `↓h` (built 2026-12-28; **the owner's yes is open**, recommended: as `h <-` is `← h`) |
+| `2 by-nth-rw[ h ]` | `( n1 .. nk -- )` | numbers before a step with a list, Lean's `nth_rw 2 [h]` (built 2026-12-28; **the owner's yes is open**, recommended: the rule of `2 by-exacts`: values first) |
 | `inductive NAME`, `constructor NAME x T`, `deriving[ A B ]` | | inductive types: `constructor` stands where a structure has `field` (built 2026-12-28; **the owner's yes is open**, recommended: Lean's bar already begins an alternative by its patterns, and `field` names something else) |
 | `![ a b ]`, `K ⟮ x y ⟯` | `( -- v )`, `( K -- v )` | brackets of Mathlib (built 2026-12-28; **the owner's yes is open**, recommended: the signs are Mathlib's, the values inside as in `[ ]`) |
 | `T inferInstanceAs`, `$h` in `congr(_)`, <code>&#124;_&#124;</code>, `mod_cast`, `fast_instance%`, `_[_]!` | `( v -- v )` | terms of Lean and Mathlib by their own signs (built 2026-12-28; **the owner's yes is open**, recommended: only `$h` is new, and it is Lean's own token) |

@@ -106,9 +106,17 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
   dup using!-signs = 6 and swap using-signs = 5 and or ;
 : style-for ( using? -- style )
   dup 6 = if drop using!-signs exit then  if using-signs else rule-signs then ;
+\ Numbers stand behind the name in Lean: 2 by-nth-rw[ h ] is nth_rw 2 [h].
+: numbers? ( n1 .. nk k -- n1 .. nk flag )
+  true swap 0 ?do i 1+ pick piece-text decimal-digits? and loop ;
+: numbers+ ( n1 .. nk p k -- p )   \ one at least
+  {: n p k :}  k 1 > if p k 1- recurse else p then  n alone part+ ;
+: numbered ( | n1 .. nk p -- p )   \ other values stay, and are refused behind the list
+  {: p :}  values dup if numbers? then  if values p swap numbers+ else p then ;
 \ (`only` stands behind the settings, so it waits for the end of the list.)
 : list-begun ( c-addr u -- )
-  name-cut style-for swap {: only? :}  list-open  only? newest op-only ! ;
+  name-cut style-for {: only? style :}  style using-of 0= if numbered then
+  style list-open  only? newest op-only ! ;
 : bracket-head ( -- p ) ?steps ?no-values step-name 1- head-of ;
 : commas-begun ( -- ) bracket-head comma-signs list-open ;   \ a b, and no brackets
 : rules+ ( v1 .. vn n p -- p )   \ no brackets where there is only a setting

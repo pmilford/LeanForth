@@ -2082,3 +2082,19 @@ old = '''dup children# 1 = if 0 child-of 1 child-of then then'''
 new = '''0 child-of 1 child-of then'''
 test = "$GFORTH tests/text/words.fs"
 reason = "a sign with two variables passes for one with the first of them"
+
+[[fault]]
+id = "numbers-turned"
+file = "src/text/steps.fs"
+old = '''if p k 1- recurse else p then  n alone part+ ;'''
+new = '''if p n alone part+ k 1- recurse else p n alone part+ then ;'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "nth_rw 1 3 becomes nth_rw 3 1"
+
+[[fault]]
+id = "numbers-any-value"
+file = "src/text/steps.fs"
+old = '''i 1+ pick piece-text decimal-digits? and loop ;'''
+new = '''i 1+ pick drop loop ;'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "a value left over before a list is written behind the step's name"

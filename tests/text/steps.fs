@@ -51,6 +51,8 @@ T{ s" by-rw[ ' a b <- ]" s" ~ rw [ a , ← b ]" steps -> true }T
 T{ s" by-simp-only[ ' a ] at[ h ⊢ ]" s" ~ simp only [ a ] at h ⊢" steps -> true }T
 T{ s" by-simp[ '* -' a ] at[ * ]" s" ~ simp [ * , - a ] at *" steps -> true }T
 T{ s" by-simp[ +contextual -zeta ]" s" ~ simp +contextual -zeta" steps -> true }T
+T{ s" 2 by-nth-rw[ a ]" s" ~ nth_rw 2 [ a ]" steps  s" 1 3 by-nth-rw[ a <- ] at[ a ]" s" ~ nth_rw 1 3 [ ← a ] at a" steps -> true true }T
+T{ s" a by-rw[ a ]" s" this value is left over: no word behind it takes it" refused-with  s" 1 a by-nth-rw[ a ]" s" this value is left over: no word behind it takes it" refused-with -> 0 true 0 true }T
 T{ s" by-rw[ a -_ ]" s" '-_' is no word" refused-with -> 9 true }T   \ and no setting _ of Lean
 T{ s" by-simp[ +contextual ' a ]" s" ~ simp +contextual [ a ]" steps -> true }T
 T{ s" h by-rcases[ << y hx of[ x 1 = ] >> | c of[ a ] ]" s" ~ rcases h with ⟨ y , ( hx : x = 1 ) ⟩ | ( c : a )" steps -> true }T
