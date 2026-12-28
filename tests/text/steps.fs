@@ -52,6 +52,15 @@ T{ s" by-simp-only[ ' a ] at[ h ⊢ ]" s" ~ simp only [ a ] at h ⊢" steps -> t
 T{ s" by-simp[ '* -' a ] at[ * ]" s" ~ simp [ * , - a ] at *" steps -> true }T
 T{ s" by-simp[ +contextual -zeta ]" s" ~ simp +contextual -zeta" steps -> true }T
 T{ s" by-simp[ +contextual ' a ]" s" ~ simp +contextual [ a ]" steps -> true }T
+T{ s" h by-rcases[ << y hx of[ x 1 = ] >> | c of[ a ] ]" s" ~ rcases h with ⟨ y , ( hx : x = 1 ) ⟩ | ( c : a )" steps -> true }T
+T{ s" by-rintro[ hx of[ a a ] ]" s" this value is left over: one type" refused-with -> 18 true }T
+T{ s" by-rintro[ hx of[ ] ]" s" a value is missing" refused-with -> 18 true }T
+T{ s" by-rintro[ hx of[ a" s" a bracket is not closed" refused-with -> 20 true }T
+T{ s" by-rintro[ of[ a ] ]" s" this is not one name" refused-with -> 11 true }T
+T{ s" by-rintro[ hx of[ x [ y ] = ] ]" s" ~ rintro ( hx : x = [ y ] )" steps -> true }T
+T{ s" h equation: e by-cases-with | zero => by-rfl by-end" s" ~ cases e : h with~  | zero =>~   rfl" steps
+   s" h equation: _ by-rcases[ a ]" s" ~ rcases _ : h with a" steps -> true true }T
+T{ s" equation: e by-rcases[ a ]" s" a value is missing" refused-with -> 0 true }T
 T{ s" h by-simpa-using![ ' a +zeta ] h by-simpa-only-using!" s" ~ simpa +zeta [ a ] using! h~ simpa only using! h" steps -> true }T
 T{ s" by-simpa-using!" s" a value is missing" refused-with -> 0 true }T
 T{ s" by-simpa-using![ ' a ]" s" one value stands before a step with using" refused-with -> 21 true }T

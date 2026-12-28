@@ -105,8 +105,8 @@ part-holders these-names group linarithArgsRest simpaUsingBangArgsRest
 : by-name-out ( c-addr u -- )
   ?tactic s" by-" word-out  tuck out+
   >r text-made + r@ - r> [char] _ [char] - byte-changed ;
-: tactic-text ( stx -- c-addr u ) ['] any-leaf first-leaf leaf-text ;
-: tactic-out ( stx -- ) tactic-text by-name-out ;
+: leading-text ( stx -- c-addr u ) ['] any-leaf first-leaf leaf-text ;
+: tactic-out ( stx -- ) leading-text by-name-out ;
 : names-begun ( stx -- ) tactic-out s" [" out+ ;
 
 \ ---- Lists of rules. A name alone has a tick, unless it is one of the proof's own.
@@ -201,6 +201,7 @@ step-forms ' one-or-names has-words clear
 step-forms ' one-or-names has-words revert
 
 \ ---- Patterns.
+: sole-child ( stx -- stx' ) dup children# 1 <> ?words  0 child-of ;
 : pattern-bare ( stx -- stx' )   \ without what only holds one pattern
   begin unwrapped-pattern dup pattern-pair? if 1 child-of true else
     dup s" one" kind-is? if 0 child-of true else false then then while repeat ;
@@ -211,13 +212,29 @@ step-forms ' one-or-names has-words revert
 : bars-out ( items -- )
   dup children# 0 ?do i if s" |" word-out then
     dup i child-of pattern-bare dup bars? ?words pattern-out 2 +loop drop ;
-: ctor-like? ( stx -- flag ) dup s" tuple" kind-is? swap ctor-pair? or ;
+name-table: pattern-forms   \ xt ( stx -- )
+: of-type-out ( pattern type -- )   \ hx of[ T ]
+  swap pattern-bare dup bars? ?words pattern-out  s" of[" word-out
+  above-out  s" ]" word-out ;
+\ (Any other of this kind has no type and is unwrapped.)
+: typed-out ( stx -- ) two-children 1 child-of of-type-out ;
+pattern-forms ' typed-out has-words rcasesPatLo
+: rintro-typed-out ( stx -- )
+  dup 1 child-of sole-child swap 2 child-of 1 child-of of-type-out ;
+pattern-forms ' rintro-typed-out has-words binder
+: intro-typed-out ( stx -- ) dup 1 child-of swap 3 child-of 0 child-of of-type-out ;
+pattern-forms ' intro-typed-out has-words typeAscription
+: all-parts-out ( stx -- ) 1 child-of fields-out ;   \ << a b >>
+pattern-forms ' all-parts-out has-words tuple
+pattern-forms ' all-parts-out has-words anonymousCtor
+: either-out ( stx -- ) 0 child-of bars-out ;   \ a | b
+pattern-forms ' either-out has-words rcasesPatMed
+: name-of-one-out ( stx -- ) dup leaves# 1 <> ?words  leading-text new-name-out ;
 :noname ( stx -- )
-  pattern-bare  dup ctor-like? if 1 child-of fields-out exit then
-  dup bars? if 0 child-of bars-out exit then
-  dup leaves# 1 <> ?words  ['] any-leaf first-leaf leaf-text new-name-out ; is pattern-out
+  pattern-bare dup pattern-forms kind-value ?dup 0= if ['] name-of-one-out then execute ;
+is pattern-out
 : sole-name? ( stx -- flag )   \ one that can stand without brackets: `-` cannot
-  dup leaves# 1 = if ['] any-leaf first-leaf leaf-text one-name? else drop false then ;
+  dup leaves# 1 = if leading-text one-name? else drop false then ;
 : all-patterns ( stx -- )   \ by-intro: x, by-rintro[ x << a b >> ]
   dup 1 child-of dup children# 0= if drop generic-out exit then
   dup children# 1 = if dup 0 child-of pattern-bare
@@ -231,18 +248,20 @@ step-forms ' patterns-alone has-words rintro
 step-forms ' patterns-alone has-words ext
 step-forms ' patterns-alone has-words tacticFunext___
 step-forms ' patterns-alone has-words renameI
-: ?plain-target ( targets -- term )   \ one, without `h :`
-  dup children# 1 <> ?words  0 child-of  dup 0 child-of children# ?words  1 child-of ;
+: target-out ( targets -- )   \ one: e, or e equation: h
+  sole-child  dup 1 child-of above-out  0 child-of
+  dup children# if ['] equation say  0 child-of leading-text new-name-out
+  else drop then ;
 : taken-apart-out ( stx -- )
   dup 2 child-of children# 0= ?words
-  dup 1 child-of ?plain-target above-out  s" by-rcases[" word-out
+  dup 1 child-of target-out  s" by-rcases[" word-out
   2 child-of 1 child-of pattern-out  ['] list-closed say ;
 step-forms ' taken-apart-out has-words rcases
 : type-before ( null -- )   \ T of `: T`, if it is there
   dup children# if 1 child-of above-out else drop then ;
 : obtained-out ( stx -- )
   dup 2 child-of type-before  dup 3 child-of dup children# 0= ?words
-  1 child-of dup children# 1 <> ?words 0 child-of above-out  s" by-obtain[" word-out
+  1 child-of sole-child above-out  s" by-obtain[" word-out
   1 child-of dup children# 0= ?words 0 child-of pattern-out  ['] list-closed say ;
 step-forms ' obtained-out has-words obtain
 : chosen-out ( stx -- )   \ h by-choose[ x hx ]
@@ -252,7 +271,7 @@ step-forms ' chosen-out has-words choose
 
 \ ---- Alternatives.
 : tag-out ( group -- )   \ inl, @inl, _
-  dup leaves# 1 = if ['] any-leaf first-leaf leaf-text
+  dup leaves# 1 = if leading-text
     2dup anonymous? 0= if ?one-name then else stx-text 2dup all-explicit? 0= ?words then
   word-out ;
 : case-name-out ( leaf -- ) leaf-text 2dup s" @" compare 0= ?words new-name-out ;
@@ -260,7 +279,7 @@ step-forms ' chosen-out has-words choose
 : ?steps-behind ( null -- tacticSeq )
   dup 0 s" =>" atom-child? 0= ?words  1 child-of dup s" tacticSeq" kind-is? 0= ?words ;
 : case-begins ( tags -- )
-  dup children# 1 <> ?words  0 child-of
+  sole-child
   ['] arm say  dup 1 child-of tag-out  2 child-of names-of-case ;
 \ (More than one of `| a | b =>` has no words yet.)
 : alternative-out ( stx n -- )
@@ -280,7 +299,7 @@ step-forms ' chosen-out has-words choose
   ['] generalized say  1 child-of ['] known-name-out children-each
   ['] list-closed say ;
 : cases-out ( stx k -- )   \ k: the part that has the alternatives
-  over 1 child-of ?plain-target above-out  over tactic-out
+  over 1 child-of target-out  over tactic-out
   2dup child-of children# if s" -with" out+ then  over 2 child-of eliminator-out
   dup 4 = if over 3 child-of generalized-out then
   child-of dup children# if 0 child-of alternatives-out else drop then ;
@@ -304,7 +323,7 @@ step-forms ' steps-within has-words focus
   locals# {: stx k names :}  names-of-case
   stx k child-of closed-block  names names-back ;
 : case-out ( stx -- )
-  dup 1 child-of dup children# 1 <> ?words  0 child-of  ['] case-begun say
+  dup 1 child-of sole-child  ['] case-begun say
   dup 0 child-of tag-out  1 child-of swap 3 names-and-steps ;
 step-forms ' case-out has-words case
 : next-out ( stx -- ) ['] next-begun say  dup 1 child-of swap 3 names-and-steps ;
@@ -402,7 +421,7 @@ defer cases-below ( matchAlts n -- )   \ arm-words.fs
   dup fact? if fact-out else s" have" short-let then ;
 step-forms ' have-out has-words tacticHave__
 : let-out ( stx -- )   \ let, haveI, letI
-  dup 1 child-of leaves# ?words  dup 2 child-of swap tactic-text short-let ;
+  dup 1 child-of leaves# ?words  dup 2 child-of swap leading-text short-let ;
 step-forms ' let-out has-words tacticLet__
 step-forms ' let-out has-words tacticHaveI__
 step-forms ' let-out has-words tacticLetI__

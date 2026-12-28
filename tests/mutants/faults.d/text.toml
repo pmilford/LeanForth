@@ -1713,3 +1713,35 @@ old = '''i child-of numbered? 0= if i child-of unloop exit then loop'''
 new = '''i child-of numbered? if i child-of unloop exit then loop'''
 test = "$GFORTH tests/text/words.fs"
 reason = "a word like _⁻¹_1 is written, which nobody types"
+
+[[fault]]
+id = "pattern-type-own-bracket"
+file = "src/text/patterns.fs"
+old = '''if newest op-style @ type-signs = else false then ;'''
+new = '''if true else false then ;'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "a list inside the type of a pattern ends the type"
+
+[[fault]]
+id = "pattern-type-lost"
+file = "src/text/patterns.fs"
+old = '''p part+ T typed'''
+new = '''p part+'''
+test = "$GFORTH tests/text/steps.fs"
+reason = "the type that a pattern says is dropped"
+
+[[fault]]
+id = "step-words-target-name"
+file = "src/text/step-words.fs"
+old = '''['] equation say  0 child-of leading-text new-name-out'''
+new = '''drop'''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "the name of the equation is dropped without a word"
+
+[[fault]]
+id = "step-words-pattern-type"
+file = "src/text/step-words.fs"
+old = '''two-children 1 child-of of-type-out ;'''
+new = '''0 child-of pattern-out ;'''
+test = "$GFORTH tests/text/step-words.fs"
+reason = "the type of a pattern is dropped without a word"

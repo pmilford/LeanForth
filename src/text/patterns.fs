@@ -1,4 +1,5 @@
-\ Patterns of a LeanForth text: x, _, -, rfl, << a b >>, a | b (docs/user/LF_TEXT.md).
+\ Patterns of a LeanForth text: x, _, -, rfl, << a b >>, a | b, hx of[ x 1 = ]
+\ (docs/user/LF_TEXT.md).
 \ Untrusted, as read.fs, whose words these are.
 \
 \   one-pattern ( c-addr u -- p c-addr' u' )   the pattern that this token begins, and the
@@ -17,17 +18,31 @@ require ./open.fs
 
 text-open
 lf-text-private set-current
+\ ---- The type of a pattern, hx of[ x 1 = ]: values up to a `]` of its own.
+bracket: type-signs of[ ]
+: type-ends? ( c-addr u -- flag )
+  s" ]" lfa-token= if newest op-style @ type-signs = else false then ;
+: type-read ( "T ]" -- p )
+  0 0 0 type-signs opened+
+  begin next-token 2dup type-ends? 0= while
+    dup 0= if ?finished then token-run repeat 2drop
+  s" one type stands between of[ and ]" 1 ?at-most  1 ?values  newest-forgotten ;
+: typed-pattern ( p -- p' )   \ ( hx : T )
+  type-read {: p T :}  s" (" stands-for wrapped p part+ T typed s" )" stands-for part+ ;
+
 \ ---- Patterns: x, _, -, rfl, << a b >>, a | b; a bar binds before a blank does.
 defer pattern ( c-addr u -- p )
 : no-name? ( c-addr u -- flag )
   2dup s" -" lfa-token= >r 2dup s" rfl" lfa-token= >r anonymous? 2r> or or ;
 : pattern-name ( c-addr u -- p )
   2dup no-name? 0= if 2dup ?name 2dup local+ then 2drop here-token ;
-: bars ( p "text" -- p c-addr u )   \ and the token behind them
-  begin next-token 2dup s" |" lfa-token= while
-    2drop here-token part+ next-token pattern part+ 0 over piece piece-level !
-  repeat ;
-: one-pattern ( c-addr u -- p c-addr' u' ) pattern wrapped bars ;
+\ (Each of these has read the token behind it, which is the-token then.)
+: single ( c-addr u -- p )   \ without a bar
+  pattern begin next-token s" of[" lfa-token= while typed-pattern repeat ;
+: bars ( p -- p )
+  begin the-token s" |" lfa-token= while
+    here-token part+ next-token single part+ 0 over piece piece-level ! repeat ;
+: one-pattern ( c-addr u -- p c-addr' u' ) single wrapped bars the-token ;
 : tuple-end? ( c-addr u -- flag ) 2dup s" >>" lfa-token= >r s" ⟩" lfa-token= r> or ;
 : tuple-pattern ( "patterns >>" -- p )
   s" ⟨" stands-for wrapped 0 {: p n :}  next-token

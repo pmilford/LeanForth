@@ -198,6 +198,8 @@ end t2
 | `by-intro: x`, `by-intro[ x y ]`, `by-rintro[ x << a b >> ]`, `by-ext[ x ]` | names or patterns for what comes in |
 | `h by-obtain[ p ]`, `h by-rcases[ p \| q ]` | take h apart: `<< a b >>` for "and", `\|` for "or"; `T h by-obtain[ p ]` says first that h is a T |
 | `h by-choose[ f hf ]` | functions out of `∀ x, ∃ y, ...`: Lean's `choose f hf using h` |
+| `p of[ T ]` in a pattern | its part p is a T: `h by-obtain[ << y  hy of[ y x = ] >> ]` is Lean's `obtain ⟨y, (hy : y = x)⟩ := h` |
+| `e equation: h` before `by-rcases[ ]`, `by-cases-with`, `by-induction-with` | in each case h says that e is that case: Lean's `cases h : e with` |
 | `h by-cases-with`, `h by-induction-with` | then `\| NAME x y => steps` for each case, and `by-end` |
 | `T e by-have: h`, `e by-have:= h`; the same with `let`, `replace`, `haveI`, `letI`, `set` | a fact in one line, with its statement or without; `_` for no name, `'_` for Lean's own `_`. Behind `set` can stand `with[ h ]`, or `with[ <- h ]` for the equation the other way round |
 | `T e by-suffices: h` | it suffices to prove T, since e proves the goal from h; e can be `by ... by-end` |

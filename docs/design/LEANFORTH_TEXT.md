@@ -168,6 +168,8 @@ code does the work (2026-12-18). Decisions that contradict each other or this pa
 | `priority: 100 instance NAME`, `scoped`, `local` | `( "n" -- )` | Lean's `instance (priority := 100) NAME` (built 2026-12-28; **the owner's yes is open**, recommended: a word that reads the next one, before the command as the other marks are) |
 | `T v default: x` | `( T v "x" -- )` | a variable with a value for calls that leave it out, `(x : T := v)` (built 2026-12-28; **the owner's yes is open**, recommended: it stands where `explicit:` does, and says what it is for) |
 | `omit  α Foo instance: _  end omit`, `omit[ h k ]`, `e by-simpa-using!` | | as `variable`, `include[ ]` and `by-simpa-using` (built 2026-12-28; **the owner's yes is open**, recommended: no new idea) |
+| `hy of[ y x = ]` in a pattern | | the type of a part of a pattern; the brackets end the values (built 2026-12-28; **the owner's yes is open**, recommended: a pattern is read name by name, so what holds values needs brackets of its own) |
+| `e equation: h` | `( e "h" -- e )` | Lean's `h : e` behind `cases`, `rcases`, `induction` (built 2026-12-28; **the owner's yes is open**, recommended: a value, then a word that reads the next name) |
 | `T inferInstanceAs`, `$h` in `congr(_)`, <code>&#124;_&#124;</code>, `mod_cast`, `fast_instance%`, `_[_]!` | `( v -- v )` | terms of Lean and Mathlib by their own signs (built 2026-12-28; **the owner's yes is open**, recommended: only `$h` is new, and it is Lean's own token) |
 | `C in D`, `alias a := ' b end a`, `attribute[ simp ] a end attribute` | | commands. The arguments of an attribute, `simp[[ high ]]`, stay in Lean's own order |
 | `parens`, `apart` | `( v -- v )` | keeps a pair of parentheses; keeps `fun x => fun y =>` from becoming `fun x y =>` |

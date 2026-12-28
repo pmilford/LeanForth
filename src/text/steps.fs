@@ -166,6 +166,9 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
 : just-pattern ( "pattern ]" -- p )
   next-token one-pattern list-end? 0= s" one pattern stands here, up to ']'" ?refuse ;
 : ?value-taken ( v -- v ) ?steps ?one-taken 1 ?values ;
+\ e equation: h, what is taken apart: h says that e is the case.
+: equation ( v "name" -- v )
+  ?open 1 ?values  0 closed whole named  s" :" stands-for part+  swap alone part+ ;
 : taken-apart ( v "pattern ]" -- )   \ by-rcases[
   ?value-taken  s" rcases" stands-for wrapped swap alone part+
   s" with" stands-for part+ just-pattern part+ step+ ;

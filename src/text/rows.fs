@@ -197,6 +197,7 @@ bracket: tuple-signs ( )
 ' names-given spelled by-revert[
 \ ( v "pattern ]" -- )
 ' taken-apart spelled by-rcases[
+' equation spelled equation:
 ' obtained spelled by-obtain[
 \ ( v1 .. vn -- ) with commas and no brackets
 ' commas-begun spelled by-exists[

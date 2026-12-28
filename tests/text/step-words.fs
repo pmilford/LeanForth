@@ -62,9 +62,14 @@ T{ s" rintro[ 'rintro null[ binder[ '( null[ x ] ': T ') ] ] null[ ] ]" s"   by-
 T{ s" rintro[ 'rintro null[ one[ rcasesPatMed[ null[ a '| rcasesPatMed[ null[ b '| c ] ] ] ] ] ] null[ ] ]" s"   by-lean[ rintro a | b | c ]lean" steps -> true }T
 T{ s" rcases[ 'rcases null[ elimTarget[ null[ ] h ] ] null[ 'with rcasesPatLo[ rcasesPatMed[ null[ one[ a ] '| one[ one ] ] ] null[ ] ] ] ] 'nl exact[ 'exact one ]"
    s"   h by-rcases[ a | one ]~  one by-exact" steps -> true }T
-T{ s" rcases[ 'rcases null[ elimTarget[ null[ binderIdent[ e ] ': ] h ] ] null[ 'with x ] ]" s"   by-lean[ rcases e : h with x ]lean" steps
+T{ s" rcases[ 'rcases null[ elimTarget[ null[ binderIdent[ e ] ': ] h ] ] null[ 'with x ] ]" s"   h equation: e by-rcases[ x ]" steps
    s" rcases[ 'rcases null[ elimTarget[ null[ ] h ] ', elimTarget[ null[ ] k ] ] null[ 'with x ] ]" s"   by-lean[ rcases h , k with x ]lean" steps
    s" rcases[ 'rcases null[ elimTarget[ null[ ] h ] ] null[ ] ]" s"   by-lean[ rcases h ]lean" steps -> true true true }T
+\ A pattern with its type.
+T{ s" rcases[ 'rcases null[ elimTarget[ null[ ] h ] ] null[ 'with rcasesPatLo[ rcasesPatMed[ null[ one[ a ] '| rcasesPat.paren[ '( rcasesPatLo[ rcasesPatMed[ null[ one[ b ] ] ] null[ ': x ] ] ') ] ] ] null[ ] ] ] ]" s"   h by-rcases[ a | b of[ x ] ]" steps
+   s" intro[ 'intro null[ typeAscription[ '( a ': null[ x ] ') ] ] ]" s"   by-intro[ a of[ x ] ]" steps
+   s" rintro[ 'rintro null[ rintroPat.binder[ '( null[ one[ a ] ] null[ ': x ] ') ] ] null[ ] ]" s"   by-rintro[ a of[ x ] ]" steps
+   s" rintro[ 'rintro null[ rintroPat.binder[ '( null[ one[ a ] one[ b ] ] null[ ': x ] ') ] ] null[ ] ]" s"   by-lean[ rintro ( a b : x ) ]lean" steps -> true true true true }T
 T{ s" obtain[ 'obtain null[ rcasesPatMed[ null[ tuple[ '⟨ null[ rcasesPatLo[ rcasesPatMed[ null[ one[ a ] ] ] null[ ] ] ] '⟩ ] ] ] ] null[ ] null[ ': null[ h ] ] ]"
    s"   h by-obtain[ << a >> ]" steps -> true }T
 T{ s" obtain[ 'obtain null[ a ] null[ ': T ] null[ ': null[ h ] ] ]" s"   T h by-obtain[ a ]" steps

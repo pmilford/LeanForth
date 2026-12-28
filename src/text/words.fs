@@ -296,11 +296,11 @@ term-forms ' number-out has-words num
   ['] angle-opened say  1 child-of ['] inner-out items-each
   ['] angle-closed closing-say ;
 term-forms ' angles-out has-words anonymousCtor
-: list-out ( stx -- )
-  ['] list-opened say  1 child-of ['] inner-out items-each  ['] list-closed closing-say ;
+: items-out ( stx xt -- )
+  say 1 child-of ['] inner-out items-each  ['] list-closed closing-say ;
+: list-out ( stx -- ) ['] list-opened items-out ;
 term-forms ' list-out has-words term[_]
-: set-out ( stx -- )   \ {a, b}
-  ['] set-opened say  1 child-of ['] inner-out items-each  ['] list-closed closing-say ;
+: set-out ( stx -- ) ['] set-opened items-out ;   \ {a, b}
 \ Lean's tree keeps every reading of a text: {a, b} is also a structure's, and a sign can
 \ have two notations. One is written, and is read back as all of them: the first whose
 \ kind Lean has not numbered, term_ᗮ and not term_ᗮ_1.

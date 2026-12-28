@@ -2954,7 +2954,7 @@
   "words": 72
  },
  "src/text/patterns.fs": {
-  "globals": 0,
+  "globals": 1,
   "long lines": 0,
   "long words": 0,
   "rstack": 9,
@@ -2994,7 +2994,7 @@
   "words": 35
  },
  "src/text/step-words.fs": {
-  "globals": 4,
+  "globals": 5,
   "long lines": 0,
   "long words": 0,
   "rstack": 15,
