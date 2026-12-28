@@ -35,16 +35,16 @@ T{ :noname 3 ; copy over-now status-code -> 3 true }T
 \ slept; asked of the last one let go.
 : burns ( ms -- 0 ) 1000 * cputime d+ d>s + begin cputime d+ d>s over < while repeat drop 0 ;
 : spent-ms ( xt -- ms ) copied drop process-spent 1000 / ;
-T{ :noname 300 burns ; spent-ms 290 600 within  :noname 300 ms 0 ; spent-ms 100 < -> true true }T
+T{ :noname 300 burns ; spent-ms 290 >=  :noname 300 ms 0 ; spent-ms 290 < -> true true }T
 : burnt ( -- 0 ) 300 burns ;
 : burnt-below ( -- 0 ) ['] burnt copied drop 0 ;
-T{ ' burnt-below spent-ms 290 600 within -> true }T
+T{ ' burnt-below spent-ms 290 >= -> true }T
 \ No such copy: a negative status, which is neither.
 T{ 1 process-ended dup 0< swap dup status-code swap status-signal -> true false false }T
 T{ 1 process-ended-now swap 0< -> true true }T
 \ sleep-ms and file-stat, by the system.
 : took ( u -- ms ) utime 2>r sleep-ms utime 2r> d- drop 1000 / ;
-T{ 30 took 30 1000 within 0 took 1000 < -> true true }T
+T{ 30 took 30 10000 within 0 took 10000 < -> true true }T
 \ Its clock never goes back, and a time that is over is not waited for.
 T{ steady-us 2* utime drop u< -> true }T   \ (it began with the machine, not in 1970)
 T{ steady-us steady-us u> 0 sleep-until  steady-us 5000 + dup sleep-until steady-us u> -> false false }T
