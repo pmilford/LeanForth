@@ -51,9 +51,10 @@ name-table: lf-spellings
 \ What a library name takes: a count, or one of the two above.
 defer takes-of ( c-addr u -- n )
 :noname ( c-addr u -- n ) 2drop takes-unknown ; is takes-of
-\ How a notation binds that is no sign between two values: its level is left, and the least
-\ of each of its operands, in order, in rd-levels (level+). c-addr u is the last part of the
-\ name of its kind, `term` before it left out, and `term_` too when no _ is in it: ‖_‖ ⁻¹.
+\ How a notation binds that is no sign between two values: its level is left, and in
+\ rd-levels the least of each of its operands, in order (level+). c-addr u is the last
+\ part of the name of its kind, without `term` before it; without `term_` when no other _
+\ is in it: ‖_‖ ⁻¹.
 defer levels-of ( c-addr u -- level true | false )
 :noname ( c-addr u -- false ) 2drop false ; is levels-of
 \ How a sign between two values binds: its own level, and the least its sides may have.
@@ -72,7 +73,7 @@ begin-structure /reading
   field: rd-command             \ the command so far, a piece
   field: rd-done                \ true: it is whole
   field: rd-closing             \ true: its `end` was read
-  field: rd-before              \ what stands before its first word: a comment, `protected`; or 0
+  field: rd-before              \ what stands before its first word, `protected`; or 0
   2 cells +field rd-name        \ the name that its `end` repeats
   field: rd-declares            \ true: it declares a constant of that name
   field: rd-explicit            \ how many explicit variables its header has
@@ -231,7 +232,8 @@ defer variable-taken ( -- p )   \ open.fs: the newest one, no more open
 : joins-field? ( p c-addr u -- flag )
   1 /string decimal-digits? if drop false else first-part 0= then ;
 : field-value ( v c-addr u -- v )
-  ?open {: a u :}  1 ?values  dup a u joins-field? if parenthesized else level-max level-max placed then
+  ?open {: a u :}  1 ?values  dup a u joins-field?
+  if parenthesized else level-max level-max placed then
   level-max closed whole swap part+ here-token glued part+ ;
 \ A token that is a value as it stands: a number, _, Prop, Type.
 : itself ( -- v ) ?open here-token ;
@@ -312,15 +314,17 @@ defer row-word? ( c-addr u -- flag )
 : all-explicit? ( c-addr u -- flag )
   2dup s" @" string-prefix? if 1 /string one-name? else 2drop false then ;
 : spelling ( c-addr u -- xt | 0 ) lf-spellings name-table-value ;
-: token-run ( i*v c-addr u -- j*v )
-  2dup spelling ?dup if nip nip execute exit then
-  2dup decimal-digits? if 2drop itself exit then
-  2dup row-word? if notation-value exit then
-  2dup with-universes? if name-value exit then
-  2dup odd-name? if notation-value exit then
-  2dup all-explicit? if 2drop itself exit then
-  2dup name? if name-value exit then
+\ What a token is that no row of the table spells.
+: stands-alone? ( c-addr u -- flag ) 2dup decimal-digits? >r all-explicit? r> or ;
+: notation? ( c-addr u -- flag )
+  2dup with-universes? if 2drop false exit then
+  2dup row-word? if 2drop true else odd-name? then ;
+: other-value ( i*v c-addr u -- j*v )
+  2dup stands-alone? if 2drop itself exit then
+  2dup notation? if notation-value exit then  2dup name? if name-value exit then
   2dup field? if field-value else sign-value then ;
+: token-run ( i*v c-addr u -- j*v )
+  2dup spelling ?dup if nip nip execute else other-value then ;
 : ?finished ( -- )
   between? rd rd-before @ 0= and if exit then
   s" the text ends inside '" why+ rd rd-name 2@ why+ s" '" refuse ;

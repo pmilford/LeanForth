@@ -62,13 +62,13 @@ def conversions(folder, lean, run, expect, write):
     for name, wanted, says in NO_TEXT:
         status, output = run("convert", folder, "-o", "none.lf", name)
         expect(f"{name} has no text", status == wanted and says in output and not (folder / "none.lf").exists(), f"{status}\n{output}")
-    (folder / "own.lf").write_text((folder / "exit.lf").read_text().replace("1 = 1", "2 = 2"))
+    (folder / "own.lf").write_text((folder / "exit.lf").read_text().replace("1 1 =", "2 2 ="))
     (folder / "outside").write_text("../exit.lean\n")
     for arguments, says in NOT_ASKED:
         status, output = run("convert", folder, *arguments)
         expect(f"convert {' '.join(arguments)}: {says}", status == 4 and says in output, f"{status}\n{output}")
 
-    expect("the file that is kept is as it was", "2 = 2" in (folder / "own.lf").read_text())
+    expect("the file that is kept is as it was", "2 2 =" in (folder / "own.lf").read_text())
     status, output = run("convert", folder, "-o", "own.lf", "--write-over", "exit.lean")
     expect("--write-over writes over it", status == 0 and (folder / "own.lf").read_text() == (folder / "exit.lf").read_text(), output)
 

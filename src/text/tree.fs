@@ -130,15 +130,16 @@ defer leaf-seek ( xt leaf|0 stx -- xt leaf'|0 )
   dup 1 ctor-get swap ident? if substring-text else string-text then ;
 : name-leaf? ( leaf -- flag ) dup obj-tag stx-ident = swap s" _" atom-is? or ;
 \ Whether a term holds a `·` that the parentheses around it make a function of.
+: any-child? ( stx xt -- flag )   \ xt ( child -- flag )
+  {: stx xt :}  stx children# 0 ?do
+    stx i child-of xt execute if true unloop exit then loop  false ;
 \ (Lean's isCDotBinderKind: a `·` in these makes a function there and no further out.)
 : holds-cdots? ( stx -- flag )
   dup s" paren" kind-is? over s" typeAscription" kind-is? or swap s" tuple" kind-is? or ;
-: cdot-in? ( stx -- flag )
+defer cdot-in? ( stx -- flag )
+:noname ( stx -- flag )
   dup s" cdot" kind-is? if 0 child-of node? 0= exit then   \ (else a tactic's bullet)
-  dup holds-cdots? over children# 0= or if drop false exit then
-  2 ctor-get {: children :}
-  children array-size 0 ?do children i array-get-core recurse if true unloop exit then loop
-  false ;
+  dup holds-cdots? if drop false else ['] cdot-in? any-child? then ; is cdot-in?
 : needless? ( stx -- flag )   \ parentheses that only hold together
   dup s" paren" kind-is? if 1 child-of cdot-in? 0= else drop false then ;
 : bare ( stx -- stx' ) begin dup needless? while 1 child-of repeat ;

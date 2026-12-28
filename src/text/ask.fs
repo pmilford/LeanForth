@@ -127,15 +127,16 @@ lf-text-private set-current
 3 constant descr-node    5 constant descr-symbol
 \ Each operand's level, in order. A part that is neither sign nor operand (a list, another
 \ parser) makes the notation none of these.
-: operands+ ( descr -- flag )
-  dup scalar? if drop true exit then
-  dup obj-tag {: descr tag :}
-  tag descr-const = tag descr-symbol = or if true exit then
-  tag descr-cat = if descr 1 ctor-get unbox level+ true exit then
-  tag descr-unary = if descr 1 ctor-get recurse exit then
-  tag descr-binary = if
-    descr 1 ctor-get recurse if descr 2 ctor-get recurse else false then exit then
-  false ;
+defer operands+ ( descr -- flag )
+: sign-only? ( descr -- flag )
+  dup scalar? if drop true exit then  obj-tag dup descr-const = swap descr-symbol = or ;
+: both-operands+ ( descr -- flag )
+  dup 1 ctor-get operands+ if 2 ctor-get operands+ else drop false then ;
+:noname ( descr -- flag )
+  dup sign-only? if drop true exit then  dup obj-tag
+  dup descr-cat = if drop 1 ctor-get unbox level+ true exit then
+  dup descr-unary = if drop 1 ctor-get operands+ exit then
+  descr-binary = if both-operands+ else drop false then ; is operands+
 : leading-levels ( descr -- level flag )
   dup 1 ctor-get unbox  swap 2 ctor-get operands+ ;
 : trailing-levels ( descr -- level flag )
@@ -147,11 +148,9 @@ lf-text-private set-current
   dup 0= if nip then ;
 : no-operand? ( c-addr u -- flag ) s" _" search nip nip 0= ;
 : writes? ( c-addr u kind-addr kind-u -- flag )
-  2over 2over compare 0= if 2drop 2drop true exit then
-  s" term" behind 0= if 2drop false exit then
-  2over 2over compare 0= if 2drop 2drop true exit then
-  2over no-operand? 0= if 2drop 2drop false exit then
-  s" _" behind if compare 0= else 2drop false then ;
+  {: a u k n :}  a u k n compare 0= if true exit then
+  k n s" term" behind 0= if false exit then  2dup a u compare 0= if 2drop true exit then
+  s" _" behind 0= if false exit then  a u compare 0=  a u no-operand? and ;
 : of-that-kind? ( c-addr u name -- c-addr u flag )
   dup ends-in-text? if name-last string-text 2over 2swap writes? else drop false then ;
 \ The first notation of that kind: its name, borrowed from the list.

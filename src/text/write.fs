@@ -11,8 +11,8 @@
 \   text-new ( -- )  an empty text; text-made ( -- c-addr u ) what was written so far
 \   header-out ( c-addr u -- )  the file's beginning, up to its first command: as it is,
 \       since Lean reads it itself
-\   fresh-line ( n -- )  a new line, n blanks in; word-out ( c-addr u -- )  a word behind a
-\       blank, on a line of its own when the last has no room
+\   fresh-line ( n -- )  a new line, n blanks in
+\   word-out ( c-addr u -- )  a word behind a blank, on a new line where there is no room
 \   lean-words-out ( c-addr u column -- )  lean[ ]lean around a part of such a command
 \   between-out ( c-addr u -- )  what stands before a command, or behind the last
 \   in-words ( c-addr u -- flag )  the command written as words; false, nothing written:
@@ -55,11 +55,10 @@ lf-text set-current
 lf-text-private set-current
 
 \ ---- What stands between two words.
-: white? ( char -- flag ) bl 1+ < ;
-: white-first? ( c-addr u -- flag ) if c@ white? else drop true then ;
+: white-first? ( c-addr u -- flag ) if c@ lfa-blank? else drop true then ;
 : line-begun? ( -- flag )   \ nothing but blanks stands in the last line
   text-made begin dup while 2dup + 1- c@ dup 10 = if drop 2drop true exit then
-    white? 0= if 2drop false exit then 1- repeat 2drop true ;
+    lfa-blank? 0= if 2drop false exit then 1- repeat 2drop true ;
 : out-newline ( -- ) s\" \n" out+ ;
 : line-ready ( -- ) line-begun? 0= if out-newline then ;
 \ The rest of a comment behind its sign, which must stand as a word of its own.
@@ -90,7 +89,8 @@ lf-text-private set-current
 : closer-out ( -- ) lean-closer out+ ;
 : lean-between-out ( c-addr u column -- )
   >r 2dup one-line?
-  if rdrop s"  " out+ out+ s"  " out+ else out-newline r> spaces-out out+ out-newline then ;
+  if rdrop s"  " out+ out+ s"  " out+
+  else out-newline r> spaces-out out+ out-newline then ;
 lf-text set-current
 : in-lean ( c-addr u column -- ) line-ready opener-out lean-between-out closer-out ;
 \ A comment on the module, /-! ... -/, has a word of its own.

@@ -89,6 +89,8 @@ name-table: term-forms
 name-table: binder-forms
 name-table: command-forms
 : has-words ( table xt "kind" -- ) swap parse-name rot name-entry , ;
+: form-in ( stx table -- xt )   \ no words when the table has none for its kind
+  over node? 0= ?words  >r kind-text r> name-table-value dup 0= ?words ;
 defer sign-form? ( stx -- flag )
 defer sign-out ( stx -- )
 defer ident-out ( stx -- )
@@ -113,13 +115,13 @@ defer term-out ( stx -- )
 : ?term-out ( stx -- ) dup operand? if term-out else drop then ;
 : notation-out ( stx -- )
   dup 2 ctor-get ['] ?term-out array-each  kind-text word-of word-out ;
-: term-form ( stx -- xt | 0 )
-  dup ident? if drop ['] ident-out exit then
-  dup node? 0= if drop 0 exit then
-  dup kind-text term-forms name-table-value ?dup if nip exit then
+: shaped-form ( stx -- xt | 0 )   \ of a kind that no table has
   dup itself? if drop ['] itself-out exit then
   dup sign-form? if drop ['] sign-out exit then
   notation-form? if ['] notation-out else 0 then ;
+: term-form ( stx -- xt | 0 )
+  dup ident? if drop ['] ident-out exit then  dup node? 0= if drop 0 exit then
+  dup kind-text term-forms name-table-value ?dup if nip else shaped-form then ;
 : in-words-or-lean ( stx xt -- )
   locals# text-made nip {: stx xt names at :}
   stx xt catch dup 0= if drop exit then
@@ -132,10 +134,11 @@ defer term-out ( stx -- )
   {: items xt :} items children# 0 ?do items i child-of xt execute 2 +loop ;
 
 \ ---- Signs between two terms.
+: between-operands ( stx -- sign | missing )
+  dup children# 3 = over 0 child-of operand? and over 2 child-of operand? and
+  if 1 child-of dup operand? 0= if exit then then  drop 0 box ;
 :noname ( stx -- flag )
-  dup children# 3 <> if drop false exit then
-  dup 0 child-of operand? over 2 child-of operand? and 0= if drop false exit then
-  1 child-of dup operand? over scalar? or if drop false exit then
+  between-operands dup scalar? if drop false exit then
   leaf-text 2dup spelling if 2drop false exit then
   sign-of dup if >r 2drop drop r> then ; is sign-form?
 \ (a : A) → B a: the sign closes the variable.
@@ -163,7 +166,8 @@ is sign-out
 term-forms ' ident-out has-words explicitUniv
 : named-argument? ( stx -- flag ) s" namedArgument" kind-is? ;
 : positional ( args -- n )   \ how many stand before the first with a name
-  {: args :} args children# 0 ?do args i child-of named-argument? if i unloop exit then loop
+  {: args :}  args children# 0 ?do
+    args i child-of named-argument? if i unloop exit then loop
   args children# ;
 : taken-by ( f args -- n )   \ how many of its arguments stand before it
   over named? 0= if 2drop 0 exit then
@@ -197,7 +201,8 @@ term-forms ' list-out has-words term[_]
 term-forms ' set-out has-words choice
 : tuple-out ( stx -- )   \ (a, b, c): the first, and the list of the others
   1 child-of dup cdot-in? ?words  ['] tuple-opened say
-  dup children# if dup 0 child-of term-out 2 child-of ['] term-out items-each else drop then
+  dup children# if
+    dup 0 child-of term-out  2 child-of ['] term-out items-each else drop then
   ['] list-closed say ;
 term-forms ' tuple-out has-words tuple
 : indexed-out ( stx -- )
@@ -234,7 +239,8 @@ term-forms ' sort-out has-words sort
 : type-out ( type -- )   \ of `: T`; _ for none
   dup children# if 1 child-of term-out else drop s" _" word-out then ;
 : signed-out ( stx one all -- )   \ ( x y : T )
-  2>r  dup 3 child-of children# ?words  dup 2 child-of type-out  1 child-of 2r> names-out ;
+  2>r  dup 3 child-of children# ?words
+  dup 2 child-of type-out  1 child-of 2r> names-out ;
 : explicit-out ( stx -- ) ['] explicit ['] explicit-all signed-out ;
 : implicit-out ( stx -- ) ['] implicit ['] implicit-all signed-out ;
 : strict-implicit-out ( stx -- ) ['] strict-implicit ['] strict-implicit-all signed-out ;
@@ -255,11 +261,12 @@ binder-forms ' of-exists-out has-words bracketedExplicitBinders
 : without-type? ( stx -- flag )
   dup ident? if drop true exit then
   dup s" hole" kind-is? swap s" binderIdent" kind-is? or ;
+: with-type? ( stx -- flag ) without-type? 0= ;
 : binder-out ( stx -- )
   dup without-type? if untyped-out exit then
-  dup node? 0= ?words  dup kind-text binder-forms name-table-value dup 0= ?words execute ;
+  dup binder-forms form-in execute ;
 : all-untyped? ( binders -- flag )
-  {: b :} b children# 0 ?do b i child-of without-type? 0= if false unloop exit then loop true ;
+  ['] with-type? any-child? 0= ;
 : binders-out ( binders -- n )   \ n: how many words close them
   dup all-untyped? if untyped-out 1 exit then
   2 ctor-get dup ['] binder-out array-each array-size ;
@@ -292,7 +299,8 @@ binder-forms ' of-exists-out has-words bracketedExplicitBinders
 : fun-out ( stx -- ) ['] fun-words scoped-out ;
 term-forms ' fun-out has-words fun
 : forall-words ( stx -- )
-  {: f :} f 1 child-of f 2 child-of binders+type-out  f 4 child-of f head-text closed-out ;
+  {: f :}  f 1 child-of f 2 child-of binders+type-out
+  f 4 child-of f head-text closed-out ;
 : forall-out ( stx -- ) ['] forall-words scoped-out ;
 term-forms ' forall-out has-words forall
 : exists-binders ( stx -- n )   \ of an explicitBinders
@@ -305,7 +313,8 @@ term-forms ' forall-out has-words forall
 term-forms ' exists-out has-words term∃_,_
 term-forms ' exists-out has-words term∃!_,_
 : within-word ( sign -- )
-  leaf-text word-out s" :" out+  text-made bl after-last-char ['] bounded words-for? 0= ?words ;
+  leaf-text word-out s" :" out+
+  text-made bl after-last-char ['] bounded words-for? 0= ?words ;
 : within-before ( binder pred -- )
   dup 1 child-of term-out  0 child-of within-word  ['] variable-out swap leaves-each ;
 : within-words ( stx -- )   \ ∀ x ∈ s, p
@@ -354,7 +363,8 @@ term-forms ' within-out has-words term∃__,_
   dup without-type? if drop 1 exit then
   dup s" explicitBinder" kind-is? if 1 child-of leaves# else drop 0 then ;
 : variable-line ( stx -- ) dup 2 line-for binder-out ;
-: variables-out ( binders -- ) dup children# if 2 ctor-get ['] variable-line array-each else drop then ;
+: variables-out ( binders -- )
+  dup children# if 2 ctor-get ['] variable-line array-each else drop then ;
 : counted-in ( n binder -- n' ) explicit# + ;
 : explicit-in ( binders -- n )
   dup children# if 0 swap 2 ctor-get ['] counted-in array-each else drop 0 then ;
@@ -375,8 +385,6 @@ term-forms ' within-out has-words term∃__,_
 : definition-out ( stx -- )
   dup 0 child-of leaf-text word-out  dup 1 child-of named-out  dup 2 signature+value-out
   1 child-of 0 child-of leaf-text end-word-out ;
-: example-out ( stx -- )
-  0 child-of leaf-text 2dup word-out ;
 : instance-named-out ( stx -- c-addr u )   \ the name, or the word itself: what `end` says
   dup 3 child-of children# if
     3 child-of 0 child-of dup named-out 0 child-of leaf-text
@@ -386,13 +394,15 @@ term-forms ' within-out has-words term∃__,_
   dup 1 child-of leaf-text word-out  dup instance-named-out 2>r
   4 signature+value-out 2r> end-word-out ;
 : example-command ( stx -- )
-  dup example-out 2>r 1 signature+value-out 2r> end-word-out ;
+  dup 0 child-of leaf-text 2dup word-out 2>r  1 signature+value-out 2r> end-word-out ;
+name-table: declaration-forms
+declaration-forms ' definition-out has-words theorem
+declaration-forms ' definition-out has-words definition
+declaration-forms ' definition-out has-words abbrev
+declaration-forms ' instance-command has-words instance
+declaration-forms ' example-command has-words example
 : declaration-out ( stx -- )
-  dup 0 child-of modifiers-out  1 child-of
-  dup s" instance" kind-is? if instance-command exit then
-  dup s" example" kind-is? if example-command exit then
-  dup s" theorem" kind-is? over s" definition" kind-is? or over s" abbrev" kind-is? or
-  0= ?words definition-out ;
+  dup 0 child-of modifiers-out  1 child-of dup declaration-forms form-in execute ;
 command-forms ' declaration-out has-words declaration
 : lemma-out ( stx -- ) dup 0 child-of modifiers-out  1 child-of definition-out ;
 command-forms ' lemma-out has-words lemma
@@ -400,11 +410,13 @@ command-forms ' lemma-out has-words lemma
 \ ---- Other commands.
 : leaf-out ( leaf -- ) leaf-text word-out ;
 : ?name-out ( stx -- )   \ a name, or `_` where there is none
-  dup leaves# 1 > ?words  dup leaves# if ['] leaf-out swap leaves-each else drop s" _" word-out then ;
+  dup leaves# 1 > ?words
+  dup leaves# if ['] leaf-out swap leaves-each else drop s" _" word-out then ;
 : namespace-out ( stx -- ) dup 0 child-of leaf-out  1 child-of leaf-out ;
 command-forms ' namespace-out has-words namespace
 : section-out ( stx -- )
-  dup 0 child-of ['] leaf-out swap leaves-each  dup 1 child-of leaf-out  2 child-of ?name-out ;
+  dup 0 child-of ['] leaf-out swap leaves-each
+  dup 1 child-of leaf-out  2 child-of ?name-out ;
 command-forms ' section-out has-words section
 : end-command ( stx -- ) dup 0 child-of leaf-out  1 child-of ?name-out ;
 command-forms ' end-command has-words end
@@ -425,10 +437,8 @@ command-forms ' variables-command has-words variable
 command-forms ' comment-command has-words moduleDoc
 
 \ ---- A whole command.
-: command-form ( stx -- xt )
-  dup node? 0= ?words  kind-text command-forms name-table-value dup 0= ?words ;
 : command-written ( stx -- )
-  0 fresh-line  dup command-form execute  max-n comments-before ;
+  0 fresh-line  dup command-forms form-in execute  max-n comments-before ;
 : wording-ready ( c-addr u -- )
   ww ww-text 2!  slabs-ready none-taken  2 cells ww ww-comments slab-ready ;
 lf-text set-current

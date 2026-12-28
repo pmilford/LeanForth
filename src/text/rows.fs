@@ -101,7 +101,6 @@ lf-text-private set-current
 : argument-given ( f arg -- v ) ?open 2 ?values applied ;
 ' argument-given spelled $
 ' named-argument spelled named:
-' ascribed spelled :
 ' kept-apart spelled apart
 ' in-parentheses spelled parens
 ' indexed spelled _[_]
@@ -179,6 +178,9 @@ opener protected  opener private  opener public  opener noncomputable
   2dup s" \" lfa-token= if 2drop line-skipped true exit then
   2dup s" /-" lfa-token= if 2drop comment-skipped true exit then
   lean-opener lfa-token= dup if lean-closer lean-to drop then ; is passed-over?
+
+\ (Last, so that scripts/forth-metrics.py does not take the next row for a definition.)
+' ascribed spelled :
 
 text-close
 base !   \ the BASE this file was loaded with

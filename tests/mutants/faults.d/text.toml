@@ -629,8 +629,8 @@ reason = "a bracket is closed by the word of another"
 [[fault]]
 id = "notation-spaced"
 file = "src/text/notation.fs"
-old = '''stands-for r> if glued then +part'''
-new = '''stands-for r> drop +part'''
+old = '''over first-part 0= r> and if glued then +part'''
+new = '''rdrop +part'''
 test = "$GFORTH tests/text/read.fs"
 reason = "‖ x ‖ with a blank before its last sign, which Lean reads as x applied"
 
@@ -645,8 +645,8 @@ reason = "a notation takes another number of values than its pattern shows"
 [[fault]]
 id = "words-any-part-a-term"
 file = "src/text/words.fs"
-old = '''  dup 0 child-of operand? over 2 child-of operand? and 0= if drop false exit then'''
-new = ''''''
+old = '''dup children# 3 = over 0 child-of operand? and over 2 child-of operand? and'''
+new = '''dup children# 3 ='''
 test = "$GFORTH tests/text/words.fs"
 reason = "a form of Lean's with a sign in it is written as that sign between two terms"
 

@@ -3,7 +3,7 @@ import Init.Data.List.Basic
 /-! # A comment on the module, with `]lean` spoken of nowhere -/
 
 /- a plain comment /- with one inside -/ -/
-lean[ universe u v ]lean
+universe[ u v ]
 lean[ set_option autoImplicit false ]lean
 lean[
 open Nat (succ_le_of_lt) in
@@ -13,17 +13,24 @@ open Nat (succ_le_of_lt) in
   · calc 0 < n := h
       _ ≤ n + n := Nat.le_add_left n n
 ]lean
-lean[ namespace Kinds ]lean
-lean[ section ]lean
-lean[ variable {α : Type u} [DecidableEq α] (xs : List α) ]lean
-  lean[
-  /-- A command that is not at the left edge. -/
-  def shifted (x : α) : Bool :=
+namespace Kinds
+section _
+variable
+  u Type implicit: α
+  α DecidableEq instance: _
+  α List explicit: xs
+end variable
+/-- A command that is not at the left edge. -/
+def shifted
+  α explicit: x
+  Bool
+:= lean[
     match xs with
     | [] => false
     | y :: _ => if x = y then true else false
-]lean
-lean[ end ]lean
+  ]lean
+end shifted
+end _
 lean[
 inductive Tree (β : Type v) where
   | leaf : Tree β
@@ -36,7 +43,10 @@ structure Pair where
 deriving Repr, DecidableEq
 ]lean
 lean[ class Marked (β : Type v) where mark : β ]lean
-lean[ instance : Marked Nat := ⟨7⟩ ]lean
+instance _
+  Nat Marked
+:= << 7 >>
+end instance
 lean[
 mutual
 def even : Nat → Bool | 0 => true | n + 1 => odd n
@@ -45,14 +55,19 @@ end
 ]lean
 lean[ notation:65 a " +++ " b => Nat.add a (Nat.succ b) ]lean
 lean[ macro "seven" : term => `(7) ]lean
-lean[ theorem six : (3 +++ 2) = 6 := rfl ]lean
+theorem six
+  3 2 +++ 6 =
+:= rfl
+end six
 lean[ example : seven = 7 := rfl ]lean   \ hygiene: its made-up names hold a hash of the command's text
-lean[ abbrev «odd name» := "\\ -- /- lean[" ++ s!"{1 + 1}" ]lean
+abbrev «odd name»
+:= lean[ "\\ -- /- lean[" ]lean lean[ s!"{1 + 1}" ]lean ++
+end «odd name»
 lean[
 attribute [local simp] six in
 theorem use_six : (3 +++ 2) = 6 ∧ True := by simp
 ]lean
-lean[ end Kinds ]lean
+end Kinds
 lean[ #check Kinds.six ]lean
 \ last
-\ Made by bin/leanforth convert; SHA-256 of all before this line: 00bca743594e62983eaa565a5d4eae2c29e85d1277dd1e0cb16556e81f93a1df
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 19e40d122003916b67a520e04abc954cb75b81bc22899219ae4ab11d4bd6fc20

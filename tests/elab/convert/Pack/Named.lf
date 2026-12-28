@@ -4,13 +4,23 @@ module
 prelude
 public import Init.Core
 
-lean[ public section ]lean
-lean[
+public section _
 /-- Hidden from importers but for its type. -/
-def told : Nat := 3
-]lean
-lean[ private def kept : Nat := 4 ]lean
-lean[ @[expose] def shown : Nat := 5 ]lean
-lean[ private theorem of_private : kept = 4 := rfl ]lean
-lean[ end ]lean
-\ Made by bin/leanforth convert; SHA-256 of all before this line: 0a93a51e677d91eb8b27d8caf1c763f12067e11885dc8aff3d4d692598591088
+def told
+  Nat
+:= 3
+end told
+private def kept
+  Nat
+:= 4
+end kept
+@[ expose ] def shown
+  Nat
+:= 5
+end shown
+private theorem of_private
+  kept 4 =
+:= rfl
+end of_private
+end _
+\ Made by bin/leanforth convert; SHA-256 of all before this line: ab27c92f0eac57c10d560660d938033acd34810609f01139149332e35f651d08

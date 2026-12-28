@@ -1,8 +1,8 @@
 \ Whether two of Lean's trees say the same (docs/design/LEANFORTH_TEXT.md, "What `round
 \ trip` means"): the same kinds, tokens and names, up to parentheses that only hold a term
-\ together, the arrow of `fun` (=> or ↦), and the parentheses of variables of one type that
-\ stand alone behind `fun`, `∀` or `∃`: ∀ x : A, p and ∀ (x : A), p. Places and comments are
-\ not compared. A `(` that makes a function of `·` is part of the term.
+\ together, the arrow of `fun` (=> or ↦), and the parentheses of variables of one type
+\ that stand alone behind `fun`, `∀` or `∃`: ∀ x : A, p and ∀ (x : A), p. Places and
+\ comments are not compared. A `(` that makes a function of `·` is part of the term.
 \
 \   same-tree? ( stx1 stx2 -- flag )   both borrowed
 \

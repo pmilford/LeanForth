@@ -375,13 +375,21 @@
   "shuffles": 13,
   "words": 384
  },
+ "src/cli/elab-all.fs": {
+  "globals": 0,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 11,
+  "shuffles": 13,
+  "words": 168
+ },
  "src/cli/elab.fs": {
   "globals": 13,
   "long lines": 0,
   "long words": 0,
   "rstack": 6,
   "shuffles": 2,
-  "words": 326
+  "words": 327
  },
  "src/cli/hidden.fs": {
   "globals": 5,
@@ -448,12 +456,12 @@
   "words": 26
  },
  "src/cli/text-out.fs": {
-  "globals": 3,
+  "globals": 2,
   "long lines": 0,
   "long words": 0,
-  "rstack": 9,
-  "shuffles": 6,
-  "words": 52
+  "rstack": 7,
+  "shuffles": 8,
+  "words": 58
  },
  "src/cli/text.fs": {
   "globals": 4,
@@ -2915,33 +2923,65 @@
   "globals": 4,
   "long lines": 0,
   "long words": 0,
+  "rstack": 14,
+  "shuffles": 4,
+  "words": 40
+ },
+ "src/text/command.fs": {
+  "globals": 0,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 0,
+  "shuffles": 1,
+  "words": 25
+ },
+ "src/text/notation.fs": {
+  "globals": 1,
+  "long lines": 0,
+  "long words": 0,
   "rstack": 7,
-  "shuffles": 2,
-  "words": 28
+  "shuffles": 4,
+  "words": 22
+ },
+ "src/text/open.fs": {
+  "globals": 4,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 28,
+  "shuffles": 0,
+  "words": 69
  },
  "src/text/piece.fs": {
   "globals": 0,
   "long lines": 0,
   "long words": 0,
-  "rstack": 23,
-  "shuffles": 8,
-  "words": 51
+  "rstack": 25,
+  "shuffles": 6,
+  "words": 56
  },
  "src/text/read.fs": {
   "globals": 1,
   "long lines": 0,
   "long words": 0,
-  "rstack": 24,
+  "rstack": 18,
   "shuffles": 12,
-  "words": 103
+  "words": 110
  },
  "src/text/rows.fs": {
-  "globals": 2,
+  "globals": 7,
   "long lines": 0,
   "long words": 0,
   "rstack": 0,
   "shuffles": 1,
-  "words": 15
+  "words": 22
+ },
+ "src/text/same.fs": {
+  "globals": 1,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 6,
+  "shuffles": 0,
+  "words": 22
  },
  "src/text/tree.fs": {
   "globals": 3,
@@ -2949,6 +2989,22 @@
   "long words": 0,
   "rstack": 11,
   "shuffles": 4,
-  "words": 43
+  "words": 54
+ },
+ "src/text/words.fs": {
+  "globals": 4,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 34,
+  "shuffles": 14,
+  "words": 144
+ },
+ "src/text/write.fs": {
+  "globals": 0,
+  "long lines": 0,
+  "long words": 0,
+  "rstack": 4,
+  "shuffles": 0,
+  "words": 39
  }
 }

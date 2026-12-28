@@ -2,7 +2,7 @@
 \ LF_TEXT.md). Untrusted, as read.fs, whose words these are.
 \
 \ A declaration is NAME, its variables, its statement, `:=`, its value, `end NAME`. What
-\ Lean writes before the first word, a comment, `@[ simp ]`, `protected`, stands there too.
+\ Lean writes before the first word, a comment, `@[ simp ]`, `protected`, stands there.
 \ A command that is one line of Lean has no closer: `namespace Nat`, `open[ A B ]`.
 \
 \   declaration ( "name" -- )  theorem, def and their like; instance-named: `_` is no name
@@ -33,12 +33,12 @@ defer lean-opener? ( c-addr u -- flag )
   2dup lean-opener? if 2drop lean-part else ?all-name here-token then ;
 : attribute+ ( c-addr u p n -- p )   \ n: how many there are before it
   if comma part+ then -rot attribute-here part+ ;
+: next-attribute ( "attribute" -- c-addr u flag )   \ false: the list ends
+  next-token dup 0= s" no ] ends this list" ?refuse  2dup s" ]" lfa-token= 0= ;
 : attributes ( "attributes ]" -- )
   ?closed  s" @[" stands-for wrapped 0 {: p n :}
-  begin next-token 2dup s" ]" lfa-token= 0= while
-    dup 0= s" no ] ends this list" ?refuse
-    p n attribute+ to p  n 1+ to n
-  repeat 2drop  p here-token part+ before+ ;
+  begin next-attribute while  p n attribute+ to p  n 1+ to n  repeat
+  2drop p here-token part+ before+ ;
 
 \ ---- Declarations.
 : heading ( -- )   \ the word itself begins a command

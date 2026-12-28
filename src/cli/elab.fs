@@ -220,12 +220,13 @@ end-structure
 : option-is ( c-addr u c-addr2 u2 -- true | c-addr u false )
   {: a u b v :}  a u b v compare 0= if true else a u false then ;
 \ An option without a value, done.
-: flag-option ( c-addr u -- true | c-addr u false )
-  s" --json" option-is if true el el-json ! true exit then
-  s" --strict-axioms" option-is if true cli-strict-axioms! true exit then
+: run-flag ( c-addr u -- true | c-addr u false )
   s" --trust-imports" option-is if true el el-trust ! true exit then
   s" --write-over" option-is if true el el-over ! true exit then
   s" --times" option-is if times-on true else false then ;
+: flag-option ( c-addr u -- true | c-addr u false )
+  s" --json" option-is if true el el-json ! true exit then
+  s" --strict-axioms" option-is if true cli-strict-axioms! true else run-flag then ;
 \ Where the value of an option that names a file goes.
 : file-option ( c-addr u -- a-addr true | c-addr u false )
   s" --compare" option-is if el el-olean true exit then

@@ -190,7 +190,8 @@ end-structure
   it-file @ string-text below-here path-name ?dup if dec exit then
   s" -o FOLDER: the list has a file that is not below this folder" out-usage ;
 : ?creatable ( c-addr u -- )
-  2dup ?may-replace  creatable? 0= if s" -o FOLDER: a text cannot be written there" out-usage then ;
+  2dup ?may-replace  creatable? if exit then
+  s" -o FOLDER: a text cannot be written there" out-usage ;
 : lf-named ( item -- )
   dup it-file @ string-text lean-file? 0= if drop exit then  dup ?below
   dup it-file @ string-text al al-texts 2@ lf-below tuck swap it-lf !
@@ -591,12 +592,12 @@ end-structure
   library-taken# s" libraryConstants" j-n  library-refused# s" libraryNotTaken" j-n
   again# s" filesCheckedAgain" j-n
   s" libraryFault" jw jw-key library-broken? jw jw-bool ;
+: j-texts ( -- )
+  texts-written s" textsWritten" j-n  wt wt-worded texts-sum s" inWords" j-n
+  wt wt-mixed texts-sum s" inPart" j-n  wt wt-lean texts-sum s" inLean" j-n ;
 : j-counts-all ( -- )
   j-library  items# s" files" j-n  0 with-status s" status0" j-n
-  texts? if
-    texts-written s" textsWritten" j-n  wt wt-worded texts-sum s" inWords" j-n
-    wt wt-mixed texts-sum s" inPart" j-n  wt wt-lean texts-sum s" inLean" j-n then
-  cli-worst @ s" status" j-n ;
+  texts? if j-texts then  cli-worst @ s" status" j-n ;
 \ (An empty line, also after a line left open: code of a file can have written lines like
 \ these before them.)
 : j-all ( -- )

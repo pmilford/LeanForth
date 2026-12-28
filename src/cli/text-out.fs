@@ -62,8 +62,8 @@ end-structure
   r hd each-met? if stx r hd same-tree? else false then ;
 : comes-back? ( stx k -- flag )
   read-back ?dup 0= if drop false exit then  tuck as-read? swap dec ;
-\ In words, if it has some and they come back. (Words begin their line, whatever blanks the
-\ Lean file has before the command: the text is measured without them.)
+\ In words, if it has some and they come back. (Words begin their line, whatever blanks
+\ the Lean file has before the command: the text is measured without them.)
 : words-tried ( stx -- flag )
   blanks-cut text-made nip {: stx n k :}
   stx input-text command-words if stx k comes-back? else false then
@@ -111,8 +111,8 @@ end-structure
 \ ---- The command line, and the end.
 : out-usage ( c-addr u -- ) exit-malformed fail ;
 : ?out-usage ( c-addr u flag -- ) if 2drop else out-usage then ;
-\ A file that is there is written over only when it is what the converter wrote: not one of
-\ somebody's own, nor one that was changed since. (Unless --write-over is given.)
+\ A file that is there is written over only when it is what the converter wrote: not one
+\ of somebody's own, nor one that was changed since. (Unless --write-over is given.)
 : ours? ( c-addr u -- flag )
   ['] slurp-file catch if 2drop false exit then
   2dup as-made? -rot drop free drop ;
@@ -198,11 +198,13 @@ end-structure
 : said-true? ( c-addr object view -- flag )
   dup >r json-find if r> json-kind@ json-true = else rdrop false then ;
 : reason! ( c-addr u -- ) msg-new wt wt-why held! ;
-: said-read ( object view -- )
-  {: o v :}  c" written" o v said-true? wt wt-put !
+: counts-read ( object view -- )
+  {: o v :}
   c" inWords" o v said-n wt wt-worded !  c" inPart" o v said-n wt wt-mixed !
   c" inLean" o v said-n wt wt-lean !
-  c" comments" o v said-n wt wt-comments !
+  c" comments" o v said-n wt wt-comments ! ;
+: said-read ( object view -- )
+  2dup counts-read {: o v :}  c" written" o v said-true? wt wt-put !
   c" reason" o v json-find if v json-text@ reason! then ;
 order- order-
 bridge-close
