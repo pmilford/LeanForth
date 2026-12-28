@@ -228,7 +228,7 @@ step-forms ' obtained-out has-words obtain
 : alternative-out ( stx n -- )
   over swap line-for  indent locals# {: alt n names :}
   alt 0 child-of dup children# 1 <> ?words 0 child-of
-  ['] alternative say  dup 1 child-of tag-out  2 child-of names-of-case
+  ['] arm say  dup 1 child-of tag-out  2 child-of names-of-case
   alt 1 child-of ?steps-behind seq-items
   dup in-line? if 0 child-of one-step else n 2 + steps-lines then
   names rd rd-locals slab-cut ;
@@ -324,16 +324,16 @@ step-forms ' by-chain-out has-words calcTactic
   d let-name 2dup word-out name-had ;
 : fact-binders ( binders -- ) dup children# 0 ?do dup i child-of binder-out loop drop ;
 : fact-value ( stx n -- )
-  over s" byTactic" kind-is? 0= if drop ['] either-assigned say term-out exit then
+  over s" byTactic" kind-is? 0= if drop ['] any-assigned say term-out exit then
   {: v n :}  v 1 child-of seq-items  dup in-line? 0= if n fresh-line then
-  ['] either-assigned say ['] steps-begun say
+  ['] any-assigned say ['] steps-begun say
   dup in-line? if 0 child-of one-step else n 2 + steps-lines n fresh-line then ;
 : fact-out ( letDecl -- )
   indent locals# {: d n names :}
   ['] fact say  d let-name word-out  d 1 let-part fact-binders
   d let-type dup scalar? if drop else above-out then
   d let-value n fact-value  names rd rd-locals slab-cut
-  ['] either-ended say  d let-name 2dup word-out name-had ;
+  ['] any-ended say  d let-name 2dup word-out name-had ;
 : fact? ( letDecl -- flag )
   dup 1 let-part children# 0<> swap let-value s" byTactic" kind-is? or ;
 : have-out ( stx -- )

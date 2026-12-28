@@ -23,7 +23,7 @@ require ./statement.fs
 require ../lib/folders.fs
 require ../lib/partial.fs
 require ../lib/process.fs
-require ../text/step-words.fs
+require ../text/arm-words.fs
 
 bridge-open
 import: command-begin Lean.Syntax.getPos? ( stx canonical? -- option )

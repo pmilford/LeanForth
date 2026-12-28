@@ -9,7 +9,7 @@
 \ closed: the stack's floor is raised.
 \
 \   explicit implicit strict-implicit instance ( T "x" -- )  and the same words with -all
-\       ( T "names ]" -- ): a variable, or some of one type; untyped, untyped-all: no type
+\       ( T "names ]" -- ): a variable, or some of one type
 \   bounded ( s "x" -- )  a variable x in s: the word is the sign with a colon, `∈:`
 \   arrow-closed comma-closed exists-closed ( v -- v )  the word itself begins the term
 \   variables-taken ( -- )  all that are open are the declaration's
@@ -92,8 +92,6 @@ bracket: square-signs [ ]
 : bare-opened ( xt -- )
   ?open locals# {: before :}  level-max closed whole swap execute
   locals# before -  dup 0 opened+ ;
-: untyped ( "x" -- ) ['] one-name bare-opened ;
-: untyped-all ( "names ]" -- ) ['] names-to bare-opened ;
 : sign-here ( -- p )   \ the word without its colon
   the-token 1- here-place 1- token ;
 : bounded ( s "x" -- )

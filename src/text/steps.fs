@@ -13,7 +13,7 @@
 \   steps-begun block-begun steps-ended ( ... )  by, by-try and such, by-end
 \   cases-begun alternative ( ... )  h by-cases-with | inl a => ... by-end
 \   fact ( "name" -- )  a step over several lines, written as a theorem is
-\   either-assigned either-ended ( ... )  := and end, of a fact or of a declaration
+\   fact-assigned fact-ended ( ... )  its := and its end
 \
 \ Example (rows.fs has the spellings):
 \   s" theorem t 0 0 = := by by-simp-only[ ' a ] by-rfl end t" 0 command-read drop
@@ -22,6 +22,7 @@
 \ State: rd-opened of read.fs's record.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
+require ./patterns.fs
 require ./command.fs
 
 text-open
@@ -38,6 +39,7 @@ bracket: comma-signs [ ]              \ a step with values and commas between th
 bracket: chain-signs [ ]              \ calc, a value; and a step
 bracket: by-chain-signs [ ]
 bracket: fact-signs := end
+bracket: field-signs := end           \ a field behind where, shaped as a fact; arms.fs
 
 \ ---- Blocks: head is what stands before the steps.
 : block-opened ( head names style -- )
@@ -53,7 +55,7 @@ bracket: fact-signs := end
 : newest-is? ( style -- flag ) opened# if newest op-style @ = else drop false then ;
 : steps-open? ( -- flag )
   opened# 0= if false exit then
-  newest op-steps @ 0<> newest op-style @ cases-signs <> and ;
+  newest op-steps @ 0<> newest op-only @ 0= and ;
 : ?steps ( -- )
   ?open steps-open? 0= s" a step stands in a block: by ... by-end, or { ... }" ?refuse ;
 : steps-done ( -- p )
@@ -147,31 +149,7 @@ bracket: fact-signs := end
   ?open next-token ?tickable  0 closed whole s" -" stands-for part+ here-token part+ ;
 : all-hypotheses ( -- v ) ?open s" *" stands-for ;   \ '*
 
-\ ---- Patterns: x, _, -, rfl, << a b >>, a | b; a bar binds before a blank does.
-defer pattern ( c-addr u -- p )
-: no-name? ( c-addr u -- flag )
-  2dup s" -" lfa-token= >r 2dup s" rfl" lfa-token= >r anonymous? 2r> or or ;
-: pattern-name ( c-addr u -- p )
-  2dup no-name? 0= if 2dup ?name 2dup local+ then 2drop here-token ;
-: bars ( p "text" -- p c-addr u )   \ and the token behind them
-  begin next-token 2dup s" |" lfa-token= while
-    2drop here-token part+ next-token pattern part+ 0 over piece piece-level !
-  repeat ;
-: one-pattern ( c-addr u -- p c-addr' u' ) pattern wrapped bars ;
-: tuple-end? ( c-addr u -- flag ) 2dup s" >>" lfa-token= >r s" ⟩" lfa-token= r> or ;
-: tuple-pattern ( "patterns >>" -- p )
-  s" ⟨" stands-for wrapped 0 {: p n :}  next-token
-  begin 2dup tuple-end? 0= while
-    n if p comma part+ to p then  one-pattern rot p swap part+ to p  n 1+ to n
-  repeat 2drop  p s" ⟩" stands-for part+ ;
-: tuple-begins? ( c-addr u -- flag )
-  2dup s" <<" lfa-token= >r s" ⟨" lfa-token= r> or ;
-:noname ( c-addr u -- p )
-  2dup tuple-begins? if 2drop tuple-pattern else pattern-name then ; is pattern
-: list-end? ( c-addr u -- flag ) s" ]" lfa-token= ;
-: patterns-to ( p "patterns ]" -- p )
-  next-token begin 2dup list-end? 0= while
-    one-pattern 2>r level-max level-max placed part+ 2r> repeat 2drop ;
+\ ---- Steps with patterns.
 : patterned ( "patterns ]" -- )   \ by-rintro[
   ?steps ?no-values step-name 1- head-of patterns-to step+ ;
 : just-pattern ( "pattern ]" -- p )
@@ -238,7 +216,7 @@ defer pattern ( c-addr u -- p )
 \ ---- Alternatives: h by-cases-with | inl a => ... | inr b => ... by-end
 : cases-begun ( v -- )
   ?value-taken  step-name s" -with" ending-cut drop head-of swap alone part+
-  0 cases-signs block-opened ;
+  0 cases-signs block-opened  newest op-only on ;
 : alternative-done ( -- ) steps-done line+ ;
 : ?alternative-done ( -- )
   case-signs newest-is? if alternative-done then ;
@@ -278,19 +256,20 @@ defer pattern ( c-addr u -- p )
   ?steps ?no-values  s" have" stands-for wrapped name-token {: head a u :}
   a u anonymous? 0= if head here-token part+ drop then
   head fact-signs list-open  a u newest op-word 2! ;
-\ The fact whose header is being read: only variables are open above it.
+: headed? ( style -- flag ) dup fact-signs = swap field-signs = or ;
+\ The fact or field whose header is being read: only variables are open above it.
 : fact-header ( -- k true | false )
   opened# begin dup while 1- dup opened-at dup op-piece @ 0= if
-    dup op-style @ fact-signs = swap op-noted @ 0= and dup 0= if nip then exit then
+    dup op-style @ headed? swap op-noted @ 0= and dup 0= if nip then exit then
     drop repeat ;
 \ (Its variables go to it, and are no more open.)
 : into-fact ( a-addr -- )
   op-piece @ fact-header drop opened-at op-head @ swap part+ drop ;
+: fact-stated ( | T k -- )
+  1+ ['] into-fact variables-from  ?one-statement
+  newest op-head @ values 1 > if swap typed then drop  newest op-noted on ;
 : fact-assigned ( | T k -- )
-  1+ ['] into-fact variables-from
-  s" one statement at most stands before ':='" 1 ?at-most
-  newest op-head @ values 1 > if swap typed then
-  here-token part+ drop  newest op-noted on ;
+  fact-stated  newest op-head @ here-token part+ drop ;
 : ?fact-name ( c-addr u -- )
   newest op-word 2@ lfa-token= if exit then  s" this must be '" why+
   newest op-word 2@ why+ s" ', the name of the fact that is open" refuse ;
@@ -299,11 +278,6 @@ defer pattern ( c-addr u -- p )
   s" one value stands before 'end'" 1 ?at-most 1 ?values
   newest op-head @ swap alone part+  name-token ?fact-name
   newest op-word 2@  newest-forgotten  2dup anonymous? if 2drop else local+ then step+ ;
-: either-assigned ( | T -- ) fact-header if fact-assigned else assigned then ;
-\ (`:= by` has no by-end: `end NAME` closes both.)
-: either-ended ( | v "name" -- )
-  between? if block-named exit then  by-signs newest-is? if steps-done then
-  fact-signs newest-is? if fact-ended else declaration-ended then ;
 
 \ ---- A step of Lean's: by-lean[ ... ]lean, and a hole with a name.
 : lean-step ( p -- ) ?steps wrapped step+ ;

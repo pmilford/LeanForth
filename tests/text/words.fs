@@ -61,9 +61,11 @@ T{ s" fun[ 'fun basicFun[ null[ one ] null[ ] '=> one ] ]" s" var: one one fun" 
 T{ s" fun[ 'fun basicFun[ null[ x y ] null[ typeSpec[ ': A ] ] '=> x ] ]" s" A explicit:[ x y ] x fun" term
    s" fun[ 'fun basicFun[ null[ x typeAscription[ '( y ': null[ A ] ') ] ] null[ ] '=> x ] ]"
    s" var: x A explicit: y x fun fun" term
-   s" fun[ 'fun basicFun[ null[ anonymousCtor[ x ] ] null[ ] '=> x ] ]" s" lean[ fun x => x ]lean" term
-   s" fun[ 'fun matchAlts[ x ] ]" s" lean[ fun x ]lean" term  s" fun[ 'λ basicFun[ null[ x ] null[ ] '=> x ] ]" s" lean[ λ x => x ]lean" term
-   -> true true true true true }T
+   s" fun[ 'fun basicFun[ null[ anonymousCtor[ '⟨ null[ one ', num[ '1 ] ] '⟩ ] ] null[ ] '=> x ] ]" s" lean[ fun ⟨ one , 1 ⟩ => x ]lean" term
+   s" fun[ 'fun basicFun[ null[ anonymousCtor[ '⟨ null[ one ', hole[ '_ ] ] '⟩ ] ] null[ ] '=> one ] ]" s" var: << one _ >> one fun" term
+   s" fun[ 'fun basicFun[ null[ y anonymousCtor[ '⟨ null[ anonymousCtor[ '⟨ null[ x ] '⟩ ] ] '⟩ ] ] null[ ] '=> x ] ]" s" var:[ y << << x >> >> ] x fun" term
+   s" fun[ 'λ basicFun[ null[ x ] null[ ] '=> x ] ]" s" lean[ λ x => x ]lean" term
+   -> true true true true true true }T
 T{ s" fun[ 'fun basicFun[ null[ x ] null[ ] '=> fun[ 'fun basicFun[ null[ y ] null[ ] '=> x ] ] ] ]" s" var: x var: y x fun apart fun" term
    -> true }T
 T{ s" forall[ '∀ null[ implicitBinder[ '{ null[ x ] null[ ': A ] '} ] instBinder[ '[ null[ ] C '] ] instBinder[ '[ null[ i ': ] D '] ] ] null[ ] ', x ]"
@@ -92,7 +94,7 @@ T{ s" lemma[ declModifiers[ ] group[ 'lemma declId[ t null[ ] ] declSig[ null[ ]
    s" declaration[ declModifiers[ ] instance[ attrKind[ null[ ] ] 'instance null[ ] null[ ] declSig[ null[ ] typeSpec[ ': B ] ] declValSimple[ ': x suffix[ ] null[ ] ] ] ]" s\" instance _\n  B\n:= x\nend instance" becomes
    -> true true true }T
 \ What has no words: the whole command.
-T{ s" declaration[ declModifiers[ ] theorem[ 'theorem declId[ t null[ ] ] declSig[ null[ ] typeSpec[ ': B ] ] declValEqns[ x ] ] ]" wordless
+T{ s" declaration[ declModifiers[ ] theorem[ 'theorem declId[ t null[ ] ] declSig[ null[ ] typeSpec[ ': B ] ] declValEqns[ matchAltsWhereDecls[ matchAlts[ null[ ] ] suffix[ y ] null[ ] ] ] ] ]" wordless
    s" declaration[ declModifiers[ ] theorem[ 'theorem declId[ t null[ u ] ] declSig[ null[ ] typeSpec[ ': B ] ] declValSimple[ ': x suffix[ ] null[ ] ] ] ]" wordless
    s" declaration[ declModifiers[ ] theorem[ 'theorem declId[ t null[ ] ] declSig[ null[ ] typeSpec[ ': B ] ] declValSimple[ ': x suffix[ y ] null[ ] ] ] ]" wordless
    s" declaration[ declModifiers[ ] definition[ 'def declId[ t null[ ] ] optDeclSig[ null[ ] null[ ] ] declValSimple[ ': x suffix[ ] null[ ] ] null[ z ] ] ]" wordless

@@ -111,7 +111,7 @@ A token stands between blanks. A word of the table is run; digits are a number; 
 | `NAME.{u}` | as NAME | the name at these universes; one token, so no blank in it: `α Small.{u}` |
 | `$` | `( f a -- v )` | f applied to a: `f 0 $` |
 | `named: x` | `( v "x" -- v )` | an argument by its name: `f 3 named: n $` is Lean's `f (n := 3)` |
-| `f ..` | `( f -- v )` | Lean's `f ..`: every argument still missing is left to Lean |
+| `..` | `( -- v )` | in the place of an argument: all that are still missing are left to Lean. `f .. $` is Lean's `f ..` |
 | `.1`, `.NAME` | `( v -- v )` | a field of the value before it, or what its type's names hold: `h k $ .symm` |
 | `+` `=` `<` `→` `->` `▸` and the other infix signs (not `\`, which begins a comment) | `( a b -- v )` | parentheses are put in where Lean needs them. (A Lean text among the operands gets none: write its own, `lean[ (fun x => x) ]lean`) |
 | `¬` `⁻¹` `‖_‖` `-_` `↑_` `if_then_else_` `_≡_[MOD_]` and every other notation | `( v1 ... vn -- v )` | named by its pattern, `_` for each operand: `x ‖_‖`. A sign behind its one operand needs no `_`: `x ⁻¹`; nor does `¬` |

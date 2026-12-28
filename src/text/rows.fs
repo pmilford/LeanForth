@@ -12,7 +12,7 @@
 \ State: none after loading.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
-require ./steps.fs
+require ./arms.fs
 require ./notation.fs
 
 text-open
@@ -27,8 +27,8 @@ lf-text-private set-current
 ' instance-named spelled instance
 ' unnamed spelled example
 ' variables spelled variable
-' either-ended spelled end
-' either-assigned spelled :=
+' any-ended spelled end
+' any-assigned spelled :=
 ' doc-comment spelled /--
 ' module-comment spelled /-!
 ' marked spelled protected
@@ -122,7 +122,7 @@ bracket: tuple-signs ( )
   set-signs opened-by? if set-signs exit then
   tuple-signs opened-by? if tuple-signs else list-signs then ;
 : list-closed ( v1 .. vn -- | v )
-  step-list-ended? if exit then
+  step-list-ended? if exit then  arms-ended? if exit then
   opened-square dup tuple-signs = if tuple-closed else bracket-closed then ;
 ' angle-opened spelled <<
 ' angle-closed spelled >>
@@ -172,6 +172,10 @@ bracket: tuple-signs ( )
 ' commas-begun spelled by-exists[
 ' commas-begun spelled by-use[
 ' chain-begun spelled calc[
+' fun-arms spelled fun[
+' match-arms spelled match[
+' fields-begun spelled where
+' field-begun spelled field
 ' by-chain-begun spelled by-calc[
 \ Steps with steps in them, up to by-end.
 ' block-begun spelled by-all-goals
@@ -185,7 +189,8 @@ bracket: tuple-signs ( )
 ' next-begun spelled by-next
 ' cases-begun spelled by-cases-with
 ' cases-begun spelled by-induction-with
-' alternative spelled |
+' arm spelled |
+' arm-assigned spelled =>
 \ ( T e "name" -- ), ( e "name" -- ) and ( e -- )
 :noname ( T e "x" -- ) s" have" typed-step ; spelled by-have:
 :noname ( T e "x" -- ) s" haveI" typed-step ; spelled by-haveI:

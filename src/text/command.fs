@@ -54,10 +54,12 @@ defer lean-opener? ( c-addr u -- flag )
 : ?header ( -- )
   ?open in-header? 0= s" ':=' stands once, behind a declaration's statement" ?refuse ;
 \ One value or none is on the stack, else the first is one too many: its place is told.
+: ?one-statement ( | T -- | T )
+  s" one statement at most stands before this word" 1 ?at-most ;
+: statement-taken ( | T -- )
+  variables-taken ?one-statement  values if rd rd-command @ swap typed drop then ;
 : assigned ( | T -- )   \ :=
-  ?header variables-taken  s" one statement at most stands before ':='" 1 ?at-most
-  values if rd rd-command @ swap typed drop then
-  here-token command+ in-body rd rd-phase ! ;
+  ?header statement-taken here-token command+ in-body rd rd-phase ! ;
 : ?in-body ( -- )
   in-header? s" ':=' and a value are missing before 'end'" ?refuse ;
 : ?own-end ( c-addr u -- )

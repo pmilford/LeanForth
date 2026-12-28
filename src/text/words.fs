@@ -346,9 +346,26 @@ binder-forms ' of-fun-out has-words typeAscription
 : of-exists-out ( stx -- )
   dup 3 child-of above-out  1 child-of ['] explicit ['] explicit-all names-out ;
 binder-forms ' of-exists-out has-words bracketedExplicitBinders
-: untyped-out ( names -- ) ['] untyped ['] untyped-all names-out ;
+\ Variables without a type: names, and pairs of them, << a b >>.
+: ctor-pair? ( stx -- flag ) s" anonymousCtor" kind-is? ;
+defer untyped-part ( stx -- )
+:noname ( stx -- )
+  dup ctor-pair? 0= if ['] variable-out swap leaves-each exit then
+  ['] angle-opened say  1 child-of ['] untyped-part items-each  ['] angle-closed say ;
+is untyped-part
+: untyped-each ( names -- )
+  dup list? if 2 ctor-get ['] untyped-part array-each else untyped-part then ;
+: untyped# ( names -- n ) dup list? if children# else drop 1 then ;
+: untyped-out ( names -- )
+  dup untyped# 1 = if ['] untyped say untyped-each exit then
+  ['] untyped-all say untyped-each ['] list-closed say ;
+defer odd-part? ( stx -- flag )   \ neither a name, _ nor a pair of such
+:noname ( stx -- flag )
+  dup ctor-pair? if 1 child-of ['] odd-part? any-child? exit then
+  dup node? if s" hole" kind-is? 0= else drop false then ; is odd-part?
 : without-type? ( stx -- flag )
   dup ident? if drop true exit then
+  dup ctor-pair? if odd-part? 0= exit then
   dup s" hole" kind-is? swap s" binderIdent" kind-is? or ;
 : with-type? ( stx -- flag ) without-type? 0= ;
 : binder-out ( stx -- )
@@ -382,9 +399,11 @@ name-table: arrow-binders
 arrow-binders these-kinds explicitBinder implicitBinder instBinder strictImplicitBinder
 arrow-binders these-kinds bracketedExplicitBinders
 :noname ( stx -- flag ) arrow-binders kind-value 0<> ; is variable-before?
-: fun-words ( stx -- )
-  dup 1 child-of dup s" basicFun" kind-is? 0= ?words {: f :}
-  f 0 child-of f 1 child-of binders+type-out  f 3 child-of rot head-text closed-out ;
+: basic-fun-out ( stx basicFun -- )
+  {: f :}  f 0 child-of f 1 child-of binders+type-out  f 3 child-of rot head-text closed-out ;
+name-table: fun-forms   \ xt ( stx part -- ), the part behind `fun`
+fun-forms ' basic-fun-out has-words basicFun
+: fun-words ( stx -- ) dup 1 child-of dup fun-forms form-in execute ;
 : fun-out ( stx -- ) ['] fun-words scoped-out ;
 term-forms ' fun-out has-words fun
 : forall-words ( stx -- )
@@ -463,13 +482,15 @@ term-forms ' within-out has-words term∃__,_
   0 child-of explicit-in rd rd-explicit ! ;
 \ `:= value`, and nothing behind the value. A proof by steps ends with the declaration.
 defer proof-out ( stx -- )   \ step-words.fs
-: value-out ( stx -- )
-  dup s" declValSimple" kind-is? 0= ?words
+: simple-value-out ( stx -- )
   dup 2 child-of leaves# over 3 child-of leaves# or ?words
-  dup 1 child-of 0 line-for  ['] either-assigned say  2 wr wr-indent !
+  dup 1 child-of 0 line-for  ['] any-assigned say  2 wr wr-indent !
   1 child-of dup s" byTactic" kind-is? if ['] proof-out in-words-or-lean else term-out then ;
+name-table: value-forms   \ xt ( stx -- )
+value-forms ' simple-value-out has-words declValSimple
+: value-out ( stx -- ) dup value-forms form-in execute ;
 : end-word-out ( c-addr u -- )
-  0 fresh-line max-n comments-before  ['] either-ended say word-out ;
+  0 fresh-line max-n comments-before  ['] any-ended say word-out ;
 : signature+value-out ( stx n -- )   \ its parts from the n-th on
   {: d at :}  d at child-of signature-out  d at 1+ child-of value-out
   d children# at 2 + ?do d i child-of leaves# ?words loop ;

@@ -1,0 +1,50 @@
+\ Unit tests of src/text/arm-words.fs: definitions by cases, fun and match with alternatives,
+\ `where` and its fields, from Lean's trees written as text (trees.fs), as words.
+include ./trees.fs
+
+: b+ ( c-addr u -- ) buffer+ ;
+\ A definition t : B whose value, suffix and all, is this text.
+: valued ( value-addr value-u c-addr u -- flag )
+  2>r  0 buffer# !
+  s" declaration[ declModifiers[ ] definition[ 'def declId[ t null[ ] ] optDeclSig[ null[ ] null[ typeSpec[ ': B ] ] ] " b+
+  b+ s"  null[ ] ] ]" b+  buffer buffer# @ written if 2dup 2r> is= dup 0= if >r type cr r> else nip nip then
+  else 2drop 2r> 2drop false then ;
+: valueless ( value-addr value-u -- flag )
+  0 buffer# !
+  s" declaration[ declModifiers[ ] definition[ 'def declId[ t null[ ] ] optDeclSig[ null[ ] null[ typeSpec[ ': B ] ] ] " b+
+  b+ s"  null[ ] ] ]" b+  buffer buffer# @ wordless ;
+' takes-double is takes-of
+
+\ ---- By cases. A name of a pattern hides the library's in its alternative alone.
+T{ s" declValEqns[ matchAltsWhereDecls[ matchAlts[ null[ matchAlt[ '| null[ null[ num[ '0 ] ', x ] '| null[ x ', hole[ '_ ] ] ] '=> x ] matchAlt[ '| null[ null[ y ] ] '=> two ] ] ] suffix[ ] null[ ] ] ]"
+   s\" def t\n  B\n  | 0 x | x _ => x\n  | y => ' two\nend t" valued -> true }T
+\ Steps begin in the line of the =>, and end below the bar.
+T{ s" declValEqns[ matchAltsWhereDecls[ matchAlts[ null[ matchAlt[ '| null[ null[ x ] ] '=> byTactic[ 'by tacticSeq[ tacticSeq1Indented[ null[ tacticA[ 'a ] null[ ] tacticB[ 'b ] ] ] ] ] ] ] ] suffix[ ] null[ ] ] ]"
+   s\" def t\n  B\n  | x => by\n    by-a\n    by-b\n  by-end\nend t" valued -> true }T
+T{ s" declValEqns[ matchAltsWhereDecls[ matchAlts[ null[ matchAlt[ '| null[ null[ x ] ] '=> x ] ] ] suffix[ y ] null[ ] ] ]" valueless
+   s" declValEqns[ matchAltsWhereDecls[ matchAlts[ null[ matchAlt[ '| null[ null[ x ] ] '=> x ] ] ] suffix[ ] null[ whereDecls[ y ] ] ] ]" valueless -> true true }T
+
+\ ---- fun[ and match[: one alternative can stay in the line, two never do.
+T{ s" fun[ 'fun matchAlts[ null[ matchAlt[ '| null[ null[ x ] ] '=> x ] ] ] ]" s" fun[ | x => x ]" term -> true }T
+T{ s" fun[ 'fun matchAlts[ null[ matchAlt[ '| null[ null[ x ] ] '=> x ] matchAlt[ '| null[ null[ y ] ] '=> y ] ] ] ]"
+   s\" fun[\n    | x => x\n    | y => y\n  ]" term -> true }T
+T{ s" match[ 'match null[ ] null[ ] null[ matchDiscr[ null[ ] x ] ', matchDiscr[ null[ ] y ] ] 'with matchAlts[ null[ matchAlt[ '| null[ null[ x ', y ] ] '=> x ] ] ] ]"
+   s" match[ x y | x y => x ]" term -> true }T
+T{ s" match[ 'match null[ ] null[ ] null[ matchDiscr[ null[ h ': ] x ] ] 'with matchAlts[ null[ matchAlt[ '| null[ null[ x ] ] '=> x ] ] ] ]"
+   s" lean[ match h : x with | x => x ]lean" term
+   s" match[ 'match null[ g ] null[ ] null[ matchDiscr[ null[ ] x ] ] 'with matchAlts[ null[ matchAlt[ '| null[ null[ x ] ] '=> x ] ] ] ]"
+   s" lean[ match g x with | x => x ]lean" term -> true true }T
+
+\ ---- where.
+T{ s" whereStructInst[ 'where structInstFields[ null[ structInstField[ structInstLVal[ x null[ ] ] null[ null[ ] null[ ] structInstFieldDef[ ':= null[ ] y ] ] ] null[ ] structInstField[ structInstLVal[ two null[ ] ] null[ null[ two ] null[ typeSpec[ ': A ] ] structInstFieldDef[ ':= null[ ] two ] ] ] ] ] null[ ] ]"
+   s\" def t\n  B\nwhere\n  field x := y\n  field two var: two A := two\nend t" valued -> true }T
+T{ s" whereStructInst[ 'where structInstFields[ null[ structInstField[ structInstLVal[ x null[ ] ] null[ null[ ] null[ ] structInstFieldEqns[ null[ ] matchAlts[ null[ matchAlt[ '| null[ null[ x ] ] '=> x ] ] ] ] ] ] ] ] null[ ] ]"
+   s\" def t\n  B\nwhere\n  field x\n    | x => x\nend t" valued -> true }T
+T{ s" whereStructInst[ 'where structInstFields[ null[ ] ] null[ ] ]" s\" def t\n  B\nwhere\nend t" valued -> true }T
+\ Without words: an abbreviated field, a private one, one of a field, one more where.
+T{ s" whereStructInst[ 'where structInstFields[ null[ structInstField[ structInstLVal[ x null[ ] ] null[ ] ] ] ] null[ ] ]" valueless
+   s" whereStructInst[ 'where structInstFields[ null[ structInstField[ structInstLVal[ x null[ ] ] null[ null[ ] null[ ] structInstFieldDef[ ':= null[ 'private ] y ] ] ] ] ] null[ ] ]" valueless
+   s" whereStructInst[ 'where structInstFields[ null[ structInstField[ structInstLVal[ x null[ '.1 ] ] null[ null[ ] null[ ] structInstFieldDef[ ':= null[ ] y ] ] ] ] ] null[ ] ]" valueless
+   s" whereStructInst[ 'where structInstFields[ null[ ] ] null[ whereDecls[ x ] ] ]" valueless -> true true true true }T
+order-
+.( tests/text/arm-words.fs: all tests passed) cr bye

@@ -131,7 +131,7 @@ T{ s" by-rcases[ a ]" s" a value is missing" refused-with -> 0 true }T
 T{ s" h by-rcases[ a b ]" s" one pattern stands here, up to ']'" refused-with -> 15 true }T
 T{ s" h by-rcases[ a | ]" s" a name must stand here" refused-with -> 17 true }T
 T{ s" h by-rcases[ << a ]" s" a name must stand here" refused-with -> 18 true }T
-T{ s" | a =>" s" what is open here is not closed by this word" refused-with -> 0 true }T
+T{ s" | a =>" s" no alternatives are open here" refused-with -> 0 true }T
 T{ s" h by-cases-with by-end" s" no alternative stands here" refused-with -> 16 true }T
 T{ s" h by-cases-with by-simp" s" a step stands in a block" refused-with -> 16 true }T
 T{ s" by-calc[ a a = ]" s" a chain has a relation and its proof" refused-with -> 15 true }T

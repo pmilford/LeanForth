@@ -96,6 +96,7 @@ begin-structure /opened
   field: op-within     \ true: opened in a set, or below something: ∀ x ∈ s
   field: op-head       \ what stands before a block of steps, or a list of a step; steps.fs
   field: op-steps      \ the block itself, or 0
+  field: op-only       \ true: the block takes alternatives or fields, and no steps
   field: op-noted      \ true: <;> waits for a step; a list has a setting; a fact its :=
   2 cells +field op-word   \ the name of a fact, which its `end` repeats
 end-structure
