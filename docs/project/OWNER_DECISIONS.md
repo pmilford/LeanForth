@@ -2629,3 +2629,17 @@ LeanForth text (93 % of the commands of `Mathlib/Logic` wholly in words, 79 % of
 
 **Asked and answered the same morning:** may the repair of `elab --trust-imports` (plan 9.4.9zzu, four of five honest files of Mathlib that ended "undecided"; branch `tr-speed-6`) be merged and pushed with the
 next batch, once its full tests are clean? "ok, for the trust-imports." It goes with the batch after this one, whose long tests had passed already.
+
+## Machine code for the checker's words too, written by Gforth's assembler (2026-12-28)
+
+**What was asked:** may the generator of machine code ([ADR 0034](../adr/0034-machine-code.md), [MACHINE_CODE.md](../design/MACHINE_CODE.md)) also translate the checker's own words? In a private trial that took 47
+files of `Mathlib/Logic` from 2,566 to 1,128 billion instructions, against 1,852 with the checker left as it is.
+
+**Answered** (2026-12-28, as passed on by the coordinating session): approved. It is built on branch `tr-native`; `--final` keeps the threaded checker, without the generator.
+
+- Not covered: the merge. Before anything of it reaches `main` there is a question of its own.
+
+**Which assembler** (2026-12-28): "my preference would be to reuse the gforth assembler - you will need a very good reason to not use it."
+
+- Decided so: Gforth's `arch/amd64/asm.fs` writes every instruction. Counted the same day, it costs 3.5 % more instructions on a small theorem and 6.4 and 7.7 % on two files of Mathlib, which is no such reason.
+- An exception, even for a part, would be asked for with numbers.
