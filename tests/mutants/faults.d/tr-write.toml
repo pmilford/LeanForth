@@ -829,8 +829,8 @@ reason = "--results makes a file of the list that is not there, which is then ch
 [[fault]]
 id = "results-over-text"
 file = "src/cli/elab-all.fs"
-old = '''slab-each  ?results-no-text  ['] lf-readied'''
-new = '''slab-each  ['] lf-readied'''
+old = '''slab-each  ?results-no-text'''
+new = '''slab-each'''
 test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/elab-all.fs"
 reason = "convert --all --write-over writes a text over this run's own --results"
 

@@ -8,12 +8,14 @@
 require ./fork-server.fs
 require ../../src/load/elab.fs
 lf-bridge-private order+
+\ The server's own words are found first, whatever a file of src/cli calls one of its own
+\ (.checked of 2026-12-24, elab-one of 2026-12-28).
+get-order wordlist swap 1+ set-order definitions
 : json-line ( c-addr u -- c-addr' u' )
   2dup s" json " string-prefix? if 5 /string true el el-json ! then ;
 \ A name's parts joined by dots, as they are.
 : .part ( id -- ) dup lf-name-tag@ 1 = if lf-name-text type else lf-name-payload .decimal then ;
 : .name ( id -- ) dup lf-name-prefix@ ?dup if recurse ." ." then .part ;
-\ (Its name is its own: elab-all.fs has a .checked, which the search order finds first.)
 : .checked-names ( -- )
   lf-input-count 0 ?do i ks-library? if ." checked " i lf-input-name .name cr then loop ;
 : names-line ( c-addr u -- c-addr' u' flag )

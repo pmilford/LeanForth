@@ -244,7 +244,8 @@ end-structure
 \ (No folder is made before every name was looked at.)
 : lf-names ( -- )
   texts? 0= if exit then
-  ['] lf-named al al-items slab-each  ?results-no-text  ['] lf-readied al al-items slab-each ;
+  ['] lf-named al al-items slab-each  ?results-no-text
+  ['] lf-readied al al-items slab-each ;
 \ What a file's process printed, kept without the line about its text.
 : printed-kept ( c-addr u item -- )
   {: it :}  it it-lf @ if told-cut dup if 2dup msg-new it it-said held! then 2drop then
