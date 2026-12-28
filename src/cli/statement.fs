@@ -123,8 +123,12 @@ end-structure
 : ?all-there ( -- )
   tx tx-ended @ 0= if text-unread throw then
   0 ['] found-own own-each  tx tx-order @ array-size <> if unmade-told then ;
+\ (The task manager runs again meanwhile: Lean's check of a type may make a promise, for
+\ an equation of the imports that nothing used before.)
+: tasks-ended ( n -- ) drop [rt] finalize-task-manager ;
+: each-said ( n -- ) drop  [rt] init-task-manager  printer-ready  ['] said! own-each ;
 : all-said ( -- )
-  lf-file? if ?all-there  printer-ready  ['] said! own-each then ;
+  lf-file? if ?all-there  0 ['] each-said ['] tasks-ended finally then ;
 
 \ ---- The variables that Lean added: those before the first that the text binds.
 : binder-name+ ( names forall -- names' ) binding-name counted array-push ;
