@@ -162,7 +162,12 @@ end-structure
 : lean-file? ( c-addr u -- flag ) s" .lean" text-ends? ;
 : lf-below ( c-addr u folder-addr folder-u -- s )   \ of a Lean file's path
   msg-new s" /" msg+ -rot below-here 5 - msg+ s" .lf" msg+ ;
-: folders-made ( c-addr u -- ) [char] / before-last-char 511 mkdir-parents drop ;
+\ The folders above a file, those that are not there. (Not Gforth's mkdir-parents: it
+\ deletes a file that stands where a folder is to be. Here nothing is made below one, and
+\ ?creatable refuses the name.)
+: folder-made ( c-addr u -- ) 511 =mkdir drop ;
+: folders-made ( c-addr u -- )
+  0 ?do dup i + c@ [char] / = if dup i folder-made then loop drop ;
 \ What a process printed: its last line, when it is line-told's, and the text before it.
 : told-cut ( c-addr u -- c-addr u' line-addr line-u )
   2dup 1- 0 max 10 after-last-char {: a u l m :}

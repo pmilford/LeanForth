@@ -392,3 +392,67 @@ old = '''drop  [rt] init-task-manager  printer-ready'''
 new = '''drop  printer-ready'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a statement whose check needs an equation of the imports for the first time ends the run: three of six texts of Mathlib/Logic, status 5"
+
+[[fault]]
+id = "convert-uncompared"
+file = "src/cli/text-out.fs"
+old = '''if stx r hd one-tree? 0<> else false then'''
+new = '''if true else false then'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a text is written though Lean reads another command from it than from the Lean file"
+
+[[fault]]
+id = "convert-error-unseen"
+file = "src/cli/text-out.fs"
+old = '''dup silent? if hd tree-out'''
+new = '''true if hd tree-out'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a file whose Lean text has an error gets a text, without the command that is wrong"
+
+[[fault]]
+id = "convert-odd-character"
+file = "src/cli/text-out.fs"
+old = '''  input-text bad-place dup 0< if drop exit then'''
+new = '''  input-text bad-place drop exit'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a character that turns the line goes into the text, which the reader then refuses"
+
+[[fault]]
+id = "convert-file-deleted"
+file = "src/cli/text-out.fs"
+old = '''511 =mkdir drop'''
+new = '''511 mkdir-parents drop'''
+test = "$GFORTH tests/cli/elab-all.fs"
+reason = "a user's file that stands where a folder of -o is to be is deleted (Gforth's own word does that)"
+
+[[fault]]
+id = "convert-lost-unsaid"
+file = "src/cli/elab-all.fs"
+old = '''wt wt-put @ 0= if exit-undecided cli-code! then'''
+new = '''wt wt-put @ 0= if exit-accepted cli-code! then'''
+test = "$GFORTH tests/cli/elab-all.fs"
+reason = "a list whose texts were not all written ends with status 0"
+
+[[fault]]
+id = "convert-any-line-told"
+file = "src/cli/text-out.fs"
+old = '''string-prefix? if a l a - 1- 0 max l m else a u'''
+new = '''string-prefix? 0= if a l a - 1- 0 max l m else a u'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "what the file's code printed last is taken for what became of its text"
+
+[[fault]]
+id = "write-column-lost"
+file = "src/text/write.fs"
+old = '''out-newline r> spaces-out out+'''
+new = '''out-newline rdrop out+'''
+test = "$GFORTH tests/text/write.fs"
+reason = "a command that is not at the left edge changes its lines' columns, and Lean may read it otherwise"
+
+[[fault]]
+id = "write-comment-open"
+file = "src/text/write.fs"
+old = '''s" \" out+  2 /string'''
+new = '''s" --" out+  2 /string'''
+test = "$GFORTH tests/text/write.fs"
+reason = "a line comment keeps Lean's sign, and the reader takes it for a word"

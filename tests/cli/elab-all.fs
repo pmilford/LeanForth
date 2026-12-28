@@ -172,5 +172,53 @@ T{ s" x" ' shown-in-file catch nip nip 0<>  s" none/such" results-like? -> true 
 al al-file @ close-file drop  0 al al-file !
 \ A limit of timeout is the file's limit; anything else that ends without a report is a fault.
 T{ 124 8 lshift process-loss nip  139 8 lshift process-loss nip  9 process-loss nip -> 3 5 5 }T
+
+\ ---- -o FOLDER: the texts of the list's Lean files.
+s" elab-texts" scratch-file 2constant folder
+: with-folder ( list-addr list-u -- )   \ the list read, -o FOLDER given
+  listed drop  folder el el-out 2!  ?options ;
+: names-code ( list-addr list-u -- n )   \ the status of naming the texts, 0: they are named
+  with-folder ['] lf-names catch dup if status-of-throw then ;
+: text-name ( k -- c-addr u ) item it-lf @ ?dup if string-text folder nip 1+ /string else s" none" then ;
+T{ s\" A/b.lean\n./c.lean\nd.lf" names-code 0 text-name s" A/b.lf" compare 1 text-name s" c.lf" compare
+   2 text-name s" none" compare to-lf? texts? -> 0 0 0 0 false true }T
+\ The folders are there now, and no file yet.
+T{ folder file-status nip 0 item it-lf @ string-text file-status nip 0<> -> 0 true }T
+T{ s" ../x.lean" names-code el el-why @ string-text s" -o FOLDER: the list has a file that is not below this folder" compare -> 4 0 }T
+T{ s" /x/y.lean" names-code -> 4 }T
+\ A file that stands where a folder is to be stays what it is.
+s" elab-texts-file" scratch-file 2constant a-file
+s" kept" a-file w/o create-file throw dup >r write-file throw r> close-file throw
+T{ s" A/b.lean" listed drop a-file el el-out 2! ?options ' lf-names catch status-of-throw
+   el el-why @ string-text s" -o FOLDER: a text cannot be written there" compare -> 4 0 }T
+T{ a-file slurp-file 2dup s" kept" compare -rot drop free -> 0 0 }T
+a-file delete-file throw
+T{ s" A/b.lean" listed drop ?options lf-names 0 item it-lf @ texts? -> 0 false }T
+\ What the file's process said of its text: out of what it printed, into the record, the last
+\ lines and the status; and the process of --separate gets the name.
+: line-of ( c-addr u -- ) 0 item printed-kept ;
+: finished ( k -- ) >r s" " 0 s" fine" r> item item-done ;
+: said-one ( -- c-addr u ) s\" hello\n{\"text\":{\"file\":\"f\",\"written\":true,\"commands\":5,\"inWords\":2,\"inLean\":3,\"comments\":1}}\n" ;
+s\" A/b.lean\nc.lean\nd.lf" names-code drop  json-tools-made  said-one line-of  0 finished 1 finished 2 finished
+T{ 0 item it-printed @ string-text s\" hello" compare -> 0 }T
+T{ 0 record s\" \"text\":{\"file\":\"f\",\"written\":true,\"commands\":5,\"inWords\":2,\"inLean\":3,\"comments\":1}," holds
+   1 record s\" \"text\":null," holds 2 record s\" \"text\":null," holds -> true true true }T
+T{ texts-summed -> 2 3 1 }T
+: texts-said ( -- c-addr u ) ['] .texts >string-execute ;
+T{ texts-said s\" b.lf, 5 commands: 2 in words, 3 whole in Lean between lean[ and ]lean; and 1 comments on the module\n" holds
+   texts-said s\" no LeanForth text was written: the file's process did not say that it was\n" holds
+   texts-said s\" LeanForth texts written: 1; of their commands 2 in words, 3 whole in Lean\n" holds -> true true true }T
+: json-counts ( -- c-addr u ) [: j-open j-counts-all j-close ;] >string-execute ;
+T{ json-counts s\" \"textsWritten\":1,\"inLean\":3,\"inWords\":2," holds -> true }T
+T{ cli-worst off worst-coded cli-worst @ -> exit-undecided }T
+T{ command-of s"  -o " holds -> true }T
+\ All of them written: status 0. A line cut off is no line.
+s\" A/b.lean" names-code drop  json-tools-made  said-one line-of  0 finished
+T{ cli-worst off worst-coded cli-worst @ -> 0 }T
+s\" A/b.lean" names-code drop  json-tools-made  said-one 9 - line-of  0 finished
+T{ 0 record s\" \"text\":null," holds texts-summed -> true 0 0 0 }T
+\ Without -o no record speaks of a text.
+T{ s" A.lean" listed drop json-tools-made said-one line-of 0 finished 0 record s\" ,\"text\":" holds
+   ' .texts >string-execute nip -> false 0 }T
 fresh
 cr .( tests/cli/elab-all.fs: all tests passed) cr bye
