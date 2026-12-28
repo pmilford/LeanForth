@@ -522,7 +522,7 @@ end-structure
 \ Asked of the run's index before library-left lets it go. A module that no view can have
 \ (module-view.fs), as its parts differ, say, hides the answer: then it is not known.
 : ?two-proofs ( -- )
-  [: ['] item-imports caught cl-ok? 0= or
+  [: ['] item-imports catches? cl-ok? 0= or
     if apart-unknown al al-apart ! then ;] cl-quietly ;
 : as-packed ( k -- )   \ (one file's own run as text keeps the text of its report)
   one-file? json? 0= and el el-plain !  item-mark string-text el el-mark 2! ;
@@ -534,7 +534,7 @@ end-structure
 \ What a checking copy of --kept says before its report: the proofs that it checked, and
 \ those that the kernel asked for. (A fault in the first loses no more than them.)
 : rows-said ( slab -- )
-  keeps? 0= if drop exit then  ['] rows-checked caught if rows-none then  rows-told ;
+  keeps? 0= if drop exit then  ['] rows-checked catches? if rows-none then  rows-told ;
 : proofs-given ( item -- item )
   dup from-nothing? if library-apart then  dup ?rowless  dup whole-given ;
 : second-copy ( k slab -- )

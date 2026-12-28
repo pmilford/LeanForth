@@ -34,7 +34,7 @@ s" rt-write-b.olean" scratch-file 2constant out-b
 s" rt-write-none/x.olean" scratch-file 2constant out-none
 : gone? ( c-addr u -- flag ) r/o open-file if drop true else close-file drop false then ;
 : file-bytes ( c-addr u -- c-addr' u' ) slurp-file ;
-: same-file? ( c-addr u c-addr2 u2 -- flag ) file-bytes 2swap file-bytes compare 0= ;
+: same-bytes? ( c-addr u c-addr2 u2 -- flag ) file-bytes 2swap file-bytes compare 0= ;
 : a-name ( c-addr u -- name ) 0 box -rot mk-string name-mk-str ;
 s" A" a-name constant key-a
 : none ( -- opt ) 0 box ;
@@ -76,7 +76,7 @@ s" rt-write-2" scratch-file 2constant out-2
 s" rt-write-3" scratch-file 2constant out-3
 T{ main-root none out-1 part-save  server-root swap out-2 part-save
    private-root swap out-3 part-save dec -> }T
-T{ out-1 main-path same-file? out-2 server-path same-file? out-3 private-path same-file?
+T{ out-1 main-path same-bytes? out-2 server-path same-bytes? out-3 private-path same-bytes?
    -> true true true }T
 \ An earlier part's objects are pointed to, not written again: the main root once more.
 T{ main-root none out-1 part-save  main-root swap out-2 part-save dec

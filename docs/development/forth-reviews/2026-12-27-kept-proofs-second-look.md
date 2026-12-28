@@ -131,6 +131,6 @@ In `aef28c629` and the commits after it; not looked at again yet. The second loo
 - **S2, S3** done: the tests that the review names, each with a planted fault; `library-checked#` by its value.
 - **S4** done: both have a test and a fault (`rows-said-takes-the-stop`, `rows-of-a-broken-library`).
 - **S5** done in `may-place?`: only errno 2 and 20 are "nothing there"; what cannot be looked at is refused; a host without the call asks the File words.
-- **S6** done (`steady-us`). **S7** done: `caught` and `user-interrupt` in `src/lib/outcome.fs`, `?two-proofs` uses it.
+- **S6** done (`steady-us`). **S7** done: `caught` and `user-interrupt` in `src/lib/outcome.fs`, `?two-proofs` uses it. (At the join the word became `catches?`: as a public word of the library `caught` hid the helper of that name in ten older tests, of which at least five then failed.)
 - **S8** done: `tests/support/open-files.fs`, in four tests. `elab-runs.fs` keeps its own word, which counts something else (files that can be sought in, not pipes).
 - **K6** done: `folders-made`, one unfinished name, `bits-join` for `limbs-or!`, `file-opens?`, `slab-open`.

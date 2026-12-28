@@ -183,7 +183,7 @@ lf-bridge-private set-current
   keys-known  file-read dup 0= if ['] module-joined stored-each then ;
 lf-bridge set-current
 : kept-read ( path-addr path-u digest -- why-addr why-u )
-  ['] rows-joined caught if 2drop drop s" its file could not be read" then  st-left ;
+  ['] rows-joined catches? if 2drop drop s" its file could not be read" then  st-left ;
 
 \ ---- Writing.
 lf-bridge-private set-current
@@ -241,7 +241,7 @@ lf-bridge-private set-current
   ksf st-short @ if 2drop outcome-exhausted exit then  all-out
   ksf st-rows-out slab-count 0= if 2drop outcome-ok else digest put-mine then ;
 : write-why ( path-addr path-u digest -- why-addr why-u )
-  ['] joined-out caught if 2drop drop outcome-full then
+  ['] joined-out catches? if 2drop drop outcome-full then
   st-free  ok? if s" " else s" its file could not be written" then ;
 lf-bridge set-current
 : kept-write ( path-addr path-u digest -- why-addr why-u )

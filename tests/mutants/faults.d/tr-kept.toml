@@ -195,9 +195,9 @@ quick = true
 [[fault]]
 id = "final-refused-question-dropped"
 file = "src/cli/elab-all.fs"
-old = '''  [: ['] item-imports caught cl-ok? 0= or
+old = '''  [: ['] item-imports catches? cl-ok? 0= or
     if apart-unknown al al-apart ! then ;] cl-quietly ;'''
-new = '''  [: ['] item-imports caught drop ;] cl-quietly ;'''
+new = '''  [: ['] item-imports catches? drop ;] cl-quietly ;'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a module that no view can have hides that the file reaches two proofs, and an axiom that Lean names is missing (E1)"
 

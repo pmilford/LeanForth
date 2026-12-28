@@ -58,6 +58,7 @@
 
 base @ decimal
 require ./portability.fs
+require ./bounds.fs     \ cell-take
 require ./outcome.fs
 require ./slab.fs
 require ./process.fs

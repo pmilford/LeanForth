@@ -303,7 +303,7 @@ lf-bridge set-current
 : rows-taken ( -- ) ['] new-put kp kp-new slab-each ;
 : ?kept-on ( -- ) kept-on? 0= if kept-any? if kept-on then then ;
 : rows-kept-here ( -- )
-  ['] rows-checked caught 0= if rows-taken then  rows-none  ?kept-on ;
+  ['] rows-checked catches? 0= if rows-taken then  rows-none  ?kept-on ;
 
 \ ---- A copy's word to the process that made it: two counts, the rows, the places.
 lf-bridge-private set-current

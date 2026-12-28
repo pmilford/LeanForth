@@ -237,6 +237,6 @@ macro: ok-then? ( x outcome -- x true | outcome false )
 \ Whether xt ended by a THROW; what lay on the stack before it is then as deep as it was.
 \ (Not Ctrl-C, which Gforth throws: that is the user's, and goes on.)
 -28 constant user-interrupt
-: caught ( i*x xt -- j*x flag ) catch dup user-interrupt = if throw then 0<> ;
+: catches? ( i*x xt -- j*x flag ) catch dup user-interrupt = if throw then 0<> ;
 set-current   \ the compilation word list this file was loaded with
 base !   \ the BASE this file was loaded with

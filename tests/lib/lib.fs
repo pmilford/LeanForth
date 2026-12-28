@@ -627,7 +627,7 @@ T{ outcome-ok ok? outcome-unknown ok? -> true false }T
 T{ true flag>outcome false flag>outcome -> outcome-ok outcome-invalid }T
 \ Whether a word threw, its stack depth kept; Ctrl-C goes on to whoever runs it all.
 : thrown-by ( x code -- x ) throw ;
-: caught-by ( x code -- x' flag ) ['] thrown-by caught ;
+: caught-by ( x code -- x' flag ) ['] thrown-by catches? ;
 T{ 7 0 caught-by -> 7 false }T
 T{ 7 5 caught-by nip nip -> true }T
 T{ 7 user-interrupt ' caught-by catch nip nip -> user-interrupt }T

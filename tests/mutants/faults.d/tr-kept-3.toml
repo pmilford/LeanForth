@@ -197,7 +197,7 @@ reason = "for want of memory a store is taken for damaged, and the rows of other
 [[fault]]
 id = "kept-read-throws"
 file = "src/bridge/kept-store.fs"
-old = '''['] rows-joined caught if'''
+old = '''['] rows-joined catches? if'''
 new = '''rows-joined false if'''
 test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
 reason = "a THROW while the store is read ends the run"
@@ -205,7 +205,7 @@ reason = "a THROW while the store is read ends the run"
 [[fault]]
 id = "kept-write-throws"
 file = "src/bridge/kept-store.fs"
-old = '''['] joined-out caught if'''
+old = '''['] joined-out catches? if'''
 new = '''joined-out false if'''
 test = "scripts/with-scratch.sh $GFORTH tests/bridge/kept-store.fs"
 reason = "a THROW while the store is written undoes a report that was printed"
@@ -455,7 +455,7 @@ reason = "proofs that were not checked are counted as checked"
 [[fault]]
 id = "rows-said-takes-the-stop"
 file = "src/cli/elab-all.fs"
-old = '''['] rows-checked caught if rows-none then'''
+old = '''['] rows-checked catches? if rows-none then'''
 new = '''['] rows-checked catch if rows-none then'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
 reason = "Ctrl-C while the rows are made does not end the run"

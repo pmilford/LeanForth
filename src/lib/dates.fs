@@ -13,7 +13,9 @@
 \ counted from March, so that a leap day is the last of its year; 400 years have 146,097
 \ days, and the days before a month of such a year are (153 m + 2) / 5.
 \
-\ Example:  20814 day>date . . .   20814 day>text type   \ prints: 27 12 2026 2026-12-27
+\ Example:
+\   20814 day>date . . .   20814 day>text type
+\   \ prints: 27 12 2026 2026-12-27
 \ State: none.
 
 base @ decimal
