@@ -104,7 +104,7 @@ theorem named
 := ' congrArg var: z z 0 + fun named: f $ h $
 end named
 
-\ What has no words yet: the whole command, or its smallest part.
+\ By cases, a function of an open place, and an attribute with arguments.
 def cases
   Nat Nat →
   | 0 => 1
@@ -118,4 +118,4 @@ theorem dots
 end dots
 attribute[ local[[ simp ]] ] two end attribute
 end Box
-\ Made by bin/leanforth convert; SHA-256 of all before this line: b5e8752636d337e7b55497c054411352cc2c66984ae8e0dcce0cd1ce4cb9acca
+\ Made by bin/leanforth convert; SHA-256 of all before this line: a3f4fdc4ad1bdbc11be2e151773c9d56051914651fbde252f40821b248acc543

@@ -29,7 +29,7 @@ theorem d9 (a b : Nat) (h : a = b) : b = a := by
   exact h1.symm
 theorem d10 (p : Prop) : p ∨ ¬ p := by classical exact Classical.em p
 /-! Commands. -/
-@[simp high, grind =_] theorem c1 (a : Nat) : a + 0 = a := rfl
+@[simp high] theorem c1 (a : Nat) : a + 0 = a := rfl
 attribute [-simp] c1
 attribute [local simp] c1 Nat.zero_add
 open Nat in
