@@ -427,7 +427,7 @@ STRIP_CASES = {
     "[char] \\ c@ \\ a comment": ["[char]", "_", "c@"],
     "char ( c@ ( a comment ) postpone \\ cell":
         ["char", "_", "c@", "postpone", "_", "cell"],
-    "forms ' a has-words case \\ c@": ["forms", "'", "_", "has-words", "case"],
+    "forms ' a has-words case \\ c@": ["forms", "'", "a", "has-words", "case"],
     ': a ( -- ) ." c@" ; \\ c@': [":", "a", ";"],
     ": a char ( c@ ) [ char \\ ] ' \\ c@": [":", "a", "char", "[", "char", "_", "]", "'"],
 }
