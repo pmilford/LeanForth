@@ -24,7 +24,8 @@
 \                             source, the seeds, the Lean file, the modules
 \   # opened while the file's code ran, as its process says:
 \   HASH  NAME                the second
-\   # not read after the run: NAME    one that was removed since, cannot be read, or is a device
+\   # not read after the run: NAME    one that was removed since, cannot be read, or is a
+\                             device
 \ sha256sum -c passes over the lines with #. A name is below the folder it was found in
 \ (of LEAN_PATH, of the seeds, of LeanForth, of the Lean file), so that the list is
 \ the same on every machine that has the same files, wherever they are.

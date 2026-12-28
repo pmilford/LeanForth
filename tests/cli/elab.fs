@@ -1373,6 +1373,10 @@ T{ printing-options' @ dup hd string-text s" pp.coercions.types=true" compare sw
    hd string-text s" pp.maxSteps=1000000000" compare swap tl dup
    hd string-text s" pp.proofs=true" compare swap tl hd string-text s" pp.deepTerms=true" compare -> 0 0 0 0 0 }T
 
+\ The task manager runs while the statements are printed and is ended after them.
+get-order lf-rt-private order+ : tm ( -- n ) task-manager @ ; set-order
+T{ ' proves-t s" t: accepted" lf-says tm -> 0 true 0 }T
+
 \ The constants of the file that the type uses, those of the imports not.
 mk-empty-array s" imp" nm array-push s" mine" nm array-push s" ours" nm array-push used-names' !
 s" imp" nm 1 names imported' !
