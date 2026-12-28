@@ -672,7 +672,8 @@ end-structure
   a u al al-results 2@ same-file?  a u el el-olean 2@ same-file? or ;
 : ?kept-place ( -- )
   kept-path 2dup kept-met? if
-    s" --kept: the run itself reads or writes the file '" exit-malformed cannot then  2drop
+    s" --kept: the run itself reads or writes the file '" exit-malformed cannot then
+  2drop
   kept-path 2dup kept-place? if 2drop exit then
   s" --kept: there is another file '" exit-malformed cannot ;
 : planning-ended ( -- )
