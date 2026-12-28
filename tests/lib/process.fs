@@ -94,6 +94,10 @@ T{ s" /dev/null" st2 true name-stat st2 stat-mode stat-stream? st2 stat-mode sta
 T{ errno-there errno>ior  errno-invalid errno>ior -> -529 -534 }T
 T{ s" tests/lib" st true name-stat st stat-mode stat-folder?  s" /proc/self/exe" st false name-stat
    st stat-mode stat-link?  s" none" st true name-stat -> 0 true 0 true 2 }T
+\ Of an open file: the one that was opened, whatever its name is by then.
+: opened-stat ( c-addr u -- errno ) r/o open-file throw dup st2 fid-stat swap close-file throw ;
+T{ s" tests/lib/process.fs" 2dup st true name-stat -rot opened-stat st st2 stat-same?  st2 stat-mode stat-plain?
+   s" /dev/null" opened-stat st2 stat-mode stat-stream? -> 0 0 true true 0 true }T
 \ (A name for which there is no memory: none is that long.)
 T{ s" x" drop 1 62 lshift st true name-stat -> 12 }T
 T{ st stat-modified nip st stat-accessed nip 1000000000 u< swap 1000000000 u< -> true true }T

@@ -186,6 +186,11 @@ T{ s" /dev/full" linked  s" ours" put-text 0<> link? -> true }T
 \ (A long text fails while it is written, a short one when the file is closed.)
 300000 allocate throw constant long-text   long-text 300000 bl fill
 T{ long-text 300000 put-text 0<> link? -> true }T   long-text free throw
+\ A plain file that took the stream's name after it was asked: refused, its bytes kept.
+lf-lib-private order+ ' stream-written previous constant into-stream
+: stream-written ( c-addr u name-addr name-u -- ior ) into-stream execute ;
+T{ path delete-file drop  s" somebody wrote this" put  s" NEW" path stream-written  s" somebody wrote this" text?
+   s" NEW" s" /dev/null" stream-written  s" NEW" path-none stream-written 0= -> exists-ior true 0 false }T
 T{ s" lf-no-such-target" linked  s" ours" put-text link?  ' ours? path may-write? -> exists-ior false }T
 \ A pipe with a name: somebody reads it, and the pipe is there afterwards.
 : got$ ( -- c-addr u ) path s" .got" s+ ;
@@ -218,6 +223,10 @@ variable the-errno
   s" no!" text? and  path-partial delete-file 0= and  clean? and ;
 without-calls
 T{ 22 the-errno !  rules?  5 the-errno !  s" x" over?  clean? -> true -512 5 - true }T
+\ (An open file that cannot be asked is no stream, whatever the record has.)
+: no-fid-stat ( fid a-addr -- errno ) nip >r s" /dev/null" r> true name-stat drop errno-no-call ;
+' no-fid-stat ' fid-stat replace-word
+T{ s" x" s" /dev/null" stream-written -> exists-ior }T
 ' no-stat ' name-stat replace-word
 T{ errno-no-call the-errno !  rules? -> true }T
 [then]
