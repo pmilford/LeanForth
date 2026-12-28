@@ -60,6 +60,8 @@ end-structure
 : source-late? ( sec -- flag )
   false swap [: ( flag sec c-addr u -- flag' sec )
     2dup below-own? if changed-after? rot or swap else 2drop then ;] loaded-each drop ;
+\ When it is not known when the process began, the source counts as changed.
+: source-unsure? ( sec true | false -- flag ) if source-late? else true then ;
 : gforth+ ( program? -- flag )   \ false: it cannot be read
   gforth-file 2dup s" unknown" compare 0<> -rot hash+ ;
 : own-made ( -- flag )
@@ -67,10 +69,11 @@ end-structure
   rs rs-hashes slab-data kr kr-own span-sha256 ;
 : keeping-begun ( -- ) rested-begin rested-own ;
 : late-text ( -- c-addr u ) s" LeanForth's own source was changed while it was starting" ;
+: own-ready ( -- )
+  own-made 0= if s" LeanForth's own files cannot all be read" keeping-off then ;
 : keeping-ready ( -- )
   rested-end  true kr kr-known !
-  process-second if source-late? else true then if late-text keeping-off exit then
-  own-made 0= if s" LeanForth's own files cannot all be read" keeping-off then ;
+  process-second source-unsure? if late-text keeping-off else own-ready then ;
 
 \ ---- Where.
 12 constant name-digits

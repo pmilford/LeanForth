@@ -31,19 +31,22 @@ T{ ' with-list s" the options of a list" says ' with-jobs s" the options of a li
 : seed-told ( c-addr u -- ) 2>r s" /s/init.seed" 2r> bytes-used ;
 create first sha-digest-bytes allot
 : own ( c-addr u -- )   \ the number with that text as the seed
-  fresh keeping-begun seed-told keeping-ready ;
+  fresh keeping-begun seed-told rested-end  true kr kr-known !  own-ready ;
 : own= ( -- flag ) kr kr-own sha-digest-bytes first over compare 0= ;
 T{ s" a seed" own keeping? kr kr-own first sha-digest-bytes move  s" a seed" own own=  s" another" own own=
    -> true true false }T
 \ A source file changed after the process began, and one that is gone.
 T{ process-second swap 0> -> true true }T
-T{ 0 source-late?  1 40 lshift source-late? -> true false }T
+T{ 0 true source-unsure?  max-n true source-unsure?  false source-unsure? -> true false true }T
 s" late.txt" scratch-file 2constant late
 : touched ( -- ) late w/o create-file throw close-file throw ;
 touched
 T{ process-second drop late changed-after? nip  1 40 lshift late changed-after? nip -> true false }T
 late delete-file throw
 T{ 1 40 lshift late changed-after? nip -> true }T
+\ So right after a change of the source nothing is kept, and only then.
+: ready ( -- flag ) fresh keeping-begun keeping-ready keeping? ;
+T{ ready  process-second source-unsure? xor -> true }T
 \ Off: nothing is read or written, and both words say why.
 T{ s" a seed" own s" a reason" keeping-off keeping? kept-why s" a reason" is-text
    unwritten-why s" a reason" is-text  keeping-ended  unwritten-why s" a reason" is-text

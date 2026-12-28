@@ -410,6 +410,7 @@ old = '''  flag if true exit then  p place-module m = if c' c one-declared? else
 new = '''  flag if true exit then  p place-module m = ;'''
 test = "$GFORTH tests/bridge/kept.fs"
 reason = "another constant of the same name counts as the one that was checked"
+equivalent = "only the modules of one view are asked, and where one name has two constants in it that are not equal theorems nothing that uses the name is accepted (the test over two-ctors), so the members of a block at that place are the ones checked; the question stays as a second bar"
 
 [[fault]]
 id = "kept-refused-at-home"
@@ -418,6 +419,7 @@ old = '''  d ks-accepted? and  if'''
 new = '''  if'''
 test = "$GFORTH tests/bridge/kept.fs"
 reason = "what the kernel refused can be rested on"
+equivalent = "a constant that the kernel refuses never becomes a slot of the library (ks-library?), so ks-slots-each does not show it and nothing accepted rests on it; the question stays as a second bar, since a wrong row is believed by every later run"
 
 [[fault]]
 id = "kept-any-axiom"
@@ -606,15 +608,15 @@ reason = "what was written is never put in its place"
 [[fault]]
 id = "kept-run-source-late"
 file = "src/cli/kept-run.fs"
-old = '''if source-late? else true then'''
-new = '''if drop false else false then'''
+old = '''  process-second source-unsure? if'''
+new = '''  process-second if drop then  false if'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
 reason = "a source file changed while LeanForth starts is hashed as it is now, not as it runs"
 
 [[fault]]
 id = "kept-run-seeds-unhashed"
 file = "src/cli/kept-run.fs"
-old = '''  rested-end  true kr kr-known !'''
-new = '''  rested-begin rested-own rested-end  true kr kr-known !'''
+old = '''( -- ) rested-begin rested-own ;'''
+new = '''( -- ) rested-begin rested-own rested-end ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
 reason = "rows of other seeds are believed"

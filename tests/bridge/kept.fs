@@ -52,6 +52,11 @@ T{ all-modules drop  s" X" nm s" Y" nm 2 imports-of  s" useT" s" nope" use2 chec
    s" idT" day-of-row s" useT" day-of-row s" no" row-of s" nope" row-of -> true true 7 0 7 0 0 0 }T
 \ Only theorems: Eq was accepted and has none.
 T{ s" Eq" row-of  s" idT" 0 row-in  s" useT" 1 row-in 0<> -> 0 7 8 lshift 128 or true }T
+\ So has a definition none, in a module of its own, but the theorem over it.
+: D-module ( -- )
+  X  s" dd" prop PP 1 def ci  s" useD" s" dd" cst proof1 thm ci  2 exprs  s" D" module ;
+T{ index-begun X-module D-module index-ended  s" D" nm 1 imports-of  s" useD" cst checked-with
+   s" useD" row-of 0<>  s" dd" nm ks-library-of 0<>  s" dd" row-of -> true true true true 0 }T
 \ Z's own imports do not hold what zT rests on: the kernel accepts it here, and there is no row.
 \ axT rests on an axiom that is not Lean's: no row either.
 T{ all-modules drop  everything s" zT" s" axT" use2 checked-with
@@ -89,6 +94,16 @@ T{ index-begun X-module B-module index-ended  s" B" nm 1 imports-of s" unitT" cs
 T{ index-begun X-module B-module Bless-module index-ended
    s" B" nm s" C" nm 2 imports-of s" unitT" cst checked-with
    s" unitT" 1 row-in 0<> s" unitT" 2 row-in 0<> -> true true true false }T
+\ Two modules with the very same type and other objects for its constructor: a file that
+\ imports one gives no row to the other, and one that imports both gets no row.
+: two-ctors ( -- )
+  Unit-ind {: i :}  i inc  index-begun X-module
+  X  i Unit-ctor Unit-rec unitT 4 exprs s" B" module
+  X  i Unit-ctor Unit-rec unitT 4 exprs s" C" module  index-ended drop ;
+T{ two-ctors  s" B" nm 1 imports-of s" unitT" cst checked-with
+   s" unitT" 1 row-in 0<> s" unitT" 2 row-in 0<> -> true true false }T
+T{ two-ctors  s" B" nm s" C" nm 2 imports-of s" unitT" cst checked-with
+   s" unitT" 1 row-in s" unitT" 2 row-in  s" unitT" nm ks-library-of -> true 0 0 0 }T
 
 \ ---- A row in use. A theorem with one goes to the kernel by its statement, what only its
 \ proof needs is not asked for, and a row made then says what the first one said.

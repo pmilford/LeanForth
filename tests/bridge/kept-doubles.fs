@@ -45,6 +45,13 @@ T{ right-W v-kept  s" v" 2 row-in 0<>  s" idT" two-rows and  ' from-v doubles-se
 : from-idS ( -- ) s" idS" names ;
 T{ chained ' from-idS doubles-settled  s" idT" two-rows s" idS" two-rows s" idS" 2 row-in 0<>
    -> true true true true true true }T
+\ In T, which imports W alone, idS := idT means W's idT, though X's is found before it.
+: T-module ( -- ) s" W" nm 1 imports-of s" idS" s" idT" by-name 1 exprs s" T" module ;
+: beside ( -- )
+  index-begun  s" idT" proof2 by 1 exprs W-module  T-module  X2-module
+  index-ended drop  s" X" nm s" T" nm 2 imports-of mp-view drop  kept-on ;
+T{ beside ' from-idS doubles-settled  s" idT" 0 row-in 0<> s" idT" 2 row-in 0<>
+   s" idS" 1 row-in 0<> s" idS" 2 row-in 0<>  -> true true true true true }T
 \ A session that was open is closed first; an open one stays when there is nothing to check.
 : planned-v ( -- ) s" X" nm s" V" nm 2 imports-of s" v" cst planned drop ;
 T{ right-W planned-v kss-open? ' from-free doubles-settled kss-open? -> true true true }T
