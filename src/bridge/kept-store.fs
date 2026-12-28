@@ -183,11 +183,13 @@ lf-bridge-private set-current
 : file-written ( path-addr path-u -- outcome )
   2dup unfinished-name {: s :}  s string-text ksf st-file sections-write dup ok?
   if drop s string-text 2swap renamed else nip nip then  s dec ;
-: make-folders ( c-addr u mode -- ior )   \ (Gforth 1.0's; else none is made)
-  [defined] mkdir-parents [if] mkdir-parents [else] 3drop -1 [then] ;
+\ The folders on the way, each that is not there yet, for the user alone (octal 700).
+\ (Never by Gforth's mkdir-parents: it deletes a file that is where a folder should be.
+\ Here that file stays, and the writing fails.)
+: make-folder ( c-addr u -- )   \ (Gforth 1.0's; else none is made)
+  [defined] =mkdir [if] 448 =mkdir drop [else] 2drop [then] ;
 : folder-made ( path-addr path-u -- )
-  [char] / before-last-char  2dup file-status nip 0= over 0= or
-  if 2drop else 448 make-folders drop then ;   \ octal 700
+  [char] / before-last-char  dup if 2dup recurse make-folder else 2drop then ;
 : put-out ( path-addr path-u digest -- outcome )
   {: digest :}  2dup folder-made  digest file-filled dup ok?
   if drop file-written else nip nip then ;

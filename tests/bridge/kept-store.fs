@@ -1,0 +1,123 @@
+\ Unit tests of src/bridge/kept-store.fs (ADR 0029 K11 to K16): rows written and read again;
+\ every kind of file that must give none, and says why; two writers; the limit; the folder.
+\ Run by scripts/with-scratch.sh.
+include support.fs
+require ../../src/bridge/kept-store.fs
+include kept-world.fs
+: scratch ( -- c-addr u )
+  s" LF_TEST_SCRATCH" getenv dup 0= if ." run it by scripts/with-scratch.sh" cr abort then ;
+: path ( -- c-addr u ) scratch s" /k.bin" s+ ;
+create me sha-digest-bytes allot   s" this LeanForth" me forth-sha256
+create other sha-digest-bytes allot   s" another" other forth-sha256
+: write ( -- why-addr why-u ) path me kept-write ;
+: read ( -- why-addr why-u ) path me kept-read ;
+: silent? ( c-addr u -- flag ) nip 0= ;
+: same$ ( c-addr u c-addr' u' -- flag ) compare 0= ;
+: gone ( -- ) path delete-file drop ;
+
+\ X has idT; Y imports it and has useT; L is alone and has two theorems.
+: X-module ( -- ) 0 imports-of base s" idT" proof1 by array-push  s" X" module ;
+: Y-module ( -- ) s" X" nm 1 imports-of s" useT" s" idT" by-name 1 exprs s" Y" module ;
+: L-module ( e -- ) >r 0 imports-of s" p" r> by s" q" proof1 by 2 exprs s" L" module ;
+: XY ( -- ) index-begun X-module Y-module index-ended drop ;
+: X-L ( e -- ) index-begun X-module L-module index-ended drop ;
+\ Rows given by hand: the k-th constant of module m. (X's idT is its last.)
+: a-row ( day -- row ) 5 swap row-of-day ;
+: idT# ( -- k ) 0 module-rows# 1- ;
+: XY-rows ( -- ) XY  idT# 0 20 a-row row-put drop  0 1 21 a-row row-put drop ;
+: idT-row ( -- row ) idT# 0 kept-row@ ;   : useT-row ( -- row ) 0 1 kept-row@ ;
+
+T{ gone XY read silent? kept-any? -> true false }T            \ no file: no word about it
+T{ XY-rows write silent?  XY kept-any?  read silent? idT-row useT-row
+   -> true false true 20 a-row 21 a-row }T
+T{ XY-rows write 2drop XY-rows write 2drop  XY read silent? idT-row -> true 20 a-row }T
+\ Only of modules with the same key: over another X, only X's row does not come back.
+: X-other ( -- ) 0 imports-of base s" idT" proof1 by array-push  s" X'" module ;
+T{ index-begun X-other index-ended drop  read silent? kept-any? -> true false }T
+\ Rows of other modules stay in the file when this run writes its own.
+T{ XY-rows write 2drop  proof1 X-L  0 1 30 a-row row-put drop  write silent?
+   XY read silent? idT-row useT-row  proof1 X-L read 2drop 0 1 kept-row@ 1 1 kept-row@
+   -> true true 20 a-row 21 a-row 30 a-row 0 }T
+\ A row that is there is not taken from the file: today's day stays.
+T{ XY-rows write 2drop  XY idT# 0 40 a-row row-put drop  read silent? idT-row useT-row
+   -> true 40 a-row 21 a-row }T
+\ What another run has written meanwhile is joined.
+T{ gone XY 0 1 21 a-row row-put drop write 2drop  XY idT# 0 20 a-row row-put drop write 2drop
+   XY read silent? idT-row useT-row -> true 20 a-row 21 a-row }T
+
+\ ---- Files that give nothing.
+: of-other? ( c-addr u -- flag ) s" another LeanForth, or other seeds, wrote its file" same$ ;
+: none? ( c-addr u -- flag ) nip 0<> kept-any? 0= and ;
+T{ XY path other kept-read of-other? kept-any? -> true false }T
+variable text  variable text#
+: whole ( -- ) path slurp-file text# ! text ! ;
+: put ( c-addr u -- )
+  path w/o create-file throw {: f :} f write-file throw f close-file throw ;
+: restored ( -- ) text @ text# @ put ;
+whole
+\ Cut off anywhere: none, and the run goes on.
+: cuts-refused? ( -- flag )
+  true text# @ 0 ?do XY text @ i put read none? and 7 +loop ;
+T{ cuts-refused? -> true }T
+\ Any one byte changed: none; but for the zeros that fill a section's last page, which no
+\ row is read from.
+: filling? ( i -- flag )
+  4096 /mod dup 0> if case 1 of sha-digest-bytes endof 2 of /stored 2* endof
+    drop idT# 2 + /row * 0 endcase < 0= else 2drop false then ;
+: byte-refused? ( i -- flag )
+  dup filling? if drop true exit then
+  text @ + dup c@ {: a c :}  c 1 xor a c!  restored  XY read none?  c a c! ;
+: bytes-refused? ( -- flag ) true text# @ 0 ?do i byte-refused? and 3 +loop ;
+T{ bytes-refused?  restored XY read silent? -> true true }T
+T{ text @ text# @ s" x" s+ put  XY read none? -> true }T    \ longer
+T{ s" " put XY read none?  s" no store at all, but a text of some length" put XY read none? -> true true }T
+restored
+\ A folder in its place, and a file that nobody may read (root may): none, and no throw.
+T{ XY scratch me kept-read none? -> true }T
+
+\ Sound to sections.fs and yet wrong: made with this store's own words, one thing changed.
+defer change
+: file-filled' ( -- )
+  ksf st-file sections-init  kept-format 0 ksf st-file sections-field! drop
+  me sha-digest-bytes dup owner-kind section+ drop
+  ksf st-modules-out slab-data /stored modules-kind section+ drop
+  ksf st-rows-out slab-data /row rows-kind section+ drop ;
+: read-changed ( xt -- why-addr why-u )   \ XY's file with a change, read
+  is change  XY-rows keys-known all-out  file-filled' change
+  path ksf st-file sections-write drop  st-free  XY read ;
+: out-row ( i -- a ) /row * ksf st-rows-out slab-at ;
+: out-count ( k -- a ) /stored * ksf st-modules-out slab-at sha-digest-bytes chars + ;
+: format-7 ( -- ) 7 0 ksf st-file sections-field! drop ;
+: row-unsound ( -- ) 9 idT# out-row u32-le! ;
+: more-rows ( -- ) idT# 2 + 0 out-count u32-le! ;
+: moved-rows ( -- ) idT# 2 + 0 out-count u32-le!  0 1 out-count u32-le! ;
+: huge-count ( -- ) -1 0 out-count u32-le! ;
+T{ ' noop read-changed silent? kept-any? -> true true }T
+T{ ' format-7 read-changed s" its file is of another format" same$ kept-any? -> true false }T
+T{ ' row-unsound read-changed none? ' more-rows read-changed none? ' moved-rows read-changed none? ' huge-count read-changed none?
+   -> true true true true }T
+
+\ (k.bin/x is no folder that can be made: the file k.bin is in the way, and it stays. Gforth's
+\ mkdir-parents would delete it.)
+\ ---- Writing. Nothing kept writes no file; a folder is made, for the user alone; what cannot
+\ be written says so, and leaves the old file and no unfinished one.
+T{ gone XY write silent? path file-status nip 0= -> true false }T
+: deep ( -- c-addr u ) scratch s" /a/b/k.bin" s+ ;
+T{ XY-rows deep me kept-write silent?  XY deep me kept-read silent? kept-any? -> true true true }T
+: for-me-alone? ( -- flag )
+  s\" test \"$(stat -c %a \"" scratch s+ s\" /a/b\")\" = 700" s+ system $? 0= ;
+T{ for-me-alone? -> true }T
+: no-place ( -- c-addr u ) scratch s" /k.bin/x/k.bin" s+ ;
+T{ XY-rows write 2drop  no-place me kept-write s" its file could not be written" same$
+   XY read silent? kept-any? -> true true true }T
+T{ XY-rows s" /dev/full/k.bin" me kept-write nip 0<> -> true }T
+: files# ( -- n )   \ in the scratch folder, those of the store's name
+  scratch open-dir throw 0 {: d n :}
+  begin pad 200 d read-dir throw while pad swap s" k.bin" string-prefix? if n 1+ to n then
+  repeat drop d close-dir throw n ;
+T{ files# -> 1 }T
+\ The limit: this run's rows always, another module's only while there is room.
+T{ gone XY-rows write 2drop  100 kept-most!  proof1 X-L 0 1 30 a-row row-put drop write silent?
+   XY read silent? idT-row useT-row  proof1 X-L read silent? 0 1 kept-row@ -> true true 20 a-row 0 true 30 a-row }T
+gone library-close
+cr .( tests/bridge/kept-store.fs: all tests passed) cr bye
