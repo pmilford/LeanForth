@@ -26,6 +26,11 @@ run "agent sync"                python3 scripts/check-agent-sync.py
 run "planted faults table"      python3 scripts/mutants.py --check   # also: no fault test names .tools/
 run "changed faults load"       python3 scripts/mutants.py --load --base "$B" --gforth "$G" --jobs "${JOBS:-4}"
 run "layers"                    python3 scripts/check-layers.py --gforth "$G"
+# Gforth 0.7.3 loads every source without a word (2026-12-28: a warning there reached main, as no check before a push saw it).
+G73=${LF_GFORTH073:-$(git rev-parse --path-format=absolute --git-common-dir)/../.claude/work/A/gforth073.sh}
+if [ -x "$G73" ]; then
+  run "sources, layers, 0.7.3"  make -s -j2 smoke check-layers GFORTH="$G73"
+else echo "SKIPPED, NOT RUN: sources and layers on Gforth 0.7.3 (no $G73; LF_GFORTH073 names it)"; fi
 run "tactic registry"           env GFORTH="$G" python3 tests/front/check_registry.py
 run "error catalogue"           env GFORTH="$G" python3 -c 'import importlib.util as u; s = u.spec_from_file_location("ca", "tests/author/check_author.py"); m = u.module_from_spec(s); s.loader.exec_module(m); m.check_catalogue()'
 run "docs links"                make -s check-docs GFORTH="$G"
