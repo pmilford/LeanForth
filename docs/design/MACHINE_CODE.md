@@ -101,6 +101,28 @@ So it is fast enough as it is, and no templates are needed.
 
 **ARM64 later.** The design carries over, but not the assembler: Gforth's `arch/arm64/asm.fs` holds only its licence text, in 1.0.0 and in the present source. There is a disassembler (526 lines). An assembler for the 40 or so instructions that we use would have to be written, in Gforth's style and best offered to its authors. The engine's registers and the table of primitives would also be new. Other processors with an assembler in 1.0.0: 386, ARM (32 bits), RISC-V, Power, MIPS.
 
+## Made at each start, or in advance and loaded? (plan row 9.4.9zzzb)
+
+(E: estimated; the rest was measured.) Tried with the second copy: the code region written to a file by two processes, whose dictionaries lie at different addresses. One file, with its addresses fixed up, was then compared with the other. Times at load 8 to 12.
+
+| | our own words (21,000) | Lean's functions, those of New5 (79,300) | all of Lean's (383,000) |
+|---|---|---|---|
+| made at the start or at first use | 0.4 to 0.5 s, 3.6 G | 1.0 to 1.1 s, 9 to 16 G (E) | 8.7 s, about 70 G (E) |
+| a file with `import Mathlib` and one small theorem | the same | 1.05 s, 79,600 functions | |
+| on disk, unpacked | 3.2 MB | 17.6 MB | 126 MB |
+| read, and addresses fixed up | 4 ms, 42,000 places | 17 to 23 ms with our own words, 159,000 places | 0.15 s (E) |
+
+- **What it would save:** at most 1.5 s of New5's 13.7 s, once for each process. The fixing-up is exact but for nine places, which hold addresses of the heap and would need a name. Not tried: the table that leads from each function to its code, and the records in the dictionary, which such a file needs too (E: 0.1 s more).
+- **How it would be made and checked:** by LeanForth itself at the first run, in the user's own folder. Its name is a hash of our source, the seeds, the engine's own file and the processor's kind; its content has a hash too. Any difference: not used, made anew. A trial file of notes that did not fit its program gave wrong code in silence, so this check must be strict.
+- **Trust:** today the machine code comes from source that you can read, in the same process. A file on disk can be changed by any program of yours. A hash beside it shows damage, not intent. For the checker's words that is a new thing to trust, to save half a second. For Lean's functions it is less grave, but they run in the checking process too (ADR 0034).
+- **Recommendation:** make it at each start. The design keeps the other way open: one word in `asm.fs` writes every full address, and can note its place.
+
+**An AI tool that tries a proof again and again.** LeanForth stays in memory and each attempt runs in a copy (`fork`). Then the difference above does not matter: the parent makes the code once.
+
+- **Nothing in the generator stands in the way.** Copies share the code region; what a copy adds is its own and goes with it. The parent makes no code while it forks.
+- **Functions first used in a copy** are made again in each copy. For New5 the parent has made 70,700 while it starts; each copy makes 8,585 more, 0.4 to 0.7 s. The parent can learn them: a copy sends back the names, and the parent makes them from its own seeds before the next copy. Tried with a list of names: 1,803 were left (terms that my trial word could not make ahead), 0.11 to 0.16 s. Only names travel, so a copy cannot give the parent code. Making all of them ahead costs 8.7 s and 126 MB; `--all` does that from 12 files on.
+- **New5 again in a warm process** (`--all --kept`, the same theorem four times): 12.5 s for the first, then 5.3 to 6.7 s. Of that, 4.2 to 5.1 s are the copy that elaborates, and the rest is the check. In a run of its own Lean's code for the theorem takes 0.4 s, its own proof 0.03 s, and the imports 5.2 s: each copy still builds Lean's environment of the imports for itself. If the parent holds that environment and the facts already checked, an attempt should take 0.5 to 1.5 s (E). That is work on the server, not on the generator.
+
 ## Slices, each with something a user can run
 
 | Slice | A user gets | Tests | After import (counted) |
