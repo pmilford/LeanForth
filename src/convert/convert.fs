@@ -419,11 +419,10 @@ create cv-unresolved-whys
   over if 2drop drop cv-write else nip nip nip cv-local-name cv-tick then ;
 : cv-whole ( stx -- ) dup cv-ident? if cv-whole-name else cv-write then ;
 \ Tables of words by a node's kind: kind: KIND lays down xt in table (as
-\ the rows, while modules load), cv-kind-row finds the word for a kind (an
+\ the rows, while modules load), read with name-table-value (an
 \ identifier is a token: no kind of the grammar's).
 : cv-rows-open ( -- ) context-sealed? abort" convert: a row added after context-new" ;
 : kind: ( xt table "kind" -- ) cv-rows-open >r parse-name r> name-entry align , ;
-: cv-kind-row ( c-addr u table -- xt | 0 ) name-table-find dup if name-entry-data @ then ;
 \ Lean.Parser.Term.app: the function, by its kind, then its arguments.
 : cv-explicit-head ( explicit -- )
   1 stx-arg dup cv cv-here ! cv-text cv-global cv-keep cv-explicit-call ;
@@ -438,7 +437,7 @@ defer cv-named-call ( head -- )
 ' cv-proj-call cv-app-heads kind: Lean.Parser.Term.proj
 : cv-app-head ( head -- )
   dup cv-ident? if cv-ident-call exit then
-  dup cv-kind-text cv-app-heads cv-kind-row ?dup if execute exit then
+  dup cv-kind-text cv-app-heads name-table-value ?dup if execute exit then
   cv-write cv cv-from @ cv-rest$ ;
 : cv-push-any ( arg -- )
   dup s" Lean.Parser.Term.namedArgument" cv-kind? 0= if cv-push-arg exit then

@@ -1,0 +1,5 @@
+macro.lf:4:8: error: in the text, but not declared: at its end there is no constant of this name
+
+---- LeanForth's report ----
+not accepted: Lean reported errors (above); no declaration counts as accepted
+status 1

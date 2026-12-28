@@ -2582,3 +2582,33 @@ fastest execution mode, testing them as we develop, then when we think it is pro
 - On the next run of Mathlib: "I'd really like to avoid rerunning mathlib when we are about to run it yet again with the conversion work. perhaps each conversion could also run the relevant matlib section
   unchanged and changed?" So there is no separate run of Mathlib in its present form. Each section is run as the Lean file and as the converted text, and faults of either kind are repaired there.
 - The conversion to LeanForth text therefore comes next, and LeanForth's own compile after it. (On 2026-12-24 the order was the other way round.)
+
+## The conversion comes next, and runs beside Mathlib (2026-12-27)
+
+Said by the owner on 2026-12-27; written down by the agent that brings the text's design up to date, from the words that the coordinating agent passed on: "can we
+sensibly run the conversion work alongside the rerunning of the mathlib -- I'd really like to avoid rerunning mathlib when we are about to run it yet again
+with the conversion work. perhaps each conversion could also run the relevant mathlib section unchanged and changed? perhaps we don't need to run the mathlib
+again in current form, but will fix any problems we find in the convert?"
+
+- The conversion to LeanForth text comes before LeanForth's own compile. This changes the order written down on 2026-12-24.
+- No separate rerun of all of Mathlib. Each section of it runs once as the Lean files and once as the converted text, both compared with Lean's module files, and
+  faults of either kind are repaired there ([LEANFORTH_TEXT.md](../design/LEANFORTH_TEXT.md), section 9).
+- Questions 2, 3 and 4 of that design were asked again, and the owner said yes to its three recommendations on the same day, passed on by the coordinating agent:
+  a local function takes its arguments by `$` (`f 0 $`, which replaces `0 f` of 2026-12-12); what has no words yet stays Lean text between `lean[` and `]lean`,
+  counted; `var: i` for a variable without a type and `by-fact NAME  T := e  end NAME` for a step over more than one line.
+- Later that day (about 12:20) the owner asked why the conversion and LeanForth's own compile are not one task. So the first two slices of the own compile
+  ([plan 9.4.9d](PLAN_DRAFT.md): `elab FILE.lean -o FILE.olean`, with Lean's bytes) come before the first section: one run of a section then tests the Lean file, the text and the
+  module file. Building Lean's own library files stays a run of its own.
+
+## The kernel's tables, the text reader and the final run merged (2026-12-27)
+
+**What was asked** (20:42, and again about 22:00 with a correction): may the batch be merged into `main` and pushed once its closing test run is clean? (1) The four kernel repairs of
+[ADR 0014](../adr/0014-definitional-equality.md), Amendment 13: 4 % and 21 % fewer steps on two large libraries, 89,529 verdicts unchanged, 9,827 test declarations compared with Lean; saved
+libraries are checked again once. (2) The reader of LeanForth text, `elab FILE.lf`; a file that defines its own `+` or similar needs a look at the line `uses of this file`. (3) The final run,
+`elab --final` ([ADR 0029](../adr/0029-kept-results.md), slice 1), with one known gap: in a rare case of two proofs of one theorem it gives status 0 where it should say "undecided". The correction: in a list,
+a file without a `module` header can now get status 2 where it had 0, or be refused in other words, because the process that runs a file's code takes the imports unchecked. Recommendation: yes to all three.
+
+**Answered** (2026-12-27, about 22:17): "yes to merge, I'm going to bed, keep working overnight."
+
+- Read as yes to all three parts, under the condition that was asked: the closing run is clean.
+- It covers this batch alone. Kept results as the default, module files by `elab -o`, the converter and the next speed steps come with a summary and a question of their own.

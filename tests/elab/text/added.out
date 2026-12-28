@@ -1,0 +1,26 @@
+
+---- LeanForth's report ----
+tick: accepted; axioms: none; uses 52 imported constants, all checked in this run
+  proved: ∀ {m : Nat} (n : Nat), m + n = n + m
+    m is not declared in this header: Lean or a `variable` of the file added it
+quoted: accepted; axioms: none; uses 52 imported constants, all checked in this run
+  proved: ∀ {m : Nat} (n : Nat), m + n = n + m
+    m is not declared in this header: Lean or a `variable` of the file added it
+raw: accepted; axioms: none; uses 52 imported constants, all checked in this run
+  proved: ∀ {m : Nat} (n : Nat), m + n = n + m
+    m is not declared in this header: Lean or a `variable` of the file added it
+rooted: accepted; axioms: none; uses 52 imported constants, all checked in this run
+  proved: ∀ {k : Nat} (n : Nat), k + n = n + k
+    k is not declared in this header: Lean or a `variable` of the file added it
+declared: accepted; axioms: none; uses 8 imported constants, all checked in this run
+  proved: ∀ (q : Nat), q = q
+withvar: accepted; axioms: none; uses 8 imported constants, all checked in this run
+  proved: ∀ (z : Nat), z = z
+    z is not declared in this header: Lean or a `variable` of the file added it
+hyp: accepted; axioms: none; uses 15 imported constants, all checked in this run
+  proved: False → 1 = 2
+    hf is not declared in this header: Lean or a `variable` of the file added it
+Lean texts in the file, between lean[ and ]lean: 4; one can change what the words after it mean
+accepted: 7 declarations; refused: 0
+imported constants: 59 reached and checked in this run; the other 65913 were not reached and not checked
+status 0

@@ -5,8 +5,8 @@
 [[fault]]
 id = "p3b-keep-going-runs-name"
 file = "src/il/load.fs"
-old = ''': first-failed ( ld info -- ld ) over ld-first-failed cell-first! ;'''
-new = ''': first-failed ( ld info -- ld ) over ld-keep-going @ if drop exit then over ld-first-failed cell-first! ;'''
+old = '''  code over ld-first-code cell-first!  info over'''
+new = '''  dup ld-keep-going @ if exit then  code over ld-first-code cell-first!  info over'''
 test = "scripts/with-scratch.sh $GFORTH tests/il/run-cli.fs"
 reason = "P3b: a --keep-going run whose initialiser failed keeps no first failure, so it runs NAME and reports a result (exit 0)"
 quick = true

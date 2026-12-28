@@ -22,3 +22,11 @@
 : scratch-file ( c-addr u -- c-addr' u' )
   dup scratch-length dup >r allocate throw dup scratch-folder scratch-put
   [char] / over c! 1+ 2swap scratch-put drop r> ;
+\ The same with the time in microseconds before the name: a file of this run alone also where
+\ the folder is /tmp. (Not for a file whose name a test needs as it is, as a module's.)
+create scratch-name 80 allot   \ (a name of up to 50 characters)
+: scratch-own-file ( c-addr u -- c-addr' u' )
+  dup 50 u> abort" a scratch file's name is too long"
+  base @ >r decimal  utime <# [char] - hold #s #>  r> base !
+  scratch-name -rot scratch-put -rot scratch-put
+  scratch-name tuck - scratch-file ;

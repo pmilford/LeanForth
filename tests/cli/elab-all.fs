@@ -70,7 +70,7 @@ T{ s\" two\nA.lean: fine" msg-new exit-limit 0 item lost
    0 item it-short @ string-text s" stopped: two\nA.lean: fine" compare -> 0 }T
 T{ s" it was \n lost" msg-new exit-limit 0 item lost -> }T
 T{ 0 record s\" ,\"file\":\"A.lean\",\"status\":3,\"wallMs\":" holds
-   0 record s\" \"report\":[{\"format\":\"leanforth-elab-report\",\"version\":\"0.1\",\"stopped\":\"it was \\\\n lost\",\"leanErrorsShown\":false," holds
+   0 record s\" \"report\":[{\"format\":\"leanforth-elab-report\",\"version\":\"0.1\",\"final\":false,\"stopped\":\"it was \\\\n lost\",\"leanErrorsShown\":false," holds
    0 record s\" \"accepted\":0," holds  0 record s\" ],\"declarations\":\"as the file's code handed them over\",\"printed\":\"\"}" holds
    -> true true true true }T
 \ The processor time of its copies, in milliseconds; none for one in a process of its own.
@@ -107,7 +107,7 @@ T{ s" " told-compared -> false 1 }T
 \ (A line that is no object, which only a process that broke could send.)
 T{ s\" [\"same\",1]\n" told-compared -> false 1 }T
 \ A file set apart waits for a process of its own: no copy is made for it here.
-T{ s" A.lean" listed drop  0 item to-copy?  0 item set-apart  0 item to-copy? 0 item to-begin?
+T{ s" A.lean" listed drop  0 item to-copy?  apart-two 0 item set-apart  0 item to-copy? 0 item to-begin?
    0 item to-check? -> true false true false }T
 T{ s" B.lean" listed -> 1 }T
 : broken-report ( -- ) s\" {\n" 0 s" fine" 0 item item-done ;
@@ -168,7 +168,7 @@ false el el-trust !
 T{ command-of s" --trust-imports" holds -> false }T
 \ F that can no longer be written to; one that cannot be opened is no earlier run's.
 s" /dev/full" w/o open-file throw al al-file !
-T{ s" x" ' shown-in-file catch nip nip 0<>  s" none/such" results-like? -> true false }T
+T{ s" x" ' shown-in-file catch nip nip 0<>  s" none/such" record-start starts-with? -> true false }T
 al al-file @ close-file drop  0 al al-file !
 \ A limit of timeout is the file's limit; anything else that ends without a report is a fault.
 T{ 124 8 lshift process-loss nip  139 8 lshift process-loss nip  9 process-loss nip -> 3 5 5 }T

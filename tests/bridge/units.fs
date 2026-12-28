@@ -96,9 +96,35 @@ T{ s" v 1 1" lines? A-name handed-replaced  s" v 5 1" lines? A-name handed-repla
 T{ s" v 0 1" lines?  s" v 6 1" lines?  s" v 1" lines?  s" v 1 2" lines?  s" v 1 1 1" lines?  s" v x 1" lines?
    -> false false false false false false }T
 T{ made{ s" l x" +l s" f 1" +l made? -> false }T                \ a line of no unit
+\ What a layer above says of names: any number of texts, the empty one too.
+: texts-of ( k -- n )   \ how many the k-th name has
+  handed-texts swap array-uget-borrowed tl array-size ;
+: text-of ( k i -- c-addr u ) swap handed-texts swap array-uget-borrowed tl swap array-uget-borrowed string-text ;
+T{ s\" y 1 a%20b % c\ny 0" lines?  handed-texts array-size  0 texts-of  1 texts-of
+   0 0 text-of s" a b" compare  0 1 text-of nip  handed-texts 0 array-uget-borrowed hd A-name name-eq 0<>
+   -> true 2 3 0 0 0 true }T
+T{ s" y" lines?  s" y 2 a" lines?  s" y 1 a%" lines?  s" y 1 a  b" lines? -> false false false false }T
+\ A file opened: a line of one text; what is no such text reaches no list either.
+T{ s" w a/b.txt" lines?  s" w" lines?  s" w a b" lines? -> true false false }T
+variable files  2variable last-file
+: file-seen ( c-addr u -- ) save-mem last-file 2!  1 files +! ;
+: files-of ( c-addr u -- n ) files off  copied ['] file-seen units-files  files @ ;
+T{ s\" w a%\nw\nW x\nl w\n" files-of  s\" u 0 1 0\nw one\nw two%20words" files-of
+   last-file 2@ s" two words" compare  s" " files-of -> 0 2 0 0 }T
+\ Those that this process opened are handed over once each, in their order, with the end or
+\ the reason of a stop, whatever was read or let go before.
+T{ s" x/one" file-opened s" x one" file-opened s" x/one" file-opened  fine-world written  out$ files-of
+   last-file 2@ s" x one" compare  units-let-go  out$ text?  handed-texts array-size -> 2 0 true 0 }T
+: one-text ( -- a )   \ A with two texts, one of them empty
+  mk-empty-array A-name counted  mk-empty-array s" 1 = 1" mk-string array-push s" " mk-string array-push
+  0 ctor-2 array-push ;
+T{ one-text texts-told  fine-world written  out$ text?  handed# 0>  0 texts-of  0 0 text-of s" 1 = 1" compare
+   0 1 text-of nip  handed-texts 0 array-uget-borrowed hd A-name name-eq 0<> -> true true 2 0 0 true }T
+mk-empty-array texts-told
 T{ made{ made?  s" e" +l made? handed-finished? -> false true false }T
 \ A run that stopped, with the refusals so far.
 : stopped-text ( -- ) out-new  s" it stopped" mk-string 3 true out units-stopped ;
+T{ stopped-text out$ files-of -> 2 }T
 refusals-free  s" w" A A thm env @ swap add drop  stopped-text  refusals-free
 T{ out$ text? handed-stop swap string-text s" it stopped" compare handed-told? handed-finished? refusals
    -> true 3 0 true false 1 }T

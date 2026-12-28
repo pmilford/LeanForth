@@ -504,6 +504,9 @@ texts-end constant own-base
 : judge-assumed ( -- )
   lf-env-limit assumed!  lf-check-begin ['] slot-audited ok-and
   lf-check-over lf-env-finish lf-meter-stop ;
+\ Whether the library's constant of that name is another one than cinfo.
+: another's? ( cinfo name -- flag )
+  ks-library-of dup if one-constant? 0= else 2drop false then ;
 \ An import of another Environment, one that the file's code made: the kernel finds every
 \ library slot; Lean's finds none that the call's Environment lacks, and of a name both
 \ have the call's own. So of each check and question over assumed imports what the kernel
@@ -512,8 +515,7 @@ texts-end constant own-base
 : stray? ( d -- flag )
   dup ks-library? 0= if drop false exit then
   lf-input-name lean-name {: n :}
-  n kenv-finds dup 0= if drop true
-  else n ks-library-of dup if one-constant? 0= else 2drop false then then  n dec ;
+  n kenv-finds dup if n another's? else drop true then  n dec ;
 : look-slot+1 ( k -- n ) lf-look-at cell+ @ lf-look-slot+1 ;   \ (0: no slot has the name)
 : stray-look? ( k -- flag ) look-slot+1 dup if 1- stray? then ;
 : strays-noted ( -- )

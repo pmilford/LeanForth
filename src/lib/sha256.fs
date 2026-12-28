@@ -3,7 +3,7 @@
 \ 32 bits and characters of 8 bits; it needs only portability.fs, which
 \ supplies -rot and the Forth-2012 structure words where a host lacks
 \ them, bits.fs (cell-bits, a cell's width), decimal.fs (hex-byte!, for
-\ sha256-hex), and module.fs, which keeps
+\ sha256-hex), macro.fs and texts.fs, and module.fs, which keeps
 \ its helpers in a private word list (ADR 0010). LeanForth uses it to
 \ check its exports (src/import/manifest.fs).
 \ Untrusted until reviewed; the program track's plan is to prove it equal

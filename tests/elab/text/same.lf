@@ -1,0 +1,91 @@
+/- The declarations of same.lean, written as LeanForth text. -/
+/-- Twice a number. -/
+def double  Nat explicit: n   Nat  :=  n n +  end double
+
+def swap
+  Type explicit: α   Type explicit: β   α β ×  explicit: p
+  β α ×
+:=  p Prod.snd  p Prod.fst  Prod.mk
+end swap
+
+/-! Statements, and proofs by names alone. -/
+
+theorem double_pos
+  Nat explicit: a   0 a <  explicit: h
+  0  a double  <
+:=  h  a a Nat.le_add_left  Nat.lt_of_lt_of_le
+end double_pos
+
+\ The parentheses that Lean needs are put in by the reader.
+theorem apart
+  Nat explicit:[ a b c ]
+  a b +  c *     a c *  b c *  +   =
+:=  a b c Nat.right_distrib
+end apart
+
+theorem right_first
+  Nat explicit:[ a b c ]
+  a  b c +  +     a b +  c +   =
+:=  a b c Nat.add_assoc  Eq.symm
+end right_first
+
+theorem implies
+  Prop explicit:[ p q ]   p q →  explicit: f
+  q p →   p q ↔   →
+:=  ' Iff.intro f $
+end implies
+
+theorem nested
+  Prop explicit:[ p q r ]
+  p q →   r  p q →  →   →
+:= lean[ by
+  intro h _
+  exact h ]lean
+end nested
+
+theorem powers
+  Nat explicit:[ a b ]
+  a b ^  2 ^     a  b 2 *  ^   =
+:=  a b 2 Nat.pow_mul  Eq.symm
+end powers
+
+theorem pairs
+  Prop explicit:[ p q ]   p q ∧  q p ∧  ∨  explicit: h
+  q p ∧
+:=  h ' And.symm ' id Or.elim
+end pairs
+
+theorem moved
+  Nat explicit:[ x y ]   x y +  0 =  explicit: h
+  y x +  0 =
+:=  x y Nat.add_comm  h  ▸
+end moved
+
+theorem lists
+  Nat List explicit: l
+  1  2 l ::  ::  List.length     l.length 2 +   =
+:=  rfl
+end lists
+
+theorem untyped
+  var:[ x y ]
+  x y +   x y Nat.add  =
+:=  rfl
+end untyped
+
+lean[ namespace Deep ]lean
+
+def base  Nat  :=  3  end base
+
+theorem own  Nat explicit: n   n base +  base n +  =
+:=  n base Nat.add_comm
+end own
+
+lean[ end Deep ]lean
+
+theorem outside  Deep.base 3 =  :=  Deep.base Eq.refl  end outside
+
+theorem again  Nat explicit: n   n  n double  =  explicit: h
+  n double  n  =
+:=  h.symm
+end again
