@@ -32,13 +32,15 @@ lf-text-private set-current
 : opened# ( -- n ) rd rd-opened slab-count ;
 : newest ( -- a-addr ) rd rd-opened slab-last ;
 \ The last of what these words take from the stack: the floor is where they leave it.
+: locals# ( -- n ) rd rd-locals slab-count ;
+\ (names: how many of the last that can be named are its own.)
 : opened+ ( piece names takes style -- )
-  rd rd-opened slab-claim-one ?room >r  r@ op-within off
-  r@ op-style ! r@ op-takes ! r@ op-names ! r@ op-piece !
+  rd rd-opened slab-claim-one ?room >r  r@ /opened erase
+  r@ op-style ! r@ op-takes ! locals# swap - r@ op-locals ! r@ op-piece !
   rd rd-floor @ r> op-floor !  depth rd rd-floor ! ;
 : newest-forgotten ( -- )
   newest op-floor @ rd rd-floor !
-  rd rd-locals slab-count newest op-names @ - rd rd-locals slab-cut
+  newest op-locals @ rd rd-locals slab-cut
   rd rd-opened slab-drop ;
 
 \ ---- Signs around some values: Lean's, laid down one behind the other.
@@ -52,7 +54,6 @@ bracket: square-signs [ ]
 
 \ ---- A variable, or some of one type: a piece ( x y : T ).
 : wrapped ( p -- p' ) level-max closed whole swap part+ ;
-: locals# ( -- n ) rd rd-locals slab-count ;
 : local+ ( c-addr u -- ) rd rd-locals slab-2push ?room ;
 : name+ ( p c-addr u -- p ) local+ here-token part+ ;
 : one-name ( p "name" -- p ) name-token name+ ;
@@ -143,12 +144,15 @@ bracket: square-signs [ ]
 \ ---- A declaration's own.
 : ?all-variables ( a-addr -- )
   op-piece @ 0= s" a bracket is not closed before this word" ?refuse ;
-: taken ( a-addr -- )
-  dup ?all-variables  dup op-piece @ command+  op-takes @ rd rd-explicit +! ;
-: variables-taken ( -- )
-  opened# 0= if exit then
-  0 rd rd-opened slab-at op-floor @ rd rd-floor !
-  ['] taken rd rd-opened slab-each  rd rd-opened slab-clear ;
+: opened-at ( k -- a-addr ) rd rd-opened slab-at ;
+\ xt ( a-addr -- ) on all that is open from the k-th on; then no more open, their names kept.
+: variables-from ( k xt -- )
+  over opened# < 0= if 2drop exit then
+  over opened-at op-floor @ rd rd-floor !  {: k xt :}
+  opened# k ?do i opened-at dup ?all-variables xt execute loop
+  k rd rd-opened slab-cut ;
+: taken ( a-addr -- ) dup op-piece @ command+  op-takes @ rd rd-explicit +! ;
+: variables-taken ( -- ) 0 ['] taken variables-from ;
 : ?none-open ( -- )
   opened# 0= if exit then  newest ?all-variables
   s" a variable is open that no word like fun or ∀ has closed" refuse ;
@@ -159,11 +163,12 @@ bracket: square-signs [ ]
 : ?its-own ( bracket -- )
   opened-by? 0= s" what is open here is not closed by this word" ?refuse ;
 : comma ( -- p ) s" ," stands-for ;
-\ v1 .. vn between the signs, and commas between them: from the last to the first.
+\ v1 .. vn before what p has, and commas between them: from the last to the first.
+: listed ( v1 .. vn n p -- p )
+  swap 0 ?do i if comma +part then swap alone +part loop ;
 : enclosed ( v1 .. vn n bracket -- p )
-  {: n bracket :}  bracket bracket-close stands-for wrapped
-  n 0 ?do i if comma +part then swap alone +part loop
-  bracket bracket-open stands-for +part ;
+  dup bracket-close stands-for wrapped swap >r listed
+  r> bracket-open stands-for +part ;
 : bracket-closed ( v1 .. vn bracket -- p )
   ?open dup ?its-own  values 1- swap enclosed  newest-forgotten ;
 

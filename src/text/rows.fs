@@ -12,7 +12,7 @@
 \ State: none after loading.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
-require ./command.fs
+require ./steps.fs
 require ./notation.fs
 
 text-open
@@ -27,8 +27,8 @@ lf-text-private set-current
 ' instance-named spelled instance
 ' unnamed spelled example
 ' variables spelled variable
-' ended spelled end
-' assigned spelled :=
+' either-ended spelled end
+' either-assigned spelled :=
 ' doc-comment spelled /--
 ' module-comment spelled /-!
 ' marked spelled protected
@@ -118,7 +118,8 @@ bracket: tuple-signs ( )
 : opened-square ( -- bracket )   \ which of those that ] closes is open
   set-signs opened-by? if set-signs exit then
   tuple-signs opened-by? if tuple-signs else list-signs then ;
-: list-closed ( v1 .. vn -- v ) opened-square bracket-closed ;
+: list-closed ( v1 .. vn -- | v )
+  step-list-ended? if exit then  opened-square bracket-closed ;
 ' angle-opened spelled <<
 ' angle-closed spelled >>
 ' list-opened spelled [
@@ -137,6 +138,69 @@ bracket: tuple-signs ( )
 ' lean-piece spelled lean[
 :noname ( "text" -- p ) 1 rd rd-lean +! lean-closer lean-to ; is lean-part
 :noname ( c-addr u -- flag ) lean-opener lfa-token= ; is lean-opener?
+
+\ ---- Steps. by-NAME needs no row where it is Lean's NAME, with no value or with one.
+' steps-begun spelled by
+' steps-ended spelled by-end
+' goal-begun spelled {
+' goal-ended spelled }
+' then-step spelled <;>
+' located spelled at[
+' using-name spelled using:
+' generalized spelled generalizing[
+\ ( "patterns ]" -- ): the names in them are new.
+' patterned spelled by-intro[
+' patterned spelled by-intros[
+' patterned spelled by-rintro[
+' patterned spelled by-ext[
+' patterned spelled by-funext[
+' patterned spelled by-rename-i[
+\ ( "names ]" -- ): names that are there.
+' names-given spelled by-unfold[
+' names-given spelled by-delta[
+' names-given spelled by-subst[
+' names-given spelled by-clear[
+' names-given spelled by-revert[
+\ ( v "pattern ]" -- )
+' taken-apart spelled by-rcases[
+' obtained spelled by-obtain[
+\ ( v1 .. vn -- ) with commas and no brackets
+' commas-begun spelled by-exists[
+' commas-begun spelled by-use[
+' chain-begun spelled calc[
+' by-chain-begun spelled by-calc[
+\ Steps with steps in them, up to by-end.
+' block-begun spelled by-all-goals
+' block-begun spelled by-any-goals
+' block-begun spelled by-try
+' block-begun spelled by-repeat
+' block-begun spelled by-focus
+' block-begun spelled by-iterate
+' group-begun spelled by-group
+' case-begun spelled by-case:
+' next-begun spelled by-next
+' cases-begun spelled by-cases-with
+' cases-begun spelled by-induction-with
+' alternative spelled |
+\ ( T e "name" -- ), ( e "name" -- ) and ( e -- )
+:noname ( T e "x" -- ) s" have" typed-step ; spelled by-have:
+:noname ( T e "x" -- ) s" haveI" typed-step ; spelled by-haveI:
+:noname ( T e "x" -- ) s" let" typed-step ; spelled by-let:
+:noname ( T e "x" -- ) s" letI" typed-step ; spelled by-letI:
+:noname ( T e "x" -- ) s" replace" typed-step ; spelled by-replace:
+:noname ( e "x" -- ) s" have" valued-step ; spelled by-have:=
+:noname ( e "x" -- ) s" let" valued-step ; spelled by-let:=
+:noname ( e "x" -- ) s" replace" valued-step ; spelled by-replace:=
+' this-had spelled by-have
+' by-cases-named spelled by-cases:
+' fact spelled by-fact
+\ Items of a list.
+' leftward spelled <-
+' erased spelled -'
+' all-hypotheses spelled '*
+' named-hole spelled ?:
+:noname ( "text ]lean" -- ) 1 rd rd-lean +! lean-closer lean-to lean-step ;
+spelled by-lean[
 
 \ ---- Signs of Lean's own source (Lean/Parser/Term.lean: arrow, subst): they take any
 \ term at their left, and at their right one that can hold the same sign again.

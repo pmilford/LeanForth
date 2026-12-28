@@ -7,7 +7,7 @@
 \
 \   declaration ( "name" -- )  theorem, def and their like; instance-named: `_` is no name
 \   unnamed ( -- )  example: its `end` repeats the word; variables, for `variable`
-\   assigned ( | T -- )  the word :=   ended ( | v "name" -- )  the word end
+\   assigned ( | T -- )  the word :=   declaration-ended ( | v "name" -- )  the word end
 \   block-named ( "name" -- )  namespace, section and such; `_` is no name
 \   names-command names-all ( "names" -- )  open A, open[ A B ]
 \   marked ( -- )  a word before a declaration   attributes ( "attributes ]" -- )
@@ -80,6 +80,5 @@ defer lean-opener? ( c-addr u -- flag )
   true rd rd-closing !  ?in-body
   rd rd-phase @ in-variables = if variables-taken ?no-value else value-taken then
   name-token ?own-end command-done ;
-: ended ( | v "name" -- ) between? if block-named else declaration-ended then ;   \ end
 text-close
 base !   \ the BASE this file was loaded with

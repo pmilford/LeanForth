@@ -90,10 +90,14 @@ end-structure
 begin-structure /opened
   field: op-piece      \ the variable, or some of one type; 0: a bracket
   field: op-floor      \ the stack's floor before it
-  field: op-names      \ how many variables there were
+  field: op-locals     \ how many names there were before its own
   field: op-takes      \ how many values it adds to those of a declaration
   field: op-style      \ the signs around it; 0 for none: var: x
   field: op-within     \ true: opened in a set, or below something: ∀ x ∈ s
+  field: op-head       \ what stands before a block of steps, or a list of a step; steps.fs
+  field: op-steps      \ the block itself, or 0
+  field: op-noted      \ true: <;> waits for a step; a list has a setting; a fact its :=
+  2 cells +field op-word   \ the name of a fact, which its `end` repeats
 end-structure
 : between? ( -- flag ) rd rd-phase @ between = ;   \ no command is open
 : in-header? ( -- flag ) rd rd-phase @ in-header = ;
@@ -314,12 +318,15 @@ defer row-word? ( c-addr u -- flag )
 : all-explicit? ( c-addr u -- flag )
   2dup s" @" string-prefix? if 1 /string one-name? else 2drop false then ;
 : spelling ( c-addr u -- xt | 0 ) lf-spellings name-table-value ;
+\ by-NAME, and a setting in the list of a step: +contextual.
+defer step-token ( i*v c-addr u -- j*v true | c-addr u false )   \ steps.fs
 \ What a token is that no row of the table spells.
 : stands-alone? ( c-addr u -- flag ) 2dup decimal-digits? >r all-explicit? r> or ;
 : notation? ( c-addr u -- flag )
   2dup with-universes? if 2drop false exit then
   2dup row-word? if 2drop true else odd-name? then ;
 : other-value ( i*v c-addr u -- j*v )
+  step-token if exit then
   2dup stands-alone? if 2drop itself exit then
   2dup notation? if notation-value exit then  2dup name? if name-value exit then
   2dup field? if field-value else sign-value then ;
@@ -338,7 +345,9 @@ defer row-word? ( c-addr u -- flag )
 defer command-begins? ( c-addr u -- flag )     \ both in rows.fs
 defer passed-over? ( "text" c-addr u -- flag )
 : end-passed? ( c-addr u -- flag )
-  s" end" lfa-token= dup if rest lfa-token-of + offset read-to! then ;
+  s" end" lfa-token= 0= if false exit then
+  rest lfa-token-of 2dup + offset read-to!
+  rd rd-name 2@ nip 0= if 2drop true else own-name? then ;
 : recovering ( -- )
   begin rest lfa-token-of dup while
     2dup command-begins? if read-to-here exit then

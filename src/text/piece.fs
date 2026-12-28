@@ -29,6 +29,11 @@
 \ Layout: one blank between tokens. Lean text begins on a line of its own at the column it
 \ has in the LeanForth text, since its lines may be read by their columns, and a new line
 \ follows it, since it may end with a comment.
+\ Steps of a proof stand on lines of their own, all of one block at one column, by which
+\ Lean tells where a block ends:
+\   lines-new ( -- p )   a block, and as-line ( p -- p ) a part of it that begins a line
+\ A block stands one column further than what it is in; but one that has a Lean text of
+\ several lines as a line stands where that text stands in the LeanForth text.
 \
 \ Example: (a + b) * c, from three tokens of a text (tests/text/piece.fs).
 \   pieces-clear  s" a + b" pieces-text!
@@ -87,6 +92,9 @@ begin-structure /piece
   field: piece-right
   field: piece-raw
   field: piece-glued          \ true: no blank stands before it in Lean's text
+  field: piece-under          \ true: a - in it is a _ of Lean's
+  field: piece-lines          \ true: a block; its parts may begin lines
+  field: piece-line           \ true: a part that begins a line of its block
   field: piece-first          \ the first part, the last, and the one after this one
   field: piece-last
   field: piece-next
@@ -96,6 +104,8 @@ begin-structure /pieces
   /slab +field pc-pieces
   /slab +field pc-made        \ the bytes of Lean's text
   /slab +field pc-places      \ a /place for each token of it, in order
+  field: pc-column            \ where the lines of the block being written begin, or -1
+  field: pc-fresh             \ true: only blanks stand in the last line of Lean's text
 end-structure
 /pieces context-record: pc
 : ?room ( outcome -- ) ok? 0= if text-full throw then ;
@@ -158,6 +168,11 @@ lf-text set-current
   begin dup next-part dup while >r part+ r> repeat 2drop
   0 over piece piece-last @ piece piece-next ! ;
 : glued ( p -- p ) dup piece piece-glued on ;
+: last-part ( p -- p' | 0 ) piece piece-last @ ;
+: lines-new ( -- p ) 0 closed whole  dup piece piece-lines on ;
+: as-line ( p -- p ) dup piece piece-line on ;
+\ Its text with _ where the LeanForth text has a -: simp-all.
+: with-under ( p -- p ) dup piece piece-under on ;
 lf-text-private set-current
 : needs-parens? ( p least after -- flag )
   >r over piece piece-level @ > swap piece piece-right @ r> > 0= or ;
@@ -184,18 +199,45 @@ lf-text-private set-current
   made# r@ place-made !  dup piece-word 2@ nip r@ place-size !
   dup piece-from @ r@ place-from !  dup piece-to @ r@ place-to !
   piece-raw @ r@ place-raw !  r> place-new ;
-: placed+ ( p -- ) dup place+ piece-text made+ ;
-: lean+ ( p -- ) newline+ dup piece-place drop column blanks+ placed+ newline+ ;
+: last-made ( u -- c-addr u ) >r pc pc-made slab-data + r@ - r> ;
+: >under ( c-addr u -- )   \ each - a _
+  bounds ?do i c@ [char] - = if [char] _ i c! then loop ;
+: placed+ ( p -- )
+  pc pc-fresh off  dup place+  dup piece-text made+
+  dup piece piece-under @ if piece-text nip last-made >under else drop then ;
+: line-begun ( n -- ) newline+ blanks+ pc pc-fresh on ;
+: past-block ( -- n ) pc pc-column @ 1+ ;   \ a column that ends no line of the block
+: own-column ( p -- n ) piece-place drop column ;
+\ (The blank before the next token stands behind those of the last line.)
+: lean+ ( p -- )
+  pc pc-fresh @ 0= if dup own-column past-block max line-begun then
+  placed+ newline+ past-block blanks+ ;
 : plain+ ( p -- )
-  made# 0<> over piece piece-glued @ 0= and 1 and blanks+ placed+ ;
+  made# 0<> over piece piece-glued @ 0= and pc pc-fresh @ 0= and 1 and blanks+ placed+ ;
 : token+ ( p -- ) dup piece piece-raw @ if lean+ else plain+ then ;
-: piece+ ( p -- )
-  dup piece piece-first @ ?dup 0= if token+ exit then nip
-  begin dup while dup recurse piece piece-next @ repeat drop ;
+\ Where the lines of a block begin.
+: leftmost ( p -- p' ) begin dup first-part ?dup while nip repeat ;
+: spans-lines? ( p -- flag )
+  dup piece piece-raw @ if piece-text text-line-end nip 0<> else drop false then ;
+: line-column ( n p -- n' )
+  dup piece piece-line @ 0= if drop exit then
+  leftmost dup spans-lines? if own-column max else drop then ;
+: block-column ( p -- n )
+  past-block 1 max swap first-part
+  begin dup while tuck line-column swap next-part repeat drop ;
+defer piece+ ( p -- )
+: parts+ ( p -- ) first-part begin dup while dup piece+ next-part repeat drop ;
+: block+ ( p -- )
+  pc pc-column @ >r  dup block-column pc pc-column !  parts+  r> pc pc-column ! ;
+:noname ( p -- )
+  dup piece piece-line @ if pc pc-column @ line-begun then
+  dup first-part 0= if token+ exit then
+  dup piece piece-lines @ if block+ else parts+ then ; is piece+
 : made-by? ( offset k -- offset flag ) pc pc-places slab-at place-made @ over > 0= ;
 lf-text set-current
 : made-text ( p -- c-addr u )
-  pc pc-made slab-clear pc pc-places slab-clear piece+ pc pc-made slab-data ;
+  pc pc-made slab-clear pc pc-places slab-clear  -1 pc pc-column !  pc pc-fresh off
+  piece+ pc pc-made slab-data ;
 : place-at ( offset -- place )
   0 pc pc-places slab-count ['] made-by? lower-bound nip 1- 0 max pc pc-places slab-at ;
 : text-place ( offset -- from )

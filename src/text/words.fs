@@ -376,9 +376,9 @@ term-forms ' within-out has-words term∃__,_
 : value-out ( stx -- )
   dup s" declValSimple" kind-is? 0= ?words
   dup 2 child-of leaves# over 3 child-of leaves# or ?words
-  dup 1 child-of 0 line-for  ['] assigned say  2 wr wr-indent !  1 child-of term-out ;
+  dup 1 child-of 0 line-for  ['] either-assigned say  2 wr wr-indent !  1 child-of term-out ;
 : end-word-out ( c-addr u -- )
-  0 fresh-line max-n comments-before  ['] ended say word-out ;
+  0 fresh-line max-n comments-before  ['] either-ended say word-out ;
 : signature+value-out ( stx n -- )   \ its parts from the n-th on
   {: d at :}  d at child-of signature-out  d at 1+ child-of value-out
   d children# at 2 + ?do d i child-of leaves# ?words loop ;
