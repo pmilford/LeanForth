@@ -119,7 +119,7 @@ quick = true
 [[fault]]
 id = "copies-signal-9-is-a-limit"
 file = "src/lib/copies.fs"
-old = '''signal-kill = if time-used-up? else drop false then ;'''
+old = '''signal-kill = if dup time-used-up? swap copy-late @ or else drop false then ;'''
 new = '''signal-kill = nip ;'''
 test = "$GFORTH tests/lib/copies.fs"
 reason = "a copy that the system ends for want of memory is told as one over its own limit, and not run again"

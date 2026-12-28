@@ -16,7 +16,7 @@
 \ name-claimed name-placed
 \ errno-none errno-there errno-invalid errno-no-call errno>ior file-opens? process-user
 \ file-rights! process-dumpable! process-dumpable? process-limit! limit-memory
-\ limit-cpu limit-files process-alarm! oom-score oom-score-open oom-score-put
+\ limit-cpu limit-files process-alarm! process-stop oom-score oom-score-open oom-score-put
 \ process-dies-with-parent process-signals-plain signal-kill signal-alarm signal-cpu.
 \ Requires portability.fs, bounds.fs, decimal.fs, macro.fs, texts.fs, module.fs
 \ and Gforth's unix/libc.fs.
@@ -91,6 +91,9 @@
 \   oom-score-put ( n fid -- flag )  up, or down again as far as it was
 \   process-dies-with-parent ( -- flag )  the system ends it when the process it was
 \       copied from ends
+\   process-stop ( pid -- flag )  that copy ended at once by signal-kill, also one that
+\       was stopped. Only for a copy of this process that it has not let go yet
+\       (process-ended): until then the system gives its number to no other
 \   process-signals-plain ( -- )  signal-alarm and signal-cpu end the process, and a copy
 \       that ended waits to be let go, whatever was set before
 \
@@ -158,7 +161,8 @@ end-code
 4 constant nr-stat  6 constant nr-lstat  2 constant nr-open  316 constant nr-renameat2
 13 constant nr-sigaction  33 constant nr-dup2  38 constant nr-setitimer
 95 constant nr-umask  107 constant nr-geteuid
-61 constant nr-wait4  157 constant nr-prctl  231 constant nr-exit-group
+61 constant nr-wait4  62 constant nr-kill
+157 constant nr-prctl  231 constant nr-exit-group
 228 constant nr-clock-gettime  293 constant nr-pipe2  302 constant nr-prlimit
 \ A call that a signal cut short is made again.
 -4 constant cut-short
@@ -183,6 +187,8 @@ lf-lib set-current
 : process-ended ( pid -- status ) 0 ended status-of ;
 : process-ended-now ( pid -- status true | false )
   no-hang ended over 0= if 2drop false else status-of true then ;
+: process-stop ( pid -- flag )
+  dup 0> if signal-kill nr-kill call-2 0= else drop false then ;
 : process-spent ( -- us )   \ user, then system
   scratch cell+ dup seconds-us swap 2 cells + seconds-us + ;
 : process-pages ( -- n ) scratch 9 cells + @ ;   \ ru_minflt

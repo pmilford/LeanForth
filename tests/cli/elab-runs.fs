@@ -44,9 +44,11 @@ create printed 100000 allot   variable printed#
 : all-heard ( fd -- )   \ what comes until the end of the pipe, in printed
   printed# off begin dup printed printed# @ + 100000 printed# @ - rot fd-read dup 0> while
     printed# +! repeat drop fd-close ;
-\ The command run in a copy of this process: its status; what it said in printed.
+\ The command run in a copy of this process: its status; what it said in printed. (It
+\ begins open to others, as from a shell: this process closed itself in an earlier run.)
 defer before-run   ' noop is before-run   \ what is done in the copy first
-: run-in ( fd -- ) dup 1 fd-onto drop fd-close  before-run  elab-run stdout flush-file drop 100 - process-end ;
+: run-in ( fd -- )
+  dup 1 fd-onto drop fd-close  true process-dumpable! drop  before-run  elab-run stdout flush-file drop 100 - process-end ;
 : ran$ ( -- n )
   stdout flush-file drop  pipe-open drop {: from to :}  process-fork ?dup 0= if from fd-close to run-in then
   to fd-close from all-heard process-ended status-code drop ;
@@ -390,8 +392,9 @@ T{ s" good.lean" final{ s" --json" arg+ ran$  s\" \"filesOpened\":2," told? -> 0
 \ (A run that stops early leaves no list of an earlier one.)
 T{ s" ends.lean" final{ s" --rested-on" arg+ list$ arg+ ran$  list$ slurp-file nip -> 2 0 }T
 \ (Its options, and what belongs to a list.)
+T{ s" good.lean" final{ s" --jobs" arg+ s" 2" arg+ ran$ -> 0 }T
 T{ s" good.lean" final{ s" --trust-imports" arg+ s" nothing on trust" refused-as
-   s" good.lean" final{ s" --jobs" arg+ s" 2" arg+ s" usage: elab" refused-as
+   s" good.lean" final{ s" --free" arg+ s" 2" arg+ s" usage: elab" refused-as
    s" good.lean" begun{ s" --rested-on" arg+ list$ arg+ arg+ s" usage: elab" refused-as
    -> 4 true 4 true 4 true }T
 results$ delete-file throw

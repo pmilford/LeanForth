@@ -206,8 +206,8 @@ reason = "what the file's own declarations a unit uses is lost"
 [[fault]]
 id = "trlib2-copies-other-pipes-held"
 file = "src/lib/copies.fs"
-old = '''  over copy-shut  over copy-of @ dup score-shut ['] copy-shut swap copies-each'''
-new = '''  over copy-shut  over copy-of @ score-shut'''
+old = '''  cs score-shut  ['] copy-shut cs copies-each'''
+new = '''  cs score-shut'''
 test = "$GFORTH tests/lib/copies.fs"
 reason = "a copy keeps the pipes of the others open"
 

@@ -529,8 +529,8 @@ reason = "rows written before X1 was repaired, which lack axioms, are believed"
 [[fault]]
 id = "copy-open-to-others"
 file = "src/lib/copies.fs"
-old = '''  process-dumpable? 0= ?set  oom-score'''
-new = '''  true process-dumpable! ?set  oom-score'''
+old = '''process-dumpable? 0= ?set  dup cs-scored @'''
+new = '''true process-dumpable! ?set  dup cs-scored @'''
 test = "scripts/with-scratch.sh $GFORTH tests/lib/copies.fs"
 reason = "another program of the user can open a copy's message pipe (X2)"
 
@@ -701,8 +701,8 @@ reason = "--results makes the file that a link leads to"
 [[fault]]
 id = "copy-has-the-score"
 file = "src/lib/copies.fs"
-old = '''  over copy-shut  over copy-of @ dup score-shut ['] copy-shut swap copies-each'''
-new = '''  over copy-shut  over copy-of @ ['] copy-shut swap copies-each'''
+old = '''  cs score-shut  ['] copy-shut cs copies-each'''
+new = '''  ['] copy-shut cs copies-each'''
 test = "scripts/with-scratch.sh $GFORTH tests/lib/copies.fs"
 reason = "a copy, which runs a file's code, can make the system end the list's process first"
 
