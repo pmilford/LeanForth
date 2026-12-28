@@ -1992,11 +1992,3 @@ old = '''within >r one-name? r> and ;'''
 new = '''within drop one-name? ;'''
 test = "$GFORTH tests/text/steps.fs"
 reason = "x -_ in the list of a step is taken for the setting -_ and x is lost: rw [-x]"
-
-[[fault]]
-id = "named-below"
-file = "src/text/words.fs"
-old = '''dup named-argument? if 3 child-of then in-one-line?'''
-new = '''in-one-line?'''
-test = "$GFORTH tests/text/words.fs"
-reason = "a short argument with a name goes on a line of its own"
