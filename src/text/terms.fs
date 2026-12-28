@@ -1,6 +1,6 @@
-\ Terms of a LeanForth text that name something for the text behind them: if:, let:, have:,
-\ and show (docs/user/LF_TEXT.md, "Names inside a term"). Untrusted, as read.fs, whose words
-\ these are.
+\ Terms of a LeanForth text that name something for the text behind them: if:, let:,
+\ have:, and show (docs/user/LF_TEXT.md, "Names inside a term"). Untrusted, as read.fs,
+\ whose words these are.
 \
 \   if-begun ( p "h" -- )   p if: h  a b  then-else is if h : p then a else b
 \   if-ended ( a b -- v )

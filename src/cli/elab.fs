@@ -273,7 +273,8 @@ defer all-option ( c-addr u -- true | c-addr u false )   \ cli/elab-all.fs's
 : text-file ( -- c-addr u ) el el-out 2@ ;
 : to-lf? ( -- flag ) el el-out @ 0<> ;   \ the name's length
 : ?to-lf ( -- )
-  to-lf? final-run? and if s" -o FILE.lf is not given with --final" exit-malformed fail then
+  to-lf? final-run? and if s" -o FILE.lf is not given with --final" exit-malformed fail
+  then
   el el-convert @ 0= to-lf? or if exit then
   s" convert needs -o FILE.lf, or -o FOLDER with --all" exit-malformed fail ;
 : ?malformed ( flag c-addr u -- ) {: a u :} if a u exit-malformed fail then ;

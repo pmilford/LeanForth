@@ -1,6 +1,6 @@
-\ Alternatives and fields of a Lean file in the words of arms.fs: definitions by cases, fun
-\ and match with alternatives, `where` with its fields (docs/user/LF_TEXT.md, "By cases" and
-\ "Fields"). Untrusted, as words.fs, whose forms these are.
+\ Alternatives and fields of a Lean file in the words of arms.fs: definitions by cases,
+\ fun and match with alternatives, `where` with its fields (docs/user/LF_TEXT.md, "By
+\ cases" and "Fields"). Untrusted, as words.fs, whose forms these are.
 \
 \   arms-out ( matchAlts n -- )   | p q => v, each on a line from column n
 \
@@ -13,7 +13,8 @@ bridge-open
 text-open
 lf-text-private set-current
 
-\ ---- Alternatives: matchAlt[ | patterns => value ], some patterns behind each other with |.
+\ ---- Alternatives: matchAlt[ | patterns => value ], with several patterns | between
+\ them.
 : patterns-out ( groups -- )
   dup children# 0 ?do
     ['] arm say  dup i child-of ['] term-out items-each 2 +loop drop ;
@@ -24,10 +25,11 @@ lf-text-private set-current
   a 3 child-of dup s" byTactic" kind-is? if n steps-behind-out else term-out then
   n wr wr-indent ! ;
 : arm-out ( matchAlt n -- )   \ the names of its patterns end with it
-  lines? if 2dup line-for then  locals# >r arm-words r> rd rd-locals slab-cut ;
+  lines? if 2dup line-for then  locals# >r arm-words r> names-back ;
 \ (Two and more never stand in one line.)
 : arms-out ( matchAlts n -- )
-  {: n :}  0 child-of dup children# 1 > if ?another-line then  dup children# 0 ?do dup i child-of n arm-out loop drop ;
+  {: n :}  0 child-of dup children# 1 > if ?another-line then
+  dup children# 0 ?do dup i child-of n arm-out loop drop ;
 ' arms-out is cases-below
 : inner-arms-out ( matchAlts -- )   \ up to the word that closes them
   indent {: n :}  n 2 + arms-out  n wr wr-indent !  ['] list-closed closing-say ;
@@ -39,7 +41,8 @@ fun-forms ' fun-arms-out has-words matchAlts
   dup 0 child-of leaves# ?words  1 child-of term-out ;
 : match-out ( stx -- )
   dup 1 child-of leaves# over 2 child-of leaves# or ?words
-  ['] match-arms say  dup 3 child-of ['] matched-out items-each  5 child-of inner-arms-out ;
+  ['] match-arms say  dup 3 child-of ['] matched-out items-each
+  5 child-of inner-arms-out ;
 term-forms ' match-out has-words match
 
 \ ---- What stands in the place of a declaration's := and value.
@@ -61,11 +64,12 @@ value-forms ' equations-out has-words declValEqns
 : where-field-out ( stx n -- )
   2dup line-for  locals# {: f n names :}  ['] field-begun say
   f 0 child-of stx-text ?one-name word-out  f 1 child-of n field-parts
-  names rd rd-locals slab-cut ;
+  names names-back ;
 : where-out ( stx -- )   \ where and fields; the separators between them stay out
   dup 2 child-of leaves# ?words
   dup 0 child-of 0 line-for  ['] fields-begun say
-  1 child-of 0 child-of dup children# 0 ?do dup i child-of 2 where-field-out 2 +loop drop ;
+  1 child-of 0 child-of dup children# 0 ?do dup i child-of 2 where-field-out 2 +loop drop
+  ;
 value-forms ' where-out has-words whereStructInst
 text-close
 bridge-close

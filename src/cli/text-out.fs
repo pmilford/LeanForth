@@ -158,7 +158,8 @@ end-structure
   2dup file-status nip 0= if 2dup may-change? 0= if 2drop false exit then then
   out-partial partial-open if false else wt wt-partial partial-drop true then ;
 : ?lf-name ( -- )
-  s" -o: the name of a LeanForth text ends in .lf"  text-file s" .lf" text-ends? ?out-usage
+  s" -o: the name of a LeanForth text ends in .lf"
+  text-file s" .lf" text-ends? ?out-usage
   s" -o writes the text of a Lean file, and this is a LeanForth text"
   lf-file? 0= ?out-usage ;
 : ?lf-out ( -- )
@@ -179,14 +180,17 @@ end-structure
 : .shares ( words mixed lean -- )
   rot .decimal ."  in words, " swap .decimal ."  in words with a part in Lean, "
   .decimal ."  whole in Lean" ;
+: t-text-notes ( -- )   \ what the counts leave open
+  wt wt-alike @ ?dup if
+    .decimal ."  of the commands in words have other signs of the same"
+    ."  meaning than the Lean file: => for ↦, (x : A) for x : A" cr then
+  wt wt-cut @ if ." the Lean file ends at #exit: what is behind it is not in the text" cr
+  then ;
 : t-text-written ( -- )
   ." LeanForth text written: " text-file .text ." , " commands# .decimal ."  commands: "
   wt wt-worded @ wt wt-mixed @ wt wt-lean @ .shares
   ."  between lean[ and ]lean; and " wt wt-comments @ .decimal
-  ."  comments on the module" cr
-  wt wt-alike @ ?dup if .decimal ."  of the commands in words have other signs of the same"
-    ."  meaning than the Lean file: => for ↦, (x : A) for x : A" cr then
-  wt wt-cut @ if ." the Lean file ends at #exit: what is behind it is not in the text" cr then ;
+  ."  comments on the module" cr  t-text-notes ;
 : why-unwritten ( -- c-addr u )
   wt wt-why @ ?dup if string-text else s" the file was not read to its end" then ;
 : t-text-unwritten ( -- )
@@ -194,9 +198,8 @@ end-structure
 \ Its fields, but for the first two.
 : j-put ( -- )
   commands# s" commands" j-n  wt wt-worded @ s" inWords" j-n
-  wt wt-mixed @ s" inPart" j-n
-  wt wt-lean @ s" inLean" j-n  wt wt-comments @ s" comments" j-n
-  wt wt-alike @ s" otherSigns" j-n
+  wt wt-mixed @ s" inPart" j-n  wt wt-lean @ s" inLean" j-n
+  wt wt-comments @ s" comments" j-n  wt wt-alike @ s" otherSigns" j-n
   wt wt-cut @ if s" cutAtExit" jw jw-key true jw jw-bool then ;
 : j-text-out ( -- )
   j-open s" text" jw jw-key jw jw-open-object

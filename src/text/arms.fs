@@ -48,7 +48,8 @@ bracket: struct-signs { }
 
 \ ---- What the alternatives belong to.
 : arms-opened ( head style -- ) 0 swap block-opened newest op-only on ;
-: fun-arms ( -- ) ?open s" fun" stands-for level-max 0 whole swap part+ fun-signs arms-opened ;
+: fun-arms ( -- ) ?open s" fun" stands-for level-max 0 whole swap part+ fun-signs
+  arms-opened ;
 : match-arms ( -- )
   ?open s" match" stands-for level-lead 0 whole swap part+ match-signs arms-opened ;
 : matched ( v1 .. vn -- )   \ match x, y with
@@ -65,7 +66,7 @@ bracket: struct-signs { }
   fun-signs newest-is? equation-signs newest-is? or if ?no-values exit then
   header-taken? 0= s" no alternatives are open here" ?refuse  equations-opened ;
 : arm ( i*v "|" -- )   \ |
-  ?open  cases-signs newest-is? case-signs newest-is? or if alternative exit then
+  ?open  cases-open? if alternative exit then
   arm-open? if arm-valued? 0= if patterns-taken here-token head+ exit then then
   ?arms-open arm-begun ;
 : arms-ended? ( i*v -- v true | i*v false )   \ ]
@@ -91,13 +92,16 @@ bracket: struct-signs { }
 : field-named ( -- )   \ field b, whose value has its name
   ?no-values  newest op-head @ first-part next-part
   s" ':=' and a value are missing before this word" ?refuse  field-closed ;
-: ?field-done ( | v -- )
-  steps-ended-here ?equations-done
-  field-signs newest-is? 0= if exit then
+: field-done ( | v -- )
   newest op-noted @ 0= in-struct? and if field-named exit then
   newest op-noted @ 0= s" ':=' and a value are missing before this word" ?refuse
   s" one value stands behind a field" 1 ?at-most 1 ?values
   alone head+  field-closed ;
+: ?field-done ( | v -- )
+  steps-ended-here ?equations-done  field-signs newest-is? if field-done then ;
+: ?fields-open ( -- )
+  fields-signs newest-is? struct-signs newest-is? or 0=
+  s" a field stands behind where or in struct[" ?refuse  ?no-values ;
 : steps-of-field? ( -- flag )
   by-signs newest-is? if opened# 2 - opened-at op-style @ field-signs = else false then ;
 : struct-ended? ( i*v -- v true | i*v false )   \ ]
@@ -107,9 +111,7 @@ bracket: struct-signs { }
   sources-taken steps-done s" }" stands-for part+ true ;
 : field-begun ( | v "name" -- )   \ field
   ?open  variable-open? s" ':=' and a value are missing before this word" ?refuse
-  ?field-done  struct-signs newest-is? if sources-taken then
-  fields-signs newest-is? struct-signs newest-is? or 0=
-  s" a field stands behind where or in struct[" ?refuse  ?no-values
+  ?field-done  struct-signs newest-is? if sources-taken then  ?fields-open
   name-token 2drop here-token wrapped field-signs list-open ;
 
 \ ---- := and end.

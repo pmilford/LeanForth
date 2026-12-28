@@ -108,12 +108,14 @@ defer lean-opener? ( c-addr u -- flag )
   begin next-token 2dup s" end" lfa-token= 0= while ?name here-token command+ repeat
   2drop  name-token ?own-end command-done ;
 \ alias[ a _ ] := ' h end alias: names for both directions.
+: next-alias ( c-addr u p flag -- p' true )   \ flag: one stands before it
+  2>r ?name 2r> if comma part+ then here-token part+ true ;
 : aliases ( "names ]" -- )
   the-token 1- 2dup names-heading own-name!  in-header rd rd-phase !
-  s" ⟨" stands-for wrapped 0 {: p n :}
+  s" ⟨" stands-for wrapped false
   begin next-token 2dup s" ]" lfa-token= 0= while
-    ?name  n if p comma part+ to p then  p here-token part+ to p  n 1+ to n  repeat
-  2drop  p s" ⟩" stands-for part+ command+ ;
+    2swap next-alias repeat
+  2drop drop s" ⟩" stands-for part+ command+ ;
 
 : declaration-ended ( | v "name" -- )
   true rd rd-closing !  ?in-body

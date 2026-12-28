@@ -94,7 +94,7 @@ begin-structure /opened
   field: op-takes      \ how many values it adds to those of a declaration
   field: op-style      \ the signs around it; 0 for none: var: x
   field: op-within     \ true: opened in a set, or below something: ∀ x ∈ s
-  field: op-head       \ what stands before a block of steps, or a list of a step; steps.fs
+  field: op-head       \ what stands before a block of steps, or a list; steps.fs
   field: op-steps      \ the block itself, or 0
   field: op-only       \ true: the block takes alternatives or fields, and no steps
   field: op-noted      \ true: <;> waits for a step; a list has a setting; a fact its :=
@@ -109,7 +109,8 @@ end-structure
 : refuse ( c-addr u -- ) why+ rd rd-from @ refuse-at ;   \ at the last token
 : ?refuse ( flag c-addr u -- ) rot if refuse else 2drop then ;
 :noname ( p -- )
-  s" a sign or an argument goes around this, which has a · that no parentheses close:" why+
+  s" a sign or an argument goes around this, which has a · that no parentheses close:"
+  why+
   s"  write parens where its function ends" why+
   piece-place drop refuse-at ; is dot-open
 

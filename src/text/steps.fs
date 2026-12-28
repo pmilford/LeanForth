@@ -1,5 +1,5 @@
-\ The steps of a proof in a LeanForth text (docs/design/LEANFORTH_TEXT.md, section 4; docs/
-\ user/LF_TEXT.md, "Steps"). Untrusted, as read.fs, whose words these are.
+\ The steps of a proof in a LeanForth text (docs/design/LEANFORTH_TEXT.md, section 4;
+\ docs/user/LF_TEXT.md, "Steps"). Untrusted, as read.fs, whose words these are.
 \
 \ `by` opens a block of steps, which `by-end` closes to a value; a block behind `:=` ends
 \ with its declaration. A step is a word by-NAME: Lean's tactic NAME, a - for each _ of
@@ -17,7 +17,8 @@
 \
 \ Example (rows.fs has the spellings):
 \   s" theorem t 0 0 = := by by-simp-only[ ' a ] by-rfl end t" 0 command-read drop
-\   command-text type          \ theorem t : 0 = 0 := by, and simp only [ a ], rfl below it
+\   command-text type          \ theorem t : 0 = 0 := by, and simp only [ a ],
+\                              \ rfl below it
 \
 \ State: rd-opened of read.fs's record.
 
@@ -87,18 +88,20 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
 : naming-step ( "name" c-addr u -- ) 2>r ?no-values 2r> head-of named step+ ;
 
 \ ---- by-NAME[ a b ].
-: list-open ( head style -- ) {: head style :} 0 0 0 style opened+  head newest op-head ! ;
+: list-open ( head style -- ) {: head style :} 0 0 0 style opened+
+  head newest op-head ! ;
 : list-begun ( c-addr u -- )
   named-step if using-signs else rule-signs then list-open ;
 : commas-begun ( -- )   \ a b, and no brackets
   ?steps ?no-values  step-name 1- head-of comma-signs list-open ;
 : rules+ ( v1 .. vn n p -- p )   \ no brackets where there is only a setting
   over 0= newest op-noted @ and if nip exit then  >r rule-signs enclosed r> swap part+ ;
+: commas+ ( v1 .. vn n p -- p ) >r 0 closed whole listed r> swap part+ ;
 : list-ended ( | v v1 .. vn style -- )
-  >r values newest op-head @  r@ comma-signs = if
-    0 closed whole swap >r listed r> swap part+ else rules+ then
+  >r values newest op-head @  r@ comma-signs = if commas+ else rules+ then
   newest-forgotten  r> using-signs = if
-    values 2 <> s" one value stands before a step with using" ?refuse  swap using+ else >r ?no-values r> then step+ ;
+    values 2 <> s" one value stands before a step with using" ?refuse
+    swap using+ else >r ?no-values r> then step+ ;
 : pairs ( v1 .. vn n -- p )   \ relation and proof, each two a line
   lines-new swap 2/ 0 ?do
     -rot  0 closed whole rot alone part+  s" :=" stands-for part+  swap alone part+
@@ -107,12 +110,13 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
   dup 0= over 1 and or s" a chain has a relation and its proof for each step" ?refuse ;
 : chain-ended ( v1 .. vn -- p )
   values ?pairs pairs  newest op-head @ swap part+ newest-forgotten ;
+: list-style? ( style -- flag )
+  dup rule-signs = over using-signs = or swap comma-signs = or ;
 : step-list-ended? ( i*v -- j*v flag )   \ true: the word ] closed something of a step
   opened# 0= if false exit then  newest op-style @ {: style :}
   style chain-signs = if chain-ended true exit then
   style by-chain-signs = if chain-ended step+ true exit then
-  style rule-signs = style using-signs = or style comma-signs = or
-  dup if drop style list-ended true then ;
+  style list-style? dup if drop style list-ended true then ;
 : chain-begun ( -- )
   ?open s" calc" stands-for level-lead 0 whole swap part+ chain-signs list-open ;
 : by-chain-begun ( -- )
@@ -161,7 +165,8 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
   begin next-token 2dup list-end? 0= while ?name here-token part+ repeat 2drop ;
 : names-given ( "names ]" -- )
   ?steps ?no-values step-name 1- head-of known-names-to step+ ;
-: to-last ( -- p )   \ where using: and generalizing[ go: a step still open, or the last one
+\ Where using: and generalizing[ go: a step still open, or the last one.
+: to-last ( -- p )
   ?open ?no-values
   cases-signs newest-is? if last-step 0= if newest op-head @ exit then then
   ?steps last-step dup 0= s" no step stands before this word" ?refuse ;
@@ -222,18 +227,19 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
 : cases-ended ( -- )
   ?alternative-done  last-step 0= s" no alternative stands here: | name =>" ?refuse
   steps-done step+ ;
+: cases-open? ( -- flag ) cases-signs newest-is? case-signs newest-is? or ;
 : steps-ended ( -- | v )   \ by-end
   ?open ?no-values  opened# 0= s" no block is open here" ?refuse
-  newest op-style @ {: style :}
-  style by-signs = if steps-done exit then
-  style block-signs = if steps-done step+ exit then
-  style group-signs = if steps-done s" )" stands-for part+ step+ exit then
-  style cases-signs = style case-signs = or if cases-ended exit then
-  s" what is open here is not closed by this word" refuse ;
+  by-signs newest-is? if steps-done exit then
+  block-signs newest-is? if steps-done step+ exit then
+  group-signs newest-is? if steps-done s" )" stands-for part+ step+ exit then
+  cases-open? if cases-ended else s" what is open here is not closed by this word" refuse
+  then ;
 
 \ ---- have, let and such: T e by-have: h.
 : let-named ( c-addr u "name" -- p )   \ `_` for none
-  stands-for wrapped name-token 2dup anonymous? if 2drop else local+ here-token part+ then ;
+  stands-for wrapped name-token 2dup anonymous? if 2drop else local+ here-token part+
+  then ;
 : is-value ( p v -- p ) s" :=" stands-for rot swap part+ swap alone part+ ;
 : typed-step ( T e c-addr u "name" -- )
   {: a u :}  ?steps s" a type and a value stand before this word," 2 ?at-most 2 ?values

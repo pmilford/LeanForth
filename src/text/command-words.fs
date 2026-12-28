@@ -35,7 +35,8 @@ command-forms ' attribute-command has-words attribute
   dup 2 child-of leaf-text ?one-name 2dup word-out  rot 4 child-of alias-value  word-out ;
 command-forms ' alias-out has-words alias
 : aliases-out ( stx -- )
-  dup 0 child-of modifiers-out  s" alias[" word-out  dup 3 child-of given-names  dup 5 child-of given-names
+  dup 0 child-of modifiers-out  s" alias[" word-out  dup 3 child-of given-names
+  dup 5 child-of given-names
   s" ]" word-out  8 child-of alias-value  s" alias" word-out ;
 command-forms ' aliases-out has-words aliasLR
 : option-out ( stx -- )

@@ -142,6 +142,8 @@ defer leaf-seek ( xt leaf|0 stx -- xt leaf'|0 )
   dup 1 ctor-get swap ident? if substring-text else string-text then ;
 : name-leaf? ( leaf -- flag ) dup obj-tag stx-ident = swap s" _" atom-is? or ;
 \ Whether a term holds a `·` that the parentheses around it make a function of.
+: children-each ( stx xt -- )   \ xt ( child -- )
+  {: stx xt :} stx children# 0 ?do stx i child-of xt execute loop ;
 : any-child? ( stx xt -- flag )   \ xt ( child -- flag )
   {: stx xt :}  stx children# 0 ?do
     stx i child-of xt execute if true unloop exit then loop  false ;
@@ -162,7 +164,8 @@ defer cdot-in? ( stx -- flag )
   dup s" rcasesPatMed" kind-is? if 0 child-of children# 1 = else drop false then ;
 : pattern-within ( stx -- stx' )
   0 child-of dup s" null" kind-is? if 0 child-of then ;
-: unwrapped-pattern ( stx -- stx' ) begin dup wrapped-pattern? while pattern-within repeat ;
+: unwrapped-pattern ( stx -- stx' ) begin dup wrapped-pattern? while pattern-within
+  repeat ;
 : unwrapped ( stx -- stx' ) begin dup s" paren" kind-is? while 1 child-of repeat ;
 : binds-first? ( stx -- flag )
   dup s" depArrow" kind-is? if drop true exit then

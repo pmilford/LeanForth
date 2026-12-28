@@ -5,8 +5,8 @@
 \ A piece is what a word leaves on the stack: a token, or parts in Lean's order, each with
 \ its place in the LeanForth text (the bytes from its first to its last token there), how
 \ tightly it binds (piece-level) and, when its right end is open, the level at which that
-\ end would read on (piece-right; `closed` when it would not): its own, or that of its last
-\ part, whichever is lower. A piece is used once: it
+\ end would read on (piece-right; `closed` when it would not): its own, or that of its
+\ last part, whichever is lower. A piece is used once: it
 \ goes into one other, or it is the command. piece-place ( p -- from to ), piece-text
 \ ( p -- c-addr u ) and piece-end ( p -- level ) read one.
 \
@@ -165,12 +165,14 @@ lf-text-private set-current
   over piece piece-last @ if 2drop else swap piece piece-last ! then ;
 \ Its right end is its own, or its last part's.
 : ending-renewed ( p -- )
-  piece dup piece-own @  over piece-last @ ?dup if piece-end min then  swap piece-right ! ;
+  piece dup piece-own @  over piece-last @ ?dup if piece-end min then
+  swap piece-right ! ;
 lf-text set-current
 : part+ ( p part -- p )
   2dup widen 2dup after-last over piece piece-last !  dup ending-renewed ;
 : +part ( p part -- p )
-  2dup widen 2dup ?last!  over ending-renewed  over piece piece-first @ over piece piece-next !
+  2dup widen 2dup ?last!  over ending-renewed
+  over piece piece-first @ over piece piece-next !
   over piece piece-first ! ;
 
 lf-text-private set-current
@@ -244,7 +246,8 @@ lf-text-private set-current
   2swap bounds ?do over i c@ = if dup i c! then loop 2drop ;
 : placed+ ( p -- )
   pc pc-fresh off  dup place+  dup piece-text made+
-  dup piece piece-under @ if piece-text nip last-made [char] - [char] _ byte-changed else drop then ;
+  dup piece piece-under @ if piece-text nip last-made [char] - [char] _ byte-changed else
+  drop then ;
 : line-begun ( n -- ) newline+ blanks+ pc pc-fresh on ;
 : past-block ( -- n ) pc pc-column @ 1+ ;   \ a column that ends no line of the block
 : own-column ( p -- n ) piece-place drop column ;

@@ -12,8 +12,8 @@
 \   header-out ( c-addr u -- )  the file's beginning, up to its first command: as it is,
 \       since Lean reads it itself
 \   fresh-line ( n -- )  a new line, n blanks in
-\   line-alone ( xt -- flag )   whether what xt ( -- ) writes stays in the line; the text is
-\       then as it was
+\   line-alone ( xt -- flag )   whether what xt ( -- ) writes stays in the line; the text
+\       is then as it was
 \   word-out ( c-addr u -- )  a word behind a blank, on a new line where there is no room
 \   lean-words-out ( c-addr u column -- )  lean[ ]lean around a part of such a command
 \   between-out ( c-addr u -- )  what stands before a command, or behind the last
@@ -114,7 +114,8 @@ lf-text set-current
   0 begin text-made dup if + 1- c@ bl = else 2drop false then while
     text-made nip 1- text-back 1+ repeat ;
 : blanks-again ( n k -- ) text-back spaces-out ;   \ the text of length k, and n blanks
-: fresh-line ( n -- ) ?another-line dup wr wr-indent !  blanks-cut drop line-ready spaces-out ;
+: fresh-line ( n -- ) ?another-line dup wr wr-indent !
+  blanks-cut drop line-ready spaces-out ;
 lf-text-private set-current
 : ?room-for ( n -- )   \ a blank, or a new line: what comes next has n characters
   line-begun? if drop exit then
@@ -125,7 +126,8 @@ lf-text set-current
 : word-out ( c-addr u -- ) 2dup utf8-count ?room-for out+ ;
 \ (opener: lean[ or by-lean[, for a term or for a step.)
 : lean-words-out ( c-addr u column opener-addr opener-u -- )
-  2>r >r 2dup one-line? 0= if ?another-line then 2dup lean-length ?room-for r> 2r> out+ lean-between-out
+  2>r >r 2dup one-line? 0= if ?another-line then 2dup lean-length ?room-for r> 2r> out+
+  lean-between-out
   line-begun? if wr wr-indent @ spaces-out then closer-out ;
 lf-text-private set-current
 : alone! ( flag -- ) wr wr-alone ! ;

@@ -1,10 +1,10 @@
 \ Whether two of Lean's trees say the same (docs/design/LEANFORTH_TEXT.md, "What `round
 \ trip` means"): the same kinds, tokens and names, and the same terms in parentheses, but
-\ for four things that LeanForth's words do not tell apart, and Lean's elaborators neither:
-\ the arrow of `fun` (=> or ↦); the parentheses of variables of one type that stand alone
-\ behind `fun`, `∀` or `∃` (∀ x : A, p and ∀ (x : A), p); `;` or a new line between two
-\ steps; parentheses in a pattern of rcases. other-signs? says that there was one.
-\ Places, blanks and comments are not compared (the design lists what can see them).
+\ for four things that LeanForth's words do not tell apart, and Lean's elaborators
+\ neither: the arrow of `fun` (=> or ↦); the parentheses of variables of one type that
+\ stand alone behind `fun`, `∀` or `∃` (∀ x : A, p and ∀ (x : A), p); `;` or a new line
+\ between two steps; parentheses in a pattern of rcases. other-signs? says that there was
+\ one. Places, blanks and comments are not compared (the design lists what can see them).
 \
 \   same-tree? ( stx1 stx2 -- flag )   both borrowed
 \   other-signs? ( -- flag )   the last two differed in one of the four

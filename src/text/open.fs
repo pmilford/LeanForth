@@ -145,7 +145,8 @@ bracket: square-signs [ ]
 : ?all-variables ( a-addr -- )
   op-piece @ 0= s" a bracket is not closed before this word" ?refuse ;
 : opened-at ( k -- a-addr ) rd rd-opened slab-at ;
-\ xt ( a-addr -- ) on all that is open from the k-th on; then no more open, their names kept.
+\ xt ( a-addr -- ) on all that is open from the k-th on; then no more open, their names
+\ kept.
 : variables-from ( k xt -- )
   over opened# < 0= if 2drop exit then
   over opened-at op-floor @ rd rd-floor !  {: k xt :}
