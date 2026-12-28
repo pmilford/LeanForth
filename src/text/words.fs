@@ -403,6 +403,11 @@ binder-forms ' of-exists-out has-words bracketedExplicitBinders
 : ctor-pair? ( stx -- flag ) s" anonymousCtor" kind-is? ;
 : tuple-pair? ( stx -- flag ) s" tuple" kind-is? ;
 defer untyped-part ( stx -- )
+: type-in-brackets ( T -- ) s" of[" word-out  above-out  s" ]" word-out ;
+: ascribed-part? ( stx -- flag )   \ (hx : T), a part of a pair
+  dup s" typeAscription" kind-is? if 3 child-of children# 0<> else drop false then ;
+: ascribed-part-out ( stx -- )
+  dup 1 child-of untyped-part  3 child-of 0 child-of type-in-brackets ;
 \ (a, b, c) is the first and the list of the others; () has neither.
 : tuple-parts-out ( stx -- )
   dup children# if dup 0 child-of untyped-part  2 child-of ['] untyped-part items-each
@@ -411,6 +416,7 @@ defer untyped-part ( stx -- )
   ['] tuple-opened say  1 child-of tuple-parts-out  ['] list-closed say ;
 :noname ( stx -- )
   dup tuple-pair? if tuple-names-out exit then
+  dup ascribed-part? if ascribed-part-out exit then
   dup ctor-pair? 0= if ['] variable-out swap leaves-each exit then
   ['] angle-opened say  1 child-of ['] untyped-part items-each  ['] angle-closed say ;
 is untyped-part
@@ -420,13 +426,14 @@ is untyped-part
 : untyped-out ( names -- )
   dup untyped# 1 = if ['] untyped say untyped-each exit then
   ['] untyped-all say untyped-each ['] list-closed say ;
-defer odd-part? ( stx -- flag )   \ neither a name, _ nor a pair of such
+defer odd-part? ( stx -- flag )   \ no name, _, pair of such or one with its type
 : odd-tuple? ( stx -- flag )
   1 child-of dup children# 0= if drop false exit then
   dup 0 child-of odd-part? swap 2 child-of ['] odd-part? any-child? or ;
 :noname ( stx -- flag )
   dup tuple-pair? if odd-tuple? exit then
   dup ctor-pair? if 1 child-of ['] odd-part? any-child? exit then
+  dup ascribed-part? if drop false exit then
   dup node? if s" hole" kind-is? 0= else drop false then ; is odd-part?
 : without-type? ( stx -- flag )
   dup ident? if drop true exit then

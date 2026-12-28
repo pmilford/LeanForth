@@ -153,6 +153,7 @@ program #eval! initialize builtin_initialize simproc dsimproc simproc_decl dsimp
 ' function-dot spelled ·
 ' hole-type spelled '_
 ' itself spelled Prop
+' itself spelled nofun
 ' itself spelled Type*
 ' itself spelled Sort*
 ' sort-word spelled Type

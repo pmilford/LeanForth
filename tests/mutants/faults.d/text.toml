@@ -2346,3 +2346,11 @@ new = '''{: a u :}  ?open 2 ?values  s" two" 2 ?at-most
   locals#'''
 test = "$GFORTH tests/text/arms.fs"
 reason = "a have that is an argument of another word is refused, and the command stays Lean"
+
+[[fault]]
+id = "words-part-type-lost"
+file = "src/text/words.fs"
+old = '''dup 1 child-of untyped-part  3 child-of 0 child-of type-in-brackets ;'''
+new = '''1 child-of untyped-part ;'''
+test = "$GFORTH tests/text/sign-words.fs"
+reason = "fun ⟨y, (z : T)⟩ loses the type of z"

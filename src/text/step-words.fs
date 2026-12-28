@@ -239,8 +239,7 @@ step-forms ' one-or-names has-words revert
     dup i child-of tight-pattern-out 2 +loop drop ;
 name-table: pattern-forms   \ xt ( stx -- )
 : of-type-out ( pattern type -- )   \ hx of[ T ]
-  swap tight-pattern-out  s" of[" word-out
-  above-out  s" ]" word-out ;
+  swap tight-pattern-out  type-in-brackets ;
 \ (Any other of this kind has no type and is unwrapped.)
 : typed-out ( stx -- ) two-children 1 child-of of-type-out ;
 pattern-forms ' typed-out has-words rcasesPatLo
