@@ -278,7 +278,9 @@ may have made another command of it. Where one of these fails the file is refuse
 alone, and the count of Lean texts was 0). The reader notes each word that can: a Lean text; `open`, `open[`, `open-scoped[`, `namespace`; `set_option`; each attribute that does not stand in a
 short list of those that change no word (`quiet` in `src/text/rows.fs`), and one that another attribute gives behind `attr`. An unknown attribute counts. The report has one line with each such word, its number and the first place; `--json` has every place.
 Two things are asked of the tree that Lean's parser made (`src/text/met.fs`, after the third look): each attribute in it must begin where the reader read one, else the text is refused at that place (`simp[[ , macro x ]]` is two); and each token of Lean's that runs a program of the file
-(`program` in `src/text/rows.fs`: `run_tac`, `by_elab`, `eval%` and such) is named, whatever way of writing led to it. A list of words has gaps; asking Lean's own tables after the file is plan row 9.4.10h.
+(`program` in `src/text/rows.fs`: `run_tac`, `by_elab`, `eval%` and such) is named, whatever way of writing led to it. A list of words has gaps, so Lean's own tables are asked too (`src/cli/lean-tables.fs`):
+the Environment before each command is at hand in the hook, and a table that something else holds is never changed in place, so a changed table is another object. The hook holds nine of them (macros; term, command and tactic elaborators; delaborators, unexpanders;
+the parser's; aliases; default instances) and compares addresses, which costs nothing to speak of and finds `local` changes too. Only a command without a named word is told; an `end` brings older tables back and is passed over.
 Not in it: what the file declares (an instance, a name that hides another), which the lines below a statement tell. A new word of the text that can change syntax, notations, elaborators or options must call `act+` in the reader.
 
 ### What "round trip" means, and its test
@@ -399,6 +401,7 @@ lines of the other slices as up to twice as many.
 | `src/text/ask.fs` | what is asked of Lean's environment: `takes-of ( c-addr u -- n )`, `sign-of`, `levels-of` | 91 (M) | 131 (M) |
 | `src/text/tree.fs` | the places of the text in Lean's tree and messages: `tree-placed`, `error-placed`; the leaves of a tree | 132 (M) | 153 (M) |
 | `src/text/met.fs` | the tree against what the reader read: `strange-attribute`, `all-read?`, `programs-noted` | - | 34 (M) |
+| `src/cli/lean-tables.fs` | `tables-of ( env -- tables )`, `table-changed`: Lean's tables that decide what words mean | - | 35 (M) |
 | `src/text/write.fs` | the text written: `between-out` `in-lean` `fresh-line` `word-out`, the last line with its hash | - | 94 (M) |
 | `src/cli/text.fs`, `src/bridge/compare.fs` | the parser's word wrapped, what is kept of each declaration; in T1b options, counts | 143 (M) | 120 |
 | `src/cli/text-out.fs` | `-o`: each command written, read back, compared; what is told; the texts of a list | - | 164 (M) |

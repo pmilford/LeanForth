@@ -26,7 +26,17 @@ variable kinds'      \ the syntax kinds, a List of names
 : token-of ( stx k -- from to )   \ its k-th child's place
   swap 2 ctor-get swap array-get-core 0 ctor-get dup 1 ctor-get unbox swap 3 ctor-get unbox ;
 include ./same-leaf.fs
+\ Lean's tables (src/cli/lean-tables.fs): an extension is its number k, a table the k-th of
+\ tables'. The constants of an attribute, a scoped extension and a plain one differ in shape.
+create tables' 9 cells allot
+: table! ( k -- ) 0 box 0 1 0 ctor-n swap cells tables' + ! ;   \ another object
+: in-stack ( table -- stack ) 0 1 0 ctor-n  0 box 1 ctor-2  0 1 0 ctor-n ;
+: tables-new ( -- ) 9 0 do i table! loop ;   tables-new
+: scoped-of ( ext -- x ) 0 box swap 0 ctor-2 ;
+: attribute-of ( ext -- x ) >r 0 box 0 box r> scoped-of 0 ctor-3 ;
 get-current lean-code set-current
+: Lean.PersistentEnvExtension.getState._redArg ( default ext env mode name -- state )
+  drop drop dec nip unbox dup cells tables' + @ counted swap 7 < if in-stack then ;
 : Lean.FileMap.toPosition ( map offset -- position ) swap dec 1 box swap 0 ctor-2 ;
 : Lean.FileMap.ofPosition ( map position -- offset ) nip dup 1 ctor-get swap dec ;
 : Lean.stringToMessageData ( s -- data ) ;
@@ -46,6 +56,14 @@ get-current lean-code set-current
 set-current
 bridge-bind
 mk-empty-array s" Lean.MessageLog.empty" constant!
+0 box attribute-of s" Lean.Elab.macroAttribute" constant!
+1 box attribute-of s" Lean.Elab.Term.termElabAttribute" constant!
+2 box attribute-of s" Lean.Elab.Command.commandElabAttribute" constant!
+3 box attribute-of s" Lean.Elab.Tactic.tacticElabAttribute" constant!
+4 box attribute-of s" Lean.PrettyPrinter.Delaborator.delabAttribute" constant!
+5 box attribute-of s" Lean.PrettyPrinter.Delaborator.appUnexpanderAttribute" constant!
+6 box scoped-of s" Lean.Parser.parserExtension" constant!
+7 box s" Lean.aliasExtension" constant!  8 box s" Lean.Meta.defaultInstanceExtension" constant!
 \ What the interpreter's exports ask: no `sorry`, every name but `lost` a constant of an
 \ object type, whose value is in `descriptors`, pairs (name, value).
 variable descriptors
@@ -319,8 +337,10 @@ variable plain   \ how often it was given a text that is not made here
   repeat drop node ;
 : doc-noted ( c-addr u stx -- )   \ the tree of a comment on the module is of that kind
   -rot lfa-trim s" /-!" string-prefix? if dup 1 ctor-release 1 s" moduleDoc" name ctor-set else drop then ;
+: end-noted ( c-addr u stx -- )   \ and that of an `end` of a section
+  -rot lfa-trim s" end " string-prefix? if dup 1 ctor-release 1 s" end" name ctor-set else drop then ;
 : tree-of ( c-addr u -- stx )
-  2dup words-tree 3dup doc-noted -rot s" EXIT" found-at if drop dup 1 s" exit" name ctor-set then ;
+  2dup words-tree 3dup doc-noted 3dup end-noted -rot s" EXIT" found-at if drop dup 1 s" exit" name ctor-set then ;
 : parser ( ictx context mps log -- r )
   {: ictx context mps log :}  mps 0 ctor-get unbox ictx input-string string-text {: at a u :}
   1 plain +!  at u = if eoi u log r-new exit then
@@ -359,6 +379,21 @@ T{ s" d.lf" s" open A def g := 2 end g" 0 command drop  tx tx-acts @ array-size 
 T{ s" d.lf" s" def f := by by-lean[ a ]lean 1 by-run_tac by-lean[ run_tac ]lean end f" 0 command drop
    tx tx-acts @ array-size  1 act-kept s" 1:31 by-run_tac" str=  2 act-kept s" 1:42 by-lean[" str= -> 3 true true }T
 T{ s" d.lf" s" def f := by 1 by-run-tac end f" 0 command drop  tx tx-acts @ array-size  0 act-kept s" 1:14 by-run-tac" str= -> 1 true }T
+\ A command that changed one of Lean's tables and has no word that can: named at its place
+\ when the next one is read; the first of the tables that changed. Not one with such a
+\ word, which is named already; not an `end`, behind which the older tables stand again;
+\ and nothing before the first command.
+: told-after ( text-addr text-u k -- n )   \ how many are named when k changes behind the first command
+  {: a u k :}  s" d.lf" a u 0 command {: r :}  k 0< 0= if k table! then
+  s" d.lf" a u r r-at next-command drop  tx tx-acts @ array-size ;
+T{ s" def f := 1 end f def g := 2 end g" 0 told-after  0 act-kept s" 1:4 f, which changed Lean's macros" str= -> 1 true }T
+T{ s" def f := 1 end f def g := 2 end g" 6 told-after  0 act-kept s" 1:4 f, which changed Lean's syntax" str= -> 1 true }T
+T{ s" def f := 1 end f def g := 2 end g" 8 told-after  0 act-kept s" 1:4 f, which changed Lean's defaults" str= -> 1 true }T
+T{ s" def f := 1 end f def g := 2 end g" -1 told-after -> 0 }T
+T{ s" universe u def g := 2 end g" 0 told-after  0 act-kept s" 1:0 universe, which changed Lean's macros" str= -> 1 true }T
+T{ s" end A def g := 2 end g" 0 told-after -> 0 }T
+T{ s" /-! a -/ def g := 2 end g" 0 told-after  0 act-kept s" 1:0 /-!, which changed Lean's macros" str= -> 1 true }T
+T{ s" open A def g := 2 end g" 0 told-after  0 act-kept s" 1:0 open" str= -> 1 true }T
 \ An attribute that Lean reads and the reader did not: refused where it stands. Those read,
 \ one taken off, one in a Lean text and one inside another are none.
 T{ s" d.lf" s" @[ A_simp[[ high , A_ext ]] A_x ] def f := 1 end f" 0 command dup r-first swap 0 r-says

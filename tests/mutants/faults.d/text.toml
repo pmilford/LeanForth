@@ -1244,3 +1244,53 @@ old = '''rd rd-acts slab-clear  rd rd-attributes slab-clear ;'''
 new = '''rd rd-acts slab-clear ;'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "the attributes of the command before count as this one's"
+
+[[fault]]
+id = "tables-unasked"
+file = "src/cli/text.fs"
+old = '''if 0 exit then  tables-asked'''
+new = '''if 0 exit then'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a program that changes a table of Lean without a word of the list is not told"
+
+[[fault]]
+id = "tables-first-only"
+file = "src/cli/lean-tables.fs"
+old = '''#tables 0 do
+    old i'''
+new = '''1 0 do
+    old i'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "only a new macro is told, no new syntax, alias or default instance"
+
+[[fault]]
+id = "tables-wrong-word"
+file = "src/cli/lean-tables.fs"
+old = '''texts+ macros elaborators elaborators elaborators printers printers syntax'''
+new = '''texts+ macros elaborators elaborators elaborators printers syntax printers'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "new syntax is called a printer"
+
+[[fault]]
+id = "tables-told-twice"
+file = "src/cli/text.fs"
+old = '''acts# 0<> or if drop -1 exit then'''
+new = '''if drop -1 exit then'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "open A, named already, is named again when the next command is read"
+
+[[fault]]
+id = "tables-place-of-comment"
+file = "src/cli/text.fs"
+old = '''['] any-leaf first-leaf leaf-place drop then ;'''
+new = '''drop command-place then ;'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "a command without a name is told at a place of the one before, or not at all"
+
+[[fault]]
+id = "tables-end-told"
+file = "src/cli/text.fs"
+old = '''dup s" end" kind-is? acts# 0<> or if'''
+new = '''acts# 0<> if'''
+test = "$GFORTH tests/text/lean.fs"
+reason = "each `end` of a section with a local notation is told as a change of meaning"

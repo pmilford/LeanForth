@@ -440,6 +440,7 @@ lf-text set-current
 : variables-each ( i*x xt -- j*x ) rd rd-locals slab-each ;
 : lean-parts ( -- n ) rd rd-lean @ ;
 : header-lean? ( -- flag ) rd rd-lean-header @ ;
+: acts# ( -- n ) rd rd-acts slab-count ;   \ how many words of acts-each it has
 \ Where the k-th attribute in words begins, -1 behind the last one.
 : attribute-from ( k -- from | -1 )
   rd rd-attributes 2dup slab-count u< if slab-at @ else 2drop -1 then ;

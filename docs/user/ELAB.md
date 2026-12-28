@@ -547,6 +547,8 @@ macro, by itself: `x._@.M.N._hygCtx._hyg.K`, where `N` is made from the text of 
 parentheses among them. A [LeanForth text](LF_TEXT.md) has other characters and other parentheses than the Lean file, so there such constants count as Lean's (status 0, and
 the line says `all Lean's, but for numbers in names that Lean makes up`); for a Lean file they do not (status 7), since the same text must give the same numbers.
 The class has the key `renumbered` with `--json`. For a Lean file it is a class of its own too: some of these constants were counted under `equal but for binders or hints` before 27 December 2026.
+One case is not in the class: a `local notation` whose meaning names a `variable` of the file, such as `local infixl:50 " ≺ " => r`. The helper that Lean makes for it holds such a number as data, inside a quoted
+name, and counts as `different` when the text has another layout: status 7, though no theorem differs (Mathlib/Order/Zorn, written as LeanForth text). The constant is then named in the report, `..._macroRules_...term_≺__1`.
 Run the file from its package's folder, as below for a module: Lean puts the module's name into the names it makes up for
 bound variables, so under another path they differ.
 `unsafe` and `partial` constants, which prove nothing, have a line of their own. When anything is not equal, the

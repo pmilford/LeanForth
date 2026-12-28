@@ -25,6 +25,7 @@
 
 base @ decimal
 require ./elab.fs
+require ./lean-tables.fs
 require ../lib/text-run.fs
 require ../text/ask.fs
 require ../text/tree.fs
@@ -46,6 +47,8 @@ begin-structure /tx
   field: tx-lean         \ how many lean[ ]lean were read
   field: tx-acts         \ what in the text can change what later words mean, an Array of
                          \ Strings: 3:0 open[
+  field: tx-tables       \ Lean's tables before the last command (lean-tables.fs), or 0
+  field: tx-suspect      \ where that command stands, -1 when it may change them
   field: tx-order        \ the records of the theorems and defs read, an Array
   /memo +field tx-by-name   \ the same by their full names
 end-structure
@@ -174,11 +177,26 @@ defer lean-file-parse ( ictx pmctx mps log -- r )
 : command-answer ( n -- stx | 0 )
   lean-parts tx tx-lean +!
   text-command = if command-tree else refusal-told 0 then  ['] act-told acts-each ;
+\ ---- A command that changed one of Lean's tables without a word that can: told at its
+\ place, before the next one is read. An `end` only takes back what stood before.
+: suspect ( stx -- from | -1 )
+  dup s" end" kind-is? acts# 0<> or if drop -1 exit then
+  command-name nip if drop command-place else
+  ['] any-leaf first-leaf leaf-place drop then ;
+: changed-told ( c-addr u -- )
+  tx tx-suspect @ dup 0< if drop 2drop exit then
+  {: a u at :}  s" " msg-new at file-place+ s"  " msg+  at act-word msg+
+  s" , which changed Lean's " msg+ a u msg+  tx tx-acts held+ ;
+: tables-asked ( -- )
+  asked-env tables-of {: now :}
+  tx tx-tables @ ?dup if now table-changed if changed-told then then
+  now tx tx-tables held! ;
+: tree-kept ( stx -- ) dup suspect tx tx-suspect !  declared+ ;
 \ The next command's tree, or 0 at the end of the text; and where reading goes on.
 : next-tree ( offset -- offset' stx | offset 0 )
-  tx tx-closed @ if 0 exit then
+  tx tx-closed @ if 0 exit then  tables-asked
   begin input-text 2 pick command-read dup text-ended <> while
-    nip command-answer read-to swap ?dup if dup declared+ exit then
+    nip command-answer read-to swap ?dup if dup tree-kept exit then
   repeat drop 0 ;
 : log-taken ( -- log ) tx tx-log cell-take ;
 \ Behind the last byte Lean's parser itself says that the text has ended.

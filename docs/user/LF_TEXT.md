@@ -86,8 +86,10 @@ add_comm_of: accepted; axioms: none; uses 80 imported constants, all checked in 
 Can change what the words after it mean: attribute macro (1); the first at 11:11
 ```
 
-  The line goes by a list of words, not by what Lean's own tables hold afterwards: a file that runs a program of its own in a way that is not on the list can change what
-  words mean without a line here. But for that, and without the line, words mean what this page and the imports say, except for what the file itself declares: an `instance` of the file (then the statement shows every
+  Behind that list of words stands a second look: before each command LeanForth asks whether the one before it changed Lean's own tables of macros, elaborators, syntax, printers,
+  aliases (`export`) or default instances. A command that did, and has none of the words above, is named with the table, by the name that it declares: `evil, which changed Lean's
+  macros (1)`. So also a program that runs in a way that is not on the list is told. Not seen is a change that is taken back within the same command, and a change of anything
+  else than these tables, such as an instance. Without the line, words mean what this page and the imports say, except for what the file itself declares: an `instance` of the file (then the statement shows every
   argument) and a definition with a known name are told below the statement that uses them, not here.
 - An `example` has a verdict and no statement: Lean keeps no constant of it. A constant that Lean makes for a declaration (`foo.match_1`) is only counted; one
   that a `theorem` or `def` of the text itself names so is listed as any other.
