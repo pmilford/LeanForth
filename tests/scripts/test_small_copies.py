@@ -100,7 +100,7 @@ class NewWords(unittest.TestCase):
 
     def test_excused_word_passes_and_is_counted(self):
         self.repo.write("src/b.fs", ": new-name? ( n -- f ) name-prefix@ s\" Nat\" name-top? ;\n")
-        self.repo.write("tests/small-copies-allowed.txt", "# header\nsrc/b.fs:new-name?  a wrapper kept for the layer\n")
+        self.repo.write("tests/ratchets/small-copies-allowed.ratchet", "# header\nsrc/b.fs:new-name?  a wrapper kept for the layer\n")
         self.repo.commit()
         code, text = self.repo.run()
         self.assertEqual(code, 0, text)
@@ -108,7 +108,7 @@ class NewWords(unittest.TestCase):
 
     def test_excuse_without_reason_fails(self):
         self.repo.write("src/b.fs", ": new-name? ( n -- f ) name-prefix@ s\" Nat\" name-top? ;\n")
-        self.repo.write("tests/small-copies-allowed.txt", "src/b.fs:new-name?\n")
+        self.repo.write("tests/ratchets/small-copies-allowed.ratchet", "src/b.fs:new-name?\n")
         self.repo.commit()
         code, text = self.repo.run()
         self.assertEqual(code, 1)

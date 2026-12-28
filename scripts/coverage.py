@@ -33,10 +33,10 @@ that names scripts/coverage-gforth.sh, bin/leanforth's --fast finds
 scripts/gforth-fast beside it, which hands over to the wrapper, and Python
 tests that start $GFORTH use it. The measurement fails (exit 1) when no run left
 counts, when more than 10% of the runs left none, or when fewer runs left counts
-than 90% of tests/coverage-baseline.json's "runs": the tool must never again stop
+than 90% of tests/ratchets/coverage-baseline.ratchet's "runs": the tool must never again stop
 counting silently, as it did unnoticed until 2026-11-12.
 
---check compares each file's never-run blocks with tests/coverage-baseline.json
+--check compares each file's never-run blocks with tests/ratchets/coverage-baseline.ratchet
 (the ratchet, make coverage-check) and fails when a file's grow or a file the
 baseline lacks has any never-run block. --update-baseline rewrites the baseline
 from this measurement; a new file with never-run blocks needs --reason TEXT, kept
@@ -67,7 +67,7 @@ has no coverage.fs) and the files under scripts/.
 
 Which unit tests (make cover and --changed; TESTING_STRATEGY.md "Paying coverage debt"):
 the Forth unit test files that load FILE are the Forth files under tests/ that the recipes
-of make test's unit targets name (make -n; tests/test-classes.txt) whose require closure
+of make test's unit targets name (make -n; tests/ratchets/test-classes.ratchet) whose require closure
 holds FILE, directly or through src/main.fs or any other chain. When there are more than
 NARROW_ABOVE (8) of them, the narrowed set runs first: those that name a word FILE defines
 and those of FILE's module folders (tests/TOP directly for src/TOP/..., and all of
@@ -131,7 +131,7 @@ WRAPPER = ROOT / "scripts/coverage-gforth.sh"
 PRELUDE = ROOT / "scripts/coverage-prelude.fs"
 COPY_NAME = re.compile(r"-c\d+$")
 COUNT_HEAD = re.compile(r"^(.+):(\d+):(\d+)$")
-BASELINE = ROOT / "tests/coverage-baseline.json"
+BASELINE = ROOT / "tests/ratchets/coverage-baseline.ratchet"
 SHORTFALL = 0.9   # fewer runs with counts than this share of the baseline's fails
 MAKE_VARIABLES = ("MAKEFLAGS", "MAKELEVEL", "MFLAGS", "MAKEOVERRIDES")
 
@@ -538,7 +538,7 @@ def forth_words(text):
 class UnitTests:
     """The Forth unit test files of make test and what each loads (make cover, --changed): the
     Forth files under tests/ that the recipes of make test's unit targets name (make -n;
-    tests/test-classes.txt classes the targets), each with its require closure through
+    tests/ratchets/test-classes.ratchet classes the targets), each with its require closure through
     src/main.fs or any other chain (scripts/test-tier.py's forth_closure), in the working tree.
     Built from the repository's root, in about a second. VARIABLES ("NAME=value") are make's for
     the recipes it keeps in self.recipes (scripts/test-hosts.py runs their lines)."""

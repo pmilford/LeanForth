@@ -6,7 +6,7 @@ Usage: python3 scripts/check-lib-callers.py [ROOT]
 Builds the require/include/needs graph of ROOT/src/**/*.fs (a path is resolved relative to the file that names it,
 as src/README.md describes). A src/lib/*.fs file is "used" when some file outside src/lib/ reaches it through the
 graph (lib/lib.fs counts as a hop: a module that requires it reaches every file it loads). A lib file that no
-outside file reaches fails, unless tests/lib-callers-allowlist.json lists it with a plan row id and a reason:
+outside file reaches fails, unless tests/ratchets/lib-callers-allowlist.ratchet lists it with a plan row id and a reason:
 
     {"src/lib/x.fs": {"plan": "9.4.8a", "reason": "its first callers merge with ..."}}
 
@@ -64,7 +64,7 @@ def problems(root, allow):
         entry = allow.get(lib)
         if entry is None:
             out.append(f"{lib}: no file outside src/lib/ requires it (use it, remove it, or list it in "
-                       f"tests/lib-callers-allowlist.json with a plan row id and a reason)")
+                       f"tests/ratchets/lib-callers-allowlist.ratchet with a plan row id and a reason)")
         elif not (entry.get("plan") and entry.get("reason")):
             out.append(f"{lib}: allowlist entry needs a plan row id and a reason")
     for name in sorted(allow):
@@ -77,7 +77,7 @@ def problems(root, allow):
 
 def main(argv):
     root = pathlib.Path(argv[0]).resolve() if argv else DEFAULT_ROOT
-    path = root / "tests/lib-callers-allowlist.json"
+    path = root / "tests/ratchets/lib-callers-allowlist.ratchet"
     allow = json.loads(path.read_text()) if path.exists() else {}
     bad, tests_only, listed = problems(root, allow)
     for name in tests_only:

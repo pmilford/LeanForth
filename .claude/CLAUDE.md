@@ -18,7 +18,7 @@ The project rules live in `AGENTS.md`, shared with Codex. This file adds Claude 
 
 - Inner loop: the test file itself or `make test-changed`; then `scripts/pre-tier.sh`, `make cover-changed`, and once at
   the end `make tier JOBS=2..4` (`DRY_RUN=1` lists it). Do not start several make commands at once.
-- A new test target needs a row in `tests/test-classes.txt`.
+- A new test target needs a row in `tests/ratchets/test-classes.ratchet`.
 - Reviewers probe and plant their own faults; they do not repeat recorded suite runs.
 - `make daily` alone runs the whole-suite coverage check, Gforth 0.7.3 and the runs without the Lean cache;
   `make tag-check` must pass before a tag.

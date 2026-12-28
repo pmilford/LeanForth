@@ -223,7 +223,7 @@ another file's kind.
 ## Tests
 
 In `tests/front/tactics/NAME/` (the Makefile finds them; their class is a
-pattern row of `tests/test-classes.txt`):
+pattern row of `tests/ratchets/test-classes.ratchet`):
 
 - `check.py`: calls `tests/front/tactics/tactic_check.py`'s `main` with the
   accepted `.lf` files, the wrong twins (exit 4, Lean's first line and

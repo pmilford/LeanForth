@@ -1,6 +1,6 @@
 # Planted faults of the library-first clean-up reuse-d (plans 9.4.8k, 9.4.8n): json-kind-at? of
 # lib/json.fs (Forth review of reuse-c, finding 2) and the shared words that replace the
-# duplicate groups of tests/duplicates-baseline.json.
+# duplicate groups of tests/ratchets/duplicates-baseline.ratchet.
 
 [[fault]]
 id = "rd-json-kind-at-outside"

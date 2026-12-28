@@ -15,7 +15,7 @@ do not replace this review. The coordinator runs the reviewer on the branch's co
 the report in [forth-reviews/](forth-reviews/LOG.md) and adds a row to its `LOG.md`; `make test`
 (`scripts/check-forth-quality.py`) fails on `main` for any later commit changing `src/**/*.fs` outside a logged
 range. Findings are fixed before the merge (the fix commits reviewed again, briefly) or recorded as plan tasks; the
-row says how many remain open. The same script holds the style ratchet (`tests/forth-quality-baseline.json`); a
+row says how many remain open. The same script holds the style ratchet (`tests/ratchets/forth-quality-baseline.ratchet`); a
 commit that raises it must say why in its review row. The reviewer also checks the tests of every changed word
 against the coverage classes of [the coverage review](TEST_COVERAGE_REVIEW.md) and the planted faults in
 `tests/mutants/faults.toml`, and reports missing ones as findings.

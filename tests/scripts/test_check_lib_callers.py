@@ -77,8 +77,8 @@ class Callers(unittest.TestCase):
     def test_main_exit_codes(self):
         with tree({"src/lib/a.fs": ""}) as tmp:
             self.assertEqual(clc.main([tmp]), 1)
-            (pathlib.Path(tmp) / "tests").mkdir()
-            (pathlib.Path(tmp) / "tests/lib-callers-allowlist.json").write_text(
+            (pathlib.Path(tmp) / "tests/ratchets").mkdir(parents=True)
+            (pathlib.Path(tmp) / "tests/ratchets/lib-callers-allowlist.ratchet").write_text(
                 json.dumps({"src/lib/a.fs": {"plan": "1", "reason": "r"}}))
             self.assertEqual(clc.main([tmp]), 0)
 

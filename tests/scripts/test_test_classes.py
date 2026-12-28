@@ -45,11 +45,11 @@ class Rows(unittest.TestCase):
         programs = ["tests/lib/a.fs", "tests/lib/bench.fs", "tests/lib/run.fs", "tests/lib/orphan.py"]
         found = tc.problems_of(rows, leaves, reached, programs)
         self.assertEqual(sorted(found), sorted([
-            "target test-new: in no class (add a row to tests/test-classes.txt)",
+            "target test-new: in no class (add a row to tests/ratchets/test-classes.ratchet)",
             "row gone: no leaf target of make check has that name",
             "row smoke: a target is unit or e2e, never manual",
             "test file tests/lib/orphan.py: in neither class: no target of make check runs it and no row "
-            "of tests/test-classes.txt names it",
+            "of tests/ratchets/test-classes.ratchet names it",
             "row tests/lib/missing.fs: no such tracked test program",
             "row tests/lib/run.fs: a target already runs it; its class is that target's (stale row)",
         ]))
@@ -66,7 +66,7 @@ class Rows(unittest.TestCase):
             "row test-lib: a target of make check is unit or e2e, never daily",
             "row tests/lib/x.fs: class daily names a target of make daily, never a test program",
             "test file tests/lib/x.fs: in neither class: no target of make check runs it and no row "
-            "of tests/test-classes.txt names it",
+            "of tests/ratchets/test-classes.ratchet names it",
         ]))
         self.assertEqual(tc.problems_of({"reference-decide-init": "daily"}, [], set(), [], daily), [])
         self.assertEqual(tc.problems_of({"reference-decide-init": "daily"}, [], set(), []),
@@ -115,7 +115,7 @@ class Tree(unittest.TestCase):
         run = self.check()
         self.assertEqual(run.returncode, 1)
         self.assertIn("test file tests/lib/orphan.fs: in neither class", run.stderr)
-        self.repo.write("tests/test-classes.txt", tier_fixture.CLASSES + "tests/lib/orphan.fs manual by hand\n")
+        self.repo.write("tests/ratchets/test-classes.ratchet", tier_fixture.CLASSES + "tests/lib/orphan.fs manual by hand\n")
         self.assertEqual(self.check().returncode, 0)
 
     def test_unclassified_target_fails(self):
@@ -127,14 +127,14 @@ class Tree(unittest.TestCase):
         self.assertIn("target test-new: in no class", run.stderr)
 
     def test_stale_and_malformed_rows_fail(self):
-        self.repo.write("tests/test-classes.txt", tier_fixture.CLASSES + "test-gone unit\ntest-lib\n")
+        self.repo.write("tests/ratchets/test-classes.ratchet", tier_fixture.CLASSES + "test-gone unit\ntest-lib\n")
         run = self.check()
         self.assertEqual(run.returncode, 1)
         self.assertIn("row test-gone: no leaf target", run.stderr)
         self.assertIn("not 'NAME CLASS", run.stderr)
 
     def test_missing_table_fails(self):
-        self.repo.remove("tests/test-classes.txt")
+        self.repo.remove("tests/ratchets/test-classes.ratchet")
         run = self.check()
         self.assertEqual(run.returncode, 1)
         self.assertIn("missing", run.stderr)
@@ -189,6 +189,7 @@ class Discovery(unittest.TestCase):
         try:
             shutil.copy(ROOT / "Makefile", top / "Makefile")
             (top / "tests/front/tactics/decide").mkdir(parents=True)
+            (top / tc.TABLE).parent.mkdir()
             shutil.copy(ROOT / tc.TABLE, top / tc.TABLE)
             (top / "tests/front/tactics/decide/test.fs").write_text("\\ unit\n")
             (top / "tests/front/tactics/decide/check.py").write_text("# e2e\n")

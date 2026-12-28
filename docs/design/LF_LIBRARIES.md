@@ -334,7 +334,7 @@ services and reused by SP1c.
 
 **Measured** (commits on `main` since 2026-11-14 touching each file, appendix C): `tests/mutants/faults.toml` 57,
 `Makefile` 22, `whnf.fs` 16, `tactic-run.fs` 12, `tactic-rewrite.fs` 10, `meta-env.fs` 10, `lib-decode.fs` 8,
-`kabstract.fs` 8, `tests/coverage-baseline.json` 8. TACTIC_PLUGINS (a1) already turns the build and test files into
+`kabstract.fs` 8, `tests/ratchets/coverage-baseline.ratchet` 8. TACTIC_PLUGINS (a1) already turns the build and test files into
 per-file pieces (`faults.d/`, pattern rules, sorted JSON Lines). **Planned** collisions, by file and slice:
 
 | File | Slices that would edit it |
@@ -587,7 +587,7 @@ with tests.
 **Other commands.** Line counts: `wc -l src/front/*.fs` on `main` `c8cd00dd` (17,297). Words and style:
 `python3 scripts/forth-metrics.py src/front/*.fs` (4,770 words, 81 globals; `elab-data.fs` 65 of them). Files touched:
 `git log --since=2026-11-14 --format= --name-only main -- src/front src/author/errors.fs src/main.fs Makefile
-tests/mutants/faults.toml tests/coverage-baseline.json src/cli/check-lf.fs | sort | uniq -c | sort -rn`. Who requires
+tests/mutants/faults.toml tests/ratchets/coverage-baseline.ratchet src/cli/check-lf.fs | sort | uniq -c | sort -rn`. Who requires
 whom: `grep -l "require ./FILE" src/front/*.fs` per file. Branch `tactic-lib-a2ii`: `git diff --stat
 main...tactic-lib-a2ii -- src` (23 files, 845 lines added). Lean function lines: `grep -n "def NAME"` in pinned Lean's
 `src/lean/Lean/`.

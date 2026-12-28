@@ -9,7 +9,7 @@ Usage: python3 scripts/check-forth-quality.py [--update-baseline] [--strict | --
    branch main, where merges are tested before a push; a warning on other branches, where agents work before review.
    --strict / --warn override that.
 2. Quality ratchet. For every file under src/, the counts below may not grow beyond
-   tests/forth-quality-baseline.json: words longer than 5 lines, deep stack shuffles (ROT -ROT PICK ROLL 2SWAP 2OVER
+   tests/ratchets/forth-quality-baseline.ratchet: words longer than 5 lines, deep stack shuffles (ROT -ROT PICK ROLL 2SWAP 2OVER
    2ROT), return-stack operations, globals, and lines over 90 characters (scripts/forth-metrics.py's definitions).
    A new file starts from zero long words and long lines, at most 0.15 shuffles and 0.5 return-stack operations per
    word (below the project average of 2026-11-12), and its globals listed in the baseline only by an update.
@@ -30,7 +30,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 metrics = __import__("forth-metrics")
 
 LOG = ROOT / "docs/development/forth-reviews/LOG.md"
-BASELINE = ROOT / "tests/forth-quality-baseline.json"
+BASELINE = ROOT / "tests/ratchets/forth-quality-baseline.ratchet"
 START = "3ac0558"     # main when the rule was introduced; earlier commits are the backlog (plan 9.4.5)
 RANGE = re.compile(r"`([0-9a-f]{7,40})\.\.([0-9a-f]{7,40})`")
 
@@ -130,7 +130,7 @@ def main(argv):
         failed = True
     problems = ratchet()
     if problems:
-        print("forth quality ratchet: counts grew beyond tests/forth-quality-baseline.json "
+        print("forth quality ratchet: counts grew beyond tests/ratchets/forth-quality-baseline.ratchet "
               "(refactor, or update the baseline in a reviewed commit):")
         for p in problems:
             print("  " + p)

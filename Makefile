@@ -109,14 +109,14 @@ export TEST_TIMEOUT
 SCRATCH = scripts/with-scratch.sh
 
 # Unit and end-to-end tests (owner, 2026-11-14; TESTING_STRATEGY.md, "Unit and
-# end-to-end tests"): tests/test-classes.txt gives every test target of make
+# end-to-end tests"): tests/ratchets/test-classes.ratchet gives every test target of make
 # check its class, the one list the Makefile and scripts/test-tier.py read
 # (scripts/test-classes.py, make check-test-classes, fails on a target or test
 # file in neither class). Unit tests run on Gforth 1.0 (instrumented, in make
 # coverage-check), on gforth-fast and, at the push, on Gforth 0.7.3:
 #   make test-unit GFORTH=.tools/gforth/bin/gforth-fast
 # End-to-end tests run once, on Gforth 1.0: make test-e2e.
-TEST_CLASSES := tests/test-classes.txt
+TEST_CLASSES := tests/ratchets/test-classes.ratchet
 test-class = $(shell awk '$$1 ~ /^[a-z][a-z0-9-]*$$/ && $$2 == "$(1)" { print $$1 }' $(TEST_CLASSES))
 UNIT_TARGETS := $(call test-class,unit)
 E2E_TARGETS := $(call test-class,e2e)
@@ -229,7 +229,7 @@ check-portable-forth:
 	$(RUN) python3 scripts/check-portable-forth.py
 
 # Forth review log and style ratchet (docs/development/forth-reviews/LOG.md,
-# tests/forth-quality-baseline.json): fails on main for an unreviewed Forth change; also the lib-caller and
+# tests/ratchets/forth-quality-baseline.ratchet): fails on main for an unreviewed Forth change; also the lib-caller and
 # duplicate checks (plan 9.4.8f), and the shape of each step given to ok-apply, ok-apply2 or ok-apply3
 # (scripts/check-outcome-steps.py; review of cleanup-families-3, H1). Of scripts/check-verdict-version.py only
 # its tests: the check compares a branch with its base, in scripts/pre-tier.sh and push.sh.
@@ -1752,7 +1752,7 @@ reference-binder-kinds:
 # A tactic's own tests (tactic plug-in design, slice (a1)): tests/front/tactics/NAME/test.fs is
 # the unit target test-tactic-NAME and tests/front/tactics/NAME/check.py the end-to-end target
 # test-tactic-NAME-e2e, both part of make test, found from the files, so a branch that adds a
-# tactic edits no Makefile line (tests/test-classes.txt classes them by pattern). Sorted by the
+# tactic edits no Makefile line (tests/ratchets/test-classes.ratchet classes them by pattern). Sorted by the
 # folder's name, not its path (prover-a before prover-a-vec, as tests/scripts/test_test_classes.py).
 TACTIC_UNIT_TARGETS := $(patsubst %,test-tactic-%,\
 	$(sort $(patsubst tests/front/tactics/%/test.fs,%,$(wildcard tests/front/tactics/*/test.fs))))
@@ -1941,7 +1941,7 @@ test-mutants:
 # coverage.fs first, and the blocks that ran are counted per folder. Needs
 # Gforth 1.0 (LEANFORTH_GFORTH, the real one: GFORTH is the strict wrapper);
 # fails when no counts, or fewer runs than the baseline's, are collected.
-# coverage-check is the ratchet (tests/coverage-baseline.json): it fails when a
+# coverage-check is the ratchet (tests/ratchets/coverage-baseline.ratchet): it fails when a
 # file's never-run blocks grow; part of make check, not of make test. After a
 # justified change: python3 scripts/coverage.py --update-baseline [--reason TEXT].
 # test-coverage tests the tool itself (part of make test).
@@ -1957,7 +1957,7 @@ coverage-check:
 # never-run blocks with their lines, words and text against the baseline and the last full run
 # (kept by coverage and coverage-check, --save-full); make cover-debt lists the baseline's debt.
 # Its tests (TESTS= names others): the Forth unit test files that load FILE (named by a unit
-# target of make test, tests/test-classes.txt; require closure through any chain); when more
+# target of make test, tests/ratchets/test-classes.ratchet; require closure through any chain); when more
 # than 8, first those that name a word of FILE or sit in its module's test folders (tests/TOP/,
 # tests/DIR/STEM/), then all of them when a block is left never run.
 # One file's entry changes without a run: python3 scripts/coverage.py --set-baseline FILE --blocks N.

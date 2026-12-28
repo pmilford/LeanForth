@@ -18,7 +18,7 @@ Each file gets a tier; the range gets the largest:
            page whose examples run, a catalogue a test reads) and, run by
            make tier itself, the progress check.
   tests    any other file under tests/: the targets that use it on Gforth
-           1.0, and those of them that are unit tests (tests/test-classes.txt)
+           1.0, and those of them that are unit tests (tests/ratchets/test-classes.ratchet)
            and run Gforth also on gforth-fast; its planted faults (those whose
            test command names it, and fault entries new or changed in
            tests/mutants/faults.toml). A test file no target uses selects the
@@ -60,7 +60,7 @@ scripts/changed-tests.py finds (the files its recipe names, followed through
 Forth loads, Python imports and named repository paths); every changed
 Forth source also selects smoke, check-portable-forth and
 check-forth-quality. A target of make test that runs Gforth (its recipe
-names it) and is no end-to-end test (tests/test-classes.txt; owner,
+names it) and is no end-to-end test (tests/ratchets/test-classes.ratchet; owner,
 2026-11-14) runs on gforth-fast too; plan() fails (exit 2) when a suite
 would drop such a unit test from gforth-fast, run an end-to-end test on an
 engine, or run Gforth 0.7.3 (make daily alone does). A smaller tier is a
@@ -101,7 +101,7 @@ DOC_FILES = {"LICENSE", ".gitignore"}
 MAIN = "src/main.fs"
 FAULTS = "tests/mutants/faults.toml"
 FAULTS_DIR = "tests/mutants/faults.d"   # read with FAULTS as one list (scripts/mutants.py)
-COVERAGE_BASELINE = "tests/coverage-baseline.json"
+COVERAGE_BASELINE = "tests/ratchets/coverage-baseline.ratchet"
 SOURCE_RULE_TARGETS = ("smoke", "check-portable-forth", "check-forth-quality")
 FRONT_TARGETS = ("test-front", "test-front-e2e", "reference-front", "reference-mathlib-slice")
 FORTH_LOAD = re.compile(r"\b(?:require|include|needs)\s+(\S+\.fs)\b", re.IGNORECASE)
@@ -710,7 +710,7 @@ def tactic_targets(reach_):
 
 
 def end_to_end():
-    """The end-to-end targets of tests/test-classes.txt. A target the table lacks counts as a
+    """The end-to-end targets of tests/ratchets/test-classes.ratchet. A target the table lacks counts as a
     unit test here, so the engines run more, never less (make check-test-classes refuses it)."""
     return test_classes.OfClass(test_classes.read()[0], "e2e")
 

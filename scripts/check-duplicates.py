@@ -38,14 +38,14 @@ copies (merged in reuse-out-2, or accepted with a reason) or families, and 28 fa
 the guarded test `dup a? if b else drop false then`), so the minimum is six. At five the groups are mostly
 accessor pairs and idioms. (Stack comments do not count: they are dropped like all comments.)
 
-Ratchet: tests/duplicates-baseline.json holds today's groups, keyed by a hash of the normal form, each with its
+Ratchet: tests/ratchets/duplicates-baseline.ratchet holds today's groups, keyed by a hash of the normal form, each with its
 members (file:word) and a `reason` saying why it stays: `false positive: ...` (equal text, unrelated meaning; say
 why it is not a copy), `accepted: ...` (a merge would make the code worse; say why), or `planned: <plan row> ...`
 and `family, table-driven later: <plan row> ...` (a named pass merges it), whose text must name a plan row id
 (as check-forth-quality.py's PLAN_ID reads one: 9.4.8k, FE1i-4, S2). The check fails when a group appears that is
 not in the baseline, a baseline group has a member its record does not list (a copy added, even where another
 went), or a group has no reason or a planned one without a plan row. Fixing a group (fewer members) never fails. Rewrite the
-baseline with --update-baseline only in a reviewed commit, as for tests/forth-quality-baseline.json; it keeps the
+baseline with --update-baseline only in a reviewed commit, as for tests/ratchets/forth-quality-baseline.ratchet; it keeps the
 reason of every group whose key or member list is unchanged, and leaves new ones without, so the check then fails
 until each has a reason. --report prints every group, cross-file groups first; --counts the groups by folder.
 
@@ -57,7 +57,7 @@ five tokens, reports every other definition of src/ with the same copy form:
 file's own data words (tables, variables) stay literal (`cells tab-a + @` and `cells tab-b + @` are different
 words), and the shape form is not used (alpha-renamed locals match any short body); a body of numbers, access
 words and stack shuffles only (`8 +`, `cell+ @`, `swap @`; GLUE) is skipped. Exit 1 on anything not excused by a
-line `file:word  reason` (the new word) in tests/small-copies-allowed.txt; nothing ahead of BASE reports nothing.
+line `file:word  reason` (the new word) in tests/ratchets/small-copies-allowed.ratchet; nothing ahead of BASE reports nothing.
 Measured on 2026-11-20 against the tree of main e8d57b9c, each BASE being an older first-parent commit of main
 (so the report lists the words of that many commits): 10 commits back 2 reports (one pair, a true copy:
 `swap lf-meta-app` and `swap lf-sx-app`, two names of one body); 20 and 40 back 10 reports each, all true
@@ -1034,12 +1034,12 @@ def extract(root, specs, base, dry_run=False, add_requires=False):
             del new_base[old]
             new_base[new] = entry
     base_text = json.dumps(new_base, indent=1, sort_keys=True) + "\n"
-    base_path = root / "tests/duplicates-baseline.json"
+    base_path = root / "tests/ratchets/duplicates-baseline.ratchet"
     diff = diff_lines(root, texts)
     if dry_run:
         print("".join(diff), end="")
         if base_path.exists() and base_path.read_text() != base_text:
-            print(f"(and tests/duplicates-baseline.json: {len(done)} group(s) removed, {len(moves)} re-keyed)")
+            print(f"(and tests/ratchets/duplicates-baseline.ratchet: {len(done)} group(s) removed, {len(moves)} re-keyed)")
         extraction_report(done, texts, diff, root, dry_run=True)
         return 0
     originals = {rel: (root / rel).read_text(encoding="utf-8") for rel in texts}
@@ -1327,7 +1327,7 @@ def rewrite(root, frm, to, paths, home=None, allowed=False, dry_run=False):
         shutil.copytree(root / "src", pathlib.Path(scratch) / "src")
         write_texts(scratch, one.texts)
         after = groups(pathlib.Path(scratch))
-    path = root / "tests/duplicates-baseline.json"
+    path = root / "tests/ratchets/duplicates-baseline.ratchet"
     base = json.loads(path.read_text()) if path.exists() else {}
     new_base = baseline_of(after, base)
     unexplained = [k for k, v in new_base.items() if reason_problem(v.get("reason")) and k not in base]
@@ -1433,7 +1433,7 @@ def rewrite_options(argv):
 # words a branch adds or whose body it changes there are few enough to read.
 
 SMALL = range(2, MIN_TOKENS)
-ALLOWED = "tests/small-copies-allowed.txt"
+ALLOWED = "tests/ratchets/small-copies-allowed.ratchet"
 # Bodies that are only access glue or stack shuffling agree by accident: never a copy worth a word.
 GLUE = {"@", "!", "c@", "c!", "+", "-", "*", "cells", "cell+", "cell", "chars", "char+", "dup", "drop", "swap",
         "over", "rot", "nip", "tuck", "2dup", "2drop", "0=", "0<>", "=", "<>", "not", "and", "or", "1+", "1-",
@@ -1542,7 +1542,7 @@ def main(argv):
         if not a.startswith("--"):
             args.append(a)
     root = pathlib.Path(args[0]).resolve() if args else DEFAULT_ROOT
-    path = root / "tests/duplicates-baseline.json"
+    path = root / "tests/ratchets/duplicates-baseline.ratchet"
     base = json.loads(path.read_text()) if path.exists() else {}
     if "--new-words" in argv:
         return new_words(root, values["--base"] or "main", values["--head"])
@@ -1577,7 +1577,7 @@ def main(argv):
         counts(now)
     problems = ratchet(now, base)
     if problems:
-        print("duplicates: identical Forth code beyond tests/duplicates-baseline.json (share one word or a "
+        print("duplicates: identical Forth code beyond tests/ratchets/duplicates-baseline.ratchet (share one word or a "
               "library word, or give the group a reason; update the baseline only in a reviewed commit):")
         print("\n".join("  " + p for p in problems))
         return 1

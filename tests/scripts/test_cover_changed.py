@@ -77,8 +77,8 @@ FILES = {
     "tests/lib/tiny.fs": TESTED,
     "tests/other/text.fs": "require ../../src/main.fs\n1 drop bye\n",
     "tests/e2e/run.fs": "require ../../src/main.fs\n-3 tiny-sign drop bye\n",
-    "tests/test-classes.txt": "test-lib unit\ntest-core unit\ntest-other unit\nreference-e2e e2e\n",
-    "tests/coverage-baseline.json": '{"runs": 1, "files": {}}\n',
+    "tests/ratchets/test-classes.ratchet": "test-lib unit\ntest-core unit\ntest-other unit\nreference-e2e e2e\n",
+    "tests/ratchets/coverage-baseline.ratchet": '{"runs": 1, "files": {}}\n',
 }
 
 
@@ -210,7 +210,7 @@ class Changed(unittest.TestCase):
                                ("coverage debt: line 3", 1), ("unreachable: line 9 only", 1),
                                ("the negative case (line 3) is unreachable: no caller", 1)):
             with self.subTest(reason=reason):
-                self.repo.commit("a reason", {"tests/coverage-baseline.json": baseline(reason)})
+                self.repo.commit("a reason", {"tests/ratchets/coverage-baseline.ratchet": baseline(reason)})
                 found, out = self.repo.check()
                 self.assertEqual(found, status, out)
                 if status == 0:

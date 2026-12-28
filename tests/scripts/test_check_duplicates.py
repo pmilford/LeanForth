@@ -261,10 +261,10 @@ class Main(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)
             (root / "src").mkdir()
-            (root / "tests").mkdir()
+            (root / "tests/ratchets").mkdir(parents=True)
             (root / "src/a.fs").write_text(LONG % "x")
             (root / "src/b.fs").write_text(LONG % "y")
-            path = root / "tests/duplicates-baseline.json"
+            path = root / "tests/ratchets/duplicates-baseline.ratchet"
             self.assertEqual(cd.main(["--update-baseline", tmp]), 0)
             self.assertEqual(len(json.loads(path.read_text())), 1)
             self.assertEqual(cd.main([tmp]), 1)                 # no reason yet

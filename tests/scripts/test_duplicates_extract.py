@@ -42,14 +42,14 @@ class Tree:
             path = self.root / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text)
-        (self.root / "tests").mkdir(exist_ok=True)
+        (self.root / "tests/ratchets").mkdir(parents=True, exist_ok=True)
         base = cd.baseline_of(cd.groups(self.root))
         for entry in base.values():
             entry["reason"] = reason
         self.baseline().write_text(json.dumps(base, indent=1, sort_keys=True) + "\n")
 
     def baseline(self):
-        return self.root / "tests/duplicates-baseline.json"
+        return self.root / "tests/ratchets/duplicates-baseline.ratchet"
 
     def text(self, name):
         return (self.root / name).read_text()

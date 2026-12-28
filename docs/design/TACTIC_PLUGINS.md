@@ -146,7 +146,7 @@ recorded as an open part or not. Default rows fail closed (80); the throwing bri
   moved tactic and library faults go to `faults.d/`; the rest of `faults.toml` splits per folder later, at a quiet point.
 - **Makefile:** targets found from files: the silent-load check over `$(wildcard src/front/*.fs src/front/tactics/*.fs
   src/front/meta-tactic/*.fs)` (instead of `Makefile:1018-1034`), each `tests/front/tactics/*/test.fs` and `check.py`
-  by a pattern rule; one pattern row in `tests/test-classes.txt`.
+  by a pattern rule; one pattern row in `tests/ratchets/test-classes.ratchet`.
 - **Loading:** `src/main.fs` and `cli/check-lf.fs` load the generated `src/front/tactics/all.fs`, one sorted `require`
   per tactic, `merge=union` in `.gitattributes`, refused unless sorted, unique and complete.
 - **Baselines:** coverage, quality and duplicates as JSON Lines, one sorted entry per line, `merge=union`; loaders refuse
@@ -258,9 +258,9 @@ design reviewer's recount over 19 merges agrees; most of these branches are Meta
 | --- | --- | --- | --- |
 | 12 | src/main.fs | 18 | tests/mutants/faults.toml |
 | 11 | src/author/errors.fs | 17 | Makefile |
-| 9 | src/front/mvars.fs, src/README.md | 16 | tests/coverage-baseline.json |
+| 9 | src/front/mvars.fs, src/README.md | 16 | tests/ratchets/coverage-baseline.ratchet |
 | 8 | src/front/whnf.fs, src/front/meta-env.fs | 15 | docs/project/PLAN_DRAFT.md |
-| 7 | src/front/infer.fs | 10 | tests/forth-quality-baseline.json |
+| 7 | src/front/infer.fs | 10 | tests/ratchets/forth-quality-baseline.ratchet |
 | 6 | front/term-eqv, nat-offset, meta-spine, elab-data, defeq; cli/check-lf.fs | 9 | docs/programming/LEANFORTH_WORDS.md |
 | 5 | front/tactic-basic, meta-config, fun-info; cli/leanforth.fs | 7 | tests/front/whnf.fs, docs/user/COMMAND_LINE.md, PROJECT_PROGRESS.md |
 | 4 | front/tactic-run, instantiate, instances, handover, discr-keys | 6 | tests/front/front.fs, defeq.fs, check_defeq.py, duplicates-baseline.json |
@@ -288,7 +288,7 @@ rfl (`tactic-basic.fs:359`); `tactic-induction.fs:373` runs intro (`:267`); `tac
 
 (Note of 2026-11-19, plan 9.4.8l I, commit C4: `tactic-induction.fs` and `tactic-case.fs` were deleted; induction and case are now `src/front/tactics/induction.fs` and `case.fs` on `meta-tactic/elim.fs` (`lf-elim-for`, `lf-elim-info`, `lf-elim-app`, `lf-elim-set-motive`), `meta-tactic/rename.fs` (`lf-goal-rename-inaccessibles`) and the Elab glue `tactic-alts.fs` (`lf-eval-alts`, `lf-alt-names-check`, `lf-alt-run`, `lf-alts-missing`); the row of `|` is the runner's, set for a block's kind by `lf-tactic-alt!`.)
 
-### A3. Duplicate groups (`tests/duplicates-baseline.json` on this branch)
+### A3. Duplicate groups (`tests/ratchets/duplicates-baseline.ratchet` on this branch)
 
 167 groups have a member in `src/front/`; 15 involve the tactic files. Per file: instantiate 31, beta-inst 27, mvars 23,
 constructions 21, elab-data 20, level-params 13, whnf 11, assign-check 9, elab-pending 8, lib-decode 8, ctor-idx 7,

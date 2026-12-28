@@ -13,7 +13,7 @@ gforth-fast, then Gforth 0.7.3 (tested-tree.py's: $LF_GFORTH073), N files at onc
 line stopped after SECONDS (600). The first host with a failure ends the run; all of that
 host's failing files are listed. When the change reaches more than 60 files, the changed test
 files and one file of each folder of tests/ run first, on every host, and the rest afterwards.
-tests/hosts-excluded.txt names the files a host cannot run, each with its reason; they are said,
+tests/ratchets/hosts-excluded.ratchet names the files a host cannot run, each with its reason; they are said,
 never dropped silently. A host whose program is missing is said and left out. Exit 0: every file
 passed on every host that is there; 1: a failure; 2: the check could not be made."""
 import argparse
@@ -29,8 +29,8 @@ import coverage  # noqa: E402  (load_script, UnitTests; it puts tests/support on
 import parallel_runs  # noqa: E402  (patient_run)
 
 ROOT = coverage.ROOT
-EXCLUDED = "tests/hosts-excluded.txt"
-# (the name printed, the name in tests/hosts-excluded.txt), in the order they run.
+EXCLUDED = "tests/ratchets/hosts-excluded.ratchet"
+# (the name printed, the name in tests/ratchets/hosts-excluded.ratchet), in the order they run.
 HOSTS = (("gforth", "gforth"), ("gforth-fast", "fast"), ("Gforth 0.7.3", "073"))
 WIDE = 60
 TAIL = 8

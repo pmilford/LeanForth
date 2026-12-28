@@ -139,13 +139,13 @@ class Tiers(Fixture):
     def test_a_baseline_change_needs_no_tier_coverage(self):
         """The baseline is make daily's: neither a changed entry nor a changed run count makes a
         tier run make coverage-check (owner, 2026-11-19)."""
-        self.repo.write("tests/coverage-baseline.json", '{"runs": 5, "files": {}}\n')
+        self.repo.write("tests/ratchets/coverage-baseline.ratchet", '{"runs": 5, "files": {}}\n')
         self.repo.commit("a baseline")
         self.repo.git("tag", "-f", "base")
-        result = self.change({"tests/coverage-baseline.json":
+        result = self.change({"tests/ratchets/coverage-baseline.ratchet":
                               '{"runs": 5, "files": {"src/lib/free.fs": {"blocks": 2, "never_run": 1}}}\n'})
         self.assertIsNone(result["coverage"])
-        result = self.change({"tests/coverage-baseline.json": '{"runs": 6, "files": {}}\n'})
+        result = self.change({"tests/ratchets/coverage-baseline.ratchet": '{"runs": 6, "files": {}}\n'})
         self.assertIsNone(result["coverage"])
         self.assertNotIn("coverage-check", [g for s in result["suites"] for g in s["goals"]])
 
@@ -376,7 +376,7 @@ class Engines(Fixture):
 
     def test_unclassified_target_runs_on_every_engine(self):
         # A target the table lacks counts as a unit test: the engines run more, never less.
-        self.repo.write("tests/test-classes.txt", tier_fixture.CLASSES.replace("test-cli e2e\n", ""))
+        self.repo.write("tests/ratchets/test-classes.ratchet", tier_fixture.CLASSES.replace("test-cli e2e\n", ""))
         self.repo.commit("test-cli unclassified")
         self.repo.git("tag", "-f", "base")
         result = self.change({"tests/cli/cli.fs": "\\ the command line, changed\n"})
@@ -610,6 +610,17 @@ class RealTree(unittest.TestCase):
             self.assertLess(time.monotonic() - started, 60, "the classifier became slow")
             self.assertEqual(result["tier"], "library")
             self.assertIn("smoke", result["targets"])
+
+    def test_a_ratchet_reaches_only_its_readers(self):
+        """A file directly in tests/ counts as read by every program that names that folder, a .json or .txt by
+        every program that searches for one: such a list once repeated hours of elab tests (2026-12-28)."""
+        self.assertEqual([p.name for p in (ROOT / "tests").iterdir() if p.is_file()], [])
+        for ratchet in ("duplicates-baseline", "test-classes"):
+            result = self.plan_files([f"tests/ratchets/{ratchet}.ratchet"])
+            self.assertEqual(result["tier"], "tests")
+            long = ("test-elab-modules", "test-elab-kept", "test-elab-output", "test-elab-all", "reference-")
+            self.assertEqual([t for t in result["targets"] if t.startswith(long)], [])
+            self.assertLess(len(result["targets"]), 20)
 
     def test_real_kernel_and_docs(self):
         self.assertEqual(self.plan_files(["src/kernel/check-declaration.fs"])["tier"], "full")

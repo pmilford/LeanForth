@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""The unit and end-to-end classes of the tests (owner, 2026-11-14): tests/test-classes.txt.
+"""The unit and end-to-end classes of the tests (owner, 2026-11-14): tests/ratchets/test-classes.ratchet.
 
 Usage (from the repository root):
   python3 scripts/test-classes.py               (make check-test-classes)
   python3 scripts/test-classes.py --list CLASS  (unit, e2e, manual or daily: the names of that class)
 
-tests/test-classes.txt is the one list of the classes (docs/development/TESTING_STRATEGY.md,
+tests/ratchets/test-classes.ratchet is the one list of the classes (docs/development/TESTING_STRATEGY.md,
 "Unit and end-to-end tests"): each row is a target of the Makefile or a test program's path, its
 class (unit, e2e, manual or daily) and a note; # starts a comment line. A daily row names a test
 target that make daily runs (scripts/test-tier.py's DAILY_SUITES) and make check does not. A target row may be a pattern
@@ -38,7 +38,7 @@ import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-TABLE = "tests/test-classes.txt"
+TABLE = "tests/ratchets/test-classes.ratchet"
 CLASSES = ("unit", "e2e", "manual", "daily")
 PROGRAMS = (".fs", ".py", ".sh")
 

@@ -8,7 +8,7 @@
 #      and recorded by scripts/tested-tree.py tier, which reuses a recorded pass of each target whose inputs are
 #      unchanged (owner, 2026-11-17: per-target reuse). Every tier whose range adds or modifies a Forth file of
 #      src/ first runs the branch coverage check (make cover-changed, owner 2026-11-19: the changed files' unit
-#      tests under coverage, failing on a never-run block of a changed line); the full tier (tests/test-classes.txt)
+#      tests under coverage, failing on a never-run block of a changed line); the full tier (tests/ratchets/test-classes.ratchet)
 #      then runs make test on Gforth 1.0, make test-unit on gforth-fast and make check-rest (every pinned-Lean
 #      comparison). A push runs only its own tier: a documentation push the documentation and progress checks, a
 #      code push its tier once, with the Lean cache. Gforth 0.7.3 and the whole-suite coverage ratchet of every

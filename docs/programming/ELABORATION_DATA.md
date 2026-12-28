@@ -1320,7 +1320,7 @@ theorem that needs one.
       and six other versions: 3.1 as a number, "3", "3.2", "3.10", "3.1 "
       and 31), and a format-1 and a format-2 file.
   - Never run by `make test` (9 blocks, listed with their reasons in
-    `tests/coverage-baseline.json`):
+    `tests/ratchets/coverage-baseline.ratchet`):
     - a name lookup that fails in an open tier (error 23), also after a
       left-out instance's name had a valid form;
     - a tier name beyond the stage's name-to-declaration array;

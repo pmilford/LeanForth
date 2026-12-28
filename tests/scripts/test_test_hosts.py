@@ -44,7 +44,7 @@ FILES = {
     "tests/lib/b.fs": "require ../../src/lib/used.fs\n",
     "tests/lib/other.fs": "\\ loads nothing\n",
     "tests/core/c.fs": "require ../../src/lib/used.fs\n",
-    "tests/test-classes.txt": "test-lib unit\ntest-core unit\n",
+    "tests/ratchets/test-classes.ratchet": "test-lib unit\ntest-core unit\n",
 }
 NAMES = ("gforth10", "gforthfast", "gforth073")
 STUB = """\
@@ -154,7 +154,7 @@ class Hosts(unittest.TestCase):
         self.assertEqual({h for h, _ in self.ran()}, {"gforth10", "gforthfast"})
 
     def test_a_listed_file_is_said_and_not_run_on_its_host_alone(self):
-        self.repo.write("tests/hosts-excluded.txt", "# table\ntests/lib/a.fs 073 it needs threads\n")
+        self.repo.write("tests/ratchets/hosts-excluded.ratchet", "# table\ntests/lib/a.fs 073 it needs threads\n")
         self.change()
         status, out = self.check()
         self.assertEqual(status, 0, out)
@@ -166,7 +166,7 @@ class Hosts(unittest.TestCase):
         for row, why in (("tests/lib/a.fs 073", "a row is FILE HOST REASON"),
                          ("tests/lib/a.fs 0.6 old", "no host 0.6"),
                          ("tests/lib/gone.fs 073 old", "is no unit test file")):
-            self.repo.write("tests/hosts-excluded.txt", row + "\n")
+            self.repo.write("tests/ratchets/hosts-excluded.ratchet", row + "\n")
             status, out = self.check()
             self.assertEqual((status, self.ran()), (2, []), out)
             self.assertIn(why, out)

@@ -16,7 +16,7 @@ MAKEFILE = """\
 GFORTH ?= .tools/gforth/bin/gforth
 NOTE = echo $@ >> $${STUB_LOG:-/dev/null}
 COVERAGE_ENGINE_DIFFERS := test-cli
-test-class = $(shell awk '$$1 ~ /^[a-z][a-z0-9-]*$$/ && $$2 == "$(1)" { print $$1 }' tests/test-classes.txt)
+test-class = $(shell awk '$$1 ~ /^[a-z][a-z0-9-]*$$/ && $$2 == "$(1)" { print $$1 }' tests/ratchets/test-classes.ratchet)
 test-unit: $(call test-class,unit)
 test-e2e: $(call test-class,e2e)
 test: check-docs check-portable-forth check-forth-quality smoke test-lib test-front test-core test-cli
@@ -116,7 +116,7 @@ reason = "stub"
 """
 
 CLASSES = """\
-# The fixture's classes, as tests/test-classes.txt
+# The fixture's classes, as tests/ratchets/test-classes.ratchet
 check-docs unit
 check-portable-forth unit
 check-forth-quality unit
@@ -150,8 +150,8 @@ FILES = {
     "tests/core/c.fs": "require ../../src/main.fs\n",
     "tests/cli/cli.fs": "\\ the command line\n",
     "tests/mutants/faults.toml": FAULTS,
-    "tests/coverage-baseline.json": "{}\n",
-    "tests/test-classes.txt": CLASSES,
+    "tests/ratchets/coverage-baseline.ratchet": "{}\n",
+    "tests/ratchets/test-classes.ratchet": CLASSES,
     "scripts/check.py": "print('stub')\n",
     "bin/tool": "#!/bin/sh\n",
 }

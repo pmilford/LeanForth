@@ -164,7 +164,7 @@ stack options and variables `make test` gives it. The hosts run in order, gforth
 stopped after 600 seconds. The first host with a failure ends the run and every failing file of it is listed; a
 line that could not be started counts as a failure. When the change reaches more than 60 files, the changed test
 files and one file of each folder of `tests/` run first, on all three hosts, and the rest afterwards, so a word a host
-lacks shows early. A file a host cannot run is a row `FILE HOST REASON` of `tests/hosts-excluded.txt` (host
+lacks shows early. A file a host cannot run is a row `FILE HOST REASON` of `tests/ratchets/hosts-excluded.ratchet` (host
 `gforth`, `fast` or `073`): each run says it with its reason, and a row that names no unit test file is refused.
 A missing host is said and left out (exit 0). `--list` prints the files and runs nothing. A changed source that no
 unit test loads is said; `make cover-changed` is what fails on it. The end-to-end tests are not run. Tests:
@@ -960,7 +960,9 @@ and not again outside `make coverage-check` when it already runs them;
 **Gforth 0.7.3** runs the unit tests only, in the daily run (`make daily`;
 since 2026-11-17 no longer at code pushes).
 
-- **One table.** [`tests/test-classes.txt`](../../tests/test-classes.txt)
+- **The lists of the checks** (ratchets, allowed exceptions, test classes) stand in `tests/ratchets/` with the ending `.ratchet`, so that a changed
+  line repeats only the tests that read the list. Directly in `tests/`, or as `.json` or `.txt`, a list counts as read by nearly every test.
+- **One table.** [`tests/ratchets/test-classes.ratchet`](../../tests/ratchets/test-classes.ratchet)
   gives every leaf target of `make check` its class (46 unit, 91 end to
   end on 2026-11-17), and names the test programs no target runs by a path
   it can see (`manual`: benchmarks, measurements by hand) or that a target runs
@@ -1040,7 +1042,7 @@ first three in `check-forth-quality`, the index in `check-docs`); each has unit 
 
 - `scripts/check-lib-callers.py`: builds the require/include/needs graph of `src/**/*.fs` (paths relative to the
   requiring file) and fails for a `src/lib/` file that no file outside `lib/` reaches, unless
-  `tests/lib-callers-allowlist.json` lists it with a plan row id and a reason. An entry for a file that is used
+  `tests/ratchets/lib-callers-allowlist.ratchet` lists it with a plan row id and a reason. An entry for a file that is used
   now fails too (stale), so the list only shrinks: delete the entry in the branch that adds the first caller.
   Files used by tests only are reported, not failed.
 - `scripts/check-duplicates.py`: finds colon definitions with identical bodies of at least 6 tokens (8
@@ -1051,12 +1053,12 @@ first three in `check-forth-quality`, the index in `check-docs`); each has unit 
   do parallel words that differ only in which local helper or field they use (a family). The copy form
   replaces every call of a colon word outside `lib/` by that word's role, the hash of its own copy form
   (numeric constants by their value), so that a copy calling the original file's helpers matches the
-  original. It is a ratchet on `tests/duplicates-baseline.json`: a new group or a group with more copies
+  original. It is a ratchet on `tests/ratchets/duplicates-baseline.ratchet`: a new group or a group with more copies
   fails and prints each copy as `file:line`, and so does a baseline group without a `reason` (`false
   positive: ...`, `family, table-driven later: ...`, `accepted: ...` or `planned: <plan row> ...`).
   `--report` prints every group with its reason, `--counts` the groups by folder. Update the baseline
   (`--update-baseline`, which keeps each reason whose key or member list is unchanged) only in a reviewed
-  commit, as for `tests/forth-quality-baseline.json`; merging copies shrinks it. Limits: equal normal forms of
+  commit, as for `tests/ratchets/forth-quality-baseline.ratchet`; merging copies shrinks it. Limits: equal normal forms of
   unrelated words are possible (hence the reasons), and copies shorter than six tokens are not compared.
 - `scripts/check-forth-quality.py` also fails for a row of `forth-reviews/LOG.md` dated 2026-11-13 or later whose
   Findings or Open text proposes a new `lib/` file or library word without a plan row id (`9.4.8a`, `FE1i-4`, `S2`).
@@ -1281,7 +1283,7 @@ kinds of test hold it:
   Without that snapshot a user's run prints "SKIPPED, NOT RUN" and exits 0,
   but a recorded run (`scripts/tested-tree.py` sets `REQUIRE_INIT_SNAPSHOT=1`)
   fails, and so does a run whose snapshot is not of this build's verdict
-  version. Its row in `tests/test-classes.txt` has the class `daily`, which
+  version. Its row in `tests/ratchets/test-classes.ratchet` has the class `daily`, which
   `make check-test-classes` checks against the daily list.
 - **`make reference-hand-init`** (`make daily` only; batch 10, item 5): the
   hand-translated proofs of `tests/front/hand/` on Init with its equation
@@ -1634,7 +1636,7 @@ counts than 90% of the baseline's `runs`; `tests/support/test_coverage.py`
 (`make test-coverage`, part of `make test`) runs it on a command that starts
 no Gforth, one that bypasses `$GFORTH`, and one that runs it.
 
-**The ratchet.** `tests/coverage-baseline.json` lists, for each `src/` file, its
+**The ratchet.** `tests/ratchets/coverage-baseline.ratchet` lists, for each `src/` file, its
 blocks and the blocks that never ran, with a `reason` where some did not, and
 the number of runs counted. `make coverage-check` (`scripts/coverage.py
 --check`) runs `make test` under coverage and fails when a file's never-run
@@ -1702,7 +1704,7 @@ ratchet ignores bodies of fewer than six tokens, because over the whole tree the
 check looks only at the colon words the branch adds or whose body it changes and reports each of two to five
 tokens that another definition of `src/` equals (the same calls and the same data words), such as a new
 `lf-nat-node` that is `lf-made-term`. Use the old word, or excuse the new one with a line
-`file:word  reason` in `tests/small-copies-allowed.txt`.
+`file:word  reason` in `tests/ratchets/small-copies-allowed.ratchet`.
 
 ## Paying coverage debt (owner, 2026-11-19)
 
@@ -1754,7 +1756,7 @@ A copy ended by a signal has no counts.
 **Which unit tests** (`make cover` and `make cover-changed`; 2026-11-19). The
 unit test files that load a source file are the Forth files under `tests/`
 that the recipes of `make test`'s unit targets name (`make -n`;
-`tests/test-classes.txt` classes the targets), whose `require` closure holds
+`tests/ratchets/test-classes.ratchet` classes the targets), whose `require` closure holds
 the file, directly or through `src/main.fs` or any other chain
 (`scripts/coverage.py`'s `UnitTests`, about a second for the 150 files of
 2026-11-19). When more than 8 load it, a narrowed set runs first: those that
@@ -1792,7 +1794,7 @@ loads it (an end-to-end test does not count), or when a test fails; else 0.
 The output is in a fixed order; the time goes to standard error.
 
 The one exception: a block no input can reach passes when the file's entry
-of `tests/coverage-baseline.json` has a reason that starts with
+of `tests/ratchets/coverage-baseline.ratchet` has a reason that starts with
 `unreachable:` and names the block's line (it is printed as accepted). Any
 other reason, or one that does not name the line, does not excuse it.
 
