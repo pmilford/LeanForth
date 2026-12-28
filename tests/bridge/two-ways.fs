@@ -29,11 +29,23 @@ variable way   variable making   \ xt ( -- cinfos )
 : must ( outcome -- ) abort" the test's stage" ;
 : d1 ( type value -- cinfos ) 2>r s" d" 2r> 1 def ci 1 exprs ;
 : v1 ( value -- cinfos ) type0 swap d1 ;
-\ The base: names, a level and expressions that the cases use again.
+\ The base: names, a level and expressions that the cases use again. It has each constant
+\ that a sound case names: a step is sealed, which asks for them.
+: anon ( -- n ) 0 box ;
+: raw ( c-addr u -- s ) dup mk-string-unchecked ;
+: raw-nm ( c-addr u -- n ) raw 0 box swap name-mk-str ;
+: big ( k -- x ) 2 box swap box nat-pow ;       \ 2^k
+: big-1 ( k -- x ) big 1 box nat-sub ;
+: known ( name -- cinfo ) none type0 cval 0 axiom-val 0 decl ci ;
+: ab-5 ( -- n ) s" a" nm 5 box name-mk-num s" b" mk-string name-mk-str ;
+: a-big ( -- n ) s" a" nm 32 big-1 name-mk-num ;
+: known-all ( -- cinfos )
+  s" a" nm known  s" b" nm known  s" c" nm known  s" f" nm known
+  ab-5 known  a-big known  s\" a\zb" raw-nm known  s" " raw-nm known  8 exprs ;
 : base-line ( c-addr u -- outcome ) base-stage stage-line ;
 : base-body ( -- outcome )
   ['] base-line bx-start
-  s" a" nm none type0 cval 0 axiom-val 0 decl ci 1 exprs dup bx-cinfos dec bx-end ;
+  known-all dup bx-cinfos dec bx-end ;
 base-stage /stage erase  12 base-stage stage-init must  base-stage any-version
 ' base-body base-stage stage-produce must  base-stage stage-seal must
 
@@ -49,10 +61,12 @@ base-stage /stage erase  12 base-stage stage-init must  base-stage any-version
   st k shot shot!  st stage-free ;
 : both-ways ( new run -- same? )
   2dup 0 one-way 1 one-way  outcomes 2@ =  0 shot 1 shot same-shots? and ;
-\ ( xt -- outcome fresh? on-base? ): the text's outcome, and whether all was equal.
-: both ( xt -- outcome same? same? )
-  making !  ['] on-base ['] step both-ways  ['] fresh ['] read both-ways
-  0 outcome-at @ -rot ;
+\ The text's outcome in a fresh stage, whether all was equal there, and on the base, where
+\ the outcome must be that of the fresh stage too: a step refused for another reason would
+\ compare two empty ones.
+: both ( xt -- outcome fresh? on-base? )
+  making !  ['] on-base ['] step both-ways 0 outcome-at @ {: base? base :}
+  ['] fresh ['] read both-ways 0 outcome-at @ swap  over base = base? and ;
 \ The reader's reason, a counted string of ndjson.fs's (the shots hold its address).
 : reason ( xt -- c-addr u )
   making !  1 way !  st /stage erase  fresh read drop
@@ -61,14 +75,9 @@ base-stage /stage erase  12 base-stage stage-init must  base-stage any-version
   2>r dup both 2r> 5 roll reason compare 0= ;
 
 \ ---- Sound pieces: each of the sixteen kinds, and what no text can go wrong with.
-: anon ( -- n ) 0 box ;
-: raw ( c-addr u -- s ) dup mk-string-unchecked ;
-: raw-nm ( c-addr u -- n ) raw 0 box swap name-mk-str ;
 : raw-lit ( x tag -- e ) 1 0 alloc-ctor dup 0 3 roll ctor-set 'lit execute ;
 : str-e ( c-addr u -- e ) raw 1 raw-lit ;
 : cst-of ( n -- e ) 0 box expr-mk-const ;
-: big ( k -- x ) 2 box swap box nat-pow ;       \ 2^k
-: big-1 ( k -- x ) big 1 box nat-sub ;
 : idx-e ( x -- e ) >r 0 bv dup 0 r> ctor-set ;
 : proj-e ( n x -- e ) prop expr-mk-proj ;
 : uv ( -- u v ) s" u" param s" v" param ;
@@ -76,7 +85,7 @@ base-stage /stage erase  12 base-stage stage-init must  base-stage any-version
 : with-levels ( list -- e ) >r s" c" nm 0 box expr-mk-const dup 1 r> ctor-set ;
 : levels-e ( n -- e ) >r 0 box r> 0 ?do zero swap list-cons loop with-levels ;
 T{ :noname prop v1 ; both -> outcome-ok true true }T
-T{ :noname s" a" nm 5 box name-mk-num s" b" mk-string name-mk-str cst-of v1 ; both
+T{ :noname ab-5 cst-of v1 ; both
    -> outcome-ok true true }T
 T{ :noname uv succ level-mk-max sort v1 ; both -> outcome-ok true true }T
 T{ :noname uv succ level-mk-imax sort v1 ; both -> outcome-ok true true }T
@@ -92,7 +101,7 @@ T{ :noname 3000 levels-e v1 ; both -> outcome-ok true true }T
 T{ :noname anon prop prop 0 expr-mk-lambda v1 ; both -> outcome-ok true true }T
 T{ :noname 1048574 bv v1 ; both -> outcome-ok true true }T
 T{ :noname s" S" nm 32 big-1 proj-e v1 ; both -> outcome-ok true true }T
-T{ :noname s" a" nm 32 big-1 name-mk-num cst-of v1 ; both -> outcome-ok true true }T
+T{ :noname a-big cst-of v1 ; both -> outcome-ok true true }T
 \ Texts: every byte that Lean's writer escapes, the empty one; numbers of any size.
 T{ :noname s\" a\z\r\n\q\\\e\x7f\xef\xbb\xbf\xe2\x80\xa8" str-e v1 ; both
    -> outcome-ok true true }T
@@ -139,6 +148,9 @@ T{ :noname s" a" nm 70 big name-mk-num cst-of v1 ; both -> outcome-unsupported t
 T{ :noname x-prop prop 0 expr-mk-lambda 4 byte-3! v1 ; both
    :noname x-prop prop 0 expr-mk-forall 255 byte-3! v1 ; both
    -> outcome-invalid true true outcome-invalid true true }T
+T{ x-prop prop 0 expr-mk-lambda 4 byte-3! expr-shaped?
+   x-prop prop 0 expr-mk-forall 4 byte-3! expr-shaped?
+   x-prop prop 0 expr-mk-forall 3 byte-3! expr-shaped? -> false false true }T
 : level-mvar ( -- l ) 5 1 8 alloc-ctor dup 0 s" u" nm ctor-set ;
 : sort-raw ( l -- e ) >r prop dup 0 r> ctor-set ;
 T{ :noname level-mvar sort-raw v1 ; both  :noname s" x" fv v1 ; both
@@ -162,6 +174,33 @@ T{ st /stage erase fresh  true st stage-export export-busy !  a-sort
   ['] st-line lrw-start lrw-meta  a-sort drop  1 0 7 st piece-app ;
 T{ st /stage erase fresh  ' unknown-part st stage-produce  s" bad reference" why-is
    st stage-free -> outcome-invalid true }T
+\ A binder kind that is none, which the walk gives to nobody either: 4 more in the tag of a
+\ `fun` is a `forall`. The last kind that there is, 3, is taken.
+variable kind   variable given   \ the piece's outcome; the read has no declaration, and fails
+: a-binder ( xt -- outcome )
+  ['] st-line lrw-start lrw-meta  a-sort drop
+  >r 1 kind @ 0 0 0 st r> execute dup given ! ;
+: a-lam ( -- outcome ) ['] piece-lam a-binder ;
+: a-forall ( -- outcome ) ['] piece-forall a-binder ;
+: with-kind ( xt n -- outcome )
+  kind !  st /stage erase fresh  st stage-produce drop  st stage-free  given @ ;
+T{ ' a-lam 3 with-kind  ' a-lam 4 with-kind  ' a-lam -1 with-kind
+   -> outcome-ok outcome-invalid outcome-invalid }T
+T{ ' a-forall 3 with-kind  ' a-forall 4 with-kind -> outcome-ok outcome-invalid }T
+\ A piece from a handler leaves the record that the handler reads as it is.
+create kept-record /record allot
+: a-record ( -- c-addr u ) st stage-export export-record /record ;
+: record-kept? ( -- flag ) a-record kept-record over compare 0= ;
+: all-pieces ( -- )
+  0 0 s" x" st piece-name-str drop  0 0 5 st piece-name-num drop
+  1 0 st piece-succ drop  1 0 st piece-param drop  1 0 0 st piece-max drop
+  0 77 st piece-bvar drop  a-sort drop  0 0 0 st piece-app drop
+  0 2 0 0 0 st piece-lam drop  0 0 0 0 0 st piece-let drop
+  0 0 77 0 st piece-proj drop  0 s" 5" st piece-nat drop  0 s" s" st piece-str drop
+  0 0 st piece-const drop ;
+T{ st /stage erase fresh  a-record 171 fill  a-record kept-record swap move
+   true st stage-export export-busy !  all-pieces  record-kept?
+   false st stage-export export-busy !  st stage-free -> true }T
 \ The refusal before a name is looked up stays the one told: here the metadata's, where the
 \ name, the anonymous one, would give another. A constant whose list was not begun.
 : a-proj ( -- outcome ) 0 0 0 0 st piece-proj ;
@@ -175,6 +214,35 @@ T{ st /stage erase fresh  ' listless st stage-produce  st stage-export export-ex
 \ no line.
 T{ :noname 66000 levels-e v1 ; both -> outcome-full false false }T
 T{ 1 outcome-at @ -> outcome-ok }T
+\ A stage that may use little memory, from too little to enough: both ways the same.
+variable limit   variable oks   variable fulls   variable others
+: limited ( xt -- outcome ) limit @ st stage-limit! execute ;
+: read-limited ( -- outcome ) ['] read limited ;
+: step-limited ( -- outcome ) ['] step limited ;
+: many ( -- cinfos )
+  uv level-mk-max sort 100 0 do 1048000 i - bv app loop
+  s" abcdefgh" str-lit app  5000 big 0 raw-lit app  v1 ;
+: counter ( outcome -- a-addr )
+  dup ok? if drop oks exit then  outcome-full = if fulls else others then ;
+: tally ( outcome -- ) counter 1 swap +! ;
+: tallied ( -- ok? full? others )
+  oks @ 0<>  fulls @ 0<>  others @  0 oks !  0 fulls !  0 others ! ;
+: limits ( new run -- differ )
+  0 {: new run differ :}
+  12 0 do  i 8000 * 3000 + limit !  new run both-ways 0= if differ 1+ to differ then
+    0 outcome-at @ tally  loop  differ ;
+' many making !
+T{ ' fresh ' read-limited limits tallied -> 0 true true 0 }T
+T{ ' on-base ' step-limited limits tallied -> 0 true true 0 }T
+\ A heap that refuses the n-th request of the reading: ok or full, each way.
+variable refusal
+: refusing ( -- cinfos ) many refusal @ heap-refusals ! ;
+: read-refused ( -- outcome ) ['] read catch  0 heap-refusals !  throw ;
+: refusals ( -- )
+  40 1 do  i refusal !  ['] fresh ['] read-refused both-ways drop
+    0 outcome-at @ tally  1 outcome-at @ tally  loop ;
+' refusing making !
+T{ refusals tallied -> true true 0 }T
 \ A sound one after all that; the taker is let go by the end of a run and after a THROW.
 T{ :noname prop v1 ; both  bx bx-taker @ line-taker =  bx bx-stage @
    -> outcome-ok true true true 0 }T

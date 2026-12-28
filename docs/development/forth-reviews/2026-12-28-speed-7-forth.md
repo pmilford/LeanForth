@@ -72,3 +72,13 @@ State: `bx-taker` and `bx-stage` are in a context record and are let go after a 
 
 Run: the changed tests on Gforth 1.0 and those named above on 0.7.3; the probes and faults above in private clones; `check-duplicates`, `check-lib-callers`, `check-portable-forth`, `check-layers`; `elab` and `elab --final` on one small file (two theorems accepted, status 0). `check-forth-quality.py --strict` asks for the log rows of the range.
 Not run: the tiers, `make test-two-ways`, `two-ways-mathlib`, `gforth-fast` for the probes, any measurement of speed.
+
+## Answered
+
+By the author, in the commit after this review on tr-batch-3, which no reviewer has seen.
+
+- **L1** taken: `slot-in` for the five one-cell fields, `pair-in` for the three pairs. The test fills the record with a pattern, gives all 16 kinds of piece while a handler runs, and compares the record byte for byte. Faults `pieces-slot-after-refusal`, `pieces-pair-after-refusal`, `pieces-info-after-refusal`.
+- **L2** taken, in another way: the base has every constant that a sound case names, and the last answer of `both` is true only when the base gave the outcome of the fresh stage. So all sound cases are now accepted on the base, and one that turns empty fails.
+- **L3** taken, the line as written. Fault `region-plain-end-one-cell`.
+- **L4** taken: 500 keys of two cells that differ only in the second. Fault `lib-memo-first-cell-only` (the step of `2 cells`).
+- **L5** taken.

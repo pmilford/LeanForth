@@ -13,8 +13,8 @@ reason = "name-str: a.b becomes b"
 [[fault]]
 id = "direct-name-num-one-more"
 file = "src/import/pieces.fs"
-old = '''u u>decimal r name-part 2!'''
-new = '''u 1+ u>decimal r name-part 2!'''
+old = '''u u>decimal r name-part pair-in'''
+new = '''u 1+ u>decimal r name-part pair-in'''
 test = "$GFORTH tests/bridge/two-ways.fs"
 reason = "name-num: a.5 becomes a.6"
 
@@ -55,8 +55,8 @@ reason = "imax given as max: a wrong universe"
 [[fault]]
 id = "direct-bvar-one-off"
 file = "src/import/pieces.fs"
-old = '''u x export-record bvar-index !'''
-new = '''u 1+ x export-record bvar-index !'''
+old = '''u x export-record bvar-index slot-in'''
+new = '''u 1+ x export-record bvar-index slot-in'''
 test = "$GFORTH tests/bridge/two-ways.fs"
 reason = "bvar: the next binder"
 
@@ -95,8 +95,8 @@ reason = "forallE given as lam"
 [[fault]]
 id = "direct-binder-kind-lost"
 file = "src/import/pieces.fs"
-old = '''info r binder-info !'''
-new = '''0 r binder-info !'''
+old = '''info r binder-info info-in'''
+new = '''0 r binder-info info-in'''
 test = "$GFORTH tests/bridge/two-ways.fs"
 reason = "lam, forallE: the binder kind lost; no verdict shows it"
 
@@ -111,24 +111,26 @@ reason = "lam, forallE: type and body exchanged"
 [[fault]]
 id = "direct-let-exchanged"
 file = "src/import/pieces.fs"
-old = '''  t r let-type x expr-in  v r let-value x expr-in'''
-new = '''  v r let-type x expr-in  t r let-value x expr-in'''
+old = '''t r let-type x expr-in
+  v r let-value x expr-in'''
+new = '''v r let-type x expr-in
+  t r let-value x expr-in'''
 test = "$GFORTH tests/bridge/two-ways.fs"
 reason = "letE: type and value exchanged"
 
 [[fault]]
 id = "direct-let-nondep"
 file = "src/import/pieces.fs"
-old = '''false r let-nondep !'''
-new = '''true r let-nondep !'''
+old = '''false r let-nondep slot-in'''
+new = '''true r let-nondep slot-in'''
 test = "$GFORTH tests/bridge/two-ways.fs"
 reason = "letE: the flag that Lean's writer never sets"
 
 [[fault]]
 id = "direct-proj-other-field"
 file = "src/import/pieces.fs"
-old = '''u r proj-idx !'''
-new = '''u 1+ r proj-idx !'''
+old = '''u r proj-idx slot-in'''
+new = '''u 1+ r proj-idx slot-in'''
 test = "$GFORTH tests/bridge/two-ways.fs"
 reason = "proj: the next field"
 
@@ -434,3 +436,69 @@ old = '''  outcome ok? 0= if outcome exit then  kind-const'''
 new = '''  kind-const'''
 test = "$GFORTH tests/bridge/two-ways.fs"
 reason = "a constant whose list of levels was refused is kept with no list"
+
+[[fault]]
+id = "pieces-binder-kind-unasked"
+file = "src/import/pieces.fs"
+old = '''info binder-kinds u< 0= if outcome-invalid exit then'''
+new = ''''''
+test = "$GFORTH tests/bridge/two-ways.fs"
+reason = "a fun of binder kind 4 is stored as a forall, another term"
+
+[[fault]]
+id = "pieces-binder-kind-fifth"
+file = "src/import/pieces.fs"
+old = '''4 constant binder-kinds'''
+new = '''5 constant binder-kinds'''
+test = "$GFORTH tests/bridge/two-ways.fs"
+reason = "kind 4 is taken: the first that makes another kind of term"
+
+[[fault]]
+id = "walk-binder-kind-unasked"
+file = "src/bridge/expr.fs"
+old = '''if binding-info 4 u< else drop true then ;'''
+new = '''if drop true else drop true then ;'''
+test = "$GFORTH tests/bridge/two-ways.fs"
+reason = "the walk takes a binder of no kind that Lean has"
+
+[[fault]]
+id = "pieces-slot-after-refusal"
+file = "src/import/pieces.fs"
+old = '''o ok? if x slot ! then'''
+new = '''x slot !'''
+test = "$GFORTH tests/bridge/two-ways.fs"
+reason = "a refused piece writes a number into the record of the handler that runs"
+
+[[fault]]
+id = "pieces-pair-after-refusal"
+file = "src/import/pieces.fs"
+old = '''o ok? if x1 x2 slot 2! then'''
+new = '''x1 x2 slot 2!'''
+test = "$GFORTH tests/bridge/two-ways.fs"
+reason = "a refused piece writes a text into the record of the handler that runs"
+
+[[fault]]
+id = "pieces-info-after-refusal"
+file = "src/import/pieces.fs"
+old = '''  {: o info slot :}  o ok? 0= if o exit then
+'''
+new = '''  {: o info slot :}
+'''
+test = "$GFORTH tests/bridge/two-ways.fs"
+reason = "a refused binder writes its kind into the record of the handler that runs"
+
+[[fault]]
+id = "region-plain-end-one-cell"
+file = "src/rt/region.fs"
+old = '''at-obj dup cs-sz + over walk-end @ u> 0= else false then ;macro'''
+new = '''at-obj dup cs-sz + over walk-end @ 8 + u> 0= else false then ;macro'''
+test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
+reason = "a constructor that ends one cell after the file is read"
+
+[[fault]]
+id = "lib-memo-first-cell-only"
+file = "src/lib/memo.fs"
+old = '''bounds ?do i @ memo-mix cell +loop ;'''
+new = '''bounds ?do i @ memo-mix 2 cells +loop ;'''
+test = "$GFORTH tests/lib/htab-counted.fs"
+reason = "keys that share their first cell all collide: right answers, slowly"

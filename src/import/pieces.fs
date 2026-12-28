@@ -29,8 +29,9 @@
 \   list at a time, so every piece of the levels is given before piece-list.
 \ Outcomes: the handler's (full, invalid, unsupported); invalid with "bad reference" for a
 \ number not given yet, or the anonymous name where a name must be; invalid for a text
-\ that is not UTF-8; invalid before the metadata, or from a handler. The first refusal
-\ ends the read: the caller gives no piece after it.
+\ that is not UTF-8, and for an info that is no binder kind (0 to 3); invalid before the
+\ metadata, or from a handler, whose record is then left as it is. The first refusal ends
+\ the read: the caller gives no piece after it.
 \ Example, in a stage-produce ( stage in s ): Prop is expression 0, then fun x : Prop => x
 \   1 0 s" x" s @ piece-name-str drop   0 0 s @ piece-sort drop
 \   1 0 s @ piece-bvar drop   2 0 1 0 1 s @ piece-lam .   \ 0, ok
@@ -57,16 +58,26 @@ require ./stage-records.fs
 : piece-given ( outcome i family export -- outcome' )
   3 pick ok? if record-given nip else 2drop drop then ;
 : utf8-outcome ( c-addr u -- outcome ) utf8-valid? flag>outcome ;
+\ What is no reference, into the slot, unless refused before: the record of a handler that
+\ runs stays as it is. A cell, two, and a binder kind: one from 4 on would make another
+\ kind of term of the binder (core/compact-exprs.fs adds it to the tag).
+: slot-in ( outcome x slot -- outcome ) {: o x slot :}  o ok? if x slot ! then  o ;
+: pair-in ( outcome x1 x2 slot -- outcome )
+  {: o x1 x2 slot :}  o ok? if x1 x2 slot 2! then  o ;
+4 constant binder-kinds
+: info-in ( outcome info slot -- outcome' )
+  {: o info slot :}  o ok? 0= if o exit then
+  info binder-kinds u< 0= if outcome-invalid exit then  info slot !  outcome-ok ;
 
 \ ---- Names.
 : piece-name-str ( in pre c-addr u stage -- outcome )
   stage-export dup export-record {: in pre a u x r :}
   a u utf8-outcome dup ok? 0= if exit then drop
-  kind-name-str x record-begin  a u r name-part 2!
+  kind-name-str x record-begin  a u r name-part pair-in
   pre r name-prefix x name-in  in name-family x piece-given ;
 : piece-name-num ( in pre u stage -- outcome )
   stage-export dup export-record {: in pre u x r :}
-  kind-name-num x record-begin  u u>decimal r name-part 2!
+  kind-name-num x record-begin  u u>decimal r name-part pair-in
   pre r name-prefix x name-in  in name-family x piece-given ;
 
 \ ---- Levels.
@@ -85,7 +96,7 @@ require ./stage-records.fs
 \ ---- Expressions.
 : piece-bvar ( ie u stage -- outcome )
   stage-export {: ie u x :}  kind-bvar x record-begin
-  u x export-record bvar-index !  ie expr-family x piece-given ;
+  u x export-record bvar-index slot-in  ie expr-family x piece-given ;
 : piece-sort ( ie l stage -- outcome )
   stage-export {: ie l x :}  kind-sort x record-begin
   l x export-record sort-level x level-in  ie expr-family x piece-given ;
@@ -94,22 +105,22 @@ require ./stage-records.fs
   f r app-fn x expr-in  a r app-arg x expr-in  ie expr-family x piece-given ;
 : piece-binder ( ie info name type body stage kind -- outcome )
   swap stage-export dup export-record {: ie info n t b kind x r :}
-  kind x record-begin  info r binder-info !  n r binder-name x name-in
+  kind x record-begin  info r binder-info info-in  n r binder-name x name-in
   t r binder-type x expr-in  b r binder-body x expr-in  ie expr-family x piece-given ;
 : piece-lam ( ie info name type body stage -- outcome ) kind-lam piece-binder ;
 : piece-forall ( ie info name type body stage -- outcome ) kind-forall piece-binder ;
 : piece-let ( ie name type value body stage -- outcome )
   stage-export dup export-record {: ie n t v b x r :}
-  kind-let x record-begin  false r let-nondep !  n r let-name x name-in
-  t r let-type x expr-in  v r let-value x expr-in  b r let-body x expr-in
-  ie expr-family x piece-given ;
+  kind-let x record-begin  false r let-nondep slot-in
+  n r let-name x name-in  t r let-type x expr-in
+  v r let-value x expr-in  b r let-body x expr-in  ie expr-family x piece-given ;
 : piece-proj ( ie name idx struct stage -- outcome )
   stage-export dup export-record {: ie n u s x r :}
-  kind-proj x record-begin  u r proj-idx !  n r proj-type-name x name+-in
+  kind-proj x record-begin  u r proj-idx slot-in  n r proj-type-name x name+-in
   s r proj-struct x expr-in  ie expr-family x piece-given ;
 : piece-literal ( ie c-addr u stage kind -- outcome )
   swap stage-export {: ie a u kind x :}  kind x record-begin
-  a u x export-record literal-text 2!  ie expr-family x piece-given ;
+  a u x export-record literal-text pair-in  ie expr-family x piece-given ;
 : piece-nat ( ie c-addr u stage -- outcome ) kind-natval piece-literal ;
 : piece-str ( ie c-addr u stage -- outcome )
   2 pick 2 pick utf8-outcome dup ok? if drop kind-strval piece-literal exit then
@@ -123,6 +134,6 @@ require ./stage-records.fs
 : piece-const ( ie name stage -- outcome )
   dup stage-tuples tuple-end rot stage-export {: ie n t outcome x :}
   outcome ok? 0= if outcome exit then  kind-const x record-begin
-  t x export-record const-tuple !  n x export-record const-name x name+-in
+  t x export-record const-tuple slot-in  n x export-record const-name x name+-in
   ie expr-family x piece-given ;
 base !

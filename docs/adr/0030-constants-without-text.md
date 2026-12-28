@@ -50,7 +50,8 @@ The text does not check the walk through Lean's data (`src/bridge/export.fs`): b
 | a natural number's digits are in their one proper form | not asked: they always come from our own `nat>decimal`. A test holds this |
 | a number beyond 32 bits is refused, with its reason | the same handler. (A projection's index that is no small number is refused by the walk, as today) |
 | more memory than the stage may use | the same handler |
-| an unknown kind of expression, a binder kind other than Lean's four, a damaged object | refused by the walk (`expr-shaped?`), as today; nothing is put in place of such a kind |
+| an unknown kind of expression, a damaged object | refused by the walk (`expr-shaped?`), as today; nothing is put in place of such a kind |
+| a binder kind other than Lean's four | refused by the walk, as today, and **asked again where the piece is given** (`info-in`, review M1 of 2026-12-28): the kind is added to the node's tag, so that a `fun` of kind 4 would be stored as a `forall` |
 | the reason of a refusal ("number beyond 32 bits", "bad reference", ...) | the same, except that text faults cannot arise |
 | the names of constants noted when a stage continues another (`put-const-noted`) | the same handler (D5). No stage of the bridge continues another today |
 | a missing or unknown field, bad JSON | cannot arise: there is no text |
@@ -99,7 +100,8 @@ It is part of the first slice. The order: the count that decides, on a trial; th
 - **Every step of the 67 files staged both ways** (`make two-ways-mathlib`'s way, 2026-12-28, at 5557f7ec4): 144,257 steps, none different.
 - **The standing test** has two parts. `tests/bridge/two-ways.fs` gives made objects, sound and damaged, both ways to a fresh stage and to a step on a base. `tests/elab/two_ways.py` (`make test-two-ways`; for Mathlib `make two-ways-mathlib`) runs whole files and stages *every step twice in the same process*, without text, then given back and as text. So both begin with the same stage, and what a process holds when it begins no longer matters under `--all`. Both compare exact bytes and not hashes: records, texts, maps, declarations, lines, the table by name, counters, and the reason of a refusal.
 - The only difference found is the one stated above, the line's room for tokens. A text that is not UTF-8 is refused without a reason in both ways, as the writer of the text refuses it, not the reader.
-- 36 planted faults (`tests/mutants/faults.d/tr-speed-7.toml`), at least one for each of the 16 kinds; all are caught.
+- **Little memory and a heap that refuses** are in `tests/bridge/two-ways.fs` too, in a small form: 12 limits on each of the two kinds of stage, from too little to enough, with equal outcomes and bytes; and each of the first 39 heap requests of a reading refused, each way ok or `full`. The reviewer swept 120 limits and 59 requests by hand, with the same answers. Two faults of the reviewer's are seen by neither sweep, and neither can let a constant in: with the outcome of `tuple-start` thrown away the constant that needs the list is refused later (as `invalid`, not `full`), and `record-given`'s `and-define` asks the heap for nothing, as the walk's numbers are always the next ones.
+- 36 planted faults (`tests/mutants/faults.d/tr-speed-7.toml`), at least one for each of the 16 kinds, and 6 more after the review of 2026-12-28 (the binder kind, asked in the walk and for the piece; no write into the record of a handler that runs); all are caught.
 
 ## Evidence before the building
 

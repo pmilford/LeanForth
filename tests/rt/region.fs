@@ -245,6 +245,7 @@ T{ img-reset olean-header 2 + img# ! 6 refused? -> true }T
 \ An object cut by the file's end: its header, its fields; a count past every file.
 T{ img-reset 0 0 64 obj root! 0 refused? -> true }T
 T{ img-reset 4 img# +! 0 refused? -> true }T
+T{ img-reset 0 2 ctor-start root! 7 cell, 0 refused? -> true }T   \ one cell short
 \ The fixed part of each kind with more than a header, cut after its header: refused before
 \ a cell of it is read (a big number's second cell, a scalar array's capacity).
 : headed ( tag -- ) img-reset 0 1 obj root! ;

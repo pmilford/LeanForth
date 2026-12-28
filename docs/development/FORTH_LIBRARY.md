@@ -1712,13 +1712,11 @@ theorems (`eqs-library`: on Init's equation data, 1 for 9,848 of 10,455
 definitions, at most 25) and each call's moves and brings (`eqs-moved`: 0 to 5
 in the equation slice's data, `List.merge`'s eq_def, splitter and three
 equations the most). Since 2026-12-05 (Forth review of simp family slice 3,
-finding 1) also the five hand loops it replaced, with the sizes their code
+finding 1) also four of the five hand loops it replaced, with the sizes their code
 bounds (not counted on a run): `front/app-builder.fs`'s `abl-fold` (mkAppN:
 `lf-mk-app-n`'s 2 to 6 arguments, at most `abl-most`, 16; `lf-mk-app-cells`'s
 equation, `calc` and congruence arguments); `front/elab-data.fs`'s
-`ed-key-hash` (an eliminator's target types); `lib/memo.fs`'s `memo-hash`
-(every memo lookup and rehash, the hottest caller: a key of 1, 2 or 3 cells,
-the kernel's caches 2 and its replace memo 3); `author/export.fs`'s
+`ed-key-hash` (an eliminator's target types); `author/export.fs`'s
 `lfx-params` (a declaration's universe parameters, 0 to 2 in the author
 examples); and `import/snapshot-tier.fs`'s `tier-sections-free` (the heap
 blocks a snapshot tier file owns, at most 7 of its 12). Since the re-check of
@@ -1726,9 +1724,12 @@ that review (N1, a pointer-walking copy its search missed) also `core/input.fs`'
 `lf-fp-cells`, `['] fnv-step cells-each`: the input fingerprint, once when the
 input is sealed, over every cell of each loaded store's records and identities,
 the references' universe pairs and the inductive data, so every cell of the
-input (bounded by the input's size, not counted on a run). These six callers'
+input (bounded by the input's size, not counted on a run). These callers'
 sizes are bounds read from the code; counting them on an Init run is a task
-of plan 9.4.8z19's clean-up list. *Speed of the hottest caller* (2026-12-05,
+of plan 9.4.8z19's clean-up list. *Not a caller any more*: `lib/memo.fs`'s
+`memo-hash`, which runs for each look-up and rehash of every memo (a key of 1,
+2 or 3 cells), has a loop of its own again since 2026-12-28; the counted reason
+is in KERNEL_SPEED section 18. *Its speed with `cells-each`* (2026-12-05,
 the re-check's measurement, Gforth 1.0.0, WSL2, load about 2.3, 5 million
 calls, ns a call, the old inline loop → `cells-each`): `memo-hash` with a key
 of 1, 2 and 3 cells takes 5-6 → 8, 11 → 11 and 14-15 → 15 on `gforth-fast`,

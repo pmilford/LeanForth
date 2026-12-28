@@ -2,8 +2,8 @@
 \ htab-counting before the load keeps, as here: finds, the occupied slots they compare and
 \ the doublings, counted exactly; none by a frozen table, which several tasks may find in
 \ at once; and with them how few slots a memo's finds compare when its keys (lib/memo.fs)
-\ differ only in their high bits. That a program without the word counts nothing is
-\ asked in tests/lib/htab.fs.
+\ differ only in their high bits, or in their second cell. That a program without the word
+\ counts nothing is asked in tests/lib/htab.fs.
 include ../support/tester.fs
 create htab-counting
 require ../../src/lib/memo.fs
@@ -37,4 +37,9 @@ T{ 1 1 m memo-init -> outcome-ok }T
 T{ 500 m spread m memo-count m finds-compared 3000 < -> 500 500 true }T
 m memo-free
 [then]
+\ The same of keys of two cells that differ only in the second: every cell of a key counts.
+: spread-2 ( n memo -- ) swap 0 ?do i 5 i 3 pick memo! drop loop drop ;
+T{ 2 1 m memo-init -> outcome-ok }T
+T{ 500 m spread-2 m memo-count m finds-compared 3000 < -> 500 500 true }T
+m memo-free
 bye
