@@ -201,6 +201,7 @@ bracket: tuple-signs ( )
 ' named-hole spelled ?:
 :noname ( "text ]lean" -- ) 1 rd rd-lean +! lean-closer lean-to lean-step ;
 spelled by-lean[
+: step-opener ( -- c-addr u ) s" by-lean[" ;
 
 \ ---- Signs of Lean's own source (Lean/Parser/Term.lean: arrow, subst): they take any
 \ term at their left, and at their right one that can hold the same sign again.

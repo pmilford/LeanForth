@@ -18,7 +18,7 @@
 
 base @ decimal
 require ./statement.fs
-require ../text/words.fs
+require ../text/step-words.fs
 
 bridge-open
 import: command-begin Lean.Syntax.getPos? ( stx canonical? -- option )

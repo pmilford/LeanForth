@@ -1,8 +1,8 @@
 \ Whether two of Lean's trees say the same (docs/design/LEANFORTH_TEXT.md, "What `round
 \ trip` means"): the same kinds, tokens and names, up to parentheses that only hold a term
 \ together, the arrow of `fun` (=> or ↦), and the parentheses of variables of one type
-\ that stand alone behind `fun`, `∀` or `∃`: ∀ x : A, p and ∀ (x : A), p. Places and
-\ comments are not compared. A `(` that makes a function of `·` is part of the term.
+\ that stand alone behind `fun`, `∀` or `∃`: ∀ x : A, p and ∀ (x : A), p; and up to `;`
+\ or a new line between two steps of a proof. Places and comments are not compared. A `(` that makes a function of `·` is part of the term.
 \
 \   same-tree? ( stx1 stx2 -- flag )   both borrowed
 \
@@ -22,6 +22,11 @@ lf-text-private set-current
 : arrow? ( leaf -- flag ) dup s" =>" atom-is? swap s" ↦" atom-is? or ;
 : same-leaf? ( leaf1 leaf2 -- flag )
   2dup one-leaf? if 2drop true exit then  arrow? swap arrow? and ;
+: no-separator? ( stx -- flag ) dup s" null" kind-is? swap children# 0= and ;
+: semicolon? ( stx -- flag )
+  dup scalar? over node? or if drop false else s" ;" atom-is? then ;
+: separates-alike? ( stx1 stx2 -- flag )   \ `;` and a new line
+  2dup semicolon? swap no-separator? and -rot no-separator? swap semicolon? and or ;
 : one-kind? ( node1 node2 -- flag ) 1 ctor-get swap 1 ctor-get name-eq 0<> ;
 : same-children? ( node1 node2 -- flag )
   over children# over children# <> if 2drop false exit then
@@ -74,7 +79,7 @@ lf-text-private set-current
 :noname ( stx1 stx2 -- flag )
   bare swap bare
   over scalar? over scalar? or if = exit then
-  over obj-tag over obj-tag <> if 2drop false exit then
+  over obj-tag over obj-tag <> if separates-alike? exit then
   dup node? if same-node? else same-leaf? then ; is same-tree?
 text-close
 bridge-close

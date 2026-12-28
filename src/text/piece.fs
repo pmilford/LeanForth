@@ -200,11 +200,11 @@ lf-text-private set-current
   dup piece-from @ r@ place-from !  dup piece-to @ r@ place-to !
   piece-raw @ r@ place-raw !  r> place-new ;
 : last-made ( u -- c-addr u ) >r pc pc-made slab-data + r@ - r> ;
-: >under ( c-addr u -- )   \ each - a _
-  bounds ?do i c@ [char] - = if [char] _ i c! then loop ;
+: byte-changed ( c-addr u from to -- )   \ each byte `from` to a byte `to`
+  2swap bounds ?do over i c@ = if dup i c! then loop 2drop ;
 : placed+ ( p -- )
   pc pc-fresh off  dup place+  dup piece-text made+
-  dup piece piece-under @ if piece-text nip last-made >under else drop then ;
+  dup piece piece-under @ if piece-text nip last-made [char] - [char] _ byte-changed else drop then ;
 : line-begun ( n -- ) newline+ blanks+ pc pc-fresh on ;
 : past-block ( -- n ) pc pc-column @ 1+ ;   \ a column that ends no line of the block
 : own-column ( p -- n ) piece-place drop column ;

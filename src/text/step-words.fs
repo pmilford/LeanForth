@@ -1,0 +1,358 @@
+\ The steps of a proof of a Lean file as words of a LeanForth text, from Lean's tree (docs/
+\ design/LEANFORTH_TEXT.md, section 4; docs/user/LF_TEXT.md, "Steps"). The way back is
+\ steps.fs. Untrusted, as words.fs, whose words these are.
+\
+\ A step whose kind of node has a shape of its own stands in the table step-forms. Any
+\ other is written by its parts: its first word, then a value, a value behind `using`, a
+\ list between [ ], settings, `at`: these are what a word by-NAME can say. What has other
+\ parts, or a part no word can say, is one Lean text: by-lean[ ... ]lean.
+\ A block stands on lines of its own, two columns further in; one short step that has no
+\ steps in it stays in the line. The names that steps bring are noted as the reader does.
+\
+\   step-out ( stx -- )     one step          steps-lines ( items n -- )  a block's, at n
+\   proof-out ( stx -- )    `by` behind `:=`  (both of words.fs's table: byTactic, calc)
+\
+\ Example, inside command-words:  tree step-out    \ writes  x double by-exact
+\
+\ State: the records of words.fs, read.fs and write.fs. Recursion as deep as the tree.
+
+base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
+require ./words.fs
+
+bridge-open
+text-open
+lf-text-private set-current
+name-table: step-forms
+
+\ ---- Blocks.
+: seq-items ( tacticSeq -- items )   \ step, separator, step ..
+  0 child-of dup s" tacticSeq1Indented" kind-is? 0= ?words  0 child-of ;
+: lean-step-out ( stx -- ) step-opener lean-behind ;
+: step-out ( stx xt -- ) ['] lean-step-out in-words-or ;
+defer step-form ( stx -- xt )
+: one-step ( stx -- ) dup step-form step-out ;
+: steps-lines ( items n -- )
+  {: items n :} items children# 0 ?do
+    items i child-of dup n line-for one-step 2 +loop ;
+: indent ( -- n ) wr wr-indent @ ;
+\ Whether a block stays in the line: one step without steps in it, and short.
+40 constant short-step
+defer holds-steps? ( stx -- flag )
+:noname ( stx -- flag )
+  dup s" tacticSeq" kind-is? if drop true exit then ['] holds-steps? any-child? ;
+is holds-steps?
+: in-line? ( items -- flag )
+  dup children# 1 <> if drop false exit then  0 child-of
+  dup holds-steps? if drop false exit then  span-of swap - short-step < ;
+\ The steps, up to the word that closes them; the names they bring end there.
+: block-out ( tacticSeq -- )
+  seq-items locals# indent {: items names n :}
+  items in-line? if items 0 child-of one-step
+  else items n 2 + steps-lines  n fresh-line then
+  names rd rd-locals slab-cut ;
+: closed-block ( tacticSeq -- ) block-out ['] steps-ended say ;
+: by-out ( stx -- ) ['] steps-begun say  1 child-of closed-block ;
+term-forms ' by-out has-words byTactic
+:noname ( stx -- )
+  ['] steps-begun say  1 child-of seq-items 2 steps-lines ; is proof-out
+
+\ ---- The parts of a step: those of a list or of a node around settings, each by itself.
+: atom-child? ( stx i c-addr u -- flag )
+  2>r child-of dup scalar? over node? or if 2r> 2drop drop false else 2r> atom-is? then ;
+: rules? ( part -- flag )
+  dup s" term[_]" kind-is? if drop false else 0 s" [" atom-child? then ;
+: using? ( part -- flag ) 0 s" using" atom-child? ;
+: location? ( part -- flag ) s" location" kind-is? ;
+: setting-part? ( part -- flag )
+  dup s" posConfigItem" kind-is? swap s" negConfigItem" kind-is? or ;
+: around? ( part -- flag )
+  dup s" null" kind-is? over s" optConfig" kind-is? or over s" configItem" kind-is? or
+  over s" valConfigItem" kind-is? or over s" discharger" kind-is? or
+  swap s" simpaArgsRest" kind-is? or ;
+: one-part? ( part -- flag )
+  dup rules? over using? or over location? or swap around? 0= or ;
+: parts-each ( i*x xt stx -- j*x )   \ xt ( i*x part -- j*x )
+  {: xt stx :}  stx children# 0 ?do
+    stx i child-of dup scalar? if drop else
+      dup one-part? if xt execute else xt swap recurse then then loop ;
+: found-part ( xt found part -- xt found' )
+  over if drop exit then  nip 2dup swap execute 0= if drop 0 then ;
+: part-seek ( stx xt -- part | 0 )
+  0 rot ['] found-part swap parts-each nip ;
+: term-part? ( part -- flag )
+  dup operand? 0= if drop false exit then
+  dup rules? over using? or over location? or swap setting-part? or 0= ;
+: only? ( part -- flag )
+  dup operand? if drop false else s" only" atom-is? then ;
+: ?part ( first n part -- first n' )   \ no words for one that no word can say
+  dup operand? if term-part? if 1+ then exit then
+  dup only? if drop exit then  2 pick <> ?words ;
+: ?parts ( stx -- )   \ its first word, and one value at most
+  dup ['] any-leaf first-leaf 0 rot ['] ?part swap parts-each nip 1 > ?words ;
+
+\ ---- by-NAME.
+: ending? ( c-addr u -- flag )   \ one that the reader would take for more than a name
+  2dup s" _only" text-ends? >r s" _using" text-ends? r> or ;
+: ?tactic ( c-addr u -- c-addr u )
+  2dup tactic-name? 0= ?words  2dup [char] - byte-scan nip ?words  2dup ending? ?words ;
+: by-name-out ( c-addr u -- )
+  ?tactic s" by-" word-out  tuck out+
+  >r text-made + r@ - r> [char] _ [char] - byte-changed ;
+: tactic-text ( stx -- c-addr u ) ['] any-leaf first-leaf leaf-text ;
+: tactic-out ( stx -- ) tactic-text by-name-out ;
+: names-begun ( stx -- ) tactic-out s" [" out+ ;
+
+\ ---- Lists of rules. A name alone has a tick, unless it is one of the proof's own.
+: lone-name-out ( stx -- )
+  leaf-text ?one-name 2dup variable? 0= if ['] next-name say then word-out ;
+: rule-term ( stx -- ) bare dup ident? if lone-name-out else term-out then ;
+: arrow-rule ( arrow term -- )
+  rule-term children# if ['] leftward say then ;
+: rewrite-rule ( stx -- ) dup 0 child-of swap 1 child-of arrow-rule ;
+: simp-rule ( stx -- )
+  dup 0 child-of children# ?words  dup 1 child-of swap 2 child-of arrow-rule ;
+: erased-rule ( stx -- )
+  1 child-of bare dup ident? 0= ?words  ['] erased say leaf-text ?one-name word-out ;
+: star-rule ( stx -- ) drop ['] all-hypotheses say ;
+: grind-rule ( stx -- )
+  0 child-of dup s" grindLemma" kind-is? 0= ?words
+  dup 0 child-of children# ?words  1 child-of rule-term ;
+name-table: rule-forms
+rule-forms ' rewrite-rule has-words rwRule
+rule-forms ' simp-rule has-words simpLemma
+rule-forms ' erased-rule has-words simpErase
+rule-forms ' star-rule has-words simpStar
+rule-forms ' grind-rule has-words grindParam
+: rule-out ( stx -- )
+  dup node? if dup kind-text rule-forms name-table-value else 0 then
+  ?dup if in-words-or-lean else rule-term then ;
+: rules-out ( part|0 -- ) ?dup if 1 child-of ['] rule-out items-each then ;
+
+\ ---- at[ h ].
+: place-out ( stx -- )
+  bare dup ident? 0= if dup s" locationType" kind-is? 0= ?words then
+  ['] leaf-out swap leaves-each ;
+: places-out ( locationHyp -- )
+  dup 0 child-of dup children# 0 ?do dup i child-of place-out loop drop
+  1 child-of dup scalar? if drop else ['] leaf-out swap leaves-each then ;
+: located-out ( part|0 -- )
+  ?dup 0= if exit then  ['] located say  1 child-of
+  dup s" locationHyp" kind-is? if places-out else drop s" *" word-out then
+  ['] list-closed say ;
+
+\ ---- A step by its parts.
+\ (+contextual is written as it stands.)
+: setting-out ( part -- ) dup setting-part? if stx-text word-out else drop then ;
+: lists-out ( stx -- )   \ `[`, settings and rules, `]`; nothing where it has neither
+  dup ['] rules? part-seek over ['] setting-part? part-seek {: stx rules setting :}
+  rules setting or 0= if exit then
+  s" [" out+  ['] setting-out stx parts-each  rules rules-out  ['] list-closed say ;
+: value-before ( stx -- using? )   \ its value, and whether it stands behind `using`
+  dup ['] term-part? part-seek swap ['] using? part-seek {: term using :}
+  term 0<> using 0<> and ?words
+  term if term term-out then  using if using 1 child-of term-out then  using 0<> ;
+: generic-out ( stx -- )
+  dup ?parts  dup value-before {: stx behind? :}  stx tactic-out
+  stx ['] only? part-seek if s" -only" out+ then  behind? if s" -using" out+ then
+  stx lists-out  stx ['] location? part-seek located-out ;
+:noname ( stx -- xt )
+  dup node? 0= ?words  kind-text step-forms name-table-value ?dup 0= if ['] generic-out then ;
+is step-form
+
+\ ---- Steps with names behind them.
+: known-name-out ( stx -- ) dup ident? 0= ?words  leaf-text ?one-name word-out ;
+: names-listed ( stx -- )
+  dup names-begun  dup 1 child-of dup children# 0 ?do dup i child-of known-name-out loop
+  drop ['] list-closed say  ['] location? part-seek located-out ;
+step-forms ' names-listed has-words unfold
+step-forms ' names-listed has-words delta
+: one-or-names ( stx -- )
+  dup 1 child-of children# 1 = if generic-out else names-listed then ;
+step-forms ' one-or-names has-words subst
+step-forms ' one-or-names has-words clear
+step-forms ' one-or-names has-words revert
+
+\ ---- Patterns.
+: pattern-bare ( stx -- stx' )   \ without what only holds one pattern
+  begin bare dup s" one" kind-is? while 0 child-of repeat ;
+defer pattern-out ( stx -- )
+: new-name-out ( c-addr u -- )
+  2dup no-name? 0= if ?one-name 2dup local+ then word-out ;
+: fields-out ( items -- ) s" <<" word-out ['] pattern-out items-each s" >>" word-out ;
+: bars? ( stx -- flag ) s" rcasesPatMed" kind-is? ;
+: bars-out ( items -- )
+  dup children# 0 ?do i if s" |" word-out then
+    dup i child-of pattern-bare dup bars? ?words pattern-out 2 +loop drop ;
+:noname ( stx -- )
+  pattern-bare
+  dup s" tuple" kind-is? over s" anonymousCtor" kind-is? or if 1 child-of fields-out exit then
+  dup bars? if 0 child-of bars-out exit then
+  dup leaves# 1 <> ?words  ['] any-leaf first-leaf leaf-text new-name-out ; is pattern-out
+: all-patterns ( stx -- )   \ by-intro: x, by-rintro[ x << a b >> ]
+  dup 1 child-of dup children# 0= if drop generic-out exit then
+  dup children# 1 = if dup 0 child-of pattern-bare
+    dup leaves# 1 = if nip swap tactic-out s" :" out+ pattern-out exit then drop then
+  swap names-begun  dup children# 0 ?do dup i child-of pattern-out loop drop
+  ['] list-closed say ;
+: ?nothing-behind ( stx -- stx ) dup 2 child-of leaves# ?words ;
+: patterns-alone ( stx -- ) ?nothing-behind all-patterns ;
+step-forms ' patterns-alone has-words intro
+step-forms ' patterns-alone has-words intros
+step-forms ' patterns-alone has-words rintro
+step-forms ' patterns-alone has-words ext
+step-forms ' patterns-alone has-words tacticFunext___
+step-forms ' patterns-alone has-words renameI
+: ?plain-target ( targets -- term )   \ one, without `h :`
+  dup children# 1 <> ?words  0 child-of  dup 0 child-of children# ?words  1 child-of ;
+: taken-apart-out ( stx -- )
+  dup 2 child-of children# 0= ?words
+  dup 1 child-of ?plain-target term-out  s" by-rcases[" word-out
+  2 child-of 1 child-of pattern-out  ['] list-closed say ;
+step-forms ' taken-apart-out has-words rcases
+: obtained-out ( stx -- )
+  ?nothing-behind  dup 3 child-of dup children# 0= ?words
+  1 child-of dup children# 1 <> ?words 0 child-of term-out  s" by-obtain[" word-out
+  1 child-of dup children# 0= ?words 0 child-of pattern-out  ['] list-closed say ;
+step-forms ' obtained-out has-words obtain
+
+\ ---- Alternatives.
+: tag-out ( group -- )   \ inl, @inl, _
+  dup leaves# 1 = if ['] any-leaf first-leaf leaf-text
+    2dup anonymous? 0= if ?one-name then else stx-text 2dup all-explicit? 0= ?words then
+  word-out ;
+: case-name-out ( leaf -- ) leaf-text 2dup s" @" compare 0= ?words new-name-out ;
+: names-of-case ( names -- ) ['] case-name-out swap leaves-each  s" =>" word-out ;
+: ?steps-behind ( null -- tacticSeq )
+  dup 0 s" =>" atom-child? 0= ?words  1 child-of dup s" tacticSeq" kind-is? 0= ?words ;
+\ (More than one of `| a | b =>` has no words yet.)
+: alternative-out ( stx n -- )
+  over swap line-for  indent locals# {: alt n names :}
+  alt 0 child-of dup children# 1 <> ?words 0 child-of
+  ['] alternative say  dup 1 child-of tag-out  2 child-of names-of-case
+  alt 1 child-of ?steps-behind seq-items
+  dup in-line? if 0 child-of one-step else n 2 + steps-lines then
+  names rd rd-locals slab-cut ;
+: alternatives-out ( inductionAlts -- )   \ and by-end
+  dup 1 child-of leaves# ?words  indent {: alts n :}
+  alts 2 child-of dup children# 0 ?do dup i child-of n alternative-out loop drop
+  n fresh-line  ['] steps-ended say ;
+: eliminator-out ( null -- )
+  dup children# 0= if drop exit then
+  ['] using-name say  1 child-of known-name-out ;
+: generalized-out ( null -- )
+  dup children# 0= if drop exit then
+  ['] generalized say  1 child-of dup children# 0 ?do dup i child-of known-name-out loop drop
+  ['] list-closed say ;
+: cases-out ( stx k -- )   \ k: the part that has the alternatives
+  over 1 child-of ?plain-target term-out  over tactic-out
+  2dup child-of children# if s" -with" out+ then
+  over 2 child-of eliminator-out
+  dup 4 = if over 3 child-of generalized-out then
+  child-of dup children# if 0 child-of alternatives-out else drop then ;
+: cases-step ( stx -- ) 3 cases-out ;
+: induction-step ( stx -- ) 4 cases-out ;
+step-forms ' cases-step has-words cases
+step-forms ' induction-step has-words induction
+
+\ ---- Steps with steps in them.
+: goal-out ( stx -- ) ['] goal-begun say  1 child-of block-out  ['] goal-ended say ;
+step-forms ' goal-out has-words cdot
+: group-out ( stx -- ) ['] group-begun say  1 child-of closed-block ;
+step-forms ' group-out has-words paren
+: steps-within ( stx -- ) dup tactic-out  1 child-of closed-block ;
+step-forms ' steps-within has-words allGoals
+step-forms ' steps-within has-words anyGoals
+step-forms ' steps-within has-words tacticTry_
+step-forms ' steps-within has-words tacticRepeat_
+step-forms ' steps-within has-words focus
+: names-and-steps ( names stx k -- )   \ k: the part with the steps
+  locals# {: stx k names :}  names-of-case
+  stx k child-of closed-block  names rd rd-locals slab-cut ;
+: case-out ( stx -- )
+  dup 1 child-of dup children# 1 <> ?words  0 child-of  ['] case-begun say
+  dup 0 child-of tag-out  1 child-of swap 3 names-and-steps ;
+step-forms ' case-out has-words case
+: next-out ( stx -- ) ['] next-begun say  dup 1 child-of swap 3 names-and-steps ;
+step-forms ' next-out has-words tacticNext_=>_
+: then-out ( stx -- )
+  dup 0 child-of one-step  ['] then-step say
+  2 child-of dup s" tactic_<;>_" kind-is? ?words one-step ;
+step-forms ' then-out has-words tactic_<;>_
+\ (All steps behind `classical` are its own, in Lean's tree.)
+: classical-out ( stx -- )
+  dup tactic-out  1 child-of seq-items indent steps-lines ;
+step-forms ' classical-out has-words tacticClassical_
+: rwa-at-out ( stx -- )
+  dup tactic-out s" [" out+  dup 1 child-of rules-out ['] list-closed say
+  ['] located say  3 child-of known-name-out  ['] list-closed say ;
+step-forms ' rwa-at-out has-words rwaAt
+
+\ ---- by_cases h : p, and chains.
+: by-cases-out ( stx -- )
+  dup 1 child-of dup children# 0= if drop generic-out exit then
+  swap 2 child-of term-out  ['] by-cases-named say 0 child-of leaf-text new-name-out ;
+step-forms ' by-cases-out has-words tacticBy_cases_:_
+: chain-line ( relation proof n -- )
+  2 pick swap line-for  swap term-out  term-out ;
+: chain-lines ( calcSteps -- )
+  indent dup {: steps n back :}  n 2 + to n
+  steps 0 child-of dup 1 child-of dup children# 0= ?words
+  1 child-of swap 0 child-of swap n chain-line
+  steps 1 child-of dup children# 0 ?do
+    dup i child-of dup 0 child-of swap 2 child-of n chain-line loop drop
+  back fresh-line  ['] list-closed say ;
+: chain-out ( stx -- ) ['] chain-begun say  1 child-of chain-lines ;
+term-forms ' chain-out has-words calc
+: by-chain-out ( stx -- ) ['] by-chain-begun say  1 child-of chain-lines ;
+step-forms ' by-chain-out has-words calcTactic
+
+\ ---- have, let and such.
+: let-name ( letDecl -- c-addr u )   \ _ where there is none
+  0 child-of dup s" letIdDecl" kind-is? 0= ?words
+  0 child-of 0 child-of dup ident? if leaf-text ?one-name exit then
+  s" hygieneInfo" kind-is? 0= ?words s" _" ;
+: let-part ( letDecl i -- stx ) swap 0 child-of swap child-of ;
+: let-type ( letDecl -- T | missing )
+  2 let-part dup children# if 0 child-of then 1 child-of ;
+: let-value ( letDecl -- stx ) 4 let-part ;
+: name-had ( c-addr u -- ) 2dup anonymous? if 2drop else local+ then ;
+: short-let ( letDecl c-addr u -- )   \ T e by-have: h, e by-have:= h; c-addr u is `have`
+  {: d a u :}  d 1 let-part children# ?words
+  d let-type dup scalar? 0= {: T typed? :}
+  typed? if T term-out then  d let-value term-out
+  a u by-name-out  typed? if s" :" else s" :=" then out+
+  d let-name 2dup word-out name-had ;
+: fact-binders ( binders -- ) dup children# 0 ?do dup i child-of binder-out loop drop ;
+: fact-value ( stx n -- )
+  over s" byTactic" kind-is? 0= if drop ['] either-assigned say term-out exit then
+  {: v n :}  v 1 child-of seq-items  dup in-line? 0= if n fresh-line then
+  ['] either-assigned say ['] steps-begun say
+  dup in-line? if 0 child-of one-step else n 2 + steps-lines n fresh-line then ;
+: fact-out ( letDecl -- )
+  indent locals# {: d n names :}
+  ['] fact say  d let-name word-out  d 1 let-part fact-binders
+  d let-type dup scalar? if drop else term-out then
+  d let-value n fact-value  names rd rd-locals slab-cut
+  ['] either-ended say  d let-name 2dup word-out name-had ;
+: fact? ( letDecl -- flag )
+  dup 1 let-part children# 0<> swap let-value s" byTactic" kind-is? or ;
+: have-out ( stx -- )
+  dup 1 child-of leaves# ?words  2 child-of
+  dup fact? if fact-out else s" have" short-let then ;
+step-forms ' have-out has-words tacticHave__
+: let-out ( stx -- )   \ let, haveI, letI
+  dup 1 child-of leaves# ?words  dup 2 child-of swap tactic-text short-let ;
+step-forms ' let-out has-words tacticLet__
+step-forms ' let-out has-words tacticHaveI__
+step-forms ' let-out has-words tacticLetI__
+: replace-out ( stx -- ) 1 child-of s" replace" short-let ;
+step-forms ' replace-out has-words replace
+
+\ ---- ?x
+: hole-out ( stx -- )
+  1 child-of dup ident? if ['] named-hole say leaf-text ?one-name word-out
+  else drop s" ?_" word-out then ;
+term-forms ' hole-out has-words syntheticHole
+text-close
+bridge-close
+base !   \ the BASE this file was loaded with

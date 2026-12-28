@@ -142,7 +142,15 @@ defer cdot-in? ( stx -- flag )
   dup holds-cdots? if drop false else ['] cdot-in? any-child? then ; is cdot-in?
 : needless? ( stx -- flag )   \ parentheses that only hold together
   dup s" paren" kind-is? if 1 child-of cdot-in? 0= else drop false then ;
-: bare ( stx -- stx' ) begin dup needless? while 1 child-of repeat ;
+\ Lean wraps each pattern of rcases twice, for a type and for bars that are not there.
+: wrapped-pattern? ( stx -- flag )
+  dup s" rcasesPatLo" kind-is? if 1 child-of children# 0= exit then
+  dup s" rcasesPatMed" kind-is? if 0 child-of children# 1 = else drop false then ;
+: pattern-within ( stx -- stx' )
+  0 child-of dup s" null" kind-is? if 0 child-of then ;
+: bare ( stx -- stx' )
+  begin dup needless? if 1 child-of true else
+    dup wrapped-pattern? if pattern-within true else false then then while repeat ;
 : unwrapped ( stx -- stx' ) begin dup s" paren" kind-is? while 1 child-of repeat ;
 : binds-first? ( stx -- flag )
   dup s" depArrow" kind-is? if drop true exit then

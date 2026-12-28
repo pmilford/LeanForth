@@ -80,9 +80,10 @@ end-structure
 : by-line? ( c-addr u -- flag ) 2dup text-line-end drop nip s" by" compare 0= ;
 : column-of ( from c-addr u -- n )
   by-line? if drop 0 else ww ww-text 2@ drop column-in then ;
-: lean-out ( stx -- )
-  span-of 2dup comments-in-lean  2dup lean-between 2swap drop >r
-  2dup r> -rot column-of lean-words-out ;
+: lean-behind ( stx opener-addr opener-u -- )
+  2>r span-of 2dup comments-in-lean  2dup lean-between 2swap drop >r
+  2dup r> -rot column-of 2r> lean-words-out ;
+: lean-out ( stx -- ) lean-opener lean-behind ;
 
 \ ---- A term: its words, or Lean's.
 name-table: term-forms
@@ -122,11 +123,13 @@ defer term-out ( stx -- )
 : term-form ( stx -- xt | 0 )
   dup ident? if drop ['] ident-out exit then  dup node? 0= if drop 0 exit then
   dup kind-text term-forms name-table-value ?dup if nip else shaped-form then ;
-: in-words-or-lean ( stx xt -- )
-  locals# text-made nip {: stx xt names at :}
+\ xt ( stx -- ), and where it has no words lean-xt ( stx -- ).
+: in-words-or ( stx xt lean-xt -- )
+  locals# text-made nip {: stx xt lean-xt names at :}
   stx xt catch dup 0= if drop exit then
   dup no-words <> if throw then 2drop
-  names rd rd-locals slab-cut  at text-back  stx lean-out ;
+  names rd rd-locals slab-cut  at text-back  stx lean-xt execute ;
+: in-words-or-lean ( stx xt -- ) ['] lean-out in-words-or ;
 :noname ( stx -- )
   bare dup term-form ?dup if in-words-or-lean else lean-out then ; is term-out
 \ The items of a list with commas between them.
@@ -372,11 +375,13 @@ term-forms ' within-out has-words term∃__,_
   dup 0 child-of variables-out
   dup signature-type dup scalar? if drop else dup 2 line-for term-out then
   0 child-of explicit-in rd rd-explicit ! ;
-\ `:= value`, and nothing behind the value.
+\ `:= value`, and nothing behind the value. A proof by steps ends with the declaration.
+defer proof-out ( stx -- )   \ step-words.fs
 : value-out ( stx -- )
   dup s" declValSimple" kind-is? 0= ?words
   dup 2 child-of leaves# over 3 child-of leaves# or ?words
-  dup 1 child-of 0 line-for  ['] either-assigned say  2 wr wr-indent !  1 child-of term-out ;
+  dup 1 child-of 0 line-for  ['] either-assigned say  2 wr wr-indent !
+  1 child-of dup s" byTactic" kind-is? if proof-out else term-out then ;
 : end-word-out ( c-addr u -- )
   0 fresh-line max-n comments-before  ['] either-ended say word-out ;
 : signature+value-out ( stx n -- )   \ its parts from the n-th on

@@ -118,8 +118,9 @@ lf-text-private set-current
 : lean-length ( c-addr u -- n ) 2dup one-line? if utf8-count 12 + else 2drop 5 then ;
 lf-text set-current
 : word-out ( c-addr u -- ) 2dup utf8-count ?room-for out+ ;
-: lean-words-out ( c-addr u column -- )
-  >r 2dup lean-length ?room-for opener-out r> lean-between-out
+\ (opener: lean[ or by-lean[, for a term or for a step.)
+: lean-words-out ( c-addr u column opener-addr opener-u -- )
+  2>r >r 2dup lean-length ?room-for r> 2r> out+ lean-between-out
   line-begun? if wr wr-indent @ spaces-out then closer-out ;
 lf-text-private set-current
 
