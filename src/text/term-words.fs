@@ -18,26 +18,10 @@ lf-text-private set-current
 : if-out ( stx -- ) ['] if-words scoped-out ;
 term-forms ' if-out has-words termDepIfThenElse
 
-\ ---- let x : T := e; body, and have. A pair can have the name's place.
-: let-pattern ( letDecl -- pattern type value )
-  0 child-of dup s" letPatDecl" kind-is? 0= ?words
-  dup 0 child-of dup odd-part? ?words  over 2 child-of rot 4 child-of ;
-: simple-let ( letDecl -- name type value )
-  dup 1 let-part children# ?words
-  dup 0 child-of 0 child-of  over 2 let-part  rot let-value ;
-: let-parts ( letDecl -- name type value )
-  dup 0 child-of s" letIdDecl" kind-is? if simple-let else let-pattern then ;
-\ (Lean's own `_` for a name, `let _ := e`, has no words: _ stands for none.)
-: bound-name-out ( name -- )   \ a letId, or a pattern
-  dup s" letId" kind-is? if 0 child-of then  dup s" hole" kind-is? ?words
-  dup s" hygieneInfo" kind-is? if drop s" _" word-out exit then  untyped-part ;
-: let-opened ( letDecl c-addr u -- )   \ c-addr u: let or have
-  2>r let-parts {: name type value :}  type children# {: typed? :}
-  typed? if type 0 child-of 1 child-of above-out then  value above-out
-  2r> word-out typed? if s" :" else s" :=" then out+  name bound-name-out ;
+\ ---- let x : T := e; body, and have.
 : let-words ( stx -- )
   dup 1 child-of leaves# ?words
-  dup 2 child-of over head-text let-opened  4 child-of operand-out
+  dup 2 child-of over head-text ['] word-out let-opened  4 child-of operand-out
   ['] let-ended closing-say ;
 : let-term-out ( stx -- ) ['] let-words scoped-out ;
 term-forms ' let-term-out has-words let
@@ -62,6 +46,14 @@ term-forms ' show-out has-words show
   dup 1 child-of dup children# if 0 child-of ['] inner-out items-each else drop then
   2 child-of 0 child-of ['] struct-field-out items-each  ['] list-closed closing-say ;
 term-forms ' struct-out has-words structInst
+
+\ ---- e |>.f, and e |>.f[ a b ]
+: pipe-out ( stx -- )
+  dup 3 child-of leaves# ?words
+  dup 0 child-of operand-out  s" |>." word-out  dup 2 child-of stx-text out+
+  4 child-of dup children# 0= if drop exit then
+  s" [" out+  ['] inner-out children-each  ['] list-closed closing-say ;
+term-forms ' pipe-out has-words pipeProj
 text-close
 bridge-close
 base !   \ the BASE this file was loaded with

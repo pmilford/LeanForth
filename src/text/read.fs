@@ -250,7 +250,8 @@ defer variable-taken ( -- p )   \ open.fs: the newest one, no more open
   2dup s" ." string-prefix? 0= if 2drop false exit then  1 /string
   2dup decimal-digits? if 2drop true else name? then ;
 : joins-field? ( p c-addr u -- flag )
-  1 /string decimal-digits? if drop false else first-part 0= then ;
+  1 /string decimal-digits? if drop false exit then
+  dup first-part if drop false else piece-text s" ·" lfa-token= 0= then ;
 : field-value ( v c-addr u -- v )
   ?open {: a u :}  1 ?values  dup a u joins-field?
   if parenthesized else level-max level-max placed then
@@ -336,13 +337,15 @@ defer row-word? ( c-addr u -- flag )
 : spelling ( c-addr u -- xt | 0 ) lf-spellings name-table-value ;
 \ by-NAME, and a setting in the list of a step: +contextual.
 defer step-token ( i*v c-addr u -- j*v true | c-addr u false )   \ steps.fs
+\ e |>.f
+defer term-token ( i*v c-addr u -- j*v true | c-addr u false )   \ terms.fs
 \ What a token is that no row of the table spells.
 : stands-alone? ( c-addr u -- flag ) 2dup decimal-digits? >r all-explicit? r> or ;
 : notation? ( c-addr u -- flag )
   2dup with-universes? if 2drop false exit then
   2dup row-word? if 2drop true else odd-name? then ;
 : other-value ( i*v c-addr u -- j*v )
-  step-token if exit then
+  step-token if exit then  term-token if exit then
   2dup stands-alone? if 2drop itself exit then
   2dup notation? if notation-value exit then  2dup name? if name-value exit then
   2dup field? if field-value else sign-value then ;

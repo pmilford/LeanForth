@@ -52,5 +52,8 @@ defer pattern ( c-addr u -- p )
   2drop  n 0= s" a name must stand between the brackets" ?refuse ;
 : untyped ( "x" -- ) ['] one-untyped bare-opened ;
 : untyped-all ( "names ]" -- ) ['] untyped-to bare-opened ;
+\ The name of have and let: a pair can have its place, and _ stands for none.
+: name-pair-or-none ( p "x" -- p )
+  next-token 2dup anonymous? if 2drop else names-or-pattern then ;
 text-close
 base !   \ the BASE this file was loaded with

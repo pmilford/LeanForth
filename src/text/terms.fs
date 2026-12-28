@@ -40,11 +40,9 @@ bracket: let-signs let: in
   s" then" +sign a +alone s" else" +sign b +alone ;
 
 \ let x : T := e ; body. The name can be a pair, 1 let:= << a b >>, or _ for none.
-: name-pair-or-none ( p "x" -- p )
-  next-token 2dup anonymous? if 2drop else names-or-pattern then ;
 : let-begun ( T e c-addr u "x" -- )
   {: a u :}  ?open s" a type and a value stand before this word," 2 ?at-most 2 ?values
-  locals# {: T e before :}  a u open-headed name-or-none T typed e is-value
+  locals# {: T e before :}  a u open-headed name-pair-or-none T typed e is-value
   s" ;" +sign  before let-signs part-opened ;
 : valued-let-begun ( e c-addr u "x" -- )
   {: a u :}  ?type  locals# {: e before :}  a u open-headed name-pair-or-none e is-value
@@ -57,5 +55,21 @@ bracket: let-signs let: in
 : shown ( e T -- v )   \ show
   ?open 2 ?values {: e T :}  s" show" open-headed T +alone
   e steps? 0= if s" from" +sign then  e +alone ;
+
+\ e |>.f and e |>.f[ a b ]: Lean's own, whose left side is all that stands before it.
+bracket: pipe-signs |>. ]
+: pipe-head ( e c-addr u -- p )   \ the text behind |>.
+  rot 0 0 placed 0 closed whole swap part+  s" |>." +sign  -rot
+  here-place token glued part+ ;
+: pipe ( e c-addr u -- | v )
+  {: a u :}  ?type  a u 3 /string  2dup s" [" text-ends? 0= if pipe-head exit then
+  1- pipe-head pipe-signs list-open ;
+: pipe-ended? ( i*v -- v true | i*v false )   \ ]
+  pipe-signs newest-is? 0= if false exit then
+  values 0= s" an argument is missing before this word" ?refuse
+  0 closed whole values 1- 0 ?do swap argument-before +part loop
+  newest op-head @ newest-forgotten swap part+ true ;
+:noname ( i*v c-addr u -- j*v true | c-addr u false )
+  2dup s" |>." string-prefix? if pipe true else false then ; is term-token
 text-close
 base !   \ the BASE this file was loaded with

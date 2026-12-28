@@ -284,6 +284,7 @@ step-forms ' then-out has-words tactic_<;>_
 : classical-out ( stx -- )
   dup tactic-out  1 child-of seq-items indent steps-lines ;
 step-forms ' classical-out has-words tacticClassical_
+step-forms ' classical-out has-words classical
 : rwa-at-out ( stx -- )
   dup tactic-out s" [" out+  dup 1 child-of rules-out ['] list-closed say
   ['] located say  3 child-of known-name-out  ['] list-closed say ;
@@ -317,11 +318,26 @@ step-forms ' by-chain-out has-words calcTactic
   2 let-part dup children# if 0 child-of then 1 child-of ;
 : let-value ( letDecl -- stx ) 0 child-of dup children# 1- child-of ;   \ or its cases
 defer cases-below ( matchAlts n -- )   \ arm-words.fs
+\ The name can be a pair: have ⟨a, b⟩ := h.
+: let-pattern ( letDecl -- pattern type value )
+  0 child-of dup s" letPatDecl" kind-is? 0= ?words
+  dup 0 child-of dup odd-part? ?words  over 2 child-of rot 4 child-of ;
+: simple-let ( letDecl -- name type value )
+  dup 1 let-part children# ?words
+  dup 0 child-of 0 child-of  over 2 let-part  rot let-value ;
+: let-parts ( letDecl -- name type value )
+  dup 0 child-of s" letIdDecl" kind-is? if simple-let else let-pattern then ;
+\ (Lean's own `_` for a name, `let _ := e`, has no words: _ stands for none.)
+: bound-name-out ( name -- )   \ a letId, or a pattern
+  dup s" letId" kind-is? if 0 child-of then  dup s" hole" kind-is? ?words
+  dup s" hygieneInfo" kind-is? if drop s" _" word-out exit then  untyped-part ;
 : name-had ( c-addr u -- ) 2dup anonymous? if 2drop else local+ then ;
-: short-let ( letDecl c-addr u -- )   \ T e by-have: h, e by-have:= h; c-addr u is `have`
-  {: d a u :}  d 1 let-part children# ?words
-  d let-type dup scalar? if drop s" :=" else above-out s" :" then
-  d let-value above-out  a u by-name-out out+  d let-name 2dup word-out name-had ;
+\ T e by-have: h, e by-have:= h; xt ( c-addr u -- ) writes the word `have` as it is here.
+: let-opened ( letDecl c-addr u xt -- )
+  {: a u xt :}  let-parts {: name type value :}
+  type children# if type 0 child-of 1 child-of above-out s" :" else s" :=" then
+  value above-out  a u xt execute out+  name bound-name-out ;
+: short-let ( letDecl c-addr u -- ) ['] by-name-out let-opened ;
 : fact-binders ( binders -- ) ['] binder-out children-each ;
 : assigned-steps ( items n -- )   \ := by and the steps
   over in-line? if

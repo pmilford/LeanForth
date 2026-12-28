@@ -50,14 +50,14 @@ T{ s" def f := fun[ | a => fun[ | b => a ] | c => [ c ] ] end f"
 \ ---- where.
 T{ s" instance i a where field x := 1 field f var: y b explicit: z a := y end i"
    s" instance i : a where~ x := 1~ f y ( z : b ) : a := y" reads -> true }T
-T{ s" def d a where end d" s" def d : a where " reads -> true }T
+T{ s" def d a where end d" s" def d : a where" reads -> true }T
 T{ s" def d a where field f | 0 => 1 | n => n field g a := by by-rfl field h := by by-rfl end d"
    s" def d : a where~ f~  | 0 => 1~  | n => n~ g : a := by~  rfl~ h := by~  rfl" reads -> true }T
 
 \ ---- struct[
 T{ s" def f := struct[ field a := 1 field b ] end f" s" def f := {~ a := 1 ,~ b }" reads -> true }T
 T{ s" def f := struct[ a b field a := 1 ] double end f" s" def f := double { a , b with~ a := 1 }" reads -> true }T
-T{ s" def f := struct[ ] end f" s" def f := {  }" reads  s" def f := struct[ field f var: x := x ] end f" s" def f := {~ f x := x }" reads -> true true }T
+T{ s" def f := struct[ ] end f" s" def f := { }" reads  s" def f := struct[ field f var: x := x ] end f" s" def f := {~ f x := x }" reads -> true true }T
 T{ s" def f := struct[ field f var: x field a := 1 ] end f" s" ':=' and a value are missing" refused-with -> 32 true }T
 T{ s" def f := struct[ field a := 1 b ] end f" s" this value is left over: one value stands behind a field" refused-with -> 28 true }T
 T{ s" def f := struct[ field a := 1 end f" s" a bracket is not closed" refused-with nip -> true }T
@@ -71,6 +71,13 @@ T{ s" def f := a 1 have: _ b in end f" s" def f := have : a := 1 ; b" reads  s" 
 T{ s" def f := 1 a show end f" s" def f := show a from 1" reads
    s" def f := 1 have:= _ b in end f" s" def f := have := 1 ; b" reads
    s" def f := by by-rfl by-end a show end f" s" def f := show a by~ rfl" reads -> true true true }T
+T{ s" def f := 1 2 let: << x y >> x in end f" s" def f := let ⟨ x , y ⟩ : 1 := 2 ; x" reads -> true }T
+\ |>. takes all that stands before it, but what would read on; · keeps no parentheses of a field.
+T{ s" def f := a |>.b end f" s" def f := a |>.b" reads  s" def f := a |>.b[ 1 a double ] end f" s" def f := a |>.b 1 ( double a )" reads
+   s" def f := var: x x fun |>.b |>.c end f" s" def f := ( fun x => x ) |>.b |>.c" reads
+   s" def f := a |>.b double end f" s" def f := double ( a |>.b )" reads -> true true true true }T
+T{ s" def f := · .a parens end f" s" def f := ( ·.a )" reads -> true }T
+T{ s" def f := |>.b end f" s" a value is missing" refused-with  s" def f := a |>.b[ ] end f" s" an argument is missing" refused-with -> 9 true 17 true }T
 T{ s" def f := a if: h b then-else end f" s" a value is missing" refused-with -> 19 true }T
 T{ s" def f := a if: h b c d then-else end f" s" this value is left over: two values stand" refused-with -> 17 true }T
 T{ s" def f := 1 let: x x in end f" s" a value is missing" refused-with -> 11 true }T

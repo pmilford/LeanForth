@@ -237,9 +237,7 @@ bracket: field-signs := end           \ a field behind where, shaped as a fact; 
   then ;
 
 \ ---- have, let and such: T e by-have: h.
-: let-named ( c-addr u "name" -- p )   \ `_` for none
-  stands-for wrapped name-token 2dup anonymous? if 2drop else local+ here-token part+
-  then ;
+: let-named ( c-addr u "name" -- p ) stands-for wrapped name-pair-or-none ;
 : is-value ( p v -- p ) s" :=" stands-for rot swap part+ swap alone part+ ;
 : typed-step ( T e c-addr u "name" -- )
   {: a u :}  ?steps s" a type and a value stand before this word," 2 ?at-most 2 ?values

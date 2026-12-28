@@ -57,6 +57,8 @@ T{ s" let[ 'let letConfig[ null[ ] ] letDecl[ letIdDecl[ letId[ one ] null[ ] nu
 T{ s" let[ 'let letConfig[ null[ ] ] letDecl[ letIdDecl[ letId[ hole[ '_ ] ] null[ ] null[ ] ': x ] ] '; y ]" s" lean[ let _ : x ; y ]lean" term
    s" let[ 'let letConfig[ null[ ] ] letDecl[ letIdDecl[ letId[ f ] null[ a ] null[ ] ': x ] ] '; y ]" s" lean[ let f a : x ; y ]lean" term
    s" let[ 'let letConfig[ k ] letDecl[ letIdDecl[ letId[ f ] null[ ] null[ ] ': x ] ] '; y ]" s" lean[ let k f : x ; y ]lean" term -> true true true }T
+T{ s" pipeProj[ x '|>. f null[ ] null[ ] ]" s" x |>.f" term  s" pipeProj[ x '|>. f null[ ] null[ y app[ one null[ x ] ] ] ]" s" x |>.f[ y x one ]" term
+   s" pipeProj[ x '|>. f null[ '.{ ] null[ ] ]" s" lean[ x |>. f .{ ]lean" term -> true true true }T
 T{ s" show[ 'show A fromTerm[ 'from x ] ]" s" x A show" term
    s" show[ 'show A byTactic'[ 'by tacticSeq[ tacticSeq1Indented[ null[ tacticRfl[ 'rfl ] ] ] ] ] ]" s" by by-rfl by-end A show" term
    s" show[ 'show A k[ x ] ]" s" lean[ show A x ]lean" term -> true true true }T

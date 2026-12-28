@@ -274,7 +274,7 @@ defer piece+ ( p -- )
   pc pc-column @ >r  dup block-column pc pc-column !  parts+  r> pc pc-column ! ;
 :noname ( p -- )
   dup piece piece-line @ if pc pc-column @ line-begun then
-  dup first-part 0= if token+ exit then
+  dup first-part 0= if dup piece-text nip if token+ else drop then exit then
   dup piece piece-lines @ if block+ else parts+ then ; is piece+
 : made-by? ( offset k -- offset flag ) pc pc-places slab-at place-made @ over > 0= ;
 lf-text set-current

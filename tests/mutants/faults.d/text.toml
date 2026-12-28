@@ -911,3 +911,129 @@ old = '''  r> rd rd-locals slab-cut  ww ww-lines on ;'''
 new = '''  r> rd rd-locals slab-cut ;'''
 test = "$GFORTH tests/text/words.fs"
 reason = "after the first term that takes several lines all others are written in one again"
+
+[[fault]]
+id = "arms-value-lost"
+file = "src/text/arms.fs"
+old = '''  alone head+  newest op-head @ newest-forgotten line+ ;
+: patterns-taken'''
+new = '''  drop  newest op-head @ newest-forgotten line+ ;
+: patterns-taken'''
+test = "$GFORTH tests/text/arms.fs"
+reason = "the value of an alternative is dropped"
+
+[[fault]]
+id = "arms-second-pattern-new"
+file = "src/text/arms.fs"
+old = '''if arm-valued? 0= if patterns-taken here-token head+ exit then then'''
+new = '''if false if patterns-taken here-token head+ exit then then'''
+test = "$GFORTH tests/text/arms.fs"
+reason = "| p | q => v is refused or read as two alternatives"
+
+[[fault]]
+id = "arms-header-open"
+file = "src/text/arms.fs"
+old = '''in-header? if statement-taken in-body rd rd-phase ! true else false then ;'''
+new = '''in-header? if statement-taken true else false then ;'''
+test = "$GFORTH tests/text/arms.fs"
+reason = "a definition by cases never reaches its end"
+
+[[fault]]
+id = "arms-bracket-any"
+file = "src/text/arms.fs"
+old = '''op-style @ equation-signs <> else false then
+  dup if'''
+new = '''op-style @ equation-signs <> drop true else false then
+  dup if'''
+test = "$GFORTH tests/text/arms.fs"
+reason = "] closes the equations of a declaration"
+
+[[fault]]
+id = "field-without-value"
+file = "src/text/arms.fs"
+old = '''newest op-noted @ 0= in-struct? and if field-named exit then'''
+new = '''newest op-noted @ 0= if field-named exit then'''
+test = "$GFORTH tests/text/arms.fs"
+reason = "a field behind where without a value is let through"
+
+[[fault]]
+id = "field-commas-lost"
+file = "src/text/arms.fs"
+old = '''last-step ?dup if comma part+ drop then then line+ ;'''
+new = '''last-step drop then line+ ;'''
+test = "$GFORTH tests/text/arms.fs"
+reason = "the fields of struct[ have no commas"
+
+[[fault]]
+id = "if-branches-turned"
+file = "src/text/terms.fs"
+old = '''s" then" +sign a +alone s" else" +sign b +alone ;'''
+new = '''s" then" +sign b +alone s" else" +sign a +alone ;'''
+test = "$GFORTH tests/text/arms.fs"
+reason = "the two values of if: change places"
+
+[[fault]]
+id = "let-name-everywhere"
+file = "src/text/terms.fs"
+old = '''  0 names 0 style opened+  head newest op-head ! ;'''
+new = '''  0 0 0 style opened+  head newest op-head ! ;'''
+test = "$GFORTH tests/text/arms.fs"
+reason = "the name of let: is known behind its in"
+
+[[fault]]
+id = "show-by-from"
+file = "src/text/terms.fs"
+old = '''  e steps? 0= if s" from" +sign then'''
+new = '''  s" from" +sign'''
+test = "$GFORTH tests/text/arms.fs"
+reason = "show T by ... becomes show T from by ..."
+
+[[fault]]
+id = "pipe-swallowed"
+file = "src/text/terms.fs"
+old = '''rot 0 0 placed 0 closed'''
+new = '''rot 0 nothing placed 0 closed'''
+test = "$GFORTH tests/text/arms.fs"
+reason = "fun x => x |>.f takes the pipe into the function"
+
+[[fault]]
+id = "attribute-arguments-open"
+file = "src/text/command.fs"
+old = '''begin next-token dup 0= s" no ]] ends this list" ?refuse'''
+new = '''begin next-token dup 0= if 2drop exit then'''
+test = "$GFORTH tests/text/command.fs"
+reason = "a list of arguments without its end is taken to the end of the text"
+
+[[fault]]
+id = "alias-names-turned"
+file = "src/text/command.fs"
+old = '''if comma part+ then here-token part+ true ;'''
+new = '''drop here-token part+ true ;'''
+test = "$GFORTH tests/text/command.fs"
+reason = "the names of alias[ stand without commas"
+
+[[fault]]
+id = "in-names-kept"
+file = "src/text/read.fs"
+old = '''  rd rd-command @ here-token part+ before+  none-taken
+'''
+new = '''  rd rd-command @ here-token part+ before+
+'''
+test = "$GFORTH tests/text/command.fs"
+reason = "what a command before `in` names is still named in the next one"
+
+[[fault]]
+id = "word-arms-names-stay"
+file = "src/text/arm-words.fs"
+old = '''locals# >r arm-words r> names-back ;'''
+new = '''locals# >r arm-words r> drop ;'''
+test = "$GFORTH tests/text/arm-words.fs"
+reason = "a name of a pattern hides the library name in the next alternative"
+
+[[fault]]
+id = "word-fields-private"
+file = "src/text/arm-words.fs"
+old = '''    over 1 child-of leaves# ?words  swap 2 child-of'''
+new = '''    swap 2 child-of'''
+test = "$GFORTH tests/text/arm-words.fs"
+reason = "a private field is written as an open one"

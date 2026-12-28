@@ -130,7 +130,7 @@ bracket: tuple-signs ( )
   tuple-signs opened-by? if tuple-signs else list-signs then ;
 : list-closed ( v1 .. vn -- | v )
   step-list-ended? if exit then  arms-ended? if exit then
-  struct-ended? if exit then
+  struct-ended? if exit then  pipe-ended? if exit then
   opened-square dup tuple-signs = if tuple-closed else bracket-closed then ;
 ' angle-opened spelled <<
 ' angle-closed spelled >>
