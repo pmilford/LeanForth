@@ -61,11 +61,12 @@ end-structure
   r hd each-met? if stx r hd same-tree? else false then ;
 : comes-back? ( stx k -- flag )
   read-back ?dup 0= if drop false exit then  tuck as-read? swap dec ;
-\ In words, if it has some and they come back.
+\ In words, if it has some and they come back. (Words begin their line, whatever blanks the
+\ Lean file has before the command: the text is measured without them.)
 : words-tried ( stx -- flag )
-  text-made nip {: stx k :}
+  blanks-cut text-made nip {: stx n k :}
   stx input-text command-words if stx k comes-back? else false then
-  dup 0= if k text-back then ;
+  dup 0= if n k blanks-again then ;
 : lean-tried ( stx c-addr u column -- flag )
   text-made nip {: k :}  in-lean  k comes-back? ;
 : comment? ( stx -- flag ) s" moduleDoc" kind-is? ;

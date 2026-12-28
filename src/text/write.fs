@@ -19,6 +19,8 @@
 \       it has none
 \   in-lean ( c-addr u column -- )  the command written as Lean text
 \   text-back ( n -- )  the text as it was at the length n
+\   blanks-cut ( -- n )  the blanks at the end taken off, n of them;
+\   blanks-again ( n k -- )  the text as it was at the length k, with n blanks behind it
 \   mark-out ( -- )  a last line, a comment, with the SHA-256 of all before it
 \   as-made? ( c-addr u -- flag )  whether a text ends with such a line and is what it was
 \       then: nobody has changed it since
@@ -102,11 +104,12 @@ lf-text-private set-current
 96 constant line-width
 : line-length ( -- n ) text-made 10 after-last-char utf8-count ;
 : room-for? ( n -- flag ) line-length + 1+ line-width > 0= ;
-: blanks-cut ( -- )
-  begin text-made dup if + 1- c@ bl = else 2drop false then while
-    text-made nip 1- text-back repeat ;
 lf-text set-current
-: fresh-line ( n -- ) dup wr wr-indent !  blanks-cut line-ready spaces-out ;
+: blanks-cut ( -- n )   \ the blanks at the end taken off: how many
+  0 begin text-made dup if + 1- c@ bl = else 2drop false then while
+    text-made nip 1- text-back 1+ repeat ;
+: blanks-again ( n k -- ) text-back spaces-out ;   \ the text of length k, and n blanks
+: fresh-line ( n -- ) dup wr wr-indent !  blanks-cut drop line-ready spaces-out ;
 lf-text-private set-current
 : ?room-for ( n -- )   \ a blank, or a new line: what comes next has n characters
   line-begun? if drop exit then

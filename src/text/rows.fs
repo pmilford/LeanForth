@@ -83,6 +83,8 @@ lf-text-private set-current
 ' comma-closed spelled ∀
 ' exists-closed spelled ∃
 ' exists-closed spelled ∃!
+' set-closed spelled {_|_}
+' subtype-closed spelled {_//_}
 
 \ ---- Values.
 : next-name ( "name" -- v ) ?open name-token 2drop here-token ;
@@ -109,11 +111,15 @@ bracket: list-signs [ ]
 : angle-opened ( -- ) angle-signs bracket-opened ;
 : angle-closed ( v1 .. vn -- v ) angle-signs bracket-closed ;
 : list-opened ( -- ) list-signs bracket-opened ;
-: list-closed ( v1 .. vn -- v ) list-signs bracket-closed ;
+bracket: set-signs { }
+: set-opened ( -- ) set-signs bracket-opened ;
+: list-closed ( v1 .. vn -- v )
+  set-signs opened-by? if set-signs else list-signs then bracket-closed ;
 ' angle-opened spelled <<
 ' angle-closed spelled >>
 ' list-opened spelled [
 ' list-closed spelled ]
+' set-opened spelled set[
 
 \ ---- Comments.
 ' line-skipped spelled \
@@ -138,6 +144,7 @@ name-table: sign-rows
 
 \ ---- Notations whose kind has another name than their pattern, or whose word has.
 pattern-row ¬ ¬_ term¬_
+pattern-row if_then_else_ if_then_else_ termIfThenElse
 pattern-row _on_ _on_ term_On_
 pattern-row ↑_ ↑_ coeNotation
 pattern-row ⇑_ ⇑_ coeFunNotation

@@ -132,6 +132,14 @@ bracket: square-signs [ ]
   ?closing dup joins? if dup as-the-others? else false then
   >r s" ," r> closed-with ;
 
+\ { x : T | p }: the variable without its parentheses, and the value.
+: in-braces ( v sep-addr sep-u -- v )
+  2>r  ?closing  s" {" stands-for wrapped
+  newest op-piece @ newest op-style @ if inside then part+
+  2r> stands-for part+  swap alone part+  s" }" stands-for part+  newest-forgotten ;
+: set-closed ( v -- v ) s" |" in-braces ;
+: subtype-closed ( v -- v ) s" //" in-braces ;
+
 \ ---- A declaration's own.
 : ?all-variables ( a-addr -- )
   op-piece @ 0= s" a bracket is not closed before this word" ?refuse ;
@@ -147,9 +155,9 @@ bracket: square-signs [ ]
 
 \ ---- Brackets.
 : bracket-opened ( bracket -- ) ?open >r 0 0 0 r> opened+ ;
+: opened-by? ( bracket -- flag ) opened# if newest op-style @ = else drop false then ;
 : ?its-own ( bracket -- )
-  opened# if newest op-style @ else 0 then <>
-  s" what is open here is not closed by this word" ?refuse ;
+  opened-by? 0= s" what is open here is not closed by this word" ?refuse ;
 : comma ( -- p ) s" ," stands-for ;
 \ v1 .. vn between the signs, and commas between them: from the last to the first.
 : enclosed ( v1 .. vn n bracket -- p )

@@ -25,6 +25,7 @@ variable constants'  \ the constants that find? knows, a List of ConstantInfos
 variable kinds'      \ the syntax kinds, a List of names
 : token-of ( stx k -- from to )   \ its k-th child's place
   swap 2 ctor-get swap array-get-core 0 ctor-get dup 1 ctor-get unbox swap 3 ctor-get unbox ;
+include ./same-leaf.fs
 get-current lean-code set-current
 : Lean.FileMap.toPosition ( map offset -- position ) swap dec 1 box swap 0 ctor-2 ;
 : Lean.FileMap.ofPosition ( map position -- offset ) nip dup 1 ctor-get swap dec ;
@@ -285,8 +286,10 @@ variable plain   \ how often it was given a text that is not made here
     a over + c@ blank? if 1+ else
       a u 2 pick word-end {: from to :} a u from to word-tree to then
   repeat drop node ;
+: doc-noted ( c-addr u stx -- )   \ the tree of a comment on the module is of that kind
+  -rot lfa-trim s" /-!" string-prefix? if dup 1 ctor-release 1 s" moduleDoc" name ctor-set else drop then ;
 : tree-of ( c-addr u -- stx )
-  2dup words-tree -rot s" EXIT" found-at if drop dup 1 s" exit" name ctor-set then ;
+  2dup words-tree 3dup doc-noted -rot s" EXIT" found-at if drop dup 1 s" exit" name ctor-set then ;
 : parser ( ictx context mps log -- r )
   {: ictx context mps log :}  mps 0 ctor-get unbox ictx input-string string-text {: at a u :}
   1 plain +!  at u = if eoi u log r-new exit then
@@ -434,6 +437,7 @@ T{ another-run ' command-once leaked-by 8 < -> true }T
   a u from passed-over {: at :}  at u = if eoi u log r-new exit then
   a u at /string s" BAD" string-prefix? if ictx dup log swap at said-bad to log drop then
   a u at words-from {: tree to :}
+  a u at /string tree doc-noted
   a u at /string s" EXIT" string-prefix? if tree 1 s" exit" name ctor-set then
   a u at /string s" DIFFERS" string-prefix? if tree 1 s" other" name ctor-set then  tree to log r-new ;
 : either-parser ( ictx context mps log -- r )

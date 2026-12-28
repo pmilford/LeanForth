@@ -131,7 +131,7 @@ defer leaf-seek ( xt leaf|0 stx -- xt leaf'|0 )
 : name-leaf? ( leaf -- flag ) dup obj-tag stx-ident = swap s" _" atom-is? or ;
 \ Whether a term holds a `·` that the parentheses around it make a function of.
 : cdot-in? ( stx -- flag )
-  dup s" cdot" kind-is? if drop true exit then
+  dup s" cdot" kind-is? if 0 child-of node? 0= exit then   \ (else a tactic's bullet)
   dup s" paren" kind-is? over children# 0= or if drop false exit then
   2 ctor-get {: children :}
   children array-size 0 ?do children i array-get-core recurse if true unloop exit then loop

@@ -152,6 +152,11 @@ lf-text set-current
 \ The parts of a piece, 0 where there is none.
 : first-part ( p -- p' | 0 ) piece piece-first @ ;
 : next-part ( p -- p' | 0 ) piece piece-next @ ;
+\ A piece of what stands between the first part and the last: x : T of ( x : T ).
+: inside ( p -- p' )
+  level-max closed whole swap first-part next-part
+  begin dup next-part dup while >r part+ r> repeat 2drop
+  0 over piece piece-last @ piece piece-next ! ;
 : glued ( p -- p ) dup piece piece-glued on ;
 lf-text-private set-current
 : needs-parens? ( p least after -- flag )

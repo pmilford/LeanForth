@@ -38,14 +38,18 @@ end-structure
 \ ---- Places in the Lean file.
 : leaf-joined ( from to leaf -- from' to' ) leaf-place rot max >r min r> ;
 : span-of ( stx -- from to ) >r max-n 0 ['] leaf-joined r> leaves-each ;
-: lean-between ( from to -- c-addr u ) over - ww ww-text 2@ drop rot + swap ;
+\ (A part that stands nowhere in the file has no text.)
+: lean-between ( from to -- c-addr u )
+  2dup > ?words  over - ww ww-text 2@ drop rot + swap ;
 : stx-text ( stx -- c-addr u ) span-of lean-between ;
 
 \ ---- Comments inside the command.
 : comment+ ( from to -- )
   2dup lean-between lfa-trim nip if ww ww-comments slab-2push ?room else 2drop then ;
+\ (Where Lean keeps two readings of a text, its tokens come twice.)
 : gap-noted ( to leaf -- to' )
-  leaf-place dup 0= if 2drop exit then  -rot comment+ ;
+  leaf-place {: before from to :}  before to < 0= if before exit then
+  before from < if before from comment+ then  to ;
 : comments-noted ( stx -- )
   ww ww-comments slab-clear  dup span-of drop ['] gap-noted rot leaves-each drop ;
 : comments-each ( i*x xt -- j*x ) ww ww-comments slab-each ;
@@ -179,6 +183,10 @@ term-forms ' angles-out has-words anonymousCtor
 : list-out ( stx -- )
   ['] list-opened say  1 child-of ['] term-out items-each  ['] list-closed say ;
 term-forms ' list-out has-words term[_]
+: set-out ( stx -- )   \ {a, b}: Lean's tree keeps two readings, the second a structure's
+  0 child-of dup s" term{_}" kind-is? 0= ?words
+  ['] set-opened say  1 child-of ['] term-out items-each  ['] list-closed say ;
+term-forms ' set-out has-words choice
 : ascribed-out ( stx -- )
   dup 3 child-of children# 0= ?words  dup 1 child-of cdot-in? ?words
   dup 1 child-of term-out  3 child-of 0 child-of term-out  ['] ascribed say ;
@@ -279,10 +287,26 @@ term-forms ' exists-out has-words term∃_,_
 term-forms ' exists-out has-words term∃!_,_
 : within-word ( sign -- )
   leaf-text word-out s" :" out+  text-made bl after-last-char ['] bounded words-for? 0= ?words ;
+: within-before ( binder pred -- )
+  dup 1 child-of term-out  0 child-of within-word  ['] variable-out swap leaves-each ;
 : within-words ( stx -- )   \ ∀ x ∈ s, p
   {: f :}  f 2 child-of children# 2 <> ?words
-  f 2 child-of 1 child-of term-out  f 2 child-of 0 child-of within-word
-  ['] variable-out f 1 child-of leaves-each  1 f 4 child-of f head-text closed-out ;
+  f 1 child-of f 2 child-of within-before  1 f 4 child-of f head-text closed-out ;
+\ {x : A // p} and {x : A | p}
+: named-before ( binder type -- ) term-out ['] explicit ['] explicit-all names-out ;
+: subtype-words ( stx -- )
+  {: f :}  f 2 child-of children# if f 1 child-of f 2 child-of 1 child-of named-before
+  else f 1 child-of untyped-out then
+  f 4 child-of term-out ['] subtype-closed say ;
+: subtype-out ( stx -- ) ['] subtype-words scoped-out ;
+term-forms ' subtype-out has-words term{_:_//_}
+: ext-binder-out ( stx -- )   \ x, x : A or x ∈ s
+  dup 0 child-of swap 1 child-of  dup children# 0= if drop untyped-out exit then
+  0 child-of dup s" group" kind-is? if 1 child-of named-before else within-before then ;
+: set-words ( stx -- )
+  dup 1 child-of ext-binder-out  3 child-of term-out ['] set-closed say ;
+: set-builder-out ( stx -- ) ['] set-words scoped-out ;
+term-forms ' set-builder-out has-words setBuilder
 : within-out ( stx -- ) ['] within-words scoped-out ;
 term-forms ' within-out has-words term∀__,_
 term-forms ' within-out has-words term∃__,_
