@@ -2632,10 +2632,11 @@ next batch, once its full tests are clean? "ok, for the trust-imports." It goes 
 
 ## Machine code for the checker's words too, written by Gforth's assembler (2026-12-28)
 
-**What was asked:** may the generator of machine code ([ADR 0034](../adr/0034-machine-code.md), [MACHINE_CODE.md](../design/MACHINE_CODE.md)) also translate the checker's own words? In a private trial that took 47
-files of `Mathlib/Logic` from 2,566 to 1,128 billion instructions, against 1,852 with the checker left as it is.
+**What was asked:** may the generator of machine code ([ADR 0034](../adr/0034-machine-code.md), [MACHINE_CODE.md](../design/MACHINE_CODE.md)) also translate the checker's own words, built on a
+branch of its own? He was told: about half of the gain comes from there; the risk is a fault in the generator, and in the trial one had given a wrong answer in place of a crash. (Counted after his
+answer, 47 files of `Mathlib/Logic`: 2,566 billion instructions today, 1,852 with the checker left as it is, 1,128 with its words translated.)
 
-**Answered** (2026-12-28, as passed on by the coordinating session): approved. It is built on branch `tr-native`; `--final` keeps the threaded checker, without the generator.
+**Answered** (2026-12-28): "approve the checker translastion to machine language." It is built on branch `tr-native`; `--final` keeps the threaded checker, without the generator.
 
 - Not covered: the merge. Before anything of it reaches `main` there is a question of its own.
 
