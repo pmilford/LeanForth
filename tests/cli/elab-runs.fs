@@ -5,6 +5,7 @@
 \ this one. Every copy ends by itself: none loops but one, which its limit ends.
 [undefined] setenv [if] require unix/libc.fs [then]
 mk-empty-array s" PlainModule" nm import-of array-push constant plain-imports
+mk-empty-array s" KeptModule" nm import-of array-push constant kept-imports
 \ (The test's words stay before the libraries' private ones.)
 lf-lib-private order+  lf-bridge-private order+  get-current order+
 include ../support/scratch.fs
@@ -385,6 +386,94 @@ T{ s" good.lean" final{ s" --trust-imports" arg+ s" nothing on trust" refused-as
    s" good.lean" begun{ s" --rested-on" arg+ list$ arg+ arg+ s" usage: elab" refused-as
    -> 4 true 4 true 4 true }T
 results$ delete-file throw
+\ ---- Proofs kept between runs (cli/elab-kept.fs, cli/kept-run.fs): the file's t is the
+\ theorem kept of KeptModule, whose proof the first run checks and the second believes.
+s" elab-runs-kept" scratch-file 2constant store$
+: PP ( -- e ) prop 0 bv 1 bv all all ;
+: kept-theorem ( -- cinfo )   \ in the module file, whose bytes lie where this run has them
+  s" tests/bridge/fixtures/KeptModule.olean" mk-string mk-empty-array compacted-region-read
+  0 ctor-get 0 ctor-get md-constants 0 array-uget-borrowed ;
+: uses-kept ( -- )
+  kept-theorem {: k :}  world{ full-view'
+  s" KeptModule" nm k ref 1 md-part k ref 1 md-part module+
+  s" t" PP s" kept" cst thm add  1 ends-with ;
+: kept{ ( c-addr u -- ) begun{ s" --kept" arg+ arg+  kept-imports parsed-imports ! ;
+\ A run of the file that uses the theorem: its status.
+: using$ ( -- n ) ['] uses-kept is file ran$ ;
+: t{ ( -- ) s" t.lean" kept{ ;
+\ (LeanForth's source counts as unchanged, also in a tree that was made a moment ago.)
+: settled ( -- ) [: if drop then false ;] ['] source-unsure? replace-word ;
+: checked-now? ( -- flag )
+  s\" \nt: accepted; axioms: none; uses 1 imported constants, all checked in this run\n" told? ;
+: believed? ( -- flag ) s"  0 checked in this run, 1 proofs kept from earlier runs" told? ;
+: written? ( -- flag )
+  s" the checked proofs are kept for the next run in " told?  store$ told? and ;
+\ Such a run of status 0 checks the proof itself, and says why it keeps nothing.
+: nothing-kept ( c-addr u -- f1 f2 f3 )
+  2>r t{ using$ 0= checked-now? and  s" no checked proof is kept: " told? 2r> told? and
+  written? ;
+s" LEANFORTH_KEPT" store$ 1 setenv drop
+' settled is before-run
+\ A file that needs no proof of an import leaves nothing for the next run.
+T{ s" good.lean" kept{ ran$
+   s\" \nno checked proof is kept: no proof of an imported theorem was needed\n" told? -> 0 true }T
+T{ s" good.lean" kept{ s" --json" arg+ ran$
+   s\" \"notKept\":\"no proof of an imported theorem was needed\"}" told? -> 0 true }T
+T{ t{ using$  checked-now?  believed?  written? -> 0 true false true }T
+T{ t{ using$  checked-now?  believed?  written? -> 0 false true true }T
+T{ s\" \ndevelopment run: 1 kept proofs were believed. For the final check: elab --final" told? -> true }T
+T{ t{ s" --json" arg+ using$  s\" \"final\":false," told?  s\" \"importedKept\":1}" told?
+   s\" {\"format\":\"leanforth-elab-kept\",\"version\":\"0.1\",\"file\":\"" told?  s" notKept" told?
+   -> 0 true true true false }T
+\ A final run beside it believes none of them.
+T{ s" t.lean" final{ kept-imports parsed-imports !  using$  checked-now?  s"  kept" told?
+   -> 0 true false }T
+\ A damaged file is not used, and a whole one is written.
+s" not a store" store$ written
+T{ t{ using$  checked-now?  believed?  written? -> 0 true false true }T
+T{ t{ using$  believed? -> 0 true }T
+\ A file whose run ends early.
+T{ s" ends.lean" kept{ ran$  s" error: the file ended the process itself" told? -> 2 true }T
+\ Where the file lies when none is named; and a system without such a folder.
+s" LEANFORTH_KEPT" unsetenv drop
+: saved-env ( c-addr u -- c-addr' u' ) getenv save-mem ;
+s" XDG_CACHE_HOME" saved-env 2constant cache$   s" HOME" saved-env 2constant home$
+: set-back ( c-addr u name-addr name-u -- )
+  2over nip if 2swap 1 setenv else 2nip unsetenv then drop ;
+s" XDG_CACHE_HOME" s" /dev/null/a" 1 setenv drop
+T{ t{ s" --json" arg+ using$  s\" \"file\":\"/dev/null/a/leanforth/kept-" told?
+   s\" .bin\",\"notKept\":\"" told? -> 0 true true }T
+s" XDG_CACHE_HOME" unsetenv drop   s" HOME" s" /dev/null/b" 1 setenv drop
+T{ t{ s" --json" arg+ using$  s\" \"file\":\"/dev/null/b/.cache/leanforth/kept-" told? -> 0 true }T
+s" HOME" unsetenv drop
+T{ s" there is no HOME folder to keep them in" nothing-kept -> true true false }T
+cache$ s" XDG_CACHE_HOME" set-back   home$ s" HOME" set-back
+s" LEANFORTH_KEPT" store$ 1 setenv drop
+\ Nothing is read or written when it is not known whose rows they are: LeanForth's source
+\ was changed, or cannot be read, a module file was changed, there is no memory.
+: changed-own ( -- ) [: if drop then true ;] ['] source-unsure? replace-word ;
+: unread-own ( -- ) settled [: false ;] ['] own-made replace-word ;
+: moved-module ( -- ) settled [: drop false ;] ['] sums-end replace-word ;
+: no-room ( -- ) settled [: drop outcome-exhausted ;] ['] sums-begin replace-word ;
+' changed-own is before-run
+T{ s" LeanForth's own source was changed while" nothing-kept -> true true false }T
+' unread-own is before-run
+T{ s" LeanForth's own files cannot all be read" nothing-kept -> true true false }T
+' moved-module is before-run
+T{ s" a module file changed while it was read" nothing-kept -> true true false }T
+' no-room is before-run
+T{ s" no memory" nothing-kept -> true true false }T
+\ A check of the library that ended in a fault leaves the file without an answer; a system
+\ that makes no copies has no such run.
+: none-copied ( -- ) settled [: ;] ['] all-copied replace-word ;
+' none-copied is before-run
+T{ t{ using$  s" the check of the imports ended in a fault; try without --kept" told?
+   s" accepted" told? -> 5 true false }T
+: copyless ( -- ) [: false ;] ['] copies? replace-word ;
+' copyless is before-run
+T{ t{ using$  s" --kept cannot be used here" told?  s" accepted" told? -> 2 true false }T
+' noop is before-run   parsed-imports off
+s" LEANFORTH_KEPT" unsetenv drop   store$ delete-file throw
 \ --all --final: each file by a process of its own, and the report says what kind it is.
 T{ s" good.lean" separate{ s" --final" arg+ ran$
    s\" ----\nFINAL RUN (--final): " told?  s" each checked in a process of its own" told? -> 0 true true }T

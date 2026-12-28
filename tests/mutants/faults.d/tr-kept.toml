@@ -620,3 +620,99 @@ old = '''( -- ) rested-begin rested-own ;'''
 new = '''( -- ) rested-begin rested-own rested-end ;'''
 test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
 reason = "rows of other seeds are believed"
+
+[[fault]]
+id = "kept-note-lost"
+file = "src/kernel/whnf.fs"
+old = '''  if lf-idecl-name @ lf-whnf-asked+ else drop then ;'''
+new = '''  if lf-idecl-name @ drop else drop then ;'''
+test = "$GFORTH tests/bridge/kept.fs"
+reason = "the kernel does not say that it wanted a proof, and a right theorem is called rejected"
+
+[[fault]]
+id = "kept-note-full"
+file = "src/kernel/whnf.fs"
+old = '''  1 lf-whnf-state lf-whnfrec-asked +! ;'''
+new = '''  lf-whnf-asked# lf-whnf-asked-most < 1 and lf-whnf-state lf-whnfrec-asked +! ;'''
+test = "$GFORTH tests/bridge/kept.fs"
+reason = "more proofs were wanted than have room, and nobody hears of it"
+
+[[fault]]
+id = "kept-asked-not-told"
+file = "src/bridge/session.fs"
+old = '''  dup ok? 0= if asked-noted then ;'''
+new = ''' ;'''
+test = "$GFORTH tests/bridge/kept.fs"
+reason = "the proofs that a refused step wanted are forgotten"
+
+[[fault]]
+id = "kept-more-not-told"
+file = "src/bridge/session.fs"
+old = '''if true ks ks-asked-more ! then'''
+new = '''if then'''
+test = "$GFORTH tests/bridge/kept.fs"
+reason = "the second look is made with some of the wanted proofs, as if they were all"
+
+[[fault]]
+id = "kept-rows-always-fit"
+file = "src/bridge/units-check.fs"
+old = '''  kept-on? 0= if exit then  rows-unfit dup if kept-off else 2drop then ;'''
+new = ''' ;'''
+test = "$GFORTH tests/bridge/units-library.fs"
+reason = "rows are used where a name can mean two constants"
+
+[[fault]]
+id = "kept-clash-fits"
+file = "src/bridge/units-check.fs"
+old = '''  clash-any? if'''
+new = '''  false if'''
+test = "$GFORTH tests/bridge/units-library.fs"
+reason = "rows are used for imports with two constants of one name"
+
+[[fault]]
+id = "kept-twin-fits"
+file = "src/bridge/units-check.fs"
+old = '''  twin-any? if'''
+new = '''  false if'''
+test = "$GFORTH tests/bridge/units-library.fs"
+reason = "rows are used for a file with an import's name of its own"
+
+[[fault]]
+id = "kept-changed-fits"
+file = "src/bridge/units-check.fs"
+old = '''  handed-replaced? handed-unowned array-size 0<> or if'''
+new = '''  false if'''
+test = "$GFORTH tests/bridge/units.fs"
+reason = "rows are used for a file whose code changed an import"
+
+[[fault]]
+id = "kept-stated-for-anyone"
+file = "src/bridge/units-check.fs"
+old = '''  ks-stated? 0= if drop true exit then  dup if kept-proof? then ;'''
+new = '''  2drop true ;'''
+test = "$GFORTH tests/bridge/units-library.fs"
+reason = "a slot given by its statement serves a file for whose theorem there is no row"
+
+[[fault]]
+id = "kept-verdict-though-asked"
+file = "src/cli/elab-all.fs"
+old = '''  it-rowless @ 0= keeps? and asked-any? and  pk part-status @ whole-status? 0= and ;'''
+new = '''  drop false ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "a refusal for want of a proof stands"
+
+[[fault]]
+id = "kept-looks-without-end"
+file = "src/cli/elab-all.fs"
+old = '''  asked-all? it it-looks @ looks-most < and if it places-added'''
+new = '''  asked-all? if it places-added'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "the looks need not end"
+
+[[fault]]
+id = "kept-look-with-some"
+file = "src/cli/elab-all.fs"
+old = '''  asked-all? it it-looks @ looks-most < and if it places-added'''
+new = '''  it it-looks @ looks-most < if it places-added'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "a look is made with some of the wanted proofs, as if they were all"

@@ -58,6 +58,18 @@ T{ made-path dup 0<> swap dec -> true }T
 T{ path-found kept-path nip 0> keeping? -> true true }T
 T{ kr-free kept-path nip keeping? -> 0 false }T
 
+\ ---- The next look (K6): a check that did not end well, in which the kernel asked for
+\ proofs, is made again with them whole; the third time with every proof.
+: asking ( n -- )   \ for the proofs at the places 0 to n-1
+  fresh one-listed  asked-none  0 ?do i kp kp-asked slab-push drop loop ;
+: ended ( status -- flag ) pk part-status !  0 item asked-for? ;
+: looked ( -- n rowless? ) 0 item look-again  0 item it-whole slab-count  0 item it-rowless @ ;
+T{ 2 asking 2 ended 3 ended 0 ended  0 asking 2 ended -> true true false false }T
+T{ 2 asking false el el-kept ! 2 ended -> false }T
+T{ 2 asking looked looked looked  0 item it-state @ it-declared =  2 ended -> 2 false 4 false 4 true true false }T
+\ When not all that it asked for is known, at once.
+T{ 1 asking true kp kp-asked-more ! looked -> 0 true }T
+
 \ ---- The words of the report.
 : shown ( xt -- c-addr u ) >string-execute ;
 T{ 20814 20814 ' .days shown s" 2026-12-27" is-text -> true }T

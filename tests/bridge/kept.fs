@@ -160,6 +160,47 @@ T{ with-rows  false asked-message told$ heard nip nip  asked-any? asked-all? ask
 T{ asked-places drop @ s" idT" place-of-name = -> true }T
 T{ true asked-message told$ heard nip nip  asked-any? asked-all? -> true true false }T
 
+\ ---- A proof that the kernel needs (K6). Bx : Prop with Bx.mk : PP -> Bx; thmB := Bx.mk idT;
+\ useB : PP := (fun x : (Bx.rec (fun _ => Prop) (fun _ => PP) thmB) => x) idT, whose type
+\ the kernel can only compute from thmB's proof.
+: Bx ( -- e ) s" Bx" cst ;   : Bx.mk ( -- n ) s" Bx" nm s" mk" nm. ;
+: boxed ( e -- e' ) Bx.mk none expr-mk-const swap app ;
+: Bx-ind ( -- cinfo ) s" Bx" nm none prop 0 0 Bx.mk 0 box list-cons induct ;
+: Bx-ctor ( -- cinfo ) Bx.mk none PP Bx all s" Bx" nm 0 1 ctor ;
+: Bx-motive ( -- e ) Bx u sort all ;   : Bx-minor ( -- e ) PP 1 bv 0 bv boxed app all ;
+: Bx-rec ( -- cinfo )
+  s" Bx" nm s" rec" nm. s" u" one  Bx-motive Bx-minor Bx 2 bv 0 bv app all all all
+  s" Bx" nm 0 0  Bx.mk 1 Bx-motive Bx-minor PP 1 bv 0 bv app lam lam lam rule 0 recursor ;
+: thmB ( -- cinfo ) s" thmB" Bx s" idT" cst boxed thm ci ;
+: from-thmB ( -- e )
+  s" Bx" nm s" rec" nm. zero succ 0 box list-cons expr-mk-const
+  Bx prop lam app  PP PP lam app  s" thmB" cst app ;
+: useB ( -- cinfo ) s" useB" PP from-thmB 0 bv lam s" idT" cst app thm ci ;
+: needing ( -- )   \ thmB has a row, useB none
+  index-begun X-module  X Bx-ind Bx-ctor Bx-rec thmB 4 exprs s" B" module
+  s" B" nm 1 imports-of useB 1 exprs s" U" module  index-ended drop
+  s" B" nm 1 imports-of s" thmB" cst checked-with drop  session-anew  kept-on ;
+: useB-planned ( -- ) s" U" nm 1 imports-of s" useB" cst planned drop ;
+: useB-there? ( -- flag ) s" useB" nm ks-library-of 0<> ;
+T{ needing useB-planned  s" thmB" row-of 0<> s" thmB" stated-of? useB-there? -> true -1 false }T
+\ The copy says which proof it was, and with it the second look accepts.
+T{ message asked-any? asked-all? asked-places nip asked-places drop @ s" thmB" place-of-name =
+   -> true true 1 true }T
+T{ session-anew  s" thmB" place-of-name kept-whole  useB-planned s" thmB" stated-of? useB-there?
+   message asked-any? -> 0 true false }T
+\ More proofs asked for than the kernel notes: then not all are known. (The one that it asked
+\ for, whose name's number is still noted, stands for as many as there is room for.)
+: crowded ( -- )
+  0 lf-whnf-asked@  lf-whnf-asked-most 0 do dup i lf-whnf-asked-at ! loop drop
+  lf-whnf-asked-most 1+ lf-whnf-state lf-whnfrec-asked ! ;
+T{ needing useB-planned crowded asked-noted message  asked-any? asked-all? asked-places nip
+   -> true false 1 }T
+\ The note itself: each number once, as many as there is room for, and that there were more.
+: asked-70 ( -- ) lf-whnf-asked-none 70 0 do i 100 + dup lf-whnf-asked+ lf-whnf-asked+ loop ;
+T{ asked-70 lf-whnf-asked# lf-whnf-asked-most >  0 lf-whnf-asked@  lf-whnf-asked-most 1- lf-whnf-asked@
+   -> true 100 163 }T
+T{ lf-whnf-asked-none 5 lf-whnf-asked+ 6 lf-whnf-asked+ 5 lf-whnf-asked+ lf-whnf-asked# -> 2 }T
+
 \ ---- What is not made: no session, a broken one, one that assumed an import, no keys.
 T{ all-modules rows-checked kp kp-new slab-count -> true 0 }T
 kept-gone

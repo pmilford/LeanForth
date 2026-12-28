@@ -10,12 +10,15 @@ variable missing    \ true: Lean.findOLean finds nothing
 : homed ( n pair -- n opt | n 0 )
   tuck 0 ctor-get over name-eq if swap 1 ctor-get option-some else nip 0 then ;
 : field-of ( n -- opt ) homes @ ['] homed list-first nip ?dup 0= if 0 box then ;
+: olean-of ( mod -- c-addr u )   \ KeptModule its own, any other the plain one
+  s" KeptModule" dotted name-eq if s" tests/bridge/fixtures/KeptModule.olean"
+  else s" tests/bridge/fixtures/PlainModule.olean" then ;
 get-current lean-code set-current
 : IO.Error.toString ( e -- s ) dup 0 ctor-get dup inc swap dec ;
 : Lean.Environment.getModuleIdxFor? ( env n -- opt ) nip field-of ;
 : Lean.findOLean ( mod w -- r )
-  2drop missing @ if s" no such module" mk-string 18 ctor-1 1 ctor-1 else
-    s" tests/bridge/fixtures/PlainModule.olean" mk-string 0 ctor-1 then ;
+  drop missing @ if drop s" no such module" mk-string 18 ctor-1 1 ctor-1 else
+    olean-of mk-string 0 ctor-1 then ;
 set-current
 include env-double.fs
 
