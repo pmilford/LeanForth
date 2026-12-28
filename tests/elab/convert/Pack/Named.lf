@@ -1,0 +1,15 @@
+/- A file with a `module` header: private names, sections, what importers see. -/
+module
+
+prelude
+public import Init.Core
+
+lean[ public section ]lean
+lean[
+/-- Hidden from importers but for its type. -/
+def told : Nat := 3
+]lean
+lean[ private def kept : Nat := 4 ]lean
+lean[ @[expose] def shown : Nat := 5 ]lean
+lean[ private theorem of_private : kept = 4 := rfl ]lean
+lean[ end ]lean

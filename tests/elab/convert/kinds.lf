@@ -1,0 +1,57 @@
+import Init.Data.List.Basic
+-- Every kind of command that a file of Mathlib is made of goes into a LeanForth text and back.
+/-! # A comment on the module, with `]lean` spoken of nowhere -/
+
+/- a plain comment /- with one inside -/ -/
+lean[ universe u v ]lean
+lean[ set_option autoImplicit false ]lean
+lean[
+open Nat (succ_le_of_lt) in
+/-- Documentation, "with a string's sign and -- a dash. -/
+@[simp] theorem Kinds.double_pos {n : Nat} (h : 0 < n) : 0 < n + n := by   -- a comment inside
+  have two : 0 < n := h
+  · calc 0 < n := h
+      _ ≤ n + n := Nat.le_add_left n n
+]lean
+lean[ namespace Kinds ]lean
+lean[ section ]lean
+lean[ variable {α : Type u} [DecidableEq α] (xs : List α) ]lean
+  lean[
+  /-- A command that is not at the left edge. -/
+  def shifted (x : α) : Bool :=
+    match xs with
+    | [] => false
+    | y :: _ => if x = y then true else false
+]lean
+lean[ end ]lean
+lean[
+inductive Tree (β : Type v) where
+  | leaf : Tree β
+  | node (l : Tree β) (x : β) (r : Tree β) : Tree β
+]lean
+lean[
+structure Pair where
+  one : Nat := 1   -- its default
+  two : Nat
+deriving Repr, DecidableEq
+]lean
+lean[ class Marked (β : Type v) where mark : β ]lean
+lean[ instance : Marked Nat := ⟨7⟩ ]lean
+lean[
+mutual
+def even : Nat → Bool | 0 => true | n + 1 => odd n
+def odd : Nat → Bool | 0 => false | n + 1 => even n
+end
+]lean
+lean[ notation:65 a " +++ " b => Nat.add a (Nat.succ b) ]lean
+lean[ macro "seven" : term => `(7) ]lean
+lean[ theorem six : (3 +++ 2) = 6 := rfl ]lean
+lean[ example : seven = 7 := rfl ]lean   \ hygiene: its made-up names hold a hash of the command's text
+lean[ abbrev «odd name» := "\\ -- /- lean[" ++ s!"{1 + 1}" ]lean
+lean[
+attribute [local simp] six in
+theorem use_six : (3 +++ 2) = 6 ∧ True := by simp
+]lean
+lean[ end Kinds ]lean
+lean[ #check Kinds.six ]lean
+\ last

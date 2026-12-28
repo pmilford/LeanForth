@@ -9,5 +9,5 @@ public section
 def told : Nat := 3
 private def kept : Nat := 4
 @[expose] def shown : Nat := 5
-theorem of_private : kept = 4 := rfl
+private theorem of_private : kept = 4 := rfl
 end

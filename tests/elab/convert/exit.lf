@@ -1,0 +1,4 @@
+lean[ theorem before : 1 = 1 := rfl ]lean
+
+
+\ The Lean file ends here, by #exit: what is behind it is left out.

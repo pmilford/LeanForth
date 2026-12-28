@@ -351,8 +351,9 @@ lines of the other slices as up to twice as many.
 | `src/text/read.fs` | the words the text runs; `command-read ( c-addr u from -- n )`; local names; recovery after a refusal | 262 (M) | 330 |
 | `src/text/ask.fs` | what is asked of Lean's environment: `takes-of ( c-addr u -- n )`, `sign-of` | 91 (M) | - |
 | `src/text/tree.fs` | the places of the text in Lean's tree and messages: `tree-placed`, `error-placed` | 132 (M) | - |
-| `src/text/write.fs` | `tree-write ( stx -- )` `command-write` `same-tree?` `as-lean` | - | 400 |
+| `src/text/write.fs` | so far `between-out` `in-lean` `in-words`; to come `tree-write ( stx -- )` | - | 60 (M, so far; E 400) |
 | `src/cli/text.fs`, `src/bridge/compare.fs` | the parser's word wrapped, what is kept of each declaration; in T1b options, counts | 143 (M) | 120 |
+| `src/cli/text-out.fs` | `-o`: each command written, read back, compared; what is told; the texts of a list | - | 150 (M, so far) |
 | `src/cli/statement.fs` | the statement, the Environment that prints it, the variables that Lean added | 135 (M) | - |
 
 Used as they are: positions and tokens (`src/author/source.fs`); not the line runner and its groups (`runner.fs`, `groups.fs`), which keep an author's
@@ -421,6 +422,12 @@ twice and the library's part once, and the writer reads each command back:
 
 (Six at once keep E 4.6 processors at work: eight kept 5.6.) Repairs and second runs are not in it. The sum by sections is a little higher, as each section checks its own library
 part: with 30 to 60 sections E 10 to 30 hours more, unless kept results (branch `tr-kept`) take that away. *Memory:* 13 to 20 GB at most in the two runs of December.
+
+**Measured, the first section (M, 2026-12-27, branch `tr-convert`, plan 9.4.10f, steps 1 and 2 of T1b).** All 47 files of `Mathlib/Logic`, first as Lean files with the text written beside,
+then as those texts, each run with `--all --compare-all`, one copy at a time, in four parts of a dozen: 47 of 47 with status 0 both ways, and all constants Lean's both ways (3,847 equal, none
+different). 505 s and 511 s by the clock, 579 s and 588 s of the processor: 0.32 h for the pair, as estimated. 2,723 commands, all still whole in Lean, and 53 comments on
+the module. So the run says that the carriage is right (reader, places, headers, sections, notations, hygiene), and nothing yet of words. It found one fault, in the printing of statements (it needs the
+task manager), repaired.
 
 **When the first section can run: with slice T1b**, the writer. T1a reads but writes nothing. After T1b every command either has words or stays whole in `lean[ ]lean`,
 so any file goes through; how much is in words then grows with T2 and T3. A `module` header is Lean's own text and needs nothing new. T3 repeats the first section
