@@ -767,7 +767,7 @@ id = "made-gone-link"
 file = "src/cli/elab-all.fs"
 old = '''st[ stat-mode stat-plain? if a u delete-file'''
 new = '''true if a u delete-file'''
-test = "scripts/with-scratch.sh $GFORTH -r 16M tests/cli/final-run.fs"
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-all.fs"
 reason = "a run that is refused deletes the user's link"
 
 [[fault]]
