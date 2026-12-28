@@ -194,6 +194,25 @@ T{ s" A/b.lean" listed drop a-file el el-out 2! ?options ' lf-names catch status
 T{ a-file slurp-file 2dup s" kept" compare -rot drop free -> 0 0 }T
 a-file delete-file throw
 T{ s" A/b.lean" listed drop ?options lf-names 0 item it-lf @ texts? -> 0 false }T
+\ A file that is there is kept, unless the converter made it and nobody changed it since.
+s" elab-text-there" scratch-file 2constant there
+: put-there ( c-addr u -- ) there w/o create-file throw dup >r write-file throw r> close-file throw ;
+: allowed? ( -- flag ) there may-replace? ;
+lf-text order+
+T{ s" mine" put-there allowed? there ' ?may-replace catch nip nip status-of-throw
+   el el-why @ string-text s"  is kept: convert did not make it, or it was changed since (--write-over writes over it)" holds
+   -> false 4 true }T
+T{ el el-over on allowed? el el-over off -> true }T
+T{ text-new s\" a\n" header-out mark-out text-made put-there allowed?  s" b" header-out text-made put-there allowed?
+   -> true false }T
+\ Asked again before the writing: what somebody put there meanwhile stays.
+: put-now ( -- c-addr u )   \ what the file holds then
+  there el el-out 2!  wt /written erase  true wt wt-ended !  text-new s\" new\n" header-out  text-put there slurp-file ;
+T{ s" mine" put-there put-now s" mine" compare wt wt-put @ why-unwritten s"  is kept:" holds -> 0 0 true }T
+T{ el el-over on put-now s" new" string-prefix? wt wt-put @ el el-over off  there may-replace? -> true true true }T
+there delete-file throw
+T{ allowed? s" none/such" may-replace? -> true true }T
+T{ s" src" may-replace? -> false }T   \ a folder
 \ What the file's process said of its text: out of what it printed, into the record, the last
 \ lines and the status; and the process of --separate gets the name.
 : line-of ( c-addr u -- ) 0 item printed-kept ;
@@ -211,7 +230,8 @@ T{ texts-said s\" b.lf, 5 commands: 2 in words, 3 whole in Lean between lean[ an
 : json-counts ( -- c-addr u ) [: j-open j-counts-all j-close ;] >string-execute ;
 T{ json-counts s\" \"textsWritten\":1,\"inLean\":3,\"inWords\":2," holds -> true }T
 T{ cli-worst off worst-coded cli-worst @ -> exit-undecided }T
-T{ command-of s"  -o " holds -> true }T
+T{ command-of s"  -o " holds  command-of s" --write-over" holds  true el el-over ! command-of s" --write-over" holds
+   el el-over off -> true false true }T
 \ All of them written: status 0. A line cut off is no line.
 s\" A/b.lean" names-code drop  json-tools-made  said-one line-of  0 finished
 T{ cli-worst off worst-coded cli-worst @ -> 0 }T

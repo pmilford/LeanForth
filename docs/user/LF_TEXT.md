@@ -146,6 +146,7 @@ theorem double_pos (n : Nat) (h : 0 < n) : 0 < double n := by
   unfold double
   omega
 ]lean
+\ Made by bin/leanforth convert; SHA-256 of all before this line: SUM
 ```
 
 **So far every command stands whole in Lean**, between `lean[` and `]lean`; only comments are LeanForth's: `--` becomes `\`, `/- -/` stays, and a comment on
@@ -162,7 +163,9 @@ same command. (With `--syntax`, `--env`, `--snapshot`, `--elab-data` or `--decl`
   why, and the status is 2 at least. Declarations that the kernel refuses, or errors in a proof, do not prevent a text.
 - What `#exit` cuts off in Lean is left out, and a comment says so.
 - The text of `FOLDER/A/B.lean` must be run as `FOLDER/A/B.lf`, from the same folder below it: a file with a `module` header has its module's name in its private names.
-- A file `FILE.lf` that exists is written over.
+- **Your own texts are kept.** The last line of a text that `convert` wrote is a comment with the SHA-256 of all before it. An existing `FILE.lf` is written over only when that line
+  is there and still right. Any other, one that you wrote or one that you changed, is kept: status 4 before anything runs (status 2, and no text, if it changed during the run). To
+  write over it all the same give `--write-over`. To take a text over as yours there is nothing to do: the first change does it, and the line can go.
 
 Many files: `bin/leanforth convert --all LIST -o FOLDER` writes `FOLDER/A/B.lf` for each `A/B.lean` of the [list](ELAB.md#many-files-in-one-run), and makes the folders that are not
 there; the report ends with a line for each text and their sum. The files must be named below the current folder. A `.lf` file in the list is run and has no text written.

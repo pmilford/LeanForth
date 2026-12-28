@@ -111,6 +111,19 @@ end-structure
 \ ---- The command line, and the end.
 : out-usage ( c-addr u -- ) exit-malformed fail ;
 : ?out-usage ( c-addr u flag -- ) if 2drop else out-usage then ;
+\ A file that is there is written over only when it is what the converter wrote: not one of
+\ somebody's own, nor one that was changed since. (Unless --write-over is given.)
+: ours? ( c-addr u -- flag )
+  ['] slurp-file catch if 2drop false exit then
+  2dup as-made? -rot drop free drop ;
+: may-replace? ( c-addr u -- flag )
+  el el-over @ if 2drop true exit then
+  2dup file-status nip if 2drop true else ours? then ;
+: kept-text ( c-addr u -- s )
+  msg-new s"  is kept: convert did not make it, or it was changed since" msg+
+  s"  (--write-over writes over it)" msg+ ;
+: ?may-replace ( c-addr u -- )
+  2dup may-replace? if 2drop else kept-text string-text out-usage then ;
 : creatable? ( c-addr u -- flag )
   2dup file-status nip 0= if 2drop true exit then
   2dup w/o create-file if drop 2drop false exit then  close-file drop delete-file 0= ;
@@ -120,16 +133,18 @@ end-structure
   lf-file? 0= ?out-usage ;
 : ?lf-out ( -- )
   to-lf? 0= if exit then  ?lf-name
+  out-file ?may-replace
   s" -o: the file cannot be written"  out-file creatable? ?out-usage ;
 : writing-readied ( -- ) to-lf? if text-new  ['] parse-written is lean-file-parse then ;
 : into-file ( c-addr u -- flag )   \ into FILE.lf
   out-file w/o bin create-file if drop 2drop false exit then
   >r r@ write-file 0=  r> close-file 0= and ;
+\ (Asked once more: the run took its time, and somebody may have worked on the file.)
 : text-put ( -- )
-  to-lf? 0= if exit then
-  wt wt-why @ wt wt-ended @ 0= or if exit then
-  text-made into-file dup wt wt-put ! 0= if s" the file cannot be written" msg-new
-    wt wt-why ! then ;
+  to-lf? 0= if exit then  wt wt-why @ wt wt-ended @ 0= or if exit then
+  out-file may-replace? 0= if out-file kept-text wt wt-why ! exit then
+  mark-out  text-made into-file if true wt wt-put ! exit then
+  s" the file cannot be written" msg-new wt wt-why ! ;
 : commands# ( -- n ) wt wt-worded @ wt wt-lean @ + ;
 : t-written ( -- )
   ." LeanForth text written: " out-file .text ." , " commands# .decimal ."  commands: "
@@ -171,7 +186,7 @@ end-structure
   0 ?do dup i + c@ [char] / = if dup i folder-made then loop drop ;
 \ What a process printed: its last line, when it is line-told's, and the text before it.
 : told-cut ( c-addr u -- c-addr u' line-addr line-u )
-  2dup 1- 0 max 10 after-last-char {: a u l m :}
+  2dup last-line {: a u l m :}
   l m s\" {\"text\":" string-prefix? if a l a - 1- 0 max l m else a u s" " then ;
 \ That line read: wt says again what it said in that process.
 : said-n ( c-addr object view -- n )

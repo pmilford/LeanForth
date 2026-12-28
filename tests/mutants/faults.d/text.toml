@@ -456,3 +456,27 @@ old = '''s" \" out+  2 /string'''
 new = '''s" --" out+  2 /string'''
 test = "$GFORTH tests/text/write.fs"
 reason = "a line comment keeps Lean's sign, and the reader takes it for a word"
+
+[[fault]]
+id = "convert-over-any-file"
+file = "src/cli/text-out.fs"
+old = '''2dup file-status nip if 2drop true else ours? then'''
+new = '''2drop true'''
+test = "$GFORTH tests/cli/elab-all.fs"
+reason = "convert writes over a text that somebody wrote by hand or changed"
+
+[[fault]]
+id = "convert-over-late"
+file = "src/cli/text-out.fs"
+old = '''out-file may-replace? 0= if out-file kept-text wt wt-why ! exit then'''
+new = ''''''
+test = "$GFORTH tests/cli/elab-all.fs"
+reason = "a text that somebody wrote while the run took its time is written over"
+
+[[fault]]
+id = "write-mark-any-sum"
+file = "src/text/write.fs"
+old = '''l m mark-says nip /string compare 0= ;'''
+new = '''2drop true ;'''
+test = "$GFORTH tests/text/write.fs"
+reason = "a text changed by hand still counts as the converter's, and is written over"

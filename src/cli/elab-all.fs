@@ -190,7 +190,7 @@ end-structure
   it-file @ string-text below-here path-name ?dup if dec exit then
   s" -o FOLDER: the list has a file that is not below this folder" out-usage ;
 : ?creatable ( c-addr u -- )
-  creatable? 0= if s" -o FOLDER: a text cannot be written there" out-usage then ;
+  2dup ?may-replace  creatable? 0= if s" -o FOLDER: a text cannot be written there" out-usage then ;
 : lf-named ( item -- )
   dup it-file @ string-text lean-file? 0= if drop exit then  dup ?below
   dup it-file @ string-text al al-texts 2@ lf-below tuck swap it-lf !
@@ -496,7 +496,8 @@ end-structure
 : flags+ ( -- )
   json? if s" --json " byte+ then
   cli-tally-state tallied-strict @ if s" --strict-axioms " byte+ then
-  el el-trust @ if s" --trust-imports " byte+ then ;
+  el el-trust @ if s" --trust-imports " byte+ then
+  el el-over @ if s" --write-over " byte+ then ;
 : options+ ( -- )   \ those of elab that every file has
   el el-seeds 2@ dup if s" --seeds " byte+ word+ else 2drop then  flags+
   el el-defines @ ?dup if [: s" -D " byte+ string-text word+ ;] array-each then ;

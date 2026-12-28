@@ -50,6 +50,21 @@ T{ text-new s" end A" in-words s" /-!# A -/" in-words s" /-- a -/" in-words s" "
 T{ text-new s" end" 0 in-lean text-made nip s\" \nfoo" between-out text-back s" lean[ end ]lean" made= -> true }T
 T{ 0 text-back s" " made= -> true }T
 
+\ ---- The mark: the last line holds the sum of what is before it, so a change of any byte
+\ shows: in the text, in the line, behind it, or a line taken away.
+create copy 400 allot   variable copy#
+: kept ( -- ) text-made dup copy# ! copy swap move ;   : copied ( -- c-addr u ) copy copy# @ ;
+: changed-at ( n -- flag )   \ as-made? with the byte at n another one
+  kept copy + 1 over c+! copied as-made? swap -1 swap c+! ;
+: changes-seen ( -- n ) 0 copied nip 0 ?do i changed-at if 1+ then loop ;
+T{ text-new s" abc" header-out mark-out text-made as-made?
+   s\" abc\n\\ Made by bin/leanforth convert; SHA-256 of all before this line: edeaaff3f1774ad2888673770c6d64097e391bc362d7d6fb34982ddf0efd18cb\n" made=
+   -> true true }T
+T{ kept changes-seen  copied 1- as-made?  copied 1 /string as-made? -> 0 false false }T
+T{ s\" \n" between-out text-made as-made?  s" " as-made?  s\" abc\n" as-made? -> false false false }T
+T{ text-new mark-out text-made as-made?  text-made last-line nip text-made nip 1- = -> true true }T
+T{ s\" a\nb\n" last-line s" b" is=  s\" a\nb" last-line nip  s\" \n" last-line nip -> true 0 0 }T
+
 \ ---- Read again: each command, and the end.
 : reads ( from c-addr u -- flag to )   \ whether the command at from is this Lean text
   2>r text-made rot command-read text-command = command-text 2r> search nip nip and  read-to ;

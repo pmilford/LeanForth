@@ -1,6 +1,6 @@
 \ bin/leanforth elab [--lean-path DIR]... [--seeds DIR] [-D NAME=VALUE]...
 \ [--strict-axioms] [--trust-imports] [--json] [--times] [--compare FILE.olean]
-\ [-o FILE.lf] FILE.lean:
+\ [-o FILE.lf [--write-over]] FILE.lean:
 \ a Lean file elaborated by Lean 4.35.0's own front
 \ end, run as Forth words (src/il, from the seeds), its declarations checked by
 \ LeanForth's kernel as Lean's code adds them (bridge/add-decl.fs), each with every
@@ -133,6 +133,7 @@ begin-structure /el
   field: el-own             \ --compare: the final environment's own constants, an Array
   2 cells +field el-olean   \ --compare's module file, or nothing
   field: el-convert         \ true: the command is `convert`, which needs -o
+  field: el-over            \ --write-over: -o writes over any file
   2 cells +field el-out     \ -o's file, for the LeanForth text of FILE.lean, or nothing
   field: el-loader          \ the seeds' loader (elab-bodies-made)
   field: el-all             \ true: --all, a list of files (cli/elab-all.fs)
@@ -208,7 +209,7 @@ end-structure
 : usage ( -- )
   s" usage: elab [--lean-path DIR] [--seeds DIR] [-D NAME=VALUE]" msg-new
   s"  [--strict-axioms] [--trust-imports] [--json] [--times]" msg+
-  s"  [--compare FILE.olean] [-o FILE.lf] FILE.lean" msg+
+  s"  [--compare FILE.olean] [-o FILE.lf [--write-over]] FILE.lean" msg+
   string-text exit-malformed fail ;
 : value-arg ( -- c-addr u ) next-arg dup 0= if usage then ;
 \ The text after -D, in the same argument or the next, as `lean` takes it.
@@ -223,6 +224,7 @@ end-structure
   s" --json" option-is if true el el-json ! true exit then
   s" --strict-axioms" option-is if true cli-strict-axioms! true exit then
   s" --trust-imports" option-is if true el el-trust ! true exit then
+  s" --write-over" option-is if true el el-over ! true exit then
   s" --times" option-is if times-on true else false then ;
 \ Where the value of an option that names a file goes.
 : file-option ( c-addr u -- a-addr true | c-addr u false )

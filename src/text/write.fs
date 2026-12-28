@@ -16,21 +16,28 @@
 \       it has none
 \   in-lean ( c-addr u column -- )  the command written as Lean text
 \   text-back ( n -- )  the text as it was at the length n
+\   mark-out ( -- )  a last line, a comment, with the SHA-256 of all before it
+\   as-made? ( c-addr u -- flag )  whether a text ends with such a line and is what it was
+\       then: nobody has changed it since
 \
 \ Example:
 \   text-new  s" -- one" between-out  s" end A" 0 in-lean  text-made type
 \                              \ prints \ one, and on the next line lean[ end A ]lean
 \
-\ State: one record in the task's context, wr: the text. Memory that runs out THROWs
-\ text-full.
+\ State: one record in the task's context, wr: the text, and a sum being made. Memory that
+\ runs out THROWs text-full.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
 require ./rows.fs
 require ../lib/text-run.fs
+require ../lib/sha256.fs
 
 text-open
 begin-structure /writing
   /slab +field wr-out
+  /sha256 +field wr-sha
+  32 chars +field wr-digest
+  64 chars +field wr-hex
 end-structure
 /writing context-record: wr
 : out+ ( c-addr u -- ) wr wr-out slab-append ?room ;
@@ -85,5 +92,21 @@ lf-text set-current
   2dup s" /-!" string-prefix? 0= if 2drop false exit then
   2dup 3 /string white-first? 0= if 2drop false exit then
   line-ready out+ true ;
+lf-text-private set-current
+
+\ ---- The mark of a text that nobody has changed.
+: mark-says ( -- c-addr u )
+  s" \ Made by bin/leanforth convert; SHA-256 of all before this line: " ;
+: sum-of ( c-addr u -- c-addr' u' )   \ 64 digits, in wr
+  wr wr-sha sha256-init  wr wr-sha sha256-update
+  wr wr-digest wr wr-sha sha256-final  wr wr-digest wr wr-hex sha256-hex  wr wr-hex 64 ;
+lf-text set-current
+\ The last line of a text that ends with a line end, or nothing.
+: last-line ( c-addr u -- c-addr' u' )
+  2dup s\" \n" text-ends? 0= if + 0 exit then  1- 10 after-last-char ;
+: mark-out ( -- ) line-ready  text-made sum-of  mark-says out+ out+ out-newline ;
+: as-made? ( c-addr u -- flag )
+  2dup last-line {: a u l m :}  l m mark-says string-prefix? 0= if false exit then
+  a l over - sum-of  l m mark-says nip /string compare 0= ;
 text-close
 base !   \ the BASE this file was loaded with

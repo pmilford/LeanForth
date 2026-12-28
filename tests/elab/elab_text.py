@@ -40,11 +40,14 @@ NO_TEXT = [("broken.lean", 1, "no LeanForth text was written: at 1:29: Lean's pa
            ("turned.lean", 2, "no LeanForth text was written: at 1:28: a character that does not show")]
 NOT_ASKED = [(["exit.lean"], "convert needs -o FILE.lf"), (["-o", "exit.txt", "exit.lean"], "ends in .lf"),
              (["-o", "b.lf", "exit.lf"], "this is a LeanForth text"), (["-o", "none/such.lf", "exit.lean"], "cannot be written"),
+             (["-o", "own.lf", "exit.lean"], "own.lf is kept: convert did not make it"),
              (["--all", "outside", "-o", "out"], "a file that is not below this folder")]
 
 
 def conversions(folder, lean, run, expect, write):
     """The Lean files of LEAN_FILES, copied to folder, converted and their texts run."""
+    for golden in folder.rglob("*.lf"):   # (convert would keep these)
+        golden.unlink()
     for name in CONVERTED:
         text = pathlib.Path(name).with_suffix(".lf")
         status, output = run("convert", folder, "-o", str(text), name)
@@ -59,10 +62,15 @@ def conversions(folder, lean, run, expect, write):
     for name, wanted, says in NO_TEXT:
         status, output = run("convert", folder, "-o", "none.lf", name)
         expect(f"{name} has no text", status == wanted and says in output and not (folder / "none.lf").exists(), f"{status}\n{output}")
+    (folder / "own.lf").write_text((folder / "exit.lf").read_text().replace("1 = 1", "2 = 2"))
     (folder / "outside").write_text("../exit.lean\n")
     for arguments, says in NOT_ASKED:
         status, output = run("convert", folder, *arguments)
         expect(f"convert {' '.join(arguments)}: {says}", status == 4 and says in output, f"{status}\n{output}")
+
+    expect("the file that is kept is as it was", "2 = 2" in (folder / "own.lf").read_text())
+    status, output = run("convert", folder, "-o", "own.lf", "--write-over", "exit.lean")
+    expect("--write-over writes over it", status == 0 and (folder / "own.lf").read_text() == (folder / "exit.lf").read_text(), output)
 
     (folder / "list").write_text("\n".join(CONVERTED + [name for name, _, _ in NO_TEXT] + ["exit.lf"]) + "\n")
     status, output = run("convert", folder, "--all", "list", "-o", "out", "--json")

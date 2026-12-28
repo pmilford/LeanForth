@@ -55,3 +55,4 @@ theorem use_six : (3 +++ 2) = 6 ∧ True := by simp
 lean[ end Kinds ]lean
 lean[ #check Kinds.six ]lean
 \ last
+\ Made by bin/leanforth convert; SHA-256 of all before this line: 00bca743594e62983eaa565a5d4eae2c29e85d1277dd1e0cb16556e81f93a1df
