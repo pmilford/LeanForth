@@ -168,7 +168,7 @@ lf-bridge set-current
 : file-opened ( name-addr name-u -- )
   2dup fn-new? 0= if 2drop exit then
   fn fn-lines slab-live? 0= if
-    1 dup slab-limit-max fn fn-lines slab-init ?room then
+    1 fn fn-lines slab-open ?room then
   s" w " fn-put  fn fn-lines field-append ?room  s\" \n" fn-put ;
 lf-bridge-private set-current
 : names-first ( list -- ) [: name>number drop ;] list-each ;
@@ -342,8 +342,8 @@ lf-bridge-private set-current
   mk-empty-array un un-misshown !  mk-empty-array un un-texts ! ;
 : read-begun ( -- )
   units-let-go  arrays-begun
-  /handed dup slab-limit-max un un-units slab-init ?room
-  1 chars dup slab-limit-max un un-line slab-init ?room ;
+  /handed un un-units slab-open ?room
+  1 chars un un-line slab-open ?room ;
 lf-bridge set-current
 : units-read ( c-addr u -- flag )
   read-begun  2dup lines-whole? 0= if 2drop false exit then

@@ -55,6 +55,7 @@ getpid constant me
 T{ ' signals copy 100 took swap signal-kill 62 call-2 drop
    dup 100 < 0= swap 3000 < -> true true }T
 create st /stat allot
+T{ s" tests/lib/process.fs" file-opens? s" tests/lib/none" file-opens? -> true false }T
 T{ s\" tests/lib\z" drop st true file-stat st stat-mode stat-folder? st stat-mode stat-plain?
    -> 0 true false }T
 T{ s\" tests/lib/process.fs\z" drop st false file-stat st stat-mode stat-plain? st stat-size 1000 >

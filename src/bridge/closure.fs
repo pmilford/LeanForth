@@ -432,7 +432,7 @@ lf-bridge-private set-current
 : stores-made ( -- )
   1 1 cl cl-marks memo-init ?room
   0 cl cl-open cells-zeroed
-  /failure dup slab-limit-max cl cl-failures slab-init ?room  sorter-made ;
+  /failure cl cl-failures slab-open ?room  sorter-made ;
 lf-bridge set-current
 : cl-free ( -- )
   cl cl-why held-go cl cl-about held-go names-free failures-free

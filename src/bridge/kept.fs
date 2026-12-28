@@ -29,11 +29,11 @@
 \   kept-on ( -- ), kept-off ( c-addr u -- )  the rows may be used; not, and why
 \   kept-on? ( -- flag ), kept-why ( -- c-addr u ), kept-any? ( -- flag )  there is a row
 \   kept-row ( cinfo -- row )  that of this very object in the view, or 0
-\   slot-row ( d -- row )  the row that an answer over slot d rests on, a theorem given by
-\       its statement: that of the object it was made from, or, when the view does not have
-\       that one (a library's slot, made for another file), of the equal theorem that it
-\       has. 0, none: then nobody here knows what its proof uses, nor when it was checked,
-\       and the caller must refuse, never take it for "no axioms"
+\   slot-row ( d -- row )  the row that an answer over slot d, a theorem given by its
+\       statement, rests on: that of the object it was made from, or, when the view does
+\       not have that one (a library's slot, made for another file), of the equal theorem
+\       that it has. 0, none: then nobody here knows what its proof uses, nor when it was
+\       checked, and the caller must refuse, never take it for "no axioms"
 \   kept-proof? ( cinfo -- flag )  ks-stated!'s hook: a theorem with a row, and not among
 \       those whose proof is wanted
 \   kept-whole ( place -- )  the proof of the theorem at that place (unboxed) is wanted,

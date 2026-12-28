@@ -132,7 +132,7 @@ lf-bridge-private set-current
 
 \ ---- Reading.
 : section-room ( length slab -- outcome )
-  {: slab :} slab slab-free  1 dup slab-limit-max slab slab-init ?dup if nip exit then
+  {: slab :} slab slab-free  1 slab slab-open ?dup if nip exit then
   slab slab-zeroed ;
 : section-taken ( i kind unit slab -- flag )
   {: i kind unit slab :}  i ksf st-file sections-info {: k u n length :}

@@ -153,7 +153,7 @@ lf-bridge-private set-current
 : part-go ( part -- ) dup part-partial partial-drop  part-fname held-go ;
 : parts-go ( -- ) ['] part-go output out-parts slab-free-each ;
 : parts-new ( -- )
-  parts-go  /part dup slab-limit-max output out-parts slab-init ?room  0 0 part-failed
+  parts-go  /part output out-parts slab-open ?room  0 0 part-failed
   output out-olds held-go ;
 \ How many parts were made stands in the partials' names: a lost one is then missed.
 : partials-run ( -- n ) output out-run @ 8 * output out-count @ + ;

@@ -115,6 +115,8 @@ test-elab-kept-same                e2e     tests/elab/elab_kept.py: bin/leanfort
 test-elab-kept-modules             e2e     the same script: the attack files of ADR 0029: a right and a wrong proof of one theorem, a constant from beside a module's imports, a module changed or exchanged after its proofs were kept, axioms and `sorry` through kept proofs
 test-elab-kept-store               e2e     the same script: a store that is damaged, of another copy of LeanForth, or written over by the file's code; LeanForth's source changed at the start; where the store is, and a path where none can be
 test-elab-kept-list                e2e     the same script: elab --all --kept: the verdicts, axioms and status of a plain list in the first and the next runs, one and two files at a time, over modules and without; a file whose code writes the store; two lists at once; lists that are killed
+test-elab-kept-twins               e2e     the same script: one theorem in two modules, the files of a list reaching one each: every file is told its axioms and a real day, and so is a later run
+test-elab-kept-output              e2e     the same script: -o beside --kept, alone and in a list: the module files of a run without it, byte for byte; another file in their place stays
 test-olean                         e2e     bin/leanforth check --olean on pinned Lean's Init.Prelude: checked, saved, refused, misused
 test-rt-exit                       e2e     tests/rt/exit.fs: io-exit's process exit status 3
 reference-rt                       e2e     lean_values.py and externs_values.py --check: pinned Lean's values of the runtime's words made again; region_fixture.py --check: pinned Lean's answers on malformed module files and the fixture parts made again

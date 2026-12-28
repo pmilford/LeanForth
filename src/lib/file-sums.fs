@@ -77,10 +77,9 @@ end-structure
   dup sums-stat? @ 0= if drop false exit then
   dup sums-stat stat-mode stat-plain?  over sums-stat stat-changed drop clock-doubt +
   rot sums-since @ < and ;
-: there? ( c-addr u -- flag ) r/o open-file if drop false else close-file drop true then ;
 : sum-program ( -- c-addr u )   \ never by PATH
-  s" /usr/bin/sha256sum" 2dup there? ?exit  2drop
-  s" /bin/sha256sum" 2dup there? ?exit  drop 0 ;
+  s" /usr/bin/sha256sum" 2dup file-opens? ?exit  2drop
+  s" /bin/sha256sum" 2dup file-opens? ?exit  drop 0 ;
 : system-sums? ( sums -- flag ) s" abc" rot sums-path system-sha256 ;
 
 \ ---- A file more.
@@ -95,7 +94,6 @@ end-structure
   else a u it sum-digest span-sha256  sum-known then  it sum-state ! ;
 : way-chosen ( sums -- )
   dup system-sums? if s" " else sum-program then rot sums-program 2! ;
-: whole-slab ( unit slab -- outcome ) over slab-limit-max swap slab-init ;
 lf-lib set-current
 : sums-free ( sums -- )
   dup sums-files slab-free  dup sums-names slab-free  dup sums-command slab-free
@@ -103,8 +101,8 @@ lf-lib set-current
 : sums-begin ( sums -- outcome )
   {: sums :}  sums sums-free  sums way-chosen
   epoch-seconds sums sums-since !
-  1 sums sums-names whole-slab ?dup if exit then
-  1 sums sums-command whole-slab ?dup if exit then  /sum sums sums-files whole-slab ;
+  1 sums sums-names slab-open ?dup if exit then
+  1 sums sums-command slab-open ?dup if exit then  /sum sums sums-files slab-open ;
 : sums-about ( name-addr name-u sums -- )
   {: sums :}  sums sums-program 2@ nip if sums stat-asked? sums sums-stat? !
   else 2drop then ;

@@ -99,7 +99,7 @@ lf-bridge set-current
 : ?room ( outcome -- ) ok? 0= if out-of-memory then ;
 \ A slab made anew, empty, for units of a size (what it had is let go).
 : units-anew ( unit slab -- )
-  {: slab :}  slab slab-free  dup slab-limit-max slab slab-init ?room ;
+  {: slab :}  slab slab-free  slab slab-open ?room ;
 \ n units of a size, all 0; n cells.
 : units-zeroed ( n unit slab -- ) tuck units-anew slab-zeroed ?room ;
 : cells-zeroed ( n slab -- ) 1 cells swap units-zeroed ;

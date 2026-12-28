@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """bin/leanforth elab --kept, proofs of the imports kept between runs (docs/user/ELAB.md; make test-elab-kept SEED=DIR).
 
-  python3 tests/elab/elab_kept.py --seeds DIR --lean LEAN --gforth GFORTH [--part same|modules|store|list]
+  python3 tests/elab/elab_kept.py --seeds DIR --lean LEAN --gforth GFORTH [--part same|modules|store|list|twins|output]
 
 same: a file's verdicts, axioms and status are those of a plain run, in its first run and in the next ones.
 modules: module files that are wrong, changed, or of the same names with other contents (the attack files of ADR 0029).
 store: a file of kept proofs that is damaged, another LeanForth's, or written by the Lean file's own code; where it is.
-list: --all --kept: a list's verdicts in its first and next runs, one and two files at a time, two lists at once, killed ones."""
+list: --all --kept: a list's verdicts in its first and next runs, one and two files at a time, two lists at once, killed ones.
+twins: one theorem in two modules, reached by different files of a list: its axioms and its day.
+output: -o beside --kept: the module files of a run without it."""
 import argparse
 import json
 import os

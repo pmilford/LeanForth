@@ -678,7 +678,7 @@ texts-end constant exc-reasons
   obj-tag exc-reasons texts-at msg-new ;
 : refusal+ ( -- a-addr )
   kd kd-refused slab-live? 0= if
-    /refusal dup slab-limit-max kd kd-refused slab-init ?room then
+    /refusal kd kd-refused slab-open ?room then
   kd kd-refused slab-claim-one ?room ;
 : refusal-named! ( refusal -- ) {: r :}
   kd kd-decl @ decl-name counted r refusal-name !

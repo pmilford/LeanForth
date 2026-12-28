@@ -99,7 +99,7 @@ end-structure
 /pieces context-record: pc
 : ?room ( outcome -- ) ok? 0= if text-full throw then ;
 : slab-ready ( unit slab -- )
-  dup slab-live? if 2drop exit then  over slab-limit-max swap slab-init ?room ;
+  dup slab-live? if 2drop exit then  slab-open ?room ;
 : piece ( p -- a-addr ) 1- pc pc-pieces slab-at ;
 : piece-new ( -- p )
   pc pc-pieces slab-claim-one ?room /piece erase  pc pc-pieces slab-count ;

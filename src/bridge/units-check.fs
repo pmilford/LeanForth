@@ -171,7 +171,7 @@ lf-bridge-private set-current
   same? if final? 0= if k stand-in-asked then
   else final? if k state-changed claim-is then then ;
 : units-filled ( -- )
-  /read-unit dup slab-limit-max uc uc-units slab-init ?room  units-new
+  /read-unit uc uc-units slab-open ?room  units-new
   handed# 0 ?do cl-ok? if i unit-filled then loop  cl-ok? 0= if exit then
   handed# 0 ?do i finals+ loop
   handed# 0 ?do i claim-asked loop ;

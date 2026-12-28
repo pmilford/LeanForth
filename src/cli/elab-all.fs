@@ -187,7 +187,7 @@ end-structure
   al al-list 2@ ['] slurp-file catch if
     s" cannot read the list '" al al-list cannot-use then ;
 : list-read ( -- )
-  /item dup slab-limit-max al al-items slab-init ?room
+  /item al al-items slab-open ?room
   list-text 2dup ['] listed-line lines-each drop free throw
   items# 0= if s" no file is named in '" al al-list cannot-use then ;
 \ F is written over only when it is empty or an earlier run's: so never a file of the
@@ -539,7 +539,7 @@ end-structure
   dup loss rot copy-item item lost ;
 : has-declared ( copy -- )
   dup copy-item item {: it :}
-  copy-message drop  1 dup slab-limit-max it it-units slab-init ?room
+  copy-message drop  1 it it-units slab-open ?room
   it it-units slab-append ?room  it-declared it it-state ! ;
 : reported-parts ( item -- )
   {: it :}  pk part-report 2@ pk part-status @ pk part-short 2@ it item-done ;

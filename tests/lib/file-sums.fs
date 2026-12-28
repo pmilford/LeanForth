@@ -42,7 +42,7 @@ T{ s" 0aFf" drop bytes 2 hex>bytes bytes c@ bytes 1+ c@  s" 0azz" drop bytes 2 h
 \ What the system does not say of a file: a name too long, one that is not there. (By the
 \ second way such a file is hashed as it is read, by the third.)
 create long 5000 allot  long 5000 char a fill
-T{ long 5000 fs stat-asked?  s" gone.txt" fs stat-asked?  s" gone.txt" there? -> false false false }T
+T{ long 5000 fs stat-asked?  s" gone.txt" fs stat-asked?  s" gone.txt" file-opens? -> false false false }T
 T{ 2 made fs sums-begin 2 all-read  0 fs sum-file s" one.txt" compare  1 fs sum-file nip -> 0 0 12 }T
 \ No room for a name: told at the end; the first of two reasons is the one kept.
 : names-taken ( -- ) fs sums-names slab-free  1 8 fs sums-names slab-init throw ;
@@ -100,7 +100,7 @@ T{ later open#  fs sums-begin throw 3 all-read fs sums-end drop  open# = -> true
 ' no-pipe ' pipe-from replace-word
 T{ later fs sums-begin 1 reads fs sums-end states -> 0 false 0 }T
 : nowhere ( c-addr u -- false ) 2drop false ;
-' nowhere ' there? replace-word
+' nowhere ' file-opens? replace-word
 T{ sum-program nip -> 0 }T
 \ The third way for all.
 : no-program ( -- c-addr 0 ) s" " ;
@@ -114,7 +114,7 @@ variable stores-left
 : scarce ( unit slab -- outcome )
   stores-left @ 0= if 2drop outcome-exhausted exit then  -1 stores-left +!
   over slab-limit-max swap slab-init ;
-' scarce ' whole-slab replace-word
+' scarce ' slab-open replace-word
 : begun-with ( n -- outcome ) stores-left !  fs sums-begin ;
 T{ 0 begun-with 1 begun-with 2 begun-with 3 begun-with
    -> outcome-exhausted outcome-exhausted outcome-exhausted 0 }T

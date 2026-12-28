@@ -91,7 +91,7 @@ end-structure
 : lfa-unentered ( -- ) 0 lfa-done ! 0 lfa-stale ! ;
 : lfa-shares-make ( -- )
   lfa-unentered lfa-links slab-free 3 2 lfa-memo memo-init lfa-room
-  /lfa-link dup slab-limit-max lfa-links slab-init lfa-room ;
+  /lfa-link lfa-links slab-open lfa-room ;
 : lfa-shares-ready ( -- ) lfa-memo memo-live? 0= if lfa-shares-make then ;
 : lfa-renew ( -- ) lfa-memo memo-empty lfa-links slab-clear lfa-unentered ;
 

@@ -88,7 +88,7 @@ create nt-state /nt allot  nt-state /nt erase
 : nt-short ( -- addr ) nt-state nts-short ;
 \ The slabs, made when first used, freed by nt-free.
 : nt-make ( unit slab -- )
-  dup slab-live? if 2drop exit then over slab-limit-max swap slab-init drop ;
+  dup slab-live? if 2drop exit then slab-open drop ;
 : nt-unmade ( slab -- ) dup slab-free /slab erase ;
 : nt-free ( -- ) nt-names nt-unmade nt-raw nt-unmade nt-parts nt-unmade ;
 \ A new text, built in slab (nt-names or nt-raw).

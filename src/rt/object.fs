@@ -328,7 +328,7 @@ lf-rt-private set-current
 
 \ ---- Persistent objects (object.cpp 567-640), on a stack of cells that grows as needed
 \ (marking, heap.fs): empty in each context, its block freed with it.
-: marking-init ( -- ) 1 cells dup slab-limit-max marking slab-init drop ;
+: marking-init ( -- ) 1 cells marking slab-open drop ;
 ' marking-init context-setup
 : marking-free ( -- ) marking slab-free ;
 ' marking-free context-teardown

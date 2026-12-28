@@ -234,9 +234,9 @@ texts-end constant write-refusals
 : compactor-object ( cp -- o )
   dup cp-class ['] compactor-free over !  ['] drop over cell+ !  swap alloc-external ;
 : compactor-slabs ( cp -- )
-  1 dup slab-limit-max 2 pick cp-out slab-init ?room
+  1 over cp-out slab-open ?room
   1 buffer-log2 lshift over cp-out slab-reserve ?room
-  cell dup slab-limit-max rot cp-todo slab-init ?room ;
+  cell swap cp-todo slab-open ?room ;
 : new-compactor ( key deps -- o )
   {: key deps :}  /compactor allocated {: cp :}  cp /compactor erase
   cp compactor-object
@@ -283,7 +283,7 @@ end-structure
 lf-rt set-current
 : saves-held! ( xt | 0 -- )
   held-free  saves hold-xt !  false saves save-failed !  false saves save-again !
-  /held-save dup slab-limit-max saves held-parts slab-init ?room ;
+  /held-save saves held-parts slab-open ?room ;
 : saves-held# ( -- n ) saves held-parts slab-count ;
 : saves-held-failed? ( -- flag ) saves save-failed @ ;
 : saves-held-twice? ( -- flag ) saves save-again @ ;

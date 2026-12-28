@@ -121,8 +121,8 @@ lf-lib-private set-current
 : copies-made ( jobs copies -- )
   {: cs :}  0 ?do cs copy-new cs cs-polls slab-claim-one throw drop loop ;
 : copies-tables ( copies -- )
-  {: cs :}  /copy dup slab-limit-max cs cs-copies slab-init throw
-  2 cells dup slab-limit-max cs cs-polls slab-init throw ;
+  {: cs :}  /copy cs cs-copies slab-open throw
+  2 cells cs cs-polls slab-open throw ;
 \ The way to the score is opened, and then this process's memory closed to others, before
 \ there is a pipe or a copy: a copy is closed from its first moment.
 : copies-apart ( copies -- flag )

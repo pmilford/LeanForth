@@ -5,6 +5,7 @@
 include ../support/tester.fs
 require ../../src/lib/copies.fs
 include ../support/copy-coverage.fs
+include ../support/open-files.fs
 lf-lib order+ lf-lib-private order+
 decimal
 
@@ -89,7 +90,7 @@ T{ 1 ' sleeps start 2 ' square start next-is next-is -> 2 1 false 1 -1 true }T
 : next-fd ( -- fd ) pipe-open drop dup fd-close over fd-close drop ;
 : tells ( n slab -- )
   nip >r process-dumpable? 1 and u>decimal r@ slab-append throw
-  next-fd [char] a + here c! here 1 r> slab-append throw ;
+  open# [char] a + here c! here 1 r> slab-append throw ;
 : told ( -- c-addr u ) next-is 2drop drop kept$ ;
 T{ 1 ' tells start told here place  2 ' sleeps start 3 ' tells start told here count compare -> 0 }T
 T{ kept c@ -> char 0 }T

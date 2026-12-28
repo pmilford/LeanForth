@@ -176,7 +176,7 @@ end-structure
 
 \ ---- The roots: the slabs, the tree with its builder, every value's root.
 : rix-slab-ready ( slab -- outcome )
-  dup slab-live? if drop outcome-ok exit then 1 cells dup slab-limit-max rot slab-init ;
+  dup slab-live? if drop outcome-ok exit then 1 cells swap slab-open ;
 : rix-slabs-ready ( rix -- outcome )
   dup rix-ranked rix-slab-ready ok-then? if rix-status rix-slab-ready then ;
 : rix-tree-ready ( rix -- outcome )

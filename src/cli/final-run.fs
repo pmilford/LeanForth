@@ -46,7 +46,7 @@ lf-bridge-private set-current
 
 \ ---- The run.
 : one-listed ( -- )
-  /item dup slab-limit-max al al-items slab-init ?room
+  /item al al-items slab-open ?room
   el el-file 2@ item+  compare? if el el-olean 2@ msg-new 0 item it-built ! then
   output? packed? 0= and if output-file msg-new 0 item it-output held! then ;
 : ?copies-there ( c-addr u -- )   \ else why there is no such run

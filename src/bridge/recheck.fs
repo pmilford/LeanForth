@@ -396,7 +396,7 @@ lf-bridge-private set-current
   dup kept? if true over unit-wanted ! then
   dup unit-wanted @ if unit-uses @ ['] want list-each else drop then ;
 : units-new ( -- )
-  /unit dup slab-limit-max rv rv-units slab-init ?room
+  /unit rv rv-units slab-open ?room
   1 1 rv rv-homes memo-init ?room ;
 : units-made ( -- )
   units-new

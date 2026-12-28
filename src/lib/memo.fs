@@ -130,7 +130,7 @@ create memo-hooks /htab-hooks allot
 : memo-shape! ( kcells vcells memo -- ) tuck memo-vcells ! memo-kcells ! ;
 \ The slab (no heap yet; its shape is sound, so slab-init gives ok) and
 \ the table of 16 slots: ok, or full with no block held.
-: memo-slab ( memo -- ) dup memo-unit dup slab-limit-max rot memo-entries slab-init drop ;
+: memo-slab ( memo -- ) dup memo-unit swap memo-entries slab-open drop ;
 : memo-table-new ( memo -- outcome ) memo-first-log2 memo-hooks rot memo-table htab-init ;
 : memo-release ( memo -- ) dup memo-table htab-free memo-entries slab-free ;
 : memo-make ( memo -- outcome ) dup memo-slab memo-table-new ;

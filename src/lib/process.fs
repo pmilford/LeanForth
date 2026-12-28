@@ -13,7 +13,7 @@
 \ poll-fd! poll-ready? polls-wait steady-us sleep-until sleep-ms /stat file-stat
 \ stat-links stat-mode stat-owner stat-size stat-accessed stat-modified stat-folder?
 \ stat-plain? stat-link? stat-same? stat-unchanged? name-stat name-claimed name-placed
-\ errno-none errno-there errno-no-call process-user file-rights!
+\ errno-none errno-there errno-no-call file-opens? process-user file-rights!
 \ process-dumpable! process-dumpable? process-limit! limit-memory limit-cpu limit-files
 \ process-alarm! oom-score oom-score-open oom-score-put
 \ process-dies-with-parent process-signals-plain signal-kill signal-alarm signal-cpu.
@@ -58,6 +58,8 @@
 \       the file is; stat-same? ( a-addr1 a-addr2 -- flag )  two records are of one file,
 \       whatever the paths and links that led there; stat-unchanged? ( the same )  and
 \       it was not changed in between
+\   file-opens? ( c-addr u -- flag )  it can be opened to be read, tried so on any host
+\       (a pipe would be waited for)
 \   name-stat ( c-addr u a-addr follow? -- errno | 0 )  file-stat of a name anywhere
 \   name-claimed ( c-addr u -- errno | 0 )  an empty file of that name made, new and this
 \       process's own; errno-there when anything has the name already, also a link,
@@ -111,8 +113,11 @@ lf-lib-private set-current
 create scratch scratch-bytes allot   \ what a call is given by address or gives back
 : scratch-new ( -- a-addr ) scratch scratch-bytes erase scratch ;
 \ Whether this is such a host: a Forth with an assembler for x86-64, and Linux.
-: linux? ( -- flag )
-  s" /proc/self/status" r/o open-file if drop false else close-file drop true then ;
+lf-lib set-current
+: file-opens? ( c-addr u -- flag )
+  r/o open-file if drop false else close-file drop true then ;
+lf-lib-private set-current
+: linux? ( -- flag ) s" /proc/self/status" file-opens? ;
 [defined] abi-code [defined] machine and dup [if] drop machine s" amd64" compare 0= [then]
 linux? and
 lf-lib set-current
