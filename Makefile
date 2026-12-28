@@ -1419,7 +1419,7 @@ $(ELAB_PARALLEL_PARTS):
 	@$(needs-seed) $(RUN) python3 tests/elab/elab_parallel.py --seeds $(SEED) --lean $(LEAN) --gforth $(GFORTH) --part $(@:test-elab-parallel-%=%)
 .PHONY: test-elab-parallel $(ELAB_PARALLEL_PARTS)
 
-ELAB_KEPT_PARTS := test-elab-kept-same test-elab-kept-modules test-elab-kept-store test-elab-kept-list \
+ELAB_KEPT_PARTS := test-elab-kept-same test-elab-kept-default test-elab-kept-modules test-elab-kept-store test-elab-kept-list \
   test-elab-kept-twins test-elab-kept-output
 $(ELAB_KEPT_PARTS): RUN := timeout 3600
 test-elab-kept: $(ELAB_KEPT_PARTS)

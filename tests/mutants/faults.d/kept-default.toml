@@ -1,0 +1,42 @@
+# Planted faults of kept proofs as the default way of elab (branch tr-parallel, 2026-12-28, ADR 0029 slice 4). Read with
+# tests/mutants/faults.toml as one list.
+
+[[fault]]
+id = "kept-default-over-trust"
+file = "src/cli/elab-kept.fs"
+old = '''  final-run? el el-trust @ or times? or'''
+new = '''  final-run? times? or'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "a run with --trust-imports and no other switch is refused, as if --kept had been asked for"
+
+[[fault]]
+id = "kept-default-over-final"
+file = "src/cli/elab-kept.fs"
+old = '''  final-run? el el-trust @ or'''
+new = '''  el el-trust @'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "a final run reads kept proofs"
+
+[[fault]]
+id = "no-kept-not-heard"
+file = "src/cli/elab-kept.fs"
+old = '''  keeps? el el-no-kept @ or if both-ways?'''
+new = '''  keeps? if both-ways?'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab-kept.fs"
+reason = "--no-kept believes kept proofs"
+
+[[fault]]
+id = "kept-unanswered-stays"
+file = "src/cli/elab-kept.fs"
+old = '''  dup it-alone @ swap it-state @ it-done <> or ;'''
+new = '''  drop false ;'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "a file that the way with kept proofs cannot answer has no answer"
+
+[[fault]]
+id = "kept-other-status-lost"
+file = "src/cli/elab-kept.fs"
+old = '''  $? status-code 0= if exit-fault then'''
+new = '''  0'''
+test = "scripts/with-scratch.sh $GFORTH tests/cli/elab.fs"
+reason = "the status of the run that answers instead is lost: 0 for a file that is refused"

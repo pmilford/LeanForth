@@ -416,7 +416,8 @@ s" elab-runs-kept" scratch-file 2constant store$
   s" Box.rec" dotted zero succ 0 box list-cons expr-mk-const
   s" Box" cst prop lam app  PP PP lam app  s" box" cst app ;
 : uses-box ( -- ) by-box 0 bv lam s" kept" cst app with-t ;
-: kept{ ( c-addr u -- ) begun{ s" --kept" arg+ arg+  kept-imports parsed-imports ! ;
+: kept{ ( c-addr u -- )   \ (begun{ has put --no-kept there)
+  begun{ false el el-no-kept !  s" --kept" arg+ arg+  kept-imports parsed-imports ! ;
 \ A run of the file that uses the theorem: its status.
 : using$ ( -- n ) ['] uses-kept is file ran$ ;
 : t{ ( -- ) s" t.lean" kept{ ;
@@ -537,7 +538,7 @@ T{ t{ using$  s" internal fault: a proof was believed that no earlier check is k
 \ A list (--all --kept): the proof that the check of the first file made is believed for the
 \ second, and in the next run for both. (The double has no Eq, so the run has no library;
 \ tests/elab/elab_kept.py has.)
-: kept-list{ ( c-addr u -- ) listed{ s" --kept" arg+  kept-imports parsed-imports ! ;
+: kept-list{ ( c-addr u -- ) listed{ false el el-no-kept !  s" --kept" arg+  kept-imports parsed-imports ! ;
 : two{ ( -- ) s\" t.lean\nu.lean\n" kept-list{ ;
 : over-kept? ( c-addr u -- flag )   \ how many files, as told
   s\" \ndevelopment run: proofs checked before were believed for " told? >r told? r> and ;
@@ -589,12 +590,15 @@ T{ two{ ' puts-other is file ran$  2-over? written?
 T{ two{ s" --kept: there is another file '" refused-as -> 4 true }T
 store$ delete-file throw   two{ using$ drop
 T{ two{ using$  2-over? -> 0 true }T
-\ A check of the library that ended in a fault leaves the file without an answer; a system
+\ A check of the library that ended in a fault leaves the file without an answer: the
+\ command itself gives it, with --no-kept, and its report and status are the run's. A system
 \ that makes no copies has no such run.
 : none-copied ( -- ) settled [: ;] ['] all-copied replace-word ;
 ' none-copied is before-run
-T{ t{ using$  s" the check of the imports ended in a fault; try without --kept" told?
-   s" accepted" told? -> 5 true false }T
+T{ t{ using$  s\" plain run: --seeds tests/cli/elab-seeds t.lean\n" told?
+   s" accepted" told? -> 3 true false }T
+T{ t{ s" --json" arg+ s" -D" arg+ s" a=b" arg+ using$  s" -D a=b t.lean" told?  s" --json" told?
+   -> 3 true true }T
 : copyless ( -- ) [: false ;] ['] copies? replace-word ;
 ' copyless is before-run
 T{ t{ using$  s" --kept cannot be used here" told?  s" accepted" told? -> 2 true false }T

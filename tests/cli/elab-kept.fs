@@ -31,6 +31,21 @@ false tm tm-on !
 : with-apart ( -- ) fresh true el el-all ! true al al-separate ! ?kept-options ;
 T{ ' with-apart s" --kept is not given with --separate" says ' with-free s" the options of a list" says -> 4 true 4 true }T
 
+\ ---- Without a switch: as with --kept, unless something asked for forbids it.
+: default? ( xt -- flag )   \ xt sets what else was asked for
+  fresh false el el-kept !  execute kept-default keeps? ;
+T{ ' noop default?  [: true el el-all ! ;] default?  [: 2 al al-jobs ! ;] default?
+   -> true true true }T
+T{ [: true el el-no-kept ! ;] default?  [: true el el-final-run ! ;] default?
+   [: true el el-trust ! ;] default?  [: s" m" el el-mark 2! ;] default?
+   [: true el el-convert ! ;] default?  [: true al al-separate ! ;] default?
+   -> false false false false false false }T
+T{ [: times-on ;] default?  false tm tm-on !
+   [: s" a.lf" el el-out 2! ;] default?  [: s" d" el el-out 2! true el el-all ! ;] default?
+   -> false false true }T
+: with-both ( -- ) fresh true el el-no-kept !  kept-default ;
+T{ ' with-both s" --kept is not given with --no-kept" says -> 4 true }T
+
 \ ---- Whose rows. Each file of LeanForth decides the number, the seeds told between do.
 : seed-told ( c-addr u -- ) 2>r s" /s/init.seed" 2r> bytes-used ;
 create first sha-digest-bytes allot

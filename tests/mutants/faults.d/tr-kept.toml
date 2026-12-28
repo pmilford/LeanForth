@@ -12,8 +12,8 @@ reason = "a final run's checking copy takes imports as checked that nobody check
 [[fault]]
 id = "final-asks-another-process"
 file = "src/cli/elab-all.fs"
-old = '''  one-file? if exit-undecided it lost'''
-new = '''  one-file? keeps? and if exit-undecided it lost'''
+old = '''  final-one? if exit-undecided it lost'''
+new = '''  false if exit-undecided it lost'''
 test = "$GFORTH tests/cli/final-run.fs"
 reason = "of two proofs over different axioms a final run lets a process decide that ran the file's code"
 

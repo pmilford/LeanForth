@@ -1873,7 +1873,9 @@ full-view'
 create args 24 cells allot
 : zstring ( c-addr u -- addr ) dup 1+ allocate throw dup >r 2dup + 0 swap c! swap move r> ;
 : arg+ ( c-addr u -- ) zstring args argc @ cells + ! 1 argc +! ;
-: arguments{ ( -- ) args argv ! 0 argc ! s" gforth" arg+ el /el erase cli-start ;
+\ (With --no-kept: this file's subject is the check in the process that ran the file's code.)
+: arguments{ ( -- )
+  args argv ! 0 argc ! s" gforth" arg+ el /el erase cli-start  true el el-no-kept ! ;
 : parsed-code ( -- n )
   [: ['] command-line catch ?dup if stopped else 0 then ;] >string-execute 2drop ;
 T{ arguments{ s" a.lean" arg+ parsed-code el el-file 2@ s" a.lean" compare json? -> 0 0 false }T

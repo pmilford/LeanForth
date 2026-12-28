@@ -81,7 +81,7 @@ class Tree:
         environment = dict(os.environ, GFORTH=self.options.gforth)
         environment.pop("LEAN_PATH", None)
         return subprocess.run(
-            [self.program / "bin" / "leanforth", "elab", *(["--final"] if final else []), "--seeds",
+            [self.program / "bin" / "leanforth", "elab", "--final" if final else "--no-kept", "--seeds",
              str(self.folder / "seeds"), "--lean-path", f"{self.folder / 'lib'}:{self.library}", *more],
             cwd=self.folder, env=environment, capture_output=True, text=True, stdin=subprocess.DEVNULL)
 

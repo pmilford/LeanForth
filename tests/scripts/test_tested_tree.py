@@ -620,7 +620,7 @@ class DataOutsideGit(unittest.TestCase):
             "test-elab-text": "SEED", "test-elab-final-verdicts": "SEED", "test-elab-final-number": "SEED",
             **{f"test-elab-parallel-{part}": "SEED" for part in ("right", "refused", "lost", "kept")},
             "test-elab-final-lists": "SEED", "test-elab-output": "SEED", "test-elab-output-all": "SEED",
-            **{f"test-elab-kept-{part}": "SEED" for part in ("same", "modules", "store", "list", "twins", "output")},
+            **{f"test-elab-kept-{part}": "SEED" for part in ("same", "default", "modules", "store", "list", "twins", "output")},
             "test-il-mathlib": "MATHLIB",
             "reference-mathlib-imports": "MATHLIB"}
 

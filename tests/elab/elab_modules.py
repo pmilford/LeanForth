@@ -67,7 +67,7 @@ def compiled(lean, folder, parts):
 
 def command_run(gforth, path, options):
     """(status, all that is printed) of the command itself."""
-    run = subprocess.run([ROOT / "bin" / "leanforth", "elab", *options, path.name], text=True, timeout=600,
+    run = subprocess.run([ROOT / "bin" / "leanforth", "elab", "--no-kept", *options, path.name], text=True, timeout=600,
                          env=dict(os.environ, GFORTH=gforth), stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     return run.returncode, run.stdout
 
@@ -166,7 +166,7 @@ def listed_runs(gforth, lean, folder, cases):
         (folder / "list").write_text("".join(f"{file}\n" for file in files))
         ways = {}
         for way, *more in (("in-this-run",), ("with-file", "--separate")):
-            run = subprocess.run([ROOT / "bin" / "leanforth", "elab", "--all", "list", "--json", "--jobs", "2", *more],
+            run = subprocess.run([ROOT / "bin" / "leanforth", "elab", "--no-kept", "--all", "list", "--json", "--jobs", "2", *more],
                                  text=True, env=dict(os.environ, GFORTH=gforth), capture_output=True)
             records = [json.loads(line) for line in run.stdout.splitlines() if line.startswith('{"format"')]
             ways[way] = {record["file"]: record for record in records if "file" in record}

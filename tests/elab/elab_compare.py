@@ -91,7 +91,7 @@ def main():
         def command(*more, file="M.lean", **variables):
             # --lean-path last: --compare takes its file, and the options go on after it.
             run = subprocess.run(
-                [ROOT / "bin" / "leanforth", "elab", "--seeds", options.seeds, *more, "--lean-path",
+                [ROOT / "bin" / "leanforth", "elab", "--no-kept", "--seeds", options.seeds, *more, "--lean-path",
                  f"{library}:{own}", file],
                 cwd=own, env={**environment, **variables}, capture_output=True, text=True)
             return run.returncode, run.stdout

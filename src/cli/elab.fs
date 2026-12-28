@@ -154,7 +154,8 @@ begin-structure /el
   field: el-plain           \ true: between the marks the report is text (--final)
   field: el-final-run       \ true: --final (cli/final-run.fs)
   2 cells +field el-rested  \ --rested-on's file, or nothing
-  field: el-kept            \ true: --kept (cli/elab-kept.fs)
+  field: el-kept            \ true: --kept, asked for or by default (cli/elab-kept.fs)
+  field: el-no-kept         \ true: --no-kept
   field: el-short           \ the report in a few words, another process's, a String, or 0
   2 2* cells +field el-checked   \ of each check: imported constants, the file's own
   field: el-final           \ the final Environment, or 0
@@ -241,7 +242,8 @@ end-structure
 : usage-text ( -- s )
   s" usage: elab [--lean-path DIR] [--seeds DIR] [-D NAME=VALUE]" msg-new  usage-options
   s"  [-o FILE.lf [--write-over]]" msg+
-  s"  [--kept [--jobs N] | --final [--jobs N] [--rested-on LIST]] FILE.lean" msg+ ;
+  s"  [[--kept] [--jobs N] | --no-kept | --final [--jobs N] [--rested-on LIST]]" msg+
+  s"  FILE.lean" msg+ ;
 : usage ( -- ) usage-text string-text exit-malformed fail ;
 : value-arg ( -- c-addr u ) next-arg dup 0= if usage then ;
 \ The text after -D, in the same argument or the next, as `lean` takes it.
@@ -253,6 +255,7 @@ end-structure
   {: a u b v :}  a u b v compare 0= if true else a u false then ;
 \ An option without a value, done.
 : kept-option ( c-addr u -- true | c-addr u false )
+  s" --no-kept" option-is if true el el-no-kept ! true exit then
   s" --kept" option-is if true el el-kept ! true else false then ;
 : run-flag ( c-addr u -- true | c-addr u false )
   kept-option if true exit then
@@ -1194,13 +1197,14 @@ texts-end constant times-texts
 defer elab-all ( -- )
 defer elab-final ( -- )   \ cli/final-run.fs's
 defer elab-kept ( -- )    \ cli/elab-kept.fs's
+defer kept-default ( -- ) \ the same's: without a switch, proofs are kept if they can be
 defer ?plain-options ( -- )   \ cli/final-run.fs's: none that this way has no use for
 : elab-one ( -- )
   ?plain-options ?olean ?text-file output-numbered ?output
   ['] seeds-loaded part-seeds during elab-file ;
 : elab-cli ( -- )
   s" LEANFORTH_SEEDS" getenv el el-seeds 2! cli-start command-line
-  keeps? if elab-kept exit then  final-one? if elab-final exit then
+  kept-default  keeps? if elab-kept exit then  final-one? if elab-final exit then
   el el-all @ if elab-all else elab-one then ;
 \ ---- A run that stops early: why, and the status.
 \ A THROW that is no status: a runtime word not written yet, Lean code of the file or of

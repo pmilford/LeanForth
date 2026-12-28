@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """bin/leanforth elab --kept, proofs of the imports kept between runs (docs/user/ELAB.md; make test-elab-kept SEED=DIR).
 
-  python3 tests/elab/elab_kept.py --seeds DIR --lean LEAN --gforth GFORTH [--part same|modules|store|list|twins|output]
+  python3 tests/elab/elab_kept.py --seeds DIR --lean LEAN --gforth GFORTH [--part same|default|modules|store|list|twins|output]
 
 same: a file's verdicts, axioms and status are those of a plain run, in its first run and in the next ones.
+default: a run without a switch is that with --kept; where it cannot answer, that with --no-kept.
 modules: module files that are wrong, changed, or of the same names with other contents (the attack files of ADR 0029).
 store: a file of kept proofs that is damaged, another LeanForth's, or written by the Lean file's own code; where it is.
 list: --all --kept: a list's verdicts in its first and next runs, one and two files at a time, two lists at once, killed ones.
@@ -48,6 +49,7 @@ UNFOLDS = ("theorem below (n : Nat) (h : ¬ n = 0) : n - 1 < n := Nat.sub_lt (Na
            "theorem three : down 3 = 3 := by decide +kernel\n")
 # (Lean itself finds an error, and nothing of such a file is checked.)
 HALF = "theorem fine (a b : Nat) : a + b = b + a := Nat.add_comm a b\ntheorem wrong : 1 = 2 := rfl\n"
+DEFAULT = "the default"
 NONE = ("Wrong.lean", "Exits.lean", "Half.lean")   # no line for a declaration in a plain run
 SURE = "theorem sure (a b c : Nat) : a + b + c = a + (b + c) := Nat.add_assoc a b c\n"
 
@@ -71,6 +73,10 @@ class Kept(elab_final.Tree):
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 
     def command(self, *arguments):
+        """The command: without one of the three switches with --no-kept, the plain way; DEFAULT stands for none of them."""
+        if not {"--kept", "--final", DEFAULT} & set(arguments):
+            arguments = ("--no-kept", *arguments)
+        arguments = [argument for argument in arguments if argument != DEFAULT]
         return [self.program / "bin" / "leanforth", "elab", "--seeds", str(self.folder / "seeds"), "--lean-path",
                 f"{self.folder / 'lib'}:{self.library}", *arguments]
 
@@ -129,6 +135,41 @@ def same(expect, tree, schemas):
         run = tree.run("--kept", *args, "Good.lean")
         expect(f"--kept {' '.join(args)}: status 4 ({run.returncode}), {says}",
                run.returncode == 4 and says in run.stdout + run.stderr and "accepted" not in run.stdout)
+
+
+def default(expect, tree):
+    """Without a switch: the run is the one of --kept, and what that cannot answer the run of --no-kept answers."""
+    tree.write("Good.lean", elab_final.VERDICTS["Good.lean"][0])
+    first = tree.run(DEFAULT, "Good.lean")
+    expect(f"the first run keeps proofs {first.returncode}", first.returncode == 0 and "the checked proofs are kept for the next run in " in first.stdout)
+    second, asked = tree.run(DEFAULT, "Good.lean"), tree.run("--kept", "Good.lean")
+    expect("the second believes them, and is the run with --kept",
+           second.returncode == 0 and "development run: " in second.stdout and second.stdout == asked.stdout)
+    (tree.folder / "LIST").write_text("Good.lean\n")
+    run = tree.run(DEFAULT, "--all", "LIST")
+    expect("so does a list", run.returncode == 0 and "proofs checked before were believed for 1 files" in run.stdout)
+    store = tree.store.read_bytes()
+    plain = tree.run("Good.lean")
+    for switch in ("--times", "--trust-imports"):
+        run = tree.run(DEFAULT, switch, "Good.lean")
+        expect(f"with {switch} it is the plain run: status {run.returncode}", run.returncode == 0 and "kept" not in run.stdout)
+    expect("--no-kept believes and writes nothing", plain.returncode == 0 and "kept" not in plain.stdout and tree.store.read_bytes() == store)
+    run = tree.run("--kept", "--no-kept", "Good.lean")
+    expect(f"both switches: status 4 ({run.returncode})", run.returncode == 4 and "--kept is not given with --no-kept" in run.stdout + run.stderr)
+    # Two proofs of one theorem over different axioms: only the process that ran the file's code knows which one Lean has.
+    tree.compiled("T1", "theorem tw : 1 + 1 = 2 := rfl\n")
+    tree.compiled("T2", "axiom cheat : 1 + 1 = 2\ntheorem tw : 1 + 1 = 2 := cheat\n")
+    tree.write("Two.lean", "import T1\nimport T2\ntheorem g : 1 + 1 = 2 := tw\n")
+    for more in ((), ("--json",)):
+        plain, run = tree.run(*more, "Two.lean"), tree.run(DEFAULT, *more, "Two.lean")
+        expect(f"two proofs over different axioms {more}: the report and status of the plain run ({run.returncode})",
+               (run.returncode, run.stdout) == (plain.returncode, plain.stdout) and "g" in run.stdout)
+    for name in ("plain", "default"):
+        (tree.folder / name).mkdir()
+    plain = tree.run("-o", "plain/Two.olean", "Two.lean")
+    run = tree.run(DEFAULT, "--jobs", "2", "-o", "default/Two.olean", "Two.lean")
+    expect(f"so with -o and --jobs: the same status ({run.returncode}) and module file", run.returncode == plain.returncode == 0
+           and (tree.folder / "default/Two.olean").read_bytes() == (tree.folder / "plain/Two.olean").read_bytes())
 
 
 def like_final(expect, tree, what, file):
@@ -443,7 +484,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for option in ("--seeds", "--lean", "--gforth"):
         parser.add_argument(option, required=True)
-    parser.add_argument("--part", choices=("same", "modules", "store", "list", "twins", "output"), help="this part alone; without it all")
+    parser.add_argument("--part", choices=("same", "default", "modules", "store", "list", "twins", "output"), help="this part alone; without it all")
     options = parser.parse_args()
     options.lean = str(pathlib.Path(options.lean).resolve())
     schemas = {name: schema_subset.Validator(json.loads((ROOT / "schemas" / name).read_text()))
@@ -457,6 +498,7 @@ def main():
     with tempfile.TemporaryDirectory() as name:
         folder = pathlib.Path(name)
         parts = {"same": lambda tree: same(expect, tree, schemas), "modules": lambda tree: modules(expect, tree),
+                 "default": lambda tree: default(expect, tree),
                  "store": lambda tree: store(expect, tree, options, folder / "away"),
                  "list": lambda tree: lists(expect, tree, schemas), "twins": lambda tree: twins(expect, tree),
                  "output": lambda tree: output(expect, tree, schemas)}

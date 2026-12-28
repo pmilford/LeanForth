@@ -634,10 +634,11 @@ end-structure
 : left-alone ( item -- )
   dup it-state @ it-done = if drop exit then
   true over it-alone !  it-waits swap it-state ! ;
-\ (A run of one file has no other process to ask: it does not know which proof Lean has.)
+\ (A final run of one file has no other process to ask: it does not know which proof Lean
+\ has.)
 : set-apart ( why item -- )
   {: why it :}  why apart-why msg-new
-  one-file? if exit-undecided it lost else it again-begun it left-alone then ;
+  final-one? if exit-undecided it lost else it again-begun it left-alone then ;
 \ Why a check's message says that its file is set apart, or 0. (A report begins with an
 \ empty line, so none is one of these texts.)
 : said? ( c-addr u why -- flag ) apart-why compare 0= ;

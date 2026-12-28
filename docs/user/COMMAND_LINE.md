@@ -528,7 +528,7 @@ Options:
 
 ### Lean files (`elab`)
 
-`bin/leanforth elab [-D NAME=VALUE]... [--lean-path DIR]... [--seeds DIR] [--strict-axioms] [--trust-imports] [--json] [--times] [--compare FILE.olean] FILE.lean` elaborates a Lean file
+`bin/leanforth elab [-D NAME=VALUE]... [--lean-path DIR]... [--seeds DIR] [--strict-axioms] [--trust-imports] [--json] [--times] [--compare FILE.olean] [--no-kept | --final] [--jobs N] FILE.lean` elaborates a Lean file
 with Lean's own code and checks its declarations with LeanForth's kernel: [ELAB.md](ELAB.md).
 `bin/leanforth elab --all LIST` does so for many files ([options](ELAB.md#many-files-in-one-run)).
 What is not supported yet ends with status 2; a file is accepted only when all its

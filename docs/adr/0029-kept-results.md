@@ -316,6 +316,16 @@ Approval status: proposed 2026-12-27, looked at with the exact change by the tru
 11. **`-o` goes with `--kept`,** alone and in a list. The module file is Lean's own writer's work and holds nothing of the check, so the bytes are the same (part `output`).
 12. **Still open:** K10, the guard against a file's code that opens the store by accident (a defence against accidents only: K9 says openly that it is none against intent; within a list, amendment 2 covers it), and the command `leanforth kept`.
 
+## Amendments of slice 4, as built (2026-12-28; the default turned over)
+
+Approval status: proposed 2026-12-28; asked for by the owner on 2026-12-27; not yet reviewed, and the merge needs his yes.
+
+1. **What is the default.** `elab FILE` and `elab --all LIST` are the runs with `--kept`; `--no-kept` is what they were before; `--final` stays. Not where `--kept` is refused: with `--trust-imports`, `--times`, `--separate`, `convert`, `-o FILE.lf` for one file, or where the system makes no copies. These are runs with `--no-kept`, without a word.
+2. **It falls back by itself** (amendment 9 of slice 2). Two proofs over different axioms, and a fault while the imports are checked, no longer end a run of one file: the command starts itself once more with `--no-kept` and the same options, in a process of its own, whose report and status are the run's. The first run has printed nothing by then.
+3. **What changes for a user beside the time.** The verdict comes from a process that ran none of the file's code. So a file whose code ends the process has no lines for what came before.
+4. **Scripts name their way:** `scripts/mathlib-survey.py`, `scripts/survey_one_run.py` and the tests of the plain way say `--no-kept`.
+5. **Still open,** as before: the guard of K10 and the command `leanforth kept`.
+
 ## Rejected alternatives
 
 - **Definitions kept too (A, B).** 4 s less for `New2`. The process that gives the verdict would then hold slots that no kernel judged in this run, with shapes of inductive types and flags taken from the file and without their uses. If lists show that definitions are a large part, this can be asked again.

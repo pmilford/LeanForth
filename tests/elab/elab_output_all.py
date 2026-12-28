@@ -58,7 +58,7 @@ def main():
 
         def elab_all(out, *more, listed="list", path=""):
             run = subprocess.run(
-                [ROOT / "bin" / "leanforth", "elab", "--seeds", seeds, "--lean-path", f"{prefix}/lib/lean{path}",
+                [ROOT / "bin" / "leanforth", "elab", "--no-kept", "--seeds", seeds, "--lean-path", f"{prefix}/lib/lean{path}",
                  "--all", listed, "-o", str(out), *more],
                 cwd=source, env={**environment, "OUT": str(out)}, capture_output=True, text=True)
             return run.returncode, run.stdout

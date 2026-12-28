@@ -73,9 +73,9 @@ for a file you do not trust use `>> OUT` on an empty file. A process that such c
   full check: status 6 at best. Not with `--compare`.
 - `--final`: [the final run](#the-final-run), for a proof that you think is finished. `--rested-on LIST` with it writes
   down [the files that the run rested on](#what-the-run-rested-on), with their SHA-256.
-- `--kept`: [the proofs of the imports are kept between runs](#kept-proofs), for the time in which you write a proof: the
-  second run is much faster.
-- `--jobs N`, with `--final` or `--kept`: [the imports are checked on N processors](#on-several-processors). Without it: on one.
+- `--no-kept`: without [the proofs of the imports that are kept between runs](#kept-proofs), which a run without a switch reads
+  and writes: everything is checked in this run, and nothing is stored. `--kept` says by name what is done anyway.
+- `--jobs N`, not with `--no-kept`: [the imports are checked on N processors](#on-several-processors). Without it: on one.
 - `--times`: at the end, where the [time](#where-the-time-goes) went.
 - `--compare FILE.olean`: whether the file's constants [are those Lean made of it](#the-same-constants-as-leans).
 - `-o FILE.olean`: [write the module file](#writing-the-module-file) that other files import, as `lean -o` does.
@@ -163,12 +163,11 @@ machine to machine as they were built there; of Gforth the list has the version.
 
 ## Kept proofs
 
-`bin/leanforth elab --kept FILE.lean`, with the options of `elab` but `--final`, `--trust-imports` and `--times` (status 4), is for the time in which you write a proof and run its file again and again. An ordinary
-run checks each time every imported theorem that your file rests on. With `--kept` the proof of an imported theorem is checked once and remembered; the next run gives the kernel its *statement* and does not check its proof again.
+`bin/leanforth elab FILE.lean` is for the time in which you write a proof and run its file again and again. The proof of an imported theorem is checked once and remembered; the next run gives the kernel its *statement* and does not check its proof again.
 Everything else is checked in every run: your own declarations, and the definitions, statements and axioms of the imports.
 
 ```
-$ bin/leanforth elab --seeds SEEDS --lean-path "$(lean --print-prefix)/lib/lean" --kept Good.lean     (the second run)
+$ bin/leanforth elab --seeds SEEDS --lean-path "$(lean --print-prefix)/lib/lean" Good.lean     (the second run)
 
 ---- LeanForth's report ----
 em2: accepted; axioms: Classical.choice, propext, Quot.sound; uses 2 imported constants, 1 checked in this run, 1 proofs kept from earlier checks
@@ -179,6 +178,16 @@ the checked proofs are kept for the next run in /home/you/.cache/leanforth/kept-
 ```
 
 When you think that your theorem is proved, use [`--final`](#the-final-run): it believes nothing that an earlier run found.
+
+**The three ways.** `--kept` is the way of a run without a switch, by name.
+
+| Command | reads and writes kept proofs | who gives the verdict |
+|---|---|---|
+| `elab FILE`, `elab --all LIST` | yes | a process that ran none of the file's code |
+| `elab --no-kept FILE` | no | the process that ran the file's code (in a list, one that did not) |
+| `elab --final FILE` | no | a process that ran none of the file's code, with everything checked anew |
+
+With `--trust-imports`, `--times` or `--separate`, for `convert`, for one file with `-o FILE.lf`, and where the system makes no copies of a process, a run without a switch is one with `--no-kept`; `--kept` beside these is refused.
 
 **How long it takes.** Over Mathlib (2026-12-27, other work on the machine), processor seconds:
 
@@ -212,9 +221,10 @@ show a result to others.
 **Where they are.** In the file that the environment variable `LEANFORTH_KEPT` names, or else in `leanforth/kept-HASH.bin` below `XDG_CACHE_HOME` or `~/.cache`. It takes 4 bytes for each constant of a module in which a proof was kept, and
 at most 64 MB; delete it whenever you like. Only you can read and write it. When it cannot be written (a full disk, say) the report says so (`no checked proof is kept: ...`), and the verdict stays.
 If there is something else under that name (a mistyped `LEANFORTH_KEPT=Good.lean`), it is never written over: the run ends at once with status 4 and names it. The same holds for a symbolic link, wherever it leads: name the file itself. So it is when the name is that of another file of the same run (the Lean file, a file of `--results`, `--compare` or `-o`), by any path. A name that goes up by `..` from a folder that is not there yet is refused, status 4. If another file comes to that name while the run goes on, it stays too, and the report says that nothing was kept. An empty file is taken as one that may be written (the report calls it damaged). A run that is killed while it writes can leave an unfinished file beside it (`NAME.partial`, or `NAME.1.partial` and so on when that name is taken), which you may delete. Two runs at the same time do not disturb each other; at worst some proofs of one of them are checked again later.
-Where the system makes no copies of a process (anything but Linux on x86-64) the switch gives status 2.
+Where the system makes no copies of a process (anything but Linux on x86-64) `--kept` gives status 2, and a run without a switch keeps nothing.
+What this way cannot answer for one file (two modules that it imports prove one theorem over different axioms, or the check of the imports ended in a fault) is run again as with `--no-kept`, by itself; the report and the status are that run's.
 
-**A list of files.** `elab --kept --all LIST [--jobs N]` keeps proofs for all files of the list and for all later runs, of lists and of single files:
+**A list of files.** `elab --all LIST [--jobs N]` keeps proofs for all files of the list and for all later runs, of lists and of single files:
 
 - What was kept by earlier runs is read once, before the code of any file of the list runs. So nothing that a file's code writes into the store is believed by another file *of this list*.
 - A proof that was checked for one file of the list is believed for the next ones. That is why the report says `kept from earlier checks`: the check can have been made a minute ago in the same run.
@@ -234,7 +244,7 @@ Where the system makes no copies of a process (anything but Linux on x86-64) the
 
 ```text
 bin/leanforth elab --final --jobs 4 FILE.lean
-bin/leanforth elab --kept --jobs 4 FILE.lean
+bin/leanforth elab --jobs 4 FILE.lean
 ```
 
 Most of the time of a short file goes into checking the theorems that it imports. With `--jobs N` up to N copies of the process that gives the verdict check them, 400 constants each, while that process goes on finding and writing the next ones.
@@ -254,7 +264,7 @@ Once the proofs are kept, more processors bring nothing: few imports are left to
 - **What a verdict then rests on.** That a copy of our own process says rightly what its kernel accepted. That process asks again that everything a theorem rests on is accepted, and forms the list of axioms itself. A copy that dies, is stopped, passes 10 minutes or 4 GB of memory of its own, or whose message is not whole, never counts as a yes: its constants are checked by the first process.
 - **A wrong import** is found and named as without `--jobs`. It takes longer, as the search for what the file needs is then made once more on one processor.
 - `N` counts the copies. The process that writes the constants works beside them, so `--jobs 1` is the way without copies, and `--jobs 4` keeps up to five processors busy.
-- Not for a plain run (status 4): there the process that ran the file's code checks the imports, and it makes no copies. In a [list](#many-files-in-one-run) `--jobs N` is how many files are checked at once; the imports of the whole list are checked by one process.
+- Not with `--no-kept`, `--trust-imports` or `--times` (status 4): there the process that ran the file's code checks the imports, and it makes no copies. In a [list](#many-files-in-one-run) `--jobs N` is how many files are checked at once; the imports of the whole list are checked by one process.
 
 ## What each kind of line gives (2026-12-21)
 
