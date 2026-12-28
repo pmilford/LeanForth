@@ -6,10 +6,10 @@
 \
 \ The hook. Lean's loop calls Lean.Parser.parseCommand for each command. text-hook ( -- ),
 \ run when the seeds are bound and before they are sealed, puts parse-any in its place and
-\ keeps Lean's as lean-parse; a file with another ending goes there through lean-file-parse. For a .lf
-\ file Lean's text of one command is parsed by lean-parse as a text of its own, by the
-\ grammar in force; its tree gets the places of the .lf file. A command that has an error
-\ is told and left out, and reading goes on behind it.
+\ keeps Lean's as lean-parse; a file with another ending goes there through
+\ lean-file-parse. For a .lf file Lean's text of one command is parsed by lean-parse as a
+\ text of its own, by the grammar in force; its tree gets the places of the .lf file. A
+\ command that has an error is told and left out, and reading goes on behind it.
 \ Nothing of a text is passed over: a character that does not show, or that turns the text
 \ round, refuses the file (bad-place); Lean's tree of a command must have each of its
 \ words, and each of its Lean texts whole (tree-told, unmet); a command that ends Lean's
@@ -48,7 +48,7 @@ begin-structure /tx
 end-structure
 /tx context-record: tx
 defer lean-parse ( ictx pmctx mps log -- r )   \ Lean's, all four owned
-\ That of a Lean file (cli/text-out.fs's, when its commands are written as LeanForth text).
+\ That of a Lean file (cli/text-out.fs's, when its LeanForth text is written).
 defer lean-file-parse ( ictx pmctx mps log -- r )
 :noname ( ictx pmctx mps log -- r ) lean-parse ; is lean-file-parse
 
@@ -178,7 +178,8 @@ defer lean-file-parse ( ictx pmctx mps log -- r )
 \ (No memory for a command is the runtime's own end for that: a resource limit.)
 : ?text-full ( code -- ) dup text-full = if drop out-of-memory then throw ;
 : parse-any ( ictx pmctx mps log -- r )
-  3 pick input-file lf-name? if ['] parse-text catch ?text-full else lean-file-parse then ;
+  3 pick input-file lf-name? 0= if lean-file-parse exit then
+  ['] parse-text catch ?text-full ;
 
 \ ---- The hook, when the seeds are bound.
 order- order-

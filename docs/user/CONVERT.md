@@ -1,5 +1,8 @@
 # Converting Lean theorems to LeanForth text
 
+This page is about `convert` with `--syntax`, whose text `bin/leanforth check` reads. Without it, `bin/leanforth convert FILE.lean -o FILE.lf` makes the text of
+[LF_TEXT.md](LF_TEXT.md#from-lean-to-leanforth), which `bin/leanforth elab` reads.
+
 `bin/leanforth convert` reads a Lean source file and writes each of its
 theorems as LeanForth text (the natural form of
 [LANGUAGE_REFERENCE.md](LANGUAGE_REFERENCE.md)), which `bin/leanforth check`

@@ -77,6 +77,7 @@ for a file you do not trust use `>> OUT` on an empty file. A process that such c
   last one with the counts and the status (`--times` adds one more). It is there also when the run stops early, whatever
   the reason, and then has `stopped`, why, and `leanErrorsShown` in place of `leanErrors`
   ([schema](../../schemas/elab-report-0.1.schema.json)).
+- `-o FILE.lf`: the [LeanForth text](LF_TEXT.md#from-lean-to-leanforth) of the Lean file is written there; with `--all`, `-o FOLDER` for those of the list.
 - `--all LIST` in place of the file: [many files in one run](#many-files-in-one-run), with options of its own.
 
 ## What each kind of line gives (2026-12-21)

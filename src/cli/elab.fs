@@ -1,5 +1,6 @@
 \ bin/leanforth elab [--lean-path DIR]... [--seeds DIR] [-D NAME=VALUE]...
-\ [--strict-axioms] [--trust-imports] [--json] [--times] [--compare FILE.olean] FILE.lean:
+\ [--strict-axioms] [--trust-imports] [--json] [--times] [--compare FILE.olean]
+\ [-o FILE.lf] FILE.lean:
 \ a Lean file elaborated by Lean 4.35.0's own front
 \ end, run as Forth words (src/il, from the seeds), its declarations checked by
 \ LeanForth's kernel as Lean's code adds them (bridge/add-decl.fs), each with every
@@ -223,12 +224,15 @@ end-structure
   s" --strict-axioms" option-is if true cli-strict-axioms! true exit then
   s" --trust-imports" option-is if true el el-trust ! true exit then
   s" --times" option-is if times-on true else false then ;
+\ Where the value of an option that names a file goes.
+: file-option ( c-addr u -- a-addr true | c-addr u false )
+  s" --compare" option-is if el el-olean true exit then
+  s" -o" option-is if el el-out true exit then
+  s" --packed" option-is if el el-mark true else false then ;
 defer all-option ( c-addr u -- true | c-addr u false )   \ cli/elab-all.fs's
 : one-option ( c-addr u -- )
   2dup s" -D" string-prefix? if define-arg exit then  flag-option ?exit  all-option ?exit
-  s" --compare" option-is if value-arg el el-olean 2! exit then
-  s" -o" option-is if value-arg el el-out 2! exit then
-  s" --packed" option-is if value-arg el el-mark 2! exit then
+  file-option if >r value-arg r> 2! exit then
   s" --seeds" compare if usage then value-arg el el-seeds 2! ;
 : file-arg ( c-addr u -- ) el el-file 2@ nip if usage then el el-file 2! ;
 : compare? ( -- flag ) el el-olean 2@ nip 0<> ;

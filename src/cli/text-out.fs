@@ -69,17 +69,17 @@ end-structure
   stx k comes-back? dup 0= if k text-back then ;
 : lean-tried ( stx c-addr u column -- flag )
   text-made nip {: k :}  in-lean  k comes-back? ;
-: column-of ( from -- n ) input-text drop swap 2dup lfa-line-begin tuck - >r + r> utf8-count ;
+: column-of ( from -- n )
+  input-text drop swap 2dup lfa-line-begin tuck - >r + r> utf8-count ;
 : comment? ( stx -- flag ) s" moduleDoc" kind-is? ;
 : counted-as ( stx worded? -- )
   0= if drop 1 wt wt-lean +! exit then
   1 swap comment? if wt wt-comments else wt wt-worded then +! ;
 : command-out ( stx from to -- )
-  {: stx from to :}  from to lean-between {: a u :}
-  stx a u words-tried dup 0= if
-    drop  stx a u from column-of lean-tried 0= if
-      s" the command does not come back as it was" from unwritten-at exit then  false then
-  stx swap counted-as  to wt wt-at ! ;
+  {: stx from to :}  from to lean-between {: a u :}  to wt wt-at !
+  stx a u words-tried if stx true counted-as exit then
+  stx a u from column-of lean-tried if stx false counted-as exit then
+  s" the command does not come back as it was" from unwritten-at ;
 
 \ ---- The whole file, as Lean's loop goes through it.
 \ Up to the first command Lean read the text itself; behind it stand comments and blanks.
@@ -88,8 +88,8 @@ end-structure
 : end-out ( -- ) input-text nip gap-out  true wt wt-ended ! ;
 \ Lean's loop asks for nothing behind #exit.
 : exit-out ( stx -- )
-  command-from gap-out  s\" \n\\ The Lean file ends here, by #exit: what is behind it is left out.\n"
-  out+  true wt wt-ended ! ;
+  command-from gap-out  s\" \n\\ The Lean file ends here, by #exit:" out+
+  s\"  what is behind it is left out.\n" out+  true wt wt-ended ! ;
 : tree-out ( stx -- )
   dup s" eoi" kind-is? if drop end-out exit then
   dup s" exit" kind-is? if exit-out exit then
@@ -101,27 +101,26 @@ end-structure
   s" a character that does not show, turns the text or is no UTF-8" rot unwritten-at ;
 : command-noted ( r -- )
   ?shown-all  writing? 0= if drop exit then
-  dup silent? if hd tree-out else drop s" Lean's parser reports an error behind this place"
-  at-command then ;
+  dup silent? if hd tree-out exit then
+  drop  s" Lean's parser reports an error behind this place" at-command ;
 : parse-written ( ictx pmctx mps log -- r )
-  {: ictx context mps log :}
-  ictx tx tx-input !  context tx tx-context !
+  {: ictx context mps log :}  ictx tx tx-input !  context tx tx-context !
   ictx counted context counted mps log lean-parse {: r :}
-  context r [: command-noted ;] rot swap asking
-  ictx dec context dec r ;
+  r context ['] command-noted asking  ictx dec context dec r ;
 
 \ ---- The command line, and the end.
 : out-usage ( c-addr u -- ) exit-malformed fail ;
+: ?out-usage ( c-addr u flag -- ) if 2drop else out-usage then ;
 : creatable? ( c-addr u -- flag )
   2dup file-status nip 0= if 2drop true exit then
   2dup w/o create-file if drop 2drop false exit then  close-file drop delete-file 0= ;
+: ?lf-name ( -- )
+  s" -o: the name of a LeanForth text ends in .lf"  out-file s" .lf" text-ends? ?out-usage
+  s" -o writes the text of a Lean file, and this is a LeanForth text"
+  lf-file? 0= ?out-usage ;
 : ?lf-out ( -- )
-  to-lf? 0= if exit then
-  out-file s" .lf" text-ends? 0= if s" -o: the name of a LeanForth text ends in .lf"
-    out-usage then
-  lf-file? if s" -o writes the text of a Lean file, and this is a LeanForth text"
-    out-usage then
-  out-file creatable? 0= if s" -o: the file cannot be written" out-usage then ;
+  to-lf? 0= if exit then  ?lf-name
+  s" -o: the file cannot be written"  out-file creatable? ?out-usage ;
 : writing-readied ( -- ) to-lf? if text-new  ['] parse-written is lean-file-parse then ;
 : into-file ( c-addr u -- flag )   \ into FILE.lf
   out-file w/o bin create-file if drop 2drop false exit then
@@ -141,12 +140,14 @@ end-structure
   wt wt-why @ ?dup if string-text else s" the file was not read to its end" then ;
 : t-unwritten ( -- )
   ." no LeanForth text was written: " why-unwritten .text cr ;
+\ Its fields, but for the first two.
+: j-put ( -- )
+  commands# s" commands" j-n  wt wt-worded @ s" inWords" j-n
+  wt wt-lean @ s" inLean" j-n  wt wt-comments @ s" comments" j-n ;
 : j-text-out ( -- )
   j-open s" text" jw jw-key jw jw-open-object
   out-file s" file" j-text  s" written" jw jw-key wt wt-put @ 0<> jw jw-bool
-  wt wt-put @ if commands# s" commands" j-n  wt wt-worded @ s" inWords" j-n
-    wt wt-lean @ s" inLean" j-n  wt wt-comments @ s" comments" j-n
-  else why-unwritten s" reason" j-text then
+  wt wt-put @ if j-put else why-unwritten s" reason" j-text then
   jw jw-close-object j-close ;
 : .text-end ( -- ) wt wt-put @ if t-written else t-unwritten then ;
 : text-told ( n -- n' )

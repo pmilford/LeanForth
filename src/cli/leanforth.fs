@@ -1799,7 +1799,10 @@ defer cli-convert-run ( -- code )
 : cli-elab-form. ( -- )
   ."   elab [--seeds DIR] [--lean-path DIR] [-D NAME=VALUE] [--strict-axioms]" cr
   ."         [--trust-imports] [--json] [--times] [--compare FILE.olean]" cr
-  ."         FILE.lean" cr ;
+  ."         [-o FILE.lf] FILE.lean" cr ;
+: cli-lf-text. ( -- )
+  ."   convert [option of elab]... FILE.lean -o FILE.lf   (--all LIST -o FOLDER)" cr
+  ."       elab, and the file written as LeanForth text (docs/user/LF_TEXT.md)" cr ;
 : cli-elab-trust. ( -- )
   ."       --trust-imports believes what a `module` file's imports hide: faster," cr
   ."       no full check, `accepted on trust` and exit 6 at best" cr ;
@@ -1812,7 +1815,7 @@ defer cli-convert-run ( -- code )
   cli-elab-form.
   ."       run Lean's own front end on a Lean file and check each declaration;" cr
   ."       exit 7: with --compare, not Lean's constants (docs/user/ELAB.md)" cr
-  cli-elab-trust. cli-elab-all. ;
+  cli-elab-trust. cli-elab-all. cli-lf-text. ;
 : cli-verify-usage. ( -- )
   ."   verify SOURCE.fs --contract CONTRACT [--out DIR] [--json] [--detail]" cr
   ."         [--write-ir]" cr

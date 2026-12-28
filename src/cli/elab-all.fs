@@ -99,7 +99,8 @@ end-structure
 : items# ( -- n ) al al-items slab-count ;
 : item-free ( item -- )
   dup it-file held-go dup it-built held-go dup it-text held-go dup it-printed held-go
-  dup it-lf held-go dup it-said held-go  dup it-short held-go dup it-record held-go dup it-again held-go it-units slab-free ;
+  dup it-lf held-go dup it-said held-go dup it-short held-go dup it-record held-go
+  dup it-again held-go it-units slab-free ;
 : al-free ( -- )
   ['] item-free al al-items slab-free-each  al al-bytes slab-free
   seen-json json-free  al /al erase ;
@@ -243,9 +244,9 @@ end-structure
 : record-text ( item -- )
   texts? 0= if drop exit then  s" text" jl jw-key
   said-object if seen-json jl jw-copy else jl jw-null then ;
+: record-made ( item -- ) dup record-built record-text ;
 : record-of ( report-addr report-u item -- )
-  {: it :}  ['] byte+ jl jw-start  jl jw-open-object  it record-head  it record-built
-  it record-text
+  {: it :}  ['] byte+ jl jw-start  jl jw-open-object  it record-head  it record-made
   s" report" jl jw-key jl jw-open-array
   false -rot ['] line-copied lines-each it it-compared !  jl jw-close-array  it record-way
   it it-printed @ string-of s" printed" jl-text  jl jw-close-object ;
@@ -499,11 +500,13 @@ end-structure
 : options+ ( -- )   \ those of elab that every file has
   el el-seeds 2@ dup if s" --seeds " byte+ word+ else 2drop then  flags+
   el el-defines @ ?dup if [: s" -D " byte+ string-text word+ ;] array-each then ;
+: its-own+ ( item -- )   \ those that one file has
+  dup it-built @ ?dup if s" --compare " byte+ string-text word+ then
+  it-lf @ ?dup if s" -o " byte+ string-text word+ then ;
 : command ( k -- c-addr u )
   bytes-new limits+ al al-launcher 2@ word+ s" elab --packed " byte+
   dup item-mark dup string-text word+ dec  options+
-  item dup it-built @ ?dup if s" --compare " byte+ string-text word+ then
-  dup it-lf @ ?dup if s" -o " byte+ string-text word+ then
+  item dup its-own+
   it-file @ string-text word+ s" 2>&1 </dev/null" byte+ bytes$ ;
 : process-begun ( k -- )
   dup item {: it :}  it begun  command r/o open-pipe
@@ -558,8 +561,8 @@ end-structure
 : texts-summed ( -- words lean n ) 0 0 0 ['] text-summed with-texts ;
 : .texts ( -- )
   texts? 0= if exit then  [: ."   " .text-end ;] with-texts
-  texts-summed ." LeanForth texts written: " .decimal ." ; of their commands " swap .decimal
-  ."  in words, " .decimal ."  whole in Lean" cr ;
+  texts-summed ." LeanForth texts written: " .decimal
+  ." ; of their commands " swap .decimal ."  in words, " .decimal ."  whole in Lean" cr ;
 : .checked ( -- )
   ." ; each checked "
   al al-separate @ if ." in a process of its own" else ." in this run" then cr ;

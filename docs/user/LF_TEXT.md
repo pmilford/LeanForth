@@ -1,7 +1,7 @@
 # LeanForth text: theorems written as Forth words
 
 `bin/leanforth elab FILE.lf` reads a file of LeanForth text, hands each command to Lean 4.35.0's own front end (compiled to Forth words) and lets
-LeanForth's kernel check what comes out. A file whose name ends in `.lf` is read this way; any other goes to Lean's parser as it stands. Seeds, options,
+LeanForth's kernel check what comes out. `bin/leanforth convert FILE.lean -o FILE.lf` [makes such a text](#from-lean-to-leanforth) of a Lean file. A file whose name ends in `.lf` is read this way; any other goes to Lean's parser as it stands. Seeds, options,
 the report and the exit status are those of [ELAB.md](ELAB.md). This page describes what the reader takes today, slice T1a of the
 [design](../design/LEANFORTH_TEXT.md), which also shows where it is going.
 
@@ -123,10 +123,56 @@ Messages have the line and column of your text, and reading goes on behind the `
 - An error of Lean's (a type mismatch, an unknown name) is shown as Lean gives it, at the word it is about. When Lean's *parser* refuses the text that
   the words made, that text is shown below the message.
 
+## From Lean to LeanForth
+
+```text
+$ bin/leanforth convert small.lean -o small.lf
+...
+accepted: 2 declarations and 1 more the elaborator made for them; refused: 0
+imported constants: 1457 reached and checked in this run; the other 64515 were not reached and not checked
+LeanForth text written: small.lf, 2 commands: 0 in words, 2 whole in Lean between lean[ and ]lean; and 1 comments on the module
+$ cat small.lf
+import Init.Data.Nat.Basic
+/-! Twice a number. -/
+
+lean[
+/-- Twice a number. -/
+def double (n : Nat) : Nat := n + n
+]lean
+
+\ used below
+lean[
+theorem double_pos (n : Nat) (h : 0 < n) : 0 < double n := by
+  unfold double
+  omega
+]lean
+```
+
+**So far every command stands whole in Lean**, between `lean[` and `]lean`; only comments are LeanForth's: `--` becomes `\`, `/- -/` stays, and a comment on
+the module, `/-! -/`, has a word of its own. The last line counts the commands that stand in words, so that a text says itself how much of it is still Lean. What such
+a text gives today: the file's commands one by one, each statement printed as the kernel holds it, and a place where words can take over command by command.
+
+`convert` is `elab` with the text written beside: the options, the report on the Lean file and the exit status are [`elab`](ELAB.md)'s, and `elab -o FILE.lf FILE.lean` is the
+same command. (With `--syntax`, `--env`, `--snapshot`, `--elab-data` or `--decl` it is the [older `convert`](CONVERT.md), whose text is another one.)
+
+- **Each command is read back at once.** The text's reader and Lean's parser must make of it the tree that Lean has of the file's own command (Lean's
+  `Syntax.structEq`, which passes over places alone). Where that fails there is no text at all, and the line names the place. This says that the text holds the same commands, not
+  that they mean the same: run it, and compare its constants with Lean's: `elab --compare FILE.olean FILE.lf`.
+- **No text is written** when Lean's parser reports an error, when the file holds a character that a text may not have (see above), or when the run stops early. The line says
+  why, and the status is 2 at least. Declarations that the kernel refuses, or errors in a proof, do not prevent a text.
+- What `#exit` cuts off in Lean is left out, and a comment says so.
+- The text of `FOLDER/A/B.lean` must be run as `FOLDER/A/B.lf`, from the same folder below it: a file with a `module` header has its module's name in its private names.
+- A file `FILE.lf` that exists is written over.
+
+Many files: `bin/leanforth convert --all LIST -o FOLDER` writes `FOLDER/A/B.lf` for each `A/B.lean` of the [list](ELAB.md#many-files-in-one-run), and makes the folders that are not
+there; the report ends with a line for each text and their sum. The files must be named below the current folder. A `.lf` file in the list is run and has no text written.
+
+With `--json` a line has the field `text`: `file`, `written`, and `commands`, `inWords`, `inLean` and `comments`, or the `reason`.
+
 ## Not yet
 
 Limits: Lean's own limit of nesting holds (a statement of 500 arrows is read, one of 2,000 is an error of Lean's: maximum recursion depth). A value of some
 60,000 nested signs ends with status 5, and nothing of the file counts (plan 9.4.10g). Numbers nested deep in signs are slow in Lean itself.
 
-Other binders (`implicit:`, `fun`, `∀`), lists, steps (`by`), and all other commands are written between `lean[` and `]lean` until slice T1b. There is no
-`convert` to this text yet. As with `elab`, a file can hold Lean programs that run while it is read: do not run a stranger's file.
+Other binders (`implicit:`, `fun`, `∀`), lists, steps (`by`), and all other commands are written between `lean[` and `]lean` until more of
+slice T1b is built. As with `elab`, a file can hold Lean programs that run while it is read: do not run a stranger's file.
