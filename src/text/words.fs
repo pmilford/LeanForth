@@ -381,7 +381,7 @@ defer proof-out ( stx -- )   \ step-words.fs
   dup s" declValSimple" kind-is? 0= ?words
   dup 2 child-of leaves# over 3 child-of leaves# or ?words
   dup 1 child-of 0 line-for  ['] either-assigned say  2 wr wr-indent !
-  1 child-of dup s" byTactic" kind-is? if proof-out else term-out then ;
+  1 child-of dup s" byTactic" kind-is? if ['] proof-out in-words-or-lean else term-out then ;
 : end-word-out ( c-addr u -- )
   0 fresh-line max-n comments-before  ['] either-ended say word-out ;
 : signature+value-out ( stx n -- )   \ its parts from the n-th on
