@@ -171,6 +171,7 @@ See also [obsolete/README.md](obsolete/README.md) for documents that a newer one
 - [IMPLEMENTATION_PLAN.md](project/IMPLEMENTATION_PLAN.md) — staged implementation plan.
 - [CODEX_HANDOFF.md](project/CODEX_HANDOFF.md) — the original project brief.
 - [RESEARCH_NOTES.md](project/RESEARCH_NOTES.md) — initial research outcomes and open questions.
+- [FORTH_INC_REVIEW.md](project/FORTH_INC_REVIEW.md) — SwiftForth and SwiftX of FORTH, Inc. as hosts for LeanForth: which could run it, prices, free version, platforms, WSL, the port in steps (2026-12-28).
 
 ## `adr/` — architecture decision records
 
