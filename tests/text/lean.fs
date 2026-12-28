@@ -396,9 +396,9 @@ T{ 0 told# !  ' told+ s" t" nat y-type x-type arrow constant-new s" y" name 1 tr
    -> 1 }T
 \ The first 2 characters, in bytes.
 T{ s\" \xe2\x88\x80a1" 2 characters nip s" a" 2 characters nip s" ab" 0 characters nip -> 4 1 0 }T
-\ A kernel environment with other constants: the rest is the same, its last byte too.
+\ An object with another field 0: the rest is the same, its last byte too.
 : kenv-new ( -- kenv ) 1 box 2 box 3 box 0 3 1 ctor-n 7 swap 3 cells u8-field! ;
-T{ kenv-new 9 box with-constants dup 0 ctor-get swap dup 1 ctor-get swap dup 2 ctor-get swap
+T{ kenv-new 9 box 0 with-field dup 0 ctor-get swap dup 1 ctor-get swap dup 2 ctor-get swap
    3 cells ctor-get-uint8 -> 9 box 2 box 3 box 7 }T
 
 
