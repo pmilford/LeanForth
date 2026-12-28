@@ -79,11 +79,12 @@ lf-bridge-private set-current
 : stopped-short? ( c-addr u -- flag ) stopped-mark string-prefix? ;
 : t-no-list ( -- )
   ." the run stopped early: there is no list of what it rested on" cr ;
+: no-more ( item -- )   \ all that the list names is known now
+  rested-end  it-units slab-data rested-opened ;
 : rested-reported ( item -- )
   dup it-short @ string-text stopped-short? if
     drop json? 0= if t-no-list then exit then
-  rested-end  dup it-units slab-data rested-opened
-  dup it-record @ string-of rot it-status @ rested-list
+  dup no-more  dup it-record @ string-of rot it-status @ rested-list
   2dup list-written  digest$ ['] j-rested ['] t-rested reported ;
 : one-begun ( item -- )
   it-printed @ string-of type  true el el-elaborating !  .begin

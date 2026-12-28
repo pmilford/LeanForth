@@ -353,7 +353,7 @@ lf-bridge-private set-current
   2dup s" w " string-prefix? 0= if 2drop exit then
   2 /string field-decode ok? if 2 pick execute else 2drop then ;
 lf-bridge set-current
-: units-files ( c-addr u xt -- ) -rot ['] file-given lines-each drop ;
+: units-files ( c-addr u xt -- ) {: a u xt :}  xt a u ['] file-given lines-each drop ;
 lf-bridge-private set-current
 : line-given ( c-addr u xt -- outcome )
   {: xt :}  un un-line slab-clear  un un-line slab-append ?room

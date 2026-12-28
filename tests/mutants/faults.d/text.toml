@@ -306,8 +306,8 @@ reason = "a character of a statement turns a line of the report round"
 [[fault]]
 id = "text-own-name-counted"
 file = "src/cli/statement.fs"
-old = '''lf-file? if by-text 0<>'''
-new = '''lf-file? if by-text drop false'''
+old = '''if dup by-text 0<> swap said-declared? or'''
+new = '''if drop false'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a theorem named as Lean names its helpers is only counted"
 

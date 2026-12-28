@@ -144,7 +144,7 @@ $ (cd "$(lean --print-prefix)/lib/lean" && sha256sum -c --quiet --ignore-missing
 - *The second group is only what the process that ran the file's code says.* Code made to deceive can leave a name out or add one. Its files are read after the run, so one that was changed in between has its later hash; one that is gone, and a device, has a line with `#` and no hash.
 - *Not everything that the file's code sees is a file that it opens:* the time, the environment, whether a file exists. So two runs with the same number can still differ in what a theorem says, if the file's code is written so. Read the statement.
 - *Of a module file and the Lean file the hash is of the very bytes that the run used.* A seed is read twice, its records from the file and then all of it, and the second reading is hashed. LeanForth's own source is read a second time, before any code of the file runs, as Gforth has read it before.
-- *The list has no hash of what the theorems say.* `--compare` with a module file from Lean compares that.
+- *The list has no hash of what the theorems say.* Under a declaration of a [LeanForth text](LF_TEXT.md) the report prints it, in the words of the process that ran the file's code. `--compare` with a module file from Lean compares that.
 
 Gforth's program and its image are named beside the number and are not in it, since they differ from
 machine to machine as they were built there; of Gforth the list has the version. Modules that two machines built themselves, and did not download, may differ too; that was not tried.

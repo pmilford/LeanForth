@@ -208,8 +208,8 @@ quick = true
 [[fault]]
 id = "libonce-code-over-library"
 file = "src/cli/elab-all.fs"
-old = ''': first-copy ( k slab -- ) library-left  swap'''
-new = ''': first-copy ( k slab -- ) swap'''
+old = '''  library-left  final-one? if'''
+new = '''  final-one? if'''
 test = "$GFORTH tests/cli/elab.fs"
 reason = "a file's code runs in a process with the library's session open"
 

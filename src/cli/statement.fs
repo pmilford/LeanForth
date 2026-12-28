@@ -14,9 +14,14 @@
 \
 \   all-said ( -- )   makes the statements, when the front end is done and before the
 \       report: from the finished file's constants and what text.fs kept
-\   said-of ( d -- pair | 0 )  what was made for a constant's slot: its statement, a
-\       String, and the constants of the file in it, an Array of names (borrowed)
-\   added-each ( d xt -- )  xt ( c-addr u -- ) on each variable that Lean added
+\   all-handed ( -- )  the same, in a process that checks what another one declared (elab
+\       --final, --all): from what that one's all-said made (bridge/units.fs). The kernel
+\       did not see these texts, and the report says whose they are
+\   said-of ( d -- texts | 0 )  what is said of a constant's slot: an Array of Strings
+\       (borrowed), each with a letter first that tells what it is: s the statement, u a
+\       constant of the file in it, a a variable that Lean added, d that the text
+\       declares the constant itself
+\   said-each ( i*x texts letter xt -- j*x )  xt ( i*x c-addr u -- j*x ) on each such one
 \   t-said, j-said ( d -- )  the lines, the JSON fields
 \   t-noted, j-noted ( -- )  what the whole file says
 \
@@ -27,6 +32,7 @@
 base @ decimal
 require ./text.fs
 require ../present/name-text.fs
+require ../lib/decimal.fs
 
 bridge-open
 import: expression-shown Lean.PrettyPrinter.ppExprLegacy ( env mctx lctx opts e w -- r )
@@ -37,7 +43,8 @@ import: macro-scopes? Lean.Name.hasMacroScopes ( name -- u8 )
 begin-structure /statements
   field: sy-env          \ the Environment that prints (owned)
   field: sy-options      \ its options (owned)
-  /memo +field sy-said   \ by the constants' names: pairs (statement, own constants used)
+  /memo +field sy-said   \ by the constants' names: said-of's Arrays
+  field: sy-told         \ the same in their order, pairs (name, Array), to be handed over
 end-structure
 /statements context-record: sy
 -4462 constant text-unread   \ THROW: a part of the text did not come to the kernel
@@ -87,23 +94,31 @@ end-structure
 : own-used ( cinfo -- names )
   cinfo-type counted constants-used {: used :}
   mk-empty-array used ['] own-name+ array-each  used dec ;
-: said! ( cinfo -- )
-  dup info-name made? if drop exit then
-  dup statement-of over own-used 0 ctor-2  swap info-name sy sy-said nmap! ;
-: said-of ( d -- pair | 0 )
-  lf-file? if ks-owner info-name sy sy-said nmap-of else drop 0 then ;
+
+\ ---- What is said of a constant.
+: said+ ( texts c-addr u letter -- texts' )
+  pad c! {: a u :}  pad 1 msg-new a u msg+ array-push ;
+: said-each ( i*x texts letter xt -- j*x )
+  {: texts letter xt :}  texts array-size 0 ?do
+    texts i array-get-core string-text over c@ letter = if 1 /string xt execute
+    else 2drop then loop ;
+: texts-of ( name -- texts | 0 )
+  sy sy-said memo-live? if sy sy-said nmap-of else drop 0 then ;
+: said-of ( d -- texts | 0 )
+  lf-file? if ks-owner info-name texts-of else drop 0 then ;
+: said-kept ( pair -- ) dup tl counted swap hd sy sy-said nmap! ;
 
 \ ---- Nothing of the text is untold: it was read to its end, and each theorem and def
 \ that was read is a constant of the file. (The reader told what it saw missing; this is
 \ the lock behind it.)
 : by-text ( name -- record | 0 ) counted user-name dup text-declared swap dec ;
+: yes ( flag c-addr u -- true ) 2drop drop true ;
+: said-declared? ( name -- flag )
+  false swap texts-of ?dup if [char] d ['] yes said-each then ;
 : found-own ( n cinfo -- n' ) info-name by-text if 1+ then ;
 : ?all-there ( -- )
   0 ['] found-own own-each  tx tx-order @ array-size =  tx tx-ended @ and
   0= if text-unread throw then ;
-: all-said ( -- )
-  lf-file? if ?all-there  printer-ready  ['] said! own-each then ;
-
 \ ---- The variables that Lean added: those before the first that the text binds.
 : binder-name+ ( names forall -- names' ) binding-name counted array-push ;
 : names-bound ( type -- names ) mk-empty-array swap ['] binder-name+ foralls-each ;
@@ -131,13 +146,47 @@ end-structure
   dup record-bound array-size 0= if drop nip lead# exit then
   rot swap dup record-bound swap record-words? place-in
   dup 0< if drop lead# else nip then ;
-: added-one ( xt name -- xt )
-  dup unnamed? if drop else spelled 2 pick execute then ;
-: added-in ( xt cinfo record -- )   \ xt ( c-addr u -- )
+: added-one ( texts name -- texts' )
+  dup unnamed? if drop else spelled [char] a said+ then ;
+: added-in ( texts cinfo record -- texts' )
   >r cinfo-type dup names-bound {: names :}  names swap r> added#
-  0 ?do names i array-get-core added-one loop  drop names dec ;
-: added-each ( d xt -- )
-  swap ks-owner dup info-name by-text dup if added-in else 2drop drop then ;
+  0 ?do names i array-get-core added-one loop  names dec ;
+: added+ ( texts cinfo -- texts' )
+  dup info-name by-text dup if added-in else 2drop then ;
+
+\ ---- All that is said, made here or by the process that ran the file's code.
+: statement+ ( texts cinfo -- texts' )
+  statement-of {: s :}  s string-text [char] s said+  s dec ;
+: used-one+ ( texts name -- texts' ) spelled [char] u said+ ;
+: used+ ( texts cinfo -- texts' )
+  own-used {: names :}  names ['] used-one+ array-each  names dec ;
+: itself+ ( texts cinfo -- texts' ) info-name by-text if s" " [char] d said+ then ;
+: texts-made ( cinfo -- texts )
+  {: cinfo :}  mk-empty-array
+  cinfo statement+  cinfo used+  cinfo added+  cinfo itself+ ;
+: told+ ( name texts -- ) 0 ctor-2  sy sy-told held+ ;
+: said! ( cinfo -- )
+  dup info-name made? if drop exit then
+  dup info-name counted swap texts-made told+ ;
+\ (How many Lean texts the file has is said of no name.)
+: leans+ ( -- )
+  0 box  mk-empty-array tx tx-lean @ u>decimal msg-new array-push  told+ ;
+: all-said ( -- )
+  lf-file? 0= if exit then  ?all-there  printer-ready  mk-empty-array sy sy-told !
+  ['] said! own-each  sy sy-told @ ['] said-kept array-each
+  leans+  sy sy-told cell-take texts-told ;
+\ What another process hands over is only its word: no character of it may hide the rest.
+: plain-texts ( texts -- texts' )
+  mk-empty-array swap [: ( a s -- a' ) counted plain-text array-push ;] array-each ;
+: count-handed ( texts -- )
+  dup array-size 1 <> if text-unread throw then
+  0 array-get-core string-text field-number 0= if text-unread throw then  tx tx-lean ! ;
+: pair-handed ( pair -- )
+  dup hd scalar? if tl count-handed exit then
+  dup tl plain-texts swap hd sy sy-said nmap! ;
+: all-handed ( -- )
+  lf-file? 0= if exit then
+  1 1 sy sy-said memo-init ?room  handed-texts ['] pair-handed array-each ;
 
 \ ---- The report.
 : theorem? ( d -- flag ) ks-owner cinfo-kind kind-thm = ;
@@ -145,6 +194,9 @@ end-structure
 : said-as ( d -- c-addr u )
   dup theorem? 0= if drop s" type" exit then
   called-proved? if s" proved" else s" states" then ;
+: handed? ( -- flag ) el el-handed @ 0<> ;
+: .said-as ( d -- )
+  ."   " said-as type  handed? if ." , as the file's process printed it" then ." : " ;
 \ The first n characters of a text.
 : characters ( c-addr u n -- c-addr u' )
   {: a u n :}  a 0 n 0 ?do dup u < if 2dup + over u swap - utf8-length + then loop ;
@@ -154,32 +206,38 @@ end-structure
     ."  characters; --json has them all" cr then ;
 : ?.left-out ( c-addr u -- )
   s" ⋯" search nip nip if ."     Lean's printer leaves out what stands as ⋯" cr then ;
-: .own-one ( flag name -- true ) swap if ." , " then  spelled .text true ;
-: .own ( names -- )
-  dup array-size 0= if drop exit then
-  ."     uses of this file: " false swap ['] .own-one array-each drop cr ;
+: .own-one ( flag c-addr u -- true )
+  rot if ." , " else ."     uses of this file: " then .text true ;
+: .own ( texts -- ) false swap [char] u ['] .own-one said-each if cr then ;
+: .statement-line ( c-addr u -- ) 2dup .limited ?.left-out ;
 : .added ( c-addr u -- )
   ."     " .text ."  is not declared in this header:"
   ."  Lean or a `variable` of the file added it" cr ;
+\ (An example has none; that of any other the process kept back.)
+: .none-said ( d -- )
+  handed? lf-file? and swap ks-owner info-name example? 0= and if
+    ."   the file's process gave no statement" cr then ;
 : t-said ( d -- )
-  dup said-of dup 0= if 2drop exit then
-  over said-as ."   " type ." : "  dup hd string-text 2dup .limited ?.left-out
-  tl .own  ['] .added added-each ;
-: j-own ( names -- )
-  s" ofThisFile" jw jw-key jw jw-open-array
-  [: spelled jw jw-string ;] array-each jw jw-close-array ;
+  dup said-of dup 0= if drop .none-said exit then
+  swap .said-as  dup [char] s ['] .statement-line said-each
+  dup .own  [char] a ['] .added said-each ;
+: j-string ( c-addr u -- ) jw jw-string ;
+: j-texts ( texts letter key-addr key-u -- )
+  jw jw-key jw jw-open-array ['] j-string said-each jw jw-close-array ;
 : j-said ( d -- )
-  dup said-of dup 0= if 2drop exit then
-  dup hd string-text s" statement" j-text  tl j-own
-  s" addedVariables" jw jw-key jw jw-open-array
-  [: jw jw-string ;] added-each jw jw-close-array ;
+  said-of dup 0= if drop exit then
+  dup [char] s [: s" statement" j-text ;] said-each
+  handed? if s" statementHandedOver" jw jw-key true jw jw-bool then
+  dup [char] u s" ofThisFile" j-texts  [char] a s" addedVariables" j-texts ;
 : t-noted ( -- )
   lf-file? if tx tx-lean @ ?dup if
     ." Lean texts in the file, between lean[ and ]lean: " .decimal
     ." ; one can change what the words after it mean" cr then then ;
 : j-noted ( -- ) lf-file? if tx tx-lean @ s" leanTexts" j-n then ;
-:noname ( name -- flag ) lf-file? if by-text 0<> else drop false then ; is user-named?
-' all-said is statements-made   ' t-said is .statement   ' j-said is j-statement
+:noname ( name -- flag )
+  lf-file? if dup by-text 0<> swap said-declared? or else drop false then ; is user-named?
+' all-said is statements-made   ' all-handed is statements-handed
+' t-said is .statement   ' j-said is j-statement
 ' t-noted is .text-notes   ' j-noted is j-text-notes
 bridge-close
 base !
