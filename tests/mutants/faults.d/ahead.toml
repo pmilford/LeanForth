@@ -93,8 +93,8 @@ reason = "a message that is cut, doubled or for other slots is read"
 [[fault]]
 id = "ahead-refused-goes-on"
 file = "src/bridge/ahead.fs"
-old = '''  dup walked-ahead  ahead-refused? walk-ended if execute else drop then ;'''
-new = '''  dup walked-ahead  walk-ended drop ;'''
+old = '''  ahead-refused? if 1 ah ah-again +! execute else drop then ;'''
+new = '''  drop ;'''
 test = "$GFORTH tests/bridge/ahead.fs"
 reason = "after a refused import the walk is not made again, and the report has other words"
 
@@ -110,16 +110,16 @@ reason = "slots written ahead stay open behind a refusal"
 [[fault]]
 id = "ahead-known-kept"
 file = "src/bridge/ahead.fs"
-old = '''  known-again  1 ah ah-again +!'''
-new = '''  1 ah ah-again +!'''
+old = '''  known-again  true ['] none-pass'''
+new = '''  true ['] none-pass'''
 test = "$GFORTH tests/bridge/ahead.fs"
 reason = "constants that were closed unread count as known: what uses them is told accepted imports that nobody checked"
 
 [[fault]]
 id = "ahead-not-drained"
 file = "src/bridge/ahead.fs"
-old = '''  ['] ahead-unit ks-ahead!  execute all-published  0 ks-ahead!'''
-new = '''  ['] ahead-unit ks-ahead!  execute 0 ks-ahead!'''
+old = '''  ['] ahead-unit ks-ahead!  execute all-published ;'''
+new = '''  ['] ahead-unit ks-ahead!  execute ;'''
 test = "$GFORTH tests/bridge/ahead.fs"
 reason = "the walk ends before what it wrote is published"
 
@@ -179,3 +179,49 @@ old = '''pr-get-dumpable nr-prctl call-1 0= ;'''
 new = '''pr-get-dumpable nr-prctl call-1 1 <> ;'''
 test = "$GFORTH tests/lib/copies.fs"
 reason = "a system that does not say whether a process is closed is taken to have closed it"
+
+[[fault]]
+id = "ahead-throw-leaves-copies"
+file = "src/bridge/ahead.fs"
+old = '''  dup ['] walked-ahead ['] walk-ended finally'''
+new = '''  dup walked-ahead dup walk-ended'''
+test = "$GFORTH tests/bridge/ahead.fs"
+reason = "a THROW out of the walk leaves copies running, and what comes next is written ahead and never published (review M2)"
+
+[[fault]]
+id = "ahead-throw-leaves-names"
+file = "src/bridge/ahead.fs"
+old = '''  written# ah ah-published @ <> ahead-refused? or ;'''
+new = '''  ahead-refused? ;'''
+test = "$GFORTH tests/bridge/ahead.fs"
+reason = "after a THROW constants that nobody checked count as known"
+
+[[fault]]
+id = "copies-by-the-time-of-day"
+file = "src/lib/copies.fs"
+old = ''': clock-now! ( copy -- ) steady-us swap copy-since ! ;
+: overdue? ( copy -- flag )
+  dup copy-of @ cs-wall @ dup 0= if nip exit then  1000000 * copy-grace-us +
+  swap copy-since @ +  steady-us < ;'''
+new = ''': clock-now! ( copy -- ) wall-clock drop swap copy-since ! ;
+: overdue? ( copy -- flag )
+  dup copy-of @ cs-wall @ dup 0= if nip exit then  1000000 * copy-grace-us +
+  swap copy-since @ +  wall-clock drop < ;'''
+test = "$GFORTH tests/lib/copies.fs"
+reason = "every copy is ended when the time of day is set forward (review M1)"
+
+[[fault]]
+id = "helper-keeps-makers-pipe"
+file = "src/cli/elab-all.fs"
+old = '''ahead-steps ['] message-way-shut ahead-for ;'''
+new = '''ahead-steps ['] noop ahead-for ;'''
+test = "$GFORTH tests/cli/elab-all.fs"
+reason = "a helper holds the pipe by which its maker sends its report (ADR 0031 D11; review L1)"
+
+[[fault]]
+id = "ahead-owner-lost"
+file = "src/bridge/ahead.fs"
+old = '''  if dup step-slots rot ahs-owner @ owned  1 ah'''
+new = '''  if dup step-slots rot drop 1 owned  1 ah'''
+test = "$GFORTH tests/bridge/ahead.fs"
+reason = "a slot published from a copy's finding forgets whose it is, and that a kept proof's statement stands in it (review L2)"

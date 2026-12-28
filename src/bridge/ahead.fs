@@ -35,7 +35,9 @@
 \
 \ Example (bridge/recheck.fs):  4 ahead-steps ' noop ahead-for  ' library-needs ahead-over
 \
-\ State: one context record, ah; its copies end before ahead-over does.
+\ State: one context record, ah. When ahead-over ends, also by a THROW of xt, which it
+\ passes on, no copy runs, its tables are free, and what was written ahead but not
+\ published is closed and forgotten; so it needs no teardown of its own.
 
 base @ decimal
 require ../lib/copies.fs
@@ -224,11 +226,15 @@ end-structure
 : walk-forgotten ( -- )
   written# ah ah-published @ ?do i ahead-step ahead-closed loop
   ah ah-published @ written# - ks ks-steps +!
-  known-again  1 ah ah-again +!  true ['] none-pass ks-closure ;
+  known-again  true ['] none-pass ks-closure ;
 
 \ ---- A walk.
-: walk-ended ( -- )
-  ah ah-copies copies-stop  ah ah-copies copies-free
+: unfinished? ( -- flag )   \ something is written that is not published
+  written# ah ah-published @ <> ahead-refused? or ;
+\ (Also after a THROW: a name whose slot stays open must not count as known.)
+: walk-ended ( xt -- )
+  drop 0 ks-ahead!  ah ah-copies copies-stop  ah ah-copies copies-free
+  unfinished? if walk-forgotten then
   [: ac-text slab-free ;] ah ah-chunks slab-free-each  ah ah-steps slab-free ;
 : helpers-limited ( -- )
   helper-bytes 0 helper-seconds ah ah-copies copies-limits!
@@ -239,8 +245,7 @@ end-structure
   /ahead-chunk ah ah-chunks slab-open ?room
   false ah ah-refused !  0 ah ah-cut !  0 ah ah-published !  0 ah ah-read !  true ;
 : walked-ahead ( xt -- )
-  ['] ahead-unit ks-ahead!  execute all-published  0 ks-ahead!
-  ahead-refused? if walk-forgotten then ;
+  ['] ahead-unit ks-ahead!  execute all-published ;
 lf-bridge set-current
 400 constant ahead-steps
 : ahead-for ( n steps xt -- )
@@ -249,6 +254,7 @@ lf-bridge set-current
 : ahead-again# ( -- n ) ah ah-again @ ;
 : ahead-over ( xt -- )
   ah ah-jobs @ 2 < if execute exit then  walk-begun? 0= if execute exit then
-  dup walked-ahead  ahead-refused? walk-ended if execute else drop then ;
+  dup ['] walked-ahead ['] walk-ended finally
+  ahead-refused? if 1 ah ah-again +! execute else drop then ;
 bridge-close
 base !

@@ -54,11 +54,11 @@ links 1- chain constant last-wrong   middle chain constant middle-wrong
 variable kenv
 : walk ( -- )
   links 1- link ks-need cl-again  s" lo" cst true ks-need-for cl-again ;
-\ What is left: a number of every slot's outcome, axioms, dependencies and look-ups, of who
-\ owns it, and of the names known; the constants accepted.
+\ What is left: a number of every slot's outcome, axioms, dependencies and look-ups, of whose
+\ it is, and of the names known; the constants accepted.
 : +hash ( h x -- h' ) mix-hash ;
 : slot-hash ( h d -- h' )
-  dup ks-library? rot swap +hash swap  lf-env lf-env-slot
+  dup owner@ rot swap +hash swap  lf-env lf-env-slot
   tuck lf-slot-outcome@ +hash  over lf-slot-axioms @ +hash
   over lf-slot-count @ +hash  swap lf-slot-looked @ +hash ;
 : session-hash ( -- h ) 0 lf-input-count 0 ?do i slot-hash loop ;
@@ -75,6 +75,7 @@ variable kenv
 
 \ (The base, A, a, U's three and the links.)
 T{ right alone -> true links kss-base# 5 + links + }T
+kss-base# 5 + links + constant right-accepted
 session-hash constant right-hash   ks-steps# constant right-steps
 T{ first-wrong alone -> false 0 kss-base# 5 + }T
 T{ middle-wrong alone -> false middle kss-base# 5 + middle + }T
@@ -95,6 +96,16 @@ T{ right 1 5 by-copies 2drop  ahead-told# -> true 0 }T   \ (one processor: no co
 : links-ahead ( -- ) ['] links-walk ahead-over ;
 T{ right 2 100 ' noop ahead-for  ' links-ahead walked  slots-open
    -> false links kss-base# 5 + links + 0 }T
+
+\ A walk that throws, with copies at work: the THROW goes on; no copy is left, no slot open
+\ and no constant known that nobody checked, and a caller that catches it can walk again.
+variable thrown   variable left
+: throwing ( -- ) links-walk -77 throw ;
+: left-now ( -- n ) ah ah-copies copies-running slots-open + ks ks-ahead @ 0<> 1 and + ;
+: caught-walk ( -- )
+  ['] throwing ['] ahead-over catch thrown ! drop  left-now left !  walk ;
+T{ right 2 9 ' noop ahead-for  ' caught-walk walked  thrown @ left @ slots-open ahead-again#
+   -> true links right-accepted -77 0 0 0 }T
 
 \ ---- A wrong constant: closed unread is what was written after it, and the second walk,
 \ without copies, finds what the walk alone does, in its words.

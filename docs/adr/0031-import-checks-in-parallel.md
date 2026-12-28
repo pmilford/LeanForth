@@ -104,7 +104,7 @@ For lists, estimated from the shares measured earlier, not run:
 
 **D6. A lost chunk is checked here.** No message, one that fails a test, a limit, a finding that does not fit, *yours*: the first process checks those steps itself with today's words.
 
-**D7. A refused import.** Today nothing that uses a refused constant is written. Written ahead, it is there already, and the session cannot go back: an environment only grows. It need not (the reviewer's way). On *refused*, or when a step checked here is not accepted:
+**D7. A refused import.** (*Added by the Forth review of 2026-12-28:* a THROW out of the walk takes the same way back before it is passed on, without the second walk: the copies are ended, and what is written but not published is closed and forgotten. So a caller that catches it is never told that such a constant is accepted.) Today nothing that uses a refused constant is written. Written ahead, it is there already, and the session cannot go back: an environment only grows. It need not (the reviewer's way). On *refused*, or when a step checked here is not accepted:
 
 1. Writing stops and the helpers are ended.
 2. Every slot still open, the refused one included, is closed as *rejected, unread*, with the word that does this today for a name that has only a stand-in. A rejected slot leaves its name free and is in no visible set.

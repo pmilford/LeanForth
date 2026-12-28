@@ -560,6 +560,16 @@ s" /l/leanforth" al al-launcher 2!
 T{ begin-B s" /l/leanforth" al al-launcher 2!  s" ma'th" package!
    command-of s"  --package 'ma'\''th' " holds  command-of s" /A/B.olean' 'A/B.lean' 2>&1" holds
    -> true true }T
+\ ---- A helper of a copy (--jobs with one file) closes the way of its maker's message.
+include ../support/open-files.fs
+2 al al-helpers !  helpers-allowed
+process-copies? [if]
+lf-lib-private order+
+: way-shut ( -- n )   \ how many descriptors fewer there are when a helper begins
+  pipe-open 0= abort" no pipe"  1+ al al-copies cs-out !
+  open#  ah ah-shut @ execute  open# -  swap fd-close ;
+T{ way-shut al al-copies cs-out @ -> 1 0 }T
+[then]
 output /output erase
 s" rm -r '" out-dir s+ s" '" s+ shell
 fresh

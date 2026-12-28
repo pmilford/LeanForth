@@ -63,11 +63,20 @@ WRONG = {"First": 1, "Middle": LINKS // 2, "Last": LINKS - 1}
 # What the copy of the tree has otherwise: small chunks, and a line for each walk in the file that the environment names.
 AHEAD = "src/bridge/ahead.fs"
 CHUNK = ("\n400 constant ahead-steps\n", "\n7 constant ahead-steps\n")
-WALKED = "  dup walked-ahead  ahead-refused? walk-ended if execute else drop then ;"
-SAYS = (WALKED, """  dup walked-ahead  ahead-refused?
+WALKED = "  ahead-refused? if 1 ah ah-again +! execute else drop then ;"
+SAYS = (WALKED, WALKED[:-2] + """
   s" LEANFORTH_TEST_WALKS" getenv w/o open-file throw {: f :}  f file-size throw f reposition-file throw
-  ah ah-again @ 0 <# bl hold #s #> f write-file throw  ah ah-told @ 0 <# #s #> f write-line throw  f close-file throw
-  walk-ended if execute else drop then ;""")
+  ah ah-again @ 0 <# bl hold #s #> f write-file throw  ah ah-told @ 0 <# #s #> f write-line throw  f close-file throw ;""")
+# The first helper says how many names /proc/self/fd has: 0 to 2, both ends of a pipe of Gforth's own, the pipe of its message, the
+# folder itself, "." and ".."; so none by which its maker's message goes (ADR 0031 D11; with that one there are 10).
+HELD = "9"
+WORKS = (": chunk-work ( k slab -- )\n", """: held# ( -- n )
+  s" /proc/self/fd" open-dir throw {: d :} 0 begin pad 200 d read-dir throw nip while 1+ repeat d close-dir throw ;
+: held-told ( -- )
+  held# s" LEANFORTH_TEST_HELD" getenv w/o create-file throw {: f :}  0 <# #s #> f write-file throw  f close-file throw ;
+: chunk-work ( k slab -- )
+  over 0= if held-told then
+""")
 # A helper of the second chunk that goes wrong as the environment says. (The time by the clock is 3 seconds there.)
 WORK = "  chunk-new dup ['] chunk-work ah ah-copies copy-start ok? if drop exit then\n"
 SPOILS = (": chunk-new ( -- k )", """: spoiled ( c-addr u -- flag ) s" LEANFORTH_TEST_SPOIL" getenv compare 0= ;
@@ -91,13 +100,15 @@ class Parallel(elab_kept.Kept):
         for part in ("bin", "scripts", "src"):
             shutil.copytree(ROOT / part, program / part, symlinks=True)
         text = (program / AHEAD).read_text()
-        for old, new in (CHUNK, SAYS, *edits):
+        for old, new in (CHUNK, SAYS, WORKS, *edits):
             assert text.count(old) == 1, f"{AHEAD} has not once: {old}"
             text = text.replace(old, new)
         (program / AHEAD).write_text(text)
         super().__init__(folder / "files", options, program)
         self.walks = folder / "walks"
         self.environment["LEANFORTH_TEST_WALKS"] = str(self.walks)
+        self.held = folder / "held"
+        self.environment["LEANFORTH_TEST_HELD"] = str(self.held)
         self.compiled("Chain0", chain())
         for file, body in RIGHT.items():
             self.write(file, "import Chain0\n" + body)
@@ -125,6 +136,8 @@ def same(expect, tree, file, status, again, jobs=(2, 4), way="--final"):
         expect(f"{file} {way} --jobs {n}: the same report", run == alone)
         expect(f"{file} {way} --jobs {n}: helpers found steps, walks made again {again} {walks}",
                len(walks) == 1 and walks[0][0] == again and walks[0][1] > 0)
+        held = tree.held.read_text()
+        expect(f"{file} {way} --jobs {n}: a helper holds no pipe of its maker's ({held} descriptors)", held == HELD)
     return alone[1]
 
 

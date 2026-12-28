@@ -84,7 +84,7 @@ begin-structure /copy
   field: copy-status-cell
   field: copy-spent-cell
   field: copy-pages-cell
-  2 cells +field copy-since \ when it was made, or something last came of it, by the clock
+  field: copy-since         \ when it was made, or something last came of it, by steady-us
   field: copy-late          \ true: ended from here, over its time by the clock
   field: copy-long          \ true: more came than there is room for
   2 cells +field copy-fds   \ what it is read from: the message's pipe, the printed text's
@@ -167,11 +167,11 @@ lf-lib set-current
   {: c :} c copy-text slab-data
   c copy-of @ cs-run @ c copy-item c copy-serial @ message-from ;
 lf-lib-private set-current
-\ (Two cells, as the clock of a host is a double number.)
-: clock-now! ( copy -- ) wall-clock rot copy-since 2! ;
+\ (By steady-us: the time of day jumps when somebody sets it, or a laptop wakes up.)
+: clock-now! ( copy -- ) steady-us swap copy-since ! ;
 : overdue? ( copy -- flag )
-  dup copy-of @ cs-wall @ dup 0= if nip exit then  1000000 * copy-grace-us + s>d
-  rot copy-since 2@ d+  wall-clock d< ;
+  dup copy-of @ cs-wall @ dup 0= if nip exit then  1000000 * copy-grace-us +
+  swap copy-since @ +  steady-us < ;
 \ (A copy that goes on past its processor time is ended by signal 9; but so is one that
 \ the system ends for want of memory, or another program: that is no limit of its own.)
 : time-used-up? ( copy -- flag )

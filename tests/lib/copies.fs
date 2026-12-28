@@ -219,10 +219,21 @@ T{ 1 ' stops start next-is cs copies-next -> 1 -1 true 0 }T
 2 9 cs copies-init drop
 \ One over its time whose message has come, but is not read yet, is waited for.
 variable late   0 0 1 cs copies-limits!
-: long-ago ( copy -- ) 0 0 2 pick copy-since 2!  dup ?stopped copy-late @ late ! ;
+: long-ago ( copy -- ) 0 over copy-since !  dup ?stopped copy-late @ late ! ;
 T{ 6 ' square start  300 ms  ' long-ago cs copies-each  late @  next-is
    -> false 6 2 false }T
 0 0 0 cs copies-limits!
+\ The time of day set forward while one works: none is late by that.
+[defined] replace-word [if]
+variable set-forward
+: day-time ( -- d ) utime set-forward @ s>d d+ ;
+' day-time ' wall-clock replace-word
+: asked-late ( copy -- ) dup ?stopped copy-late @ late ! ;
+0 0 1 cs copies-limits!
+T{ 11 ' slow-square start  660000000 set-forward !  ' asked-late cs copies-each  late @
+   next-is  0 set-forward ! -> false 11 3 false }T
+0 0 0 cs copies-limits!
+[then]
 \ All of them ended at once, whatever they do: long before they would end.
 : sleeps ( n slab -- ) 2drop 20000 ms ;
 : seconds-to-stop ( -- n ) steady-us cs copies-stop steady-us swap - 1000000 / ;
