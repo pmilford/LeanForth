@@ -1,14 +1,15 @@
 \ The code of the words compiled in place (src/lib/macro.fs) in the words that use them: a
 \ definition of NAME alone must hold the very cells of NAME's own code, for every such word that
-\ src/main.fs loads, those of src/lib, src/core and src/kernel (review of tr-fast, L4: the
-\ other tests see a fault of the code in place by its results alone, and coverage runs and
-\ Gforth 0.7.3 compile calls). Gforth 1.0 keeps a word's code as cells only with
+\ src/main.fs and src/load/elab.fs load, those of src/lib, src/core, src/kernel, src/rt and
+\ src/bridge (review of tr-fast, L4: the other tests see a fault of the code in place by its
+\ results alone, and coverage runs and Gforth 0.7.3 compile calls). This file's own words come
+\ first, so that none of theirs is taken for one. Gforth 1.0 keeps a word's code as cells only with
 \ --no-dynamic, which this test's line of the Makefile gives. A branch's cell is an address in
 \ its word, so it is compared as a distance from the word's start. Where a use is a call
 \ nothing is compared.
 include ../support/tester.fs
 here constant before
-require ../../src/main.fs
+require ../../src/lib/macro.fs
 lf-lib order+
 
 in-place? [if]
@@ -31,12 +32,17 @@ variable placed   variable differing
     if drop else 1 differing +! cr ." not its own code in place: " name>string type then
   else 2drop then true ;
 : all-compared ( wid -- ) ['] compared swap traverse-wordlist ;
+[then]
+require ../../src/main.fs
+require ../../src/load/elab.fs
+in-place? [if]
 ' all-compared map-vocs
 \ The one that differs is lib/macro.fs's macro-trial, whose optimizer compiles another code on
 \ purpose: the comparison sees a difference.
 T{ differing @ -> 1 }T
-\ 110 and macro-trial on 2026-12-26: they may not lose their place unseen.
-T{ placed @ 111 < -> false }T
+\ 852 on 2026-12-27, macro-trial and both entries of a runtime word among them: they may not
+\ lose their place unseen.
+T{ placed @ 852 < -> false }T
 cr .( words in place, each compared with its own code: ) placed ?
 [then]
 cr .( words-in-place.fs: all tests passed) cr

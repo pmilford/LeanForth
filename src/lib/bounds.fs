@@ -68,9 +68,9 @@ macro: cell-pair! ( x1 x2 addr -- ) tuck cell+ ! ! ;macro
 \ The same for three adjacent cells, x1 at addr: a record's three
 \ neighbouring fields.
 macro: cell-triple@ ( addr -- x1 x2 x3 ) dup @ swap cell+ cell-pair@ ;macro
-: cell-triple! ( x1 x2 x3 addr -- ) tuck 2 cells + ! cell-pair! ;
+macro: cell-triple! ( x1 x2 x3 addr -- ) tuck 2 cells + ! cell-pair! ;macro
 \ The cells at addr1 and addr2 exchanged (the same address leaves it as it was).
-: cell-exchange ( addr1 addr2 -- ) 2dup @ swap @ rot ! swap ! ;
+macro: cell-exchange ( addr1 addr2 -- ) 2dup @ swap @ rot ! swap ! ;macro
 \ The cell at addr, 0 left in its place (a closure taken from its record to be run once).
 : cell-take ( addr -- x ) dup @ swap 0 swap ! ;
 \ Whether lo <= x <= hi for one of the n pairs (lo, hi) of cells from
@@ -94,13 +94,13 @@ lf-lib set-current
   2drop true ;
 \ True when 0 <= i < n, i an index into n items; false whenever n <= 0
 \ (`0 n within` would take every i >= 0 for a negative n).
-: index? ( i n -- flag ) over 0< if 2drop false else < then ;
+macro: index? ( i n -- flag ) over 0< if 2drop false else < then ;macro
 \ The first index i < n whose cell, in the n cells from addr, holds x,
 \ and true; or false. n <= 0 reads nothing.
 : cells-index ( x addr n -- i true | false )
   0 max 0 ?do 2dup i cells + @ = if 2drop i true unloop exit then loop 2drop false ;
 \ Whether one of the n cells from addr holds x.
-: cells-has? ( x addr n -- flag ) cells-index dup if nip then ;
+macro: cells-has? ( x addr n -- flag ) cells-index dup if nip then ;macro
 \ Run xt ( i*x x -- i*x ) on each of the n cells from a-addr in order,
 \ the first first; n <= 0 runs none. The values below a-addr are the
 \ steps' to read and replace, keeping their number (a step that changes
@@ -218,7 +218,7 @@ lf-lib set-current
 \ address after the count and the count, as COUNT gives a counted
 \ string's (unchecked: addr holds such a record).
 : cell-counted, ( c-addr u -- ) dup , bytes, align ;
-: cell-count ( addr -- addr' n ) dup cell+ swap @ ;
+macro: cell-count ( addr -- addr' n ) dup cell+ swap @ ;macro
 \ A cell-counted text laid down from pieces, for a text longer than one S" (a message,
 \ a list of flags): counted{ starts an empty one at HERE, counted+ appends a piece and
 \ counts it, }counted aligns HERE after it; the address is the text's, as for

@@ -45,7 +45,7 @@ $85EB 16 lshift $CA6B or constant hash-m1
 $C2B2 16 lshift $AE35 or constant hash-m2
 $811C 16 lshift $9DC5 or constant fnv-basis
 16777619 constant fnv-prime
-: hash-mul ( h m -- h' ) * u32-mask and ;
+macro: hash-mul ( h m -- h' ) * u32-mask and ;macro
 
 lf-lib set-current
 \ Murmur3's finaliser: h is 0 .. 2^32-1, and so is the result. Each step

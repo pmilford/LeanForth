@@ -23,7 +23,8 @@
 \ Cost: linear in u, one multiply-xor round per 8 bytes, no memory, no recursion.
 \ Measured on a real run: see docs/development/FORTH_LIBRARY.md, "64-bit hashing".
 \
-\ State: none (constants made while loading). Requires portability.fs and module.fs.
+\ State: none (constants made while loading). Requires portability.fs, macro.fs and
+\ module.fs.
 \ Example: the hash Lean gives "" and "a" as Strings (seed 11), and a mix.
 \   s" " 11 murmur64a u.  s" a" 11 murmur64a u.  1723 7 mix-hash u.
 \   \ prints: 9877294847684254529 15917291556903334389 17909327291900945388
@@ -31,6 +32,7 @@
 
 base @ decimal
 require ./portability.fs
+require ./macro.fs
 require ./module.fs
 
 1 cells 8 <> [if] .( src/lib/hash64.fs needs 64-bit cells) cr abort [then]
@@ -58,31 +60,32 @@ any-fetch? constant unaligned?
 : le64-portable ( addr -- u )
   dup aligned? little-endian? and if @ else 8 le-bytes@ then ;
 unaligned? [if]
-: le64@ ( addr -- u ) @ ;
+macro: le64@ ( addr -- u ) @ ;macro
 [else]
 : le64@ ( addr -- u ) le64-portable ;
 [then]
-: shift-mix ( k -- k' ) dup murmur-r rshift xor ;
-: mix-block ( k -- k' ) murmur-m * shift-mix murmur-m * ;
-: murmur-block ( h addr -- h' ) le64@ mix-block xor murmur-m * ;
+macro: shift-mix ( k -- k' ) dup murmur-r rshift xor ;macro
+macro: mix-block ( k -- k' ) murmur-m * shift-mix murmur-m * ;macro
+macro: murmur-block ( h addr -- h' ) le64@ mix-block xor murmur-m * ;macro
 : murmur-blocks ( h addr n -- h' ) bounds ?do i murmur-block 8 +loop ;
-: whole ( addr u -- addr n ) -8 and ;
-: rest ( addr u -- addr' n ) dup -8 and /string ;
+macro: whole ( addr u -- addr n ) -8 and ;macro
+macro: rest ( addr u -- addr' n ) dup -8 and /string ;macro
 \ The bytes after the last whole block (1 to 7 of them) as a number: the 8 bytes that end
 \ the text shifted down, where the host fetches them and the text has 8.
-: tail-shifted ( addr u -- x ) tuck + 8 - @ swap 7 and 8 swap - 3 lshift rshift ;
+macro: tail-shifted ( addr u -- x )
+  tuck + 8 - @ swap 7 and 8 swap - 3 lshift rshift ;macro
 : tail-bytes ( addr u -- x )
   dup 7 > unaligned? and if tail-shifted else rest le-bytes@ then ;
-: murmur-tail ( h addr u -- h' )
-  dup 7 and if tail-bytes xor murmur-m * else 2drop then ;
+macro: murmur-tail ( h addr u -- h' )
+  dup 7 and if tail-bytes xor murmur-m * else 2drop then ;macro
 : murmur-body ( h addr u -- h' ) 2dup 2>r whole murmur-blocks 2r> murmur-tail ;
 
 lf-lib set-current
 \ MurmurHash64A of the u bytes at addr with seed: hash.cpp's MurmurHash64A.
-: murmur64a ( addr u seed -- h )
-  over murmur-m * xor -rot murmur-body shift-mix murmur-m * shift-mix ;
+macro: murmur64a ( addr u seed -- h )
+  over murmur-m * xor -rot murmur-body shift-mix murmur-m * shift-mix ;macro
 \ lean_uint64_mix_hash: k mixed into h.
-: mix-hash ( h k -- h' ) murmur-m * shift-mix murmur-m xor xor murmur-m * ;
+macro: mix-hash ( h k -- h' ) murmur-m * shift-mix murmur-m xor xor murmur-m * ;macro
 
 module-close
 base !

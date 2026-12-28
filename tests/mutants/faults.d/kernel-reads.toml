@@ -53,8 +53,8 @@ reason = "lf-term-identity reads an identity past the store's records (a handle 
 [[fault]]
 id = "kr1-slot-raw-index"
 file = "src/core/terms.fs"
-old = ''': lf-term-slot ( index -- addr ) lf-term-base - lf-term-at ;'''
-new = ''': lf-term-slot ( index -- addr ) lf-term-at ;'''
+old = '''macro: lf-term-slot ( index -- addr ) lf-term-base - lf-term-at ;macro'''
+new = '''macro: lf-term-slot ( index -- addr ) lf-term-at ;macro'''
 test = "$GFORTH tests/core/check-declaration-ndjson.fs"
 reason = "the slot from a wrong base: under a view the term number is taken for the store index, the record of another node"
 

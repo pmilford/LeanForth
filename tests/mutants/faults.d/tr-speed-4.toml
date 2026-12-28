@@ -169,8 +169,8 @@ reason = "a walk's table is not given back with its record"
 [[fault]]
 id = "bridge-walk-depth-ignored"
 file = "src/bridge/replace.fs"
-old = ''': key ( e w -- e off duo ) dup walk-off @ swap walk-met ;'''
-new = ''': key ( e w -- e off duo ) 0 swap walk-met ;'''
+old = '''macro: key ( e w -- e off duo ) dup walk-off @ swap walk-met ;macro'''
+new = '''macro: key ( e w -- e off duo ) 0 swap walk-met ;macro'''
 test = "$GFORTH tests/bridge/inner.fs"
 reason = "a node met below another number of binders is given the result made for the first"
 

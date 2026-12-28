@@ -35,8 +35,8 @@ require ./object.fs
 rt-open
 
 \ The frame and its layout, /frame and #apply-args, are heap.fs's.
-: arg ( i -- addr ) cells frame frame-args + ;
-: held ( -- n ) frame frame-count @ ;
+macro: arg ( i -- addr ) cells frame frame-args + ;macro
+macro: held ( -- n ) frame frame-count @ ;macro
 \ The n arguments below the closure c into the frame, a1 first.
 : args> ( a1 .. an c n -- c )
   dup #apply-args u> rt-bad-index and throw

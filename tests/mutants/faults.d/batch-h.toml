@@ -120,8 +120,8 @@ reason = "TB2 E2a: mkEqNDRec builds Eq.ndrec over a major Eq.refl, where Lean gi
 [[fault]]
 id = "drop-ok-keeps-value"
 file = "src/lib/outcome.fs"
-old = ''': drop-ok ( x -- outcome ) drop outcome-ok ;'''
-new = ''': drop-ok ( x -- outcome ) outcome-sane ;'''
+old = '''macro: drop-ok ( x -- outcome ) drop outcome-ok ;macro'''
+new = '''macro: drop-ok ( x -- outcome ) outcome-sane ;macro'''
 test = "$GFORTH tests/lib/lib.fs"
 reason = "TB2 E2a review (finding 3): drop-ok passes its value on as the outcome, so a table's pass-through entry fails on any value but 0 (lib.fs's 5 drop-ok expects ok)"
 

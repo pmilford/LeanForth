@@ -171,8 +171,8 @@ quick = true
 [[fault]]
 id = "tr5a-elements-wrap"
 file = "src/rt/region.fs"
-old = ''': elements ( fixed n unit -- bytes ) over 48 rshift 0<> 0 ?refuse * + ;'''
-new = ''': elements ( fixed n unit -- bytes ) * + ;'''
+old = '''macro: elements ( fixed n unit -- bytes ) over 48 rshift 0<> 0 ?refuse * + ;macro'''
+new = '''macro: elements ( fixed n unit -- bytes ) * + ;macro'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
 reason = "review tr-5a M1: a capacity whose bytes wrap a cell reads as a small object with a huge capacity"
 quick = true
@@ -189,8 +189,9 @@ quick = true
 [[fault]]
 id = "tr5a-capacity-unchecked"
 file = "src/rt/region.fs"
-old = ''': capacity ( o -- cap ) dup array-m-size @ swap array-m-capacity @ tuck u> 3 ?refuse ;'''
-new = ''': capacity ( o -- cap ) array-m-capacity @ ;'''
+old = '''macro: capacity ( o -- cap )
+  dup array-m-size @ swap array-m-capacity @ tuck u> 3 ?refuse ;macro'''
+new = '''macro: capacity ( o -- cap ) array-m-capacity @ ;macro'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
 reason = "5a: an array, scalar array or string whose size is above its capacity is read; its reads run past its bytes"
 quick = true
@@ -198,8 +199,9 @@ quick = true
 [[fault]]
 id = "tr5a-ctor-size-unchecked"
 file = "src/rt/region.fs"
-old = ''': ctor-span ( o -- bytes ) dup cs-sz swap ctor-num-objs cells /ctor + over u> 3 ?refuse ;'''
-new = ''': ctor-span ( o -- bytes ) cs-sz ;'''
+old = '''macro: ctor-span ( o -- bytes )
+  dup cs-sz swap ctor-num-objs cells /ctor + over u> 3 ?refuse ;macro'''
+new = '''macro: ctor-span ( o -- bytes ) cs-sz ;macro'''
 test = "scripts/with-scratch.sh $GFORTH tests/rt/region.fs"
 reason = "5a: a constructor whose size does not hold its object fields is read; its fields lie in the next object"
 quick = true

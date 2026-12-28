@@ -317,7 +317,7 @@ begin-structure /entry
   0 +field entry-key               \ counted string, then aligned
 end-structure
 : entry-next ( entry -- entry' ) entry-key count + aligned ;
-: entry-last? ( entry -- flag ) entry-key count nip 0= ;
+macro: entry-last? ( entry -- flag ) entry-key count nip 0= ;macro
 : entry-named? ( addr u entry -- flag ) entry-key count compare 0= ;
 : entry-find ( addr u table -- entry true | false )
   table-entries begin dup entry-last? 0= while

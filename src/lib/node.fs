@@ -6,6 +6,7 @@
 \   1 nodes node-read . . . .   9 nodes node-read .   \ prints: 0 1 -1 1 0 2 0
 
 require ./portability.fs
+require ./macro.fs
 require ./store.fs
 require ./module.fs
 get-current lf-lib set-current   \ every word below is public, in lf-lib
@@ -18,7 +19,8 @@ end-structure
 
 \ Store or fetch a whole node at addr, in stack-picture order.
 : node! ( tag first second addr -- ) tuck node-second ! tuck node-first ! node-tag ! ;
-: node@ ( addr -- tag first second ) dup node-tag @ over node-first @ rot node-second @ ;
+macro: node@ ( addr -- tag first second )
+  dup node-tag @ over node-first @ rot node-second @ ;macro
 
 \ Append a node to a store of /node records. The caller has validated the
 \ tag and fields; a failed allocation (see store-new) changes nothing.

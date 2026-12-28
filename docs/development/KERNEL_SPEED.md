@@ -578,3 +578,30 @@ On Gforth 0.7.3 and while coverage is counted the words are calls.
 **A further word** is worth it when a run calls it about as often as the last of the table (0.13 % of all calls); measure it with the tools named above, and judge the
 gain by instructions, which repeat to 0.02 %. With the 170 words above 0.07 % and bodies of at most 14 words the first row gave 247.4 G, with the first 110 of
 those 256.4 G: the few longer bodies (`hash-fmix`, `lf-tin-record`, `lf-term-at`) count for more than many rare words.
+
+## 14. The same for `elab`: 289 more short words (2026-12-27)
+
+Section 13 counted `check`. When `elab` runs a Lean file, the module files are read, Lean's own code runs and the bridge serves it, so other words are hot. Counted in the
+same way on three Mathlib files and a small theorem, every word of `src/lib`, `src/core`, `src/kernel`, `src/bridge` and `src/import` that may stand in another word, has at
+most 25 words and at least 0.015 % of all calls of one run is now defined with `macro:`, and 29 of `src/rt` that its own code calls or that read a field: 289 words. The
+list, the tools, and the words left as calls with the reason of each: [measurements/words-in-place-2026-12-27](measurements/words-in-place-2026-12-27/README.md).
+
+The instructions below count two steps of that day, each a commit of its own: the walks' tables ([FORTH_LIBRARY.md](FORTH_LIBRARY.md), `duo.fs`) and these words.
+"After the import" is a run of the file less a run of its import line alone, with every seed's body made beforehand; the last two rows are whole runs as a user has them.
+
+| `elab`, gforth-fast, one process | Before | With `duo.fs` | and the words in place | |
+|---|---:|---:|---:|---:|
+| `Mathlib/CategoryTheory/Core.lean`, after the import | 82.6 G | 78.2 G | 71.3 G | -13.6 % |
+| `Mathlib/Algebra/Order/BigOperators/Group/List.lean`, after the import | 35.6 G | 34.1 G | 31.2 G | -12.2 % |
+| `Mathlib/Analysis/Convex/Radon.lean`, after the import | 95.7 G | 92.4 G | 83.8 G | -12.5 % |
+| a small theorem over Mathlib, `--trust-imports` | 230.2 G | 226.1 G | 203.0 G | -11.8 % |
+| the three files, `--all --compare-all`, one job | 1,376.8 G | 1,349.4 G | 1,213.9 G | -11.8 % |
+| the 47 files of `Mathlib/Logic`, the same way | 3,337.0 G | 3,272.1 G | 2,976.3 G | -10.8 % |
+
+The reports of all these runs are equal but for times and memory: every status, verdict, list of axioms and comparison with Mathlib's own module files.
+
+**What it costs.** Loading `src/load/elab.fs` takes 0.18 G instructions more (2.16 to 2.34 G) and 0.25 MB of dictionary more (4.20 to 4.45 MB).
+
+**Where it stops.** With the 106 words above 0.04 % and bodies of at most 13 words `Core.lean` takes 74.2 G after the import, with 129 above 0.04 % and at most 25 words
+73.4 G, with these 71.3 G: the many rarer words still pay together. A word is left a call when a test replaces it while it runs, when its body can leave early, and when the
+code made of Lean's functions calls it.

@@ -1,0 +1,661 @@
+Shares of all calls (per cent) in Core.lean, List.lean, Radon.lean, New5.lean; size of the body, words in place by theirs; file; word.
+calls of all words: 7396347131 5272359490 9567489493 11227983305
+
+put in place, 286:
+ 0.78  1.07  0.86  0.56  18 rt/region.fs head
+ 0.72  0.99  0.82  0.55   5 rt/object.fs cs-sz
+ 0.72  0.98  0.79  0.51  17 lib/bits.fs bit-on
+ 0.71  0.98  0.79  0.51  20 rt/region.fs region-fields
+ 0.70  0.91  0.53  0.40   4 lib/hash64.fs shift-mix
+ 0.65  0.88  0.72  0.46  24 rt/region.fs ctor-span
+ 0.31  0.15  0.39  0.78   3 lib/cons.fs cons-under?
+ 0.30  0.14  0.38  0.77   8 lib/cons.fs cons-home
+ 0.29  0.14  0.37  0.75   6 lib/cons.fs cons-local
+ 0.29  0.14  0.37  0.75  20 lib/cons.fs cons-at
+ 0.25  0.11  0.30  0.66  15 core/terms.fs lf-tin-session-at
+ 0.41  0.57  0.32  0.26   1 lib/hash64.fs le64@
+ 0.41  0.57  0.32  0.26   8 lib/hash64.fs mix-block
+ 0.41  0.57  0.32  0.26   9 lib/hash64.fs murmur-block
+ 0.42  0.57  0.32  0.25   1 lib/bytes.fs byte-scan
+ 0.30  0.40  0.32  0.21   6 rt/region.fs view-at
+ 0.30  0.40  0.32  0.21  12 rt/region.fs deps
+ 0.26  0.36  0.20  0.15   3 lib/bytes.fs counted-next
+ 0.22  0.31  0.17  0.14   3 lib/bytes.fs reader-from
+ 0.22  0.31  0.17  0.14  15 lib/bytes.fs reader-unread
+ 0.22  0.30  0.16  0.13   5 lib/bytes.fs reader-rule?
+ 0.25  0.18  0.23  0.04  17 rt/object.fs free-small
+ 0.25  0.24  0.21  0.16   8 lib/bounds.fs index?
+ 0.18  0.22  0.18  0.13   4 rt/array.fs slot
+ 0.22  0.17  0.20  0.04  11 rt/object.fs del-core
+ 0.18  0.21  0.14  0.09   5 lib/xt-table.fs xt-table-at
+ 0.18  0.21  0.14  0.09  10 lib/xt-table.fs xt-table-in?
+ 0.18  0.21  0.14  0.09  16 lib/xt-table.fs xt-table@
+ 0.20  0.21  0.17  0.12   7 rt/string.fs string-text
+ 0.11  0.11  0.15  0.20   2 lib/slab.fs slab-commit
+ 0.08  0.07  0.13  0.20  12 lib/slab.fs slab-top
+ 0.14  0.08  0.13  0.19  17 lib/htab.fs htab-live?
+ 0.11  0.15  0.08  0.07   2 lib/hash64.fs whole
+ 0.11  0.15  0.08  0.07  21 lib/hash64.fs murmur-tail
+ 0.11  0.15  0.08  0.07  16 lib/hash64.fs murmur64a
+ 0.11  0.15  0.08  0.07  12 lib/bytes.fs lf-index
+ 0.11  0.15  0.08  0.07   4 lib/bytes.fs reader-first?
+ 0.11  0.15  0.08  0.07   5 lib/bytes.fs reader-skip
+ 0.11  0.15  0.08  0.07  21 lib/bytes.fs reader-found
+ 0.14  0.07  0.09  0.03  15 rt/externs.fs expr-data
+ 0.12  0.08  0.13  0.01   4 rt/object.fs dec-child?
+ 0.11  0.13  0.10  0.07   4 lib/bounds.fs cell-count
+ 0.09  0.13  0.12  0.12   4 bridge/expr.fs object?
+ 0.09  0.12  0.07  0.06  14 lib/hash64.fs tail-shifted
+ 0.04  0.04  0.08  0.12  17 import/lean-records.fs lrw-room
+ 0.07  0.11  0.10  0.09  14 rt/object.fs sized-by-kind?
+ 0.07  0.10  0.07  0.05  13 rt/region.fs elements
+ 0.07  0.10  0.07  0.05   9 rt/region.fs kind-cell
+ 0.07  0.10  0.07  0.05  21 rt/region.fs region-head
+ 0.07  0.10  0.07  0.05  15 rt/region.fs capacity
+ 0.10  0.08  0.07  0.02  10 rt/object.fs closure-fields
+ 0.06  0.09  0.08  0.07   7 bridge/expr.fs name-pre
+ 0.06  0.09  0.08  0.07   7 bridge/expr.fs name-last
+ 0.07  0.09  0.07  0.04   6 rt/object.fs array-fields
+ 0.09  0.06  0.07  0.08   3 bridge/expr.fs expr-kind
+ 0.06  0.09  0.08  0.07  14 bridge/expr.fs string-shaped?
+ 0.07  0.06  0.08  0.08  18 lib/slab.fs slab-has?
+ 0.08  0.07  0.08  0.02  12 rt/object.fs object-header
+ 0.07  0.03  0.04  0.00  11 lib/hash64.fs mix-hash
+ 0.06  0.05  0.06  0.06  19 lib/slab.fs slab-claim
+ 0.02  0.02  0.04  0.06   2 import/lean-records.fs lrw-w
+ 0.05  0.06  0.05  0.00   4 rt/closure.fs arg
+ 0.03  0.02  0.04  0.06  13 lib/cons.fs cons-top
+ 0.04  0.01  0.03  0.06  10 core/terms.fs lf-term-fields@
+ 0.03  0.01  0.03  0.06   2 core/expr-data.fs lf-data-depth
+ 0.02  0.01  0.02  0.06   2 core/scratch-marks.fs lf-scratch-depth
+ 0.03  0.01  0.03  0.05   7 lib/outcome.fs room>outcome
+ 0.04  0.05  0.04  0.03   5 lib/bytes.fs utf8-lead
+ 0.03  0.01  0.02  0.05   9 lib/frame.fs frame-fits?
+ 0.03  0.01  0.02  0.05  16 lib/frame.fs frame-room?
+ 0.03  0.01  0.03  0.05  11 kernel/whnf.fs lf-whnf-env?
+ 0.05  0.03  0.03  0.02   7 bridge/expr.fs app-fn
+ 0.03  0.01  0.03  0.05   4 core/names.fs lf-name-viewed?
+ 0.03  0.01  0.03  0.05  10 lib/slab.fs slab-hold
+ 0.05  0.03  0.04  0.05  18 lib/memo.fs memo-at
+ 0.03  0.01  0.02  0.05   7 core/terms.fs lf-sought@
+ 0.04  0.02  0.04  0.05   4 lib/store.fs store-identity
+ 0.04  0.05  0.05  0.03  16 lib/outcome.fs ok-store
+ 0.05  0.02  0.03  0.02   7 bridge/expr.fs app-arg
+ 0.03  0.01  0.04  0.05  11 lib/outcome.fs ok-then2?
+ 0.03  0.01  0.02  0.05  11 kernel/replace-memo.fs lf-rmemo-entry
+ 0.05  0.02  0.03  0.05  23 lib/memo.fs memo@
+ 0.03  0.01  0.03  0.05   4 lib/walk.fs walk-paired?
+ 0.03  0.01  0.02  0.05  16 kernel/mixed-open.fs lf-open-readable?
+ 0.03  0.05  0.03  0.04   8 lib/bounds.fs cell-exchange
+ 0.02  0.01  0.03  0.05   9 core/terms.fs lf-term-read
+ 0.05  0.02  0.02  0.00   5 bridge/replace.fs key
+ 0.03  0.01  0.02  0.05  21 core/terms.fs lf-term-slot
+ 0.04  0.04  0.04  0.02  12 rt/object.fs room?
+ 0.02  0.01  0.02  0.04   9 kernel/environment.fs lf-look-at
+ 0.02  0.01  0.02  0.04   5 core/scratch-marks.fs lf-scratch-part
+ 0.03  0.01  0.02  0.04   7 kernel/open-walk.fs lf-walk-base?
+ 0.03  0.01  0.02  0.04  16 kernel/open-walk.fs lf-walk-on?
+ 0.03  0.04  0.04  0.02  11 lib/slab.fs slab-claim-wide
+ 0.02  0.01  0.02  0.04   3 kernel/mixed-open.fs lf-open-below?
+ 0.01  0.01  0.03  0.04   9 core/constant-term-boundary.fs lf-mark-page
+ 0.04  0.03  0.04  0.01   2 rt/object.fs kind-byte-size
+ 0.02  0.01  0.02  0.04   2 core/terms.fs lf-term-count
+ 0.03  0.03  0.04  0.01   2 rt/object.fs other-fields
+ 0.04  0.03  0.04  0.00   8 rt/io.fs ref-cell
+ 0.02  0.01  0.02  0.04  13 kernel/open-walk.fs lf-walk-fuel?
+ 0.02  0.01  0.02  0.04  21 lib/store.fs mark-set
+ 0.01  0.01  0.02  0.04  17 core/constant-term-boundary.fs lf-mark-paged
+ 0.01  0.01  0.02  0.04   6 core/constant-term-boundary.fs lf-mark-in-page
+ 0.02  0.01  0.01  0.04  13 lib/frame.fs frame-pick
+ 0.02  0.01  0.02  0.04   2 core/terms.fs lf-term-count-valid?
+ 0.02  0.01  0.02  0.04  22 lib/memo.fs memo-place
+ 0.02  0.01  0.02  0.04   4 lib/store.fs store-spent?
+ 0.02  0.01  0.02  0.04   7 lib/store.fs store-room?
+ 0.01  0.01  0.02  0.04   4 core/constant-term-boundary.fs lf-audit-gen
+ 0.02  0.01  0.02  0.04  18 lib/store.fs store-open?
+ 0.02  0.01  0.02  0.04   8 lib/memo.fs memo-key!
+ 0.02  0.01  0.02  0.04  14 lib/memo.fs memo-blank
+ 0.04  0.01  0.02  0.03   6 kernel/caches.fs lf-cache-memo
+ 0.04  0.01  0.02  0.03   8 kernel/caches.fs lf-fvmemo-key
+ 0.01  0.01  0.02  0.04  16 lib/memo.fs memo-count
+ 0.04  0.01  0.01  0.00   4 bridge/data.fs approx-depth
+ 0.04  0.01  0.01  0.00   2 bridge/data.fs bvar-range
+ 0.02  0.01  0.02  0.04   4 core/constant-references.fs lf-cref-under?
+ 0.02  0.01  0.02  0.03   9 core/names.fs lf-name-ops
+ 0.01  0.01  0.01  0.03  16 lib/frame.fs frame-sound?
+ 0.03  0.01  0.03  0.03  19 lib/walk.fs walk-fits?
+ 0.03  0.01  0.03  0.03  13 lib/walk.fs walk-spend?
+ 0.03  0.01  0.03  0.03  25 lib/walk.fs walk-take
+ 0.03  0.01  0.03  0.03  20 lib/walk.fs walk-step
+ 0.02  0.01  0.02  0.03   5 kernel/environment.fs ?keep
+ 0.02  0.01  0.02  0.03   8 core/terms.fs lf-term-child-data
+ 0.03  0.03  0.03  0.02  23 lib/slab.fs slab-has-top?
+ 0.03  0.03  0.03  0.02   4 lib/slab.fs slab-shed
+ 0.03  0.03  0.03  0.02   7 lib/slab.fs slab-take
+ 0.03  0.03  0.03  0.02   7 lib/slab.fs slab-pop
+ 0.02  0.01  0.02  0.03   3 core/terms.fs lf-term-sharing?
+ 0.01  0.01  0.02  0.03   8 lib/cons.fs cons-numbers
+ 0.02  0.01  0.02  0.03   8 lib/store.fs store-filled?
+ 0.03  0.02  0.03  0.02   6 lib/slab.fs slab-entry
+ 0.03  0.01  0.03  0.03   3 lib/walk.fs walk-room?
+ 0.03  0.01  0.03  0.03  23 lib/walk.fs walk-push
+ 0.03  0.01  0.03  0.03  12 lib/walk.fs walk-pop
+ 0.03  0.02  0.03  0.01  16 rt/array.fs in-array?
+ 0.02  0.01  0.02  0.03   3 core/constant-references.fs lf-cref-under-top
+ 0.01  0.01  0.01  0.03  11 lib/frame.fs frame-enter
+ 0.01  0.01  0.01  0.03   2 kernel/mixed-infer.fs lf-minfer-aside
+ 0.03  0.01  0.02  0.03   2 core/level-scope.fs lf-lscope-passed
+ 0.03  0.01  0.02  0.03   4 core/level-scope.fs lf-lscope-copied
+ 0.02  0.01  0.02  0.03   9 lib/bounds.fs cell-triple!
+ 0.02  0.01  0.02  0.03  10 core/terms.fs lf-sought!
+ 0.01  0.01  0.01  0.03   8 core/scratch-marks.fs lf-scratch-pair
+ 0.01  0.01  0.01  0.03  18 core/scratch-marks.fs lf-scratch-mark-one
+ 0.03  0.02  0.03  0.02   4 lib/slab.fs slab-mark-of?
+ 0.03  0.02  0.03  0.02   6 lib/slab.fs slab-mark-epoch?
+ 0.02  0.01  0.01  0.03  18 core/terms.fs lf-term-steady?
+ 0.02  0.01  0.01  0.03   8 core/terms.fs lf-term-fits?
+ 0.02  0.01  0.01  0.03  12 core/terms.fs lf-term-numbered?
+ 0.02  0.01  0.01  0.03  15 core/terms.fs lf-term-shares?
+ 0.02  0.01  0.02  0.03  10 lib/walk.fs walk-child?
+ 0.02  0.00  0.01  0.03   3 core/terms.fs lf-term-tier
+ 0.02  0.00  0.01  0.03   4 core/terms.fs lf-term-viewed?
+ 0.03  0.01  0.02  0.02   9 lib/node.fs node@
+ 0.02  0.01  0.03  0.03   3 lib/hash32.fs hash-mul
+ 0.03  0.01  0.01  0.03  25 kernel/caches.fs lf-live@
+ 0.03  0.00  0.01  0.03   2 kernel/caches.fs lf-ts-sp
+ 0.02  0.00  0.01  0.03  11 core/terms.fs lf-term-pair-valid?
+ 0.02  0.01  0.02  0.03   2 core/level-scope.fs lf-lscope-generation
+ 0.01  0.01  0.01  0.03  17 bridge/expr.fs expr-hash
+ 0.02  0.01  0.01  0.03   4 kernel/environment.fs lf-slot-done?
+ 0.02  0.00  0.01  0.03   4 core/terms.fs lf-term-find
+ 0.02  0.01  0.02  0.03  17 lib/memo.fs memo-found
+ 0.02  0.00  0.01  0.03  11 lib/htab.fs htab-stop?
+ 0.02  0.01  0.02  0.03   8 core/names.fs lf-name-tier
+ 0.02  0.00  0.01  0.03  13 kernel/mixed-open.fs lf-open-mode-word
+ 0.02  0.00  0.01  0.03   8 kernel/mixed-open.fs lf-open-skip?
+ 0.03  0.01  0.01  0.00   8 bridge/replace.fs cache-get
+ 0.03  0.02  0.02  0.00   5 bridge/replace.fs likely-shared?
+ 0.02  0.01  0.02  0.03   6 core/input.fs lf-input-mark
+ 0.03  0.01  0.01  0.00  13 bridge/replace.fs hit
+ 0.01  0.01  0.01  0.03  12 core/constant-term-boundary.fs lf-audit-unit?
+ 0.01  0.00  0.01  0.02   2 kernel/open-walk.fs lf-walk-result
+ 0.01  0.01  0.01  0.02   6 kernel/environment.fs lf-env-slot
+ 0.01  0.01  0.01  0.02  13 core/terms.fs lf-tin-pair@
+ 0.02  0.01  0.02  0.02  13 core/levels.fs lf-level-valid?
+ 0.02  0.01  0.02  0.02  14 core/input.fs lf-input-decl
+ 0.01  0.00  0.01  0.02   9 core/scratch-marks.fs lf-scratch-entry
+ 0.02  0.02  0.02  0.01  13 lib/bytes.fs utf8-prefix
+ 0.01  0.01  0.02  0.02   9 lib/cons.fs cons-in?
+ 0.01  0.01  0.02  0.02   4 import/ndjson.fs entry-last?
+ 0.02  0.00  0.02  0.02   3 core/level-scope.fs lf-lscope-context
+ 0.01  0.00  0.01  0.02   3 core/expr-data.fs lf-data-params?
+ 0.01  0.00  0.01  0.02  22 kernel/caches.fs lf-data-bits
+ 0.01  0.00  0.01  0.02  13 core/terms.fs lf-tin-leaf@
+ 0.02  0.01  0.02  0.02  11 core/compact-names.fs name-record
+ 0.01  0.00  0.01  0.02   3 kernel/environment.fs lf-env-set
+ 0.01  0.00  0.01  0.02  10 kernel/environment.fs lf-env-visible?
+ 0.01  0.00  0.01  0.02   4 kernel/mixed-open.fs lf-open-known?
+ 0.02  0.00  0.01  0.01   5 lib/bounds.fs cells-has?
+ 0.02  0.01  0.02  0.02   2 lib/cons.fs cons-sealed?
+ 0.02  0.01  0.02  0.02  24 lib/cons.fs cons-open?
+ 0.02  0.01  0.01  0.00  11 bridge/expr.fs level-kind
+ 0.01  0.00  0.01  0.02   2 kernel/mixed-infer.fs lf-ijob-fuel
+ 0.01  0.00  0.01  0.02   3 kernel/mixed-infer.fs lf-minfer-fuel
+ 0.01  0.00  0.01  0.02  18 kernel/mixed-rebuild.fs lf-rebuild-stuck?
+ 0.01  0.00  0.01  0.02   5 kernel/mixed-rebuild.fs lf-rebuild-allocated
+ 0.01  0.00  0.01  0.02   9 core/constant-term-boundary.fs lf-audit-slot
+ 0.01  0.00  0.01  0.02  14 kernel/mixed-open.fs lf-open-children?
+ 0.01  0.00  0.01  0.02   4 kernel/mixed-open.fs lf-open-keep
+ 0.01  0.00  0.01  0.02   9 core/terms.fs lf-term-given?
+ 0.01  0.00  0.01  0.02  17 core/terms.fs lf-term-same
+ 0.01  0.00  0.01  0.02   8 kernel/mixed-rebuild.fs lf-rebuild-build
+ 0.02  0.01  0.01  0.00  17 bridge/expr.fs loose-bvar-range
+ 0.02  0.00  0.01  0.02   9 kernel/mixed-level-substitute.fs lf-mls-image-cell
+ 0.01  0.00  0.01  0.02   5 lib/store.fs store-serial+
+ 0.01  0.00  0.01  0.02  15 lib/store.fs store-stamp
+ 0.01  0.00  0.01  0.02  16 lib/store.fs store-claim
+ 0.01  0.00  0.01  0.02  19 core/terms.fs lf-term-walk-read
+ 0.01  0.00  0.01  0.02   5 lib/frame.fs frame-left
+ 0.01  0.00  0.01  0.02  19 kernel/open-walk.fs lf-walk-deeper
+ 0.01  0.00  0.01  0.02  19 kernel/open-walk.fs lf-walk-shallower
+ 0.01  0.02  0.02  0.02   7 bridge/decl.fs cinfo-val
+ 0.01  0.01  0.02  0.02   3 core/compact-names.fs name-cand
+ 0.01  0.00  0.01  0.02   3 lib/frame.fs frame-busy?
+ 0.01  0.00  0.01  0.02  14 kernel/mixed-level-substitute.fs lf-mls-listed?
+ 0.01  0.00  0.01  0.02  14 core/expr-data.fs lf-data-ranges-max
+ 0.01  0.00  0.01  0.02   6 core/expr-data.fs lf-data-depths-max
+ 0.01  0.00  0.01  0.02   8 core/expr-data.fs lf-data-deeper
+ 0.01  0.00  0.01  0.02  18 core/expr-data.fs lf-data-both-known?
+ 0.02  0.00  0.02  0.02   2 kernel/level-substitute.fs lf-lsubst-stamp
+ 0.02  0.00  0.02  0.02   2 kernel/level-substitute.fs lf-lsubst-reached
+ 0.02  0.01  0.01  0.00   8 bridge/replace.fs shared?
+ 0.01  0.01  0.01  0.02   3 import/lean-records.fs lrw-key
+ 0.02  0.01  0.01  0.00   2 bridge/replace.fs let-go
+ 0.01  0.01  0.01  0.02   3 core/compact-exprs.fs let-tag?
+ 0.02  0.01  0.01  0.00  10 bridge/replace.fs cache-put
+ 0.01  0.02  0.02  0.01   7 bridge/decl.fs val-cval
+ 0.02  0.00  0.01  0.00  24 bridge/expr.fs level-data
+ 0.01  0.00  0.01  0.02   9 core/terms.fs lf-term-word-free?
+ 0.01  0.00  0.01  0.02  10 core/terms.fs lf-term-no-params?
+ 0.01  0.00  0.01  0.02   2 kernel/mixed-level-substitute.fs lf-mls-closed?
+ 0.02  0.00  0.01  0.01   9 core/constant-term-boundary.fs lf-level-reach-unit
+ 0.01  0.00  0.01  0.02   2 core/levels.fs lf-level-count-valid?
+ 0.01  0.02  0.01  0.01   2 lib/ucell.fs u*?
+ 0.02  0.01  0.01  0.00  13 bridge/data.fs app-depth
+ 0.02  0.01  0.01  0.00   6 bridge/data.fs app-range
+ 0.02  0.01  0.01  0.00   3 bridge/data.fs app-hash
+ 0.02  0.01  0.01  0.00   5 bridge/data.fs app-flags
+ 0.02  0.00  0.01  0.01  16 lib/sort.fs sort-both?
+ 0.02  0.00  0.01  0.00   5 bridge/replace.fs option-val
+ 0.01  0.00  0.01  0.02   2 core/compact-tier.fs head-payload
+ 0.01  0.00  0.01  0.02   2 core/scratch-meter.fs lf-meter-term?
+ 0.01  0.00  0.01  0.02  13 core/terms.fs lf-term-store!
+ 0.01  0.00  0.01  0.02   8 core/terms.fs lf-term-append
+ 0.01  0.00  0.01  0.02   3 kernel/mixed-open.fs lf-open-fuel
+ 0.01  0.00  0.01  0.02   2 lib/outcome.fs drop-ok
+ 0.02  0.00  0.01  0.01   4 core/levels.fs lf-level-binary-tag?
+ 0.01  0.00  0.01  0.02   7 lib/outcome.fs flag>outcome
+ 0.01  0.00  0.01  0.02   2 kernel/caches.fs lf-bits-loose
+ 0.01  0.00  0.01  0.02   8 core/terms.fs lf-term-key@
+ 0.01  0.00  0.01  0.02  22 core/terms.fs lf-term-enter
+ 0.01  0.01  0.01  0.02  12 kernel/environment.fs lf-slot-outcome@
+ 0.01  0.01  0.01  0.02  19 lib/memo.fs memo-claim
+ 0.01  0.00  0.01  0.02  10 lib/walk.fs walk-budget
+ 0.02  0.00  0.01  0.01   3 core/constant-references.fs lf-cref-pair
+ 0.01  0.00  0.01  0.02  18 kernel/environment.fs lf-slot-accepted?
+ 0.01  0.00  0.01  0.02  11 core/terms.fs lf-term-let-tag?
+ 0.02  0.00  0.01  0.01  12 lib/walk.fs walk-read
+ 0.02  0.00  0.01  0.01   2 kernel/level-substitute.fs lf-lsubst-formals
+ 0.01  0.02  0.01  0.01  11 lib/ucell.fs u/?
+ 0.01  0.00  0.01  0.02   9 core/input.fs lf-input-newest-cell
+ 0.01  0.00  0.01  0.02  21 core/input.fs lf-input-newest
+ 0.01  0.00  0.01  0.02  17 core/input.fs lf-input-before
+ 0.01  0.00  0.01  0.02   4 core/input.fs lf-input-indexed?
+ 0.01  0.00  0.01  0.02  10 kernel/environment.fs lf-env-chain-step
+ 0.01  0.00  0.01  0.02  23 core/level-scope.fs lf-lscope-count-valid?
+ 0.01  0.00  0.01  0.02   7 core/level-scope.fs lf-lscope-entries
+ 0.01  0.00  0.01  0.02  14 core/level-scope.fs lf-lscope-held?
+ 0.01  0.00  0.01  0.02  24 core/level-scope.fs lf-lscope-copy-fits?
+ 0.01  0.00  0.01  0.02   7 core/level-scope.fs lf-lscope-copy
+ 0.01  0.00  0.00  0.02   9 kernel/whnf.fs lf-whnf-arg
+ 0.01  0.00  0.01  0.02   3 core/compact-names.fs name-valid?
+ 0.01  0.02  0.01  0.01   4 lib/hash64.fs rest
+ 0.01  0.00  0.01  0.02   2 core/scratch-marks.fs lf-scratch-number
+ 0.01  0.00  0.01  0.02  13 core/scratch-marks.fs lf-scratch-newest
+ 0.00  0.00  0.01  0.02   3 import/feed.fs feed-tier
+ 0.02  0.01  0.01  0.00   9 bridge/replace.fs ask
+ 0.02  0.01  0.01  0.00   7 bridge/expr.fs hd
+ 0.00  0.00  0.01  0.02  11 core/compact-exprs.fs expr-record
+ 0.02  0.00  0.01  0.01   5 core/constant-references.fs lf-cref-pair@
+ 0.01  0.00  0.01  0.02   3 kernel/environment.fs lf-cand-looked@
+
+put in place though longer or rarer, 3:
+ 0.71  0.98  0.79  0.51 rt/region.fs object-span | 49 words
+ 0.71  0.98  0.79  0.51 rt/region.fs settle | 50 words
+held
+
+short enough and called as often, and calls all the same (README.md says why), 73:
+ 0.02  0.01  0.02  0.04   3 core/derivation-log.fs lf-log?
+ 0.60  0.41  0.52  0.14  11 rt/object.fs obj-tag
+ 0.21  0.16  0.19  0.04  20 rt/ctor.fs alloc-known
+ 0.11  0.15  0.08  0.07  25 lib/bytes.fs reader-take
+ 0.04  0.04  0.08  0.12  12 lib/json-write.fs jw-unbusy
+ 0.12  0.08  0.08  0.02   0 rt/externs.fs ptr-addr
+ 0.03  0.03  0.05  0.09  24 lib/json-write.fs jw-comma?
+ 0.07  0.08  0.06  0.04   8 rt/string.fs string-end
+ 0.06  0.08  0.06  0.04   5 rt/string.fs byte-at
+ 0.06  0.08  0.06  0.04   3 rt/string.fs text-size
+ 0.06  0.07  0.05  0.03   5 rt/string.fs string-utf8-byte-size
+ 0.07  0.03  0.04  0.00   8 rt/externs.fs uint64-mix-hash
+ 0.04  0.06  0.04  0.03   5 rt/string.fs in-text?
+ 0.02  0.02  0.04  0.06  12 lib/json.fs json-text@
+ 0.04  0.05  0.04  0.03   5 rt/string.fs char-at
+ 0.04  0.05  0.04  0.03  10 rt/string.fs text-from
+ 0.02  0.02  0.03  0.05   9 lib/json-write.fs jw-fits?
+ 0.02  0.02  0.03  0.05  21 lib/json-write.fs jw-room?
+ 0.04  0.05  0.04  0.03   7 rt/string.fs string-utf8-get-fast
+ 0.03  0.05  0.03  0.04   7 rt/array.fs array-fswap
+ 0.05  0.04  0.04  0.01  12 rt/nat.fs nat-low-bits
+ 0.01  0.02  0.03  0.04   8 lib/json.fs json-full?
+ 0.01  0.02  0.03  0.04   8 lib/json.fs json-at-limit?
+ 0.01  0.02  0.03  0.04   7 lib/json.fs json-claim
+ 0.01  0.02  0.03  0.04   4 lib/json-write.fs jw-quote
+ 0.03  0.04  0.03  0.02   5 rt/string.fs terminate
+ 0.03  0.04  0.03  0.02   7 rt/string.fs grow-size
+ 0.03  0.04  0.03  0.02   3 rt/string.fs +length
+ 0.03  0.04  0.03  0.02   5 rt/string.fs lead-size
+ 0.03  0.04  0.03  0.02   7 rt/string.fs string-get-byte-fast
+ 0.04  0.02  0.04  0.01  13 rt/nat.fs cell-to-nat
+ 0.01  0.01  0.02  0.04   8 lib/json.fs json-kind@
+ 0.03  0.04  0.03  0.02  16 rt/string.fs string-utf8-next-fast
+ 0.03  0.04  0.03  0.02   1 rt/object.fs no-fields
+ 0.03  0.04  0.03  0.02   2 rt/string.fs string-capacity
+ 0.03  0.04  0.03  0.02  15 rt/string.fs string-room
+ 0.01  0.01  0.02  0.04  16 lib/json.fs json-key=
+ 0.01  0.01  0.02  0.03   5 lib/json.fs token-text!
+ 0.02  0.03  0.03  0.02   7 rt/object.fs persist
+ 0.03  0.02  0.03  0.01  13 rt/array.fs boxed-below?
+ 0.01  0.01  0.02  0.03   1 lib/json.fs token-after
+ 0.03  0.03  0.03  0.00   5 rt/ctor.fs ctor-bytes
+ 0.01  0.01  0.02  0.03  21 lib/json.fs json-next
+ 0.01  0.01  0.02  0.03  24 lib/json.fs json-member-next
+ 0.03  0.03  0.03  0.01   5 rt/array.fs array-fset
+ 0.03  0.03  0.03  0.00  15 rt/ctor.fs pad-zero
+ 0.03  0.02  0.03  0.00  11 rt/io.fs st-ref-get
+ 0.03  0.02  0.02  0.02   6 bridge/words.fs ?room
+ 0.01  0.01  0.02  0.03   9 lib/json-write.fs jw-pool
+ 0.02  0.03  0.02  0.01   2 rt/string.fs string-len
+ 0.02  0.03  0.02  0.01  16 rt/region.fs terminated?
+ 0.02  0.03  0.02  0.01  25 rt/region.fs settle-string
+ 0.01  0.01  0.02  0.03  24 lib/json-write.fs jw-value-next?
+ 0.01  0.01  0.02  0.03   1 lib/json.fs token-items
+ 0.01  0.01  0.01  0.03  20 core/constant-term-boundary.fs lf-audit-held?
+ 0.02  0.02  0.02  0.01  10 rt/string.fs put-char
+ 0.02  0.02  0.02  0.01  13 rt/string.fs string-push
+ 0.02  0.02  0.02  0.01   2 rt/array.fs array-capacity
+ 0.02  0.02  0.02  0.01   3 rt/closure.fs shape
+ 0.01  0.00  0.01  0.02  25 lib/store.fs store-new
+ 0.01  0.01  0.01  0.02   2 lib/json-write.fs jw-inside
+ 0.01  0.01  0.01  0.02  17 lib/json-write.fs jw-pool-left
+ 0.01  0.01  0.01  0.02  23 lib/json-write.fs jw-key-next?
+ 0.02  0.01  0.02  0.00   9 rt/object.fs closure-byte-size
+ 0.01  0.02  0.01  0.01  20 rt/nat.fs small-mul
+ 0.01  0.02  0.02  0.00  18 rt/string.fs name-hash
+ 0.00  0.01  0.01  0.02  12 lib/json.fs json-contents
+ 0.01  0.01  0.02  0.00  15 rt/array.fs alloc-array
+ 0.01  0.00  0.01  0.02  25 core/level-scope.fs lf-lscope-passed?
+ 0.01  0.01  0.02  0.00  17 rt/array.fs append
+ 0.01  0.01  0.02  0.00  16 rt/array.fs array-push
+ 0.01  0.02  0.01  0.01   4 rt/array.fs byte-array-size
+ 0.01  0.02  0.01  0.01   6 rt/array.fs byte-array-fget
+
+called as often, and calls:
+ 1.85  2.53  2.01  1.31 rt/region.fs view-object | holds exit
+ 1.80  2.47  1.93  1.29 rt/region.fs relocate | holds exit
+ 1.55  2.12  1.69  1.10 rt/region.fs relocated | holds exit
+ 0.71  0.98  0.79  0.51 rt/region.fs mark | 26 words
+ 0.71  0.98  0.79  0.51 rt/region.fs region-span | 31 words
+ 0.71  0.98  0.79  0.51 rt/region.fs fields-each | holds +loop ?do execute i
+ 0.71  0.98  0.79  0.51 rt/region.fs fixed-head | 63 words
+ 0.71  0.98  0.79  0.51 rt/region.fs object-step | holds >r execute r>
+ 0.91  0.84  0.88  0.30 rt/object.fs dec | holds exit
+ 0.33  0.14  0.37  0.82 core/terms.fs lf-tin-at | holds exit
+ 0.79  0.62  0.70  0.15 rt/object.fs inc | holds exit
+ 0.45  0.34  0.40  0.07 rt/object.fs dec-ref | holds exit
+ 0.45  0.33  0.43  0.06 rt/object.fs dec-child | holds exit
+ 0.30  0.40  0.32  0.21 rt/region.fs views-object | holds ?do exit loop unloop
+ 0.29  0.40  0.22  0.16 lib/fields.fs field-next | holds 2>r 2r> r@
+ 0.37  0.31  0.34  0.09 rt/object.fs dec-last | holds exit
+ 0.19  0.04  0.11  0.32 core/terms.fs lf-term-tag@ | holds exit
+ 0.19  0.05  0.15  0.32 core/terms.fs lf-term-valid? | holds exit
+ 0.23  0.11  0.20  0.31 lib/htab.fs htab-same | holds execute
+ 0.29  0.22  0.27  0.05 rt/object.fs inc-ref | holds exit
+ 0.16  0.07  0.15  0.28 lib/htab.fs htab-find | holds 2r> 2r@ >r begin exit r> r@ repeat while
+ 0.21  0.26  0.22  0.12 rt/object.fs by-kind | holds execute
+ 0.18  0.25  0.18  0.21 lib/bounds.fs one-of2? | holds >r r>
+ 0.08  0.04  0.10  0.22 core/terms.fs lf-tin-valid? | holds exit
+ 0.20  0.15  0.18  0.16 lib/bounds.fs cells-each | holds +loop ?do execute i j loop
+ 0.12  0.04  0.09  0.20 core/terms.fs lf-term-identity | holds exit
+ 0.14  0.08  0.13  0.19 lib/htab.fs htab-shape? | 28 words
+ 0.12  0.02  0.07  0.19 core/terms.fs lf-term-first@ | 31 words
+ 0.19  0.14  0.17  0.03 rt/object.fs del-ctor | holds +loop >r ?do i r>
+ 0.13  0.18  0.11  0.10 lib/decimal.fs decimal-digit? | holds [char]
+ 0.10  0.03  0.08  0.18 core/terms.fs lf-term-data-word | holds exit
+ 0.08  0.03  0.07  0.17 lib/frame.fs frame-save | holds throw
+ 0.11  0.04  0.10  0.17 lib/store.fs store-count-valid? | holds >r r> r@
+ 0.14  0.05  0.13  0.17 lib/store.fs store-identities | holds exit
+ 0.15  0.13  0.15  0.04 rt/object.fs obj-del | holds begin repeat while
+ 0.11  0.15  0.08  0.07 lib/hash64.fs murmur-blocks | holds +loop ?do i
+ 0.11  0.15  0.08  0.07 lib/hash64.fs murmur-body | holds 2>r 2r>
+ 0.11  0.15  0.08  0.07 lib/bytes.fs reader-trim | holds >r r>
+ 0.11  0.15  0.08  0.07 lib/bytes.fs reader-mark | holds >r r> r@
+ 0.11  0.15  0.08  0.07 lib/bytes.fs reader-line | holds begin exit repeat while
+ 0.15  0.07  0.09  0.12 lib/bounds.fs cells= | holds ?do exit i loop unloop
+ 0.15  0.07  0.09  0.12 lib/memo.fs memo-same | holds >r r> r@
+ 0.11  0.14  0.08  0.06 lib/decimal.fs decimal>u | holds ?do [char] i loop
+ 0.11  0.14  0.08  0.06 lib/decimal.fs digits>u | holds exit
+ 0.10  0.14  0.08  0.06 lib/hash64.fs tail-bytes | 27 words
+ 0.10  0.14  0.12  0.08 rt/object.fs unmarked? | holds exit
+ 0.10  0.14  0.12  0.08 rt/object.fs mark-new | holds exit
+ 0.10  0.14  0.07  0.05 lib/decimal.fs decimal-digits? | holds ?do exit i loop unloop
+ 0.10  0.14  0.07  0.05 lib/fields.fs field-number | holds exit
+ 0.10  0.05  0.08  0.13 lib/memo.fs memo-hash | holds [']
+ 0.10  0.02  0.06  0.13 core/terms.fs lf-term-store-identity | holds exit
+ 0.04  0.04  0.08  0.12 lib/json-write.fs jw-type | holds >r execute r> r@
+ 0.04  0.04  0.08  0.12 import/lean-records.fs lrw-append | holds exit
+ 0.07  0.11  0.10  0.09 bridge/expr.fs shaped? | holds exit {:
+ 0.07  0.11  0.10  0.09 rt/object.fs object-byte-size | holds exit
+ 0.07  0.10  0.06  0.05 lib/bounds.fs one-of3? | holds 2>r 2r>
+ 0.08  0.10  0.08  0.06 rt/object.fs ensure-exclusive | holds execute exit
+ 0.08  0.10  0.08  0.06 rt/array.fs ensure-exclusive-array | holds [']
+ 0.06  0.01  0.04  0.10 core/terms.fs lf-term-second@ | 31 words
+ 0.03  0.02  0.05  0.10 core/terms.fs lf-tin-leaf | 32 words
+ 0.07  0.10  0.07  0.05 rt/region.fs settle-big | 27 words
+ 0.04  0.02  0.05  0.09 core/terms.fs lf-tin-data | holds exit
+ 0.06  0.02  0.05  0.09 lib/htab.fs htab-ready | holds exit
+ 0.04  0.01  0.03  0.09 core/terms.fs lf-tin-first@ | 45 words
+ 0.05  0.02  0.05  0.09 lib/sort.fs sort-fetched | holds >r execute r> throw
+ 0.06  0.09  0.08  0.07 bridge/expr.fs name-link? | holds exit {:
+ 0.05  0.01  0.04  0.09 core/terms.fs lf-term-data@ | holds exit
+ 0.02  0.03  0.05  0.08 lib/json.fs json-byte | holds exit
+ 0.07  0.06  0.08  0.08 lib/slab.fs slab-bad? | 51 words
+ 0.07  0.06  0.08  0.08 lib/slab.fs slab-room | holds exit
+ 0.08  0.07  0.08  0.02 rt/object.fs obtain | 26 words
+ 0.07  0.03  0.05  0.08 lib/memo.fs memo-find | holds exit
+ 0.08  0.06  0.07  0.03 rt/string.fs name-eq | holds begin exit repeat while
+ 0.02  0.03  0.04  0.07 lib/json-write.fs jw-sane? | 32 words
+ 0.02  0.03  0.04  0.07 lib/json-write.fs jw-ready? | holds exit
+ 0.02  0.01  0.03  0.07 core/terms.fs lf-tin-identity | holds exit
+ 0.05  0.07  0.05  0.04 rt/region.fs array-span | 31 words
+ 0.06  0.02  0.05  0.07 lib/walk.fs walk-stack | holds exit
+ 0.06  0.03  0.05  0.07 lib/memo.fs memo-probe! | holds >r r>
+ 0.04  0.01  0.03  0.06 kernel/environment.fs lf-env-held? | holds exit
+ 0.04  0.01  0.03  0.06 kernel/environment.fs lf-env-ours | holds exit
+ 0.02  0.02  0.04  0.06 lib/json.fs json-step | holds >r c" execute exit r>
+ 0.03  0.02  0.02  0.06 lib/outcome.fs 2each | holds ?do execute i loop
+ 0.06  0.04  0.06  0.01 rt/object.fs free-object | 30 words
+ 0.04  0.01  0.03  0.06 lib/hash32.fs hash-3 | 69 words
+ 0.04  0.05  0.04  0.03 lib/bytes.fs utf8-sequence? | holds exit
+ 0.04  0.05  0.04  0.03 lib/bytes.fs utf8-length | holds exit
+ 0.04  0.05  0.04  0.03 rt/string.fs char? | holds exit
+ 0.04  0.05  0.04  0.03 lib/bytes.fs utf8-mask | holds case endcase endof of
+ 0.04  0.05  0.04  0.03 lib/bytes.fs utf8-decode | holds ?do i loop
+ 0.05  0.05  0.04  0.01 rt/closure.fs release-closure | 37 words
+ 0.04  0.05  0.03  0.02 lib/bytes.fs counted-index | holds 2>r 2r> 2r@ begin exit repeat while
+ 0.04  0.05  0.05  0.02 rt/array.fs array-uset | holds >r r>
+ 0.02  0.01  0.03  0.05 core/constant-term-boundary.fs lf-mark-at | holds exit
+ 0.04  0.05  0.04  0.03 lib/bounds.fs cell-counted= | holds >r r>
+ 0.03  0.01  0.02  0.05 kernel/replace-memo.fs lf-rmemo-key! | holds >r exit r> r@
+ 0.03  0.01  0.03  0.05 core/terms.fs lf-term-fields | holds exit
+ 0.03  0.05  0.03  0.04 rt/array.fs array-uswap | holds >r r>
+ 0.05  0.04  0.04  0.01 rt/object.fs inc-cells | holds [']
+ 0.03  0.01  0.02  0.05 core/terms.fs lf-tin-moded@ | holds >r case endcase endof of r>
+ 0.03  0.01  0.02  0.05 lib/sort.fs sort-keys | holds >r r>
+ 0.03  0.01  0.02  0.05 lib/sort.fs sort-compare | holds >r execute r>
+ 0.03  0.01  0.02  0.05 lib/sort.fs sort-after? | holds >r r> throw
+ 0.02  0.01  0.02  0.05 core/terms.fs lf-tin-second@ | 45 words
+ 0.03  0.01  0.02  0.04 kernel/mixed-open.fs lf-open-look | holds exit
+ 0.03  0.01  0.02  0.04 kernel/open-walk.fs lf-walk-seen | holds exit
+ 0.04  0.04  0.04  0.02 rt/object.fs bump | 28 words
+ 0.04  0.04  0.04  0.01 rt/object.fs alloc-object | holds >r r> r@
+ 0.04  0.03  0.03  0.01 rt/closure.fs push-cells | holds +loop ?do i
+ 0.04  0.03  0.03  0.01 rt/closure.fs take-fixed | holds >r r>
+ 0.01  0.02  0.03  0.04 lib/json-write.fs jw-comma | holds s"
+ 0.01  0.02  0.03  0.04 lib/json-write.fs jw-with-comma | 27 words
+ 0.01  0.02  0.03  0.04 lib/json.fs json-room? | holds c" exit
+ 0.04  0.02  0.02  0.00 bridge/replace.fs cached? | holds execute
+ 0.03  0.04  0.04  0.02 lib/slab.fs slab-claim-one | 45 words
+ 0.03  0.04  0.04  0.02 lib/slab.fs slab-push | 29 words
+ 0.01  0.01  0.02  0.04 lib/sort.fs sort-goes-below? | holds exit
+ 0.03  0.04  0.03  0.02 rt/string.fs ensure-room | holds exit
+ 0.04  0.03  0.04  0.01 rt/object.fs dealloc | holds exit throw
+ 0.02  0.01  0.02  0.04 kernel/open-walk.fs lf-walk-visit | holds exit
+ 0.02  0.01  0.02  0.04 kernel/open-walk.fs lf-walk-up | holds exit
+ 0.02  0.01  0.02  0.04 lib/store.fs store-mark | 32 words
+ 0.01  0.01  0.02  0.04 core/constant-term-boundary.fs lf-input-mark-at | holds exit
+ 0.01  0.01  0.02  0.04 core/terms.fs lf-term-input-unit | holds exit
+ 0.04  0.02  0.02  0.00 bridge/replace.fs (replace-node) | holds exit
+ 0.01  0.01  0.02  0.04 lib/json-write.fs jw-marks | holds s"
+ 0.02  0.01  0.02  0.04 lib/memo.fs memo-put | holds exit
+ 0.04  0.03  0.03  0.02 rt/string.fs two-texts | holds >r r>
+ 0.01  0.01  0.02  0.04 core/scratch-marks.fs lf-scratch-store | holds execute
+ 0.01  0.01  0.02  0.04 core/constant-term-boundary.fs lf-audit-fact | holds execute
+ 0.04  0.02  0.02  0.01 rt/closure.fs apply-1 | holds exit
+ 0.02  0.01  0.02  0.04 lib/memo.fs memo-admitted? | holds execute
+ 0.02  0.01  0.02  0.04 lib/memo.fs memo-enter | holds >r r> r@
+ 0.02  0.01  0.02  0.04 lib/memo.fs memo-add | holds >r exit r>
+ 0.04  0.02  0.02  0.01 rt/closure.fs exact-1 | holds >r execute r>
+ 0.01  0.01  0.02  0.04 core/constant-term-boundary.fs lf-audit-epoch | holds exit
+ 0.03  0.03  0.04  0.00 rt/object.fs alloc-small | holds >r r> r@
+ 0.03  0.01  0.03  0.03 lib/walk.fs walk-room-for? | holds exit
+ 0.03  0.01  0.03  0.03 lib/walk.fs walk-next | holds execute
+ 0.01  0.01  0.02  0.03 lib/json.fs json-scalar | holds exit
+ 0.02  0.01  0.02  0.03 core/terms.fs lf-tin-fields@ | 52 words
+ 0.02  0.00  0.01  0.03 kernel/environment.fs lf-look-halve | holds >r r>
+ 0.03  0.03  0.03  0.02 lib/slab.fs slab-newest-unit | holds throw
+ 0.02  0.03  0.03  0.02 rt/object.fs mark-push | holds abort"
+ 0.02  0.03  0.03  0.02 rt/object.fs all-fields | holds exit
+ 0.02  0.03  0.03  0.02 rt/object.fs mark-fields | holds [']
+ 0.01  0.01  0.01  0.03 lib/frame.fs frame-admit | holds exit
+ 0.02  0.01  0.02  0.03 core/terms.fs lf-sought-hash! | holds >r r> r@
+ 0.03  0.02  0.03  0.02 lib/slab.fs slab-mark-this? | 65 words
+ 0.03  0.02  0.03  0.02 lib/slab.fs slab-mark-held? | holds >r r>
+ 0.03  0.02  0.03  0.02 lib/slab.fs slab-mark-same? | holds >r r>
+ 0.03  0.02  0.03  0.02 lib/slab.fs slab-mark-valid? | holds exit
+ 0.02  0.01  0.01  0.03 core/terms.fs lf-term-room? | holds exit
+ 0.02  0.01  0.01  0.03 core/terms.fs lf-term-add | holds exit
+ 0.02  0.00  0.01  0.03 core/terms.fs lf-tin-sought | holds case endcase endof of
+ 0.02  0.00  0.01  0.03 core/terms.fs lf-tin-given | holds exit
+ 0.02  0.00  0.01  0.03 core/terms.fs lf-term-cons | holds exit recurse
+ 0.03  0.03  0.03  0.01 rt/object.fs del-kind | holds execute
+ 0.03  0.03  0.03  0.01 rt/object.fs dec-fields? | holds [']
+ 0.03  0.03  0.03  0.01 rt/object.fs finalize | holds execute
+ 0.03  0.03  0.03  0.01 rt/object.fs del-other | holds >r r>
+ 0.03  0.01  0.01  0.00 bridge/replace.fs rebuild | holds execute exit
+ 0.03  0.03  0.03  0.00 rt/ctor.fs alloc-ctor | holds >r r> r@
+ 0.03  0.01  0.02  0.02 lib/node.fs node-read | 41 words
+ 0.02  0.00  0.01  0.03 core/terms.fs lf-term-binary | holds >r r> r@
+ 0.02  0.01  0.01  0.03 kernel/environment.fs lf-slot-final? | holds exit
+ 0.02  0.00  0.01  0.03 core/scratch-meter.fs lf-meter-charge | holds exit
+ 0.03  0.02  0.03  0.02 rt/string.fs string-eq | holds exit
+ 0.02  0.01  0.02  0.03 lib/memo.fs memo-valid? | holds execute
+ 0.02  0.03  0.03  0.03 bridge/expr.fs name-shaped? | holds begin exit repeat while
+ 0.01  0.01  0.01  0.03 kernel/caches.fs lf-caches-on? | holds exit
+ 0.01  0.00  0.02  0.03 core/constant-references.fs lf-cref-slot | holds exit
+ 0.01  0.01  0.02  0.03 lib/walk.fs walk-push-unless | holds >r execute r>
+ 0.02  0.00  0.01  0.03 kernel/mixed-open.fs lf-open-word | holds exit
+ 0.01  0.01  0.02  0.03 lib/json-write.fs jw-digit-down | holds >r [char] r>
+ 0.02  0.01  0.01  0.03 core/terms.fs lf-sought= | holds >r r> r@
+ 0.02  0.00  0.01  0.03 kernel/mixed-open.fs lf-open-inst-word | holds exit
+ 0.02  0.00  0.01  0.03 kernel/mixed-open.fs lf-open-pair? | holds exit
+ 0.03  0.01  0.01  0.00 bridge/words.fs import-call | holds execute exit
+ 0.02  0.00  0.01  0.03 kernel/replace-memo.fs lf-rmemo@ | holds >r exit r>
+ 0.02  0.03  0.02  0.01 rt/region.fs string-span | 31 words
+ 0.01  0.01  0.01  0.03 kernel/caches.fs lf-room? | holds >r r>
+ 0.01  0.01  0.02  0.03 lib/json.fs json-kind-at? | holds >r r>
+ 0.01  0.01  0.01  0.03 lib/portability.fs 3dup | holds {:
+ 0.03  0.02  0.02  0.00 rt/externs.fs array-get-borrowed | holds exit
+ 0.02  0.00  0.01  0.02 lib/htab.fs htab-seek | holds >r begin r> r@ repeat while
+ 0.01  0.01  0.01  0.02 lib/json-write.fs jw-done | holds exit
+ 0.01  0.01  0.01  0.02 lib/json-write.fs jw-value? | 49 words
+ 0.01  0.01  0.01  0.02 lib/json.fs json-done | holds exit
+ 0.01  0.01  0.01  0.02 lib/json.fs json-value | holds execute
+ 0.02  0.00  0.01  0.01 lib/bounds.fs cells-index | holds ?do exit i loop unloop
+ 0.02  0.00  0.01  0.02 lib/htab.fs htab-close | holds >r begin r> r@ repeat while
+ 0.02  0.00  0.01  0.02 lib/htab.fs htab-remove | holds >r exit r> r@
+ 0.02  0.02  0.02  0.01 lib/bytes.fs utf8-size | holds exit
+ 0.02  0.02  0.02  0.01 lib/bytes.fs utf8-put-tail | holds ?do i loop
+ 0.02  0.02  0.02  0.01 lib/bytes.fs utf8-put | holds >r r> r@
+ 0.02  0.01  0.02  0.02 lib/htab.fs htab-rehash | holds execute
+ 0.02  0.02  0.02  0.00 rt/ctor.fs field! | holds >r r>
+ 0.02  0.00  0.01  0.02 core/terms.fs lf-tin-app | 43 words
+ 0.01  0.00  0.01  0.02 kernel/caches.fs lf-word-facts | holds exit
+ 0.01  0.00  0.01  0.02 kernel/open-walk.fs lf-walk-down | holds begin until
+ 0.01  0.00  0.01  0.02 kernel/open-walk.fs lf-walk-rise | holds begin exit repeat while
+ 0.01  0.00  0.01  0.02 core/constant-term-boundary.fs lf-audited? | holds exit
+ 0.01  0.00  0.01  0.02 kernel/environment.fs lf-vset-has? | holds exit
+ 0.02  0.02  0.02  0.00 rt/closure.fs apply-n | holds exit
+ 0.02  0.02  0.02  0.01 rt/closure.fs alloc-closure | holds >r r>
+ 0.02  0.02  0.02  0.00 rt/closure.fs exact | holds execute exit
+ 0.01  0.01  0.01  0.02 lib/bytes.fs utf8-valid? | holds begin exit repeat while
+ 0.02  0.02  0.02  0.02 rt/string.fs part-eq? | holds >r r>
+ 0.02  0.02  0.02  0.02 rt/string.fs name-part | holds exit
+ 0.02  0.02  0.01  0.01 lib/fields.fs field-decode | holds [char] exit s"
+ 0.01  0.00  0.01  0.02 lib/walk.fs walk-push-outcome | 28 words
+ 0.01  0.01  0.01  0.02 lib/json.fs plain-end | holds begin repeat while
+ 0.01  0.01  0.01  0.02 lib/json-write.fs jw-run-end | holds begin repeat while
+ 0.01  0.01  0.01  0.02 lib/json-write.fs jw-run | holds >r r> r@
+ 0.01  0.01  0.01  0.02 lib/json-write.fs jw-escaped | holds >r begin r> r@ repeat while
+ 0.01  0.01  0.01  0.02 lib/json-write.fs jw-escaped-size | holds >r ?do i loop r>
+ 0.01  0.01  0.01  0.02 lib/json-write.fs jw-text? | holds >r exit r>
+ 0.01  0.01  0.01  0.02 lib/json-write.fs jw-quoted | holds >r r>
+ 0.01  0.01  0.01  0.02 lib/json.fs json-string-token | holds c" exit
+ 0.01  0.01  0.01  0.02 lib/json.fs json-plain | holds >r r>
+ 0.01  0.01  0.01  0.02 lib/json.fs json-read-string | holds >r r> r@
+ 0.01  0.00  0.01  0.02 kernel/replace-memo.fs lf-rmemo-kept | 31 words
+ 0.01  0.00  0.01  0.02 kernel/replace-memo.fs lf-rmemo! | holds >r exit r>
+ 0.01  0.00  0.01  0.02 kernel/replace-memo.fs lf-replace-update | holds >r r> r@
+ 0.01  0.00  0.01  0.02 kernel/mixed-open.fs lf-open-update | holds >r r> r@
+ 0.01  0.00  0.01  0.02 core/terms.fs lf-term-equal? | holds >r r>
+ 0.01  0.00  0.01  0.02 core/terms.fs lf-term-visit | holds >r execute r>
+ 0.01  0.00  0.01  0.02 kernel/caches.fs lf-term-facts | holds exit
+ 0.01  0.00  0.01  0.02 lib/frame.fs frame-open | holds >r ['] r>
+ 0.01  0.00  0.01  0.02 kernel/open-walk.fs lf-walk-into | holds exit
+ 0.01  0.00  0.01  0.02 kernel/open-walk.fs lf-walk-second | 39 words
+ 0.01  0.00  0.01  0.02 kernel/open-walk.fs lf-walk-joined | holds >r r>
+ 0.01  0.00  0.01  0.02 kernel/mixed-head.fs lf-mhead-spine | holds begin repeat while
+ 0.01  0.00  0.01  0.02 lib/bits.fs lower-bound | holds 2>r 2r> 2r@ >r begin execute r> r@ repeat while
+ 0.01  0.00  0.01  0.02 kernel/mixed-level-substitute.fs lf-mls-search | holds [']
+ 0.01  0.00  0.01  0.02 kernel/mixed-level-substitute.fs lf-mls-image@ | 36 words
+ 0.01  0.00  0.01  0.02 core/expr-data.fs lf-data-merge | holds >r r>
+ 0.01  0.00  0.01  0.02 core/expr-data.fs lf-data-pair | holds >r exit r>
+ 0.02  0.00  0.01  0.02 core/levels.fs lf-level-identity | 26 words
+ 0.01  0.01  0.01  0.02 lib/json.fs json-after | holds >r [char] c" case endcase endof of r>
+ 0.01  0.01  0.01  0.02 lib/json-write.fs jw-after-last? | holds exit
+ 0.01  0.01  0.01  0.02 lib/json-write.fs jw-key-after? | holds >r r>
+ 0.01  0.01  0.01  0.02 lib/json-write.fs jw-key-fits? | 31 words
+ 0.01  0.01  0.01  0.02 lib/json-write.fs jw-ordered? | holds >r exit r> r@
+ 0.01  0.01  0.01  0.02 lib/json-write.fs jw-keep-key | holds >r exit r> r@
+ 0.01  0.01  0.01  0.02 lib/json-write.fs jw-key-text? | holds >r r> r@
+ 0.01  0.01  0.01  0.02 lib/json-write.fs jw-key-size | holds >r r> r@
+ 0.01  0.01  0.01  0.02 lib/json-write.fs jw-key? | holds >r exit r> r@
+ 0.01  0.01  0.01  0.02 lib/json-write.fs jw-colon | holds s"
+ 0.01  0.01  0.01  0.02 lib/json-write.fs jw-member | holds >r r> r@
+ 0.01  0.01  0.01  0.02 lib/json-write.fs jw-key | holds >r r> r@
+ 0.01  0.01  0.01  0.02 lib/json.fs json-colon | holds [char] c" exit
+ 0.01  0.01  0.01  0.02 lib/json.fs json-key | holds c" exit
+ 0.02  0.01  0.01  0.00 bridge/replace.fs sub-last | holds >r execute r>
+ 0.02  0.01  0.01  0.00 bridge/expr.fs update-app | holds exit {:
+ 0.01  0.00  0.01  0.02 kernel/mixed-open.fs lf-open-leaf | holds >r case endcase endof of r>
+ 0.02  0.01  0.02  0.00 rt/ir.fs del-object | holds exit
+ 0.02  0.01  0.01  0.00 rt/ctor.fs option-take | holds exit
+ 0.02  0.01  0.01  0.00 bridge/replace.fs sub | holds >r execute r>
+ 0.01  0.00  0.01  0.02 lib/outcome.fs ok-each | holds ?do execute exit i j loop unloop
+ 0.01  0.00  0.01  0.02 lib/store.fs store-new-slot | 32 words
+ 0.01  0.02  0.01  0.01 rt/nat.fs nat-mul | holds exit
+ 0.02  0.01  0.01  0.00 bridge/data.fs expr-mk-app-data | holds >r r>
+ 0.02  0.00  0.01  0.01 lib/sort.fs sort-rest | holds >r r> r@
+ 0.01  0.00  0.01  0.02 core/constant-term-boundary.fs lf-audit-on? | holds exit
+ 0.01  0.00  0.01  0.02 core/terms.fs lf-term-data-of | holds exit
+ 0.01  0.00  0.01  0.02 core/terms.fs lf-term-new | holds >r exit r>
+ 0.01  0.00  0.01  0.02 core/input.fs lf-input-mark-count | holds case endcase endof of
+ 0.02  0.01  0.01  0.00 bridge/replace.fs remember | holds {:
+ 0.01  0.02  0.01  0.01 rt/string.fs put-bytes | holds 2>r 2r>
+ 0.01  0.02  0.01  0.01 rt/string.fs string-append | holds >r r> r@
+ 0.01  0.00  0.01  0.02 core/terms.fs lf-term-forget | 36 words
+ 0.01  0.00  0.01  0.02 kernel/environment.fs lf-slot-usable? | holds exit
+ 0.02  0.00  0.01  0.01 lib/walk.fs walk-visit | holds >r execute r>
+ 0.01  0.00  0.01  0.02 lib/frame.fs frame-open-or | holds 2>r 2r> execute
+ 0.01  0.01  0.02  0.00 rt/object.fs object-bytes | holds >r r> r@
+ 0.01  0.02  0.01  0.01 rt/nat.fs nat-div | holds exit
+ 0.01  0.00  0.01  0.02 core/level-scope.fs lf-lscope-entries-ok? | holds exit
+ 0.01  0.00  0.01  0.02 core/level-scope.fs lf-lscope-context-valid? | 27 words
+ 0.01  0.01  0.02  0.00 rt/array.fs push-room | holds exit
+ 0.01  0.01  0.02  0.00 rt/nat.fs nat-shiftr | holds exit
+ 0.02  0.00  0.01  0.00 bridge/bvars.fs inst-step | holds exit
+ 0.01  0.00  0.01  0.02 kernel/environment.fs lf-env-passes? | holds execute exit
+ 0.02  0.01  0.01  0.00 bridge/replace.fs in-app | holds >r ['] r>
+ 0.02  0.01  0.02  0.01 lib/outcome.fs 2dup-under | holds >r r>
+ 0.01  0.02  0.01  0.01 lib/hash64.fs le-bytes@ | holds ?do i loop
+ 0.02  0.01  0.01  0.02 lib/htab.fs htab-empty | holds >r begin r> r@ repeat while
+ 0.02  0.01  0.01  0.02 lib/htab.fs htab-place | holds >r r> r@

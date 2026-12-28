@@ -122,7 +122,7 @@ end-structure
 
 macro: lf-open-frames ( -- frames ) lf-open-job lf-openjob-frames ;macro
 \ The fuel of the next pass, and what the last one left.
-: lf-open-fuel ( -- addr ) lf-open-frames frame-fuel ;
+macro: lf-open-fuel ( -- addr ) lf-open-frames frame-fuel ;macro
 
 \ Reading the job from the frames of the visit.
 : lf-open-n ( frames -- n ) lf-openjob-count @ ;
@@ -134,20 +134,21 @@ macro: lf-open-abstract? ( frames -- flag ) lf-open-mode lf-open-mode-abstract =
 \ nodes below the term store's mark taken when the pass starts (a store
 \ mark, lib/store.fs: a boundary to read below, never rolled back to; the
 \ pass's rollback is the rebuild's scratch mark, mixed-rebuild.fs).
-: lf-open-readable? ( node frames -- flag )
-  lf-openjob-start lf-term-mark-end over 0 rot within swap lf-term-valid? and ;
-: lf-open-below? ( child node -- flag ) 0 swap within ;
-: lf-open-children? ( node -- flag )
+macro: lf-open-readable? ( node frames -- flag )
+  lf-openjob-start lf-term-mark-end over 0 rot within swap lf-term-valid? and ;macro
+macro: lf-open-below? ( child node -- flag ) 0 swap within ;macro
+macro: lf-open-children? ( node -- flag )
   dup lf-term-first@ over lf-open-below?
-  swap dup lf-term-second@ swap lf-open-below? and ;
+  swap dup lf-term-second@ swap lf-open-below? and ;macro
 
 \ Lean's replace keeps the result of each node per offset for the rest of
 \ the call and gives it back when the node is met again at that offset
 \ (replace_fn.cpp 26-40, m_cache): the replace memo (replace-memo.fs),
 \ keyed by the node and the offset of its visit.
-: lf-open-known? ( node frames -- result true | false )
-  frame-context @ lf-open-memo lf-rmemo@ ;
-: lf-open-keep ( result node frames -- ) frame-context @ lf-open-memo lf-rmemo! ;
+macro: lf-open-known? ( node frames -- result true | false )
+  frame-context @ lf-open-memo lf-rmemo@ ;macro
+macro: lf-open-keep ( result node frames -- )
+  frame-context @ lf-open-memo lf-rmemo! ;macro
 
 \ update_app and update_binding (replace-memo.fs), the result kept for
 \ the node at the offset of its visit.
@@ -233,14 +234,14 @@ macro: lf-open-abstract? ( frames -- flag ) lf-open-mode lf-open-mode-abstract =
   over lf-data-loose < if drop false true exit then
   lf-data-fvar? if false else true true then ;
 : lf-open-abs-word ( data -- flag true ) lf-data-fvar? 0= true ;
-: lf-open-mode-word ( data frames -- flag true | false )
-  dup lf-open-abstract? if drop lf-open-abs-word else frame-context @ lf-open-inst-word then ;
+macro: lf-open-mode-word ( data frames -- flag true | false )
+  dup lf-open-abstract? if drop lf-open-abs-word else frame-context @ lf-open-inst-word then ;macro
 : lf-open-word ( node frames -- flag true | false )
   swap lf-term-data@ 0= if drop false exit then swap lf-open-mode-word ;
 defer lf-open-unchanged? ( node frames -- flag )
 :noname ( node frames -- flag ) 2drop false ; is lf-open-unchanged?
-: lf-open-skip? ( node frames -- flag )
-  2dup lf-open-word if nip nip else lf-open-unchanged? then ;
+macro: lf-open-skip? ( node frames -- flag )
+  2dup lf-open-word if nip nip else lf-open-unchanged? then ;macro
 \ A node rebuilt before at this offset in this call: its result again,
 \ for the visit's unit of fuel only.
 : lf-open-again ( node frames -- ... frames next )

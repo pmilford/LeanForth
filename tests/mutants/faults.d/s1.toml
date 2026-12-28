@@ -117,8 +117,8 @@ reason = "S1: IO.initializing is false once the initialisers are done"
 [[fault]]
 id = "s1-expr-data-first-field"
 file = "src/rt/externs.fs"
-old = ''': expr-data ( e -- u ) dup ctor-num-objs cells ctor-get-uint64 ;'''
-new = ''': expr-data ( e -- u ) 0 ctor-get-uint64 ;'''
+old = '''macro: expr-data ( e -- u ) dup ctor-num-objs cells ctor-get-uint64 ;macro'''
+new = '''macro: expr-data ( e -- u ) 0 ctor-get-uint64 ;macro'''
 test = "$GFORTH tests/rt/externs.fs"
 reason = "S1: lean_expr_data reads the UInt64 after the object fields"
 

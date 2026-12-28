@@ -588,8 +588,8 @@ reason = "the message gives the room as what the run would hold, and the need as
 [[fault]]
 id = "session-room-place-7-bits"
 file = "src/core/constant-term-boundary.fs"
-old = ''': lf-mark-in-page ( u addr -- unit ) swap lf-mark-page-mask and /lf-unit * + ;'''
-new = ''': lf-mark-in-page ( u addr -- unit ) swap lf-mark-page-mask 2/ and /lf-unit * + ;'''
+old = '''macro: lf-mark-in-page ( u addr -- unit ) swap lf-mark-page-mask and /lf-unit * + ;macro'''
+new = '''macro: lf-mark-in-page ( u addr -- unit ) swap lf-mark-page-mask 2/ and /lf-unit * + ;macro'''
 test = "$GFORTH tests/core/session-room.fs"
 reason = "two input nodes of one page share a mark, so that a marking walk skips one unread"
 # ---- ADR 0025's kss-set-grow.

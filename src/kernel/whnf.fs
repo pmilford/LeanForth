@@ -172,8 +172,8 @@ end-structure
 \ Whether this context checks a declaration of the current environment
 \ (a check's snapshot, not a view), so that constants can be looked up.
 \ Records nothing.
-: lf-whnf-env? ( -- flag )
-  lf-env-ours if lf-env-length lf-env-limit > else false then ;
+macro: lf-whnf-env? ( -- flag )
+  lf-env-ours if lf-env-length lf-env-limit > else false then ;macro
 
 \ ---------------------------------------------------------------------------
 \ Spines. An application's head and arguments (Lean's get_app_rev_args):
@@ -181,7 +181,7 @@ end-structure
 \ the next collection. mk_rev_app applies arguments k-1 .. 0 of the
 \ array to f, the first collected outermost; a full store is full.
 : lf-whnf-head ( node -- head ) lf-mhead-spine drop ;
-: lf-whnf-arg ( i -- addr ) lf-whnf-args slab-at ;
+macro: lf-whnf-arg ( i -- addr ) lf-whnf-args slab-at ;macro
 : lf-whnf-collect ( node n -- )
   0 ?do dup lf-term-second@ i lf-whnf-arg ! lf-term-first@ loop drop ;
 : lf-whnf-args! ( node n -- outcome )

@@ -161,7 +161,7 @@ macro: lf-rmemo-place ( offset memo -- )
 : lf-rmemo-key! ( node offset memo -- flag )
   >r swap lf-term-identity 0= if drop r> drop false exit then
   r@ lf-rmemo-key ! r> lf-rmemo-place true ;
-: lf-rmemo-entry ( memo -- key memo' ) dup lf-rmemo-key swap lf-rmemo-in ;
+macro: lf-rmemo-entry ( memo -- key memo' ) dup lf-rmemo-key swap lf-rmemo-in ;macro
 : lf-rmemo@ ( node offset memo -- result true | false )
   dup >r lf-rmemo-key! 0= if r> drop false exit then
   r> lf-rmemo-entry memo-find dup if @ true then ;

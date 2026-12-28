@@ -115,8 +115,9 @@ macro: htab-tally ( n addr htab -- ) htab-frozen? if 2drop else +! then ;macro
 lf-lib set-current
 \ Whether the table may be used: a block, sizes that agree, and at least
 \ one empty slot (so every probe ends).
-: htab-live? ( htab -- flag )
-  dup htab-block @ 0<> over htab-shape? and swap dup htab-count swap htab-slots u< and ;
+macro: htab-live? ( htab -- flag )
+  dup htab-block @ 0<> over htab-shape? and
+  swap dup htab-count swap htab-slots u< and ;macro
 lf-lib-private set-current
 
 \ Slots. Unchecked: i is 0 .. slots-1.
@@ -224,7 +225,7 @@ lf-lib-private set-current
   repeat drop 0 swap r> htab-slot u32! ;
 \ The slot of entry n, searched from hash h: the slot and true, or false
 \ when an empty slot ends the run first.
-: htab-stop? ( v i htab -- flag ) htab@ tuck = swap 0= or ;
+macro: htab-stop? ( v i htab -- flag ) htab@ tuck = swap 0= or ;macro
 : htab-seek ( n h htab -- i true | false )
   >r r@ htab-start swap 1+ swap
   begin 2dup r@ htab-stop? 0= while r@ htab-next repeat

@@ -178,7 +178,7 @@ macro: slab-base ( slab -- addr ) slab-block @ ;macro
 \ The units in use: unit 0's address and the count (a block that moves when
 \ the slab grows: a reader of the units in place watches both).
 : slab-data ( slab -- addr n ) dup slab-base swap slab-count ;
-: slab-top ( slab -- addr ) dup slab-count swap slab-at ;
+macro: slab-top ( slab -- addr ) dup slab-count swap slab-at ;macro
 \ Address units held, and in use.
 : slab-bytes ( slab -- u ) dup slab-capacity swap slab-unit * ;
 : slab-used-bytes ( slab -- u ) dup slab-count swap slab-unit * ;
@@ -220,7 +220,8 @@ lf-lib-private set-current
 : slab-target ( n slab -- units )
   tuck slab-count + over slab-doubled max slab-min-units max swap slab-limit min ;
 \ Whether n more units fit the capacity, and the limit; n >= 0.
-: slab-has? ( n slab -- flag ) dup slab-capacity swap slab-count - 0 swap between? ;
+macro: slab-has? ( n slab -- flag )
+  dup slab-capacity swap slab-count - 0 swap between? ;macro
 : slab-allowed? ( n slab -- flag ) dup slab-limit swap slab-count - 0 swap between? ;
 : slab-bad? ( n slab -- flag ) slab-live? 0= swap 0< or ;
 : slab-grow ( n slab -- outcome )
@@ -236,15 +237,15 @@ lf-lib set-current
 : slab-reserve ( n slab -- outcome ) tuck slab-count - 0 max swap slab-room ;
 \ Room for n units in all, from unit 0, for a slab used as an array whose
 \ count stays 0: ok at once when it holds them, else as slab-reserve.
-: slab-hold ( n slab -- outcome )
-  2dup slab-capacity > if slab-reserve else 2drop outcome-ok then ;
+macro: slab-hold ( n slab -- outcome )
+  2dup slab-capacity > if slab-reserve else 2drop outcome-ok then ;macro
 \ Unchecked: count n more units in use; slab-room n gave ok since.
-: slab-commit ( n slab -- ) slab-used +! ;
+macro: slab-commit ( n slab -- ) slab-used +! ;macro
 \ Claim n units: the number of the first and ok, or -1 and the outcome of
 \ slab-room.
-: slab-claim ( n slab -- i outcome )
+macro: slab-claim ( n slab -- i outcome )
   2dup slab-room dup ok? if drop dup slab-count -rot slab-commit outcome-ok
-  else nip nip no-result then ;
+  else nip nip no-result then ;macro
 \ A table of n units made once, every byte zero: an empty slab claims
 \ them (ok, or slab-claim's outcome, nothing claimed); one that holds
 \ units already is left as it is (ok).
@@ -296,22 +297,22 @@ lf-lib-private set-current
 \ A stack on a slab: the newest unit is the top, one value or pair to a
 \ unit. A unit claimed for a push (slab-claim-one), or invalid for units
 \ too narrow.
-: slab-claim-wide ( u slab -- addr outcome )
-  tuck slab-unit u> if drop outcome-invalid no-result else slab-claim-one then ;
+macro: slab-claim-wide ( u slab -- addr outcome )
+  tuck slab-unit u> if drop outcome-invalid no-result else slab-claim-one then ;macro
 \ Whether the slab has a newest unit of at least u address units: units
 \ that wide, and a count in 1 .. capacity. Not the seal and generation
 \ again: the push that made the unit checked them, a pop is on the hot
 \ path of every walk (review reuse-1a M1), and a bounded count keeps the
 \ address inside the block.
-: slab-has-top? ( u slab -- flag )
-  tuck slab-unit u<= swap dup slab-count swap slab-capacity 1 swap between? and ;
+macro: slab-has-top? ( u slab -- flag )
+  tuck slab-unit u<= swap dup slab-count swap slab-capacity 1 swap between? and ;macro
 \ The newest unit's address; else throw slab-underflow.
 : slab-newest-unit ( u slab -- addr )
   tuck slab-has-top? 0= if slab-underflow throw then dup slab-count 1- swap slab-at ;
 \ The newest unit given back, and its address: its contents stay until
 \ the next claim.
-: slab-shed ( slab -- ) -1 swap slab-used +! ;
-: slab-take ( u slab -- addr ) tuck slab-newest-unit swap slab-shed ;
+macro: slab-shed ( slab -- ) -1 swap slab-used +! ;macro
+macro: slab-take ( u slab -- addr ) tuck slab-newest-unit swap slab-shed ;macro
 
 lf-lib set-current
 \ Push a cell, or a pair (stored by 2!, so slab-2pop gives x1 x2 back):
@@ -342,7 +343,7 @@ lf-lib set-current
 \ callers test slab-count first, so this is a fault in the caller, never
 \ an outcome. (A slab that is not live has nothing to pop: every push
 \ refuses it, and slab-clear and slab-free empty it.)
-: slab-pop ( slab -- x ) cell swap slab-take @ ;
+macro: slab-pop ( slab -- x ) cell swap slab-take @ ;macro
 : slab-2pop ( slab -- x1 x2 ) 2 cells swap slab-take 2@ ;
 : slab-drop ( slab -- ) 1 swap slab-take drop ;
 : slab-last ( slab -- addr ) 1 swap slab-newest-unit ;
@@ -400,7 +401,7 @@ lf-lib set-current
 lf-lib-private set-current
 
 \ The mark stack. Entry k (from 0, the oldest) is at slab-entry.
-: slab-entry ( k slab -- entry ) slab-marks @ swap /mark-entry * + ;
+macro: slab-entry ( k slab -- entry ) slab-marks @ swap /mark-entry * + ;macro
 : slab-newest ( slab -- entry ) dup slab-depth @ 1- swap slab-entry ;
 : mark-entry! ( count serial entry -- ) tuck mark-entry-serial ! mark-entry-count ! ;
 \ Whether the newest entry marks the current count.
@@ -442,8 +443,9 @@ lf-lib-private set-current
 
 \ Checks of a mark against a slab: made by it, the slab live, and of its
 \ generation.
-: slab-mark-of? ( mark slab -- flag ) swap slab-mark-slab @ = ;
-: slab-mark-epoch? ( mark slab -- flag ) slab-generation swap slab-mark-epoch @ = ;
+macro: slab-mark-of? ( mark slab -- flag ) swap slab-mark-slab @ = ;macro
+macro: slab-mark-epoch? ( mark slab -- flag )
+  slab-generation swap slab-mark-epoch @ = ;macro
 : slab-mark-this? ( mark slab -- flag )
   2dup slab-mark-of? over slab-live? and if slab-mark-epoch? else 2drop false then ;
 \ Its entry is on the stack and the count marked is not above the count.

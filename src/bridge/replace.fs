@@ -67,8 +67,8 @@ begin-structure /walk
 end-structure
 \ The sharing tests: is_likely_unshared false (a count other than 1; this
 \ runtime has no count of -1), and is_shared (not exclusive).
-: likely-shared? ( e -- flag ) rc@ 1 <> ;
-: shared? ( e -- flag ) is-exclusive 0= ;
+macro: likely-shared? ( e -- flag ) rc@ 1 <> ;macro
+macro: shared? ( e -- flag ) is-exclusive 0= ;macro
 \ A zeroed walk record with step xt.
 : walk-new ( xt -- w )
   /walk allocate if out-of-memory then dup /walk erase tuck walk-step ! ;
@@ -79,7 +79,7 @@ end-structure
 : walk-nodes ( w -- w ) ['] likely-shared? over walk-shared ! ;
 : walk-shared-nodes ( w -- w ) ['] shared? over walk-shared ! ;
 lf-bridge-private set-current
-: let-go ( a-addr -- ) @ dec ;
+macro: let-go ( a-addr -- ) @ dec ;macro
 lf-bridge set-current
 \ Caches of counted objects by two key cells (C++'s maps of expr values), each a table
 \ of lib/duo.fs: a found value counted once more; a put counts x for the cache;
@@ -87,14 +87,15 @@ lf-bridge set-current
 \ object's address: the object lives until then, kept by its cache's user, since one
 \ made later at that address would be taken for it. (A walk's nodes are below the
 \ term it walks, which its caller holds.)
-: cache-get ( k1 k2 duo -- x true | false ) duo-find dup if @ dup inc true then ;
-: cache-put ( x k1 k2 duo -- ) duo-claim ?room over inc ! ;
+macro: cache-get ( k1 k2 duo -- x true | false )
+  duo-find dup if @ dup inc true then ;macro
+macro: cache-put ( x k1 k2 duo -- ) duo-claim ?room over inc ! ;macro
 : cache-free ( duo -- ) ['] let-go over duo-each duo-free ;
 lf-bridge-private set-current
 \ The record given back, and first its table's results let go (replace).
 : walk-free ( w -- ) dup walk-met duo-free free drop ;
 : results-free ( w -- ) dup walk-met cache-free walk-free ;
-: key ( e w -- e off duo ) dup walk-off @ swap walk-met ;
+macro: key ( e w -- e off duo ) dup walk-off @ swap walk-met ;macro
 \ Into a binder's body and out: the offset counts the binder.
 : in ( w -- w ) dup walk-depth @ over walk-off +! ;
 : out ( w -- ) dup walk-depth @ negate swap walk-off +! ;
@@ -104,7 +105,7 @@ lf-bridge-private set-current
 
 \ ---- replace
 defer replace-node ( e w -- r )
-: hit ( e w -- r true | false ) key cache-get ;
+macro: hit ( e w -- r true | false ) key cache-get ;macro
 : remember ( e w r -- r ) {: e w r :} r e w key cache-put r ;
 : sub ( e w xt -- e w x' ) >r over r> execute over replace-node ;
 : sub-last ( e w xt -- e x' ) >r over r> execute swap replace-node ;
@@ -189,14 +190,14 @@ lf-bridge set-current
 \ ---- the externs on closures
 lf-bridge set-current
 \ An Option's value, counted, the Option let go.
-: option-val ( opt -- x true | false )
-  option-take dup if true then ;
+macro: option-val ( opt -- x true | false )
+  option-take dup if true then ;macro
 \ An Option's value not counted, or 0, the Option let go: the value lives only
 \ while another reference holds it (an environment's map).
 : option-held ( opt -- x | 0 ) dup scalar? if drop 0 exit then dup 0 ctor-get swap dec ;
 lf-bridge-private set-current
 \ The closure's answer for e (lean_apply_1 of both, counted once more).
-: ask ( e w -- r ) walk-f @ dup inc swap dup inc swap apply-1 ;
+macro: ask ( e w -- r ) walk-f @ dup inc swap dup inc swap apply-1 ;macro
 : replace-step ( e w -- r true | false ) ask option-val ;
 : find-step ( e w -- flag )
   dup found? if 2drop false exit then

@@ -79,7 +79,7 @@ lf-rt set-current
 \ ---- References (io.cpp 1435-1545); ST and IO alike. One that is taken (0) is waited
 \ for, as Lean does for a reference that several threads can reach.
 lf-rt-private set-current
-: ref-cell ( r -- addr ) ref-m-value dup @ 0= if dup fill-wait then ;
+macro: ref-cell ( r -- addr ) ref-m-value dup @ 0= if dup fill-wait then ;macro
 lf-rt set-current
 : st-mk-ref ( a -- r ) tag-ref 0 /ref alloc-small tuck ref-m-value ! ;
 : st-ref-get ( r -- a ) ref-cell @ dup inc ;

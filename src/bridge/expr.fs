@@ -81,12 +81,13 @@ lf-bridge set-current
 0 constant k-bvar   1 constant k-fvar   2 constant k-mvar   3 constant k-sort
 4 constant k-const  5 constant k-app    6 constant k-lam    7 constant k-pi
 8 constant k-let    9 constant k-lit    10 constant k-mdata 11 constant k-proj
-: expr-kind ( e -- k ) ptr-tag ;
-: level-kind ( l -- k ) obj-tag ;   \ zero is box 0
+macro: expr-kind ( e -- k ) ptr-tag ;macro
+macro: level-kind ( l -- k ) obj-tag ;macro   \ zero is box 0
 
 \ ---- fields (borrowed); a scalar field past n object fields and the data
 : past-data ( nobjs -- off ) cells 8 + ;
-: app-fn ( e -- f ) 0 ctor-get ;              : app-arg ( e -- a ) 1 ctor-get ;
+macro: app-fn ( e -- f ) 0 ctor-get ;macro
+macro: app-arg ( e -- a ) 1 ctor-get ;macro
 : binding-name ( e -- n ) 0 ctor-get ;        : binding-domain ( e -- d ) 1 ctor-get ;
 : binding-body ( e -- b ) 2 ctor-get ;
 : binding-info ( e -- u8 ) 3 past-data ctor-get-uint8 ;
@@ -120,8 +121,8 @@ lf-bridge-private set-current
 lf-bridge set-current
 
 \ ---- the cached data (rt's expr-data: the scalar past the objects, a level's too)
-: expr-hash ( e -- u ) expr-data u32-mask and ;
-: loose-bvar-range ( e -- n ) expr-data 44 rshift ;
+macro: expr-hash ( e -- u ) expr-data u32-mask and ;macro
+macro: loose-bvar-range ( e -- n ) expr-data 44 rshift ;macro
 : has-loose-bvars? ( e -- flag ) loose-bvar-range 0<> ;
 lf-bridge-private set-current
 : data-bit? ( o n -- flag ) swap expr-data swap mask-bit? ;
@@ -132,7 +133,7 @@ lf-bridge set-current
 : has-level-param? ( e -- flag ) 43 data-bit? ;
 : has-mvar? ( e -- flag ) expr-data 3 41 lshift and 0<> ;
 \ zero's data is Lean's mkData 2221.
-: level-data ( l -- u ) dup scalar? if drop 2221 else expr-data then ;
+macro: level-data ( l -- u ) dup scalar? if drop 2221 else expr-data then ;macro
 : level-hash ( l -- u ) level-data u32-mask and ;
 : level-depth ( l -- n ) level-data 40 rshift u32-mask and ;
 : level-has-mvar? ( l -- flag ) level-data 32 mask-bit? ;
@@ -143,9 +144,11 @@ lf-bridge set-current
 4 constant l-param  5 constant l-mvar
 \ Names: anonymous (box 0), Name.str 1 (prefix, String), Name.num 2 (prefix, Nat).
 : name-str? ( n -- flag ) obj-tag 1 = ;
-: name-pre ( n -- n' ) 0 ctor-get ;           : name-last ( n -- x ) 1 ctor-get ;
+macro: name-pre ( n -- n' ) 0 ctor-get ;macro
+macro: name-last ( n -- x ) 1 ctor-get ;macro
 \ Lists and pairs (List's cons and Prod's mk): head or first, tail or second.
-: hd ( list -- x ) 0 ctor-get ;               : tl ( list -- list' ) 1 ctor-get ;
+macro: hd ( list -- x ) 0 ctor-get ;macro
+: tl ( list -- list' ) 1 ctor-get ;
 : both-cons? ( l1 l2 -- l1 l2 flag ) over scalar? over scalar? or 0= ;
 \ Two Lists of one length whose elements are pairwise equal as xt ( x1 x2 -- flag ) says:
 \ Lean's List BEq (both borrowed).
@@ -162,8 +165,9 @@ lf-bridge set-current
   x ptr-tag t = x ctor-num-objs n = and x object-byte-size n cells /ctor + u + < 0= and ;
 \ A Nat (a scalar or a big number), a String, an object at all (no scalar).
 : nat-shaped? ( x -- flag ) dup scalar? if drop true else ptr-tag tag-mpz = then ;
-: string-shaped? ( x -- flag ) dup scalar? if drop false else ptr-tag tag-string = then ;
-: object? ( x -- flag ) scalar? 0= ;
+macro: string-shaped? ( x -- flag )
+  dup scalar? if drop false else ptr-tag tag-string = then ;macro
+macro: object? ( x -- flag ) scalar? 0= ;macro
 \ The name of n's first part, borrowed; anonymous has none (Lean's Name.getRoot).
 : name-root ( n -- n' )
   begin dup scalar? if exit then dup name-pre object? while name-pre repeat ;
