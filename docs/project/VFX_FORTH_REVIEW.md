@@ -94,7 +94,7 @@ walking objects gain little. **But** one small theorem compiles some 77,500 bodi
 
 | Point | Gforth 1.0 | SwiftForth 4.1 x64 | VFX Forth 64 5.4 |
 |---|---|---|---|
-| Speed, applications | 1 (reference) | 0.85 to 1.5 | 1.5 to 2.4 (3.4 to 3.9 at best) |
+| Speed, applications (published tests) | 1 (`gforth-fast`, development versions: one of August 2025, one numbered 0.7.9; not the 1.0.0 that we use) | 0.85 to 1.5 | 1.5 to 2.4 (3.4 to 3.9 at best) |
 | Code | copied machine code, macros by hand | native, rule-based | native, registers and automatic inlining |
 | Price | free | $399 once, then $129 a year for updates | free non-commercial; 288 euros a year commercial |
 | Free version for paid users | yes | evaluation; terms not published | no |
