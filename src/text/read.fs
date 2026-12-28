@@ -80,6 +80,7 @@ begin-structure /reading
   field: rd-before              \ what stands before its first word, `protected`; or 0
   2 cells +field rd-name        \ the name that its `end` repeats
   field: rd-declares            \ true: it declares a constant of that name
+  field: rd-record              \ true: it is a structure, whose fields have types
   field: rd-explicit            \ how many explicit variables its header has
   /slab +field rd-locals        \ the variables that can be named here in order, texts
   /slab +field rd-opened        \ the variables and brackets still open (open.fs)
@@ -298,7 +299,7 @@ defer variable-taken ( -- p )   \ open.fs: the newest one, no more open
 \ ---- Declarations.
 : command+ ( p -- ) rd rd-command @ swap part+ rd rd-command ! ;
 : none-taken ( -- )
-  0 0 rd rd-name 2!  rd rd-declares off  0 rd rd-explicit !
+  0 0 rd rd-name 2!  rd rd-declares off  0 rd rd-explicit !  false rd rd-record !
   rd rd-locals slab-clear rd rd-opened slab-clear ;
 \ (The next command is then read from this word on.)
 : ?closed ( -- )

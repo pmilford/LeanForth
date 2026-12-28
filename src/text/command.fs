@@ -105,6 +105,7 @@ name-table: programs
 : statement-taken ( | T -- )
   variables-taken ?one-statement  values if rd rd-command @ swap typed drop then ;
 : assigned ( | T -- )   \ :=
+  rd rd-record @ s" the fields of a structure stand behind where" ?refuse
   ?header statement-taken here-token command+ in-body rd rd-phase ! ;
 : ?in-body ( -- )
   in-header? s" ':=' and a value are missing before 'end'" ?refuse ;
@@ -156,9 +157,13 @@ name-table: programs
   the-token 1- 2dup names-heading own-name!  in-header rd rd-phase !
   alias-names command+ ;
 
+\ (A structure can end without fields: its header is all.)
+: header-ends? ( -- flag ) rd rd-record @ in-header? and ;
+: name-ended ( "name" -- ) name-token ?own-end command-done ;
 : declaration-ended ( | v "name" -- )
-  true rd rd-closing !  ?in-body
+  true rd rd-closing !
+  header-ends? if ?header statement-taken name-ended exit then  ?in-body
   rd rd-phase @ in-variables = if variables-taken ?no-value else value-taken then
-  name-token ?own-end command-done ;
+  name-ended ;
 text-close
 base !   \ the BASE this file was loaded with

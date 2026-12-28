@@ -36,11 +36,11 @@ lf-text-private set-current
 \ ---- fun[ and match[
 : fun-arms-out ( stx matchAlts -- ) nip ['] fun-arms say inner-arms-out ;
 fun-forms ' fun-arms-out has-words matchAlts
-: matched-out ( matchDiscr -- )   \ (match h : x has no words yet)
+: unnamed-out ( stx -- )   \ of h : x, which has words only without its h
   dup 0 child-of leaves# ?words  1 child-of term-out ;
 : match-out ( stx -- )
   dup 1 child-of leaves# over 2 child-of leaves# or ?words
-  ['] match-arms say  dup 3 child-of ['] matched-out items-each
+  ['] match-arms say  dup 3 child-of ['] unnamed-out items-each
   5 child-of inner-arms-out ;
 term-forms ' match-out has-words match
 

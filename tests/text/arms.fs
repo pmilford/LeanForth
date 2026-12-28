@@ -128,5 +128,38 @@ T{ s" def f where by-rfl end f" s" a step stands in a block" refused-with -> 12 
 T{ s" def f where where end f" s" ':=' stands once" refused-with -> 12 true }T
 T{ s" def f where field 1 := 1 end f" s" a name must stand here" refused-with -> 18 true }T
 
+\ ---- Structures and classes: the header, what is extended, the fields with their types.
+T{ s" structure C a explicit: x where field one x field y a explicit: n one n = := x end C"
+   s" structure C ( x : a ) where~ one : x~ y ( n : a ) : one = n := x" reads -> true }T
+T{ s" class C a explicit: x a extends[ x a ] where end C"
+   s" class C ( x : a ) : a extends x , a where" reads -> true }T
+T{ s" class C a explicit: x extends[ x ] Prop end C"
+   s" class C ( x : a ) extends x : Prop" reads -> true }T
+T{ s" class C end C" s" class C" reads  s" class C a end C" s" class C : a" reads -> true true }T
+T{ s" structure C where field x a implicit: y y field f a a → | 0 => 1 end C"
+   s" structure C where~ x { y : a } : y~ f : a → a~  | 0 => 1" reads -> true }T
+T{ s" class C where field f a explicit: x a end C" s" class C where~ f ( x : a ) : a" reads -> true }T
+T{ s" class C where /-- one -/ field x a := by by-rfl /-- two -/ field y a end C"
+   s" class C where~ /-- one -/~  ~ x : a := by~  rfl~ /-- two -/~  ~ y : a" reads -> true }T
+\ A field is a name for those behind it, not for the next command: double takes one value.
+T{ s" class C where field double a field y double end C"
+   s" class C where~ double : a~ y : double" reads -> true }T
+T{ s" class C where field double a end C" result drop
+   s" def f := double end f" s" a value is missing" refused-with -> 9 true }T
+T{ s" class C where field a a end C" result drop  s" /-- d -/ def g := 1 end g" s" ~/-- d -/~ def g := 1" reads -> true }T
+T{ s" class C extends[ ] end C" s" what is extended is missing" refused-with -> 17 true }T
+T{ s" def f extends[ a ] := 1 end f" s" only a structure or a class" refused-with -> 6 true }T
+T{ s" class C a b end C" s" this value is left over: one statement at most" refused-with -> 8 true }T
+T{ s" class C extends[ a ] a b where end C" s" this value is left over: one statement at most" refused-with -> 21 true }T
+T{ s" class C where field x a b end C" s" this value is left over: one statement at most" refused-with -> 22 true }T
+T{ s" class C where field x a := end C" s" a value is missing" refused-with -> 27 true }T
+T{ s" class C where a end C" s" this value is left over: no word behind it takes it" refused-with -> 14 true }T
+T{ s" class C := 1 end C" s" the fields of a structure stand behind where" refused-with -> 8 true }T
+T{ s" class C where field x a end D" s" this must be 'C'" refused-with -> 28 true }T
+T{ s" class C where field x a extends[ a ] end C" s" ':=' stands once" refused-with -> 24 true }T
+T{ s" class C extends[ a where" s" a bracket is not closed" refused-with -> 19 true }T
+T{ s" instance _ a where /-- d -/ field x := 1 end instance"
+   s" 'instance' is not closed" refused-with -> 19 true }T
+
 order-
 .( tests/text/arms.fs: all tests passed) cr bye

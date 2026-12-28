@@ -3009,6 +3009,7 @@
   "shuffles": 9,
   "words": 91
  },
+ "src/text/structure.fs": {"globals": 1},
  "src/text/term-words.fs": {
   "globals": 0,
   "long lines": 0,

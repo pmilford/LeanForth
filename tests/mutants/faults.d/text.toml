@@ -38,10 +38,8 @@ reason = "0 b < is read as b < 0"
 [[fault]]
 id = "text-own-end"
 file = "src/text/command.fs"
-old = '''else value-taken then
-  name-token ?own-end command-done'''
-new = '''else value-taken then
-  name-token 2drop command-done'''
+old = ''': name-ended ( "name" -- ) name-token ?own-end command-done ;'''
+new = ''': name-ended ( "name" -- ) name-token 2drop command-done ;'''
 test = "$GFORTH tests/text/read.fs"
 reason = "end takes any name, so a missing end is not seen"
 
@@ -623,8 +621,8 @@ reason = "a bracket is closed by the word of another"
 [[fault]]
 id = "notation-spaced"
 file = "src/text/notation.fs"
-old = '''over first-part 0= r> and if glued then +part'''
-new = '''rdrop +part'''
+old = '''0= more? and joined? or if'''
+new = '''0= drop joined? if'''
 test = "$GFORTH tests/text/read.fs"
 reason = "‖ x ‖ with a blank before its last sign, which Lean reads as x applied"
 
@@ -639,16 +637,16 @@ reason = "a notation takes another number of values than its pattern shows"
 [[fault]]
 id = "notation-hole-byte"
 file = "src/text/ask.fs"
-old = '''lfa-trim  2dup after-last-mark nip over ='''
-new = '''lfa-trim  true'''
+old = '''2dup holds-mark? if 2drop false else sign+ true then ;'''
+new = '''sign+ true ;'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "a sign that holds the byte of a hole shifts the operands to other places"
 
 [[fault]]
 id = "notation-sign-untrimmed"
 file = "src/text/ask.fs"
-old = '''string-text lfa-trim  2dup after-last-mark'''
-new = '''string-text  2dup after-last-mark'''
+old = '''string-text lfa-trim  2dup holds-mark?'''
+new = '''string-text  2dup holds-mark?'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "the blanks that Lean's printer puts around a sign become part of it"
 
@@ -1431,3 +1429,94 @@ old = '''s" noWs" last-part?'''
 new = '''s" noBlank" last-part?'''
 test = "$GFORTH tests/text/lean.fs"
 reason = "Lean's rule that no blank stands before a sign is not seen"
+
+[[fault]]
+id = "structure-field-no-name"
+file = "src/text/arms.fs"
+old = '''record? if a u local+ then ;'''
+new = '''false if a u local+ then ;'''
+test = "$GFORTH tests/text/arms.fs"
+reason = "a field is no name for the fields behind it: another meaning, or a refusal"
+
+[[fault]]
+id = "structure-flag-stays"
+file = "src/text/read.fs"
+old = '''0 rd rd-explicit !  false rd rd-record !'''
+new = '''0 rd rd-explicit !'''
+test = "$GFORTH tests/text/arms.fs"
+reason = "the definition behind a structure is read as a structure too"
+
+[[fault]]
+id = "structure-comment-ends"
+file = "src/text/arms.fs"
+old = ''': fields-open? ( -- flag ) record? rd rd-phase @ in-body = and ;'''
+new = ''': fields-open? ( -- flag ) false ;'''
+test = "$GFORTH tests/text/arms.fs"
+reason = "a comment on a field is refused as one on the next command"
+
+[[fault]]
+id = "structure-assigned"
+file = "src/text/command.fs"
+old = '''rd rd-record @ s" the fields of a structure stand behind where" ?refuse'''
+new = ''''''
+test = "$GFORTH tests/text/arms.fs"
+reason = "a structure with := gets a text that only Lean refuses, at another place"
+
+[[fault]]
+id = "structure-extends-all"
+file = "src/text/structure.fs"
+old = '''record? 0= s" only a structure or a class extends others" ?refuse'''
+new = ''''''
+test = "$GFORTH tests/text/arms.fs"
+reason = "a definition can extend something"
+
+[[fault]]
+id = "structure-extends-none"
+file = "src/text/structure.fs"
+old = '''values 0= s" what is extended is missing before this word" ?refuse'''
+new = ''''''
+test = "$GFORTH tests/text/arms.fs"
+reason = "extends[ ] without a structure is let through"
+
+[[fault]]
+id = "structure-last-field"
+file = "src/text/arms.fs"
+old = '''field-signs newest-is? record? or if ?field-done then'''
+new = '''field-signs newest-is? if ?field-done then'''
+test = "$GFORTH tests/text/arms.fs"
+reason = "the last field of a structure is not closed when its type has variables"
+
+[[fault]]
+id = "structure-deriving-lost"
+file = "src/text/structure-words.fs"
+old = '''children# 6 <> ?words  5 child-of leaves# ?words ;'''
+new = '''children# 6 <> ?words ;'''
+test = "$GFORTH tests/text/arm-words.fs"
+reason = "deriving is left out of the words; the comparison finds it, and nothing is written in words"
+
+[[fault]]
+id = "structure-parent-type-lost"
+file = "src/text/structure-words.fs"
+old = '''['] list-closed say
+  2 child-of field-type ;'''
+new = '''['] list-closed say
+  drop ;'''
+test = "$GFORTH tests/text/arm-words.fs"
+reason = "the type behind extends is left out of the words"
+
+[[fault]]
+id = "structure-field-comment-lost"
+file = "src/text/structure-words.fs"
+old = '''if 2 fresh-line stx-text out+ 2 fresh-line else drop then ;'''
+new = '''if drop else drop then ;'''
+test = "$GFORTH tests/text/arm-words.fs"
+reason = "the comment of a field is left out of the words"
+
+[[fault]]
+id = "structure-attribute-lost"
+file = "src/text/structure-words.fs"
+old = '''  dup leaves# over 0 child-of leaves# <> ?words
+'''
+new = ''''''
+test = "$GFORTH tests/text/arm-words.fs"
+reason = "the attribute of a field is left out of the words"

@@ -1,0 +1,38 @@
+\ Structures and classes of a LeanForth text (docs/user/LF_TEXT.md, "Structures").
+\ Untrusted, as read.fs, whose words these are.
+\
+\   structure Pair  Type explicit: A  A Inhabited extends[ ... ]  where
+\     field first A
+\     field second A := first
+\   end Pair
+\
+\ The header is a definition's, with extends[ P Q ] behind its variables. The fields are
+\ those of arms.fs, each with its type; a value behind := is what it has when none
+\ is given.
+\
+\   structure-named ( "name" -- )   structure, class
+\   parents-begun ( | T -- )   parents-ended? ( i*v -- true | i*v false )   extends[ and ]
+\
+\ Example (rows.fs has the spellings):
+\   s" class C Type explicit: a where field one a end C" 0 command-read drop
+\   command-text type       \ prints class C ( a : Type ) where, and one : a below it
+\
+\ State: rd-record of read.fs's record: a structure is being read.
+
+base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
+require ./arms.fs
+
+text-open
+lf-text-private set-current
+bracket: extends-signs extends ]
+: structure-named ( "name" -- ) declaration  true rd rd-record ! ;
+: parents-begun ( | T -- )
+  record? 0= s" only a structure or a class extends others" ?refuse
+  ?header statement-taken  extends-signs bracket-opened ;
+: parents-ended? ( i*v -- true | i*v false )
+  extends-signs opened-by? 0= if false exit then
+  values 0= s" what is extended is missing before this word" ?refuse
+  values 0 closed whole listed  newest-forgotten
+  s" extends" stands-for command+ command+  true ;
+text-close
+base !   \ the BASE this file was loaded with

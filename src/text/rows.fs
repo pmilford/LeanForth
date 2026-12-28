@@ -12,7 +12,7 @@
 \ State: none after loading.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
-require ./arms.fs
+require ./structure.fs
 require ./notation.fs
 
 text-open
@@ -31,7 +31,11 @@ lf-text-private set-current
 ' variables spelled variable
 ' any-ended spelled end
 ' any-assigned spelled :=
-' doc-comment spelled /--
+: doc-here ( -- ) fields-open? if field-doc else doc-comment then ;
+' doc-here spelled /--
+' structure-named spelled structure
+' structure-named spelled class
+' parents-begun spelled extends[
 ' module-comment spelled /-!
 ' marked spelled protected
 ' marked spelled private
@@ -140,7 +144,7 @@ bracket: tuple-signs ( )
   tuple-signs opened-by? if tuple-signs else list-signs then ;
 : list-closed ( v1 .. vn -- | v )
   step-list-ended? if exit then  arms-ended? if exit then
-  struct-ended? if exit then  pipe-ended? if exit then
+  struct-ended? if exit then  parents-ended? if exit then  pipe-ended? if exit then
   opened-square dup tuple-signs = if tuple-closed else bracket-closed then ;
 ' angle-opened spelled <<
 ' angle-closed spelled >>
@@ -289,6 +293,7 @@ name-table: openers
 opener theorem  opener def  opener lemma  opener abbrev  opener instance  opener example
 opener namespace  opener section  opener open  opener open[  opener variable
 opener universe  opener universe[  opener alias  opener alias[  opener attribute[
+opener structure  opener class
 opener @[  opener /--  opener /-!
 opener protected  opener private  opener public  opener noncomputable
 :noname ( c-addr u -- flag )

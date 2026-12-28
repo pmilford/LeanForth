@@ -91,7 +91,12 @@ bracket: struct-signs { }
   values 0 closed whole listed head+  s" with" stands-for head+ ;
 : field+ ( p -- )   \ to the fields, each on a line; those of struct[ have commas too
   struct-signs newest-is? if last-step ?dup if comma part+ drop then then line+ ;
-: field-closed ( -- ) newest op-head @ newest-forgotten field+ ;
+\ The fields of a structure being declared: name, variables, type, and := and a value or
+\ none. Those behind it can name it, and it takes nothing there.
+: record? ( -- flag ) rd rd-record @ ;
+: field-closed ( -- )
+  newest dup op-head @ swap op-word 2@ {: p a u :}
+  newest-forgotten  p field+  record? if a u local+ then ;
 : field-named ( -- )   \ field b, whose value has its name
   ?no-values  newest op-head @ first-part next-part
   s" ':=' and a value are missing before this word" ?refuse  field-closed ;
@@ -100,8 +105,11 @@ bracket: struct-signs { }
   newest op-noted @ 0= s" ':=' and a value are missing before this word" ?refuse
   s" one value stands behind a field" 1 ?at-most 1 ?values
   alone head+  field-closed ;
+: field-stated ( | T k -- ) fact-stated field-closed ;
 : ?field-done ( | v -- )
-  steps-ended-here ?equations-done  field-signs newest-is? if field-done then ;
+  steps-ended-here ?equations-done
+  record? if fact-header if field-stated exit then then
+  field-signs newest-is? if field-done then ;
 : ?fields-open ( -- )
   fields-signs newest-is? struct-signs newest-is? or 0=
   s" a field stands behind where or in struct[" ?refuse  ?no-values ;
@@ -113,16 +121,20 @@ bracket: struct-signs { }
   struct-signs newest-is? 0= if false exit then
   sources-taken steps-done s" }" stands-for part+ true ;
 : field-begun ( | v "name" -- )   \ field
-  ?open  variable-open? s" ':=' and a value are missing before this word" ?refuse
+  ?open  variable-open? record? 0= and
+  s" ':=' and a value are missing before this word" ?refuse
   ?field-done  struct-signs newest-is? if sources-taken then  ?fields-open
-  name-token 2drop here-token wrapped field-signs list-open ;
+  name-token {: a u :}  here-token wrapped field-signs list-open  a u newest op-word 2! ;
+\ A comment that documents the next field.
+: fields-open? ( -- flag ) record? rd rd-phase @ in-body = and ;
+: field-doc ( -- ) ?field-done ?fields-open comment-piece line+ ;
 
 \ ---- := and end.
 : any-assigned ( | T -- ) fact-header if fact-assigned else assigned then ;
 \ (`:= by` has no by-end: `end NAME` closes both.)
 : any-ended ( | v "name" -- )
   between? if block-named exit then  steps-ended-here ?equations-done
-  field-signs newest-is? if ?field-done then
+  field-signs newest-is? record? or if ?field-done then
   fields-signs newest-is? if ?no-values steps-done then
   fact-signs newest-is? if fact-ended else declaration-ended then ;
 text-close

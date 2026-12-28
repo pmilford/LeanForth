@@ -5,7 +5,7 @@
 \ State: the record of words.fs.
 
 base @ decimal   \ the numbers below are decimal; the BASE kept here returns at the end
-require ./bound-words.fs
+require ./structure-words.fs
 
 bridge-open
 text-open
