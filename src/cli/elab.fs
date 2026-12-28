@@ -933,7 +933,8 @@ texts-end constant cmp-texts
 : t-reached ( n -- )
   ." imported constants: " .decimal ."  reached and checked in this run" ;
 : .days ( first last -- )
-  over day>text type  2dup = if 2drop else ."  to " day>text type drop then ;
+  over day>text type  2dup = if 2drop else ."  to " day>text type drop then
+  ."  (UTC)" ;
 : t-some-kept ( -- )
   ." imported constants: " reached# dup .decimal ."  reached; " kept# tuck - .decimal
   ."  checked in this run; of " .decimal ."  theorems the statement was checked now and "

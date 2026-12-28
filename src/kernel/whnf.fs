@@ -360,8 +360,10 @@ defer lf-whnf-known ( node visit -- flag true | false )
 : lf-whnf-asked-at ( k -- a-addr ) cells lf-whnf-state lf-whnfrec-asked-names + ;
 : lf-whnf-asked@ ( k -- name ) lf-whnf-asked-at @ ;
 : lf-whnf-asked? ( name k -- name flag ) lf-whnf-asked@ over = ;
-: lf-whnf-asked+ ( name -- )
-  lf-whnf-asked# lf-whnf-asked-most min ['] lf-whnf-asked? any? if drop exit then
+: lf-whnf-asked-over? ( -- flag ) lf-whnf-asked# lf-whnf-asked-most > ;
+: lf-whnf-asked+ ( name -- )   \ (once there are too many nothing is looked up any more)
+  lf-whnf-asked-over? if drop exit then
+  lf-whnf-asked# ['] lf-whnf-asked? any? if drop exit then
   lf-whnf-asked# dup lf-whnf-asked-most < if lf-whnf-asked-at ! else 2drop then
   1 lf-whnf-state lf-whnfrec-asked +! ;
 : lf-whnf-bodiless ( decl -- )

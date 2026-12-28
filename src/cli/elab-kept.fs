@@ -40,7 +40,7 @@ lf-bridge-private set-current
 \ ---- After the report: whether there is something for the next run.
 : none-why ( -- c-addr u )   \ why nothing is kept, or an empty text
   unwritten-why dup kept-any? or 0= if
-    2drop s" no proof of an imported theorem was needed" then ;
+    2drop s" no proof of an imported theorem was checked" then ;
 : j-keeping ( -- )
   j-open s" leanforth-elab-kept" s" format" j-text s" 0.1" s" version" j-text
   kept-path s" file" j-text

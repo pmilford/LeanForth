@@ -48,6 +48,16 @@ T{ 2 made fs sums-begin 2 all-read  0 fs sum-file s" one.txt" compare  1 fs sum-
 T{ fs sums-begin names-taken 3 all-read fs sums-end  outcome-invalid fs sum-fault
    fs sums-fault @ outcome-full = -> 0 false true }T
 
+\ A line of the program is the sum of the file it names and of no other.
+: line-of ( k -- c-addr u )   \ 64 digits, two blanks and the name of file k
+  s" ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad  " rot file$ s+ ;
+: line-for? ( k -- flag ) line-of 0 fs sums-files slab-at fs sum-line? ;
+T{ fs sums-begin 1 all-read  0 line-for? 1 line-for? -> 0 true false }T
+\ The descriptors open in this process.
+: open# ( -- n )
+  s" /proc/self/fd" open-dir throw 0 {: d n :}
+  begin pad 200 d read-dir throw nip while n 1+ to n repeat  d close-dir throw n ;
+
 [defined] replace-word sum-program nip 0<> and process-copies? and [if]
 : none ( sums -- false ) drop false ;
 ' none ' system-sums? replace-word
@@ -86,6 +96,8 @@ T{ later fs sums-begin 0 reads  s" one.txt" delete-file throw
 : too-small? ( n -- flag )
   later  fs sums-begin throw  command-taken  1 reads  fs sums-end 0=  fs sums-fault @ outcome-full = and ;
 T{ 8 too-small?  30 too-small? -> true true }T
+\ No pipe stays open after its answer.
+T{ later open#  fs sums-begin throw 3 all-read fs sums-end drop  open# = -> true }T
 \ A program that cannot be started answers nothing; one that is not there is not taken.
 : no-pipe ( c-addr u -- 0 ior ) 2drop 0 -1 ;
 ' no-pipe ' pipe-from replace-word

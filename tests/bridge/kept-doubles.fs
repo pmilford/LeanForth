@@ -24,6 +24,22 @@ T{ right-W kept-doubles?  ' from-v doubles-settled  s" idT" two-rows  kept-doubl
 T{ right-W ' from-free doubles-settled  kept-any? s" idT" two-rows -> true false false false }T
 \ A name of the file's own is passed by.
 T{ right-W ' from-own doubles-settled  s" idT" two-rows -> true true true }T
+\ Reached only through the other type of a mutual block: M's s uses SA, and the constructor
+\ of SB beside it names idT (the review of 2026-12-27, V1).
+: SA-SB ( -- list ) s" SA" nm s" SB" nm list2 ;
+: in-block ( cinfo -- cinfo ) dup cinfo-val 3 SA-SB ctor-set ;
+: SB-b ( -- name ) s" SB" nm s" b" nm. ;
+: M-module ( -- )
+  s" W" nm 1 imports-of  s" SA" nm none type0 0 0 0 box induct in-block
+  s" SB" nm none type0 0 0 SB-b 0 box list-cons induct in-block
+  SB-b none  s" SB" cst s" idT" cst app  s" SB" nm 0 0 ctor
+  s" s" type0 s" SA" cst 1 def ci  4 exprs s" M" module ;
+: blocks ( cinfos -- )
+  index-begun X-module W-module M-module index-ended drop
+  s" X" nm s" M" nm 2 imports-of mp-view drop  kept-on ;
+: from-s ( -- ) s" s" names ;
+T{ s" idT" proof2 by 1 exprs blocks ' from-s doubles-settled  s" idT" two-rows -> true true true }T
+T{ s" idT" prop by 1 exprs blocks ' from-s doubles-settled  s" idT" two-rows -> false true false }T
 \ All have one: no more work, and none is looked for.
 : not-asked ( -- ) -4999 throw ;
 T{ right-W ' from-v doubles-settled  ' not-asked doubles-settled -> true true }T

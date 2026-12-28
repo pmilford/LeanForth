@@ -103,7 +103,6 @@ lf-bridge-private set-current
   after-set  md-constants ['] needs-checked array-each  true ;
 \ (Ctrl-C, which Gforth throws, is the user's, and no fault either. In a check of the
 \ kernel it is noted as what the check threw, which breaks the session.)
--28 constant user-interrupt
 : not-ours? ( code -- flag ) user-interrupt =  lp lp-thrown @ 0<> or ;
 : plan-threw ( code -- false )
   dup not-ours? if throw then drop  true lp lp-fault !  false ;

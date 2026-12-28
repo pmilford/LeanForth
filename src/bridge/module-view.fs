@@ -131,10 +131,18 @@ lf-bridge-private set-current
 \ does a name of several constants that are not one theorem.
 : odd? ( name -- flag ) vw vw-odd @ named-in? ;
 : ends-walk? ( cinfo -- flag ) info-name dup odd? swap vw vw-proofs @ named-in? or ;
-: ctors-below ( val -- ) ind-ctors listed ?dup if ['] cl-dump each-of then ;
+\ Below a constant is all that closure.fs has the kernel check for it, and the value of a
+\ theorem always: what its type and its value use; of an inductive type the constructors and
+\ the other types of its block; of a constructor its type; of a recursor the types of its
+\ block. (A block's recursors use nothing that its types and constructors do not, and Quot
+\ rests on Eq alone, which every session begins with: ADR 0029, "Why the walk is complete".)
+: block-below ( val -- ) dup ind-ctors all-dumped  ind-all all-dumped ;
+: kin-below ( cinfo -- )
+  dup cinfo-kind case info-induct of cinfo-val block-below endof
+    info-ctor of ctor endof  info-rec of rec endof  nip endcase ;
 : gone-below ( cinfo -- )
-  dup cinfo-val swap cinfo-kind {: val kind :}  val val-type cl-deps
-  val kind val-value ?dup if cl-deps then  kind info-induct = if val ctors-below then ;
+  dup cinfo-val over cinfo-kind {: val kind :}  val val-type cl-deps
+  val kind val-value ?dup if cl-deps then  kin-below ;
 : passed ( cinfo -- true )
   dup cl-hold  dup axiom? over ends-walk? or if dup info-name vw vw-axioms noted-in then
   dup ends-walk? if drop else gone-below then true ;

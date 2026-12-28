@@ -164,7 +164,48 @@ T{ XY-rows taken-place me kept-write nip 0<>  deep file-status nip 0=
    taken-place unfinished-name string-text file-status nip 0= -> true true false }T
 \ No memory: for a section that is read, for one that is written.
 gone XY-rows write 2drop whole
+\ No descriptor stays open after a reading, whatever the file is.
+: open# ( -- n )
+  s" /proc/self/fd" open-dir throw 0 {: d n :}
+  begin pad 200 d read-dir throw nip while n 1+ to n repeat  d close-dir throw n ;
+: reads-alike? ( -- flag )
+  open#  XY read 2drop  text @ text# @ 2 / put XY read 2drop  text @ 5000 put XY read 2drop
+  restored  open# = ;
+T{ reads-alike? -> true }T
+
+\ ---- What is in the place: nothing, or such a file, damaged or not; else it stays.
+: sh ( c-addr u c-addr' u' -- ) 2>r path s+ 2r> s+ system $? throw ;   \ before and after the path
+: place? ( -- flag ) path kept-place? ;
+: holding ( u -- flag ) text @ swap put place? ;
+T{ place?  32 holding 40 holding text# @ 2 / holding 0 holding  restored -> true true true true true }T
+T{ 31 holding  gone place? -> false true }T
+: other-file ( -- c-addr u ) s" theorem mine : True := trivial    -- and more, so that 32 bytes are there" ;
+T{ other-file put place?  XY-rows write s" there is another file in its place" same$
+   path slurp-file other-file same$ -> false true true }T
+\ A folder, and a pipe, for which nobody waits.
+T{ scratch s" /a" s+ kept-place? -> false }T
+gone  s" mkfifo '" s" '" sh
+T{ place?  XY read none?  XY-rows write nip 0<>  place? -> false true true false }T
+gone
+\ Only a file of this user's that nobody else can write is read; at a writing its rows are
+\ not taken over either, and the new file is this user's alone whatever the umask is.
+restored  s" chmod 622 '" s" '" sh
+: others'? ( c-addr u -- flag ) s" its file is another user's, or others can write it" same$ ;
+T{ place?  XY read others'?  kept-any? -> true true false }T
+: rights ( -- mode ) path pad file-told drop pad stat-mode 511 and ;
+T{ 0 file-rights!  XY 0 1 21 a-row row-put drop write silent?  swap file-rights!  rights
+   XY read silent? idT-row useT-row -> true 0 384 true 0 21 a-row }T
+restored  s" chmod 620 '" s" '" sh
+T{ XY read others'? -> true }T
+create a-stat /stat allot
+T{ path a-stat file-told  a-stat stat-owner process-user =  a-stat mine-alone? -> true true false }T
+restored  s" chmod 600 '" s" '" sh
 [defined] replace-word [if]
+\ Another user's: nothing of it. (This process is not root, so it can make none.)
+variable another   another on
+: this-user ( -- u ) a-stat stat-owner another @ + ;
+' this-user ' process-user replace-word
+T{ XY read others'? kept-any?  another off  XY read silent? kept-any? -> true false true true }T
 : no-section ( addr u unit kind -- outcome ) 2drop 2drop outcome-exhausted ;
 ' no-section ' section+ replace-word
 T{ gone XY-rows write s" its file could not be written" same$  path file-status nip 0= -> true false }T
@@ -172,10 +213,27 @@ T{ gone XY-rows write s" its file could not be written" same$  path file-status 
   ksf st-file sections-init  path ksf st-file sections-open
   0 owner-kind sha-digest-bytes ksf st-owner section-taken 0=  ksf st-file sections-close drop ;
 : no-slab ( unit limit slab -- outcome ) 2drop drop outcome-exhausted ;
-' no-slab ' slab-init replace-word
+XY  ' no-slab ' slab-init replace-word
 T{ 8 ksf st-rows section-room -> outcome-exhausted }T
 restored
 T{ section-refused? -> 0 true }T
+\ That is no damage: the reason says so, and the file, which may have others' rows, stays.
+\ (Nor is there memory for the keys of the modules, which throws; then only for those.)
+T{ read s" its file could not be read" same$  write s" its file could not be written" same$ -> true true }T
+: no-keys ( -- ) ;
+' no-keys ' keys-known replace-word
+T{ read s" there is no memory to read its file" same$ kept-any? -> true false }T
+T{ write s" its file could not be written" same$  path slurp-file text @ text# @ same$ -> true true }T
+\ What throws while the file is read or written is one more reason, but for Ctrl-C; and
+\ what was open is closed.
+: throws ( -- ) -59 throw ;
+: interrupts ( -- ) -28 throw ;
+' throws ' sections-taken replace-word
+variable were-open   open# were-open !
+T{ read s" its file could not be read" same$ kept-any?
+   write s" its file could not be written" same$  open# were-open @ - -> true false true 0 }T
+' interrupts ' may-read replace-word
+T{ path me ' kept-read catch nip nip nip -> -28 }T
 [then]
 gone library-close
 cr .( tests/bridge/kept-store.fs: all tests passed) cr bye

@@ -423,9 +423,9 @@ s" LEANFORTH_KEPT" store$ 1 setenv drop
 ' settled is before-run
 \ A file that needs no proof of an import leaves nothing for the next run.
 T{ s" good.lean" kept{ ran$
-   s\" \nno checked proof is kept: no proof of an imported theorem was needed\n" told? -> 0 true }T
+   s\" \nno checked proof is kept: no proof of an imported theorem was checked\n" told? -> 0 true }T
 T{ s" good.lean" kept{ s" --json" arg+ ran$
-   s\" \"notKept\":\"no proof of an imported theorem was needed\"}" told? -> 0 true }T
+   s\" \"notKept\":\"no proof of an imported theorem was checked\"}" told? -> 0 true }T
 T{ t{ using$  checked-now?  believed?  written? -> 0 true false true }T
 T{ t{ using$  checked-now?  believed?  written? -> 0 false true true }T
 T{ s\" \ndevelopment run: 1 kept proofs were believed. For the final check: elab --final" told? -> true }T
@@ -447,10 +447,27 @@ T{ t{ box$  t-accepted?  s\" \nkept proofs not used: the statements alone did no
 \ A final run beside it believes none of them.
 T{ s" t.lean" final{ kept-imports parsed-imports !  using$  checked-now?  s"  kept" told?
    -> 0 true false }T
-\ A damaged file is not used, and a whole one is written.
-s" not a store" store$ written
+\ A damaged file is not used, and a whole one is written. Something else in its place
+\ stays, and the run ends before a check.
+: cut-off ( -- ) store$ slurp-file 2 / store$ written ;
+cut-off
 T{ t{ using$  checked-now?  believed?  written? -> 0 true false true }T
 T{ t{ using$  believed? -> 0 true }T
+s" not a store" store$ written
+T{ t{ using$  s" --kept: there is another file '" told? store$ told? and  s" accepted" told?
+   store$ slurp-file s" not a store" compare -> 4 true false 0 }T
+store$ delete-file throw
+T{ t{ using$  checked-now? -> 0 true }T
+\ What throws while the file is read or written, after the report: the verdicts stand, once.
+: 1-report? ( -- flag )
+  s\" \"leanforth-elab-report\"" printed printed# @ 2over search if
+    2 pick /string 2swap search nip nip 0= else 2drop 2drop false then ;
+: no-reading ( -- ) settled [: -59 throw ;] ['] file-read replace-word ;
+' no-reading is before-run
+T{ t{ using$  s\" \nkept proofs not used: its file could not be read\n" told?
+   s\" \nno checked proof is kept: its file could not be written\n" told? -> 0 true true }T
+T{ t{ s" --json" arg+ using$  1-report?  s" internal fault" told? -> 0 true false }T
+' settled is before-run
 \ A file whose run ends early.
 T{ s" ends.lean" kept{ ran$  s" error: the file ended the process itself" told? -> 2 true }T
 \ Where the file lies when none is named; and a system without such a folder.
@@ -489,7 +506,7 @@ T{ s" no memory" nothing-kept -> true true false }T
 T{ t{ using$ 0<>  s" accepted" told? -> true false }T
 : no-rows ( -- ) settled [: -1 throw ;] ['] rows-checked replace-word ;
 ' no-rows is before-run   store$ delete-file throw
-T{ s" no proof of an imported theorem was needed" nothing-kept -> true true false }T
+T{ s" no proof of an imported theorem was checked" nothing-kept -> true true false }T
 \ A list (--all --kept): the proof that the check of the first file made is believed for the
 \ second, and in the next run for both. (The double has no Eq, so the run has no library;
 \ tests/elab/elab_kept.py has.)
@@ -530,12 +547,17 @@ T{ two{ using$ stored? -> 5 false }T
 T{ two{ using$ stored? -> 5 true }T
 ' settled is before-run
 T{ two{ using$ 2-over? -> 0 true }T
-\ What a file's code writes into the store while the list runs is believed by no file of it.
-: store-changed ( -- )
-  s" t.lean" named? el el-mark 2@ nip 0= and if s" gone" store$ written then ;
-' store-changed is by-name'
-T{ two{ using$  2-over? written? -> 0 true true }T
-' noop is by-name'
+\ What a file's code writes into the store while the list runs is believed by no file of
+\ it: a damaged store is made anew at the end, something else stays there.
+: in-first? ( -- flag ) s" t.lean" named? el el-mark 2@ nip 0= and ;
+: spoils ( -- ) in-first? if cut-off then uses-kept ;
+: puts-other ( -- ) in-first? if s" gone" store$ written then uses-kept ;
+T{ two{ ' spoils is file ran$  2-over? written? -> 0 true true }T
+T{ two{ using$  2-over? -> 0 true }T
+T{ two{ ' puts-other is file ran$  2-over? written?
+   s\" \nno checked proof is kept: there is another file in its place\n" told? -> 0 true false true }T
+T{ two{ s" --kept: there is another file '" refused-as -> 4 true }T
+store$ delete-file throw   two{ using$ drop
 T{ two{ using$  2-over? -> 0 true }T
 \ A check of the library that ended in a fault leaves the file without an answer; a system
 \ that makes no copies has no such run.

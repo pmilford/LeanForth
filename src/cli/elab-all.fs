@@ -402,7 +402,7 @@ end-structure
 \ What a checking copy of --kept says before its report: the proofs that it checked, and
 \ those that the kernel asked for. (A fault in the first loses no more than them.)
 : rows-said ( slab -- )
-  keeps? 0= if drop exit then  ['] rows-checked catch if rows-none then  rows-told ;
+  keeps? 0= if drop exit then  ['] rows-checked caught if rows-none then  rows-told ;
 : proofs-given ( item -- item )
   dup from-nothing? if library-apart then  dup ?rowless  dup whole-given ;
 : second-copy ( k slab -- )
@@ -533,10 +533,14 @@ end-structure
 : library-planned ( -- ) ['] item-planned al al-items slab-each ;
 \ The limits of a copy: beside the memory that it has from this process.
 : limits ( -- memory cpu wall ) al al-megabytes @ 20 lshift  al al-seconds @ dup ;
+\ --kept: a file in the store's place that is none stays, and the run ends before a check.
+: ?kept-place ( -- )
+  kept-path 2dup kept-place? if 2drop exit then
+  s" --kept: there is another file '" 2swap exit-malformed cannot ;
 : planning-ended ( -- )
   al al-copies copies-next dup copy-message 0= if
     copy-done s" the headers of the files could not be read" exit-fault fail then
-  true regions-keep  keeps? if modules-begun then  modules-kept
+  true regions-keep  keeps? if modules-begun ?kept-place then  modules-kept
   keeps? if modules-ended then  ['] built-kept al al-items slab-each  copy-done ;
 \ Every body of Lean's code compiled before the copies are made, which else compile what
 \ they run, each again. It takes 24 s and 1.7 GB once and saves a file 2.3 s (two files of

@@ -1,7 +1,8 @@
 \ Days and their dates. A general tool with no Lean knowledge; untrusted.
 \
 \ Interface (lf-lib):
-\   epoch-seconds ( -- u )  the seconds since 1970-01-01, by the system's clock
+\   epoch-seconds ( -- u )  the seconds since 1970-01-01, by the system's clock (0 on a host
+\       without one)
 \   today ( -- day )  the days since 1970-01-01, by the system's clock in UTC
 \   day>date ( day -- year month date )  of the Gregorian calendar, for a day from
 \       1970-01-01 on
@@ -17,6 +18,7 @@
 
 base @ decimal
 require ./portability.fs
+require ./bounds.fs     \ wall-clock
 require ./module.fs
 
 lf-lib-private module-open
@@ -30,7 +32,7 @@ lf-lib-private module-open
 : date-of ( day month -- date ) 153 * 2 + 5 / - 1+ ;
 : month-of ( march-month -- month ) dup 10 < if 3 + else 9 - then ;
 lf-lib set-current
-: epoch-seconds ( -- u ) utime 1000000 um/mod nip ;
+: epoch-seconds ( -- u ) wall-clock 1000000 um/mod nip ;
 : today ( -- day ) epoch-seconds 86400 / ;
 : day>date ( day -- year month date )
   days-to-1970 + days-in-400 /mod {: era :}

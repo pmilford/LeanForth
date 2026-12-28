@@ -109,9 +109,9 @@
 \       proof is not looked at: the caller knows that it was checked before (kept.fs). It
 \       has a library slot like any other but for ks-stated? ( d -- flag ); its owner is
 \       the theorem
-\   ks-asked-names ( -- names all? )  such theorems whose proof the kernel asked for in a
+\   ks-asked-names ( -- names more? )  such theorems whose proof the kernel asked for in a
 \       step of this file that did not end ok (borrowed): with the proof the outcome
-\       could be another. all?: there are more, or a check threw: any can be meant
+\       could be another. more?: there are more, or a check threw: any can be meant
 \   ks-assumed# ( -- n )  the imports assumed in this session, a block as one
 \   ks-assumed? ( d -- flag )  slot d was assumed (of a block, asked of its first slot)
 \   ks-ended ( outcome -- outcome' )  how the last declaration or question of the file
@@ -284,7 +284,7 @@ lf-bridge set-current
   false ks-assumes!  0 ks-over over-stated !
   ks-over over-mine !  ks-over over-visible !  ks-over over-find ! ;
 : ks-stated! ( xt -- ) ks-over over-stated ! ;
-: ks-asked-names ( -- names all? )
+: ks-asked-names ( -- names more? )
   ks ks-asked-for @ ?dup 0= if 0 box then  ks ks-asked-more @ ks-broken? or ;
 : ks-code ( -- code ) lf-diag-code@ ;
 : ks-numbers ( -- n1 n2 ) lf-diagnostic dup lf-diag-first @ swap lf-diag-second @ ;
@@ -320,7 +320,7 @@ lf-bridge-private set-current
 : asked-one ( id -- )
   lean-name dup ks ks-known nmap-of dup if cl-stated? then  if dup asked-note then dec ;
 : asked-noted ( -- )
-  lf-whnf-asked# lf-whnf-asked-most > if true ks ks-asked-more ! then
+  lf-whnf-asked-over? if true ks ks-asked-more ! then
   lf-whnf-asked# lf-whnf-asked-most min 0 ?do i lf-whnf-asked@ asked-one loop ;
 : stepped ( xt made -- first n outcome )
   1 ks ks-steps +!  lf-whnf-asked-none  ['] (stepped) step-write step-in

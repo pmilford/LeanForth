@@ -315,7 +315,8 @@ lf-bridge-private set-current
 : ctor ( c -- )
   cinfo-val ctorv-induct dup name-shaped? if cl-dump exit then
   drop s" constructor" bad-shape ;
-: rec ( c -- ) cinfo-val recv-all listed ?dup if ['] cl-dump each-of then ;
+: all-dumped ( list -- ) listed ?dup if ['] cl-dump each-of then ;
+: rec ( c -- ) cinfo-val recv-all all-dumped ;
 \ An inductive block: lean4export's types, constructors and recursors, as Lean Arrays.
 : member ( name kind -- val | 0 ) of-kind dup if dup met! cinfo-val dup inc then ;
 : pushed ( a x|0 -- a' ) ?dup if array-push then ;

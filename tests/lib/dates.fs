@@ -23,5 +23,6 @@ variable y   variable m   variable d
   1970 y ! 1 m ! 1 d !  0 swap 0 ?do
     i day>date d @ <> swap m @ <> or swap y @ <> or if 1+ then next-day loop ;
 T{ 146098 wrong-days  y @ m @ d @ -> 0 2370 1 2 }T
+T{ epoch-seconds 86400 / today - 0 1 within  epoch-seconds today 86400 * - 0 86401 within -> true true }T
 T{ today 20000 > today 100000 < -> true true }T
 cr .( tests/lib/dates.fs: all tests passed) cr bye

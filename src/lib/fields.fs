@@ -69,8 +69,8 @@ lf-lib set-current
 \ The n bytes that 2n hex digits at c-addr stand for, put at addr; false: one is no digit,
 \ and what is at addr means nothing.
 : hex>bytes ( c-addr addr n -- flag )
-  {: a to n :}  n 0 ?do
-    a i 2* + hex-pair dup 0< if drop false unloop exit then  to i + c! loop  true ;
+  {: a out n :}  n 0 ?do
+    a i 2* + hex-pair dup 0< if drop false unloop exit then  out i + c! loop  true ;
 \ The next field of a line and the rest of the line after its space.
 : field-next ( c-addr u -- c-addr' u' f-addr f-u )
   2dup 2dup bl byte-scan nip - 2>r r@ /string dup if 1 /string then 2r> ;

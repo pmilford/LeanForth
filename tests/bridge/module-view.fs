@@ -92,11 +92,22 @@ T{ s" B" nm 1 view mp-many? mp-free mp-many? s" n" nm mp-find 0 mp-sees? -> true
 \ ---- Theorems that two modules prove otherwise. Base has the axioms pA and pT, a
 \ definition d that rests on pA, and an inductive type I with a constructor whose type names
 \ pA. P and Q prove t : A by one of these each, or by a constant that nobody has. (e := A rests on A alone.)
+\ J and K are one mutual block, and the constructor of K alone names pT; J.r and J.c show K
+\ only as the type that they belong to.
+: J-K ( -- list ) s" J" nm s" K" nm list2 ;
+: in-block ( cinfo -- cinfo ) dup cinfo-val 3 J-K ctor-set ;
+: J-ind ( -- cinfo ) s" J" nm none type0 0 0 0 box induct in-block ;
+: K-ind ( -- cinfo )
+  s" K" nm none type0 0 0  s" K" nm s" mk" nm. 0 box list-cons induct in-block ;
+: K-ctor ( -- cinfo ) s" K" nm s" mk" nm. none  s" K" cst s" pT" cst app  s" K" nm 0 0 ctor ;
+: J-rec ( -- cinfo )
+  s" Jr" nm none type0 s" K" nm 0 0  s" K" nm s" mk" nm. 0 type0 rule  0 recursor ;
+: J-ctor ( -- cinfo ) s" Jc" nm none type0 s" K" nm 0 0 ctor ;
 : base-consts ( -- a )
   s" A" prop 0 ax ci  s" pA" A 0 ax ci  s" pT" A 0 ax ci  s" d" A s" pA" cst 1 def ci
   s" I" nm none type0 0 0  s" I" nm s" mk" nm. 0 box list-cons induct
   s" I" nm s" mk" nm. none  s" I" cst s" pA" cst app  s" I" nm 0 0 ctor
-  s" e" prop A 1 def ci  7 consts ;
+  s" e" prop A 1 def ci  J-ind K-ind K-ctor J-rec J-ctor  12 consts ;
 : by ( proof-addr proof-u -- cinfo ) cst >r s" t" A r> thm ci ;
 : proving ( proof-addr proof-u c-addr u -- )   \ the module c-addr u, whose t is by that
   2>r by  s" Base" nm 1 imports-of swap 1 consts 2r> known ;
@@ -108,6 +119,11 @@ T{ s" B" nm 1 view mp-many? mp-free mp-many? s" n" nm mp-find 0 mp-sees? -> true
 T{ s" pA" s" pA" two-by  s" pA" s" pT" two-by  s" pA" s" d" two-by  s" pT" s" d" two-by
    -> false true false true }T
 T{ s" pA" s" I" two-by  s" pT" s" I" two-by -> false true }T
+\ All that the kernel checks for a constant is looked at: of a type the other types of its
+\ block with their constructors, and so of a recursor and of a constructor.
+T{ s" pT" s" J" two-by  s" pA" s" J" two-by -> false true }T
+T{ s" pT" s" Jr" two-by  s" pA" s" Jr" two-by  s" pT" s" Jc" two-by  s" pA" s" Jc" two-by
+   -> false true false true }T
 \ An unlike one between two alike is not forgotten.
 : three-by ( -- n )
   proofs-known s" pA" s" P" proving s" pT" s" Q" proving s" pA" s" R" proving

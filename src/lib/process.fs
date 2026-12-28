@@ -11,8 +11,8 @@
 \ process-pages
 \ status-code status-signal process-end pipe-open fd-close fd-onto fd-read fd-write-all
 \ poll-fd! poll-ready? polls-wait steady-us sleep-until sleep-ms /stat file-stat
-\ stat-links stat-mode stat-size stat-accessed stat-modified stat-folder? stat-plain?
-\ stat-link?
+\ stat-links stat-mode stat-owner stat-size stat-accessed stat-modified stat-folder? stat-plain?
+\ stat-link? process-user file-rights!
 \ process-dumpable! process-dumpable? process-limit! limit-memory limit-cpu limit-files
 \ process-alarm! process-oom-score!
 \ process-dies-with-parent process-signals-plain signal-kill signal-alarm signal-cpu.
@@ -130,6 +130,7 @@ end-code
 0 constant nr-read  1 constant nr-write  3 constant nr-close  7 constant nr-poll
 4 constant nr-stat  6 constant nr-lstat
 13 constant nr-sigaction  33 constant nr-dup2  38 constant nr-setitimer
+95 constant nr-umask  107 constant nr-geteuid
 61 constant nr-wait4  157 constant nr-prctl  231 constant nr-exit-group
 228 constant nr-clock-gettime  293 constant nr-pipe2  302 constant nr-prlimit
 \ A call that a signal cut short is made again.
@@ -253,6 +254,7 @@ lf-lib set-current
   if nr-stat else nr-lstat then call-2 negate ;
 : stat-links ( a-addr -- u ) stat-link-count @ ;
 : stat-mode ( a-addr -- u ) stat-mode-half @ low-32 and ;
+: stat-owner ( a-addr -- u ) stat-mode-half @ 32 rshift low-32 and ;   \ a user's number
 : stat-size ( a-addr -- u ) stat-bytes @ ;
 : stat-accessed ( a-addr -- sec nsec ) stat-read-at cell-pair@ ;
 : stat-modified ( a-addr -- sec nsec ) stat-written-at cell-pair@ ;
@@ -276,6 +278,10 @@ lf-lib-private set-current
 1 constant pr-set-pdeathsig  3 constant pr-get-dumpable  4 constant pr-set-dumpable
 0 constant itimer-real
 lf-lib set-current
+\ The user as whom this process opens files; and the rights that no new file or folder of
+\ its gets from now on (umask), with those of before.
+: process-user ( -- u ) nr-geteuid 0 swap call-1 ;
+: file-rights! ( mask -- mask' ) nr-umask call-1 ;
 : process-dumpable? ( -- flag ) pr-get-dumpable nr-prctl call-1 1 = ;
 : process-dumpable! ( flag -- flag' )
   dup 1 and pr-set-dumpable swap nr-prctl call-2 0=  swap 0<> process-dumpable? = and ;
